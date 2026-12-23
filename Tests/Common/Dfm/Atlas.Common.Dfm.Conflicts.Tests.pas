@@ -74,7 +74,7 @@ var
   mBlocks: TArray<TConflictBlock>;
 begin
   mBlocks := TConflictMarkers.Find(cForm);
-  Assert.AreEqual(2, Length(mBlocks));
+  Assert.AreEqual(2, Integer(Length(mBlocks)));
   Assert.AreEqual('Form1.Panel1', TDfmConflicts.OwnerPath(cForm, mBlocks[0]));
   Assert.AreEqual('Form1.Panel2', TDfmConflicts.OwnerPath(cForm, mBlocks[1]));
 end;

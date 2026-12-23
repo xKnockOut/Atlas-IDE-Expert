@@ -769,7 +769,7 @@ begin
     Assert.AreEqual(HintText(TAtlasNewIssueHintKind.StepsUnnumbered, ''), HintLines(mDialog));
     mOld := mDialog.Parts.Content.DescriptionMemo.Text;
     mDialog.Parts.Content.HintRow.Buttons[0].Click;
-    Assert.IsTrue(mDialog.Parts.Content.DescriptionMemo.Text.Contains('1. Start'), 'nummeriert');
+    Assert.IsTrue(string(mDialog.Parts.Content.DescriptionMemo.Text).Contains('1. Start'), 'nummeriert');
     Assert.AreEqual(HintText(TAtlasNewIssueHintKind.StepsUnnumbered, ''), HintLines(mDialog),
       'die Zeilen folgen erst nach der Wartezeit');
     mDialog.Parts.Content.HintRow.Elapse;
@@ -798,7 +798,7 @@ begin
     Assert.AreEqual(HintText(TAtlasNewIssueHintKind.PrivateData, 'Datei C:\Users\anna\a.ini öffnen'),
       HintLines(mDialog));
     mDialog.Parts.Content.HintRow.Buttons[0].Click;
-    Assert.IsFalse(mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text.Contains('anna'), 'anonymisiert');
+    Assert.IsFalse(string(mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text).Contains('anna'), 'anonymisiert');
     mDialog.Parts.Content.HintRow.Elapse;
     Assert.AreEqual('', HintLines(mDialog));
     Assert.AreEqual(0, mDialog.Parts.Content.HintRow.Height);

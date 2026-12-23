@@ -11196,6 +11196,7 @@
       "x-key": "editor.gitInlineDiff",
       "x-area": "editor",
       "x-page": "Editor",
+      "x-parent": "editor.gitGutter",
       "x-control": "Kontrollkästchen „Klick auf eine Änderungsmarke zeigt den alten Stand über dem Code“",
       "x-issue": "#898"
     },
@@ -11206,16 +11207,18 @@
       "x-key": "editor.gitStageHunks",
       "x-area": "editor",
       "x-page": "Editor",
+      "x-parent": "editor.gitGutter",
       "x-control": "Kontrollkästchen „Einzelne Blöcke in den Staging-Bereich aufnehmen (Git)“",
       "x-issue": "#898"
     },
     "ShelveHunks": {
-      "description": "Geänderte Blöcke beiseitelegen, unter Git und SVN gleich: Der Block verlässt den Quelltext und steht in der Liste „Beiseitegelegt“ der Projektgruppe, bis er wieder angewendet (auch an verschobener Stelle) oder verworfen wird. Aus = kein Befehl und keine Liste; schon beiseitegelegte Blöcke bleiben gespeichert.",
+      "description": "Geänderte Blöcke beiseitelegen, unter Git und SVN gleich: Der Block verlässt den Quelltext und steht in der Liste „Beiseitegelegt“ der Projektgruppe, bis er wieder angewendet (auch an verschobener Stelle) oder verworfen wird. Neue Blöcke nur bei eingeschalteten Änderungsmarken. Aus = kein Befehl und keine Liste; schon beiseitegelegte Blöcke bleiben gespeichert.",
       "type": "boolean",
       "default": true,
       "x-key": "editor.shelveHunks",
       "x-area": "editor",
       "x-page": "Editor",
+      "x-node": "editor.gitGutter",
       "x-control": "Kontrollkästchen „Geänderte Blöcke beiseitelegen“",
       "x-issue": "#898"
     },

@@ -43,6 +43,8 @@
 /// propset svn:externals -F.
 /// IAtlasVcsSvnDeletedPaths (#2587): DeletedPaths = status -v --xml &lt;Pfade&gt; (je 100 Pfade ein Aufruf,
 /// ohne Server).
+/// IAtlasVcsSvnLock (#513): Locked = status --xml --depth empty --ignore-externals . (ohne Server; svn status setzt
+/// selbst keine Sperre).
 /// IAtlasVcsSvnExternals (#1292): StatusXml = status --xml . (samt Externals),
 /// Update = update . [--ignore-externals] (Pull = Update(False)),
 /// CommitsSince = log -q --xml -r HEAD:&lt;Rev&gt; ^/&lt;Pfad&gt;@HEAD (Server; gezählt
@@ -128,7 +130,7 @@ type
 
   /// <summary>Arbeitskopie, Externals, Merge-Konflikte und ignorierte Pfade von SVN.</summary>
   TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals,
-    IAtlasVcsSvnDeletedPaths, IAtlasVcsConflicts, IAtlasVcsIgnored)
+    IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnLock, IAtlasVcsConflicts, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Pfade je Aufruf von DeletedPaths: Die Befehlszeile ist unter Windows begrenzt.
     /// </summary>
@@ -148,6 +150,9 @@ type
     { IAtlasVcsSvnDeletedPaths }
     /// <inheritdoc/>
     function DeletedPaths(const APaths: TArray<string>; out ADeleted: TArray<string>): TAtlasVcsOutcome;
+    { IAtlasVcsSvnLock }
+    /// <inheritdoc/>
+    function Locked(out ALocked: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsSvnExternals }
     /// <inheritdoc/>
     function StatusXml(out AText: string): TAtlasVcsOutcome;
@@ -289,7 +294,7 @@ type
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals,
     IAtlasVcsConflicts, IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsChangedFiles, IAtlasVcsCommitSplit,
-    IAtlasVcsIgnored)
+    IAtlasVcsIgnored, IAtlasVcsSvnLock)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = TAtlasSvnHistoryPart.cMessageBatch;
@@ -368,11 +373,11 @@ type
       overload;
     /// <inheritdoc/>
     function HookFolders(out AHooks, AGitDir: string): TAtlasVcsOutcome;
-    /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals, IAtlasVcsConflicts und
-    /// IAtlasVcsIgnored.</summary>
+    /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals, IAtlasVcsConflicts,
+    /// IAtlasVcsIgnored und IAtlasVcsSvnLock.</summary>
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart
       implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals, IAtlasVcsConflicts,
-      IAtlasVcsIgnored;
+      IAtlasVcsIgnored, IAtlasVcsSvnLock;
     /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
     property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsIncoming, IAtlasVcsLineHistory,
       IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview;
@@ -1002,6 +1007,19 @@ begin
   if Result = TAtlasVcsOutcome.Ok then
   begin
     AVersion := Trim(VcsUtf8(mOutput));
+  end;
+end;
+
+function TAtlasSvnWorkingCopyPart.Locked(out ALocked: Boolean): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  ALocked := False;
+  // Nur der Eintrag der Wurzel; ohne Sperre fehlt das Attribut.
+  Result := Svn(['status', '--xml', '--depth', 'empty', '--ignore-externals', '.'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    ALocked := VcsUtf8(mOutput).Contains('wc-locked="true"');
   end;
 end;
 

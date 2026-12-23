@@ -24,9 +24,11 @@ type
     /// <summary>Schaltet auf ABranch um.</summary>
     class function Switch(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome; static;
-    /// <summary>Reihenfolge der Anzeige.</summary>
+    /// <summary>Reihenfolge der Anzeige: aktueller Branch, lokale, entfernte, je nach dem letzten Commit, der neueste
+    /// zuerst.</summary>
     class function Arranged(const ABranches: TArray<TAtlasVcsBranchStatus>): TArray<TAtlasVcsBranchStatus>; static;
-    /// <summary>Hauptbranch unter ABranches.</summary>
+    /// <summary>Hauptbranch unter ABranches: AConfigured (Projekt), sonst der übliche Name; Git nimmt ersatzweise den
+    /// entfernten Branch gleichen Namens. '' ohne Treffer; SVN immer ein Pfad.</summary>
     class function MainOf(AKind: TAtlasVcsKind; const AConfigured: string;
       const ABranches: TArray<TAtlasVcsBranchStatus>): string; static;
     /// <summary>Auswahl „Basis“.</summary>
@@ -34,13 +36,13 @@ type
     /// <summary>Gezeigte Branches nach Filter und Suche.</summary>
     class function Shown(const AData: TAtlasBranchOverviewData; AFilter: TAtlasBranchFilter;
       const ASearch: string): TArray<Integer>; static;
-    /// <summary>Rolle des Branchs AIndex.</summary>
-    class function RoleOf(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasBranchRole; static;
+    /// <summary>Rolle jedes Branchs.</summary>
+    class function Roles(const AData: TAtlasBranchOverviewData): TArray<TAtlasBranchRole>; static;
     /// <summary>Zahlen der Statuszeile.</summary>
     class function Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts; static;
     /// <summary>Sperre des Branchs AIndex bei gesetzten Haken.</summary>
     class function Block(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsCleanupBlock; static;
-    /// <summary>Alle löschbaren Branches.</summary>
+    /// <summary>Alle löschbaren Branches ohne die langlebigen.</summary>
     class function Merged(const AData: TAtlasBranchOverviewData): TArray<Integer>; static;
     /// <summary>Löschbare aus der Auswahl samt den entfernten gleichen Namens.</summary>
     class function Selected(const AData: TAtlasBranchOverviewData;
@@ -67,6 +69,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.SysUtils,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.BranchNames,
@@ -76,6 +79,9 @@ const
   /// <summary>Ergebnisse, nach denen auch jeder weitere Schritt scheitern würde.</summary>
   cStops = [TAtlasVcsOutcome.LoginNeeded, TAtlasVcsOutcome.ToolMissing, TAtlasVcsOutcome.TimedOut,
     TAtlasVcsOutcome.Cancelled];
+  /// <summary>Übliche Namen langlebiger Branches; „Gemergte löschen“ lässt sie stehen, auch wenn der Hauptbranch
+  /// des Projekts anders heißt.</summary>
+  cLongLived: array [0 .. 3] of string = ('main', 'master', 'develop', 'trunk');
 
 /// <summary>Rang der Anzeige: aktueller Branch, lokale, entfernte. SVN kennt nur Branches auf dem Server.</summary>
 function RankOf(const ABranch: TAtlasVcsBranchStatus): Integer;
@@ -106,6 +112,12 @@ begin
   begin
     Result := CompareText(ALeft.Name, ARight.Name) < 0;
   end;
+end;
+
+/// <summary>Ist ABranch auf Dauer angelegt: nach seinem Namen oder als Standardbranch des Servers?</summary>
+function IsLongLived(const ABranch: TAtlasVcsBranchStatus): Boolean;
+begin
+  Result := ABranch.ServerDefault or (IndexText(ABranch.LocalName, cLongLived) >= 0);
 end;
 
 /// <summary>Letztes Stück des Pfads APath ("branches/release-2" gibt "release-2").</summary>
@@ -147,7 +159,7 @@ end;
 function EmptyRequest(const AData: TAtlasBranchOverviewData; const AOptions: TAtlasBranchDeleteOptions)
   : TAtlasVcsCleanupRequest;
 var
-  mBranch: TAtlasVcsBranchStatus;
+  mIndex: Integer;
 begin
   Result := Default(TAtlasVcsCleanupRequest);
   Result.Kind := AData.Kind;
@@ -162,15 +174,15 @@ begin
     Result.Main := LastSegment(AData.Main);
     Exit;
   end;
-  for mBranch in AData.Branches do
+  for mIndex := 0 to High(AData.Branches) do
   begin
-    if mBranch.Name = AData.Main then
+    if AData.Branches[mIndex].Name = AData.Main then
     begin
-      Result.Main := mBranch.LocalName;
+      Result.Main := AData.Branches[mIndex].LocalName;
     end;
-    if mBranch.Name = AData.Base then
+    if AData.Branches[mIndex].Name = AData.Base then
     begin
-      Result.BaseLocal := mBranch.LocalName;
+      Result.BaseLocal := AData.Branches[mIndex].LocalName;
     end;
   end;
 end;
@@ -392,6 +404,23 @@ begin
   end;
 end;
 
+/// <summary>Löscht AStep auf dem Server den Branch eines lokalen, dessen Löschen in AFailed gescheitert ist?</summary>
+function RemoteOfFailed(const AStep: TAtlasVcsBranchStep; const AFailed: TArray<TAtlasVcsBranchStep>): Boolean;
+var
+  mFailed: TAtlasVcsBranchStep;
+begin
+  Result := False;
+  if (Length(AStep.Arguments) = 0) or (AStep.Arguments[0] <> 'push') then
+  begin
+    Exit;
+  end;
+  for mFailed in AFailed do
+  begin
+    Result := Result or ((mFailed.Arguments[0] = 'branch') and
+      (AStep.Arguments[High(AStep.Arguments)] = 'refs/heads/' + mFailed.Arguments[High(mFailed.Arguments)]));
+  end;
+end;
+
 { TAtlasBranchOverviewPlan }
 
 class function TAtlasBranchOverviewPlan.Read(const AVcs: IAtlasVersionControl;
@@ -445,11 +474,28 @@ class function TAtlasBranchOverviewPlan.Switch(const AVcs: IAtlasVersionControl;
   const AOptions: TAtlasVcsSvnBranchOptions; const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
 var
   mBranching: IAtlasVcsBranching;
+  mLocal: Boolean;
 begin
   Result := TAtlasVcsOutcome.NoWorkingCopy;
-  if Supports(AVcs, IAtlasVcsBranching, mBranching) then
+  if not Supports(AVcs, IAtlasVcsBranching, mBranching) then
+  begin
+    Exit;
+  end;
+  mLocal := True;
+  Result := TAtlasVcsOutcome.Ok;
+  if (AVcs.Kind = TAtlasVcsKind.Git) and ABranch.Remote then
+  begin
+    Result := mBranching.BranchExists(ABranch.LocalName, mLocal);
+  end;
+  if (Result = TAtlasVcsOutcome.Ok) and mLocal then
   begin
     Result := mBranching.SwitchBranch(ABranch.LocalName, AOptions);
+  end
+  else if Result = TAtlasVcsOutcome.Ok then
+  begin
+    // Der Name allein ist mehrdeutig, sobald ihn zwei Remotes haben.
+    Result := mBranching.RunStep(TAtlasVcsBranchStep.Make(['checkout', '--quiet', '--track', '-b', ABranch.LocalName,
+      TAtlasVcsBranchCleanup.RefOf(ABranch), '--'], False, False));
   end;
 end;
 
@@ -554,10 +600,18 @@ begin
   end;
 end;
 
-class function TAtlasBranchOverviewPlan.RoleOf(const AData: TAtlasBranchOverviewData;
-  AIndex: Integer): TAtlasBranchRole;
+class function TAtlasBranchOverviewPlan.Roles(const AData: TAtlasBranchOverviewData): TArray<TAtlasBranchRole>;
+var
+  mIndex: Integer;
+  mRequest: TAtlasVcsCleanupRequest;
 begin
-  Result := RoleWith(AData.Branches[AIndex], EmptyRequest(AData, FullOptions));
+  Result := nil;
+  SetLength(Result, Length(AData.Branches));
+  mRequest := EmptyRequest(AData, FullOptions);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := RoleWith(AData.Branches[mIndex], mRequest);
+  end;
 end;
 
 class function TAtlasBranchOverviewPlan.Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts;
@@ -599,7 +653,8 @@ begin
   Result := nil;
   for mIndex in DeletableOf(AData) do
   begin
-    if AData.Branches[mIndex].State <> TAtlasVcsBranchMergeState.Unused then
+    if (AData.Branches[mIndex].State <> TAtlasVcsBranchMergeState.Unused) and
+      not IsLongLived(AData.Branches[mIndex]) then
     begin
       Result := Result + [mIndex];
     end;
@@ -674,7 +729,7 @@ end;
 class function TAtlasBranchOverviewPlan.CanSwitch(const AData: TAtlasBranchOverviewData; AIndex: Integer): Boolean;
 begin
   Result := (AIndex >= 0) and (AIndex <= High(AData.Branches)) and not AData.Branches[AIndex].Current and
-    (AData.Branches[AIndex].Worktree = '');
+    (AData.Branches[AIndex].Worktree = '') and (AData.Branches[AIndex].Held = TAtlasVcsCleanupBlock.None);
 end;
 
 class function TAtlasBranchOverviewPlan.RestoreText(const ARequest: TAtlasVcsCleanupRequest; const ARoot: string;
@@ -707,6 +762,12 @@ begin
   end;
   for mIndex := 0 to High(ASteps) do
   begin
+    if RemoteOfFailed(ASteps[mIndex], Result.Failed) then
+    begin
+      // git schützt den lokalen Branch, etwa während eines Rebase: Dann bleibt auch der auf dem Server.
+      Inc(Result.Skipped);
+      Continue;
+    end;
     mOutcome := ABranching.RunStep(ASteps[mIndex]);
     if mOutcome = TAtlasVcsOutcome.Ok then
     begin
@@ -720,7 +781,7 @@ begin
     end;
     if mOutcome in cStops then
     begin
-      Result.Skipped := High(ASteps) - mIndex;
+      Inc(Result.Skipped, High(ASteps) - mIndex);
       Break;
     end;
   end;

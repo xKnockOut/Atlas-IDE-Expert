@@ -116,7 +116,8 @@ type
     class procedure FillChanges(var AList: TAtlasVcsWorkingCopyList; AIndex: Integer;
       const AVcs: IAtlasVersionControl); static;
     /// <summary>„Neu auf dem Server“ für Zeile AIndex: Commits auf ihrem Pfad nach ihrer Revision (bei fester
-    /// Revision nach dieser). Ohne Pfad (fremdes Repository, Git) bleibt Incoming -1.</summary>
+    /// Revision nach dieser). Eine noch nicht geladene Zeile füllt es zuerst (FillRevision, wenn ASvn auch
+    /// IAtlasVcsSvnWorkingCopy bietet). Ohne Pfad (fremdes Repository, Git) bleibt Incoming -1.</summary>
     class function CheckServer(var AList: TAtlasVcsWorkingCopyList; AIndex: Integer;
       const ASvn: IAtlasVcsSvnExternals): TAtlasVcsOutcome; static;
     /// <summary>Neuer Text von svn:externals im definierenden Ordner (AOwner) mit der Zeile von AIndex
@@ -601,6 +602,7 @@ end;
 class function TAtlasVcsWorkingCopies.CheckServer(var AList: TAtlasVcsWorkingCopyList; AIndex: Integer;
   const ASvn: IAtlasVcsSvnExternals): TAtlasVcsOutcome;
 var
+  mWorkingCopy: IAtlasVcsSvnWorkingCopy;
   mRevision: string;
   mCount: Integer;
 begin
@@ -609,6 +611,11 @@ begin
     (AList.Kind <> TAtlasVcsKind.Svn) then
   begin
     Exit;
+  end;
+  // „Server prüfen“ kann das Laden der Revisionen überholen: Ohne Revision wüsste svn log nicht, ab wann es zählt.
+  if not AList.Rows[AIndex].Loaded and Supports(ASvn, IAtlasVcsSvnWorkingCopy, mWorkingCopy) then
+  begin
+    FillRevision(AList, AIndex, mWorkingCopy);
   end;
   // Fest: Ist der Trunk des Packages weiter als die feste Revision?
   mRevision := AList.Rows[AIndex].Revision;

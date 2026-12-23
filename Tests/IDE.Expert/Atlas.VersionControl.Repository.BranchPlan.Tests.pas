@@ -98,6 +98,9 @@ type
     /// </summary>
     [Test]
     procedure WorktreePathAndProject;
+    /// <summary>Ungespeicherte Dateien zählen nur unter der Wurzel; ein Ordner mit gleichem Anfang nicht.</summary>
+    [Test]
+    procedure FilesInFolder;
     /// <summary>#1289: Abruf gescheitert (nichts geändert, Rückfall auf den lokalen Stand); nur Push gescheitert.
     /// </summary>
     [Test]
@@ -1570,6 +1573,19 @@ begin
   Assert.AreEqual('', TAtlasVcsBranchPlan.ProjectInFolder(mParent + PathDelim + 'Kasse2' + PathDelim + 'K.dproj',
     mRoot, mParent + PathDelim + 'Kasse-ATL-13'), 'nur echte Unterordner');
   Assert.AreEqual('Atlas: vor feature/13-y', TAtlasVcsBranchPlan.StashMessage('feature/13-y'));
+end;
+
+procedure TAtlasVcsBranchPlanTests.FilesInFolder;
+var
+  mRoot, mInside, mOutside: string;
+begin
+  mRoot := RepoRoot;
+  mInside := mRoot + PathDelim + 'src' + PathDelim + 'Main.pas';
+  mOutside := RepoParent + PathDelim + 'Kasse2' + PathDelim + 'K.pas';
+  Assert.IsTrue(TAtlasVcsBranchPlan.AnyInFolder(TArray<string>.Create(mOutside, mInside), mRoot));
+  Assert.IsFalse(TAtlasVcsBranchPlan.AnyInFolder(TArray<string>.Create(mOutside), mRoot), 'außerhalb');
+  Assert.IsFalse(TAtlasVcsBranchPlan.AnyInFolder(nil, mRoot));
+  Assert.IsFalse(TAtlasVcsBranchPlan.AnyInFolder(TArray<string>.Create(mInside), ''), 'ohne Arbeitskopie');
 end;
 
 procedure TAtlasVcsBranchPlanTests.FetchFallbackAndPushFailure;

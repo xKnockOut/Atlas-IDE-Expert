@@ -95,6 +95,8 @@
 /// - Gespeicherte Suchen (#2439), Hilfe beim Tippen von Abfragen (#2438) und
 ///   Zählen ohne Laden (#2440): erbt der Anbieter von
 ///   Atlas.IDE.Tracker.Issues.YouTrackQueryParts.
+/// - Befehl auf mehrere Issues (#3804, IAtlasTrackerBulkCommands): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackBulkParts.
 /// - Vom Vorfahren TAtlasYouTrackReads: der Bericht zum Sprint (#2441,
 ///   IAtlasTrackerSprintReports), siehe Atlas.IDE.Tracker.Issues.YouTrackReports,
 ///   die eigenen Zeitbuchungen (IAtlasTrackerTimeReader), siehe

@@ -16,6 +16,9 @@ type
   private
     FFolder: string;
     FOutput: string;
+    /// <summary>APPDATA vor dem Test: Setup lenkt es um, damit die globale settings.json des Benutzers nicht gilt.
+    /// </summary>
+    FAppData: string;
     function Path(const AName: string): string;
     procedure WriteFile(const AName, AText: string);
     function Run(const AArgs: TArray<string>): Integer;
@@ -133,13 +136,12 @@ begin
   ForceDirectories(FFolder);
   // Außerhalb des Repositorys: Die Ausgabedatei soll nicht als Änderung zählen.
   FOutput := FFolder + '-ergebnis.txt';
+  FAppData := RedirectAppData(FFolder + '-appdata');
 end;
 
 procedure TLinterChangesTests.TearDown;
 begin
-  RemoveLinterRun(FFolder, FOutput);
-  FFolder := '';
-  FOutput := '';
+  EndLinterRun(FFolder, FOutput, FAppData);
 end;
 
 procedure TLinterChangesTests.ChangedChecksOnlyModifiedFiles;

@@ -335,8 +335,10 @@ var
   mLines: TArray<TAtlasCompareLine>;
 begin
   mUnit := Default(TAtlasCompareUnit);
-  mUnit.OldText := string.Join(#13#10, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
-  mUnit.NewText := string.Join(#13#10, ['1', '2', '3', '4', 'x', '6', '7', '8', '9', '10', '11', '12', 'y', '13']);
+  mUnit.OldText := string.Join(#13#10, TArray<string>.Create('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11',
+    '12', '13'));
+  mUnit.NewText := string.Join(#13#10, TArray<string>.Create('1', '2', '3', '4', 'x', '6', '7', '8', '9', '10', '11',
+    '12', 'y', '13'));
   Assert.AreEqual(' 2| 3| 4|-5|+x| 6| 7| 8|~| 10| 11| 12|+y| 13', Diff(mUnit, nil));
   mLines := FPlan.Lines(mUnit, nil);
   Assert.AreEqual(13, mLines[High(mLines)].OldNumber);

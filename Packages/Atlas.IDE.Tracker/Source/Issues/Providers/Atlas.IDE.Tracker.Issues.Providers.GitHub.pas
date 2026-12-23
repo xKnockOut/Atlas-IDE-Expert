@@ -93,7 +93,8 @@
 ///   fehlt hier mit Absicht: Daran erkennt der Beenden-Dialog Anbieter mit
 ///   benannten Feldern.
 /// - Hilfe beim Tippen von Abfragen (#2438) und Zählen ohne Laden (#2440):
-///   erbt der Anbieter über Atlas.IDE.Tracker.Issues.GitHubParts.
+///   erbt der Anbieter über Atlas.IDE.Tracker.Issues.GitHubParts,
+///   ebenso den Befehl auf mehrere Issues (#3804).
 /// - Rechte (#2437, IAtlasTrackerRightsReader): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubRights.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
@@ -246,9 +247,9 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.IDE.Tracker.Issues.GitHubReads,
   System.Generics.Collections,
   System.JSON,
-  System.StrUtils,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
@@ -538,7 +539,7 @@ begin
     Result.Title := TAtlasGitHubJson.Shorten(mOther.Title, TAtlasTrackerTextLimits.cTitle);
     Result.State := mOther.State;
     Result.StateKnown := True;
-    Result.Resolved := StartsText('closed', mOther.State);
+    Result.Resolved := mOther.State.StartsWith('closed', True);
   end;
 end;
 
@@ -648,35 +649,6 @@ begin
   end;
 end;
 
-/// <summary>Eigener Anmeldename über /user für „Mir zuweisen“; ohne ihn Invalid.</summary>
-function ReadMe(const ACall: TAtlasTrackerCall; out AMe: string): TAtlasTrackerWriteResult;
-var
-  mText: string;
-  mStatus: Integer;
-  mValue: TJSONValue;
-begin
-  AMe := '';
-  Result := TAtlasGitHubApi.GetAnswer(ACall.Transport, TAtlasGitHubApi.Base(ACall.Target) + '/user', ACall.TimeoutMs,
-    mText, mStatus);
-  if not Result.Succeeded then
-  begin
-    Exit;
-  end;
-  mValue := TJSONObject.ParseJSONValue(mText);
-  try
-    if mValue is TJSONObject then
-    begin
-      AMe := Trim(TJsonRead.Text(TJSONObject(mValue), 'login'));
-    end;
-  finally
-    mValue.Free;
-  end;
-  if AMe = '' then
-  begin
-    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, mStatus, '');
-  end;
-end;
-
 /// <summary>Zustand im Projektfeld statt als Label (#2134): nach issues.github.stateTarget, nur mit Zustand und nicht
 /// beim Schließen als „nicht geplant“ oder „Duplikat“.</summary>
 function UsesProject(const AChange: TAtlasTrackerWrite): Boolean;
@@ -769,8 +741,8 @@ var
   mChange: TAtlasTrackerWrite;
   mStep: TAtlasGitHubStatusStep;
 begin
-  Result := TAtlasGitHubApi.GetAnswer(ACall.Transport, TAtlasGitHubApi.IssueApiUrl(ACall.Target, AKey),
-    TAtlasGitHubApi.Remaining(AWatch, ACall.TimeoutMs), mText, mStatus);
+  Result := TAtlasGitHubReads.Text(TAtlasGitHubReads.InTime(ACall, AWatch),
+    TAtlasGitHubApi.IssueApiUrl(ACall.Target, AKey), mText, mStatus);
   if not Result.Succeeded or not Supports(ACall.Transport, IAtlasCiSend, mSend) then
   begin
     Exit;
@@ -853,7 +825,7 @@ begin
   end;
   if Result.Succeeded and (AChange.Assign = TAtlasTrackerAssign.Me) then
   begin
-    Result := ReadMe(mCall, mMe);
+    Result := TAtlasGitHubReads.Me(mCall, mMe);
   end;
   // Zuerst der Kommentar: Fehlen die Schreibrechte, ändert sich nichts am Issue.
   if Result.Succeeded and (Trim(AChange.Comment) <> '') then

@@ -43,12 +43,20 @@ type
     /// <summary>Hauptbranch und Basis, lokal und entfernt, auch als aktueller Branch.</summary>
     [Test]
     procedure RolesOfMainAndBase;
+    /// <summary>Die Rollen vieler Branches kosten linear viel Zeit, nicht je Branch einen Durchlauf aller.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure RolesOfManyBranchesAreFast;
     /// <summary>Zahlen der Statuszeile.</summary>
     [Test]
     procedure CountsStates;
     /// <summary>„Gemergte löschen“ nimmt nur, was mit allen Haken löschbar ist.</summary>
     [Test]
     procedure MergedSkipsLockedBranches;
+    /// <summary>„Gemergte löschen“ lässt main, master, develop, trunk und den Standardbranch des Servers stehen, auch
+    /// wenn der Hauptbranch anders heißt; einzeln gewählt sind sie löschbar.</summary>
+    [Test]
+    procedure MergedKeepsLongLivedBranches;
     /// <summary>„Auswahl löschen“ nimmt zu lokalen auch die entfernten gleichen Namens dazu.</summary>
     [Test]
     procedure SelectionAddsRemoteCounterpart;
@@ -79,7 +87,10 @@ type
     /// <summary>Umschalten auf einen entfernten Branch nimmt den lokalen Namen, SVN den Ort aus den Optionen.</summary>
     [Test]
     procedure SwitchTakesLocalName;
-    /// <summary>Ein Fehler betrifft nur seinen Branch.</summary>
+    /// <summary>Fehlt der lokale Branch, entsteht er aus dem gewählten Remote, auch wenn ihn mehrere haben.</summary>
+    [Test]
+    procedure SwitchCreatesBranchFromChosenRemote;
+    /// <summary>Ein Fehler betrifft nur seinen Branch, lokal und auf dem Server.</summary>
     [Test]
     procedure RunContinuesAfterFailure;
     /// <summary>Fehlende Anmeldung beendet den Lauf.</summary>
@@ -112,12 +123,18 @@ type
     /// <summary>Lässt sich die Wiederherstellungsliste nicht schreiben, wird nichts gelöscht.</summary>
     [Test]
     procedure DeleteStopsWithoutRestoreList;
+    /// <summary>Lehnt git das Löschen des lokalen Branchs ab, wird der auf dem Server nicht gelöscht.</summary>
+    [Test]
+    procedure DeleteKeepsRemoteOfFailedBranch;
     /// <summary>Ist der neue Stand nicht lesbar, wird nichts gelöscht.</summary>
     [Test]
     procedure DeleteStopsWithoutFreshList;
     /// <summary>SVN: Eine neue Revision hält den Branch.</summary>
     [Test]
     procedure DeleteComparesSvnRevisions;
+    /// <summary>SVN: Steht inzwischen ein External der Arbeitskopie auf dem Branch, bleibt er auf dem Server.</summary>
+    [Test]
+    procedure DeleteKeepsSvnBranchOfExternal;
     /// <summary>SVN: Wurde der Merge zurückgenommen, bleibt der Branch trotz gleicher letzter Revision stehen.
     /// </summary>
     [Test]
@@ -131,6 +148,7 @@ implementation
 
 uses
   System.Classes,
+  System.Diagnostics,
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
@@ -284,13 +302,16 @@ end;
 procedure TAtlasBranchOverviewPlanTests.RolesOfMainAndBase;
 var
   mData: TAtlasBranchOverviewData;
+  mRoles: TArray<TAtlasBranchRole>;
 begin
   mData := SampleBranches;
   mData.Base := 'origin/release/1.8';
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, cMain) = TAtlasBranchRole.Main);
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, cRemoteMain) = TAtlasBranchRole.Main);
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, cRemoteOpen) = TAtlasBranchRole.Base);
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, cMerged) = TAtlasBranchRole.Branch);
+  mRoles := TAtlasBranchOverviewPlan.Roles(mData);
+  Assert.AreEqual(8, Integer(Length(mRoles)));
+  Assert.IsTrue(mRoles[cMain] = TAtlasBranchRole.Main);
+  Assert.IsTrue(mRoles[cRemoteMain] = TAtlasBranchRole.Main);
+  Assert.IsTrue(mRoles[cRemoteOpen] = TAtlasBranchRole.Base);
+  Assert.IsTrue(mRoles[cMerged] = TAtlasBranchRole.Branch);
   mData := Default(TAtlasBranchOverviewData);
   mData.Kind := TAtlasVcsKind.Svn;
   mData.SvnFolder := 'Kasse/branches';
@@ -298,8 +319,34 @@ begin
   mData.Base := '^/Kasse/branches/release-2';
   mData.Branches := [Local('release-2', TAtlasVcsBranchMergeState.Contained, 1),
     Local('KASSE-41', TAtlasVcsBranchMergeState.Contained, 1)];
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, 0) = TAtlasBranchRole.Base);
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, 1) = TAtlasBranchRole.Branch);
+  mRoles := TAtlasBranchOverviewPlan.Roles(mData);
+  Assert.IsTrue(mRoles[0] = TAtlasBranchRole.Base);
+  Assert.IsTrue(mRoles[1] = TAtlasBranchRole.Branch);
+  mData.Branches := nil;
+  Assert.AreEqual(0, Integer(Length(TAtlasBranchOverviewPlan.Roles(mData))));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.RolesOfManyBranchesAreFast;
+const
+  cCount = 20000;
+  cLimitMs = 2000;
+var
+  mData: TAtlasBranchOverviewData;
+  mRoles: TArray<TAtlasBranchRole>;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  mData := SampleBranches;
+  SetLength(mData.Branches, cCount);
+  for mIndex := Length(SampleBranches.Branches) to High(mData.Branches) do
+  begin
+    mData.Branches[mIndex] := Distant('feature/' + IntToStr(mIndex), TAtlasVcsBranchMergeState.Contained, 1);
+  end;
+  mWatch := TStopwatch.StartNew;
+  mRoles := TAtlasBranchOverviewPlan.Roles(mData);
+  mWatch.Stop;
+  Assert.AreEqual(cCount, Integer(Length(mRoles)));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
 end;
 
 procedure TAtlasBranchOverviewPlanTests.CountsStates;
@@ -330,6 +377,32 @@ begin
   Assert.IsTrue(TAtlasBranchOverviewPlan.Block(mData, cRemoteMain) = TAtlasVcsCleanupBlock.Main);
   Assert.IsTrue(TAtlasBranchOverviewPlan.Block(mData, cRemoteOpen) = TAtlasVcsCleanupBlock.Unknown);
   Assert.IsTrue(TAtlasBranchOverviewPlan.Block(mData, -1) = TAtlasVcsCleanupBlock.Unknown, 'außerhalb');
+end;
+
+procedure TAtlasBranchOverviewPlanTests.MergedKeepsLongLivedBranches;
+var
+  mData: TAtlasBranchOverviewData;
+begin
+  mData := Default(TAtlasBranchOverviewData);
+  mData.Kind := TAtlasVcsKind.Git;
+  mData.Main := 'dev';
+  mData.Base := 'dev';
+  mData.Branches := [Local('dev', TAtlasVcsBranchMergeState.Contained, 9),
+    Local('main', TAtlasVcsBranchMergeState.Contained, 8), Local('Master', TAtlasVcsBranchMergeState.Equivalent, 7),
+    Local('develop', TAtlasVcsBranchMergeState.Contained, 6),
+    Local('release/2', TAtlasVcsBranchMergeState.Contained, 5),
+    Distant('main', TAtlasVcsBranchMergeState.Contained, 8), Distant('trunk', TAtlasVcsBranchMergeState.Contained, 4),
+    Distant('release/2', TAtlasVcsBranchMergeState.Contained, 5)];
+  Assert.AreEqual('4,7', Text(TAtlasBranchOverviewPlan.Merged(mData)));
+  Assert.AreEqual('1,5', Text(TAtlasBranchOverviewPlan.Selected(mData, [1])), 'einzeln gewählt');
+  mData.Branches[4].ServerDefault := True;
+  mData.Branches[7].ServerDefault := True;
+  Assert.AreEqual('', Text(TAtlasBranchOverviewPlan.Merged(mData)), 'Standardbranch des Servers');
+  mData.Main := 'main';
+  mData.Base := 'main';
+  mData.Branches := [Local('main', TAtlasVcsBranchMergeState.Contained, 8),
+    Local('develop', TAtlasVcsBranchMergeState.Contained, 6)];
+  Assert.AreEqual('', Text(TAtlasBranchOverviewPlan.Merged(mData)), 'main als Hauptbranch, develop bleibt');
 end;
 
 procedure TAtlasBranchOverviewPlanTests.SelectionAddsRemoteCounterpart;
@@ -369,12 +442,18 @@ begin
 end;
 
 procedure TAtlasBranchOverviewPlanTests.SwitchesOnlyFreeBranches;
+var
+  mData: TAtlasBranchOverviewData;
 begin
   Assert.IsTrue(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, cOpen));
   Assert.IsTrue(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, cRemoteOpen));
   Assert.IsFalse(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, cMain), 'aktueller');
   Assert.IsFalse(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, cWorktree), 'anderer Ordner');
   Assert.IsFalse(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, -1));
+  mData := SampleBranches;
+  TAtlasVcsBranchCleanup.ApplyHeld(mData.Branches);
+  Assert.IsFalse(TAtlasBranchOverviewPlan.CanSwitch(mData, cRemoteMain), 'entfernter zum aktuellen');
+  Assert.IsTrue(TAtlasBranchOverviewPlan.CanSwitch(mData, cRemoteMerged));
 end;
 
 procedure TAtlasBranchOverviewPlanTests.RestoreTextHasHeader;
@@ -518,6 +597,7 @@ begin
   mRunner := TFakeRunner.Create;
   mRunner.Answer('checkout', '');
   mVcs := GitOf(mRunner);
+  mRunner.Answer('for-each-ref refs/heads/release/1.8', 'refs/heads/release/1.8'#10);
   Assert.IsTrue(TAtlasBranchOverviewPlan.Switch(mVcs, TAtlasVcsSvnBranchOptions.Default,
     Distant('release/1.8', TAtlasVcsBranchMergeState.Unknown, 1)) = TAtlasVcsOutcome.Ok);
   Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].Contains('release/1.8'), 'Name');
@@ -535,6 +615,28 @@ begin
     TAtlasVcsOutcome.NoWorkingCopy);
 end;
 
+procedure TAtlasBranchOverviewPlanTests.SwitchCreatesBranchFromChosenRemote;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunner.Answer('checkout', '');
+  mVcs := GitOf(mRunner);
+  mRunner.Answer('for-each-ref refs/heads/feature/y', '');
+  mBranch := Distant('feature/y', TAtlasVcsBranchMergeState.Unmerged, 1);
+  mBranch.RemoteName := 'upstream';
+  mBranch.Name := 'upstream/feature/y';
+  Assert.IsTrue(TAtlasBranchOverviewPlan.Switch(mVcs, TAtlasVcsSvnBranchOptions.Default, mBranch) =
+    TAtlasVcsOutcome.Ok);
+  Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].EndsWith(
+    'checkout --quiet --track -b feature/y refs/remotes/upstream/feature/y --'), mRunner.Calls[High(mRunner.Calls)]);
+  mRunner.Fail('for-each-ref refs/heads/feature/y', TAtlasVcsOutcome.TimedOut);
+  Assert.IsTrue(TAtlasBranchOverviewPlan.Switch(mVcs, TAtlasVcsSvnBranchOptions.Default, mBranch) =
+    TAtlasVcsOutcome.TimedOut);
+end;
+
 procedure TAtlasBranchOverviewPlanTests.RunContinuesAfterFailure;
 var
   mRunner: TFakeRunner;
@@ -547,11 +649,11 @@ begin
   mRunner.Answer('push', '');
   mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe', 5000);
   mRun := TAtlasBranchOverviewPlan.Run(mVcs, StepsFor([cMerged, cSquash, cRemoteMerged]));
-  Assert.AreEqual(2, mRun.Deleted);
+  Assert.AreEqual(1, mRun.Deleted, 'fix/squash');
   Assert.AreEqual(1, Integer(Length(mRun.Failed)));
   Assert.AreEqual('branch -d feature/kasse-41', string.Join(' ', mRun.Failed[0].Arguments));
   Assert.IsTrue(mRun.Reason = TAtlasVcsOutcome.Failed);
-  Assert.AreEqual(0, mRun.Skipped);
+  Assert.AreEqual(1, mRun.Skipped, 'origin/feature/kasse-41 bleibt mit dem lokalen stehen');
   mRun := TAtlasBranchOverviewPlan.Run(nil, StepsFor([cMerged]));
   Assert.IsTrue(mRun.Reason = TAtlasVcsOutcome.NoWorkingCopy);
   Assert.AreEqual(1, mRun.Skipped);
@@ -823,6 +925,30 @@ begin
   Assert.AreEqual('', CallsWith(mRunner.Calls, 'branch -'));
 end;
 
+procedure TAtlasBranchOverviewPlanTests.DeleteKeepsRemoteOfFailedBranch;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'0');
+  mRunner.Fail('branch', TAtlasVcsOutcome.Failed);
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default,
+      CleanupOf([Local('kasse-41', TAtlasVcsBranchMergeState.Contained, 1),
+      Distant('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, True));
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual(0, mRun.Deleted);
+  Assert.AreEqual(1, Integer(Length(mRun.Failed)));
+  Assert.AreEqual(1, mRun.Skipped);
+  Assert.AreEqual('', CallsWith(mRunner.Calls, 'push '));
+end;
+
 procedure TAtlasBranchOverviewPlanTests.DeleteStopsWithoutFreshList;
 var
   mRunner: TFakeRunner;
@@ -920,6 +1046,72 @@ begin
   Assert.AreEqual('release-2', string.Join(' ', mRun.Changed), 'r60 statt r58');
   Assert.AreEqual(1, mRun.Deleted);
   Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].Contains('^/Kasse/branches/ATL-12'));
+end;
+
+type
+  /// <summary>Beantwortet svn info nach seinen Schaltern: Kopf der Arbeitskopie als XML und Wurzel des Repositorys;
+  /// TFakeRunner kennt je Ziel nur eine Antwort. Alles andere geht an den inneren Läufer.</summary>
+  TSvnInfoRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  private
+    FInner: IAtlasVcsRunner;
+  public
+    /// <summary>Läufer vor AInner.</summary>
+    constructor Create(const AInner: IAtlasVcsRunner);
+    /// <inheritdoc/>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
+constructor TSvnInfoRunner.Create(const AInner: IAtlasVcsRunner);
+begin
+  inherited Create;
+  FInner := AInner;
+end;
+
+function TSvnInfoRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+var
+  mCall: string;
+begin
+  Result := FInner.Run(AExecutable, AArguments, AWorkingDir, ATimeoutMs);
+  mCall := string.Join(' ', AArguments);
+  if mCall.StartsWith('info --xml .') then
+  begin
+    Result.Output := TEncoding.UTF8.GetBytes('<?xml version="1.0"?><info><entry kind="dir" path="." revision="60">' +
+      '<url>https://svn/repo/Kasse/trunk</url><relative-url>^/Kasse/trunk</relative-url>' +
+      '<repository><root>https://svn/repo</root></repository></entry></info>');
+  end
+  else if mCall.StartsWith('info --show-item repos-root-url') then
+  begin
+    Result.Output := TEncoding.UTF8.GetBytes('https://svn/repo'#10);
+  end;
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteKeepsSvnBranchOfExternal;
+var
+  mRunner: TFakeRunner;
+  mInner: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mInner := mRunner;
+  CleanableSvn(mRunner, '');
+  mVcs := TAtlasSvnVersionControl.Create(Root, TSvnInfoRunner.Create(mInner) as IAtlasVcsRunner, 'svn.exe', 5000, '');
+  mRunner.Answer('propget', '<?xml version="1.0"?><properties><target path="' + Root +
+    '"><property name="svn:externals">^/Kasse/branches/release-2 Libs'#10'</property></target></properties>');
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default, SvnCleanup('60'),
+      Saver(mSaved, True));
+    Assert.AreEqual('ATL-12', mSaved.CommaText);
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual('release-2', string.Join(' ', mRun.Changed));
+  Assert.AreEqual(1, mRun.Deleted);
+  Assert.IsFalse(CallsWith(mRunner.Calls, 'delete ').Contains('release-2'));
 end;
 
 initialization

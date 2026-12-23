@@ -111,6 +111,9 @@ type
     class function SafeFolder(const AFolder: string): Boolean; static;
     /// <summary>AProject (unter ARoot) im worktree AFolder; '' wenn AProject nicht unter ARoot liegt.</summary>
     class function ProjectInFolder(const AProject, ARoot, AFolder: string): string; static;
+    /// <summary>Liegt eine der Dateien AFiles unter ARoot? Mit den ungespeicherten des Editors: Ein Wechsel des
+    /// Branchs oder ein Merge würde sie auf der Platte ändern.</summary>
+    class function AnyInFolder(const AFiles: TArray<string>; const ARoot: string): Boolean; static;
     /// <summary>Anzahl lokaler Änderungen, die ein Wechsel des Branchs betrifft (ohne unversionierte Dateien).
     /// </summary>
     class function LocalChanges(const AChanges: TArray<TAtlasVcsChange>): Integer; static;
@@ -759,6 +762,17 @@ begin
     Exit;
   end;
   Result := IncludeTrailingPathDelimiter(AFolder) + Copy(AProject, Length(mRoot) + 1, MaxInt);
+end;
+
+class function TAtlasVcsBranchPlan.AnyInFolder(const AFiles: TArray<string>; const ARoot: string): Boolean;
+var
+  mFile: string;
+begin
+  Result := False;
+  for mFile in AFiles do
+  begin
+    Result := Result or (ProjectInFolder(mFile, ARoot, ARoot) <> '');
+  end;
 end;
 
 class function TAtlasVcsBranchPlan.LocalChanges(const AChanges: TArray<TAtlasVcsChange>): Integer;
