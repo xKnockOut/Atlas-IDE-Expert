@@ -322,6 +322,33 @@ begin
   end;
 end;
 
+/// <summary>Eintrag der Aufrufhierarchie ACall als Aufrufer (AIncoming) bzw. aufgerufene Routine einer Abfrage.
+/// </summary>
+function QueryCallOf(const AIndex: ISymbolIndex; const ACall: THierarchyCall; AIncoming: Boolean): TQueryCall;
+var
+  mUnit: TUnitIndex;
+begin
+  Result := Default(TQueryCall);
+  Result.Name := TTextNames.Qualified(ACall.Item.Container, ACall.Item.Name);
+  Result.UnitName := ACall.Item.UnitName;
+  Result.FileName := ACall.Item.FileName;
+  // Aufrufer stammen aus dem Syntaxbaum ihrer Datei und kennen ihre Unit nicht.
+  if (Result.UnitName = '') and AIndex.FindFile(Result.FileName, mUnit) then
+  begin
+    Result.UnitName := mUnit.UnitName;
+  end;
+  if AIncoming then
+  begin
+    Result.Inferred := not ACall.Confidence.IsSure;
+    Result.Reason := ACall.Confidence.ReasonName;
+  end
+  else
+  begin
+    Result.Inferred := ACall.Dispatch <> TReferenceReason.None;
+    Result.Reason := TReferenceConfidence.NameOfReason(ACall.Dispatch);
+  end;
+end;
+
 class function TQueryRequests.Calls(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
   const ANamespaces, AFiles: TArray<string>; const AReadText: TReferenceReadText;
   const ASettings: TReferenceSettings): TQueryCallsFunc;
@@ -334,8 +361,6 @@ begin
       mItem: THierarchyItem;
       mCalls: TArray<THierarchyCall>;
       mCall: THierarchyCall;
-      mEntry: TQueryCall;
-      mUnit: TUnitIndex;
     begin
       mItem := THierarchies.ItemOf(ALocation.UnitName, ALocation.FileName, ALocation.Symbol);
       mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
@@ -361,26 +386,7 @@ begin
       Result := nil;
       for mCall in mCalls do
       begin
-        mEntry := Default(TQueryCall);
-        mEntry.Name := TTextNames.Qualified(mCall.Item.Container, mCall.Item.Name);
-        mEntry.UnitName := mCall.Item.UnitName;
-        mEntry.FileName := mCall.Item.FileName;
-        // Aufrufer stammen aus dem Syntaxbaum ihrer Datei und kennen ihre Unit nicht.
-        if (mEntry.UnitName = '') and AIndex.FindFile(mEntry.FileName, mUnit) then
-        begin
-          mEntry.UnitName := mUnit.UnitName;
-        end;
-        if AIncoming then
-        begin
-          mEntry.Inferred := not mCall.Confidence.IsSure;
-          mEntry.Reason := mCall.Confidence.ReasonName;
-        end
-        else
-        begin
-          mEntry.Inferred := mCall.Dispatch <> TReferenceReason.None;
-          mEntry.Reason := TReferenceConfidence.NameOfReason(mCall.Dispatch);
-        end;
-        Result := Result + [mEntry];
+        Result := Result + [QueryCallOf(AIndex, mCall, AIncoming)];
       end;
     end;
 end;
