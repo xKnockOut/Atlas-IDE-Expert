@@ -20,15 +20,17 @@ type
     FReads: Integer;
     /// <summary>Zeitstempel aller Units.</summary>
     FStamp: TDateTime;
-    /// <summary>Dateizugriff: U1.pas bis U3.pas mit je einer Routine R1 bis R3, Zeitstempel FStamp; Lesen zählt
-    /// FReads.</summary>
+    /// <summary>Größe aller Units.</summary>
+    FSize: Int64;
+    /// <summary>Dateizugriff: U1.pas bis U3.pas mit je einer Routine R1 bis R3, Zeitstempel FStamp und
+    /// Größe FSize; Lesen zählt FReads.</summary>
     function Io: TLibraryNameIo;
     /// <summary>Unit-Dateien AUnits unter C:\Lib.</summary>
     function FilesOf(const AUnits: array of string): TArray<TLibraryNameFile>;
     /// <summary>Quelle mit den Unit-Dateien AUnits, ohne Symbole und Cache-Datei.</summary>
     function SourceOf(const AUnits: array of string): TLibraryNameSource;
   public
-    /// <summary>Setzt Zähler und Zeitstempel zurück.</summary>
+    /// <summary>Setzt Zähler, Zeitstempel und Größe zurück.</summary>
     [Setup]
     procedure Setup;
     /// <summary>Unbekannte Units werden gelesen.</summary>
@@ -40,6 +42,10 @@ type
     /// <summary>Eine andere Änderungszeit liest die Unit neu.</summary>
     [Test]
     procedure RefreshRereadsChangedUnits;
+    /// <summary>Eine andere Größe liest die Unit auch bei gleicher Änderungszeit neu (Bibliothek in anderer Fassung
+    /// entpackt).</summary>
+    [Test]
+    procedure RefreshRereadsUnitsOfOtherSize;
     /// <summary>Fehlende Dateien entfallen und zählen als fehlend.</summary>
     [Test]
     procedure RefreshSkipsMissingFiles;
@@ -133,6 +139,7 @@ procedure TLibraryNamesTests.Setup;
 begin
   FReads := 0;
   FStamp := EncodeDate(2026, 12, 1);
+  FSize := 100;
 end;
 
 function TLibraryNamesTests.Io: TLibraryNameIo;
@@ -151,7 +158,7 @@ begin
     function(const AFileName: string; out AStamp: TDateTime; out ASize: Int64): Boolean
     begin
       AStamp := FStamp;
-      ASize := 100;
+      ASize := FSize;
       Result := Pos('U9', AFileName) = 0;
     end;
 end;
@@ -215,6 +222,22 @@ begin
   TLibraryNameIndex.Refresh(SourceOf(['U1']), mKnown, Io, nil, mStats);
   Assert.AreEqual(1, FReads);
   Assert.AreEqual(0, mStats.Reused);
+end;
+
+procedure TLibraryNamesTests.RefreshRereadsUnitsOfOtherSize;
+var
+  mKnown, mUnits: TArray<TLibraryNameUnit>;
+  mStats: TLibraryNameStats;
+begin
+  mKnown := TLibraryNameIndex.Refresh(SourceOf(['U1']), nil, Io, nil, mStats);
+  // Erkennbar alter Stand: Bliebe er stehen, käme dieser Name zurück.
+  mKnown[0].Names[0].Name := 'Alt';
+  FSize := 101;
+  mUnits := TLibraryNameIndex.Refresh(SourceOf(['U1']), mKnown, Io, nil, mStats);
+  Assert.AreEqual(1, mStats.Scanned);
+  Assert.AreEqual(0, mStats.Reused);
+  Assert.AreEqual('R1', mUnits[0].Names[0].Name);
+  Assert.AreEqual(101, Integer(mUnits[0].Size));
 end;
 
 procedure TLibraryNamesTests.RefreshSkipsMissingFiles;
@@ -342,11 +365,7 @@ var
   mRoot, mFolder, mFileName, mText, mFound: string;
 begin
   mRoot := SourceRoot;
-  if mRoot = '' then
-  begin
-    // Quelltexte nicht gefunden: Prüfung nur im Repository.
-    Exit;
-  end;
+  Assert.AreNotEqual('', mRoot, 'Repository nicht gefunden');
   mFound := '';
   for mFolder in TArray<string>.Create('Packages', 'Application') do
   begin
