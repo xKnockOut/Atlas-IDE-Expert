@@ -11,7 +11,9 @@
 /// - Run schreibt der Reihe nach Zeit → Felder → Pull Request (#2136) →
 ///   Kommentar → Übergang und hält beim ersten Fehler an. TAtlasTrackerEndProgress merkt sich, was schon
 ///   geschrieben ist; ein zweiter Lauf mit demselben Fortschritt überspringt
-///   es (keine doppelte Zeitbuchung, kein zweiter Kommentar). Ein Feld zählt
+///   es (keine doppelte Zeitbuchung, kein zweiter Kommentar). Steht der
+///   Kommentar und nur die Übergabe desselben Schritts scheiterte (#2436,
+///   CommentWritten), schreibt der nächste Lauf bloß sie. Ein Feld zählt
 ///   mit Namen und Wert: Wer den Wert ändert, schreibt es neu.
 /// - Schließgrund „Duplikat“ (#2135): Vor dem ersten Schritt prüft Run, dass
 ///   das Original nicht das Issue selbst ist und es gibt (Lookup des
@@ -250,6 +252,29 @@ begin
   Result := mResult.Succeeded;
 end;
 
+/// <summary>Kommentar und Übergabe schreiben. Steht der Kommentar aus einem früheren Lauf (#2436), geht nur noch die
+/// Übergabe hinaus; ohne sie ist der Schritt fertig. False bei Fehler.</summary>
+function RunComment(const ACall: TAtlasTrackerEndCall; const APlan: TAtlasTrackerEndPlan;
+  var AProgress: TAtlasTrackerEndProgress): Boolean;
+var
+  mPart: TAtlasTrackerWrite;
+  mDone: Boolean;
+begin
+  mPart := APlan.CommentPart;
+  if AProgress.CommentWritten then
+  begin
+    mPart.Comment := '';
+  end;
+  mDone := AProgress.CommentDone or (AProgress.CommentWritten and not mPart.HasWork);
+  Result := RunChange(ACall, mPart, TAtlasTrackerEndStep.Comment, mDone, AProgress);
+  AProgress.CommentDone := mDone;
+  if not Result then
+  begin
+    AProgress.CommentWritten := AProgress.CommentWritten or AProgress.Outcome.CommentWritten;
+    AProgress.Outcome.CommentWritten := AProgress.CommentWritten;
+  end;
+end;
+
 /// <summary>Original eines Duplikats prüfen, bevor etwas geschrieben wird (#2135): nicht leer, nicht das Issue
 /// selbst und beim Tracker vorhanden. False hält den Lauf an.</summary>
 function CheckDuplicate(const ACall: TAtlasTrackerEndCall; const APlan: TAtlasTrackerEndPlan;
@@ -298,7 +323,7 @@ var
   mAudience: TAtlasCommentAudience;
   mFailure: TAtlasTrackerWriteResult;
 begin
-  if AProgress.CommentDone or (Trim(APlan.Change.Comment) = '') or
+  if AProgress.CommentDone or AProgress.CommentWritten or (Trim(APlan.Change.Comment) = '') or
     not Supports(ACall.Provider, IAtlasTrackerCommentGroups, mGroups) then
   begin
     Exit(True);
@@ -337,12 +362,10 @@ begin
   begin
     Exit;
   end;
-  mDone := AProgress.CommentDone;
-  if not RunChange(ACall, mPlan.CommentPart, TAtlasTrackerEndStep.Comment, mDone, AProgress) then
+  if not RunComment(ACall, mPlan, AProgress) then
   begin
     Exit;
   end;
-  AProgress.CommentDone := mDone;
   mDone := AProgress.TransitionDone;
   RunChange(ACall, mPlan.TransitionPart, TAtlasTrackerEndStep.Transition, mDone, AProgress);
   AProgress.TransitionDone := mDone;

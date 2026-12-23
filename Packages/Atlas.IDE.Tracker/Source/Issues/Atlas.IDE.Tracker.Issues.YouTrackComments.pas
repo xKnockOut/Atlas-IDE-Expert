@@ -8,7 +8,8 @@
 ///   nicht. 401 heißt „nicht angemeldet“ und ist ein Fehler.
 /// - Schreiben: Ein Befehl kann die Sichtbarkeit nicht setzen (die Gruppen sind dort schreibgeschützt). Ein
 ///   beschränkter Kommentar geht deshalb einzeln über …/comments hinaus, vor der Änderung wie bei Übergängen und bei
-///   GitHub: Scheitert er, bleibt das Issue unverändert.
+///   GitHub: Scheitert er, bleibt das Issue unverändert. Scheitert erst die Änderung, nennt das Ergebnis den
+///   Kommentar (CommentWritten), damit ihn eine Wiederholung nicht noch einmal schreibt.
 /// - Ist nur der Name der Gruppe bekannt (Vorgabe aus den Einstellungen), wird sie zuerst gesucht. Findet sie sich
 ///   nicht, passiert gar nichts, auch keine Änderung am Issue.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackComments;
@@ -203,6 +204,7 @@ begin
     mChange.Comment := '';
     Result := TAtlasYouTrackApi.ApplyChange(ACall.Target, ACall.Transport, AKey, mChange,
       TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs));
+    Result.CommentWritten := not Result.Succeeded;
   end;
 end;
 

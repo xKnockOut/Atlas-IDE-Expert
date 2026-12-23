@@ -126,6 +126,10 @@ type
     /// gilt die Vorgabe des Projekts.</summary>
     [Test]
     procedure AudienceGoesWithChange;
+    /// <summary>#2436: Steht der Kommentar und nur die Übergabe scheiterte, ist er zu, die Übergabe bleibt offen; beim
+    /// zweiten Senden geht er mit seinem Fortschritt mit.</summary>
+    [Test]
+    procedure WrittenCommentLeavesHandOverOpen;
   end;
 
 implementation
@@ -1439,6 +1443,51 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.WrittenCommentLeavesHandOverOpen;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mResult: TAtlasTrackerWriteResult;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
+  try
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.HandOver.Checked := True;
+    mDialog.Parts.Assignee.Value := 'ana';
+    mDialog.Parts.Send.Click;
+    mResult := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'Unbekannter Benutzer');
+    mResult.CommentWritten := True;
+    mProgress.CommentWritten := True;
+    mProgress.Fail(mPlan, mResult);
+    mPending(mProgress);
+    Assert.IsTrue(mDialog.Parts.Comment.ReadOnly, 'steht schon');
+    Assert.IsTrue(mDialog.Parts.HandOver.Enabled);
+    Assert.IsTrue(mDialog.Parts.Assignee.Enabled);
+    Assert.StartsWith('Der Kommentar steht schon, der Rest nicht.', mDialog.Parts.Note.Caption);
+    // Ein später fehlendes Recht sperrt nur, was noch offen ist.
+    mDialog.SetLocks(LockComment(cReason));
+    Assert.IsFalse(mDialog.Parts.CommentLabel.Caption.Contains('🔒'));
+    mDialog.Parts.Assignee.Value := 'anna';
+    mDialog.Parts.Send.Click;
+    Assert.IsTrue(mProgress.CommentWritten);
+    Assert.AreEqual('Fertig', mPlan.Change.Comment);
+    Assert.AreEqual('anna', mPlan.Change.Assignee);
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
 end;
 
 initialization

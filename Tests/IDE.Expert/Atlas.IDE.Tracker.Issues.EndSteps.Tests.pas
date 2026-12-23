@@ -51,6 +51,21 @@ type
     /// <summary>Steht der Kommentar schon oder gibt es keinen, wird keine Gruppe gesucht (#2436).</summary>
     [Test]
     procedure NoAudienceCheckWithoutComment;
+    /// <summary>Steht der Kommentar und nur die Übergabe scheiterte, schreibt jeder weitere Lauf bloß sie (#2436).
+    /// </summary>
+    [Test]
+    procedure WrittenCommentIsNotRepeated;
+    /// <summary>Ohne die abgelehnte Übergabe ist der Schritt nach dem Kommentar fertig (#2436).</summary>
+    [Test]
+    procedure WrittenCommentAloneFinishesStep;
+    /// <summary>Ein Lauf ohne Kommentar und Übergabe lässt den Schritt offen: Wer danach einen Kommentar ergänzt,
+    /// schreibt ihn.</summary>
+    [Test]
+    procedure SkippedCommentCanFollow;
+    /// <summary>Der geschriebene Kommentar bleibt im Plan, wie er hinausging; die Übergabe folgt dem Dialog (#2436).
+    /// </summary>
+    [Test]
+    procedure WrittenCommentStaysInPlan;
     [Test]
     procedure CloseGoesWithTransitionPart;
     [Test]
@@ -107,6 +122,8 @@ type
     CloseFallback: Boolean;
     /// <summary>Für wen der letzte Kommentar bestimmt war.</summary>
     Audience: TAtlasCommentAudience;
+    /// <summary>Die Übergabe scheitert; ein Kommentar steht dann schon (beschränkter Kommentar in YouTrack).</summary>
+    RejectAssign: Boolean;
     function Apply(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     function Values(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -153,7 +170,12 @@ begin
     Exit;
   end;
   Audience := AChange.Audience;
-  Exit(Logged('comment ' + AChange.Comment));
+  Result := Logged('comment ' + AChange.Comment);
+  if RejectAssign and (AChange.Assign <> TAtlasTrackerAssign.Keep) then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'Unbekannter Benutzer');
+    Result.CommentWritten := AChange.Comment <> '';
+  end;
 end;
 
 type
@@ -624,6 +646,111 @@ begin
   TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
   Assert.IsTrue(mProgress.Finished(mPlan), 'nur die Übergabe');
   Assert.AreEqual(0, Integer(Length(mServer.Calls)));
+end;
+
+/// <summary>Kommentar „Fertig“ mit Übergabe an anna, sonst nichts.</summary>
+function HandOverPlan: TAtlasTrackerEndPlan;
+begin
+  Result := TAtlasTrackerEndPlan.Create(FullPlan.CommentPart);
+end;
+
+procedure TAtlasTrackerEndStepsTests.WrittenCommentIsNotRepeated;
+var
+  mWriter: TFakeEndWriter;
+  mKeep: IAtlasTrackerWriter;
+  mServer: TFakeTransport;
+  mCall: TAtlasTrackerEndCall;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+begin
+  mWriter := TFakeEndWriter.Create;
+  mKeep := mWriter;
+  mWriter.RejectAssign := True;
+  mServer := TFakeTransport.Create;
+  mCall := AudienceCall(mWriter, mServer);
+  mPlan := HandOverPlan;
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
+  Assert.IsTrue(mProgress.Failed);
+  Assert.IsFalse(mProgress.CommentDone, 'die Übergabe fehlt');
+  Assert.IsTrue(mProgress.CommentWritten);
+  Assert.IsTrue(mProgress.Wrote);
+  Assert.IsTrue(mProgress.Outcome.CommentWritten, 'die Meldung nennt den Kommentar');
+  // Inzwischen gibt es die Gruppe nicht mehr: Der Kommentar steht, gesucht wird sie nicht.
+  mPlan.Change.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'Vertrieb'));
+  TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
+  Assert.AreEqual('comment Fertig|comment ', string.Join('|', mWriter.Calls), 'nur noch die Übergabe');
+  Assert.IsTrue(mProgress.Outcome.CommentWritten, 'auch nach dem zweiten Fehler');
+  mWriter.RejectAssign := False;
+  mWriter.Calls := nil;
+  TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
+  Assert.AreEqual('comment ', string.Join('|', mWriter.Calls));
+  Assert.IsTrue(mProgress.Finished(mPlan));
+  Assert.AreEqual(0, Integer(Length(mServer.Calls)));
+end;
+
+procedure TAtlasTrackerEndStepsTests.WrittenCommentAloneFinishesStep;
+var
+  mWriter: TFakeEndWriter;
+  mKeep: IAtlasTrackerWriter;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+begin
+  mWriter := TFakeEndWriter.Create;
+  mKeep := mWriter;
+  mWriter.RejectAssign := True;
+  mPlan := HandOverPlan;
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  TAtlasTrackerEndSteps.Run(CallOf(mWriter), mPlan, mProgress);
+  mWriter.Calls := nil;
+  mPlan.Change.Assign := TAtlasTrackerAssign.Keep;
+  TAtlasTrackerEndSteps.Run(CallOf(mWriter), mPlan, mProgress);
+  Assert.AreEqual('', string.Join('|', mWriter.Calls), 'nichts mehr zu schreiben');
+  Assert.IsFalse(mProgress.Failed);
+  Assert.IsTrue(mProgress.Finished(mPlan));
+end;
+
+procedure TAtlasTrackerEndStepsTests.SkippedCommentCanFollow;
+var
+  mWriter: TFakeEndWriter;
+  mKeep: IAtlasTrackerWriter;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+begin
+  mWriter := TFakeEndWriter.Create;
+  mKeep := mWriter;
+  mWriter.FailOn := 'transition review';
+  mPlan := TAtlasTrackerEndPlan.Create(FullPlan.TransitionPart);
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  TAtlasTrackerEndSteps.Run(CallOf(mWriter), mPlan, mProgress);
+  Assert.IsFalse(mProgress.CommentDone, 'nichts geschrieben');
+  mWriter.FailOn := '';
+  mWriter.Calls := nil;
+  mPlan.Change.Comment := 'Nachtrag';
+  TAtlasTrackerEndSteps.Run(CallOf(mWriter), mPlan, mProgress);
+  Assert.AreEqual('comment Nachtrag|transition review', string.Join('|', mWriter.Calls));
+end;
+
+procedure TAtlasTrackerEndStepsTests.WrittenCommentStaysInPlan;
+var
+  mLocks: TAtlasTrackerWriteLocks;
+  mProgress: TAtlasTrackerEndProgress;
+  mPlan, mEdited: TAtlasTrackerEndPlan;
+begin
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  mProgress.CommentWritten := True;
+  mEdited := HandOverPlan;
+  mEdited.Change.Comment := 'anders';
+  mEdited.Change.Assignee := 'berta';
+  mPlan := TAtlasTrackerWriteLocks.None.AllowedPlan(mEdited, HandOverPlan, mProgress);
+  Assert.AreEqual('Fertig', mPlan.Change.Comment);
+  Assert.AreEqual('berta', mPlan.Change.Assignee, 'die Übergabe ist noch offen');
+  mLocks := TAtlasTrackerWriteLocks.None;
+  mLocks.Comment := 'kein Recht';
+  mLocks.Assign := 'kein Recht';
+  mPlan := mLocks.AllowedPlan(mEdited, HandOverPlan, mProgress);
+  Assert.AreEqual('Fertig', mPlan.Change.Comment);
+  Assert.AreEqual<TAtlasTrackerAssign>(TAtlasTrackerAssign.Keep, mPlan.Change.Assign);
 end;
 
 procedure TAtlasTrackerEndStepsTests.CloseGoesWithTransitionPart;

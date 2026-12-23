@@ -78,9 +78,12 @@ type
     TrackerPartTransitionTo, TrackerPartTime, TrackerPartFields, TrackerPartSprint, StatusStateHint,
     StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd, WelcomeIssuesLocalChanges,
     PaletteStateGroup, PaletteStateStatus, TrackerStartPartial,
-    TrackerWriteGroupMissing);
+    TrackerWriteGroupMissing, TrackerWriteCommentStands);
 
   TAtlasWorkflowMessages = class
+  strict private
+    /// <summary>Grund des Fehlers AResult an AKey mit dem Text des Trackers; '' bei Erfolg.</summary>
+    class function WriteReason(const AKey: string; const AResult: TAtlasTrackerWriteResult): string; static;
   public
     /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasWorkflowMessageId): string; static;
@@ -88,7 +91,8 @@ type
     class function English: Boolean; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasWorkflowMessageId; const AArgs: array of const): string; static;
-    /// <summary>Grund eines Fehlers beim Schreiben von AKey mit dem Text des Trackers; '' bei Erfolg.</summary>
+    /// <summary>Grund eines Fehlers beim Schreiben von AKey mit dem Text des Trackers; '' bei Erfolg. Steht der
+    /// Kommentar schon (#2436), sagt das der Anfang.</summary>
     class function WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string; static;
     /// <summary>Was geschrieben wurde, z. B. „Zustand „Erledigt“, an anna übergeben, Kommentar“.</summary>
     class function SummaryText(const AChange: TAtlasTrackerWrite): string; overload; static;
@@ -583,7 +587,8 @@ const
      'Aktuelles Issue',
      'Enter führt den Übergang aus',
      'Atlas: %s im Tracker nur teilweise nachgeführt. %s',
-     'Die Gruppe „%s“ gibt es im Tracker nicht, oder du darfst sie nicht sehen. Nichts geschrieben.'),
+     'Die Gruppe „%s“ gibt es im Tracker nicht, oder du darfst sie nicht sehen. Nichts geschrieben.',
+     'Der Kommentar steht schon, der Rest nicht. %s'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -622,7 +627,8 @@ const
      'Current issue',
      'Enter runs the transition',
      'Atlas: %s only partly updated in the tracker. %s',
-     'The group “%s” does not exist in the tracker, or you may not see it. Nothing was written.'));
+     'The group “%s” does not exist in the tracker, or you may not see it. Nothing was written.',
+     'The comment is saved, the rest is not. %s'));
 
 { TAtlasWorkflowMessages }
 
@@ -642,6 +648,15 @@ begin
 end;
 
 class function TAtlasWorkflowMessages.WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
+begin
+  Result := WriteReason(AKey, AResult);
+  if AResult.CommentWritten then
+  begin
+    Result := Fmt(TAtlasWorkflowMessageId.TrackerWriteCommentStands, [Result]);
+  end;
+end;
+
+class function TAtlasWorkflowMessages.WriteReason(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
 begin
   // Zustand ohne Option im Statusfeld des Projekts (#2134): der Grund statt „ungültige Antwort“.
   if AResult.Project.MissingOption <> '' then
@@ -1308,6 +1323,11 @@ begin
   if AProgress.CommentDone and APlan.CommentPart.HasWork then
   begin
     mParts := mParts + [TAtlasWorkflowMessages.SummaryText(APlan.CommentPart)];
+  end
+  else if AProgress.CommentWritten then
+  begin
+    // Die Übergabe desselben Schritts scheiterte (#2436).
+    mParts := mParts + [TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerPartComment)];
   end;
   if AProgress.Fallback then
   begin

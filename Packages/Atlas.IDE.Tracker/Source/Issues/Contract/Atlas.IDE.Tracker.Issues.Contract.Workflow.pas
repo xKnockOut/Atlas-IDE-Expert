@@ -60,7 +60,11 @@ type
     TimeBooked: Boolean;
     /// <summary>Geschriebene Felder als Vergleichsform „name=wert“.</summary>
     FieldsDone: TArray<string>;
+    /// <summary>Kommentar und Übergabe sind geschrieben.</summary>
     CommentDone: Boolean;
+    /// <summary>Der Kommentar steht, auch wenn die Übergabe desselben Schritts scheiterte (#2436); ein weiterer Lauf
+    /// schreibt nur noch sie.</summary>
+    CommentWritten: Boolean;
     TransitionDone: Boolean;
     /// <summary>Der letzte Lauf hielt bei FailedStep an.</summary>
     Failed: Boolean;
@@ -488,7 +492,7 @@ end;
 
 function TAtlasTrackerEndProgress.Wrote: Boolean;
 begin
-  Result := TimeBooked or (Length(FieldsDone) > 0) or Pull.Stands or CommentDone or TransitionDone;
+  Result := TimeBooked or (Length(FieldsDone) > 0) or Pull.Stands or CommentDone or CommentWritten or TransitionDone;
 end;
 
 procedure TAtlasTrackerEndProgress.Fail(const APlan: TAtlasTrackerEndPlan; const AResult: TAtlasTrackerWriteResult);
@@ -554,9 +558,12 @@ var
 begin
   Result := APlan;
   Result.Change := Allowed(APlan.Change);
-  if AProgress.CommentDone then
+  if AProgress.CommentDone or AProgress.CommentWritten then
   begin
     Result.Change.Comment := ASent.Change.Comment;
+  end;
+  if AProgress.CommentDone then
+  begin
     Result.Change.Assign := ASent.Change.Assign;
     Result.Change.Assignee := ASent.Change.Assignee;
   end;

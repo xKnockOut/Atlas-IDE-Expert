@@ -147,6 +147,13 @@ type
     /// <summary>Scheitert der Kommentar, bleibt das Issue unverändert.</summary>
     [Test]
     procedure FailedCommentStopsChange;
+    /// <summary>Lehnt der Tracker nur die Änderung ab, nennt das Ergebnis den schon geschriebenen Kommentar.</summary>
+    [Test]
+    procedure RejectedChangeNamesWrittenComment;
+    /// <summary>„Beenden“: Lehnt der Tracker nur die Übergabe ab, steht der beschränkte Kommentar schon; der zweite
+    /// Versuch schreibt ihn nicht noch einmal.</summary>
+    [Test]
+    procedure EndRepeatsOnlyRejectedChange;
     /// <summary>Für alle: ein Befehl mit Kommentar wie bisher.</summary>
     [Test]
     procedure PublicCommentStaysInCommand;
@@ -197,6 +204,8 @@ uses
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Texts,
@@ -533,6 +542,64 @@ begin
   Assert.AreEqual('POST /api/issues/ATL-1/comments?fields=id', Calls);
 end;
 
+procedure TAtlasYouTrackAudienceTests.RejectedChangeNamesWrittenComment;
+var
+  mLimited: TAtlasCommentAudience;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  FServer.Answer('POST', cServer + '/api/issues/ATL-1', 200, '{}');
+  FServer.Answer('POST', cServer + '/api/issues/ATL-2', 400, '{}');
+  FServer.Answer('POST', cServer + '/api/commands', 400, '{"error_description":"Wert unbekannt"}');
+  mLimited := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-2', ''));
+  mResult := TAtlasYouTrackComments.Apply(Call, 'ATL-1', Change(mLimited));
+  Assert.AreEqual('Wert unbekannt', mResult.Message);
+  Assert.IsTrue(mResult.CommentWritten, 'der Kommentar steht');
+  Assert.IsFalse(TAtlasYouTrackComments.Apply(Call, 'ATL-2', Change(mLimited)).CommentWritten,
+    'schon der Kommentar scheiterte');
+  Assert.IsFalse(TAtlasYouTrackComments.Apply(Call, 'ATL-1', Change(TAtlasCommentAudience.Everyone)).CommentWritten,
+    'für alle steckt er im abgelehnten Befehl');
+  Setup;
+  FServer.Answer('POST', cServer, 200, '{}');
+  Assert.IsFalse(TAtlasYouTrackComments.Apply(Call, 'ATL-1', Change(mLimited)).CommentWritten,
+    'alles geschrieben, nichts zu wiederholen');
+end;
+
+procedure TAtlasYouTrackAudienceTests.EndRepeatsOnlyRejectedChange;
+var
+  mPlan: TAtlasTrackerEndPlan;
+  mCall: TAtlasTrackerEndCall;
+  mProgress: TAtlasTrackerEndProgress;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer + '/api/issues', 200, '{}');
+  FServer.Answer('POST', cServer + '/api/commands', 400, '{"error_description":"Unbekannter Benutzer"}');
+  mPlan := TAtlasTrackerEndPlan.Create(TAtlasTrackerWrite.CommentOnly('fertig'));
+  mPlan.Change.AssigneeField := 'Assignee';
+  mPlan.Change.Assign := TAtlasTrackerAssign.User;
+  mPlan.Change.Assignee := 'ana';
+  mCall := Default(TAtlasTrackerEndCall);
+  mCall.Provider := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create('Support') as IAtlasCommentDefaults);
+  Assert.IsTrue(Supports(mCall.Provider, IAtlasTrackerWriter, mCall.Writer));
+  mCall.Target := YouTrackTarget;
+  mCall.Transport := FTransport;
+  mCall.Key := 'ATL-1';
+  mCall.TimeoutMs := 5000;
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
+  Assert.IsTrue(mProgress.Failed);
+  Assert.AreEqual('Unbekannter Benutzer', mProgress.Outcome.Message);
+  // Zuständigen verbessert, jetzt nimmt der Tracker den Befehl an.
+  Setup;
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '{}');
+  mCall.Transport := FTransport;
+  mPlan.Change.Assignee := 'anna';
+  TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
+  Assert.AreEqual('POST /api/commands', Calls, 'kein zweiter Kommentar');
+  Assert.Contains(FServer.Bodies[0], 'anna');
+  Assert.IsTrue(mProgress.Finished(mPlan));
+end;
+
 procedure TAtlasYouTrackAudienceTests.PublicCommentStaysInCommand;
 begin
   FServer.Answer('POST', cServer, 200, '{}');
@@ -593,6 +660,7 @@ var
   mSnapshot: TAtlasBoardSnapshot;
   mMove: TAtlasBoardMove;
   mCard: TAtlasBoardCard;
+  mResult: TAtlasTrackerWriteResult;
 begin
   AnswerGroups;
   FServer.Answer('POST', cServer + '/api/issues', 200, '{}');
@@ -604,10 +672,19 @@ begin
   mCard.Key := 'ATL-1';
   mMove := TAtlasBoardMove.Create(YouTrackTarget, FTransport, mCard, 0, 'intern', 5000);
   mBoards := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create('Support') as IAtlasCommentDefaults);
-  Assert.IsFalse(mBoards.MoveCard(mMove, mSnapshot).Succeeded);
+  mResult := mBoards.MoveCard(mMove, mSnapshot);
+  Assert.IsFalse(mResult.Succeeded);
   Assert.AreEqual(3, Integer(Length(FServer.Bodies)), 'ein Kommentar, zwei Werte');
   CheckGroup(FServer.Bodies[0], 'intern', '3-5');
   Assert.DoesNotContain(FServer.Bodies[2], 'intern');
+  Assert.IsTrue(mResult.CommentWritten, 'die Meldung nennt ihn');
+  mMove.Audience := TAtlasCommentAudience.Everyone;
+  Assert.IsFalse(mBoards.MoveCard(mMove, mSnapshot).CommentWritten, 'für alle steckt er im abgelehnten Befehl');
+  Setup;
+  FServer.Answer('POST', cServer, 200, '{}');
+  mMove.Transport := FTransport;
+  mMove.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-2', ''));
+  Assert.IsFalse(mBoards.MoveCard(mMove, mSnapshot).CommentWritten, 'alles geschrieben');
   mSnapshot := TAtlasBoardSnapshot.Empty;
 end;
 
