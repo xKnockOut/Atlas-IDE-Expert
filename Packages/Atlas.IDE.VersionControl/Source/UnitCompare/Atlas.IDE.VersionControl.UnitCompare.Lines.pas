@@ -187,7 +187,7 @@ begin
   mNew := 0;
   for mHunk in TTextDiff.Hunks(AOld.Texts, ANew.Texts) do
   begin
-    AddSame(mHunk.NewStart, mNew > 0, True);
+    AddSame(mHunk.NewStart, mOld + mNew > 0, True);
     for mOld := mHunk.OldStart to mHunk.OldStart + mHunk.OldCount - 1 do
     begin
       Add(TAtlasCompareLineKind.Removed, AOld.Numbers[mOld], 0, AOld.Texts[mOld]);

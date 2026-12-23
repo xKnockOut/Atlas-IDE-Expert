@@ -13,8 +13,8 @@ uses
 
 type
   /// <summary>Staging-Bereich von Git (#898). Nur Git bietet diese Schnittstelle zusätzlich zu IAtlasVersionControl
-  /// (Supports). StagedContent und StagePatch starten einen Prozess: nur aus einem Hintergrund-Thread
-  /// aufrufen, mit Zeitlimit.</summary>
+  /// (Supports). Jede Methode außer StagingMarker startet einen Prozess: nur aus einem Hintergrund-Thread aufrufen, mit
+  /// Zeitlimit.</summary>
   IAtlasVcsStaging = interface
     ['{5A7C2E93-1D48-4B6F-8E35-C9F1A04B7D62}']
     /// <summary>Inhalt von AFileName (vollständiger Pfad) im Staging-Bereich; Failed, wenn die Datei dort nicht
@@ -27,6 +27,13 @@ type
     /// <summary>Ändert sich, sobald jemand etwas in den Staging-Bereich aufnimmt oder daraus entfernt. Liest nur den
     /// Zeitstempel des Index, ohne Prozess; IAtlasVersionControl.ChangeMarker enthält ihn nicht.</summary>
     function StagingMarker: string;
+    /// <summary>Kennung von allem, was gegenüber HEAD ausgewählt ist: gleich, solange dieselben Dateien mit demselben
+    /// Inhalt im Index stehen, auch ohne Auswahl nicht leer. Failed und '' vor dem ersten Commit.</summary>
+    function StagedStamp(out AStamp: string): TAtlasVcsOutcome;
+    /// <summary>Dateien, die im Arbeitsverzeichnis einen anderen Inhalt haben als im Index, als vollständige Pfade;
+    /// umbenannte mit beiden Namen, nicht versionierte nicht. Eine Datei, die git status nur wegen anderer Zeilenenden
+    /// nennt (core.autocrlf), fehlt.</summary>
+    function UnstagedPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
   end;
 
 implementation

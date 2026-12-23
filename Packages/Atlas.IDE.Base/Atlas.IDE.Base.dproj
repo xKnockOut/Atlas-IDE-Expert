@@ -117,6 +117,7 @@
         <DCCReference Include="..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\WebAddress\Atlas.Text.WebAddress.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.Slide.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.Linear.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Words\Atlas.Text.Words.pas"/>

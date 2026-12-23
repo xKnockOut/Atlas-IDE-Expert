@@ -22,6 +22,8 @@ type
     FSaved: TTextLanguage;
     /// <summary>Gruppen zu AFiles (nichts davon gestagt).</summary>
     function Propose(const AFiles: TArray<TBreakingChangeFile>): TArray<TCommitSplitGroup>;
+    /// <summary>Prüft, dass dieselbe Änderung von AOld nach ANew in zwei Units keine Umbenennung ist.</summary>
+    procedure CheckNoRename(const AOld, ANew: string);
   public
     [Setup]
     procedure Setup;
@@ -33,6 +35,24 @@ type
     /// <summary>Eine einzelne Ersetzung eines Namens ist keine Umbenennung, sondern eine Änderung.</summary>
     [Test]
     procedure SingleReplacementIsNoRename;
+    /// <summary>Eine geänderte Zahl ist keine Umbenennung.</summary>
+    [Test]
+    procedure ChangedNumberIsNoRename;
+    /// <summary>Zwei verschiedene Ersetzungen in einer Zeile sind keine Umbenennung.</summary>
+    [Test]
+    procedure TwoReplacementsInOneLineAreNoRename;
+    /// <summary>Die Begründung zählt nur Blöcke, die zusammen übersetzen müssen.</summary>
+    [Test]
+    procedure ReasonFitsSingleBlock;
+    /// <summary>Beigelegte Doku zählt nicht zu den gekoppelten Blöcken.</summary>
+    [Test]
+    procedure ReasonLeavesDocsOut;
+    /// <summary>Nur Doku: Die Begründung nennt keine anderen Gruppen.</summary>
+    [Test]
+    procedure ReasonOfDocsAlone;
+    /// <summary>Einzelne Datei und einzelner formatierter Block stehen im Singular.</summary>
+    [Test]
+    procedure ReasonOfOneFileOrFormattedBlock;
     /// <summary>Eine Änderung nur am Leerraum ist eine eigene Gruppe Formatierung am Ende.</summary>
     [Test]
     procedure WhitespaceOnlyIsFormatting;
@@ -157,6 +177,52 @@ begin
   mGroups := Propose([RenamedConstant]);
   Assert.AreEqual(1, Integer(Length(mGroups)));
   Assert.IsTrue(mGroups[0].Kind = TCommitSplitKind.Change);
+end;
+
+procedure TCommitSplitTests.CheckNoRename(const AOld, ANew: string);
+var
+  mGroup: TCommitSplitGroup;
+begin
+  for mGroup in Propose([Changed('A.pas', 'unit A;|' + AOld + '|end.', 'unit A;|' + ANew + '|end.'),
+    Changed('B.pas', 'unit B;|' + AOld + '|end.', 'unit B;|' + ANew + '|end.')]) do
+  begin
+    Assert.IsTrue(mGroup.Kind = TCommitSplitKind.Change, mGroup.Title);
+  end;
+end;
+
+procedure TCommitSplitTests.ChangedNumberIsNoRename;
+begin
+  CheckNoRename('a := 5;', 'a := 7;');
+end;
+
+procedure TCommitSplitTests.TwoReplacementsInOneLineAreNoRename;
+begin
+  CheckNoRename('Foo(Bar);', 'Fox(Baz);');
+end;
+
+procedure TCommitSplitTests.ReasonFitsSingleBlock;
+begin
+  Assert.AreEqual('eine zusammenhängende Änderung', // german-ok: erwarteter Text
+    Propose([RenamedConstant])[0].Reason);
+end;
+
+procedure TCommitSplitTests.ReasonLeavesDocsOut;
+begin
+  Assert.AreEqual('eine zusammenhängende Änderung, dazu Doku und Changelog', // german-ok: erwarteter Text
+    Propose([RenamedConstant, Changed('docs\Kasse.md', 'Alt', 'Neu')])[0].Reason);
+end;
+
+procedure TCommitSplitTests.ReasonOfDocsAlone;
+begin
+  Assert.AreEqual('nur Doku und Changelog-Fragmente', // german-ok: erwarteter Text
+    Propose([Changed('docs\Kasse.md', 'Alt', 'Neu')])[0].Reason);
+end;
+
+procedure TCommitSplitTests.ReasonOfOneFileOrFormattedBlock;
+begin
+  Assert.StartsWith('eine Datei ohne Text', Propose([Changed('Logo.png', '', '')])[0].Reason);
+  Assert.AreEqual('nur Leerraum in einem Block', // german-ok: erwarteter Text
+    Propose([Changed('A.pas', 'unit A;|a:=1;|end.', 'unit A;|a := 1;|end.')])[0].Reason);
 end;
 
 procedure TCommitSplitTests.WhitespaceOnlyIsFormatting;

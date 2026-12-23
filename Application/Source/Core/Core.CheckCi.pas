@@ -12,7 +12,8 @@
 /// Die Packages laufen nacheinander (ein Lauf braucht viel Speicher). Die Änderungen kommen aus Git:
 ///   git rev-parse --show-toplevel                  Wurzel
 ///   Abzweig vom Integrationsbranch                 Core.CheckCi.Base; danach sieht git nur noch dessen Commit
-///   git diff --name-status &lt;Stand&gt;                 geänderte Dateien samt Arbeitsverzeichnis
+///   git diff --name-status --no-renames &lt;Stand&gt;    geänderte Dateien samt Arbeitsverzeichnis; umbenannte als
+///                                                  gelöscht und neu, sonst fehlte das Package des alten Orts
 ///   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
 ///   git show &lt;Stand&gt;:&lt;Pfad&gt;                        alte Fassung geänderter Quelldateien (uses-Klausel)
 /// Dazu die geänderten erzeugten Dateien (#3855) aus Tools/CI/generated-files.json, die die CI auf Prepare/**
@@ -118,6 +119,10 @@ type
     /// </summary>
     class function RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string;
       const AArgs: TArray<string>; ATimeoutMs: Cardinal; out AOutput: string): Boolean; static;
+    /// <summary>Warum der Aufruf ARun von AExecutable mit dem Zeitlimit ATimeoutMs gescheitert ist, mit stderr.
+    /// </summary>
+    class function FailureOf(const ARun: TAtlasVcsRunResult; const AExecutable: string; ATimeoutMs: Cardinal): string;
+      static;
     /// <summary>--check-ci: Bericht nach --format (text, json) auf stdout bzw. in --output; Exit-Code wie
     /// TCheckCiResult.ExitCode, 3 bei anderem Format und bei jeder Ausnahme (nicht schreibbare Ausgabedatei).
     /// </summary>
@@ -439,7 +444,8 @@ var
   mIndex: Integer;
 begin
   AChanges := nil;
-  Result := TCheckCiBases.TryGit(AHost.Git, ARoot, ['diff', '--name-status', ABase], mStatus, AError) and
+  Result := TCheckCiBases.TryGit(AHost.Git, ARoot, ['diff', '--name-status', '--no-renames', ABase], mStatus,
+    AError) and
     TCheckCiBases.TryGit(AHost.Git, ARoot, ['ls-files', '--others', '--exclude-standard'], mUntracked, AError);
   if not Result then
   begin
@@ -851,7 +857,8 @@ end;
 
 /// <summary>Warum ARun nicht gelang, aus Ausgang und Exit-Code, dahinter der Text von stderr. Der allein genügt nicht:
 /// Er fehlt, wenn der Prozess vorher endet (Speichermangel), oder ist nur die letzte Fortschrittsmeldung.</summary>
-function ReasonOf(const ARun: TAtlasVcsRunResult; const AExecutable: string; ATimeoutMs: Cardinal): string;
+class function TCheckCi.FailureOf(const ARun: TAtlasVcsRunResult; const AExecutable: string;
+  ATimeoutMs: Cardinal): string;
 begin
   case ARun.Outcome of
     TAtlasVcsOutcome.Ok:
@@ -882,7 +889,7 @@ begin
   Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode = 0);
   if not Result then
   begin
-    AOutput := ReasonOf(mRun, AExecutable, ATimeoutMs);
+    AOutput := FailureOf(mRun, AExecutable, ATimeoutMs);
   end;
 end;
 

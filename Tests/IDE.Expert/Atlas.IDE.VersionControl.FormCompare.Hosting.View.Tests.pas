@@ -58,6 +58,22 @@ type
     procedure EveryRowHasItsOwnKey;
     [Test]
     procedure FailureNamesTheReason;
+    /// <summary>Umlaute, die Delphi als #nnn speichert, findet die Suche; die Zelle zeigt sie lesbar.</summary>
+    [Test]
+    procedure SearchFindsUmlautsOfTheServer;
+    /// <summary>Unter der Überschrift stehen nur die gefundenen Positionen.</summary>
+    [Test]
+    procedure DetailsMatchTheSearch;
+    /// <summary>Eine entfernte Komponente hat keinen Pfad im Designer, das Formular einen leeren.</summary>
+    [Test]
+    procedure RemovedComponentsAreNotInTheDesigner;
+    /// <summary>Text und binäres Formular als Text; ein abgeschnittenes nennt Größe und Grund.</summary>
+    [Test]
+    procedure VersionTextReadsBinaryAndBrokenForms;
+    /// <summary>1000 Komponenten mit je vier Positionen.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyPositionsStayFast;
   end;
 
 implementation
@@ -66,10 +82,14 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
+  System.JSON,
+  System.Diagnostics,
+  Atlas.Text.Json,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.IDE.VersionControl.FormCompare.Contract,
-  Atlas.IDE.VersionControl.FormCompare.Hosting.View;
+  Atlas.IDE.VersionControl.FormCompare.Hosting.View,
+  Lsp.VersionCompare;
 
 const
   cAnswer = '{"changes":[' +
@@ -91,6 +111,20 @@ const
 function Changes: TAtlasFormChanges;
 begin
   Assert.IsTrue(TAtlasFormCompareView.Parse(cAnswer, Result));
+end;
+
+/// <summary>Änderungen, die der Server zwischen den Formularen AOld und ANew findet.</summary>
+function ServerChanges(const AOld, ANew: string): TAtlasFormChanges;
+var
+  mArguments: TJSONArray;
+begin
+  mArguments := TJsonRead.ParseArray(TAtlasFormCompareView.Arguments(TEncoding.UTF8.GetBytes(AOld),
+    TEncoding.UTF8.GetBytes(ANew)));
+  try
+    Assert.IsTrue(TAtlasFormCompareView.Parse(TJsonBuild.TextAndFree(TLspVersionCompare.Forms(mArguments)), Result));
+  finally
+    mArguments.Free;
+  end;
 end;
 
 /// <summary>Zeilen als Text: Komponente|Änderung|vorher|nachher.</summary>
@@ -117,6 +151,32 @@ begin
   Result.PropertyName := AName;
   Result.OldValue := AOld;
   Result.NewValue := ANew;
+end;
+
+/// <summary>Reine Position AName von AComponent.</summary>
+function PositionChange(const AComponent, AName: string): TAtlasFormChange;
+begin
+  Result := PropertyChange(AName, '1', '2');
+  Result.Component := AComponent;
+  Result.IsPosition := True;
+end;
+
+/// <summary>Gescheiterte Fassung mit dem Grund AGap.</summary>
+function Failed(AGap: TAtlasFormVersionGap): TAtlasFormVersion;
+begin
+  Result := Default(TAtlasFormVersion);
+  Result.Outcome := TAtlasVcsOutcome.Failed;
+  Result.Gap := AGap;
+end;
+
+/// <summary>Meldung zum Ergebnis AOutcome beim letzten Stand.</summary>
+function FailureOf(AOutcome: TAtlasVcsOutcome): string;
+var
+  mVersion: TAtlasFormVersion;
+begin
+  mVersion := Default(TAtlasFormVersion);
+  mVersion.Outcome := AOutcome;
+  Result := TAtlasFormCompareView.Failure(mVersion, TAtlasVcsBase.FromText(''));
 end;
 
 { TAtlasFormCompareViewTests }
@@ -278,18 +338,18 @@ begin
 end;
 
 procedure TAtlasFormCompareViewTests.DetailsShowWholeValuesAndPositions;
+const
+  cForm = 'object Form1: TForm1'#13#10 + '  Lines.Strings = ('#13#10 + '    ''eins'''#13#10 + '    ''%s'')'#13#10 +
+    'end'#13#10;
 var
   mRow: TAtlasFormCompareRow;
-  mOld: string;
 begin
-  mRow := Default(TAtlasFormCompareRow);
-  mOld := '(''a''' + sLineBreak + '''b'')';
-  mRow.Change := PropertyChange('Lines.Strings', mOld, '(''c'')');
-  Assert.AreEqual(string.Join(sLineBreak, ['Memo1: TMemo · Lines.Strings', 'Vorher:', mOld, 'Nachher:', '(''c'')']),
-    TAtlasFormCompareView.Details([mRow.Change], mRow));
+  mRow := TAtlasFormCompareView.Rows(ServerChanges(Format(cForm, ['zwei']), Format(cForm, ['drei'])), nil, '')[0];
+  Assert.AreEqual('Form1: TForm1 · Lines.Strings|Vorher:|(|''eins''|''zwei'')|Nachher:|(|''eins''|''drei'')',
+    string.Join('|', TAtlasFormCompareView.Details(mRow).Replace(#13#10, #10).Split([#10])));
   mRow := TAtlasFormCompareView.Rows(Changes, nil, 'pnlOben')[0];
   Assert.AreEqual(string.Join(sLineBreak, ['pnlOben: TPanel · 2 Positionen', 'Left: 8 → 16', 'Width: – → 200']),
-    TAtlasFormCompareView.Details(Changes, mRow));
+    TAtlasFormCompareView.Details(mRow));
 end;
 
 procedure TAtlasFormCompareViewTests.InheritedComponentsNeedTheNote;
@@ -353,17 +413,92 @@ begin
 end;
 
 procedure TAtlasFormCompareViewTests.FailureNamesTheReason;
+var
+  mBranch: TAtlasVcsBase;
 begin
+  mBranch := TAtlasVcsBase.FromText('branch:release/2');
   Assert.AreEqual('Das Formular gibt es in diesem Stand nicht: Branch release/2.', TAtlasFormCompareView.Failure(
-    TAtlasVcsOutcome.Failed, TAtlasVcsBase.FromText('branch:release/2')));
+    Failed(TAtlasFormVersionGap.FileMissing), mBranch));
   Assert.AreEqual('Das Formular gibt es in diesem Stand nicht: HEAD/BASE.', TAtlasFormCompareView.Failure(
-    TAtlasVcsOutcome.Failed, TAtlasVcsBase.FromText('')));
-  Assert.AreEqual('Die Versionsverwaltung hat nicht rechtzeitig geantwortet.', TAtlasFormCompareView.Failure(
-    TAtlasVcsOutcome.TimedOut, TAtlasVcsBase.FromText('')));
-  Assert.IsTrue(TAtlasFormCompareView.Failure(TAtlasVcsOutcome.LoginNeeded, TAtlasVcsBase.FromText('')).Contains(
-    'Zugangsdaten'));
-  Assert.IsTrue(TAtlasFormCompareView.Failure(TAtlasVcsOutcome.NoWorkingCopy, TAtlasVcsBase.FromText('')).Contains(
-    'keine Arbeitskopie'));
+    Failed(TAtlasFormVersionGap.FileMissing), TAtlasVcsBase.FromText('')));
+  Assert.AreEqual('Der Stand wurde nicht gefunden: Branch release/2.', TAtlasFormCompareView.Failure(
+    Failed(TAtlasFormVersionGap.UnknownBase), mBranch));
+  Assert.AreEqual('Die Versionsverwaltung konnte die Fassung nicht lesen: Branch release/2.',
+    TAtlasFormCompareView.Failure(Failed(TAtlasFormVersionGap.Unread), mBranch));
+  Assert.AreEqual('Die Versionsverwaltung konnte die Fassung nicht lesen: HEAD/BASE.',
+    FailureOf(TAtlasVcsOutcome.Cancelled));
+  Assert.AreEqual('Die Versionsverwaltung hat nicht rechtzeitig geantwortet.', FailureOf(TAtlasVcsOutcome.TimedOut));
+  Assert.IsTrue(FailureOf(TAtlasVcsOutcome.LoginNeeded).Contains('Zugangsdaten'));
+  Assert.IsTrue(FailureOf(TAtlasVcsOutcome.NoWorkingCopy).Contains('keine Arbeitskopie'));
+  Assert.AreEqual('', FailureOf(TAtlasVcsOutcome.Ok));
+end;
+
+procedure TAtlasFormCompareViewTests.SearchFindsUmlautsOfTheServer;
+const
+  cForm = 'object Form1: TForm1'#13#10 + '  Caption = %s'#13#10 + 'end'#13#10;
+var
+  mChanges: TAtlasFormChanges;
+begin
+  mChanges := ServerChanges(Format(cForm, ['''Gr''#246#223''e''']), Format(cForm, ['''L''#246''schen''']));
+  Assert.AreEqual('Form1|Caption|''Größe''|''Löschen''', LinesOf(TAtlasFormCompareView.Rows(mChanges, nil,
+    'Löschen')));
+end;
+
+procedure TAtlasFormCompareViewTests.DetailsMatchTheSearch;
+var
+  mChanges: TAtlasFormChanges;
+begin
+  mChanges := TAtlasFormChanges.Create(PositionChange('A', 'Left'), PositionChange('A', 'Top'),
+    PositionChange('A', 'ExplicitLeft'), PositionChange('A', 'ExplicitTop'));
+  Assert.AreEqual(string.Join(sLineBreak, ['A: TMemo · 2 Positionen', 'ExplicitLeft: 1 → 2', 'ExplicitTop: 1 → 2']),
+    TAtlasFormCompareView.Details(TAtlasFormCompareView.Rows(mChanges, nil, 'Explicit')[0]));
+end;
+
+procedure TAtlasFormCompareViewTests.RemovedComponentsAreNotInTheDesigner;
+var
+  mChange: TAtlasFormChange;
+  mPath: string;
+begin
+  Assert.IsFalse(TAtlasFormCompareView.DesignerPath(Changes[7], mPath), 'lblAlt ist entfernt');
+  Assert.IsTrue(TAtlasFormCompareView.DesignerPath(Changes[0], mPath));
+  Assert.AreEqual('btnErneut', mPath);
+  mChange := PropertyChange('Caption', '1', '2');
+  Assert.IsTrue(TAtlasFormCompareView.DesignerPath(mChange, mPath), 'Formular ohne Eltern');
+  Assert.AreEqual('', mPath);
+end;
+
+procedure TAtlasFormCompareViewTests.VersionTextReadsBinaryAndBrokenForms;
+const
+  cBinary = 'TPF0'#6'TForm1'#5'Form1'#7'Caption'#6#3'Alt'#0#0;
+var
+  mBytes: TBytes;
+  mText: string;
+begin
+  Assert.AreEqual('object Form1', TAtlasFormCompareView.VersionText(TEncoding.UTF8.GetBytes('object Form1')));
+  Assert.AreEqual('', TAtlasFormCompareView.VersionText(nil));
+  mBytes := TEncoding.ASCII.GetBytes(cBinary);
+  Assert.IsTrue(TAtlasFormCompareView.VersionText(mBytes).Contains('Caption = ''Alt'''));
+  mText := TAtlasFormCompareView.VersionText(Copy(mBytes, 0, 20));
+  Assert.IsTrue(mText.StartsWith('Die binäre Fassung (20 B) lässt sich nicht in Text umwandeln: '), mText);
+end;
+
+procedure TAtlasFormCompareViewTests.ManyPositionsStayFast;
+const
+  cCount = 1000;
+  cLimitMs = 300;
+var
+  mChanges: TAtlasFormChanges;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  SetLength(mChanges, 4 * cCount);
+  for mIndex := 0 to High(mChanges) do
+  begin
+    mChanges[mIndex] := PositionChange('Label' + IntToStr(mIndex div 4), 'P' + IntToStr(mIndex mod 4));
+  end;
+  mWatch := TStopwatch.StartNew;
+  Assert.AreEqual(cCount, Integer(Length(TAtlasFormCompareView.Rows(mChanges, nil, ''))));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
 end;
 
 initialization

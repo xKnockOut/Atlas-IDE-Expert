@@ -73,6 +73,7 @@
         <DCCReference Include="Text\Atlas.Text.AppData.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.WebAddress.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Diff.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Diff.Slide.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Diff.Linear.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Fuzzy.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Glob.Tests.pas"/>
@@ -574,6 +575,7 @@
         <DCCReference Include="Common\History\Atlas.Common.History.Similarity.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredTree.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredParts.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.ComparedParts.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.PartMatching.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.TextSearch.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.TextScan.Tests.pas"/>
@@ -1148,6 +1150,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.ProjectCommands.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.Conflicts.Tests.pas"/>
+        <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.FormValues.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.FormCompare.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.GuardFree.Tests.pas"/>
@@ -4270,6 +4273,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Atlas.IDE.VersionControl.FormCompare.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Atlas.IDE.VersionControl.FormCompare.Versions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.View.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas"/>
@@ -4344,6 +4348,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Versions.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.StructureView.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.StructureView.Units.Tests.pas"/>
@@ -6420,6 +6425,7 @@
         <DCCReference Include="Application\Core\Core.CheckCi.TestSupport.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.GeneratedFiles.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.GeneratedFiles.Regressions.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Symbols.Tests.pas"/>

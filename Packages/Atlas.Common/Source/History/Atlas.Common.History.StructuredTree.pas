@@ -70,10 +70,15 @@ implementation
 
 uses
   System.SysUtils,
+  System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache;
+
+const
+  /// <summary>Durchgang über Typen jeder Schachtelungstiefe.</summary>
+  cAnyDepth = -1;
 
 type
   /// <summary>Stück eines neuen Teils in seiner Reihe.</summary>
@@ -84,6 +89,22 @@ type
     Offset: Integer;
     /// <summary>Anfang des Gegenstücks im alten Stand; -1 ohne.</summary>
     OldOffset: Integer;
+  end;
+
+  /// <summary>Durchgang der Zuordnung.</summary>
+  TMatchPass = record
+    /// <summary>Typen; sonst alles andere.</summary>
+    Types: Boolean;
+    /// <summary>Auch nach ähnlichem Rumpf bzw. Inhalt.</summary>
+    Bodies: Boolean;
+    /// <summary>Nur Typen dieser Schachtelungstiefe, 0 außen; cAnyDepth = alle.</summary>
+    Depth: Integer;
+    /// <summary>Nimmt APart teil?</summary>
+    function Takes(const APart: TStructuredPart): Boolean;
+    /// <summary>Durchgang für die Typen der Tiefe ADepth.</summary>
+    class function ForTypes(ABodies: Boolean; ADepth: Integer): TMatchPass; static;
+    /// <summary>Durchgang für alles außer Typen.</summary>
+    class function ForOthers: TMatchPass; static;
   end;
 
   /// <summary>Ordnet die Teile zweier Stände zu und baut die Einträge.</summary>
@@ -103,13 +124,17 @@ type
     /// <summary>OwnerKey des alten Stands unter dem neuen Namen seines Typs.</summary>
     function Translated(const AOwnerKey: string): string;
     function MatchPartOf(const APart: TStructuredPart; const AOwnerKey: string): TMatchPart;
-    /// <summary>Ordnet die Typen (ATypes) bzw. alle anderen Teile zu; liefert die Zahl der umbenannten Typen.
-    /// </summary>
-    procedure MatchKind(ATypes: Boolean);
+    /// <summary>Ordnet zu, was APass nennt.</summary>
+    procedure MatchKind(const APass: TMatchPass);
+    /// <summary>Ordnet Typen nach Schlüssel und Name zu, bis keine Umbenennung mehr dazukommt.</summary>
+    procedure MatchNamedTypes;
+    /// <summary>Ordnet die Typen der Tiefe ADepth nach ihrem Inhalt zu und merkt die umbenannten.</summary>
+    procedure MatchSimilarTypes(ADepth: Integer);
     procedure MatchTypes;
-    /// <summary>Teile von AParts, die am Durchgang für ATypes teilnehmen und noch frei sind; AIndexes: ihre
-    /// Stellen.</summary>
-    function FreeParts(const AParts: TArray<TStructuredPart>; ATypes, AOld: Boolean;
+    /// <summary>Merkt zugeordnete Typen mit anderem Namen in FRenamed.</summary>
+    procedure NoteRenamed;
+    /// <summary>Teile von AParts, die an APass teilnehmen und noch frei sind; AIndexes: ihre Stellen.</summary>
+    function FreeParts(const AParts: TArray<TStructuredPart>; const APass: TMatchPass; AOld: Boolean;
       out AIndexes: TArray<Integer>): TArray<TMatchPart>;
     /// <summary>Typen von AParts ohne Gegenstück (AMatched), die Mitglieder haben, samt allen darin: je Teil der
     /// äußerste solche Typ oder -1. Eine Vorwärtsdeklaration sammelt nichts.</summary>
@@ -165,6 +190,33 @@ end;
 function Matchable(const APart: TStructuredPart; ATypes: Boolean): Boolean;
 begin
   Result := ((APart.Kind = TStructuredPartKind.TypeDecl) = ATypes) and not IsEmpty(APart);
+end;
+
+/// <summary>Schachtelungstiefe des Typs APart, 0 außen.</summary>
+function DepthOf(const APart: TStructuredPart): Integer;
+begin
+  Result := APart.OwnerKey.CountChar('.');
+end;
+
+{ TMatchPass }
+
+function TMatchPass.Takes(const APart: TStructuredPart): Boolean;
+begin
+  Result := Matchable(APart, Types) and ((Depth = cAnyDepth) or (DepthOf(APart) = Depth));
+end;
+
+class function TMatchPass.ForTypes(ABodies: Boolean; ADepth: Integer): TMatchPass;
+begin
+  Result.Types := True;
+  Result.Bodies := ABodies;
+  Result.Depth := ADepth;
+end;
+
+class function TMatchPass.ForOthers: TMatchPass;
+begin
+  Result.Types := False;
+  Result.Bodies := True;
+  Result.Depth := cAnyDepth;
 end;
 
 /// <summary>Stehen die Zeilen ALines in einem Typ aus ATypes?</summary>
@@ -241,6 +293,7 @@ begin
   Result.Key := APart.KeyIn(AOwnerKey);
   Result.Group := Ord(APart.Kind);
   Result.Body := APart.Content;
+  Result.ShortName := APart.ShortName;
   if APart.ShortName <> '' then
   begin
     mScope := AOwnerKey;
@@ -253,7 +306,7 @@ begin
   end;
 end;
 
-function TTreeBuilder.FreeParts(const AParts: TArray<TStructuredPart>; ATypes, AOld: Boolean;
+function TTreeBuilder.FreeParts(const AParts: TArray<TStructuredPart>; const APass: TMatchPass; AOld: Boolean;
   out AIndexes: TArray<Integer>): TArray<TMatchPart>;
 var
   mIndex, mCount: Integer;
@@ -277,7 +330,7 @@ begin
     begin
       mTaken := FMatches[mIndex].Old >= 0;
     end;
-    if not mTaken and Matchable(AParts[mIndex], ATypes) then
+    if not mTaken and APass.Takes(AParts[mIndex]) then
     begin
       Result[mCount] := MatchPartOf(AParts[mIndex], mOwnerKey);
       AIndexes[mCount] := mIndex;
@@ -288,16 +341,16 @@ begin
   SetLength(AIndexes, mCount);
 end;
 
-procedure TTreeBuilder.MatchKind(ATypes: Boolean);
+procedure TTreeBuilder.MatchKind(const APass: TMatchPass);
 var
   mOldParts, mNewParts: TArray<TMatchPart>;
   mOldIndexes, mNewIndexes: TArray<Integer>;
   mFound: TArray<TPartMatch>;
   mIndex: Integer;
 begin
-  mOldParts := FreeParts(FOld, ATypes, True, mOldIndexes);
-  mNewParts := FreeParts(FNew, ATypes, False, mNewIndexes);
-  mFound := TPartMatching.Match(mOldParts, mNewParts);
+  mOldParts := FreeParts(FOld, APass, True, mOldIndexes);
+  mNewParts := FreeParts(FNew, APass, False, mNewIndexes);
+  mFound := TPartMatching.Match(mOldParts, mNewParts, APass.Bodies);
   for mIndex := 0 to High(mFound) do
   begin
     if mFound[mIndex].Old >= 0 then
@@ -309,22 +362,59 @@ begin
   end;
 end;
 
-procedure TTreeBuilder.MatchTypes;
+procedure TTreeBuilder.NoteRenamed;
 var
-  mIndex, mBefore: Integer;
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FNew) do
+  begin
+    if (FMatches[mIndex].Old >= 0) and (FOld[FMatches[mIndex].Old].OwnerKey <> FNew[mIndex].OwnerKey) then
+    begin
+      FRenamed.AddOrSetValue(FOld[FMatches[mIndex].Old].OwnerKey, FNew[mIndex].OwnerKey);
+    end;
+  end;
+end;
+
+procedure TTreeBuilder.MatchNamedTypes;
+var
+  mBefore: Integer;
 begin
   // Jeder umbenannte Typ gibt den Typen darin neue Namen: wiederholen, bis keiner mehr dazukommt.
   repeat
     mBefore := FRenamed.Count;
-    MatchKind(True);
-    for mIndex := 0 to High(FNew) do
-    begin
-      if (FMatches[mIndex].Old >= 0) and (FOld[FMatches[mIndex].Old].OwnerKey <> FNew[mIndex].OwnerKey) then
-      begin
-        FRenamed.AddOrSetValue(FOld[FMatches[mIndex].Old].OwnerKey, FNew[mIndex].OwnerKey);
-      end;
-    end;
+    MatchKind(TMatchPass.ForTypes(False, cAnyDepth));
+    NoteRenamed;
   until FRenamed.Count = mBefore;
+end;
+
+procedure TTreeBuilder.MatchSimilarTypes(ADepth: Integer);
+begin
+  MatchKind(TMatchPass.ForTypes(True, ADepth));
+  NoteRenamed;
+  MatchNamedTypes;
+end;
+
+procedure TTreeBuilder.MatchTypes;
+var
+  mPart: TStructuredPart;
+  mDepth, mDeepest: Integer;
+begin
+  mDeepest := 0;
+  for mPart in FNew do
+  begin
+    if mPart.Kind = TStructuredPartKind.TypeDecl then
+    begin
+      mDeepest := Max(mDeepest, DepthOf(mPart));
+    end;
+  end;
+  MatchNamedTypes;
+  // Von außen nach innen: Erst der neue Name des äußeren Typs sagt, wie die inneren heißen. Verglichen nach Inhalt
+  // tauschten gleich gebaute ihre Gegenstücke.
+  for mDepth := 0 to mDeepest do
+  begin
+    MatchSimilarTypes(mDepth);
+  end;
+  MatchSimilarTypes(cAnyDepth);
 end;
 
 class function TTreeBuilder.Folded(const AParts: TArray<TStructuredPart>;
@@ -637,7 +727,7 @@ var
   mIndex: Integer;
 begin
   MatchTypes;
-  MatchKind(False);
+  MatchKind(TMatchPass.ForOthers);
   FindMoves;
   SetLength(mMatched, Length(FNew));
   for mIndex := 0 to High(FNew) do

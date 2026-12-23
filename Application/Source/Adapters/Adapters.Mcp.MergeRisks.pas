@@ -3,7 +3,8 @@
 /// <remarks>
 /// Host-Adapter zwischen Mcp und dem Host: get_merge_risks (#3637) fragt über IMcpMergeRisks, der Host führt probeweise
 /// mit Git zusammen (TMergeRisks) und prüft jeden Stand mit der Prüfung aus Mcp. Erzeugt nur in Shell.* und in Tests;
-/// kennt nur den Mcp-Contract und den Host. Ohne Ziel gilt der Hauptbranch des Arbeitsordners aus vcs.projects.
+/// kennt nur den Mcp-Contract und den Host. Ohne Ziel gilt der Hauptbranch des Arbeitsordners aus .atlas bzw.
+/// vcs.projects.
 /// CheckOf nutzt auch die Kommandozeile (Shell.Composition.MergeRisks).</remarks>
 unit Adapters.Mcp.MergeRisks;
 
@@ -65,6 +66,7 @@ begin
         mUnits[mIndex].Path := AUnits[mIndex].Path;
         mUnits[mIndex].FileName := AUnits[mIndex].FileName;
         mUnits[mIndex].Text := AUnits[mIndex].Text;
+        mUnits[mIndex].Missing := AUnits[mIndex].Missing;
       end;
       Result := ACheck(mUnits, mFindings);
       SetLength(AFindings, Length(mFindings));
@@ -92,7 +94,7 @@ begin
   mRequest.Folder := AQuery.Root;
   mRequest.Branch := AQuery.Branch;
   mRequest.Target := AQuery.Target;
-  mRequest.MainBranch := TCoreVcsProjects.MainBranchOf(AQuery.Projects, AQuery.Root);
+  mRequest.MainBranch := TCoreVcsProjects.MainBranchFor(AQuery.Projects, AQuery.Root);
   mRequest.Depth := AQuery.Depth;
   mHost := Default(TMergeRiskHost);
   mHost.Git := FGit;

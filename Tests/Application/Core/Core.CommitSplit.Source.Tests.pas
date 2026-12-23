@@ -61,14 +61,38 @@ type
     procedure NestedRepositoryIsLeftOut;
     [Test]
     procedure SvnComparesWithBase;
+    /// <summary>Nur andere Zeilenenden mit core.autocrlf: git überträgt nichts, obwohl git status die Datei nennt.
+    /// </summary>
+    [Test]
+    procedure LineEndingOnlyChangeIsLeftOut;
+    /// <summary>Eine vorgemerkte (git add -N) und wieder gelöschte Datei fehlt.</summary>
+    [Test]
+    procedure VanishedIntentToAddIsLeftOut;
+    /// <summary>Eine Datei, die sich nicht öffnen lässt, steht mit Namen in der Meldung.</summary>
+    [Test]
+    procedure UnreadableFileIsNamed;
+    /// <summary>Eine Datei über cMaxTextBytes zählt als Ganzes.</summary>
+    [Test]
+    procedure LargeFileIsWhole;
+    /// <summary>Reicht die Zeit nicht, nennt die Meldung das Limit und wie weit es kam.</summary>
+    [Test]
+    procedure TimeLimitNamesReason;
+    /// <summary>Unter SVN stehen Ordner nicht als eigene Datei da, ihre Dateien schon.</summary>
+    [Test]
+    procedure SvnFoldersAreLeftOut;
+    /// <summary>Konflikt nach svn update: abgelehnt wie bei git.</summary>
+    [Test]
+    procedure SvnConflictIsRejected;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Documents.FileEncoding,
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Contract,
   Core.CommitMessage,
@@ -402,6 +426,197 @@ begin
   mFile := FileIn(mState, 'Kasse.pas', 0);
   Assert.AreEqual('// drei', mState.Input.Files[mFile].OldLines[3]);
   Assert.AreEqual('// DREI', mState.Input.Files[mFile].NewLines[3]);
+end;
+
+procedure TCommitSplitSourceTests.LineEndingOnlyChangeIsLeftOut;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  Git(['config', 'core.autocrlf', 'true']);
+  WriteFile('Alt.pas', 'unit Alt;'#13#10'end.'#13#10);
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
+  mState := Load;
+  Assert.AreEqual(1, Integer(Length(mState.Input.Files)));
+  Assert.AreEqual('Kasse.pas', ExtractFileName(mState.Input.Files[0].Path));
+end;
+
+procedure TCommitSplitSourceTests.VanishedIntentToAddIsLeftOut;
+var
+  mState: TCommitSplitState;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Weg.pas', 'unit Weg;'#10);
+  WriteFile('Da.pas', 'unit Da;'#10);
+  Git(['add', '-N', 'Weg.pas', 'Da.pas']);
+  TFile.Delete(TPath.Combine(FFolder, 'Weg.pas'));
+  mState := Load;
+  Assert.AreEqual(1, Integer(Length(mState.Input.Files)));
+  Assert.AreEqual('Da.pas', ExtractFileName(mState.Input.Files[0].Path));
+end;
+
+procedure TCommitSplitSourceTests.UnreadableFileIsNamed;
+var
+  mReader: TFileBytesReader;
+  mMessage: string;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
+  WriteFile('Gesperrt.mdb', 'x'#10);
+  mReader := TFileEncoding.Reader;
+  TFileEncoding.Reader :=
+    function(const AFileName: string): TBytes
+    begin
+      if SameText(ExtractFileName(AFileName), 'Gesperrt.mdb') then
+      begin
+        raise EFOpenError.CreateFmt('gesperrt', []);
+      end;
+      Result := TFile.ReadAllBytes(AFileName);
+    end;
+  mMessage := '';
+  try
+    try
+      Load;
+    except
+      on E: EVcsChanges do
+      begin
+        mMessage := E.Message;
+      end;
+    end;
+  finally
+    TFileEncoding.Reader := mReader;
+  end;
+  Assert.Contains(mMessage, 'Gesperrt.mdb');
+end;
+
+procedure TCommitSplitSourceTests.LargeFileIsWhole;
+var
+  mFirst, mSecond: TCommitSplitState;
+  mText: string;
+  mFile: Integer;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  mText := StringOfChar(Char('a'), TCommitSplitSource.cMaxTextBytes) + #10;
+  WriteFile('Kasse.pas', cUnit + mText);
+  WriteFile('Protokoll.txt', mText);
+  mFirst := Load;
+  Assert.AreEqual(2, Integer(Length(mFirst.Input.Files)));
+  Assert.AreEqual(2, Integer(Length(mFirst.Input.Blocks)));
+  for mFile := 0 to High(mFirst.Input.Files) do
+  begin
+    Assert.AreEqual(0, Integer(Length(mFirst.Input.Files[mFile].OldLines)));
+    Assert.AreEqual(0, Integer(Length(mFirst.Input.Files[mFile].NewLines)));
+    Assert.AreEqual(0, mFirst.Input.Blocks[mFile].NewCount);
+  end;
+  mFile := FileIn(mFirst, 'Protokoll.txt', 0);
+  Assert.AreEqual(TAtlasVcsSplitContent.Stamp(TEncoding.UTF8.GetBytes(mText)), mFirst.Input.Stamps[mFile]);
+  WriteFile('Protokoll.txt', mText.Replace('a'#10, 'b'#10));
+  mSecond := Load;
+  Assert.AreNotEqual(mFirst.Stamp, mSecond.Stamp);
+end;
+
+procedure TCommitSplitSourceTests.SvnFoldersAreLeftOut;
+var
+  mState: TCommitSplitState;
+  mSvn: string;
+  mRunner: IAtlasVcsRunner;
+
+  procedure Svn(const AArguments: TArray<string>);
+  begin
+    Exec(mRunner, mSvn, AArguments, FFolder);
+  end;
+
+begin
+  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  if SvnAdminOf(mSvn) = '' then
+  begin
+    Exit;
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  CreateSvnWorkingCopy(mRunner, mSvn, FFolder, FRepository, FFolder);
+  ForceDirectories(TPath.Combine(FFolder, 'weg'));
+  ForceDirectories(TPath.Combine(FFolder, 'alt'));
+  WriteFile('weg/Weg.pas', cUnit);
+  WriteFile('alt/Alt.pas', cUnit);
+  Svn(['add', '-q', 'weg', 'alt']);
+  Svn(['commit', '-q', '-m', 'Start', '--non-interactive', '--username', 'atlas']);
+  Svn(['update', '-q']);
+  Svn(['delete', '-q', 'weg']);
+  Svn(['move', '-q', 'alt', 'um']);
+  WriteFile('um/Alt.pas', cUnit.Replace('eins', 'EINS'));
+  ForceDirectories(TPath.Combine(FFolder, 'neu'));
+  WriteFile('neu/Neu.pas', cUnit);
+  Svn(['add', '-q', 'neu']);
+  mState := Load;
+  Assert.AreNotEqual(-1, FileIn(mState, 'Weg.pas', 0));
+  Assert.AreNotEqual(-1, FileIn(mState, 'Neu.pas', 0));
+  Assert.AreNotEqual(-1, FileIn(mState, 'Alt.pas', 0));
+  Assert.AreEqual(-1, FileIn(mState, 'weg', 0));
+  Assert.AreEqual(-1, FileIn(mState, 'neu', 0));
+  Assert.AreEqual(-1, FileIn(mState, 'um', 0));
+end;
+
+procedure TCommitSplitSourceTests.TimeLimitNamesReason;
+var
+  mMessage: string;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
+  mMessage := '';
+  try
+    // git status allein dauert schon länger.
+    TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 1);
+  except
+    on E: EVcsChanges do
+    begin
+      mMessage := E.Message;
+    end;
+  end;
+  Assert.Contains(mMessage, 'requestTimeoutMs');
+end;
+
+procedure TCommitSplitSourceTests.SvnConflictIsRejected;
+var
+  mSvn: string;
+  mRunner: IAtlasVcsRunner;
+  mCommit: TArray<string>;
+begin
+  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  if SvnAdminOf(mSvn) = '' then
+  begin
+    Exit;
+  end;
+  mCommit := ['commit', '-q', '-m', 'Stand', '--non-interactive', '--username', 'atlas'];
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  CreateSvnWorkingCopy(mRunner, mSvn, FFolder, FRepository, FFolder);
+  WriteFile('Kasse.pas', cUnit);
+  Exec(mRunner, mSvn, ['add', '-q', 'Kasse.pas'], FFolder);
+  Exec(mRunner, mSvn, mCommit, FFolder);
+  WriteFile('Kasse.pas', cUnit.Replace('drei', 'fremd'));
+  Exec(mRunner, mSvn, mCommit, FFolder);
+  Exec(mRunner, mSvn, ['update', '-q', '-r', '2', '--non-interactive'], FFolder);
+  WriteFile('Kasse.pas', cUnit.Replace('drei', 'eigen'));
+  Exec(mRunner, mSvn, ['update', '-q', '--accept', 'postpone', '--non-interactive'], FFolder);
+  Assert.WillRaise(
+    procedure
+    begin
+      Load;
+    end, EVcsChanges);
 end;
 
 initialization

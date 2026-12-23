@@ -5,14 +5,16 @@
 /// der Liste und ihre Texte, darunter die Einzelheiten.
 /// - Einzelheiten eines Elements: nur seine Zeilen, entfallene mit „-“, neue mit „+“; lange gleiche Strecken stehen
 ///   als Zahl. Bei einem überall ersetzten Bezeichner stehen dort die Stellen mit Zeilennummer.
-/// - WholeDiff ist der gewohnte Zeilenvergleich der ganzen Datei, wenn sich nicht nach Struktur vergleichen lässt.
+/// - WholeDiff ist der gewohnte Zeilenvergleich der ganzen Datei, wenn sich nicht nach Struktur vergleichen lässt oder
+///   sich nur außerhalb der Elemente etwas geändert hat (NeedsWholeDiff).
 /// Die Unit liegt in der Rolle Hosting: Frame und Dienst nutzen sie, Hosting darf kein Root importieren.</remarks>
 unit Atlas.IDE.VersionControl.StructureView.Hosting.View;
 
 interface
 
 uses
-  Atlas.IDE.VersionControl.StructureView.Contract;
+  Atlas.IDE.VersionControl.StructureView.Contract,
+  Atlas.IDE.VersionControl.StructureView.Hosting.Texts;
 
 type
   /// <summary>Zeilen, Texte und Argumente des Strukturvergleichs.</summary>
@@ -28,6 +30,10 @@ type
       const AUnits: TArray<TAtlasStructureUnit>): string; static;
     /// <summary>Liest die Antwort; False bei unlesbarer Antwort oder Fehler.</summary>
     class function Parse(const AText: string; out AAnswer: TAtlasStructureAnswer): Boolean; static;
+    /// <summary>Grund, zu AAnswer den Zeilenvergleich der ganzen Datei zu zeigen: nicht zerlegt oder nur außerhalb der
+    /// Elemente geändert; False, wenn die Liste genügt.</summary>
+    class function NeedsWholeDiff(const AAnswer: TAtlasStructureAnswer; out AReason: TAtlasStructureTextId): Boolean;
+      static;
     /// <summary>Lassen sich beide Stände nach Struktur vergleichen (Delphi-Quelltext)?</summary>
     class function CanCompare(const AVersions: TAtlasStructureVersions): Boolean; static;
     /// <summary>Änderungen, in deren Namen oder Text ASearch vorkommt ('' = alle).</summary>
@@ -37,7 +43,8 @@ type
     class function Cells(const AChange: TAtlasStructureChange): TArray<string>; static;
     /// <summary>Schlüssel der Zeile: Art und Name.</summary>
     class function Key(const AChange: TAtlasStructureChange): string; static;
-    /// <summary>Statuszeile: Zahl der Änderungen und der ausgeblendeten unveränderten Elemente.</summary>
+    /// <summary>Statuszeile: Zahl der Änderungen, ob sich auch außerhalb der Elemente etwas geändert hat, und Zahl der
+    /// ausgeblendeten unveränderten Elemente.</summary>
     class function Summary(const AAnswer: TAtlasStructureAnswer): string; static;
     /// <summary>Überschrift: Datei und beide Stände.</summary>
     class function Heading(const AVersions: TAtlasStructureVersions): string; static;
@@ -66,8 +73,7 @@ uses
   Atlas.Text.Diff,
   Atlas.Text.Json,
   Atlas.Text.Lines,
-  Atlas.Text.Names,
-  Atlas.IDE.VersionControl.StructureView.Hosting.Texts;
+  Atlas.Text.Names;
 
 const
   /// <summary>Namen der Änderungsarten in der Antwort des Servers.</summary>
@@ -422,6 +428,8 @@ begin
   try
     Result := TJsonRead.Items(mAnswer, 'changes') <> nil;
     AAnswer.Parsed := TJsonRead.Flag(mAnswer, 'parsed');
+    AAnswer.NoUnit := TJsonRead.Flag(mAnswer, 'noUnit');
+    AAnswer.OtherChanged := TJsonRead.Flag(mAnswer, 'otherChanged');
     AAnswer.Unchanged := TJsonRead.IntOr(mAnswer, 'unchanged', 0);
     mItems := TJsonRead.Objects(mAnswer, 'changes');
     SetLength(AAnswer.Changes, Length(mItems));
@@ -431,6 +439,21 @@ begin
     end;
   finally
     mAnswer.Free;
+  end;
+end;
+
+class function TAtlasStructureCompareView.NeedsWholeDiff(const AAnswer: TAtlasStructureAnswer;
+  out AReason: TAtlasStructureTextId): Boolean;
+begin
+  Result := not AAnswer.Parsed or AAnswer.OtherChanged and (AAnswer.Changes = nil);
+  AReason := TAtlasStructureTextId.NotParsed;
+  if AAnswer.Parsed then
+  begin
+    AReason := TAtlasStructureTextId.OnlyOther;
+  end
+  else if AAnswer.NoUnit then
+  begin
+    AReason := TAtlasStructureTextId.NotUnit;
   end;
 end;
 
@@ -488,6 +511,10 @@ begin
   else
   begin
     Result := TAtlasStructureTexts.Fmt(TAtlasStructureTextId.ManyChanges, [Integer(Length(AAnswer.Changes))]);
+  end;
+  if AAnswer.OtherChanged then
+  begin
+    Result := Result + cDot + UiText(TAtlasStructureTextId.AlsoOther);
   end;
   if AAnswer.Unchanged > 0 then
   begin

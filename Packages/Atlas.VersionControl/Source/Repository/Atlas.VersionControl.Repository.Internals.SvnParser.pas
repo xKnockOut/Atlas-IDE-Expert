@@ -46,6 +46,15 @@ type
     ChangeList: string;
     /// <summary>Kennt svn die Datei (auch neu, gelöscht oder verschoben)?</summary>
     Versioned: Boolean;
+    /// <summary>Gilt der Eintrag eines Ordners auch für alles darunter? Nicht bei geänderten Eigenschaften oder einem
+    /// Konflikt des Ordners selbst.</summary>
+    Covers: Boolean;
+    /// <summary>Hinzugefügt, gelöscht oder ersetzt: Unterhalb eines solchen Ordners überträgt svn nur mit ihm.
+    /// </summary>
+    Scheduled: Boolean;
+    /// <summary>Fehlt auf der Platte ohne svn delete, oder etwas anderes steht an der Stelle; svn commit übergeht den
+    /// Eintrag.</summary>
+    Missing: Boolean;
   end;
 
   TAtlasSvnInfo = record
@@ -661,8 +670,11 @@ end;
 procedure TSvnChangeListScan.OnStart;
 const
   cNotVersioned: array[0..3] of string = ('unversioned', 'ignored', 'none', 'external');
+  cScheduled: array[0..2] of string = ('added', 'deleted', 'replaced');
+  cMissing: array[0..1] of string = ('missing', 'obstructed');
 var
   mPath: TAtlasSvnListedPath;
+  mItem: string;
 begin
   if FReader.Name = 'changelist' then
   begin
@@ -674,9 +686,13 @@ begin
   end
   else if (FReader.Name = 'wc-status') and (FPath <> '') then
   begin
+    mItem := FReader.Attr('item');
     mPath.Path := FullSvnPath(FRoot, FPath);
     mPath.ChangeList := FChangeList;
-    mPath.Versioned := IndexStr(FReader.Attr('item'), cNotVersioned) < 0;
+    mPath.Versioned := IndexStr(mItem, cNotVersioned) < 0;
+    mPath.Scheduled := IndexStr(mItem, cScheduled) >= 0;
+    mPath.Missing := IndexStr(mItem, cMissing) >= 0;
+    mPath.Covers := not mPath.Versioned or mPath.Scheduled or mPath.Missing;
     FPaths := FPaths + [mPath];
     FPath := '';
   end;

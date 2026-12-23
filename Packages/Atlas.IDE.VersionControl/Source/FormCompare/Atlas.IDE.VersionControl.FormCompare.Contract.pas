@@ -24,12 +24,15 @@ type
   /// <summary>Zeile der Liste: eine Änderung, die zusammengefassten Positionen einer Komponente oder, aufgeklappt,
   /// eine davon.</summary>
   TAtlasFormRowKind = (Change, Group, Position);
+  /// <summary>Warum es eine Fassung nicht gibt, wenn die Versionsverwaltung geantwortet hat: Sie konnte sie nicht
+  /// lesen, es gibt den Stand nicht (Branch, Revision) oder das Formular fehlt in diesem Stand.</summary>
+  TAtlasFormVersionGap = (Unread, UnknownBase, FileMissing);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Eine Änderung zwischen den Fassungen.</summary>
   TAtlasFormChange = record
     Kind: TAtlasFormChangeKind;
-    /// <summary>Name in der neuen Fassung (bei Removed in der alten), in Inline-Rahmen mit dem Rahmen davor
+    /// <summary>Name in der neuen Fassung (bei Removed in der alten), in Rahmen mit dem Rahmen davor
     /// (Frame1.Button1).</summary>
     Component: string;
     /// <summary>Klasse der Komponente, z. B. TButton.</summary>
@@ -66,6 +69,8 @@ type
     Change: TAtlasFormChange;
     /// <summary>Group: Zahl der zusammengefassten Positionen, sonst 0.</summary>
     Count: Integer;
+    /// <summary>Group: die zusammengefassten Positionen, bei einer Suche nur die gefundenen; sonst leer.</summary>
+    Positions: TAtlasFormChanges;
     /// <summary>Group: Sind die Positionen aufgeklappt?</summary>
     Expanded: Boolean;
   end;
@@ -76,6 +81,9 @@ type
   TAtlasFormVersion = record
     /// <summary>Ok oder der Grund, warum es die Fassung nicht gibt.</summary>
     Outcome: TAtlasVcsOutcome;
+    /// <summary>Genauerer Grund bei Outcome Failed.</summary>
+    Gap: TAtlasFormVersionGap;
+    /// <summary>Inhalt der Datei bei Ok.</summary>
     Content: TBytes;
   end;
   /// <summary>Nimmt die geladene Fassung im Hauptthread entgegen.</summary>

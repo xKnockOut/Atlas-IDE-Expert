@@ -48,12 +48,42 @@ type
     procedure NestedClassMethodIsChanged;
     [Test]
     procedure UnparsableTextFallsBack;
+    /// <summary>Ein ausgetauschter Bezeichner ohne umbenannte Deklaration ist eine Änderung.</summary>
+    [Test]
+    procedure ExchangedIdentifierIsChanged;
+    /// <summary>Auch ein gelöschter oder geänderter Kommentar ist eine Änderung; nennt er nur den neuen Namen, nicht.
+    /// </summary>
+    [Test]
+    procedure RenameWithOtherCommentIsChanged;
+    /// <summary>Umbenannter Parameter: Die Deklaration steht im selben Teil.</summary>
+    [Test]
+    procedure RenamedParameterIsOneRow;
+    /// <summary>Unit in drei aufgeteilt: Jede Klasse findet ihre eigenen Methoden, auch die gleich gebauten.</summary>
+    [Test]
+    procedure SplitIntoThreeUnitsKeepsClasses;
+    /// <summary>Eine private Routine steht in der anderen Unit auch im interface-Teil.</summary>
+    [Test]
+    procedure PrivateRoutineBecomesPublic;
+    /// <summary>Ein gelöschter Konstruktor ist nicht in irgendeine neue Klasse verschoben.</summary>
+    [Test]
+    procedure DeletedConstructorStaysRemoved;
+    /// <summary>Heißt die Methode wie ein Teil der Klasse, ist ihr Rumpf trotzdem gleich geblieben.</summary>
+    [Test]
+    procedure MovedMethodNamedLikeItsClass;
+    /// <summary>Eine Konstante mit demselben Namen und anderem Wert ist keine verschobene.</summary>
+    [Test]
+    procedure MovedConstantKeepsItsValue;
+    /// <summary>Andere große Units des Commits kosten nur Zeit, wenn etwas entfernt wurde.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure OtherUnitsAreReadOnlyForRemovedParts;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Diagnostics;
 
 const
   cHead =
@@ -381,6 +411,143 @@ begin
   Build([cHead, cBuchen, cTail], [cHead, 'procedure TKasse.Buchen(;'#10, cTail]);
   Assert.IsFalse(FResult.Parsed);
   Assert.AreEqual(0, Integer(Length(FResult.Changes)));
+end;
+
+procedure TStructuredChangesTests.ExchangedIdentifierIsChanged;
+const
+  cOld = 'procedure Setze(ALeft, ARight: Integer);'#10'begin'#10'  Zeige(ALeft);'#10'  Merke(True);'#10'end;'#10;
+begin
+  Build([cHead, cOld, cTail], [cHead, cOld.Replace('Zeige(ALeft)', 'Zeige(ARight)'), cTail]);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('Setze').Kind);
+  Build([cHead, cOld, cTail], [cHead, cOld.Replace('True', 'False'), cTail]);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('Setze').Kind);
+  Assert.AreEqual(1, ChangeNamed('Setze').AddedLines);
+  Assert.AreEqual(1, ChangeNamed('Setze').RemovedLines);
+end;
+
+procedure TStructuredChangesTests.RenameWithOtherCommentIsChanged;
+var
+  mOld: string;
+begin
+  mOld := cBuchen.Replace('begin'#10, 'begin'#10'  // FTimeout wächst nur'#10);
+  Build([cHead, mOld, cTail], [cHeadRenamed, cBuchenRenamed, cTail]);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('TKasse.Buchen').Kind);
+  Build([cHead, mOld, cTail], [cHeadRenamed, mOld.Replace('FTimeout', 'FTimeoutMs'), cTail]);
+  Assert.AreEqual(1, Integer(Length(FResult.Changes)));
+  Assert.AreEqual(3, ChangeNamed('FTimeout').Places, 'der Kommentar zählt nicht als Stelle');
+end;
+
+procedure TStructuredChangesTests.RenamedParameterIsOneRow;
+begin
+  Build([cHead, cBuchen, cTail], [cHead, cBuchen.Replace('AValue', 'AWert'), cTail]);
+  Assert.AreEqual(1, Integer(Length(FResult.Changes)));
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.IdentifierRenamed, ChangeNamed('AValue').Kind);
+  Assert.AreEqual(3, ChangeNamed('AValue').Places);
+end;
+
+/// <summary>Rumpf von AName, in beiden Klassen gleich gebaut.</summary>
+function ReadBody(const AName: string): string;
+begin
+  Result := string.Join(#10, ['', 'procedure ' + AName + ';', 'begin', '  FListe.Clear;', '  while not Ende do',
+    '  begin', '    FListe.Add(Zeile);', '    Weiter;', '  end;', 'end;', '']);
+end;
+
+/// <summary>Unit AUnit mit den Klassen AClasses, je mit Lesen und Create.</summary>
+function UnitWith(const AUnit: string; const AClasses: TArray<string>): string;
+var
+  mDecls, mBodies: string;
+  mClass: string;
+begin
+  mDecls := '';
+  mBodies := '';
+  for mClass in AClasses do
+  begin
+    mDecls := string.Join(#10, [mDecls, '  ' + mClass + ' = class', '    constructor Create;', '    procedure Lesen;',
+      '  end;']);
+    mBodies := string.Join(#10, [mBodies, '{ ' + mClass + ' }', '', 'constructor ' + mClass + '.Create;', 'begin',
+      '  F' + mClass + ' := 1;', 'end;', ReadBody(mClass + '.Lesen')]);
+  end;
+  Result := string.Join(#10, ['unit ' + AUnit + ';', 'interface', 'type', mDecls, 'implementation', mBodies, 'end.']);
+end;
+
+procedure TStructuredChangesTests.SplitIntoThreeUnitsKeepsClasses;
+var
+  mChange: TStructuredChange;
+begin
+  Build([UnitWith('Alles', ['TEins', 'TZwei', 'TDrei'])], [UnitWith('Alles', ['TEins'])],
+    [UnitText('Drei.pas', '', UnitWith('Drei', ['TDrei'])), UnitText('Zwei.pas', '', UnitWith('Zwei', ['TZwei']))]);
+  Assert.AreEqual(6, Integer(Length(FResult.Changes)));
+  for mChange in FResult.Changes do
+  begin
+    Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.MovedToUnit, mChange.Kind, mChange.Name);
+    Assert.AreEqual(mChange.Name, mChange.TargetName);
+    Assert.AreEqual(mChange.Name.StartsWith('TZwei'), mChange.TargetUnit = 'Zwei.pas', mChange.Name);
+    Assert.IsFalse(mChange.BodyChanged, mChange.Name);
+  end;
+end;
+
+procedure TStructuredChangesTests.PrivateRoutineBecomesPublic;
+var
+  mChange: TStructuredChange;
+begin
+  Build([cHead, cStorno, cBuchen, cTail], [cHead, cBuchen, cTail], [UnitText('Storno.pas', '',
+    'unit Storno;'#10'interface'#10'procedure Storno;'#10'implementation'#10 + cStorno + cTail)]);
+  mChange := ChangeNamed('Storno');
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.MovedToUnit, mChange.Kind);
+  Assert.IsFalse(mChange.BodyChanged);
+  Assert.AreEqual(4, mChange.TargetLine, 'der Rumpf, nicht die Deklaration');
+end;
+
+procedure TStructuredChangesTests.DeletedConstructorStaysRemoved;
+const
+  cCreate = 'constructor TKasse.Create;'#10'begin'#10'  FTimeout := 30;'#10'end;'#10;
+begin
+  Build([cHead, cCreate, cBuchen, cTail], [cHead, cBuchen, cTail],
+    [UnitText('Neu.pas', '', UnitWith('Neu', ['TNeu']))]);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Removed, ChangeNamed('TKasse.Create').Kind);
+end;
+
+procedure TStructuredChangesTests.MovedMethodNamedLikeItsClass;
+begin
+  Build([cHead, ReadBody('TLesen.Lesen'), cTail], [cHead, cTail],
+    [UnitText('Bon.pas', '', 'unit Bon;'#10'interface'#10'implementation'#10 + ReadBody('TBon.Lesen') + cTail)]);
+  Assert.AreEqual('TBon.Lesen', ChangeNamed('TLesen.Lesen').TargetName);
+  Assert.IsFalse(ChangeNamed('TLesen.Lesen').BodyChanged);
+end;
+
+procedure TStructuredChangesTests.MovedConstantKeepsItsValue;
+const
+  cValues = 'const'#10'  cMax = 3;'#10'  cMin = 1;'#10;
+begin
+  Build([cHead, cValues, cTail], [cHead, cTail], [UnitText('Werte.pas', '',
+    'unit Werte;'#10'interface'#10'const'#10'  cMin = 0;'#10'  cMax = 3;'#10'implementation'#10 + cTail)]);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.MovedToUnit, ChangeNamed('cMax').Kind);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Removed, ChangeNamed('cMin').Kind);
+end;
+
+procedure TStructuredChangesTests.OtherUnitsAreReadOnlyForRemovedParts;
+const
+  cUnits = 50;
+  cClasses = 100;
+var
+  mUnits: TArray<TStructuredUnitText>;
+  mClasses: TArray<string>;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  SetLength(mClasses, cClasses);
+  for mIndex := 0 to High(mClasses) do
+  begin
+    mClasses[mIndex] := 'TKlasse' + IntToStr(mIndex);
+  end;
+  SetLength(mUnits, cUnits);
+  for mIndex := 0 to High(mUnits) do
+  begin
+    mUnits[mIndex] := UnitText('U' + IntToStr(mIndex), '', UnitWith('U' + IntToStr(mIndex), mClasses));
+  end;
+  mWatch := TStopwatch.StartNew;
+  Build([cHead, cBuchen, cTail], [cHead, cBuchenChanged, cTail], mUnits);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 500, Format('%d ms', [mWatch.ElapsedMilliseconds]));
 end;
 
 initialization

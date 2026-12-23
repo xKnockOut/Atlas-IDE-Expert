@@ -157,11 +157,12 @@ end;
 
 class function TAtlasMergeRisksPlan.Arguments(const ARequest: TAtlasMergeRiskRequest): TArray<string>;
 begin
-  Result := TArray<string>.Create('--check', CheckTarget(ARequest), '--merge-risks', ARequest.Target.Name,
+  // Voller Ref und Commit: Ein Tag gleichen Namens ginge in Git einem kurzen Branchnamen vor.
+  Result := TArray<string>.Create('--check', CheckTarget(ARequest), '--merge-risks', ARequest.Target.Ref,
     '--format', 'json', '--locale', ARequest.Language);
   if not ARequest.Target.CheckedOut then
   begin
-    Result := Result + TArray<string>.Create('--branch', ARequest.Target.Branch);
+    Result := Result + TArray<string>.Create('--branch', ARequest.Target.Head);
   end;
 end;
 

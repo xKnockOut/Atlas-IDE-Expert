@@ -7,10 +7,13 @@
 /// - Geändert, neu, entfernt und umbenannt (fast gleicher Rumpf) mit hinzugekommenen und entfallenen Zeilen.
 /// - Nur umbenannt: Unterscheiden sich geänderte oder umbenannte Teile nur darin, dass ein Bezeichner durchweg
 ///   durch einen anderen ersetzt ist (Feld FTimeout → FTimeoutMs), fasst eine Zeile sie zusammen; Places zählt
-///   die Stellen über alle Teile.
+///   die Stellen über alle Teile. Das gilt nur, wenn seine Deklaration mit umbenannt ist: Wer an einer Stelle
+///   ALeft durch ARight oder True durch False ersetzt, hat den Teil geändert.
 /// - Verschoben: innerhalb der Datei umsortiert (TargetUnit leer) oder in eine andere Unit desselben Commits.
 ///   Ein entfernter Teil gilt als verschoben, wenn eine der übergebenen Units ihn im selben Commit neu bekommen
-///   hat (gleicher Name ohne Klasse oder fast gleicher Rumpf); ohne diese Units bleibt er „entfernt“.
+///   hat: gleicher Name samt Klasse, sonst gleicher Name ohne Klasse oder fast gleicher Rumpf, das ähnlichste Paar
+///   zuerst (TPartMatching). Derselbe Name ohne Klasse reicht bei anderem Rumpf nicht: Create gibt es überall. Ohne
+///   diese Units bleibt er „entfernt“.
 /// - Lässt sich ein Stand nicht parsen, ist Parsed False und Changes leer: Zeilenvergleich wie bisher.</remarks>
 unit Atlas.Common.History.StructuredChanges;
 
@@ -21,6 +24,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
+  /// <summary>Art einer Zeile.</summary>
   TStructuredChangeKind = (Changed, Added, Removed, Moved, MovedToUnit, Renamed, IdentifierRenamed);
 {$SCOPEDENUMS OFF}
 
@@ -56,6 +60,7 @@ type
     Places: Integer;
   end;
 
+  /// <summary>Die Liste und ihre Grundlage.</summary>
   TStructuredChanges = record
     /// <summary>Beide Stände ließen sich parsen; sonst sind Changes und Diff.Entries leer.</summary>
     Parsed: Boolean;
@@ -66,6 +71,7 @@ type
     Unchanged: Integer;
   end;
 
+  /// <summary>Baut die Liste.</summary>
   TStructuredChangeList = class
   public
     /// <summary>Liste für den Vergleich von AOldText mit ANewText; ACommitUnits: andere Units desselben
@@ -78,18 +84,42 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.History.Similarity,
+  Atlas.Common.History.ComparedParts,
+  Atlas.Common.History.PartMatching,
+  Atlas.Common.History.StructuredParts,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.DeclarationParts,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Text.Diff;
+  Atlas.Text.Diff,
+  Atlas.Text.Names;
 
 type
   /// <summary>Teil einer anderen Unit, der im selben Commit neu hinzukam.</summary>
   TArrivedPart = record
     FileName: string;
     Entry: TStructuredEntry;
-    Used: Boolean;
+  end;
+
+  /// <summary>Code eines Teils ohne Kommentare und die Kommentare für sich.</summary>
+  TCodeText = record
+    /// <summary>Token ohne Kommentare.</summary>
+    Tokens: TArray<TPascalToken>;
+    /// <summary>Kommentare, je einer eine Zeile, ohne Leerzeichen am Zeilenende.</summary>
+    Comments: string;
+  end;
+
+  /// <summary>Durchweg ersetzter Bezeichner in einem Eintrag.</summary>
+  TIdentifierRename = record
+    /// <summary>Bezeichner im alten Stand.</summary>
+    OldName: string;
+    /// <summary>Bezeichner im neuen Stand.</summary>
+    NewName: string;
+    /// <summary>Zahl der Stellen; 0 = der Eintrag ist mehr als eine Umbenennung.</summary>
+    Places: Integer;
+    /// <summary>Schlüssel „alt&gt;neu“ in Kleinschreibung.</summary>
+    function Key: string;
   end;
 
   /// <summary>Baut die Zeilen aus den Einträgen des Vergleichs.</summary>
@@ -97,16 +127,30 @@ type
   private
     FResult: TStructuredChanges;
     FArrived: TArray<TArrivedPart>;
+    /// <summary>Je Eintrag seine Stelle in FArrived; -1, wenn er nirgends angekommen ist.</summary>
+    FArrivedOf: TArray<Integer>;
+    /// <summary>Je Eintrag, durch welche Umbenennung allein er sich unterscheidet.</summary>
+    FRenames: TArray<TIdentifierRename>;
+    /// <summary>Umbenennungen, deren Deklaration außerhalb der Routinen liegt: Sie gelten in allen Teilen.</summary>
+    FSharedRenames: TDictionary<string, Boolean>;
     /// <summary>Je Paar „alt&gt;neu“ (Kleinschreibung) der Index der Zeile IdentifierRenamed.</summary>
     FRenameRows: TDictionary<string, Integer>;
     class function Lines(const AText: string): TArray<string>; static;
-    class function CodeTokens(const AText: string): TArray<TPascalToken>; static;
-    class function ShortName(const AName: string): string; static;
-    class function AfterName(const AText, AName: string): string; static;
-    class function IdentifierRename(const AOldText, ANewText: string; out AOld, ANew: string;
-      out APlaces: Integer): Boolean; static;
-    procedure CollectArrived(const ACommitUnits: TArray<TStructuredUnitText>);
-    function FindArrived(const AEntry: TStructuredEntry): Integer;
+    /// <summary>Code und Kommentare von AText.</summary>
+    class function CodeOf(const AText: string): TCodeText; static;
+    /// <summary>Umbenennung, durch die allein sich die beiden Seiten von AEntry unterscheiden.</summary>
+    class function IdentifierRename(const AEntry: TStructuredEntry): TIdentifierRename; static;
+    /// <summary>Ist ARename eine Umbenennung unter den deklarierten Namen AOld und ANew: Der alte Name ist weg, der
+    /// neue dazugekommen?</summary>
+    class function Declares(const ARename: TIdentifierRename; const AOld, ANew: TArray<string>): Boolean; static;
+    /// <summary>Bestimmt FRenames und FSharedRenames.</summary>
+    procedure FindRenames;
+    /// <summary>Teile, die in ACommitUnits neu sind.</summary>
+    class function ArrivedParts(const ACommitUnits: TArray<TStructuredUnitText>): TArray<TArrivedPart>; static;
+    /// <summary>Teil für die Zuordnung zwischen Units; ASide ist seine vorhandene Seite in AEntry.</summary>
+    class function MatchPartOf(const AEntry: TStructuredEntry; const ASide: TStructuredSide): TMatchPart; static;
+    /// <summary>Ordnet die entfernten Teile den Teilen zu, die in ACommitUnits neu sind.</summary>
+    procedure MatchArrived(const ACommitUnits: TArray<TStructuredUnitText>);
     function AddChange(AKind: TStructuredChangeKind; AEntryIndex: Integer): Integer;
     procedure AddLineCounts(var AChange: TStructuredChange; const AEntry: TStructuredEntry);
     function TryAddRename(AEntryIndex: Integer): Boolean;
@@ -120,8 +164,17 @@ type
   end;
 
 const
-  /// <summary>Alter Stand einer im Commit neuen Unit: Jeder Teil der Unit ist dann neu.</summary>
-  cEmptyUnit = 'unit Empty;'#10'interface'#10'implementation'#10'end.'#10;
+  /// <summary>So ähnlich müssen Teile mit demselben Kurznamen in zwei Units mindestens sein.</summary>
+  cSameNameSimilarity = 0.5;
+  /// <summary>Namen, die fast jede Klasse hat: Hier entscheidet nur der Rumpf.</summary>
+  cCommonNames: array[0..1] of string = ('create', 'destroy');
+
+{ TIdentifierRename }
+
+function TIdentifierRename.Key: string;
+begin
+  Result := OldName.ToLower + '>' + NewName.ToLower;
+end;
 
 { TChangeBuilder }
 
@@ -129,10 +182,12 @@ constructor TChangeBuilder.Create;
 begin
   inherited Create;
   FRenameRows := TDictionary<string, Integer>.Create;
+  FSharedRenames := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TChangeBuilder.Destroy;
 begin
+  FSharedRenames.Free;
   FRenameRows.Free;
   inherited Destroy;
 end;
@@ -148,98 +203,135 @@ begin
   end;
 end;
 
-class function TChangeBuilder.CodeTokens(const AText: string): TArray<TPascalToken>;
+class function TChangeBuilder.CodeOf(const AText: string): TCodeText;
 var
   mToken: TPascalToken;
-  mCount: Integer;
+  mTokens: TList<TPascalToken>;
+  mComments: TList<string>;
 begin
-  Result := nil;
-  mCount := 0;
-  for mToken in TPascalLexer.Tokenize(AText) do
+  mComments := nil;
+  mTokens := TList<TPascalToken>.Create;
+  try
+    mComments := TList<string>.Create;
+    for mToken in TPascalLexer.Tokenize(AText) do
+    begin
+      if mToken.Kind = TPascalTokenKind.Comment then
+      begin
+        mComments.Add(TStructuredParts.Normalize(mToken.Text));
+      end
+      else
+      begin
+        mTokens.Add(mToken);
+      end;
+    end;
+    Result.Tokens := mTokens.ToArray;
+    Result.Comments := string.Join(#10, mComments.ToArray);
+  finally
+    mComments.Free;
+    mTokens.Free;
+  end;
+end;
+
+class function TChangeBuilder.IdentifierRename(const AEntry: TStructuredEntry): TIdentifierRename;
+var
+  mOld, mNew: TCodeText;
+  mLeft, mRight: TPascalToken;
+  mIndex: Integer;
+  mSame: Boolean;
+begin
+  Result := Default(TIdentifierRename);
+  mOld := CodeOf(AEntry.OldSide.Text);
+  mNew := CodeOf(AEntry.NewSide.Text);
+  mSame := Length(mOld.Tokens) = Length(mNew.Tokens);
+  mIndex := 0;
+  while mSame and (mIndex <= High(mOld.Tokens)) do
   begin
-    if mToken.Kind = TPascalTokenKind.Comment then
+    mLeft := mOld.Tokens[mIndex];
+    mRight := mNew.Tokens[mIndex];
+    Inc(mIndex);
+    if mLeft.Text = mRight.Text then
     begin
       Continue;
     end;
-    if mCount = Length(Result) then
+    if Result.Places = 0 then
     begin
-      SetLength(Result, mCount * 2 + 16);
+      Result.OldName := mLeft.Text;
+      Result.NewName := mRight.Text;
     end;
-    Result[mCount] := mToken;
-    Inc(mCount);
+    mSame := (mLeft.Kind = TPascalTokenKind.Identifier) and (mRight.Kind = TPascalTokenKind.Identifier) and
+      not SameText(mLeft.Text, mRight.Text) and SameText(mLeft.Text, Result.OldName) and
+      SameText(mRight.Text, Result.NewName);
+    Inc(Result.Places);
   end;
-  SetLength(Result, mCount);
-end;
-
-class function TChangeBuilder.ShortName(const AName: string): string;
-begin
-  Result := AName.Substring(AName.LastIndexOf('.') + 1).ToLower;
-end;
-
-class function TChangeBuilder.AfterName(const AText, AName: string): string;
-var
-  mShort: string;
-  mPos: Integer;
-begin
-  // Text ab dem Namen ohne Klasse: Rümpfe in verschiedenen Klassen (TKasse.ParseBon, TBon.ParseBon) vergleichbar.
-  mShort := ShortName(AName);
-  mPos := AText.ToLower.IndexOf(mShort);
-  if mPos < 0 then
+  if Result.Places = 0 then
   begin
-    mPos := 0;
-  end
-  else
-  begin
-    Inc(mPos, Length(mShort));
+    Exit;
   end;
-  Result := string.Join(#10, Lines(AText.Substring(mPos)));
+  // Durchweg heißt: Der alte Name steht nirgends mehr, der neue stand vorher nirgends. Kommentare dürfen mitgehen.
+  for mIndex := 0 to High(mOld.Tokens) do
+  begin
+    mSame := mSame and not SameText(mOld.Tokens[mIndex].Text, Result.NewName) and
+      not SameText(mNew.Tokens[mIndex].Text, Result.OldName);
+  end;
+  mSame := mSame and ((mOld.Comments = mNew.Comments) or SameText(mOld.Comments.Replace(Result.OldName,
+    Result.NewName, [rfReplaceAll, rfIgnoreCase]), mNew.Comments));
+  if not mSame then
+  begin
+    Result.Places := 0;
+  end;
 end;
 
-class function TChangeBuilder.IdentifierRename(const AOldText, ANewText: string; out AOld, ANew: string;
-  out APlaces: Integer): Boolean;
+class function TChangeBuilder.Declares(const ARename: TIdentifierRename; const AOld, ANew: TArray<string>): Boolean;
 var
-  mOld, mNew: TArray<TPascalToken>;
+  mOldName, mNewName: string;
+begin
+  mOldName := ARename.OldName.ToLower;
+  mNewName := ARename.NewName.ToLower;
+  Result := MatchStr(mOldName, AOld) and not MatchStr(mNewName, AOld) and MatchStr(mNewName, ANew) and
+    not MatchStr(mOldName, ANew);
+end;
+
+procedure TChangeBuilder.FindRenames;
+var
+  mFound: TDictionary<string, TIdentifierRename>;
+  mRename: TIdentifierRename;
+  mEntry: TStructuredEntry;
   mIndex: Integer;
 begin
-  AOld := '';
-  ANew := '';
-  APlaces := 0;
-  mOld := CodeTokens(AOldText);
-  mNew := CodeTokens(ANewText);
-  if Length(mOld) <> Length(mNew) then
-  begin
-    Exit(False);
+  SetLength(FRenames, Length(FResult.Diff.Entries));
+  mFound := TDictionary<string, TIdentifierRename>.Create;
+  try
+    for mIndex := 0 to High(FResult.Diff.Entries) do
+    begin
+      if FResult.Diff.Entries[mIndex].State in [TStructuredState.Changed, TStructuredState.Renamed] then
+      begin
+        FRenames[mIndex] := IdentifierRename(FResult.Diff.Entries[mIndex]);
+        if FRenames[mIndex].Places > 0 then
+        begin
+          mFound.AddOrSetValue(FRenames[mIndex].Key, FRenames[mIndex]);
+        end;
+      end;
+    end;
+    for mRename in mFound.Values do
+    begin
+      for mEntry in FResult.Diff.Entries do
+      begin
+        if Declares(mRename, mEntry.OldNames.Shared, mEntry.NewNames.Shared) then
+        begin
+          FSharedRenames.AddOrSetValue(mRename.Key, True);
+          Break;
+        end;
+      end;
+    end;
+  finally
+    mFound.Free;
   end;
-  for mIndex := 0 to High(mOld) do
-  begin
-    if mOld[mIndex].Text = mNew[mIndex].Text then
-    begin
-      Continue;
-    end;
-    if (mOld[mIndex].Kind <> TPascalTokenKind.Identifier) or (mNew[mIndex].Kind <> TPascalTokenKind.Identifier) or
-      SameText(mOld[mIndex].Text, mNew[mIndex].Text) then
-    begin
-      Exit(False);
-    end;
-    if APlaces = 0 then
-    begin
-      AOld := mOld[mIndex].Text;
-      ANew := mNew[mIndex].Text;
-    end
-    else if not (SameText(AOld, mOld[mIndex].Text) and SameText(ANew, mNew[mIndex].Text)) then
-    begin
-      Exit(False);
-    end;
-    Inc(APlaces);
-  end;
-  Result := APlaces > 0;
 end;
 
-procedure TChangeBuilder.CollectArrived(const ACommitUnits: TArray<TStructuredUnitText>);
+class function TChangeBuilder.ArrivedParts(const ACommitUnits: TArray<TStructuredUnitText>): TArray<TArrivedPart>;
 var
   mUnit: TStructuredUnitText;
   mEntry: TStructuredEntry;
-  mOldText: string;
   mPart: TArrivedPart;
   mArrived: TList<TArrivedPart>;
 begin
@@ -247,48 +339,92 @@ begin
   try
     for mUnit in ACommitUnits do
     begin
-      mOldText := mUnit.OldText;
-      if mOldText.Trim = '' then
-      begin
-        mOldText := cEmptyUnit;
-      end;
-      for mEntry in TStructuredDiff.Compare(mOldText, mUnit.NewText).Entries do
+      for mEntry in TStructuredDiff.Compare(mUnit.OldText, mUnit.NewText).Entries do
       begin
         if mEntry.State = TStructuredState.Added then
         begin
           mPart.FileName := mUnit.FileName;
           mPart.Entry := mEntry;
-          mPart.Used := False;
           mArrived.Add(mPart);
         end;
       end;
     end;
-    FArrived := mArrived.ToArray;
+    Result := mArrived.ToArray;
   finally
     mArrived.Free;
   end;
 end;
 
-function TChangeBuilder.FindArrived(const AEntry: TStructuredEntry): Integer;
+class function TChangeBuilder.MatchPartOf(const AEntry: TStructuredEntry; const ASide: TStructuredSide): TMatchPart;
 var
-  mIndex: Integer;
-  mShape: TArray<string>;
+  mParams: string;
 begin
-  mShape := TSymbolSimilarity.Shape(AEntry.OldSide.Text);
-  for mIndex := 0 to High(FArrived) do
+  Result := Default(TMatchPart);
+  Result.Group := (Ord(High(TStructuredRole)) + 1) * Ord(AEntry.Kind) + Ord(AEntry.Role);
+  mParams := '';
+  if AEntry.Key.IndexOf('(') >= 0 then
   begin
-    if FArrived[mIndex].Used or (FArrived[mIndex].Entry.Kind <> AEntry.Kind) then
+    mParams := AEntry.Key.Substring(AEntry.Key.IndexOf('('));
+  end;
+  if AEntry.Role = TStructuredRole.ForwardType then
+  begin
+    Result.Key := Format('%d|%s', [Result.Group, ASide.Name.ToLower]);
+    Exit;
+  end;
+  Result.ShortName := TTextNames.LastPart(ASide.Name).ToLower + mParams;
+  Result.Tail := ASide.AfterName;
+  if AEntry.Kind in [TDeclarationPartKind.TypeDecl, TDeclarationPartKind.Routine] then
+  begin
+    Result.Key := Format('%d|%s%s', [Result.Group, ASide.Name.ToLower, mParams]);
+    Result.Name := Format('%d|%s', [Result.Group, ASide.Name.ToLower]);
+    Result.Body := ASide.Text;
+    if not MatchText(TTextNames.LastPart(ASide.Name), cCommonNames) then
     begin
-      Continue;
-    end;
-    if (ShortName(FArrived[mIndex].Entry.Name) = ShortName(AEntry.Name)) or
-      (TSymbolSimilarity.Compare(mShape, TSymbolSimilarity.Shape(FArrived[mIndex].Entry.NewSide.Text)) >=
-      TStructuredDiff.cRenameSimilarity) then
-    begin
-      Exit(mIndex);
+      Result.NameSimilarity := cSameNameSimilarity;
     end;
   end;
-  Result := -1;
+end;
+
+procedure TChangeBuilder.MatchArrived(const ACommitUnits: TArray<TStructuredUnitText>);
+var
+  mRemoved, mArrived: TArray<TMatchPart>;
+  mEntryOf: TArray<Integer>;
+  mMatches: TArray<TPartMatch>;
+  mIndex, mCount: Integer;
+begin
+  SetLength(FArrivedOf, Length(FResult.Diff.Entries));
+  SetLength(mRemoved, Length(FResult.Diff.Entries));
+  SetLength(mEntryOf, Length(FResult.Diff.Entries));
+  mCount := 0;
+  for mIndex := 0 to High(FResult.Diff.Entries) do
+  begin
+    FArrivedOf[mIndex] := -1;
+    if FResult.Diff.Entries[mIndex].State = TStructuredState.Removed then
+    begin
+      mRemoved[mCount] := MatchPartOf(FResult.Diff.Entries[mIndex], FResult.Diff.Entries[mIndex].OldSide);
+      mEntryOf[mCount] := mIndex;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(mRemoved, mCount);
+  if mCount = 0 then
+  begin
+    Exit;
+  end;
+  FArrived := ArrivedParts(ACommitUnits);
+  SetLength(mArrived, Length(FArrived));
+  for mIndex := 0 to High(FArrived) do
+  begin
+    mArrived[mIndex] := MatchPartOf(FArrived[mIndex].Entry, FArrived[mIndex].Entry.NewSide);
+  end;
+  mMatches := TPartMatching.Match(mRemoved, mArrived);
+  for mIndex := 0 to High(mMatches) do
+  begin
+    if mMatches[mIndex].Old >= 0 then
+    begin
+      FArrivedOf[mEntryOf[mMatches[mIndex].Old]] := mIndex;
+    end;
+  end;
 end;
 
 function TChangeBuilder.AddChange(AKind: TStructuredChangeKind; AEntryIndex: Integer): Integer;
@@ -332,25 +468,29 @@ end;
 
 function TChangeBuilder.TryAddRename(AEntryIndex: Integer): Boolean;
 var
-  mOld, mNew, mKey: string;
-  mPlaces, mRow: Integer;
+  mRename: TIdentifierRename;
+  mEntry: TStructuredEntry;
+  mKey: string;
+  mRow: Integer;
 begin
-  Result := IdentifierRename(FResult.Diff.Entries[AEntryIndex].OldSide.Text,
-    FResult.Diff.Entries[AEntryIndex].NewSide.Text, mOld, mNew, mPlaces);
+  mRename := FRenames[AEntryIndex];
+  mEntry := FResult.Diff.Entries[AEntryIndex];
+  mKey := mRename.Key;
+  Result := (mRename.Places > 0) and (FSharedRenames.ContainsKey(mKey) or
+    Declares(mRename, mEntry.OldNames.Own, mEntry.NewNames.Own));
   if not Result then
   begin
     Exit;
   end;
-  mKey := mOld.ToLower + '>' + mNew.ToLower;
   if not FRenameRows.TryGetValue(mKey, mRow) then
   begin
     mRow := AddChange(TStructuredChangeKind.IdentifierRenamed, -1);
-    FResult.Changes[mRow].Name := mOld;
-    FResult.Changes[mRow].OldIdentifier := mOld;
-    FResult.Changes[mRow].NewIdentifier := mNew;
+    FResult.Changes[mRow].Name := mRename.OldName;
+    FResult.Changes[mRow].OldIdentifier := mRename.OldName;
+    FResult.Changes[mRow].NewIdentifier := mRename.NewName;
     FRenameRows.Add(mKey, mRow);
   end;
-  Inc(FResult.Changes[mRow].Places, mPlaces);
+  Inc(FResult.Changes[mRow].Places, mRename.Places);
 end;
 
 procedure TChangeBuilder.AddRemoved(AEntryIndex: Integer);
@@ -359,19 +499,17 @@ var
   mEntry: TStructuredEntry;
 begin
   mEntry := FResult.Diff.Entries[AEntryIndex];
-  mArrived := FindArrived(mEntry);
+  mArrived := FArrivedOf[AEntryIndex];
   if mArrived < 0 then
   begin
     AddChange(TStructuredChangeKind.Removed, AEntryIndex);
     Exit;
   end;
-  FArrived[mArrived].Used := True;
   mRow := AddChange(TStructuredChangeKind.MovedToUnit, AEntryIndex);
   FResult.Changes[mRow].TargetUnit := FArrived[mArrived].FileName;
   FResult.Changes[mRow].TargetName := FArrived[mArrived].Entry.Name;
   FResult.Changes[mRow].TargetLine := FArrived[mArrived].Entry.NewSide.StartLine;
-  FResult.Changes[mRow].BodyChanged := AfterName(mEntry.OldSide.Text, mEntry.Name) <>
-    AfterName(FArrived[mArrived].Entry.NewSide.Text, FArrived[mArrived].Entry.Name);
+  FResult.Changes[mRow].BodyChanged := mEntry.OldSide.AfterName <> FArrived[mArrived].Entry.NewSide.AfterName;
 end;
 
 procedure TChangeBuilder.AddEntry(AEntryIndex: Integer);
@@ -408,7 +546,8 @@ begin
   FResult.Parsed := FResult.Diff.Parsed;
   if FResult.Parsed then
   begin
-    CollectArrived(ACommitUnits);
+    FindRenames;
+    MatchArrived(ACommitUnits);
     for mIndex := 0 to High(FResult.Diff.Entries) do
     begin
       AddEntry(mIndex);

@@ -4,26 +4,29 @@
 /// Host-Rolle Core: MCP-Werkzeug get_merge_risks und Kommandozeile --merge-risks (#3637). Findet Fehler, die erst beim
 /// Zusammenführen zweier Branches entstehen, ohne Textkonflikt: Probe-Zusammenführung mit git merge-tree --write-tree
 /// (Git ab 2.38), ohne Arbeitskopie, Index oder Branches anzufassen. Geprüft werden die Units, die eine der beiden
-/// Seiten seit dem Abzweig geändert hat, und ihre Nutzer bis zur Tiefe depth, je auf beiden Spitzen und im
-/// zusammengeführten Stand; gemeldet wird nur, was auf keiner Spitze allein auftritt, mit dem jüngsten Commit der
+/// Seiten seit dem Abzweig geändert oder gelöscht hat, und ihre Nutzer bis zur Tiefe depth, je auf beiden Spitzen und
+/// im zusammengeführten Stand; gemeldet wird nur, was auf keiner Spitze allein auftritt, mit dem jüngsten Commit der
 /// Gegenseite, der den Namen geändert hat. Units mit Textkonflikt werden genannt und nicht geprüft, ihre Nutzer auch
 /// nicht (ohne die Unit sagt die Prüfung nichts).
 /// Die Prüfung je Stand übernimmt der Host (TMergeRiskCheck). Git über denselben Runner wie check_ci (TCheckCiGit,
 /// ProcessGit nimmt auch Exit-Code 1 an), nur lesende Befehle:
 ///   git version                                                Version (ab 2.38)
 ///   git rev-parse --show-toplevel                              Wurzel
+///   git rev-parse --show-prefix                                Lage des Ordners darin
 ///   git rev-parse --verify --quiet &lt;Stand&gt;^{commit}            Branch und Ziel
 ///   git merge-base &lt;Branch&gt; &lt;Ziel&gt;                             Abzweig
 ///   git merge-tree --write-tree --name-only --no-messages &lt;Branch&gt; &lt;Ziel&gt;   Baum und Textkonflikte
-///   git diff --name-only --no-renames --diff-filter=d &lt;Abzweig&gt; &lt;Seite&gt; -- *.pas   geänderte Units
-///   git grep -l -i -w -F -e &lt;Unit&gt; … &lt;Baum&gt; -- *.pas           Nutzer
+///   git diff --name-only --no-renames &lt;Abzweig&gt; &lt;Seite&gt; -- :(icase)*.pas   geänderte und gelöschte Units
+///   git grep --no-color -l -i -w -F -e &lt;Unit&gt; … &lt;Baum&gt; -- :(icase)*.pas   Nutzer
 ///   git show &lt;Stand&gt;:&lt;Pfad&gt;                                    Text einer Unit
 ///   git rev-parse --verify --quiet &lt;Stand&gt;:&lt;Pfad&gt;              gibt es die Unit, die show nicht lesen
-///   konnte? Dann ist der Lauf gescheitert, statt sie auszulassen
-///   git log -n 1 --format=%h%x09%s --pickaxe-regex -S\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt;   Commit der
-///   Gegenseite
-///   git log -n 1 --format=%h%x09%s -G\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt;   dasselbe, wenn sich die
-///   Zahl der Vorkommen nicht ändert (neue Signatur in derselben Zeile)
+///   konnte? Dann ist der Lauf gescheitert; sonst geht sie als fehlend an die Prüfung
+///   git diff -M --name-status --diff-filter=R &lt;Seite&gt; &lt;Baum&gt; -- :(icase)*.pas   auf der Gegenseite
+///   umbenannte Units: Ihre Befunde sind im zusammengeführten Stand dieselben unter neuem Pfad
+///   git log -n 1 --no-renames --format=%h%x09%s --pickaxe-regex -S\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt; --
+///   :(icase)*.pas                                              Commit der Gegenseite
+///   git log -n 1 --no-renames --format=%h%x09%s -G\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt; -- :(icase)*.pas
+///   dasselbe, wenn sich die Zahl der Vorkommen nicht ändert (neue Signatur in derselben Zeile)
 /// (Wortsuche wie search_history, TTextHistory.WordArguments und ChangedLineArguments)
 /// ProcessGit ergänzt vorn --no-optional-locks und core.quotepath=off (Pfade mit Umlauten unverändert) und liest
 /// Quelltexte in Windows-1252 wie UTF-8.</remarks>
@@ -42,7 +45,8 @@ type
   TMergeRiskStatus = (Done, OldGit, Failed);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Unit eines Stands: Pfad relativ zur Wurzel mit "/", vollständiger Dateiname und Text ohne BOM.</summary>
+  /// <summary>Unit eines Stands: Pfad relativ zur Wurzel mit "/", vollständiger Dateiname und Text ohne BOM; eine im
+  /// Stand fehlende Unit ist mit Missing dabei.</summary>
   TMergeRiskUnit = record
     /// <summary>Pfad relativ zur Wurzel mit „/“.</summary>
     Path: string;
@@ -50,6 +54,9 @@ type
     FileName: string;
     /// <summary>Text im Stand, ohne BOM.</summary>
     Text: string;
+    /// <summary>Die Unit gibt es in diesem Stand nicht (gelöscht, umbenannt oder erst auf der anderen Seite neu).
+    /// </summary>
+    Missing: Boolean;
   end;
 
   /// <summary>Befund einer Prüfung; Commit und CommitTitle nur bei neuen Befunden mit gefundenem Commit.</summary>
@@ -72,8 +79,8 @@ type
     CommitTitle: string;
   end;
 
-  /// <summary>Prüft die Units eines Stands zusammen; False, wenn die Prüfung nicht aussagekräftig ist (ohne RTL).
-  /// </summary>
+  /// <summary>Prüft die Units eines Stands zusammen; fehlende (Missing) gelten dabei als nicht vorhanden. False, wenn
+  /// die Prüfung nicht aussagekräftig ist (ohne RTL).</summary>
   TMergeRiskCheck = reference to function(const AUnits: TArray<TMergeRiskUnit>;
     out AFindings: TArray<TMergeRiskFinding>): Boolean;
 
@@ -91,7 +98,8 @@ type
     Folder: string;
     /// <summary>Eigener Branch; '' = aktueller (HEAD).</summary>
     Branch: string;
-    /// <summary>Ziel; '' = MainBranch, sonst der erste vorhandene von origin/HEAD, main, master.</summary>
+    /// <summary>Ziel; '' = MainBranch, sonst der erste vorhandene von origin/HEAD, origin/main, origin/master, main,
+    /// master.</summary>
     Target: string;
     /// <summary>Hauptbranch des Projekts (vcs.projects) als Vorgabe für das Ziel, origin/&lt;MainBranch&gt; vor dem
     /// lokalen Branch; '' = unbekannt.</summary>
@@ -168,6 +176,7 @@ uses
   System.JSON,
   System.Math,
   Atlas.Text.Lines,
+  Atlas.Common.History.ChangedFiles,
   Atlas.Common.History.TextSearch,
   Atlas.Common.Localization.Texts;
 
@@ -207,6 +216,8 @@ const
   cMinMajor = 2;
   cMinMinor = 38;
   cGitTimeoutMs = 2 * 60 * 1000;
+  /// <summary>Pfadangabe für Git: Units in jeder Schreibweise der Endung (.pas, .PAS).</summary>
+  cPascalFiles = ':(icase)*.pas';
   cByteOrderMark = #$FEFF;
   /// <summary>Hauptversion und Nebenversion in der Ausgabe von git version.</summary>
   cVersionParts = 2;
@@ -234,7 +245,8 @@ begin
   begin
     Result := ['origin/' + AMainBranch, AMainBranch];
   end;
-  Result := Result + ['origin/HEAD', 'main', 'master'];
+  // Server vor lokal: Der lokale Hauptbranch kann hinter dem Server liegen, in den zusammengeführt wird.
+  Result := Result + ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master'];
 end;
 
 /// <summary>Unit-Name aus einem Pfad mit "/": Dateiname ohne .pas.</summary>
@@ -243,11 +255,11 @@ begin
   Result := ChangeFileExt(APath.Substring(APath.LastIndexOf('/') + 1), '');
 end;
 
-/// <summary>Schlüssel für den Abgleich der Befunde zwischen den Ständen (ohne Zeile, die sich verschieben kann).
-/// </summary>
-function KeyOf(const AFinding: TMergeRiskFinding): string;
+/// <summary>Schlüssel für den Abgleich der Befunde zwischen den Ständen: APath ist der Pfad im zusammengeführten Stand;
+/// ohne Zeile, die sich verschieben kann.</summary>
+function KeyOf(const AFinding: TMergeRiskFinding; const APath: string): string;
 begin
-  Result := LowerCase(AFinding.Path + #9 + AFinding.Rule + #9 + AFinding.Name + #9 + AFinding.Message);
+  Result := LowerCase(APath + #9 + AFinding.Rule + #9 + AFinding.Name + #9 + AFinding.Message);
 end;
 
 /// <summary>Steht AItem in AItems (Groß-/Kleinschreibung zählt)?</summary>
@@ -265,18 +277,47 @@ begin
   Result := False;
 end;
 
+/// <summary>AFolder ohne den Unterordner APrefix ("Src/" laut git rev-parse --show-prefix), in der Schreibweise von
+/// AFolder; '', wenn AFolder nicht damit endet (Verknüpfung in einen Unterordner).</summary>
+function WithoutPrefix(const AFolder, APrefix: string): string;
+var
+  mFolder: string;
+begin
+  mFolder := AFolder.Replace('\', '/').TrimRight(['/']) + '/';
+  if not SameFileName(Copy(mFolder, Length(mFolder) - Length(APrefix), MaxInt), '/' + APrefix) then
+  begin
+    Exit('');
+  end;
+  Result := Copy(mFolder, 1, Length(mFolder) - Length(APrefix) - 1);
+end;
+
 type
+  /// <summary>Commit der Gegenseite zu einem Namen; Hash '' = keiner gefunden.</summary>
+  TMergeRiskCommit = record
+    /// <summary>Kurzer Hash.</summary>
+    Hash: string;
+    /// <summary>Erste Zeile der Nachricht.</summary>
+    Title: string;
+  end;
+
   /// <summary>Ein Lauf von get_merge_risks mit Zwischenständen.</summary>
   TMergeRiskRun = class
   private
     FRequest: TMergeRiskRequest;
     FHost: TMergeRiskHost;
     FRoot: string;
+    /// <summary>Wurzel der Arbeitskopie in der Schreibweise von TMergeRiskRequest.Folder, wie die Dateinamen im Index;
+    /// ohne sie die von Git.</summary>
+    FWorkingRoot: string;
     FBranchRev: string;
     FTargetRev: string;
     FTree: string;
     FBranchChanged: TArray<string>;
     FTargetChanged: TArray<string>;
+    /// <summary>Units, die im zusammengeführten Stand anders heißen als auf einer Seite, je Seite.</summary>
+    FBranchRenames, FTargetRenames: TArray<TChangedFile>;
+    /// <summary>Seite, Tabulator und Name → gefundener Commit, auch „keiner“.</summary>
+    FCommits: TDictionary<string, TMergeRiskCommit>;
     FResult: TMergeRiskResult;
     /// <summary>Erste Zeile der Ausgabe; '' bei einem Fehler.</summary>
     function FirstLine(const AArgs: TArray<string>): string;
@@ -302,15 +343,22 @@ type
     function AddUsers(ASet, AOmitted: TList<string>): Boolean;
     /// <summary>Units für die Prüfung: geänderte beider Seiten und ihre Nutzer, ohne die mit Textkonflikt.</summary>
     function CollectUnits: Boolean;
-    /// <summary>Texte der zu prüfenden Units im Stand ARev; dort fehlende entfallen, False bei einer nicht lesbaren.
+    /// <summary>Texte der zu prüfenden Units im Stand ARev; dort fehlende mit Missing, False bei einer nicht lesbaren.
     /// </summary>
     function UnitsAt(const ARev: string; out AUnits: TArray<TMergeRiskUnit>): Boolean;
     /// <summary>Befunde im Stand ARev; False, wenn die Prüfung nicht aussagekräftig oder eine Unit nicht lesbar ist.
     /// </summary>
     function FindingsAt(const ARev: string; out AFindings: TArray<TMergeRiskFinding>): Boolean;
-    /// <summary>Jüngster Commit von ASide seit dem Abzweig nach der Auswahl APickaxe als Commit von AFinding; False
-    /// ohne Treffer.</summary>
-    function TakeCommit(const ASide: string; const APickaxe: TArray<string>; var AFinding: TMergeRiskFinding): Boolean;
+    /// <summary>Units, die der zusammengeführte Stand gegenüber ASide umbenannt hat; False bei einem Fehler.</summary>
+    function RenamesFrom(const ASide: string; out ARenames: TArray<TChangedFile>): Boolean;
+    /// <summary>Jüngster Commit von ASide seit dem Abzweig nach der Auswahl APickaxe; False ohne Treffer.</summary>
+    function TakeCommit(const ASide: string; const APickaxe: TArray<string>; out ACommit: TMergeRiskCommit): Boolean;
+    /// <summary>Jüngster Commit von ASide seit dem Abzweig, der AName geändert hat; je Seite und Name nur einmal
+    /// gesucht.</summary>
+    function CommitOf(const ASide, AName: string): TMergeRiskCommit;
+    /// <summary>Seiten, auf denen der Commit zu einem Befund in APath (zusammengeführter Stand) zu suchen ist, in
+    /// dieser Reihenfolge.</summary>
+    function SidesOf(const APath: string): TArray<string>;
     /// <summary>Sucht den Commit der Gegenseite, der den ersten der Namen aus AFinding.Related (ohne: Name) geändert
     /// hat.</summary>
     procedure FindCommit(var AFinding: TMergeRiskFinding);
@@ -319,6 +367,8 @@ type
   public
     /// <summary>Lauf nach ARequest mit Git und Prüfung aus AHost.</summary>
     constructor Create(const ARequest: TMergeRiskRequest; const AHost: TMergeRiskHost);
+    /// <summary>Gibt die gemerkten Commits frei.</summary>
+    destructor Destroy; override;
     /// <summary>Führt alle Schritte aus, bis einer scheitert.</summary>
     function Execute: TMergeRiskResult;
   end;
@@ -330,6 +380,13 @@ begin
   FHost := AHost;
   FResult := Default(TMergeRiskResult);
   FResult.Depth := ARequest.Depth;
+  FCommits := TDictionary<string, TMergeRiskCommit>.Create;
+end;
+
+destructor TMergeRiskRun.Destroy;
+begin
+  FCommits.Free;
+  inherited;
 end;
 
 function TMergeRiskRun.FirstLine(const AArgs: TArray<string>): string;
@@ -356,12 +413,28 @@ begin
 end;
 
 function TMergeRiskRun.CheckVersion: Boolean;
+var
+  mReason, mPrefix: string;
 begin
   if not FHost.Git(FRequest.Folder, ['rev-parse', '--show-toplevel'], FRoot) or (Trim(FRoot) = '') then
   begin
-    Exit(Fail(TMergeRiskText.NoRepository, [FRequest.Folder]));
+    mReason := '';
+    if Trim(FRoot) <> '' then
+    begin
+      mReason := ' (' + Trim(TTextLines.SplitAtLineFeed(Trim(FRoot))[0]) + ')';
+    end;
+    Exit(Fail(TMergeRiskText.NoRepository, [FRequest.Folder + mReason]));
   end;
   FRoot := Trim(FRoot);
+  FWorkingRoot := '';
+  if FHost.Git(FRequest.Folder, ['rev-parse', '--show-prefix'], mPrefix) then
+  begin
+    FWorkingRoot := WithoutPrefix(FRequest.Folder, Trim(mPrefix));
+  end;
+  if FWorkingRoot = '' then
+  begin
+    FWorkingRoot := FRoot;
+  end;
   FResult.GitVersion := FirstLine(['version']);
   Result := TMergeRisks.GitSupported(FResult.GitVersion);
   if not Result then
@@ -380,6 +453,11 @@ begin
   begin
     mSpec := 'HEAD';
     FResult.Branch := FirstLine(['rev-parse', '--abbrev-ref', 'HEAD']);
+    if FResult.Branch = 'HEAD' then
+    begin
+      // Kein Branch ausgecheckt: Der Commit sagt mehr als HEAD.
+      FResult.Branch := FirstLine(['rev-parse', '--short', 'HEAD']);
+    end;
   end;
   FBranchRev := FirstLine(['rev-parse', '--verify', '--quiet', mSpec + '^{commit}']);
   Result := (FBranchRev <> '') or Fail(TMergeRiskText.UnknownRef, [mSpec]);
@@ -442,7 +520,7 @@ var
   mArgs: TArray<string>;
   mOutput: string;
 begin
-  mArgs := ['diff', '--name-only', '--no-renames', '--diff-filter=d', FResult.Base, ARev, '--', '*.pas'];
+  mArgs := ['diff', '--name-only', '--no-renames', FResult.Base, ARev, '--', cPascalFiles];
   Result := FHost.Git(FRoot, mArgs, mOutput) or Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs),
     Trim(mOutput)]);
   AChanged := LinesOf(mOutput);
@@ -477,7 +555,7 @@ begin
   mFrontier := ASet.ToArray;
   for mLevel := 1 to Min(FRequest.Depth, TMergeRisks.cMaxDepth) do
   begin
-    mArgs := ['grep', '-l', '-i', '-w', '-F'];
+    mArgs := ['grep', '--no-color', '-l', '-i', '-w', '-F'];
     for mPath in mFrontier do
     begin
       mArgs := mArgs + ['-e', UnitNameOf(mPath)];
@@ -486,7 +564,7 @@ begin
     begin
       Exit;
     end;
-    if not FHost.Git(FRoot, mArgs + [FTree, '--', '*.pas'], mOutput) then
+    if not FHost.Git(FRoot, mArgs + [FTree, '--', cPascalFiles], mOutput) then
     begin
       Exit(Fail(TMergeRiskText.GitFailed, ['grep', Trim(mOutput)]));
     end;
@@ -539,22 +617,28 @@ begin
   AUnits := nil;
   for mPath in FResult.Checked do
   begin
+    mUnit := Default(TMergeRiskUnit);
+    mUnit.Path := mPath;
+    mUnit.FileName := (FWorkingRoot + '/' + mPath).Replace('/', PathDelim);
     if FHost.Git(FRoot, ['show', ARev + ':' + mPath], mText) then
     begin
-      mUnit.Path := mPath;
-      mUnit.FileName := (FRoot + '/' + mPath).Replace('/', PathDelim);
       if mText.StartsWith(cByteOrderMark) then
       begin
         mText := mText.Substring(1);
       end;
       mUnit.Text := mText;
-      AUnits := AUnits + [mUnit];
     end
-    // Auf einer Seite darf die Unit fehlen (neu auf der anderen); gibt es sie, wäre der Bericht ohne sie falsch.
+    // In einem Stand darf die Unit fehlen (gelöscht, dort noch nicht neu); gibt es sie, wäre der Bericht ohne sie
+    // falsch.
     else if FirstLine(['rev-parse', '--verify', '--quiet', ARev + ':' + mPath]) <> '' then
     begin
       Exit(Fail(TMergeRiskText.GitFailed, ['show ' + ARev + ':' + mPath, Trim(mText)]));
+    end
+    else
+    begin
+      mUnit.Missing := True;
     end;
+    AUnits := AUnits + [mUnit];
   end;
 end;
 
@@ -566,52 +650,126 @@ begin
   Result := Assigned(FHost.Check) and UnitsAt(ARev, mUnits) and FHost.Check(mUnits, AFindings);
 end;
 
+/// <summary>Pfad im zusammengeführten Stand zum Pfad APath einer Seite mit den Umbenennungen ARenames.</summary>
+function MergedPath(const ARenames: TArray<TChangedFile>; const APath: string): string;
+var
+  mFile: TChangedFile;
+begin
+  for mFile in ARenames do
+  begin
+    if mFile.OldPath = APath then
+    begin
+      Exit(mFile.Path);
+    end;
+  end;
+  Result := APath;
+end;
+
+/// <summary>Pfad auf einer Seite mit den Umbenennungen ARenames zum Pfad APath im zusammengeführten Stand.</summary>
+function PathOnSide(const ARenames: TArray<TChangedFile>; const APath: string): string;
+var
+  mFile: TChangedFile;
+begin
+  for mFile in ARenames do
+  begin
+    if mFile.Path = APath then
+    begin
+      Exit(mFile.OldPath);
+    end;
+  end;
+  Result := APath;
+end;
+
+function TMergeRiskRun.RenamesFrom(const ASide: string; out ARenames: TArray<TChangedFile>): Boolean;
+var
+  mArgs: TArray<string>;
+  mOutput: string;
+begin
+  mArgs := ['diff', '-M', '--name-status', '--diff-filter=R', ASide, FTree, '--', cPascalFiles];
+  Result := FHost.Git(FRoot, mArgs, mOutput) or Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs),
+    Trim(mOutput)]);
+  ARenames := nil;
+  if Result then
+  begin
+    ARenames := TChangedFiles.ParseChanges(LinesOf(mOutput));
+  end;
+end;
+
 function TMergeRiskRun.TakeCommit(const ASide: string; const APickaxe: TArray<string>;
-  var AFinding: TMergeRiskFinding): Boolean;
+  out ACommit: TMergeRiskCommit): Boolean;
 var
   mLine: string;
   mTab: Integer;
 begin
-  mLine := FirstLine(TArray<string>.Create('log', '-n', '1', '--format=%h%x09%s') + APickaxe +
-    [FResult.Base + '..' + ASide]);
+  ACommit := Default(TMergeRiskCommit);
+  mLine := FirstLine(TArray<string>.Create('log', '-n', '1', '--no-renames', '--format=%h%x09%s') + APickaxe +
+    [FResult.Base + '..' + ASide, '--', cPascalFiles]);
   mTab := mLine.IndexOf(#9);
   Result := mTab > 0;
   if Result then
   begin
-    AFinding.Commit := mLine.Substring(0, mTab);
-    AFinding.CommitTitle := mLine.Substring(mTab + 1);
+    ACommit.Hash := mLine.Substring(0, mTab);
+    ACommit.Title := mLine.Substring(mTab + 1);
+  end;
+end;
+
+function TMergeRiskRun.CommitOf(const ASide, AName: string): TMergeRiskCommit;
+var
+  mKey: string;
+begin
+  // Git sucht den Namen mit Groß-/Kleinschreibung, also gehört sie zum Schlüssel.
+  mKey := ASide + #9 + AName;
+  if FCommits.TryGetValue(mKey, Result) then
+  begin
+    Exit;
+  end;
+  if not TakeCommit(ASide, TTextHistory.WordArguments(AName), Result) then
+  begin
+    TakeCommit(ASide, TTextHistory.ChangedLineArguments(AName), Result);
+  end;
+  FCommits.Add(mKey, Result);
+end;
+
+function TMergeRiskRun.SidesOf(const APath: string): TArray<string>;
+var
+  mOnBranch, mOnTarget: Boolean;
+begin
+  mOnBranch := Contains(FBranchChanged, PathOnSide(FBranchRenames, APath));
+  mOnTarget := Contains(FTargetChanged, PathOnSide(FTargetRenames, APath));
+  if mOnBranch and not mOnTarget then
+  begin
+    Result := [FTargetRev];
+  end
+  else if mOnTarget and not mOnBranch then
+  begin
+    Result := [FBranchRev];
+  end
+  else
+  begin
+    Result := [FTargetRev, FBranchRev];
   end;
 end;
 
 procedure TMergeRiskRun.FindCommit(var AFinding: TMergeRiskFinding);
 var
-  mSides, mNames: TArray<string>;
+  mNames: TArray<string>;
   mSide, mName: string;
+  mCommit: TMergeRiskCommit;
 begin
   mNames := AFinding.Related;
   if (mNames = nil) and (AFinding.Name <> '') then
   begin
     mNames := [AFinding.Name];
   end;
-  if Contains(FBranchChanged, AFinding.Path) and not Contains(FTargetChanged, AFinding.Path) then
-  begin
-    mSides := [FTargetRev];
-  end
-  else if Contains(FTargetChanged, AFinding.Path) and not Contains(FBranchChanged, AFinding.Path) then
-  begin
-    mSides := [FBranchRev];
-  end
-  else
-  begin
-    mSides := [FTargetRev, FBranchRev];
-  end;
-  for mSide in mSides do
+  for mSide in SidesOf(AFinding.Path) do
   begin
     for mName in mNames do
     begin
-      if TakeCommit(mSide, TTextHistory.WordArguments(mName), AFinding) or
-        TakeCommit(mSide, TTextHistory.ChangedLineArguments(mName), AFinding) then
+      mCommit := CommitOf(mSide, mName);
+      if mCommit.Hash <> '' then
       begin
+        AFinding.Commit := mCommit.Hash;
+        AFinding.CommitTitle := mCommit.Title;
         Exit;
       end;
     end;
@@ -625,20 +783,25 @@ var
   mFinding: TMergeRiskFinding;
 begin
   FResult.CheckAvailable := FindingsAt(FTree, mMerged) and FindingsAt(FBranchRev, mBranch) and
-    FindingsAt(FTargetRev, mTarget);
+    FindingsAt(FTargetRev, mTarget) and
+    ((mMerged = nil) or RenamesFrom(FBranchRev, FBranchRenames) and RenamesFrom(FTargetRev, FTargetRenames));
   if not FResult.CheckAvailable then
   begin
     Exit;
   end;
   mKnown := TDictionary<string, Boolean>.Create;
   try
-    for mFinding in mBranch + mTarget do
+    for mFinding in mBranch do
     begin
-      mKnown.AddOrSetValue(KeyOf(mFinding), True);
+      mKnown.AddOrSetValue(KeyOf(mFinding, MergedPath(FBranchRenames, mFinding.Path)), True);
+    end;
+    for mFinding in mTarget do
+    begin
+      mKnown.AddOrSetValue(KeyOf(mFinding, MergedPath(FTargetRenames, mFinding.Path)), True);
     end;
     for mFinding in mMerged do
     begin
-      if not mKnown.ContainsKey(KeyOf(mFinding)) then
+      if not mKnown.ContainsKey(KeyOf(mFinding, mFinding.Path)) then
       begin
         FResult.Findings := FResult.Findings + [mFinding];
         FindCommit(FResult.Findings[High(FResult.Findings)]);
@@ -786,17 +949,22 @@ begin
     TJsonBuild.AddText(mRoot, 'branch', AResult.Branch);
     TJsonBuild.AddText(mRoot, 'target', AResult.Target);
     TJsonBuild.AddText(mRoot, 'base', AResult.Base);
-    TJsonBuild.AddNumber(mRoot, 'branchCommits', AResult.BranchCommits);
-    TJsonBuild.AddNumber(mRoot, 'targetCommits', AResult.TargetCommits);
+    // AddNumber und AddFlag lassen 0 und false weg; hier sind sie Auskünfte (nichts geändert, nicht geprüft).
+    mRoot.AddPair('branchCommits', TJSONNumber.Create(AResult.BranchCommits));
+    mRoot.AddPair('targetCommits', TJSONNumber.Create(AResult.TargetCommits));
     mRoot.AddPair('conflicts', TJsonBuild.Strings(AResult.Conflicts));
     mRoot.AddPair('checked', TJsonBuild.Strings(AResult.Checked));
-    TJsonBuild.AddNumber(mRoot, 'omitted', AResult.Omitted);
-    TJsonBuild.AddFlag(mRoot, 'checkAvailable', AResult.CheckAvailable);
+    mRoot.AddPair('omitted', TJSONNumber.Create(AResult.Omitted));
+    mRoot.AddPair('checkAvailable', TJSONBool.Create(AResult.CheckAvailable));
     mRoot.AddPair('findings', FindingsJson(AResult.Findings));
     TJsonBuild.AddNumber(mRoot, 'milliseconds', AResult.Milliseconds);
     if AResult.Status <> TMergeRiskStatus.Done then
     begin
       TJsonBuild.AddText(mRoot, 'message', Text(AResult));
+    end
+    else if not AResult.CheckAvailable then
+    begin
+      TJsonBuild.AddText(mRoot, 'message', cTexts[TMergeRiskText.NoCheck].Text);
     end;
     Result := mRoot.ToJSON;
   finally
@@ -819,7 +987,7 @@ begin
       AOutput := TTextEncodingProbe.DecodeMixedLines(mRun.Output);
       if not Result then
       begin
-        AOutput := Trim(mRun.ErrorText);
+        AOutput := TCheckCi.FailureOf(mRun, AGit, cGitTimeoutMs);
       end;
     end;
 end;

@@ -5,6 +5,7 @@
 /// Werte aller Arten: Zahlen, Bezeichner, Strings mit #-Zeichen und "+" über
 /// Zeilen (auch erst ab der Zeile nach "=", #1235), Mengen [..], Listen (..),
 /// Binärdaten {..} und Collections &lt;item .. end&gt;.
+/// Namen dürfen wie in Delphi Zeichen außerhalb von ASCII tragen (btnLöschen).
 /// Fehlertolerant: Unerwartetes wird gemeldet und bis zum Zeilenende übersprungen.
 /// Binäre Formulare (TPF0) werden vorher im Speicher in Text umgewandelt (#122);
 /// die Bereiche beziehen sich dann auf den umgewandelten Text.</remarks>
@@ -186,7 +187,7 @@ var
   mIndex: Integer;
 begin
   mIndex := FIndex;
-  while (mIndex <= Length(FText)) and TTextChars.IsAsciiIdentChar(FText[mIndex]) do
+  while (mIndex <= Length(FText)) and TTextChars.IsIdentChar(FText[mIndex]) do
   begin
     Inc(mIndex);
   end;
@@ -198,7 +199,7 @@ var
   mStart: Integer;
 begin
   mStart := FIndex;
-  while not AtEnd and TTextChars.IsAsciiIdentChar(Current) do
+  while not AtEnd and TTextChars.IsIdentChar(Current) do
   begin
     Advance;
   end;
@@ -210,7 +211,7 @@ var
   mStart: Integer;
 begin
   mStart := FIndex;
-  while not AtEnd and (TTextChars.IsAsciiIdentChar(Current) or (Current = '.')) do
+  while not AtEnd and (TTextChars.IsIdentChar(Current) or (Current = '.')) do
   begin
     Advance;
   end;
@@ -245,7 +246,7 @@ end;
 
 procedure TScanner.ReadCharCode;
 begin
-  // #13 bzw. #$0D
+  // #13 bzw. #$0D; Zeichen ab #128 gehören nicht mehr dazu, anders als bei Namen.
   Advance;
   while not AtEnd and (TTextChars.IsAsciiIdentChar(Current) or (Current = '$')) do
   begin
@@ -432,7 +433,7 @@ begin
       begin
         ReadChild(AObject);
       end
-      else if TTextChars.IsAsciiIdentChar(Current) then
+      else if TTextChars.IsIdentChar(Current) then
       begin
         ReadProperty(AObject);
       end

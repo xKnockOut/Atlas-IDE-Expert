@@ -7,6 +7,7 @@
 ///   git rev-parse --show-toplevel                  Wurzel
 ///   git ls-files -- &lt;Pfadangabe&gt;                   Dateien je Eintrag (Platzhalter * erlaubt)
 ///   Vergleichsstand                                wie check_ci (Core.CheckCi.Base)
+///   git diff --name-only --no-renames --diff-filter=D &lt;Stand&gt; -- &lt;Pfadangaben&gt;   seither gelöschte
 ///   git diff --name-only &lt;Stand&gt; -- &lt;Pfade&gt;        geänderte erzeugte Dateien samt Arbeitsverzeichnis
 /// </remarks>
 unit Core.GeneratedFiles;
@@ -123,8 +124,23 @@ begin
   end;
 end;
 
-/// <summary>Dateien der Einträge laut git ls-files, je Datei mit dem Skript ihres Eintrags; False mit Grund in
-/// AError.</summary>
+/// <summary>Stelle von APath in AFiles; -1 ohne.</summary>
+function IndexOfFile(const AFiles: TArray<TGeneratedFile>; const APath: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(AFiles) do
+  begin
+    if AFiles[mIndex].Path = APath then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+/// <summary>Dateien der Einträge laut git ls-files, je Datei mit dem Skript des ersten passenden Eintrags; jede nur
+/// einmal, auch wenn git sie im Merge-Konflikt je Stufe nennt. False mit Grund in AError.</summary>
 function ExpandEntries(const AGit: TCheckCiGit; const ARoot: string; const AEntries: TArray<TGeneratedFile>;
   out AFiles: TArray<TGeneratedFile>; out AError: string): Boolean;
 var
@@ -140,13 +156,59 @@ begin
     end;
     for mPath in OutputLines(mOutput) do
     begin
-      mFile := mEntry;
-      mFile.Path := mPath;
-      AFiles := AFiles + [mFile];
+      if IndexOfFile(AFiles, mPath) < 0 then
+      begin
+        mFile := mEntry;
+        mFile.Path := mPath;
+        AFiles := AFiles + [mFile];
+      end;
     end;
   end;
   AError := '';
   Result := True;
+end;
+
+/// <summary>Nimmt die seit ABase gelöschten Dateien der Einträge AEntries als geändert in AFiles auf (git ls-files
+/// nennt sie nicht mehr); False mit Grund in AError, wenn git scheitert.</summary>
+function AddDeleted(const AGit: TCheckCiGit; const ARoot, ABase: string; const AEntries: TArray<TGeneratedFile>;
+  var AFiles: TArray<TGeneratedFile>; out AError: string): Boolean;
+var
+  mArgs: TArray<string>;
+  mTable: TArray<TTextGeneratedFile>;
+  mFound: TTextGeneratedFile;
+  mFile: TGeneratedFile;
+  mPath, mOutput: string;
+  mIndex: Integer;
+begin
+  AError := '';
+  if AEntries = nil then
+  begin
+    Exit(True);
+  end;
+  mArgs := ['diff', '--name-only', '--no-renames', '--diff-filter=D', ABase, '--'];
+  SetLength(mTable, Length(AEntries));
+  for mIndex := 0 to High(AEntries) do
+  begin
+    mArgs := mArgs + [AEntries[mIndex].Path];
+    mTable[mIndex] := Default(TTextGeneratedFile);
+    mTable[mIndex].Path := AEntries[mIndex].Path;
+    mTable[mIndex].Script := AEntries[mIndex].Script;
+  end;
+  Result := TCheckCiBases.TryGit(AGit, ARoot, mArgs, mOutput, AError);
+  if not Result then
+  begin
+    Exit;
+  end;
+  for mPath in OutputLines(mOutput) do
+  begin
+    if (IndexOfFile(AFiles, mPath) < 0) and TTextGeneratedFiles.Find(mTable, mPath, mFound) then
+    begin
+      mFile.Path := mPath;
+      mFile.Script := mFound.Script;
+      mFile.Changed := True;
+      AFiles := AFiles + [mFile];
+    end;
+  end;
 end;
 
 /// <summary>Markiert die seit ABase geänderten Dateien (samt Arbeitsverzeichnis); False mit Grund in AError: Ohne
@@ -170,7 +232,7 @@ begin
   mChanged := OutputLines(mOutput);
   for mIndex := 0 to High(AFiles) do
   begin
-    AFiles[mIndex].Changed := IndexStr(AFiles[mIndex].Path, mChanged) >= 0;
+    AFiles[mIndex].Changed := AFiles[mIndex].Changed or (IndexStr(AFiles[mIndex].Path, mChanged) >= 0);
   end;
 end;
 
@@ -202,7 +264,10 @@ begin
   end;
   if TCheckCiBases.Resolve(AGit, mRoot, ASince, Result.Base, mError) then
   begin
-    MarkChanged(AGit, mRoot, Result.Base.Commit, Result.Files, Result.Error);
+    if AddDeleted(AGit, mRoot, Result.Base.Commit, mEntries, Result.Files, Result.Error) then
+    begin
+      MarkChanged(AGit, mRoot, Result.Base.Commit, Result.Files, Result.Error);
+    end;
   end
   else if Trim(ASince) <> '' then
   begin

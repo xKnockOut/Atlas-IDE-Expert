@@ -55,10 +55,11 @@ const
     (De: 'Einzelne Konfliktmarke ohne vollständigen Block; von Hand auflösen';
       En: 'Single conflict marker without a complete block; resolve it by hand'));
 
-/// <summary>Korrektur, die ABlock nach AChoice auflöst; der Titel nennt die Bezeichnung ALabel der Seite. Eine von
-/// mehreren gleichwertigen und nie sicher: Welche Fassung gilt, weiß nur der Benutzer.</summary>
+/// <summary>Korrektur, die ABlock nach AChoice auflöst; der Titel nennt die Bezeichnung ALabel der Seite;
+/// ALineCount ist die Zahl der Zeilen im Text. Eine von mehreren gleichwertigen und nie sicher: Welche Fassung gilt,
+/// weiß nur der Benutzer.</summary>
 function FixFor(const ABlock: TConflictBlock; AChoice: TConflictChoice; ATitle: TMergeConflictText;
-  const ALabel: string): TRuleFix;
+  const ALabel: string; ALineCount: Integer): TRuleFix;
 var
   mTitle: string;
 begin
@@ -67,7 +68,7 @@ begin
   begin
     mTitle := mTitle + cTexts[TMergeConflictText.LabelSuffix].Fmt([ALabel]);
   end;
-  Result := TRuleFix.Create(mTitle, TConflictRanges.EditsFor(ABlock, AChoice));
+  Result := TRuleFix.Create(mTitle, TConflictRanges.EditsFor(ABlock, AChoice, ALineCount));
   Result.Alternative := True;
 end;
 
@@ -81,24 +82,22 @@ end;
 procedure TMergeConflictMarkerRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mBlock: TConflictBlock;
-  mStray: TArray<Integer>;
   mLines: TArray<string>;
   mLine: Integer;
 begin
-  for mBlock in TConflictMarkers.Find(AContext.Text) do
-  begin
-    AReport.Add(TConflictRanges.RangeOf(mBlock), TConflictRanges.Describe(mBlock),
-      [FixFor(mBlock, TConflictChoice.Mine, TMergeConflictText.TakeMine, mBlock.MineLabel),
-      FixFor(mBlock, TConflictChoice.Theirs, TMergeConflictText.TakeTheirs, mBlock.TheirsLabel),
-      FixFor(mBlock, TConflictChoice.Both, TMergeConflictText.TakeBoth, '')]);
-  end;
-  mStray := TConflictMarkers.StrayLines(AContext.Text);
-  if mStray = nil then
+  if not TConflictMarkers.HasMarkers(AContext.Text) then
   begin
     Exit;
   end;
   mLines := TTextLines.SplitLines(AContext.Text);
-  for mLine in mStray do
+  for mBlock in TConflictMarkers.Find(AContext.Text) do
+  begin
+    AReport.Add(TConflictRanges.RangeOf(mBlock), TConflictRanges.Describe(mBlock),
+      [FixFor(mBlock, TConflictChoice.Mine, TMergeConflictText.TakeMine, mBlock.MineLabel, Length(mLines)),
+      FixFor(mBlock, TConflictChoice.Theirs, TMergeConflictText.TakeTheirs, mBlock.TheirsLabel, Length(mLines)),
+      FixFor(mBlock, TConflictChoice.Both, TMergeConflictText.TakeBoth, '', Length(mLines))]);
+  end;
+  for mLine in TConflictMarkers.StrayLines(AContext.Text) do
   begin
     AReport.Add(TTextRange.Create(mLine, 0, mLine, Length(TrimRight(mLines[mLine]))),
       cTexts[TMergeConflictText.Stray].Text);

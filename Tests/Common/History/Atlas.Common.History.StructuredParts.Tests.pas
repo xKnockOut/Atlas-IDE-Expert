@@ -74,6 +74,10 @@ type
     procedure ProgramFile;
     [Test]
     procedure EmptyTextHasNoParts;
+    /// <summary>Marke der Klasse über ihren Methoden: mit Typparametern, Zierstrichen und für innere Klassen; ein Satz
+    /// oder eine andere Klasse nicht.</summary>
+    [Test]
+    procedure ClassMark;
   end;
 
 implementation
@@ -355,6 +359,20 @@ procedure TStructuredPartsTests.EmptyTextHasNoParts;
 begin
   FParts := TStructuredParts.Collect(nil, '');
   Assert.AreEqual(0, Integer(Length(FParts)));
+end;
+
+procedure TStructuredPartsTests.ClassMark;
+begin
+  Assert.IsTrue(TStructuredParts.IsClassMark('{ TFoo }', 'TFoo'));
+  Assert.IsTrue(TStructuredParts.IsClassMark('{ TFoo<T> }', 'TFoo'), 'Typparameter');
+  Assert.IsTrue(TStructuredParts.IsClassMark('// ---- tfoo ----', 'TFoo'), 'Zierstriche');
+  Assert.IsTrue(TStructuredParts.IsClassMark('{ TFoo }', 'TFoo.TInner'), 'äußere Klasse');
+  Assert.IsTrue(TStructuredParts.IsClassMark('{ TFoo.TInner }', 'TFoo.TInner'), 'innere Klasse');
+  Assert.IsFalse(TStructuredParts.IsClassMark('{ TFoo.TInner }', 'TFoo'));
+  Assert.IsFalse(TStructuredParts.IsClassMark('{ TFoo räumt auf }', 'TFoo'));
+  Assert.IsFalse(TStructuredParts.IsClassMark('{ TFo }', 'TFoo'));
+  Assert.IsFalse(TStructuredParts.IsClassMark('{ }', 'TFoo'));
+  Assert.IsFalse(TStructuredParts.IsClassMark('{ TFoo }', ''));
 end;
 
 initialization

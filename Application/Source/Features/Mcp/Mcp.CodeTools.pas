@@ -99,9 +99,12 @@ type
     /// lesbar ist.</summary>
     function CheckedText(const AFileName, AText: string; AStartLine, AEndLine: Integer): string;
     /// <summary>check_changes (#3923): neue Werkzeuge mit denselben Quellen über AIndex (einer Überlagerung des
-    /// Index). Units, die das Nachladen in den eigenen Index bringt, übernehmen sie nach AIndex; Units, die AIndex
-    /// schon hat, bleiben. Der Aufrufer gibt das Ergebnis frei.</summary>
-    function OverIndex(const AIndex: ISymbolIndex): TMcpCodeTools;
+    /// Index). Units, die das Nachladen in den eigenen Index bringt, übernehmen sie nach AIndex, außer denen aus den
+    /// Dateien AGone (im geprüften Stand gelöscht); Units, die AIndex schon hat, bleiben. Der Aufrufer gibt das
+    /// Ergebnis frei.</summary>
+    function OverIndex(const AIndex: ISymbolIndex; const AGone: TArray<string> = nil): TMcpCodeTools;
+    /// <summary>Kennt der Index oder das Nachladen die Unit AName, auch über die Namespaces des Projekts?</summary>
+    function KnowsUnit(const AName: string): Boolean;
     /// <summary>Index-Eintrag zu AText als Inhalt von AFileName, gelesen wie beim Aufbau des Index: mit den Symbolen
     /// des Projekts und den {$I}-Dateien aus CheckSource.</summary>
     function UnitOf(const AFileName, AText: string): TUnitIndex;
@@ -110,8 +113,9 @@ type
     class function SavedUnit(const AIndex: ISymbolIndex; const AUnit: TUnitIndex; out ASaved: TUnitIndex): Boolean;
       static;
     /// <summary>Überlagerung für OverIndex: Kopie von AIndex mit AUnits statt der Units, die sie ersetzen
-    /// (SavedUnit); AIndex bleibt unverändert.</summary>
-    class function Overlay(const AIndex: ISymbolIndex; const AUnits: TArray<TUnitIndex>): ISymbolIndex; static;
+    /// (SavedUnit), und ohne die aus den Dateien AGone; AIndex bleibt unverändert.</summary>
+    class function Overlay(const AIndex: ISymbolIndex; const AUnits: TArray<TUnitIndex>;
+      const AGone: TArray<string> = nil): ISymbolIndex; static;
     /// <summary>Nicht auflösbare Bezeichner in AText als Inhalt von AFileName wie bei check_code; leer, wenn der
     /// Index die Unit System nicht kennt.</summary>
     function UnresolvedNames(const AFileName, AText: string): TArray<TUnresolvedName>;
@@ -362,9 +366,10 @@ begin
 end;
 
 /// <summary>Nachladen für eine Überlagerung (#3923): lädt über AEnsure in ABase und übernimmt die Unit nach
-/// AOverlay; Units, die AOverlay schon hat (die geplanten), bleiben. In eigener Routine, damit die anonyme Methode
-/// nur die drei Parameter einfängt.</summary>
-function CopyingEnsure(const ABase, AOverlay: ISymbolIndex; const AEnsure: TEnsureUnitFunc): TEnsureUnitFunc;
+/// AOverlay; Units, die AOverlay schon hat (die geplanten), bleiben, die aus den Dateien AGone gelten als nicht
+/// vorhanden. In eigener Routine, damit die anonyme Methode nur die Parameter einfängt.</summary>
+function CopyingEnsure(const ABase, AOverlay: ISymbolIndex; const AEnsure: TEnsureUnitFunc;
+  const AGone: TArray<string>): TEnsureUnitFunc;
 begin
   Result :=
     function(const AUnitName: string): Boolean
@@ -375,7 +380,8 @@ begin
       begin
         Exit(True);
       end;
-      Result := Assigned(AEnsure) and AEnsure(AUnitName) and ABase.FindUnit(AUnitName, mUnit);
+      Result := Assigned(AEnsure) and AEnsure(AUnitName) and ABase.FindUnit(AUnitName, mUnit) and
+        not MatchText(mUnit.FileName, AGone);
       if Result then
       begin
         AOverlay.AddUnit(mUnit);
@@ -383,9 +389,9 @@ begin
     end;
 end;
 
-function TMcpCodeTools.OverIndex(const AIndex: ISymbolIndex): TMcpCodeTools;
+function TMcpCodeTools.OverIndex(const AIndex: ISymbolIndex; const AGone: TArray<string>): TMcpCodeTools;
 begin
-  Result := TMcpCodeTools.Create(AIndex, FReadText, FFiles, CopyingEnsure(FIndex, AIndex, FEnsureUnit));
+  Result := TMcpCodeTools.Create(AIndex, FReadText, FFiles, CopyingEnsure(FIndex, AIndex, FEnsureUnit, AGone));
   Result.Namespaces := FNamespaces;
   Result.CheckSource := FCheckSource;
   Result.SettingsFor := FSettingsFor;
@@ -409,14 +415,20 @@ begin
     (AIndex.FindUnit(AUnit.UnitName, ASaved) and SameText(ASaved.UnitName, AUnit.UnitName));
 end;
 
-class function TMcpCodeTools.Overlay(const AIndex: ISymbolIndex; const AUnits: TArray<TUnitIndex>): ISymbolIndex;
+class function TMcpCodeTools.Overlay(const AIndex: ISymbolIndex; const AUnits: TArray<TUnitIndex>;
+  const AGone: TArray<string>): ISymbolIndex;
 var
+  mFileName: string;
   mReplaced: TDictionary<string, Boolean>;
   mUnit, mSaved: TUnitIndex;
 begin
   Result := TSymbolIndex.Create;
   mReplaced := TDictionary<string, Boolean>.Create;
   try
+    for mFileName in AGone do
+    begin
+      mReplaced.AddOrSetValue(AnsiUpperCase(mFileName), True);
+    end;
     // Zuerst AUnits: Gibt es einen Unit-Namen in mehreren Dateien, gilt die zuerst aufgenommene.
     for mUnit in AUnits do
     begin
@@ -437,6 +449,11 @@ begin
   finally
     mReplaced.Free;
   end;
+end;
+
+function TMcpCodeTools.KnowsUnit(const AName: string): Boolean;
+begin
+  Result := TUnresolvedNames.UsesKnown(FIndex, [AName], FNamespaces, FEnsureUnit);
 end;
 
 function TMcpCodeTools.UnresolvedNames(const AFileName, AText: string): TArray<TUnresolvedName>;

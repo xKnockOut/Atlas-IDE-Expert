@@ -15,7 +15,8 @@ type
     HeadingWorkingCopy, HeadingBranch, HeadingRevision, ColComponent, ColChange, ColOld, ColNew, KindAdded,
     KindRemoved, KindRenamed, KindMoved, KindTypeChanged, Positions, DataChanged, DataOnly, NoChanges, OneChange,
     ManyChanges, PositionsJoined, InheritedNote, Before, After, Keys, NoForm, NameMissing, Loading, NoVcs, NoServer,
-    NoAnswer, NoVersion, NoMatch, NotSelected, TimedOut, LoginNeeded, Unreadable);
+    NoAnswer, NoVersion, NoMatch, NotSelected, TimedOut, LoginNeeded, Unreadable,
+    BaseUnknown, VersionUnread, VersionBroken);
 
   /// <summary>Ansichtstexte des Formularvergleichs.</summary>
   TAtlasFormCompareTexts = class
@@ -78,7 +79,10 @@ const
      'Die Komponente %s ließ sich im Designer nicht zeigen.',
      'Die Versionsverwaltung hat nicht rechtzeitig geantwortet.',
      'Der Server verlangt Zugangsdaten. Anmelden können Sie sich in den Optionen auf der Seite Versionsverwaltung.',
-     'Eine der beiden Fassungen lässt sich nicht als Formular lesen. „Textvergleich …“ zeigt die Unterschiede.'),
+     'Eine der beiden Fassungen lässt sich nicht als Formular lesen. „Textvergleich …“ zeigt die Unterschiede.',
+     'Der Stand wurde nicht gefunden: %s.',
+     'Die Versionsverwaltung konnte die Fassung nicht lesen: %s.',
+     'Die binäre Fassung (%s) lässt sich nicht in Text umwandeln: %s'),
     ('Atlas form compare',
      'Text compare …',
      'Refresh',
@@ -122,7 +126,10 @@ const
      'The component %s could not be shown in the designer.',
      'Version control did not answer in time.',
      'The server asks for credentials. You can sign in on the Version control page of the options.',
-     'One of the two versions cannot be read as a form. “Text compare …” shows the differences.'));
+     'One of the two versions cannot be read as a form. “Text compare …” shows the differences.',
+     'The state was not found: %s.',
+     'Version control could not read the version: %s.',
+     'The binary version (%s) cannot be converted to text: %s'));
 
 { TAtlasFormCompareTexts }
 

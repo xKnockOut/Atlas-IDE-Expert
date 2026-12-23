@@ -5,13 +5,16 @@
 /// Vorgänger. Verglichen wird der Rumpf ohne Kopf (der Name gehört zum Kopf): Bezeichner werden zu "I",
 /// Zeichenketten zu "S", Zahlen zu "N", Schlüsselwörter und Satzzeichen bleiben, Kommentare und Direktiven fallen
 /// weg. Maß ist der Dice-Koeffizient über Folgen von drei Token (Trigramme mit Häufigkeit). Rümpfe unter
-/// cMinTokens Token sind zu kurz für eine Aussage und haben die Ähnlichkeit 0.</remarks>
+/// cMinTokens Token sind zu kurz für eine Aussage und haben die Ähnlichkeit 0.
+/// Wer viele Rümpfe gegeneinander hält (TPartMatching), bereitet jeden einmal mit TSymbolPrints vor: Die Trigramme
+/// stehen dann als sortierte Zahlen da, ein Vergleich läuft einmal über beide Listen.</remarks>
 unit Atlas.Common.History.Similarity;
 
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Generics.Collections;
 
 type
   TSymbolSimilarity = class
@@ -26,11 +29,40 @@ type
     class function Compare(const ALeft, ARight: TArray<string>): Double; static;
   end;
 
+  /// <summary>Rumpf einer Routine, vorbereitet für viele Vergleiche; ohne Grams ist er zu kurz dafür.</summary>
+  TSymbolPrint = record
+    /// <summary>Token des Rumpfs, wie sie dastehen (Bezeichner klein), ohne Kommentare und Direktiven.</summary>
+    Code: string;
+    /// <summary>Wie Code, Bezeichner, Zahlen und Zeichenketten ersetzt (TSymbolSimilarity.Shape).</summary>
+    Shape: string;
+    /// <summary>Trigramme von Shape als Zahlen, aufsteigend.</summary>
+    Grams: TArray<Int64>;
+    /// <summary>Lang genug für einen Vergleich?</summary>
+    function Comparable: Boolean;
+  end;
+
+  /// <summary>Bereitet Rümpfe vor. Vergleichbar sind nur Rümpfe derselben Instanz: Sie nummeriert die Token.</summary>
+  TSymbolPrints = class
+  private
+    /// <summary>Nummer je Tokenform.</summary>
+    FNumbers: TDictionary<string, Integer>;
+    /// <summary>Nummer von AShape; eine neue Form bekommt die nächste.</summary>
+    function NumberOf(const AShape: string): Int64;
+  public
+    /// <summary>Noch ohne Token.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Rumpf von ARoutineText; leer, wenn er weniger als TSymbolSimilarity.cMinTokens Token hat.</summary>
+    function PrintOf(const ARoutineText: string): TSymbolPrint;
+    /// <summary>Ähnlichkeit wie TSymbolSimilarity.Compare; 0, wenn sie schon nach der Länge unter AMinimum
+    /// liegt.</summary>
+    class function Compare(const ALeft, ARight: TSymbolPrint; AMinimum: Double): Double; static;
+  end;
+
 implementation
 
 uses
   System.Math,
-  System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer;
 
@@ -81,26 +113,43 @@ begin
   end;
 end;
 
-class function TSymbolSimilarity.Shape(const ARoutineText: string): TArray<string>;
+/// <summary>Token des Rumpfs von ARoutineText: AShapes in vergleichbarer Form, ACode wie geschrieben, Bezeichner
+/// klein.</summary>
+procedure BodyTokens(const ARoutineText: string; out AShapes, ACode: TArray<string>);
 var
   mTokens: TArray<TPascalToken>;
   mIndex, mCount: Integer;
   mShape: string;
 begin
-  Result := nil;
   mTokens := TPascalLexer.Tokenize(ARoutineText);
-  SetLength(Result, Length(mTokens));
+  AShapes := nil;
+  SetLength(AShapes, Length(mTokens));
+  ACode := nil;
+  SetLength(ACode, Length(mTokens));
   mCount := 0;
   for mIndex := BodyStart(mTokens) to High(mTokens) do
   begin
     mShape := TokenShape(mTokens[mIndex]);
     if mShape <> '' then
     begin
-      Result[mCount] := mShape;
+      AShapes[mCount] := mShape;
+      ACode[mCount] := mTokens[mIndex].Text;
+      if mTokens[mIndex].Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword] then
+      begin
+        ACode[mCount] := LowerCase(ACode[mCount]);
+      end;
       Inc(mCount);
     end;
   end;
-  SetLength(Result, mCount);
+  SetLength(AShapes, mCount);
+  SetLength(ACode, mCount);
+end;
+
+class function TSymbolSimilarity.Shape(const ARoutineText: string): TArray<string>;
+var
+  mCode: TArray<string>;
+begin
+  BodyTokens(ARoutineText, Result, mCode);
 end;
 
 /// <summary>Trigramme von ATokens mit Häufigkeit in AGrams.</summary>
@@ -149,6 +198,105 @@ begin
     mRight.Free;
     mLeft.Free;
   end;
+end;
+
+{ TSymbolPrint }
+
+function TSymbolPrint.Comparable: Boolean;
+begin
+  Result := Grams <> nil;
+end;
+
+{ TSymbolPrints }
+
+constructor TSymbolPrints.Create;
+begin
+  inherited Create;
+  FNumbers := TDictionary<string, Integer>.Create;
+end;
+
+destructor TSymbolPrints.Destroy;
+begin
+  FNumbers.Free;
+  inherited Destroy;
+end;
+
+function TSymbolPrints.NumberOf(const AShape: string): Int64;
+var
+  mNumber: Integer;
+begin
+  if not FNumbers.TryGetValue(AShape, mNumber) then
+  begin
+    mNumber := FNumbers.Count;
+    FNumbers.Add(AShape, mNumber);
+  end;
+  Result := mNumber;
+end;
+
+function TSymbolPrints.PrintOf(const ARoutineText: string): TSymbolPrint;
+const
+  /// <summary>Bits je Token in einem Trigramm; Formen gibt es nur einige Hundert.</summary>
+  cTokenBits = 20;
+var
+  mShapes, mCode: TArray<string>;
+  mNumbers: TArray<Int64>;
+  mIndex: Integer;
+begin
+  Result := Default(TSymbolPrint);
+  BodyTokens(ARoutineText, mShapes, mCode);
+  if Length(mShapes) < TSymbolSimilarity.cMinTokens then
+  begin
+    Exit;
+  end;
+  Result.Code := string.Join(#1, mCode);
+  Result.Shape := string.Join(#1, mShapes);
+  mNumbers := nil;
+  SetLength(mNumbers, Length(mShapes));
+  for mIndex := 0 to High(mShapes) do
+  begin
+    mNumbers[mIndex] := NumberOf(mShapes[mIndex]);
+  end;
+  SetLength(Result.Grams, Length(mNumbers) - 2);
+  for mIndex := 0 to High(Result.Grams) do
+  begin
+    Result.Grams[mIndex] := (((mNumbers[mIndex] shl cTokenBits) or mNumbers[mIndex + 1]) shl cTokenBits) or
+      mNumbers[mIndex + 2];
+  end;
+  TArray.Sort<Int64>(Result.Grams);
+end;
+
+class function TSymbolPrints.Compare(const ALeft, ARight: TSymbolPrint; AMinimum: Double): Double;
+var
+  mLeft, mRight, mShared, mTotal: Integer;
+begin
+  mTotal := Length(ALeft.Grams) + Length(ARight.Grams);
+  // Mehr als die kürzere Seite können beide nicht gemeinsam haben.
+  if not ALeft.Comparable or not ARight.Comparable or
+    (2 * Min(Length(ALeft.Grams), Length(ARight.Grams)) / mTotal < AMinimum) then
+  begin
+    Exit(0);
+  end;
+  mLeft := 0;
+  mRight := 0;
+  mShared := 0;
+  while (mLeft < Length(ALeft.Grams)) and (mRight < Length(ARight.Grams)) do
+  begin
+    if ALeft.Grams[mLeft] < ARight.Grams[mRight] then
+    begin
+      Inc(mLeft);
+    end
+    else if ALeft.Grams[mLeft] > ARight.Grams[mRight] then
+    begin
+      Inc(mRight);
+    end
+    else
+    begin
+      Inc(mShared);
+      Inc(mLeft);
+      Inc(mRight);
+    end;
+  end;
+  Result := 2 * mShared / mTotal;
 end;
 
 end.

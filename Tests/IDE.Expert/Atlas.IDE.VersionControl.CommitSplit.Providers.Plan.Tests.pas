@@ -93,6 +93,21 @@ type
     /// <summary>Eine leere Nachricht wird durch den Titel ersetzt.</summary>
     [Test]
     procedure PlansTitleForEmptyMessage;
+    /// <summary>Mit einer leeren ersten Zeile bekommt der Commit den letzten Titel, nicht die Liste darunter.</summary>
+    [Test]
+    procedure PlansTitleForEmptyFirstLine;
+    /// <summary>„check“ geht mit, wenn die Dateien geprüft werden sollen.</summary>
+    [Test]
+    procedure CheckIsSent;
+    /// <summary>Die Kennung des Index kommt aus der Antwort in die Verteilung und bleibt beim Nachrechnen.</summary>
+    [Test]
+    procedure StagedStampReachesPlan;
+    /// <summary>Eine Gruppe, die es nicht mehr gibt, ist kein Ziel.</summary>
+    [Test]
+    procedure MovedBeyondGroupsChangesNothing;
+    /// <summary>Wer den Titel löscht und neu schreibt, behält die Liste des Servers.</summary>
+    [Test]
+    procedure EmptiedTitleKeepsServerBody;
   end;
 
 /// <summary>Antwort des Servers unter Git: Gruppe im Index, zwei mit Quelltext („Zwei“ verwendet cX aus „Eins“), eine
@@ -179,7 +194,7 @@ end;
 
 procedure TAtlasCommitSplitPlanTests.FirstArgumentsNameFolder;
 begin
-  Assert.AreEqual('[{"uri":"file:///k"}]', FPlan.Arguments('file:///k', Default(TAtlasCommitSplitData)));
+  Assert.AreEqual('[{"uri":"file:///k"}]', FPlan.Arguments('file:///k', Default(TAtlasCommitSplitData), True));
 end;
 
 procedure TAtlasCommitSplitPlanTests.LaterArgumentsNameGroups;
@@ -189,10 +204,11 @@ var
   mGroups: TArray<TJSONObject>;
 begin
   mArguments := TJSONObject.ParseJSONValue(FPlan.Arguments('file:///k', FPlan.Moved(FPlan.Read(cGit), [2],
-    cAtlasSplitSkipped))) as TJSONArray;
+    cAtlasSplitSkipped), False)) as TJSONArray;
   try
     mArgument := TJsonRead.AsObject(mArguments.Items[0]);
     Assert.AreEqual('s1', TJsonRead.Text(mArgument, 'stamp'));
+    Assert.IsFalse(TJsonRead.Flag(mArgument, 'check'));
     mGroups := TJsonRead.Objects(mArgument, 'groups');
     Assert.AreEqual(4, Integer(Length(mGroups)));
     Assert.AreEqual('staged', TJsonRead.Text(mGroups[0], 'kind'));
@@ -419,6 +435,50 @@ begin
   mPlan := FPlan.ToPlan(FPlan.Worded(FPlan.Read(cSvn), 1, ''));
   Assert.IsFalse(mPlan.StagedFirst);
   Assert.AreEqual('Drei', mPlan.Messages[1]);
+end;
+
+procedure TAtlasCommitSplitPlanTests.PlansTitleForEmptyFirstLine;
+begin
+  Assert.AreEqual('Eins'#10#10'- A', FPlan.ToPlan(FPlan.Worded(FPlan.Read(cGit), 1, #10#10'- A')).Messages[1]);
+end;
+
+procedure TAtlasCommitSplitPlanTests.CheckIsSent;
+begin
+  Assert.Contains(FPlan.Arguments('file:///k', FPlan.Read(cGit), True), '"check":true');
+end;
+
+procedure TAtlasCommitSplitPlanTests.StagedStampReachesPlan;
+var
+  mData: TAtlasCommitSplitData;
+begin
+  mData := FPlan.Read(cGit.Replace('"stamp":"s1",', '"stamp":"s1","stagedStamp":"i1",'));
+  mData := FPlan.Merged(mData, FPlan.Read(cGit));
+  Assert.AreEqual('i1', FPlan.ToPlan(mData).StagedStamp);
+end;
+
+procedure TAtlasCommitSplitPlanTests.MovedBeyondGroupsChangesNothing;
+var
+  mData: TAtlasCommitSplitData;
+begin
+  mData := FPlan.Moved(FPlan.Read(cGit), [3], 9);
+  Assert.AreEqual(Shape(FPlan.Read(cGit)), Shape(mData));
+  Assert.IsFalse(mData.Dirty);
+end;
+
+procedure TAtlasCommitSplitPlanTests.EmptiedTitleKeepsServerBody;
+var
+  mData, mAnswer: TAtlasCommitSplitData;
+begin
+  mData := FPlan.Worded(FPlan.Grouped(FPlan.Read(cGit), [2], 'Neue Gruppe'), 3, '');
+  mAnswer := FPlan.Read(cGit);
+  mAnswer.Groups[3].Message := 'Neue Gruppe'#10#10'- B';
+  // Antwort, während die erste Zeile leer ist.
+  mData := FPlan.Merged(mData, mAnswer);
+  Assert.AreEqual(#10#10'- B', mData.Groups[3].Message);
+  mData := FPlan.Worded(mData, 3, 'B'#10#10'- B');
+  Assert.IsFalse(mData.Groups[3].OwnMessage);
+  mAnswer.Groups[3].Message := 'B'#10#10'- B, C';
+  Assert.AreEqual('B'#10#10'- B, C', FPlan.Merged(mData, mAnswer).Groups[3].Message);
 end;
 
 initialization

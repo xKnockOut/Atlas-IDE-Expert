@@ -80,6 +80,15 @@ type
     /// <summary>Wird eine freie Routine zur Methode, steht ihr alter Name ohne Punkt da.</summary>
     [Test]
     procedure OldNameOfFreeRoutineHasNoDot;
+    /// <summary>Die Marke { TFoo } gehört keiner Methode: Wer eine andere nach vorn zieht, ändert keine.</summary>
+    [Test]
+    procedure ClassMarkStaysInPlace;
+    /// <summary>Eine neue Klasse samt Marke ist der einzige Eintrag.</summary>
+    [Test]
+    procedure MarkOfNewClassIsNoRest;
+    /// <summary>Wird die äußere Klasse umbenannt, bleiben innere Klassen und ihre Methoden gleich.</summary>
+    [Test]
+    procedure RenamedOuterKeepsNestedTypes;
   end;
 
 implementation
@@ -417,6 +426,45 @@ begin
   FTree := TStructuredTree.Compare(UnitOf(ClassOf('TFoo', ['    FA: Integer;']), Body('procedure Save;')),
     UnitOf(ClassOf('TFoo', ['    FA: Integer;', '    procedure Save;']), Body('procedure TFoo.Save;')));
   Assert.AreEqual('renamed TFoo.Save (Save implementation)', Changes);
+end;
+
+procedure TStructuredTreeTests.ClassMarkStaysInPlace;
+var
+  mDecls, mMark, mA, mB, mC: TArray<string>;
+begin
+  mDecls := TArray<string>.Create('    procedure A;', '    procedure B;', '    procedure C;');
+  mMark := TArray<string>.Create('{ TFoo }', '');
+  mA := Short('procedure TFoo.A;', 'X;');
+  mB := Short('procedure TFoo.B;', 'Y;');
+  mC := Short('procedure TFoo.C;', 'Z;');
+  CompareClass(mDecls, mMark + mA + mB + mC, mDecls, mMark + mC + mA + mB);
+  Assert.AreEqual('moved TFoo.C up', Changes);
+end;
+
+procedure TStructuredTreeTests.MarkOfNewClassIsNoRest;
+var
+  mOld: TArray<string>;
+begin
+  mOld := ClassOf('TA', TArray<string>.Create('    procedure Run;'));
+  FTree := TStructuredTree.Compare(UnitOf(mOld, TArray<string>.Create('{ TA }', '') + Short('procedure TA.Run;', 'X;')),
+    UnitOf(mOld + ClassOf('TB', TArray<string>.Create('    procedure Go;')), TArray<string>.Create('{ TA }', '') +
+    Short('procedure TA.Run;', 'X;') + TArray<string>.Create('', '{ TB }', '') + Short('procedure TB.Go;', 'Y;')));
+  Assert.AreEqual('added TB', Changes);
+end;
+
+procedure TStructuredTreeTests.RenamedOuterKeepsNestedTypes;
+
+  function NestedIn(const AName: string): string;
+  begin
+    Result := UnitOf(ClassOf(AName, TArray<string>.Create('    FName: string;', '    FCount: Integer;',
+      '    FLimit: Integer;', '    type', '    TInner = class', '      FA: Integer;', '      procedure Run;', '    end;',
+      '    procedure Go;')),
+      Body('procedure ' + AName + '.TInner.Run;') + Short('procedure ' + AName + '.Go;', 'Y;'));
+  end;
+
+begin
+  FTree := TStructuredTree.Compare(NestedIn('TAlt'), NestedIn('TNeu'));
+  Assert.AreEqual('renamed TNeu (TAlt)', Changes);
 end;
 
 initialization

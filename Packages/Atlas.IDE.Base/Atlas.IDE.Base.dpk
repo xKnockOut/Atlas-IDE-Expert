@@ -71,6 +71,7 @@ contains
   Atlas.Text.AppData in '..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas',
   Atlas.Text.WebAddress in '..\Atlas.Text\Source\WebAddress\Atlas.Text.WebAddress.pas',
   Atlas.Text.Diff in '..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas',
+  Atlas.Text.Diff.Slide in '..\Atlas.Text\Source\Diff\Atlas.Text.Diff.Slide.pas',
   Atlas.Text.Diff.Linear in '..\Atlas.Text\Source\Diff\Atlas.Text.Diff.Linear.pas',
   Atlas.Text.Fuzzy in '..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas',
   Atlas.Text.Words in '..\Atlas.Text\Source\Words\Atlas.Text.Words.pas',

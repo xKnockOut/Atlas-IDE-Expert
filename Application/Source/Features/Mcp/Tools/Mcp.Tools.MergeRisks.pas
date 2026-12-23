@@ -51,10 +51,10 @@ const
     'target, newly used in the branch), with the commit of the other side that ' +
     'changed the name. Text conflicts are named, their units are not checked. Without the RTL in the index only ' +
     'the text conflicts.'),
-    (De: 'Ziel der Zusammenführung (Branch, Tag, Commit); leer = Hauptbranch des Projekts aus vcs.projects, sonst ' +
-    'origin/HEAD, main oder master';
-    En: 'Target of the merge (branch, tag, commit); empty = main branch of the project from vcs.projects, else ' +
-    'origin/HEAD, main or master'),
+    (De: 'Ziel der Zusammenführung (Branch, Tag, Commit); leer = Hauptbranch des Projekts aus .atlas bzw. ' +
+    'vcs.projects, sonst origin/HEAD, origin/main, origin/master, main oder master';
+    En: 'Target of the merge (branch, tag, commit); empty = main branch of the project from .atlas or ' +
+    'vcs.projects, else origin/HEAD, origin/main, origin/master, main or master'),
     (De: 'Eigener Branch; leer = aktueller Branch'; En: 'Own branch; empty = current branch'),
     (De: 'Ebenen der Nutzer geänderter Units, die mitgeprüft werden (0 bis 3, Vorgabe 1)';
     En: 'Levels of users of changed units that are checked as well (0 to 3, default 1)'),

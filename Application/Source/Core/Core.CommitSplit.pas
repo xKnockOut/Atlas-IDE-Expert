@@ -95,8 +95,9 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TCommitSplitText = (StagedTitle, StagedReason, RenameTitle, RenameReason, ChangeTitle, ChangeReason, TestReason,
-    FilesTitle, FilesReason, DocsTitle, DocsReason, FormattingTitle, FormattingReason, Header, NoChanges, CommitLine,
+  TCommitSplitText = (StagedTitle, StagedReason, RenameTitle, RenameReason, ChangeTitle, ChangeReason, OneChange,
+    TestReason, WithDocs, WithFiles, FilesTitle, FilesReason, OneFile, DocsTitle, DocsReason, OnlyDocs,
+    FormattingTitle, FormattingReason, OneFormatting, Header, NoChanges, CommitLine,
     ReasonLine, BlocksLine, NeedsEarlier, NeedsLater, MessageLine);
 {$SCOPEDENUMS OFF}
 
@@ -119,15 +120,22 @@ const
     (De: 'Änderung an %s'; En: 'Change to %s'),
     (De: '%d Blöcke, die nur zusammen übersetzen (Deklaration und Verwendung, uses)';
      En: '%d blocks that only compile together (declaration and use, uses)'),
+    (De: 'eine zusammenhängende Änderung'; En: 'one coherent change'),
     (De: ', mit den Tests der geänderten Unit'; En: ', with the tests of the changed unit'),
+    (De: ', dazu Doku und Changelog'; En: ', along with docs and changelog'),
+    (De: ', dazu Dateien ohne Text'; En: ', along with files without text'),
     (De: 'Andere Dateien'; En: 'Other files'),
     (De: '%d Dateien ohne Text (Bilder, Bibliotheken, verschobene)';
      En: '%d files without text (images, libraries, moved ones)'),
+    (De: 'eine Datei ohne Text (Bild, Bibliothek, verschoben)';
+     En: 'one file without text (image, library, moved)'),
     (De: 'Doku und Changelog'; En: 'Docs and changelog'),
     (De: 'Doku und Changelog-Fragmente neben mehreren Änderungsgruppen';
      En: 'docs and changelog fragments beside several change groups'),
+    (De: 'nur Doku und Changelog-Fragmente'; En: 'docs and changelog fragments only'),
     (De: 'Formatierung'; En: 'Formatting'),
     (De: 'nur Leerraum in %d Blöcken'; En: 'whitespace only in %d blocks'),
+    (De: 'nur Leerraum in einem Block'; En: 'whitespace only in one block'),
     (De: 'Vorgeschlagene Commits: %d, übernommen wird nichts.'; En: 'Proposed commits: %d, nothing is committed.'),
     (De: 'Keine Änderungen.'; En: 'No changes.'),
     (De: 'Commit %d von %d: %s'; En: 'Commit %d of %d: %s'),
@@ -524,16 +532,27 @@ begin
   Result := string.Join(', ', mNames);
 end;
 
-/// <summary>Änderungsgruppe zu den Blöcken AGroup mit Titel und Begründung.</summary>
+/// <summary>Begründung zu ACount Blöcken: AOne für einen, sonst AMany mit der Zahl.</summary>
+function CountReason(AOne, AMany: TCommitSplitText; ACount: Integer): string;
+begin
+  Result := cTexts[AOne].Text;
+  if ACount <> 1 then
+  begin
+    Result := cTexts[AMany].Fmt([ACount]);
+  end;
+end;
+
+/// <summary>Änderungsgruppe zu den Blöcken AGroup mit Titel und Begründung; ACount davon übersetzen nur zusammen, die
+/// übrigen sind beigelegt.</summary>
 function ChangeGroup(const AFiles: TArray<TBreakingChangeFile>; const ABlocks: TArray<TBreakingChangeBlock>;
-  const AGroup: TArray<Integer>): TCommitSplitGroup;
+  const AGroup: TArray<Integer>; ACount: Integer): TCommitSplitGroup;
 var
   mHasTests: Boolean;
   mNames: string;
   mReason: string;
 begin
   mNames := UnitNames(AFiles, ABlocks, AGroup, mHasTests);
-  mReason := cTexts[TCommitSplitText.ChangeReason].Fmt([Length(AGroup)]);
+  mReason := CountReason(TCommitSplitText.OneChange, TCommitSplitText.ChangeReason, ACount);
   if mHasTests then
   begin
     mReason := mReason + cTexts[TCommitSplitText.TestReason].Text;
@@ -548,6 +567,8 @@ function ChangeGroups(const AFiles: TArray<TBreakingChangeFile>; const ABlocks: 
 var
   mGroups: TArray<TArray<Integer>>;
   mGroup: TArray<Integer>;
+  mAlong: string;
+  mCount: Integer;
 begin
   Result := nil;
   if AChange = nil then
@@ -555,16 +576,28 @@ begin
     Exit;
   end;
   mGroups := JoinTests(AFiles, ABlocks, CoupledGroups(AFiles, ABlocks, AChange));
-  if Length(mGroups) = 1 then
+  if Length(mGroups) > 1 then
   begin
-    mGroups[0] := mGroups[0] + ADocs + AWhole;
-    ADocs := nil;
-    AWhole := nil;
+    for mGroup in mGroups do
+    begin
+      Result := Result + [ChangeGroup(AFiles, ABlocks, mGroup, Length(mGroup))];
+    end;
+    Exit;
   end;
-  for mGroup in mGroups do
+  mAlong := '';
+  if ADocs <> nil then
   begin
-    Result := Result + [ChangeGroup(AFiles, ABlocks, mGroup)];
+    mAlong := cTexts[TCommitSplitText.WithDocs].Text;
   end;
+  if AWhole <> nil then
+  begin
+    mAlong := mAlong + cTexts[TCommitSplitText.WithFiles].Text;
+  end;
+  mCount := Length(mGroups[0]);
+  Result := [ChangeGroup(AFiles, ABlocks, mGroups[0] + ADocs + AWhole, mCount)];
+  Result[0].Reason := Result[0].Reason + mAlong;
+  ADocs := nil;
+  AWhole := nil;
 end;
 
 /// <summary>Zeilen als Text.</summary>
@@ -832,9 +865,11 @@ end;
 class function TCommitSplit.Propose(const AInput: TCommitSplitInput): TArray<TCommitSplitGroup>;
 var
   mClasses: TArray<TBlockClass>;
-  mDocs, mWhole, mFormatting: TArray<Integer>;
+  mChange, mDocs, mWhole, mFormatting: TArray<Integer>;
+  mDocsReason: TCommitSplitText;
 begin
   mClasses := ClassesOf(AInput);
+  mChange := BlocksOfKind(mClasses, TCommitSplitKind.Change);
   mDocs := BlocksOfKind(mClasses, TCommitSplitKind.Docs);
   mWhole := BlocksOfKind(mClasses, TCommitSplitKind.Files);
   mFormatting := BlocksOfKind(mClasses, TCommitSplitKind.Formatting);
@@ -843,23 +878,27 @@ begin
   begin
     Result := [StagedGroup(AInput)];
   end;
-  Result := Result + RenameGroups(mClasses) + ChangeGroups(AInput.Files, AInput.Blocks, BlocksOfKind(mClasses,
-    TCommitSplitKind.Change), mDocs, mWhole);
+  Result := Result + RenameGroups(mClasses) + ChangeGroups(AInput.Files, AInput.Blocks, mChange, mDocs, mWhole);
   if mWhole <> nil then
   begin
     Result := Result + [GroupOf(TCommitSplitKind.Files, mWhole, cTexts[TCommitSplitText.FilesTitle].Text,
-      cTexts[TCommitSplitText.FilesReason].Fmt([Length(mWhole)]))];
+      CountReason(TCommitSplitText.OneFile, TCommitSplitText.FilesReason, Length(mWhole)))];
   end;
   if mDocs <> nil then
   begin
+    mDocsReason := TCommitSplitText.DocsReason;
+    if mChange = nil then
+    begin
+      mDocsReason := TCommitSplitText.OnlyDocs;
+    end;
     Result := Result + [GroupOf(TCommitSplitKind.Docs, mDocs, cTexts[TCommitSplitText.DocsTitle].Text,
-      cTexts[TCommitSplitText.DocsReason].Text)];
+      cTexts[mDocsReason].Text)];
   end;
   if mFormatting <> nil then
   begin
     Result := Result + [GroupOf(TCommitSplitKind.Formatting, mFormatting,
-      cTexts[TCommitSplitText.FormattingTitle].Text, cTexts[TCommitSplitText.FormattingReason].Fmt(
-      [Length(mFormatting)]))];
+      cTexts[TCommitSplitText.FormattingTitle].Text, CountReason(TCommitSplitText.OneFormatting,
+      TCommitSplitText.FormattingReason, Length(mFormatting)))];
   end;
   Complete(Result, AInput);
 end;

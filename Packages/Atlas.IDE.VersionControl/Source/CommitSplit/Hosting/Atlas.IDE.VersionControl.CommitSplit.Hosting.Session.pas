@@ -3,6 +3,8 @@
 /// <remarks>
 /// - Load fragt den Server nach dem Vorschlag zum aktiven Projekt und im Hintergrund, ob sich das letzte Aufteilen noch
 ///   zurücknehmen lässt. Jedes Laden zählt RunCount weiter; Antworten von davor verfallen.
+/// - Beim erneuten Zeigen und nach dem Zurücknehmen vergleicht der Server die Dateien. Haben sie sich geändert, ersetzt
+///   der neue Vorschlag die Aufteilung; eine von Hand geänderte bleibt mit einer Warnung stehen.
 /// - Jede Änderung steht sofort im Fenster. Nachrichten und Abhängigkeiten rechnet danach der Server neu; bis dahin ist
 ///   „Commits anlegen“ gesperrt. Es läuft höchstens eine Anfrage: Ändert sich inzwischen etwas, verfällt ihre Antwort,
 ///   und es folgt eine neue.
@@ -75,6 +77,12 @@ type
     FAsking: Boolean;
     /// <summary>Seit der laufenden Anfrage hat sich die Aufteilung geändert.</summary>
     FAskAgain: Boolean;
+    /// <summary>Die laufende Anfrage vergleicht die Dateien.</summary>
+    FChecking: Boolean;
+    /// <summary>Die nächste Anfrage muss die Dateien vergleichen: Während der laufenden wurde es verlangt.</summary>
+    FCheckAgain: Boolean;
+    /// <summary>Der Benutzer hat die Aufteilung geändert; ein neuer Vorschlag ersetzt sie nur auf Befehl.</summary>
+    FEdited: Boolean;
     /// <summary>Dateien der Arbeitskopie waren beim letzten Vorschlag ungespeichert.</summary>
     FUnsaved: Boolean;
     FProject: string;
@@ -101,8 +109,13 @@ type
     procedure Show;
     /// <summary>Neu laden und danach ANote zeigen.</summary>
     procedure Reload(const ANote: TAtlasSplitNote);
-    /// <summary>Aufteilung an den Server schicken; läuft schon eine Anfrage, danach.</summary>
-    procedure Ask;
+    /// <summary>Aufteilung an den Server schicken; läuft schon eine Anfrage, danach. Mit ACheck vergleicht er die
+    /// Dateien mit denen der Aufteilung.</summary>
+    procedure Ask(ACheck: Boolean);
+    /// <summary>Stellt die Anfrage, die während der letzten verlangt wurde; False, wenn keine verlangt ist.</summary>
+    function AskedAgain: Boolean;
+    /// <summary>Behält die von Hand geänderte Aufteilung, obwohl sich die Dateien geändert haben, und warnt.</summary>
+    procedure KeepEdited;
     /// <summary>Antwort AJson des Servers übernehmen.</summary>
     procedure Answer(const AJson: string);
     /// <summary>Geänderte Aufteilung zeigen und, wenn nötig, nachrechnen lassen.</summary>
@@ -305,7 +318,7 @@ begin
   end;
   if (FView.Data.Groups <> nil) and (FView.Commits = nil) and SameText(FProject, FServices.ActiveProject()) then
   begin
-    Ask;
+    Ask(True);
     Show;
   end
   else
@@ -323,6 +336,9 @@ begin
   NextRun;
   FAsking := False;
   FAskAgain := False;
+  FChecking := False;
+  FCheckAgain := False;
+  FEdited := False;
   FUnsaved := False;
   FNote := ANote;
   FView := Default(TAtlasCommitSplitView);
@@ -334,13 +350,13 @@ begin
   else
   begin
     FView.Notice := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.Loading);
-    Ask;
+    Ask(False);
     CheckUndo;
   end;
   Show;
 end;
 
-procedure TAtlasCommitSplitSession.Ask;
+procedure TAtlasCommitSplitSession.Ask(ACheck: Boolean);
 var
   mKeep: IInterface;
   mRun: Integer;
@@ -348,12 +364,14 @@ begin
   if FAsking then
   begin
     FAskAgain := True;
+    FCheckAgain := FCheckAgain or ACheck;
     Exit;
   end;
   mKeep := Self;
   mRun := RunCount;
   FAsking := True;
-  if FServices.Ask(FServices.Plan.Arguments(TLspUris.FromPath(FProject), FView.Data),
+  FChecking := ACheck;
+  if FServices.Ask(FServices.Plan.Arguments(TLspUris.FromPath(FProject), FView.Data, ACheck),
     procedure(AAnswer: string)
     begin
       if (mKeep <> nil) and Current(mRun) then
@@ -379,21 +397,50 @@ begin
   end;
 end;
 
+function TAtlasCommitSplitSession.AskedAgain: Boolean;
+var
+  mCheck: Boolean;
+begin
+  Result := FAskAgain;
+  if Result then
+  begin
+    // Die verfallene Antwort zählt nicht, auch ihr Vergleich nicht.
+    mCheck := FChecking or FCheckAgain;
+    FAskAgain := False;
+    FCheckAgain := False;
+    Ask(mCheck);
+    Show;
+  end;
+end;
+
+procedure TAtlasCommitSplitSession.KeepEdited;
+begin
+  FNote := WarningNote(TAtlasCommitSplitTextId.StaleKept);
+  if FView.Data.Dirty then
+  begin
+    Ask(False);
+  end;
+  Show;
+end;
+
 procedure TAtlasCommitSplitSession.Answer(const AJson: string);
 var
   mAnswer: TAtlasCommitSplitData;
   mFresh: Boolean;
 begin
   FAsking := False;
-  if FAskAgain then
+  if AskedAgain then
   begin
-    FAskAgain := False;
-    Ask;
-    Show;
     Exit;
   end;
   mAnswer := FServices.Plan.Read(AJson);
+  if FChecking and FEdited and mAnswer.Stale then
+  begin
+    KeepEdited;
+    Exit;
+  end;
   mFresh := (FView.Data.Status <> TAtlasCommitSplitStatus.Ready) or mAnswer.Stale;
+  FEdited := FEdited and not mFresh;
   FView.Notice := '';
   if FView.Data.Status <> TAtlasCommitSplitStatus.Ready then
   begin
@@ -417,7 +464,7 @@ begin
   // Unter SVN fasst das Lesen Dateien zusammen; Nachrichten und Abhängigkeiten passen dann erst nach dem Nachrechnen.
   if mFresh and FView.Data.Dirty then
   begin
-    Ask;
+    Ask(False);
   end;
   Show;
 end;
@@ -428,7 +475,8 @@ begin
   FNote := Default(TAtlasSplitNote);
   if FView.Data.Dirty then
   begin
-    Ask;
+    FEdited := True;
+    Ask(False);
   end;
   Show;
 end;
@@ -449,6 +497,7 @@ end;
 procedure TAtlasCommitSplitSession.Word(AGroup: Integer; const AText: string);
 begin
   FView.Data := FServices.Plan.Worded(FView.Data, AGroup, AText);
+  FEdited := True;
   // Die laufende Antwort kennt den neuen Titel nicht.
   FAskAgain := FAsking;
   if Frame <> nil then
@@ -597,7 +646,7 @@ begin
       FView.Commits := AResult.Commits;
       FView.CanUndo := True;
     end;
-    FNote := TAtlasCommitSplitCells.CreatedNote(FView.Data.Kind, mCreated, AResult.Skipped);
+    FNote := TAtlasCommitSplitCells.CreatedNote(FView.Data.Kind, mCreated, AResult);
   end;
   FServices.Changed(FProject);
   Show;
@@ -667,7 +716,7 @@ begin
   FView.CanUndo := False;
   if mShown then
   begin
-    Ask;
+    Ask(True);
     Show;
   end
   else

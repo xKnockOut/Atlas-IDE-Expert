@@ -78,6 +78,13 @@ type
     /// <summary>Entferntes hat keine Stelle; eine Unit geht an ihrer ersten Änderung auf.</summary>
     [Test]
     procedure PlaceOfRemovedAndUnit;
+    /// <summary>Auch nach einer gelöschten ersten Zeile stehen drei gleiche Zeilen dahinter.</summary>
+    [Test]
+    procedure LinesAfterRemovedFirstLine;
+    /// <summary>Hat sich der Text im Editor geändert, zieht die Zeile mit; eine geänderte führt an den Anfang der
+    /// Änderung.</summary>
+    [Test]
+    procedure PlaceFollowsEditedText;
   end;
 
 implementation
@@ -384,6 +391,31 @@ begin
   Assert.AreEqual(-1, FPlan.PlaceOf(mUnit, mRows[1]), 'entfernte Routine');
   mUnit.Kind := TAtlasCompareUnitKind.RemovedUnit;
   Assert.AreEqual(-1, FPlan.PlaceOf(mUnit, mRows[0]), 'entfernte Unit');
+end;
+
+procedure TAtlasUnitComparePlanTests.LinesAfterRemovedFirstLine;
+var
+  mUnit: TAtlasCompareUnit;
+begin
+  mUnit := Default(TAtlasCompareUnit);
+  mUnit.OldText := string.Join(#10, 'kopf a b c d e f g h i alt z'.Split([' ']));
+  mUnit.NewText := string.Join(#10, 'a b c d e f g h i neu z'.Split([' ']));
+  Assert.AreEqual('-kopf| a| b| c|~| g| h| i|-alt|+neu| z', Diff(mUnit, nil));
+end;
+
+procedure TAtlasUnitComparePlanTests.PlaceFollowsEditedText;
+var
+  mUnit: TAtlasCompareUnit;
+begin
+  mUnit := Default(TAtlasCompareUnit);
+  mUnit.NewText := 'a'#13#10'b'#13#10'c'#13#10'd';
+  Assert.AreEqual(2, FPlan.PlaceIn(mUnit, '', 2), 'nicht im Editor');
+  Assert.AreEqual(2, FPlan.PlaceIn(mUnit, 'a'#10'b'#10'c'#10'd', 2), 'nur andere Zeilenenden');
+  Assert.AreEqual(5, FPlan.PlaceIn(mUnit, 'x'#13#10'y'#13#10'z'#13#10'a'#13#10'b'#13#10'c'#13#10'd', 2),
+    'drei Zeilen davor');
+  Assert.AreEqual(1, FPlan.PlaceIn(mUnit, 'a'#13#10'B'#13#10'C'#13#10'd', 2), 'selbst geändert');
+  Assert.AreEqual(0, FPlan.PlaceIn(mUnit, 'x'#13#10'b'#13#10'c'#13#10'd', 0), 'erste Zeile geändert');
+  Assert.AreEqual(-1, FPlan.PlaceIn(mUnit, 'x', -1), 'keine Stelle');
 end;
 
 initialization

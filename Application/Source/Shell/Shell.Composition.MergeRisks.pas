@@ -2,7 +2,7 @@
 /// <remarks>
 /// Host-Rolle Shell: Komposition von --merge-risks (#3637). Dieselbe Prüfung wie bei get_merge_risks (Namensprüfung
 /// und Compiler-Regeln über eine Kopie des Index) mit den Prüfregeln, Einstellungen und dem Index einer schon
-/// geladenen Gruppe, Git über die Versionsverwaltung der Shell.</remarks>
+/// geladenen Gruppe, Git über die Versionsverwaltung der Shell (vcs.git.path der Gruppe).</remarks>
 unit Shell.Composition.MergeRisks;
 
 interface
@@ -42,7 +42,8 @@ begin
   mCode := TMcpServices.CodeTools(AGroup, ARequest.Folder);
   try
     mHost := Default(TMergeRiskHost);
-    mHost.Git := TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner, TLinterShell.GitTool);
+    mHost.Git := TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
+      TLinterShell.GitTool(AGroup.Main.Configuration.Settings.VcsGitPath));
     mHost.Check := TMcpMergeRiskAdapter.CheckOf(TMcpMergeRiskChecks.CheckOf(mCode, AGroup.Index,
       TMcpRuleScope.Checking(TMcpServices.GroupAdapters(AGroup).TextChecks, AGroup.Main.Configuration.Settings,
       ARequest.Folder)));

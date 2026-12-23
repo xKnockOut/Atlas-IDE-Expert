@@ -43,10 +43,13 @@ type
       TextCompare: TNotifyEvent;
       ShowComponent: TAtlasFormChangeEvent;
     end;
-    /// <summary>Stand des Frames: Änderungen, gezeigte Zeilen, aufgeklappte Komponenten, Branches der Auswahl und der
+    /// <summary>Stand des Frames: Änderungen mit Statuszeile und Kennzeichen für geerbte Komponenten (einmal je
+    /// Ergebnis bestimmt, nicht je Auswahl), gezeigte Zeilen, aufgeklappte Komponenten, Branches der Auswahl und der
     /// Hinweis hinter der Statuszeile ('' ohne).</summary>
     TData = record
       Changes: TAtlasFormChanges;
+      Summary: string;
+      HasInherited: Boolean;
       Rows: TAtlasFormCompareRows;
       Expanded: TArray<string>;
       Branches: TArray<string>;
@@ -267,7 +270,7 @@ end;
 
 function TAtlasFormCompareFrame.DetailsText(AIndex: Integer): string;
 begin
-  Result := TAtlasFormCompareView.Details(FData.Changes, FData.Rows[AIndex]);
+  Result := TAtlasFormCompareView.Details(FData.Rows[AIndex]);
 end;
 
 function TAtlasFormCompareFrame.EmptyText: string;
@@ -315,17 +318,11 @@ end;
 procedure TAtlasFormCompareFrame.UpdateDisplay;
 var
   mReady: Boolean;
-  mStatus: string;
 begin
   inherited UpdateDisplay;
   mReady := FData.State = TAtlasFormCompareState.Ready;
-  mStatus := '';
-  if mReady then
-  begin
-    mStatus := TAtlasFormCompareView.Summary(FData.Changes);
-  end;
-  Status.Caption := string.Join(cSeparator, [mStatus, FData.Notice]).Trim([' ', '·']);
-  FControls.Note.Visible := mReady and TAtlasFormCompareView.HasInherited(FData.Changes);
+  Status.Caption := string.Join(cSeparator, [FData.Summary, FData.Notice]).Trim([' ', '·']);
+  FControls.Note.Visible := FData.HasInherited;
   FControls.TextCompare.Enabled := mReady or (FData.State = TAtlasFormCompareState.Unreadable);
   FControls.Refresh.Enabled := FData.State <> TAtlasFormCompareState.Loading;
 end;
@@ -337,6 +334,8 @@ begin
   FData.State := AState;
   FData.Notice := '';
   FData.Changes := nil;
+  FData.Summary := '';
+  FData.HasInherited := False;
   Heading.Caption := '';
   if (AFormFile <> '') and SelectedBase(mBase) then
   begin
@@ -350,6 +349,8 @@ begin
   FData.State := TAtlasFormCompareState.Ready;
   FData.Notice := '';
   FData.Changes := AChanges;
+  FData.Summary := TAtlasFormCompareView.Summary(AChanges);
+  FData.HasInherited := TAtlasFormCompareView.HasInherited(AChanges);
   ShowRows;
 end;
 

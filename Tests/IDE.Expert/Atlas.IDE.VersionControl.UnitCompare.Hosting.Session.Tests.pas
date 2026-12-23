@@ -9,6 +9,7 @@ uses
   DUnitX.TestFramework,
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
+  Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Session;
@@ -25,6 +26,8 @@ type
     ReadUnits: string;
     /// <summary>ReadUnit scheitert mit einer Ausnahme.</summary>
     Broken: Boolean;
+    /// <summary>Ergebnis von ReadUnit; bei allem außer Ok ist die Unit unlesbar.</summary>
+    Outcome: TAtlasVcsOutcome;
     function Read(const AQuery: TAtlasCompareQuery): TAtlasCompareReading;
     function ReadUnit(const AReading: TAtlasCompareReading; const AUnit: TAtlasCompareUnit;
       const AEditorText: string): TAtlasCompareUnit;
@@ -121,13 +124,27 @@ type
     /// <summary>Nach Close erreicht eine späte Antwort das Fenster nicht mehr.</summary>
     [Test]
     procedure LateAnswerAfterClose;
+    /// <summary>„Zur Stelle“ trifft auch, wenn im Editor inzwischen Zeilen davor dazugekommen sind.</summary>
+    [Test]
+    procedure OpenFollowsEditedText;
+    /// <summary>„Aktualisieren“ während des Laufs zeigt wieder Zwischenstände.</summary>
+    [Test]
+    procedure RefreshDuringRunShowsProgress;
+    /// <summary>Nach Cancel wird keine Unit mehr gelesen; EnsureData beginnt den Vergleich neu.</summary>
+    [Test]
+    procedure CancelStopsReading;
+    /// <summary>Ohne fertigen Lauf hat Cancel keine Wirkung.</summary>
+    [Test]
+    procedure CancelAfterRunKeepsResult;
+    /// <summary>Fehlt die Anmeldung, werden die übrigen Units nicht mehr versucht.</summary>
+    [Test]
+    procedure LoginNeededStopsReading;
   end;
 
 implementation
 
 uses
   Vcl.Controls,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Providers.Plan;
 
 const
@@ -155,6 +172,11 @@ begin
   Result := AUnit;
   Result.OldText := 'a'#10'b';
   Result.NewText := 'b'#10'B'#10'a';
+  Result.Outcome := Outcome;
+  if Outcome <> TAtlasVcsOutcome.Ok then
+  begin
+    Result.Progress := TAtlasCompareProgress.Unreadable;
+  end;
 end;
 
 { TAtlasUnitCompareSessionTests }
@@ -489,6 +511,7 @@ procedure TAtlasUnitCompareSessionTests.OpensPlace;
 begin
   FSession.CompareActive;
   Reply;
+  FText := FStands.Reading.Units[0].NewText;
   FFrame.OpenButton.OnClick(FFrame.OpenButton);
   Assert.AreEqual('open C:\k\U0.pas:1|', FCalls);
 end;
@@ -501,6 +524,63 @@ begin
   Assert.AreEqual('Beide Stände werden verglichen …', FFrame.EmptyNote.Caption);
   FFrame.RefreshButton.OnClick(FFrame.RefreshButton);
   Assert.AreEqual(1, FAskCount);
+end;
+
+procedure TAtlasUnitCompareSessionTests.OpenFollowsEditedText;
+begin
+  FSession.CompareActive;
+  Reply;
+  FText := '1'#10'2'#10'3'#10'b'#10'B'#10'a';
+  FFrame.OpenButton.OnClick(FFrame.OpenButton);
+  Assert.AreEqual('open C:\k\U0.pas:4|', FCalls);
+end;
+
+procedure TAtlasUnitCompareSessionTests.RefreshDuringRunShowsProgress;
+begin
+  SetUnits(3);
+  FFrame.BaseBox.ItemIndex := 1;
+  FFrame.BaseBox.OnChange(FFrame.BaseBox);
+  Reply;
+  FFrame.RefreshButton.OnClick(FFrame.RefreshButton);
+  Reply;
+  Assert.Contains(Nodes, 'Go · geändert');
+  Assert.Contains(FFrame.StatusLabel.Caption, '2 Units werden noch verglichen');
+end;
+
+procedure TAtlasUnitCompareSessionTests.CancelStopsReading;
+begin
+  SetUnits(3);
+  FFrame.BaseBox.ItemIndex := 1;
+  FFrame.BaseBox.OnChange(FFrame.BaseBox);
+  Reply;
+  FSession.Cancel;
+  FStands.ReadUnits := '';
+  Reply;
+  Assert.AreEqual('', FStands.ReadUnits);
+  FSession.EnsureData;
+  Assert.AreEqual('U0.pas=im Editor|', FStands.ReadUnits, 'beginnt neu');
+  Assert.AreEqual<TAtlasCompareSource>(TAtlasCompareSource.BranchPoint, FStands.Query.Source);
+end;
+
+procedure TAtlasUnitCompareSessionTests.CancelAfterRunKeepsResult;
+begin
+  FSession.CompareActive;
+  Reply;
+  FSession.Cancel;
+  FSession.EnsureData;
+  Assert.AreEqual(1, FAskCount);
+  Assert.AreEqual('Go · geändert|', Nodes);
+end;
+
+procedure TAtlasUnitCompareSessionTests.LoginNeededStopsReading;
+begin
+  SetUnits(3);
+  FStands.Outcome := TAtlasVcsOutcome.LoginNeeded;
+  FFrame.BaseBox.ItemIndex := 1;
+  FFrame.BaseBox.OnChange(FFrame.BaseBox);
+  Assert.AreEqual('U0.pas=im Editor|', FStands.ReadUnits);
+  Assert.AreEqual(3, Integer(FFrame.Tree.Items.Count));
+  Assert.EndsWith('nicht lesbar: Git braucht eine Anmeldung am Server.', FFrame.Tree.Items[2].Text);
 end;
 
 end.

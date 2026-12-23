@@ -108,8 +108,9 @@ type
     /// <summary>Steht AFileName laut Versionsverwaltung im Konflikt?</summary>
     function IsConflicted(const AFileName: string): Boolean;
     /// <summary>Datei, die Speichern von AFileName mit der Fassung von vor dem Merge überschriebe: sie selbst oder ihr
-    /// Formular, das die IDE mit der Unit speichert und das der Designer noch ohne die Marken auf der Platte hält.
-    /// Leer ohne.</summary>
+    /// Formular, das die IDE mit der Unit speichert und das der Designer noch ohne die Marken auf der Platte hält, oder
+    /// bei einem geänderten Projektquelltext die .dproj im Konflikt: Die IDE schreibt sie aus dem Speicher mit. Leer
+    /// ohne.</summary>
     function OutdatedBy(const AFileName: string): string;
     /// <summary>Stand für einen Neuaufbau.</summary>
     function Memory: TAtlasConflictMemory;
@@ -420,7 +421,8 @@ end;
 
 function TAtlasIdeConflictFiles.OutdatedBy(const AFileName: string): string;
 var
-  mForm: string;
+  mForm, mProject: string;
+  mBuffer: IOTAEditBuffer;
 begin
   Result := '';
   if IsOutdated(AFileName) then
@@ -433,6 +435,13 @@ begin
     begin
       Result := mForm;
     end;
+  end;
+  mProject := FServices.Plan.ProjectFileOf(AFileName);
+  mBuffer := TAtlasIdeFiles.BufferOf(AFileName);
+  if (mProject <> '') and (mBuffer <> nil) and mBuffer.IsModified and
+    (IsConflicted(mProject) or (FServices.Scan.Find([mProject], nil) <> nil)) then
+  begin
+    Result := mProject;
   end;
 end;
 

@@ -65,6 +65,12 @@ type
     /// <summary>Ohne Zeilen gibt es keine Auswahl.</summary>
     [Test]
     procedure EmptyHasNoCurrent;
+    /// <summary>Wer nur geblättert hat, behält beim Neuaufbau die oberste Zeile, auch beim zweiten Mal.</summary>
+    [Test]
+    procedure ScrolledTopRowStaysUntouched;
+    /// <summary>F8 hält auch an einer Unit, die nur nach Zeilen verglichen ist.</summary>
+    [Test]
+    procedure StepsToUnitsByLines;
   end;
 
 /// <summary>Vergleich von ACount Units mit je TFoo (Go geändert, Quux gleich, Bar verschoben, Neu neu) und Los
@@ -336,6 +342,40 @@ begin
   FRows.Fill(mView);
   Assert.AreEqual('-', Current);
   Assert.IsFalse(FRows.Step(1));
+end;
+
+procedure TAtlasUnitCompareTreeTests.ScrolledTopRowStaysUntouched;
+var
+  mTop: TTreeNode;
+begin
+  FRows.Fill(SampleCompare(60));
+  mTop := FTree.Items.GetFirstNode;
+  while mTop.Text.IndexOf('U30.pas') < 0 do
+  begin
+    mTop := mTop.GetNextSibling;
+  end;
+  FTree.TopItem := mTop;
+  FRows.Fill(SampleCompare(60));
+  Assert.StartsWith('U30.pas', FTree.TopItem.Text);
+  FRows.Fill(SampleCompare(60));
+  Assert.StartsWith('U30.pas', FTree.TopItem.Text, 'noch einmal');
+  Assert.AreEqual('Go · geändert', Current);
+end;
+
+procedure TAtlasUnitCompareTreeTests.StepsToUnitsByLines;
+var
+  mView: TAtlasUnitCompareView;
+begin
+  mView := SampleCompare(2);
+  mView.Reading.Units[1].Entries := nil;
+  mView.Reading.Units[1].Progress := TAtlasCompareProgress.ByLines;
+  mView.Reading.Units[1].LinesAdded := 1;
+  FilterCompare(mView, False, False);
+  FRows.Fill(mView);
+  FTree.Selected := FTree.Items[cGone + 1];
+  Assert.AreEqual('Los · entfernt', Current);
+  Assert.IsTrue(FRows.Step(1));
+  Assert.StartsWith('U1.pas', Current);
 end;
 
 end.
