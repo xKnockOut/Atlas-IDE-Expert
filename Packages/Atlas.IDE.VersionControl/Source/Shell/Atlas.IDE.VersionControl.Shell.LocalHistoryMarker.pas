@@ -1,5 +1,5 @@
-﻿/// <summary>Marken des lokalen Verlaufs vor Befehlen von Git und SVN (#4005): hüllt den Prozessläufer ein und kennt den
-/// Aufzeichner, solange der Verlauf läuft.</summary>
+﻿/// <summary>Marken des lokalen Verlaufs vor Befehlen von Git und SVN (#4005): baut den Prozessläufer dafür und kennt
+/// den Aufzeichner, solange der Verlauf läuft.</summary>
 /// <remarks>
 /// Eigene Unit, weil der Läufer für jeden Zugriff auf Git und SVN hier entsteht (Shell.FeatureServices), auch vor dem
 /// Start des Verlaufs und nach seinem Ende; der Verlauf selbst (Shell.LocalHistory) braucht mit seinem Fenster wieder
@@ -9,6 +9,7 @@ unit Atlas.IDE.VersionControl.Shell.LocalHistoryMarker;
 interface
 
 uses
+  System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Recorder;
 
@@ -18,17 +19,17 @@ type
   public
     /// <summary>Ab jetzt setzt ARecorder die Marken; nil, wenn der Verlauf endet.</summary>
     class procedure Use(const ARecorder: IAtlasLocalHistoryRecorder); static;
-    /// <summary>Läufer, der vor den ändernden Befehlen von ARunner eine Marke setzt, solange der Verlauf läuft. Darf
-    /// vor Use entstehen.</summary>
-    class function Marking(const ARunner: IAtlasVcsRunner): IAtlasVcsRunner; static;
+    /// <summary>Prozessläufer, der vor ändernden Befehlen eine Marke setzt, solange der Verlauf läuft; ACancelled
+    /// bricht einen Befehl ab. Darf vor Use entstehen.</summary>
+    class function NewRunner(const ACancelled: TFunc<Boolean>): IAtlasVcsRunner; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.SyncObjs,
   Atlas.Text.Locked,
+  Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner;
 
 var
@@ -61,9 +62,12 @@ begin
   end;
 end;
 
-class function TAtlasVcsShellLocalHistoryMarker.Marking(const ARunner: IAtlasVcsRunner): IAtlasVcsRunner;
+class function TAtlasVcsShellLocalHistoryMarker.NewRunner(const ACancelled: TFunc<Boolean>): IAtlasVcsRunner;
+var
+  mRunner: IAtlasVcsRunner;
 begin
-  Result := TAtlasLocalHistoryMarkingRunner.Create(ARunner, BeforeCommand);
+  mRunner := TAtlasVcsProcessRunner.Create(False, ACancelled);
+  Result := TAtlasLocalHistoryMarkingRunner.Create(mRunner, BeforeCommand);
 end;
 
 initialization

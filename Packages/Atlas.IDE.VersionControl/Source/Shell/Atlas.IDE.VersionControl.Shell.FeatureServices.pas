@@ -64,7 +64,6 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Composition,
-  Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Base.Core.Settings,
@@ -155,12 +154,8 @@ class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
 begin
   Result.NewRunner :=
     function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
-    var
-      mRunner: IAtlasVcsRunner;
     begin
-      mRunner := TAtlasVcsProcessRunner.Create(False, ACancelled);
-      // Vor ändernden Befehlen eine Marke im lokalen Verlauf (#4005).
-      Result := TAtlasVcsShellLocalHistoryMarker.Marking(mRunner);
+      Result := TAtlasVcsShellLocalHistoryMarker.NewRunner(ACancelled);
     end;
   Result.Open :=
     function(const AFolder: string; AProvider: TAtlasVcsProvider; const ARunner: IAtlasVcsRunner;
