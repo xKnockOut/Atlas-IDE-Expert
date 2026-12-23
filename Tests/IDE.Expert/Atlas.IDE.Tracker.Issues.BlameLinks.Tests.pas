@@ -388,7 +388,8 @@ begin
   Assert.AreEqual<TAtlasBlameHistoryOutcome>(TAtlasBlameHistoryOutcome.Failed, mHistory.Outcome);
   Assert.AreNotEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.VcsOutcome);
   Assert.AreEqual(0, Integer(Length(mHistory.Commits)));
-  Assert.AreEqual(2, Integer(Length(mRunner.Calls)), 'show und log -L');
+  Assert.AreEqual(3, Integer(Length(mRunner.Calls)), 'show, log -L und die Frage nach der Schreibweise');
+  Assert.IsTrue(mRunner.Calls[2].Contains('ls-files'), mRunner.Calls[2]);
 end;
 
 procedure TAtlasBlameLinksTests.RulesAnswerLikeLinks;
