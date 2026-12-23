@@ -27,9 +27,12 @@ type
     function NewLine(AIndex, ALeft: Integer): TLabel;
   public
     destructor Destroy; override;
-    /// <summary>Zeigt AIssues, je eine Zeile ab ALeft (skaliert); die nötige Höhe steht in NeededHeight.</summary>
-    procedure ShowIssues(const AIssues: TArray<TAtlasNewIssueSimilar>; ALeft: Integer);
-    /// <summary>Höhe für die gezeigten Issues; 0 ohne.</summary>
+    /// <summary>AIssues übernehmen. Danach erst die Höhe (NeededHeight) setzen und dann Rebuild.</summary>
+    procedure Accept(const AIssues: TArray<TAtlasNewIssueSimilar>);
+    /// <summary>Je übernommenem Issue eine Zeile ab ALeft (skaliert) bauen. Der Bereich hat dabei schon seine Höhe:
+    /// Rechte Anker gelten nicht, solange sie 0 ist.</summary>
+    procedure Rebuild(ALeft: Integer);
+    /// <summary>Höhe für die übernommenen Issues; 0 ohne.</summary>
     function NeededHeight: Integer;
     /// <summary>Zeilen, je Issue eine.</summary>
     property Lines: TArray<TLabel> read FLines;
@@ -94,7 +97,12 @@ begin
   end;
 end;
 
-procedure TAtlasNewIssueSimilarRow.ShowIssues(const AIssues: TArray<TAtlasNewIssueSimilar>; ALeft: Integer);
+procedure TAtlasNewIssueSimilarRow.Accept(const AIssues: TArray<TAtlasNewIssueSimilar>);
+begin
+  FIssues := AIssues;
+end;
+
+procedure TAtlasNewIssueSimilarRow.Rebuild(ALeft: Integer);
 var
   mCaption: TLabel;
   mIndex: Integer;
@@ -103,10 +111,9 @@ begin
   begin
     Controls[0].Free;
   end;
-  FIssues := AIssues;
   FLines := nil;
-  SetLength(FLines, Length(AIssues));
-  if Length(AIssues) = 0 then
+  SetLength(FLines, Length(FIssues));
+  if Length(FIssues) = 0 then
   begin
     Exit;
   end;
@@ -115,7 +122,7 @@ begin
   mCaption.Left := ScaleValue(cGap);
   mCaption.Top := ScaleValue(cTop);
   mCaption.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueSimilar);
-  for mIndex := 0 to High(AIssues) do
+  for mIndex := 0 to High(FIssues) do
   begin
     FLines[mIndex] := NewLine(mIndex, ALeft);
   end;

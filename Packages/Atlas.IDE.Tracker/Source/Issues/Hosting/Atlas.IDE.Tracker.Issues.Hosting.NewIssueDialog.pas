@@ -16,10 +16,15 @@
 ///   Repository welche hat; „Meilenstein“ und die Issue-Felder erscheinen nur,
 ///   wenn es sie gibt. „Im Browser fortsetzen“ öffnet das Formular auf GitHub
 ///   mit Titel und Werten (Setup.OnBrowse).
-/// - Fehler (#2643, Setup.Bug): Typ und Vorlage für Fehler sind vorgewählt, solange dort nichts steht; ähnliche
-///   Issues kommen über Setup.OnSimilar nach und stehen in der Zeile „Ähnlich“ über dem Stand.
+/// - Fehler (#2643, Setup.Bug): Typ und Vorlage für Fehler sind vorgewählt, solange dort nichts steht und der Benutzer
+///   die Beschreibung noch nicht geändert hat; ähnliche Issues kommen über Setup.OnSimilar nach und stehen in der Zeile
+///   „Ähnlich“ über dem Stand.
+/// - Was der Benutzer in die Beschreibung schreibt, geht nicht verloren, wenn die Listen erst danach kommen oder der
+///   Tracker wechselt (TAtlasNewIssueContent.TakeTyped).
 /// - Hinweise zu einem Fehlerbericht (#2646, Setup.HintRules): Zeilen unter der Beschreibung, die der Eingabe verzögert
 ///   folgen (TAtlasNewIssueHintFlow). Sie sperren „Anlegen“ nie; ihre Knöpfe ändern den Text, Strg+Z holt ihn zurück.
+/// - Die Zeilen rollen, wenn das Fenster nicht auf den Bildschirm passt; Stand und Knöpfe bleiben darunter stehen
+///   (TAtlasNewIssueLayout).
 /// - Gesendet wird nur mit „Anlegen“. Das Netz macht der Aufrufer im
 ///   Hintergrund (OnLoad für die Listen, OnSend für das Anlegen); die
 ///   Ergebnisse kommen im Hauptthread. Ist der Dialog dann schon zu, verfallen
@@ -68,15 +73,20 @@ type
   end;
 
   /// <summary>Aufbau der Zeilen im Dialog: Beschriftung links, Steuerelement rechts, Höhen skaliert; Zeilen
-  /// wachsen und schrumpfen mit dem Fenster.</summary>
+  /// wachsen und schrumpfen mit dem Fenster. Sie liegen in Body und rollen, wenn das Fenster nicht hoch genug sein
+  /// kann; Stand und Knöpfe bleiben darunter stehen.</summary>
   TAtlasNewIssueLayout = class
   private
     FForm: TForm;
+    /// <summary>Alles über den Knöpfen: Body und darunter der Stand. Eigener Bereich, weil die VCL mehrere untere
+    /// Elemente nach ihrer Unterkante ordnet: Ein hoher Stand rutschte sonst unter die Knöpfe.</summary>
+    FArea: TPanel;
+    FBody: TScrollBox;
     /// <summary>So viel Höhe fehlt dem Fenster, weil es sonst über den Bildschirm hinausginge.</summary>
     FMissing: Integer;
-    /// <summary>Gewachsenes Fenster auf dem Bildschirm halten: hochrücken, sonst auf Kosten des freien Bereichs
-    /// niedriger machen.</summary>
-    procedure KeepOnScreen;
+    /// <summary>Fenster um AMore höher machen, aber nicht über den Bildschirm hinaus: hochrücken, sonst weniger
+    /// wachsen; dann rollen die Zeilen.</summary>
+    procedure Grow(AMore: Integer);
   protected
     /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
@@ -98,6 +108,10 @@ type
     class function InArea(const ABounds, AArea: TRect): TRect; static;
     /// <summary>Formular.</summary>
     property Form: TForm read FForm;
+    /// <summary>Alles über den Knöpfen.</summary>
+    property Area: TPanel read FArea;
+    /// <summary>Bereich der Zeilen.</summary>
+    property Body: TScrollBox read FBody;
   end;
 
   /// <summary>Bereich für Beschreibung und Codeausschnitt oder, bei einer Vorlage (#2137), für ihre Felder; je eins
@@ -111,15 +125,26 @@ type
     FCode: TMemo;
     FFormPanel: TAtlasNewIssueFormPanel;
     FHintRow: TAtlasNewIssueHintRow;
+    /// <summary>Beschreibung (Zeilen mit #10), wie der Dialog sie zuletzt gesetzt bzw. übernommen hat.</summary>
+    FShownText: string;
+    /// <summary>Wert von Typed.</summary>
+    FTyped: Boolean;
   public
     /// <summary>Baut den Bereich als Zeile im Formular von ALayout, darunter die noch leeren „Hinweise“.</summary>
     constructor CreateIn(ALayout: TAtlasNewIssueLayout);
     /// <summary>Formular statt Beschreibung zeigen (bzw. zurück).</summary>
     procedure ShowFormPanel(AShow: Boolean);
+    /// <summary>AText (Umbrüche beliebig) als Beschreibung zeigen: Entwurf bzw. Text einer Vorlage.</summary>
+    procedure ShowText(const AText: string);
+    /// <summary>Hat der Benutzer die Beschreibung geändert, ist sie ab jetzt Entwurf und Befund in ASetup; Vorlagen
+    /// nehmen dann seinen Text statt des ersten. True, wenn er sie seit dem Öffnen einmal geändert hat.</summary>
+    function TakeTyped(var ASetup: TAtlasNewIssueSetup): Boolean;
     /// <summary>Breite des Inhalts im Formularbereich.</summary>
     function FormWidth: Integer;
     /// <summary>Eingabe der Beschreibung.</summary>
     property DescriptionMemo: TMemo read FDescription;
+    /// <summary>Hat der Benutzer die Beschreibung geändert? Stand des letzten TakeTyped.</summary>
+    property Typed: Boolean read FTyped;
     /// <summary>Haken „Codeausschnitt anhängen“.</summary>
     property IncludeCodeBox: TCheckBox read FIncludeCode;
     /// <summary>Codeausschnitt.</summary>
@@ -352,6 +377,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.Text.Lines,
   Atlas.Vcl.Controls.WrapLabel;
 
 const
@@ -377,12 +403,34 @@ const
   /// <summary>Breite der senkrechten Bildlaufleiste, die der Formularbereich freihält.</summary>
   cScrollBarSpace = 24;
 
+/// <summary>AText für ein Memo, jeder Umbruch als #13#10: Entwürfe kommen mit #10 (Editor, Vorlagen) oder schon mit
+/// #13#10 (Fehlerbericht, Notizen).</summary>
+function MemoText(const AText: string): string;
+begin
+  Result := TTextLines.NormalizeLineBreaks(AText, #13#10);
+end;
+
 { TAtlasNewIssueLayout }
 
 constructor TAtlasNewIssueLayout.Create(AForm: TForm);
 begin
   inherited Create;
   FForm := AForm;
+  FArea := TPanel.Create(AForm);
+  FArea.BevelOuter := bvNone;
+  FArea.Align := alClient;
+  FArea.Parent := AForm;
+  // Fenster gleich anlegen: Ohne eins ordnet die VCL nicht an, und jede Zeile braucht die Lage der vorigen.
+  FArea.HandleNeeded;
+  FBody := TScrollBox.Create(AForm);
+  FBody.BorderStyle := bsNone;
+  FBody.HorzScrollBar.Visible := False;
+  FBody.VertScrollBar.Tracking := True;
+  // Erst CreateButtons gibt dem Fenster seine Höhe; bis dahin keine Bildlaufleiste.
+  FBody.AutoScroll := False;
+  FBody.Align := alClient;
+  FBody.Parent := FArea;
+  FBody.HandleNeeded;
 end;
 
 function TAtlasNewIssueLayout.Scaled(AValue: Integer): Integer;
@@ -417,7 +465,7 @@ function TAtlasNewIssueLayout.AddBox(const ACaption: string; AStyle: TComboBoxSt
 begin
   Result := TAtlasNewIssueBox.Create(FForm);
   Result.Style := AStyle;
-  AddRow(FForm, ACaption, Result, cRowHeight);
+  AddRow(FBody, ACaption, Result, cRowHeight);
 end;
 
 function TAtlasNewIssueLayout.AddRow(AParent: TWinControl; const ACaption: string; AControl: TWinControl;
@@ -480,21 +528,22 @@ begin
   begin
     Exit;
   end;
-  ARow.Height := AHeight;
-  // Erst die Mindesthöhe senken bzw. danach heben, damit die Grenze das Fenster nicht festhält.
-  if mDelta < 0 then
+  if mDelta > 0 then
   begin
-    // Beim Schrumpfen bekommt der freie Bereich zuerst zurück, was ihm der Bildschirm nahm.
+    // Erst das Fenster: Vorher passte die höhere Zeile nicht, und die Bildlaufleiste blitzte auf.
+    Grow(mDelta);
+    ARow.Height := AHeight;
+  end
+  else
+  begin
+    ARow.Height := AHeight;
+    // Beim Schrumpfen bekommen die Zeilen zuerst zurück, was ihnen der Bildschirm nahm.
     mBack := Min(FMissing, -mDelta);
     Dec(FMissing, mBack);
     Inc(mDelta, mBack);
+    // Erst die Mindesthöhe senken, damit die Grenze das Fenster nicht festhält.
     FForm.Constraints.MinHeight := Max(0, FForm.Constraints.MinHeight + mDelta);
-  end;
-  FForm.ClientHeight := FForm.ClientHeight + mDelta;
-  if (mDelta > 0) and (FForm.Constraints.MinHeight > 0) then
-  begin
-    FForm.Constraints.MinHeight := FForm.Constraints.MinHeight + mDelta;
-    KeepOnScreen;
+    FForm.ClientHeight := FForm.ClientHeight + mDelta;
   end;
 end;
 
@@ -508,33 +557,36 @@ begin
   end;
 end;
 
-procedure TAtlasNewIssueLayout.KeepOnScreen;
+procedure TAtlasNewIssueLayout.Grow(AMore: Integer);
 var
   mBounds: TRect;
   mMissing: Integer;
 begin
+  mBounds := FForm.BoundsRect;
+  Inc(mBounds.Bottom, AMore);
   // Vor dem Zeigen steht die Lage noch nicht fest.
-  if not FForm.Showing then
+  if FForm.Showing then
   begin
-    Exit;
+    mBounds := InArea(mBounds, FForm.Monitor.WorkareaRect);
   end;
-  mBounds := InArea(FForm.BoundsRect, FForm.Monitor.WorkareaRect);
-  mMissing := FForm.Height - mBounds.Height;
+  // Aus der gewünschten Höhe, nicht aus der danach: Windows kappt ein zu hohes Fenster selbst, dann fehlte scheinbar
+  // weniger, und die Mindesthöhe hielte es unter der Taskleiste fest.
+  mMissing := FForm.Height + AMore - mBounds.Height;
   Inc(FMissing, mMissing);
-  FForm.Constraints.MinHeight := FForm.Constraints.MinHeight - mMissing;
   FForm.BoundsRect := mBounds;
+  FForm.Constraints.MinHeight := FForm.Constraints.MinHeight + AMore - mMissing;
 end;
 
 { TAtlasNewIssueContent }
 
-/// <summary>Leere Zeilen „Hinweise“ in AForm unter dem bisher Untersten.</summary>
-function NewHintRow(AForm: TForm): TAtlasNewIssueHintRow;
+/// <summary>Leere Zeilen „Hinweise“ von ALayout unter dem bisher Untersten.</summary>
+function NewHintRow(ALayout: TAtlasNewIssueLayout): TAtlasNewIssueHintRow;
 begin
-  Result := TAtlasNewIssueHintRow.Create(AForm);
-  Result.Top := NextTop(AForm);
+  Result := TAtlasNewIssueHintRow.Create(ALayout.Form);
+  Result.Top := NextTop(ALayout.Body);
   Result.Height := 0;
   Result.Align := alTop;
-  Result.Parent := AForm;
+  Result.Parent := ALayout.Body;
   Result.BevelOuter := bvNone;
 end;
 
@@ -546,10 +598,10 @@ begin
   inherited Create(mForm);
   FLayout := ALayout;
   // Lage vor Align und Parent (alTop unter dem bisher Untersten).
-  Top := NextTop(mForm);
+  Top := NextTop(ALayout.Body);
   Height := ALayout.Scaled(cContentHeight);
   Align := alTop;
-  Parent := mForm;
+  Parent := ALayout.Body;
   BevelOuter := bvNone;
   FFree := TPanel.Create(mForm);
   FFree.BevelOuter := bvNone;
@@ -576,7 +628,7 @@ begin
     ALayout.Scaled(cGap), ALayout.Scaled(cControlTop));
   FFormPanel.Align := alClient;
   FFormPanel.Parent := Self;
-  FHintRow := NewHintRow(mForm);
+  FHintRow := NewHintRow(ALayout);
 end;
 
 procedure TAtlasNewIssueContent.ShowFormPanel(AShow: Boolean);
@@ -592,6 +644,27 @@ begin
   // Erst nach Resize: Resize blendet alle Kinder der Zeile ein (Höhe > 0), also auch die gerade verborgene Seite.
   FFree.Visible := not AShow;
   FFormPanel.Visible := AShow;
+end;
+
+procedure TAtlasNewIssueContent.ShowText(const AText: string);
+begin
+  FDescription.Text := MemoText(AText);
+  FShownText := TAtlasUndoableText.Get(FDescription);
+end;
+
+function TAtlasNewIssueContent.TakeTyped(var ASetup: TAtlasNewIssueSetup): Boolean;
+var
+  mText: string;
+begin
+  mText := TAtlasUndoableText.Get(FDescription);
+  if mText <> FShownText then
+  begin
+    FTyped := True;
+    FShownText := mText;
+    ASetup.Description := mText;
+    ASetup.Facts.Finding := mText;
+  end;
+  Result := FTyped;
 end;
 
 function TAtlasNewIssueContent.FormWidth: Integer;
@@ -669,15 +742,15 @@ procedure TAtlasNewIssueParts.CreateRows;
 begin
   FTracker := AddBox(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueTracker), csDropDownList);
   FProject := TEdit.Create(FForm);
-  AddRow(FForm, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueProject), FProject, cRowHeight);
+  AddRow(FBody, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueProject), FProject, cRowHeight);
   // Vorlagen (#2137): erst sichtbar, wenn der Tracker welche hat.
   FTemplate := TAtlasNewIssueBox.Create(FForm);
   FTemplate.Style := csDropDownList;
-  FTemplateRow := AddRow(FForm, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueTemplate), FTemplate,
+  FTemplateRow := AddRow(FBody, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueTemplate), FTemplate,
     cRowHeight);
   Resize(FTemplateRow, 0);
   FTitle := TEdit.Create(FForm);
-  AddRow(FForm, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueSummary), FTitle, cRowHeight);
+  AddRow(FBody, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueSummary), FTitle, cRowHeight);
 end;
 
 procedure TAtlasNewIssueParts.CreateLists;
@@ -688,14 +761,14 @@ begin
   // Meilenstein und Issue-Felder (#2137): nur, wenn das Repository sie hat.
   FMilestone := TAtlasNewIssueBox.Create(FForm);
   FMilestone.Style := csDropDownList;
-  FMilestoneRow := AddRow(FForm, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueMilestone), FMilestone,
+  FMilestoneRow := AddRow(FBody, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueMilestone), FMilestone,
     cRowHeight);
   Resize(FMilestoneRow, 0);
   FFieldRows := TAtlasNewIssueFieldRows.Create(FForm);
-  FFieldRows.Top := NextTop(FForm);
+  FFieldRows.Top := NextTop(FBody);
   FFieldRows.Height := 0;
   FFieldRows.Align := alTop;
-  FFieldRows.Parent := FForm;
+  FFieldRows.Parent := FBody;
   FFieldRows.BevelOuter := bvNone;
 end;
 
@@ -703,7 +776,7 @@ procedure TAtlasNewIssueParts.CreateOptions;
 var
   mOptions: TPanel;
 begin
-  mOptions := NewRow(FForm, FForm, Scaled(cOptionsHeight));
+  mOptions := NewRow(FForm, FBody, Scaled(cOptionsHeight));
   FAssignToMe := TCheckBox.Create(FForm);
   FAssignToMe.Parent := mOptions;
   FAssignToMe.Left := Scaled(cGap + cLabelWidth);
@@ -717,19 +790,19 @@ begin
   FStartNow.Width := Scaled(cStartNowWidth);
   FStartNow.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueStartNow);
   FSimilarRow := TAtlasNewIssueSimilarRow.Create(FForm);
-  FSimilarRow.Top := NextTop(FForm);
+  FSimilarRow.Top := NextTop(FBody);
   FSimilarRow.Height := 0;
   FSimilarRow.Align := alTop;
-  FSimilarRow.Parent := FForm;
+  FSimilarRow.Parent := FBody;
   FSimilarRow.BevelOuter := bvNone;
 end;
 
 procedure TAtlasNewIssueParts.CreateStatus;
 begin
+  // Am unteren Rand: Ein längerer Text wächst nach oben und nimmt den Zeilen Platz.
   FStatus := TAtlasWrapLabel.Create(FForm);
-  FStatus.Top := NextTop(FForm);
-  FStatus.Align := alTop;
-  FStatus.Parent := FForm;
+  FStatus.Align := alBottom;
+  FStatus.Parent := FArea;
   FStatus.AlignWithMargins := True;
   FStatus.Margins.SetBounds(Scaled(cGap + cLabelWidth), Scaled(cControlTop), Scaled(cGap), Scaled(cControlTop));
   FStatus.ShowAccelChar := False;
@@ -740,7 +813,8 @@ procedure TAtlasNewIssueParts.CreateButtons;
 begin
   FButtons := TAtlasNewIssueButtons.CreateIn(Self);
   // Kein Default-Knopf: Enter in der Beschreibung ist ein Zeilenumbruch, nie ein Senden.
-  FForm.ClientHeight := FStatus.Top + Scaled(cStatusSpace) + FButtons.Height;
+  FForm.ClientHeight := FSimilarRow.Top + FSimilarRow.Height + Scaled(cStatusSpace) + FButtons.Height;
+  FBody.AutoScroll := True;
   FForm.Constraints.MinWidth := FForm.Width;
   FForm.Constraints.MinHeight := FForm.Height;
 end;
@@ -968,8 +1042,8 @@ begin
     FParts.ProjectEdit.Text := FSetup.Trackers[FParts.TrackerBox.Choice].Target.Project;
   end;
   FParts.TitleEdit.Text := FSetup.Title;
-  FParts.Content.DescriptionMemo.Text := StringReplace(FSetup.Description, #10, sLineBreak, [rfReplaceAll]);
-  FParts.Content.CodeMemo.Text := StringReplace(FSetup.Code, #10, sLineBreak, [rfReplaceAll]);
+  FParts.Content.ShowText(FSetup.Description);
+  FParts.Content.CodeMemo.Text := MemoText(FSetup.Code);
   FParts.Content.IncludeCodeBox.Checked := FSetup.IncludeCode and (Trim(FSetup.Code) <> '');
   FParts.Content.IncludeCodeBox.Enabled := Trim(FSetup.Code) <> '';
   FParts.StartNowBox.Enabled := FSetup.CanStart;
@@ -1027,10 +1101,20 @@ begin
   begin
     FParts.ProjectEdit.Text := FSetup.Trackers[mIndex].Target.Project;
   end;
+  // Zuerst Präfix und Text der gewählten Vorlage zurücknehmen, solange es sie noch gibt; selbst Geschriebenes bleibt.
+  FParts.Content.TakeTyped(FSetup);
+  ApplyTemplate(-1);
   // Vorlagen und Felder des vorigen Trackers gelten nicht mehr.
   FFields.GitHub := TAtlasNewIssueFields.Empty.GitHub;
   ShowGitHub;
+  // Erst danach: ShowGitHub schlägt aus der Liste des vorigen Trackers noch einmal vor.
+  FParts.TypeBox.DropSuggestion;
   ShowSimilar(nil);
+  // Was noch lädt, gehört zum vorigen Tracker: Seine Antwort verfällt und räumt den Stand nicht mehr auf.
+  if not FSending then
+  begin
+    FParts.StatusLabel.Caption := '';
+  end;
   FParts.Buttons.AskLock(Sender);
   Changed(Sender);
   LoadFields;
@@ -1176,8 +1260,9 @@ begin
   begin
     FParts.Resize(FParts.MilestoneRow, 0);
   end;
+  // Erst die Höhe, dann die Zeilen: ShowFields setzt sie selbst, und das Fenster wüchse nicht mit.
+  FParts.Resize(FParts.FieldRows, Integer(Length(FFields.GitHub.Fields)) * FParts.Scaled(cRowHeight));
   FParts.FieldRows.ShowFields(FFields.GitHub.Fields, cLabelWidth, cRowHeight);
-  FParts.Resize(FParts.FieldRows, FParts.FieldRows.Height);
   ShowTemplates;
   PreselectBugType;
 end;
@@ -1187,8 +1272,11 @@ var
   mNames: TArray<string>;
   mForm: TAtlasIssueForm;
   mOffset, mIndex: Integer;
+  mTyped: Boolean;
 begin
-  // „Leeres Issue“ zuerst, wenn erlaubt; sonst ist die erste Vorlage gewählt, bei einem Fehler die dafür.
+  // „Leeres Issue“ zuerst, wenn erlaubt; sonst ist die erste Vorlage gewählt, bei einem Fehler die dafür. Wer schon
+  // schreibt, wenn die Listen kommen, bleibt beim leeren Issue; muss es eine Vorlage sein, nimmt sie seinen Text auf.
+  mTyped := FParts.Content.TakeTyped(FSetup);
   mNames := nil;
   mOffset := 0;
   if FFields.GitHub.BlankAllowed then
@@ -1201,7 +1289,7 @@ begin
     mNames := mNames + [mForm.Name];
   end;
   mIndex := -mOffset;
-  if FSetup.Bug then
+  if FSetup.Bug and not (mTyped and FFields.GitHub.BlankAllowed) then
   begin
     mIndex := Max(mIndex, FSetup.Rules.BugForm(FFields.GitHub.Forms));
   end;
@@ -1224,7 +1312,7 @@ procedure TAtlasNewIssueDialog.PreselectBugType;
 begin
   if FSetup.Bug and (Trim(FParts.TypeBox.Text) = '') then
   begin
-    FParts.TypeBox.Text := FSetup.Rules.BugType(FParts.TypeBox.Values);
+    FParts.TypeBox.Suggest(FSetup.Rules.BugType(FParts.TypeBox.Values));
   end;
 end;
 
@@ -1235,6 +1323,51 @@ begin
   if Result = '' then
   begin
     Result := ASetup.Description;
+  end;
+end;
+
+/// <summary>AText hat der Benutzer geschrieben und darf im Formular AForm nicht fehlen: Steht er in keiner Antwort,
+/// kommt er ins erste mehrzeilige Feld, hinter dessen Vorgabe.</summary>
+procedure KeepText(const AForm: TAtlasIssueForm; const AText: string; var AAnswers: TAtlasIssueFormAnswers);
+var
+  mIndex, mField: Integer;
+begin
+  mField := -1;
+  for mIndex := High(AAnswers) downto 0 do
+  begin
+    if Pos(AText, AAnswers[mIndex].Text) > 0 then
+    begin
+      Exit;
+    end;
+    if AForm.Fields[mIndex].Kind = TAtlasIssueFormKind.Textarea then
+    begin
+      mField := mIndex;
+    end;
+  end;
+  if mField >= 0 then
+  begin
+    AAnswers[mField].Text := Trim(AAnswers[mField].Text + #10#10 + AText);
+  end;
+end;
+
+/// <summary>Vorbelegung der Felder von AForm aus dem Entwurf ASetup; der Codeausschnitt geht nur mit dem Häkchen in
+/// AContent mit.</summary>
+function PrefillOf(const ASetup: TAtlasNewIssueSetup; const AForm: TAtlasIssueForm;
+  AContent: TAtlasNewIssueContent): TAtlasIssueFormAnswers;
+var
+  mFacts: TAtlasIssueFormFacts;
+begin
+  mFacts := ASetup.Facts;
+  mFacts.Finding := FindingOf(ASetup);
+  mFacts.Code := '';
+  if AContent.IncludeCodeBox.Checked then
+  begin
+    mFacts.Code := ASetup.Code;
+  end;
+  Result := ASetup.Rules.Prefill(AForm, ASetup.Mappings, mFacts);
+  if AContent.Typed then
+  begin
+    KeepText(AForm, Trim(mFacts.Finding), Result);
   end;
 end;
 
@@ -1278,7 +1411,6 @@ procedure TAtlasNewIssueDialog.ApplyTemplate(AIndex: Integer);
 var
   mOld, mForm: TAtlasIssueForm;
   mTitle: string;
-  mFacts: TAtlasIssueFormFacts;
 begin
   CurrentForm(mOld);
   FFormIndex := AIndex;
@@ -1292,19 +1424,18 @@ begin
   FParts.TitleEdit.Text := FSetup.Rules.TitleOf(mForm, mTitle);
   if (mForm.IssueType <> '') and (Length(FFields.GitHub.IssueTypes) > 0) then
   begin
-    FParts.TypeBox.Text := mForm.IssueType;
+    FParts.TypeBox.Suggest(mForm.IssueType);
   end;
   // Markdown-Vorlage: ihr Text vor der Beschreibung von Atlas; Code bleibt beim Häkchen. Ohne Markdown-Vorlage
-  // vorher und nachher bleibt die Beschreibung, wie sie ist (auch Eingetipptes, wenn die Listen spät kommen).
+  // vorher und nachher bleibt die Beschreibung, wie sie ist.
   // Bei einem Fehler bringt die Vorlage die Abschnitte für die Schritte mit; dann genügt der Befund.
   if mForm.IsMarkdown then
   begin
-    FParts.Content.DescriptionMemo.Text := StringReplace(Trim(Trim(mForm.Body) + #10#10 + FindingOf(FSetup)), #10,
-      sLineBreak, [rfReplaceAll]);
+    FParts.Content.ShowText(Trim(Trim(mForm.Body) + #10#10 + FindingOf(FSetup)));
   end
   else if mOld.IsMarkdown then
   begin
-    FParts.Content.DescriptionMemo.Text := StringReplace(Trim(FSetup.Description), #10, sLineBreak, [rfReplaceAll]);
+    FParts.Content.ShowText(Trim(FSetup.Description));
   end;
   FParts.Content.ShowFormPanel((AIndex >= 0) and not mForm.IsMarkdown);
   if (AIndex < 0) or mForm.IsMarkdown then
@@ -1312,15 +1443,8 @@ begin
     Changed(nil);
     Exit;
   end;
-  mFacts := FSetup.Facts;
-  mFacts.Finding := FindingOf(FSetup);
-  mFacts.Code := '';
-  if FParts.Content.IncludeCodeBox.Checked then
-  begin
-    mFacts.Code := FSetup.Code;
-  end;
-  FParts.Content.FormPanel.ShowForm(mForm, FSetup.Rules.Prefill(mForm, FSetup.Mappings, mFacts),
-    FParts.Content.FormWidth, TemplateNote(mForm));
+  FParts.Content.FormPanel.ShowForm(mForm, PrefillOf(FSetup, mForm, FParts.Content), FParts.Content.FormWidth,
+    TemplateNote(mForm));
   Changed(nil);
 end;
 
@@ -1496,8 +1620,9 @@ end;
 
 procedure TAtlasNewIssueDialog.ShowSimilar(const AIssues: TArray<TAtlasNewIssueSimilar>);
 begin
-  FParts.SimilarRow.ShowIssues(AIssues, FParts.Scaled(cGap + cLabelWidth));
+  FParts.SimilarRow.Accept(AIssues);
   FParts.Resize(FParts.SimilarRow, FParts.SimilarRow.NeededHeight);
+  FParts.SimilarRow.Rebuild(FParts.Scaled(cGap + cLabelWidth));
 end;
 
 procedure TAtlasNewIssueDialog.ShowFields(const AFields: TAtlasNewIssueFields; ALoaded: Boolean);
