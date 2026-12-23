@@ -19,6 +19,9 @@
 /// Aufrufer die Datei ganz, ebenso eine Datei mit Unterdrückungen (lsp-ignore, /ignore): Ob eine Unterdrückung etwas
 /// bewirkt, hängt auch von den projektweiten Regeln ab (unused-suppression).
 ///
+/// Nie abgelegt wird ein Ergebnis mit rule-failed: Die Befunde der gescheiterten Regel fehlen darin, und ein Fehler, der
+/// vorübergeht, überlebte im Cache sogar den Neustart.
+///
 /// Nie im Cache (Covers): die Programme (.dpr), solange sbom.vulnerabilities an ist. Was component-known-vulnerability
 /// (#3616) dort meldet, hängt von OSV.dev und vom Datum ab und nicht vom Quelltext; ein Lauf ohne Netz hielte sonst
 /// „keine Schwachstellen“ fest, bis sich das Projekt ändert. Die Antworten merkt der Zwischenspeicher des Abgleichs.
@@ -128,7 +131,8 @@ type
     /// </summary>
     function Reuses(const ALookup: TCoreFindingsLookup; const AText: string; const ARun: TFindingsRun;
       out AResult: TCheckCacheResult): Boolean;
-    /// <summary>Nimmt das Ergebnis der Datei APath zum Stand aus ALookup auf (vor der Prüfung abgefragt).</summary>
+    /// <summary>Nimmt das Ergebnis der Datei APath zum Stand aus ALookup auf (vor der Prüfung abgefragt). Ist darin eine
+    /// Regel gescheitert (rule-failed), bleibt der bisherige Eintrag.</summary>
     procedure Store(const APath: string; const ALookup: TCoreFindingsLookup; const AFindings: TArray<TRuleFinding>;
       const AScopes: TFindingScopes);
     /// <summary>Verwirft alle Einträge.</summary>
@@ -478,11 +482,27 @@ begin
   end;
 end;
 
+/// <summary>True, wenn AFindings eine gescheiterte Regel nennt.</summary>
+function HasFailedRule(const AFindings: TArray<TRuleFinding>): Boolean;
+var
+  mFinding: TRuleFinding;
+begin
+  Result := False;
+  for mFinding in AFindings do
+  begin
+    Result := Result or SameText(mFinding.RuleId, cRuleFailedRuleId);
+  end;
+end;
+
 procedure TCoreFindingsCache.Store(const APath: string; const ALookup: TCoreFindingsLookup;
   const AFindings: TArray<TRuleFinding>; const AScopes: TFindingScopes);
 var
   mEntry: TFindingsCacheEntry;
 begin
+  if HasFailedRule(AFindings) then
+  begin
+    Exit;
+  end;
   mEntry := Default(TFindingsCacheEntry);
   mEntry.State := ALookup.State;
   mEntry.Findings := AFindings;

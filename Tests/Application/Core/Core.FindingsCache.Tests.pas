@@ -51,6 +51,10 @@ type
     /// <summary>Beim Beenden bricht der Aufbau auch zwischen zwei Ordnern ab.</summary>
     [Test]
     procedure CheckpointStopsFolders;
+    /// <summary>Ein Ergebnis mit einer gescheiterten Regel (rule-failed) kommt nicht in den Cache: Die Befunde der Regel
+    /// fehlen darin.</summary>
+    [Test]
+    procedure FailedRuleIsNotStored;
     [Test]
     procedure ReusesUnchangedEntry;
     [Test]
@@ -381,6 +385,21 @@ begin
   finally
     mInputs.Free;
   end;
+end;
+
+procedure TCoreFindingsCacheTests.FailedRuleIsNotStored;
+var
+  mCache: ICoreFindingsCache;
+  mLookup: TCoreFindingsLookup;
+begin
+  mCache := NewCache;
+  StoreUnit(mCache, [Finding('eigen'), Finding('rule-failed')]);
+  mLookup := mCache.Lookup(StateWith(''), 'U.pas', Path('U.pas'), cUnitText);
+  Assert.AreEqual<TFindingsCacheHit>(TFindingsCacheHit.None, mLookup.Hit);
+  StoreUnit(mCache, [Finding('eigen')]);
+  StoreUnit(mCache, [Finding('rule-failed')]);
+  mLookup := mCache.Lookup(StateWith(''), 'U.pas', Path('U.pas'), cUnitText);
+  Assert.AreEqual('eigen', mLookup.Findings[0].RuleId, 'das letzte vollständige Ergebnis bleibt');
 end;
 
 procedure TCoreFindingsCacheTests.FormChangedDuringCheckIsCheckedAgain;
