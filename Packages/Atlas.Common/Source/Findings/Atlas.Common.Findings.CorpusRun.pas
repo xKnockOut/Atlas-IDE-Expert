@@ -5,8 +5,13 @@
 ///   {"format": 1, "date": "…", "parallel": 4, "milliseconds": 408000, "projects": [
 ///     {"name": "jvcl", "units": 812, "milliseconds": 130000, "error": "",
 ///      "findings": [{"file": "run/JvA.pas", "line": 12, "rule": "unused-variable"}]}]}
+/// Scheiterte ein Projekt, steht statt seiner in der Ablage der letzte gute Stand (KeepFailed) mit "keptFrom", dem
+/// Datum seines Laufs: Sonst verglich der nächste Lauf mit nichts und meldete dessen Regeln als neu.
+///
 /// Compare zählt je Regel die Treffer jetzt und im Vorlauf; Regeln mit Treffern nur jetzt sind neu, nur im Vorlauf
-/// weggefallen. Sortiert nach Treffern jetzt (absteigend), dann nach Regel.</remarks>
+/// weggefallen. Dafür zählen nur Projekte, die in beiden Läufen ohne Fehler geprüft wurden: Der Vergleich soll zeigen,
+/// was sich an den Regeln geändert hat, nicht, dass ein Projekt fehlt. Die übrigen nennt SkippedProjects; ihre
+/// Treffer stehen nur in Current. Sortiert nach Treffern jetzt (absteigend), dann nach Regel.</remarks>
 unit Atlas.Common.Findings.CorpusRun;
 
 interface
@@ -24,6 +29,9 @@ type
     /// <summary>Grund, wenn Kopie oder Prüfung scheiterte; sonst ''.</summary>
     Error: string;
     Findings: TArray<TCorpusFinding>;
+    /// <summary>Nur in einer Ablage: Zeitpunkt (UTC) des früheren Laufs, aus dem der Stand stammt, weil das Projekt
+    /// seitdem scheiterte; 0 = aus diesem Lauf.</summary>
+    KeptFrom: TDateTime;
   end;
 
   /// <summary>Ergebnis eines Korpuslaufs.</summary>
@@ -39,9 +47,13 @@ type
   /// <summary>Treffer einer Regel jetzt und im Vorlauf.</summary>
   TCorpusRuleCount = record
     RuleId: string;
+    /// <summary>Alle Treffer dieses Laufs.</summary>
     Current: Integer;
+    /// <summary>Davon die in Projekten, die sich vergleichen lassen; ohne Vorlauf alle.</summary>
+    Compared: Integer;
+    /// <summary>Treffer des Vorlaufs in denselben Projekten.</summary>
     Before: Integer;
-    /// <summary>Current - Before.</summary>
+    /// <summary>Compared - Before.</summary>
     function Delta: Integer;
   end;
 
@@ -49,10 +61,15 @@ type
   TCorpusComparison = record
     HasPrevious: Boolean;
     Rules: TArray<TCorpusRuleCount>;
-    /// <summary>Regeln mit Treffern nur in diesem Lauf (nur mit Vorlauf).</summary>
+    /// <summary>Regeln mit Treffern nur in diesem Lauf (nur mit Vorlauf, nur verglichene Projekte).</summary>
     NewRules: TArray<string>;
-    /// <summary>Regeln mit Treffern nur im Vorlauf.</summary>
+    /// <summary>Regeln mit Treffern nur im Vorlauf (nur verglichene Projekte).</summary>
     DroppedRules: TArray<string>;
+    /// <summary>Projekte, die in einem der beiden Läufe fehlen oder scheiterten und deshalb nicht zählen.</summary>
+    SkippedProjects: TArray<string>;
+    /// <summary>Verglichene Projekte, deren Stand im Vorlauf aus einem früheren stammt, je "Name (yyyy-mm-dd)".
+    /// </summary>
+    OlderProjects: TArray<string>;
   end;
 
   TCorpusRuns = class
@@ -63,8 +80,12 @@ type
     class function Json(const ARun: TCorpusRun): string; static;
     /// <summary>Lauf aus AJson; False bei anderem Inhalt oder Format.</summary>
     class function Parse(const AJson: string; out ARun: TCorpusRun): Boolean; static;
-    /// <summary>Vergleich je Regel; mit AHasPrevious = False zählt APrevious nicht.</summary>
+    /// <summary>Vergleich je Regel über die Projekte, die in beiden Läufen ohne Fehler sind; mit AHasPrevious = False
+    /// zählt APrevious nicht.</summary>
     class function Compare(const ARun, APrevious: TCorpusRun; AHasPrevious: Boolean): TCorpusComparison; static;
+    /// <summary>ARun für die Ablage: Statt jedes gescheiterten Projekts der letzte gute Stand aus der bisherigen Ablage
+    /// AStored, mit KeptFrom; ohne einen bleibt der Fehler.</summary>
+    class function KeepFailed(const ARun, AStored: TCorpusRun): TCorpusRun; static;
     /// <summary>Befunde aller Projekte in ihrer Reihenfolge.</summary>
     class function Findings(const ARun: TCorpusRun): TArray<TCorpusFinding>; static;
     /// <summary>Geprüfte Dateien aller Projekte.</summary>
@@ -82,7 +103,7 @@ uses
 
 function TCorpusRuleCount.Delta: Integer;
 begin
-  Result := Current - Before;
+  Result := Compared - Before;
 end;
 
 function FindingJson(const AFinding: TCorpusFinding): TJSONObject;
@@ -103,6 +124,10 @@ begin
   TJsonBuild.AddNumber(Result, 'units', AProject.Units);
   TJsonBuild.AddNumber(Result, 'milliseconds', AProject.Milliseconds);
   TJsonBuild.AddText(Result, 'error', AProject.Error);
+  if AProject.KeptFrom <> 0 then
+  begin
+    TJsonBuild.AddText(Result, 'keptFrom', TJsonBuild.IsoTime(AProject.KeptFrom));
+  end;
   mItems := TJSONArray.Create;
   Result.AddPair('findings', mItems);
   for mFinding in AProject.Findings do
@@ -121,6 +146,7 @@ begin
   Result.Units := TJsonRead.IntOr(AObject, 'units', 0);
   Result.Milliseconds := TJsonRead.Int64Or(AObject, 'milliseconds', 0);
   Result.Error := TJsonRead.Text(AObject, 'error');
+  Result.KeptFrom := TJsonRead.IsoTime(AObject, 'keptFrom', True);
   mFinding.Project := Result.Name;
   for mItem in TJsonRead.Objects(AObject, 'findings') do
   begin
@@ -131,19 +157,39 @@ begin
   end;
 end;
 
-/// <summary>Treffer je Regel (Name wie im Befund).</summary>
-procedure CountInto(ACounts: TDictionary<string, Integer>; const ARun: TCorpusRun);
+/// <summary>Projekte von ARun ohne Fehler, je Name (klein) die Stelle in ARun.Projects.</summary>
+function CheckedProjects(const ARun: TCorpusRun): TDictionary<string, Integer>;
+var
+  mIndex: Integer;
+begin
+  Result := TDictionary<string, Integer>.Create;
+  for mIndex := 0 to High(ARun.Projects) do
+  begin
+    if ARun.Projects[mIndex].Error = '' then
+    begin
+      Result.AddOrSetValue(LowerCase(ARun.Projects[mIndex].Name), mIndex);
+    end;
+  end;
+end;
+
+/// <summary>Zählt je Befund in AFindings ACurrent, ACompared und ABefore zu seiner Regel (Name wie im Befund).</summary>
+procedure CountInto(ACounts: TDictionary<string, TCorpusRuleCount>; const AFindings: TArray<TCorpusFinding>;
+  ACurrent, ACompared, ABefore: Integer);
 var
   mFinding: TCorpusFinding;
-  mCount: Integer;
+  mCount: TCorpusRuleCount;
 begin
-  for mFinding in TCorpusRuns.Findings(ARun) do
+  for mFinding in AFindings do
   begin
     if not ACounts.TryGetValue(mFinding.RuleId, mCount) then
     begin
-      mCount := 0;
+      mCount := Default(TCorpusRuleCount);
+      mCount.RuleId := mFinding.RuleId;
     end;
-    ACounts.AddOrSetValue(mFinding.RuleId, mCount + 1);
+    Inc(mCount.Current, ACurrent);
+    Inc(mCount.Compared, ACompared);
+    Inc(mCount.Before, ABefore);
+    ACounts.AddOrSetValue(mFinding.RuleId, mCount);
   end;
 end;
 
@@ -156,34 +202,93 @@ begin
   end;
 end;
 
-/// <summary>Zeilen je Regel aus den Zählungen jetzt und vorher.</summary>
-function RuleCounts(ACurrent, ABefore: TDictionary<string, Integer>): TArray<TCorpusRuleCount>;
+/// <summary>Kennen beide Läufe das Projekt AName ohne Fehler?</summary>
+function IsShared(ANow, ABefore: TDictionary<string, Integer>; const AName: string): Boolean;
+begin
+  Result := ANow.ContainsKey(LowerCase(AName)) and ABefore.ContainsKey(LowerCase(AName));
+end;
+
+/// <summary>Zählt die Projekte beider Läufe in ACounts, den Vorlauf nur, soweit er sich vergleichen lässt.</summary>
+procedure CountRuns(ACounts: TDictionary<string, TCorpusRuleCount>; const ARun, APrevious: TCorpusRun;
+  ANow, ABefore: TDictionary<string, Integer>);
 var
-  mRule: string;
-  mCount: TCorpusRuleCount;
+  mProject: TCorpusProjectRun;
+begin
+  for mProject in ARun.Projects do
+  begin
+    CountInto(ACounts, mProject.Findings, 1, Ord(IsShared(ANow, ABefore, mProject.Name)), 0);
+  end;
+  for mProject in APrevious.Projects do
+  begin
+    if IsShared(ANow, ABefore, mProject.Name) then
+    begin
+      CountInto(ACounts, mProject.Findings, 0, 0, 1);
+    end;
+  end;
+end;
+
+/// <summary>Projekte beider Läufe, die sich nicht vergleichen lassen, jedes einmal.</summary>
+function SkippedProjects(const ARun, APrevious: TCorpusRun; ANow, ABefore: TDictionary<string, Integer>):
+  TArray<string>;
+var
+  mProject: TCorpusProjectRun;
+  mSeen: TDictionary<string, Boolean>;
 begin
   Result := nil;
-  for mRule in ACurrent.Keys do
-  begin
-    mCount.RuleId := mRule;
-    mCount.Current := ACurrent[mRule];
-    if not ABefore.TryGetValue(mRule, mCount.Before) then
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    for mProject in ARun.Projects + APrevious.Projects do
     begin
-      mCount.Before := 0;
+      if not IsShared(ANow, ABefore, mProject.Name) and not mSeen.ContainsKey(LowerCase(mProject.Name)) then
+      begin
+        mSeen.Add(LowerCase(mProject.Name), True);
+        Result := Result + [mProject.Name];
+      end;
     end;
-    Result := Result + [mCount];
+  finally
+    mSeen.Free;
   end;
-  for mRule in ABefore.Keys do
+end;
+
+/// <summary>Verglichene Projekte mit einem Stand aus einem Lauf vor APrevious, je "Name (yyyy-mm-dd)".</summary>
+function OlderProjects(const APrevious: TCorpusRun; ANow: TDictionary<string, Integer>): TArray<string>;
+var
+  mProject: TCorpusProjectRun;
+begin
+  Result := nil;
+  for mProject in APrevious.Projects do
   begin
-    if not ACurrent.ContainsKey(mRule) then
+    if (mProject.KeptFrom <> 0) and ANow.ContainsKey(LowerCase(mProject.Name)) then
     begin
-      mCount.RuleId := mRule;
-      mCount.Current := 0;
-      mCount.Before := ABefore[mRule];
-      Result := Result + [mCount];
+      Result := Result + [Format('%s (%s)', [mProject.Name, FormatDateTime('yyyy-mm-dd', mProject.KeptFrom)])];
     end;
   end;
+end;
+
+/// <summary>Zeilen je Regel, sortiert.</summary>
+function RuleCounts(ACounts: TDictionary<string, TCorpusRuleCount>): TArray<TCorpusRuleCount>;
+begin
+  Result := ACounts.Values.ToArray;
   TArray.Sort<TCorpusRuleCount>(Result, TComparer<TCorpusRuleCount>.Construct(CompareCounts));
+end;
+
+/// <summary>Regeln aus AComparison.Rules, die nur in einem der Läufe Treffer haben, nach NewRules und DroppedRules.
+/// </summary>
+procedure AddChangedRules(var AComparison: TCorpusComparison);
+var
+  mCount: TCorpusRuleCount;
+begin
+  for mCount in AComparison.Rules do
+  begin
+    if (mCount.Compared > 0) and (mCount.Before = 0) then
+    begin
+      AComparison.NewRules := AComparison.NewRules + [mCount.RuleId];
+    end
+    else if (mCount.Compared = 0) and (mCount.Before > 0) then
+    begin
+      AComparison.DroppedRules := AComparison.DroppedRules + [mCount.RuleId];
+    end;
+  end;
 end;
 
 { TCorpusRuns }
@@ -235,34 +340,60 @@ end;
 
 class function TCorpusRuns.Compare(const ARun, APrevious: TCorpusRun; AHasPrevious: Boolean): TCorpusComparison;
 var
-  mCurrent, mBefore: TDictionary<string, Integer>;
-  mCount: TCorpusRuleCount;
+  mCounts: TDictionary<string, TCorpusRuleCount>;
+  mNow, mBefore: TDictionary<string, Integer>;
 begin
   Result := Default(TCorpusComparison);
   Result.HasPrevious := AHasPrevious;
-  mCurrent := TDictionary<string, Integer>.Create;
-  mBefore := TDictionary<string, Integer>.Create;
+  mCounts := TDictionary<string, TCorpusRuleCount>.Create;
+  mNow := CheckedProjects(ARun);
+  mBefore := CheckedProjects(APrevious);
   try
-    CountInto(mCurrent, ARun);
     if AHasPrevious then
     begin
-      CountInto(mBefore, APrevious);
+      CountRuns(mCounts, ARun, APrevious, mNow, mBefore);
+      Result.SkippedProjects := SkippedProjects(ARun, APrevious, mNow, mBefore);
+      Result.OlderProjects := OlderProjects(APrevious, mNow);
+    end
+    else
+    begin
+      CountInto(mCounts, Findings(ARun), 1, 1, 0);
     end;
-    Result.Rules := RuleCounts(mCurrent, mBefore);
+    Result.Rules := RuleCounts(mCounts);
   finally
     mBefore.Free;
-    mCurrent.Free;
+    mNow.Free;
+    mCounts.Free;
   end;
-  for mCount in Result.Rules do
+  if AHasPrevious then
   begin
-    if AHasPrevious and (mCount.Before = 0) then
+    AddChangedRules(Result);
+  end;
+end;
+
+class function TCorpusRuns.KeepFailed(const ARun, AStored: TCorpusRun): TCorpusRun;
+var
+  mGood: TDictionary<string, Integer>;
+  mIndex, mStored: Integer;
+begin
+  Result := ARun;
+  Result.Projects := Copy(ARun.Projects);
+  mGood := CheckedProjects(AStored);
+  try
+    for mIndex := 0 to High(Result.Projects) do
     begin
-      Result.NewRules := Result.NewRules + [mCount.RuleId];
-    end
-    else if mCount.Current = 0 then
-    begin
-      Result.DroppedRules := Result.DroppedRules + [mCount.RuleId];
+      if (Result.Projects[mIndex].Error <> '') and
+        mGood.TryGetValue(LowerCase(Result.Projects[mIndex].Name), mStored) then
+      begin
+        Result.Projects[mIndex] := AStored.Projects[mStored];
+        if Result.Projects[mIndex].KeptFrom = 0 then
+        begin
+          Result.Projects[mIndex].KeptFrom := AStored.Date;
+        end;
+      end;
     end;
+  finally
+    mGood.Free;
   end;
 end;
 

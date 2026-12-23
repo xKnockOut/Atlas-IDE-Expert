@@ -18,7 +18,9 @@
 /// Ein Lauf dauert bis zu Stunden, deshalb verwirft ein einzelner Fehler ihn nicht: Eine Ausnahme bei einem Projekt
 /// steht dort als Grund, die anderen laufen weiter. Warum die Stichprobe in der Bewertungsdatei fehlt (in Excel offen,
 /// nicht deutbare Zeilen), steht im Bericht.
-/// Die Ablage ersetzt der Lauf zuletzt: Scheitert der Bericht, vergleicht der nächste wieder mit dem Vorlauf.
+/// Die Ablage ersetzt der Lauf zuletzt: Scheitert der Bericht, vergleicht der nächste wieder mit dem Vorlauf. Für ein
+/// gescheitertes Projekt übernimmt sie den letzten guten Stand (TCorpusRuns.KeepFailed), damit der nächste Lauf einen
+/// Vergleich hat.
 /// </remarks>
 unit Core.Linter.Corpus;
 
@@ -504,13 +506,18 @@ begin
   end;
 end;
 
-/// <summary>Ersetzt die Ablage AFileName durch ARun; False mit Meldung, wenn das nicht geht.</summary>
+/// <summary>Ersetzt die Ablage AFileName durch ARun, für gescheiterte Projekte mit dem Stand aus der bisherigen Ablage;
+/// False mit Meldung, wenn das nicht geht.</summary>
 function SaveRun(const AFileName: string; const ARun: TCorpusRun): Boolean;
 var
-  mFileName, mJson, mError: string;
+  mFileName, mStoredText, mJson, mError: string;
+  mStored: TCorpusRun;
 begin
   mFileName := AFileName;
-  mJson := TCorpusRuns.Json(ARun);
+  // Die Ablage, nicht der Vorlauf aus --compare: Der kann älter sein. Ohne lesbare Ablage bleibt mStored leer.
+  TLinterFiles.ReadText(AFileName, mStoredText);
+  TCorpusRuns.Parse(mStoredText, mStored);
+  mJson := TCorpusRuns.Json(TCorpusRuns.KeepFailed(ARun, mStored));
   mError := WriteError(
     procedure
     begin

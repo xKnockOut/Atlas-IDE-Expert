@@ -1,5 +1,6 @@
 ﻿/// <summary>Textausgabe eines Korpuslaufs (#3857): Zusammenfassung, Zeit je Projekt, Tabelle je Regel mit Vorlauf und
-/// Stichprobe, neue und weggefallene Regeln, Fehlalarm-Spitzen und offene Bewertungen.</summary>
+/// Stichprobe, neue und weggefallene Regeln, nicht verglichene Projekte, Fehlalarm-Spitzen und offene Bewertungen.
+/// </summary>
 unit Atlas.Common.Findings.CorpusReport;
 
 interface
@@ -41,7 +42,7 @@ uses
 
 type
   TCorpusReportText = (Summary, ProjectLine, ProjectError, Rule, Current, Before, Change, Sample, SampleWrong,
-    SampleRight, Changes, NoPrevious, Peaks, Ratings, RatingsFailed);
+    SampleRight, Changes, Skipped, Older, NoPrevious, Peaks, Ratings, RatingsFailed);
 
 {$SCOPEDENUMS OFF}
 
@@ -58,6 +59,9 @@ const
     (De: '%d von %d falsch'; En: '%d of %d false'),
     (De: '%d von %d echt'; En: '%d of %d true'),
     (De: 'Neu in diesem Lauf: %d Regeln%s · Wegfall: %d%s'; En: 'New in this run: %d rules%s · dropped: %d%s'),
+    (De: 'Nicht verglichen (nicht in beiden Läufen geprüft): %s'; En: 'Not compared (not checked in both runs): %s'),
+    (De: 'Mit einem älteren Lauf verglichen (im letzten gescheitert): %s';
+    En: 'Compared with an older run (failed in the last one): %s'),
     (De: 'Kein Vorlauf zum Vergleich'; En: 'No previous run to compare with'),
     (De: 'Fehlalarm-Spitzen: %s'; En: 'False alarm peaks: %s'),
     (De: 'Bewertungen: %d offen → %s'; En: 'Ratings: %d open → %s'),
@@ -160,6 +164,16 @@ begin
   end;
 end;
 
+/// <summary>Zeile AText mit ANames; '' ohne Namen.</summary>
+function ProjectListText(AText: TCorpusReportText; const ANames: TArray<string>): string;
+begin
+  Result := '';
+  if ANames <> nil then
+  begin
+    Result := cTexts[AText].Fmt([string.Join(', ', ANames)]) + sLineBreak;
+  end;
+end;
+
 function ChangesText(const AComparison: TCorpusComparison): string;
 begin
   if not AComparison.HasPrevious then
@@ -167,7 +181,9 @@ begin
     Exit(cTexts[TCorpusReportText.NoPrevious].Text + sLineBreak);
   end;
   Result := cTexts[TCorpusReportText.Changes].Fmt([Length(AComparison.NewRules), NamesText(AComparison.NewRules),
-    Length(AComparison.DroppedRules), NamesText(AComparison.DroppedRules)]) + sLineBreak;
+    Length(AComparison.DroppedRules), NamesText(AComparison.DroppedRules)]) + sLineBreak +
+    ProjectListText(TCorpusReportText.Skipped, AComparison.SkippedProjects) +
+    ProjectListText(TCorpusReportText.Older, AComparison.OlderProjects);
 end;
 
 function PeaksText(const APeaks: TArray<TCorpusPeak>): string;

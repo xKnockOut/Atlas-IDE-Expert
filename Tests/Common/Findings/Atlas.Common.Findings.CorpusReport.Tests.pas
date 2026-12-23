@@ -30,6 +30,9 @@ type
     /// <summary>Neue und weggefallene Regeln, Fehlalarm-Spitzen und offene Bewertungen mit Datei.</summary>
     [Test]
     procedure TextNamesChangesPeaksAndOpenRatings;
+    /// <summary>Nicht verglichene Projekte und solche mit älterem Stand; ohne sie keine Zeile dazu.</summary>
+    [Test]
+    procedure TextNamesProjectsNotCompared;
     /// <summary>Warum die neue Stichprobe nicht in der Bewertungsdatei steht; ohne Fehler kein Hinweis.</summary>
     [Test]
     procedure TextNamesUnsavedSample;
@@ -51,6 +54,7 @@ function Count(const ARule: string; ACurrent, ABefore: Integer): TCorpusRuleCoun
 begin
   Result.RuleId := ARule;
   Result.Current := ACurrent;
+  Result.Compared := ACurrent;
   Result.Before := ABefore;
 end;
 
@@ -146,6 +150,20 @@ begin
   Assert.IsTrue(mText.Contains('jvcl (31)'), mText);
   Assert.IsTrue(mText.Contains('14'), mText);
   Assert.IsTrue(mText.Contains('korpus/bewertungen.csv'), mText);
+end;
+
+procedure TCorpusReportTests.TextNamesProjectsNotCompared;
+var
+  mInput: TCorpusReportInput;
+begin
+  mInput := SampleInput;
+  Assert.IsFalse(TCorpusReport.Text(mInput).Contains('verglichen'), TCorpusReport.Text(mInput));
+  mInput.Comparison.SkippedProjects := ['Indy', 'neu'];
+  mInput.Comparison.OlderProjects := ['jvcl (2026-12-01)'];
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('Nicht verglichen (nicht in beiden Läufen geprüft): Indy, neu'),
+    TCorpusReport.Text(mInput));
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('(im letzten gescheitert): jvcl (2026-12-01)'),
+    TCorpusReport.Text(mInput));
 end;
 
 procedure TCorpusReportTests.TextNamesUnsavedSample;

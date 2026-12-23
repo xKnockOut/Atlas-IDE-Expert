@@ -27,6 +27,8 @@ type
     function Host: TCorpusHost;
     /// <summary>Host, dessen Prüfung bei Zielen mit der Endung AEnding eine Ausnahme auslöst.</summary>
     function HostFailingAt(const AEnding: string): TCorpusHost;
+    /// <summary>Host, der im Projekt "eigen" die Regel cOwnRule statt FRule meldet.</summary>
+    function HostWithOwnRule: TCorpusHost;
     /// <summary>--run-corpus mit FList, --output FOutput und AArgs über Host; liefert den Exit-Code.</summary>
     function Run(const AArgs: TArray<string>): Integer;
     /// <summary>Wie Run, aber über AHost.</summary>
@@ -110,6 +112,10 @@ type
     /// Nummern.</summary>
     [Test]
     procedure UnclearRatingLinesStopWriting;
+    /// <summary>Ein gescheitertes Projekt lässt keine Regeln wegfallen, und wenn es wieder klappt, sind sie nicht neu.
+    /// </summary>
+    [Test]
+    procedure FailedProjectIsNotCompared;
     /// <summary>Scheitert der Bericht, bleibt die Ablage des letzten Laufs: Der Vergleich lässt sich nachholen.
     /// </summary>
     [Test]
@@ -132,6 +138,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
+  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Corpus,
   Atlas.Common.Findings.CorpusRun,
   Atlas.Common.Findings.Output,
@@ -158,6 +165,7 @@ const
   cList = '{"parallel": 2, "samplePerRule": 2, "projects": [' +
     '{"name": "eigen", "folder": "Eigen"},' +
     '{"name": "Indy", "repo": "IndySockets/Indy", "dproj": "Lib/Indy.dproj"}]}';
+  cOwnRule = 'own-rule';
 
 function TSilentRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
   ATimeoutMs: Cardinal): TAtlasVcsRunResult;
@@ -241,6 +249,23 @@ begin
         raise EInOutError.Create('gesperrt');
       end;
       Result := mCheck(ATarget, AJson, AError);
+    end;
+end;
+
+function TLinterCorpusTests.HostWithOwnRule: TCorpusHost;
+var
+  mCheck: TCorpusCheck;
+begin
+  Result := Host;
+  mCheck := Result.Check;
+  Result.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      Result := mCheck(ATarget, AJson, AError);
+      if ATarget.EndsWith('Eigen') then
+      begin
+        AJson := AJson.Replace(FRule, cOwnRule);
+      end;
     end;
 end;
 
@@ -595,12 +620,15 @@ procedure TLinterCorpusTests.SampleKeepsEncodingOfRatings;
 const
   cRated = 'Regel-ID;Datei;Zeile;Bewertung;Datum;Grund'#13#10'r;x/A.pas;5;falsch;2026-12-22;schön'#13#10;
 var
+  mAnsi: TFileFormat;
   mText: string;
 begin
-  TFile.WriteAllBytes(RatingsFile, TEncoding.GetEncoding(1252).GetBytes(cRated));
+  mAnsi := TFileFormat.Create(TFileEncodingKind.Ansi1252, TLineBreakStyle.CRLF);
+  TFile.WriteAllBytes(RatingsFile, TFileEncoding.Encode(cRated, mAnsi));
   FPath := 'Müll.pas';
   Run([]);
-  mText := TEncoding.GetEncoding(1252).GetString(TFile.ReadAllBytes(RatingsFile));
+  mText := TFileEncoding.Decode(TFile.ReadAllBytes(RatingsFile), mAnsi);
+  Assert.IsTrue(mAnsi.Encoding = TFileEncodingKind.Ansi1252, 'Kodierung');
   Assert.IsTrue(mText.StartsWith(cRated + 'unused-variable;eigen/Müll.pas;5;offen;'), mText);
 end;
 
@@ -616,6 +644,20 @@ begin
   Assert.IsTrue(OutputText.Contains('3, 5'), OutputText);
   Assert.IsTrue(OutputText.Contains('Die neue Stichprobe fehlt'), OutputText);
   Assert.IsTrue(OutputText.Contains('1 von 1 falsch'), 'lesbare Bewertungen zählen: ' + OutputText);
+end;
+
+procedure TLinterCorpusTests.FailedProjectIsNotCompared;
+begin
+  RunWith(HostWithOwnRule, []);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFindings), RunWith(HostFailingAt('Eigen'), []));
+  Assert.IsTrue(OutputText.Contains('Wegfall: 0'), OutputText);
+  Assert.IsTrue(OutputText.Contains('Nicht verglichen'), OutputText);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), RunWith(HostWithOwnRule, []));
+  Assert.IsTrue(OutputText.Contains('Neu in diesem Lauf: 0 Regeln'), OutputText);
+  Assert.IsFalse(OutputText.Contains('Nicht verglichen'), 'mit dem letzten guten Stand: ' + OutputText);
+  Assert.IsTrue(OutputText.Contains('Mit einem älteren Lauf verglichen'), OutputText);
+  RunWith(HostWithOwnRule, []);
+  Assert.IsFalse(OutputText.Contains('Mit einem älteren Lauf verglichen'), OutputText);
 end;
 
 procedure TLinterCorpusTests.FailedReportKeepsLastRun;
