@@ -12932,6 +12932,26 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2587"
     },
+    "VcsCheckChangesBeforeCommit": {
+      "type": "boolean",
+      "default": false,
+      "description": "Änderungen mit Atlas prüfen, sobald der Commit-Dialog der IDE aufgeht, einmal je Dialog. Das Statusfeld „Änderungen prüfen“ nennt das Ergebnis, bei Befunden kommt zusätzlich ein Hinweis mit „Anzeigen“. Der Commit wartet nie darauf und wird nie verhindert. Der Befehl „Änderungen prüfen“ geht unabhängig davon.",
+      "x-key": "vcs.checkChanges.beforeCommit",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2585"
+    },
+    "VcsCheckChangesChangedLinesOnly": {
+      "type": "boolean",
+      "default": false,
+      "description": "„Änderungen prüfen“ meldet nur Befunde in geänderten Zeilen statt in den ganzen geänderten Dateien. Neue Dateien zählen ganz, fehlende Begleitänderungen (`coChange`) immer.",
+      "x-key": "vcs.checkChanges.changedLinesOnly",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2585"
+    },
     "VcsCommitSplit": {
       "type": "boolean",
       "default": false,
