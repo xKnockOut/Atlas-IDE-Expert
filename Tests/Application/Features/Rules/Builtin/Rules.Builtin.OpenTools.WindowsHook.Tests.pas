@@ -649,20 +649,20 @@ end;
 
 procedure TWindowsHookUnsafeRuleTests.WindowsCallsDoNotThrow;
 
-  function Call(const ACall: string; const ARest: string = ''): string;
+  function Call(const ACall, ARest: string): string;
   begin
     Result := Found(KeyUnit('  if (ACode = HC_ACTION) and (GetKeyState(VK_CONTROL) < 0) then'#10'    ' + ACall +
       ';'#10 + cNextHook, ARest));
   end;
 
 begin
-  Assert.AreEqual('', Call('PostMessage(GWnd, WM_USER, AWParam, ALParam)'));
-  Assert.AreEqual('', Call('Winapi.Windows.PostMessage(GWnd, WM_USER, AWParam, ALParam)'), 'mit Unit');
+  Assert.AreEqual('', Call('PostMessage(GWnd, WM_USER, AWParam, ALParam)', ''));
+  Assert.AreEqual('', Call('Winapi.Windows.PostMessage(GWnd, WM_USER, AWParam, ALParam)', ''), 'mit Unit');
   Assert.AreEqual('', Found(KeyUnit('  GPressed := GetKeyState(VK_CONTROL) < 0;'#10 + cNextHook, '')),
     'nur Zuweisungen');
   // SendMessage läuft im Empfänger, meist im selben Thread; andere Ziele heißen nur gleich.
-  Assert.Contains(Call('SendMessage(GWnd, WM_USER, AWParam, ALParam)'), 'ruft „SendMessage“');
-  Assert.Contains(Call('GQueue.PostMessage(1)'), 'ruft „GQueue.PostMessage“');
+  Assert.Contains(Call('SendMessage(GWnd, WM_USER, AWParam, ALParam)', ''), 'ruft „SendMessage“');
+  Assert.Contains(Call('GQueue.PostMessage(1)', ''), 'ruft „GQueue.PostMessage“');
   Assert.Contains(Call('SetEvent(1)', 'procedure SetEvent(AValue: Integer);'#10'begin'#10'  Zaehlen;'#10'end;'#10),
     'ruft „SetEvent“', 'eigene Routine');
 end;
