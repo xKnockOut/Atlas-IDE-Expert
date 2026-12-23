@@ -29,6 +29,7 @@ type
     FLogCalls: Integer;
     FTimeouts: TArray<Cardinal>;
     FShallow: Boolean;
+    FMergedBranch: Integer;
     FLogOutcome: TTextHistoryRunOutcome;
     FBytesOutcome: TTextHistoryRunOutcome;
     FBytesCalls: Integer;
@@ -50,6 +51,9 @@ type
       out AText: string): TTextHistoryRunOutcome;
     /// <summary>Zugang für TTextHistoryScan mit einem Zeitlimit von 30 Sekunden je Aufruf.</summary>
     function Host: TTextHistoryHost;
+    /// <summary>HEAD ist ein Merge (cMerge): Die ersten so vielen Commits gehören dem einen Zweig, die übrigen dem
+    /// anderen; 0 = gerader Verlauf, HEAD ist der erste Commit.</summary>
+    property MergedBranch: Integer read FMergedBranch write FMergedBranch;
     property StepMs: Integer read FStepMs write FStepMs;
     /// <summary>Dauer je Commit in Mikrosekunden.</summary>
     property CommitUs: Integer read FCommitUs write FCommitUs;
@@ -99,6 +103,9 @@ type
     /// <summary>Fortsetzen nach der Zeitgrenze liefert zusammen dieselben Treffer wie ein Lauf ohne Grenze.</summary>
     [Test]
     procedure ContinuesAfterTimeLimit;
+    /// <summary>Ist HEAD ein Merge, fehlt er in der Liste: Fortgesetzt wird trotzdem über beide Zweige.</summary>
+    [Test]
+    procedure ContinuesBehindMerge;
     /// <summary>Ein begonnenes Stück darf das Zeitlimit des Prozesses nutzen: Seine Arbeit geht nicht am Rest der
     /// Zeitgrenze verloren.</summary>
     [Test]
@@ -173,6 +180,10 @@ uses
   System.SysUtils,
   System.StrUtils;
 
+const
+  /// <summary>Kennung des Merges an der Spitze.</summary>
+  cMerge = 'bead0001';
+
 function Query: TTextHistoryQuery;
 begin
   Result := Default(TTextHistoryQuery);
@@ -197,10 +208,15 @@ end;
 
 function TTextScanFakeGit.RevisionList(const AArguments: TArray<string>): string;
 var
-  mIndex: Integer;
+  mIndex, mLast: Integer;
 begin
   Result := '';
-  for mIndex := 0 to FTotal - 1 do
+  mLast := FTotal - 1;
+  if (FMergedBranch > 0) and (AArguments[High(AArguments)] = CommitId(0)) then
+  begin
+    mLast := FMergedBranch - 1;
+  end;
+  for mIndex := 0 to mLast do
   begin
     Result := Result + CommitId(mIndex) + #10;
   end;
@@ -282,6 +298,10 @@ begin
   else if AArguments[0] = 'rev-list' then
   begin
     AText := RevisionList(AArguments);
+  end
+  else if MatchStr('--verify', AArguments) then
+  begin
+    AText := IfThen(FMergedBranch > 0, cMerge, CommitId(0)) + #10;
   end
   else if AArguments[0] = 'rev-parse' then
   begin
@@ -454,6 +474,27 @@ begin
   until mResult.Stop = TTextHistoryStop.None;
   Assert.AreEqual('0 70 140 210 280 ', mFound);
   Assert.AreEqual(300, mResult.Checked);
+end;
+
+procedure TTextHistoryScanTests.ContinuesBehindMerge;
+var
+  mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(40, 10);
+  FGit.MergedBranch := 15;
+  mQuery := Query;
+  mQuery.Limit := 2;
+  mResult := Scan(mQuery);
+  Assert.AreEqual(cMerge, mResult.Start);
+  Assert.AreEqual(11, mResult.Checked);
+  mQuery.Start := mResult.Start;
+  mQuery.Skip := mResult.Checked;
+  mResult := Scan(mQuery);
+  Assert.AreEqual(2, Integer(Length(mResult.Commits)));
+  Assert.AreEqual('Commit 20', mResult.Commits[0].Summary, 'auch der andere Zweig');
+  Assert.AreEqual(40, mResult.Total);
+  Assert.AreEqual(cMerge, mResult.Start);
 end;
 
 procedure TTextHistoryScanTests.StartedPartHasProcessTimeout;

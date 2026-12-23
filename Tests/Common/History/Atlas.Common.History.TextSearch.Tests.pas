@@ -97,6 +97,10 @@ type
     /// </summary>
     [Test]
     procedure RegexWithoutOccurrenceIsLeftOut;
+    /// <summary>Vergleicht git Bytes, endet für es ein Wort vor einem Umlaut: „pr“ in „prüft“ ist kein
+    /// Treffer.</summary>
+    [Test]
+    procedure WordBesideUmlautIsLeftOut;
     [Test]
     procedure NamesOnlyAreUncounted;
     /// <summary>Den alten Namen trägt später eine andere Unit: Ihre Vorkommen gehören nicht zur Suche.</summary>
@@ -421,6 +425,9 @@ end;
 procedure TTextHistoryTests.WordArgumentsEscapeTheName;
 begin
   Assert.AreEqual('--pickaxe-regex|-S\bTBox\.Wert\b', Joined(TTextHistory.WordArguments('TBox.Wert')));
+  // Vergleicht git Bytes, ist neben einem Umlaut nie eine Wortgrenze.
+  Assert.AreEqual('--pickaxe-regex|-SÄnderung\b', Joined(TTextHistory.WordArguments('Änderung')));
+  Assert.AreEqual('--pickaxe-regex|-S\bMaß', Joined(TTextHistory.WordArguments('Maß')));
 end;
 
 procedure TTextHistoryTests.ChangedLineArgumentsEscapeTheName;
@@ -514,6 +521,16 @@ var
 begin
   mCommits := TTextHistory.Evaluate([LineCommit('c1', 'x', FileHeader('A.pas') + '@@ -0,0 +1 @@'#10'+Foo;'),
     LineCommit('c2', 'y', FileHeader('A.pas') + '@@ -0,0 +1 @@'#10'+Foo')], Query('[^;]$', TTextHistoryMode.Regex, ''));
+  Assert.AreEqual(1, Integer(Length(mCommits)));
+  Assert.AreEqual('c2', mCommits[0].Revision);
+end;
+
+procedure TTextHistoryTests.WordBesideUmlautIsLeftOut;
+var
+  mCommits: TArray<TTextHistoryCommit>;
+begin
+  mCommits := TTextHistory.Evaluate([LineCommit('c1', 'x', FileHeader('A.pas') + '@@ -0,0 +1 @@'#10'+// prüft'),
+    LineCommit('c2', 'y', FileHeader('A.pas') + '@@ -0,0 +1 @@'#10'+// pr')], Query('pr', TTextHistoryMode.Word, ''));
   Assert.AreEqual(1, Integer(Length(mCommits)));
   Assert.AreEqual('c2', mCommits[0].Revision);
 end;

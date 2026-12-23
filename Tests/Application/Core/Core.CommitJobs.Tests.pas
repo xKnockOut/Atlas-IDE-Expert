@@ -66,6 +66,12 @@ type
     /// <summary>Beim Freigeben enden die Rechnungen, bevor es weitergeht.</summary>
     [Test]
     procedure ReleaseWaitsForTheWork;
+    /// <summary>Abbrechen erreicht auch einen Aufruf von git, der gerade läuft.</summary>
+    [Test]
+    procedure CancelEndsTheRunningCall;
+    /// <summary>Beim Freigeben wartet niemand das Zeitlimit eines solchen Aufrufs ab.</summary>
+    [Test]
+    procedure ReleaseEndsTheRunningCall;
   end;
 
 implementation
@@ -76,6 +82,10 @@ uses
   System.SyncObjs,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Text.Json;
+
+const
+  /// <summary>Name der Rechnung, die in einem Aufruf von git steht.</summary>
+  cCall = 'git';
 
 { TCommitJobsTests }
 
@@ -91,6 +101,20 @@ begin
   FJobs := nil;
 end;
 
+/// <summary>Wartet wie der Prozessläufer: bis der Thread enden soll, sonst bis zum Zeitlimit cSoonMs. True nach einem
+/// Abbruch.</summary>
+function CallIsCancelled: Boolean;
+var
+  mStart: UInt64;
+begin
+  mStart := TThread.GetTickCount64;
+  while not TThread.CheckTerminated and (TThread.GetTickCount64 - mStart < TCommitJobsTests.cSoonMs) do
+  begin
+    TThread.Sleep(1);
+  end;
+  Result := TThread.CheckTerminated;
+end;
+
 function TCommitJobsTests.WorkOf(const AName: string): TCommitJobWork;
 var
   mName: string;
@@ -101,6 +125,14 @@ begin
     var
       mDone: Boolean;
     begin
+      if mName = cCall then
+      begin
+        if CallIsCancelled then
+        begin
+          TInterlocked.Increment(FStopped);
+        end;
+        Exit(nil);
+      end;
       mDone := False;
       try
         repeat
@@ -288,6 +320,20 @@ begin
   Begun('zwei');
   FJobs := nil;
   Assert.AreEqual(2, FStopped);
+end;
+
+procedure TCommitJobsTests.CancelEndsTheRunningCall;
+begin
+  Ask('{"run": "' + Begun(cCall) + '", "cancel": true}').Free;
+  Assert.IsTrue(SoonRunning(0));
+  Assert.AreEqual(1, FStopped);
+end;
+
+procedure TCommitJobsTests.ReleaseEndsTheRunningCall;
+begin
+  Begun(cCall);
+  FJobs := nil;
+  Assert.AreEqual(1, FStopped);
 end;
 
 initialization

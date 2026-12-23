@@ -63,7 +63,8 @@ type
     /// <summary>Wo der Teil steht: interface, implementation oder die Sichtbarkeit, dazu class var, resourcestring
     /// oder threadvar; sonst leer.</summary>
     Place: string;
-    /// <summary>Quelltext, an dem ein umbenannter Teil zu erkennen ist: Rumpf bzw. ganzer Typ; sonst leer.</summary>
+    /// <summary>Quelltext, an dem ein umbenannter Teil zu erkennen ist: Rumpf, ganzer Typ bzw. Deklaration einer
+    /// Konstante, Variable oder Eigenschaft; sonst leer.</summary>
     Content: string;
     /// <summary>Bei einem Typ mit Mitgliedern seine Zeilen von der Überschrift bis end, sonst die des ersten Stücks (ab
     /// 0).</summary>
@@ -270,10 +271,15 @@ end;
 
 function TStructuredPart.DeclaredName: string;
 begin
-  Result := Key.Split(['#'])[0];
+  Result := '';
   if ShortName <> '' then
   begin
     Result := ShortName.Split(['`'])[0];
+  end
+  else if Key <> '' then
+  begin
+    // Der Rest hat keinen Schlüssel, und Split liefert dazu unter Delphi kein Element.
+    Result := Key.Split(['#'])[0];
   end;
 end;
 
@@ -656,6 +662,8 @@ procedure TPartScanner.AddNamed(ANode: TSyntaxNode; AStart: Integer; AKind: TStr
   const AScope: TPartScope);
 var
   mName: string;
+  mIndex: Integer;
+  mPart: TStructuredPart;
 begin
   mName := ANode.Name.Replace(',', ', ', [rfReplaceAll]);
   if ANode.Kind = TSyntaxKind.VariantPart then
@@ -663,8 +671,12 @@ begin
     mName := Trim(FTokens[FirstToken(ANode)].Text + ' ' + mName);
   end;
   // Schlüssel ist der erste Name: „FA: Integer“ und „FA, FB: Integer“ sind dasselbe Feld, geändert.
-  ClaimSource(NewPart(AKind, AScope, mName, mName.Split([','])[0].ToLower), Leading(AStart),
-    Trailing(LastToken(ANode)), FirstToken(ANode));
+  mIndex := NewPart(AKind, AScope, mName, mName.Split([','])[0].ToLower);
+  mPart := FParts[mIndex];
+  // Ohne das Semikolon am Schluss: Die Ähnlichkeit überspringt sonst alles bis dorthin als Kopf einer Routine.
+  mPart.Content := NodeText(ANode).TrimRight([';']);
+  FParts[mIndex] := mPart;
+  ClaimSource(mIndex, Leading(AStart), Trailing(LastToken(ANode)), FirstToken(ANode));
 end;
 
 function TPartScanner.HeadingEnd(ADecl, AType: TSyntaxNode): Integer;

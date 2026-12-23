@@ -147,7 +147,12 @@ end;
 /// <summary>Name aus dem Rest einer Kopfzeile: bis zum Tabulator, ohne Anführungszeichen.</summary>
 function NameOf(const AText: string): string;
 begin
-  Result := TDiffReader.UnquotePath(AText.Split([#9])[0].TrimRight([#13]));
+  Result := '';
+  // Zu einem leeren Text liefert Split unter Delphi kein Element.
+  if AText <> '' then
+  begin
+    Result := TDiffReader.UnquotePath(AText.Split([#9])[0].TrimRight([#13]));
+  end;
 end;
 
 /// <summary>AName ohne den Vorsatz APrefix; '' ohne diesen Vorsatz.</summary>

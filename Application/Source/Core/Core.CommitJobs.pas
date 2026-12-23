@@ -14,7 +14,8 @@
 ///
 /// Der Aufrufer wartet also ohne eigenen Zeitgeber, und jede Anfrage ist weit vor dem Zeitlimit fertig. Es rechnen
 /// höchstens cMaxRunning Aufträge; ein weiterer bricht den ältesten ab. Fragt cIdleMs lang niemand, bricht ein Auftrag
-/// ebenfalls ab bzw. verfällt seine Antwort. Abgebrochen wird zwischen zwei Dateien. Threadsicher.</remarks>
+/// ebenfalls ab bzw. verfällt seine Antwort. Ein Abbruch beendet auch den laufenden Aufruf von git bzw. svn: Der
+/// Prozessläufer fragt TThread.CheckTerminated. Threadsicher.</remarks>
 unit Core.CommitJobs;
 
 interface
@@ -43,6 +44,8 @@ type
     FThread: TThread;
     /// <summary>Gesetzt, sobald der Thread nichts mehr tut.</summary>
     FEnded: TEvent;
+    /// <summary>Der Thread ist angelaufen: Erst dann darf Terminate kommen, vorher überspränge es Execute.</summary>
+    FBegun: Boolean;
     FFinished: Boolean;
     FStopped: Boolean;
     /// <summary>Anfragen, die gerade auf FEnded warten.</summary>
@@ -58,6 +61,10 @@ type
     function Pending: TJSONObject;
     /// <summary>Hat seit AIdleMs niemand gefragt?</summary>
     function IsIdle(AIdleMs: Integer): Boolean;
+    /// <summary>Der Auftrag soll enden, auch mitten in einem Aufruf von git bzw. svn.</summary>
+    procedure Stop;
+    /// <summary>Merkt, dass der Thread läuft; False, wenn der Auftrag schon enden soll.</summary>
+    function Enter: Boolean;
   public
     /// <summary>Auftrag mit neuer Kennung, noch ohne Thread.</summary>
     constructor Create;
@@ -180,6 +187,21 @@ begin
   Result := (FWaiting = 0) and (TThread.GetTickCount64 - FAsked > UInt64(AIdleMs));
 end;
 
+procedure TCommitJob.Stop;
+begin
+  FStopped := True;
+  if FBegun and not FFinished then
+  begin
+    FThread.Terminate;
+  end;
+end;
+
+function TCommitJob.Enter: Boolean;
+begin
+  FBegun := True;
+  Result := not FStopped;
+end;
+
 /// <summary>Antwort zu einer unbekannten Kennung.</summary>
 function ExpiredAnswer: TJSONObject;
 begin
@@ -207,7 +229,7 @@ begin
   try
     for mJob in FJobs do
     begin
-      mJob.FStopped := True;
+      mJob.Stop;
     end;
   finally
     System.TMonitor.Exit(FLock);
@@ -244,7 +266,10 @@ begin
     if not FJobs[mIndex].FFinished and not FJobs[mIndex].FStopped then
     begin
       Inc(mRunning);
-      FJobs[mIndex].FStopped := mRunning >= cMaxRunning;
+      if mRunning >= cMaxRunning then
+      begin
+        FJobs[mIndex].Stop;
+      end;
     end;
   end;
 end;
@@ -280,11 +305,21 @@ begin
     var
       mAnswer: TJSONObject;
       mError: string;
+      mWanted: Boolean;
     begin
       mAnswer := nil;
       mError := '';
+      System.TMonitor.Enter(FLock);
       try
-        mAnswer := mWork(StepOf(AJob));
+        mWanted := AJob.Enter;
+      finally
+        System.TMonitor.Exit(FLock);
+      end;
+      try
+        if mWanted then
+        begin
+          mAnswer := mWork(StepOf(AJob));
+        end;
       except
         on E: Exception do
         begin
@@ -389,7 +424,10 @@ begin
   try
     for mJob in FJobs do
     begin
-      mJob.FStopped := mJob.FStopped or (mJob.FRun = ARun);
+      if mJob.FRun = ARun then
+      begin
+        mJob.Stop;
+      end;
     end;
     Sweep;
   finally
