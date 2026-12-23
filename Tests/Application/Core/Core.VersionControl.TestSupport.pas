@@ -24,6 +24,10 @@ procedure CreateSvnWorkingCopy(const ARunner: IAtlasVcsRunner; const ASvn, AFold
   AWorkingCopy: string);
 /// <summary>Löscht AFolder samt Inhalt; Fehler beim Löschen werden übergangen.</summary>
 procedure RemoveFolder(const AFolder: string);
+/// <summary>Lenkt %APPDATA% nach AFolder um und liefert den bisherigen Wert für das Zurücksetzen: Die globale
+/// settings.json des Benutzers darf den Linter im Test nicht beeinflussen. Nur unter Windows, sonst ohne Wirkung und
+/// ''.</summary>
+function RedirectAppData(const AFolder: string): string;
 /// <summary>Räumt nach Linter-Läufen in AFolder auf: den Ordner, die Ausgabedatei AOutput daneben und die gemerkten
 /// Ordnerdaten (Kodierungsvorgaben, Unit-Listen, bedingte Symbole), deren Saldo der Leckmonitor misst.</summary>
 procedure RemoveLinterRun(const AFolder, AOutput: string);
@@ -33,6 +37,10 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  Atlas.Text.AppData,
+  {$ENDIF}
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.ConditionalSymbols,
   Core.Workspace.Listings;
@@ -116,6 +124,16 @@ begin
     on EOSError do
       ;
   end;
+end;
+
+function RedirectAppData(const AFolder: string): string;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := TAppData.Roaming;
+  Winapi.Windows.SetEnvironmentVariable('APPDATA', PChar(AFolder));
+  {$ELSE}
+  Result := '';
+  {$ENDIF}
 end;
 
 procedure RemoveLinterRun(const AFolder, AOutput: string);
