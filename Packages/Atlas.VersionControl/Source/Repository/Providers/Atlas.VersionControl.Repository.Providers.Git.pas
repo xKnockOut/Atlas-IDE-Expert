@@ -93,6 +93,7 @@
 ///   StagingMarker Zeitstempel von .git/index
 ///   StagedStamp   Hash über diff-index --cached --raw -z --no-renames --no-abbrev HEAD --
 ///   UnstagedPaths diff --name-only -z --no-renames --no-ext-diff
+/// Inhalte vieler Dateien (IAtlasVcsContents): Atlas.VersionControl.Repository.Providers.Git.Contents.
 /// Commits aufteilen (IAtlasVcsCommitSplit, #2589): Atlas.VersionControl.Repository.Providers.Git.CommitSplit.
 /// ChangeMarker liest nur Dateien: .git/HEAD (Inhalt und Zeitstempel), die
 /// Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
@@ -108,6 +109,7 @@ uses
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Contract.ChangedFiles,
+  Atlas.VersionControl.Repository.Contract.Contents,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Providers.Git.CommitSplit,
   Atlas.VersionControl.Repository.Tools;
@@ -187,10 +189,10 @@ type
     function IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Vergleichsbasis, Staging-Bereich (#898) und Merge-Konflikte (#1892) von Git, Teil von
-  /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  /// <summary>Vergleichsbasis, Staging-Bereich (#898), Merge-Konflikte (#1892) und Inhalte vieler Dateien von Git, Teil
+  /// von TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
   TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles,
-    IAtlasVcsConflicts)
+    IAtlasVcsConflicts, IAtlasVcsContents)
   private
     FRoot: string;
     FCommand: TAtlasVcsCommand;
@@ -241,13 +243,17 @@ type
     function MarkResolved(const AFileName: string): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function ConflictMarker: string;
+    { IAtlasVcsContents }
+    /// <inheritdoc/>
+    function Contents(const AAsks: TArray<TAtlasVcsContentAsk>; AMaxBytes: Integer;
+      out AContents: TArray<TAtlasVcsContent>): TAtlasVcsOutcome;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
-    IAtlasVcsChangedFiles, IAtlasVcsCommitSplit, IAtlasVcsConflicts, IAtlasVcsIgnored)
+    IAtlasVcsChangedFiles, IAtlasVcsCommitSplit, IAtlasVcsConflicts, IAtlasVcsIgnored, IAtlasVcsContents)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -336,9 +342,11 @@ type
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
       implements IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
       IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored;
-    /// <summary>IAtlasVcsComparison, IAtlasVcsStaging und IAtlasVcsConflicts.</summary>
+    /// <summary>IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles, IAtlasVcsConflicts und
+    /// IAtlasVcsContents.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
-      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles, IAtlasVcsConflicts;
+      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles, IAtlasVcsConflicts,
+      IAtlasVcsContents;
     /// <summary>IAtlasVcsCommitSplit.</summary>
     property CommitSplitPart: TAtlasGitCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
   end;
@@ -355,7 +363,8 @@ uses
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Detection,
   Atlas.VersionControl.Repository.Internals.Text,
-  Atlas.VersionControl.Repository.Internals.GitParser;
+  Atlas.VersionControl.Repository.Internals.GitParser,
+  Atlas.VersionControl.Repository.Providers.Git.Contents;
 
 const
   /// <summary>Kürzester abgekürzter Hash (core.abbrev) und Länge eines SHA-256-Hashs.</summary>
@@ -1575,6 +1584,19 @@ begin
   inherited Create(AController);
   FRoot := ARoot;
   FCommand := ACommand;
+end;
+
+function TAtlasGitComparisonPart.Contents(const AAsks: TArray<TAtlasVcsContentAsk>; AMaxBytes: Integer;
+  out AContents: TArray<TAtlasVcsContent>): TAtlasVcsOutcome;
+var
+  mPart: TAtlasGitContentsPart;
+begin
+  mPart := TAtlasGitContentsPart.Create(Controller, FRoot, FCommand);
+  try
+    Result := mPart.Contents(AAsks, AMaxBytes, AContents);
+  finally
+    mPart.Free;
+  end;
 end;
 
 function TAtlasGitComparisonPart.FirstCommit(const ARefs: TArray<string>; out ACommit: string): TAtlasVcsOutcome;

@@ -93,6 +93,11 @@ type
     function Answer(const AArguments: TArray<string>): TAtlasVcsRunResult;
     /// <summary>Startet das Programm; Outcome Failed bei Exit-Code ungleich 0, ToolMissing ohne Programm.</summary>
     function Run(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+    /// <summary>Kann der Prozessläufer dem Programm eine Eingabe mitgeben (IAtlasVcsInputRunner)?</summary>
+    function TakesInput: Boolean;
+    /// <summary>Wie Run; das Programm liest AInput von stdin. Failed ohne TakesInput.</summary>
+    function RunWithInput(const AArguments: TArray<string>; const AInput: TBytes;
+      out AOutput: TBytes): TAtlasVcsOutcome;
     /// <summary>Wie Run für einen Aufruf, der mit dem Server spricht (fetch, pull, push, svn update): LoginNeeded,
     /// wenn die Anmeldung fehlt (#1287; AKind wählt die Fehlerkennungen von git bzw. svn).</summary>
     function RunRemote(AKind: TAtlasVcsKind; const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
@@ -442,6 +447,22 @@ begin
   end;
 end;
 
+/// <summary>Ergebnis zur Antwort AAnswer: Failed bei Exit-Code ungleich 0; mit Ok steht die Ausgabe in AOutput.
+/// </summary>
+function OutcomeOf(const AAnswer: TAtlasVcsRunResult; out AOutput: TBytes): TAtlasVcsOutcome;
+begin
+  AOutput := nil;
+  Result := AAnswer.Outcome;
+  if (Result = TAtlasVcsOutcome.Ok) and (AAnswer.ExitCode <> 0) then
+  begin
+    Result := TAtlasVcsOutcome.Failed;
+  end;
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    AOutput := AAnswer.Output;
+  end;
+end;
+
 function TAtlasVcsCommand.Run(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
 var
   mAnswer: TAtlasVcsRunResult;
@@ -451,14 +472,28 @@ begin
   begin
     Exit(TAtlasVcsOutcome.ToolMissing);
   end;
-  Result := mAnswer.Outcome;
-  if (Result = TAtlasVcsOutcome.Ok) and (mAnswer.ExitCode <> 0) then
+  Result := OutcomeOf(mAnswer, AOutput);
+end;
+
+function TAtlasVcsCommand.TakesInput: Boolean;
+begin
+  Result := Supports(FRunner, IAtlasVcsInputRunner);
+end;
+
+function TAtlasVcsCommand.RunWithInput(const AArguments: TArray<string>; const AInput: TBytes;
+  out AOutput: TBytes): TAtlasVcsOutcome;
+var
+  mRunner: IAtlasVcsInputRunner;
+begin
+  AOutput := nil;
+  if FExecutable = '' then
   begin
-    Result := TAtlasVcsOutcome.Failed;
+    Exit(TAtlasVcsOutcome.ToolMissing);
   end;
-  if Result = TAtlasVcsOutcome.Ok then
+  Result := TAtlasVcsOutcome.Failed;
+  if Supports(FRunner, IAtlasVcsInputRunner, mRunner) then
   begin
-    AOutput := mAnswer.Output;
+    Result := OutcomeOf(mRunner.RunWithInput(FExecutable, AArguments, AInput, FWorkingDir, FTimeoutMs), AOutput);
   end;
 end;
 

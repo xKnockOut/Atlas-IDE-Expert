@@ -12,19 +12,19 @@ interface
 
 uses
   Mcp.Contract.MergeRisks,
-  Core.CheckCi,
+  Core.GitCall,
   Core.MergeRisks;
 
 type
   /// <summary>IMcpMergeRisks über TMergeRisks (Core) und den Git-Zugang des Hosts.</summary>
   TMcpMergeRiskAdapter = class(TInterfacedObject, IMcpMergeRisks)
   private
-    FGit: TCheckCiGit;
+    FGit: TGitCall;
   public
     /// <summary>Adapter um den Git-Zugang AGit.</summary>
-    constructor Create(const AGit: TCheckCiGit);
+    constructor Create(const AGit: TGitCall);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
-    class function New(const AGit: TCheckCiGit): IMcpMergeRisks; static;
+    class function New(const AGit: TGitCall): IMcpMergeRisks; static;
     /// <summary>Prüfung des Hosts über die Prüfung aus Mcp; nil ohne ACheck.</summary>
     class function CheckOf(const ACheck: TMcpMergeRiskCheck): TMergeRiskCheck; static;
     /// <inheritdoc/>
@@ -36,13 +36,13 @@ implementation
 uses
   Core.VcsProjects;
 
-constructor TMcpMergeRiskAdapter.Create(const AGit: TCheckCiGit);
+constructor TMcpMergeRiskAdapter.Create(const AGit: TGitCall);
 begin
   inherited Create;
   FGit := AGit;
 end;
 
-class function TMcpMergeRiskAdapter.New(const AGit: TCheckCiGit): IMcpMergeRisks;
+class function TMcpMergeRiskAdapter.New(const AGit: TGitCall): IMcpMergeRisks;
 begin
   Result := TMcpMergeRiskAdapter.Create(AGit);
 end;

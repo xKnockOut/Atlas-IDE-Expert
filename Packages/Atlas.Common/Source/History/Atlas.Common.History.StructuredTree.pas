@@ -1,25 +1,37 @@
-﻿/// <summary>Vergleicht zwei Stände einer Unit nach Klassen und Methoden, mit den Mitgliedern als Einträgen (#2055,
-/// „Atlas-Vergleich“).</summary>
+﻿/// <summary>Vergleicht zwei Stände einer Unit nach Klassen und Methoden, mit den Mitgliedern als Einträgen: der einzige
+/// Kern für „Atlas-Vergleich“ (#2055) und „Atlas (Struktur)“ (#3954).</summary>
 /// <remarks>
-/// Anders als TStructuredDiff (Teile oberster Ebene, #3954) ist jedes Mitglied ein Eintrag, und Deklaration und Rumpf
-/// einer Methode zählen zusammen (TStructuredParts). Zuordnung in zwei Durchgängen (TPartMatching): erst die Typen,
-/// dann alles andere unter dem neuen Namen seines Typs; so bleiben die Methoden einer umbenannten Klasse gleich.
+/// Jedes Mitglied ist ein Eintrag, und Deklaration und Rumpf einer Methode zählen zusammen (TStructuredParts). Die
+/// Teile ordnet TStructuredMatching zu, was nur anders heißt, TStructuredRenames. Die flache Liste für „Atlas
+/// (Struktur)“ leitet TStructuredChangeList aus den Einträgen ab.
 ///
 /// - Geändert: anderer Text oder anderer Ort (Sichtbarkeit, interface statt implementation).
 /// - Verschoben: gleicher Text, aber außerhalb der längsten Folge in gleicher Reihenfolge. Verglichen wird unter
 ///   Seinesgleichen: Deklarationen im Typ, Units in ihrer uses-Klausel, alles auf oberster Ebene untereinander.
 /// - Neue und entfernte Typen mit Mitgliedern sind ein Eintrag samt allen Rümpfen.
-/// - Geparst wird aus allen Zweigen von $IFDEF; geht das nicht, aus denen, die der Compiler liest.</remarks>
+/// - Nur umbenannt (Renames): An einem geänderten oder umbenannten Eintrag heißen nur Bezeichner anders, und ihre
+///   Deklarationen auch.
+/// - In eine andere Unit verschoben (Target): Ein entfernter Eintrag ist in einer der übergebenen Units desselben
+///   Commits neu. Ein Typ nimmt mit, was mit ihm umgezogen ist; was in eine andere Klasse ging, steht für sich. Ohne
+///   diese Units bleibt er „entfernt“.
+/// - Geparst wird aus allen Zweigen von $IFDEF; geht das nicht, aus denen, die der Compiler liest. Programme und
+///   Packages sind lesbar wie Units.</remarks>
 unit Atlas.Common.History.StructuredTree;
 
 interface
 
 uses
   Atlas.Common.History.PartMatching,
-  Atlas.Common.History.StructuredDiff,
-  Atlas.Common.History.StructuredParts;
+  Atlas.Common.History.StructuredParts,
+  Atlas.Common.History.StructuredRenames,
+  Atlas.Common.History.StructuredTargets;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Was aus einem Teil geworden ist.</summary>
+  TStructuredState = (Same, Moved, Changed, Added, Removed, Renamed);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Block von Zeilen ab 0, beide eingeschlossen.</summary>
   TStructuredLines = record
     First: Integer;
@@ -38,10 +50,21 @@ type
     Name: string;
     /// <summary>Alter Name, wenn er anders war (mit Typ davor, wenn auch der ein anderer war); sonst leer.</summary>
     OldName: string;
+    /// <summary>Name mit Typ davor, bei entfernten Einträgen der alte; beim Rest leer.</summary>
+    FullName: string;
+    /// <summary>Alter Name mit dem alten Typ davor; leer bei neuen Einträgen.</summary>
+    OldFullName: string;
     /// <summary>Ort im neuen Stand, bei entfernten Einträgen im alten.</summary>
     Place: string;
     /// <summary>Alter Ort, wenn er ein anderer war; sonst leer.</summary>
     OldPlace: string;
+    /// <summary>Ersetzte Bezeichner, wenn der Eintrag sonst gleich geblieben ist (auch Ort und Lage); sonst nil.
+    /// </summary>
+    Renames: TArray<TIdentifierRename>;
+    /// <summary>Umbenannter Typ vor dem Namen des Rumpfs (TAlt.Run → TNeu.Run); Places 0 ohne.</summary>
+    OwnerRename: TIdentifierRename;
+    /// <summary>Bei entfernten Einträgen, wohin sie umgezogen sind.</summary>
+    Target: TStructuredTarget;
     OldLines: TArray<TStructuredLines>;
     NewLines: TArray<TStructuredLines>;
   end;
@@ -56,29 +79,24 @@ type
     FailedLine: Integer;
     /// <summary>Einträge in der Reihenfolge des neuen Stands, danach die entfernten.</summary>
     Nodes: TArray<TStructuredNode>;
-    /// <summary>Zahl der Einträge im Zustand AState.</summary>
-    function Count(AState: TStructuredState): Integer;
   end;
 
   TStructuredTree = class
   public
-    /// <summary>Vergleicht AOldText mit ANewText; ein leerer Text ist ein Stand ohne Einträge (neue Unit).</summary>
-    class function Compare(const AOldText, ANewText: string): TStructuredTreeResult; static;
+    /// <summary>Vergleicht AOldText mit ANewText; ein leerer Text ist ein Stand ohne Einträge (neue Unit). AUnits:
+    /// andere Units desselben Commits, damit „entfernt“ von „in eine andere Unit verschoben“ zu unterscheiden
+    /// ist.</summary>
+    class function Compare(const AOldText, ANewText: string;
+      const AUnits: TArray<TStructuredUnitText> = nil): TStructuredTreeResult; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache;
-
-const
-  /// <summary>Durchgang über Typen jeder Schachtelungstiefe.</summary>
-  cAnyDepth = -1;
+  Atlas.Common.History.ComparedStands;
 
 type
   /// <summary>Stück eines neuen Teils in seiner Reihe.</summary>
@@ -91,55 +109,25 @@ type
     OldOffset: Integer;
   end;
 
-  /// <summary>Durchgang der Zuordnung.</summary>
-  TMatchPass = record
-    /// <summary>Typen; sonst alles andere.</summary>
-    Types: Boolean;
-    /// <summary>Auch nach ähnlichem Rumpf bzw. Inhalt.</summary>
-    Bodies: Boolean;
-    /// <summary>Nur Typen dieser Schachtelungstiefe, 0 außen; cAnyDepth = alle.</summary>
-    Depth: Integer;
-    /// <summary>Nimmt APart teil?</summary>
-    function Takes(const APart: TStructuredPart): Boolean;
-    /// <summary>Durchgang für die Typen der Tiefe ADepth.</summary>
-    class function ForTypes(ABodies: Boolean; ADepth: Integer): TMatchPass; static;
-    /// <summary>Durchgang für alles außer Typen.</summary>
-    class function ForOthers: TMatchPass; static;
-  end;
-
-  /// <summary>Ordnet die Teile zweier Stände zu und baut die Einträge.</summary>
+  /// <summary>Baut die Einträge aus den zugeordneten Ständen.</summary>
   TTreeBuilder = class
   private
+    FPair: TComparedStands;
     FOld: TArray<TStructuredPart>;
     FNew: TArray<TStructuredPart>;
-    /// <summary>Je neuem Teil sein Gegenstück.</summary>
-    FMatches: TArray<TPartMatch>;
-    /// <summary>Je altem Teil, ob er vergeben ist.</summary>
-    FTaken: TArray<Boolean>;
     FMoves: TArray<TPartMove>;
-    /// <summary>Alter Typ (OwnerKey) → neuer Typ (OwnerKey), nur bei anderem Namen.</summary>
-    FRenamed: TDictionary<string, string>;
+    /// <summary>Je altem Teil sein Ziel in einer anderen Unit und ob er dort für sich steht.</summary>
+    FTargets: TArray<TStructuredTarget>;
+    FAlone: TArray<Boolean>;
     /// <summary>Typ des neuen Stands (OwnerKey) → Anzeigename.</summary>
     FNewOwners: TDictionary<string, string>;
-    /// <summary>OwnerKey des alten Stands unter dem neuen Namen seines Typs.</summary>
-    function Translated(const AOwnerKey: string): string;
-    function MatchPartOf(const APart: TStructuredPart; const AOwnerKey: string): TMatchPart;
-    /// <summary>Ordnet zu, was APass nennt.</summary>
-    procedure MatchKind(const APass: TMatchPass);
-    /// <summary>Ordnet Typen nach Schlüssel und Name zu, bis keine Umbenennung mehr dazukommt.</summary>
-    procedure MatchNamedTypes;
-    /// <summary>Ordnet die Typen der Tiefe ADepth nach ihrem Inhalt zu und merkt die umbenannten.</summary>
-    procedure MatchSimilarTypes(ADepth: Integer);
-    procedure MatchTypes;
-    /// <summary>Merkt zugeordnete Typen mit anderem Namen in FRenamed.</summary>
-    procedure NoteRenamed;
-    /// <summary>Teile von AParts, die an APass teilnehmen und noch frei sind; AIndexes: ihre Stellen.</summary>
-    function FreeParts(const AParts: TArray<TStructuredPart>; const APass: TMatchPass; AOld: Boolean;
-      out AIndexes: TArray<Integer>): TArray<TMatchPart>;
+    /// <summary>Stelle des Gegenstücks zum neuen Teil ANew; -1 ohne.</summary>
+    function OldOf(ANew: Integer): Integer;
     /// <summary>Typen von AParts ohne Gegenstück (AMatched), die Mitglieder haben, samt allen darin: je Teil der
-    /// äußerste solche Typ oder -1. Eine Vorwärtsdeklaration sammelt nichts.</summary>
-    class function Folded(const AParts: TArray<TStructuredPart>; const AMatched: TArray<Boolean>): TArray<Integer>;
-      static;
+    /// äußerste solche Typ oder -1. Eine Vorwärtsdeklaration sammelt nichts; was in AAlone steht, gehört zu keinem Typ
+    /// darum.</summary>
+    class function Folded(const AParts: TArray<TStructuredPart>; const AMatched, AAlone: TArray<Boolean>):
+      TArray<Integer>; static;
     /// <summary>Reihe, in der ein Stück von APart steht; '' ohne.</summary>
     class function RowOf(const APart: TStructuredPart; const AOwnerKey: string; ABody: Boolean): string; static;
     procedure AddToRows(APart: Integer; ABody: Boolean; ARows: TObjectDictionary<string, TList<TRowItem>>);
@@ -152,72 +140,23 @@ type
     /// (Rümpfe, Vorwärtsdeklaration, Fassung in einem anderen Zweig).</summary>
     class function FoldedLines(const AParts: TArray<TStructuredPart>; const AFolded: TArray<Integer>;
       AIndex: Integer): TArray<TStructuredLines>; static;
+    /// <summary>Umbenannter Typ vor dem Namen, wenn die Routine einen Rumpf hat; Places 0 ohne.</summary>
+    class function OwnerRenameOf(const AOld, ANew: TStructuredPart): TIdentifierRename; static;
     function NodeOfNew(AIndex: Integer): TStructuredNode;
     function NodeOfOld(AIndex: Integer): TStructuredNode;
     /// <summary>Setzt Zustand, alten Namen und alten Ort aus dem Gegenstück AOld.</summary>
     procedure Compared(const AOld, ANew: TStructuredPart; const AMatch: TPartMatch; var ANode: TStructuredNode);
+    /// <summary>Hängt die Einträge des neuen Stands an ANodes.</summary>
+    procedure AddNew(ANodes: TList<TStructuredNode>);
+    /// <summary>Hängt die entfernten Einträge an ANodes.</summary>
+    procedure AddRemoved(ANodes: TList<TStructuredNode>);
   public
-    /// <summary>Vergleich der Teile AOld mit ANew.</summary>
-    constructor Create(const AOld, ANew: TArray<TStructuredPart>);
+    /// <summary>Einträge zu APair; AUnits: andere Units desselben Commits.</summary>
+    constructor Create(APair: TComparedStands; const AUnits: TArray<TStructuredUnitText>);
     destructor Destroy; override;
     /// <summary>Einträge des Vergleichs.</summary>
     function Run: TArray<TStructuredNode>;
   end;
-
-{ TStructuredTreeResult }
-
-function TStructuredTreeResult.Count(AState: TStructuredState): Integer;
-var
-  mNode: TStructuredNode;
-begin
-  Result := 0;
-  for mNode in Nodes do
-  begin
-    if mNode.State = AState then
-    begin
-      Inc(Result);
-    end;
-  end;
-end;
-
-/// <summary>Hat der Teil nichts zu zeigen (ein Rest ohne lose Zeilen)?</summary>
-function IsEmpty(const APart: TStructuredPart): Boolean;
-begin
-  Result := Length(APart.Pieces) = 0;
-end;
-
-/// <summary>Nimmt der Teil am Durchgang für Typen (ATypes) bzw. für alles andere teil?</summary>
-function Matchable(const APart: TStructuredPart; ATypes: Boolean): Boolean;
-begin
-  Result := ((APart.Kind = TStructuredPartKind.TypeDecl) = ATypes) and not IsEmpty(APart);
-end;
-
-/// <summary>Schachtelungstiefe des Typs APart, 0 außen.</summary>
-function DepthOf(const APart: TStructuredPart): Integer;
-begin
-  Result := APart.OwnerKey.CountChar('.');
-end;
-
-{ TMatchPass }
-
-function TMatchPass.Takes(const APart: TStructuredPart): Boolean;
-begin
-  Result := Matchable(APart, Types) and ((Depth = cAnyDepth) or (DepthOf(APart) = Depth));
-end;
-
-class function TMatchPass.ForTypes(ABodies: Boolean; ADepth: Integer): TMatchPass;
-begin
-  Result.Types := True;
-  Result.Bodies := ABodies;
-  Result.Depth := ADepth;
-end;
-
-class function TMatchPass.ForOthers: TMatchPass;
-begin
-  Result.Types := False;
-  Result.Bodies := True;
-  Result.Depth := cAnyDepth;
-end;
 
 /// <summary>Stehen die Zeilen ALines in einem Typ aus ATypes?</summary>
 function Inside(ATypes: TList<TStructuredLines>; const ALines: TStructuredLines): Boolean;
@@ -233,196 +172,47 @@ end;
 
 { TTreeBuilder }
 
-constructor TTreeBuilder.Create(const AOld, ANew: TArray<TStructuredPart>);
+constructor TTreeBuilder.Create(APair: TComparedStands; const AUnits: TArray<TStructuredUnitText>);
 var
-  mIndex: Integer;
+  mSearch: TStructuredTargets;
+  mPart: TStructuredPart;
 begin
   inherited Create;
-  FOld := AOld;
-  FNew := ANew;
-  SetLength(FTaken, Length(AOld));
-  SetLength(FMoves, Length(ANew));
-  SetLength(FMatches, Length(ANew));
-  for mIndex := 0 to High(FMatches) do
-  begin
-    FMatches[mIndex].Old := -1;
-  end;
-  FRenamed := TDictionary<string, string>.Create;
+  FPair := APair;
+  FOld := APair.Old.Parts;
+  FNew := APair.New.Parts;
+  SetLength(FMoves, Length(FNew));
   FNewOwners := TDictionary<string, string>.Create;
-  for mIndex := 0 to High(ANew) do
+  for mPart in FNew do
   begin
-    FNewOwners.AddOrSetValue(ANew[mIndex].OwnerKey, ANew[mIndex].Owner);
+    FNewOwners.AddOrSetValue(mPart.OwnerKey, mPart.Owner);
+  end;
+  mSearch := TStructuredTargets.Create(APair, AUnits);
+  try
+    mSearch.Read(FTargets, FAlone);
+  finally
+    mSearch.Free;
   end;
 end;
 
 destructor TTreeBuilder.Destroy;
 begin
   FNewOwners.Free;
-  FRenamed.Free;
-  inherited;
+  inherited Destroy;
 end;
 
-function TTreeBuilder.Translated(const AOwnerKey: string): string;
-var
-  mPrefix, mNew: string;
-  mDot: Integer;
+function TTreeBuilder.OldOf(ANew: Integer): Integer;
 begin
-  // Der längste umbenannte Anfang zählt: TOut.TIn steht unter TNeu.TIn, wenn nur TOut umbenannt ist.
-  mPrefix := AOwnerKey;
-  while mPrefix <> '' do
-  begin
-    if FRenamed.TryGetValue(mPrefix, mNew) then
-    begin
-      Exit(mNew + AOwnerKey.Substring(Length(mPrefix)));
-    end;
-    mDot := mPrefix.LastIndexOf('.');
-    if mDot < 0 then
-    begin
-      Break;
-    end;
-    mPrefix := mPrefix.Substring(0, mDot);
-  end;
-  Result := AOwnerKey;
-end;
-
-function TTreeBuilder.MatchPartOf(const APart: TStructuredPart; const AOwnerKey: string): TMatchPart;
-var
-  mScope: string;
-begin
-  Result := Default(TMatchPart);
-  Result.Key := APart.KeyIn(AOwnerKey);
-  Result.Group := Ord(APart.Kind);
-  Result.Body := APart.Content;
-  Result.ShortName := APart.ShortName;
-  if APart.ShortName <> '' then
-  begin
-    mScope := AOwnerKey;
-    if APart.Kind = TStructuredPartKind.TypeDecl then
-    begin
-      // Der eigene Name steht bei Typen schon im Schlüssel; hier zählt der Typ darum.
-      mScope := AOwnerKey.Substring(0, AOwnerKey.LastIndexOf('.') + 1);
-    end;
-    Result.Name := Format('%d|%s|%s', [Ord(APart.Kind), mScope, APart.ShortName]);
-  end;
-end;
-
-function TTreeBuilder.FreeParts(const AParts: TArray<TStructuredPart>; const APass: TMatchPass; AOld: Boolean;
-  out AIndexes: TArray<Integer>): TArray<TMatchPart>;
-var
-  mIndex, mCount: Integer;
-  mOwnerKey: string;
-  mTaken: Boolean;
-begin
-  Result := nil;
-  AIndexes := nil;
-  SetLength(Result, Length(AParts));
-  SetLength(AIndexes, Length(AParts));
-  mCount := 0;
-  for mIndex := 0 to High(AParts) do
-  begin
-    mOwnerKey := AParts[mIndex].OwnerKey;
-    if AOld then
-    begin
-      mOwnerKey := Translated(mOwnerKey);
-      mTaken := FTaken[mIndex];
-    end
-    else
-    begin
-      mTaken := FMatches[mIndex].Old >= 0;
-    end;
-    if not mTaken and APass.Takes(AParts[mIndex]) then
-    begin
-      Result[mCount] := MatchPartOf(AParts[mIndex], mOwnerKey);
-      AIndexes[mCount] := mIndex;
-      Inc(mCount);
-    end;
-  end;
-  SetLength(Result, mCount);
-  SetLength(AIndexes, mCount);
-end;
-
-procedure TTreeBuilder.MatchKind(const APass: TMatchPass);
-var
-  mOldParts, mNewParts: TArray<TMatchPart>;
-  mOldIndexes, mNewIndexes: TArray<Integer>;
-  mFound: TArray<TPartMatch>;
-  mIndex: Integer;
-begin
-  mOldParts := FreeParts(FOld, APass, True, mOldIndexes);
-  mNewParts := FreeParts(FNew, APass, False, mNewIndexes);
-  mFound := TPartMatching.Match(mOldParts, mNewParts, APass.Bodies);
-  for mIndex := 0 to High(mFound) do
-  begin
-    if mFound[mIndex].Old >= 0 then
-    begin
-      FMatches[mNewIndexes[mIndex]].Old := mOldIndexes[mFound[mIndex].Old];
-      FMatches[mNewIndexes[mIndex]].Similarity := mFound[mIndex].Similarity;
-      FTaken[mOldIndexes[mFound[mIndex].Old]] := True;
-    end;
-  end;
-end;
-
-procedure TTreeBuilder.NoteRenamed;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(FNew) do
-  begin
-    if (FMatches[mIndex].Old >= 0) and (FOld[FMatches[mIndex].Old].OwnerKey <> FNew[mIndex].OwnerKey) then
-    begin
-      FRenamed.AddOrSetValue(FOld[FMatches[mIndex].Old].OwnerKey, FNew[mIndex].OwnerKey);
-    end;
-  end;
-end;
-
-procedure TTreeBuilder.MatchNamedTypes;
-var
-  mBefore: Integer;
-begin
-  // Jeder umbenannte Typ gibt den Typen darin neue Namen: wiederholen, bis keiner mehr dazukommt.
-  repeat
-    mBefore := FRenamed.Count;
-    MatchKind(TMatchPass.ForTypes(False, cAnyDepth));
-    NoteRenamed;
-  until FRenamed.Count = mBefore;
-end;
-
-procedure TTreeBuilder.MatchSimilarTypes(ADepth: Integer);
-begin
-  MatchKind(TMatchPass.ForTypes(True, ADepth));
-  NoteRenamed;
-  MatchNamedTypes;
-end;
-
-procedure TTreeBuilder.MatchTypes;
-var
-  mPart: TStructuredPart;
-  mDepth, mDeepest: Integer;
-begin
-  mDeepest := 0;
-  for mPart in FNew do
-  begin
-    if mPart.Kind = TStructuredPartKind.TypeDecl then
-    begin
-      mDeepest := Max(mDeepest, DepthOf(mPart));
-    end;
-  end;
-  MatchNamedTypes;
-  // Von außen nach innen: Erst der neue Name des äußeren Typs sagt, wie die inneren heißen. Verglichen nach Inhalt
-  // tauschten gleich gebaute ihre Gegenstücke.
-  for mDepth := 0 to mDeepest do
-  begin
-    MatchSimilarTypes(mDepth);
-  end;
-  MatchSimilarTypes(cAnyDepth);
+  Result := FPair.Matching.Matches[ANew].Old;
 end;
 
 class function TTreeBuilder.Folded(const AParts: TArray<TStructuredPart>;
-  const AMatched: TArray<Boolean>): TArray<Integer>;
+  const AMatched, AAlone: TArray<Boolean>): TArray<Integer>;
 var
   mTypes: TDictionary<string, Integer>;
   mIndex, mType: Integer;
   mOwner: string;
+  mAlone: Boolean;
 begin
   Result := nil;
   SetLength(Result, Length(AParts));
@@ -449,11 +239,13 @@ begin
     begin
       Result[mIndex] := -1;
       mOwner := AParts[mIndex].OwnerKey;
+      mAlone := AAlone[mIndex] and (AParts[mIndex].Kind <> TStructuredPartKind.TypeDecl);
       while mOwner <> '' do
       begin
-        if mTypes.TryGetValue(mOwner, mType) and (mType >= 0) and not AMatched[mIndex] then
+        if mTypes.TryGetValue(mOwner, mType) and (mType >= 0) and not AMatched[mIndex] and not mAlone then
         begin
           Result[mIndex] := mType;
+          mAlone := AAlone[mType];
         end;
         mOwner := mOwner.Substring(0, mOwner.LastIndexOf('.'));
       end;
@@ -510,10 +302,10 @@ begin
   mItem.IsBody := ABody;
   mItem.Offset := FNew[APart].Pieces[mPiece].Offset;
   mItem.OldOffset := -1;
-  if FMatches[APart].Old >= 0 then
+  if OldOf(APart) >= 0 then
   begin
-    mOld := FOld[FMatches[APart].Old];
-    if (RowOf(mOld, Translated(mOld.OwnerKey), ABody) = mRow) and mOld.FindPiece(ABody, mPiece) then
+    mOld := FOld[OldOf(APart)];
+    if (RowOf(mOld, FPair.Matching.Translated(mOld.OwnerKey), ABody) = mRow) and mOld.FindPiece(ABody, mPiece) then
     begin
       mItem.OldOffset := mOld.Pieces[mPiece].Offset;
     end;
@@ -643,14 +435,12 @@ end;
 procedure TTreeBuilder.Compared(const AOld, ANew: TStructuredPart; const AMatch: TPartMatch;
   var ANode: TStructuredNode);
 begin
-  if Translated(AOld.OwnerKey) <> ANew.OwnerKey then
+  ANode.OldFullName := AOld.FullName;
+  ANode.OwnerRename := OwnerRenameOf(AOld, ANew);
+  if FPair.Matching.Translated(AOld.OwnerKey) <> ANew.OwnerKey then
   begin
     // Der Typ davor ist ein anderer, nicht nur umbenannt; eine freie Routine hat keinen.
-    ANode.OldName := AOld.Name;
-    if AOld.Owner <> '' then
-    begin
-      ANode.OldName := AOld.Owner + '.' + AOld.Name;
-    end;
+    ANode.OldName := AOld.FullName;
   end
   else if AOld.Name <> ANew.Name then
   begin
@@ -682,25 +472,50 @@ begin
   end;
 end;
 
-function TTreeBuilder.NodeOfNew(AIndex: Integer): TStructuredNode;
+class function TTreeBuilder.OwnerRenameOf(const AOld, ANew: TStructuredPart): TIdentifierRename;
 var
-  mOld: Integer;
+  mOld, mNew: TArray<string>;
+  mIndex, mPiece: Integer;
+begin
+  Result := Default(TIdentifierRename);
+  mOld := AOld.Owner.Split(['.']);
+  mNew := ANew.Owner.Split(['.']);
+  if (Length(mOld) <> Length(mNew)) or not ANew.FindPiece(True, mPiece) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(mOld) do
+  begin
+    if (Result.Places = 0) and not SameText(mOld[mIndex], mNew[mIndex]) then
+    begin
+      Result.OldName := mOld[mIndex].Split(['<'])[0];
+      Result.NewName := mNew[mIndex].Split(['<'])[0];
+      Result.Places := 1;
+    end;
+  end;
+end;
+
+function TTreeBuilder.NodeOfNew(AIndex: Integer): TStructuredNode;
 begin
   Result := Default(TStructuredNode);
   Result.Kind := FNew[AIndex].Kind;
   Result.Owner := FNew[AIndex].Owner;
   Result.Name := FNew[AIndex].Name;
+  Result.FullName := FNew[AIndex].FullName;
   Result.Place := FNew[AIndex].Place;
   Result.Move := FMoves[AIndex];
   Result.NewLines := LinesOf(FNew[AIndex]);
-  mOld := FMatches[AIndex].Old;
-  if mOld < 0 then
+  if OldOf(AIndex) < 0 then
   begin
     Result.State := TStructuredState.Added;
     Exit;
   end;
-  Result.OldLines := LinesOf(FOld[mOld]);
-  Compared(FOld[mOld], FNew[AIndex], FMatches[AIndex], Result);
+  Result.OldLines := LinesOf(FOld[OldOf(AIndex)]);
+  Compared(FOld[OldOf(AIndex)], FNew[AIndex], FPair.Matching.Matches[AIndex], Result);
+  if (FOld[OldOf(AIndex)].Place = FNew[AIndex].Place) and (Result.Move = TPartMove.Stayed) then
+  begin
+    Result.Renames := FPair.Renames.OnlyRenamed(AIndex);
+  end;
 end;
 
 function TTreeBuilder.NodeOfOld(AIndex: Integer): TStructuredNode;
@@ -709,61 +524,79 @@ begin
   Result.State := TStructuredState.Removed;
   Result.Kind := FOld[AIndex].Kind;
   Result.Name := FOld[AIndex].Name;
+  Result.FullName := FOld[AIndex].FullName;
+  Result.OldFullName := Result.FullName;
   Result.Place := FOld[AIndex].Place;
+  Result.Target := FTargets[AIndex];
   Result.OldLines := LinesOf(FOld[AIndex]);
   // Ein entferntes Mitglied steht unter dem neuen Namen seines Typs.
-  if not FNewOwners.TryGetValue(Translated(FOld[AIndex].OwnerKey), Result.Owner) then
+  if not FNewOwners.TryGetValue(FPair.Matching.Translated(FOld[AIndex].OwnerKey), Result.Owner) then
   begin
     Result.Owner := FOld[AIndex].Owner;
   end;
 end;
 
-function TTreeBuilder.Run: TArray<TStructuredNode>;
+procedure TTreeBuilder.AddNew(ANodes: TList<TStructuredNode>);
 var
-  mMatched: TArray<Boolean>;
+  mMatched, mAlone: TArray<Boolean>;
   mFolded: TArray<Integer>;
-  mNodes: TList<TStructuredNode>;
   mNode: TStructuredNode;
   mIndex: Integer;
 begin
-  MatchTypes;
-  MatchKind(TMatchPass.ForOthers);
-  FindMoves;
   SetLength(mMatched, Length(FNew));
+  SetLength(mAlone, Length(FNew));
   for mIndex := 0 to High(FNew) do
   begin
-    mMatched[mIndex] := FMatches[mIndex].Old >= 0;
+    mMatched[mIndex] := OldOf(mIndex) >= 0;
   end;
+  mFolded := Folded(FNew, mMatched, mAlone);
+  for mIndex := 0 to High(FNew) do
+  begin
+    if FNew[mIndex].IsEmpty or (mFolded[mIndex] >= 0) and (mFolded[mIndex] <> mIndex) then
+    begin
+      Continue;
+    end;
+    mNode := NodeOfNew(mIndex);
+    if mFolded[mIndex] = mIndex then
+    begin
+      mNode.NewLines := FoldedLines(FNew, mFolded, mIndex);
+    end;
+    ANodes.Add(mNode);
+  end;
+end;
+
+procedure TTreeBuilder.AddRemoved(ANodes: TList<TStructuredNode>);
+var
+  mFolded: TArray<Integer>;
+  mNode: TStructuredNode;
+  mIndex: Integer;
+begin
+  mFolded := Folded(FOld, FPair.Matching.Taken, FAlone);
+  for mIndex := 0 to High(FOld) do
+  begin
+    if FPair.Matching.Taken[mIndex] or FOld[mIndex].IsEmpty or
+      (mFolded[mIndex] >= 0) and (mFolded[mIndex] <> mIndex) then
+    begin
+      Continue;
+    end;
+    mNode := NodeOfOld(mIndex);
+    if mFolded[mIndex] = mIndex then
+    begin
+      mNode.OldLines := FoldedLines(FOld, mFolded, mIndex);
+    end;
+    ANodes.Add(mNode);
+  end;
+end;
+
+function TTreeBuilder.Run: TArray<TStructuredNode>;
+var
+  mNodes: TList<TStructuredNode>;
+begin
+  FindMoves;
   mNodes := TList<TStructuredNode>.Create;
   try
-    mFolded := Folded(FNew, mMatched);
-    for mIndex := 0 to High(FNew) do
-    begin
-      if IsEmpty(FNew[mIndex]) or (mFolded[mIndex] >= 0) and (mFolded[mIndex] <> mIndex) then
-      begin
-        Continue;
-      end;
-      mNode := NodeOfNew(mIndex);
-      if mFolded[mIndex] = mIndex then
-      begin
-        mNode.NewLines := FoldedLines(FNew, mFolded, mIndex);
-      end;
-      mNodes.Add(mNode);
-    end;
-    mFolded := Folded(FOld, FTaken);
-    for mIndex := 0 to High(FOld) do
-    begin
-      if FTaken[mIndex] or IsEmpty(FOld[mIndex]) or (mFolded[mIndex] >= 0) and (mFolded[mIndex] <> mIndex) then
-      begin
-        Continue;
-      end;
-      mNode := NodeOfOld(mIndex);
-      if mFolded[mIndex] = mIndex then
-      begin
-        mNode.OldLines := FoldedLines(FOld, mFolded, mIndex);
-      end;
-      mNodes.Add(mNode);
-    end;
+    AddNew(mNodes);
+    AddRemoved(mNodes);
     Result := mNodes.ToArray;
   finally
     mNodes.Free;
@@ -772,68 +605,34 @@ end;
 
 { TStructuredTree }
 
-/// <summary>Zerlegt AText, gelesen aus allen bzw. nur aus den aktiven Zweigen (AActive); False mit der Zeile des
-/// Fehlers, wenn er sich so nicht lesen lässt.</summary>
-function Decompose(const AText: string; AActive: Boolean; out AParts: TArray<TStructuredPart>;
-  out AFailedLine: Integer): Boolean;
+class function TStructuredTree.Compare(const AOldText, ANewText: string;
+  const AUnits: TArray<TStructuredUnitText>): TStructuredTreeResult;
 var
-  mTree: TSyntaxTree;
+  mPair: TComparedStands;
+  mBuilder: TTreeBuilder;
 begin
-  AParts := nil;
-  AFailedLine := 0;
-  Result := Trim(AText) = '';
-  if Result then
-  begin
-    Exit;
-  end;
-  if AActive then
-  begin
-    mTree := TSyntaxTreeCache.ParseFile('', AText);
-  end
-  else
-  begin
-    mTree := TSyntaxTreeCache.Parse(AText);
-  end;
+  Result := Default(TStructuredTreeResult);
+  mBuilder := nil;
+  mPair := TComparedStands.Create(AOldText, ANewText);
   try
-    Result := Length(mTree.Diagnostics) = 0;
-    if Result then
+    Result.Parsed := mPair.Parsed;
+    if Result.Parsed then
     begin
-      AParts := TStructuredParts.Collect(mTree, AText);
+      mBuilder := TTreeBuilder.Create(mPair, AUnits);
+      Result.Nodes := mBuilder.Run;
+    end
+    else if mPair.Old.Parsed then
+    begin
+      Result.FailedLine := mPair.New.FailedLine;
     end
     else
     begin
-      AFailedLine := mTree.Diagnostics[0].StartPos.Line;
+      Result.OldFailed := True;
+      Result.FailedLine := mPair.Old.FailedLine;
     end;
-  finally
-    mTree.Free;
-  end;
-end;
-
-class function TStructuredTree.Compare(const AOldText, ANewText: string): TStructuredTreeResult;
-var
-  mOld, mNew: TArray<TStructuredPart>;
-  mBuilder: TTreeBuilder;
-  mActive: Boolean;
-begin
-  Result := Default(TStructuredTreeResult);
-  for mActive := False to True do
-  begin
-    // Beide Seiten aus denselben Zweigen: Sonst fehlte auf einer, was nur im inaktiven Zweig steht.
-    if not Result.Parsed then
-    begin
-      Result.OldFailed := not Decompose(AOldText, mActive, mOld, Result.FailedLine);
-      Result.Parsed := not Result.OldFailed and Decompose(ANewText, mActive, mNew, Result.FailedLine);
-    end;
-  end;
-  if not Result.Parsed then
-  begin
-    Exit;
-  end;
-  mBuilder := TTreeBuilder.Create(mOld, mNew);
-  try
-    Result.Nodes := mBuilder.Run;
   finally
     mBuilder.Free;
+    mPair.Free;
   end;
 end;
 

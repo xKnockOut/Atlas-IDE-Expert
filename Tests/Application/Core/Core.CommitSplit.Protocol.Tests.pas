@@ -8,12 +8,16 @@ interface
 uses
   System.JSON,
   DUnitX.TestFramework,
+  Atlas.Common.CommitMessage.Progress,
   Core.CommitSplit.Protocol,
   Core.CommitSplit.Source;
 
 type
   [TestFixture]
   TCommitSplitProtocolTests = class
+  private const
+    /// <summary>So lange warten die Anfragen: Auch unter Last kommt die Antwort in einem Stück.</summary>
+    cWaitMs = 600000;
   private
     FState: TCommitSplitState;
     FError: string;
@@ -61,6 +65,12 @@ type
     [Test]
     [Category('Benchmark')]
     procedure ManyConstantsStayFast;
+    /// <summary>Dauert das Laden länger, nennt die Antwort den Stand; die Kennung führt zum Vorschlag.</summary>
+    [Test]
+    procedure SlowLoadNamesItsProgress;
+    /// <summary>Beim Bilden der Nachrichten hört der Aufrufer von jeder Datei.</summary>
+    [Test]
+    procedure MessagesReportEveryFile;
   end;
 
 implementation
@@ -68,6 +78,7 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
+  System.SyncObjs,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
   Atlas.VersionControl.Repository.Contract,
@@ -99,6 +110,25 @@ begin
   Result.Stamp := AStamp;
 end;
 
+/// <summary>Befehl, der beim Laden von AState eine von zwei Dateien meldet und dann auf ARelease wartet; seine Anfragen
+/// warten nur kurz.</summary>
+function WaitingProtocol(ARelease: TEvent; const AState: TCommitSplitState): ICommitSplitProtocol;
+var
+  mState: TCommitSplitState;
+begin
+  mState := AState;
+  Result := TCommitSplitProtocol.Create(
+    function(const AFileName: string; const AStep: TCommitStep; out ALoaded: TCommitSplitState;
+      out AError: string): Boolean
+    begin
+      AStep(TCommitStage.Reading, 1, 2);
+      ARelease.WaitFor(INFINITE);
+      ALoaded := mState;
+      AError := '';
+      Result := True;
+    end, 50);
+end;
+
 { TCommitSplitProtocolTests }
 
 procedure TCommitSplitProtocolTests.Setup;
@@ -107,13 +137,14 @@ begin
   FError := '';
   FLoads := 0;
   FProtocol := TCommitSplitProtocol.Create(
-    function(const AFileName: string; out AState: TCommitSplitState; out AError: string): Boolean
+    function(const AFileName: string; const AStep: TCommitStep; out AState: TCommitSplitState;
+      out AError: string): Boolean
     begin
       Inc(FLoads);
       AState := FState;
       AError := FError;
       Result := FError = '';
-    end);
+    end, cWaitMs);
 end;
 
 procedure TCommitSplitProtocolTests.TearDown;
@@ -411,6 +442,52 @@ begin
   mWatch := TStopwatch.StartNew;
   Ask('').Free;
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 4000, mWatch.ElapsedMilliseconds.ToString);
+end;
+
+procedure TCommitSplitProtocolTests.SlowLoadNamesItsProgress;
+var
+  mAnswer: TJSONObject;
+  mRelease: TEvent;
+  mRun: string;
+begin
+  mRelease := TEvent.Create(nil, True, False, '');
+  try
+    FProtocol := WaitingProtocol(mRelease, FState);
+    mAnswer := Ask('');
+    try
+      Assert.IsTrue(TJsonRead.Flag(mAnswer, 'pending'));
+      Assert.AreEqual('reading', TJsonRead.Text(mAnswer, 'stage'));
+      mRun := TJsonRead.Text(mAnswer, 'run');
+    finally
+      mAnswer.Free;
+    end;
+    mRelease.SetEvent;
+    repeat
+      mAnswer := Ask(', "run": "' + mRun + '"');
+      try
+        mRun := TJsonRead.Text(mAnswer, 'run');
+        Assert.IsTrue((mRun <> '') or (TJsonRead.Text(mAnswer, 'stamp') = 's1'), mAnswer.ToJSON([]));
+      finally
+        mAnswer.Free;
+      end;
+    until mRun = '';
+    FProtocol := nil;
+  finally
+    mRelease.Free;
+  end;
+end;
+
+procedure TCommitSplitProtocolTests.MessagesReportEveryFile;
+var
+  mHeard: string;
+begin
+  mHeard := '';
+  TCommitSplit.Propose(FState.Input,
+    procedure(AStage: TCommitStage; ADone, ATotal: Integer)
+    begin
+      mHeard := mHeard + Format('%d:%d/%d ', [Ord(AStage), ADone, ATotal]);
+    end);
+  Assert.AreEqual(Format('%d:0/1 ', [Ord(TCommitStage.Messages)]), mHeard);
 end;
 
 initialization

@@ -33,6 +33,8 @@ type
     function Search(const ARed: TFunc<Boolean>; AMaxRuns: Integer): TBreakingChangeReport;
     /// <summary>Rot, solange die Datei APath der Arbeitskopie AText enthält.</summary>
     function RedWith(const APath, AText: string): TFunc<Boolean>;
+    /// <summary>Rot, solange die Datei A.pas der Arbeitskopie kein BOM hat.</summary>
+    function RedWithoutBom: TFunc<Boolean>;
   public
     /// <summary>Deutsche Texte, leeres Repository.</summary>
     [Setup]
@@ -47,15 +49,26 @@ type
     /// <summary>Ein Formular bringt keine unbeteiligten Units in die Ursache.</summary>
     [Test]
     procedure FormLeavesOthersOut;
-    /// <summary>Hat sich mit dem Text auch das BOM geändert, sagt der Bericht, dass es die Ursache sein kann.</summary>
+    /// <summary>Hat sich mit dem Text auch das BOM geändert und ist nur sein Fehlen rot, ist es die Ursache, kein
+    /// Textblock.</summary>
     [Test]
-    procedure ChangedEncodingIsNamed;
-    /// <summary>Geänderte Zeilenenden nennt der Bericht ebenso; bei gleichem Format und reinem ASCII schweigt er.
-    /// </summary>
+    procedure ChangedEncodingIsTheCause;
+    /// <summary>Ebenso geänderte Zeilenenden.</summary>
     [Test]
-    [TestCase('Zeilenenden', 'LF,CRLF,True')]
-    [TestCase('Gleich', 'LF,LF,False')]
-    procedure OnlyChangedFormatIsNamed(const AOld, ANew: string; AExpected: Boolean);
+    procedure ChangedLineBreaksAreTheCause;
+    /// <summary>Ist ein Textblock die Ursache, nennt der Bericht das ebenfalls geänderte Format nicht.</summary>
+    [Test]
+    procedure TextCauseLeavesFormatOut;
+    /// <summary>Braucht der neue Text die neue Kodierung, bleibt es beim Hinweis, dass auch sie die Ursache sein
+    /// kann.</summary>
+    [Test]
+    procedure NeededEncodingIsOnlyMentioned;
+    /// <summary>Eine Datei, an der sich nur das BOM geändert hat, nennt altes und neues Format.</summary>
+    [Test]
+    procedure FormatAloneNamesBothFormats;
+    /// <summary>Machen erst eine Zeile und das Format zusammen den Test rot, nennt der Bericht beide.</summary>
+    [Test]
+    procedure LineAndFormatCauseTogether;
     /// <summary>Umlaute in einer bisher reinen ASCII-Datei sind keine andere Kodierung.</summary>
     [Test]
     procedure FirstUmlautIsNoFormatChange;
@@ -78,9 +91,10 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
+  Atlas.Tests.FakeGit,
   Core.BreakingChange.Blocks,
   Core.BreakingChange.Search,
-  Core.CheckCi;
+  Core.GitCall;
 
 const
   /// <summary>Unit mit zwei getrennten Änderungen: der alte Text.</summary>
@@ -89,6 +103,8 @@ const
   cNewUnit = 'unit A;'#10'a := 10;'#10'// ä'#10'x'#10'x'#10'b := 20;'#10'end.'#10;
   /// <summary>Teil des Hinweises auf eine zweite Ursache; ohne Umlaut, weil das JSON ihn maskiert.</summary>
   cOtherCause = 'gibt es eine weitere';
+  /// <summary>Anfang der Zeile eines Formatblocks.</summary>
+  cFormatCause = 'Kodierung, BOM oder Zeilenenden geändert: ';
   /// <summary>Anfang des Hinweises zur geänderten Kodierung.</summary>
   cFormatHint = 'In A.pas haben sich auch Kodierung, BOM oder Zeilenenden geändert';
 
@@ -126,7 +142,7 @@ var
 begin
   mRed := ARed;
   Result := Default(TBreakingChangeHost);
-  Result.Git := FGit.Git;
+  Result.Git := FGit.Git();
   Result.Worktree :=
     function: string
     begin
@@ -217,20 +233,62 @@ begin
   Assert.AreEqual('A.pas', mReport.Places[0].FileName);
 end;
 
-procedure TBreakingChangeRegressionTests.ChangedEncodingIsNamed;
-var
-  mReport: TBreakingChangeReport;
+/// <summary>AText in UTF-8 mit BOM.</summary>
+function WithBom(const AText: string): TBytes;
 begin
-  FGit.ChangeBytes('A.pas', TBytes.Create($EF, $BB, $BF) + TEncoding.UTF8.GetBytes(cOldUnit),
-    TEncoding.UTF8.GetBytes(cNewUnit));
-  mReport := Search(
+  Result := TBytes.Create($EF, $BB, $BF) + TEncoding.UTF8.GetBytes(AText);
+end;
+
+function TBreakingChangeRegressionTests.RedWithoutBom: TFunc<Boolean>;
+begin
+  Result :=
     function: Boolean
     begin
       Result := TFile.ReadAllBytes(FGit.CopyName('A.pas'))[0] <> $EF;
+    end;
+end;
+
+procedure TBreakingChangeRegressionTests.ChangedEncodingIsTheCause;
+var
+  mReport: TBreakingChangeReport;
+  mText: string;
+begin
+  FGit.ChangeBytes('A.pas', WithBom(cOldUnit), TEncoding.UTF8.GetBytes(cNewUnit));
+  mReport := Search(RedWithoutBom, 0);
+  mText := TBreakingChanges.Text(mReport).Replace(#13, '');
+  Assert.AreEqual(3, mReport.Blocks, 'zwei Zeilen und das Format');
+  Assert.AreEqual(1, Integer(Length(mReport.Places)));
+  Assert.IsTrue(mReport.Places[0].Whole);
+  Assert.Contains(mText, '  A.pas:1'#10'  ' + cFormatCause + 'UTF-8 mit BOM, LF → UTF-8 ohne BOM, LF');
+  Assert.DoesNotContain(mText, cFormatHint);
+  Assert.DoesNotContain(mText, ':= ');
+  Assert.Contains(TBreakingChanges.Json(mReport), '"wholeFile":true,"formatChanged":true,"oldFormat":"UTF-8 mit BOM,');
+end;
+
+procedure TBreakingChangeRegressionTests.FormatAloneNamesBothFormats;
+var
+  mReport: TBreakingChangeReport;
+begin
+  FGit.ChangeBytes('A.pas', WithBom(cOldUnit), TEncoding.UTF8.GetBytes(cOldUnit));
+  mReport := Search(RedWithoutBom, 0);
+  Assert.AreEqual(1, mReport.Blocks);
+  Assert.Contains(TBreakingChanges.Text(mReport), cFormatCause + 'UTF-8 mit BOM, LF → UTF-8 ohne BOM, LF');
+end;
+
+procedure TBreakingChangeRegressionTests.LineAndFormatCauseTogether;
+var
+  mReport: TBreakingChangeReport;
+begin
+  FGit.ChangeBytes('A.pas', WithBom(cOldUnit), TEncoding.UTF8.GetBytes(cNewUnit));
+  mReport := Search(
+    function: Boolean
+    begin
+      Result := (TFile.ReadAllBytes(FGit.CopyName('A.pas'))[0] <> $EF) and FGit.Copied('A.pas').Contains('b := 20');
     end, 0);
-  Assert.AreEqual(1, Integer(Length(mReport.Places)), 'irgendein Block der Datei');
-  Assert.Contains(TBreakingChanges.Text(mReport), cFormatHint);
-  Assert.Contains(TBreakingChanges.Json(mReport), '"formatChanged":true');
+  Assert.AreEqual(2, mReport.CauseBlocks, 'Zeile und Format');
+  Assert.AreEqual(6, mReport.Places[0].Line);
+  Assert.IsFalse(mReport.Places[0].FormatChanged);
+  Assert.IsTrue(mReport.Places[1].FormatChanged);
 end;
 
 /// <summary>AText mit den Zeilenenden AName (LF oder CRLF) als Bytes.</summary>
@@ -246,10 +304,41 @@ begin
   end;
 end;
 
-procedure TBreakingChangeRegressionTests.OnlyChangedFormatIsNamed(const AOld, ANew: string; AExpected: Boolean);
+procedure TBreakingChangeRegressionTests.ChangedLineBreaksAreTheCause;
+var
+  mReport: TBreakingChangeReport;
 begin
-  FGit.ChangeBytes('A.pas', BytesWith(cOldUnit, AOld), BytesWith(cNewUnit, ANew));
-  Assert.AreEqual(AExpected, TBreakingChanges.Text(Search(RedWith('A.pas', 'b := 20'), 0)).Contains(cFormatHint));
+  FGit.ChangeBytes('A.pas', BytesWith(cOldUnit, 'LF'), BytesWith(cNewUnit, 'CRLF'));
+  mReport := Search(RedWith('A.pas', #13), 0);
+  Assert.AreEqual(1, Integer(Length(mReport.Places)));
+  Assert.Contains(TBreakingChanges.Text(mReport), cFormatCause + 'UTF-8 ohne BOM, LF → UTF-8 ohne BOM, CRLF');
+end;
+
+procedure TBreakingChangeRegressionTests.TextCauseLeavesFormatOut;
+var
+  mReport: TBreakingChangeReport;
+begin
+  FGit.ChangeBytes('A.pas', BytesWith(cOldUnit, 'LF'), BytesWith(cNewUnit, 'CRLF'));
+  mReport := Search(RedWith('A.pas', 'b := 20'), 0);
+  Assert.AreEqual(1, Integer(Length(mReport.Places)));
+  Assert.AreEqual(6, mReport.Places[0].Line);
+  Assert.IsFalse(mReport.Places[0].FormatChanged);
+  Assert.DoesNotContain(TBreakingChanges.Text(mReport), cFormatHint);
+end;
+
+procedure TBreakingChangeRegressionTests.NeededEncodingIsOnlyMentioned;
+var
+  mReport: TBreakingChangeReport;
+begin
+  // Windows-1252 kennt kein Ω: Mit der alten Kodierung stünde dort ein Fragezeichen.
+  FGit.ChangeBytes('A.pas', TEncoding.ASCII.GetBytes('unit A;'#10'// ') + TBytes.Create($E4) +
+    TEncoding.ASCII.GetBytes(#10'x'#10'x'#10'end.'#10), TEncoding.UTF8.GetBytes('unit A;'#10'// ä'#10'x'#10'x'#10 +
+    '// '#$03A9#10'end.'#10));
+  mReport := Search(RedWith('A.pas', #$03A9), 0);
+  Assert.AreEqual(1, mReport.Blocks);
+  Assert.Contains(TBreakingChanges.Text(mReport), cFormatHint);
+  Assert.Contains(TBreakingChanges.Json(mReport), '"formatChanged":true');
+  Assert.DoesNotContain(TBreakingChanges.Json(mReport), '"oldFormat"');
 end;
 
 procedure TBreakingChangeRegressionTests.FirstUmlautIsNoFormatChange;
@@ -306,25 +395,25 @@ procedure TBreakingChangeRegressionTests.LinkedFolderReachesPreselection;
 var
   mHost: TBreakingChangeHost;
   mRequest: TBreakingChangeRequest;
-  mGit: TCheckCiGit;
+  mGit: TGitCall;
 begin
   FGit.Change('A.pas', cOldUnit, cNewUnit);
   mHost := Host(RedWith('A.pas', 'b := 20'));
-  mGit := FGit.Git;
-  mHost.Git :=
+  mGit := FGit.Git();
+  mHost.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       Result := (AArgs[0] = 'rev-parse') and (AArgs[1].StartsWith('--show'));
       if not Result then
       begin
-        Exit(mGit(ARoot, AArgs, AOutput));
+        Exit(mGit(ARoot, AArgs).Ok(AOutput));
       end;
       AOutput := '/ziel'#10;
       if AArgs[1] = '--show-cdup' then
       begin
         AOutput := #10;
       end;
-    end;
+    end);
   mRequest := Default(TBreakingChangeRequest);
   mRequest.Folder := FGit.Repo;
   mRequest.Tests := ['A.B.C'];

@@ -59,40 +59,8 @@ implementation
 
 uses
   Atlas.IDE.Base.Foundation.IssueWork,
-  Atlas.IDE.VersionControl.CommitMessage.Providers.Plan;
-
-type
-  /// <summary>Eingerichteter KI-Anbieter, den hier niemand fragt.</summary>
-  TIdleAiText = class(TInterfacedObject, IAtlasAiText)
-  private
-    { IAtlasAiText }
-    function Ready: Boolean;
-    function ProviderName: string;
-    function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
-    procedure Cancel(ATicket: Integer);
-  end;
-
-{ TIdleAiText }
-
-function TIdleAiText.Ready: Boolean;
-begin
-  Result := True;
-end;
-
-function TIdleAiText.ProviderName: string;
-begin
-  Result := 'Beispiel-API';
-end;
-
-function TIdleAiText.Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
-begin
-  Result := 1;
-end;
-
-procedure TIdleAiText.Cancel(ATicket: Integer);
-begin
-  // Es läuft nie eine Anfrage.
-end;
+  Atlas.IDE.VersionControl.CommitMessage.Providers.Plan,
+  Atlas.Tests.AiTextFake;
 
 { TAtlasCommitMessageRunTests }
 
@@ -103,7 +71,7 @@ begin
   FDone := nil;
   FRefined := 0;
   FClipboard := '';
-  FAi := TIdleAiText.Create;
+  FAi := TAtlasFakeAiText.Create(True, 'Beispiel-API');
   TAtlasIdeCommitMessage.Install(Services);
 end;
 
@@ -152,7 +120,7 @@ end;
 procedure TAtlasCommitMessageRunTests.AddOutside(var AServices: TAtlasCommitMessageServices);
 begin
   AServices.Ask :=
-    function(const AArguments: string; const ADone: TProc<string>): Boolean
+    function(const AArguments: string; const AWanted: TFunc<Boolean>; const ADone: TProc<string>): Boolean
     begin
       SetLength(FDone, Length(FDone) + 1);
       FDone[High(FDone)] := ADone;

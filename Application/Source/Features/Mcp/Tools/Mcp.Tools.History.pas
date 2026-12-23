@@ -77,14 +77,14 @@ const
     '"verschoben", wenn Vorkommen nur zwischen Dateien wandern. Dazu der jüngste Commit, der Vorkommen entfernt ' +
     'hat ("Zuletzt entfernt"). Endet die Suche vorher (limit, Zeitlimit vcs.timeoutSeconds, Abbruch), kommen die ' +
     'bisherigen Treffer mit der Zahl der geprüften Commits; ein flacher Klon wird genannt. Mit "path" folgt die ' +
-    'Suche Umbenennungen der Datei. Umlaute werden nur in UTF-8-Units gefunden. Nur Git.';
+    'Suche Umbenennungen der Datei. Nur Git.';
     En: 'Search in the history (#2289): the commits in which a text was added or disappeared, newest first ' +
     '(git log -S, whole word via --pickaxe-regex, regex via git log -G), each with the occurrences +n / −m, ' +
     'id, date, author and first line of the message; across the whole repository also the files and "moved" ' +
     'when occurrences only move between files. Plus the newest commit that removed occurrences ("Last ' +
     'removed"). If the search ends early (limit, time limit vcs.timeoutSeconds, cancellation), the answer has the ' +
     'hits so far and the number of commits checked; a shallow clone is named. With "path" the search follows ' +
-    'renames of the file. Umlauts are only found in UTF-8 units. Git only.'),
+    'renames of the file. Git only.'),
     (De: 'Suchtext (eine Zeile)'; En: 'Search text (one line)'),
     (De: 'Datei relativ zum Arbeitsordner oder absolut; leer = ganzes Repository'; En: 'File relative to the ' +
     'working folder or absolute; empty = whole repository'),

@@ -580,14 +580,19 @@
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredTree.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredParts.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.ComparedParts.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.ComparedStands.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.PartMatching.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.GitRegex.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.TextSearch.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.TextScan.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.TextReport.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.CommitLinks.Tests.pas"/>
-        <DCCReference Include="Common\History\Atlas.Common.History.StructuredDiff.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.StructuredMatching.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.StructuredPairs.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.StructuredRenames.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.StructuredTargets.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredChanges.Tests.pas"/>
+        <DCCReference Include="Common\CommitMessage\Atlas.Common.CommitMessage.Progress.Tests.pas"/>
         <DCCReference Include="Common\CommitMessage\Atlas.Common.CommitMessage.Symbols.Tests.pas"/>
         <DCCReference Include="Common\CommitMessage\Atlas.Common.CommitMessage.Text.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.CoChange.Tests.pas"/>
@@ -958,6 +963,7 @@
         <DCCReference Include="Support\Atlas.Tests.FakeTestProgram.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FakeTestProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FakeWorktreeGit.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.FakeGit.pas"/>
         <DCCReference Include="Support\Atlas.Tests.SourceText.pas"/>
         <DCCReference Include="Support\Atlas.Tests.Scip.pas"/>
         <DCCReference Include="Support\Atlas.Tests.TextEdits.pas"/>
@@ -1145,6 +1151,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.ChangedFiles.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.DiffReader.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.ChangedLinesReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.LibrarySources.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.RefactoringCommands.Tests.pas"/>
@@ -4159,6 +4166,8 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Contents.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contents.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.ChangedFiles.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
@@ -4183,6 +4192,7 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.CommitSplit.GitCalls.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.CommitSplit.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.Contents.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Null.pas"/>
@@ -4315,6 +4325,8 @@
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.CommitSplit.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Providers.Git.CommitSplit.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Contents.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Providers.Git.Contents.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.LineOrigin.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Providers.Interrupted.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Providers.RealGit.Tests.pas"/>
@@ -4331,6 +4343,8 @@
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.WorkingCopies.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.Texts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Shell.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.ServerJob.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Shell.ServerJob.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Captions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas"/>
@@ -6429,6 +6443,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.Plan.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.Base.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.GitCall.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.GeneratedFiles.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingCommit.Search.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingCommit.pas"/>
@@ -6440,10 +6455,12 @@
         <DCCReference Include="..\Application\Source\Core\Core.TemporaryWorktree.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.WorkingCopy.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Search.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Format.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Reach.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.Needs.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.CommitJobs.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.Source.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.MergeRisks.pas"/>
@@ -6488,6 +6505,7 @@
         <DCCReference Include="Application\Core\Core.CheckCi.Base.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.TestSupport.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.GitCall.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.GeneratedFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.GeneratedFiles.Regressions.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Search.Tests.pas"/>
@@ -6497,6 +6515,7 @@
         <DCCReference Include="Application\Core\Core.ProjectBuild.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ProjectInstallation.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Blocks.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.BreakingChange.Format.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Reach.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Regressions.Tests.pas"/>
@@ -6507,6 +6526,7 @@
         <DCCReference Include="Application\Core\Core.BreakingChange.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Needs.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.CommitJobs.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Source.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.MergeRisks.Tests.pas"/>

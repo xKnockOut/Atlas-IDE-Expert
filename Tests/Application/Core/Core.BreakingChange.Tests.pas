@@ -98,8 +98,8 @@ type
     /// <summary>Fehler von git stehen im Bericht.</summary>
     [Test]
     [TestCase('KeinRepository', 'rev-parse --show,in keinem Git-Repository')]
-    [TestCase('UnbekannterStand', 'rev-parse --verify,Unbekannter Ausgangsstand HEAD: fatal: kaputt')]
-    [TestCase('Worktree', 'worktree add,Arbeitskopie nicht angelegt: fatal: kaputt')]
+    [TestCase('UnbekannterStand', 'rev-parse --verify,Unbekannter Ausgangsstand HEAD: Exit-Code 128: fatal: kaputt')]
+    [TestCase('Worktree', 'worktree add,Arbeitskopie nicht angelegt: Exit-Code 128: fatal: kaputt')]
     procedure GitErrorsFail(const ACall, AText: string);
     /// <summary>JSON mit Status, Zahlen, Ursache und Läufen.</summary>
     [Test]

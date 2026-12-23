@@ -277,6 +277,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Commits.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.ServerAsk.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.ServerJob.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.UnitCompare.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.ConflictServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas"/>

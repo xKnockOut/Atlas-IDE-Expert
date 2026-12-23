@@ -17,8 +17,10 @@
 ///     Von ihm werden nur die Dateien gelesen, die Vorkommen bleiben ungezählt; ebenso, wenn er allein mehr als die
 ///     halbe Zeit eines Aufrufs braucht. So bleibt die Suche an keinem Commit stehen.
 ///   - Scheitert git unterwegs, bleiben die bisherigen Treffer (TTextHistoryStop.Failed).
+///   - Enthält der Suchtext Umlaute, sucht ein zweiter Aufruf je Stück danach auch in ANSI-Units
+///     (TTextHistory.BytesArguments). Geht das nicht (AnsiMissed), gilt das Ergebnis des ersten allein.
 ///
-/// Prozesse startet der Host (TTextHistoryHost.Run), das Feature selbst keine.</remarks>
+/// Prozesse startet der Host (TTextHistoryHost.Run und RunBytes), das Feature selbst keine.</remarks>
 unit Atlas.Common.History.TextScan;
 
 interface
@@ -42,6 +44,9 @@ type
   /// <summary>Was der Lauf vom Host braucht.</summary>
   TTextHistoryHost = record
     Run: TTextHistoryRun;
+    /// <summary>Wie Run, git vergleicht dabei einzelne Bytes statt Zeichen (LC_ALL=C); nil, wenn der Host das nicht
+    /// kann.</summary>
+    RunBytes: TTextHistoryRun;
     /// <summary>Fortlaufende Zeit in ms (TThread.GetTickCount64).</summary>
     Clock: TFunc<UInt64>;
     /// <summary>Zeitlimit eines git-Aufrufs in ms; ohne Zeitgrenze in der Anfrage auch das der ganzen Suche.
@@ -85,6 +90,9 @@ type
     FSize: Integer;
     /// <summary>Die Commits ab Checked bis hierhin haben zusammen zu viel Ausgabe; 0 ohne.</summary>
     FLargeEnd: Integer;
+    /// <summary>In ANSI-Units lässt sich nach dem Suchtext nicht suchen: git oder der Host kann es nicht, oder er
+    /// enthält keine Umlaute.</summary>
+    FNoAnsi: Boolean;
     /// <summary>Vergangene Zeit in ms.</summary>
     function Elapsed: Int64;
     /// <summary>Rest der Zeitgrenze in ms; 0 oder weniger, wenn sie erreicht ist.</summary>
@@ -102,6 +110,10 @@ type
     /// Zahlen.</summary>
     function ReadCommits(const ARevisions: TArray<TTextHistoryRevision>; ANamesOnly: Boolean; ATimeoutMs: Cardinal;
       out ACommits: TArray<TTextHistoryCommit>): TTextHistoryRunOutcome;
+    /// <summary>Ergänzt ACommits um Treffer aus ANSI-Units unter den Commits ARevisions; nichts bei einem Suchtext ohne
+    /// Umlaute. Mehr als ein Commit darf an Zeit oder Ausgabe scheitern, dann wird das Stück geteilt.</summary>
+    function AddAnsiCommits(const ARevisions: TArray<TTextHistoryRevision>;
+      var ACommits: TArray<TTextHistoryCommit>): TTextHistoryRunOutcome;
     /// <summary>Sucht in den ACount Commits ab Checked und nimmt die Treffer auf.</summary>
     function RunPart(ACount: Integer): TTextHistoryRunOutcome;
     /// <summary>Kürzt auf die Höchstzahl der Treffer. True, wenn der Lauf damit endet.</summary>
@@ -212,6 +224,45 @@ begin
   Result := Min(Result, FResult.Total - FResult.Checked);
 end;
 
+function TScanRun.AddAnsiCommits(const ARevisions: TArray<TTextHistoryRevision>;
+  var ACommits: TArray<TTextHistoryCommit>): TTextHistoryRunOutcome;
+var
+  mText: string;
+  mArguments: TArray<string>;
+  mFound: TArray<TTextHistoryCommit>;
+begin
+  Result := TTextHistoryRunOutcome.Ok;
+  if FNoAnsi then
+  begin
+    Exit;
+  end;
+  mArguments := TTextHistory.BytesArguments(FQuery, ARevisions);
+  if (mArguments = nil) or not Assigned(FHost.RunBytes) then
+  begin
+    FNoAnsi := True;
+    FResult.AnsiMissed := TTextHistory.DependsOnEncoding(FQuery);
+    Exit;
+  end;
+  Result := FHost.RunBytes(mArguments, ProcessTimeout, mText);
+  if Result = TTextHistoryRunOutcome.Ok then
+  begin
+    mFound := TTextHistory.EvaluateBytes(TSymbolCommits.ParseLineLog(mText), FQuery);
+    if FQuery.Path <> '' then
+    begin
+      mFound := TTextHistory.OfFile(mFound, ARevisions);
+    end;
+    ACommits := TTextHistory.AddMissing(ACommits, mFound, ARevisions);
+  end
+  else if (Result = TTextHistoryRunOutcome.Failed) or
+    ((Result <> TTextHistoryRunOutcome.Cancelled) and (Length(ARevisions) = 1)) then
+  begin
+    // Das Ergebnis des ersten Aufrufs gilt trotzdem. An einem einzelnen großen Commit endet die Suche nicht.
+    FNoAnsi := Result = TTextHistoryRunOutcome.Failed;
+    FResult.AnsiMissed := True;
+    Result := TTextHistoryRunOutcome.Ok;
+  end;
+end;
+
 function TScanRun.ReadCommits(const ARevisions: TArray<TTextHistoryRevision>; ANamesOnly: Boolean;
   ATimeoutMs: Cardinal; out ACommits: TArray<TTextHistoryCommit>): TTextHistoryRunOutcome;
 var
@@ -257,6 +308,11 @@ begin
   if (ACount = 1) and (Result in [TTextHistoryRunOutcome.TooLarge, TTextHistoryRunOutcome.TimedOut]) then
   begin
     Result := ReadCommits(mRevisions, True, ProcessTimeout, mCommits);
+    FResult.AnsiMissed := FResult.AnsiMissed or TTextHistory.DependsOnEncoding(FQuery);
+  end
+  else if Result = TTextHistoryRunOutcome.Ok then
+  begin
+    Result := AddAnsiCommits(mRevisions, mCommits);
   end;
   if Result = TTextHistoryRunOutcome.Ok then
   begin

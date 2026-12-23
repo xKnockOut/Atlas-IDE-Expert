@@ -9,7 +9,7 @@ interface
 
 uses
   System.SysUtils,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   /// <summary>Repository mit nachgestelltem git.</summary>
@@ -42,7 +42,7 @@ type
     /// <summary>AArgs ohne die vorangestellten Einstellungen „-c name=wert“.</summary>
     class function WithoutConfig(const AArgs: TArray<string>): TArray<string>; static;
     /// <summary>Zugang für die getesteten Klassen.</summary>
-    function Git: TCheckCiGit;
+    function Git: TGitCall;
     /// <summary>Ordner des Repositorys.</summary>
     function Repo: string;
     /// <summary>Ordner des Worktrees; er entsteht erst mit „worktree add“.</summary>
@@ -69,6 +69,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Tests.FakeGit,
   Atlas.Tests.TempFolder;
 
 /// <summary>Voller Name der Datei APath (Schrägstriche wie in Git) unter ARoot; legt ihren Ordner an.</summary>
@@ -124,13 +125,13 @@ begin
   Result := TPath.Combine(FFolder, 'kopie');
 end;
 
-function TFakeWorktreeGit.Git: TCheckCiGit;
+function TFakeWorktreeGit.Git: TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       Result := Answer(WithoutConfig(AArgs), AOutput);
-    end;
+    end);
 end;
 
 function TFakeWorktreeGit.Answer(const AArgs: TArray<string>; out AOutput: string): Boolean;

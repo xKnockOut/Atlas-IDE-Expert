@@ -31,14 +31,16 @@ type
     // Zeit (%d Minuten bzw. Sekunden).
     Minutes, Seconds,
     // Aussage: geänderte Routinen (%s), warum sie fehlen (%s Grund), weiterer guter Stand (%s gut, %s schlecht,
-    // %s Abzweig), eingegrenzt (%d von %d Blöcken), ganze Dateien nimmt Atlas nicht zurück.
-    Symbols, SymbolsError, Fork, Narrowed, WholeFilesStay,
+    // %s Abzweig), eingegrenzt (%d von %d Blöcken), ganze Dateien nimmt Atlas nicht zurück, Kodierung und
+    // Zeilenenden auch nicht.
+    Symbols, SymbolsError, Fork, Narrowed, WholeFilesStay, FormatStays,
     // Zahlen: %d gebaute Stände, %d Commits im Bereich, %s Zeit; %d Läufe, %s Zeit.
     StatsCommit, StatsChange,
     // Spalten je Suche und Liste.
     ColumnStep, ColumnCommit, ColumnReverted, ColumnPlace, ColumnOutcome, ColumnLines,
-    // Ergebnis eines Laufs; zurückgenommen (%d von %d Blöcken); ganze, neue, gelöschte Datei.
-    Green, Red, Unresolved, Reverted, WholeFile, NewFile, DeletedFile,
+    // Ergebnis eines Laufs; zurückgenommen (%d von %d Blöcken); ganze, neue, gelöschte Datei; Kodierung, BOM oder
+    // Zeilenenden (%s alt, %s neu).
+    Green, Red, Unresolved, Reverted, WholeFile, NewFile, DeletedFile, FileFormat,
     // Meldungsansicht: Block (%s Stelle, %s Änderung), nicht genannte Blöcke (%d).
     BlockLine, BlocksMore,
     // Knöpfe.
@@ -100,6 +102,7 @@ const
      '%s liegt nicht auf der Linie von %s; als guter Stand diente der Abzweig %s.',
      'Bisher eingegrenzt auf %d von %d Blöcken.',
      'Neue, gelöschte und als Ganzes geänderte Dateien nimmt Atlas nicht zurück.',
+     'Kodierung, BOM und Zeilenenden nimmt Atlas nicht zurück; umstellen im Atlas-Statusfeld, Zeile „Datei“.',
      '%d Stände gebaut (%d Commits im Bereich) · %s',
      '%d Läufe · %s',
      'Schritt',
@@ -115,6 +118,7 @@ const
      'ganze Datei',
      'neue Datei',
      'gelöschte Datei',
+     'Kodierung, BOM oder Zeilenenden: %s → %s',
      'Tests:   %s  %s',
      'Tests:   … und %d weitere Blöcke',
      'Zum Commit',
@@ -167,6 +171,7 @@ const
      '%s is not on the line of %s; the fork point %s served as the good state.',
      'Narrowed down to %d of %d blocks so far.',
      'Atlas does not revert new files, deleted files and files changed as a whole.',
+     'Atlas does not revert encoding, BOM and line endings; change them in the line "File" of the Atlas status field.',
      '%d states built (%d commits in the range) · %s',
      '%d runs · %s',
      'Step',
@@ -182,6 +187,7 @@ const
      'whole file',
      'new file',
      'deleted file',
+     'Encoding, BOM or line endings: %s → %s',
      'Tests:   %s  %s',
      'Tests:   … and %d more blocks',
      'Go to commit',

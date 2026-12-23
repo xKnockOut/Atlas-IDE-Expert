@@ -3,13 +3,14 @@
 /// Host-Rolle Core: Versionsverwaltung der Symbolgeschichte (#2641). Setzt ISymbolHistoryVcs mit git bzw. svn um,
 /// auf derselben Grundlage wie die Hotspots (TCoreHotspotVcs: Wahl der Arbeitskopie, Programm, Zeitlimit).
 ///
-///   Zeilen:   git log --format=… --max-count=N --no-ext-diff -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt; &lt;Stand&gt;; SVN nur
-///   im heutigen Stand
+///   Zeilen:   git log --format=… --max-count=N mit TSymbolCommits.PatchOptions und
+///             -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt; &lt;Stand&gt;; SVN nur im heutigen Stand
 ///             über IAtlasVcsLineHistory.LineHistory (svn log --diff)
 ///   Commit:   git show --format= --name-status -M &lt;Commit&gt;
 ///   Text:     git show &lt;Stand&gt;[^]:&lt;Pfad&gt; bzw. svn cat -r BASE &lt;Pfad&gt;
 ///   Verlauf:  Liste der Commits und git log -S bzw. -G mit Unterschied in Stücken (#2289, TTextHistoryScan), davor
-///             git ls-files für die Schreibweise des Pfads; nur Git
+///             git ls-files für die Schreibweise des Pfads; bei Umlauten im Suchtext je Stück ein zweites git log
+///             mit LC_ALL=C für ANSI-Units; nur Git
 ///
 /// Umbenennen und Verschieben über ältere Stände gibt es nur mit Git.</remarks>
 unit Core.SymbolHistory;
@@ -22,6 +23,7 @@ uses
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.Contract,
   Atlas.Common.History.TextScan,
+  Core.GitCall,
   Core.VersionControlChanges,
   Core.Hotspots;
 
@@ -38,9 +40,15 @@ type
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
     /// <summary>Vollständiger Pfad zum Pfad APath relativ zur Arbeitskopie.</summary>
     function FullPath(const APath: string): string;
+    /// <summary>Ende des Prozesses AResult für die Suche im Verlauf; AText: seine Ausgabe, bei Failed die Meldung von
+    /// git.</summary>
+    class function TextOutcome(const AResult: TToolResult; out AText: string): TTextHistoryRunOutcome; static;
     /// <summary>Ein git-Aufruf der Suche im Verlauf mit seinem Ende statt nur Erfolg oder Fehler; bei Failed steht in
     /// AText die Meldung von git.</summary>
     function RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+      out AText: string): TTextHistoryRunOutcome;
+    /// <summary>Wie RunText, git vergleicht einzelne Bytes (IAtlasVcsBytesRunner).</summary>
+    function RunBytes(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
       out AText: string): TTextHistoryRunOutcome;
     /// <summary>APath in der Schreibweise des Repositorys (TTextHistory.PathInRepository); '' bleibt leer.</summary>
     function SpelledPath(const APath: string): string;
@@ -68,9 +76,9 @@ implementation
 uses
   System.StrUtils,
   System.Classes,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.Common.History.Commits,
-  Atlas.Common.History.TextSearch;
+  Atlas.Common.History.TextSearch,
+  Atlas.VersionControl.Repository.Contract;
 
 /// <summary>Pfad oder Stand, der für git wie eine Option aussähe.</summary>
 function LooksLikeOption(const AText: string): Boolean;
@@ -134,9 +142,9 @@ begin
   begin
     mRevision := 'HEAD';
   end;
-  Result := Run(['log', '--format=' + TSymbolCommits.cLineLogFormat, '--max-count=' + IntToStr(AMaxCount),
-    '--no-ext-diff', '-L' + IntToStr(AFirstLine) + ',' + IntToStr(ALastLine) + ':' + APath, mRevision], FTimeoutMs,
-    mText, mError);
+  Result := Run(TArray<string>.Create('log', '--format=' + TSymbolCommits.cLineLogFormat, '--max-count=' +
+    IntToStr(AMaxCount)) + TSymbolCommits.PatchOptions + TArray<string>.Create('-L' + IntToStr(AFirstLine) + ',' +
+    IntToStr(ALastLine) + ':' + APath, mRevision), FTimeoutMs, mText, mError);
   if Result then
   begin
     ACommits := TSymbolCommits.ParseLineLog(mText);
@@ -191,9 +199,9 @@ end;
 function TCoreSymbolHistoryVcs.SymbolTextAt(const APath, ARevision: string; ABefore: Boolean;
   out AText: string): THotspotTextState;
 var
-  mRevision, mError, mErrorText: string;
+  mRevision: string;
   mArguments: TArray<string>;
-  mExitCode: Integer;
+  mResult: TToolResult;
 begin
   AText := '';
   Result := THotspotTextState.Unknown;
@@ -223,18 +231,17 @@ begin
   begin
     Exit;
   end;
-  if Run(mArguments, FTimeoutMs, AText, mError, mExitCode, mErrorText) then
+  mResult := RunTool(mArguments, FTimeoutMs);
+  if mResult.Ok then
   begin
+    AText := mResult.Text;
     Result := THotspotTextState.Found;
   end
-  else
+  // Git: fatal: path '…' does not exist in '…'; SVN: Pfad nicht unter Versionskontrolle.
+  else if (mResult.ExitCode = TGitCalls.cFatal) or (Pos('E200009', mResult.ErrorText) > 0) or
+    (Pos('E155010', mResult.ErrorText) > 0) then
   begin
-    AText := '';
-    // Git: fatal: path '…' does not exist in '…' (Exit-Code 128); SVN: Pfad nicht unter Versionskontrolle.
-    if (mExitCode = 128) or (Pos('E200009', mErrorText) > 0) or (Pos('E155010', mErrorText) > 0) then
-    begin
-      Result := THotspotTextState.Missing;
-    end;
+    Result := THotspotTextState.Missing;
   end;
 end;
 
@@ -259,31 +266,40 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+class function TCoreSymbolHistoryVcs.TextOutcome(const AResult: TToolResult;
   out AText: string): TTextHistoryRunOutcome;
-var
-  mResult: TAtlasVcsRunResult;
 begin
   AText := '';
-  mResult := RunTool(AArguments, ATimeoutMs);
-  if (mResult.Outcome = TAtlasVcsOutcome.Ok) and (mResult.ExitCode = 0) then
+  if AResult.Ok then
   begin
-    AText := OutputText(mResult);
+    AText := AResult.Text;
     Exit(TTextHistoryRunOutcome.Ok);
   end;
-  if mResult.OutputTooLarge then
+  if AResult.TooLarge then
   begin
     Exit(TTextHistoryRunOutcome.TooLarge);
   end;
-  case mResult.Outcome of
+  case AResult.Outcome of
     TAtlasVcsOutcome.TimedOut:
       Result := TTextHistoryRunOutcome.TimedOut;
     TAtlasVcsOutcome.Cancelled:
       Result := TTextHistoryRunOutcome.Cancelled;
   else
-    AText := GitMessage(mResult.ErrorText);
+    AText := GitMessage(AResult.ErrorText);
     Result := TTextHistoryRunOutcome.Failed;
   end;
+end;
+
+function TCoreSymbolHistoryVcs.RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+  out AText: string): TTextHistoryRunOutcome;
+begin
+  Result := TextOutcome(RunTool(AArguments, ATimeoutMs), AText);
+end;
+
+function TCoreSymbolHistoryVcs.RunBytes(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+  out AText: string): TTextHistoryRunOutcome;
+begin
+  Result := TextOutcome(RunTool(AArguments, ATimeoutMs, True), AText);
 end;
 
 function TCoreSymbolHistoryVcs.SpelledPath(const APath: string): string;
@@ -302,12 +318,17 @@ var
   mHost: TTextHistoryHost;
   mQuery: TTextHistoryQuery;
 begin
+  mHost := Default(TTextHistoryHost);
   AResult := Default(TTextHistoryResult);
   if FKind <> THotspotVcsKind.Git then
   begin
     Exit(False);
   end;
   mHost.Run := RunText;
+  if Supports(FRunner, IAtlasVcsBytesRunner) then
+  begin
+    mHost.RunBytes := RunBytes;
+  end;
   mHost.Clock :=
     function: UInt64
     begin

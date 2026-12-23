@@ -84,6 +84,10 @@ type
     /// <summary>Vor dem ersten Commit ist alles neu, im Index und daneben.</summary>
     [Test]
     procedure FirstCommitListsNewUnits;
+    /// <summary>Viele geänderte Units kommen mit wenigen Aufrufen von git; die Nachricht nennt nur, was sich
+    /// geändert hat.</summary>
+    [Test]
+    procedure ManyUnitsNeedFewCalls;
   end;
 
 implementation
@@ -97,7 +101,8 @@ uses
   Core.CommitMessage,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
-  Shell.Composition.Platform;
+  Shell.Composition.Platform,
+  Atlas.Core.VersionControl.TestSupport;
 
 const
   cOld = 'unit Kasse.Drucken;'#10'interface'#10'type'#10'  TBelegDrucker = class'#10'  public'#10 +
@@ -462,6 +467,41 @@ begin
   WriteUnit('Zwei.pas', 'TZwei');
   Git(['add', 'Eins.pas']);
   Assert.AreEqual('- Eins: neu TEins'#10'- Zwei: neu TZwei', Suggested);
+end;
+
+procedure TCoreCommitMessageTests.ManyUnitsNeedFewCalls;
+const
+  cUnits = 40;
+  /// <summary>Suche der Arbeitskopie, Änderungen und zwei Aufrufe für die Stände; nicht einer je Datei.</summary>
+  cMaxCalls = 15;
+var
+  mAccess: TCoreVcsAccess;
+  mRunner: TVcsCountingRunner;
+  mUnit: Integer;
+  mText: string;
+begin
+  if not CommitUnit then
+  begin
+    Exit;
+  end;
+  for mUnit := 1 to cUnits do
+  begin
+    WriteFile(Format('Kasse%d.pas', [mUnit]), cOld.Replace('Kasse.Drucken', Format('Kasse%d', [mUnit])));
+  end;
+  Git(['add', '-A']);
+  Git(['commit', '-q', '-m', 'Units']);
+  for mUnit := 1 to cUnits do
+  begin
+    WriteFile(Format('Kasse%d.pas', [mUnit]),
+      cOld.Replace('Kasse.Drucken', Format('Kasse%d', [mUnit])).Replace('Writeln(1)', 'Writeln(2)'));
+  end;
+  mAccess := TShellPlatformAdapters.VcsAccess;
+  mRunner := TVcsCountingRunner.Create(mAccess.Runner);
+  mAccess.Runner := mRunner;
+  mText := TCoreCommitMessage.Suggest(mAccess, TServerSettings.Default, FFolder, 'Titel');
+  Assert.Contains(mText, '- Kasse7: geändert TBelegDrucker.Drucke');
+  Assert.AreEqual(cUnits + 1, Integer(Length(mText.Split([': geändert TBelegDrucker.Drucke']))));
+  Assert.IsTrue(mRunner.Calls <= cMaxCalls, mRunner.Calls.ToString);
 end;
 
 initialization

@@ -37,6 +37,8 @@ type
     Undo: TProc;
     /// <summary>„Neu vorschlagen“.</summary>
     Propose: TProc;
+    /// <summary>„Abbrechen“ beim Laden.</summary>
+    Stop: TProc;
     /// <summary>Blöcke in eine Gruppe verschieben (cAtlasSplitSkipped: nicht aufnehmen).</summary>
     Move: TProc<TArray<Integer>, Integer>;
     /// <summary>Blöcke in eine neue Gruppe verschieben.</summary>
@@ -183,7 +185,7 @@ type
     property MoveButton: TButton read FParts.Move;
     /// <summary>Knopf „Neue Gruppe“.</summary>
     property GroupButton: TButton read FParts.Group;
-    /// <summary>Knopf „Neu vorschlagen“.</summary>
+    /// <summary>Knopf „Neu vorschlagen“, beim Laden „Abbrechen“.</summary>
     property ProposeButton: TButton read FParts.Propose;
     /// <summary>Meldung über dem Baum.</summary>
     property NoteLabel: TAtlasWrapLabel read FParts.Note;
@@ -255,6 +257,12 @@ begin
     not AFrame.FView.Busy and (AFrame.FView.Commits = nil);
 end;
 
+/// <summary>Rechnet der Server an einem Vorschlag, und es gibt noch keine Aufteilung?</summary>
+function IsLoading(AFrame: TSplitFrame): Boolean;
+begin
+  Result := AFrame.FView.Waiting and (AFrame.FView.Data.Status <> TAtlasCommitSplitStatus.Ready);
+end;
+
 /// <summary>Ist AGroup die Gruppe mit dem Index von Git? Ihre Blöcke und ihr Platz sind fest.</summary>
 function IsStaged(AFrame: TSplitFrame; AGroup: Integer): Boolean;
 begin
@@ -314,6 +322,14 @@ begin
   AFrame.FParts.Apply.Enabled := mEdit and not AFrame.FView.Waiting and (AFrame.FView.Data.Groups <> nil);
   AFrame.FParts.Undo.Enabled := AFrame.FView.CanUndo and not AFrame.FView.Busy;
   AFrame.FParts.Propose.Enabled := not AFrame.FView.Busy;
+  if IsLoading(AFrame) then
+  begin
+    AFrame.FParts.Propose.Caption := T(TAtlasCommitSplitTextId.StopLoading);
+  end
+  else
+  begin
+    AFrame.FParts.Propose.Caption := T(TAtlasCommitSplitTextId.Propose);
+  end;
   AFrame.FParts.Move.Enabled := mMove;
   AFrame.FParts.Group.Enabled := mMove;
   AFrame.FParts.MenuMove.Enabled := mMove;
@@ -644,10 +660,17 @@ begin
 end;
 
 procedure TAtlasCommitSplitFrame.TEvents.ProposeClick(Sender: TObject);
+var
+  mClicked: TProc;
 begin
-  if Assigned(FFrame.FHandlers.Propose) then
+  mClicked := FFrame.FHandlers.Propose;
+  if IsLoading(FFrame) then
   begin
-    FFrame.FHandlers.Propose();
+    mClicked := FFrame.FHandlers.Stop;
+  end;
+  if Assigned(mClicked) then
+  begin
+    mClicked();
   end;
 end;
 

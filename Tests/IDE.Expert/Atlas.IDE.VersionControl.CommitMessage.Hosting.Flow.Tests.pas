@@ -34,6 +34,8 @@ type
     FServer: Boolean;
     FArguments: string;
     FDone: TProc<string>;
+    /// <summary>Wird die Antwort der offenen Anfrage noch gebraucht?</summary>
+    FWanted: TFunc<Boolean>;
     FAi: IAtlasAiText;
     /// <summary>Anfrage des Dialogs „Verfeinern“ und die Antwort darauf ('' = Abbrechen).</summary>
     FRequest: TAtlasAiTextRequest;
@@ -160,6 +162,7 @@ begin
   FServer := True;
   FArguments := '';
   FDone := nil;
+  FWanted := nil;
   FAi := TReadyAiText.Create;
   FRequest := Default(TAtlasAiTextRequest);
   FRefined := '';
@@ -171,6 +174,7 @@ procedure TAtlasIdeCommitMessageTests.TearDown;
 begin
   TAtlasIdeCommitMessage.Uninstall;
   FDone := nil;
+  FWanted := nil;
   FAi := nil;
   FMemo := nil;
   FreeAndNil(FForm);
@@ -220,10 +224,11 @@ end;
 procedure TAtlasIdeCommitMessageTests.AddOutside(var AServices: TAtlasCommitMessageServices);
 begin
   AServices.Ask :=
-    function(const AArguments: string; const ADone: TProc<string>): Boolean
+    function(const AArguments: string; const AWanted: TFunc<Boolean>; const ADone: TProc<string>): Boolean
     begin
       Result := FServer;
       FArguments := AArguments;
+      FWanted := AWanted;
       FDone := ADone;
     end;
   AServices.Ai :=
@@ -388,7 +393,9 @@ procedure TAtlasIdeCommitMessageTests.UninstallDropsAnswer;
 begin
   TAtlasIdeCommitMessage.Install(Services);
   TAtlasIdeCommitMessage.Suggest;
+  Assert.IsTrue(FWanted(), 'der Server soll weiterrechnen');
   TAtlasIdeCommitMessage.Uninstall;
+  Assert.IsFalse(FWanted(), 'der Server kann aufhören');
   AnswerSuggestion;
   Assert.AreEqual('', FClipboard);
   Assert.IsFalse(TAtlasIdeCommitMessage.CanRefine, 'angehalten');

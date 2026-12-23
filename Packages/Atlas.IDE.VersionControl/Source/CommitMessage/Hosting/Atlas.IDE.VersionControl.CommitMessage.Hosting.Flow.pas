@@ -28,8 +28,10 @@ uses
 
 type
   /// <summary>Schickt AArguments mit atlas.server.commitMessage an den Server; ADone bekommt die Antwort im
-  /// Hauptthread. False ohne laufenden Server, dann kommt ADone nicht.</summary>
-  TAtlasCommitMessageAsk = reference to function(const AArguments: string; const ADone: TProc<string>): Boolean;
+  /// Hauptthread. Rechnet der Server länger, bricht er ab, sobald AWanted False liefert. False ohne laufenden Server,
+  /// dann kommt ADone nicht.</summary>
+  TAtlasCommitMessageAsk = reference to function(const AArguments: string; const AWanted: TFunc<Boolean>;
+    const ADone: TProc<string>): Boolean;
 
   /// <summary>Zeigt den Dialog zur Anfrage ARequest an den Anbieter AAi; ihre Aufgabe ist die Vorlage. True nach der
   /// Bestätigung, AText ist dann die neue Nachricht.</summary>
@@ -282,6 +284,10 @@ begin
   mIssue := FServices.Issue(AProject);
   Result := FServices.Ask(
     FServices.Plan.Arguments(TLspUris.FromPath(AProject), FServices.Plan.FirstLine(mIssue)),
+    function: Boolean
+    begin
+      Result := (mKeep <> nil) and not FClosed and mValid();
+    end,
     procedure(AAnswer: string)
     begin
       if (mKeep <> nil) and not FClosed and mValid() then

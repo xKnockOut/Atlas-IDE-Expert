@@ -429,14 +429,18 @@
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredTree.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredParts.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.ComparedParts.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.ComparedStands.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.PartMatching.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.GitRegex.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextSearch.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextScan.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextReport.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.CommitLinks.pas"/>
-        <DCCReference Include="Source\History\Atlas.Common.History.StructuredDiff.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.StructuredMatching.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.StructuredRenames.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.StructuredTargets.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredChanges.pas"/>
+        <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Progress.pas"/>
         <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Symbols.pas"/>
         <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Text.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Commits.pas"/>
@@ -520,6 +524,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.UsesUsage.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Ancestry.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.ChangedFiles.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.DiffReader.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.ChangedLinesReport.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.CoChange.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.DeclaredTypes.pas"/>

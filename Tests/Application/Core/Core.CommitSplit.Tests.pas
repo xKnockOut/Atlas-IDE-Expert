@@ -59,6 +59,13 @@ type
     /// <summary>Die Änderung der Testunit gehört zur Gruppe der geprüften Unit.</summary>
     [Test]
     procedure TestUnitJoinsTestedUnit;
+    /// <summary>Bei vielen Units findet jede Testunit ihre geprüfte, auch wenn sie davor steht, und das in kurzer Zeit.
+    /// </summary>
+    [Test]
+    procedure ManyTestUnitsJoinTheirUnits;
+    /// <summary>Eine Datei ohne Namen vor dem Punkt (.gitignore) zieht keine fremden Units an.</summary>
+    [Test]
+    procedure DotFileStaysAlone;
     /// <summary>Ein Block, der zwei Routinen deklariert, koppelt beide Implementierungen in eine Gruppe.</summary>
     [Test]
     procedure BlockInTwoSymbolsCouplesBoth;
@@ -251,6 +258,41 @@ begin
   Assert.AreEqual(0, mGroups[0].Blocks[0]);
   Assert.AreEqual(1, mGroups[0].Blocks[1]);
   Assert.AreEqual(2, mGroups[1].Blocks[0]);
+end;
+
+procedure TCommitSplitTests.ManyTestUnitsJoinTheirUnits;
+const
+  cUnits = 40;
+var
+  mFiles: TArray<TBreakingChangeFile>;
+  mGroup: TCommitSplitGroup;
+  mGroups: TArray<TCommitSplitGroup>;
+  mIndex: Integer;
+begin
+  mFiles := nil;
+  SetLength(mFiles, 2 * cUnits);
+  for mIndex := 0 to cUnits - 1 do
+  begin
+    mFiles[mIndex] := Changed(Format('Tests\U%d.Tests.pas', [mIndex]),
+      Format('unit U%0:d.Tests;|Pruefe%0:d(1);', [mIndex]), Format('unit U%0:d.Tests;|Pruefe%0:d(2);', [mIndex]));
+    mFiles[cUnits + mIndex] := Changed(Format('Src\U%d.pas', [mIndex]), Format('unit U%0:d;|Zeige%0:d(1);', [mIndex]),
+      Format('unit U%0:d;|Zeige%0:d(2);', [mIndex]));
+  end;
+  mGroups := Propose(mFiles);
+  Assert.AreEqual(cUnits, Integer(Length(mGroups)));
+  for mGroup in mGroups do
+  begin
+    Assert.AreEqual(2, Integer(Length(mGroup.Blocks)));
+    // Je Datei ein Block; die Testunit liegt genau cUnits Dateien davor.
+    Assert.AreEqual(cUnits, Abs(mGroup.Blocks[0] - mGroup.Blocks[1]));
+  end;
+end;
+
+procedure TCommitSplitTests.DotFileStaysAlone;
+begin
+  Assert.AreEqual(3, Integer(Length(Propose([Changed('.gitignore', 'a|b', 'a|c'),
+    Changed('Src\A.pas', 'unit A;|Zeige(1);', 'unit A;|Zeige(2);'),
+    Changed('Src\B.pas', 'unit B;|Melde(1);', 'unit B;|Melde(2);')]))));
 end;
 
 procedure TCommitSplitTests.BlockInTwoSymbolsCouplesBoth;

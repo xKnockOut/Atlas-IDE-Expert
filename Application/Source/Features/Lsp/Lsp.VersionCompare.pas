@@ -17,14 +17,17 @@
 ///   Argumente [{"old": Base64, "new": Base64, "units": [{"file", "old": Base64, "new": Base64}]}]; units (darf
 ///   fehlen) sind die anderen Units desselben Commits, damit „entfernt“ von „in eine andere Unit verschoben“ zu
 ///   unterscheiden ist.
-///   Antwort {"parsed": false, wenn sich ein Stand nicht parsen lässt (dann ohne Zeilen), "noUnit": true, wenn das nur
-///   daran liegt, dass der Text keine Unit ist (Programm, Package), "unchanged": Zahl der unveränderten Teile,
-///   "otherChanged": true, wenn sich außerhalb der Teile etwas geändert hat (uses, Direktiven, lose Kommentare),
-///   "changes": [{"kind": changed, added, removed, moved, movedToUnit, renamed oder
-///   identifierRenamed, "name", "added" und "removed" in Zeilen, "targetUnit", "targetName", "targetLine" (ab 1) und
-///   "bodyChanged" bei movedToUnit, "oldName", "newName" und "places" beim umbenannten Bezeichner, "oldName" auch bei renamed,
-///   "oldFrom"/"oldTo" und "newFrom"/"newTo" (Zeilen ab 1)}]}; leere Texte, 0 und false fehlen.
+///   Antwort {"parsed": false, wenn sich ein Stand nicht parsen lässt (dann ohne Zeilen), "unchanged": Zahl der
+///   unveränderten Einträge, "changes": [{"kind": changed, added, removed, moved, movedToUnit, renamed oder
+///   identifierRenamed, "name" mit Typ und Parametertypen ("uses X" bei Units, ein Text bei allem, was zu keinem Teil
+///   gehört, etwa Direktiven), "added" und "removed" in Zeilen, "relocated" bei changed und renamed: zugleich in der
+///   Datei verschoben, "place" und "oldPlace", wenn sich Sichtbarkeit oder Abschnitt geändert haben, "targetUnit",
+///   "targetName", "targetLine" (ab 1) und "bodyChanged" bei movedToUnit, "oldName", "newName" und "places" beim
+///   umbenannten Bezeichner, "oldName" auch bei renamed und bei anderen Parametern, "old" und "new": alle Zeilenblöcke
+///   [von, bis, …] ab 1, "oldFrom"/"oldTo" und "newFrom"/"newTo": der Block, an dem man den Eintrag liest (bei einer
+///   Routine der Rumpf)}]}; leere Texte, 0 und false fehlen.
 ///   Mit "tree": true (#2055) stattdessen {"tree": alle Einträge beider Stände, siehe Lsp.VersionTree}.
+///   Beide Formen stammen aus demselben Vergleich (TStructuredTree).
 /// Die Befehle lesen und schreiben keine Dateien.</remarks>
 unit Lsp.VersionCompare;
 
@@ -58,22 +61,25 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.BinaryForm,
   Atlas.Common.Dfm.FormCompare,
-  Atlas.Common.History.ComparedParts,
-  Atlas.Common.History.StructuredDiff,
   Atlas.Common.History.StructuredChanges,
+  Atlas.Common.History.StructuredParts,
+  Atlas.Common.History.StructuredTargets,
+  Atlas.Common.History.StructuredTree,
   Atlas.Common.Localization.Texts,
   Lsp.VersionTree;
 
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Meldungen der Vergleichsbefehle.</summary>
-  TVersionCompareText = (Arguments);
+  /// <summary>Texte der Vergleichsbefehle.</summary>
+  TVersionCompareText = (Arguments, Rest);
 
 const
   cTexts: array[TVersionCompareText] of TAtlasText = (
     (De: 'Argumente: [{"old": Base64, "new": Base64}]';
-     En: 'Arguments: [{"old": Base64, "new": Base64}]'));
+     En: 'Arguments: [{"old": Base64, "new": Base64}]'),
+    (De: 'Übriges (Direktiven, lose Kommentare)';
+     En: 'Everything else (directives, loose comments)'));
   /// <summary>Namen der Änderungsarten in der Antwort.</summary>
   cFormKinds: array[TFormChangeKind] of string = ('added', 'removed', 'renamed', 'moved', 'typeChanged',
     'propertyAdded', 'propertyRemoved', 'propertyChanged');
@@ -192,50 +198,66 @@ begin
   end;
 end;
 
-/// <summary>Zeilen von ASide ab 1 als AFrom und ATo.</summary>
-procedure AddLines(AObject: TJSONObject; const ASide: TStructuredSide; const AFrom, ATo: string);
-begin
-  TJsonBuild.AddNumber(AObject, AFrom, ASide.StartLine + 1);
-  TJsonBuild.AddNumber(AObject, ATo, ASide.EndLine + 1);
-end;
-
-/// <summary>Zeile der Antwort zu AChange aus AChanges; leere Texte, 0 und false fehlen.</summary>
-function UnitChangeJson(const AChanges: TStructuredChanges; const AChange: TStructuredChange): TJSONObject;
+/// <summary>Zeilenblöcke ABlocks ab 1: alle als AName, der Block AMain als AFrom und ATo; ohne Blöcke fehlen sie.
+/// </summary>
+procedure AddLines(AObject: TJSONObject; const ABlocks: TArray<TStructuredLines>; AMain: Integer;
+  const AName, AFrom, ATo: string);
 var
-  mEntry: TStructuredEntry;
+  mArray: TJSONArray;
+  mBlock: TStructuredLines;
 begin
-  Result := TJSONObject.Create;
-  TJsonBuild.AddText(Result, 'kind', cUnitKinds[AChange.Kind]);
-  TJsonBuild.AddText(Result, 'name', AChange.Name);
-  TJsonBuild.AddNumber(Result, 'added', AChange.AddedLines);
-  TJsonBuild.AddNumber(Result, 'removed', AChange.RemovedLines);
-  TJsonBuild.AddText(Result, 'targetUnit', AChange.TargetUnit);
-  TJsonBuild.AddText(Result, 'targetName', AChange.TargetName);
-  if AChange.TargetUnit <> '' then
-  begin
-    TJsonBuild.AddNumber(Result, 'targetLine', AChange.TargetLine + 1);
-  end;
-  TJsonBuild.AddFlag(Result, 'bodyChanged', AChange.BodyChanged);
-  TJsonBuild.AddText(Result, 'oldName', AChange.OldIdentifier);
-  TJsonBuild.AddText(Result, 'newName', AChange.NewIdentifier);
-  TJsonBuild.AddNumber(Result, 'places', AChange.Places);
-  if AChange.EntryIndex < 0 then
+  if AMain < 0 then
   begin
     Exit;
   end;
-  mEntry := AChanges.Diff.Entries[AChange.EntryIndex];
-  if AChange.Kind = TStructuredChangeKind.Renamed then
+  TJsonBuild.AddNumber(AObject, AFrom, ABlocks[AMain].First + 1);
+  TJsonBuild.AddNumber(AObject, ATo, ABlocks[AMain].Last + 1);
+  mArray := TJSONArray.Create;
+  AObject.AddPair(AName, mArray);
+  for mBlock in ABlocks do
   begin
-    TJsonBuild.AddText(Result, 'oldName', mEntry.OldSide.Name);
+    mArray.Add(mBlock.First + 1);
+    mArray.Add(mBlock.Last + 1);
   end;
-  if mEntry.HasOld then
+end;
+
+/// <summary>Name von AChange für die Antwort: Units mit uses davor, das Übrige als Text.</summary>
+function UnitChangeName(const AChange: TStructuredChange): string;
+begin
+  Result := AChange.Name;
+  if AChange.Part = TStructuredPartKind.UsedUnit then
   begin
-    AddLines(Result, mEntry.OldSide, 'oldFrom', 'oldTo');
-  end;
-  if mEntry.HasNew then
+    Result := 'uses ' + Result;
+  end
+  else if AChange.Part = TStructuredPartKind.Rest then
   begin
-    AddLines(Result, mEntry.NewSide, 'newFrom', 'newTo');
+    Result := cTexts[TVersionCompareText.Rest].Text;
   end;
+end;
+
+/// <summary>Zeile der Antwort zu AChange; leere Texte, 0 und false fehlen.</summary>
+function UnitChangeJson(const AChange: TStructuredChange): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  TJsonBuild.AddText(Result, 'kind', cUnitKinds[AChange.Kind]);
+  TJsonBuild.AddText(Result, 'name', UnitChangeName(AChange));
+  TJsonBuild.AddNumber(Result, 'added', AChange.AddedLines);
+  TJsonBuild.AddNumber(Result, 'removed', AChange.RemovedLines);
+  TJsonBuild.AddFlag(Result, 'relocated', AChange.Relocated);
+  TJsonBuild.AddText(Result, 'place', AChange.Place);
+  TJsonBuild.AddText(Result, 'oldPlace', AChange.OldPlace);
+  if AChange.Target.FileName <> '' then
+  begin
+    TJsonBuild.AddText(Result, 'targetUnit', AChange.Target.FileName);
+    TJsonBuild.AddText(Result, 'targetName', AChange.Target.Name);
+    TJsonBuild.AddNumber(Result, 'targetLine', AChange.Target.Line + 1);
+    TJsonBuild.AddFlag(Result, 'bodyChanged', AChange.Target.BodyChanged);
+  end;
+  TJsonBuild.AddText(Result, 'oldName', AChange.OldName);
+  TJsonBuild.AddText(Result, 'newName', AChange.NewName);
+  TJsonBuild.AddNumber(Result, 'places', AChange.Places);
+  AddLines(Result, AChange.OldLines, AChange.OldMain, cOld, 'oldFrom', 'oldTo');
+  AddLines(Result, AChange.NewLines, AChange.NewMain, cNew, 'newFrom', 'newTo');
 end;
 
 { TLspVersionCompare }
@@ -289,13 +311,11 @@ begin
   mAnswer := TJSONObject.Create;
   mAnswer.AddPair('parsed', TJSONBool.Create(mFound.Parsed));
   mAnswer.AddPair('unchanged', TJSONNumber.Create(mFound.Unchanged));
-  TJsonBuild.AddFlag(mAnswer, 'otherChanged', mFound.Diff.OtherChanged);
-  TJsonBuild.AddFlag(mAnswer, 'noUnit', mFound.Diff.NoUnit);
   mChanges := TJSONArray.Create;
   mAnswer.AddPair('changes', mChanges);
   for mChange in mFound.Changes do
   begin
-    mChanges.AddElement(UnitChangeJson(mFound, mChange));
+    mChanges.AddElement(UnitChangeJson(mChange));
   end;
   Result := mAnswer;
 end;

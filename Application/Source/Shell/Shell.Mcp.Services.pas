@@ -118,6 +118,7 @@ uses
   Core.MergeRisks,
   Core.CoverageMeasure,
   Core.CheckCi,
+  Core.GitCall,
   Core.Linter.CorpusJob,
   Core.TemporaryWorktree,
   Shell.Linter,
@@ -402,10 +403,10 @@ end;
 function ProjectBuildHostOf(AGroup: TCoreWorkspaceGroup): TProjectBuildHost;
 var
   mWorkspace: TCoreWorkspace;
-  mGit: TCheckCiGit;
+  mGit: TGitCall;
 begin
   mWorkspace := AGroup.Main;
-  mGit := TLinterShell.CheckCiHost('').Git;
+  mGit := TLinterShell.GitCall(TCheckCi.cGitTimeoutMs);
   Result := Default(TProjectBuildHost);
   Result.NewProcess := NewProcess;
   Result.Factories := TShellPlatformAdapters.WorkspaceFactories;
@@ -574,9 +575,9 @@ begin
   Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor,
     Group.UsesGraph);
   Result.Adapters.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.WorkspaceHost(
-    TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
+    TLinterShell.GitCall(TCheckCi.cGitTimeoutMs), McpWorkspace, Code.ImpactOptionsFor));
   Result.Adapters.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(
-    TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
+    TLinterShell.GitCall(TCheckCi.cGitTimeoutMs), McpWorkspace, Code.ImpactOptionsFor));
   Result.Adapters.CommitMessage := TMcpCommitMessageAdapter.New(McpWorkspace, VcsAccess, Group.Logger);
   Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, TShellPlatformAdapters.SbomSession());
   Result.Started := Now;
@@ -602,8 +603,7 @@ begin
   Result.Corpus := TMcpCorpusAdapter.New(CorpusHost);
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
   Result.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.GitHost(mCheckCi.Git));
-  Result.MergeRisks := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
-    TLinterShell.GitTool));
+  Result.MergeRisks := TMcpMergeRiskAdapter.New(TLinterShell.GitCall(TMergeRisks.cGitTimeoutMs));
   Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(TCoverageMeasure.ProcessHost(NewProcess));
 end;
 

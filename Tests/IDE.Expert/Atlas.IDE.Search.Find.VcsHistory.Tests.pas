@@ -69,6 +69,10 @@ type
     /// <summary>Grund des Fehlers und Hinweis des Servers stehen im Stand.</summary>
     [Test]
     procedure ReadsMessageAndHint;
+    /// <summary>Mit einem Treffer entfällt der Hinweis einer leeren Zeitscheibe; der einer unvollständigen Suche
+    /// bleibt.</summary>
+    [Test]
+    procedure HintOfEmptySliceEndsWithHits;
     [Test]
     procedure LastRemovedIsTheNewestRemoval;
     [Test]
@@ -305,6 +309,23 @@ begin
   Assert.AreEqual('fatal: Absicht', mState.Message);
   mState := FHistory.Take(mState, cLast);
   Assert.AreEqual('', mState.Message, 'nach dem Fortsetzen erledigt');
+end;
+
+procedure TAtlasVcsHistoryTests.HintOfEmptySliceEndsWithHits;
+const
+  cHint = '"vcs":true,"hint":"ANSI"';
+  cEmpty = '{"vcs":true,"complete":false,"start":"' + cStart + '","checked":%d,"total":6,"commits":[],"hint":"leer"}';
+var
+  mState: TAtlasVcsHistoryState;
+begin
+  mState := After([Format(cEmpty, [1])]);
+  Assert.AreEqual('leer', mState.Hint);
+  mState := FHistory.Take(mState, cFirst);
+  Assert.AreEqual('', mState.Hint, 'mit Treffer');
+  mState := FHistory.Take(mState, Format(cEmpty, [4]));
+  Assert.AreEqual('', mState.Hint, 'weitere leere Zeitscheibe');
+  mState := After([cFirst.Replace('"vcs":true', cHint), cLast]);
+  Assert.AreEqual('ANSI', mState.Hint);
 end;
 
 procedure TAtlasVcsHistoryTests.LastRemovedIsTheNewestRemoval;

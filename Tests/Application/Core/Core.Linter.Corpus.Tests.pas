@@ -139,6 +139,8 @@ type
 implementation
 
 uses
+  Atlas.Tests.FakeGit,
+  Core.GitCall,
   Atlas.Tests.Files,
   System.SysUtils,
   System.Classes,
@@ -202,14 +204,14 @@ end;
 
 function TLinterCorpusTests.Host: TCorpusHost;
 begin
-  Result.Git :=
+  Result.Git := TFakeGit.Call(
     function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       FGitCalls := FGitCalls + [string.Join(' ', AArgs)];
       TDirectory.CreateDirectory(TPath.Combine(AWorkingDir, AArgs[High(AArgs)]));
       AOutput := '';
       Result := True;
-    end;
+    end);
   Result.Check :=
     function(const ATarget: string; out AJson, AError: string): Boolean
     begin
@@ -357,12 +359,12 @@ end;
 
 /// <summary>git, das AFileName und ein schreibgeschütztes Objekt anlegt und dann mitten im Kopieren endet. Eigene
 /// Routine: Sonst hielte sich der gemeinsame Rahmen der anonymen Methoden selbst fest.</summary>
-function BrokenGit(const AFileName: string): TCorpusGit;
+function BrokenGit(const AFileName: string): TGitCall;
 var
   mFile: string;
 begin
   mFile := AFileName;
-  Result :=
+  Result := TFakeGit.Call(
     function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     var
       mObject: string;
@@ -375,7 +377,7 @@ begin
       TFile.SetAttributes(mObject, [TFileAttribute.faReadOnly]);
       {$ENDIF}
       raise EAbort.Create('Prozess beendet');
-    end;
+    end);
 end;
 
 procedure TLinterCorpusTests.UnfinishedCloneIsRepeated;
@@ -435,12 +437,12 @@ var
   mRun: TCorpusProjectRun;
 begin
   mHost := Host;
-  mHost.Git :=
+  mHost.Git := TFakeGit.Call(
     function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       AOutput := 'Repository not found';
       Result := False;
-    end;
+    end);
   mRun := TLinterCorpus.RunProject(ListProjects(cList)[1], FFolder, mHost);
   Assert.IsTrue(mRun.Error.Contains('Repository not found'), mRun.Error);
   Assert.AreEqual(NativeInt(0), NativeInt(Length(FChecked)));
@@ -479,7 +481,7 @@ procedure TLinterCorpusTests.SilentProcessFailureIsAnError;
     mRunner.Outcome := AOutcome;
     mRunner.ExitCode := AExitCode;
     Result := TLinterCorpus.RunProject(ListProjects(cList)[0], FFolder,
-      TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', '')).Error;
+      TLinterCorpus.ProcessHost(nil, mKeep, 'AtlasServer', '')).Error;
   end;
 
 begin
@@ -498,7 +500,7 @@ begin
   mKeep := mRunner;
   mRunner.Outcome := TAtlasVcsOutcome.ToolMissing;
   mRun := TLinterCorpus.RunProject(ListProjects('{"projects": [{"name": "eigen", "folder": "Eigen", ' +
-    '"dproj": "Libs/P.dproj"}]}')[0], FFolder, TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', ''));
+    '"dproj": "Libs/P.dproj"}]}')[0], FFolder, TLinterCorpus.ProcessHost(nil, mKeep, 'AtlasServer', ''));
   Assert.AreEqual('Ordner ' + TPath.Combine(TPath.Combine(FFolder, 'Eigen'), 'Libs') + ' fehlt', mRun.Error);
   Assert.AreEqual(0, Integer(Length(mRunner.Calls)));
 end;
@@ -516,7 +518,7 @@ begin
   mLanguage := TAtlasLocale.Language;
   TAtlasLocale.Use(TTextLanguage.English);
   try
-    TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache').Check(mTarget, mJson, mError);
+    TLinterCorpus.ProcessHost(nil, mKeep, 'AtlasServer', 'cache').Check(mTarget, mJson, mError);
   finally
     TAtlasLocale.Use(mLanguage);
   end;

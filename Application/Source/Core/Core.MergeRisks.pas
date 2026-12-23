@@ -8,8 +8,8 @@
 /// im zusammengeführten Stand; gemeldet wird nur, was auf keiner Spitze allein auftritt, mit dem jüngsten Commit der
 /// Gegenseite, der den Namen geändert hat. Units mit Textkonflikt werden genannt und nicht geprüft, ihre Nutzer auch
 /// nicht (ohne die Unit sagt die Prüfung nichts).
-/// Die Prüfung je Stand übernimmt der Host (TMergeRiskCheck). Git über denselben Runner wie check_ci (TCheckCiGit,
-/// ProcessGit nimmt auch Exit-Code 1 an), nur lesende Befehle:
+/// Die Prüfung je Stand übernimmt der Host (TMergeRiskCheck). Git über den gemeinsamen Zugang (TGitCall), nur
+/// lesende Befehle; merge-tree (Textkonflikt) und grep (kein Treffer) enden auch mit Exit-Code 1 regulär:
 ///   git version                                                Version (ab 2.38)
 ///   git rev-parse --show-toplevel                              Wurzel
 ///   git rev-parse --show-prefix                                Lage des Ordners darin
@@ -27,17 +27,13 @@
 ///   :(icase)*.pas                                              Commit der Gegenseite
 ///   git log -n 1 --no-renames --format=%h%x09%s -G\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt; -- :(icase)*.pas
 ///   dasselbe, wenn sich die Zahl der Vorkommen nicht ändert (neue Signatur in derselben Zeile)
-/// (Wortsuche wie search_history, TTextHistory.WordArguments und ChangedLineArguments)
-/// ProcessGit ergänzt vorn --no-optional-locks und core.quotepath=off (Pfade mit Umlauten unverändert) und liest
-/// Quelltexte in Windows-1252 wie UTF-8.</remarks>
+/// (Wortsuche wie search_history, TTextHistory.WordArguments und ChangedLineArguments)</remarks>
 unit Core.MergeRisks;
 
 interface
 
 uses
-  System.SysUtils,
-  Atlas.VersionControl.Repository.Contract,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
 {$SCOPEDENUMS ON}
@@ -87,7 +83,7 @@ type
   /// <summary>Was die Suche von außen braucht.</summary>
   TMergeRiskHost = record
     /// <summary>Startet Git im Ordner des Repositorys.</summary>
-    Git: TCheckCiGit;
+    Git: TGitCall;
     /// <summary>Prüft die Units eines Stands zusammen; nil = nur Textkonflikte.</summary>
     Check: TMergeRiskCheck;
   end;
@@ -150,6 +146,8 @@ type
     cMaxDepth = 3;
     /// <summary>So viele Units prüft ein Lauf höchstens.</summary>
     cMaxUnits = 200;
+    /// <summary>Zeitlimit je Aufruf von git.</summary>
+    cGitTimeoutMs = 2 * 60 * 1000;
   public
     /// <summary>Prüft nach ARequest; Fehler stehen im Ergebnis (Status Failed), nie als Ausnahme.</summary>
     class function Run(const ARequest: TMergeRiskRequest; const AHost: TMergeRiskHost): TMergeRiskResult; static;
@@ -159,15 +157,12 @@ type
     class function Text(const AResult: TMergeRiskResult): string; static;
     /// <summary>Bericht als JSON mit denselben Angaben.</summary>
     class function Json(const AResult: TMergeRiskResult): string; static;
-    /// <summary>Git über ARunner: True bei Exit-Code 0 und 1 (merge-tree mit Konflikt, grep ohne Treffer) mit
-    /// stdout, sonst False mit stderr.</summary>
-    class function ProcessGit(const ARunner: IAtlasVcsRunner; const AGit: string): TCheckCiGit; static;
   end;
 
 implementation
 
 uses
-  Atlas.Text.Encoding,
+  System.SysUtils,
   Atlas.Text.Json,
   System.Classes,
   System.Diagnostics,
@@ -215,7 +210,6 @@ const
   cStatusNames: array[TMergeRiskStatus] of string = ('done', 'oldGit', 'failed');
   cMinMajor = 2;
   cMinMinor = 38;
-  cGitTimeoutMs = 2 * 60 * 1000;
   /// <summary>Pfadangabe für Git: Units in jeder Schreibweise der Endung (.pas, .PAS).</summary>
   cPascalFiles = ':(icase)*.pas';
   cByteOrderMark = #$FEFF;
@@ -395,7 +389,7 @@ var
   mLines: TArray<string>;
 begin
   Result := '';
-  if FHost.Git(FRoot, AArgs, mOutput) then
+  if FHost.Git(FRoot, AArgs).Ok(mOutput) then
   begin
     mLines := LinesOf(mOutput);
     if mLines <> nil then
@@ -416,7 +410,7 @@ function TMergeRiskRun.CheckVersion: Boolean;
 var
   mReason, mPrefix: string;
 begin
-  if not FHost.Git(FRequest.Folder, ['rev-parse', '--show-toplevel'], FRoot) or (Trim(FRoot) = '') then
+  if not FHost.Git(FRequest.Folder, ['rev-parse', '--show-toplevel']).Ok(FRoot) or (Trim(FRoot) = '') then
   begin
     mReason := '';
     if Trim(FRoot) <> '' then
@@ -427,7 +421,7 @@ begin
   end;
   FRoot := Trim(FRoot);
   FWorkingRoot := '';
-  if FHost.Git(FRequest.Folder, ['rev-parse', '--show-prefix'], mPrefix) then
+  if FHost.Git(FRequest.Folder, ['rev-parse', '--show-prefix']).Ok(mPrefix) then
   begin
     FWorkingRoot := WithoutPrefix(FRequest.Folder, Trim(mPrefix));
   end;
@@ -505,7 +499,7 @@ var
   mOutput: string;
 begin
   mArgs := ['merge-tree', '--write-tree', '--name-only', '--no-messages', FBranchRev, FTargetRev];
-  if not FHost.Git(FRoot, mArgs, mOutput) or (LinesOf(mOutput) = nil) then
+  if not FHost.Git(FRoot, mArgs).EndedWith([0, 1], mOutput) or (LinesOf(mOutput) = nil) then
   begin
     Exit(Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs), Trim(mOutput)]));
   end;
@@ -521,7 +515,7 @@ var
   mOutput: string;
 begin
   mArgs := ['diff', '--name-only', '--no-renames', FResult.Base, ARev, '--', cPascalFiles];
-  Result := FHost.Git(FRoot, mArgs, mOutput) or Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs),
+  Result := FHost.Git(FRoot, mArgs).Ok(mOutput) or Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs),
     Trim(mOutput)]);
   AChanged := LinesOf(mOutput);
 end;
@@ -564,7 +558,7 @@ begin
     begin
       Exit;
     end;
-    if not FHost.Git(FRoot, mArgs + [FTree, '--', cPascalFiles], mOutput) then
+    if not FHost.Git(FRoot, mArgs + [FTree, '--', cPascalFiles]).EndedWith([0, 1], mOutput) then
     begin
       Exit(Fail(TMergeRiskText.GitFailed, ['grep', Trim(mOutput)]));
     end;
@@ -620,7 +614,7 @@ begin
     mUnit := Default(TMergeRiskUnit);
     mUnit.Path := mPath;
     mUnit.FileName := (FWorkingRoot + '/' + mPath).Replace('/', PathDelim);
-    if FHost.Git(FRoot, ['show', ARev + ':' + mPath], mText) then
+    if FHost.Git(FRoot, ['show', ARev + ':' + mPath]).Ok(mText) then
     begin
       if mText.StartsWith(cByteOrderMark) then
       begin
@@ -686,7 +680,7 @@ var
   mOutput: string;
 begin
   mArgs := ['diff', '-M', '--name-status', '--diff-filter=R', ASide, FTree, '--', cPascalFiles];
-  Result := FHost.Git(FRoot, mArgs, mOutput) or Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs),
+  Result := FHost.Git(FRoot, mArgs).Ok(mOutput) or Fail(TMergeRiskText.GitFailed, [string.Join(' ', mArgs),
     Trim(mOutput)]);
   ARenames := nil;
   if Result then
@@ -970,26 +964,6 @@ begin
   finally
     mRoot.Free;
   end;
-end;
-
-class function TMergeRisks.ProcessGit(const ARunner: IAtlasVcsRunner; const AGit: string): TCheckCiGit;
-begin
-  Result :=
-    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
-    var
-      mRun: TAtlasVcsRunResult;
-    begin
-      // Pfade mit Umlauten unverändert (UTF-8), keine Sperren im Repository, Commit-Texte in UTF-8.
-      mRun := ARunner.Run(AGit, TArray<string>.Create('--no-optional-locks', '-c', 'core.quotepath=off', '-c',
-        'i18n.logOutputEncoding=UTF-8') + AArgs, ARoot, cGitTimeoutMs);
-      Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode in [0, 1]);
-      // Nicht TEncoding.UTF8: Das wirft in Delphi bei Quelltexten in Windows-1252 (EEncodingError).
-      AOutput := TTextEncodingProbe.DecodeMixedLines(mRun.Output);
-      if not Result then
-      begin
-        AOutput := TCheckCi.FailureOf(mRun, AGit, cGitTimeoutMs);
-      end;
-    end;
 end;
 
 initialization
