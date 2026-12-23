@@ -61,6 +61,10 @@ type
     /// <summary>JSON und Datei hin und zurück (Zeit in UTC); fremde Version ergibt leer.</summary>
     [Test]
     procedure DraftsRoundTrip;
+    /// <summary>Die Gruppe steht beim Entwurf, auch nach dem Laden; ein neuer Text beginnt ohne sie. Dateien ohne
+    /// Gruppe bleiben lesbar.</summary>
+    [Test]
+    procedure DraftsKeepTheirGroup;
     /// <summary>Rang: Anmeldename vorn, dann Wort des Namens, dann enthalten; Filter und Ranked.</summary>
     [Test]
     procedure UsersRankAndFilter;
@@ -94,6 +98,7 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.Core.Tracker.TestSupport;
 
 function GitHubTarget: TAtlasTrackerTarget;
@@ -484,6 +489,37 @@ begin
     begin
       TFile.Delete(mFile);
     end;
+    mRead.Free;
+    mDrafts.Free;
+  end;
+end;
+
+procedure TAtlasCommentEditorTests.DraftsKeepTheirGroup;
+const
+  cField = TAtlasCommentDrafts.cFieldPreview;
+var
+  mDrafts, mRead: TAtlasCommentDrafts;
+begin
+  mRead := nil;
+  mDrafts := TAtlasCommentDrafts.Create;
+  try
+    mRead := TAtlasCommentDrafts.Create;
+    mDrafts.Restrict('t', 'ATL-1', cField, TAtlasCommentGroup.Create('3-2', 'Team B'));
+    Assert.AreEqual(0, Integer(mDrafts.Count), 'ohne Entwurf nichts');
+    mDrafts.Put('t', 'ATL-1', cField, 'nur für uns', 1);
+    mDrafts.Restrict('t', 'ATL-1', cField, TAtlasCommentGroup.Create('3-2', 'Team B'));
+    mDrafts.Put('t', 'ATL-2', cField, 'für alle', 2);
+    Assert.IsTrue(mRead.Parse(mDrafts.ToJson));
+    Assert.AreEqual('3-2', mRead.GroupOf('T', 'atl-1', cField).Id);
+    Assert.AreEqual('Team B', mRead.GroupOf('t', 'ATL-1', cField).Name);
+    Assert.IsTrue(mRead.GroupOf('t', 'ATL-2', cField).IsEmpty);
+    Assert.IsTrue(mRead.GroupOf('t', 'ATL-3', cField).IsEmpty, 'kein Entwurf');
+    mRead.Put('t', 'ATL-1', cField, 'neuer Text', 3);
+    Assert.IsTrue(mRead.GroupOf('t', 'ATL-1', cField).IsEmpty);
+    Assert.IsTrue(mRead.Parse('{"version":1,"drafts":[{"tracker":"t","issue":"A-1","field":"end","text":"x"}]}'));
+    Assert.IsTrue(mRead.GroupOf('t', 'A-1', 'end').IsEmpty, 'ältere Datei');
+    Assert.AreEqual(1, Integer(mRead.Count));
+  finally
     mRead.Free;
     mDrafts.Free;
   end;

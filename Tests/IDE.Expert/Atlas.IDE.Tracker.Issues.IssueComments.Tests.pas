@@ -93,6 +93,10 @@ type
     FWrite: TAtlasTrackerWrite;
     /// <summary>Kennungen, zu denen eine Auswahl angelegt wurde, mit „|“ getrennt.</summary>
     FAsked: string;
+    /// <summary>Gespeicherte Entwürfe je Kennung (UseDrafts).</summary>
+    FDrafts: TDictionary<string, string>;
+    /// <summary>Ihre Gruppen.</summary>
+    FGroups: TDictionary<string, TAtlasCommentGroup>;
     /// <summary>Kann der Tracker schreiben?</summary>
     FCanWrite: Boolean;
     /// <summary>Vorgabe der Projekte ATL und WEB, anfangs „Team A“.</summary>
@@ -109,6 +113,10 @@ type
     procedure UseHooks(const AHooks: TAtlasIssueCommentHooks);
     /// <summary>Steuerung, deren Kommentarfeld den Editor mit Entwürfen je Issue hat.</summary>
     procedure UseCommentEditor;
+    /// <summary>Wie UseCommentEditor, aber Entwürfe und ihre Gruppen je Kennung in FDrafts und FGroups.</summary>
+    procedure UseDrafts;
+    /// <summary>Gespeicherter Entwurf zu AKey nur für „Team B“.</summary>
+    procedure StoreForTeam(const AKey: string);
     /// <summary>Zeigt das Issue AKey mit Kommentaren, die AGroups sehen.</summary>
     procedure ShowIssue(const AKey: string; const AGroups: TArray<TAtlasCommentGroup>);
     /// <summary>Ersatz des Fensters mit dem Text im Kommentarfeld.</summary>
@@ -177,6 +185,17 @@ type
     /// an seine Gruppe.</summary>
     [Test]
     procedure MovedDraftKeepsItsGroup;
+    /// <summary>Der Text eines Issues wartet als Entwurf, während ein anderes desselben Projekts gezeigt wird: Zurück
+    /// beim ersten geht er wieder nur an seine Gruppe, der andere Entwurf wie vorgegeben. Danach gilt die Wahl von
+    /// davor.</summary>
+    [Test]
+    procedure StoredDraftKeepsItsGroup;
+    /// <summary>Das Issue zieht mit seinem gespeicherten Entwurf um: Die Gruppe zieht mit, auch wenn die neue Kennung
+    /// nicht gezeigt wird, und danach gezeigte Issues behalten nur ihre eigene.</summary>
+    [Test]
+    [TestCase('nicht gezeigt', 'False')]
+    [TestCase('im Feld', 'True')]
+    procedure MovedDraftTakesItsGroup(AShown: Boolean);
     /// <summary>Nach dem Wiederöffnen neu gewählt: Diese Wahl gilt wie jede andere auch nach dem Senden.</summary>
     [Test]
     procedure NewChoiceForKeptTextStays;
@@ -210,9 +229,12 @@ type
     FDrafts: TDictionary<string, string>;
     /// <summary>Kennung, zu der die Hilfe gehört.</summary>
     FKey: string;
+    /// <summary>Gruppen zu den Entwürfen; nil ohne.</summary>
+    FGroups: TDictionary<string, TAtlasCommentGroup>;
   public
     /// <summary>Hilfe zum Issue AKey über den Entwürfen ADrafts.</summary>
-    constructor Create(ADrafts: TDictionary<string, string>; const AKey: string);
+    constructor Create(ADrafts: TDictionary<string, string>; AGroups: TDictionary<string, TAtlasCommentGroup>;
+      const AKey: string);
     /// <summary>Ohne Bedeutung.</summary>
     function Target: TAtlasTrackerTarget;
     /// <summary>Keine Textbausteine.</summary>
@@ -228,17 +250,21 @@ type
     /// <summary>Entwurf zur Kennung.</summary>
     function LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
     /// <summary>Merkt den Entwurf.</summary>
-    procedure SaveDraft(const AText: string);
+    procedure SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
+    /// <summary>Gruppe zum Entwurf.</summary>
+    function DraftGroup: TAtlasCommentGroup;
     /// <summary>Vergisst den Entwurf.</summary>
     procedure DeleteDraft;
   end;
 
 { TFakeCommentAssist }
 
-constructor TFakeCommentAssist.Create(ADrafts: TDictionary<string, string>; const AKey: string);
+constructor TFakeCommentAssist.Create(ADrafts: TDictionary<string, string>;
+  AGroups: TDictionary<string, TAtlasCommentGroup>; const AKey: string);
 begin
   inherited Create;
   FDrafts := ADrafts;
+  FGroups := AGroups;
   FKey := AKey;
 end;
 
@@ -278,9 +304,24 @@ begin
   Result := FDrafts.TryGetValue(FKey, AText);
 end;
 
-procedure TFakeCommentAssist.SaveDraft(const AText: string);
+function TFakeCommentAssist.DraftGroup: TAtlasCommentGroup;
+var
+  mGroup: TAtlasCommentGroup;
+begin
+  Result := Default(TAtlasCommentGroup);
+  if (FGroups <> nil) and FGroups.TryGetValue(FKey, mGroup) then
+  begin
+    Result := mGroup;
+  end;
+end;
+
+procedure TFakeCommentAssist.SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
 begin
   FDrafts.AddOrSetValue(FKey, AText);
+  if FGroups <> nil then
+  begin
+    FGroups.AddOrSetValue(FKey, AGroup);
+  end;
 end;
 
 procedure TFakeCommentAssist.DeleteDraft;
@@ -371,7 +412,7 @@ begin
   mHooks.CommentAssist :=
     function(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasCommentAssist
     begin
-      Result := TFakeCommentAssist.Create(FDrafts, AKey);
+      Result := TFakeCommentAssist.Create(FDrafts, nil, AKey);
     end;
   FComments.Free;
   FComments := TAtlasIdeIssueComments.Create(FContext, mHooks, nil);
@@ -481,6 +522,8 @@ end;
 procedure TAtlasIssueAudienceTests.Setup;
 begin
   FAsked := '';
+  FDrafts := TDictionary<string, string>.Create;
+  FGroups := TDictionary<string, TAtlasCommentGroup>.Create;
   FCanWrite := True;
   FDefault := 'Team A';
   FGroupReads := 0;
@@ -503,6 +546,8 @@ begin
   FOwner := nil;
   FOwnerRef := nil;
   FView := nil;
+  FreeAndNil(FGroups);
+  FreeAndNil(FDrafts);
   FWrite := Default(TAtlasTrackerWrite);
   FGroupsAsked := nil;
   FDefault := '';
@@ -737,6 +782,25 @@ begin
   UseHooks(mHooks);
 end;
 
+procedure TAtlasIssueAudienceTests.StoreForTeam(const AKey: string);
+begin
+  FDrafts.AddOrSetValue(AKey, 'nur für uns');
+  FGroups.AddOrSetValue(AKey, TAtlasCommentGroup.Create('3-2', 'Team B'));
+end;
+
+procedure TAtlasIssueAudienceTests.UseDrafts;
+var
+  mHooks: TAtlasIssueCommentHooks;
+begin
+  mHooks := Hooks(True);
+  mHooks.CommentAssist :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasCommentAssist
+    begin
+      Result := TFakeCommentAssist.Create(FDrafts, FGroups, AKey);
+    end;
+  UseHooks(mHooks);
+end;
+
 procedure TAtlasIssueAudienceTests.KeptChoiceEndsWithTheText;
 begin
   UseCommentEditor;
@@ -776,50 +840,83 @@ end;
 
 procedure TAtlasIssueAudienceTests.MovedTextKeepsItsGroup(AEditor: Boolean);
 
-  procedure Move(const ANewKey, ADraft: string);
+  procedure Move(const ANewKey: string);
   begin
     FComments.Moved(FContext.Current, TAtlasIssueHistoryEntry.Create(FContext.Current.Target, ANewKey));
-    View.StoredDraft := ADraft;
     ShowIssue(ANewKey, nil);
   end;
 
 begin
   if AEditor then
   begin
-    UseCommentEditor;
+    UseDrafts;
   end;
   FDefault := '';
   ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
   Choice.Select(1);
   View.Memo := 'nur für uns';
-  Move('WEB-1', 'nur für uns');
+  Move('WEB-1');
   Assert.AreEqual('nur für uns', View.Memo);
   Assert.AreEqual('Team B', SentFor);
   Assert.IsFalse(Choice.Audience.Limited, 'gesendet: Vorgabe des neuen Projekts');
   ShowIssue('ATL-2', nil);
   Assert.AreEqual('Team B', Choice.Audience.Group.Name, 'die Wahl im alten Projekt bleibt');
-  Move('WEB-2', '');
+  Move('WEB-2');
   Assert.IsFalse(Choice.Audience.Limited, 'ohne Text');
 end;
 
 procedure TAtlasIssueAudienceTests.MovedDraftKeepsItsGroup;
 begin
-  UseCommentEditor;
+  UseDrafts;
   FDefault := '';
   ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
   Choice.Select(1);
   View.Memo := 'nur für uns';
   FComments.Moved(FContext.Current, TAtlasIssueHistoryEntry.Create(FContext.Current.Target, 'WEB-1'));
-  View.StoredDraft := 'nur für uns';
-  ShowIssue('WEB-1', nil);
-  View.StoredDraft := '';
-  ShowIssue('ATL-2', nil);
-  Assert.AreEqual('', View.Memo);
-  View.StoredDraft := 'nur für uns';
+  ShowIssue('WEB-2', nil);
+  Assert.IsFalse(Choice.Audience.Limited, 'ein anderes Issue des neuen Projekts');
   ShowIssue('WEB-1', nil);
   Assert.AreEqual('nur für uns', View.Memo);
   Assert.AreEqual('Team B', SentFor);
   Assert.IsFalse(Choice.Audience.Limited, 'gesendet: Vorgabe des neuen Projekts');
+end;
+
+procedure TAtlasIssueAudienceTests.StoredDraftKeepsItsGroup;
+begin
+  FDefault := '';
+  UseDrafts;
+  StoreForTeam('ATL-1');
+  FDrafts.Add('ATL-2', 'für alle');
+  ShowIssue('ATL-1', nil);
+  Assert.AreEqual('Team B', Choice.Audience.Group.Name);
+  ShowIssue('ATL-2', nil);
+  Assert.AreEqual('für alle', View.Memo);
+  Assert.IsFalse(Choice.Audience.Limited, 'der Entwurf ohne Gruppe');
+  Assert.AreEqual('Team B', FGroups['ATL-1'].Name, 'beim Wechsel mit seiner Gruppe gespeichert');
+  ShowIssue('ATL-1', nil);
+  Assert.AreEqual('nur für uns', View.Memo);
+  Assert.AreEqual('Team B', SentFor);
+  Assert.IsFalse(Choice.Audience.Limited, 'gesendet');
+end;
+
+procedure TAtlasIssueAudienceTests.MovedDraftTakesItsGroup(AShown: Boolean);
+begin
+  FDefault := '';
+  UseDrafts;
+  StoreForTeam('ATL-1');
+  if AShown then
+  begin
+    ShowIssue('ATL-1', nil);
+  end;
+  FComments.Moved(TAtlasIssueHistoryEntry.Create(Default(TAtlasTrackerTarget), 'ATL-1'),
+    TAtlasIssueHistoryEntry.Create(Default(TAtlasTrackerTarget), 'WEB-1'));
+  Assert.AreEqual('nur für uns', FDrafts['WEB-1']);
+  Assert.AreEqual('Team B', FGroups['WEB-1'].Name);
+  StoreForTeam('ATL-5');
+  ShowIssue('ATL-5', nil);
+  Assert.AreEqual('Team B', Choice.Audience.Group.Name);
+  ShowIssue('ATL-6', nil);
+  Assert.IsFalse(Choice.Audience.Limited, 'nichts bleibt am Projekt hängen');
 end;
 
 procedure TAtlasIssueAudienceTests.NewChoiceForKeptTextStays;

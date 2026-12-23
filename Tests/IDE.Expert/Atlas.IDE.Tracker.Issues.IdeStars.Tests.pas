@@ -58,6 +58,14 @@ type
     /// <summary>Umschalten schreibt das Gegenteil und gilt, bis eine jüngere Abfrage antwortet.</summary>
     [Test]
     procedure ToggleHoldsUntilNextQuery;
+    /// <summary>Eine Zeile aus Sprint-Kachel oder Unit-Zahlen zeigt den Stern der Projektabfrage, denn ihr eigener ist
+    /// unbekannt oder älter.</summary>
+    [Test]
+    procedure RowTakesStarOfList;
+    /// <summary>Kennt die Projektabfrage das Issue nicht, gilt ein eigenes Umschalten weiter, auch nach der nächsten
+    /// Abfrage der Liste.</summary>
+    [Test]
+    procedure ForeignRowKeepsToggle;
     /// <summary>Während des Schreibens ist der Stern beschäftigt, ein zweiter Klick tut nichts.</summary>
     [Test]
     procedure BusyWhileWriting;
@@ -246,6 +254,45 @@ begin
   // Eine jüngere Abfrage gilt wieder: Der Stern wurde inzwischen in YouTrack gesetzt.
   FNow := FNow + cMinute;
   Assert.IsTrue(FService.StateOf(Ask(TAtlasTrackerStar.Starred)).Starred);
+end;
+
+procedure TAtlasIdeStarsTests.RowTakesStarOfList;
+var
+  mRow, mListed: TAtlasTrackerIssue;
+begin
+  mRow := TAtlasTrackerIssue.Empty;
+  mRow.Key := 'atl-7';
+  mListed := mRow;
+  mListed.Key := 'ATL-7';
+  mListed.Star := TAtlasTrackerStar.Starred;
+  Assert.IsTrue(FService.StateOf(TAtlasTrackerStarAsk.ForRow(YouTrackTarget, mRow, [mListed], FNow)).Starred,
+    'Karte aus dem Board kennt keinen Stern');
+  mRow.Star := TAtlasTrackerStar.Starred;
+  mListed.Star := TAtlasTrackerStar.Off;
+  Assert.IsFalse(FService.StateOf(TAtlasTrackerStarAsk.ForRow(YouTrackTarget, mRow, [mListed], FNow)).Starred,
+    'die Projektabfrage ist jünger');
+  Assert.IsTrue(FService.StateOf(TAtlasTrackerStarAsk.ForRow(YouTrackTarget, mRow, nil, FNow)).Starred,
+    'nur die Zeile kennt das Issue');
+end;
+
+procedure TAtlasIdeStarsTests.ForeignRowKeepsToggle;
+var
+  mRow: TAtlasTrackerIssue;
+begin
+  mRow := TAtlasTrackerIssue.Empty;
+  mRow.Key := 'ATL-9';
+  Toggle(TAtlasTrackerStarAsk.ForRow(YouTrackTarget, mRow, nil, FNow));
+  FNow := FNow + cMinute;
+  Assert.IsTrue(FService.StateOf(TAtlasTrackerStarAsk.ForRow(YouTrackTarget, mRow, nil, FNow)).Starred,
+    'Liste neu gelesen, Zeile nicht');
+  mRow.Key := 'ATL-10';
+  mRow.Star := TAtlasTrackerStar.Starred;
+  FNow := FNow + cMinute;
+  FService.AccessChanged;
+  Assert.IsFalse(FService.StateOf(TAtlasTrackerStarAsk.ForRow(YouTrackTarget, mRow, nil, FNow - cMinute)).Starred,
+    'vom alten Benutzer');
+  Assert.IsTrue(FService.StateOf(TAtlasTrackerStarAsk.ForRow(YouTrackTarget, mRow, nil, FNow)).Starred,
+    'nach anderem Zugang neu gelesen');
 end;
 
 procedure TAtlasIdeStarsTests.BusyWhileWriting;

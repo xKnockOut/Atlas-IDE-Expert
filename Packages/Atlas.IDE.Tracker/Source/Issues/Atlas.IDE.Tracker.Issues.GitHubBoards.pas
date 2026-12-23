@@ -774,6 +774,7 @@ function TAtlasGitHubBoards.MoveCard(const AMove: TAtlasBoardMove;
 var
   mWatch: TStopwatch;
   mSend: IAtlasCiSend;
+  mComment: Boolean;
 begin
   if (AMove.Column < 0) or (AMove.Column > High(ASnapshot.Columns)) then
   begin
@@ -786,7 +787,8 @@ begin
   mWatch := TStopwatch.StartNew;
   Result := TAtlasTrackerWriteResult.Ok;
   // Zuerst der Kommentar (#1266): Fehlen die Schreibrechte, ändert sich nichts. Nur im Repository des Ziels.
-  if (Trim(AMove.Comment) <> '') and (Copy(AMove.Card.Key, 1, 1) = '#') then
+  mComment := (Trim(AMove.Comment) <> '') and (Copy(AMove.Card.Key, 1, 1) = '#');
+  if mComment then
   begin
     Result := TAtlasGitHubApi.PostComment(AMove.Target, mSend, AMove.Card.Key, AMove.Comment, AMove.TimeoutMs);
   end;
@@ -802,6 +804,8 @@ begin
   begin
     Result := MoveInRepository(AMove, ASnapshot, mSend, TAtlasGitHubApi.Remaining(mWatch, AMove.TimeoutMs));
   end;
+  // Ein zweiter Versuch schriebe den Kommentar sonst doppelt (#2436).
+  Result.CommentWritten := mComment and not Result.Succeeded;
 end;
 
 end.

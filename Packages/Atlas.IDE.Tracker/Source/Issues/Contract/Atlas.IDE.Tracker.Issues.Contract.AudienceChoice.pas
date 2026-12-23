@@ -42,7 +42,11 @@ type
     /// <summary>Fenster geschlossen, aber Text steht noch im Feld: Die Wahl gilt nur noch für ihn, bis Release oder bis
     /// der Benutzer neu wählt.</summary>
     procedure Hold;
-    /// <summary>Der Text aus Hold ist fort: wie Reset, außer der Benutzer hat seither neu gewählt.</summary>
+    /// <summary>Im Feld steht ein Text, der nur für AGroup gedacht ist (Entwurf): AGroup anbieten und wählen, bis
+    /// Release oder bis der Benutzer neu wählt. Leer passiert nichts.</summary>
+    procedure HoldGroup(const AGroup: TAtlasCommentGroup);
+    /// <summary>Der Text aus Hold bzw. HoldGroup ist fort: Hat der Benutzer seither nicht neu gewählt, gilt nach Hold
+    /// die Vorgabe, nach HoldGroup wieder die Wahl von davor.</summary>
     procedure Release;
     /// <summary>„Aktualisieren“: Gruppen lesen, wenn sie noch fehlen und ein Feld die Auswahl zeigt.</summary>
     procedure Reload;

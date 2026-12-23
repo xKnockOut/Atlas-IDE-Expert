@@ -838,6 +838,8 @@ begin
     AChange.Closes) then
   begin
     Result := PatchAssignment(mCall, mWatch, AKey, AChange, mMe, mDuplicateId);
+    // Ein zweiter Versuch schriebe den Kommentar sonst doppelt (#2436).
+    Result.CommentWritten := not Result.Succeeded and (Trim(AChange.Comment) <> '');
   end;
 end;
 

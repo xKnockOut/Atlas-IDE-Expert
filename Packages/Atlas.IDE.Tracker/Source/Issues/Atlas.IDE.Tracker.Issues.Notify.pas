@@ -709,6 +709,7 @@ begin
   mNotice.LastCommentAt := AChange.Time;
   mNotice.Anchor := AChange.Anchor;
   mNotice.Time := AChange.Time;
+  AddAuthor(mNotice, AChange);
   ANotices := ANotices + [mNotice];
 end;
 
