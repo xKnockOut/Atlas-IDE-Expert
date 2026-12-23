@@ -510,6 +510,18 @@ Till: receipts can be printed again (#412)
 - The words follow the language of Atlas (German or English).
 
 <a id="window-atlasunitcompare"></a>
+### Check changes (#2585)
+
+"Check changes" in the Atlas menu (section *Version control*), in the command palette (`Atlas.CheckChanges`) and in the context menu of the project manager checks all uncommitted changes of the working copy before the commit. The check runs in the running Atlas server and includes unsaved text. It reports the same findings as `AtlasServer --check <folder> --diff HEAD --include-uncommitted`.
+
+- Scope: Git against HEAD including the index and new files, SVN against BASE; the whole working copy, not only the projects of the group. For a changed `.dfm`/`.fmx` Atlas also checks the unit, for a changed `.inc` the units that include it.
+- The result is shown in the window "Atlas Results": one group per file with "✖" and the number of findings, "✓" without findings or "–" for files that Atlas does not check and deleted ones. Files with findings come first, Enter and double-click jump to the place.
+- If a project file (`.dproj`, `.dpr`, `.dpk`) or the `atlas.json` has changed, the command line checks all units, the IDE still only the changed ones. A note in the result names the files.
+- The Atlas status bar shows "Checking changes: 12 of 40" (a click cancels), then "✓ Changes clean" (green) or "2 findings in changes" (yellow, red with errors; a click shows the result). The line only applies to the state that was checked: it disappears as soon as a file of the working copy is saved, unsaved text or a checked file on disk changes, after a commit or a switch of the branch, and with a project from another working copy.
+- If the server is not running yet or is still loading projects and index, the check waits and then starts by itself; a click on the status line cancels this as well.
+- "Check when the commit dialog of the IDE opens" (`vcs.checkChanges.beforeCommit`, off by default) starts the check once per dialog. If there are findings, a notification with "Show" appears. The commit never waits for it and is never prevented. The Open Tools API does not name the project of the dialog; Atlas checks the working copy of the active project.
+- "Report only findings in changed lines" (`vcs.checkChanges.changedLinesOnly`, off by default) leaves out findings that were already there in a changed file. New files count as a whole, missing accompanying changes (`coChange`) always.
+
 ### Compare by classes and methods (#2055, `vcs.structuredDiff`)
 
 "Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.

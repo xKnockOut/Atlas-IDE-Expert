@@ -19,7 +19,7 @@ type
     ExitPoints, Reassigned, ExpressionType, MethodPlacement, IssueLinks,
     BlameIssues, Query, Hotspots, DesignerBar, Tracker, WelcomeUpdates, RegionFolds, SmartIndent,
     LearnedSuggestions, MouseWheel, TextUndo, ActivityBar, DocBrowser, CodeTemplates, UnitProfile, UnitSplit,
-    GeneratedFiles, Branches, CommitMessage, CommitSplit, Conflicts, IssueMentions, UnitCompare);
+    GeneratedFiles, Branches, CommitMessage, CommitSplit, Conflicts, IssueMentions, UnitCompare, ChangesCheck);
 {$SCOPEDENUMS OFF}
 
   TAtlasFeatures = set of TAtlasFeature;

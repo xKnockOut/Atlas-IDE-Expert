@@ -2290,6 +2290,12 @@ Atlas.IDE.VersionControl.BranchOverview.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Protocol.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Hosting.Captions.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow.Tests
 Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests
 Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests

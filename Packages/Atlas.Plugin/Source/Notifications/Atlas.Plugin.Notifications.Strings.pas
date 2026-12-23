@@ -22,7 +22,7 @@ type
     NotificationsSourceIssues, NotificationsSourceRuleChecks, NotificationsSourceDebugFiles,
     NotificationsCompare, NotificationsReloaded, NotificationsReloadKept, NotificationsReloadKeptText,
     NotificationsReloadDeleted, NotificationsOpenMessages, NotificationsSourceNotes,
-    NotificationsLongBuildDuration, NotificationsSourceBranchSession);
+    NotificationsLongBuildDuration, NotificationsSourceBranchSession, NotificationsSourceChangesCheck);
 
   TAtlasNotificationsStrings = class
   public
@@ -78,7 +78,8 @@ const
      'Meldungen öffnen',
      'Notizen',
      'Dauer %s',
-     'Sitzung je Branch'),
+     'Sitzung je Branch',
+     'Änderungen vor dem Commit'),
     ('%d unread',
      'No notifications',
      'Mark all read',
@@ -117,7 +118,8 @@ const
      'Open messages',
      'Notes',
      'Duration %s',
-     'Session per branch'));
+     'Session per branch',
+     'Changes before the commit'));
 
 { TAtlasNotificationsStrings }
 
