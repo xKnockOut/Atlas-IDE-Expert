@@ -45,6 +45,9 @@ type
     procedure ExamplePrefersTestedWithoutFindings;
     [Test]
     procedure ExampleSearchesOnlyTestUnitsOfTheUnit;
+    /// <summary>Das Feld tested sucht Aufrufer in allen Testunits des Umfangs und nur dort.</summary>
+    [Test]
+    procedure TestedSearchesAllTestUnits;
     /// <summary>Die Wahl der Beispiele prüft über alle Gruppen höchstens cExampleFiles Dateien.</summary>
     [Test]
     procedure ExamplesCheckOnlySomeFiles;
@@ -636,10 +639,39 @@ begin
     mSource.Calls := TestedSource('Demo.Tests').Calls;
     TCodeQueryEngine.Run(Recording(mSource, mSearched), TQueryRequest.Create(cQuery, 0), nil);
     Assert.AreEqual(0, mSearched.Count);
-    // Das Feld tested sucht weiter im ganzen Umfang.
-    TCodeQueryEngine.Run(Recording(mSource, mSearched), TQueryRequest.Create(
-      'usages where symbol = TBasis and tested = true', 0), nil);
-    Assert.AreEqual('*', mSearched[0]);
+  finally
+    mSearched.Free;
+  end;
+end;
+
+procedure TQueryUsagesTests.TestedSearchesAllTestUnits;
+const
+  cQuery = 'usages where symbol = TBasis and tested = true';
+  // Ruft Demo.Use nicht direkt, etwa über ein Interface.
+  cFarTests = 'unit Fern.Tests;'#10'interface'#10'uses DUnitX.TestFramework;'#10'implementation'#10'end.';
+var
+  mSearched: TStringList;
+  mSource: TQuerySource;
+  mResult: TQueryResult;
+begin
+  mSearched := TStringList.Create;
+  try
+    mSource := TestedSource('Demo.Tests');
+    mSource.Index.AddUnit(TIndexExtractor.ExtractText(cFarTests, 'C:\P\Fern.Tests.pas', nil));
+    mResult := TCodeQueryEngine.Run(Recording(mSource, mSearched), TQueryRequest.Create(cQuery, 0), nil);
+    Assert.AreEqual(5, mResult.Total);
+    // Die Reihenfolge der Units gibt der Index vor.
+    mSearched.CommaText := mSearched[0];
+    mSearched.Sort;
+    Assert.AreEqual('C:\P\Demo.Tests.pas,C:\P\Fern.Tests.pas', mSearched.CommaText);
+    // Ohne Testunit gibt es nichts zu suchen; eine leere Dateiliste hieße „überall“.
+    mSearched.Clear;
+    mSource := DemoSource;
+    mSource.Calls := TestedSource('Demo.Tests').Calls;
+    mResult := TCodeQueryEngine.Run(Recording(mSource, mSearched), TQueryRequest.Create(cQuery, 0), nil);
+    Assert.IsFalse(mResult.Failed, mResult.Error);
+    Assert.AreEqual(0, mResult.Total);
+    Assert.AreEqual(0, mSearched.Count);
   finally
     mSearched.Free;
   end;

@@ -335,6 +335,7 @@ begin
       mCalls: TArray<THierarchyCall>;
       mCall: THierarchyCall;
       mEntry: TQueryCall;
+      mUnit: TUnitIndex;
     begin
       mItem := THierarchies.ItemOf(ALocation.UnitName, ALocation.FileName, ALocation.Symbol);
       mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
@@ -364,6 +365,11 @@ begin
         mEntry.Name := TTextNames.Qualified(mCall.Item.Container, mCall.Item.Name);
         mEntry.UnitName := mCall.Item.UnitName;
         mEntry.FileName := mCall.Item.FileName;
+        // Aufrufer stammen aus dem Syntaxbaum ihrer Datei und kennen ihre Unit nicht.
+        if (mEntry.UnitName = '') and AIndex.FindFile(mEntry.FileName, mUnit) then
+        begin
+          mEntry.UnitName := mUnit.UnitName;
+        end;
         if AIncoming then
         begin
           mEntry.Inferred := not mCall.Confidence.IsSure;
