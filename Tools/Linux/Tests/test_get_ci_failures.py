@@ -101,6 +101,33 @@ class CommandTests(unittest.TestCase):
         self.assertIn('Atlas.Common.Findings.Output.Ci.pas:119', text)
         self.assertIn('bauen: Folgefehler von pruefen (repo)', text)
 
+    def test_cancelled_job_without_log_does_not_hide_the_others(self):
+        # Ein Job, der vor dem Start abgebrochen wurde, hat kein Log (HTTP 404); er steht vor dem gescheiterten.
+        answers = prepare_answers()
+        jobs = fixture_json('failures-jobs-50108401111.json')
+        jobs['jobs'].insert(0, {'id': 7, 'name': 'pruefen (1/3)', 'conclusion': 'cancelled', 'steps': [],
+                                'html_url': 'https://github.com/x/y/job/7'})
+        answers[REPO + '/actions/runs/50108401111/jobs?per_page=100'] = jobs
+        answers[REPO + '/actions/jobs/7/logs'] = gcf.github.ApiError('gh: HTTP 404')
+        code, text = run(['--sha', SHA], FakeApi(answers))
+        self.assertEqual(code, 1)
+        self.assertIn('pruefen (1/3): cancelled, kein Log (gh: HTTP 404) – https://github.com/x/y/job/7', text)
+        self.assertIn('unused-uses: Nothing from Atlas.Common.Pascal.SyntaxTree is used', text)
+
+    def test_run_that_never_started_is_red(self):
+        # Kaputte Workflow-Datei: Der Lauf endet mit startup_failure und hat keinen Job.
+        runs = fixture_json('failures-runs-%s.json' % SHA)
+        for item in runs['workflow_runs']:
+            item['conclusion'] = 'success'
+        broken = runs['workflow_runs'][0]
+        broken['conclusion'] = 'startup_failure'
+        answers = {REPO + '/actions/runs?head_sha=%s&per_page=100' % SHA: runs,
+                   REPO + '/actions/runs/%s/jobs?per_page=100' % broken['id']: {'total_count': 0, 'jobs': []}}
+        code, text = run(['--sha', SHA], FakeApi(answers))
+        self.assertEqual(code, 1)
+        self.assertIn(broken['html_url'], text)
+        self.assertIn('startup_failure, kein roter Job', text)
+
     def test_green_commit_exits_zero(self):
         runs = fixture_json('failures-runs-%s.json' % SHA)
         for item in runs['workflow_runs']:

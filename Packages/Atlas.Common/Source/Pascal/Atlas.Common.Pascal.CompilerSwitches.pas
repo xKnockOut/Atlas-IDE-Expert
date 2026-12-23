@@ -9,6 +9,8 @@
 ///     {$RANGECHECKS OFF}).
 ///   - Ausrichtung A: DCC_Alignment bzw. 8, dann {$A+} (8), {$A-} (1), {$A4},
 ///     {$ALIGN 4}, {$ALIGN ON|OFF}.
+///   - Vollständige Auswertung B ({$B+}, {$BOOLEVAL ON}; #3927): eigener Eintrag
+///     BoolEval, nicht in der gezeigten Liste und nicht in der Kurzfassung.
 ///   - Hinweise und Warnungen: DCC_Hints, DCC_Warnings (Vorgabe an), dann
 ///     {$HINTS OFF}, {$WARNINGS OFF}.
 ///   - Einzelne Warnungen: DCC_&lt;Bezeichner&gt; = false bzw. error in der .dproj,
@@ -84,6 +86,9 @@ type
   TCompilerSwitchState = record
     /// <summary>R, Q, O, C, I, A, D, L in dieser Reihenfolge (D und L für #840).</summary>
     Switches: TSwitchEntries;
+    /// <summary>Schalter B: "+" wertet und/oder vollständig aus, "-" (Vorgabe) bricht ab, sobald das Ergebnis
+    /// feststeht.</summary>
+    BoolEval: TSwitchEntry;
     Hints: TSwitchEntry;
     Warnings: TSwitchEntry;
     /// <summary>Abgeschaltete (OFF) und als Fehler gemeldete (ERROR) Warnungen, nach Namen.</summary>
@@ -99,6 +104,7 @@ type
     /// <summary>Gezeigte Schalter in Reihenfolge.</summary>
     cLetters = 'RQOCIADL';
     cAlignProperty = 'DCC_Alignment';
+    cBoolEvalProperty = 'DCC_FullBooleanEvaluations';
     cHintsProperty = 'DCC_Hints';
     cWarningsProperty = 'DCC_Warnings';
   public
@@ -217,6 +223,7 @@ begin
     'A': Result := 'ALIGN';
     'D': Result := 'DEBUGINFO';
     'L': Result := 'LOCALSYMBOLS';
+    'B': Result := 'BOOLEVAL';
   else
     Result := '';
   end;
@@ -309,6 +316,26 @@ begin
   end;
 end;
 
+/// <summary>Schalter B aus den Symbolen ("$B+") bzw. der Eigenschaft der .dproj, sonst aus.</summary>
+function BoolEvalSwitch(const AInput: TCompilerSwitchInput): TSwitchEntry;
+var
+  mValue: string;
+begin
+  Result := FlagSwitch(AInput, 'B');
+  if Result.Origin.Kind = TSwitchOriginKind.Project then
+  begin
+    Result.Origin.Text := TCompilerSwitches.cBoolEvalProperty;
+    Exit;
+  end;
+  Result.Value := '-';
+  Result.Origin := TSwitchOrigin.Make(TSwitchOriginKind.Default, TCompilerSwitches.cBoolEvalProperty);
+  if PropertyValue(AInput.Properties, TCompilerSwitches.cBoolEvalProperty, mValue) and (mValue = 'true') then
+  begin
+    Result.Value := '+';
+    Result.Origin.Kind := TSwitchOriginKind.Project;
+  end;
+end;
+
 /// <summary>Schalter HINTS bzw. WARNINGS aus der .dproj.</summary>
 function MessageSwitch(const AInput: TCompilerSwitchInput; const AName: string): TSwitchEntry;
 var
@@ -360,12 +387,23 @@ begin
   end;
 end;
 
+/// <summary>Trägt ASwitch unter dem Buchstaben ALetter als Stand des Projekts ein.</summary>
+procedure AddProjectSwitch(AReplay: TReplay; ALetter: Char; const ASwitch: TSwitchEntry);
+var
+  mSwitch: TSwitchEntry;
+begin
+  mSwitch := ASwitch;
+  mSwitch.Name := ALetter;
+  mSwitch.LongName := LongNameOf(ALetter);
+  mSwitch.ProjectValue := mSwitch.Value;
+  AReplay.Switches.AddOrSetValue(ALetter, mSwitch);
+end;
+
 /// <summary>Projektstand der Schalter (ohne lokale Direktiven).</summary>
 procedure ProjectSwitches(const AInput: TCompilerSwitchInput; AReplay: TReplay);
 var
   mLetter: Char;
   mEntry: string;
-  mSwitch: TSwitchEntry;
   mIndex: Integer;
 begin
   for mIndex := 1 to Length(TCompilerSwitches.cLetters) do
@@ -373,17 +411,14 @@ begin
     mLetter := TCompilerSwitches.cLetters[mIndex];
     if mLetter = 'A' then
     begin
-      mSwitch := AlignSwitch(AInput);
+      AddProjectSwitch(AReplay, mLetter, AlignSwitch(AInput));
     end
     else
     begin
-      mSwitch := FlagSwitch(AInput, mLetter);
+      AddProjectSwitch(AReplay, mLetter, FlagSwitch(AInput, mLetter));
     end;
-    mSwitch.Name := mLetter;
-    mSwitch.LongName := LongNameOf(mLetter);
-    mSwitch.ProjectValue := mSwitch.Value;
-    AReplay.Switches.AddOrSetValue(mLetter, mSwitch);
   end;
+  AddProjectSwitch(AReplay, 'B', BoolEvalSwitch(AInput));
   for mEntry in TArray<string>.Create('HINTS', 'WARNINGS') do
   begin
     AReplay.Switches.AddOrSetValue(mEntry, MessageSwitch(AInput, mEntry));
@@ -741,6 +776,7 @@ begin
     begin
       Result.Switches := Result.Switches + [mReplay.Switches[cLetters[mIndex]]];
     end;
+    Result.BoolEval := mReplay.Switches['B'];
     Result.Hints := mReplay.Switches['HINTS'];
     Result.Warnings := mReplay.Switches['WARNINGS'];
     Result.Warns := ChangedWarns(mReplay);

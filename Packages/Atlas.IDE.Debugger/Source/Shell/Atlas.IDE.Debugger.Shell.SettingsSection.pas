@@ -500,6 +500,9 @@ begin
     TAtlasDebugSettingsStrings.Text(TAtlasDebugSettingsTextId.SettingsDebugPredictDim));
   Number('debug.predictConditions.lines',
     TAtlasDebugSettingsStrings.Text(TAtlasDebugSettingsTextId.SettingsDebugPredictLines));
+  // Bedingung beim Halt zerlegen (#3927).
+  Switch('debug.conditionBreakdown',
+    TAtlasDebugSettingsStrings.Text(TAtlasDebugSettingsTextId.SettingsDebugConditionBreakdown));
   // Werte ändern (#868).
   Switch('debug.editValues', TAtlasDebugSettingsStrings.Text(TAtlasDebugSettingsTextId.SettingsDebugEditValues));
   // Debug-Hover aufklappen und Änderungen markieren (#895).

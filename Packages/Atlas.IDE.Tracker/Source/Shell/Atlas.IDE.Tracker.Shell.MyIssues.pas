@@ -18,8 +18,8 @@ uses
 type
   TAtlasTrackerShellMyIssues = class
   public
-    /// <summary>Zugang zum Tracker von Install bis Uninstall (nil löst); der Transport liest ihn im Hintergrund.
-    /// </summary>
+    /// <summary>Zugang zum Tracker von Install bis Uninstall (nil löst), auch für die Teile, die „Meine Issues“
+    /// brauchen, und die Hilfe beim Tippen; der Transport liest ihn im Hintergrund.</summary>
     class procedure UseAccess(const AAccess: IAtlasTrackerAccess); static;
     /// <summary>Startet die Sitzung, „Issue anlegen“ und die Kacheln und meldet sie über AScope an.</summary>
     class procedure Start(const AScope: IAtlasModuleScope); static;
@@ -27,6 +27,9 @@ type
     class procedure Stop; static;
     /// <summary>Die laufende Sitzung; nil ohne „Meine Issues“.</summary>
     class function Session: TAtlasIdeIssues; static;
+    /// <summary>In den Einstellungen wurde ein Token hinterlegt: Listen, Zahlen und Issue-Nennungen gleich neu
+    /// holen.</summary>
+    class procedure TokenEntered; static;
     /// <summary>Token des Trackers eingetragen oder entfernt, auch in den Einstellungen: Rechte und Sperren (#2437)
     /// gelten nur für den Zugang, mit dem sie gelesen wurden.</summary>
     class procedure AccessChanged; static;
@@ -38,7 +41,6 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Tracker.Issues.IssuesContext,
@@ -53,15 +55,16 @@ uses
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Foundation.IssueHandoff,
   Atlas.IDE.Tracker.Issues.KnownErrorSearch,
-  Atlas.IDE.Tracker.Issues.TrackerAccess,
   Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Shell.IssueCounts,
+  Atlas.IDE.Tracker.Shell.IssuesLink,
+  Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.IssueTests,
-  Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Welcome,
-  Atlas.IDE.Tracker.Issues.Contract.Services;
+  Atlas.IDE.Tracker.Shell.IssueTile,
+  Atlas.Plugin.Registration.Contract;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -73,15 +76,16 @@ const
 
 var
   GWelcome: TAtlasTrackerWelcomeLink;
-  GWelcomeRef: IAtlasTrackerWelcome;
+  /// <summary>Hält GWelcome am Leben.</summary>
+  GWelcomeRef: IInterface;
   GIssues: TAtlasIdeIssues;
   GIssuesRef: IInterface;
-  /// <summary>Zugang zum Tracker von Install bis Uninstall; der Transport liest ihn im Hintergrund.</summary>
-  GAccess: IAtlasTrackerAccess;
   /// <summary>Kacheln der Willkommensseite und „Issue anlegen“ für Base, solange MyIssues läuft.</summary>
   GTiles: TArray<IAtlasRegistration>;
   /// <summary>Aktives Issue und Zustand für den Arbeitsstand je Issue (#2052), solange MyIssues läuft.</summary>
   GIssueWork: TAtlasTrackerIssueWork;
+  /// <summary>Hält GIssueWork am Leben, auch nachdem die Registry den Adapter abgegeben hat.</summary>
+  GIssueWorkRef: IInterface;
   /// <summary>Notizen an Issues weitergeben (#3336), solange MyIssues läuft; GIssueHandoffRef hält das Objekt.
   /// </summary>
   GIssueHandoff: TAtlasTrackerIssueHandoff;
@@ -90,30 +94,17 @@ var
   GKnownErrors: TAtlasTrackerKnownErrors;
   GKnownErrorsRef: IInterface;
 
+/// <summary>Anbieter AName; nil, wenn es ihn nicht gibt.</summary>
 function ProviderOf(const AName: string): IAtlasTrackerProvider;
-var
-  mAccess: IAtlasTrackerAccess;
 begin
-  Result := nil;
-  mAccess := GAccess;
-  if mAccess <> nil then
-  begin
-    Result := mAccess.Provider(AName);
-  end;
+  // Eigene Routine: Der Haken nimmt den Namen als const.
+  Result := TAtlasTrackerShellLink.Provider(AName);
 end;
 
-// Im Hintergrund-Thread: Token aus dem Anmeldespeicher, ohne Dialog; ohne Token kein Transport (kein Netz).
-function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
-begin
-  Result := TAtlasTrackerAccess.TransportOver(GAccess, AProvider, ATarget);
-end;
-
+/// <summary>Token eintragen; danach gelten Rechte und Sperren neu.</summary>
 function CredentialsOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): Boolean;
-var
-  mAccess: IAtlasTrackerAccess;
 begin
-  mAccess := GAccess;
-  Result := (mAccess <> nil) and mAccess.EnterToken(AProvider, ATarget);
+  Result := TAtlasTrackerShellLink.EnterToken(AProvider, ATarget);
   if Result then
   begin
     TAtlasTrackerShellMyIssues.AccessChanged;
@@ -163,23 +154,24 @@ begin
   TAtlasOptionsRegistration.ShowSetting(cSettingQueries);
 end;
 
-/// <summary>„Jetzt abfragen“ holt auch die offenen Issues zu den Units (#2139) neu.</summary>
+/// <summary>„Jetzt abfragen“ holt auch die offenen Issues zu den Units (#2139) und ihre Zahlen (#2440) neu.</summary>
 procedure RequeryMentions;
 begin
   if TAtlasTrackerShellMentions.Current <> nil then
   begin
     TAtlasTrackerShellMentions.Current.Expire;
   end;
+  TAtlasTrackerShellIssueCounts.Expire;
 end;
 
 function CreateIssues: TAtlasIdeIssues;
 var
   mHooks: TAtlasIdeIssuesHooks;
 begin
-  Result := TAtlasIdeIssues.Create(GWelcomeRef, IssuesMessage);
+  Result := TAtlasIdeIssues.Create(GWelcome, IssuesMessage);
   mHooks := Default(TAtlasIdeIssuesHooks);
   mHooks.Provider := ProviderOf;
-  mHooks.Transport := TransportOf;
+  mHooks.Transport := TAtlasTrackerShellLink.Transport;
   mHooks.Credentials := CredentialsOf;
   mHooks.TimeStatus := TimeStatus;
   mHooks.Settings := ShowTrackerSettings;
@@ -189,6 +181,7 @@ begin
   mHooks.Requeried := RequeryMentions;
   mHooks.RightsRead := TAtlasIdeNewIssue.RightsRead;
   mHooks.TestCatalog := TAtlasTrackerShellIssueTests.Catalog;
+  mHooks.FilterTag := TAtlasTrackerShellIssueTile.FilterTag;
   Result.Context.Hooks := mHooks;
 end;
 
@@ -197,14 +190,16 @@ var
   mIssueWork: IInterface;
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
-  GWelcomeRef := GWelcome;
+  GWelcomeRef := GWelcome as IInterface;
   GIssues := CreateIssues;
   GIssuesRef := GIssues as IInterface;
+  TAtlasTrackerShellLink.UseSession(GIssues);
   GIssues.Start;
   // „Issue anlegen …“ (#1268): Tracker, Transport und „Beginnen“ wie „Meine Issues“.
   TAtlasIdeNewIssue.Start(GIssues, NewIssueMessage);
   GTiles := TAtlasTrackerAdapters.ProvideIssues(AScope, GIssues);
   GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
+  GIssueWorkRef := GIssueWork as IInterface;
   mIssueWork := TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource;
   // Dasselbe je Branch (#2586) für das Fenster „Atlas-Branches“ und das aktive Issue für den Vorschlag der
   // Commit-Nachricht (#2587) der Versionsverwaltung.
@@ -252,6 +247,7 @@ begin
     GIssueWork.Detach;
   end;
   GIssueWork := nil;
+  GIssueWorkRef := nil;
   if GIssueHandoff <> nil then
   begin
     GIssueHandoff.Detach;
@@ -270,6 +266,7 @@ begin
   begin
     GIssues.Stop;
   end;
+  TAtlasTrackerShellLink.UseSession(nil);
   GIssues := nil;
   GIssuesRef := nil;
   if GWelcome <> nil then
@@ -284,7 +281,8 @@ end;
 
 class procedure TAtlasTrackerShellMyIssues.UseAccess(const AAccess: IAtlasTrackerAccess);
 begin
-  GAccess := AAccess;
+  TAtlasTrackerShellLink.UseAccess(AAccess);
+  TAtlasTrackerShellQueryAssist.UseAccess(AAccess);
 end;
 
 class procedure TAtlasTrackerShellMyIssues.Start(const AScope: IAtlasModuleScope);
@@ -308,6 +306,19 @@ end;
 class function TAtlasTrackerShellMyIssues.Session: TAtlasIdeIssues;
 begin
   Result := GIssues;
+end;
+
+class procedure TAtlasTrackerShellMyIssues.TokenEntered;
+begin
+  AccessChanged;
+  if GIssues <> nil then
+  begin
+    GIssues.QueryNow;
+  end
+  else
+  begin
+    RequeryMentions;
+  end;
 end;
 
 end.

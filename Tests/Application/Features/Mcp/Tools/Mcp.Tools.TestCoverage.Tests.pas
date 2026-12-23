@@ -42,6 +42,9 @@ type
     FFailed: Boolean;
     function Invoke(const AArguments: string; out AText: string): Boolean;
   public
+    /// <summary>Leert die gesammelten Anfragen: Alle Tests der Klasse teilen sich eine Instanz.</summary>
+    [TearDown]
+    procedure TearDown;
     /// <summary>area, timeoutMinutes, status und format kommen beim Host an; ohne timeoutMinutes 60 Minuten;
     /// tests als Liste.</summary>
     [Test]
@@ -198,6 +201,12 @@ begin
 end;
 
 { TMcpMeasureCoverageToolTests }
+
+procedure TMcpMeasureCoverageToolTests.TearDown;
+begin
+  FQueries := nil;
+  FFailed := False;
+end;
 
 function TMcpMeasureCoverageToolTests.Invoke(const AArguments: string; out AText: string): Boolean;
 var

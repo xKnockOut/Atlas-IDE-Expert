@@ -12,11 +12,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
-  /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren und Entwürfe.</summary>
+  /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Hinweise und Entwürfe.</summary>
   TFakeIssueView = class(TInterfacedObject, IAtlasIssueView)
   private
-    /// <summary>Gezeigtes Issue und Sperren.</summary>
-    FState: TAtlasIssueViewState;
     /// <summary>Gesetzte Schalter.</summary>
     FFlags: TAtlasIssueFlags;
     /// <summary>Ereignisse der Steuerung.</summary>
@@ -24,6 +22,10 @@ type
     /// <summary>Texte aus AddCommentDraft.</summary>
     FDrafts: string;
   public
+    /// <summary>Gezeigtes Issue und Sperren; ShowDetails und SetLocks setzen sie.</summary>
+    State: TAtlasIssueViewState;
+    /// <summary>Hinweise aus ShowNotice.</summary>
+    Notices: TArray<string>;
     /// <inheritdoc/>
     procedure ShowEmpty;
     /// <inheritdoc/>
@@ -50,7 +52,7 @@ type
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
     /// <inheritdoc/>
-    function ChecklistView: IAtlasIssueChecklistView;
+    function ChecklistView: IAtlasIssueChecklistView; virtual;
     /// <inheritdoc/>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <inheritdoc/>
@@ -117,14 +119,14 @@ end;
 
 procedure TFakeIssueView.ShowEmpty;
 begin
-  FState := Default(TAtlasIssueViewState);
+  State := Default(TAtlasIssueViewState);
 end;
 
 procedure TFakeIssueView.ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
   ACommentsOff: Boolean);
 begin
-  FState.Details := ADetails;
-  FState.HasDetails := True;
+  State.Details := ADetails;
+  State.HasDetails := True;
 end;
 
 procedure TFakeIssueView.SetAnchor(AAnchor: TDateTime);
@@ -139,7 +141,7 @@ end;
 
 procedure TFakeIssueView.ShowNotice(const AText: string);
 begin
-  // ohne Bedeutung für die Steuerung
+  Notices := Notices + [AText];
 end;
 
 function TFakeIssueView.SetImage(const AUrl: string; const AData: TBytes): Boolean;
@@ -174,7 +176,7 @@ end;
 
 procedure TFakeIssueView.ReplaceDescription(const AText: string);
 begin
-  FState.Details.Description := AText;
+  State.Details.Description := AText;
 end;
 
 function TFakeIssueView.ChecklistView: IAtlasIssueChecklistView;
@@ -197,7 +199,7 @@ end;
 
 procedure TFakeIssueView.SetLocks(const ALocks: TAtlasIssueLocks);
 begin
-  FState.Locks := ALocks;
+  State.Locks := ALocks;
 end;
 
 procedure TFakeIssueView.SetRules(const ARules: IAtlasIssueViewRules);
@@ -227,7 +229,7 @@ end;
 
 function TFakeIssueView.GetState: TAtlasIssueViewState;
 begin
-  Result := FState;
+  Result := State;
 end;
 
 function TFakeIssueView.GetFlags: TAtlasIssueFlags;

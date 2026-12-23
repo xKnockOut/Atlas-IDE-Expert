@@ -279,6 +279,22 @@ function Get-Counts($Messages) {
     return $counts
 }
 
+# Zeilen des Textberichts: Meldungen je Projekt, sonst der Grund, warum es keine gibt (abgelehnt oder ausgelassen).
+function Get-StepLines($Steps) {
+    foreach ($step in @($Steps)) {
+        # Ohne Where-Object liefe die Schleife für ein Projekt ohne messages einmal mit $null und bräche ab.
+        foreach ($message in @($step.messages | Where-Object { $_ })) {
+            # Nicht Split-Path: Es lehnt den leeren Dateinamen einer Meldung ohne Datei ab.
+            $file = [IO.Path]::GetFileName([string] $message.file)
+            '  [{0}] {1}({2}): {3} {4}' -f $message.severity, $file, $message.line, $message.code, $message.text
+        }
+        if ($step.reason) { "  $($step.project): $($step.reason)" }
+        if ($step.skipped) {
+            '  {0}: ausgelassen, {1} ist nicht gebaut' -f $step.project, [IO.Path]::GetFileName([string] $step.skipped)
+        }
+    }
+}
+
 function Stop-Ide([System.Diagnostics.Process] $Ide) {
     if ($Ide.HasExited) { return }
     [void] $Ide.CloseMainWindow()
@@ -362,11 +378,6 @@ if ($Json) {
     ConvertTo-AsciiJson $result
 } else {
     Write-Host ("Gesamt: {0} Fehler, {1} Warnungen, {2} Hinweise" -f ($total.fatals + $total.errors), $total.warnings, $total.hints)
-    foreach ($step in $steps) {
-        foreach ($message in @($step.messages)) {
-            Write-Host ("  [{0}] {1}({2}): {3} {4}" -f $message.severity, (Split-Path -Leaf $message.file), $message.line, $message.code, $message.text)
-        }
-        if ($step.reason) { Write-Host "  $($step.project): $($step.reason)" }
-    }
+    Get-StepLines $steps | ForEach-Object { Write-Host $_ }
 }
 if (-not $ok) { exit 1 }

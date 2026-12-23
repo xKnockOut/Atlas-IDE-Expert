@@ -64,7 +64,7 @@ begin
   Assert.AreEqual('Atlas.Text', mUnits[0].Area);
   Assert.AreEqual('Packages/Atlas.Text/Source/Atlas.Text.Foo.pas', mUnits[0].FileName);
   Assert.AreEqual(40.0, mUnits[0].Percent, 0.001);
-  Assert.AreEqual('4,5,7', string.Join(',', TTestCoverage.LineTexts(mUnits[0].Missing)));
+  Assert.AreEqual('4-5, 7', TTestCoverage.Spans(mUnits[0].Missing));
   Assert.AreEqual(0, Integer(Length(mUnits[1].Missing)));
 end;
 
@@ -89,6 +89,7 @@ var
 begin
   mBaseline := TTestCoverage.ParseBaseline(cBaseline);
   Assert.AreEqual(60.0, mBaseline.Total, 0.001);
+  Assert.AreEqual(0.3, mBaseline.Tolerance, 0.001);
   mAreas := TTestCoverage.Areas(TTestCoverage.ParseUnits(cLines), mBaseline);
   Assert.AreEqual(3, Integer(Length(mAreas)));
   // Application 75 % bei 80 % (-5), Atlas.Text 4 von 7 = 57,1 % bei 50 % (+7,1), Neu ohne Untergrenze.
@@ -118,8 +119,8 @@ begin
   Assert.IsTrue(TTestCoverage.FindUnit(mUnits, 'C:\Repo\Packages\Atlas.Text\Source\Atlas.Text.Bar.pas', mUnit));
   Assert.AreEqual('Atlas.Text.Bar', mUnit.UnitName);
   Assert.IsFalse(TTestCoverage.FindUnit(mUnits, 'Gibtesnicht', mUnit));
-  Assert.IsTrue(TTestCoverage.HasArea(mUnits, 'NEU'));
-  Assert.IsFalse(TTestCoverage.HasArea(mUnits, 'Fehlt'));
+  Assert.AreEqual(1, Integer(Length(TTestCoverage.UnitsOfArea(mUnits, 'NEU'))));
+  Assert.AreEqual(0, Integer(Length(TTestCoverage.UnitsOfArea(mUnits, 'Fehlt'))));
 end;
 
 procedure TTestCoverageTests.JoinsLinesToSpans;
@@ -164,7 +165,7 @@ begin
   Assert.AreEqual('Innen', mRoutines[0].Name);
   Assert.AreEqual(6, mRoutines[0].StartLine);
   Assert.AreEqual(9, mRoutines[0].EndLine);
-  Assert.AreEqual('7, 8', string.Join(', ', TTestCoverage.LineTexts(mRoutines[0].Missing)));
+  Assert.AreEqual('7-8', TTestCoverage.Spans(mRoutines[0].Missing));
   Assert.AreEqual(2, mRoutines[0].Lines);
   Assert.AreEqual(0, mRoutines[0].Executed);
   Assert.AreEqual('', mRoutines[1].Name, 'Zeile 18 liegt außerhalb jeder Routine');

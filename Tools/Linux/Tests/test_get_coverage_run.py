@@ -72,6 +72,17 @@ class CoverageRunTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('Keine Läufe', text)
 
+    def test_red_job_without_log_is_named_and_the_others_still_count(self):
+        answers = recorded_answers()
+        jobs = fixture_json('coverage-jobs-50012857455.json')
+        jobs['jobs'].insert(0, {'id': 7, 'name': 'stand', 'conclusion': 'cancelled', 'html_url': 'https://x/7'})
+        answers[REPO + '/actions/runs/50012857455/jobs?per_page=100'] = jobs
+        answers[REPO + '/actions/jobs/7/logs'] = gcr.ApiError('gh: HTTP 404')
+        code, text = run([], FakeApi(answers))
+        self.assertEqual(code, 1)
+        self.assertIn('stand: cancelled, kein Log (gh: HTTP 404)', text)
+        self.assertIn('| Atlas.IDE.Build | 93.3 % | 92.8 % | -0.5 |', text)
+
     def test_red_run_without_coverage_lines_is_another_failure(self):
         answers = recorded_answers()
         answers[REPO + '/actions/jobs/154166569173/logs'] = (

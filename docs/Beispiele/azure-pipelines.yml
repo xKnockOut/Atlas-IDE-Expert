@@ -3,7 +3,9 @@
 # Testsuite, je Befund ab --fail-on ein fehlgeschlagener Test, je Datei ohne
 # solchen Befund ein bestandener. Der Checkstyle-Bericht bleibt als Artefakt für
 # Erweiterungen, die Checkstyle lesen.
-# Läuft auf einem Windows-Agenten, auf dem AtlasServer.exe liegt.
+# Läuft auf einem gehosteten Windows-Agenten ohne Delphi: Der erste Schritt lädt
+# AtlasServer.exe aus dem Release, prüft die Prüfsumme und legt sie in den PATH.
+# Auf einem eigenen Agenten mit AtlasServer.exe im PATH entfällt er.
 trigger:
   - main
 
@@ -12,8 +14,22 @@ pool:
 
 steps:
   - pwsh: |
-      .\AtlasServer.exe --check App.dproj --format checkstyle --output atlas-checkstyle.xml --fail-on never
-      .\AtlasServer.exe --check App.dproj --format junit --output atlas-junit.xml
+      $ErrorActionPreference = 'Stop'
+      # Neueste stabile Version; für eine feste (ab v2.6.0) releases/download/v2.6.0.
+      $Quelle = 'https://github.com/xKnockOut/Atlas-IDE-Expert/releases/latest/download'
+      $Ziel = Join-Path $env:AGENT_TEMPDIRECTORY 'atlas'
+      New-Item -ItemType Directory -Force $Ziel | Out-Null
+      foreach ($Datei in 'AtlasServer.exe', 'AtlasServer.exe.sha256') {
+        Invoke-WebRequest "$Quelle/$Datei" -OutFile (Join-Path $Ziel $Datei)
+      }
+      $Erwartet = ((Get-Content (Join-Path $Ziel 'AtlasServer.exe.sha256') -Raw).Trim() -split '\s+')[0]
+      $Erhalten = (Get-FileHash (Join-Path $Ziel 'AtlasServer.exe') -Algorithm SHA256).Hash
+      if ($Erwartet -ne $Erhalten) { throw "Prüfsumme von AtlasServer.exe passt nicht" }
+      Write-Host "##vso[task.prependpath]$Ziel"
+    displayName: AtlasServer laden
+  - pwsh: |
+      AtlasServer.exe --check App.dproj --format checkstyle --output atlas-checkstyle.xml --fail-on never
+      AtlasServer.exe --check App.dproj --format junit --output atlas-junit.xml
     displayName: Atlas prüfen
   - task: PublishTestResults@2
     condition: always()

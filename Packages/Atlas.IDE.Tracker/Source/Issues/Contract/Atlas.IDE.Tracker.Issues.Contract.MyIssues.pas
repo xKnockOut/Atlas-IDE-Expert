@@ -12,7 +12,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries;
 
 const
   /// <summary>Schlüssel der Wahl „Alle Tracker-Projekte“ (#1928, issues.welcomeProject).</summary>
@@ -35,10 +36,24 @@ type
     Project: string;
     /// <summary>Vorgabe des Anbieters, wenn keine eigene Abfrage passt; nie gespeichert.</summary>
     Builtin: Boolean;
+    /// <summary>Kennung einer im Tracker gespeicherten Suche (#2439); '' = eigene Abfrage.</summary>
+    SavedId: string;
+    /// <summary>Anbieter und Server, bei denen sie gespeichert ist; Kennungen wie „7-1“ hat jeder Server.</summary>
+    SavedAt: string;
+    /// <summary>Die gespeicherte Suche gehört dem angemeldeten Benutzer; sonst ist sie geteilt.</summary>
+    Mine: Boolean;
     /// <summary>Abfrage ohne Leerraum am Rand; AQuery wird einzeilig.</summary>
     class function Create(const AName, AQuery, AConnection, AProject: string): TAtlasTrackerQuery; static;
     /// <summary>Vorgabe des Anbieters mit Anzeigename AName (z. B. „Mir zugewiesen“).</summary>
     class function Fallback(const AName: string): TAtlasTrackerQuery; static;
+    /// <summary>Beim Tracker ATarget gespeicherte Suche ASaved; nur lesend.</summary>
+    class function FromSaved(const ASaved: TAtlasSavedQuery; const ATarget: TAtlasTrackerTarget): TAtlasTrackerQuery;
+      static;
+    /// <summary>Im Tracker gespeichert, nicht in issues.queries?</summary>
+    function IsSaved: Boolean;
+    /// <summary>Kennung für Wahl und Trefferzahl: der Name, bei einer gespeicherten Suche "saved:" mit ihrer
+    /// Kennung und dem Server. Umbenennen im Tracker ändert die Wahl nicht, gleiche Namen treffen sich nicht.</summary>
+    function Key: string;
   end;
 
   /// <summary>Marke „wieder offen“ an einem Issue.</summary>
@@ -149,6 +164,8 @@ type
     /// <summary>SVN-Optionen (#1290, vcs.branch.svn.*): Ort, Quelle, Danach und Nachricht; Create setzt die
     /// Vorgaben, der Aufrufer die Einstellungen und den Projektnamen.</summary>
     Svn: TAtlasVcsSvnBranchOptions;
+    /// <summary>issues.tags (#3803): Tags bzw. Labels als farbige Chips an der Zeile. Create setzt False.</summary>
+    Tags: Boolean;
     /// <summary>Optionen von „Beginnen“ mit Modus AStart und Branch-Vorgaben ohne Leerraum am Rand.</summary>
     class function Create(AStart: TAtlasIssueStart; const ABranchPattern, ABranchBase,
       ACommitPattern: string): TAtlasIssuesOptions; static;
@@ -168,6 +185,8 @@ type
     Status: TAtlasIssuesStatus;
     Error: TAtlasCiFetchError;
     Querying: Boolean;
+    /// <summary>Tracker der Zeilen dieser Gruppe.</summary>
+    Target: TAtlasTrackerTarget;
     /// <summary>Weitere, nicht gezeigte Zeilen („+ N weitere“).</summary>
     function More: Integer;
   end;
@@ -194,6 +213,8 @@ type
     Options: TAtlasIssuesOptions;
     /// <summary>Versionsverwaltung dieses Projekts.</summary>
     VcsKind: TAtlasVcsKind;
+    /// <summary>Tracker der Zeilen dieser Quelle.</summary>
+    Target: TAtlasTrackerTarget;
   end;
 
   /// <summary>Was „Alle zusammen“ (#2645) der Ansicht hinzufügt; leer sonst.</summary>
@@ -252,6 +273,13 @@ type
     Queries: TArray<TAtlasTrackerQuery>;
     QueryIndex: Integer;
     QueryCounts: TArray<Integer>;
+    /// <summary>Der Tracker hat gezählt (#2440); sonst stammen die Zahlen aus Listen mit höchstens
+    /// cAtlasIssuesMaxItems Zeilen, und eine volle Liste heißt „10+“.</summary>
+    QueryCountsExact: Boolean;
+    /// <summary>Zusätzlicher Filter der gewählten Abfrage (#2438); '' ohne.</summary>
+    Extra: string;
+    /// <summary>Zusätzlich filtern ist möglich: ein Projekt, nicht „Alle“.</summary>
+    CanNarrow: Boolean;
     /// <summary>Gesendete Abfrage (bei der Vorgabe die des Anbieters) für die Fußzeile.</summary>
     QueryText: string;
     /// <summary>Klappliste zeigen (issues.queryPicker).</summary>
@@ -290,6 +318,8 @@ type
     AllTogether: Boolean;
     /// <summary>„Alle zusammen“ (#2645): Quellen der Zeilen, Sortierung und Filter.</summary>
     Together: TAtlasIssuesTogether;
+    /// <summary>Tracker des gezeigten Projekts; den einer Zeile liefert TargetOf.</summary>
+    Target: TAtlasTrackerTarget;
     /// <summary>Sperren je Zeile (#2437) in der Folge von Items; leer = alles frei.</summary>
     Locks: TArray<TAtlasIssueRowLocks>;
     /// <summary>Offene Issues der Liste, z. B. für „ATL-123 · 3 offen“.</summary>
@@ -301,11 +331,20 @@ type
     /// <summary>Ansicht für die Zeile AIndex: bei „Alle zusammen“ gelten Punkt, Marke „wieder offen“, aktuelles Issue,
     /// Prüfzustände und „Beginnen“ der Quelle dieser Zeile, sonst die Ansicht selbst.</summary>
     function ForRow(AIndex: Integer): TAtlasIssuesView;
+    /// <summary>Gruppe der Zeile AIndex bei „Alle“ (#1928); -1 ohne.</summary>
+    function GroupOf(AIndex: Integer): Integer;
+    /// <summary>Tracker der Zeile AIndex: bei „Alle zusammen“ der ihrer Quelle, bei „Alle“ der ihrer Gruppe, sonst
+    /// Target.</summary>
+    function TargetOf(AIndex: Integer): TAtlasTrackerTarget;
     /// <summary>Sperren der Zeile AIndex; ohne Angabe alles frei.</summary>
     function LocksOf(AIndex: Integer): TAtlasIssueRowLocks;
   end;
 
 implementation
+
+const
+  /// <summary>Vor der Kennung einer gespeicherten Suche in TAtlasTrackerQuery.Key.</summary>
+  cSavedKey = 'saved:';
 
 { TAtlasTrackerQuery }
 
@@ -317,12 +356,38 @@ begin
   Result.Connection := Trim(AConnection);
   Result.Project := Trim(AProject);
   Result.Builtin := False;
+  Result.SavedId := '';
+  Result.SavedAt := '';
+  Result.Mine := False;
 end;
 
 class function TAtlasTrackerQuery.Fallback(const AName: string): TAtlasTrackerQuery;
 begin
   Result := Create(AName, '', '', '');
   Result.Builtin := True;
+end;
+
+class function TAtlasTrackerQuery.FromSaved(const ASaved: TAtlasSavedQuery;
+  const ATarget: TAtlasTrackerTarget): TAtlasTrackerQuery;
+begin
+  Result := Create(ASaved.Name, ASaved.Query, '', '');
+  Result.SavedId := ASaved.Id;
+  Result.SavedAt := ATarget.Provider + '|' + ATarget.Server;
+  Result.Mine := ASaved.Mine;
+end;
+
+function TAtlasTrackerQuery.IsSaved: Boolean;
+begin
+  Result := SavedId <> '';
+end;
+
+function TAtlasTrackerQuery.Key: string;
+begin
+  Result := Name;
+  if IsSaved then
+  begin
+    Result := cSavedKey + SavedId + '@' + SavedAt;
+  end;
 end;
 
 { TAtlasTrackerChoice }
@@ -378,6 +443,7 @@ begin
   Result.Preview := False;
   Result.MainBranch := '';
   Result.Svn := TAtlasVcsSvnBranchOptions.Default;
+  Result.Tags := False;
 end;
 
 { TAtlasMergeFilter }
@@ -450,6 +516,37 @@ begin
     Result.ReviewStates := mOrigin.ReviewStates;
     Result.Options := mOrigin.Options;
     Result.VcsKind := mOrigin.VcsKind;
+  end;
+end;
+
+function TAtlasIssuesView.GroupOf(AIndex: Integer): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(Groups) do
+  begin
+    if Groups[mIndex].First <= AIndex then
+    begin
+      Result := mIndex;
+    end;
+  end;
+end;
+
+function TAtlasIssuesView.TargetOf(AIndex: Integer): TAtlasTrackerTarget;
+var
+  mOrigin: TAtlasIssuesOrigin;
+  mGroup: Integer;
+begin
+  Result := Target;
+  if Together.OriginOf(AIndex, mOrigin) then
+  begin
+    Exit(mOrigin.Target);
+  end;
+  mGroup := GroupOf(AIndex);
+  if mGroup >= 0 then
+  begin
+    Result := Groups[mGroup].Target;
   end;
 end;
 

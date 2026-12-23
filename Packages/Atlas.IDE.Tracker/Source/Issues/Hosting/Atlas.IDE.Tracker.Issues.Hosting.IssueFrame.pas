@@ -232,6 +232,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
@@ -419,6 +420,8 @@ begin
       FireIf(FModel^.State.Locks.Links = '', FModel^.Events.AddLink);
     TAtlasIssuePart.SummaryUnit, TAtlasIssuePart.SummaryAgain, TAtlasIssuePart.SummaryComment:
       RunSummaryPart(APart, ASender);
+    TAtlasIssuePart.Tags:
+      FDeferred.TagRow((ASender as TAtlasIssueTagBar).Request);
   end;
 end;
 
@@ -482,6 +485,15 @@ begin
   else if Assigned(FModel^.Events.OpenUrl) then
   begin
     FModel^.Events.OpenUrl(AUrl);
+  end;
+end;
+
+/// <summary>Speichern in der Tag-Zeile ABar zeigen (#3803); ohne Zeile nichts.</summary>
+procedure ShowTagsBusy(ABar: TAtlasIssueTagBar; ABusy: Boolean);
+begin
+  if ABar <> nil then
+  begin
+    ABar.Busy := ABusy;
   end;
 end;
 
@@ -759,6 +771,15 @@ begin
           Rebuild(False);
         end;
       end;
+    TAtlasIssueFlag.Tags, TAtlasIssueFlag.TagsReadOnly:
+      begin
+        if mChanged then
+        begin
+          Rebuild(True);
+        end;
+      end;
+    TAtlasIssueFlag.TagsBusy:
+      ShowTagsBusy(FSections.Content.Tags, AValue);
     TAtlasIssueFlag.ChecklistBusy:
       FChrome.BusyChanged(AValue);
     TAtlasIssueFlag.CommentSending:

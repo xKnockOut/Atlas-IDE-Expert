@@ -59,18 +59,21 @@ type
       FExpression: string;
       FOnDone: TAtlasDebugValueEvent;
       FDone: Boolean;
+      /// <summary>Darf der Ausdruck Funktionen aufrufen?</summary>
+      FSideEffects: Boolean;
       /// <summary>Ergebnis AResult mit Rückgabecode AReturnCode: meldet den Wert oder Fehler einmal an
       /// OnDone.</summary>
       procedure Complete(const AResult: string; AReturnCode: Integer);
     protected
       procedure ThreadGone; override;
     public
-      /// <summary>Legt den Empfänger der verzögerten Antwort zu AExpression für AOwner an; AOnDone bekommt das
-      /// Ergebnis.</summary>
-      constructor Create(AOwner: TAtlasIdeDebugValues; const AExpression: string;
+      /// <summary>Legt den Empfänger der verzögerten Antwort zu AExpression für AOwner an; ASideEffects: Der
+      /// Ausdruck darf Funktionen aufrufen. AOnDone bekommt das Ergebnis.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugValues; const AExpression: string; ASideEffects: Boolean;
         const AOnDone: TAtlasDebugValueEvent);
       { IOTAThreadNotifier }
-      /// <summary>Ereignis des Threads; wird nicht gebraucht.</summary>
+      /// <summary>Ereignis des Threads: Eine Exception im Aufruf des Ausdrucks beendet die Auswertung ohne Wert.
+      /// </summary>
       procedure ThreadNotify(Reason: TOTANotifyReason);
       /// <summary>Verzögerte Auswertung fertig.</summary>
       procedure EvaluateComplete(const ExprStr, ResultStr: string; CanModify: Boolean;
@@ -85,6 +88,7 @@ type
   private
     FDeferred: TDeferred;
     FDeferredRef: IOTAThreadNotifier;
+    FInterrupted: Boolean;
     /// <summary>Notifier abmelden, wenn er zu ADeferred gehört.</summary>
     procedure Release(ADeferred: TDeferred);
   public
@@ -109,6 +113,9 @@ type
     class function EvaluateNow(const AExpression, AFileName: string; ALine: Integer): TAtlasDebugValue; static;
     /// <summary>Laufende Auswertung verwerfen; ihr Ergebnis kommt nicht mehr.</summary>
     procedure Cancel;
+    /// <summary>Endete die letzte verzögerte Auswertung mit einer Exception in ihrem Aufruf? Das Programm steht dann
+    /// dort.</summary>
+    property Interrupted: Boolean read FInterrupted;
   end;
 
 implementation
@@ -201,9 +208,10 @@ end;
 { TAtlasIdeDebugValues.TDeferred }
 
 constructor TAtlasIdeDebugValues.TDeferred.Create(AOwner: TAtlasIdeDebugValues; const AExpression: string;
-  const AOnDone: TAtlasDebugValueEvent);
+  ASideEffects: Boolean; const AOnDone: TAtlasDebugValueEvent);
 begin
   inherited Create;
+  FSideEffects := ASideEffects;
   FOwner := AOwner;
   FExpression := AExpression;
   FOnDone := AOnDone;
@@ -256,8 +264,14 @@ end;
 
 procedure TAtlasIdeDebugValues.TDeferred.ThreadNotify(Reason: TOTANotifyReason);
 begin
-  // Nichts zu tun: Ob der Debugger zum Auswerten kurz weiterläuft, ist nicht festgelegt. Läuft das Programm
-  // wirklich weiter, verwirft der Tooltip die Auswertung beim Schließen (Taste, Klick) über Cancel.
+  // Ob der Debugger zum Auswerten kurz weiterläuft, ist nicht festgelegt. Läuft das Programm wirklich weiter,
+  // verwirft der Tooltip die Auswertung beim Schließen (Taste, Klick) über Cancel. Löst der Aufruf im Ausdruck
+  // eine Exception aus, kommt keine Antwort mehr.
+  if FSideEffects and not FDone and (FOwner <> nil) and (Reason in [nrFault, nrException]) then
+  begin
+    FOwner.FInterrupted := True;
+    Complete('', -1);
+  end;
 end;
 
 procedure TAtlasIdeDebugValues.TDeferred.EvaluateComplete(const ExprStr, ResultStr: string; CanModify: Boolean;
@@ -338,6 +352,7 @@ var
   mOutcome: TOutcome;
 begin
   Cancel;
+  FInterrupted := False;
   Result := Default(TAtlasDebugValue);
   mThread := StoppedThread;
   if (mThread = nil) or (AExpression = '') then
@@ -351,7 +366,7 @@ begin
     erDeferred:
       begin
         // Antwort kommt über den Notifier des Threads.
-        FDeferred := TDeferred.Create(Self, AExpression, AOnDone);
+        FDeferred := TDeferred.Create(Self, AExpression, ASideEffects, AOnDone);
         FDeferredRef := FDeferred;
         FDeferred.Attach(mThread, FDeferredRef);
         Result := TAtlasDebugValue.Pending(AExpression);

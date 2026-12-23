@@ -83,6 +83,36 @@ class TestsForTests(unittest.TestCase):
             self.project.targets(['Atlas.Nichts'])
         self.assertIn('Atlas.Foo (Hosting)', str(raised.exception))
 
+    def test_area_names_come_in_the_spelling_of_the_list(self):
+        self.assertEqual(['Atlas.Foo (Hosting)', 'Atlas.Other'],
+                         self.project.area_names(['atlas.foo (hosting)', ' ATLAS.OTHER ']))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(0, tf.main(['--repo', self.repo, '--area-names', 'atlas.other']))
+        self.assertEqual('Atlas.Other\n', out.getvalue())
+
+    def test_area_names_refuse_units_and_paths(self):
+        for name in ('Atlas.Other.X', 'Packages/Atlas.Other/Source/Atlas.Other.X.pas', 'Atlas.Nichts'):
+            with self.subTest(name), self.assertRaises(tf.UnknownTarget) as raised:
+                self.project.area_names([name])
+            self.assertIn(name, str(raised.exception))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(2, tf.main(['--repo', self.repo, '--area-names', 'Atlas.Other.X']))
+
+    def test_area_names_refuse_an_area_without_a_unit_on_linux(self):
+        # Nur Windows-Units und solche, an deren Stelle der Linux-Ersatz läuft: Die Messung fände den Bereich nie.
+        for rel, text in (('Packages/Atlas.Win/Source/Atlas.Win.Api.pas',
+                           'unit Atlas.Win.Api;\ninterface\nuses Winapi.Windows;\nend.\n'),
+                          ('Packages/Atlas.Win/Source/Atlas.Win.Files.pas', 'unit Atlas.Win.Files;\nend.\n'),
+                          ('Tools/Linux/Compat/Atlas.Win.Files.pas', 'unit Atlas.Win.Files;\nend.\n')):
+            path = os.path.join(self.repo, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+        with self.assertRaises(tf.UnknownTarget) as raised:
+            tf.Project(self.repo).area_names(['Atlas.Win'])
+        self.assertIn('Linux', str(raised.exception))
+
     def test_render_has_the_format_of_fpctests(self):
         text = tf.render(['Atlas.Foo.Base'], ['Atlas.Foo.Bar.Tests'], [('Atlas.Foo.Open.Tests', 'Laufzeit')])
         lines = [s for s in text.splitlines() if s and not s.startswith('#')]

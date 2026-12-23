@@ -13,6 +13,8 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.Plugin.Calls.Contract;
 
 type
@@ -28,10 +30,34 @@ type
     ['{7E2A5C93-4B1D-4F86-9C3A-1D8B6E40F27C}']
     /// <summary>Zeile AIssue bietet „Prüfen …“ statt „Beginnen“ (#2126).</summary>
     function Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
-    /// <summary>Felder einer Zeile: GitHub die Labels, YouTrack Zustand, Priorität und Sprint.</summary>
-    function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+    /// <summary>Felder einer Zeile: GitHub die Labels, YouTrack Zustand, Priorität und Sprint; ohne Labels, wenn
+    /// AView die Tags daneben als farbige Chips zeigt (#3803).</summary>
+    function Fields(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TArray<string>;
     /// <summary>Branch, den „Beginnen“ für AIssue anlegt; '' = „Beginnen“ merkt das Issue nur.</summary>
     function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
+  end;
+
+  /// <summary>Was die Klappliste „Abfrage“ über die Wahl hinaus kann (#2438, #2439).</summary>
+  IAtlasIssuesTools = interface
+    ['{4C8E1B73-A2D9-4F05-B6E4-9D17C3A85F20}']
+    /// <summary>Im Tracker gespeicherte Suche AKey (TAtlasTrackerQuery.Key) als eigene Abfrage in issues.queries
+    /// übernehmen; ist sie gewählt, gilt danach die eigene. Der Hinweis unter der Liste nennt das Ergebnis.</summary>
+    procedure TakeOver(const AKey: string);
+    /// <summary>Die gewählte Abfrage zusätzlich auf AText eingrenzen und gleich fragen; '' hebt es auf. Gilt für das
+    /// gezeigte Projekt, bis die IDE endet.</summary>
+    procedure Narrow(const AText: string);
+    /// <summary>Beispiel für einen solchen Filter in der Suchsprache des Trackers.</summary>
+    function NarrowExample: string;
+    /// <summary>Hilfe beim Tippen des Filters (#2438); nil mit issues.queryAssist aus.</summary>
+    function Assist: IAtlasQueryAssist;
+    /// <summary>Tracker des gezeigten Projekts, bei dem die Hilfe fragt; False ohne.</summary>
+    function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>„Abfragen bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
+    procedure EditQueries;
+    /// <summary>Nur noch Issues mit dem Tag ATag des Trackers ATarget zeigen (#3803): bei „Alle zusammen“ über den
+    /// Filter der gemeinsamen Liste, sonst als zusätzlicher Filter seines Projekts. True, wenn die Kachel jetzt
+    /// danach filtert; False, wenn sie diesen Tracker nicht zeigen kann, dann ist nichts geändert.</summary>
+    function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
   end;
 
   IAtlasIssuesSource = interface(IAtlasShownSource)
@@ -59,10 +85,8 @@ type
     procedure EndActive;
     /// <summary>„zuordnen …“ (#1261): Seite Issue-Tracker mit einer Zeile für das Projekt öffnen.</summary>
     procedure AssignProject;
-    /// <summary>Abfrage AName für das Projekt wählen und gleich abfragen (#1262).</summary>
-    procedure SelectQuery(const AName: string);
-    /// <summary>„Abfragen bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
-    procedure EditQueries;
+    /// <summary>Abfrage AKey (TAtlasTrackerQuery.Key) für das Projekt wählen und gleich abfragen (#1262).</summary>
+    procedure SelectQuery(const AKey: string);
     /// <summary>Filter der Sprint-Kachel aufheben (#1277): wieder alle meine Issues.</summary>
     procedure ClearFilter;
     /// <summary>Tracker-Projekt wählen (#1927): '' = automatisch, "*" = alle (#1928), "+" = alle zusammen (#2645),
@@ -74,6 +98,8 @@ type
     procedure EditProjects;
     /// <summary>Aktion AAction an der Zeile AIssue (wieder geöffnet #2127, „Prüfen“ #2126).</summary>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
+    /// <summary>Klappliste „Abfrage“: übernehmen, zusätzlich filtern, bearbeiten; nie nil.</summary>
+    function Tools: IAtlasIssuesTools;
   end;
 
 implementation
