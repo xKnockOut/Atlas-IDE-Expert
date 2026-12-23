@@ -164,6 +164,10 @@ type
     /// <summary>Der Lauf entfernt Einträge gelöschter Dateien, die übrigen bleiben.</summary>
     [Test]
     procedure DeletedFilesLeaveTheCache;
+    /// <summary>Die Prüfung einer einzelnen Datei, eines Unterordners oder mit anderem Profil lässt den Cache des
+    /// Projekts stehen, und jede hat danach ihren eigenen.</summary>
+    [Test]
+    procedure OtherTargetsKeepProjectCache;
   end;
 
 implementation
@@ -832,6 +836,22 @@ begin
   Check('P', []);
   Assert.IsFalse(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'alt9.pas'));
   Assert.IsTrue(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'unit1.pas'));
+end;
+
+procedure TLinterFindingsCacheTargetTests.OtherTargetsKeepProjectCache;
+begin
+  Put('P/atlas.json', '{"project": "App.dproj"}');
+  AddDeprecatedProject('Source\', '');
+  Check('P/App.dproj', []);
+  Assert.Contains(CacheLine('P/App.dproj'), '3 von 3');
+  Check('P/Source/Unit1.pas', []);
+  Assert.Contains(CacheLine('P/App.dproj'), '3 von 3', 'nach einer Datei');
+  Check('P/Source', []);
+  Assert.Contains(CacheLine('P/App.dproj'), '3 von 3', 'nach einem Ordner');
+  Check('P/App.dproj', ['--profile', 'strict']);
+  Assert.Contains(CacheLine('P/App.dproj'), '3 von 3', 'nach einem anderen Profil');
+  Assert.Contains(CacheLine('P/Source/Unit1.pas'), '1 von 1', 'die Datei hat ihren eigenen Cache');
+  AssertSameAsFresh('P/App.dproj');
 end;
 
 end.

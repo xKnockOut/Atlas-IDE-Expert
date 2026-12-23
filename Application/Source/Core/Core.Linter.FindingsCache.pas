@@ -6,6 +6,8 @@
 /// atlas.json, Regelprofil, installierte Delphi-Versionen), sein Ziel und die Stichprobe.
 /// Das Ziel zählt, weil der Lauf die Dateien einer .dproj mit deren Defines und Suchpfaden prüft, die eines Ordners und
 /// eine einzelne Datei ohne; der Stammordner und damit die Cache-Datei sind oft dieselben.
+/// Jeder Laufschlüssel hat seine eigene Cache-Datei: Ein Commit-Hook über eine einzelne Datei, ein Unterordner oder ein
+/// anderes Profil verwirft den Cache des ganzen Projekts nicht. Alte räumt TFindingsCache.Save auf.
 /// Die Baseline steht nicht im Schlüssel, weil der Cache die Befunde vor der Baseline hält.
 /// An nur ohne --no-findings-cache, mit check.cache und mit Index (der Cache liegt neben dem Index-Cache).
 /// Schreiben nur, wenn dieser Prozess die Sperre des Index-Caches hält; die anderen lesen nur.
@@ -217,6 +219,7 @@ end;
 class function TLinterFindingsCache.Open(const AOptions: TCommandLineOptions; AGroup: TCoreWorkspaceGroup;
   const ARun: TLinterFindingsCacheRun): TLinterFindingsCache;
 var
+  mState: ICoreFindingsState;
   mIndexFile: string;
 begin
   Result := nil;
@@ -229,8 +232,9 @@ begin
   begin
     Exit;
   end;
-  Result := TLinterFindingsCache.Create(TFindingsCache.FileBeside(mIndexFile), StateOf(AOptions.CheckTarget,
-    AGroup, ARun), AGroup.Main.Cache.Writes, ARun.ReachOf);
+  mState := StateOf(AOptions.CheckTarget, AGroup, ARun);
+  Result := TLinterFindingsCache.Create(TFindingsCache.FileBeside(mIndexFile, mState.RunKey), mState,
+    AGroup.Main.Cache.Writes, ARun.ReachOf);
   Result.SetSample(AOptions.VerifyFindingsCache, ARun.FileCount);
 end;
 
