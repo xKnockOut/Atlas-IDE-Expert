@@ -2095,12 +2095,14 @@ Atlas.Plugin.Build.RoutineStarts.Tests
 Atlas.Plugin.Build.ErrorInsightCheck.Tests
 Atlas.Plugin.Build.Matrix.Tests
 Atlas.Plugin.Build.Twin.Tests
+Atlas.Plugin.Build.TwinCopyLock.Tests
 Atlas.Plugin.Build.TwinSnapshot.Tests
 Atlas.Plugin.Build.TwinTestRun.Tests
 Atlas.IDE.Build.Twin.Hosting.Snapshot.Tests
 Atlas.IDE.Build.Twin.Hosting.TestRun.Tests
 Atlas.IDE.Build.Twin.Hosting.Service.Tests
 Atlas.IDE.Build.Twin.Hosting.Auto.Tests
+Atlas.IDE.Build.Twin.Hosting.Revision.Tests
 Atlas.IDE.Build.Twin.Hosting.Status.Tests
 Atlas.IDE.Build.Twin.Hosting.View.Tests
 Atlas.IDE.Build.Twin.Hosting.Format.Tests
@@ -2157,6 +2159,9 @@ Atlas.IDE.Tracker.Issues.IssueQueryPlan.Tests
 Atlas.IDE.Tracker.Issues.IssueQueries.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
 Atlas.IDE.Tracker.Issues.IssueLocks.Tests
+Atlas.IDE.Tracker.Issues.IssueChecklists.Tests
+Atlas.IDE.Tracker.Issues.IssueLinkWrites.Tests
+Atlas.IDE.Tracker.Issues.IssueTextLinks.Tests
 Atlas.IDE.Tracker.Issues.IssueStar.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
@@ -2838,6 +2843,7 @@ Shell.Composition.BackgroundBuild.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests
 Atlas.Common.Findings.MinimalCase.Tests
+Atlas.Common.Findings.MinimalCase.Directives.Tests
 Atlas.Common.Findings.MinimalCase.Site.Tests
 Atlas.Common.Findings.SuppressionPatterns.Tests
 Atlas.Common.Findings.BaselineReport.Tests

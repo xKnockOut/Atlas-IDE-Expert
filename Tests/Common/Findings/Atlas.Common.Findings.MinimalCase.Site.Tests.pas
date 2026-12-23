@@ -35,6 +35,9 @@ type
     /// <summary>Entfernte Bereiche und ersetzte Texte in Direktiven ändern die Stelle nicht.</summary>
     [Test]
     procedure NeutralDirectivesKeepSite;
+    /// <summary>Neutrale Bedingungssymbole und Dateinamen in der Routine ändern die Stelle nicht.</summary>
+    [Test]
+    procedure RenamedDirectivesKeepSite;
     /// <summary>Eine andere Direktive in der Routine ändert die Stelle.</summary>
     [Test]
     procedure ChangedDirectiveLosesSite;
@@ -50,6 +53,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Findings.MinimalCase.Directives,
   Atlas.Common.Findings.MinimalCase.Neutralizer;
 
 const
@@ -142,6 +146,19 @@ begin
   mText := TMinimalCaseNeutralizer.ScrubStrings(mText, False);
   Assert.IsFalse(mText.Contains('Meier'), mText);
   Assert.IsTrue(FSite.Holds(mText), 'ohne Texte: ' + mText);
+end;
+
+procedure TMinimalCaseSiteTests.RenamedDirectivesKeepSite;
+var
+  mText: string;
+begin
+  mText := (cHead + cOther + cRoutine + cEnd).Replace('  Alpha := 1;', '  {$IFDEF KUNDE}'#13#10'  Alpha := 1;'#13#10 +
+    '  {$ELSEIF Defined(MEIER)}'#13#10'  {$I Kunde.inc}'#13#10'  {$ENDIF KUNDE}');
+  FSite := TMinimalCaseSite.Create(mText, cLine + 4);
+  mText := TMinimalCaseDirectives.Rename(TMinimalCaseNeutralizer.ScrubStrings(mText, False));
+  Assert.IsFalse(mText.ToUpper.Contains('KUNDE'), mText);
+  Assert.IsTrue(FSite.Holds(mText), mText);
+  Assert.IsFalse(FSite.Holds(mText.Replace('IFDEF SYMBOL1', 'IFNDEF SYMBOL1')), 'andere Bedingung');
 end;
 
 procedure TMinimalCaseSiteTests.ChangedDirectiveLosesSite;

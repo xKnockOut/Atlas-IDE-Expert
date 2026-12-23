@@ -17,6 +17,18 @@ type
   /// <summary>Fehler, den ein Dienst in den Tests auslöst.</summary>
   ETwinServiceTest = class(Exception);
 
+  /// <summary>Sperre einer Kopie, die mitzählt, wie oft sie freigegeben wird.</summary>
+  TCountingLock = class(TInterfacedObject, IAtlasTwinCopyLock)
+  private
+    /// <summary>Zähler des Tests.</summary>
+    FReleased: TProc;
+  public
+    /// <summary>AReleased läuft bei jedem Release.</summary>
+    constructor Create(const AReleased: TProc);
+    /// <inheritdoc/>
+    procedure Release;
+  end;
+
   [TestFixture]
   [Category('Atlas.IDE.Build')]
   TAtlasTwinServiceTests = class
@@ -47,6 +59,14 @@ type
     FTestDones: TList<TAtlasTwinTested>;
     /// <summary>Dienst („Prepare“, „Run“, „Test“), der mit einer Ausnahme endet; '' = keiner.</summary>
     FBroken: string;
+    /// <summary>So oft wurde eine Kopie freigegeben.</summary>
+    FReleased: Integer;
+    /// <summary>Vorbereitung mit gesperrter Kopie.</summary>
+    function Locked: TAtlasTwinPrepared;
+    /// <summary>Vorbereitung, die nicht geht, weil ein anderer Lauf die Kopie hat.</summary>
+    function InUse: TAtlasTwinPrepared;
+    /// <summary>ATicks Takte.</summary>
+    procedure Ticks(ATicks: Integer);
     /// <summary>Löst die Ausnahme aus, wenn AName der gestörte Dienst ist.</summary>
     procedure FailIn(const AName: string);
     /// <summary>Der Lauf ist mit der Meldung der Ausnahme zu Ende, und ein neuer lässt sich starten.</summary>
@@ -97,6 +117,9 @@ type
     procedure BadResultIsReportedAndRunContinues;
     [Test]
     procedure CancelStopsAndFinishesCancelled;
+    /// <summary>Ließ sich der Prozess beim ersten Mal nicht beenden, versucht es der zweite Klick wieder.</summary>
+    [Test]
+    procedure CancelAgainStopsAgain;
     [Test]
     procedure StartFailureEndsTheRun;
     [Test]
@@ -166,6 +189,22 @@ type
     procedure NestedExceptionIsReportedOnce;
     [Test]
     procedure LateAnswerAfterAnExceptionStartsNothing;
+    [Test]
+    procedure CopyIsHeldUntilTheRunEnds;
+    [Test]
+    procedure CancelledRunFreesTheCopyWithItsEnd;
+    [Test]
+    procedure RestartFreesTheCopyFirst;
+    [Test]
+    procedure FreedServiceFreesTheCopy;
+    [Test]
+    procedure CopyInUseRefusesAStartByHand;
+    [Test]
+    procedure CopyInUseLetsAnAutomaticRunWait;
+    [Test]
+    procedure CancelWhileWaitingForTheCopyEndsTheRun;
+    [Test]
+    procedure RetriggerWhileWaitingForTheCopyTriesAtOnce;
   end;
 
 implementation
@@ -177,8 +216,24 @@ const
     '{"project":"A.Tests.dproj","ok":true,"seconds":1,"output":"A.Tests.exe","messages":[]},' +
     '{"project":"B.Tests.dproj","ok":true,"seconds":1,"output":"B.Tests.exe","messages":[]}]}';
 
+{ TCountingLock }
+
+constructor TCountingLock.Create(const AReleased: TProc);
+begin
+  inherited Create;
+  FReleased := AReleased;
+end;
+
+procedure TCountingLock.Release;
+begin
+  FReleased();
+end;
+
+{ TAtlasTwinServiceTests }
+
 procedure TAtlasTwinServiceTests.SetUp;
 begin
+  FReleased := 0;
   FCalls := TList<string>.Create;
   FDones := TList<TAtlasTwinDone>.Create;
   FMessages := TList<string>.Create;
@@ -321,6 +376,29 @@ begin
   Result.Project := 'kopie' + PathDelim + 'Atlas.groupproj';
   Result.Root := 'original';
   Result.Copy := 'kopie';
+end;
+
+function TAtlasTwinServiceTests.Locked: TAtlasTwinPrepared;
+begin
+  Result := Prepared;
+  Result.Lock := TCountingLock.Create(procedure begin Inc(FReleased); end);
+end;
+
+function TAtlasTwinServiceTests.InUse: TAtlasTwinPrepared;
+begin
+  Result := Default(TAtlasTwinPrepared);
+  Result.Error := 'andere IDE';
+  Result.CopyInUse := True;
+end;
+
+procedure TAtlasTwinServiceTests.Ticks(ATicks: Integer);
+var
+  mTick: Integer;
+begin
+  for mTick := 1 to ATicks do
+  begin
+    FService.Tick;
+  end;
 end;
 
 procedure TAtlasTwinServiceTests.MakeTesting(const ASetting: string);
@@ -492,6 +570,18 @@ begin
   Assert.IsFalse(FService.Running);
   Assert.IsTrue(FFinishedCancelled);
   Assert.AreEqual(2, Integer(FCalls.Count), 'kein drittes Ziel');
+end;
+
+procedure TAtlasTwinServiceTests.CancelAgainStopsAgain;
+begin
+  Assert.IsTrue(FService.Start);
+  FService.Cancel;
+  FService.Cancel;
+  Assert.AreEqual(2, FStopped);
+  FDones[0]('', 1, '');
+  Assert.IsFalse(FService.Running);
+  FService.Cancel;
+  Assert.AreEqual(2, FStopped, 'es läuft nichts mehr');
 end;
 
 procedure TAtlasTwinServiceTests.StartFailureEndsTheRun;
@@ -906,6 +996,113 @@ begin
   FPrepares[0](Prepared);
   Assert.IsFalse(FService.Running);
   Assert.AreEqual(0, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.CopyIsHeldUntilTheRunEnds;
+begin
+  MakePreparing;
+  FTestSetting := '*.Tests';
+  FService.Start;
+  FPrepares[0](Locked);
+  Assert.AreEqual(0, FReleased, 'der Bau läuft');
+  FDones[0](cWithTests, 0, '');
+  FTestDones[0](TestRow(FTested[0], 10));
+  Assert.AreEqual(0, FReleased, 'die Tests laufen auch aus der Kopie');
+  FTestDones[1](TestRow(FTested[1], 10));
+  Assert.IsFalse(FService.Running);
+  Assert.AreEqual(1, FReleased);
+end;
+
+procedure TAtlasTwinServiceTests.CancelledRunFreesTheCopyWithItsEnd;
+begin
+  MakePreparing;
+  FService.Start;
+  FPrepares[0](Locked);
+  FService.Cancel;
+  Assert.AreEqual(0, FReleased, 'der Prozess schreibt noch in die Kopie');
+  FDones[0]('', 1, '');
+  Assert.AreEqual(1, FReleased);
+  FService.Start;
+  FService.Cancel;
+  FPrepares[1](Locked);
+  Assert.AreEqual(2, FReleased, 'abgebrochen, während die Kopie entstand');
+end;
+
+procedure TAtlasTwinServiceTests.RestartFreesTheCopyFirst;
+begin
+  MakePreparing;
+  FService.Start;
+  FPrepares[0](Locked);
+  FService.Retrigger;
+  FDones[0]('', 1, '');
+  Assert.AreEqual(2, Integer(FPrepares.Count));
+  Assert.AreEqual(1, FReleased, 'der neue Lauf nimmt dieselbe Kopie');
+end;
+
+procedure TAtlasTwinServiceTests.FreedServiceFreesTheCopy;
+begin
+  MakePreparing;
+  FService.Start;
+  FPrepares[0](Locked);
+  FreeAndNil(FService);
+  Assert.AreEqual(1, FStopped);
+  Assert.AreEqual(1, FReleased);
+end;
+
+procedure TAtlasTwinServiceTests.CopyInUseRefusesAStartByHand;
+begin
+  MakePreparing;
+  FService.Start;
+  FPrepares[0](InUse);
+  Assert.IsFalse(FService.Running);
+  Assert.AreEqual('andere IDE', FMessages.Last);
+  Assert.AreEqual('andere IDE', FService.State.Error, 'steht auch im Fenster');
+  Assert.AreEqual(0, Integer(FCalls.Count));
+end;
+
+procedure TAtlasTwinServiceTests.CopyInUseLetsAnAutomaticRunWait;
+var
+  mMessages: Integer;
+begin
+  MakePreparing;
+  FService.Retrigger;
+  FPrepares[0](InUse);
+  Assert.AreEqual(Ord(TAtlasTwinPhase.CopyInUse), Ord(FService.State.Phase));
+  Assert.AreEqual('', FService.State.Error, 'kein Fehler, den niemand ausgelöst hat');
+  mMessages := FMessages.Count;
+  Ticks(TAtlasTwinCopyUse.cRetryTicks - 1);
+  Assert.AreEqual(1, Integer(FPrepares.Count));
+  Ticks(1);
+  Assert.AreEqual(2, Integer(FPrepares.Count), 'zweiter Versuch');
+  Ticks(TAtlasTwinCopyUse.cRetryTicks);
+  Assert.AreEqual(2, Integer(FPrepares.Count), 'er läuft noch');
+  FPrepares[1](InUse);
+  Ticks(TAtlasTwinCopyUse.cRetryTicks);
+  Assert.AreEqual(mMessages, Integer(FMessages.Count), 'der Grund steht nur einmal da');
+  FPrepares[2](Locked);
+  Assert.AreEqual(1, Integer(FCalls.Count), 'nachgeholt');
+end;
+
+procedure TAtlasTwinServiceTests.CancelWhileWaitingForTheCopyEndsTheRun;
+begin
+  MakePreparing;
+  FService.Retrigger;
+  FPrepares[0](InUse);
+  FService.Cancel;
+  Assert.IsFalse(FService.Running);
+  Ticks(TAtlasTwinCopyUse.cRetryTicks);
+  Assert.AreEqual(1, Integer(FPrepares.Count));
+end;
+
+procedure TAtlasTwinServiceTests.RetriggerWhileWaitingForTheCopyTriesAtOnce;
+begin
+  MakePreparing;
+  FService.Retrigger;
+  FPrepares[0](InUse);
+  FService.Retrigger;
+  Assert.AreEqual(2, Integer(FPrepares.Count));
+  FPrepares[1](InUse);
+  Assert.IsTrue(FService.Running, 'auch der neu begonnene Lauf wartet');
 end;
 
 initialization

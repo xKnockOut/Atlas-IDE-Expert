@@ -29,8 +29,9 @@ type
   /// <summary>Ergebnis eines Ladens: ein weiterer Wunsch wartet (der zählt), veraltet (ein neuerer läuft),
   /// zeigen bzw. Fehler zeigen.</summary>
   TAtlasIssueLoadStep = (Pending, Outdated, Show, Fail);
-  /// <summary>Verknüpftes Issue öffnen: in der Vorschau, seine Seite, Seite aus der eingetragenen Adresse.</summary>
-  TAtlasIssueLinkOpen = (Preview, Page, IssuePage);
+  /// <summary>Verknüpftes Issue oder Link im Text öffnen: in der Vorschau, seine Seite, Seite aus der eingetragenen
+  /// Adresse, gar nicht.</summary>
+  TAtlasIssueLinkOpen = (Preview, Page, IssuePage, None);
 {$SCOPEDENUMS OFF}
 
   TAtlasIssueBadge = record

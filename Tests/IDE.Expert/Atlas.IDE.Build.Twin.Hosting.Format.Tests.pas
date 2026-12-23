@@ -189,6 +189,8 @@ begin
   Assert.AreEqual('Projekt 3 von 7: Atlas.Search, Win64/Debug …', TAtlasTwinFormat.Step(FState));
   FState.Phase := TAtlasTwinPhase.Tests;
   Assert.AreEqual('Tests: Atlas.Search, Win64/Debug …', TAtlasTwinFormat.Step(FState));
+  FState.Phase := TAtlasTwinPhase.CopyInUse;
+  Assert.AreEqual('Wartet, bis eine andere IDE die Kopie des Arbeitsstands freigibt …', TAtlasTwinFormat.Step(FState));
   FState.Phase := TAtlasTwinPhase.Waiting;
   Assert.AreEqual('Ziel 1 von 2: Win64/Debug, wartet auf den eigenen Build …', TAtlasTwinFormat.Step(FState));
 end;

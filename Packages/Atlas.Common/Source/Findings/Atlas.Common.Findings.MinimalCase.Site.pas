@@ -5,9 +5,10 @@
 /// ein Bau. Der Minimalfall behält deshalb die Stelle: die innerste Routine um die Zeile der Meldung, außerhalb einer
 /// Routine die Zeile. Verglichen werden die Token ohne Kommentare und Bereiche ({$REGION}); der Inhalt von
 /// Zeichenketten zählt nicht, auch nicht in Direktiven.
-/// Umbenannte Bezeichner (Neutralisieren) gelten als unverändert, solange sich die Zahl der Token im ganzen Text nicht
-/// ändert: Sonst hielte eine gleich gebaute andere Zeile für die der Meldung her. Ein Unit-Name mit Punkten hinter unit
-/// und uses zählt deshalb als ein Token, das Neutralisieren macht daraus einen Namen.</remarks>
+/// Umbenannte Bezeichner, Bedingungssymbole und Dateinamen (Neutralisieren) gelten als unverändert, solange sich die
+/// Zahl der Token im ganzen Text nicht ändert: Sonst hielte eine gleich gebaute andere Zeile für die der Meldung her.
+/// Ein Unit-Name mit Punkten hinter unit und uses zählt deshalb als ein Token, das Neutralisieren macht daraus einen
+/// Namen.</remarks>
 unit Atlas.Common.Findings.MinimalCase.Site;
 
 interface
@@ -17,6 +18,9 @@ type
   TMinimalCaseSitePart = record
     /// <summary>Text klein geschrieben; eine Zeichenkette als Platzhalter.</summary>
     Text: string;
+    /// <summary>Text mit Platzhaltern statt der Namen: gleich, wenn sich zwei Token nur im Namen unterscheiden.
+    /// </summary>
+    Shape: string;
     IsName: Boolean;
     /// <summary>Zeile ab 0.</summary>
     Line: Integer;
@@ -57,27 +61,42 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Findings.MinimalCase.Directives,
   Atlas.Common.Findings.MinimalCase.Neutralizer,
   Atlas.Common.Findings.Scopes;
 
 const
-  // Platzhalter für Zeichenketten; kein Token heißt so.
+  // Platzhalter für Zeichenketten und Bezeichner; kein Token heißt so.
   cStringPart = #1;
+  cNamePart = #2;
 
 /// <summary>Token des Vergleichs zu AToken; False, wenn es nicht zählt (Kommentar, Bereich).</summary>
 function ReadPart(const AToken: TPascalToken; out APart: TMinimalCaseSitePart): Boolean;
+var
+  mDirective: string;
 begin
   Result := (AToken.Kind <> TPascalTokenKind.Comment) and not TMinimalCaseNeutralizer.IsRegion(AToken.Text);
   APart.Text := LowerCase(AToken.Text);
   APart.IsName := AToken.Kind = TPascalTokenKind.Identifier;
   APart.Line := AToken.StartPos.Line;
+  APart.Shape := '';
   if AToken.Kind in [TPascalTokenKind.StringLiteral, TPascalTokenKind.CharLiteral] then
   begin
     APart.Text := cStringPart;
   end
   else if AToken.Kind = TPascalTokenKind.Directive then
   begin
-    APart.Text := LowerCase(TMinimalCaseNeutralizer.ScrubDirective(AToken.Text));
+    mDirective := TMinimalCaseNeutralizer.ScrubDirective(AToken.Text);
+    APart.Text := LowerCase(mDirective);
+    APart.Shape := LowerCase(TMinimalCaseDirectives.Masked(mDirective));
+  end
+  else if APart.IsName then
+  begin
+    APart.Shape := cNamePart;
+  end;
+  if APart.Shape = '' then
+  begin
+    APart.Shape := APart.Text;
   end;
 end;
 
@@ -172,7 +191,6 @@ function TMinimalCaseSite.IsAt(const AParts: TArray<TMinimalCaseSitePart>; AStar
   ARenamed: Boolean): Boolean;
 var
   mIndex: Integer;
-  mPart: TMinimalCaseSitePart;
 begin
   if AStart + Length(FParts) > Length(AParts) then
   begin
@@ -180,8 +198,8 @@ begin
   end;
   for mIndex := 0 to High(FParts) do
   begin
-    mPart := AParts[AStart + mIndex];
-    if (mPart.Text <> FParts[mIndex].Text) and not (ARenamed and mPart.IsName and FParts[mIndex].IsName) then
+    if (AParts[AStart + mIndex].Text <> FParts[mIndex].Text) and
+      not (ARenamed and (AParts[AStart + mIndex].Shape = FParts[mIndex].Shape)) then
     begin
       Exit(False);
     end;

@@ -2,7 +2,8 @@
 
 // Tests von „Meine Issues“ ohne IDE (#1967): „Alle Tracker-Projekte“ mit Gruppen und gemeinsamen Abfragen, „Alle
 // zusammen“ (#2645) mit Quelle je Zeile, was nur für ein Projekt gilt, und was eine Aktion an einer Zeile auslöst.
-// Sperren je Zeile (#2437): das Recht im Tracker-Projekt der Zeile, einmal je Projekt gefragt.
+// Sperren je Zeile (#2437): das Recht im Tracker-Projekt der Zeile, einmal je Projekt gefragt. Titel (#1271): Name nach
+// der Wahl der Klappliste, Punkt über alle gezeigten Projekte.
 
 interface
 
@@ -59,7 +60,7 @@ type
     [Test]
     procedure ProjectOfTrackerFindsOwner;
     /// <summary>Verbindung ohne eigenes Tracker-Projekt (ganzes YouTrack): Sie nimmt jedes Issue des Servers, das
-    /// kein genaueres Projekt hat.</summary>
+    /// kein genaueres Projekt hat. GitHub ohne Repository gilt für keines, denn „#12“ gibt es in jedem.</summary>
     [Test]
     procedure ProjectOfTrackerTakesWholeServer;
     [Test]
@@ -96,12 +97,28 @@ type
     /// <summary>Eine Zeile nach Kennung; fehlt sie, bleibt die Kennung.</summary>
     [Test]
     procedure ItemOfListByKey;
+    /// <summary>„gleich beginnen“: im Projekt des Trackers, sonst im Projekt des Dialogs, wenn das Issue nur in ein
+    /// anderes Tracker-Projekt desselben Servers ging; bei GitHub nie in der Arbeitskopie eines anderen Repositorys.
+    /// </summary>
+    [Test]
+    procedure StartProjectFallsBackToDialog;
+    /// <summary>Name im Titel: automatisch das Projekt, sonst die gewählte Zeile bzw. „Alle …“.</summary>
+    [Test]
+    procedure ChosenNameFollowsPicker;
+    /// <summary>Punkt im Titel: ein Projekt mit neuen Änderungen reicht, gleich an welcher Stelle.</summary>
+    [Test]
+    procedure AnyUnseenAsksEveryProject;
+    /// <summary>„Alle …“: Ist nur im zweiten Tracker-Projekt etwas neu, hat der Titel der Kachel denselben Punkt wie
+    /// die Ansicht.</summary>
+    [Test]
+    procedure TitleOfAllMatchesView;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Localization.Strings,
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
@@ -110,6 +127,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 /// <summary>Vollständige Auskunft zu AProjects; bearbeiten darf anna in AGranted, mit AOwn auch eigene Issues.
@@ -599,6 +617,9 @@ begin
     TAtlasTrackerTarget.Create('youtrack', cServer, 'LAGER', '')));
   Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
     TAtlasTrackerTarget.Create('youtrack', 'https://andere.example', 'LAGER', '')), 'anderer Server');
+  mTargets[0] := TAtlasTrackerTarget.Create('github', 'https://github.com', '', '');
+  Assert.AreEqual('', TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('github', 'https://github.com', 'o/code', '')), 'GitHub: #12 gilt je Repository');
 end;
 
 procedure TAtlasMyIssuesPlanTests.ProjectBoundState;
@@ -811,6 +832,108 @@ begin
   Assert.AreEqual('atl-2', TAtlasMyIssuesPlan.ItemOf(mItems, 'atl-2').Key, 'Kennung wie gefragt');
   Assert.AreEqual('ATL-9', TAtlasMyIssuesPlan.ItemOf(mItems, 'ATL-9').Key, 'nicht in der Liste');
   Assert.AreEqual('', TAtlasMyIssuesPlan.ItemOf(mItems, 'ATL-9').State);
+end;
+
+procedure TAtlasMyIssuesPlanTests.StartProjectFallsBackToDialog;
+const
+  cGitHub = 'https://github.com';
+  cYouTrack = 'https://tracker.example';
+var
+  mProjects: TArray<string>;
+  mTargets: TArray<TAtlasTrackerTarget>;
+  mTarget: TAtlasTrackerTarget;
+begin
+  mProjects := TArray<string>.Create('A.dproj', 'B.dproj', 'C.dproj');
+  mTargets := TArray<TAtlasTrackerTarget>.Create(TAtlasTrackerTarget.Create('github', cGitHub, 'o/code', ''),
+    TAtlasTrackerTarget.Create('youtrack', cYouTrack, 'BON', ''),
+    TAtlasTrackerTarget.Create('youtrack', cYouTrack, 'KASSE', ''));
+  mTarget := TAtlasTrackerTarget.Create('youtrack', cYouTrack, 'KASSE', '');
+  Assert.AreEqual('C.dproj', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, 'B.dproj'),
+    'das Projekt des Trackers geht vor');
+  mTargets[1].Project := 'KASSE';
+  Assert.AreEqual('C.dproj', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, 'c.dproj'),
+    'zwei mit diesem Tracker: das des Dialogs');
+  Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, ''), 'ohne Dialog');
+  mTargets[1].Project := 'BON';
+  mTarget.Project := 'WEB';
+  Assert.AreEqual('B.dproj', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, 'b.dproj'), 'Dialog');
+  Assert.AreEqual('', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, ''), 'Link im Code');
+  Assert.AreEqual('', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, 'A.dproj'), 'anderer Server');
+  Assert.AreEqual('', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets, mTarget, 'D.dproj'), 'nicht gezeigt');
+  Assert.AreEqual('', TAtlasMyIssuesPlan.StartProject(mProjects, mTargets,
+    TAtlasTrackerTarget.Create('github', cGitHub, 'o/doku', ''), 'A.dproj'), 'GitHub: anderes Repository');
+end;
+
+procedure TAtlasMyIssuesPlanTests.ChosenNameFollowsPicker;
+var
+  mChoices: TArray<TAtlasTrackerChoice>;
+  mSaved: TAtlasLanguage;
+begin
+  SetLength(mChoices, 2);
+  mChoices[0] := Origin('Code', 'o/code', nil).Choice;
+  mChoices[0].Key := 'o/code@Code';
+  mChoices[1] := Origin('Firma', '', nil).Choice;
+  mChoices[1].Key := '@Firma';
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Kasse', TAtlasMyIssuesPlan.ChosenName(mChoices, '', 'Kasse'), 'automatisch');
+    Assert.AreEqual('Code · o/code', TAtlasMyIssuesPlan.ChosenName(mChoices, 'o/code@Code', 'Kasse'), 'Zeile');
+    Assert.AreEqual('Firma', TAtlasMyIssuesPlan.ChosenName(mChoices, '@Firma', 'Kasse'), 'ganzer Server');
+    Assert.AreEqual('Kasse', TAtlasMyIssuesPlan.ChosenName(mChoices, 'o/weg@Code', 'Kasse'), 'Zeile gibt es nicht');
+    Assert.AreEqual('Alle Tracker-Projekte', TAtlasMyIssuesPlan.ChosenName(mChoices, '*', 'Kasse'));
+    Assert.AreEqual('Alle zusammen', TAtlasMyIssuesPlan.ChosenName(mChoices, '+', 'Kasse'));
+    Assert.AreEqual('', TAtlasMyIssuesPlan.ChosenName(nil, '', ''), 'kein Projekt');
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasMyIssuesPlanTests.AnyUnseenAsksEveryProject;
+var
+  mUnseenOf: TAtlasIssuesUnseenOf;
+begin
+  mUnseenOf :=
+    function(const AProject: string): TArray<string>
+    begin
+      Result := nil;
+      if AProject = 'B.dproj' then
+      begin
+        Result := TArray<string>.Create('#12');
+      end;
+    end;
+  Assert.IsTrue(TAtlasMyIssuesPlan.AnyUnseen(TArray<string>.Create('A.dproj', 'B.dproj', 'C.dproj'), mUnseenOf));
+  Assert.IsTrue(TAtlasMyIssuesPlan.AnyUnseen(TArray<string>.Create('A.dproj', 'B.dproj'), mUnseenOf), 'letztes');
+  Assert.IsFalse(TAtlasMyIssuesPlan.AnyUnseen(TArray<string>.Create('A.dproj', 'C.dproj'), mUnseenOf));
+  Assert.IsFalse(TAtlasMyIssuesPlan.AnyUnseen(nil, mUnseenOf), 'kein Projekt');
+end;
+
+procedure TAtlasMyIssuesPlanTests.TitleOfAllMatchesView;
+var
+  mFirst, mSecond: TAtlasIssuesTogetherSource;
+  mGroups: TArray<TAtlasIssuesGroupView>;
+  mTitle: string;
+begin
+  mFirst := Origin('Code', 'o/code', TArray<string>.Create('#1'));
+  mSecond := Origin('Texte', 'o/doku', TArray<string>.Create('#1'));
+  mSecond.View.Unseen := TArray<string>.Create('#1');
+  mTitle := TAtlasMyIssuesPlan.Title(nil, '', 'Alle', TArray<string>.Create(mFirst.Choice.Match, mSecond.Choice.Match),
+    function(const AProject: string): TArray<string>
+    begin
+      Result := nil;
+      if AProject = 'o/doku.dproj' then
+      begin
+        Result := TArray<string>.Create('#1');
+      end;
+    end);
+  Assert.AreEqual(TAtlasMyIssuesMessages.TitleText('Alle', True), mTitle, 'mit Punkt');
+  Assert.AreEqual(TAtlasMyIssuesMessages.TitleText('Alle', Length(Together(TArray<TAtlasIssuesTogetherSource>.Create(
+    mFirst, mSecond)).Unseen) > 0), mTitle, '„Alle zusammen“');
+  mGroups := TArray<TAtlasIssuesGroupView>.Create(Group('A', nil, nil, False), Group('B', nil, nil, False));
+  mGroups[0].View := mFirst.View;
+  mGroups[1].View := mSecond.View;
+  Assert.AreEqual(TAtlasMyIssuesMessages.TitleText('Alle', Length(TAtlasMyIssuesPlan.AllView(
+    Default(TAtlasIssuesView), mGroups, 10).Unseen) > 0), mTitle, '„Alle Tracker-Projekte“');
 end;
 
 initialization

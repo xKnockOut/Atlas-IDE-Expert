@@ -1,7 +1,8 @@
 ﻿/// <summary>Verträge des Bau-Zwillings: Weg und Fortschritt eines Laufs.</summary>
 /// <remarks>
 /// Verträge des Bau-Zwillings (#2303): auf welchem Weg der Server baut und was er währenddessen meldet
-/// (Atlas.Plugin.Build.Twin liest es).</remarks>
+/// (Atlas.Plugin.Build.Twin liest es), dazu die Sperre der Kopie des Arbeitsstands
+/// (Atlas.Plugin.Build.TwinCopyLock).</remarks>
 unit Atlas.Plugin.Build.Contract.Twin;
 
 interface
@@ -28,6 +29,14 @@ type
     Error: string;
     /// <summary>Letzte Zeile, die kein Fortschritt ist: erklärt ein Ende ohne Ergebnis und ohne Grund.</summary>
     Text: string;
+  end;
+
+  /// <summary>Sperre der Kopie des Arbeitsstands: Solange sie besteht, gehört die Kopie einem Lauf. Mit der letzten
+  /// Referenz endet sie auch ohne Release.</summary>
+  IAtlasTwinCopyLock = interface
+    ['{B6D0C9A3-5F1E-4C27-8E64-3A9D71F0C258}']
+    /// <summary>Gibt die Kopie frei; danach wirkungslos.</summary>
+    procedure Release;
   end;
 
 implementation

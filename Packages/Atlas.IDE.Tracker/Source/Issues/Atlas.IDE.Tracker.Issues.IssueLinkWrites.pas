@@ -84,12 +84,14 @@ begin
   end;
 end;
 
-/// <summary>Gezeigtes Issue mit Inhalt; sonst False.</summary>
-function ShownKey(AOwner: TAtlasIdeIssueLinkWrites; out AKey: string): Boolean;
+/// <summary>Kennung und Tracker des gezeigten Issues mit Inhalt; sonst False. Beide vom gezeigten: Gewählt sein kann
+/// schon ein anderes, das noch lädt oder dessen Laden gescheitert ist.</summary>
+function ShownIssue(AOwner: TAtlasIdeIssueLinkWrites; out AKey: string; out ATarget: TAtlasTrackerTarget): Boolean;
 var
   mView: IAtlasIssueView;
 begin
   AKey := '';
+  ATarget := AOwner.FContext.Shown.Target;
   mView := AOwner.FContext.View;
   Result := AOwner.FContext.Started and AOwner.FContext.HasCurrent and (mView <> nil);
   Result := Result and mView.State.HasDetails;
@@ -301,11 +303,10 @@ var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueLinkWrites;
 begin
-  if not ShownKey(Self, mParent) then
+  if not ShownIssue(Self, mParent, mTarget) then
   begin
     Exit;
   end;
-  mTarget := FContext.Current.Target;
   // Vorbelegt: das Projekt des übergeordneten Issues (GitHub owner/repo, YouTrack Kürzel).
   mProject := mTarget.Project;
   if mProject = '' then
@@ -342,11 +343,10 @@ var
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueLinkWrites;
 begin
-  if not ShownKey(Self, mKey) then
+  if not ShownIssue(Self, mKey, mTarget) then
   begin
     Exit;
   end;
-  mTarget := FContext.Current.Target;
   if not TAtlasTrackerViews.Links.LinkIssue(mKey, mTarget.Provider, mKind, mOther) then
   begin
     Exit;
