@@ -66,6 +66,7 @@ type
       ProjectKey: string;
       LibraryKey: string;
       LibraryRoots: TArray<string>;
+      /// <summary>Projekt mit den Dateien AFiles und den Defines ADefines.</summary>
       constructor Create(const AFiles: TArray<string>; const ADefines: TIndexFileDefines);
       destructor Destroy; override;
       /// <summary>Defines-Schlüssel, mit dem das Projekt AFileName liest.</summary>
