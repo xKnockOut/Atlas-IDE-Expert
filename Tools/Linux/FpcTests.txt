@@ -449,6 +449,14 @@ Atlas.Plugin.Generate.Choice.Tests
 Atlas.Plugin.GenerateMenu.Entries.Tests
 Atlas.Plugin.GenerateMenu.FileTemplates.Tests
 Atlas.Plugin.GenerateMenu.Protocol.Tests
+# Atlas.Plugin.LocalHistory
+Atlas.Plugin.LocalHistory.Capture.Tests
+Atlas.Plugin.LocalHistory.Contents.Tests
+Atlas.Plugin.LocalHistory.Filter.Tests
+Atlas.Plugin.LocalHistory.Model.Tests
+Atlas.Plugin.LocalHistory.Packing.Tests
+Atlas.Plugin.LocalHistory.Providers.Store.Tests
+Atlas.Plugin.LocalHistory.Retention.Tests
 # Atlas.Plugin.Localization
 Atlas.Plugin.Localization.Language.Tests
 # Atlas.Plugin.Lsp
@@ -917,6 +925,7 @@ Atlas.Text.PascalScan.Tests
 Atlas.Text.Updates.Tests
 Atlas.Text.Uris.Tests
 Atlas.Text.PortablePaths.Tests
+Atlas.Text.Hashes.Tests
 Atlas.Text.BuildEvents.Tests
 Atlas.Text.Lines.Tests
 
@@ -2340,6 +2349,12 @@ Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.LocalHistory.Plan.Tests
+Atlas.IDE.VersionControl.LocalHistory.Restore.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.View.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.Tests
 Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests
 Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
@@ -2347,6 +2362,17 @@ Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Units.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.News.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Queue.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Watch.Tests
+Atlas.IDE.VersionControl.LocalHistory.Marks.Tests
+Atlas.IDE.VersionControl.LocalHistory.OwnMark.Tests
+Atlas.IDE.VersionControl.LocalHistory.Recorder.Tests
+Atlas.IDE.VersionControl.LocalHistory.VcsCommands.Tests
+Atlas.IDE.VersionControl.LocalHistory.Adapters.Events.Tests
+Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner.Tests
+Atlas.IDE.VersionControl.LocalHistory.Places.Tests
+Atlas.IDE.VersionControl.LocalHistory.EndToEnd.Tests
 Atlas.IDE.VersionControl.Shelf.Patches.Tests
 Atlas.IDE.VersionControl.Shelf.Store.Tests
 Atlas.IDE.VersionControl.Shelf.Hosting.View.Tests
@@ -2860,6 +2886,7 @@ Rules.Providers.MinimalCase.Tests
 Atlas.Tests.Benchmark.Tests
 Atlas.Tests.StringAsserts.Tests
 Atlas.Common.RuntimeFiles.Locations.Tests
+Atlas.Common.RuntimeFiles.Hashes.Tests
 Core.RuntimeFiles.Tests
 Lsp.RuntimeFiles.Tests
 Adapters.Lsp.RuntimeFiles.Tests
