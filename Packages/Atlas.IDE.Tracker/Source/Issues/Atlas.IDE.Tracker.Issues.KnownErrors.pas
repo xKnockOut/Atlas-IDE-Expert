@@ -23,6 +23,7 @@ interface
 uses
   System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.Plugin.KnownErrors.Contract;
 
 type
@@ -75,6 +76,12 @@ type
     /// <summary>Branch aus dem Inhalt von &lt;gitdir&gt;/HEAD ("ref: refs/heads/x" → "x"); losgelöst die ersten acht
     /// Zeichen des Commits.</summary>
     class function BranchOfHead(const AHead: string): string; static;
+    /// <summary>Kennung des besten Treffers aus AErrors; '' ohne.</summary>
+    class function BestKey(const AErrors: TArray<TAtlasKnownError>): string; static;
+    /// <summary>Grund, warum ein Kommentar zu AKey ('' = Projekt aus ATarget) nach ARights gesperrt ist (#2437);
+    /// '' = frei.</summary>
+    class function CommentLock(const ARights: IAtlasTrackerRights; const ATarget: TAtlasTrackerTarget;
+      const AKey: string): string; static;
   end;
 
   /// <summary>Ergebnisse je Signatur für die Sitzung der IDE. Nur im Hauptthread.</summary>
@@ -105,7 +112,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Chars,
-  Atlas.IDE.Tracker.Issues.IssueWork;
+  Atlas.IDE.Tracker.Issues.IssueWork,
+  Atlas.IDE.Tracker.Issues.Rights;
 
 const
   cMinWordLength = 4;
@@ -431,6 +439,22 @@ class function TAtlasKnownErrorSearch.CommentText(const AReport: TAtlasDebugExce
   const ALabels: TAtlasKnownErrorLabels; const ABranch: string): string;
 begin
   Result := '**' + ALabels.Again + '**' + #10#10 + Details(AReport, ALabels, ABranch);
+end;
+
+class function TAtlasKnownErrorSearch.BestKey(const AErrors: TArray<TAtlasKnownError>): string;
+begin
+  Result := '';
+  if Length(AErrors) > 0 then
+  begin
+    Result := AErrors[0].Key;
+  end;
+end;
+
+class function TAtlasKnownErrorSearch.CommentLock(const ARights: IAtlasTrackerRights;
+  const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+begin
+  Result := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATarget, AKey, ''),
+    TAtlasTrackerRight.Comment);
 end;
 
 class function TAtlasKnownErrorSearch.BranchOfHead(const AHead: string): string;

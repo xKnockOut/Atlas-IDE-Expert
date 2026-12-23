@@ -87,7 +87,12 @@
 /// - Ablauf-Karte (#2125, IAtlasTrackerFlow): Zustandswechsel des Projekts
 ///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.</remarks>
+///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.
+/// - Gespeicherte Suchen (#2439), Hilfe beim Tippen von Abfragen (#2438) und
+///   Zählen ohne Laden (#2440): erbt der Anbieter von
+///   Atlas.IDE.Tracker.Issues.YouTrackQueryParts.
+/// - Rechte (#2437, IAtlasTrackerRightsReader): aus dem Hub, siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackRights.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
@@ -99,6 +104,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackParts,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -107,7 +113,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
-  TAtlasYouTrackTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasYouTrackTracker = class(TAtlasYouTrackParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
     IAtlasTrackerFlow, IAtlasTrackerOpenIssues)
@@ -245,6 +251,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
+  Atlas.IDE.Tracker.Issues.YouTrackSavedQueries,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues,
@@ -315,11 +322,7 @@ end;
 
 function TAtlasYouTrackTracker.ProbeUrl(const ATarget: TAtlasTrackerTarget): string;
 begin
-  Result := '';
-  if ATarget.Server <> '' then
-  begin
-    Result := ATarget.Url + '/api/users/me?fields=login';
-  end;
+  Result := TAtlasYouTrackSavedQueries.MeUrl(ATarget);
 end;
 
 function TAtlasYouTrackTracker.ListUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string;

@@ -13,22 +13,15 @@ unit Atlas.IDE.Tracker.Shell.Mentions;
 interface
 
 uses
-  System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
   /// <summary>Startet und beendet den Teil und gibt Zugang zu ihm.</summary>
   TAtlasTrackerShellMentions = class
   public
-    /// <summary>Zugang zum Tracker von Install bis Uninstall (nil löst); der Transport liest ihn im Hintergrund.
-    /// </summary>
-    class procedure UseAccess(const AAccess: IAtlasTrackerAccess); static;
-    /// <summary>Startet Dienst, Leiste und Befehl; ASession liefert „Meine Issues“, solange es läuft (sonst nil).
-    /// </summary>
-    class procedure Start(const AScope: IAtlasModuleScope; const ASession: TFunc<TAtlasIdeIssues>); static;
+    /// <summary>Startet Dienst, Leiste und Befehl.</summary>
+    class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Beendet den Teil und wartet auf laufende Arbeit.</summary>
     class procedure Stop; static;
     /// <summary>Läuft der Teil?</summary>
@@ -47,6 +40,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.IOUtils,
   System.DateUtils,
   ToolsAPI,
@@ -60,15 +54,15 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Results.Window,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.MyIssues,
-  Atlas.IDE.Tracker.Issues.TrackerAccess,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.MentionLines,
   Atlas.IDE.Tracker.Issues.IdeMentions,
   Atlas.IDE.Tracker.Issues.IdeMentionList,
+  Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.Hosting.MentionBar,
-  Atlas.IDE.Tracker.Shell.IssueLists;
+  Atlas.IDE.Tracker.Shell.IssueLists,
+  Atlas.IDE.Tracker.Shell.IssuesLink;
 
 const
   /// <summary>Ordner der gemerkten Issues unter %LOCALAPPDATA%\Atlas.</summary>
@@ -78,10 +72,6 @@ const
 
 var
   GScope: IAtlasModuleScope;
-  /// <summary>Zugang zum Tracker; der Transport liest ihn im Hintergrund.</summary>
-  GAccess: IAtlasTrackerAccess;
-  /// <summary>„Meine Issues“; liefert nil ohne.</summary>
-  GSession: TFunc<TAtlasIdeIssues>;
   GJobs: TAtlasBackgroundJobs;
   GMentions: TAtlasIdeIssueMentions;
   /// <summary>Hält GMentions.</summary>
@@ -91,59 +81,28 @@ var
 
 { Hooks des Dienstes }
 
-/// <summary>„Meine Issues“; nil, solange der Teil nicht läuft.</summary>
-function ActiveSession: TAtlasIdeIssues;
-begin
-  Result := nil;
-  if Assigned(GSession) then
-  begin
-    Result := GSession();
-  end;
-end;
-
-/// <summary>Tracker des aktiven Projekts; False ohne.</summary>
-function TargetNow(out ATarget: TAtlasTrackerTarget): Boolean;
+/// <summary>Gemerkter Stand (Verbergen) zu AProject; leer ohne „Meine Issues“.</summary>
+function StateOf(AProject: string): TAtlasIssuesState;
 var
   mSession: TAtlasIdeIssues;
 begin
-  ATarget := TAtlasTrackerTarget.Create('', '', '', '');
-  mSession := ActiveSession;
-  Result := (mSession <> nil) and mSession.Commands.CodeTarget(ATarget);
-end;
-
-/// <summary>Anbieter AName; nil, wenn es ihn nicht gibt.</summary>
-function ProviderOf(AName: string): IAtlasTrackerProvider;
-begin
-  Result := nil;
-  if GAccess <> nil then
-  begin
-    Result := GAccess.Provider(AName);
-  end;
-end;
-
-/// <summary>Im Hintergrund: Token aus dem Anmeldespeicher, ohne Dialog; ohne Token kein Transport (kein Netz).
-/// </summary>
-function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
-begin
-  Result := TAtlasTrackerAccess.TransportOver(GAccess, AProvider, ATarget);
-end;
-
-/// <summary>Gemerkter Stand (Verbergen) zu AProject; leer ohne „Meine Issues“.</summary>
-function StateOf(AProject: string): TAtlasIssuesState;
-begin
   Result := TAtlasIssuesState.Empty;
-  if ActiveSession <> nil then
+  mSession := TAtlasTrackerShellLink.Session;
+  if mSession <> nil then
   begin
-    Result := ActiveSession.Context.StateOf(AProject);
+    Result := mSession.Context.StateOf(AProject);
   end;
 end;
 
 /// <summary>Merkt AState zu AProject.</summary>
 procedure SaveState(AProject: string; AState: TAtlasIssuesState);
+var
+  mSession: TAtlasIdeIssues;
 begin
-  if ActiveSession <> nil then
+  mSession := TAtlasTrackerShellLink.Session;
+  if mSession <> nil then
   begin
-    ActiveSession.Context.SaveState(AProject, AState);
+    mSession.Context.SaveState(AProject, AState);
   end;
 end;
 
@@ -204,9 +163,9 @@ end;
 /// <summary>Was der Dienst von der IDE braucht.</summary>
 function ServiceHooks: TAtlasMentionHooks;
 begin
-  Result.Target := TargetNow;
-  Result.Provider := ProviderOf;
-  Result.Transport := TransportOf;
+  Result.Target := TAtlasTrackerShellLink.Target;
+  Result.Provider := TAtlasTrackerShellLink.Provider;
+  Result.Transport := TAtlasTrackerShellLink.Transport;
   Result.Project := ProjectNow;
   Result.StateOf := StateOf;
   Result.SaveState := SaveState;
@@ -223,15 +182,6 @@ end;
 procedure ShowRows(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>);
 begin
   TAtlasIdeResultsWindow.ShowIssues(ATitle, AList, AIssues);
-end;
-
-/// <summary>Zeigt das Issue AKey wie aus „Meine Issues“.</summary>
-procedure ShowIssue(ATarget: TAtlasTrackerTarget; AKey: string);
-begin
-  if ActiveSession <> nil then
-  begin
-    ActiveSession.Commands.ShowIssue(ATarget, AKey);
-  end;
 end;
 
 /// <summary>Text von AFileName, aus dem Editor oder von der Platte; '' ohne.</summary>
@@ -258,7 +208,7 @@ function ListHooks: TAtlasMentionListHooks;
 begin
   Result.Mentions := CurrentMentions;
   Result.ShowList := ShowRows;
-  Result.ShowIssue := ShowIssue;
+  Result.ShowIssue := TAtlasTrackerShellLink.ShowIssue;
   Result.TextOf := TextOf;
   Result.GoToLine := GoToLine;
 end;
@@ -300,16 +250,9 @@ end;
 
 { TAtlasTrackerShellMentions }
 
-class procedure TAtlasTrackerShellMentions.UseAccess(const AAccess: IAtlasTrackerAccess);
-begin
-  GAccess := AAccess;
-end;
-
-class procedure TAtlasTrackerShellMentions.Start(const AScope: IAtlasModuleScope;
-  const ASession: TFunc<TAtlasIdeIssues>);
+class procedure TAtlasTrackerShellMentions.Start(const AScope: IAtlasModuleScope);
 begin
   GScope := AScope;
-  GSession := ASession;
   GJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.IssueMentions);
   GMentions := TAtlasIdeIssueMentions.Create(ServiceHooks,
     TPath.Combine(TPath.Combine(TPath.GetCachePath, 'Atlas'), cFolder));
@@ -336,7 +279,6 @@ begin
   GMentions := nil;
   GMentionsRef := nil;
   FreeAndNil(GJobs);
-  GSession := nil;
   GScope := nil;
 end;
 

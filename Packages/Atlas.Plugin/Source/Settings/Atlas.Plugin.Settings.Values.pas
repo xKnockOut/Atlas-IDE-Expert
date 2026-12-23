@@ -2149,6 +2149,10 @@ type
     /// </summary>
     property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
       write FEditorNavigation.OutlineDragMembers;
+    /// <summary>Punkt vor neuen und geänderten Einträgen und Filter „Nur geänderte“ (#2576, outline.changeMarks).
+    /// </summary>
+    property OutlineChangeMarks: Boolean read FEditorNavigation.OutlineChangeMarks
+      write FEditorNavigation.OutlineChangeMarks;
     /// <summary>Atlas-Gliederung in der Strukturansicht der IDE (#2655, outline.structureView): 'replace',
     /// 'fallback' oder 'off'.</summary>
     property OutlineStructureView: string read FEditorNavigation.OutlineStructureView
@@ -3305,6 +3309,9 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     property IssuesPreview: Boolean read FIssueWork.IssuesPreview write FIssueWork.IssuesPreview;
+    /// <summary>issues.rights (#2437): Rechte im Tracker vorab lesen und Bedienelemente ohne Recht sperren; aus =
+    /// keine Abfrage, keine Sperre.</summary>
+    property IssuesRights: Boolean read FIssueWork.IssuesRights write FIssueWork.IssuesRights;
     /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
     property IssuesPreviewIssueLinks: Boolean read FIssueWork.IssuesPreviewIssueLinks
       write FIssueWork.IssuesPreviewIssueLinks;
@@ -3340,6 +3347,14 @@ type
     /// <summary>Klappliste der Abfragen im Bereich „Meine Issues“ (#1262, issues.queryPicker); aus = keine
     /// Klappliste, es gilt die erste passende Abfrage.</summary>
     property IssuesQueryPicker: Boolean read FIssues.IssuesQueryPicker write FIssues.IssuesQueryPicker;
+    /// <summary>issues.savedQueries (#2439): gespeicherte Suchen aus YouTrack in der Klappliste.</summary>
+    property IssuesSavedQueries: Boolean read FIssues.IssuesSavedQueries write FIssues.IssuesSavedQueries;
+    /// <summary>issues.counts.queries (#2440): Trefferzahl hinter jeder Abfrage, vom Tracker gezählt.</summary>
+    property IssuesCountsQueries: Boolean read FIssues.IssuesCountsQueries write FIssues.IssuesCountsQueries;
+    /// <summary>issues.counts.editor (#2440): Hinweis auf offene Issues hinter der unit-Zeile.</summary>
+    property IssuesCountsEditor: Boolean read FIssues.IssuesCountsEditor write FIssues.IssuesCountsEditor;
+    /// <summary>issues.queryAssist (#2438): Vorschläge und Fehlerstellen beim Tippen von Abfragen.</summary>
+    property IssuesQueryAssist: Boolean read FIssues.IssuesQueryAssist write FIssues.IssuesQueryAssist;
     /// <summary>Klappliste „Tracker-Projekt“ im Bereich „Meine Issues“ (#1927, issues.projectPicker); aus = keine
     /// Klappliste, das Tracker-Projekt folgt dem Delphi-Projekt wie vorher.</summary>
     property IssuesProjectPicker: Boolean read FIssues.IssuesProjectPicker write FIssues.IssuesProjectPicker;
@@ -3681,6 +3696,10 @@ type
     /// MaxIssuesNotifyMinutes.</summary>
     property IssuesNotifyIntervalMinutes: Integer read FIssueWork.IssuesNotifyIntervalMinutes
       write FIssueWork.IssuesNotifyIntervalMinutes;
+    /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
+    /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
+    property IssuesNotifyHistoryDays: Integer read FIssueWork.IssuesNotifyHistoryDays
+      write FIssueWork.IssuesNotifyHistoryDays;
     /// <summary>Beobachtete Issues (#1271, issues.notify.scope): IssuesNotifyAssigned, IssuesNotifyAssignedOrCreated
     /// (Vorgabe) oder IssuesNotifyWatched.</summary>
     property IssuesNotifyScope: string read FIssueWork.IssuesNotifyScope write FIssueWork.IssuesNotifyScope;

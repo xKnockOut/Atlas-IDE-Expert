@@ -8900,6 +8900,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2373"
     },
+    "OutlineChangeMarks": {
+      "description": "In der Gliederung vor jedem Eintrag, der gegenüber der Vergleichsbasis der Änderungsmarken (editor.gitGutter.base) neu oder geändert ist, einen Punkt in der Farbe der Marke am Rand zeigen, hinter Mitgliedern „neu“ bzw. „geändert“; Deklaration und Rumpf zählen zusammen. Wo in einem Typ nur Zeilen fehlen, steht „Zeilen gelöscht (n)“. Im Menü „Art“ kommt „Nur geänderte“ dazu. Ohne Repository oder mit ausgeschalteten Änderungsmarken (editor.gitGutter) ohne Wirkung.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "outline.changeMarks",
+      "x-area": "editor",
+      "x-page": "Befehle",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2576"
+    },
     "OutlineStructureView": {
       "type": "string",
       "enum": [
@@ -12454,7 +12464,7 @@
       "items": {
         "type": "object"
       },
-      "description": "Persönliche Zuordnung Delphi-Projekt → Tracker-Projekt mit match, connection und project (#1261); liegt in settings.json unter issues.projects. Im Plugin als JSON-Text gelesen und geschrieben.",
+      "description": "Persönliche Zuordnung Delphi-Projekt → Tracker-Projekt mit match, connection und project (#1261), dazu auf Wunsch paths (Arbeitskopien) und versionField (Versionsfeld in YouTrack); liegt in settings.json unter issues.projects. Im Plugin als JSON-Text gelesen und geschrieben.",
       "x-key": "issues.projects",
       "x-area": "issues",
       "x-page": "Issue-Tracker",
@@ -12488,6 +12498,38 @@
       "x-area": "issues",
       "x-page": "Issue-Tracker",
       "x-issue": "#1262"
+    },
+    "IssuesSavedQueries": {
+      "type": "boolean",
+      "default": true,
+      "description": "Gespeicherte Suchen aus YouTrack in der Klappliste der Abfragen (#2439), unter „Aus YouTrack“ mit „meine“ bzw. „geteilt“, nur lesend; „In Atlas übernehmen“ kopiert eine nach issues.queries. Die Wahl merkt sich Atlas je Projekt über die Kennung der Suche. Bei GitHub fehlt die Gruppe. Aus: keine Gruppe, keine Abfrage.",
+      "x-key": "issues.savedQueries",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-parent": "issues.queryPicker",
+      "x-issue": "#2439"
+    },
+    "IssuesCountsQueries": {
+      "type": "boolean",
+      "default": true,
+      "description": "Trefferzahl hinter jeder Abfrage der Klappliste (#2440), vom Tracker gezählt, ohne die Issues zu laden; höchstens alle 10 Minuten und nur, solange die IDE im Vordergrund ist. Aus: nur die Zahl schon abgefragter Abfragen, ab zehn Treffern als „10+“.",
+      "x-key": "issues.counts.queries",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-parent": "issues.queryPicker",
+      "x-issue": "#2440"
+    },
+    "IssuesQueryAssist": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hilfe beim Tippen von Abfragen (#2438) im Dialog „Abfrage bearbeiten“, in der Tabelle Abfragen, in der Filterzeile von „Meine Issues“ und in der Befehlspalette: Vorschläge des Trackers und eine Wellenlinie unter dem, was YouTrack nicht versteht. Bei GitHub feste Vorschläge ohne Prüfung. Aus: kein Vorschlag, keine Anfrage beim Tippen.",
+      "x-key": "issues.queryAssist",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2438"
     },
     "IssuesProjectPicker": {
       "type": "boolean",
@@ -12623,6 +12665,16 @@
       "x-caption": "Issue-Vorschau",
       "x-captionEn": "Issue preview",
       "x-issue": "#1264"
+    },
+    "IssuesRights": {
+      "type": "boolean",
+      "default": true,
+      "description": "Rechte im Issue-Tracker vorab lesen (issues.rights) und Bedienelemente sperren, für die ein Recht fehlt; der Hinweis nennt das fehlende Recht. YouTrack: die eigenen Rechte aus dem Hub, GitHub: die Rolle im Repository. Solange die Rechte unbekannt sind, z. B. ohne Zugriff auf den Hub, bleibt alles bedienbar. Aus: keine Abfrage, keine Sperre; ein fehlendes Recht zeigt sich erst beim Schreiben.",
+      "x-key": "issues.rights",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2437"
     },
     "IssuesPreviewIssueLinks": {
       "type": "boolean",
@@ -13517,6 +13569,21 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#2139"
     },
+    "IssuesCountsEditor": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hinweis hinter der unit-Zeile „⚑ 3 offene Issues erwähnen diese Unit · ATL-2431, …“ (#2440); ein Klick zeigt die Issues. Der Tracker zählt nach dem Namen der Unit, höchstens alle 10 Minuten je Unit, nur für sichtbare Units und solange die IDE im Vordergrund ist. Ohne Treffer oder ohne Verbindung kein Hinweis; steht über dem Editor schon die Leiste aus issues.mentions, entfällt er. Aus: kein Hinweis, keine Abfrage.",
+      "x-key": "issues.counts.editor",
+      "x-area": "issues",
+      "x-feature": "IssueCounts",
+      "x-page": "Issue-Tracker",
+      "x-quickToggle": true,
+      "x-drawing": true,
+      "x-caption": "Issue-Hinweis an der unit-Zeile",
+      "x-captionEn": "Issue hint at the unit line",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2440"
+    },
     "IssuesMentionsComments": {
       "type": "boolean",
       "default": false,
@@ -13755,6 +13822,18 @@
       "x-page": "Issue-Tracker",
       "x-control": "Zahl (2–1440)",
       "x-issue": "#1271"
+    },
+    "IssuesNotifyHistoryDays": {
+      "type": "integer",
+      "default": 30,
+      "minimum": 0,
+      "maximum": 365,
+      "description": "So viele Tage bleiben die Meldungen in der Benachrichtigungszentrale (Quelle „Issues“) stehen, gelesen oder ungelesen, auch nach einem Neustart der IDE; höchstens 200 je Verbindung, gespeichert ohne Token in notify-history.json neben notify.json. 0: Meldungen nur für diese Sitzung, der gespeicherte Verlauf wird gelöscht.",
+      "x-key": "issues.notify.historyDays",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Zahl (0–365)",
+      "x-issue": "#3743"
     },
     "IssuesNotifyScope": {
       "type": "string",

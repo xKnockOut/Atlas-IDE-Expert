@@ -22,6 +22,8 @@ type
   TAtlasTrackerGeneralView = record
     Tracker: TAtlasChoiceBox;
     Login: TCheckBox;
+    /// <summary>issues.rights (#2437).</summary>
+    Rights: TCheckBox;
     Preview: TCheckBox;
     PreviewComments: TCheckBox;
     PreviewIssueLinks: TCheckBox;
@@ -29,6 +31,8 @@ type
     BlameLinks: TCheckBox;
     BlamePullRequests: TCheckBox;
     BlameMaxRevisions: TEdit;
+    /// <summary>issues.counts.editor (#2440).</summary>
+    CountsEditor: TCheckBox;
     /// <summary>issues.mentions (#2139).</summary>
     Mentions: TCheckBox;
     /// <summary>issues.mentions.comments (#2139).</summary>
@@ -66,6 +70,8 @@ type
     PreviewDevelopment: TCheckBox;
     Notify: TCheckBox;
     NotifyInterval: TEdit;
+    /// <summary>issues.notify.historyDays (#3743).</summary>
+    NotifyHistoryDays: TEdit;
     NotifyScope: TAtlasChoiceBox;
     Attach: TCheckBox;
     AttachLogFiles: TEdit;
@@ -145,6 +151,8 @@ end;
 procedure TAtlasTrackerGeneralPart.BuildPatterns;
 begin
   FView.Login := Check('issues.login', TAtlasOptionsTextId.SettingsTrackerLogin);
+  // Rechte im Tracker (#2437): gilt für alle Fenster des Trackers, deshalb gleich beim Zugang.
+  FView.Rights := Check('issues.rights', TAtlasOptionsTextId.SettingsIssuesRights);
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildPreview;
@@ -170,6 +178,8 @@ end;
 
 procedure TAtlasTrackerGeneralPart.BuildMentions;
 begin
+  // Zahl der Issues, die eine Unit erwähnen, hinter der unit-Zeile (#2440).
+  FView.CountsEditor := Check('issues.counts.editor', TAtlasOptionsTextId.SettingsIssuesCountsEditor);
   // Offene Issues, die eine Unit nennen (#2139): Hauptschalter, Kommentare und Genauigkeit der Marken darunter.
   FView.Mentions := Check('issues.mentions', TAtlasOptionsTextId.SettingsIssuesMentions);
   FView.MentionsComments := Check('issues.mentions.comments', TAtlasOptionsTextId.SettingsIssuesMentionsComments);
@@ -244,9 +254,11 @@ end;
 
 procedure TAtlasTrackerGeneralPart.BuildNotify;
 begin
-  // Meldungen zu meinen Issues (#1271): Hauptschalter, Abstand und Umfang darunter.
+  // Meldungen zu meinen Issues (#1271): Hauptschalter, Abstand, Aufbewahrung (#3743) und Umfang darunter.
   FView.Notify := Check('issues.notify', TAtlasOptionsTextId.SettingsIssuesNotify);
   FView.NotifyInterval := Number('issues.notify.intervalMinutes', TAtlasOptionsTextId.SettingsIssuesNotifyInterval);
+  FView.NotifyHistoryDays := Number('issues.notify.historyDays',
+    TAtlasOptionsTextId.SettingsIssuesNotifyHistoryDays);
   // Reihenfolge wie TAtlasTrackerNotifyScope.
   FView.NotifyScope := FRows.AddChoice('issues.notify.scope',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScope),

@@ -47,6 +47,9 @@ type
     /// samt Richtung ("80-1s", "81-2t"). Typen mit bekanntem Namen gehen vor. False ohne passenden Typ.</summary>
     class function ParseLinkType(const AJson: string; AKind: TAtlasTrackerLinkKind; out AId: string): Boolean;
       static;
+    /// <summary>Beschriftungen, mit denen eine Abfrage Links der Art AKind findet: übersetzt, dann englisch, ohne
+    /// Doppelte; leer ohne passenden Typ.</summary>
+    class function ParseLinkPhrases(const AJson: string; AKind: TAtlasTrackerLinkKind): TArray<string>; static;
     /// <summary>Projekt-ID aus /api/issues/&lt;Kennung&gt;?fields=project(id); False ohne.</summary>
     class function ParseProjectId(const AJson: string; out AId: string): Boolean; static;
     /// <summary>Kennung des angelegten Issues aus der Antwort von POST /api/issues; '' ohne.</summary>
@@ -127,6 +130,17 @@ begin
   end;
 end;
 
+/// <summary>Anmeldename des Verfassers aus reporter(login); '' ohne.</summary>
+function ReporterOf(AIssue: TJSONObject): string;
+begin
+  Result := '';
+  if AIssue.Values['reporter'] is TJSONObject then
+  begin
+    Result := TAtlasYouTrackJson.Shorten(TJsonRead.Text(TJSONObject(AIssue.Values['reporter']), 'login'),
+      TAtlasTrackerTextLimits.cName);
+  end;
+end;
+
 { TAtlasYouTrackParse }
 
 /// <summary>Ein Eintrag von /api/issues mit den Feldern aus Fields; False ohne Kennung.</summary>
@@ -139,6 +153,7 @@ begin
   mIssue.Number := Max(0, TJsonRead.Int(AItem, 'numberInProject'));
   mIssue.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(AItem, 'summary'), TAtlasTrackerIssue.cMaxTitle);
   mIssue.Updated := TAtlasYouTrackJson.TimeOf(AItem, 'updated');
+  mIssue.Author := ReporterOf(AItem);
   ForEachField(AItem.Values['customFields'],
     procedure(AName, AText: string)
     begin
@@ -466,6 +481,7 @@ begin
   mDetails.Description := TAtlasYouTrackJson.Limited(TJsonRead.Text(ARoot, 'description'));
   mDetails.Created := TAtlasYouTrackJson.TimeOf(ARoot, 'created');
   mDetails.Updated := TAtlasYouTrackJson.TimeOf(ARoot, 'updated');
+  mDetails.Author := ReporterOf(ARoot);
   ForEachField(ARoot.Values['customFields'],
     procedure(AName, AText: string)
     begin
@@ -519,6 +535,8 @@ begin
       Result := AType.StartsWith('state');
     TAtlasTrackerValueKind.UserFields:
       Result := AType.StartsWith('user');
+    TAtlasTrackerValueKind.VersionFields:
+      Result := AType.StartsWith('version');
   else
     Result := False;
   end;
@@ -873,6 +891,56 @@ begin
       FirstLinkTypeId(TJSONArray(mValue), AKind, False, AId));
   finally
     mValue.Free;
+  end;
+end;
+
+/// <summary>Beschriftungen der Seite ASuffix („s“ oder „t“) von AType: übersetzt, dann englisch, ohne Doppelte.
+/// </summary>
+function SidePhrases(AType: TJSONObject; const ASuffix: string): TArray<string>;
+var
+  mName, mText: string;
+  mNames: TArray<string>;
+begin
+  Result := nil;
+  mNames := TArray<string>.Create('localizedTargetToSource', 'targetToSource');
+  if ASuffix = 's' then
+  begin
+    mNames := TArray<string>.Create('localizedSourceToTarget', 'sourceToTarget');
+  end;
+  for mName in mNames do
+  begin
+    mText := Trim(TJsonRead.Text(AType, mName));
+    if (mText <> '') and not MatchText(mText, Result) then
+    begin
+      Result := Result + TArray<string>.Create(mText);
+    end;
+  end;
+end;
+
+class function TAtlasYouTrackParse.ParseLinkPhrases(const AJson: string;
+  AKind: TAtlasTrackerLinkKind): TArray<string>;
+var
+  mId: string;
+  mTypes: TJSONArray;
+  mItem: TJSONValue;
+begin
+  Result := nil;
+  if not ParseLinkType(AJson, AKind, mId) then
+  begin
+    Exit;
+  end;
+  mTypes := TJsonRead.ParseArray(AJson);
+  try
+    for mItem in mTypes do
+    begin
+      if (mItem is TJSONObject) and (TJsonRead.Text(TJSONObject(mItem), 'id') = Copy(mId, 1, Length(mId) - 1)) then
+      begin
+        Result := SidePhrases(TJSONObject(mItem), Copy(mId, Length(mId), 1));
+        Exit;
+      end;
+    end;
+  finally
+    mTypes.Free;
   end;
 end;
 

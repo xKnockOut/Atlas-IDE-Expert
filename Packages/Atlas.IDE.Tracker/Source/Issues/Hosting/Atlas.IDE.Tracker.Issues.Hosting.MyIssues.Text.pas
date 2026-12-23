@@ -1,7 +1,8 @@
 ﻿/// <summary>Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement.</summary>
 /// <remarks>
 /// Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement (#765): Stand, Filter, Fußzeile, Abfragen,
-/// Gruppen, Pull Request, Zustandskachel, Hinweise und wieder geöffnete Issues (#2127). Gezeichnet wird in
+/// Gruppen, Pull Request, Zustandskachel, Hinweise, wieder geöffnete Issues (#2127) und Sperren einer Zeile ohne
+/// Recht im Tracker (#2437: Schloss und Grund, fertig berechnet in TAtlasIssuesView.Locks). Gezeichnet wird in
 /// Atlas.IDE.Tracker.Issues.Hosting.MyIssues; die Zustandskachel und die Tests lesen die Texte hier.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text;
 
@@ -62,8 +63,11 @@ type
     class function FooterIsAssign(const AView: TAtlasIssuesView): Boolean; static;
     /// <summary>Zeile unter der Fußzeile (#1262): „Firma · KASSE · Abfrage: …“; '' ohne Tracker.</summary>
     class function SourceText(const AView: TAtlasIssuesView): string; static;
-    /// <summary>Eintrag der Klappliste: „Name (3)“, ab MaxItems „Name (10+)“, ohne Abfrage nur der Name.</summary>
-    class function QueryCaption(const AName: string; ACount: Integer): string; static;
+    /// <summary>Eintrag der Klappliste: „Name (3)“, ohne Zahl nur der Name. Ohne AExact stammt ACount aus einer Liste
+    /// mit höchstens MaxItems Zeilen: dann ab MaxItems „Name (10+)“.</summary>
+    class function QueryCaption(const AName: string; ACount: Integer; AExact: Boolean): string; static;
+    /// <summary>„ · meine“ bzw. „ · geteilt“ hinter einer im Tracker gespeicherten Suche (#2439); '' sonst.</summary>
+    class function OwnerMark(const AQuery: TAtlasTrackerQuery): string; static;
     /// <summary>Klappliste sichtbar: eingeschaltet und Tracker mit Abfragen.</summary>
     class function ShowsQueryPicker(const AView: TAtlasIssuesView): Boolean; static;
     /// <summary>Text zum Fehler AError.</summary>
@@ -84,7 +88,17 @@ type
     /// Quelle.</summary>
     class function StartHint(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
       const AIssue: TAtlasTrackerIssue): string; static;
-    /// <summary>Hinweis an der Stelle AHit; '' ohne.</summary>
+    /// <summary>Grund, warum der Knopf der Zeile AIndex („Beginnen“ bzw. im Prüfzustand „Prüfen …“) gesperrt ist
+    /// (#2437); '' = frei.</summary>
+    class function StartLock(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+      AIndex: Integer): string; static;
+    /// <summary>Beschriftung dieses Knopfs, gesperrt mit Schloss.</summary>
+    class function StartText(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+      AIndex: Integer): string; static;
+    /// <summary>Löst ein Klick auf AHit etwas aus? Für den Mauszeiger.</summary>
+    class function Clickable(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+      const AHit: TAtlasIssuesHit): Boolean; static;
+    /// <summary>Hinweis an der Stelle AHit, bei einer Sperre ihr Grund; '' ohne.</summary>
     class function HintAt(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
       const AHit: TAtlasIssuesHit): string; static;
     /// <summary>Titel des Bereichs: „Meine Issues · Projekt“; ohne Projekt „Meine Issues“.</summary>
@@ -103,7 +117,9 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryTexts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults;
 
@@ -131,6 +147,22 @@ begin
       Result := Result + cSeparator;
     end;
     Result := Result + mPart;
+  end;
+end;
+
+/// <summary>Der Knopf der Zeile AIndex heißt „Prüfen …“ statt „Beginnen“ (#2126); False ohne Regeln.</summary>
+function ReviewsRow(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView; AIndex: Integer): Boolean;
+begin
+  Result := (ARules <> nil) and ARules.Reviews(AView.ForRow(AIndex), AView.Items[AIndex]);
+end;
+
+/// <summary>Grund AReason einer Sperre, ohne eine der Hinweis AHint.</summary>
+function ReasonOr(const AReason, AHint: string): string;
+begin
+  Result := AReason;
+  if Result = '' then
+  begin
+    Result := AHint;
   end;
 end;
 
@@ -300,13 +332,24 @@ begin
   end;
 end;
 
-class function TAtlasTrackerIssuesText.QueryCaption(const AName: string; ACount: Integer): string;
+class function TAtlasTrackerIssuesText.OwnerMark(const AQuery: TAtlasTrackerQuery): string;
+const
+  cMarks: array[Boolean] of TAtlasQueryMenuTextId = (TAtlasQueryMenuTextId.Shared, TAtlasQueryMenuTextId.Mine);
+begin
+  Result := '';
+  if AQuery.IsSaved then
+  begin
+    Result := cSeparator + TAtlasQueryMenuStrings.Text(cMarks[AQuery.Mine]);
+  end;
+end;
+
+class function TAtlasTrackerIssuesText.QueryCaption(const AName: string; ACount: Integer; AExact: Boolean): string;
 begin
   if ACount < 0 then
   begin
     Result := AName;
   end
-  else if ACount >= cAtlasIssuesMaxItems then
+  else if not AExact and (ACount >= cAtlasIssuesMaxItems) then
   begin
     Result := Format(cQueryCaptionMore, [AName, cAtlasIssuesMaxItems], TFormatSettings.Invariant);
   end
@@ -466,6 +509,44 @@ begin
   end;
 end;
 
+class function TAtlasTrackerIssuesText.StartLock(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+  AIndex: Integer): string;
+begin
+  Result := AView.LocksOf(AIndex).Start;
+  if ReviewsRow(ARules, AView, AIndex) then
+  begin
+    Result := AView.LocksOf(AIndex).Review;
+  end;
+end;
+
+class function TAtlasTrackerIssuesText.StartText(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+  AIndex: Integer): string;
+begin
+  Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStart);
+  if ReviewsRow(ARules, AView, AIndex) then
+  begin
+    Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand);
+  end;
+  Result := TAtlasControlLocks.LockedCaption(Result, StartLock(ARules, AView, AIndex));
+end;
+
+class function TAtlasTrackerIssuesText.Clickable(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
+  const AHit: TAtlasIssuesHit): Boolean;
+begin
+  case AHit.Kind of
+    TAtlasIssuesHitKind.None:
+      Result := False;
+    TAtlasIssuesHitKind.Row:
+      Result := AView.Options.Preview;
+    TAtlasIssuesHitKind.Start:
+      Result := StartLock(ARules, AView, AHit.Index) = '';
+    TAtlasIssuesHitKind.Continue:
+      Result := AView.LocksOf(AHit.Index).Resume = '';
+  else
+    Result := True;
+  end;
+end;
+
 class function TAtlasTrackerIssuesText.RowHint(const AView: TAtlasIssuesView; AIndex: Integer): string;
 var
   mOrigin: TAtlasIssuesOrigin;
@@ -498,7 +579,8 @@ begin
     TAtlasIssuesHitKind.PullRequest:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesHintPullRequest);
     TAtlasIssuesHitKind.Start:
-      Result := StartHint(ARules, AView.ForRow(AHit.Index), AView.Items[AHit.Index]);
+      Result := ReasonOr(StartLock(ARules, AView, AHit.Index), StartHint(ARules, AView.ForRow(AHit.Index),
+        AView.Items[AHit.Index]));
     TAtlasIssuesHitKind.Row:
       Result := RowHint(AView.ForRow(AHit.Index), AHit.Index);
     TAtlasIssuesHitKind.Assign:
@@ -506,8 +588,8 @@ begin
     TAtlasIssuesHitKind.Filter:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesHintFilter);
     TAtlasIssuesHitKind.Continue:
-      Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesContinueHint,
-        [AView.Items[AHit.Index].Key]);
+      Result := ReasonOr(AView.LocksOf(AHit.Index).Resume,
+        TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesContinueHint, [AView.Items[AHit.Index].Key]));
     TAtlasIssuesHitKind.Dismiss:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesReopenedReadHint);
     TAtlasIssuesHitKind.Reason:

@@ -86,6 +86,8 @@ type
     Assignee: string;
     /// <summary>Anmeldenamen aller Zuständigen.</summary>
     Logins: TArray<string>;
+    /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
+    Author: string;
     Priority: string;
     /// <summary>Farbe der Priorität vom Tracker ("#e30000"); '' ohne.</summary>
     PriorityColor: string;
@@ -111,6 +113,19 @@ type
     Workflow: TAtlasTrackerStateRules;
     /// <summary>Für „Beginnen“ und die Vorschau.</summary>
     function Issue: TAtlasTrackerIssue;
+  end;
+
+  /// <summary>Sperre einer Karte, weil im Tracker ein Recht fehlt (#2437): der Grund je Aktion, '' = frei. Nicht zu
+  /// verwechseln mit TAtlasBoardCard.Locked („hängt ab von“).</summary>
+  TAtlasBoardCardLock = record
+    /// <summary>Ziehen; in GitHub Projects v2 immer frei, das Projekt hat eigene Rechte.</summary>
+    Move: string;
+    /// <summary>„Mir zuweisen“, ändert das Issue selbst.</summary>
+    Change: string;
+    /// <summary>„Beginnen“.</summary>
+    Start: string;
+    /// <summary>„Prüfen …“.</summary>
+    Review: string;
   end;
 
   /// <summary>Stand eines Boards zu einem Zeitpunkt.</summary>
@@ -267,6 +282,9 @@ type
     procedure SetActiveKey(const AKey: string);
     /// <summary>Ziehen erlaubt (Verbindung und Schreibweg da).</summary>
     procedure SetCanDrag(AValue: Boolean);
+    /// <summary>Sperren der Karten des gezeigten Stands ohne Recht (#2437), je Karte in ihrer Reihenfolge; nil = alles
+    /// frei. SetSnapshot und ShowNotice vergessen sie.</summary>
+    procedure SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
     /// <summary>Umschalter „Nur meine“/„Alle“ ohne OnlyMine-Ereignis.</summary>
     procedure SetOnlyMine(AValue: Boolean);
     /// <summary>Karte mit dem Index AIndex im gezeigten Stand.</summary>
@@ -360,6 +378,7 @@ begin
   Result.Title := Copy(Title, 1, TAtlasTrackerIssue.cMaxTitle);
   Result.State := State;
   Result.Priority := Priority;
+  Result.Author := Author;
 end;
 
 class function TAtlasBoardSnapshot.Empty: TAtlasBoardSnapshot;

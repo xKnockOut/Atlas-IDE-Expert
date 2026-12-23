@@ -500,6 +500,7 @@ procedure AssertIssuesNotifyDefaults(const ASettings: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ASettings.IssuesNotify, 'Meldungen (#1271) aus');
   Assert.AreEqual(10, ASettings.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(30, ASettings.IssuesNotifyHistoryDays, 'Verlauf der Meldungen (#3743)');
   Assert.AreEqual('assignedOrCreated', ASettings.IssuesNotifyScope);
   Assert.IsTrue(ASettings.IssuesAttach, 'Anhängen (#1276) an');
   Assert.AreEqual('', ASettings.IssuesAttachLogFiles);
@@ -523,9 +524,19 @@ begin
   Assert.IsTrue(ASettings.IssuesChecklistStatus);
 end;
 
+/// <summary>Abfragen (#2438, #2439, #2440): alle vier Schalter stehen auf AExpected.</summary>
+procedure AssertIssueQueryOptions(const ASettings: TAtlasPluginSettings; AExpected: Boolean);
+begin
+  Assert.AreEqual(AExpected, ASettings.IssuesSavedQueries, 'issues.savedQueries');
+  Assert.AreEqual(AExpected, ASettings.IssuesCountsQueries, 'issues.counts.queries');
+  Assert.AreEqual(AExpected, ASettings.IssuesCountsEditor, 'issues.counts.editor');
+  Assert.AreEqual(AExpected, ASettings.IssuesQueryAssist, 'issues.queryAssist');
+end;
+
 /// <summary>Meine Issues (#765): Vorgaben.</summary>
 procedure AssertIssuesDefaults(const ASettings: TAtlasPluginSettings);
 begin
+  AssertIssueQueryOptions(ASettings, True);
   Assert.IsFalse(ASettings.WelcomePageIssues, 'standardmäßig aus: kein Netzzugriff');
   Assert.AreEqual('', ASettings.IssuesTracker, 'aus der .atlas');
   Assert.AreEqual('[]', ASettings.IssuesQueries, 'je Anbieter „Mir zugewiesen“ (#1262)');
@@ -549,6 +560,7 @@ begin
   Assert.AreEqual('', ASettings.IssuesBranchBase);
   Assert.AreEqual('{kennung} ', ASettings.IssuesCommitPattern);
   Assert.IsTrue(ASettings.TrackerLogin);
+  Assert.IsTrue(ASettings.IssuesRights, 'Rechte im Tracker (#2437) an');
   Assert.IsTrue(ASettings.IssuesPreview, 'Vorschau (#1264) an');
   Assert.IsTrue(ASettings.IssuesPreviewIssueLinks, 'Links auf Issues (#2645) an');
   Assert.IsTrue(ASettings.IssuesPreviewComments);
@@ -592,6 +604,17 @@ begin
   ASettings.Normalize;
   Assert.AreEqual(1000, ASettings.IssuesAiSummaryMinComments, 'höchstens 1000');
 end;
+/// <summary>Verlauf der Meldungen (#3743): 0 = nur für diese Sitzung, sonst bis zu einem Jahr.</summary>
+procedure NormalizeIssuesNotifyHistory(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesNotifyHistoryDays := -1;
+  ASettings.Normalize;
+  Assert.AreEqual(0, ASettings.IssuesNotifyHistoryDays, 'unter 0: aus');
+  ASettings.IssuesNotifyHistoryDays := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(365, ASettings.IssuesNotifyHistoryDays, 'höchstens ein Jahr');
+end;
+
 /// <summary>Meine Issues (#765, #1271): Normalisieren.</summary>
 procedure NormalizeIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -673,6 +696,7 @@ end;
 /// <summary>Fenster Atlas-Issue: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssueWindowOptions(var ASettings: TAtlasPluginSettings);
 begin
+  ASettings.IssuesRights := False;
   ASettings.IssuesPreview := False;
   ASettings.IssuesPreviewIssueLinks := False;
   ASettings.IssuesPreviewComments := False;
@@ -693,6 +717,15 @@ begin
   ASettings.IssuesMentions := True;
   ASettings.IssuesMentionsComments := True;
   ASettings.IssuesMentionsMinimumKind := 'LINE';
+end;
+
+/// <summary>Abfragen (#2438, #2439, #2440): alle vier Schalter auf AValue.</summary>
+procedure SetIssueQueryOptions(var ASettings: TAtlasPluginSettings; AValue: Boolean);
+begin
+  ASettings.IssuesSavedQueries := AValue;
+  ASettings.IssuesCountsQueries := AValue;
+  ASettings.IssuesCountsEditor := AValue;
+  ASettings.IssuesQueryAssist := AValue;
 end;
 
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>
@@ -724,6 +757,7 @@ begin
   SetIssueWindowOptions(ASettings);
   SetBlameOptions(ASettings);
   SetIssueMentionOptions(ASettings);
+  SetIssueQueryOptions(ASettings, False);
   ASettings.IssuesDebugKnownErrors := False;
   ASettings.IssuesStatusState := False;
   ASettings.IssuesSprintOnStart := 'ALWAYS';
@@ -745,6 +779,7 @@ begin
   ASettings.IssuesAiSummaryMinComments := 3;
   ASettings.IssuesNotify := True;
   ASettings.IssuesNotifyIntervalMinutes := 5;
+  ASettings.IssuesNotifyHistoryDays := 7;
   ASettings.IssuesNotifyScope := 'assigned';
   ASettings.IssuesAttach := False;
   ASettings.IssuesAttachLogFiles := '$(ProjectDir)\logs\*.log;C:\Temp\app.log';
@@ -755,6 +790,7 @@ end;
 /// <summary>Fenster Atlas-Issue: gespeicherte Werte gelesen.</summary>
 procedure AssertIssueWindowLoaded(const ALoaded: TAtlasPluginSettings);
 begin
+  Assert.IsFalse(ALoaded.IssuesRights);
   Assert.IsFalse(ALoaded.IssuesPreview);
   Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
   Assert.IsFalse(ALoaded.IssuesPreviewComments);
@@ -805,6 +841,7 @@ begin
   AssertIssueWindowLoaded(ALoaded);
   AssertBlameLoaded(ALoaded);
   AssertIssueMentionsLoaded(ALoaded);
+  AssertIssueQueryOptions(ALoaded, False);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesDebugKnownErrors);
   Assert.IsFalse(ALoaded.IssuesStatusState);
@@ -826,6 +863,7 @@ begin
   Assert.AreEqual(3, ALoaded.IssuesAiSummaryMinComments);
   Assert.IsTrue(ALoaded.IssuesNotify);
   Assert.AreEqual(5, ALoaded.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(7, ALoaded.IssuesNotifyHistoryDays);
   Assert.AreEqual('assigned', ALoaded.IssuesNotifyScope);
   Assert.IsFalse(ALoaded.IssuesAttach);
   Assert.AreEqual('$(ProjectDir)\logs\*.log;C:\Temp\app.log', ALoaded.IssuesAttachLogFiles);
@@ -890,6 +928,7 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   AssertIssuesDefaults(mSettings);
   NormalizeIssuesOptions(mSettings);
+  NormalizeIssuesNotifyHistory(mSettings);
   NormalizeIssuesAiSummary(mSettings);
   SetIssuesOptions(mSettings);
   mStore := TMemoryStore.Create;

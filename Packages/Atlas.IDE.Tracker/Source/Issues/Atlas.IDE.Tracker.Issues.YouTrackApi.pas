@@ -27,10 +27,11 @@ type
     cProviderName = 'youtrack';
     /// <summary>Vorgabe der Abfrage „Meine Issues“.</summary>
     cDefaultQuery = 'for: me #Unresolved';
-    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated';
+    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated,' +
+      'reporter(login)';
     cLocalePath = '/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)';
     /// <summary>Felder der Vorschau (#1264) ohne Kommentare.</summary>
-    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,' +
+    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,reporter(login),' +
       'customFields(name,value(name,presentation,login,fullName)),tags(name),' +
       'attachments(name,size,url,mimeType,removed),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
@@ -60,7 +61,8 @@ type
     cStatusOkFirst = 200;
     cStatusOkLast = 299;
   public
-    /// <summary>Abfrage, wie sie an YouTrack geht (mit "project: …").</summary>
+    /// <summary>Abfrage, wie sie an YouTrack geht: mit "project: …" davor, wenn sie selbst kein Projekt nennt
+    /// (Atlas.IDE.Tracker.Issues.YouTrackQueryText).</summary>
     class function FullQuery(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Adresse der Issue-Abfrage mit höchstens AMax Treffern; '' ohne Server.</summary>
     class function IssuesUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string; static;
@@ -110,6 +112,13 @@ type
     class function GetText(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
       out AText: string;
       out AError: TAtlasCiFetchError): Boolean; static;
+    /// <summary>POST von ABody an AUrl, der nur liest (Vorschläge, Zahlen); AText ist die Antwort. Fehler mit
+    /// Status und Text von YouTrack, NotConfigured ohne Adresse oder ohne Anmeldung.</summary>
+    class function PostText(const ACall: TAtlasTrackerCall; const AUrl, ABody: string;
+      out AText: string): TAtlasTrackerWriteResult; static;
+    /// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
+    class function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>Wert für den Benutzer AMe in einer Suchabfrage: der Anmeldename, mit Sonderzeichen in geschweiften
     /// Klammern; ohne Anmeldename „me“ bzw. in Deutsch „meine“.</summary>
     class function UserValue(const AMe, ALanguage: string): string; static;
@@ -177,6 +186,7 @@ uses
   System.StrUtils,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Templates,
+  Atlas.IDE.Tracker.Issues.YouTrackQueryText,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Deadline,
@@ -192,8 +202,6 @@ const
 { TAtlasYouTrackApi }
 
 class function TAtlasYouTrackApi.FullQuery(const ATarget: TAtlasTrackerTarget): string;
-var
-  mProject: string;
 begin
   Result := ATarget.Query;
   if Result = '' then
@@ -204,17 +212,7 @@ begin
   begin
     Result := cDefaultQuery;
   end;
-  mProject := ATarget.Project;
-  if mProject = '' then
-  begin
-    Exit;
-  end;
-  // Kürzel mit Leerzeichen oder Sonderzeichen in geschweiften Klammern, wie in der Oberfläche.
-  if Pos(' ', mProject) > 0 then
-  begin
-    mProject := '{' + mProject + '}';
-  end;
-  Result := 'project: ' + mProject + ' ' + Result;
+  Result := TAtlasYouTrackQueryText.InProject(ATarget.Project, Result);
 end;
 
 class function TAtlasYouTrackApi.IssuesUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string;
@@ -355,21 +353,45 @@ begin
     TTextUris.PercentEncode('login,fullName,banned') + '&$top=' + IntToStr(mLimit);
 end;
 
-/// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
-function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+/// <summary>POST AUrl mit ABody, AText ist die Antwort; Fehler mit Status und Text von YouTrack.</summary>
+function PostForText(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer;
+  out AText: string): TAtlasTrackerWriteResult;
 var
   mResponse: TAtlasCiResponse;
 begin
+  AText := '';
   Result := TAtlasTrackerWriteResult.Ok;
   if not ASend.Send('POST', AUrl, ABody, ATimeoutMs, mResponse) then
   begin
     Exit(TAtlasTrackerWriteResult.Failed(mResponse.Error, 0, ''));
   end;
+  AText := mResponse.Text;
   if (mResponse.Status < TAtlasYouTrackApi.cStatusOkFirst) or (mResponse.Status > TAtlasYouTrackApi.cStatusOkLast) then
   begin
     Result := TAtlasTrackerWriteResult.Failed(TAtlasYouTrackApi.ErrorOfStatus(mResponse.Status), mResponse.Status,
       TAtlasYouTrackApi.ErrorMessage(mResponse.Text));
   end;
+end;
+
+class function TAtlasYouTrackApi.PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
+  ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+var
+  mIgnored: string;
+begin
+  Result := PostForText(ASend, AUrl, ABody, ATimeoutMs, mIgnored);
+end;
+
+class function TAtlasYouTrackApi.PostText(const ACall: TAtlasTrackerCall; const AUrl, ABody: string;
+  out AText: string): TAtlasTrackerWriteResult;
+var
+  mSend: IAtlasCiSend;
+begin
+  AText := '';
+  if (AUrl = '') or not Supports(ACall.Transport, IAtlasCiSend, mSend) then
+  begin
+    Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
+  end;
+  Result := PostForText(mSend, AUrl, ABody, ACall.TimeoutMs, AText);
 end;
 
 /// <summary>Übergang von AChange auslösen: zuerst Zuständigkeit und Kommentar (ohne Zustand), dann das Ereignis.
@@ -394,7 +416,8 @@ begin
   Result := TAtlasYouTrackApi.ApplyChange(ATarget, ATransport, AKey, mBefore, ATimeoutMs);
   if Result.Succeeded then
   begin
-    Result := PostJson(ASend, mUrl, TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
+    Result := TAtlasYouTrackApi.PostJson(ASend, mUrl,
+      TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
       TAtlasYouTrackApi.Rest(mWatch, ATimeoutMs));
   end;
 end;

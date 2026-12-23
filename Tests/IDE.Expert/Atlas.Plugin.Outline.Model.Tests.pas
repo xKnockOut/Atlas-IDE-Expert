@@ -22,6 +22,10 @@ type
     [Test]
     procedure FiltersByTextAndCategory;
     [Test]
+    procedure FiltersByNodesWithTextAndCategory;
+    [Test]
+    procedure FilterNarrowsWithTextOrNodes;
+    [Test]
     procedure SortsAlphabeticallyWithinParents;
     [Test]
     procedure NodeAtMapsBodiesToDeclarations;
@@ -228,6 +232,50 @@ begin
     TAtlasOutlineSort.Source)));
   mFilter.Text := 'zzz';
   Assert.AreEqual(0, Integer(Length(TAtlasOutline.Rows(mList, mFilter, TAtlasOutlineSort.Source))));
+end;
+
+procedure TAtlasOutlineModelTests.FiltersByNodesWithTextAndCategory;
+var
+  mList: TAtlasOutlineNodes;
+  mFilter: TAtlasOutlineFilter;
+begin
+  // #2576: nur die Knoten aus Only, ihre Eltern als Rahmen, mit den übrigen Filtern verknüpft.
+  mList := Nodes;
+  mFilter := TAtlasOutlineFilter.All;
+  SetLength(mFilter.Only, Length(mList));
+  mFilter.Only[Find(mList, 'FCount')] := True;
+  mFilter.Only[Find(mList, 'Local')] := True;
+  mFilter.Only[Find(mList, 'Limit')] := True;
+  Assert.AreEqual('interface,TForm1,Button1Click,Local*,FCount*,Limit*', RowText(mList, TAtlasOutline.Rows(mList,
+    mFilter, TAtlasOutlineSort.Source)));
+  mFilter.Categories := [TAtlasOutlineCategory.Field, TAtlasOutlineCategory.Constant];
+  Assert.AreEqual('interface,TForm1,FCount*,Limit*', RowText(mList, TAtlasOutline.Rows(mList, mFilter,
+    TAtlasOutlineSort.Source)));
+  mFilter.Visibilities := [TAtlasOutlineVisibility.Private];
+  Assert.AreEqual('interface,TForm1,FCount*', RowText(mList, TAtlasOutline.Rows(mList, mFilter,
+    TAtlasOutlineSort.Source)));
+  mFilter.Text := 'Miss';
+  Assert.AreEqual(0, Integer(Length(TAtlasOutline.Rows(mList, mFilter, TAtlasOutlineSort.Source))));
+  // Zu kurz (Knoten einer anderen Gliederung): Was fehlt, zählt nicht.
+  mFilter := TAtlasOutlineFilter.All;
+  mFilter.Only := [True];
+  Assert.AreEqual(0, Integer(Length(TAtlasOutline.Rows(mList, mFilter, TAtlasOutlineSort.Source))));
+end;
+
+procedure TAtlasOutlineModelTests.FilterNarrowsWithTextOrNodes;
+var
+  mFilter: TAtlasOutlineFilter;
+begin
+  mFilter := TAtlasOutlineFilter.All;
+  Assert.IsFalse(mFilter.Narrows, 'ohne Filter');
+  mFilter.Visibilities := [TAtlasOutlineVisibility.Private];
+  mFilter.Categories := [TAtlasOutlineCategory.Field];
+  Assert.IsFalse(mFilter.Narrows, 'Sichtbarkeit und Art lassen Zugeklapptes zu');
+  mFilter.Text := 'a';
+  Assert.IsTrue(mFilter.Narrows, 'Suchtext');
+  mFilter.Text := '';
+  mFilter.Only := [False];
+  Assert.IsTrue(mFilter.Narrows, 'nur bestimmte Knoten');
 end;
 
 procedure TAtlasOutlineModelTests.SortsAlphabeticallyWithinParents;

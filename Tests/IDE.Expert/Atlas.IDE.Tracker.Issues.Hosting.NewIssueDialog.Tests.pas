@@ -8,7 +8,8 @@
 // Issue-Felder und „Im Browser fortsetzen“. Fehler (#2643): Vorwahl von Typ und
 // Vorlage, Formularfelder aus dem Entwurf und die Zeile „Ähnlich“. Hinweise zu
 // einem Fehlerbericht (#2646): Zeilen, Knöpfe mit „Rückgängig“, Markierung
-// leerer Pflichtfelder; „Anlegen“ bleibt immer möglich.
+// leerer Pflichtfelder; „Anlegen“ bleibt immer möglich. Rechte (#2437): „Anlegen“
+// gesperrt ohne Recht im gewählten Projekt, auch nachträglich, und wieder frei.
 
 interface
 
@@ -77,6 +78,26 @@ type
     /// <summary>Wächst das Fenster unter den Bildschirmrand, rückt es hoch und wird erst dann niedriger.</summary>
     [Test]
     procedure WindowStaysOnScreen;
+    /// <summary>#2437: Ohne Recht ist „Anlegen“ gesperrt (Schloss, Tooltip, Klick), Eingaben und Knöpfe daneben
+    /// bleiben.</summary>
+    [Test]
+    procedure MissingRightLocksCreate;
+    /// <summary>#2437: Ein anderes Projekt gibt frei bzw. sperrt; gefragt wird erst beim Verlassen des Felds.
+    /// </summary>
+    [Test]
+    procedure OtherProjectIsAskedOnExit;
+    /// <summary>#2437: Projekt getippt und gleich „Anlegen“: Auch dann fragt der Dialog vor dem Senden.</summary>
+    [Test]
+    procedure CreateAsksOnceMore;
+    /// <summary>#2437: Ein anderer Tracker mit gleichem Projekt hat eigene Rechte.</summary>
+    [Test]
+    procedure OtherTrackerIsAsked;
+    /// <summary>#2437: Rechte, die erst nach dem Öffnen kommen, sperren und geben wieder frei.</summary>
+    [Test]
+    procedure RightsArriveLater;
+    /// <summary>#2437: Ohne Tracker bzw. ohne Frage nach Rechten bleibt alles wie bisher.</summary>
+    [Test]
+    procedure WithoutLockNothingChanges;
   end;
 
 implementation
@@ -85,6 +106,7 @@ uses
   System.SysUtils,
   System.Types,
   System.UITypes,
+  Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
@@ -93,9 +115,76 @@ uses
   Atlas.IDE.Tracker.Issues.NewIssuePlan,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueHints,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Vcl.Controls.ControlLocks;
+
+type
+  /// <summary>Rechte für den Dialog (#2437): gesperrte Projekte, Fragen und der Rückruf nach dem Lesen.</summary>
+  TLockSource = class
+  private
+    /// <summary>Gesperrte Projekte („Server/Projekt“).</summary>
+    FLocked: TArray<string>;
+    /// <summary>Gefragte Projekte.</summary>
+    FAsked: TArray<string>;
+    /// <summary>Was der Dialog nach dem Lesen der Rechte ausführt; nil = keiner offen.</summary>
+    FRecheck: TProc;
+    /// <summary>Wie oft gesendet wurde.</summary>
+    FSent: Integer;
+  public
+    /// <summary>ASetup um die Fragen nach den Rechten ergänzt.</summary>
+    function Attach(const ASetup: TAtlasNewIssueSetup): TAtlasNewIssueSetup;
+    /// <summary>Dialog mit ASetup; „Anlegen“ zählt FSent.</summary>
+    function Open(const ASetup: TAtlasNewIssueSetup): TAtlasNewIssueDialog;
+    /// <summary>Rechte neu gelesen: ALocked sind gesperrt.</summary>
+    procedure Loaded(const ALocked: TArray<string>);
+  end;
+
+{ TLockSource }
+
+function TLockSource.Attach(const ASetup: TAtlasNewIssueSetup): TAtlasNewIssueSetup;
+begin
+  Result := ASetup;
+  Result.LockOf :=
+    function(ATarget: TAtlasTrackerTarget): string
+    var
+      mProject: string;
+    begin
+      Result := '';
+      FAsked := FAsked + [ATarget.Project];
+      for mProject in FLocked do
+      begin
+        if SameText(mProject, ATarget.Server + '/' + ATarget.Project) then
+        begin
+          Result := 'Kein Recht in ' + ATarget.Project;
+        end;
+      end;
+    end;
+  Result.Watch :=
+    procedure(ARecheck: TProc)
+    begin
+      FRecheck := ARecheck;
+    end;
+end;
+
+function TLockSource.Open(const ASetup: TAtlasNewIssueSetup): TAtlasNewIssueDialog;
+begin
+  Result := TAtlasNewIssueDialog.CreateDialog(nil, ASetup, nil,
+    procedure(const ATarget: TAtlasTrackerTarget; const ADraft: TAtlasNewIssueDraft;
+      const ADone: TAtlasNewIssueSendDone)
+    begin
+      Inc(FSent);
+    end);
+end;
+
+procedure TLockSource.Loaded(const ALocked: TArray<string>);
+begin
+  FLocked := ALocked;
+  FRecheck();
+end;
+
 
 function Setup(AIncludeCode: Boolean): TAtlasNewIssueSetup;
 begin
@@ -812,6 +901,184 @@ begin
     'zu hoch für den Bildschirm');
   Assert.IsTrue(TRect.Create(10, 20, 510, 840) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 20, 510, 900), mArea),
     'vom Benutzer über den Rand gezogen: nicht nach unten schieben');
+end;
+
+procedure TAtlasNewIssueDialogTests.MissingRightLocksCreate;
+var
+  mSource: TLockSource;
+  mDialog: TAtlasNewIssueDialog;
+  mCreate: TButton;
+  mCaption: string;
+begin
+  mSource := TLockSource.Create;
+  mDialog := nil;
+  try
+    mSource.FLocked := TArray<string>.Create('https://yt.local/ATL');
+    mDialog := mSource.Open(mSource.Attach(Setup(True)));
+    mCreate := mDialog.Parts.Buttons.CreateButton;
+    mCaption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueCreate);
+    Assert.IsFalse(mCreate.Enabled, 'gesperrt');
+    Assert.AreEqual(TAtlasControlLocks.LockedCaption(mCaption, 'x'), string(mCreate.Caption), 'Schloss');
+    Assert.AreEqual('Kein Recht in ATL', mCreate.Hint, 'Tooltip');
+    mDialog.Parts.TitleEdit.Text := 'Anderer Titel';
+    Assert.IsFalse(mCreate.Enabled, 'Tippen gibt nicht frei');
+    mCreate.OnClick(mCreate);
+    Assert.AreEqual(0, mSource.FSent, 'Klick sendet nicht');
+    Assert.IsFalse(mDialog.Sending);
+    Assert.AreEqual('Anderer Titel', mDialog.Draft.Title, 'Eingabe bleibt');
+    Assert.IsTrue(mDialog.Parts.TitleEdit.Enabled and mDialog.Parts.ProjectEdit.Enabled and
+      mDialog.Parts.Content.DescriptionMemo.Enabled and mDialog.Parts.Buttons.CancelButton.Enabled, 'der Rest bleibt');
+  finally
+    mDialog.Free;
+    mSource.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.OtherProjectIsAskedOnExit;
+var
+  mSource: TLockSource;
+  mDialog: TAtlasNewIssueDialog;
+  mCreate: TButton;
+  mProject: TEdit;
+begin
+  mSource := TLockSource.Create;
+  mDialog := nil;
+  try
+    mSource.FLocked := TArray<string>.Create('https://yt.local/ATL', 'https://yt.local/KASSE');
+    mDialog := mSource.Open(mSource.Attach(Setup(True)));
+    mCreate := mDialog.Parts.Buttons.CreateButton;
+    mProject := mDialog.Parts.ProjectEdit;
+    Assert.IsFalse(mCreate.Enabled, 'ATL');
+    mSource.FAsked := nil;
+    mProject.Text := 'WEB';
+    Assert.AreEqual(0, Integer(Length(mSource.FAsked)), 'nicht je Taste: Bei GitHub läse jede Frage neu');
+    Assert.IsTrue(mCreate.Enabled, 'neues Projekt: noch unbekannt');
+    Assert.AreEqual(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueCreate), string(mCreate.Caption),
+      'ohne Schloss');
+    Assert.AreEqual('', mCreate.Hint);
+    mProject.OnExit(mProject);
+    Assert.AreEqual('WEB', string.Join(',', mSource.FAsked));
+    Assert.IsTrue(mCreate.Enabled, 'WEB ist erlaubt');
+    mProject.Text := 'KASSE';
+    mProject.OnExit(mProject);
+    Assert.IsFalse(mCreate.Enabled, 'KASSE nicht');
+    Assert.AreEqual('Kein Recht in KASSE', mCreate.Hint);
+  finally
+    mDialog.Free;
+    mSource.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.CreateAsksOnceMore;
+var
+  mSource: TLockSource;
+  mDialog: TAtlasNewIssueDialog;
+  mCreate: TButton;
+begin
+  mSource := TLockSource.Create;
+  mDialog := nil;
+  try
+    mSource.FLocked := TArray<string>.Create('https://yt.local/KASSE');
+    mDialog := mSource.Open(mSource.Attach(Setup(True)));
+    mCreate := mDialog.Parts.Buttons.CreateButton;
+    mDialog.Parts.ProjectEdit.Text := 'KASSE';
+    mCreate.Click;
+    Assert.AreEqual(0, mSource.FSent, 'gesperrt');
+    Assert.IsFalse(mCreate.Enabled);
+    mDialog.Parts.ProjectEdit.Text := 'ATL';
+    mCreate.Click;
+    Assert.AreEqual(1, mSource.FSent, 'wieder frei');
+  finally
+    mDialog.Free;
+    mSource.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.OtherTrackerIsAsked;
+var
+  mSource: TLockSource;
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+  mTracker: TAtlasNewIssueBox;
+begin
+  mSource := TLockSource.Create;
+  mDialog := nil;
+  try
+    mSetup := Setup(True);
+    mSetup.Trackers[1].Target := TAtlasTrackerTarget.Create('youtrack', 'https://yt.zwei', 'ATL', '');
+    mSource.FLocked := TArray<string>.Create('https://yt.zwei/ATL');
+    mDialog := mSource.Open(mSource.Attach(mSetup));
+    mTracker := mDialog.Parts.TrackerBox;
+    Assert.IsTrue(mDialog.Parts.Buttons.CreateButton.Enabled, 'erster Tracker');
+    mTracker.Choice := 1;
+    mTracker.OnChange(mTracker);
+    Assert.IsFalse(mDialog.Parts.Buttons.CreateButton.Enabled, 'zweiter Tracker');
+    mTracker.Choice := 0;
+    mTracker.OnChange(mTracker);
+    Assert.IsTrue(mDialog.Parts.Buttons.CreateButton.Enabled, 'zurück');
+  finally
+    mDialog.Free;
+    mSource.Free;
+  end;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.RightsArriveLater;
+var
+  mSource: TLockSource;
+  mDialog: TAtlasNewIssueDialog;
+  mCreate: TButton;
+begin
+  mSource := TLockSource.Create;
+  mDialog := nil;
+  try
+    mDialog := mSource.Open(mSource.Attach(Setup(True)));
+    mCreate := mDialog.Parts.Buttons.CreateButton;
+    mDialog.Parts.TypeBox.Text := 'Fehler';
+    Assert.IsTrue(mCreate.Enabled, 'noch unbekannt');
+    mSource.Loaded(TArray<string>.Create('https://yt.local/ATL'));
+    Assert.IsFalse(mCreate.Enabled, 'gelesen: kein Recht');
+    Assert.AreEqual('Kein Recht in ATL', mCreate.Hint);
+    mSource.Loaded(nil);
+    Assert.IsTrue(mCreate.Enabled, 'Recht bekommen');
+    Assert.AreEqual(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueCreate), string(mCreate.Caption));
+    Assert.AreEqual('Fehler', mDialog.Draft.IssueType, 'Eingabe bleibt');
+    mDialog.Parts.TitleEdit.Text := '';
+    mSource.Loaded(nil);
+    Assert.IsFalse(mCreate.Enabled, 'ohne Titel weiter aus, aber ohne Schloss');
+    Assert.AreEqual('', mCreate.Hint);
+    FreeAndNil(mDialog);
+    Assert.IsFalse(Assigned(mSource.FRecheck), 'geschlossen: kein Rückruf mehr');
+  finally
+    mDialog.Free;
+    mSource.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.WithoutLockNothingChanges;
+var
+  mSource: TLockSource;
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+begin
+  mSource := TLockSource.Create;
+  mDialog := nil;
+  try
+    mDialog := mSource.Open(Setup(True));
+    mDialog.Parts.ProjectEdit.OnExit(mDialog.Parts.ProjectEdit);
+    mDialog.Parts.Buttons.CreateButton.Click;
+    Assert.AreEqual(1, mSource.FSent, 'ohne LockOf und Watch');
+    FreeAndNil(mDialog);
+    // Tracker ohne Projekt: nichts zu fragen.
+    mSetup := Setup(True);
+    mSetup.TrackerIndex := 1;
+    mDialog := mSource.Open(mSource.Attach(mSetup));
+    Assert.AreEqual(0, Integer(Length(mSource.FAsked)));
+  finally
+    mDialog.Free;
+    mSource.Free;
+  end;
+  mSetup := TAtlasNewIssueSetup.Empty;
 end;
 
 initialization

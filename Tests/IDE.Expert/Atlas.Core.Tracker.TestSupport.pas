@@ -7,10 +7,12 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
   /// <summary>Transport ohne Inhalte: jede Leseanfrage endet mit Status 404.</summary>
@@ -96,18 +98,107 @@ type
     FPrefixes: TArray<string>;
     FStatus: TArray<Integer>;
     FTexts: TArray<string>;
+    /// <summary>Antwort gilt nur für den nächsten passenden Aufruf.</summary>
+    FOnce: TArray<Boolean>;
     function Reply(const AMethod, AUrl: string; out AStatus: Integer; out AText: string): Boolean;
   public
     Calls: TArray<string>;
     Bodies: TArray<string>;
     destructor Destroy; override;
     procedure Answer(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
+    /// <summary>Wie Answer, aber nur für den nächsten passenden Aufruf; danach gilt die nächste passende.</summary>
+    procedure AnswerOnce(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
     function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
       out AError: TAtlasCiFetchError): Boolean;
     function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse):
       Boolean;
   end;
 
+  /// <summary>Hintergrundarbeit der Dienste ohne Thread: Die Arbeit läuft sofort, das Ergebnis kommt sofort oder mit
+  /// Delayed erst auf Abruf.</summary>
+  TFakeJobs = class
+  strict private
+    /// <summary>Ergebnisse, die auf Abruf warten.</summary>
+    FWaiting: TList<TProc>;
+    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
+    FDelayed: Boolean;
+  public
+    /// <summary>Beginnt ohne wartende Ergebnisse, stellt sofort zu.</summary>
+    constructor Create;
+    /// <summary>Verwirft wartende Ergebnisse.</summary>
+    destructor Destroy; override;
+    /// <summary>AWork ausführen, ADone zustellen oder sammeln; Ergebnis immer True.</summary>
+    function Run(const AWork, ADone: TProc): Boolean;
+    /// <summary>Wartendes Ergebnis AIndex (0 = ältestes) zustellen; es bleibt in der Zählung.</summary>
+    procedure Deliver(AIndex: Integer);
+    /// <summary>Anzahl der gesammelten Ergebnisse.</summary>
+    function Waiting: Integer;
+    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
+    property Delayed: Boolean read FDelayed write FDelayed;
+  end;
+
+  /// <summary>Rechte (#2437), von denen die in Denied fehlen; der Grund nennt Recht und Projekt („Comment@ATL“).
+  /// </summary>
+  TDeniedRights = class(TInterfacedObject, IAtlasTrackerRights)
+  private
+    /// <summary>Fehlende Rechte.</summary>
+    FDenied: TArray<TAtlasTrackerRight>;
+  public
+    /// <summary>Es fehlen ADenied.</summary>
+    constructor Create(const ADenied: TArray<TAtlasTrackerRight>);
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Fehlende Rechte.</summary>
+    property Denied: TArray<TAtlasTrackerRight> read FDenied write FDenied;
+  end;
+
+  /// <summary>Auskunft über Rechte aus einem festen Stand statt vom Tracker (#2437).</summary>
+  TFixedRights = class(TInterfacedObject, IAtlasTrackerRights)
+  strict private
+    /// <summary>Stand der Rechte.</summary>
+    FRights: TAtlasTrackerRights;
+    /// <summary>Verbindung des letzten Reload; Server '' ohne.</summary>
+    FReloaded: TAtlasTrackerTarget;
+  public
+    /// <summary>Beginnt mit dem Stand ARights.</summary>
+    constructor Create(const ARights: TAtlasTrackerRights);
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Stand der Rechte; ändern wie im Tracker.</summary>
+    property Rights: TAtlasTrackerRights read FRights write FRights;
+    /// <summary>Verbindung des letzten Reload; Server '' ohne.</summary>
+    property Reloaded: TAtlasTrackerTarget read FReloaded;
+  end;
+
+  /// <summary>Rechte (#2437), von denen die in Denied fehlen; der Grund nennt Recht, Kennung und Autor der Frage
+  /// („Comment ATL-12 anna“).</summary>
+  TAskedRights = class(TInterfacedObject, IAtlasTrackerRights)
+  strict private
+    /// <summary>Fehlende Rechte.</summary>
+    FDenied: TAtlasTrackerRightSet;
+  public
+    /// <summary>Es fehlen ADenied.</summary>
+    constructor Create(ADenied: TAtlasTrackerRightSet);
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Fehlende Rechte.</summary>
+    property Denied: TAtlasTrackerRightSet read FDenied write FDenied;
+  end;
+
+/// <summary>Stand der Rechte (#2437): In ATL fehlen AMissing, sonst ist nichts bekannt.</summary>
+function RightsWithout(AMissing: TAtlasTrackerRightSet): TAtlasTrackerRights;
 /// <summary>Datei aus Tests\Data\&lt;AFolder&gt;, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
 function Fixture(const AFolder, AName: string): string;
 /// <summary>Build ANumber mit der Kennung ARunId des Laufs (0 = ohne), sonst leer.</summary>
@@ -129,6 +220,8 @@ implementation
 
 uses
   System.IOUtils,
+  System.TypInfo,
+  Atlas.IDE.Tracker.Issues.Rights,
   Atlas.Tests.Files;
 
 { TNotFoundTransport }
@@ -275,6 +368,7 @@ begin
   FPrefixes := nil;
   FStatus := nil;
   FTexts := nil;
+  FOnce := nil;
   Calls := nil;
   Bodies := nil;
   inherited Destroy;
@@ -294,6 +388,10 @@ begin
     begin
       AStatus := FStatus[mIndex];
       AText := FTexts[mIndex];
+      if FOnce[mIndex] then
+      begin
+        FMethods[mIndex] := '';
+      end;
       Exit;
     end;
   end;
@@ -305,6 +403,13 @@ begin
   FPrefixes := FPrefixes + [APrefix];
   FStatus := FStatus + [AStatus];
   FTexts := FTexts + [AText];
+  FOnce := FOnce + [False];
+end;
+
+procedure TFakeMethodTransport.AnswerOnce(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
+begin
+  Answer(AMethod, APrefix, AStatus, AText);
+  FOnce[High(FOnce)] := True;
 end;
 
 function TFakeMethodTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
@@ -320,6 +425,133 @@ begin
   AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.None);
   Bodies := Bodies + [ABody];
   Result := Reply(AMethod, AUrl, AResponse.Status, AResponse.Text);
+end;
+
+{ TFakeJobs }
+
+constructor TFakeJobs.Create;
+begin
+  inherited Create;
+  FWaiting := TList<TProc>.Create;
+end;
+
+destructor TFakeJobs.Destroy;
+begin
+  FWaiting.Free;
+  inherited Destroy;
+end;
+
+function TFakeJobs.Run(const AWork, ADone: TProc): Boolean;
+begin
+  AWork();
+  if FDelayed then
+  begin
+    FWaiting.Add(ADone);
+  end
+  else
+  begin
+    ADone();
+  end;
+  Result := True;
+end;
+
+procedure TFakeJobs.Deliver(AIndex: Integer);
+begin
+  FWaiting[AIndex]();
+end;
+
+function TFakeJobs.Waiting: Integer;
+begin
+  Result := FWaiting.Count;
+end;
+
+{ TDeniedRights }
+
+constructor TDeniedRights.Create(const ADenied: TArray<TAtlasTrackerRight>);
+begin
+  inherited Create;
+  FDenied := ADenied;
+end;
+
+function TDeniedRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := Hint(AAsk, ARight) = '';
+end;
+
+function TDeniedRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+var
+  mRight: TAtlasTrackerRight;
+begin
+  Result := '';
+  for mRight in FDenied do
+  begin
+    if mRight = ARight then
+    begin
+      Result := GetEnumName(TypeInfo(TAtlasTrackerRight), Ord(ARight)) + '@' + AAsk.Project;
+    end;
+  end;
+end;
+
+procedure TDeniedRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  // Die Tests ändern Denied selbst.
+end;
+
+{ TFixedRights }
+
+constructor TFixedRights.Create(const ARights: TAtlasTrackerRights);
+begin
+  inherited Create;
+  FRights := ARights;
+end;
+
+function TFixedRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := TAtlasTrackerRightsPlan.Can(FRights, AAsk, ARight);
+end;
+
+function TFixedRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+begin
+  Result := TAtlasTrackerRightsPlan.Hint(FRights, AAsk, ARight);
+end;
+
+procedure TFixedRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  FReloaded := ATarget;
+end;
+
+{ TAskedRights }
+
+constructor TAskedRights.Create(ADenied: TAtlasTrackerRightSet);
+begin
+  inherited Create;
+  FDenied := ADenied;
+end;
+
+function TAskedRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := not (ARight in FDenied);
+end;
+
+function TAskedRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+begin
+  Result := '';
+  if not Can(AAsk, ARight) then
+  begin
+    Result := Trim(GetEnumName(TypeInfo(TAtlasTrackerRight), Ord(ARight)) + ' ' + AAsk.Key + ' ' + AAsk.Author);
+  end;
+end;
+
+procedure TAskedRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  // Die Tests ändern Denied selbst.
+end;
+
+function RightsWithout(AMissing: TAtlasTrackerRightSet): TAtlasTrackerRights;
+begin
+  Result := TAtlasTrackerRights.Unknown;
+  Result.Reported := AMissing;
+  Result.Projects := TArray<string>.Create('ATL');
 end;
 
 /// <summary>Datei aus Tests\Data\&lt;AFolder&gt;, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>

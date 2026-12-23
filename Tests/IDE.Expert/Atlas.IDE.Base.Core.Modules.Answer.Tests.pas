@@ -25,6 +25,9 @@ type
     /// Fehler ist die Klammer zu.</summary>
     [Test]
     procedure DeliverIsAnEntryOfTheModule;
+    /// <summary>Kommt eine Antwort trotz Abmeldung an, zählt sie als später Aufruf (#3926).</summary>
+    [Test]
+    procedure DeliverToWatchedModuleIsALateCall;
   end;
 
 implementation
@@ -32,6 +35,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.Contract.LateCalls,
+  Atlas.Plugin.Diagnostics.LateCalls,
   Atlas.Plugin.Diagnostics.ModuleLoad,
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.IDE.Base.Foundation.Modules,
@@ -264,6 +269,26 @@ begin
   finally
     TAtlasModuleTime.Enabled := False;
   end;
+end;
+
+procedure TModuleAnswerTests.DeliverToWatchedModuleIsALateCall;
+var
+  mAnswer: IAtlasModuleAnswer;
+  mDone: TProc<string>;
+  mModule: NativeUInt;
+  mCalls: TArray<TAtlasLateCall>;
+begin
+  mDone := HoldingCallback(TInterfacedObject.Create);
+  mModule := TAtlasCodeOwner.ModuleOf(mDone);
+  mAnswer := TAtlasModuleAnswer.Create(mDone);
+  TAtlasLateCalls.Watch(mModule);
+  try
+    Assert.IsTrue(mAnswer.Deliver('spät'));
+  finally
+    mCalls := TAtlasLateCalls.Unwatch(mModule);
+  end;
+  Assert.AreEqual(1, Integer(Length(mCalls)));
+  Assert.AreEqual(Ord(TAtlasLateCallKind.Answer), Ord(mCalls[0].Kind));
 end;
 
 initialization

@@ -58,6 +58,10 @@ const
   cMinIssuesNotifyMinutes = 2;
   cMaxIssuesNotifyMinutes = 1440;
   cDefaultIssuesNotifyMinutes = 10;
+  /// <summary>Grenzen und Vorgabe von issues.notify.historyDays (#3743); 0 = kein gespeicherter Verlauf.</summary>
+  cMinIssuesNotifyHistoryDays = 0;
+  cMaxIssuesNotifyHistoryDays = 365;
+  cDefaultIssuesNotifyHistoryDays = 30;
   /// <summary>Grenzen und Vorgabe von issues.aiSummary.minComments (#2462).</summary>
   cMinIssuesAiSummaryComments = 0;
   cMaxIssuesAiSummaryComments = 1000;
@@ -133,6 +137,14 @@ type
     /// <summary>Klappliste der Abfragen im Bereich „Meine Issues“ (#1262, issues.queryPicker); aus = keine
     /// Klappliste, es gilt die erste passende Abfrage.</summary>
     IssuesQueryPicker: Boolean;
+    /// <summary>issues.savedQueries (#2439): gespeicherte Suchen aus YouTrack in der Klappliste.</summary>
+    IssuesSavedQueries: Boolean;
+    /// <summary>issues.counts.queries (#2440): Trefferzahl hinter jeder Abfrage, vom Tracker gezählt.</summary>
+    IssuesCountsQueries: Boolean;
+    /// <summary>issues.counts.editor (#2440): Hinweis auf offene Issues hinter der unit-Zeile.</summary>
+    IssuesCountsEditor: Boolean;
+    /// <summary>issues.queryAssist (#2438): Vorschläge und Fehlerstellen beim Tippen von Abfragen.</summary>
+    IssuesQueryAssist: Boolean;
     /// <summary>Klappliste „Tracker-Projekt“ im Bereich „Meine Issues“ (#1927, issues.projectPicker); aus = keine
     /// Klappliste, das Tracker-Projekt folgt dem Delphi-Projekt wie vorher.</summary>
     IssuesProjectPicker: Boolean;
@@ -216,6 +228,9 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     IssuesPreview: Boolean;
+    /// <summary>issues.rights (#2437): Rechte im Tracker vorab lesen und Bedienelemente ohne Recht sperren; aus =
+    /// keine Abfrage, keine Sperre.</summary>
+    IssuesRights: Boolean;
     /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
     IssuesPreviewIssueLinks: Boolean;
     /// <summary>Kommentare in der Vorschau laden und zeigen (#1264, issues.preview.comments); aus = nicht abgefragt.
@@ -349,6 +364,9 @@ type
     /// <summary>Abstand der Abfrage in Minuten (#1271, issues.notify.intervalMinutes), MinIssuesNotifyMinutes bis
     /// MaxIssuesNotifyMinutes.</summary>
     IssuesNotifyIntervalMinutes: Integer;
+    /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
+    /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
+    IssuesNotifyHistoryDays: Integer;
     /// <summary>Beobachtete Issues (#1271, issues.notify.scope): IssuesNotifyAssigned, IssuesNotifyAssignedOrCreated
     /// (Vorgabe) oder IssuesNotifyWatched.</summary>
     IssuesNotifyScope: string;
@@ -370,6 +388,12 @@ type
     IssuesAttachMaxImageWidth: Integer;
     /// <summary>„Per Klick wählen“ holt das debuggte Programm nach vorn (issues.attach.raiseProgram).</summary>
     IssuesAttachRaiseProgram: Boolean;
+  private
+    /// <summary>Vorgaben für Meldungen, wieder geöffnete Issues, Prüfen und Anhänge.</summary>
+    procedure DefaultMessages;
+    /// <summary>Meldungen, wieder geöffnete Issues, Prüfen und Anhänge über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeMessages(const AIo: TAtlasSettingsExchange);
+  public
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginIssueWorkSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -490,6 +514,10 @@ begin
   Result.IssuesProjects := '[]';
   Result.IssuesQueries := '[]';
   Result.IssuesQueryPicker := True;
+  Result.IssuesSavedQueries := True;
+  Result.IssuesCountsQueries := True;
+  Result.IssuesCountsEditor := True;
+  Result.IssuesQueryAssist := True;
   Result.IssuesProjectPicker := True;
   Result.IssuesWelcomeProject := '';
   Result.IssuesAllProjects := True;
@@ -580,6 +608,10 @@ begin
   AIo.Text('IssuesProjects', IssuesProjects);
   AIo.Text('IssuesQueries', IssuesQueries);
   AIo.Flag('IssuesQueryPicker', IssuesQueryPicker);
+  AIo.Flag('IssuesSavedQueries', IssuesSavedQueries);
+  AIo.Flag('IssuesCountsQueries', IssuesCountsQueries);
+  AIo.Flag('IssuesCountsEditor', IssuesCountsEditor);
+  AIo.Flag('IssuesQueryAssist', IssuesQueryAssist);
   AIo.Flag('IssuesProjectPicker', IssuesProjectPicker);
   AIo.Text('IssuesWelcomeProject', IssuesWelcomeProject);
   AIo.Flag('IssuesAllProjects', IssuesAllProjects);
@@ -611,9 +643,38 @@ end;
 
 { TAtlasPluginIssueWorkSettings }
 
+procedure TAtlasPluginIssueWorkSettings.DefaultMessages;
+begin
+  IssuesNotify := False;
+  IssuesNotifyIntervalMinutes := cDefaultIssuesNotifyMinutes;
+  IssuesNotifyHistoryDays := cDefaultIssuesNotifyHistoryDays;
+  IssuesNotifyScope := cIssuesNotifyAssignedOrCreated;
+  IssuesReopened := True;
+  IssuesReviewBuild := True;
+  IssuesAttach := True;
+  IssuesAttachLogFiles := '';
+  IssuesAttachMaxImageWidth := cDefaultAttachImageWidth;
+  IssuesAttachRaiseProgram := True;
+end;
+
+procedure TAtlasPluginIssueWorkSettings.ExchangeMessages(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('IssuesNotify', IssuesNotify);
+  AIo.Number('IssuesNotifyIntervalMinutes', IssuesNotifyIntervalMinutes);
+  AIo.Number('IssuesNotifyHistoryDays', IssuesNotifyHistoryDays);
+  AIo.Text('IssuesNotifyScope', IssuesNotifyScope);
+  AIo.Flag('IssuesReopened', IssuesReopened);
+  AIo.Flag('IssuesReviewBuild', IssuesReviewBuild);
+  AIo.Flag('IssuesAttach', IssuesAttach);
+  AIo.Text('IssuesAttachLogFiles', IssuesAttachLogFiles);
+  AIo.Number('IssuesAttachMaxImageWidth', IssuesAttachMaxImageWidth);
+  AIo.Flag('IssuesAttachRaiseProgram', IssuesAttachRaiseProgram);
+end;
+
 class function TAtlasPluginIssueWorkSettings.Defaults: TAtlasPluginIssueWorkSettings;
 begin
   Result.IssuesPreview := True;
+  Result.IssuesRights := True;
   Result.IssuesPreviewIssueLinks := True;
   Result.IssuesPreviewComments := True;
   Result.IssuesCodeLinks := True;
@@ -660,15 +721,7 @@ begin
   Result.IssuesPreviewDevelopment := True;
   Result.IssuesAiSummary := True;
   Result.IssuesAiSummaryMinComments := cDefaultIssuesAiSummaryComments;
-  Result.IssuesNotify := False;
-  Result.IssuesNotifyIntervalMinutes := cDefaultIssuesNotifyMinutes;
-  Result.IssuesNotifyScope := cIssuesNotifyAssignedOrCreated;
-  Result.IssuesReopened := True;
-  Result.IssuesReviewBuild := True;
-  Result.IssuesAttach := True;
-  Result.IssuesAttachLogFiles := '';
-  Result.IssuesAttachMaxImageWidth := cDefaultAttachImageWidth;
-  Result.IssuesAttachRaiseProgram := True;
+  Result.DefaultMessages;
 end;
 
 procedure TAtlasPluginIssueWorkSettings.Normalize;
@@ -687,6 +740,8 @@ begin
   end;
   IssuesNotifyIntervalMinutes := EnsureRange(IssuesNotifyIntervalMinutes, cMinIssuesNotifyMinutes,
     cMaxIssuesNotifyMinutes);
+  IssuesNotifyHistoryDays := EnsureRange(IssuesNotifyHistoryDays, cMinIssuesNotifyHistoryDays,
+    cMaxIssuesNotifyHistoryDays);
   IssuesAiSummaryMinComments := EnsureRange(IssuesAiSummaryMinComments, cMinIssuesAiSummaryComments,
     cMaxIssuesAiSummaryComments);
   IssuesNotifyScope := NormalizedIssuesNotifyScope(IssuesNotifyScope);
@@ -702,6 +757,7 @@ end;
 procedure TAtlasPluginIssueWorkSettings.Exchange(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('IssuesPreview', IssuesPreview);
+  AIo.Flag('IssuesRights', IssuesRights);
   AIo.Flag('IssuesPreviewIssueLinks', IssuesPreviewIssueLinks);
   AIo.Flag('IssuesPreviewComments', IssuesPreviewComments);
   AIo.Flag('IssuesCodeLinks', IssuesCodeLinks);
@@ -748,15 +804,7 @@ begin
   AIo.Flag('IssuesPreviewDevelopment', IssuesPreviewDevelopment);
   AIo.Flag('IssuesAiSummary', IssuesAiSummary);
   AIo.Number('IssuesAiSummaryMinComments', IssuesAiSummaryMinComments);
-  AIo.Flag('IssuesNotify', IssuesNotify);
-  AIo.Number('IssuesNotifyIntervalMinutes', IssuesNotifyIntervalMinutes);
-  AIo.Text('IssuesNotifyScope', IssuesNotifyScope);
-  AIo.Flag('IssuesReopened', IssuesReopened);
-  AIo.Flag('IssuesReviewBuild', IssuesReviewBuild);
-  AIo.Flag('IssuesAttach', IssuesAttach);
-  AIo.Text('IssuesAttachLogFiles', IssuesAttachLogFiles);
-  AIo.Number('IssuesAttachMaxImageWidth', IssuesAttachMaxImageWidth);
-  AIo.Flag('IssuesAttachRaiseProgram', IssuesAttachRaiseProgram);
+  ExchangeMessages(AIo);
 end;
 
 end.

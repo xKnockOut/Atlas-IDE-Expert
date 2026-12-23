@@ -65,6 +65,8 @@ type
     /// </summary>
     Projects: TArray<string>;
     ProjectStates: TArray<string>;
+    /// <summary>Felder für die Version (YouTrack: Typ version); GitHub leer.</summary>
+    VersionFields: TArray<string>;
     /// <summary>Ergebnis der ersten fehlgeschlagenen Abfrage, sonst Ok.</summary>
     Outcome: TAtlasTrackerWriteResult;
   end;
@@ -559,6 +561,8 @@ begin
     AWriter.Values(ATarget, ATransport, TAtlasTrackerValueKind.Projects, '', cWriteTimeoutMs, Result.Projects);
     AWriter.Values(ATarget, ATransport, TAtlasTrackerValueKind.ProjectStates, Trim(AProject), cWriteTimeoutMs,
       Result.ProjectStates);
+    AWriter.Values(ATarget, ATransport, TAtlasTrackerValueKind.VersionFields, '', cWriteTimeoutMs,
+      Result.VersionFields);
   end;
 end;
 

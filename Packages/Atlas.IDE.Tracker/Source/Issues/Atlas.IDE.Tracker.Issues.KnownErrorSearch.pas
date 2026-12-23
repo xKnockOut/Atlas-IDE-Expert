@@ -13,6 +13,8 @@
 /// - Run: Öffnen im Fenster „Atlas-Issue“, Kommentar über den Schreibweg von
 ///   „Beginnen“ (issues.syncState), Wieder öffnen = Kommentar und Öffnen (den
 ///   Zustand setzt der Benutzer dort), Neues Issue über „Issue anlegen …“.
+/// - Ohne das Recht „Kommentieren“ (#2437) meldet Lookup CanComment = False, die
+///   Leiste zeigt den Knopf dann nicht; Wieder öffnen kommt ohne Kommentar aus.
 /// Ohne issues.debugKnownErrors antwortet Lookup mit Off. Hauptthread.
 /// Protokoll ohne Kennung, Titel oder Meldung.</remarks>
 unit Atlas.IDE.Tracker.Issues.KnownErrorSearch;
@@ -59,9 +61,11 @@ type
     /// <summary>Bekannte Fehler zu AKey mit den Abfragen AQueries im Hintergrund suchen.</summary>
     procedure Search(const AKey: string; const AQueries: TArray<string>; const AProvider: IAtlasTrackerProvider;
       const ATarget: TAtlasTrackerTarget);
-    /// <summary>Darf Atlas im Tracker kommentieren?</summary>
+    /// <summary>Kann Atlas im Tracker kommentieren (issues.syncState)?</summary>
     function CanComment(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): Boolean;
-    /// <summary>Bericht AReport als Kommentar an das Issue AKey schreiben.</summary>
+    /// <summary>Grund, warum der Benutzer AKey bei ATarget nicht kommentieren darf (#2437); '' = frei.</summary>
+    function CommentLock(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+    /// <summary>Bericht AReport als Kommentar an das Issue AKey schreiben; ohne Recht nur den Grund melden.</summary>
     procedure Comment(const AReport: TAtlasDebugExceptionReport; const AKey: string);
     /// <summary>Beschriftungen der Anzeige in der Sprache der Oberfläche.</summary>
     function Labels: TAtlasKnownErrorLabels;
@@ -89,7 +93,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Files,
@@ -114,21 +117,6 @@ begin
       Break;
     end;
     Result := Result + [mIssues];
-  end;
-end;
-
-/// <summary>Ergebnis an alle Ansichten (Debugger) melden.</summary>
-procedure NotifyViews;
-var
-  mItem: IInterface;
-  mView: IAtlasKnownErrorsView;
-begin
-  for mItem in TAtlasTrackerViews.Registered(IAtlasKnownErrorsView) do
-  begin
-    if Supports(mItem, IAtlasKnownErrorsView, mView) then
-    begin
-      mView.KnownErrorsChanged;
-    end;
   end;
 end;
 
@@ -213,7 +201,7 @@ begin
   end;
   FCache.Finished(AKey, AErrors);
   TAtlasGuard.Log(Format('Bekannte Fehler: %d Treffer', [Length(AErrors)])); // german-ok: Protokoll
-  NotifyViews;
+  TAtlasTrackerViews.KnownErrorsChanged;
 end;
 
 procedure TAtlasTrackerKnownErrors.Search(const AKey: string; const AQueries: TArray<string>;
@@ -245,6 +233,15 @@ begin
     FServices.Tracking.Sync.Enabled(AProvider, ATarget);
 end;
 
+function TAtlasTrackerKnownErrors.CommentLock(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+begin
+  Result := '';
+  if FServices <> nil then
+  begin
+    Result := TAtlasKnownErrorSearch.CommentLock(FServices.Rights.Link, ATarget, AKey);
+  end;
+end;
+
 function TAtlasTrackerKnownErrors.Lookup(const AReport: TAtlasDebugExceptionReport): TAtlasKnownErrorsResult;
 var
   mTarget: TAtlasTrackerTarget;
@@ -266,7 +263,6 @@ begin
   begin
     Exit;
   end;
-  Result.CanComment := CanComment(mProvider, mTarget);
   Result.CanCreate := (FNewIssue <> nil) and FNewIssue.BugsEnabled;
   mKey := LowerCase(mTarget.Provider + '|' + mTarget.Url + '|' + mTarget.Project) + '|' + mSignature.Key;
   Result.State := FCache.StateOf(mKey, Result.Errors);
@@ -275,6 +271,8 @@ begin
     Search(mKey, mQueries, mProvider, mTarget);
     Result.State := FCache.StateOf(mKey, Result.Errors);
   end;
+  Result.CanComment := CanComment(mProvider, mTarget) and
+    (CommentLock(mTarget, TAtlasKnownErrorSearch.BestKey(Result.Errors)) = '');
 end;
 
 function TAtlasTrackerKnownErrors.Labels: TAtlasKnownErrorLabels;
@@ -305,11 +303,18 @@ procedure TAtlasTrackerKnownErrors.Comment(const AReport: TAtlasDebugExceptionRe
 var
   mTarget: TAtlasTrackerTarget;
   mMessages: TAtlasMessageSink;
-  mKey: string;
+  mKey, mLock: string;
 begin
   mTarget := FContext.TargetOf(AReport.Project);
   mMessages := FContext.Messages;
   mKey := AKey;
+  // Die Rechte können seit dem Zeigen des Knopfs gewechselt haben.
+  mLock := CommentLock(mTarget, AKey);
+  if mLock <> '' then
+  begin
+    mMessages.Say(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.KnownErrorsCommentFailed, [mKey]) + ' (' + mLock + ')');
+    Exit;
+  end;
   FServices.Tracking.Sync.SendComment(FContext.ProviderOf(mTarget.Provider), mTarget, AKey,
     TAtlasKnownErrorSearch.CommentText(AReport, Labels, BranchOf(AReport.Project)),
     procedure(const AResult: TAtlasTrackerWriteResult)

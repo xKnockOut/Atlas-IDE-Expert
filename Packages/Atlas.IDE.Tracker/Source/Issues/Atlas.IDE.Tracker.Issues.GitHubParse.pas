@@ -12,6 +12,7 @@ interface
 
 uses
   System.SysUtils,
+  System.JSON,
   Atlas.IDE.Tracker.Issues.Contract;
 
 type
@@ -101,6 +102,9 @@ type
     class function ParseBody(const AJson: string; out AText: string): Boolean; static;
     /// <summary>sub_issues_summary und issue_dependencies_summary aus /issues/&lt;n&gt; (#1279).</summary>
     class function ParseLinkSummary(const AJson: string): TAtlasGitHubLinkSummary; static;
+    /// <summary>Offene Issues, von denen AIssue (Eintrag einer Liste) abhängt; -1 = unbekannt (ältere Server).
+    /// </summary>
+    class function BlockedBy(AIssue: TJSONObject): Integer; static;
     /// <summary>Liste von Issues (…/sub_issues, …/dependencies/…) als Verknüpfungen der Art AKind; AProject
     /// entscheidet, was im Fenster öffnet. False bei ungültigem JSON.</summary>
     class function ParseRelated(const AJson, AProject: string; AKind: TAtlasTrackerLinkKind;
@@ -135,7 +139,6 @@ uses
   System.Classes,
   System.DateUtils,
   System.Generics.Collections,
-  System.JSON,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Markdown,
   Atlas.IDE.Tracker.Issues.Naming,
@@ -212,6 +215,7 @@ begin
   AIssue.Assignee := TAtlasGitHubJson.AssigneesOf(mItem);
   AIssue.Labels := IssueLabelsOf(mItem.Values['labels'], TAtlasTrackerIssue.cMaxLabels);
   AIssue.Updated := TJsonRead.IsoTime(mItem, 'updated_at', True);
+  AIssue.Author := TAtlasGitHubJson.LoginOf(mItem.Values['user']);
 end;
 
 { TAtlasGitHubParse }
@@ -550,6 +554,7 @@ begin
   ADetails.State := DetailsStateOf(ARoot);
   ADetails.Created := TJsonRead.IsoTime(ARoot, 'created_at', True);
   ADetails.Updated := TJsonRead.IsoTime(ARoot, 'updated_at', True);
+  ADetails.Author := TAtlasGitHubJson.LoginOf(ARoot.Values['user']);
   ADetails.Labels := IssueLabelsOf(ARoot.Values['labels'], MaxInt);
   ADetails.Assignee := TAtlasGitHubJson.AssigneesOf(ARoot);
   ADetails.Sprint := NestedText(ARoot, 'milestone', 'title', TAtlasTrackerTextLimits.cName);
@@ -917,6 +922,12 @@ begin
   finally
     mValue.Free;
   end;
+end;
+
+class function TAtlasGitHubParse.BlockedBy(AIssue: TJSONObject): Integer;
+begin
+  // total_blocked_by zählte auch erledigte Blocker.
+  Result := SummaryCount(AIssue, 'issue_dependencies_summary', 'blocked_by');
 end;
 
 /// <summary>"owner/repo" eines Issues aus repository_url (…/repos/owner/repo); '' ohne.</summary>

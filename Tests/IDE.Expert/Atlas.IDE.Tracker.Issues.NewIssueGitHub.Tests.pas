@@ -204,10 +204,16 @@ var
   mFields: TArray<TAtlasGitHubIssueField>;
 begin
   Assert.IsTrue(TAtlasGitHubNewIssue.ParseMilestones('[{"number":3,"title":"v2.2.0"},{"number":0,"title":"x"},' +
-    '{"number":4,"title":""}]', mMilestones));
-  Assert.AreEqual(1, Integer(Length(mMilestones)));
+    '{"number":4,"title":""},{"number":5,"title":"v2.3.0","due_on":"2026-11-20T08:00:00Z","open_issues":4,' +
+    '"closed_issues":41,"html_url":"https://github.com/beispiel/atlas/milestone/5"}]', mMilestones));
+  Assert.AreEqual(2, Integer(Length(mMilestones)));
   Assert.AreEqual(3, mMilestones[0].Number);
   Assert.AreEqual('v2.2.0', mMilestones[0].Title);
+  Assert.AreEqual(Double(0), Double(mMilestones[0].DueOn), 0, 'ohne Datum');
+  Assert.AreEqual('2026-11-20 08:00', FormatDateTime('yyyy-mm-dd hh":"nn', mMilestones[1].DueOn), 'UTC');
+  Assert.AreEqual(4, mMilestones[1].OpenCount);
+  Assert.AreEqual(41, mMilestones[1].ClosedCount);
+  Assert.AreEqual('https://github.com/beispiel/atlas/milestone/5', mMilestones[1].Page);
   Assert.IsFalse(TAtlasGitHubNewIssue.ParseMilestones('{"message":"Not Found"}', mMilestones));
   Assert.IsTrue(TAtlasGitHubNewIssue.ParseIssueTypes('[{"name":"Bug","is_enabled":true},' +
     '{"name":"Alt","is_enabled":false},{"name":"Task"}]', mTypes));

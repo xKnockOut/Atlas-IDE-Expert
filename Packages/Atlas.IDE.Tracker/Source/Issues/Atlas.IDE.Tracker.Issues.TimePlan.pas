@@ -5,6 +5,7 @@
 /// - Welche Eingabe zählt (nur neue Eingaben, nur bei IDE vorn) und wann sie war.
 /// - Summe des aktuellen Issues aus Datei, ungeschriebener Uhr und Spannen, die noch nicht in der Datei sind.
 /// - Wann gespeichert, beim Wechsel angeboten und nach dem Beenden angeboten wird; wie viel Zeit mindestens.
+/// - Welches Recht das Buchen braucht und ob Atlas ohne es noch von selbst fragt (#2437).
 /// - Von Hand korrigierte Dauer („0“ ist erlaubt) und der Kommentar für GitHub.
 /// - Welches Issue Uhr und Statusfeld zählen: das aktuelle Issue eines Projekts mit dem Tracker des Projekts.</remarks>
 unit Atlas.IDE.Tracker.Issues.TimePlan;
@@ -13,6 +14,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.IDE.Tracker.Issues.Contract.Time;
 
@@ -65,12 +67,22 @@ type
     /// Kennung keins.</summary>
     class function IssueOf(AHasProject: Boolean; const ATarget: TAtlasTrackerTarget;
       const AKey: string): TAtlasTimeIssue; static;
+    /// <summary>Tracker von AIssue zum Buchen.</summary>
+    class function TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget; static;
+    /// <summary>Grund, warum das Buchen auf AIssue im Tracker gesperrt ist (#2437): Zeit buchen bzw. bei AMode =
+    /// Comment (GitHub) kommentieren; '' = erlaubt bzw. unbekannt.</summary>
+    class function BookLock(const ARights: IAtlasTrackerRights; const AIssue: TAtlasTimeIssue;
+      AMode: TAtlasTimeBookMode): string; static;
+    /// <summary>Den Buchungsdialog nach Wechsel bzw. Ende von selbst zeigen? Nicht, wenn ALock das Buchen sperrt; bei
+    /// AMode = Comment doch, dort lässt sich die Zeit auch nur lokal vermerken.</summary>
+    class function Suggests(AMode: TAtlasTimeBookMode; const ALock: string): Boolean; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Rights;
 
 class function TAtlasTimePlan.InputOf(AHasInput: Boolean; AInput, ALast: Cardinal;
   AIdeActive: Boolean): TAtlasTimeInput;
@@ -177,6 +189,30 @@ begin
   begin
     Result := TAtlasTimeIssue.Create(ATarget.Provider, ATarget.Url, ATarget.Project, AKey);
   end;
+end;
+
+class function TAtlasTimePlan.TargetOf(const AIssue: TAtlasTimeIssue): TAtlasTrackerTarget;
+begin
+  Result := TAtlasTrackerTarget.Create(AIssue.Provider, AIssue.Url, AIssue.Project, '');
+end;
+
+class function TAtlasTimePlan.BookLock(const ARights: IAtlasTrackerRights; const AIssue: TAtlasTimeIssue;
+  AMode: TAtlasTimeBookMode): string;
+var
+  mRight: TAtlasTrackerRight;
+begin
+  mRight := TAtlasTrackerRight.LogTime;
+  if AMode = TAtlasTimeBookMode.Comment then
+  begin
+    mRight := TAtlasTrackerRight.Comment;
+  end;
+  Result := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(TargetOf(AIssue), AIssue.Key, ''),
+    mRight);
+end;
+
+class function TAtlasTimePlan.Suggests(AMode: TAtlasTimeBookMode; const ALock: string): Boolean;
+begin
+  Result := (ALock = '') or (AMode = TAtlasTimeBookMode.Comment);
 end;
 
 end.

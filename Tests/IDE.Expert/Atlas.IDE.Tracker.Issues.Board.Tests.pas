@@ -450,6 +450,7 @@ begin
   mSnapshot.Swimlanes.OrphansAtTop := True;
   mSnapshot.Cards[0].Lane := 'Baehring, Marco';
   mSnapshot.Cards[0].LaneId := 'marco';
+  mSnapshot.Cards[0].Author := 'anna';
   Assert.IsTrue(TAtlasTrackerBoard.FromJson(TAtlasTrackerBoard.ToJson(mSnapshot), mBack));
   Assert.AreEqual('Zugewiesen an', mBack.Swimlanes.Fields[1]);
   Assert.AreEqual('Zugewiesen an', mBack.Swimlanes.Caption);
@@ -458,6 +459,7 @@ begin
   Assert.IsFalse(mBack.Swimlanes.HideOrphans);
   Assert.AreEqual('Baehring, Marco', mBack.Cards[0].Lane);
   Assert.AreEqual('marco', mBack.Cards[0].LaneId);
+  Assert.AreEqual('anna', mBack.Cards[0].Author);
   Assert.AreEqual<TAtlasBoardKind>(TAtlasBoardKind.Project, mBack.Kind);
   Assert.AreEqual('Roadmap', mBack.Board.Name);
   Assert.AreEqual(Integer(1), Integer(Length(mBack.Boards)));
@@ -634,6 +636,8 @@ begin
   Assert.AreEqual('In Arbeit', mSnapshot.Cards[0].State);
   Assert.AreEqual(1, mSnapshot.CardColumn(0));
   Assert.AreEqual('marco', mSnapshot.Cards[0].Logins[0]);
+  Assert.AreEqual('anna', mSnapshot.Cards[0].Author, 'Verfasser für die Rechte (#2437)');
+  Assert.AreEqual('anna', mSnapshot.Cards[0].Issue.Author);
   Assert.AreEqual('MB', TAtlasBoardCards.Initials(mSnapshot.Cards[0].Assignee));
   Assert.AreEqual('#e30000', mSnapshot.Cards[0].PriorityColor);
   Assert.AreEqual('2/3', mSnapshot.Cards[0].Checklist.Text);
@@ -1111,6 +1115,7 @@ begin
   Assert.AreEqual('xKnockOut', mSnapshot.Me, 'aus viewer, ohne /user');
   Assert.AreEqual('xKnockOut', mSnapshot.Cards[0].Logins[0]);
   Assert.IsFalse(mSnapshot.ProjectsDenied, 'Projekte gelesen, nur keines da');
+  Assert.AreEqual('anna', mSnapshot.Cards[0].Author, 'Verfasser für die Rechte (#2437)');
 end;
 
 procedure TAtlasGitHubBoardTests.TrackerOffersBoards;

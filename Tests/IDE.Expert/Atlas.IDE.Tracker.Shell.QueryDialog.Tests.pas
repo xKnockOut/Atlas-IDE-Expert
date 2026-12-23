@@ -26,14 +26,30 @@ type
     procedure TestShowsResult;
     [Test]
     procedure ResultTextPerOutcome;
+    /// <summary>Beim Tippen fragt das Feld Abfrage den Tracker der gewählten Verbindung (#2438).</summary>
+    [Test]
+    procedure TypingAsksTheChosenConnection;
+    /// <summary>Ein übernommener Vorschlag steht in der Abfrage und gibt OK frei.</summary>
+    [Test]
+    procedure AcceptedSuggestionReachesTheQuery;
+    /// <summary>Andere Verbindung, anderes Projekt: Was der vorige Tracker nicht verstand, gilt nicht mehr.</summary>
+    [Test]
+    procedure OtherTrackerForgetsTheErrors;
+    /// <summary>Ohne Hilfe ist das Feld ein gewöhnliches Eingabefeld.</summary>
+    [Test]
+    procedure WithoutAssistNothingIsAsked;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
   Atlas.IDE.Tracker.Issues.QueryTest,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Shell.Texts,
@@ -59,7 +75,7 @@ var
   mQuery: TAtlasTrackerQuery;
 begin
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('Sprint', 's', 'Firma', 'ATL'),
-    Connections, TArray<string>.Create('Standard'), nil);
+    Connections, TArray<string>.Create('Standard'), nil, nil);
   try
     // Wie in der IDE mit Fenster: Die Klapplisten füllen sich erst dann.
     mDialog.HandleNeeded;
@@ -88,7 +104,7 @@ begin
   end;
   // Verbindung, die es nicht mehr gibt, bleibt erhalten.
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'a', 'Alt', ''), Connections,
-    nil, nil);
+    nil, nil, nil);
   try
     Assert.AreEqual(3, mDialog.View.Connection.Choice);
     Assert.AreEqual('Alt', mDialog.Query.Connection);
@@ -103,7 +119,7 @@ var
   mTemplate: TAtlasTrackerTemplate;
 begin
   mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'a', 'Firma', ''),
-    Connections, nil, nil);
+    Connections, nil, nil, nil);
   try
     mDialog.HandleNeeded;
     // YouTrack mit erkannter deutscher Oberfläche: nur die deutschen Vorlagen.
@@ -159,7 +175,7 @@ begin
       mAnswer.ElapsedMs := 120;
       mAnswer.SuggestedQuery := 'assignee: meine #Ungelöst';
       ADone(mAnswer);
-    end);
+    end, nil);
   try
     mDialog.HandleNeeded;
     Assert.IsTrue(mDialog.View.Test.Enabled);
@@ -223,6 +239,106 @@ begin
     TAtlasTrackerQueryDialog.ResultText(mResult, 'Firma'));
   mResult := Default(TAtlasTrackerQueryTestResult);
   mText := '';
+end;
+
+procedure TAtlasTrackerQueryDialogTests.TypingAsksTheChosenConnection;
+var
+  mDialog: TAtlasTrackerQueryDialog;
+  mFake: TFakeQueryAssist;
+  mAssist: IAtlasQueryAssist;
+  mEdit: TAtlasQueryEdit;
+begin
+  mFake := TFakeQueryAssist.Create;
+  mAssist := mFake;
+  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Of', '', 'ATL'),
+    Connections, nil, nil, mAssist);
+  try
+    mDialog.HandleNeeded;
+    mEdit := mDialog.View.Query as TAtlasQueryEdit;
+    mEdit.RequestDelay := 0;
+    Assert.AreEqual('', mFake.Questions, 'Öffnen fragt nicht');
+    mEdit.Check;
+    Assert.AreEqual(TAtlasTrackerTarget.cYouTrack, mFake.LastTarget.Provider, '„(alle)“: erste Verbindung');
+    Assert.AreEqual('ATL', mFake.LastTarget.Project);
+    Assert.AreEqual('de', mFake.LastTarget.Language, 'Sprache der Verbindung');
+    mDialog.SelectConnection(2);
+    mEdit.Check;
+    Assert.AreEqual(TAtlasTrackerTarget.cGitHub, mFake.LastTarget.Provider);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerQueryDialogTests.AcceptedSuggestionReachesTheQuery;
+var
+  mDialog: TAtlasTrackerQueryDialog;
+  mFake: TFakeQueryAssist;
+  mAssist: IAtlasQueryAssist;
+  mEdit: TAtlasQueryEdit;
+  mList: TListBox;
+begin
+  mFake := TFakeQueryAssist.Create;
+  mAssist := mFake;
+  mFake.Options := ['Offen'];
+  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Of', 'Firma', ''),
+    Connections, nil, nil, mAssist);
+  try
+    mDialog.HandleNeeded;
+    mEdit := mDialog.View.Query as TAtlasQueryEdit;
+    mEdit.HandleNeeded;
+    mEdit.RequestDelay := 0;
+    mEdit.SelStart := Length(mEdit.Text);
+    mEdit.Check;
+    Assert.IsTrue(mEdit.ListShown);
+    mList := mDialog.Controls[mDialog.ControlCount - 1] as TListBox;
+    mList.OnClick(mList);
+    Assert.AreEqual('Status: Offen', mDialog.Query.Query);
+    Assert.IsTrue(mDialog.View.Ok.Enabled);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerQueryDialogTests.OtherTrackerForgetsTheErrors;
+var
+  mDialog: TAtlasTrackerQueryDialog;
+  mFake: TFakeQueryAssist;
+  mAssist: IAtlasQueryAssist;
+  mEdit: TAtlasQueryEdit;
+begin
+  mFake := TFakeQueryAssist.Create;
+  mAssist := mFake;
+  mFake.Unknown := ['Offn'];
+  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Offn', 'Firma', ''),
+    Connections, nil, nil, mAssist);
+  try
+    mDialog.HandleNeeded;
+    mEdit := mDialog.View.Query as TAtlasQueryEdit;
+    mEdit.RequestDelay := 0;
+    mEdit.Check;
+    Assert.AreEqual(1, Integer(Length(mEdit.Errors)));
+    mDialog.SelectConnection(2);
+    Assert.AreEqual(0, Integer(Length(mEdit.Errors)), 'andere Verbindung');
+    mEdit.Check;
+    Assert.AreEqual(1, Integer(Length(mEdit.Errors)));
+    mDialog.View.Project.Text := 'a/b';
+    Assert.AreEqual(0, Integer(Length(mEdit.Errors)), 'anderes Projekt');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerQueryDialogTests.WithoutAssistNothingIsAsked;
+var
+  mDialog: TAtlasTrackerQueryDialog;
+begin
+  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Of', 'Firma', ''),
+    Connections, nil, nil, nil);
+  try
+    Assert.IsNull((mDialog.View.Query as TAtlasQueryEdit).Assist);
+  finally
+    mDialog.Free;
+  end;
 end;
 
 initialization

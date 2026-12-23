@@ -143,7 +143,7 @@ end;
 
 procedure TBugCheckTests.CompleteGermanReportHasNoFindings;
 begin
-  Assert.AreEqual(0, Length(CheckOf(GermanReport)));
+  Assert.AreEqual(0, Integer(Length(CheckOf(GermanReport))));
 end;
 
 procedure TBugCheckTests.CompleteEnglishReportHasNoFindings;
@@ -153,7 +153,7 @@ begin
   mText := 'Crash on save. Version: 2.5.1' + cLf + cLf + '**Steps to reproduce**' + cLf + '1. Open' + cLf +
     '2) Save as' + cLf + cLf + 'Expected behavior: a dialog' + cLf + cLf + '### Actual behaviour' + cLf + '```text' +
     cLf + 'EAccessViolation in TMain.Save' + cLf + '```' + cLf;
-  Assert.AreEqual(0, Length(CheckOf(mText)));
+  Assert.AreEqual(0, Integer(Length(CheckOf(mText))));
 end;
 
 procedure TBugCheckTests.MissingVersionIsReported;
@@ -161,7 +161,7 @@ var
   mFindings: TArray<TBugCheckFinding>;
 begin
   mFindings := CheckOf(StringReplace(GermanReport, 'Atlas 2.6.0, Delphi 12', 'Seit gestern', []));
-  Assert.AreEqual(1, Length(mFindings));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.IsTrue(mFindings[0].Kind = TBugCheckKind.MissingVersion);
   Assert.AreEqual(0, mFindings[0].Line);
 end;
@@ -206,7 +206,7 @@ var
 begin
   mFindings := CheckOf(StringReplace(GermanReport, '1. Projekt', '- Projekt', []).Replace('2. Speichern',
     '- Speichern'));
-  Assert.AreEqual(1, Length(mFindings));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.IsTrue(mFindings[0].Kind = TBugCheckKind.UnnumberedSteps);
   Assert.AreEqual(5, mFindings[0].Line);
 end;
@@ -233,7 +233,7 @@ begin
   mInput.Frames := [mFrame];
   mInput.AtlasVersion := '2.6.0';
   mFindings := TBugChecks.Check(TIssueDrafts.Build(mInput).Markdown, nil, nil);
-  Assert.AreEqual(3, Length(mFindings));
+  Assert.AreEqual(3, Integer(Length(mFindings)));
   Assert.IsTrue(mFindings[0].Kind = TBugCheckKind.MissingSteps);
   Assert.IsTrue(mFindings[0].Line > 0, 'Zeile der leeren Überschrift');
   Assert.IsTrue(mFindings[1].Kind = TBugCheckKind.MissingExpected);
@@ -246,7 +246,7 @@ var
 begin
   mFindings := CheckOf(StringReplace(GermanReport, 'Dialog erscheint', '_No response_', []).Replace(
     'Zugriffsverletzung', '<!--' + cLf + 'Was ist passiert?' + cLf + '-->'));
-  Assert.AreEqual(2, Length(mFindings));
+  Assert.AreEqual(2, Integer(Length(mFindings)));
   Assert.IsTrue(mFindings[0].Kind = TBugCheckKind.MissingExpected);
   Assert.IsTrue(mFindings[1].Kind = TBugCheckKind.MissingActual);
 end;
