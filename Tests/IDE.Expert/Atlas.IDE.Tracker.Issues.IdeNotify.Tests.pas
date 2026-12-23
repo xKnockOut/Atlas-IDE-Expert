@@ -21,6 +21,10 @@ uses
   Atlas.Core.Tracker.TestSupport;
 
 type
+  /// <summary>Beantwortet eine Abfrage: sieht APoll und kann ihren Stand setzen; True = gelungen. Läuft im
+  /// Hintergrund.</summary>
+  TNotifyAnswer = reference to function(var APoll: TAtlasTrackerPoll): Boolean;
+
   /// <summary>Einblendung, die ihre Titel merkt.</summary>
   TNotifyView = class(TInterfacedObject, IAtlasNoticeView)
   public
@@ -66,6 +70,8 @@ type
     FOpened: TArray<string>;
     /// <summary>Kommentar, an dem zuletzt geöffnet wurde (UTC).</summary>
     FAnchor: TDateTime;
+    /// <summary>Beantwortet die Abfragen; nil = gelungen, ohne eigenen Stand.</summary>
+    FAnswer: TNotifyAnswer;
     /// <summary>issues.notify an, Verlauf ADays Tage.</summary>
     procedure Configure(ADays: Integer);
     /// <summary>Meldungen neu anlegen und starten, wie beim Start der IDE.</summary>
@@ -122,6 +128,10 @@ type
     /// ihn, die Erkennung „wieder geöffnet“ sieht trotzdem die ganze Meldung.</summary>
     [Test]
     procedure ReopenedElsewhereLeavesComment;
+    /// <summary>Eine Erwähnung (#2461) steht als eigener Eintrag mit ihrem Text neben den Kommentaren des Issues und
+    /// öffnet genau dort, auch nach einem Neustart und obwohl ein älterer Kommentar ungesehen ist.</summary>
+    [Test]
+    procedure MentionOpensExactly;
     /// <summary>Eine geänderte Aufbewahrung wirkt mit Refresh.</summary>
     [Test]
     procedure RefreshAppliesDays;
@@ -131,6 +141,22 @@ type
     /// <summary>Nach Stop ist der Verlauf aus der Zentrale.</summary>
     [Test]
     procedure StopTakesHistoryOut;
+    /// <summary>Der Stand der Erwähnungen (#2461) geht von Abfrage zu Abfrage, auch über einen Neustart; dieselbe
+    /// Erwähnung meldet sich nur einmal.</summary>
+    [Test]
+    procedure MentionStandSurvives;
+    /// <summary>Lehnt der Tracker die Erwähnungen dauerhaft ab, steht auch nach einer gescheiterten Abfrage der neue
+    /// Stand in der Datei.</summary>
+    [Test]
+    procedure RejectionIsSaved;
+    /// <summary>Anderer Zugang (#2461): Der Anmeldename wird neu gefragt, die laufende Abfrage des alten zählt nicht,
+    /// und die Punkte gehen, sobald sich ein anderer Benutzer zeigt; der Verlauf bleibt.</summary>
+    [Test]
+    procedure OtherAccessForgetsTheUser;
+    /// <summary>„Meine Issues“ nennt den Anmeldenamen (#2645): Gefragt vor dem Wechsel des Zugangs, zählt er nicht.
+    /// </summary>
+    [Test]
+    procedure LoginAskedWithOldAccessIsIgnored;
   end;
 
 implementation
@@ -166,9 +192,11 @@ type
   private
     /// <summary>Was Changes meldet.</summary>
     FItems: TArray<TAtlasTrackerChange>;
+    /// <summary>Beantwortet die Abfrage; nil = gelungen.</summary>
+    FAnswer: TNotifyAnswer;
   public
-    /// <summary>Tracker, der AItems meldet.</summary>
-    constructor Create(const AItems: TArray<TAtlasTrackerChange>);
+    /// <summary>Tracker, der AItems meldet; AAnswer sieht die Abfrage.</summary>
+    constructor Create(const AItems: TArray<TAtlasTrackerChange>; const AAnswer: TNotifyAnswer);
     /// <summary>Meldet die festen Änderungen.</summary>
     function Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       var APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
@@ -196,10 +224,11 @@ type
 
 { TNotifyTracker }
 
-constructor TNotifyTracker.Create(const AItems: TArray<TAtlasTrackerChange>);
+constructor TNotifyTracker.Create(const AItems: TArray<TAtlasTrackerChange>; const AAnswer: TNotifyAnswer);
 begin
   inherited Create;
   FItems := AItems;
+  FAnswer := AAnswer;
 end;
 
 function TNotifyTracker.Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -208,7 +237,11 @@ function TNotifyTracker.Changes(const ATarget: TAtlasTrackerTarget; const ATrans
 begin
   AChanges := FItems;
   AError := TAtlasCiFetchError.None;
-  Result := True;
+  Result := not Assigned(FAnswer) or FAnswer(APoll);
+  if not Result then
+  begin
+    AError := TAtlasCiFetchError.Server;
+  end;
 end;
 
 { TNotifyHost }
@@ -311,6 +344,7 @@ begin
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
   FChanges := nil;
+  FAnswer := nil;
   FOpened := nil;
   FReopened := '';
   TTestTempFolder.Remove(FFolder);
@@ -344,7 +378,7 @@ begin
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
-      Result := TNotifyTracker.Create(FChanges);
+      Result := TNotifyTracker.Create(FChanges, FAnswer);
     end;
   Result.Transport :=
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
@@ -623,6 +657,36 @@ begin
   Assert.IsTrue(FView.Shown[0].Contains('Kommentar 1'), 'Einblendung mit Grund: ' + FView.Shown[0]);
 end;
 
+procedure TAtlasIdeIssueNotifyTests.MentionOpensExactly;
+var
+  mOld, mMention: TAtlasTrackerChange;
+begin
+  FReopened := '#1';
+  mOld := CommentOn(1, 40);
+  mMention := CommentOn(2, 20);
+  mMention.Mention := True;
+  // Bearbeiteter Kommentar: entstanden vor der Änderung.
+  mMention.Anchor := IncMinute(mMention.Time, -5);
+  FChanges := [mOld, mMention];
+  Poll;
+
+  Assert.AreEqual(2, Integer(Length(Items)));
+  Assert.AreEqual(1, FAsked, 'eine Erwähnung ist nie „wieder geöffnet“');
+  Assert.IsTrue(Items[0].Text.Contains('Kommentar 2'));
+  Assert.AreEqual(Items[0].Title + '|„Kommentar 2“', FView.Shown[0]);
+  Assert.IsFalse(Items[1].Text.Contains('Kommentar 2'), 'nicht zweimal');
+  Assert.IsTrue(FCenter.RunAction(Items[0].Id, 0));
+  Assert.AreEqual(Double(mMention.Anchor), Double(FAnchor), 1E-7);
+
+  // Noch einmal gemeldet kommt nichts dazu.
+  FAnchor := 0;
+  Restart;
+  Poll;
+  Assert.AreEqual(2, Integer(Length(Items)));
+  Assert.IsTrue(FCenter.RunAction(Items[0].Id, 0));
+  Assert.AreEqual(Double(mMention.Anchor), Double(FAnchor), 1E-7, 'nach dem Neustart');
+end;
+
 procedure TAtlasIdeIssueNotifyTests.RefreshAppliesDays;
 begin
   Comment(1);
@@ -657,6 +721,137 @@ begin
   Assert.AreEqual(0, Integer(Length(Items)));
   Restart;
   Assert.AreEqual(1, Integer(Length(Items)));
+end;
+
+procedure TAtlasIdeIssueNotifyTests.MentionStandSurvives;
+var
+  mAsked: TDateTime;
+  mStand: TDateTime;
+  mMention, mOther: TAtlasTrackerChange;
+begin
+  mAsked := 0;
+  mStand := IncMinute(TTimeZone.Local.ToUniversalTime(Now), -60);
+  FAnswer :=
+    function(var APoll: TAtlasTrackerPoll): Boolean
+    begin
+      mAsked := APoll.MentionSince;
+      APoll.MentionLatest := mStand;
+      Result := True;
+    end;
+  Configure(0);
+  Restart;
+  mMention := CommentOn(1, 20);
+  mMention.Mention := True;
+  mMention.Anchor := mMention.Time;
+  FChanges := [mMention, CommentOn(2, 10)];
+  Poll;
+  Assert.IsTrue(mAsked > mMention.Time, 'neue Verbindung: ab jetzt');
+  Assert.AreEqual(1, Dots);
+  FNotify.Seen(Repository(cFirst), '#1');
+  // Die Erwähnung kam aus den geänderten Issues; jetzt nennt sie auch die andere Abfrage.
+  Restart;
+  mOther := CommentOn(3, 5);
+  mOther.Key := '#2';
+  FChanges := [mMention, mOther];
+  Poll;
+  Assert.AreEqual(Double(mStand), Double(mAsked), 1E-7);
+  Assert.AreEqual('#2', string.Join(',', FNotify.Unseen(Repository(cFirst))), 'gesehen bleibt gesehen');
+end;
+
+procedure TAtlasIdeIssueNotifyTests.RejectionIsSaved;
+const
+  cTimeoutMs = 10000;
+  cStepMs = 10;
+var
+  mWaited: Integer;
+  mStart: TDateTime;
+begin
+  mStart := IncMilliSecond(TTimeZone.Local.ToUniversalTime(Now), -2);
+  FAnswer :=
+    function(var APoll: TAtlasTrackerPoll): Boolean
+    begin
+      APoll.Me := 'marco';
+      APoll.Scope := [TAtlasTrackerNotifyPart.Mentioned];
+      APoll.MentionStatus := TAtlasHttpStatus.cForbidden;
+      Result := False;
+    end;
+  FNotify.PollNow;
+  mWaited := 0;
+  while (Length(Items) = 0) and (mWaited < cTimeoutMs) do
+  begin
+    CheckSynchronize(cStepMs);
+    Inc(mWaited, cStepMs);
+  end;
+  Assert.AreEqual(1, Integer(Length(Items)), 'Fehler gemeldet');
+  Assert.IsTrue(TAtlasTrackerNotify.Load(FFolder).Connections[0].MentionsSince >= mStart);
+end;
+
+procedure TAtlasIdeIssueNotifyTests.OtherAccessForgetsTheUser;
+const
+  cWaitMs = 500;
+  cStepMs = 10;
+var
+  mAsked, mMe: string;
+  mWaited, mUpdates: Integer;
+begin
+  mMe := 'marco';
+  mAsked := '?';
+  FAnswer :=
+    function(var APoll: TAtlasTrackerPoll): Boolean
+    begin
+      mAsked := APoll.Me;
+      APoll.Me := mMe;
+      Result := True;
+    end;
+  Restart;
+  Comment(1);
+  Poll;
+  Assert.AreEqual(1, Dots);
+  Assert.AreEqual('marco', FNotify.LoginOf(Repository(cFirst)));
+
+  // Eine Abfrage läuft noch, während der Zugang wechselt.
+  mUpdates := FUpdates;
+  FNotify.AccessChanged;
+  FNotify.PollNow;
+  FNotify.AccessChanged;
+  mWaited := 0;
+  while mWaited < cWaitMs do
+  begin
+    CheckSynchronize(cStepMs);
+    Inc(mWaited, cStepMs);
+  end;
+  Assert.AreEqual(mUpdates, FUpdates, 'zählt nicht mehr');
+  Assert.AreEqual('', FNotify.LoginOf(Repository(cFirst)));
+  Assert.AreEqual('marco', TAtlasTrackerNotify.Load(FFolder).Connections[0].FormerMe, 'auch nach einem Neustart');
+  Assert.AreEqual(1, Dots, 'noch unbekannt, wer es ist');
+
+  mMe := 'anna';
+  FNotify.PollNow;
+  mWaited := 0;
+  while (Dots > 0) and (mWaited < cWaitMs * 10) do
+  begin
+    CheckSynchronize(cStepMs);
+    Inc(mWaited, cStepMs);
+  end;
+  Assert.AreEqual('', mAsked, 'neu gefragt');
+  Assert.AreEqual(0, Dots);
+  Assert.AreEqual('anna', FNotify.LoginOf(Repository(cFirst)));
+  Assert.AreEqual(1, Integer(Length(Items)), 'der Verlauf bleibt');
+end;
+
+procedure TAtlasIdeIssueNotifyTests.LoginAskedWithOldAccessIsIgnored;
+var
+  mAccess: Integer;
+begin
+  mAccess := FNotify.Access;
+  FNotify.KeepLogin(Repository(cFirst), 'marco', mAccess);
+  Assert.AreEqual('marco', FNotify.LoginOf(Repository(cFirst)));
+  FNotify.AccessChanged;
+  FNotify.KeepLogin(Repository(cFirst), 'marco', mAccess);
+  Assert.AreEqual('', FNotify.LoginOf(Repository(cFirst)), 'gefragt mit dem alten Zugang');
+  FNotify.KeepLogin(Repository(cFirst), 'anna', FNotify.Access);
+  Assert.AreEqual('anna', FNotify.LoginOf(Repository(cFirst)));
+  Assert.AreEqual('', TAtlasTrackerNotify.Load(FFolder).Connections[0].FormerMe);
 end;
 
 initialization

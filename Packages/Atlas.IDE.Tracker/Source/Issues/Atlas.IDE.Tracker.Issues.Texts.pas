@@ -82,7 +82,8 @@ type
     TrackerPartState, TrackerPartAssigned, TrackerPartHandedOver, TrackerPartComment, TrackerPartTransition,
     TrackerPartTransitionTo, TrackerPartTime, TrackerPartFields, TrackerPartSprint, StatusStateHint,
     StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd, WelcomeIssuesLocalChanges,
-    PaletteStateGroup, PaletteStateStatus, TrackerStartPartial);
+    PaletteStateGroup, PaletteStateStatus, TrackerStartPartial,
+    TrackerWriteGroupMissing, TrackerWriteCommentStands);
 
   TAtlasWorkflowMessages = class
   public
@@ -92,8 +93,11 @@ type
     class function English: Boolean; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasWorkflowMessageId; const AArgs: array of const): string; static;
-    /// <summary>Grund eines Fehlers beim Schreiben von AKey mit dem Text des Trackers; '' bei Erfolg.</summary>
+    /// <summary>Grund eines Fehlers beim Schreiben von AKey mit dem Text des Trackers; '' bei Erfolg. Steht der
+    /// Kommentar schon (#2436), sagt das der Anfang.</summary>
     class function WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string; static;
+    /// <summary>Wie WriteError, aber ohne den schon geschriebenen Kommentar zu nennen.</summary>
+    class function WriteReason(const AKey: string; const AResult: TAtlasTrackerWriteResult): string; static;
     /// <summary>Was geschrieben wurde, z. B. „Zustand „Erledigt“, an anna übergeben, Kommentar“.</summary>
     class function SummaryText(const AChange: TAtlasTrackerWrite): string; overload; static;
     /// <summary>Wie oben; nach einem Übergang mit dem danach gelesenen Zustand ANewState („Übergang „Beginnen“
@@ -117,7 +121,8 @@ type
   end;
 
   TAtlasMyIssuesMessageId = (IssueNotifyComment, IssueNotifyComments, IssueNotifyAssignedMe,
-    IssueNotifyAssignedOther, IssueNotifyState, IssueNotifyChanged, IssueNotifyStateOpen, IssueNotifyStateClosed,
+    IssueNotifyAssignedOther, IssueNotifyState, IssueNotifyChanged, IssueNotifyMention,
+    IssueNotifyMentionPlain, IssueNotifyStateOpen, IssueNotifyStateClosed,
     IssueNotifyMore, IssueNotifyErrorToken, IssueNotifyErrorNetwork, IssueNotifyErrorOther, IssueNotifyErrorText,
     IssueNotifyErrorQuery, IssueNotifyErrorUnreadable, IssueNotifyErrorStatus, IssueNotifyErrorReason,
     TrackerLoginNoTracker, WelcomeIssuesFilterOpen, WelcomeIssuesFilterDone, WelcomeIssuesFilterVersion,
@@ -133,7 +138,7 @@ type
     IssuesProjectTogether, IssuesQueryTaken, IssuesQueryKnown,
     WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
     WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
-    WelcomeIssuesFollowFailed, IssueNotifyQuote, WelcomeIssuesRowGone);
+    WelcomeIssuesFollowFailed, WelcomeIssuesStarred, WelcomeIssuesUnstarred, IssueNotifyQuote, WelcomeIssuesRowGone);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -679,7 +684,9 @@ const
      'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.',
      'Aktuelles Issue',
      'Enter führt den Übergang aus',
-     'Atlas: %s im Tracker nur teilweise nachgeführt. %s'),
+     'Atlas: %s im Tracker nur teilweise nachgeführt. %s',
+     'Die Gruppe „%s“ gibt es im Tracker nicht, oder du darfst sie nicht sehen. Nichts geschrieben.',
+     'Der Kommentar steht schon, der Rest nicht. %s'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -717,7 +724,9 @@ const
      'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.',
      'Current issue',
      'Enter runs the transition',
-     'Atlas: %s only partly updated in the tracker. %s'));
+     'Atlas: %s only partly updated in the tracker. %s',
+     'The group “%s” does not exist in the tracker, or you may not see it. Nothing was written.',
+     'The comment is saved, the rest is not. %s'));
 
 { TAtlasWorkflowMessages }
 
@@ -738,11 +747,24 @@ end;
 
 class function TAtlasWorkflowMessages.WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
 begin
+  Result := WriteReason(AKey, AResult);
+  if AResult.CommentWritten then
+  begin
+    Result := Fmt(TAtlasWorkflowMessageId.TrackerWriteCommentStands, [Result]);
+  end;
+end;
+
+class function TAtlasWorkflowMessages.WriteReason(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
+begin
   // Zustand ohne Option im Statusfeld des Projekts (#2134): der Grund statt „ungültige Antwort“.
   if AResult.Project.MissingOption <> '' then
   begin
     Exit(Fmt(TAtlasWorkflowMessageId.ProjectMissingOption, [AKey, AResult.Project.Project,
       AResult.Project.MissingOption]));
+  end;
+  if AResult.MissingGroup <> '' then
+  begin
+    Exit(Fmt(TAtlasWorkflowMessageId.TrackerWriteGroupMissing, [AResult.MissingGroup]));
   end;
   case AResult.Error of
     TAtlasCiFetchError.None:
@@ -785,6 +807,8 @@ const
      'zugewiesen an %s',
      'Zustand → %s',
      'geändert',
+     '%s hat dich erwähnt',
+     'du wurdest erwähnt',
      'offen',
      'geschlossen',
      '%d weitere Issues geändert',
@@ -847,6 +871,8 @@ const
      'Weitere Arbeitskopie %s: lokale Änderungen, nicht umgeschaltet.',
      'Weitere Arbeitskopie %s: keine Arbeitskopie gefunden.',
      'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).',
+     '%s wird jetzt beobachtet.',
+     '%s wird nicht mehr beobachtet.',
      '„%s“',
      'Meine Issues: Die Liste ist inzwischen neu, %s ist darin nicht eindeutig zu finden. Bitte in der neuen Liste '
        + 'wählen.'),
@@ -856,6 +882,8 @@ const
      'assigned to %s',
      'state → %s',
      'changed',
+     '%s mentioned you',
+     'you were mentioned',
      'open',
      'closed',
      '%d more issues changed',
@@ -918,6 +946,8 @@ const
      'Further working copy %s: local changes, not switched.',
      'Further working copy %s: no working copy found.',
      'Further working copy %s: branch %s not created (%s).',
+     'Watching %s.',
+     'No longer watching %s.',
      '“%s”',
      'My issues: the list has changed in the meantime and no longer identifies %s clearly. Please choose it in the new '
        + 'list.'));
@@ -1511,6 +1541,11 @@ begin
   if AProgress.CommentDone and APlan.CommentPart.HasWork then
   begin
     mParts := mParts + [TAtlasWorkflowMessages.SummaryText(APlan.CommentPart)];
+  end
+  else if AProgress.CommentWritten then
+  begin
+    // Die Übergabe desselben Schritts scheiterte (#2436).
+    mParts := mParts + [TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerPartComment)];
   end;
   if AProgress.Fallback then
   begin

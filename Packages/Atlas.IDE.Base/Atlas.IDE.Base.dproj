@@ -1225,6 +1225,8 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.AccessChains.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.VisualizerKinds.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.VisualizerKinds.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.IssueNotify.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.IssueNotify.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.EventBreakNames.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.DataBreakClasses.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\StepFilter\Atlas.Text.StepFilter.pas"/>

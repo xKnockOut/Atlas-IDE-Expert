@@ -37,6 +37,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
@@ -50,6 +52,8 @@ type
     Project: TFunc<string>;
     /// <summary>Zeile in die Meldungsansicht.</summary>
     Report: TProc<string>;
+    /// <summary>Neue Auswahl, wer den Kommentar sieht (#2436); nil ohne.</summary>
+    Audience: TAtlasAudienceHook;
     /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
     Rights: IAtlasTrackerRights;
   end;
@@ -67,6 +71,8 @@ type
     FWorker: TAtlasWorkerSlot;
     FCancel: IAtlasCiCancel;
     FTemp: IAtlasAttachTemp;
+    /// <summary>Wer den Kommentar sieht (#2436), solange der Dialog offen ist.</summary>
+    FAudiences: TAtlasAudienceChoices;
     /// <summary>Bewertet die Sperren im offenen Dialog neu (#2437); nil = keiner offen.</summary>
     FRecheck: TProc;
     /// <summary>Anfrage ARequest im Hintergrund senden; ohne Arbeit nur aufräumen.</summary>
@@ -127,11 +133,13 @@ begin
   FHooks := AHooks;
   FMessage := TAtlasMessageSink.Create(FHooks.Report);
   FWorker := TAtlasWorkerSlot.Create(HInstance);
+  FAudiences := TAtlasAudienceChoices.Create(FHooks.Audience);
 end;
 
 destructor TAtlasIdeIssueAttach.Destroy;
 begin
   FWorker.Free;
+  FAudiences.Free;
   DropTemp;
   inherited;
 end;
@@ -151,10 +159,10 @@ begin
       ; // Abgebrochen: keine Meldung.
     TAtlasAttachReport.CommentFailed:
       FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachCommentFailed, [ARequest.Key,
-        TAtlasIssueMessages.FetchError(AOutcome.Error, ARequest.Key)]));
+        TAtlasAttachPlan.ErrorText(AOutcome, ARequest.Key)]));
     TAtlasAttachReport.Failed:
       FMessage.Say(TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachFailed, [ARequest.Key,
-        TAtlasIssueMessages.FetchError(AOutcome.Error, ARequest.Key)]));
+        TAtlasAttachPlan.ErrorText(AOutcome, ARequest.Key)]));
     TAtlasAttachReport.Fallback:
       Fallback(ARequest, AOutcome);
     TAtlasAttachReport.DoneComment:
@@ -308,6 +316,20 @@ begin
   TAtlasTrackerFiles.Shell.Open(AFileName);
 end;
 
+/// <summary>Auswahl je Kennung bei ATarget (#2436) aus AChoices.</summary>
+function AudienceFor(AChoices: TAtlasAudienceChoices; const ATarget: TAtlasTrackerTarget):
+  TFunc<string, IAtlasAudienceChoice>;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := ATarget;
+  Result :=
+    function(AKey: string): IAtlasAudienceChoice
+    begin
+      Result := AChoices.Choice(mTarget, AKey);
+    end;
+end;
+
 /// <summary>Was der Dialog anbietet: Tracker, Vorschläge, Kennung, Protokolle, Einstellungen, weitere Dateien und
 /// Rechte.</summary>
 function AskOf(AOwner: TAtlasIdeIssueAttach; const AProvider: IAtlasTrackerProvider;
@@ -334,6 +356,7 @@ begin
   Result.Temp := AOwner.FTemp;
   Result.LocksOf := LocksFor(AOwner.FHooks.Rights, ATarget, Result.CanUpload);
   Result.Watch := AOwner.RightsWatch();
+  Result.AudienceOf := AudienceFor(AOwner.FAudiences, ATarget);
 end;
 
 procedure TAtlasIdeIssueAttach.Execute(const ATarget: TAtlasTrackerTarget; const AKey: string;
@@ -373,6 +396,7 @@ begin
         Exit;
       end;
       DropTemp;
+      FAudiences.Clear;
       FTemp := TAtlasAttachTemp.Create(TAtlasAttachTemp.DefaultRoot);
       if TAtlasTrackerViews.Attach.Ask(AskOf(Self, mProvider, mTarget, mKey, mExtra), mAnswer) then
       begin
@@ -381,6 +405,7 @@ begin
         mRequest.Key := mAnswer.Key;
         mRequest.Files := mAnswer.Files;
         mRequest.Comment := mAnswer.Comment;
+        mRequest.Audience := mAnswer.Audience;
         mRequest.WithComment := mAnswer.WithComment;
         Send(mProvider, mRequest);
       end

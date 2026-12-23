@@ -9,8 +9,8 @@
 /// - Die Feldleiste (#2434) fragt je Feld (FieldLock), sooft sie ihre Zeilen zeigt.
 /// - Text und Knöpfe gehören zum gezeigten Issue (Context.Shown), Kommentar und Anhang gehen an das gewählte
 ///   (Context.Current). Scheitert das Laden, sind das zwei; wer das gewählte angelegt hat, ist dann nicht bekannt.
-/// - Fehlt das Recht zum Bearbeiten, ersetzt es gemerkte Ablehnungen der Checkliste: Kommt es zurück, ist die Liste
-///   wieder schreibbar.
+/// - Fehlt das Recht zum Bearbeiten, ersetzt es gemerkte Ablehnungen der Checkliste im selben Projekt: Kommt es
+///   zurück, ist die Liste wieder schreibbar.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.IssueLocks;
 
@@ -129,25 +129,21 @@ end;
 procedure TAtlasIdeIssueLocks.Apply(const AView: IAtlasIssueView; const ADetails: TAtlasTrackerDetails);
 var
   mLocks: TAtlasIssueLocks;
+  mShown: TAtlasTrackerRightAsk;
 begin
   mLocks := LocksOf(ADetails);
   AView.SetLocks(mLocks);
   if (mLocks.Edit <> '') and FContext.HasCurrent then
   begin
-    FChecklists.ForgetDenied(FContext.Shown.Target);
+    mShown := TAtlasTrackerRightAsk.ForIssue(FContext.Shown.Target, ADetails.Key, ADetails.Author);
+    FChecklists.ForgetDenied(FContext.Shown, mShown.Project);
     FChecklists.UpdateReadOnly(AView, FContext.Current);
   end;
 end;
 
 procedure TAtlasIdeIssueLocks.Update;
-var
-  mView: IAtlasIssueView;
 begin
-  mView := FContext.View;
-  if (mView <> nil) and mView.State.HasDetails then
-  begin
-    Apply(mView, mView.State.Details);
-  end;
+  FContext.Refresh(Apply);
 end;
 
 function TAtlasIdeIssueLocks.FieldLock(const ATarget: TAtlasTrackerTarget; const AKey: string;

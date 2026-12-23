@@ -13,7 +13,9 @@ interface
 
 uses
   Vcl.StdCtrls,
+  Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Shell.SettingsRows;
 
@@ -86,7 +88,7 @@ type
     NotifyInterval: TEdit;
     /// <summary>issues.notify.historyDays (#3743).</summary>
     NotifyHistoryDays: TEdit;
-    NotifyScope: TAtlasChoiceBox;
+    NotifyScope: array[TAtlasTrackerNotifyPart] of TCheckBox;
     Attach: TCheckBox;
     AttachLogFiles: TEdit;
     AttachMaxImageWidth: TEdit;
@@ -132,6 +134,10 @@ type
     procedure BuildTime;
     /// <summary>Checklisten bis Anhänge (unter den Textbausteinen).</summary>
     procedure BuildMore;
+    /// <summary>Eigene Zeilen aus AValues füllen; gebundene Felder hat die Seite schon geladen.</summary>
+    procedure Load(const AValues: IAtlasSettingsValues);
+    /// <summary>Eigene Zeilen nach AValues schreiben.</summary>
+    procedure Save(const AValues: IAtlasSettingsValues);
     /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerGeneralView read FView;
   end;
@@ -139,10 +145,11 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.Plugin.Settings.IssueNotify,
   Atlas.Plugin.Settings.Values;
 
 const
+  cNotifyScopeKey = 'issues.notify.scope';
   cGitHubCaption = 'GitHub';
   cYouTrackCaption = 'YouTrack';
 
@@ -282,21 +289,51 @@ begin
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildNotify;
+const
+  cScopeTexts: array[TAtlasTrackerNotifyPart] of TAtlasOptionsTextId = (
+    TAtlasOptionsTextId.SettingsIssuesNotifyAssigned, TAtlasOptionsTextId.SettingsIssuesNotifyCreated,
+    TAtlasOptionsTextId.SettingsIssuesNotifyStarred, TAtlasOptionsTextId.SettingsIssuesNotifyMentioned);
+var
+  mPart: TAtlasTrackerNotifyPart;
 begin
-  // Meldungen zu meinen Issues (#1271): Hauptschalter, Abstand, Aufbewahrung (#3743) und Umfang darunter.
+  // Meldungen zu meinen Issues (#1271): Hauptschalter, darunter Abstand, Aufbewahrung (#3743) und je Art (#2435,
+  // #2461) ein Schalter.
   FView.Notify := Check('issues.notify', TAtlasOptionsTextId.SettingsIssuesNotify);
   FView.NotifyInterval := Number('issues.notify.intervalMinutes', TAtlasOptionsTextId.SettingsIssuesNotifyInterval);
   FView.NotifyHistoryDays := Number('issues.notify.historyDays',
     TAtlasOptionsTextId.SettingsIssuesNotifyHistoryDays);
-  // Reihenfolge wie TAtlasTrackerNotifyScope.
-  FView.NotifyScope := FRows.AddChoice('issues.notify.scope',
-    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScope),
-    TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScopeAssigned),
-    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScopeCreated),
-    TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesNotifyScopeWatched)),
-    TArray<string>.Create(TAtlasPluginSettings.cIssuesNotifyAssigned,
-    TAtlasPluginSettings.cIssuesNotifyAssignedOrCreated,
-    TAtlasPluginSettings.cIssuesNotifyWatched));
+  for mPart := Low(TAtlasTrackerNotifyPart) to High(TAtlasTrackerNotifyPart) do
+  begin
+    FView.NotifyScope[mPart] := FRows.AddOwnCheck(cNotifyScopeKey, TAtlasOptionsStrings.Text(cScopeTexts[mPart]));
+  end;
+end;
+
+procedure TAtlasTrackerGeneralPart.Load(const AValues: IAtlasSettingsValues);
+var
+  mPart: TAtlasTrackerNotifyPart;
+  mScope: TAtlasTrackerNotifyScope;
+begin
+  mScope := TAtlasIssueNotifyNames.Parse(AValues.ReadString(cNotifyScopeKey));
+  for mPart := Low(TAtlasTrackerNotifyPart) to High(TAtlasTrackerNotifyPart) do
+  begin
+    FView.NotifyScope[mPart].Checked := mPart in mScope;
+  end;
+end;
+
+procedure TAtlasTrackerGeneralPart.Save(const AValues: IAtlasSettingsValues);
+var
+  mPart: TAtlasTrackerNotifyPart;
+  mScope: TAtlasTrackerNotifyScope;
+begin
+  mScope := [];
+  for mPart := Low(TAtlasTrackerNotifyPart) to High(TAtlasTrackerNotifyPart) do
+  begin
+    if FView.NotifyScope[mPart].Checked then
+    begin
+      Include(mScope, mPart);
+    end;
+  end;
+  AValues.WriteString(cNotifyScopeKey, TAtlasIssueNotifyNames.Text(mScope));
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildAttach;

@@ -11,9 +11,9 @@
 ///   ausgeschaltet für den Abschnitt „Issue-Tracker“ im Optionsdialog
 ///   (Atlas.IDE.Tracker.Shell.SettingsProvider, damit man es einstellen kann).
 /// Rollen (#1455, #1443): Anmeldespeicher (TAtlasCiCredentialStore),
-/// HTTP-Transporte (TAtlasCiHttpTransports) und die Anbieter (YouTrack, GitHub;
-/// über TAtlasCiProviders Jenkins, GitHub Actions, GitLab CI, TeamCity)
-/// entstehen nur in dieser Unit und gehen als Schnittstellen an
+/// HTTP-Transporte (TAtlasCiHttpTransports) und die Anbieter (über
+/// TAtlasTrackerProviders YouTrack und GitHub, über TAtlasCiProviders Jenkins,
+/// GitHub Actions, GitLab CI, TeamCity) entstehen nur in dieser Unit und gehen als Schnittstellen an
 /// TAtlasTrackerAccess (Atlas.IDE.Tracker.Issues.TrackerAccess) und TAtlasCiAccess
 /// (Atlas.IDE.Tracker.Issues.Access).
 /// Ebenso Platte und Shell (#1455 Paket 2d): TAtlasTrackerLocalFiles und
@@ -41,12 +41,11 @@ uses
   Atlas.Plugin.Credentials.Providers.Windows,
   Atlas.IDE.Tracker.Issues.Providers.CiHttp,
   Atlas.IDE.Tracker.Shell.CiProviders,
+  Atlas.IDE.Tracker.Shell.TrackerProviders,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Providers.Shell,
-  Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Tracker.Issues.Access,
   Atlas.IDE.Tracker.Shell.Parts,
@@ -62,19 +61,6 @@ var
   GScope: IAtlasModuleScope;
 
 { Adapter (nur hier) }
-
-/// <summary>Anbieter des Issue-Trackers: YouTrack und GitHub, je Aufruf neu; weitere kommen ohne Änderung an
-/// Kachel und Optionsseite dazu.</summary>
-function TrackerProviders: TAtlasTrackerProvidersFactory;
-begin
-  Result :=
-    function: TArray<IAtlasTrackerProvider>
-    begin
-      SetLength(Result, 2);
-      Result[0] := TAtlasYouTrackTracker.Create;
-      Result[1] := TAtlasGitHubTracker.Create;
-    end;
-end;
 
 /// <summary>CI-Anbieter zum Namen (#763, #1435): Jenkins, GitHub Actions, GitLab CI und TeamCity
 /// (TAtlasCiProviders); nil für unbekannte.</summary>
@@ -171,7 +157,7 @@ begin
   TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, TAtlasTrackerShellExecute.Create);
   GScope := mRegistry.RegisterModule(mModule);
   // Ab der Anmeldung: Der Abschnitt Issue-Tracker braucht den Zugang auch bei ausgeschaltetem Modul.
-  mAccess := TAtlasTrackerAccess.Create(TrackerProviders(), AccessParts);
+  mAccess := TAtlasTrackerAccess.Create(TAtlasTrackerProviders.Factory(), AccessParts);
   GScope.Provide(IAtlasTrackerAccess, mAccess);
   TAtlasTrackerParts.Install(GScope, mAccess, TAtlasCiAccess.Create(CiProvider, AccessParts));
   for mPart in TAtlasTrackerParts.Parts do

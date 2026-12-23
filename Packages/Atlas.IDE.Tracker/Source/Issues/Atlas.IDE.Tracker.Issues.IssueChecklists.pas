@@ -54,9 +54,9 @@ type
     procedure Prepare(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Nur den Schalter „nur lesend“ für AEntry an AView setzen.</summary>
     procedure UpdateReadOnly(const AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
-    /// <summary>Gemerkte Ablehnungen des Trackers ATarget vergessen: Das fehlende Recht (#2437) erklärt sie, und mit
-    /// dem Recht soll die Liste wieder schreibbar sein.</summary>
-    procedure ForgetDenied(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Gemerkte Ablehnungen zu AEntry und zum Projekt AProject bei demselben Tracker vergessen: Das dort
+    /// fehlende Recht (#2437) erklärt sie, und mit dem Recht soll die Liste wieder schreibbar sein.</summary>
+    procedure ForgetDenied(const AEntry: TAtlasIssueHistoryEntry; const AProject: string);
     /// <summary>Kästchen AIndex der gezeigten Beschreibung umschalten.</summary>
     procedure Toggle(AIndex: Integer);
     /// <summary>Offene Punkte AItems der gezeigten Beschreibung in einem Zug abhaken (#2644): alle oder keinen.
@@ -80,6 +80,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
@@ -220,12 +221,12 @@ begin
   else if AResult.Denied then
   begin
     AView.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, True);
-    AView.ShowNotice(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistDenied));
+    AView.ShowError(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistDenied), TAtlasIssueFix.None);
   end
   else if AResult.Error <> TAtlasCiFetchError.Cancelled then
   begin
-    AView.ShowNotice(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueChecklistFailed,
-      [TAtlasIssueMessages.FetchError(AResult.Error, AEntry.Key)]));
+    AView.ShowError(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueChecklistFailed,
+      [TAtlasIssueMessages.FetchError(AResult.Error, AEntry.Key)]), TAtlasIssueFix.None);
   end;
 end;
 
@@ -247,9 +248,9 @@ begin
   LogWritten(mContext.ProviderOf(AEntry.Target), AResult);
   if AResult.Applied and mContext.Cache.Get(AEntry.Target, AEntry.Key, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
-    // Der geschriebene Text ist der neue Stand, auch fürs Statusfeld.
+    // Der geschriebene Text ist der neue Stand, auch fürs Statusfeld; der Stern stammt weiter aus der Abfrage (#2435).
     mDetails.Description := AResult.Text;
-    mDetails.Fetched := TAtlasIdeIssueContext.NowUtc;
+    mDetails.Edited(TAtlasIdeIssueContext.NowUtc);
     mContext.Cache.Put(AEntry.Target, mDetails);
   end;
   if AResult.Denied then
@@ -367,8 +368,6 @@ end;
 
 procedure Prefetched(AOwner: TAtlasIdeIssueChecklists; const AEntry: TAtlasIssueHistoryEntry; ASucceeded: Boolean;
   const ADetails: TAtlasTrackerDetails);
-var
-  mDetails: TAtlasTrackerDetails;
 begin
   AOwner.FPrefetching := False;
   AOwner.FContext.ReleaseThreads(False);
@@ -376,9 +375,7 @@ begin
   begin
     Exit;
   end;
-  mDetails := ADetails;
-  mDetails.Fetched := TAtlasIdeIssueContext.NowUtc;
-  AOwner.FContext.Cache.Put(AEntry.Target, mDetails);
+  AOwner.FContext.Cache.Put(AEntry.Target, ADetails);
 end;
 
 /// <summary>Auffrischen im Hintergrund; das Ergebnis über Prefetched im Hauptthread.</summary>
@@ -390,12 +387,15 @@ var
   mProvider: IAtlasTrackerProvider;
   mTransport: IAtlasCiTransport;
   mComments: Boolean;
+  mStarted: TDateTime;
 begin
   mKeep := AOwner.FContext.Keep;
   mEntry := AEntry;
   mProvider := AProvider;
   mTransport := ATransport;
   mComments := TAtlasSettings.Current.IssuesPreviewComments;
+  // Wie beim Laden des Fensters: Stand ist der Beginn der Abfrage.
+  mStarted := TAtlasIdeIssueContext.NowUtc;
   AOwner.FContext.Run(TThread.CreateAnonymousThread(
     procedure
     var
@@ -415,6 +415,7 @@ begin
           TAtlasGuard.Log('Issue-Vorschau: Details mit ' + E.ClassName + ' abgebrochen'); // german-ok Protokoll
         end;
       end;
+      mResult.Fetched := mStarted;
       mTransport := nil;
       if TAtlasShutdown.Signalled then
       begin
@@ -458,17 +459,23 @@ begin
   UpdateReadOnly(AView, AEntry);
 end;
 
-procedure TAtlasIdeIssueChecklists.ForgetDenied(const ATarget: TAtlasTrackerTarget);
+procedure TAtlasIdeIssueChecklists.ForgetDenied(const AEntry: TAtlasIssueHistoryEntry; const AProject: string);
 var
-  mPrefix: string;
+  mPrefix, mKey: string;
   mIndex: Integer;
 begin
-  mPrefix := ReadOnlyPrefix(ATarget);
+  mPrefix := ReadOnlyPrefix(AEntry.Target);
   for mIndex := FReadOnly.Count - 1 downto 0 do
   begin
     if FReadOnly[mIndex].StartsWith(mPrefix) then
     begin
-      FReadOnly.Delete(mIndex);
+      // Ein Tracker hat viele Projekte. Ein verschobenes Issue steht unter der Kennung, mit der es geöffnet wurde.
+      mKey := FReadOnly[mIndex].Substring(Length(mPrefix));
+      if SameText(mKey, AEntry.Key) or
+        SameText(TAtlasTrackerRightAsk.ForIssue(AEntry.Target, mKey, '').Project, AProject) then
+      begin
+        FReadOnly.Delete(mIndex);
+      end;
     end;
   end;
 end;

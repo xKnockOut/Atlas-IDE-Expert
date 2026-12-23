@@ -97,6 +97,9 @@ type
     /// anderen Repositories.</summary>
     class function CardLock(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard): TAtlasBoardCardLock;
       static;
+    /// <summary>Grund, warum sich zu ACard kein Kommentar schreiben lässt; '' = frei, auch in anderen Repositories.
+    /// </summary>
+    class function CommentLock(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard): string; static;
     /// <summary>Sperren der Karten ACards in ihrer Reihenfolge.</summary>
     class function CardLocks(const ASource: TAtlasBoardLockSource;
       const ACards: TArray<TAtlasBoardCard>): TArray<TAtlasBoardCardLock>; static;
@@ -230,20 +233,21 @@ begin
   end;
 end;
 
-/// <summary>Grund, warum das Issue von ACard ohne „Issue bearbeiten“ nicht zu ändern ist; '' = frei.</summary>
-function ChangeLock(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard): string;
+/// <summary>Grund, warum dem Benutzer am Issue von ACard das Recht ARight fehlt; '' = frei.</summary>
+function RightLock(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard;
+  ARight: TAtlasTrackerRight): string;
 begin
   Result := '';
   // Ein anderes Repository als das des Ziels ist unbekannt.
   if TAtlasBoardPlan.Actionable(ACard.Key) then
   begin
     Result := TAtlasTrackerRightsPlan.Lock(ASource.Rights, TAtlasTrackerRightAsk.ForIssue(ASource.Target, ACard.Key,
-      ACard.Author), TAtlasTrackerRight.UpdateIssue);
+      ACard.Author), ARight);
   end;
 end;
 
-/// <summary>Grund, warum ACard nicht zu ziehen ist; AChange aus ChangeLock. Projects v2 hat eigene Rechte: Das Ziehen
-/// ändert dort das Projekt, nicht das Issue.</summary>
+/// <summary>Grund, warum ACard nicht zu ziehen ist; AChange: Grund ohne „Issue bearbeiten“. Projects v2 hat eigene
+/// Rechte: Das Ziehen ändert dort das Projekt, nicht das Issue.</summary>
 function MoveLock(const ACard: TAtlasBoardCard; const AChange: string): string;
 begin
   Result := AChange;
@@ -253,8 +257,8 @@ begin
   end;
 end;
 
-/// <summary>Sperren von ACard außer dem Ziehen; AChange aus ChangeLock. „Beginnen“ und „Prüfen …“ brauchen dasselbe
-/// Recht, wenn sie das Issue ändern: Ohne AChange sind sie frei, ohne zu fragen.</summary>
+/// <summary>Sperren von ACard außer dem Ziehen; AChange: Grund ohne „Issue bearbeiten“. „Beginnen“ und
+/// „Prüfen …“ brauchen dasselbe Recht, wenn sie das Issue ändern: Ohne AChange sind sie frei, ohne zu fragen.</summary>
 function ActionLocks(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard;
   const AChange: string): TAtlasBoardCardLock;
 begin
@@ -276,6 +280,12 @@ begin
   Result := CardLocks(ASource, TArray<TAtlasBoardCard>.Create(ACard))[0];
 end;
 
+class function TAtlasBoardPlan.CommentLock(const ASource: TAtlasBoardLockSource;
+  const ACard: TAtlasBoardCard): string;
+begin
+  Result := RightLock(ASource, ACard, TAtlasTrackerRight.Comment);
+end;
+
 class function TAtlasBoardPlan.CardLocks(const ASource: TAtlasBoardLockSource;
   const ACards: TArray<TAtlasBoardCard>): TArray<TAtlasBoardCardLock>;
 var
@@ -291,7 +301,7 @@ begin
   try
     for mIndex := 0 to High(ACards) do
     begin
-      mChange := ChangeLock(ASource, ACards[mIndex]);
+      mChange := RightLock(ASource, ACards[mIndex], TAtlasTrackerRight.UpdateIssue);
       if not mKnown.TryGetValue(mChange, mLock) then
       begin
         mLock := ActionLocks(ASource, ACards[mIndex], mChange);

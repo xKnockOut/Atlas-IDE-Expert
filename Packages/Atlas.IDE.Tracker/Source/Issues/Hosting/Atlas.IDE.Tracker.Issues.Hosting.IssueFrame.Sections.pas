@@ -5,7 +5,8 @@
 ///   Zusammenfassung mit KI als Karte (#2462): Stand, offene Fragen, nächster Schritt, Units als Links;
 ///   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, dahinter ihre Tests (#2644),
 ///   „Punkt hinzufügen …“);
-///   Kommentare als Karten, ältere eingeklappt, der Anker einer Meldung (#1271) hervorgehoben;
+///   Kommentare als Karten, ältere eingeklappt, der Anker einer Meldung (#1271) hervorgehoben; beschränkte (#2436)
+///   mit Schloss, Gruppen und farbigem Rand;
 ///   Anhänge als Liste; Verknüpfungen als Liste oder als Baum mit Knöpfen zum Anlegen und Verknüpfen (#1279).
 /// Die Steuerelemente stehen danach in Content. Was ein Klick bewirkt, entscheidet der Frame; hier nur, welcher
 /// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zum Anker; die Checkliste führt TAtlasIssueTaskTests.
@@ -122,6 +123,7 @@ uses
   System.Generics.Collections,
   System.UITypes,
   Atlas.Vcl.Controls.ListView.Rows,
+  Atlas.Vcl.Controls.ControlLocks,
   Winapi.Windows,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
@@ -129,6 +131,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary;
 
 const
@@ -516,14 +519,48 @@ begin
   FContent.Older := FLayout.AddLinkText(mText, TAtlasIssuePart.Older);
 end;
 
+/// <summary>Anfang der Kopfzeile eines beschränkten Kommentars (#2436): „🔒 Nur Entwicklung · “; '' bei allen anderen.
+/// </summary>
+function LimitedHead(const AVisibility: TAtlasCommentVisibility): string;
+var
+  mNames: string;
+begin
+  Result := '';
+  if AVisibility.Limited then
+  begin
+    mNames := AVisibility.Names;
+    if mNames = '' then
+    begin
+      mNames := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueCommentLimited);
+    end;
+    Result := TAtlasControlLocks.cLock + ' ' + mNames + ' · ';
+  end;
+end;
+
+/// <summary>Erste Zeile des Tooltips dazu: wer den Kommentar sieht; '' ohne Namen.</summary>
+function LimitedHint(const AVisibility: TAtlasCommentVisibility): string;
+begin
+  Result := '';
+  if AVisibility.Limited and (AVisibility.Names <> '') then
+  begin
+    Result := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueCommentVisibleTo, [AVisibility.Names]) + sLineBreak;
+  end;
+end;
+
 /// <summary>Kopf eines Kommentars; der Anker (#1271) in Akzentfarbe.</summary>
 procedure TAtlasIssueSections.AddCommentHead(const AComment: TAtlasTrackerComment; AIndex, AAnchor: Integer);
 var
   mHead: TLabel;
+  mText: string;
 begin
-  mHead := FLayout.AddText(AComment.Author + ' · ' + TAtlasIssueTimeText.Age(AComment.Created, FState.Now), True);
+  mText := AComment.Author + ' · ' + TAtlasIssueTimeText.Age(AComment.Created, FState.Now);
+  mHead := FLayout.AddText(LimitedHead(AComment.Visibility) + mText, True);
   mHead.Font.Color := TColor(FLayout.Colors.Muted);
-  mHead.Hint := TAtlasIssueTimeText.Absolute(AComment.Created);
+  mHead.Hint := LimitedHint(AComment.Visibility) + TAtlasIssueTimeText.Absolute(AComment.Created);
+  if AComment.Visibility.Limited then
+  begin
+    mHead.Font.Color := TColor(FLayout.Colors.Warn);
+  end;
   mHead.ShowHint := True;
   if AIndex = AAnchor then
   begin
@@ -537,6 +574,7 @@ end;
 procedure TAtlasIssueSections.AddComments;
 var
   mComments: TArray<TAtlasTrackerComment>;
+  mCard: TAtlasIssueCard;
   mIndex, mCollapsed, mAnchor: Integer;
   mTasks: TAtlasMarkdownTasks;
 begin
@@ -567,7 +605,11 @@ begin
   AddOlder(mCollapsed);
   for mIndex := mCollapsed to High(mComments) do
   begin
-    FLayout.BeginCard(cCardFill);
+    mCard := FLayout.BeginCard(cCardFill);
+    if mComments[mIndex].Visibility.Limited then
+    begin
+      mCard.SetEdge(FLayout.Colors.Warn);
+    end;
     AddCommentHead(mComments[mIndex], mIndex, mAnchor);
     AddMarkdown(mComments[mIndex].Text, mTasks);
     FLayout.EndCard;

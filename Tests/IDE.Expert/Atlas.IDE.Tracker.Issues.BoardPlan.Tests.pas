@@ -99,6 +99,10 @@ type
     /// <summary>Eine Sperre je Karte in ihrer Reihenfolge; nach „Beginnen“ wird je Grund nur einmal gefragt.</summary>
     [Test]
     procedure LocksPerCardAskStartOnce;
+    /// <summary>Der Kommentar beim Verschieben braucht „Kommentieren“, auch wenn sich die Karte ziehen lässt; an Karten
+    /// aus einem anderen Repository ist er frei.</summary>
+    [Test]
+    procedure CommentNeedsItsOwnRight;
     /// <summary>Ziehen ohne Recht: abgelehnt mit eigenem Grund, ohne Verbindung geht deren Grund vor.</summary>
     [Test]
     procedure MoveCheckWithoutRight;
@@ -473,6 +477,23 @@ begin
   Assert.AreEqual(1, FStartAsks, 'gleicher Grund: einmal fragen');
   FRights.Rights := TAtlasTrackerRights.Unknown;
   Assert.AreEqual('', TAtlasBoardPlan.CardLocks(FSource, mCards)[0].Change, 'wieder frei');
+end;
+
+procedure TAtlasBoardLockTests.CommentNeedsItsOwnRight;
+var
+  mCard: TAtlasBoardCard;
+  mRights: TAskedRights;
+begin
+  mRights := TAskedRights.Create([TAtlasTrackerRight.Comment]);
+  FSource.Rights := mRights;
+  mCard := PlanCard('ATL-1', 'Offen');
+  mCard.Author := 'anna';
+  Assert.AreEqual('', TAtlasBoardPlan.CardLock(FSource, mCard).Move);
+  Assert.AreEqual('Comment ATL-1 anna', TAtlasBoardPlan.CommentLock(FSource, mCard));
+  mRights.Denied := [];
+  Assert.AreEqual('', TAtlasBoardPlan.CommentLock(FSource, mCard), 'wieder frei');
+  mRights.Denied := [TAtlasTrackerRight.Comment];
+  Assert.AreEqual('', TAtlasBoardPlan.CommentLock(FSource, PlanCard('andere/repo#1', 'Offen')), 'fremdes Repository');
 end;
 
 procedure TAtlasBoardLockTests.MoveCheckWithoutRight;
