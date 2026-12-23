@@ -133,7 +133,6 @@ implementation
 
 uses
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Documents.Contract,
   System.StrUtils,
   System.JSON,
   System.Generics.Collections,

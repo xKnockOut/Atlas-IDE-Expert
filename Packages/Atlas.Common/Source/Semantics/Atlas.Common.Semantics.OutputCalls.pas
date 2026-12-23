@@ -50,7 +50,9 @@ type
     FArguments: TArray<Integer>;
     /// <summary>Nach Anfang sortiert, bei gleichem Anfang die frühere der Symbolliste zuletzt.</summary>
     FRoutines: TArray<TRoutine>;
+    /// <summary>Füllt FOpenings und FArguments in einem Durchlauf über die Token.</summary>
     procedure ReadBrackets;
+    /// <summary>Füllt FRoutines mit den Routinen aus ASymbols, die einen Rumpf haben können.</summary>
     procedure ReadRoutines(const ASymbols: TArray<TIndexSymbol>);
     /// <summary>Letzte Routine, die an oder vor APosition beginnt; -1 ohne.</summary>
     function LastStartedAt(const APosition: TTextPosition): Integer;
