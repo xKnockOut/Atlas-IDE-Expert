@@ -214,7 +214,7 @@ end;
 function TBreakingChangeTests.Host: TBreakingChangeHost;
 begin
   Result := Default(TBreakingChangeHost);
-  Result.Git := FGit.Git;
+  Result.Git := FGit.Git();
   Result.Worktree :=
     function: string
     begin

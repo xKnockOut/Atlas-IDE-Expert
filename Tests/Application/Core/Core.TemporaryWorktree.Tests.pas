@@ -129,7 +129,7 @@ var
   mWorktree: TTemporaryWorktree;
   mError: string;
 begin
-  mWorktree := TTemporaryWorktree.Create(Git, '/repo', FFolder);
+  mWorktree := TTemporaryWorktree.Create(Git(), '/repo', FFolder);
   try
     Assert.IsTrue(mWorktree.Add('v1.0', mError));
     Assert.AreEqual('', mError);
@@ -148,7 +148,7 @@ var
   mError: string;
 begin
   FFailing := 'worktree add';
-  mWorktree := TTemporaryWorktree.Create(Git, '/repo', FFolder);
+  mWorktree := TTemporaryWorktree.Create(Git(), '/repo', FFolder);
   try
     Assert.IsFalse(mWorktree.Add('v9', mError));
     Assert.AreEqual('fatal: gesperrt', mError);
@@ -162,7 +162,7 @@ end;
 
 procedure TTemporaryWorktreeTests.UnusedWorktreeCallsNothing;
 begin
-  TTemporaryWorktree.Create(Git, '/repo', FFolder).Free;
+  TTemporaryWorktree.Create(Git(), '/repo', FFolder).Free;
   Assert.AreEqual(0, Integer(Length(FCalls)));
 end;
 
@@ -171,7 +171,7 @@ var
   mWorktree: TTemporaryWorktree;
   mError: string;
 begin
-  mWorktree := TTemporaryWorktree.Create(Git, '/repo', FFolder);
+  mWorktree := TTemporaryWorktree.Create(Git(), '/repo', FFolder);
   try
     Assert.IsTrue(mWorktree.Add('v1.0', mError));
     Assert.IsTrue(mWorktree.Checkout('c4', mError));
@@ -205,7 +205,7 @@ begin
   mOld := FolderOfAge(TPath.Combine(mBase, 'suche-00000001' + cGuid), 2);
   mFresh := FolderOfAge(TPath.Combine(mBase, 'suche-00000002' + cGuid), 0);
   mForeign := FolderOfAge(TPath.Combine(mBase, 'suche-von-hand'), 2);
-  mWorktree := TTemporaryWorktree.Create(Git, '/repo', FFolder);
+  mWorktree := TTemporaryWorktree.Create(Git(), '/repo', FFolder);
   try
     Assert.IsTrue(mWorktree.Add('v1.0', mError));
     Assert.IsFalse(DirectoryExists(mOld));
@@ -224,7 +224,7 @@ var
   mError: string;
 begin
   FFailing := 'worktree remove';
-  mWorktree := TTemporaryWorktree.Create(Git, '/repo', FFolder);
+  mWorktree := TTemporaryWorktree.Create(Git(), '/repo', FFolder);
   try
     Assert.IsTrue(mWorktree.Add('HEAD', mError));
     Assert.IsTrue(DirectoryExists(FFolder));
