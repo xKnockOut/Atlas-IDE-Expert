@@ -33,7 +33,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes,
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.WorkerSlot,
@@ -209,7 +208,8 @@ type
     cIntervalMs = 2 * 60 * 1000;
   private
     FSlot: TAtlasWorkerSlot;
-    FThread: TThread;
+    /// <summary>Sagt dem Thread, dass er enden soll.</summary>
+    FEnd: TProc;
   public
     /// <summary>Startet den Takt für ABook alle AIntervalMs. EThread, wenn Windows keinen Thread gibt.</summary>
     constructor Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal);
@@ -222,9 +222,11 @@ implementation
 uses
   System.StrUtils,
   System.Math,
+  System.Classes,
   System.SyncObjs,
   System.IOUtils,
   System.DateUtils,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Json,
   Atlas.Text.Timestamps,
@@ -906,71 +908,121 @@ begin
 end;
 
 type
-  /// <summary>Thread des Takts. Marke und Weckruf gehören ihm selbst: Endet er zu spät, gibt ihn TAtlasOverdueThreads
-  /// später samt beidem frei.</summary>
+  /// <summary>Zeichen zum Ende des Takts. Beide Seiten halten es: Endet der Thread zu spät, gibt ihn
+  /// TAtlasOverdueThreads erst nach TAtlasSessionBeat frei.</summary>
+  IBeatEnd = interface
+    ['{8E0B6C52-1D7A-4F39-A4C6-93B5D2E07F18}']
+    /// <summary>Der Thread endet ohne weiteren Takt.</summary>
+    procedure Give;
+    /// <summary>Wartet höchstens AMs auf das Zeichen; False ohne.</summary>
+    function Await(AMs: Cardinal): Boolean;
+  end;
+
+  /// <summary>Zeichen über ein Ereignis.</summary>
+  TBeatEnd = class(TInterfacedObject, IBeatEnd)
+  private
+    FEvent: TEvent;
+  public
+    /// <summary>Noch nicht gegeben.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure Give;
+    /// <inheritdoc/>
+    function Await(AMs: Cardinal): Boolean;
+  end;
+
+  /// <summary>Thread des Takts.</summary>
   TSessionBeatThread = class(TThread)
   private
     FBook: TAtlasSessionBook;
     FIntervalMs: Cardinal;
-    FWake: TEvent;
+    FEnd: IBeatEnd;
   protected
     procedure Execute; override;
   public
-    /// <summary>Angehaltener Thread für ABook mit dem Takt AIntervalMs.</summary>
-    constructor Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal);
-    destructor Destroy; override;
-    /// <summary>Weckt den Thread; er endet ohne weiteren Takt.</summary>
-    procedure Cancel;
+    /// <summary>Angehaltener Thread für ABook mit dem Takt AIntervalMs, bis AEnd gegeben ist.</summary>
+    constructor Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal; const AEnd: IBeatEnd);
   end;
+
+{ TBeatEnd }
+
+constructor TBeatEnd.Create;
+begin
+  inherited Create;
+  FEvent := TEvent.Create(nil, True, False, '');
+end;
+
+destructor TBeatEnd.Destroy;
+begin
+  FEvent.Free;
+  inherited Destroy;
+end;
+
+procedure TBeatEnd.Give;
+begin
+  FEvent.SetEvent;
+end;
+
+function TBeatEnd.Await(AMs: Cardinal): Boolean;
+begin
+  Result := FEvent.WaitFor(AMs) <> TWaitResult.wrTimeout;
+end;
 
 { TSessionBeatThread }
 
-constructor TSessionBeatThread.Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal);
+constructor TSessionBeatThread.Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal; const AEnd: IBeatEnd);
 begin
   FBook := ABook;
   FIntervalMs := AIntervalMs;
-  FWake := TEvent.Create(nil, True, False, '');
+  FEnd := AEnd;
   inherited Create(True);
-end;
-
-destructor TSessionBeatThread.Destroy;
-begin
-  Cancel;
-  inherited Destroy;
-  FWake.Free;
-end;
-
-procedure TSessionBeatThread.Cancel;
-begin
-  if FWake <> nil then
-  begin
-    FWake.SetEvent;
-  end;
 end;
 
 procedure TSessionBeatThread.Execute;
 begin
-  while FWake.WaitFor(FIntervalMs) = TWaitResult.wrTimeout do
-  begin
-    FBook.Touch(TTimeZone.Local.ToUniversalTime(Now));
+  try
+    while not Terminated and not FEnd.Await(FIntervalMs) do
+    begin
+      FBook.Touch(TTimeZone.Local.ToUniversalTime(Now));
+    end;
+  except
+    // Ohne Takt nennt die Marke nur ihre letzte Änderung.
+    on E: Exception do
+    begin
+      TAtlasGuard.Log('Abgesicherter Start: Takt der Sitzungsmarke beendet: ' + E.Message); // german-ok: Protokollzeile
+    end;
   end;
 end;
 
 { TAtlasSessionBeat }
 
+/// <summary>Gibt AEnd.</summary>
+function GiveOf(const AEnd: IBeatEnd): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      AEnd.Give;
+    end;
+end;
+
 constructor TAtlasSessionBeat.Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal);
+var
+  mEnd: IBeatEnd;
 begin
   inherited Create;
   FSlot := TAtlasWorkerSlot.Create(HInstance);
-  FThread := TSessionBeatThread.Create(ABook, AIntervalMs);
-  FSlot.Start(FThread);
+  mEnd := TBeatEnd.Create;
+  FEnd := GiveOf(mEnd);
+  FSlot.Start(TSessionBeatThread.Create(ABook, AIntervalMs, mEnd));
 end;
 
 destructor TAtlasSessionBeat.Destroy;
 begin
-  if FThread <> nil then
+  if Assigned(FEnd) then
   begin
-    TSessionBeatThread(FThread).Cancel;
+    FEnd();
   end;
   // Wartet auf den Thread und gibt ihn frei.
   FSlot.Free;

@@ -80,6 +80,13 @@ begin
   inherited;
 end;
 
+/// <summary>Gibt die Rückrufe eines Moduls frei; damit können Objekte des Moduls enden.</summary>
+procedure ReleaseCallbacks(var ADone: TProc<string>; var ACancelled: TFunc<Boolean>);
+begin
+  ADone := nil;
+  ACancelled := nil;
+end;
+
 procedure TAtlasModuleAnswer.DoRevoke;
 var
   mDone: TProc<string>;
@@ -96,6 +103,7 @@ begin
   finally
     FDoneLock.Release;
   end;
+  ReleaseCallbacks(mDone, mCancelled);
 end;
 
 function TAtlasModuleAnswer.Cancelled: Boolean;
