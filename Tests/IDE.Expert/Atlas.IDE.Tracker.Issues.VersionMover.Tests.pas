@@ -66,6 +66,9 @@ type
     /// <summary>Eine Ablehnung nennt den Text des Trackers, ein fehlendes Recht auch den Grund von Atlas.</summary>
     [Test]
     procedure RejectionNamesTheReason;
+    /// <summary>Übernimmt der Tracker nichts, obwohl er angenommen hat, steht nur dieser Grund da.</summary>
+    [Test]
+    procedure IgnoredChangeNamesTheReason;
     /// <summary>Ohne Antwort ist das Issue unklar, und der Rest ist nicht begonnen.</summary>
     [Test]
     procedure NoAnswerIsUnclear;
@@ -83,6 +86,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.VersionMover,
   Atlas.Core.Tracker.TestSupport;
 
@@ -195,15 +199,14 @@ begin
 end;
 
 procedure TAtlasTrackerVersionMovesTests.UnansweredCheckStartsNothing;
-var
-  mText: string;
 begin
   FFake.CheckError := TAtlasCiFetchError.Timeout;
-  mText := Moved;
-  Assert.IsTrue(mText.StartsWith('ATL-1 abgelehnt '), mText);
-  Assert.IsTrue(mText.EndsWith('|ATL-2 offen|ATL-3 offen|'), mText);
-  Assert.AreNotEqual('ATL-1 abgelehnt|ATL-2 offen|ATL-3 offen|', mText, 'der Grund steht dabei');
+  Assert.AreEqual('ATL-1 abgelehnt Der Tracker antwortet nicht (Zeitlimit).|ATL-2 offen|ATL-3 offen|', Moved);
   Assert.AreEqual(1, Integer(Length(FFake.Calls)), 'nur die Prüfung');
+  // Nicht das Issue fehlt: Die Prüfung liest die Meilensteine bzw. gilt allen Issues.
+  FFake.CheckError := TAtlasCiFetchError.NotFound;
+  Assert.AreEqual('ATL-1 abgelehnt ' + TAtlasVersionMessages.ReadError(TAtlasCiFetchError.Unauthorized) +
+    '|ATL-2 offen|ATL-3 offen|', Moved);
 end;
 
 procedure TAtlasTrackerVersionMovesTests.RejectionNamesTheReason;
@@ -213,6 +216,13 @@ begin
     TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 403, ''));
   Assert.AreEqual('ATL-1 abgelehnt Version fehlt|ATL-2 abgelehnt Keine Schreibrechte für ATL-2 (403).|' +
     'ATL-3 geändert|', Moved);
+end;
+
+procedure TAtlasTrackerVersionMovesTests.IgnoredChangeNamesTheReason;
+begin
+  FFake.Answers := TArray<TAtlasTrackerWriteResult>.Create(TAtlasTrackerWriteResult.Ok,
+    TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 200, 'Nicht übernommen.'));
+  Assert.IsTrue(Moved.StartsWith('ATL-1 geändert|ATL-2 abgelehnt Nicht übernommen.|'), 'das Token ist gültig');
 end;
 
 procedure TAtlasTrackerVersionMovesTests.NoAnswerIsUnclear;

@@ -27,6 +27,7 @@ uses
   Atlas.IDE.Tracker.Issues.BulkRun,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.BulkCommands,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -59,16 +60,24 @@ begin
   if Result <> nil then
   begin
     Result[0].Outcome := TAtlasTrackerVersionMoveOutcome.Rejected;
-    Result[0].Reason := TAtlasIssueMessages.FetchError(AError, Result[0].Key);
+    Result[0].Reason := TAtlasVersionMessages.ReadError(AError);
   end;
 end;
 
-/// <summary>AItem mit Grund: bei einer Ablehnung der Text des Trackers, sonst der Fehler.</summary>
+/// <summary>Sagt der Text von AResult allein, warum nicht verschoben ist? Bei einer Ablehnung und wenn der Tracker
+/// die Änderung angenommen, aber nicht übernommen hat; „Zugang abgelehnt (200)“ wäre dort falsch.</summary>
+function ExplainsItself(const AResult: TAtlasTrackerWriteResult): Boolean;
+begin
+  Result := (AResult.Message <> '') and ((AResult.Error = TAtlasCiFetchError.Invalid) or
+    ((AResult.Status >= TAtlasHttpStatus.cOk) and (AResult.Status <= TAtlasHttpStatus.cLastSuccess)));
+end;
+
+/// <summary>AItem mit Grund: der Text des Trackers, wenn er genügt, sonst der Fehler.</summary>
 function MoveItemOf(const AItem: TAtlasBulkItem): TAtlasTrackerVersionMoveItem;
 begin
   Result.Key := AItem.Key;
   Result.Outcome := cOutcomes[AItem.Outcome];
-  if (AItem.Result.Error = TAtlasCiFetchError.Invalid) and (AItem.Result.Message <> '') then
+  if ExplainsItself(AItem.Result) then
   begin
     Result.Reason := AItem.Result.Message;
   end
