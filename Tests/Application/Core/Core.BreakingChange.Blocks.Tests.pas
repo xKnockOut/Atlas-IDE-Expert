@@ -19,6 +19,9 @@ type
     /// <summary>Zwei getrennte Änderungen in einer Unit ergeben zwei Blöcke mit ihren Zeilen.</summary>
     [Test]
     procedure SplitsUnitIntoHunks;
+    /// <summary>Auch mit tausenden Zeilen dazwischen bleiben es zwei Blöcke.</summary>
+    [Test]
+    procedure SplitsLargeUnitIntoHunks;
     /// <summary>Eine Formulardatei ist ein einziger Block, auch bei getrennten Änderungen.</summary>
     [Test]
     procedure FormFileIsOneBlock;
@@ -147,6 +150,33 @@ begin
   Assert.AreEqual(1, mBlocks[1].OldCount);
   Assert.AreEqual(5, mBlocks[1].NewStart);
   Assert.AreEqual(2, mBlocks[1].NewCount);
+end;
+
+procedure TBreakingChangeBlocksTests.SplitsLargeUnitIntoHunks;
+const
+  cCount = 3000;
+  cFirst = 2;
+  cLast = 2990;
+var
+  mOld, mNew: TArray<string>;
+  mIndex: Integer;
+  mBlocks: TArray<TBreakingChangeBlock>;
+begin
+  mOld := nil;
+  SetLength(mOld, cCount);
+  for mIndex := 0 to cCount - 1 do
+  begin
+    mOld[mIndex] := Format('a%0:d := %0:d;', [mIndex]);
+  end;
+  mNew := Copy(mOld);
+  mNew[cFirst] := 'x := 1;';
+  mNew[cLast] := 'y := 1;';
+  mBlocks := TBreakingChangeBlocks.Split([FileOf('A.pas', mOld, mNew)]);
+  Assert.AreEqual(2, Integer(Length(mBlocks)));
+  Assert.AreEqual(cFirst, mBlocks[0].OldStart);
+  Assert.AreEqual(1, mBlocks[0].OldCount);
+  Assert.AreEqual(cLast, mBlocks[1].OldStart);
+  Assert.AreEqual(1, mBlocks[1].NewCount);
 end;
 
 procedure TBreakingChangeBlocksTests.FormFileIsOneBlock;

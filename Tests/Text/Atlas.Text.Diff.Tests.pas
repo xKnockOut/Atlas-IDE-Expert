@@ -17,6 +17,25 @@ type
     procedure HunksEqualIsEmpty;
     [Test]
     procedure HunksTooLargeOneBlock;
+    /// <summary>Zwei weit entfernte Änderungen einer großen Unit bleiben zwei kleine Blöcke.</summary>
+    [Test]
+    procedure HunksFarApartStaySeparate;
+    /// <summary>Verschobene Routinen, mehrfach vorkommende Zeilen und eine am Rand gleiche Mitte in großen Texten: Die
+    /// Blöcke führen vom alten zum neuen Text.</summary>
+    [Test]
+    procedure HunksOfLargeTextWithMovedParts;
+    /// <summary>Zufällige kleine Texte aus wenigen verschiedenen Zeilen: Die Blöcke führen vom alten zum neuen
+    /// Text.</summary>
+    [Test]
+    procedure HunksOfRandomSmallTexts;
+    /// <summary>Zufällige Änderungen in Texten über der Grenze des genauen Vergleichs: Die Blöcke führen vom alten zum
+    /// neuen Text und bleiben klein.</summary>
+    [Test]
+    procedure HunksOfRandomLargeTexts;
+    /// <summary>20.000 Zeilen mit Änderungen am Anfang, verstreut und am Ende bleiben schnell.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure HunksOfTwentyThousandLinesStayFast;
     [Test]
     procedure ChangedLinesSameCount;
     [Test]
@@ -43,6 +62,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
+  Atlas.Text.Lines,
   Atlas.Text.Diff;
 
 function Labels: TTextDiffLabels;
@@ -105,6 +126,231 @@ begin
   Assert.AreEqual<Integer>(1, Length(mHunks));
   Assert.AreEqual<Integer>(2100, mHunks[0].OldCount);
   Assert.AreEqual<Integer>(2100, mHunks[0].NewCount);
+end;
+
+/// <summary>ACount Zeilen einer Unit: verschiedene Anweisungen, dazwischen immer wieder „begin“, „end;“ und leere
+/// Zeilen.</summary>
+function UnitLines(ACount: Integer): TArray<string>;
+const
+  cRepeated: array[0..2] of string = ('begin', 'end;', '');
+  cPeriod = 5;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, ACount);
+  for mIndex := 0 to ACount - 1 do
+  begin
+    Result[mIndex] := '  Call(' + IntToStr(mIndex) + ');';
+    if mIndex mod cPeriod < Length(cRepeated) then
+    begin
+      Result[mIndex] := cRepeated[mIndex mod cPeriod];
+    end;
+  end;
+end;
+
+/// <summary>Prüft AHunks von AOld nach ANew: aufsteigend, keiner leer, dazwischen mindestens eine Zeile, alle Zeilen
+/// außerhalb gleich. Damit ergeben die Blöcke, auf AOld angewendet, ANew.</summary>
+procedure CheckHunks(const AOld, ANew: TArray<string>; const AHunks: TArray<TTextLineHunk>; const ANote: string);
+var
+  mHunk: TTextLineHunk;
+  mOld, mNew: Integer;
+  mFirst: Boolean;
+begin
+  mOld := 0;
+  mNew := 0;
+  mFirst := True;
+  for mHunk in AHunks do
+  begin
+    Assert.IsTrue(mHunk.OldCount + mHunk.NewCount > 0, ANote + ': leerer Block');
+    Assert.IsTrue(mFirst or (mHunk.OldStart > mOld), ANote + ': Blöcke berühren sich');
+    Assert.AreEqual(mHunk.OldStart - mOld, mHunk.NewStart - mNew, ANote + ': Abstand');
+    while mOld < mHunk.OldStart do
+    begin
+      if AOld[mOld] <> ANew[mNew] then
+      begin
+        Assert.Fail(ANote + ': ungleiche Zeile außerhalb der Blöcke');
+      end;
+      Inc(mOld);
+      Inc(mNew);
+    end;
+    Inc(mOld, mHunk.OldCount);
+    Inc(mNew, mHunk.NewCount);
+    mFirst := False;
+  end;
+  Assert.AreEqual(Integer(Length(AOld)) - mOld, Integer(Length(ANew)) - mNew, ANote + ': Rest');
+  while mOld < Length(AOld) do
+  begin
+    if AOld[mOld] <> ANew[mNew] then
+    begin
+      Assert.Fail(ANote + ': ungleiche Zeile hinter den Blöcken');
+    end;
+    Inc(mOld);
+    Inc(mNew);
+  end;
+end;
+
+/// <summary>Geänderte Zeilen (alt + neu) aller Blöcke.</summary>
+function ChangedCount(const AHunks: TArray<TTextLineHunk>): Integer;
+var
+  mHunk: TTextLineHunk;
+begin
+  Result := 0;
+  for mHunk in AHunks do
+  begin
+    Inc(Result, mHunk.OldCount + mHunk.NewCount);
+  end;
+end;
+
+procedure TTextDiffTests.HunksFarApartStaySeparate;
+const
+  cCount = 5000;
+  cFirst = 20;
+  cLast = 4500;
+var
+  mOld, mNew: TArray<string>;
+  mHunks: TArray<TTextLineHunk>;
+begin
+  mOld := UnitLines(cCount);
+  mNew := Copy(mOld);
+  mNew[cFirst] := 'uses Neu;';
+  mNew[cLast] := 'Neu;';
+  mHunks := TTextDiff.Hunks(mOld, mNew);
+  Assert.AreEqual<Integer>(2, Length(mHunks));
+  Assert.AreEqual<Integer>(cFirst, mHunks[0].OldStart);
+  Assert.AreEqual<Integer>(1, mHunks[0].OldCount);
+  Assert.AreEqual<Integer>(1, mHunks[0].NewCount);
+  Assert.AreEqual<Integer>(cLast, mHunks[1].NewStart);
+  Assert.AreEqual<Integer>(1, mHunks[1].OldCount);
+  Assert.AreEqual<Integer>(1, mHunks[1].NewCount);
+end;
+
+procedure TTextDiffTests.HunksOfLargeTextWithMovedParts;
+const
+  cCount = 6000;
+  cPart = 1000;
+var
+  mOld, mNew: TArray<string>;
+  mHunks: TArray<TTextLineHunk>;
+begin
+  mOld := UnitLines(cCount);
+  // Der zweite Teil steht jetzt am Ende.
+  mNew := Copy(mOld, 0, cPart) + Copy(mOld, 2 * cPart, cCount) + Copy(mOld, cPart, cPart);
+  mHunks := TTextDiff.Hunks(mOld, mNew);
+  CheckHunks(mOld, mNew, mHunks, 'verschoben');
+  Assert.AreEqual<Integer>(2 * cPart, ChangedCount(mHunks));
+  // Der alte Text doppelt: Keine Zeile ist mehr eindeutig.
+  mNew := mOld + mOld;
+  mHunks := TTextDiff.Hunks(mOld, mNew);
+  CheckHunks(mOld, mNew, mHunks, 'doppelt');
+  Assert.AreEqual<Integer>(cCount, ChangedCount(mHunks));
+  // Umgekehrt; die Ränder sind verschieden, und in der Mitte ist nichts eindeutig.
+  mOld := TArray<string>.Create('alt') + mNew + TArray<string>.Create('alt');
+  mNew := TArray<string>.Create('neu') + UnitLines(cCount) + TArray<string>.Create('neu');
+  CheckHunks(mOld, mNew, TTextDiff.Hunks(mOld, mNew), 'halb');
+end;
+
+procedure TTextDiffTests.HunksOfRandomSmallTexts;
+const
+  cRuns = 3000;
+  cMaxLines = 12;
+  cKinds = 4;
+var
+  mRun: Integer;
+
+  function RandomLines: TArray<string>;
+  var
+    mIndex: Integer;
+  begin
+    Result := nil;
+    SetLength(Result, Random(cMaxLines + 1));
+    for mIndex := 0 to High(Result) do
+    begin
+      Result[mIndex] := IntToStr(Random(cKinds));
+    end;
+  end;
+
+var
+  mOld, mNew: TArray<string>;
+begin
+  RandSeed := 1;
+  for mRun := 1 to cRuns do
+  begin
+    mOld := RandomLines;
+    mNew := RandomLines;
+    CheckHunks(mOld, mNew, TTextDiff.Hunks(mOld, mNew), string.Join(',', mOld) + ' -> ' + string.Join(',', mNew));
+  end;
+end;
+
+/// <summary>ALines mit AEdits zufälligen Änderungen: Zeile ersetzt, eingefügt (auch als weitere gleiche) oder
+/// gelöscht.</summary>
+function RandomlyEdited(const ALines: TArray<string>; AEdits: Integer): TArray<string>;
+const
+  cKinds = 4;
+var
+  mEdit, mAt: Integer;
+begin
+  Result := Copy(ALines);
+  for mEdit := 1 to AEdits do
+  begin
+    mAt := Random(Length(Result));
+    case Random(cKinds) of
+      0:
+        Result[mAt] := 'geändert ' + IntToStr(mEdit);
+      1:
+        Result := TTextLines.ReplaceRange(Result, mAt, 0, ['neu ' + IntToStr(mEdit)]);
+      2:
+        Result := TTextLines.ReplaceRange(Result, mAt, 0, [Result[Random(Length(Result))]]);
+    else
+      Delete(Result, mAt, 1);
+    end;
+  end;
+end;
+
+procedure TTextDiffTests.HunksOfRandomLargeTexts;
+const
+  cRuns = 20;
+  cMinLines = 2100;
+  cSpread = 1500;
+  cEdits = 60;
+  // Ersetzen zählt eine alte und eine neue Zeile.
+  cMostChanged = 2 * cEdits;
+var
+  mRun: Integer;
+  mOld, mNew: TArray<string>;
+  mHunks: TArray<TTextLineHunk>;
+begin
+  RandSeed := 2;
+  for mRun := 1 to cRuns do
+  begin
+    mOld := UnitLines(cMinLines + Random(cSpread));
+    mNew := RandomlyEdited(mOld, cEdits);
+    mHunks := TTextDiff.Hunks(mOld, mNew);
+    CheckHunks(mOld, mNew, mHunks, 'Lauf ' + IntToStr(mRun));
+    Assert.IsTrue(ChangedCount(mHunks) <= cMostChanged, Format('Lauf %d: %d Zeilen', [mRun, ChangedCount(mHunks)]));
+  end;
+end;
+
+procedure TTextDiffTests.HunksOfTwentyThousandLinesStayFast;
+const
+  cCount = 20000;
+  cEdits = 400;
+  cMaxMilliseconds = 1000;
+var
+  mOld, mNew: TArray<string>;
+  mHunks: TArray<TTextLineHunk>;
+  mWatch: TStopwatch;
+begin
+  RandSeed := 3;
+  mOld := UnitLines(cCount);
+  mNew := RandomlyEdited(mOld, cEdits);
+  mNew[0] := 'unit Neu;';
+  mNew[High(mNew)] := 'end.';
+  mWatch := TStopwatch.StartNew;
+  mHunks := TTextDiff.Hunks(mOld, mNew);
+  mWatch.Stop;
+  CheckHunks(mOld, mNew, mHunks, 'verstreut');
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cMaxMilliseconds, Format('%d ms', [mWatch.ElapsedMilliseconds]));
 end;
 
 procedure TTextDiffTests.ChangedLinesSameCount;

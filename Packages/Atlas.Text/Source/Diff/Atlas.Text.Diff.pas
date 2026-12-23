@@ -2,8 +2,9 @@
 /// <remarks>
 /// Zeilenvergleich (gemeinsam für Server und Plugin): gleicher Anfang
 /// und gleiches Ende, geänderte Blöcke über die längste gemeinsame Teilfolge
-/// und eine lesbare Ausgabe „Zeile n:“ bzw. „ab Zeile n:“ mit "- " alt und
-/// "+ " neu. Wer die Zeilen wie trennt, entscheidet der Aufrufer
+/// (weit auseinanderliegende Änderungen großer Texte stückweise zwischen
+/// Zeilen, die auf beiden Seiten nur einmal vorkommen) und eine lesbare
+/// Ausgabe „Zeile n:“ bzw. „ab Zeile n:“ mit "- " alt und "+ " neu. Wer die Zeilen wie trennt, entscheidet der Aufrufer
 /// (TTextLines.SplitLines oder SplitKeepingBreaks). Unified liefert dieselben
 /// Blöcke als vereinigten Diff wie "diff -u" (#1358).</remarks>
 unit Atlas.Text.Diff;
@@ -31,7 +32,8 @@ type
 
   TTextDiff = class
   public const
-    /// <summary>Größte Fläche (Zeilen alt × neu) für den genauen Vergleich der Mitte.</summary>
+    /// <summary>Größte Fläche (Zeilen alt × neu) für den genauen Vergleich der Mitte bzw. eines Stücks davon.
+    /// </summary>
     cMaxCells = 4000000;
   public
     /// <summary>Anzahl gleicher Zeilen am Anfang und (ohne Überlappung mit dem Anfang) am Ende.</summary>
@@ -41,8 +43,10 @@ type
     /// zerlegen (große Units: bei jeder Änderung). AOldCount und ANewCount: Zeilen, also LF + 1.</summary>
     class procedure CommonPrefixSuffix(const AOld, ANew: string; out APrefix, ASuffix, AOldCount,
       ANewCount: Integer); overload; static;
-    /// <summary>Geänderte Blöcke von AOld nach ANew, aufsteigend (LCS der Mitte; ist sie größer als
-    /// MaxCells, ein Block).</summary>
+    /// <summary>Geänderte Blöcke von AOld nach ANew, aufsteigend, dazwischen je mindestens eine gleiche Zeile (LCS der
+    /// Mitte). Ist die Mitte größer als cMaxCells, teilen Zeilen sie auf, die auf beiden Seiten genau einmal vorkommen,
+    /// und jedes Stück wird für sich verglichen; nur ein Stück ohne solche Zeilen über der Grenze ist ein
+    /// Block.</summary>
     class function Hunks(const AOld, ANew: TArray<string>): TArray<TTextLineHunk>; static;
     /// <summary>Bei gleicher Zeilenzahl je geänderte Zeile ALabels.Line, "- alt", "+ neu"; sonst
     /// ALabels.FromLine und der geänderte Block. Höchstens AMaxLines Einträge, dann "…". Leer, wenn gleich.
@@ -66,27 +70,50 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
+  System.Math,
+  System.Generics.Collections;
 
 const
   /// <summary>Platz, um den die Ergebniszeilen mindestens wachsen.</summary>
   cLineGrowth = 8;
 
+/// <summary>Beide Texte ganz.</summary>
+function WholeRange(const AOld, ANew: TArray<string>): TTextLineHunk;
+begin
+  Result.OldStart := 0;
+  Result.OldCount := Length(AOld);
+  Result.NewStart := 0;
+  Result.NewCount := Length(ANew);
+end;
+
+/// <summary>Lässt in ARange gleiche Zeilen am Anfang und danach am Ende weg.</summary>
+procedure TrimRange(const AOld, ANew: TArray<string>; var ARange: TTextLineHunk);
+begin
+  while (ARange.OldCount > 0) and (ARange.NewCount > 0) and (AOld[ARange.OldStart] = ANew[ARange.NewStart]) do
+  begin
+    Inc(ARange.OldStart);
+    Inc(ARange.NewStart);
+    Dec(ARange.OldCount);
+    Dec(ARange.NewCount);
+  end;
+  while (ARange.OldCount > 0) and (ARange.NewCount > 0) and
+    (AOld[ARange.OldStart + ARange.OldCount - 1] = ANew[ARange.NewStart + ARange.NewCount - 1]) do
+  begin
+    Dec(ARange.OldCount);
+    Dec(ARange.NewCount);
+  end;
+end;
+
 { TTextDiff }
 
 class procedure TTextDiff.CommonPrefixSuffix(const AOld, ANew: TArray<string>; out APrefix, ASuffix: Integer);
+var
+  mRange: TTextLineHunk;
 begin
-  APrefix := 0;
-  while (APrefix < Length(AOld)) and (APrefix < Length(ANew)) and (AOld[APrefix] = ANew[APrefix]) do
-  begin
-    Inc(APrefix);
-  end;
-  ASuffix := 0;
-  while (ASuffix < Length(AOld) - APrefix) and (ASuffix < Length(ANew) - APrefix) and
-    (AOld[High(AOld) - ASuffix] = ANew[High(ANew) - ASuffix]) do
-  begin
-    Inc(ASuffix);
-  end;
+  mRange := WholeRange(AOld, ANew);
+  TrimRange(AOld, ANew, mRange);
+  APrefix := mRange.OldStart;
+  ASuffix := Length(AOld) - APrefix - mRange.OldCount;
 end;
 
 /// <summary>Anzahl LF in AText[AFrom..ATo] (1-basiert, einschließlich).</summary>
@@ -152,65 +179,88 @@ begin
 end;
 
 type
-  /// <summary>Schritt auf dem Weg durch die Mitte: gleiche Zeile, Zeile nur alt, Zeile nur neu.</summary>
+  /// <summary>Schritt auf dem Weg durch ein Stück: gleiche Zeile, Zeile nur alt, Zeile nur neu.</summary>
   TDiffStep = (Same, OldOnly, NewOnly);
 
-  /// <summary>Längste gemeinsame Teilfolge der Mitte (ohne gleichen Anfang und gleiches Ende).</summary>
-  TDiffMiddle = record
+  /// <summary>Längste gemeinsame Teilfolge eines Stücks (ohne gleichen Anfang und gleiches Ende).</summary>
+  TDiffTable = record
     OldLines, NewLines: TArray<string>;
-    Prefix, OldCount, NewCount: Integer;
-    /// <summary>Von hinten: Table[Row * (NewCount + 1) + Column] für OldLines[Row..] und NewLines[Column..].</summary>
+    Range: TTextLineHunk;
+    /// <summary>Von hinten: Table[Row * (NewCount + 1) + Column] für die Zeilen ab Row und Column im Stück.</summary>
     Table: TArray<Integer>;
     procedure Build;
     function Cell(ARow, AColumn: Integer): Integer;
     function Step(ARow, AColumn: Integer): TDiffStep;
   end;
 
-  /// <summary>Sammelt die Blöcke beim Weg durch die Mitte.</summary>
-  THunkCollector = record
-    Hunks: TArray<TTextLineHunk>;
-    Hunk: TTextLineHunk;
-    Open: Boolean;
-    procedure Flush;
-    procedure Touch(AOldLine, ANewLine: Integer);
+  /// <summary>Zeile, die in einem Stück auf beiden Seiten genau einmal vorkommt.</summary>
+  TLineAnchor = record
+    OldLine, NewLine: Integer;
   end;
 
-{ TDiffMiddle }
+  /// <summary>Wie oft und wo eine Zeile in einem Stück vorkommt.</summary>
+  TLineUse = record
+    OldCount, NewCount: Integer;
+    /// <summary>Letzte Stelle im neuen Text.</summary>
+    NewLine: Integer;
+  end;
 
-procedure TDiffMiddle.Build;
+  /// <summary>Vergleicht zwei Zeilenfolgen Stück für Stück und sammelt die geänderten Blöcke, aufsteigend.</summary>
+  TLineComparison = record
+    OldLines, NewLines: TArray<string>;
+    /// <summary>Gesammelte Blöcke; gültig sind die ersten Count.</summary>
+    Hunks: TArray<TTextLineHunk>;
+    Count: Integer;
+    /// <summary>Hängt AHunk an.</summary>
+    procedure Add(const AHunk: TTextLineHunk);
+    /// <summary>Zeilen, die in ARange auf beiden Seiten genau einmal vorkommen, nach der alten Zeile.</summary>
+    function UniqueLines(const ARange: TTextLineHunk): TArray<TLineAnchor>;
+    /// <summary>Vergleicht ARange; zu groß für den genauen Vergleich, zwischen den Ankern.</summary>
+    procedure Compare(const ARange: TTextLineHunk);
+    /// <summary>Vergleicht ARange über die längste gemeinsame Teilfolge.</summary>
+    procedure CompareExactly(const ARange: TTextLineHunk);
+    /// <summary>Vergleicht die Stücke von ARange vor, zwischen und hinter den Ankern AAnchors.</summary>
+    procedure CompareBetween(const ARange: TTextLineHunk; const AAnchors: TArray<TLineAnchor>);
+  end;
+
+{ TDiffTable }
+
+procedure TDiffTable.Build;
 var
   mRow, mColumn: Integer;
 begin
   Table := nil;
-  SetLength(Table, (OldCount + 1) * (NewCount + 1));
-  for mRow := OldCount - 1 downto 0 do
+  SetLength(Table, (Range.OldCount + 1) * (Range.NewCount + 1));
+  for mRow := Range.OldCount - 1 downto 0 do
   begin
-    for mColumn := NewCount - 1 downto 0 do
+    for mColumn := Range.NewCount - 1 downto 0 do
     begin
-      if OldLines[Prefix + mRow] = NewLines[Prefix + mColumn] then
+      if OldLines[Range.OldStart + mRow] = NewLines[Range.NewStart + mColumn] then
       begin
-        Table[mRow * (NewCount + 1) + mColumn] := Cell(mRow + 1, mColumn + 1) + 1;
+        Table[mRow * (Range.NewCount + 1) + mColumn] := Cell(mRow + 1, mColumn + 1) + 1;
       end
       else
       begin
-        Table[mRow * (NewCount + 1) + mColumn] := Max(Cell(mRow + 1, mColumn), Cell(mRow, mColumn + 1));
+        Table[mRow * (Range.NewCount + 1) + mColumn] := Max(Cell(mRow + 1, mColumn), Cell(mRow, mColumn + 1));
       end;
     end;
   end;
 end;
 
-function TDiffMiddle.Cell(ARow, AColumn: Integer): Integer;
+function TDiffTable.Cell(ARow, AColumn: Integer): Integer;
 begin
-  Result := Table[ARow * (NewCount + 1) + AColumn];
+  Result := Table[ARow * (Range.NewCount + 1) + AColumn];
 end;
 
-function TDiffMiddle.Step(ARow, AColumn: Integer): TDiffStep;
+function TDiffTable.Step(ARow, AColumn: Integer): TDiffStep;
 begin
-  if (ARow < OldCount) and (AColumn < NewCount) and (OldLines[Prefix + ARow] = NewLines[Prefix + AColumn]) then
+  if (ARow < Range.OldCount) and (AColumn < Range.NewCount) and
+    (OldLines[Range.OldStart + ARow] = NewLines[Range.NewStart + AColumn]) then
   begin
     Result := TDiffStep.Same;
   end
-  else if (AColumn = NewCount) or ((ARow < OldCount) and (Cell(ARow + 1, AColumn) >= Cell(ARow, AColumn + 1))) then
+  else if (AColumn = Range.NewCount) or
+    ((ARow < Range.OldCount) and (Cell(ARow + 1, AColumn) >= Cell(ARow, AColumn + 1))) then
   begin
     Result := TDiffStep.OldOnly;
   end
@@ -220,90 +270,222 @@ begin
   end;
 end;
 
-{ THunkCollector }
-
-procedure THunkCollector.Flush;
+/// <summary>Längste Folge aus AAnchors (nach OldLine aufsteigend), in der auch NewLine aufsteigt.</summary>
+function LongestRising(const AAnchors: TArray<TLineAnchor>): TArray<TLineAnchor>;
+var
+  mEnds, mPrevious: TArray<Integer>;
+  mIndex, mLength, mLow, mHigh, mMiddle: Integer;
 begin
-  if Open then
+  // mEnds[N]: Anker mit der kleinsten NewLine, an dem eine Folge aus N + 1 Ankern endet.
+  mEnds := nil;
+  mPrevious := nil;
+  SetLength(mEnds, Length(AAnchors));
+  SetLength(mPrevious, Length(AAnchors));
+  mLength := 0;
+  for mIndex := 0 to High(AAnchors) do
   begin
-    Hunks := Hunks + [Hunk];
+    mLow := 0;
+    mHigh := mLength;
+    while mLow < mHigh do
+    begin
+      mMiddle := (mLow + mHigh) div 2;
+      if AAnchors[mEnds[mMiddle]].NewLine < AAnchors[mIndex].NewLine then
+      begin
+        mLow := mMiddle + 1;
+      end
+      else
+      begin
+        mHigh := mMiddle;
+      end;
+    end;
+    mPrevious[mIndex] := -1;
+    if mLow > 0 then
+    begin
+      mPrevious[mIndex] := mEnds[mLow - 1];
+    end;
+    mEnds[mLow] := mIndex;
+    mLength := Max(mLength, mLow + 1);
   end;
-  Open := False;
-end;
-
-procedure THunkCollector.Touch(AOldLine, ANewLine: Integer);
-begin
-  if Open then
+  Result := nil;
+  SetLength(Result, mLength);
+  if mLength > 0 then
   begin
-    Exit;
+    mIndex := mEnds[mLength - 1];
+    for mLow := mLength - 1 downto 0 do
+    begin
+      Result[mLow] := AAnchors[mIndex];
+      mIndex := mPrevious[mIndex];
+    end;
   end;
-  Open := True;
-  Hunk.OldStart := AOldLine;
-  Hunk.NewStart := ANewLine;
-  Hunk.OldCount := 0;
-  Hunk.NewCount := 0;
 end;
 
-// Nur auf einer Seite etwas oder zu groß für den genauen Vergleich: ein Block.
-function IsSingleHunk(AOldCount, ANewCount: Integer): Boolean;
+/// <summary>Ist ARange zu groß für den genauen Vergleich?</summary>
+function TooLarge(const ARange: TTextLineHunk): Boolean;
 begin
-  Result := (AOldCount = 0) or (ANewCount = 0) or (Int64(AOldCount + 1) * (ANewCount + 1) > TTextDiff.cMaxCells);
+  Result := Int64(ARange.OldCount + 1) * (ARange.NewCount + 1) > TTextDiff.cMaxCells;
 end;
+
+{ TLineComparison }
+
+procedure TLineComparison.Add(const AHunk: TTextLineHunk);
+begin
+  if Count = Length(Hunks) then
+  begin
+    SetLength(Hunks, Count * 2 + cLineGrowth);
+  end;
+  Hunks[Count] := AHunk;
+  Inc(Count);
+end;
+
+function TLineComparison.UniqueLines(const ARange: TTextLineHunk): TArray<TLineAnchor>;
+var
+  mUses: TDictionary<string, TLineUse>;
+  mUse: TLineUse;
+  mLine, mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Min(ARange.OldCount, ARange.NewCount));
+  mCount := 0;
+  mUses := TDictionary<string, TLineUse>.Create(ARange.OldCount);
+  try
+    for mLine := ARange.OldStart to ARange.OldStart + ARange.OldCount - 1 do
+    begin
+      if not mUses.TryGetValue(OldLines[mLine], mUse) then
+      begin
+        mUse := Default(TLineUse);
+      end;
+      Inc(mUse.OldCount);
+      mUses.AddOrSetValue(OldLines[mLine], mUse);
+    end;
+    for mLine := ARange.NewStart to ARange.NewStart + ARange.NewCount - 1 do
+    begin
+      if mUses.TryGetValue(NewLines[mLine], mUse) then
+      begin
+        Inc(mUse.NewCount);
+        mUse.NewLine := mLine;
+        mUses.AddOrSetValue(NewLines[mLine], mUse);
+      end;
+    end;
+    for mLine := ARange.OldStart to ARange.OldStart + ARange.OldCount - 1 do
+    begin
+      if mUses.TryGetValue(OldLines[mLine], mUse) and (mUse.OldCount = 1) and (mUse.NewCount = 1) then
+      begin
+        Result[mCount].OldLine := mLine;
+        Result[mCount].NewLine := mUse.NewLine;
+        Inc(mCount);
+      end;
+    end;
+  finally
+    mUses.Free;
+  end;
+  SetLength(Result, mCount);
+end;
+
+procedure TLineComparison.Compare(const ARange: TTextLineHunk);
+var
+  mRange: TTextLineHunk;
+  mAnchors: TArray<TLineAnchor>;
+begin
+  mRange := ARange;
+  TrimRange(OldLines, NewLines, mRange);
+  if (mRange.OldCount > 0) and (mRange.NewCount > 0) and not TooLarge(mRange) then
+  begin
+    CompareExactly(mRange);
+  end
+  else if (mRange.OldCount > 0) or (mRange.NewCount > 0) then
+  begin
+    mAnchors := nil;
+    if (mRange.OldCount > 0) and (mRange.NewCount > 0) then
+    begin
+      mAnchors := LongestRising(UniqueLines(mRange));
+    end;
+    if mAnchors = nil then
+    begin
+      // Nur auf einer Seite etwas oder nichts, woran sich das Stück teilen lässt: ein Block.
+      Add(mRange);
+    end
+    else
+    begin
+      CompareBetween(mRange, mAnchors);
+    end;
+  end;
+end;
+
+procedure TLineComparison.CompareBetween(const ARange: TTextLineHunk; const AAnchors: TArray<TLineAnchor>);
+var
+  mAnchor: TLineAnchor;
+  mPart: TTextLineHunk;
+begin
+  mPart := ARange;
+  for mAnchor in AAnchors do
+  begin
+    mPart.OldCount := mAnchor.OldLine - mPart.OldStart;
+    mPart.NewCount := mAnchor.NewLine - mPart.NewStart;
+    Compare(mPart);
+    mPart.OldStart := mAnchor.OldLine + 1;
+    mPart.NewStart := mAnchor.NewLine + 1;
+  end;
+  mPart.OldCount := ARange.OldStart + ARange.OldCount - mPart.OldStart;
+  mPart.NewCount := ARange.NewStart + ARange.NewCount - mPart.NewStart;
+  Compare(mPart);
+end;
+
+procedure TLineComparison.CompareExactly(const ARange: TTextLineHunk);
+var
+  mTable: TDiffTable;
+  mHunk: TTextLineHunk;
+  mRow, mColumn: Integer;
+  mStep: TDiffStep;
+begin
+  mTable := Default(TDiffTable);
+  mTable.OldLines := OldLines;
+  mTable.NewLines := NewLines;
+  mTable.Range := ARange;
+  mTable.Build;
+  mRow := 0;
+  mColumn := 0;
+  while (mRow < ARange.OldCount) or (mColumn < ARange.NewCount) do
+  begin
+    mHunk.OldStart := ARange.OldStart + mRow;
+    mHunk.NewStart := ARange.NewStart + mColumn;
+    // Alles bis zur nächsten gleichen Zeile ist ein Block.
+    repeat
+      mStep := TDiffStep.Same;
+      if (mRow < ARange.OldCount) or (mColumn < ARange.NewCount) then
+      begin
+        mStep := mTable.Step(mRow, mColumn);
+      end;
+      case mStep of
+        TDiffStep.OldOnly:
+          Inc(mRow);
+        TDiffStep.NewOnly:
+          Inc(mColumn);
+      end;
+    until mStep = TDiffStep.Same;
+    mHunk.OldCount := ARange.OldStart + mRow - mHunk.OldStart;
+    mHunk.NewCount := ARange.NewStart + mColumn - mHunk.NewStart;
+    if (mHunk.OldCount > 0) or (mHunk.NewCount > 0) then
+    begin
+      Add(mHunk);
+    end;
+    // Die gleiche Zeile; am Ende steht keine mehr.
+    Inc(mRow);
+    Inc(mColumn);
+  end;
+end;
+
+{ TTextDiff }
 
 class function TTextDiff.Hunks(const AOld, ANew: TArray<string>): TArray<TTextLineHunk>;
 var
-  mMiddle: TDiffMiddle;
-  mCollector: THunkCollector;
-  mSuffix, mRow, mColumn: Integer;
+  mComparison: TLineComparison;
 begin
-  Result := nil;
-  mMiddle := Default(TDiffMiddle);
-  mMiddle.OldLines := AOld;
-  mMiddle.NewLines := ANew;
-  CommonPrefixSuffix(AOld, ANew, mMiddle.Prefix, mSuffix);
-  mMiddle.OldCount := Length(AOld) - mMiddle.Prefix - mSuffix;
-  mMiddle.NewCount := Length(ANew) - mMiddle.Prefix - mSuffix;
-  if (mMiddle.OldCount = 0) and (mMiddle.NewCount = 0) then
-  begin
-    Exit;
-  end;
-  mCollector := Default(THunkCollector);
-  if IsSingleHunk(mMiddle.OldCount, mMiddle.NewCount) then
-  begin
-    mCollector.Touch(mMiddle.Prefix, mMiddle.Prefix);
-    mCollector.Hunk.OldCount := mMiddle.OldCount;
-    mCollector.Hunk.NewCount := mMiddle.NewCount;
-    mCollector.Flush;
-    Exit(mCollector.Hunks);
-  end;
-  mMiddle.Build;
-  mRow := 0;
-  mColumn := 0;
-  while (mRow < mMiddle.OldCount) or (mColumn < mMiddle.NewCount) do
-  begin
-    case mMiddle.Step(mRow, mColumn) of
-      TDiffStep.Same:
-        begin
-          mCollector.Flush;
-          Inc(mRow);
-          Inc(mColumn);
-        end;
-      TDiffStep.OldOnly:
-        begin
-          mCollector.Touch(mMiddle.Prefix + mRow, mMiddle.Prefix + mColumn);
-          Inc(mCollector.Hunk.OldCount);
-          Inc(mRow);
-        end;
-      TDiffStep.NewOnly:
-        begin
-          mCollector.Touch(mMiddle.Prefix + mRow, mMiddle.Prefix + mColumn);
-          Inc(mCollector.Hunk.NewCount);
-          Inc(mColumn);
-        end;
-    end;
-  end;
-  mCollector.Flush;
-  Result := mCollector.Hunks;
+  mComparison := Default(TLineComparison);
+  mComparison.OldLines := AOld;
+  mComparison.NewLines := ANew;
+  mComparison.Compare(WholeRange(AOld, ANew));
+  SetLength(mComparison.Hunks, mComparison.Count);
+  Result := mComparison.Hunks;
 end;
 
 class function TTextDiff.ChangedLines(const AOld, ANew: TArray<string>; const ALabels: TTextDiffLabels;

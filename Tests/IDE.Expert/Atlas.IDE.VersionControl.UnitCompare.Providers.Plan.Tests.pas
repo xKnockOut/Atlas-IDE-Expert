@@ -69,6 +69,10 @@ type
     /// </summary>
     [Test]
     procedure LinesOfUnitWithContext;
+    /// <summary>Große Unit mit einer Änderung oben und einer weit unten: zwei kurze Ausschnitte, nicht die ganze
+    /// Datei.</summary>
+    [Test]
+    procedure LinesOfLargeUnitStayShort;
     /// <summary>Neue und entfernte Unit: alle Zeilen auf einer Seite.</summary>
     [Test]
     procedure LinesOfNewAndRemovedUnit;
@@ -343,6 +347,34 @@ begin
   Assert.AreEqual(14, mLines[High(mLines)].NewNumber);
   mUnit.NewText := mUnit.OldText;
   Assert.AreEqual('', Diff(mUnit, nil));
+end;
+
+procedure TAtlasUnitComparePlanTests.LinesOfLargeUnitStayShort;
+const
+  cCount = 2500;
+  cFirst = 20;
+  cLast = 2400;
+var
+  mLines: TArray<string>;
+  mIndex: Integer;
+  mUnit: TAtlasCompareUnit;
+begin
+  mLines := nil;
+  SetLength(mLines, cCount);
+  for mIndex := 0 to cCount - 1 do
+  begin
+    mLines[mIndex] := 'z' + IntToStr(mIndex + 1);
+  end;
+  mUnit := Default(TAtlasCompareUnit);
+  mUnit.OldText := string.Join(#10, mLines);
+  mLines[cFirst] := 'oben';
+  mLines[cLast] := 'unten';
+  mUnit.NewText := string.Join(#10, mLines);
+  Assert.AreEqual(' z18| z19| z20|-z21|+oben| z22| z23| z24|~|' +
+    ' z2398| z2399| z2400|-z2401|+unten| z2402| z2403| z2404', Diff(mUnit, nil));
+  mUnit := FPlan.ByLines(mUnit, TAtlasCompareReason.NoServer);
+  Assert.AreEqual(2, mUnit.LinesAdded);
+  Assert.AreEqual(2, mUnit.LinesRemoved);
 end;
 
 procedure TAtlasUnitComparePlanTests.LinesOfNewAndRemovedUnit;
