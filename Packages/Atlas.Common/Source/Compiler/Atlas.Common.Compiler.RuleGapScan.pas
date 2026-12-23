@@ -1,15 +1,17 @@
 ﻿/// <summary>Gleicht die Meldungen eines Delphi-Baus mit den Prüfregeln ab (#3933): liest und prüft nur die Dateien, bei
 /// denen ein Befund die Meldung decken kann.</summary>
 /// <remarks>
-/// Abgleich eines Delphi-Baus mit den Prüfregeln (#3933), gemeinsam für das MCP-Werkzeug find_rule_gaps und den Befehl
-/// atlas.server.ruleGaps: erklärt die Meldungen (TCompilerExplainer), prüft die betroffenen Dateien und nennt die
-/// Meldungen ohne passenden Befund (TRuleGaps.Compare).
+/// Abgleich eines Delphi-Baus mit den Prüfregeln (#3933), gemeinsam für das MCP-Werkzeug find_rule_gaps, den Befehl
+/// atlas.server.ruleGaps und --rule-gaps auf der Kommandozeile: erklärt die Meldungen (TCompilerExplainer), prüft die
+/// betroffenen Dateien und nennt die Meldungen ohne passenden Befund (TRuleGaps.Compare).
 ///   - Eine Datei wird nur geprüft, wenn eine ihrer Meldungen eine Regel hat; ohne Regel ist die Meldung auch so eine
 ///     Lücke.
 ///   - Dateien, die ReadText nicht liefert (außerhalb des Arbeitsordners, z. B. RTL), werden nur gezählt (Skipped):
 ///     Ohne Prüfung wäre jede Meldung dort eine Lücke.
 ///   - Laufen für eine Datei keine Regeln oder sind alle Regeln zu einer Meldung ausgeschaltet, zählen ihre Meldungen
-///     mit Regel als Unchecked und sind keine Lücken: Atlas könnte sie melden, soll es hier aber nicht.
+///     mit Regel als Unchecked und sind keine Lücken: Atlas könnte sie melden, soll es hier aber nicht. Mit
+///     OffRulesAreGaps sind Meldungen zu ausgeschalteten Regeln Lücken: Die Kommandozeile fragt, was der Lauf mit
+///     seinen Einstellungen übersieht.
 /// Compared nennt, was verglichen ist, auch gedeckte Meldungen: Damit ersetzt TRuleGaps.Merge alte Lücken.
 /// Große Bauten laufen in Abschnitten: FirstFile und MaxMilliseconds begrenzen einen Lauf, NextFile und Files sagen,
 /// wo es weitergeht. Die Meldungen einer Datei gehören immer zu einem Abschnitt. Meldungen ohne Datei zählen nicht.
@@ -46,6 +48,9 @@ type
     Rules: TCompilerExplainRules;
     /// <summary>Fallen des Projekts (compiler.trapCatalog).</summary>
     ProjectTraps: TArray<TProjectTrap>;
+    /// <summary>Sind alle Regeln zu einer Meldung ausgeschaltet (OffRules), ist sie eine Lücke statt Unchecked.
+    /// </summary>
+    OffRulesAreGaps: Boolean;
     /// <summary>Delphi-Version des Baus; '' = unbekannt.</summary>
     DelphiVersion: string;
     /// <summary>Zeitpunkt des Baus (UTC); alle Lücken tragen ihn.</summary>
@@ -215,6 +220,10 @@ begin
   mExplanations := Explained(ARequest, AFile, mText);
   mCheck := Default(TRuleGapCheck);
   mChecked := NeedCheck(mExplanations) and ARequest.Findings(AFile.FileName, mText, mCheck);
+  if ARequest.OffRulesAreGaps then
+  begin
+    mCheck.OffRules := nil;
+  end;
   mComparable := Comparable(mExplanations, mChecked, mCheck.OffRules);
   Inc(AResult.Unchecked, Length(mExplanations) - Length(mComparable));
   AResult.Compared := AResult.Compared + TRuleGaps.Compared(mComparable);

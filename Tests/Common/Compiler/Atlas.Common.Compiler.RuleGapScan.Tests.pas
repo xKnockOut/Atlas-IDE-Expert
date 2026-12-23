@@ -46,6 +46,10 @@ type
     /// </summary>
     [Test]
     procedure MessageOfSwitchedOffRuleStaysUnchecked;
+    /// <summary>Mit OffRulesAreGaps (Kommandozeile) ist dieselbe Meldung eine Lücke und gilt als verglichen; eine Datei
+    /// ohne Prüfung bleibt ungeprüft.</summary>
+    [Test]
+    procedure SwitchedOffRuleIsGapWhenAsked;
     /// <summary>Compared nennt auch gedeckte Meldungen, übersprungene und ungeprüfte nicht.</summary>
     [Test]
     procedure ComparedNamesCoveredMessages;
@@ -189,6 +193,25 @@ begin
   mResult := TRuleGapScan.Run(Request([Message('E2010', cOther, 9)]));
   Assert.AreEqual(0, mResult.Unchecked, 'andere Regel aus');
   Assert.AreEqual(1, Integer(Length(mResult.Gaps)), 'andere Regel aus');
+end;
+
+procedure TRuleGapScanTests.SwitchedOffRuleIsGapWhenAsked;
+var
+  mRequest: TRuleGapScanRequest;
+  mResult: TRuleGapScanResult;
+begin
+  FOffRules := [TRuleGapSample.cRule];
+  mRequest := Request([Message('E2010', cOther, 9)]);
+  mRequest.OffRulesAreGaps := True;
+  mResult := TRuleGapScan.Run(mRequest);
+  Assert.AreEqual(0, mResult.Unchecked);
+  Assert.AreEqual(1, Integer(Length(mResult.Gaps)));
+  Assert.AreEqual('E2010', mResult.Gaps[0].Code);
+  Assert.AreEqual(1, Integer(Length(mResult.Compared)));
+  FRulesOn := False;
+  mResult := TRuleGapScan.Run(mRequest);
+  Assert.AreEqual(1, mResult.Unchecked, 'ohne Prüfung');
+  Assert.AreEqual(0, Integer(Length(mResult.Gaps)), 'ohne Prüfung');
 end;
 
 procedure TRuleGapScanTests.ComparedNamesCoveredMessages;
