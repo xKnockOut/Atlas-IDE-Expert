@@ -77,6 +77,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.Contract,
@@ -119,6 +120,8 @@ begin
   FReader.Close;
   FReader := nil;
   FRecorder.Stop;
+  // Was noch im Hauptthread wartet, liefe sonst in einem späteren Test.
+  CheckSynchronize;
   FEventsRef := nil;
   FEvents := nil;
   FRecorder := nil;

@@ -161,7 +161,6 @@ uses
   System.Math,
   System.UITypes,
   Vcl.Graphics,
-  Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.BarCustomizer,

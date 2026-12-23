@@ -79,7 +79,7 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
-  Atlas.IDE.VersionControl.Shell.LocalHistory;
+  Atlas.IDE.VersionControl.Shell.LocalHistoryMarker;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
 begin
@@ -159,7 +159,7 @@ begin
     begin
       mRunner := TAtlasVcsProcessRunner.Create(False, ACancelled);
       // Vor ändernden Befehlen eine Marke im lokalen Verlauf (#4005).
-      Result := TAtlasVcsShellLocalHistory.Marking(mRunner);
+      Result := TAtlasVcsShellLocalHistoryMarker.Marking(mRunner);
     end;
   Result.Open :=
     function(const AFolder: string; AProvider: TAtlasVcsProvider; const ARunner: IAtlasVcsRunner;

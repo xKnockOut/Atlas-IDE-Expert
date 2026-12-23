@@ -179,7 +179,7 @@
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Internals.Queue.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Marks.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.OwnMark.pas"/>
-        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner.pas"/>
+        <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Recorder.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.VcsCommands.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Places.pas"/>
@@ -291,6 +291,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Branches.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Ide.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LineComparison.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LocalHistoryMarker.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LocalHistoryWindow.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Comparisons.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.EditorFeatures.pas"/>

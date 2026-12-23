@@ -63,6 +63,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.Diagnostics.Guard,
@@ -99,6 +100,8 @@ end;
 procedure TAtlasLocalHistoryEventsTests.TearDown;
 begin
   FRecorder.Stop;
+  // Was noch im Hauptthread wartet, liefe sonst in einem späteren Test.
+  CheckSynchronize;
   FEventsRef := nil;
   FEvents := nil;
   FRecorder := nil;

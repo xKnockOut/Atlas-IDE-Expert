@@ -12,13 +12,14 @@ type
     Caption, Compare, Restore, SetMark, RestoreFile, RestoreAll, Refresh, ShowAll, ShowMarks, ShowBuild,
     ShowTests, ShowEdits, ShowOwn, ShowCaption, SearchHint, ColumnTime, ColumnEvent, ColumnFiles, ColumnFile,
     ColumnChange, Today, Yesterday, DayTimeFormat, DateTimeFormat, Baseline, Saved, BuildOk, BuildFailed,
-    TestsGreen, TestsRed, BeforeEdit, BeforeVcs, BeforeVcsPlain, BeforeRestore, BeforeRestoreTo, Own, StandOne, StandMany, MarkOne, MarkMany,
-    DayOne, DayMany, Folder, FilesHead, FilesHeadPlain, Same, Missing, Created, Unknown, Unreadable, Waiting,
-    HintLater, HintCreated, HintUnknown, HintMissing, HintGone, EmptyList, EmptyFilter, Loading, Off, NoFolder,
-    NotRead, NotKept, FilesLoading, FilesNone, CompareTitle, CompareSame, CompareNotRead, MarkFailed,
-    Preparing, ConfirmTitle, ConfirmHint, ConfirmApply, RestoreAction, Kept, SkipCreated, SkipUnknown,
-    SkipUnreadable, SkipUnsaved, SkipEncoding, AndMore, EntryGone, NothingToRestore, FormsOpen, AskWithoutMark,
-    ChangedMeanwhile, NotApplied, RestoredFile, RestoredFiles, UndoInEditor, UndoInJournal, UndoInHistory, Keys);
+    TestsGreen, TestsRed, BeforeEdit, BeforeVcs, BeforeVcsPlain, BeforeRestore, BeforeRestoreTo, Own, StandOne,
+    StandMany, MarkOne, MarkMany, DayOne, DayMany, Folder, FilesHead, FilesHeadPlain, Same, Missing, Created,
+    Unknown, Unreadable, Waiting, HintLater, HintCreated, HintUnknown, HintMissing, HintGone, EmptyList,
+    EmptyFilter, Loading, Off, NoFolder, NotRead, NotKept, FilesLoading, FilesNone, CompareTitle, CompareSame,
+    CompareNotRead, MarkFailed, Preparing, ConfirmTitle, ConfirmHint, ConfirmApply, RestoreAction, Kept,
+    SkipCreated, SkipUnknown, SkipUnreadable, SkipUnsaved, SkipEncoding, AndMore, EntryGone, NothingToRestore,
+    FormsOpen, AskWithoutMark, ChangedMeanwhile, NotApplied, RestoredFile, RestoredFiles, UndoInEditor,
+    UndoInJournal, UndoInHistory, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasLocalHistoryTexts = class

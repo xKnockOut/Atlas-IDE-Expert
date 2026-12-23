@@ -135,6 +135,10 @@ type
     /// <summary>Anhalten zeichnet Gemeldetes noch auf; danach passiert nichts mehr.</summary>
     [Test]
     procedure StopKeepsWhatWasReported;
+    /// <summary>„Alle speichern“ und eine Marke kosten den Hauptthread kaum Zeit, auch wenn die Ablage hängt.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ReportingCostsTheMainThreadNothing;
     /// <summary>Speichern und Marke landen in der echten Ablage.</summary>
     [Test]
     procedure RecordsIntoTheRealStore;
@@ -144,6 +148,7 @@ implementation
 
 uses
   System.SyncObjs,
+  Atlas.Tests.Benchmark,
   Atlas.Tests.Wait,
   Atlas.Tests.LocalHistory,
   Atlas.Tests.LocalHistoryFolder,
@@ -162,6 +167,8 @@ procedure TAtlasLocalHistoryRecorderTests.TearDown;
 begin
   FCalls.Open;
   FRecorder.Stop;
+  // Was noch im Hauptthread wartet, liefe sonst in einem späteren Test.
+  CheckSynchronize;
   FRecorder := nil;
   FreeAndNil(FCalls);
   FBuffers := nil;
@@ -650,6 +657,36 @@ begin
   FRecorder.Saved(cRoot + '\B.pas');
   Assert.IsFalse(FRecorder.Run(nil, nil));
   Assert.AreEqual('gespeichert A.pas; Own x mit Kasse.dproj+Kasse.dpr', FCalls.Text);
+end;
+
+procedure TAtlasLocalHistoryRecorderTests.ReportingCostsTheMainThreadNothing;
+const
+  cFiles = 300;
+  cBudgetMs = 50;
+  cRuns = 5;
+var
+  mResult: TTestBenchmark;
+begin
+  Start;
+  FCalls.Close;
+  mResult := TTestBenchmark.Measure(cBudgetMs, cRuns,
+    procedure
+    var
+      mIndex: Integer;
+    begin
+      for mIndex := 1 to cFiles do
+      begin
+        FRecorder.Saved(Format('%s\U%d.pas', [cRoot, mIndex]));
+      end;
+      FRecorder.Modified([cRoot + '\U1.pas']);
+      FRecorder.Mark(MarkOf(TAtlasLocalHistoryKind.BuildOk, 'Win64 Debug'), nil);
+    end);
+  Assert.IsTrue(mResult.Within(cBudgetMs), mResult.Describe('300 Dateien und eine Marke melden', cBudgetMs));
+  Assert.IsTrue(FCalls.AwaitEntered(cPatienceMs), 'die Marke hängt in der Ablage');
+  Assert.DoesNotContain(FCalls.Text, 'BuildOk');
+  FCalls.Open;
+  Assert.Contains(Recorded, 'BuildOk');
+  Assert.Contains(FCalls.Text, 'U300.pas');
 end;
 
 procedure TAtlasLocalHistoryRecorderTests.RecordsIntoTheRealStore;

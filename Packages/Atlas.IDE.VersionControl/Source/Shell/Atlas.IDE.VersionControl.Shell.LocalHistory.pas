@@ -1,21 +1,20 @@
-﻿/// <summary>Lokaler Verlauf in der IDE starten und anhalten: Aufzeichner, Ereignisse, Takt, Marken vor Befehlen von Git
-/// und SVN und der Befehl „Marke setzen …“.</summary>
+﻿/// <summary>Lokaler Verlauf in der IDE starten und anhalten: Aufzeichner, Ereignisse, Takt, Fenster und
+/// der Befehl „Marke setzen …“.</summary>
 /// <remarks>
 /// #4005: Setzt den Aufzeichner (LocalHistory.Recorder) mit Ablage, Editor und Ereignissen zusammen.
 /// - Speichern, Testläufe, Umbauten und Compilerläufe meldet Base über den Scope des Moduls.
 /// - Jede Sekunde sieht der Takt nach, ob ein anderer Ordner gilt und ob ein Puffer neu geändert ist (Ausgangsstand);
 ///   er vergleicht nur Namen. Läuft ein Compile oder ist ein modaler Dialog offen, wartet er.
-/// - Vor git pull, checkout, merge, stash und svn update, switch, merge setzt Marking die Marke im Thread des Befehls.
+/// - Marken vor Befehlen von Git und SVN setzt Shell.LocalHistoryMarker mit dem Aufzeichner von hier.
 /// Mit vcs.localHistory = aus steht der Takt, und kein Ereignis hält etwas fest; der bisherige Verlauf bleibt liegen.
 /// Das Fenster „Atlas-Lokaler Verlauf“ (Shell.LocalHistoryWindow) bekommt den Aufzeichner als IAtlasLocalHistoryAccess
-/// und endet vor ihm; „Marke setzen …“ geht im Fenster und als Befehl denselben Weg (AskOwnMark). Nur die Shell ruft die
-/// Unit, alles außer dem Lauf eines Befehls über Marking im Hauptthread.</remarks>
+/// und endet vor ihm; „Marke setzen …“ geht im Fenster und als Befehl denselben Weg (AskOwnMark). Nur die Shell ruft
+/// die Unit, alles im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.LocalHistory;
 
 interface
 
 uses
-  Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.VersionControl;
 
@@ -32,9 +31,6 @@ type
     class procedure ApplySettings; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
-    /// <summary>Läufer, der vor den ändernden Befehlen von ARunner eine Marke setzt, solange der Verlauf läuft. Darf
-    /// vor Start entstehen.</summary>
-    class function Marking(const ARunner: IAtlasVcsRunner): IAtlasVcsRunner; static;
     /// <summary>Ist der lokale Verlauf eingeschaltet?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Befehl „Marke setzen …“: fragt nach dem Namen und setzt die Marke.</summary>
@@ -45,12 +41,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.SyncObjs,
   System.IOUtils,
   Vcl.Dialogs,
   Vcl.ExtCtrls,
   Atlas.Text.AppData,
-  Atlas.Text.Locked,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.LocalHistory.Contract,
@@ -61,8 +55,8 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.OwnMark,
   Atlas.IDE.VersionControl.LocalHistory.Recorder,
-  Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner,
   Atlas.IDE.VersionControl.Shell.LocalHistoryEvents,
+  Atlas.IDE.VersionControl.Shell.LocalHistoryMarker,
   Atlas.IDE.VersionControl.Shell.LocalHistoryPlace,
   Atlas.IDE.VersionControl.Shell.LocalHistoryWindow,
   Atlas.IDE.VersionControl.Shell.Texts;
@@ -100,33 +94,6 @@ type
 var
   /// <summary>nil, solange der Verlauf steht. Nur im Hauptthread.</summary>
   GRunning: TRunningLocalHistory;
-  /// <summary>Schützt GMarker: Befehle laufen im Hintergrund.</summary>
-  GMarkerLock: TCriticalSection;
-  /// <summary>Aufzeichner für Marken vor Befehlen von Git und SVN; nil, solange der Verlauf steht.</summary>
-  GMarker: IAtlasLocalHistoryRecorder;
-
-/// <summary>Setzt den Aufzeichner für Marken vor Befehlen.</summary>
-procedure ShareMarker(const ARecorder: IAtlasLocalHistoryRecorder);
-begin
-  GMarkerLock.Enter;
-  try
-    GMarker := ARecorder;
-  finally
-    GMarkerLock.Leave;
-  end;
-end;
-
-/// <summary>Gleich läuft der Befehl ACommand („git pull“) im Ordner AFolder, im Thread des Befehls.</summary>
-procedure BeforeCommand(ACommand, AFolder: string);
-var
-  mRecorder: IAtlasLocalHistoryRecorder;
-begin
-  mRecorder := TTextLocked.Read<IAtlasLocalHistoryRecorder>(GMarkerLock, GMarker);
-  if mRecorder <> nil then
-  begin
-    mRecorder.BeforeVcs(ACommand, AFolder);
-  end;
-end;
 
 /// <summary>Ablage des Ordners ARoot unter %LOCALAPPDATA%\Atlas\LocalHistory.</summary>
 function OpenHistory(ARoot: string): IAtlasLocalHistory;
@@ -253,7 +220,7 @@ begin
   end;
   GRunning := TRunningLocalHistory.Create(AScope, AVcs);
   GRunning.UsePlace;
-  ShareMarker(GRunning.Recorder);
+  TAtlasVcsShellLocalHistoryMarker.Use(GRunning.Recorder);
   TAtlasVcsShellLocalHistoryWindow.Start(GRunning.Recorder, AskOwnMark);
 end;
 
@@ -261,7 +228,7 @@ class procedure TAtlasVcsShellLocalHistory.Stop;
 begin
   // Das Fenster zuerst, solange der Verlauf noch antwortet.
   TAtlasVcsShellLocalHistoryWindow.Stop;
-  ShareMarker(nil);
+  TAtlasVcsShellLocalHistoryMarker.Use(nil);
   FreeAndNil(GRunning);
 end;
 
@@ -277,11 +244,6 @@ end;
 class procedure TAtlasVcsShellLocalHistory.ThemeChanged;
 begin
   TAtlasVcsShellLocalHistoryWindow.ThemeChanged;
-end;
-
-class function TAtlasVcsShellLocalHistory.Marking(const ARunner: IAtlasVcsRunner): IAtlasVcsRunner;
-begin
-  Result := TAtlasLocalHistoryMarkingRunner.Create(ARunner, BeforeCommand);
 end;
 
 class function TAtlasVcsShellLocalHistory.Enabled: Boolean;
@@ -300,11 +262,5 @@ begin
     AskOwnMark(ReportOwnMark);
   end;
 end;
-
-initialization
-  GMarkerLock := TCriticalSection.Create;
-
-finalization
-  FreeAndNil(GMarkerLock);
 
 end.

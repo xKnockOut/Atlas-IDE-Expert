@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner.Tests;
+﻿unit Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner.Tests;
 
 // Läufer der Versionsverwaltung mit Marke davor (#4005): erst die Marke, dann der Befehl, unverändert und mit seinem
 // Ergebnis; ein Fehler der Marke hält ihn nicht auf.
@@ -51,7 +51,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner;
+  Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner;
 
 { TNotingRunner }
 

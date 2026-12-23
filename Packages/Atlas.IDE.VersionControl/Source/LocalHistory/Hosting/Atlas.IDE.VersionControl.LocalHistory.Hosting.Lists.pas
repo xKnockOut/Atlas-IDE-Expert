@@ -1,8 +1,8 @@
 ﻿/// <summary>Die beiden Listen des Fensters „Atlas-Lokaler Verlauf“ (#4005): Zeitleiste der Stände und Dateien des
 /// gewählten Stands.</summary>
 /// <remarks>
-/// Füllt und zeichnet sie, hält die Auswahl und meldet, was der Benutzer darin tut. Beide sind virtuell: Ein Verlauf hat
-/// bis zu einigen Tausend Ständen. Zelltexte und Tönung rechnet Hosting.View. Aufbau und Höhen bestimmt der Frame
+/// Füllt und zeichnet sie, hält die Auswahl und meldet, was der Benutzer darin tut. Beide sind virtuell: Ein Verlauf
+/// hat bis zu einigen Tausend Ständen. Zelltexte und Tönung rechnet Hosting.View. Aufbau und Höhen bestimmt der Frame
 /// (Hosting.Frame), dem die Klasse gehört.</remarks>
 unit Atlas.IDE.VersionControl.LocalHistory.Hosting.Lists;
 
@@ -109,6 +109,7 @@ implementation
 uses
   System.UITypes,
   Vcl.Graphics,
+  Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.Helpers,

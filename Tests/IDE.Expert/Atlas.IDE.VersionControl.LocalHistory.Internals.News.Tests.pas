@@ -90,6 +90,8 @@ end;
 
 procedure TAtlasLocalHistoryNewsTests.TearDown;
 begin
+  // Was noch im Hauptthread wartet, liefe sonst in einem späteren Test.
+  CheckSynchronize;
   FNews := nil;
   FHistory := nil;
   FDouble := nil;
