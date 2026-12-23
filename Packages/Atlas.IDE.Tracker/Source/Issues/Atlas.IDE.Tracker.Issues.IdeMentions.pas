@@ -484,8 +484,8 @@ begin
     Exit;
   end;
   FBusy := True;
-  if not FHooks.Ask(TAtlasMentionNames.cCommand, TAtlasMentionNames.Arguments(FNames), TAtlasMentionNames.cTimeoutMs,
-    Answered(FProject)) then
+  if not FHooks.Ask(TAtlasMentionNames.cCommand, TAtlasMentionNames.Arguments(FProject, FNames),
+    TAtlasMentionNames.cTimeoutMs, Answered(FProject)) then
   begin
     FBusy := False;
     FProgress.TakeNames(FProject, False, FHooks.NowUtc());

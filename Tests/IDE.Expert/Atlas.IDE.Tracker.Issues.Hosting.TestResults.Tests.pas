@@ -302,6 +302,10 @@ begin
     // Zweite Zeile wie im Issue: „Jenkins #482 · 1 fehlgeschlagen · vor 40 Min. · main“.
     Assert.AreEqual('Jenkins #482 · 1 fehlgeschlagen · vor 40 Min. · main',
       TAtlasTrackerTestResultsText.CiText(mRow, NowUtc0));
+    mRow.Ci.Build.Workflow := 'Tests';
+    Assert.AreEqual('Jenkins #482 (Tests) · 1 fehlgeschlagen · vor 40 Min. · main',
+      TAtlasTrackerTestResultsText.CiText(mRow, NowUtc0), 'Name des Workflows');
+    mRow.Ci.Build.Workflow := '';
     // Server-Fehlschläge stehen in derselben Liste, mit Marke „Server“.
     Assert.AreEqual(3, Integer(Length(mView.Failures)));
     Assert.IsTrue(mView.Failures[2].Server);

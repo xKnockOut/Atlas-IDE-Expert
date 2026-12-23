@@ -189,6 +189,10 @@ begin
   Assert.AreEqual('', mSource.LeakName);
   Assert.AreEqual(0, mSource.LeakCount);
   Assert.AreEqual('Win64 main abc123', mSource.Platform + ' ' + mSource.Branch + ' ' + mSource.Commit);
+  Assert.IsFalse(mSource.Dirty, 'eingecheckter Stand');
+  mBuild.Dirty := True;
+  Assert.IsTrue(TAtlasRuntimeIssues.SourceOf(Report(TAtlasRuntimeReportKind.Crash, nil), -1, mBuild).Dirty,
+    'mit Änderungen gebaut');
   Assert.AreEqual(2, Integer(Length(mSource.Frames)), 'voller Stapel');
   Assert.IsTrue(mSource.Frames[0].Address = $00401112, 'Adresse');
   Assert.AreEqual('Kunden.exe', mSource.Frames[0].Module);

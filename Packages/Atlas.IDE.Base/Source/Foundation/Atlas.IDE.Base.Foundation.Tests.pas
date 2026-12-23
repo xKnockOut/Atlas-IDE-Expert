@@ -76,9 +76,14 @@ type
     /// Fixture in den offenen Testprojekten, jeder andere für sich, auch ein unbekannter. Tests mit [Ignore] fallen
     /// weg: Sie laufen nie.</summary>
     function MethodsOf(const ANames: TArray<string>): TArray<string>;
-    /// <summary>Alle Testmethoden der offenen Testprojekte ohne die mit [Ignore] (#2053); leer ohne Testprojekt.
-    /// </summary>
+    /// <summary>Alle Testmethoden der offenen Testprojekte ohne die mit [Ignore] (#2053); leer ohne Testprojekt. Liest
+    /// sofort: Beim ersten Mal steht die IDE bei großen Testprojekten spürbar. Wer warten kann, nimmt
+    /// TryAllMethods.</summary>
     function AllMethods: TArray<string>;
+    /// <summary>Wie AllMethods, ohne auf das Lesen zu warten: False (ANames leer), solange die Testunits im Hintergrund
+    /// gelesen werden; dann nach etwa 100 ms wieder fragen. Fragt niemand mehr, hört das Lesen nach kurzer Zeit
+    /// auf.</summary>
+    function TryAllMethods(out ANames: TArray<string>): Boolean;
     /// <summary>Voller Name des Tests an der Schreibmarke im oberen Editor; False ohne Testmethode dort.</summary>
     function AtCursor(out AFullName: string): Boolean;
     /// <summary>Tests der offenen Testprojekte zur Wahl zeigen, mit Suche und Mehrfachauswahl; ACaption nennt, wofür.

@@ -68,13 +68,15 @@ type
     Stacks: TArray<TAtlasRuntimeStack>;
   end;
 
-  /// <summary>Stand des Programms, zu dem der Bericht gehört (build.sourceInfo); leere Felder unbekannt.</summary>
+  /// <summary>Stand des letzten lokalen Builds (build.sourceInfo); leere Felder unbekannt.</summary>
   TAtlasRuntimeBuildState = record
     /// <summary>Projekt (.dproj).</summary>
     Project: string;
     Platform: string;
     Branch: string;
     Commit: string;
+    /// <summary>Mit nicht eingecheckten Änderungen gebaut.</summary>
+    Dirty: Boolean;
   end;
 
   /// <summary>Argumente des Befehls für Projekt und Text des Berichts.</summary>

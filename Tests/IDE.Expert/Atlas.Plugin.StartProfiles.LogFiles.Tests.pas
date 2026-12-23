@@ -1,7 +1,7 @@
 ﻿unit Atlas.Plugin.StartProfiles.LogFiles.Tests;
 
 // Logdateien je Startprofil (#4002): Liste und Text, welche Liste für den nächsten Start gilt (aktives Profil, .atlas
-// oder ohne Profil), Speichern und volle Pfade mit Makros.
+// oder ohne Profil), Speichern und volle Pfade mit Makros. Programme einer Debug-Sitzung mit und ohne Startverbund.
 
 interface
 
@@ -36,6 +36,9 @@ type
     procedure TeamProfileHidesThePersonalOneAndIsReadOnly;
     [Test]
     procedure WithoutProfileTheProjectListCounts;
+    /// <summary>Ein Startverbund startet mit dem Profil seines Eintrags, nicht mit dem aktiven.</summary>
+    [Test]
+    procedure NamedProfileGoesBeforeTheActiveOne;
     [Test]
     procedure PutChangesTheActivePersonalProfile;
     [Test]
@@ -46,6 +49,35 @@ type
     procedure ResolveNamesTheUnknownMacro;
     [Test]
     procedure ResolveListsAFileOnce;
+  end;
+
+  /// <summary>Programme einer Debug-Sitzung, deren Logdateien mitgelesen werden.</summary>
+  [TestFixture]
+  TAtlasStartLogProgramsTests = class
+  private
+    const
+      cServer = 'C:\Repo\Server\Server.dproj';
+      cClient = 'C:\Repo\Client\Client.dproj';
+    /// <summary>Programme, die APrograms noch liefert, als „Name:Profil“, durch „|“ getrennt.</summary>
+    function Rest(var APrograms: TAtlasStartLogPrograms): string;
+  public
+    [Test]
+    procedure WithoutGroupTheProjectOfTheIdeCounts;
+    [Test]
+    procedure GroupReplacesTheProjectOfTheIde;
+    [Test]
+    procedure FurtherProgramJoinsTheSession;
+    /// <summary>Endet das erste Programm, bevor das zweite da ist, beginnt eine neue Sitzung.</summary>
+    [Test]
+    procedure AnnouncedProgramSurvivesTheEndOfTheSession;
+    [Test]
+    procedure WithdrawnProgramsBelongOnlyToTheirSession;
+    [Test]
+    procedure RestartGivesAllProgramsAgain;
+    [Test]
+    procedure SharedFileIsReadOnce;
+    [Test]
+    procedure FirstIsTheProgramToEdit;
   end;
 
 implementation
@@ -141,6 +173,21 @@ begin
     'ein aktives Profil, das es nicht mehr gibt, zählt wie keins');
 end;
 
+procedure TAtlasStartLogFilesTests.NamedProfileGoesBeforeTheActiveOne;
+var
+  mList: TAtlasStartLogFileList;
+begin
+  mList := TAtlasStartLogFiles.ForProfile(Team, State('Lokal'), ' demo ');
+  Assert.AreEqual('Demo', mList.Profile);
+  Assert.AreEqual('C:\Repo', mList.BaseFolder);
+  Assert.AreEqual('log\team.log', string.Join('|', mList.Files).Replace('/', '\'));
+  mList := TAtlasStartLogFiles.ForProfile(Team, State(''), 'Lokal');
+  Assert.AreEqual('log\a.log', string.Join('|', mList.Files), 'auch ohne aktives Profil');
+  Assert.AreEqual('Lokal', TAtlasStartLogFiles.ForProfile(Team, State('Lokal'), '').Profile, 'ohne Angabe');
+  Assert.AreEqual('Lokal', TAtlasStartLogFiles.ForProfile(Team, State('Lokal'), 'fehlt').Profile,
+    'der Verbund startet dann mit den Startoptionen des Projekts');
+end;
+
 procedure TAtlasStartLogFilesTests.PutChangesTheActivePersonalProfile;
 var
   mState: TAtlasStartProfileState;
@@ -213,6 +260,127 @@ begin
   mList.BaseFolder := 'C:\Repo';
   mList.Files := TArray<string>.Create('log\a.log', 'C:\repo\LOG\a.log');
   Assert.AreEqual(1, Integer(Length(TAtlasStartLogFiles.Resolve(mList, nil))), 'zweimal dieselbe Datei');
+end;
+
+{ TAtlasStartLogProgramsTests }
+
+function TAtlasStartLogProgramsTests.Rest(var APrograms: TAtlasStartLogPrograms): string;
+var
+  mProgram: TAtlasStartLogProgram;
+  mNames: TArray<string>;
+begin
+  mNames := nil;
+  while APrograms.Next(mProgram) do
+  begin
+    mNames := mNames + [mProgram.Project.Substring(mProgram.Project.LastIndexOf('\') + 1) + ':' + mProgram.Profile];
+  end;
+  Result := string.Join('|', mNames);
+end;
+
+procedure TAtlasStartLogProgramsTests.WithoutGroupTheProjectOfTheIdeCounts;
+var
+  mPrograms: TAtlasStartLogPrograms;
+begin
+  mPrograms := Default(TAtlasStartLogPrograms);
+  mPrograms.StartSession(cServer);
+  Assert.AreEqual('Server.dproj:', Rest(mPrograms));
+  Assert.AreEqual('', Rest(mPrograms), 'jedes einmal');
+  mPrograms.StartSession('');
+  Assert.AreEqual('', Rest(mPrograms), 'angehängt: kein Projekt');
+end;
+
+procedure TAtlasStartLogProgramsTests.GroupReplacesTheProjectOfTheIde;
+var
+  mPrograms: TAtlasStartLogPrograms;
+begin
+  mPrograms := Default(TAtlasStartLogPrograms);
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cServer, 'Lokal'), False);
+  Assert.AreEqual('', Rest(mPrograms), 'noch keine Sitzung');
+  mPrograms.StartSession(cClient);
+  Assert.AreEqual('Server.dproj:Lokal', Rest(mPrograms), 'das Projekt der IDE kann von früher sein');
+end;
+
+procedure TAtlasStartLogProgramsTests.FurtherProgramJoinsTheSession;
+var
+  mPrograms: TAtlasStartLogPrograms;
+begin
+  mPrograms := Default(TAtlasStartLogPrograms);
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cServer, 'Lokal'), False);
+  mPrograms.StartSession('');
+  Assert.AreEqual('Server.dproj:Lokal', Rest(mPrograms));
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cClient, ''), True);
+  Assert.AreEqual('Client.dproj:', Rest(mPrograms), 'nur das neue');
+end;
+
+procedure TAtlasStartLogProgramsTests.AnnouncedProgramSurvivesTheEndOfTheSession;
+var
+  mPrograms: TAtlasStartLogPrograms;
+begin
+  mPrograms := Default(TAtlasStartLogPrograms);
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cServer, ''), False);
+  mPrograms.StartSession('');
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cClient, 'Test'), True);
+  Rest(mPrograms);
+  mPrograms.StartSession(cServer);
+  Assert.AreEqual('Server.dproj:|Client.dproj:Test', Rest(mPrograms));
+end;
+
+procedure TAtlasStartLogProgramsTests.WithdrawnProgramsBelongOnlyToTheirSession;
+var
+  mPrograms: TAtlasStartLogPrograms;
+begin
+  mPrograms := Default(TAtlasStartLogPrograms);
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cServer, 'Lokal'), False);
+  mPrograms.StartSession('');
+  mPrograms.Withdraw;
+  Assert.AreEqual('Server.dproj:Lokal', Rest(mPrograms), 'die laufende Sitzung behält es');
+  mPrograms.StartSession(cClient);
+  Assert.AreEqual('Client.dproj:', Rest(mPrograms), 'danach startet wieder die IDE');
+end;
+
+procedure TAtlasStartLogProgramsTests.RestartGivesAllProgramsAgain;
+var
+  mPrograms: TAtlasStartLogPrograms;
+begin
+  mPrograms := Default(TAtlasStartLogPrograms);
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cServer, ''), False);
+  mPrograms.StartSession('');
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cClient, ''), True);
+  mPrograms.Withdraw;
+  Rest(mPrograms);
+  Assert.IsTrue(mPrograms.AddFile('C:\a.log'));
+  mPrograms.Restart;
+  Assert.AreEqual('Server.dproj:|Client.dproj:', Rest(mPrograms));
+  Assert.IsTrue(mPrograms.AddFile('C:\a.log'), 'und seine Dateien');
+end;
+
+procedure TAtlasStartLogProgramsTests.SharedFileIsReadOnce;
+var
+  mPrograms: TAtlasStartLogPrograms;
+begin
+  mPrograms := Default(TAtlasStartLogPrograms);
+  mPrograms.StartSession(cServer);
+  Assert.IsTrue(mPrograms.AddFile('C:\Log\a.log'));
+  Assert.IsFalse(mPrograms.AddFile('c:\log\A.log'), 'beide Programme nennen dieselbe Datei');
+  Assert.IsTrue(mPrograms.AddFile('C:\Log\b.log'));
+  mPrograms.StartSession(cServer);
+  Assert.IsTrue(mPrograms.AddFile('C:\Log\a.log'), 'neue Sitzung');
+end;
+
+procedure TAtlasStartLogProgramsTests.FirstIsTheProgramToEdit;
+var
+  mPrograms: TAtlasStartLogPrograms;
+  mProgram: TAtlasStartLogProgram;
+begin
+  mPrograms := Default(TAtlasStartLogPrograms);
+  Assert.IsFalse(mPrograms.First(mProgram));
+  mPrograms.Announce(TAtlasStartLogProgram.Create(cServer, 'Lokal'), False);
+  Assert.IsFalse(mPrograms.First(mProgram), 'nur angekündigt');
+  mPrograms.StartSession(cClient);
+  Rest(mPrograms);
+  Assert.IsTrue(mPrograms.First(mProgram));
+  Assert.AreEqual(cServer, mProgram.Project);
+  Assert.AreEqual('Lokal', mProgram.Profile);
 end;
 
 end.

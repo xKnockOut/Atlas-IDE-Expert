@@ -2906,6 +2906,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Traces.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkEval.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.BenchmarkEval.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.UnitReading.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.UnitReading.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.UnitScans.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Flaky.pas"/>

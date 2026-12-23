@@ -21,6 +21,15 @@ type
     procedure UnregisterReleasesCallback;
     [Test]
     procedure WithoutScopeRevokedAtOnce;
+    /// <summary>Der Faden von Base fragt nach dem Abmelden weiter, aber nicht mehr das Modul: abgebrochen, ohne den
+    /// Rückruf zu rufen, und der ist freigegeben.</summary>
+    [Test]
+    procedure UnregisterCancelsWithoutAskingTheModule;
+    /// <summary>Nach der Antwort hält der beendete Faden nichts mehr vom Modul.</summary>
+    [Test]
+    procedure DeliverReleasesTheCancelCallback;
+    [Test]
+    procedure WithoutCancelCallbackOnlyRevokeCancels;
     /// <summary>Hauptthread-Zeit je Modul (#3925): Die Antwort zählt für das Modul des Rückrufs, auch nach einem
     /// Fehler ist die Klammer zu.</summary>
     [Test]
@@ -125,7 +134,93 @@ begin
   Result := TAtlasModuleAnswer.Open(AScope, HoldingCallback(TFreeFlag.Create(AFreed)));
 end;
 
+/// <summary>Abbruch-Rückruf, der AFlag festhält, seine Aufrufe in ACalls^ zählt und ACancelled^ liefert.</summary>
+function HoldingQuestion(const AFlag: IInterface; ACalls: PInteger; ACancelled: PBoolean): TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Inc(ACalls^);
+      Result := ACancelled^ or (AFlag = nil);
+    end;
+end;
+
+/// <summary>Abbrechbare Antwort mit HoldingQuestion, in eigener Routine wie OpenHolding.</summary>
+function OpenCancellable(const AScope: IAtlasModuleScope; AFreed: PBoolean; ACalls: PInteger;
+  ACancelled: PBoolean): IAtlasModuleAnswer;
+begin
+  Result := TAtlasModuleAnswer.OpenCancellable(AScope, HoldingCallback(nil),
+    HoldingQuestion(TFreeFlag.Create(AFreed), ACalls, ACancelled));
+end;
+
 { TModuleAnswerTests }
+
+procedure TModuleAnswerTests.UnregisterCancelsWithoutAskingTheModule;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mAnswer: IAtlasModuleAnswer;
+  mFreed, mCancelled: Boolean;
+  mCalls: Integer;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mScope := mRegistry.RegisterModule(TFakeModule.Create('atlas.a') as IAtlasModule);
+  mFreed := False;
+  mCancelled := False;
+  mCalls := 0;
+  mAnswer := OpenCancellable(mScope, @mFreed, @mCalls, @mCancelled);
+  Assert.IsFalse(mAnswer.Cancelled, 'läuft');
+  mCancelled := True;
+  Assert.IsTrue(mAnswer.Cancelled, 'das Modul bricht ab');
+  mCancelled := False;
+  Assert.AreEqual(2, mCalls);
+  Assert.IsFalse(mFreed);
+  mScope := nil;
+  mRegistry.UnregisterModule('atlas.a');
+  Assert.IsTrue(mFreed, 'freigegeben, solange das Modul geladen ist');
+  Assert.IsTrue(mAnswer.Cancelled, 'abgemeldet = abgebrochen');
+  Assert.AreEqual(2, mCalls, 'das Modul nicht mehr gefragt');
+  mAnswer := nil;
+  mRegistry := nil;
+end;
+
+procedure TModuleAnswerTests.DeliverReleasesTheCancelCallback;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mAnswer: IAtlasModuleAnswer;
+  mFreed, mCancelled: Boolean;
+  mCalls: Integer;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mScope := mRegistry.RegisterModule(TFakeModule.Create('atlas.a') as IAtlasModule);
+  mFreed := False;
+  mCancelled := False;
+  mCalls := 0;
+  mAnswer := OpenCancellable(mScope, @mFreed, @mCalls, @mCancelled);
+  mScope := nil;
+  Assert.WillRaise(
+    procedure
+    begin
+      // HoldingCallback ohne Flagge löst aus: Freigegeben ist auch dann.
+      mAnswer.Deliver('Antwort');
+    end, Exception);
+  Assert.IsTrue(mFreed);
+  Assert.AreEqual(0, mCalls);
+  mAnswer := nil;
+  mRegistry.UnregisterModule('atlas.a');
+  mRegistry := nil;
+end;
+
+procedure TModuleAnswerTests.WithoutCancelCallbackOnlyRevokeCancels;
+var
+  mAnswer: IAtlasModuleAnswer;
+begin
+  mAnswer := TAtlasModuleAnswer.Create(HoldingCallback(nil));
+  Assert.IsFalse(mAnswer.Cancelled);
+  mAnswer.Revoke;
+  Assert.IsTrue(mAnswer.Cancelled);
+end;
 
 procedure TModuleAnswerTests.DeliversOnce;
 var

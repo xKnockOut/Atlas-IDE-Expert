@@ -49,6 +49,7 @@ uses
   System.StrUtils,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Findings,
   Atlas.IDE.Base.Foundation.Modules,
@@ -61,10 +62,9 @@ uses
   Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.IDE.Base.Platform.Problems.NewCodeCache,
   Atlas.IDE.Base.Platform.Problems.NewCodeSource,
   Atlas.IDE.Base.Platform.Problems.NewCodeIde,
-  Atlas.IDE.Base.Core.LineChanges,
-  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Core.Problems.RuleActions,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Base.Shell.Composition.Session,
@@ -242,15 +242,30 @@ begin
     end;
 end;
 
-/// <summary>Änderungsmarken eines offenen Puffers (#2374) aus dem Modul Versionsverwaltung; ohne Modul keine.</summary>
-function ProblemsLineChanges: TAtlasNewCodeSnapshotFunc;
+/// <summary>Texte, die der laufende Server von offenen Dateien kennt (#2374): Danach rechnet er deren geänderte
+/// Zeilen.</summary>
+function ProblemsSyncedTexts: TAtlasNewCodeSyncedFunc;
 begin
   Result :=
-    function(const AFileName: string; out AChanges: TAtlasLineChangeList): Boolean
+    function: TArray<TAtlasNewCodeText>
     var
-      mLineCount: Integer;
+      mSession: TLspSession;
+      mFiles: TArray<string>;
+      mIndex: Integer;
     begin
-      Result := TAtlasLineChangeMarks.Current.Snapshot(AFileName, AChanges, mLineCount);
+      Result := nil;
+      mSession := RunningSession;
+      if mSession = nil then
+      begin
+        Exit;
+      end;
+      mFiles := mSession.SyncedFiles;
+      SetLength(Result, Length(mFiles));
+      for mIndex := 0 to High(mFiles) do
+      begin
+        Result[mIndex].FileName := mFiles[mIndex];
+        mSession.SyncedText(mFiles[mIndex], Result[mIndex].Text);
+      end;
     end;
 end;
 
@@ -276,7 +291,7 @@ begin
   mHooks.BulkFixer := ProblemsBulkFixer;
   mHooks.CompilerFixer := ProblemsCompilerFixer;
   mHooks.IdeErrorsEnabled := ProblemsIdeErrorsEnabled;
-  TAtlasIdeNewCode.Start(ProblemsRequest(), ProblemsLineChanges());
+  TAtlasIdeNewCode.Start(ProblemsRequest(), ProblemsSyncedTexts());
   TAtlasIdeProblems.Start(mHooks);
   ProblemsWindowRunning := True;
 end;

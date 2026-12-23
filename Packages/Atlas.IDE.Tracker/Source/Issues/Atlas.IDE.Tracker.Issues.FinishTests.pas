@@ -4,7 +4,8 @@
 /// Server (atlas/affectedTests), ihre letzten Ergebnisse die Testliste (IAtlasTestCatalog):
 /// - Ein bestandener Test zählt nur als grün, wenn sein Testprogramm die letzte Änderung der betroffenen Dateien
 ///   enthält (auch Formulare und Projektdateien).
-/// - Sind alle Tests nötig, zählen alle Tests der offenen Testprojekte.
+/// - Sind alle Tests nötig, zählen alle Tests der offenen Testprojekte. Ihre Units liest die Testliste im Hintergrund;
+///   bis dahin läuft das Zählen noch.
 /// - Ausgeführt werden genau die gezählten Tests, nicht die eines anderen Vergleichs.
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.FinishTests;
@@ -32,11 +33,15 @@ type
 
   /// <summary>Betroffene Tests eines Vergleichs.</summary>
   TAtlasFinishAffected = class
+  public const
+    /// <summary>Millisekunden zwischen zwei Fragen an die Testliste, die noch im Hintergrund liest.</summary>
+    cReadMs = 100;
   private
     FHooks: TAtlasFinishTestsHooks;
     /// <summary>Antwort des Servers, gültig mit FKnown.</summary>
     FTests: TAtlasAffectedTests;
     FKnown: Boolean;
+    FReading: Boolean;
     /// <summary>Letzte Ergebnisse der Methoden AMethods aus ACatalog gezählt, AUnits sind ihre Testunits.</summary>
     function CountOf(const ACatalog: IAtlasTestCatalog; const AMethods, AUnits: TArray<string>): TAtlasFinishTests;
     /// <summary>Testunit der betroffenen Methode AMethod; '' ohne.</summary>
@@ -49,13 +54,16 @@ type
     constructor Create(const AHooks: TAtlasFinishTestsHooks);
     /// <summary>Betroffene Tests aus der Antwort AJson übernehmen.</summary>
     procedure Take(const AJson: string);
-    /// <summary>Letzte Ergebnisse von jetzt; „nicht geprüft“ ohne Antwort oder Testliste.</summary>
+    /// <summary>Letzte Ergebnisse von jetzt; „nicht geprüft“ ohne Antwort oder Testliste. Running, solange die
+    /// Testliste noch liest (Reading): nach cReadMs wieder fragen.</summary>
     function Count: TAtlasFinishTests;
     /// <summary>Die gezählten Tests ausführen, bei mehreren Testprojekten die des ersten, in dem etwas fehlt. False
     /// mit Grund; ohne Testliste oder betroffene Tests ist er leer.</summary>
     function Run(out AReason: string): Boolean;
     /// <summary>Hat der Server geantwortet?</summary>
     property Known: Boolean read FKnown;
+    /// <summary>Las die Testliste beim letzten Count noch?</summary>
+    property Reading: Boolean read FReading;
   end;
 
 implementation
@@ -166,8 +174,11 @@ end;
 function TAtlasFinishAffected.Count: TAtlasFinishTests;
 var
   mCatalog: IAtlasTestCatalog;
+  mAll: TArray<string>;
   mNone: Boolean;
 begin
+  // Scheitert das Zählen, fragt niemand endlos weiter.
+  FReading := False;
   mCatalog := FHooks.Tests;
   mNone := FKnown and not FTests.All and (FTests.Tests = nil);
   Result := TAtlasFinishTests.Unchecked;
@@ -181,7 +192,12 @@ begin
   end
   else if FTests.All then
   begin
-    Result := CountOf(mCatalog, mCatalog.AllMethods, nil);
+    FReading := not mCatalog.TryAllMethods(mAll);
+    if FReading then
+    begin
+      Exit(TAtlasFinishTests.Pending(TAtlasFinishProgress.Running));
+    end;
+    Result := CountOf(mCatalog, mAll, nil);
     Result.All := True;
     // Mehr als alle Tests gibt es nicht, auch für Quellen außerhalb der Projekte.
     Exit;

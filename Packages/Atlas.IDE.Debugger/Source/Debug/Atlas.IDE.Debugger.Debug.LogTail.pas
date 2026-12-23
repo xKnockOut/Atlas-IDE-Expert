@@ -7,6 +7,10 @@
 /// - Rotation und Neuanlage: Ist die Datei kürzer als die gelesene Stelle oder stehen davor andere Bytes als beim
 ///   letzten Lesen (die letzten cMarkBytes), beginnt das Lesen wieder am Anfang. Zeilen, die das Programm zwischen dem
 ///   letzten Lesen und der Rotation schrieb, stehen nur noch in der umbenannten Datei und fehlen.
+/// - Neu geschrieben mit demselben Anfang (feste Startzeilen ohne Zeit): Solange seit dem Start nichts dazukam, zählen
+///   auch Schreibzeit und Kennung der Datei. Danach nicht mehr, denn Windows setzt die Schreibzeit beim Schließen noch
+///   einmal. Ist dieselbe Datei neu geschrieben und beim ersten Lesen schon länger, sieht das wie Anhängen aus: Dann
+///   fehlt der gleiche Anfang.
 /// - Zeilen und Kodierung wie TAtlasOutputLines: je Zeile UTF-8, wenn gültig, sonst die Codepage.</remarks>
 unit Atlas.IDE.Debugger.Debug.LogTail;
 
@@ -43,12 +47,22 @@ type
     FFirstLine: Boolean;
     /// <summary>Das Ende der Datei steht noch nicht fest, weil sie sich seit dem Start nicht lesen ließ.</summary>
     FFromEnd: Boolean;
+    /// <summary>Schreibzeit und Kennung der Datei beim Start.</summary>
+    FStamp: TAtlasLogStamp;
+    /// <summary>Seit dem Start ist nichts gelesen: Vor FPosition steht nur der Altbestand.</summary>
+    FOnlyOld: Boolean;
     /// <summary>Beginnt am Anfang der Datei neu.</summary>
     procedure Restart;
-    /// <summary>Beginnt am Ende von AStream mit ASize Bytes.</summary>
-    procedure StartAtEnd(AStream: TStream; ASize: Int64);
+    /// <summary>Beginnt am Ende von AStream mit ASize Bytes; AStamp gehört zu dieser Datei.</summary>
+    procedure StartAtEnd(AStream: TStream; ASize: Int64; const AStamp: TAtlasLogStamp);
     /// <summary>Öffnet die Datei; nil, wenn sie fehlt oder gesperrt ist.</summary>
-    function OpenFile: TStream;
+    function OpenFile(out AStamp: TAtlasLogStamp): TStream;
+    /// <summary>Hat das Programm den Altbestand mit demselben Inhalt neu geschrieben? ASize und AStamp gehören zur
+    /// Datei von jetzt; Angaben, die fehlen, zählen nicht.</summary>
+    function OldWrittenAgain(ASize: Int64; const AStamp: TAtlasLogStamp): Boolean;
+    /// <summary>Ist die Datei mit ASize Bytes, AMark vor FPosition und AStamp eine andere als beim letzten Lesen?
+    /// </summary>
+    function IsNewFile(ASize: Int64; const AMark: TBytes; const AStamp: TAtlasLogStamp): Boolean;
     /// <summary>Liest aus AStream mit ASize Bytes die Marke vor FPosition nach AMark. False, wenn die Datei sie nicht
     /// hergibt, obwohl sie lang genug ist (gerade nicht lesbar).</summary>
     function TryReadMark(AStream: TStream; ASize: Int64; out AMark: TBytes): Boolean;
@@ -130,21 +144,24 @@ begin
   FPosition := 0;
   FMark := nil;
   FFirstLine := True;
+  FOnlyOld := False;
 end;
 
-procedure TAtlasLogTail.StartAtEnd(AStream: TStream; ASize: Int64);
+procedure TAtlasLogTail.StartAtEnd(AStream: TStream; ASize: Int64; const AStamp: TAtlasLogStamp);
 begin
   FFromEnd := False;
+  FStamp := AStamp;
+  FOnlyOld := True;
   FPosition := ASize;
   FMark := ReadAt(AStream, Max(0, FPosition - cMarkBytes), Min(cMarkBytes, FPosition));
   FFirstLine := FPosition = 0;
 end;
 
-function TAtlasLogTail.OpenFile: TStream;
+function TAtlasLogTail.OpenFile(out AStamp: TAtlasLogStamp): TStream;
 var
   mMissing: Boolean;
 begin
-  Result := FOpen(FFileName, mMissing);
+  Result := FOpen(FFileName, mMissing, AStamp);
   if (Result = nil) and mMissing then
   begin
     // Was nach dem Start erst entsteht, ist ganz neu.
@@ -156,10 +173,11 @@ procedure TAtlasLogTail.Start;
 var
   mStream: TStream;
   mSize: Int64;
+  mStamp: TAtlasLogStamp;
 begin
   Restart;
   FFromEnd := True;
-  mStream := OpenFile;
+  mStream := OpenFile(mStamp);
   if mStream = nil then
   begin
     Exit;
@@ -168,7 +186,7 @@ begin
     mSize := mStream.Size;
     if mSize >= 0 then
     begin
-      StartAtEnd(mStream, mSize);
+      StartAtEnd(mStream, mSize, mStamp);
     end;
   finally
     mStream.Free;
@@ -195,16 +213,32 @@ begin
   end;
 end;
 
+function TAtlasLogTail.OldWrittenAgain(ASize: Int64; const AStamp: TAtlasLogStamp): Boolean;
+var
+  mWritten, mOtherFile: Boolean;
+begin
+  mWritten := (FStamp.Written <> 0) and (AStamp.Written <> 0) and (AStamp.Written <> FStamp.Written);
+  mOtherFile := (FStamp.FileId <> 0) and (AStamp.FileId <> 0) and (AStamp.FileId <> FStamp.FileId);
+  // Dieselbe Datei mit neuer Schreibzeit und mehr Bytes ist der Normalfall: Das Programm hat angehängt.
+  Result := FOnlyOld and mWritten and (mOtherFile or (ASize = FPosition));
+end;
+
+function TAtlasLogTail.IsNewFile(ASize: Int64; const AMark: TBytes; const AStamp: TAtlasLogStamp): Boolean;
+begin
+  Result := (ASize < FPosition) or not SameBytes(FMark, AMark) or OldWrittenAgain(ASize, AStamp);
+end;
+
 function TAtlasLogTail.Poll(out ALines: TArray<string>): Boolean;
 var
   mStream: TStream;
+  mStamp: TAtlasLogStamp;
   mSize: Int64;
   mMark, mBytes: TBytes;
   mNew: TArray<string>;
 begin
   Result := False;
   ALines := nil;
-  mStream := OpenFile;
+  mStream := OpenFile(mStamp);
   if mStream = nil then
   begin
     Exit;
@@ -219,10 +253,10 @@ begin
     end;
     if FFromEnd then
     begin
-      StartAtEnd(mStream, mSize);
+      StartAtEnd(mStream, mSize, mStamp);
       Exit;
     end;
-    if (mSize < FPosition) or not SameBytes(FMark, mMark) then
+    if IsNewFile(mSize, mMark, mStamp) then
     begin
       // Rotiert oder neu angelegt: Was von der alten Datei noch angefangen war, ist jetzt vollständig.
       ALines := Flush;
@@ -230,6 +264,7 @@ begin
     end;
     mBytes := ReadAt(mStream, FPosition, Max(0, Min(cMaxBytes, mSize - FPosition)));
     Inc(FPosition, Length(mBytes));
+    FOnlyOld := FOnlyOld and (mBytes = nil);
     Result := (mBytes <> nil) and (mSize > FPosition);
   finally
     mStream.Free;

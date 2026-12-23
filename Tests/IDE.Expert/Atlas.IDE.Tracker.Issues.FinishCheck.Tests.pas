@@ -63,6 +63,13 @@ type
     /// nicht.</summary>
     [Test]
     procedure UncommittedOnlyIsNamed;
+    /// <summary>Weitere Arbeitskopien prüft niemand: Tests und Befunde nennen sie, „alles grün“ ist das nicht.
+    /// </summary>
+    [Test]
+    procedure OtherCopiesAreNamed;
+    /// <summary>Der Ordnername genügt, bei gleichen Namen steht der ganze Pfad da.</summary>
+    [Test]
+    procedure OtherCopiesByFolderName;
     /// <summary>Ungespeicherte Dateien: Grünes gilt als nicht geprüft, Warnungen bleiben, nicht Geprüftes bleibt
     /// unverändert.</summary>
     [Test]
@@ -413,6 +420,46 @@ begin
   Assert.AreEqual(Integer(Ord(TAtlasFinishVerdict.Passed)), Integer(Ord(Check(mInput).Verdict)));
   Assert.IsFalse(Check(mInput).Complete);
   Assert.AreEqual('Alles Geprüfte ist grün.', Check(mInput).Summary);
+end;
+
+procedure TAtlasTrackerFinishCheckTests.OtherCopiesAreNamed;
+var
+  mInput: TAtlasFinishInput;
+begin
+  mInput := GreenInput('');
+  mInput.OtherCopies := TArray<string>.Create('Basis', 'Druck');
+  Assert.AreEqual('weitere Arbeitskopien nicht geprüft: Basis, Druck · keine neuen', Check(mInput).Findings.Detail);
+  Assert.AreEqual('weitere Arbeitskopien nicht geprüft: Basis, Druck · 14 von 14 grün · ' +
+    'Atlas.Core.Tracker.Projects.Tests', Check(mInput).Tests.Detail);
+  Assert.AreEqual(Integer(Ord(TAtlasFinishVerdict.Passed)), Integer(Ord(Check(mInput).Verdict)));
+  Assert.IsFalse(Check(mInput).Complete);
+  Assert.AreEqual('Alles Geprüfte ist grün.', Check(mInput).Summary);
+  mInput.OtherCopies := TArray<string>.Create('A', 'B', 'C', 'D');
+  Assert.AreEqual('weitere Arbeitskopien nicht geprüft: A, B, C (+1) · keine neuen', Check(mInput).Findings.Detail);
+end;
+
+/// <summary>Namen der weiteren Arbeitskopien aus AFolders, mit Komma getrennt.</summary>
+function OtherCopies(const AFolders: array of string): string;
+var
+  mFolders: TArray<string>;
+  mIndex: Integer;
+begin
+  SetLength(mFolders, Length(AFolders));
+  for mIndex := 0 to High(AFolders) do
+  begin
+    mFolders[mIndex] := AFolders[mIndex];
+  end;
+  Result := string.Join(', ', TAtlasFinishInput.OtherCopiesOf(mFolders));
+end;
+
+procedure TAtlasTrackerFinishCheckTests.OtherCopiesByFolderName;
+begin
+  Assert.AreEqual('Basis, Druck', OtherCopies(['D:\Kasse', 'D:\Basis', 'E:/Druck']));
+  Assert.AreEqual('', OtherCopies(['D:\Kasse']), 'nur eine');
+  Assert.AreEqual('', OtherCopies([]), 'keine');
+  Assert.AreEqual('Basis', OtherCopies(['D:\Kasse', 'd:\kasse', 'D:\Basis', 'D:\BASIS']), 'mehrfach genannt');
+  Assert.AreEqual('D:\Basis\trunk, Druck', OtherCopies(['D:\Kasse\trunk', 'D:\Basis\trunk', 'D:\Druck']),
+    'gleicher Name wie die geprüfte');
 end;
 
 procedure TAtlasTrackerFinishCheckTests.UnsavedFilesAreNamed;

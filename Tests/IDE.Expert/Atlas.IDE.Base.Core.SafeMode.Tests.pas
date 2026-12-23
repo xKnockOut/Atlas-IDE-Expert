@@ -60,6 +60,14 @@ type
     procedure SessionWithoutMarkerLeavesNoTrace;
     [Test]
     procedure TrackedSessionKeepsItsBook;
+    /// <summary>Die Marke einer abgestürzten Sitzung nennt ihr letztes Lebenszeichen; ohne Marke entsteht keine.
+    /// </summary>
+    [Test]
+    procedure TouchedMarkerTellsTheLastSign;
+    /// <summary>Der Takt frischt die Marke im Hintergrund auf und endet mit dem Freigeben, ohne einen Takt
+    /// abzuwarten.</summary>
+    [Test]
+    procedure BeatKeepsTheMarkerFresh;
   end;
 
 implementation
@@ -69,6 +77,7 @@ uses
   System.StrUtils,
   System.IOUtils,
   System.DateUtils,
+  Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Catalog,
@@ -622,6 +631,73 @@ begin
     begin
       TDirectory.Delete(mFolder, True);
     end;
+  end;
+end;
+
+procedure TAtlasSafeModeTests.TouchedMarkerTellsTheLastSign;
+var
+  mFolder: string;
+  mBook: TAtlasSessionBook;
+  mSeen: TDateTime;
+  mFound: TArray<TAtlasSessionMarker>;
+begin
+  mFolder := TempFolder;
+  mSeen := EncodeDateTime(2026, 11, 6, 17, 0, 0, 0);
+  try
+    mBook := TAtlasSessionBook.Create(mFolder, 10, '');
+    mBook.Touch(mSeen);
+    Assert.IsFalse(TFile.Exists(TAtlasSessionFiles.MarkerFile(mFolder, 10)), 'Auffrischen legt keine Marke an');
+    mBook.SaveMarker(TAtlasSessionMarker.Create(10, '1.0.0', IncHour(mSeen, -8)));
+    mBook.Touch(mSeen);
+    mFound := TAtlasSessionFiles.TakeCrashed(mFolder, 11, NoneAlive);
+    Assert.AreEqual(1, Integer(Length(mFound)));
+    Assert.IsTrue(Abs(mFound[0].SeenAt - mSeen) * SecsPerDay < 2, DateTimeToStr(mFound[0].SeenAt));
+    Assert.IsTrue(SameDateTime(IncHour(mSeen, -8), mFound[0].StartedAt), 'Start bleibt');
+  finally
+    if TDirectory.Exists(mFolder) then
+    begin
+      TDirectory.Delete(mFolder, True);
+    end;
+  end;
+end;
+
+procedure TAtlasSafeModeTests.BeatKeepsTheMarkerFresh;
+const
+  cBeatMs = 20;
+  cStepMs = 10;
+  cMaxSteps = 1000;
+var
+  mFolder, mFileName: string;
+  mBook: TAtlasSessionBook;
+  mBeat: TAtlasSessionBeat;
+  mOld: TDateTime;
+  mSteps: Integer;
+begin
+  mFolder := TempFolder;
+  mFileName := TAtlasSessionFiles.MarkerFile(mFolder, 10);
+  mOld := EncodeDateTime(2026, 1, 2, 3, 4, 0, 0);
+  mBook := TAtlasSessionBook.Create(mFolder, 10, '');
+  try
+    mBook.SaveMarker(TAtlasSessionMarker.Create(10, '1.0.0', mOld));
+    mBook.Touch(mOld);
+    mBeat := TAtlasSessionBeat.Create(mBook, cBeatMs);
+    try
+      mSteps := 0;
+      while (TFile.GetLastWriteTimeUtc(mFileName) < mOld + 1) and (mSteps < cMaxSteps) do
+      begin
+        Sleep(cStepMs);
+        Inc(mSteps);
+      end;
+      Assert.IsTrue(TFile.GetLastWriteTimeUtc(mFileName) > mOld + 1, 'aufgefrischt');
+    finally
+      mBeat.Free;
+    end;
+    // Mit der Vorgabe von Minuten darf das Ende nicht auf den nächsten Takt warten.
+    mBeat := TAtlasSessionBeat.Create(mBook, TAtlasSessionBeat.cIntervalMs);
+    mBeat.Free;
+    Assert.AreEqual(0, TAtlasOverdueThreads.Pending(HInstance), 'der Takt endet sofort');
+  finally
+    TDirectory.Delete(mFolder, True);
   end;
 end;
 

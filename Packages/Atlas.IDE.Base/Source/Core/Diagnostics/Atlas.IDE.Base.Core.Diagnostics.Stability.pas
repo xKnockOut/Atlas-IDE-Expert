@@ -102,7 +102,8 @@ type
     /// <summary>Stop mit TAtlasShutdown.cStopMs.</summary>
     destructor Destroy; override;
     /// <summary>Absturz einer früheren Sitzung mit der Marke ASession; das Ereignis trägt deren Versionen, die
-    /// zuletzt fehlerhafte Funktion und als Detail ihren Start.</summary>
+    /// zuletzt fehlerhafte Funktion und als Detail ihren Start. Seine Zeit ist das letzte Lebenszeichen der Sitzung,
+    /// nicht der Start der laufenden IDE.</summary>
     procedure Crash(const ASession: TAtlasSessionMarker);
     /// <summary>Hänger des Hauptthreads über der Schwelle AThresholdMs; AFeature '' = ohne Atlas, AFrame = oberster
     /// Rahmen von Atlas im Aufrufstapel („Modul+Offset“) oder ''.</summary>
@@ -136,6 +137,7 @@ type
 implementation
 
 uses
+  System.Math,
   System.TypInfo,
   System.Generics.Collections,
   Atlas.Plugin.Build.Contract.InternalError,
@@ -452,8 +454,15 @@ end;
 procedure TAtlasStabilityRecorder.Crash(const ASession: TAtlasSessionMarker);
 var
   mEvent: TStabilityEvent;
+  mSeen: TDateTime;
 begin
   mEvent := NewEvent(TStabilityKind.Crash);
+  mSeen := Max(ASession.SeenAt, ASession.StartedAt);
+  // Später als jetzt geht nur mit verstellter Uhr.
+  if (mSeen > 0) and (mSeen < mEvent.TimeUtc) then
+  begin
+    mEvent.TimeUtc := mSeen;
+  end;
   mEvent.AtlasVersion := ASession.Version;
   mEvent.DelphiVersion := ASession.Delphi;
   mEvent.Feature := FeatureNameOf(ASession.LastFailure);

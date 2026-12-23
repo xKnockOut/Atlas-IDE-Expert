@@ -12,7 +12,7 @@ type
   [Category('Atlas.IDE.Tracker')]
   TAtlasMentionNamesTests = class
   public
-    /// <summary>Alle Namen in einem Argument.</summary>
+    /// <summary>Projekt und alle Namen in einem Argument.</summary>
     [Test]
     procedure ArgumentsCarryNames;
     /// <summary>Units und Symbole landen im Index.</summary>
@@ -37,8 +37,8 @@ uses
 
 procedure TAtlasMentionNamesTests.ArgumentsCarryNames;
 begin
-  Assert.AreEqual('[{"names":["Shop.Kasse","TKasse.Buchen"]}]',
-    TAtlasMentionNames.Arguments(['Shop.Kasse', 'TKasse.Buchen']));
+  Assert.AreEqual('[{"project":"C:\\P\\Shop.dproj","names":["Shop.Kasse","TKasse.Buchen"]}]',
+    TAtlasMentionNames.Arguments('C:\P\Shop.dproj', ['Shop.Kasse', 'TKasse.Buchen']));
 end;
 
 procedure TAtlasMentionNamesTests.AnswerFillsIndex;

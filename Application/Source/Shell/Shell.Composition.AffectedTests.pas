@@ -10,6 +10,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
@@ -40,6 +41,8 @@ type
     Namespaces: TShellAffectedNamesFunc;
     /// <summary>Text mit ungespeicherten Puffern des Editors.</summary>
     ReadText: TReferenceReadText;
+    /// <summary>Offene Dokumente (atlas/changedLines mit openDocuments).</summary>
+    Documents: IDocumentStore;
     ProjectFiles: TShellAffectedNamesFunc;
     TestUnitContext: TShellAffectedTestUnitFunc;
     /// <summary>Treffersicherheit und Zeitlimit wie atlas/impact.</summary>

@@ -96,6 +96,8 @@ type
     /// <inheritdoc/>
     function AllMethods: TArray<string>;
     /// <inheritdoc/>
+    function TryAllMethods(out ANames: TArray<string>): Boolean;
+    /// <inheritdoc/>
     function AtCursor(out AFullName: string): Boolean;
     /// <inheritdoc/>
     function Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
@@ -139,6 +141,12 @@ end;
 function TFakeCatalog.AllMethods: TArray<string>;
 begin
   Result := nil;
+end;
+
+function TFakeCatalog.TryAllMethods(out ANames: TArray<string>): Boolean;
+begin
+  ANames := AllMethods;
+  Result := True;
 end;
 
 function TFakeCatalog.StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;

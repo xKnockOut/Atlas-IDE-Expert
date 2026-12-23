@@ -88,8 +88,8 @@ const
     'builds');
   cGateKeys: array[0..0] of string = ('overrides');
   cOverrideKeys: array[0..5] of string = ('at', 'source', 'branch', 'commit', 'kinds', 'reason');
-  cCiKeys: array[0..15] of string = ('provider', 'server', 'job', 'branch', 'attempt', 'error', 'at', 'number',
-    'runId', 'result', 'started', 'durationMs', 'passed', 'failed', 'skipped', 'failures');
+  cCiKeys: array[0..16] of string = ('provider', 'server', 'job', 'branch', 'attempt', 'error', 'at', 'number',
+    'runId', 'workflow', 'result', 'started', 'durationMs', 'passed', 'failed', 'skipped', 'failures');
   cCiFailureKeys: array[0..1] of string = ('test', 'message');
   cReferenceKeys: array[0..7] of string = ('configuration', 'platform', 'kind', 'at', 'durationMs', 'output',
     'outputBytes', 'messages');
@@ -811,6 +811,7 @@ begin
     Result.Build.Number := 0;
   end;
   Result.Build.RunId := TJsonRead.Int64Or(ASection, 'runId', 0);
+  Result.Build.Workflow := TJsonRead.Text(ASection, 'workflow');
   Result.Build.Outcome := TAtlasCiBuild.OutcomeOf(TJsonRead.Text(ASection, 'result'));
   Result.Build.StartedUtc := SummaryTimeOf(TJsonRead.Text(ASection, 'started'));
   Result.Build.DurationMs := TJsonRead.IntOr(ASection, 'durationMs', 0);
@@ -906,6 +907,10 @@ begin
     if ACi.Build.RunId > 0 then
     begin
       Result.AddPair('runId', TJSONNumber.Create(ACi.Build.RunId));
+    end;
+    if ACi.Build.Workflow <> '' then
+    begin
+      Result.AddPair('workflow', ACi.Build.Workflow);
     end;
     Result.AddPair('result', TAtlasCiBuild.OutcomeKey(ACi.Build.Outcome));
     AddTime(Result, 'started', ACi.Build.StartedUtc);
