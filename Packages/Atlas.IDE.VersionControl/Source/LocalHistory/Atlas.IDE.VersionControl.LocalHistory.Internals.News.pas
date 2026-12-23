@@ -73,13 +73,21 @@ type
     constructor Create(const ALog: TProc<string>);
     destructor Destroy; override;
     { IAtlasLocalHistoryNews }
+    /// <inheritdoc/>
     function AddListener(const AChanged: TProc): Integer;
+    /// <inheritdoc/>
     procedure RemoveListener(AListener: Integer);
+    /// <inheritdoc/>
     procedure Tell;
+    /// <inheritdoc/>
     procedure Look(const AHistory: IAtlasLocalHistory);
+    /// <inheritdoc/>
     function Turn: Integer;
+    /// <inheritdoc/>
     procedure Renew;
+    /// <inheritdoc/>
     procedure Deliver(ATurn: Integer; const ADone: TProc);
+    /// <inheritdoc/>
     procedure Silence;
   end;
 

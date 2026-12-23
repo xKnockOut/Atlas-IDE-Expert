@@ -32,8 +32,10 @@ type
     constructor Create(const ARecorder: IAtlasLocalHistoryRecorder; const ARenamePrefix: string;
       const AUtcNow: TFunc<TDateTime>);
     { IAtlasTestsListener }
+    /// <inheritdoc/>
     procedure TestsFinished(const ATestProject: string; APassed, AFailed: Integer);
     { IAtlasCodeEditsListener }
+    /// <inheritdoc/>
     procedure BeforeCodeEdits(const AAction: string; const AFiles: TArray<TAtlasFileChange>);
     /// <summary>Der Compiler ist mit AProject fertig; was nicht der Benutzer anstieß, zählt nicht.</summary>
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean);

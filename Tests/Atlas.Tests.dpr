@@ -379,6 +379,7 @@ uses
   Atlas.Common.Todos.Keywords.Tests in 'Common\Todos\Atlas.Common.Todos.Keywords.Tests.pas',
   Atlas.Common.RuntimeFiles.Tests in 'Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Tests.pas',
   Atlas.Common.RuntimeFiles.Locations.Tests in 'Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Locations.Tests.pas',
+  Atlas.Common.RuntimeFiles.Hashes.Tests in 'Common\RuntimeFiles\Atlas.Common.RuntimeFiles.Hashes.Tests.pas',
   Atlas.Common.ExeSize.Tests in 'Common\ExeSize\Atlas.Common.ExeSize.Tests.pas',
   Atlas.Common.Sbom.Tests in 'Common\Sbom\Atlas.Common.Sbom.Tests.pas',
   Atlas.Common.Sbom.Bundled.Tests in 'Common\Sbom\Atlas.Common.Sbom.Bundled.Tests.pas',

@@ -100,20 +100,34 @@ type
     constructor Create(const ASources: TAtlasLocalHistorySources);
     destructor Destroy; override;
     { IAtlasLocalHistory }
+    /// <inheritdoc/>
     function Root: string;
+    /// <inheritdoc/>
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
+    /// <inheritdoc/>
     function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+    /// <inheritdoc/>
     function Accepts(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+    /// <inheritdoc/>
     function RecordSaved(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+    /// <inheritdoc/>
     function SetMark(const AMark: TAtlasLocalHistoryMark): TAtlasLocalHistoryOutcome;
+    /// <inheritdoc/>
     function Index: TAtlasLocalHistoryIndex;
+    /// <inheritdoc/>
     function FilesAt(const ATimeUtc: TDateTime): TArray<TAtlasLocalHistoryFileState>;
+    /// <inheritdoc/>
     function FilesOf(AEntryId: Integer): TArray<TAtlasLocalHistoryFileState>;
+    /// <inheritdoc/>
     function ReadContent(const AFileName: string;
       const AVersion: TAtlasLocalHistoryVersion): TAtlasLocalHistoryContent;
+    /// <inheritdoc/>
     function CleanUp(AForced: Boolean): TAtlasLocalHistoryOutcome;
+    /// <inheritdoc/>
     function SizeBytes: Int64;
+    /// <inheritdoc/>
     function LastError: string;
   end;
 

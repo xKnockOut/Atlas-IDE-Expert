@@ -63,7 +63,9 @@ type
     constructor Create(const AStamp: TFunc<string, string>);
     destructor Destroy; override;
     { IAtlasLocalHistoryWatch }
+    /// <inheritdoc/>
     function TryBegin(const AOpen: TArray<string>): Boolean;
+    /// <inheritdoc/>
     function Look(AFinal: Boolean): TAtlasLocalHistoryFound;
     /// <summary>Stempel der Datei AFileName auf der Platte: Schreibzeit und Größe, zu einer Unit auch die ihres
     /// Formulars; '' ohne Datei.</summary>

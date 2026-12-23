@@ -22,6 +22,7 @@ type
     /// Ordner, im Thread des Befehls.</summary>
     constructor Create(const ARunner: IAtlasVcsRunner; const ABefore: TProc<string, string>);
     { IAtlasVcsRunner }
+    /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;

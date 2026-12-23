@@ -2858,6 +2858,7 @@ Rules.Providers.MinimalCase.Tests
 Atlas.Tests.Benchmark.Tests
 Atlas.Tests.StringAsserts.Tests
 Atlas.Common.RuntimeFiles.Locations.Tests
+Atlas.Common.RuntimeFiles.Hashes.Tests
 Core.RuntimeFiles.Tests
 Lsp.RuntimeFiles.Tests
 Adapters.Lsp.RuntimeFiles.Tests

@@ -125,20 +125,34 @@ type
     constructor Create(const AServices: TAtlasLocalHistoryServices);
     destructor Destroy; override;
     { IAtlasLocalHistoryAccess }
+    /// <inheritdoc/>
     function Availability: TAtlasLocalHistoryAvailability;
+    /// <inheritdoc/>
     function Root: string;
+    /// <inheritdoc/>
     function Run(const AWork: TProc<IAtlasLocalHistory>; const ADone: TProc): Boolean;
+    /// <inheritdoc/>
     function SetMark(const AMark: TAtlasLocalHistoryMark; const ADone: TProc<TAtlasLocalHistoryOutcome>): Boolean;
+    /// <inheritdoc/>
     procedure WithoutEditMark(const AApply: TProc);
+    /// <inheritdoc/>
     function AddListener(const AChanged: TProc): Integer;
+    /// <inheritdoc/>
     procedure RemoveListener(AListener: Integer);
     { IAtlasLocalHistoryRecorder }
+    /// <inheritdoc/>
     procedure Use(const APlace: TAtlasLocalHistoryPlace);
+    /// <inheritdoc/>
     procedure Opened(const AFiles: TArray<string>);
+    /// <inheritdoc/>
     procedure Modified(const AFiles: TArray<string>);
+    /// <inheritdoc/>
     procedure Mark(const AMark: TAtlasLocalHistoryMark; const AWanted: TFunc<Boolean>);
+    /// <inheritdoc/>
     function EditsAreMarked: Boolean;
+    /// <inheritdoc/>
     procedure BeforeVcs(const ACommand, AFolder: string);
+    /// <inheritdoc/>
     procedure Stop;
   end;
 
