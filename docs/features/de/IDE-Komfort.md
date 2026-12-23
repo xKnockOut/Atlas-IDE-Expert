@@ -399,8 +399,10 @@ Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und ste
 
 - Unten steht der Zeilenunterschied nur des gewählten Elements, bei einem überall ersetzten Bezeichner die Stellen mit Zeilennummer.
 - Enter oder Doppelklick zeigt die Stelle im Editor, „Zeilenvergleich …“ (Strg+T) beide Stände der ganzen Datei.
+- „Nur umbenannt“ heißt: Im Element ist nur ein Bezeichner überall durch einen anderen ersetzt, und seine Deklaration heißt jetzt auch so. Steht an einer Stelle nur ein anderer Name, etwa `True` statt `False`, gilt das Element als geändert.
+- Hat sich etwas außerhalb von Klassen und Methoden geändert, etwa uses oder Direktiven, sagt das Fenster es; der Zeilenvergleich zeigt es.
 - „Verschoben nach …“ nennt Atlas nur beim Vergleich der Arbeitskopie mit HEAD bzw. BASE: Nur dann steht fest, welche anderen Units zur selben Änderung gehören (höchstens 50). Bei Sicherungen und älteren Fassungen steht das Element als entfernt.
-- Lässt sich ein Stand wegen eines Syntaxfehlers nicht lesen, ist es kein Delphi-Quelltext oder läuft der Atlas-Server nicht, steht der Grund im Fenster und darunter der Zeilenvergleich.
+- Lässt sich ein Stand wegen eines Syntaxfehlers nicht lesen, ist es keine Unit (auch bei `.dpr` und `.dpk`) oder läuft der Atlas-Server nicht, steht der Grund im Fenster und darunter der Zeilenvergleich.
 - Der Vergleich läuft im Hintergrund auf dem Atlas-Server; die IDE wartet nicht darauf.
 
 <a id="window-atlasbranches"></a>
