@@ -1,7 +1,8 @@
 ﻿unit Mcp.ChangeCheck.Tests;
 
 // Tests für check_changes (#3923): mehrere geplante Dateien zusammen gegen eine Überlagerung des Index, dazu die
-// nicht geänderten Verwender geänderter Deklarationen.
+// nicht geänderten Verwender geänderter Deklarationen. Die Regeln laufen wie im Server mit dem gespeicherten Index als
+// Projekt (ProjectOver); ohne ihn schwiegen gerade die, die den Stand der anderen Units brauchen.
 
 interface
 
@@ -26,6 +27,20 @@ type
     /// <summary>Eine neue Routine in einer geplanten Datei ist in der anderen geplanten Datei bekannt.</summary>
     [Test]
     procedure ChecksPlannedFilesAgainstEachOther;
+    /// <summary>Passen Deklaration und Aufrufer in den geplanten Dateien zusammen, meldet keine Regel einen Fehler aus
+    /// dem gespeicherten Stand.</summary>
+    [Test]
+    procedure FittingPlannedFilesHaveNoErrors;
+    /// <summary>Ein mitgeplanter Aufrufer, der noch die alte Argumentzahl übergibt, ist ein Fehler.</summary>
+    [Test]
+    procedure ReportsPlannedCallerWithOldArgumentCount;
+    /// <summary>Eine Unit in uses, die der Index nicht kennt: Die Regeln melden deshalb nichts Neues.</summary>
+    [Test]
+    procedure UnknownUnitCausesNoErrors;
+    /// <summary>Nur das Nachladen kennt die Unit, unter ihrem Namen mit Namespace: Sie gilt auch für die Regeln.
+    /// </summary>
+    [Test]
+    procedure LoadedUnitIsKnownToTheRules;
     [Test]
     procedure LeavesIndexUnchanged;
     [Test]
@@ -46,6 +61,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Checks.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
@@ -70,6 +86,10 @@ const
     '  Integer = -2147483648..2147483647;'#10 +
     '  TObject = class'#10 +
     '    constructor Create;'#10 +
+    '  end;'#10 +
+    '  IInterface = interface'#10 +
+    '  end;'#10 +
+    '  TInterfacedObject = class(TObject, IInterface)'#10 +
     '  end;'#10 +
     'implementation'#10 +
     'constructor TObject.Create;'#10 +
@@ -209,24 +229,47 @@ begin
   Result.Dependents := True;
 end;
 
-/// <summary>Bericht von check_changes über den gespeicherten Stand in AIndex.</summary>
-function RunWith(const AIndex: ISymbolIndex; const ARequest: TMcpChangeCheckRequest): string;
+/// <summary>Projekt der Regeln mit dem gespeicherten Index AIndex und den Namespaces ANamespaces, wie es der Server je
+/// Datei liefert.</summary>
+function ProjectOver(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>): TCheckProjectFunc;
+begin
+  Result :=
+    function(const AFileName: string): TCheckProject
+    begin
+      Result := Default(TCheckProject);
+      Result.FileName := AFileName;
+      Result.Services.Index := AIndex;
+      Result.Services.Namespaces := ANamespaces;
+    end;
+end;
+
+/// <summary>Bericht von check_changes über den gespeicherten Stand in AIndex mit dem Nachladen AEnsure und den
+/// Namespaces ANamespaces.</summary>
+function RunLoading(const AIndex: ISymbolIndex; const ARequest: TMcpChangeCheckRequest;
+  const AEnsure: TEnsureUnitFunc; const ANamespaces: TArray<string>): string;
 var
   mCode: TMcpCodeTools;
   mCheck: TMcpChangeCheck;
 begin
-  mCode := TMcpCodeTools.Create(AIndex, ReadSaved, nil);
+  mCode := TMcpCodeTools.Create(AIndex, ReadSaved, nil, AEnsure);
   try
+    mCode.Namespaces := ANamespaces;
     mCheck := TMcpChangeCheck.Create(mCode, AIndex, ReadSaved);
     try
-      Result := mCheck.Run(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, nil), TServerSettings.Default,
-        cRoot), ARequest);
+      Result := mCheck.Run(TMcpRuleScope.Checking(TMcpComposition.TextChecks(ProjectOver(AIndex, ANamespaces), nil),
+        TServerSettings.Default, cRoot), ARequest);
     finally
       mCheck.Free;
     end;
   finally
     mCode.Free;
   end;
+end;
+
+/// <summary>Wie RunLoading ohne Nachladen und Namespaces.</summary>
+function RunWith(const AIndex: ISymbolIndex; const ARequest: TMcpChangeCheckRequest): string;
+begin
+  Result := RunLoading(AIndex, ARequest, nil, nil);
 end;
 
 function Run(const ARequest: TMcpChangeCheckRequest): string;
@@ -239,6 +282,12 @@ begin
   Result := StringReplace(cBasis, AOld, ANew, [rfReplaceAll]);
 end;
 
+/// <summary>Basis mit einer weiteren Routine Neu.</summary>
+function BasisWithNew: string;
+begin
+  Result := BasisWith('implementation', 'procedure Neu;'#10'implementation'#10'procedure Neu;'#10'begin'#10'end;');
+end;
+
 { TMcpChangeCheckTests }
 
 procedure TMcpChangeCheckTests.ReportsCallsThatFitOnlyTheOldSignature;
@@ -249,6 +298,7 @@ begin
     Planned(cBasisFile, BasisWith('Melde(A: Integer)', 'Melde(A, B: Integer)')),
     Planned(cPartnerFile, StringReplace(cPartner, 'Melde(1)', 'Melde(1, 2)', []))]));
   Assert.Contains(mText, 'Nutzer.pas(9): Melde(1);', mText);
+  Assert.DoesNotContain(mText, 'error [', mText);
   Assert.Contains(mText, 'Melde(A, B: Integer)', mText);
   Assert.IsFalse(mText.Contains('Partner.pas('), mText);
 end;
@@ -285,10 +335,67 @@ var
   mText: string;
 begin
   mText := Run(RequestOf([
-    Planned(cBasisFile, BasisWith('procedure Zaehle;', 'procedure Zaehle;'#10'procedure Neu;')),
+    Planned(cBasisFile, BasisWithNew),
     Planned(cPartnerFile, StringReplace(cPartner, 'Melde(1);', 'Neu;', []))]));
   Assert.IsFalse(mText.Contains('"Neu"'), mText);
+  Assert.DoesNotContain(mText, 'error [', mText);
   Assert.Contains(mText, 'Partner.pas', mText);
+end;
+
+procedure TMcpChangeCheckTests.FittingPlannedFilesHaveNoErrors;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([
+    Planned(cBasisFile, BasisWith('Lauf(A: Integer)', 'Lauf(A, B: Integer)')),
+    Planned(cErbeFile, cErbe.Replace('Lauf(A: Integer)', 'Lauf(A, B: Integer)'))]));
+  Assert.DoesNotContain(mText, 'error [', mText);
+  Assert.DoesNotContain(mText, 'Erbe.pas(', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsPlannedCallerWithOldArgumentCount;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([
+    Planned(cBasisFile, BasisWith('Melde(A: Integer)', 'Melde(A, B: Integer)')),
+    Planned(cPartnerFile, cPartner + #10)]));
+  Assert.Contains(mText, '7:3: error [argument-count-mismatch]', mText);
+end;
+
+procedure TMcpChangeCheckTests.UnknownUnitCausesNoErrors;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([
+    Planned(cBasisFile, BasisWithNew),
+    Planned(cPartnerFile, cPartner.Replace('uses Basis;', 'uses Basis, Fremd;').Replace('Melde(1);',
+      'Neu;'#10'  FremdesTun(1);'#10'  TFremdes.Create;'))]));
+  Assert.DoesNotContain(mText, 'error [', mText);
+  // Die Namensprüfung selbst meldet weiter „nicht auflösbar“; die Regel hielte die Namen für nicht deklariert.
+  Assert.DoesNotContain(mText, 'nicht deklariert', mText);
+end;
+
+procedure TMcpChangeCheckTests.LoadedUnitIsKnownToTheRules;
+const
+  cKern = 'unit System.Kern;'#10'interface'#10'procedure Trage(A: Integer);'#10'implementation'#10 +
+    'procedure Trage(A: Integer);'#10'begin'#10'end;'#10'end.';
+var
+  mIndex: ISymbolIndex;
+  mText: string;
+begin
+  mIndex := NewIndex;
+  mText := RunLoading(mIndex, RequestOf([Planned(cPartnerFile, cPartner.Replace('uses Basis;', 'uses Basis, Kern;')
+    .Replace('Melde(1);', 'Melde(1);'#10'  Trage(1, 2);'))]),
+    function(const AUnitName: string): Boolean
+    begin
+      Result := SameText(AUnitName, 'Kern');
+      if Result then
+      begin
+        mIndex.AddUnit(TIndexExtractor.ExtractText(cKern, 'C:\Lib\System.Kern.pas', nil));
+      end;
+    end, ['System']);
+  Assert.Contains(mText, 'error [argument-count-mismatch] [Konfidenz hoch] Trage erwartet', mText);
 end;
 
 procedure TMcpChangeCheckTests.LeavesIndexUnchanged;
@@ -301,7 +408,7 @@ begin
   mLocations := mIndex.FindSymbols('Melde');
   Assert.IsTrue(Length(mLocations) > 0);
   Assert.AreEqual(1, mLocations[0].Symbol.MaxArgs);
-  Assert.AreEqual(5, mIndex.UnitCount);
+  Assert.AreEqual(Integer(Length(SavedFiles)), mIndex.UnitCount);
 end;
 
 procedure TMcpChangeCheckTests.SkipsDependentsWhenTurnedOff;

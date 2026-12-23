@@ -33,8 +33,8 @@ type
     /// <summary>Beendet den Lauf ARun und schreibt den Befund-Cache.</summary>
     procedure EndProject(ARun: Integer);
     /// <summary>Wie Check, aber gegen AIndex statt gegen den Index des Projekts (eine Kopie mit einem anderen
-    /// Stand, get_merge_risks #3637) und nur mit den Regeln ARules (Ids, Groß-/Kleinschreibung egal; leer = alle).
-    /// </summary>
+    /// Stand, get_merge_risks #3637, check_changes) und nur mit den Regeln ARules (Ids, Groß-/Kleinschreibung egal;
+    /// leer = alle außer denen, die in den Rümpfen anderer Units lesen, und gespeicherten Abfragen).</summary>
     function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
       AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <summary>Korrekturen und Unterdrückungen der Treffer in ARange samt try/finally um Create-Zuweisungen der

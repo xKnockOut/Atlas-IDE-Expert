@@ -357,8 +357,10 @@ type
     function CheckStored(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
     /// <summary>Wie Check, aber gegen AIndex statt gegen den Index des Projekts (eine Kopie mit einem anderen
-    /// Stand, get_merge_risks #3637) und nur mit den Regeln ARules (Ids, Groß-/Kleinschreibung egal; leer = alle).
-    /// Nachladen, Antworten zum Index und Gedächtnis der Regeln gehören zum Index des Projekts und entfallen.</summary>
+    /// Stand, get_merge_risks #3637, check_changes) und nur mit den Regeln ARules (Ids, Groß-/Kleinschreibung egal;
+    /// leer = alle außer denen, die in den Rümpfen anderer Units lesen, etwa unused-public-member: Deren Texte hat
+    /// AIndex nicht). Nachladen, Antworten zum Index, gespeicherte Abfragen und Gedächtnis der Regeln gehören zum Index des
+    /// Projekts und entfallen; eine Unit in uses, die nur AIndex kennt, gilt als vorhanden.</summary>
     function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
       AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <summary>Korrekturen und Unterdrückungen der Treffer in ARange samt try/finally um Create-Zuweisungen der

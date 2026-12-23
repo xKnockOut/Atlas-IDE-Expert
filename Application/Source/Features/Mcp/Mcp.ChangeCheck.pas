@@ -2,12 +2,14 @@
 /// <remarks>
 /// check_changes (#3923): prüft die geplanten Texte mehrerer Dateien zusammen, ohne zu schreiben. Die geplanten
 /// Units liegen als Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert), und check_code
-/// prüft jede geplante Datei gegen diese Kopie: Namen aus den anderen geplanten Dateien sind dort bekannt.
+/// prüft jede geplante Datei gegen diese Kopie, Namen wie Regeln: Was die anderen geplanten Dateien deklarieren, gilt
+/// dort. Regeln, die in den Rümpfen anderer Units lesen (etwa unused-public-member), und gespeicherte Abfragen laufen
+/// nicht mit; die Überlagerung hat nur Deklarationen, und auf der Platte steht noch der alte Text.
 /// Danach vergleicht es die Deklarationen im interface vorher und nachher und sucht in den nicht geänderten Units,
 /// die eine geänderte Unit einbinden, Stellen, die nicht mehr passen: entfernte oder umbenannte Deklarationen
 /// (nicht mehr auflösbar), Aufrufe, deren Argumentzahl nur zur alten Signatur passt, Overrides mit der alten
 /// Parameterzahl, und Verwendungen von Routinen, Feldern und Eigenschaften mit geänderten Typen (zum Prüfen
-/// genannt). Die Regelbefunde sehen den gespeicherten Index, nur die Namensprüfung die Überlagerung.</remarks>
+/// genannt).</remarks>
 unit Mcp.ChangeCheck;
 
 interface
@@ -129,9 +131,10 @@ const
     (De: 'Höchstens %d Dateien, angegeben sind %d'; En: 'At most %d files, %d are given'),
     (De: 'Datei %s steht mehrfach in files'; En: 'File %s is listed more than once in files'),
     (De: 'Jeder Eintrag in files braucht file und text'; En: 'Every entry in files needs file and text'),
-    (De: '%d geplante Dateien zusammen geprüft (Namen gegen die Überlagerung, Regelbefunde mit dem gespeicherten ' +
-      'Index):';
-     En: '%d planned files checked together (names against the overlay, rule findings with the saved index):'),
+    (De: '%d geplante Dateien zusammen geprüft (nicht geprüft: Regeln über die Rümpfe anderer Units wie ' +
+      'unused-public-member und gespeicherte Abfragen):';
+     En: '%d planned files checked together (not checked: rules about the bodies of other units such as ' +
+      'unused-public-member, and saved queries):'),
     (De: 'Keine geänderten Deklarationen im interface.'; En: 'No changed declarations in the interface.'),
     (De: 'Geänderte Deklarationen im interface: %d'; En: 'Changed declarations in the interface: %d'),
     (De: '  %s: %s entfernt'; En: '  %s: %s removed'),

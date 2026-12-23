@@ -26,6 +26,13 @@ type
     /// <summary>CheckOver prüft nur die genannten Regeln; ohne Auswahl alle (#3637).</summary>
     [Test]
     procedure ChecksOnlyGivenRules;
+    /// <summary>Ohne Auswahl bleiben die Regeln weg, die in den Rümpfen anderer Units lesen: Deren Texte passen nicht zum
+    /// übergebenen Index. Ausdrücklich genannt laufen sie.</summary>
+    [Test]
+    procedure SkipsRulesAboutOtherBodiesOverGivenIndex;
+    /// <summary>Eine Unit, die nur der übergebene Index kennt, fehlt auf der Platte, aber nicht in uses.</summary>
+    [Test]
+    procedure KnowsUnitsOfGivenIndex;
     /// <summary>CheckStored fragt den Befund-Cache des Hosts (#3957) und rechnet mit allen Regeln oder nur mit denen, die
     /// er verlangt; ohne ihn wie Check.</summary>
     [Test]
@@ -43,13 +50,15 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Builtin,
   Rules.Checker,
+  Rules.Contract,
   Rules.Contract.Api,
   Rules.Providers.TextChecks,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Pascal.Contract;
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup;
 
 const
   cAssignedFree = 'unit U;'#10#10'interface'#10#10'uses'#10'  System.Classes;'#10#10'implementation'#10#10 +
@@ -65,6 +74,53 @@ type
     Text: string;
     function Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
   end;
+
+  /// <summary>Unit-Suche, die nur System findet.</summary>
+  TOnlySystem = class(TInterfacedObject, IUnitLookup)
+  public
+    function Find(const AUnitName, AInPath, AFromFile: string; ASources: TUnitSources): TUnitAnswer;
+    function FindPackage(const APackage: string): TUnitAnswer;
+    function FindFile(const AFileName, AFromFile: string): TUnitAnswer;
+    function KnownUnits(ASources: TUnitSources): TArray<string>;
+    function FolderOutsidePaths(const AUnitName: string): string;
+    function ReadProject(out AFileName, AText: string): Boolean;
+  end;
+
+function TOnlySystem.Find(const AUnitName, AInPath, AFromFile: string; ASources: TUnitSources): TUnitAnswer;
+begin
+  Result := TUnitAnswer.Missing;
+  if SameText(AUnitName, 'System') then
+  begin
+    Result := TUnitAnswer.Found;
+  end;
+end;
+
+function TOnlySystem.FindPackage(const APackage: string): TUnitAnswer;
+begin
+  Result := TUnitAnswer.Unknown;
+end;
+
+function TOnlySystem.FindFile(const AFileName, AFromFile: string): TUnitAnswer;
+begin
+  Result := TUnitAnswer.Unknown;
+end;
+
+function TOnlySystem.KnownUnits(ASources: TUnitSources): TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TOnlySystem.FolderOutsidePaths(const AUnitName: string): string;
+begin
+  Result := '';
+end;
+
+function TOnlySystem.ReadProject(out AFileName, AText: string): Boolean;
+begin
+  AFileName := '';
+  AText := '';
+  Result := False;
+end;
 
 function TFakeStore.Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
 begin
@@ -240,6 +296,79 @@ begin
   Assert.IsFalse(HasRule(mSome, 'redundant-assigned-free'));
   Assert.IsTrue(HasRule(mChecks.CheckOver(IndexWith('A, B: Integer'), ['Argument-Count-Mismatch'],
     'C:\P\Nutzer.pas', 'Nutzer.pas', cRuf, TServerSettings.Default), 'argument-count-mismatch'));
+end;
+
+type
+  /// <summary>Regel mit der Kennung einer eingebauten, die in jeder Datei einen Befund hat.</summary>
+  TAlways = class(TInterfacedObject, IRule)
+  private
+    FId: string;
+  public
+    constructor Create(const AId: string);
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
+constructor TAlways.Create(const AId: string);
+begin
+  inherited Create;
+  FId := AId;
+end;
+
+function TAlways.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(FId, TRuleSeverity.Warning, FId);
+end;
+
+procedure TAlways.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  AReport.Add(TTextRange.Create(0, 0, 0, 4), FId);
+end;
+
+procedure TRuleTextChecksProviderTests.SkipsRulesAboutOtherBodiesOverGivenIndex;
+const
+  cBodies = 'unused-public-member';
+var
+  mBodies, mOther: IRule;
+  mChecks: IRuleTextChecks;
+  mAll: TArray<TRuleFinding>;
+begin
+  mBodies := TAlways.Create(cBodies);
+  mOther := TAlways.Create('argument-count-mismatch');
+  mChecks := TRuleTextChecksProvider.Create(TArray<IRule>.Create(mBodies, mOther), nil, nil);
+  Assert.IsTrue(HasRule(mChecks.Check('C:\P\Nutzer.pas', 'Nutzer.pas', cRuf, TServerSettings.Default), cBodies));
+  mAll := mChecks.CheckOver(IndexWith('A: Integer'), nil, 'C:\P\Nutzer.pas', 'Nutzer.pas', cRuf,
+    TServerSettings.Default);
+  Assert.IsFalse(HasRule(mAll, cBodies));
+  Assert.IsTrue(HasRule(mAll, 'argument-count-mismatch'));
+  Assert.IsTrue(HasRule(mChecks.CheckOver(IndexWith('A: Integer'), [cBodies], 'C:\P\Nutzer.pas', 'Nutzer.pas', cRuf,
+    TServerSettings.Default), cBodies));
+end;
+
+procedure TRuleTextChecksProviderTests.KnowsUnitsOfGivenIndex;
+const
+  cRule = 'uses-unit-not-found';
+var
+  mChecks: IRuleTextChecks;
+  mUnits: IUnitLookup;
+  mProject: TCheckProjectFunc;
+  mText: string;
+begin
+  mUnits := TOnlySystem.Create;
+  mProject :=
+    function(const AFileName: string): TCheckProject
+    begin
+      Result := Default(TCheckProject);
+      Result.FileName := AFileName;
+      Result.Services.Units := mUnits;
+    end;
+  mChecks := TRuleTextChecksProvider.Create(BuiltinRules, mProject, nil);
+  Assert.IsTrue(HasRule(mChecks.Check('C:\P\Nutzer.pas', 'Nutzer.pas', cRuf, TServerSettings.Default), cRule));
+  Assert.IsFalse(HasRule(mChecks.CheckOver(IndexWith('A: Integer'), nil, 'C:\P\Nutzer.pas', 'Nutzer.pas', cRuf,
+    TServerSettings.Default), cRule));
+  mText := StringReplace(cRuf, 'uses Basis;', 'uses Basis, Fehlt;', []);
+  Assert.IsTrue(HasRule(mChecks.CheckOver(IndexWith('A: Integer'), nil, 'C:\P\Nutzer.pas', 'Nutzer.pas', mText,
+    TServerSettings.Default), cRule), 'fehlt auch im übergebenen Index');
 end;
 
 initialization
