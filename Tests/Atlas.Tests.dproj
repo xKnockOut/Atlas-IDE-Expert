@@ -1138,6 +1138,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.ChangedFiles.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.DiffReader.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.ChangedLinesReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.LibrarySources.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.RefactoringCommands.Tests.pas"/>

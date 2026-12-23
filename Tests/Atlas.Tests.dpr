@@ -6248,6 +6248,7 @@ uses
   Rules.Builtin.Performance.StringResets.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Performance.StringResets.Tests.pas',
   Rules.Builtin.Performance.LinearLookup.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Performance.LinearLookup.Tests.pas',
   Atlas.Common.History.ChangedFiles.Tests in 'Common\History\Atlas.Common.History.ChangedFiles.Tests.pas',
+  Atlas.Common.History.DiffReader.Tests in 'Common\History\Atlas.Common.History.DiffReader.Tests.pas',
   Atlas.Common.History.ChangedLinesReport.Tests in 'Common\History\Atlas.Common.History.ChangedLinesReport.Tests.pas',
   Rules.LibrarySources.Tests in 'Application\Features\Rules\Rules.LibrarySources.Tests.pas',
   Editing.RefactoringCommands.Tests in 'Application\Features\Editing\Editing.RefactoringCommands.Tests.pas',
