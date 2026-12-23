@@ -12,8 +12,8 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 type
-  /// <summary>Antwortet je Aufruf nach den ersten Argumenten ("rev-parse --show-toplevel"); merkt sich die Aufrufe.
-  /// </summary>
+  /// <summary>Antwortet je Aufruf nach den Argumenten hinter den festen Optionen ("rev-parse --show-toplevel"); merkt
+  /// sich die Aufrufe.</summary>
   TScriptedRunner = class(TInterfacedObject, IAtlasVcsRunner)
   public
     Answers: TDictionary<string, TAtlasVcsRunResult>;
@@ -61,6 +61,7 @@ implementation
 
 uses
   System.SysUtils,
+  Core.GitCall,
   Adapters.Sbom.Repository;
 
 const
@@ -92,7 +93,7 @@ function TScriptedRunner.Run(const AExecutable: string; const AArguments: TArray
 var
   mKey: string;
 begin
-  mKey := string.Join(' ', AArguments);
+  mKey := string.Join(' ', Copy(AArguments, Length(TGitCalls.FixedOptions), MaxInt));
   Calls.Add(AExecutable + ': ' + mKey);
   LastTimeout := ATimeoutMs;
   LastDirectory := AWorkingDir;

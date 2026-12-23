@@ -14,8 +14,8 @@
 /// neue Zeile „++ x“ als „+++ x“, und beide sind kein Dateikopf. Eine Zeile, die in keinen Abschnitt passt, beendet ihn
 /// auch vorzeitig.
 ///
-/// Namen mit Sonderzeichen setzt git in Anführungszeichen, an Namen mit Leerzeichen hängt es einen Tabulator; beides ist
-/// in OldName und NewName weg. Die Vorsätze „a/“ und „b/“ gibt es nur mit den Optionen TSymbolCommits.PatchOptions
+/// Namen mit Sonderzeichen setzt git in Anführungszeichen, an Namen mit Leerzeichen hängt es einen Tabulator; beides
+/// ist in OldName und NewName weg. Die Vorsätze „a/“ und „b/“ gibt es nur mit den Optionen TSymbolCommits.PatchOptions
 /// sicher.</remarks>
 unit Atlas.Common.History.DiffReader;
 
