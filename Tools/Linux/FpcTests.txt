@@ -2087,6 +2087,7 @@ Atlas.IDE.Tracker.Issues.CommitIssue.Tests
 Atlas.IDE.Tracker.Issues.HandoffPlan.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
 Atlas.IDE.Tracker.Issues.IssueLocks.Tests
+Atlas.IDE.Tracker.Issues.IssuePreview.Tests
 Atlas.IDE.Tracker.Issues.IssueStar.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests

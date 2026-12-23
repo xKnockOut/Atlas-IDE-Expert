@@ -13,8 +13,9 @@
 /// - Weitergegebene Notizen (#3336, AddDraft): Der Entwurf wartet, bis das Feld
 ///   sein Issue zeigt, und meldet sich, wenn ein Kommentar damit gesendet ist
 ///   (TAtlasHandoffJobs).
-/// - Wer sieht den Kommentar? (#2436, Hook Audience): Die Auswahl gilt je Tracker-Projekt und bleibt, solange das
-///   Fenster besteht. Gruppen an den gezeigten Kommentaren kommen dazu, auch wenn der Tracker keine nennt.</remarks>
+/// - Wer sieht den Kommentar? (#2436, Hook Audience): Die Auswahl gilt je Tracker-Projekt und bleibt, bis das Fenster
+///   geschlossen wird; ohne eigene Wahl folgt sie der Vorgabe des Projekts, auch einer geänderten. Gruppen an den
+///   gezeigten Kommentaren kommen dazu, auch wenn der Tracker keine nennt.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueComments;
 
 interface
@@ -66,6 +67,10 @@ type
     FHandoffs: TAtlasHandoffJobs;
     /// <summary>Wer Kommentare sieht (#2436), solange das Fenster besteht.</summary>
     FChoices: TAtlasAudienceChoices;
+    /// <summary>Wahl zu einem Text, der beim Schließen im Feld stand; nil ohne.</summary>
+    FKept: IAtlasAudienceChoice;
+    /// <summary>Letzter Wechsel des Zugangs (UTC); 0 ohne.</summary>
+    FAccessAt: TDateTime;
     /// <summary>Auswahl für das gezeigte Issue; nil, wenn der Tracker keine Sichtbarkeit kennt.</summary>
     function CurrentChoice: IAtlasAudienceChoice;
   public
@@ -78,6 +83,13 @@ type
     /// <summary>Neues Fenster: das Kommentarfeld ist noch nicht gebunden, und wer den Kommentar sieht, gibt wieder das
     /// Projekt vor.</summary>
     procedure Unbind;
+    /// <summary>Fenster geschlossen: Wer Kommentare sieht, gibt wieder das Projekt vor. Steht noch Text im Feld, bleibt
+    /// dessen Wahl, bis er gesendet ist oder das Feld ein anderes Issue zeigt.</summary>
+    procedure WindowClosed;
+    /// <summary>„Aktualisieren“: Gruppen für die Auswahl lesen, wenn sie fehlen.</summary>
+    procedure ReloadGroups;
+    /// <summary>Anderer Zugang (Token): Gruppen des alten Benutzers stehen nicht mehr zur Wahl.</summary>
+    procedure AccessChanged;
     /// <summary>AText als Kommentar zum gezeigten Issue senden.</summary>
     procedure Send(const AText: string);
     /// <summary>ADraft ins Kommentarfeld von AKey, sobald es das Issue zeigt (#3336); ASent, wenn ein Kommentar damit
@@ -143,9 +155,11 @@ var
   mComment: TAtlasTrackerComment;
   mGroups: TArray<TAtlasCommentGroup>;
 begin
-  // Beim Wechsel zeigt das Fenster noch das vorige Issue, vielleicht aus einem anderen Projekt.
+  // Beim Wechsel zeigt das Fenster noch das vorige Issue, vielleicht aus einem anderen Projekt; nach einem anderen
+  // Zugang bis zum Neuladen, was der alte Benutzer sah.
   if not (TAtlasIssueFlag.CanWrite in AView.Flags) or not AView.State.HasDetails or
-    not AOwner.FContext.Shown.SameAs(AOwner.FContext.Current) then
+    not AOwner.FContext.Shown.SameAs(AOwner.FContext.Current) or
+    (AView.State.Details.Fetched < AOwner.FAccessAt) then
   begin
     Exit;
   end;
@@ -158,6 +172,17 @@ begin
   if (mChoice <> nil) and (mGroups <> nil) then
   begin
     mChoice.Offer(mGroups);
+  end;
+end;
+
+/// <summary>Der Text, der beim Schließen im Feld stand, ist gesendet oder einem anderen Issue gewichen: Auch für ihn
+/// gilt wieder die Vorgabe des Projekts (#2436).</summary>
+procedure ReleaseKept(AOwner: TAtlasIdeIssueComments; const AView: IAtlasIssueView);
+begin
+  if (AOwner.FKept <> nil) and not AView.HasCommentText then
+  begin
+    AOwner.FKept.Reset;
+    AOwner.FKept := nil;
   end;
 end;
 
@@ -257,7 +282,10 @@ begin
   mView.SetFlag(TAtlasIssueFlag.CanWrite, mWrite);
   mView.SetFlag(TAtlasIssueFlag.CanEnd, mWrite and Assigned(FHooks.IsActive) and
     FHooks.IsActive(FContext.Current.Target, FContext.Current.Key));
+  // Vor dem Binden: Beim selben Issue bleibt die Bindung, die Vorgabe kann trotzdem neu sein.
+  FChoices.FollowDefaults;
   BindComment(Self, mView, mWrite);
+  ReleaseKept(Self, mView);
   OfferGroups(Self, mView);
   ShowDrafts(Self, mView);
 end;
@@ -266,7 +294,32 @@ procedure TAtlasIdeIssueComments.Unbind;
 begin
   FBoundKey := '';
   FBoundActive := False;
+  FKept := nil;
   FChoices.Clear;
+end;
+
+procedure TAtlasIdeIssueComments.WindowClosed;
+var
+  mView: IAtlasIssueView;
+begin
+  mView := FContext.View;
+  FKept := nil;
+  if (mView <> nil) and mView.HasCommentText then
+  begin
+    FKept := CurrentChoice;
+  end;
+  FChoices.Reset(FKept);
+end;
+
+procedure TAtlasIdeIssueComments.ReloadGroups;
+begin
+  FChoices.Reload;
+end;
+
+procedure TAtlasIdeIssueComments.AccessChanged;
+begin
+  FAccessAt := TAtlasIdeIssueContext.NowUtc;
+  FChoices.AccessChanged;
 end;
 
 procedure TAtlasIdeIssueComments.Send(const AText: string);
@@ -318,6 +371,7 @@ begin
   begin
     FHandoffs.Forget;
   end;
+  FKept := nil;
   if FChoices <> nil then
   begin
     FChoices.Clear;

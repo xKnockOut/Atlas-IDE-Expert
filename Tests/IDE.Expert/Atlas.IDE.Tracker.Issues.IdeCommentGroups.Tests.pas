@@ -53,6 +53,13 @@ type
     /// <summary>Ein Fehler wird nicht gemerkt.</summary>
     [Test]
     procedure ErrorIsAskedAgain;
+    /// <summary>Dieselbe Auswahl (im Fenster „Atlas-Issue“ je Projekt gemerkt) fragt nach einem Fehler beim nächsten
+    /// Binden erneut.</summary>
+    [Test]
+    procedure SameChoiceAsksAgain;
+    /// <summary>Gruppen einer Abfrage mit dem alten Zugang erreichen keine Auswahl mehr.</summary>
+    [Test]
+    procedure OldAnswerReachesNobody;
     /// <summary>GitHub, unbekannte Anbieter und ein Feld ohne Issue haben keine Auswahl.</summary>
     [Test]
     procedure NoChoiceWithoutVisibility;
@@ -202,6 +209,36 @@ begin
   Assert.IsFalse(Shown.NoGroups);
   Assert.AreEqual(2, Integer(Length(Shown.Rows)));
   Assert.AreEqual(2, Integer(Length(FServer.Calls)));
+end;
+
+procedure TAtlasIdeCommentGroupsTests.SameChoiceAsksAgain;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  // Ohne Token gelesen, danach eines hinterlegt.
+  FTransport := nil;
+  mChoice := Shown;
+  Assert.AreEqual(2, Integer(Length(mChoice.Rows)));
+  FServer := TFakeTransport.Create;
+  FTransport := FServer;
+  FServer.Answer(cServer + '/api/groups', 200, cGroups);
+  mChoice.Watch(nil);
+  Assert.AreEqual(3, Integer(Length(mChoice.Rows)));
+end;
+
+procedure TAtlasIdeCommentGroupsTests.OldAnswerReachesNobody;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  FJobs.Delayed := True;
+  mChoice := Shown;
+  FService.AccessChanged;
+  FJobs.Deliver(0);
+  Assert.AreEqual(2, Integer(Length(mChoice.Rows)), 'für alle und die Vorgabe');
+  Assert.IsFalse(mChoice.NoGroups);
+  FJobs.Delayed := False;
+  mChoice.Watch(nil);
+  Assert.AreEqual(3, Integer(Length(mChoice.Rows)), 'mit dem neuen Zugang');
 end;
 
 procedure TAtlasIdeCommentGroupsTests.NoChoiceWithoutVisibility;

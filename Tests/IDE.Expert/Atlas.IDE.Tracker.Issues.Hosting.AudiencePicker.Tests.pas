@@ -61,12 +61,16 @@ type
     /// <summary>Die Klappliste nennt, für wen geschrieben wird, und meldet jede Wahl des Benutzers.</summary>
     [Test]
     procedure TellsAudience;
+    /// <summary>Wird die Wahl zurückgesetzt (Fenster geschlossen), zeigt die Klappliste die Vorgabe.</summary>
+    [Test]
+    procedure ShowsTheResetChoice;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 { TAtlasAudiencePickerTests }
@@ -87,7 +91,7 @@ end;
 
 function TAtlasAudiencePickerTests.Choice(const ADefault: string): IAtlasAudienceChoice;
 begin
-  Result := TAtlasAudienceChoice.Create(ADefault,
+  Result := TAtlasAudienceChoice.Create(FixedDefault(ADefault),
     procedure(const ADone: TAtlasCommentGroupsDone)
     begin
       FAsked := ADone;
@@ -181,6 +185,16 @@ begin
   Assert.IsTrue(FPicker.Audience.Chosen);
   Assert.IsFalse(FPicker.Audience.Limited);
   Assert.AreEqual(1, FPicked);
+end;
+
+procedure TAtlasAudiencePickerTests.ShowsTheResetChoice;
+begin
+  FPicker.Bind(Choice('Nur Entwicklung'));
+  FPicker.Choice := 0;
+  FPicker.OnChange(FPicker);
+  FPicker.Source.Reset;
+  Assert.AreEqual(1, FPicker.Choice);
+  Assert.AreEqual('Nur Entwicklung', FPicker.Audience.Group.Name);
 end;
 
 initialization

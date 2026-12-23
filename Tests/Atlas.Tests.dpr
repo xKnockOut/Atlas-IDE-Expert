@@ -2131,6 +2131,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssueView.TestSupport.pas',
   Atlas.IDE.Tracker.Issues.IssueComments.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssueComments.Tests.pas',
   Atlas.IDE.Tracker.Issues.IssueLocks.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssueLocks.Tests.pas',
+  Atlas.IDE.Tracker.Issues.IssuePreview.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssuePreview.Tests.pas',
   Atlas.IDE.Tracker.Issues.IssueStar.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.IssueStar.Tests.pas',
   Atlas.IDE.Tracker.Issues.AiSummary in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.AiSummary.pas',
   Atlas.IDE.Tracker.Issues.Contract.AiSummary in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.AiSummary.pas',

@@ -150,6 +150,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Menus,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
@@ -314,7 +315,7 @@ var
   mAudience: IAtlasAudienceChoice;
   mRow: TWinControl;
 begin
-  mAudience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mAudience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
   mAsk := TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung');
   mAsk.Audience := mAudience;
   mDialog := TAtlasBoardMoveDialog.CreateDialog(nil, mAsk);
@@ -352,7 +353,7 @@ var
 begin
   mAsk := TAtlasBoardMoveAsk.Create('ATL-123', 'Zur Prüfung');
   CheckRows('ohne Auswahl');
-  mAsk.Audience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mAsk.Audience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
   CheckRows('mit Auswahl');
 end;
 

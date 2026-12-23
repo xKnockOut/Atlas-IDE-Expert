@@ -37,15 +37,15 @@ type
     FHooks: TAtlasTrackerRightsHooks;
     /// <summary>Gelesene Gruppen je Verbindung (TAtlasTrackerTarget.Key).</summary>
     FStored: TDictionary<string, TStored>;
-    /// <summary>Zählt die Wechsel des Zugangs; eine Antwort aus der Zeit davor wird nicht gemerkt.</summary>
+    /// <summary>Zählt die Wechsel des Zugangs; eine Antwort aus der Zeit davor zählt nicht.</summary>
     FAccess: Integer;
     /// <summary>Gruppen bei ATarget aus dem Speicher oder vom Tracker an ADone.</summary>
     procedure Read(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasCommentGroupsDone);
     /// <summary>Gruppen bei ATarget im Hintergrund lesen; ohne Hintergrundarbeit kommt ADone sofort mit einem Fehler.
     /// </summary>
     procedure Fetch(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasCommentGroupsDone);
-    /// <summary>Antwort zu AKey merken, wenn sie noch zum Zugang AAccess gehört, und an ADone geben; nach Stop nichts
-    /// mehr.</summary>
+    /// <summary>Antwort zu AKey merken und an ADone geben; gilt der Zugang AAccess der Abfrage nicht mehr, ist sie ein
+    /// Fehler. Nach Stop nichts mehr.</summary>
     procedure Answered(AAccess: Integer; const AKey: string; ASucceeded: Boolean;
       const AGroups: TArray<TAtlasCommentGroup>; const ADone: TAtlasCommentGroupsDone);
   public
@@ -141,6 +141,7 @@ var
   mGroups: IAtlasTrackerCommentGroups;
   mKeep: IInterface;
   mTarget: TAtlasTrackerTarget;
+  mKey: string;
 begin
   Result := nil;
   if not Assigned(FHooks.Provider) or (AKey = '') then
@@ -154,7 +155,12 @@ begin
   end;
   mKeep := Self;
   mTarget := ATarget;
-  Result := TAtlasAudienceChoice.Create(mGroups.DefaultGroup(ATarget, AKey),
+  mKey := AKey;
+  Result := TAtlasAudienceChoice.Create(
+    function: string
+    begin
+      Result := mGroups.DefaultGroup(mTarget, mKey);
+    end,
     procedure(const ADone: TAtlasCommentGroupsDone)
     begin
       if mKeep <> nil then
@@ -224,14 +230,17 @@ begin
   begin
     Exit;
   end;
+  // Gruppen des alten Benutzers gehen niemanden mehr etwas an.
+  if AAccess <> FAccess then
+  begin
+    ADone(False, nil);
+    Exit;
+  end;
   if ASucceeded then
   begin
-    if AAccess = FAccess then
-    begin
-      mStored.Groups := AGroups;
-      mStored.Ticks := FHooks.Ticks();
-      FStored.AddOrSetValue(AKey, mStored);
-    end;
+    mStored.Groups := AGroups;
+    mStored.Ticks := FHooks.Ticks();
+    FStored.AddOrSetValue(AKey, mStored);
     TAtlasGuard.Log(Format('Gruppen im Tracker: %d gelesen', [Integer(Length(AGroups))]));
   end
   else

@@ -36,6 +36,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.Forms,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
@@ -117,7 +118,7 @@ var
 begin
   mDialogs := TAtlasWorkflowDialogs.Create(nil);
   mRef := mDialogs;
-  mAudience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mAudience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
   mDialog := mDialogs.NewStateDialog('ATL-1', nil, nil, mAudience);
   try
     Assert.IsTrue(mDialog.Editor.Parts.Audience.Source = mAudience);

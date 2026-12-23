@@ -2,7 +2,7 @@
 /// <remarks>
 /// Zur Wahl stehen die Gruppen, die der Tracker dem Benutzer nennt, die an gezeigten Kommentaren stehen und die Vorgabe
 /// des Projekts; gleiche nur einmal. Die Vorgabe kennt nur den Namen; sobald die Gruppen gelesen sind, kommt ihre
-/// Kennung dazu.</remarks>
+/// Kennung dazu. Nach einem Fehler liest das nächste Binden erneut.</remarks>
 unit Atlas.IDE.Tracker.Issues.AudienceChoice;
 
 interface
@@ -23,23 +23,46 @@ type
   /// <summary>Die Auswahl eines Fensters für ein Tracker-Projekt.</summary>
   TAtlasAudienceChoice = class(TInterfacedObject, IAtlasAudienceChoice)
   strict private
-    /// <summary>Gruppen nach Namen, ohne „Für alle“.</summary>
+    /// <summary>Gelesene und angebotene Gruppen nach Namen.</summary>
+    FKnown: TArray<TAtlasCommentGroup>;
+    /// <summary>Zeilen nach Namen, ohne „Für alle“: FKnown, die Vorgabe und die Wahl des Benutzers.</summary>
     FGroups: TArray<TAtlasCommentGroup>;
-    /// <summary>Gewählte Gruppe; leer = für alle.</summary>
+    /// <summary>Name der Gruppe, die das Projekt vorgibt; '' = für alle.</summary>
+    FDefaultOf: TFunc<string>;
+    /// <summary>Vorgabe, wie FDefaultOf sie zuletzt nannte; leer = für alle.</summary>
+    FDefault: TAtlasCommentGroup;
+    /// <summary>Vom Benutzer gewählte Gruppe; leer = für alle. Gilt nur mit FPicked.</summary>
     FChosen: TAtlasCommentGroup;
-    /// <summary>Liest die Gruppen; nil nach dem ersten Aufruf.</summary>
+    /// <summary>Der Benutzer hat gewählt; sonst gilt FDefault.</summary>
+    FPicked: Boolean;
+    /// <summary>Liest die Gruppen; nil = keine zu lesen.</summary>
     FRead: TAtlasCommentGroupsRead;
+    /// <summary>Eine Abfrage mit dem jetzigen Zugang läuft.</summary>
+    FReading: Boolean;
+    /// <summary>Gruppen mit dem jetzigen Zugang gelesen.</summary>
+    FLoaded: Boolean;
+    /// <summary>Zählt die Wechsel des Zugangs; die Antwort einer Abfrage aus der Zeit davor zählt nicht.</summary>
+    FAccess: Integer;
+    /// <summary>Ein Feld zeigt die Auswahl.</summary>
+    FWatched: Boolean;
     /// <summary>Meldung aus Watch; nil ohne.</summary>
     FChanged: TProc;
     /// <summary>Gelesen und leer.</summary>
     FNoGroups: Boolean;
-    /// <summary>AGroup aufnehmen; steht sie schon da, nur ihre Kennung ergänzen.</summary>
-    procedure Add(const AGroup: TAtlasCommentGroup);
+    /// <summary>Gewählte Gruppe: die des Benutzers, sonst die Vorgabe.</summary>
+    function Current: TAtlasCommentGroup;
+    /// <summary>FGroups neu zusammenstellen.</summary>
+    procedure Build;
+    /// <summary>FGroups neu zusammenstellen und dem Feld melden.</summary>
+    procedure Changed;
+    /// <summary>Gruppen lesen, wenn sie fehlen und keine Abfrage läuft.</summary>
+    procedure Ask;
     /// <summary>Antwort des Trackers übernehmen.</summary>
     procedure Loaded(ASucceeded: Boolean; const AGroups: TArray<TAtlasCommentGroup>);
   public
-    /// <summary>Auswahl mit der Vorgabe ADefault ('' = für alle); ARead liest die Gruppen.</summary>
-    constructor Create(const ADefault: string; const ARead: TAtlasCommentGroupsRead);
+    /// <summary>Auswahl, die ohne Wahl des Benutzers der Vorgabe ADefault folgt (Name der Gruppe, '' = für alle); ARead
+    /// liest die Gruppen.</summary>
+    constructor Create(const ADefault: TFunc<string>; const ARead: TAtlasCommentGroupsRead);
     { IAtlasAudienceChoice }
     /// <inheritdoc/>
     function Rows: TArray<TAtlasCommentGroup>;
@@ -57,6 +80,14 @@ type
     procedure Unwatch;
     /// <inheritdoc/>
     function NoGroups: Boolean;
+    /// <inheritdoc/>
+    procedure FollowDefault;
+    /// <inheritdoc/>
+    procedure Reset;
+    /// <inheritdoc/>
+    procedure Reload;
+    /// <inheritdoc/>
+    procedure AccessChanged;
   end;
 
   /// <summary>Die Auswahlen eines Fensters, je Tracker-Projekt eine: Beim Wechsel des Issues bleibt die Wahl.</summary>
@@ -73,8 +104,17 @@ type
     destructor Destroy; override;
     /// <summary>Auswahl für Kommentare zu AKey bei ATarget; nil, wenn der Tracker keine Sichtbarkeit kennt.</summary>
     function Choice(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasAudienceChoice;
-    /// <summary>Alle vergessen: Danach gilt wieder die Vorgabe des Projekts.</summary>
+    /// <summary>Alle vergessen, wenn kein Feld mehr eine zeigt; die nächste folgt wieder der Vorgabe des Projekts.
+    /// </summary>
     procedure Clear;
+    /// <summary>Einstellungen geändert: Jede ohne Wahl des Benutzers folgt der neuen Vorgabe.</summary>
+    procedure FollowDefaults;
+    /// <summary>Wahl des Benutzers in allen außer AKeep (nil = in allen) vergessen.</summary>
+    procedure Reset(const AKeep: IAtlasAudienceChoice);
+    /// <summary>„Aktualisieren“: Gruppen lesen, wo sie fehlen.</summary>
+    procedure Reload;
+    /// <summary>Anderer Zugang (Token): Gruppen des alten in allen Auswahlen verwerfen.</summary>
+    procedure AccessChanged;
     /// <summary>Für wen ein Kommentar mit AChoice geschrieben wird; ohne Auswahl wie im Projekt vorgegeben.</summary>
     class function AudienceOf(const AChoice: IAtlasAudienceChoice): TAtlasCommentAudience; static;
   end;
@@ -100,17 +140,8 @@ begin
     end);
 end;
 
-{ TAtlasAudienceChoice }
-
-constructor TAtlasAudienceChoice.Create(const ADefault: string; const ARead: TAtlasCommentGroupsRead);
-begin
-  inherited Create;
-  FRead := ARead;
-  FChosen := TAtlasCommentGroup.Create('', ADefault);
-  Add(FChosen);
-end;
-
-procedure TAtlasAudienceChoice.Add(const AGroup: TAtlasCommentGroup);
+/// <summary>AGroup in AGroups aufnehmen; steht sie schon da, nur ihre Kennung ergänzen.</summary>
+procedure AddGroup(var AGroups: TArray<TAtlasCommentGroup>; const AGroup: TAtlasCommentGroup);
 var
   mIndex: Integer;
 begin
@@ -118,19 +149,55 @@ begin
   begin
     Exit;
   end;
-  for mIndex := 0 to High(FGroups) do
+  for mIndex := 0 to High(AGroups) do
   begin
-    if FGroups[mIndex].SameAs(AGroup) then
+    if AGroups[mIndex].SameAs(AGroup) then
     begin
-      if FGroups[mIndex].Id = '' then
+      if AGroups[mIndex].Id = '' then
       begin
-        FGroups[mIndex] := AGroup;
+        AGroups[mIndex] := AGroup;
       end;
       Exit;
     end;
   end;
-  FGroups := FGroups + [AGroup];
-  TArray.Sort<TAtlasCommentGroup>(FGroups, ByName);
+  AGroups := AGroups + [AGroup];
+  TArray.Sort<TAtlasCommentGroup>(AGroups, ByName);
+end;
+
+{ TAtlasAudienceChoice }
+
+constructor TAtlasAudienceChoice.Create(const ADefault: TFunc<string>; const ARead: TAtlasCommentGroupsRead);
+begin
+  inherited Create;
+  FRead := ARead;
+  FDefaultOf := ADefault;
+  FDefault := TAtlasCommentGroup.Create('', FDefaultOf());
+  Build;
+end;
+
+function TAtlasAudienceChoice.Current: TAtlasCommentGroup;
+begin
+  Result := FDefault;
+  if FPicked then
+  begin
+    Result := FChosen;
+  end;
+end;
+
+procedure TAtlasAudienceChoice.Build;
+begin
+  FGroups := Copy(FKnown);
+  AddGroup(FGroups, FDefault);
+  AddGroup(FGroups, Current);
+end;
+
+procedure TAtlasAudienceChoice.Changed;
+begin
+  Build;
+  if Assigned(FChanged) then
+  begin
+    FChanged();
+  end;
 end;
 
 procedure TAtlasAudienceChoice.Offer(const AGroups: TArray<TAtlasCommentGroup>);
@@ -139,46 +206,52 @@ var
 begin
   for mGroup in AGroups do
   begin
-    Add(mGroup);
+    AddGroup(FKnown, mGroup);
   end;
-  if Assigned(FChanged) then
-  begin
-    FChanged();
-  end;
+  Changed;
 end;
 
 procedure TAtlasAudienceChoice.Loaded(ASucceeded: Boolean; const AGroups: TArray<TAtlasCommentGroup>);
 begin
+  FReading := False;
+  FLoaded := ASucceeded;
   FNoGroups := ASucceeded and (Length(AGroups) = 0);
   Offer(AGroups);
 end;
 
-procedure TAtlasAudienceChoice.Watch(const AChanged: TProc);
+procedure TAtlasAudienceChoice.Ask;
 var
   mKeep: IAtlasAudienceChoice;
-  mRead: TAtlasCommentGroupsRead;
+  mAccess: Integer;
 begin
-  FChanged := AChanged;
-  if not Assigned(FRead) then
+  if FReading or FLoaded or not Assigned(FRead) then
   begin
     Exit;
   end;
-  mRead := FRead;
-  FRead := nil;
+  FReading := True;
   // Die Antwort hält die Auswahl, auch wenn das Fenster inzwischen geschlossen ist.
   mKeep := Self;
-  mRead(
+  mAccess := FAccess;
+  FRead(
     procedure(ASucceeded: Boolean; const AGroups: TArray<TAtlasCommentGroup>)
     begin
-      if mKeep <> nil then
+      if (mKeep <> nil) and (mAccess = FAccess) then
       begin
         Loaded(ASucceeded, AGroups);
       end;
     end);
 end;
 
+procedure TAtlasAudienceChoice.Watch(const AChanged: TProc);
+begin
+  FWatched := True;
+  FChanged := AChanged;
+  Ask;
+end;
+
 procedure TAtlasAudienceChoice.Unwatch;
 begin
+  FWatched := False;
   FChanged := nil;
 end;
 
@@ -189,16 +262,18 @@ end;
 
 function TAtlasAudienceChoice.Selected: Integer;
 var
+  mCurrent: TAtlasCommentGroup;
   mIndex: Integer;
 begin
   Result := 0;
-  if FChosen.IsEmpty then
+  mCurrent := Current;
+  if mCurrent.IsEmpty then
   begin
     Exit;
   end;
   for mIndex := 0 to High(FGroups) do
   begin
-    if FGroups[mIndex].SameAs(FChosen) then
+    if FGroups[mIndex].SameAs(mCurrent) then
     begin
       Exit(mIndex + 1);
     end;
@@ -213,6 +288,7 @@ begin
   if (AIndex >= 0) and (AIndex < Length(mRows)) then
   begin
     FChosen := mRows[AIndex];
+    FPicked := True;
   end;
 end;
 
@@ -224,6 +300,44 @@ end;
 function TAtlasAudienceChoice.NoGroups: Boolean;
 begin
   Result := FNoGroups;
+end;
+
+procedure TAtlasAudienceChoice.FollowDefault;
+var
+  mName: string;
+begin
+  mName := FDefaultOf();
+  if mName <> FDefault.Name then
+  begin
+    FDefault := TAtlasCommentGroup.Create('', mName);
+    Changed;
+  end;
+end;
+
+procedure TAtlasAudienceChoice.Reset;
+begin
+  FPicked := False;
+  FDefault := TAtlasCommentGroup.Create('', FDefaultOf());
+  Changed;
+end;
+
+procedure TAtlasAudienceChoice.Reload;
+begin
+  if FWatched then
+  begin
+    Ask;
+  end;
+end;
+
+procedure TAtlasAudienceChoice.AccessChanged;
+begin
+  Inc(FAccess);
+  FReading := False;
+  FLoaded := False;
+  FNoGroups := False;
+  FKnown := nil;
+  Changed;
+  Reload;
 end;
 
 { TAtlasAudienceChoices }
@@ -264,6 +378,49 @@ end;
 procedure TAtlasAudienceChoices.Clear;
 begin
   FItems.Clear;
+end;
+
+procedure TAtlasAudienceChoices.FollowDefaults;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  for mChoice in FItems.Values do
+  begin
+    mChoice.FollowDefault;
+  end;
+end;
+
+procedure TAtlasAudienceChoices.Reset(const AKeep: IAtlasAudienceChoice);
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  for mChoice in FItems.Values do
+  begin
+    if mChoice <> AKeep then
+    begin
+      mChoice.Reset;
+    end;
+  end;
+end;
+
+procedure TAtlasAudienceChoices.Reload;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  for mChoice in FItems.Values do
+  begin
+    mChoice.Reload;
+  end;
+end;
+
+procedure TAtlasAudienceChoices.AccessChanged;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  for mChoice in FItems.Values do
+  begin
+    mChoice.AccessChanged;
+  end;
 end;
 
 class function TAtlasAudienceChoices.AudienceOf(const AChoice: IAtlasAudienceChoice): TAtlasCommentAudience;

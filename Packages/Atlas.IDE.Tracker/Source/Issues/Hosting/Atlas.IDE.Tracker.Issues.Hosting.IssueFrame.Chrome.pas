@@ -123,8 +123,6 @@ type
     procedure SetHistory(ACanBack, ACanForward: Boolean);
     /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
-    /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
-    function StatusText: string;
     /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasIssueFrameParts read FParts;
     /// <summary>Was der Knopf der Statuszeile beheben soll.</summary>
@@ -721,15 +719,6 @@ begin
   FParts.CommentHint.Font.Color := TColor(AColors.Muted);
   FParts.CommentNote.Font.Color := TColor(AColors.Muted);
   FParts.Comment.Preview.ApplyColors(AColors);
-end;
-
-function TAtlasIssueChrome.StatusText: string;
-begin
-  Result := '';
-  if FParts.Status.Visible then
-  begin
-    Result := FParts.StatusLabel.Caption;
-  end;
 end;
 
 end.

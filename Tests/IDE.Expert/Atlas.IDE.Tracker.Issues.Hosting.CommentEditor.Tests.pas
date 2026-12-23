@@ -81,6 +81,7 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Forms,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.CommentEditor,
@@ -654,7 +655,7 @@ var
   mEditor: TAtlasCommentEditor;
   mChoice: IAtlasAudienceChoice;
 begin
-  mChoice := TAtlasAudienceChoice.Create('', nil);
+  mChoice := TAtlasAudienceChoice.Create(FixedDefault(''), nil);
   mHost := TForm.CreateNew(nil);
   try
     mEditor := NewEditor(mHost);

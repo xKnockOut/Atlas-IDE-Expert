@@ -265,6 +265,10 @@ begin
   begin
     FSet.Groups.AccessChanged;
   end;
+  if FSet.Preview <> nil then
+  begin
+    FSet.Preview.AccessChanged;
+  end;
   // Zuletzt: meldet die Änderung, dann zeigen alle den neuen Stand.
   FSet.Rights.AccessChanged;
 end;

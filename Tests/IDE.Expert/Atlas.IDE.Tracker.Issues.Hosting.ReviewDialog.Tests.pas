@@ -71,6 +71,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Review,
@@ -515,7 +516,7 @@ begin
   mAsk.State := Built(0);
   mAsk.Rules := ReviewRules;
   mAsk.Template := 'ok';
-  mAsk.Audience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mAsk.Audience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
   mDialog := mDialogs.NewDialog(mAsk);
   try
     Assert.IsTrue(mDialog.Parts.Editor.Parts.Audience.Visible);

@@ -161,6 +161,10 @@ type
     /// <summary>Kommentar gesperrt: nichts tippen, nichts senden, der Entwurf bleibt; danach geht er weg.</summary>
     [Test]
     procedure CommentIsLockedAndKeepsTheDraft;
+    /// <summary>Steht Text im Kommentarfeld? Leerraum zählt nicht. Danach richtet sich, ob beim Schließen die Wahl
+    /// bleibt, wer ihn sieht (#2436).</summary>
+    [Test]
+    procedure TellsCommentText;
     /// <summary>Tasten und Textbausteine ändern den gesperrten Entwurf nicht.</summary>
     [Test]
     procedure LockedCommentIgnoresKeysAndSnippets;
@@ -230,6 +234,16 @@ type
     /// <summary>Später um AExtra höher, wie nach dem Laden eines Bilds.</summary>
     procedure Grow(AExtra: Integer);
   end;
+
+/// <summary>Text der Statuszeile von AFrame; '' wenn sie verborgen ist.</summary>
+function StatusText(AFrame: TAtlasIssueFrame): string;
+begin
+  Result := '';
+  if AFrame.Parts.Status.Visible then
+  begin
+    Result := AFrame.Parts.StatusLabel.Caption;
+  end;
+end;
 
 function TGrowingBox.Wanted: Integer;
 begin
@@ -394,7 +408,7 @@ begin
     Assert.IsFalse(mFrame.Parts.Browse.Enabled);
     Assert.IsFalse(mFrame.Parts.CopyKey.Enabled);
     Assert.IsFalse(mFrame.Parts.Refresh.Enabled);
-    Assert.AreEqual('', mFrame.StatusText);
+    Assert.AreEqual('', StatusText(mFrame));
     Assert.AreEqual(0, Integer(mFrame.Content.Docs.Count));
   finally
     mHost.Free;
@@ -593,19 +607,19 @@ begin
     mFrame.SetFlag(TAtlasIssueFlag.Loading, True);
     Assert.IsTrue((TAtlasIssueFlag.Loading in mFrame.GetFlags));
     Assert.IsTrue(mFrame.Parts.Progress.Visible);
-    Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewLoading), mFrame.StatusText);
+    Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewLoading), StatusText(mFrame));
     Assert.IsTrue(mFrame.Parts.Refresh.Enabled, 'Abbrechen');
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewCancel), mFrame.Parts.Refresh.Caption);
     mFrame.SetFlag(TAtlasIssueFlag.Loading, False);
     mFrame.ShowError(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken), TAtlasIssueFix.EnterToken);
-    Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken), mFrame.StatusText);
+    Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewErrorToken), StatusText(mFrame));
     Assert.IsTrue(mFrame.Parts.Fix.Visible);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFixToken), mFrame.Parts.Fix.Caption);
     mFrame.Parts.Fix.Click;
     Assert.AreEqual<TAtlasIssueFix>(TAtlasIssueFix.EnterToken, mFix);
     // Alter Stand mit Hinweis statt Fehler.
     mFrame.ShowDetails(Sample(0), cNow, 'Stand vom 28.10.2026 10:00', False);
-    Assert.AreEqual('Stand vom 28.10.2026 10:00', mFrame.StatusText);
+    Assert.AreEqual('Stand vom 28.10.2026 10:00', StatusText(mFrame));
     Assert.IsFalse(mFrame.Parts.Fix.Visible);
     mFrame.SetHistory(True, False);
     Assert.IsTrue(mFrame.Parts.BackAction.Enabled);
@@ -671,7 +685,7 @@ begin
     // Während des Schreibens die Meldung „Wird gespeichert …“.
     mFrame.SetFlag(TAtlasIssueFlag.ChecklistBusy, True);
     Assert.IsTrue((TAtlasIssueFlag.ChecklistBusy in mFrame.GetFlags));
-    Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistSaving), mFrame.StatusText);
+    Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistSaving), StatusText(mFrame));
     mFrame.SetFlag(TAtlasIssueFlag.ChecklistBusy, False);
     Assert.IsFalse((TAtlasIssueFlag.ChecklistBusy in mFrame.GetFlags));
   finally
@@ -1667,6 +1681,16 @@ begin
   mParts.CommentSend.Click;
   mParts.Comment.Events.Send(mParts.Comment);
   Assert.AreEqual('Kommentar Entwurf;Kommentar Entwurf;', TakeLog);
+end;
+
+procedure TAtlasIssueFrameLockTests.TellsCommentText;
+begin
+  FFrame.Parts.CommentEdit.Text := '';
+  Assert.IsFalse(FFrame.HasCommentText);
+  FFrame.Parts.CommentEdit.Text := '  ';
+  Assert.IsFalse(FFrame.HasCommentText, 'Leerraum');
+  FFrame.Parts.CommentEdit.Text := 'Entwurf';
+  Assert.IsTrue(FFrame.HasCommentText);
 end;
 
 procedure TAtlasIssueFrameLockTests.LockedCommentIgnoresKeysAndSnippets;

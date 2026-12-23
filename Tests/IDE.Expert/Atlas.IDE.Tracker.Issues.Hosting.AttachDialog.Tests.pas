@@ -74,6 +74,7 @@ type
 implementation
 
 uses
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Controls.ControlLocks,
   System.SysUtils,
@@ -190,7 +191,7 @@ begin
   FAudiences := TAtlasAudienceChoices.Create(
     function(ATarget: TAtlasTrackerTarget; AKey: string): IAtlasAudienceChoice
     begin
-      Result := TAtlasAudienceChoice.Create('', nil);
+      Result := TAtlasAudienceChoice.Create(FixedDefault(''), nil);
       if AKey.StartsWith('ATL-') then
       begin
         Result.Offer(TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-1', 'Nur Entwicklung')));

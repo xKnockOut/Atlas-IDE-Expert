@@ -136,6 +136,8 @@ type
     /// <inheritdoc/>
     procedure AddCommentDraft(const ADraft: string);
     /// <inheritdoc/>
+    function HasCommentText: Boolean;
+    /// <inheritdoc/>
     procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
@@ -153,8 +155,6 @@ type
     procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <inheritdoc/>
-    function StatusText: string;
     /// <inheritdoc/>
     function DevelopmentActive: Boolean;
     /// <inheritdoc/>
@@ -307,6 +307,11 @@ procedure TFakeView.AddCommentDraft(const ADraft: string);
 begin
 end;
 
+function TFakeView.HasCommentText: Boolean;
+begin
+  Result := False;
+end;
+
 procedure TFakeView.BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
 begin
 end;
@@ -343,11 +348,6 @@ end;
 
 procedure TFakeView.SetRules(const ARules: IAtlasIssueViewRules);
 begin
-end;
-
-function TFakeView.StatusText: string;
-begin
-  Result := '';
 end;
 
 function TFakeView.DevelopmentActive: Boolean;

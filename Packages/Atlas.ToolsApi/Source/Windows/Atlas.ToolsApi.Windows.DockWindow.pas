@@ -30,7 +30,8 @@
 /// anderen Stil, steht die Kette im Protokoll.
 /// DockToSide legt das Fenster auf die Seite einer Aktivitätsleiste (#3055, TAtlasIdeSideDock).
 /// Öffnen und Schließen (Visible der Form, auch über das X) gehen an TAtlasHandleEvents (#4010): Im Diagnosemodus
-/// misst Base, wie viele GDI- und USER-Objekte das Fenster zurücklässt.
+/// misst Base, wie viele GDI- und USER-Objekte das Fenster zurücklässt. OnHidden meldet nur das Schließen der Form selbst
+/// (#2436): Wechselt der Reiter ihres Gastgebers, bleibt Visible der Form stehen.
 /// OnFrameCreated meldet jeden neu angelegten Frame mit der Kennung des Fensters; so hängen andere Teile von
 /// Base (F1-Hilfe, #1886) etwas an, ohne dass die Grundlage sie kennt.</remarks>
 unit Atlas.ToolsApi.Windows.DockWindow;
@@ -58,6 +59,8 @@ type
     FWndHook: TAtlasWndProcHook;
     /// <summary>Titel, unter dem das Öffnen gemeldet ist (NoteOpening); '', solange das Fenster zu ist.</summary>
     FOpenName: string;
+    /// <summary>Rückruf nach dem Schließen der Form; nil ohne.</summary>
+    FOnHidden: TProc;
     /// <summary>Formen aller Atlas-Dockfenster: Nur sie bekommen das Thema auch an der Form (schwebend).
     /// </summary>
     class var FDockForms: TArray<TCustomForm>;
@@ -77,6 +80,8 @@ type
     procedure NoteOpening;
     /// <summary>Meldet, dass die Form versteckt oder freigegeben ist; nichts ohne NoteOpening.</summary>
     procedure NoteClosed;
+    /// <summary>Ruft OnHidden; Fehler dabei nur ins Protokoll.</summary>
+    procedure ReportHidden;
     /// <summary>Wechselt die beobachtete Form: alte abmelden (FreeNotification, Fensterprozedur, Liste der Dockformen),
     /// neue anmelden und einhaken. nil meldet nur ab.</summary>
     procedure SetForm(AForm: TCustomForm);
@@ -137,6 +142,9 @@ type
     /// (Ereignisprotokoll, #580), überspringt damit die eigenen; sonst liest Atlas seine eigenen Zeilen wieder ein.
     /// </summary>
     class function IsDockForm(AForm: TCustomForm): Boolean; static;
+    /// <summary>Rückruf, wenn die Form geschlossen, also versteckt wird (X, Hide oder die IDE); nicht, wenn sie nur hinter
+    /// einem anderen Dock-Reiter verschwindet, und nicht bei ihrer Freigabe.</summary>
+    property OnHidden: TProc read FOnHidden write FOnHidden;
     /// <summary>Rückruf für jeden neuen Frame (Kennung des Fensters, Frame); nur im Hauptthread.</summary>
     class property OnFrameCreated: TProc<string, TCustomFrame> read FOnFrameCreated write FOnFrameCreated;
   end;
@@ -149,6 +157,7 @@ uses
   Vcl.Graphics,
   Vcl.Themes,
   Vcl.ComCtrls,
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.GuiHandles,
   Atlas.ToolsApi.Windows.DockPlan,
@@ -227,6 +236,19 @@ begin
   if mName <> '' then
   begin
     TAtlasHandleEvents.Closed(TAtlasHandleOwner.Window, mName);
+  end;
+end;
+
+procedure TAtlasIdeDockWindow.ReportHidden;
+begin
+  try
+    TAtlasCalls.Call(FOnHidden);
+  except
+    // Mitten in einer Nachricht der IDE an ihre Form: Nichts darf hinaus.
+    on E: Exception do
+    begin
+      TAtlasGuard.Log('OnHidden: ' + TAtlasGuard.ErrorText(E));
+    end;
   end;
 end;
 
@@ -320,6 +342,7 @@ begin
   if mHides then
   begin
     NoteClosed;
+    ReportHidden;
   end;
   // Neu angelegtes Fenster (Ab- oder Andocken): Titelleiste wieder dunkel.
   if (AMessage.Msg = WM_CREATE) and (FForm <> nil) then

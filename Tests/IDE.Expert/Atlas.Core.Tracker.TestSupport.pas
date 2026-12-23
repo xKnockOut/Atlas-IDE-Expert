@@ -207,6 +207,8 @@ function BuildOf(ANumber: Integer; ARunId: Int64 = 0): TAtlasCiBuild;
 function GitHubTarget: TAtlasTrackerTarget;
 /// <summary>YouTrack-Ziel ATL auf beispiel.youtrack.cloud.</summary>
 function YouTrackTarget: TAtlasTrackerTarget;
+/// <summary>Vorgabe der Sichtbarkeit (#2436), die sich nicht ändert: Gruppe AGroup, '' = für alle.</summary>
+function FixedDefault(const AGroup: string): TFunc<string>;
 /// <summary>Leeres Issue mit Schlüssel, Nummer und Titel.</summary>
 function Issue(const AKey: string; ANumber: Integer; const ATitle: string): TAtlasTrackerIssue;
 
@@ -567,6 +569,18 @@ end;
 function YouTrackTarget: TAtlasTrackerTarget;
 begin
   Result := TAtlasTrackerTarget.Create('youtrack', 'https://beispiel.youtrack.cloud/', 'ATL', '');
+end;
+
+function FixedDefault(const AGroup: string): TFunc<string>;
+var
+  mGroup: string;
+begin
+  mGroup := AGroup;
+  Result :=
+    function: string
+    begin
+      Result := mGroup;
+    end;
 end;
 
 function Issue(const AKey: string; ANumber: Integer; const ATitle: string): TAtlasTrackerIssue;

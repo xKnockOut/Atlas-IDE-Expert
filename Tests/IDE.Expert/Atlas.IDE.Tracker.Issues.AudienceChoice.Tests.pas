@@ -22,7 +22,9 @@ type
     FReads: Integer;
     /// <summary>Zahl der Meldungen an das Steuerelement.</summary>
     FChanges: Integer;
-    /// <summary>Auswahl mit der Vorgabe ADefault.</summary>
+    /// <summary>Vorgabe des Projekts.</summary>
+    FDefault: string;
+    /// <summary>Auswahl mit der Vorgabe ADefault; FDefault ändert sie später.</summary>
     function Choice(const ADefault: string): IAtlasAudienceChoice;
     /// <summary>AChoice zeigen: liest die Gruppen und zählt die Meldungen.</summary>
     procedure Show(const AChoice: IAtlasAudienceChoice);
@@ -67,6 +69,32 @@ type
     /// <summary>Eine Zeile außerhalb der Liste ändert nichts.</summary>
     [Test]
     procedure IgnoresForeignRow;
+    /// <summary>Ohne eigene Wahl folgt die Auswahl der geänderten Vorgabe und meldet es; die alte Vorgabe ist weg.
+    /// </summary>
+    [Test]
+    procedure FollowsTheDefault;
+    /// <summary>Eine eigene Wahl bleibt bei geänderter Vorgabe, auch wenn sie der alten entspricht.</summary>
+    [Test]
+    procedure OwnChoiceStays;
+    /// <summary>Reset vergisst die eigene Wahl, meldet es und nimmt die Vorgabe von jetzt.</summary>
+    [Test]
+    procedure ResetTakesTheDefault;
+    /// <summary>Nach einem Fehler liest dieselbe Auswahl beim nächsten Binden erneut.</summary>
+    [Test]
+    procedure ReadsAgainAfterAnError;
+    /// <summary>„Aktualisieren“ liest fehlende Gruppen, aber nicht neben einer laufenden Abfrage, nicht ein zweites Mal
+    /// und nicht ohne Feld.</summary>
+    [Test]
+    procedure ReloadReadsMissingGroups;
+    /// <summary>Anderer Zugang: Gruppen des alten verschwinden, die des neuen werden gelesen, die Wahl bleibt.</summary>
+    [Test]
+    procedure OtherAccessDropsGroups;
+    /// <summary>Anderer Zugang ohne Feld: Gelesen wird erst beim nächsten Binden.</summary>
+    [Test]
+    procedure OtherAccessWithoutField;
+    /// <summary>Die Antwort einer Abfrage mit dem alten Zugang zählt nicht mehr.</summary>
+    [Test]
+    procedure OldAnswerIsIgnored;
   end;
 
   /// <summary>Auswahlen eines Fensters, je Tracker-Projekt eine.</summary>
@@ -76,7 +104,9 @@ type
   strict private
     /// <summary>Wofür eine neue Auswahl verlangt wurde, je mit Semikolon.</summary>
     FAsked: string;
-    /// <summary>Prüfling; seine Auswahlen beginnen mit „Nur Entwicklung“, für NIX gibt es keine.</summary>
+    /// <summary>Vorgabe aller Projekte, anfangs „Nur Entwicklung“.</summary>
+    FDefault: string;
+    /// <summary>Prüfling; seine Auswahlen beginnen mit FDefault, für NIX gibt es keine.</summary>
     FChoices: TAtlasAudienceChoices;
     /// <summary>Projekt ATL beim YouTrack AServer.</summary>
     class function Target(const AServer: string): TAtlasTrackerTarget; static;
@@ -98,6 +128,12 @@ type
     /// geht wie im Projekt vorgegeben hinaus.</summary>
     [Test]
     procedure WithoutVisibility;
+    /// <summary>FollowDefaults erreicht jede gemerkte Auswahl, nicht nur die gezeigte.</summary>
+    [Test]
+    procedure AllFollowTheDefault;
+    /// <summary>Reset vergisst die Wahl in allen Auswahlen außer der genannten; die Objekte bleiben.</summary>
+    [Test]
+    procedure ResetKeepsOne;
   end;
 
 implementation
@@ -116,16 +152,23 @@ begin
   FAsked := nil;
   FReads := 0;
   FChanges := 0;
+  FDefault := '';
 end;
 
 procedure TAtlasAudienceChoiceTests.TearDown;
 begin
   FAsked := nil;
+  FDefault := '';
 end;
 
 function TAtlasAudienceChoiceTests.Choice(const ADefault: string): IAtlasAudienceChoice;
 begin
-  Result := TAtlasAudienceChoice.Create(ADefault,
+  FDefault := ADefault;
+  Result := TAtlasAudienceChoice.Create(
+    function: string
+    begin
+      Result := FDefault;
+    end,
     procedure(const ADone: TAtlasCommentGroupsDone)
     begin
       Inc(FReads);
@@ -286,6 +329,151 @@ begin
   Assert.AreEqual(1, mChoice.Selected);
 end;
 
+procedure TAtlasAudienceChoiceTests.FollowsTheDefault;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice('');
+  Show(mChoice);
+  FAsked(True, Groups);
+  FChanges := 0;
+  FDefault := cInternal;
+  mChoice.FollowDefault;
+  Assert.AreEqual(cInternal, mChoice.Audience.Group.Name);
+  Assert.AreEqual('3-1', mChoice.Audience.Group.Id, 'mit der gelesenen Kennung');
+  Assert.AreEqual(1, FChanges, 'die Klappliste erfährt es');
+  mChoice.FollowDefault;
+  Assert.AreEqual(1, FChanges, 'unverändert');
+  FDefault := 'Team A';
+  mChoice.FollowDefault;
+  FDefault := '';
+  mChoice.FollowDefault;
+  Assert.IsFalse(mChoice.Audience.Limited);
+  Assert.AreEqual('*|Nur Entwicklung=3-1|Team B=3-2', Names(mChoice), 'die alte Vorgabe steht nicht mehr da');
+end;
+
+procedure TAtlasAudienceChoiceTests.OwnChoiceStays;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice(cInternal);
+  mChoice.Select(0);
+  FDefault := 'Team B';
+  mChoice.FollowDefault;
+  Assert.IsFalse(mChoice.Audience.Limited, 'für alle gewählt');
+  Assert.AreEqual('*|Team B=', Names(mChoice), 'die neue Vorgabe steht zur Wahl');
+  mChoice := Choice(cInternal);
+  mChoice.Select(1);
+  FDefault := 'Team B';
+  mChoice.FollowDefault;
+  Assert.AreEqual(cInternal, mChoice.Audience.Group.Name, 'ausdrücklich gewählt, was die alte Vorgabe war');
+end;
+
+procedure TAtlasAudienceChoiceTests.ResetTakesTheDefault;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice(cInternal);
+  Show(mChoice);
+  mChoice.Select(0);
+  mChoice.Reset;
+  Assert.AreEqual(cInternal, mChoice.Audience.Group.Name);
+  Assert.AreEqual(1, FChanges, 'die Klappliste erfährt es');
+  mChoice.Select(0);
+  FDefault := 'Team B';
+  mChoice.Reset;
+  Assert.AreEqual('Team B', mChoice.Audience.Group.Name, 'die Vorgabe von jetzt');
+  FDefault := '';
+  mChoice.FollowDefault;
+  Assert.IsFalse(mChoice.Audience.Limited, 'folgt wieder der Vorgabe');
+end;
+
+procedure TAtlasAudienceChoiceTests.ReadsAgainAfterAnError;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice('');
+  Show(mChoice);
+  FAsked(False, nil);
+  Show(mChoice);
+  Assert.AreEqual(2, FReads);
+  FAsked(True, Groups);
+  Assert.AreEqual(3, Integer(Length(mChoice.Rows)));
+  Show(mChoice);
+  Assert.AreEqual(2, FReads, 'jetzt sind sie da');
+end;
+
+procedure TAtlasAudienceChoiceTests.ReloadReadsMissingGroups;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice('');
+  mChoice.Reload;
+  Assert.AreEqual(0, FReads, 'kein Feld zeigt sie');
+  Show(mChoice);
+  mChoice.Reload;
+  Assert.AreEqual(1, FReads, 'die Abfrage läuft noch');
+  FAsked(False, nil);
+  mChoice.Reload;
+  Assert.AreEqual(2, FReads, 'nach dem Fehler');
+  FAsked(True, Groups);
+  mChoice.Reload;
+  Assert.AreEqual(2, FReads, 'schon gelesen');
+end;
+
+procedure TAtlasAudienceChoiceTests.OtherAccessDropsGroups;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice(cInternal);
+  Show(mChoice);
+  FAsked(True, Groups + [TAtlasCommentGroup.Create('3-3', 'Team C')]);
+  mChoice.Select(2);
+  FChanges := 0;
+  mChoice.AccessChanged;
+  Assert.AreEqual(2, FReads);
+  Assert.AreEqual(1, FChanges, 'die Klappliste erfährt es');
+  Assert.AreEqual('*|Nur Entwicklung=|Team B=3-2', Names(mChoice), 'nur Vorgabe und Wahl bleiben');
+  Assert.AreEqual('Team B', mChoice.Audience.Group.Name);
+  FAsked(True, nil);
+  Assert.IsTrue(mChoice.NoGroups);
+  mChoice.AccessChanged;
+  Assert.IsFalse(mChoice.NoGroups, 'noch nicht gelesen');
+end;
+
+procedure TAtlasAudienceChoiceTests.OtherAccessWithoutField;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice('');
+  Show(mChoice);
+  FAsked(True, Groups);
+  mChoice.Unwatch;
+  mChoice.AccessChanged;
+  Assert.AreEqual(1, FReads, 'niemand zeigt sie');
+  Assert.AreEqual('*', Names(mChoice));
+  Show(mChoice);
+  Assert.AreEqual(2, FReads);
+end;
+
+procedure TAtlasAudienceChoiceTests.OldAnswerIsIgnored;
+var
+  mChoice: IAtlasAudienceChoice;
+  mOld: TAtlasCommentGroupsDone;
+begin
+  mChoice := Choice('');
+  Show(mChoice);
+  mOld := FAsked;
+  mChoice.AccessChanged;
+  Assert.AreEqual(2, FReads, 'mit dem neuen Zugang, ohne auf den alten zu warten');
+  mOld(True, Groups);
+  Assert.AreEqual('*', Names(mChoice), 'Antwort des alten Zugangs');
+  mChoice.Reload;
+  Assert.AreEqual(2, FReads, 'die Abfrage mit dem neuen Zugang läuft noch');
+  FAsked(True, TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-3', 'Team C')));
+  Assert.AreEqual('*|Team C=3-3', Names(mChoice));
+end;
+
 { TAtlasAudienceChoicesTests }
 
 class function TAtlasAudienceChoicesTests.Target(const AServer: string): TAtlasTrackerTarget;
@@ -296,6 +484,7 @@ end;
 procedure TAtlasAudienceChoicesTests.Setup;
 begin
   FAsked := '';
+  FDefault := cInternal;
   FChoices := TAtlasAudienceChoices.Create(
     function(ATarget: TAtlasTrackerTarget; AKey: string): IAtlasAudienceChoice
     begin
@@ -303,7 +492,11 @@ begin
       Result := nil;
       if not AKey.StartsWith('NIX-') then
       begin
-        Result := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+        Result := TAtlasAudienceChoice.Create(
+          function: string
+          begin
+            Result := FDefault;
+          end, nil);
       end;
     end);
 end;
@@ -312,6 +505,7 @@ procedure TAtlasAudienceChoicesTests.TearDown;
 begin
   FreeAndNil(FChoices);
   FAsked := '';
+  FDefault := '';
 end;
 
 procedure TAtlasAudienceChoicesTests.OnePerProject;
@@ -352,6 +546,35 @@ begin
   finally
     mNone.Free;
   end;
+end;
+
+procedure TAtlasAudienceChoicesTests.AllFollowTheDefault;
+var
+  mFirst, mSecond: IAtlasAudienceChoice;
+begin
+  mFirst := FChoices.Choice(Target('https://yt.local'), 'ATL-1');
+  mSecond := FChoices.Choice(Target('https://yt.local'), 'KASSE-1');
+  mSecond.Select(0);
+  FDefault := 'Team B';
+  FChoices.FollowDefaults;
+  Assert.AreEqual('Team B', mFirst.Audience.Group.Name);
+  Assert.IsFalse(mSecond.Audience.Limited, 'eigene Wahl');
+end;
+
+procedure TAtlasAudienceChoicesTests.ResetKeepsOne;
+var
+  mFirst, mSecond: IAtlasAudienceChoice;
+begin
+  mFirst := FChoices.Choice(Target('https://yt.local'), 'ATL-1');
+  mSecond := FChoices.Choice(Target('https://yt.local'), 'KASSE-1');
+  mFirst.Select(0);
+  mSecond.Select(0);
+  FChoices.Reset(mFirst);
+  Assert.IsFalse(mFirst.Audience.Limited, 'die genannte bleibt');
+  Assert.IsTrue(mSecond.Audience.Limited);
+  Assert.IsTrue(mSecond = FChoices.Choice(Target('https://yt.local'), 'KASSE-1'), 'dasselbe Objekt');
+  FChoices.Reset(nil);
+  Assert.IsTrue(mFirst.Audience.Limited, 'alle');
 end;
 
 initialization
