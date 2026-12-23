@@ -73,20 +73,27 @@ type
     function FindType(const AName: string; out AType: TSymbolLocation): Boolean;
     /// <summary>Klasse AName mit AArity Typparametern (#1326: THorseChannel und THorseChannel&lt;T&gt; sind zwei
     /// Typen); AArity &lt; 0 = Zahl unbekannt, jede passt.
-    /// AFromFile: Datei, deren uses gelten ('' = diese Datei); gleichnamige Klassen aus Units, die sie nicht
-    /// einbindet, treten hinter die sichtbaren zurück.</summary>
+    /// AFromFile: Datei, deren uses gelten ('' = diese Datei); ihre eigene Klasse geht vor, gleichnamige aus Units,
+    /// die sie nicht einbindet, treten hinter die sichtbaren zurück.</summary>
     function FindTypeOf(const AName: string; AArity: Integer; const AFromFile: string;
       out AType: TSymbolLocation): Boolean;
     /// <summary>uses-Listen der Datei AFileName ('' = diese Datei).</summary>
     function UsesOf(const AFileName: string): TArray<string>;
     /// <summary>Liegt ALocation in AFromFile oder in einer Unit aus deren uses?</summary>
     function Visible(const ALocation: TSymbolLocation; const AFromFile: string): Boolean;
+    /// <summary>Rang von ALocation aus Sicht von AFromFile: 2 = aus dieser Datei, 1 = aus einer Unit ihrer uses, sonst
+    /// 0.</summary>
+    function VisibilityRank(const ALocation: TSymbolLocation; const AFromFile: string): Integer;
     /// <summary>Direkter Vorfahr von AType, mit der Zahl seiner Typargumente aufgelöst; TObject ohne Angabe.
-    /// AName: sein Name ohne Unit und Typargumente.</summary>
+    /// Gesucht aus Sicht der Unit von AType: Nur sie bestimmt, welche gleichnamige Klasse gemeint ist. False, wenn er
+    /// nicht im Index steht oder mehrdeutig ist. AName: sein Name ohne Unit und Typargumente, auch bei False.
+    /// </summary>
     function ParentLocation(const AType: TSymbolLocation; out AName: string; out AParent: TSymbolLocation): Boolean;
     /// <summary>Ist der Treffer aus dem Index von dieser Datei aus sichtbar? Typen aus dem implementation-Teil
     /// anderer Units nicht (sonst wurde TFrame einer fremden Unit zum Vorfahren von VCL-Frames).</summary>
     function Reachable(const ALocation: TSymbolLocation): Boolean;
+    /// <summary>Deklariert AType selbst _AddRef oder _Release, zählt also anders als sein Vorfahr?</summary>
+    function DeclaresCounting(const AType: TSymbolLocation): Boolean;
     /// <summary>Methoden und Konstruktoren namens AName im Typ AType selbst (ohne Vorfahren); leer, wenn es keine
     /// gibt.</summary>
     function MethodsOf(const AType: TSymbolLocation; const AName: string): TArray<TIndexSymbol>;
@@ -96,7 +103,8 @@ type
     destructor Destroy; override;
     /// <summary>Name des direkten Vorfahren; TObject ohne Angabe; '' wenn der Typ unbekannt ist.</summary>
     function ParentOf(const ATypeName: string): string;
-    /// <summary>Erbt ATypeName (auch über mehrere Stufen) von AAncestor? False, wenn die Kette abbricht.</summary>
+    /// <summary>Erbt ATypeName (auch über mehrere Stufen) von AAncestor? False, wenn die Kette abbricht; ein Vorfahr,
+    /// der nicht im Index steht, zählt noch mit seinem Namen.</summary>
     function DescendsFrom(const ATypeName, AAncestor: string): Boolean;
     /// <summary>Zählt die Klasse AClassName Verweise wie TInterfacedObject? Die Kette muss TInterfacedObject
     /// erreichen, ohne dass eine Stufe _AddRef oder _Release selbst deklariert (TComponent, eigene Zählung).</summary>
@@ -217,6 +225,10 @@ const
     'shortstring', 'widestring', 'char', 'ansichar', 'boolean', 'double', 'single', 'extended', 'currency', 'byte',
     'word', 'smallint', 'shortint', 'pointer', 'variant', 'tobject', 'nativeint', 'nativeuint', 'pchar',
     'tdatetime');
+
+  /// <summary>So vielen Vorfahren folgt die Suche höchstens (Schutz vor Schleifen in unvollständigem Quelltext).
+  /// </summary>
+  cMaxDepth = 64;
 
 function CanonicalType(const AName: string): string;
 var
@@ -532,12 +544,22 @@ begin
   Result := False;
 end;
 
+function TAncestry.VisibilityRank(const ALocation: TSymbolLocation; const AFromFile: string): Integer;
+begin
+  Result := Ord(Visible(ALocation, AFromFile));
+  if (AFromFile <> '') and SameText(ALocation.FileName, AFromFile) then
+  begin
+    Result := 2;
+  end;
+end;
+
 function TAncestry.FindTypeOf(const AName: string; AArity: Integer; const AFromFile: string;
   out AType: TSymbolLocation): Boolean;
 var
   mIndex: Integer;
   mLocation: TSymbolLocation;
-  mVisible, mFound, mFoundVisible, mAmbiguous: Boolean;
+  mFound, mAmbiguous: Boolean;
+  mRank, mFoundRank: Integer;
 begin
   // Über die Namenstabelle der Datei (aufsteigend, also derselbe erste Treffer wie ein Lauf über alle Symbole);
   // ohne Tabelle sucht SymbolsNamed linear. Je Methode einen Lauf über die ganze Datei kostete bei großen Units
@@ -562,7 +584,7 @@ begin
   // Sichtbar heißt: in AFromFile oder einer Unit aus deren uses. Eine gleichnamige Klasse einer anderen Unit
   // des Projekts (TSQLRestServer in mORMot und SynCrossPlatformREST) verdeckt die eingebundene nicht.
   mFound := False;
-  mFoundVisible := False;
+  mFoundRank := 0;
   mAmbiguous := False;
   for mLocation in FIndex.FindSymbols(AName) do
   begin
@@ -570,16 +592,16 @@ begin
     begin
       Continue;
     end;
-    mVisible := Visible(mLocation, AFromFile);
-    if not mFound or (mVisible and not mFoundVisible) then
+    mRank := VisibilityRank(mLocation, AFromFile);
+    if not mFound or (mRank > mFoundRank) then
     begin
       AType := mLocation;
       mFound := True;
-      mFoundVisible := mVisible;
+      mFoundRank := mRank;
       mAmbiguous := False;
     end
     // Mehrere gleich sichtbare Klassen mit verschiedenen Vorfahren: keine Aussage.
-    else if (mVisible = mFoundVisible) and OtherAncestors(mLocation.Symbol, AType.Symbol) then
+    else if (mRank = mFoundRank) and OtherAncestors(mLocation.Symbol, AType.Symbol) then
     begin
       mAmbiguous := True;
     end;
@@ -608,6 +630,14 @@ begin
     end;
   end;
   Result := FindTypeOf(AName, mArity, AType.FileName, AParent);
+  // TKnopf = class(Andere.TKnopf): Die eigene Klasse geht vor, ist hier aber nicht gemeint; welche Unit vor dem Namen
+  // stand, weiß der Index nicht.
+  if Result and (AType.FileName <> '') and SameText(AParent.FileName, AType.FileName) and
+    (AParent.Symbol.Range.StartPos.Line = AType.Symbol.Range.StartPos.Line) and
+    SameText(AParent.Symbol.Name, AType.Symbol.Name) then
+  begin
+    Result := False;
+  end;
 end;
 
 function TAncestry.ParentOf(const ATypeName: string): string;
@@ -628,33 +658,41 @@ begin
   end;
 end;
 
-function TAncestry.IsReferenceCounted(const AClassName: string): Boolean;
+function TAncestry.DeclaresCounting(const AType: TSymbolLocation): Boolean;
 var
-  mName: string;
-  mDepth: Integer;
-  mType: TSymbolLocation;
   mMethod: TIndexSymbol;
 begin
-  Result := False;
-  mName := AClassName;
-  mDepth := 0;
-  while (mName <> '') and (mDepth < 64) and not Result do
+  for mMethod in Methods(AType) do
   begin
-    if SameText(mName, 'TInterfacedObject') then
+    if MatchText(mMethod.Name, ['_AddRef', '_Release']) then
     begin
-      Result := True;
-    end
-    else if FindClass(mName, mType) then
-    begin
-      for mMethod in Methods(mType) do
-      begin
-        if MatchText(mMethod.Name, ['_AddRef', '_Release']) then
-        begin
-          Exit(False);
-        end;
-      end;
+      Exit(True);
     end;
-    mName := ParentOf(mName);
+  end;
+  Result := False;
+end;
+
+function TAncestry.IsReferenceCounted(const AClassName: string): Boolean;
+const
+  cCounting = 'TInterfacedObject';
+var
+  mName: string;
+  mType, mParent: TSymbolLocation;
+  mDepth: Integer;
+  mFound: Boolean;
+begin
+  if SameText(AClassName, cCounting) then
+  begin
+    Exit(True);
+  end;
+  Result := False;
+  mFound := FindType(AClassName, mType);
+  mDepth := 0;
+  while mFound and not Result and (mDepth < cMaxDepth) and not DeclaresCounting(mType) do
+  begin
+    mFound := ParentLocation(mType, mName, mParent);
+    Result := SameText(mName, cCounting);
+    mType := mParent;
     Inc(mDepth);
   end;
 end;
@@ -662,24 +700,20 @@ end;
 function TAncestry.DescendsFrom(const ATypeName, AAncestor: string): Boolean;
 var
   mName: string;
+  mType, mParent: TSymbolLocation;
   mDepth: Integer;
+  mFound: Boolean;
 begin
-  mName := ParentOf(ATypeName);
+  Result := False;
+  mFound := FindType(ATypeName, mType);
   mDepth := 0;
-  while (mName <> '') and (mDepth < 64) do
+  while mFound and not Result and (mDepth < cMaxDepth) do
   begin
-    if SameText(mName, AAncestor) then
-    begin
-      Exit(True);
-    end;
-    if SameText(mName, 'TObject') then
-    begin
-      Break;
-    end;
-    mName := ParentOf(mName);
+    mFound := ParentLocation(mType, mName, mParent) and not SameText(mName, 'TObject');
+    Result := SameText(mName, AAncestor);
+    mType := mParent;
     Inc(mDepth);
   end;
-  Result := False;
 end;
 
 function TAncestry.HasConstructor(const ATypeName: string): Boolean;
