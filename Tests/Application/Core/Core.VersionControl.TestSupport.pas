@@ -3,6 +3,7 @@
 // Gemeinsame Hilfen der Tests mit echtem git bzw. svn (Core.Hotspots.Tests, Core.SymbolHistory.Tests,
 // Core.Linter.AffectedTests.Tests, Core.Linter.Changes.Tests): Befehl ausführen, git-Repository anlegen und
 // temporären Ordner samt schreibgeschützter Dateien wieder entfernen, nach Linter-Läufen auch deren gemerkte Daten.
+// Mit ATLAS_TESTS_REQUIRE_SVN=1 (Prüfung auf GitHub) scheitern Tests mit svn, wenn es fehlt, statt leer zu bestehen.
 
 interface
 
@@ -16,7 +17,8 @@ function Exec(const ARunner: IAtlasVcsRunner; const AExecutable: string; const A
 /// <summary>Legt in AFolder ein Git-Repository für den Benutzer AUser an (ohne CRLF-Umwandlung und Signatur).
 /// </summary>
 procedure InitGit(const ARunner: IAtlasVcsRunner; const AGit, AFolder, AUser: string);
-/// <summary>svnadmin neben ASvn; '' ohne ASvn oder ohne die Datei.</summary>
+/// <summary>svnadmin neben ASvn; '' ohne ASvn oder ohne die Datei. Ist ATLAS_TESTS_REQUIRE_SVN gesetzt, dann
+/// stattdessen eine Exception, damit ein Test ohne svn nicht als bestanden zählt.</summary>
 function SvnAdminOf(const ASvn: string): string;
 /// <summary>Legt die SVN-Ablage ARepository mit trunk an und checkt trunk nach AWorkingCopy aus; svn läuft in
 /// AFolder.</summary>
@@ -44,6 +46,9 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.ConditionalSymbols,
   Core.Workspace.Listings;
+
+const
+  cRequireSvn = 'ATLAS_TESTS_REQUIRE_SVN';
 
 function Exec(const ARunner: IAtlasVcsRunner; const AExecutable: string; const AArguments: TArray<string>;
   const AWorkingDir: string): string;
@@ -78,6 +83,11 @@ begin
     begin
       Result := '';
     end;
+  end;
+  // Eindeutig: Winapi.Windows kennt GetEnvironmentVariable auch.
+  if (Result = '') and (System.SysUtils.GetEnvironmentVariable(cRequireSvn) <> '') then
+  begin
+    raise Exception.CreateFmt('svn oder svnadmin fehlt, %s verlangt beides', [cRequireSvn]);
   end;
 end;
 
