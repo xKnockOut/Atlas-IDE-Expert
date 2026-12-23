@@ -320,7 +320,7 @@ class function TAtlasTrackerVersionLoad.Due(const AState: TAtlasTrackerVersionSt
 var
   mFetched: TDateTime;
 begin
-  Result := TAtlasSprintLoad.Due(ATriedTick, ANowMs, ADueMinutes, False, False);
+  Result := TAtlasSprintLoad.Due(ATriedTick, ANowMs, ADueMinutes, False);
   if Result and AState.HasSnapshot then
   begin
     mFetched := AState.Snapshot.Fetched;

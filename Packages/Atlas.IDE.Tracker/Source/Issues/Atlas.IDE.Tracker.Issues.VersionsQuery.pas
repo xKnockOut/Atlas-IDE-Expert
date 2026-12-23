@@ -305,7 +305,7 @@ function TAtlasIdeVersionQuery.MayAsk(AForce: Boolean; const ATarget: TAtlasTrac
 begin
   if AForce then
   begin
-    Result := TAtlasSprintLoad.Due(FAskedTick, FHooks.Tick(), cForcedMinutes, False, False);
+    Result := TAtlasSprintLoad.Due(FAskedTick, FHooks.Tick(), cForcedMinutes, False);
     Exit;
   end;
   Result := Due;
