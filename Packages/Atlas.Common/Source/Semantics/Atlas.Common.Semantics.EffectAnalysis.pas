@@ -204,7 +204,8 @@ type
     FTimeLimitMs: Integer;
     /// <summary>Umsetzungen je Methode (TRoutineBodies.RoutineKey): Die Suche geht über alle Nachfahren.</summary>
     FTargets: TDictionary<string, TEffectTargets>;
-    /// <summary>„THANDLEOBJECT.WAITFOR“, „TIDCUSTOMHTTP.*“: Methoden von Vorfahren der Klassen aus der Tabelle.</summary>
+    /// <summary>„THANDLEOBJECT.WAITFOR“, „TIDCUSTOMHTTP.*“: Methoden von Vorfahren der Klassen aus der Tabelle.
+    /// </summary>
     FInherited: TDictionary<string, Boolean>;
     procedure FillInherited;
   public
