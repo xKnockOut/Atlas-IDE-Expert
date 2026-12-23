@@ -136,6 +136,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Uris,
   Atlas.VersionControl.Repository.Internals.SvnLayout,
   Atlas.VersionControl.Repository.Internals.Text;
 
@@ -164,7 +165,8 @@ const
   cWorktree = 'worktree ';
   cWorktreeBranch = 'branch ';
   /// <summary>Leerer Baum als Quelle der Attribute: Ein Merge-Treiber aus .gitattributes (merge=ours) ließe den
-  /// Inhalt des Branchs weg, und er sähe gleichwertig enthalten aus.</summary>
+  /// Inhalt des Branchs weg, und er sähe gleichwertig enthalten aus. Die Datei des Benutzers leert
+  /// core.attributesFile, .git/info/attributes liest git immer.</summary>
   cNoAttributes = '--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904';
   /// <summary>Befehle der Wiederherstellungsliste: SVN Quelle, Ziel, Name; Git push Remote, Spitze, Name; Git
   /// branch Name, Spitze.</summary>
@@ -414,21 +416,23 @@ end;
 /// </summary>
 function RestoreCommand(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest): string;
 var
-  mPeg: string;
+  mPeg, mFolder: string;
 begin
+  // svn info nennt den Ort mit %XX; svn kodiert ihn auf der Befehlszeile selbst.
+  mFolder := TTextUris.PercentDecode(ARequest.SvnFolder);
   mPeg := ABranch.Peg;
   if mPeg = '' then
   begin
     mPeg := ABranch.Tip;
   end;
-  if ShellActive(ARequest.SvnFolder + ABranch.Name) then
+  if ShellActive(mFolder + ABranch.Name) then
   begin
     Result := '';
   end
   else if ARequest.Kind = TAtlasVcsKind.Svn then
   begin
-    Result := Format(cRestoreSvn, [Quoted(SvnUrl(ARequest.SvnFolder, ABranch.Name, mPeg)),
-      Quoted(SvnUrl(ARequest.SvnFolder, ABranch.Name, '')), Quoted('Restore ' + ABranch.Name)]);
+    Result := Format(cRestoreSvn, [Quoted(SvnUrl(mFolder, ABranch.Name, mPeg)),
+      Quoted(SvnUrl(mFolder, ABranch.Name, '')), Quoted('Restore ' + ABranch.Name)]);
   end
   else if ABranch.Remote then
   begin
@@ -663,7 +667,8 @@ begin
   Result := nil;
   if SafeArgument(ABase) and VcsSafeBranchName(ABranch.Name) then
   begin
-    Result := [cNoAttributes, 'merge-tree', '--write-tree', '--no-messages', ABase, RefOf(ABranch)];
+    Result := ['-c', 'core.attributesFile=', cNoAttributes, 'merge-tree', '--write-tree', '--no-messages', ABase,
+      RefOf(ABranch)];
   end;
 end;
 

@@ -17,6 +17,13 @@ type
     /// <summary>Git ohne Stand vergleicht mit HEAD; ein unsicherer Name startet nichts.</summary>
     [Test]
     procedure GitDefaultsToHead;
+    /// <summary>Git: Nur aus dem Index entfernt (git rm --cached) heißt nicht gelöscht: ein Eintrag, geändert.
+    /// </summary>
+    [Test]
+    procedure GitMergesRemovedFromIndexAndUntracked;
+    /// <summary>SVN im Gesamt-Checkout: Verglichen wird nur der Ordner des Branches.</summary>
+    [Test]
+    procedure SvnFullCheckoutComparesOnlyTheBranchFolder;
     /// <summary>SVN: Dateien aus diff --summarize ohne Ordner und Eigenschaften, dazu die unversionierten.</summary>
     [Test]
     procedure SvnJoinsSummaryAndUnversioned;
@@ -42,7 +49,6 @@ uses
   Atlas.Core.VersionControl.TestSupport;
 
 const
-  cGitPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
   cSvnSummary = '<?xml version="1.0" encoding="UTF-8"?>'#10'<diff>'#10'<paths>'#10 +
     '<path'#10'   props="none"'#10'   kind="file"'#10'   item="modified">src/B.pas</path>'#10 +
     '<path item="deleted" props="none" kind="file">C &amp; D.pas</path>'#10 +
@@ -94,6 +100,36 @@ begin
     Since(mVcs, 'a41f09c', TAtlasVcsOutcome.Ok));
   Assert.AreEqual(cGitPrefix + 'diff --name-status -z -M a41f09c --', mRunner.Calls[0]);
   Assert.AreEqual(cGitPrefix + 'ls-files -z --others --exclude-standard', mRunner.Calls[1]);
+end;
+
+procedure TAtlasVcsChangedFilesTests.GitMergesRemovedFromIndexAndUntracked;
+var
+  mRunner: TVcsPartRunner;
+  mVcs: IAtlasVersionControl;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe');
+  mRunner.Answer('diff', 'D'#0'A.pas'#0'D'#0'Weg.pas'#0);
+  mRunner.Answer('ls-files', 'A.pas'#0'Neu.pas'#0);
+  Assert.AreEqual('M ' + Under('A.pas') + '|D ' + Under('Weg.pas') + '|U ' + Under('Neu.pas') + '|',
+    Since(mVcs, 'a41f09c', TAtlasVcsOutcome.Ok));
+end;
+
+procedure TAtlasVcsChangedFilesTests.SvnFullCheckoutComparesOnlyTheBranchFolder;
+var
+  mRunner: TVcsPartRunner;
+  mVcs: IAtlasVersionControl;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunner, 'svn.exe', 5000, Under('Kasse/branches/x/Src'));
+  mRunner.Answer('relative-url ' + Under('Kasse/branches/x/Src'), '^/Kasse/branches/x/Src'#10);
+  mRunner.Answer('relative-url', '^/'#10);
+  mRunner.Answer('diff', cSvnSummary);
+  mRunner.Answer('status', cSvnStatus);
+  Since(mVcs, '3', TAtlasVcsOutcome.Ok);
+  Assert.AreEqual('diff --summarize --xml -r 3 Kasse/branches/x@ --non-interactive',
+    mRunner.Calls[High(mRunner.Calls) - 1]);
+  Assert.AreEqual('status --xml Kasse/branches/x@ --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
 end;
 
 procedure TAtlasVcsChangedFilesTests.GitDefaultsToHead;

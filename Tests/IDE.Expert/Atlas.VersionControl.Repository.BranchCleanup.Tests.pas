@@ -237,8 +237,8 @@ begin
   Assert.AreEqual('rev-list --left-right --count origin/main...refs/remotes/origin/x --',
     string.Join(' ', TAtlasVcsBranchCleanup.GitDistanceArguments('origin/main', RemoteStatus('x',
     TAtlasVcsBranchMergeState.Unknown))));
-  Assert.AreEqual('--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 merge-tree --write-tree --no-messages main ' +
-    'refs/heads/x',
+  Assert.AreEqual('-c core.attributesFile= --attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 merge-tree ' +
+    '--write-tree --no-messages main refs/heads/x',
     string.Join(' ', TAtlasVcsBranchCleanup.GitMergeTreeArguments('main', Status('x',
     TAtlasVcsBranchMergeState.Unknown))));
   Assert.AreEqual('rev-parse --verify --quiet main^{tree}',
@@ -548,6 +548,10 @@ begin
   mRequest.Branches[0].Peg := '48300';
   Assert.AreEqual('KASSE-41'#9'48231'#9'svn copy "^/Kasse/branches/KASSE-41@48300" "^/Kasse/branches/KASSE-41@" ' +
     '-m "Restore KASSE-41"', TAtlasVcsBranchCleanup.RestoreLines(mRequest)[0], 'Pfad kann jünger sein als r48231');
+  // Mit %XX kodierte svn den Ort ein zweites Mal, und cmd hielte %…% für eine Variable.
+  mRequest.SvnFolder := 'B%C3%BCro%20neu/branches';
+  Assert.AreEqual('KASSE-41'#9'48231'#9'svn copy "^/Büro neu/branches/KASSE-41@48300" ' +
+    '"^/Büro neu/branches/KASSE-41@" -m "Restore KASSE-41"', TAtlasVcsBranchCleanup.RestoreLines(mRequest)[0]);
 end;
 
 procedure TAtlasVcsBranchCleanupTests.RestoreListQuotesNames;

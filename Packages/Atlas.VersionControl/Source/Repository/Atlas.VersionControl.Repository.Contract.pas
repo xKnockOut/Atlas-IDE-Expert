@@ -21,7 +21,7 @@
 /// und geänderten Dateien. Grundlage ist der lokale Stand der Remote-Branches;
 /// nur Fetch spricht mit dem Server (ohne Rückfrage nach Zugangsdaten).
 /// IAtlasVcsUpdate (#764) holt neue Commits in die Arbeitskopie: Git nur
-/// vorwärts (pull --ff-only), SVN mit update; für die Schnellaktion „Pull“
+/// vorwärts (wie pull --ff-only), SVN mit update; für die Schnellaktion „Pull“
 /// der Willkommensseite.
 /// IAtlasVcsBranching (#765) legt für ein Issue einen Branch an und wechselt
 /// dorthin: Git lokal von einer Basis (checkout -b), SVN als Kopie im
@@ -143,7 +143,8 @@ type
 
   /// <summary>Eine Zeile aus svn:externals (#1291) mit dem Zustand der Arbeitskopie.</summary>
   TAtlasVcsSvnExternal = record
-    /// <summary>Ordner mit der Eigenschaft relativ zur Wurzel der Arbeitskopie, mit "/" ('' = Wurzel).</summary>
+    /// <summary>Ordner mit der Eigenschaft relativ zur Wurzel der Arbeitskopie, mit "/" ('' = Wurzel). In einem
+    /// Gesamt-Checkout nennt der Plan eines Branchs ihn relativ zum Ordner des Branchs.</summary>
     Owner: string;
     /// <summary>Index der Zeile in der Eigenschaft von Owner (ab 0, Kommentare und Leerzeilen mitgezählt).</summary>
     Line: Integer;
@@ -170,7 +171,7 @@ type
     Modified: Boolean;
     /// <summary>Mit -r bzw. Peg: behält die Revision immer.</summary>
     function Fixed: Boolean;
-    /// <summary>Ordner relativ zur Wurzel der Arbeitskopie ("Packages/Drucken").</summary>
+    /// <summary>Zielordner mit Owner davor ("Packages/Drucken").</summary>
     function Path: string;
     /// <summary>Darf mitverzweigt werden (gleiches Repository, Ordner, ohne feste Revision).</summary>
     function CanBranch: Boolean;
@@ -220,6 +221,9 @@ type
     /// <summary>Git: Name des Branchs, '' bei losgelöstem HEAD. SVN: Pfad im Repository wie "trunk" oder
     /// "branches/x".</summary>
     Branch: string;
+    /// <summary>SVN: ganzer Pfad der Wurzel im Repository ohne "^/", mit %XX wie in der URL ("Kasse/trunk"); Git ''.
+    /// </summary>
+    Path: string;
     /// <summary>Git: vollständiger Commit-Hash, '' vor dem ersten Commit. SVN: Revisionsnummer der
     /// Arbeitskopie.</summary>
     Revision: string;
@@ -461,6 +465,8 @@ type
     /// <summary>Schritt mit AArguments; ALong wählt das lange Zeitlimit. Ohne Eingabedatei und Zusatz.</summary>
     class function Make(const AArguments: TArray<string>; ARemote, AChangesServer,
       ALong: Boolean): TAtlasVcsBranchStep; overload; static;
+    /// <summary>Zeitlimit des Schritts bei ADefaultMs je Aufruf: mit Long mindestens cLongTimeoutMs.</summary>
+    function TimeoutMs(ADefaultMs: Cardinal): Cardinal;
   public const
     /// <summary>Zeitlimit für Schritte mit Long (10 Minuten).</summary>
     cLongTimeoutMs = 600000;
@@ -543,12 +549,13 @@ type
     function Fetch(const ARemote: string): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Arbeitskopie auf den Stand des Servers bringen (#764). Git: pull --ff-only ohne Rückfrage nach
-  /// Zugangsdaten (kein Merge, kein Rebase; weicht der Branch ab, Failed); SVN: update. Die leere Umsetzung
+  /// <summary>Arbeitskopie auf den Stand des Servers bringen (#764). Git: wie pull --ff-only ohne Rückfrage nach
+  /// Zugangsdaten (kein Merge, kein Rebase; weicht der Branch ab, Failed); SVN: update. Das Zeitlimit des Aufrufers
+  /// gilt nur für das Abrufen von Git; Schreiben und svn update haben das lange. Die leere Umsetzung
   /// liefert ihr Outcome. Ob lokale Änderungen das Holen sperren, entscheidet der Aufrufer vorher. Spricht mit
   /// dem Server und startet einen Prozess: nur aus einem Hintergrund-Thread aufrufen, mit Zeitlimit.</summary>
   IAtlasVcsUpdate = interface
-    /// <summary>Holt den Stand des Servers (Git pull --ff-only, SVN update); Outcome der leeren Umsetzung ohne
+    /// <summary>Holt den Stand des Servers (Git wie pull --ff-only, SVN update); Outcome der leeren Umsetzung ohne
     /// Arbeitskopie.</summary>
     ['{8AFD73A9-6F83-48FE-B1B8-4B4D0E96D7E8}']
     function Pull: TAtlasVcsOutcome;
@@ -1318,6 +1325,7 @@ end;
 class function TAtlasVcsHead.Empty: TAtlasVcsHead;
 begin
   Result.Branch := '';
+  Result.Path := '';
   Result.Revision := '';
   Result.Detached := False;
   Result.Upstream := '';
@@ -1416,6 +1424,15 @@ begin
   Result.InputFile := '';
   Result.InputText := '';
   Result.Note := '';
+end;
+
+function TAtlasVcsBranchStep.TimeoutMs(ADefaultMs: Cardinal): Cardinal;
+begin
+  Result := ADefaultMs;
+  if Long and (Result < cLongTimeoutMs) then
+  begin
+    Result := cLongTimeoutMs;
+  end;
 end;
 
 { TAtlasVcsSvnBranchOptions }

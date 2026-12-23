@@ -18,7 +18,8 @@ type
     ['{3E8B51C7-94AD-4F0B-A6D2-7C15E02F9B48}']
     /// <summary>Dateien, die sich zwischen ARevision (TAtlasVcsBaseStand.Revision; '' = letzter Stand der
     /// Arbeitskopie) und der Arbeitskopie unterscheiden, dazu die unversionierten. Git erkennt Umbenennungen; SVN
-    /// nennt eine umbenannte Datei entfernt und neu. Submodule, Externals und Ordner können darunter sein.</summary>
+    /// nennt eine umbenannte Datei entfernt und neu. Submodule, Externals und Ordner können darunter sein.
+    /// In einem Gesamt-Checkout von SVN zählt nur der Branch-Ordner des gefragten Ordners.</summary>
     function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
     /// <summary>Früherer Name der Datei AFileName, wenn sie zwischen AOldRevision ('' = letzter Stand der
     /// Arbeitskopie) und ANewRevision ('' = Arbeitskopie) umbenannt wurde; sonst ''. SVN kennt nur entfernt und neu:
