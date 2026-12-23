@@ -93,6 +93,7 @@ implementation
 uses
   System.IOUtils,
   {$IFDEF MSWINDOWS}
+  Winapi.Windows,
   Atlas.WinBase.Files,
   {$ELSE}
   System.DateUtils,
