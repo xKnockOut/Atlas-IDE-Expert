@@ -36,12 +36,19 @@ type
     /// <summary>format_code für übergebenen Text, für Zeilen der Datei und mit falschem Zeilenbereich.</summary>
     [Test]
     procedure FormatCodeForTextAndLines;
+    /// <summary>format_code mit startLine und endLine schreibt nur diese Zeilen um, ohne endLine nur die eine.
+    /// </summary>
+    [Test]
+    procedure FormatCodeChangesOnlyTheGivenLines;
     /// <summary>extract_method zieht Zeilen in eine neue Methode; ohne startLine ein Fehler.</summary>
     [Test]
     procedure ExtractMethodNamesNewRoutine;
     /// <summary>refactor nennt die Umbauten an einer Stelle; falsche und fehlende Stellen sind Fehler.</summary>
     [Test]
     procedure RefactorListsKindsAndChecksPosition;
+    /// <summary>refactor mit kind führt diesen Umbau aus; title muss dazu passen.</summary>
+    [Test]
+    procedure RefactorRunsTheNamedKindAndTitle;
   end;
 
 implementation
@@ -104,9 +111,26 @@ procedure TMcpEditingToolTests.FormatCodeForTextAndLines;
 begin
   Assert.Contains(FProject.Text('format_code', '{"file":"Lager.pas","text":"unit X;\ninterface\nimplementation\n' +
     'procedure P;\nbegin\nif True then   Exit;\nend;\nend.\n"}'), 'Exit;');
-  Assert.IsNotEmpty(FProject.Text('format_code', '{"file":"Lager.pas","startLine":20,"endLine":22}'));
-  Assert.IsNotEmpty(FProject.Text('format_code', '{"file":"Lager.pas","startLine":20}'), 'nur eine Zeile');
   Assert.Contains(FProject.Error('format_code', '{"file":"Lager.pas","startLine":5,"endLine":3}'), 'endLine');
+end;
+
+procedure TMcpEditingToolTests.FormatCodeChangesOnlyTheGivenLines;
+const
+  // Zeile 6 bis 9 sind zu weit eingerückt.
+  cBefore = 'unit Schief;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10 +
+    '     P;'#13#10'     P;'#13#10'     P;'#13#10'     P;'#13#10'end;'#13#10'end.'#13#10;
+  cTwoLines = 'unit Schief;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10 +
+    '     P;'#13#10'  P;'#13#10'  P;'#13#10'     P;'#13#10'end;'#13#10'end.'#13#10;
+  cThreeLines = 'unit Schief;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10 +
+    '  P;'#13#10'  P;'#13#10'  P;'#13#10'     P;'#13#10'end;'#13#10'end.'#13#10;
+begin
+  FProject.WriteFile('Schief.pas', cBefore);
+  FProject.Text('format_code', '{"file":"Schief.pas","startLine":7,"endLine":8}');
+  Assert.AreEqual(cBefore, FileText('Schief.pas'), 'dryRun ist Vorgabe');
+  FProject.Text('format_code', '{"file":"Schief.pas","startLine":7,"endLine":8,"dryRun":false}');
+  Assert.AreEqual(cTwoLines, FileText('Schief.pas'), 'Zeile 7 und 8');
+  FProject.Text('format_code', '{"file":"Schief.pas","startLine":6,"dryRun":false}');
+  Assert.AreEqual(cThreeLines, FileText('Schief.pas'), 'ohne endLine nur Zeile 6');
 end;
 
 procedure TMcpEditingToolTests.ExtractMethodNamesNewRoutine;
@@ -118,10 +142,25 @@ end;
 
 procedure TMcpEditingToolTests.RefactorListsKindsAndChecksPosition;
 begin
-  Assert.IsNotEmpty(FProject.Text('refactor', '{"file":"Lager.pas","line":4,"column":4}'));
+  Assert.Contains(FProject.Text('refactor', '{"file":"Lager.pas","line":4,"column":4}'), '- extractInterface');
+  Assert.Contains(FProject.Text('refactor', '{"file":"Lager.pas","line":4,"column":4,"format":"json"}'),
+    '"kind":"extractInterface"');
   Assert.Contains(FProject.Error('refactor', '{"file":"Lager.pas","line":4}'), 'column');
-  Assert.IsNotEmpty(FProject.Error('refactor', '{"file":"Lager.pas","line":4,"column":4,"endLine":3}'));
-  Assert.IsNotEmpty(FProject.Error('refactor', '{"file":"Lager.pas","line":0,"column":1}'));
+  Assert.Contains(FProject.Error('refactor', '{"file":"Lager.pas","line":4,"column":4,"endLine":3}'),
+    'das Ende nicht davor');
+  Assert.Contains(FProject.Error('refactor', '{"file":"Lager.pas","line":0,"column":1}'), 'ab 1');
+end;
+
+procedure TMcpEditingToolTests.RefactorRunsTheNamedKindAndTitle;
+begin
+  FProject.Text('refactor', '{"file":"Wahl.pas","line":15,"column":8,"kind":"case.complete","dryRun":false}');
+  Assert.Contains(FileText('Wahl.pas'), 'fbGruen:');
+  Assert.Contains(FProject.Error('refactor', '{"file":"Wahl.pas","line":15,"column":8,"kind":"refactor.rewrite",' +
+    '"title":"Gibt es nicht","dryRun":false}'), 'In if-Kette umwandeln', 'die Umbauten der Stelle');
+  FProject.Text('refactor', '{"file":"Wahl.pas","line":15,"column":8,"kind":"refactor.rewrite",' +
+    '"title":"In if-Kette umwandeln","dryRun":false}');
+  Assert.DoesNotContain(FileText('Wahl.pas'), 'case AFarbe');
+  Assert.Contains(FileText('Wahl.pas'), 'if AFarbe = fbRot then');
 end;
 
 initialization
