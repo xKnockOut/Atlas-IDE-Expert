@@ -12,8 +12,7 @@ unit Atlas.IDE.VersionControl.StructureView.Hosting.View;
 interface
 
 uses
-  Atlas.IDE.VersionControl.StructureView.Contract,
-  Atlas.IDE.VersionControl.StructureView.Hosting.Texts;
+  Atlas.IDE.VersionControl.StructureView.Contract;
 
 type
   /// <summary>Zeilen, Texte und Argumente des Strukturvergleichs.</summary>
@@ -67,7 +66,8 @@ uses
   Atlas.Text.Diff,
   Atlas.Text.Json,
   Atlas.Text.Lines,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.IDE.VersionControl.StructureView.Hosting.Texts;
 
 const
   /// <summary>Namen der Änderungsarten in der Antwort des Servers.</summary>
@@ -318,7 +318,8 @@ begin
   end;
 end;
 
-/// <summary>„geändert und in der Datei verschoben (+3 −1), private → public“; ein nur anderer Ort steht allein.</summary>
+/// <summary>„geändert und in der Datei verschoben (+3 −1), private → public“; ein nur anderer Ort steht allein.
+/// </summary>
 function ChangedText(const AChange: TAtlasStructureChange): string;
 const
   cTexts: array[Boolean, Boolean] of TAtlasStructureTextId = (
