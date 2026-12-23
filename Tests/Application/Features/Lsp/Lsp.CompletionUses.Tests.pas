@@ -29,6 +29,14 @@ type
     procedure GenerShowsGenericsUnitsGroupedAndSkipsUsedUnit;
     [Test]
     procedure FooterNamesUsedUnits;
+    /// <summary>Der Index gibt seine Units als geteilten Stand heraus; die Liste darf ihn nicht umsortieren.
+    /// </summary>
+    [Test]
+    procedure KeepsUnitOrderOfIndex;
+    /// <summary>Der Namensindex merkt sich Stellen in diesem Stand: Die Liste im Rumpf nennt nach der im
+    /// uses-Abschnitt dieselben Namen und Units wie davor.</summary>
+    [Test]
+    procedure BodyListStaysSameAfterUsesList;
     [Test]
     procedure ShortFormBecomesFullName;
     [Test]
@@ -175,6 +183,51 @@ begin
   Assert.AreEqual(1, Integer(Length(mItems.Items[0].UsesHidden)));
   Assert.AreEqual('System.SysUtils', mItems.Items[0].UsesHidden[0]);
   Assert.IsFalse((' ' + ItemNames(mItems) + ' ').Contains(' System.SysUtils '));
+end;
+
+procedure TCompletionUsesTests.KeepsUnitOrderOfIndex;
+var
+  mUnits: TArray<TUnitIndex>;
+  mBefore, mAfter: string;
+  mUnitInfo: TUnitIndex;
+begin
+  mUnits := FIndex.Units;
+  mBefore := '';
+  for mUnitInfo in mUnits do
+  begin
+    mBefore := mBefore + ' ' + mUnitInfo.UnitName;
+  end;
+  ItemsAt(cUnitHaupt, 'Gener');
+  mAfter := '';
+  for mUnitInfo in mUnits do
+  begin
+    mAfter := mAfter + ' ' + mUnitInfo.UnitName;
+  end;
+  Assert.AreEqual(mBefore, mAfter);
+end;
+
+procedure TCompletionUsesTests.BodyListStaysSameAfterUsesList;
+const
+  cBody = 'unit Haupt;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  Ruf'#10'end;'#10'end.';
+var
+  mBefore, mAfter: TCompletionItems;
+  mIndex: Integer;
+begin
+  // Verschieden viele Namen je Unit: Vertauschte Units zeigen sich auch als Zugriff hinter dem Ende.
+  AddUnit('unit uAlpha;'#10'interface'#10'procedure RufAlpha;'#10'implementation'#10'end.', 'C:\P\uAlpha.pas', False);
+  AddUnit('unit uOmega;'#10'interface'#10'procedure RufOmega1;'#10'procedure RufOmega2;'#10'procedure RufOmega3;'#10 +
+    'implementation'#10'end.', 'C:\P\uOmega.pas', False);
+  AddUnit('unit uKappa;'#10'interface'#10'procedure RufKappa1;'#10'procedure RufKappa2;'#10'implementation'#10'end.',
+    'C:\P\uKappa.pas', False);
+  mBefore := ItemsAt(cBody, '  Ruf');
+  ItemsAt(cUnitHaupt, 'Gener');
+  mAfter := ItemsAt(cBody, '  Ruf');
+  Assert.AreEqual(1, CountItems(mBefore, 'RufOmega3'));
+  Assert.AreEqual(ItemNames(mBefore), ItemNames(mAfter));
+  for mIndex := 0 to High(mBefore.Items) do
+  begin
+    Assert.AreEqual(mBefore.Items[mIndex].Detail, mAfter.Items[mIndex].Detail);
+  end;
 end;
 
 procedure TCompletionUsesTests.ShortFormBecomesFullName;
