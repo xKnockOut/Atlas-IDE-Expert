@@ -63,7 +63,7 @@ begin
   if mTriage or (APermissions.GetValue('triage') <> nil) then
   begin
     Result.Reported := Result.Reported + [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.UpdatePrivate,
-      TAtlasTrackerRight.LinkIssue];
+      TAtlasTrackerRight.LinkIssue, TAtlasTrackerRight.SetTag];
   end;
   Result.OnOwnIssues := [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.UpdatePrivate];
   Result.Projects := TArray<string>.Create(AProject);
@@ -71,6 +71,7 @@ begin
   Result.Grants[TAtlasTrackerRight.UpdatePrivate].Everywhere := mTriage;
   Result.Grants[TAtlasTrackerRight.LinkIssue].Everywhere := mTriage;
   Result.Grants[TAtlasTrackerRight.UpdateProject].Everywhere := mWrite;
+  Result.Grants[TAtlasTrackerRight.SetTag].Everywhere := mTriage;
 end;
 
 /// <summary>Rechte in einem archivierten Repository AProject: Niemand schreibt dort, auch keine Kommentare.</summary>

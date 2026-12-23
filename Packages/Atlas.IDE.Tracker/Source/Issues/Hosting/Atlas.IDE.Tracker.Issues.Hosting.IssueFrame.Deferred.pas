@@ -3,7 +3,8 @@
 /// Wünsche im Fenster „Atlas-Issue“ (#1264), die erst nach dem auslösenden Klick laufen dürfen: Neuaufbau (ältere
 /// Kommentare aufklappen), verknüpftes oder im Text genanntes (#2645) Issue öffnen, Kästchen der Checkliste melden
 /// und „Punkt hinzufügen …“ melden (#1273), Wünsche zu Tests der Checkliste (#2644) und „Neu zusammenfassen“ melden
-/// (#2462). Auch das Menü eines Punkts öffnet erst danach (#2644). Sie ersetzen den Inhalt samt dem Steuerelement
+/// (#2462), Klicks in der Tag-Zeile (#3803). Auch das Menü eines Punkts öffnet erst danach (#2644). Sie ersetzen den
+/// Inhalt samt dem Steuerelement
 /// des Klicks; deshalb merken, eine Nachricht an das Fenster schicken und in deren Handler mit Run ausführen. Mit dem
 /// Fenster verfällt die Nachricht.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
@@ -16,6 +17,7 @@ uses
   Vcl.Controls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
@@ -35,6 +37,9 @@ type
     /// <summary>Wunsch zu einem Test der Checkliste (#2644), gültig mit FHasTaskTest.</summary>
     FTaskTest: TAtlasChecklistTestRequest;
     FHasTaskTest: Boolean;
+    /// <summary>Klick in der Tag-Zeile (#3803), gültig mit FHasTag.</summary>
+    FTag: TAtlasIssueTagRequest;
+    FHasTag: Boolean;
     /// <summary>Menü eines Punkts der Checkliste zeigen; nil ohne.</summary>
     FTaskMenu: TProc;
     /// <summary>Nachricht schicken; ohne Fenster bleibt der Wunsch bis zur nächsten.</summary>
@@ -43,6 +48,8 @@ type
     procedure RunOpen(const AEvents: TAtlasIssueViewEvents);
     /// <summary>Gemerkte Wünsche zur Checkliste an AEvents melden und vergessen.</summary>
     procedure RunTasks(const AEvents: TAtlasIssueViewEvents);
+    /// <summary>Gemerkten Klick der Tag-Zeile an AEvents melden und vergessen.</summary>
+    procedure RunTag(const AEvents: TAtlasIssueViewEvents);
   public
     /// <summary>Wünsche über die Nachricht AMessage an das Fenster AWindow.</summary>
     constructor Create(AWindow: TWinControl; AMessage: Cardinal); reintroduce;
@@ -62,6 +69,8 @@ type
     procedure TaskMenu(const AShow: TProc);
     /// <summary>„Neu zusammenfassen“ melden (Events.Summarize, #2462).</summary>
     procedure Summarize;
+    /// <summary>Klick ARequest der Tag-Zeile melden (Events.Tag, #3803).</summary>
+    procedure TagRow(const ARequest: TAtlasIssueTagRequest);
     /// <summary>Gemerkte Wünsche ausführen und vergessen: erst ARebuild, dann die Meldungen an AEvents, zuletzt das
     /// Menü.</summary>
     procedure Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
@@ -141,6 +150,13 @@ begin
   Post;
 end;
 
+procedure TAtlasIssueDeferred.TagRow(const ARequest: TAtlasIssueTagRequest);
+begin
+  FTag := ARequest;
+  FHasTag := True;
+  Post;
+end;
+
 procedure TAtlasIssueDeferred.RunOpen(const AEvents: TAtlasIssueViewEvents);
 var
   mUrl: string;
@@ -188,6 +204,19 @@ begin
   end;
 end;
 
+procedure TAtlasIssueDeferred.RunTag(const AEvents: TAtlasIssueViewEvents);
+var
+  mHas: Boolean;
+begin
+  // Vor dem Aufruf vergessen: „Tag setzen“ ist modal und lässt Nachrichten zu.
+  mHas := FHasTag;
+  FHasTag := False;
+  if mHas and Assigned(AEvents.Tag) then
+  begin
+    AEvents.Tag(FTag);
+  end;
+end;
+
 procedure TAtlasIssueDeferred.Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
 var
   mMenu: TProc;
@@ -199,6 +228,7 @@ begin
   end;
   RunOpen(AEvents);
   RunTasks(AEvents);
+  RunTag(AEvents);
   if FSummarize and Assigned(AEvents.Summarize) then
   begin
     AEvents.Summarize();

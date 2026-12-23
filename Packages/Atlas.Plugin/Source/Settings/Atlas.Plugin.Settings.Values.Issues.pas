@@ -145,6 +145,8 @@ type
     IssuesCountsEditor: Boolean;
     /// <summary>issues.queryAssist (#2438): Vorschläge und Fehlerstellen beim Tippen von Abfragen.</summary>
     IssuesQueryAssist: Boolean;
+    /// <summary>issues.tags (#3803): Tags bzw. Labels als Chips zeigen, setzen und danach filtern.</summary>
+    IssuesTags: Boolean;
     /// <summary>Klappliste „Tracker-Projekt“ im Bereich „Meine Issues“ (#1927, issues.projectPicker); aus = keine
     /// Klappliste, das Tracker-Projekt folgt dem Delphi-Projekt wie vorher.</summary>
     IssuesProjectPicker: Boolean;
@@ -518,6 +520,7 @@ begin
   Result.IssuesCountsQueries := True;
   Result.IssuesCountsEditor := True;
   Result.IssuesQueryAssist := True;
+  Result.IssuesTags := True;
   Result.IssuesProjectPicker := True;
   Result.IssuesWelcomeProject := '';
   Result.IssuesAllProjects := True;
@@ -612,6 +615,7 @@ begin
   AIo.Flag('IssuesCountsQueries', IssuesCountsQueries);
   AIo.Flag('IssuesCountsEditor', IssuesCountsEditor);
   AIo.Flag('IssuesQueryAssist', IssuesQueryAssist);
+  AIo.Flag('IssuesTags', IssuesTags);
   AIo.Flag('IssuesProjectPicker', IssuesProjectPicker);
   AIo.Text('IssuesWelcomeProject', IssuesWelcomeProject);
   AIo.Flag('IssuesAllProjects', IssuesAllProjects);
