@@ -15,6 +15,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.Plugin.Markdown.Contract,
+  Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.TextLinks,
   Atlas.IDE.Tracker.Issues.TextStates;
@@ -45,6 +46,11 @@ type
     function Resolve(const AUrl: string; out ALink: TAtlasIssueTextLink): Boolean;
     /// <summary>Tracker des Issues, das in AHome lag und nach einem Projektwechsel (#2434) AKey heißt.</summary>
     function MovedTo(const AHome: TAtlasTrackerTarget; const AKey: string): TAtlasTrackerTarget;
+    /// <summary>Was ein Klick auf den Link AUrl öffnet: bei anderen Adressen die Seite selbst, bei einer Kennung
+    /// (ALink) die Vorschau, wenn AContext dort laden kann, sonst ihre Seite im Browser. Nach dem Abmelden und ohne
+    /// Tracker zur Kennung nichts.</summary>
+    function OpenOf(const AUrl: string; AContext: TAtlasIdeIssueContext; out ALink: TAtlasIssueTextLink):
+      TAtlasIssueLinkOpen;
     /// <summary>Nachladen beenden: anderes Issue gewählt, „Abbrechen“ oder Fenster geschlossen.</summary>
     procedure Cancel;
     /// <summary>Nachladen beenden und den Hook lösen (Anhalten).</summary>
@@ -56,7 +62,6 @@ implementation
 uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Markdown.Doc,
-  Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
@@ -155,6 +160,25 @@ begin
     mTargets := FTargets();
   end;
   Result := TAtlasIssueTextLinks.MovedTo(AHome, AKey, mTargets);
+end;
+
+function TAtlasIdeIssueTextLinks.OpenOf(const AUrl: string; AContext: TAtlasIdeIssueContext;
+  out ALink: TAtlasIssueTextLink): TAtlasIssueLinkOpen;
+begin
+  ALink := Default(TAtlasIssueTextLink);
+  Result := TAtlasIssueLinkOpen.Page;
+  if TAtlasIssueTextLinks.IsIssue(AUrl) then
+  begin
+    Result := TAtlasIssueLinkOpen.None;
+    if AContext.Started and Resolve(AUrl, ALink) then
+    begin
+      Result := TAtlasIssueLinkOpen.IssuePage;
+      if AContext.TransportOf(AContext.ProviderOf(ALink.Target), ALink.Target) <> nil then
+      begin
+        Result := TAtlasIssueLinkOpen.Preview;
+      end;
+    end;
+  end;
 end;
 
 procedure TAtlasIdeIssueTextLinks.Cancel;

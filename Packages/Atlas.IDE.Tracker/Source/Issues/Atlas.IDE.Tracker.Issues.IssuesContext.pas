@@ -156,8 +156,8 @@ type
     FFilter: TAtlasMergeFilter;
     /// <summary>Abfragen, ihre Wahl und der zusätzliche Filter (#2438, #2439).</summary>
     FChoice: TAtlasQueryChoice;
-    /// <summary>Das erste aus AProjects, dessen Tracker ATarget ist; '' ohne.</summary>
-    function FirstWith(const AProjects: TArray<string>; const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Tracker der Projekte AProjects, in deren Reihenfolge.</summary>
+    function TargetsOf(const AProjects: TArray<string>): TArray<TAtlasTrackerTarget>;
   public
     /// <summary>Auswahl von AOwner.</summary>
     constructor Create(AOwner: TAtlasIdeIssuesContext);
@@ -196,8 +196,9 @@ type
     function ProjectOf(const ATarget: TAtlasTrackerTarget): string;
     /// <summary>Projekt, in dem ein Issue von ATarget begonnen wird, das nicht aus der Liste kommt (Kennung im
     /// Editor): wie ProjectOf, dazu das aktive Projekt der IDE und AutomaticProject, auch wenn im Bereich ein anderes
-    /// Tracker-Projekt gewählt ist; '' ohne.</summary>
-    function StartProjectOf(const ATarget: TAtlasTrackerTarget): string;
+    /// Tracker-Projekt gewählt ist; '' ohne. ADialogProject: Projekt des Dialogs „Issue anlegen“, wenn das Issue von
+    /// dort kommt (TAtlasMyIssuesPlan.StartProject), sonst ''.</summary>
+    function StartProjectOf(const ATarget: TAtlasTrackerTarget; const ADialogProject: string): string;
     /// <summary>Das Projekt zum Tracker ATarget gilt für die folgende Aktion; False ohne ein solches.</summary>
     function FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Kennung des aktuellen Issues von AProject; '' ohne.</summary>
@@ -330,8 +331,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 
 const
   cAppFolder = 'Atlas';
@@ -669,28 +669,35 @@ begin
   FFocus := AProject;
 end;
 
-function TAtlasIdeIssuesSelection.FirstWith(const AProjects: TArray<string>;
-  const ATarget: TAtlasTrackerTarget): string;
+function TAtlasIdeIssuesSelection.TargetsOf(const AProjects: TArray<string>): TArray<TAtlasTrackerTarget>;
 var
-  mTargets: TArray<TAtlasTrackerTarget>;
   mIndex: Integer;
 begin
-  SetLength(mTargets, Length(AProjects));
+  Result := nil;
+  SetLength(Result, Length(AProjects));
   for mIndex := 0 to High(AProjects) do
   begin
-    mTargets[mIndex] := FOwner.TargetOf(AProjects[mIndex]);
+    Result[mIndex] := FOwner.TargetOf(AProjects[mIndex]);
   end;
-  Result := TAtlasMyIssuesPlan.ProjectOfTracker(AProjects, mTargets, ATarget);
 end;
 
 function TAtlasIdeIssuesSelection.ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+var
+  mProjects: TArray<string>;
 begin
-  Result := FirstWith(TArray<string>.Create(CurrentProject) + Projects, ATarget);
+  mProjects := TArray<string>.Create(CurrentProject) + Projects;
+  Result := TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, TargetsOf(mProjects), ATarget);
 end;
 
-function TAtlasIdeIssuesSelection.StartProjectOf(const ATarget: TAtlasTrackerTarget): string;
+function TAtlasIdeIssuesSelection.StartProjectOf(const ATarget: TAtlasTrackerTarget;
+  const ADialogProject: string): string;
+var
+  mProjects: TArray<string>;
 begin
-  Result := FirstWith(TArray<string>.Create(CurrentProject, IdeProject, AutomaticProject) + Projects, ATarget);
+  // Aus einer Notiz kann der Dialog zu einem Projekt offen sein, das der Bereich nicht zeigt.
+  mProjects := TArray<string>.Create(CurrentProject, IdeProject, AutomaticProject) + Projects +
+    TArray<string>.Create(ADialogProject);
+  Result := TAtlasMyIssuesPlan.StartProject(mProjects, TargetsOf(mProjects), ATarget, ADialogProject);
 end;
 
 function TAtlasIdeIssuesSelection.FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
@@ -760,7 +767,6 @@ end;
 procedure TAtlasIdeIssuesSelection.AddChoices(var AView: TAtlasIssuesView);
 var
   mChoices: TArray<TAtlasTrackerChoice>;
-  mIndex: Integer;
 begin
   AView.ProjectPicker := TAtlasSettings.Current.IssuesProjectPicker;
   AView.AllProjects := TAtlasSettings.Current.IssuesAllProjects;
@@ -769,20 +775,8 @@ begin
   AView.ProjectChoices := mChoices;
   AView.ProjectKey := ChosenKey;
   AView.AutomaticName := FOwner.ProjectName(AutomaticProject);
-  // Fest gewählt: Titel „Meine Issues · <Verbindung · Projekt>“.
-  mIndex := TAtlasTrackerProjects.IndexOfChoice(mChoices, AView.ProjectKey);
-  if mIndex >= 0 then
-  begin
-    AView.ProjectName := mChoices[mIndex].Caption;
-  end
-  else if AView.ProjectKey = TAtlasTrackerProjects.cAllKey then
-  begin
-    AView.ProjectName := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectAll);
-  end
-  else if AView.ProjectKey = TAtlasTrackerProjects.cTogetherKey then
-  begin
-    AView.ProjectName := TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.IssuesProjectTogether);
-  end;
+  // Fest gewählt: Titel „Meine Issues · <Verbindung · Projekt>“ (die Kachel fragt dasselbe, TAtlasIdeIssuesTitle).
+  AView.ProjectName := TAtlasMyIssuesPlan.ChosenName(mChoices, AView.ProjectKey, AView.ProjectName);
 end;
 
 function TAtlasIdeIssuesSelection.ExtraOf(const AProject: string): string;

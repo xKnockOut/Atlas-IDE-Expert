@@ -159,7 +159,8 @@ var
   SimilarRef: IAtlasNewIssueSimilar;
   Report: TProc<string>;
   Threads: TList<TThread>;
-  /// <summary>Tracker der letzten Sendung (Send): Dorthin gehen danach die Dateien eines Absturzfalls.</summary>
+  /// <summary>Tracker der letzten Sendung (Send): Dorthin gehen danach die Dateien eines Absturzfalls, und dort
+  /// beginnt „gleich beginnen“.</summary>
   LastTarget: TAtlasTrackerTarget;
   /// <summary>Projekt des offenen Dialogs (NewSetup): Nur für dessen Tracker gelten die Vorlagen der Arbeitskopie.
   /// </summary>
@@ -312,7 +313,8 @@ begin
     mIssue.Key := AResult.Key;
     mIssue.Number := AResult.Number;
     mIssue.Title := ATitle;
-    Issues.Commands.StartIssue(LastTarget, mIssue);
+    // In dem Tracker, an den der Dialog gesendet hat: Bei „Alle …“ ist sein Projekt nicht das zuletzt bediente.
+    Issues.Commands.StartIssue(LastTarget, mIssue, DialogProject);
   end;
 end;
 
