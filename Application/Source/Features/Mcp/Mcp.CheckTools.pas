@@ -323,7 +323,7 @@ class function TMcpCheckTools.FindingLine(const AFinding: TRuleFinding): string;
 begin
   Result := cTexts[TCheckToolsText.Confidence].Fmt([AFinding.Range.StartPos.Line + 1,
     AFinding.Range.StartPos.Character + 1, SeverityName(AFinding.Severity), AFinding.RuleId,
-    ConfidenceText(AFinding.Confidence), AFinding.Message]);
+    TFindingsOutput.ConfidenceText(AFinding.Confidence), AFinding.Message]);
 end;
 
 initialization

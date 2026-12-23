@@ -49,6 +49,7 @@ implementation
 
 uses
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Output,
   System.StrUtils,
   System.Classes,
   System.JSON,
@@ -170,7 +171,8 @@ begin
     FLines.Add('## ' + ACurrent);
   end;
   FLines.Add(cTexts[TDeadCodeToolsText.LineColumnConfidence].Fmt([AFinding.Range.StartPos.Line + 1,
-    AFinding.Range.StartPos.Character + 1, AFinding.Message, AFinding.RuleId, ConfidenceText(AFinding.Confidence)]));
+    AFinding.Range.StartPos.Character + 1, AFinding.Message, AFinding.RuleId,
+    TFindingsOutput.ConfidenceText(AFinding.Confidence)]));
   mItem := TJSONObject.Create;
   FRoot.GetValue<TJSONArray>('findings').AddElement(mItem);
   mItem.AddPair('file', RelativeTo(FScope.Root, AFileName));

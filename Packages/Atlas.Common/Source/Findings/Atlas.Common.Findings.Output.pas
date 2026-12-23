@@ -102,6 +102,9 @@ type
     class function FileUri(const AFullPath: string): string; static;
     /// <summary>Kennung des Schweregrads für Ausgaben: "error", "warning", "info" oder "hint".</summary>
     class function SeverityName(ASeverity: TRuleSeverity): string; static;
+    /// <summary>Konfidenz als Wort in der Sprache der Texte: "hoch", "mittel", "niedrig" bzw. "high", "medium", "low";
+    /// für Maschinen gilt ConfidenceName.</summary>
+    class function ConfidenceText(AConfidence: TRuleConfidence): string; static;
     /// <summary>AText als JSON-Zeichenkette mit Anführungszeichen und Maskierung.</summary>
     class function JsonString(const AText: string): string; static;
   end;
@@ -125,6 +128,11 @@ const
   cTexts: array[TOutputText] of TAtlasText = (
     (De: '%s(%d,%d): %s %s [Konfidenz %s]: %s'; En: '%s(%d,%d): %s %s [confidence %s]: %s'),
     (De: '%d Treffer in %d von %d Dateien'; En: '%d findings in %d of %d files'));
+  /// <summary>Wörter der Konfidenz in beiden Sprachen.</summary>
+  cConfidences: array[TRuleConfidence] of TAtlasText = (
+    (De: 'niedrig'; En: 'low'),
+    (De: 'mittel'; En: 'medium'),
+    (De: 'hoch'; En: 'high'));
 
 {$SCOPEDENUMS OFF}
 
@@ -362,7 +370,8 @@ begin
         // Konfidenz als eigene Spalte vor der Meldung, nicht im Meldungstext (#144).
         mBuilder.Append(cTexts[TOutputText.FindingLine].Fmt([mCheckedFile.Path,
           mFinding.Range.StartPos.Line + 1, mFinding.Range.StartPos.Character + 1,
-          TFindingsOutput.SeverityName(mFinding.Severity), mFinding.RuleId, ConfidenceText(mFinding.Confidence),
+          TFindingsOutput.SeverityName(mFinding.Severity), mFinding.RuleId,
+          TFindingsOutput.ConfidenceText(mFinding.Confidence),
           mFinding.Message]));
         mBuilder.Append(sLineBreak);
       end;
@@ -926,6 +935,11 @@ begin
   Result := Atlas.Common.Findings.Contract.SeverityName(ASeverity);
 end;
 
+class function TFindingsOutput.ConfidenceText(AConfidence: TRuleConfidence): string;
+begin
+  Result := cConfidences[AConfidence].Text;
+end;
+
 class function TFindingsOutput.JsonString(const AText: string): string;
 begin
   Result := TJsonText.Quote(AText);
@@ -933,5 +947,6 @@ end;
 
 initialization
   TAtlasTextTables.Add('Atlas.Common.Findings.Output', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Findings.Output.Confidences', cConfidences);
 
 end.
