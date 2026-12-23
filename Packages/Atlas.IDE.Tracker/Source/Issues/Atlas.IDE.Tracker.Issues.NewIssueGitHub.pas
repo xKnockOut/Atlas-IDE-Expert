@@ -294,7 +294,8 @@ class function TAtlasGitHubNewIssue.ParseMilestones(const AText: string;
 var
   mRoot, mItem: TJSONValue;
   mList: TJSONArray;
-  mNumber: Integer;
+  mObject: TJSONObject;
+  mMilestone: TAtlasGitHubMilestone;
 begin
   AMilestones := nil;
   mList := ListOf(AText, mRoot);
@@ -306,15 +307,15 @@ begin
     end;
     for mItem in mList do
     begin
-      if not (mItem is TJSONObject) then
+      mObject := TJsonRead.AsObject(mItem);
+      mMilestone := TAtlasGitHubMilestone.Create(TJsonRead.Int(mObject, 'number'), TJsonRead.Text(mObject, 'title'));
+      if (mMilestone.Number > 0) and (mMilestone.Title <> '') then
       begin
-        Continue;
-      end;
-      mNumber := TJsonRead.Int(TJSONObject(mItem), 'number');
-      if (mNumber > 0) and (TJsonRead.Text(TJSONObject(mItem), 'title') <> '') then
-      begin
-        AMilestones := AMilestones + [TAtlasGitHubMilestone.Create(mNumber,
-          TJsonRead.Text(TJSONObject(mItem), 'title'))];
+        mMilestone.DueOn := TJsonRead.IsoTime(mObject, 'due_on', True);
+        mMilestone.OpenCount := TJsonRead.Int(mObject, 'open_issues');
+        mMilestone.ClosedCount := TJsonRead.Int(mObject, 'closed_issues');
+        mMilestone.Page := TJsonRead.Text(mObject, 'html_url');
+        AMilestones := AMilestones + [mMilestone];
       end;
     end;
   finally

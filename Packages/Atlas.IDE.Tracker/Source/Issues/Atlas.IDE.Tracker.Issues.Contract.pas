@@ -105,8 +105,9 @@ type
   /// <summary>Werte für die Klapplisten (#1266): Zustände des Zustandsfeldes (GitHub: Labels), Namen der
   /// Zustandsfelder, Namen der Benutzerfelder (YouTrack) und Benutzer, an die übergeben werden kann. Dazu bei GitHub
   /// (#2134) die Projekte des Repositorys („owner/nummer“) und die Optionen des Statusfeldes des Projekts
-  /// AField ('' = erstes); andere Anbieter liefern dafür nichts.</summary>
-  TAtlasTrackerValueKind = (States, StateFields, UserFields, Users, Projects, ProjectStates);
+  /// AField ('' = erstes); andere Anbieter liefern dafür nichts. VersionFields: Namen der Versionsfelder (YouTrack).
+  /// </summary>
+  TAtlasTrackerValueKind = (States, StateFields, UserFields, Users, Projects, ProjectStates, VersionFields);
   /// <summary>Art einer Verknüpfung aus Sicht des gezeigten Issues (#1279). DependsOn: dieses hängt vom anderen
   /// ab (das andere blockiert dieses); Blocks: das andere hängt von diesem ab; Subtask: das andere ist
   /// Unteraufgabe; Parent: das andere ist übergeordnet; Duplicates: dieses ist Duplikat des anderen; DuplicatedBy:
