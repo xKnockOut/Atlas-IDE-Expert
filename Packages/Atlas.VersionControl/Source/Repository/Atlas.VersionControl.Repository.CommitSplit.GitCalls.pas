@@ -176,6 +176,8 @@ end;
 /// <summary>AName als Teil einer Referenz: Jedes Zeichen, das darin stören könnte, und der Strich selbst stehen als
 /// Strich mit vier Hexziffern da, damit verschiedene Namen verschieden bleiben.</summary>
 function RefName(const AName: string): string;
+const
+  cHexDigits = 4;
 var
   mIndex: Integer;
   mParts: TArray<string>;
@@ -187,7 +189,7 @@ begin
     mParts[mIndex - 1] := AName[mIndex];
     if not CharInSet(AName[mIndex], ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
     begin
-      mParts[mIndex - 1] := '-' + IntToHex(Ord(AName[mIndex]), 4);
+      mParts[mIndex - 1] := '-' + IntToHex(Ord(AName[mIndex]), cHexDigits);
     end;
   end;
   Result := string.Join('', mParts);
