@@ -1140,6 +1140,7 @@
         <DCCReference Include="Application\Features\Editing\Editing.ProjectCommands.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.Conflicts.Tests.pas"/>
+        <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.FormValues.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.FormCompare.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.GuardFree.Tests.pas"/>

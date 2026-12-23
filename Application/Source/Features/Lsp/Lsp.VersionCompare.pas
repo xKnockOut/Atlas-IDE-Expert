@@ -11,7 +11,8 @@
 ///   propertyChanged, "component", "type", "object": object, inherited oder inline, "parent", "property", "old", "new",
 ///   "position": true bei reiner Position, "event": true bei Ereignissen, "data": true mit "oldSize" und "newSize" in
 ///   Bytes bei Binärdaten}], "unreadable": true ohne Änderungen, wenn sich eine Fassung nicht als Formular lesen
-///   lässt}; leere Texte und false fehlen.
+///   lässt}; leere Texte und false fehlen. Werte stehen lesbar da: 'Löschen' statt 'L'#246'schen', Listen mit einer
+///   Zeile je Eintrag.
 /// Befehl atlas.server.compareUnits (#3954):
 ///   Argumente [{"old": Base64, "new": Base64, "units": [{"file", "old": Base64, "new": Base64}]}]; units (darf
 ///   fehlen) sind die anderen Units desselben Commits, damit „entfernt“ von „in eine andere Unit verschoben“ zu
