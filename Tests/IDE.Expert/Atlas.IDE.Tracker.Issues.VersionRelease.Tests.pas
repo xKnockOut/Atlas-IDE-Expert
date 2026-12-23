@@ -204,6 +204,9 @@ type
     /// <summary>Ohne Recht kein Aufruf, sondern der Grund; unbekannt und ohne Dienst ist erlaubt.</summary>
     [Test]
     procedure RightsLock;
+    /// <summary>GitHub übergeht den Meilenstein ohne Triage still: Verschieben verlangt dort das Recht zum Verknüpfen.</summary>
+    [Test]
+    procedure MilestonesNeedTriage;
     /// <summary>Kommen die Rechte erst an, während die Rückfrage offen ist, geht trotz „Ja“ nichts hinaus.</summary>
     [Test]
     procedure RightLostDuringDialogs;
@@ -821,6 +824,18 @@ begin
   AssertNothingSent('ohne Recht');
   Assert.AreEqual(0, Integer(Length(FPrompts.Questions)), 'keine Frage');
   Assert.AreEqual('UpdateProject@ATL', string.Join('|', FPrompts.Notes));
+end;
+
+procedure TAtlasTrackerVersionReleaseTests.MilestonesNeedTriage;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := FStep.Call.Target;
+  mTarget.Provider := TAtlasTrackerTarget.cGitHub;
+  Deny([TAtlasTrackerRight.UpdateIssue]);
+  Assert.AreEqual('', FFlow.MoveLocked(mTarget, FStep.Snapshot), 'das Recht zum Bearbeiten entscheidet hier nicht');
+  Deny([TAtlasTrackerRight.LinkIssue]);
+  Assert.IsTrue(FFlow.MoveLocked(mTarget, FStep.Snapshot).StartsWith('LinkIssue'), 'ohne Triage');
 end;
 
 procedure TAtlasTrackerVersionReleaseTests.RightLostDuringDialogs;
