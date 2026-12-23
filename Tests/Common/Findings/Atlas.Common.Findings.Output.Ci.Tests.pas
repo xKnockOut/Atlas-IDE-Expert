@@ -258,6 +258,10 @@ begin
   mOutput := TCiOutput.GithubSummary([MakeFile('A.pas', [
     MakeFinding('r', TRuleSeverity.Error, 0, 0, 'a|b' + #13#10 + 'c')])], cRoot, '');
   Assert.IsTrue(Contains(mOutput, 'a\|b c'), mOutput);
+  // GitHub liest spitze Klammern als HTML und ließe sie samt Inhalt weg.
+  mOutput := TCiOutput.GithubSummary([MakeFile('A.pas', [
+    MakeFinding('r', TRuleSeverity.Error, 0, 0, 'THashSet<T> & <br>, &lt;')])], cRoot, '');
+  Assert.IsTrue(Contains(mOutput, 'THashSet&lt;T> &amp; &lt;br>, &amp;lt;'), mOutput);
 end;
 
 procedure TFindingsOutputCiTests.GithubSummaryLinkEncodesPath;
