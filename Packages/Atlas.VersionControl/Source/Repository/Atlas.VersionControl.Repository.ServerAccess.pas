@@ -36,6 +36,9 @@ type
     /// <summary>AEnvironment (Einträge NAME=Wert) mit GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never;
     /// vorhandene Einträge gleichen Namens (Groß-/Kleinschreibung egal) werden ersetzt.</summary>
     class function NoPromptEnvironment(const AEnvironment: TArray<string>): TArray<string>; static;
+    /// <summary>AEnvironment mit LC_ALL=C: git vergleicht einzelne Bytes statt Zeichen; ein vorhandenes LC_ALL wird
+    /// ersetzt.</summary>
+    class function BytesEnvironment(const AEnvironment: TArray<string>): TArray<string>; static;
     /// <summary>Name eines Eintrags NAME=Wert; '' ohne „=“ (Einträge wie „=C:=C:\“ bleiben unberührt).</summary>
     class function VariableName(const AEntry: string): string; static;
   end;
@@ -189,7 +192,8 @@ begin
   end;
 end;
 
-class function TAtlasVcsServerAccess.NoPromptEnvironment(const AEnvironment: TArray<string>): TArray<string>;
+/// <summary>AEnvironment mit den Einträgen AVariables; vorhandene gleichen Namens werden ersetzt.</summary>
+function WithVariables(const AEnvironment: TArray<string>; const AVariables: array of string): TArray<string>;
 var
   mEntry, mVariable: string;
   mReplaced: Boolean;
@@ -198,9 +202,9 @@ begin
   for mEntry in AEnvironment do
   begin
     mReplaced := False;
-    for mVariable in cNoPromptVariables do
+    for mVariable in AVariables do
     begin
-      if SameText(VariableName(mEntry), VariableName(mVariable)) then
+      if SameText(TAtlasVcsServerAccess.VariableName(mEntry), TAtlasVcsServerAccess.VariableName(mVariable)) then
       begin
         mReplaced := True;
       end;
@@ -210,10 +214,20 @@ begin
       Result := Result + [mEntry];
     end;
   end;
-  for mVariable in cNoPromptVariables do
+  for mVariable in AVariables do
   begin
     Result := Result + [mVariable];
   end;
+end;
+
+class function TAtlasVcsServerAccess.NoPromptEnvironment(const AEnvironment: TArray<string>): TArray<string>;
+begin
+  Result := WithVariables(AEnvironment, cNoPromptVariables);
+end;
+
+class function TAtlasVcsServerAccess.BytesEnvironment(const AEnvironment: TArray<string>): TArray<string>;
+begin
+  Result := WithVariables(AEnvironment, ['LC_ALL=C']);
 end;
 
 class function TAtlasVcsServerAccess.VariableName(const AEntry: string): string;

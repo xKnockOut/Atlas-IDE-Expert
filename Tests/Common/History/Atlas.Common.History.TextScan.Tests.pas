@@ -30,6 +30,9 @@ type
     FTimeouts: TArray<Cardinal>;
     FShallow: Boolean;
     FLogOutcome: TTextHistoryRunOutcome;
+    FBytesOutcome: TTextHistoryRunOutcome;
+    FBytesCalls: Integer;
+    FBytesLimit: Integer;
     function RevisionList(const AArguments: TArray<string>): string;
     function LogText(const AArguments: TArray<string>): string;
     /// <summary>Ende des git log AArguments: gesetzter Fehler, Zeitlimit ATimeoutMs oder zu viel Ausgabe.</summary>
@@ -41,6 +44,10 @@ type
     class function CommitId(AIndex: Integer): string; static;
     /// <summary>Beantwortet rev-list, rev-parse und log.</summary>
     function Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText: string): TTextHistoryRunOutcome;
+    /// <summary>Beantwortet das zweite git log der Suche nach Umlauten: „Größe“ kommt im Commit hinter jedem Treffer
+    /// von Run dazu.</summary>
+    function RunBytes(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+      out AText: string): TTextHistoryRunOutcome;
     /// <summary>Zugang für TTextHistoryScan mit einem Zeitlimit von 30 Sekunden je Aufruf.</summary>
     function Host: TTextHistoryHost;
     property StepMs: Integer read FStepMs write FStepMs;
@@ -57,6 +64,10 @@ type
     property Shallow: Boolean read FShallow write FShallow;
     property LogOutcome: TTextHistoryRunOutcome read FLogOutcome write FLogOutcome;
     property LogCalls: Integer read FLogCalls;
+    /// <summary>Ende von RunBytes, wenn der Aufruf mehr als BytesLimit Commits nennt.</summary>
+    property BytesOutcome: TTextHistoryRunOutcome read FBytesOutcome write FBytesOutcome;
+    property BytesLimit: Integer read FBytesLimit write FBytesLimit;
+    property BytesCalls: Integer read FBytesCalls;
     /// <summary>Zeitlimits der Aufrufe von git log.</summary>
     property Timeouts: TArray<Cardinal> read FTimeouts;
   end;
@@ -134,6 +145,26 @@ type
     /// <summary>Ohne Commit zum Pfad endet der Lauf ohne git log.</summary>
     [Test]
     procedure NoRevisionsNoLog;
+    /// <summary>Umlaute im Suchtext: Treffer beider Aufrufe in der Reihenfolge der Commits.</summary>
+    [Test]
+    procedure UmlautsAddAnsiCommits;
+    /// <summary>Ohne Umlaute bleibt es bei einem Aufruf.</summary>
+    [Test]
+    procedure AsciiRunsOnce;
+    /// <summary>Scheitert der zweite Aufruf, gelten die Treffer des ersten, und das Ergebnis nennt es.</summary>
+    [Test]
+    procedure FailedBytesKeepResult;
+    /// <summary>Host ohne RunBytes: wie ein gescheiterter zweiter Aufruf.</summary>
+    [Test]
+    procedure HostWithoutBytesIsNamed;
+    /// <summary>Zu viel Ausgabe im zweiten Aufruf: kleinere Stücke, kein Commit fällt aus.</summary>
+    [Test]
+    procedure TooLargeBytesAreSplit;
+    /// <summary>Auch ein einzelner Commit ist zu groß: Die Suche geht weiter und nennt es.</summary>
+    [Test]
+    procedure TooLargeBytesOfOneCommit;
+    [Test]
+    procedure CancelledInBytes;
   end;
 
 implementation
@@ -270,10 +301,44 @@ begin
   end;
 end;
 
+function TTextScanFakeGit.RunBytes(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+  out AText: string): TTextHistoryRunOutcome;
+var
+  mArgument: string;
+  mIndex, mCount: Integer;
+begin
+  AText := '';
+  Inc(FBytesCalls);
+  mCount := 0;
+  for mArgument in AArguments do
+  begin
+    if StartsStr('0a', mArgument) then
+    begin
+      Inc(mCount);
+      mIndex := StrToInt('$' + mArgument) - $A000000;
+      if mIndex mod FHitEvery = 1 then
+      begin
+        AText := AText + #$1E + mArgument + #$1F'anna'#$1F'1793786400'#$1F'Commit ' + IntToStr(mIndex) + #$1F#10#10 +
+          'diff --git a/Ansi.pas b/Ansi.pas'#10'--- a/Ansi.pas'#10'+++ b/Ansi.pas'#10'@@ -0,0 +1 @@'#10'+Größe'#10;
+      end;
+    end;
+  end;
+  Result := TTextHistoryRunOutcome.Ok;
+  if mCount > FBytesLimit then
+  begin
+    Result := FBytesOutcome;
+  end;
+  if Result <> TTextHistoryRunOutcome.Ok then
+  begin
+    AText := 'fatal: Absicht';
+  end;
+end;
+
 function TTextScanFakeGit.Host: TTextHistoryHost;
 begin
   Result := Default(TTextHistoryHost);
   Result.Run := Run;
+  Result.RunBytes := RunBytes;
   Result.Clock :=
     function: UInt64
     begin
@@ -612,6 +677,114 @@ begin
   Assert.AreEqual(0, FGit.LogCalls);
   Assert.AreEqual(0, mResult.Total);
   Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.None, mResult.Stop);
+end;
+
+/// <summary>Titel der Treffer in AResult ohne „Commit “.</summary>
+function Numbers(const AResult: TTextHistoryResult): string;
+var
+  mCommit: TTextHistoryCommit;
+begin
+  Result := '';
+  for mCommit in AResult.Commits do
+  begin
+    Result := Result + mCommit.Summary.Substring(7) + ' ';
+  end;
+end;
+
+/// <summary>Suche nach „Größe“.</summary>
+function UmlautQuery: TTextHistoryQuery;
+begin
+  Result := Query;
+  Result.Text := 'Größe';
+end;
+
+procedure TTextHistoryScanTests.UmlautsAddAnsiCommits;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(130, 60);
+  mResult := Scan(UmlautQuery);
+  Assert.AreEqual('0 1 60 61 120 121 ', Numbers(mResult));
+  Assert.AreEqual('Ansi.pas', mResult.Commits[1].Files[0].Path);
+  Assert.AreEqual(1, mResult.Commits[1].Added);
+  Assert.AreEqual(FGit.LogCalls, FGit.BytesCalls, 'je Stück ein zweiter Aufruf');
+  Assert.IsFalse(mResult.AnsiMissed);
+  Assert.AreEqual(130, mResult.Checked);
+end;
+
+procedure TTextHistoryScanTests.AsciiRunsOnce;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(130, 60);
+  mResult := Scan(Query);
+  Assert.AreEqual(0, FGit.BytesCalls);
+  Assert.IsFalse(mResult.AnsiMissed);
+end;
+
+procedure TTextHistoryScanTests.FailedBytesKeepResult;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(130, 60);
+  FGit.BytesOutcome := TTextHistoryRunOutcome.Failed;
+  mResult := Scan(UmlautQuery);
+  Assert.AreEqual('0 60 120 ', Numbers(mResult));
+  Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.None, mResult.Stop);
+  Assert.IsTrue(mResult.AnsiMissed);
+  Assert.AreEqual(1, FGit.BytesCalls, 'was git nicht kann, wird nicht wiederholt');
+  Assert.AreEqual('', mResult.Error);
+end;
+
+procedure TTextHistoryScanTests.HostWithoutBytesIsNamed;
+var
+  mHost: TTextHistoryHost;
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(130, 60);
+  mHost := FGit.Host;
+  mHost.RunBytes := nil;
+  Assert.IsTrue(TTextHistoryScan.Run(UmlautQuery, mHost, mResult));
+  Assert.AreEqual('0 60 120 ', Numbers(mResult));
+  Assert.IsTrue(mResult.AnsiMissed);
+  Assert.IsTrue(TTextHistoryScan.Run(Query, mHost, mResult));
+  Assert.IsFalse(mResult.AnsiMissed, 'ohne Umlaute fehlt nichts');
+end;
+
+procedure TTextHistoryScanTests.TooLargeBytesAreSplit;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(130, 60);
+  FGit.BytesOutcome := TTextHistoryRunOutcome.TooLarge;
+  FGit.BytesLimit := 10;
+  mResult := Scan(UmlautQuery);
+  Assert.AreEqual('0 1 60 61 120 121 ', Numbers(mResult));
+  Assert.IsFalse(mResult.AnsiMissed);
+  Assert.AreEqual(130, mResult.Checked);
+end;
+
+procedure TTextHistoryScanTests.TooLargeBytesOfOneCommit;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(20, 60);
+  FGit.BytesOutcome := TTextHistoryRunOutcome.TooLarge;
+  mResult := Scan(UmlautQuery);
+  Assert.AreEqual('0 ', Numbers(mResult));
+  Assert.IsTrue(mResult.AnsiMissed);
+  Assert.AreEqual(20, mResult.Checked);
+end;
+
+procedure TTextHistoryScanTests.CancelledInBytes;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(130, 60);
+  FGit.BytesOutcome := TTextHistoryRunOutcome.Cancelled;
+  mResult := Scan(UmlautQuery);
+  Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.Cancelled, mResult.Stop);
+  Assert.AreEqual(0, mResult.Checked);
 end;
 
 initialization

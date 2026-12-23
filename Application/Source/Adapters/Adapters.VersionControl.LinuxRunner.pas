@@ -18,7 +18,7 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 type
-  TLinuxVcsRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  TLinuxVcsRunner = class(TInterfacedObject, IAtlasVcsRunner, IAtlasVcsBytesRunner)
   public const
     /// <summary>Mehr Ausgabe gilt als Fehler (Failed mit OutputTooLarge) und beendet den Prozess, wie im
     /// Windows-Läufer.</summary>
@@ -30,12 +30,18 @@ type
     function StartOutcome(const AExecutable: string): TAtlasVcsOutcome;
     /// <summary>Läuft im Kind zwischen fork und exec: Es endet mit dem Server.</summary>
     procedure Join(ASender: TObject);
+    /// <summary>Führt AExecutable aus wie Run; ABytes: mit LC_ALL=C.</summary>
+    function Execute(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal; ABytes: Boolean): TAtlasVcsRunResult;
   public
     /// <summary>AAllowMainThread: Hauptthread erlauben (Kommandozeile). ACancelled: zusätzlicher Abbruch; nil =
     /// keiner.</summary>
     constructor Create(AAllowMainThread: Boolean; const ACancelled: TFunc<Boolean>);
     /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// <inheritdoc/>
+    function RunBytes(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;
 
@@ -113,9 +119,10 @@ begin
   Result := OutputCount > TLinuxVcsRunner.cMaxOutputBytes;
 end;
 
-/// <summary>Programm, Argumente, Ordner und eine eigene Umgebung ohne Rückfrage nach Zugangsdaten.</summary>
+/// <summary>Programm, Argumente, Ordner und eine eigene Umgebung ohne Rückfrage nach Zugangsdaten; ABytes: mit
+/// LC_ALL=C.</summary>
 procedure Configure(AChild: TProcess; const AExecutable: string; const AArguments: TArray<string>;
-  const AWorkingDir: string);
+  const AWorkingDir: string; ABytes: Boolean);
 var
   mArgument: string;
   mVariables: TArray<string>;
@@ -135,7 +142,12 @@ begin
   begin
     mVariables := mVariables + [GetEnvironmentString(mIndex)];
   end;
-  for mArgument in TAtlasVcsServerAccess.NoPromptEnvironment(mVariables) do
+  mVariables := TAtlasVcsServerAccess.NoPromptEnvironment(mVariables);
+  if ABytes then
+  begin
+    mVariables := TAtlasVcsServerAccess.BytesEnvironment(mVariables);
+  end;
+  for mArgument in mVariables do
   begin
     AChild.Environment.Add(mArgument);
   end;
@@ -247,6 +259,18 @@ end;
 
 function TLinuxVcsRunner.Run(const AExecutable: string; const AArguments: TArray<string>;
   const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Result := Execute(AExecutable, AArguments, AWorkingDir, ATimeoutMs, False);
+end;
+
+function TLinuxVcsRunner.RunBytes(const AExecutable: string; const AArguments: TArray<string>;
+  const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Result := Execute(AExecutable, AArguments, AWorkingDir, ATimeoutMs, True);
+end;
+
+function TLinuxVcsRunner.Execute(const AExecutable: string; const AArguments: TArray<string>;
+  const AWorkingDir: string; ATimeoutMs: Cardinal; ABytes: Boolean): TAtlasVcsRunResult;
 var
   mChild: TProcess;
   mCaptured: TCapturedOutput;
@@ -259,7 +283,7 @@ begin
   end;
   mChild := TProcess.Create(nil);
   try
-    Configure(mChild, AExecutable, AArguments, AWorkingDir);
+    Configure(mChild, AExecutable, AArguments, AWorkingDir, ABytes);
     mChild.OnForkEvent := Join;
     try
       mChild.Execute;

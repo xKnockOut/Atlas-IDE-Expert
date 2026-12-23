@@ -9,7 +9,8 @@
 ///   Commit:   git show --format= --name-status -M &lt;Commit&gt;
 ///   Text:     git show &lt;Stand&gt;[^]:&lt;Pfad&gt; bzw. svn cat -r BASE &lt;Pfad&gt;
 ///   Verlauf:  Liste der Commits und git log -S bzw. -G mit Unterschied in Stücken (#2289, TTextHistoryScan), davor
-///             git ls-files für die Schreibweise des Pfads; nur Git
+///             git ls-files für die Schreibweise des Pfads; bei Umlauten im Suchtext je Stück ein zweites git log
+///             mit LC_ALL=C für ANSI-Units; nur Git
 ///
 /// Umbenennen und Verschieben über ältere Stände gibt es nur mit Git.</remarks>
 unit Core.SymbolHistory;
@@ -22,6 +23,7 @@ uses
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.Contract,
   Atlas.Common.History.TextScan,
+  Atlas.VersionControl.Repository.Contract,
   Core.VersionControlChanges,
   Core.Hotspots;
 
@@ -38,9 +40,15 @@ type
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
     /// <summary>Vollständiger Pfad zum Pfad APath relativ zur Arbeitskopie.</summary>
     function FullPath(const APath: string): string;
+    /// <summary>Ende des Prozesses AResult für die Suche im Verlauf; AText: seine Ausgabe, bei Failed die Meldung von
+    /// git.</summary>
+    class function TextOutcome(const AResult: TAtlasVcsRunResult; out AText: string): TTextHistoryRunOutcome; static;
     /// <summary>Ein git-Aufruf der Suche im Verlauf mit seinem Ende statt nur Erfolg oder Fehler; bei Failed steht in
     /// AText die Meldung von git.</summary>
     function RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+      out AText: string): TTextHistoryRunOutcome;
+    /// <summary>Wie RunText, git vergleicht einzelne Bytes (IAtlasVcsBytesRunner).</summary>
+    function RunBytes(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
       out AText: string): TTextHistoryRunOutcome;
     /// <summary>APath in der Schreibweise des Repositorys (TTextHistory.PathInRepository); '' bleibt leer.</summary>
     function SpelledPath(const APath: string): string;
@@ -68,7 +76,6 @@ implementation
 uses
   System.StrUtils,
   System.Classes,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.Common.History.Commits,
   Atlas.Common.History.TextSearch;
 
@@ -259,31 +266,40 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+class function TCoreSymbolHistoryVcs.TextOutcome(const AResult: TAtlasVcsRunResult;
   out AText: string): TTextHistoryRunOutcome;
-var
-  mResult: TAtlasVcsRunResult;
 begin
   AText := '';
-  mResult := RunTool(AArguments, ATimeoutMs);
-  if (mResult.Outcome = TAtlasVcsOutcome.Ok) and (mResult.ExitCode = 0) then
+  if (AResult.Outcome = TAtlasVcsOutcome.Ok) and (AResult.ExitCode = 0) then
   begin
-    AText := OutputText(mResult);
+    AText := OutputText(AResult);
     Exit(TTextHistoryRunOutcome.Ok);
   end;
-  if mResult.OutputTooLarge then
+  if AResult.OutputTooLarge then
   begin
     Exit(TTextHistoryRunOutcome.TooLarge);
   end;
-  case mResult.Outcome of
+  case AResult.Outcome of
     TAtlasVcsOutcome.TimedOut:
       Result := TTextHistoryRunOutcome.TimedOut;
     TAtlasVcsOutcome.Cancelled:
       Result := TTextHistoryRunOutcome.Cancelled;
   else
-    AText := GitMessage(mResult.ErrorText);
+    AText := GitMessage(AResult.ErrorText);
     Result := TTextHistoryRunOutcome.Failed;
   end;
+end;
+
+function TCoreSymbolHistoryVcs.RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+  out AText: string): TTextHistoryRunOutcome;
+begin
+  Result := TextOutcome(RunTool(AArguments, ATimeoutMs), AText);
+end;
+
+function TCoreSymbolHistoryVcs.RunBytes(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+  out AText: string): TTextHistoryRunOutcome;
+begin
+  Result := TextOutcome(RunTool(AArguments, ATimeoutMs, True), AText);
 end;
 
 function TCoreSymbolHistoryVcs.SpelledPath(const APath: string): string;
@@ -302,12 +318,17 @@ var
   mHost: TTextHistoryHost;
   mQuery: TTextHistoryQuery;
 begin
+  mHost := Default(TTextHistoryHost);
   AResult := Default(TTextHistoryResult);
   if FKind <> THotspotVcsKind.Git then
   begin
     Exit(False);
   end;
   mHost.Run := RunText;
+  if Supports(FRunner, IAtlasVcsBytesRunner) then
+  begin
+    mHost.RunBytes := RunBytes;
+  end;
   mHost.Clock :=
     function: UInt64
     begin
