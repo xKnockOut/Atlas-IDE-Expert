@@ -78,11 +78,12 @@ const
     '      "description": "Umstellung auf Unicode (#4192): Zeichenkonstanten über 127 mit zwei Hexziffern (#$E4) oder dezimal (#228). Ohne {$HIGHCHARUNICODE ON} liest dcc sie als AnsiChar und wandelt sie ü' +
     'ber die ANSI-Codepage des übersetzenden Rechners in ein WideChar um: unter Codepage 1252 ist #$E4 ein ä, unter 936 oder 1251 ein anderes Zeichen oder dasselbe für mehrere Konstanten (W1063, doppelte c' +
     'ase-Marken E2030). Mit vier Hexziffern (#$00E4) ist die Konstante ein WideChar, überall gleich. Auch gemeldet bei UTF8String, das dcc über die Codepage füllt. Still in Strings, Kommentaren und inaktiv' +
-    'en Zweigen, mit {$HIGHCHARUNICODE ON} in der Datei, vor Delphi 2009, an Bereichsgrenzen (#$80..#$FF), in Ord(…), Byte(…) und anderen Ganzzahlumwandlungen und wo ein AnsiChar gemeint ist: in Mengen und' +
-    ' Indizes (C in [#$E4], CharInSet), in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer Anweisung oder Deklaration, die AnsiChar, AnsiString, RawByteString, ShortString, PAnsiChar oder TSysCha' +
-    'rSet nennt, und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen Ansi-Typ hat, auch als Element (S[i] eines AnsiString, P[i] eines PAnsiChar, ein Array aus AnsiChar). Korrektur' +
-    ': die vierstellige Form mit dem Zeichen der Codepage 1252 (#$E4 zu #$00E4, #$80 zu #$20AC); sicher nur, wenn Ziel, Selektor oder Vergleichspartner sicher string, Char oder WideChar ist, sonst und imme' +
-    'r beim Argument eines Aufrufs Konfidenz mittel. Ein {$HIGHCHARUNICODE ON} in einer Include-Datei sieht die Regel nicht."',
+    'en Zweigen, mit {$HIGHCHARUNICODE ON} in der Datei, vor Delphi 2009, an Bereichsgrenzen (#$80..#$FF), in Ord(…), Byte(…) und anderen Ganzzahlumwandlungen und wo ein AnsiChar gemeint ist: in Mengen (C ' +
+    'in [#$E4], CharInSet, eine untypisierte Konstante Name = […], […] für ein Ziel mit Mengentyp, auch über Aliase, Include und Exclude) und Indizes, in AnsiChar(…), AnsiString(…) und RawByteString(…), in' +
+    ' einer Anweisung oder Deklaration, die AnsiChar, AnsiString, RawByteString, ShortString, PAnsiChar oder TSysCharSet nennt, und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen ' +
+    'Ansi-Typ hat, auch als Element (S[i] eines AnsiString, P[i] eines PAnsiChar, ein Array aus AnsiChar). Korrektur: die vierstellige Form mit dem Zeichen der Codepage 1252 (#$E4 zu #$00E4, #$80 zu #$20AC' +
+    '); sicher nur, wenn Ziel, Selektor oder Vergleichspartner sicher string, Char oder WideChar ist, sonst und immer beim Argument eines Aufrufs Konfidenz mittel. Ein {$HIGHCHARUNICODE ON} in einer Includ' +
+    'e-Datei sieht die Regel nicht."',
     '    }');
 
 implementation
