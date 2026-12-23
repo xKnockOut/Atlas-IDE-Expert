@@ -4,7 +4,8 @@
 // Hauptthread, beendete Threads werden freigegeben, und ein Thread, der nach
 // Stop noch läuft, geht an TAtlasOverdueThreads, statt ohne Besitzer liegen
 // zu bleiben. Eine Ausnahme im Ergebnis zählt für das Feature und erreicht
-// den Hauptthread nicht.
+// den Hauptthread nicht. Ein Ergebnis, das immer ankommen muss (#3807), kommt
+// auch bei ausgelöster Sicherung.
 
 interface
 
@@ -20,6 +21,12 @@ type
     cModule = $5A5B0000;
   private
     FRelease: TEvent;
+    /// <summary>Leere Arbeit starten, bei AAlways mit RunAndDeliver, und auf ihr Ende warten: Kam das Ergebnis?
+    /// </summary>
+    function IsDelivered(AAlways: Boolean): Boolean;
+    /// <summary>Ein Ergebnis, das wirft, bei AAlways mit RunAndDeliver und abgeschaltetem Feature: Es kommt an,
+    /// die Ausnahme zählt einmal für das Feature, und der Thread wird freigegeben.</summary>
+    procedure CheckThrowingDone(AAlways: Boolean);
   public
     [Setup]
     procedure Setup;
@@ -39,6 +46,11 @@ type
     /// wird trotzdem freigegeben.</summary>
     [Test]
     procedure ThrowingDoneIsGuarded;
+    /// <summary>Ist das Feature abgeschaltet, kommt nur das Ergebnis von RunAndDeliver (#3807).</summary>
+    [Test]
+    procedure SwitchedOffFeatureStillGetsTheResultItWaitsFor;
+    [Test]
+    procedure ThrowingDoneOfASwitchedOffFeatureIsGuarded;
   end;
 
 implementation
@@ -62,6 +74,25 @@ begin
   while not ADone() and not mDeadline.Reached do
   begin
     CheckSynchronize(10);
+  end;
+end;
+
+/// <summary>Leere Arbeit mit dem Ergebnis ADone bei AWorker starten, bei AAlways mit RunAndDeliver.</summary>
+function StartEmpty(AWorker: TAtlasBackgroundJobs; AAlways: Boolean; const ADone: TProc): Boolean;
+var
+  mWork: TProc;
+begin
+  mWork :=
+    procedure
+    begin
+    end;
+  if AAlways then
+  begin
+    Result := AWorker.RunAndDeliver(mWork, ADone);
+  end
+  else
+  begin
+    Result := AWorker.Run(mWork, ADone);
   end;
 end;
 
@@ -172,7 +203,7 @@ begin
         begin
           mDone := True;
         end));
-      Assert.AreEqual(TWaitResult.wrSignaled, mFinished.WaitFor(5000));
+      Assert.AreEqual<TWaitResult>(wrSignaled, mFinished.WaitFor(5000));
       Assert.IsTrue(mWorker.Stop(2000));
     finally
       mWorker.Free;
@@ -184,7 +215,50 @@ begin
   end;
 end;
 
+function TAtlasBackgroundJobsTests.IsDelivered(AAlways: Boolean): Boolean;
+var
+  mWorker: TAtlasBackgroundJobs;
+  mArrived: Boolean;
+begin
+  mArrived := False;
+  mWorker := TAtlasBackgroundJobs.Create(cModule, TAtlasFeature.Tracker);
+  try
+    Assert.IsTrue(StartEmpty(mWorker, AAlways,
+      procedure
+      begin
+        mArrived := True;
+      end));
+    DeliverUntil(
+      function: Boolean
+      begin
+        Result := mWorker.Pending = 0;
+      end, 5000);
+    Assert.AreEqual(0, mWorker.Pending, 'Thread freigegeben');
+  finally
+    mWorker.Free;
+  end;
+  Result := mArrived;
+end;
+
+procedure TAtlasBackgroundJobsTests.SwitchedOffFeatureStillGetsTheResultItWaitsFor;
+begin
+  Assert.IsTrue(IsDelivered(True), 'eingeschaltet');
+  TAtlasGuard.Disable(TAtlasFeature.Tracker);
+  Assert.IsFalse(IsDelivered(False), 'Run hält sich an die Sicherung');
+  Assert.IsTrue(IsDelivered(True), 'abgeschaltet');
+end;
+
 procedure TAtlasBackgroundJobsTests.ThrowingDoneIsGuarded;
+begin
+  CheckThrowingDone(False);
+end;
+
+procedure TAtlasBackgroundJobsTests.ThrowingDoneOfASwitchedOffFeatureIsGuarded;
+begin
+  CheckThrowingDone(True);
+end;
+
+procedure TAtlasBackgroundJobsTests.CheckThrowingDone(AAlways: Boolean);
 var
   mWorker: TAtlasBackgroundJobs;
   mReached: Boolean;
@@ -208,10 +282,11 @@ begin
   TAtlasGuard.RotatingLog.Folder := mFolder;
   mWorker := TAtlasBackgroundJobs.Create(cModule, TAtlasFeature.Tracker);
   try
-    Assert.IsTrue(mWorker.Run(
-      procedure
-      begin
-      end,
+    if AAlways then
+    begin
+      TAtlasGuard.Disable(TAtlasFeature.Tracker);
+    end;
+    Assert.IsTrue(StartEmpty(mWorker, AAlways,
       procedure
       begin
         mReached := True;

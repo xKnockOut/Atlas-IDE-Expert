@@ -40,8 +40,8 @@ type
 implementation
 
 uses
+  Atlas.Text.Hashes,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.RuntimeFiles.Hashes,
   Atlas.Common.RuntimeFiles.Masks;
 
 { TFakeSbomFiles }
@@ -131,7 +131,7 @@ begin
   Result := '';
   if ReadBytes(AFileName, mBytes) then
   begin
-    Result := TRuntimeHashes.Sha256(mBytes);
+    Result := TTextHashes.Sha256(mBytes);
   end;
 end;
 

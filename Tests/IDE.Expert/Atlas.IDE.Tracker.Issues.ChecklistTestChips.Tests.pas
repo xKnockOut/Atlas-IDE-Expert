@@ -54,11 +54,11 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.ChecklistTestChips,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
-  Atlas.IDE.Tracker.Issues.Markdown;
+  Atlas.Plugin.Markdown.Contract,
+  Atlas.Plugin.Markdown.Doc;
 
 /// <summary>Der erste Punkt mit dem Wortlaut AItemText.</summary>
 function RefOf(const AItemText: string): TAtlasChecklistItemRef;
@@ -78,7 +78,7 @@ class function TAtlasChecklistTestChipsTests.ReportOf(const AMarkdown: string;
   const ALinks: TArray<TAtlasChecklistTestLink>; const AStates: TArray<TAtlasLinkedTest>):
   TAtlasChecklistTestsReport;
 begin
-  Result := TAtlasChecklistTestLinks.Evaluate(TAtlasTrackerChecklist.Items(AMarkdown), ALinks, AStates, False);
+  Result := TAtlasChecklistTestLinks.Evaluate(TAtlasChecklist.Items(AMarkdown), ALinks, AStates, False);
 end;
 
 class function TAtlasChecklistTestChipsTests.Shown(const AMarkdown: string;
@@ -90,7 +90,7 @@ var
   mParts: TArray<string>;
 begin
   mParts := nil;
-  for mSegment in TAtlasChecklistTestChips.WithMarks(TAtlasTrackerMarkdown.Segments(AMarkdown,
+  for mSegment in TAtlasChecklistTestChips.WithMarks(TAtlasMarkdown.Segments(AMarkdown,
     TAtlasMarkdownTasks.Clickable), AReport, 'kein Test') do
   begin
     for mSection in mSegment.Doc.Sections do

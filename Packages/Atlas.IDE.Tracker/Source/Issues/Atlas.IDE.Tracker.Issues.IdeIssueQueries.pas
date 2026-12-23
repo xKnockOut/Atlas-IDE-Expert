@@ -1,0 +1,124 @@
+﻿/// <summary>Sitzung „Meine Issues“ als Quelle der Abfragen für eigene Kacheln.</summary>
+/// <remarks>
+/// Abfragen für eigene Kacheln der Willkommensseite (#3807), Anbindung an die IDE: TAtlasIdeIssueQuerySource gibt
+/// Atlas.IDE.Tracker.Issues.IssueQueries die Einstellungen, den Tracker des Delphi-Projekts (derselbe Stand wie
+/// „Meine Issues“, TAtlasIdeIssuesContext), Anbieter und Netz, den Hintergrund (TAtlasBackgroundJobs) und die Vorschau
+/// „Atlas-Issue“. Hier steht keine Entscheidung; die treffen IssueQueryPlan und IssueQueryRuns. Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeIssueQueries;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.BackgroundJobs,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.IssueCommands,
+  Atlas.IDE.Tracker.Issues.IssueQueries,
+  Atlas.IDE.Tracker.Issues.IssueQueryPlan,
+  Atlas.IDE.Tracker.Issues.IssuesContext;
+
+type
+  /// <summary>Quelle der Abfragen in der IDE.</summary>
+  TAtlasIdeIssueQuerySource = class(TInterfacedObject, IAtlasIssueQuerySource)
+  public const
+    /// <summary>So lange wartet Stop auf die abgebrochene Anfrage.</summary>
+    cStopWaitMs = 1000;
+  private
+    /// <summary>Zustand der Sitzung.</summary>
+    FContext: TAtlasIdeIssuesContext;
+    /// <summary>Befehle der Sitzung (Vorschau, Browser).</summary>
+    FCommands: TAtlasIdeIssueCommands;
+    /// <summary>Hintergrund der Anfragen.</summary>
+    FJobs: TAtlasBackgroundJobs;
+  public
+    /// <summary>AContext und ACommands gehören „Meine Issues“ und leben bis nach Stop.</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; ACommands: TAtlasIdeIssueCommands);
+    /// <summary>Beendet den Hintergrund wie Stop.</summary>
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    function Book(const AProject: string): TAtlasIssueQueryBook;
+    /// <inheritdoc/>
+    function ProviderOf(const AName: string): IAtlasTrackerProvider;
+    /// <inheritdoc/>
+    function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget):
+      IAtlasCiTransport;
+    /// <inheritdoc/>
+    function Run(const AWork, ADone: TProc): Boolean;
+    /// <inheritdoc/>
+    procedure Show(const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <inheritdoc/>
+    procedure Stop;
+  end;
+
+implementation
+
+uses
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Queries;
+
+{ TAtlasIdeIssueQuerySource }
+
+constructor TAtlasIdeIssueQuerySource.Create(AContext: TAtlasIdeIssuesContext; ACommands: TAtlasIdeIssueCommands);
+begin
+  inherited Create;
+  FContext := AContext;
+  FCommands := ACommands;
+  FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
+end;
+
+destructor TAtlasIdeIssueQuerySource.Destroy;
+begin
+  FJobs.Free;
+  inherited Destroy;
+end;
+
+function TAtlasIdeIssueQuerySource.Book(const AProject: string): TAtlasIssueQueryBook;
+var
+  mSettings: TAtlasPluginSettings;
+  mCached: TAtlasIssuesCachedTarget;
+begin
+  mSettings := TAtlasSettings.Current;
+  Result := Default(TAtlasIssueQueryBook);
+  Result.Queries := TAtlasTrackerQueries.Read(mSettings.IssuesQueries);
+  Result.Connections := TAtlasTrackerConnections.Read(mSettings.IssuesConnections);
+  if AProject <> '' then
+  begin
+    mCached := FContext.CachedTargetOf(AProject);
+    Result.ProjectTarget := mCached.Target;
+    Result.ProjectConnection := mCached.Connection;
+  end;
+end;
+
+function TAtlasIdeIssueQuerySource.ProviderOf(const AName: string): IAtlasTrackerProvider;
+begin
+  Result := FContext.ProviderOf(AName);
+end;
+
+function TAtlasIdeIssueQuerySource.TransportOf(const AProvider: IAtlasTrackerProvider;
+  const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
+begin
+  Result := FContext.TransportOf(AProvider, ATarget);
+end;
+
+function TAtlasIdeIssueQuerySource.Run(const AWork, ADone: TProc): Boolean;
+begin
+  // ADone beginnt die nächste Anfrage. Auch bei abgeschaltetem Tracker: Sonst stünde die Warteschlange für immer,
+  // und die Kachel bliebe auf „lädt“, auch nach dem Wiedereinschalten.
+  Result := FJobs.RunAndDeliver(AWork, ADone);
+end;
+
+procedure TAtlasIdeIssueQuerySource.Show(const ATarget: TAtlasTrackerTarget; const AKey: string);
+begin
+  FCommands.ShowIssue(ATarget, AKey);
+end;
+
+procedure TAtlasIdeIssueQuerySource.Stop;
+begin
+  FJobs.Stop(cStopWaitMs);
+end;
+
+end.

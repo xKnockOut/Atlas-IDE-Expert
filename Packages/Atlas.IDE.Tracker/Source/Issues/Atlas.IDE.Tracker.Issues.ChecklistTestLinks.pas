@@ -19,7 +19,7 @@
 ///   Punkt der Gesamtzustand und die Entscheidung: offener Punkt, alle Tests
 ///   grün → Abhaken anbieten (mit autoCheck: abhaken, wenn einer der Tests im
 ///   letzten Lauf dabei war); abgehakter Punkt mit rotem Test → Marke, abgehakt bleibt er. Abgehakt wird nur über den
-///   sicheren Weg von #1273 (TAtlasTrackerChecklist.Toggle).
+///   sicheren Weg von #1273 (TAtlasChecklist.Toggle).
 /// - EndNotice: Punkte ohne Test und mit rotem Test für den Beenden-Dialog;
 ///   Punkte ohne Text (leere Vorlagenzeilen) lassen sich nicht verknüpfen und
 ///   zählen nicht.
@@ -31,7 +31,7 @@ interface
 
 uses
   System.JSON,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
 
 type

@@ -14,7 +14,9 @@
 /// Die Arbeit fängt ihre Fehler selbst; eine Ausnahme verwirft der Auftrag und
 /// ruft ADone trotzdem. ADone läuft unter der Sicherung (TAtlasGuard) des
 /// Features aus dem Konstruktor: Eine Ausnahme darin zählt für dieses Feature
-/// und erreicht nie die IDE (wie bei TAtlasMainThread).
+/// und erreicht nie die IDE (wie bei TAtlasMainThread). Ist das Feature
+/// abgeschaltet, entfällt ADone; wer ohne sein Ende hängen bliebe, startet mit
+/// RunAndDeliver.
 /// Threads, die nach Stop noch laufen, gehen an TAtlasOverdueThreads, zusammen
 /// mit dem Package, in dem der Code der Arbeit liegt (AModule, im Package
 /// HInstance): Die Liste gibt sie nach ihrem Ende frei, und die Modulverwaltung
@@ -66,10 +68,13 @@ type
     function Take(AThread: TThread): Boolean;
     /// <summary>Die Threads der Liste; AClear leert sie dabei.</summary>
     function Snapshot(AClear: Boolean): TArray<TThread>;
-    /// <summary>Was im Hauptthread nach dem Ende von AThread läuft: ADone unter der Sicherung von AFeature, dann
-    /// AOwner.Finished; nichts mehr, sobald AAlive nach Stop nicht mehr lebt.</summary>
+    /// <summary>AWork in einem neuen Thread, danach AGuarded im Hauptthread; Ergebnis wie Run. AGuarded fängt seine
+    /// Fehler selbst, nil = nichts.</summary>
+    function Start(const AWork, AGuarded: TProc): Boolean;
+    /// <summary>Was im Hauptthread nach dem Ende von AThread läuft: AGuarded, dann AOwner.Finished; nichts mehr,
+    /// sobald AAlive nach Stop nicht mehr lebt.</summary>
     class function Delivery(const AAlive: IAtlasBackgroundJobsAlive; AOwner: TAtlasBackgroundJobs;
-      AFeature: TAtlasFeature; AThread: TThread; const ADone: TProc): TThreadProcedure; static;
+      AThread: TThread; const AGuarded: TProc): TThreadProcedure; static;
   public
     /// <summary>AModule: Package, in dem der Code der Arbeit (AWork, ADone) liegt (im Package HInstance);
     /// AFeature: Sicherung, unter der ADone läuft.</summary>
@@ -77,9 +82,14 @@ type
     /// <summary>Stop mit cDestroyStopMs; Threads, die dann noch laufen, gibt TAtlasOverdueThreads nach ihrem Ende frei.
     /// </summary>
     destructor Destroy; override;
-    /// <summary>AWork im Hintergrund, danach ADone im Hauptthread (nicht nach Stop). Aus dem Hauptthread
-    /// aufrufen; nach Stop wirkungslos. False, wenn nichts gestartet wurde (dann kommt auch ADone nie).</summary>
+    /// <summary>AWork im Hintergrund, danach ADone im Hauptthread (nicht nach Stop und nicht bei abgeschaltetem
+    /// Feature). Aus dem Hauptthread aufrufen; nach Stop wirkungslos. False, wenn nichts gestartet wurde (dann kommt
+    /// auch ADone nie).</summary>
     function Run(const AWork, ADone: TProc): Boolean;
+    /// <summary>Wie Run, aber ADone kommt auch, wenn die Sicherung des Features ausgelöst hat oder es abgeschaltet
+    /// ist: für Arbeit, deren Ende etwas weiterschaltet und sonst für immer aussteht. Eine Ausnahme in ADone zählt
+    /// auch dann für das Feature und erreicht nie die IDE.</summary>
+    function RunAndDeliver(const AWork, ADone: TProc): Boolean;
     /// <summary>Keine weiteren Ergebnisse; laufende Prozesse abbrechen und höchstens AMs auf die Threads warten.
     /// True, wenn alle beendet sind. Überfällige gehen an TAtlasOverdueThreads.</summary>
     function Stop(AMs: Cardinal): Boolean;
@@ -176,7 +186,7 @@ begin
 end;
 
 class function TAtlasBackgroundJobs.Delivery(const AAlive: IAtlasBackgroundJobsAlive; AOwner: TAtlasBackgroundJobs;
-  AFeature: TAtlasFeature; AThread: TThread; const ADone: TProc): TThreadProcedure;
+  AThread: TThread; const AGuarded: TProc): TThreadProcedure;
 begin
   Result :=
     procedure
@@ -187,10 +197,9 @@ begin
         Exit;
       end;
       try
-        if Assigned(ADone) then
+        if Assigned(AGuarded) then
         begin
-          // Eingereiht über TThread.Queue mit dem eigenen Thread (Stop entfernt es), darum hier die Sicherung.
-          TAtlasGuard.Run(AFeature, ADone);
+          AGuarded();
         end;
       finally
         AOwner.Finished(AThread);
@@ -198,13 +207,12 @@ begin
     end;
 end;
 
-function TAtlasBackgroundJobs.Run(const AWork, ADone: TProc): Boolean;
+function TAtlasBackgroundJobs.Start(const AWork, AGuarded: TProc): Boolean;
 var
   mThread: TThread;
-  mWork, mDone: TProc;
+  mWork, mGuarded: TProc;
   mAlive: IAtlasBackgroundJobsAlive;
   mOwner: TAtlasBackgroundJobs;
-  mFeature: TAtlasFeature;
 begin
   Result := False;
   if FStopped then
@@ -212,10 +220,9 @@ begin
     Exit;
   end;
   mWork := AWork;
-  mDone := ADone;
+  mGuarded := AGuarded;
   mAlive := FAlive;
   mOwner := Self;
-  mFeature := FFeature;
   mThread := TThread.CreateAnonymousThread(
     procedure
     var
@@ -233,7 +240,7 @@ begin
         Exit;
       end;
       mCurrent := TThread.Current;
-      TThread.Queue(mCurrent, Delivery(mAlive, mOwner, mFeature, mCurrent, mDone));
+      TThread.Queue(mCurrent, Delivery(mAlive, mOwner, mCurrent, mGuarded));
     end);
   mThread.FreeOnTerminate := False;
   FLock.Enter;
@@ -244,6 +251,49 @@ begin
   end;
   mThread.Start;
   Result := True;
+end;
+
+function TAtlasBackgroundJobs.Run(const AWork, ADone: TProc): Boolean;
+var
+  mGuarded: TProc;
+begin
+  // Eingereiht wird über TThread.Queue mit dem eigenen Thread (Stop entfernt es), darum hier die Sicherung.
+  mGuarded := nil;
+  if Assigned(ADone) then
+  begin
+    mGuarded := TAtlasGuard.Wrap(FFeature, ADone);
+  end;
+  Result := Start(AWork, mGuarded);
+end;
+
+/// <summary>ADone geschützt wie über TAtlasGuard.Run(AFeature), aber auch bei abgeschaltetem Feature.</summary>
+function GuardedAlways(AFeature: TAtlasFeature; const ADone: TProc): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      if not TAtlasGuard.Disabled(AFeature) then
+      begin
+        TAtlasGuard.Run(AFeature, ADone);
+        Exit;
+      end;
+      try
+        ADone();
+      except
+        on E: Exception do
+        begin
+          if not (E is EAbort) then
+          begin
+            TAtlasGuard.Report(AFeature, E);
+          end;
+        end;
+      end;
+    end;
+end;
+
+function TAtlasBackgroundJobs.RunAndDeliver(const AWork, ADone: TProc): Boolean;
+begin
+  Result := Start(AWork, GuardedAlways(FFeature, ADone));
 end;
 
 function TAtlasBackgroundJobs.Stop(AMs: Cardinal): Boolean;

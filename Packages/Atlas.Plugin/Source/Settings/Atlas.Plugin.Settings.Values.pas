@@ -3294,6 +3294,17 @@ type
     /// mit Datum und Zahlen; aus = keine Kachel, keine Abfrage für sie.</summary>
     property WelcomePageVersions: Boolean read FWelcomeTiles.WelcomePageVersions
       write FWelcomeTiles.WelcomePageVersions;
+    /// <summary>Eigene Kacheln (#3807, welcomePage.widgets.enabled) der Willkommensseite; aus = keine eigene Kachel,
+    /// kein Netzzugriff.</summary>
+    property WelcomePageWidgets: Boolean read FWelcomeTiles.WelcomePageWidgets write FWelcomeTiles.WelcomePageWidgets;
+    /// <summary>Persönliche eigene Kacheln (#3807, welcomePage.widgets.items) als JSON-Text eines Arrays; Format in
+    /// Atlas.Plugin.OwnTiles.Store.</summary>
+    property WelcomePageWidgetsItems: string read FWelcomeTiles.WelcomePageWidgetsItems
+      write FWelcomeTiles.WelcomePageWidgetsItems;
+    /// <summary>Persönlich ausgeblendete Kacheln der .atlas (#3807, welcomePage.widgets.hidden), durch Komma
+    /// getrennt.</summary>
+    property WelcomePageWidgetsHidden: string read FWelcomeTiles.WelcomePageWidgetsHidden
+      write FWelcomeTiles.WelcomePageWidgetsHidden;
     /// <summary>Tracker (#765, issues.tracker): '' = aus der .atlas, "github" oder "youtrack".</summary>
     property IssuesTracker: string read FIssues.IssuesTracker write FIssues.IssuesTracker;
     /// <summary>„Beginnen“ (#765, issues.start): "branch" legt einen Branch an und checkt ihn aus,
@@ -3540,6 +3551,18 @@ type
     /// vcs.mergeRisks): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues; aus = zusammenführen
     /// ohne Prüfung. Persönlich (Registry).</summary>
     property VcsMergeRisks: Boolean read FVcs.VcsMergeRisks write FVcs.VcsMergeRisks;
+    /// <summary>Lokaler Verlauf (#4005, vcs.localHistory): gespeicherte Stände und Marken bei Build, Tests, Umbau und
+    /// Befehlen von Git und SVN, nur auf diesem Rechner. Aus = nichts wird festgehalten; der bisherige Verlauf bleibt
+    /// liegen. Persönlich (Registry).</summary>
+    property VcsLocalHistory: Boolean read FVcs.VcsLocalHistory write FVcs.VcsLocalHistory;
+    /// <summary>So viele Tage bleibt der lokale Verlauf (#4005, vcs.localHistory.days, 1–365).</summary>
+    property VcsLocalHistoryDays: Integer read FVcs.VcsLocalHistoryDays write FVcs.VcsLocalHistoryDays;
+    /// <summary>So viele Megabyte belegt der Verlauf eines Ordners höchstens (#4005, vcs.localHistory.maxMB,
+    /// 10–100000).</summary>
+    property VcsLocalHistoryMaxMB: Integer read FVcs.VcsLocalHistoryMaxMB write FVcs.VcsLocalHistoryMaxMB;
+    /// <summary>Dateien und Ordner außerhalb des Verlaufs (#4005, vcs.localHistory.exclude): Masken mit * und ?, durch
+    /// Semikolon getrennt; '' = keine.</summary>
+    property VcsLocalHistoryExclude: string read FVcs.VcsLocalHistoryExclude write FVcs.VcsLocalHistoryExclude;
     /// <summary>Tracker beim Beginnen und Beenden nachführen (#1266, issues.syncState): Zustand, Zuweisung und
     /// Kommentar beim Beginnen, Dialog „… beenden“ mit Zielzustand und Kommentar, Kommentarfeld in der Vorschau;
     /// aus = „Beginnen“ und „Beenden“ ändern im Tracker nichts.</summary>

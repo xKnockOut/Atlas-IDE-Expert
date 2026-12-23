@@ -21,6 +21,27 @@ Back to the [README](../../../README.md)
   - help and feedback
 - Search box and free layout
 
+### Own tiles
+
+- Own tiles below the built-in sections, without Delphi code (`welcomePage.widgets.enabled`, at most 12):
+  - **Query**: hits of a named query or a saved YouTrack search; a click opens the issue preview
+  - **Note**: Markdown with check boxes to tick
+  - **Links**: buttons for web addresses (only `http(s)`) and Atlas commands; they never start a program
+  - **Numbers**: errors, warnings, passed tests and open TODOs of the active project, without network
+- Create them under *Tools › Options › Atlas › Welcome page › Own tiles*: “New ▾”, “Edit …”, “Copy”, “Remove”, “Up”, “Down”, a check mark to show them
+- On the page, drag, hide and add them again like the built-in ones; context menu “Edit …”, “Hide”, “Refresh”
+- Every layout remembers which own tiles it shows
+- Queries load only while the tile is visible, one after the other; after the start the last state is there at once, a changed query loads again immediately
+- Tiles for everyone in the team are stored in the project file `.atlas` under `welcomeTiles`; everyone can hide or copy them:
+
+```json
+"welcomeTiles": [{"id": "shop-links", "title": "Team", "type": "links", "links": [
+  {"caption": "Wiki", "url": "https://wiki.example.com"},
+  {"caption": "Query code", "command": "Atlas.Query"}]}]
+```
+
+Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePage.widgets.hidden`; all fields are described in [RAD-Studio.md](../../en/RAD-Studio.md)
+
 ## Issue tracker (GitHub, YouTrack)
 
 ### Basics
@@ -487,6 +508,60 @@ Atlas remembers per project group and branch which files are open and restores t
 - Restoring closes other unmodified files. Modified files, files never saved and project files stay open. Files that are already open keep the place of their tab. Atlas skips what does not exist in the new branch or cannot be opened, and tells how many files that are. It opens the source of a project only if the project is in the project group.
 - *Save branch session* and *Restore branch session* are in the command palette and under *Atlas › Version control*.
 - The sessions are in `%LOCALAPPDATA%\Atlas\Sessions`, not in the repository. Without a repository and with a detached HEAD there are none. If the same project group is open in two IDEs, the session saved last counts.
+
+### Local history (#4005, `vcs.localHistory`)
+
+Atlas records the source code on this computer over time, independent of Git and SVN: every saved version, plus marks at the points you may want to return to.
+
+**What is recorded**
+
+- A history belongs to one folder: the root of the working copy of the active project, without version control the folder of the project group or the project. It follows the active project to its folder.
+- Every save of a text file in that folder that is open in the editor, for a unit also its form (`.dfm`, `.fmx`). Several files at once ("Save all") give one version. A change to an open file by another program counts as well.
+- A *baseline* as soon as you change a file for the first time that the history does not know yet: this way the state before the first change can be brought back too.
+- Left out: `.git`, `.svn`, `__history`, `__recovery`, the output and DCU folders of the open projects, your own masks, binary files and files over 8 MB.
+
+**Marks**
+
+| Mark | When |
+|---|---|
+| Build ok, build with errors | After a build you started; the projects of a project group give one mark with platform and configuration. Background checks do not count. |
+| Tests green, tests red | After a test run, with the number of tests. A run without tests does not count. |
+| Before an Atlas edit | Before renaming, refactorings and other changes by Atlas to several files or places, with the name of the change. Insertion helpers while typing set none. |
+| Before a command | Before `git pull`, `checkout`, `merge`, `stash` and `svn update`, `switch`, `merge` when Atlas runs them. |
+| Your own mark | With *Set mark …* in the window (Ctrl+M), in the command palette or under *Atlas › Version control*, with a name. |
+| Before restore | Before the window takes files back to a version. |
+
+- A mark also covers unsaved changes in the editor, the project files and files another program changed or deleted.
+- Recording runs in the background. Before a command of Git or SVN Atlas waits briefly for the mark; if it fails, the command runs anyway. A full or write-protected drive does not disturb saving, building or refactoring; the error is written to the log.
+- Commands you run in a terminal, through the IDE's own version control or in another program set no mark.
+
+**Settings** (page *Version control*, group "Local history")
+
+| Setting | Meaning |
+|---|---|
+| `vcs.localHistory` | Record (on by default). Turning it off stops everything, the history so far stays. |
+| `vcs.localHistory.days` | Days plain versions are kept (default 7). Marks are kept four times as long, the latest content of each file always. The state before a change is kept that many days from the change on, even if it is older itself. |
+| `vcs.localHistory.maxMB` | Maximum size per folder in MB (default 500). Above it the oldest plain versions go first, then the oldest marks. |
+| `vcs.localHistory.exclude` | Masks to skip, separated by semicolons, e.g. `*.rc;Generated` (empty by default). Whatever a new mask matches also disappears from the history so far at the next cleanup. |
+
+The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each, and never leaves the computer. Cleanup runs in the background at startup and at most hourly.
+
+<a id="window-atlaslocalhistory"></a>
+#### Window "Atlas local history"
+
+"Show local history" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Local history* opens the dockable window "Atlas local history". It shows the saved versions and the marks of the folder and takes files back to one of them.
+
+- At the top the versions, the latest first, with time, event and number of files; marks begin with ◆. The selection narrows the list to marks, builds, tests, refactorings or your own marks, the search field to files and marks. Below it the window shows the number of versions and marks, the days, the space used and the folder.
+- At the bottom the files that changed with the selected version and, dimmed, those that changed only afterwards. "+4 −1" counts the lines added and removed since that version; otherwise it says "unchanged", "deleted" or "new". Unsaved changes in the editor count.
+- "Compare" (Enter, double-click) shows the selected file: that version against now.
+- "Restore ▾" takes *this file* or *all files* of the history back to the version. Ctrl+Z does the same: in the file list for the selected file, in the list of versions for all. Atlas shows a preview first and sets the mark "before restore"; if a file changed in the meantime, it restores nothing.
+- Restoring creates deleted files again but adds them to no project: the project file of that version brings the entry back when you restore all files. It does not delete what did not exist in that version.
+- It leaves files alone whose content at that time the history does not know, that your masks skip by now, or that are over 8 MB now. The window names everything it left out.
+- Encoding and line endings stay. If a file that is not open now holds only ASCII without a BOM, the encoding of that version comes back together with its umlauts.
+- A form that is open in the designer must be closed or viewed as text first. If a form is part of the restore, Atlas writes files that are not open directly instead of opening them in the editor.
+- If a file is read-only, Atlas changes nothing and names it. If the restore stops halfway, the window says how many files are already restored and how to undo that.
+- A restore is a change like any other by Atlas: "Undo last Atlas change" takes it back, for a single open file Ctrl+Z in the editor.
+- "Set mark …" (Ctrl+M) sets a mark of your own. F5 reads again; new versions appear on their own. Esc clears the search.
 
 ### Differences by structure (#3954, `vcs.structureView`)
 

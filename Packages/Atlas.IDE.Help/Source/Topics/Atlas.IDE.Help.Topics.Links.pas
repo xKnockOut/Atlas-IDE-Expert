@@ -118,6 +118,7 @@ type
     StructureView,
     FormCompare,
     Shelf,
+    LocalHistory,
     Options);
 {$SCOPEDENUMS OFF}
 
@@ -168,6 +169,7 @@ const
     (Id: 'AtlasStructureView'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
     (Id: 'AtlasFormCompare'; German: 'Formulare'; English: 'Forms'), // german-ok Dateiname
     (Id: 'AtlasShelf'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
+    (Id: 'AtlasLocalHistory'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
     (Id: TAtlasHelpLinks.cOptionsWindow; German: 'Einstellungen'; English: 'Settings')); // german-ok Dateiname
 
 function Target(const APath, AAnchor: string): TAtlasHelpTarget;

@@ -26,6 +26,11 @@ type
     /// <summary>Adresse mit Zugangsdaten: Benutzer oder Passwort vor „@“ (https://user:pw@host/…) oder ein
     /// Abfrageparameter wie ?token=… bzw. &amp;api_key=… (Namen wie bei IsCredentialKey).</summary>
     class function HasUrlCredentials(const AValue: string): Boolean; static;
+    /// <summary>Steht irgendwo in AText eine Adresse mit Zugangsdaten (HasUrlCredentials)? Für Fließtext: Geprüft
+    /// wird Wort für Wort, sonst gälte eine E-Mail-Adresse hinter einem Link als dessen Benutzer. Wörter trennen
+    /// Leerraum und Anführungszeichen; ein Parameter wie &amp;token=… zählt auch in einem Wort ohne Adresse, weil sie
+    /// ein Leerzeichen enthalten kann. JSON-Text vorher lesen: Darin sind Umbruch und Umlaut maskiert.</summary>
+    class function HasCredentialsInText(const AText: string): Boolean; static;
     /// <summary>Laufwerk („C:\“, „C:/“, „C:“) oder UNC-Pfad („\\server“, „//server“): ein Ort auf genau einem
     /// Rechner. Glob-Muster wie "/Generated/**" zählen nicht.</summary>
     class function IsMachinePath(const APath: string): Boolean; static;
@@ -217,6 +222,37 @@ begin
         Exit(True);
       end;
       mStart := mIndex + 1;
+    end;
+  end;
+  Result := False;
+end;
+
+// Trägt ein Teil hinter & bzw. ; Zugangsdaten ("Fehler&token=abc")?
+function HasCredentialPair(const AWord: string): Boolean;
+var
+  mParts: TArray<string>;
+  mIndex: Integer;
+begin
+  Result := False;
+  mParts := AWord.Split(['&', ';']);
+  for mIndex := 1 to High(mParts) do
+  begin
+    if (Pos('=', mParts[mIndex]) > 0) and TTextCheckin.IsCredentialKey(ParameterName(mParts[mIndex])) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+class function TTextCheckin.HasCredentialsInText(const AText: string): Boolean;
+var
+  mWord: string;
+begin
+  for mWord in AText.Split([' ', #9, #10, #13, '"'], TStringSplitOptions.ExcludeEmpty) do
+  begin
+    if HasUrlCredentials(mWord) or HasCredentialPair(mWord) then
+    begin
+      Exit(True);
     end;
   end;
   Result := False;
