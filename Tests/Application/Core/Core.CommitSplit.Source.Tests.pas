@@ -65,12 +65,18 @@ type
     /// </summary>
     [Test]
     procedure LineEndingOnlyChangeIsLeftOut;
+    /// <summary>Eine vorgemerkte (git add -N) und wieder gelöschte Datei fehlt.</summary>
     [Test]
     procedure VanishedIntentToAddIsLeftOut;
+    /// <summary>Eine Datei, die sich nicht öffnen lässt, steht mit Namen in der Meldung.</summary>
     [Test]
     procedure UnreadableFileIsNamed;
+    /// <summary>Eine Datei über cMaxTextBytes zählt als Ganzes.</summary>
     [Test]
     procedure LargeFileIsWhole;
+    /// <summary>Reicht die Zeit nicht, nennt die Meldung das Limit und wie weit es kam.</summary>
+    [Test]
+    procedure TimeLimitNamesReason;
     /// <summary>Unter SVN stehen Ordner nicht als eigene Datei da, ihre Dateien schon.</summary>
     [Test]
     procedure SvnFoldersAreLeftOut;
@@ -557,6 +563,28 @@ begin
   Assert.AreEqual(-1, FileIn(mState, 'weg', 0));
   Assert.AreEqual(-1, FileIn(mState, 'neu', 0));
   Assert.AreEqual(-1, FileIn(mState, 'um', 0));
+end;
+
+procedure TCommitSplitSourceTests.TimeLimitNamesReason;
+var
+  mMessage: string;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
+  mMessage := '';
+  try
+    // git status allein dauert schon länger.
+    TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 1);
+  except
+    on E: EVcsChanges do
+    begin
+      mMessage := E.Message;
+    end;
+  end;
+  Assert.Contains(mMessage, 'requestTimeoutMs');
 end;
 
 initialization

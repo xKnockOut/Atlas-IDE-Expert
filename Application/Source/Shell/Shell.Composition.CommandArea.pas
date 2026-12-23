@@ -182,7 +182,7 @@ begin
   FAnalysis.Overviews.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterUnitCommands(FCommands);
   FAnalysis.Search.RegisterCommands(FCommands);
-  TShellCommitCommands.Attach(FCommands, FCore.Settings);
+  TShellCommitCommands.Attach(FCommands, FCore.Settings, FServices.Logger);
   FEditorCommands := TShellEditorCommands.Create(EditorServices);
   FEditorCommands.RegisterMarkCommands(FCommands);
   FAnalysis.Baselines.RegisterCommands(FCommands);

@@ -226,6 +226,7 @@ procedure TTrackedFiles.AddChanges(const AChanges: TArray<TAtlasVcsChange>);
 var
   mChange: TAtlasVcsChange;
   mOld: string;
+  mNew: Boolean;
 begin
   for mChange in AChanges do
   begin
@@ -244,6 +245,8 @@ begin
       Continue;
     end;
     mOld := mChange.OldPath;
+    mNew := (mChange.Kind = TAtlasVcsChangeKind.Added) or InNewFolder(mChange.Path) or
+      ((mChange.Kind = TAtlasVcsChangeKind.Replaced) and (mOld = ''));
     // Im verschobenen Ordner geändert; eine dort mit svn add angemeldete Datei ist neu.
     if (mOld = '') and (mChange.Kind <> TAtlasVcsChangeKind.Added) then
     begin
@@ -253,7 +256,8 @@ begin
     begin
       Add(TChangedFile.Moved(mOld, mChange.Path, False));
     end
-    else if (mChange.Kind = TAtlasVcsChangeKind.Added) or InNewFolder(mChange.Path) then
+    // Ersetzt ohne Vorlage (svn delete, dann svn add): Zu dieser Datei gibt es keinen BASE-Stand.
+    else if mNew then
     begin
       Add(TChangedFile.Create(mChange.Path, TChangedFileKind.Added));
     end
