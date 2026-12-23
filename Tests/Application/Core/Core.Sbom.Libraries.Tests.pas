@@ -47,6 +47,10 @@ type
     /// <summary>Used nennt auch vollständige Bibliotheken, Incomplete nur die unvollständigen.</summary>
     [Test]
     procedure UsedListsCompleteLibrariesToo;
+    /// <summary>Ein Objekt bildet die Stückliste je Projekt nur einmal: Es gibt weiter den ersten Stand, wenn sich
+    /// die Dateien ändern; ein neues Objekt (die nächste Prüfung) sieht den neuen.</summary>
+    [Test]
+    procedure BuildsTheListOncePerCheck;
     /// <summary>Eine Lizenz aus sbom.licenses.deny gibt die Stufe Denied, mit Kennung und Muster.</summary>
     [Test]
     procedure DeniedLicenseGivesTheDeniedLevel;
@@ -190,6 +194,23 @@ begin
   Assert.IsTrue(SpringOf(UsedWith(FProject.SpringSettings('2.0.1', 'Apache-2.0')), mLibrary), 'Spring fehlt in Used');
   Assert.AreEqual('Apache-2.0', mLibrary.License);
   Assert.IsFalse(SpringOf(IncompleteWith(FProject.SpringSettings('2.0.1', 'Apache-2.0')), mLibrary), 'aber nicht in Incomplete');
+end;
+
+procedure TCoreSbomLibrariesTests.BuildsTheListOncePerCheck;
+var
+  mLibraries: ICheckLibraries;
+  mLibrary: TCheckLibrary;
+  mUnits: Integer;
+begin
+  mLibraries := TCoreSbomLibraries.Create(TServerSettings.Default, Host);
+  Assert.IsTrue(SpringOf(mLibraries.Incomplete(FProject.SourceFile), mLibrary), 'Spring fehlt in der Liste');
+  mUnits := mLibrary.UnitCount;
+  FProject.Add('Kasse/MainForm.pas', 'unit MainForm; interface uses Spring.Neu; implementation end.'#13#10);
+  FProject.Add('Lib/Spring/Spring.Neu.pas', 'unit Spring.Neu; interface implementation end.'#13#10);
+  Assert.IsTrue(SpringOf(mLibraries.Used(FProject.SourceFile), mLibrary));
+  Assert.AreEqual(mUnits, mLibrary.UnitCount, 'dieselbe Prüfung');
+  Assert.IsTrue(SpringOf(UsedWith(TServerSettings.Default), mLibrary));
+  Assert.AreEqual(mUnits + 1, mLibrary.UnitCount, 'die nächste Prüfung');
 end;
 
 procedure TCoreSbomLibrariesTests.DeniedLicenseGivesTheDeniedLevel;

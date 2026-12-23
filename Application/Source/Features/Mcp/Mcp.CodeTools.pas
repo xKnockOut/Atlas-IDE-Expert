@@ -19,6 +19,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -46,8 +47,8 @@ type
     FCheckSource: TPascalSourceFunc;
     FSettingsFor: TReferenceSettingsProvider;
     FImpactOptionsFor: TImpactOptionsProvider;
-    /// <summary>Werkzeuge über einer Überlagerung (OverIndex): Die Prüfregeln sehen den gespeicherten Index, die
-    /// Namensprüfung die Überlagerung.</summary>
+    /// <summary>Werkzeuge über einer Überlagerung (OverIndex): Auch die Prüfregeln sehen FIndex statt des
+    /// gespeicherten Index.</summary>
     FOverlay: Boolean;
     /// <summary>Fundstelle des Symbols AName in ALocation; False mit Hinweis AHint, wenn es fehlt oder mehrdeutig
     /// ist.</summary>
@@ -60,6 +61,8 @@ type
     function FindReferences(const ALocation: TSymbolLocation; const AText: string): TArray<TReferenceLocation>;
     /// <summary>Namen in AFileName, die sich nicht auflösen lassen.</summary>
     function UnresolvedOf(const AFileName, AText: string; const ASource: TPascalSource): TArray<TUnresolvedName>;
+    /// <summary>Regelbefunde zu AText als Inhalt von AFileName; über einer Überlagerung gegen FIndex.</summary>
+    function RuleFindingsOf(const AScope: TMcpRuleScope; const AFileName, AText: string): TArray<TRuleFinding>;
   public
     /// <summary>Werkzeuge über dem Index AIndex mit Leser AReadText, Projektdateien AFiles und Nachladen
     /// AEnsureUnit.</summary>
@@ -106,7 +109,8 @@ type
     /// <summary>Kennt der Index oder das Nachladen die Unit AName, auch über die Namespaces des Projekts?</summary>
     function KnowsUnit(const AName: string): Boolean;
     /// <summary>Index-Eintrag zu AText als Inhalt von AFileName, gelesen wie beim Aufbau des Index: mit den Symbolen
-    /// des Projekts und den {$I}-Dateien aus CheckSource.</summary>
+    /// des Projekts und den {$I}-Dateien aus CheckSource und bei Projekt-Units mit Verwendungen und Folgemustern.
+    /// </summary>
     function UnitOf(const AFileName, AText: string): TUnitIndex;
     /// <summary>Gespeicherte Unit in AIndex, an deren Stelle AUnit tritt: die derselben Datei, sonst die gleichen
     /// Namens (AUnit liegt dann an einem neuen Ort); False ohne.</summary>
@@ -136,7 +140,6 @@ type
 implementation
 
 uses
-  Atlas.Common.Findings.Contract,
   System.StrUtils,
   System.JSON,
   System.Generics.Collections,
@@ -365,11 +368,25 @@ begin
   Result := ReplaceLines(mOriginal, AText, AStartLine, AEndLine);
 end;
 
+/// <summary>Unit AUnitName in AIndex, auch unter einem der Namespaces ANamespaces (SysUtils → System.SysUtils): Das
+/// Nachladen legt sie unter ihrem vollen Namen ab.</summary>
+function FindLoaded(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>; const AUnitName: string;
+  out AUnit: TUnitIndex): Boolean;
+var
+  mNamespace: string;
+begin
+  Result := AIndex.FindUnit(AUnitName, AUnit);
+  for mNamespace in ANamespaces do
+  begin
+    Result := Result or AIndex.FindUnit(mNamespace + '.' + AUnitName, AUnit);
+  end;
+end;
+
 /// <summary>Nachladen für eine Überlagerung (#3923): lädt über AEnsure in ABase und übernimmt die Unit nach
 /// AOverlay; Units, die AOverlay schon hat (die geplanten), bleiben, die aus den Dateien AGone gelten als nicht
 /// vorhanden. In eigener Routine, damit die anonyme Methode nur die Parameter einfängt.</summary>
-function CopyingEnsure(const ABase, AOverlay: ISymbolIndex; const AEnsure: TEnsureUnitFunc;
-  const AGone: TArray<string>): TEnsureUnitFunc;
+function CopyingEnsure(const ABase, AOverlay: ISymbolIndex; const ANamespaces: TArray<string>;
+  const AEnsure: TEnsureUnitFunc; const AGone: TArray<string>): TEnsureUnitFunc;
 begin
   Result :=
     function(const AUnitName: string): Boolean
@@ -380,7 +397,7 @@ begin
       begin
         Exit(True);
       end;
-      Result := Assigned(AEnsure) and AEnsure(AUnitName) and ABase.FindUnit(AUnitName, mUnit) and
+      Result := Assigned(AEnsure) and AEnsure(AUnitName) and FindLoaded(ABase, ANamespaces, AUnitName, mUnit) and
         not MatchText(mUnit.FileName, AGone);
       if Result then
       begin
@@ -391,7 +408,8 @@ end;
 
 function TMcpCodeTools.OverIndex(const AIndex: ISymbolIndex; const AGone: TArray<string>): TMcpCodeTools;
 begin
-  Result := TMcpCodeTools.Create(AIndex, FReadText, FFiles, CopyingEnsure(FIndex, AIndex, FEnsureUnit, AGone));
+  Result := TMcpCodeTools.Create(AIndex, FReadText, FFiles, CopyingEnsure(FIndex, AIndex, FNamespaces,
+    FEnsureUnit, AGone));
   Result.Namespaces := FNamespaces;
   Result.CheckSource := FCheckSource;
   Result.SettingsFor := FSettingsFor;
@@ -402,9 +420,14 @@ end;
 function TMcpCodeTools.UnitOf(const AFileName, AText: string): TUnitIndex;
 var
   mSource: TPascalSource;
+  mSaved: TUnitIndex;
+  mLibrary: Boolean;
 begin
   mSource := TPascalSources.ForFile(FCheckSource, AFileName);
-  Result := TIndexExtractor.ExtractText(AText, AFileName, mSource.Defines, mSource.ResolveInclude);
+  mLibrary := FIndex.FindFile(AFileName, mSaved) and mSaved.Library_;
+  Result := TIndexExtractor.ExtractText(AText, AFileName, mSource.Defines, mSource.ResolveInclude, not mLibrary,
+    not mLibrary);
+  Result.Library_ := mLibrary;
 end;
 
 class function TMcpCodeTools.SavedUnit(const AIndex: ISymbolIndex; const AUnit: TUnitIndex;
@@ -996,6 +1019,22 @@ begin
   end;
 end;
 
+function TMcpCodeTools.RuleFindingsOf(const AScope: TMcpRuleScope; const AFileName, AText: string):
+  TArray<TRuleFinding>;
+var
+  mRelativePath: string;
+begin
+  mRelativePath := TTextNames.RelativeTo(AScope.Root, AFileName);
+  if FOverlay then
+  begin
+    Result := AScope.Checks.CheckOver(FIndex, nil, AFileName, mRelativePath, AText, AScope.Settings);
+  end
+  else
+  begin
+    Result := AScope.Checks.Check(AFileName, mRelativePath, AText, AScope.Settings);
+  end;
+end;
+
 function TMcpCodeTools.CheckCode(const AScope: TMcpRuleScope; const AFileName, AText: string; AStartLine,
   AEndLine: Integer): string;
 var
@@ -1007,16 +1046,16 @@ var
   mName: TUnresolvedName;
   mCount: Integer;
   mCheckNames: Boolean;
-  mSource: TPascalSource;
 begin
   mNewText := CheckedText(AFileName, AText, AStartLine, AEndLine);
-  mSource := TPascalSources.ForFile(FCheckSource, AFileName);
   mCheckNames := TUnresolvedNames.Available(FIndex);
+  // Zuerst die Namen: Sie laden benutzte Units in eine Überlagerung nach, CheckOver lädt selbst nichts.
+  mNames := UnresolvedNames(AFileName, mNewText);
+  mFindings := RuleFindingsOf(AScope, AFileName, mNewText);
+  mNames := Unreported(mNames, mFindings);
   mLines := TStringList.Create;
   try
     mCount := 0;
-    mFindings := AScope.Checks.Check(AFileName, TTextNames.RelativeTo(AScope.Root, AFileName), mNewText,
-      AScope.Settings);
     for mFinding in mFindings do
     begin
       Inc(mCount);
@@ -1025,21 +1064,12 @@ begin
         mLines.Add(TMcpCheckTools.FindingLine(mFinding));
       end;
     end;
-    if mCheckNames then
+    for mName in mNames do
     begin
-      mNames := UnresolvedOf(AFileName, mNewText, mSource);
-      // Über einer Überlagerung bleiben beide Zeilen: Nur was auch dort fehlt, ist wirklich nicht deklariert.
-      if not FOverlay then
+      Inc(mCount);
+      if mCount <= cMaxFindings then
       begin
-        mNames := Unreported(mNames, mFindings);
-      end;
-      for mName in mNames do
-      begin
-        Inc(mCount);
-        if mCount <= cMaxFindings then
-        begin
-          mLines.Add(UnresolvedLine(mName));
-        end;
+        mLines.Add(UnresolvedLine(mName));
       end;
     end;
     FinishCheckReport(mLines, mCount, AFileName, mCheckNames);

@@ -8,7 +8,8 @@
 /// der übrigen aktivierten Windows-Plattformen: Neben der Win64-exe liegen oft andere als neben der für Win32. Bleibt
 /// dabei eine Komponente ohne neue Antwort, warnt das Protokoll (bei --check stderr), auch wenn eine alte gilt: Ein
 /// Befund wäre es nicht, denn ein Ausfall soll keinen Lauf scheitern lassen, schweigen darf der Abgleich aber auch
-/// nicht. Die Regeln selbst kennen weder Dateien noch Git: Der Arbeitsbereich reicht den Dienst über
+/// nicht. Ein Objekt gehört zu einer Prüfung und bildet die Stückliste je Projekt nur einmal, auch wenn mehrere Regeln
+/// fragen; die nächste Prüfung legt ein neues an und sieht so geänderte Dateien. Die Regeln selbst kennen weder Dateien noch Git: Der Arbeitsbereich reicht den Dienst über
 /// TCheckServices.Libraries an sie weiter.</remarks>
 unit Core.Sbom.Libraries;
 
@@ -29,11 +30,18 @@ type
     FSettings: TServerSettings;
     FHost: TCoreSbomHost;
     FLogger: ILogger;
+    /// <summary>Hauptquelltext der zuletzt gebildeten Stückliste; '' = noch keine.</summary>
+    FBuiltSource: string;
+    /// <summary>Stückliste zu FBuiltSource; ohne Bedeutung, wenn sie sich nicht bilden ließ (FBuiltValid).</summary>
+    FBuiltEntry: TCoreSbomEntry;
+    FBuiltValid: Boolean;
     /// <summary>Warnt, wenn zu Komponenten von AReport keine oder nur eine alte Antwort vorliegt.</summary>
     procedure WarnMissing(const AMainSource: string; const AReport: TSbomVulnerabilityReport);
-    /// <summary>Stückliste des Projekts mit Hauptquelltext AMainSource, ohne zu schreiben; False, wenn sie sich nicht
-    /// bilden lässt.</summary>
+    /// <summary>Bildet die Stückliste des Projekts mit Hauptquelltext AMainSource, ohne zu schreiben; False, wenn sie
+    /// sich nicht bilden lässt.</summary>
     function TryBuild(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
+    /// <summary>Wie TryBuild, aber für denselben Hauptquelltext nur einmal gerechnet.</summary>
+    function TryEntry(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
   public
     /// <summary>Bibliotheken mit den Einstellungen ASettings über den Zugang AHost; ALogger bekommt Komponenten ohne
     /// Antwort von OSV.dev (nil = niemand).</summary>
@@ -112,13 +120,24 @@ begin
   end;
 end;
 
+function TCoreSbomLibraries.TryEntry(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
+begin
+  if (FBuiltSource = '') or (FBuiltSource <> AMainSource) then
+  begin
+    FBuiltValid := TryBuild(AMainSource, FBuiltEntry);
+    FBuiltSource := AMainSource;
+  end;
+  AEntry := FBuiltEntry;
+  Result := FBuiltValid;
+end;
+
 function TCoreSbomLibraries.Used(const AMainSource: string): TArray<TCheckLibrary>;
 var
   mEntry: TCoreSbomEntry;
   mComponent: TSbomComponent;
 begin
   Result := nil;
-  if not TryBuild(AMainSource, mEntry) then
+  if not TryEntry(AMainSource, mEntry) then
   begin
     Exit;
   end;
@@ -171,7 +190,7 @@ var
   mReport: TSbomVulnerabilityReport;
 begin
   Result := nil;
-  if (FSettings.SbomVulnerabilities = TSbomVulnerabilitySource.Off) or not TryBuild(AMainSource, mEntry) then
+  if (FSettings.SbomVulnerabilities = TSbomVulnerabilitySource.Off) or not TryEntry(AMainSource, mEntry) then
   begin
     Exit;
   end;

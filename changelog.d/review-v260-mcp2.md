@@ -1,0 +1,5 @@
+﻿### Behoben
+- MCP `check_changes`: Regelbefunde der geplanten Dateien gelten für den geplanten Stand aller Dateien zusammen. Zusammen passende Änderungen melden keine falschen Fehler mehr, und ein mitgeplanter Aufrufer mit der alten Argumentzahl wird gemeldet. Regeln, die die Rümpfe anderer Units brauchen (etwa `unused-public-member`), und gespeicherte Abfragen laufen dabei nicht; der Bericht nennt das.
+- MCP `check_changes`: Entfernte oder umbenannte Typen werden auch dort gemeldet, wo Verwender sie nur als Vorfahr, Feld-, Parameter- oder Variablentyp nennen; ebenso Mitglieder, die nur noch privat sind.
+- MCP `check_changes`: Klassen, die eine geänderte Interface-Methode in der alten Form umsetzen, Overrides mit den alten Parametertypen oder ohne Ziel, Zuweisungen geänderter Routinen und Aufrufe mit Typargumenten werden gemeldet. Ohne Fund nennt der Bericht, wonach er gesucht hat, statt Entwarnung zu geben.
+- MCP `check_changes`: Entfernte oder geänderte Überladungen zählen als geänderte Deklaration; ihre Aufrufe werden gemeldet oder zum Prüfen genannt.
