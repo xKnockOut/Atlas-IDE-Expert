@@ -3580,6 +3580,19 @@
       "x-parent": "debug.predictConditions",
       "x-issue": "#2169"
     },
+    "DebugConditionBreakdown": {
+      "description": "Bedingung beim Halt zerlegen: Hält der Debugger auf if, while, until, case oder Assert, zeigt ein kleines Fenster unter der Zeile das Ergebnis jedes Teils; nicht gelaufene Teile sind grau, Aufrufe werden erst nach einem Klick auf „auswerten“ ausgeführt.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "debug.conditionBreakdown",
+      "x-area": "debug",
+      "x-feature": "Debugger",
+      "x-page": "Debuggen",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Bedingung beim Halt zerlegen (Ergebnis je Teil unter der Zeile)",
+      "x-captionEn": "Break down the condition at a stop (result of each part below the line)",
+      "x-issue": "#3927"
+    },
     "DebugEditValues": {
       "description": "Werte ändern: Im Debug-Hover „Ändern …“ (Booleans per Klick umschalten), F2 auf einem Wert im Editor; Eingabe nach Typ geprüft, Rückgängig bis zum nächsten Schritt. Aus = Werte nur lesbar.",
       "type": "boolean",

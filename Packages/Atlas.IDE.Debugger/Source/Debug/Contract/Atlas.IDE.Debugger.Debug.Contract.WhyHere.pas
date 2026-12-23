@@ -167,6 +167,15 @@ type
   /// <summary>Aufrufe gehen vor (Rückfrage), sonst das Menü der Vorhersage, wenn die Zeile eine hat.</summary>
   TAtlasWhyHereFlowClick = reference to function(ACallCount: Integer; const AForecastText: string): TAtlasWhyHereClick;
 
+  /// <summary>Zeigt etwas anderes schon das Ergebnis der Bedingung in Zeile ALine (ab 0) von AFileName? Die
+  /// zerlegte Bedingung (#3927).</summary>
+  TAtlasWhyHereCovered = reference to function(const AFileName: string; ALine: Integer): Boolean;
+
+  /// <summary>Hinweis AText der Vorhersage in Zeile ALine von AFileName; '', solange ACovered für sie zutrifft.
+  /// </summary>
+  TAtlasWhyHereFlowForecastText = reference to function(const AText: string; const ACovered: TAtlasWhyHereCovered;
+    const AFileName: string; ALine: Integer): string;
+
   /// <summary>Logik von „Warum bin ich hier?“ und der Vorhersage für das Hosting.</summary>
   TAtlasDebugWhyHereLogic = record
     /// <summary>Neues „Warum bin ich hier?“ (TAtlasWhyHere).</summary>
@@ -189,6 +198,8 @@ type
     WhyHereLineText: TAtlasWhyHereFlowLineText;
     /// <summary>Aufrufe gehen vor (Rückfrage), sonst das Menü der Vorhersage, wenn die Zeile eine hat.</summary>
     WhyHereClick: TAtlasWhyHereFlowClick;
+    /// <summary>Hinweis der Vorhersage; '' in den Zeilen der zerlegten Bedingung.</summary>
+    WhyHereForecastText: TAtlasWhyHereFlowForecastText;
   end;
 
 implementation

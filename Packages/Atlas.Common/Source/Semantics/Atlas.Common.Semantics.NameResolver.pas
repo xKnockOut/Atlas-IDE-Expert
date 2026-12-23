@@ -99,10 +99,15 @@ type
     /// <summary>Typ eines aufgelösten Namens, Aliase verfolgt (Typen sind ihr eigener Typ, TFoo.Create ein TFoo);
     /// im Rahmen der zuletzt vorbereiteten Stelle (#689 nutzt es für den Grundtyp eines Alias).</summary>
     function TypeOf(const AResolved: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Typ mit dem Text ATypeText (Name, auch mit Typargumenten), wie ihn die Deklaration ADeclaration
+    /// meint: lokale, geschachtelte und geerbte Typen, dann die Unit in ihrem Abschnitt (im interface-Teil nur dessen
+    /// uses). Aliase bleiben Aliase; die Stelle bleibt, anders als bei ResolveTypeTextFrom (#3927).</summary>
+    function DeclaredTypeOf(const ADeclaration: TResolvedSymbol; const ATypeText: string;
+      out AType: TResolvedSymbol): Boolean;
     /// <summary>Direkter Vorfahr eines Typs (ohne Angabe TObject bzw. IInterface); False ohne oder bei
     /// Helfern.</summary>
     function AncestorOf(const AType: TResolvedSymbol; out AAncestor: TResolvedSymbol): Boolean;
-    /// <summary>Im Typ von AMember oder einem ihn umgebenden Typ deklarierter Typ ATypeName; verdeckt
+    /// <summary>Im Typ von AMember oder einem ihn umgebenden Typ deklarierter oder geerbter Typ ATypeName; verdeckt
     /// gleichnamige Typen der Unit-Ebene.</summary>
     function MemberNestedType(const AMember: TResolvedSymbol; const ATypeName: string;
       out AType: TResolvedSymbol): Boolean;
@@ -177,6 +182,9 @@ type
     /// <summary>Ist AName der Anfang eines Unit-Namens im Bereich (Atlas in Atlas.Core.Foo.Bar, Winapi in
     /// Winapi.Windows.TextOut)? Nach PinTree bzw. Resolve gültig.</summary>
     function IsUnitPrefix(const AName: string): Boolean;
+    /// <summary>Beginnt der Typname AChain mit einer Unit (Haupt.TFoo.TItem)? Dann meint er überall dasselbe; TItem
+    /// und TFoo.TItem hängen von der Stelle ab. Nach PinTree bzw. Resolve gültig.</summary>
+    function StartsWithUnit(const AChain: string): Boolean;
     /// <summary>Bricht die Vorfahrenkette der umgebenden Klasse an einem unbekannten Typ ab (Unit nicht im
     /// Index)? Dann kann ein Name geerbt sein (ClientWidth aus TControl). Nach PinTree bzw. Resolve gültig.</summary>
     function HasUnknownAncestor: Boolean;
@@ -251,6 +259,12 @@ end;
 function TNameResolver.TypeOf(const AResolved: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
 begin
   Result := FCore.Typing.TypeOf(AResolved, AType);
+end;
+
+function TNameResolver.DeclaredTypeOf(const ADeclaration: TResolvedSymbol; const ATypeText: string;
+  out AType: TResolvedSymbol): Boolean;
+begin
+  Result := FCore.Typing.DeclaredTypeOf(ADeclaration, ATypeText, AType);
 end;
 
 function TNameResolver.AncestorOf(const AType: TResolvedSymbol; out AAncestor: TResolvedSymbol): Boolean;
@@ -405,6 +419,11 @@ end;
 function TNameResolver.IsUnitPrefix(const AName: string): Boolean;
 begin
   Result := FCore.Units.IsUnitPrefix(AName);
+end;
+
+function TNameResolver.StartsWithUnit(const AChain: string): Boolean;
+begin
+  Result := FCore.Units.StartsWithUnit(AChain);
 end;
 
 function TNameResolver.HasUnknownAncestor: Boolean;

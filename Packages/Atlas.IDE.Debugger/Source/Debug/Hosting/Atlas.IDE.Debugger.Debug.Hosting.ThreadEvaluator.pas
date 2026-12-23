@@ -8,6 +8,8 @@
 ///     (IOTAThread.Evaluate). Bei einem verzögerten Wert (LLDB) endet die eigene
 ///     Auswertung erst mit ihm oder mit Cancel. Für alle, die beim Halt Werte
 ///     nachladen (Werte im Editor, Zugriffsverletzung, TAtlasIdeDebugValueRequest).
+///     Hält ein erlaubter Aufruf selbst an (Exception, Haltepunkt darin), ist das
+///     nach dem Ende der Auswertung ein neuer Halt der Sitzung.
 ///   - TAtlasIdeDebugSession.NewEvaluator: dasselbe als IAtlasDebugEvaluator für die
 ///     Auswertung in Zeitscheiben (TAtlasEvalSlices, Fenster „Auswerten“ und
 ///     „Variablen“) über die Fabrik der Komposition
@@ -27,8 +29,12 @@ type
   private
     FValues: TAtlasIdeDebugValues;
     FInternal: Boolean;
+    /// <summary>Durfte die letzte Auswertung Funktionen aufrufen?</summary>
+    FSideEffects: Boolean;
     /// <summary>Beendet die eigene Auswertung, falls sie läuft.</summary>
     procedure EndInternal;
+    /// <summary>Der verzögerte Wert ist da (oder gescheitert): beendet die eigene Auswertung.</summary>
+    procedure Arrived;
   public
     /// <summary>Legt die Auswertung an.</summary>
     constructor Create;
@@ -39,6 +45,9 @@ type
       const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
     /// <summary>Laufende Auswertung verwerfen; ihr Rückruf kommt nicht mehr.</summary>
     procedure Cancel;
+    /// <summary>Wie Cancel, weil keine Antwort mehr zu erwarten ist: Steht das Programm noch im erlaubten Aufruf, ist
+    /// das ein neuer Halt.</summary>
+    procedure GiveUp;
     /// <summary>AExpression auf ANewValue setzen (IOTAThread.Modify); AResult: neuer Wert bzw. Fehlertext.
     /// </summary>
     class function Modify(const AExpression, AFileName: string; ALine: Integer; const ANewValue: string;
@@ -61,7 +70,7 @@ begin
   Result :=
     procedure(const AValue: TAtlasDebugValue)
     begin
-      AOwner.EndInternal;
+      AOwner.Arrived;
       if Assigned(mDone) then
       begin
         mDone(AValue);
@@ -94,10 +103,20 @@ begin
   end;
 end;
 
+procedure TAtlasIdeDebugThreadValues.Arrived;
+begin
+  EndInternal;
+  if FValues.Interrupted then
+  begin
+    TAtlasIdeDebugSession.CatchUpStop;
+  end;
+end;
+
 function TAtlasIdeDebugThreadValues.Evaluate(const AExpression, AFileName: string; ALine: Integer;
   ASideEffects: Boolean; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
 begin
   Cancel;
+  FSideEffects := ASideEffects;
   Result := Default(TAtlasDebugValue);
   TAtlasIdeDebugSession.BeginInternal;
   FInternal := True;
@@ -119,6 +138,15 @@ begin
     FValues.Cancel;
   end;
   EndInternal;
+end;
+
+procedure TAtlasIdeDebugThreadValues.GiveUp;
+begin
+  Cancel;
+  if FSideEffects then
+  begin
+    TAtlasIdeDebugSession.CatchUpStop;
+  end;
 end;
 
 class function TAtlasIdeDebugThreadValues.Modify(const AExpression, AFileName: string; ALine: Integer;

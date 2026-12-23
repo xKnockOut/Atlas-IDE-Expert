@@ -1,10 +1,10 @@
 ﻿/// <summary>Signaturschlüssel von Methoden: Name und Parametertypen, vergleichbar über Units, Aliasse und
 /// Typargumente.</summary>
 /// <remarks>
-/// Zwei Methoden mit demselben Schlüssel haben dieselbe Signatur: Typnamen zählen ohne Unit-Präfix (#466), schlichte
-/// Aliasse als ihr Ziel, Typparameter mit ihren gebundenen Typargumenten. Damit ordnen TResolverInterfaceMembers
-/// (fehlende Interface-Methoden) und TResolverOverrides (überschriebene und umgesetzte Methoden) Methoden einander
-/// zu.</remarks>
+/// Zwei Methoden mit demselben Schlüssel haben dieselbe Signatur: Typnamen zählen ohne Unit-Präfix (#466) und ohne
+/// umgebenden Typ, schlichte Aliasse als ihr Ziel, Typparameter mit ihren gebundenen Typargumenten. Damit ordnen
+/// TResolverInterfaceMembers (fehlende Interface-Methoden) und TResolverOverrides (überschriebene und umgesetzte
+/// Methoden) Methoden einander zu.</remarks>
 unit Atlas.Common.Semantics.NameResolver.SignatureKeys;
 
 interface
@@ -46,29 +46,44 @@ implementation
 uses
   System.SysUtils;
 
-const
-  cIdentifierStart: TSysCharSet = ['A'..'Z', 'a'..'z', '_', '&'];
-  cIdentifierChars: TSysCharSet = ['A'..'Z', 'a'..'z', '_', '0'..'9', '.', '&'];
+/// <summary>Kann eine Punktkette mit AC anfangen?</summary>
+function StartsChain(AC: Char): Boolean;
+begin
+  Result := TResolverText.IsChainChar(AC) and not CharInSet(AC, ['0'..'9', '.']);
+end;
+
+/// <summary>Typtext AText, jede Punktkette darin auf ihren letzten Namen gekürzt.</summary>
+function WithoutQualifiers(const AText: string): string;
+var
+  mIndex, mStart: Integer;
+begin
+  Result := '';
+  mIndex := 1;
+  while mIndex <= Length(AText) do
+  begin
+    mStart := mIndex;
+    while (mIndex <= Length(AText)) and TResolverText.IsChainChar(AText[mIndex]) do
+    begin
+      Inc(mIndex);
+    end;
+    Result := Result + TResolverText.LastPart(Copy(AText, mStart, mIndex - mStart)) + Copy(AText, mIndex, 1);
+    Inc(mIndex);
+  end;
+end;
 
 /// <summary>Name und Parametertypen ohne Unit-Präfix, für den Vergleich von Methodensignaturen (#466).</summary>
 function SignatureKey(const AName: string; const AParamTypes: TArray<string>): string;
 var
   mIndex: Integer;
-  mTypeText: string;
 begin
   Result := UpperCase(AName) + '(';
   for mIndex := 0 to High(AParamTypes) do
   begin
-    mTypeText := AParamTypes[mIndex];
-    if Pos('<', mTypeText) = 0 then
-    begin
-      mTypeText := TResolverText.LastPart(mTypeText);
-    end;
     if mIndex > 0 then
     begin
       Result := Result + ';';
     end;
-    Result := Result + UpperCase(mTypeText);
+    Result := Result + UpperCase(WithoutQualifiers(AParamTypes[mIndex]));
   end;
   Result := Result + ')';
 end;
@@ -83,10 +98,10 @@ begin
   mIndex := 1;
   while mIndex <= Length(AText) do
   begin
-    if CharInSet(AText[mIndex], cIdentifierStart) then
+    if StartsChain(AText[mIndex]) then
     begin
       mStart := mIndex;
-      while (mIndex <= Length(AText)) and CharInSet(AText[mIndex], cIdentifierChars) do
+      while (mIndex <= Length(AText)) and TResolverText.IsChainChar(AText[mIndex]) do
       begin
         Inc(mIndex);
       end;
@@ -148,10 +163,10 @@ function IsNameChain(const AText: string): Boolean;
 var
   mIndex: Integer;
 begin
-  Result := (AText <> '') and CharInSet(AText[1], cIdentifierStart);
+  Result := (AText <> '') and StartsChain(AText[1]);
   for mIndex := 2 to Length(AText) do
   begin
-    Result := Result and CharInSet(AText[mIndex], cIdentifierChars);
+    Result := Result and TResolverText.IsChainChar(AText[mIndex]);
   end;
 end;
 

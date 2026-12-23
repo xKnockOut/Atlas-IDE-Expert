@@ -1231,6 +1231,9 @@ Lsp.CoveredBy.Tests
 Editing.DisableWarning.Protocol.Tests
 Atlas.Common.Index.DocWiki.Tests
 Lsp.EnclosingConditions.Tests
+Lsp.ConditionTypes.Tests
+Lsp.ConditionSafety.Tests
+Lsp.ConditionBreakdown.Tests
 Lsp.DebugVariables.Tests
 Lsp.DebugScope.Tests
 Lsp.UpcomingConditions.Tests
@@ -1961,6 +1964,8 @@ Atlas.IDE.Editor.Signature.Providers.Rules.Tests
 Atlas.IDE.Editor.Signature.ValueLine.Tests
 Atlas.IDE.Editor.InlayHints.Providers.Rules.Tests
 Atlas.IDE.Debugger.Debug.WhyHere.Tests
+Atlas.IDE.Debugger.Debug.ConditionLogic.Tests
+Atlas.IDE.Debugger.Debug.ConditionBreakdown.Tests
 Atlas.IDE.Debugger.Debug.Variables.Tests
 Atlas.IDE.Debugger.Debug.Forecast.Tests
 Atlas.IDE.Debugger.Debug.EditValue.Tests
@@ -2238,6 +2243,9 @@ Atlas.IDE.BuildPipeline.Shell.Texts.Tests
 Atlas.IDE.Base.Core.Session.Strings.Tests
 Atlas.IDE.Base.Commands.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.Tests
+Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.Tests
 Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts.Tests
