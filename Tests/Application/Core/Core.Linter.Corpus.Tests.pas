@@ -19,10 +19,21 @@ type
     FGitCalls: TArray<string>;
     FChecked: TArray<string>;
     FRule: string;
+    /// <summary>Pfad der Datei mit dem Treffer, wie ihn --check nennt.</summary>
+    FPath: string;
     FRunning: Integer;
     FMaxRunning: Integer;
     function Host: TCorpusHost;
+    /// <summary>Host, dessen Prüfung bei Zielen mit der Endung AEnding eine Ausnahme auslöst.</summary>
+    function HostFailingAt(const AEnding: string): TCorpusHost;
+    /// <summary>--run-corpus mit FList, --output FOutput und AArgs über Host; liefert den Exit-Code.</summary>
     function Run(const AArgs: TArray<string>): Integer;
+    /// <summary>Wie Run, aber über AHost.</summary>
+    function RunWith(const AHost: TCorpusHost; const AArgs: TArray<string>): Integer;
+    /// <summary>Ablage des letzten Laufs neben der Liste.</summary>
+    function RunFile: string;
+    /// <summary>Bewertungsdatei neben der Liste.</summary>
+    function RatingsFile: string;
     function OutputText: string;
   public
     [Setup]
@@ -42,9 +53,28 @@ type
     /// <summary>Prüfung des Ordners bzw. der Projektdatei; Befunde, Units und Zeit im Ergebnis.</summary>
     [Test]
     procedure RunProjectChecksTarget;
+    /// <summary>--check nennt Pfade relativ zum Ordner der Projektdatei; die Fundstelle ist relativ zum Projekt, wie bei
+    /// einer Prüfung des ganzen Ordners. Dateien außerhalb behalten "../".</summary>
+    [Test]
+    procedure PathsAreRelativeToTheProject;
     /// <summary>Scheitert Kopie oder Prüfung, steht der Grund am Projekt.</summary>
     [Test]
     procedure RunProjectKeepsError;
+    /// <summary>Scheitert die Prüfung ohne jeden Text, gilt das Projekt nicht als gelungen: Der Grund nennt das
+    /// Prüfziel und dass der Lauf nichts dazu sagte.</summary>
+    [Test]
+    procedure SilentFailureIsAnError;
+    /// <summary>Dasselbe über Prozesse: Programm fehlt, Zeitlimit und ein von außen beendeter Prüflauf.</summary>
+    [Test]
+    procedure SilentProcessFailureIsAnError;
+    /// <summary>Fehlt der Ordner der Projektdatei, nennt der Fehler ihn, statt einen Prozess dort zu starten.
+    /// </summary>
+    [Test]
+    procedure MissingProjectFolderIsNamed;
+    /// <summary>Prüflauf mit --check, --format json, --fail-on never, der Sprache dieses Prozesses und --index-cache.
+    /// </summary>
+    [Test]
+    procedure ProcessHostStartsCheck;
     /// <summary>Höchstens "parallel" Prüfungen gleichzeitig; Ergebnisse in der Reihenfolge der Liste.</summary>
     [Test]
     procedure RunAllRespectsParallel;
@@ -52,6 +82,24 @@ type
     /// der Liste.</summary>
     [Test]
     procedure RunComparesWithLastRun;
+    /// <summary>Eine Ausnahme bei einem Projekt steht dort als Fehler; die übrigen Projekte laufen weiter, Bericht und
+    /// Ablage entstehen, Exit-Code 1.</summary>
+    [Test]
+    procedure ExceptionKeepsOtherProjects;
+    /// <summary>Lässt sich die Bewertungsdatei nicht schreiben (in Excel offen), entstehen Bericht und Ablage trotzdem;
+    /// der Bericht sagt, dass die Stichprobe fehlt, und zählt sie nicht als offen.</summary>
+    [Test]
+    procedure ReportSurvivesLockedRatings;
+    /// <summary>Lässt sich die Bewertungsdatei nicht lesen, überschreibt der Lauf sie nicht.</summary>
+    [Test]
+    procedure UnreadableRatingsStay;
+    /// <summary>Scheitert der Bericht, bleibt die Ablage des letzten Laufs: Der Vergleich lässt sich nachholen.
+    /// </summary>
+    [Test]
+    procedure FailedReportKeepsLastRun;
+    /// <summary>Lässt sich die Ablage nicht schreiben, steht der Bericht schon da; Exit-Code 3.</summary>
+    [Test]
+    procedure ReportSurvivesLockedRunFile;
     /// <summary>Ungültige Liste oder unlesbarer Vorlauf aus --compare: Exit-Code 3.</summary>
     [Test]
     procedure BadInputGivesFailure;
@@ -71,12 +119,36 @@ uses
   Atlas.Common.Findings.CorpusRun,
   Atlas.Common.Findings.CorpusRatings,
   Atlas.Common.Findings.Output,
+  Atlas.Common.Localization.Texts,
+  Atlas.VersionControl.Repository.Contract,
   Core.CommandLine;
+
+type
+  /// <summary>Läufer ohne Prozesse, der nichts auf stdout und stderr schreibt.</summary>
+  TSilentRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  public
+    /// <summary>Ausgang jedes Aufrufs.</summary>
+    Outcome: TAtlasVcsOutcome;
+    /// <summary>Exit-Code jedes Aufrufs.</summary>
+    ExitCode: Integer;
+    /// <summary>Bisherige Aufrufe, je Programm und Argumente.</summary>
+    Calls: TArray<string>;
+    /// <summary>Merkt den Aufruf und antwortet mit Outcome und ExitCode.</summary>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
 
 const
   cList = '{"parallel": 2, "samplePerRule": 2, "projects": [' +
     '{"name": "eigen", "folder": "Eigen"},' +
     '{"name": "Indy", "repo": "IndySockets/Indy", "dproj": "Lib/Indy.dproj"}]}';
+
+function TSilentRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Calls := Calls + [AExecutable + ' ' + string.Join(' ', AArguments)];
+  Result := TAtlasVcsRunResult.Make(Outcome, ExitCode, nil);
+end;
 
 procedure TLinterCorpusTests.Setup;
 begin
@@ -88,6 +160,7 @@ begin
   FGitCalls := nil;
   FChecked := nil;
   FRule := 'unused-variable';
+  FPath := 'A.pas';
   FRunning := 0;
   FMaxRunning := 0;
 end;
@@ -123,7 +196,7 @@ begin
         TMonitor.Exit(Self);
       end;
       Sleep(50);
-      AJson := '{"files": [{"path": "A.pas", "findings": [{"rule": "' + FRule +
+      AJson := '{"files": [{"path": "' + FPath + '", "findings": [{"rule": "' + FRule +
         '", "range": {"start": {"line": 4}}}]}, {"path": "B.pas", "findings": []}]}';
       AError := '';
       TMonitor.Enter(Self);
@@ -136,13 +209,48 @@ begin
     end;
 end;
 
+function TLinterCorpusTests.HostFailingAt(const AEnding: string): TCorpusHost;
+var
+  mCheck: TCorpusCheck;
+  mEnding: string;
+begin
+  Result := Host;
+  mCheck := Result.Check;
+  mEnding := AEnding;
+  Result.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      if ATarget.EndsWith(mEnding) then
+      begin
+        raise EInOutError.Create('gesperrt');
+      end;
+      Result := mCheck(ATarget, AJson, AError);
+    end;
+end;
+
+function TLinterCorpusTests.RunFile: string;
+begin
+  Result := ChangeFileExt(FList, TLinterCorpus.cRunExtension);
+end;
+
+function TLinterCorpusTests.RatingsFile: string;
+begin
+  Result := TPath.Combine(FFolder, TLinterCorpus.cRatingsFile);
+end;
+
 function TLinterCorpusTests.Run(const AArgs: TArray<string>): Integer;
+begin
+  Result := RunWith(Host, AArgs);
+end;
+
+function TLinterCorpusTests.RunWith(const AHost: TCorpusHost; const AArgs: TArray<string>): Integer;
 begin
   if TFile.Exists(FOutput) then
   begin
     TFile.Delete(FOutput);
   end;
-  Result := TLinterCorpus.Run(TCommandLineOptions.Parse(['--run-corpus', FList, '--output', FOutput] + AArgs), Host);
+  Result := TLinterCorpus.Run(TCommandLineOptions.Parse(['--run-corpus', FList, '--output', FOutput] + AArgs),
+    AHost);
 end;
 
 function TLinterCorpusTests.OutputText: string;
@@ -212,11 +320,7 @@ begin
   mHalf := TPath.Combine(TLinterCorpus.RootOf(mProject, FFolder), 'halb.pas');
   mHost := Host;
   mHost.Git := BrokenGit(mHalf);
-  Assert.WillRaise(
-    procedure
-    begin
-      TLinterCorpus.RunProject(mProject, FFolder, mHost);
-    end, EAbort);
+  Assert.IsTrue(TLinterCorpus.RunProject(mProject, FFolder, mHost).Error.Contains('Prozess beendet'), 'Abbruch');
   Assert.IsTrue(TFile.Exists(mHalf), 'halbe Kopie');
   Assert.AreEqual('', TLinterCorpus.RunProject(mProject, FFolder, Host).Error);
   Assert.AreEqual(1, Integer(Length(FGitCalls)), 'neu geholt');
@@ -239,6 +343,24 @@ begin
   Assert.IsTrue(FChecked[0].EndsWith('Indy.dproj'), FChecked[0]);
 end;
 
+procedure TLinterCorpusTests.PathsAreRelativeToTheProject;
+
+  function FindingPath(const AProjectFile, ACheckPath: string): string;
+  begin
+    FPath := ACheckPath;
+    Result := TLinterCorpus.RunProject(ListProjects('{"projects": [{"name": "eigen", "folder": "Eigen", "dproj": "' +
+      AProjectFile + '"}]}')[0], FFolder, Host).Findings[0].FileName;
+  end;
+
+begin
+  TDirectory.CreateDirectory(TPath.Combine(TPath.Combine(FFolder, 'Eigen'), 'Demos'));
+  Assert.AreEqual('Lib/B.pas', FindingPath('Lib/P.dproj', 'B.pas'));
+  Assert.AreEqual('Src/A.pas', FindingPath('Lib/P.dproj', '../Src/A.pas'));
+  Assert.AreEqual('../Gemeinsam/C.pas', FindingPath('Lib/P.dproj', '../../Gemeinsam/C.pas'));
+  Assert.AreEqual('Demos/D.pas', FindingPath('Demos', 'D.pas'), 'Unterordner statt Projektdatei');
+  Assert.AreEqual('Src/A.pas', FindingPath('generate', 'Src/A.pas'), 'ganzer Ordner');
+end;
+
 procedure TLinterCorpusTests.RunProjectKeepsError;
 var
   mHost: TCorpusHost;
@@ -257,6 +379,81 @@ begin
   mRun := TLinterCorpus.RunProject(ListProjects('{"projects": [{"name": "x", "folder": "fehlt"}]}')[0], FFolder,
     Host);
   Assert.IsTrue(mRun.Error <> '', 'Ordner fehlt');
+end;
+
+procedure TLinterCorpusTests.SilentFailureIsAnError;
+var
+  mHost: TCorpusHost;
+  mRun: TCorpusProjectRun;
+begin
+  mHost := Host;
+  mHost.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      AJson := '';
+      AError := '';
+      Result := False;
+    end;
+  mRun := TLinterCorpus.RunProject(ListProjects(cList)[1], FFolder, mHost);
+  Assert.IsTrue(mRun.Error.Contains('Indy.dproj'), mRun.Error);
+  Assert.IsTrue(mRun.Error.Contains('ohne Angabe'), mRun.Error);
+end;
+
+procedure TLinterCorpusTests.SilentProcessFailureIsAnError;
+
+  function ErrorOf(AOutcome: TAtlasVcsOutcome; AExitCode: Integer): string;
+  var
+    mRunner: TSilentRunner;
+    mKeep: IAtlasVcsRunner;
+  begin
+    mRunner := TSilentRunner.Create;
+    mKeep := mRunner;
+    mRunner.Outcome := AOutcome;
+    mRunner.ExitCode := AExitCode;
+    Result := TLinterCorpus.RunProject(ListProjects(cList)[0], FFolder,
+      TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', '')).Error;
+  end;
+
+begin
+  Assert.IsTrue(ErrorOf(TAtlasVcsOutcome.ToolMissing, -1) <> '', 'Programm fehlt');
+  Assert.IsTrue(ErrorOf(TAtlasVcsOutcome.TimedOut, -1) <> '', 'Zeitlimit');
+  Assert.IsTrue(ErrorOf(TAtlasVcsOutcome.Ok, 137) <> '', 'von außen beendet');
+end;
+
+procedure TLinterCorpusTests.MissingProjectFolderIsNamed;
+var
+  mRunner: TSilentRunner;
+  mKeep: IAtlasVcsRunner;
+  mRun: TCorpusProjectRun;
+begin
+  mRunner := TSilentRunner.Create;
+  mKeep := mRunner;
+  mRunner.Outcome := TAtlasVcsOutcome.ToolMissing;
+  mRun := TLinterCorpus.RunProject(ListProjects('{"projects": [{"name": "eigen", "folder": "Eigen", ' +
+    '"dproj": "Libs/P.dproj"}]}')[0], FFolder, TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', ''));
+  Assert.AreEqual('Ordner ' + TPath.Combine(TPath.Combine(FFolder, 'Eigen'), 'Libs') + ' fehlt', mRun.Error);
+  Assert.AreEqual(0, Integer(Length(mRunner.Calls)));
+end;
+
+procedure TLinterCorpusTests.ProcessHostStartsCheck;
+var
+  mRunner: TSilentRunner;
+  mKeep: IAtlasVcsRunner;
+  mLanguage: TTextLanguage;
+  mTarget, mJson, mError: string;
+begin
+  mRunner := TSilentRunner.Create;
+  mKeep := mRunner;
+  mTarget := TPath.Combine(FFolder, 'Eigen');
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache').Check(mTarget, mJson, mError);
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
+  Assert.AreEqual('AtlasServer --check ' + mTarget + ' --format json --fail-on never --locale en --index-cache cache',
+    mRunner.Calls[0]);
 end;
 
 procedure TLinterCorpusTests.RunAllRespectsParallel;
@@ -288,9 +485,9 @@ var
 begin
   Assert.AreEqual(0, Run([]));
   Assert.IsTrue(OutputText.Contains('2 Projekte') or OutputText.Contains('2 projects'), OutputText);
-  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(ChangeFileExt(FList, TLinterCorpus.cRunExtension)), mRun));
+  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(RunFile), mRun));
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mRun.Projects)));
-  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(TPath.Combine(FFolder, TLinterCorpus.cRatingsFile)));
+  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(RatingsFile));
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mRatings)), 'zwei Stellen von unused-variable');
   Assert.AreEqual(TCorpusRatings.cOpen, mRatings[0].Verdict);
   FRule := 'empty-except';
@@ -298,8 +495,70 @@ begin
   Assert.IsTrue(OutputText.Contains('empty-except'), OutputText);
   Assert.IsTrue(OutputText.Contains('+2'), OutputText);
   Assert.IsTrue(OutputText.Contains('-2'), OutputText);
-  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(TPath.Combine(FFolder, TLinterCorpus.cRatingsFile)));
+  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(RatingsFile));
   Assert.AreEqual(NativeInt(4), NativeInt(Length(mRatings)), 'Bewertungen bleiben, neue kommen dazu');
+end;
+
+procedure TLinterCorpusTests.ExceptionKeepsOtherProjects;
+var
+  mRun: TCorpusRun;
+begin
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFindings), RunWith(HostFailingAt('Eigen'), []));
+  Assert.IsTrue(OutputText.Contains('gesperrt'), OutputText);
+  Assert.IsTrue(OutputText.Contains('unused-variable'), OutputText);
+  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(RunFile), mRun));
+  Assert.AreEqual('EInOutError: gesperrt', mRun.Projects[0].Error);
+  Assert.AreEqual(1, Integer(Length(mRun.Projects[1].Findings)));
+end;
+
+procedure TLinterCorpusTests.ReportSurvivesLockedRatings;
+var
+  mRun: TCorpusRun;
+begin
+  // Ein Ordner an der Stelle der Datei: Das Schreiben scheitert wie bei einer gesperrten Datei.
+  TDirectory.CreateDirectory(RatingsFile);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run([]));
+  Assert.IsTrue(OutputText.Contains('unused-variable'), OutputText);
+  Assert.IsTrue(OutputText.Contains('Bewertungen: 0 offen'), OutputText);
+  Assert.IsTrue(OutputText.Contains('Die neue Stichprobe fehlt'), OutputText);
+  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(RunFile), mRun), 'Ablage');
+end;
+
+procedure TLinterCorpusTests.UnreadableRatingsStay;
+var
+  mLock: TFileStream;
+begin
+  Run([]);
+  TFile.WriteAllText(RatingsFile, TTestData.TextOrEmpty(RatingsFile).Replace('offen', 'falsch'));
+  FRule := 'empty-except';
+  mLock := TFileStream.Create(RatingsFile, fmOpenRead or fmShareExclusive);
+  try
+    Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run([]));
+  finally
+    mLock.Free;
+  end;
+  Assert.IsTrue(OutputText.Contains('Grund: Datei nicht lesbar'), OutputText);
+  Assert.IsTrue(TTestData.TextOrEmpty(RatingsFile).Contains('falsch'), 'Bewertungen');
+end;
+
+procedure TLinterCorpusTests.FailedReportKeepsLastRun;
+var
+  mBefore: string;
+begin
+  Run([]);
+  mBefore := TTestData.TextOrEmpty(RunFile);
+  FRule := 'empty-except';
+  TFile.Delete(FOutput);
+  TDirectory.CreateDirectory(FOutput);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), Run([]));
+  Assert.AreEqual(mBefore, TTestData.TextOrEmpty(RunFile));
+end;
+
+procedure TLinterCorpusTests.ReportSurvivesLockedRunFile;
+begin
+  TDirectory.CreateDirectory(RunFile);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), Run([]));
+  Assert.IsTrue(OutputText.Contains('unused-variable'), OutputText);
 end;
 
 procedure TLinterCorpusTests.BadInputGivesFailure;

@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
+  Atlas.IDE.Tracker.Issues.Hosting.TagDialog,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
   Atlas.IDE.Tracker.Issues.Hosting.DesignerImage,
   Atlas.IDE.Tracker.Issues.Hosting.FinishDialog,
@@ -104,6 +105,7 @@ begin
   Result.Time := TAtlasTimeDialogs.Create;
   Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
   Result.Links := TAtlasLinkDialogs.Create;
+  Result.Tags := TAtlasTagDialogs.Create;
   Result.Attach := TAtlasAttachDialogs.Create(DebugReports(), TAtlasIdeDesignerImage.Capture);
   Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
   Result.Finish := TAtlasFinishDialogs.Create;

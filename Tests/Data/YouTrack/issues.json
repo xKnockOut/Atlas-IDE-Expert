@@ -8,7 +8,7 @@
     "customFields": [
       {"name": "Priority", "value": {"name": "Major", "$type": "EnumBundleElement"}, "$type": "SingleEnumIssueCustomField"},
       {"name": "State", "value": {"name": "In Progress", "$type": "StateBundleElement"}, "$type": "StateIssueCustomField"},
-      {"name": "Assignee", "value": {"name": "Beispiel", "$type": "User"}, "$type": "SingleUserIssueCustomField"},
+      {"name": "Assignee", "value": {"name": "Erika Beispiel", "login": "beispiel", "$type": "User"}, "$type": "SingleUserIssueCustomField"},
       {"name": "Sprints", "value": [{"name": "Sprint 42", "$type": "Sprint"}], "$type": "MultiValueIssueCustomField"}
     ],
     "$type": "Issue"

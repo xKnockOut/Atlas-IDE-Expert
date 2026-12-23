@@ -56,8 +56,14 @@ type
     FNumber: Integer;
     /// <summary>Ihre Zeilen.</summary>
     FIssues: TArray<TAtlasResultIssue>;
+    /// <summary>Nummer der Liste, die das Ergebnisfenster gerade zeigt; 0 = etwas anderes.</summary>
+    FVisible: Integer;
+    /// <summary>Wie oft das Ergebnisfenster nach vorn kam.</summary>
+    FPresented: Integer;
     /// <summary>Was Vorschau und Editor gezeigt haben.</summary>
     FOpened: string;
+    /// <summary>Merkt die Liste, die jetzt im Ergebnisfenster steht.</summary>
+    procedure Take(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>);
     /// <summary>Hooks, die sich Aufrufe merken.</summary>
     function Hooks: TAtlasMentionListHooks;
   public
@@ -76,6 +82,12 @@ type
     /// <summary>Eine wartende Liste kommt einmal wieder, wenn sie fertig ist.</summary>
     [Test]
     procedure WaitingListComesBackOnce;
+    /// <summary>Die fertige Liste ersetzt die wartende an Ort und Stelle, das Fenster kommt nicht nach vorn.</summary>
+    [Test]
+    procedure WaitingListIsFilledInPlace;
+    /// <summary>Zeigt das Fenster inzwischen etwas anderes, bleibt es dabei, auch bei weiteren Meldungen.</summary>
+    [Test]
+    procedure WaitingListLeavesOtherContent;
     /// <summary>Abgeschaltet: keine Liste, kein Sprung.</summary>
     [Test]
     procedure SwitchedOff;
@@ -159,6 +171,15 @@ begin
   Result.Waiting := AWaiting;
 end;
 
+procedure TAtlasIdeMentionListTests.Take(const ATitle: string; AList: Integer;
+  const AIssues: TArray<TAtlasResultIssue>);
+begin
+  FTitle := ATitle;
+  FNumber := AList;
+  FVisible := AList;
+  FIssues := AIssues;
+end;
+
 function TAtlasIdeMentionListTests.Hooks: TAtlasMentionListHooks;
 begin
   Result := Default(TAtlasMentionListHooks);
@@ -170,9 +191,18 @@ begin
   Result.ShowList :=
     procedure(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>)
     begin
-      FTitle := ATitle;
-      FNumber := AList;
-      FIssues := AIssues;
+      Inc(FPresented);
+      Take(ATitle, AList, AIssues);
+    end;
+  Result.FillList :=
+    procedure(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>)
+    begin
+      Take(ATitle, AList, AIssues);
+    end;
+  Result.IsShown :=
+    function(AList: Integer): Boolean
+    begin
+      Result := AList = FVisible;
     end;
   Result.ShowIssue :=
     procedure(ATarget: TAtlasTrackerTarget; AKey: string)
@@ -200,6 +230,8 @@ begin
   FTitle := '';
   FOpened := '';
   FNumber := 0;
+  FVisible := 0;
+  FPresented := 0;
 end;
 
 procedure TAtlasIdeMentionListTests.TearDown;
@@ -258,6 +290,31 @@ begin
   mFirst := FNumber;
   FCommand.Refresh;
   Assert.AreEqual(mFirst, FNumber, 'nur einmal');
+end;
+
+procedure TAtlasIdeMentionListTests.WaitingListIsFilledInPlace;
+begin
+  FMentions.List := ListWith('Wartet', nil, True);
+  FCommand.Show('C:/P/Shop.Kasse.pas');
+  FMentions.List := ListWith('Fertig', TArray<TAtlasMentionRow>.Create(Row('#7', [1])), False);
+  FCommand.Refresh;
+  Assert.AreEqual('Fertig', FTitle);
+  Assert.AreEqual(1, FPresented, 'nur der Befehl holt das Fenster nach vorn');
+  FCommand.IssueOpen(FNumber, 0);
+  Assert.AreEqual('beispiel/Shop#7', FOpened, 'Klick auf die nachgetragene Liste');
+end;
+
+procedure TAtlasIdeMentionListTests.WaitingListLeavesOtherContent;
+begin
+  FMentions.List := ListWith('Wartet', nil, True);
+  FCommand.Show('C:/P/Shop.Kasse.pas');
+  FVisible := 0;
+  FMentions.List := ListWith('Fertig', TArray<TAtlasMentionRow>.Create(Row('#7', [1])), False);
+  FCommand.Refresh;
+  Assert.AreEqual('Wartet', FTitle, 'fremde Liste bleibt stehen');
+  FVisible := FNumber;
+  FCommand.Refresh;
+  Assert.AreEqual('Wartet', FTitle, 'wartet nicht mehr');
 end;
 
 procedure TAtlasIdeMentionListTests.SwitchedOff;

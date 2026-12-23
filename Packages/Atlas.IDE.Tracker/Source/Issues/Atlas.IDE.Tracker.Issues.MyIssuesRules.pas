@@ -20,7 +20,7 @@ type
     /// <inheritdoc/>
     function Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
     /// <inheritdoc/>
-    function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+    function Fields(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TArray<string>;
     /// <inheritdoc/>
     function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
   end;
@@ -38,9 +38,9 @@ begin
   Result := TAtlasTrackerReview.Reviews(AView, AIssue);
 end;
 
-function TAtlasMyIssuesRules.Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+function TAtlasMyIssuesRules.Fields(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TArray<string>;
 begin
-  Result := TAtlasMyIssues.Fields(AIssue);
+  Result := TAtlasMyIssues.Fields(AIssue, AView.Options.Tags);
 end;
 
 function TAtlasMyIssuesRules.StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
