@@ -491,8 +491,8 @@ type
     /// <summary>YouTrack: Suchabfrage der gescheiterten Abfrage, der Anmeldename durch LOGIN ersetzt (fürs
     /// Protokoll); '' ohne.</summary>
     FailedQuery: string;
-    /// <summary>Fehler beim Lesen der Erwähnungen (#2461): bei YouTrack die Abfrage in allen Issues, sonst der fehlende
-    /// Anmeldename; die übrigen Änderungen gelten trotzdem. None = gelesen oder nicht verlangt.</summary>
+    /// <summary>Fehler beim Lesen der Erwähnungen (#2461): bei YouTrack die Abfrage in allen Issues, bei jedem der
+    /// fehlende Anmeldename; die übrigen Änderungen gelten trotzdem. None = gelesen oder nicht verlangt.</summary>
     MentionError: TAtlasCiFetchError;
     /// <summary>HTTP-Status zu MentionError; 0 ohne Antwort oder ohne Anfrage.</summary>
     MentionStatus: Integer;

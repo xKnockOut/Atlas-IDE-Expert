@@ -35,6 +35,8 @@ type
     FChosen: TAtlasCommentGroup;
     /// <summary>Der Benutzer hat gewählt; sonst gilt FDefault.</summary>
     FPicked: Boolean;
+    /// <summary>Die Wahl gilt nur noch für den Text, der beim Schließen im Feld stand (Hold).</summary>
+    FHeld: Boolean;
     /// <summary>Liest die Gruppen; nil = keine zu lesen.</summary>
     FRead: TAtlasCommentGroupsRead;
     /// <summary>Eine Abfrage mit dem jetzigen Zugang läuft.</summary>
@@ -85,6 +87,10 @@ type
     /// <inheritdoc/>
     procedure Reset;
     /// <inheritdoc/>
+    procedure Hold;
+    /// <inheritdoc/>
+    procedure Release;
+    /// <inheritdoc/>
     procedure Reload;
     /// <inheritdoc/>
     procedure AccessChanged;
@@ -109,7 +115,8 @@ type
     procedure Clear;
     /// <summary>Einstellungen geändert: Jede ohne Wahl des Benutzers folgt der neuen Vorgabe.</summary>
     procedure FollowDefaults;
-    /// <summary>Wahl des Benutzers in allen außer AKeep (nil = in allen) vergessen.</summary>
+    /// <summary>Wahl des Benutzers in allen außer AKeep (nil = in allen) vergessen; die von AKeep gilt nur noch für den
+    /// stehenden Text (Hold).</summary>
     procedure Reset(const AKeep: IAtlasAudienceChoice);
     /// <summary>„Aktualisieren“: Gruppen lesen, wo sie fehlen.</summary>
     procedure Reload;
@@ -289,6 +296,7 @@ begin
   begin
     FChosen := mRows[AIndex];
     FPicked := True;
+    FHeld := False;
   end;
 end;
 
@@ -317,8 +325,22 @@ end;
 procedure TAtlasAudienceChoice.Reset;
 begin
   FPicked := False;
+  FHeld := False;
   FDefault := TAtlasCommentGroup.Create('', FDefaultOf());
   Changed;
+end;
+
+procedure TAtlasAudienceChoice.Hold;
+begin
+  FHeld := True;
+end;
+
+procedure TAtlasAudienceChoice.Release;
+begin
+  if FHeld then
+  begin
+    Reset;
+  end;
 end;
 
 procedure TAtlasAudienceChoice.Reload;
@@ -396,7 +418,11 @@ var
 begin
   for mChoice in FItems.Values do
   begin
-    if mChoice <> AKeep then
+    if mChoice = AKeep then
+    begin
+      mChoice.Hold;
+    end
+    else
     begin
       mChoice.Reset;
     end;

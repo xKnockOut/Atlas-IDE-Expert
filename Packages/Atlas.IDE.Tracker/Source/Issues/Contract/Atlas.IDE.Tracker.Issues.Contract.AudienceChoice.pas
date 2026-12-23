@@ -39,6 +39,11 @@ type
     procedure FollowDefault;
     /// <summary>Wahl des Benutzers vergessen: Es gilt wieder die Vorgabe des Projekts.</summary>
     procedure Reset;
+    /// <summary>Fenster geschlossen, aber Text steht noch im Feld: Die Wahl gilt nur noch für ihn, bis Release oder bis
+    /// der Benutzer neu wählt.</summary>
+    procedure Hold;
+    /// <summary>Der Text aus Hold ist fort: wie Reset, außer der Benutzer hat seither neu gewählt.</summary>
+    procedure Release;
     /// <summary>„Aktualisieren“: Gruppen lesen, wenn sie noch fehlen und ein Feld die Auswahl zeigt.</summary>
     procedure Reload;
     /// <summary>Anderer Zugang (Token): Die Gruppen des alten gelten nicht mehr, auch nicht aus einer laufenden Abfrage;

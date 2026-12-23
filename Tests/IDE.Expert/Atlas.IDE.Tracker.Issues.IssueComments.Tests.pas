@@ -92,6 +92,8 @@ type
     function Hooks(AAudience: Boolean): TAtlasIssueCommentHooks;
     /// <summary>Steuerung mit den Zugängen AHooks anlegen.</summary>
     procedure UseHooks(const AHooks: TAtlasIssueCommentHooks);
+    /// <summary>Steuerung, deren Kommentarfeld den Editor mit Entwürfen je Issue hat.</summary>
+    procedure UseCommentEditor;
     /// <summary>Zeigt das Issue AKey mit Kommentaren, die AGroups sehen.</summary>
     procedure ShowIssue(const AKey: string; const AGroups: TArray<TAtlasCommentGroup>);
     /// <summary>Ersatz des Fensters mit dem Text im Kommentarfeld.</summary>
@@ -144,6 +146,15 @@ type
     /// <summary>Der stehengebliebene Text weicht einem anderen Issue: Dort gilt die Vorgabe.</summary>
     [Test]
     procedure KeptChoiceEndsWithTheText;
+    /// <summary>Dort steht schon ein Entwurf: Auch für ihn gilt die Vorgabe, nicht die Wahl zum alten Text.</summary>
+    [Test]
+    procedure KeptChoiceIsNotForAnotherDraft;
+    /// <summary>Ohne Kommentar-Editor bleibt der Text beim Wechsel des Issues stehen und mit ihm seine Wahl.</summary>
+    [Test]
+    procedure KeptChoiceFollowsPlainText;
+    /// <summary>Nach dem Wiederöffnen neu gewählt: Diese Wahl gilt wie jede andere auch nach dem Senden.</summary>
+    [Test]
+    procedure NewChoiceForKeptTextStays;
     /// <summary>Danach gilt eine neue Auswahl, auch solange das Feld noch leer ist.</summary>
     [Test]
     procedure ChoiceAfterKeptOneStays;
@@ -545,7 +556,7 @@ begin
   Assert.AreEqual('*', SentFor, 'anderes Projekt');
 end;
 
-procedure TAtlasIssueAudienceTests.KeptChoiceEndsWithTheText;
+procedure TAtlasIssueAudienceTests.UseCommentEditor;
 var
   mHooks: TAtlasIssueCommentHooks;
 begin
@@ -556,6 +567,11 @@ begin
       Result := TAtlasCommentDraftFake.Create;
     end;
   UseHooks(mHooks);
+end;
+
+procedure TAtlasIssueAudienceTests.KeptChoiceEndsWithTheText;
+begin
+  UseCommentEditor;
   ShowIssue('ATL-1', nil);
   Choice.Select(0);
   View.CommentText := 'für alle';
@@ -563,6 +579,48 @@ begin
   Assert.IsFalse(Choice.Audience.Limited, 'der Text steht noch');
   ShowIssue('ATL-7', nil);
   Assert.AreEqual('Team A', SentFor);
+end;
+
+procedure TAtlasIssueAudienceTests.KeptChoiceIsNotForAnotherDraft;
+begin
+  UseCommentEditor;
+  ShowIssue('ATL-1', nil);
+  Choice.Select(0);
+  View.CommentText := 'für alle';
+  FComments.WindowClosed;
+  View.StoredDraft := 'interner Entwurf';
+  ShowIssue('ATL-7', nil);
+  Assert.AreEqual('interner Entwurf', View.CommentText);
+  Assert.AreEqual('Team A', SentFor);
+end;
+
+procedure TAtlasIssueAudienceTests.KeptChoiceFollowsPlainText;
+begin
+  FDefault := '';
+  ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+  Choice.Select(1);
+  View.CommentText := 'nur für uns';
+  FComments.WindowClosed;
+  ShowIssue('ATL-7', nil);
+  Assert.AreEqual('nur für uns', View.CommentText);
+  Assert.AreEqual('Team B', SentFor);
+end;
+
+procedure TAtlasIssueAudienceTests.NewChoiceForKeptTextStays;
+begin
+  FDefault := '';
+  ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+  View.CommentText := 'steht noch';
+  FComments.WindowClosed;
+  FComments.UpdateWrite;
+  Choice.Select(1);
+  Assert.AreEqual('Team B', SentFor);
+  Assert.AreEqual('', View.CommentText);
+  Assert.AreEqual('Team B', SentFor, 'auch der nächste Kommentar');
+  View.CommentText := 'noch einer';
+  FComments.WindowClosed;
+  Assert.AreEqual('Team B', SentFor, 'beim zweiten Schließen wieder die Wahl zum Text');
+  Assert.IsFalse(Choice.Audience.Limited);
 end;
 
 procedure TAtlasIssueAudienceTests.ChoiceAfterKeptOneStays;

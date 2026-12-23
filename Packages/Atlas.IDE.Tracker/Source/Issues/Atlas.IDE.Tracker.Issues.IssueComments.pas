@@ -63,6 +63,9 @@ type
     /// <summary>Tracker und Kennung, an die das Kommentarfeld gebunden ist; '' = ungebunden.</summary>
     FBoundKey: string;
     FBoundActive: Boolean;
+    /// <summary>Das Feld hat den Kommentar-Editor: Bindet es ein anderes Issue, weicht sein Text dessen Entwurf.
+    /// </summary>
+    FBoundAssist: Boolean;
     /// <summary>Weitergegebene Notizen (#3336).</summary>
     FHandoffs: TAtlasHandoffJobs;
     /// <summary>Wer Kommentare sieht (#2436), solange das Fenster besteht.</summary>
@@ -111,6 +114,17 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
+/// <summary>Der Text, der beim Schließen im Feld stand, ist gesendet oder einem anderen Issue gewichen: Hat der
+/// Benutzer seither nicht neu gewählt, gilt wieder die Vorgabe des Projekts (#2436).</summary>
+procedure ReleaseKept(AOwner: TAtlasIdeIssueComments);
+begin
+  if AOwner.FKept <> nil then
+  begin
+    AOwner.FKept.Release;
+    AOwner.FKept := nil;
+  end;
+end;
+
 /// <summary>Kommentarfeld an das gezeigte Issue binden (#1278).</summary>
 procedure BindComment(AOwner: TAtlasIdeIssueComments; AView: IAtlasIssueView; AWrite: Boolean);
 var
@@ -132,6 +146,10 @@ begin
   begin
     Exit;
   end;
+  if AOwner.FBoundAssist then
+  begin
+    ReleaseKept(AOwner);
+  end;
   AOwner.FBoundKey := mKey;
   AOwner.FBoundActive := mActive;
   mAssist := nil;
@@ -144,6 +162,7 @@ begin
   begin
     mAudience := AOwner.CurrentChoice;
   end;
+  AOwner.FBoundAssist := mAssist <> nil;
   AView.BindComment(mAssist, mAudience);
 end;
 
@@ -172,17 +191,6 @@ begin
   if (mChoice <> nil) and (mGroups <> nil) then
   begin
     mChoice.Offer(mGroups);
-  end;
-end;
-
-/// <summary>Der Text, der beim Schließen im Feld stand, ist gesendet oder einem anderen Issue gewichen: Auch für ihn
-/// gilt wieder die Vorgabe des Projekts (#2436).</summary>
-procedure ReleaseKept(AOwner: TAtlasIdeIssueComments; const AView: IAtlasIssueView);
-begin
-  if (AOwner.FKept <> nil) and not AView.HasCommentText then
-  begin
-    AOwner.FKept.Reset;
-    AOwner.FKept := nil;
   end;
 end;
 
@@ -285,7 +293,10 @@ begin
   // Vor dem Binden: Beim selben Issue bleibt die Bindung, die Vorgabe kann trotzdem neu sein.
   FChoices.FollowDefaults;
   BindComment(Self, mView, mWrite);
-  ReleaseKept(Self, mView);
+  if not mView.HasCommentText then
+  begin
+    ReleaseKept(Self);
+  end;
   OfferGroups(Self, mView);
   ShowDrafts(Self, mView);
 end;
@@ -294,6 +305,7 @@ procedure TAtlasIdeIssueComments.Unbind;
 begin
   FBoundKey := '';
   FBoundActive := False;
+  FBoundAssist := False;
   FKept := nil;
   FChoices.Clear;
 end;

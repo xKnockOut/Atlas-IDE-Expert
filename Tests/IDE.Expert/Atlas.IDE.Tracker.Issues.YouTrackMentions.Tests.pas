@@ -89,6 +89,10 @@ type
     /// <summary>Nur „mentioned“: eine Anfrage; scheitert sie, scheitert die Abfrage.</summary>
     [Test]
     procedure OnlyMentions;
+    /// <summary>Ohne Anmeldename fragt Atlas nicht nach Erwähnungen, merkt es an und behält ihren Stand: Die nächste
+    /// Abfrage mit ihm holt sie nach. Die übrigen Änderungen gelten, auch wenn keine verlangt sind.</summary>
+    [Test]
+    procedure MissingLoginKeepsStand;
     /// <summary>Leerer Umfang fragt nichts.</summary>
     [Test]
     procedure EmptyScopeAsksNothing;
@@ -654,6 +658,33 @@ begin
   Assert.IsFalse(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Server, mError);
   Assert.AreEqual(Integer(503), mPoll.FailedStatus);
+  mTransportRef := nil;
+end;
+
+procedure TAtlasYouTrackMentionPollTests.MissingLoginKeepsStand;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+begin
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer(cIssues, 200, '[]');
+  mPoll := Poll([TAtlasTrackerNotifyPart.Assigned, TAtlasTrackerNotifyPart.Mentioned]);
+  mPoll.Me := '';
+  mPoll.MentionSince := IncDay(Since, -1);
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
+  Assert.AreEqual(Integer(1), Integer(Length(mTransport.Calls)));
+  Assert.AreEqual(Double(IncDay(Since, -1)), Double(mPoll.MentionLatest), 1E-9);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured, mPoll.MentionError);
+  mPoll := Poll([TAtlasTrackerNotifyPart.Mentioned]);
+  mPoll.Me := '';
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs), 'nur Erwähnungen');
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mError);
+  Assert.AreEqual(Double(Since), Double(mPoll.MentionLatest), 1E-9);
+  Assert.AreEqual(Integer(1), Integer(Length(mTransport.Calls)), 'keine Anfrage');
   mTransportRef := nil;
 end;
 

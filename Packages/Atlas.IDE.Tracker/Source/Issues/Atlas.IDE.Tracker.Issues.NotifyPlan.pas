@@ -54,7 +54,7 @@ type
     /// <summary>Fehler melden? AFirst: erster Fehlschlag seit dem letzten Erfolg; abgebrochen meldet nie.</summary>
     class function ReportsError(AFirst: Boolean; AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>issues.notify AEnabled gegenüber dem Stand in AFile geändert? Dann gilt für jede Verbindung „ab
-    /// ANow“, ohne Last-Modified und Punkte, und AFile merkt den neuen Schalter.</summary>
+    /// ANow“, auch für die Erwähnungen, ohne Last-Modified und Punkte, und AFile merkt den neuen Schalter.</summary>
     class function Switch(var AFile: TAtlasTrackerNotifyFile; AEnabled: Boolean; ANow: TDateTime): Boolean; static;
     /// <summary>Tracker der Meldung: GitHub das Repository der Meldung, nicht das des Projekts.</summary>
     class function NoticeTarget(const ATarget: TAtlasTrackerTarget; const ANotice: TAtlasTrackerNotice):
@@ -291,6 +291,9 @@ begin
   for mIndex := 0 to High(AFile.Connections) do
   begin
     AFile.Connections[mIndex].Since := ANow;
+    // Ohne eigenen Stand beginnen auch die Erwähnungen bei Since.
+    AFile.Connections[mIndex].MentionsSince := 0;
+    AFile.Connections[mIndex].Told := nil;
     AFile.Connections[mIndex].LastModified := '';
     AFile.Connections[mIndex].Unseen := nil;
   end;

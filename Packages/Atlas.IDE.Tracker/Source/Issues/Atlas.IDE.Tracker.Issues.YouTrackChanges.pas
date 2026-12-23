@@ -179,8 +179,8 @@ begin
 end;
 
 /// <summary>Erwähnungen in allen Issues seit APoll.MentionSince, Seite für Seite; nil ohne Bedarf. APoll.MentionLatest
-/// steigt so weit, wie gelesen wurde. Scheitert schon die erste Seite, steht der Fehler in APoll.MentionError.
-/// </summary>
+/// steigt so weit, wie gelesen wurde. Scheitert schon die erste Seite oder fehlt der Anmeldename, steht der Fehler in
+/// APoll.MentionError.</summary>
 function Mentions(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
 var
   mWatch: TStopwatch;
@@ -191,6 +191,13 @@ begin
   APoll.MentionError := TAtlasCiFetchError.None;
   APoll.MentionLatest := 0;
   APoll.MentionCut := 0;
+  if APoll.LacksLogin then
+  begin
+    // Nicht gefragt: Der Stand bleibt, die nächste Abfrage mit Anmeldename holt sie nach.
+    APoll.MentionLatest := APoll.MentionSince;
+    APoll.NoteMissingLogin;
+    Exit;
+  end;
   if TAtlasYouTrackMentions.Url(ACall.Target, APoll, 0) = '' then
   begin
     Exit;
@@ -263,7 +270,8 @@ begin
   mMentions := Mentions(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, ACall.TimeoutMs -
     Integer(mWatch.ElapsedMilliseconds)), APoll);
   AError := TAtlasCiFetchError.None;
-  if not mScoped then
+  // Ohne Anmeldename ist nichts gescheitert, es war nur nichts zu fragen.
+  if not mScoped and not APoll.LacksLogin then
   begin
     AError := APoll.MentionError;
     APoll.FailedStatus := APoll.MentionStatus;

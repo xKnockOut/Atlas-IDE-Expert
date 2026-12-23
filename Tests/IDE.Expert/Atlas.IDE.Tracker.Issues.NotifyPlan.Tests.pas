@@ -199,13 +199,18 @@ begin
   mFile.Put(TAtlasTrackerNotifyConnection.Create('github|https://github.com', IncDay(mNow, -3)));
   mFile.Connections[0].LastModified := 'Sat, 14 Nov 2026 10:00:00 GMT';
   mFile.Connections[0].Unseen := [Unseen('#12', 'owner/repo', 0)];
+  mFile.Connections[0].MentionsSince := IncDay(mNow, -3);
+  SetLength(mFile.Connections[0].Told, 1);
   Assert.IsFalse(TAtlasNotifyPlan.Switch(mFile, mFile.Enabled, mNow), 'unverändert');
+  Assert.AreEqual(Double(IncDay(mNow, -3)), Double(mFile.Connections[0].MentionsSince), 1E-9);
   Assert.AreEqual(1, Integer(Length(mFile.Connections[0].Unseen)));
   Assert.IsTrue(TAtlasNotifyPlan.Switch(mFile, True, mNow));
   Assert.IsTrue(mFile.Enabled);
   Assert.AreEqual(Double(mNow), Double(mFile.Connections[0].Since), 1E-9);
   Assert.AreEqual('', mFile.Connections[0].LastModified);
   Assert.AreEqual(0, Integer(Length(mFile.Connections[0].Unseen)));
+  Assert.AreEqual(0.0, Double(mFile.Connections[0].MentionsSince), 1E-9, 'Erwähnungen aus der Pause sind nicht neu');
+  Assert.AreEqual(0, Integer(Length(mFile.Connections[0].Told)));
   Assert.IsTrue(TAtlasNotifyPlan.Switch(mFile, False, mNow));
   Assert.IsFalse(mFile.Enabled);
 end;

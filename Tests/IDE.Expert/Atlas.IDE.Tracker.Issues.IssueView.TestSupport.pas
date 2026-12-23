@@ -58,6 +58,8 @@ type
     FAssist: IAtlasCommentAssist;
     /// <summary>Text im Kommentarfeld.</summary>
     FCommentText: string;
+    /// <summary>Gespeicherter Entwurf des nächsten Issues.</summary>
+    FStoredDraft: string;
     /// <summary>Reiter „Entwicklung“.</summary>
     FDevelopment: IAtlasIssueDevelopmentView;
   public
@@ -119,6 +121,9 @@ type
     /// <summary>Text im Kommentarfeld; leert sich wie im Fenster, wenn er gesendet ist oder ein Feld mit Editor neu
     /// gebunden wird.</summary>
     property CommentText: string read FCommentText write FCommentText;
+    /// <summary>Gespeicherter Entwurf des nächsten Issues: Ein Feld mit Editor zeigt ihn, sobald es gebunden ist.
+    /// </summary>
+    property StoredDraft: string read FStoredDraft write FStoredDraft;
   end;
 
   /// <summary>Offenes Fenster „Atlas-Issue“ mit festem Inhalt.</summary>
@@ -258,6 +263,11 @@ begin
   end;
   FAssist := AAssist;
   FAudience := AAudience;
+  if (AAssist <> nil) and (FStoredDraft <> '') then
+  begin
+    FCommentText := FStoredDraft;
+    FStoredDraft := '';
+  end;
 end;
 
 function TFakeIssueView.HasCommentText: Boolean;
