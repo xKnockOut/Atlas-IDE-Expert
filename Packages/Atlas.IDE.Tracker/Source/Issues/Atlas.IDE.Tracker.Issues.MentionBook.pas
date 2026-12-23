@@ -31,17 +31,21 @@ type
     FUnits: TObjectDictionary<string, TList<TAtlasIssueMention>>;
     /// <summary>Datei je genannter Unit in Kleinschreibung, mit „/“; '' unbekannt.</summary>
     FFiles: TDictionary<string, string>;
+    /// <summary>Zeitpunkt des Abrufs (UTC).</summary>
+    FFetched: TDateTime;
     /// <summary>Kennungen der Nennungen von AUnitName mit dem Symbol ASymbol ab AMinimum; jede einmal.</summary>
     function KeysOfSymbol(const AUnitName, ASymbol: string; AMinimum: TAtlasMentionPrecision): TArray<string>;
   public
     /// <summary>Buch über AIssues und ihre Nennungen AMentions; AIndex nennt die Dateien der Units (nil = unbekannt)
-    /// und wird nur hier gelesen.</summary>
+    /// und wird nur hier gelesen. AFetched: Abruf der Issues (UTC).</summary>
     constructor Create(const AIssues: TArray<TAtlasIssueText>; const AMentions: TArray<TAtlasIssueMention>;
-      AIndex: TAtlasMentionIndex);
+      AIndex: TAtlasMentionIndex; AFetched: TDateTime);
     /// <summary>Gibt die Tabellen frei.</summary>
     destructor Destroy; override;
     /// <summary>Name der Unit zur Datei („/“ oder „\“); '' für alles außer .pas.</summary>
     class function NameOf(const AFileName: string): string; static;
+    /// <inheritdoc/>
+    function Fetched: TDateTime;
     /// <inheritdoc/>
     function UnitOf(const AFileName: string): string;
     /// <inheritdoc/>
@@ -78,7 +82,7 @@ end;
 { TAtlasMentionBook }
 
 constructor TAtlasMentionBook.Create(const AIssues: TArray<TAtlasIssueText>;
-  const AMentions: TArray<TAtlasIssueMention>; AIndex: TAtlasMentionIndex);
+  const AMentions: TArray<TAtlasIssueMention>; AIndex: TAtlasMentionIndex; AFetched: TDateTime);
 var
   mIssue: TAtlasIssueText;
   mMention: TAtlasIssueMention;
@@ -86,6 +90,7 @@ var
   mKey: string;
 begin
   inherited Create;
+  FFetched := AFetched;
   FTitles := TDictionary<string, string>.Create;
   FFiles := TDictionary<string, string>.Create;
   FUnits := TObjectDictionary<string, TList<TAtlasIssueMention>>.Create([doOwnsValues]);
@@ -125,6 +130,11 @@ begin
     // Nicht ExtractFileName: Unter Windows trennt es nicht an „/“.
     Result := ChangeFileExt(AFileName.Substring(FileKey(AFileName).LastIndexOf('/') + 1), '');
   end;
+end;
+
+function TAtlasMentionBook.Fetched: TDateTime;
+begin
+  Result := FFetched;
 end;
 
 function TAtlasMentionBook.UnitOf(const AFileName: string): string;

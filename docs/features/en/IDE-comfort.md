@@ -48,7 +48,7 @@ Back to the [README](../../../README.md)
   - for "assigned to me" Atlas asks each connection once for the login name and keeps it locally
   - a connection that cannot be reached is named below the list, the others stay
 - Permissions known in advance (`issues.rights`): controls for which you lack the permission in the tracker are greyed out right away, with a lock and the reason as a tooltip ("No permission 'Update issue' in ATL")
-  - locked are "Start" (only if it updates the tracker), comments, "Attach…", subtask and link, checklist, dragging and "Assign to me" on the board, the state in the status panel, "Review…", booking time and "New issue"; "Attach as comment" for known errors in the debugger is not shown without the permission
+  - locked are "Start" (only if it updates the tracker), comments, "Attach…", subtask and link, checklist, the fields of the field bar, dragging and "Assign to me" on the board, the state in the status panel, "Review…", booking time and "New issue"; "Attach as comment" for known errors in the debugger is not shown without the permission
   - "Finish" always stays available; its dialog only locks the sections the tracker would reject
   - YouTrack reports the permissions through its Hub, GitHub through your role in the repository (everything is locked in archived ones); in both you can usually change issues you reported even without this permission
   - they are read in the background; "Refresh" in "My issues", in the issue window or on the board and a new sign-in read them again
@@ -88,6 +88,14 @@ Back to the [README](../../../README.md)
   - if the tracker refuses, the window shows its reason and the tags stay
   - small chips also in the rows of "My issues" and on the cards of the board
   - a click on a chip narrows "My issues" to this tag (`tag: {Name}` or `label:Name`, in addition to the selected query); on the board it fills the search field
+- A field bar to change the fields (`issues.preview.fields`), to the right of the content, in a narrow window below the header:
+  - YouTrack: all custom fields in the order of the project, followed by boards and project; GitHub: assignees, labels and milestone, the fields of a GitHub project are still missing
+  - a click on the value (keyboard: Tab, then Enter) opens the choice: a list of values with a search and "Me" on top for people, check marks for several values, otherwise an input that Atlas checks before writing; Esc discards
+  - a state with fixed transitions shows only the allowed ones; "With comment…" or Ctrl+click asks for a comment first
+  - the change goes to the tracker at once; if it is rejected, the old value stays and the tracker's message appears below the field
+  - changing the project asks first, because the key of the issue changes
+  - read-only without a token, a connection or the required permission in the tracker (`issues.rights`); the tooltip of the lock gives the reason
+  - `issues.preview.hiddenFields` hides fields, e.g. "Estimation, Subsystem"
 - Issue ids in the description and comments are links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` and `ATL-12` are recognized as in code, not inside code blocks; project keys only from configured tracker projects
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
@@ -109,6 +117,10 @@ Back to the [README](../../../README.md)
   - commits (diff, jump to the change)
   - pull requests with CI light (GitHub) or with author and state from the VCS integration of YouTrack, there also the linked changes
   - the changed units grouped by project
+- A *History* tab (`issues.preview.history`):
+  - who changed what and when, newest first, with the old value (struck through) and the new one; the tooltip gives the exact time
+  - "Fields only" hides comments, links, mentions, attachments, title and description, "Everything" shows them
+  - "Older…" loads the next 50 entries on YouTrack; on GitHub the whole history comes at once, 1000 entries at most (beyond that the newest are missing, which is stated below the list)
 
 ### Issues in the code
 
@@ -149,7 +161,7 @@ Back to the [README](../../../README.md)
   - afterwards `// TODO ATL-130: …` in the code and the key on the clipboard
   - as a bug issue from a crash or leak report and from the exception bar (#2643):
     - title from exception class, topmost own routine and message, without addresses, numbers and paths
-    - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server; the full stack folded
+    - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server and the tracker belongs to the repository of the working copy; the full stack folded
     - Atlas and Delphi version, platform, branch and commit; the state of the program (`build.sourceInfo`) wins over the working copy
     - sections for steps, expected and actual; paths, user and computer names are left out
     - bug type or GitHub template preselected; the parts go into the fields of the template (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)

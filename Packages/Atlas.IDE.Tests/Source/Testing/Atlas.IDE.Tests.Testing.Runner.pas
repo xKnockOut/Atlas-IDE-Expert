@@ -86,8 +86,8 @@ type
     procedure SetDebugging(AValue: Boolean);
     /// <summary>Lauf der Tests ATests im Projekt AProject starten; ABuildFirst: vorher bauen.</summary>
     procedure Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
-    /// <summary>Start; mit ASilent ohne Spuren (TAtlasTestTarget.Silent, #2400).</summary>
-    procedure StartRun(const AProject: string; const ATests: TArray<string>; ABuildFirst, ASilent: Boolean);
+    /// <summary>Lauf des Ziels ATarget starten; ABuildFirst: vorher bauen.</summary>
+    procedure StartRun(const ATarget: TAtlasTestTarget; ABuildFirst: Boolean);
     /// <summary>Lauf im Hintergrund von RunQuiet bzw. RunSilent.</summary>
     function RunBackground(const AFileName: string; const ATests: TArray<string>; out AReason: string;
       ABuildFirst, ASilent: Boolean): Boolean;
@@ -283,10 +283,10 @@ end;
 
 procedure TAtlasIdeTests.Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
 begin
-  StartRun(AProject, ATests, ABuildFirst, False);
+  StartRun(TargetOf(AProject, ATests), ABuildFirst);
 end;
 
-procedure TAtlasIdeTests.StartRun(const AProject: string; const ATests: TArray<string>; ABuildFirst, ASilent: Boolean);
+procedure TAtlasIdeTests.StartRun(const ATarget: TAtlasTestTarget; ABuildFirst: Boolean);
 var
   mTarget: TAtlasTestTarget;
   mReason: string;
@@ -299,8 +299,7 @@ begin
     FOutput.Refuse(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBusy));
     Exit;
   end;
-  mTarget := TargetOf(AProject, ATests);
-  mTarget.Silent := ASilent;
+  mTarget := ATarget;
   if not TAtlasTestRun.CanRun(mTarget.Platform) then
   begin
     FReport.Refuse(TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsPlatform, [ProjectName(mTarget.Project),
@@ -355,8 +354,9 @@ begin
   Inc(FVersion);
   if FReport.Finish(ATarget, AOutcome, AExitCode, AExe) then
   begin
-    // Der erste Teil von „Zuletzt rote zuerst“ (#2401) ist gemeldet: Der Rest folgt, ohne erneut zu bauen.
-    Start(ATarget.Project, FReport.RestNames, False);
+    // Der erste Teil von „Zuletzt rote zuerst“ (#2401) ist gemeldet: Der Rest folgt mit derselben EXE, ohne erneut zu
+    // bauen.
+    StartRun(ATarget.WithTests(FReport.RestNames), False);
   end;
 end;
 
@@ -492,6 +492,7 @@ function TAtlasIdeTests.RunBackground(const AFileName: string; const ATests: TAr
   ABuildFirst, ASilent: Boolean): Boolean;
 var
   mProject: string;
+  mTarget: TAtlasTestTarget;
 begin
   Result := False;
   AReason := '';
@@ -508,7 +509,9 @@ begin
   begin
     // Das Ende meldet die Ausgabe, auch wenn Start sofort abbricht (Plattform, Build abgelehnt).
     FOutput.BeginQuiet;
-    StartRun(mProject, ATests, ABuildFirst and TAtlasSettings.Current.TestsBuildFirst, ASilent);
+    mTarget := TargetOf(mProject, ATests);
+    mTarget.Silent := ASilent;
+    StartRun(mTarget, ABuildFirst and TAtlasSettings.Current.TestsBuildFirst);
     Result := True;
   end;
 end;

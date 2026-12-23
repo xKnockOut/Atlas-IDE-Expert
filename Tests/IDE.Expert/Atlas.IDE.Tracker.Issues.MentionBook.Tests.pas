@@ -97,7 +97,7 @@ begin
     Mention('#3', cUnit, 'TKasse.Buchen', TAtlasMentionKind.Permalink),
     Mention('#3', cUnit, '', TAtlasMentionKind.Permalink),
     Mention('#2', cUnit, '', TAtlasMentionKind.FileLine),
-    Mention('#1', 'Shop.Lager', '', TAtlasMentionKind.UnitName)], nil);
+    Mention('#1', 'Shop.Lager', '', TAtlasMentionKind.UnitName)], nil, 0);
 end;
 
 procedure TAtlasMentionBookTests.TearDown;
@@ -211,7 +211,7 @@ begin
     mIndex.AddUnit('Shop.Lager', '');
     FBook := TAtlasMentionBook.Create([TAtlasIssueText.Create('#1', 'Lager', '')], [
       Mention('#1', cUnit, '', TAtlasMentionKind.UnitName),
-      Mention('#1', 'Shop.Lager', '', TAtlasMentionKind.UnitName)], mIndex);
+      Mention('#1', 'Shop.Lager', '', TAtlasMentionKind.UnitName)], mIndex, 0);
   finally
     mIndex.Free;
   end;

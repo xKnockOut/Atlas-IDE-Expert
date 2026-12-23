@@ -52,7 +52,8 @@ type
       const AKnown: TArray<string>); static;
     /// <summary>Ordner mit .git oberhalb von AFolder (AFolder eingeschlossen); '' ohne.</summary>
     class function GitRootOf(const AFolder: string): string; static;
-    /// <summary>origin der Arbeitskopie AFolder (mit .git); AWorktree: .git ist eine Datei.</summary>
+    /// <summary>origin der Arbeitskopie AFolder (mit .git); AWorktree: .git ist eine Datei. '' auch, wenn .git/config
+    /// gerade nicht lesbar ist.</summary>
     class function OriginOf(const AFolder: string; out AWorktree: Boolean): string; static;
     /// <summary>URL von origin der Git-Arbeitskopie, in der AFolder liegt (#2138); '' ohne. Liest nur .git/config.
     /// </summary>
@@ -66,6 +67,7 @@ uses
   System.IOUtils,
   System.RegularExpressions,
   Atlas.Text.ProjectMatching,
+  Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tracker.Issues.Projects;
 
 const
@@ -301,6 +303,24 @@ begin
   Result := '';
 end;
 
+/// <summary>Text der Datei AFileName aus .git, auch mit Umlauten in ANSI; '', wenn sie gesperrt oder fort ist. Die
+/// Kachel „Testergebnisse“ liest sie alle paar Sekunden: Eine Ausnahme schaltete den ganzen Tracker ab.</summary>
+function ReadGitText(const AFileName: string): string;
+begin
+  try
+    Result := TAtlasTextFile.LoadText(AFileName);
+  except
+    on E: Exception do
+    begin
+      if not TAtlasTextFile.IsReadError(E) then
+      begin
+        raise;
+      end;
+      Result := '';
+    end;
+  end;
+end;
+
 class function TAtlasTrackerPathSuggestions.OriginOf(const AFolder: string; out AWorktree: Boolean): string;
 var
   mEntry, mGitDir, mConfig: string;
@@ -311,13 +331,12 @@ begin
   mGitDir := mEntry;
   if AWorktree then
   begin
-    mGitDir := CommonGitDir(WorktreeGitDir(AFolder,
-      TFile.ReadAllText(mEntry, TEncoding.UTF8)));
+    mGitDir := CommonGitDir(WorktreeGitDir(AFolder, ReadGitText(mEntry)));
   end;
   mConfig := TPath.Combine(mGitDir, cGitConfig);
   if (mGitDir <> '') and FileExists(mConfig) then
   begin
-    Result := OriginUrl(TFile.ReadAllText(mConfig, TEncoding.UTF8));
+    Result := OriginUrl(ReadGitText(mConfig));
   end;
 end;
 

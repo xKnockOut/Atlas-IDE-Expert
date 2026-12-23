@@ -28,6 +28,10 @@ type
     procedure KeepsHeightAndOrder;
     [Test]
     procedure NarrowBarDropsInsteadOfWrapping;
+    /// <summary>Das Auge von „Nur neu“ (#2374) macht das Feld breiter, statt den letzten Zähler hinauszuschieben.
+    /// </summary>
+    [Test]
+    procedure EyeOfNewCodeWidensTheFindings;
     [Test]
     procedure ClicksReachTheirEvents;
     [Test]
@@ -146,6 +150,24 @@ begin
   Assert.IsTrue(FBar.PartRect(TAtlasStatusBarPart.Findings).IsEmpty, 'Probleme aus');
   Assert.IsTrue(FBar.PartRect(TAtlasStatusBarPart.LiveCheck).IsEmpty, 'nicht gewählt');
   Assert.IsFalse(FBar.PartRect(TAtlasStatusBarPart.Status).IsEmpty);
+end;
+
+procedure TAtlasEditorStatusBarTests.EyeOfNewCodeWidensTheFindings;
+var
+  mView: TAtlasStatusBarView;
+  mErrorWidth, mNext: Integer;
+begin
+  mView := Sample;
+  FBar.SetView(mView);
+  mErrorWidth := FBar.KindRect(TAtlasFindingKind.Error).Width;
+  mNext := FBar.PartRect(TAtlasStatusBarPart.LiveCheck).Left;
+  mView.FindingsNewOnly := True;
+  FBar.SetView(mView);
+  Assert.IsTrue(FBar.KindRect(TAtlasFindingKind.Error).Width > mErrorWidth, 'Auge vor dem ersten Zähler');
+  Assert.IsTrue(FBar.KindRect(TAtlasFindingKind.Info).Right <= FBar.PartRect(TAtlasStatusBarPart.Findings).Right,
+    'letzter Zähler im Feld');
+  Assert.AreEqual(mNext + FBar.KindRect(TAtlasFindingKind.Error).Width - mErrorWidth,
+    Integer(FBar.PartRect(TAtlasStatusBarPart.LiveCheck).Left), 'nächstes Element rückt nach');
 end;
 
 type

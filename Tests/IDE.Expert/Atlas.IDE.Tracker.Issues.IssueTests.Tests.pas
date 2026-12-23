@@ -116,7 +116,7 @@ type
     /// <summary>Fälschung, die in ATests notiert.</summary>
     constructor Create(ATests: TAtlasIdeIssueTestsTests);
     /// <inheritdoc/>
-    function ChecklistView: IAtlasIssueChecklistView; override;
+    function Parts: TAtlasIssueViewParts; override;
     /// <inheritdoc/>
     procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
     /// <inheritdoc/>
@@ -203,9 +203,10 @@ begin
   FTests := ATests;
 end;
 
-function TFakeView.ChecklistView: IAtlasIssueChecklistView;
+function TFakeView.Parts: TAtlasIssueViewParts;
 begin
-  Result := Self;
+  Result := Default(TAtlasIssueViewParts);
+  Result.Checklist := Self;
 end;
 
 procedure TFakeView.ShowTests(const AShown: TAtlasChecklistTestsShown);

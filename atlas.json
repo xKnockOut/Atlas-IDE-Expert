@@ -72,7 +72,6 @@
         {"unit": "Atlas.Windows.Http.Adapters.Listener", "reason": "HTTP-Listener des Betriebssystems; den Zusammenbau je Plattform testet Shell.Composition.Platform.Tests"},
         {"unit": "Atlas.Plugin.Results.CallDiagramTemplate", "reason": "erzeugt; Update-ArchitectureMap.ps1 prüft sie gegen Aufrufdiagramm.html"},
         {"unit": "Atlas.Plugin.Updates.Providers.HttpSource", "reason": "HTTP-Zugriff; die Auswertung testet Atlas.Plugin.Updates.Check"},
-        {"unit": "Atlas.IDE.Tracker.Issues.Providers.CiHttp", "reason": "HTTP-Zugriff; die Anbieter testen Atlas.Core.Ci.Providers.*"},
         {"unit": "Atlas.Plugin.Credentials.Providers.Windows", "reason": "Anmeldeinformationsverwaltung von Windows"},
         {"unit": "Atlas.IDE.Assistants.Ai.Providers.Http", "reason": "HTTP-Zugriff; die Anbieter testen Atlas.Core.AiProviders.*"},
         {"unit": "Atlas.IDE.Build.Tasks.Providers.Process", "reason": "Prozessstart mit Pipe und Job-Objekt; die Befehlszeile testet Atlas.IDE.Build.Tasks.Commands"},

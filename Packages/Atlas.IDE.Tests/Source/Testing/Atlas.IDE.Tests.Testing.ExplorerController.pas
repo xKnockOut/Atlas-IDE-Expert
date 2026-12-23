@@ -649,7 +649,7 @@ begin
   begin
     mRun := Default(TProjectRun);
   end;
-  mRun.Cases := TAtlasTestRun.Merged(mRun.Cases, ARun.Cases);
+  mRun.Cases := TAtlasTestRun.MergedKnown(mRun.Cases, ARun.Cases, FTests.Report.Cases);
   mRun.At := Now;
   mRun.DurationMs := ARun.DurationMs;
   FResults.AddOrSetValue(mKey, mRun);

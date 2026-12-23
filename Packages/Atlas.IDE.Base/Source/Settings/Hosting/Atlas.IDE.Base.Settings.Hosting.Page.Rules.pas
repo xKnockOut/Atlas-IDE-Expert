@@ -62,6 +62,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Problems.IdeErrors,
   Atlas.Plugin.Settings.ProblemsTypingHold,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.Vcl.Problems.ScopeBox;
@@ -153,6 +154,9 @@ begin
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowCompiler)));
   BindCheck('ProblemsWindowFollowCursor',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowFollowCursor)));
+  // „Nur neuer Code“ (#2374): derselbe Wert wie der Schalter „Nur neu“ im Fenster.
+  BindCheck('ProblemsNewCode',
+    AddCheck(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SettingsProblemsNewCode)));
   // Offene Units zuerst (#1108); der Hauptschalter sperrt die beiden Zeilen darunter (x-parent).
   BindCheck('ProblemsWindowOpenFirst',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowOpenFirst)));

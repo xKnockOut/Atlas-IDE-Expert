@@ -394,8 +394,9 @@ begin
   for mIndex := 0 to High(AEntries) do
   begin
     mEntry := AEntries[mIndex];
+    // Nacheinander teilen: cUsPerMs * Calls liefe bei sehr vielen Aufrufen in 32 Bit über.
     Result[mIndex].Cells := TArray<string>.Create(mEntry.Name, IntToStr(mEntry.Calls),
-      TAtlasPluginRows.Ms(mEntry.TotalUs / cUsPerMs), TAtlasPluginRows.Ms(mEntry.TotalUs / (cUsPerMs * mEntry.Calls)),
+      TAtlasPluginRows.Ms(mEntry.TotalUs / cUsPerMs), TAtlasPluginRows.Ms(mEntry.TotalUs / cUsPerMs / mEntry.Calls),
       TAtlasPluginRows.Ms(mEntry.MaxUs / cUsPerMs));
     Result[mIndex].Marks := Plain(Length(cEntryColumnIds));
     Result[mIndex].Marks[cEntryMaxColumn] := Mark(mEntry.MaxUs / cUsPerMs, Integer(ASlowUs div cUsPerMs));

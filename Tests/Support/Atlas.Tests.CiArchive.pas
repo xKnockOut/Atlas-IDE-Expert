@@ -22,6 +22,8 @@ type
   public
     /// <summary>Archiv mit den Dateien ANames und ihren Inhalten ATexts (UTF-8, gleich viele).</summary>
     class function Zip(const ANames, ATexts: array of string): TBytes; static;
+    /// <summary>Wie Zip mit den Inhalten ABytes, so wie sie sind.</summary>
+    class function ZipBytes(const ANames: array of string; const ABytes: array of TBytes): TBytes; static;
   end;
 
 implementation
@@ -31,6 +33,20 @@ uses
   System.Zip;
 
 class function TTestCiArchive.Zip(const ANames, ATexts: array of string): TBytes;
+var
+  mBytes: TArray<TBytes>;
+  mIndex: Integer;
+begin
+  mBytes := nil;
+  SetLength(mBytes, Length(ATexts));
+  for mIndex := 0 to High(ATexts) do
+  begin
+    mBytes[mIndex] := TEncoding.UTF8.GetBytes(ATexts[mIndex]);
+  end;
+  Result := ZipBytes(ANames, mBytes);
+end;
+
+class function TTestCiArchive.ZipBytes(const ANames: array of string; const ABytes: array of TBytes): TBytes;
 var
   mZip: TZipFile;
   mStream: TBytesStream;
@@ -43,7 +59,7 @@ begin
       mZip.Open(mStream, zmWrite);
       for mIndex := 0 to High(ANames) do
       begin
-        mZip.Add(TEncoding.UTF8.GetBytes(ATexts[mIndex]), ANames[mIndex]);
+        mZip.Add(ABytes[mIndex], ANames[mIndex]);
       end;
       mZip.Close;
     finally

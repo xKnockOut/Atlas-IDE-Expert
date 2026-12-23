@@ -59,6 +59,7 @@ uses
   Vcl.Controls,
   Atlas.IDE.Base.Settings.Hosting.Bindings,
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
+  Atlas.Plugin.Localization.FoundationTexts,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.Plugin.Updates.Strings,
@@ -156,6 +157,9 @@ begin
   FPage.AddTitleText(TAtlasStrings.Text(TAtlasTextId.QuickOpenTitle));
   BindCheck('QuickOpen', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsQuickOpen)));
   BindCheck('QuickOpenLibrary', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsQuickOpenLibrary)));
+  // Suche nach Signatur mit fn( (#2610).
+  BindCheck('QuickOpenSignatures',
+    AddCheck(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SettingsQuickOpenSignatures)));
   BindKey('QuickOpenKey', AddKey(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsQuickOpenKey)));
 end;
 

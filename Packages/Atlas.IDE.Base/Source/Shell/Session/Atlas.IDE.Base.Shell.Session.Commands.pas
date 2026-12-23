@@ -51,6 +51,10 @@ type
     /// Fehler, Abbruch oder Zeitlimit). Startet keinen Server.</summary>
     procedure RunServerRequestAsync(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
       const ACancelled: TFunc<Boolean>; const ADone: TProc<TJSONValue>);
+    /// <summary>Wie RunServerRequestAsync, mit dem Grund: ADone bekommt die Antwort als JSON ('' ohne) und die
+    /// Meldung, mit der der Server die Anfrage ablehnt ('' sonst).</summary>
+    procedure AskServerAsync(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
+      const ACancelled: TFunc<Boolean>; const ADone: TProc<string, string>);
     /// <summary>atlas.server.status im Hintergrund, nur bei laufender Sitzung und ohne laufende
     /// Abfrage; ADone bekommt das JSON ('' bei Fehler) im Hintergrund-Thread. False = nicht gestartet.</summary>
     function QueryStatusAsync(const ADone: TProc<string>): Boolean;
@@ -70,6 +74,7 @@ implementation
 
 uses
   System.SyncObjs,
+  Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread;
@@ -307,6 +312,47 @@ begin
     begin
       Result := ASession.RunRequest(mMethod, mParams, mTimeout, mCancelled);
     end, ADone);
+end;
+
+procedure TAtlasCodeInsightCommands.AskServerAsync(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
+  const ACancelled: TFunc<Boolean>; const ADone: TProc<string, string>);
+var
+  mMethod, mParams, mReason: string;
+  mTimeout: Cardinal;
+  mCancelled: TFunc<Boolean>;
+  mDone: TProc<string, string>;
+begin
+  mMethod := AMethod;
+  mParams := AParamsJson;
+  mTimeout := ATimeoutMs;
+  mCancelled := ACancelled;
+  mDone := ADone;
+  // Der Hintergrund-Thread setzt mReason, bevor er die Antwort in den Hauptthread einreiht.
+  mReason := '';
+  RunInBackground(RunningSession,
+    function(ASession: TLspSession): TJSONValue
+    begin
+      try
+        Result := ASession.RunRequest(mMethod, mParams, mTimeout, mCancelled);
+      except
+        on E: ELspRefusedError do
+        begin
+          mReason := E.Message;
+          Result := nil;
+        end;
+      end;
+    end,
+    procedure(AValue: TJSONValue)
+    begin
+      if AValue = nil then
+      begin
+        mDone('', mReason);
+      end
+      else
+      begin
+        mDone(AValue.ToJSON([]), '');
+      end;
+    end);
 end;
 
 function TAtlasCodeInsightCommands.QueryStatusAsync(const ADone: TProc<string>): Boolean;

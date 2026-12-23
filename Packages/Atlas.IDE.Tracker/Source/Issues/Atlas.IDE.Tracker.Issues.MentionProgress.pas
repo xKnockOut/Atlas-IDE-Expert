@@ -6,7 +6,9 @@
 /// - Fetch: offene Issues beim Tracker holen, wenn der Stand älter als eine Stunde
 ///   ist, Kommentare fehlen oder Expire sie verlangt („Jetzt abfragen“). Nach einem
 ///   Fehler bleibt der alte Stand, der nächste Versuch wartet cRetryMinutes; die
-///   Zuordnung läuft mit dem alten Stand weiter.
+///   Zuordnung läuft mit dem alten Stand weiter. Ein Stand von der Platte wird
+///   vorher einmal zugeordnet, auch wenn er alt ist: Bis tausend Issues geholt
+///   sind, vergehen Minuten, so lange stünde sonst nichts da.
 /// - Names: Namen vom Server zuordnen lassen, nach jedem neuen Stand und für jedes
 ///   andere aktive Projekt. War sein Index noch nicht fertig oder läuft er nicht,
 ///   nach cNamesRetrySeconds noch einmal, danach in doppelten Abständen bis zu
@@ -61,6 +63,10 @@ type
     NamesKnown: Boolean;
     /// <summary>Unvollständige Antworten hintereinander für NamesProject.</summary>
     NamesTries: Integer;
+  private
+    /// <summary>Es gibt einen Stand, zu dem noch nie Namen gefragt wurden.</summary>
+    function StoredUnseen: Boolean;
+  public
     /// <summary>Anfang: noch nichts gelesen.</summary>
     class function Start: TAtlasMentionProgress; static;
     /// <summary>Was jetzt zu tun ist; AProject ist das aktive Projekt, AComments: Kommentare durchsuchen.</summary>
@@ -104,6 +110,10 @@ begin
   begin
     Result := TAtlasMentionStep.Load;
   end
+  else if StoredUnseen then
+  begin
+    Result := TAtlasMentionStep.Names;
+  end
   else if (Wanted or Issues.Due(ANowUtc, AComments)) and (ANowUtc >= FetchAfter) then
   begin
     Result := TAtlasMentionStep.Fetch;
@@ -113,6 +123,11 @@ begin
   begin
     Result := TAtlasMentionStep.Names;
   end;
+end;
+
+function TAtlasMentionProgress.StoredUnseen: Boolean;
+begin
+  Result := (Issues.Fetched > 0) and not NamesKnown and (NamesProject = '') and (NamesTries = 0);
 end;
 
 function TAtlasMentionProgress.Expects(const AProject: string): Boolean;

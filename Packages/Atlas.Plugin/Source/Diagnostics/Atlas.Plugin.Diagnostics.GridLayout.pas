@@ -1,5 +1,5 @@
 ﻿/// <summary>Rechnung zu den gezeichneten Tabellen des Diagnosefensters, ohne VCL: Spaltenkanten, Zeilenwahl mit der
-/// Tastatur, Bildlauf und Zeilen der Reiterleiste.</summary>
+/// Tastatur, Bildlauf auch mit dem Mausrad und Zeilen der Reiterleiste.</summary>
 /// <remarks>
 /// Eine Tabelle hat eine Restspalte, die übrigen haben feste Breiten. Reicht die Breite nicht, werden die festen
 /// anteilig schmaler; ihre Texte enden dann mit „…“. Vorher behielten sie ihre Breite und ragten in der Startgröße des
@@ -20,6 +20,9 @@ type
 
   /// <summary>Rechnung der gezeichneten Tabellen: Spaltenkanten, Zeilenwahl und Bildlauf.</summary>
   TAtlasGridLayout = record
+  public const
+    /// <summary>WHEEL_DELTA: eine Raste des Mausrads.</summary>
+    cWheelDelta = 120;
   public
     /// <summary>Linke und rechte Kante je Spalte in der Breite AWidth. AFill nimmt den Rest, mindestens AFillMin
     /// (AWidths[AFill] wird nicht gelesen, ein unbekannter Index gilt als 0); reicht die Breite dafür nicht, werden
@@ -43,6 +46,10 @@ type
     /// <summary>Bildlauf, bei dem die Zeile ARow in der Höhe AHeight ganz zu sehen ist; APosition, wenn sie es schon
     /// ist. Die erste Zeile zeigt auch die Kopfzeile.</summary>
     class function ScrollTo(ARow, ARowHeight, APosition, AHeight: Integer): Integer; static;
+    /// <summary>Pixel, um die das Mausrad den Bildlauf ändert (positiv = nach unten): ADelta wie WM_MOUSEWHEEL, ALines
+    /// Zeilen der Höhe ALineHeight je Raste, kleiner 0 (WHEEL_PAGESCROLL) eine Seite der Höhe APage. ARest sammelt
+    /// die kleinen Schritte eines Touchpads und beginnt in der anderen Richtung neu.</summary>
+    class function WheelPixels(var ARest: Integer; ADelta, ALines, ALineHeight, APage: Integer): Integer; static;
     /// <summary>Erste (X) und letzte (Y) von ACount Zeilen, die zwischen ATop und ABottom liegen.</summary>
     class function RowsIn(ATop, ABottom, ARowHeight, ACount: Integer): TPoint; static;
   end;
@@ -199,6 +206,24 @@ begin
   begin
     Result := mTop;
   end;
+end;
+
+class function TAtlasGridLayout.WheelPixels(var ARest: Integer; ADelta, ALines, ALineHeight, APage: Integer): Integer;
+var
+  mNotch: Integer;
+begin
+  mNotch := ALines * ALineHeight;
+  if ALines < 0 then
+  begin
+    mNotch := APage;
+  end;
+  if (ARest < 0) <> (ADelta < 0) then
+  begin
+    ARest := 0;
+  end;
+  Inc(ARest, ADelta * mNotch);
+  Result := -(ARest div cWheelDelta);
+  ARest := ARest mod cWheelDelta;
 end;
 
 class function TAtlasGridLayout.RowsIn(ATop, ABottom, ARowHeight, ACount: Integer): TPoint;

@@ -165,10 +165,37 @@ begin
     end);
 end;
 
+/// <summary>Feldleiste (#2434) und Reiter „Verlauf“ (#2451) des Fensters „Atlas-Issue“: Texte der Ansicht und Meldungen
+/// der Logik.</summary>
+function FieldAndHistoryTables: TArray<TAtlasTextTable>;
+begin
+  SetLength(Result, 4);
+  Result[0] := TextTable('FieldsBar', Ord(High(TAtlasFieldsBarTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasFieldsBarStrings.Text(TAtlasFieldsBarTextId(AIndex));
+    end);
+  Result[1] := TextTable('IssueHistory', Ord(High(TAtlasIssueHistoryTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasIssueHistoryStrings.Text(TAtlasIssueHistoryTextId(AIndex));
+    end);
+  Result[2] := TextTable('IssueFieldMessages', Ord(High(TAtlasIssueFieldMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId(AIndex));
+    end);
+  Result[3] := TextTable('IssueHistoryMessages', Ord(High(TAtlasIssueHistoryMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasIssueHistoryMessages.Text(TAtlasIssueHistoryMessageId(AIndex));
+    end);
+end;
+
 /// <summary>Die Texttabellen aller Features des Moduls.</summary>
 function Tables: TArray<TAtlasTextTable>;
 begin
-  Result := IssueTables + MoreTables + MessageTables;
+  Result := IssueTables + MoreTables + MessageTables + FieldAndHistoryTables;
 end;
 
 /// <summary>Je Tabelle der Fenster ein Text mit Platzhaltern, über Fmt gefüllt, mit „|“ verbunden.</summary>

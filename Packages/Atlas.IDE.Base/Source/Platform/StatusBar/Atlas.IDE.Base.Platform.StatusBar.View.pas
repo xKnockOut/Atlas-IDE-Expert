@@ -5,7 +5,8 @@
 ///   Zusatzfeldern der Module (z. B. „interface-Änderung“ der Unit-Beziehungen), die dann nicht in der Statuszeile
 ///   stehen.
 /// - Zähler der Befunde der Unit aus dem Speicher der Probleme; mit „Nur neu“ (#2374) nur die Befunde in geänderten
-///   Zeilen, erkennbar am Augensymbol vor den Zählern.
+///   Zeilen, erkennbar am Augensymbol vor den Zählern. Solange die geänderten Zeilen nicht ermittelt sind, zählen
+///   alle, ohne Auge; der Tooltip nennt den Grund. Sonst sähe eine Unit mit Befunden sauber aus.
 /// - Live-Prüfung: Stand, Ruhe beim Debuggen (#1241), Lauf der Projektprüfung des Servers (#1247) oder bei
 ///   älteren Servern Fortschritt aus den Befunden (#1232).
 /// - Methode am Cursor aus der Gliederung mit Zeilen und CC aus atlas.server.metrics.
@@ -17,6 +18,7 @@ interface
 uses
   ToolsAPI,
   Atlas.Plugin.Metrics.Values,
+  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.StatusBar.Content,
   Atlas.IDE.Base.Platform.StatusBar.Bar,
@@ -36,6 +38,9 @@ type
   public
     /// <summary>Probleme an (wie Wellenlinien und „Atlas-Prüfung“)?</summary>
     class function ProblemsOn(const ASettings: TAtlasPluginSettings): Boolean; static;
+    /// <summary>Befunde von AFileName, die Zähler und Klick auf einen Zähler meinen: mit „Nur neu“ die in geänderten
+    /// Zeilen, sonst und ohne ermittelte Zeilen alle.</summary>
+    class function FindingsOf(const AFileName: string): TArray<TAtlasProblem>; static;
     /// <summary>Caret der Ansicht als 0-basierte Zeile und Zeichenindex; False ohne Ansicht.</summary>
     class function CaretOf(const AView: IOTAEditView; out ALine, ACharacter: Integer): Boolean; static;
     /// <summary>Status und Plakette aus AField; ohne Feld nur „Atlas“.</summary>
@@ -55,7 +60,6 @@ uses
   Atlas.Plugin.Settings.StatusBarItems,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
-  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Platform.StatusBar.Texts,
@@ -64,7 +68,6 @@ uses
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Service,
-  Atlas.Plugin.Problems.NewCode,
   Atlas.IDE.Base.Platform.Problems.NewCodeCache,
   Atlas.IDE.Base.Platform.Problems.NewCodeIde,
   Atlas.IDE.Base.Platform.Status.ServerWindow;
@@ -94,26 +97,25 @@ end;
 procedure FindingsInto(var AView: TAtlasStatusBarView; const AFileName: string;
   const ASettings: TAtlasPluginSettings);
 var
-  mProblems: TArray<TAtlasProblem>;
-  mNewCode: IAtlasNewCodeLines;
+  mNotice: string;
 begin
   AView.FindingsShown := True;
-  mProblems := nil;
-  if AFileName <> '' then
-  begin
-    mProblems := TAtlasProblemsController.Current.ForFile(AFileName);
-  end;
-  // Nur neu (#2374): wie im Fenster nur Befunde in geänderten Zeilen.
-  mNewCode := TAtlasIdeNewCode.Lines;
-  mProblems := TAtlasNewCodeCache.NewOnly(AFileName, mProblems, mNewCode);
-  AView.FindingsNewOnly := mNewCode <> nil;
-  AView.Counts := TAtlasStatusBarContent.CountsOf(mProblems, ASettings.ProblemsWindowCompiler);
+  AView.FindingsNewOnly := TAtlasIdeNewCode.AnsweredLines <> nil;
+  AView.Counts := TAtlasStatusBarContent.CountsOf(TAtlasStatusBarViews.FindingsOf(AFileName),
+    ASettings.ProblemsWindowCompiler);
   AView.FindingsHint := TAtlasStatusBarStrings.Fmt(TAtlasStatusBarTextId.StatusBarFindingsHint,
     [AView.Counts[TAtlasFindingKind.Error], AView.Counts[TAtlasFindingKind.Warning],
     AView.Counts[TAtlasFindingKind.Info]]);
   if AView.FindingsNewOnly then
   begin
     AView.FindingsHint := TAtlasStatusBarStrings.Text(TAtlasStatusBarTextId.StatusBarNewCodeHint) +
+      AView.FindingsHint;
+    Exit;
+  end;
+  mNotice := TAtlasIdeNewCode.Notice;
+  if mNotice <> '' then
+  begin
+    AView.FindingsHint := TAtlasStatusBarStrings.Fmt(TAtlasStatusBarTextId.StatusBarNewCodeUnknown, [mNotice]) +
       AView.FindingsHint;
   end;
 end;
@@ -270,6 +272,16 @@ class function TAtlasStatusBarViews.ProblemsOn(const ASettings: TAtlasPluginSett
 begin
   Result := ASettings.Enabled and ASettings.Problems and (TAtlasProblemsController.Current <> nil) and
     not TAtlasGuard.Disabled(TAtlasFeature.Problems);
+end;
+
+class function TAtlasStatusBarViews.FindingsOf(const AFileName: string): TArray<TAtlasProblem>;
+begin
+  Result := nil;
+  if AFileName <> '' then
+  begin
+    Result := TAtlasNewCodeCache.NewOnly(AFileName, TAtlasProblemsController.Current.ForFile(AFileName),
+      TAtlasIdeNewCode.AnsweredLines);
+  end;
 end;
 
 class function TAtlasStatusBarViews.CaretOf(const AView: IOTAEditView; out ALine, ACharacter: Integer): Boolean;

@@ -231,12 +231,13 @@ const
   cRequestTimeoutMs = 60000;
 begin
   Result :=
-    function(const AMethod, AParamsJson: string; const ADone: TProc<string>): Boolean
+    function(const AMethod, AParamsJson: string; const ACancelled: TFunc<Boolean>;
+      const ADone: TProc<string, string>): Boolean
     begin
       Result := (Manager <> nil) and (Manager.RunningSession <> nil);
       if Result then
       begin
-        Manager.RunServerRequestAsync(AMethod, AParamsJson, cRequestTimeoutMs, nil, AnswerText(ADone));
+        Manager.AskServerAsync(AMethod, AParamsJson, cRequestTimeoutMs, ACancelled, ADone);
       end;
     end;
 end;

@@ -332,18 +332,16 @@ uses
   System.StrUtils,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.CommitSplit,
+  Atlas.VersionControl.Repository.Detection,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.GitParser;
 
 const
-  /// <summary>Größte Datei unter .git, die ReadSmallFile liest (HEAD, Refs, Verweis auf den gitdir).</summary>
-  cSmallFileLimit = 4096;
   /// <summary>Kürzester abgekürzter Hash (core.abbrev) und Länge eines SHA-256-Hashs.</summary>
   cShortHashLength = 7;
   cLongHashLength = 64;
-  /// <summary>Anfang von .git/HEAD auf einem Branch und einer Datei .git in Worktrees und Submodulen.</summary>
+  /// <summary>Anfang von .git/HEAD auf einem Branch.</summary>
   cHeadRef = 'ref: ';
-  cGitDirLink = 'gitdir:';
   /// <summary>Aktueller Commit.</summary>
   cHead = 'HEAD';
   /// <summary>Volle Namen: lokale Branches, Remote-Branches und die von origin.</summary>
@@ -352,41 +350,6 @@ const
   cOriginRefs = 'refs/remotes/origin/';
   /// <summary>Trennt Hash und Ref in der Antwort; in Ref-Namen nicht erlaubt.</summary>
   cRefSeparator = ':';
-
-function ReadSmallFile(const AFileName: string): string;
-var
-  mStream: TFileStream;
-  mBytes: TBytes;
-begin
-  Result := '';
-  if not FileExists(AFileName) then
-  begin
-    Exit;
-  end;
-  try
-    mStream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
-    try
-      if mStream.Size > cSmallFileLimit then
-      begin
-        Exit;
-      end;
-      SetLength(mBytes, mStream.Size);
-      if Length(mBytes) > 0 then
-      begin
-        mStream.ReadBuffer(mBytes[0], Length(mBytes));
-      end;
-    finally
-      mStream.Free;
-    end;
-    Result := Trim(VcsUtf8(mBytes));
-  except
-    // Gerade von git geschrieben oder gesperrt: dann eben ohne.
-    on EStreamError do
-      Result := '';
-    on EOSError do
-      Result := '';
-  end;
-end;
 
 function Stamp(const AFileName: string): string;
 var
@@ -823,16 +786,16 @@ begin
     Exit('');
   end;
   mDir := IncludeTrailingPathDelimiter(mDir);
-  mHeadText := ReadSmallFile(mDir + 'HEAD');
+  mHeadText := VcsSmallFile(mDir + 'HEAD');
   Result := mHeadText + '|' + Stamp(mDir + 'HEAD');
   if mHeadText.StartsWith(cHeadRef) then
   begin
     mRef := Trim(Copy(mHeadText, Length(cHeadRef) + 1, MaxInt));
-    Result := Result + '|' + ReadSmallFile(mDir + StringReplace(mRef, '/', PathDelim, [rfReplaceAll]));
+    Result := Result + '|' + VcsSmallFile(mDir + StringReplace(mRef, '/', PathDelim, [rfReplaceAll]));
     // Worktrees: Branches liegen im gemeinsamen Ordner (commondir).
     if FileExists(mDir + 'commondir') then
     begin
-      Result := Result + '|' + ReadSmallFile(VcsFullPath(mDir, ReadSmallFile(mDir + 'commondir')) + PathDelim +
+      Result := Result + '|' + VcsSmallFile(VcsFullPath(mDir, VcsSmallFile(mDir + 'commondir')) + PathDelim +
         StringReplace(mRef, '/', PathDelim, [rfReplaceAll]));
     end;
   end;
@@ -1056,19 +1019,6 @@ begin
   end;
 end;
 
-/// <summary>APath vollständig: absolut (Laufwerk, "/" oder UNC) unverändert, sonst relativ zu ARoot.</summary>
-function AbsoluteGitPath(const ARoot, APath: string): string;
-begin
-  if (Pos(':', APath) = 2) or (Copy(APath, 1, 1) = '/') or (Copy(APath, 1, 2) = '\\') then
-  begin
-    Result := VcsNormalizeDir(APath);
-  end
-  else
-  begin
-    Result := VcsFullPath(ARoot, APath);
-  end;
-end;
-
 function TAtlasGitVersionControl.SwitchBranch(const AName: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
@@ -1105,8 +1055,8 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  AHooks := AbsoluteGitPath(FRoot, Trim(mLines[0]));
-  AGitDir := AbsoluteGitPath(FRoot, Trim(mLines[1]));
+  AHooks := VcsAbsolutePath(FRoot, Trim(mLines[0]));
+  AGitDir := VcsAbsolutePath(FRoot, Trim(mLines[1]));
 end;
 
 { IAtlasVcsHistory (#1269) }
@@ -1384,31 +1334,8 @@ begin
 end;
 
 class function TAtlasGitVersionControl.GitDir(const ARoot: string): string;
-var
-  mDotGit, mContent: string;
 begin
-  mDotGit := IncludeTrailingPathDelimiter(VcsNormalizeDir(ARoot)) + '.git';
-  if DirectoryExists(mDotGit) then
-  begin
-    Exit(mDotGit);
-  end;
-  Result := '';
-  if not FileExists(mDotGit) then
-  begin
-    Exit;
-  end;
-  mContent := ReadSmallFile(mDotGit);
-  if not mContent.StartsWith(cGitDirLink) then
-  begin
-    Exit;
-  end;
-  mContent := Trim(Copy(mContent, Length(cGitDirLink) + 1, MaxInt));
-  if mContent = '' then
-  begin
-    Exit;
-  end;
-  // Relativ zum Ordner der Datei .git, sonst absolut.
-  Result := AbsoluteGitPath(ARoot, mContent);
+  Result := TAtlasVcsDetection.GitDir(ARoot);
 end;
 
 { TAtlasGitComparisonPart (#898, #2583) }

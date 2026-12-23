@@ -176,6 +176,7 @@ begin
   mRules := TAtlasIssueViewRules.Create;
   mReport := Default(TAtlasChecklistTestsReport);
   SetLength(mReport.Items, 1);
+  mReport.Items[0].Item.Text := 'eins';
   SetLength(mReport.Items[0].Tests, 1);
   mReport.Items[0].Tests[0].Name := 'Lauf.Tests.TLauf.Grenze';
   mReport.Items[0].Tests[0].State := TAtlasLinkedTestState.Passed;

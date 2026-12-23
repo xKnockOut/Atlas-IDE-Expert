@@ -20,7 +20,9 @@ type
     StatusBarProjectProgress, StatusBarPausedDebugger, StatusBarProjectDone, StatusBarProjectPaused,
     StatusBarStatusServer, StatusBarManual, StatusBarLiveManualHint, StatusBarCheckFileClick,
     // Nur neuer Code (#2374): Die Zähler zählen nur Befunde in geänderten Zeilen.
-    StatusBarNewCodeHint);
+    StatusBarNewCodeHint,
+    // „Nur neu“ ohne ermittelte Zeilen: Die Zähler zählen alle Befunde und nennen den Grund.
+    StatusBarNewCodeUnknown);
 
   TAtlasStatusBarStrings = class
   public
@@ -74,7 +76,8 @@ const
      'manuell',
      'Prüft nur auf Anforderung (problems.update manual).',
      'Klick: Datei jetzt prüfen',
-     '◉ Nur neuer Code: gezählt sind nur Befunde in geänderten Zeilen. '),
+     '◉ Nur neuer Code: gezählt sind nur Befunde in geänderten Zeilen. ',
+     'Nur neuer Code: %s; gezählt sind alle Befunde. '),
     ('Customize bar …',
      'Server status',
      'Findings in this unit',
@@ -111,7 +114,8 @@ const
      'manual',
      'Checks only on request (problems.update manual).',
      'Click: check this file now',
-     '◉ New code only: only findings in changed lines are counted. '));
+     '◉ New code only: only findings in changed lines are counted. ',
+     'New code only: %s; all findings are counted. '));
 
 { TAtlasStatusBarStrings }
 

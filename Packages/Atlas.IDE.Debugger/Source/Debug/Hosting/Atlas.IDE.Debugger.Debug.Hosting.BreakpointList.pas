@@ -50,6 +50,7 @@ uses
   System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
+  Atlas.Text.AppData,
   Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
@@ -76,7 +77,6 @@ uses
 const
   cRefreshMs = 150;
   cAtlasFolder = 'Atlas';
-  cLocalAppData = 'LOCALAPPDATA';
 
 type
   /// <summary>Gelöschter Haltepunkt für „Rückgängig“.</summary>
@@ -115,7 +115,7 @@ var
 
 function TagFolder: string;
 begin
-  Result := TPath.Combine(GetEnvironmentVariable(cLocalAppData), cAtlasFolder);
+  Result := TPath.Combine(TAppData.Local, cAtlasFolder);
 end;
 
 function TagsOf(const AProject, AFileName: string; ALine: Integer): TArray<string>;

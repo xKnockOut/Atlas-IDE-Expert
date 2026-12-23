@@ -1,0 +1,5 @@
+[
+  {"id": "0-1", "shortName": "ATL", "name": "Atlas", "archived": false},
+  {"id": "0-3", "shortName": "ALT", "name": "Altes Projekt", "archived": true},
+  {"id": "0-2", "shortName": "BER", "name": "BER", "archived": false}
+]

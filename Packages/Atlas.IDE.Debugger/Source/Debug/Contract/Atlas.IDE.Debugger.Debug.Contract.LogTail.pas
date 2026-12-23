@@ -11,15 +11,16 @@ uses
   System.Classes;
 
 type
-  /// <summary>Öffnet AFileName zum Lesen; nil, wenn die Datei fehlt oder gesperrt ist. Den Stream gibt der Aufrufer
-  /// frei.</summary>
-  TAtlasLogOpen = reference to function(const AFileName: string): TStream;
+  /// <summary>Öffnet AFileName zum Lesen; nil, wenn die Datei fehlt oder sich gerade nicht öffnen lässt (gesperrt,
+  /// Netzlaufwerk nicht erreichbar). AMissing: Es gibt sie sicher nicht. Den Stream gibt der Aufrufer frei.</summary>
+  TAtlasLogOpen = reference to function(const AFileName: string; out AMissing: Boolean): TStream;
 
   /// <summary>Verfolgt eine Logdatei. Alle Aufrufe aus einem Thread, hält die Datei nur während eines Aufrufs offen.
   /// </summary>
   IAtlasLogTail = interface
     ['{C4D17B9E-2A63-4F58-B0E4-91A6D8357C2F}']
-    /// <summary>Merkt das Ende der Datei als Beginn; fehlt sie, zählt sie später ab ihrem Anfang.</summary>
+    /// <summary>Merkt das Ende der Datei als Beginn; fehlt sie, zählt sie später ab ihrem Anfang. Ist sie gerade nicht
+    /// lesbar, gilt das Ende beim ersten gelungenen Lesen.</summary>
     procedure Start;
     /// <summary>Neue vollständige Zeilen seit dem letzten Aufruf; True, wenn sofort weitere zu lesen sind.</summary>
     function Poll(out ALines: TArray<string>): Boolean;

@@ -162,10 +162,14 @@ end;
 
 procedure TAtlasRuntimeIssueTests.LeaksOfferGroupsWithOwnSite;
 begin
-  Assert.AreEqual('0,2', Joined(TAtlasRuntimeIssues.Stacks(Provider(), Report(TAtlasRuntimeReportKind.Leaks,
-    [Stack('TStringList', False, 1), Stack('TFont', False, -1), Stack('TKunde', False, 0)]))));
+  // Site 0 zeigt auf einen Rahmen ohne Datei: eine Unit der VCL oder einer Komponente, nicht das Projekt.
+  Assert.AreEqual('0,3', Joined(TAtlasRuntimeIssues.Stacks(Provider(), Report(TAtlasRuntimeReportKind.Leaks,
+    [Stack('TStringList', False, 1), Stack('TFont', False, -1), Stack('TBitmap', False, 0),
+    Stack('TKunde', False, 1)]))));
   Assert.AreEqual('0', Joined(TAtlasRuntimeIssues.Stacks(Provider(), Report(TAtlasRuntimeReportKind.Leaks,
-    [Stack('TStringList', False, -1), Stack('TFont', False, -1)]))), 'ohne eigene Stelle: die erste Gruppe');
+    [Stack('TStringList', False, -1), Stack('TFont', False, 0)]))), 'ohne eigene Stelle: die erste Gruppe');
+  Assert.AreEqual('0', Joined(TAtlasRuntimeIssues.Stacks(Provider(), Report(TAtlasRuntimeReportKind.Leaks,
+    [Stack('TStringList', False, 0), Stack('TFont', False, 2)]))), 'Stelle hinter den Rahmen');
 end;
 
 procedure TAtlasRuntimeIssueTests.CrashDraftCarriesExceptionStackAndBuild;
