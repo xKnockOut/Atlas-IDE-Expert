@@ -96,6 +96,9 @@ type
     /// <summary>issues.branchBase gilt für Tests und Befunde.</summary>
     [Test]
     procedure BranchBaseCountsForTestsAndFindings;
+    /// <summary>Weitere Arbeitskopien des Issues nennt das Ergebnis als nicht geprüft.</summary>
+    [Test]
+    procedure OtherCopiesReachTheResult;
     /// <summary>Ohne main gilt master; gibt es auch den nicht, sind Tests und Befunde nicht geprüft.</summary>
     [Test]
     procedure TriesMasterWithoutMain;
@@ -419,6 +422,14 @@ begin
   StartWith(ChangedJson(0));
   Assert.IsTrue(FAsked[0].Params.Contains('"ref":"develop"'), FAsked[0].Params);
   Assert.IsTrue(FAsked[1].Params.Contains('"base":"develop"'), FAsked[1].Params);
+end;
+
+procedure TAtlasFinishRunTests.OtherCopiesReachTheResult;
+begin
+  FSubject.OtherCopies := TArray<string>.Create('Basis');
+  StartWith(ChangedJson(0));
+  Answer(1, cNoTests);
+  Assert.AreEqual('weitere Arbeitskopien nicht geprüft: Basis · keine betroffenen Tests', FRun.Outcome.Tests.Detail);
 end;
 
 procedure TAtlasFinishRunTests.TriesMasterWithoutMain;

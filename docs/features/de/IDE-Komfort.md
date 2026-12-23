@@ -187,6 +187,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - **Befunde in geänderten Zeilen** gegen den Abzweigpunkt des Branches, Doppelklick springt zur Stelle (`issues.finishCheck.findings`)
   - verglichen wird mit `issues.branchBase`, ohne Angabe mit dem Hauptzweig des Projekts, sonst mit main bzw. master; zweigen neue Branches vom Stand auf dem Server ab (`vcs.branch.git.base`), zählt zuerst dieser
   - bei SVN und auf einem Branch ohne eigene Commits zählen nur nicht übertragene Änderungen, das steht dabei
+  - geprüft wird nur die erste Arbeitskopie des Projekts (`issues.projects`, `paths`); die weiteren nennt das Fenster als nicht geprüft und sagt dann „Alles Geprüfte ist grün“ statt „Alles grün“
   - ungespeicherte Quelltexte der Arbeitskopie nennt das Fenster; Tests und Befunde gelten dann nicht als geprüft
   - geprüft wird der Stand beim Öffnen; wer danach weitere Dateien ändert, öffnet das Fenster neu
   - die Prüfung läuft im Hintergrund, die IDE bleibt bedienbar; was nach `issues.finishCheck.timeoutSeconds` (20 s) fehlt, steht als „nicht geprüft“ da

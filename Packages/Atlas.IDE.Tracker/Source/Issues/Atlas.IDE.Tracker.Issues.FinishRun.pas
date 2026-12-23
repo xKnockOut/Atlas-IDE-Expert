@@ -40,6 +40,8 @@ type
     ProjectFile: string;
     /// <summary>Zweige, von denen abgezweigt sein kann, in der Reihenfolge der Versuche; mindestens einer.</summary>
     Bases: TArray<string>;
+    /// <summary>Namen der weiteren Arbeitskopien des Issues; sie werden genannt, nicht geprüft.</summary>
+    OtherCopies: TArray<string>;
     /// <summary>Prüfung von AKey in der Arbeitskopie von AProjectFile gegen den Abzweig vom ersten Zweig aus ABases,
     /// den es gibt.</summary>
     class function Create(const AKey, AProjectFile: string; const ABases: TArray<string>): TAtlasFinishSubject; static;
@@ -194,6 +196,7 @@ begin
   Result.Key := AKey;
   Result.ProjectFile := AProjectFile;
   Result.Bases := ABases;
+  Result.OtherCopies := nil;
 end;
 
 class function TAtlasFinishSubject.BasesOf(const AConfigured, AMainBranch: string;
@@ -242,6 +245,7 @@ begin
   FOptions := AOptions;
   FHooks := AHooks;
   FInput := TAtlasFinishInput.Started(ASubject.Key);
+  FInput.OtherCopies := ASubject.OtherCopies;
   mGuess.Sources := AHooks.Guess;
   mGuess.StartLimit := StartLimit;
   mGuess.Changed := Changed;

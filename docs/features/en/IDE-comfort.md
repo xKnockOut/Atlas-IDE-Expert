@@ -209,6 +209,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - **Findings in changed lines** against the branch point, a double click jumps to the place (`issues.finishCheck.findings`)
   - compared with `issues.branchBase`, or with the main branch of the project if it is not set, otherwise with main or master; if new branches start from the state on the server (`vcs.branch.git.base`), that one comes first
   - with SVN and on a branch without commits of its own only uncommitted changes count, which the window says
+  - only the first working copy of the project is checked (`issues.projects`, `paths`); the window names the others as not checked and then says "Everything checked is green" instead of "All green"
   - the window names unsaved source files of the working copy; tests and findings then do not count as checked
   - the state at the time of opening is checked; after changing more files, open the window again
   - the check runs in the background and the IDE stays usable; whatever is missing after `issues.finishCheck.timeoutSeconds` (20 s) is shown as "not checked"
