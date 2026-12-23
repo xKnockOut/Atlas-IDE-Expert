@@ -102,7 +102,9 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CiCredentials.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CodeLinkHooks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssueLists.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssuesLink.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Mentions.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssueCounts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.TestResults.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Tiles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.MyIssues.pas"/>
@@ -199,7 +201,13 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MentionLoad.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MentionList.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeMentions.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeQueryInfo.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeQueryAssist.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.RequestCancel.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeUnitCounts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeMentionList.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.UnitIssueTexts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeUnitIssues.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Markdown.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.Spans.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MyIssues.pas"/>
@@ -246,6 +254,19 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.IssuePages.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.pas"/>
+        <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SavedQueries.pas"/>
+        <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Counts.pas"/>
+        <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.UnitCounts.pas"/>
+        <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.QueryAssist.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackQueryText.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackCounts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackQueryParts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.GitHubCounts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.UnitCounts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.GitHubQueryAssist.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.GitHubQueryParts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackVersions.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubRights.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackRights.pas"/>
@@ -271,6 +292,8 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NewIssueHints.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.AttachPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteSearchPlan.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteAssistTexts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteAssistPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CodeLinkPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TextLinks.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TextStates.pas"/>
@@ -299,6 +322,10 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackWorkItems.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackReads.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Queries.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryInfo.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryNarrowing.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryChoice.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SavedQueryBook.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryTest.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SettingsTables.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Sprint.pas"/>
@@ -329,6 +356,7 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MentionMarks.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.UnitCountLens.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MentionBar.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeCommentAssist.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Module.pas"/>
@@ -373,6 +401,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.KnownErrors.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueDrafts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesQuery.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeIssuesTools.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueStart.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeLinkedStart.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeEndPull.pas"/>
@@ -391,6 +420,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearch.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.PaletteSearch.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteAssist.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Parts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Services.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Windows.pas"/>
@@ -412,6 +442,7 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardPainter.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardCards.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.UnitCountTexts.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Prompts.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Host.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Notice.pas"/>
@@ -454,6 +485,9 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MoveDialog.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryTexts.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryMenu.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryNarrow.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.MyIssuesView.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together.pas"/>
@@ -464,6 +498,7 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueSimilar.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NoticeText.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.QueryDialog.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.QueryAssist.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsConnections.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsGeneral.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsProjects.pas"/>
@@ -482,6 +517,12 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeList.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeWeek.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.List.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Drawing.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Requests.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ValueBox.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

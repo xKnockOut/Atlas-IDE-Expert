@@ -21,6 +21,8 @@
 /// entprellt selbst), OnGroupExecute bekommt Enter, Strg+Enter,
 /// Umschalt+Enter und Strg+C auf einem Eintrag der Gruppe, OnClosed das
 /// Schließen (einmal, auch beim Freigeben).
+/// Ein Eintrag der Gruppe mit Rewrite setzt seinen Suchtext, statt auszuführen;
+/// die Palette sucht damit neu und bleibt offen (Vorschläge, #2438).
 /// Alt+Enter auf einem Eintrag der Gruppe meldet TAtlasPaletteAction.Toggle (Einstellungen mit @, #1884).
 /// Mit RowHints zeigt ein Befehl mit Description diese als Hinweis über
 /// seiner Zeile (volle Signatur gekürzter Überladungen, #1784).
@@ -164,7 +166,8 @@ type
     /// des Hauptthreads), einen Gruppeneintrag über ExecuteItem. Ohne Zeilen oder doppelt nichts.</summary>
     procedure Execute;
     /// <summary>Führt Eintrag AItem der Zusatzgruppe mit AAction aus: Copy sofort bei offener Palette, sonst erst nach
-    /// Schließen und Freigeben über die Warteschlange. Ohne OnGroupExecute nichts.</summary>
+    /// Schließen und Freigeben über die Warteschlange. Ein Eintrag mit Rewrite setzt nur den Suchtext (#2438). Ohne
+    /// OnGroupExecute nichts.</summary>
     procedure ExecuteItem(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
     /// <summary>Zeichnet die sichtbare Zeile ARow je nach Art: Befehl, Gruppeneintrag, Überschrift oder
     /// Status.</summary>
@@ -188,7 +191,8 @@ type
     constructor CreatePalette(AOwner: TComponent; const ACommands: TArray<TAtlasCommand>;
       AHistory: TAtlasCommandHistory; const AColors: TAtlasColors);
     /// <summary>Zusatzgruppe unter den Befehlen zeigen bzw. ersetzen (#1270); TAtlasPaletteGroup.None entfernt sie.
-    /// Steht die Auswahl auf einem Befehl, bleibt sie dort; sonst der erste Eintrag.</summary>
+    /// Steht die Auswahl auf einem Befehl oder wurde sie auf einen Eintrag bewegt, den es noch gibt, bleibt sie dort;
+    /// sonst der erste Eintrag.</summary>
     procedure SetGroup(const AGroup: TAtlasPaletteGroup);
     /// <summary>Zeilen insgesamt (Befehle und Gruppe).</summary>
     function RowCount: Integer;
@@ -662,6 +666,12 @@ begin
     mHandler(AItem, AAction);
     Exit;
   end;
+  if AItem.Rewrite <> '' then
+  begin
+    FPattern := AItem.Rewrite;
+    PatternChanged;
+    Exit;
+  end;
   FExecuting := True;
   NotifyClosed;
   Close;
@@ -729,11 +739,17 @@ end;
 procedure TAtlasPaletteWindow.SetGroup(const AGroup: TAtlasPaletteGroup);
 var
   mOnCommand: Boolean;
+  mKept: Integer;
 begin
   // Die Befehle stehen vor der Gruppe: Eine Auswahl auf einem Befehl bleibt gültig.
   mOnCommand := FSelected < Length(FOrder);
+  mKept := TAtlasPaletteRows.Kept(FGroup, AGroup, Length(FOrder), FSelected);
   FGroup := AGroup;
-  if not mOnCommand then
+  if mKept >= 0 then
+  begin
+    Select(mKept);
+  end
+  else if not mOnCommand then
   begin
     FTop := 0;
     SelectFirstEntry;
