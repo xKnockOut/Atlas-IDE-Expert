@@ -217,6 +217,11 @@ type
     /// <summary>Zuletzt geändert (UTC) für die gemeinsame Sortierung von „Alle zusammen“ (#2645); 0 = unbekannt.
     /// </summary>
     Updated: TDateTime;
+    /// <summary>Angelegt (UTC); 0 = unbekannt. Nur die Freitextsuche liefert es (#3805).</summary>
+    Created: TDateTime;
+    /// <summary>Laut Tracker erledigt, unabhängig von Name und Sprache des Zustands (#3805). Nur die Freitextsuche
+    /// liefert es; False heißt sonst „unbekannt“.</summary>
+    Resolved: Boolean;
     /// <summary>Leeres Issue ohne Labels.</summary>
     class function Empty: TAtlasTrackerIssue; static;
   end;
@@ -1003,9 +1008,12 @@ type
     Key: string;
     /// <summary>Text: Suchtext ohne Auslöser ("Speicherleck").</summary>
     Text: string;
+    /// <summary>Text: zweite Suche mit weniger Begriffen, wenn die erste zu wenig findet; '' = keine (#3805).
+    /// </summary>
+    Wider: string;
     /// <summary>Keine Suche.</summary>
     class function None: TAtlasIssueSearchQuery; static;
-    /// <summary>Gleiche Anfrage (Art, Kennung, Text ohne Groß-/Kleinschreibung).</summary>
+    /// <summary>Gleiche Anfrage (Art, Kennung, Text und zweite Suche ohne Groß-/Kleinschreibung).</summary>
     function SameAs(const AOther: TAtlasIssueSearchQuery): Boolean;
     /// <summary>Text, dessen Zeichen in den Zeilen hervorgehoben werden.</summary>
     function Highlight: string;
@@ -1556,11 +1564,13 @@ begin
   Result.Kind := TAtlasIssueSearchKind.None;
   Result.Key := '';
   Result.Text := '';
+  Result.Wider := '';
 end;
 
 function TAtlasIssueSearchQuery.SameAs(const AOther: TAtlasIssueSearchQuery): Boolean;
 begin
-  Result := (Kind = AOther.Kind) and SameText(Key, AOther.Key) and SameText(Text, AOther.Text);
+  Result := (Kind = AOther.Kind) and SameText(Key, AOther.Key) and SameText(Text, AOther.Text) and
+    SameText(Wider, AOther.Wider);
 end;
 
 function TAtlasIssueSearchQuery.Highlight: string;

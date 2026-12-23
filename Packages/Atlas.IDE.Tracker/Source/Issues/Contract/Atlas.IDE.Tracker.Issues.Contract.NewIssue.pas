@@ -194,23 +194,57 @@ type
     class function Create(AOutcome: TAtlasNewIssueOutcome): TAtlasNewIssueResult; static;
   end;
 
-  /// <summary>Ein Issue, das zum Entwurf passen könnte (#2643).</summary>
+  /// <summary>Ein Issue, das zum Entwurf passen könnte (#2643, #3805).</summary>
   TAtlasNewIssueSimilar = record
     /// <summary>Kennung wie im Tracker: "#812", "ATL-123".</summary>
     Key: string;
     Title: string;
     /// <summary>Zustand wie im Tracker; '' unbekannt.</summary>
     State: string;
-    /// <summary>Seite des Issues für den Browser; '' ohne.</summary>
-    Page: string;
+    /// <summary>Laut Tracker erledigt; steht hinter den offenen.</summary>
+    Resolved: Boolean;
+    /// <summary>Angelegt (UTC); 0 = unbekannt.</summary>
+    Created: TDateTime;
     /// <summary>"#812 Zugriffsverletzung beim Schließen (open)"; ohne Zustand keine Klammer.</summary>
     function Text: string;
+    /// <summary>Sieht in der Liste genauso aus wie AOther?</summary>
+    function SameAs(const AOther: TAtlasNewIssueSimilar): Boolean;
+  end;
+
+  /// <summary>Was gerade im Dialog steht, für die Suche nach ähnlichen Issues (#3805).</summary>
+  TAtlasNewIssueSimilarInput = record
+    /// <summary>Gewählter Tracker mit dem Projekt aus dem Dialog.</summary>
+    Target: TAtlasTrackerTarget;
+    Title: string;
+    /// <summary>Beschreibung bzw. Text des Formulars, Zeilen mit #10.</summary>
+    Description: string;
+    /// <summary>Titel ohne das Präfix der Vorlage; danach wird gesucht.</summary>
+    OwnTitle: string;
+    /// <summary>Beschreibung ohne Text und Vorbelegung der Vorlage; danach wird ohne brauchbaren Titel gesucht.
+    /// </summary>
+    OwnText: string;
   end;
 
   TAtlasNewIssueSimilarDone = reference to procedure(const AIssues: TArray<TAtlasNewIssueSimilar>);
-  /// <summary>Ähnliche Issues im Tracker ATarget im Hintergrund suchen; ADone im Hauptthread.</summary>
-  TAtlasNewIssueSimilarEvent = reference to procedure(const ATarget: TAtlasTrackerTarget;
-    const ADone: TAtlasNewIssueSimilarDone);
+
+  /// <summary>Ähnliche Issues zum Entwurf (#3805): suchen, zeigen, kommentieren. Nur im Hauptthread.</summary>
+  IAtlasNewIssueSimilar = interface
+    ['{6085CBCD-B36F-4B87-81F4-46C690375E6B}']
+    /// <summary>Dialog geöffnet. AQuery gilt, solange ATitle im Titel steht ('' = ohne). AShow bekommt jede neue Liste,
+    /// leer = ausblenden; nie aus Open heraus.</summary>
+    procedure Open(const ATitle, AQuery: string; const AShow: TAtlasNewIssueSimilarDone);
+    /// <summary>Eingabe geändert; sucht verzögert.</summary>
+    procedure Changed(const AInput: TAtlasNewIssueSimilarInput);
+    /// <summary>Kann der Kommentar-Editor bei ATarget senden?</summary>
+    function CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Issue AKey in der Vorschau (#1264); mit ABrowser oder ohne issues.preview im Browser.</summary>
+    procedure ShowIssue(const ATarget: TAtlasTrackerTarget; const AKey: string; ABrowser: Boolean);
+    /// <summary>Kommentar-Editor (#1278) zu AKey mit dem Entwurf AInput; erst nach dem Schließen des Dialogs rufen.
+    /// </summary>
+    procedure CommentInstead(const AKey: string; const AInput: TAtlasNewIssueSimilarInput);
+    /// <summary>Dialog zu: abbrechen, nichts mehr melden.</summary>
+    procedure Close;
+  end;
 
   /// <summary>Wohin die Kennung nach dem Anlegen kommt: Datei und Zeile wie beim Öffnen des Dialogs.</summary>
   TAtlasNewIssuePlace = record
@@ -237,6 +271,11 @@ type
     function Missing(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TArray<string>;
     /// <summary>Beschreibung, wie GitHub sie aus dem Formular baut.</summary>
     function Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
+    /// <summary>Was in der Vorlage AForm vom Entwurf und vom Benutzer kommt (#3805): bei einer Markdown-Vorlage
+    /// ADescription ohne ihre Zeilen, bei einem Formular die mehrzeiligen Felder ohne Vorgaben und ohne Version und IDE
+    /// aus AFacts; Befund und Code gehören dazu.</summary>
+    function OwnText(const AForm: TAtlasIssueForm; const ADescription: string; const AAnswers: TAtlasIssueFormAnswers;
+      const AMappings: TAtlasIssueFormMappings; const AFacts: TAtlasIssueFormFacts): string;
     /// <summary>Werte der Felder für die Adresse „Im Browser fortsetzen“.</summary>
     function LinkFields(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
     /// <summary>Adresse „Im Browser fortsetzen“.</summary>
@@ -284,8 +323,11 @@ type
     Facts: TAtlasIssueFormFacts;
     /// <summary>Issue zu einem Fehler (#2643): Typ und Vorlage für Fehler vorwählen.</summary>
     Bug: Boolean;
-    /// <summary>Ähnliche Issues suchen (#2643); nil = keine Zeile „Ähnlich“.</summary>
-    OnSimilar: TAtlasNewIssueSimilarEvent;
+    /// <summary>Ähnliche Issues (#3805); nil = keine Suche, kein Kasten (issues.create.duplicates aus).</summary>
+    Similar: IAtlasNewIssueSimilar;
+    /// <summary>Suchtext zu einem Fehler-Entwurf (#2643), solange der vorgeschlagene Titel steht; '' = keiner.
+    /// </summary>
+    SimilarQuery: string;
     /// <summary>Feld-Id → Platzhalter (issues.github.templateFields, .atlas tracker.templateFields).</summary>
     Mappings: TAtlasIssueFormMappings;
     /// <summary>Adresse im Browser öffnen („Im Browser fortsetzen“); nil = Knopf fehlt.</summary>
@@ -358,6 +400,9 @@ type
   end;
 
 implementation
+
+uses
+  System.DateUtils;
 
 { TAtlasGitHubMilestone }
 
@@ -472,6 +517,12 @@ begin
   end;
 end;
 
+function TAtlasNewIssueSimilar.SameAs(const AOther: TAtlasNewIssueSimilar): Boolean;
+begin
+  Result := (Key = AOther.Key) and (Title = AOther.Title) and (State = AOther.State) and
+    (Resolved = AOther.Resolved) and SameDateTime(Created, AOther.Created);
+end;
+
 { TAtlasNewIssueTracker }
 
 class function TAtlasNewIssueTracker.Create(const ACaption: string;
@@ -490,7 +541,7 @@ begin
   Result.IncludeCode := True;
   Result.Mappings := nil;
   Result.OnBrowse := nil;
-  Result.OnSimilar := nil;
+  Result.Similar := nil;
   Result.Rules := nil;
 end;
 

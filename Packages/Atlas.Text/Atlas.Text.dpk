@@ -63,6 +63,7 @@ contains
   Atlas.Text.Diff in 'Source\Diff\Atlas.Text.Diff.pas',
   Atlas.Text.Diff.Linear in 'Source\Diff\Atlas.Text.Diff.Linear.pas',
   Atlas.Text.Fuzzy in 'Source\Fuzzy\Atlas.Text.Fuzzy.pas',
+  Atlas.Text.Words in 'Source\Words\Atlas.Text.Words.pas',
   Atlas.Text.Glob in 'Source\Glob\Atlas.Text.Glob.pas',
   Atlas.Text.DocFolders in 'Source\DocFolders\Atlas.Text.DocFolders.pas',
   Atlas.Text.Files in 'Source\Files\Atlas.Text.Files.pas',

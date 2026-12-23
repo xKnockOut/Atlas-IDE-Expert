@@ -170,7 +170,9 @@ type
     // Zeilen „Hinweise“ zu einem Fehlerbericht (#2646): Texte und Knöpfe.
     NewIssueHints, HintFieldEmpty, HintVersionMissing, HintStepsMissing, HintStepsUnnumbered, HintExpectedMissing,
     HintActualMissing, HintPrivateData, HintStepsNumbered, HintSectionEmpty, HintInsertVersion, HintInsertSection,
-    HintNumber, HintAnonymize, HintGoTo);
+    HintNumber, HintAnonymize, HintGoTo,
+    // Kasten „Gibt es schon?“ (#3805) unter seiner Überschrift NewIssueSimilar.
+    SimilarNote, SimilarOpen, SimilarComment, SimilarCommentHint, SimilarResolved);
 
   TAtlasNewIssueStrings = class
   public
@@ -1206,7 +1208,7 @@ const
      'Zuständig %s',
      'Projekte %s',
      'JJJJ-MM-TT',
-     'Ähnlich:',
+     'Gibt es schon?',
      'Hinweise:',
      '⚠ Pflichtfeld „%s“ ist leer',
      '⚠ Keine Version genannt',
@@ -1221,7 +1223,12 @@ const
      'Abschnitt einfügen',
      'Nummerieren',
      'Anonymisieren',
-     'Ausfüllen'),
+     'Ausfüllen',
+     'Anlegen bleibt möglich.',
+     'Öffnen',
+     'Stattdessen kommentieren',
+     'Dialog schließen und %s mit diesem Text kommentieren',
+     'erledigt'),
     ('Create issue',
      'Tracker:',
      'Project:',
@@ -1268,7 +1275,7 @@ const
      'assignees %s',
      'projects %s',
      'YYYY-MM-DD',
-     'Similar:',
+     'Already reported?',
      'Hints:',
      '⚠ Required field "%s" is empty',
      '⚠ No version given',
@@ -1283,7 +1290,12 @@ const
      'Insert section',
      'Number them',
      'Anonymize',
-     'Fill in'));
+     'Fill in',
+     'You can still create the issue.',
+     'Open',
+     'Comment instead',
+     'Close this dialog and comment on %s with this text',
+     'resolved'));
 
 { TAtlasNewIssueStrings }
 

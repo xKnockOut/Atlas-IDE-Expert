@@ -59,6 +59,8 @@ type
     /// <summary>Befehl Atlas.IssueTimeOpen (#1267): offene Zeitbuchungen zeigen; „Diese Woche“ kommt vom Tracker des
     /// aktuellen Projekts.</summary>
     procedure ShowTimeOpen;
+    /// <summary>Kommentar aus „Atlas-Issue“ an ATarget möglich (issues.preview, issues.syncState, Anbieter)?</summary>
+    function CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Tracker nachführen (#1266; nil vor Start bzw. nach Release).</summary>
     property Sync: TAtlasIdeTrackerSync read FSync;
     /// <summary>Zeiterfassung (#1267; nil vor Start bzw. nach Stop).</summary>
@@ -73,6 +75,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.TimePlan,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.TimeLog;
@@ -242,6 +245,12 @@ begin
         FTime.ShowOpen(TargetOf(FContext.Selection.CurrentProject));
       end;
     end);
+end;
+
+function TAtlasIdeIssuesTracking.CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := TAtlasIdeIssuePreview.Active and (FSync <> nil) and
+    FSync.Enabled(FContext.ProviderOf(ATarget.Provider), ATarget);
 end;
 
 end.

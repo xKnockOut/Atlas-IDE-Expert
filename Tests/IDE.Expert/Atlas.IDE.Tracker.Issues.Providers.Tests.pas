@@ -65,6 +65,8 @@ type
     [Test]
     procedure ParsesIssuesFromFixture;
     [Test]
+    procedure SearchTellsCreatedAndClosed;
+    [Test]
     procedure ParsesPullsAndLinksIssues;
     /// <summary>Abnahme: PR-Ampel aus Check Runs bzw. kombiniertem Status.</summary>
     [Test]
@@ -87,6 +89,9 @@ type
     /// <summary>Abnahme: ATL-123 mit Zustand, Priorität und Sprint aus einer Beispielantwort.</summary>
     [Test]
     procedure ParsesIssuesFromFixture;
+    /// <summary>Erledigt kommt aus dem Zeitstempel resolved, nicht aus dem Namen des Zustands (#3805).</summary>
+    [Test]
+    procedure SearchTellsCreatedAndResolved;
     [Test]
     procedure FetchAndErrors;
     [Test]
@@ -449,6 +454,20 @@ begin
   Assert.IsFalse(TAtlasGitHubParse.ParseIssues('kein json', 20, mIssues));
 end;
 
+procedure TAtlasGitHubTrackerTests.SearchTellsCreatedAndClosed;
+var
+  mIssues: TArray<TAtlasTrackerIssue>;
+begin
+  Assert.IsTrue(TAtlasGitHubParse.ParseIssues('{"items":[' +
+    '{"number":812,"title":"Speicherleck","state":"closed","created_at":"2026-11-30T08:15:00Z"},' +
+    '{"number":790,"title":"Dialog","state":"open"}]}', 10, mIssues));
+  Assert.AreEqual(2, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].Resolved);
+  Assert.AreEqual(EncodeDateTime(2026, 11, 30, 8, 15, 0, 0), mIssues[0].Created, 1 / SecsPerDay);
+  Assert.IsFalse(mIssues[1].Resolved);
+  Assert.AreEqual(Double(0), Double(mIssues[1].Created), 'ohne created_at unbekannt');
+end;
+
 procedure TAtlasGitHubTrackerTests.ParsesPullsAndLinksIssues;
 var
   mPulls: TArray<TAtlasGitHubPull>;
@@ -607,6 +626,20 @@ begin
   Assert.AreEqual('Offen', mIssues[1].State, 'deutscher Feldname, Wert als presentation');
   Assert.AreEqual('', mIssues[1].Priority);
   Assert.IsFalse(TAtlasYouTrackParse.ParseIssues('{"error":"x"}', 20, mIssues));
+end;
+
+procedure TAtlasYouTrackTrackerTests.SearchTellsCreatedAndResolved;
+var
+  mIssues: TArray<TAtlasTrackerIssue>;
+begin
+  Assert.IsTrue(TAtlasYouTrackParse.ParseIssues(Fixture('YouTrack', 'issues-similar.json'), 10, mIssues));
+  Assert.AreEqual(3, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].Resolved);
+  Assert.AreEqual('Erledigt', mIssues[0].State);
+  Assert.AreEqual(EncodeDateTime(2026, 11, 30, 8, 15, 0, 0), mIssues[0].Created, 1 / SecsPerDay);
+  Assert.IsFalse(mIssues[1].Resolved, 'null = offen');
+  Assert.IsFalse(mIssues[2].Resolved, 'ohne resolved offen');
+  Assert.AreEqual(Double(0), Double(mIssues[2].Created), 'ohne created unbekannt');
 end;
 
 procedure TAtlasYouTrackTrackerTests.FetchAndErrors;

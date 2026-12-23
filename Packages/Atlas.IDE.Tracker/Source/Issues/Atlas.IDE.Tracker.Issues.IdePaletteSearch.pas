@@ -164,7 +164,7 @@ begin
       const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError)
     begin
       mOwner.Answered(AQuery, AAnswer, AIssues, AError);
-    end);
+    end, TAtlasIssueSearchUse.Palette);
   FFetchRef := FFetch;
   CreateAssist;
 end;

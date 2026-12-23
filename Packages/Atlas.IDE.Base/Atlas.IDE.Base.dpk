@@ -71,6 +71,7 @@ contains
   Atlas.Text.Diff in '..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas',
   Atlas.Text.Diff.Linear in '..\Atlas.Text\Source\Diff\Atlas.Text.Diff.Linear.pas',
   Atlas.Text.Fuzzy in '..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas',
+  Atlas.Text.Words in '..\Atlas.Text\Source\Words\Atlas.Text.Words.pas',
   Atlas.Text.Glob in '..\Atlas.Text\Source\Glob\Atlas.Text.Glob.pas',
   Atlas.Text.DocFolders in '..\Atlas.Text\Source\DocFolders\Atlas.Text.DocFolders.pas',
   Atlas.Text.Files in '..\Atlas.Text\Source\Files\Atlas.Text.Files.pas',

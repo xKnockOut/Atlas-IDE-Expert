@@ -271,6 +271,8 @@ type
     IssuesCreateFromCrash: Boolean;
     /// <summary>Fehlerberichte vor dem Anlegen prüfen (#2646, issues.create.bugCheck).</summary>
     IssuesCreateBugCheck: Boolean;
+    /// <summary>Ähnliche Issues beim Anlegen zeigen (#3805, issues.create.duplicates); aus = keine Suche.</summary>
+    IssuesCreateDuplicates: Boolean;
     /// <summary>Zeit für das aktuelle Issue erfassen und Buchen anbieten (#1267, issues.timeTracking); aus = weder
     /// Anzeige noch Datei noch Dialog.</summary>
     IssuesTimeTracking: Boolean;
@@ -703,6 +705,7 @@ begin
   Result.IssuesCreateTemplates := True;
   Result.IssuesCreateFromCrash := True;
   Result.IssuesCreateBugCheck := True;
+  Result.IssuesCreateDuplicates := True;
   Result.SetTimeDefaults;
   Result.IssuesPreviewChecklists := True;
   Result.IssuesChecklistTests := True;
@@ -785,6 +788,7 @@ begin
   AIo.Flag('IssuesCreateTemplates', IssuesCreateTemplates);
   AIo.Flag('IssuesCreateFromCrash', IssuesCreateFromCrash);
   AIo.Flag('IssuesCreateBugCheck', IssuesCreateBugCheck);
+  AIo.Flag('IssuesCreateDuplicates', IssuesCreateDuplicates);
   ExchangeTime(AIo);
   AIo.Flag('IssuesPreviewChecklists', IssuesPreviewChecklists);
   AIo.Flag('IssuesChecklistTests', IssuesChecklistTests);

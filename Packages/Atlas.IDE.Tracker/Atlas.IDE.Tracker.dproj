@@ -222,6 +222,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Reopened.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Review.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteSearch.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SearchRun.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Preview.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Preview.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.NewIssue.pas"/>
@@ -297,6 +298,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SettingsPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NewIssuePlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NewIssueHints.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NewIssueSimilar.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.AttachPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteSearchPlan.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PaletteAssistTexts.pas"/>
@@ -416,6 +418,8 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeEndPull.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueWorkStatus.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueHandoff.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeNewIssueHead.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeNewIssueSimilar.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeNewIssue.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueSummary.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.NewIssue.pas"/>
@@ -510,6 +514,7 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueRows.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueHints.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueSimilar.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.NoticeText.pas"/>

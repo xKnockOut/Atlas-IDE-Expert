@@ -61,7 +61,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Keys,
   Atlas.IDE.Tracker.Issues.IdeNewIssue,
-  Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Texts,
@@ -166,16 +165,9 @@ begin
 end;
 
 function TAtlasTrackerIssueHandoff.CanComment(const AProject: string): Boolean;
-var
-  mTarget: TAtlasTrackerTarget;
 begin
   Result := (FContext <> nil) and (FServices <> nil) and (FServices.Preview <> nil) and
-    TAtlasIdeIssuePreview.Active and (FServices.Tracking.Sync <> nil);
-  if Result then
-  begin
-    mTarget := FContext.TargetOf(AProject);
-    Result := FServices.Tracking.Sync.Enabled(FContext.ProviderOf(mTarget.Provider), mTarget);
-  end;
+    FServices.Tracking.CanComment(FContext.TargetOf(AProject));
 end;
 
 procedure TAtlasTrackerIssueHandoff.CreateIssue(const ANote: TAtlasIssueHandoffNote; const ACreated: TProc);

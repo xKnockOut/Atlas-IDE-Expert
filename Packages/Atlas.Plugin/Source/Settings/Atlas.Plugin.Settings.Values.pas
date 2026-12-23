@@ -3392,6 +3392,9 @@ type
       write FIssueWork.IssuesCreateFromCrash;
     /// <summary>Fehlerberichte vor dem Anlegen prüfen (#2646, issues.create.bugCheck).</summary>
     property IssuesCreateBugCheck: Boolean read FIssueWork.IssuesCreateBugCheck write FIssueWork.IssuesCreateBugCheck;
+    /// <summary>Ähnliche Issues beim Anlegen zeigen (#3805, issues.create.duplicates); aus = keine Suche.</summary>
+    property IssuesCreateDuplicates: Boolean read FIssueWork.IssuesCreateDuplicates
+      write FIssueWork.IssuesCreateDuplicates;
     /// <summary>Art der Versionsverwaltung (#571, vcs.provider, seit #1285 auf der Seite Versionsverwaltung):
     /// auto, git, svn oder off; liegt in settings.json, damit Plugin und Server denselben Wert lesen.</summary>
     property VcsProvider: string read FVcs.VcsProvider write FVcs.VcsProvider;
