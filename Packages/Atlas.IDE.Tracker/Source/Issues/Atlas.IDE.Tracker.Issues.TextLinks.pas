@@ -8,7 +8,8 @@
 ///   GitHub-Server; „ATL-12“ dem YouTrack, dessen Projekt das Kürzel trägt (eigenes zuerst). Ein Kürzel ohne
 ///   Tracker-Projekt bleibt Text, sonst träfe es „UTF-8“;
 /// - Linked teilt die Läufe der Doku: Kennung als Link mit dem Ziel „atlas-issue:Kennung“, dahinter der Zustand in
-///   Klammern, wenn er bekannt ist. Resolve findet zum Ziel wieder Tracker und Kennung.</remarks>
+///   Klammern, wenn er bekannt ist. Resolve findet zum Ziel wieder Tracker und Kennung;
+/// - MovedTo findet nach einem Projektwechsel (#2434) den Tracker zur neuen Kennung.</remarks>
 unit Atlas.IDE.Tracker.Issues.TextLinks;
 
 interface
@@ -60,6 +61,11 @@ type
     /// <summary>Verlinkte Kennungen in ASegments (aus Linked), jede einmal, in der Reihenfolge des Texts.</summary>
     class function LinksIn(const ASegments: TArray<TAtlasMarkdownSegment>; const AScope: TAtlasIssueTextScope):
       TArray<TAtlasIssueTextLink>; static;
+    /// <summary>Tracker des Issues, das in AHome lag und nach einem Projektwechsel AKey heißt: AHome, wenn sein
+    /// Projekt das Kürzel trägt (oder keins nennt), sonst das Tracker-Projekt aus AOthers dazu auf demselben Server,
+    /// sonst AHome mit dem neuen Kürzel. Andere Anbieter als YouTrack behalten AHome.</summary>
+    class function MovedTo(const AHome: TAtlasTrackerTarget; const AKey: string;
+      const AOthers: TArray<TAtlasTrackerTarget>): TAtlasTrackerTarget; static;
   end;
 
 implementation
@@ -415,6 +421,31 @@ begin
       end;
     end;
   end;
+end;
+
+class function TAtlasIssueTextLinks.MovedTo(const AHome: TAtlasTrackerTarget; const AKey: string;
+  const AOthers: TArray<TAtlasTrackerTarget>): TAtlasTrackerTarget;
+var
+  mTarget: TAtlasTrackerTarget;
+  mKey: string;
+begin
+  Result := AHome;
+  // Die Muster führen Kürzel in Großbuchstaben.
+  mKey := UpperCase(AKey);
+  if not IsProvider(AHome, TAtlasTrackerTarget.cYouTrack) or (AHome.Project = '') or HasProject(AHome.Project, mKey)
+  then
+  begin
+    Exit;
+  end;
+  for mTarget in AOthers do
+  begin
+    if IsProvider(mTarget, TAtlasTrackerTarget.cYouTrack) and SameText(mTarget.Server, AHome.Server) and
+      HasProject(mTarget.Project, mKey) then
+    begin
+      Exit(mTarget);
+    end;
+  end;
+  Result.Project := Copy(AKey, 1, LastDelimiter('-', AKey) - 1);
 end;
 
 end.

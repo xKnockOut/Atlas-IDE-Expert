@@ -34,6 +34,11 @@ type
     class function Read(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; AMaxPages: Integer;
       const AUrlOf: TFunc<Integer, string>; const ATake: TAtlasIssuePageTake;
       out AError: TAtlasCiFetchError): Boolean; static;
+    /// <summary>Wie Read; ein Fehler trägt dazu den Status und die Meldung von GitHub (#2434).</summary>
+    class function ReadPages(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; AMaxPages: Integer;
+      const AUrlOf: TFunc<Integer, string>; const ATake: TAtlasIssuePageTake): TAtlasTrackerWriteResult; static;
+    /// <summary>Adressen der Seiten von AUrl (mit Query) für ReadPages: AUrl&amp;page=1, 2 …</summary>
+    class function PageUrls(const AUrl: string): TFunc<Integer, string>; static;
   end;
 
 implementation
@@ -43,6 +48,7 @@ uses
   System.Math,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi;
 
 /// <summary>Soll der laufende Hintergrund-Thread enden?</summary>
@@ -52,47 +58,63 @@ begin
   Result := not TThread.CurrentThread.ExternalThread and TThread.CheckTerminated;
 end;
 
-/// <summary>Holt die Seite AUrl in der restlichen Zeit; False mit AError ohne Zeit oder Antwort.</summary>
-function FetchPage(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; const AUrl: string; out AText: string;
-  out AError: TAtlasCiFetchError): Boolean;
+/// <summary>Holt die Seite AUrl in der restlichen Zeit; Fehler ohne Zeit oder Antwort 200.</summary>
+function FetchPage(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; const AUrl: string;
+  out AText: string): TAtlasTrackerWriteResult;
 var
-  mRest: Integer;
+  mRest, mStatus: Integer;
 begin
   AText := '';
   mRest := Min(TAtlasIssuePages.cPageTimeoutMs, TAtlasGitHubApi.Remaining(AWatch, ACall.TimeoutMs));
   if (mRest <= 0) or Cancelled then
   begin
-    AError := TAtlasCiFetchError.Timeout;
-    Exit(False);
+    Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, ''));
   end;
-  Result := TAtlasGitHubApi.GetText(ACall.Transport, AUrl, mRest, AText, AError);
+  Result := TAtlasGitHubApi.GetAnswer(ACall.Transport, AUrl, mRest, AText, mStatus);
 end;
 
 { TAtlasIssuePages }
 
 class function TAtlasIssuePages.Read(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; AMaxPages: Integer;
   const AUrlOf: TFunc<Integer, string>; const ATake: TAtlasIssuePageTake; out AError: TAtlasCiFetchError): Boolean;
+begin
+  AError := ReadPages(ACall, AWatch, AMaxPages, AUrlOf, ATake).Error;
+  Result := AError = TAtlasCiFetchError.None;
+end;
+
+class function TAtlasIssuePages.PageUrls(const AUrl: string): TFunc<Integer, string>;
+begin
+  Result :=
+    function(APage: Integer): string
+    begin
+      Result := AUrl + '&page=' + IntToStr(APage + 1);
+    end;
+end;
+
+class function TAtlasIssuePages.ReadPages(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch;
+  AMaxPages: Integer; const AUrlOf: TFunc<Integer, string>;
+  const ATake: TAtlasIssuePageTake): TAtlasTrackerWriteResult;
 var
   mPage: Integer;
   mText: string;
   mItems: TJSONArray;
   mMore: Boolean;
 begin
-  AError := TAtlasCiFetchError.None;
+  Result := TAtlasTrackerWriteResult.Ok;
   mPage := 0;
   mMore := True;
   while mMore and (mPage < AMaxPages) do
   begin
-    if not FetchPage(ACall, AWatch, AUrlOf(mPage), mText, AError) then
+    Result := FetchPage(ACall, AWatch, AUrlOf(mPage), mText);
+    if not Result.Succeeded then
     begin
-      Exit(False);
+      Exit;
     end;
     mItems := TJsonRead.ParseArray(mText);
     try
       if mItems = nil then
       begin
-        AError := TAtlasCiFetchError.Invalid;
-        Exit(False);
+        Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, TAtlasHttpStatus.cOk, ''));
       end;
       mMore := ATake(mItems) and (mItems.Count >= cPageSize);
     finally
@@ -100,7 +122,6 @@ begin
     end;
     Inc(mPage);
   end;
-  Result := True;
 end;
 
 end.

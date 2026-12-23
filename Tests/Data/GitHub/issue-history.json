@@ -1,0 +1,18 @@
+[
+  { "event": "labeled", "created_at": "2026-10-20T08:00:01Z", "actor": { "login": "anna" }, "label": { "name": "bug", "color": "d73a4a" } },
+  { "event": "unlabeled", "created_at": "2026-10-20T08:00:02Z", "actor": { "login": "anna" }, "label": { "name": "frage", "color": "cccccc" } },
+  { "event": "assigned", "created_at": "2026-10-20T08:00:03Z", "actor": { "login": "ben" }, "assigner": { "login": "anna" }, "assignee": { "login": "ben" } },
+  { "event": "unassigned", "created_at": "2026-10-20T08:00:04Z", "actor": { "login": "anna" }, "assignee": { "login": "ben" } },
+  { "event": "milestoned", "created_at": "2026-10-20T08:00:05Z", "actor": { "login": "anna" }, "milestone": { "title": "v1.2.0" } },
+  { "event": "demilestoned", "created_at": "2026-10-20T08:00:06Z", "actor": { "login": "anna" }, "milestone": { "title": "v1.2.0" } },
+  { "event": "renamed", "created_at": "2026-10-20T08:00:07Z", "actor": { "login": "anna" }, "rename": { "from": "Status", "to": "Statusfeld" } },
+  { "event": "subscribed", "created_at": "2026-10-20T08:00:08Z", "actor": { "login": "ben" } },
+  { "event": "committed", "sha": "0123456", "author": { "name": "Anna Berger", "date": "2026-10-20T08:00:09Z" } },
+  { "event": "cross-referenced", "created_at": "2026-10-20T08:00:10Z", "actor": { "login": "ben" }, "source": { "type": "issue", "issue": { "number": 12, "title": "Layout umsetzen", "pull_request": { "url": "x" }, "repository": { "full_name": "beispiel/atlas" } } } },
+  { "event": "cross-referenced", "created_at": "2026-10-20T08:00:11Z", "actor": { "login": "ben" }, "source": { "type": "issue", "issue": { "number": 5, "title": "Fremd", "repository": { "full_name": "andere/repo" } } } },
+  { "event": "closed", "created_at": "2026-10-20T08:00:12Z", "actor": { "login": "anna" }, "commit_id": null, "state_reason": "not_planned" },
+  { "event": "reopened", "created_at": "2026-10-20T08:00:13Z", "actor": null },
+  { "event": "commented", "created_at": "2026-10-20T08:00:14Z", "updated_at": "2026-10-21T08:00:00Z", "user": { "login": "ben" }, "body": "Erste Zeile\r\nzweite Zeile" },
+  { "event": "closed", "created_at": "2026-10-20T08:00:15Z", "actor": { "login": "anna" }, "state_reason": null },
+  { "event": "labeled", "created_at": "2026-10-20T08:00:16Z", "actor": { "login": "anna" } }
+]
