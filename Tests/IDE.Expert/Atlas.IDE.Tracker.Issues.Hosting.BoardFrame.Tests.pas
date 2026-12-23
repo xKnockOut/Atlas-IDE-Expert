@@ -2,9 +2,10 @@
 
 // Tests des Fensters „Atlas-Board“ (#1272) ohne IDE: Farben aus "#rrggbb",
 // Filter „Nur meine“ im Frame, sofortiges Verschieben mit Rücksprung,
-// Beschriftung der Spalten und der Dialog „Verschieben“; Sperren der Karten ohne
-// Recht im Tracker (#2437). Die Anordnung prüft
-// Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests.
+// Beschriftung der Spalten, der Dialog „Verschieben“ und der Tooltip mit dem
+// Zuständigen (#2455); Sperren der Karten ohne Recht im Tracker (#2437). Die
+// Anordnung prüft Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.Tests, das Zeichnen
+// Atlas.IDE.Tracker.Issues.Hosting.BoardPainter.Tests.
 
 interface
 
@@ -38,6 +39,10 @@ type
     procedure NoticeHidesBoard;
     [Test]
     procedure MoveDialogTexts;
+    /// <summary>Tooltip der Zeichenfläche (#2455): Name über dem Kreis des Zuständigen, sonst keiner
+    /// bzw. der Grund der Sperre (#2437), auch mit ausgeschalteten Bildern.</summary>
+    [Test]
+    procedure HintOverPerson;
   end;
 
   /// <summary>Karten ohne Recht im Tracker (#2437): kein Ziehen, Tooltip, Statuszeile und Kontextmenü mit Grund; ohne
@@ -147,6 +152,9 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
+  Atlas.IDE.Tracker.Issues.Contract.Avatars,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
@@ -157,6 +165,23 @@ type
 function Rules: IAtlasBoardRules;
 begin
   Result := TAtlasBoardRules.Create;
+end;
+
+/// <summary>Tooltip von AView an APoint, wie die VCL ihn erfragt, gültig in AArea; '' = keiner.</summary>
+function HintOf(AView: TAtlasBoardView; const APoint: TPoint; out AArea: TRect): string;
+var
+  mInfo: THintInfo;
+begin
+  mInfo := Default(THintInfo);
+  mInfo.HintControl := AView;
+  mInfo.CursorPos := APoint;
+  mInfo.CursorRect := AView.BoundsRect;
+  Result := '';
+  if AView.Perform(CM_HINTSHOW, 0, LPARAM(@mInfo)) = 0 then
+  begin
+    Result := mInfo.HintStr;
+  end;
+  AArea := mInfo.CursorRect;
 end;
 
 { TAtlasBoardFrameTests }
@@ -294,6 +319,47 @@ begin
   end;
 end;
 
+procedure TAtlasBoardFrameTests.HintOverPerson;
+const
+  /// <summary>Kleiner als jede Textzeile: Die Mitte liegt sicher im Kreis.</summary>
+  cSmallLine = 6;
+var
+  mAvatars: IAtlasAvatars;
+  mBoard: TAtlasBoardSnapshot;
+  mFrame: TAtlasBoardFrame;
+  mPlace: TAtlasBoardPlace;
+  mPerson: TPoint;
+  mLocks: TArray<TAtlasBoardCardLock>;
+  mArea: TRect;
+begin
+  mBoard := SampleBoard;
+  mBoard.Cards[0].Assignee := 'Marco Bähring';
+  mAvatars := TAtlasFakeAvatars.Create;
+  TAtlasAvatarPainter.Source := mAvatars;
+  mFrame := TAtlasBoardFrame.Create(nil);
+  try
+    mFrame.SetRules(Rules);
+    mFrame.SetSnapshot(mBoard, '');
+    Assert.IsTrue(mFrame.Parts.View.Layout.PlaceOf(0, mPlace));
+    mPerson := TAtlasBoardPainter.PersonArea(mPlace.Bounds, cSmallLine).CenterPoint;
+    Assert.IsTrue(mFrame.Parts.View.ShowHint);
+    Assert.AreEqual('Zuständig: Marco Bähring', HintOf(mFrame.Parts.View, mPerson, mArea));
+    Assert.AreEqual('', HintOf(mFrame.Parts.View, mPlace.Bounds.TopLeft, mArea), 'über der Kennung');
+    mLocks := nil;
+    SetLength(mLocks, Length(mBoard.Cards));
+    mLocks[0].Move := 'Kein Recht';
+    mFrame.SetLocks(mLocks);
+    Assert.AreEqual('Zuständig: Marco Bähring', HintOf(mFrame.Parts.View, mPerson, mArea), 'gesperrt, über dem Kreis');
+    Assert.AreEqual('Kein Recht', HintOf(mFrame.Parts.View, mPlace.Bounds.TopLeft, mArea), 'gesperrt, daneben');
+    Assert.IsFalse(mArea.Contains(mPerson), 'über dem Kreis fragt die VCL neu');
+    TAtlasAvatarPainter.Source := nil;
+    Assert.AreEqual('Kein Recht', HintOf(mFrame.Parts.View, mPerson, mArea), 'Bilder aus');
+  finally
+    TAtlasAvatarPainter.Source := nil;
+    mFrame.Free;
+  end;
+end;
+
 { TAtlasBoardFrameLockTests }
 
 procedure TAtlasBoardFrameLockTests.Setup;
@@ -382,18 +448,13 @@ end;
 
 function TAtlasBoardFrameLockTests.HintAt(const APoint: TPoint): string;
 var
-  mInfo: THintInfo;
+  mArea: TRect;
 begin
-  mInfo := Default(THintInfo);
-  mInfo.HintControl := FFrame.Parts.View;
-  mInfo.CursorPos := APoint;
-  mInfo.CursorRect := FFrame.Parts.View.BoundsRect;
-  Result := '';
-  if FFrame.Parts.View.Perform(CM_HINTSHOW, 0, LPARAM(@mInfo)) = 0 then
+  Result := HintOf(FFrame.Parts.View, APoint, mArea);
+  if Result <> '' then
   begin
-    Result := mInfo.HintStr;
-    Assert.AreEqual(FFrame.Parts.View.Layout.CardAt(APoint),
-      FFrame.Parts.View.Layout.CardAt(mInfo.CursorRect.TopLeft), 'Hinweis gilt nur für die Karte');
+    Assert.AreEqual(FFrame.Parts.View.Layout.CardAt(APoint), FFrame.Parts.View.Layout.CardAt(mArea.TopLeft),
+      'Hinweis gilt nur für die Karte');
   end;
 end;
 

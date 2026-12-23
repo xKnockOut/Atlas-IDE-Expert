@@ -32,6 +32,8 @@ type
     FFilterMenu: TPopupMenu;
     FOrderMenu: TPopupMenu;
     FTogether: TAtlasIssuesTogether;
+    /// <summary>Die Zeilen zeigen Stimmen: das Sortiermenü bietet sie an (#2457).</summary>
+    FOffersVotes: Boolean;
     /// <summary>Labels im Menü „Filter“ (Tag = Index). Eigene Liste: Eine Antwort kann FTogether ändern, während das
     /// Menü offen ist.</summary>
     FMenuLabels: TArray<string>;
@@ -66,7 +68,7 @@ type
     procedure Update(const AView: TAtlasIssuesView; AAbove: TControl; AMeasure: Boolean);
     /// <summary>Filtermenü füllen (auch für Tests).</summary>
     procedure FillFilter;
-    /// <summary>Sortiermenü füllen (auch für Tests).</summary>
+    /// <summary>Sortiermenü füllen (auch für Tests); „Stimmen“ nur, wenn die Zeilen sie zeigen.</summary>
     procedure FillOrder;
     /// <summary>„Filter: offen · mir zugewiesen“; ohne Filter „Filter: alle“.</summary>
     class function FilterCaption(const AFilter: TAtlasMergeFilter): string; static;
@@ -102,7 +104,8 @@ const
   cSeparator = ' · ';
   cDropMark = ' ' + #$25BE;
   cOrderTexts: array[TAtlasMergeOrder] of TAtlasMyIssuesTextId = (TAtlasMyIssuesTextId.IssuesTogetherOrderUpdated,
-    TAtlasMyIssuesTextId.IssuesTogetherOrderState, TAtlasMyIssuesTextId.IssuesTogetherOrderSource);
+    TAtlasMyIssuesTextId.IssuesTogetherOrderState, TAtlasMyIssuesTextId.IssuesTogetherOrderSource,
+    TAtlasMyIssuesTextId.IssuesTogetherOrderVotes);
 
 { TAtlasIssuesTogetherBar }
 
@@ -213,6 +216,7 @@ end;
 procedure TAtlasIssuesTogetherBar.Update(const AView: TAtlasIssuesView; AAbove: TControl; AMeasure: Boolean);
 begin
   FTogether := AView.Together;
+  FOffersVotes := AView.OffersVotes;
   FBar.Visible := FTogether.Active;
   if FTogether.Active then
   begin
@@ -296,9 +300,13 @@ begin
   FOrderMenu.Items.Clear;
   for mOrder := Low(TAtlasMergeOrder) to High(TAtlasMergeOrder) do
   begin
-    mItem := AddItem(FOrderMenu, TAtlasMyIssuesStrings.Text(cOrderTexts[mOrder]), Ord(mOrder), OrderClick);
-    mItem.RadioItem := True;
-    mItem.Checked := mOrder = FTogether.Order;
+    // Nicht nach etwas ordnen, das die Zeilen nicht zeigen (issues.reactions aus).
+    if (mOrder <> TAtlasMergeOrder.Votes) or FOffersVotes then
+    begin
+      mItem := AddItem(FOrderMenu, TAtlasMyIssuesStrings.Text(cOrderTexts[mOrder]), Ord(mOrder), OrderClick);
+      mItem.RadioItem := True;
+      mItem.Checked := mOrder = FTogether.Order;
+    end;
   end;
 end;
 

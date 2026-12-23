@@ -3,7 +3,8 @@
 /// <remarks>
 /// Bausteine des Fensters „Atlas-Issue“ (#1264), reine VCL ohne Open Tools API:
 /// Bild in Fensterbreite (Klick vergrößert in einem eigenen Fenster), Felder
-/// als Abzeichen mit Tooltip und die Texte des Verknüpfungsbaums (#1279).</remarks>
+/// als Abzeichen mit Tooltip, das der Stimmen anklickbar (#2457), und die
+/// Texte des Verknüpfungsbaums (#1279).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes;
 
 interface
@@ -21,6 +22,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Hosting.ChipBar,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Tracker.Issues.Contract.Links;
 
@@ -56,24 +58,25 @@ type
     property OnEnlarge: TNotifyEvent read FOnEnlarge write FOnEnlarge;
   end;
 
-  /// <summary>Felder als Abzeichen, umgebrochen auf die Breite; Tooltip je Abzeichen.</summary>
-  TAtlasIssueBadgeBar = class(TCustomControl)
+  /// <summary>Felder als Abzeichen, umgebrochen auf die Breite; Tooltip je Abzeichen, einzelne anklickbar (#2457).
+  /// </summary>
+  TAtlasIssueBadgeBar = class(TAtlasIssueChipBar)
   private
+    /// <summary>Texte der Abzeichen.</summary>
     FTexts: TArray<string>;
+    /// <summary>Tooltips der Abzeichen.</summary>
     FHints: TArray<string>;
-    FRects: TArray<TRect>;
-    FColors: TAtlasColors;
-    FHintIndex: Integer;
-    /// <summary>Abzeichen anordnen.</summary>
-    procedure Arrange;
+    /// <summary>Klick je Abzeichen; nil = nicht anklickbar.</summary>
+    FClicks: TArray<TProc>;
   protected
-    procedure Paint; override;
-    procedure Resize; override;
-    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    /// <inheritdoc/>
+    procedure ChipClick(AIndex: Integer); override;
   public
-    constructor Create(AOwner: TComponent); override;
-    /// <summary>Abzeichen ATexts mit Tooltips AHints und Farben AColors setzen.</summary>
+    /// <summary>Abzeichen ATexts mit Tooltips AHints und Farben AColors setzen, alle ohne Aktion.</summary>
     procedure SetBadges(const ATexts, AHints: TArray<string>; const AColors: TAtlasColors);
+    /// <summary>Abzeichen AIndex anklickbar machen (AOnClick; nil = nicht), AActive hebt es hervor. Gilt bis zum
+    /// nächsten SetBadges; ein Abzeichen, das es nicht gibt, wird übergangen.</summary>
+    procedure SetAction(AIndex: Integer; AActive: Boolean; const AOnClick: TProc);
     /// <summary>Texte der Abzeichen.</summary>
     property Texts: TArray<string> read FTexts;
     /// <summary>Tooltips der Abzeichen.</summary>
@@ -200,20 +203,14 @@ uses
   System.DateUtils,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
+  Atlas.IDE.Tracker.Issues.Hosting.ChipLook;
 
 const
   // Maße in logischen Pixeln (96 dpi).
   /// <summary>Höhe eines Bildes, solange es lädt, und Mindesthöhe danach.</summary>
   cImageLoadingHeight = 24;
   cMinImageHeight = 8;
-  /// <summary>Höhe der Plakettenleiste ohne Plaketten.</summary>
-  cEmptyBadgeHeight = 4;
-  cBadgeRadius = 8;
-  cBadgePadding = 6;
-  cBadgeGap = 4;
-  /// <summary>Zusätzliche Höhe einer Plakette über der Texthöhe.</summary>
-  cBadgeExtraHeight = 4;
   /// <summary>Rand um das Bild im Bildfenster und Abstand des Fensters zum Rand des Arbeitsbereichs.</summary>
   cImageWindowExtraWidth = 40;
   cImageWindowExtraHeight = 60;
@@ -310,121 +307,51 @@ end;
 
 { TAtlasIssueBadgeBar }
 
-constructor TAtlasIssueBadgeBar.Create(AOwner: TComponent);
-begin
-  inherited Create(AOwner);
-  FColors := TAtlasColors.Light;
-  FHintIndex := -1;
-  ShowHint := True;
-  Height := ScaleValue(cEmptyBadgeHeight);
-end;
-
-procedure TAtlasIssueBadgeBar.Paint;
-var
-  mIndex, mRadius: Integer;
-  mRect: TRect;
-begin
-  Canvas.Brush.Color := ToColor(FColors.Surface);
-  Canvas.FillRect(ClientRect);
-  if Length(FRects) <> Length(FTexts) then
-  begin
-    Arrange;
-  end;
-  Canvas.Font := Font;
-  mRadius := ScaleValue(cBadgeRadius);
-  for mIndex := 0 to High(FRects) do
-  begin
-    mRect := FRects[mIndex];
-    Canvas.Brush.Color := ToColor(FColors.Gutter);
-    Canvas.Pen.Color := ToColor(FColors.Line);
-    Canvas.RoundRect(mRect.Left, mRect.Top, mRect.Right, mRect.Bottom, mRadius, mRadius);
-    Canvas.Brush.Style := bsClear;
-    Canvas.Font.Color := ToColor(FColors.Text);
-    DrawText(Canvas.Handle, PChar(FTexts[mIndex]), Length(FTexts[mIndex]), mRect,
-      DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
-    Canvas.Brush.Style := bsSolid;
-  end;
-end;
-
-procedure TAtlasIssueBadgeBar.Resize;
-begin
-  inherited;
-  Arrange;
-end;
-
-procedure TAtlasIssueBadgeBar.MouseMove(Shift: TShiftState; X, Y: Integer);
-var
-  mIndex, mHit: Integer;
-begin
-  inherited;
-  mHit := -1;
-  for mIndex := 0 to High(FRects) do
-  begin
-    if FRects[mIndex].Contains(Point(X, Y)) then
-    begin
-      mHit := mIndex;
-    end;
-  end;
-  if mHit = FHintIndex then
-  begin
-    Exit;
-  end;
-  FHintIndex := mHit;
-  if (mHit >= 0) and (mHit <= High(FHints)) then
-  begin
-    Hint := FHints[mHit];
-  end
-  else
-  begin
-    Hint := '';
-  end;
-  Application.CancelHint;
-end;
-
-procedure TAtlasIssueBadgeBar.Arrange;
-var
-  mIndex, mX, mY, mWidth, mHeight, mPad, mGap: Integer;
-begin
-  FRects := nil;
-  if not HandleAllocated then
-  begin
-    Height := ScaleValue(cEmptyBadgeHeight);
-    Exit;
-  end;
-  Canvas.Font := Font;
-  mPad := ScaleValue(cBadgePadding);
-  mGap := ScaleValue(cBadgeGap);
-  mHeight := Canvas.TextHeight('Wg') + ScaleValue(cBadgeExtraHeight);
-  mX := 0;
-  mY := 0;
-  for mIndex := 0 to High(FTexts) do
-  begin
-    mWidth := Canvas.TextWidth(FTexts[mIndex]) + 2 * mPad;
-    if (mX > 0) and (mX + mWidth > ClientWidth) then
-    begin
-      mX := 0;
-      Inc(mY, mHeight + mGap);
-    end;
-    FRects := FRects + [Rect(mX, mY, mX + mWidth, mY + mHeight)];
-    Inc(mX, mWidth + mGap);
-  end;
-  if Length(FTexts) = 0 then
-  begin
-    Height := ScaleValue(cEmptyBadgeHeight);
-  end
-  else if Height <> mY + mHeight + mGap then
-  begin
-    Height := mY + mHeight + mGap;
-  end;
-end;
-
 procedure TAtlasIssueBadgeBar.SetBadges(const ATexts, AHints: TArray<string>; const AColors: TAtlasColors);
+var
+  mChips: TArray<TAtlasIssueChip>;
+  mIndex: Integer;
 begin
   FTexts := ATexts;
   FHints := AHints;
-  FColors := AColors;
-  Arrange;
-  Invalidate;
+  FClicks := nil;
+  SetLength(FClicks, Length(FTexts));
+  mChips := nil;
+  SetLength(mChips, Length(FTexts));
+  for mIndex := 0 to High(mChips) do
+  begin
+    mChips[mIndex] := Default(TAtlasIssueChip);
+    mChips[mIndex].Text := FTexts[mIndex];
+    if mIndex <= High(FHints) then
+    begin
+      mChips[mIndex].Hint := FHints[mIndex];
+    end;
+  end;
+  ShowChips(mChips, AColors);
+end;
+
+procedure TAtlasIssueBadgeBar.SetAction(AIndex: Integer; AActive: Boolean; const AOnClick: TProc);
+var
+  mChips: TArray<TAtlasIssueChip>;
+begin
+  if (AIndex < 0) or (AIndex > High(FClicks)) then
+  begin
+    Exit;
+  end;
+  FClicks[AIndex] := AOnClick;
+  mChips := Copy(Chips);
+  mChips[AIndex].Active := AActive;
+  mChips[AIndex].Clickable := Assigned(AOnClick);
+  ShowChips(mChips, Colors);
+end;
+
+procedure TAtlasIssueBadgeBar.ChipClick(AIndex: Integer);
+var
+  mClick: TProc;
+begin
+  // Eigene Variable: Der Klick darf die Abzeichen ersetzen und gäbe sich sonst unter dem Lauf frei.
+  mClick := FClicks[AIndex];
+  mClick();
 end;
 
 { TAtlasIssueSectionHead }

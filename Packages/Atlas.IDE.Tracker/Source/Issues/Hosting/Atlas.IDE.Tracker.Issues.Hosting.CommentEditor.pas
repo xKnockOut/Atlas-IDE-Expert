@@ -7,8 +7,8 @@
 ///   ┌──────────────────────────────────────────────┐
 ///   │ Behoben in 4f2c9e1, @an                      │  Memo (Markdown)
 ///   │   ┌──────────────────────────┐               │
-///   │   │ @anna · Anna Berger      │               │  Vorschläge an der
-///   │   │ @andreas · Andreas Koch  │               │  Schreibmarke
+///   │   │ (AB) @anna · Anna Berger │               │  Vorschläge an der
+///   │   │ (AK) @andreas · Andreas… │               │  Schreibmarke
 ///   └───┴──────────────────────────┴───────────────┘
 ///   [Vorschau] [Textbaustein ▾]   Entwurf gespeichert  [Verwerfen]
 /// - "@" mit Buchstaben schlägt Benutzer vor, "#…" bzw. "ATL-…" Issues (über
@@ -24,8 +24,9 @@
 /// - Strg+Enter löst OnSend aus, Esc (ohne Liste) OnCancel.
 /// - Enhanced = False (issues.commentEditor aus): ein einfaches Textfeld wie
 ///   bisher, nur Strg+Enter sendet.
-/// Die Liste liegt auf der Form (nicht im Feld), damit sie nicht abgeschnitten
-/// wird; das Memo behält den Fokus. Was eine Taste bewirkt, Vorschläge,
+/// Die Liste (TAtlasCommentSuggestList, Benutzer mit Bild bzw. Initialen, #2455)
+/// liegt auf der Form (nicht im Feld), damit sie nicht abgeschnitten wird; das
+/// Memo behält den Fokus. Was eine Taste bewirkt, Vorschläge,
 /// Formatieren und die Vorschau entscheiden die Regeln (IAtlasCommentRules, Root),
 /// die setzt, wer das Feld anlegt; Tasten, Formatieren und Textbausteine führt
 /// TAtlasCommentCommands aus.</remarks>
@@ -48,7 +49,8 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.Hosting.CommentSuggestList;
 
 type
   TAtlasCommentEditor = class;
@@ -83,7 +85,7 @@ type
     cListWidth = 340;
   private
     FEditor: TAtlasCommentEditor;
-    FList: TListBox;
+    FList: TAtlasCommentSuggestList;
     FTimer: TTimer;
     FTrigger: TAtlasCommentTrigger;
     FUsers: TArray<TAtlasTrackerUser>;
@@ -133,6 +135,8 @@ type
     property Rows: TArray<string> read FRows;
     /// <summary>Index des gewählten Eintrags.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Steuerelement der Liste auf der Form; nil bis zum ersten Vorschlag.</summary>
+    property List: TAtlasCommentSuggestList read FList;
     /// <summary>Wartezeit vor der Anfrage (Vorgabe DelayMs des Felds); 0 fragt sofort (Tests).</summary>
     property RequestDelay: Integer read FRequestDelay write FRequestDelay;
   end;
@@ -326,7 +330,6 @@ uses
   System.DateUtils,
   System.UITypes,
   Atlas.Plugin.Style.Color,
-  Atlas.Vcl.Controls.ListBox,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.Vcl.Theme.Service,
@@ -603,24 +606,6 @@ begin
   end;
 end;
 
-/// <summary>Zeilen in die Liste schreiben und die gewählte markieren.</summary>
-procedure FillList(AList: TListBox; const ARows: TArray<string>; ASelected: Integer);
-var
-  mRow: string;
-begin
-  AList.Items.BeginUpdate;
-  try
-    AList.Items.Clear;
-    for mRow in ARows do
-    begin
-      AList.Items.Add(mRow);
-    end;
-  finally
-    AList.Items.EndUpdate;
-  end;
-  AList.ItemIndex := ASelected;
-end;
-
 procedure TAtlasCommentSuggest.PlaceList;
 var
   mForm: TCustomForm;
@@ -636,12 +621,11 @@ begin
   end;
   if FList = nil then
   begin
-    FList := TAtlasListBox.Create(FEditor);
+    FList := TAtlasCommentSuggestList.Create(FEditor);
     FList.Parent := mForm;
-    FList.TabStop := False;
     FList.OnClick := ListClick;
   end;
-  FillList(FList, FRows, FSelected);
+  FList.ShowRows(FRows, FUsers, FSelected);
   // Unter dem getippten Wort; passt es nicht, darüber.
   mLine := MulDiv(Abs(mMemo.Font.Size), mMemo.CurrentPPI, cPointsPerInch) +
     MulDiv(cLinePadding, mMemo.CurrentPPI, 96);

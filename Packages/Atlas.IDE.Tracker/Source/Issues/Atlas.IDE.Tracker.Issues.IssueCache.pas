@@ -13,6 +13,9 @@
 ///   Anhängen (YouTrack "?sign=…") kommen ohne Abfrageteil auf die Platte.
 /// - Version 2 (#1279): Verknüpfungen mit Art und Zustand; Einträge der
 ///   Version 1 gelten als fehlend (ihnen fehlt die Art für den Baum).
+/// - Version 3 (#2455, #2457): Personen mit Bildadresse, Stimmen und
+///   Reaktionen; Bildadressen stehen ungekürzt da (UserJson). Einträge der
+///   Version 2 bleiben lesbar, das Neue ist dort unbekannt.
 /// Nur im Hauptthread benutzen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueCache;
 
@@ -28,7 +31,9 @@ type
   public const
     cMaxMemory = 50;
     cMaxAgeDays = 7;
-    cVersion = 2;
+    cVersion = 3;
+    /// <summary>Älteste noch lesbare Version.</summary>
+    cOldestVersion = 2;
   private type
     TEntry = record
       Details: TAtlasTrackerDetails;
@@ -73,6 +78,7 @@ uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.UserJson,
   Atlas.IDE.Tracker.Issues.TagJson,
   Atlas.Text.Json;
 
@@ -98,6 +104,41 @@ begin
   end;
 end;
 
+/// <summary>AReactions (#2457) als Liste; nur belegte Felder.</summary>
+function ReactionsJson(const AReactions: TArray<TAtlasTrackerReaction>): TJSONArray;
+var
+  mItem: TJSONObject;
+  mReaction: TAtlasTrackerReaction;
+begin
+  Result := TJSONArray.Create;
+  for mReaction in AReactions do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('name', mReaction.Name);
+    mItem.AddPair('count', TJSONNumber.Create(mReaction.Count));
+    TJsonBuild.AddFlag(mItem, 'own', mReaction.Own);
+    TJsonBuild.AddText(mItem, 'ownId', mReaction.OwnId);
+    mItem.AddPair('people', TJsonBuild.Strings(mReaction.People));
+    Result.AddElement(mItem);
+  end;
+end;
+
+/// <summary>Stimmen AVotes (#2457) an ARoot hängen; unbekannte fehlen.</summary>
+procedure AddVotes(ARoot: TJSONObject; const AVotes: TAtlasTrackerVotes);
+var
+  mItem: TJSONObject;
+begin
+  if AVotes.Known then
+  begin
+    mItem := TJSONObject.Create;
+    ARoot.AddPair('votes', mItem);
+    mItem.AddPair('count', TJSONNumber.Create(AVotes.Count));
+    TJsonBuild.AddFlag(mItem, 'own', AVotes.Own);
+    TJsonBuild.AddFlag(mItem, 'mine', AVotes.Mine);
+    TJsonBuild.AddFlag(mItem, 'onDuplicate', AVotes.OnDuplicate);
+  end;
+end;
+
 function CommentsJson(const AComments: TArray<TAtlasTrackerComment>): TJSONArray;
 var
   mItem: TJSONObject;
@@ -107,9 +148,15 @@ begin
   for mComment in AComments do
   begin
     mItem := TJSONObject.Create;
+    TJsonBuild.AddText(mItem, 'id', mComment.Id);
     mItem.AddPair('author', mComment.Author);
+    TAtlasTrackerUserJson.Write(mItem, 'user', mComment.User);
     mItem.AddPair('created', TJsonBuild.IsoTime(mComment.Created));
     mItem.AddPair('text', mComment.Text);
+    if Length(mComment.Reactions) > 0 then
+    begin
+      mItem.AddPair('reactions', ReactionsJson(mComment.Reactions));
+    end;
     Result.AddElement(mItem);
   end;
 end;
@@ -155,12 +202,48 @@ begin
   end;
 end;
 
+/// <summary>Reaktionen aus der Liste "reactions" von AItem.</summary>
+function ReactionsOf(AItem: TJSONObject): TArray<TAtlasTrackerReaction>;
+var
+  mObjects: TArray<TJSONObject>;
+  mIndex: Integer;
+begin
+  mObjects := TJsonRead.Objects(AItem, 'reactions');
+  Result := nil;
+  SetLength(Result, Length(mObjects));
+  for mIndex := 0 to High(mObjects) do
+  begin
+    Result[mIndex].Name := TJsonRead.Text(mObjects[mIndex], 'name');
+    Result[mIndex].Count := TJsonRead.Int(mObjects[mIndex], 'count');
+    Result[mIndex].Own := TJsonRead.Flag(mObjects[mIndex], 'own');
+    Result[mIndex].OwnId := TJsonRead.Text(mObjects[mIndex], 'ownId');
+    Result[mIndex].People := TJsonRead.Strings(mObjects[mIndex], 'people');
+  end;
+end;
+
+/// <summary>Stimmen aus dem Objekt "votes" von ARoot; fehlt es, unbekannt.</summary>
+function VotesOf(ARoot: TJSONObject): TAtlasTrackerVotes;
+var
+  mItem: TJSONObject;
+begin
+  Result := Default(TAtlasTrackerVotes);
+  mItem := TJsonRead.Obj(ARoot, 'votes');
+  Result.Known := mItem <> nil;
+  Result.Count := TJsonRead.Int(mItem, 'count');
+  Result.Own := TJsonRead.Flag(mItem, 'own');
+  Result.Mine := TJsonRead.Flag(mItem, 'mine');
+  Result.OnDuplicate := TJsonRead.Flag(mItem, 'onDuplicate');
+end;
+
 function CommentOf(AItem: TJSONObject): TAtlasTrackerComment;
 begin
   Result := Default(TAtlasTrackerComment);
+  Result.Id := TJsonRead.Text(AItem, 'id');
   Result.Author := AItem.GetValue<string>('author', '');
+  Result.User := TAtlasTrackerUserJson.Read(AItem, 'user');
   Result.Created := TJsonRead.IsoTime(AItem, 'created', True);
   Result.Text := AItem.GetValue<string>('text', '');
+  Result.Reactions := ReactionsOf(AItem);
 end;
 
 function CommentsOf(AValue: TJSONValue): TArray<TAtlasTrackerComment>;
@@ -248,6 +331,8 @@ begin
   ADetails.Priority := ARoot.GetValue<string>('priority', '');
   ADetails.Kind := ARoot.GetValue<string>('kind', '');
   ADetails.Assignee := ARoot.GetValue<string>('assignee', '');
+  ADetails.AssigneeUser := TAtlasTrackerUserJson.Read(ARoot, 'assigneeUser');
+  ADetails.Votes := VotesOf(ARoot);
   ADetails.Author := ARoot.GetValue<string>('author', '');
   ADetails.Sprint := ARoot.GetValue<string>('sprint', '');
   ADetails.Created := TJsonRead.IsoTime(ARoot, 'created', True);
@@ -416,6 +501,8 @@ begin
     mRoot.AddPair('priority', ADetails.Priority);
     mRoot.AddPair('kind', ADetails.Kind);
     mRoot.AddPair('assignee', ADetails.Assignee);
+    TAtlasTrackerUserJson.Write(mRoot, 'assigneeUser', ADetails.AssigneeUser);
+    AddVotes(mRoot, ADetails.Votes);
     mRoot.AddPair('author', ADetails.Author);
     mRoot.AddPair('sprint', ADetails.Sprint);
     mRoot.AddPair('labels', TJsonBuild.Strings(ADetails.Labels));
@@ -472,6 +559,7 @@ class function TAtlasTrackerIssueCache.FromJson(const AJson: string; out ADetail
 var
   mValue: TJSONValue;
   mRoot: TJSONObject;
+  mVersion: Integer;
 begin
   ADetails := TAtlasTrackerDetails.Empty;
   Result := False;
@@ -482,7 +570,8 @@ begin
       Exit;
     end;
     mRoot := TJSONObject(mValue);
-    if mRoot.GetValue<Integer>('version', 0) <> cVersion then
+    mVersion := mRoot.GetValue<Integer>('version', 0);
+    if (mVersion < cOldestVersion) or (mVersion > cVersion) then
     begin
       Exit;
     end;

@@ -99,6 +99,9 @@ type
     /// <summary>Während der Suche lädt die Auswahl, danach stehen die Treffer da.</summary>
     [Test]
     procedure HitsAreShown;
+    /// <summary>Treffer bringen die Adresse ihres Bildes mit (#2455).</summary>
+    [Test]
+    procedure HitsKeepTheirPicture;
     /// <summary>Die Antwort auf eine ältere Suche verfällt; sie wird abgebrochen.</summary>
     [Test]
     procedure OlderAnswerExpires;
@@ -444,6 +447,20 @@ begin
   Assert.IsFalse(FBench.View.Prompt.Loading);
   Assert.AreEqual('-*,ada', FBench.Items);
   Assert.Contains(FBench.Tracker.Calls, '|suchen ad|');
+end;
+
+procedure TAtlasIssueFieldPeopleTests.HitsKeepTheirPicture;
+const
+  cPicture = 'https://beispiel.youtrack.cloud/hub/api/rest/avatar/1';
+begin
+  OpenSearch(cOwner);
+  Find('ada');
+  FBench.Tracker.People[0].Avatar := cPicture;
+  FBench.Search('ad');
+  FBench.RunAll;
+
+  Assert.AreEqual('ada', FBench.View.Prompt.Items[1].Person.Login);
+  Assert.AreEqual(cPicture, FBench.View.Prompt.Items[1].Person.Avatar);
 end;
 
 procedure TAtlasIssueFieldPeopleTests.OlderAnswerExpires;

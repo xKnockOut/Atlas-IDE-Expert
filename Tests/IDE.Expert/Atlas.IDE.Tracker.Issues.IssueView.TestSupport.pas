@@ -241,6 +241,10 @@ end;
 function TFakeIssueView.StatusText: string;
 begin
   Result := '';
+  if Notices <> nil then
+  begin
+    Result := Notices[High(Notices)];
+  end;
 end;
 
 function TFakeIssueView.ActiveTab: TAtlasIssueTab;

@@ -368,6 +368,12 @@ type
     /// <summary>Reiter „Verlauf“ in der Vorschau (#2451, issues.preview.history): wer wann welches Feld geändert
     /// hat; aus = Reiter fehlt, der Verlauf wird nicht abgefragt.</summary>
     IssuesPreviewHistory: Boolean;
+    /// <summary>Bilder der Personen (#2455, issues.avatars) in Vorschau, Board, „Meine Issues“, Personensuche und
+    /// Meldungen, ohne Bild ein Kreis mit Initialen; aus = nur Namen, kein Bild wird geladen.</summary>
+    IssuesAvatars: Boolean;
+    /// <summary>Stimmen und Reaktionen in der Vorschau (#2457, issues.reactions) zeigen und per Klick setzen; aus =
+    /// weder Abzeichen noch Reaktionen.</summary>
+    IssuesReactions: Boolean;
     /// <summary>„Zusammenfassen“ im Fenster „Atlas-Issue“ (#2462, issues.aiSummary) über den KI-Anbieter des
     /// Moduls KI-Assistenten; aus = kein Knopf, nichts geht an den Anbieter.</summary>
     IssuesAiSummary: Boolean;
@@ -418,7 +424,8 @@ type
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
   private
-    /// <summary>Vorgaben der Vorschau (issues.preview und issues.preview.*); Teil von Defaults.</summary>
+    /// <summary>Vorgaben der Vorschau (issues.preview, issues.preview.*, issues.avatars, issues.reactions); Teil von
+    /// Defaults.</summary>
     procedure SetPreviewDefaults;
     /// <summary>Werte der Vorschau über AIo lesen bzw. schreiben; Teil von Exchange.</summary>
     procedure ExchangePreview(const AIo: TAtlasSettingsExchange);
@@ -757,6 +764,8 @@ begin
   IssuesPreviewFields := True;
   IssuesPreviewHiddenFields := '';
   IssuesPreviewHistory := True;
+  IssuesAvatars := True;
+  IssuesReactions := True;
 end;
 
 procedure TAtlasPluginIssueWorkSettings.Normalize;
@@ -848,6 +857,8 @@ begin
   AIo.Flag('IssuesPreviewFields', IssuesPreviewFields);
   AIo.Text('IssuesPreviewHiddenFields', IssuesPreviewHiddenFields);
   AIo.Flag('IssuesPreviewHistory', IssuesPreviewHistory);
+  AIo.Flag('IssuesAvatars', IssuesAvatars);
+  AIo.Flag('IssuesReactions', IssuesReactions);
 end;
 
 procedure TAtlasPluginIssueWorkSettings.SetTimeDefaults;

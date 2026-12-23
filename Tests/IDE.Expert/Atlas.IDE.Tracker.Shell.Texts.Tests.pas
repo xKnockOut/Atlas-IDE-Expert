@@ -119,10 +119,11 @@ begin
     end);
 end;
 
-/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit, GitHub).</summary>
+/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit, GitHub,
+/// Reaktionen).</summary>
 function MessageTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 8);
+  SetLength(Result, 9);
   Result[0] := TextTable('BoardMessages', Ord(High(TAtlasBoardMessageId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -162,6 +163,11 @@ begin
     function(AIndex: Integer): string
     begin
       Result := TAtlasGitHubMessages.Text(TAtlasGitHubMessageId(AIndex));
+    end);
+  Result[8] := TextTable('ReactionMessages', Ord(High(TAtlasReactionMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasReactionMessages.Text(TAtlasReactionMessageId(AIndex));
     end);
 end;
 

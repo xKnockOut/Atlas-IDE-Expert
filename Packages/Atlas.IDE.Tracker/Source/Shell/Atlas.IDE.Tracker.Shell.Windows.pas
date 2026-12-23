@@ -9,21 +9,23 @@ unit Atlas.IDE.Tracker.Shell.Windows;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.IDE.Base.Foundation.Modules;
 
 type
   TAtlasTrackerShellWindows = class
   public
-    /// <summary>Fenster, Dialoge und Dienste für TAtlasTrackerViews.Use; Anfragen an den Server laufen über AScope.
-    /// </summary>
-    class function Windows(const AScope: IAtlasModuleScope): TAtlasTrackerWindows; static;
+    /// <summary>Fenster, Dialoge und Dienste bei TAtlasTrackerViews anmelden; Anfragen an den Server laufen über
+    /// AScope.</summary>
+    class procedure Install(const AScope: IAtlasModuleScope); static;
+    /// <summary>Nach dem Abmelden: Fenster, Dialoge und Dienste loslassen.</summary>
+    class procedure Uninstall; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.DebugReport,
   Atlas.IDE.Base.Foundation.MouseHistory,
@@ -90,9 +92,8 @@ begin
     end;
 end;
 
-{ TAtlasTrackerShellWindows }
-
-class function TAtlasTrackerShellWindows.Windows(const AScope: IAtlasModuleScope): TAtlasTrackerWindows;
+/// <summary>Fenster, Dialoge und Dienste; Anfragen an den Server laufen über AScope.</summary>
+function WindowsFor(const AScope: IAtlasModuleScope): TAtlasTrackerWindows;
 var
   mCommentRules: IAtlasCommentRules;
 begin
@@ -120,6 +121,18 @@ begin
       Result := TAtlasDirtyExport.ModifiedFiles;
     end;
   Result.Notice := TAtlasNoticeView.Create;
+end;
+
+{ TAtlasTrackerShellWindows }
+
+class procedure TAtlasTrackerShellWindows.Install(const AScope: IAtlasModuleScope);
+begin
+  TAtlasTrackerViews.Use(WindowsFor(AScope));
+end;
+
+class procedure TAtlasTrackerShellWindows.Uninstall;
+begin
+  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
 end;
 
 end.

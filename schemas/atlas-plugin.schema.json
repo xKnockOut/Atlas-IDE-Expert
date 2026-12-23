@@ -13874,6 +13874,30 @@
       "x-captionEn": "“History” tab in the issue preview",
       "x-issue": "#2451"
     },
+    "IssuesAvatars": {
+      "type": "boolean",
+      "default": true,
+      "description": "Bilder der Personen in Kommentaren, Verlauf und Feldleiste der Issue-Vorschau, auf den Karten im Board, in „Meine Issues“, in der Personensuche des Kommentar-Editors und in Meldungen; ohne Bild ein farbiger Kreis mit Initialen. Geladen wird im Hintergrund und nur per https vom eingetragenen Server bzw. vom Bildserver von GitHub; die Bilder bleiben 7 Tage auf der Platte. Aus: nur Namen, kein Bild wird geladen.",
+      "x-key": "issues.avatars",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Bilder der Personen im Issue-Tracker",
+      "x-captionEn": "Pictures of people in the issue tracker",
+      "x-issue": "#2455"
+    },
+    "IssuesReactions": {
+      "type": "boolean",
+      "default": true,
+      "description": "Stimmen und Reaktionen in der Issue-Vorschau: im Kopf die Zahl der Stimmen, ein Klick stimmt ab bzw. nimmt die eigene Stimme zurück (YouTrack: nicht beim eigenen Issue; GitHub: die Reaktion „+1“), unter jedem Kommentar die Reaktionen mit Anzahl und den Personen im Tooltip, „＋“ öffnet eine Auswahl. Die Änderung geht sofort an den Tracker; lehnt er ab, gilt wieder der alte Stand. „Meine Issues“ zeigt die Stimmen je Zeile und sortiert auf Wunsch danach. Aus: weder Stimmen noch Reaktionen in der Vorschau und in „Meine Issues“.",
+      "x-key": "issues.reactions",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Stimmen und Reaktionen in der Issue-Vorschau",
+      "x-captionEn": "Votes and reactions in the issue preview",
+      "x-issue": "#2457"
+    },
     "IssuesAiSummary": {
       "type": "boolean",
       "default": true,

@@ -14,7 +14,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.History;
+  Atlas.IDE.Tracker.Issues.Contract.History,
+  Atlas.IDE.Tracker.Issues.YouTrackApi;
 
 type
   /// <summary>Liest den Verlauf eines Issues.</summary>
@@ -25,13 +26,15 @@ type
     /// <summary>Felder eines Werts in added bzw. removed.</summary>
     cValueFields = 'id,idReadable,name,login,fullName,presentation,minutes,text';
     /// <summary>Felder einer Seite.</summary>
-    cPageFields = 'afterCursor,hasAfter,activities(timestamp,author(login,fullName),category(id),' +
+    cPageFields = 'afterCursor,hasAfter,activities(timestamp,author(' + TAtlasYouTrackApi.cUserFields +
+      '),category(id),' +
       'field(name,presentation,customField(fieldType(id))),added(' + cValueFields + '),removed(' + cValueFields + '))';
   public
     /// <summary>Adresse der Seite ab ACursor ('' = neueste); '' bei ungültiger Kennung oder ohne Server.</summary>
     class function PageUrl(const ATarget: TAtlasTrackerTarget; const AKey, ACursor: string): string; static;
-    /// <summary>Eine Seite lesen; False bei ungültigem JSON.</summary>
-    class function ParsePage(const AJson: string; out APage: TAtlasIssueActivityPage): Boolean; static;
+    /// <summary>Eine Seite des Servers AServer (TAtlasTrackerTarget.Server) lesen; False bei ungültigem JSON.
+    /// </summary>
+    class function ParsePage(const AJson, AServer: string; out APage: TAtlasIssueActivityPage): Boolean; static;
     /// <summary>Siehe IAtlasTrackerHistory.ReadHistory.</summary>
     class function Read(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
       out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult; static;
@@ -59,8 +62,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackFieldsParse;
+  Atlas.IDE.Tracker.Issues.YouTrackFieldsParse,
+  Atlas.IDE.Tracker.Issues.YouTrackPeople;
 
 type
   /// <summary>Kategorie von YouTrack und die Art ihrer Einträge.</summary>
@@ -239,10 +242,10 @@ begin
   Result := TAtlasYouTrackJson.Shorten(Result, TAtlasTrackerTextLimits.cName);
 end;
 
-/// <summary>Eintrag aus AItem; False für andere Kategorien und ohne Werte.</summary>
-function ActivityOf(AItem: TJSONObject; out AActivity: TAtlasIssueActivity): Boolean;
+/// <summary>Eintrag aus AItem des Servers AServer; False für andere Kategorien und ohne Werte.</summary>
+function ActivityOf(AItem: TJSONObject; const AServer: string; out AActivity: TAtlasIssueActivity): Boolean;
 var
-  mField, mAuthor: TJSONObject;
+  mField: TJSONObject;
   mFieldKind: TAtlasIssueFieldType;
   mMulti: Boolean;
 begin
@@ -255,17 +258,17 @@ begin
   mField := TJsonRead.Obj(AItem, 'field');
   mFieldKind := TAtlasYouTrackFieldsParse.KindOf(TJsonRead.Text(TJsonRead.Obj(TJsonRead.Obj(mField, 'customField'),
     'fieldType'), 'id'), '', mMulti);
-  mAuthor := TJsonRead.Obj(AItem, 'author');
   AActivity.Field := FieldName(mField, AActivity.Kind);
   AActivity.Time := TAtlasYouTrackJson.TimeOf(AItem, 'timestamp');
-  AActivity.Author := TAtlasTrackerUser.Create(TJsonRead.Text(mAuthor, 'login'), TJsonRead.Text(mAuthor, 'fullName'));
+  AActivity.Author := TAtlasYouTrackPeople.UserOf(TJsonRead.Obj(AItem, 'author'), AServer);
   AActivity.Added := TextsOf(TJsonRead.Value(AItem, 'added'), mFieldKind, False);
   AActivity.Removed := TextsOf(TJsonRead.Value(AItem, 'removed'), mFieldKind,
     AActivity.Kind = TAtlasIssueActivityKind.Comment);
   Result := (Length(AActivity.Added) > 0) or (Length(AActivity.Removed) > 0);
 end;
 
-class function TAtlasYouTrackHistory.ParsePage(const AJson: string; out APage: TAtlasIssueActivityPage): Boolean;
+class function TAtlasYouTrackHistory.ParsePage(const AJson, AServer: string;
+  out APage: TAtlasIssueActivityPage): Boolean;
 var
   mRoot, mItem: TJSONObject;
   mActivity: TAtlasIssueActivity;
@@ -280,7 +283,7 @@ begin
     end;
     for mItem in TJsonRead.Objects(mRoot, 'activities') do
     begin
-      if ActivityOf(mItem, mActivity) then
+      if ActivityOf(mItem, AServer, mActivity) then
       begin
         APage.Items := APage.Items + [mActivity];
       end;
@@ -297,7 +300,7 @@ var
 begin
   APage := Default(TAtlasIssueActivityPage);
   Result := TAtlasYouTrackApi.Load(ACall, PageUrl(ACall.Target, AKey, ACursor), mText);
-  if Result.Succeeded and not ParsePage(mText, APage) then
+  if Result.Succeeded and not ParsePage(mText, ACall.Target.Server, APage) then
   begin
     Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 0, '');
   end;

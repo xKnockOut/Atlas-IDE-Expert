@@ -19,7 +19,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.FieldPrompts,
-  Atlas.IDE.Tracker.Issues.IssueFields;
+  Atlas.IDE.Tracker.Issues.IssueFields,
+  Atlas.IDE.Tracker.Issues.IssueBench.TestSupport;
 
 const
   /// <summary>Felder im Blatt des Prüfstands: Einzelwert, zwei Mehrfachwerte ohne ID im Projekt (wie GitHub), eine
@@ -129,15 +130,7 @@ type
   end;
 
   /// <summary>Steuerung der Feldleiste mit allem, was sie von außen braucht.</summary>
-  TAtlasIssueFieldsBench = class
-  private type
-    /// <summary>Wartender Hintergrundlauf.</summary>
-    TRun = record
-      /// <summary>Arbeit im Hintergrund.</summary>
-      Work: TProc;
-      /// <summary>Danach im Hauptthread.</summary>
-      Done: TProc;
-    end;
+  TAtlasIssueFieldsBench = class(TAtlasIssueBench)
   private
     /// <summary>Quelle der Einstellungen vor dem Test.</summary>
     FSettings: TAtlasSettingsSource;
@@ -145,8 +138,6 @@ type
     FLanguage: TAtlasLanguage;
     /// <summary>Hält Tracker, Leiste, Fenster und Steuerung am Leben.</summary>
     FKeep: TArray<IInterface>;
-    /// <summary>Wartende Läufe.</summary>
-    FRuns: TArray<TRun>;
     /// <summary>AObject bis zum Ende des Prüfstands am Leben halten.</summary>
     procedure KeepAlive(const AObject: IInterface);
     /// <summary>Tracker anlegen, der alles richtig beantwortet.</summary>
@@ -155,8 +146,6 @@ type
     function Hooks: TAtlasIssueFieldsHooks;
     /// <summary>Anbieter und Zugang, wie WithFields, WithPeople und WithToken sie zulassen.</summary>
     function Source: TAtlasIssueFieldsSource;
-    /// <summary>AWork und ADone in die Warteschlange; False, wenn Refuses gesetzt ist.</summary>
-    function Enqueue(const AWork, ADone: TProc): Boolean;
     /// <summary>Dialoge in AHooks eintragen.</summary>
     procedure AddDialogs(var AHooks: TAtlasIssueFieldsHooks);
     /// <summary>Dialog mit der Überschrift ACaption: notieren und DuringDialog ausführen.</summary>
@@ -180,8 +169,6 @@ type
     WithDialogs: Boolean;
     /// <summary>Es gibt „Issue neu laden“; gilt ab Restart.</summary>
     WithReload: Boolean;
-    /// <summary>Der Hintergrund nimmt nichts an.</summary>
-    Refuses: Boolean;
     /// <summary>Eigener Anmeldename; '' = noch unbekannt.</summary>
     Me: string;
     /// <summary>Antwort des Trackers auf die Frage danach; '' = kein Netz.</summary>
@@ -202,8 +189,6 @@ type
     Reloads: string;
     /// <summary>Abgebrochene Abfragen.</summary>
     Cancels: Integer;
-    /// <summary>Ausnahmen, die der Hintergrund gefangen hat.</summary>
-    Failures: Integer;
     /// <summary>Jetzt (UTC).</summary>
     Now: TDateTime;
     /// <summary>Ordner des Zwischenspeichers unter Temp.</summary>
@@ -222,12 +207,6 @@ type
     procedure Select(const AKey: string);
     /// <summary>Issue AKey wählen und seine Felder lesen.</summary>
     procedure Show(const AKey: string);
-    /// <summary>Alle wartenden Läufe ausführen, auch die dabei entstehenden.</summary>
-    procedure RunAll;
-    /// <summary>Den wartenden Lauf AIndex ausführen und melden.</summary>
-    procedure RunAt(AIndex: Integer);
-    /// <summary>Zahl der wartenden Läufe.</summary>
-    function Pending: Integer;
     /// <summary>Gezeigte Zeile des Felds AFieldId.</summary>
     function Row(const AFieldId: string): TAtlasIssueFieldRow;
     /// <summary>Feld AFieldId anklicken.</summary>
@@ -526,7 +505,7 @@ end;
 
 destructor TAtlasIssueFieldsBench.Destroy;
 begin
-  FRuns := nil;
+  DropRuns;
   DuringDialog := nil;
   Window := nil;
   FKeep := nil;
@@ -614,19 +593,6 @@ begin
   Result.LoginUrl := cLoginUrl;
 end;
 
-function TAtlasIssueFieldsBench.Enqueue(const AWork, ADone: TProc): Boolean;
-var
-  mRun: TRun;
-begin
-  Result := not Refuses;
-  if Result then
-  begin
-    mRun.Work := AWork;
-    mRun.Done := ADone;
-    FRuns := FRuns + [mRun];
-  end;
-end;
-
 procedure TAtlasIssueFieldsBench.AddDialogs(var AHooks: TAtlasIssueFieldsHooks);
 begin
   AHooks.AskComment :=
@@ -711,37 +677,6 @@ begin
   Select(AKey);
   Fields.Load;
   RunAll;
-end;
-
-procedure TAtlasIssueFieldsBench.RunAt(AIndex: Integer);
-var
-  mRun: TRun;
-begin
-  mRun := FRuns[AIndex];
-  Delete(FRuns, AIndex, 1);
-  try
-    mRun.Work();
-  except
-    // Wie der Hintergrund des Trackers: Ausnahme fangen, das Ende läuft trotzdem.
-    on EInvalidOpException do
-    begin
-      Inc(Failures);
-    end;
-  end;
-  mRun.Done();
-end;
-
-procedure TAtlasIssueFieldsBench.RunAll;
-begin
-  while Pending > 0 do
-  begin
-    RunAt(0);
-  end;
-end;
-
-function TAtlasIssueFieldsBench.Pending: Integer;
-begin
-  Result := Length(FRuns);
 end;
 
 function TAtlasIssueFieldsBench.Row(const AFieldId: string): TAtlasIssueFieldRow;

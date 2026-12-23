@@ -6,7 +6,9 @@
 ///   ┃Titel in zwei
 ///   ┃Zeilen …
 ///   ┃(Star) (Needs review)
-/// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kürzel, Priorität als
+/// Karte: Kennung, Titel (zwei Zeilen), Zuständig als runder Kreis mit Bild bzw.
+/// Initialen (#2455, TAtlasAvatarPainter; ohne issues.avatars als Kürzel), den
+/// Namen nennt der Tooltip darüber (PersonHint), Priorität als
 /// Farbbalken links, Fortschritt der Checkliste (#1273), Schloss bei offenem
 /// „hängt ab von“ (#1279), Tags als Chips (#3803, TAtlasBoardTagRow), Rahmen in
 /// Akzentfarbe beim aktuellen Issue (#765).
@@ -78,6 +80,13 @@ type
     constructor Create(ACanvas: TCanvas; const AInput: TAtlasBoardPaintInput);
     /// <summary>Ganze Fläche AClient: Hintergrund, Spalten, Swimlanes, Karten, zuletzt die gezogene Karte.</summary>
     procedure Paint(const AClient: TRect);
+    /// <summary>Fläche des Kreises für den Zuständigen (#2455) in der Karte ABounds: rechts oben, so hoch wie die
+    /// Kopfzeile ALine.</summary>
+    class function PersonArea(const ABounds: TRect; ALine: Integer): TRect; static;
+    /// <summary>Tooltip „Zuständig: Anna Berger“ über dem Kreis an APoint und dessen Fläche AArea; '' daneben, ohne
+    /// Zuständigen und mit issues.avatars aus. ALine: Höhe der Kopfzeile.</summary>
+    class function PersonHint(const ASnapshot: TAtlasBoardSnapshot; const ALayout: TAtlasBoardLayout;
+      const APoint: TPoint; ALine: Integer; out AArea: TRect): string; static;
   end;
 
 /// <summary>"#rrggbb" als Farbe; False bei anderem Text.</summary>
@@ -89,6 +98,8 @@ uses
   System.Math,
   Winapi.Windows,
   Atlas.Plugin.Style.Color,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLanes,
   Atlas.IDE.Tracker.Issues.Hosting.BoardTags,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
@@ -180,8 +191,8 @@ begin
   ACanvas.Brush.Style := bsClear;
 end;
 
-/// <summary>Kürzel des Zuständigen rechts oben bis ARight; Ergebnis: neuer rechter Rand.</summary>
-function PaintAssignee(ACanvas: TCanvas; const AColors: TAtlasColors; const AMark: string; ARight, ATop,
+/// <summary>Kürzel AMark des Zuständigen als Rechteck rechts oben bis ARight; Ergebnis: neuer rechter Rand.</summary>
+function PaintInitials(ACanvas: TCanvas; const AColors: TAtlasColors; const AMark: string; ARight, ATop,
   ALine: Integer): Integer;
 var
   mText: TRect;
@@ -199,6 +210,32 @@ begin
   Result := mText.Left - cMarkGap;
 end;
 
+/// <summary>Zuständiger der Karte ACard rechts oben: Kreis mit Bild bzw. Initialen (#2455), mit issues.avatars aus das
+/// Kürzel; Ergebnis: neuer rechter Rand.</summary>
+function PaintPerson(ACanvas: TCanvas; const AColors: TAtlasColors; const ACard: TAtlasBoardCard;
+  const ABounds: TRect; ALine: Integer): Integer;
+var
+  mPerson: TAtlasTrackerUser;
+  mArea: TRect;
+  mMark: string;
+begin
+  Result := ABounds.Right - TAtlasBoardCards.cTextRight;
+  mMark := TAtlasBoardCards.Initials(ACard.Assignee);
+  if TAtlasAvatarPainter.Enabled then
+  begin
+    if TAtlasBoardCards.TryPerson(ACard, mPerson) then
+    begin
+      mArea := TAtlasBoardPainter.PersonArea(ABounds, ALine);
+      TAtlasAvatarPainter.Paint(ACanvas, mArea, mPerson, AColors);
+      Result := mArea.Left - cMarkGap;
+    end;
+  end
+  else if mMark <> '' then
+  begin
+    Result := PaintInitials(ACanvas, AColors, mMark, Result, ABounds.Top + cCardTop, ALine);
+  end;
+end;
+
 /// <summary>Text AMark rechtsbündig bis ARight; Ergebnis: neuer rechter Rand.</summary>
 function PaintMark(ACanvas: TCanvas; const AMark: string; ARight, ATop, ALine: Integer): Integer;
 var
@@ -209,20 +246,13 @@ begin
   Result := mText.Left - cMarkGap;
 end;
 
-/// <summary>Kopfzeile rechts: Kürzel, Checkliste, Schloss; Ergebnis: Platz für die Kennung bis hier.</summary>
+/// <summary>Kopfzeile rechts: Zuständiger, Checkliste, Schloss; Ergebnis: Platz für die Kennung bis hier.</summary>
 function PaintMarks(ACanvas: TCanvas; const AColors: TAtlasColors; const ACard: TAtlasBoardCard;
   const ABounds: TRect; ALine: Integer): Integer;
-var
-  mMark: string;
 begin
-  Result := ABounds.Right - TAtlasBoardCards.cTextRight;
   ACanvas.Font.Style := [];
   ACanvas.Font.Color := ToColor(AColors.Muted);
-  mMark := TAtlasBoardCards.Initials(ACard.Assignee);
-  if mMark <> '' then
-  begin
-    Result := PaintAssignee(ACanvas, AColors, mMark, Result, ABounds.Top + cCardTop, ALine);
-  end;
+  Result := PaintPerson(ACanvas, AColors, ACard, ABounds, ALine);
   if ACard.Checklist.Any then
   begin
     if ACard.Checklist.Done = ACard.Checklist.Total then
@@ -262,7 +292,7 @@ begin
   mLine := FCanvas.TextHeight('Ag');
   PaintCardFrame(FCanvas, FInput.Colors, ABounds, SameText(mCard.Key, FInput.ActiveKey), AGhost,
     PriorityColor(mCard, FInput.Colors));
-  // Kopfzeile: Kennung links; rechts Kürzel, Checkliste, Schloss.
+  // Kopfzeile: Kennung links; rechts Zuständiger, Checkliste, Schloss.
   mRight := PaintMarks(FCanvas, FInput.Colors, mCard, ABounds, mLine);
   FCanvas.Font.Style := [fsBold];
   FCanvas.Font.Color := ToColor(FInput.Colors.Accent);
@@ -437,6 +467,40 @@ begin
     mRect := mPlace.Bounds;
     mRect.Offset(FInput.Drag.Offset.X, FInput.Drag.Offset.Y);
     PaintCard(mPlace, mRect, False);
+  end;
+end;
+
+class function TAtlasBoardPainter.PersonArea(const ABounds: TRect; ALine: Integer): TRect;
+var
+  mRight, mTop: Integer;
+begin
+  mRight := ABounds.Right - TAtlasBoardCards.cTextRight;
+  mTop := ABounds.Top + cCardTop;
+  Result := TRect.Create(mRight - ALine, mTop, mRight, mTop + ALine);
+end;
+
+class function TAtlasBoardPainter.PersonHint(const ASnapshot: TAtlasBoardSnapshot;
+  const ALayout: TAtlasBoardLayout; const APoint: TPoint; ALine: Integer; out AArea: TRect): string;
+var
+  mPlace: TAtlasBoardPlace;
+  mPerson: TAtlasTrackerUser;
+  mName: string;
+begin
+  Result := '';
+  AArea := TRect.Empty;
+  if not TAtlasAvatarPainter.Enabled or not ALayout.PlaceOf(ALayout.CardAt(APoint), mPlace) then
+  begin
+    Exit;
+  end;
+  AArea := PersonArea(mPlace.Bounds, ALine);
+  if AArea.Contains(APoint) and TAtlasBoardCards.TryPerson(ASnapshot.Cards[mPlace.Card], mPerson) then
+  begin
+    mName := mPerson.Name;
+    if mName = '' then
+    begin
+      mName := mPerson.Login;
+    end;
+    Result := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFieldAssignee) + ': ' + mName;
   end;
 end;
 

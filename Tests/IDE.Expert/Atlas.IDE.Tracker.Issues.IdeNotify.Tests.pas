@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IdeNotify.Tests;
 
 // Meldungen zu meinen Issues von der Abfrage bis zur Benachrichtigungszentrale (#1271) mit und ohne Verlauf (#3743):
-// Zahl der Einträge, Punkte in „Meine Issues“, Einblendung, Öffnen und Gelesen. Der Tracker ist nachgestellt.
+// Zahl der Einträge, Punkte in „Meine Issues“, Einblendung, Öffnen und Gelesen, wer die Meldung ausgelöst hat. Der
+// Tracker ist nachgestellt.
 
 interface
 
@@ -21,17 +22,28 @@ uses
   Atlas.Core.Tracker.TestSupport;
 
 type
-  /// <summary>Einblendung, die ihre Titel merkt.</summary>
+  /// <summary>Einblendung, die ihre Titel und Personen merkt; Bilder zeichnen nichts.</summary>
   TNotifyView = class(TInterfacedObject, IAtlasNoticeView)
   public
     /// <summary>„Titel|Text“ je Einblendung.</summary>
     Shown: TArray<string>;
+    /// <summary>„Anmeldename Bildadresse“ je Einblendung.</summary>
+    Persons: TArray<string>;
+    /// <summary>Personenbilder ausgeschaltet.</summary>
+    PicturesOff: Boolean;
+    /// <summary>Empfänger aus WatchPictures; nil ohne.</summary>
+    Changed: TProc;
     /// <inheritdoc/>
-    procedure ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+    procedure ShowNotice(const ATitle, AText, AAction: string; const APerson: TAtlasTrackerUser;
+      const AOnAction: TProc);
     /// <inheritdoc/>
     procedure CloseNotice;
     /// <inheritdoc/>
     function Minimized: Boolean;
+    /// <inheritdoc/>
+    function PictureOf(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
+    /// <inheritdoc/>
+    procedure WatchPictures(const AChanged: TProc);
   end;
 
   [TestFixture]
@@ -131,6 +143,16 @@ type
     /// <summary>Nach Stop ist der Verlauf aus der Zentrale.</summary>
     [Test]
     procedure StopTakesHistoryOut;
+    /// <summary>Einblendung und Eintrag zeigen, wer das Issue geändert hat; waren es zwei, niemanden.</summary>
+    [Test]
+    procedure PersonOfNotice;
+    /// <summary>Ein eingetroffenes Bild und das Umschalten erreichen die Einträge, ohne etwas neu zu melden.</summary>
+    [Test]
+    procedure ChangedPicturesReachEntries;
+    /// <summary>Nach Stop hält weder die Zentrale noch die Ansicht Code des Trackers, auch keine Kopie des Eintrags im
+    /// offenen Fenster.</summary>
+    [Test]
+    procedure StopLeavesNoCode;
   end;
 
 implementation
@@ -150,7 +172,8 @@ uses
   Atlas.IDE.Tracker.Issues.IdeNotifyHistory,
   Atlas.IDE.Tracker.Issues.NotifyHistory,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Providers.YouTrack;
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.Plugin.Notifications.TestSupport;
 
 const
   cHistoryDays = 30;
@@ -247,9 +270,11 @@ end;
 
 { TNotifyView }
 
-procedure TNotifyView.ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+procedure TNotifyView.ShowNotice(const ATitle, AText, AAction: string; const APerson: TAtlasTrackerUser;
+  const AOnAction: TProc);
 begin
   Shown := Shown + TArray<string>.Create(ATitle + '|' + AText);
+  Persons := Persons + TArray<string>.Create(Trim(APerson.Login + ' ' + APerson.Avatar));
 end;
 
 procedure TNotifyView.CloseNotice;
@@ -260,6 +285,24 @@ end;
 function TNotifyView.Minimized: Boolean;
 begin
   Result := False;
+end;
+
+function TNotifyView.PictureOf(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
+begin
+  Result := nil;
+  if not PicturesOff and (APerson.Login <> '') then
+  begin
+    Result :=
+      procedure(ADC: THandle; const AArea: TRect)
+      begin
+        // Nur vorhanden oder nicht zählt.
+      end;
+  end;
+end;
+
+procedure TNotifyView.WatchPictures(const AChanged: TProc);
+begin
+  Changed := AChanged;
 end;
 
 /// <summary>Repository AProject bei GitHub.</summary>
@@ -657,6 +700,73 @@ begin
   Assert.AreEqual(0, Integer(Length(Items)));
   Restart;
   Assert.AreEqual(1, Integer(Length(Items)));
+end;
+
+procedure TAtlasIdeIssueNotifyTests.PersonOfNotice;
+const
+  cAvatar = 'https://avatars.example/jana';
+var
+  mOther: TAtlasTrackerChange;
+begin
+  FChanges := [CommentOn(1, 30)];
+  FChanges[0].AuthorAvatar := cAvatar;
+  Poll;
+  Assert.AreEqual('jana ' + cAvatar, string.Join('|', FView.Persons));
+  Assert.IsTrue(HasPicture(Items[0]));
+  mOther := CommentOn(3, 10);
+  mOther.Author := 'ben';
+  FChanges := [CommentOn(2, 20), mOther];
+  FView.Persons := nil;
+  // PollNow fragt frühestens nach einer Minute wieder.
+  Restart;
+  Poll;
+  Assert.AreEqual(1, Integer(Length(FView.Persons)));
+  Assert.AreEqual('', FView.Persons[0], 'zwei Personen');
+  Assert.AreEqual(2, Integer(Length(Items)));
+  Assert.IsFalse(HasPicture(Items[0]));
+  Assert.IsTrue(HasPicture(Items[1]));
+end;
+
+procedure TAtlasIdeIssueNotifyTests.ChangedPicturesReachEntries;
+var
+  mId: Integer;
+begin
+  Comment(2);
+  Poll;
+  FCenter.MarkRead(Items[1].Id);
+  mId := Items[0].Id;
+  FView.PicturesOff := True;
+  Assert.IsTrue(HasPicture(Items[0]), 'noch nicht gemeldet');
+  FView.Changed();
+  Assert.IsFalse(HasPicture(Items[0]));
+  FView.PicturesOff := False;
+  FView.Changed();
+  Assert.IsTrue(HasPicture(Items[0]));
+  Assert.AreEqual(2, Integer(Length(Items)));
+  Assert.AreEqual(mId, Items[0].Id);
+  Assert.IsFalse(Items[0].Read);
+  Assert.IsTrue(Items[1].Read);
+  Assert.AreEqual(1, Integer(Length(FView.Shown)), 'keine neue Einblendung');
+end;
+
+procedure TAtlasIdeIssueNotifyTests.StopLeavesNoCode;
+var
+  mShown: TArray<IAtlasNotification>;
+begin
+  Comment(1);
+  Poll;
+  mShown := Items;
+  Assert.IsTrue(HasPicture(mShown[0]));
+  FNotify.Stop;
+  Assert.IsFalse(HasPicture(mShown[0]));
+  Assert.AreEqual(0, Integer(Length(mShown[0].Actions)));
+  Assert.IsFalse(Assigned(FView.Changed));
+  Assert.AreEqual(0, TAtlasNotificationCenter.DefaultCenter.ReleaseOwned(
+    function(AReference: Pointer): Boolean
+    begin
+      Result := True;
+    end), 'nichts mehr zu entfernen');
+  mShown := nil;
 end;
 
 initialization

@@ -30,6 +30,8 @@
 ///   der Reiter „Verlauf“ (#2451, TAtlasIdeIssueHistory).
 /// - Feldleiste (#2434, TAtlasIdeIssueFields) im Reiter „Details“; nach einer
 ///   Änderung lädt das Issue neu.
+/// - Stimmen und Reaktionen (#2457, TAtlasIdeIssueReactions) im Kopf und an
+///   den Kommentaren; ein Klick schreibt sofort, danach lädt das Issue neu.
 /// - „Anhängen …“ (#1276, issues.attach) im Fenster ruft den Hook Attach mit
 ///   Tracker und Kennung des gezeigten Issues.
 /// - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse,
@@ -101,7 +103,8 @@ type
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     Tests: TAtlasIssueTestHooks;
-    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste (#2434); nil bzw. '' = unbekannt.</summary>
+    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste (#2434) und an eigenen Reaktionen (#2457); nil bzw.
+    /// '' = unbekannt.</summary>
     Me: TAtlasIssueFieldsMe;
     /// <summary>Den Anmeldenamen merken, den die Feldleiste beim Tracker erfragt hat; nil = nirgends.</summary>
     KeepMe: TAtlasIssueFieldsKeepMe;
@@ -160,8 +163,8 @@ type
     /// <summary>Eine Seite vor im Verlauf.</summary>
     procedure GoForward;
     /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266), Sperren nach den
-    /// Rechten (#2437); nach „Beginnen“, „Beenden“, geänderten Einstellungen und gelesenen Rechten. Der Inhalt bleibt
-    /// stehen.</summary>
+    /// Rechten (#2437), Stimmen und Reaktionen nach issues.reactions und dem Zugang (#2457); nach „Beginnen“,
+    /// „Beenden“, geänderten Einstellungen, neuem Token und gelesenen Rechten. Der Inhalt bleibt stehen.</summary>
     procedure UpdateWrite;
     /// <summary>Wie Show und dann zur Checkliste blättern (Klick im Statusfeld, #1273).</summary>
     procedure ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
@@ -605,6 +608,7 @@ begin
   FParts.Development.Wire(AView);
   FParts.History.Wire(AView);
   FParts.Fields.Wire(AView);
+  FParts.Reactions.Wire(AView);
   FLoad.ApplyHookFlags(AView);
   FLoad.ShowCurrent;
 end;
@@ -771,6 +775,7 @@ begin
   FParts.Locks.Update;
   FParts.Fields.UpdateLocks;
   FParts.Tags.Update;
+  FParts.Reactions.Update;
 end;
 
 procedure TAtlasIdeIssuePreview.ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);

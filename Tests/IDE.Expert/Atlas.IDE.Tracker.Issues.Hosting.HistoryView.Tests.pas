@@ -2,7 +2,7 @@
 
 // Reiter „Verlauf“ im Fenster „Atlas-Issue“ (#2451): Laden, Hinweis und Leertext, Zeilen mit genauem Zeitpunkt im
 // Tooltip, reine Entfernung, Umschalter „Nur Felder“/„Alles“, „Ältere …“ ohne Sprung in der Liste, Füllen erst mit
-// Fenster, Lage der Teile einer Zeile und Farben.
+// Fenster, Lage der Teile einer Zeile und Farben, Bild bzw. Initialen der Person (#2455).
 
 interface
 
@@ -50,13 +50,20 @@ type
     procedure RowsWaitForTheWindow;
     [Test]
     procedure CellsStayInOrder;
+    /// <summary>Ohne Bilder rückt der Name an die Stelle des Kreises, ohne doppelten Abstand.</summary>
+    [Test]
+    procedure WithoutPicturesTheNameMovesUp;
     /// <summary>Sehr langer alter Wert: Der neue behält die Hälfte des Platzes.</summary>
     [Test]
     procedure LongValuesShareTheSpace;
     [Test]
     procedure SelectedRowIsMarked;
+    /// <summary>Kreis nur bei eingeschalteten Bildern, auch für eine Zeile ohne Person („?“).</summary>
     [Test]
-    procedure UnknownPersonHasAMark;
+    procedure PersonHasAMark;
+    /// <summary>Trifft das Bild ein, bleiben die Zeilen, und die Zeile zeigt es.</summary>
+    [Test]
+    procedure ArrivedPictureKeepsRows;
   end;
 
 implementation
@@ -65,10 +72,16 @@ uses
   System.SysUtils,
   System.Types,
   System.DateUtils,
+  System.NetEncoding,
   Vcl.Graphics,
+  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Avatars,
   Atlas.IDE.Tracker.Issues.Contract.History,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.AvatarLook,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -77,6 +90,12 @@ const
   cHostHeight = 500;
   /// <summary>Jetzt (UTC) der Proben.</summary>
   cNow = 46000.5;
+  /// <summary>Höhe und Abstand der Zeilen, deren Lage geprüft wird.</summary>
+  cRowHeight = 28;
+  cGap = 8;
+  cUrl = 'https://firma.youtrack.cloud/hub/marta.png';
+  /// <summary>PNG, 8 × 8 Pixel, ganz rot.</summary>
+  cRedPng = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mP4z8CAFTEMLQkAKP8/wc53yE8AAAAASUVORK5CYII=';
 
 /// <summary>Eine Zeile, AHours Stunden vor cNow.</summary>
 function Row(AHours: Integer; const AName, AWhat, ABefore, AAfter: string): TAtlasIssueActivityRow;
@@ -312,22 +331,27 @@ begin
   end;
 end;
 
-/// <summary>Zeile der Breite AWidth mit üblichen Texten und den Werten der Breiten ABefore und AAfter.</summary>
-function CellsFor(AWidth, ABefore, AAfter: Integer): TAtlasIssueHistoryCells;
-const
-  cRowHeight = 28;
-  cGap = 8;
+/// <summary>Zeile der Breite AWidth mit üblichen Texten, dem Kreis AMark und den Werten der Breiten ABefore und AAfter.
+/// </summary>
+function CellsWith(AWidth, AMark, ABefore, AAfter: Integer): TAtlasIssueHistoryCells;
 var
   mWidths: TAtlasIssueHistoryWidths;
 begin
   mWidths := Default(TAtlasIssueHistoryWidths);
   mWidths.Time := 60;
+  mWidths.Mark := AMark;
   mWidths.Name := 90;
   mWidths.What := 50;
   mWidths.Before := ABefore;
   mWidths.Arrow := 14;
   mWidths.After := AAfter;
   Result := TAtlasIssueHistoryCells.Create(TRect.Create(0, cRowHeight, AWidth, 2 * cRowHeight), mWidths, cGap);
+end;
+
+/// <summary>Wie CellsWith, mit einem Kreis der üblichen Größe.</summary>
+function CellsFor(AWidth, ABefore, AAfter: Integer): TAtlasIssueHistoryCells;
+begin
+  Result := CellsWith(AWidth, cRowHeight - cGap, ABefore, AAfter);
 end;
 
 procedure TAtlasIssueHistoryListTests.CellsStayInOrder;
@@ -345,6 +369,7 @@ begin
   end;
   mCells := CellsFor(cWidths[0], 40, 70);
   Assert.AreEqual(mCells.Mark.Width, mCells.Mark.Height, 'Kreis');
+  Assert.AreEqual(Integer(cRowHeight - cGap), mCells.Mark.Width);
   Assert.AreEqual(Integer(40), mCells.Before.Width);
   Assert.AreEqual(Integer(70), mCells.After.Width);
   // Nur ein neuer Wert: kein Pfeil, der Wert steht gleich hinter dem Feld.
@@ -352,6 +377,16 @@ begin
   Assert.IsTrue(mCells.Before.IsEmpty);
   Assert.IsTrue(mCells.Arrow.IsEmpty);
   Assert.AreEqual(mCells.What.Right, mCells.After.Left);
+end;
+
+procedure TAtlasIssueHistoryListTests.WithoutPicturesTheNameMovesUp;
+var
+  mCells: TAtlasIssueHistoryCells;
+begin
+  mCells := CellsWith(cHostWidth, 0, 40, 70);
+  Assert.IsTrue(mCells.Mark.IsEmpty);
+  Assert.AreEqual(mCells.Time.Right + cGap, mCells.Name.Left);
+  Assert.AreEqual(CellsFor(cHostWidth, 40, 70).Mark.Left, mCells.Name.Left);
 end;
 
 procedure TAtlasIssueHistoryListTests.LongValuesShareTheSpace;
@@ -397,11 +432,82 @@ begin
   Assert.AreEqual(Integer(mColors.Surface), RowBack(FView.Parts.Rows, 99, False), 'ohne Zeile nur die Fläche');
 end;
 
-procedure TAtlasIssueHistoryListTests.UnknownPersonHasAMark;
+/// <summary>Zeile 0 von ARows zeichnen: Kommt die Farbe AColor darin vor?</summary>
+function RowHasColor(ARows: TAtlasIssueHistoryRows; AColor: TColor): Boolean;
+const
+  cWidth = 400;
+var
+  mBitmap: TBitmap;
+  mX, mY: Integer;
 begin
-  Assert.AreEqual('MM', TAtlasIssuePersonMark.TextOf(TAtlasTrackerUser.Create('mm', 'Marta Muster')));
-  Assert.AreEqual('BB', TAtlasIssuePersonMark.TextOf(TAtlasTrackerUser.Create('ben.beispiel', '')), 'Anmeldename');
-  Assert.AreEqual('?', TAtlasIssuePersonMark.TextOf(TAtlasTrackerUser.Create('', '')));
+  Result := False;
+  mBitmap := TBitmap.Create;
+  try
+    mBitmap.PixelFormat := pf32bit;
+    mBitmap.SetSize(cWidth, cRowHeight);
+    ARows.PaintRow(mBitmap.Canvas, 0, TRect.Create(0, 0, cWidth, cRowHeight), False);
+    for mY := 0 to cRowHeight - 1 do
+    begin
+      for mX := 0 to cWidth - 1 do
+      begin
+        Result := Result or (ColorToRGB(mBitmap.Canvas.Pixels[mX, mY]) = ColorToRGB(AColor));
+      end;
+    end;
+  finally
+    mBitmap.Free;
+  end;
+end;
+
+/// <summary>Farbe des Kreises mit den Initialen von AUser.</summary>
+function DiscColor(const AUser: TAtlasTrackerUser): TColor;
+begin
+  Result := TColor(TAtlasAvatarLook.ColorsAt(TAtlasAvatarLook.ColorIndex(AUser, TAtlasAvatarLook.cColorCount),
+    TAtlasColors.Light).Background);
+end;
+
+procedure TAtlasIssueHistoryListTests.PersonHasAMark;
+var
+  mAvatars: IAtlasAvatars;
+  mRow: TAtlasIssueActivityRow;
+begin
+  mRow := Row(1, 'Marta Muster', 'Zustand', 'Offen', 'In Arbeit');
+  FView.ShowHistory(ShownWith(TArray<TAtlasIssueActivityRow>.Create(mRow)));
+  Assert.IsFalse(RowHasColor(FView.Parts.Rows, DiscColor(mRow.Author)), 'Bilder aus');
+  mAvatars := TAtlasFakeAvatars.Create;
+  TAtlasAvatarPainter.Source := mAvatars;
+  try
+    Assert.IsTrue(RowHasColor(FView.Parts.Rows, DiscColor(mRow.Author)), 'Kreis');
+    mRow.Author := TAtlasTrackerUser.Create('', '');
+    FView.ShowHistory(ShownWith(TArray<TAtlasIssueActivityRow>.Create(mRow)));
+    Assert.IsTrue(RowHasColor(FView.Parts.Rows, DiscColor(mRow.Author)), 'unbekannte Person');
+  finally
+    TAtlasAvatarPainter.Source := nil;
+  end;
+end;
+
+procedure TAtlasIssueHistoryListTests.ArrivedPictureKeepsRows;
+var
+  mAvatars: TAtlasFakeAvatars;
+  mKeep: IAtlasAvatars;
+  mRows: TArray<TAtlasIssueActivityRow>;
+begin
+  mAvatars := TAtlasFakeAvatars.Create;
+  mKeep := mAvatars;
+  TAtlasAvatarPainter.Source := mKeep;
+  try
+    mRows := SampleRows;
+    mRows[0].Author.Avatar := cUrl;
+    FView.ShowHistory(ShownWith(mRows));
+    FView.Parts.Rows.Items.Objects[0] := FView;
+    FView.Parts.Rows.ItemIndex := 1;
+    Assert.IsFalse(RowHasColor(FView.Parts.Rows, clRed), 'noch kein Bild');
+    mAvatars.Arrive(cUrl, TNetEncoding.Base64.DecodeStringToBytes(cRedPng));
+    Assert.IsTrue(RowHasColor(FView.Parts.Rows, clRed), 'Bild');
+    Assert.AreEqual(1, FView.Parts.Rows.ItemIndex);
+    Assert.AreSame(FView, FView.Parts.Rows.Items.Objects[0], 'Zeilen nicht neu gefüllt');
+  finally
+    TAtlasAvatarPainter.Source := nil;
+  end;
 end;
 
 initialization

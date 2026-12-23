@@ -6,7 +6,8 @@
 /// - Höchstens cMaxAgeDays alt; Älteres gilt als fehlend und wird beim Aufräumen gelöscht.
 /// - Eine andere Version gilt als fehlend. cVersion erhöhen, wenn ein Feld eine andere Bedeutung bekommt.
 /// - Der Stand ist zum Zeigen da, nicht zum Schreiben: Werte und Übergänge können überholt sein.
-/// Ein Token steht nie darin.</remarks>
+/// Ein Token steht nie darin. Das Bild einer Person (#2455) steht wie in der Vorschau da (TAtlasTrackerUserJson).
+/// </remarks>
 unit Atlas.IDE.Tracker.Issues.FieldCache;
 
 interface
@@ -56,6 +57,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.IssueCache,
+  Atlas.IDE.Tracker.Issues.UserJson,
   Atlas.Text.Json;
 
 const
@@ -105,6 +107,7 @@ begin
     TJsonBuild.AddText(mItem, cPropId, mValue.Id);
     TJsonBuild.AddText(mItem, cPropName, mValue.Name);
     TJsonBuild.AddText(mItem, cPropLogin, mValue.Login);
+    TAtlasTrackerUserJson.WriteAvatar(mItem, mValue.Avatar);
     TJsonBuild.AddText(mItem, cPropColor, mValue.Color);
     TJsonBuild.AddText(mItem, cPropGroup, mValue.Group);
     Result.AddElement(mItem);
@@ -201,6 +204,7 @@ begin
     Result[mIndex].Id := TJsonRead.Text(mItems[mIndex], cPropId);
     Result[mIndex].Name := TJsonRead.Text(mItems[mIndex], cPropName);
     Result[mIndex].Login := TJsonRead.Text(mItems[mIndex], cPropLogin);
+    Result[mIndex].Avatar := TAtlasTrackerUserJson.ReadAvatar(mItems[mIndex]);
     Result[mIndex].Color := TJsonRead.Text(mItems[mIndex], cPropColor);
     Result[mIndex].Group := TJsonRead.Text(mItems[mIndex], cPropGroup);
   end;

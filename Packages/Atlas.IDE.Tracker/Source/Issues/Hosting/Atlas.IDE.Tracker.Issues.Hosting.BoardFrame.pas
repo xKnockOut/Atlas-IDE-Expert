@@ -9,7 +9,9 @@
 ///   ┃Titel in zwei
 ///   ┃Zeilen …
 ///   ┃(Star) (Needs review)
-/// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kürzel, Priorität als
+/// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kreis mit Bild bzw.
+/// Initialen (#2455, mit issues.avatars aus als Kürzel; der Tooltip darüber
+/// nennt den Namen, ein eingetroffenes Bild zeichnet nur neu), Priorität als
 /// Farbbalken links, Fortschritt der Checkliste (#1273), Schloss bei offenem
 /// „hängt ab von“ (#1279), Rahmen in Akzentfarbe beim aktuellen Issue (#765).
 /// Tags stehen als Chips darunter (#3803, issues.tags), sobald eine gezeigte
@@ -102,6 +104,8 @@ type
     FLocks: TArray<TAtlasBoardCardLock>;
     FEvents: TAtlasBoardViewEvents;
     FRules: IAtlasBoardRules;
+    /// <summary>Höhe einer Textzeile in Bildschirmpixeln für die aktuelle Schrift.</summary>
+    function LineHeight: Integer;
     /// <summary>Tag und Hinweis unter APoint; leer, wenn die Karten keine Tags zeigen.</summary>
     function SpotAt(const APoint: TPoint): TAtlasBoardTagSpot;
     /// <summary>Maße der Karten und Spalten für die aktuelle Schrift.</summary>
@@ -113,7 +117,8 @@ type
     procedure LiftCard;
     /// <summary>Maus verlässt das Board: gedrückte Karte vergessen, außer beim Ziehen.</summary>
     procedure CMMouseLeave(var AMessage: TMessage); message CM_MOUSELEAVE;
-    /// <summary>Tooltip des Tags bzw. der gesperrten Karte unter der Maus; über allem anderen keiner.</summary>
+    /// <summary>Tooltip: über dem Kreis des Zuständigen dessen Name (#2455, nicht beim Ziehen), sonst der des Tags
+    /// bzw. der gesperrten Karte unter der Maus; über allem anderen keiner.</summary>
     procedure CMHintShow(var AMessage: TCMHintShow); message CM_HINTSHOW;
   protected
     procedure Paint; override;
@@ -328,7 +333,6 @@ implementation
 
 uses
   Atlas.Vcl.Controls.FilterBar,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Style.Color,
   System.Math,
   Winapi.Windows,
@@ -338,6 +342,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.Helpers;
@@ -378,12 +383,17 @@ begin
   ControlStyle := ControlStyle + [csOpaque, csDoubleClicks];
   DoubleBuffered := True;
   TabStop := True;
-  // Für CM_HINTSHOW an gesperrten Karten.
+  // Den Text liefert CMHintShow.
   ShowHint := True;
   FColors := TAtlasColors.Light;
   FFolds := TAtlasBoardFolds.Create;
   FDrag.Card := -1;
   FDrag.DropColumn := TAtlasBoardLayout.cNoColumn;
+  TAtlasAvatarPainter.Listen(Self,
+    procedure
+    begin
+      Invalidate;
+    end);
 end;
 
 destructor TAtlasBoardView.Destroy;
@@ -613,22 +623,27 @@ begin
   end;
 end;
 
+function TAtlasBoardView.LineHeight: Integer;
+begin
+  Result := Abs(Font.Height);
+  if HandleAllocated then
+  begin
+    Canvas.Font := Font;
+    Result := Canvas.TextHeight('Ag');
+  end
+  else if Result < cMinLine then
+  begin
+    Result := cDefaultLine;
+  end;
+end;
+
 function TAtlasBoardView.Metrics: TAtlasBoardMetrics;
 var
   mLine, mTagRow: Integer;
 begin
-  mLine := Abs(Font.Height);
-  if HandleAllocated then
-  begin
-    Canvas.Font := Font;
-    mLine := Canvas.TextHeight('Ag');
-  end
-  else if mLine < cMinLine then
-  begin
-    mLine := cDefaultLine;
-  end;
+  mLine := LineHeight;
   mTagRow := 0;
-  if TAtlasSettings.CurrentRef.IssuesTags then
+  if TAtlasBoardTagRow.Active then
   begin
     mTagRow := TAtlasBoardTagRow.HeightFor(FSnapshot, FVisible, mLine, CurrentPPI);
   end;
@@ -687,6 +702,23 @@ begin
   end;
 end;
 
+/// <summary>Teil der Karte ABounds um APoint ohne den Kreis APerson: Darüber zählt ein anderer Hinweis.</summary>
+function WithoutPerson(const ABounds, APerson: TRect; const APoint: TPoint): TRect;
+begin
+  Result := ABounds;
+  if not APerson.IsEmpty then
+  begin
+    if APoint.X < APerson.Left then
+    begin
+      Result.Right := APerson.Left;
+    end
+    else if APoint.Y >= APerson.Bottom then
+    begin
+      Result.Top := APerson.Bottom;
+    end;
+  end;
+end;
+
 /// <summary>Tooltip über einer Karte: auf einem Chip der des Tags ASpot, sonst der Grund AReason ihrer Sperre und
 /// darunter ihre Tags, wenn nicht alle zu sehen sind; '' ohne beides.</summary>
 function CardHint(const ASpot: TAtlasBoardTagSpot; const AReason: string): string;
@@ -705,12 +737,21 @@ end;
 procedure TAtlasBoardView.CMHintShow(var AMessage: TCMHintShow);
 var
   mPlace: TAtlasBoardPlace;
+  mPoint: TPoint;
+  mArea: TRect;
   mText: string;
 begin
+  mPoint := AMessage.HintInfo.CursorPos;
   mText := '';
-  if FLayout.PlaceOf(FLayout.CardAt(AMessage.HintInfo.CursorPos), mPlace) then
+  mArea := TRect.Empty;
+  if not FDrag.Dragging then
   begin
-    mText := CardHint(SpotAt(AMessage.HintInfo.CursorPos), LockOf(mPlace.Card).Move);
+    mText := TAtlasBoardPainter.PersonHint(FSnapshot, FLayout, mPoint, LineHeight, mArea);
+  end;
+  if (mText = '') and FLayout.PlaceOf(FLayout.CardAt(mPoint), mPlace) then
+  begin
+    mText := CardHint(SpotAt(mPoint), LockOf(mPlace.Card).Move);
+    mArea := WithoutPerson(mPlace.Bounds, mArea, mPoint);
   end;
   if mText = '' then
   begin
@@ -720,7 +761,7 @@ begin
   end;
   // Zwischen Chip und Karte wechselt MouseMove den Hinweis (TAtlasBoardTagSpot.ShowOn).
   AMessage.HintInfo.HintStr := mText;
-  AMessage.HintInfo.CursorRect := mPlace.Bounds;
+  AMessage.HintInfo.CursorRect := mArea;
   AMessage.Result := 0;
 end;
 

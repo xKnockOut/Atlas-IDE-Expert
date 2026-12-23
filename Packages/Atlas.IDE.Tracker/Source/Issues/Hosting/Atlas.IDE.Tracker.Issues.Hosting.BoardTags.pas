@@ -21,6 +21,8 @@ type
   /// <summary>Zeile mit Chips in einer Karte.</summary>
   TAtlasBoardTagRow = class
   public
+    /// <summary>issues.tags an?</summary>
+    class function Active: Boolean; static;
     /// <summary>Höhe der Zeile samt Abstand zum Titel bei der Zeilenhöhe ALineHeight der Schrift; 0, wenn keine der
     /// Karten AVisible Tags hat.</summary>
     class function HeightFor(const ASnapshot: TAtlasBoardSnapshot; const AVisible: TArray<Integer>; ALineHeight,
@@ -53,6 +55,7 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Vcl.Forms,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards,
   Atlas.IDE.Tracker.Issues.Hosting.TagChips,
@@ -84,6 +87,11 @@ begin
 end;
 
 { TAtlasBoardTagRow }
+
+class function TAtlasBoardTagRow.Active: Boolean;
+begin
+  Result := TAtlasSettings.CurrentRef.IssuesTags;
+end;
 
 class function TAtlasBoardTagRow.HeightFor(const ASnapshot: TAtlasBoardSnapshot; const AVisible: TArray<Integer>;
   ALineHeight, APixelsPerInch: Integer): Integer;

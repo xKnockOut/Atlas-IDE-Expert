@@ -42,7 +42,7 @@ type
       '... on ProjectV2ItemFieldIterationValue{iterationId field{... on ProjectV2IterationField{name}}} ' +
       '... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2Field{name}}}}} ' +
       'content{... on Issue{number title url state closedAt body repository{nameWithOwner} ' +
-      'assignees(first:5){nodes{login name}} labels(first:30){nodes{name color}}}}}}}}}';
+      'assignees(first:5){nodes{login name avatarUrl}} labels(first:30){nodes{name color}}}}}}}}}';
     cMoveMutation = 'mutation($project:ID!,$item:ID!,$field:ID!,$option:String!){updateProjectV2ItemFieldValue(' +
       'input:{projectId:$project,itemId:$item,fieldId:$field,value:{singleSelectOptionId:$option}})' +
       '{projectV2Item{id}}}';
@@ -79,6 +79,7 @@ uses
   System.JSON,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.IDE.Tracker.Issues.GitHubParse,
   Atlas.IDE.Tracker.Issues.GitHubTags,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
@@ -337,8 +338,9 @@ begin
   end;
 end;
 
-/// <summary>Zuständige aus assignees (GraphQL: nodes, REST: Liste).</summary>
-procedure ReadAssignees(AValue: TJSONValue; var ACard: TAtlasBoardCard);
+/// <summary>Zuständige aus assignees (GraphQL: nodes, REST: Liste); vom ersten auch der Anzeigename und das Bild
+/// (#2455, geprüft für AServer).</summary>
+procedure ReadAssignees(AValue: TJSONValue; const AServer: string; var ACard: TAtlasBoardCard);
 var
   mItem: TJSONValue;
   mName: string;
@@ -366,6 +368,7 @@ begin
         mName := TJsonRead.Text(TJSONObject(mItem), 'login');
       end;
       ACard.Assignee := mName;
+      ACard.Avatar := TAtlasGitHubParse.UserOf(mItem, AServer).Avatar;
     end;
   end;
 end;
@@ -442,7 +445,7 @@ end;
 
 /// <summary>Karte aus einem Eintrag des Projekts; False für Pull Requests und Entwürfe (ohne Inhalt) und, mit
 /// Iterationen, für Karten außerhalb des Sprints.</summary>
-function ProjectCardOf(AEntry: TJSONObject; const AProject: string; const ASnapshot: TAtlasBoardSnapshot;
+function ProjectCardOf(AEntry: TJSONObject; const ATarget: TAtlasTrackerTarget; const ASnapshot: TAtlasBoardSnapshot;
   const AScan: TFieldScan; out ACard: TAtlasBoardCard): Boolean;
 var
   mIssue: TJSONObject;
@@ -459,13 +462,13 @@ begin
   end;
   ACard.ItemId := TJsonRead.Text(AEntry, 'id');
   ACard.Number := TAtlasGitHubJson.IntOf(mIssue, 'number');
-  ACard.Key := KeyOf(mIssue, AProject);
+  ACard.Key := KeyOf(mIssue, ATarget.Project);
   ACard.Title := Copy(TJsonRead.Text(mIssue, 'title'), 1, TAtlasBoardCard.cMaxTitle);
   ACard.Page := TJsonRead.Text(mIssue, 'url');
   ACard.Checklist := TAtlasTrackerChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
   ACard.ResolvedAt := TJsonRead.IsoTime(mIssue, 'closedAt', True);
   ACard.Tags := TAtlasGitHubTags.OfIssue(mIssue);
-  ReadAssignees(mIssue.Values['assignees'], ACard);
+  ReadAssignees(mIssue.Values['assignees'], ATarget.Server, ACard);
   mIteration := '';
   mValues := TAtlasGitHubGraphQl.NodesOf(AEntry, 'fieldValues');
   if mValues <> nil then
@@ -499,7 +502,7 @@ begin
   for mItem in mNodes do
   begin
     if (mItem is TJSONObject) and (Length(ASnapshot.Cards) < TAtlasBoardSnapshot.cMaxCards)
-      and ProjectCardOf(TJSONObject(mItem), ATarget.Project, ASnapshot, AScan, mCard) then
+      and ProjectCardOf(TJSONObject(mItem), ATarget, ASnapshot, AScan, mCard) then
     begin
       ASnapshot.Cards := ASnapshot.Cards + [mCard];
     end;
@@ -569,7 +572,7 @@ begin
       mCard.Checklist := TAtlasTrackerChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
       mCard.ResolvedAt := TJsonRead.IsoTime(mIssue, 'closed_at', True);
       mCard.Tags := TAtlasGitHubTags.OfIssue(mIssue);
-      ReadAssignees(mIssue.Values['assignees'], mCard);
+      ReadAssignees(mIssue.Values['assignees'], ATarget.Server, mCard);
       mCard.Author := TAtlasGitHubJson.LoginOf(mIssue.Values['user']);
       if ASnapshot.CardIndex(mCard.Key) < 0 then
       begin

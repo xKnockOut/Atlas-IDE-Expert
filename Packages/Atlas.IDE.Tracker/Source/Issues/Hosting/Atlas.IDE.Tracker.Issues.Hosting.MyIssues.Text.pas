@@ -2,7 +2,8 @@
 /// <remarks>
 /// Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement (#765): Stand, Filter, Fußzeile, Abfragen,
 /// Gruppen, Pull Request, Zustandskachel, Hinweise, wieder geöffnete Issues (#2127) und Sperren einer Zeile ohne
-/// Recht im Tracker (#2437: Schloss und Grund, fertig berechnet in TAtlasIssuesView.Locks). Gezeichnet wird in
+/// Recht im Tracker (#2437: Schloss und Grund, fertig berechnet in TAtlasIssuesView.Locks), dazu Reihenfolge und Text
+/// der Chips einer Zeile samt Stimmen (#2457). Gezeichnet wird in
 /// Atlas.IDE.Tracker.Issues.Hosting.MyIssues; die Zustandskachel und die Tests lesen die Texte hier.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text;
 
@@ -21,7 +22,18 @@ type
   /// <summary>Was an einer Stelle des Bereichs liegt (Treffer der Maus).</summary>
   TAtlasIssuesHitKind = (None, Row, Key, PullRequest, Start, Assign, Filter, Continue, Dismiss, Reason,
     Tag);
+  /// <summary>Chips einer Zeile in ihrer Reihenfolge: Quelle bei „Alle zusammen“, „wieder offen“, „aktuell“, Stimmen,
+  /// Felder. Dahinter folgen die Tags (#3803) und der Pull Request.</summary>
+  TAtlasIssuesChipKind = (Source, Reopened, Active, Votes, Field);
 {$SCOPEDENUMS OFF}
+
+  /// <summary>Chip in der zweiten Zeile eines Issues.</summary>
+  TAtlasIssuesChip = record
+    /// <summary>Art; bestimmt die Farbe.</summary>
+    Kind: TAtlasIssuesChipKind;
+    /// <summary>Beschriftung.</summary>
+    Text: string;
+  end;
 
   TAtlasIssuesHit = record
     Kind: TAtlasIssuesHitKind;
@@ -64,7 +76,7 @@ type
     /// <summary>Was „Beginnen“ tut; '' ohne Issues.</summary>
     class function StartFooter(const AView: TAtlasIssuesView): string; static;
     /// <summary>Hinweis zur Zeile AIndex von AView (schon mit ihren Angaben, ForRow): Kennung und Titel, Quelle,
-    /// neue Änderungen.</summary>
+    /// Zuständiger (#2455), Stimmen (#2457), neue Änderungen.</summary>
     class function RowHint(const AView: TAtlasIssuesView; AIndex: Integer): string; static;
   public const
     /// <summary>Vor dem Titel des Bereichs, solange ein Issue einen Punkt trägt.</summary>
@@ -104,6 +116,10 @@ type
     class function GroupNote(const AGroup: TAtlasIssuesGroup): string; static;
     /// <summary>„PR #760 · CI grün“, „PR #760 (Entwurf)“; '' ohne Pull Request.</summary>
     class function PullRequestText(const APull: TAtlasTrackerPullRequest): string; static;
+    /// <summary>Chips zur Zeile AIndex von AView (schon mit ihren Angaben, ForRow) mit den Feldern AFields, von
+    /// links nach rechts; „▲ 7“ nur mit Stimmen.</summary>
+    class function Chips(const AView: TAtlasIssuesView; AIndex: Integer; const AFields: TArray<string>):
+      TArray<TAtlasIssuesChip>; static;
     /// <summary>Farbe zum Stand AChecks der Prüfungen.</summary>
     class function ChecksColor(AChecks: TAtlasTrackerChecks): TColor; static;
     /// <summary>Kurztext „ATL-123 · 3 offen“ (Zustandskachel und Statusfeld); ohne aktuelles Issue „3 offen“
@@ -135,6 +151,8 @@ type
     /// <summary>Grund unter einem wieder geöffneten Issue (#2127): „Jana, vor 20 min: „…““, ohne Kommentar
     /// „Erledigt → In Bearbeitung, kein neuer Kommentar“.</summary>
     class function ReasonText(const AReopen: TAtlasTrackerReopen; ANowUtc: TDateTime): string; static;
+    /// <summary>Jetzt in UTC, für ReasonText.</summary>
+    class function NowUtc: TDateTime; static;
     /// <summary>„Weiterarbeiten auf issue/ATL-2052“; ohne gemerkten Branch „Weiterarbeiten“.</summary>
     class function ContinueText(const AReopen: TAtlasTrackerReopen): string; static;
   end;
@@ -157,6 +175,9 @@ const
   cQueryCaptionMore = '%s (%d+)';
   cQueryCaptionCount = '%s (%d)';
   cPullRequestPrefix = 'PR #';
+  cVotesFormat = '▲ %d';
+  /// <summary>Zeile „Zuständig: Anna Berger“ im Hinweis.</summary>
+  cAssigneeFormat = '%s: %s';
 
 /// <summary>Teile mit „ · “ verbunden; leere fallen weg.</summary>
 function JoinParts(const AParts: TArray<string>): string;
@@ -175,6 +196,20 @@ begin
       Result := Result + cSeparator;
     end;
     Result := Result + mPart;
+  end;
+end;
+
+/// <summary>Chip der Art AKind an AChips hängen; ein leerer AText fällt weg.</summary>
+procedure AddChip(var AChips: TArray<TAtlasIssuesChip>; AKind: TAtlasIssuesChipKind; const AText: string);
+var
+  mCount: Integer;
+begin
+  if AText <> '' then
+  begin
+    mCount := Length(AChips);
+    SetLength(AChips, mCount + 1);
+    AChips[mCount].Kind := AKind;
+    AChips[mCount].Text := AText;
   end;
 end;
 
@@ -371,7 +406,8 @@ begin
   if (Length(AView.Items) = 0) and (mGroups = 0) then
   begin
     Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesEmpty);
-    if AView.Together.Filter.OpenOnly or AView.Together.Filter.MineOnly or (AView.Together.Filter.LabelName <> '') then
+    if AView.Together.Active and (AView.Together.Filter.OpenOnly or AView.Together.Filter.MineOnly or
+      (AView.Together.Filter.LabelName <> '')) then
     begin
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesTogetherEmpty);
     end;
@@ -541,6 +577,42 @@ begin
   end;
 end;
 
+class function TAtlasTrackerIssuesText.Chips(const AView: TAtlasIssuesView; AIndex: Integer;
+  const AFields: TArray<string>): TArray<TAtlasIssuesChip>;
+var
+  mItem: TAtlasTrackerIssue;
+  mOrigin: TAtlasIssuesOrigin;
+  mReopen: TAtlasTrackerReopen;
+  mField: string;
+begin
+  Result := nil;
+  mItem := AView.Items[AIndex];
+  // „Alle zusammen“ (#2645): zuerst die Quelle.
+  if AView.Together.OriginOf(AIndex, mOrigin) then
+  begin
+    AddChip(Result, TAtlasIssuesChipKind.Source, mOrigin.Mark);
+  end;
+  // Wieder geöffnet (#2127): Marke vor den Feldern.
+  if AView.ReopenOf(mItem.Key, mReopen) then
+  begin
+    AddChip(Result, TAtlasIssuesChipKind.Reopened,
+      TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesReopened));
+  end;
+  if SameText(mItem.Key, AView.Active.Key) then
+  begin
+    AddChip(Result, TAtlasIssuesChipKind.Active, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesActive));
+  end;
+  // Stimmen (#2457); 0 heißt auch „unbekannt“.
+  if mItem.Votes > 0 then
+  begin
+    AddChip(Result, TAtlasIssuesChipKind.Votes, Format(cVotesFormat, [mItem.Votes], TFormatSettings.Invariant));
+  end;
+  for mField in AFields do
+  begin
+    AddChip(Result, TAtlasIssuesChipKind.Field, mField);
+  end;
+end;
+
 class function TAtlasTrackerIssuesText.ChecksColor(AChecks: TAtlasTrackerChecks): TColor;
 begin
   case AChecks of
@@ -644,6 +716,16 @@ begin
     Result := Result + sLineBreak + TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssuesTogetherSource,
       [mOrigin.Caption]);
   end;
+  if AView.Items[AIndex].Assignee <> '' then
+  begin
+    Result := Result + sLineBreak + Format(cAssigneeFormat,
+      [TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewFieldAssignee), AView.Items[AIndex].Assignee]);
+  end;
+  if AView.Items[AIndex].Votes > 0 then
+  begin
+    Result := Result + sLineBreak + TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesVotes,
+      [AView.Items[AIndex].Votes]);
+  end;
   if AView.IsUnseen(AView.Items[AIndex].Key) then
   begin
     Result := Result + sLineBreak + TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssueNotifyUnseenHint);
@@ -713,6 +795,11 @@ begin
   begin
     Result := cUnseenMark + Result;
   end;
+end;
+
+class function TAtlasTrackerIssuesText.NowUtc: TDateTime;
+begin
+  Result := TTimeZone.Local.ToUniversalTime(Now);
 end;
 
 class function TAtlasTrackerIssuesText.ReasonText(const AReopen: TAtlasTrackerReopen; ANowUtc: TDateTime): string;

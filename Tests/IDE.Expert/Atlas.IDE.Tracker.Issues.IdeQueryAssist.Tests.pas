@@ -10,11 +10,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.IdeQueryAssist;
+  Atlas.IDE.Tracker.Issues.IdeQueryAssist,
+  Atlas.Core.Tracker.TestSupport;
 
 type
   /// <summary>Transport mit einer festen Antwort; zählt Anfragen und Abbrüche.</summary>
-  TAssistTransport = class(TInterfacedObject, IAtlasCiTransport, IAtlasCiSend, IAtlasCiCancel)
+  TAssistTransport = class(TNoReadTransport, IAtlasCiSend, IAtlasCiCancel)
   public
     /// <summary>HTTP-Status der Antwort; 0 = keine Antwort, Fehler Network.</summary>
     Status: Integer;
@@ -24,9 +25,6 @@ type
     Sent: Integer;
     /// <summary>Abbrüche.</summary>
     Cancelled: Integer;
-    /// <inheritdoc/>
-    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-      out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
     function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse): Boolean;
     /// <inheritdoc/>
@@ -116,8 +114,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.Core.Tracker.TestSupport;
+  Atlas.Plugin.Diagnostics.Deadline;
 
 const
   /// <summary>Antwort des Servers mit einem Vorschlag an der Einfügemarke.</summary>
@@ -128,15 +125,6 @@ const
   cManyQuestions = 60;
 
 { TAssistTransport }
-
-function TAssistTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-  out AError: TAtlasCiFetchError): Boolean;
-begin
-  AStatus := 0;
-  AText := '';
-  AError := TAtlasCiFetchError.Network;
-  Result := False;
-end;
 
 function TAssistTransport.Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer;
   out AResponse: TAtlasCiResponse): Boolean;

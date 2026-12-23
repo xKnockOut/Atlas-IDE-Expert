@@ -486,8 +486,13 @@ begin
   mSnapshot.Swimlanes.OrphansAtTop := True;
   mSnapshot.Cards[0].Lane := 'Baehring, Marco';
   mSnapshot.Cards[0].LaneId := 'marco';
+  mSnapshot.Cards[0].Avatar := 'https://firma.youtrack.cloud/hub/marco.png?s=48';
+  mSnapshot.Cards[1].Avatar := 'http://firma.youtrack.cloud/hub/anna.png';
   mSnapshot.Cards[0].Author := 'anna';
   Assert.IsTrue(TAtlasTrackerBoard.FromJson(TAtlasTrackerBoard.ToJson(mSnapshot), mBack));
+  Assert.AreEqual('https://firma.youtrack.cloud/hub/marco.png?s=48', mBack.Cards[0].Avatar, '#2455, ungekürzt');
+  Assert.AreEqual('', mBack.Cards[1].Avatar, 'nur https');
+  Assert.AreEqual('', mBack.Cards[2].Avatar);
   Assert.AreEqual('Zugewiesen an', mBack.Swimlanes.Fields[1]);
   Assert.AreEqual('Zugewiesen an', mBack.Swimlanes.Caption);
   Assert.AreEqual('marco', mBack.Swimlanes.Values[0]);

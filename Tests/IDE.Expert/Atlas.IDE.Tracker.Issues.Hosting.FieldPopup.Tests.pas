@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Hosting.FieldPopup.Tests;
 
 // Auswahlfenster der Feldleiste (#2434): Filtern, Häkchen und „Leer“, Zusammenführen nach dem Nachladen, Lage neben dem
-// Feld; Tasten, Klicks und Antworten für einen Wert, mehrere Werte, Zeile und mehrzeiligen Text.
+// Feld; Tasten, Klicks und Antworten für einen Wert, mehrere Werte, Zeile und mehrzeiligen Text; Bild bzw. Initialen
+// vor Personen (#2455).
 
 interface
 
@@ -32,6 +33,9 @@ type
     procedure MergeKeepsMarks;
     [Test]
     procedure SameIdsIgnoresOrder;
+    /// <summary>Eine Person mit Anmeldenamen genügt; „Leer“ und andere Werte sind keine.</summary>
+    [Test]
+    procedure OnePersonMakesPeople;
   end;
 
   /// <summary>Lage und Größe des Fensters ohne Fenster.</summary>
@@ -61,6 +65,9 @@ type
     procedure SwatchNeedsColor;
     [Test]
     procedure SquareIsCentered;
+    /// <summary>Kreis der Person zwischen Häkchen und Namen, nur mit Durchmesser und Anmeldenamen.</summary>
+    [Test]
+    procedure PersonStandsBeforeName;
   end;
 
   /// <summary>Fenster mit Tastatur und Maus.</summary>
@@ -141,6 +148,13 @@ type
     /// <summary>Ein Klick daneben schließt eine unveränderte Eingabe; geänderter Text bleibt offen.</summary>
     [Test]
     procedure LeavingKeepsTypedText;
+    /// <summary>Personen haben höhere Zeilen für den Kreis, auch ohne Suche beim Tracker; andere Werte und
+    /// ausgeschaltete Bilder lassen die Liste, wie sie war.</summary>
+    [Test]
+    procedure PeopleGetRoomForMark;
+    /// <summary>Kommen die Personen erst nach dem Öffnen, wachsen die Zeilen mit.</summary>
+    [Test]
+    procedure LoadedPeopleGetRoomToo;
     [Test]
     procedure EnglishTexts;
   end;
@@ -153,7 +167,13 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Graphics,
+  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.AvatarLook,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
   Atlas.IDE.Tracker.Issues.IssueFields.TestSupport;
 
 type
@@ -215,6 +235,13 @@ begin
   Result[1] := Item('v1', '2.1.0', '', True);
   Result[2] := Item('v2', '2.2.0 RC', '', False);
   Result[3] := Item('u1', 'Änne Berger', 'aberger', False);
+end;
+
+/// <summary>Einträge von SampleItems, Änne Berger als Person.</summary>
+function PeopleItems: TArray<TAtlasIssueFieldItem>;
+begin
+  Result := SampleItems;
+  Result[High(Result)].Person := TAtlasTrackerUser.Create('aberger', 'Änne Berger');
 end;
 
 /// <summary>Auswahl eines oder mehrerer Werte mit Suchfeld.</summary>
@@ -315,6 +342,18 @@ begin
   Assert.IsFalse(TAtlasIssueFieldItems.SameIds([''], nil), '„Leer“ ist nicht nichts');
 end;
 
+procedure TAtlasIssueFieldItemsTests.OnePersonMakesPeople;
+var
+  mItems: TArray<TAtlasIssueFieldItem>;
+begin
+  Assert.IsFalse(TAtlasIssueFieldItems.HasPeople(nil));
+  Assert.IsFalse(TAtlasIssueFieldItems.HasPeople(SampleItems), 'Namen allein sind keine Personen');
+  Assert.IsTrue(TAtlasIssueFieldItems.HasPeople(PeopleItems));
+  mItems := SampleItems;
+  mItems[0].Person := TAtlasTrackerUser.Create('', 'Keine');
+  Assert.IsFalse(TAtlasIssueFieldItems.HasPeople(mItems), 'ohne Anmeldenamen');
+end;
+
 { TAtlasIssueFieldPopupLayoutTests }
 
 const
@@ -405,6 +444,51 @@ begin
   Assert.AreEqual(14, mSquare.Top);
   Assert.AreEqual(12, mSquare.Width);
   Assert.AreEqual(12, mSquare.Height);
+end;
+
+procedure TAtlasIssueFieldDrawTests.PersonStandsBeforeName;
+const
+  // Zehn Punkte rechts vom linken Rand des Kreises, oberhalb der Initialen.
+  cX = 34;
+  cY = 5;
+var
+  mBitmap: Vcl.Graphics.TBitmap;
+  mLook: TAtlasIssueFieldItemLook;
+  mItem: TAtlasIssueFieldItem;
+  mPerson: TAtlasTrackerUser;
+  mDisc, mSurface: Integer;
+
+  /// <summary>Zeile zu mItem mit mLook zeichnen: Der Punkt im Kreis hat die Farbe AColor.</summary>
+  procedure Expect(AColor: Integer; const AWhat: string);
+  begin
+    TAtlasIssueFieldDraw.Item(mBitmap.Canvas, TRect.Create(0, 0, 200, 26), mItem, mLook);
+    Assert.AreEqual(AColor, Integer(ColorToRGB(mBitmap.Canvas.Pixels[cX, cY])), AWhat);
+  end;
+
+begin
+  mPerson := TAtlasTrackerUser.Create('anna', 'Anna Berger');
+  mItem := Item('1-1', 'Anna Berger', 'anna', False);
+  mLook := Default(TAtlasIssueFieldItemLook);
+  mLook.Colors := TAtlasColors.Light;
+  mLook.Gap := 6;
+  mLook.Mark := 12;
+  mLook.Swatch := 10;
+  mSurface := ColorToRGB(TColor(mLook.Colors.Surface));
+  mDisc := ColorToRGB(TColor(TAtlasAvatarLook.ColorsAt(TAtlasAvatarLook.ColorIndex(mPerson,
+    TAtlasAvatarLook.cColorCount), mLook.Colors).Background));
+  mBitmap := Vcl.Graphics.TBitmap.Create;
+  try
+    mBitmap.PixelFormat := pf32bit;
+    mBitmap.SetSize(200, 26);
+    mLook.Avatar := 20;
+    Expect(mSurface, 'niemand: Platz bleibt frei');
+    mItem.Person := mPerson;
+    Expect(mDisc, 'Kreis');
+    mLook.Avatar := 0;
+    Expect(mSurface, 'ohne Durchmesser kein Kreis');
+  finally
+    mBitmap.Free;
+  end;
 end;
 
 { TAtlasIssueFieldPopupTests }
@@ -815,6 +899,58 @@ begin
   Enter('alt');
   FPopup.OnDeactivate(FPopup);
   Assert.AreEqual('verlassen', Taken);
+end;
+
+procedure TAtlasIssueFieldPopupTests.PeopleGetRoomForMark;
+var
+  mPeople, mValues: TAtlasIssueFieldPrompt;
+  mAvatars: IAtlasAvatars;
+  mPlain: Integer;
+begin
+  mPeople := ListPrompt(TAtlasIssueFieldEditor.Multi);
+  mPeople.Items := PeopleItems;
+  mValues := ListPrompt(TAtlasIssueFieldEditor.Multi);
+  mValues.Remote := True;
+  Open(mPeople);
+  mPlain := FPopup.Parts.List.ItemHeight;
+  FPopup.Discard;
+  mAvatars := TAtlasFakeAvatars.Create;
+  TAtlasAvatarPainter.Source := mAvatars;
+  try
+    Open(mValues);
+    Assert.AreEqual(mPlain, FPopup.Parts.List.ItemHeight, 'eine Suche allein macht keine Personen');
+    FPopup.Discard;
+    Open(mPeople);
+    Assert.IsTrue(FPopup.Parts.List.ItemHeight > mPlain, 'Platz für den Kreis');
+    Press(VK_DOWN, []);
+    Press(VK_SPACE, []);
+    Assert.AreEqual('v1 v2', Marks(FPopup.Items), 'bedient wie vorher');
+    Press(VK_ESCAPE, []);
+  finally
+    TAtlasAvatarPainter.Source := nil;
+  end;
+end;
+
+procedure TAtlasIssueFieldPopupTests.LoadedPeopleGetRoomToo;
+var
+  mPrompt: TAtlasIssueFieldPrompt;
+  mAvatars: IAtlasAvatars;
+  mPlain: Integer;
+begin
+  mAvatars := TAtlasFakeAvatars.Create;
+  TAtlasAvatarPainter.Source := mAvatars;
+  try
+    mPrompt := ListPrompt(TAtlasIssueFieldEditor.Single);
+    mPrompt.Items := Copy(mPrompt.Items, 0, 2);
+    Open(mPrompt);
+    mPlain := FPopup.Parts.List.ItemHeight;
+    mPrompt.Items := PeopleItems;
+    FPopup.Refresh(mPrompt);
+    Assert.IsTrue(FPopup.Parts.List.ItemHeight > mPlain);
+    FPopup.Discard;
+  finally
+    TAtlasAvatarPainter.Source := nil;
+  end;
 end;
 
 procedure TAtlasIssueFieldPopupTests.EnglishTexts;

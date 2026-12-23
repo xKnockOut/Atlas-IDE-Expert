@@ -58,6 +58,8 @@ type
     class procedure DeleteFolder(const AFolder: string); static;
     /// <summary>ABytes als Hex mit Leerzeichen, z. B. '08 96 01' (Vergleiche von Bytefolgen).</summary>
     class function Hex(const ABytes: TBytes): string; static;
+    /// <summary>Bytes aus den Hexziffern AHex ohne Leerzeichen, z. B. '089601'.</summary>
+    class function FromHex(const AHex: string): TBytes; static;
   end;
 
 implementation
@@ -216,6 +218,20 @@ begin
     Result := Result + IntToHex(mByte, 2) + ' ';
   end;
   Result := Trim(Result);
+end;
+
+class function TTestData.FromHex(const AHex: string): TBytes;
+const
+  cDigits = 2;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AHex) div cDigits);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := StrToInt('$' + Copy(AHex, cDigits * mIndex + 1, cDigits));
+  end;
 end;
 
 end.

@@ -58,6 +58,9 @@ type
     /// <summary>Mögliche Zuständige als Personen, auch von der zweiten Seite.</summary>
     [Test]
     procedure AssigneeChoicesReadAllPages;
+    /// <summary>Zuständige und Zuweisbare bringen ihr Bild mit (#2455), ein fremder Rechner zählt nicht.</summary>
+    [Test]
+    procedure PeopleCarryTheirPicture;
     /// <summary>Labels mit Farbe, ohne Einträge ohne Namen.</summary>
     [Test]
     procedure LabelChoicesHaveColors;
@@ -118,6 +121,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Tests.TrackerPages,
+  Atlas.IDE.Tracker.Issues.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.GitHubFields;
 
 const
@@ -174,7 +178,7 @@ function TAtlasGitHubFieldsTests.FieldOf(const AId: string): TAtlasIssueField;
 var
   mSheet: TAtlasIssueFieldSheet;
 begin
-  Assert.IsTrue(TAtlasGitHubFields.Read(Call, '#7', mSheet).Succeeded);
+  Assert.IsTrue(TAtlasGitHubFields.Read(Call, '#7', TAtlasGitHubParse.UserOf, mSheet).Succeeded);
   Assert.IsTrue(mSheet.Find(AId, Result), AId);
 end;
 
@@ -202,7 +206,7 @@ var
   mField: TAtlasIssueField;
 begin
   FTransport.Answer('GET', cIssue, 200, Fixture('GitHub', 'issue-fields.json'));
-  Assert.IsTrue(TAtlasGitHubFields.Read(Call, '7', mSheet).Succeeded);
+  Assert.IsTrue(TAtlasGitHubFields.Read(Call, '7', TAtlasGitHubParse.UserOf, mSheet).Succeeded);
   Assert.AreEqual('#7', mSheet.Key);
   Assert.AreEqual('beispiel/atlas', mSheet.ProjectId);
   Assert.AreEqual('beispiel/atlas', mSheet.Project);
@@ -244,7 +248,7 @@ var
   mResult: TAtlasTrackerWriteResult;
 begin
   FTransport.Answer('GET', cIssue, 403, '{"message":"API rate limit exceeded"}');
-  mResult := TAtlasGitHubFields.Read(Call, '#7', mSheet);
+  mResult := TAtlasGitHubFields.Read(Call, '#7', TAtlasGitHubParse.UserOf, mSheet);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mResult.Error);
   Assert.AreEqual(403, mResult.Status);
   Assert.AreEqual('API rate limit exceeded', mResult.Message);
@@ -256,7 +260,8 @@ var
   mSheet: TAtlasIssueFieldSheet;
 begin
   FTransport.Answer('GET', cIssue, 200, '<html>');
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, TAtlasGitHubFields.Read(Call, '#7', mSheet).Error);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid,
+    TAtlasGitHubFields.Read(Call, '#7', TAtlasGitHubParse.UserOf, mSheet).Error);
   Assert.AreEqual(0, Integer(Length(mSheet.Fields)));
 end;
 
@@ -265,7 +270,7 @@ var
   mSheet: TAtlasIssueFieldSheet;
 begin
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured,
-    TAtlasGitHubFields.Read(Call, 'ATL-7', mSheet).Error);
+    TAtlasGitHubFields.Read(Call, 'ATL-7', TAtlasGitHubParse.UserOf, mSheet).Error);
   Assert.AreEqual(0, Integer(Length(FTransport.Calls)));
 end;
 
@@ -276,10 +281,29 @@ begin
   FTransport.Answer('GET', cIssue, 200, Fixture('GitHub', 'issue-fields.json'));
   FTransport.Answer('GET', cAssignees + '1', 200, TTrackerPages.Items('{"login":"person%d"}', 1, 100));
   FTransport.Answer('GET', cAssignees + '2', 200, '[{"login":"zoe"},{"login":""}]');
-  Assert.IsTrue(TAtlasGitHubFields.Choices(Call, FieldOf(TAtlasIssueFieldIds.cAssignees), mValues).Succeeded);
+  Assert.IsTrue(TAtlasGitHubFields.Choices(Call, FieldOf(TAtlasIssueFieldIds.cAssignees), TAtlasGitHubParse.UserOf,
+    mValues).Succeeded);
   Assert.AreEqual(101, Integer(Length(mValues)));
   Assert.AreEqual('person1', mValues[0].Login);
   Assert.AreEqual('zoe=zoe (zoe)|', Describe(Copy(mValues, 100, 1)));
+end;
+
+procedure TAtlasGitHubFieldsTests.PeopleCarryTheirPicture;
+const
+  cPicture = 'https://avatars.githubusercontent.com/u/';
+var
+  mField: TAtlasIssueField;
+  mValues: TArray<TAtlasIssueFieldValue>;
+begin
+  FTransport.Answer('GET', cIssue, 200, Fixture('GitHub', 'issue-fields.json'));
+  FTransport.Answer('GET', cAssignees + '1', 200, '[{"login":"zoe","avatar_url":"' + cPicture +
+    '13?v=4"},{"login":"yan","avatar_url":"https://bilder.example/14.png"}]');
+  mField := FieldOf(TAtlasIssueFieldIds.cAssignees);
+  Assert.AreEqual(cPicture + '11', mField.Values[0].Avatar);
+  Assert.AreEqual('', mField.Values[1].Avatar, 'ohne Angabe');
+  Assert.IsTrue(TAtlasGitHubFields.Choices(Call, mField, TAtlasGitHubParse.UserOf, mValues).Succeeded);
+  Assert.AreEqual(cPicture + '13?v=4', mValues[0].Avatar);
+  Assert.AreEqual('', mValues[1].Avatar, 'fremder Rechner');
 end;
 
 procedure TAtlasGitHubFieldsTests.LabelChoicesHaveColors;
@@ -288,7 +312,8 @@ var
 begin
   FTransport.Answer('GET', cIssue, 200, Fixture('GitHub', 'issue-fields.json'));
   FTransport.Answer('GET', cRepo + '/labels?per_page=100&page=1', 200, Fixture('GitHub', 'labels.json'));
-  Assert.IsTrue(TAtlasGitHubFields.Choices(Call, FieldOf(TAtlasIssueFieldIds.cLabels), mValues).Succeeded);
+  Assert.IsTrue(TAtlasGitHubFields.Choices(Call, FieldOf(TAtlasIssueFieldIds.cLabels), TAtlasGitHubParse.UserOf,
+    mValues).Succeeded);
   Assert.AreEqual('bug=bug #d73a4a|für Einsteiger=für Einsteiger #7057ff|', Describe(mValues));
 end;
 
@@ -299,7 +324,8 @@ begin
   FTransport.Answer('GET', cIssue, 200, Fixture('GitHub', 'issue-fields.json'));
   FTransport.Answer('GET', cRepo + '/milestones?state=open&sort=due_on&per_page=100&page=1', 200,
     Fixture('GitHub', 'milestones.json'));
-  Assert.IsTrue(TAtlasGitHubFields.Choices(Call, FieldOf(TAtlasIssueFieldIds.cMilestone), mValues).Succeeded);
+  Assert.IsTrue(TAtlasGitHubFields.Choices(Call, FieldOf(TAtlasIssueFieldIds.cMilestone), TAtlasGitHubParse.UserOf,
+    mValues).Succeeded);
   Assert.AreEqual('3=v1.2.0|4=v1.3.0|', Describe(mValues));
 end;
 
@@ -312,14 +338,14 @@ begin
   FTransport.Answer('GET', cRepo + '/labels', 404, '{"message":"Not Found"}');
   mField := Default(TAtlasIssueField);
   mField.Id := TAtlasIssueFieldIds.cLabels;
-  mResult := TAtlasGitHubFields.Choices(Call, mField, mValues);
+  mResult := TAtlasGitHubFields.Choices(Call, mField, TAtlasGitHubParse.UserOf, mValues);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mResult.Error);
   Assert.AreEqual(404, mResult.Status);
   Assert.AreEqual('Not Found', mResult.Message);
   // Ein Feld, das GitHub nicht hat, fragt nichts.
   mField.Id := TAtlasIssueFieldIds.cBoards;
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured,
-    TAtlasGitHubFields.Choices(Call, mField, mValues).Error);
+    TAtlasGitHubFields.Choices(Call, mField, TAtlasGitHubParse.UserOf, mValues).Error);
   Assert.AreEqual(1, Integer(Length(FTransport.Calls)));
 end;
 

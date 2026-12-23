@@ -18,11 +18,15 @@ type
     procedure PriorityLevels;
     [Test]
     procedure ColumnCardsKeepOrderOfVisible;
+    /// <summary>#2455: Person für den Kreis aus Name, erstem Anmeldenamen und Bild; ohne beides leer.</summary>
+    [Test]
+    procedure PersonOfCard;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
@@ -67,6 +71,27 @@ begin
   Assert.AreEqual(0, mCards[1]);
   mCards := TAtlasBoardCards.ColumnCards(mSnapshot, TArray<Integer>.Create(2), 0);
   Assert.AreEqual(Integer(0), Integer(Length(mCards)));
+end;
+
+procedure TAtlasBoardCardsTests.PersonOfCard;
+var
+  mCard: TAtlasBoardCard;
+  mPerson: TAtlasTrackerUser;
+begin
+  mCard := Default(TAtlasBoardCard);
+  Assert.IsFalse(TAtlasBoardCards.TryPerson(mCard, mPerson));
+  mCard.Assignee := 'Team A';
+  Assert.IsTrue(TAtlasBoardCards.TryPerson(mCard, mPerson), 'Gruppe ohne Anmeldenamen');
+  Assert.AreEqual('Team A', mPerson.Name);
+  mCard.Assignee := 'Anna Berger';
+  mCard.Avatar := 'https://firma.youtrack.cloud/hub/anna.png';
+  mCard.Logins := TArray<string>.Create('anna', 'marco');
+  Assert.IsTrue(TAtlasBoardCards.TryPerson(mCard, mPerson));
+  Assert.AreEqual('anna', mPerson.Login);
+  Assert.AreEqual('Anna Berger', mPerson.Name);
+  Assert.AreEqual('https://firma.youtrack.cloud/hub/anna.png', mPerson.Avatar);
+  mCard.Assignee := '';
+  Assert.IsTrue(TAtlasBoardCards.TryPerson(mCard, mPerson), 'nur der Anmeldename');
 end;
 
 initialization

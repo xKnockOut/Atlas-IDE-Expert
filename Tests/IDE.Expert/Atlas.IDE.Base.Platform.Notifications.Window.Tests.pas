@@ -3,7 +3,7 @@
 // Liste der Benachrichtigungszentrale (#601): neueste zuerst, Filter nach
 // Quelle, Klick markiert als gelesen, Aktion erst nach dem Schließen,
 // Kontextmenü mit dem Verhalten der Quelle, „Alle als gelesen markieren“ und „Liste leeren“. Dazu der Verlauf (#3743):
-// Filter nach gelesen und ungelesen, Aufbewahrung der Quelle, „Als gelesen“ am Eintrag.
+// Filter nach gelesen und ungelesen, Aufbewahrung der Quelle, „Als gelesen“ am Eintrag, Bild links vom Text.
 
 interface
 
@@ -66,6 +66,18 @@ type
     /// <summary>Im Filter „Ungelesen“ verschwindet der gelesene Eintrag; Entf geht so die Liste durch.</summary>
     [Test]
     procedure DeleteWalksThroughUnread;
+    /// <summary>Das Bild steht zwischen Symbol und Text; nur der Text seines Eintrags rückt, die Links rücken mit.
+    /// </summary>
+    [Test]
+    procedure PictureIndentsItsEntryOnly;
+    /// <summary>Der eingerückte Eintrag hat weniger Platz für seine Aktionen; sie bekommen früher eine eigene Zeile.
+    /// </summary>
+    [Test]
+    procedure PictureNarrowsTheTextColumn;
+    /// <summary>Verlässt der Eintrag die Liste, zeichnet das offene Fenster sein Bild nicht mehr, auch vor dem
+    /// Neuaufbau.</summary>
+    [Test]
+    procedure ReleasedPictureIsNotDrawn;
   end;
 
 implementation
@@ -187,6 +199,57 @@ begin
     mEntries[mIndex].Actions := TArray<TAtlasNotificationAction>.Create(TAtlasNotificationCenter.Action('Öffnen', nil));
   end;
   mHistory.Put(TAtlasNotificationSources.cIssues, mEntries);
+end;
+
+/// <summary>Reicht den Eintrag AKey aus HistoryCenter noch einmal hinein, jetzt mit dem Bild APicture und der Aktion
+/// ACaption.</summary>
+procedure PutPicture(const ACenter: IAtlasNotificationCenter; const AKey, ACaption: string;
+  const APicture: TAtlasNotificationPicture);
+var
+  mEntry: TAtlasKeptNotification;
+begin
+  mEntry := Default(TAtlasKeptNotification);
+  mEntry.Key := AKey;
+  mEntry.Title := AKey + ': neuer Kommentar von Anna';
+  mEntry.Text := '„Bitte prüfen“';
+  mEntry.Time := Now;
+  mEntry.Actions := TArray<TAtlasNotificationAction>.Create(TAtlasNotificationCenter.Action(ACaption, nil));
+  mEntry.Picture := APicture;
+  (ACenter as IAtlasNotificationHistory).Put(TAtlasNotificationSources.cIssues,
+    TArray<TAtlasKeptNotification>.Create(mEntry));
+end;
+
+/// <summary>Bild, das bei jedem Zeichnen ADrawn mit seinem Bereich ruft.</summary>
+function CountingPicture(const ADrawn: TProc<TRect>): TAtlasNotificationPicture;
+begin
+  Result :=
+    procedure(ADC: THandle; const AArea: TRect)
+    begin
+      ADrawn(AArea);
+    end;
+end;
+
+/// <summary>Höhe der Liste mit einem Eintrag des Verlaufs, dessen Aktion ALetters schmale Zeichen lang ist, mit oder
+/// ohne Bild.</summary>
+function HeightWithPicture(ALetters: Integer; APicture: Boolean): Integer;
+var
+  mWindow: TWindowAccess;
+  mCenter: IAtlasNotificationCenter;
+  mPicture: TAtlasNotificationPicture;
+begin
+  mPicture := nil;
+  if APicture then
+  begin
+    mPicture := CountingPicture(nil);
+  end;
+  mCenter := HistoryCenter(TArray<string>.Create('ATL-1'), nil);
+  PutPicture(mCenter, 'ATL-1', StringOfChar(Char('i'), ALetters), mPicture);
+  mWindow := NewWindow(mCenter);
+  try
+    Result := mWindow.Height;
+  finally
+    mWindow.Free;
+  end;
 end;
 
 /// <summary>Höhe der Liste mit einem Eintrag, dessen Aktion ALetters Zeichen lang ist, ungelesen oder gelesen.</summary>
@@ -642,6 +705,101 @@ begin
     Assert.AreEqual(-1, mWindow.Selected);
     Assert.AreEqual(0, mCenter.UnreadCount);
     Assert.IsFalse(Press(mWindow, VK_DELETE), 'leere Liste');
+  finally
+    mWindow.Free;
+  end;
+end;
+
+procedure TAtlasNotificationsWindowTests.PictureIndentsItsEntryOnly;
+const
+  // Maße bei 96 dpi: Rahmen, Beginn und Größe des Bildes, Bild samt Abstand zum Text.
+  cFrame = 1;
+  cPictureLeft = 34;
+  cPictureSize = 20;
+  cIndent = 28;
+  // LinkPoints tastet in Schritten ab.
+  cStep = 3;
+var
+  mWindow: TWindowAccess;
+  mCenter: IAtlasNotificationCenter;
+  mPlain, mLinks: TArray<TPoint>;
+  mAreas: TArray<TRect>;
+  mHeight: Integer;
+begin
+  mAreas := nil;
+  mCenter := HistoryCenter(TArray<string>.Create('ATL-1', 'ATL-2'), nil);
+  mWindow := NewWindow(mCenter);
+  try
+    mPlain := LinkPoints(mWindow);
+    mHeight := mWindow.Height;
+    PutPicture(mCenter, 'ATL-1', 'Öffnen', CountingPicture(
+      procedure(AArea: TRect)
+      begin
+        mAreas := mAreas + TArray<TRect>.Create(AArea);
+      end));
+    mWindow.Reload;
+    mLinks := LinkPoints(mWindow);
+    Assert.AreEqual(4, Integer(Length(mLinks)));
+    Assert.IsTrue(Abs(mLinks[0].X - mPlain[0].X - mWindow.ScaleValue(cIndent)) <= cStep, 'Links rücken mit');
+    Assert.AreEqual(mPlain[2].X, mLinks[2].X, 'der Eintrag ohne Bild bleibt');
+    Assert.AreEqual(mPlain[2].Y, mLinks[2].Y);
+    Assert.AreEqual(mHeight, mWindow.Height);
+    mWindow.Paint;
+    Assert.AreEqual(1, Integer(Length(mAreas)), 'nur der eine Eintrag');
+    Assert.AreEqual(mWindow.ScaleValue(cPictureLeft) + cFrame, mAreas[0].Left);
+    Assert.AreEqual(mWindow.ScaleValue(cPictureSize), mAreas[0].Width);
+    Assert.AreEqual(mAreas[0].Width, mAreas[0].Height);
+    Assert.IsTrue((mAreas[0].Top < mLinks[0].Y) and (mAreas[0].Bottom > mLinks[0].Y), 'neben beiden Zeilen');
+    mWindow.ClickRow(0);
+    mWindow.Paint;
+    Assert.AreEqual(2, Integer(Length(mAreas)), 'auch gelesen');
+  finally
+    mWindow.Free;
+  end;
+end;
+
+procedure TAtlasNotificationsWindowTests.PictureNarrowsTheTextColumn;
+const
+  cMostLetters = 200;
+var
+  mLetters, mShort: Integer;
+begin
+  mShort := HeightWithPicture(1, False);
+  Assert.AreEqual(mShort, HeightWithPicture(1, True), 'das Bild passt neben zwei Zeilen');
+  mLetters := 1;
+  while (mLetters < cMostLetters) and (HeightWithPicture(mLetters, True) = mShort) do
+  begin
+    Inc(mLetters);
+  end;
+  Assert.IsTrue(HeightWithPicture(mLetters, True) > mShort, 'eigene Zeile');
+  Assert.AreEqual(mShort, HeightWithPicture(mLetters, False), 'ohne Bild reicht der Platz noch');
+end;
+
+procedure TAtlasNotificationsWindowTests.ReleasedPictureIsNotDrawn;
+var
+  mWindow: TWindowAccess;
+  mCenter: IAtlasNotificationCenter;
+  mDrawn: Integer;
+begin
+  mDrawn := 0;
+  mCenter := HistoryCenter(TArray<string>.Create('ATL-1'), nil);
+  PutPicture(mCenter, 'ATL-1', 'Öffnen', CountingPicture(
+    procedure(AArea: TRect)
+    begin
+      Inc(mDrawn);
+    end));
+  mWindow := NewWindow(mCenter);
+  try
+    mWindow.Paint;
+    Assert.AreEqual(1, mDrawn);
+    (mCenter as IAtlasNotificationHistory).Release(TAtlasNotificationSources.cIssues);
+    mWindow.Paint;
+    LinkPoints(mWindow);
+    Assert.AreEqual(1, mDrawn);
+    Assert.AreEqual(1, Integer(Length(mWindow.Rows)), 'noch die alte Liste');
+    mWindow.Reload;
+    mWindow.Paint;
+    Assert.AreEqual(0, Integer(Length(mWindow.Rows)));
   finally
     mWindow.Free;
   end;

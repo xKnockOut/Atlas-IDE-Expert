@@ -1,0 +1,39 @@
+{
+  "idReadable": "ATL-7",
+  "numberInProject": 7,
+  "summary": "Stimmen und Reaktionen zeigen",
+  "description": "Text",
+  "created": 1761645649000,
+  "updated": 1761649249500,
+  "votes": 7,
+  "voters": {"hasVote": true, "$type": "IssueVoters"},
+  "reporter": {"login": "Marco", "$type": "User"},
+  "customFields": [
+    {"name": "Zustand", "value": {"name": "Offen", "$type": "StateBundleElement"}},
+    {"name": "Prüfer", "value": {"login": "carl", "fullName": "Carl Ott", "avatarUrl": "/hub/api/rest/avatar/c3?s=48"}},
+    {"name": "Bearbeiter", "value": [
+      {"login": "anna", "fullName": "Anna Berger", "avatarUrl": "/hub/api/rest/avatar/a1?s=48", "$type": "User"},
+      {"login": "ben", "fullName": "Ben Kurz", "avatarUrl": "/hub/api/rest/avatar/b2?s=48", "$type": "User"}
+    ]}
+  ],
+  "comments": [
+    {
+      "id": "4-17", "text": "Erster", "created": 1761645700000, "deleted": false,
+      "author": {"login": "anna", "fullName": "Anna Berger", "avatarUrl": "/hub/api/rest/avatar/a1?s=48"},
+      "reactions": [
+        {"id": "251-1", "reaction": "thumbs-up", "author": {"login": "ben", "fullName": "Ben Kurz"}},
+        {"id": "251-2", "reaction": "red-heart", "author": {"login": "anna", "fullName": "Anna Berger"}},
+        {"id": "251-3", "reaction": "thumbs-up", "author": {"login": "marco", "fullName": "Marco B."}},
+        {"id": "251-4", "reaction": "party-blob", "author": {"login": "carl"}},
+        {"id": "251-5", "reaction": "thumbs-up", "author": null},
+        {"id": "251-6", "reaction": "", "author": {"login": "carl"}}
+      ]
+    },
+    {
+      "id": "4-18", "text": "Zweiter", "created": 1761645800000,
+      "author": {"login": "ben", "fullName": "Ben Kurz", "avatarUrl": "https://bilder.example.com/ben.png"},
+      "reactions": []
+    },
+    {"id": "4-19", "text": "Dritter", "created": 1761645900000, "author": null}
+  ]
+}

@@ -318,6 +318,8 @@ type
     History: string;
     /// <summary>Kommentar, an dem das Issue öffnet (UTC); 0 ohne.</summary>
     Anchor: TDateTime;
+    /// <summary>Wer die Meldung ausgelöst hat; ohne Anmeldenamen mehrere oder unbekannt.</summary>
+    Person: TAtlasTrackerUser;
   end;
 
 /// <summary>Wurde das Issue der Meldung ANotice wieder geöffnet (#2127)? Je Meldung genau einmal fragen: Die Erkennung
@@ -347,6 +349,7 @@ begin
   end;
   Result.History := TAtlasTrackerNoticeText.HistoryText(ANotice, AReopen);
   Result.Anchor := TAtlasNotifyPlan.NoticeAnchor(ANotice, AReopened, AReopen);
+  Result.Person := TAtlasTrackerNoticeText.Person(ANotice);
 end;
 
 /// <summary>Einträge im Verlauf zur Meldung ANotice: einer aus den Meldungen AMissing über das, was dort noch nicht
@@ -378,6 +381,7 @@ begin
       mEntry.Title := mContent.Title;
       mEntry.Text := mContent.History;
       mEntry.Anchor := mContent.Anchor;
+      mEntry.Person := mContent.Person;
       Result := Result + [mEntry];
     end;
   end;
@@ -432,8 +436,8 @@ begin
   // Eingeblendet wird nur die neueste.
   if mMode = TAtlasNotificationMode.Show then
   begin
-    TAtlasTrackerViews.Notice.ShowNotice(mContent.Title, ANotices[0].Title, mCaption, OpenAction(Self, Self,
-      mContent.Target, ANotices[0].Key, mContent.Anchor));
+    TAtlasTrackerViews.Notice.ShowNotice(mContent.Title, ANotices[0].Title, mCaption, mContent.Person,
+      OpenAction(Self, Self, mContent.Target, ANotices[0].Key, mContent.Anchor));
   end;
 end;
 
@@ -449,7 +453,7 @@ begin
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cIssues, TAtlasNotificationSeverity.Warning,
     mTitle, mText, [TAtlasNotificationCenter.Action(mCaption, mRun)]) = TAtlasNotificationMode.Show then
   begin
-    TAtlasTrackerViews.Notice.ShowNotice(mTitle, mText, mCaption, mRun);
+    TAtlasTrackerViews.Notice.ShowNotice(mTitle, mText, mCaption, Default(TAtlasTrackerUser), mRun);
   end;
 end;
 
@@ -715,12 +719,21 @@ begin
     Exit;
   end;
   FStarted := True;
-  // Eigene Variable: Takt und Verlauf halten nur das Objekt; Stop gibt sie frei.
+  // Eigene Variable: Takt, Verlauf und Ansicht halten nur das Objekt; Stop gibt sie frei.
   mOwner := Self;
   FHistory.Start(
     function(const ATarget: TAtlasTrackerTarget; const AIssue: string; AAnchor: TDateTime): TProc
     begin
       Result := OpenAction(mOwner, mOwner, ATarget, AIssue, AAnchor);
+    end,
+    function(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture
+    begin
+      Result := TAtlasTrackerViews.Notice.PictureOf(APerson);
+    end);
+  TAtlasTrackerViews.Notice.WatchPictures(
+    procedure
+    begin
+      mOwner.FHistory.PicturesChanged;
     end);
   FHistory.Apply(TAtlasSettings.Current.IssuesNotifyHistoryDays);
   FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
@@ -738,6 +751,7 @@ begin
   end;
   FStarted := False;
   FTicker := nil;
+  TAtlasTrackerViews.Notice.WatchPictures(nil);
   TAtlasTrackerViews.Notice.CloseNotice;
   FHistory.Stop;
   // Die Abfrage endet mit der Zeitgrenze des Transports; kurz warten, dann sich selbst überlassen.

@@ -27,6 +27,11 @@ type
     class procedure Stop; static;
     /// <summary>Die laufende Sitzung; nil ohne „Meine Issues“.</summary>
     class function Session: TAtlasIdeIssues; static;
+    /// <summary>Eingetragene Tracker: die des gezeigten und des aktiven Projekts (auch aus der .atlas), dazu
+    /// Tracker-Projekte und Verbindungen aus den Einstellungen; leer ohne „Meine Issues“.</summary>
+    class function Trackers: TArray<TAtlasTrackerTarget>; static;
+    /// <summary>Ordner der Zwischenspeicher zu Issues (%LOCALAPPDATA%\Atlas\issues).</summary>
+    class function CacheFolder: string; static;
     /// <summary>In den Einstellungen wurde ein Token hinterlegt: Listen, Zahlen und Issue-Nennungen gleich neu
     /// holen.</summary>
     class procedure TokenEntered; static;
@@ -306,6 +311,27 @@ end;
 class function TAtlasTrackerShellMyIssues.Session: TAtlasIdeIssues;
 begin
   Result := GIssues;
+end;
+
+class function TAtlasTrackerShellMyIssues.Trackers: TArray<TAtlasTrackerTarget>;
+var
+  mActive: TAtlasTrackerTarget;
+begin
+  Result := nil;
+  if GIssues = nil then
+  begin
+    Exit;
+  end;
+  Result := GIssues.Services.LinkTargets;
+  if GIssues.Commands.CodeTarget(mActive) then
+  begin
+    Result := Result + [mActive];
+  end;
+end;
+
+class function TAtlasTrackerShellMyIssues.CacheFolder: string;
+begin
+  Result := TAtlasIdeIssuesTargets.IssuesFolder;
 end;
 
 class procedure TAtlasTrackerShellMyIssues.TokenEntered;

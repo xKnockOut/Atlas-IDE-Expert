@@ -57,6 +57,9 @@ type
     /// mit Vorgaben, Normalisieren und Speichern.</summary>
     [Test]
     procedure IssuesPreviewFieldOptions;
+    /// <summary>issues.avatars (#2455) und issues.reactions (#2457): ab Werk an, beide einzeln abschaltbar.</summary>
+    [Test]
+    procedure IssuesAvatarAndReactionOptions;
   end;
 
 implementation
@@ -1215,6 +1218,34 @@ begin
   Assert.IsFalse(mLoaded.IssuesPreviewFields);
   Assert.AreEqual('Geschätzter Aufwand, Behoben in', mLoaded.IssuesPreviewHiddenFields);
   Assert.IsFalse(mLoaded.IssuesPreviewHistory);
+end;
+
+procedure TAtlasIssueSettingsTests.IssuesAvatarAndReactionOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.IssuesAvatars, 'Bilder der Personen (#2455) an');
+  Assert.IsTrue(mSettings.IssuesReactions, 'Stimmen und Reaktionen (#2457) an');
+  // Fehlt ein Wert in der Ablage, gilt die Vorgabe.
+  mStore := TMemoryStore.Create;
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.IssuesAvatars);
+  Assert.IsTrue(mLoaded.IssuesReactions);
+  mSettings.IssuesAvatars := False;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.IssuesAvatars);
+  Assert.IsTrue(mLoaded.IssuesReactions, 'unabhängig von den Bildern');
+  mSettings.IssuesAvatars := True;
+  mSettings.IssuesReactions := False;
+  mSettings.Save(mStore);
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.IssuesAvatars);
+  Assert.IsFalse(mLoaded.IssuesReactions);
 end;
 
 initialization

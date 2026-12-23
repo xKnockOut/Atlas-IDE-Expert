@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Hosting.FieldsView.Tests;
 
 // Feldleiste im Fenster „Atlas-Issue“ (#2434): Spalten und Höhen, Zellen mit Name, Wert, Sperre und Meldung, Öffnen mit
-// Maus und Tastatur, Auswahl samt später Antwort. Das Auswahlfenster selbst prüft
-// Atlas.IDE.Tracker.Issues.Hosting.FieldPopup.Tests.
+// Maus und Tastatur, Auswahl samt später Antwort; Bild bzw. Initialen vor einer Person (#2455). Das Auswahlfenster
+// selbst prüft Atlas.IDE.Tracker.Issues.Hosting.FieldPopup.Tests.
 
 interface
 
@@ -10,6 +10,7 @@ uses
   System.Classes,
   DUnitX.TestFramework,
   Vcl.Forms,
+  Vcl.Graphics,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract.FieldsView,
   Atlas.IDE.Tracker.Issues.Hosting.FieldsView;
@@ -48,6 +49,8 @@ type
     procedure Press(AIndex: Integer; AKey: Word);
     /// <summary>Linke Maustaste auf Zelle AIndex drücken und loslassen.</summary>
     procedure ClickCell(AIndex: Integer);
+    /// <summary>Farbe des Punkts oben im Kreis, den der Wert der Zelle AIndex zeigt.</summary>
+    function MarkColor(AIndex: Integer): TColor;
     /// <summary>Taste AKey im offenen Auswahlfenster.</summary>
     procedure PressInPopup(AKey: Word);
     /// <summary>Nachricht zustellen, auf die die Leiste nach dem Schließen wartet.</summary>
@@ -69,6 +72,13 @@ type
     /// <summary>Dieselben Steuerelemente für neue Werte: Fokus und Bildlauf bleiben.</summary>
     [Test]
     procedure RowsReuseCells;
+    /// <summary>Kreis vor dem Namen einer Person; mehrere Personen, andere Werte und ausgeschaltete Bilder haben
+    /// keinen. Die Zellen bleiben so hoch, wie sie waren.</summary>
+    [Test]
+    procedure PersonStandsBeforeValue;
+    /// <summary>Trifft das Bild ein, zeigt es dieselbe Zelle; die Leiste baut nichts neu.</summary>
+    [Test]
+    procedure ArrivedPictureKeepsCells;
     [Test]
     procedure NoteReplacesRows;
     [Test]
@@ -106,11 +116,18 @@ type
 implementation
 
 uses
+  Winapi.Windows,
   System.SysUtils,
   System.Types,
-  Winapi.Windows,
+  System.NetEncoding,
   Vcl.Controls,
+  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.AvatarLook,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.FieldPopup,
   Atlas.IDE.Tracker.Issues.IssueFields.TestSupport;
 
@@ -120,6 +137,9 @@ type
 
 const
   cBarWidth = 240;
+  cUrl = 'https://firma.youtrack.cloud/hub/anna.png';
+  /// <summary>PNG, 8 × 8 Pixel, ganz rot.</summary>
+  cRedPng = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mP4z8CAFTEMLQkAKP8/wc53yE8AAAAASUVORK5CYII=';
 
 /// <summary>Zeile mit Kennung, Name und Wert.</summary>
 function Row(const AId, ACaption, AText: string): TAtlasIssueFieldRow;
@@ -148,6 +168,29 @@ begin
   Result[2] := Row('t', 'Aufwand', '3h');
   Result[2].Locked := True;
   Result[2].Hint := 'Nur lesen: Summe der Zeiten.';
+end;
+
+/// <summary>Anna mit dem Bild cUrl.</summary>
+function Anna: TAtlasTrackerUser;
+begin
+  Result := TAtlasTrackerUser.Create('anna', 'Anna Berger');
+  Result.Avatar := cUrl;
+end;
+
+/// <summary>Farbe des Kreises mit Annas Initialen.</summary>
+function AnnaColor: TColor;
+begin
+  Result := TColor(TAtlasAvatarLook.ColorsAt(TAtlasAvatarLook.ColorIndex(Anna, TAtlasAvatarLook.cColorCount),
+    TAtlasColors.Light).Background);
+end;
+
+/// <summary>Bearbeiter Anna, danach zwei Prüfer ohne einzelne Person.</summary>
+function PeopleRows: TArray<TAtlasIssueFieldRow>;
+begin
+  SetLength(Result, 2);
+  Result[0] := Row('a', 'Bearbeiter', 'Anna Berger');
+  Result[0].Person := Anna;
+  Result[1] := Row('r', 'Prüfer', 'Anna Berger, Ben Beispiel');
 end;
 
 /// <summary>Auswahl zum Feld AId mit zwei Werten.</summary>
@@ -265,6 +308,28 @@ begin
   mCell.Click;
 end;
 
+function TAtlasIssueFieldsBarTests.MarkColor(AIndex: Integer): TColor;
+const
+  cWidth = 200;
+  // So hoch wie der Kreis; der Punkt liegt über den Initialen und über der Schrift.
+  cHeight = 16;
+  cTop = 1;
+var
+  mBitmap: Vcl.Graphics.TBitmap;
+begin
+  mBitmap := Vcl.Graphics.TBitmap.Create;
+  try
+    mBitmap.PixelFormat := pf32bit;
+    mBitmap.SetSize(cWidth, cHeight);
+    mBitmap.Canvas.Brush.Color := clWhite;
+    mBitmap.Canvas.FillRect(TRect.Create(0, 0, cWidth, cHeight));
+    FBar.Cells[AIndex].PaintValue(mBitmap.Canvas, TRect.Create(0, 0, cWidth, cHeight));
+    Result := ColorToRGB(mBitmap.Canvas.Pixels[cHeight div 2, cTop]);
+  finally
+    mBitmap.Free;
+  end;
+end;
+
 procedure TAtlasIssueFieldsBarTests.PressInPopup(AKey: Word);
 var
   mKey: Word;
@@ -351,6 +416,49 @@ begin
   FView.ShowRows(SampleRows);
   Assert.AreSame(mThird, FBar.Cells[2]);
   Assert.IsTrue(mThird.Visible);
+end;
+
+procedure TAtlasIssueFieldsBarTests.PersonStandsBeforeValue;
+var
+  mAvatars: IAtlasAvatars;
+  mHeight: Integer;
+begin
+  FView.ShowRows(PeopleRows);
+  mHeight := FBar.Cells[0].Height;
+  Assert.AreEqual(Integer(clWhite), Integer(MarkColor(0)), 'Bilder aus: kein Kreis');
+  mAvatars := TAtlasFakeAvatars.Create;
+  TAtlasAvatarPainter.Source := mAvatars;
+  try
+    FView.ShowRows(PeopleRows);
+    Assert.AreEqual(Integer(ColorToRGB(AnnaColor)), Integer(MarkColor(0)), 'Kreis');
+    Assert.AreEqual(Integer(clWhite), Integer(MarkColor(1)), 'mehrere Personen');
+    Assert.AreEqual('Bearbeiter: Anna Berger', FBar.Cells[0].Caption, 'der Name bleibt Text');
+    Assert.AreEqual(mHeight, FBar.Cells[0].Height, 'nicht höher als ohne Kreis');
+  finally
+    TAtlasAvatarPainter.Source := nil;
+  end;
+end;
+
+procedure TAtlasIssueFieldsBarTests.ArrivedPictureKeepsCells;
+var
+  mAvatars: TAtlasFakeAvatars;
+  mKeep: IAtlasAvatars;
+  mCell: TAtlasIssueFieldCell;
+begin
+  mAvatars := TAtlasFakeAvatars.Create;
+  mKeep := mAvatars;
+  TAtlasAvatarPainter.Source := mKeep;
+  try
+    FView.ShowRows(PeopleRows);
+    mCell := FBar.Cells[0];
+    Assert.AreEqual(Integer(ColorToRGB(AnnaColor)), Integer(MarkColor(0)), 'noch kein Bild');
+    mAvatars.Arrive(cUrl, TNetEncoding.Base64.DecodeStringToBytes(cRedPng));
+    Assert.AreSame(mCell, FBar.Cells[0]);
+    Assert.AreEqual(1, FChanges, 'nur gezeichnet, nicht neu gefüllt');
+    Assert.AreEqual(Integer(clRed), Integer(MarkColor(0)), 'Bild');
+  finally
+    TAtlasAvatarPainter.Source := nil;
+  end;
 end;
 
 procedure TAtlasIssueFieldsBarTests.NoteReplacesRows;

@@ -17,6 +17,8 @@
 ///   der Text des vorigen Issues steht, fehlt die Feldleiste. Nach einer
 ///   Änderung lädt das Issue neu (FieldWritten), nach einem Projektwechsel
 ///   unter der neuen Kennung; Zurück und Vor führen dann auch dorthin.
+/// - Stimmen und Reaktionen (#2457): Jeder Stand kommt mit den Klicks ins
+///   Fenster, die noch nicht darin stehen; frei sind Klicks erst am gelesenen.
 /// Protokoll anonym: Anbieter und Ergebnis, nie Kennung oder Adresse.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueLoad;
 
@@ -73,8 +75,6 @@ type
       const ADetails: TAtlasTrackerDetails);
     /// <summary>Nicht geladen: ohne Netz der letzte Stand mit Grund, sonst die Meldung; abgebrochen nichts.</summary>
     procedure ShowFailed(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
-    /// <summary>Nicht geladen: Die Felder von AEntry bleiben gesperrt, mit dem Grund zu AError.</summary>
-    procedure LockFields(const AEntry: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
     /// <summary>Sofort der letzte Stand aus dem Zwischenspeicher; frisch geladen ersetzt ihn.</summary>
     procedure ShowCached(const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Issue im Frame zeigen; Baum oder Liste (#1279), die Knöpfe nur, wenn der Anbieter schreiben kann.
@@ -127,6 +127,16 @@ begin
   else
   begin
     Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssuePreviewStaleOffline, [mWhen, AReason]);
+  end;
+end;
+
+/// <summary>Warum zu AAnswer kein Issue da ist, für die Sperren von Feldern und Reaktionen; '' = abgebrochen.</summary>
+function FailReason(const AAnswer: TAtlasIssueLoadAnswer): string;
+begin
+  Result := '';
+  if AAnswer.Error <> TAtlasCiFetchError.Cancelled then
+  begin
+    Result := TAtlasIssueMessages.FetchError(AAnswer.Error, AAnswer.Entry.Key);
   end;
 end;
 
@@ -195,6 +205,7 @@ procedure TAtlasIdeIssueLoad.ShowOn(AView: IAtlasIssueView; const ADetails: TAtl
 var
   mContext: TAtlasIdeIssueContext;
   mProvider: IAtlasTrackerProvider;
+  mDetails: TAtlasTrackerDetails;
   mLinks: Boolean;
 begin
   mContext := FParts.Context;
@@ -215,12 +226,14 @@ begin
   AView.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
     FHooks.CanReview(mContext.Current.Target, ADetails.Issue));
   FParts.Locks.Apply(AView, ADetails);
-  AView.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
+  mDetails := FParts.Reactions.WithClicks(ADetails);
+  AView.ShowDetails(mDetails, TAtlasIdeIssueContext.NowUtc, AStatus,
     not TAtlasSettings.Current.IssuesPreviewComments);
-  // Erst jetzt ist bekannt, wer das Issue angelegt hat; davon hängen die Rechte an den Feldern ab.
+  // Erst jetzt ist bekannt, wer das Issue angelegt hat; davon hängen die Rechte an Feldern und Reaktionen ab.
   FParts.Fields.UpdateLocks;
+  FParts.Reactions.Update;
   // Zusammenfassen (#2462): Knopf nach Kommentaren, Karte aus dem Zwischenspeicher.
-  FParts.Summary.Shown(AView, ADetails);
+  FParts.Summary.Shown(AView, mDetails);
   // Marken der Tests (#2644) unter der Beschreibung, sobald sie steht.
   FParts.Tests.Shown;
 end;
@@ -234,14 +247,20 @@ procedure TAtlasIdeIssueLoad.ShowLoaded(AView: IAtlasIssueView; const AEntry: TA
   const ADetails: TAtlasTrackerDetails);
 var
   mDetails: TAtlasTrackerDetails;
-  mNotice: string;
+  mNotice, mWritten: string;
 begin
-  mDetails := ADetails;
-  mDetails.Fetched := TAtlasIdeIssueContext.NowUtc;
-  FParts.Context.Cache.Put(AEntry.Target, mDetails);
+  mDetails := FParts.Context.Stored(AEntry.Target, ADetails, False);
   FParts.Context.Remember(AEntry.Target, mDetails.Issue);
+  // Auch ohne Fenster: Ein später geöffnetes findet die Klicks erlaubt.
+  FParts.Reactions.Loaded(mDetails);
   // Nach einem abgewiesenen Abhaken (Beschreibung geändert): Hinweis über dem neuen Stand.
   mNotice := FParts.Checklists.TakeNotice;
+  // Ebenso nach einer Stimme oder Reaktion, von der offen ist, ob sie ankam.
+  mWritten := FParts.Reactions.TakeNotice;
+  if mNotice = '' then
+  begin
+    mNotice := mWritten;
+  end;
   if AView = nil then
   begin
     FParts.LinkWrites.TakeNotice;
@@ -287,18 +306,6 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueLoad.LockFields(const AEntry: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
-var
-  mReason: string;
-begin
-  mReason := '';
-  if AError <> TAtlasCiFetchError.Cancelled then
-  begin
-    mReason := TAtlasIssueMessages.FetchError(AError, AEntry.Key);
-  end;
-  FParts.Fields.Failed(mReason);
-end;
-
 procedure TAtlasIdeIssueLoad.ShowCached(const AEntry: TAtlasIssueHistoryEntry);
 var
   mView: IAtlasIssueView;
@@ -327,7 +334,7 @@ var
   mEntry: TAtlasIssueHistoryEntry;
   mProvider: IAtlasTrackerProvider;
   mTransport: IAtlasCiTransport;
-  mComments: Boolean;
+  mComments, mOwn: Boolean;
 begin
   // Der Besitzer der Teile hält auch dieses Objekt; die Antwort kommt nur, solange er lebt.
   mKeep := FParts.Context.Keep;
@@ -336,6 +343,7 @@ begin
   mProvider := AProvider;
   mTransport := ATransport;
   mComments := TAtlasSettings.Current.IssuesPreviewComments;
+  mOwn := TAtlasSettings.Current.IssuesReactions;
   FreeAndNil(FThread);
   FThread := TThread.CreateAnonymousThread(
     procedure
@@ -348,8 +356,8 @@ begin
       mOk := False;
       mError := TAtlasCiFetchError.Network;
       try
-        mOk := mProvider.Details(TAtlasTrackerCall.Create(mEntry.Target, mTransport, TAtlasIssuePreview.cTimeoutMs),
-          mEntry.Key, mComments, mResult, mError);
+        mOk := mProvider.Details(TAtlasTrackerCall.Create(mEntry.Target, mTransport,
+          TAtlasIssuePreview.cTimeoutMs).WithOwn(mOwn), mEntry.Key, mComments, mResult, mError);
       except
         // Kein Dialog, kein Fehler an die IDE: als Netzfehler werten.
         on E: Exception do
@@ -445,6 +453,8 @@ begin
   // Bis zum neuen Text (ShowOn) stünde die Feldleiste neben dem des vorigen Issues.
   FParts.Fields.Cover(not mContext.Shown.SameAs(AEntry));
   FParts.Fields.Select(AEntry.Target, AEntry.Key);
+  // Vor dem Stand aus dem Zwischenspeicher: Der gehört schon zum neuen Issue.
+  FParts.Reactions.Select(AEntry.Target, AEntry.Key);
   FParts.TextLinks.Cancel;
   UpdateHistory;
   ShowCached(AEntry);
@@ -489,8 +499,9 @@ begin
       end;
     TAtlasIssueLoadStep.Fail:
       begin
+        FParts.Reactions.Failed(FailReason(AAnswer));
         ShowFailed(mContext.View, AAnswer.Entry, AAnswer.Error);
-        LockFields(AAnswer.Entry, AAnswer.Error);
+        FParts.Fields.Failed(FailReason(AAnswer));
       end;
     TAtlasIssueLoadStep.Pending:
       begin

@@ -69,7 +69,8 @@ type
     SettingsIssuesChecklistTests, SettingsIssuesChecklistTestsAuto,
     SettingsIssuesFinishCheck, SettingsIssuesFinishCheckTests, SettingsIssuesFinishCheckFindings,
     SettingsIssuesFinishCheckTimeout,
-    SettingsIssuesPreviewFields, SettingsIssuesPreviewHiddenFields, SettingsIssuesPreviewHistory);
+    SettingsIssuesPreviewFields, SettingsIssuesPreviewHiddenFields, SettingsIssuesPreviewHistory,
+    SettingsIssuesAvatars, SettingsIssuesReactions);
 
   TAtlasOptionsStrings = class
   public
@@ -299,7 +300,9 @@ const
      'Zeitlimit der Prüfung in Sekunden',
      'Feldleiste in der Vorschau (Felder des Issues zeigen und per Klick ändern)',
      'Ausgeblendete Felder (mit Komma getrennt):',
-     'Reiter „Verlauf“ in der Vorschau (wer wann was geändert hat)'),
+     'Reiter „Verlauf“ in der Vorschau (wer wann was geändert hat)',
+     'Bilder der Personen zeigen (ohne Bild ein Kreis mit Initialen)',
+     'Stimmen und Reaktionen in der Vorschau zeigen und per Klick setzen'),
     ('Provider:',
      'as in .atlas',
      'Query',
@@ -502,7 +505,9 @@ const
      'Time limit of the check in seconds',
      'Field bar in the preview (show the fields of the issue and change them with a click)',
      'Hidden fields (comma-separated):',
-     '“History” tab in the preview (who changed what and when)'));
+     '“History” tab in the preview (who changed what and when)',
+     'Show pictures of people (a circle with initials without a picture)',
+     'Show votes and reactions in the preview and set them with a click'));
 
 { TAtlasOptionsStrings }
 

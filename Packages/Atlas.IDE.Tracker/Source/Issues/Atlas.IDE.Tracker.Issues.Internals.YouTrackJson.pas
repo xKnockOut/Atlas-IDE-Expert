@@ -34,6 +34,8 @@ type
     class function ValidId(const AId: string): Boolean; static;
     /// <summary>Millisekunden seit 1970 zu einer UTC-Zeit.</summary>
     class function MsOf(ATime: TDateTime): Int64; static;
+    /// <summary>Erstes Objekt eines Feldwerts (einzeln oder Liste); nil ohne.</summary>
+    class function FirstObject(AValue: TJSONValue): TJSONObject; static;
   end;
 
 implementation
@@ -170,6 +172,18 @@ end;
 class function TAtlasYouTrackJson.MsOf(ATime: TDateTime): Int64;
 begin
   Result := Round((ATime - UnixDateDelta) * MSecsPerDay);
+end;
+
+class function TAtlasYouTrackJson.FirstObject(AValue: TJSONValue): TJSONObject;
+var
+  mValue: TJSONValue;
+begin
+  mValue := AValue;
+  if (AValue is TJSONArray) and (TJSONArray(AValue).Count > 0) then
+  begin
+    mValue := TJSONArray(AValue).Items[0];
+  end;
+  Result := TJsonRead.AsObject(mValue);
 end;
 
 end.

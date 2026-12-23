@@ -964,7 +964,7 @@ begin
   mView := AFrame;
   mParts := mView.Parts;
   Result := cMarks[mParts.Checklist <> nil] + cMarks[mParts.Development <> nil] + cMarks[mParts.Fields <> nil] +
-    cMarks[mParts.History <> nil];
+    cMarks[mParts.History <> nil] + cMarks[mParts.Reactions <> nil];
 end;
 
 procedure TAtlasIssueFrameTests.ViewPartsNameTheParts;
@@ -973,7 +973,7 @@ var
 begin
   mHost := TForm.CreateNew(nil);
   try
-    Assert.AreEqual('++++', PartsText(NewFrame(mHost, TAtlasIssueViewRules.Create)));
+    Assert.AreEqual('+++++', PartsText(NewFrame(mHost, TAtlasIssueViewRules.Create)));
   finally
     mHost.Free;
   end;
@@ -1219,7 +1219,7 @@ begin
       end;
     mLink := Default(TAtlasTrackerLink);
     mLink.Key := 'ATL-7';
-    mDeferred.TaskMenu(
+    mDeferred.ShowMenu(
       procedure
       begin
         mLog.Add('Menü');

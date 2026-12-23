@@ -13,6 +13,8 @@
 ///   während einer Pause geschah.
 /// - Neben der Kennung der Verbindung steht ihre Adresse: Die Kennung nennt nur Anbieter und Rechner, „Öffnen“ braucht
 ///   nach einem Neustart auch den Pfad (https://firma.example/youtrack).
+/// - Wer die Meldung ausgelöst hat (Anmeldename, Name, Bildadresse), steht im Feld "author" wie überall im Tracker
+///   (TAtlasTrackerUserJson). Es entfällt mit Titel und Text beim Entfernen und mit dem Eintrag nach der Frist.
 /// Datei und Benachrichtigungszentrale: Atlas.IDE.Tracker.Issues.IdeNotifyHistory.</remarks>
 unit Atlas.IDE.Tracker.Issues.NotifyHistory;
 
@@ -35,6 +37,9 @@ type
     Title: string;
     /// <summary>Text unter dem Titel; '' nach dem Entfernen.</summary>
     Text: string;
+    /// <summary>Wer die Meldung ausgelöst hat; ohne Anmeldenamen mehrere oder unbekannt, auch nach dem Entfernen.
+    /// </summary>
+    Person: TAtlasTrackerUser;
     /// <summary>Erste Änderung (UTC). Alle Änderungen des Issues von hier bis Time stecken in diesem Eintrag.
     /// </summary>
     First: TDateTime;
@@ -49,19 +54,19 @@ type
     /// <summary>Vom Benutzer entfernt; bleibt bis zur Frist als Merker stehen.</summary>
     Removed: Boolean;
     /// <summary>Eintrag zur Meldung ANotice bei ATarget (GitHub: das Repository der Meldung), eingegangen zu ANow
-    /// (UTC). Titel und Text setzt der Aufrufer.</summary>
+    /// (UTC). Titel, Text und Person setzt der Aufrufer.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ANotice: TAtlasTrackerNotice;
       ANow: TDateTime): TAtlasNotifyHistoryEntry; static;
     /// <summary>Mit demselben Eintrag aus einem anderen Stand vereinigen, in jeder Reihenfolge mit demselben
     /// Ergebnis.</summary>
     procedure Join(const AOther: TAtlasNotifyHistoryEntry);
-    /// <summary>Gleicher Zeitraum, Kommentar und Text wie AOther?</summary>
+    /// <summary>Gleicher Zeitraum, Kommentar, Text und gleiche Person wie AOther?</summary>
     function SameContent(const AOther: TAtlasNotifyHistoryEntry): Boolean;
     /// <summary>Gehört der Eintrag zum Issue AIssue im Projekt AProject (ohne Groß-/Kleinschreibung)?</summary>
     function IsOf(const AIssue, AProject: string): Boolean;
     /// <summary>Steckt eine Änderung des Issues zum Zeitpunkt ATime (UTC) schon in diesem Eintrag?</summary>
     function Covers(ATime: TDateTime): Boolean;
-    /// <summary>Entfernen: Merker setzen, Texte leeren.</summary>
+    /// <summary>Entfernen: Merker setzen, Texte und Person leeren.</summary>
     procedure Remove;
   end;
 
@@ -141,7 +146,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.UserJson;
 
 const
   cVersionName = 'version';
@@ -154,6 +160,7 @@ const
   cIssueName = 'issue';
   cTitleName = 'title';
   cTextName = 'text';
+  cAuthorName = 'author';
   cFromName = 'from';
   cTimeName = 'time';
   cAnchorName = 'anchor';
@@ -187,9 +194,32 @@ begin
     + Result.Issue) + cSeparator + TJsonBuild.IsoTime(Result.Time);
 end;
 
-/// <summary>Reihenfolge zweier Fassungen desselben Eintrags nach Zeitraum, Texten und Kommentar: Die vordere gilt. Der
-/// frühere Beginn umfasst mehr; danach entscheiden die Texte, damit jedes IDE-Fenster dieselbe wählt. Zeiten als Text,
-/// denn die Datei kennt nur Millisekunden.</summary>
+/// <summary>Reihenfolge zweier Personen: bekannt vor unbekannt, mit Bild vor ohne; sonst nach Anmeldename, Bild und
+/// Name.</summary>
+function ComparePerson(const ALeft, ARight: TAtlasTrackerUser): Integer;
+begin
+  Result := Ord(ALeft.Login = '') - Ord(ARight.Login = '');
+  if Result = 0 then
+  begin
+    Result := CompareStr(ALeft.Login, ARight.Login);
+  end;
+  if Result = 0 then
+  begin
+    Result := Ord(ALeft.Avatar = '') - Ord(ARight.Avatar = '');
+  end;
+  if Result = 0 then
+  begin
+    Result := CompareStr(ALeft.Avatar, ARight.Avatar);
+  end;
+  if Result = 0 then
+  begin
+    Result := CompareStr(ALeft.Name, ARight.Name);
+  end;
+end;
+
+/// <summary>Reihenfolge zweier Fassungen desselben Eintrags nach Zeitraum, Texten, Kommentar und Person: Die vordere
+/// gilt. Der frühere Beginn umfasst mehr; danach entscheiden die Texte, damit jedes IDE-Fenster dieselbe wählt. Zeiten
+/// als Text, denn die Datei kennt nur Millisekunden.</summary>
 function CompareContent(const ALeft, ARight: TAtlasNotifyHistoryEntry): Integer;
 begin
   Result := CompareStr(TJsonBuild.IsoTime(ALeft.First), TJsonBuild.IsoTime(ARight.First));
@@ -205,6 +235,10 @@ begin
   begin
     Result := CompareStr(TJsonBuild.IsoTime(ALeft.Anchor), TJsonBuild.IsoTime(ARight.Anchor));
   end;
+  if Result = 0 then
+  begin
+    Result := ComparePerson(ALeft.Person, ARight.Person);
+  end;
 end;
 
 procedure TAtlasNotifyHistoryEntry.Join(const AOther: TAtlasNotifyHistoryEntry);
@@ -219,6 +253,7 @@ begin
     Anchor := AOther.Anchor;
     Title := AOther.Title;
     Text := AOther.Text;
+    Person := AOther.Person;
   end;
   Read := Read or AOther.Read;
   if Removed or AOther.Removed then
@@ -250,6 +285,7 @@ begin
   Removed := True;
   Title := '';
   Text := '';
+  Person := Default(TAtlasTrackerUser);
 end;
 
 { TAtlasNotifyHistoryConnection }
@@ -552,6 +588,7 @@ begin
   Result.AddPair(cIssueName, AEntry.Issue);
   TJsonBuild.AddText(Result, cTitleName, AEntry.Title);
   TJsonBuild.AddText(Result, cTextName, AEntry.Text);
+  TAtlasTrackerUserJson.Write(Result, cAuthorName, AEntry.Person);
   if mFrom <> mTime then
   begin
     TJsonBuild.AddText(Result, cFromName, mFrom);
@@ -605,6 +642,7 @@ begin
   AEntry.Project := TJsonRead.Text(AObject, cProjectName);
   AEntry.Title := TJsonRead.Text(AObject, cTitleName);
   AEntry.Text := TJsonRead.Text(AObject, cTextName);
+  AEntry.Person := TAtlasTrackerUserJson.Read(AObject, cAuthorName);
   AEntry.First := TJsonRead.IsoTime(AObject, cFromName, True);
   if (AEntry.First <= 0) or (AEntry.First > AEntry.Time) then
   begin

@@ -3,7 +3,8 @@
 // Zwischenspeicher der Issue-Vorschau (#1264): Rundreise über JSON (ohne
 // signierte Adressen), Ablage je Tracker und Kennung, Ablauf nach
 // MaxAgeDays, Aufräumen alter Dateien, Grenze im Speicher (zuletzt benutzt
-// bleibt) und reiner Speicherbetrieb ohne Ordner.
+// bleibt) und reiner Speicherbetrieb ohne Ordner. Dazu Personen mit Bild
+// (#2455), Stimmen und Reaktionen (#2457).
 
 interface
 
@@ -23,8 +24,18 @@ type
     procedure TearDown;
     [Test]
     procedure JsonRoundTripDropsSignedQuery;
+    /// <summary>Zuständiger und Urheber mit Bildadresse, Stimmen und Reaktionen überstehen Schreiben und Lesen.
+    /// </summary>
+    [Test]
+    procedure JsonRoundTripKeepsPeopleVotesAndReactions;
+    /// <summary>Ohne Stimmen und Personen bleiben die Felder leer statt „0 Stimmen, bekannt“.</summary>
+    [Test]
+    procedure JsonRoundTripWithoutPeopleAndVotes;
     [Test]
     procedure FromJsonRejectsBrokenAndOtherVersions;
+    /// <summary>Einträge der vorigen Version bleiben lesbar; was ihr fehlt, gilt als unbekannt.</summary>
+    [Test]
+    procedure PreviousVersionStaysReadable;
     [Test]
     procedure FileNamesPerTrackerAndKey;
     [Test]
@@ -150,6 +161,79 @@ begin
   Assert.IsTrue(SecondsBetween(cNow - 2, mDetails.Created) < 1);
 end;
 
+/// <summary>Kommentar mit ID, Urheber samt Bild und zwei Reaktionen.</summary>
+function ReactedComment: TAtlasTrackerComment;
+var
+  mThumb, mParrot: TAtlasTrackerReaction;
+begin
+  Result := Default(TAtlasTrackerComment);
+  Result.Id := '4-17';
+  Result.Author := 'Anna Berger';
+  Result.User := TAtlasTrackerUser.Create('anna', 'Anna Berger');
+  Result.User.Avatar := 'https://beispiel.youtrack.cloud/hub/api/rest/avatar/1-2?s=48';
+  Result.Text := 'Passt.';
+  mThumb := Default(TAtlasTrackerReaction);
+  mThumb.Name := 'thumbs-up';
+  mThumb.Count := 3;
+  mThumb.Own := True;
+  mThumb.OwnId := '27-5';
+  mThumb.People := TArray<string>.Create('Ben', 'Carla');
+  mParrot := Default(TAtlasTrackerReaction);
+  mParrot.Name := 'party-parrot';
+  mParrot.Count := 1;
+  Result.Reactions := [mThumb, mParrot];
+end;
+
+procedure TAtlasTrackerIssueCacheTests.JsonRoundTripKeepsPeopleVotesAndReactions;
+var
+  mSource, mDetails: TAtlasTrackerDetails;
+  mReactions: TArray<TAtlasTrackerReaction>;
+begin
+  mSource := Sample('ATL-123', cNow);
+  mSource.AssigneeUser := TAtlasTrackerUser.Create('marco', 'Marco B.');
+  mSource.AssigneeUser.Avatar := 'https://beispiel.youtrack.cloud/hub/api/rest/avatar/9?s=48';
+  mSource.Votes.Known := True;
+  mSource.Votes.Count := 7;
+  mSource.Votes.Own := True;
+  mSource.Votes.Mine := True;
+  mSource.Votes.OnDuplicate := True;
+  mSource.Comments := [ReactedComment];
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson(TAtlasTrackerIssueCache.ToJson(mSource), mDetails));
+  Assert.AreEqual('marco', mDetails.AssigneeUser.Login);
+  Assert.AreEqual('Marco B.', mDetails.AssigneeUser.Name);
+  Assert.AreEqual('https://beispiel.youtrack.cloud/hub/api/rest/avatar/9?s=48', mDetails.AssigneeUser.Avatar,
+    'Bildadresse ungekürzt');
+  Assert.IsTrue(mDetails.Votes.Known);
+  Assert.AreEqual(7, mDetails.Votes.Count);
+  Assert.IsTrue(mDetails.Votes.Own);
+  Assert.IsTrue(mDetails.Votes.Mine);
+  Assert.IsTrue(mDetails.Votes.OnDuplicate);
+  Assert.AreEqual('4-17', mDetails.Comments[0].Id);
+  Assert.AreEqual('anna', mDetails.Comments[0].User.Login);
+  Assert.AreEqual('https://beispiel.youtrack.cloud/hub/api/rest/avatar/1-2?s=48', mDetails.Comments[0].User.Avatar);
+  mReactions := mDetails.Comments[0].Reactions;
+  Assert.AreEqual(2, Integer(Length(mReactions)));
+  Assert.AreEqual('thumbs-up', mReactions[0].Name);
+  Assert.AreEqual(3, mReactions[0].Count);
+  Assert.IsTrue(mReactions[0].Own);
+  Assert.AreEqual('27-5', mReactions[0].OwnId);
+  Assert.AreEqual('Ben,Carla', string.Join(',', mReactions[0].People));
+  Assert.AreEqual('party-parrot', mReactions[1].Name);
+  Assert.IsFalse(mReactions[1].Own);
+end;
+
+procedure TAtlasTrackerIssueCacheTests.JsonRoundTripWithoutPeopleAndVotes;
+var
+  mDetails: TAtlasTrackerDetails;
+begin
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson(TAtlasTrackerIssueCache.ToJson(Sample('ATL-123', cNow)), mDetails));
+  Assert.AreEqual('', mDetails.AssigneeUser.Login);
+  Assert.IsFalse(mDetails.Votes.Known);
+  Assert.AreEqual('', mDetails.Comments[0].Id);
+  Assert.AreEqual('', mDetails.Comments[0].User.Login);
+  Assert.AreEqual(0, Integer(Length(mDetails.Comments[0].Reactions)));
+end;
+
 procedure TAtlasTrackerIssueCacheTests.FromJsonRejectsBrokenAndOtherVersions;
 var
   mDetails: TAtlasTrackerDetails;
@@ -157,10 +241,24 @@ begin
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{kaputt', mDetails));
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('[]', mDetails));
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 99, "key": "ATL-1"}', mDetails));
-  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 2, "key": ""}', mDetails));
-  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson('{"version": 2, "key": "ATL-1"}', mDetails));
+  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 3, "key": ""}', mDetails));
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson('{"version": 3, "key": "ATL-1"}', mDetails));
   // Version 1 kennt die Art der Verknüpfungen nicht (#1279): gilt als fehlend und wird neu geladen.
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 1, "key": "ATL-1"}', mDetails));
+end;
+
+procedure TAtlasTrackerIssueCacheTests.PreviousVersionStaysReadable;
+var
+  mDetails: TAtlasTrackerDetails;
+begin
+  // Version 2 kennt weder Bilder noch Stimmen und Reaktionen (#2455, #2457): ohne Netz trotzdem der letzte Stand.
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson('{"version": 2, "key": "ATL-1", "title": "Alt", "commentsLoaded":' +
+    ' true, "comments": [{"author": "Anna", "created": "2026-07-01T10:00:00Z", "text": "Hallo"}]}', mDetails));
+  Assert.AreEqual('Alt', mDetails.Title);
+  Assert.IsFalse(mDetails.Votes.Known, 'Stimmen unbekannt');
+  Assert.AreEqual('Anna', mDetails.Comments[0].Author);
+  Assert.AreEqual('', mDetails.Comments[0].Id, 'nicht zum Reagieren');
+  Assert.AreEqual('', mDetails.Comments[0].User.Login);
 end;
 
 procedure TAtlasTrackerIssueCacheTests.FileNamesPerTrackerAndKey;

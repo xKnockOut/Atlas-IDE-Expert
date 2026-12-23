@@ -367,8 +367,6 @@ end;
 
 procedure Prefetched(AOwner: TAtlasIdeIssueChecklists; const AEntry: TAtlasIssueHistoryEntry; ASucceeded: Boolean;
   const ADetails: TAtlasTrackerDetails);
-var
-  mDetails: TAtlasTrackerDetails;
 begin
   AOwner.FPrefetching := False;
   AOwner.FContext.ReleaseThreads(False);
@@ -376,9 +374,7 @@ begin
   begin
     Exit;
   end;
-  mDetails := ADetails;
-  mDetails.Fetched := TAtlasIdeIssueContext.NowUtc;
-  AOwner.FContext.Cache.Put(AEntry.Target, mDetails);
+  AOwner.FContext.Stored(AEntry.Target, ADetails, False);
 end;
 
 /// <summary>Auffrischen im Hintergrund; das Ergebnis über Prefetched im Hauptthread.</summary>
@@ -389,13 +385,14 @@ var
   mEntry: TAtlasIssueHistoryEntry;
   mProvider: IAtlasTrackerProvider;
   mTransport: IAtlasCiTransport;
-  mComments: Boolean;
+  mComments, mOwn: Boolean;
 begin
   mKeep := AOwner.FContext.Keep;
   mEntry := AEntry;
   mProvider := AProvider;
   mTransport := ATransport;
   mComments := TAtlasSettings.Current.IssuesPreviewComments;
+  mOwn := TAtlasSettings.Current.IssuesReactions;
   AOwner.FContext.Run(TThread.CreateAnonymousThread(
     procedure
     var
@@ -406,8 +403,8 @@ begin
       mResult := TAtlasTrackerDetails.Empty;
       mOk := False;
       try
-        mOk := mProvider.Details(TAtlasTrackerCall.Create(mEntry.Target, mTransport, TAtlasIssuePreview.cTimeoutMs),
-          mEntry.Key, mComments, mResult, mError);
+        mOk := mProvider.Details(TAtlasTrackerCall.Create(mEntry.Target, mTransport,
+          TAtlasIssuePreview.cTimeoutMs).WithOwn(mOwn), mEntry.Key, mComments, mResult, mError);
       except
         on E: Exception do
         begin

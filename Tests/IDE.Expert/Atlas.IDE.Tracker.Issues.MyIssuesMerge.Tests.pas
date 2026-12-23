@@ -22,6 +22,10 @@ type
     procedure SortsByStateOpenFirst;
     [Test]
     procedure SortsBySourceKeepsQueryOrder;
+    /// <summary>Nach Stimmen (#2457): die meisten zuerst über alle Quellen, bei Gleichstand zuletzt geändert.
+    /// </summary>
+    [Test]
+    procedure SortsByVotesThenUpdated;
     [Test]
     procedure DropsDuplicatesOfSameTrackerProject;
     [Test]
@@ -60,6 +64,13 @@ begin
   begin
     Result.Updated := EncodeDateTime(2026, 12, 1, 12, 0, 0, 0) - ADays;
   end;
+end;
+
+/// <summary>Offenes Issue AKey mit AVotes Stimmen, geändert vor ADays Tagen (0 = unbekannt).</summary>
+function Voted(const AKey: string; AVotes, ADays: Integer): TAtlasTrackerIssue;
+begin
+  Result := Made(AKey, 'open', ADays);
+  Result.Votes := AVotes;
 end;
 
 /// <summary>Quelle wie von einem Anbieter geliefert (bereit, ohne Netz).</summary>
@@ -163,6 +174,17 @@ begin
   mList := Merged([Source('A', 'github', 'o/a', [Made('#9', 'open', 9), Made('#1', 'open', 1)]),
     Source('B', 'github', 'o/b', [Made('#5', 'open', 5)])], TAtlasMergeOrder.Source);
   Assert.AreEqual('A:#9|A:#1|B:#5', Keys(mList));
+end;
+
+procedure TAtlasMyIssuesMergeTests.SortsByVotesThenUpdated;
+var
+  mList: TAtlasMergedList;
+begin
+  mList := Merged([Source('A', 'github', 'o/a', [Voted('#1', 0, 1), Voted('#2', 3, 9), Voted('#3', 3, 0)]),
+    Source('B', 'youtrack', 'B', [Voted('B-1', 12, 0), Voted('B-2', 3, 2), Voted('B-3', 0, 1)])],
+    TAtlasMergeOrder.Votes);
+  Assert.AreEqual('B:B-1|B:B-2|A:#2|A:#3|A:#1|B:B-3', Keys(mList),
+    'meiste Stimmen zuerst; gleich viele nach Änderung, unbekannt danach; gleich alt nach Quelle');
 end;
 
 procedure TAtlasMyIssuesMergeTests.DropsDuplicatesOfSameTrackerProject;

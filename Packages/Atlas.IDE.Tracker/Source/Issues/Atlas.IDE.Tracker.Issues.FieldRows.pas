@@ -283,6 +283,17 @@ begin
   Result := CandidateOf(AValue, False).Key;
 end;
 
+/// <summary>Person zu AValue mit Name und Bild; ohne Anmeldenamen leer.</summary>
+function PersonOf(const AValue: TAtlasIssueFieldValue): TAtlasTrackerUser;
+begin
+  Result := Default(TAtlasTrackerUser);
+  if AValue.Login <> '' then
+  begin
+    Result := TAtlasTrackerUser.Create(AValue.Login, AValue.Name);
+    Result.Avatar := AValue.Avatar;
+  end;
+end;
+
 /// <summary>Eintrag der Auswahl zu ACandidate.</summary>
 function ItemOf(const ACandidate: TCandidate): TAtlasIssueFieldItem;
 begin
@@ -307,6 +318,7 @@ begin
     Result.Caption := TAtlasIssueFieldMessages.Fmt(TAtlasIssueFieldMessageId.Me, [Result.Caption]);
   end;
   Result.Color := ACandidate.Value.Color;
+  Result.Person := PersonOf(ACandidate.Value);
   Result.Checked := ACandidate.Checked;
 end;
 
@@ -471,6 +483,7 @@ begin
   if Length(AField.Values) = 1 then
   begin
     Result.Color := AField.Values[0].Color;
+    Result.Person := PersonOf(AField.Values[0]);
   end;
   Result.Hint := LockText(AField, AState);
   Result.Locked := Result.Hint <> '';

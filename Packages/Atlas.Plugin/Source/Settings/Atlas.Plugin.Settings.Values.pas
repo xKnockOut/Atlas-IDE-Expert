@@ -3712,6 +3712,12 @@ type
     /// <summary>Reiter „Verlauf“ in der Vorschau (#2451, issues.preview.history): wer wann welches Feld geändert
     /// hat; aus = Reiter fehlt, der Verlauf wird nicht abgefragt.</summary>
     property IssuesPreviewHistory: Boolean read FIssueWork.IssuesPreviewHistory write FIssueWork.IssuesPreviewHistory;
+    /// <summary>Bilder der Personen (#2455, issues.avatars) in Vorschau, Board, „Meine Issues“, Personensuche und
+    /// Meldungen, ohne Bild ein Kreis mit Initialen; aus = nur Namen, kein Bild wird geladen.</summary>
+    property IssuesAvatars: Boolean read FIssueWork.IssuesAvatars write FIssueWork.IssuesAvatars;
+    /// <summary>Stimmen und Reaktionen in der Vorschau (#2457, issues.reactions) zeigen und per Klick setzen; aus =
+    /// weder Abzeichen noch Reaktionen.</summary>
+    property IssuesReactions: Boolean read FIssueWork.IssuesReactions write FIssueWork.IssuesReactions;
     /// <summary>„Zusammenfassen“ im Fenster „Atlas-Issue“ (#2462, issues.aiSummary) über den KI-Anbieter des
     /// Moduls KI-Assistenten; aus = kein Knopf, nichts geht an den Anbieter.</summary>
     property IssuesAiSummary: Boolean read FIssueWork.IssuesAiSummary write FIssueWork.IssuesAiSummary;

@@ -80,6 +80,10 @@ type
     PreviewHiddenFields: TEdit;
     /// <summary>issues.preview.history (#2451).</summary>
     PreviewHistory: TCheckBox;
+    /// <summary>issues.avatars (#2455).</summary>
+    Avatars: TCheckBox;
+    /// <summary>issues.reactions (#2457).</summary>
+    Reactions: TCheckBox;
     Notify: TCheckBox;
     NotifyInterval: TEdit;
     /// <summary>issues.notify.historyDays (#3743).</summary>
@@ -111,6 +115,8 @@ type
     procedure BuildBoard;
     /// <summary>Schalter der Feldleiste (#2434) und des Reiters „Verlauf“ (#2451) anlegen.</summary>
     procedure BuildPreviewFields;
+    /// <summary>Schalter der Bilder (#2455) und der Stimmen und Reaktionen (#2457) anlegen.</summary>
+    procedure BuildPeople;
     /// <summary>Schalter und Felder der Meldungen anlegen.</summary>
     procedure BuildNotify;
     /// <summary>Schalter und Felder für Anhänge anlegen.</summary>
@@ -278,6 +284,12 @@ begin
   FView.PreviewHistory := Check('issues.preview.history', TAtlasOptionsTextId.SettingsIssuesPreviewHistory);
 end;
 
+procedure TAtlasTrackerGeneralPart.BuildPeople;
+begin
+  FView.Avatars := Check('issues.avatars', TAtlasOptionsTextId.SettingsIssuesAvatars);
+  FView.Reactions := Check('issues.reactions', TAtlasOptionsTextId.SettingsIssuesReactions);
+end;
+
 procedure TAtlasTrackerGeneralPart.BuildNotify;
 begin
   // Meldungen zu meinen Issues (#1271): Hauptschalter, Abstand, Aufbewahrung (#3743) und Umfang darunter.
@@ -345,6 +357,7 @@ begin
   BuildFinishCheck;
   BuildBoard;
   BuildPreviewFields;
+  BuildPeople;
   BuildNotify;
   BuildAttach;
 end;

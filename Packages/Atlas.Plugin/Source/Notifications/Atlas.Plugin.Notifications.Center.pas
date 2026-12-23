@@ -17,12 +17,13 @@
 ///   Einblendung nur bei Show. Ausgeschaltet (Enabled = False, Vorgabe bis das
 ///   Plugin sie einschaltet) gilt für alle Quellen Show und es entsteht kein
 ///   Eintrag: Alles verhält sich wie vor #601.
-/// - Aktionen, Beobachter und Rückrufe eines Verlaufs gehören oft einem Modul. ReleaseOwned nimmt beim
+/// - Aktionen, Bilder, Beobachter und Rückrufe eines Verlaufs gehören oft einem Modul. ReleaseOwned nimmt beim
 ///   Abmelden eines Moduls alle heraus, deren Code ihm gehört (Regel 3): Die
-///   Einträge bleiben mit Titel und Text stehen, nur ohne seine Aktionen. Alle
-///   Kopien eines Eintrags (gelesen, zusammengefasst, in der offenen Liste)
-///   teilen dieselben Aktionen; so erreicht das Abmelden auch die Kopien, und
-///   keine gibt beim Freigeben später Code des entladenen Moduls frei.
+///   Einträge bleiben mit Titel und Text stehen, nur ohne seine Aktionen und
+///   sein Bild. Alle Kopien eines Eintrags (gelesen, zusammengefasst, in der
+///   offenen Liste) teilen dieselben Aktionen und dasselbe Bild; so erreicht
+///   das Abmelden auch die Kopien, und keine ruft oder gibt später Code des
+///   entladenen Moduls frei.
 /// </remarks>
 unit Atlas.Plugin.Notifications.Center;
 
@@ -111,9 +112,9 @@ type
     function AddListener(const AListener: TProc): Integer;
     /// <inheritdoc/>
     procedure RemoveListener(AHandle: Integer);
-    /// <summary>Aktionen, Beobachter und Rückrufe eines Verlaufs, deren Code AOwned gehört (ein Modul meldet sich
-    /// ab), aus allen Einträgen und ihren Kopien nehmen; Ergebnis: ihre Zahl. Mit einer Änderung meldet die Zentrale
-    /// sie.</summary>
+    /// <summary>Aktionen, Bilder, Beobachter und Rückrufe eines Verlaufs, deren Code AOwned gehört (ein Modul meldet
+    /// sich ab), aus allen Einträgen und ihren Kopien nehmen; Ergebnis: ihre Zahl. Mit einer Änderung meldet die
+    /// Zentrale sie.</summary>
     function ReleaseOwned(const AOwned: TAtlasOwnedCode): Integer;
     /// <summary>Alle Verhalten aus notifications.sources setzen; nicht genannte Quellen zeigen wieder (Show).
     /// </summary>

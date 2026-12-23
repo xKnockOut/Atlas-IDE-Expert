@@ -22,7 +22,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.FieldsView,
-  Atlas.IDE.Tracker.Issues.Contract.History;
+  Atlas.IDE.Tracker.Issues.Contract.History,
+  Atlas.IDE.Tracker.Issues.Contract.ReactionsView;
 
 type
 {$SCOPEDENUMS ON}
@@ -232,6 +233,10 @@ type
     function LinkProgressText(ADone, ATotal: Integer): string;
     /// <summary>Zusammenfassung mit KI als Kommentartext.</summary>
     function SummaryAsComment(const ASummary: TAtlasIssueSummary; const AHeads: TAtlasIssueSummaryHeads): string;
+    /// <summary>Zeichen zum Namen AName einer Reaktion (#2457); unbekannt = AName.</summary>
+    function ReactionSymbol(const AName: string): string;
+    /// <summary>Personen einer Reaktion für den Tooltip; '' ohne.</summary>
+    function ReactionHint(const AReaction: TAtlasTrackerReaction): string;
     /// <summary>Entscheidungen des Kommentarfelds im Fenster.</summary>
     function Comment: IAtlasCommentRules;
   end;
@@ -255,6 +260,8 @@ type
     Fields: IAtlasIssueFieldsView;
     /// <summary>Inhalt des Reiters „Verlauf“ (#2451).</summary>
     History: IAtlasIssueHistoryView;
+    /// <summary>Stimmen im Kopf und Reaktionen unter den Kommentaren (#2457).</summary>
+    Reactions: IAtlasIssueReactionsView;
   end;
 
   /// <summary>Inhalt des Fensters „Atlas-Issue“.</summary>

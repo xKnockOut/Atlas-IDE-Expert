@@ -6,7 +6,8 @@
 /// bearbeiten, private Felder mit eigenem Recht).
 /// - Apply beim Zeigen eines Issues, auch aus dem Zwischenspeicher; Update nach jedem Lesen der Rechte, nach geänderten
 ///   Einstellungen und beim Wechsel des Issues.
-/// - Die Feldleiste (#2434) fragt je Feld (FieldLock), sooft sie ihre Zeilen zeigt.
+/// - Die Feldleiste (#2434) fragt je Feld (FieldLock), sooft sie ihre Zeilen zeigt; ebenso fragen die Reaktionen an
+///   Kommentaren (#2457, ReactLock). Reagieren braucht dasselbe Recht wie Kommentieren.
 /// - Text und Knöpfe gehören zum gezeigten Issue (Context.Shown), Kommentar und Anhang gehen an das gewählte
 ///   (Context.Current). Scheitert das Laden, sind das zwei; wer das gewählte angelegt hat, ist dann nicht bekannt.
 /// - Fehlt das Recht zum Bearbeiten, ersetzt es gemerkte Ablehnungen der Checkliste: Kommt es zurück, ist die Liste
@@ -49,6 +50,9 @@ type
     function Reason(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
     /// <summary>Frage nach den Rechten am gewählten Issue; AShown ist die nach denen am gezeigten.</summary>
     function CurrentAsk(const AShown: TAtlasTrackerRightAsk): TAtlasTrackerRightAsk;
+    /// <summary>Grund, warum ARight am Issue AKey bei ATarget gesperrt ist; '' = frei. Wer das Issue angelegt hat,
+    /// zählt erst, wenn das Fenster es zeigt.</summary>
+    function IssueReason(const ATarget: TAtlasTrackerTarget; const AKey: string; ARight: TAtlasTrackerRight): string;
     /// <summary>Alle Sperren zum gezeigten Issue ADetails.</summary>
     function LocksOf(const ADetails: TAtlasTrackerDetails): TAtlasIssueLocks;
   public
@@ -64,6 +68,9 @@ type
     /// frei. Wer das Issue angelegt hat, zählt erst, wenn das Fenster es zeigt; bei GitHub zählt es für Felder nie.
     /// </summary>
     function FieldLock(const ATarget: TAtlasTrackerTarget; const AKey: string; const AField: TAtlasIssueField): string;
+    /// <summary>Grund, warum am Issue AKey bei ATarget mangels Recht niemand auf Kommentare reagieren kann; '' = frei.
+    /// Autor wie bei FieldLock.</summary>
+    function ReactLock(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
     /// <summary>Abgemeldet: keine Hooks mehr.</summary>
     procedure Stop;
   end;
@@ -150,12 +157,11 @@ begin
   end;
 end;
 
-function TAtlasIdeIssueLocks.FieldLock(const ATarget: TAtlasTrackerTarget; const AKey: string;
-  const AField: TAtlasIssueField): string;
+function TAtlasIdeIssueLocks.IssueReason(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  ARight: TAtlasTrackerRight): string;
 var
   mView: IAtlasIssueView;
   mAuthor: string;
-  mRight: TAtlasTrackerRight;
 begin
   mAuthor := '';
   mView := FContext.View;
@@ -164,6 +170,14 @@ begin
   begin
     mAuthor := mView.State.Details.Author;
   end;
+  Result := Reason(TAtlasTrackerRightAsk.ForIssue(ATarget, AKey, mAuthor), ARight);
+end;
+
+function TAtlasIdeIssueLocks.FieldLock(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  const AField: TAtlasIssueField): string;
+var
+  mRight: TAtlasTrackerRight;
+begin
   mRight := TAtlasTrackerRight.UpdateIssue;
   if SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
   begin
@@ -175,7 +189,12 @@ begin
   begin
     mRight := TAtlasTrackerRight.UpdatePrivate;
   end;
-  Result := Reason(TAtlasTrackerRightAsk.ForIssue(ATarget, AKey, mAuthor), mRight);
+  Result := IssueReason(ATarget, AKey, mRight);
+end;
+
+function TAtlasIdeIssueLocks.ReactLock(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+begin
+  Result := IssueReason(ATarget, AKey, TAtlasTrackerRight.Comment);
 end;
 
 procedure TAtlasIdeIssueLocks.Stop;

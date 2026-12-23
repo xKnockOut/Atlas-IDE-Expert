@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IdeNotifyHistory.Tests;
 
 // Gespeicherter Verlauf der Meldungen zu meinen Issues (#3743) mit Datei und Benachrichtigungszentrale: Neustart,
-// Gelesen und Geleert, zwei IDE-Fenster (auch ohne eigene Änderung), ausgeschaltete Zentrale, Frist und gestörtes
-// Speichern.
+// Gelesen und Geleert, zwei IDE-Fenster (auch ohne eigene Änderung), ausgeschaltete Zentrale, Frist, gestörtes
+// Speichern und das Bild der Person.
 
 interface
 
@@ -47,6 +47,12 @@ type
     FHistory: TAtlasIdeIssueNotifyHistory;
     /// <summary>Was „Öffnen“ geöffnet hat, je Aufruf „Adresse Kennung Minuten seit dem Kommentar“.</summary>
     FOpened: TArray<string>;
+    /// <summary>Personen, nach deren Bild der Verlauf gefragt hat; ohne Person '-'.</summary>
+    FAsked: TArray<string>;
+    /// <summary>Personenbilder ausgeschaltet.</summary>
+    FPicturesOff: Boolean;
+    /// <summary>Bild zu APerson für den Verlauf; nil ohne Person und mit FPicturesOff.</summary>
+    function PictureOf(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
     /// <summary>Neuer Verlauf über FFolder mit der Uhr FNow, gestartet und mit ADays eingeschaltet.</summary>
     function NewHistory(ADays: Integer): TAtlasIdeIssueNotifyHistory;
     /// <summary>IDE neu starten: Verlauf anhalten und neu anlegen.</summary>
@@ -138,6 +144,15 @@ type
     /// <summary>0 Tage: kein Verlauf, die Datei ist weg, auch wenn erst der nächste Start es erfährt.</summary>
     [Test]
     procedure ZeroDaysForgets;
+    /// <summary>Die Einträge zeigen, wer sie ausgelöst hat, auch nach dem Neustart; ohne Person kein Bild.</summary>
+    [Test]
+    procedure PictureSurvivesRestart;
+    /// <summary>Andere Bilder oder ihr Umschalten: Die Einträge fragen neu und bleiben sonst, wie sie sind.</summary>
+    [Test]
+    procedure PicturesChangedAsksAgain;
+    /// <summary>Nach dem Abmelden hat auch eine Kopie im offenen Fenster kein Bild mehr (Regel 3).</summary>
+    [Test]
+    procedure StopTakesPictures;
   end;
 
 implementation
@@ -145,11 +160,13 @@ implementation
 uses
   System.DateUtils,
   System.IOUtils,
+  System.Types,
   Atlas.Tests.TempFolder,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Tracker.Issues.Notify;
+  Atlas.IDE.Tracker.Issues.Notify,
+  Atlas.Plugin.Notifications.TestSupport;
 
 const
   cDays = 30;
@@ -182,6 +199,7 @@ begin
   TAtlasNotificationCenter.ReleaseDefault;
   TAtlasNotificationCenter.DefaultCenter.Enabled := True;
   FCenter := TAtlasNotificationCenter.Default;
+  FPicturesOff := False;
   FHistory := NewHistory(cDays);
 end;
 
@@ -194,7 +212,27 @@ begin
   FFiles := nil;
   FFilesRef := nil;
   FOpened := nil;
+  FAsked := nil;
   TTestTempFolder.Remove(FFolder);
+end;
+
+function TAtlasIdeIssueNotifyHistoryTests.PictureOf(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
+begin
+  Result := nil;
+  if APerson.Login = '' then
+  begin
+    FAsked := FAsked + TArray<string>.Create('-');
+    Exit;
+  end;
+  FAsked := FAsked + TArray<string>.Create(APerson.Login + ' ' + APerson.Avatar);
+  if not FPicturesOff then
+  begin
+    Result :=
+      procedure(ADC: THandle; const AArea: TRect)
+      begin
+        // Nur vorhanden oder nicht zählt.
+      end;
+  end;
 end;
 
 function TAtlasIdeIssueNotifyHistoryTests.NewHistory(ADays: Integer): TAtlasIdeIssueNotifyHistory;
@@ -215,6 +253,10 @@ begin
         begin
           FOpened := FOpened + TArray<string>.Create(mText);
         end;
+    end,
+    function(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture
+    begin
+      Result := PictureOf(APerson);
     end);
   Result.Apply(ADays);
 end;
@@ -658,6 +700,64 @@ begin
   Assert.AreEqual('#2', Stored);
   Restart(0);
   Assert.AreEqual('-', Stored, 'außerhalb der Sitzung ausgeschaltet');
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.PictureSurvivesRestart;
+var
+  mEntry: TAtlasNotifyHistoryEntry;
+begin
+  mEntry := Entry('#1', 5);
+  mEntry.Person := TAtlasTrackerUser.Create('anna', 'Anna Berger');
+  mEntry.Person.Avatar := 'https://avatars.example/anna';
+  Add([mEntry, Entry('#2', 3)]);
+  Assert.AreEqual('#2,#1', Shown);
+  Assert.IsFalse(HasPicture(FCenter.Items(cIssues)[0]), 'ohne Person');
+  Assert.IsTrue(HasPicture(FCenter.Items(cIssues)[1]));
+  FAsked := nil;
+  Restart(cDays);
+  Assert.IsFalse(HasPicture(FCenter.Items(cIssues)[0]));
+  Assert.IsTrue(HasPicture(FCenter.Items(cIssues)[1]), 'aus der Datei');
+  Assert.IsTrue(string.Join('|', FAsked).Contains('anna https://avatars.example/anna'));
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.PicturesChangedAsksAgain;
+var
+  mEntry: TAtlasNotifyHistoryEntry;
+  mStored: string;
+begin
+  mEntry := Entry('#1', 5);
+  mEntry.Person := TAtlasTrackerUser.Create('anna', '');
+  Add([mEntry]);
+  FCenter.MarkRead(IdOf('#1'));
+  mStored := ReadStored.ToJson;
+  FPicturesOff := True;
+  FHistory.PicturesChanged;
+  Assert.IsFalse(HasPicture(FCenter.Items(cIssues)[0]));
+  FPicturesOff := False;
+  FHistory.PicturesChanged;
+  Assert.IsTrue(HasPicture(FCenter.Items(cIssues)[0]));
+  Assert.AreEqual('#1+', Shown, 'bleibt gelesen');
+  Assert.AreEqual(mStored, ReadStored.ToJson);
+  Restart(0);
+  FHistory.PicturesChanged;
+  Assert.AreEqual('', Shown, 'ohne Verlauf nichts zu zeigen');
+end;
+
+procedure TAtlasIdeIssueNotifyHistoryTests.StopTakesPictures;
+var
+  mEntry: TAtlasNotifyHistoryEntry;
+  mShown: TArray<IAtlasNotification>;
+begin
+  mEntry := Entry('#1', 5);
+  mEntry.Person := TAtlasTrackerUser.Create('anna', '');
+  Add([mEntry]);
+  mShown := FCenter.Items(cIssues);
+  Assert.IsTrue(HasPicture(mShown[0]));
+  FHistory.Stop;
+  Assert.IsFalse(HasPicture(mShown[0]));
+  FHistory.PicturesChanged;
+  Assert.AreEqual('', Shown);
+  mShown := nil;
 end;
 
 initialization

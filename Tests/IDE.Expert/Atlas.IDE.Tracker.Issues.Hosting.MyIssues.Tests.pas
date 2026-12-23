@@ -15,6 +15,8 @@
 // „Weiterarbeiten“, „Gelesen“ und Grund erreichen die Quelle.
 // Alle zusammen (#2645): Zeile mit Filter und Sortierung, Wahl über die
 // Quelle, Angaben je Quelle, Hinweise unter der Liste, leere Liste.
+// Person und Stimmen (#2455, #2457): Kreis am Anfang der Chip-Zeile, Chip
+// „▲ 7“, beides im Hinweis der Zeile; ohne Bilder sieht sie aus wie zuvor.
 // Tags (#3803): farbige Chips vor dem Pull Request, Hinweis je Chip, der Klick
 // filtert im Tracker der Zeile.
 // Rechte (#2437): gesperrte Zeilen mit Schloss und Grund, ihre Klicks und
@@ -23,7 +25,15 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  Vcl.Forms,
+  Vcl.Menus,
+  Vcl.Graphics,
+  DUnitX.TestFramework,
+  Atlas.IDE.Tracker.Issues.Contract.Avatars,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues;
 
 type
   [TestFixture]
@@ -67,6 +77,10 @@ type
     /// <summary>#2645: Beschriftungen und Menüs „Filter“ und „Sortierung“; die Wahl erreicht die Quelle.</summary>
     [Test]
     procedure TogetherBar;
+    /// <summary>„Nach Stimmen sortieren“ im Kontextmenü der Liste eines Projekts (#2457): Haken und Wahl; ohne gezeigte
+    /// Stimmen und bei „Alle zusammen“ nicht angeboten.</summary>
+    [Test]
+    procedure VotesOrderInMenu;
     /// <summary>#2645: Kommt eine Antwort, während das Menü „Filter“ offen ist, gilt das angeklickte Label; ein
     /// gewähltes Label ohne Treffer bleibt abwählbar.</summary>
     [Test]
@@ -126,15 +140,79 @@ type
     procedure MenuLockFollowsItsIssue;
   end;
 
+  /// <summary>Zuständiger mit Bild (#2455) und Stimmen (#2457) in der Chip-Zeile.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasTrackerIssuesPeopleTests = class
+  private
+    /// <summary>Fenster, auf dem der Bereich liegt.</summary>
+    FHost: TForm;
+    /// <summary>Quelle des Bereichs (TFakeIssues).</summary>
+    FSource: IAtlasIssuesSource;
+    /// <summary>Der Bereich; gehört FHost.</summary>
+    FFrame: TAtlasTrackerIssuesView;
+    /// <summary>Fläche zum Zeichnen.</summary>
+    FTarget: TBitmap;
+    /// <summary>Bilder aus dem Test.</summary>
+    FAvatars: TAtlasFakeAvatars;
+    /// <summary>Hält FAvatars.</summary>
+    FAvatarsRef: IAtlasAvatars;
+    /// <summary>Gemeldete Änderungen der Höhe.</summary>
+    FHeights: Integer;
+    /// <summary>Sprache vor dem Test.</summary>
+    FSaved: Integer;
+    /// <summary>Liste der Quelle übernehmen und auf FTarget zeichnen.</summary>
+    procedure Paint;
+    /// <summary>Oberkante der Chips der Zeile AIndex.</summary>
+    function ChipTop(AIndex: Integer): Integer;
+    /// <summary>Linke Kante des Chips zum Pull Request der ersten Zeile; -1 ohne.</summary>
+    function PullLeft: Integer;
+    /// <summary>Farbe über den Initialen, wenn in der Zeile AIndex an ALeft ein Kreis beginnt.</summary>
+    function CircleColor(AIndex, ALeft: Integer): TColor;
+    /// <summary>Texte der Chips der Zeile AIndex von AView, mit | getrennt.</summary>
+    function ChipTexts(const AView: TAtlasIssuesView; AIndex: Integer): string;
+    /// <summary>Breite, die der Kreis samt Abstand einnimmt.</summary>
+    function PersonWidth: Integer;
+  public
+    /// <summary>Bereich mit zwei Zeilen: die erste mit Pull Request, die zweite ohne Chips; Bilder eingeschaltet.
+    /// </summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Zeichner zurücksetzen, Fenster freigeben.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Marken, dann Stimmen und Felder; ohne Stimmen kein Chip.</summary>
+    [Test]
+    procedure ChipsInOrder;
+    /// <summary>„Alle zusammen“: Die Quelle bleibt der erste Chip.</summary>
+    [Test]
+    procedure SourceStaysFirstChip;
+    /// <summary>Der Kreis steht am Anfang der Chip-Zeile, die Chips rücken um ihn und die Stimmen nach rechts.
+    /// </summary>
+    [Test]
+    procedure PersonLeadsChipLine;
+    /// <summary>Ohne bekannte Person kein Kreis und keine Chip-Zeile nur dafür.</summary>
+    [Test]
+    procedure WithoutPersonNoCircle;
+    /// <summary>Einstellung aus: Chips und Höhe wie vor #2455, kein Bild gefragt.</summary>
+    [Test]
+    procedure SwitchedOffLikeBefore;
+    /// <summary>Ein- und Ausschalten meldet die neue Höhe, ein eingetroffenes Bild nicht.</summary>
+    [Test]
+    procedure SwitchingReportsHeight;
+    /// <summary>Der Hinweis der Zeile nennt Zuständige und Stimmen, wenn es sie gibt.</summary>
+    [Test]
+    procedure HintNamesPersonAndVotes;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
   System.Classes,
   System.DateUtils,
+  System.Types,
   Vcl.Controls,
-  Vcl.Forms,
-  Vcl.Graphics,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
@@ -144,13 +222,13 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.AvatarLook,
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.Core.Tracker.TestSupport,
@@ -1034,6 +1112,7 @@ begin
   mThird := mFirst;
   mThird.Mark := 'Alt';
   mThird.Caption := 'Alt · WEG';
+  Result.OffersVotes := True;
   Result.Together.Active := True;
   Result.Together.Origins := [mFirst, mSecond, mThird];
   Result.Together.Rows := [0, 1];
@@ -1099,18 +1178,84 @@ begin
   Assert.IsFalse(mBar.FilterMenu.Items[1].Enabled, 'eigener Login unbekannt');
   Assert.IsTrue(mBar.FilterMenu.Items[3].Checked);
   mBar.FillOrder;
-  Assert.AreEqual(3, Integer(mBar.OrderMenu.Items.Count));
+  Assert.AreEqual(4, Integer(mBar.OrderMenu.Items.Count));
   Assert.IsTrue(mBar.OrderMenu.Items[0].Checked);
   AFake.Calls := nil;
   mBar.FilterMenu.Items[0].Click;
   mBar.FilterMenu.Items[5].Click;
   mBar.OrderMenu.Items[2].Click;
+  Assert.AreEqual('Stimmen', mBar.OrderMenu.Items[3].Caption);
+  mBar.OrderMenu.Items[3].Click;
   Assert.AreEqual(0, Integer(Length(AFake.Calls)), 'nicht im Menüereignis');
   CheckSynchronize;
-  Assert.AreEqual(3, Integer(Length(AFake.Calls)));
+  Assert.AreEqual(4, Integer(Length(AFake.Calls)));
   Assert.AreEqual('together:0 False False ', AFake.Calls[0]);
   Assert.AreEqual('together:0 True False welcome', AFake.Calls[1]);
   Assert.AreEqual('together:2 True False ', AFake.Calls[2]);
+  Assert.AreEqual('together:3 True False ', AFake.Calls[3]);
+  // issues.reactions aus: nicht nach etwas ordnen, das die Zeilen nicht zeigen.
+  AFake.FView.OffersVotes := False;
+  AFrame.UpdateContent;
+  mBar.FillOrder;
+  Assert.AreEqual(3, Integer(mBar.OrderMenu.Items.Count), 'ohne „Stimmen“');
+end;
+
+procedure TAtlasTrackerIssuesViewTests.VotesOrderInMenu;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mMenu: TPopupMenu;
+  mSaved: TAtlasLanguage;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FView := SampleView;
+  mFake.FView.OffersVotes := True;
+  mFake.FView.Together.Filter.OpenOnly := True;
+  mSaved := TAtlasStrings.Language;
+  mHost := TForm.CreateNew(nil);
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Source := mSource;
+    mMenu := mFrame.Menus.Menu;
+    mMenu.OnPopup(mMenu);
+    Assert.IsTrue(mFrame.Menus.VotesItem.Visible);
+    Assert.IsFalse(mFrame.Menus.VotesItem.Checked);
+    mFake.Calls := nil;
+    mFrame.Menus.VotesItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('together:3 True False ', string.Join(',', mFake.Calls), 'der Filter von „Alle zusammen“ bleibt');
+    mFake.Calls := nil;
+    mFake.FView.Together.Order := TAtlasMergeOrder.Votes;
+    mFrame.UpdateContent;
+    mMenu.OnPopup(mMenu);
+    Assert.IsTrue(mFrame.Menus.VotesItem.Checked);
+    mFrame.Menus.VotesItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('together:0 True False ', string.Join(',', mFake.Calls), 'wieder wie abgefragt');
+    // Der gemerkte Filter gilt nicht für ein Projekt.
+    mFake.FView.Items := nil;
+    Assert.AreEqual('Keine offenen Issues für diese Abfrage.', TAtlasTrackerIssuesText.StatusText(mFake.FView));
+    // issues.reactions aus bzw. nichts zu ordnen.
+    mFake.FView.OffersVotes := False;
+    mFrame.UpdateContent;
+    mMenu.OnPopup(mMenu);
+    Assert.IsFalse(mFrame.Menus.VotesItem.Visible);
+    // „Alle zusammen“ hat die eigene Zeile „Sortierung“.
+    mFake.FView := TogetherSample;
+    mFrame.UpdateContent;
+    mMenu.OnPopup(mMenu);
+    Assert.IsFalse(mFrame.Menus.VotesItem.Visible);
+  finally
+    TAtlasStrings.Language := mSaved;
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
 end;
 
 procedure TAtlasTrackerIssuesViewTests.TogetherLabelsChange;
@@ -1179,6 +1324,7 @@ begin
     mFilter.LabelName := 'bug';
     Assert.AreEqual('Filter: offen · mir zugewiesen · bug', TAtlasIssuesTogetherBar.FilterCaption(mFilter));
     Assert.AreEqual('Sortierung: zuletzt geändert', TAtlasIssuesTogetherBar.OrderCaption(TAtlasMergeOrder.Updated));
+    Assert.AreEqual('Sortierung: Stimmen', TAtlasIssuesTogetherBar.OrderCaption(TAtlasMergeOrder.Votes), '#2457');
     mFake.FView := SampleView;
     mFrame := TAtlasTrackerIssuesView.Create(mHost);
     mFrame.Parent := mHost;
@@ -1940,7 +2086,247 @@ begin
   end;
 end;
 
+{ TAtlasTrackerIssuesPeopleTests }
+
+const
+  /// <summary>Fläche des Bereichs in den Tests.</summary>
+  cWidth = 600;
+  cHeight = 300;
+
+/// <summary>Ansicht, die die Quelle ASource liefert, zum Ändern.</summary>
+function FakeOf(const ASource: IAtlasIssuesSource): TFakeIssues;
+begin
+  Result := ASource as TFakeIssues;
+end;
+
+/// <summary>Anna mit einem Bild, das noch keiner geladen hat.</summary>
+function Anna: TAtlasTrackerUser;
+begin
+  Result := TAtlasTrackerUser.Create('anna', 'Anna Berger');
+  Result.Avatar := 'https://firma.youtrack.cloud/hub/anna.png';
+end;
+
+/// <summary>#753 nur mit Pull Request, #612 ohne Chips.</summary>
+function PlainView: TAtlasIssuesView;
+begin
+  Result := SampleView;
+  Result.Items[0].Labels := nil;
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.Setup;
+begin
+  FSaved := Ord(TAtlasStrings.Language);
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  FHeights := 0;
+  FTarget := TBitmap.Create;
+  FTarget.PixelFormat := pf32bit;
+  FTarget.SetSize(cWidth, cHeight);
+  FAvatars := TAtlasFakeAvatars.Create;
+  FAvatarsRef := FAvatars;
+  TAtlasAvatarPainter.Source := FAvatarsRef;
+  FSource := TFakeIssues.Create;
+  FakeOf(FSource).FView := PlainView;
+  FHost := TForm.CreateNew(nil);
+  FFrame := TAtlasTrackerIssuesView.Create(FHost);
+  FFrame.Parent := FHost;
+  FFrame.SetBounds(0, 0, cWidth, cHeight);
+  FFrame.PaintBox.SetBounds(0, 0, cWidth, cHeight);
+  FFrame.Source := FSource;
+  FFrame.OnHeightChanged :=
+    procedure
+    begin
+      Inc(FHeights);
+    end;
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.TearDown;
+begin
+  FreeAndNil(FHost);
+  FFrame := nil;
+  TAtlasAvatarPainter.Source := nil;
+  FAvatars := nil;
+  FAvatarsRef := nil;
+  FakeOf(FSource).Calls := nil;
+  FakeOf(FSource).FView := Default(TAtlasIssuesView);
+  FSource := nil;
+  FreeAndNil(FTarget);
+  TAtlasStrings.Language := TAtlasLanguage(FSaved);
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.Paint;
+begin
+  FFrame.UpdateContent;
+  FTarget.Canvas.Brush.Style := bsSolid;
+  FTarget.Canvas.Brush.Color := clYellow;
+  FTarget.Canvas.FillRect(TRect.Create(0, 0, cWidth, cHeight));
+  FFrame.Painter.Paint(FTarget.Canvas);
+  // Der Bereich teilt sich die Zeilen mit der Quelle: Was der Test danach ändert, ist erst der nächste Stand.
+  FakeOf(FSource).FView.Items := Copy(FakeOf(FSource).FView.Items);
+end;
+
+function TAtlasTrackerIssuesPeopleTests.ChipTop(AIndex: Integer): Integer;
+begin
+  Result := FFrame.Painter.RowTop(AIndex) + FFrame.ScaleValue(TAtlasTrackerIssuesView.cRowPadding) +
+    FFrame.ScaleValue(TAtlasTrackerIssuesView.cLineHeight) +
+    (FFrame.ScaleValue(TAtlasTrackerIssuesView.cChipLineHeight) -
+    FFrame.ScaleValue(TAtlasTrackerIssuesView.cChipHeight)) div 2;
+end;
+
+function TAtlasTrackerIssuesPeopleTests.PullLeft: Integer;
+var
+  mLeft: Integer;
+begin
+  Result := -1;
+  for mLeft := cWidth - 1 downto 0 do
+  begin
+    if FFrame.HitTest(mLeft, ChipTop(0) + 1).Kind = TAtlasIssuesHitKind.PullRequest then
+    begin
+      Result := mLeft;
+    end;
+  end;
+end;
+
+function TAtlasTrackerIssuesPeopleTests.CircleColor(AIndex, ALeft: Integer): TColor;
+begin
+  Result := TColor(ColorToRGB(FTarget.Canvas.Pixels[ALeft +
+    FFrame.ScaleValue(TAtlasTrackerIssuesView.cChipHeight) div 2, ChipTop(AIndex) + 2]));
+end;
+
+function TAtlasTrackerIssuesPeopleTests.ChipTexts(const AView: TAtlasIssuesView; AIndex: Integer): string;
+var
+  mChip: TAtlasIssuesChip;
+begin
+  Result := '';
+  for mChip in TAtlasTrackerIssuesText.Chips(AView.ForRow(AIndex), AIndex, FFrame.Fields(AView.Items[AIndex])) do
+  begin
+    Result := Result + mChip.Text + '|';
+  end;
+end;
+
+function TAtlasTrackerIssuesPeopleTests.PersonWidth: Integer;
+begin
+  Result := FFrame.ScaleValue(TAtlasTrackerIssuesView.cChipHeight) +
+    FFrame.ScaleValue(TAtlasTrackerIssuesView.cChipGap);
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.ChipsInOrder;
+var
+  mView: TAtlasIssuesView;
+  mReopen: TAtlasTrackerReopen;
+begin
+  mView := SampleView;
+  Assert.AreEqual('plugin|welcome|', ChipTexts(mView, 0), 'ohne Stimmen wie vor #2457');
+  Assert.AreEqual('', ChipTexts(mView, 1));
+  mReopen := Default(TAtlasTrackerReopen);
+  mReopen.Key := '#753';
+  mView.Reopened := [mReopen];
+  mView.Active.Key := '#753';
+  mView.Items[0].Votes := 7;
+  Assert.AreEqual('wieder offen|aktuell|▲ 7|plugin|welcome|', ChipTexts(mView, 0));
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.SourceStaysFirstChip;
+var
+  mView: TAtlasIssuesView;
+begin
+  mView := TogetherSample;
+  mView.Items[1].Votes := 12;
+  Assert.AreEqual('Firma|plugin|welcome|', ChipTexts(mView, 0));
+  Assert.AreEqual('GitHub|aktuell|▲ 12|', ChipTexts(mView, 1));
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.PersonLeadsChipLine;
+var
+  mPlain, mWithPerson: Integer;
+  mCircle: TColor;
+begin
+  Paint;
+  mPlain := PullLeft;
+  Assert.IsTrue(mPlain > 0, 'Chip des Pull Requests');
+  FakeOf(FSource).FView.Items[0].AssigneeUser := Anna;
+  Paint;
+  mWithPerson := PullLeft;
+  Assert.AreEqual(mPlain + PersonWidth, mWithPerson);
+  mCircle := TColor(ColorToRGB(TColor(TAtlasAvatarLook.ColorsAt(TAtlasAvatarLook.ColorIndex(Anna,
+    TAtlasAvatarLook.cColorCount), TAtlasUiTheme.WindowColors(FFrame)).Background)));
+  Assert.AreEqual(Integer(mCircle), Integer(CircleColor(0, mPlain)), 'Kreis an der alten Stelle des Chips');
+  Assert.IsTrue(FAvatars.Asked > 0, 'Bild gefragt');
+  FakeOf(FSource).FView.Items[0].Votes := 7;
+  Paint;
+  Assert.IsTrue(PullLeft > mWithPerson, 'Stimmen vor dem Pull Request');
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.WithoutPersonNoCircle;
+var
+  mPlain: Integer;
+begin
+  Paint;
+  mPlain := FFrame.Painter.RowHeight(1);
+  Assert.AreEqual(0, FAvatars.Asked);
+  Assert.AreEqual(Integer(clYellow), Integer(CircleColor(0, PullLeft - PersonWidth)));
+  // Nur ein Text ohne Person (z. B. „Team A“): kein Kreis.
+  FakeOf(FSource).FView.Items[1].Assignee := 'Team A';
+  Paint;
+  Assert.AreEqual(mPlain, FFrame.Painter.RowHeight(1));
+  Assert.AreEqual(0, FAvatars.Asked);
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.SwitchedOffLikeBefore;
+var
+  mPlainLeft, mPlainHeight: Integer;
+begin
+  Paint;
+  mPlainLeft := PullLeft;
+  mPlainHeight := FFrame.Painter.Height;
+  TAtlasAvatarPainter.Source := nil;
+  FakeOf(FSource).FView.Items[0].AssigneeUser := Anna;
+  FakeOf(FSource).FView.Items[1].AssigneeUser := Anna;
+  Paint;
+  Assert.AreEqual(mPlainLeft, PullLeft);
+  Assert.AreEqual(mPlainHeight, FFrame.Painter.Height);
+  Assert.AreEqual(0, FAvatars.Asked);
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.SwitchingReportsHeight;
+var
+  mPlain: Integer;
+begin
+  Paint;
+  mPlain := FFrame.Painter.RowHeight(1);
+  FakeOf(FSource).FView.Items[1].AssigneeUser := Anna;
+  Paint;
+  Assert.AreEqual(1, FHeights, 'Chip-Zeile dazu');
+  Assert.AreEqual(mPlain + FFrame.ScaleValue(TAtlasTrackerIssuesView.cChipLineHeight), FFrame.Painter.RowHeight(1));
+  FAvatars.Arrive(Anna.Avatar, nil);
+  Assert.AreEqual(1, FHeights, 'Bild: nur neu zeichnen');
+  TAtlasAvatarPainter.Source := nil;
+  Assert.AreEqual(2, FHeights, 'ausgeschaltet');
+  Assert.AreEqual(mPlain, FFrame.Painter.RowHeight(1));
+  FFrame.UpdateContent;
+  Assert.AreEqual(2, FHeights, 'schon gemeldet');
+  TAtlasAvatarPainter.Source := FAvatarsRef;
+  Assert.AreEqual(3, FHeights, 'wieder eingeschaltet');
+end;
+
+procedure TAtlasTrackerIssuesPeopleTests.HintNamesPersonAndVotes;
+var
+  mView: TAtlasIssuesView;
+  mHit: TAtlasIssuesHit;
+begin
+  mView := PlainView;
+  mHit := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Row, 1);
+  Assert.AreEqual('#612 Parser für Generics', TAtlasTrackerIssuesText.HintAt(nil, mView, mHit));
+  mView.Items[1].Assignee := 'Anna Berger, Marco';
+  mView.Items[1].Votes := 7;
+  Assert.AreEqual('#612 Parser für Generics' + sLineBreak + 'Zuständig: Anna Berger, Marco' + sLineBreak +
+    'Stimmen: 7', TAtlasTrackerIssuesText.HintAt(nil, mView, mHit));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('#612 Parser für Generics' + sLineBreak + 'Assignee: Anna Berger, Marco' + sLineBreak +
+    'Votes: 7', TAtlasTrackerIssuesText.HintAt(nil, mView, mHit));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasTrackerIssuesViewTests);
+  TDUnitX.RegisterTestFixture(TAtlasTrackerIssuesPeopleTests);
 
 end.

@@ -43,6 +43,9 @@ type
     Comments: Integer;
     /// <summary>Urheber der Kommentare (Anzeigename), jeder einmal, in der Reihenfolge der Kommentare.</summary>
     CommentAuthors: TArray<string>;
+    /// <summary>Urheber aller Änderungen, jeder einmal, mit dem neuesten bekannten Namen und Bild; ein unbekannter hat
+    /// keinen Anmeldenamen.</summary>
+    Authors: TArray<TAtlasTrackerUser>;
     /// <summary>Mir zugewiesen.</summary>
     AssignedToMe: Boolean;
     /// <summary>Jemand anderem zugewiesen (letzter Zuständiger); '' ohne.</summary>
@@ -556,9 +559,39 @@ begin
   end;
 end;
 
+/// <summary>Urheber von AChange aufnehmen oder um Namen und Bild ergänzen; älteste Änderung zuerst.</summary>
+procedure AddAuthor(var ANotice: TAtlasTrackerNotice; const AChange: TAtlasTrackerChange);
+var
+  mIndex, mFound: Integer;
+begin
+  mFound := -1;
+  for mIndex := 0 to High(ANotice.Authors) do
+  begin
+    if SameText(ANotice.Authors[mIndex].Login, AChange.Author) then
+    begin
+      mFound := mIndex;
+    end;
+  end;
+  if mFound < 0 then
+  begin
+    mFound := Length(ANotice.Authors);
+    SetLength(ANotice.Authors, mFound + 1);
+    ANotice.Authors[mFound] := TAtlasTrackerUser.Create(AChange.Author, AChange.AuthorName);
+  end;
+  if AChange.AuthorName <> '' then
+  begin
+    ANotice.Authors[mFound].Name := AChange.AuthorName;
+  end;
+  if AChange.AuthorAvatar <> '' then
+  begin
+    ANotice.Authors[mFound].Avatar := AChange.AuthorAvatar;
+  end;
+end;
+
 /// <summary>AChange in die Meldung seines Issues übernehmen.</summary>
 procedure ApplyChange(var ANotice: TAtlasTrackerNotice; const AChange: TAtlasTrackerChange);
 begin
+  AddAuthor(ANotice, AChange);
   if AChange.Title <> '' then
   begin
     ANotice.Title := AChange.Title;

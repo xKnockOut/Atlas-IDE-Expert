@@ -25,7 +25,9 @@
 ///                "attempt": "…", "error": "network", "at": "…",
 ///                "items": [{"key": "#753", "number": 753, "title": "…",
 ///                           "labels": ["plugin"], "state": "", "priority": "",
-///                           "sprint": "", "assignee": "…", "updated": "…",
+///                           "sprint": "", "assignee": "…",
+///                           "assigneeUser": {"login": "…", "name": "…",
+///                           "avatar": "https://…"}, "votes": 4, "updated": "…",
 ///                           "pr": 760, "checks": "success",
 ///                           "draft": false}, …],
 ///                "active": {"key": "#753", "title": "…", "mode": "branch",
@@ -361,6 +363,7 @@ uses
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.IDE.Tracker.Issues.Naming,
   Atlas.IDE.Tracker.Issues.TagJson,
+  Atlas.IDE.Tracker.Issues.UserJson,
   Atlas.Text.Json,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.VersionControl.Repository.BranchPlan;
@@ -1309,6 +1312,8 @@ begin
   TJsonBuild.AddText(Result, 'priority', AItem.Priority);
   TJsonBuild.AddText(Result, 'sprint', AItem.Sprint);
   TJsonBuild.AddText(Result, 'assignee', AItem.Assignee);
+  TAtlasTrackerUserJson.Write(Result, 'assigneeUser', AItem.AssigneeUser);
+  TJsonBuild.AddNumber(Result, 'votes', AItem.Votes);
   TJsonBuild.AddText(Result, 'assigneeLogin', AItem.AssigneeLogin);
   TJsonBuild.AddText(Result, 'author', AItem.Author);
   AddTime(Result, 'updated', AItem.Updated);
@@ -1406,6 +1411,8 @@ begin
     AItem.Priority := TJsonRead.Text(AEntry, 'priority');
     AItem.Sprint := TJsonRead.Text(AEntry, 'sprint');
     AItem.Assignee := TJsonRead.Text(AEntry, 'assignee');
+    AItem.AssigneeUser := TAtlasTrackerUserJson.Read(AEntry, 'assigneeUser');
+    AItem.Votes := Max(0, TJsonRead.Int(AEntry, 'votes'));
     AItem.AssigneeLogin := TJsonRead.Text(AEntry, 'assigneeLogin');
     AItem.Author := TJsonRead.Text(AEntry, 'author');
     AItem.Updated := SummaryTimeOf(TJsonRead.Text(AEntry, 'updated'));

@@ -16,8 +16,8 @@
 ///   (Filter, anderes Issue) beginnen von vorn.
 /// - Gefüllt wird erst, wenn die Liste ein Fenster hat; ein Reiter, der noch nicht zu sehen war, hat keines.
 /// - Der Tooltip nennt den genauen Zeitpunkt und den vollen Text der Zeile.
-/// - Der Kreis mit den Initialen (TAtlasIssuePersonMark) ist eine eigene Zeichenstelle: Ein Bild der Person kann
-///   später in dieselbe Fläche.</remarks>
+/// - Vor dem Namen steht der Kreis mit Bild bzw. Initialen der Person (#2455). Trifft ein Bild ein, zeichnet sich die
+///   Liste nur neu; bei ausgeschalteten Bildern (issues.avatars) entfällt der Kreis samt Abstand.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.HistoryView;
 
 interface
@@ -33,24 +33,15 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.EmptyNote,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.History;
 
 type
-  /// <summary>Kreis mit den Initialen einer Person.</summary>
-  TAtlasIssuePersonMark = class
-  public
-    /// <summary>Initialen aus dem Anzeige- bzw. Anmeldenamen; „?“ ohne beides.</summary>
-    class function TextOf(const AUser: TAtlasTrackerUser): string; static;
-    /// <summary>Kreis zu AUser in AArea (quadratisch) zeichnen; Schrifthöhe und -stil bleiben erhalten.</summary>
-    class procedure Paint(ACanvas: TCanvas; const AArea: TRect; const AUser: TAtlasTrackerUser;
-      const AColors: TAtlasColors); static;
-  end;
-
   /// <summary>Gewünschte Breiten der Teile einer Zeile in Gerätepixeln; 0 = fehlt.</summary>
   TAtlasIssueHistoryWidths = record
     /// <summary>Relative Zeit, gleich für alle Zeilen.</summary>
     Time: Integer;
+    /// <summary>Durchmesser des Kreises vor dem Namen; 0 = keine Bilder, der Name rückt auf.</summary>
+    Mark: Integer;
     /// <summary>Name der Person, gleich für alle Zeilen; belegt höchstens ein Viertel der Zeile.</summary>
     Name: Integer;
     /// <summary>Feld samt Doppelpunkt.</summary>
@@ -67,7 +58,7 @@ type
   TAtlasIssueHistoryCells = record
     /// <summary>Relative Zeit.</summary>
     Time: TRect;
-    /// <summary>Kreis mit den Initialen.</summary>
+    /// <summary>Kreis mit Bild bzw. Initialen.</summary>
     Mark: TRect;
     /// <summary>Name der Person.</summary>
     Name: TRect;
@@ -222,7 +213,8 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Popup.Draw,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardCards,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -237,8 +229,6 @@ const
   cButtonExtra = 24;
   /// <summary>Zeilenhöhe in Prozent der Schrifthöhe; zählt nur bei größerer Schrift als üblich.</summary>
   cRowFontPercent = 230;
-  /// <summary>Schrift der Initialen in Prozent des Kreises: zwei Großbuchstaben passen nebeneinander.</summary>
-  cMarkFontPercent = 45;
   /// <summary>Der Name belegt höchstens diesen Teil der Zeile.</summary>
   cNameShare = 4;
   cPercent = 100;
@@ -247,7 +237,6 @@ const
   cArrow = ' → ';
   cNoValue = '–';
   cDot = ' · ';
-  cUnknownPerson = '?';
   /// <summary>Ab „|“ schneidet die VCL einen Tooltip ab; der durchbrochene Strich liest sich gleich.</summary>
   cHintBreak = '|';
   cHintBar = '¦';
@@ -341,54 +330,12 @@ begin
     DT_END_ELLIPSIS);
 end;
 
-{ TAtlasIssuePersonMark }
-
-class function TAtlasIssuePersonMark.TextOf(const AUser: TAtlasTrackerUser): string;
-begin
-  Result := TAtlasBoardCards.Initials(PersonText(AUser));
-  if Result = '' then
-  begin
-    Result := cUnknownPerson;
-  end;
-end;
-
-class procedure TAtlasIssuePersonMark.Paint(ACanvas: TCanvas; const AArea: TRect; const AUser: TAtlasTrackerUser;
-  const AColors: TAtlasColors);
-var
-  mArea: TRect;
-  mText: string;
-  mHeight: Integer;
-  mStyle: TFontStyles;
-begin
-  if AArea.IsEmpty then
-  begin
-    Exit;
-  end;
-  ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := ToColor(AColors.AccentSoft);
-  ACanvas.Pen.Style := psSolid;
-  ACanvas.Pen.Color := ToColor(AColors.Line);
-  ACanvas.Ellipse(AArea.Left, AArea.Top, AArea.Right, AArea.Bottom);
-  ACanvas.Brush.Style := bsClear;
-  mHeight := ACanvas.Font.Height;
-  mStyle := ACanvas.Font.Style;
-  ACanvas.Font.Height := -MulDiv(AArea.Height, cMarkFontPercent, cPercent);
-  ACanvas.Font.Style := [fsBold];
-  ACanvas.Font.Color := ToColor(AColors.Text);
-  mArea := AArea;
-  mText := TextOf(AUser);
-  DrawText(ACanvas.Handle, PChar(mText), Length(mText), mArea, DT_CENTER or DT_VCENTER or DT_SINGLELINE or
-    DT_NOPREFIX);
-  ACanvas.Font.Height := mHeight;
-  ACanvas.Font.Style := mStyle;
-end;
-
 { TAtlasIssueHistoryCells }
 
 class function TAtlasIssueHistoryCells.Create(const ARow: TRect; const AWidths: TAtlasIssueHistoryWidths;
   AGap: Integer): TAtlasIssueHistoryCells;
 var
-  mLeft, mRight, mSpace, mSize: Integer;
+  mLeft, mRight, mSpace: Integer;
 
   /// <summary>Nächstes Stück der Zeile, höchstens AWidth breit.</summary>
   function Take(AWidth: Integer): TRect;
@@ -410,12 +357,11 @@ begin
   Skip;
   Result.Time := Take(AWidths.Time);
   Skip;
-  mSize := ARow.Height - AGap;
-  if mRight - mLeft >= mSize then
+  if (AWidths.Mark > 0) and (mRight - mLeft >= AWidths.Mark) then
   begin
-    Result.Mark := Take(mSize);
-    Result.Mark.Top := ARow.Top + (ARow.Height - mSize) div 2;
-    Result.Mark.Bottom := Result.Mark.Top + mSize;
+    Result.Mark := Take(AWidths.Mark);
+    Result.Mark.Top := ARow.Top + (ARow.Height - AWidths.Mark) div 2;
+    Result.Mark.Bottom := Result.Mark.Top + AWidths.Mark;
     Skip;
   end;
   Result.Name := Take(Min(AWidths.Name, ARow.Width div cNameShare));
@@ -444,6 +390,11 @@ begin
   ShowHint := True;
   OnDrawItem := DrawRow;
   UpdateRowHeight;
+  TAtlasAvatarPainter.Listen(Self,
+    procedure
+    begin
+      Invalidate;
+    end);
 end;
 
 procedure TAtlasIssueHistoryRows.CreateWnd;
@@ -548,6 +499,10 @@ var
 begin
   MeasureColumns(ACanvas);
   mWidths := FColumns;
+  if TAtlasAvatarPainter.Enabled then
+  begin
+    mWidths.Mark := AArea.Height - ScaleValue(cCellGap);
+  end;
   mWidths.What := WidthOf(ACanvas, WhatText(ARow));
   mWidths.Before := WidthOf(ACanvas, ARow.Before);
   mWidths.Arrow := WidthOf(ACanvas, cArrow);
@@ -576,7 +531,7 @@ begin
   mRow := FShown.Rows[AIndex];
   mCells := CellsOf(ACanvas, mRow, AArea);
   TAtlasDraw.Separator(ACanvas, AArea.Left, AArea.Right, AArea.Bottom - 1, FColors.Line);
-  TAtlasIssuePersonMark.Paint(ACanvas, mCells.Mark, mRow.Author, FColors);
+  TAtlasAvatarPainter.Paint(ACanvas, mCells.Mark, mRow.Author, FColors);
   ACanvas.Brush.Style := bsClear;
   DrawCell(ACanvas, mCells.Time, TAtlasIssueTimeText.Age(mRow.Time, FShown.Now), FColors.Muted, []);
   DrawCell(ACanvas, mCells.Name, PersonText(mRow.Author), FColors.Text, []);

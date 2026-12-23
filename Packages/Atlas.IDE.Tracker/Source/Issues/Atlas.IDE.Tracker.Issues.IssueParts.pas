@@ -1,11 +1,11 @@
 ﻿/// <summary>Teile des Fensters „Atlas-Issue“: Kontext, Kurzabfrage, Checklisten und ihre Tests, Verknüpfungen,
-/// Bilder, Kommentare, Sperren, Entwicklung, Feldleiste und Verlauf.</summary>
+/// Bilder, Kommentare, Sperren, Entwicklung, Feldleiste, Verlauf, Stimmen und Reaktionen.</summary>
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
 /// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
 /// (#2644), Tags (#3803), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht
-/// (#2437), der Reiter „Entwicklung“ (#1269), „Zusammenfassen“ mit KI (#2462), die Feldleiste (#2434) und der Reiter
-/// „Verlauf“ (#2451).
+/// (#2437), der Reiter „Entwicklung“ (#1269), „Zusammenfassen“ mit KI (#2462), die Feldleiste (#2434), der Reiter
+/// „Verlauf“ (#2451), Stimmen und Reaktionen (#2457).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueParts;
@@ -30,6 +30,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueFields,
   Atlas.IDE.Tracker.Issues.FieldPrompts,
   Atlas.IDE.Tracker.Issues.IssueHistory,
+  Atlas.IDE.Tracker.Issues.IssueReactions,
+  Atlas.IDE.Tracker.Issues.IssueWiring,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
@@ -50,11 +52,11 @@ type
     Tests: TAtlasIssueTestHooks;
     /// <summary>Tags des Issues (#3803); Run setzen die Teile selbst.</summary>
     Tags: TAtlasIssueTagHooks;
-    /// <summary>Issue neu laden (Checkliste nach einem abgewiesenen Abhaken).</summary>
+    /// <summary>Issue neu laden (Checkliste nach einem abgewiesenen Abhaken, Stimme oder Reaktion).</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;
     /// <summary>Gezeigtes Issue neu laden (nach Verknüpfen bzw. Kommentieren).</summary>
     Refresh: TProc;
-    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste; nil = unbekannt.</summary>
+    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste und an eigenen Reaktionen; nil = unbekannt.</summary>
     Me: TAtlasIssueFieldsMe;
     /// <summary>Den Anmeldenamen merken, den die Feldleiste beim Tracker erfragt hat; nil = nirgends.</summary>
     KeepMe: TAtlasIssueFieldsKeepMe;
@@ -79,14 +81,8 @@ type
     /// <summary>Sperren mangels Recht (#2437).</summary>
     FLocks: TAtlasIdeIssueLocks;
     FSummary: TAtlasIdeIssueSummary;
-    FDevelopment: TAtlasIdeIssueDevelopment;
-    FDevelopmentRef: IInterface;
-    /// <summary>Feldleiste; FFieldsRef hält sie am Leben.</summary>
-    FFields: TAtlasIdeIssueFields;
-    FFieldsRef: IInterface;
-    /// <summary>Reiter „Verlauf“; FHistoryRef hält ihn am Leben.</summary>
-    FHistory: TAtlasIdeIssueHistory;
-    FHistoryRef: IInterface;
+    /// <summary>Teile, die zählende Objekte sind: Entwicklung, Feldleiste, Verlauf, Stimmen und Reaktionen.</summary>
+    FWorkers: TAtlasIssueWorkers;
     /// <summary>Pull Requests zu einem Commit (#2588) anlegen; ACacheFolder wie im Konstruktor.</summary>
     procedure CreateCommitPulls(const ACacheFolder: string);
     /// <summary>Tags (#3803) mit den Verbindungen AHooks anlegen.</summary>
@@ -101,8 +97,8 @@ type
     /// <summary>Hält die Teile mit Hintergrund an (StopWorkers) und gibt alle frei; vorher die Threads abgeben
     /// (TAtlasIdeIssueLoad.ReleaseThreads).</summary>
     destructor Destroy; override;
-    /// <summary>Entwicklung, Feldleiste und Verlauf anhalten: Abfragen abbrechen, Verbindungen lösen. Vor dem Warten
-    /// auf die Threads rufen; danach sind sie wirkungslos.</summary>
+    /// <summary>Entwicklung, Feldleiste, Verlauf und Reaktionen anhalten: Abfragen abbrechen, Verbindungen lösen. Vor
+    /// dem Warten auf die Threads rufen; danach sind sie wirkungslos.</summary>
     procedure StopWorkers;
     /// <summary>Gemeinsamer Kontext.</summary>
     property Context: TAtlasIdeIssueContext read FContext;
@@ -129,11 +125,13 @@ type
     /// <summary>Zusammenfassen mit KI (#2462).</summary>
     property Summary: TAtlasIdeIssueSummary read FSummary;
     /// <summary>Reiter „Entwicklung“.</summary>
-    property Development: TAtlasIdeIssueDevelopment read FDevelopment;
+    property Development: TAtlasIdeIssueDevelopment read FWorkers.Development;
     /// <summary>Feldleiste (#2434).</summary>
-    property Fields: TAtlasIdeIssueFields read FFields;
+    property Fields: TAtlasIdeIssueFields read FWorkers.Fields;
     /// <summary>Reiter „Verlauf“ (#2451).</summary>
-    property History: TAtlasIdeIssueHistory read FHistory;
+    property History: TAtlasIdeIssueHistory read FWorkers.History;
+    /// <summary>Stimmen und Reaktionen (#2457).</summary>
+    property Reactions: TAtlasIdeIssueReactions read FWorkers.Reactions;
   end;
 
 implementation
@@ -144,7 +142,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.CommitPulls,
   Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.IssueWiring,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -156,6 +153,25 @@ begin
   Result.Me := AHooks.Me;
   Result.KeepMe := AHooks.KeepMe;
   Result.Reload := AHooks.FieldWritten;
+end;
+
+/// <summary>Was Stimmen und Reaktionen von AHooks brauchen; den Rest verdrahtet TAtlasIssueWiring.</summary>
+function ReactionHooks(const AHooks: TAtlasIssuePartsHooks): TAtlasIssueReactionsHooks;
+var
+  mMe: TAtlasIssueFieldsMe;
+begin
+  Result := Default(TAtlasIssueReactionsHooks);
+  Result.Reload := AHooks.Reload;
+  mMe := AHooks.Me;
+  if Assigned(mMe) then
+  begin
+    // Zwei Typen gleicher Signatur: Delphi 12 nimmt den einen nicht für den anderen.
+    Result.Me :=
+      function(const ATarget: TAtlasTrackerTarget): string
+      begin
+        Result := mMe(ATarget);
+      end;
+  end;
 end;
 
 { TAtlasIdeIssueParts }
@@ -177,22 +193,19 @@ begin
   FLocks := TAtlasIdeIssueLocks.Create(FContext, FChecklists, AHooks.Locks);
   FSummary := TAtlasIdeIssueSummary.Create(FContext, ACacheFolder);
   CreateDevelopment(AHooks.Project, AHooks.LinkTargets);
-  FFields := TAtlasIssueWiring.Fields(FContext, FLocks, FieldHooks(AHooks), ACacheFolder);
-  FFieldsRef := FFields;
-  FHistory := TAtlasIssueWiring.History(FContext);
-  FHistoryRef := FHistory;
+  FWorkers.Fields := TAtlasIssueWiring.Fields(FContext, FLocks, FieldHooks(AHooks), ACacheFolder);
+  FWorkers.Keep(FWorkers.Fields);
+  FWorkers.History := TAtlasIssueWiring.History(FContext);
+  FWorkers.Keep(FWorkers.History);
+  FWorkers.Reactions := TAtlasIssueWiring.Reactions(FContext, FLocks, ReactionHooks(AHooks));
+  FWorkers.Keep(FWorkers.Reactions);
 end;
 
 destructor TAtlasIdeIssueParts.Destroy;
 begin
   // Ein Rückruf kann sie überleben lassen: Danach kennen sie den Kontext nicht mehr.
   StopWorkers;
-  FDevelopment := nil;
-  FDevelopmentRef := nil;
-  FFields := nil;
-  FFieldsRef := nil;
-  FHistory := nil;
-  FHistoryRef := nil;
+  FWorkers := Default(TAtlasIssueWorkers);
   FSummary.Free;
   FLocks.Free;
   FComments.Free;
@@ -210,18 +223,7 @@ end;
 
 procedure TAtlasIdeIssueParts.StopWorkers;
 begin
-  if FDevelopment <> nil then
-  begin
-    FDevelopment.Stop;
-  end;
-  if FFields <> nil then
-  begin
-    FFields.Stop;
-  end;
-  if FHistory <> nil then
-  begin
-    FHistory.Stop;
-  end;
+  FWorkers.Stop;
 end;
 
 /// <summary>Anbieter und Zugang für die Pull Requests zu einem Commit in ATarget; im Hauptthread.</summary>
@@ -331,8 +333,8 @@ begin
     begin
       Result := mContext.View;
     end;
-  FDevelopment := TAtlasIdeIssueDevelopment.Create(mHooks);
-  FDevelopmentRef := FDevelopment;
+  FWorkers.Development := TAtlasIdeIssueDevelopment.Create(mHooks);
+  FWorkers.Keep(FWorkers.Development);
 end;
 
 end.

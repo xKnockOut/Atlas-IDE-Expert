@@ -208,6 +208,7 @@ begin
   for mIndex := 0 to High(AUsers) do
   begin
     Result[mIndex] := TAtlasIssueFieldValue.Person('', AUsers[mIndex].Login, AUsers[mIndex].Name);
+    Result[mIndex].Avatar := AUsers[mIndex].Avatar;
   end;
 end;
 

@@ -196,7 +196,7 @@ procedure TAtlasIdeIssueLookups.LookedUp(const AId: string; const ATarget: TAtla
 var
   mWaiting: TArray<TAtlasIssueLookupDone>;
   mDone: TAtlasIssueLookupDone;
-  mDetails, mCached: TAtlasTrackerDetails;
+  mDetails: TAtlasTrackerDetails;
 begin
   FContext.ReleaseThreads(False);
   if not FContext.Started or not FLookups.TryGetValue(AId, mWaiting) then
@@ -207,15 +207,8 @@ begin
   mDetails := ADetails;
   if ASucceeded then
   begin
-    mDetails.Fetched := TAtlasIdeIssueContext.NowUtc;
     // Ohne Kommentare gefragt: die der Vorschau nicht verlieren.
-    if not mDetails.CommentsLoaded and FContext.Cache.Get(ATarget, mDetails.Key, TAtlasIdeIssueContext.NowUtc,
-      mCached) and mCached.CommentsLoaded then
-    begin
-      mDetails.CommentsLoaded := True;
-      mDetails.Comments := mCached.Comments;
-    end;
-    FContext.Cache.Put(ATarget, mDetails);
+    mDetails := FContext.Stored(ATarget, ADetails, True);
   end
   else if AError = TAtlasCiFetchError.NotFound then
   begin

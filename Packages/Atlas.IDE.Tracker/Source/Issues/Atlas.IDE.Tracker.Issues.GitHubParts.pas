@@ -15,14 +15,15 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubRights,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.History,
+  Atlas.IDE.Tracker.Issues.Contract.Reactions,
   Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
   /// <summary>Hält die Teile des Anbieters.</summary>
   TAtlasGitHubParts = class(TAtlasGitHubQueryParts, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
-    IAtlasTrackerRightsReader)
+    IAtlasTrackerReactions, IAtlasTrackerRightsReader)
   private
-    /// <summary>Teil für Feldleiste (#2434) und Verlauf (#2451).</summary>
+    /// <summary>Teil für Feldleiste (#2434), Verlauf (#2451), Stimmen und Reaktionen (#2457).</summary>
     FIssuePart: TAtlasGitHubIssuePart;
     /// <summary>Lesen der Rechte (#2437).</summary>
     FRights: TAtlasGitHubRightsPart;
@@ -31,21 +32,24 @@ type
     constructor Create;
     /// <summary>Gibt die Teile frei.</summary>
     destructor Destroy; override;
-    /// <summary>Feldleiste (#2434) und Verlauf (#2451).</summary>
+    /// <summary>Feldleiste (#2434), Verlauf (#2451), Stimmen und Reaktionen (#2457).</summary>
     property IssuePart: TAtlasGitHubIssuePart read FIssuePart
-      implements IAtlasTrackerIssueFields, IAtlasTrackerHistory;
+      implements IAtlasTrackerIssueFields, IAtlasTrackerHistory, IAtlasTrackerReactions;
     /// <summary>Rechte im Repository (#2437).</summary>
     property Rights: TAtlasGitHubRightsPart read FRights implements IAtlasTrackerRightsReader;
   end;
 
 implementation
 
+uses
+  Atlas.IDE.Tracker.Issues.GitHubParse;
+
 { TAtlasGitHubParts }
 
 constructor TAtlasGitHubParts.Create;
 begin
   inherited Create;
-  FIssuePart := TAtlasGitHubIssuePart.Create(Self);
+  FIssuePart := TAtlasGitHubIssuePart.Create(Self, TAtlasGitHubParse.UserOf);
   FRights := TAtlasGitHubRightsPart.Create(Self);
 end;
 

@@ -65,6 +65,10 @@ type
     /// <inheritdoc/>
     function SummaryAsComment(const ASummary: TAtlasIssueSummary; const AHeads: TAtlasIssueSummaryHeads): string;
     /// <inheritdoc/>
+    function ReactionSymbol(const AName: string): string;
+    /// <inheritdoc/>
+    function ReactionHint(const AReaction: TAtlasTrackerReaction): string;
+    /// <inheritdoc/>
     function Comment: IAtlasCommentRules;
   end;
 
@@ -77,6 +81,7 @@ uses
   Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.ChecklistTestChips,
   Atlas.IDE.Tracker.Issues.Links,
+  Atlas.IDE.Tracker.Issues.Reactions,
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.TextLinks,
   Atlas.IDE.Tracker.Issues.CommentEditor;
@@ -173,6 +178,16 @@ function TAtlasIssueViewRules.SummaryAsComment(const ASummary: TAtlasIssueSummar
   const AHeads: TAtlasIssueSummaryHeads): string;
 begin
   Result := TAtlasIssueSummaries.AsComment(ASummary, AHeads);
+end;
+
+function TAtlasIssueViewRules.ReactionSymbol(const AName: string): string;
+begin
+  Result := TAtlasReactions.Symbol(AName);
+end;
+
+function TAtlasIssueViewRules.ReactionHint(const AReaction: TAtlasTrackerReaction): string;
+begin
+  Result := TAtlasReactions.Hint(AReaction);
 end;
 
 function TAtlasIssueViewRules.Comment: IAtlasCommentRules;

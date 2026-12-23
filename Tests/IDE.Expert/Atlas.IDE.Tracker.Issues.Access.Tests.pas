@@ -52,6 +52,9 @@ type
     /// <summary>Abbrechen lässt den Eintrag stehen.</summary>
     [Test]
     procedure CancelledDialogKeepsEntry;
+    /// <summary>Issue-Tracker: Nur ein gespeichertes Token wird gemeldet, kein Abbruch und kein Entfernen.</summary>
+    [Test]
+    procedure SavedTrackerTokenIsReported;
     /// <summary>Zugang des Issue-Trackers aus dem Hintergrund: ohne Zugang oder ohne Token kein Transport.</summary>
     [Test]
     procedure TrackerTransportNeedsAccessAndToken;
@@ -450,6 +453,39 @@ begin
   mCase.Prompts.Accept := False;
   Assert.IsFalse(mCase.Access.EnterCredentials(mJob));
   Assert.AreEqual('bearer|https://api.github.com|abc', mCase.Login(mJob));
+end;
+
+procedure TAtlasCiAccessTests.SavedTrackerTokenIsReported;
+var
+  mCase: TAccessCase;
+  mParts: TAtlasAccessParts;
+  mAccess: IAtlasTrackerAccess;
+  mProvider: IAtlasTrackerProvider;
+  mTarget: TAtlasTrackerTarget;
+  mSaved: Integer;
+begin
+  mCase := TAccessCase.Create;
+  mSaved := 0;
+  mParts := Default(TAtlasAccessParts);
+  mParts.Credentials := mCase.Credentials;
+  mParts.TokenSaved :=
+    procedure
+    begin
+      Inc(mSaved);
+    end;
+  mAccess := TAtlasTrackerAccess.Create(nil, mParts);
+  mProvider := TAtlasGitHubTracker.Create;
+  mTarget := TAtlasTrackerTarget.Create('github', 'https://github.com', 'team/kasse', '');
+  mCase.Prompts.Token := 'neu';
+  Assert.IsTrue(mAccess.EnterToken(mProvider, mTarget));
+  Assert.AreEqual(1, mSaved, 'gespeichert');
+  mCase.Prompts.Accept := False;
+  Assert.IsFalse(mAccess.EnterToken(mProvider, mTarget));
+  Assert.AreEqual(1, mSaved, 'abgebrochen');
+  mCase.Prompts.Accept := True;
+  mCase.Prompts.Token := '';
+  Assert.IsTrue(mAccess.EnterToken(mProvider, mTarget));
+  Assert.AreEqual(1, mSaved, 'entfernt');
 end;
 
 procedure TAtlasCiAccessTests.TrackerTransportNeedsAccessAndToken;

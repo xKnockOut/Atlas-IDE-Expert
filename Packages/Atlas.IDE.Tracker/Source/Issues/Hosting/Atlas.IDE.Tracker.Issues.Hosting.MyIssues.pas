@@ -13,11 +13,16 @@
 /// „Atlas-Issue“ und Strg+Klick öffnet den Browser, #1264),
 /// Titel abgeschnitten, darunter Felder als Chips mit Rahmen (GitHub: Labels
 /// und der Pull Request mit CI-Ampel, Klick öffnet ihn; YouTrack: Zustand,
-/// Priorität, Sprint). Rechts „Beginnen“ über beide Zeilen. Über der Liste nur
+/// Priorität, Sprint); vorn in dieser Zeile der Zuständige als kleiner Kreis
+/// (#2455, nur mit issues.avatars und bekannter Person) und vor den Feldern die
+/// Stimmen „▲ 7“ (#2457), beides nennt auch der Hinweis der Zeile. Trifft ein
+/// Bild ein, wird nur neu gezeichnet (AvatarsChanged).
+/// Rechts „Beginnen“ über beide Zeilen. Über der Liste nur
 /// bei Bedarf eine Zeile zum Stand (wird abgefragt, Fehler, „Stand vom …“),
 /// darunter die Fußzeile bzw. der Hinweis nach „Beginnen“. Kontextmenü: Im
 /// Browser öffnen, Pull-Request im Browser, Beginnen, Nur merken, Tracker jetzt
-/// abfragen, Zugang hinterlegen, Aktuelles Issue beenden.
+/// abfragen, Nach Stimmen sortieren (#2457), Zugang hinterlegen, Aktuelles
+/// Issue beenden.
 /// Ohne Tracker (weder .atlas noch Zuordnung, #1261) ist die Fußzeile der Link
 /// „Kein Tracker für dieses Projekt – zuordnen …“ (AssignProject).
 /// Abfragen (#1262): rechts in der ersten Zeile die Klappliste „Mir zugewiesen
@@ -101,10 +106,13 @@ type
     procedure Clear(AIndex: Integer);
   end;
 
-  /// <summary>Höhen der Zeilen, aufsummiert: einmal je Stand der Ansicht und Auflösung gerechnet.</summary>
+  /// <summary>Höhen der Zeilen, aufsummiert: einmal je Stand der Ansicht, Auflösung und issues.avatars gerechnet.
+  /// </summary>
   TAtlasIssuesRowSums = record
     /// <summary>cScaleProbe in der Auflösung, für die Sums gilt; 0 = noch nicht gerechnet.</summary>
     Scale: Integer;
+    /// <summary>Bilder waren eingeschaltet (#2455): Ein Zuständiger allein bringt dann die Zeile mit Chips.</summary>
+    Avatars: Boolean;
     /// <summary>Höhe aller Zeilen vor der Zeile des Index; ein Eintrag mehr als Zeilen.</summary>
     Sums: TArray<Integer>;
   end;
@@ -144,8 +152,11 @@ type
     procedure PaintStart(ACanvas: TCanvas; AIndex: Integer; ARight: Integer);
     /// <summary>Kennung der Zeile AIndex grau in Festbreitenschrift zeichnen.</summary>
     procedure PaintKey(ACanvas: TCanvas; AIndex, ATop, ALimit: Integer);
-    /// <summary>Zweite Zeile: Felder als Chips, Tags in ihren Farben (#3803), dann Pull Request mit CI-Ampel.
-    /// </summary>
+    /// <summary>Zuständigen von AIssue (#2455) als Kreis vorn in die Zeile ALine zeichnen, wenn er bekannt ist und
+    /// der Platz reicht.</summary>
+    procedure PaintPerson(var ALine: TAtlasIssuesChipLine; const AIssue: TAtlasTrackerIssue);
+    /// <summary>Zweite Zeile: Zuständiger, Chips in der Reihenfolge von TAtlasTrackerIssuesText.Chips, Tags in ihren
+    /// Farben (#3803), dann Pull Request mit CI-Ampel.</summary>
     procedure PaintChips(ACanvas: TCanvas; AIndex: Integer; const ALine: TAtlasIssuesChipLine);
     /// <summary>Zeile AIndex zeichnen.</summary>
     procedure PaintRow(ACanvas: TCanvas; AIndex: Integer);
@@ -207,6 +218,7 @@ type
     FQueryItem: TMenuItem;
     FCredentialsItem: TMenuItem;
     FEndItem: TMenuItem;
+    FVotesItem: TMenuItem;
     /// <summary>Zeile und Issue, denen das Menü gilt.</summary>
     FTarget: TAtlasIssuesMenuTarget;
     /// <summary>Zeile AValue und ihr Issue merken.</summary>
@@ -217,8 +229,6 @@ type
     procedure SendMenuItem(const AAction: TAtlasIssuesItemAction);
     /// <summary>Beschriftung ACaption und Bedienbarkeit von AItem; mit dem Grund ALock (#2437) gesperrt.</summary>
     procedure LockItem(AItem: TMenuItem; const ACaption, ALock: string);
-    /// <summary>Issue der Zeile des Menüs in der Art AMode beginnen.</summary>
-    procedure StartFromMenu(AMode: TAtlasIssueStart);
     /// <summary>Menü öffnet sich: Zeile unter der Maus merken.</summary>
     procedure MenuPopup(Sender: TObject);
     /// <summary>Vorschau des Issues zeigen.</summary>
@@ -227,14 +237,14 @@ type
     procedure BrowseClick(Sender: TObject);
     /// <summary>Pull Request im Browser öffnen.</summary>
     procedure BrowsePullClick(Sender: TObject);
-    /// <summary>Mit eigenem Branch beginnen.</summary>
-    procedure StartBranchClick(Sender: TObject);
-    /// <summary>Beginnen und nur merken.</summary>
-    procedure StartRememberClick(Sender: TObject);
+    /// <summary>Issue der Zeile beginnen: mit eigenem Branch oder, über StartRememberItem, nur gemerkt.</summary>
+    procedure StartClick(Sender: TObject);
     /// <summary>Issue prüfen.</summary>
     procedure ReviewClick(Sender: TObject);
     /// <summary>Abfrage jetzt ausführen.</summary>
     procedure QueryClick(Sender: TObject);
+    /// <summary>Sortierung nach Stimmen (#2457) ein- bzw. ausschalten.</summary>
+    procedure VotesClick(Sender: TObject);
     /// <summary>Zugang eintragen.</summary>
     procedure CredentialsClick(Sender: TObject);
     /// <summary>Aktuelles Issue beenden.</summary>
@@ -258,6 +268,9 @@ type
     property ReviewItem: TMenuItem read FReviewItem;
     /// <summary>Eintrag Abfrage.</summary>
     property QueryItem: TMenuItem read FQueryItem;
+    /// <summary>„Nach Stimmen sortieren“ (#2457): bei gezeigten Stimmen, nicht bei „Alle zusammen“ (eigene Zeile
+    /// „Sortierung“).</summary>
+    property VotesItem: TMenuItem read FVotesItem;
     /// <summary>Eintrag Zugang.</summary>
     property CredentialsItem: TMenuItem read FCredentialsItem;
     /// <summary>Eintrag Beenden.</summary>
@@ -286,7 +299,7 @@ type
     function NarrowActions: TAtlasIssuesNarrowActions;
     /// <summary>Menü der Abfragen.</summary>
     function GetMenu: TPopupMenu;
-    /// <summary>Sortierung AOrder und Filter AFilter für „Alle zusammen“ an die Quelle geben.</summary>
+    /// <summary>Sortierung AOrder und Filter AFilter an die Quelle geben.</summary>
     procedure TogetherChanged(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
   public
     /// <summary>Wahl der Abfrage im Bereich AOwner.</summary>
@@ -348,6 +361,8 @@ type
     FMenus: TAtlasTrackerIssuesMenu;
     FQueries: TAtlasTrackerIssuesQueries;
     FHintKey: string;
+    /// <summary>Zuletzt gezeigte Höhe; ändert sie sich mit issues.avatars, meldet AvatarsChanged das.</summary>
+    FShownHeight: Integer;
     /// <summary>Quelle AValue setzen.</summary>
     procedure SetSource(const AValue: IAtlasIssuesSource);
     /// <summary>Bereich zeichnen.</summary>
@@ -362,6 +377,9 @@ type
     procedure ClickTag(const AHit: TAtlasIssuesHit);
     /// <summary>Klick in die Zeile eines wieder geöffneten Issues.</summary>
     procedure ClickReopened(const AHit: TAtlasIssuesHit);
+    /// <summary>Bild eingetroffen oder issues.avatars umgeschaltet (#2455): neu zeichnen und nur eine andere Höhe
+    /// melden.</summary>
+    procedure AvatarsChanged;
     /// <summary>AAction später im Hauptthread ausführen, nicht im eigenen Ereignis.</summary>
     class procedure Post(const AAction: TThreadProcedure); static;
   public
@@ -409,9 +427,9 @@ implementation
 uses
   System.UITypes,
   System.Math,
-  System.DateUtils,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.ControlLocks,
@@ -431,6 +449,28 @@ const
 function Inside(const ARects: TArray<TRect>; AIndex: Integer; const APoint: TPoint): Boolean;
 begin
   Result := (AIndex <= High(ARects)) and not ARects[AIndex].IsEmpty and ARects[AIndex].Contains(APoint);
+end;
+
+/// <summary>Steht der Zuständige von AIssue als Kreis in der Zeile? Nur mit issues.avatars und bekannter Person.
+/// </summary>
+function ShowsPerson(const AIssue: TAtlasTrackerIssue): Boolean;
+begin
+  Result := TAtlasAvatarPainter.Enabled and (AIssue.AssigneeUser.Login <> '');
+end;
+
+/// <summary>Farbe eines Chips der Art AKind auf AControl.</summary>
+function ChipColor(AControl: TControl; AKind: TAtlasIssuesChipKind): TColor;
+begin
+  case AKind of
+    TAtlasIssuesChipKind.Source:
+      Result := TAtlasUiTheme.SystemColor(AControl, clHotLight);
+    TAtlasIssuesChipKind.Reopened:
+      Result := TAtlasTrackerIssuesText.cYellowColor;
+    TAtlasIssuesChipKind.Active:
+      Result := TAtlasUiTheme.SystemColor(AControl, clHighlight);
+  else
+    Result := TAtlasUiTheme.SystemColor(AControl, clGrayText);
+  end;
 end;
 
 { TAtlasIssuesReopenRects }
@@ -580,43 +620,41 @@ begin
   end;
 end;
 
+procedure TAtlasTrackerIssuesPainter.PaintPerson(var ALine: TAtlasIssuesChipLine; const AIssue: TAtlasTrackerIssue);
+var
+  mSize: Integer;
+begin
+  mSize := Scaled(TAtlasTrackerIssuesView.cChipHeight);
+  if ShowsPerson(AIssue) and (ALine.Left + mSize <= ALine.Limit) then
+  begin
+    TAtlasAvatarPainter.Paint(ALine.Canvas, Rect(ALine.Left, ALine.Top, ALine.Left + mSize, ALine.Top + mSize),
+      AIssue.AssigneeUser, TAtlasUiTheme.WindowColors(FOwner));
+    ALine.Left := ALine.Left + mSize + Scaled(TAtlasTrackerIssuesView.cChipGap);
+  end;
+end;
+
 procedure TAtlasTrackerIssuesPainter.PaintChips(ACanvas: TCanvas; AIndex: Integer;
   const ALine: TAtlasIssuesChipLine);
 var
   mView: TAtlasIssuesView;
-  mOrigin: TAtlasIssuesOrigin;
   mItem: TAtlasTrackerIssue;
   mLine: TAtlasIssuesChipLine;
-  mField, mText: string;
+  mKind: TAtlasIssuesChip;
+  mText: string;
   mChip: TRect;
   mPull: Integer;
-  mReopen: TAtlasTrackerReopen;
 begin
-  // Zweite Zeile: Felder als Chips mit Rahmen, Tags in ihren Farben, dann der Pull Request mit CI-Ampel.
   mView := FOwner.View.ForRow(AIndex);
   mItem := mView.Items[AIndex];
   mLine := ALine;
   ACanvas.Font.Size := FOwner.Font.Size - 1;
   FPullRects[AIndex] := TRect.Empty;
-  // „Alle zusammen“ (#2645): zuerst die Quelle.
-  if mView.Together.OriginOf(AIndex, mOrigin) and (mOrigin.Mark <> '') then
+  PaintPerson(mLine, mItem);
+  for mKind in TAtlasTrackerIssuesText.Chips(mView, AIndex, FOwner.Fields(mItem)) do
   begin
-    PaintChip(mLine, mOrigin.Mark, TAtlasUiTheme.SystemColor(FOwner, clHotLight), False, mChip);
-  end;
-  // Wieder geöffnet (#2127): Marke vor den Feldern.
-  if mView.ReopenOf(mItem.Key, mReopen) then
-  begin
-    PaintChip(mLine, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesReopened),
-      TAtlasTrackerIssuesText.cYellowColor, True, mChip);
-  end;
-  if SameText(mItem.Key, mView.Active.Key) then
-  begin
-    PaintChip(mLine, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesActive),
-      TAtlasUiTheme.SystemColor(FOwner, clHighlight), True, mChip);
-  end;
-  for mField in FOwner.Fields(mItem) do
-  begin
-    PaintChip(mLine, mField, TAtlasUiTheme.SystemColor(FOwner, clGrayText), False, mChip);
+    // Gefüllt sind nur die Marken „wieder offen“ (#2127) und „aktuell“.
+    PaintChip(mLine, mKind.Text, ChipColor(FOwner, mKind.Kind),
+      mKind.Kind in [TAtlasIssuesChipKind.Reopened, TAtlasIssuesChipKind.Active], mChip);
   end;
   mText := TAtlasTrackerIssuesText.PullRequestText(mItem.PullRequest);
   mChip := Rect(mLine.Left, mLine.Top, mLine.Limit, mLine.Top + Scaled(TAtlasTrackerIssuesView.cChipHeight));
@@ -720,7 +758,7 @@ begin
   ACanvas.Font.Assign(FOwner.Font);
   ACanvas.Font.Size := FOwner.Font.Size - 1;
   ACanvas.Font.Color := TAtlasUiTheme.SystemColor(FOwner, clHotLight);
-  mText := TAtlasTrackerIssuesText.ReasonText(AReopen, TTimeZone.Local.ToUniversalTime(Now));
+  mText := TAtlasTrackerIssuesText.ReasonText(AReopen, TAtlasTrackerIssuesText.NowUtc);
   if ALeft < ALimit then
   begin
     FReopened.Reason[AIndex] := Rect(ALeft, ATop, Min(ALeft + ACanvas.TextWidth(mText), ALimit), ATop + mLine);
@@ -1009,9 +1047,11 @@ var
   mIndex, mCount: Integer;
 begin
   mCount := Length(FOwner.View.Items);
-  if (FSums.Scale <> Scaled(cScaleProbe)) or (Length(FSums.Sums) <> mCount + 1) then
+  if (FSums.Scale <> Scaled(cScaleProbe)) or (FSums.Avatars <> TAtlasAvatarPainter.Enabled) or
+    (Length(FSums.Sums) <> mCount + 1) then
   begin
     FSums.Scale := Scaled(cScaleProbe);
+    FSums.Avatars := TAtlasAvatarPainter.Enabled;
     FSums.Sums := nil;
     SetLength(FSums.Sums, mCount + 1);
     for mIndex := 0 to mCount - 1 do
@@ -1023,13 +1063,14 @@ begin
     FSums.Sums[EnsureRange(AIndex, 0, mCount)];
 end;
 
-/// <summary>Braucht AItem in der Ansicht AView von AOwner die zweite Zeile mit Chips? Ein wieder geöffnetes (#2127) hat
-/// sie immer.</summary>
+/// <summary>Braucht AItem in der Ansicht AView von AOwner die zweite Zeile mit Chips? Zuständiger (#2455) und Stimmen
+/// (#2457) brauchen sie auch ohne Felder, ein wieder geöffnetes (#2127) hat sie immer.</summary>
 function HasChips(AOwner: TAtlasTrackerIssuesView; const AView: TAtlasIssuesView;
   const AItem: TAtlasTrackerIssue): Boolean;
 begin
   // „Alle zusammen“ (#2645): jede Zeile nennt ihre Quelle.
-  Result := AView.Together.Active or (AItem.PullRequest.Number > 0) or SameText(AItem.Key, AView.Active.Key);
+  Result := AView.Together.Active or (AItem.PullRequest.Number > 0) or SameText(AItem.Key, AView.Active.Key) or
+    (AItem.Votes > 0) or ShowsPerson(AItem);
   if not Result then
   begin
     Result := (Length(AOwner.Fields(AItem)) > 0) or (Length(TAtlasIssuesTagChips.Shown(AView, AItem)) > 0);
@@ -1096,14 +1137,15 @@ begin
   FBrowsePullItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesBrowsePullRequest),
     BrowsePullClick);
   FStartBranchItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartBranch),
-    StartBranchClick);
+    StartClick);
   FStartRememberItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember),
-    StartRememberClick);
+    StartClick);
   FReviewItem := AddItem(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand), ReviewClick);
   mLine := TMenuItem.Create(AOwner);
   mLine.Caption := cMenuLine;
   FMenu.Items.Add(mLine);
   FQueryItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQueryNow), QueryClick);
+  FVotesItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesSortByVotes), VotesClick);
   FCredentialsItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.TrackerLoginCommand), CredentialsClick);
   FEndItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesEnd), EndClick);
 end;
@@ -1136,13 +1178,17 @@ begin
   end;
 end;
 
-procedure TAtlasTrackerIssuesMenu.StartFromMenu(AMode: TAtlasIssueStart);
+procedure TAtlasTrackerIssuesMenu.StartClick(Sender: TObject);
 var
   mMode: TAtlasIssueStart;
 begin
   if FOwner.CanStart and (FTarget.LocksIn(FOwner.View).Start = '') then
   begin
-    mMode := AMode;
+    mMode := TAtlasIssueStart.Branch;
+    if Sender = FStartRememberItem then
+    begin
+      mMode := TAtlasIssueStart.Remember;
+    end;
     SendMenuItem(
       procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
       begin
@@ -1184,6 +1230,8 @@ begin
   LockItem(FReviewItem, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand), mLocks.Review);
   FQueryItem.Visible := mConfigured;
   FQueryItem.Enabled := not mView.Querying;
+  FVotesItem.Visible := mConfigured and FOwner.View.OffersVotes and not FOwner.View.Together.Active;
+  FVotesItem.Checked := FOwner.View.Together.Order = TAtlasMergeOrder.Votes;
   FCredentialsItem.Visible := mConfigured and (FOwner.Source <> nil) and FOwner.Source.CanEnterCredentials;
   // „Beenden“ gilt dem Issue des gezeigten Projekts, auch bei „Alle zusammen“.
   FEndItem.Visible := FOwner.View.Active.Active;
@@ -1216,16 +1264,6 @@ begin
     end);
 end;
 
-procedure TAtlasTrackerIssuesMenu.StartBranchClick(Sender: TObject);
-begin
-  StartFromMenu(TAtlasIssueStart.Branch);
-end;
-
-procedure TAtlasTrackerIssuesMenu.StartRememberClick(Sender: TObject);
-begin
-  StartFromMenu(TAtlasIssueStart.Remember);
-end;
-
 procedure TAtlasTrackerIssuesMenu.ReviewClick(Sender: TObject);
 begin
   if FOwner.CanStart and (FTarget.LocksIn(FOwner.View).Review = '') then
@@ -1245,6 +1283,18 @@ begin
     begin
       ASource.QueryNow;
     end);
+end;
+
+procedure TAtlasTrackerIssuesMenu.VotesClick(Sender: TObject);
+var
+  mOrder: TAtlasMergeOrder;
+begin
+  mOrder := TAtlasMergeOrder.Votes;
+  if FOwner.View.Together.Order = TAtlasMergeOrder.Votes then
+  begin
+    mOrder := TAtlasMergeOrder.Updated;
+  end;
+  FOwner.Queries.TogetherChanged(mOrder, FOwner.View.Together.Filter);
 end;
 
 procedure TAtlasTrackerIssuesMenu.CredentialsClick(Sender: TObject);
@@ -1478,6 +1528,11 @@ begin
   FBox.OnMouseUp := BoxMouseUp;
   FMenus := TAtlasTrackerIssuesMenu.Create(Self);
   FBox.PopupMenu := FMenus.Menu;
+  TAtlasAvatarPainter.Listen(Self,
+    procedure
+    begin
+      AvatarsChanged;
+    end);
 end;
 
 destructor TAtlasTrackerIssuesView.Destroy;
@@ -1539,9 +1594,24 @@ begin
   FQueries.Update;
   FBox.Invalidate;
   inherited;
-  if mOldHeight <> BodyHeight then
+  FShownHeight := BodyHeight;
+  if mOldHeight <> FShownHeight then
   begin
     HeightChanged;
+  end;
+end;
+
+procedure TAtlasTrackerIssuesView.AvatarsChanged;
+begin
+  // Ohne Fenster holt UpdateContent alles nach.
+  if HasWindow then
+  begin
+    FBox.Invalidate;
+    if BodyHeight <> FShownHeight then
+    begin
+      FShownHeight := BodyHeight;
+      HeightChanged;
+    end;
   end;
 end;
 

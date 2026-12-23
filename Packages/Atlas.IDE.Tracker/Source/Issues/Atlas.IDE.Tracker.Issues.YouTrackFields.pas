@@ -20,7 +20,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Fields;
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.YouTrackApi;
 
 type
   /// <summary>Liest und schreibt die Felder eines Issues.</summary>
@@ -28,14 +29,14 @@ type
   public const
     /// <summary>Felder des Blatts.</summary>
     cSheetFields = 'idReadable,project(id,shortName,name),customFields(id,name,$type,' +
-      'value(id,name,login,fullName,presentation,minutes,text,color(id,background)),' +
+      'value(id,name,' + TAtlasYouTrackApi.cUserFields + ',presentation,minutes,text,color(id,background)),' +
       'projectCustomField(id,canBeEmpty,emptyFieldText,isPublic,field(name,fieldType(id))),' +
       'possibleEvents(id,presentation))';
     /// <summary>Felder der Sprints eines Issues.</summary>
     cIssueSprintFields = 'id,name,agile(id,name,sprintsSettings(disableSprints))';
     /// <summary>Felder einer Werteliste.</summary>
     cBundleFields = 'bundle(values(id,name,archived,ordinal,color(id,background)),' +
-      'aggregatedUsers(id,login,fullName,banned))';
+      'aggregatedUsers(id,' + TAtlasYouTrackApi.cUserFields + ',banned))';
     /// <summary>Felder der Boards mit ihren Sprints.</summary>
     cAgileFields = 'id,name,projects(id),sprintsSettings(disableSprints),sprints(id,name,archived)';
     /// <summary>Felder der Projekte.</summary>
@@ -98,7 +99,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackFieldsParse,
   Atlas.IDE.Tracker.Issues.YouTrackParse;
 
@@ -367,7 +367,7 @@ begin
   begin
     mSprints := '';
   end;
-  if not TAtlasYouTrackFieldsParse.Sheet(mIssue, mSprints, ASheet) then
+  if not TAtlasYouTrackFieldsParse.Sheet(mIssue, mSprints, ACall.Target.Server, ASheet) then
   begin
     Result := FailedWith(TAtlasCiFetchError.Invalid);
   end
@@ -377,8 +377,9 @@ begin
   end;
 end;
 
-/// <summary>Werte aus der Antwort AJson zu einem Feld der Art AKind; False bei ungültigem JSON.</summary>
-function ParseChoices(const AJson: string; AKind: TAtlasIssueFieldType;
+/// <summary>Werte aus der Antwort AJson des Servers AServer zu einem Feld der Art AKind; False bei ungültigem JSON.
+/// </summary>
+function ParseChoices(const AJson, AServer: string; AKind: TAtlasIssueFieldType;
   out AValues: TArray<TAtlasIssueFieldValue>): Boolean;
 begin
   case AKind of
@@ -387,7 +388,7 @@ begin
     TAtlasIssueFieldType.Group:
       Result := TAtlasYouTrackFieldsParse.Groups(AJson, AValues);
   else
-    Result := TAtlasYouTrackFieldsParse.Bundle(AJson, AValues);
+    Result := TAtlasYouTrackFieldsParse.Bundle(AJson, AServer, AValues);
   end;
 end;
 
@@ -448,7 +449,7 @@ begin
     Exit;
   end;
   Result := TAtlasYouTrackApi.Load(ACall, mUrl, mText);
-  if Result.Succeeded and not ParseChoices(mText, AField.Kind, AValues) then
+  if Result.Succeeded and not ParseChoices(mText, ACall.Target.Server, AField.Kind, AValues) then
   begin
     Result := FailedWith(TAtlasCiFetchError.Invalid);
   end;

@@ -242,6 +242,20 @@ type
     class function Fmt(AId: TAtlasMentionMessageId; const AArgs: array of const): string; static;
   end;
 
+  /// <summary>Texte zu Stimmen und Reaktionen (#2457): Personen im Tooltip (OnePerson bis AndMore), warum der Klick
+  /// ruht (Loading bis NoToken), abgelehnte Änderung (VoteFailed, ReactFailed).</summary>
+  TAtlasReactionMessageId = (OnePerson, People, AndLast, AndMore, Loading, NotLoaded, NoToken, VoteFailed,
+    ReactFailed);
+
+  /// <summary>Zugriff auf die Texte zu TAtlasReactionMessageId.</summary>
+  TAtlasReactionMessages = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasReactionMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasReactionMessageId; const AArgs: array of const): string; static;
+  end;
+
   /// <summary>Texte des Reiters „Verlauf“ (#2451): Bezeichnung je Änderung, Gründe des Schließens, Hinweise zum
   /// Laden (Cancelled bis NoFields).</summary>
   TAtlasIssueHistoryMessageId = (Field, Labels, Assignee, Milestone, Closed, Reopened, Link, MentionedIn, Attachment,
@@ -1522,6 +1536,39 @@ const
 class function TAtlasMentionMessages.Fmt(AId: TAtlasMentionMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cMentionMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cReactionMessages: array[TAtlasLanguage, TAtlasReactionMessageId] of string = (
+    ('%d Person',
+     '%d Personen',
+     '%s und %s',
+     '%s und %d weitere',
+     'Wird geladen …',
+     'Nicht geladen; „Aktualisieren“ lädt das Issue.',
+     'Für diesen Tracker ist kein Token hinterlegt.',
+     'Stimme nicht gespeichert. %s',
+     'Reaktion nicht gespeichert. %s'),
+    ('%d person',
+     '%d people',
+     '%s and %s',
+     '%s and %d more',
+     'Loading…',
+     'Not loaded; “Refresh” loads the issue.',
+     'No token is stored for this tracker.',
+     'Vote not saved. %s',
+     'Reaction not saved. %s'));
+
+{ TAtlasReactionMessages }
+
+class function TAtlasReactionMessages.Text(AId: TAtlasReactionMessageId): string;
+begin
+  Result := cReactionMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasReactionMessages.Fmt(AId: TAtlasReactionMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cReactionMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
 const

@@ -14,6 +14,7 @@
 ///   Base hält die Haken nur, solange BlameIssues läuft (Regel 3).
 /// - IssueMentions: offene Issues, die eine Unit nennen (#2139), mit Leiste und
 ///   Liste in Atlas.IDE.Tracker.Shell.Mentions; ihre Marken zeichnet IssueLinks.
+/// - Avatars: Bilder der Personen (#2455) in Atlas.IDE.Tracker.Shell.Avatars.
 /// - IssueCounts: Hinweis „N offene Issues erwähnen diese Unit“ an der unit-Zeile
 ///   (#2440) in Atlas.IDE.Tracker.Shell.IssueCounts.
 /// - TestResults: Kachel „Testergebnisse“ (#763) in
@@ -79,11 +80,11 @@ uses
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Tracker.Shell.HostAdapters,
-  Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Shell.Windows,
   Atlas.IDE.Tracker.Shell.CodeLinkHooks,
   Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Shell.Avatars,
   Atlas.IDE.Tracker.Shell.IssueCounts,
   Atlas.IDE.Tracker.Shell.TestResults,
   Atlas.IDE.Tracker.Shell.MyIssues;
@@ -182,6 +183,13 @@ end;
 procedure StartMentions;
 begin
   TAtlasTrackerShellMentions.Start(GScope);
+end;
+
+/// <summary>Bilder der Personen (#2455): issues.avatars prüft der Teil bei jeder Änderung der Einstellungen.
+/// </summary>
+procedure StartAvatars;
+begin
+  TAtlasTrackerShellAvatars.Start(TAtlasTrackerShellMyIssues.Trackers, TAtlasTrackerShellMyIssues.CacheFolder);
 end;
 
 { Befehle }
@@ -320,16 +328,18 @@ class procedure TAtlasTrackerParts.Install(const AScope: IAtlasModuleScope; cons
 begin
   GScope := AScope;
   TAtlasTrackerShellMyIssues.UseAccess(AAccess);
+  TAtlasTrackerShellAvatars.UseAccess(AAccess);
   GCiAccess := ACiAccess;
-  TAtlasTrackerViews.Use(TAtlasTrackerShellWindows.Windows(AScope));
+  TAtlasTrackerShellWindows.Install(AScope);
 end;
 
 class procedure TAtlasTrackerParts.Uninstall;
 begin
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TAtlasTrackerShellWindows.Uninstall;
   GScope := nil;
   GCiAccess := nil;
   TAtlasTrackerShellMyIssues.UseAccess(nil);
+  TAtlasTrackerShellAvatars.UseAccess(nil);
 end;
 
 class function TAtlasTrackerParts.Parts: TArray<IAtlasFeaturePart>;
@@ -338,6 +348,8 @@ begin
   Result := [
     TAtlasFeaturePart.AtLevel('MyIssues', TAtlasSafeLevel.Safe, MyIssuesStarted, StartMyIssues,
       TAtlasTrackerShellMyIssues.Stop),
+    TAtlasFeaturePart.When('Avatars', WithSession, TAtlasTrackerShellAvatars.Started, StartAvatars,
+      TAtlasTrackerShellAvatars.Stop),
     TAtlasFeaturePart.When('IssueLinks', WithSession, IssueLinksStarted, StartIssueLinks, StopIssueLinks),
     TAtlasFeaturePart.When('IssueMentions', WithSession, TAtlasTrackerShellMentions.Started, StartMentions,
       TAtlasTrackerShellMentions.Stop),
@@ -449,6 +461,8 @@ begin
   end;
   // Farben der Leiste „Offene Issues“ (#2139).
   TAtlasTrackerShellMentions.ApplySettings;
+  // issues.avatars und die eingetragenen Tracker (#2455).
+  TAtlasTrackerShellAvatars.ApplySettings;
   // welcomePage.tests, .maxFailures und .ci (#763).
   TAtlasTrackerShellTests.Refresh;
 end;

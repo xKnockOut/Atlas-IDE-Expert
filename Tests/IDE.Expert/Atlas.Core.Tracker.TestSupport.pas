@@ -22,6 +22,15 @@ type
       out AError: TAtlasCiFetchError): Boolean;
   end;
 
+  /// <summary>Transport ohne Verbindung: jede Leseanfrage endet als Netzfehler. Grundlage für Transporte, deren Tests
+  /// keinen Text lesen.</summary>
+  TNoReadTransport = class(TInterfacedObject, IAtlasCiTransport)
+  public
+    /// <inheritdoc/>
+    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
+      out AError: TAtlasCiFetchError): Boolean;
+  end;
+
   /// <summary>Transport mit einer festen Antwort; merkt die gefragten Adressen.</summary>
   TFixedTransport = class(TInterfacedObject, IAtlasCiTransport)
   private
@@ -238,6 +247,17 @@ begin
   AText := '';
   AError := TAtlasCiFetchError.None;
   Result := True;
+end;
+
+{ TNoReadTransport }
+
+function TNoReadTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  AStatus := 0;
+  AText := '';
+  AError := TAtlasCiFetchError.Network;
+  Result := False;
 end;
 
 { TFixedTransport }

@@ -1,0 +1,478 @@
+﻿/// <summary>Tests zur Steuerung des Fensters „Atlas-Issue“ (Atlas.IDE.Tracker.Issues.IssuePreview): Stimmen und
+/// Reaktionen (#2457) vom Öffnen des Issues bis zum Neuladen nach einem Klick.</summary>
+/// <remarks>Fenster, Rechte und Antworten des Trackers sind Ersatz im Speicher; Laden, Zwischenspeicher, Sperren und
+/// Schreiben laufen wie in der IDE im Hintergrund. Was jeder Klick im Einzelnen darf, steht in den Tests zu
+/// IssueReactions.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssuePreview.Tests;
+
+interface
+
+uses
+  System.SysUtils,
+  DUnitX.TestFramework,
+  Atlas.Core.Tracker.TestSupport,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.IssuePreview,
+  Atlas.IDE.Tracker.Issues.IssueReactions.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+
+type
+  /// <summary>Stimmen und Reaktionen am geöffneten Fenster.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIssuePreviewReactionsTests = class
+  private
+    /// <summary>Einstellungen vor dem Test.</summary>
+    FSettings: TAtlasSettingsSource;
+    /// <summary>Sprache vor dem Test.</summary>
+    FLanguage: TAtlasLanguage;
+    /// <summary>Nimmt Stimmen und Reaktionen an und schreibt sie mit.</summary>
+    FReactions: TFakeReactionsTracker;
+    /// <summary>Teilansicht der Stimmen und Reaktionen.</summary>
+    FReactionsView: TFakeReactionsView;
+    /// <summary>Fehlende Rechte.</summary>
+    FRights: TAskedRights;
+    /// <summary>Inhalt des Fensters.</summary>
+    FView: IAtlasIssueView;
+    /// <summary>Prüfling.</summary>
+    FPreview: TAtlasIdeIssuePreview;
+    /// <summary>Hält Anbieter, Teilansichten, Rechte und Prüfling.</summary>
+    FKeep: TArray<IInterface>;
+    /// <summary>Es gibt ein Token.</summary>
+    FWithToken: Boolean;
+    /// <summary>Der Tracker antwortet auf die Frage nach dem Issue.</summary>
+    FOnline: Boolean;
+    /// <summary>Wie oft das Issue gelesen wurde.</summary>
+    FReads: Integer;
+    /// <summary>Issue ATL-12 von anna mit 6 Stimmen; False ohne Verbindung.</summary>
+    function Answer(out ADetails: TAtlasTrackerDetails): Boolean;
+    /// <summary>Zugang mit dem Token, nil ohne.</summary>
+    function Transport: IAtlasCiTransport;
+    /// <summary>Fenster mit den Teilansichten öffnen.</summary>
+    procedure OpenWindow;
+    /// <summary>Prüfling anlegen und anmelden.</summary>
+    procedure StartPreview;
+    /// <summary>Nachrichten zustellen, bis AReached gilt.</summary>
+    procedure WaitFor(const AReached: TFunc<Boolean>; const AWhat: string);
+    /// <summary>ATL-12 öffnen und warten, bis die Stimme frei ist.</summary>
+    procedure ShowLoaded;
+  public
+    /// <summary>Offenes Fenster, Tracker erreichbar, Token vorhanden, alle Rechte.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Hält den Prüfling an und stellt Einstellungen, Sprache und Fenster wieder her.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Gelesen sind Stimme und Reaktion frei, vorher nicht.</summary>
+    [Test]
+    procedure ReadIssueIsFree;
+    /// <summary>Ein Klick geht an den Tracker, danach liest die Vorschau das Issue neu.</summary>
+    [Test]
+    procedure ClickWritesAndReadsAgain;
+    /// <summary>Ohne das Recht zum Kommentieren ist nur das Reagieren gesperrt, mit dem Autor in der Frage; gelesene
+    /// Rechte geben es frei.</summary>
+    [Test]
+    procedure CommentRightLocksReacting;
+    /// <summary>Ohne Token gesperrt; ein eingetragenes wirkt am offenen Fenster, sobald die Dienste es melden.</summary>
+    [Test]
+    procedure MissingTokenLocks;
+    /// <summary>Ohne Verbindung nennt die Sperre den Grund des Ladens.</summary>
+    [Test]
+    procedure FailedReadLocksWithTheReason;
+  end;
+
+implementation
+
+uses
+  System.Classes,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Tests.FixedSettings,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.Reactions,
+  Atlas.IDE.Tracker.Issues.Contract.ReactionsView,
+  Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Views;
+
+type
+  /// <summary>Antwort auf die Frage nach einem Issue; False ohne Verbindung.</summary>
+  TIssueAnswer = reference to function(out ADetails: TAtlasTrackerDetails): Boolean;
+
+  /// <summary>YouTrack mit einem festen Issue; Stimmen und Reaktionen gehen an einen Ersatz.</summary>
+  TOneIssueTracker = class(TAtlasYouTrackTracker, IAtlasTrackerProvider, IAtlasTrackerReactions)
+  private
+    /// <summary>Liefert das Issue.</summary>
+    FAnswer: TIssueAnswer;
+    /// <summary>Nimmt Stimmen und Reaktionen an.</summary>
+    FWriter: IAtlasTrackerReactions;
+  public
+    /// <summary>AAnswer liefert das Issue, AWriter schreibt.</summary>
+    constructor Create(const AAnswer: TIssueAnswer; const AWriter: IAtlasTrackerReactions);
+    /// <summary>Das feste Issue statt einer Abfrage.</summary>
+    function Details(const ACall: TAtlasTrackerCall; const AKey: string; AComments: Boolean;
+      out ADetails: TAtlasTrackerDetails; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function ReactionNames: TArray<string>;
+    /// <inheritdoc/>
+    function Vote(const ACall: TAtlasTrackerCall; const AKey: string; AOn: Boolean): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function React(const ACall: TAtlasTrackerCall; const AKey: string; const AComment: TAtlasTrackerComment;
+      const AReaction: TAtlasTrackerReaction; AOn: Boolean): TAtlasTrackerWriteResult;
+  end;
+
+  /// <summary>Reiter „Entwicklung“, der nichts zeigt.</summary>
+  TNoDevelopmentView = class(TInterfacedObject, IAtlasIssueDevelopmentView)
+  private
+    /// <summary>Ereignisse der Steuerung.</summary>
+    FEvents: TAtlasIssueDevelopmentEvents;
+  public
+    /// <inheritdoc/>
+    procedure ShowLoading;
+    /// <inheritdoc/>
+    procedure ShowNote(const AText: string);
+    /// <inheritdoc/>
+    procedure ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment; const ATrackerNote, AVcsNote: string);
+    /// <inheritdoc/>
+    procedure ShowDiff(const ATitle: string; const ALines: TArray<string>);
+    /// <inheritdoc/>
+    function GetDevelopment: TAtlasIssueDevelopment;
+    /// <inheritdoc/>
+    function GetHasDevelopment: Boolean;
+    /// <inheritdoc/>
+    function GetEvents: TAtlasIssueDevelopmentEvents;
+    /// <inheritdoc/>
+    procedure SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
+  end;
+
+  /// <summary>Checkliste, die nichts zeigt.</summary>
+  TNoChecklistView = class(TInterfacedObject, IAtlasIssueChecklistView)
+  public
+    /// <inheritdoc/>
+    procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
+    /// <inheritdoc/>
+    procedure Reveal;
+  end;
+
+  /// <summary>Offenes Fenster, das seinen Inhalt gleich bei der Anmeldung anbindet.</summary>
+  TWiredIssueWindow = class(TFakeIssueWindow, IAtlasIssueWindow)
+  private
+    /// <summary>Bindet den Inhalt an.</summary>
+    FOnView: TProc<IAtlasIssueView>;
+  public
+    /// <summary>Merkt sich AOnView.</summary>
+    procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
+    /// <summary>Löst die Steuerung.</summary>
+    procedure Release;
+    /// <summary>Zeigt den Inhalt; beim ersten Mal bindet ihn die Steuerung an.</summary>
+    function Show: IAtlasIssueView;
+  end;
+
+{ TOneIssueTracker }
+
+constructor TOneIssueTracker.Create(const AAnswer: TIssueAnswer; const AWriter: IAtlasTrackerReactions);
+begin
+  inherited Create;
+  FAnswer := AAnswer;
+  FWriter := AWriter;
+end;
+
+function TOneIssueTracker.Details(const ACall: TAtlasTrackerCall; const AKey: string; AComments: Boolean;
+  out ADetails: TAtlasTrackerDetails; out AError: TAtlasCiFetchError): Boolean;
+begin
+  AError := TAtlasCiFetchError.Network;
+  Result := FAnswer(ADetails);
+end;
+
+function TOneIssueTracker.ReactionNames: TArray<string>;
+begin
+  Result := FWriter.ReactionNames;
+end;
+
+function TOneIssueTracker.Vote(const ACall: TAtlasTrackerCall; const AKey: string;
+  AOn: Boolean): TAtlasTrackerWriteResult;
+begin
+  Result := FWriter.Vote(ACall, AKey, AOn);
+end;
+
+function TOneIssueTracker.React(const ACall: TAtlasTrackerCall; const AKey: string;
+  const AComment: TAtlasTrackerComment; const AReaction: TAtlasTrackerReaction; AOn: Boolean): TAtlasTrackerWriteResult;
+begin
+  Result := FWriter.React(ACall, AKey, AComment, AReaction, AOn);
+end;
+
+{ TNoDevelopmentView }
+
+procedure TNoDevelopmentView.ShowLoading;
+begin
+  // zeigt nichts
+end;
+
+procedure TNoDevelopmentView.ShowNote(const AText: string);
+begin
+  // zeigt nichts
+end;
+
+procedure TNoDevelopmentView.ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment; const ATrackerNote,
+  AVcsNote: string);
+begin
+  // zeigt nichts
+end;
+
+procedure TNoDevelopmentView.ShowDiff(const ATitle: string; const ALines: TArray<string>);
+begin
+  // zeigt nichts
+end;
+
+function TNoDevelopmentView.GetDevelopment: TAtlasIssueDevelopment;
+begin
+  Result := Default(TAtlasIssueDevelopment);
+end;
+
+function TNoDevelopmentView.GetHasDevelopment: Boolean;
+begin
+  Result := False;
+end;
+
+function TNoDevelopmentView.GetEvents: TAtlasIssueDevelopmentEvents;
+begin
+  Result := FEvents;
+end;
+
+procedure TNoDevelopmentView.SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
+begin
+  FEvents := AEvents;
+end;
+
+{ TNoChecklistView }
+
+procedure TNoChecklistView.ShowTests(const AShown: TAtlasChecklistTestsShown);
+begin
+  // zeigt nichts
+end;
+
+procedure TNoChecklistView.Reveal;
+begin
+  // zeigt nichts
+end;
+
+{ TWiredIssueWindow }
+
+procedure TWiredIssueWindow.Prepare(const AOnView: TProc<IAtlasIssueView>);
+begin
+  FOnView := AOnView;
+end;
+
+procedure TWiredIssueWindow.Release;
+begin
+  FOnView := nil;
+end;
+
+function TWiredIssueWindow.Show: IAtlasIssueView;
+var
+  mWire: TProc<IAtlasIssueView>;
+begin
+  Result := inherited Show;
+  mWire := FOnView;
+  FOnView := nil;
+  if Assigned(mWire) then
+  begin
+    mWire(Result);
+  end;
+end;
+
+{ TAtlasIssuePreviewReactionsTests }
+
+function TAtlasIssuePreviewReactionsTests.Answer(out ADetails: TAtlasTrackerDetails): Boolean;
+begin
+  ADetails := TAtlasTrackerDetails.Empty;
+  ADetails.Key := 'ATL-12';
+  ADetails.Author := 'anna';
+  ADetails.Votes.Known := True;
+  ADetails.Votes.Count := 6;
+  ADetails.CommentsLoaded := True;
+  Result := FOnline;
+  Inc(FReads);
+end;
+
+function TAtlasIssuePreviewReactionsTests.Transport: IAtlasCiTransport;
+begin
+  Result := nil;
+  if FWithToken then
+  begin
+    Result := TNotFoundTransport.Create;
+  end;
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.OpenWindow;
+var
+  mView: TFakeIssueView;
+  mParts: TAtlasIssueViewParts;
+  mWindows: TAtlasTrackerWindows;
+begin
+  FReactionsView := TFakeReactionsView.Create;
+  mParts := Default(TAtlasIssueViewParts);
+  mParts.Reactions := FReactionsView;
+  mParts.Checklist := TNoChecklistView.Create;
+  mParts.Development := TNoDevelopmentView.Create;
+  mView := TFakeIssueView.Create;
+  FView := mView;
+  mView.UseParts(mParts);
+  mWindows := Default(TAtlasTrackerWindows);
+  mWindows.Issue := TWiredIssueWindow.Create(FView);
+  TAtlasTrackerViews.Use(mWindows);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.StartPreview;
+var
+  mHooks: TAtlasIssuePreviewHooks;
+  mProvider: IAtlasTrackerProvider;
+begin
+  mProvider := TOneIssueTracker.Create(Answer, FReactions);
+  mHooks := Default(TAtlasIssuePreviewHooks);
+  mHooks.Provider :=
+    function(const AName: string): IAtlasTrackerProvider
+    begin
+      Result := mProvider;
+    end;
+  mHooks.Transport :=
+    function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
+    begin
+      Result := Transport;
+    end;
+  mHooks.Rights := FRights;
+  FPreview := TAtlasIdeIssuePreview.Create(mHooks, '');
+  FKeep := FKeep + [IInterface(FPreview)];
+  FPreview.Start;
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.Setup;
+begin
+  FSettings := TAtlasSettings.Source;
+  FLanguage := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
+  FWithToken := True;
+  FOnline := True;
+  FReads := 0;
+  FReactions := TFakeReactionsTracker.Create;
+  FRights := TAskedRights.Create([]);
+  FKeep := [IInterface(FReactions), IInterface(FRights)];
+  OpenWindow;
+  StartPreview;
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.TearDown;
+begin
+  if FPreview <> nil then
+  begin
+    FPreview.Stop;
+  end;
+  CheckSynchronize;
+  FPreview := nil;
+  FView := nil;
+  FReactionsView := nil;
+  FReactions := nil;
+  FRights := nil;
+  FKeep := nil;
+  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TAtlasSettings.Use(FSettings);
+  FSettings := Default(TAtlasSettingsSource);
+  TAtlasStrings.Language := FLanguage;
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.WaitFor(const AReached: TFunc<Boolean>; const AWhat: string);
+const
+  cTimeoutMs = 10000;
+  cStepMs = 10;
+var
+  mDeadline: TAtlasDeadline;
+begin
+  mDeadline := TAtlasDeadline.After(cTimeoutMs);
+  while not AReached() and not mDeadline.Reached do
+  begin
+    CheckSynchronize(cStepMs);
+  end;
+  Assert.IsTrue(AReached(), AWhat);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.ShowLoaded;
+begin
+  FPreview.Show(YouTrackTarget, 'ATL-12');
+  WaitFor(
+    function: Boolean
+    begin
+      Result := FReactionsView.Rules.Shown and (FReactionsView.Rules.VoteLock = '');
+    end, 'Issue gelesen');
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.ReadIssueIsFree;
+begin
+  FPreview.Show(YouTrackTarget, 'ATL-12');
+  Assert.AreEqual('Wird geladen …', FReactionsView.Rules.VoteLock, 'noch nicht gelesen');
+  ShowLoaded;
+  Assert.AreEqual('', FReactionsView.Rules.ReactLock);
+  Assert.AreEqual(6, FView.State.Details.Votes.Count);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.ClickWritesAndReadsAgain;
+var
+  mEvents: TAtlasIssueReactionsEvents;
+begin
+  ShowLoaded;
+  mEvents := FReactionsView.GetEvents;
+  mEvents.Vote(True);
+  Assert.AreEqual('7*|', FReactionsView.Shown, 'zählt sofort');
+  WaitFor(
+    function: Boolean
+    begin
+      Result := FReads = 2;
+    end, 'neu gelesen');
+  Assert.AreEqual('stimmen ATL-12|', FReactions.Calls);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.CommentRightLocksReacting;
+begin
+  FRights.Denied := [TAtlasTrackerRight.Comment];
+  ShowLoaded;
+  Assert.AreEqual('Comment ATL-12 anna', FReactionsView.Rules.ReactLock);
+  FRights.Denied := [];
+  FPreview.UpdateWrite;
+  Assert.AreEqual('', FReactionsView.Rules.ReactLock, 'Rechte gelesen');
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.MissingTokenLocks;
+begin
+  ShowLoaded;
+  FWithToken := False;
+  FPreview.UpdateWrite;
+  Assert.AreEqual(TAtlasReactionMessages.Text(TAtlasReactionMessageId.NoToken), FReactionsView.Rules.VoteLock);
+  FWithToken := True;
+  FPreview.UpdateWrite;
+  Assert.AreEqual('', FReactionsView.Rules.VoteLock);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.FailedReadLocksWithTheReason;
+begin
+  FOnline := False;
+  FPreview.Show(YouTrackTarget, 'ATL-12');
+  WaitFor(
+    function: Boolean
+    begin
+      Result := FReactionsView.Rules.VoteLock =
+        TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Network, 'ATL-12');
+    end, 'Grund des Ladens');
+  Assert.IsFalse(FView.State.HasDetails);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasIssuePreviewReactionsTests);
+
+end.
