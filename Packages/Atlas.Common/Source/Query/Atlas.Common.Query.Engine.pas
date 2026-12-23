@@ -1009,8 +1009,7 @@ var
   mUsage: TQueryUsage;
   mElement: TQueryElement;
 begin
-  AUnit.LoadTokens(FSource);
-  for mUsage in TQueryUsages.Find(TCodeQueryEngine.ShortName(FUsageSymbol), AUnit.Tokens, AUnit.Data.Symbols) do
+  for mUsage in AUnit.UsagesOf(FSource, TCodeQueryEngine.ShortName(FUsageSymbol)) do
   begin
     mElement := NewElement(AUnit, -1);
     mElement.IsUsage := True;

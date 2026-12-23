@@ -27,6 +27,9 @@ type
     procedure InheritExampleShowsOverrides;
     [Test]
     procedure ExampleHasAtMostEightLines;
+    /// <summary>Die Suche in einer Unit hält deren Token nicht fest und findet auch anders geschriebene Namen.</summary>
+    [Test]
+    procedure SearchKeepsNoTokens;
     [Test]
     procedure QueryListsUsagesWithColumns;
     [Test]
@@ -470,6 +473,34 @@ begin
   Assert.AreEqual(TQueryUsages.cMaxExampleLines,
     Integer(Length(mUsages[0].Example.Split([sLineBreak]))), mUsages[0].Example);
   Assert.StartsWith('Rechne(' + sLineBreak + '  1,', mUsages[0].Example);
+end;
+
+procedure TQueryUsagesTests.SearchKeepsNoTokens;
+const
+  cText = 'program P;'#13#10'begin'#13#10'  LOS;'#13#10'  &Los;'#13#10'  // Fehlt'#13#10'end.';
+var
+  mUnit: TQueryUnit;
+  mSource: TQuerySource;
+begin
+  mSource := Default(TQuerySource);
+  mSource.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := cText;
+      Result := True;
+    end;
+  mUnit := TQueryUnit.Create(TIndexExtractor.ExtractText(cText, 'C:\P\P.dpr', nil), 'P.dpr');
+  try
+    Assert.AreEqual('3 call,4 call', Summary(mUnit.UsagesOf(mSource, 'Los')));
+    Assert.AreEqual(0, Integer(Length(mUnit.Tokens)));
+    Assert.IsFalse(mUnit.HasTokens, 'die nächste Anfrage liest neu');
+    // Nur im Kommentar bzw. gar nicht.
+    Assert.AreEqual('', Summary(mUnit.UsagesOf(mSource, 'Fehlt')));
+    Assert.AreEqual('', Summary(mUnit.UsagesOf(mSource, 'GibtEsNicht')));
+    Assert.IsFalse(mUnit.HasTokens);
+  finally
+    mUnit.Free;
+  end;
 end;
 
 procedure TQueryUsagesTests.QueryListsUsagesWithColumns;
