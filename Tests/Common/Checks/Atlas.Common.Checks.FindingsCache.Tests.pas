@@ -15,6 +15,9 @@ type
   private
     FFolder: string;
     function CacheFile: string;
+    /// <summary>Speichert einen Befund mit Korrektur, ersetzt im Text der Datei AOld durch ANew und lädt sie;
+    /// Ergebnis: Load. ACount: Zahl der Einträge danach.</summary>
+    function LoadsAfterEdit(const AOld, ANew: string; out ACount: Integer): Boolean;
   public
     [Setup]
     procedure Setup;
@@ -39,6 +42,10 @@ type
     procedure OtherRunKeyDiscardsAll;
     [Test]
     procedure DamagedFileGivesEmptyCache;
+    /// <summary>Ein Verweis außerhalb der Texttabelle, dahinter oder negativ, verwirft den ganzen Cache, statt mit
+    /// einer Ausnahme zu enden.</summary>
+    [Test]
+    procedure BrokenTextReferenceGivesEmptyCache;
     [Test]
     procedure MissingFileGivesEmptyCache;
     [Test]
@@ -244,6 +251,55 @@ begin
   finally
     mCache.Free;
   end;
+end;
+
+function TFindingsCacheTests.LoadsAfterEdit(const AOld, ANew: string; out ACount: Integer): Boolean;
+var
+  mCache: TFindingsCache;
+  mFinding: TRuleFinding;
+  mFix: TRuleFix;
+  mOther: TRuleFileEdits;
+  mText: string;
+begin
+  mOther := Default(TRuleFileEdits);
+  mOther.FileName := 'P.dproj';
+  mOther.BaseText := 'Projekt';
+  mFix := TRuleFix.Create('Kommentar', nil);
+  mFix.OtherFiles := [mOther];
+  mFinding := Finding('project-form-comment', 1);
+  mFinding.Fixes := [mFix];
+  mCache := TFindingsCache.Create('lauf');
+  try
+    mCache.Put('U.pas', Entry([mFinding]));
+    Assert.IsTrue(mCache.Save(CacheFile));
+  finally
+    mCache.Free;
+  end;
+  mText := TFile.ReadAllText(CacheFile, TEncoding.UTF8);
+  Assert.Contains(mText, AOld);
+  TFile.WriteAllText(CacheFile, mText.Replace(AOld, ANew), TEncoding.UTF8);
+  mCache := TFindingsCache.Create('lauf');
+  try
+    Result := mCache.Load(CacheFile);
+    ACount := mCache.Count;
+  finally
+    mCache.Free;
+  end;
+end;
+
+procedure TFindingsCacheTests.BrokenTextReferenceGivesEmptyCache;
+const
+  cTable = '"texts":["","Projekt"]';
+  cReference = '"baseRef":1';
+var
+  mCount: Integer;
+begin
+  Assert.IsTrue(LoadsAfterEdit(cTable, cTable, mCount), 'unverändert lesbar');
+  Assert.AreEqual(1, mCount);
+  Assert.IsFalse(LoadsAfterEdit(cTable, '"texts":[""]', mCount), 'hinter der Tabelle');
+  Assert.AreEqual(0, mCount);
+  Assert.IsFalse(LoadsAfterEdit(cReference, '"baseRef":-1', mCount), 'negativ');
+  Assert.AreEqual(0, mCount);
 end;
 
 procedure TFindingsCacheTests.MissingFileGivesEmptyCache;

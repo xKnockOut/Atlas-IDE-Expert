@@ -8,8 +8,10 @@
 ///     {"name": "eigen", "folder": "../Eigen"}]}
 /// Je Projekt genau eines von "folder" (relativ zur Liste) und "repo" ("besitzer/name", nur github.com). "dproj"
 /// ist eine Projektdatei relativ zum Projekt; "generate" oder ohne Angabe prüft der Lauf den ganzen Ordner wie
-/// --check mit einem Ordner (Suchpfade aus den Ordnern selbst, keine erzeugte .dproj-Datei). "memoryMb" ist der
-/// geschätzte Speicher des Prüflaufs, "memoryBudgetMb" die Obergrenze aller gleichzeitigen Läufe.
+/// --check mit einem Ordner. Der Symbolindex entsteht dabei nur aus einem Projekt direkt in diesem Ordner, erzeugt
+/// wird keines: Liegen die Projektdateien tiefer, melden Regeln, die den Index brauchen, nichts (AWithoutIndex bei
+/// FindingsOf, im Bericht "ohne Symbolindex"); dann hilft "dproj" mit der Projektdatei. "memoryMb" ist der geschätzte
+/// Speicher des Prüflaufs, "memoryBudgetMb" die Obergrenze aller gleichzeitigen Läufe.
 ///
 /// FindingsOf liest die JSON-Ausgabe von --check und behält je Befund nur Projekt, Datei (relativ zum Projekt, "/"),
 /// Zeile (ab 1) und Regel: Die Ablage eines Korpuslaufs enthält keine Quelltexte und keine Meldungstexte fremder
@@ -74,9 +76,10 @@ type
     class function CheckTarget(const AProject: TCorpusProject; const ARoot: string): string; static;
     /// <summary>Befunde aus der JSON-Ausgabe von --check. Ihre Pfade gelten ab ACheckFolder (Ordner der
     /// Projektdatei oder ARoot) und werden relativ zum Projektordner ARoot, außerhalb davon mit "../". AUnits:
-    /// geprüfte Dateien. Ohne lesbare Ausgabe nil, AError dann der Anfang der Ausgabe.</summary>
+    /// geprüfte Dateien; AWithoutIndex: Die Prüfung fand kein Projekt für den Symbolindex. Ohne lesbare Ausgabe nil,
+    /// AError dann der Anfang der Ausgabe.</summary>
     class function FindingsOf(const AProject, ARoot, ACheckFolder, ACheckJson: string; out AUnits: Integer;
-      out AError: string): TArray<TCorpusFinding>; static;
+      out AWithoutIndex: Boolean; out AError: string): TArray<TCorpusFinding>; static;
   end;
 
 implementation
@@ -311,7 +314,7 @@ begin
 end;
 
 class function TCorpus.FindingsOf(const AProject, ARoot, ACheckFolder, ACheckJson: string; out AUnits: Integer;
-  out AError: string): TArray<TCorpusFinding>;
+  out AWithoutIndex: Boolean; out AError: string): TArray<TCorpusFinding>;
 var
   mRoot: TJSONObject;
   mFile: TJSONObject;
@@ -321,6 +324,7 @@ begin
   AError := '';
   mRoot := TJsonRead.ParseObject(ACheckJson);
   try
+    AWithoutIndex := TJsonRead.IntOr(mRoot, 'indexUnits', -1) = 0;
     if TJsonRead.Items(mRoot, 'files') = nil then
     begin
       AError := cTexts[TCorpusText.Unreadable].Fmt([Copy(Trim(ACheckJson), 1, 200)]);

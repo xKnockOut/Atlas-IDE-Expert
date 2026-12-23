@@ -145,6 +145,9 @@ type
     /// </summary>
     [Test]
     procedure IndexKnowsTypesOfOtherUnits;
+    /// <summary>JSON nennt die Units im Symbolindex: 0 ohne Projekt im Ordner, mit --no-index fehlt das Feld.</summary>
+    [Test]
+    procedure JsonNamesIndexUnits;
     /// <summary>#2993: --index-coverage schreibt nach der Prüfung die fehlenden Units aus uses mit Grund in die Datei;
     /// Treffer und Exit-Code bleiben dieselben, auch mit --no-index (dann ohne Bericht).</summary>
     [Test]
@@ -934,9 +937,19 @@ begin
   Assert.AreEqual(0, Run(['--check', Path('Idx/Lauf.dproj'), '--format', 'json', '--fail-on', 'never',
     '--units', 'Suche']));
   Assert.IsTrue(Pos('"legacy-stack-queue"', OutputText) > 0, OutputText);
+  Assert.IsTrue(Pos('"indexUnits":', OutputText) > 0, OutputText);
+  Assert.IsFalse(Pos('"indexUnits":0', OutputText) > 0, OutputText);
   Assert.AreEqual(0, Run(['--check', Path('Idx/Lauf.dproj'), '--format', 'json', '--fail-on', 'never',
     '--units', 'Suche', '--no-index']));
   Assert.IsFalse(Pos('"legacy-stack-queue"', OutputText) > 0, OutputText);
+end;
+
+procedure TShellLinterTests.JsonNamesIndexUnits;
+begin
+  Run(['--check', Path('Src'), '--format', 'json']);
+  Assert.IsTrue(Pos('"indexUnits":0}', OutputText) > 0, OutputText);
+  Run(['--check', Path('Src'), '--format', 'json', '--no-index']);
+  Assert.IsFalse(Pos('indexUnits', OutputText) > 0, OutputText);
 end;
 
 procedure TShellLinterTests.IndexCoverageReportsMissingUnitsAfterCheck;

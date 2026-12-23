@@ -67,6 +67,8 @@ type
   TFakeCatalog = class(TInterfacedObject, IUnitFileCatalog)
   private
     FRelease: TEvent;
+    /// <summary>Gesetzt, sobald ein Lesen läuft.</summary>
+    FReading: TEvent;
     FReady: Boolean;
     FFails: Boolean;
   public
@@ -74,6 +76,9 @@ type
     Cancelled: Boolean;
     /// <summary>ARelease gibt das Lesen frei; AFails wirft stattdessen.</summary>
     constructor Create(ARelease: TEvent; AFails: Boolean);
+    destructor Destroy; override;
+    /// <summary>Wartet, bis ein Lesen läuft; False, wenn in fünf Sekunden keins beginnt.</summary>
+    function WaitForRead: Boolean;
     /// <inheritdoc/>
     function TryUnitFiles(out AFiles: TArray<TUnitFileEntry>): Boolean;
     /// <inheritdoc/>
@@ -87,6 +92,18 @@ begin
   inherited Create;
   FRelease := ARelease;
   FFails := AFails;
+  FReading := TEvent.Create(nil, True, False, '');
+end;
+
+destructor TFakeCatalog.Destroy;
+begin
+  FReading.Free;
+  inherited Destroy;
+end;
+
+function TFakeCatalog.WaitForRead: Boolean;
+begin
+  Result := FReading.WaitFor(5000) = wrSignaled;
 end;
 
 function TFakeCatalog.TryUnitFiles(out AFiles: TArray<TUnitFileEntry>): Boolean;
@@ -103,6 +120,7 @@ end;
 procedure TFakeCatalog.ReadUnitFiles(const ACancelled: TUnitFilesCancelled);
 begin
   Inc(Reads);
+  FReading.SetEvent;
   if FFails then
   begin
     raise EInOutError.Create('Laufwerk fehlt');
@@ -244,10 +262,7 @@ begin
   mCatalog := mFake;
   FLoader.Files(mCatalog, 0);
   // Erst freigeben, wenn das Lesen läuft: Ein Auftrag in der Schlange fiele ohne Lesen weg.
-  while mFake.Reads = 0 do
-  begin
-    Sleep(1);
-  end;
+  Assert.IsTrue(mFake.WaitForRead, 'Lesen läuft');
   FreeAndNil(FLoader);
   Assert.IsTrue(mFake.Cancelled);
 end;

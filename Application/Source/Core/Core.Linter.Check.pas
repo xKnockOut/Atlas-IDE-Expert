@@ -684,6 +684,10 @@ begin
   begin
     Result := FPatterns.Render(FOptions.CheckFormat);
   end
+  else if mJson and (FGroup <> nil) then
+  begin
+    Result := TFindingsOutput.JsonWithIndex(FFiles, FTimings.IndexUnits);
+  end
   else
   begin
     Result := TCiOutput.Render(FFiles, FOptions.CheckFormat, FRuleInfos,

@@ -1,5 +1,6 @@
 ﻿/// <summary>Textausgabe eines Korpuslaufs (#3857): Zusammenfassung, Zeit je Projekt, Tabelle je Regel mit Vorlauf und
-/// Stichprobe, neue und weggefallene Regeln, Fehlalarm-Spitzen und offene Bewertungen.</summary>
+/// Stichprobe, neue und weggefallene Regeln, nicht verglichene Projekte, Fehlalarm-Spitzen und offene Bewertungen.
+/// </summary>
 unit Atlas.Common.Findings.CorpusReport;
 
 interface
@@ -40,8 +41,8 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TCorpusReportText = (Summary, ProjectLine, ProjectError, Rule, Current, Before, Change, Sample, SampleWrong,
-    SampleRight, Changes, NoPrevious, Peaks, Ratings, RatingsFailed);
+  TCorpusReportText = (Summary, ProjectLine, WithoutIndex, ProjectError, Rule, Current, Before, Change, Sample,
+    SampleWrong, SampleRight, Changes, Skipped, Older, NoPrevious, Peaks, Ratings, RatingsFailed);
 
 {$SCOPEDENUMS OFF}
 
@@ -49,6 +50,8 @@ const
   cTexts: array[TCorpusReportText] of TAtlasText = (
     (De: '%d Projekte · %d Units · %s (%d parallel)'; En: '%d projects · %d units · %s (%d parallel)'),
     (De: '  %s: %d Units, %s'; En: '  %s: %d units, %s'),
+    (De: ', ohne Symbolindex (kein Projekt im Ordner gefunden): Regeln, die ihn brauchen, melden nichts';
+    En: ', without symbol index (no project found in the folder): rules that need it report nothing'),
     (De: '  %s: Fehler: %s'; En: '  %s: error: %s'),
     (De: 'Regel'; En: 'Rule'),
     (De: 'jetzt'; En: 'now'),
@@ -58,6 +61,9 @@ const
     (De: '%d von %d falsch'; En: '%d of %d false'),
     (De: '%d von %d echt'; En: '%d of %d true'),
     (De: 'Neu in diesem Lauf: %d Regeln%s · Wegfall: %d%s'; En: 'New in this run: %d rules%s · dropped: %d%s'),
+    (De: 'Nicht verglichen (nicht in beiden Läufen geprüft): %s'; En: 'Not compared (not checked in both runs): %s'),
+    (De: 'Mit einem älteren Lauf verglichen (im letzten gescheitert): %s';
+    En: 'Compared with an older run (failed in the last one): %s'),
     (De: 'Kein Vorlauf zum Vergleich'; En: 'No previous run to compare with'),
     (De: 'Fehlalarm-Spitzen: %s'; En: 'False alarm peaks: %s'),
     (De: 'Bewertungen: %d offen → %s'; En: 'Ratings: %d open → %s'),
@@ -66,6 +72,17 @@ const
   cNumberWidth = 8;
   cChangeWidth = 13;
   cNoSample = '–';
+
+/// <summary>Zeile des gelungenen Projekts: Units, Zeit und ob der Symbolindex fehlte.</summary>
+function CheckedText(const AProject: TCorpusProjectRun): string;
+begin
+  Result := cTexts[TCorpusReportText.ProjectLine].Fmt([AProject.Name, AProject.Units,
+    TCorpusReport.Duration(AProject.Milliseconds)]);
+  if AProject.WithoutIndex then
+  begin
+    Result := Result + cTexts[TCorpusReportText.WithoutIndex].Text;
+  end;
+end;
 
 function ProjectsText(const ARun: TCorpusRun): string;
 var
@@ -81,8 +98,7 @@ begin
     end
     else
     begin
-      Result := Result + cTexts[TCorpusReportText.ProjectLine].Fmt([mProject.Name, mProject.Units,
-        TCorpusReport.Duration(mProject.Milliseconds)]) + sLineBreak;
+      Result := Result + CheckedText(mProject) + sLineBreak;
     end;
   end;
 end;
@@ -160,6 +176,16 @@ begin
   end;
 end;
 
+/// <summary>Zeile AText mit ANames; '' ohne Namen.</summary>
+function ProjectListText(AText: TCorpusReportText; const ANames: TArray<string>): string;
+begin
+  Result := '';
+  if ANames <> nil then
+  begin
+    Result := cTexts[AText].Fmt([string.Join(', ', ANames)]) + sLineBreak;
+  end;
+end;
+
 function ChangesText(const AComparison: TCorpusComparison): string;
 begin
   if not AComparison.HasPrevious then
@@ -167,7 +193,9 @@ begin
     Exit(cTexts[TCorpusReportText.NoPrevious].Text + sLineBreak);
   end;
   Result := cTexts[TCorpusReportText.Changes].Fmt([Length(AComparison.NewRules), NamesText(AComparison.NewRules),
-    Length(AComparison.DroppedRules), NamesText(AComparison.DroppedRules)]) + sLineBreak;
+    Length(AComparison.DroppedRules), NamesText(AComparison.DroppedRules)]) + sLineBreak +
+    ProjectListText(TCorpusReportText.Skipped, AComparison.SkippedProjects) +
+    ProjectListText(TCorpusReportText.Older, AComparison.OlderProjects);
 end;
 
 function PeaksText(const APeaks: TArray<TCorpusPeak>): string;

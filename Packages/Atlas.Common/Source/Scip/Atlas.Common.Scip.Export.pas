@@ -33,8 +33,8 @@ type
     FTargets: TScipTargets;
     FIncludes: TScipIncludes;
   public
-    /// <summary>Export über die Daten aus ASource; Dokumente entstehen erst je Unit in Document. Bibliotheks-Units und
-    /// Dateien außerhalb von ASource.Files gelten als extern.</summary>
+    /// <summary>Export über die Daten aus ASource; Dokumente entstehen erst je Unit in Document. Dateien
+    /// außerhalb von ASource.Files gelten als extern.</summary>
     constructor Create(const ASource: TScipExportSource);
     destructor Destroy; override;
     /// <summary>Lädt über AResolver die Units, die die Dokumente einbinden, in den Index. Danach hängt keine Abfrage
