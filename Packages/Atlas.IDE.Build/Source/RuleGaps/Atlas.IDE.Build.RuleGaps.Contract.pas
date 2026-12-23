@@ -21,7 +21,12 @@ type
   /// verglichen, Unchecked = keine Meldung verglichen, obwohl welche mit Regel dabei sind (Prüfung, Regel oder
   /// Datei ausgeschaltet, Index lud noch), Failed = kein Server oder keine Antwort.</summary>
   TAtlasRuleGapState = (None, Running, Done, Unchecked, Failed);
+
+  /// <summary>Was der Minimalfall vom Projekt ersetzt: Kommentare, Zeichenketten und Namen.</summary>
+  TAtlasRuleGapCasePart = (Comments, Strings, Names);
   {$SCOPEDENUMS OFF}
+
+  TAtlasRuleGapCaseParts = set of TAtlasRuleGapCasePart;
 
   /// <summary>Eine Stelle mit einer Compilermeldung ohne passenden Befund; Zeile ab 1, 0 ohne.</summary>
   TAtlasRuleGapSite = record
@@ -42,8 +47,10 @@ type
     Delphi: string;
     /// <summary>Meldung der jüngsten Stelle.</summary>
     Example: string;
-    /// <summary>Issue-Entwurf in Markdown.</summary>
+    /// <summary>Issue-Entwurf in Markdown mit Meldung, Stellen und Quellzeilen.</summary>
     Draft: string;
+    /// <summary>Issue-Entwurf für einen neutralisierten Minimalfall: nichts aus dem Projekt.</summary>
+    CaseDraft: string;
     Sites: TArray<TAtlasRuleGapSite>;
   end;
 
@@ -59,8 +66,7 @@ type
 
   /// <summary>Antwort auf einen Abschnitt des Abgleichs.</summary>
   TAtlasRuleGapStep = record
-    /// <summary>Lücken, übersprungene Meldungen (Bibliotheken) und Meldungen in ungeprüften Dateien dieses Abschnitts.
-    /// </summary>
+    /// <summary>Lücken dieses Abschnitts.</summary>
     Found: Integer;
     /// <summary>Meldungen, deren Regeln in der Datei nicht laufen.</summary>
     Unchecked: Integer;
@@ -78,6 +84,9 @@ type
     Text: string;
     /// <summary>Die Stelle steht im Fall; False = kein Fall, Text ist dann der ganze Quelltext.</summary>
     Holds: Boolean;
+    /// <summary>Teile des Projekts, die ganz oder teilweise im Original stehen: Ohne sie bliebe von der Stelle nichts.
+    /// </summary>
+    Kept: TAtlasRuleGapCaseParts;
     Lines: Integer;
     OriginalLines: Integer;
   end;

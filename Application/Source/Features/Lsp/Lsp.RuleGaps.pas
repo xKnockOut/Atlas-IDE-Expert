@@ -14,9 +14,10 @@
 ///     die nie eine Lücke sind (F2063), stehen in keiner der Zahlen. Alle drei gelten für diesen Lauf.
 ///   "add": Meldungen ohne Vergleich festhalten, auch solche außerhalb des Arbeitsordners (Argumente wie bei
 ///     "collect", Antwort wie bei "list").
-///   "list": {"count", "builds", "groups": [{"code", "count", "last", "delphi", "example", "draft", "sites": [{"file",
-///     "line", "message", "snippet", "delphi", "date"}, …]}, …]}; "draft" ist der Issue-Entwurf (Markdown), "builds"
-///     die Zahl der Bauten hinter den Lücken.
+///   "list": {"count", "builds", "groups": [{"code", "count", "last", "delphi", "example", "draft", "caseDraft",
+///     "sites": [{"file", "line", "message", "snippet", "delphi", "date"}, …]}, …]}; "draft" ist der Issue-Entwurf
+///     (Markdown), "caseDraft" der für einen neutralisierten Minimalfall (ohne Meldung, Dateien und Quellzeilen),
+///     "builds" die Zahl der Bauten hinter den Lücken.
 ///   "remove": die Lücken von "code", mit "file", "line" und "message" nur diese Stelle; Antwort wie bei "list".
 ///   "clear": alle löschen; Antwort wie bei "list".
 /// Zahlen, die 0 sind, fehlen in den Antworten. Lässt sich der Speicher nicht lesen oder schreiben, ist die Antwort
@@ -188,6 +189,7 @@ begin
   TJsonBuild.AddText(Result, 'delphi', AGroup.DelphiVersion);
   Result.AddPair('example', AGroup.Example);
   Result.AddPair('draft', TRuleGapReport.IssueDraft(AGroup));
+  Result.AddPair('caseDraft', TRuleGapReport.CaseDraft(AGroup));
   mSites := TJSONArray.Create;
   Result.AddPair('sites', mSites);
   for mGap in AGroup.Gaps do

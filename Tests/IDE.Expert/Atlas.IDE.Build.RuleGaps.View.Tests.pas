@@ -37,6 +37,10 @@ type
     procedure CaseArgumentsCountLinesFromZero;
     [Test]
     procedure ReadsCase;
+    /// <summary>Was der Server nicht ersetzen konnte, kommt an; andere Stufen und eine fehlende Angabe zählen nicht.
+    /// </summary>
+    [Test]
+    procedure ReadsKeptPartsOfCase;
     [Test]
     [TestCase('Hochkomma', 'Value assigned to ''mValue'' never used|Self.mValue := 1;|5|6', '|')]
     [TestCase('Groß/klein', 'Value assigned to ''MVALUE'' never used|Self.mValue := 1;|5|6', '|')]
@@ -68,7 +72,7 @@ const
   cList =
     '{"count":3,"builds":2,"groups":[' +
     '{"code":"W1036","count":2,"last":"2026-12-20T10:15:00","delphi":"37.0","example":"Variable ''X''",' +
-    '"draft":"## W1036","sites":[' +
+    '"draft":"## W1036","caseDraft":"## Fall","sites":[' +
     '{"file":"C:\\P\\A.pas","line":12,"message":"Variable ''X''","snippet":"  X := Y;","delphi":"37.0"},' +
     '{"file":"C:\\P\\B.pas","message":"Variable ''Z''"}]},' +
     '{"code":"H2077","count":1,"sites":[]}]}';
@@ -166,6 +170,7 @@ begin
   Assert.AreEqual('37.0', mList.Groups[0].Delphi);
   Assert.AreEqual('Variable ''X''', mList.Groups[0].Example);
   Assert.AreEqual('## W1036', mList.Groups[0].Draft);
+  Assert.AreEqual('## Fall', mList.Groups[0].CaseDraft);
   Assert.AreEqual(2, Integer(Length(mList.Groups[0].Sites)));
   Assert.AreEqual('C:\P\A.pas', mList.Groups[0].Sites[0].FileName);
   Assert.AreEqual(12, mList.Groups[0].Sites[0].Line);
@@ -222,6 +227,19 @@ begin
   Assert.IsTrue(mCase.Holds);
   Assert.AreEqual(9, mCase.Lines);
   Assert.AreEqual(120, mCase.OriginalLines);
+end;
+
+procedure TAtlasRuleGapViewTests.ReadsKeptPartsOfCase;
+var
+  mCase: TAtlasRuleGapCase;
+begin
+  Assert.IsTrue(TAtlasRuleGapView.ReadCase('{"text":"unit U;","firesStill":true,"kept":["names","reduce","strings"]}',
+    mCase));
+  Assert.IsTrue(mCase.Kept = [TAtlasRuleGapCasePart.Strings, TAtlasRuleGapCasePart.Names]);
+  Assert.IsTrue(TAtlasRuleGapView.ReadCase('{"text":"unit U;","firesStill":true,"kept":["comments"]}', mCase));
+  Assert.IsTrue(mCase.Kept = [TAtlasRuleGapCasePart.Comments]);
+  Assert.IsTrue(TAtlasRuleGapView.ReadCase('{"text":"unit U;","firesStill":true}', mCase));
+  Assert.IsTrue(mCase.Kept = []);
 end;
 
 procedure TAtlasRuleGapViewTests.MarksTheNamedIdentifier(const AMessage, ASnippet: string; AStart, ALength: Integer);

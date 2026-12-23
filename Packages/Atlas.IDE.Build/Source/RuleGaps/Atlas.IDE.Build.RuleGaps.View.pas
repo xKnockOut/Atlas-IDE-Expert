@@ -51,6 +51,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.JSON,
   // Inline-Funktionen von TJSONArray (H2443).
   System.Generics.Collections,
@@ -58,6 +59,8 @@ uses
   Atlas.Text.Json;
 
 const
+  /// <summary>Namen der Teile in "kept" der Antwort des Minimalfalls.</summary>
+  cCaseParts: array[TAtlasRuleGapCasePart] of string = ('comments', 'strings', 'names');
   cQuotes: array[0..2, 0..1] of string = (('''', ''''), (#$2018, #$2019), ('"', '"'));
 
 /// <summary>Argumente [{"action": AAction}]; der Aufrufer ergänzt AOptions und gibt das Array frei.</summary>
@@ -105,6 +108,7 @@ begin
   Result.Delphi := TJsonRead.Text(AEntry, 'delphi');
   Result.Example := TJsonRead.Text(AEntry, 'example');
   Result.Draft := TJsonRead.Text(AEntry, 'draft');
+  Result.CaseDraft := TJsonRead.Text(AEntry, 'caseDraft');
   mSites := TJsonRead.Objects(AEntry, 'sites');
   SetLength(Result.Sites, Length(mSites));
   for mIndex := 0 to High(mSites) do
@@ -244,6 +248,24 @@ begin
   Result := TJsonBuild.TextAndFree(mArguments);
 end;
 
+/// <summary>Teile aus "kept" von AAnswer; die übrigen Stufen (Stummel, Verkleinern) betreffen nichts Vertrauliches.
+/// </summary>
+function KeptOf(const AAnswer: TJSONObject): TAtlasRuleGapCaseParts;
+var
+  mKept: TArray<string>;
+  mPart: TAtlasRuleGapCasePart;
+begin
+  Result := [];
+  mKept := TJsonRead.Strings(AAnswer, 'kept');
+  for mPart := Low(TAtlasRuleGapCasePart) to High(TAtlasRuleGapCasePart) do
+  begin
+    if MatchStr(cCaseParts[mPart], mKept) then
+    begin
+      Include(Result, mPart);
+    end;
+  end;
+end;
+
 class function TAtlasRuleGapView.ReadCase(const AText: string; out ACase: TAtlasRuleGapCase): Boolean;
 var
   mAnswer: TJSONObject;
@@ -254,6 +276,7 @@ begin
     Result := TJsonRead.Value(mAnswer, 'text') <> nil;
     ACase.Text := TJsonRead.Text(mAnswer, 'text');
     ACase.Holds := TJsonRead.Flag(mAnswer, 'firesStill');
+    ACase.Kept := KeptOf(mAnswer);
     ACase.Lines := TJsonRead.Int(mAnswer, 'lines');
     ACase.OriginalLines := TJsonRead.Int(mAnswer, 'originalLines');
   finally

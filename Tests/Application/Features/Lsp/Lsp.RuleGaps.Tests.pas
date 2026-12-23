@@ -55,6 +55,9 @@ type
     /// </summary>
     [Test]
     procedure ListDescribesGroups;
+    /// <summary>caseDraft ist der Entwurf für einen neutralisierten Fall: ohne Meldung, Datei und Quellzeile.</summary>
+    [Test]
+    procedure ListOffersDraftForCase;
     /// <summary>Läuft keine Prüfung, sagt collect das und speichert nichts von diesen Meldungen.</summary>
     [Test]
     procedure CollectWithoutRulesReportsUnchecked;
@@ -310,6 +313,24 @@ begin
   finally
     mAnswer.Free;
   end;
+end;
+
+procedure TLspRuleGapsTests.ListOffersDraftForCase;
+var
+  mAnswer: TJSONObject;
+  mDraft: string;
+begin
+  Perform(cCollect);
+  mAnswer := Run(cList);
+  try
+    mDraft := TJsonRead.Text(TJsonRead.Objects(mAnswer, 'groups')[0], 'caseDraft');
+  finally
+    mAnswer.Free;
+  end;
+  Assert.IsTrue(mDraft.StartsWith('## E9999'), mDraft);
+  Assert.IsFalse(mDraft.Contains('neu'), 'Meldung: ' + mDraft);
+  Assert.IsFalse(mDraft.Contains('Main.pas'), 'Datei: ' + mDraft);
+  Assert.IsFalse(mDraft.Contains('Z := 1;'), 'Quellzeile: ' + mDraft);
 end;
 
 procedure TLspRuleGapsTests.CollectCountsComparedMessages;

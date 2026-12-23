@@ -36,6 +36,13 @@ type
     /// <summary>Viele Stellen: der Entwurf nennt die ersten und zählt den Rest.</summary>
     [Test]
     procedure IssueDraftLimitsSites;
+    /// <summary>Entwurf für einen neutralisierten Fall: Code, Name aus dem Katalog, Anzahl und Delphi-Version, aber
+    /// nichts aus dem Projekt.</summary>
+    [Test]
+    procedure CaseDraftNamesNothingOfProject;
+    /// <summary>Code ohne Eintrag im Katalog: nur der Code, nie die Meldung.</summary>
+    [Test]
+    procedure CaseDraftWithoutCatalogEntry;
   end;
 
 implementation
@@ -44,6 +51,7 @@ uses
   System.SysUtils,
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Compiler.MessageCatalog,
   Atlas.Common.Compiler.RuleGaps,
   Atlas.Common.Compiler.RuleGapReport;
 
@@ -176,6 +184,37 @@ begin
   Assert.AreEqual(51, Integer(Length(mDraft.Split(['`Main.pas:']))), 'Stellen');
   Assert.IsTrue(mDraft.Contains('70'), 'Rest: ' + mDraft);
   Assert.IsTrue(mDraft.Contains('120'), 'Anzahl');
+end;
+
+procedure TRuleGapReportTests.CaseDraftNamesNothingOfProject;
+var
+  mEntry: TCompilerMessageEntry;
+  mGap: TRuleGap;
+  mDraft, mPart: string;
+begin
+  mGap := Gap('E2010', 'C:\Src\MeierKlasse.pas', 17);
+  mGap.Text := 'Incompatible types: ''TMeierListe'' and ''string''';
+  mGap.Snippet := 'FFirma := ''Meier GmbH'';';
+  mDraft := TRuleGapReport.CaseDraft(TRuleGaps.Groups(TArray<TRuleGap>.Create(mGap, mGap))[0]);
+  Assert.IsTrue(TCompilerMessageCatalog.TryFind('E2010', TAtlasLocale.Language, mEntry));
+  Assert.IsTrue(mDraft.StartsWith('## E2010: ' + mEntry.Name + sLineBreak), mDraft);
+  Assert.IsTrue(mDraft.Contains('2 '), 'Anzahl: ' + mDraft);
+  Assert.IsTrue(mDraft.Contains('Delphi 12'), 'Delphi-Version: ' + mDraft);
+  for mPart in TArray<string>.Create('Meier', 'FFirma', '.pas', ':17', '```') do
+  begin
+    Assert.IsFalse(mDraft.Contains(mPart), mPart + ' in ' + mDraft);
+  end;
+end;
+
+procedure TRuleGapReportTests.CaseDraftWithoutCatalogEntry;
+var
+  mGap: TRuleGap;
+  mDraft: string;
+begin
+  mGap := Gap('E9999', 'C:\Src\Main.pas', 12);
+  mDraft := TRuleGapReport.CaseDraft(TRuleGaps.Groups(TArray<TRuleGap>.Create(mGap))[0]);
+  Assert.IsTrue(mDraft.StartsWith('## E9999' + sLineBreak), mDraft);
+  Assert.IsFalse(mDraft.Contains('TProc'), mDraft);
 end;
 
 initialization

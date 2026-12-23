@@ -15,7 +15,8 @@ type
     ColumnLast, ColumnDelphi, ColumnExample, Sites, ColumnPlace, ColumnMessage, Place, MinimalCase, CopyDraft, Clear,
     Close, ClearQuestion, Copied, CaseBuilding, CaseFailed, CaseNone,
     // Minimalfall.
-    CaseTitle, CaseNote, CaseLines, CaseCopy, CaseHeading, CaseUnchecked,
+    CaseTitle, CaseNote, CaseReplaced, CaseKept, CaseKeptComments, CaseKeptStrings, CaseKeptNames, CaseLines, CaseCopy,
+    CaseHeading, CaseUnchecked,
     // Meldungsansicht.
     Found);
 
@@ -66,7 +67,14 @@ const
      'Zu dieser Stelle gibt es keinen Minimalfall: Die Zeile steht nicht mehr in der Datei oder ist leer.',
      'Minimalfall zu %s',
      'Der Fall ist ungeprüft: Atlas kann den Delphi-Compiler nicht fragen. Bitte einmal mit Delphi bauen, ob %s ' +
-       'noch erscheint. Namen, Zeichenketten und Kommentare des Projekts sind ersetzt; nichts wurde gesendet.',
+       'noch erscheint. Nichts wurde gesendet.',
+     'Namen, Zeichenketten und Kommentare des Projekts sind ersetzt; der Issue-Entwurf dazu nennt weder Dateien noch ' +
+       'die ursprüngliche Meldung und Quellzeilen.',
+     'Nicht alles ist ersetzt. Im Fall stehen noch aus dem Projekt: %s. Bitte vor dem Weitergeben prüfen und von ' +
+       'Hand ersetzen.',
+     'Kommentare',
+     'Zeichenketten',
+     'Namen',
      '%d von %d Zeilen',
      'Issue-Entwurf mit Fall kopieren',
      'Minimalfall',
@@ -103,7 +111,14 @@ const
      'There is no minimal case for this place: the line is no longer in the file or is empty.',
      'Minimal case for %s',
      'The case is unchecked: Atlas cannot ask the Delphi compiler. Please build it once with Delphi to see whether ' +
-       '%s still appears. Names, strings and comments of the project are replaced; nothing was sent.',
+       '%s still appears. Nothing was sent.',
+     'Names, strings and comments of the project are replaced; the issue draft with it names neither files nor the ' +
+       'original message and source lines.',
+     'Not everything is replaced. The case still contains from the project: %s. Please check it and replace them by ' +
+       'hand before passing it on.',
+     'comments',
+     'strings',
+     'names',
      '%d of %d lines',
      'Copy issue draft with case',
      'Minimal case',
