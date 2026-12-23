@@ -115,6 +115,7 @@
         <DCCReference Include="..\Atlas.Text\Source\BuildEvents\Atlas.Text.BuildEvents.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\WebAddress\Atlas.Text.WebAddress.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.Linear.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
@@ -132,6 +133,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Snippets\Atlas.Text.Snippets.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Numbers\Atlas.Text.Numbers.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Json\Atlas.Text.Json.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Json\Atlas.Text.Json.Merge.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Jsonc\Atlas.Text.Jsonc.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Entities\Atlas.Text.Entities.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Defines\Atlas.Text.Defines.pas"/>
@@ -801,6 +803,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.KeyBindings.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueWork.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueQueries.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.MergeRisks.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueHandoff.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.BookmarkGroups.pas"/>
@@ -1111,6 +1114,10 @@
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.EditorStrings.pas"/>
         <DCCReference Include="Source\Peek\Hosting\Atlas.IDE.Base.Peek.Hosting.Commands.pas"/>
         <DCCReference Include="Source\Platform\Results\Atlas.IDE.Base.Platform.Results.Impact.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Markdown\Atlas.Plugin.Markdown.Checklist.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Markdown\Atlas.Plugin.Markdown.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Markdown\Atlas.Plugin.Markdown.Doc.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Markdown\Atlas.Plugin.Markdown.Internals.Spans.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Model.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\SymbolPath\Atlas.Plugin.SymbolPath.Model.pas"/>
@@ -1147,6 +1154,8 @@
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCard.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.Store.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\StartProfiles\Atlas.Plugin.StartProfiles.LogFiles.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\OwnTiles\Atlas.Plugin.OwnTiles.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\OwnTiles\Atlas.Plugin.OwnTiles.Store.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Sources.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Center.pas"/>

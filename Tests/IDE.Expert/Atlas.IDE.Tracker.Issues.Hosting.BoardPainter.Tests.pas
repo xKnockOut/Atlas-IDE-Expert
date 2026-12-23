@@ -71,6 +71,9 @@ type
     /// <summary>Tooltip mit dem Namen nur über dem Kreis; seine Fläche begrenzt ihn.</summary>
     [Test]
     procedure HintNamesPerson;
+    /// <summary>Ein eingetroffenes Bild und der Schalter zeichnen das angemeldete Steuerelement neu.</summary>
+    [Test]
+    procedure PictureRepaints;
   end;
 
 implementation
@@ -78,6 +81,7 @@ implementation
 uses
   System.SysUtils,
   System.NetEncoding,
+  Vcl.Controls,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Style.Color,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -105,6 +109,21 @@ const
 function Shade(AColor: TAtlasColor): TColor;
 begin
   Result := TColor(ColorToRGB(TColor(AColor)));
+end;
+
+type
+  /// <summary>Zählt, wie oft es neu gezeichnet werden soll.</summary>
+  TRepaintCounter = class(TGraphicControl)
+  public
+    /// <summary>Aufrufe von Invalidate.</summary>
+    Count: Integer;
+    /// <inheritdoc/>
+    procedure Invalidate; override;
+  end;
+
+procedure TRepaintCounter.Invalidate;
+begin
+  Inc(Count);
 end;
 
 { TAtlasBoardPainterTests }
@@ -266,6 +285,24 @@ begin
   // Nur der Anmeldename bekannt: der steht im Hinweis.
   FBoard.Cards[cMarco].Assignee := '';
   Assert.AreEqual('Zuständig: marco', HintAt(mCircle.CenterPoint));
+end;
+
+procedure TAtlasBoardPainterTests.PictureRepaints;
+var
+  mView: TRepaintCounter;
+begin
+  mView := TRepaintCounter.Create(nil);
+  try
+    TAtlasBoardPainter.RepaintOnPictures(mView);
+    mView.Count := 0;
+    FAvatars.Arrive(cUrl, nil);
+    Assert.AreEqual(1, mView.Count, 'Bild');
+    TAtlasAvatarPainter.Source := nil;
+    Assert.AreEqual(2, mView.Count, 'ausgeschaltet');
+  finally
+    mView.Free;
+  end;
+  TAtlasAvatarPainter.Source := FAvatarsRef;
 end;
 
 initialization

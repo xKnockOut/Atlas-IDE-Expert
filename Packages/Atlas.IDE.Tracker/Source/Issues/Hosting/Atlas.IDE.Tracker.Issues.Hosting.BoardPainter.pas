@@ -24,6 +24,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Vcl.Controls,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
@@ -80,6 +81,9 @@ type
     constructor Create(ACanvas: TCanvas; const AInput: TAtlasBoardPaintInput);
     /// <summary>Ganze Fläche AClient: Hintergrund, Spalten, Swimlanes, Karten, zuletzt die gezogene Karte.</summary>
     procedure Paint(const AClient: TRect);
+    /// <summary>AView neu zeichnen, sobald ein Bild eintrifft oder issues.avatars umschaltet (#2455); endet mit AView.
+    /// </summary>
+    class procedure RepaintOnPictures(AView: TControl); static;
     /// <summary>Fläche des Kreises für den Zuständigen (#2455) in der Karte ABounds: rechts oben, so hoch wie die
     /// Kopfzeile ALine.</summary>
     class function PersonArea(const ABounds: TRect; ALine: Integer): TRect; static;
@@ -468,6 +472,15 @@ begin
     mRect.Offset(FInput.Drag.Offset.X, FInput.Drag.Offset.Y);
     PaintCard(mPlace, mRect, False);
   end;
+end;
+
+class procedure TAtlasBoardPainter.RepaintOnPictures(AView: TControl);
+begin
+  TAtlasAvatarPainter.Listen(AView,
+    procedure
+    begin
+      AView.Invalidate;
+    end);
 end;
 
 class function TAtlasBoardPainter.PersonArea(const ABounds: TRect; ALine: Integer): TRect;

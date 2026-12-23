@@ -12,8 +12,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
@@ -174,7 +173,7 @@ type
     Hidden: TProc;
     /// <summary>Fenster wieder zu sehen: nachholen, was Hidden abgebrochen hat.</summary>
     Shown: TProc;
-    /// <summary>Kästchen Nummer N (ab 0, TAtlasTrackerChecklist) der Beschreibung angeklickt (#1273); nach dem
+    /// <summary>Kästchen Nummer N (ab 0, TAtlasChecklist) der Beschreibung angeklickt (#1273); nach dem
     /// Klick gemeldet.</summary>
     ToggleTask: TProc<Integer>;
     /// <summary>„Punkt hinzufügen …“ angeklickt (#1273); nach dem Klick gemeldet.</summary>

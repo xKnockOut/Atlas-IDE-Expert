@@ -2,8 +2,8 @@
 /// Base.</summary>
 /// <remarks>
 /// Fenster und Dialoge des Trackers für die Steuerung (TAtlasTrackerWindows), Rolle Shell: legt die Klassen aus
-/// Hosting an und reicht ihnen, was sie von Base brauchen (Maustasten Zurück/Vor, Bericht des Debuggers), dazu die
-/// Dienste aus Atlas.IDE.Tracker.Shell.Services.</remarks>
+/// Hosting an und reicht ihnen, was sie von Base brauchen (Maustasten Zurück/Vor, Bericht des Debuggers aus
+/// Atlas.IDE.Tracker.Shell.IssueServices), dazu die Dienste aus Atlas.IDE.Tracker.Shell.Services.</remarks>
 unit Atlas.IDE.Tracker.Shell.Windows;
 
 interface
@@ -24,10 +24,7 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Views,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Foundation.DebugReport,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Base.Core.MouseHistory,
@@ -35,6 +32,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
+  Atlas.IDE.Tracker.Issues.Hosting.BulkDialog,
   Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
   Atlas.IDE.Tracker.Issues.Hosting.Prompts,
   Atlas.IDE.Tracker.Issues.Hosting.Host,
@@ -69,30 +67,6 @@ begin
     end;
 end;
 
-/// <summary>Bericht des Debuggers (#1455) aus der Registry; nil, solange kein Modul eine Debug-Sitzung kennt.
-/// </summary>
-function DebugReports: TFunc<IAtlasDebugReportSource>;
-begin
-  Result :=
-    function: IAtlasDebugReportSource
-    var
-      mItem: IInterface;
-    begin
-      Result := nil;
-      if AtlasModuleRegistry = nil then
-      begin
-        Exit;
-      end;
-      for mItem in AtlasModuleRegistry.FindAll(IAtlasDebugReportSource) do
-      begin
-        if Supports(mItem, IAtlasDebugReportSource, Result) then
-        begin
-          Exit;
-        end;
-      end;
-    end;
-end;
-
 /// <summary>Fenster, Dialoge und Dienste; Anfragen an den Server laufen über AScope.</summary>
 function WindowsFor(const AScope: IAtlasModuleScope): TAtlasTrackerWindows;
 var
@@ -108,9 +82,11 @@ begin
   Result.Workflow := TAtlasWorkflowDialogs.Create(mCommentRules);
   Result.Links := TAtlasLinkDialogs.Create;
   Result.Tags := TAtlasTagDialogs.Create;
-  Result.Attach := TAtlasAttachDialogs.Create(DebugReports(), TAtlasIdeDesignerImage.Capture);
+  Result.Attach := TAtlasAttachDialogs.Create(TAtlasTrackerIssueServices.DebugReports(),
+    TAtlasIdeDesignerImage.Capture);
   Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
   Result.Finish := TAtlasFinishDialogs.Create;
+  Result.Bulk := TAtlasBulkDialogs.Create;
   Result.Versions := TAtlasTrackerVersionDialogs.Create;
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;

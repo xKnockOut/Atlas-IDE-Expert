@@ -3294,6 +3294,17 @@ type
     /// mit Datum und Zahlen; aus = keine Kachel, keine Abfrage für sie.</summary>
     property WelcomePageVersions: Boolean read FWelcomeTiles.WelcomePageVersions
       write FWelcomeTiles.WelcomePageVersions;
+    /// <summary>Eigene Kacheln (#3807, welcomePage.widgets.enabled) der Willkommensseite; aus = keine eigene Kachel,
+    /// kein Netzzugriff.</summary>
+    property WelcomePageWidgets: Boolean read FWelcomeTiles.WelcomePageWidgets write FWelcomeTiles.WelcomePageWidgets;
+    /// <summary>Persönliche eigene Kacheln (#3807, welcomePage.widgets.items) als JSON-Text eines Arrays; Format in
+    /// Atlas.Plugin.OwnTiles.Store.</summary>
+    property WelcomePageWidgetsItems: string read FWelcomeTiles.WelcomePageWidgetsItems
+      write FWelcomeTiles.WelcomePageWidgetsItems;
+    /// <summary>Persönlich ausgeblendete Kacheln der .atlas (#3807, welcomePage.widgets.hidden), durch Komma
+    /// getrennt.</summary>
+    property WelcomePageWidgetsHidden: string read FWelcomeTiles.WelcomePageWidgetsHidden
+      write FWelcomeTiles.WelcomePageWidgetsHidden;
     /// <summary>Tracker (#765, issues.tracker): '' = aus der .atlas, "github" oder "youtrack".</summary>
     property IssuesTracker: string read FIssues.IssuesTracker write FIssues.IssuesTracker;
     /// <summary>„Beginnen“ (#765, issues.start): "branch" legt einen Branch an und checkt ihn aus,
@@ -3366,6 +3377,8 @@ type
     property IssuesQueryAssist: Boolean read FIssues.IssuesQueryAssist write FIssues.IssuesQueryAssist;
     /// <summary>issues.tags (#3803): Tags bzw. Labels als Chips zeigen, setzen und danach filtern.</summary>
     property IssuesTags: Boolean read FIssues.IssuesTags write FIssues.IssuesTags;
+    /// <summary>issues.bulkCommands (#3804): mehrere Issues auswählen und einen Befehl auf alle anwenden.</summary>
+    property IssuesBulkCommands: Boolean read FIssues.IssuesBulkCommands write FIssues.IssuesBulkCommands;
     /// <summary>Klappliste „Tracker-Projekt“ im Bereich „Meine Issues“ (#1927, issues.projectPicker); aus = keine
     /// Klappliste, das Tracker-Projekt folgt dem Delphi-Projekt wie vorher.</summary>
     property IssuesProjectPicker: Boolean read FIssues.IssuesProjectPicker write FIssues.IssuesProjectPicker;

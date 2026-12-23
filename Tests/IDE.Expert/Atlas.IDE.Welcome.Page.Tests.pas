@@ -40,6 +40,10 @@ type
     procedure StaleAreRegisteredButNotWanted;
     [Test]
     procedure MarkCollectsEachIdOnce;
+    /// <summary>Umbenannte eigene Kacheln (#3807) bekommen als Bereich der IDE ihren neuen Titel; für die übrigen
+    /// Bereiche bleibt es beim Titel vom Anmelden.</summary>
+    [Test]
+    procedure OnlyRenamedOwnTilesRegisterAgain;
   end;
 
   [TestFixture]
@@ -187,6 +191,7 @@ uses
 
 const
   cWelcomePath = 'Software\Embarcadero\BDS\23.0\WelcomePage';
+  cOwnTilesJson = '[{"id":"a","title":"A","type":"note","text":""}]';
 
 function Section(const AId: string; AOrder: Integer; AColumn: TAtlasWelcomeColumn): TAtlasWelcomeSection;
 begin
@@ -1139,6 +1144,10 @@ begin
   Assert.AreEqual(2, mSettings.WelcomePageColumns);
   Assert.AreEqual('', mSettings.WelcomePageLayouts);
   Assert.AreEqual('Standard', mSettings.WelcomePageActiveLayout);
+  // #3807: eigene Kacheln an, noch keine angelegt.
+  Assert.IsTrue(mSettings.WelcomePageWidgets);
+  Assert.AreEqual('[]', mSettings.WelcomePageWidgetsItems);
+  Assert.AreEqual('', mSettings.WelcomePageWidgetsHidden);
 end;
 
 procedure TAtlasWelcomeSettingsTests.DefaultsShowSectionsOnIdePage;
@@ -1254,6 +1263,9 @@ begin
   Result.WelcomePageColumns := 3;
   Result.WelcomePageLayouts := '[{"name":"Arbeit","columns":3,"slots":[]}]';
   Result.WelcomePageActiveLayout := 'Arbeit';
+  Result.WelcomePageWidgets := False;
+  Result.WelcomePageWidgetsItems := cOwnTilesJson;
+  Result.WelcomePageWidgetsHidden := 'atlas.widget.team.links';
 end;
 
 /// <summary>Die geänderten Einstellungen stehen unter ihren Registry-Namen im Speicher.</summary>
@@ -1263,6 +1275,9 @@ begin
   Assert.AreEqual(3, AStore.ReadInteger('WelcomePageColumns', 0));
   Assert.AreEqual('[{"name":"Arbeit","columns":3,"slots":[]}]', AStore.ReadString('WelcomePageLayouts', ''));
   Assert.AreEqual('Arbeit', AStore.ReadString('WelcomePageActiveLayout', ''));
+  Assert.AreEqual(0, AStore.ReadInteger('WelcomePageWidgets', 1), 'Registry-Name (#3807)');
+  Assert.AreEqual(cOwnTilesJson, AStore.ReadString('WelcomePageWidgetsItems', ''));
+  Assert.AreEqual('atlas.widget.team.links', AStore.ReadString('WelcomePageWidgetsHidden', ''));
   Assert.AreEqual(0, AStore.ReadInteger('WelcomePageHelp', 1), 'Registry-Name (#766)');
   Assert.AreEqual('https://example.org/issues/new', AStore.ReadString('WelcomePageHelpReportUrl', ''));
   Assert.AreEqual('D:\Diagnose', AStore.ReadString('WelcomePageHelpReportFolder', ''));
@@ -1317,6 +1332,9 @@ begin
   Assert.AreEqual(3, ALoaded.WelcomePageColumns);
   Assert.AreEqual('[{"name":"Arbeit","columns":3,"slots":[]}]', ALoaded.WelcomePageLayouts);
   Assert.AreEqual('Arbeit', ALoaded.WelcomePageActiveLayout);
+  Assert.IsFalse(ALoaded.WelcomePageWidgets);
+  Assert.AreEqual(cOwnTilesJson, ALoaded.WelcomePageWidgetsItems);
+  Assert.AreEqual('atlas.widget.team.links', ALoaded.WelcomePageWidgetsHidden);
   Assert.IsFalse(ALoaded.WelcomePageProjectStatus);
   Assert.AreEqual(12, ALoaded.WelcomePageMaxProjects);
   Assert.IsFalse(ALoaded.WelcomePageRefreshVcs);
@@ -1379,6 +1397,15 @@ begin
   Assert.AreEqual(1, Integer(Length(mStale)));
   Assert.AreEqual('Atlas.Welcome.help', mStale[0]);
   Assert.AreEqual(0, Integer(Length(TAtlasWelcomePlugins.Stale(nil, mStale))));
+end;
+
+procedure TAtlasWelcomePluginsTests.OnlyRenamedOwnTilesRegisterAgain;
+begin
+  Assert.IsTrue(TAtlasWelcomePlugins.NeedsNewTitle('Atlas.Welcome.widget.w1', 'Alt', 'Neu'));
+  Assert.IsTrue(TAtlasWelcomePlugins.NeedsNewTitle('Atlas.Welcome.widget.w1', 'zahlen', 'Zahlen'), 'Schreibweise');
+  Assert.IsFalse(TAtlasWelcomePlugins.NeedsNewTitle('Atlas.Welcome.widget.w1', 'Alt', 'Alt'));
+  Assert.IsFalse(TAtlasWelcomePlugins.NeedsNewTitle('Atlas.Welcome.state', 'Alt', 'Neu'), 'eingebaut');
+  Assert.IsFalse(TAtlasWelcomePlugins.NeedsNewTitle('Fremd.widget.w1', 'Alt', 'Neu'), 'fremd');
 end;
 
 procedure TAtlasWelcomePluginsTests.MarkCollectsEachIdOnce;

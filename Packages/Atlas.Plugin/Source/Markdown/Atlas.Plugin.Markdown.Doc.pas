@@ -1,8 +1,7 @@
-﻿/// <summary>Markdown aus YouTrack und GitHub für das Fenster „Atlas-Issue“ ohne VCL: Blöcke, Fließtext und
-/// Doku.</summary>
+﻿/// <summary>Markdown ohne VCL: Blöcke, Fließtext und Doku.</summary>
 /// <remarks>
-/// Markdown aus YouTrack und GitHub für das Fenster „Atlas-Issue“ (#1264),
-/// ohne VCL und Open Tools API.
+/// Markdown aus YouTrack und GitHub für das Fenster „Atlas-Issue“ (#1264) und
+/// für Notiz-Kacheln der Willkommensseite (#3807), ohne VCL und Open Tools API.
 /// - Blocks zerlegt den Text in Blöcke: Absatz, Überschrift (#…), Listenpunkt
 ///   (-, *, +, 1. mit Ebene und Aufgabenkästchen), Zitat (&gt;), Codeblock
 ///   (```lang bzw. ~~~ und vier Leerzeichen Einzug), Tabelle (Kopfzeile mit
@@ -10,7 +9,7 @@
 ///   Einfache Zeilenumbrüche bleiben Umbrüche, wie in Issues bei GitHub und
 ///   YouTrack.
 /// - InlineRuns setzt einen Absatz in Doku-Läufe; den Fließtext liest
-///   Atlas.IDE.Tracker.Issues.Markdown.Spans.
+///   Atlas.Plugin.Markdown.Internals.Spans.
 /// - Segments liefert Doku-Abschnitte und dazwischen die alleinstehenden
 ///   Bilder, damit das Fenster sie als Vorschau zeigen kann. Codeblöcke tragen
 ///   die Sprache (TAtlasDocRun.Target); Delphi und ohne Angabe werden
@@ -18,23 +17,24 @@
 /// - Links liefert alle Link-Ziele (für Dateien in GitHub-Issues als Anhänge).
 /// - Aufgabenlisten (#1273): "- [ ]", "* [x]", "+ [ ]" und nummeriert "1. [ ]",
 ///   auch eingerückt; nie in Codeblöcken oder Zitaten. Jeder Punkt trägt seine
-///   Zeile im Text (Line, LastLine), darauf baut Atlas.IDE.Tracker.Issues.Checklist
+///   Zeile im Text (Line, LastLine), darauf baut Atlas.Plugin.Markdown.Checklist
 ///   auf. TAtlasMarkdownTasks wählt die Darstellung: Kästchen (Kommentare),
 ///   als Text wie geschrieben (issues.preview.checklists aus) oder anklickbar
 ///   mit dem Ziel "atlas-task:&lt;n&gt;" an der Marke (Beschreibung).
 /// Kein vollständiges CommonMark: Es geht um eine lesbare Vorschau. Adressen aus
 /// dem Text werden hier nicht geprüft; das tut, wer sie öffnet.</remarks>
-unit Atlas.IDE.Tracker.Issues.Markdown;
+unit Atlas.Plugin.Markdown.Doc;
 
 interface
 
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown;
+  Atlas.Plugin.Markdown.Contract;
 
 type
-  TAtlasTrackerMarkdown = class
+  /// <summary>Markdown in Blöcke, Doku-Läufe und Stücke zerlegen.</summary>
+  TAtlasMarkdown = class
   public const
     /// <summary>Tiefer eingerückte Listen bleiben auf dieser Ebene.</summary>
     cMaxListLevel = 4;
@@ -73,7 +73,7 @@ implementation
 uses
   System.StrUtils,
   System.Math,
-  Atlas.IDE.Tracker.Issues.Markdown.Spans;
+  Atlas.Plugin.Markdown.Internals.Spans;
 
 const
   cBullet = '•';
@@ -465,8 +465,8 @@ begin
   Result := StartsText('<img', AText) and (AText[Length(AText)] = '>') and (Pos('>', AText) = Length(AText));
   if Result then
   begin
-    AUrl := TAtlasTrackerMarkdown.DecodeHtml(TAtlasMarkdownInline.HtmlAttribute(AText, 'src'));
-    AAlt := TAtlasTrackerMarkdown.DecodeHtml(TAtlasMarkdownInline.HtmlAttribute(AText, 'alt'));
+    AUrl := TAtlasMarkdown.DecodeHtml(TAtlasMarkdownInline.HtmlAttribute(AText, 'src'));
+    AAlt := TAtlasMarkdown.DecodeHtml(TAtlasMarkdownInline.HtmlAttribute(AText, 'alt'));
     Result := AUrl <> '';
   end;
 end;
@@ -623,7 +623,7 @@ begin
   begin
     Indents := Indents + [AIndent];
   end;
-  Result := Min(Length(Indents), TAtlasTrackerMarkdown.cMaxListLevel);
+  Result := Min(Length(Indents), TAtlasMarkdown.cMaxListLevel);
 end;
 
 /// <summary>Codeblock mit Zaun; ohne schließenden Zaun bis zum Ende.</summary>
@@ -837,9 +837,9 @@ begin
   end;
 end;
 
-{ TAtlasTrackerMarkdown }
+{ TAtlasMarkdown }
 
-class function TAtlasTrackerMarkdown.Blocks(const AText: string): TArray<TAtlasMarkdownBlock>;
+class function TAtlasMarkdown.Blocks(const AText: string): TArray<TAtlasMarkdownBlock>;
 var
   mReader: TBlockReader;
 begin
@@ -856,17 +856,17 @@ begin
   Result := mReader.Blocks;
 end;
 
-class function TAtlasTrackerMarkdown.InlineRuns(const AText: string): TAtlasDocRuns;
+class function TAtlasMarkdown.InlineRuns(const AText: string): TAtlasDocRuns;
 begin
   Result := InlineRuns(AText, False, False);
 end;
 
-class function TAtlasTrackerMarkdown.InlineRuns(const AText: string; ABold, AItalic: Boolean): TAtlasDocRuns;
+class function TAtlasMarkdown.InlineRuns(const AText: string; ABold, AItalic: Boolean): TAtlasDocRuns;
 begin
   Result := TAtlasMarkdownInline.Runs(AText, ABold, AItalic);
 end;
 
-class function TAtlasTrackerMarkdown.ToDoc(const AText: string): TAtlasDoc;
+class function TAtlasMarkdown.ToDoc(const AText: string): TAtlasDoc;
 begin
   Result := ToDoc(AText, TAtlasMarkdownTasks.Boxes);
 end;
@@ -903,12 +903,12 @@ begin
           end;
         end;
       TAtlasMarkdownTasks.Clickable:
-        mRun.Target := TAtlasTrackerMarkdown.TaskTarget(ATaskIndex);
+        mRun.Target := TAtlasMarkdown.TaskTarget(ATaskIndex);
       TAtlasMarkdownTasks.Boxes: ;
     end;
     Inc(ATaskIndex);
   end;
-  Result := TAtlasDocRuns.Create(mRun) + TAtlasTrackerMarkdown.InlineRuns(mText);
+  Result := TAtlasDocRuns.Create(mRun) + TAtlasMarkdown.InlineRuns(mText);
   // Nach dem letzten Punkt einer Liste ein Absatz (Abstand und Ende des hängenden Einzugs).
   if not ANextIsBullet then
   begin
@@ -933,7 +933,7 @@ begin
     end;
     mRun := TAtlasDocRun.Create(TAtlasDocRunKind.Bullet, '');
     mRun.Level := 1;
-    Result := Result + [mRun] + TAtlasTrackerMarkdown.InlineRuns(mRow[0], mRowIndex = 0, False) +
+    Result := Result + [mRun] + TAtlasMarkdown.InlineRuns(mRow[0], mRowIndex = 0, False) +
       [TAtlasDocRun.Create(TAtlasDocRunKind.Cell, '')];
     for mCell := 1 to High(mRow) do
     begin
@@ -941,7 +941,7 @@ begin
       begin
         Result := Result + [TAtlasDocRun.Create(TAtlasDocRunKind.Cell, '')];
       end;
-      Result := Result + TAtlasTrackerMarkdown.InlineRuns(mRow[mCell], mRowIndex = 0, False);
+      Result := Result + TAtlasMarkdown.InlineRuns(mRow[mCell], mRowIndex = 0, False);
     end;
   end;
   Result := Result + [ParagraphRun];
@@ -957,16 +957,16 @@ begin
   Result := nil;
   case ABlock.Kind of
     TAtlasMarkdownBlockKind.Paragraph:
-      Result := TAtlasTrackerMarkdown.InlineRuns(ABlock.Text) + [ParagraphRun];
+      Result := TAtlasMarkdown.InlineRuns(ABlock.Text) + [ParagraphRun];
     TAtlasMarkdownBlockKind.Heading:
-      Result := TAtlasTrackerMarkdown.InlineRuns(ABlock.Text, True, False) + [ParagraphRun];
+      Result := TAtlasMarkdown.InlineRuns(ABlock.Text, True, False) + [ParagraphRun];
     TAtlasMarkdownBlockKind.Bullet:
       Result := BulletRuns(ABlock, ANextIsBullet, ATasks, ATaskIndex);
     TAtlasMarkdownBlockKind.Quote:
       begin
         mRun := TAtlasDocRun.Create(TAtlasDocRunKind.Bullet, cQuoteMarker);
         mRun.Level := 1;
-        Result := TAtlasDocRuns.Create(mRun) + TAtlasTrackerMarkdown.InlineRuns(ABlock.Text, False, True) +
+        Result := TAtlasDocRuns.Create(mRun) + TAtlasMarkdown.InlineRuns(ABlock.Text, False, True) +
           [ParagraphRun];
       end;
     TAtlasMarkdownBlockKind.Code:
@@ -1012,7 +1012,7 @@ begin
   Result := (AIndex < High(ABlocks)) and (ABlocks[AIndex + 1].Kind = TAtlasMarkdownBlockKind.Bullet);
 end;
 
-class function TAtlasTrackerMarkdown.ToDoc(const AText: string; ATasks: TAtlasMarkdownTasks): TAtlasDoc;
+class function TAtlasMarkdown.ToDoc(const AText: string; ATasks: TAtlasMarkdownTasks): TAtlasDoc;
 var
   mBlocks: TArray<TAtlasMarkdownBlock>;
   mRuns: TAtlasDocRuns;
@@ -1028,12 +1028,12 @@ begin
   Result := DocOf(mRuns);
 end;
 
-class function TAtlasTrackerMarkdown.Segments(const AText: string): TArray<TAtlasMarkdownSegment>;
+class function TAtlasMarkdown.Segments(const AText: string): TArray<TAtlasMarkdownSegment>;
 begin
   Result := Segments(AText, TAtlasMarkdownTasks.Boxes);
 end;
 
-class function TAtlasTrackerMarkdown.Segments(const AText: string;
+class function TAtlasMarkdown.Segments(const AText: string;
   ATasks: TAtlasMarkdownTasks): TArray<TAtlasMarkdownSegment>;
 var
   mBlocks: TArray<TAtlasMarkdownBlock>;
@@ -1078,12 +1078,12 @@ begin
   FlushDoc;
 end;
 
-class function TAtlasTrackerMarkdown.TaskTarget(AIndex: Integer): string;
+class function TAtlasMarkdown.TaskTarget(AIndex: Integer): string;
 begin
   Result := cTaskPrefix + IntToStr(AIndex);
 end;
 
-class function TAtlasTrackerMarkdown.TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
+class function TAtlasMarkdown.TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
 begin
   AIndex := -1;
   Result := StartsStr(cTaskPrefix, ATarget) and TryStrToInt(Copy(ATarget, Length(cTaskPrefix) + 1, MaxInt), AIndex)
@@ -1094,7 +1094,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerMarkdown.Links(const AText: string): TArray<TAtlasMarkdownLink>;
+class function TAtlasMarkdown.Links(const AText: string): TArray<TAtlasMarkdownLink>;
 var
   mBlock: TAtlasMarkdownBlock;
   mRun: TAtlasDocRun;
@@ -1132,7 +1132,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerMarkdown.DecodeHtml(const AText: string): string;
+class function TAtlasMarkdown.DecodeHtml(const AText: string): string;
 begin
   Result := TAtlasMarkdownInline.DecodeHtml(AText);
 end;

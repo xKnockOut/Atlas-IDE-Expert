@@ -11,6 +11,27 @@ Zurück zum [README](../../../README_DE.md)
 - mit Bereichen: Weiterarbeiten, Projekte mit Schnellaktionen, Projektverlauf, Nicht gesichert, Projekt einrichten, Testergebnisse, Meine Issues, Neu in Atlas, Atlas entdecken, Hilfe und Rückmeldung
 - Suchfeld und freies Layout
 
+### Eigene Kacheln
+
+- eigene Kacheln unter den eingebauten Bereichen, ohne Delphi-Code (`welcomePage.widgets.enabled`, höchstens 12):
+  - **Abfrage**: Treffer einer benannten Abfrage oder einer gespeicherten YouTrack-Suche; Klick öffnet die Issue-Vorschau
+  - **Notiz**: Markdown mit Kästchen zum Abhaken
+  - **Links**: Knöpfe für Webadressen (nur `http(s)`) und Atlas-Befehle; Programme starten sie nie
+  - **Zahlen**: Fehler, Warnungen, bestandene Tests und offene TODOs des aktiven Projekts, ohne Netz
+- anlegen unter *Tools › Optionen › Atlas › Willkommensseite › Eigene Kacheln*: „Neu ▾“, „Bearbeiten …“, „Kopieren“, „Entfernen“, „Hoch“, „Runter“, Häkchen zum Anzeigen
+- auf der Seite ziehen, ausblenden und wieder hinzufügen wie die eingebauten; Kontextmenü „Bearbeiten …“, „Ausblenden“, „Aktualisieren“
+- jedes Layout merkt sich, welche eigenen Kacheln es zeigt
+- Abfragen laden nur, solange die Kachel zu sehen ist, eine nach der anderen; nach dem Start steht sofort der letzte Stand da, eine geänderte Abfrage lädt gleich neu
+- Kacheln für alle im Team stehen in der Projektdatei `.atlas` unter `welcomeTiles`; jeder kann sie für sich ausblenden oder kopieren:
+
+```json
+"welcomeTiles": [{"id": "shop-links", "title": "Team", "type": "links", "links": [
+  {"caption": "Wiki", "url": "https://wiki.example.com"},
+  {"caption": "Code abfragen", "command": "Atlas.Query"}]}]
+```
+
+Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePage.widgets.hidden`; alle Felder stehen in [RAD-Studio.md](../../RAD-Studio.md)
+
 ## Issue-Tracker (GitHub, YouTrack)
 
 ### Grundlagen und Verbindungen
@@ -45,6 +66,12 @@ Zurück zum [README](../../../README_DE.md)
   - die gewählte Suche merkt sich Atlas je Projekt; gibt es sie nicht mehr, gilt die erste passende Abfrage
   - „In Atlas übernehmen“ kopiert eine Suche in die eigenen Abfragen, dort lässt sie sich ändern
 - „Zusätzlich filtern …“ grenzt die gewählte Abfrage ein, bis die IDE endet: Enter wendet an, Esc hebt auf
+- mehrere Issues mit einem Befehl ändern (`issues.bulkCommands`): „Auswählen“ über der Liste zeigt an jeder Zeile ein Kästchen
+  - Klick oder Strg+Klick hakt eine Zeile an, Umschalt+Klick einen Bereich; „Alle Treffer (37)“ holt auch die Issues, die die Kachel nicht zeigt (höchstens 100); Esc beendet die Auswahl
+  - „Befehl …“ öffnet den Dialog: YouTrack-Befehle in der Sprache des Servers mit Vorschlägen, bei GitHub `label:`, `assignee:` und `milestone:`, mit `-` davor zum Entfernen
+  - vor dem Anwenden prüft Atlas den Befehl, zeigt alle betroffenen Issues und fragt nach; ohne Rückfrage ändert es nichts
+  - höchstens 50 Issues je Lauf, eins nach dem anderen, mit „5 von 12“ und „Anhalten“
+  - hinter jedem Issue steht das Ergebnis: geändert, abgelehnt mit Grund oder unklar; was nicht geändert ist, bleibt ausgewählt
 - Hilfe beim Tippen (`issues.queryAssist`) im Dialog „Abfrage bearbeiten“, in der Tabelle „Abfragen“ der Einstellungen, in „Zusätzlich filtern“ und bei der Issue-Suche der Befehlspalette:
   - Vorschläge für Felder und Werte in der Sprache des YouTrack-Servers; Enter oder Tab übernimmt
   - eine Wellenlinie unter dem, was der Tracker nicht versteht, mit „Meintest du …“

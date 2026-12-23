@@ -9,6 +9,7 @@
 ///   im Menü, Reihen des Projektverlaufs und Knöpfe der Schnellaktionen als
 ///   Häkchen je Eintrag, Programm der Konsole bereinigt.
 /// - Benannte Layouts (#767): TAtlasWelcomeSettingsLayouts.
+/// - Eigene Kacheln (#3807): TAtlasWelcomeSettingsOwnTiles.
 /// - Knöpfe ohne Schlüssel: Weg zur Seite Issue-Tracker, „Zählung
 ///   zurücksetzen“ und „Gesperrte Tipps wieder zeigen“ (#757, über Hooks; ohne
 ///   Haken nichts), Ordnerauswahl der Hilfe.
@@ -30,7 +31,8 @@ uses
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.QuickActions,
-  Atlas.IDE.Welcome.Shell.SettingsSection.Layouts;
+  Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
+  Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles;
 
 type
   /// <summary>Schalter einer Kachel eines anderen Moduls (#1903): aus dem Kachel-Vertrag, den die IDE-Schicht liest.
@@ -158,6 +160,7 @@ type
     FOwner: TComponent;
     FHooks: TAtlasWelcomeSettingsHooks;
     FLayouts: TAtlasWelcomeSettingsLayouts;
+    FOwnTiles: TAtlasWelcomeSettingsOwnTiles;
     FStart: TAtlasWelcomeStartView;
     FTiles: TAtlasWelcomeTilesView;
     FMore: TAtlasWelcomeMoreView;
@@ -195,7 +198,7 @@ type
     /// <summary>Verbindet die Schalter der Bereiche mit den Layouts.</summary>
     procedure TrackLayouts;
   public
-    /// <summary>Legt Haken und Layouts des Abschnitts an.</summary>
+    /// <summary>Legt Haken, Layouts und eigene Kacheln des Abschnitts an.</summary>
     constructor Create;
     destructor Destroy; override;
     { wie IAtlasSettingsSection }
@@ -205,8 +208,8 @@ type
     procedure Load(const AValues: IAtlasSettingsValues);
     /// <summary>Schreibt die eigenen Felder nach AValues.</summary>
     procedure Save(const AValues: IAtlasSettingsValues);
-    /// <summary>Alle Abschnitte gebaut: „Einstellungen …“ einer Kachel nur, wenn es die Einstellung im Dialog
-    /// gibt.</summary>
+    /// <summary>Alle Abschnitte gebaut und Fenster da: „Einstellungen …“ einer Kachel nur, wenn es die Einstellung
+    /// im Dialog gibt; Liste der eigenen Kacheln füllen.</summary>
     procedure WindowReady;
     /// <summary>Schließt den Abschnitt und gibt seine Steuerelemente frei.</summary>
     procedure Close;
@@ -216,6 +219,8 @@ type
     property Hooks: TAtlasWelcomeSettingsHooks read FHooks;
     /// <summary>Benannte Layouts.</summary>
     property Layouts: TAtlasWelcomeSettingsLayouts read FLayouts;
+    /// <summary>Eigene Kacheln.</summary>
+    property OwnTiles: TAtlasWelcomeSettingsOwnTiles read FOwnTiles;
     /// <summary>Felder für Start, Layout und Suchfeld.</summary>
     property Start: TAtlasWelcomeStartView read FStart;
     /// <summary>Felder der Bereiche.</summary>
@@ -351,6 +356,21 @@ begin
   end;
 end;
 
+/// <summary>Haken der Layouts zur Liste ATiles: Eigene Kacheln schalten mit dem Layout.</summary>
+function TileHooksOf(ATiles: TAtlasWelcomeSettingsOwnTiles): TAtlasWelcomeOwnTileHooks;
+begin
+  Result.IsOn :=
+    function(AId: string): Boolean
+    begin
+      Result := ATiles.IsTileOn(AId);
+    end;
+  Result.Switch :=
+    procedure(AId: string; AOn: Boolean)
+    begin
+      ATiles.SwitchTile(AId, AOn);
+    end;
+end;
+
 { TAtlasWelcomeSettingsSection }
 
 constructor TAtlasWelcomeSettingsSection.Create;
@@ -358,11 +378,14 @@ begin
   inherited Create;
   FHooks := TAtlasWelcomeSettingsHooks.Create;
   FLayouts := TAtlasWelcomeSettingsLayouts.Create;
+  FOwnTiles := TAtlasWelcomeSettingsOwnTiles.Create;
+  FLayouts.TileHooks := TileHooksOf(FOwnTiles);
 end;
 
 destructor TAtlasWelcomeSettingsSection.Destroy;
 begin
   Close;
+  FreeAndNil(FOwnTiles);
   FreeAndNil(FLayouts);
   inherited Destroy;
 end;
@@ -648,6 +671,7 @@ begin
   BuildTests;
   BuildQuickActions;
   BuildMore;
+  FOwnTiles.Build(FHost, FOwner);
   FHooks.Attach(AHost, FMore.HelpReportFolder);
   TrackLayouts;
 end;
@@ -677,6 +701,8 @@ begin
   end;
   FMore.QuickActionsBuildKey.Text := ShortCutToText(TShortCut(AValues.ReadInteger(cBuildKey)));
   FMore.QuickActionsTestKey.Text := ShortCutToText(TShortCut(AValues.ReadInteger(cTestKey)));
+  // Das aktive Layout nimmt die Sichtbarkeit der eigenen Kacheln aus ihrer Liste.
+  FOwnTiles.Load(AValues);
   FLayouts.Load(AValues);
 end;
 
@@ -722,14 +748,15 @@ begin
   AValues.WriteInteger(cBuildKey, Integer(TextToShortCut(Trim(FMore.QuickActionsBuildKey.Text))));
   AValues.WriteInteger(cTestKey, Integer(TextToShortCut(Trim(FMore.QuickActionsTestKey.Text))));
   FLayouts.Save(AValues);
+  FOwnTiles.Save(AValues);
 end;
 
 procedure TAtlasWelcomeSettingsSection.WindowReady;
 var
   mIndex: Integer;
 begin
-  // Keine Listen. Jetzt sind alle Abschnitte gebaut: „Einstellungen …“ einer Kachel nur, wenn es die Einstellung
-  // im Dialog gibt (#1456, #1903).
+  // Jetzt sind alle Abschnitte gebaut: „Einstellungen …“ einer Kachel nur, wenn es die Einstellung im Dialog gibt
+  // (#1456, #1903).
   if FClosed or (FHost = nil) then
   begin
     Exit;
@@ -741,6 +768,7 @@ begin
       FTiles.ModuleTileLinks[mIndex].Visible := FHost.Shows(FHooks.TileSwitches[mIndex].SettingsKey);
     end;
   end;
+  FOwnTiles.WindowReady;
 end;
 
 procedure TAtlasWelcomeSettingsSection.Close;
@@ -753,6 +781,10 @@ begin
   if FLayouts <> nil then
   begin
     FLayouts.Close;
+  end;
+  if FOwnTiles <> nil then
+  begin
+    FOwnTiles.Close;
   end;
   FHost := nil;
   FHooks.Detach;

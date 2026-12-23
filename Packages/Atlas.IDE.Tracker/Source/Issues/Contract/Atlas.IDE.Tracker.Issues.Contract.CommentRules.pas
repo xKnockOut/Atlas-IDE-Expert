@@ -11,7 +11,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 type

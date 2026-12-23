@@ -22,7 +22,7 @@ type
     class function Find(const ADocument: TSbomDocument; const ADeny, AReview: TArray<string>):
       TArray<TSbomProblem>; static;
     /// <summary>Befunde des Abgleichs AReport (#3616): je Komponente mit Schwachstellen oder ohne Updates einer, am
-    /// Ende einmal der Grund, wenn eine ohne Antwort blieb. Ohne Abgleich nil.</summary>
+    /// Ende einmal der Grund, wenn eine ohne Antwort blieb oder nur eine alte hat. Ohne Abgleich nil.</summary>
     class function OfVulnerabilities(const AReport: TSbomVulnerabilityReport): TArray<TSbomProblem>; static;
   end;
 
@@ -101,6 +101,7 @@ class function TSbomProblems.OfVulnerabilities(const AReport: TSbomVulnerability
 var
   mCheck: TSbomComponentCheck;
   mProblem: TSbomProblem;
+  mMissing: string;
 begin
   Result := nil;
   for mCheck in TSbomVulnerabilities.Findings(AReport) do
@@ -116,11 +117,12 @@ begin
     mProblem.Detail := TSbomVulnerabilities.FindingText(mCheck);
     Result := Result + [mProblem];
   end;
-  if AReport.FirstError <> '' then
+  mMissing := TSbomVulnerabilities.MissingText(AReport);
+  if mMissing <> '' then
   begin
     mProblem := Default(TSbomProblem);
     mProblem.Kind := TSbomProblemKind.VulnerabilitiesUnchecked;
-    mProblem.Detail := AReport.FirstError;
+    mProblem.Detail := mMissing;
     Result := Result + [mProblem];
   end;
 end;

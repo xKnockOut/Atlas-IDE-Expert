@@ -74,6 +74,18 @@ type
     procedure KeepsLaunchGroups;
     [Test]
     procedure KeepsExceptionRules;
+    /// <summary>Eigene Kacheln (#3807): Array als JSON-Text; mit Zugangsdaten verworfen.</summary>
+    [Test]
+    procedure KeepsWelcomeTiles;
+    /// <summary>Notizen sind Fließtext: Eine E-Mail-Adresse oder ein Fragezeichen hinter einem Link macht ihn nicht zu
+    /// Zugangsdaten (#3807).</summary>
+    [Test]
+    procedure NotesMayNameLinksAndMailAddresses;
+    /// <summary>Jede Adresse im Text zählt, nicht nur die erste; gemeldet wird je Text einmal.</summary>
+    [Test]
+    procedure NotesWithCredentialsAreStillRejected;
+    [Test]
+    procedure SkeletonShowsAWelcomeTile;
   end;
 
 implementation
@@ -81,6 +93,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Language,
+  Atlas.Plugin.OwnTiles.Contract,
+  Atlas.Plugin.OwnTiles.Store,
   Atlas.Plugin.Settings.TeamFile.Reader,
   Atlas.Tests.Lists;
 
@@ -575,6 +589,112 @@ begin
   Assert.AreEqual('exceptionRules', TAtlasTeamFile.Values(mTeam)[0].Key);
   Assert.IsTrue(HasIssue(Parsed('{"version": 1, "exceptionRules": "EAbort"}'), TAtlasTeamIssueKind.WrongType,
     'exceptionRules'));
+end;
+
+procedure TAtlasTeamFileTests.KeepsWelcomeTiles;
+const
+  cTiles = '[{"id":"team","title":"Links","type":"links","links":[]}]';
+var
+  mTeam: TAtlasTeamSettings;
+begin
+  mTeam := Parsed('{"version": 1, "welcomeTiles": ' + cTiles + '}');
+  Assert.AreEqual(0, Integer(Length(mTeam.Issues)));
+  Assert.AreEqual(cTiles, mTeam.WelcomeTiles);
+  Assert.AreEqual('welcomeTiles', TAtlasTeamFile.Values(mTeam)[0].Key);
+  mTeam := Parsed('{"version": 1, "welcomeTiles": [{"id": "team", "password": "geheim"}]}');
+  Assert.AreEqual('', mTeam.WelcomeTiles, 'mit Zugangsdaten verworfen');
+end;
+
+/// <summary>Projektdatei mit einer Notiz mit dem Text AText (wie in JSON geschrieben).</summary>
+function WithNote(const AText: string): string;
+begin
+  Result := '{"version": 1, "welcomeTiles": [{"id": "n", "title": "N", "type": "note", "text": "' + AText + '"}]}';
+end;
+
+procedure TAtlasTeamFileTests.NotesMayNameLinksAndMailAddresses;
+const
+  cTexts: array[0..3] of string = (
+    'Wiki: https://wiki.example.com\n\nFragen an max@example.com',
+    'Wiki:\thttps://wiki.example.com\tFragen an max@example.com',
+    'Wiki: https://wiki.example.com\r\nmax@example.com',
+    'Passwort vergessen? Login');
+var
+  mText: string;
+  mTeam: TAtlasTeamSettings;
+begin
+  for mText in cTexts do
+  begin
+    mTeam := Parsed(WithNote(mText));
+    Assert.AreEqual(0, Integer(Length(mTeam.Issues)), mText);
+    Assert.AreEqual(1, Integer(Length(TAtlasOwnTiles.Read(mTeam.WelcomeTiles, TAtlasOwnTileSource.Team))), mText);
+  end;
+end;
+
+procedure TAtlasTeamFileTests.NotesWithCredentialsAreStillRejected;
+const
+  cTexts: array[0..2] of string = (
+    'Bau: https://user:pw@ci.example.com',
+    'Wiki: https://wiki.example.com/start\nBau: https://user:pw@ci.example.com https://user:pw@ci.example.com/b',
+    'https://wiki.example.com/start?seite=1 https://ci.example.com/job?token=abc');
+var
+  mText: string;
+  mTeam: TAtlasTeamSettings;
+begin
+  for mText in cTexts do
+  begin
+    mTeam := Parsed(WithNote(mText));
+    Assert.AreEqual('', mTeam.WelcomeTiles, mText);
+    Assert.AreEqual(1, Integer(Length(mTeam.Issues)), mText);
+    Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.Credential, 'welcomeTiles.text'), mText);
+  end;
+end;
+
+/// <summary>Gerüst in der Sprache ALanguage, das Beispiel zu "welcomeTiles" ohne die Kommentarzeichen davor.</summary>
+function SkeletonWithTile(ALanguage: TAtlasLanguage): string;
+var
+  mSaved: TAtlasLanguage;
+  mLine: string;
+  mActive: Boolean;
+begin
+  mSaved := TAtlasTextLanguage.Current;
+  TAtlasTextLanguage.Current := ALanguage;
+  try
+    Result := '';
+    mActive := False;
+    for mLine in TAtlasTeamFile.Skeleton.Split([#13#10]) do
+    begin
+      mActive := mActive or mLine.Contains('"welcomeTiles"');
+      if mActive then
+      begin
+        Result := Result + mLine.Replace('  // ', '  ') + #13#10;
+      end
+      else
+      begin
+        Result := Result + mLine + #13#10;
+      end;
+      mActive := mActive and not mLine.EndsWith('],');
+    end;
+  finally
+    TAtlasTextLanguage.Current := mSaved;
+  end;
+end;
+
+procedure TAtlasTeamFileTests.SkeletonShowsAWelcomeTile;
+var
+  mLanguage: TAtlasLanguage;
+  mTeam: TAtlasTeamSettings;
+  mTiles: TArray<TAtlasOwnTile>;
+begin
+  for mLanguage := Low(TAtlasLanguage) to High(TAtlasLanguage) do
+  begin
+    mTeam := Parsed(SkeletonWithTile(mLanguage));
+    Assert.IsTrue(mTeam.Valid);
+    Assert.AreEqual(0, Integer(Length(mTeam.Issues)));
+    mTiles := TAtlasOwnTiles.Read(mTeam.WelcomeTiles, TAtlasOwnTileSource.Team);
+    Assert.AreEqual(1, Integer(Length(mTiles)), 'das Beispiel ergibt eine Kachel');
+    Assert.AreEqual('Team', mTiles[0].Title);
+    Assert.AreEqual(1, Integer(Length(mTiles[0].Links)));
+  end;
 end;
 
 initialization

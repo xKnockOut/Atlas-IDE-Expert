@@ -73,6 +73,8 @@ type
     FToolsRef: IAtlasIssuesTools;
     /// <summary>Beiträge für FInfo.</summary>
     function InfoHooks: TAtlasQueryInfoHooks;
+    /// <summary>Beiträge für FTools.</summary>
+    function ToolsHooks: TAtlasIssuesToolsHooks;
     /// <summary>Tracker und eigene Abfragen von AProject für FInfo; False ohne Tracker.</summary>
     function InfoPlan(const AProject: string; out APlan: TAtlasQueryInfoPlan): Boolean;
     /// <summary>Gezählte Treffer AInfo zu AProject merken und zeigen.</summary>
@@ -204,11 +206,7 @@ begin
   FWorker := TAtlasWorkerSlot.Create(HInstance);
   FInfoJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
   FInfo := TAtlasIdeQueryInfo.Create(InfoHooks, FContext.Selection.Choice.Saved);
-  FTools := TAtlasIdeIssuesTools.Create(FContext,
-    procedure
-    begin
-      Fetch(False);
-    end);
+  FTools := TAtlasIdeIssuesTools.Create(FContext, ToolsHooks);
   FToolsRef := FTools;
 end;
 
@@ -220,6 +218,21 @@ begin
   FInfo.Free;
   FWorker.Free;
   inherited;
+end;
+
+function TAtlasIdeIssuesQuery.ToolsHooks: TAtlasIssuesToolsHooks;
+begin
+  Result.Fetch :=
+    procedure
+    begin
+      Fetch(False);
+    end;
+  Result.Refresh :=
+    procedure
+    begin
+      QueryNow;
+    end;
+  Result.Run := FInfoJobs.Run;
 end;
 
 function TAtlasIdeIssuesQuery.InfoHooks: TAtlasQueryInfoHooks;

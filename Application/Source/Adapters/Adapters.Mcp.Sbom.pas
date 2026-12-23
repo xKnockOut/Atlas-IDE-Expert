@@ -104,6 +104,7 @@ var
   mRequest: TCoreSbomRequest;
   mSettings: TServerSettings;
   mEntries: TArray<TCoreSbomEntry>;
+  mHost: TCoreSbomHost;
 begin
   AText := '';
   Result := RequestOf(AQuery, mRequest, AError);
@@ -112,10 +113,11 @@ begin
     Exit;
   end;
   mSettings := FWorkspace.Settings;
-  Result := TCoreSbom.Run(mRequest, mSettings, FHost(), mEntries, AError);
+  mHost := FHost();
+  Result := TCoreSbom.Run(mRequest, mSettings, mHost, mEntries, AError);
   if Result then
   begin
-    TCoreSbomVulnerabilities.Apply(mSettings, FHost(), mEntries);
+    TCoreSbomVulnerabilities.Apply(mSettings, mHost, mEntries);
     AText := TextOf(mEntries, mRequest.Format);
   end;
 end;

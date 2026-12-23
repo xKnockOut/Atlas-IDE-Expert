@@ -6,15 +6,18 @@
 ///   "collect": Meldungen eines Baus vergleichen und die Lücken speichern: "messages": [{"code", "message", "file",
 ///     "line", "column"}, …] (ab 1), "delphiVersion": "37.0" (optional). Der Lauf endet nach MaxMilliseconds, damit
 ///     der Server zwischendurch andere Anfragen beantwortet; die Antwort {"new", "skipped", "unchecked", "count",
-///     "next", "files", "date"} sagt mit "next" &lt; "files", dass er mit "from": next und demselben "date" weitergeht.
+///     "compared", "next", "files", "date"} sagt mit "next" &lt; "files", dass er mit "from": next und demselben "date"
+///     weitergeht.
 ///     "skipped" zählt Meldungen außerhalb des Arbeitsordners (RTL), "unchecked" solche, deren Regeln in der Datei
-///     nicht laufen (Atlas-Prüfung aus, Regel aus, Projekte oder Index laden noch): Sie sind nicht verglichen. Beide
-///     gelten für diesen Lauf.
+///     nicht laufen (Atlas-Prüfung aus, Regel aus, Projekte oder Index laden noch): Sie sind nicht verglichen.
+///     "compared" zählt die verglichenen Codes je Datei; fehlt es, ist nichts verglichen. Folgefehler und Meldungen,
+///     die nie eine Lücke sind (F2063), stehen in keiner der Zahlen. Alle drei gelten für diesen Lauf.
 ///   "add": Meldungen ohne Vergleich festhalten, auch solche außerhalb des Arbeitsordners (Argumente wie bei
 ///     "collect", Antwort wie bei "list").
-///   "list": {"count", "builds", "groups": [{"code", "count", "last", "delphi", "example", "draft", "sites": [{"file",
-///     "line", "message", "snippet", "delphi", "date"}, …]}, …]}; "draft" ist der Issue-Entwurf (Markdown), "builds"
-///     die Zahl der Bauten hinter den Lücken.
+///   "list": {"count", "builds", "groups": [{"code", "count", "last", "delphi", "example", "draft", "caseDraft",
+///     "sites": [{"file", "line", "message", "snippet", "delphi", "date"}, …]}, …]}; "draft" ist der Issue-Entwurf
+///     (Markdown), "caseDraft" der für einen neutralisierten Minimalfall (ohne Meldung, Dateien und Quellzeilen),
+///     "builds" die Zahl der Bauten hinter den Lücken.
 ///   "remove": die Lücken von "code", mit "file", "line" und "message" nur diese Stelle; Antwort wie bei "list".
 ///   "clear": alle löschen; Antwort wie bei "list".
 /// Zahlen, die 0 sind, fehlen in den Antworten. Lässt sich der Speicher nicht lesen oder schreiben, ist die Antwort
@@ -186,6 +189,7 @@ begin
   TJsonBuild.AddText(Result, 'delphi', AGroup.DelphiVersion);
   Result.AddPair('example', AGroup.Example);
   Result.AddPair('draft', TRuleGapReport.IssueDraft(AGroup));
+  Result.AddPair('caseDraft', TRuleGapReport.CaseDraft(AGroup));
   mSites := TJSONArray.Create;
   Result.AddPair('sites', mSites);
   for mGap in AGroup.Gaps do
@@ -316,6 +320,7 @@ begin
   TJsonBuild.AddNumber(Result, 'new', Length(mScan.Gaps));
   TJsonBuild.AddNumber(Result, 'skipped', mScan.Skipped);
   TJsonBuild.AddNumber(Result, 'unchecked', mScan.Unchecked);
+  TJsonBuild.AddNumber(Result, 'compared', Length(mScan.Compared));
   TJsonBuild.AddNumber(Result, 'count', Length(mGaps));
   TJsonBuild.AddNumber(Result, 'next', mScan.NextFile);
   TJsonBuild.AddNumber(Result, 'files', mScan.Files);
@@ -325,17 +330,11 @@ end;
 function TLspRuleGaps.Add(const AArguments: TJSONObject): TJSONObject;
 var
   mGaps, mNew: TArray<TRuleGap>;
-  mGap: TRuleGap;
 begin
   mNew := TRuleGapScan.Unconditional(RequestOf(AArguments));
   System.TMonitor.Enter(GStoreLock);
   try
-    mGaps := Stored;
-    for mGap in mNew do
-    begin
-      mGaps := TRuleGaps.Without(mGaps, mGap);
-    end;
-    mGaps := mGaps + mNew;
+    mGaps := TRuleGaps.Without(Stored, mNew) + mNew;
     Save(mGaps);
   finally
     System.TMonitor.Exit(GStoreLock);
@@ -359,7 +358,7 @@ begin
   end;
   System.TMonitor.Enter(GStoreLock);
   try
-    mGaps := TRuleGaps.Without(Stored, mSite);
+    mGaps := TRuleGaps.Without(Stored, TArray<TRuleGap>.Create(mSite));
     Save(mGaps);
   finally
     System.TMonitor.Exit(GStoreLock);

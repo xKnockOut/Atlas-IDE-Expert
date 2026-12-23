@@ -42,6 +42,8 @@ type
     More: Boolean;
     /// <summary>Die ersten Kennungen ("ATL-12", "#753").</summary>
     Keys: TArray<string>;
+    /// <summary>Die gelesenen Issues selbst, Count Stück (#3807: Treffer einer eigenen Kachel).</summary>
+    Issues: TArray<TAtlasTrackerIssue>;
     /// <summary>Meldung des Trackers bei 400/422 (einzeilig, gekürzt); '' ohne.</summary>
     TrackerMessage: string;
     /// <summary>HTTP-Status; 0 ohne Antwort.</summary>
@@ -103,6 +105,7 @@ class function TAtlasTrackerQueryTestResult.Create(AOutcome: TAtlasTrackerQueryO
 begin
   Result := Default(TAtlasTrackerQueryTestResult);
   Result.Keys := nil;
+  Result.Issues := nil;
   Result.Outcome := AOutcome;
   Result.SentQuery := ASentQuery;
 end;
@@ -226,6 +229,7 @@ begin
     SetLength(mIssues, TAtlasTrackerQueryTest.cMaxIssues);
   end;
   AResult.Count := Length(mIssues);
+  AResult.Issues := mIssues;
   for mIndex := 0 to Min(High(mIssues), TAtlasTrackerQueryTest.cMaxKeys - 1) do
   begin
     AResult.Keys := AResult.Keys + [mIssues[mIndex].Key];

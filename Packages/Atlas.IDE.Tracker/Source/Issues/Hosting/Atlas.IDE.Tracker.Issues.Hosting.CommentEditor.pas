@@ -335,7 +335,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown;
+  Atlas.Plugin.Markdown.Contract;
 
 const
   /// <summary>Schriftgröße in Punkt: 72 je Zoll.</summary>

@@ -10,6 +10,8 @@
 /// - Ebenso, wenn die Wurzel ohne Versionsverwaltung ein ganzes Laufwerk wäre. Ein Projekt ohne Datei (die
 ///   Vorgabegruppe der IDE) startet nicht.
 /// - Dazu nennt sie Revision, geänderte und ungespeicherte Dateien des Stands, aus dem gebaut wird (für das Fenster).
+///   Ungespeicherte Dateien außerhalb der Wurzel (etwa eine Bibliothek mit festem Suchpfad) gehören nicht dazu: Der
+///   Compiler liest sie von der Platte. Ihre Zahl steht in der Zeile über den Abgleich.
 /// - Lässt sich der Stand nicht kopieren, startet der Lauf nicht: Ein Ergebnis aus einem halben Stand wäre falsch.
 /// Nur aus einem Hintergrund-Thread aufrufen (Dateien, Prozess der Versionsverwaltung).</remarks>
 unit Atlas.IDE.Build.Twin.Hosting.Snapshot;
@@ -109,6 +111,21 @@ begin
   AOrder.Root := AVcs.WorkingCopy.Root;
 end;
 
+/// <summary>Die Puffer aus ABuffers, deren Datei unter ARoot liegt; nur sie kommen in die Kopie.</summary>
+function BuffersBelow(const ARoot: string; const ABuffers: TArray<TAtlasTwinBuffer>): TArray<TAtlasTwinBuffer>;
+var
+  mBuffer: TAtlasTwinBuffer;
+begin
+  Result := nil;
+  for mBuffer in ABuffers do
+  begin
+    if not SameFileName(TTextNames.RelativeTo(ARoot, mBuffer.FileName), mBuffer.FileName) then
+    begin
+      Result := Result + [mBuffer];
+    end;
+  end;
+end;
+
 /// <summary>Trägt in APrepared ein, welcher Stand gebaut wird: Revision, geänderte Dateien und davon die
 /// ungespeicherten ABuffers.</summary>
 procedure DescribeState(const AVcs: IAtlasVersionControl; const ABuffers: TArray<TAtlasTwinBuffer>;
@@ -166,13 +183,18 @@ begin
   end;
 end;
 
-/// <summary>Zeile für das Meldungsfenster über den Abgleich ACopied.</summary>
-function CopiedNote(const ACopied: TAtlasTwinSnapshotResult): string;
+/// <summary>Zeile für das Meldungsfenster über den Abgleich ACopied; AForeign ungespeicherte Dateien liegen außerhalb
+/// seiner Wurzel.</summary>
+function CopiedNote(const ACopied: TAtlasTwinSnapshotResult; AForeign: Integer): string;
 begin
   Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgSnapshot, [ACopied.Files, ACopied.Copied, ACopied.Buffers]);
   if ACopied.Skipped + ACopied.Links > 0 then
   begin
     Result := Result + TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgSnapshotMissing, [ACopied.Skipped, ACopied.Links]);
+  end;
+  if AForeign > 0 then
+  begin
+    Result := Result + TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgSnapshotForeign, [AForeign]);
   end;
 end;
 
@@ -206,9 +228,9 @@ begin
   end;
   mVcs := WorkingCopyOf(ARequest);
   mOrder := Default(TAtlasTwinSnapshotOrder);
-  mOrder.Buffers := ARequest.Buffers;
   mOrder.Cancelled := ARequest.Cancelled;
   FindRoot(ARequest, mVcs, mOrder);
+  mOrder.Buffers := BuffersBelow(mOrder.Root, ARequest.Buffers);
   Result.Note := WhyInPlace(ARequest.Project, mOrder);
   if Result.Note <> '' then
   begin
@@ -225,11 +247,11 @@ begin
   begin
     Exit;
   end;
-  DescribeState(mVcs, ARequest.Buffers, Result);
+  DescribeState(mVcs, mOrder.Buffers, Result);
   Result.Root := mOrder.Root;
   Result.Copy := mOrder.Target;
   Result.Project := TAtlasTwinSnapshot.Moved(ARequest.Project, mOrder.Root, mOrder.Target);
-  Result.Note := CopiedNote(mCopied);
+  Result.Note := CopiedNote(mCopied, Length(ARequest.Buffers) - Length(mOrder.Buffers));
 end;
 
 end.

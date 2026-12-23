@@ -64,6 +64,10 @@ type
     procedure ExportSkipsStateAndMachineValues;
     [Test]
     procedure ExportOmitsOrMasksSecrets;
+    /// <summary>Eigene Kacheln (#3807) sind ein langer JSON-Text: Ein Link und eine E-Mail-Adresse darin sind noch
+    /// keine Zugangsdaten.</summary>
+    [Test]
+    procedure ExportKeepsTilesWithLinkAndMailAddress;
     [Test]
     procedure ExportReplacesUserFolders;
     [Test]
@@ -134,6 +138,9 @@ const
     '"WelcomePageHelpReportUrl":{"type":"string","default":"","x-key":"tracker.token","x-area":"editor",' +
       '"x-page":"Editor","x-secret":true},' +
     '"PaletteKey":{"type":"integer","default":0,"x-key":"keys.palette","x-area":"keys","x-page":"Befehle"}}}';
+  cTilesPlugin =
+    '{"x-version":2,"x-areas":{"welcome":{"caption":"Start"}},"properties":{"WelcomePageWidgetsItems":' +
+    '{"type":"string","default":"","x-key":"welcomePage.widgets.items","x-area":"welcome","x-page":"Start"}}}';
   cTestServer =
     '{"properties":{"logLevel":{"type":"string","enum":["error","info"],"x-scope":"global","x-area":"editor"},' +
     '"rules":{"type":"object","x-scope":"project"}}}';
@@ -599,6 +606,42 @@ begin
   mResult_ := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(S, ''), TAtlasExportOptions.Create(nil, smOmit),
     Macros());
   Assert.Contains(mResult_.Text, '"welcomePage.tests.ci.login": false');
+end;
+
+procedure TAtlasSettingsTransferTests.ExportKeepsTilesWithLinkAndMailAddress;
+var
+  mCatalog: TAtlasSettingsCatalog;
+  mValues: TAtlasPluginSettings;
+  mExport: TAtlasExportResult;
+begin
+  mValues := TAtlasPluginSettings.Defaults;
+  mValues.WelcomePageWidgetsItems := '[{"id":"a","type":"links","title":"L","links":[{"caption":"Wiki",' +
+    '"url":"https://wiki.example.com"}]},{"id":"b","type":"note","title":"N",' +
+    '"text":"https://a.example.com\nmax@example.com"}]';
+  mCatalog := TAtlasSettingsCatalog.Create(cTilesPlugin, cTestServer);
+  try
+    mExport := TAtlasSettingsTransfer.ExportSettings(mCatalog, State(mValues, ''),
+      TAtlasExportOptions.Create(nil, smOmit), Macros());
+    Assert.AreEqual(0, Integer(Length(mExport.Omitted)));
+    Assert.Contains(mExport.Text, 'wiki.example.com');
+    mValues.WelcomePageWidgetsItems := mValues.WelcomePageWidgetsItems.Replace('//wiki', '//max:pw@wiki');
+    mExport := TAtlasSettingsTransfer.ExportSettings(mCatalog, State(mValues, ''),
+      TAtlasExportOptions.Create(nil, smOmit), Macros());
+    Assert.AreEqual(1, Integer(Length(mExport.Omitted)), 'mit Zugangsdaten');
+    // Gespeichert steht ein Umlaut maskiert in der Adresse.
+    mValues.WelcomePageWidgetsItems := '[{"id":"a","type":"links","title":"L","links":[{"caption":"CI",' +
+      '"url":"https://ci.example.com/job?name=M\u00FCller&token=abc"}]}]';
+    mExport := TAtlasSettingsTransfer.ExportSettings(mCatalog, State(mValues, ''),
+      TAtlasExportOptions.Create(nil, smOmit), Macros());
+    Assert.AreEqual(1, Integer(Length(mExport.Omitted)), 'Umlaut vor dem Token');
+    mValues.WelcomePageWidgetsItems := mValues.WelcomePageWidgetsItems.Replace(
+      'ci.example.com/job?name=M\u00FCller&token=abc', 'm\u00FCller:geheim@ci.example.com');
+    mExport := TAtlasSettingsTransfer.ExportSettings(mCatalog, State(mValues, ''),
+      TAtlasExportOptions.Create(nil, smOmit), Macros());
+    Assert.AreEqual(1, Integer(Length(mExport.Omitted)), 'Umlaut im Benutzer');
+  finally
+    mCatalog.Free;
+  end;
 end;
 
 procedure TAtlasSettingsTransferTests.ExportReplacesUserFolders;

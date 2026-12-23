@@ -51,6 +51,17 @@ type
     /// eindeutig da, gibt es keinen Fall statt eines falschen.</summary>
     [Test]
     procedure CompilerMessageFollowsItsSourceLine;
+    /// <summary>Compilermeldung in einer Unit mit Punkten im Namen: Die Namen des Projekts werden trotzdem
+    /// ersetzt.</summary>
+    [Test]
+    procedure CompilerMessageInDottedUnitLosesNames;
+    /// <summary>Ein Interface mit GUID im Fall: Die Zeichenketten werden trotzdem ersetzt, die GUID bleibt
+    /// gültig.</summary>
+    [Test]
+    procedure CompilerMessageWithGuidLosesStrings;
+    /// <summary>Freie Texte in Direktiven gehören zum Projekt und fallen weg.</summary>
+    [Test]
+    procedure CompilerMessageLosesTextsInDirectives;
   end;
 
 implementation
@@ -372,6 +383,59 @@ begin
   Assert.IsTrue(BuildRequest(cSetLength, mRequest, mAnswer, mError), mError);
   Assert.IsFalse(mAnswer.FiresStill, 'die Zeile steht nicht mehr da');
   Assert.AreEqual(cHead + cSetLength + cTail, mAnswer.Text);
+end;
+
+/// <summary>Neutralisierter Fall zur Meldung ACode in der Zeile mit AMark der Unit AText; keine Stufe darf
+/// unterbleiben.</summary>
+function NeutralCase(const AText, ACode, AMark: string): TRuleMinimalCaseAnswer;
+var
+  mProvider: IRuleMinimalCase;
+  mRequest: TRuleMinimalCaseRequest;
+  mError: string;
+begin
+  mRequest := Request('', LineOf(AText, AMark), True);
+  mRequest.Code := ACode;
+  mProvider := TRuleMinimalCaseProvider.Create(Contexts(), Reader(AText));
+  Assert.IsTrue(mProvider.Build(mRequest, Result, mError), mError);
+  Assert.IsTrue(Result.FiresStill, Result.Text);
+  Assert.AreEqual('', string.Join(',', Result.Kept), 'unterblieben: ' + Result.Text);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageInDottedUnitLosesNames;
+var
+  mAnswer: TRuleMinimalCaseAnswer;
+begin
+  mAnswer := NeutralCase((cHead + cSetLength + cTail).Replace('unit KundenVerwaltung;', 'unit Kunden.Verwaltung;'),
+    'E2010', 'mNamen[High');
+  Assert.IsFalse(Pos('Kunden', mAnswer.Text) > 0, mAnswer.Text);
+  Assert.IsFalse(Pos('mNamen', mAnswer.Text) > 0, mAnswer.Text);
+  Assert.IsTrue(mAnswer.Text.StartsWith('unit U1;'), mAnswer.Text);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageWithGuidLosesStrings;
+const
+  cText = 'unit Lohn;'#10#10'interface'#10#10'type'#10'  ILohnMeier = interface'#10 +
+    '    [''{6F2C1D4E-0A1B-4C2D-8E3F-1234567890AB}'']'#10 +
+    '    function Gehalt(const AKunde: string = ''Meier GmbH''): Integer; deprecated ''nur bis 2024'';'#10 +
+    '  end;'#10#10'implementation'#10#10'end.'#10;
+var
+  mAnswer: TRuleMinimalCaseAnswer;
+begin
+  mAnswer := NeutralCase(cText, 'W1000', 'function Gehalt');
+  Assert.IsFalse(Pos('Meier', mAnswer.Text) > 0, mAnswer.Text);
+  Assert.IsFalse(Pos('2024', mAnswer.Text) > 0, mAnswer.Text);
+  Assert.IsFalse(Pos('6F2C1D4E', mAnswer.Text) > 0, mAnswer.Text);
+end;
+
+procedure TRuleMinimalCaseProviderTests.CompilerMessageLosesTextsInDirectives;
+var
+  mAnswer: TRuleMinimalCaseAnswer;
+begin
+  mAnswer := NeutralCase((cHead + cSetLength + cTail).Replace('  mNamen: TArray<string>;'#10'begin'#10,
+    '  mNamen: TArray<string>;'#10'begin'#10'  {$REGION ''Lohn Kunde Meier''}'#10 +
+    '  {$MESSAGE HINT ''Kennwort geheim''}'#10'  {$ENDREGION}'#10), 'E2010', 'mNamen[High');
+  Assert.IsFalse(Pos('Meier', mAnswer.Text) > 0, mAnswer.Text);
+  Assert.IsFalse(Pos('geheim', mAnswer.Text) > 0, mAnswer.Text);
 end;
 
 initialization

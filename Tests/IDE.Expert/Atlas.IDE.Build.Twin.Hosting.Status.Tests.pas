@@ -47,6 +47,9 @@ type
     procedure TestRunIsShownWhileRunning;
     [Test]
     procedure TestRunsAreNotProjects;
+    /// <summary>Das Ziel ist mit seinem Bau schon gezählt; ein gescheiterter Testlauf zählt kein weiteres.</summary>
+    [Test]
+    procedure FailedTestRunClosesNoSecondTarget;
     [Test]
     procedure CancelKeepsFinishedRowsAndMarksOpenOnes;
     [Test]
@@ -223,6 +226,19 @@ begin
   FStatus.TakeTests(mResult);
   Assert.AreEqual(1, FState.Done);
   Assert.AreEqual(1, Integer(Length(FStatus.ProjectRows)));
+end;
+
+procedure TAtlasTwinStatusTests.FailedTestRunClosesNoSecondTarget;
+begin
+  BeginRun(2);
+  FStatus.TakeTarget([TMatrixRows.Project('A.dproj', TAtlasMatrixState.Succeeded),
+    TMatrixRows.Project('A.Tests.dproj', TAtlasMatrixState.Succeeded)]);
+  FStatus.BeginTests(TMatrixRows.Project('A.Tests.dproj', TAtlasMatrixState.Succeeded));
+  FStatus.TakeFailure('kein Speicher');
+  Assert.AreEqual(4, FState.Total, 'zwei Projekte in zwei Zielen');
+  Assert.AreEqual(2, FState.Done);
+  Assert.AreEqual(Ord(TAtlasMatrixState.NotBuilt), Ord(FState.Rows[2].State));
+  Assert.AreEqual('kein Speicher', FState.Rows[2].Reason);
 end;
 
 procedure TAtlasTwinStatusTests.CancelKeepsFinishedRowsAndMarksOpenOnes;

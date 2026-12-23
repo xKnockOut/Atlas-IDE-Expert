@@ -26,6 +26,9 @@ type
     procedure StateFromMetricsSwitch;
     [Test]
     procedure StateCarriesProjectOptions;
+    /// <summary>RuleOn zählt "overrides" und "exclude" der Regel, State kennt sie nicht.</summary>
+    [Test]
+    procedure RuleOnFollowsOverridesAndExclude;
   end;
 
 implementation
@@ -151,6 +154,19 @@ begin
   mState := DocsOf.State('line-length', SettingsWith('{"rules":{"line-length":{"severity":"hint","max":100}}}'));
   Assert.IsTrue(mState.ProjectOptions.Contains('100'), mState.ProjectOptions);
   Assert.AreEqual('', DocsOf.State('line-length', TServerSettings.Default).ProjectOptions);
+end;
+
+procedure TRuleDocsProviderTests.RuleOnFollowsOverridesAndExclude;
+var
+  mSettings: TServerSettings;
+begin
+  mSettings := SettingsWith('{"rules":{"empty-except":{"exclude":["Alt.Kern"]}},' +
+    '"overrides":[{"files":["Tests/**"],"rules":{"empty-except":"off"}}]}');
+  Assert.AreNotEqual(Ord(TRuleSeverity.Off), Ord(DocsOf.State('empty-except', mSettings).Severity));
+  Assert.IsTrue(DocsOf.RuleOn('empty-except', mSettings, 'Source/U.pas'));
+  Assert.IsFalse(DocsOf.RuleOn('empty-except', mSettings, 'Tests/U.pas'), 'overrides');
+  Assert.IsFalse(DocsOf.RuleOn('empty-except', mSettings, 'Source/Alt.Kern.pas'), 'exclude');
+  Assert.IsFalse(DocsOf.RuleOn('magic-number', mSettings, 'Source/U.pas'), 'Profil');
 end;
 
 initialization

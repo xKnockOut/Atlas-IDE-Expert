@@ -157,7 +157,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
@@ -169,7 +169,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.Tests.Files,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards;

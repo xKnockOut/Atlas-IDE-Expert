@@ -9,7 +9,7 @@ unit Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.Plugin.Markdown.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -79,7 +79,7 @@ type
 
   /// <summary>Ein Punkt der Checkliste mit seinen Tests, seinem Zustand und der Entscheidung.</summary>
   TAtlasChecklistItemTests = record
-    /// <summary>Der Punkt, wie TAtlasTrackerChecklist.Items ihn liefert.</summary>
+    /// <summary>Der Punkt, wie TAtlasChecklist.Items ihn liefert.</summary>
     Item: TAtlasChecklistItem;
     /// <summary>Nummer des Punkts unter denen gleichen Wortlauts, ab 0.</summary>
     Number: Integer;

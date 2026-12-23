@@ -114,7 +114,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Deadline;
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport;
 
 const
   /// <summary>Antwort des Servers mit einem Vorschlag an der Einfügemarke.</summary>
@@ -225,16 +226,8 @@ begin
 end;
 
 procedure TAtlasIdeQueryAssistTests.RunWork;
-var
-  mWork: TArray<TProc>;
-  mIndex: Integer;
 begin
-  mWork := FWork;
-  FWork := nil;
-  for mIndex := 0 to High(mWork) do
-  begin
-    mWork[mIndex]();
-  end;
+  RunTestWork(FWork);
 end;
 
 function TAtlasIdeQueryAssistTests.SentCount: Integer;

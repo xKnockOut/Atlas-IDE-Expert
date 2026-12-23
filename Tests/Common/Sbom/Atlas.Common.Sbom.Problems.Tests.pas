@@ -48,11 +48,15 @@ type
     /// <summary>Ohne Abgleich und ohne Treffer gibt es keinen Befund.</summary>
     [Test]
     procedure NoFindingGivesNoProblem;
+    /// <summary>Kam keine neue Antwort und gilt eine alte ohne Treffer, steht das wie ein Ausfall am Ende.</summary>
+    [Test]
+    procedure OldAnswerIsAProblem;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Common.Sbom.Contract,
   Atlas.Common.Sbom.Problems;
 
@@ -244,6 +248,21 @@ begin
   Assert.AreEqual(0, Integer(Length(TSbomProblems.OfVulnerabilities(Default(TSbomVulnerabilityReport)))));
   Assert.AreEqual(0, Integer(Length(TSbomProblems.OfVulnerabilities(ReportOf([CheckOf('Zeos', 'C:\Lib\Zeos',
     '')])))));
+end;
+
+procedure TSbomProblemsTests.OldAnswerIsAProblem;
+var
+  mOld: TSbomComponentCheck;
+  mProblems: TArray<TSbomProblem>;
+begin
+  mOld := CheckOf('Zeos', 'C:\Lib\Zeos', '');
+  mOld.Stale := True;
+  mOld.CheckedAt := EncodeDate(2026, 12, 1);
+  mOld.Error := 'OSV.dev nicht erreichbar: Zeit';
+  mProblems := TSbomProblems.OfVulnerabilities(ReportOf([mOld]));
+  Assert.AreEqual(1, Integer(Length(mProblems)));
+  Assert.AreEqual(Ord(TSbomProblemKind.VulnerabilitiesUnchecked), Ord(mProblems[0].Kind));
+  Assert.AreEqual('Antwort vom 2026-12-01, keine neue: OSV.dev nicht erreichbar: Zeit', mProblems[0].Detail);
 end;
 
 end.

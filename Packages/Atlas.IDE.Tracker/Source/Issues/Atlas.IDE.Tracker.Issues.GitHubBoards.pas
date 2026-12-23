@@ -78,8 +78,8 @@ uses
   System.Generics.Collections,
   System.JSON,
   System.StrUtils,
-  Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.GitHubTags,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl,
@@ -465,7 +465,7 @@ begin
   ACard.Key := KeyOf(mIssue, ATarget.Project);
   ACard.Title := Copy(TJsonRead.Text(mIssue, 'title'), 1, TAtlasBoardCard.cMaxTitle);
   ACard.Page := TJsonRead.Text(mIssue, 'url');
-  ACard.Checklist := TAtlasTrackerChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
+  ACard.Checklist := TAtlasChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
   ACard.ResolvedAt := TJsonRead.IsoTime(mIssue, 'closedAt', True);
   ACard.Tags := TAtlasGitHubTags.OfIssue(mIssue);
   ReadAssignees(mIssue.Values['assignees'], ATarget.Server, ACard);
@@ -569,7 +569,7 @@ begin
       mCard.Title := Copy(TJsonRead.Text(mIssue, 'title'), 1, TAtlasBoardCard.cMaxTitle);
       mCard.State := LowerCase(TJsonRead.Text(mIssue, 'state'));
       mCard.Page := TJsonRead.Text(mIssue, 'html_url');
-      mCard.Checklist := TAtlasTrackerChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
+      mCard.Checklist := TAtlasChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
       mCard.ResolvedAt := TJsonRead.IsoTime(mIssue, 'closed_at', True);
       mCard.Tags := TAtlasGitHubTags.OfIssue(mIssue);
       ReadAssignees(mIssue.Values['assignees'], ATarget.Server, mCard);

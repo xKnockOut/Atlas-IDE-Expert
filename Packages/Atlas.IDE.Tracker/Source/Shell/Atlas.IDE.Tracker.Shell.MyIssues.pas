@@ -1,11 +1,10 @@
-﻿/// <summary>Teil „Meine Issues“ des Moduls Tracker: Sitzung, Kacheln, „Issue anlegen“, Arbeitsstand, bekannte Fehler,
-/// „Prüfen“.</summary>
+﻿/// <summary>Teil „Meine Issues“ des Moduls Tracker: Sitzung, Kacheln, „Issue anlegen“, „Prüfen“.</summary>
 /// <remarks>
 /// Teil „Meine Issues“ (#765) des Moduls Tracker, Rolle Shell: Sitzung mit Vorschau, Beginnen, Board, Zeiterfassung,
 /// Anhängen und „Issue anlegen“ (#1268); die Kacheln „Meine Issues“, „Sprint“ (#1277) und „Versionen“,
-/// IAtlasIssueCreation für Base (#1355), der Arbeitsstand je Issue (#2052), bekannte Fehler (#2460) und „Prüfen“
-/// (#2126). Haken der Sitzung über die Dienste der IDE. Alle Anmeldungen laufen über den Scope des Moduls (Regel 4).
-/// Hauptthread; nur der Transport des Trackers läuft auch im Hintergrund.</remarks>
+/// IAtlasIssueCreation für Base (#1355) und „Prüfen“ (#2126). Was der Tracker anderen Modulen anbietet, meldet
+/// Atlas.IDE.Tracker.Shell.IssueOffers an. Haken der Sitzung über die Dienste der IDE. Alle Anmeldungen laufen über den
+/// Scope des Moduls (Regel 4). Hauptthread; nur der Transport des Trackers läuft auch im Hintergrund.</remarks>
 unit Atlas.IDE.Tracker.Shell.MyIssues;
 
 interface
@@ -49,22 +48,12 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Tracker.Issues.IssueWorkStatus,
-  Atlas.IDE.Tracker.Adapters.IssueDrafts,
-  Atlas.IDE.Tracker.Adapters.IssueWork,
-  Atlas.IDE.Tracker.Issues.IssueHandoff,
-  Atlas.IDE.Tracker.Adapters.IssueHandoff,
-  Atlas.IDE.Tracker.Adapters.KnownErrors,
-  Atlas.IDE.Base.Foundation.IssueDrafts,
-  Atlas.IDE.Base.Foundation.KnownErrors,
-  Atlas.IDE.Base.Foundation.IssueWork,
-  Atlas.IDE.Base.Foundation.IssueHandoff,
-  Atlas.IDE.Tracker.Issues.KnownErrorSearch,
   Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.IDE.Tracker.Shell.Mentions,
   Atlas.IDE.Tracker.Shell.IssueCounts,
+  Atlas.IDE.Tracker.Shell.IssueOffers,
   Atlas.IDE.Tracker.Shell.IssuesLink,
   Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.IssueTests,
@@ -87,17 +76,6 @@ var
   GIssuesRef: IInterface;
   /// <summary>Kacheln der Willkommensseite und „Issue anlegen“ für Base, solange MyIssues läuft.</summary>
   GTiles: TArray<IAtlasRegistration>;
-  /// <summary>Aktives Issue und Zustand für den Arbeitsstand je Issue (#2052), solange MyIssues läuft.</summary>
-  GIssueWork: TAtlasTrackerIssueWork;
-  /// <summary>Hält GIssueWork am Leben, auch nachdem die Registry den Adapter abgegeben hat.</summary>
-  GIssueWorkRef: IInterface;
-  /// <summary>Notizen an Issues weitergeben (#3336), solange MyIssues läuft; GIssueHandoffRef hält das Objekt.
-  /// </summary>
-  GIssueHandoff: TAtlasTrackerIssueHandoff;
-  /// <summary>Hält GIssueHandoff am Leben.</summary>
-  GIssueHandoffRef: IInterface;
-  GKnownErrors: TAtlasTrackerKnownErrors;
-  GKnownErrorsRef: IInterface;
 
 /// <summary>Anbieter AName; nil, wenn es ihn nicht gibt.</summary>
 function ProviderOf(const AName: string): IAtlasTrackerProvider;
@@ -191,8 +169,6 @@ begin
 end;
 
 procedure StartIssues(const AScope: IAtlasModuleScope);
-var
-  mIssueWork: IInterface;
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
   GWelcomeRef := GWelcome as IInterface;
@@ -203,27 +179,7 @@ begin
   // „Issue anlegen …“ (#1268): Tracker, Transport und „Beginnen“ wie „Meine Issues“.
   TAtlasIdeNewIssue.Start(GIssues, NewIssueMessage);
   GTiles := TAtlasTrackerAdapters.ProvideIssues(AScope, GIssues);
-  GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
-  GIssueWorkRef := GIssueWork as IInterface;
-  mIssueWork := TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource;
-  // Dasselbe je Branch (#2586) für das Fenster „Atlas-Branches“ und das aktive Issue für den Vorschlag der
-  // Commit-Nachricht (#2587) der Versionsverwaltung.
-  GTiles := GTiles + [AScope.Provide(IAtlasIssueWorkSource, mIssueWork),
-    AScope.Provide(IAtlasBranchIssues, mIssueWork), AScope.Provide(IAtlasCommitIssue, mIssueWork)];
-  // Notizen an Issues weitergeben (#3336) für das Modul Lesezeichen.
-  GIssueHandoff := TAtlasTrackerIssueHandoff.Create(GIssues.Context, GIssues.Services);
-  GIssueHandoffRef := GIssueHandoff as IInterface;
-  GTiles := GTiles + [AScope.Provide(IAtlasIssueHandoff,
-    TAtlasIssueHandoffAdapter.Create(GIssueHandoff) as IAtlasIssueHandoff)];
-  // Bekannte Fehler beim Exception-Halt (#2460) für den Debugger.
-  GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services,
-    TAtlasNewIssueEntry.Create);
-  GKnownErrorsRef := GKnownErrors as IInterface;
-  GTiles := GTiles + [AScope.Provide(IAtlasKnownErrors,
-    TAtlasKnownErrorsAdapter.Create(GKnownErrors) as IAtlasKnownErrors)];
-  // Fehler-Issue aus Exceptions, Absturz- und Leckberichten (#2643) für den Debugger.
-  GTiles := GTiles + [AScope.Provide(IAtlasIssueDrafts,
-    TAtlasIssueDraftsAdapter.Create(TAtlasNewIssueEntry.Create) as IAtlasIssueDrafts)];
+  TAtlasTrackerShellIssueOffers.Start(AScope, GIssues);
   // „Prüfen“ (#2126): Ende der betroffenen Tests.
   if GIssues.Services.Tracking.Review <> nil then
   begin
@@ -246,25 +202,7 @@ begin
     GTiles[mIndex].Revoke;
   end;
   GTiles := nil;
-  // Die Registry kann die Quelle noch halten: Danach antwortet sie leer.
-  if GIssueWork <> nil then
-  begin
-    GIssueWork.Detach;
-  end;
-  GIssueWork := nil;
-  GIssueWorkRef := nil;
-  if GIssueHandoff <> nil then
-  begin
-    GIssueHandoff.Detach;
-  end;
-  GIssueHandoff := nil;
-  GIssueHandoffRef := nil;
-  if GKnownErrors <> nil then
-  begin
-    GKnownErrors.Detach;
-  end;
-  GKnownErrors := nil;
-  GKnownErrorsRef := nil;
+  TAtlasTrackerShellIssueOffers.Stop;
   // Vor „Meine Issues“: wartet auf laufende Anfragen.
   TAtlasIdeNewIssue.Stop;
   if GIssues <> nil then

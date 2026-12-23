@@ -67,6 +67,9 @@ type
     /// Verstoß bricht er ab.</summary>
     [Test]
     procedure MissingAnswerFromOsvNeverBlocks;
+    /// <summary>Ebenso, wenn der Server zur ganzen Stückliste keine brauchbare Antwort gab.</summary>
+    [Test]
+    procedure UncheckedBillOfMaterialsNeverBlocks;
     /// <summary>Zweiter Build mit denselben Verstößen binnen 10 s läuft (bewusst übergangen).</summary>
     [Test]
     procedure SecondBuildWithinOverrideRuns;
@@ -867,24 +870,22 @@ begin
   end;
 end;
 
-/// <summary>Hinweis der Stückliste, dass OSV.dev nicht antwortete.</summary>
-function UncheckedProblem: TAtlasReleaseSbomProblem;
-begin
-  Result := Default(TAtlasReleaseSbomProblem);
-  Result.Kind := TAtlasReleaseSbomKind.VulnerabilitiesUnchecked;
-  Result.Detail := 'OSV.dev nicht erreichbar';
-end;
-
-procedure TAtlasReleaseGuardTests.MissingAnswerFromOsvNeverBlocks;
+/// <summary>Hinweis AKind der Stückliste wird mit build.gate = block nur gemeldet; mit einem weiteren Verstoß bricht
+/// der Wächter ab.</summary>
+procedure CheckNoticeNeverBlocks(AKind: TAtlasReleaseSbomKind);
 var
   mRun: TGuardRun;
   mEvents: TAtlasCompileEvents;
   mReason: string;
+  mProblem: TAtlasReleaseSbomProblem;
 begin
   mRun := TGuardRun.Create;
   try
     mRun.Options := GoodOptions;
-    mRun.Options.SbomProblems := [UncheckedProblem];
+    mProblem := Default(TAtlasReleaseSbomProblem);
+    mProblem.Kind := AKind;
+    mProblem.Detail := 'OSV.dev nicht erreichbar';
+    mRun.Options.SbomProblems := [mProblem];
     mRun.Gate := 'block';
     mEvents := mRun.Make;
     try
@@ -899,6 +900,16 @@ begin
   finally
     mRun.Free;
   end;
+end;
+
+procedure TAtlasReleaseGuardTests.MissingAnswerFromOsvNeverBlocks;
+begin
+  CheckNoticeNeverBlocks(TAtlasReleaseSbomKind.VulnerabilitiesUnchecked);
+end;
+
+procedure TAtlasReleaseGuardTests.UncheckedBillOfMaterialsNeverBlocks;
+begin
+  CheckNoticeNeverBlocks(TAtlasReleaseSbomKind.NotChecked);
 end;
 
 procedure TAtlasReleaseGuardTests.OverrideOfferedAsksAfterTheCancelAndNeverForJobs;

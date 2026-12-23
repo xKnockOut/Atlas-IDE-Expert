@@ -151,7 +151,7 @@ var
 begin
   Assert.AreEqual(Ord(TSbomHttpOutcome.Unreachable), Ord(Http('').Post(cUrl, cBody, cTimeoutMs, mResponse, mError)));
   Assert.Contains(mError, 'curl');
-  Assert.AreEqual(0, FRunner.Calls.Count);
+  Assert.AreEqual(0, Integer(FRunner.Calls.Count));
 end;
 
 end.

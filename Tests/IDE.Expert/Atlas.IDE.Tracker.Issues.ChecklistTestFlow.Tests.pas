@@ -10,7 +10,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Tracker.Issues.ChecklistTestFlow,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
 
 type

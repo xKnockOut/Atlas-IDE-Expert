@@ -21,6 +21,8 @@
 // filtert im Tracker der Zeile.
 // Rechte (#2437): gesperrte Zeilen mit Schloss und Grund, ihre Klicks und
 // Menüeinträge erreichen die Quelle nicht; nach dem Freigeben wieder.
+// Auswählen (#3804): Klicks haken an statt zu öffnen, die Liste rückt für die
+// Kästchen ein, „Befehl …“ erreicht die Quelle, Esc beendet.
 
 interface
 
@@ -138,6 +140,16 @@ type
     /// </summary>
     [Test]
     procedure MenuLockFollowsItsIssue;
+    /// <summary>#3804: Mit „Auswählen“ hakt ein Klick an, statt die Vorschau zu öffnen; „Beginnen“ bleibt.</summary>
+    [Test]
+    procedure ChoosingTakesTheClicks;
+    /// <summary>#3804: issues.bulkCommands aus: kein „Auswählen“, die Kachel ist so hoch wie vorher.</summary>
+    [Test]
+    procedure ChoosingSwitchedOff;
+    /// <summary>#3804: Die gesperrte Zeile nennt beim Auswählen ihren Grund, der Zeiger zeigt keinen Klick an.
+    /// </summary>
+    [Test]
+    procedure ChoosingNamesTheLock;
   end;
 
   /// <summary>Zuständiger mit Bild (#2455) und Stimmen (#2457) in der Chip-Zeile.</summary>
@@ -228,7 +240,10 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionBar,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.TestSupport,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
+  Atlas.IDE.Tracker.Issues.Contract.BulkPick,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.Core.Tracker.TestSupport,
@@ -245,6 +260,8 @@ type
     FAssist: IAtlasQueryAssist;
     /// <summary>Statt der eigenen Regeln; nil ohne.</summary>
     FRules: IAtlasMyIssuesRules;
+    /// <summary>Auswahl für einen Befehl (#3804); nil ohne.</summary>
+    FBulk: IAtlasIssuesBulk;
     function View: TAtlasIssuesView;
     function Rules: IAtlasMyIssuesRules;
     procedure Shown;
@@ -272,6 +289,7 @@ type
     function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <inheritdoc/>
     function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+    function Bulk: IAtlasIssuesBulk;
   end;
 
   /// <summary>Regeln, die zählen, wie oft die Ansicht nach den Feldern einer Zeile fragt.</summary>
@@ -440,6 +458,11 @@ function TFakeIssues.FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: T
 begin
   Calls := Calls + ['tag ' + ATarget.Project + ' ' + ATag.Name];
   Result := True;
+end;
+
+function TFakeIssues.Bulk: IAtlasIssuesBulk;
+begin
+  Result := FBulk;
 end;
 
 procedure TFakeIssues.EditQueries;
@@ -2083,6 +2106,174 @@ begin
     mHost.Free;
     mFake.Calls := nil;
     mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+type
+  /// <summary>Kachel mit der Beispielansicht und einer Auswahl; gibt sich mit Free samt Fenster frei.</summary>
+  TPickBench = class
+  private
+    /// <summary>Fenster der Kachel.</summary>
+    FHost: TForm;
+    /// <summary>Kachel.</summary>
+    FFrame: TAtlasTrackerIssuesView;
+    /// <summary>Quelle der Kachel.</summary>
+    FFake: TFakeIssues;
+    /// <summary>Hält FFake.</summary>
+    FSource: IAtlasIssuesSource;
+    /// <summary>Quelle der Auswahl.</summary>
+    FBulk: TFakeIssuesBulk;
+  public
+    /// <summary>Kachel mit AOffered als issues.bulkCommands, einmal gezeichnet.</summary>
+    constructor Create(AOffered: Boolean);
+    /// <summary>Gibt Fenster und Quellen frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Zeichnet die Liste: Erst danach gibt es Trefferflächen.</summary>
+    procedure Draw;
+    /// <summary>Linksklick mit AShift in den Titel der Zeile AIndex.</summary>
+    procedure ClickRow(AIndex: Integer; AShift: TShiftState);
+    /// <summary>Bewegt die Maus über den Titel der Zeile AIndex.</summary>
+    procedure MoveTo(AIndex: Integer);
+    /// <summary>Aufrufe der Quelle seit dem letzten Mal.</summary>
+    function TakeCalls: string;
+  end;
+
+const
+  /// <summary>Stelle im Titel einer Zeile, von deren linker oberer Ecke.</summary>
+  cInTitle = 150;
+  /// <summary>Abstand dieser Stelle von der Oberkante der Zeile.</summary>
+  cInRow = 8;
+
+{ TPickBench }
+
+constructor TPickBench.Create(AOffered: Boolean);
+begin
+  inherited Create;
+  FBulk := TFakeIssuesBulk.Create;
+  FBulk.IsOffered := AOffered;
+  FFake := TFakeIssues.Create;
+  FSource := FFake;
+  FFake.FBulk := FBulk;
+  FFake.FView := SampleView;
+  FFake.FView.Options.Preview := True;
+  FHost := TForm.CreateNew(nil);
+  FFrame := TAtlasTrackerIssuesView.Create(FHost);
+  FFrame.Parent := FHost;
+  FFrame.SetBounds(0, 0, 600, 400);
+  FFrame.Source := FSource;
+  Draw;
+  TakeCalls;
+end;
+
+destructor TPickBench.Destroy;
+begin
+  FHost.Free;
+  FFake.FBulk := nil;
+  FFake.Calls := nil;
+  inherited Destroy;
+end;
+
+procedure TPickBench.Draw;
+begin
+  FFrame.Painter.Paint(FFrame.PaintBox.Canvas);
+end;
+
+procedure TPickBench.ClickRow(AIndex: Integer; AShift: TShiftState);
+begin
+  FFrame.PaintBox.OnMouseUp(FFrame.PaintBox, mbLeft, AShift, cInTitle, FFrame.Painter.RowTop(AIndex) + cInRow);
+  CheckSynchronize;
+  Draw;
+end;
+
+procedure TPickBench.MoveTo(AIndex: Integer);
+begin
+  FFrame.PaintBox.OnMouseMove(FFrame.PaintBox, [], cInTitle, FFrame.Painter.RowTop(AIndex) + cInRow);
+end;
+
+function TPickBench.TakeCalls: string;
+begin
+  Result := string.Join(';', FFake.Calls);
+  FFake.Calls := nil;
+end;
+
+{ TAtlasTrackerIssuesViewTests }
+
+procedure TAtlasTrackerIssuesViewTests.ChoosingTakesTheClicks;
+var
+  mBench: TPickBench;
+  mPick: TAtlasIssuesPickBar;
+  mHeight: Integer;
+begin
+  mBench := TPickBench.Create(True);
+  try
+    mPick := mBench.FFrame.Queries.Pick;
+    mBench.ClickRow(0, []);
+    Assert.AreEqual('preview #753', mBench.TakeCalls, 'vorher wie immer');
+    Assert.IsTrue(mPick.Parts.Choose.Visible);
+    Assert.IsTrue(mBench.FFrame.Queries.Bar.Visible, '„Auswählen“ braucht die Zeile');
+    mHeight := mBench.FFrame.BodyHeight;
+    mPick.Parts.Choose.OnClick(nil);
+    mBench.Draw;
+    Assert.AreEqual(mPick.Parts.Bar.Height, mBench.FFrame.BodyHeight - mHeight + mBench.FFrame.Queries.Bar.Height,
+      'die Leiste kommt dazu, die leere Zeile geht');
+    mBench.ClickRow(0, []);
+    mBench.ClickRow(1, [ssCtrl]);
+    Assert.AreEqual('', mBench.TakeCalls, 'weder Vorschau noch Browser');
+    Assert.AreEqual('#753,#612', TFakeIssuesBulk.KeysOf(mPick.Selection.Issues));
+    mPick.Parts.Command.OnClick(nil);
+    CheckSynchronize;
+    Assert.AreEqual('dialog ' + mBench.FFake.FView.Project + ' „“ #753,#612;', mBench.FBulk.TakeLog);
+    mBench.FFrame.ClickAt(TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 1));
+    CheckSynchronize;
+    Assert.AreEqual('start #612 branch', mBench.TakeCalls, '„Beginnen“ bleibt');
+    mBench.FFrame.PaintBox.OnEscape(nil);
+    mBench.Draw;
+    mBench.ClickRow(0, [ssCtrl]);
+    Assert.AreEqual('browse #753', mBench.TakeCalls, 'nach Esc wieder der Browser');
+    Assert.AreEqual(mHeight, mBench.FFrame.BodyHeight);
+  finally
+    mBench.Free;
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.ChoosingSwitchedOff;
+var
+  mBench: TPickBench;
+begin
+  mBench := TPickBench.Create(False);
+  try
+    Assert.IsFalse(mBench.FFrame.Queries.Pick.Parts.Choose.Visible);
+    Assert.IsFalse(mBench.FFrame.Queries.Bar.Visible);
+    Assert.AreEqual(mBench.FFrame.Painter.Height, mBench.FFrame.BodyHeight);
+    mBench.ClickRow(1, []);
+    Assert.AreEqual('preview #612', mBench.TakeCalls);
+  finally
+    mBench.Free;
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.ChoosingNamesTheLock;
+var
+  mBench: TPickBench;
+begin
+  mBench := TPickBench.Create(True);
+  try
+    mBench.FBulk.Places := TArray<string>.Create('youtrack', '');
+    mBench.FFrame.UpdateContent;
+    mBench.Draw;
+    mBench.MoveTo(0);
+    Assert.AreNotEqual('', mBench.FFrame.PaintBox.Hint, 'Hinweis der Vorschau');
+    mBench.FFrame.Queries.Pick.Parts.Choose.OnClick(nil);
+    mBench.Draw;
+    mBench.MoveTo(0);
+    Assert.AreEqual('', mBench.FFrame.PaintBox.Hint);
+    Assert.AreEqual(Integer(crHandPoint), Integer(mBench.FFrame.PaintBox.Cursor));
+    mBench.MoveTo(1);
+    Assert.AreEqual(mBench.FFrame.Queries.Pick.LockText(1), mBench.FFrame.PaintBox.Hint);
+    Assert.AreNotEqual('', mBench.FFrame.PaintBox.Hint);
+    Assert.AreEqual(Integer(crDefault), Integer(mBench.FFrame.PaintBox.Cursor));
+  finally
+    mBench.Free;
   end;
 end;
 

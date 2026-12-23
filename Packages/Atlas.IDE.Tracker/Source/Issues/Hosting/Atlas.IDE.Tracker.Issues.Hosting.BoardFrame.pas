@@ -350,7 +350,6 @@ uses
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.Helpers;
@@ -395,11 +394,7 @@ begin
   FFolds := TAtlasBoardFolds.Create;
   FDrag.Card := -1;
   FDrag.DropColumn := TAtlasBoardLayout.cNoColumn;
-  TAtlasAvatarPainter.Listen(Self,
-    procedure
-    begin
-      Invalidate;
-    end);
+  TAtlasBoardPainter.RepaintOnPictures(Self);
 end;
 
 destructor TAtlasBoardView.Destroy;

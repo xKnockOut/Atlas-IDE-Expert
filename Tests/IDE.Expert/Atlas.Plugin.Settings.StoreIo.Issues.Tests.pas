@@ -602,6 +602,7 @@ begin
   Assert.AreEqual(AExpected, ASettings.IssuesCountsEditor, 'issues.counts.editor');
   Assert.AreEqual(AExpected, ASettings.IssuesQueryAssist, 'issues.queryAssist');
   Assert.AreEqual(AExpected, ASettings.IssuesTags, 'issues.tags');
+  Assert.AreEqual(AExpected, ASettings.IssuesBulkCommands, 'issues.bulkCommands');
 end;
 
 /// <summary>Vorgaben von Board, Ablauf-Karte, Sprint und Versionen.</summary>
@@ -807,6 +808,7 @@ begin
   ASettings.IssuesCountsEditor := AValue;
   ASettings.IssuesQueryAssist := AValue;
   ASettings.IssuesTags := AValue;
+  ASettings.IssuesBulkCommands := AValue;
 end;
 
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>

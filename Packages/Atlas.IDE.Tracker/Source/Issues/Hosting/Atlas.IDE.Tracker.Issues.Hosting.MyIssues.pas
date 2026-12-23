@@ -46,6 +46,8 @@
 /// je Projekt verschieden ist (aktuelles Issue, Punkt, Prüfzustände, „Beginnen“), kommt über View.ForRow.
 /// Rechte (#2437): Fehlt an einer Zeile das Recht zum Beginnen bzw. Prüfen (View.LocksOf), tragen Knopf und
 /// Einträge im Kontextmenü ein Schloss und den Grund, und ihre Klicks tun nichts.
+/// Auswählen (#3804, TAtlasIssuesPickBar): Mit „Auswählen“ zeigt jede Zeile ein Kästchen; ein Klick hakt sie an,
+/// „Befehl …“ in der Leiste darüber ändert alle ausgewählten Issues.
 /// Daten und Aktionen kommen über IAtlasIssuesSource aus der IDE-Schicht;
 /// Aktionen gehen über die Nachrichtenschleife, weil die Quelle den Bereich
 /// daraufhin neu füllt.</remarks>
@@ -64,7 +66,7 @@ uses
   Vcl.Graphics,
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.Vcl.Theme.Canvas,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionBar,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.QueryMenu,
@@ -291,12 +293,18 @@ type
     FTogether: TAtlasIssuesTogetherBar;
     /// <summary>Zeile „Zusätzlich filtern“ (#2438).</summary>
     FNarrow: TAtlasIssuesNarrowBar;
+    /// <summary>Auswahl für einen Befehl auf mehrere Issues (#3804).</summary>
+    FPick: TAtlasIssuesPickBar;
     /// <summary>Klick auf die Beschriftung: Menü der Abfragen öffnen.</summary>
     procedure LabelClick(Sender: TObject);
     /// <summary>Was die Einträge der Klappliste bei der Quelle auslösen.</summary>
     function MenuActions: TAtlasIssuesQueryActions;
+    /// <summary>Werkzeuge der jetzigen Quelle; nil ohne Quelle.</summary>
+    function CurrentTools: IAtlasIssuesTools;
     /// <summary>Was die Zeile „Zusätzlich filtern“ bei der Quelle auslöst.</summary>
     function NarrowActions: TAtlasIssuesNarrowActions;
+    /// <summary>Was die Auswahl bei der Quelle auslöst.</summary>
+    function PickActions: TAtlasIssuesPickActions;
     /// <summary>Menü der Abfragen.</summary>
     function GetMenu: TPopupMenu;
     /// <summary>Sortierung AOrder und Filter AFilter an die Quelle geben.</summary>
@@ -324,6 +332,8 @@ type
     property Together: TAtlasIssuesTogetherBar read FTogether;
     /// <summary>Zeile „Zusätzlich filtern“ (#2438).</summary>
     property Narrow: TAtlasIssuesNarrowBar read FNarrow;
+    /// <summary>Auswahl für einen Befehl auf mehrere Issues (#3804).</summary>
+    property Pick: TAtlasIssuesPickBar read FPick;
   end;
 
   TAtlasTrackerIssuesView = class(TAtlasTrackerTileView)
@@ -355,13 +365,14 @@ type
   private
     FSource: IAtlasIssuesSource;
     FRules: IAtlasMyIssuesRules;
-    FBox: TAtlasStyledCanvas;
+    FBox: TAtlasPickCanvas;
     FView: TAtlasIssuesView;
     FPainter: TAtlasTrackerIssuesPainter;
     FMenus: TAtlasTrackerIssuesMenu;
     FQueries: TAtlasTrackerIssuesQueries;
     FHintKey: string;
-    /// <summary>Zuletzt gezeigte Höhe; ändert sie sich mit issues.avatars, meldet AvatarsChanged das.</summary>
+    /// <summary>Zuletzt gemeldete Höhe: Sie ändert sich auch mit der Breite (die Leiste der Auswahl bricht um) und mit
+    /// issues.avatars; ReportHeight meldet das.</summary>
     FShownHeight: Integer;
     /// <summary>Quelle AValue setzen.</summary>
     procedure SetSource(const AValue: IAtlasIssuesSource);
@@ -377,11 +388,16 @@ type
     procedure ClickTag(const AHit: TAtlasIssuesHit);
     /// <summary>Klick in die Zeile eines wieder geöffneten Issues.</summary>
     procedure ClickReopened(const AHit: TAtlasIssuesHit);
+    /// <summary>Die Höhe melden, wenn sie anders ist als zuletzt gemeldet.</summary>
+    procedure ReportHeight;
     /// <summary>Bild eingetroffen oder issues.avatars umgeschaltet (#2455): neu zeichnen und nur eine andere Höhe
     /// melden.</summary>
     procedure AvatarsChanged;
     /// <summary>AAction später im Hauptthread ausführen, nicht im eigenen Ereignis.</summary>
     class procedure Post(const AAction: TThreadProcedure); static;
+  protected
+    /// <summary>Meldet eine andere Höhe, wenn die neue Breite die Zeilen über der Liste anders umbricht.</summary>
+    procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -413,7 +429,7 @@ type
     /// <summary>Gezeigter Stand.</summary>
     property View: TAtlasIssuesView read FView;
     /// <summary>Zeichenfläche.</summary>
-    property PaintBox: TAtlasStyledCanvas read FBox;
+    property PaintBox: TAtlasPickCanvas read FBox;
     /// <summary>Zeichnen.</summary>
     property Painter: TAtlasTrackerIssuesPainter read FPainter;
     /// <summary>Kontextmenü.</summary>
@@ -595,11 +611,12 @@ end;
 procedure TAtlasTrackerIssuesPainter.PaintKey(ACanvas: TCanvas; AIndex, ATop, ALimit: Integer);
 var
   mKey: string;
-  mLeft, mDot, mLine: Integer;
+  mLeft, mIndent, mDot, mLine: Integer;
 begin
-  // Kennung grau in Festbreitenschrift.
+  // Kennung grau in Festbreitenschrift, beim Auswählen hinter dem Kästchen.
   mKey := FOwner.View.Items[AIndex].Key;
-  mLeft := Scaled(TAtlasTrackerIssuesView.cIndent);
+  mIndent := Scaled(TAtlasTrackerIssuesView.cIndent);
+  mLeft := mIndent + FOwner.Queries.Pick.Inset;
   mLine := Scaled(TAtlasTrackerIssuesView.cLineHeight);
   ACanvas.Brush.Style := bsClear;
   ACanvas.Font.Assign(FOwner.Font);
@@ -614,7 +631,7 @@ begin
     ACanvas.Brush.Style := bsSolid;
     ACanvas.Brush.Color := TAtlasUiTheme.SystemColor(FOwner, clHighlight);
     ACanvas.Pen.Color := ACanvas.Brush.Color;
-    ACanvas.Ellipse(Rect((mLeft - mDot) div 2, ATop + (mLine - mDot) div 2, (mLeft + mDot) div 2,
+    ACanvas.Ellipse(Rect((mIndent - mDot) div 2, ATop + (mLine - mDot) div 2, (mIndent + mDot) div 2,
       ATop + (mLine + mDot) div 2));
     ACanvas.Brush.Style := bsClear;
   end;
@@ -687,6 +704,8 @@ begin
   mLeft := Scaled(TAtlasTrackerIssuesView.cIndent);
   mRight := FOwner.PaintBox.Width - mLeft;
   mLine := Scaled(TAtlasTrackerIssuesView.cLineHeight);
+  FOwner.Queries.Pick.PaintRow(ACanvas, AIndex, Rect(0, mTop, FOwner.PaintBox.Width, mTop + RowHeight(AIndex)), mLeft,
+    mTop + Scaled(TAtlasTrackerIssuesView.cRowPadding) + mLine div 2);
   // Trennlinie zwischen den Zeilen.
   if AIndex > 0 then
   begin
@@ -698,7 +717,7 @@ begin
   mLimit := FStartRects[AIndex].Left - Scaled(TAtlasTrackerIssuesView.cKeyGap);
   Inc(mTop, Scaled(TAtlasTrackerIssuesView.cRowPadding));
   PaintKey(ACanvas, AIndex, mTop, mLimit);
-  mLeft := mLeft + Max(Scaled(TAtlasTrackerIssuesView.cKeyWidth),
+  mLeft := mLeft + FOwner.Queries.Pick.Inset + Max(Scaled(TAtlasTrackerIssuesView.cKeyWidth),
     ACanvas.TextWidth(mItem.Key) + Scaled(TAtlasTrackerIssuesView.cKeyGap));
   // Titel, abgeschnitten.
   ACanvas.Font.Assign(FOwner.Font);
@@ -847,10 +866,16 @@ end;
 
 procedure TAtlasTrackerIssuesPainter.PaintFooter(ACanvas: TCanvas);
 var
-  mText: string;
+  mText, mPicked: string;
   mTop: Integer;
 begin
   mText := TAtlasTrackerIssuesText.FooterText(FOwner.View);
+  // Ausgewähltes, das hier nicht steht (#3804).
+  mPicked := FOwner.Queries.Pick.FooterText;
+  if mPicked <> '' then
+  begin
+    mText := mPicked;
+  end;
   if mText = '' then
   begin
     Exit;
@@ -1366,11 +1391,13 @@ begin
       TogetherChanged(AOrder, AFilter);
     end);
   FNarrow := TAtlasIssuesNarrowBar.Create(AOwner, AOwner, NarrowActions);
+  FPick := TAtlasIssuesPickBar.Create(AOwner, FBar, PickActions);
 end;
 
 destructor TAtlasTrackerIssuesQueries.Destroy;
 begin
   // Beschriftungen und Menüs gehören der Ansicht (Owner).
+  FPick.Free;
   FNarrow.Free;
   FTogether.Free;
   FProjects.Free;
@@ -1405,6 +1432,7 @@ begin
   begin
     Inc(Result, FNarrow.Bar.Height);
   end;
+  Inc(Result, FPick.Height);
 end;
 
 procedure TAtlasTrackerIssuesQueries.LabelClick(Sender: TObject);
@@ -1454,6 +1482,15 @@ begin
     end;
 end;
 
+function TAtlasTrackerIssuesQueries.CurrentTools: IAtlasIssuesTools;
+begin
+  Result := nil;
+  if FOwner.Source <> nil then
+  begin
+    Result := FOwner.Source.Tools;
+  end;
+end;
+
 function TAtlasTrackerIssuesQueries.NarrowActions: TAtlasIssuesNarrowActions;
 begin
   Result.Apply :=
@@ -1468,11 +1505,39 @@ begin
   Result.Tools :=
     function: IAtlasIssuesTools
     begin
-      Result := nil;
-      if FOwner.Source <> nil then
-      begin
-        Result := FOwner.Source.Tools;
-      end;
+      Result := CurrentTools;
+    end;
+  Result.Changed :=
+    procedure
+    begin
+      FOwner.UpdateContent;
+    end;
+end;
+
+/// <summary>Arbeit AWork der Auswahl als Aktion der Quelle.</summary>
+function PickAction(const AWork: TAtlasIssuesPickWork): TAtlasIssuesAction;
+var
+  mWork: TAtlasIssuesPickWork;
+begin
+  mWork := AWork;
+  Result :=
+    procedure(const ASource: IAtlasIssuesSource)
+    begin
+      mWork(ASource.Tools.Bulk);
+    end;
+end;
+
+function TAtlasTrackerIssuesQueries.PickActions: TAtlasIssuesPickActions;
+begin
+  Result.Tools :=
+    function: IAtlasIssuesTools
+    begin
+      Result := CurrentTools;
+    end;
+  Result.Later :=
+    procedure(AWork: TAtlasIssuesPickWork)
+    begin
+      FOwner.Send(PickAction(AWork));
     end;
   Result.Changed :=
     procedure
@@ -1489,9 +1554,11 @@ begin
   mView := FOwner.View;
   FLabel.Visible := TAtlasTrackerIssuesText.ShowsQueryPicker(mView);
   FProjects.Update(mView, FOwner.HasWindow);
-  FBar.Visible := FLabel.Visible or FProjects.Visible;
+  FPick.Update(mView);
+  FBar.Visible := FLabel.Visible or FProjects.Visible or FPick.Parts.Choose.Visible;
   FTogether.Update(mView, FBar, FOwner.HasWindow);
   FNarrow.Update(mView, FBar);
+  FPick.Place(Height - FPick.Height);
   // Die Beschriftung misst ihren Text: erst mit Fenster (CreateWnd holt UpdateContent nach).
   if FLabel.Visible and FOwner.HasWindow then
   begin
@@ -1519,7 +1586,7 @@ begin
   FPainter := TAtlasTrackerIssuesPainter.Create(Self);
   // Klappliste der Abfragen (#1262) über der Liste.
   FQueries := TAtlasTrackerIssuesQueries.Create(Self);
-  FBox := TAtlasStyledCanvas.Create(Self);
+  FBox := TAtlasPickCanvas.Create(Self);
   FBox.Parent := Self;
   FBox.Align := alClient;
   FBox.ShowHint := True;
@@ -1528,6 +1595,7 @@ begin
   FBox.OnMouseUp := BoxMouseUp;
   FMenus := TAtlasTrackerIssuesMenu.Create(Self);
   FBox.PopupMenu := FMenus.Menu;
+  FQueries.Pick.Canvas := FBox;
   TAtlasAvatarPainter.Listen(Self,
     procedure
     begin
@@ -1601,17 +1669,32 @@ begin
   end;
 end;
 
+procedure TAtlasTrackerIssuesView.ReportHeight;
+begin
+  if BodyHeight <> FShownHeight then
+  begin
+    FShownHeight := BodyHeight;
+    HeightChanged;
+  end;
+end;
+
 procedure TAtlasTrackerIssuesView.AvatarsChanged;
 begin
   // Ohne Fenster holt UpdateContent alles nach.
   if HasWindow then
   begin
     FBox.Invalidate;
-    if BodyHeight <> FShownHeight then
-    begin
-      FShownHeight := BodyHeight;
-      HeightChanged;
-    end;
+    ReportHeight;
+  end;
+end;
+
+procedure TAtlasTrackerIssuesView.Resize;
+begin
+  inherited Resize;
+  // Auch im geerbten Konstruktor gerufen: Da gibt es die Teile noch nicht.
+  if (FQueries <> nil) and HandleAllocated then
+  begin
+    ReportHeight;
   end;
 end;
 
@@ -1623,10 +1706,21 @@ end;
 procedure TAtlasTrackerIssuesView.BoxMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
 var
   mHit: TAtlasIssuesHit;
-  mKey: string;
+  mKey, mHint: string;
+  mClickable: Boolean;
 begin
   mHit := HitTest(AX, AY);
-  if TAtlasTrackerIssuesText.Clickable(FRules, FView, mHit) then
+  if FQueries.Pick.Takes(mHit) then
+  begin
+    mHint := FQueries.Pick.LockText(mHit.Index);
+    mClickable := mHint = '';
+  end
+  else
+  begin
+    mHint := TAtlasTrackerIssuesText.HintAt(FRules, FView, mHit);
+    mClickable := TAtlasTrackerIssuesText.Clickable(FRules, FView, mHit);
+  end;
+  if mClickable then
   begin
     FBox.Cursor := crHandPoint;
   end
@@ -1638,17 +1732,20 @@ begin
   if mKey <> FHintKey then
   begin
     FHintKey := mKey;
-    FBox.Hint := TAtlasTrackerIssuesText.HintAt(FRules, FView, mHit);
+    FBox.Hint := mHint;
     Application.CancelHint;
   end;
 end;
 
 procedure TAtlasTrackerIssuesView.BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX,
   AY: Integer);
+var
+  mHit: TAtlasIssuesHit;
 begin
-  if Button = mbLeft then
+  mHit := HitTest(AX, AY);
+  if (Button = mbLeft) and not FQueries.Pick.Click(mHit, Shift) then
   begin
-    ClickAt(HitTest(AX, AY), ssCtrl in Shift);
+    ClickAt(mHit, ssCtrl in Shift);
   end;
 end;
 

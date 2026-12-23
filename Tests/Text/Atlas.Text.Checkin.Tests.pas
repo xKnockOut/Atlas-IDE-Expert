@@ -19,6 +19,9 @@ type
     procedure CredentialNamesByEnding;
     [Test]
     procedure UrlWithUserOrTokenHasCredentials;
+    /// <summary>In Fließtext und JSON zählt jede Adresse für sich.</summary>
+    [Test]
+    procedure TextIsCheckedWordByWord;
     [Test]
     procedure MachinePathsAreDrivesAndUnc;
     [Test]
@@ -75,6 +78,22 @@ begin
   Assert.IsFalse(TTextCheckin.HasUrlCredentials('https://firma.youtrack.cloud/issues?q=for:me'));
   Assert.IsFalse(TTextCheckin.HasUrlCredentials('git@github.com:xKnockOut/Atlas.git'), 'SSH-Benutzer ohne Schema');
   Assert.IsFalse(TTextCheckin.HasUrlCredentials(''));
+end;
+
+procedure TTextCheckinTests.TextIsCheckedWordByWord;
+begin
+  Assert.IsTrue(TTextCheckin.HasCredentialsInText('Wiki: https://wiki.example.com und https://a:b@ci.example.com/x'));
+  Assert.IsTrue(TTextCheckin.HasCredentialsInText('[{"url":"https://a.example.com"},' +
+    '{"url":"https://a:b@example.com"}]'));
+  Assert.IsFalse(TTextCheckin.HasCredentialsInText('Wiki: https://wiki.example.com'#10'Fragen an max@example.com'));
+  Assert.IsFalse(TTextCheckin.HasCredentialsInText('Passwort vergessen? Login'));
+  Assert.IsFalse(TTextCheckin.HasCredentialsInText('[{"url":"https://a.example.com"},{"text":"max@example.com"}]'));
+  // Eine Adresse bleibt ganz: Domänenbenutzer mit „\“, Leerzeichen im Abfrageteil.
+  Assert.IsTrue(TTextCheckin.HasCredentialsInText('Proxy http://FIRMA\max:geheim@proxy:8080'));
+  Assert.IsTrue(TTextCheckin.HasCredentialsInText('https://ci.example.com/api?q=Offene Fehler&token=abc'));
+  Assert.IsTrue(TTextCheckin.HasCredentialsInText('https://ci.example.com/api?q=Offene Fehler;api_key=abc'));
+  Assert.IsFalse(TTextCheckin.HasCredentialsInText('Login & Token stehen im Tresor; Benutzer nicht'));
+  Assert.IsFalse(TTextCheckin.HasCredentialsInText(''));
 end;
 
 procedure TTextCheckinTests.MachinePathsAreDrivesAndUnc;
