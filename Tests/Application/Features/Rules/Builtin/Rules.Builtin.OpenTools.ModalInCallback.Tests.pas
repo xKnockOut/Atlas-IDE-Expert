@@ -19,6 +19,10 @@ type
     procedure ChainOverTwoUnitsIsReported;
     [Test]
     procedure ChainBeyondMaxDepthIsSilent;
+    /// <summary>Mehrere Stellen, die über dieselbe Routine zum Dialog führen, bekommen je einen Befund mit ihrer
+    /// eigenen Kette; Stellen ohne Dialog und zu tiefe Ketten nicht.</summary>
+    [Test]
+    procedure EveryCallSiteIsReported;
     [Test]
     procedure QueuedDialogIsSilent;
     [Test]
@@ -236,6 +240,31 @@ begin
   // Weiter ist Ebene 1, Frage Ebene 2: Mit maxDepth 1 bleibt der Dialog ungesehen.
   Assert.AreEqual(Integer(0), Integer(Length(Run(mScenario, cRunnerFile, cDepthOne))));
   Assert.AreEqual(Integer(1), Integer(Length(Run(HelperScenario(['  Frage;']), cRunnerFile, cDepthOne))));
+end;
+
+procedure TModalInIdeCallbackTests.EveryCallSiteIsReported;
+const
+  cBody: array[0..7] of string = ('  if IsCodeInsight then', '    Weiter', '  else', '    Frage;', '  Weiter;',
+    '  Leer;', '  Hilfe;', '  BeforeCompile(Project, IsCodeInsight, Cancel);');
+  cEmpty: array[0..3] of string = ('procedure Leer;', 'begin', 'end;', 'end.');
+var
+  mScenario: TModalScenario;
+  mFound: TArray<TRuleFinding>;
+begin
+  mScenario := Default(TModalScenario);
+  mScenario.Put(cHelperFile, HelperUnit.Replace('procedure Weiter;'#10'implementation',
+    'procedure Weiter;'#10'procedure Leer;'#10'implementation').Replace('end.', TTestSource.Lines(cEmpty)));
+  mScenario.Put(cRunnerFile, RunnerUnit('Helfer', '', cBody));
+  mFound := RunRunner(mScenario);
+  Assert.AreEqual(4, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
+  Assert.AreEqual(Expect(cEntry + ' → Weiter (Helfer) → Frage → TTaskDialog.Execute'), mFound[0].Message);
+  Assert.AreEqual(Expect(cEntry + ' → Frage (Helfer) → TTaskDialog.Execute'), mFound[1].Message);
+  Assert.AreEqual(mFound[0].Message, mFound[2].Message);
+  Assert.AreEqual(mFound[0].Range.StartPos.Line + 3, mFound[2].Range.StartPos.Line);
+  Assert.AreEqual(Expect(cEntry + ' → TRunner.Hilfe → ShowMessage'), mFound[3].Message);
+  // Mit maxDepth 1 reicht die Suche von Weiter nicht bis zum Dialog, auch wenn Frage schon besucht ist.
+  mFound := Run(mScenario, cRunnerFile, cDepthOne);
+  Assert.AreEqual(2, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
 end;
 
 procedure TModalInIdeCallbackTests.QueuedDialogIsSilent;
