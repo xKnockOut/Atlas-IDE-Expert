@@ -75,8 +75,8 @@ type
   /// <summary>Ergebnis von Apply und Undo.</summary>
   TAtlasVcsSplitResult = record
     /// <summary>Je Commit des Plans der Hash bzw. unter SVN der Name der Änderungsliste; '', wenn keine Datei
-    /// hineinkam oder für den Commit nichts übrig blieb, weil ein früherer die Änderung schon enthält (Datei durch einen
-    /// gleichnamigen Ordner ersetzt). Leer mit Problem und nach Undo.</summary>
+    /// hineinkam oder für den Commit nichts übrig blieb, weil ein früherer die Änderung schon enthält (Datei durch
+    /// einen gleichnamigen Ordner ersetzt). Leer mit Problem und nach Undo.</summary>
     Commits: TArray<string>;
     /// <summary>Grund, wenn nichts angelegt bzw. zurückgenommen wurde; außer bei NotRestored, HeadMoved und mit
     /// ChangedFiles ist dann alles wie vorher.</summary>
@@ -88,9 +88,9 @@ type
     /// <summary>SVN: Dateien, die außen vor blieben: nicht versioniert oder schon in einer eigenen Änderungsliste.
     /// Vollständige Pfade.</summary>
     Skipped: TArray<string>;
-    /// <summary>SVN: Dateien, die in keine Liste kamen, weil sich eine Liste mit ihnen nicht übertragen ließe: Ein Ordner
-    /// darüber ist selbst neu, verschoben oder gelöscht, oder die Datei fehlt ohne svn delete. Vollständige Pfade.
-    /// </summary>
+    /// <summary>SVN: Dateien, die in keine Liste kamen, weil sich eine Liste mit ihnen nicht übertragen ließe: Ein
+    /// Ordner darüber ist selbst neu, verschoben oder gelöscht, oder die Datei fehlt ohne svn delete. Vollständige
+    /// Pfade.</summary>
     NeedFolder: TArray<string>;
     /// <summary>Git: Dateien, die jetzt anders sind als vor dem Aufteilen, weil ein Hook oder der Benutzer sie geändert
     /// hat; ihr Stand davor liegt in Backup. Vollständige Pfade.</summary>
@@ -99,8 +99,8 @@ type
     /// Index von vorher. Nur gesetzt, wenn sie gebraucht wird: bei NotRestored, HeadMoved und mit ChangedFiles.
     /// </summary>
     Backup: string;
-    /// <summary>Git: Dateien und Ordner, die git nicht lesen konnte und die deshalb in Backup fehlen, etwa ein Ordner mit
-    /// eigenem Repository ohne Commit. Nur mit Backup gesetzt. Vollständige Pfade.</summary>
+    /// <summary>Git: Dateien und Ordner, die git nicht lesen konnte und die deshalb in Backup fehlen, etwa ein Ordner
+    /// mit eigenem Repository ohne Commit. Nur mit Backup gesetzt. Vollständige Pfade.</summary>
     NotInBackup: TArray<string>;
   end;
 

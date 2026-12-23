@@ -98,8 +98,8 @@ type
     /// <summary>Scheitert der nächste Lauf sauber, bleibt keine zweite Sicherung zurück.</summary>
     [Test]
     procedure RejectedRunLeavesOneBackup;
-    /// <summary>Ein Ordner mit eigenem Repository ohne Commit hält das Aufteilen nicht auf; fehlt er in einer Sicherung,
-    /// die gebraucht wird, nennt das Ergebnis ihn.</summary>
+    /// <summary>Ein Ordner mit eigenem Repository ohne Commit hält das Aufteilen nicht auf; fehlt er in einer
+    /// Sicherung, die gebraucht wird, nennt das Ergebnis ihn.</summary>
     [Test]
     procedure ForeignRepositoryDoesNotBlock;
     /// <summary>core.safecrlf lehnt nur Dateien ab, die in einen Commit sollen.</summary>
@@ -120,8 +120,10 @@ type
     /// <summary>Dateien außerhalb von sparse-checkout gelten nicht als gelöscht.</summary>
     [Test]
     procedure SparseCheckoutKeepsOtherFolders;
+    /// <summary>Ein geteilter Index (core.splitIndex) lässt sich sichern und lesen.</summary>
     [Test]
     procedure SplitIndexIsRead;
+    /// <summary>Ein Arbeitsverzeichnis mit Umlaut und Leerzeichen im Pfad geht ebenso.</summary>
     [Test]
     procedure FolderWithUmlautAndSpace;
     /// <summary>Die Sperre eines am Zeitlimit beendeten git hält das Zurücknehmen nicht auf.</summary>
@@ -174,11 +176,16 @@ type
   /// Sperre liegen und endet am Zeitlimit.</summary>
   TTimeoutRunner = class(TInterfacedObject, IAtlasVcsRunner)
   private
+    /// <summary>Echtes git.</summary>
     FInner: IAtlasVcsRunner;
+    /// <summary>Bestandteil der Befehlszeile, die scheitert.</summary>
     FPart: string;
+    /// <summary>Sperrdatei, die liegen bleibt.</summary>
     FLock: string;
+    /// <summary>So viele passende Aufrufe noch, bis einer scheitert.</summary>
     FLeft: Integer;
   public
+    /// <summary>Reicht an AInner weiter; der ANumber-te Aufruf mit APart scheitert und hinterlässt ALock.</summary>
     constructor Create(const AInner: IAtlasVcsRunner; const APart, ALock: string; ANumber: Integer);
     /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;

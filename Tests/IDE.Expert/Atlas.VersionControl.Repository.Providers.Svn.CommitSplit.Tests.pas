@@ -55,15 +55,19 @@ type
     /// <summary>Eine geänderte Eigenschaft des Ordners darüber gilt nicht als Änderung der Datei.</summary>
     [Test]
     procedure RevertedFileIsRefusedBelowChangedFolder;
+    /// <summary>Dateien aus einem neuen Ordner kommen in keine Liste und stehen im Ergebnis.</summary>
     [Test]
     procedure FilesOfNewFolderAreNamed;
+    /// <summary>Dasselbe gilt für Dateien aus einem verschobenen Ordner.</summary>
     [Test]
     procedure FilesOfMovedFolderAreNamed;
+    /// <summary>Dasselbe gilt für Dateien aus einem gelöschten Ordner.</summary>
     [Test]
     procedure FilesOfDeletedFolderAreNamed;
     /// <summary>Von Hand gelöschte Datei: svn überträgt sie erst nach svn delete.</summary>
     [Test]
     procedure MissingFileIsNamed;
+    /// <summary>Antwortet svn nicht rechtzeitig, meldet es das Ergebnis.</summary>
     [Test]
     procedure TimeoutIsReported;
     [Test]

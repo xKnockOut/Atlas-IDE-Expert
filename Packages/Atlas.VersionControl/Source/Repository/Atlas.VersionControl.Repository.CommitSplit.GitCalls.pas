@@ -34,7 +34,9 @@ type
     FRoot: string;
     FGitDir: string;
     FWrites: Boolean;
+    /// <summary>Letzte Meldung von git add, das Dateien ausließ.</summary>
     FAddMessage: string;
+    /// <summary>Dateien, die im letzten Baum fehlen.</summary>
     FLeftOut: TArray<string>;
     /// <summary>Ordner mit Objekten und Referenzen; bei verknüpften Arbeitsverzeichnissen nicht FGitDir.</summary>
     function CommonDir: string;
@@ -102,7 +104,8 @@ type
     property Writes: Boolean read FWrites write FWrites;
     /// <summary>Meldung von git beim letzten WorkingTree, wenn es nicht alles aufnehmen konnte, sonst ''.</summary>
     property AddMessage: string read FAddMessage;
-    /// <summary>Dateien und Ordner, die im letzten WorkingTree fehlen oder darin alt sind; vollständige Pfade.</summary>
+    /// <summary>Dateien und Ordner, die im letzten WorkingTree fehlen oder darin alt sind; vollständige Pfade.
+    /// </summary>
     property LeftOut: TArray<string> read FLeftOut;
   end;
 

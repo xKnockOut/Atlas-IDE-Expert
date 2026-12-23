@@ -112,8 +112,8 @@ type
     /// <summary>Inhalt in der Sicherung; nur mit NeedsContent.</summary>
     New: TBytes;
     /// <summary>Müssen die Inhalte beider Bäume gelesen und gegen die Blöcke geprüft werden? Nicht ohne Zeilen und
-    /// nicht, wenn die Datei mit Kennung schon mit ihrem ersten Commit vollständig ist: Dann gilt der Blob der Sicherung,
-    /// der bei einem Filter von Git (LFS) anders aussieht als die Datei auf der Platte.</summary>
+    /// nicht, wenn die Datei mit Kennung schon mit ihrem ersten Commit vollständig ist: Dann gilt der Blob der
+    /// Sicherung, der bei einem Filter von Git (LFS) anders aussieht als die Datei auf der Platte.</summary>
     function NeedsContent: Boolean;
   end;
 
@@ -131,8 +131,9 @@ type
     FBranch: string;
     /// <summary>Stand, auf den dieser Lauf HEAD zuletzt gebracht hat; anfangs FHead.</summary>
     FLast: string;
-    /// <summary>Baum und Titel des Commits, den git gerade anlegt; '' davor und danach.</summary>
+    /// <summary>Baum des Commits, den git gerade anlegt; '' davor und danach.</summary>
     FNextTree: string;
+    /// <summary>Erste Zeile der Nachricht des Commits, der gerade entsteht.</summary>
     FNextTitle: string;
     /// <summary>Baum des Index vor dem Aufteilen.</summary>
     FIndexTree: string;
@@ -158,11 +159,11 @@ type
     /// <summary>Legt die Sicherung an: Index, Referenz und Merkdatei. Eine frühere, die niemand mehr zurücknehmen kann,
     /// behält unter eigenem Namen ihren Stand (KeepFormer).</summary>
     procedure Backup;
-    /// <summary>Legt FFormerBackup unter FKeptRef ab, wenn sie zu keinem zurücknehmbaren Aufteilen gehört: Dann hat eine
-    /// Meldung den Benutzer auf sie verwiesen.</summary>
+    /// <summary>Legt FFormerBackup unter FKeptRef ab, wenn sie zu keinem zurücknehmbaren Aufteilen gehört: Dann hat
+    /// eine Meldung den Benutzer auf sie verwiesen.</summary>
     procedure KeepFormer;
-    /// <summary>Hat dieser Lauf HEAD auf AHead gebracht? Auch ein Commit, den git noch anlegte, bevor es scheiterte oder
-    /// beendet wurde: direkt nach FLast, mit dem angekündigten Baum und dem Titel aus dem Plan.</summary>
+    /// <summary>Hat dieser Lauf HEAD auf AHead gebracht? Auch ein Commit, den git noch anlegte, bevor es scheiterte
+    /// oder beendet wurde: direkt nach FLast, mit dem angekündigten Baum und dem Titel aus dem Plan.</summary>
     function IsOwnHead(const AHead: string): Boolean;
     /// <summary>Setzt Sicherung und gesicherten Index des vorigen Laufs wieder ein.</summary>
     procedure RestoreFormer;

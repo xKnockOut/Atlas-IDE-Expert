@@ -66,7 +66,8 @@ const
 type
 {$SCOPEDENUMS ON}
   /// <summary>Wohin eine Datei des Plans gehört. List: in ihre Änderungsliste. Folder: in keine, weil svn sie nur mit
-  /// einem Ordner oder erst nach svn delete überträgt. Outside: nicht versioniert oder in einer fremden Liste.</summary>
+  /// einem Ordner oder erst nach svn delete überträgt. Outside: nicht versioniert oder in einer fremden Liste.
+  /// </summary>
   TFilePlace = (List, Folder, Outside);
 {$SCOPEDENUMS OFF}
 

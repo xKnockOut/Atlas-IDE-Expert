@@ -68,7 +68,9 @@ type
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     function StagingMarker: string;
+    /// <inheritdoc/>
     function StagedStamp(out AStamp: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function UnstagedPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
   end;
 

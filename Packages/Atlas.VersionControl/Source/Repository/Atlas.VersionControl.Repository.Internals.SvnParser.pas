@@ -49,7 +49,8 @@ type
     /// <summary>Gilt der Eintrag eines Ordners auch für alles darunter? Nicht bei geänderten Eigenschaften oder einem
     /// Konflikt des Ordners selbst.</summary>
     Covers: Boolean;
-    /// <summary>Hinzugefügt, gelöscht oder ersetzt: Unterhalb eines solchen Ordners überträgt svn nur mit ihm.</summary>
+    /// <summary>Hinzugefügt, gelöscht oder ersetzt: Unterhalb eines solchen Ordners überträgt svn nur mit ihm.
+    /// </summary>
     Scheduled: Boolean;
     /// <summary>Fehlt auf der Platte ohne svn delete, oder etwas anderes steht an der Stelle; svn commit übergeht den
     /// Eintrag.</summary>
