@@ -1,6 +1,8 @@
 ﻿/// <summary>Regel generic-exception-raised: raise Exception.Create statt einer eigenen Ausnahmeklasse.</summary>
 /// <remarks>
-/// Regel generic-exception-raised aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+/// Regel generic-exception-raised aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort. Eine umgepackte
+/// Ausnahme im Handler nennt exception-rewrapped mit; steht deren Meldung im Ergebnis, entfällt hier die eigene
+/// (IRuleYields, #3919).
 /// </remarks>
 unit Rules.Builtin.Exceptions.GenericExceptionRaised;
 
@@ -11,12 +13,14 @@ uses
   Rules.Builtin.Concurrency.ThreadExecute;
 
 type
-  TGenericExceptionRaisedRule = class(TInterfacedObject, IRule)
+  TGenericExceptionRaisedRule = class(TInterfacedObject, IRule, IRuleYields)
   public
     /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
     /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
+    function YieldsTo: string;
   end;
 
 implementation
@@ -39,11 +43,15 @@ begin
     cTexts[TExceptionsText.GenericTitle].Text);
 end;
 
+function TGenericExceptionRaisedRule.YieldsTo: string;
+begin
+  Result := cExceptionRewrappedRuleId;
+end;
+
 procedure TGenericExceptionRaisedRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mTokens: TTokens;
-  mIndex, mName, mDot, mCtor, mClass: Integer;
-  mRewrap: THandler;
+  mIndex, mName, mDot, mCtor: Integer;
   mCaught: TArray<THandler>;
   // Handler schon gelesen? Caught = nil heißt auch "keine on-Handler"; ohne eigenen Merker las die Regel dann
   // für jedes raise Exception.Create alle Token der Unit neu (quadratisch in großen Units).
@@ -148,8 +156,7 @@ begin
       mCaught := Handlers(mTokens);
       mCaughtRead := True;
     end;
-    // Umgepackte Ausnahme im Handler meldet exception-rewrapped mit, ohne zweiten Befund (#3919).
-    if CaughtRightThere(mTokens[mIndex].Offset) or RewrappedRaise(mTokens, mCaught, mIndex, mRewrap, mClass) then
+    if CaughtRightThere(mTokens[mIndex].Offset) then
     begin
       Continue;
     end;
