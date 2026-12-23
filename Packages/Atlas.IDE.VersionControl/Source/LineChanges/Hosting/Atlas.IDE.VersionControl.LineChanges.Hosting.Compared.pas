@@ -7,7 +7,8 @@ unit Atlas.IDE.VersionControl.LineChanges.Hosting.Compared;
 interface
 
 uses
-  Atlas.Plugin.Editor.Contract;
+  Atlas.Plugin.Editor.Contract,
+  Atlas.VersionControl.Repository.Contract;
 
 type
   /// <summary>Letzter Vergleich; leer (Default), solange keiner fertig ist.</summary>
@@ -51,6 +52,9 @@ type
     /// <summary>Lässt sich die Änderung AChange stagen: Es gibt einen Staging-Bereich, und sie steht noch nicht darin?
     /// </summary>
     function Stageable(AChange: Integer): Boolean;
+    /// <summary>Gehört „Block stagen“ in Menü und Befehlspalette? Nur mit Änderungsmarken (AMarks), eingeschalteter
+    /// Funktion (ASetting) und unter Git; SVN kennt keinen Staging-Bereich.</summary>
+    class function StageOffered(AMarks, ASetting: Boolean; AKind: TAtlasVcsKind): Boolean; static;
     /// <summary>Beide Stände und ihre Änderungen.</summary>
     function Diff: TAtlasLineDiff;
   end;
@@ -120,6 +124,11 @@ end;
 function TAtlasComparedLines.Stageable(AChange: Integer): Boolean;
 begin
   Result := (AChange >= 0) and (AChange <= High(Staged)) and not Staged[AChange];
+end;
+
+class function TAtlasComparedLines.StageOffered(AMarks, ASetting: Boolean; AKind: TAtlasVcsKind): Boolean;
+begin
+  Result := AMarks and ASetting and (AKind = TAtlasVcsKind.Git);
 end;
 
 function TAtlasComparedLines.Diff: TAtlasLineDiff;

@@ -72,6 +72,7 @@ uses
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Shell.SettingsGeneral,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -115,6 +116,15 @@ procedure TTrackerSettingsSectionTests.TearDown;
 begin
   FSection := nil;
   RevokeSection(FRegistration, FSectionRef);
+end;
+
+/// <summary>Reiter „Entwicklung“ und „Verlauf“ und die Feldleiste der Vorschau stehen auf ATracker.</summary>
+procedure AssertPreviewTabs(const AView: TAtlasTrackerGeneralView; ATracker: TTabSheet);
+begin
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewDevelopment));
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewFields), 'Feldleiste (#2434)');
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewHiddenFields));
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewHistory), 'Reiter „Verlauf“ (#2451)');
 end;
 
 procedure TTrackerSettingsSectionTests.IssuesTrackerOwnPage;
@@ -165,7 +175,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.TimeWeek));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintCompare));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PaletteSearch), 'Palettensuche (#1270)');
-    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewDevelopment));
+    AssertPreviewTabs(FSection.General.View, mTracker);
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Notify), 'Meldungen (#1271)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyInterval));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyHistoryDays));
@@ -979,6 +989,9 @@ begin
   Assert.IsTrue(ASection.General.View.SprintCompare.Checked);
   Assert.IsTrue(ASection.General.View.PaletteSearch.Checked);
   Assert.IsTrue(ASection.General.View.PreviewDevelopment.Checked);
+  Assert.IsTrue(ASection.General.View.PreviewFields.Checked);
+  Assert.AreEqual('', ASection.General.View.PreviewHiddenFields.Text);
+  Assert.IsTrue(ASection.General.View.PreviewHistory.Checked);
   Assert.IsFalse(ASection.General.View.Notify.Checked);
   Assert.AreEqual('10', ASection.General.View.NotifyInterval.Text);
   Assert.AreEqual('30', ASection.General.View.NotifyHistoryDays.Text);
@@ -1026,6 +1039,9 @@ begin
   ASection.General.View.SprintCompare.Checked := False;
   ASection.General.View.PaletteSearch.Checked := False;
   ASection.General.View.PreviewDevelopment.Checked := False;
+  ASection.General.View.PreviewFields.Checked := False;
+  ASection.General.View.PreviewHiddenFields.Text := ' Geschätzter Aufwand, Behoben in ';
+  ASection.General.View.PreviewHistory.Checked := False;
   ASection.General.View.Notify.Checked := True;
   ASection.General.View.NotifyInterval.Text := ' 15 ';
   ASection.General.View.NotifyHistoryDays.Text := ' 0 ';
@@ -1072,6 +1088,9 @@ begin
   Assert.IsFalse(ASaved.IssuesSprintCompare);
   Assert.IsFalse(ASaved.IssuesPaletteSearch);
   Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
+  Assert.IsFalse(ASaved.IssuesPreviewFields);
+  Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASaved.IssuesPreviewHiddenFields);
+  Assert.IsFalse(ASaved.IssuesPreviewHistory);
   Assert.IsTrue(ASaved.IssuesNotify);
   Assert.AreEqual(15, ASaved.IssuesNotifyIntervalMinutes);
   Assert.AreEqual(0, ASaved.IssuesNotifyHistoryDays);
@@ -1111,6 +1130,9 @@ begin
   Assert.IsFalse(ASection.General.View.SprintCompare.Checked);
   Assert.IsFalse(ASection.General.View.PaletteSearch.Checked);
   Assert.IsFalse(ASection.General.View.PreviewDevelopment.Checked);
+  Assert.IsFalse(ASection.General.View.PreviewFields.Checked);
+  Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASection.General.View.PreviewHiddenFields.Text);
+  Assert.IsFalse(ASection.General.View.PreviewHistory.Checked);
   Assert.IsTrue(ASection.General.View.Notify.Checked);
   Assert.AreEqual(2, ASection.General.View.NotifyScope.Choice);
   Assert.AreEqual('0', ASection.General.View.NotifyHistoryDays.Text);

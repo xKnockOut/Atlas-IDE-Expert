@@ -26,8 +26,8 @@
 /// aktuelle Branch, der Hauptbranch, die Basis, Branches in einem Worktree
 /// (jeweils auch die entfernten gleichen Namens), nicht gemergte und
 /// unbekannte. „Gleichwertig enthalten“ braucht eine eigene
-/// Bestätigung (dann git branch -D) und wird nie vorausgewählt; entfernte
-/// Git-Branches nur mit „Entfernte auch“. Die Schritte (TAtlasVcsBranchStep)
+/// Bestätigung (dann git branch -D), entfernte Git-Branches brauchen
+/// „Entfernte auch“. Die Schritte (TAtlasVcsBranchStep)
 /// laufen über IAtlasVcsBranching.RunStep und stehen vorher in der Vorschau;
 /// die Wiederherstellungsliste nennt je Branch die letzte Spitze und den
 /// Befehl, der ihn wiederherstellt, in Anführungszeichen für cmd, PowerShell
@@ -54,15 +54,16 @@ type
   TAtlasVcsBranchCleanup = class
   public const
     /// <summary>Format für git for-each-ref: voller Name, Spitze, Zeit (Unix), Upstream-Stand, "*" für HEAD,
-    /// Autor, Upstream.</summary>
+    /// Autor, Upstream, Ziel eines symbolischen Refs (origin/HEAD).</summary>
     cGitRefFormat = '%(refname)%00%(objectname)%00%(committerdate:unix)%00%(upstream:track,nobracket)%00%(HEAD)' +
-      '%00%(authorname)%00%(upstream)';
+      '%00%(authorname)%00%(upstream)%00%(symref)';
   public
     /// <summary>Voller Ref eines Git-Branchs ("refs/heads/x" bzw. "refs/remotes/origin/x").</summary>
     class function RefOf(const ABranch: TAtlasVcsBranchStatus): string; static;
     /// <summary>Argumente für git for-each-ref mit cGitRefFormat.</summary>
     class function GitRefsArguments: TArray<string>; static;
-    /// <summary>Ausgabe von GitRefsArguments; origin/HEAD, Tags und unlesbare Zeilen entfallen.</summary>
+    /// <summary>Ausgabe von GitRefsArguments; Tags und unlesbare Zeilen entfallen. origin/HEAD steht nicht in der
+    /// Liste, sondern setzt ServerDefault bei seinem Ziel.</summary>
     class function ParseGitRefs(const AText: string): TArray<TAtlasVcsBranchStatus>; static;
     /// <summary>Argumente für git worktree list --porcelain.</summary>
     class function GitWorktreeArguments: TArray<string>; static;
@@ -122,9 +123,6 @@ type
     /// <summary>Warum ABranch mit den Optionen aus ARequest nicht gelöscht wird; None = löschbar.</summary>
     class function Block(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest)
       : TAtlasVcsCleanupBlock; static;
-    /// <summary>Vorauswahl für „Gemergte löschen“: nur ganz enthaltene, löschbare Branches.</summary>
-    class function Preselected(const ABranch: TAtlasVcsBranchStatus;
-      const ARequest: TAtlasVcsCleanupRequest): Boolean; static;
     /// <summary>Schritte zum Löschen der löschbaren Branches aus ARequest, in deren Reihenfolge; gesperrte
     /// fehlen.</summary>
     class function DeleteSteps(const ARequest: TAtlasVcsCleanupRequest): TArray<TAtlasVcsBranchStep>; static;
@@ -142,7 +140,9 @@ uses
 const
   cHeads = 'refs/heads/';
   cRemotes = 'refs/remotes/';
-  /// <summary>Felder je Zeile von cGitRefFormat.</summary>
+  /// <summary>Letztes Stück des symbolischen Refs auf den Standardbranch eines Remotes.</summary>
+  cRemoteHead = '/HEAD';
+  /// <summary>Felder je Zeile von cGitRefFormat, die ein Branch mindestens hat.</summary>
   cRefFields = 7;
   cFieldName = 0;
   cFieldTip = 1;
@@ -151,6 +151,7 @@ const
   cFieldHead = 4;
   cFieldAuthor = 5;
   cFieldUpstream = 6;
+  cFieldSymref = 7;
   /// <summary>Stand des verfolgten Branchs: auf dem Server gelöscht bzw. fehlende Commits; for-each-ref übersetzt
   /// beides nicht.</summary>
   cTrackGone = 'gone';
@@ -215,7 +216,7 @@ begin
     ABranch.LocalName := ABranch.Name;
     Exit(ABranch.Name <> '');
   end;
-  Result := ARef.StartsWith(cRemotes) and not ARef.EndsWith('/HEAD');
+  Result := ARef.StartsWith(cRemotes) and not ARef.EndsWith(cRemoteHead);
   if Result then
   begin
     ABranch.Name := Copy(ARef, Length(cRemotes) + 1, MaxInt);
@@ -252,6 +253,44 @@ begin
     ABranch.Tracked := not ABranch.Gone and (Trim(mFields[cFieldUpstream]) <> '');
     ABranch.PlainDelete := ABranch.Tracked and (Pos(cTrackAhead, mFields[cFieldTrack]) = 0);
     ABranch.Author := Trim(mFields[cFieldAuthor]);
+  end;
+end;
+
+/// <summary>Standardbranch eines Remotes, wenn ALine dessen HEAD beschreibt: voller Ref wie
+/// "refs/remotes/origin/main"; sonst ''.</summary>
+function ServerDefaultOf(const ALine: string): string;
+var
+  mFields: TArray<string>;
+begin
+  Result := '';
+  mFields := ALine.Split([#0]);
+  if (Length(mFields) > cFieldSymref) and mFields[cFieldName].StartsWith(cRemotes) and
+    mFields[cFieldName].EndsWith(cRemoteHead) then
+  begin
+    Result := Trim(mFields[cFieldSymref]);
+  end;
+end;
+
+/// <summary>Setzt ServerDefault bei den Branches ADefaults (volle Refs) und den lokalen gleichen Namens.</summary>
+procedure MarkServerDefaults(var ABranches: TArray<TAtlasVcsBranchStatus>; const ADefaults: TArray<string>);
+var
+  mDefault: string;
+  mTarget: TAtlasVcsBranchStatus;
+  mIndex: Integer;
+begin
+  for mDefault in ADefaults do
+  begin
+    mTarget := Default(TAtlasVcsBranchStatus);
+    if not ReadRefName(mDefault, mTarget) then
+    begin
+      Continue;
+    end;
+    for mIndex := 0 to High(ABranches) do
+    begin
+      ABranches[mIndex].ServerDefault := ABranches[mIndex].ServerDefault or
+        (ABranches[mIndex].LocalName = mTarget.LocalName) and
+        (not ABranches[mIndex].Remote or (ABranches[mIndex].RemoteName = mTarget.RemoteName));
+    end;
   end;
 end;
 
@@ -480,15 +519,22 @@ class function TAtlasVcsBranchCleanup.ParseGitRefs(const AText: string): TArray<
 var
   mLine: string;
   mBranch: TAtlasVcsBranchStatus;
+  mDefaults: TArray<string>;
 begin
   Result := nil;
+  mDefaults := nil;
   for mLine in NonEmptyLines(AText) do
   begin
     if ReadRefLine(mLine, mBranch) then
     begin
       Result := Result + [mBranch];
+    end
+    else if ServerDefaultOf(mLine) <> '' then
+    begin
+      mDefaults := mDefaults + [ServerDefaultOf(mLine)];
     end;
   end;
+  MarkServerDefaults(Result, mDefaults);
 end;
 
 class function TAtlasVcsBranchCleanup.GitWorktreeArguments: TArray<string>;
@@ -819,13 +865,6 @@ begin
   begin
     Result := StateBlock(ABranch, ARequest);
   end;
-end;
-
-class function TAtlasVcsBranchCleanup.Preselected(const ABranch: TAtlasVcsBranchStatus;
-  const ARequest: TAtlasVcsCleanupRequest): Boolean;
-begin
-  Result := (ABranch.State = TAtlasVcsBranchMergeState.Contained) and
-    (Block(ABranch, ARequest) = TAtlasVcsCleanupBlock.None);
 end;
 
 class function TAtlasVcsBranchCleanup.DeleteSteps(const ARequest: TAtlasVcsCleanupRequest)

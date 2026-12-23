@@ -43,6 +43,9 @@ type
     /// <summary>SVN: Nachricht mit {name} statt der Haken.</summary>
     [Test]
     procedure SvnAsksForMessage;
+    /// <summary>SVN: Zu einem Branch ohne eigene Commits behauptet die Nachricht keinen Merge.</summary>
+    [Test]
+    procedure SvnMessageOfUnusedBranch;
     /// <summary>Die Eingabetaste direkt nach dem Öffnen löscht nichts.</summary>
     [Test]
     procedure StartsOnCancel;
@@ -141,6 +144,16 @@ begin
   FDialog.MessageEdit.Text := 'Weg: {name}';
   Assert.IsTrue(Commands.Contains('Weg: KASSE-41'), Commands);
   Assert.AreEqual('1 Branch wird auf dem Server gelöscht:', FDialog.HeaderLabel.Caption);
+end;
+
+procedure TAtlasBranchDeleteDialogTests.SvnMessageOfUnusedBranch;
+var
+  mData: TAtlasBranchOverviewData;
+begin
+  mData := SvnBranches;
+  mData.Branches[0].State := TAtlasVcsBranchMergeState.Unused;
+  Open(mData, [0]);
+  Assert.AreEqual('Branch {name} gelöscht', FDialog.MessageEdit.Text);
 end;
 
 procedure TAtlasBranchDeleteDialogTests.StartsOnCancel;

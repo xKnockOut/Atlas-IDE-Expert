@@ -123,7 +123,7 @@ end;
 procedure TAtlasStructureFrameTests.StartsWithAHint;
 begin
   Assert.IsTrue(FFrame.Empty.Visible);
-  Assert.IsTrue(FFrame.Empty.Caption.StartsWith('Wählen Sie'));
+  Assert.IsTrue(string(FFrame.Empty.Caption).StartsWith('Wählen Sie'));
   Assert.IsFalse(FFrame.TextCompareButton.Enabled);
 end;
 

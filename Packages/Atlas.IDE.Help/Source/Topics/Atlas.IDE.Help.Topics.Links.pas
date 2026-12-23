@@ -113,6 +113,11 @@ type
     AssistantsLog,
     BaselineView,
     Branches,
+    CommitSplit,
+    UnitCompare,
+    StructureView,
+    FormCompare,
+    Shelf,
     LocalHistory,
     Options);
 {$SCOPEDENUMS OFF}
@@ -159,6 +164,11 @@ const
     (Id: 'AtlasAssistantsLog'; German: 'Claude-Code'; English: 'Claude-Code'),
     (Id: 'AtlasBaseline'; German: 'Code-Analyse'; English: 'Code-analysis'), // german-ok Dateiname
     (Id: 'AtlasBranches'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
+    (Id: 'AtlasCommitSplit'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
+    (Id: 'AtlasUnitCompare'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
+    (Id: 'AtlasStructureView'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
+    (Id: 'AtlasFormCompare'; German: 'Formulare'; English: 'Forms'), // german-ok Dateiname
+    (Id: 'AtlasShelf'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
     (Id: 'AtlasLocalHistory'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
     (Id: TAtlasHelpLinks.cOptionsWindow; German: 'Einstellungen'; English: 'Settings')); // german-ok Dateiname
 

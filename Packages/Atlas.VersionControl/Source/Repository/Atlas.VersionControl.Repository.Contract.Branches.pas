@@ -32,6 +32,9 @@ type
     Remote: Boolean;
     /// <summary>Git: Remote eines entfernten Branchs ("origin"); sonst ''.</summary>
     RemoteName: string;
+    /// <summary>Git: Standardbranch eines Servers nach refs/remotes/&lt;Remote&gt;/HEAD, auch der lokale gleichen
+    /// Namens.</summary>
+    ServerDefault: Boolean;
     /// <summary>Die Arbeitskopie steht auf diesem Branch.</summary>
     Current: Boolean;
     /// <summary>Git: der verfolgte Branch ist auf dem Server gelöscht (nur ein Hinweis, nie Grund zum Löschen). Bei

@@ -66,6 +66,7 @@ uses
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.IssueWork,
@@ -227,6 +228,11 @@ begin
     function: string
     begin
       Result := TAtlasVcsFeatureServices.SummaryProject;
+    end;
+  Result.UnsavedFiles :=
+    function: TArray<string>
+    begin
+      Result := TAtlasDirtyExport.ModifiedFiles;
     end;
   Result.Issues := BranchIssues;
   Result.Changed := RefreshSummary();

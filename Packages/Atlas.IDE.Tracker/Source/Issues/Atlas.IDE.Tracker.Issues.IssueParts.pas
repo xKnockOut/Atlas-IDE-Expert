@@ -1,10 +1,11 @@
 ﻿/// <summary>Teile des Fensters „Atlas-Issue“: Kontext, Kurzabfrage, Checklisten und ihre Tests, Verknüpfungen,
-/// Bilder, Kommentare, Sperren, Entwicklung.</summary>
+/// Bilder, Kommentare, Sperren, Entwicklung, Feldleiste und Verlauf.</summary>
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
 /// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
 /// (#2644), Tags (#3803), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht
-/// (#2437), der Reiter „Entwicklung“ (#1269) und „Zusammenfassen“ mit KI (#2462).
+/// (#2437), der Reiter „Entwicklung“ (#1269), „Zusammenfassen“ mit KI (#2462), die Feldleiste (#2434) und der Reiter
+/// „Verlauf“ (#2451).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueParts;
@@ -26,6 +27,9 @@ uses
   Atlas.IDE.Tracker.Issues.IssueLocks,
   Atlas.IDE.Tracker.Issues.IssueSummary,
   Atlas.IDE.Tracker.Issues.IssueTextLinks,
+  Atlas.IDE.Tracker.Issues.IssueFields,
+  Atlas.IDE.Tracker.Issues.FieldPrompts,
+  Atlas.IDE.Tracker.Issues.IssueHistory,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
@@ -50,6 +54,13 @@ type
     Reload: TProc<TAtlasIssueHistoryEntry>;
     /// <summary>Gezeigtes Issue neu laden (nach Verknüpfen bzw. Kommentieren).</summary>
     Refresh: TProc;
+    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste; nil = unbekannt.</summary>
+    Me: TAtlasIssueFieldsMe;
+    /// <summary>Den Anmeldenamen merken, den die Feldleiste beim Tracker erfragt hat; nil = nirgends.</summary>
+    KeepMe: TAtlasIssueFieldsKeepMe;
+    /// <summary>Ein Feld des gezeigten Issues ist geändert (#2434): neu laden, nach einem Projektwechsel unter der
+    /// neuen Kennung.</summary>
+    FieldWritten: TProc<TAtlasIssueHistoryEntry>;
   end;
 
   TAtlasIdeIssueParts = class
@@ -70,6 +81,12 @@ type
     FSummary: TAtlasIdeIssueSummary;
     FDevelopment: TAtlasIdeIssueDevelopment;
     FDevelopmentRef: IInterface;
+    /// <summary>Feldleiste; FFieldsRef hält sie am Leben.</summary>
+    FFields: TAtlasIdeIssueFields;
+    FFieldsRef: IInterface;
+    /// <summary>Reiter „Verlauf“; FHistoryRef hält ihn am Leben.</summary>
+    FHistory: TAtlasIdeIssueHistory;
+    FHistoryRef: IInterface;
     /// <summary>Pull Requests zu einem Commit (#2588) anlegen; ACacheFolder wie im Konstruktor.</summary>
     procedure CreateCommitPulls(const ACacheFolder: string);
     /// <summary>Tags (#3803) mit den Verbindungen AHooks anlegen.</summary>
@@ -81,9 +98,12 @@ type
     /// <summary>AOwner hält die Teile am Leben, solange ein Rückruf ihn fängt (TAtlasIdeIssueContext.Keep);
     /// ACacheFolder: Ordner des Zwischenspeichers ('' = nur im Speicher).</summary>
     constructor Create(AOwner: TInterfacedObject; const AHooks: TAtlasIssuePartsHooks; const ACacheFolder: string);
-    /// <summary>Hält die Entwicklung an und gibt alle Teile frei; vorher die Threads abgeben
+    /// <summary>Hält die Teile mit Hintergrund an (StopWorkers) und gibt alle frei; vorher die Threads abgeben
     /// (TAtlasIdeIssueLoad.ReleaseThreads).</summary>
     destructor Destroy; override;
+    /// <summary>Entwicklung, Feldleiste und Verlauf anhalten: Abfragen abbrechen, Verbindungen lösen. Vor dem Warten
+    /// auf die Threads rufen; danach sind sie wirkungslos.</summary>
+    procedure StopWorkers;
     /// <summary>Gemeinsamer Kontext.</summary>
     property Context: TAtlasIdeIssueContext read FContext;
     /// <summary>Kurzabfrage für den Hover.</summary>
@@ -110,6 +130,10 @@ type
     property Summary: TAtlasIdeIssueSummary read FSummary;
     /// <summary>Reiter „Entwicklung“.</summary>
     property Development: TAtlasIdeIssueDevelopment read FDevelopment;
+    /// <summary>Feldleiste (#2434).</summary>
+    property Fields: TAtlasIdeIssueFields read FFields;
+    /// <summary>Reiter „Verlauf“ (#2451).</summary>
+    property History: TAtlasIdeIssueHistory read FHistory;
   end;
 
 implementation
@@ -120,9 +144,19 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.CommitPulls,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.IssueWiring,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
+
+/// <summary>Was die Feldleiste von AHooks braucht; den Rest verdrahtet TAtlasIssueWiring.</summary>
+function FieldHooks(const AHooks: TAtlasIssuePartsHooks): TAtlasIssueFieldsHooks;
+begin
+  Result := Default(TAtlasIssueFieldsHooks);
+  Result.Me := AHooks.Me;
+  Result.KeepMe := AHooks.KeepMe;
+  Result.Reload := AHooks.FieldWritten;
+end;
 
 { TAtlasIdeIssueParts }
 
@@ -143,16 +177,22 @@ begin
   FLocks := TAtlasIdeIssueLocks.Create(FContext, FChecklists, AHooks.Locks);
   FSummary := TAtlasIdeIssueSummary.Create(FContext, ACacheFolder);
   CreateDevelopment(AHooks.Project, AHooks.LinkTargets);
+  FFields := TAtlasIssueWiring.Fields(FContext, FLocks, FieldHooks(AHooks), ACacheFolder);
+  FFieldsRef := FFields;
+  FHistory := TAtlasIssueWiring.History(FContext);
+  FHistoryRef := FHistory;
 end;
 
 destructor TAtlasIdeIssueParts.Destroy;
 begin
-  if FDevelopment <> nil then
-  begin
-    FDevelopment.Stop;
-  end;
+  // Ein Rückruf kann sie überleben lassen: Danach kennen sie den Kontext nicht mehr.
+  StopWorkers;
   FDevelopment := nil;
   FDevelopmentRef := nil;
+  FFields := nil;
+  FFieldsRef := nil;
+  FHistory := nil;
+  FHistoryRef := nil;
   FSummary.Free;
   FLocks.Free;
   FComments.Free;
@@ -166,6 +206,22 @@ begin
   FLookups.Free;
   FContext.Free;
   inherited;
+end;
+
+procedure TAtlasIdeIssueParts.StopWorkers;
+begin
+  if FDevelopment <> nil then
+  begin
+    FDevelopment.Stop;
+  end;
+  if FFields <> nil then
+  begin
+    FFields.Stop;
+  end;
+  if FHistory <> nil then
+  begin
+    FHistory.Stop;
+  end;
 end;
 
 /// <summary>Anbieter und Zugang für die Pull Requests zu einem Commit in ATarget; im Hauptthread.</summary>

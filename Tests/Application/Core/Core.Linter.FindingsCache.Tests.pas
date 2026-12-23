@@ -25,6 +25,9 @@ type
   private
     FFolder: string;
     FOutput: string;
+    /// <summary>APPDATA vor dem Test: Setup lenkt es um, damit die globale settings.json des Benutzers nicht gilt.
+    /// </summary>
+    FAppData: string;
     /// <summary>Exit-Code und Ausgabe des ersten Laufs von CheckAndTamper.</summary>
     FFirstExit: Integer;
     FFirstOutput: string;
@@ -116,6 +119,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.ConditionalSymbols,
   Core.CommandLine,
+  Core.VersionControl.TestSupport,
   Core.Workspace.Listings,
   Shell.Linter;
 
@@ -245,10 +249,13 @@ begin
   TFile.WriteAllText(Path('Sauber/Gut.pas'), cCleanUnit);
   TFile.WriteAllText(Path('Sauber/Lauf.dpr'), cProgram);
   TFile.WriteAllText(Path('Sauber/Lauf.dproj'), cDproj);
+  FAppData := RedirectAppData(TPath.Combine(FFolder, 'appdata'));
 end;
 
 procedure TLinterFindingsCacheTests.TearDown;
 begin
+  RedirectAppData(FAppData);
+  FAppData := '';
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);

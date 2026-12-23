@@ -29,7 +29,7 @@ Zurück zum [README](../../../README_DE.md)
   - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
   - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
 - Rechte vorab (`issues.rights`): Bedienelemente, für die im Tracker ein Recht fehlt, sind gleich grau, mit Schloss und Grund als Tooltip („Kein Recht ‚Issue bearbeiten‘ in ATL“)
-  - gesperrt werden „Beginnen“ (nur, wenn es den Tracker nachführt), Kommentar, „Anhängen …“, Unteraufgabe und Verknüpfung, Checkliste, Ziehen und „Mir zuweisen“ im Board, der Zustand in der Statusleiste, „Prüfen …“, Zeitbuchung und „Neues Issue“; „Als Kommentar anhängen“ bei bekannten Fehlern im Debugger fehlt ohne das Recht
+  - gesperrt werden „Beginnen“ (nur, wenn es den Tracker nachführt), Kommentar, „Anhängen …“, Unteraufgabe und Verknüpfung, Checkliste, die Felder der Feldleiste, Ziehen und „Mir zuweisen“ im Board, der Zustand in der Statusleiste, „Prüfen …“, Zeitbuchung und „Neues Issue“; „Als Kommentar anhängen“ bei bekannten Fehlern im Debugger fehlt ohne das Recht
   - „Beenden“ bleibt immer bedienbar; im Dialog sind nur die Abschnitte gesperrt, die der Tracker ablehnen würde
   - YouTrack nennt die Rechte über den Hub, GitHub über die Rolle im Repository (in archivierten ist alles gesperrt); eigene Issues darf man in beiden meist auch ohne dieses Recht ändern
   - gelesen wird im Hintergrund; „Aktualisieren“ in „Meine Issues“, im Issue-Fenster oder im Board und ein neuer Zugang lesen sie neu
@@ -64,6 +64,14 @@ Zurück zum [README](../../../README_DE.md)
   - lehnt der Tracker ab, steht sein Grund im Fenster und die Tags bleiben
   - klein auch in den Zeilen von „Meine Issues“ und auf den Karten des Boards
   - ein Klick auf einen Chip grenzt „Meine Issues“ auf dieses Tag ein (`tag: {Name}` bzw. `label:Name`, zusätzlich zur gewählten Abfrage), auf dem Board füllt er das Suchfeld
+- Feldleiste zum Ändern der Felder (`issues.preview.fields`), rechts neben dem Inhalt, im schmalen Fenster unter dem Kopf:
+  - YouTrack: alle eigenen Felder in der Reihenfolge des Projekts, dahinter Boards und Projekt; GitHub: Zuständige, Labels und Meilenstein, die Felder eines GitHub-Projekts fehlen noch
+  - Klick auf den Wert (Tastatur: Tab, dann Enter) öffnet die Auswahl: Werteliste mit Suche und „Ich“ oben bei Personen, Häkchen bei mehreren Werten, sonst eine Eingabe, die Atlas vor dem Schreiben prüft; Esc verwirft
+  - ein Zustand mit festen Übergängen zeigt nur die erlaubten; „Mit Kommentar …“ oder Strg+Klick fragt vorher nach einem Kommentar
+  - die Änderung geht sofort an den Tracker; lehnt er ab, bleibt der alte Wert, und seine Meldung steht unter dem Feld
+  - ein Wechsel des Projekts fragt vorher nach, weil sich die Kennung des Issues ändert
+  - ohne Token, Verbindung oder das nötige Recht im Tracker (`issues.rights`) nur lesbar; das Schloss nennt im Tooltip den Grund
+  - `issues.preview.hiddenFields` blendet Felder aus, z. B. „Geschätzter Aufwand, Subsystem“
 - Issue-Kennungen in Beschreibung und Kommentaren als Links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` und `ATL-12` wie im Code erkannt, nicht in Codeblöcken; Kürzel nur aus eingetragenen Tracker-Projekten
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
@@ -86,6 +94,10 @@ Zurück zum [README](../../../README_DE.md)
   - Commits (Diff, Sprung zur Änderung)
   - Pull Requests mit CI-Ampel (GitHub) bzw. mit Autor und Zustand aus der VCS-Anbindung von YouTrack, dort auch die verknüpften Änderungen
   - die geänderten Units nach Projekt
+- Reiter *Verlauf* (`issues.preview.history`):
+  - wer wann was geändert hat, das Neueste oben, mit altem (durchgestrichen) und neuem Wert; der Tooltip nennt den genauen Zeitpunkt
+  - „Nur Felder“ blendet Kommentare, Verknüpfungen, Erwähnungen, Anhänge, Titel und Beschreibung aus, „Alles“ zeigt sie
+  - „Ältere …“ lädt bei YouTrack die nächsten 50 Einträge; bei GitHub kommt der ganze Verlauf auf einmal, höchstens 1000 Einträge (bei mehr fehlen die neuesten, das steht darunter)
 
 ### Issues im Code
 
@@ -377,6 +389,7 @@ Nimmt unter Git einen einzelnen Block in den Staging-Bereich auf; Quelltext und 
 - Steht im Staging-Bereich an derselben Stelle schon etwas anderes, lässt Atlas ihn, wie er ist, und nennt den Grund in der Meldungsansicht.
 - Es geht nur, solange die Änderungsmarken mit der Arbeitskopie vergleichen. SVN kennt keinen Staging-Bereich; der Befehl fehlt dort.
 
+<a id="window-atlasshelf"></a>
 ### Block beiseitelegen (#898, `editor.shelveHunks`)
 
 Nimmt einen geänderten Block aus dem Quelltext und hebt ihn auf, unter Git und SVN gleich.
@@ -482,8 +495,8 @@ Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem 
 „Branches anzeigen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Branches* öffnet das andockbare Fenster „Atlas-Branches“ mit den Branches des aktiven Projekts, Git und SVN.
 
 - Die Liste nennt je Branch Stand, voraus und zurück gegenüber der *Basis* (Vorgabe: Hauptbranch), letzten Commit, Autor und Issue. Zuerst steht die Liste, Stand und Abstand folgen Branch für Branch im Hintergrund. *Anzeige* und Suchfeld grenzen ein.
-- „Umschalten“ (Enter, Doppelklick) wechselt auf den Branch; bei lokalen Änderungen fragt Atlas vorher, ebenso, wenn sie sich nicht feststellen lassen. Zu einem entfernten Git-Branch ohne lokalen entsteht dabei der lokale mit Upstream.
-- „Gemergte löschen …“ (Strg+G) und „Auswahl löschen …“ (Entf) zeigen zuerst einen Dialog mit allen Befehlen. „Entfernte auch“ und `git branch -D` für gleichwertig enthaltene Branches sind darin eigene, ausgeschaltete Häkchen; bei SVN steht dort die Commit-Nachricht.
+- „Umschalten“ (Enter, Doppelklick) wechselt auf den Branch; bei lokalen Änderungen fragt Atlas vorher, ebenso, wenn sie sich nicht feststellen lassen. Gibt es im Editor ungespeicherte Dateien der Arbeitskopie, schaltet Atlas nicht um und bittet darum, sie zuerst zu speichern. Zu einem entfernten Git-Branch ohne lokalen entsteht dabei der lokale mit Upstream.
+- „Gemergte löschen …“ (Strg+G) und „Auswahl löschen …“ (Entf) zeigen zuerst einen Dialog mit allen Befehlen. „Entfernte auch“ und `git branch -D` für gleichwertig enthaltene Branches sind darin eigene, ausgeschaltete Häkchen; bei SVN steht dort die Commit-Nachricht. „Gemergte löschen …“ lässt `main`, `master`, `develop`, `trunk` und den Standardbranch des Servers immer stehen, auch wenn der Hauptbranch des Projekts ein anderer ist; einzeln gewählt lassen sie sich löschen.
 - Nach der Bestätigung liest Atlas den Stand noch einmal. Branches, die seit der Anzeige neue Commits haben, nicht mehr gemergt, inzwischen ausgecheckt oder verschwunden sind, bleiben stehen und werden genannt. Entfernte Git-Branches müssen dabei in der Basis auf einem der Server (Remotes) enthalten sein, nicht nur in der lokalen; hat kein Remote die Basis, bleiben sie stehen. Hat der Server einen Branch schon nicht mehr (GitHub löscht ihn oft nach dem Pull Request), entfernt Atlas nur die lokale Kopie (`git branch -d -r`).
 - Vor dem Löschen hängt Atlas die letzten Stände mit dem Befehl zum Wiederherstellen an die Datei `Atlas\deleted-branches.txt` unter `%LOCALAPPDATA%` an (Kontextmenü „Wiederherstellungsliste öffnen“). Lässt sie sich nicht schreiben, wird nichts gelöscht. Nach `git branch -D` gehören die Commits oft zu keinem Branch mehr; `git gc` räumt solche weg (Vorgabe: wenn sie älter als zwei Wochen sind), deshalb zeitnah wiederherstellen.
 - SVN: Die Liste zeigt den Ordner der Branches, der Trunk steht nicht darin; zurück auf den Trunk geht es außerhalb des Fensters.
@@ -495,7 +508,7 @@ Was gilt:
 - Git: lokale und entfernte Branches mit Spitze, aktuellem Branch und gelöschtem Upstream („gone“, nur ein Hinweis), Worktrees aus `git worktree list` mit Ordner.
 - Stand je Branch gegenüber der Basis: voraus/zurück (`git rev-list --left-right --count`), „ganz enthalten“ (kein Commit voraus), „gleichwertig enthalten“ (Squash- oder Rebase-Merge: `git merge-tree --write-tree` ergibt den Baum der Basis, ab git 2.41 und ohne Merge-Treiber aus `.gitattributes`) oder „nicht gemergt“.
 - SVN: Branches am Ort aus `vcs.branch.svn.location` ohne das letzte Stück `{name}` (aus `{projektwurzel}/branches/{name}` und `^/Kasse/trunk` wird `^/Kasse/branches`), voraus/zurück über `svn mergeinfo --show-revs eligible` in beide Richtungen; keine offenen Revisionen = gemergt. Hat der Branch außer dem Anlegen keine eigene Revision und die Basis auch nichts von ihm übernommen, heißt der Stand „ohne eigene Commits“: Er steht nicht unter „Gemergte löschen“, lässt sich aber einzeln löschen. Ohne Merge-Tracking übernommene Branches bleiben „nicht gemergt“.
-- Aufräumen: vorausgewählt werden nur ganz enthaltene Branches. Gesperrt sind der aktuelle Branch, der Hauptbranch, die Basis und Branches in einem Worktree, je samt dem gleichnamigen lokalen bzw. entfernten Branch, dazu nicht gemergte und unbekannte; gleichwertig enthaltene nur nach eigener Bestätigung (`git branch -D`), entfernte Git-Branches nur mit „Entfernte auch“ (`git push --force-with-lease=… <remote> --delete …`): Hat inzwischen jemand neue Commits auf den Server geschoben, lehnt git das Löschen ab. `git branch -d` vergleicht mit dem verfolgten Branch auf dem Server, ohne einen solchen mit dem aktuellen; wo es ablehnen würde, steht `git branch -D` mit eigenem Häkchen. SVN löscht mit `svn delete <Branch-URL> -m "<Nachricht>"` und ändert damit den Server.
+- Aufräumen: Gesperrt sind der aktuelle Branch, der Hauptbranch, die Basis und Branches in einem Worktree, je samt dem gleichnamigen lokalen bzw. entfernten Branch, dazu nicht gemergte und unbekannte; gleichwertig enthaltene nur nach eigener Bestätigung (`git branch -D`), entfernte Git-Branches nur mit „Entfernte auch“ (`git push --force-with-lease=… <remote> --delete …`): Hat inzwischen jemand neue Commits auf den Server geschoben, lehnt git das Löschen ab. `git branch -d` vergleicht mit dem verfolgten Branch auf dem Server, ohne einen solchen mit dem aktuellen; wo es ablehnen würde, steht `git branch -D` mit eigenem Häkchen. SVN löscht mit `svn delete <Branch-URL> -m "<Nachricht>"` und ändert damit den Server.
 - Vor dem Ausführen stehen alle Befehle fest; dazu gibt es eine Wiederherstellungsliste mit Branch, letzter Spitze und Befehl (`git branch <Name> <SHA>`, `git push origin <SHA>:refs/heads/<Name>`, `svn copy "^/…/<Name>@<Revision>" "^/…/<Name>@"`). Namen mit Sonderzeichen stehen in Anführungszeichen; zu Namen mit `"`, `“`, `”`, `„`, `%`, `$`, `!`, `\` oder einem Gravis fehlt der Befehl, weil eine Shell sie auch dort auswertet, Name und Stand stehen trotzdem da.
 
 ### Commit-Nachricht vorschlagen (#2587)

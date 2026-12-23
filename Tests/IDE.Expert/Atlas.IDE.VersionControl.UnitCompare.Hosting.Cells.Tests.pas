@@ -304,6 +304,10 @@ begin
   FView.Totals.States[TAtlasCompareState.Changed] := 1;
   Assert.AreEqual('1 geändert · 0 verschoben · 0 neu · 0 entfernt · 14 Zeilen neu · 9 Zeilen entfernt',
     TAtlasUnitCompareCells.Status(FView));
+  FView.Totals.LinesAdded := 1;
+  FView.Totals.LinesRemoved := 1;
+  Assert.AreEqual('1 geändert · 0 verschoben · 0 neu · 0 entfernt · 1 Zeile neu · 1 Zeile entfernt',
+    TAtlasUnitCompareCells.Status(FView), 'Einzahl');
 end;
 
 procedure TAtlasUnitCompareCellsTests.EmptyTextOfUnit;

@@ -89,6 +89,8 @@ type
     class procedure IssueEnded(const AProject: string); static;
     /// <summary>Der Editor zeigt eine andere Ansicht oder das Thema hat gewechselt: Leiste neu einordnen.</summary>
     class procedure RefreshBar; static;
+    /// <summary>Die Einstellungen haben sich geändert: Mit vcs.mergeRisks aus verschwindet die Leiste.</summary>
+    class procedure ApplySettings; static;
     /// <summary>Dienste aus der Shell; leer (Default), solange das Feature nicht läuft.</summary>
     class property Services: TAtlasMergeRisksServices read FServices write SetServices;
   end;
@@ -150,17 +152,9 @@ end;
 
 /// <summary>Gibt es im Editor ungespeicherte Dateien unter ARoot? Git würde sie auf der Platte ändern.</summary>
 function UnsavedIn(const ARoot: string): Boolean;
-var
-  mFile: string;
 begin
-  Result := False;
-  if Assigned(TAtlasIdeMergeRisks.Services.UnsavedFiles) then
-  begin
-    for mFile in TAtlasIdeMergeRisks.Services.UnsavedFiles() do
-    begin
-      Result := Result or (TAtlasVcsBranchPlan.ProjectInFolder(mFile, ARoot, ARoot) <> '');
-    end;
-  end;
+  Result := Assigned(TAtlasIdeMergeRisks.Services.UnsavedFiles) and
+    TAtlasVcsBranchPlan.AnyInFolder(TAtlasIdeMergeRisks.Services.UnsavedFiles(), ARoot);
 end;
 
 { TAtlasIdeMergeRisks }
@@ -231,6 +225,14 @@ begin
   if FServices.Bar <> nil then
   begin
     FServices.Bar.Refresh;
+  end;
+end;
+
+class procedure TAtlasIdeMergeRisks.ApplySettings;
+begin
+  if not CheckWanted then
+  begin
+    HideBar;
   end;
 end;
 

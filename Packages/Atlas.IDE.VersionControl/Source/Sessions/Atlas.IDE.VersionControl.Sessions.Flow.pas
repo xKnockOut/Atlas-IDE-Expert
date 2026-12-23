@@ -14,7 +14,8 @@
 /// - Ein Stand ohne offene Dateien ersetzt keine gespeicherte Sitzung.
 /// - Ein kurzer Abstecher auch nicht: Wer das Angebot nicht beantwortet und im Branch keine Datei öffnet oder schließt,
 ///   hat dort noch die Dateien des vorigen Branchs offen. Dasselbe gilt, wenn beim Öffnen der Projektgruppe andere
-///   Dateien offen sind als in der gespeicherten Sitzung oder sich nicht alle öffnen ließen.
+///   Dateien offen sind als in der gespeicherten Sitzung oder wenn ihr Dateien fehlen bzw. sich nicht öffnen ließen.
+/// - Angeboten wird nur, was etwas ändert: Steht der Editor schon genau so da, bleibt es still.
 /// - Wiederhergestellt wird erst, wenn die IDE Ruhe hat: Der Ablauf bittet darum (AwaitQuiet) und wartet auf
 ///   OpenWaiting. So lange gilt kein Stand als bestätigt.
 /// Nur im Hauptthread.</remarks>
@@ -131,6 +132,36 @@ begin
   end;
 end;
 
+/// <summary>Stimmen in A und B auch Schreibmarke, oberste Zeile und gefaltete Bereiche überein?</summary>
+function SameView(const A, B: TAtlasBranchSessionFile): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (A.Line = B.Line) and (A.Column = B.Column) and (A.TopLine = B.TopLine) and
+    (Length(A.Folds) = Length(B.Folds));
+  mIndex := 0;
+  while Result and (mIndex < Length(A.Folds)) do
+  begin
+    Result := A.Folds[mIndex] = B.Folds[mIndex];
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Zeigt der Editor in A und B dasselbe: Dateien, Datei im Vordergrund und Stelle in jeder Datei? Dann ändert
+/// das Wiederherstellen nichts.</summary>
+function SameState(const A, B: TAtlasBranchSession): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := SameFiles(A.Files, B.Files) and SameText(A.ActiveFile, B.ActiveFile);
+  mIndex := 0;
+  while Result and (mIndex < Length(A.Files)) do
+  begin
+    Result := SameView(A.Files[mIndex], B.Files[mIndex]);
+    Inc(mIndex);
+  end;
+end;
+
 { TAtlasBranchSessionFlow }
 
 constructor TAtlasBranchSessionFlow.Create(const AServices: TAtlasBranchSessionServices);
@@ -213,6 +244,10 @@ begin
   end
   else if Save(mSession) then
   begin
+    // Der gespeicherte Stand gilt als bestätigt: Ein Wechsel vor dem nächsten Takt oder die Antwort auf eine laufende
+    // Frage ersetzt ihn nicht durch einen älteren.
+    FSeen := mSession;
+    FConfirmed := mSession;
     FProtected := False;
     FRestoring := False;
     Tell(TAtlasBranchSessionNewsKind.Saved, Length(mSession.Files), 0);
@@ -254,7 +289,7 @@ begin
   mWanted := Length(FWaiting.Files);
   mOpened := FServices.Restore(FWaiting);
   FWaiting := Default(TAtlasBranchSession);
-  if mOpened < mWanted then
+  if (mOpened < mWanted) or (FMissing > 0) then
   begin
     Protect(FServices.Capture());
   end;
@@ -349,11 +384,15 @@ begin
   FProtected := False;
   FRestoring := False;
   FSeen := FServices.Arrived();
-  mHave := TryLoad(mSession, mMissing);
+  mHave := TryLoad(mSession, mMissing) and not SameState(mSession, FSeen);
   case TAtlasBranchSessionPlan.OnSwitch(FServices.Mode(), True, mOld, ABranch, mHave) of
     TAtlasBranchSessionAction.None:
-      // Aus oder keine Sitzung: Der Editor bleibt, wie er ist.
-      Exit;
+      // Aus, keine Sitzung oder schon derselbe Stand: Der Editor bleibt, wie er ist.
+      if mMissing > 0 then
+      begin
+        // Dateien der Sitzung fehlen, etwa weil svn switch sie noch überträgt: Die Sitzung bleibt erhalten.
+        Protect(FSeen);
+      end;
     TAtlasBranchSessionAction.Ask:
       begin
         Protect(FSeen);

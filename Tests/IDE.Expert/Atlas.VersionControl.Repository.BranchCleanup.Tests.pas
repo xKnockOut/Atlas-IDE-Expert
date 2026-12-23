@@ -3,7 +3,7 @@
 // Branch-Übersicht mit Aufräumen gemergter Branches (#2586) ohne Prozesse: Git-Branches mit Spitze, Upstream
 // „gone“ und aktuellem Branch aus aufgezeichneten Ausgaben von for-each-ref, Worktrees aus worktree list
 // --porcelain, „gleichwertig enthalten“ über merge-tree (Squash- und Rebase-Merge), SVN-Ablageort aus
-// vcs.branch.svn.location samt {projektwurzel}, mergeinfo leer und nicht leer, Sperren und Vorauswahl,
+// vcs.branch.svn.location samt {projektwurzel}, mergeinfo leer und nicht leer, Sperren,
 // Löschplan (Git lokal und entfernt, SVN mit Server) und die Wiederherstellungsliste.
 
 interface
@@ -19,6 +19,10 @@ type
     /// origin/HEAD und fremde Refs entfallen.</summary>
     [Test]
     procedure ParsesGitRefs;
+    /// <summary>origin/HEAD zeigt auf den Standardbranch des Servers: markiert ihn und den lokalen gleichen Namens,
+    /// nicht den eines anderen Remotes. Ohne symref (HEAD ohne Ziel) bleibt alles ohne Markierung.</summary>
+    [Test]
+    procedure RemoteHeadMarksServerDefault;
     /// <summary>worktree list --porcelain: Ordner und Branch; der Worktree der Arbeitskopie selbst markiert
     /// nichts, losgelöste Worktrees haben keinen Branch.</summary>
     [Test]
@@ -46,9 +50,9 @@ type
     /// eigene Bestätigung, entfernt ohne „Entfernte auch“.</summary>
     [Test]
     procedure BlocksUnsafeBranches;
-    /// <summary>Vorausgewählt nur ganz enthaltene Branches, nie gleichwertige oder ungemergte.</summary>
+    /// <summary>Ein auf dem Server gelöschter Upstream macht einen ungemergten Branch nicht löschbar.</summary>
     [Test]
-    procedure PreselectsOnlyContained;
+    procedure GoneUpstreamIsNoReason;
     /// <summary>Git: branch -d lokal, push --delete nur mit „Entfernte auch“, gesperrte ohne Schritt.</summary>
     [Test]
     procedure GitDeleteSteps;
@@ -72,7 +76,7 @@ type
     /// <summary>Der entfernte Branch zum aktuellen bzw. zu einem ausgecheckten ist gesperrt wie dieser.</summary>
     [Test]
     procedure CounterpartOfUsedBranchIsHeld;
-    /// <summary>SVN: Ein Branch ohne eigene Revision ist nicht gemergt; löschbar, aber nie vorausgewählt.</summary>
+    /// <summary>SVN: Ein Branch ohne eigene Revision ist nicht gemergt, einzeln gewählt aber löschbar.</summary>
     [Test]
     procedure SvnUnusedBranchIsNotMerged;
     /// <summary>SVN: „%“ im Namen dekodiert svn in der URL, der Name ist deshalb gesperrt; Git kennt das nicht.
@@ -181,6 +185,24 @@ begin
   Assert.AreEqual(-1, mList[0].Ahead, 'Abstand erst nach rev-list');
   Assert.AreEqual<TAtlasVcsBranchMergeState>(TAtlasVcsBranchMergeState.Unknown, mList[0].State);
   Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchCleanup.ParseGitRefs('kaputt'#10))), 'unlesbare Zeile');
+end;
+
+procedure TAtlasVcsBranchCleanupTests.RemoteHeadMarksServerDefault;
+var
+  mBranches, mHead: string;
+  mList: TArray<TAtlasVcsBranchStatus>;
+begin
+  mBranches := RefLine('refs/heads/haupt', cShaA, '*', '', '') + RefLine('refs/heads/x', cShaA, ' ', '', '') +
+    RefLine('refs/remotes/origin/haupt', cShaA, ' ', '', '') + RefLine('refs/remotes/fork/haupt', cShaA, ' ', '', '');
+  mHead := RefLine('refs/remotes/origin/HEAD', cShaA, ' ', '', '');
+  mList := TAtlasVcsBranchCleanup.ParseGitRefs(mHead.Replace(#10, #0'refs/remotes/origin/haupt'#10) + mBranches);
+  Assert.AreEqual(4, Integer(Length(mList)), 'origin/HEAD ist kein Branch');
+  Assert.IsTrue(mList[0].ServerDefault, 'lokaler gleichen Namens');
+  Assert.IsFalse(mList[1].ServerDefault);
+  Assert.IsTrue(mList[2].ServerDefault);
+  Assert.IsFalse(mList[3].ServerDefault, 'anderes Remote');
+  mList := TAtlasVcsBranchCleanup.ParseGitRefs(mHead + mBranches);
+  Assert.IsFalse(mList[0].ServerDefault, 'ohne Ziel');
 end;
 
 procedure TAtlasVcsBranchCleanupTests.WorktreesMarkBranches;
@@ -316,7 +338,7 @@ begin
     Status('-x', TAtlasVcsBranchMergeState.Contained), mRequest));
 end;
 
-procedure TAtlasVcsBranchCleanupTests.PreselectsOnlyContained;
+procedure TAtlasVcsBranchCleanupTests.GoneUpstreamIsNoReason;
 var
   mRequest: TAtlasVcsCleanupRequest;
   mGone: TAtlasVcsBranchStatus;
@@ -324,13 +346,10 @@ begin
   mRequest := Request(TAtlasVcsKind.Git, nil);
   mRequest.IncludeRemote := True;
   mRequest.ConfirmEquivalent := True;
-  Assert.IsTrue(TAtlasVcsBranchCleanup.Preselected(Status('x', TAtlasVcsBranchMergeState.Contained), mRequest));
-  Assert.IsFalse(TAtlasVcsBranchCleanup.Preselected(Status('x', TAtlasVcsBranchMergeState.Equivalent), mRequest),
-    'gleichwertig: nie vorausgewählt');
   mGone := Status('x', TAtlasVcsBranchMergeState.Unmerged);
   mGone.Gone := True;
-  Assert.IsFalse(TAtlasVcsBranchCleanup.Preselected(mGone, mRequest), 'Upstream gone allein reicht nicht');
-  Assert.IsFalse(TAtlasVcsBranchCleanup.Preselected(Status('main', TAtlasVcsBranchMergeState.Contained), mRequest));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Unmerged, TAtlasVcsBranchCleanup.Block(mGone,
+    mRequest));
 end;
 
 procedure TAtlasVcsBranchCleanupTests.GitDeleteSteps;
@@ -425,12 +444,10 @@ begin
   mRequest.Base := 'release/1.8';
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Main, TAtlasVcsBranchCleanup.Block(
     Status('release/1.8', TAtlasVcsBranchMergeState.Contained), mRequest));
-  Assert.IsFalse(TAtlasVcsBranchCleanup.Preselected(Status('release/1.8', TAtlasVcsBranchMergeState.Contained),
-    mRequest));
   mRequest.Base := 'origin/dev';
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Main, TAtlasVcsBranchCleanup.Block(
     RemoteStatus('dev', TAtlasVcsBranchMergeState.Contained), mRequest));
-  // Der lokale liegt immer in origin/dev und wäre sonst vorausgewählt, umgekehrt ebenso.
+  // Der lokale liegt immer in origin/dev und wäre sonst löschbar, umgekehrt ebenso.
   mRequest.BaseLocal := 'dev';
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Main, TAtlasVcsBranchCleanup.Block(
     Status('dev', TAtlasVcsBranchMergeState.Contained), mRequest), 'lokaler gleichen Namens');
@@ -509,7 +526,6 @@ begin
   mRequest.Main := 'trunk';
   mRequest.SvnFolder := 'Kasse/branches';
   mBranch := Status('neu', TAtlasVcsBranchMergeState.Unused);
-  Assert.IsFalse(TAtlasVcsBranchCleanup.Preselected(mBranch, mRequest));
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.None, TAtlasVcsBranchCleanup.Block(mBranch, mRequest),
     'einzeln gewählt löschbar');
 end;

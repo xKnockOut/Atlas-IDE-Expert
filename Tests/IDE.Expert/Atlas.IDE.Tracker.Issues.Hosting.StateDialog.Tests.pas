@@ -2,7 +2,8 @@
 
 // Tests des Dialogs „Mit Kommentar …“ am Statusfeld (#2124): Auswahl mit
 // „Zustand behalten“ vorn, Vorwahl, gewählter Eintrag und Kommentar ohne
-// Leerraum außen; größer ziehen gibt dem Kommentar die Höhe.
+// Leerraum außen; größer ziehen gibt dem Kommentar die Höhe. Ohne Übergang
+// (Feldleiste, #2434) bleibt nur der Kommentar.
 
 interface
 
@@ -26,12 +27,17 @@ type
     procedure EntryAndComment;
     [Test]
     procedure GrowsWithWindow;
+    /// <summary>Nur Kommentar (#2434): eigene Überschrift, keine Auswahl; Senden im Editor schließt mit OK, Esc
+    /// bricht ab.</summary>
+    [Test]
+    procedure CommentAloneHasNoChoice;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.UITypes,
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.StateDialog;
@@ -96,6 +102,28 @@ begin
     mDialog.Height := mDialog.Height + mDialog.ScaleValue(cMore);
     Assert.AreEqual(mEditorHeight + mDialog.ScaleValue(cMore), mDialog.Editor.Height, 'Kommentar höher');
     Assert.AreEqual(mSendTop + mDialog.ScaleValue(cMore), mDialog.SendButton.Parent.Top, 'Knöpfe bleiben unten');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerStateDialogTests.CommentAloneHasNoChoice;
+const
+  cTitle = 'Kommentar zu „Priorität“';
+var
+  mDialog: TAtlasTrackerStateDialog;
+begin
+  mDialog := TAtlasTrackerStateDialog.CreateComment(nil, cTitle);
+  try
+    Assert.AreEqual(cTitle, mDialog.Caption);
+    Assert.IsNull(mDialog.ChoiceBox);
+    Assert.AreEqual(-1, mDialog.Entry);
+    mDialog.Editor.SetText('  Erste Zeile'#10'Zweite Zeile'#10);
+    Assert.AreEqual('Erste Zeile'#10'Zweite Zeile', mDialog.Comment);
+    mDialog.Editor.Events.Send(mDialog.Editor);
+    Assert.AreEqual(Integer(mrOk), Integer(mDialog.ModalResult));
+    mDialog.Editor.Events.Cancel(mDialog.Editor);
+    Assert.AreEqual(Integer(mrCancel), Integer(mDialog.ModalResult));
   finally
     mDialog.Free;
   end;
