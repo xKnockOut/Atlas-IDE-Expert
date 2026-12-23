@@ -15,7 +15,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueTests,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.IssueView.TestSupport;
 
 type
   /// <summary>Tests von TAtlasIdeIssueTests.</summary>
@@ -28,9 +29,11 @@ type
     FTests: TAtlasIdeIssueTests;
     FCatalog: IAtlasTestCatalog;
     FLinks: TArray<TAtlasChecklistTestLink>;
-    FState: TAtlasIssueViewState;
+    /// <summary>Inhalt des gefälschten Fensters.</summary>
+    FView: TFakeIssueView;
+    /// <summary>Hält FView.</summary>
+    FViewRef: IAtlasIssueView;
     FShown: TArray<TAtlasChecklistTestsShown>;
-    FNotices: TArray<string>;
     FSettings: TAtlasSettingsSource;
     FLanguage: TAtlasLanguage;
     /// <summary>Verbindungen auf die Felder dieser Klasse.</summary>
@@ -72,8 +75,6 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Views,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 const
@@ -106,81 +107,20 @@ type
     function RunTests(const AFileName: string; const ANames: TArray<string>; out AReason: string): Boolean;
   end;
 
-  /// <summary>Gefälschter Inhalt des Fensters „Atlas-Issue“: merkt Marken und Hinweise, der Rest ist leer.</summary>
-  TFakeView = class(TInterfacedObject, IAtlasIssueView, IAtlasIssueChecklistView)
+  /// <summary>Gefälschter Inhalt des Fensters „Atlas-Issue“, der die Marken der Tests merkt.</summary>
+  TFakeView = class(TFakeIssueView, IAtlasIssueChecklistView)
   private
+    /// <summary>Notiert die Marken.</summary>
     FTests: TAtlasIdeIssueTestsTests;
   public
     /// <summary>Fälschung, die in ATests notiert.</summary>
     constructor Create(ATests: TAtlasIdeIssueTestsTests);
     /// <inheritdoc/>
-    procedure ShowEmpty;
-    /// <inheritdoc/>
-    procedure ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
-      ACommentsOff: Boolean);
-    /// <inheritdoc/>
-    procedure SetAnchor(AAnchor: TDateTime);
-    /// <inheritdoc/>
-    procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
-    /// <inheritdoc/>
-    procedure ShowNotice(const AText: string);
-    /// <inheritdoc/>
-    function SetImage(const AUrl: string; const AData: TBytes): Boolean;
-    /// <inheritdoc/>
-    procedure SetHistory(ACanBack, ACanForward: Boolean);
-    /// <inheritdoc/>
-    procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
-    /// <inheritdoc/>
-    procedure CommentDone(const AError: string);
-    /// <inheritdoc/>
-    procedure AddCommentDraft(const ADraft: string);
-    /// <inheritdoc/>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
-    /// <inheritdoc/>
-    procedure ReplaceDescription(const AText: string);
-    /// <inheritdoc/>
-    function Parts: TAtlasIssueViewParts;
+    function Parts: TAtlasIssueViewParts; override;
     /// <inheritdoc/>
     procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
     /// <inheritdoc/>
     procedure Reveal;
-    /// <inheritdoc/>
-    procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
-    /// <inheritdoc/>
-    procedure SetLocks(const ALocks: TAtlasIssueLocks);
-    /// <inheritdoc/>
-    procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <inheritdoc/>
-    function StatusText: string;
-    /// <inheritdoc/>
-    function ActiveTab: TAtlasIssueTab;
-    /// <inheritdoc/>
-    procedure SelectTab(ATab: TAtlasIssueTab);
-    /// <inheritdoc/>
-    function GetState: TAtlasIssueViewState;
-    /// <inheritdoc/>
-    function GetFlags: TAtlasIssueFlags;
-    /// <inheritdoc/>
-    function GetEvents: TAtlasIssueViewEvents;
-    /// <inheritdoc/>
-    procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
-  end;
-
-  /// <summary>Gefälschtes Fenster „Atlas-Issue“ mit einem festen Inhalt.</summary>
-  TFakeWindow = class(TInterfacedObject, IAtlasIssueWindow)
-  private
-    FView: IAtlasIssueView;
-  public
-    /// <summary>Fenster mit dem Inhalt AView.</summary>
-    constructor Create(const AView: IAtlasIssueView);
-    /// <inheritdoc/>
-    procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
-    /// <inheritdoc/>
-    procedure Release;
-    /// <inheritdoc/>
-    function Show: IAtlasIssueView;
-    /// <inheritdoc/>
-    function Existing: IAtlasIssueView;
   end;
 
 { TFakeCatalog }
@@ -263,57 +203,6 @@ begin
   FTests := ATests;
 end;
 
-procedure TFakeView.ShowEmpty;
-begin
-end;
-
-procedure TFakeView.ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
-  ACommentsOff: Boolean);
-begin
-end;
-
-procedure TFakeView.SetAnchor(AAnchor: TDateTime);
-begin
-end;
-
-procedure TFakeView.ShowError(const AText: string; AFix: TAtlasIssueFix);
-begin
-end;
-
-procedure TFakeView.ShowNotice(const AText: string);
-begin
-  FTests.FNotices := FTests.FNotices + [AText];
-end;
-
-function TFakeView.SetImage(const AUrl: string; const AData: TBytes): Boolean;
-begin
-  Result := False;
-end;
-
-procedure TFakeView.SetHistory(ACanBack, ACanForward: Boolean);
-begin
-end;
-
-procedure TFakeView.ShowSummary(const AShown: TAtlasIssueSummaryShown);
-begin
-end;
-
-procedure TFakeView.CommentDone(const AError: string);
-begin
-end;
-
-procedure TFakeView.AddCommentDraft(const ADraft: string);
-begin
-end;
-
-procedure TFakeView.BindComment(const AAssist: IAtlasCommentAssist);
-begin
-end;
-
-procedure TFakeView.ReplaceDescription(const AText: string);
-begin
-end;
-
 function TFakeView.Parts: TAtlasIssueViewParts;
 begin
   Result := Default(TAtlasIssueViewParts);
@@ -327,77 +216,6 @@ end;
 
 procedure TFakeView.Reveal;
 begin
-end;
-
-procedure TFakeView.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
-begin
-end;
-
-procedure TFakeView.SetLocks(const ALocks: TAtlasIssueLocks);
-begin
-end;
-
-procedure TFakeView.SetRules(const ARules: IAtlasIssueViewRules);
-begin
-end;
-
-function TFakeView.StatusText: string;
-begin
-  Result := '';
-end;
-
-function TFakeView.ActiveTab: TAtlasIssueTab;
-begin
-  Result := TAtlasIssueTab.Details;
-end;
-
-procedure TFakeView.SelectTab(ATab: TAtlasIssueTab);
-begin
-end;
-
-function TFakeView.GetState: TAtlasIssueViewState;
-begin
-  Result := FTests.FState;
-end;
-
-function TFakeView.GetFlags: TAtlasIssueFlags;
-begin
-  Result := [];
-end;
-
-function TFakeView.GetEvents: TAtlasIssueViewEvents;
-begin
-  Result := Default(TAtlasIssueViewEvents);
-end;
-
-procedure TFakeView.SetEvents(const AEvents: TAtlasIssueViewEvents);
-begin
-end;
-
-{ TFakeWindow }
-
-constructor TFakeWindow.Create(const AView: IAtlasIssueView);
-begin
-  inherited Create;
-  FView := AView;
-end;
-
-procedure TFakeWindow.Prepare(const AOnView: TProc<IAtlasIssueView>);
-begin
-end;
-
-procedure TFakeWindow.Release;
-begin
-end;
-
-function TFakeWindow.Show: IAtlasIssueView;
-begin
-  Result := FView;
-end;
-
-function TFakeWindow.Existing: IAtlasIssueView;
-begin
-  Result := FView;
 end;
 
 { TAtlasIdeIssueTestsTests }
@@ -434,30 +252,29 @@ end;
 procedure TAtlasIdeIssueTestsTests.ShowIssue(const AKey: string);
 begin
   FContext.Select(TAtlasIssueHistoryEntry.Create(GitHubTarget, AKey));
-  FState.Details := TAtlasTrackerDetails.Empty;
-  FState.Details.Key := AKey;
-  FState.Details.Description := cDescription;
-  FState.HasDetails := True;
+  FView.State.Details := TAtlasTrackerDetails.Empty;
+  FView.State.Details.Key := AKey;
+  FView.State.Details.Description := cDescription;
+  FView.State.HasDetails := True;
   FTests.Shown;
 end;
 
 procedure TAtlasIdeIssueTestsTests.Setup;
 var
-  mView: IAtlasIssueView;
   mWindows: TAtlasTrackerWindows;
 begin
   FSettings := TAtlasSettings.Source;
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
   UseSettings(True, True);
-  FState := Default(TAtlasIssueViewState);
   SetLength(FLinks, 1);
   FLinks[0].ItemText := 'Zeitgrenze einstellbar';
   FLinks[0].Tests := TArray<string>.Create(cPassed);
   FCatalog := TFakeCatalog.Create;
-  mView := TFakeView.Create(Self);
+  FView := TFakeView.Create(Self);
+  FViewRef := FView;
   mWindows := Default(TAtlasTrackerWindows);
-  mWindows.Issue := TFakeWindow.Create(mView);
+  mWindows.Issue := TFakeIssueWindow.Create(FViewRef);
   TAtlasTrackerViews.Use(mWindows);
   FContext := TAtlasIdeIssueContext.Create(nil, nil, nil, '');
   FContext.Start;
@@ -477,8 +294,8 @@ begin
   FCatalog := nil;
   FLinks := nil;
   FShown := nil;
-  FNotices := nil;
-  FState := Default(TAtlasIssueViewState);
+  FView := nil;
+  FViewRef := nil;
 end;
 
 procedure TAtlasIdeIssueTestsTests.MarksBelongToTheShownIssue;
@@ -521,7 +338,7 @@ begin
   ShowIssue('#812');
   mEvents.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest,
     TAtlasChecklistItemRef.Create('', 0), cPassed));
-  Assert.AreEqual('Läuft schon.', FNotices[0], 'Grund im Fenster');
+  Assert.AreEqual('Läuft schon.', FView.Notices[0], 'Grund im Fenster');
   mEvents.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink,
     TAtlasChecklistItemRef.Create('Zeitgrenze einstellbar', 0), cPassed));
   Assert.AreEqual(0, Integer(Length(FLinks)), 'gelöst und gespeichert');
@@ -537,7 +354,7 @@ var
 begin
   Assert.AreEqual(0, Integer(Length(FTests.EndNotes(GitHubTarget, '#812'))), 'nie geladen');
   ShowIssue('#812');
-  FContext.Cache.Put(GitHubTarget, FState.Details);
+  FContext.Cache.Put(GitHubTarget, FView.State.Details);
   mNotes := FTests.EndNotes(GitHubTarget, '#812');
   Assert.AreEqual(1, Integer(Length(mNotes)));
   Assert.AreEqual('Punkte ohne Test: „Ergebnis bleibt“', mNotes[0]);

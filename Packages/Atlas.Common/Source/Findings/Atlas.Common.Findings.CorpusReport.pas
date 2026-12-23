@@ -18,6 +18,9 @@ type
     /// <summary>Offene Zeilen in der Bewertungsdatei.</summary>
     OpenRatings: Integer;
     RatingsFile: string;
+    /// <summary>Warum die neue Stichprobe nicht in RatingsFile steht (Datei gesperrt oder nicht lesbar); sonst ''.
+    /// </summary>
+    RatingsError: string;
   end;
 
   TCorpusReport = class
@@ -38,7 +41,7 @@ uses
 
 type
   TCorpusReportText = (Summary, ProjectLine, ProjectError, Rule, Current, Before, Change, Sample, SampleWrong,
-    SampleRight, Changes, NoPrevious, Peaks, Ratings);
+    SampleRight, Changes, NoPrevious, Peaks, Ratings, RatingsFailed);
 
 {$SCOPEDENUMS OFF}
 
@@ -57,7 +60,9 @@ const
     (De: 'Neu in diesem Lauf: %d Regeln%s · Wegfall: %d%s'; En: 'New in this run: %d rules%s · dropped: %d%s'),
     (De: 'Kein Vorlauf zum Vergleich'; En: 'No previous run to compare with'),
     (De: 'Fehlalarm-Spitzen: %s'; En: 'False alarm peaks: %s'),
-    (De: 'Bewertungen: %d offen → %s'; En: 'Ratings: %d open → %s'));
+    (De: 'Bewertungen: %d offen → %s'; En: 'Ratings: %d open → %s'),
+    (De: 'Die neue Stichprobe fehlt in der Bewertungsdatei, der nächste Lauf ergänzt sie. Grund: %s';
+    En: 'The new sample is missing from the ratings file, the next run adds it. Reason: %s'));
   cNumberWidth = 8;
   cChangeWidth = 13;
   cNoSample = '–';
@@ -183,13 +188,21 @@ begin
   Result := cTexts[TCorpusReportText.Peaks].Fmt([string.Join(', ', mParts)]) + sLineBreak;
 end;
 
+function RatingsText(const AInput: TCorpusReportInput): string;
+begin
+  Result := cTexts[TCorpusReportText.Ratings].Fmt([AInput.OpenRatings, AInput.RatingsFile]) + sLineBreak;
+  if AInput.RatingsError <> '' then
+  begin
+    Result := Result + cTexts[TCorpusReportText.RatingsFailed].Fmt([AInput.RatingsError]) + sLineBreak;
+  end;
+end;
+
 { TCorpusReport }
 
 class function TCorpusReport.Text(const AInput: TCorpusReportInput): string;
 begin
   Result := ProjectsText(AInput.Run) + sLineBreak + TableText(AInput) + ChangesText(AInput.Comparison) +
-    sLineBreak + PeaksText(AInput.Peaks) +
-    cTexts[TCorpusReportText.Ratings].Fmt([AInput.OpenRatings, AInput.RatingsFile]) + sLineBreak;
+    sLineBreak + PeaksText(AInput.Peaks) + RatingsText(AInput);
 end;
 
 class function TCorpusReport.Duration(AMilliseconds: Int64): string;

@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -36,7 +37,11 @@ def commentable_lines(patch):
     """Zeilennummern der rechten Seite (neue Fassung), die im Diff stehen: hinzugefügte und Kontextzeilen."""
     lines = set()
     current = None
-    for text in (patch or '').splitlines():
+    # Nicht splitlines: Es trennt auch an Seitenvorschub, U+0085 und U+2028, danach wären alle Nummern zu hoch.
+    rows = (patch or '').split('\n')
+    if not rows[-1]:
+        rows.pop()
+    for text in rows:
         hunk = _HUNK_RE.match(text)
         if hunk:
             current = int(hunk.group(1))
@@ -81,9 +86,12 @@ def _finding(result):
     path = urllib.parse.unquote(uri).replace('\\', '/')
     line = int(region['startLine'])
     rule = result.get('ruleId', '')
-    message = (result.get('message') or {}).get('text', '')
-    return Finding(path, line, rule, result.get('level', 'warning'), message,
-                   _marker(result, path, line, rule, message))
+    # message.text ist der Katalogname der Regel (stabil für Code Scanning), die Meldung dieses Treffers steht in
+    # properties.detail. Die Marke bleibt beim Katalognamen, sonst kämen schon gesetzte Kommentare noch einmal.
+    title = (result.get('message') or {}).get('text', '')
+    detail = (result.get('properties') or {}).get('detail') or title
+    return Finding(path, line, rule, result.get('level', 'warning'), detail,
+                   _marker(result, path, line, rule, title))
 
 
 def new_findings(sarif):
@@ -136,13 +144,15 @@ def exit_code(findings, fail_on):
 
 
 def summary(findings, selection, posted):
+    """Zusammenfassung als Markdown; selection None heißt: Der Diff ist nicht bekannt, dazu steht dann nichts darin."""
     rows = ['### Atlas review', '',
             '| | |', '|---|---|',
-            '| New findings | {} |'.format(len(findings)),
-            '| Review comments {} | {} |'.format('posted' if posted else 'not posted', len(selection.comments)),
-            '| Outside the diff | {} |'.format(selection.outside_diff),
-            '| Already commented | {} |'.format(selection.already_posted),
-            '| Over the limit | {} |'.format(selection.over_limit)]
+            '| New findings | {} |'.format(len(findings))]
+    if selection is not None:
+        rows += ['| Review comments {} | {} |'.format('posted' if posted else 'not posted', len(selection.comments)),
+                 '| Outside the diff | {} |'.format(selection.outside_diff),
+                 '| Already commented | {} |'.format(selection.already_posted),
+                 '| Over the limit | {} |'.format(selection.over_limit)]
     by_rule = Counter((f.rule, f.level) for f in findings)
     if by_rule:
         rows += ['', '| Rule | Level | Count |', '|---|---|---|']
@@ -182,8 +192,23 @@ def _warn(text):
     print('::warning title=atlas-review::' + text.replace('\n', ' '))
 
 
+def warn_about_checkout(commit, folder='.'):
+    """Warnt, wenn in folder nicht der Head des Pull Requests ausgecheckt ist. Der Standard-Checkout ist der
+    Merge-Commit: Hat der Zielbranch dieselbe Datei weiter oben geändert, passen die Zeilen der Befunde nicht zum Diff,
+    und Kommentare fehlen oder sitzen falsch."""
+    try:
+        result = subprocess.run(['git', '-C', folder, 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    except OSError:
+        return
+    if result.returncode == 0 and result.stdout.strip() != commit:
+        _warn('The checked out commit is not the head of the pull request, so line numbers may not match the diff. '
+              'Check it out with actions/checkout and ref: ${{ github.event.pull_request.head.sha }}')
+
+
 def post_review(github, pr, commit, findings, max_comments):
-    """Legt den Review an; gibt (Selection, gepostet) zurück. Fehler der API werden zur Warnung."""
+    """Legt den Review an; gibt (Selection, gepostet) zurück, None als Selection ohne lesbaren Diff. Fehler der API
+    werden zur Warnung. Scheitert erst das Anlegen (Pull Request aus einem Fork), bleibt die Auswahl erhalten."""
+    selection = None
     try:
         files = github.pages('/pulls/{}/files'.format(pr))
         lines = {f['filename']: commentable_lines(f.get('patch')) for f in files}
@@ -200,7 +225,7 @@ def post_review(github, pr, commit, findings, max_comments):
               'or a pull request from a fork?)'.format(error.code, error.reason))
     except (urllib.error.URLError, OSError, ValueError) as error:
         _warn('GitHub API not reachable, no review posted: {}'.format(error))
-    return select_comments(findings, {}, set(), 0), False
+    return selection, False
 
 
 def parse_args(argv):
@@ -219,11 +244,13 @@ def parse_args(argv):
 def main(argv=None):
     args = parse_args(argv)
     findings = new_findings(load_sarif(args.sarif))
+    if args.pr and args.commit:
+        warn_about_checkout(args.commit)
     if args.pr and args.repository:
         github = GitHub(args.api_url, args.repository, os.environ.get('ATLAS_REVIEW_TOKEN', ''))
         selection, posted = post_review(github, args.pr, args.commit, findings, args.max_comments)
     else:
-        selection, posted = select_comments(findings, {}, set(), 0), False
+        selection, posted = None, False
     text = summary(findings, selection, posted)
     print(text)
     if args.summary_file:

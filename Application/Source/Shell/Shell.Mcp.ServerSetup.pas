@@ -90,13 +90,14 @@ begin
   end;
 end;
 
-function DisabledToolsOf(AWorkspace: TCoreWorkspace): TFunc<TArray<string>>;
+/// <summary>Abgeschaltete Werkzeuge nach den Einstellungen von AWorkspace und nach dem, was es hier gibt: Die
+/// Teilmessung der Testabdeckung (#4052) braucht Linux, Valgrind und ihr Skript unter ARoot.</summary>
+function DisabledToolsOf(AWorkspace: TCoreWorkspace; const ARoot: string): TFunc<TArray<string>>;
 var
   mPlatformOff: TArray<string>;
 begin
-  // Plattformabhängige Werkzeuge: die Teilmessung der Testabdeckung (#4052) nur unter Linux mit Valgrind.
   mPlatformOff := nil;
-  if not TCoverageMeasure.Supported then
+  if not TCoverageMeasure.Supported(ARoot, GetEnvironmentVariable('PATH')) then
   begin
     mPlatformOff := ['measure_test_coverage'];
   end;
@@ -221,7 +222,7 @@ begin
   RegisterContextTools(mContext);
   TMcpBatchTool.Register(AServer, BatchLimitsOf(AServices.Workspace));
   AServer.Restricted := ARestricted;
-  AServer.OnDisabledTools := DisabledToolsOf(AServices.Workspace);
+  AServer.OnDisabledTools := DisabledToolsOf(AServices.Workspace, AServices.Root);
   AServer.OnAudit := ServerAuditOf(ALogger);
   TMcpConventions.Register(AServer, AServices.McpWorkspace, mContext.Adapters.Conventions);
   AServer.OnBeforeToolCall := BeforeToolCallOf(AServices, ALogger, AEnsureLoaded);

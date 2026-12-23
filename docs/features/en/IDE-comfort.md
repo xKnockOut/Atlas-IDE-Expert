@@ -44,7 +44,7 @@ Back to the [README](../../../README.md)
   - with "No tracker for this project – assign …" in "My issues"
 - "All together" (`issues.allTogether`): one list across all tracker projects and connections
   - each row carries a mark for its source; "Start", preview and browser act on the row's own project
-  - a shared filter (open only, assigned to me, label or type) and shared sorting (last changed, open first, source); both last until the IDE closes
+  - a shared filter (open only, assigned to me, label or tag) and shared sorting (last changed, open first, source); both last until the IDE closes
   - for "assigned to me" Atlas asks each connection once for the login name and keeps it locally
   - a connection that cannot be reached is named below the list, the others stay
 - Permissions known in advance (`issues.rights`): controls for which you lack the permission in the tracker are greyed out right away, with a lock and the reason as a tooltip ("No permission 'Update issue' in ATL")
@@ -83,6 +83,11 @@ Back to the [README](../../../README.md)
   - fields, comments, attachments, linked issues
   - back/forward
   - a 7-day offline cache
+- Tags (YouTrack) or labels (GitHub) as chips in the tracker's colors below the title (`issues.tags`):
+  - "+" opens a filterable list without the ones already set, "×" removes a tag; without access or permission (GitHub: at least Triage) display only
+  - if the tracker refuses, the window shows its reason and the tags stay
+  - small chips also in the rows of "My issues" and on the cards of the board
+  - a click on a chip narrows "My issues" to this tag (`tag: {Name}` or `label:Name`, in addition to the selected query); on the board it fills the search field
 - A field bar to change the fields (`issues.preview.fields`), to the right of the content, in a narrow window below the header:
   - YouTrack: all custom fields in the order of the project, followed by boards and project; GitHub: assignees, labels and milestone, the fields of a GitHub project are still missing
   - a click on the value (keyboard: Tab, then Enter) opens the choice: a list of values with a search and "Me" on top for people, check marks for several values, otherwise an input that Atlas checks before writing; Esc discards

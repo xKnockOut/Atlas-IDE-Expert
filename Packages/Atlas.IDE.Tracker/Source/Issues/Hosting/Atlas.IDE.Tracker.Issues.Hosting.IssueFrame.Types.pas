@@ -25,6 +25,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.FieldsPlace,
   Atlas.IDE.Tracker.Issues.Hosting.HistoryView,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor;
 
 type
@@ -39,7 +40,9 @@ type
     SummaryUnit, SummaryAgain, SummaryComment,
     /// <summary>Tests der Checkliste (#2644): belegte Punkte abhaken, verwaiste Verknüpfung lösen (Hint = Punkt).
     /// </summary>
-    CheckCovered, UnlinkOrphan);
+    CheckCovered, UnlinkOrphan,
+    /// <summary>Tag-Zeile (#3803); was geschehen soll, steht in ihrem Request.</summary>
+    Tags);
   {$SCOPEDENUMS OFF}
 
 const
@@ -106,6 +109,8 @@ type
     KeyLabel: TLabel;
     TitleLabel: TLabel;
     Badges: TAtlasIssueBadgeBar;
+    /// <summary>Tag-Zeile (#3803); nil ohne issues.tags bzw. ohne Tags, wenn sie nur zu lesen sind.</summary>
+    Tags: TAtlasIssueTagBar;
     Attachments: TListView;
     Links: TListView;
     /// <summary>Verknüpfungen als Baum (#1279): Node.Data = Index + 1 in TreeLinks, Gruppen nil.</summary>

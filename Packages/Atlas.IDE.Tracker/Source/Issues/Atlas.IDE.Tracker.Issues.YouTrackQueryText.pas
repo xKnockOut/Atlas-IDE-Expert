@@ -28,6 +28,12 @@ type
     class function InProject(const AProject, AQuery: string): string; static;
     /// <summary>AQuery zusätzlich auf AFilter eingegrenzt; die Sortierung von AQuery bleibt.</summary>
     class function Narrowed(const AQuery, AFilter: string): string; static;
+    /// <summary>AQuery ohne die Sortierung am Ende.</summary>
+    class function WithoutSort(const AQuery: string): string; static;
+    /// <summary>AQuery verlangt APart schon, ein Suchwort mit Zitat oder geschweiften Klammern (#3803): weder
+    /// ausgeschlossen („-tag: {X}“) noch nur eine Möglichkeit von mehreren („or“, weitere Werte). ARepeatIsOr:
+    /// Dasselbe Feld zweimal heißt „oder“ (YouTrack), sonst „und“ (GitHub).</summary>
+    class function Demands(const AQuery, APart: string; ARepeatIsOr: Boolean): Boolean; static;
   end;
 
 implementation
@@ -49,6 +55,8 @@ const
   /// <summary>Schlüsselwörter der Sortierung.</summary>
   cSortKeys: array[0..3] of string = ('sort by:', 'order by:',
     'sortieren nach:', 'sortiert nach:'); // german-ok: Suchsprache von YouTrack
+  /// <summary>Verknüpfung mit „und“.</summary>
+  cAnd = ' and ';
   /// <summary>Verknüpfung mit „oder“.</summary>
   cOrWords: array[0..1] of string = ('or', 'oder');
 
@@ -148,13 +156,13 @@ begin
   Result := mPos > 0;
 end;
 
-/// <summary>Steht in AQuery ein „or“ außerhalb von Zitaten und Klammern?</summary>
-function HasOr(const AQuery: string): Boolean;
+/// <summary>Steht in AQuery ein „or“ außerhalb von Zitaten und, mit AGroups, von runden Klammern?</summary>
+function HasOr(const AQuery: string; AGroups: Boolean): Boolean;
 var
   mMask, mWord: string;
 begin
   Result := False;
-  mMask := ' ' + Masked(AQuery, True) + ' ';
+  mMask := ' ' + Masked(AQuery, AGroups) + ' ';
   for mWord in cOrWords do
   begin
     Result := Result or (Pos(' ' + mWord + ' ', mMask) > 0);
@@ -177,7 +185,7 @@ begin
     if mPos > 0 then
     begin
       mRest := Copy(mMask, mPos + Length(mKey), MaxInt);
-      if (Pos(':', mRest) = 0) and (Pos('#', mRest) = 0) and not HasOr(mRest) then
+      if (Pos(':', mRest) = 0) and (Pos('#', mRest) = 0) and not HasOr(mRest, True) then
       begin
         ASort := Trim(Copy(ABody, mPos, MaxInt));
         ABody := Trim(Copy(ABody, 1, mPos - 1));
@@ -211,6 +219,29 @@ begin
   begin
     Result := '(' + Result + ')';
   end;
+end;
+
+/// <summary>Steht das Feld von APart („tag:“) in AQuery außerhalb von Zitaten mehr als einmal?</summary>
+function RepeatsField(const AQuery, APart: string): Boolean;
+var
+  mMask, mField: string;
+  mPos: Integer;
+begin
+  mField := Copy(APart, 1, Pos(':', APart));
+  mMask := Masked(AQuery, False);
+  mPos := KeyPos(mMask, mField, 1);
+  Result := (mField <> '') and (mPos > 0) and (KeyPos(mMask, mField, mPos + 1) > 0);
+end;
+
+/// <summary>Steht APart in AQuery für sich (davor Leerraum oder „(“) und ohne weiteren Wert dahinter? Mit einer
+/// ausgeschlossenen Gruppe („-(…)“) gilt es nicht als sicher.</summary>
+function StandsAlone(const AQuery, APart: string): Boolean;
+var
+  mPos: Integer;
+begin
+  mPos := Pos(APart, AQuery);
+  Result := (mPos > 1) and not AQuery.Contains('-(') and CharInSet(AQuery[mPos - 1], [' ', '(']) and
+    not Copy(AQuery, mPos + Length(APart)).TrimLeft.StartsWith(',');
 end;
 
 { TAtlasYouTrackQueryText }
@@ -253,15 +284,15 @@ begin
   begin
     Exit;
   end;
-  if HasOr(AQuery) then
+  if HasOr(AQuery, True) then
   begin
     SplitSort(AQuery, mBody, mSort);
-    Result := Joined(' and ', [Joined(' ', [mProject, mSort]), Bracketed(mBody)]);
+    Result := Joined(cAnd, [Joined(' ', [mProject, mSort]), Bracketed(mBody)]);
   end
   else if AQuery.StartsWith('(') then
   begin
     // Eine Gruppe ist ein eigener Teil und braucht das „and“.
-    Result := mProject + ' and ' + AQuery;
+    Result := mProject + cAnd + AQuery;
   end
   else
   begin
@@ -278,7 +309,33 @@ begin
   if mFilter <> '' then
   begin
     SplitSort(AQuery, mBody, mSort);
-    Result := Joined(' and ', [mSort, Bracketed(mBody), Bracketed(mFilter)]);
+    Result := Joined(cAnd, [mSort, Bracketed(mBody), Bracketed(mFilter)]);
+  end;
+end;
+
+class function TAtlasYouTrackQueryText.WithoutSort(const AQuery: string): string;
+var
+  mSort: string;
+begin
+  SplitSort(AQuery, Result, mSort);
+end;
+
+class function TAtlasYouTrackQueryText.Demands(const AQuery, APart: string; ARepeatIsOr: Boolean): Boolean;
+var
+  mQuery, mPart, mGroup: string;
+begin
+  mQuery := ' ' + AQuery.ToLower + ' ';
+  mPart := APart.ToLower;
+  mGroup := Bracketed(mPart);
+  if (mPart = '') or HasOr(AQuery, True) then
+  begin
+    Exit(False);
+  end;
+  Result := (Pos(cAnd + mGroup, mQuery) > 0) or (Pos(' ' + mGroup + cAnd, mQuery) > 0);
+  // Ohne „and (…)“ könnte ein „or“ in einer Klammer den Teil zur bloßen Möglichkeit machen.
+  if not Result and not HasOr(AQuery, False) and not (ARepeatIsOr and RepeatsField(AQuery, mPart)) then
+  begin
+    Result := StandsAlone(mQuery, mPart);
   end;
 end;
 

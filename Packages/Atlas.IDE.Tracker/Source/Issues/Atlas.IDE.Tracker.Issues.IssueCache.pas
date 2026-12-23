@@ -73,6 +73,7 @@ uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.TagJson,
   Atlas.Text.Json;
 
 const
@@ -418,6 +419,7 @@ begin
     mRoot.AddPair('author', ADetails.Author);
     mRoot.AddPair('sprint', ADetails.Sprint);
     mRoot.AddPair('labels', TJsonBuild.Strings(ADetails.Labels));
+    TAtlasTagJson.Save(mRoot, ADetails.Tags);
     mRoot.AddPair('created', TJsonBuild.IsoTime(ADetails.Created));
     mRoot.AddPair('updated', TJsonBuild.IsoTime(ADetails.Updated));
     mRoot.AddPair('description', ADetails.Description);
@@ -491,6 +493,7 @@ begin
     end;
     ReadFields(mRoot, ADetails);
     ADetails.Labels := TJsonRead.Strings(mRoot.Values['labels']);
+    ADetails.Tags := TAtlasTagJson.Load(mRoot);
     ADetails.Comments := CommentsOf(mRoot.Values['comments']);
     ADetails.Attachments := AttachmentsOf(mRoot.Values['attachments']);
     ADetails.Links := LinksOf(mRoot.Values['links']);

@@ -4,8 +4,9 @@
 /// Die Bewertungsdatei hat die Spalten von Tests/Referenzprojekt/bewertungen.csv (Regel-ID, Datei, Zeile, Bewertung,
 /// Datum), damit Tools/Get-RuleQuality.ps1 -Path sie auswertet. Datei ist "projekt/pfad" mit "/". Bewertung ist
 /// "richtig", "falsch" oder "offen" (Stichprobe, noch nicht bewertet). Sample füllt je Regel die Stichprobe bis zur
-/// Größe auf, über die Treffer verteilt, und nimmt keine Stelle, die schon in der Datei steht: Nichts wird doppelt
-/// bewertet, Bewertungen bleiben über Läufe hinweg liegen.</remarks>
+/// Größe auf, über die Treffer verteilt, und nimmt keine Stelle, die schon in der Datei steht oder schon vorkam
+/// (Stelle = Regel, Datei und Zeile): Nichts wird doppelt bewertet, Bewertungen bleiben über Läufe hinweg liegen.
+/// </remarks>
 unit Atlas.Common.Findings.CorpusRatings;
 
 interface
@@ -58,7 +59,8 @@ type
     /// <summary>Bewertungsdatei mit Kopfzeile, Zeilenende CRLF.</summary>
     class function Csv(const ARatings: TArray<TCorpusRating>): string; static;
     /// <summary>Neue offene Zeilen: je Regel so viele Stellen aus AFindings, dass mit den vorhandenen Zeilen dieser
-    /// Regel APerRule erreicht ist; schon vorhandene Stellen nie.</summary>
+    /// Regel APerRule erreicht ist; schon vorhandene Stellen nie, mehrere Treffer einer Regel in einer Zeile einmal.
+    /// </summary>
     class function Sample(const AFindings: TArray<TCorpusFinding>; const ARatings: TArray<TCorpusRating>;
       APerRule: Integer; const ADate: string): TArray<TCorpusRating>; static;
     /// <summary>Bewertungen je Regel, nach Regel sortiert.</summary>
@@ -159,28 +161,32 @@ begin
   end;
 end;
 
-/// <summary>Noch nicht bewertete Befunde je Regel (klein) in der Reihenfolge des ersten Auftretens.</summary>
+/// <summary>Noch nicht bewertete Stellen je Regel (klein) in der Reihenfolge des ersten Auftretens; AKeys enthält die
+/// bewerteten und danach auch diese.</summary>
 function Unrated(const AFindings: TArray<TCorpusFinding>; AKeys: TDictionary<string, Boolean>;
-  AByRule: TDictionary<string, TArray<TCorpusFinding>>): TArray<string>;
+  AByRule: TObjectDictionary<string, TList<TCorpusFinding>>): TArray<string>;
 var
   mFinding: TCorpusFinding;
-  mRule: string;
-  mList: TArray<TCorpusFinding>;
+  mKey, mRule: string;
+  mList: TList<TCorpusFinding>;
 begin
   Result := nil;
   for mFinding in AFindings do
   begin
-    if AKeys.ContainsKey(KeyOf(mFinding.RuleId, FindingFile(mFinding), mFinding.Line)) then
+    mKey := KeyOf(mFinding.RuleId, FindingFile(mFinding), mFinding.Line);
+    if AKeys.ContainsKey(mKey) then
     begin
       Continue;
     end;
+    AKeys.Add(mKey, True);
     mRule := LowerCase(mFinding.RuleId);
     if not AByRule.TryGetValue(mRule, mList) then
     begin
-      mList := nil;
+      mList := TList<TCorpusFinding>.Create;
+      AByRule.Add(mRule, mList);
       Result := Result + [mRule];
     end;
-    AByRule.AddOrSetValue(mRule, mList + [mFinding]);
+    mList.Add(mFinding);
   end;
 end;
 
@@ -194,19 +200,18 @@ begin
 end;
 
 /// <summary>ANeed Befunde aus ACandidates, gleichmäßig verteilt.</summary>
-function Spread(const ACandidates: TArray<TCorpusFinding>; ANeed: Integer; const ADate: string):
-  TArray<TCorpusRating>;
+function Spread(ACandidates: TList<TCorpusFinding>; ANeed: Integer; const ADate: string): TArray<TCorpusRating>;
 var
   mIndex: Integer;
 begin
   Result := nil;
-  if ANeed > Length(ACandidates) then
+  if ANeed > ACandidates.Count then
   begin
-    ANeed := Length(ACandidates);
+    ANeed := ACandidates.Count;
   end;
   for mIndex := 0 to ANeed - 1 do
   begin
-    Result := Result + [OpenRating(ACandidates[mIndex * Length(ACandidates) div ANeed], ADate)];
+    Result := Result + [OpenRating(ACandidates[mIndex * ACandidates.Count div ANeed], ADate)];
   end;
 end;
 
@@ -290,14 +295,14 @@ class function TCorpusRatings.Sample(const AFindings: TArray<TCorpusFinding>; co
 var
   mCounts: TDictionary<string, Integer>;
   mKeys: TDictionary<string, Boolean>;
-  mByRule: TDictionary<string, TArray<TCorpusFinding>>;
+  mByRule: TObjectDictionary<string, TList<TCorpusFinding>>;
   mRule: string;
   mHave: Integer;
 begin
   Result := nil;
   mCounts := TDictionary<string, Integer>.Create;
   mKeys := TDictionary<string, Boolean>.Create;
-  mByRule := TDictionary<string, TArray<TCorpusFinding>>.Create;
+  mByRule := TObjectDictionary<string, TList<TCorpusFinding>>.Create([doOwnsValues]);
   try
     IndexRatings(ARatings, mCounts, mKeys);
     for mRule in Unrated(AFindings, mKeys, mByRule) do

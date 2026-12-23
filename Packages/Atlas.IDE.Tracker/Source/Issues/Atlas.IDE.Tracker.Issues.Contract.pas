@@ -86,6 +86,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.Plugin.CiBuild.Contract;
 
 const
@@ -198,6 +199,8 @@ type
     Title: string;
     /// <summary>GitHub: Namen der Labels.</summary>
     Labels: TArray<string>;
+    /// <summary>Tags (YouTrack) bzw. Labels (GitHub) mit Kennung und Farben (#3803).</summary>
+    Tags: TArray<TAtlasIssueTag>;
     /// <summary>YouTrack: Zustand, Priorität und Sprint bzw. Board; '' ohne.</summary>
     State: string;
     Priority: string;
@@ -206,6 +209,9 @@ type
     PullRequest: TAtlasTrackerPullRequest;
     /// <summary>Zuständig (Anzeigename bzw. Login, mehrere mit ", "); '' ohne (#1270).</summary>
     Assignee: string;
+    /// <summary>Anmeldenamen der Zuständigen (mehrere mit ", ") für „mir zugewiesen“: YouTrack zeigt in Assignee den
+    /// vollen Namen; '' = unbekannt (kein Zuständiger oder ein älterer Zwischenspeicher).</summary>
+    AssigneeLogin: string;
     /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
     Author: string;
     /// <summary>Zuletzt geändert (UTC) für die gemeinsame Sortierung von „Alle zusammen“ (#2645); 0 = unbekannt.
@@ -321,6 +327,8 @@ type
     Sprint: string;
     /// <summary>Labels (GitHub) bzw. Tags (YouTrack).</summary>
     Labels: TArray<string>;
+    /// <summary>Dieselben mit Kennung und Farben (#3803), höchstens TAtlasIssueTag.cMaxTags.</summary>
+    Tags: TArray<TAtlasIssueTag>;
     /// <summary>UTC; 0 = unbekannt.</summary>
     Created: TDateTime;
     Updated: TDateTime;
@@ -551,6 +559,10 @@ type
     /// <summary>Created oder Found: Der Branch liegt auf dem Server und gehört zum Issue.</summary>
     function OnServer: Boolean;
   end;
+
+  /// <summary>„Meine Issues“ auf das Tag ATag des Trackers ATarget eingrenzen und zeigen (#3803); False, wenn die
+  /// Kachel ihn nicht zeigen kann.</summary>
+  TAtlasTagFilterHook = reference to function(ATarget: TAtlasTrackerTarget; ATag: TAtlasIssueTag): Boolean;
 
   /// <summary>Branch beim Beginnen auf dem Tracker anlegen und mit dem Issue verknüpfen (#2138, GitHub
   /// createLinkedBranch); optional, „Beginnen“ fragt mit Supports. Läuft im Hintergrund.</summary>
@@ -1122,6 +1134,7 @@ class function TAtlasTrackerIssue.Empty: TAtlasTrackerIssue;
 begin
   Result := Default(TAtlasTrackerIssue);
   Result.Labels := nil;
+  Result.Tags := nil;
 end;
 
 { TAtlasTrackerUser }
@@ -1228,6 +1241,7 @@ class function TAtlasTrackerDetails.Empty: TAtlasTrackerDetails;
 begin
   Result := Default(TAtlasTrackerDetails);
   Result.Labels := nil;
+  Result.Tags := nil;
   Result.Comments := nil;
   Result.Attachments := nil;
   Result.Links := nil;
@@ -1247,6 +1261,7 @@ begin
     mCount := TAtlasTrackerIssue.cMaxLabels;
   end;
   Result.Labels := Copy(Labels, 0, mCount);
+  Result.Tags := Copy(Tags);
   Result.State := State;
   Result.Priority := Priority;
   Result.Sprint := Sprint;

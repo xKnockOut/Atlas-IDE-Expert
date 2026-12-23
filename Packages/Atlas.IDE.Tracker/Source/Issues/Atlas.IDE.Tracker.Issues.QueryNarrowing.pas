@@ -22,6 +22,9 @@ type
     /// <summary>Abfrage von ATarget zusätzlich auf AFilter eingegrenzt; ohne AFilter unverändert.</summary>
     class function Narrowed(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AFilter: string): string; static;
+    /// <summary>Zusatzfilter AExtra beim Anbieter AProvider um APart ergänzt (#3803); unverändert, wenn er APart schon
+    /// verlangt, nur APart ohne AExtra.</summary>
+    class function Added(const AProvider, AExtra, APart: string): string; static;
     /// <summary>Beispiel für AFilter beim Anbieter AProvider ("youtrack"); gilt in jeder Oberflächensprache.</summary>
     class function Example(const AProvider: string): string; static;
   end;
@@ -39,6 +42,25 @@ const
   cExampleYouTrack = 'tag: Release';
   /// <summary>Beispiel in der Suchsprache von GitHub.</summary>
   cExampleGitHub = 'label:bug';
+
+/// <summary>Sucht der Anbieter AProvider in der Sprache von YouTrack?</summary>
+function IsYouTrack(const AProvider: string): Boolean;
+begin
+  Result := SameText(AProvider, TAtlasYouTrackApi.cProviderName);
+end;
+
+/// <summary>AQuery beim Anbieter AProvider zusätzlich auf AFilter eingegrenzt.</summary>
+function Joined(const AProvider, AQuery, AFilter: string): string;
+begin
+  if IsYouTrack(AProvider) then
+  begin
+    Result := TAtlasYouTrackQueryText.Narrowed(AQuery, AFilter);
+  end
+  else
+  begin
+    Result := Trim(AQuery + ' ' + AFilter);
+  end;
+end;
 
 { TAtlasQueryNarrowing }
 
@@ -67,21 +89,32 @@ begin
   begin
     Exit(ATarget.Query);
   end;
-  Result := SentText(AProvider, ATarget);
-  if SameText(ATarget.Provider, TAtlasYouTrackApi.cProviderName) then
+  Result := Joined(ATarget.Provider, SentText(AProvider, ATarget), mFilter);
+end;
+
+class function TAtlasQueryNarrowing.Added(const AProvider, AExtra, APart: string): string;
+begin
+  Result := Trim(AExtra);
+  if IsYouTrack(AProvider) then
   begin
-    Result := TAtlasYouTrackQueryText.Narrowed(Result, mFilter);
+    // Eine Sortierung im Zusatzfilter zählt nicht; zusammengesetzt stünde sie vorn und machte alles dahinter
+    // unwirksam.
+    Result := TAtlasYouTrackQueryText.WithoutSort(Result);
+  end;
+  if Result = '' then
+  begin
+    Result := APart;
   end
-  else
+  else if not TAtlasYouTrackQueryText.Demands(Result, APart, IsYouTrack(AProvider)) then
   begin
-    Result := Trim(Result + ' ' + mFilter);
+    Result := Joined(AProvider, Result, APart);
   end;
 end;
 
 class function TAtlasQueryNarrowing.Example(const AProvider: string): string;
 begin
   Result := cExampleGitHub;
-  if SameText(AProvider, TAtlasYouTrackApi.cProviderName) then
+  if IsYouTrack(AProvider) then
   begin
     Result := cExampleYouTrack;
   end;

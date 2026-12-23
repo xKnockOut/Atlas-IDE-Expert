@@ -15,6 +15,8 @@
 // „Weiterarbeiten“, „Gelesen“ und Grund erreichen die Quelle.
 // Alle zusammen (#2645): Zeile mit Filter und Sortierung, Wahl über die
 // Quelle, Angaben je Quelle, Hinweise unter der Liste, leere Liste.
+// Tags (#3803): farbige Chips vor dem Pull Request, Hinweis je Chip, der Klick
+// filtert im Tracker der Zeile.
 // Rechte (#2437): gesperrte Zeilen mit Schloss und Grund, ihre Klicks und
 // Menüeinträge erreichen die Quelle nicht; nach dem Freigeben wieder.
 
@@ -78,6 +80,29 @@ type
     /// <summary>#2126: Zeile im Prüfzustand bietet „Prüfen …“ statt „Beginnen“; Kontextmenü „Prüfen …“.</summary>
     [Test]
     procedure ReviewRowAndMenu;
+    /// <summary>#3803: Tags stehen vor dem Pull Request und verdrängen ihn nicht; ohne issues.tags bleibt alles wie
+    /// zuvor.</summary>
+    [Test]
+    procedure TagChipsInSecondLine;
+    /// <summary>#3803: Handzeiger und ein eigener Hinweis für jedes Tag einer Zeile.</summary>
+    [Test]
+    procedure TagHintPerChip;
+    /// <summary>#3803: Der Klick auf ein Tag filtert im Tracker der Zeile, auch bei „Alle“ und „Alle zusammen“, und
+    /// öffnet das Issue nicht.</summary>
+    [Test]
+    procedure TagClickFiltersRowsTracker;
+    /// <summary>#3803: Ist die Zeile auch für den Pull Request allein zu schmal, bekommen die Tags ihren Platz.
+    /// </summary>
+    [Test]
+    procedure NarrowRowKeepsTags;
+    /// <summary>Kommt bei offenem Kontextmenü eine neu sortierte Liste, gilt der Befehl weiter dem Issue, auf dem es
+    /// geöffnet wurde.</summary>
+    [Test]
+    procedure MenuKeepsItsIssue;
+    /// <summary>Die Höhen der Zeilen rechnet Atlas einmal je Stand, nicht bei jeder Mausbewegung; Oberkanten und
+    /// Treffer stimmen auch unter Gruppenköpfen.</summary>
+    [Test]
+    procedure RowHeightsOncePerState;
     /// <summary>#2437: Ohne Recht ist „Beginnen“ nur in der betroffenen Zeile gesperrt; Vorschau, Browser und
     /// „Beenden“ bleiben frei.</summary>
     [Test]
@@ -95,6 +120,10 @@ type
     /// <summary>#2437: „Prüfen …“ hat eine eigene Sperre.</summary>
     [Test]
     procedure LockedRowDoesNotReview;
+    /// <summary>#2437: Kommt bei offenem Menü eine neue Liste, gilt die Sperre des Issues, nicht die der Zeile.
+    /// </summary>
+    [Test]
+    procedure MenuLockFollowsItsIssue;
   end;
 
 implementation
@@ -103,10 +132,12 @@ uses
   System.SysUtils,
   System.Classes,
   System.DateUtils,
+  Vcl.Controls,
   Vcl.Forms,
   Vcl.Graphics,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.MyIssues,
@@ -134,6 +165,8 @@ type
     Login: Boolean;
     /// <summary>Hilfe beim Tippen; nil ohne.</summary>
     FAssist: IAtlasQueryAssist;
+    /// <summary>Statt der eigenen Regeln; nil ohne.</summary>
+    FRules: IAtlasMyIssuesRules;
     function View: TAtlasIssuesView;
     function Rules: IAtlasMyIssuesRules;
     procedure Shown;
@@ -159,7 +192,39 @@ type
     function NarrowExample: string;
     function Assist: IAtlasQueryAssist;
     function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
+    /// <inheritdoc/>
+    function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
   end;
+
+  /// <summary>Regeln, die zählen, wie oft die Ansicht nach den Feldern einer Zeile fragt.</summary>
+  TCountingRules = class(TInterfacedObject, IAtlasMyIssuesRules)
+  public
+    Asked: Integer;
+    /// <inheritdoc/>
+    function Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
+    /// <inheritdoc/>
+    function Fields(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TArray<string>;
+    /// <inheritdoc/>
+    function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
+  end;
+
+{ TCountingRules }
+
+function TCountingRules.Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
+begin
+  Result := False;
+end;
+
+function TCountingRules.Fields(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TArray<string>;
+begin
+  Inc(Asked);
+  Result := AIssue.Labels;
+end;
+
+function TCountingRules.StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
+begin
+  Result := AIssue.Key;
+end;
 
 function NowUtc0: TDateTime;
 begin
@@ -200,7 +265,11 @@ end;
 
 function TFakeIssues.Rules: IAtlasMyIssuesRules;
 begin
-  Result := TAtlasMyIssuesRules.Create;
+  Result := FRules;
+  if Result = nil then
+  begin
+    Result := TAtlasMyIssuesRules.Create;
+  end;
 end;
 
 procedure TFakeIssues.Shown;
@@ -286,6 +355,12 @@ end;
 function TFakeIssues.AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
 begin
   ATarget := TAtlasTrackerTarget.Create('github', 'https://github.com', 'beispiel/atlas', '');
+  Result := True;
+end;
+
+function TFakeIssues.FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+begin
+  Calls := Calls + ['tag ' + ATarget.Project + ' ' + ATag.Name];
   Result := True;
 end;
 
@@ -1256,6 +1331,336 @@ begin
   end;
 end;
 
+/// <summary>Zwei GitHub-Issues wie SampleView mit Tags, issues.tags an.</summary>
+function TaggedView: TAtlasIssuesView;
+begin
+  Result := SampleView;
+  Result.Options.Tags := True;
+  Result.Items[0].Tags := [TAtlasIssueTag.Create('plugin', 'plugin', 'e30000', ''),
+    TAtlasIssueTag.Create('welcome', 'welcome', '', '')];
+  Result.Items[1].Tags := [TAtlasIssueTag.Create('parser', 'parser', '#fff', '')];
+end;
+
+/// <summary>AView in AFrame zeigen und einmal zeichnen, die Fläche so breit wie AFrame.</summary>
+procedure ShowPainted(AFrame: TAtlasTrackerIssuesView; AFake: TFakeIssues; const AView: TAtlasIssuesView);
+var
+  mBitmap: TBitmap;
+begin
+  AFake.FView := AView;
+  AFrame.UpdateContent;
+  AFrame.PaintBox.Width := AFrame.Width;
+  mBitmap := TBitmap.Create;
+  try
+    AFrame.Painter.Paint(mBitmap.Canvas);
+  finally
+    mBitmap.Free;
+  end;
+end;
+
+/// <summary>Mitte der Zeile mit den Chips im Issue ARow.</summary>
+function ChipMiddle(AFrame: TAtlasTrackerIssuesView; ARow: Integer): Integer;
+begin
+  Result := AFrame.Painter.RowTop(ARow) + AFrame.ScaleValue(TAtlasTrackerIssuesView.cRowPadding) +
+    AFrame.ScaleValue(TAtlasTrackerIssuesView.cLineHeight) +
+    AFrame.ScaleValue(TAtlasTrackerIssuesView.cChipLineHeight) div 2;
+end;
+
+/// <summary>Linke Kante des Chips AHit in seiner Zeile; -1 ohne.</summary>
+function ChipLeft(AFrame: TAtlasTrackerIssuesView; const AHit: TAtlasIssuesHit): Integer;
+var
+  mX, mY: Integer;
+  mHit: TAtlasIssuesHit;
+begin
+  mY := ChipMiddle(AFrame, AHit.Index);
+  for mX := 0 to AFrame.PaintBox.Width do
+  begin
+    mHit := AFrame.HitTest(mX, mY);
+    if (mHit.Kind = AHit.Kind) and (mHit.Index = AHit.Index) and (mHit.Tag = AHit.Tag) then
+    begin
+      Exit(mX);
+    end;
+  end;
+  Result := -1;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.TagChipsInSecondLine;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mView: TAtlasIssuesView;
+  mPull: TAtlasIssuesHit;
+  mPlain, mPullLeft, mIndex: Integer;
+begin
+  mPull := TAtlasIssuesHit.Create(TAtlasIssuesHitKind.PullRequest, 0);
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mView := TaggedView;
+    mView.Options.Tags := False;
+    ShowPainted(mFrame, mFake, SampleView);
+    mPlain := mFrame.Painter.RowHeight(1);
+    mPullLeft := ChipLeft(mFrame, mPull);
+    Assert.IsTrue(mPullLeft >= 0, 'Pull Request');
+    // issues.tags aus: wie ohne Tags.
+    ShowPainted(mFrame, mFake, mView);
+    Assert.AreEqual(mPlain, mFrame.Painter.RowHeight(1));
+    Assert.AreEqual(mPullLeft, ChipLeft(mFrame, mPull));
+    Assert.AreEqual(-1, ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 0)));
+    ShowPainted(mFrame, mFake, TaggedView);
+    Assert.AreEqual(mPlain + mFrame.ScaleValue(TAtlasTrackerIssuesView.cChipLineHeight), mFrame.Painter.RowHeight(1),
+      'Tags brauchen die zweite Zeile');
+    Assert.IsTrue(ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 0)) >= 0, 'erstes Tag');
+    Assert.IsTrue(ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 1)) > ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 0)));
+    Assert.IsTrue(ChipLeft(mFrame, mPull) > ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 1)), 'Pull Request danach');
+    Assert.IsTrue(ChipLeft(mFrame, TAtlasIssuesHit.OfTag(1, 0)) >= 0, 'zweites Issue');
+    // Viele Tags: was nicht passt, entfällt; der Pull Request bleibt.
+    mView := TaggedView;
+    for mIndex := 2 to TAtlasIssueTag.cMaxTags do
+    begin
+      mView.Items[0].Tags := mView.Items[0].Tags + [mView.Items[0].Tags[1]];
+    end;
+    ShowPainted(mFrame, mFake, mView);
+    Assert.AreEqual(-1, ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, TAtlasIssueTag.cMaxTags)));
+    Assert.IsTrue(ChipLeft(mFrame, mPull) > ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 1)), 'nicht verdrängt');
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.TagHintPerChip;
+var
+  mSaved: TAtlasLanguage;
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mMove: TMouseMoveEvent;
+begin
+  mSaved := TAtlasStrings.Language;
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    ShowPainted(mFrame, mFake, TaggedView);
+    mMove := mFrame.PaintBox.OnMouseMove;
+    mMove(mFrame.PaintBox, [], ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 0)), ChipMiddle(mFrame, 0));
+    Assert.AreEqual('plugin'#13#10'Klick: nur Issues mit diesem Tag', mFrame.PaintBox.Hint);
+    Assert.AreEqual(Integer(crHandPoint), Integer(mFrame.PaintBox.Cursor));
+    // Nächster Chip derselben Zeile: eigener Hinweis.
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    mMove(mFrame.PaintBox, [], ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 1)), ChipMiddle(mFrame, 0));
+    Assert.AreEqual('welcome'#13#10'Click: only issues with this tag', mFrame.PaintBox.Hint);
+    mMove(mFrame.PaintBox, [], ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 0)) - 1, ChipMiddle(mFrame, 0));
+    Assert.AreEqual(Integer(crDefault), Integer(mFrame.PaintBox.Cursor), 'neben dem Chip');
+  finally
+    TAtlasStrings.Language := mSaved;
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+/// <summary>Klick auf ATag der Zeile ARow von AView: Aufrufe der Quelle, erst nach dem Mausereignis.</summary>
+function CallsOfTag(AFrame: TAtlasTrackerIssuesView; AFake: TFakeIssues; const AView: TAtlasIssuesView;
+  ARow, ATag: Integer): string;
+begin
+  AFake.FView := AView;
+  AFrame.UpdateContent;
+  AFake.Calls := nil;
+  AFrame.ClickAt(TAtlasIssuesHit.OfTag(ARow, ATag));
+  Assert.AreEqual(0, Integer(Length(AFake.Calls)), 'nicht im Mausereignis');
+  CheckSynchronize;
+  Result := string.Join('|', AFake.Calls);
+end;
+
+procedure TAtlasTrackerIssuesViewTests.TagClickFiltersRowsTracker;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mView, mGroup: TAtlasIssuesView;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mView := TaggedView;
+    mView.Options.Preview := True;
+    Assert.AreEqual('tag beispiel/atlas welcome', CallsOfTag(mFrame, mFake, mView, 0, 1));
+    Assert.AreEqual('', CallsOfTag(mFrame, mFake, mView, 1, 5), 'gibt es nicht mehr');
+    // „Alle“ (#1928): Tracker der Gruppe.
+    mGroup := TaggedView;
+    mGroup.Target := YouTrackTarget;
+    TAtlasMyIssues.AddGroup(mView, 'Firma · ATL', 'C:\Kasse', mGroup, 5);
+    Assert.AreEqual('tag ATL parser', CallsOfTag(mFrame, mFake, mView, 3, 0));
+    // „Alle zusammen“ (#2645): Tracker der Quelle.
+    mView := TogetherSample;
+    mView.Items := TaggedView.Items;
+    mView.Together.Origins[1].Target := YouTrackTarget;
+    Assert.AreEqual('tag ATL parser', CallsOfTag(mFrame, mFake, mView, 1, 0));
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.NarrowRowKeepsTags;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mView: TAtlasIssuesView;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mView := TaggedView;
+    mView.Items[0].Labels := nil;
+    mView.Items[0].Tags := [TAtlasIssueTag.Create('p', 'p', 'e30000', '')];
+    ShowPainted(mFrame, mFake, mView);
+    // Bis kurz hinter das Tag verengen: Der Pull Request passt dann auch allein nicht.
+    mFrame.Width := mFrame.Width - ChipLeft(mFrame, TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Start, 0)) +
+      ChipLeft(mFrame, TAtlasIssuesHit.Create(TAtlasIssuesHitKind.PullRequest, 0)) +
+      mFrame.ScaleValue(TAtlasTrackerIssuesView.cKeyGap);
+    ShowPainted(mFrame, mFake, mView);
+    Assert.AreEqual(-1, ChipLeft(mFrame, TAtlasIssuesHit.Create(TAtlasIssuesHitKind.PullRequest, 0)), 'zu breit');
+    Assert.IsTrue(ChipLeft(mFrame, TAtlasIssuesHit.OfTag(0, 0)) >= 0, 'Tag bleibt');
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.MenuKeepsItsIssue;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mFirst: TAtlasTrackerIssue;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FView := SampleView;
+  mFake.FView.Options.Preview := True;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mFrame.UpdateContent;
+    mFrame.Menus.MenuRow := 0;
+    // Antwort bei offenem Menü: andere Reihenfolge.
+    mFirst := mFake.FView.Items[0];
+    mFake.FView.Items := [mFake.FView.Items[1], mFirst];
+    mFrame.UpdateContent;
+    mFake.Calls := nil;
+    mFrame.Menus.StartRememberItem.Click;
+    mFrame.Menus.PreviewItem.Click;
+    mFrame.Menus.BrowseItem.Click;
+    mFrame.Menus.ReviewItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('start #753 remember|preview #753|browse #753|review #753', string.Join('|', mFake.Calls));
+    // Neben den Zeilen geöffnet: kein Issue.
+    mFake.Calls := nil;
+    mFrame.Menus.MenuRow := -1;
+    mFrame.Menus.BrowseItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('', string.Join('|', mFake.Calls));
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+/// <summary>Oberkanten und Treffer jeder Zeile von AFrame stimmen mit den Höhen davor und AHeads (Köpfe über der
+/// Zeile) überein.</summary>
+procedure CheckRowTops(AFrame: TAtlasTrackerIssuesView; const AHeads: TArray<Integer>);
+var
+  mIndex, mTop: Integer;
+begin
+  mTop := AFrame.Painter.ListTop;
+  for mIndex := 0 to High(AHeads) do
+  begin
+    Assert.AreEqual(mTop + AHeads[mIndex] * AFrame.ScaleValue(TAtlasTrackerIssuesView.cStatusHeight),
+      AFrame.Painter.RowTop(mIndex));
+    Assert.AreEqual(mIndex, AFrame.HitTest(1, AFrame.Painter.RowTop(mIndex)).Index);
+    Assert.AreEqual(mIndex, AFrame.HitTest(1, AFrame.Painter.RowTop(mIndex) + AFrame.Painter.RowHeight(mIndex) -
+      1).Index);
+    Inc(mTop, AFrame.Painter.RowHeight(mIndex));
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.RowHeightsOncePerState;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mRules: TCountingRules;
+  mFrame: TAtlasTrackerIssuesView;
+  mView: TAtlasIssuesView;
+begin
+  mRules := TCountingRules.Create;
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FRules := mRules;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mFake.FView := SampleView;
+    mFrame.UpdateContent;
+    CheckRowTops(mFrame, [0, 0]);
+    // Zwei Gruppen mit je zwei Zeilen.
+    mView := SampleView;
+    mView.Items := nil;
+    TAtlasMyIssues.AddGroup(mView, 'Firma · KASSE', 'C:\Kasse', SampleView, 5);
+    TAtlasMyIssues.AddGroup(mView, 'GitHub · owner/repo', 'C:\Atlas', SampleView, 5);
+    mFake.FView := mView;
+    mFrame.UpdateContent;
+    CheckRowTops(mFrame, [1, 1, 2, 2]);
+    mRules.Asked := 0;
+    mFrame.HitTest(1, mFrame.Painter.FooterTop - 1);
+    Assert.IsTrue(mRules.Asked <= 1, Format('%d Abfragen für eine Mausbewegung', [mRules.Asked]));
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FRules := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
 const
   /// <summary>Grund für „Beginnen“ in den Tests der Sperren.</summary>
   cNoStart = 'Kein Recht: beginnen';
@@ -1492,6 +1897,42 @@ begin
     mFrame.Menus.ReviewItem.Click;
     CheckSynchronize;
     Assert.AreEqual('review #753', string.Join('|', mFake.Calls));
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.MenuLockFollowsItsIssue;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mFake.FView := SampleView;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := ShownView(mHost, mFake, mSource);
+    mFrame.Menus.MenuRow := 0;
+    // Antwort bei offenem Menü: andere Reihenfolge, gesperrt ist die Zeile, auf der das Menü aufging.
+    mFake.FView.Items := [mFake.FView.Items[1], mFake.FView.Items[0]];
+    mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks(cNoStart, cNoReview), Locks('', ''));
+    mFrame.UpdateContent;
+    mFrame.Menus.StartRememberItem.Click;
+    mFrame.Menus.ReviewItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('start #753 remember|review #753', string.Join('|', mFake.Calls));
+    mFake.Calls := nil;
+    mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks('', ''), Locks(cNoStart, cNoReview));
+    mFrame.UpdateContent;
+    mFrame.Menus.StartRememberItem.Click;
+    mFrame.Menus.ReviewItem.Click;
+    CheckSynchronize;
+    Assert.AreEqual('', string.Join('|', mFake.Calls), 'gesperrt ist jetzt sein Issue');
   finally
     mHost.Free;
     mFake.Calls := nil;

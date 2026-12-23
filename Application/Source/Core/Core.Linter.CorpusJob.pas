@@ -184,7 +184,8 @@ begin
   end;
 end;
 
-/// <summary>Aufruf des eigenen Servers mit --run-corpus für ARequest.</summary>
+/// <summary>Aufruf des eigenen Servers mit --run-corpus für ARequest, in der Sprache dieses Prozesses: Kommt sie von
+/// --locale, kennt der neue Prozess sie sonst nicht.</summary>
 function ServerRequest(const AServer: string; const ARequest: TCorpusJobRequest): TCompilerRequest;
 begin
   Result := Default(TCompilerRequest);
@@ -192,7 +193,8 @@ begin
   Result.Utf8Output := True;
   Result.WholeTree := True;
   Result.WorkingDir := ExtractFileDir(ARequest.ListFile);
-  Result.Arguments := ['--run-corpus', ARequest.ListFile, '--output', ReportFileOf(ARequest.ListFile)];
+  Result.Arguments := ['--run-corpus', ARequest.ListFile, '--output', ReportFileOf(ARequest.ListFile),
+    '--locale', TAtlasLocale.Code(TAtlasLocale.Language)];
   if ARequest.CompareFile <> '' then
   begin
     Result.Arguments := Result.Arguments + ['--compare', ARequest.CompareFile];

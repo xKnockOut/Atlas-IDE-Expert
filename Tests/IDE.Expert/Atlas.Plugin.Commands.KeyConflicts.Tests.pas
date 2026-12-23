@@ -37,7 +37,7 @@ uses
 procedure TAtlasKeyConflictsTests.PaletteDefaultCollidesWithMacroPlayback;
 begin
   Assert.Contains(TAtlasKeyConflicts.OwnerOf(TAtlasKeyConflicts.cPaletteDefault, TAtlasKeyConflicts.KnownIdeKeys),
-    'Makro');
+    'Tastaturmakro');
   Assert.AreEqual('', TAtlasKeyConflicts.OwnerOf(TAtlasKeyConflicts.cCheckDefault, TAtlasKeyConflicts.KnownIdeKeys));
   Assert.AreEqual('', TAtlasKeyConflicts.OwnerOf(0, TAtlasKeyConflicts.KnownIdeKeys));
   // Zeilen verschieben (#634): Alt+↑ und Umschalt+Alt+↑/↓ gehören in der IDE schon anderen Funktionen.

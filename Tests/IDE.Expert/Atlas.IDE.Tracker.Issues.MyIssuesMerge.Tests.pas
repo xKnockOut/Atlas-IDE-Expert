@@ -33,6 +33,8 @@ type
     [Test]
     procedure FilterMineOnly;
     [Test]
+    procedure FilterMineOnlyByLogin;
+    [Test]
     procedure FilterLabel;
   end;
 
@@ -43,6 +45,7 @@ uses
   System.DateUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssuesMerge;
 
@@ -238,12 +241,39 @@ begin
   mMine.Assignee := 'anderer, Beispiel';
   mOther := Made('#2', 'open', 2);
   mOther.Assignee := 'anderer';
+  mMine.AssigneeLogin := mMine.Assignee;
+  mOther.AssigneeLogin := mOther.Assignee;
   mCode := Source('Code', 'github', 'o/a', [mMine, mOther]);
   mCode.Me := 'beispiel';
   // Ohne bekannten Namen lässt der Filter alles stehen.
   mTrack := Source('YouTrack', 'youtrack', 'ATL', [Made('ATL-1', 'Open', 3)]);
   Assert.AreEqual('Code:#1|YouTrack:ATL-1',
     Keys(Filtered([mCode, mTrack], TAtlasMergeOrder.Updated, mFilter)));
+end;
+
+procedure TAtlasMyIssuesMergeTests.FilterMineOnlyByLogin;
+var
+  mFilter: TAtlasMergeFilter;
+  mMine, mOther, mOld, mNobody: TAtlasTrackerIssue;
+  mTrack: TAtlasMergeSource;
+begin
+  mFilter := TAtlasMergeFilter.None;
+  mFilter.MineOnly := True;
+  // YouTrack zeigt den vollen Namen, bekannt ist der Anmeldename.
+  mMine := Made('ATL-1', 'Open', 1);
+  mMine.Assignee := 'Erika Beispiel';
+  mMine.AssigneeLogin := 'Beispiel';
+  mOther := Made('ATL-2', 'Open', 2);
+  mOther.Assignee := 'Max Beispiel';
+  mOther.AssigneeLogin := 'max';
+  mOld := Made('ATL-3', 'Open', 3);
+  mOld.Assignee := 'Erika Beispiel';
+  mNobody := Made('ATL-4', 'Open', 4);
+  mTrack := Source('YouTrack', 'youtrack', 'ATL', [mMine, mOther, mOld, mNobody]);
+  mTrack.Me := 'beispiel';
+  Assert.AreEqual('YouTrack:ATL-1|YouTrack:ATL-3',
+    Keys(Filtered([mTrack], TAtlasMergeOrder.Updated, mFilter)),
+    'ein älterer Zwischenspeicher ohne Anmeldenamen bleibt stehen, ohne Zuständigen nicht');
 end;
 
 procedure TAtlasMyIssuesMergeTests.FilterLabel;
@@ -258,6 +288,14 @@ begin
   mFilter.LabelName := ' bug ';
   Assert.AreEqual('A:#1', Keys(Filtered([Source('A', 'github', 'o/a', [mBug, mPlain])],
     TAtlasMergeOrder.Updated, mFilter)));
+  // Tags (#3803): YouTrack hat keine Labels, bei GitHub enden sie nach cMaxLabels.
+  mPlain.Tags := TArray<TAtlasIssueTag>.Create(TAtlasIssueTag.Create('6-1', 'Star', '', ''),
+    TAtlasIssueTag.Create('6-5', 'BUG', '', ''));
+  Assert.AreEqual('A:#1|A:#2', Keys(Filtered([Source('A', 'github', 'o/a', [mBug, mPlain])],
+    TAtlasMergeOrder.Updated, mFilter)));
+  mFilter.LabelName := 'Sta';
+  Assert.AreEqual('', Keys(Filtered([Source('A', 'github', 'o/a', [mBug, mPlain])], TAtlasMergeOrder.Updated,
+    mFilter)), 'nur der ganze Name');
 end;
 
 end.

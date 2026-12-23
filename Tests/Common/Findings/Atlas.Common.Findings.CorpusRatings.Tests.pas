@@ -26,6 +26,14 @@ type
     /// <summary>Stichprobe verteilt sich über die Treffer statt nur die ersten zu nehmen.</summary>
     [Test]
     procedure SampleSpreadsOverFindings;
+    /// <summary>Mehrere Treffer einer Regel in einer Zeile sind eine Stelle: Sie belegen einen Platz der Stichprobe.
+    /// </summary>
+    [Test]
+    procedure SampleTakesALineOnce;
+    /// <summary>Eine Regel mit sehr vielen Treffern hält das Ende des Laufs nicht auf.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure SampleOfFrequentRuleStaysFast;
     /// <summary>Quote je Regel: richtig, falsch, offen; offen zählt nicht zur Quote.</summary>
     [Test]
     procedure RatesCountVerdicts;
@@ -38,6 +46,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Common.Findings.Corpus,
   Atlas.Common.Findings.Corpus.TestSupport,
   Atlas.Common.Findings.CorpusRatings;
@@ -122,6 +131,38 @@ begin
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mSample)));
   Assert.AreEqual('p/f01.pas', mSample[0].FileName);
   Assert.AreEqual('p/f06.pas', mSample[1].FileName);
+end;
+
+procedure TCorpusRatingsTests.SampleTakesALineOnce;
+var
+  mSample: TArray<TCorpusRating>;
+begin
+  mSample := TCorpusRatings.Sample([CorpusFinding('p', 'C.pas', 'unused-local', 9),
+    CorpusFinding('p', 'C.pas', 'unused-local', 9), CorpusFinding('p', 'C.pas', 'Unused-Local', 9),
+    CorpusFinding('p', 'C.pas', 'empty-except', 9), CorpusFinding('p', 'C.pas', 'unused-local', 20)], nil, 5,
+    '2026-12-18');
+  Assert.AreEqual(3, Integer(Length(mSample)));
+  Assert.AreEqual(9, mSample[0].Line);
+  Assert.AreEqual(20, mSample[1].Line);
+  Assert.AreEqual('empty-except', mSample[2].RuleId);
+end;
+
+procedure TCorpusRatingsTests.SampleOfFrequentRuleStaysFast;
+const
+  cFindings = 40000;
+var
+  mFindings: TArray<TCorpusFinding>;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  SetLength(mFindings, cFindings);
+  for mIndex := 0 to cFindings - 1 do
+  begin
+    mFindings[mIndex] := CorpusFinding('p', 'C.pas', 'unused-local', mIndex + 1);
+  end;
+  mWatch := TStopwatch.StartNew;
+  Assert.AreEqual(5, Integer(Length(TCorpusRatings.Sample(mFindings, nil, 5, '2026-12-18'))));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 2000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
 end;
 
 procedure TCorpusRatingsTests.RatesCountVerdicts;

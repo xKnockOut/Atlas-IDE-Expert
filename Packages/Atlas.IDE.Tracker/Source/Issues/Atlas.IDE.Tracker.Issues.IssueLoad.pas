@@ -250,6 +250,7 @@ begin
   AView.SetFlag(TAtlasIssueFlag.Loading, False);
   ApplyHookFlags(AView);
   FParts.Checklists.Prepare(AView, AEntry);
+  FParts.Tags.Prepare(AView, AEntry);
   // Meldung nach dem Anlegen bzw. Verknüpfen (#1279) über dem frischen Stand.
   ShowOn(AView, mDetails, FParts.LinkWrites.TakeNotice);
   FParts.Comments.UpdateWrite;
@@ -309,6 +310,7 @@ begin
     Exit;
   end;
   FParts.Checklists.Prepare(mView, AEntry);
+  FParts.Tags.Prepare(mView, AEntry);
   if FParts.Context.Cache.Get(AEntry.Target, AEntry.Key, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
     ShowOn(mView, mDetails, StaleText(mDetails, ''));
@@ -539,6 +541,7 @@ begin
   end;
   mCurrent := mContext.Current;
   FParts.Checklists.Prepare(mView, mCurrent);
+  FParts.Tags.Prepare(mView, mCurrent);
   if mContext.Cache.Get(mCurrent.Target, mCurrent.Key, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
     ShowOn(mView, mDetails, '');

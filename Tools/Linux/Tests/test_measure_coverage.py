@@ -25,13 +25,15 @@ TREE = {
     'Tools/Linux/FpcTests.txt': '# Kopf\nAtlas.Foo.Base.Tests\nAtlas.Other.Tests\n',
 }
 
-# Test-Fpc.sh: merkt sich Argumente und Liste und legt das Testprogramm an.
+# Test-Fpc.sh: merkt sich Argumente und Liste und legt das Testprogramm an; mit FAKE_FPC_EXIT scheitert das Übersetzen.
 TEST_FPC = '''#!/usr/bin/env bash
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 printf '%s\\n' "$@" > "$REPO/test-fpc-args.txt"
 if [ -n "${1:-}" ]; then cp "$1" "$REPO/test-fpc-list.txt"; fi
-mkdir -p "$REPO/Output/Linux64/FpcTests/Bin"
-touch "$REPO/Output/Linux64/FpcTests/Bin/AtlasFpcTests"
+[ -z "${FAKE_FPC_EXIT:-}" ] || exit "$FAKE_FPC_EXIT"
+mOut="${ATLAS_FPC_OUT:-$REPO/Output/Linux64/FpcTests}"
+mkdir -p "$mOut/Bin"
+touch "$mOut/Bin/AtlasFpcTests"
 '''
 
 OBJDUMP = '''#!/usr/bin/env bash
@@ -53,9 +55,11 @@ while [ $# -gt 0 ]; do
 done
 '''
 
-# valgrind: schläft FAKE_VALGRIND_SLEEP Sekunden und schreibt eine Callgrind-Ausgabe, die Zeile 6 ausführt.
+# valgrind: schläft FAKE_VALGRIND_SLEEP Sekunden und schreibt eine Callgrind-Ausgabe, die Zeile 6 ausführt; mit
+# FAKE_VALGRIND_EXIT endet es vorher ohne Ausgabe.
 VALGRIND = '''#!/usr/bin/env bash
 sleep "${FAKE_VALGRIND_SLEEP:-0}"
+[ -z "${FAKE_VALGRIND_EXIT:-}" ] || exit "$FAKE_VALGRIND_EXIT"
 for mArg in "$@"; do
   case "$mArg" in
     --callgrind-out-file=*) mOut="${mArg#--callgrind-out-file=}" ;;
@@ -97,8 +101,9 @@ class MeasureCoverageTests(unittest.TestCase):
         with open(self.path(*parts), encoding='utf-8') as f:
             return f.read()
 
-    def run_script(self, *args, sleep=0):
-        env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ['PATH'], FAKE_VALGRIND_SLEEP=str(sleep))
+    def run_script(self, *args, sleep=0, **variables):
+        env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ['PATH'], FAKE_VALGRIND_SLEEP=str(sleep),
+                   **variables)
         return subprocess.run(['bash', self.path('Tools', 'Linux', 'Measure-Coverage.sh')] + list(args), env=env,
                               cwd=self.repo, capture_output=True, text=True, timeout=60)
 
@@ -133,6 +138,50 @@ class MeasureCoverageTests(unittest.TestCase):
             self.assertEqual(2, result.returncode, area)
             self.assertFalse(os.path.exists(self.path('test-fpc-args.txt')), area)
 
+    def test_area_is_taken_in_the_spelling_of_the_area_list(self):
+        # get_test_coverage und Tests-For.py nehmen den Namen in jeder Schreibung an; die Prüfung der Untergrenze
+        # meldete ihn nach der ganzen Messung als fehlend (Exit-Code 4).
+        out = self.path('Ausgabe')
+        result = self.run_script('--area', 'atlas.foo', out)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('| Atlas.Foo |', self.read('Ausgabe', 'baseline-check.md'))
+        self.assertIn('Atlas.Foo', result.stderr)
+
+    def test_unit_or_path_instead_of_an_area_stops_before_building(self):
+        for name in ('Atlas.Foo.Base', 'Packages/Atlas.Foo/Source/Atlas.Foo.Base.pas'):
+            with self.subTest(name):
+                result = self.run_script('--area', name)
+                self.assertEqual(2, result.returncode, result.stderr)
+                self.assertIn(name, result.stderr)
+                self.assertFalse(os.path.exists(self.path('test-fpc-args.txt')))
+
+    def test_failed_run_leaves_no_report_of_an_earlier_one(self):
+        # Sonst zeigte measure_test_coverage nach einem Abbruch die Zahlen des vorigen Laufs als Ergebnis.
+        reports = ('coverage-lines.json', 'coverage-units.tsv', 'coverage-areas.md', 'summary.md', 'baseline-check.md')
+        for name, code, options in (('Zeitgrenze', 6, {'sleep': 20}), ('Übersetzen', 3, {'FAKE_FPC_EXIT': '3'}),
+                                    ('Valgrind', 3, {'FAKE_VALGRIND_EXIT': '1'})):
+            with self.subTest(name):
+                self.assertEqual(0, self.run_script('--area', 'Atlas.Foo').returncode)
+                folder = self.path('Output', 'Linux64', 'Coverage-Teil')
+                self.assertTrue(os.path.isfile(os.path.join(folder, reports[0])))
+                result = self.run_script('--area', 'Atlas.Foo', '--timeout', '1s', **options)
+                self.assertEqual(code, result.returncode, result.stderr)
+                self.assertEqual([], [r for r in reports if os.path.exists(os.path.join(folder, r))])
+
+    def test_unknown_area_keeps_the_last_report(self):
+        self.assertEqual(0, self.run_script('--area', 'Atlas.Foo').returncode)
+        self.assertEqual(2, self.run_script('--area', 'Atlas.Gibtsnicht').returncode)
+        self.assertTrue(os.path.isfile(self.path('Output', 'Linux64', 'Coverage-Teil', 'coverage-lines.json')))
+
+    def test_builds_beside_the_folder_of_test_fpc(self):
+        # Test-Fpc.sh leert seinen Ordner beim Start: Ein Testlauf neben der Messung zerstörte sonst deren Bau und
+        # umgekehrt.
+        marker = self.path('Output', 'Linux64', 'FpcTests', 'Bin', 'AtlasFpcTests')
+        write(marker, 'Bau eines Testlaufs')
+        self.assertEqual(0, self.run_script('--area', 'Atlas.Foo').returncode)
+        self.assertEqual('Bau eines Testlaufs', self.read('Output', 'Linux64', 'FpcTests', 'Bin', 'AtlasFpcTests'))
+        self.assertFalse(os.path.exists(marker + '.stripped'))
+
     def test_area_and_list_together_are_an_error(self):
         write(self.path('liste.txt'), 'Atlas.Other.Tests\n')
         self.assertEqual(2, self.run_script('--area', 'Atlas.Foo', '--list', self.path('liste.txt')).returncode)
@@ -158,11 +207,13 @@ class MeasureCoverageTests(unittest.TestCase):
 
     def test_background_returns_at_once_and_leaves_state_files(self):
         out = self.path('Hintergrund')
-        result = self.run_script('--area', 'Atlas.Foo', '--background', out, sleep=2)
+        write(os.path.join(out, 'coverage-lines.json'), '{}')
+        result = self.run_script('--area', 'atlas.foo', '--background', out, sleep=2)
         self.assertEqual(0, result.returncode, result.stderr)
         pid = int(self.read('Hintergrund', 'measure.pid'))
         self.assertIn(str(pid), result.stdout)
         self.assertFalse(os.path.exists(os.path.join(out, 'measure.exit')))
+        self.assertFalse(os.path.exists(os.path.join(out, 'coverage-lines.json')), 'Bericht eines früheren Laufs')
         self.assertIn('area=Atlas.Foo', self.read('Hintergrund', 'measure.info'))
         self.assertIn('tests=1', self.read('Hintergrund', 'measure.info'))
         deadline = time.monotonic() + 40

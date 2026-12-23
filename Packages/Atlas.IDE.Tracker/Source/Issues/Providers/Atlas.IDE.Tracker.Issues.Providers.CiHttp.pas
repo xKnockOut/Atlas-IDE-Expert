@@ -204,6 +204,7 @@ begin
   end;
   if ARequest.Method = 'DELETE' then
   begin
+    // Ohne Inhalt, also auch ohne Inhaltstyp.
     Result := AClient.BeginDelete(AUrl, AContent, mHeaders);
     Exit;
   end;

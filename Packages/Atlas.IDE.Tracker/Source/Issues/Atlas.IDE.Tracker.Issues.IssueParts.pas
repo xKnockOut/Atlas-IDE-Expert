@@ -3,9 +3,9 @@
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
 /// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
-/// (#2644), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht (#2437), der
-/// Reiter „Entwicklung“ (#1269), „Zusammenfassen“ mit KI (#2462), die Feldleiste (#2434) und der Reiter „Verlauf“
-/// (#2451).
+/// (#2644), Tags (#3803), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht
+/// (#2437), der Reiter „Entwicklung“ (#1269), „Zusammenfassen“ mit KI (#2462), die Feldleiste (#2434) und der Reiter
+/// „Verlauf“ (#2451).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueParts;
@@ -20,6 +20,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.IssueTests,
+  Atlas.IDE.Tracker.Issues.IssueTags,
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
@@ -47,6 +48,8 @@ type
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     Tests: TAtlasIssueTestHooks;
+    /// <summary>Tags des Issues (#3803); Run setzen die Teile selbst.</summary>
+    Tags: TAtlasIssueTagHooks;
     /// <summary>Issue neu laden (Checkliste nach einem abgewiesenen Abhaken).</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;
     /// <summary>Gezeigtes Issue neu laden (nach Verknüpfen bzw. Kommentieren).</summary>
@@ -68,6 +71,8 @@ type
     FTextLinks: TAtlasIdeIssueTextLinks;
     FChecklists: TAtlasIdeIssueChecklists;
     FTests: TAtlasIdeIssueTests;
+    /// <summary>Wert von Tags.</summary>
+    FTags: TAtlasIdeIssueTags;
     FLinkWrites: TAtlasIdeIssueLinkWrites;
     FMedia: TAtlasIdeIssueMedia;
     FComments: TAtlasIdeIssueComments;
@@ -84,13 +89,11 @@ type
     FHistoryRef: IInterface;
     /// <summary>Pull Requests zu einem Commit (#2588) anlegen; ACacheFolder wie im Konstruktor.</summary>
     procedure CreateCommitPulls(const ACacheFolder: string);
+    /// <summary>Tags (#3803) mit den Verbindungen AHooks anlegen.</summary>
+    procedure CreateTags(const AHooks: TAtlasIssuePartsHooks);
     /// <summary>Teil „Entwicklung“ anlegen; AProject liefert die Projektdatei, ATargets die Tracker, zu deren
     /// Servern ein Pull Request führen darf.</summary>
     procedure CreateDevelopment(const AProject: TFunc<string>; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
-    /// <summary>Feldleiste (#2434) anlegen; ACacheFolder wie im Konstruktor.</summary>
-    procedure CreateFields(const AHooks: TAtlasIssuePartsHooks; const ACacheFolder: string);
-    /// <summary>Reiter „Verlauf“ (#2451) anlegen.</summary>
-    procedure CreateHistory;
   public
     /// <summary>AOwner hält die Teile am Leben, solange ein Rückruf ihn fängt (TAtlasIdeIssueContext.Keep);
     /// ACacheFolder: Ordner des Zwischenspeichers ('' = nur im Speicher).</summary>
@@ -113,6 +116,8 @@ type
     property Checklists: TAtlasIdeIssueChecklists read FChecklists;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     property Tests: TAtlasIdeIssueTests read FTests;
+    /// <summary>Tags des Issues (#3803).</summary>
+    property Tags: TAtlasIdeIssueTags read FTags;
     /// <summary>Verknüpfungen schreiben.</summary>
     property LinkWrites: TAtlasIdeIssueLinkWrites read FLinkWrites;
     /// <summary>Bilder und Anhänge.</summary>
@@ -139,13 +144,19 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.CommitPulls,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.IssueWiring,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Tracker.Issues.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Fields,
-  Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
+
+/// <summary>Was die Feldleiste von AHooks braucht; den Rest verdrahtet TAtlasIssueWiring.</summary>
+function FieldHooks(const AHooks: TAtlasIssuePartsHooks): TAtlasIssueFieldsHooks;
+begin
+  Result := Default(TAtlasIssueFieldsHooks);
+  Result.Me := AHooks.Me;
+  Result.KeepMe := AHooks.KeepMe;
+  Result.Reload := AHooks.FieldWritten;
+end;
 
 { TAtlasIdeIssueParts }
 
@@ -159,14 +170,17 @@ begin
   FTextLinks := TAtlasIdeIssueTextLinks.Create(FLookups, AHooks.LinkTargets);
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, AHooks.Reload);
   FTests := TAtlasIdeIssueTests.Create(FContext, FChecklists, AHooks.Tests);
+  CreateTags(AHooks);
   FLinkWrites := TAtlasIdeIssueLinkWrites.Create(FContext, AHooks.Refresh);
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
   FComments := TAtlasIdeIssueComments.Create(FContext, AHooks.Comments, AHooks.Refresh);
   FLocks := TAtlasIdeIssueLocks.Create(FContext, FChecklists, AHooks.Locks);
   FSummary := TAtlasIdeIssueSummary.Create(FContext, ACacheFolder);
   CreateDevelopment(AHooks.Project, AHooks.LinkTargets);
-  CreateFields(AHooks, ACacheFolder);
-  CreateHistory;
+  FFields := TAtlasIssueWiring.Fields(FContext, FLocks, FieldHooks(AHooks), ACacheFolder);
+  FFieldsRef := FFields;
+  FHistory := TAtlasIssueWiring.History(FContext);
+  FHistoryRef := FHistory;
 end;
 
 destructor TAtlasIdeIssueParts.Destroy;
@@ -184,6 +198,7 @@ begin
   FComments.Free;
   FMedia.Free;
   FLinkWrites.Free;
+  FTags.Free;
   FTests.Free;
   FChecklists.Free;
   FCommitPulls := nil;
@@ -258,6 +273,23 @@ begin
   FCommitPulls := TAtlasIdeCommitPulls.Create(mHooks, ACacheFolder);
 end;
 
+procedure TAtlasIdeIssueParts.CreateTags(const AHooks: TAtlasIssuePartsHooks);
+var
+  mHooks: TAtlasIssueTagHooks;
+  mContext: TAtlasIdeIssueContext;
+begin
+  // Eigene Routine: Die anonyme Methode hält nur den Kontext; der Hintergrund hält dessen Besitzer.
+  mContext := FContext;
+  mHooks := AHooks.Tags;
+  mHooks.Reload := AHooks.Reload;
+  mHooks.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := mContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
+    end;
+  FTags := TAtlasIdeIssueTags.Create(FContext, mHooks);
+end;
+
 procedure TAtlasIdeIssueParts.CreateDevelopment(const AProject: TFunc<string>;
   const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
 var
@@ -301,129 +333,6 @@ begin
     end;
   FDevelopment := TAtlasIdeIssueDevelopment.Create(mHooks);
   FDevelopmentRef := FDevelopment;
-end;
-
-/// <summary>Anbieter und Zugang für die Feldleiste zu ATarget; leer, wenn der Anbieter keine Felder kann.</summary>
-function ConnectFields(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget):
-  TAtlasIssueFieldsSource;
-var
-  mProvider: IAtlasTrackerProvider;
-begin
-  Result := Default(TAtlasIssueFieldsSource);
-  mProvider := AContext.ProviderOf(ATarget);
-  if Supports(mProvider, IAtlasTrackerIssueFields, Result.Fields) then
-  begin
-    if not Supports(mProvider, IAtlasTrackerPeople, Result.People) then
-    begin
-      Result.People := nil;
-    end;
-    Result.Transport := AContext.TransportOf(mProvider, ATarget);
-    Result.LoginUrl := mProvider.ProbeUrl(ATarget);
-  end;
-end;
-
-/// <summary>Dialoge der Feldleiste; eigene Routine, damit die anonymen Methoden nichts fangen.</summary>
-procedure AddFieldDialogs(var AHooks: TAtlasIssueFieldsHooks);
-begin
-  AHooks.AskComment :=
-    function(const ACaption: string; var AText: string): Boolean
-    begin
-      Result := TAtlasTrackerViews.Workflow.AskComment(ACaption, AText);
-    end;
-  AHooks.Confirm :=
-    function(AText: string): Boolean
-    begin
-      Result := TAtlasTrackerViews.Prompts.Confirm(AText);
-    end;
-end;
-
-procedure TAtlasIdeIssueParts.CreateFields(const AHooks: TAtlasIssuePartsHooks; const ACacheFolder: string);
-var
-  mHooks: TAtlasIssueFieldsHooks;
-  mContext: TAtlasIdeIssueContext;
-  mLocks: TAtlasIdeIssueLocks;
-begin
-  // Eigene Routine: Die anonymen Methoden halten nur Kontext und Sperren; der Hintergrund hält deren Besitzer.
-  mContext := FContext;
-  mLocks := FLocks;
-  mHooks := Default(TAtlasIssueFieldsHooks);
-  mHooks.View :=
-    function: IAtlasIssueView
-    begin
-      Result := mContext.View;
-    end;
-  mHooks.Connect :=
-    function(const ATarget: TAtlasTrackerTarget): TAtlasIssueFieldsSource
-    begin
-      Result := ConnectFields(mContext, ATarget);
-    end;
-  mHooks.Run :=
-    function(const AWork, ADone: TProc): Boolean
-    begin
-      Result := mContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
-    end;
-  mHooks.Now :=
-    function: TDateTime
-    begin
-      Result := TAtlasIdeIssueContext.NowUtc;
-    end;
-  mHooks.LockReason :=
-    function(const ATarget: TAtlasTrackerTarget; const AKey: string; const AField: TAtlasIssueField): string
-    begin
-      Result := mLocks.FieldLock(ATarget, AKey, AField);
-    end;
-  mHooks.Me := AHooks.Me;
-  mHooks.KeepMe := AHooks.KeepMe;
-  mHooks.Reload := AHooks.FieldWritten;
-  AddFieldDialogs(mHooks);
-  FFields := TAtlasIdeIssueFields.Create(mHooks, ACacheFolder, TAtlasTrackerFiles.Files);
-  FFieldsRef := FFields;
-end;
-
-/// <summary>Anbieter und Zugang für den Verlauf zu ATarget; leer, wenn der Anbieter keinen Verlauf kann.</summary>
-function ConnectHistory(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget):
-  TAtlasIssueHistorySource;
-var
-  mProvider: IAtlasTrackerProvider;
-begin
-  Result := Default(TAtlasIssueHistorySource);
-  mProvider := AContext.ProviderOf(ATarget);
-  if Supports(mProvider, IAtlasTrackerHistory, Result.History) then
-  begin
-    Result.Transport := AContext.TransportOf(mProvider, ATarget);
-  end;
-end;
-
-procedure TAtlasIdeIssueParts.CreateHistory;
-var
-  mHooks: TAtlasIssueHistoryHooks;
-  mContext: TAtlasIdeIssueContext;
-begin
-  // Eigene Routine wie bei der Feldleiste.
-  mContext := FContext;
-  mHooks := Default(TAtlasIssueHistoryHooks);
-  mHooks.View :=
-    function: IAtlasIssueView
-    begin
-      Result := mContext.View;
-    end;
-  mHooks.Connect :=
-    function(const ATarget: TAtlasTrackerTarget): TAtlasIssueHistorySource
-    begin
-      Result := ConnectHistory(mContext, ATarget);
-    end;
-  mHooks.Run :=
-    function(const AWork, ADone: TProc): Boolean
-    begin
-      Result := mContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
-    end;
-  mHooks.Now :=
-    function: TDateTime
-    begin
-      Result := TAtlasIdeIssueContext.NowUtc;
-    end;
-  FHistory := TAtlasIdeIssueHistory.Create(mHooks);
-  FHistoryRef := FHistory;
 end;
 
 end.

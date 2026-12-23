@@ -14,7 +14,7 @@ Atlas.Common.Mutation.Generator, derselbe wie im MCP-Werkzeug get_mutants): Verg
 (boundary, equality), and/or, not entfernen, +/-, ±1 entfernen, True/False, 0/1, Anweisung entfernen und
 Exit(Default). Zuerst läuft die Testliste unverändert und muss grün sein. Danach wird je Mutant die Unit im
 Arbeitsbaum geändert, Tools/Linux/Test-Fpc.sh mit der Liste ausgeführt und die Unit wieder hergestellt (auch
-bei Abbruch mit Strg+C). Ergebnis je Mutant:
+bei Abbruch mit Strg+C, kill oder durch das Schließen des Terminals). Ergebnis je Mutant:
   getötet            ein Test schlug fehl oder das Programm stürzte ab (gut)
   überlebt           alle Tests grün: Testlücke oder äquivalenter Mutant
   nicht übersetzbar  Test-Fpc.sh endete mit 2/3 (der Mutant ergibt kein gültiges Pascal)
@@ -33,7 +33,7 @@ mit einer Testunit wenige Sekunden (Test-Fpc.sh übersetzt nur die Units, die di
 Code in {$IFDEF}-Zweigen, die unter FPC nicht aktiv sind, überlebt immer; solche Units besser meiden.
 
 Nicht Teil von CI oder Build: ein Werkzeug für gezielte Läufe von Hand. Exit-Code 0 nach dem Lauf (auch mit
-Überlebenden), 2 bei Aufruffehlern oder roter Ausgangslage.
+Überlebenden), 2 bei Aufruffehlern, wenn der Server keine Mutanten liefert, oder bei roter Ausgangslage.
 """
 import argparse
 import contextlib
@@ -42,6 +42,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -57,11 +58,16 @@ TIMEOUT = 'Zeitüberschreitung'
 SKIPPED = 'übersprungen'
 
 _BOM = b'\xef\xbb\xbf'
-_FAIL = re.compile(r'^\s*FAIL\s+(\S+?):', re.M)
+# Der Name endet erst am trennenden ": ": Fallnamen von [TestCase] enthalten oft Leerzeichen.
+_FAIL = re.compile(r'^\s*FAIL\s+(.+?): ', re.M)
 
 
 class NoTests(Exception):
     """Ohne Testliste bindet kein Eintrag aus FpcTests.txt die Unit direkt ein."""
+
+
+class ServerError(Exception):
+    """Der Server fehlt oder lehnt den Aufruf ab (Unit nicht gefunden, unbekannter Operator); mit seiner Meldung."""
 
 
 class MutantMismatch(Exception):
@@ -86,7 +92,8 @@ class SourceFile:
     """Die zu mutierende Unit: merkt sich den Inhalt und stellt ihn wieder her (BOM und Zeilenenden bleiben)."""
 
     def __init__(self, path):
-        self.path = path
+        # Ein symbolischer Verweis bliebe sonst beim Ersetzen nicht erhalten.
+        self.path = os.path.realpath(path)
         with open(path, 'rb') as f:
             self.original = f.read()
         self.bom = self.original.startswith(_BOM)
@@ -97,8 +104,16 @@ class SourceFile:
             f.write((_BOM if self.bom else b'') + text.encode('utf-8'))
 
     def restore(self):
-        with open(self.path, 'wb') as f:
-            f.write(self.original)
+        """Schreibt den Ausgangsinhalt in einem Schritt zurück: Ein Abbruch dabei kürzt die Unit nicht."""
+        handle, temp = tempfile.mkstemp(prefix='.', suffix='.tmp', dir=os.path.dirname(self.path))
+        try:
+            with open(handle, 'wb') as f:
+                f.write(self.original)
+            shutil.copymode(self.path, temp)
+            os.replace(temp, self.path)
+        finally:
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(temp)
 
 
 def classify(exit_code, timed_out):
@@ -112,8 +127,12 @@ def classify(exit_code, timed_out):
 
 
 def failed_tests(output):
-    """Klasse.Methode der fehlgeschlagenen Tests aus der Ausgabe des Testprogramms."""
-    return ['.'.join(name.split('.')[-2:]) for name in _FAIL.findall(output)]
+    """Klasse.Methode bzw. Klasse.Methode[Fall] der fehlgeschlagenen Tests aus der Ausgabe des Testprogramms."""
+    result = []
+    for name in _FAIL.findall(output):
+        method, bracket, case = name.partition('[')
+        result.append('.'.join(method.split('.')[-2:]) + bracket + case)
+    return result
 
 
 def direct_tests(unit):
@@ -164,6 +183,19 @@ def fpc_runner(timeout):
 def mutant_timeout(explicit, green_seconds):
     """Grenze je Mutant: --timeout oder das Zehnfache des grünen Laufs, mindestens 30 s (Endlosschleifen)."""
     return explicit or max(30, int(10 * green_seconds))
+
+
+def stop_on_signals():
+    """Strg+C, kill und das Schließen des Terminals brechen wie KeyboardInterrupt ab; nur das erste Signal zählt, damit
+    ein weiteres das Wiederherstellen der Unit nicht unterbricht. Was der Aufrufer ignoriert (nohup), bleibt es."""
+    numbers = [n for n in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP) if signal.getsignal(n) != signal.SIG_IGN]
+
+    def stop(number, frame):
+        for n in numbers:
+            signal.signal(n, signal.SIG_IGN)
+        raise KeyboardInterrupt
+    for number in numbers:
+        signal.signal(number, stop)
 
 
 def run_mutants(source, mutants, list_path, runner, log=None):
@@ -236,7 +268,14 @@ def server_mutants(server, unit, operators, routine):
         command += ['--operators', operators]
     if routine:
         command += ['--routine', routine]
-    return parse_mutants(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
+    try:
+        result = subprocess.run(command, capture_output=True, text=True)
+    except OSError as e:
+        raise ServerError('Server nicht startbar: %s' % e)
+    if result.returncode != 0:
+        raise ServerError('Der Server lieferte keine Mutanten (Exit-Code %d): %s' % (
+            result.returncode, (result.stderr or result.stdout).strip()))
+    return parse_mutants(result.stdout)
 
 
 def _arguments(argv):
@@ -257,7 +296,12 @@ def _arguments(argv):
 def main(argv):
     args = _arguments(argv)
     unit = os.path.abspath(args.unit)
-    mutants = server_mutants(args.server, unit, args.operators, args.routine)
+    log = lambda text: print(text, file=sys.stderr, flush=True)  # noqa: E731
+    try:
+        mutants = server_mutants(args.server, unit, args.operators, args.routine)
+    except ServerError as e:
+        log(str(e))
+        return 2
     if args.only:
         wanted = {int(s) for s in args.only.split(',')}
         mutants = [m for m in mutants if m['id'] in wanted]
@@ -266,7 +310,6 @@ def main(argv):
             print('M%d Z.%d %s %s: %s → %s' % (m['id'], m['line'], m['operator'], m['routine'], m['original'],
                                              m['replacement']))
         return 0
-    log = lambda text: print(text, file=sys.stderr, flush=True)  # noqa: E731
     timeout = [None]
     runner = fpc_runner(timeout)
     with _locked(args.lock, log), tempfile.TemporaryDirectory() as directory:
@@ -284,8 +327,13 @@ def main(argv):
         timeout[0] = mutant_timeout(args.timeout, time.monotonic() - started)
         log('Ausgangslage grün (%.0f s), %d Mutanten, Grenze je Mutant %d s' % (
             time.monotonic() - started, len(mutants), timeout[0]))
-        signal.signal(signal.SIGTERM, signal.default_int_handler)
-        results = run_mutants(SourceFile(unit), mutants, list_path, runner, log)
+        source = SourceFile(unit)
+        stop_on_signals()
+        try:
+            results = run_mutants(source, mutants, list_path, runner, log)
+        finally:
+            # Traf das Signal gerade beim Wiederherstellen ein, holt dieser Schritt es nach.
+            source.restore()
     text = markdown(os.path.relpath(unit, REPO), results, time.monotonic() - started)
     if args.report:
         with open(args.report, 'w', encoding='utf-8', newline='\n') as f:

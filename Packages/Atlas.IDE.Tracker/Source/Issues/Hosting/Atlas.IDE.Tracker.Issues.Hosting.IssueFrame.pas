@@ -239,6 +239,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
@@ -448,6 +449,8 @@ begin
       FireIf(FModel^.State.Locks.Links = '', FModel^.Events.AddLink);
     TAtlasIssuePart.SummaryUnit, TAtlasIssuePart.SummaryAgain, TAtlasIssuePart.SummaryComment:
       RunSummaryPart(APart, ASender);
+    TAtlasIssuePart.Tags:
+      FDeferred.TagRow((ASender as TAtlasIssueTagBar).Request);
   end;
 end;
 
@@ -522,6 +525,15 @@ begin
   if (AState.Revealed <> 0) and (APosition = AState.RevealedAt) and ASections.RevealAnchor then
   begin
     AState.RevealedAt := AScroll.VertScrollBar.Position;
+  end;
+end;
+
+/// <summary>Speichern in der Tag-Zeile ABar zeigen (#3803); ohne Zeile nichts.</summary>
+procedure ShowTagsBusy(ABar: TAtlasIssueTagBar; ABusy: Boolean);
+begin
+  if ABar <> nil then
+  begin
+    ABar.Busy := ABusy;
   end;
 end;
 
@@ -808,6 +820,15 @@ begin
           Rebuild(False);
         end;
       end;
+    TAtlasIssueFlag.Tags, TAtlasIssueFlag.TagsReadOnly:
+      begin
+        if mChanged then
+        begin
+          Rebuild(True);
+        end;
+      end;
+    TAtlasIssueFlag.TagsBusy:
+      ShowTagsBusy(FSections.Content.Tags, AValue);
     TAtlasIssueFlag.ChecklistBusy:
       FChrome.BusyChanged(AValue);
     TAtlasIssueFlag.CommentSending:
@@ -815,12 +836,7 @@ begin
     TAtlasIssueFlag.Loading:
       FChrome.LoadingChanged(AValue, FView.State.HasDetails);
     TAtlasIssueFlag.Development, TAtlasIssueFlag.History:
-      begin
-        if mChanged then
-        begin
-          FChrome.ApplyTabs(FView.Flags);
-        end;
-      end;
+      FChrome.ApplyTabs(FView.Flags);
     TAtlasIssueFlag.Fields:
       FChrome.Parts.Fields.Enabled := FView.ShowsFields;
     TAtlasIssueFlag.CanStart, TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CanEnd, TAtlasIssueFlag.CanAttach,
