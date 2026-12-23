@@ -10,6 +10,10 @@
 ///   5 s, letzte Antwort) steht in Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch. Bis
 ///   zur Antwort steht „Suche im Tracker …“ in der Gruppe „Issues“ unter den
 ///   Befehlen; die Befehle erscheinen sofort.
+/// - Enthält der Suchtext einen Doppelpunkt, ist er eine Abfrage: Vorschläge
+///   stehen vor den Treffern, eine Fehlerstelle in der Statuszeile (#2438,
+///   issues.queryAssist, Atlas.IDE.Tracker.Issues.IdePaletteAssist). Suche und
+///   Vorschläge kommen unabhängig; jede Ankunft zeigt die Gruppe neu.
 /// - Leeres "#": die zuletzt in „Atlas-Issue“ geöffneten Issues (höchstens
 ///   10, aus der Vorschau) ohne Netzabfrage.
 /// - Enter öffnet die Vorschau (#1264; mit issues.preview aus den Browser),
@@ -32,10 +36,13 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.PaletteSearchPlan,
   Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.IdePaletteAssist,
   Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch,
+  Atlas.IDE.Tracker.Issues.IdeQueryAssist,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.Plugin.Commands.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.PaletteSearch;
+  Atlas.IDE.Tracker.Issues.Contract.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist;
 
 type
   /// <summary>Tracker des aktiven Projekts; nil ohne Anbieter bzw. Server.</summary>
@@ -75,6 +82,16 @@ type
     FFetch: TAtlasIdeIssueSearchFetch;
     FFetchRef: IInterface;
     FIssues: TArray<TAtlasTrackerIssue>;
+    /// <summary>Zuletzt gezeigte Gruppe ohne Vorschläge.</summary>
+    FGroup: TAtlasPaletteGroup;
+    /// <summary>Fragt die Vorschläge.</summary>
+    FQueryAssist: TAtlasIdeQueryAssist;
+    /// <summary>Hält FQueryAssist.</summary>
+    FQueryAssistRef: IAtlasQueryAssist;
+    /// <summary>Vorschläge und Fehlerstelle zum Suchtext (#2438).</summary>
+    FAssist: TAtlasIdePaletteAssist;
+    /// <summary>Legt die Abfrage-Hilfe an.</summary>
+    procedure CreateAssist;
     /// <summary>Antwort der Suche AQuery zeigen: Treffer, Hinweis oder Fehler.</summary>
     procedure Answered(const AQuery: TAtlasIssueSearchQuery; AAnswer: TAtlasIssueSearchAnswer;
       const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError);
@@ -83,7 +100,7 @@ type
       const AIssues: TArray<TAtlasTrackerIssue>);
     /// <summary>Gruppe nur mit dem Zustand AStatus zeigen.</summary>
     procedure ShowStatus(const AStatus: string);
-    /// <summary>Gruppe AGroup in der Palette zeigen.</summary>
+    /// <summary>Gruppe AGroup mit den Vorschlägen dazu in der Palette zeigen.</summary>
     procedure ShowGroup(const AGroup: TAtlasPaletteGroup);
     /// <summary>Übergänge des aktuellen Issues zur Eingabe (#2124); ohne passende keine Gruppe.</summary>
     procedure ShowStates(const APattern: string);
@@ -149,6 +166,35 @@ begin
       mOwner.Answered(AQuery, AAnswer, AIssues, AError);
     end);
   FFetchRef := FFetch;
+  CreateAssist;
+end;
+
+procedure TAtlasIdeIssueSearch.CreateAssist;
+var
+  mHooks: TAtlasQueryAssistHooks;
+  mFetch: TAtlasIdeIssueSearchFetch;
+begin
+  // Dieselbe Verbindung wie die Suche; Stop löst alle Rückrufe.
+  mFetch := FFetch;
+  mHooks := Default(TAtlasQueryAssistHooks);
+  mHooks.Transport := FHooks.Transport;
+  mHooks.Provider :=
+    function(const AName: string): IAtlasTrackerProvider
+    begin
+      Result := mFetch.Provider;
+    end;
+  FQueryAssist := TAtlasIdeQueryAssist.Create(mHooks);
+  FQueryAssistRef := FQueryAssist;
+  FAssist := TAtlasIdePaletteAssist.Create(FQueryAssistRef,
+    procedure
+    begin
+      ShowGroup(FGroup);
+    end);
+  FFetch.OnDue :=
+    procedure
+    begin
+      FAssist.Ask(FFetch.Target);
+    end;
 end;
 
 destructor TAtlasIdeIssueSearch.Destroy;
@@ -156,6 +202,9 @@ begin
   Stop;
   FFetch := nil;
   FFetchRef := nil;
+  FAssist.Free;
+  FQueryAssist := nil;
+  FQueryAssistRef := nil;
   inherited;
 end;
 
@@ -202,9 +251,10 @@ end;
 
 procedure TAtlasIdeIssueSearch.ShowGroup(const AGroup: TAtlasPaletteGroup);
 begin
+  FGroup := AGroup;
   if Assigned(FShow) then
   begin
-    FShow(AGroup);
+    FShow(FAssist.Extend(AGroup));
   end;
 end;
 
@@ -286,6 +336,7 @@ begin
   if FFetch.Last(AQuery, mLast) then
   begin
     ShowIssues(TAtlasIssueMessages.Text(TAtlasIssueMessageId.PaletteIssuesGroup), AQuery, mLast);
+    FAssist.Ask(FFetch.Target);
   end
   else
   begin
@@ -315,6 +366,7 @@ begin
   end;
   FStarted := False;
   FFetch.Stop;
+  FQueryAssist.Stop;
   FShow := nil;
   FHooks := Default(TAtlasIssueSearchHooks);
   FMessage.Clear;
@@ -344,6 +396,7 @@ begin
       mProvider := FHooks.Target(mTarget);
     end;
   end;
+  FAssist.Clear;
   FFetch.Open(mProvider, mTarget);
 end;
 
@@ -366,6 +419,7 @@ begin
         Exit;
       end;
       mQuery := TAtlasIssuePaletteSearch.Parse(FFetch.Target, APattern);
+      FAssist.Changed(APattern, mQuery);
       case mQuery.Kind of
         TAtlasIssueSearchKind.None:
           ShowStates(APattern);
@@ -381,6 +435,7 @@ procedure TAtlasIdeIssueSearch.Closed;
 begin
   FShow := nil;
   FFetch.Close;
+  FAssist.Clear;
   FIssues := nil;
 end;
 

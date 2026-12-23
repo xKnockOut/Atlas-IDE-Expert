@@ -28,6 +28,9 @@ type
     IsAtlas: Boolean;
     /// <summary>Abzeichen rechts in der Zeile (Zustand eines Issues, #1270); '' ohne.</summary>
     Badge: string;
+    /// <summary>Nur in einer Zusatzgruppe: Suchtext, den der Eintrag in die Palette setzt, statt etwas auszuführen;
+    /// sie sucht damit neu und bleibt offen (Vorschläge zu einer Abfrage, #2438). '' ohne.</summary>
+    Rewrite: string;
   end;
 
   /// <summary>Wie ein Eintrag einer Zusatzgruppe ausgeführt wird: Enter (Open), Strg+Enter (Start),
