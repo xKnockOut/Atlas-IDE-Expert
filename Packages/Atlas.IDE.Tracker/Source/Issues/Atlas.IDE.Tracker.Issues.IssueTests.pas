@@ -145,7 +145,7 @@ begin
     begin
       if FContext.View <> nil then
       begin
-        FContext.View.ChecklistView.ShowTests(AShown);
+        FContext.View.Parts.Checklist.ShowTests(AShown);
       end;
     end;
   Result.Check :=

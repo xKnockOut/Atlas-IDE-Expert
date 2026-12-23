@@ -15,6 +15,7 @@
 /// Git (#157):
 ///   git rev-parse --show-toplevel              Wurzel des Repositorys; über eine Verknüpfung
 ///                                              geöffnet unter dem angegebenen Pfad
+///   git for-each-ref --format=%(refname) …     welchen der möglichen Hauptzweige es gibt
 ///   git merge-base &lt;Basis&gt; HEAD                bei --changed
 ///   git diff --name-status -M &lt;Ref&gt; [HEAD]     geänderte Dateien; ohne HEAD mit
 ///                                              Index und Arbeitsverzeichnis
@@ -72,11 +73,15 @@ type
     Process: ICompilerProcess;
     Runner: IAtlasVcsRunner;
     Open: TCoreVcsOpen;
+    /// <summary>Will niemand mehr das Ergebnis? Vor jedem Aufruf von git bzw. svn gefragt, dann ECompilerCancelled;
+    /// nil = nie.</summary>
+    Cancelled: TFunc<Boolean>;
   end;
 
   TVcsChanges = class
   private
     FProcess: ICompilerProcess;
+    FCancelled: TFunc<Boolean>;
     FWorkingDir: string;
   protected
     FRepoRoot: string;
@@ -88,7 +93,8 @@ type
     FBase: string;
     /// <summary>Gemeinsame Umsetzung für die Arbeitskopie; liest Inhalte als Bytes.</summary>
     FVcs: IAtlasVersionControl;
-    /// <summary>Startet AExecutable; mit ACheck Ausnahme bei Exit-Code &lt;&gt; 0.</summary>
+    /// <summary>Startet AExecutable; mit ACheck Ausnahme bei Exit-Code &lt;&gt; 0. Abgebrochen startet nichts
+    /// mehr (ECompilerCancelled).</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
       out AExitCode: Integer): TArray<string>;
     /// <summary>AItems mit vollständigen Pfaden statt der Pfade unterhalb der Wurzel der Arbeitskopie.</summary>
@@ -134,13 +140,16 @@ type
     function HasMergeBase: Boolean; virtual; abstract;
     /// <summary>Ist der verglichene Stand nach Load der letzte übertragene (#2053)? Hier immer False.</summary>
     function BaseIsHead: Boolean; virtual;
+    /// <summary>Erster Zweig aus ANames, den es gibt, als Basis für Load: je Name zuerst der von origin
+    /// ("origin/main"), dann der lokale ("main"). '' ohne; hier immer.</summary>
+    function ExistingBranch(const ANames: TArray<string>): string; virtual;
     /// <summary>Text der Datei AFileName (voller Pfad, bei umbenannten der alte) im verglichenen Stand nach Load
     /// (#2587), dekodiert wie die Datei auf der Platte; False, wenn es sie dort nicht gibt oder git bzw. svn
     /// scheitert.</summary>
     function BaseText(const AFileName: string; out AText: string): Boolean; virtual;
     /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
-    /// <summary>Wurzel der Arbeitskopie.</summary>
+    /// <summary>Wurzel der Arbeitskopie, geschrieben wie beim Aufrufer.</summary>
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>
     property Files: TArray<string> read FFiles;
@@ -176,6 +185,8 @@ type
     function HasMergeBase: Boolean; override;
     /// <inheritdoc/>
     function BaseIsHead: Boolean; override;
+    /// <inheritdoc/>
+    function ExistingBranch(const ANames: TArray<string>): string; override;
   end;
 
   TSvnChanges = class(TVcsChanges)
@@ -210,7 +221,8 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TVcsChangesText = (Failed, NotFound, NoSvn, NoWorkingCopy, NoProviderCopy, NoGit, NoMergeBase, SvnStatus);
+  TVcsChangesText = (Failed, NotFound, NoSvn, NoWorkingCopy, NoProviderCopy, NoGit, NoMergeBase, SvnStatus,
+    Cancelled);
 {$SCOPEDENUMS OFF}
 
 const
@@ -226,7 +238,11 @@ const
     En: '%s is in no working copy for vcs.provider = %s'),
     (De: 'Kein Git-Repository'; En: 'No Git repository'),
     (De: 'Keine Merge-Base mit %s'; En: 'No merge base with %s'),
-    (De: 'svn status ist fehlgeschlagen (%s)'; En: 'svn status failed (%s)'));
+    (De: 'svn status ist fehlgeschlagen (%s)'; En: 'svn status failed (%s)'),
+    (De: 'Abgebrochen'; En: 'Cancelled'));
+  /// <summary>Volle Namen der Zweige: von origin und lokal.</summary>
+  cOriginRefs = 'refs/remotes/origin/';
+  cLocalRefs = 'refs/heads/';
 
 { EVcsChanges }
 
@@ -243,6 +259,7 @@ constructor TVcsChanges.Create(const AAccess: TCoreVcsAccess; const AWorkingDir:
 begin
   inherited Create;
   FProcess := AAccess.Process;
+  FCancelled := AAccess.Cancelled;
   FWorkingDir := AWorkingDir;
   FVcs := AAccess.Open(AWorkingCopy, AAccess.Runner, AExecutable, ATimeoutMs);
 end;
@@ -253,6 +270,10 @@ var
   mRequest: TCompilerRequest;
   mOutput: TArray<string>;
 begin
+  if Assigned(FCancelled) and FCancelled() then
+  begin
+    raise ECompilerCancelled.Create(cTexts[TVcsChangesText.Cancelled].Text);
+  end;
   mRequest := Default(TCompilerRequest);
   mRequest.Executable := FindProgram(AExecutable);
   mRequest.Arguments := AArguments;
@@ -435,6 +456,11 @@ begin
   Result := False;
 end;
 
+function TVcsChanges.ExistingBranch(const ANames: TArray<string>): string;
+begin
+  Result := '';
+end;
+
 function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
 var
   mRelative: string;
@@ -552,6 +578,49 @@ var
 begin
   mOutput := Git(['rev-parse', 'HEAD']);
   Result := (Length(mOutput) > 0) and SameText(Trim(mOutput[0]), FBase);
+end;
+
+/// <summary>Steht die Ref ARef unter den Zeilen ALines?</summary>
+function HasRef(const ALines: TArray<string>; const ARef: string): Boolean;
+var
+  mLine: string;
+begin
+  Result := False;
+  for mLine in ALines do
+  begin
+    Result := Result or (Trim(mLine) = ARef);
+  end;
+end;
+
+function TGitChanges.ExistingBranch(const ANames: TArray<string>): string;
+var
+  mRefs, mFound: TArray<string>;
+  mName: string;
+begin
+  Result := '';
+  mRefs := nil;
+  for mName in ANames do
+  begin
+    mRefs := mRefs + [cOriginRefs + mName, cLocalRefs + mName];
+  end;
+  if mRefs = nil then
+  begin
+    Exit;
+  end;
+  // Fehlende Refs sind kein Fehler: git nennt nur die vorhandenen, auch solche unter dem Namen.
+  mFound := Git(['for-each-ref', '--format=%(refname)'] + mRefs);
+  for mName in ANames do
+  begin
+    // origin vor lokal: Ein liegen gebliebener lokaler Hauptzweig läge vor dem Abzweig.
+    if HasRef(mFound, cOriginRefs + mName) then
+    begin
+      Exit('origin/' + mName);
+    end;
+    if HasRef(mFound, cLocalRefs + mName) then
+    begin
+      Exit(mName);
+    end;
+  end;
 end;
 
 function TGitChanges.RefBefore(ADays: Integer; ANow: TDateTime): string;

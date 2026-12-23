@@ -23,6 +23,9 @@ type
     procedure WindowPageAndAnchor;
     [Test]
     procedure UnknownWindowHasNoPage;
+    /// <summary>Fenster der Versionsverwaltung, die über TAtlasFrameDock entstehen, führen zu ihrem Abschnitt.</summary>
+    [Test]
+    procedure VersionControlWindowsHavePages;
     [Test]
     procedure OptionsPageWithoutAnchor;
     [Test]
@@ -102,6 +105,25 @@ var
 begin
   Assert.IsFalse(TAtlasHelpLinks.Window('FremdesFenster', False, mTarget));
   Assert.AreEqual('', mTarget.Path);
+end;
+
+procedure TAtlasHelpLinksTests.VersionControlWindowsHavePages;
+const
+  cFrameDocks: array[0..4] of string = ('AtlasCommitSplit', 'AtlasUnitCompare', 'AtlasStructureView',
+    'AtlasFormCompare', 'AtlasShelf');
+var
+  mId: string;
+  mTarget: TAtlasHelpTarget;
+begin
+  for mId in cFrameDocks do
+  begin
+    Assert.IsTrue(TAtlasHelpLinks.Window(mId, False, mTarget), mId);
+    Assert.AreEqual('window-' + LowerCase(mId), mTarget.Anchor);
+  end;
+  TAtlasHelpLinks.Window('AtlasFormCompare', True, mTarget);
+  Assert.AreEqual('docs/features/en/Forms.md', mTarget.Path);
+  TAtlasHelpLinks.Window('AtlasShelf', False, mTarget);
+  Assert.AreEqual('docs/features/de/IDE-Komfort.md', mTarget.Path);
 end;
 
 procedure TAtlasHelpLinksTests.OptionsPageWithoutAnchor;

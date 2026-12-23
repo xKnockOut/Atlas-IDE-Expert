@@ -34,7 +34,8 @@ type
     TopRow: Integer;
     Rect: TRect;
     Match: TAtlasIssueKeyMatch;
-    /// <summary>Kennung AMatch in der gerade gezeichneten Zeile von AContext, gezeichnet in ARect.</summary>
+    /// <summary>Kennung AMatch in der gerade gezeichneten Zeile von AContext, gezeichnet in ARect. Getroffen wird
+    /// nur der sichtbare Teil: Bei waagrechtem Bildlauf liegt der Rest unter Zeilennummern und Rinne.</summary>
     class function Create(const AContext: INTACodeEditorPaintContext; const ARect: TRect;
       const AMatch: TAtlasIssueKeyMatch): TAtlasCodeLinkHit; static;
   end;
@@ -122,7 +123,7 @@ begin
   Result.FileName := AContext.FileName;
   Result.Line := AContext.LogicalLineNum - 1;
   Result.TopRow := AContext.EditView.TopRow;
-  Result.Rect := ARect;
+  Result.Rect := TAtlasEditorCodeClip.Area(AContext, ARect);
   Result.Match := AMatch;
 end;
 

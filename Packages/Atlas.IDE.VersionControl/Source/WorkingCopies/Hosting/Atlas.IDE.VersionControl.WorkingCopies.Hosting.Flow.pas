@@ -62,6 +62,9 @@ type
     /// <summary>Füllt ab AIndex die nächste Zeile ohne Revision (SVN) bzw. ohne Änderungen (Git) im Hintergrund, dann
     /// die folgende.</summary>
     procedure FillNext(AIndex: Integer);
+    /// <summary>Übernimmt die von FillNext geladene Zeile ARow als AIndex. Hat „Server prüfen“ sie inzwischen geladen
+    /// (nur SVN), bleibt dessen Ergebnis stehen.</summary>
+    procedure TakeFilled(AIndex: Integer; const ARow: TAtlasVcsWorkingCopyRow);
     /// <summary>Fragt ab AIndex für die nächste Zeile mit Pfad im Repository den Server nach neuen Commits, dann die
     /// folgende; am Ende frei.</summary>
     procedure CheckNext(AIndex: Integer);
@@ -214,12 +217,20 @@ begin
       begin
         Exit;
       end;
-      FList.Rows[mIndex] := mWork.Rows[mIndex];
-      FDialog.SetRow(mIndex, FList.Rows[mIndex]);
+      TakeFilled(mIndex, mWork.Rows[mIndex]);
       FillNext(mIndex + 1);
     end) then
   begin
     Exit;
+  end;
+end;
+
+procedure TAtlasIdeWorkingCopies.TakeFilled(AIndex: Integer; const ARow: TAtlasVcsWorkingCopyRow);
+begin
+  if (FList.Kind = TAtlasVcsKind.Git) or not FList.Rows[AIndex].Loaded then
+  begin
+    FList.Rows[AIndex] := ARow;
+    FDialog.SetRow(AIndex, ARow);
   end;
 end;
 

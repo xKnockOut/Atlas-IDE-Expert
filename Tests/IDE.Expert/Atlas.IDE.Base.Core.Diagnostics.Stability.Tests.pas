@@ -7,6 +7,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Classes,
   DUnitX.TestFramework,
   Atlas.IDE.Base.Core.Diagnostics.Stability;
 
@@ -17,7 +18,10 @@ type
   private
     FFolder: string;
     FLog: string;
+    FThreadFails: Integer;
     function FileName: string;
+    /// <summary>Thread für AWork; wirft EThread, solange FThreadFails größer als 0 ist.</summary>
+    function NewThread(const AWork: TProc): TThread;
     /// <summary>Rekorder für FileName mit fester Uhr (15.12.2026 12:00 UTC).</summary>
     function NewRecorder: TAtlasStabilityRecorder;
     /// <summary>Beendet den Rekorder und gibt ihn frei; danach steht alles in der Datei.</summary>
@@ -54,6 +58,10 @@ type
     procedure SwitchedOffLeavesTheBookAlone;
     [Test]
     procedure WriteErrorGoesToTheLogOnce;
+    /// <summary>Bekommt Windows keinen Thread mehr (Adressraum voll), merkt der Aufrufer nichts, und der nächste
+    /// Auftrag schreibt beide.</summary>
+    [Test]
+    procedure FailedThreadStartIsMadeUpByTheNextEvent;
     [Test]
     procedure EventsFromManyThreadsAllLand;
     [Test]
@@ -75,7 +83,6 @@ type
 implementation
 
 uses
-  System.Classes,
   System.Math,
   System.DateUtils,
   System.IOUtils,
@@ -125,6 +132,16 @@ begin
   Result := TPath.Combine(FFolder, TStabilityBook.cFileName);
 end;
 
+function TAtlasStabilityRecorderTests.NewThread(const AWork: TProc): TThread;
+begin
+  if FThreadFails > 0 then
+  begin
+    Dec(FThreadFails);
+    raise EThread.CreateFmt('kein Platz für den Stapel', []);
+  end;
+  Result := TThread.CreateAnonymousThread(AWork);
+end;
+
 function TAtlasStabilityRecorderTests.NewRecorder: TAtlasStabilityRecorder;
 var
   mHost: TAtlasStabilityHost;
@@ -142,6 +159,11 @@ begin
     function: TDateTime
     begin
       Result := cOffset;
+    end;
+  mHost.NewThread :=
+    function(AWork: TProc): TThread
+    begin
+      Result := NewThread(AWork);
     end;
   mHost.Log :=
     procedure(AText: string)
@@ -168,6 +190,7 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasStability' + IntToStr(Random(1000000)));
   TDirectory.CreateDirectory(FFolder);
   FLog := '';
+  FThreadFails := 0;
 end;
 
 procedure TAtlasStabilityRecorderTests.TearDown;
@@ -404,6 +427,26 @@ begin
   mRecorder.Hang(2200, 500, 'Gliederung', '');
   Finish(mRecorder);
   Assert.AreEqual(1, Integer(Length(FLog.Split([#10], TStringSplitOptions.ExcludeEmpty))), FLog);
+end;
+
+procedure TAtlasStabilityRecorderTests.FailedThreadStartIsMadeUpByTheNextEvent;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mRead: TStabilityRead;
+begin
+  mRecorder := NewRecorder;
+  FThreadFails := 2;
+  mRecorder.Hang(2100, 500, 'Gliederung', '');
+  mRecorder.Trip('Minimap', '');
+  Assert.IsFalse(TFile.Exists(FileName));
+  mRecorder.ServerCrash('');
+  Finish(mRecorder);
+  mRead := TStabilityBook.Load(FileName);
+  Assert.AreEqual(3, Integer(Length(mRead.Events)));
+  Assert.AreEqual<TStabilityKind>(TStabilityKind.Hang, mRead.Events[0].Kind);
+  Assert.AreEqual<TStabilityKind>(TStabilityKind.ServerCrash, mRead.Events[2].Kind);
+  Assert.AreEqual(1, Integer(Length(FLog.Split([#10], TStringSplitOptions.ExcludeEmpty))), FLog);
+  Assert.IsTrue(FLog.Contains('EThread'), FLog);
 end;
 
 procedure TAtlasStabilityRecorderTests.EventsFromManyThreadsAllLand;

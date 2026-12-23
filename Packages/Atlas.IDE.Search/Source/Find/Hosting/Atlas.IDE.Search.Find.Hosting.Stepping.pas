@@ -148,6 +148,8 @@ procedure ShowNoArea(const AQuery: TAtlasSearchQuery);
 begin
   TAtlasIdeSearchSession.Last := AQuery;
   TAtlasIdeSearchSession.Last.Area := TAtlasSearchArea.Create(0, 0, 0, 0);
+  // Eine Suche im Verlauf überschriebe den Hinweis mit ihrem Zähler.
+  TAtlasIdeSearchVcsHistory.Follow;
   TAtlasIdeSearchSession.Highlight := False;
   TAtlasIdeSearchSession.Repaint;
   if AQuery.Scope = TAtlasSearchScope.Method then
@@ -473,6 +475,8 @@ begin
   begin
     TAtlasIdeSearchAcrossFiles.Drop;
   end;
+  // Drop blendet „Abbrechen“ aus, auch wenn die Suche im Verlauf noch läuft.
+  TAtlasIdeSearchVcsHistory.ShowState(FindLogic.SpansFiles(mQuery.Scope));
   TAtlasIdeSearchCounter.Update;
 end;
 

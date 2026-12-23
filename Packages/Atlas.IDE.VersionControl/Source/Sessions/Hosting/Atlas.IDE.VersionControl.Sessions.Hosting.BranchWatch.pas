@@ -6,7 +6,11 @@
 /// Verwaltungsdaten nichts ändert). Die Antwort kommt an Found.
 /// - Solange eine Antwort aussteht, ruht der Takt: Der aufgenommene Stand gehört so immer zur nächsten Antwort.
 /// - Antwortet git bzw. svn nicht, erfährt der Ablauf nichts und behält seinen Stand.
-/// - Ohne Arbeitskopie meldet der erste Takt das einmal; danach ruht er bis zur nächsten Projektgruppe.
+/// - svn switch trägt den neuen Branch als Erstes ein und holt danach die Dateien. Einen anderen SVN-Branch meldet die
+///   Beobachtung deshalb erst, wenn die Arbeitskopie nicht mehr gesperrt ist (IAtlasVcsSvnLock); bis dahin auch den
+///   alten nicht.
+/// - Ohne Arbeitskopie meldet der erste Takt das einmal; danach ruht er bis zur nächsten Projektgruppe oder bis Reset,
+///   etwa nach geänderten Einstellungen der Versionsverwaltung.
 /// Eine Antwort nach der Freigabe zählt nicht (ADR 0017, Regel 3). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch;
 
@@ -47,13 +51,25 @@ type
     private
       FWatch: TAtlasVcsWatch;
       FOwner: TAtlasBranchSessionWatch;
+      /// <summary>Zuletzt gemeldeter Branch; gilt nur mit FReported.</summary>
+      FBranch: string;
+      /// <summary>Ein Branch ist gemeldet.</summary>
+      FReported: Boolean;
+      /// <summary>Der letzte Check kennt den Branch, und die Dateien der Arbeitskopie gehören zu ihm.</summary>
+      FSettled: Boolean;
+      /// <summary>Ist die Arbeitskopie frei? Ohne Antwort von svn False, ohne SVN immer True.</summary>
+      function Unlocked: Boolean;
     public
       /// <summary>Fragen von AOwner an die Versionsverwaltung AVcs.</summary>
       constructor Create(AOwner: TAtlasBranchSessionWatch; const AVcs: IAtlasVersionControl);
       /// <inheritdoc/>
       destructor Destroy; override;
+      /// <summary>Fragt nach dem Branch; startet Prozesse und gehört in den Hintergrund.</summary>
+      procedure Check;
       /// <summary>Beobachteter Stand.</summary>
       property Watch: TAtlasVcsWatch read FWatch;
+      /// <summary>Der letzte Check hat einen Branch, den die Beobachtung melden darf.</summary>
+      property Settled: Boolean read FSettled;
       /// <summary>Wer die Antwort bekommt; nil, wenn sie niemand mehr braucht.</summary>
       property Owner: TAtlasBranchSessionWatch read FOwner write FOwner;
     end;
@@ -83,6 +99,9 @@ type
     destructor Destroy; override;
     /// <summary>Ein Takt.</summary>
     procedure Tick;
+    /// <summary>Die Einstellungen der Versionsverwaltung haben sich geändert: Der nächste Takt sucht die Arbeitskopie
+    /// der Projektgruppe neu. Die Projektgruppe selbst bleibt, der Ablauf behält seinen Stand.</summary>
+    procedure Reset;
   end;
 
 implementation
@@ -101,6 +120,27 @@ destructor TAtlasBranchSessionWatch.TQuestion.Destroy;
 begin
   FWatch.Free;
   inherited Destroy;
+end;
+
+function TAtlasBranchSessionWatch.TQuestion.Unlocked: Boolean;
+var
+  mLock: IAtlasVcsSvnLock;
+  mLocked: Boolean;
+begin
+  Result := not Supports(FWatch.Vcs, IAtlasVcsSvnLock, mLock) or
+    ((mLock.Locked(mLocked) = TAtlasVcsOutcome.Ok) and not mLocked);
+end;
+
+procedure TAtlasBranchSessionWatch.TQuestion.Check;
+begin
+  FWatch.Check;
+  // Nach einem gescheiterten Aufruf nennt Head noch den alten Branch: Der Stand könnte schon zum neuen gehören.
+  FSettled := FWatch.UpToDate and ((FReported and SameText(FWatch.Head.Branch, FBranch)) or Unlocked);
+  if FSettled then
+  begin
+    FBranch := FWatch.Head.Branch;
+    FReported := True;
+  end;
 end;
 
 { TAtlasBranchSessionWatch }
@@ -165,7 +205,7 @@ begin
   if not FServices.Run(
     procedure
     begin
-      mQuestion.Watch.Check;
+      mQuestion.Check;
     end,
     procedure
     begin
@@ -183,11 +223,16 @@ end;
 procedure TAtlasBranchSessionWatch.Answered;
 begin
   FBusy := False;
-  // Nach einem gescheiterten Aufruf nennt Head noch den alten Branch: Der Stand könnte schon zum neuen gehören.
-  if FQuestion.Watch.UpToDate then
+  if FQuestion.Settled then
   begin
     FServices.Found(FGroup, True, FQuestion.Watch.Head.Branch);
   end;
+end;
+
+procedure TAtlasBranchSessionWatch.Reset;
+begin
+  Forget;
+  FExamined := False;
 end;
 
 procedure TAtlasBranchSessionWatch.Tick;

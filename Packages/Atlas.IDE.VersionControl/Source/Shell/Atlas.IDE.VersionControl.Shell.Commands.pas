@@ -97,6 +97,7 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Compared,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.Base.Core.Settings,
@@ -287,10 +288,11 @@ begin
   Result := LineBaseVisible and TAtlasIdeSettings.Current.GitInlineDiff;
 end;
 
-/// <summary>Stagen lässt sich nur, was die Änderungsmarken zeigen.</summary>
+/// <summary>Stagen lässt sich nur, was die Änderungsmarken zeigen, und nur unter Git.</summary>
 function StageVisible: Boolean;
 begin
-  Result := LineBaseVisible and TAtlasIdeSettings.Current.GitStageHunks;
+  Result := TAtlasComparedLines.StageOffered(LineBaseVisible, TAtlasIdeSettings.Current.GitStageHunks,
+    TAtlasIdeLineChanges.VcsKind);
 end;
 
 /// <summary>Zum nächsten Konfliktblock.</summary>

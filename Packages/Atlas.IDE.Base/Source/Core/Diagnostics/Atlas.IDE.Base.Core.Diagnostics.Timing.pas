@@ -121,7 +121,8 @@ type
     class function HangSetup: TAtlasHangSetup; static;
     /// <summary>Füllt den Rahmen AFrame mit den aktuellen Zeiten; ohne AForce nur bei neuen Daten.</summary>
     procedure Refresh(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
-    /// <summary>Stand von Vervollständigung und Plugin-Zeiten; ändert sich mit jeder neuen Messung.</summary>
+    /// <summary>Stand von Vervollständigung, Plugin-Zeiten und Hauptthread-Zeit je Modul; ändert sich mit jeder
+    /// neuen Messung.</summary>
     class function DataVersion: Integer; static;
     /// <summary>Kopiert den Bericht in die Zwischenablage, mit Dateinamen bei AFileNames, und meldet es im
     /// Fenster.</summary>
@@ -172,6 +173,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Timing,
+  Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.Export,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Settings.Values,
@@ -287,8 +289,8 @@ end;
 
 class function TAtlasIdeDiagnosticMode.DataVersion: Integer;
 begin
-  // Beide Zähler steigen nur; die Summe ändert sich, sobald sich einer ändert.
-  Result := TAtlasQueryTimings.Shared.Version + TAtlasIdePluginTimings.Version;
+  // Die Zähler steigen nur; die Summe ändert sich, sobald sich einer ändert.
+  Result := TAtlasQueryTimings.Shared.Version + TAtlasIdePluginTimings.Version + TAtlasModuleTime.Version;
 end;
 
 procedure TAtlasIdeDiagnosticMode.CopyReport(AFileNames: Boolean);
@@ -418,7 +420,7 @@ begin
   mVersion := DataVersion;
   FSavedAt := TThread.GetTickCount64;
   if (mVersion = FSavedVersion) or ((Length(TAtlasQueryTimings.Shared.Snapshot) = 0) and
-    (TAtlasIdePluginTimings.Version = 0)) then
+    (TAtlasIdePluginTimings.Version = 0) and (TAtlasModuleTime.Version = 0)) then
   begin
     Exit;
   end;
@@ -440,6 +442,11 @@ var
 begin
   mWanted := TAtlasSettings.Current.DiagnosticMode;
   mFrame := ExistingFrame;
+  if FActive and not mWanted then
+  begin
+    // Vor dem Ausschalten: Danach enthielte der Bericht die Plugin-Zeiten nicht mehr.
+    SaveLastData;
+  end;
   // Schalter und Schwelle der Plugin-Zeiten gelten auch bei unverändertem Modus.
   FPlugin.Apply(mWanted, mFrame);
   FStability.ApplySettings(mFrame);
@@ -478,7 +485,6 @@ begin
   begin
     TAtlasGuard.Log('Diagnosemodus aus (#479)');
     FTimer.Enabled := False;
-    SaveLastData;
     RemoveStatusLine;
     HideWindow;
   end;

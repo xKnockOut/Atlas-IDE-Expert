@@ -3,7 +3,8 @@
 /// Lesender Thread zum Mitlesen einer Logdatei (#4002): fragt sie alle cPollMs nach neuen Zeilen (IAtlasLogTail) und
 /// legt sie in eine gesperrte Liste, die der Hauptthread mit TakeLines leert. So hält ein langsames Netzlaufwerk weder
 /// die IDE noch die anderen Logdateien an, und ein Lesefehler beendet nur das Mitlesen dieser Datei. Finish liest nach
-/// dem Ende des Programms noch, was da ist, und beendet den Thread.</remarks>
+/// dem Ende des Programms noch, was da ist, und beendet den Thread. StopAll bricht das Mitlesen ab und wartet auch auf
+/// einen hängenden Dateizugriff nur bis zur gemeinsamen Zeitgrenze aller Threads.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.LogReader;
 
 interface
@@ -45,10 +46,15 @@ type
   public
     /// <summary>Liest ATail ab ihrem jetzigen Ende mit.</summary>
     constructor Create(const ATail: IAtlasLogTail);
-    /// <summary>Bricht das Lesen ab und wartet auf den Thread.</summary>
+    /// <summary>Bricht das Lesen ab und wartet auf den Thread, solange sein Dateizugriff dauert. Laufende Threads
+    /// deshalb über StopAll freigeben.</summary>
     destructor Destroy; override;
     /// <summary>Das Programm ist beendet: den Rest lesen, dann endet der Thread (Finished).</summary>
     procedure Finish;
+    /// <summary>Bricht das Lesen aller AReaders ab und gibt sie frei, zusammen höchstens TAtlasShutdown.cStopMs. Hängt
+    /// ein Dateizugriff länger (Netzlaufwerk ohne Verbindung), geht sein Thread an TAtlasOverdueThreads, zum Package
+    /// AModule seines Codes.</summary>
+    class procedure StopAll(const AReaders: TArray<TAtlasIdeLogReader>; AModule: HMODULE); static;
     /// <summary>Neue Zeilen seit dem letzten Aufruf.</summary>
     function TakeLines: TArray<string>;
   end;
@@ -57,7 +63,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.Plugin.Diagnostics.WorkerSlot;
 
 { TAtlasIdeLogReader }
 
@@ -93,6 +101,25 @@ procedure TAtlasIdeLogReader.Finish;
 begin
   FFinishing := True;
   FWake.SetEvent;
+end;
+
+class procedure TAtlasIdeLogReader.StopAll(const AReaders: TArray<TAtlasIdeLogReader>; AModule: HMODULE);
+var
+  mSlot: TAtlasWorkerSlot;
+  mReader: TAtlasIdeLogReader;
+begin
+  mSlot := TAtlasWorkerSlot.Create(AModule);
+  try
+    for mReader in AReaders do
+    begin
+      mReader.Terminate;
+      mSlot.Keep(mReader);
+    end;
+    // Terminate unterbricht keinen laufenden Dateizugriff: Wer nach der Zeitgrenze noch liest, wird später frei.
+    mSlot.Stop(TAtlasShutdown.cStopMs);
+  finally
+    mSlot.Free;
+  end;
 end;
 
 procedure TAtlasIdeLogReader.Append(const ALines: TArray<string>);

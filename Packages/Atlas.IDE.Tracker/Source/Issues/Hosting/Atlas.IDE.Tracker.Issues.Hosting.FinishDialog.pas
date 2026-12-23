@@ -83,6 +83,8 @@ type
     /// <summary>Zeilen ALines in AList zeigen; ohne Zeilen verschwindet sie. Gleiche Zeilen bleiben unberührt.
     /// </summary>
     procedure ShowLines(AList: TAtlasListBox; const ALines: TArray<string>);
+    /// <summary>Höhe der waagerechten Bildlaufleiste von AList; 0, wenn ihre Zeilen in die Breite passen.</summary>
+    function ScrollBarHeight(AList: TAtlasListBox): Integer;
     /// <summary>Die Stellen von AResult zu den Zeilen der beiden Listen merken.</summary>
     procedure KeepPlaces(const AResult: TAtlasFinishResult);
     /// <summary>Knöpfe nach dem Urteil AVerdict beschriften und freigeben. Ist es erstmals grün, ist „Beenden“
@@ -233,6 +235,8 @@ begin
   Result.ShowHint := True;
   Result.OnDblClick := PlaceDblClick;
   Result.OnKeyDown := PlaceKeyDown;
+  // Sonst klickt Enter in der Liste „Beenden“, sobald das der Default-Knopf ist.
+  Result.WantReturn := True;
 end;
 
 procedure TAtlasTrackerFinishDialog.AddButtons;
@@ -282,6 +286,22 @@ begin
   end;
 end;
 
+function TAtlasTrackerFinishDialog.ScrollBarHeight(AList: TAtlasListBox): Integer;
+var
+  mRoom: Integer;
+begin
+  Result := 0;
+  mRoom := AList.Width - ScaleValue(cListFrame);
+  if AList.Items.Count > cVisibleLines then
+  begin
+    Dec(mRoom, MulDiv(GetSystemMetrics(SM_CXVSCROLL), CurrentPPI, Screen.PixelsPerInch));
+  end;
+  if AList.ScrollWidth > mRoom then
+  begin
+    Result := MulDiv(GetSystemMetrics(SM_CYHSCROLL), CurrentPPI, Screen.PixelsPerInch);
+  end;
+end;
+
 procedure TAtlasTrackerFinishDialog.ShowLines(AList: TAtlasListBox; const ALines: TArray<string>);
 var
   mLine: string;
@@ -314,7 +334,7 @@ begin
   begin
     mRows := cVisibleLines;
   end;
-  AList.Height := mRows * ScaleValue(cListLine) + ScaleValue(cListFrame);
+  AList.Height := mRows * ScaleValue(cListLine) + ScaleValue(cListFrame) + ScrollBarHeight(AList);
 end;
 
 procedure TAtlasTrackerFinishDialog.ShowButtons(AVerdict: TAtlasFinishVerdict);

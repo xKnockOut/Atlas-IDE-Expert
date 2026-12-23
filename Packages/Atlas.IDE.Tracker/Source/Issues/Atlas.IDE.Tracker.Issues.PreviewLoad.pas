@@ -10,6 +10,8 @@
 ///   veraltet und lässt Lauf und Abbruch der laufenden unberührt.
 /// - Abbrechen vergisst den vorgemerkten Wunsch und erreicht nur eine laufende
 ///   Abfrage.
+/// - Neuladen nach einer Änderung (RequestAgain) verdrängt keinen Wunsch nach
+///   einem anderen Issue.
 /// Zeigen, Abfrage im Hintergrund und Abbruch-Griff übernimmt der Lader
 /// (TAtlasIssueLoader): in der IDE Atlas.IDE.Tracker.Issues.IssueLoad, in den Tests
 /// eine Fälschung. Nur im Hauptthread verwenden.</remarks>
@@ -76,6 +78,9 @@ type
     procedure Request(const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Antwort einer Abfrage (Hauptthread).</summary>
     procedure Finished(const AAnswer: TAtlasIssueLoadAnswer);
+    /// <summary>Das gezeigte Issue ABefore noch einmal laden, nach einem Projektwechsel unter der Kennung AEntry.
+    /// Wartet schon der Wunsch nach einem anderen Issue, bleibt es bei dem.</summary>
+    procedure RequestAgain(const ABefore, AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Laufende Abfrage abbrechen, wartenden Wunsch vergessen.</summary>
     procedure Cancel;
     /// <summary>Alle Abfragen sind abgewartet (Abmelden): nichts läuft, nichts wartet; spätere Antworten sind
@@ -152,6 +157,14 @@ begin
   // Keine Abfrage (etwa ohne Token): gleich als Fehler dieses Wunsches zeigen.
   Arrive(TAtlasIssueLoadAnswer.Failed(mGeneration, AEntry, mError),
     TAtlasIssuePreview.LoadStep(False, mGeneration, FLoader.Generation(), False));
+end;
+
+procedure TAtlasIssueLoadFlow.RequestAgain(const ABefore, AEntry: TAtlasIssueHistoryEntry);
+begin
+  if not FHasPending or FPending.SameAs(ABefore) then
+  begin
+    Request(AEntry);
+  end;
 end;
 
 procedure TAtlasIssueLoadFlow.Finished(const AAnswer: TAtlasIssueLoadAnswer);

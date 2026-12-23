@@ -105,6 +105,11 @@ begin
     begin
       Result := TAtlasEventLogFlow.SaveName(AProject);
     end;
+  ALogic.EventRefreshStep :=
+    function(ADirty, AHasFrame, AVisible, ARunning: Boolean): TAtlasEventLogRefresh
+    begin
+      Result := TAtlasEventLogFlow.RefreshStep(ADirty, AHasFrame, AVisible, ARunning);
+    end;
   ALogic.EventNeedsMerger :=
     function(const AMerger: IAtlasLogpointMerger; const APrefix: string): Boolean
     begin

@@ -9,7 +9,8 @@
 ///    "finishedAt": ISO 8601 in UTC, "durationMs": …, "filter": [Namen für --run; leer = alle Tests],
 ///    "units": [{"name": Unit, "file": Pfad der Testunit}],
 ///    "tests": [{"name": voller Name, "unit": …, "outcome": "passed"|"failed"|"error"|"skipped",
-///               "durationMs": …, dazu nur, wenn vorhanden: "message", "expected"/"actual" (Werte aus der
+///               "durationMs": …, dazu nur, wenn vorhanden: "fixture", "method", "case" (Teile des Namens; ohne
+///               "fixture" zerlegt Parse den Namen hinter der Unit), "message", "expected"/"actual" (Werte aus der
 ///               Meldung), "file"/"line" (Fundstelle, Zeile 1-basiert), "leakBytes", "flakyFailed"/"flakyRuns"
 ///               (wackelt: rote von allen gemerkten Läufen), "change": "newFailure"|"fixed", "log": [Zeilen]}]}
 /// Ein Test mit Leck, den das Plugin als bestanden mit Leck zeigt (tests.leaks), steht als "passed" mit
@@ -101,6 +102,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
   System.DateUtils,
@@ -222,6 +224,9 @@ begin
   Result := TJSONObject.Create;
   Result.AddPair('name', ACase.Test.FullName);
   TJsonBuild.AddText(Result, 'unit', ACase.Test.UnitName);
+  TJsonBuild.AddText(Result, 'fixture', ACase.Test.Fixture);
+  TJsonBuild.AddText(Result, 'method', ACase.Test.Method);
+  TJsonBuild.AddText(Result, 'case', ACase.Test.CaseName);
   Result.AddPair('outcome', cOutcomes[ACase.Test.Outcome]);
   Result.AddPair('durationMs', TJSONNumber.Create(ACase.Test.DurationMs));
   TJsonBuild.AddText(Result, 'message', ACase.Test.Message);
@@ -292,11 +297,34 @@ begin
   end;
 end;
 
+/// <summary>Fixture, Methode und Fall von ATest aus dem vollen Namen, wenn die Ablage sie nicht nennt (ältere
+/// Fassungen); ohne bekannte Unit am Anfang des Namens bleiben sie leer.</summary>
+procedure SplitByUnit(var ATest: TTestCaseResult);
+var
+  mUnitName, mFixture, mRest: string;
+begin
+  if (ATest.Fixture <> '') or (ATest.UnitName = '') or not StartsText(ATest.UnitName + '.', ATest.FullName) then
+  begin
+    Exit;
+  end;
+  mRest := Copy(ATest.FullName, Length(ATest.UnitName) + 2, MaxInt);
+  mFixture := Copy(mRest, 1, Pos('.', mRest) - 1);
+  if mFixture <> '' then
+  begin
+    TTestResults.SplitName(Copy(mRest, Length(mFixture) + 2, MaxInt), mFixture, mUnitName, ATest.Fixture,
+      ATest.Method, ATest.CaseName);
+  end;
+end;
+
 function CaseOf(AItem: TJSONObject): TTestRunFileCase;
 begin
   Result := Default(TTestRunFileCase);
   Result.Test.FullName := TJsonRead.Text(AItem, 'name');
   Result.Test.UnitName := TJsonRead.Text(AItem, 'unit');
+  Result.Test.Fixture := TJsonRead.Text(AItem, 'fixture');
+  Result.Test.Method := TJsonRead.Text(AItem, 'method');
+  Result.Test.CaseName := TJsonRead.Text(AItem, 'case');
+  SplitByUnit(Result.Test);
   Result.Test.Outcome := OutcomeOf(TJsonRead.Text(AItem, 'outcome'));
   Result.Test.DurationMs := TJsonRead.Int64Or(AItem, 'durationMs', 0);
   Result.Test.Message := TJsonRead.Text(AItem, 'message');

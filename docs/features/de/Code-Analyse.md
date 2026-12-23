@@ -25,6 +25,7 @@ Der Server prüft jede Unit beim Tippen.
 | Kontextmenü | Unterdrücken, Einstellen, Abschalten und Erklären der Regel |
 | Kontextmenü „Alle sicheren Treffer von … korrigieren …“ | Sammelkorrektur mit Vorschau je Datei, abwählbar, ein Rückgängig-Schritt je Datei |
 | Kontextmenü „Als Auftrag für KI-Assistenten kopieren“ | legt einen oder mehrere markierte Befunde als Markdown-Auftrag in die Zwischenablage (siehe unten) |
+| Kontextmenü „Fehlalarm melden …“ | baut den Minimalfall zum Befund und zeigt ihn als Issue-Text (siehe unten) |
 
 - „Offene zuerst“:
   - Die Unit im Editor steht angepinnt oben, darunter die übrigen geöffneten Units.
@@ -38,12 +39,12 @@ Einstellungen: `fix.bulk`
 - Der Schalter „◉ Nur neu“ rechts neben dem Bereich zeigt nur Befunde in geänderten Zeilen, in jedem Bereich (Datei, Projekt, Gruppe, einzelnes Projekt). Ein mehrzeiliger Befund gilt als neu, wenn eine seiner Zeilen geändert ist; Befunde ganz neuer Dateien sind alle neu.
 - „▾“ daneben wählt die Basis (`problems.newCode.base`):
   - „Nicht übertragene Änderungen“ (`uncommitted`)
-  - „Abzweig vom Hauptzweig“ (`branch`, Vorgabe): alles seit `git merge-base` mit `main`, nicht Übertragenes eingeschlossen; unter SVN gesperrt, weil SVN keinen Abzweig kennt
+  - „Abzweig vom Hauptzweig“ (`branch`, Vorgabe): alles seit `git merge-base` mit dem Hauptzweig, nicht Übertragenes eingeschlossen; unter SVN gesperrt, weil SVN keinen Abzweig kennt. Hauptzweig ist der aus `vcs.projects` (`mainBranch`), sonst `main` oder `master`; der Stand von `origin` geht dem lokalen vor. Die Statuszeile nennt ihn
   - „Letzte N Tage“ (`days`, N aus `problems.newCode.days`)
 - Ungespeicherte Änderungen zählen als neu: Für offene Units kommen die Änderungsmarken des Editors dazu.
-- Die Statuszeile zeigt „12 neu · 1846 gesamt · Basis: Abzweig von main“; die Zähler je Art zählen nur die angezeigten Befunde. Die Atlas-Statusleiste folgt dem Schalter: Mit „◉“ vor den Zählern zählt sie nur neue Befunde der Unit.
-- Die geänderten Zeilen ermittelt der Server (`atlas/changedLines`, Git oder SVN) für die Arbeitskopie der Datei im oberen Editor, im Hintergrund. Atlas fragt neu nach dem Speichern, nach Commit und Branchwechsel, beim Wechsel der Basis und spätestens jede Minute.
-- Ohne Versionsverwaltung ist der Schalter gesperrt, sein Hinweis nennt den Grund.
+- Die Statuszeile zeigt „12 neu · 1846 gesamt · Basis: Abzweig von main“; die Zähler je Art zählen nur die angezeigten Befunde. Die Atlas-Statusleiste folgt dem Schalter: Mit „◉“ vor den Zählern zählt sie nur neue Befunde der Unit, und ein Klick springt nur zu diesen. Solange die geänderten Zeilen nicht ermittelt sind (Server beendet, Fehler von Git), zählt sie alle Befunde ohne „◉“, und ihr Tooltip nennt den Grund.
+- Die geänderten Zeilen ermittelt der Server (`atlas/changedLines`, Git oder SVN) für die Arbeitskopie der Datei im oberen Editor (auch ein Submodul oder ein eigenes Repository unter dem Projektordner), im Hintergrund. Zeigt der Editor eine Bibliotheksquelle ohne Versionsverwaltung oder ist keiner offen, bleibt die letzte Arbeitskopie des Projekts, sonst gilt die des aktiven Projekts. Atlas fragt neu nach dem Speichern, nach Commit und Branchwechsel, beim Wechsel der Basis und spätestens jede Minute. Scheitert die Anfrage, steht der Grund in der Statuszeile.
+- Ganz ohne Versionsverwaltung ist der Schalter gesperrt, sein Hinweis nennt den Grund.
 - Ein Befund in einer unveränderten Zeile, den eine Änderung an anderer Stelle auslöst (etwa `unused-uses`), gilt als alt, wie bei „Focus on New Code“ von SonarQube for IDE.
 
 Einstellungen: `problems.newCode`, `problems.newCode.base`, `problems.newCode.days`
@@ -91,6 +92,19 @@ Einstellungen: `problems.findingPath`
 - Mit `problems.update` = `save` oder `manual` zeigt sie wie die Statusleiste den Stand der letzten Prüfung.
 
 Einstellungen: `problems.unitSummary`, `problems.unitSummaryMin`
+
+### Fehlalarm melden mit Minimalfall (#2604)
+
+- „Fehlalarm melden …“ steht im Kontextmenü des Fensters „Atlas-Prüfung“ und am Befund im Hover (nur bei Regelbefunden, nicht bei Syntaxfehlern).
+- Der Server verkleinert die Unit zum Befund selbst: Er streicht Typen anderer Units (durch Stummel ersetzt), Anweisungen, Deklarationen und Methoden, solange die Regel noch anschlägt. Der Dialog nennt Zeilen vorher und nachher und wie viele Prüfläufe nötig waren.
+- „Namen ersetzen“ (an): Kommentare, Zeichenketten und Namen des Projekts sind durch neutrale ersetzt (Typen heißen `TA`, `TB`, Felder `FA` …), und die Regel schlägt auch danach noch an. Ohne Haken bleibt der Fall wörtlich; eine Neuanfrage ersetzt den Text im Dialog, bei einem Fehlschlag bleibt der bisherige Fall stehen.
+- Der Fall lässt sich im Dialog nachbearbeiten. „Warum ist das ein Fehlalarm?“ kommt als eigener Abschnitt in den Text.
+- „Issue-Text kopieren“ legt den Markdown-Text (Regel, Meldung, Zeile, Atlas-Version, Fall, Begründung) in die Zwischenablage, „Datei speichern …“ schreibt ihn nach `false-alarm-<Regel>.md`, „Im Browser öffnen“ kopiert ihn und öffnet die Issue-Seite (`welcomePage.help.reportUrl`) mit Titel und Text; ist der Text für eine Adresse zu lang, steht in der Adresse die Kurzfassung.
+- Atlas sendet nichts von selbst: Es geht nur etwas hinaus, wenn Sie auf „Im Browser öffnen“ klicken.
+- Findet die Regel im verkleinerten Fall nichts mehr (ihr Befund hängt von weiteren Units ab), sagt der Dialog das und liefert den Text ohne Fall.
+- Server: `atlas.server.minimalCase` (Datei, Regel, Stelle, `neutralize`); er schreibt nichts.
+
+Einstellung: `problems.reportFalseAlarm` (Vorgabe an; aus = kein Eintrag)
 
 ### Befunde als Auftrag für einen KI-Assistenten (#2570)
 
@@ -618,7 +632,7 @@ Absichtlich Ungenutztes per `deadCode.keepAttributes` (z. B. `[Schnittstelle]`) 
   - Gruppen mit denselben Merkmalen ab 10 Fällen erscheinen im Dialog („Handler mit Vorgabewert beim Lesen nach Kräften“ bei `catch-all-without-raise`); die Zeilen nennen Regel, Fälle und Merkmale, rechts stehen Einzelheiten, Beispielstellen und der Vorschlag.
   - Vorschläge: Zahlen in die Option `allowed`, eine Pfadausnahme `exclude`, eine neue Option der Regel oder „Muster als Fehlalarm melden“.
   - „Übernehmen“ schreibt die Zahlen oder Muster in `rules` von `atlas.json` des Projekts (Kommentare und andere Schlüssel bleiben), aber nur, wo die Regel die Option schon hat; sonst bleibt „Als Issue-Text kopieren“ (Merkmale und Vorschlag, ohne Pfade und Namen des Projekts).
-  - „Muster als Fehlalarm melden …“ öffnet den Dialog aus [Fehlalarm melden](#fehlalarm-melden-mit-minimalfall-2604) ohne Fall, mit den Merkmalen als Begründung; es gibt den Knopf nur mit `problems.reportFalseAlarm`.
+  - „Muster als Fehlalarm melden …“ öffnet den Dialog aus [Fehlalarm melden](../../../README_DE.md#fehlalarm-melden) ohne Fall, mit den Merkmalen als Begründung; es gibt den Knopf nur mit `problems.reportFalseAlarm`.
   - Vor einem Klick wird nichts geändert und nichts gesendet. Einstellung: `ruleChecks.suppressionPatterns` (Vorgabe an; aus = kein Knopf).
 
 <a id="window-atlasbaseline"></a>

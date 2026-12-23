@@ -76,6 +76,10 @@ type
   /// eintragen (Text ersetzt), weglassen (wartet auf ihren Wert bzw. gehört zu einem Logpunkt).</summary>
   TAtlasLogpointStep = (Keep, Merged, Drop);
 
+  /// <summary>Was ein Takt des Zeitgebers mit dem Fenster tut: anhalten, weiter warten oder das Fenster füllen und
+  /// weiter warten.</summary>
+  TAtlasEventLogRefresh = (Stop, Wait, Fill);
+
   /// <summary>Einträge des Ereignisprotokolls, höchstens Limit; ältere fallen heraus.</summary>
   IAtlasEventLog = interface
     /// <summary>Lesezugriff für Items.</summary>
@@ -88,6 +92,11 @@ type
     procedure Clear;
     /// <summary>Anzahl der Einträge.</summary>
     function Count: Integer;
+    /// <summary>Wegen Limit verworfene Einträge seit Clear.</summary>
+    function Dropped: Integer;
+    /// <summary>Heutiger Index des Eintrags, der bei ADropped verworfenen Einträgen an AIndex stand; -1, wenn er selbst
+    /// weggefallen ist.</summary>
+    function IndexNow(AIndex, ADropped: Integer): Integer;
     /// <summary>Indizes der Einträge, die AFilter erfüllen, in Reihenfolge; alle bei ungültigem Ausdruck.</summary>
     function Filter(const AFilter: TAtlasEventFilter): TArray<Integer>;
     /// <summary>Alle Einträge als Text: Zeit, Art, Thread, Text durch Tabulator getrennt, Zeilen mit CRLF.</summary>
@@ -140,6 +149,10 @@ type
   /// <summary>Vorschlag beim Speichern: Projektname ohne Endung, dann „-events.txt“.</summary>
   TAtlasEventLogFlowSaveName = reference to function(const AProject: string): string;
 
+  /// <summary>Nächster Schritt für das Fenster: ADirty = Einträge noch nicht gezeigt, AHasFrame = Fenster angelegt,
+  /// AVisible = zu sehen, ARunning = Sitzung oder ein Leser läuft noch.</summary>
+  TAtlasEventLogFlowRefreshStep = reference to function(ADirty, AHasFrame, AVisible,
+    ARunning: Boolean): TAtlasEventLogRefresh;
 
   /// <summary>Braucht es einen neuen Zusammenführer für das Präfix APrefix?</summary>
   TAtlasEventLogFlowNeedsMerger = reference to function(const AMerger: IAtlasLogpointMerger;
@@ -179,6 +192,8 @@ type
     EventElapsed: TAtlasEventLogFlowElapsed;
     /// <summary>Vorschlag beim Speichern: Projektname ohne Endung, dann „-events.txt“.</summary>
     EventSaveName: TAtlasEventLogFlowSaveName;
+    /// <summary>Nächster Schritt für das Fenster nach einem Takt des Zeitgebers.</summary>
+    EventRefreshStep: TAtlasEventLogFlowRefreshStep;
     /// <summary>Braucht es einen neuen Zusammenführer für das Präfix APrefix?</summary>
     EventNeedsMerger: TAtlasEventLogFlowNeedsMerger;
     /// <summary>Zeile AText der Art AKind an AMerger geben; nur Haltepunktzeilen, außer eine Meldung wartet auf

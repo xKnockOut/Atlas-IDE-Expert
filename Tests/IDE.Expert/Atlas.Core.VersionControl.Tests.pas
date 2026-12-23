@@ -28,6 +28,9 @@ type
     procedure XmlReaderReadsElementsAttributesAndText;
     [Test]
     procedure DetectionFindsNearestWorkingCopy;
+    /// <summary>.git als Ordner und als Datei mit relativem und mit vollständigem Pfad (Submodul, Worktree).</summary>
+    [Test]
+    procedure DetectionResolvesTheGitDir;
     [Test]
     procedure DetectionHonoursProvider;
     [Test]
@@ -81,6 +84,9 @@ type
     /// </summary>
     [Test]
     procedure SvnDeletedPathsListFilesOfFolders;
+    /// <summary>Sperre der Arbeitskopie (#513): nur der Eintrag der Wurzel, ohne Externals und ohne Server.</summary>
+    [Test]
+    procedure SvnLockIsReadFromStatus;
     /// <summary>#1292: status --xml samt Externals, update mit und ohne Externals, log -q
     /// zählt nur Einträge nach der Revision und prüft Revision und Pfad vor dem Aufruf, propset aus Temp-Datei, die
     /// danach wieder weg ist; git submodule status --recursive.</summary>
@@ -770,6 +776,29 @@ begin
     mWatch.Free;
   end;
 end;
+procedure TAtlasVcsTests.DetectionResolvesTheGitDir;
+var
+  mFolder, mStore, mLink: string;
+begin
+  mFolder := TempFolder('gitdir');
+  mStore := mFolder + PathDelim + 'haupt' + PathDelim + '.git' + PathDelim + 'worktrees' + PathDelim + 'w';
+  mLink := mFolder + PathDelim + 'w' + PathDelim + '.git';
+  ForceDirectories(mStore);
+  ForceDirectories(mFolder + PathDelim + 'w');
+  try
+    Assert.AreEqual(mFolder + PathDelim + 'haupt' + PathDelim + '.git',
+      TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'haupt'));
+    Assert.AreEqual('', TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'w'), 'ohne .git');
+    WriteText(mLink, 'gitdir: ' + StringReplace(mStore, PathDelim, '/', [rfReplaceAll]) + #10);
+    Assert.AreEqual(mStore, TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'w'));
+    WriteText(mLink, 'gitdir: ../haupt/.git/worktrees/w'#10);
+    Assert.AreEqual(mStore, ExpandFileName(TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'w')));
+    WriteText(mLink, 'etwas anderes');
+    Assert.AreEqual('', TAtlasVcsDetection.GitDir(mFolder + PathDelim + 'w'));
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
 procedure TAtlasVcsTests.GitChangeMarkerFollowsHeadAndBranch;
 var
   mFolder, mBefore: string;
@@ -1332,6 +1361,28 @@ begin
   Assert.AreEqual(3, Integer(Length(mRunner.Calls)));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mPaths.DeletedPaths(nil, mDeleted));
   Assert.AreEqual(3, Integer(Length(mRunner.Calls)));
+end;
+
+procedure TAtlasVcsTests.SvnLockIsReadFromStatus;
+var
+  mRunner: TFakeRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mLock: IAtlasVcsSvnLock;
+  mLocked: Boolean;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunnerRef := mRunner;
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunnerRef, 'svn');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsSvnLock, mLock));
+  mRunner.Answer('status', '<status><target path="."><entry path="."><wc-status'#10'   wc-locked="true"'#10 +
+    '   item="normal" props="none"/></entry></target></status>');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLock.Locked(mLocked));
+  Assert.IsTrue(mLocked);
+  Assert.AreEqual('status --xml --depth empty --ignore-externals . --non-interactive', mRunner.Calls[0]);
+  mRunner.Answer('status', '<status><target path="."/></status>');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mLock.Locked(mLocked));
+  Assert.IsFalse(mLocked);
 end;
 
 procedure TAtlasVcsTests.SvnExternalsCommands;

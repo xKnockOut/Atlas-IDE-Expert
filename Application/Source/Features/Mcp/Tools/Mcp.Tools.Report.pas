@@ -59,10 +59,12 @@ const
      En: 'Addresses separated by spaces or commas: 0045A1B2, $0045A1B2, 0x0045A1B2 or Customers.exe+$5A1B2'),
     (De: 'Statt addresses: Meldung des Fehlerdialogs wie „Exception ERangeError in Modul X.bpl bei 0089CDC2“ ' +
       'oder eine Adresse; Antwort mit Segment, Offset, Routine, Zeile und bei ERangeError/EIntOverflow der ' +
-      'Laufzeitprüfung (@BoundErr, @IntOver). Ladeadresse über base, für BPLs und Win64 angeben';
+      'Laufzeitprüfung (@BoundErr, @IntOver). Steht nur eine absolute Adresse darin, für BPLs und Win64 die ' +
+      'Ladeadresse in base angeben';
      En: 'Instead of addresses: message of the error dialog like "Exception ERangeError in module X.bpl at ' +
       '0089CDC2" or one address; answer with segment, offset, routine, line and for ERangeError/EIntOverflow ' +
-      'the runtime check (@BoundErr, @IntOver). Pass the load address in base for BPLs and Win64'),
+      'the runtime check (@BoundErr, @IntOver). If it holds only an absolute address, pass the load address in ' +
+      'base for BPLs and Win64'),
     (De: 'addresses oder message angeben'; En: 'Pass addresses or message'),
     (De: 'Map-Datei (.map); leer = neben exe bzw. der EXE des Projekts';
      En: 'Map file (.map); empty = next to exe or the project EXE'),

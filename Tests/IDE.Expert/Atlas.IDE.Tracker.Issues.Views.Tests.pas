@@ -281,15 +281,19 @@ var
   mComment: string;
 begin
   mIndex := 5;
-  Assert.IsTrue(TAtlasTimeDecision.Later =
+  Assert.AreEqual<TAtlasTimeDecision>(TAtlasTimeDecision.Later,
     TAtlasTrackerViews.Time.Book(Default(TAtlasTimeRequest), nil, nil, mItem));
-  Assert.IsTrue(TAtlasTimeListAction.Close = TAtlasTrackerViews.Time.ChooseOpen(nil, nil, mIndex));
+  Assert.AreEqual<TAtlasTimeListAction>(TAtlasTimeListAction.Close,
+    TAtlasTrackerViews.Time.ChooseOpen(nil, nil, mIndex));
   Assert.AreEqual(-1, mIndex);
   mEntry := 5;
   mComment := 'x';
   Assert.IsFalse(TAtlasTrackerViews.Workflow.AskState('ATL-1', nil, nil, mEntry, mComment));
   Assert.AreEqual(-1, mEntry);
   Assert.AreEqual('', mComment);
+  mComment := 'x';
+  Assert.IsFalse(TAtlasTrackerViews.Workflow.AskComment('Kommentar zu „Priorität“', mComment));
+  Assert.AreEqual('x', mComment, 'die Vorgabe bleibt');
 end;
 
 procedure TAtlasTrackerViewsTests.SilentLinksCancel;
@@ -306,9 +310,9 @@ begin
   mOther := 'z';
   Assert.IsFalse(TAtlasTrackerViews.Links.LinkIssue('ATL-1', 'YouTrack', mKind, mOther));
   Assert.AreEqual('', mOther);
-  Assert.IsTrue(TAtlasBlockedChoice.Cancel = TAtlasTrackerViews.Links.AskBlocked(nil));
+  Assert.AreEqual<TAtlasBlockedChoice>(TAtlasBlockedChoice.Cancel, TAtlasTrackerViews.Links.AskBlocked(nil));
   mDontAsk := True;
-  Assert.IsTrue(TAtlasSprintAnswer.Cancel =
+  Assert.AreEqual<TAtlasSprintAnswer>(TAtlasSprintAnswer.Cancel,
     TAtlasTrackerViews.Links.AskSprint('ATL-1', 'Titel', Default(TAtlasTrackerSprintRef), mDontAsk));
   Assert.IsFalse(mDontAsk);
 end;
@@ -345,7 +349,7 @@ var
 begin
   mStartNow := True;
   Assert.IsFalse(TAtlasTrackerViews.NewIssue.Execute(Default(TAtlasNewIssueSetup), nil, nil, mResult, mStartNow));
-  Assert.IsTrue(TAtlasNewIssueOutcome.NotConfigured = mResult.Outcome);
+  Assert.AreEqual<TAtlasNewIssueOutcome>(TAtlasNewIssueOutcome.NotConfigured, mResult.Outcome);
   Assert.IsFalse(mStartNow);
 end;
 

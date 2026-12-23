@@ -3,7 +3,8 @@
 /// Rechtsklick auf einen Punkt der Checkliste im Fenster „Atlas-Issue“ (#2644): Das Kästchen steht nur in der ersten
 /// Zeile eines Punkts. Umbrochene Zeilen, Unterpunkte ohne Kästchen und Absätze darin sind weiter eingerückt; der
 /// Punkt ist deshalb die nächste weniger eingerückte Zeile darüber, die ein Kästchen hat. Text hinter der Liste ist
-/// nicht eingerückt und gehört zu keinem Punkt.
+/// nicht eingerückt und gehört zu keinem Punkt. Codeblöcke haben einen eigenen Rand, stehen aber immer außerhalb der
+/// Liste; auch sie gehören zu keinem Punkt.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.DocTasks;
 
@@ -53,7 +54,7 @@ var
   mLine, mLeft: Integer;
 begin
   Result := -1;
-  if (ALine < 0) or (ALine > High(ALayout.Lines)) then
+  if (ALine < 0) or (ALine > High(ALayout.Lines)) or ALayout.Lines[ALine].Shaded then
   begin
     Exit;
   end;

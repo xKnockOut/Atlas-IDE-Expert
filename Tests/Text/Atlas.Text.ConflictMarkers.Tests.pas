@@ -92,7 +92,7 @@ var
   mBlocks: TArray<TConflictBlock>;
 begin
   mBlocks := TConflictMarkers.Find(cGit);
-  Assert.AreEqual(1, Length(mBlocks));
+  Assert.AreEqual(1, Integer(Length(mBlocks)));
   Assert.AreEqual(1, mBlocks[0].StartLine);
   Assert.AreEqual(-1, mBlocks[0].BaseLine);
   Assert.AreEqual(3, mBlocks[0].SeparatorLine);
@@ -101,7 +101,7 @@ begin
   Assert.AreEqual('feature/x', mBlocks[0].TheirsLabel);
   Assert.AreEqual('X := 1;', Joined(mBlocks[0].Mine));
   Assert.AreEqual('X := 2;|Y := 3;', Joined(mBlocks[0].Theirs));
-  Assert.AreEqual(0, Length(mBlocks[0].Base));
+  Assert.AreEqual(0, Integer(Length(mBlocks[0].Base)));
   Assert.IsTrue(TConflictMarkers.HasMarkers(cGit));
   Assert.IsFalse(TConflictMarkers.HasMarkers('unit A;'#10'end.'));
 end;
@@ -111,7 +111,7 @@ var
   mBlocks: TArray<TConflictBlock>;
 begin
   mBlocks := TConflictMarkers.Find(cSvn);
-  Assert.AreEqual(1, Length(mBlocks));
+  Assert.AreEqual(1, Integer(Length(mBlocks)));
   Assert.AreEqual(3, mBlocks[0].BaseLine);
   Assert.AreEqual('.mine', mBlocks[0].MineLabel);
   Assert.AreEqual('.r4711', mBlocks[0].BaseLabel);
@@ -148,7 +148,7 @@ var
 begin
   mText := TConflictMarkers.Resolve(cTwo, 1, TConflictChoice.Theirs);
   Assert.AreEqual('<<<<<<< HEAD'#10'1'#10'======='#10'2'#10'>>>>>>> b'#10'middle'#10'4'#10, mText);
-  Assert.AreEqual(1, Length(TConflictMarkers.Find(mText)));
+  Assert.AreEqual(1, Integer(Length(TConflictMarkers.Find(mText))));
   // Außerhalb: Text unverändert.
   Assert.AreEqual(cTwo, TConflictMarkers.Resolve(cTwo, 2, TConflictChoice.Mine));
 end;
@@ -159,10 +159,10 @@ const
   cOpen = 'a'#10'<<<<<<< HEAD'#10'b'#10'======='#10'c'#10;
 begin
   // Der äußere Block ist nicht geschlossen und verschachtelt unzulässig; der innere ist gültig.
-  Assert.AreEqual(1, Length(TConflictMarkers.Find(cNested)));
+  Assert.AreEqual(1, Integer(Length(TConflictMarkers.Find(cNested))));
   Assert.AreEqual(2, TConflictMarkers.Find(cNested)[0].StartLine);
   Assert.AreEqual('0', Numbers(TConflictMarkers.StrayLines(cNested)));
-  Assert.AreEqual(0, Length(TConflictMarkers.Find(cOpen)));
+  Assert.AreEqual(0, Integer(Length(TConflictMarkers.Find(cOpen))));
   Assert.AreEqual('1|3', Numbers(TConflictMarkers.StrayLines(cOpen)));
   Assert.IsTrue(TConflictMarkers.HasMarkers(cOpen));
 end;
@@ -171,8 +171,8 @@ procedure TConflictMarkersTests.IgnoresLookalikeLines;
 const
   cText = '// <<<<<<< HEAD'#10'<<<<<<<< eight'#10'=========='#10'  ======='#10'>>>>>>>x'#10;
 begin
-  Assert.AreEqual(0, Length(TConflictMarkers.Find(cText)));
-  Assert.AreEqual(0, Length(TConflictMarkers.StrayLines(cText)));
+  Assert.AreEqual(0, Integer(Length(TConflictMarkers.Find(cText))));
+  Assert.AreEqual(0, Integer(Length(TConflictMarkers.StrayLines(cText))));
   Assert.IsFalse(TConflictMarkers.HasMarkers(cText));
 end;
 

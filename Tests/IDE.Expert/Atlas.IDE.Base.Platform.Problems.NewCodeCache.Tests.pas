@@ -33,8 +33,13 @@ type
     procedure LateAnswerOfAnOlderQueryIsIgnored;
     [Test]
     procedure FailureKeepsTheOldAnswer;
+    /// <summary>Andere Basis oder Arbeitskopie: Die alte Antwort gilt schon ab der Anfrage nicht mehr.</summary>
+    [Test]
+    procedure OtherSubjectForgetsTheAnswer;
     [Test]
     procedure FailureWithoutAnswerWaitsBeforeRetry;
+    [Test]
+    procedure FailureBesideAnAnswerIsRetriedSoon;
     [Test]
     procedure ClearForgetsTheAnswer;
     [Test]
@@ -53,6 +58,9 @@ type
     procedure ProviderFollowsTheSetting;
     [Test]
     procedure StampFollowsTheGitStore;
+    /// <summary>Worktree und Submodul: Ihre HEAD und logs liegen nicht unter der Wurzel.</summary>
+    [Test]
+    procedure StampReadsTheLinkedGitDir;
     [Test]
     procedure StampFollowsTheSvnStore;
     [Test]
@@ -255,6 +263,43 @@ begin
   end;
 end;
 
+procedure TAtlasNewCodeCacheTests.OtherSubjectForgetsTheAnswer;
+var
+  mCache: TAtlasNewCodeCache;
+  mQuery: TAtlasNewCodeQuery;
+begin
+  mCache := Answered('branch');
+  try
+    mCache.Start(Query('branch', 's2'), 2000);
+    Assert.IsTrue(mCache.Have, 'nur ein neuer Stand');
+    mQuery := Query('branch', 's2');
+    mQuery.Root := 'C:\Work\Lib';
+    mCache.Start(mQuery, 3000);
+    Assert.IsFalse(mCache.Have, 'andere Arbeitskopie');
+    mCache.Arrive(mCache.Start(mQuery, 4000), True, AnswerFor(cFile, [Span(4, 6)]));
+    mQuery.Base := 'uncommitted';
+    mCache.Arrive(mCache.Start(mQuery, 5000), False, Default(TAtlasChangedAnswer));
+    Assert.IsFalse(mCache.Have, 'andere Basis und Fehler');
+    Assert.IsTrue(mCache.Failed);
+  finally
+    mCache.Free;
+  end;
+end;
+
+procedure TAtlasNewCodeCacheTests.FailureBesideAnAnswerIsRetriedSoon;
+var
+  mCache: TAtlasNewCodeCache;
+begin
+  mCache := Answered('branch');
+  try
+    mCache.Arrive(mCache.Start(Query('branch'), 2000), False, Default(TAtlasChangedAnswer));
+    Assert.IsFalse(mCache.Due(Query('branch'), 2000 + TAtlasNewCodeCache.cRetryMs - 1));
+    Assert.IsTrue(mCache.Due(Query('branch'), 2000 + TAtlasNewCodeCache.cRetryMs));
+  finally
+    mCache.Free;
+  end;
+end;
+
 procedure TAtlasNewCodeCacheTests.FailureWithoutAnswerWaitsBeforeRetry;
 var
   mCache: TAtlasNewCodeCache;
@@ -378,24 +423,43 @@ procedure TAtlasNewCodeCacheTests.StampFollowsTheGitStore;
 var
   mStamp: string;
 begin
-  mStamp := TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), Ages(1, 1));
+  mStamp := TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), '', Ages(1, 1));
   Assert.AreNotEqual('', mStamp);
-  Assert.AreEqual(mStamp, TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), Ages(1, 1)));
-  Assert.AreNotEqual(mStamp, TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), Ages(2, 1)), 'Branchwechsel');
-  Assert.AreNotEqual(mStamp, TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), Ages(1, 2)), 'Commit');
+  Assert.AreEqual(mStamp, TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), '', Ages(1, 1)));
+  Assert.AreNotEqual(mStamp, TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), '', Ages(2, 1)), 'Branchwechsel');
+  Assert.AreNotEqual(mStamp, TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), '', Ages(1, 2)), 'Commit');
+end;
+
+procedure TAtlasNewCodeCacheTests.StampReadsTheLinkedGitDir;
+const
+  cGitDir = 'C:\Work\Haupt\.git\worktrees\w';
+var
+  mAsked: TArray<string>;
+begin
+  mAsked := nil;
+  TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Git), cGitDir,
+    function(APath: string): Int64
+    begin
+      Result := 1;
+      mAsked := mAsked + [APath];
+    end);
+  Assert.AreEqual(2, Integer(Length(mAsked)));
+  Assert.AreEqual(IncludeTrailingPathDelimiter(cGitDir) + 'HEAD', mAsked[0]);
+  Assert.AreEqual(IncludeTrailingPathDelimiter(cGitDir) + 'logs' + PathDelim + 'HEAD', mAsked[1]);
 end;
 
 procedure TAtlasNewCodeCacheTests.StampFollowsTheSvnStore;
 var
   mStamp: string;
 begin
-  mStamp := TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Svn), Ages(1, 1));
-  Assert.AreNotEqual(mStamp, TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Svn), Ages(5, 1)), 'Commit, Update');
+  mStamp := TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Svn), '', Ages(1, 1));
+  Assert.AreNotEqual(mStamp, TAtlasNewCodeCache.Stamp(WorkingCopy(TAtlasVcsKind.Svn), '',
+    Ages(5, 1)), 'Commit, Update');
 end;
 
 procedure TAtlasNewCodeCacheTests.StampWithoutWorkingCopyIsEmpty;
 begin
-  Assert.AreEqual('', TAtlasNewCodeCache.Stamp(TAtlasVcsWorkingCopy.Empty, Ages(1, 1)));
+  Assert.AreEqual('', TAtlasNewCodeCache.Stamp(TAtlasVcsWorkingCopy.Empty, '', Ages(1, 1)));
 end;
 
 initialization

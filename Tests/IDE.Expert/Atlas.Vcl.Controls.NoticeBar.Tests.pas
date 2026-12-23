@@ -33,6 +33,9 @@ type
     /// <summary>Ohne Knöpfe gibt es keine Fläche und keinen Klick.</summary>
     [Test]
     procedure WithoutButtonsNothingClicks;
+    /// <summary>Der Tooltip über dem Text ist der ganze Text, auch gleich nach einem Wechsel des Inhalts.</summary>
+    [Test]
+    procedure TextHintShowsTheWholeText;
   end;
 
 implementation
@@ -109,6 +112,18 @@ begin
   Assert.IsTrue(FBar.ButtonRect(0).IsEmpty);
   FBar.ClickAt(FBar.ClientWidth - 20, FBar.ClientHeight div 2);
   Assert.AreEqual('', FClicks);
+end;
+
+procedure TAtlasNoticeBarControlTests.TextHintShowsTheWholeText;
+var
+  mView: TAtlasNoticeView;
+begin
+  FBar.SetView(TwoButtons);
+  Assert.AreEqual('Diese Datei wird erzeugt', FBar.Hint, 'ohne Umweg über einen Knopf');
+  mView := TwoButtons;
+  mView.Text := 'Diese Datei wird erzeugt aus Konfiguration.json';
+  FBar.SetView(mView);
+  Assert.AreEqual(mView.Text, FBar.Hint, 'neuer Inhalt unter der ruhenden Maus');
 end;
 
 initialization

@@ -7,12 +7,14 @@
 // Verlauf und abgeschaltete Kommentare; Verknüpfungen als Baum mit Gruppen,
 // Fortschritt, Zustand und Knöpfen zum Anlegen und Verknüpfen (#1279);
 // Checklisten (#1273): Fortschritt in der Kopfzeile, Kästchen, „Punkt
-// hinzufügen …“, nur lesbar, abgeschaltet; Reiter „Details“ und „Entwicklung“
-// mit Schalter (#1269); Teile des Frames: Ablage im Bildlauf (Reihenfolge,
+// hinzufügen …“, nur lesbar, abgeschaltet; Reiter „Details“, „Entwicklung“
+// (#1269) und „Verlauf“ (#2451) mit Schaltern; Teile des Frames: Ablage im Bildlauf (Reihenfolge,
 // Karten, Leeren, keine Überlappung bei Höhenänderungen) und Wünsche nach dem Klick (Reihenfolge, nur einmal);
 // „Zusammenfassen“ mit KI (#2462): Knopf und Menüeintrag nach Schaltern, Karte
 // mit Stand, Fragen, Units als Links, „veraltet“ und „Als Kommentar übernehmen“;
 // Tests der Checkliste (#2644): Marken, „Abhaken“, verwaiste Verknüpfung;
+// Feldleiste (#2434) im Reiter „Details“: Platz nach der Breite, Schalter, nur lesend, anderes Issue, Farben,
+// Bildlauf aus einer Meldung;
 // Sperren mangels Recht (#2437): Leiste, Kommentarfeld, Knöpfe über dem Baum und Checkliste, in beide Richtungen
 // und ohne Neubau des Inhalts.
 
@@ -70,6 +72,13 @@ type
     /// <summary>Abnahme: Reiter „Entwicklung“ neben „Details“; aus = Reiter fehlt, keine Suche.</summary>
     [Test]
     procedure DevelopmentTabAndSwitch;
+    /// <summary>#2451: Reiter „Verlauf“ nur mit seinem Schalter; geladen wird erst beim Zeigen, und das Umschalten
+    /// eines anderen Reiters wirft nicht heraus.</summary>
+    [Test]
+    procedure HistoryTabAndSwitch;
+    /// <summary>Teilansichten für die Steuerung.</summary>
+    [Test]
+    procedure ViewPartsNameTheParts;
     /// <summary>#1276: „Anhängen …“ nur mit CanAttach, aktiv erst mit Issue, meldet OnAttach.</summary>
     [Test]
     procedure AttachButtonAndMenu;
@@ -107,6 +116,35 @@ type
     /// Inhalt samt der angeklickten Fläche ersetzen.</summary>
     [Test]
     procedure TaskMenuOpensAfterTheClick;
+    /// <summary>#2434: Ein breites Fenster zeigt die Feldleiste rechts neben dem Inhalt, die Abzeichen im Kopf
+    /// bleiben.</summary>
+    [Test]
+    procedure FieldsBesideWideContent;
+    /// <summary>Schmal steht sie zwischen Kopf und Beschreibung; eine neue Breite des Fensters genügt für den
+    /// Wechsel.</summary>
+    [Test]
+    procedure FieldsUnderHeadWhenNarrow;
+    /// <summary>issues.preview.fields: ohne Schalter kein Platz, auch wenn die Steuerung schon Felder gezeigt hat;
+    /// ohne Issue ebenso.</summary>
+    [Test]
+    procedure FieldsOnlyWithSwitchAndIssue;
+    /// <summary>Gesperrte Felder nehmen keine Klicks an, die übrigen melden sich bei der Steuerung.</summary>
+    [Test]
+    procedure LockedFieldsReportNoClick;
+    /// <summary>Der Inhalt eines anderen Issues entsteht neu; die Leiste steht wieder unter dessen Kopf.</summary>
+    [Test]
+    procedure FieldsStayUnderHeadOfNextIssue;
+    /// <summary>Themenwechsel: Die Leiste trägt die Farben der Fläche, auf der sie steht.</summary>
+    [Test]
+    procedure FieldsFollowTheme;
+    /// <summary>#1271: Felder kommen nach dem Issue und schieben schmal den Inhalt nach unten; der Kommentar aus der
+    /// Meldung bleibt oben, bis jemand weiterblättert.</summary>
+    [Test]
+    procedure FieldsKeepTheAnchoredComment;
+    /// <summary>Verstecktes und wieder gezeigtes Fenster melden sich bei der Steuerung: Sie bricht das Laden ab und
+    /// holt es nach.</summary>
+    [Test]
+    procedure ReportsHiddenAndShown;
   end;
 
   /// <summary>Sperren mangels Recht (#2437): sperren und wieder freigeben, solange das Issue gezeigt wird.</summary>
@@ -192,14 +230,23 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
-  Atlas.IDE.Tracker.Issues.Contract.Links;
+  Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.FieldsView,
+  Atlas.IDE.Tracker.Issues.Hosting.FieldsPlace,
+  Atlas.Plugin.Style.Palette;
 
 const
   cNow = 46323.5;
+  /// <summary>Breite des Fensters mit der Feldleiste (#2434) rechts bzw. unter dem Kopf.</summary>
+  cWideWindow = 900;
+  cNarrowWindow = 400;
   /// <summary>Grund einer Sperre in den Tests.</summary>
   cReason = 'Kein Recht in ATL';
 
 type
+  /// <summary>Zugriff auf Click und Color jedes Steuerelements.</summary>
+  TControlAccess = class(TControl);
+
   /// <summary>Rechnet seine Höhe in Resize aus der Breite, wie Doku, Abzeichen und Bilder.</summary>
   TGrowingBox = class(TCustomControl)
   private
@@ -828,30 +875,105 @@ begin
       end;
     mFrame.SetEvents(mEvents);
     mFrame.ShowDetails(Sample(1), cNow, '', False);
-    Assert.AreEqual(2, mFrame.Parts.Pages.PageCount);
+    Assert.AreEqual(3, mFrame.Parts.Pages.PageCount);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDetails),
       mFrame.Parts.Pages.Pages[0].Caption);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDevelopment),
       mFrame.Parts.Pages.Pages[1].Caption);
     Assert.IsTrue((TAtlasIssueFlag.Development in mFrame.GetFlags), 'Vorgabe an');
-    Assert.IsFalse(mFrame.DevelopmentActive, 'Details zuerst');
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab, 'Details zuerst');
     Assert.AreEqual(0, mShown, 'gesucht wird erst beim Zeigen');
-    mFrame.SelectTab(True);
-    Assert.IsTrue(mFrame.DevelopmentActive);
+    mFrame.SelectTab(TAtlasIssueTab.Development);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Development, mFrame.ActiveTab);
     Assert.AreEqual(1, mShown);
-    mFrame.SelectTab(True);
+    mFrame.SelectTab(TAtlasIssueTab.Development);
     Assert.AreEqual(1, mShown, 'schon sichtbar');
     // Aus: zurück auf Details, der Reiter fehlt und lässt sich nicht wählen.
     mFrame.SetFlag(TAtlasIssueFlag.Development, False);
     Assert.IsFalse((TAtlasIssueFlag.Development in mFrame.GetFlags));
-    Assert.IsFalse(mFrame.DevelopmentActive);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
     Assert.IsFalse(mFrame.Parts.Pages.Pages[1].TabVisible);
-    mFrame.SelectTab(True);
-    Assert.IsFalse(mFrame.DevelopmentActive);
+    mFrame.SelectTab(TAtlasIssueTab.Development);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
     Assert.AreEqual(1, mShown);
     mFrame.SetFlag(TAtlasIssueFlag.Development, True);
     Assert.IsTrue(mFrame.Parts.Pages.Pages[0].TabVisible);
     Assert.IsTrue(mFrame.Parts.Pages.Pages[1].TabVisible);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.HistoryTabAndSwitch;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mEvents: TAtlasIssueViewEvents;
+  mShown: Integer;
+begin
+  mShown := 0;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mEvents := mFrame.GetEvents;
+    mEvents.HistoryShown :=
+      procedure
+      begin
+        Inc(mShown);
+      end;
+    mFrame.SetEvents(mEvents);
+    mFrame.ShowDetails(Sample(1), cNow, '', False);
+    Assert.AreEqual('Verlauf', mFrame.Parts.HistorySheet.Caption);
+    Assert.IsFalse(mFrame.Parts.HistorySheet.TabVisible, 'erst mit dem Schalter');
+    mFrame.SelectTab(TAtlasIssueTab.History);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
+    mFrame.SetFlag(TAtlasIssueFlag.History, True);
+    Assert.IsTrue(mFrame.Parts.HistorySheet.TabVisible);
+    Assert.AreEqual(0, mShown, 'geladen wird erst beim Zeigen');
+    mFrame.SelectTab(TAtlasIssueTab.History);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.History, mFrame.ActiveTab);
+    Assert.AreEqual(1, mShown);
+    // Nur noch „Verlauf“ neben „Details“: Der gewählte Reiter bleibt.
+    mFrame.SetFlag(TAtlasIssueFlag.Development, False);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.History, mFrame.ActiveTab);
+    Assert.IsTrue(mFrame.Parts.DetailsSheet.TabVisible);
+    mFrame.SelectTab(TAtlasIssueTab.Details);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
+    // Wahl mit der Maus oder Strg+Tab: Das PageControl meldet sie über OnChange.
+    mFrame.Parts.Pages.ActivePage := mFrame.Parts.HistorySheet;
+    mFrame.Parts.Pages.OnChange(mFrame.Parts.Pages);
+    Assert.AreEqual(2, mShown);
+    mFrame.SetFlag(TAtlasIssueFlag.History, False);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
+    Assert.IsFalse(mFrame.Parts.DetailsSheet.TabVisible, 'ein Reiter: keine Leiste');
+  finally
+    mHost.Free;
+  end;
+end;
+
+/// <summary>Teilansichten von AFrame als Text, in der Reihenfolge des Records: „+“ da, „-“ fehlt.</summary>
+/// <remarks>Eigene Routine: Die Interfaces gehören dem Frame und müssen vor ihm losgelassen sein.</remarks>
+function PartsText(AFrame: TAtlasIssueFrame): string;
+const
+  cMarks: array[Boolean] of string = ('-', '+');
+var
+  mView: IAtlasIssueView;
+  mParts: TAtlasIssueViewParts;
+begin
+  mView := AFrame;
+  mParts := mView.Parts;
+  Result := cMarks[mParts.Checklist <> nil] + cMarks[mParts.Development <> nil] + cMarks[mParts.Fields <> nil] +
+    cMarks[mParts.History <> nil];
+end;
+
+procedure TAtlasIssueFrameTests.ViewPartsNameTheParts;
+var
+  mHost: TForm;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    Assert.AreEqual('++++', PartsText(NewFrame(mHost, TAtlasIssueViewRules.Create)));
   finally
     mHost.Free;
   end;
@@ -1228,13 +1350,13 @@ end;
 /// <remarks>Eigene Routine: Das Interface der Checkliste gehört dem Frame und muss vor ihm losgelassen sein.</remarks>
 procedure ShowTests(AFrame: TAtlasIssueFrame; const AShown: TAtlasChecklistTestsShown);
 begin
-  AFrame.ChecklistView.ShowTests(AShown);
+  AFrame.ViewParts.Checklist.ShowTests(AShown);
 end;
 
 /// <summary>Checkliste von AFrame mit ihrem Menü.</summary>
 function TaskTestsOf(AFrame: TAtlasIssueFrame): TAtlasIssueTaskTests;
 begin
-  Result := AFrame.ChecklistView as TAtlasIssueTaskTests;
+  Result := AFrame.ViewParts.Checklist as TAtlasIssueTaskTests;
 end;
 
 procedure TAtlasIssueFrameTests.ChecklistTestsShownBelowDescription;
@@ -1320,6 +1442,289 @@ begin
     ShowTests(mFrame, SampleTests);
     Assert.IsTrue(mTests.Box.OnTaskMenu(0, Point(1, 1)));
     Assert.AreEqual(Integer(0), mTests.Menu.Items.Count, 'noch nicht offen');
+  finally
+    mHost.Free;
+  end;
+end;
+
+/// <summary>ACount Felder in AFrame zeigen, wie es die Steuerung über IAtlasIssueView.Parts tut; Kennungen ab '0', das
+/// erste gesperrt.</summary>
+/// <remarks>Eigene Routine: Das Interface der Leiste gehört dem Frame und muss vor ihm losgelassen sein.</remarks>
+procedure ShowFields(AFrame: TAtlasIssueFrame; ACount: Integer);
+var
+  mRows: TArray<TAtlasIssueFieldRow>;
+  mIndex: Integer;
+begin
+  SetLength(mRows, ACount);
+  for mIndex := 0 to ACount - 1 do
+  begin
+    mRows[mIndex] := Default(TAtlasIssueFieldRow);
+    mRows[mIndex].Id := IntToStr(mIndex);
+    mRows[mIndex].Caption := 'Feld ' + IntToStr(mIndex);
+    mRows[mIndex].Text := 'Wert';
+    mRows[mIndex].Locked := mIndex = 0;
+  end;
+  AFrame.ViewParts.Fields.ShowRows(mRows);
+end;
+
+/// <summary>Frame in voller Größe von AHost (AWidth breit) mit einem Issue und drei Feldern.</summary>
+function FrameWithFields(AHost: TForm; AWidth: Integer): TAtlasIssueFrame;
+begin
+  AHost.Width := AWidth;
+  AHost.Height := 600;
+  Result := NewFrame(AHost, TAtlasIssueViewRules.Create);
+  Result.Parent := AHost;
+  Result.Align := alClient;
+  // Gezeigt: Ohne Fenster legt die VCL nichts ab und meldet keine neue Größe.
+  AHost.Show;
+  Result.SetFlag(TAtlasIssueFlag.Fields, True);
+  Result.ShowDetails(Sample(1), cNow, '', False);
+  ShowFields(Result, 3);
+end;
+
+/// <summary>Die Leiste von AFrame steht im Inhalt, unter dem Kopf und über der Beschreibung.</summary>
+procedure AssertFieldsUnderHead(AFrame: TAtlasIssueFrame; const AMessage: string);
+var
+  mPlace: TAtlasIssueFieldsPlace;
+begin
+  mPlace := AFrame.Parts.Fields;
+  Assert.IsTrue(mPlace.Shown, AMessage);
+  Assert.IsFalse(mPlace.Beside, AMessage);
+  Assert.IsFalse(mPlace.Side.Visible, AMessage);
+  Assert.AreSame(AFrame.Content.Head.Parent, mPlace.Bar.Parent, AMessage);
+  AssertApart(AFrame.Content.Head, mPlace.Bar, AMessage + ': unter dem Kopf');
+  AssertApart(mPlace.Bar, AFrame.Content.Docs[0], AMessage + ': über der Beschreibung');
+end;
+
+procedure TAtlasIssueFrameTests.FieldsBesideWideContent;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mPlace: TAtlasIssueFieldsPlace;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := FrameWithFields(mHost, cWideWindow);
+    mPlace := mFrame.Parts.Fields;
+    Assert.IsTrue(mPlace.Shown);
+    Assert.IsTrue(mPlace.Beside);
+    Assert.IsTrue(mPlace.Side.Visible);
+    Assert.AreSame(mPlace.Side, mPlace.Bar.Parent);
+    Assert.AreSame(mFrame.Parts.DetailsSheet, mPlace.Side.Parent, 'nur im Reiter „Details“');
+    Assert.AreEqual(Integer(3), Integer(Length(mPlace.Bar.Cells)));
+    Assert.AreEqual(mFrame.Parts.Scroll.Left + mFrame.Parts.Scroll.Width, mPlace.Side.Left,
+      'der Inhalt bekommt den Rest');
+    Assert.IsTrue(Length(mFrame.Content.Badges.Texts) > 0, 'Abzeichen bleiben');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.FieldsUnderHeadWhenNarrow;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := FrameWithFields(mHost, cNarrowWindow);
+    AssertFieldsUnderHead(mFrame, 'schmal');
+    Assert.AreEqual(mFrame.Parts.DetailsSheet.Width, mFrame.Parts.Scroll.Width, 'rechts kein Rand');
+    mHost.Width := cWideWindow;
+    Assert.IsTrue(mFrame.Parts.Fields.Beside, 'breiter gezogen');
+    mHost.Width := cNarrowWindow;
+    AssertFieldsUnderHead(mFrame, 'wieder schmal');
+    // Neuaufbau ohne neues Issue, etwa nach dem Abhaken.
+    mFrame.ReplaceDescription('Neuer Text');
+    AssertFieldsUnderHead(mFrame, 'nach dem Neuaufbau');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.FieldsOnlyWithSwitchAndIssue;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mPlace: TAtlasIssueFieldsPlace;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mHost.Width := cWideWindow;
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mFrame.Align := alClient;
+    mHost.Show;
+    mPlace := mFrame.Parts.Fields;
+    ShowFields(mFrame, 3);
+    Assert.IsFalse(mPlace.Shown, 'vor dem ersten Issue');
+    mFrame.ShowDetails(Sample(1), cNow, '', False);
+    Assert.IsFalse(mPlace.Shown, 'Vorgabe aus: Die Steuerung schaltet ein');
+    Assert.AreEqual(mFrame.Parts.DetailsSheet.Width, mFrame.Parts.Scroll.Width);
+    mFrame.SetFlag(TAtlasIssueFlag.Fields, True);
+    Assert.IsTrue(mPlace.Shown, 'sofort, ohne neues Laden');
+    mFrame.SetFlag(TAtlasIssueFlag.Fields, False);
+    Assert.IsFalse(mPlace.Shown);
+    Assert.IsFalse(mPlace.Side.Visible);
+    Assert.AreEqual(mFrame.Parts.DetailsSheet.Width, mFrame.Parts.Scroll.Width);
+    mFrame.SetFlag(TAtlasIssueFlag.Fields, True);
+    mFrame.ShowEmpty;
+    Assert.IsFalse(mPlace.Shown, 'ohne Issue');
+    mFrame.ShowDetails(Sample(1), cNow, '', False);
+    Assert.IsTrue(mPlace.Shown);
+  finally
+    mHost.Free;
+  end;
+end;
+
+/// <summary>Angeklickte Felder von AFrame an ALog melden bzw. mit nil nichts mehr.</summary>
+/// <remarks>Eigene Routine wie ShowFields.</remarks>
+procedure LogOpenedFields(AFrame: TAtlasIssueFrame; ALog: TStrings);
+var
+  mEvents: TAtlasIssueFieldsEvents;
+begin
+  mEvents := Default(TAtlasIssueFieldsEvents);
+  if ALog <> nil then
+  begin
+    mEvents.Open :=
+      procedure(AFieldId: string)
+      begin
+        ALog.Add(AFieldId);
+      end;
+  end;
+  AFrame.ViewParts.Fields.Events := mEvents;
+end;
+
+procedure TAtlasIssueFrameTests.LockedFieldsReportNoClick;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mLog: TStringList;
+begin
+  mLog := TStringList.Create;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := FrameWithFields(mHost, cWideWindow);
+    LogOpenedFields(mFrame, mLog);
+    TControlAccess(mFrame.Parts.Fields.Bar.Cells[0]).Click;
+    Assert.AreEqual(Integer(0), Integer(mLog.Count), 'nur lesen');
+    TControlAccess(mFrame.Parts.Fields.Bar.Cells[1]).Click;
+    Assert.AreEqual('1', mLog.CommaText);
+    LogOpenedFields(mFrame, nil);
+  finally
+    mHost.Free;
+    mLog.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.FieldsStayUnderHeadOfNextIssue;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := FrameWithFields(mHost, cNarrowWindow);
+    mDetails := Sample(2);
+    mDetails.Key := 'ATL-124';
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.AreEqual('ATL-124', mFrame.Content.KeyLabel.Caption);
+    Assert.AreEqual(Integer(3), Integer(Length(mFrame.Parts.Fields.Bar.Cells)), 'Felder wechselt die Steuerung');
+    AssertFieldsUnderHead(mFrame, 'anderes Issue');
+    ShowFields(mFrame, 5);
+    AssertFieldsUnderHead(mFrame, 'dessen Felder');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.FieldsFollowTheme;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mColors: TAtlasColors;
+  mPlace: TAtlasIssueFieldsPlace;
+begin
+  mColors := TAtlasColors.Dark;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := FrameWithFields(mHost, cWideWindow);
+    mPlace := mFrame.Parts.Fields;
+    mFrame.ApplyColors(mColors);
+    Assert.AreEqual(Integer(mColors.Gutter), Integer(mPlace.Side.Color));
+    Assert.AreEqual(Integer(mColors.Gutter), Integer(TControlAccess(mPlace.Bar).Color));
+    mHost.Width := cNarrowWindow;
+    Assert.AreEqual(Integer(mColors.Surface), Integer(TControlAccess(mPlace.Bar).Color), 'im Inhalt');
+    mColors := TAtlasColors.Light;
+    mFrame.ApplyColors(mColors);
+    Assert.AreEqual(Integer(mColors.Surface), Integer(TControlAccess(mPlace.Bar).Color));
+    AssertFieldsUnderHead(mFrame, 'nach dem Themenwechsel');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.FieldsKeepTheAnchoredComment;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+  mPosition: Integer;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := FrameWithFields(mHost, cNarrowWindow);
+    // Niedrig: Der Kommentar lässt sich ganz nach oben blättern.
+    mHost.Height := 300;
+    mDetails := Sample(TAtlasIssuePreview.cShownComments + 2);
+    mFrame.SetAnchor(mDetails.Comments[1].Created);
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    mPosition := mFrame.Parts.Scroll.VertScrollBar.Position;
+    Assert.IsTrue(mPosition > 0, 'am Kommentar geöffnet');
+    ShowFields(mFrame, 9);
+    Assert.IsTrue(mFrame.Parts.Scroll.VertScrollBar.Position > mPosition, 'mehr Felder: mitgeblättert');
+    mFrame.Parts.Scroll.VertScrollBar.Position := 0;
+    ShowFields(mFrame, 3);
+    Assert.AreEqual(0, mFrame.Parts.Scroll.VertScrollBar.Position, 'der Benutzer hat geblättert');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.ReportsHiddenAndShown;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mEvents: TAtlasIssueViewEvents;
+  mLast: string;
+begin
+  mLast := '';
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mHost.Show;
+    mFrame.HandleNeeded;
+    mEvents := mFrame.GetEvents;
+    mEvents.Hidden :=
+      procedure
+      begin
+        mLast := 'versteckt';
+      end;
+    mEvents.Shown :=
+      procedure
+      begin
+        mLast := 'gezeigt';
+      end;
+    mFrame.SetEvents(mEvents);
+    // Unter Windows meldet die VCL den Wechsel selbst; die zweite Meldung ändert daran nichts.
+    mFrame.Visible := False;
+    mFrame.Perform(CM_SHOWINGCHANGED, 0, 0);
+    Assert.AreEqual('versteckt', mLast);
+    mFrame.Visible := True;
+    mFrame.Perform(CM_SHOWINGCHANGED, 0, 0);
+    Assert.AreEqual('gezeigt', mLast);
   finally
     mHost.Free;
   end;
@@ -1593,7 +1998,7 @@ begin
   mLocks := TAtlasIssueLocks.None;
   mLocks.Subtask := 'Anlegen';
   FFrame.SetLocks(mLocks);
-  Assert.IsTrue(mSubtask = FFrame.Content.CreateSubtask, 'derselbe Knopf: Sein Klick kann noch laufen');
+  Assert.AreSame(mSubtask, FFrame.Content.CreateSubtask, 'derselbe Knopf: Sein Klick kann noch laufen');
   AssertLocked(mSubtask, 'Anlegen');
   Assert.IsTrue(mLink.Enabled, 'eigenes Recht');
   mLocks.Links := 'Verknüpfen';
@@ -1628,7 +2033,7 @@ begin
   mLocks := TAtlasIssueLocks.None;
   mLocks.Edit := cReason;
   FFrame.SetLocks(mLocks);
-  Assert.IsTrue(mContent.TaskBox = FFrame.Content.TaskBox, 'kein Neubau');
+  Assert.AreSame(mContent.TaskBox, FFrame.Content.TaskBox, 'kein Neubau');
   Assert.IsTrue(mContent.TaskBox.TasksLocked);
   Assert.AreEqual(cReason, mContent.TaskBox.Hints.Task);
   Assert.AreEqual('🔒 ' + mAdd, string(mContent.AddTask.Caption));
@@ -1669,7 +2074,7 @@ begin
   // Das Recht übernimmt die Ablehnung: Der Schalter fällt ohne Neubau, mit dem Recht ist die Liste frei.
   FFrame.SetLocks(mLocks);
   FFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
-  Assert.IsTrue(mContent.TaskBox = FFrame.Content.TaskBox, 'kein Neubau');
+  Assert.AreSame(mContent.TaskBox, FFrame.Content.TaskBox, 'kein Neubau');
   Assert.IsTrue(mContent.TaskBox.TasksLocked);
   FFrame.SetLocks(TAtlasIssueLocks.None);
   Assert.IsFalse(mContent.TaskBox.TasksLocked, 'wieder schreibbar');

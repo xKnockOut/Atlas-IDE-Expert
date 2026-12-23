@@ -457,7 +457,7 @@
     "DiagnosticsMainThreadByModule": {
       "type": "boolean",
       "default": true,
-      "description": "Hauptthread-Zeit je Atlas-Modul messen: Dauer jedes Eintrags, Timer-Ereignisses und Notifier-Rückrufs eines Moduls, gesammelt über die letzten 60 s und seit Start (Summe, Anzahl, Spitzen ab 50 ms, häufigster und teuerster Eintrag), für den Reiter „Hauptthread je Modul“ im Fenster „Atlas-Diagnose“ und das Diagnosepaket; gespeichert werden nur Namen von Modulen und Methoden, Zeiten und Anzahlen; aus = keine Messung.",
+      "description": "Hauptthread-Zeit je Atlas-Modul messen: Dauer jedes Eintrags eines Moduls, der durch die Fehlersicherung von Atlas läuft (Befehle, eingereihte Aufrufe, Serverantworten, die meisten Timer und Notifier), gesammelt über die letzten 60 s und seit Start (Summe, Anzahl, Spitzen ab 50 ms, häufigster und teuerster Eintrag), für den Reiter „Hauptthread je Modul“ im Fenster „Atlas-Diagnose“ und das Diagnosepaket; das Zeichnen im Editor und einige Timer fehlen darin; gespeichert werden nur Namen von Modulen und Methoden, Zeiten und Anzahlen; aus = keine Messung.",
       "x-key": "diagnostics.mainThreadByModule",
       "x-area": "general",
       "x-page": "Allgemein",
@@ -1205,7 +1205,7 @@
       "x-issue": "#2617"
     },
     "ProblemsNewCodeBase": {
-      "description": "Was als „neuer Code“ gilt, für „Geänderter Code ohne Test“ (Befehl in der Befehlspalette; dieselbe Wahl gilt später für „Nur neuer Code“ in der Atlas-Prüfung): uncommitted = die noch nicht übertragenen Änderungen, branch = alles seit dem Abzweig vom Hauptzweig main (Merge-Base), nicht Übertragenes eingeschlossen, days = alles, was in den letzten problems.newCode.days Tagen dazukam, nicht Übertragenes eingeschlossen. SVN kennt keinen Abzweig: dort gilt bei branch uncommitted, und die Ausgabe sagt es.",
+      "description": "Was als „neuer Code“ gilt, für „Geänderter Code ohne Test“ (Befehl in der Befehlspalette; dieselbe Wahl gilt später für „Nur neuer Code“ in der Atlas-Prüfung): uncommitted = die noch nicht übertragenen Änderungen, branch = alles seit dem Abzweig vom Hauptzweig (Merge-Base; der aus vcs.projects, sonst main oder master, der von origin zuerst), nicht Übertragenes eingeschlossen, days = alles, was in den letzten problems.newCode.days Tagen dazukam, nicht Übertragenes eingeschlossen. SVN kennt keinen Abzweig: dort gilt bei branch uncommitted, und die Ausgabe sagt es.",
       "type": "string",
       "enum": [
         "branch",
@@ -11200,6 +11200,7 @@
       "x-key": "editor.gitInlineDiff",
       "x-area": "editor",
       "x-page": "Editor",
+      "x-parent": "editor.gitGutter",
       "x-control": "Kontrollkästchen „Klick auf eine Änderungsmarke zeigt den alten Stand über dem Code“",
       "x-issue": "#898"
     },
@@ -11210,16 +11211,18 @@
       "x-key": "editor.gitStageHunks",
       "x-area": "editor",
       "x-page": "Editor",
+      "x-parent": "editor.gitGutter",
       "x-control": "Kontrollkästchen „Einzelne Blöcke in den Staging-Bereich aufnehmen (Git)“",
       "x-issue": "#898"
     },
     "ShelveHunks": {
-      "description": "Geänderte Blöcke beiseitelegen, unter Git und SVN gleich: Der Block verlässt den Quelltext und steht in der Liste „Beiseitegelegt“ der Projektgruppe, bis er wieder angewendet (auch an verschobener Stelle) oder verworfen wird. Aus = kein Befehl und keine Liste; schon beiseitegelegte Blöcke bleiben gespeichert.",
+      "description": "Geänderte Blöcke beiseitelegen, unter Git und SVN gleich: Der Block verlässt den Quelltext und steht in der Liste „Beiseitegelegt“ der Projektgruppe, bis er wieder angewendet (auch an verschobener Stelle) oder verworfen wird. Neue Blöcke nur bei eingeschalteten Änderungsmarken. Aus = kein Befehl und keine Liste; schon beiseitegelegte Blöcke bleiben gespeichert.",
       "type": "boolean",
       "default": true,
       "x-key": "editor.shelveHunks",
       "x-area": "editor",
       "x-page": "Editor",
+      "x-node": "editor.gitGutter",
       "x-control": "Kontrollkästchen „Geänderte Blöcke beiseitelegen“",
       "x-issue": "#898"
     },
@@ -13537,7 +13540,7 @@
     "IssuesFinishCheck": {
       "type": "boolean",
       "default": true,
-      "description": "Vor dem Beenden eines Issues prüfen (issues.finishCheck): „Beenden“ zeigt zuerst die offenen Punkte der Checkliste, das letzte Ergebnis der betroffenen Tests und neue Atlas-Befunde in geänderten Zeilen. Der Dialog sperrt nichts: „Trotzdem beenden“ und „Ohne Prüfung beenden“ gibt es immer. Atlas startet dabei keine Tests und keinen Build. Ohne geht „Beenden“ gleich weiter.",
+      "description": "Vor dem Beenden eines Issues prüfen (issues.finishCheck): „Beenden“ zeigt zuerst die offenen Punkte der Checkliste, das letzte Ergebnis der betroffenen Tests und neue Atlas-Befunde in geänderten Zeilen. Der Dialog hält nichts auf: „Ohne Prüfung beenden“ geht, solange etwas läuft, fehlt oder rot ist, „Trotzdem beenden“ nach der Prüfung. Atlas startet dabei keine Tests und keinen Build. Ohne geht „Beenden“ gleich weiter.",
       "x-key": "issues.finishCheck",
       "x-area": "issues",
       "x-page": "Issue-Tracker",
@@ -13558,7 +13561,7 @@
     "IssuesFinishCheckFindings": {
       "type": "boolean",
       "default": true,
-      "description": "Beim Beenden neue Atlas-Befunde in geänderten Zeilen zeigen (issues.finishCheck.findings), verglichen mit dem Abzweig vom Zweig aus issues.branchBase; bei SVN nur mit dem letzten übertragenen Stand. Ein Klick springt zur Stelle.",
+      "description": "Beim Beenden neue Atlas-Befunde in geänderten Zeilen zeigen (issues.finishCheck.findings), verglichen mit dem Abzweig vom Zweig aus issues.branchBase; bei SVN nur mit dem letzten übertragenen Stand. Doppelklick oder Enter springt zur Stelle.",
       "x-key": "issues.finishCheck.findings",
       "x-parent": "issues.finishCheck",
       "x-area": "issues",
@@ -13856,6 +13859,43 @@
       "x-area": "issues",
       "x-page": "Issue-Tracker",
       "x-issue": "#1269"
+    },
+    "IssuesPreviewFields": {
+      "type": "boolean",
+      "default": true,
+      "description": "Feldleiste in der Issue-Vorschau: alle Felder des Issues in der Reihenfolge des Projekts (YouTrack: eigene Felder, Boards und Projekt; GitHub: Zuständige, Labels und Meilenstein), jeder Wert per Klick änderbar. Die Änderung geht sofort an den Tracker, danach lädt Atlas das Issue neu; eine Ablehnung steht unter dem Feld. Ohne Token oder Verbindung nur lesend. Aus: keine Leiste, die Felder werden nicht abgefragt.",
+      "x-key": "issues.preview.fields",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Feldleiste in der Issue-Vorschau",
+      "x-captionEn": "Field bar in the issue preview",
+      "x-issue": "#2434"
+    },
+    "IssuesPreviewHiddenFields": {
+      "type": "string",
+      "default": "",
+      "description": "Felder, die in der Feldleiste der Issue-Vorschau fehlen, mit Komma getrennt (z. B. „Geschätzter Aufwand, Subsystem“): Namen, wie sie in der Leiste stehen, ohne Groß-/Kleinschreibung verglichen. Leer = alle Felder zeigen.",
+      "x-key": "issues.preview.hiddenFields",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-parent": "issues.preview.fields",
+      "x-control": "Textfeld",
+      "x-caption": "Ausgeblendete Felder",
+      "x-captionEn": "Hidden fields",
+      "x-issue": "#2434"
+    },
+    "IssuesPreviewHistory": {
+      "type": "boolean",
+      "default": true,
+      "description": "Reiter „Verlauf“ in der Issue-Vorschau: wer wann welches Feld geändert hat, dazu Verknüpfungen, Anhänge, Sprints und Kommentare, das Neueste oben, der alte Wert durchgestrichen; Filter „nur Felder“, Älteres mit „Ältere …“. Gelesen erst, wenn der Reiter offen ist; aus: Reiter fehlt, der Verlauf wird nicht abgefragt.",
+      "x-key": "issues.preview.history",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Reiter „Verlauf“ in der Issue-Vorschau",
+      "x-captionEn": "“History” tab in the issue preview",
+      "x-issue": "#2451"
     },
     "IssuesAiSummary": {
       "type": "boolean",

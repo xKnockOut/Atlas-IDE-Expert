@@ -66,6 +66,10 @@ type
     procedure SeveralTargetsAreListed;
     [Test]
     procedure WithoutServerOnlyMoveIsMissing;
+    /// <summary>Ohne laufenden Server hat niemand gesucht: Der Befehl sagt das, statt die Methode für gelöscht zu
+    /// erklären.</summary>
+    [Test]
+    procedure MoveWithoutServerSaysSo;
     /// <summary>Jede Methode nur einmal fragen, eine nach der anderen.</summary>
     [Test]
     procedure AsksEachMethodOnce;
@@ -361,6 +365,33 @@ begin
     end);
   Assert.IsTrue(mDone);
   Assert.AreEqual('An Cursorzeile heften|', Captions(mId));
+end;
+
+procedure TAtlasNoteActionsTests.MoveWithoutServerSaysSo;
+const
+  cNotSearched = 'Der Atlas-Server läuft nicht, nach umgezogenen Methoden wurde nicht gesucht.';
+var
+  mStopped: TAtlasMarksBase;
+begin
+  AddNote;
+  FBook.OrphanFile(cFile);
+  TAtlasIdeNoteActions.Start(Base(False), FIde, Hooks);
+  TAtlasIdeNoteActions.MoveOrphan;
+  Assert.AreEqual(cNotSearched, FMessage, 'ohne Dienst');
+  FMessage := '';
+  mStopped := Base(True);
+  mStopped.FindMethod :=
+    function(const AMethod: string; const ADone: TProc<TArray<string>>): Boolean
+    begin
+      Result := False;
+    end;
+  TAtlasIdeNoteActions.Start(mStopped, FIde, Hooks);
+  TAtlasIdeNoteActions.MoveOrphan;
+  Assert.AreEqual(cNotSearched, FMessage, 'Sitzung läuft nicht');
+  TAtlasIdeNoteActions.Start(Base(True), FIde, Hooks);
+  TAtlasIdeNoteActions.MoveOrphan;
+  FAnswer(nil);
+  Assert.AreEqual('Keine verwaiste Notiz in Demo.dproj, deren Methode in einer anderen Unit steht.', FMessage);
 end;
 
 procedure TAtlasNoteActionsTests.AsksEachMethodOnce;

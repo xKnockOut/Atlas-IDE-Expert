@@ -11,7 +11,10 @@
 ///   sowie „TKlasse.Methode“ und „TKlasse“ über den Symbolindex.
 /// - Symbole zählen nur, wenn der Index sie eindeutig einer Unit zuordnet;
 ///   RTL-Klassen und Beispiele stehen nicht im Index und bleiben stumm. Ist die
-///   Methode unbekannt, die Klasse aber bekannt, zählt die Klasse.
+///   Methode unbekannt, die Klasse aber bekannt, zählt die Klasse. Davor darf die
+///   Unit stehen („Shop.Kasse.TKasse.Buchen“, so nennt sie eine Zugriffsverletzung).
+///   Die Nennung trägt den Namen so, wie ihn eine Kopfzeile ergibt
+///   (Atlas.IDE.Tracker.Issues.MentionHeads): von „TOuter.TInner.Run“ „TInner.Run“.
 /// - Feste Filter: Textbaustein-Units („*.Strings“) nennt fast jedes Issue aus
 ///   der Vorlage, ohne sie ändern zu wollen; Codeblöcke unter einer Überschrift
 ///   mit dem Wort aus cMockupHeading zeigen Entwürfe mit erfundenen Dateien und
@@ -35,6 +38,8 @@ type
   TAtlasMentionSymbol = record
     UnitName: string;
     Symbol: string;
+    /// <summary>ClassName oder Method.</summary>
+    Kind: TAtlasMentionKind;
     Ambiguous: Boolean;
   end;
 
@@ -51,8 +56,12 @@ type
     destructor Destroy; override;
     /// <summary>Unit AUnitName mit ihrer Datei AFileName ('' = unbekannt) in den Index aufnehmen.</summary>
     procedure AddUnit(const AUnitName, AFileName: string);
-    /// <summary>ASymbol („TKlasse“ oder „TKlasse.Methode“) der Unit AUnitName aufnehmen.</summary>
-    procedure AddSymbol(const AUnitName, ASymbol: string);
+    /// <summary>Nur die Datei AFileName der Unit AUnitName merken; ihr Name zählt damit noch nicht als Nennung.
+    /// </summary>
+    procedure AddFile(const AUnitName, AFileName: string);
+    /// <summary>ASymbol („TKlasse“, „TKlasse.Methode“ oder verschachtelt) der Unit AUnitName aufnehmen; AKind:
+    /// ClassName oder Method.</summary>
+    procedure AddSymbol(const AUnitName, ASymbol: string; AKind: TAtlasMentionKind);
     /// <summary>Unit mit dem Namen AName (ohne „.pas“).</summary>
     function FindUnit(const AName: string; out AUnitName: string): Boolean;
     /// <summary>Datei der Unit AUnitName; '' unbekannt.</summary>
@@ -69,8 +78,8 @@ type
     /// <summary>Auszug von AIssue: Kennung, Titel und als Beschreibung nur die Namen darin, je Zeile einer. Find
     /// liefert für ihn dasselbe wie für das ganze Issue; nur er kommt auf die Platte.</summary>
     class function Extract(const AIssue: TAtlasIssueText): TAtlasIssueText; static;
-    /// <summary>Namen in AIssues, die ein Index für Find kennen muss (Units, Klassen, „TKlasse.Methode“), jeder
-    /// einmal.</summary>
+    /// <summary>Namen in AIssues, die ein Index für Find kennen muss (Units, Klassen, „TKlasse.Methode“, auch
+    /// verschachtelt), jeder einmal.</summary>
     class function Candidates(const AIssues: TArray<TAtlasIssueText>): TArray<string>; static;
     /// <summary>Alle Nennungen in AIssues.</summary>
     class function FindAll(AIndex: TAtlasMentionIndex; const AIssues: TArray<TAtlasIssueText>):
@@ -89,7 +98,8 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Defaults,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.IDE.Tracker.Issues.MentionHeads;
 
 const
   cPasExtension = '.pas';
@@ -158,7 +168,11 @@ type
     procedure Add(AKind: TAtlasMentionKind; const AUnitName, ASymbol: string; const AToken: TMentionToken);
     /// <summary>Datei: Unit, Zeile oder Permalink.</summary>
     procedure TakeFile(const AToken: TMentionToken);
-    /// <summary>„TKlasse.Methode“ oder „TKlasse“.</summary>
+    /// <summary>Längstes bekanntes Symbol, mit dem AName beginnt.</summary>
+    function FindPrefix(const AName: string; out AEntry: TAtlasMentionSymbol): Boolean;
+    /// <summary>Längstes bekanntes Symbol in AName, mit oder ohne seine Unit davor.</summary>
+    function FindSymbol(const AName: string; out AEntry: TAtlasMentionSymbol): Boolean;
+    /// <summary>„TKlasse.Methode“ oder „TKlasse“, auch verschachtelt.</summary>
     procedure TakeSymbol(const AName: string);
   strict protected
     /// <inheritdoc/>
@@ -181,6 +195,8 @@ type
     FSeen: TDictionary<string, Boolean>;
     /// <summary>Nimmt AText auf, wenn er neu ist.</summary>
     procedure Add(const AText: string);
+    /// <summary>Nimmt AName und alle seine Anfänge bis zu einem Punkt auf, die längsten zuerst.</summary>
+    procedure AddPrefixes(const AName: string);
   strict protected
     /// <inheritdoc/>
     procedure Take(const AToken: TMentionToken); override;
@@ -302,6 +318,12 @@ begin
     and CharInSet(AName[2], ['A'..'Z', '_']);
 end;
 
+/// <summary>AName (mit Punkt) ohne seinen letzten Teil.</summary>
+function WithoutLastPart(const AName: string): string;
+begin
+  Result := AName.Substring(0, AName.LastIndexOf('.'));
+end;
+
 /// <summary>Unit mit Textbausteinen, die fast jedes Issue aus der Vorlage nennt?</summary>
 function IsTemplateUnit(const AUnitName: string): Boolean;
 begin
@@ -329,6 +351,11 @@ end;
 procedure TAtlasMentionIndex.AddUnit(const AUnitName, AFileName: string);
 begin
   FUnits.AddOrSetValue(AnsiLowerCase(AUnitName), AUnitName);
+  AddFile(AUnitName, AFileName);
+end;
+
+procedure TAtlasMentionIndex.AddFile(const AUnitName, AFileName: string);
+begin
   FFiles.AddOrSetValue(AnsiLowerCase(AUnitName), AFileName);
 end;
 
@@ -340,7 +367,7 @@ begin
   end;
 end;
 
-procedure TAtlasMentionIndex.AddSymbol(const AUnitName, ASymbol: string);
+procedure TAtlasMentionIndex.AddSymbol(const AUnitName, ASymbol: string; AKind: TAtlasMentionKind);
 var
   mKey: string;
   mEntry: TAtlasMentionSymbol;
@@ -354,6 +381,7 @@ begin
   begin
     mEntry.UnitName := AUnitName;
     mEntry.Symbol := ASymbol;
+    mEntry.Kind := AKind;
     mEntry.Ambiguous := False;
   end;
   FSymbols.AddOrSetValue(mKey, mEntry);
@@ -574,20 +602,51 @@ begin
   Add(mKind, mUnitName, '', AToken);
 end;
 
+function TMentionScanner.FindPrefix(const AName: string; out AEntry: TAtlasMentionSymbol): Boolean;
+var
+  mName: string;
+begin
+  mName := AName;
+  Result := FIndex.FindSymbol(mName, AEntry);
+  while not Result and (Pos('.', mName) > 0) do
+  begin
+    mName := WithoutLastPart(mName);
+    Result := FIndex.FindSymbol(mName, AEntry);
+  end;
+end;
+
+function TMentionScanner.FindSymbol(const AName: string; out AEntry: TAtlasMentionSymbol): Boolean;
+var
+  mRest: string;
+  mDot: Integer;
+begin
+  Result := FindPrefix(AName, AEntry);
+  mDot := Pos('.', AName);
+  while not Result and (mDot > 0) do
+  begin
+    mRest := AName.Substring(mDot);
+    // Nur hinter der eigenen Unit: „Anderes.TKasse“ meint eine andere Klasse.
+    Result := LooksLikeType(mRest) and FindPrefix(mRest, AEntry) and
+      SameText(AEntry.UnitName, Copy(AName, 1, mDot - 1));
+    mDot := PosEx('.', AName, mDot + 1);
+  end;
+end;
+
 procedure TMentionScanner.TakeSymbol(const AName: string);
 var
-  mParts: TArray<string>;
   mEntry: TAtlasMentionSymbol;
+  mSymbol: string;
 begin
-  mParts := AName.Split(['.']);
-  if (Length(mParts) >= 2) and FIndex.FindSymbol(mParts[0] + '.' + mParts[1], mEntry) then
+  if not FindSymbol(AName, mEntry) then
   begin
-    Add(TAtlasMentionKind.Method, mEntry.UnitName, mEntry.Symbol, Default(TMentionToken));
-  end
-  else if FIndex.FindSymbol(mParts[0], mEntry) then
-  begin
-    Add(TAtlasMentionKind.ClassName, mEntry.UnitName, mEntry.Symbol, Default(TMentionToken));
+    Exit;
   end;
+  mSymbol := mEntry.Symbol.Substring(mEntry.Symbol.LastIndexOf('.') + 1);
+  if mEntry.Kind = TAtlasMentionKind.Method then
+  begin
+    mSymbol := TAtlasMentionHeads.MemberOf(mEntry.Symbol);
+  end;
+  Add(mEntry.Kind, mEntry.UnitName, mSymbol, Default(TMentionToken));
 end;
 
 { TMentionCollector }
@@ -615,9 +674,23 @@ begin
   end;
 end;
 
+procedure TMentionCollector.AddPrefixes(const AName: string);
+var
+  mName: string;
+begin
+  mName := AName;
+  Add(mName);
+  while Pos('.', mName) > 0 do
+  begin
+    mName := WithoutLastPart(mName);
+    Add(mName);
+  end;
+end;
+
 procedure TMentionCollector.Take(const AToken: TMentionToken);
 var
-  mParts: TArray<string>;
+  mRest: string;
+  mDot: Integer;
 begin
   if FWithLines then
   begin
@@ -625,11 +698,24 @@ begin
     Exit;
   end;
   Add(AToken.Name);
-  mParts := AToken.Name.Split(['.']);
-  if not AToken.IsFile and (Length(mParts) >= 2) and LooksLikeType(mParts[0]) then
+  if AToken.IsFile then
   begin
-    Add(mParts[0] + '.' + mParts[1]);
-    Add(mParts[0]);
+    Exit;
+  end;
+  if LooksLikeType(AToken.Name) then
+  begin
+    AddPrefixes(AToken.Name);
+  end;
+  // Vor der Klasse kann ihre Unit stehen, auch eine wie „ERP.Kasse“; welcher Teil die Klasse ist, weiß erst der Index.
+  mDot := Pos('.', AToken.Name);
+  while mDot > 0 do
+  begin
+    mRest := AToken.Name.Substring(mDot);
+    if LooksLikeType(mRest) then
+    begin
+      AddPrefixes(mRest);
+    end;
+    mDot := PosEx('.', AToken.Name, mDot + 1);
   end;
 end;
 
