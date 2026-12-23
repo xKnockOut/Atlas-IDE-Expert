@@ -74,9 +74,12 @@ type
     /// <summary>Eine Datei über cMaxTextBytes zählt als Ganzes.</summary>
     [Test]
     procedure LargeFileIsWhole;
-    /// <summary>Reicht die Zeit nicht, nennt die Meldung das Limit und wie weit es kam.</summary>
+    /// <summary>Beim Lesen hört der Aufrufer von jeder Datei, ausgewählte und übrige Teile zusammengezählt.</summary>
     [Test]
-    procedure TimeLimitNamesReason;
+    procedure ReadingReportsEveryFile;
+    /// <summary>Eine Ausnahme des Aufrufers beendet das Lesen vor der nächsten Datei.</summary>
+    [Test]
+    procedure ReadingStopsBetweenFiles;
     /// <summary>Unter SVN stehen Ordner nicht als eigene Datei da, ihre Dateien schon.</summary>
     [Test]
     procedure SvnFoldersAreLeftOut;
@@ -98,6 +101,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
+  Atlas.Common.CommitMessage.Progress,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.VersionControl.Repository.CommitSplit,
@@ -576,26 +580,55 @@ begin
   Assert.AreEqual(-1, FileIn(mState, 'um', 0));
 end;
 
-procedure TCommitSplitSourceTests.TimeLimitNamesReason;
+procedure TCommitSplitSourceTests.ReadingReportsEveryFile;
 var
-  mMessage: string;
+  mHeard: string;
 begin
   if not CommitFiles then
   begin
     Exit;
   end;
+  mHeard := '';
   WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
-  mMessage := '';
-  try
-    // git status allein dauert schon länger.
-    TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 1);
-  except
-    on E: EVcsChanges do
+  Git(['add', 'Kasse.pas']);
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS').Replace('drei', 'DREI'));
+  WriteFile('Neu.pas', cUnit);
+  TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder,
+    procedure(AStage: TCommitStage; ADone, ATotal: Integer)
     begin
-      mMessage := E.Message;
-    end;
+      Assert.AreEqual(Ord(TCommitStage.Reading), Ord(AStage));
+      mHeard := mHeard + Format('%d/%d ', [ADone, ATotal]);
+    end);
+  // Kasse.pas einmal aus dem Index, einmal von der Platte, dazu Neu.pas.
+  Assert.AreEqual('0/3 1/3 2/3 ', mHeard);
+end;
+
+procedure TCommitSplitSourceTests.ReadingStopsBetweenFiles;
+var
+  mSteps: Integer;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
   end;
-  Assert.Contains(mMessage, 'requestTimeoutMs');
+  mSteps := 0;
+  WriteFile('Neu.pas', cUnit);
+  WriteFile('Neu2.pas', cUnit);
+  WriteFile('Neu3.pas', cUnit);
+  Assert.WillRaise(
+    procedure
+    begin
+      TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder,
+        procedure(AStage: TCommitStage; ADone, ATotal: Integer)
+        begin
+          Inc(mSteps);
+          if ADone = 1 then
+          begin
+            raise EAbort.Create('genug');
+          end;
+        end);
+    end, EAbort);
+  Assert.AreEqual(2, mSteps);
 end;
 
 procedure TCommitSplitSourceTests.SvnConflictIsRejected;

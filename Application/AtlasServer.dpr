@@ -666,6 +666,7 @@ uses
   Core.BreakingChange in 'Source\Core\Core.BreakingChange.pas',
   Core.CommitSplit in 'Source\Core\Core.CommitSplit.pas',
   Core.CommitSplit.Needs in 'Source\Core\Core.CommitSplit.Needs.pas',
+  Core.CommitJobs in 'Source\Core\Core.CommitJobs.pas',
   Core.CommitSplit.Protocol in 'Source\Core\Core.CommitSplit.Protocol.pas',
   Core.CommitSplit.Source in 'Source\Core\Core.CommitSplit.Source.pas',
   Core.MergeRisks in 'Source\Core\Core.MergeRisks.pas',

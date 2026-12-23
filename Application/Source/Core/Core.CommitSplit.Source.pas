@@ -16,6 +16,7 @@ unit Core.CommitSplit.Source;
 interface
 
 uses
+  Atlas.Common.CommitMessage.Progress,
   Atlas.VersionControl.Repository.Contract,
   Core.CommitSplit,
   Core.VersionControlChanges;
@@ -43,9 +44,9 @@ type
     cMaxTextBytes = 5 * 1024 * 1024;
   public
     /// <summary>Änderungen der Arbeitskopie zu AChanges (vor Load). EVcsChanges, wenn git bzw. svn scheitert, eine
-    /// Datei einen ungelösten Konflikt hat oder sich nicht lesen lässt oder das Lesen länger dauert als ALimitMs (0:
-    /// ohne Grenze).</summary>
-    class function Load(AChanges: TVcsChanges; ALimitMs: Integer = 0): TCommitSplitState; static;
+    /// Datei einen ungelösten Konflikt hat oder sich nicht lesen lässt. AStep (nil erlaubt) hört, wie viele Dateien
+    /// gelesen sind; seine Ausnahme bricht ab.</summary>
+    class function Load(AChanges: TVcsChanges; const AStep: TCommitStep = nil): TCommitSplitState; static;
   end;
 
 implementation
@@ -56,7 +57,6 @@ uses
   System.IOUtils,
   System.Hash,
   System.Math,
-  System.Diagnostics,
   System.Generics.Collections,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.History.ChangedFiles,
@@ -72,7 +72,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Texte der Meldungen.</summary>
-  TCommitSplitSourceText = (Conflict, StatusFailed, Unreadable, TooSlow, ContentsFailed);
+  TCommitSplitSourceText = (Conflict, StatusFailed, Unreadable, ContentsFailed);
 {$SCOPEDENUMS OFF}
 
 const
@@ -82,25 +82,12 @@ const
     (De: 'git status ist fehlgeschlagen'; En: 'git status failed'),
     (De: '%s lässt sich nicht lesen, vielleicht hält ein anderes Programm die Datei offen';
      En: '%s cannot be read, another program may be keeping it open'),
-    (De: 'Das Zeitlimit des Servers (requestTimeoutMs) reichte nur für %d von %d geänderten Dateien';
-     En: 'The time limit of the server (requestTimeoutMs) was enough for only %d of %d changed files'),
     (De: 'git konnte den Stand der geänderten Dateien nicht lesen (%s)';
      En: 'git could not read the content of the changed files (%s)'));
   /// <summary>Verglichener Stand von SVN ohne eigene Basis; Git liest HEAD.</summary>
   cHeadRef = 'HEAD';
 
 type
-  /// <summary>Zeitgrenze für das Lesen der Dateien.</summary>
-  TLoadLimit = record
-    /// <summary>Läuft seit Beginn des Ladens.</summary>
-    Watch: TStopwatch;
-    /// <summary>Erlaubte Dauer; 0: ohne Grenze.</summary>
-    LimitMs: Integer;
-    /// <summary>EVcsChanges, wenn die Grenze überschritten ist und erst ADone von ATotal Dateien gelesen sind.
-    /// </summary>
-    procedure Check(ADone, ATotal: Integer);
-  end;
-
   /// <summary>Beide Stände einer Datei als Text.</summary>
   TSplitTexts = record
     /// <summary>Pfade; Zeilen setzt FileOf.</summary>
@@ -123,16 +110,6 @@ type
     /// Ganzes.</summary>
     Whole: Boolean;
   end;
-
-{ TLoadLimit }
-
-procedure TLoadLimit.Check(ADone, ATotal: Integer);
-begin
-  if (LimitMs > 0) and (Watch.ElapsedMilliseconds > LimitMs) then
-  begin
-    raise EVcsChanges.Create(cTexts[TCommitSplitSourceText.TooSlow].Fmt([ADone, ATotal]));
-  end;
-end;
 
 /// <summary>Endet eine Zeile von AText nur mit CR? Beim Anlegen der Commits zählen Zeilen bis zum LF.</summary>
 function HasLoneCr(const AText: string): Boolean;
@@ -290,9 +267,9 @@ begin
   end;
 end;
 
-/// <summary>Schon ausgewählte Teile der Änderungen AChanges: HEAD gegen Index. ATotal: Zahl aller Änderungen.</summary>
-function StagedTexts(const AVcs: IAtlasVersionControl; const AChanges: TArray<TAtlasVcsChange>; ALimit: TLoadLimit;
-  ATotal: Integer): TArray<TSplitTexts>;
+/// <summary>Schon ausgewählte Teile der Änderungen AChanges: HEAD gegen Index.</summary>
+function StagedTexts(const AVcs: IAtlasVersionControl; const AChanges: TArray<TAtlasVcsChange>;
+  const AStep: TCommitStep): TArray<TSplitTexts>;
 var
   mAsks: TArray<TAtlasVcsContentAsk>;
   mContents: TArray<TAtlasVcsContent>;
@@ -303,7 +280,7 @@ begin
   mFrom := 0;
   while mFrom < Length(AChanges) do
   begin
-    ALimit.Check(mFrom, ATotal);
+    TCommitProgress.Report(AStep, TCommitStage.Reading, mFrom, Length(AChanges));
     mCount := Min(TAtlasVcsContentReader.BatchSize(AVcs), Length(AChanges) - mFrom);
     // Je Datei erst HEAD, dann Index.
     SetLength(mAsks, 2 * mCount);
@@ -442,10 +419,9 @@ begin
   end;
 end;
 
-/// <summary>Übrige Teile der Änderungen AChanges (OpenChanges): Index gegen Platte. ATotal: Zahl aller Änderungen.
-/// </summary>
+/// <summary>Übrige Teile der Änderungen AChanges (OpenChanges): Index gegen Platte.</summary>
 function UnstagedTexts(const AVcs: IAtlasVersionControl; const AChanges: TArray<TAtlasVcsChange>;
-  ALimit: TLoadLimit; ATotal: Integer): TArray<TSplitTexts>;
+  const AStep: TCommitStep): TArray<TSplitTexts>;
 var
   mFrom, mCount, mIndex: Integer;
 begin
@@ -457,7 +433,7 @@ begin
     mCount := Min(TAtlasVcsContentReader.BatchSize(AVcs), Length(AChanges) - mFrom);
     for mIndex := mFrom to mFrom + mCount - 1 do
     begin
-      ALimit.Check(mIndex, ATotal);
+      TCommitProgress.Report(AStep, TCommitStage.Reading, mIndex, Length(AChanges));
       Result[mIndex] := DiskPart(AChanges[mIndex]);
     end;
     ReadIndex(AVcs, Result, mFrom, mCount);
@@ -481,10 +457,11 @@ begin
 end;
 
 /// <summary>Änderungen von Git; AStaged zählt die Dateien im Index am Anfang.</summary>
-function GitTexts(const AVcs: IAtlasVersionControl; const AStaging: IAtlasVcsStaging; ALimit: TLoadLimit;
+function GitTexts(const AVcs: IAtlasVersionControl; const AStaging: IAtlasVcsStaging; const AStep: TCommitStep;
   out AStaged: Integer): TArray<TSplitTexts>;
 var
-  mChanges, mFiles, mStaged: TArray<TAtlasVcsChange>;
+  mChanges, mFiles, mStaged, mOpen: TArray<TAtlasVcsChange>;
+  mTotal: Integer;
   mChange: TAtlasVcsChange;
 begin
   mFiles := nil;
@@ -507,9 +484,11 @@ begin
       mStaged := mStaged + [mChange];
     end;
   end;
-  Result := StagedTexts(AVcs, mStaged, ALimit, Length(mFiles));
+  mOpen := OpenChanges(AStaging, mFiles);
+  mTotal := Length(mStaged) + Length(mOpen);
+  Result := StagedTexts(AVcs, mStaged, TCommitProgress.Part(AStep, 0, mTotal));
   AStaged := Length(Result);
-  Result := Result + UnstagedTexts(AVcs, OpenChanges(AStaging, mFiles), ALimit, Length(mFiles));
+  Result := Result + UnstagedTexts(AVcs, mOpen, TCommitProgress.Part(AStep, AStaged, mTotal));
 end;
 
 /// <summary>Einträge AItems von svn status ohne Ordner: solche auf der Platte und gelöschte oder verschobene, unter
@@ -545,7 +524,7 @@ begin
 end;
 
 /// <summary>Änderungen von SVN: BASE gegen Platte; EVcsChanges bei einem Konflikt.</summary>
-function SvnTexts(AChanges: TVcsChanges; ALimit: TLoadLimit): TArray<TSplitTexts>;
+function SvnTexts(AChanges: TVcsChanges; const AStep: TCommitStep): TArray<TSplitTexts>;
 var
   mChanges: TArray<TAtlasVcsChange>;
   mItems: TArray<TChangedFile>;
@@ -562,7 +541,7 @@ begin
   mItems := WithoutFolders(AChanges.Items);
   for mItem in mItems do
   begin
-    ALimit.Check(Length(Result), Length(mItems));
+    TCommitProgress.Report(AStep, TCommitStage.Reading, Length(Result), Length(mItems));
     mTexts := Default(TSplitTexts);
     mTexts.Entry.Path := mItem.Path;
     if mItem.Kind = TChangedFileKind.Moved then
@@ -649,26 +628,23 @@ end;
 
 { TCommitSplitSource }
 
-class function TCommitSplitSource.Load(AChanges: TVcsChanges; ALimitMs: Integer): TCommitSplitState;
+class function TCommitSplitSource.Load(AChanges: TVcsChanges; const AStep: TCommitStep): TCommitSplitState;
 var
-  mLimit: TLoadLimit;
   mStaging: IAtlasVcsStaging;
   mTexts: TArray<TSplitTexts>;
   mStaged: Integer;
 begin
   Result := Default(TCommitSplitState);
   mStaged := 0;
-  mLimit.Watch := TStopwatch.StartNew;
-  mLimit.LimitMs := ALimitMs;
   if Supports(AChanges.Vcs, IAtlasVcsStaging, mStaging) then
   begin
     // Vor dem Lesen: Kommt währenddessen etwas dazu, fällt es beim Anlegen auf.
     mStaging.StagedStamp(Result.StagedStamp);
-    mTexts := GitTexts(AChanges.Vcs, mStaging, mLimit, mStaged);
+    mTexts := GitTexts(AChanges.Vcs, mStaging, AStep, mStaged);
   end
   else
   begin
-    mTexts := SvnTexts(AChanges, mLimit);
+    mTexts := SvnTexts(AChanges, AStep);
   end;
   Result.Kind := AChanges.Vcs.Kind;
   Result.Root := AChanges.Vcs.WorkingCopy.Root;

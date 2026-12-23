@@ -13,6 +13,7 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.CommitMessage.Progress,
   Atlas.Common.CommitMessage.Symbols,
   Atlas.Common.Logging.Contract,
   Core.CommitSplit.Source,
@@ -36,22 +37,22 @@ type
   public
     /// <summary>Geänderte, neue, umbenannte und gelöschte Dateien aus AChanges (nach Load), die für die Nachricht
     /// zählen, mit dem Text auf der Platte und dem Stand davor; unlesbare Dateien fehlen, ALogger (nil erlaubt) nennt
-    /// sie.</summary>
-    class function Files(AChanges: TVcsChanges; const ALogger: ILogger): TArray<TCommitFile>; static;
+    /// sie. AStep (nil erlaubt) hört, wie viele gelesen sind.</summary>
+    class function Files(AChanges: TVcsChanges; const ALogger: ILogger;
+      const AStep: TCommitStep = nil): TArray<TCommitFile>; static;
     /// <summary>Nachricht mit dem Titel ATitle zu allen nicht übertragenen Änderungen der Arbeitskopie zu
     /// AWorkingDir; EVcsChanges ohne Arbeitskopie. ALogger nennt Dateien, die sich nicht lesen ließen.</summary>
     class function Suggest(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
       const AWorkingDir, ATitle: string; const ALogger: ILogger = nil): string; overload; static;
     /// <summary>Wie oben; AFiles nennt die Dateien, aus denen die Nachricht entstand, umbenannte auch mit dem alten
-    /// Namen.</summary>
+    /// Namen. AStep (nil erlaubt) hört, wie weit es ist; seine Ausnahme bricht ab.</summary>
     class function Suggest(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
-      const AWorkingDir, ATitle: string; out AFiles: TArray<string>; const ALogger: ILogger = nil): string; overload;
-      static;
+      const AWorkingDir, ATitle: string; out AFiles: TArray<string>; const ALogger: ILogger = nil;
+      const AStep: TCommitStep = nil): string; overload; static;
     /// <summary>Nicht übertragene Änderungen der Arbeitskopie zu AWorkingDir für die Aufteilung in Commits (#2589).
-    /// EVcsChanges ohne Arbeitskopie, bei ungelösten Konflikten oder wenn das Lesen länger dauert als ALimitMs (0: ohne
-    /// Grenze).</summary>
+    /// EVcsChanges ohne Arbeitskopie und bei ungelösten Konflikten. AStep wie bei Suggest.</summary>
     class function LoadSplit(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
-      const AWorkingDir: string; ALimitMs: Integer = 0): TCommitSplitState; static;
+      const AWorkingDir: string; const AStep: TCommitStep = nil): TCommitSplitState; static;
     /// <summary>Vorschlag, die nicht übertragenen Änderungen der Arbeitskopie zu AWorkingDir in Commits
     /// aufzuteilen (#2589), als Text von TCommitSplit; übernommen wird nichts. EVcsChanges ohne Arbeitskopie.
     /// </summary>
@@ -77,7 +78,8 @@ end;
 
 /// <summary>Stände der Dateien AItems vor der Änderung, bei umbenannten unter dem alten Namen; nicht vorhanden bei
 /// neuen, nur verschobenen und nicht lesbaren.</summary>
-function OldTextsOf(AChanges: TVcsChanges; const AItems: TArray<TChangedFile>): TArray<TVcsBaseText>;
+function OldTextsOf(AChanges: TVcsChanges; const AItems: TArray<TChangedFile>;
+  const AStep: TCommitStep): TArray<TVcsBaseText>;
 var
   mPaths: TArray<string>;
   mPlaces: TArray<Integer>;
@@ -102,7 +104,7 @@ begin
       end;
     end;
   end;
-  mTexts := AChanges.BaseTexts(mPaths);
+  mTexts := AChanges.BaseTexts(mPaths, AStep);
   Result := nil;
   SetLength(Result, Length(AItems));
   for mIndex := 0 to High(mPlaces) do
@@ -190,7 +192,8 @@ begin
   end;
 end;
 
-class function TCoreCommitMessage.Files(AChanges: TVcsChanges; const ALogger: ILogger): TArray<TCommitFile>;
+class function TCoreCommitMessage.Files(AChanges: TVcsChanges; const ALogger: ILogger;
+  const AStep: TCommitStep): TArray<TCommitFile>;
 var
   mItem: TChangedFile;
   mItems: TArray<TChangedFile>;
@@ -207,7 +210,7 @@ begin
       mItems := mItems + [mItem];
     end;
   end;
-  mOld := OldTextsOf(AChanges, mItems);
+  mOld := OldTextsOf(AChanges, mItems, AStep);
   Result := nil;
   for mIndex := 0 to High(mItems) do
   begin
@@ -232,29 +235,30 @@ begin
 end;
 
 class function TCoreCommitMessage.Suggest(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
-  const AWorkingDir, ATitle: string; out AFiles: TArray<string>; const ALogger: ILogger): string;
+  const AWorkingDir, ATitle: string; out AFiles: TArray<string>; const ALogger: ILogger;
+  const AStep: TCommitStep): string;
 var
   mChanges: TVcsChanges;
   mFiles: TArray<TCommitFile>;
 begin
   mChanges := Loaded(AAccess, ASettings, AWorkingDir);
   try
-    mFiles := Files(mChanges, ALogger);
+    mFiles := Files(mChanges, ALogger, AStep);
   finally
     mChanges.Free;
   end;
   AFiles := NamesOf(mFiles);
-  Result := TCommitMessage.Build(ATitle, mFiles);
+  Result := TCommitMessage.Build(ATitle, mFiles, AStep);
 end;
 
 class function TCoreCommitMessage.LoadSplit(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
-  const AWorkingDir: string; ALimitMs: Integer): TCommitSplitState;
+  const AWorkingDir: string; const AStep: TCommitStep): TCommitSplitState;
 var
   mChanges: TVcsChanges;
 begin
   mChanges := Detected(AAccess, ASettings, AWorkingDir);
   try
-    Result := TCommitSplitSource.Load(mChanges, ALimitMs);
+    Result := TCommitSplitSource.Load(mChanges, AStep);
   finally
     mChanges.Free;
   end;

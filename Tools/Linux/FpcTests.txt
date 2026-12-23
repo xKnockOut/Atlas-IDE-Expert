@@ -1132,6 +1132,7 @@ Atlas.Common.History.ComparedParts.Tests
 Atlas.Common.History.PartMatching.Tests
 Atlas.Common.History.StructuredDiff.Tests
 Atlas.Common.History.StructuredChanges.Tests
+Atlas.Common.CommitMessage.Progress.Tests
 Atlas.Common.CommitMessage.Symbols.Tests
 Atlas.Common.CommitMessage.Text.Tests
 Atlas.Common.History.CoChange.Tests
@@ -1463,6 +1464,7 @@ Core.TemporaryWorktree.Regressions.Tests
 Core.BreakingChange.WorkingCopy.Tests
 Core.BreakingChange.Search.Tests
 Core.CommitSplit.Needs.Tests
+Core.CommitJobs.Tests
 Core.CommitSplit.Protocol.Tests
 Core.CommitSplit.Source.Tests
 Core.CommitSplit.Tests

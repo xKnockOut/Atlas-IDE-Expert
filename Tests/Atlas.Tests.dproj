@@ -581,6 +581,7 @@
         <DCCReference Include="Common\History\Atlas.Common.History.CommitLinks.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredDiff.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredChanges.Tests.pas"/>
+        <DCCReference Include="Common\CommitMessage\Atlas.Common.CommitMessage.Progress.Tests.pas"/>
         <DCCReference Include="Common\CommitMessage\Atlas.Common.CommitMessage.Symbols.Tests.pas"/>
         <DCCReference Include="Common\CommitMessage\Atlas.Common.CommitMessage.Text.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.CoChange.Tests.pas"/>
@@ -6160,6 +6161,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.Needs.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.CommitJobs.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.Protocol.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.Source.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.MergeRisks.pas"/>
@@ -6221,6 +6223,7 @@
         <DCCReference Include="Application\Core\Core.BreakingChange.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Needs.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.CommitJobs.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Protocol.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Source.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.MergeRisks.Tests.pas"/>

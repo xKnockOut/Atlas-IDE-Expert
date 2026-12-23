@@ -41,9 +41,11 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Common.CommitMessage.Progress,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.History.ChangedFiles,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Contents;
 
 type
 {$SCOPEDENUMS ON}
@@ -97,6 +99,9 @@ type
     /// <summary>AFileName unter der Wurzel, die FVcs kennt: git kann RepoRoot anders schreiben als die gefundene
     /// (Verknüpfung, subst). Unverändert außerhalb der Arbeitskopie.</summary>
     function VcsPath(const AFileName: string): string;
+    /// <summary>Inhalte der Dateien AFileNames im verglichenen Stand mit einem Aufruf von Read; EVcsChanges, wenn git
+    /// bzw. svn scheitert.</summary>
+    function ReadBase(const AFileNames: TArray<string>): TArray<TAtlasVcsContent>;
   protected
     FRepoRoot: string;
     FFiles: TArray<string>;
@@ -162,8 +167,9 @@ type
     /// scheitert.</summary>
     function BaseText(const AFileName: string; out AText: string): Boolean; virtual;
     /// <summary>Wie BaseText für viele Dateien, in der Reihenfolge von AFileNames; Git liest sie gebündelt.
-    /// EVcsChanges, wenn git bzw. svn scheitert oder zu lange braucht.</summary>
-    function BaseTexts(const AFileNames: TArray<string>): TArray<TVcsBaseText>;
+    /// AStep (nil erlaubt) hört, wie viele gelesen sind. EVcsChanges, wenn git bzw. svn scheitert oder zu lange
+    /// braucht.</summary>
+    function BaseTexts(const AFileNames: TArray<string>; const AStep: TCommitStep = nil): TArray<TVcsBaseText>;
     /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Wurzel der Arbeitskopie, geschrieben wie beim Aufrufer.</summary>
@@ -237,7 +243,6 @@ uses
   System.IOUtils,
   Atlas.Common.Compiler.LimitedRun,
   Atlas.VersionControl.Repository.Contents,
-  Atlas.VersionControl.Repository.Contract.Contents,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Common.Documents.FileEncoding,
@@ -527,10 +532,9 @@ begin
   end;
 end;
 
-function TVcsChanges.BaseTexts(const AFileNames: TArray<string>): TArray<TVcsBaseText>;
+function TVcsChanges.ReadBase(const AFileNames: TArray<string>): TArray<TAtlasVcsContent>;
 var
   mAsks: TArray<TAtlasVcsContentAsk>;
-  mContents: TArray<TAtlasVcsContent>;
   mOutcome: TAtlasVcsOutcome;
   mIndex: Integer;
 begin
@@ -540,20 +544,34 @@ begin
   begin
     mAsks[mIndex] := TAtlasVcsContentAsk.InRevision(VcsPath(AFileNames[mIndex]), FBase);
   end;
-  mOutcome := TAtlasVcsContentReader.Read(FVcs, mAsks, MaxInt, mContents);
+  mOutcome := TAtlasVcsContentReader.Read(FVcs, mAsks, MaxInt, Result);
   if mOutcome <> TAtlasVcsOutcome.Ok then
   begin
     raise EVcsChanges.Create(cTexts[TVcsChangesText.BaseUnreadable].Fmt([AtlasVcsOutcomeName(mOutcome)]));
   end;
+end;
+
+function TVcsChanges.BaseTexts(const AFileNames: TArray<string>; const AStep: TCommitStep): TArray<TVcsBaseText>;
+var
+  mContents: TArray<TAtlasVcsContent>;
+  mFrom, mIndex: Integer;
+begin
   Result := nil;
   SetLength(Result, Length(AFileNames));
-  for mIndex := 0 to High(AFileNames) do
+  mFrom := 0;
+  while mFrom < Length(AFileNames) do
   begin
-    Result[mIndex].Found := mContents[mIndex].Found and not mContents[mIndex].TooLarge;
-    if Result[mIndex].Found then
+    TCommitProgress.Report(AStep, TCommitStage.Reading, mFrom, Length(AFileNames));
+    mContents := ReadBase(Copy(AFileNames, mFrom, TAtlasVcsContentReader.BatchSize(FVcs)));
+    for mIndex := 0 to High(mContents) do
     begin
-      Result[mIndex].Text := DecodedText(AFileNames[mIndex], mContents[mIndex].Bytes);
+      Result[mFrom + mIndex].Found := mContents[mIndex].Found and not mContents[mIndex].TooLarge;
+      if Result[mFrom + mIndex].Found then
+      begin
+        Result[mFrom + mIndex].Text := DecodedText(AFileNames[mFrom + mIndex], mContents[mIndex].Bytes);
+      end;
     end;
+    Inc(mFrom, Length(mContents));
   end;
 end;
 

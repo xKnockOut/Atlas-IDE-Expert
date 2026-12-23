@@ -25,6 +25,7 @@ unit Core.CommitSplit;
 interface
 
 uses
+  Atlas.Common.CommitMessage.Progress,
   Core.BreakingChange.Blocks,
   Core.CommitSplit.Needs;
 
@@ -70,13 +71,15 @@ type
   TCommitSplit = class
   public
     /// <summary>Gruppen zu den Blöcken von AInput in der Reihenfolge der Commits; jeder Block steht in genau einer
-    /// Gruppe.</summary>
-    class function Propose(const AInput: TCommitSplitInput): TArray<TCommitSplitGroup>; static;
+    /// Gruppe. AStep (nil erlaubt) hört, für wie viele Dateien die Nachrichten stehen; seine Ausnahme bricht ab.
+    /// </summary>
+    class function Propose(const AInput: TCommitSplitInput;
+      const AStep: TCommitStep = nil): TArray<TCommitSplitGroup>; static;
     /// <summary>Eigene Aufteilung AGroups (Titel und Blöcke) mit Nachrichten und Abhängigkeiten. Unbekannte und
     /// doppelte Blöcke fallen weg. Die Gruppe Staged enthält immer genau die Blöcke im Index und steht vorn; fehlt sie,
-    /// kommt sie dazu.</summary>
-    class function Arrange(const AInput: TCommitSplitInput;
-      const AGroups: TArray<TCommitSplitGroup>): TArray<TCommitSplitGroup>; static;
+    /// kommt sie dazu. AStep wie bei Propose.</summary>
+    class function Arrange(const AInput: TCommitSplitInput; const AGroups: TArray<TCommitSplitGroup>;
+      const AStep: TCommitStep = nil): TArray<TCommitSplitGroup>; static;
     /// <summary>Vorschlag als Text: je Commit Titel, Begründung, Blöcke (Pfad relativ zu ARoot:Zeile im neuen
     /// Stand), Abhängigkeiten und Nachricht; Zeilen durch LF getrennt.</summary>
     class function Text(const AGroups: TArray<TCommitSplitGroup>; const AInput: TCommitSplitInput;
@@ -444,24 +447,38 @@ begin
   end;
 end;
 
-/// <summary>Index der Gruppe außer AExcept mit einem Block in der Unit AUnitName; -1 ohne.</summary>
-function GroupWithUnit(const AFiles: TArray<TBreakingChangeFile>; const ABlocks: TArray<TBreakingChangeBlock>;
-  const AGroups: TArray<TArray<Integer>>; const AUnitName: string; AExcept: Integer): Integer;
+/// <summary>Je Unit (klein geschrieben) die erste der Gruppen AGroups mit einem Block darin; der Aufrufer gibt die
+/// Tabelle frei.</summary>
+function GroupsByUnit(const AFiles: TArray<TBreakingChangeFile>; const ABlocks: TArray<TBreakingChangeBlock>;
+  const AGroups: TArray<TArray<Integer>>): TDictionary<string, Integer>;
 var
-  mGroup: Integer;
-  mBlock: Integer;
+  mGroup, mBlock: Integer;
+  mName: string;
 begin
+  Result := TDictionary<string, Integer>.Create;
   for mGroup := 0 to High(AGroups) do
   begin
     for mBlock in AGroups[mGroup] do
     begin
-      if (mGroup <> AExcept) and SameText(UnitNameOf(AFiles[ABlocks[mBlock].FileIndex].Path), AUnitName) then
+      mName := LowerCase(UnitNameOf(AFiles[ABlocks[mBlock].FileIndex].Path));
+      // Bei .gitignore ist alles Endung; '' heißt bei TestedUnitOf „keine Testunit“ und darf nichts finden.
+      if (mName <> '') and not Result.ContainsKey(mName) then
       begin
-        Exit(mGroup);
+        Result.Add(mName, mGroup);
       end;
     end;
   end;
-  Result := -1;
+end;
+
+/// <summary>Gruppe, in der die Blöcke der Gruppe AGroup jetzt stehen; AMoved nennt je Gruppe die, in die sie kam, -1
+/// ohne.</summary>
+function CurrentPlace(const AMoved: TArray<Integer>; AGroup: Integer): Integer;
+begin
+  Result := AGroup;
+  while AMoved[Result] >= 0 do
+  begin
+    Result := AMoved[Result];
+  end;
 end;
 
 /// <summary>Legt Gruppen nur aus Testunits mit der Gruppe der geprüften Unit zusammen; leere Gruppen entfallen.
@@ -470,24 +487,35 @@ function JoinTests(const AFiles: TArray<TBreakingChangeFile>; const ABlocks: TAr
   const AGroups: TArray<TArray<Integer>>): TArray<TArray<Integer>>;
 var
   mGroups: TArray<TArray<Integer>>;
+  mMoved: TArray<Integer>;
+  mHomes: TDictionary<string, Integer>;
   mGroup: Integer;
   mTarget: Integer;
-  mTested: string;
 begin
   mGroups := Copy(AGroups);
+  SetLength(mMoved, Length(mGroups));
   for mGroup := 0 to High(mGroups) do
   begin
-    mTested := TestedUnitOf(AFiles, ABlocks, mGroups[mGroup]);
-    mTarget := -1;
-    if mTested <> '' then
+    mMoved[mGroup] := -1;
+  end;
+  mHomes := GroupsByUnit(AFiles, ABlocks, mGroups);
+  try
+    for mGroup := 0 to High(mGroups) do
     begin
-      mTarget := GroupWithUnit(AFiles, ABlocks, mGroups, mTested, mGroup);
+      if not mHomes.TryGetValue(LowerCase(TestedUnitOf(AFiles, ABlocks, mGroups[mGroup])), mTarget) then
+      begin
+        Continue;
+      end;
+      mTarget := CurrentPlace(mMoved, mTarget);
+      if mTarget <> mGroup then
+      begin
+        mGroups[mTarget] := mGroups[mTarget] + mGroups[mGroup];
+        mGroups[mGroup] := nil;
+        mMoved[mGroup] := mTarget;
+      end;
     end;
-    if mTarget >= 0 then
-    begin
-      mGroups[mTarget] := mGroups[mTarget] + mGroups[mGroup];
-      mGroups[mGroup] := nil;
-    end;
+  finally
+    mHomes.Free;
   end;
   Result := nil;
   for mGroup := 0 to High(mGroups) do
@@ -675,10 +703,38 @@ begin
   end;
 end;
 
-/// <summary>Setzt Nachricht (Stand nach den Gruppen davor gegen den Stand nach ihr) und Abhängigkeiten jeder Gruppe.
-/// </summary>
-procedure Complete(var AGroups: TArray<TCommitSplitGroup>; const AInput: TCommitSplitInput);
+/// <summary>Zahl der Dateien von AInput je Gruppe aus AGroups, zusammengezählt; eine Datei in zwei Gruppen zählt
+/// doppelt.</summary>
+function TouchedFiles(const AInput: TCommitSplitInput; const AGroups: TArray<TCommitSplitGroup>): Integer;
 var
+  mGroup, mBlock, mFile: Integer;
+  mLast: TArray<Integer>;
+begin
+  Result := 0;
+  mLast := nil;
+  // Je Datei die letzte Gruppe, die sie gezählt hat, ab 1.
+  SetLength(mLast, Length(AInput.Files));
+  for mGroup := 0 to High(AGroups) do
+  begin
+    for mBlock in AGroups[mGroup].Blocks do
+    begin
+      mFile := AInput.Blocks[mBlock].FileIndex;
+      if mLast[mFile] <> mGroup + 1 then
+      begin
+        mLast[mFile] := mGroup + 1;
+        Inc(Result);
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Setzt Nachricht (Stand nach den Gruppen davor gegen den Stand nach ihr) und Abhängigkeiten jeder Gruppe;
+/// AStep hört die Zahl der Dateien, deren Nachricht steht.</summary>
+procedure Complete(var AGroups: TArray<TCommitSplitGroup>; const AInput: TCommitSplitInput;
+  const AStep: TCommitStep);
+var
+  mTotal, mDone: Integer;
+  mFiles: TArray<TCommitFile>;
   mGroup: Integer;
   mBlock: Integer;
   mBefore: TArray<Boolean>;
@@ -686,6 +742,8 @@ var
   mMembers: TArray<TArray<Integer>>;
   mNeeds: TArray<TArray<TCommitSplitNeed>>;
 begin
+  mTotal := TouchedFiles(AInput, AGroups);
+  mDone := 0;
   SetLength(mAfter, Length(AInput.Blocks));
   SetLength(mMembers, Length(AGroups));
   for mGroup := 0 to High(AGroups) do
@@ -695,8 +753,10 @@ begin
     begin
       mAfter[mBlock] := True;
     end;
-    AGroups[mGroup].Message := TCommitMessage.Build(AGroups[mGroup].Title,
-      CommitFiles(AInput.Files, AInput.Blocks, AGroups[mGroup].Blocks, mBefore, mAfter));
+    mFiles := CommitFiles(AInput.Files, AInput.Blocks, AGroups[mGroup].Blocks, mBefore, mAfter);
+    AGroups[mGroup].Message := TCommitMessage.Build(AGroups[mGroup].Title, mFiles,
+      TCommitProgress.Part(AStep, mDone, mTotal));
+    Inc(mDone, Length(mFiles));
     mMembers[mGroup] := AGroups[mGroup].Blocks;
   end;
   mNeeds := TCommitSplitNeeds.Between(AInput.Files, AInput.Blocks, mMembers);
@@ -862,7 +922,8 @@ end;
 
 { TCommitSplit }
 
-class function TCommitSplit.Propose(const AInput: TCommitSplitInput): TArray<TCommitSplitGroup>;
+class function TCommitSplit.Propose(const AInput: TCommitSplitInput;
+  const AStep: TCommitStep): TArray<TCommitSplitGroup>;
 var
   mClasses: TArray<TBlockClass>;
   mChange, mDocs, mWhole, mFormatting: TArray<Integer>;
@@ -900,11 +961,11 @@ begin
       cTexts[TCommitSplitText.FormattingTitle].Text, CountReason(TCommitSplitText.OneFormatting,
       TCommitSplitText.FormattingReason, Length(mFormatting)))];
   end;
-  Complete(Result, AInput);
+  Complete(Result, AInput, AStep);
 end;
 
-class function TCommitSplit.Arrange(const AInput: TCommitSplitInput;
-  const AGroups: TArray<TCommitSplitGroup>): TArray<TCommitSplitGroup>;
+class function TCommitSplit.Arrange(const AInput: TCommitSplitInput; const AGroups: TArray<TCommitSplitGroup>;
+  const AStep: TCommitStep): TArray<TCommitSplitGroup>;
 var
   mTaken: TArray<Boolean>;
   mGroup, mStaged: TCommitSplitGroup;
@@ -930,7 +991,7 @@ begin
   begin
     Insert(mStaged, Result, 0);
   end;
-  Complete(Result, AInput);
+  Complete(Result, AInput, AStep);
 end;
 
 class function TCommitSplit.Text(const AGroups: TArray<TCommitSplitGroup>; const AInput: TCommitSplitInput;

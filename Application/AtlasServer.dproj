@@ -711,6 +711,7 @@
         <DCCReference Include="Source\Core\Core.BreakingChange.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.Needs.pas"/>
+        <DCCReference Include="Source\Core\Core.CommitJobs.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.Protocol.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.Source.pas"/>
         <DCCReference Include="Source\Core\Core.MergeRisks.pas"/>
