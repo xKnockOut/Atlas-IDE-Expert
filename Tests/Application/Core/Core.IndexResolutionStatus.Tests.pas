@@ -27,6 +27,8 @@ type
     /// <summary>Unit AName mit dem uses-Eintrag AUses, der Deklaration ADeclaration und der Routine ARoutine.
     /// </summary>
     procedure AddUsingUnit(const AName, AUses, ADeclaration, ARoutine: string);
+    /// <summary>Gibt der Unit AName im Index den Defines-Schlüssel AKey.</summary>
+    procedure SetDefinesKey(const AName, AKey: string);
     /// <summary>Zählt den jetzigen Index zu Ende; liefert die Zahl der neu gezählten Units.</summary>
     function CountNow: Integer;
     /// <summary>Umfang mit einem Index-Cache im Testordner, den dieser Prozess schreiben darf.</summary>
@@ -64,6 +66,14 @@ type
     /// <summary>Eine Änderung im implementation-Teil zählt nur diese Unit neu.</summary>
     [Test]
     procedure ImplementationChangeCountsOneUnit;
+    /// <summary>Getippter Text steht ohne Defines-Schlüssel im Index (TIndexBuilder.ApplyText): Er zählt nur seine
+    /// Unit neu, auch wenn sie als einzige ihren Schlüssel trug; nach dem Schließen gelten die alten Zahlen.</summary>
+    [Test]
+    procedure TypedTextCountsOneUnit;
+    /// <summary>Ein weiteres Projekt mit anderen Defines zählt nur seine Units; andere Defines einer Unit zählen auch
+    /// die Units neu, die sie sehen.</summary>
+    [Test]
+    procedure OtherDefinesCountOnlyTheirUnits;
     /// <summary>Beim Beenden kommt die Unit, die gerade gezählt wird, nicht in die Datei: Dem Parser können seine
     /// Anbieter schon fehlen. Danach startet keine Zählung mehr.</summary>
     [Test]
@@ -145,6 +155,15 @@ begin
   mText := mText + ADeclaration + #10'implementation'#10 + ARoutine + #10'end.';
   FTexts.AddOrSetValue(cFolder + AName + '.pas', mText);
   FIndex.AddUnit(TIndexExtractor.ExtractText(mText, cFolder + AName + '.pas', nil));
+end;
+
+procedure TCoreIndexResolutionStatusTests.SetDefinesKey(const AName, AKey: string);
+var
+  mUnit: TUnitIndex;
+begin
+  Assert.IsTrue(FIndex.FindFile(cFolder + AName + '.pas', mUnit), AName);
+  mUnit.DefinesKey := AKey;
+  FIndex.AddUnit(mUnit);
 end;
 
 function TCoreIndexResolutionStatusTests.ReadText(const AFileName: string; out AText: string): Boolean;
@@ -303,6 +322,37 @@ begin
   Assert.AreEqual(2, CountNow);
   AddUsingUnit('Basis', '', 'procedure Lauf;', 'procedure Lauf;'#10'begin'#10'  Lauf; Lauf;'#10'end;');
   Assert.AreEqual(1, CountNow, 'nur Basis');
+end;
+
+procedure TCoreIndexResolutionStatusTests.TypedTextCountsOneUnit;
+begin
+  AddUnit('A1', cSure);
+  AddUnit('B1', cSure);
+  AddUnit('C1', cVariant);
+  SetDefinesKey('A1', 'WIN32');
+  SetDefinesKey('B1', 'WIN32');
+  SetDefinesKey('C1', 'WIN64');
+  Assert.AreEqual(3, CountNow);
+  AddUnit('A1', 'procedure Lauf;'#10'begin'#10'  Lauf; Lauf;'#10'end;');
+  Assert.AreEqual(1, CountNow, 'nur A1');
+  AddUnit('C1', cSure);
+  Assert.AreEqual(1, CountNow, 'nur C1, die einzige mit WIN64');
+  AddUnit('C1', cVariant);
+  SetDefinesKey('C1', 'WIN64');
+  Assert.AreEqual(1, CountNow, 'C1 geschlossen');
+end;
+
+procedure TCoreIndexResolutionStatusTests.OtherDefinesCountOnlyTheirUnits;
+begin
+  AddUsingUnit('Basis', '', 'procedure Lauf;', cSure);
+  AddUsingUnit('Nutzer', 'Basis', '', 'procedure Start;'#10'begin'#10'  Lauf;'#10'end;');
+  AddUnit('Fremd', cVariant);
+  Assert.AreEqual(3, CountNow);
+  AddUnit('Neu', cSure);
+  SetDefinesKey('Neu', 'WIN64');
+  Assert.AreEqual(1, CountNow, 'nur Neu');
+  SetDefinesKey('Basis', 'WIN64');
+  Assert.AreEqual(2, CountNow, 'Basis und Nutzer');
 end;
 
 procedure TCoreIndexResolutionStatusTests.StoppedCountIsNotKept;
