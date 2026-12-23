@@ -329,6 +329,8 @@ contains
   Atlas.Common.Sbom.Spdx in 'Source\Sbom\Atlas.Common.Sbom.Spdx.pas',
   Atlas.Common.Sbom.Report in 'Source\Sbom\Atlas.Common.Sbom.Report.pas',
   Atlas.Common.Sbom.Problems in 'Source\Sbom\Atlas.Common.Sbom.Problems.pas',
+  Atlas.Common.Sbom.CvssMetrics in 'Source\Sbom\Atlas.Common.Sbom.CvssMetrics.pas',
+  Atlas.Common.Sbom.Cvss4 in 'Source\Sbom\Atlas.Common.Sbom.Cvss4.pas',
   Atlas.Common.Sbom.Cvss in 'Source\Sbom\Atlas.Common.Sbom.Cvss.pas',
   Atlas.Common.Sbom.KnownLibraries in 'Source\Sbom\Atlas.Common.Sbom.KnownLibraries.pas',
   Atlas.Common.Sbom.Osv in 'Source\Sbom\Atlas.Common.Sbom.Osv.pas',

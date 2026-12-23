@@ -389,6 +389,8 @@ uses
   Atlas.Common.Sbom.Format.Tests in 'Common\Sbom\Atlas.Common.Sbom.Format.Tests.pas',
   Atlas.Common.Sbom.Details.Tests in 'Common\Sbom\Atlas.Common.Sbom.Details.Tests.pas',
   Atlas.Common.Sbom.Problems.Tests in 'Common\Sbom\Atlas.Common.Sbom.Problems.Tests.pas',
+  Atlas.Common.Sbom.CvssMetrics.Tests in 'Common\Sbom\Atlas.Common.Sbom.CvssMetrics.Tests.pas',
+  Atlas.Common.Sbom.Cvss4.Tests in 'Common\Sbom\Atlas.Common.Sbom.Cvss4.Tests.pas',
   Atlas.Common.Sbom.Cvss.Tests in 'Common\Sbom\Atlas.Common.Sbom.Cvss.Tests.pas',
   Atlas.Common.Sbom.KnownLibraries.Tests in 'Common\Sbom\Atlas.Common.Sbom.KnownLibraries.Tests.pas',
   Atlas.Common.Sbom.Osv.Tests in 'Common\Sbom\Atlas.Common.Sbom.Osv.Tests.pas',

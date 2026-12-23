@@ -238,7 +238,7 @@ type
     Pattern: string;
   end;
 
-  /// <summary>Schweregrad einer bekannten Sicherheitslücke (#3616) nach CVSS 3 bzw. der Angabe der Datenbank;
+  /// <summary>Schweregrad einer bekannten Sicherheitslücke (#3616) nach der Angabe der Datenbank bzw. CVSS;
   /// Unknown ohne Angabe.</summary>
   TSbomSeverity = (Unknown, Low, Medium, High, Critical);
 

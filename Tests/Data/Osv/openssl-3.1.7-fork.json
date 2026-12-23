@@ -1,0 +1,187 @@
+{
+  "vulns": [
+    {
+      "id": "CVE-2024-13176",
+      "summary": "Timing side-channel in ECDSA signature computation",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/kzalewski/openssl-1.1.1",
+              "events": [
+                {
+                  "introduced": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                },
+                {
+                  "fixed": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "fixed": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "introduced": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "fixed": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "fa1e5dfb142bb1c26c3c38a10aafa7a095df52e5"
+                },
+                {
+                  "introduced": "a92271e03a8d0dee507b6f1e7f49512568b2c7ad"
+                },
+                {
+                  "fixed": "77e6daafbad639584e1e4877172b3f9a777966dd"
+                },
+                {
+                  "introduced": "cf2877791ce7508684109664f467c9e40987692f"
+                },
+                {
+                  "fixed": "8ac4271233ecec5aa0468a5e7ae38dd642ebf365"
+                },
+                {
+                  "introduced": "4cb31128b5790819dfeea2739fbde265f71a10a2"
+                },
+                {
+                  "fixed": "42768eafab40d3e2f0851caa84aa9801139c74ab"
+                },
+                {
+                  "introduced": "98acb6b02839c609ef5b837794e08d906d965335"
+                },
+                {
+                  "fixed": "a26d85337dbdcd33c971f38eb3fa5150e75cea87"
+                },
+                {
+                  "fixed": "07272b05b04836a762b4baa874958af51d513844"
+                },
+                {
+                  "fixed": "2af62e74fb59bc469506bc37eb2990ea408d9467"
+                },
+                {
+                  "fixed": "392dcb336405a0c94486aa6655057f59fd3a0902"
+                },
+                {
+                  "fixed": "4b1cb94a734a7d4ec363ac0a215a25c181e11f65"
+                },
+                {
+                  "fixed": "77c608f4c8857e63e98e66444e2e761c9627916f"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "openssl-3.0.15",
+            "openssl-3.1.7",
+            "openssl-3.2.3"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2024-9143",
+      "summary": "Low-level invalid GF(2^m) parameters lead to OOB memory access",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/kzalewski/openssl-1.1.1",
+              "events": [
+                {
+                  "introduced": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                },
+                {
+                  "fixed": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "fixed": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "introduced": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "fixed": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "fa1e5dfb142bb1c26c3c38a10aafa7a095df52e5"
+                },
+                {
+                  "introduced": "a92271e03a8d0dee507b6f1e7f49512568b2c7ad"
+                },
+                {
+                  "fixed": "77e6daafbad639584e1e4877172b3f9a777966dd"
+                },
+                {
+                  "introduced": "cf2877791ce7508684109664f467c9e40987692f"
+                },
+                {
+                  "fixed": "8ac4271233ecec5aa0468a5e7ae38dd642ebf365"
+                },
+                {
+                  "introduced": "4cb31128b5790819dfeea2739fbde265f71a10a2"
+                },
+                {
+                  "fixed": "42768eafab40d3e2f0851caa84aa9801139c74ab"
+                },
+                {
+                  "fixed": "72ae83ad214d2eef262461365a1975707f862712"
+                },
+                {
+                  "fixed": "bc7e04d7c8d509fb78fc0e285aa948fb0da04700"
+                },
+                {
+                  "fixed": "c0d3e4d32d2805f49bec30547f225bc4d092e1f4"
+                },
+                {
+                  "fixed": "fdf6723362ca51bd883295efe206cb5b1cfa5154"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "openssl-3.0.15",
+            "openssl-3.1.7",
+            "openssl-3.2.3"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  ]
+}

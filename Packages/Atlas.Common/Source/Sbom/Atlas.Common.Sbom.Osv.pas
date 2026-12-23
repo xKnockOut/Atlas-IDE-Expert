@@ -64,6 +64,16 @@ const
   /// <summary>Arten von Package-URLs ohne Ökosystem bei OSV.dev: Quelltextablagen statt Paketregister.</summary>
   cUnansweredTypes: array[0..2] of string = ('pkg:github', 'pkg:gitlab', 'pkg:bitbucket');
 
+/// <summary>Der höhere von zwei Schweregraden; ein bekannter geht Unknown vor.</summary>
+function HigherSeverity(ALeft, ARight: TSbomSeverity): TSbomSeverity;
+begin
+  Result := ALeft;
+  if ARight > ALeft then
+  begin
+    Result := ARight;
+  end;
+end;
+
 /// <summary>Stufe aus database_specific.severity (GitHub: LOW, MODERATE, HIGH, CRITICAL); Unknown sonst.</summary>
 function DatabaseSeverity(const AText: string): TSbomSeverity;
 const
@@ -84,6 +94,7 @@ begin
   end;
 end;
 
+/// <summary>Schweregrad nach der Datenbank, sonst der höchste aus den CVSS-Vektoren; Unknown ohne beides.</summary>
 function SeverityOf(AVuln: TJSONObject): TSbomSeverity;
 var
   mScore: TJSONObject;
@@ -95,11 +106,7 @@ begin
   end;
   for mScore in TJsonRead.Objects(AVuln, 'severity') do
   begin
-    Result := TSbomCvss.Severity(TJsonRead.Text(mScore, 'score'));
-    if Result <> TSbomSeverity.Unknown then
-    begin
-      Exit;
-    end;
+    Result := HigherSeverity(Result, TSbomCvss.Severity(TJsonRead.Text(mScore, 'score')));
   end;
 end;
 

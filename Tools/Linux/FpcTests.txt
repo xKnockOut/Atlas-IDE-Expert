@@ -1892,6 +1892,8 @@ Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Sbom.Details.Tests
 Atlas.Common.Sbom.Problems.Tests
+Atlas.Common.Sbom.CvssMetrics.Tests
+Atlas.Common.Sbom.Cvss4.Tests
 Atlas.Common.Sbom.Cvss.Tests
 Atlas.Common.Sbom.KnownLibraries.Tests
 Atlas.Common.Sbom.Osv.Tests

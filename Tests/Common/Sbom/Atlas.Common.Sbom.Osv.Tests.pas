@@ -26,6 +26,13 @@ type
     /// </summary>
     [Test]
     procedure SeverityFromDatabaseOrCvss;
+    /// <summary>Echte Antwort zu zlib 1.3.1: Zwei der vier Treffer nennen nur CVSS 4.0; auch sie haben eine Stufe und
+    /// stehen danach sortiert.</summary>
+    [Test]
+    procedure HitsWithOnlyCvss4HaveASeverity;
+    /// <summary>Nennt ein Treffer mehrere Vektoren, gilt der höchste Schweregrad.</summary>
+    [Test]
+    procedure HighestVectorCounts;
     /// <summary>Ohne summary die erste Zeile von details, gekürzt.</summary>
     [Test]
     procedure SummaryFallsBackToTheFirstLineOfDetails;
@@ -55,7 +62,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Sbom.Contract,
-  Atlas.Common.Sbom.Osv;
+  Atlas.Common.Sbom.Osv,
+  Atlas.Tests.Files;
 
 const
   cRepository = 'https://github.com/openssl/openssl';
@@ -150,6 +158,35 @@ begin
   Assert.AreEqual(Ord(TSbomSeverity.High), Ord(mVulns[0].Severity), 'CVSS 7.5');
   Assert.AreEqual(Ord(TSbomSeverity.Medium), Ord(mVulns[1].Severity), 'MODERATE geht dem Vektor vor');
   Assert.AreEqual(Ord(TSbomSeverity.Unknown), Ord(mVulns[2].Severity));
+end;
+
+procedure TSbomOsvTests.HitsWithOnlyCvss4HaveASeverity;
+var
+  mPackage: TSbomPackageId;
+  mPage: TSbomOsvPage;
+  mVuln: TSbomVulnerability;
+  mText: string;
+begin
+  mPackage := Default(TSbomPackageId);
+  mPackage.Repository := 'https://github.com/madler/zlib';
+  mPackage.Tag := 'v1.3.1';
+  Assert.IsTrue(TSbomOsv.TryParse(TTestData.Fixture('Osv', 'zlib-1.3.1.json'), mPackage, mPage));
+  mText := '';
+  for mVuln in mPage.Vulnerabilities do
+  begin
+    mText := mText + mVuln.Id + ' ' + mVuln.SeverityKey + ', ';
+  end;
+  Assert.AreEqual('CVE-2026-3381 critical, CVE-2026-85091 high, CVE-2026-22184 medium, CVE-2026-27171 low, ', mText);
+end;
+
+procedure TSbomOsvTests.HighestVectorCounts;
+var
+  mVulns: TArray<TSbomVulnerability>;
+begin
+  mVulns := Parsed('{"vulns":[{"id":"CVE-1","affected":[{"versions":["' + cTag + '"]}],"severity":[' +
+    '{"type":"CVSS_V3","score":"CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"},' +
+    '{"type":"CVSS_V4","score":"CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:P/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}]}]}');
+  Assert.AreEqual(Ord(TSbomSeverity.High), Ord(mVulns[0].Severity));
 end;
 
 procedure TSbomOsvTests.SummaryFallsBackToTheFirstLineOfDetails;
