@@ -191,8 +191,8 @@ begin
   end;
 end;
 
-/// <summary>Übernimmt die Defines-Schlüssel der Projekt-Units AUnits nach ADefines; eine getippte Fassung hat keinen
-/// und behält den bekannten.</summary>
+/// <summary>Übernimmt die Defines-Schlüssel der Projekt-Units AUnits nach ADefines; eine Fassung ohne Schlüssel behält
+/// den bekannten.</summary>
 procedure LearnDefines(const AUnits: TArray<TUnitIndex>; ADefines: TDictionary<string, string>);
 var
   mUnit: TUnitIndex;
@@ -425,7 +425,7 @@ begin
   mHullDefines := HullDefinesOf(mUnits, AScope.Namespaces, FDefines);
   try
     mKeys := TLinterFindingsKeys.Create(mUnits, AScope.Namespaces, CancellableReader(FReadText, ACancelled),
-      TLinterFindingsKeys.DiskStamps());
+      TLinterFindingsKeys.DiskStates);
     mOptions := TResolutionCoverageOptions.Default;
     mOptions.Namespaces := AScope.Namespaces;
     mOptions.ReadText := FReadText;

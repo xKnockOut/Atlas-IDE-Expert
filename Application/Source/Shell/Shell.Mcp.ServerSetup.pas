@@ -157,8 +157,7 @@ begin
       if Length(mChanges) > 0 then
       begin
         mLogger.Info(cTexts[TMcpServerSetupText.Reloaded].Fmt([Length(mChanges),
-          mServices.Workspace.ApplyChanges(mChanges)]));
-        mServices.Group.Invalidate;
+          mServices.Group.ApplyChanges(mChanges)]));
       end;
     end;
 end;

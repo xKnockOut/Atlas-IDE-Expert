@@ -18,6 +18,9 @@ type
     /// <summary>Speichert einen Befund mit Korrektur, ersetzt im Text der Datei AOld durch ANew und lädt sie;
     /// Ergebnis: Load. ACount: Zahl der Einträge danach.</summary>
     function LoadsAfterEdit(const AOld, ANew: string; out ACount: Integer): Boolean;
+    /// <summary>Schreibt den Cache des Laufschlüssels ARunKey und setzt seinen Zeitstempel AAgeDays Tage zurück.
+    /// </summary>
+    function WriteRun(const ARunKey: string; const AAgeDays: Double): string;
   public
     [Setup]
     procedure Setup;
@@ -61,6 +64,16 @@ type
     procedure RemovesEntriesOfMissingFiles;
     [Test]
     procedure LongTextsAreStoredOnce;
+    /// <summary>Zwei Laufschlüssel haben zwei Dateien und verdrängen einander nicht.</summary>
+    [Test]
+    procedure RunsHaveTheirOwnFiles;
+    /// <summary>Über der Höchstzahl geht die am längsten unbenutzte Datei; ein Lauf ohne Änderung zählt als Benutzung.
+    /// </summary>
+    [Test]
+    procedure LeastUsedRunIsRemoved;
+    /// <summary>Eine Datei, die niemand mehr benutzt, geht nach cMaxRunDays Tagen.</summary>
+    [Test]
+    procedure OldRunIsRemoved;
   end;
 
 implementation
@@ -112,12 +125,13 @@ end;
 
 function TFindingsCacheTests.CacheFile: string;
 begin
-  Result := TFindingsCache.FileBeside(TPath.Combine(FFolder, 'index-43.atlasidx'));
+  Result := TFindingsCache.FileBeside(TPath.Combine(FFolder, 'index-43.atlasidx'), 'lauf');
 end;
 
 procedure TFindingsCacheTests.FileLiesBesideIndexCache;
 begin
-  Assert.AreEqual(TPath.Combine(FFolder, Format('findings-%d.atlasidx', [TFindingsCache.cFormatVersion])), CacheFile);
+  Assert.AreEqual(TPath.Combine(FFolder, Format('findings-%d-%s.atlasidx', [TFindingsCache.cFormatVersion,
+    TFindingsCache.KeyOf('lauf').Substring(0, 16)])), CacheFile);
 end;
 
 procedure TFindingsCacheTests.McpFileIsSeparate;
@@ -370,6 +384,8 @@ begin
   // Dateien älterer Formate neben dem Index-Cache liest kein Server dieser Version mehr: Schreiben räumt sie weg.
   mOld := TPath.Combine(FFolder, 'findings-3.atlasidx');
   TFile.WriteAllText(mOld, '{"format": 3}');
+  TFile.WriteAllText(TPath.Combine(FFolder, 'findings-4-0123456789abcdef.atlasidx'), '{"format": 4}');
+  TFile.WriteAllText(TPath.Combine(FFolder, 'findings-999.atlasidx'), '{"format": 999}');
   TFile.WriteAllText(TPath.Combine(FFolder, 'index-43.atlasidx'), 'Index');
   mCache := TFindingsCache.Create('lauf');
   try
@@ -379,6 +395,8 @@ begin
     mCache.Free;
   end;
   Assert.IsFalse(TFile.Exists(mOld), 'Format 3');
+  Assert.IsFalse(TFile.Exists(TPath.Combine(FFolder, 'findings-4-0123456789abcdef.atlasidx')), 'mit Laufschlüssel');
+  Assert.IsTrue(TFile.Exists(TPath.Combine(FFolder, 'findings-999.atlasidx')), 'neueres Format bleibt');
   Assert.IsTrue(TFile.Exists(CacheFile));
   Assert.IsTrue(TFile.Exists(TPath.Combine(FFolder, 'index-43.atlasidx')), 'Index-Cache bleibt');
 end;
@@ -462,6 +480,83 @@ begin
   finally
     mCache.Free;
   end;
+end;
+
+function TFindingsCacheTests.WriteRun(const ARunKey: string; const AAgeDays: Double): string;
+var
+  mCache: TFindingsCache;
+begin
+  Result := TFindingsCache.FileBeside(TPath.Combine(FFolder, 'index-43.atlasidx'), ARunKey);
+  mCache := TFindingsCache.Create(ARunKey);
+  try
+    mCache.Put('U.pas', Entry([Finding(ARunKey, 1)]));
+    Assert.IsTrue(mCache.Save(Result));
+  finally
+    mCache.Free;
+  end;
+  TFile.SetLastWriteTime(Result, Now - AAgeDays);
+end;
+
+procedure TFindingsCacheTests.RunsHaveTheirOwnFiles;
+var
+  mFirst, mRunKey: string;
+  mCache: TFindingsCache;
+  mEntry: TFindingsCacheEntry;
+begin
+  mFirst := WriteRun('eins', 0);
+  Assert.AreNotEqual(mFirst, WriteRun('zwei', 0));
+  for mRunKey in TArray<string>.Create('eins', 'zwei') do
+  begin
+    mCache := TFindingsCache.Create(mRunKey);
+    try
+      Assert.IsTrue(mCache.Load(TFindingsCache.FileBeside(mFirst, mRunKey)), mRunKey);
+      Assert.IsTrue(mCache.TryGet('U.pas', mEntry), mRunKey);
+      Assert.AreEqual(mRunKey, mEntry.Findings[0].RuleId);
+    finally
+      mCache.Free;
+    end;
+  end;
+end;
+
+procedure TFindingsCacheTests.LeastUsedRunIsRemoved;
+var
+  mFiles: TArray<string>;
+  mIndex: Integer;
+  mCache: TFindingsCache;
+begin
+  SetLength(mFiles, TFindingsCache.cMaxRuns);
+  for mIndex := 0 to High(mFiles) do
+  begin
+    mFiles[mIndex] := WriteRun('lauf' + IntToStr(mIndex), 20 - mIndex);
+  end;
+  // Der älteste wird benutzt, ohne dass sich etwas ändert.
+  mCache := TFindingsCache.Create('lauf0');
+  try
+    Assert.IsTrue(mCache.Load(mFiles[0]));
+    Assert.IsTrue(mCache.Save(mFiles[0]));
+  finally
+    mCache.Free;
+  end;
+  TFile.WriteAllText(TPath.Combine(FFolder, 'index-43.atlasidx'), 'Index');
+  WriteRun('neu', 0);
+  Assert.IsTrue(TFile.Exists(mFiles[0]), 'eben benutzt');
+  Assert.IsFalse(TFile.Exists(mFiles[1]), 'am längsten unbenutzt');
+  Assert.IsTrue(TFile.Exists(mFiles[2]));
+  Assert.AreEqual(Integer(TFindingsCache.cMaxRuns),
+    Integer(Length(TDirectory.GetFiles(FFolder, 'findings-*.atlasidx'))));
+  Assert.IsTrue(TFile.Exists(TPath.Combine(FFolder, 'index-43.atlasidx')), 'Index-Cache bleibt');
+end;
+
+procedure TFindingsCacheTests.OldRunIsRemoved;
+var
+  mOld, mRecent: string;
+begin
+  mOld := WriteRun('alt', TFindingsCache.cMaxRunDays + 1);
+  mRecent := WriteRun('jung', TFindingsCache.cMaxRunDays - 1);
+  // Das Schreiben des zweiten hat den ersten schon entfernt.
+  Assert.IsFalse(TFile.Exists(mOld));
+  WriteRun('neu', 0);
+  Assert.IsTrue(TFile.Exists(mRecent));
 end;
 
 end.

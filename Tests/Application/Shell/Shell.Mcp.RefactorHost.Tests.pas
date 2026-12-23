@@ -20,6 +20,16 @@ type
     procedure WritesAndCreatesUnits;
     [Test]
     procedure ListsAsJsonAndRefusesWrongArguments;
+    /// <summary>Mit Merge-Konflikt in der Datei führt refactor keinen Umbau aus und nennt den Grund.</summary>
+    [Test]
+    procedure RefusesConflict;
+    /// <summary>„case vervollständigen“ fehlt, solange in der case-Anweisung ein Merge-Konflikt steht.</summary>
+    [Test]
+    procedure CompleteCaseWaitsForConflict;
+    /// <summary>„Bedingung umkehren“ fehlt, wenn ein Zweig einen Merge-Konflikt enthält; es ersetzte ihn durch die
+    /// eigene Fassung.</summary>
+    [Test]
+    procedure InvertConditionWaitsForConflict;
     [Test]
     procedure OffersSplitUnitOverTheLengthLimit;
     /// <summary>#4158: Kommentarzeilen zählen nicht zur Grenze von metric-unit-length.</summary>
@@ -391,6 +401,67 @@ begin
   finally
     mFixture.Free;
   end;
+end;
+
+procedure TMcpRefactorHostTests.RefusesConflict;
+var
+  mFixture: TRefactorFixture;
+  mText, mSource: string;
+  mIsError: Boolean;
+begin
+  mFixture := TRefactorFixture.Create;
+  try
+    mSource := SourceText + '<<<<<<< HEAD'#13#10'======='#13#10'>>>>>>> x'#13#10;
+    TFile.WriteAllText(TPath.Combine(mFixture.Folder, cUnit), mSource, TEncoding.UTF8);
+    mText := mFixture.Call(mFixture.Place('TKunde = class', 'TKunde') + ',"kind":"extractInterface",' +
+      '"args":{"name":"IKunde","unit":"Probe.Schnittstellen","members":["Summe"]},"dryRun":false', mIsError);
+    Assert.IsTrue(mIsError, mText);
+    Assert.Contains(mText, 'Merge-Konflikte');
+    Assert.AreEqual(mSource, mFixture.Text);
+    Assert.IsFalse(TFile.Exists(TPath.Combine(mFixture.Folder, 'Probe.Schnittstellen.pas')), 'keine neue Unit');
+  finally
+    mFixture.Free;
+  end;
+end;
+
+/// <summary>Umbauten am Kopf der ersten Anweisung (Zeile 8) von P(AFarbe: TFarbe), deren Rumpf ABody ist.</summary>
+function RefactorsOf(const ABody: string): string;
+var
+  mFixture: TRefactorFixture;
+  mIsError: Boolean;
+begin
+  mFixture := TRefactorFixture.Create;
+  try
+    TFile.WriteAllText(TPath.Combine(mFixture.Folder, cUnit), string.Join(#13#10, ['unit Probe.Kunden;', 'interface',
+      'type', '  TFarbe = (Rot, Gruen, Blau);', 'implementation', 'procedure P(AFarbe: TFarbe);', 'begin',
+      ABody, 'end;', 'end.', '']), TEncoding.UTF8);
+    Result := mFixture.Call('"line":8,"column":4', mIsError);
+  finally
+    mFixture.Free;
+  end;
+end;
+
+const
+  cOwnMarker = '<<<<<<< HEAD'#13#10;
+  cOtherVersion = '======='#13#10'    Writeln(2);'#13#10'>>>>>>> x'#13#10;
+
+procedure TMcpRefactorHostTests.CompleteCaseWaitsForConflict;
+const
+  cComplete = 'case vervollständigen';
+  cCase = '  case AFarbe of'#13#10'%s    Rot:'#13#10'      Exit;'#13#10'%s  end;';
+begin
+  Assert.Contains(RefactorsOf(Format(cCase, ['', ''])), cComplete);
+  Assert.DoesNotContain(RefactorsOf(Format(cCase, [cOwnMarker, cOtherVersion])), cComplete);
+end;
+
+procedure TMcpRefactorHostTests.InvertConditionWaitsForConflict;
+const
+  cInvert = 'Bedingung umkehren';
+  cIf = '  if AFarbe = Rot then'#13#10'  begin'#13#10'%s    Writeln(1);'#13#10'%s  end'#13#10'  else'#13#10 +
+    '  begin'#13#10'    Exit;'#13#10'  end;';
+begin
+  Assert.Contains(RefactorsOf(Format(cIf, ['', ''])), cInvert);
+  Assert.DoesNotContain(RefactorsOf(Format(cIf, [cOwnMarker, cOtherVersion])), cInvert);
 end;
 
 procedure TMcpRefactorHostTests.ListsAsJsonAndRefusesWrongArguments;

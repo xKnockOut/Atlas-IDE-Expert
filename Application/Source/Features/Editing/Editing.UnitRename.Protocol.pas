@@ -7,7 +7,9 @@
 /// Dateien des gewählten Bereichs (Projekt oder Projektgruppe). Antwort:
 /// {"enabled": false}, wenn refactoring.unitRenameFollowUp "off" ist, sonst
 /// {"enabled": true, "old", "new", "count": Zahl der Dateien, "edit":
-/// WorkspaceEdit}. Die Logik je Datei liegt in Editing.UnitRename.</remarks>
+/// WorkspaceEdit}. Die Logik je Datei liegt in Editing.UnitRename.
+/// Enthält eine Datei, die den alten Namen nennt, noch Merge-Konflikte, lehnt der Befehl alles ab: Im Baum fehlt die
+/// andere Fassung, sie behielte den alten Namen still.</remarks>
 unit Editing.UnitRename.Protocol;
 
 interface
@@ -22,7 +24,8 @@ type
   public const
     cCommand = 'atlas.server.unitRenamed';
   public
-    /// <summary>Änderungen in AFiles für AOldFile → ANewFile (Pfade). Der Aufrufer übernimmt das Objekt.</summary>
+    /// <summary>Änderungen in AFiles für AOldFile → ANewFile (Pfade); EJsonRpcError, wenn betroffene Dateien
+    /// Merge-Konflikte haben. Der Aufrufer übernimmt das Objekt.</summary>
     class function Execute(const AOldFile, ANewFile: string; const AFiles: TArray<string>;
       const AReadText: TReferenceReadText): TJSONObject; static;
   end;
@@ -32,7 +35,9 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
@@ -62,6 +67,31 @@ begin
   Result.AddPair('edits', mList);
 end;
 
+/// <summary>Nennt die Quelldatei AFileName den Namen AOldName? Dann steht ihr Text in AText.</summary>
+function Mentions(const AFileName, AOldName: string; const AReadText: TReferenceReadText; out AText: string): Boolean;
+begin
+  Result := MatchText(ExtractFileExt(AFileName), ['.pas', '.dpr', '.dpk', '.inc']) and Assigned(AReadText) and
+    AReadText(AFileName, AText) and (Pos(LowerCase(AOldName), LowerCase(AText)) > 0);
+end;
+
+/// <summary>Bricht ab, wenn eine der Dateien AFiles, die AOldName nennen, noch Merge-Konflikte enthält.</summary>
+procedure RefuseConflicts(const AFiles: TArray<string>; const AOldName: string; const AReadText: TReferenceReadText);
+var
+  mReason, mOldName: string;
+  mReadText: TReferenceReadText;
+begin
+  mOldName := AOldName;
+  mReadText := AReadText;
+  if TConflictGuard.BlocksAny(AFiles,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := Mentions(AFileName, mOldName, mReadText, AText);
+    end, mReason) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
+  end;
+end;
+
 /// <summary>Umbenennungen von AOldName in der Datei AFileName; False, wenn sie ihn nicht verwendet.</summary>
 function FileEdits(const AFileName, AOldName, ANewName: string; const AReadText: TReferenceReadText;
   out AEdits: TArray<TTextEdit>): Boolean;
@@ -69,8 +99,7 @@ var
   mText: string;
   mTree: TSyntaxTree;
 begin
-  Result := MatchText(ExtractFileExt(AFileName), ['.pas', '.dpr', '.dpk', '.inc']) and Assigned(AReadText) and
-    AReadText(AFileName, mText) and (Pos(LowerCase(AOldName), LowerCase(mText)) > 0);
+  Result := Mentions(AFileName, AOldName, AReadText, mText);
   if not Result then
   begin
     Exit;
@@ -93,12 +122,18 @@ var
   mChanges: TJSONArray;
   mWorkspaceEdit: TJSONObject;
   mCount: Integer;
+  mRenamed: Boolean;
 begin
   mOldName := TUnitRename.UnitNameOf(AOldFile);
   mNewName := TUnitRename.UnitNameOf(ANewFile);
+  mRenamed := (mOldName <> '') and (mNewName <> '') and not SameText(mOldName, mNewName);
+  if mRenamed then
+  begin
+    RefuseConflicts(AFiles, mOldName, AReadText);
+  end;
   mChanges := TJSONArray.Create;
   mCount := 0;
-  if (mOldName <> '') and (mNewName <> '') and not SameText(mOldName, mNewName) then
+  if mRenamed then
   begin
     for mFileName in AFiles do
     begin

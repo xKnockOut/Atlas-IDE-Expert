@@ -338,6 +338,15 @@ type
     function ReadsOtherFiles(const AContext: TRuleContext): Boolean;
   end;
 
+  /// <summary>Regel, die an einer Stelle zurücktritt, die eine andere Regel mit ihrer Meldung schon abdeckt
+  /// (generic-exception-raised vor exception-rewrapped). Es zählt, was im Ergebnis steht: Ist die andere Regel
+  /// abgeschaltet, ausgenommen, dort unterdrückt oder unter der Mindestkonfidenz, bleibt der eigene Treffer.</summary>
+  IRuleYields = interface
+    ['{5D0C8E17-3B9A-4E62-A1F4-7C26D95B08E3}']
+    /// <summary>Kennung der Regel, deren Treffer mit demselben Anfang den eigenen ersetzt.</summary>
+    function YieldsTo: string;
+  end;
+
   /// <summary>Regel, die nach allen anderen die rohen Treffer sieht (vor Unterdrückung und Konfidenzfilter),
   /// z. B. /ignore ohne Treffer in der Zeile darunter (#297).</summary>
   IRuleAfterFindings = interface

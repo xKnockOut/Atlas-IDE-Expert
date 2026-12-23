@@ -6,6 +6,8 @@
 /// atlas.json, Regelprofil, installierte Delphi-Versionen), sein Ziel und die Stichprobe.
 /// Das Ziel zählt, weil der Lauf die Dateien einer .dproj mit deren Defines und Suchpfaden prüft, die eines Ordners und
 /// eine einzelne Datei ohne; der Stammordner und damit die Cache-Datei sind oft dieselben.
+/// Jeder Laufschlüssel hat seine eigene Cache-Datei: Ein Commit-Hook über eine einzelne Datei, ein Unterordner oder ein
+/// anderes Profil verwirft den Cache des ganzen Projekts nicht. Alte räumt TFindingsCache.Save auf.
 /// Die Baseline steht nicht im Schlüssel, weil der Cache die Befunde vor der Baseline hält.
 /// An nur ohne --no-findings-cache, mit check.cache und mit Index (der Cache liegt neben dem Index-Cache).
 /// Schreiben nur, wenn dieser Prozess die Sperre des Index-Caches hält; die anderen lesen nur.
@@ -28,6 +30,7 @@ uses
   Atlas.Common.Diagnostics.CheckCache,
   Core.CommandLine,
   Core.FindingsCache,
+  Core.FindingsCache.Stamps,
   Core.WorkspaceGroup;
 
 type
@@ -49,21 +52,25 @@ type
   private
     FCache: ICoreFindingsCache;
     FState: ICoreFindingsState;
+    /// <summary>Dateistände des Laufs und die Datei, in der sie der nächste findet.</summary>
+    FStamps: ICoreContentStamps;
+    FStampsFile: string;
     FReachOf: TRuleReachOf;
     FWrites: Boolean;
     FVerifyStep: Integer;
     FVerifyLeft: Integer;
     FDeviations: TList<string>;
-    /// <summary>Cache zum Stand AState aus der Datei AFileName; AWrites: am Ende zurückschreiben.</summary>
-    constructor Create(const AFileName: string; const AState: ICoreFindingsState; AWrites: Boolean;
-      const AReachOf: TRuleReachOf);
+    /// <summary>Cache zum Lauf ARun über die Gruppe AGroup neben dem Index-Cache AIndexFile; ATarget: Ziel des Laufs.
+    /// </summary>
+    constructor Create(const AIndexFile, ATarget: string; AGroup: TCoreWorkspaceGroup;
+      const ARun: TLinterFindingsCacheRun);
     /// <summary>Stichprobe: ASample der AFileCount Dateien werden trotz Treffer im Cache geprüft und
     /// verglichen.</summary>
     procedure SetSample(ASample, AFileCount: Integer);
     /// <summary>Stand von Server, Einstellungen, Ziel ATarget, Projekten und Index der Gruppe und Dateien unter
-    /// ARun.Root.</summary>
-    class function StateOf(const ATarget: string; AGroup: TCoreWorkspaceGroup; const ARun: TLinterFindingsCacheRun):
-      ICoreFindingsState; static;
+    /// ARun.Root; AStamps: Stand der Dateien.</summary>
+    class function StateOf(const ATarget: string; AGroup: TCoreWorkspaceGroup; const ARun: TLinterFindingsCacheRun;
+      const AStamps: ICoreContentStamps): ICoreFindingsState; static;
   public
     destructor Destroy; override;
     /// <summary>Cache des Laufs oder nil, wenn er aus ist (--no-findings-cache, check.cache, ohne Index).
@@ -159,14 +166,17 @@ end;
 
 { TLinterFindingsCache }
 
-constructor TLinterFindingsCache.Create(const AFileName: string; const AState: ICoreFindingsState; AWrites: Boolean;
-  const AReachOf: TRuleReachOf);
+constructor TLinterFindingsCache.Create(const AIndexFile, ATarget: string; AGroup: TCoreWorkspaceGroup;
+  const ARun: TLinterFindingsCacheRun);
 begin
   inherited Create;
-  FCache := TCoreFindingsCache.Create(AFileName, AState.RunKey, AReachOf);
-  FState := AState;
-  FReachOf := AReachOf;
-  FWrites := AWrites;
+  FStampsFile := TCoreContentStamps.FileBeside(AIndexFile);
+  FStamps := TCoreContentStamps.Create(FStampsFile);
+  FState := StateOf(ATarget, AGroup, ARun, FStamps);
+  FCache := TCoreFindingsCache.Create(TFindingsCache.FileBeside(AIndexFile, FState.RunKey), FState.RunKey,
+    ARun.ReachOf);
+  FReachOf := ARun.ReachOf;
+  FWrites := AGroup.Main.Cache.Writes;
   FDeviations := TList<string>.Create;
 end;
 
@@ -187,7 +197,7 @@ begin
 end;
 
 class function TLinterFindingsCache.StateOf(const ATarget: string; AGroup: TCoreWorkspaceGroup;
-  const ARun: TLinterFindingsCacheRun): ICoreFindingsState;
+  const ARun: TLinterFindingsCacheRun; const AStamps: ICoreContentStamps): ICoreFindingsState;
 var
   mInputs: TCoreFindingsInputs;
   mWorkspace: TCoreWorkspace;
@@ -198,7 +208,7 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
-    end);
+    end, AStamps);
   try
     AddSettings(ARun, mInputs);
     mInputs.AddRunLine('target', TargetKind(ATarget));
@@ -229,8 +239,7 @@ begin
   begin
     Exit;
   end;
-  Result := TLinterFindingsCache.Create(TFindingsCache.FileBeside(mIndexFile), StateOf(AOptions.CheckTarget,
-    AGroup, ARun), AGroup.Main.Cache.Writes, ARun.ReachOf);
+  Result := TLinterFindingsCache.Create(mIndexFile, AOptions.CheckTarget, AGroup, ARun);
   Result.SetSample(AOptions.VerifyFindingsCache, ARun.FileCount);
 end;
 
@@ -297,6 +306,7 @@ begin
   if FWrites then
   begin
     FCache.Save;
+    FStamps.Save(FStampsFile);
   end;
   // Dateireihenfolge statt der Reihenfolge der Arbeitsthreads.
   FDeviations.Sort;

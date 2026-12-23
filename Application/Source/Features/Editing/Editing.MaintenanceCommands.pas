@@ -44,6 +44,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesGroups,
@@ -195,7 +196,7 @@ var
   mEdits: TArray<TTextEdit>;
 begin
   AEdits := nil;
-  if WaitsForConflict(AContext.Text, AReason) then
+  if TConflictGuard.Blocks(AContext.Text, AReason) then
   begin
     Exit(False);
   end;
@@ -243,7 +244,7 @@ begin
   begin
     Exit(Fail(CleanUsesNoIndexHint, AReason));
   end;
-  if WaitsForConflict(AContext.Text, AReason) then
+  if TConflictGuard.Blocks(AContext.Text, AReason) then
   begin
     Exit(False);
   end;

@@ -40,6 +40,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
@@ -65,8 +66,14 @@ var
   mUses: TUsesContext;
   mFix: TCompilerFix;
   mSafe: TCompilerSafeFix;
+  mReason: string;
 begin
   Result := nil;
+  // Die Meldung gilt der Fassung, die der Compiler zuletzt sah; der Baum kennt vom Konflikt nur die eigene.
+  if TConflictGuard.Blocks(AText, mReason) then
+  begin
+    Exit;
+  end;
   mContext := Default(TCompilerFixContext);
   if (AQuery.FileName <> '') and UsesContext(TDocumentUris.FromPath(AQuery.FileName), mUses) then
   begin

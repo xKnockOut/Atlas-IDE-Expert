@@ -64,6 +64,10 @@ type
     /// unter den Projektdateien steht.</summary>
     [Test]
     procedure RenamesFrameClassInOtherForm;
+    /// <summary>Enthält eine der geänderten Dateien Merge-Konflikte, bricht das Umbenennen mit ihrem Namen ab, auch bei
+    /// Typparametern; ohne Treffer in ihr stört sie nicht.</summary>
+    [Test]
+    procedure RefusesConflictedFiles;
   end;
 
 implementation
@@ -731,6 +735,59 @@ begin
   mFound := KopfEdits(False);
   Assert.IsFalse(EditOnLine(mFound, 9, mEdit), 'classCompletion.typeComment = off: Kommentar bleibt');
   Assert.IsTrue(EditOnLine(mFound, 11, mEdit));
+end;
+
+/// <summary>Meldung beim Umbenennen an AMarker in cUnitHaupt, wenn AConflicted einen Merge-Konflikt enthält; '' ohne.
+/// </summary>
+function ConflictError(AResolver: TNameResolver; const AIndex: ISymbolIndex;
+  const AMarker, AConflicted: string): string;
+const
+  cConflict = #10'<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10;
+var
+  mTree: TSyntaxTree;
+  mConflicted: string;
+begin
+  Result := '';
+  mConflicted := AConflicted;
+  mTree := TPascalParser.Parse(cUnitHaupt);
+  try
+    try
+      TRenames.Edits(AResolver, AIndex, mTree, TReferenceSearch.Create(cHauptFile,
+        TTestSource.PositionOf(cUnitHaupt, AMarker), True, [cWerkzeugFile, cHauptFile],
+        function(const AFileName: string; out AText: string): Boolean
+        begin
+          Result := True;
+          AText := cUnitHaupt;
+          if SameText(AFileName, cWerkzeugFile) then
+          begin
+            AText := cUnitWerkzeug;
+          end
+          else if not SameText(AFileName, cHauptFile) then
+          begin
+            Exit(False);
+          end;
+          if SameText(AFileName, mConflicted) then
+          begin
+            AText := AText + cConflict;
+          end;
+        end), 'Neu');
+    except
+      on E: EJsonRpcError do
+      begin
+        Result := E.Message;
+      end;
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TRenamesTests.RefusesConflictedFiles;
+begin
+  Assert.Contains(ConflictError(FResolver, FIndex, 'Summe(1', cWerkzeugFile), 'Werkzeug.pas');
+  Assert.Contains(ConflictError(FResolver, FIndex, 'Summe(1', cHauptFile), 'Haupt.pas');
+  Assert.AreEqual('', ConflictError(FResolver, FIndex, 'Summe(1', ''), 'ohne Konflikt');
+  Assert.AreEqual('', ConflictError(FResolver, FIndex, 'R: TRechner', cWerkzeugFile), 'nicht betroffen');
 end;
 
 initialization

@@ -30,7 +30,7 @@ uses
 { TExceptionRewrappedRule }
 function TExceptionRewrappedRule.Descriptor: TRuleDescriptor;
 begin
-  Result := TRuleDescriptor.Create('exception-rewrapped', TRuleSeverity.Hint,
+  Result := TRuleDescriptor.Create(cExceptionRewrappedRuleId, TRuleSeverity.Hint,
     cTexts[TExceptionsText.RewrappedTitle].Text);
 end;
 
@@ -70,7 +70,7 @@ begin
       Continue;
     end;
     mMessage := cTexts[TExceptionsText.Rewrapped].Fmt([mHandler.Name, mHandler.TypeName, mHandler.Name]);
-    // generic-exception-raised schweigt an dieser Stelle; die Meldung nennt beides.
+    // generic-exception-raised tritt an dieser Stelle zurück; die Meldung nennt beides.
     if SameText(mTokens[mClass].Text, 'Exception') then
     begin
       mMessage := mMessage + cTexts[TExceptionsText.RewrappedGeneric].Text;

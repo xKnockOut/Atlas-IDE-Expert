@@ -77,6 +77,7 @@ uses
   Atlas.Common.Checks.FindingsCache,
   Rules.Scopes,
   Core.FindingsCache,
+  Core.FindingsCache.Stamps,
   Core.Workspace;
 
 /// <summary>Angaben aller Arbeitsbereiche.</summary>
@@ -228,9 +229,9 @@ begin
   end;
 end;
 
-/// <summary>Bildet den Stand über alle Arbeitsbereiche; nil ohne Index.</summary>
-function StateOf(const AServices: TShellProjectFindingsServices; const ACancelled: TFunc<Boolean>):
-  ICoreFindingsState;
+/// <summary>Bildet den Stand über alle Arbeitsbereiche mit den Dateiständen AStamps; nil ohne Index.</summary>
+function StateOf(const AServices: TShellProjectFindingsServices; const AStamps: ICoreContentStamps;
+  const ACancelled: TFunc<Boolean>): ICoreFindingsState;
 var
   mIndex: ISymbolIndex;
   mParts: TArray<TCoreFindingsWorkspace>;
@@ -252,7 +253,8 @@ begin
     mNamespaces := mNamespaces + mPart.Namespaces;
   end;
   mCheckpoint := CheckpointOf(ACancelled);
-  mInputs := TCoreFindingsInputs.Create(mIndex.Units, mNamespaces, CancellableReader(AServices.ReadText, mCheckpoint));
+  mInputs := TCoreFindingsInputs.Create(mIndex.Units, mNamespaces, CancellableReader(AServices.ReadText, mCheckpoint),
+    AStamps);
   try
     mInputs.Checkpoint := mCheckpoint;
     for mPart in mParts do
@@ -299,6 +301,42 @@ begin
   begin
     Result := ASource.FileBeside(mFile);
   end;
+end;
+
+/// <summary>Bildet den Stand über AServices. Die Dateistände bleiben im Speicher und liegen neben der Cache-Datei: Nur
+/// geänderte Dateien liest der nächste Aufbau. Aufrufe laufen nacheinander (TCoreProjectFindings).</summary>
+function BuildOf(const AServices: TShellProjectFindingsServices): TProjectFindingsBuild;
+var
+  mServices: TShellProjectFindingsServices;
+  mStamps: ICoreContentStamps;
+  mStampsFile: string;
+begin
+  mServices := AServices;
+  mStamps := nil;
+  mStampsFile := '';
+  Result :=
+    function(const ACancelled: TFunc<Boolean>): ICoreFindingsState
+    var
+      mFile: string;
+      mWrites: Boolean;
+    begin
+      mFile := CacheFileOf(mServices.Source, mWrites);
+      if mFile <> '' then
+      begin
+        mFile := TCoreContentStamps.FileBeside(mFile);
+      end;
+      if (mStamps = nil) or (mFile <> mStampsFile) then
+      begin
+        mStamps := TCoreContentStamps.Create(mFile);
+        mStampsFile := mFile;
+      end;
+      Result := StateOf(mServices, mStamps, ACancelled);
+      if mWrites then
+      begin
+        // Scheitert es, liest der nächste Start die Dateien noch einmal.
+        mStamps.Save(mFile);
+      end;
+    end;
 end;
 
 /// <summary>Projektdatei des Arbeitsbereichs, mit dem AFileName geprüft wird; '' ohne.</summary>
@@ -395,11 +433,7 @@ begin
     begin
       Result := FingerprintOf(mServices);
     end;
-  mHooks.Build :=
-    function(const ACancelled: TFunc<Boolean>): ICoreFindingsState
-    begin
-      Result := StateOf(mServices, ACancelled);
-    end;
+  mHooks.Build := BuildOf(AServices);
   mHooks.CacheFile :=
     function(out AWrites: Boolean): string
     begin

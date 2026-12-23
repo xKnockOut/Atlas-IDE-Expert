@@ -25,7 +25,13 @@ type
     FCommands: TLspCommands;
     FRefactorings: TShellRefactorings;
     FCatalog: TProjectTrapCatalog;
+    /// <summary>Hängt am Quelltext, den ReadText liefert.</summary>
+    FSuffix: string;
     function Run(const AArguments: string): TJSONObject;
+    /// <summary>Quelltext cSource mit FSuffix für /tmp/Daten.pas.</summary>
+    function ReadSource(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Antwort des Befehls für die Korrekturen über Dateien auf eine Meldung H2443.</summary>
+    function BulkFixes: TJSONObject;
     function CatalogOf(const AFileName: string): TProjectTrapCatalog;
     function SettingsFor(const AUri: string): TRefactoringSettings;
   public
@@ -43,6 +49,9 @@ type
     /// des Editors.</summary>
     [Test]
     procedure BulkCommandUsesTheEditorFixes;
+    /// <summary>In einer Datei mit Merge-Konflikt bietet der Befehl keine Korrektur an.</summary>
+    [Test]
+    procedure ConflictedFileHasNoFixes;
   end;
 
 implementation
@@ -52,7 +61,6 @@ uses
   // Inline-Funktionen von TJSONArray und TJSONObject (H2443).
   System.Generics.Collections,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.Semantics.References,
   Lsp.CompilerExplain,
   Lsp.CompilerBulkFix,
   Shell.Composition.Refactorings.TestSupport;
@@ -64,17 +72,13 @@ const
     '{"traps": [{"id": "altlast", "codes": ["E2003"], "names": ["Altlast"], "line": ["Altlast."],' +
     ' "title": "Altlast fehlt", "reason": "Die Unit Altlast fehlt in uses.", "fix": "Unit Altlast aufnehmen."}]}';
 
-function ReaderOf(const AFileName: string): TReferenceReadText;
-begin
-  Result :=
-    function(const AName: string; out AText: string): Boolean
-    begin
-      AText := cSource;
-      Result := SameText(AName, AFileName);
-    end;
-end;
-
 { TShellExplainRefactoringsTests }
+
+function TShellExplainRefactoringsTests.ReadSource(const AFileName: string; out AText: string): Boolean;
+begin
+  AText := cSource + FSuffix;
+  Result := SameText(AFileName, '/tmp/Daten.pas');
+end;
 
 function TShellExplainRefactoringsTests.CatalogOf(const AFileName: string): TProjectTrapCatalog;
 begin
@@ -105,7 +109,7 @@ begin
   FCatalog := Default(TProjectTrapCatalog);
   FDocuments := TDocumentStore.Create;
   mServices := NewRefactoringServices(FDocuments, SettingsFor);
-  mServices.ReadText := ReaderOf('/tmp/Daten.pas');
+  mServices.ReadText := ReadSource;
   mServices.TrapCatalogFor := CatalogOf;
   FRefactorings := TShellRefactorings.Create(mServices);
   FCommands := TLspCommands.Create;
@@ -117,6 +121,7 @@ begin
   FreeAndNil(FCommands);
   FreeAndNil(FRefactorings);
   FDocuments := nil;
+  FSuffix := '';
   FCatalog := Default(TProjectTrapCatalog);
 end;
 
@@ -150,25 +155,44 @@ begin
   end;
 end;
 
-procedure TShellExplainRefactoringsTests.BulkCommandUsesTheEditorFixes;
+function TShellExplainRefactoringsTests.BulkFixes: TJSONObject;
 var
   mArguments: TJSONArray;
-  mAnswer: TJSONObject;
-  mFile: TJSONObject;
 begin
   mArguments := TJSONObject.ParseJSONValue('[{"messages": [{"code": "H2443", "message": "Inline function ' +
     '''Altlast.Load'' not expanded, unit ''System.Generics.Collections'' missing", "file": "/tmp/Daten.pas", ' +
     '"line": 7}], "language": "en"}]') as TJSONArray;
   try
-    mAnswer := FCommands.Execute(TLspCompilerBulkFix.cCommand, mArguments) as TJSONObject;
+    Result := FCommands.Execute(TLspCompilerBulkFix.cCommand, mArguments) as TJSONObject;
   finally
     mArguments.Free;
   end;
+end;
+
+procedure TShellExplainRefactoringsTests.BulkCommandUsesTheEditorFixes;
+var
+  mAnswer: TJSONObject;
+  mFile: TJSONObject;
+begin
+  mAnswer := BulkFixes;
   try
     Assert.AreEqual(1, (mAnswer.GetValue('safe') as TJSONArray).Count, mAnswer.ToJSON);
     mFile := (mAnswer.GetValue('files') as TJSONArray).Items[0] as TJSONObject;
     Assert.AreEqual(1, mFile.GetValue<Integer>('fixes'));
     Assert.IsTrue(mFile.GetValue<string>('diff').Contains('System.Generics.Collections'), mFile.GetValue<string>('diff'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TShellExplainRefactoringsTests.ConflictedFileHasNoFixes;
+var
+  mAnswer: TJSONObject;
+begin
+  FSuffix := '<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10;
+  mAnswer := BulkFixes;
+  try
+    Assert.AreEqual(0, (mAnswer.GetValue('files') as TJSONArray).Count, mAnswer.ToJSON);
   finally
     mAnswer.Free;
   end;

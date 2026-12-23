@@ -66,6 +66,34 @@ type
     /// <summary>Eine eigene Methode Delete oder Insert ändert ihr Argument nicht.</summary>
     [Test]
     procedure OwnMethodsNamedLikeIntrinsicsAreNoWrites;
+    /// <summary>Nach dem Lösen einer inneren Sperre gilt die äußere weiter, mit und ohne try.</summary>
+    [Test]
+    procedure InnerLockKeepsTheOuterLock;
+    /// <summary>Eine Stelle unter zwei Sperren zählt für beide; ohne jede Sperre wird weiter gemeldet.</summary>
+    [Test]
+    procedure WriteUnderTwoLocksCountsForBoth;
+    /// <summary>Sperren in repeat … until und im else eines case gelten; nach der Freigabe dort nicht mehr.</summary>
+    [Test]
+    procedure LockInRepeatAndCaseElse;
+    /// <summary>"if X.TryEnter then …" schützt den then-Teil.</summary>
+    [Test]
+    procedure TryEnterGuardsTheThenBranch;
+    /// <summary>else-Teil, Anweisung danach und eine mit or verknüpfte Bedingung sind nicht geschützt.</summary>
+    [Test]
+    procedure TryEnterGuardsNothingElse;
+    /// <summary>Private Methoden, die nur Konstruktor oder Destruktor aufrufen, auch über weitere.</summary>
+    [Test]
+    procedure PrivateMethodOnlyCalledByLifetimeMethodsIsSilent;
+    /// <summary>Weitere Wege in die Methode: Aufruf ohne Sperre, Ereignis, anonyme Methode, Property, öffentliche
+    /// Überladung.</summary>
+    [Test]
+    procedure PrivateMethodReachableAfterConstructionReports;
+    /// <summary>Ein Aufruf im Konstruktor nimmt einer sonst gesperrt aufgerufenen Methode die Sperre nicht.</summary>
+    [Test]
+    procedure LifetimeCallKeepsTheInheritedLock;
+    /// <summary>Selbstaufrufe entscheiden nichts, der Aufruf von außen schon.</summary>
+    [Test]
+    procedure RecursivePrivateMethodInheritsTheLock;
     /// <summary>Große Klassen: ohne Sperre endet die Regel sofort, mit Sperre schlägt sie Felder und Methoden nach.
     /// </summary>
     [Test]
@@ -488,6 +516,137 @@ begin
     Assert.IsTrue(mBenchmark.Within(cBudgetMs), mBenchmark.Describe('field-lock-inconsistent, Sperre ' +
       BoolToStr(mLocked, True), cBudgetMs));
   end;
+end;
+
+/// <summary>Meldungen für eine Klasse mit zwei gesperrten Schreibstellen und AMethods; AMembers sind private
+/// Mitglieder.</summary>
+function Guarded(const AMembers, AMethods: string): string;
+begin
+  Result := TRuleAssert.LineMessages(TRuleAssert.Findings(TFieldLockInconsistentRule.Create,
+    CacheUnit(AMembers, GuardedTwice + AMethods), cOn));
+end;
+
+procedure TFieldLockInconsistentRuleTests.InnerLockKeepsTheOuterLock;
+const
+  cInnerTry = 'FLock.Enter;'#10'  try'#10'    FListLock.Enter;'#10'    try'#10'      Work;'#10'    finally'#10 +
+    '      FListLock.Leave;'#10'    end;'#10'    FCount := 0;'#10'  finally'#10'    FLock.Leave;'#10'  end;';
+  cInnerPlain = 'FLock.Enter;'#10'  FListLock.Enter;'#10'  Work;'#10'  FListLock.Leave;'#10'  FCount := 0;'#10 +
+    '  FLock.Leave;';
+begin
+  Assert.AreEqual('', Guarded('', Plain('Reset', cInnerTry)), 'try');
+  Assert.AreEqual('', Guarded('', Plain('Reset', cInnerPlain)), 'ohne try');
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', cInnerTry + #10'  FCount := 1;')), 'nach beiden, try');
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', cInnerPlain + #10'  FCount := 1;')), 'nach beiden, ohne try');
+end;
+
+procedure TFieldLockInconsistentRuleTests.WriteUnderTwoLocksCountsForBoth;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TFieldLockInconsistentRule.Create, CacheUnit('', Locked('Add', 'Inc(FCount);') +
+    Locked('Remove', 'FListLock.Enter;'#10'    Dec(FCount);'#10'    FListLock.Leave;') +
+    Plain('Reset', 'FCount := 0;')), cOn);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message, '2 Stellen unter FLock geschrieben (Add, Remove)');
+end;
+
+procedure TFieldLockInconsistentRuleTests.LockInRepeatAndCaseElse;
+const
+  cInner = '    FLock.Enter;'#10'    try'#10'      FCount := 0;'#10'    finally'#10'      FLock.Leave;'#10 +
+    '    end;'#10;
+  cAfter = '    FCount := 1;'#10;
+begin
+  Assert.AreEqual('', Guarded('', Plain('Reset', 'repeat'#10 + cInner + '  until Done;')), 'repeat');
+  Assert.AreEqual('', Guarded('', Plain('Reset', 'case Kind of'#10'    1: Work;'#10'  else'#10 + cInner + '  end;')),
+    'case else');
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', 'repeat'#10 + cInner + cAfter + '  until Done;')),
+    'repeat, nach der Freigabe');
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', 'case Kind of'#10'    1: Work;'#10'  else'#10 + cInner + cAfter +
+    '  end;')), 'case else, nach der Freigabe');
+end;
+
+procedure TFieldLockInconsistentRuleTests.TryEnterGuardsTheThenBranch;
+const
+  cConditions: array[0..6] of string = ('FLock.TryEnter', 'FLock.TryEnter()', 'Self.FLock.TryAcquire',
+    'TMonitor.TryEnter(FLock)', 'TMonitor.Enter(FLock, 100)', 'Ready and (Open and FLock.TryEnter)',
+    '(FLock.TryEnter) and Ready');
+  cBody = '  try'#10'    FCount := 0;'#10'  finally'#10'    FLock.Leave;'#10'  end';
+var
+  mCondition: string;
+begin
+  for mCondition in cConditions do
+  begin
+    Assert.AreEqual('', Guarded('', Plain('Reset', 'if ' + mCondition + ' then'#10 + cBody + ';')), mCondition);
+    Assert.AreEqual('', Guarded('', Plain('Reset', 'if ' + mCondition + ' then'#10'  begin'#10 + cBody +
+      ';'#10'  end;')), mCondition + ' mit begin');
+  end;
+end;
+
+procedure TFieldLockInconsistentRuleTests.TryEnterGuardsNothingElse;
+begin
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', 'if FLock.TryEnter then'#10'    FLock.Leave'#10'  else'#10 +
+    '    FCount := 0;')), 'else');
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', 'if FLock.TryEnter then'#10'    FLock.Leave;'#10 +
+    '  FCount := 0;')), 'danach');
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', 'if Ready or FLock.TryEnter then'#10'    FCount := 0;')), 'or');
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', 'if FQueue.Enter(FLock, 1) then'#10'    FCount := 0;')),
+    'kein TMonitor');
+end;
+
+const
+  cInitMembers = '    procedure Init;'#10;
+  cInitMethod = 'procedure TCache.Init;'#10'begin'#10'  FCount := 1;'#10'end;'#10;
+
+function Creates(const AStatement: string): string;
+begin
+  Result := 'constructor TCache.Create;'#10'begin'#10'  ' + AStatement + #10'end;'#10;
+end;
+
+procedure TFieldLockInconsistentRuleTests.PrivateMethodOnlyCalledByLifetimeMethodsIsSilent;
+begin
+  Assert.AreEqual('', Guarded(cInitMembers, Creates('Init;') + cInitMethod), 'Konstruktor');
+  Assert.AreEqual('', Guarded(cInitMembers, 'destructor TCache.Destroy;'#10'begin'#10'  Self.Init();'#10'end;'#10 +
+    cInitMethod), 'Destruktor');
+  Assert.AreEqual('', Guarded(cInitMembers + '    procedure Prepare;'#10, Creates('Prepare;') +
+    Plain('Prepare', 'Init;') + cInitMethod), 'über eine weitere Methode');
+  Assert.AreEqual('', Guarded('    function Init: Integer;'#10, Creates('FSize := Init;') +
+    'function TCache.Init: Integer;'#10'begin'#10'  FCount := 1;'#10'end;'#10), 'Funktion ohne Klammern');
+end;
+
+procedure TFieldLockInconsistentRuleTests.PrivateMethodReachableAfterConstructionReports;
+begin
+  Assert.AreNotEqual('', Guarded(cInitMembers, cInitMethod), 'ohne bekannten Aufruf');
+  Assert.AreNotEqual('', Guarded(cInitMembers, Creates('Init;') + Plain('Reset', 'Init;') + cInitMethod),
+    'auch ohne Sperre aufgerufen');
+  Assert.AreNotEqual('', Guarded(cInitMembers, Creates('FTimer.OnTimer := Init;') + cInitMethod), 'Ereignis');
+  Assert.AreNotEqual('', Guarded(cInitMembers, Creates('Run(Init);') + cInitMethod), 'Methode als Argument');
+  Assert.AreNotEqual('', Guarded(cInitMembers + '    procedure Prepare;'#10, Creates('Prepare;') +
+    Plain('Prepare', 'FTimer.OnTimer := Init;') + cInitMethod), 'Ereignis über eine weitere Methode');
+  Assert.AreNotEqual('', Guarded(cInitMembers, Creates('Run(procedure begin Init; end);') + cInitMethod),
+    'anonyme Methode');
+  Assert.AreNotEqual('', Guarded('    procedure SetCount(AValue: Integer);'#10 +
+    '  public'#10'    property Count: Integer read FCount write SetCount;'#10, Creates('SetCount(1);') +
+    Plain('SetCount(AValue: Integer)', 'FCount := AValue;')), 'Property');
+  Assert.AreNotEqual('', Guarded('    procedure Init(A: Integer); overload;'#10'  public'#10 +
+    '    procedure Init; overload;'#10, Creates('Init;') + cInitMethod), 'öffentliche Überladung');
+end;
+
+procedure TFieldLockInconsistentRuleTests.LifetimeCallKeepsTheInheritedLock;
+begin
+  Assert.AreEqual('', Guarded(cInitMembers + '    procedure Prepare;'#10, Creates('Init;'#10'  Prepare;') +
+    Plain('Prepare', 'Init;') + Locked('Reset', 'Init;') + cInitMethod));
+end;
+
+procedure TFieldLockInconsistentRuleTests.RecursivePrivateMethodInheritsTheLock;
+const
+  cMembers = '    procedure Walk(ALevel: Integer);'#10;
+  cWalk = 'procedure TCache.Walk(ALevel: Integer);'#10'begin'#10'  FCount := ALevel;'#10'  if ALevel > 0 then'#10 +
+    '    Walk(ALevel - 1);'#10'end;'#10;
+begin
+  Assert.AreEqual('', Guarded(cMembers, Locked('Reset', 'Walk(3);') + cWalk), 'Eintritt unter Sperre');
+  Assert.AreEqual('', Guarded(cMembers, Creates('Walk(3);') + cWalk), 'Eintritt im Konstruktor');
+  Assert.AreNotEqual('', Guarded(cMembers, Plain('Reset', 'Walk(3);') + cWalk), 'Eintritt ohne Sperre');
+  Assert.AreNotEqual('', Guarded(cMembers, cWalk), 'nur Selbstaufruf');
 end;
 
 initialization

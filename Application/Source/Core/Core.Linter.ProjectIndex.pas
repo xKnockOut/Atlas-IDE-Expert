@@ -4,7 +4,8 @@
 /// (#2428) und --doc-serve (#2429). Der Index der Gruppe wie bei --check und --query, sonst (ohne Projekt) ein eigener
 /// aus den Dateien. Refresh gleicht ihn mit den Dateien ab (Zeitstempel wie im MCP-Modus, #48). TargetUnits nimmt
 /// Dateien des Ziels, die in keinem Projekt der Gruppe stehen (etwa nur für den Linux-Server übersetzte Units), aus
-/// einem eigenen Index dazu (#4023). IndexReady und NewResolver dienen --export-scip (#3959).</remarks>
+/// einem eigenen Index dazu (#4023). IndexReady, IncludeTargetUnits, UnitChoice und NewResolver dienen --export-scip
+/// (#3959): Dort sollen auch Units ohne Projekt aufeinander verweisen.</remarks>
 unit Core.Linter.ProjectIndex;
 
 interface
@@ -12,6 +13,7 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SameNamedUnits,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.NameResolver,
   Core.CommandLine,
@@ -30,10 +32,19 @@ type
     FFileSystem: IIndexFileSystem;
     /// <summary>Stände der Dateien beim Aufbau des eigenen Index (ohne Gruppe).</summary>
     FStamps: TArray<Int64>;
+    /// <summary>Gleichnamige Units des Ziels und der Projekte; nil vor IncludeTargetUnits.</summary>
+    FSameNamed: TSameNamedUnits;
     /// <summary>Änderungsstempel der eigenen Dateien; -1 für eine fehlende.</summary>
     function Stamps: TArray<Int64>;
     /// <summary>True, wenn sich eine der eigenen Dateien seit dem Aufbau geändert hat.</summary>
     function OwnIndexChanged: Boolean;
+    /// <summary>Dateien des Ziels, die keine der Units AKnown ist.</summary>
+    function MissingFiles(const AKnown: TArray<TUnitIndex>): TArray<string>;
+    /// <summary>Nimmt die Dateien AFiles in den Index der Gruppe auf. Was die Projekte bisher unter ihren Unit-Namen
+    /// fanden, merkt sich FSameNamed.</summary>
+    procedure AddToGroup(const AFiles: TArray<string>);
+    /// <summary>Nummern der Projekte der Gruppe, zu denen AFileName gehört.</summary>
+    function ProjectsOf(const AFileName: string): TArray<Integer>;
   public
     /// <summary>Lädt den Index zu ATarget mit ASettings; wartet, bis er steht.</summary>
     constructor Create(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget;
@@ -47,8 +58,15 @@ type
     /// <summary>Ist der Index fertig? Ohne Projekt immer; mit Projekt, wenn alle Arbeitsbereiche ihn gebaut haben
     /// (der Aufbau wartet höchstens TLinterIndex.cTimeoutMs).</summary>
     function IndexReady: Boolean;
-    /// <summary>Namensauflösung über Index, Nachladen von Bibliotheks-Units und Namensräume des Projekts; gehört
-    /// dem Aufrufer.</summary>
+    /// <summary>Nimmt die Units des Ziels, die in keinem Projekt der Gruppe stehen, in Index auf, damit auch
+    /// Verweise auf sie auflösen, und unterscheidet gleichnamige Units (UnitChoice). Verändert den Index der Gruppe:
+    /// nur für Läufe, die ihn danach für nichts anderes brauchen, einmal und vor NewResolver.</summary>
+    procedure IncludeTargetUnits;
+    /// <summary>Wahl unter gleichnamigen Units des Ziels und der Projekte; nil vor IncludeTargetUnits und ohne solche. Gilt, solange
+    /// das Objekt lebt.</summary>
+    function UnitChoice: TUnitChoiceFunc;
+    /// <summary>Namensauflösung über Index, Nachladen von Bibliotheks-Units, Namensräume des Projekts und UnitChoice;
+    /// gehört dem Aufrufer.</summary>
     function NewResolver: TNameResolver;
     /// <summary>Units der Dateien des Ziels (keine Bibliotheken): aus dem Index, die ihm unbekannten aus einem
     /// eigenen Index nur dieser Dateien (#4023).</summary>
@@ -67,6 +85,7 @@ uses
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.DocCoverage.Analysis,
   Atlas.Common.Index.Freshness,
+  Core.Workspace,
   Core.Linter.Files,
   Core.Linter.Index;
 
@@ -136,11 +155,33 @@ begin
   Result := AnsiUpperCase(StringReplace(AFileName, '\', '/', [rfReplaceAll]));
 end;
 
-function TLinterProjectIndex.TargetUnits: TArray<TUnitIndex>;
+function TLinterProjectIndex.MissingFiles(const AKnown: TArray<TUnitIndex>): TArray<string>;
 var
   mKnown: TDictionary<string, Boolean>;
   mUnit: TUnitIndex;
   mFile: string;
+begin
+  Result := nil;
+  mKnown := TDictionary<string, Boolean>.Create;
+  try
+    for mUnit in AKnown do
+    begin
+      mKnown.AddOrSetValue(FileKey(mUnit.FileName), True);
+    end;
+    for mFile in FFiles do
+    begin
+      if not mKnown.ContainsKey(FileKey(mFile)) then
+      begin
+        Result := Result + [mFile];
+      end;
+    end;
+  finally
+    mKnown.Free;
+  end;
+end;
+
+function TLinterProjectIndex.TargetUnits: TArray<TUnitIndex>;
+var
   mMissing: TArray<string>;
 begin
   Result := TDocCoverage.Select(FIndex.Units, '', FFiles);
@@ -149,31 +190,99 @@ begin
     // Der eigene Index enthält ohnehin alle Dateien des Ziels.
     Exit;
   end;
-  mMissing := nil;
-  mKnown := TDictionary<string, Boolean>.Create;
-  try
-    for mUnit in Result do
-    begin
-      mKnown.AddOrSetValue(FileKey(mUnit.FileName), True);
-    end;
-    for mFile in FFiles do
-    begin
-      if not mKnown.ContainsKey(FileKey(mFile)) then
-      begin
-        mMissing := mMissing + [mFile];
-      end;
-    end;
-  finally
-    mKnown.Free;
-  end;
+  mMissing := MissingFiles(Result);
   if mMissing <> nil then
   begin
     Result := Result + TDocCoverage.Select(TLinterFiles.IndexOf(mMissing, FSources).Units, '', mMissing);
   end;
 end;
 
+procedure TLinterProjectIndex.AddToGroup(const AFiles: TArray<string>);
+var
+  mOwn: ISymbolIndex;
+  mResolver: TNameResolver;
+  mUnit, mFound: TUnitIndex;
+begin
+  mOwn := TLinterFiles.IndexOf(AFiles, FSources);
+  mResolver := NewResolver;
+  try
+    // Erst alle fragen, dann aufnehmen: Eine Unit des Ziels verdeckt im Index eine gleichnamige des Suchpfads.
+    for mUnit in mOwn.Units do
+    begin
+      if mResolver.FindUnit(mUnit.UnitName, mFound) and SameText(mFound.UnitName, mUnit.UnitName) and
+        mFound.Library_ and not SameText(FileKey(mFound.FileName), FileKey(mUnit.FileName)) then
+      begin
+        FSameNamed.AddLibrary(mUnit.UnitName, mFound.FileName);
+      end;
+    end;
+  finally
+    mResolver.Free;
+  end;
+  // Der eigene Index zählte bisher nicht zum Budget; ohne Zuschlag hielte der Index der Gruppe dafür Units kompakt,
+  // und deren Dokumente verlören Symbole.
+  if FIndex.Budget > 0 then
+  begin
+    FIndex.SetBudget(FIndex.Budget + mOwn.MemoryBytes);
+  end;
+  for mUnit in mOwn.Units do
+  begin
+    FIndex.AddUnit(mUnit);
+  end;
+end;
+
+procedure TLinterProjectIndex.IncludeTargetUnits;
+var
+  mUnit: TUnitIndex;
+  mMissing: TArray<string>;
+begin
+  FreeAndNil(FSameNamed);
+  FSameNamed := TSameNamedUnits.Create(ProjectsOf);
+  mMissing := MissingFiles(TDocCoverage.Select(FIndex.Units, '', FFiles));
+  if (FGroup <> nil) and (mMissing <> nil) then
+  begin
+    AddToGroup(mMissing);
+  end;
+  for mUnit in FIndex.Units do
+  begin
+    if not mUnit.Library_ then
+    begin
+      FSameNamed.Add(mUnit.UnitName, mUnit.FileName);
+    end;
+  end;
+end;
+
+function TLinterProjectIndex.ProjectsOf(const AFileName: string): TArray<Integer>;
+var
+  mWorkspaces: TArray<TCoreWorkspace>;
+  mIndex: Integer;
+begin
+  Result := nil;
+  if FGroup = nil then
+  begin
+    Exit;
+  end;
+  mWorkspaces := FGroup.Workspaces;
+  for mIndex := 0 to High(mWorkspaces) do
+  begin
+    if mWorkspaces[mIndex].State.ContainsFile(AFileName) then
+    begin
+      Result := Result + [mIndex];
+    end;
+  end;
+end;
+
+function TLinterProjectIndex.UnitChoice: TUnitChoiceFunc;
+begin
+  Result := nil;
+  if FSameNamed <> nil then
+  begin
+    Result := FSameNamed.Choice();
+  end;
+end;
+
 destructor TLinterProjectIndex.Destroy;
 begin
+  FSameNamed.Free;
   FIndex := nil;
   TLinterIndex.Release(FGroup);
   inherited;
@@ -188,10 +297,14 @@ function TLinterProjectIndex.NewResolver: TNameResolver;
 begin
   if FGroup = nil then
   begin
-    Exit(TNameResolver.Create(FIndex));
+    Result := TNameResolver.Create(FIndex);
+  end
+  else
+  begin
+    Result := TNameResolver.Create(FIndex, FGroup.UnitLoader());
+    Result.Namespaces := FGroup.Main.State.Namespaces;
   end;
-  Result := TNameResolver.Create(FIndex, FGroup.UnitLoader());
-  Result.Namespaces := FGroup.Main.State.Namespaces;
+  Result.UnitChoice := UnitChoice();
 end;
 
 function TLinterProjectIndex.Refresh: Boolean;
@@ -208,9 +321,7 @@ begin
   begin
     Exit;
   end;
-  // Wie im MCP-Modus: Die Projekte der Gruppe teilen den Index; der Hauptarbeitsbereich übernimmt die Änderungen.
-  FGroup.Main.ApplyChanges(mChanges);
-  FGroup.Invalidate;
+  FGroup.ApplyChanges(mChanges);
 end;
 
 end.

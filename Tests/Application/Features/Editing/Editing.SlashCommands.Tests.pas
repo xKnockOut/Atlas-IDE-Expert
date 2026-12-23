@@ -22,6 +22,10 @@ type
     procedure CommandInStringOrCommentIsIgnored;
     [Test]
     procedure DisabledCommandIsSkipped;
+    /// <summary>Greift die Änderung in einen Merge-Konflikt, bleibt der Befehl stehen und der Hinweis nennt den
+    /// Grund.</summary>
+    [Test]
+    procedure CommandAtConflictStaysWithHint;
     [Test]
     procedure MatchingListsCommands;
     [Test]
@@ -119,6 +123,28 @@ begin
   Assert.AreEqual('Unbekannter Schnellbefehl /gibtsnicht', mProblems[0].Message);
   // Falsche Argumente: Grund des Befehls.
   Assert.AreEqual(1, Integer(Length(TSlashCommandRegistry.Shared.Problems(Source('/uses 1A'), nil))));
+end;
+
+procedure TSlashCommandsTests.CommandAtConflictStaysWithHint;
+const
+  cHead = 'unit U;'#10'interface'#10'implementation'#10'uses'#10;
+  cTail = '/uses System.Classes'#10#10'end.';
+  cConflict = '<<<<<<< HEAD'#10'  System.SysUtils;'#10'======='#10'  System.Math;'#10'>>>>>>> x'#10;
+var
+  mEdits: TArray<TTextEdit>;
+  mReason: string;
+  mProblems: TArray<TSlashProblem>;
+begin
+  Assert.IsFalse(TSlashCommandRegistry.Shared.Run(cHead + cConflict + cTail, 9, -1, TSlashEnvironment.Create(nil, nil),
+    mEdits, mReason));
+  Assert.AreEqual(0, Integer(Length(mEdits)));
+  Assert.Contains(mReason, 'Merge-Konflikt');
+  mProblems := TSlashCommandRegistry.Shared.Problems(cHead + cConflict + cTail, nil);
+  Assert.AreEqual(1, Integer(Length(mProblems)));
+  Assert.AreEqual(mReason, mProblems[0].Message);
+  // Ein Konflikt an anderer Stelle stört nicht.
+  Assert.IsTrue(TSlashCommandRegistry.Shared.Run(cHead + '  System.SysUtils;'#10 + cTail + #10 + cConflict, 5, -1,
+    TSlashEnvironment.Create(nil, nil), mEdits, mReason), mReason);
 end;
 
 procedure TSlashCommandsTests.MixedLineBreaksKeepLineNumbers;

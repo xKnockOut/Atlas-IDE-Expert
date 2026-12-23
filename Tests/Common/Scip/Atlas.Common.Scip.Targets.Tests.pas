@@ -39,6 +39,13 @@ type
     /// <summary>Ziel in einer fremden Unit und in deren Include-Datei; unbekannte Stelle: kein Ziel.</summary>
     [Test]
     procedure FindsTargetsOfOtherUnits;
+    /// <summary>Gleichnamige Units bekommen als Dokument den Pfad als Paketnamen, die ohne Dokument und eindeutige
+    /// nicht; ein Ziel in einer Include-Datei gehört zu der, die UnitChoice wählt.</summary>
+    [Test]
+    procedure SameNamedUnitsHaveTheirOwnPackage;
+    /// <summary>Datei außerhalb der Wurzel: gezählt, kein Dokument, ihre Unit extern.</summary>
+    [Test]
+    procedure FilesOutsideTheRootAreExternal;
     /// <summary>Unit ohne Dokument ist extern, in jeder Schreibweise dieselbe.</summary>
     [Test]
     procedure WrittenUnitsHaveOneSpelling;
@@ -176,11 +183,52 @@ begin
   Assert.AreEqual('Andere/TAndere# 7 TAndere|Andere/cTeil. 8 cTeil|', Externals);
 end;
 
+procedure TScipTargetsTests.SameNamedUnitsHaveTheirOwnPackage;
+const
+  cZweiteFile = 'C:\P\Zwei\Andere.pas';
+var
+  mTarget: TScipTarget;
+begin
+  AddUnit(cZweiteFile, 'unit Andere;'#10'interface'#10'type'#10'  TAndere = class'#10'  end;'#10'const'#10 +
+    '  {$I Teil.inc}'#10'implementation'#10'end.');
+  FreeAndNil(FTargets);
+  FTargets := TScipTargets.Create(FIndex, [cHauptFile, cZweiteFile], 'C:\P');
+  FTargets.UnitChoice :=
+    function(const AUnitName, AFromFile: string): string
+    begin
+      Result := '';
+      if SameText(AUnitName, 'Andere') and SameText(AFromFile, cHauptFile) then
+      begin
+        Result := cZweiteFile;
+      end;
+    end;
+  Assert.AreEqual('atlas delphi . . Haupt/', FTargets.OfUnit(cHauptFile, 'Haupt'));
+  Assert.AreEqual('atlas delphi Zwei/Andere.pas . Andere/', FTargets.OfUnit(cZweiteFile, 'Andere'));
+  Assert.IsTrue(FTargets.Find(FTargets.TableOf(FUnit), TargetAt(cZweiteFile, 'Andere', 3, 2), mTarget));
+  Assert.AreEqual('atlas delphi Zwei/Andere.pas . Andere/TAndere#', mTarget.Symbol);
+  Assert.AreEqual('', Externals);
+  Assert.IsTrue(FTargets.Find(FTargets.TableOf(FUnit), TargetAt(cIncludeFile, 'Andere', 0, 0), mTarget));
+  Assert.AreEqual('atlas delphi Zwei/Andere.pas . Andere/cTeil.', mTarget.Symbol);
+  Assert.AreEqual('atlas delphi . . Andere/', FTargets.OfUnit(cAndereFile, 'Andere'), 'extern');
+  Assert.IsTrue(FTargets.Find(FTargets.TableOf(FUnit), TargetAt(cAndereFile, 'Andere', 3, 2), mTarget));
+  Assert.AreEqual('atlas delphi . . Andere/TAndere#', mTarget.Symbol, 'extern');
+end;
+
+procedure TScipTargetsTests.FilesOutsideTheRootAreExternal;
+begin
+  Assert.AreEqual(0, FTargets.OutsideCount);
+  FreeAndNil(FTargets);
+  FTargets := TScipTargets.Create(FIndex, [cHauptFile, cAndereFile], 'C:\P');
+  Assert.AreEqual(1, FTargets.OutsideCount);
+  Assert.AreEqual('atlas delphi . . Andere/', FTargets.OfUnit(cAndereFile, 'Andere'));
+  Assert.AreEqual('Andere/ 30 Andere|', Externals);
+end;
+
 procedure TScipTargetsTests.WrittenUnitsHaveOneSpelling;
 begin
   Assert.AreEqual('atlas delphi . . `System.SYSUTILS`/', FTargets.OfWrittenUnit('system.sysutils'));
   Assert.AreEqual('atlas delphi . . `System.SYSUTILS`/', FTargets.OfWrittenUnit('System.SysUtils'));
-  Assert.AreEqual('atlas delphi . . Andere/', FTargets.OfUnit('Andere'));
+  Assert.AreEqual('atlas delphi . . Andere/', FTargets.OfUnit(cAndereFile, 'Andere'));
   Assert.AreEqual('Andere/ 30 Andere|`System.SYSUTILS`/ 30 System.SYSUTILS|', Externals);
 end;
 
@@ -212,7 +260,7 @@ end;
 
 procedure TScipTargetsTests.DocumentUnitsAreSpelledLikeTheirHeader;
 begin
-  Assert.AreEqual('atlas delphi . . Haupt/', FTargets.OfUnit('HAUPT'));
+  Assert.AreEqual('atlas delphi . . Haupt/', FTargets.OfUnit(UpperCase(cHauptFile), 'HAUPT'));
   Assert.AreEqual('atlas delphi . . Haupt/', FTargets.OfWrittenUnit('haupt'));
   Assert.AreEqual('', Externals);
 end;

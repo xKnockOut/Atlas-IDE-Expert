@@ -19,6 +19,9 @@ type
     procedure CommandListsPropertyAndRaise;
     [Test]
     procedure CommandWithoutMemberIsEmpty;
+    /// <summary>Liegt ein Merge-Konflikt dort, wo eine Aktion ändert, fehlt sie.</summary>
+    [Test]
+    procedure CommandSkipsActionsAtConflict;
   end;
 
 implementation
@@ -121,6 +124,21 @@ begin
     TTextPosition.Create(1, 0), 'FEintraege');
   try
     Assert.AreEqual(0, Integer(mAnswer.Count), 'keine Klasse');
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TRaiseVisibilityProtocolTests.CommandSkipsActionsAtConflict;
+var
+  mAnswer: TJSONArray;
+begin
+  // Der Block umschließt das Feld selbst: Jede Aktion verschiebt oder ergänzt es dort.
+  mAnswer := TRaiseVisibilityProtocol.Execute(cUri, cSource.Replace('    FEintraege: Integer;'#10,
+    '<<<<<<< HEAD'#10'    FEintraege: Integer;'#10'======='#10'    FEintraege: Int64;'#10'>>>>>>> x'#10),
+    TTextPosition.Create(6, 4), 'FEintraege');
+  try
+    Assert.DoesNotContain(Titles(mAnswer), 'Sichtbarkeit von FEintraege auf protected anheben');
   finally
     mAnswer.Free;
   end;

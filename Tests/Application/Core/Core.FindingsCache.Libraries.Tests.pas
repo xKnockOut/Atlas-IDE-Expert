@@ -1,0 +1,217 @@
+﻿unit Core.FindingsCache.Libraries.Tests;
+
+// Tests des Stands der Bibliotheken im Befund-Cache (#3957): welche Ordner als Bibliothek zählen und dass Lizenztexte,
+// ausgecheckter Commit und Tags ihn ändern, der eigene Commit nicht. Die Arbeitskopien bestehen nur aus den Dateien
+// unter .git, die gelesen werden.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TCoreFindingsLibrariesTests = class
+  private
+    FFolder: string;
+    function Path(const AName: string): string;
+    procedure Put(const AName, AText: string);
+    /// <summary>Stand für das Projekt im Ordner Eigen/App mit Units in AFolder.</summary>
+    function LinesFor(const AFolder: string): string;
+    /// <summary>Schreibt AText nach AName und prüft, ob sich der Stand mit Units in Lib/Source ändert.</summary>
+    procedure CheckPut(const AName, AText: string; AChanges: Boolean);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure FollowsLicenseAndReadme;
+    [Test]
+    procedure FollowsCheckedOutCommit;
+    /// <summary>Tags und Branches nach git gc stehen in packed-refs.</summary>
+    [Test]
+    procedure FollowsPackedRefs;
+    /// <summary>Submodul: .git ist eine Datei, der Commit steht im Repository darüber.</summary>
+    [Test]
+    procedure FollowsSubmodule;
+    /// <summary>Worktree: Branches und Tags liegen im gemeinsamen Ordner.</summary>
+    [Test]
+    procedure FollowsWorktree;
+    /// <summary>Ein eigener Commit und die eigene README ändern nichts.</summary>
+    [Test]
+    procedure OwnRepositoryDoesNotCount;
+    /// <summary>Im eigenen Projekt kennzeichnet eine README keine Bibliothek, eine Lizenzdatei schon.</summary>
+    [Test]
+    procedure BundledLibraryNeedsLicense;
+    [Test]
+    procedure WithoutProjectNothingCounts;
+    [Test]
+    procedure OrderOfFoldersDoesNotCount;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.IOUtils,
+  Atlas.Tests.TempFolder,
+  Core.FindingsCache.Libraries,
+  Core.FindingsCache.Stamps;
+
+const
+  cFirst = '1111111111111111111111111111111111111111';
+  cSecond = '2222222222222222222222222222222222222222';
+  cHead = 'ref: refs/heads/main';
+
+/// <summary>Stand für das eigene Projekt AOwn mit Units in AFolders.</summary>
+function LinesOf(const AOwn: string; const AFolders: TArray<string>): string;
+var
+  mStamps: ICoreContentStamps;
+  mLibraries: TCoreFindingsLibraries;
+  mFolder: string;
+begin
+  mStamps := TCoreContentStamps.Create('');
+  mLibraries := TCoreFindingsLibraries.Create(mStamps);
+  try
+    mLibraries.AddOwnFolder(AOwn);
+    for mFolder in AFolders do
+    begin
+      mLibraries.AddFolder(mFolder);
+    end;
+    Result := string.Join(sLineBreak, mLibraries.Lines);
+  finally
+    mLibraries.Free;
+  end;
+end;
+
+function TCoreFindingsLibrariesTests.Path(const AName: string): string;
+begin
+  Result := TPath.Combine(FFolder, AName.Replace('/', PathDelim));
+end;
+
+procedure TCoreFindingsLibrariesTests.Put(const AName, AText: string);
+begin
+  ForceDirectories(ExtractFileDir(Path(AName)));
+  TFile.WriteAllText(Path(AName), AText);
+end;
+
+function TCoreFindingsLibrariesTests.LinesFor(const AFolder: string): string;
+begin
+  Result := LinesOf(Path('Eigen/App'), [Path(AFolder)]);
+end;
+
+procedure TCoreFindingsLibrariesTests.CheckPut(const AName, AText: string; AChanges: Boolean);
+var
+  mBefore: string;
+begin
+  mBefore := LinesFor('Lib/Source');
+  Put(AName, AText);
+  if AChanges then
+  begin
+    Assert.AreNotEqual(mBefore, LinesFor('Lib/Source'), AName);
+  end
+  else
+  begin
+    Assert.AreEqual(mBefore, LinesFor('Lib/Source'), AName);
+  end;
+end;
+
+procedure TCoreFindingsLibrariesTests.Setup;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Libraries-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  Put('Eigen/.git/HEAD', cHead);
+  Put('Eigen/.git/refs/heads/main', cFirst);
+  Put('Eigen/README.md', 'Eigenes');
+  Put('Eigen/App/App.dproj', '');
+  Put('Lib/Source/Foo.pas', '');
+end;
+
+procedure TCoreFindingsLibrariesTests.TearDown;
+begin
+  TTestTempFolder.Remove(FFolder);
+end;
+
+procedure TCoreFindingsLibrariesTests.FollowsLicenseAndReadme;
+begin
+  CheckPut('Lib/LICENSE.txt', 'Alt', True);
+  CheckPut('Lib/LICENSE.txt', 'Neu', True);
+  CheckPut('Lib/COPYING', 'GPL', True);
+  CheckPut('Lib/README.md', 'MIT or GPL-2.0', True);
+  CheckPut('Lib/Notizen.txt', 'egal', False);
+  CheckPut('Lib/Source/Foo.pas', 'egal', False);
+end;
+
+procedure TCoreFindingsLibrariesTests.FollowsCheckedOutCommit;
+begin
+  CheckPut('Lib/.git/HEAD', cHead, True);
+  CheckPut('Lib/.git/refs/heads/main', cFirst, True);
+  CheckPut('Lib/.git/refs/heads/main', cSecond, True);
+  CheckPut('Lib/.git/refs/heads/anderer', cFirst, False);
+  CheckPut('Lib/.git/refs/tags/v1/rc1', cSecond, True);
+  CheckPut('Lib/.git/index', 'egal', False);
+  CheckPut('Lib/.git/HEAD', cSecond, False);
+  CheckPut('Lib/.git/HEAD', cFirst, True);
+end;
+
+procedure TCoreFindingsLibrariesTests.FollowsPackedRefs;
+begin
+  Put('Lib/.git/HEAD', cHead);
+  CheckPut('Lib/.git/packed-refs', cFirst + ' refs/heads/main', True);
+  CheckPut('Lib/.git/packed-refs', cSecond + ' refs/heads/main', True);
+  CheckPut('Lib/.git/HEAD', 'ref: refs/heads/anderer', True);
+end;
+
+procedure TCoreFindingsLibrariesTests.FollowsSubmodule;
+begin
+  Put('Super/.git/modules/Lib/HEAD', cFirst);
+  Put('Lib/.git', 'gitdir: ../Super/.git/modules/Lib'#10);
+  CheckPut('Super/.git/modules/Lib/HEAD', cSecond, True);
+  CheckPut('Super/.git/modules/Lib/refs/tags/v2', cSecond, True);
+  CheckPut('Super/.git/HEAD', cSecond, False);
+end;
+
+procedure TCoreFindingsLibrariesTests.FollowsWorktree;
+begin
+  Put('Haupt/.git/worktrees/Lib/HEAD', cHead);
+  Put('Haupt/.git/worktrees/Lib/commondir', '../..'#10);
+  Put('Haupt/.git/refs/heads/main', cFirst);
+  Put('Lib/.git', 'gitdir: ' + Path('Haupt/.git/worktrees/Lib'));
+  CheckPut('Haupt/.git/refs/heads/main', cSecond, True);
+  CheckPut('Haupt/.git/refs/tags/v2', cSecond, True);
+end;
+
+procedure TCoreFindingsLibrariesTests.OwnRepositoryDoesNotCount;
+begin
+  Assert.AreEqual('', LinesFor('Eigen/App/Source'));
+  Put('Eigen/.git/refs/heads/main', cSecond);
+  Put('Eigen/LICENSE', 'Eigene');
+  Assert.AreEqual('', LinesFor('Eigen/App/Source'));
+end;
+
+procedure TCoreFindingsLibrariesTests.BundledLibraryNeedsLicense;
+begin
+  Put('Eigen/Vendor/Bar/README.md', 'Bar');
+  Assert.AreEqual('', LinesFor('Eigen/Vendor/Bar/Source'));
+  Put('Eigen/Vendor/Bar/LICENSE', 'Alt');
+  Assert.Contains(LinesFor('Eigen/Vendor/Bar/Source'), Path('Eigen/Vendor/Bar') + '|LICENSE|');
+end;
+
+procedure TCoreFindingsLibrariesTests.WithoutProjectNothingCounts;
+begin
+  Put('Lib/LICENSE', 'Alt');
+  Assert.AreEqual('', LinesOf('', [Path('Lib/Source')]));
+end;
+
+procedure TCoreFindingsLibrariesTests.OrderOfFoldersDoesNotCount;
+begin
+  Put('Lib/LICENSE', 'Alt');
+  Put('Zwei/LICENSE', 'Alt');
+  Assert.AreEqual(LinesOf(Path('Eigen'), [Path('Lib'), Path('Zwei')]),
+    LinesOf(Path('Eigen'), [Path('Zwei'), Path('Lib')]));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TCoreFindingsLibrariesTests);
+
+end.

@@ -20,7 +20,8 @@
 ///                               {$IFDEF}, die sich ausschließen, zählen nicht gegeneinander
 ///   exception-rewrapped         raise X.Create(… E.Message …) im Handler verliert Klasse und Aufrufstapel von E
 ///                               (#3919); still bei RaiseOuterException, E als Argument oder Protokollaufruf.
-///                               Ist X = Exception, schweigt generic-exception-raised dort, die Meldung nennt beides
+///                               Ist X = Exception, nennt die Meldung beides und ersetzt die von
+///                               generic-exception-raised
 /// Der leere except-Block bleibt bei empty-except (#56).
 /// </remarks>
 unit Rules.Builtin.Exceptions;

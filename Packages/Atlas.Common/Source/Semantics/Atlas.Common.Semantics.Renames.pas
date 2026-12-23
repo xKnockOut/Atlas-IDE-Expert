@@ -152,6 +152,7 @@ uses
   Atlas.Common.Semantics.Namespaces,
   System.StrUtils,
   Atlas.Common.Dfm.FormFiles,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
@@ -875,6 +876,39 @@ begin
   end;
 end;
 
+/// <summary>Dateien, die AEdits ändern, jede einmal.</summary>
+function FilesOf(const AEdits: TArray<TRenameEdit>): TArray<string>;
+var
+  mEdit: TRenameEdit;
+  mSeen: TDictionary<string, Boolean>;
+begin
+  Result := nil;
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    for mEdit in AEdits do
+    begin
+      if mSeen.TryAdd(AnsiLowerCase(mEdit.FileName), True) then
+      begin
+        Result := Result + [mEdit.FileName];
+      end;
+    end;
+  finally
+    mSeen.Free;
+  end;
+end;
+
+/// <summary>Bricht ab, wenn eine der geänderten Dateien noch Merge-Konflikte enthält: Die Suche sieht dort nur die
+/// eigene Fassung, die andere behielte den alten Namen.</summary>
+procedure CheckConflicts(const ASearch: TReferenceSearch; const AEdits: TArray<TRenameEdit>);
+var
+  mReason: string;
+begin
+  if Assigned(ASearch.ReadText) and TConflictGuard.BlocksAny(FilesOf(AEdits), ASearch.ReadText, mReason) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
+  end;
+end;
+
 class function TRenames.Edits(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
   const ASearch: TReferenceSearch; const ARequest: TRenameRequest;
   out AUnchanged: TArray<TReferenceLocation>): TArray<TRenameEdit>;
@@ -894,6 +928,7 @@ begin
   if TTypeParameterRenames.Find(ATree, ASearch.Position, mTypeParameter) then
   begin
     Result := TypeParameterEdits(ATree, ASearch.FileName, mTypeParameter, ARequest.NewName);
+    CheckConflicts(ASearch, Result);
     Exit;
   end;
   mChecked := Check(AResolver, AIndex, ATree, ASearch.FileName, ASearch.Position, ASearch.Files);
@@ -921,6 +956,7 @@ begin
     Result := Result + HandlerEdits(mScope, mChecked);
   end;
   CheckTextForms(Result);
+  CheckConflicts(ASearch, Result);
 end;
 
 class function TRenames.Edits(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;

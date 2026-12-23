@@ -5,8 +5,11 @@
 /// Schutzroutine aus "guards" etwas aufruft, raise enthält oder mit as umwandelt. Nicht als Wurf zählen eingebaute
 /// und reine RTL-Routinen, zusätzlich übergebene sichere Aufrufe, Typumwandlungen, inherited, anonyme Methoden
 /// (laufen später) und Aufrufe von Routinen der Unit, deren Rumpf selbst nicht werfen kann (bis vier Ebenen tief).
-/// Rümpfe, die nur Werte zuweisen (Felder, Result), zählen nur mit raise und as. Die Korrekturen legen den Rumpf in
-/// die erste Schutzroutine bzw. in try … except mit Meldung über ein ILogger-Feld.
+/// Rümpfe, die nur Werte zuweisen (Felder, Result), zählen nur mit raise und as; das gilt kleinen Notifier-Gettern.
+/// Bei Hook- und Fensterprozeduren (ForHooks) ist Result := X.Verarbeite(…) dagegen der ganze Rumpf: Dort zählen
+/// Aufrufe immer, und die Bewertung folgt X.M in die Methode der Unit, wenn der Typ von X dort steht.
+/// Die Korrekturen legen den Rumpf in die erste Schutzroutine bzw. in try … except mit Meldung über ein
+/// ILogger-Feld.
 /// </remarks>
 unit Rules.Builtin.OpenTools.ThrowRisk;
 
@@ -40,13 +43,20 @@ type
     FRiskText: string;
     /// <summary>Aufrufe übergehen (Rumpf nur aus Zuweisungen: nur raise und as zählen).</summary>
     FIgnoreCalls: Boolean;
+    FForHooks: Boolean;
     /// <summary>Quelltext des Aufrufziels ohne Leerzeichen, zum Vergleich mit den Schutzroutinen.</summary>
     function TargetText(ATarget: TSyntaxNode): string;
     /// <summary>Ist ATarget eine Schutzroutine aus guards?</summary>
     function IsGuardCall(ATarget: TSyntaxNode): Boolean;
     /// <summary>T(x): Typumwandlung mit einem eingebauten, bekannten oder nach Konvention benannten Typ?</summary>
     function IsCast(ATarget: TSyntaxNode): Boolean;
-    /// <summary>Routine der Unit hinter dem Aufrufziel (M, Self.M); nil ohne.</summary>
+    /// <summary>Ist ATarget eine der zusätzlichen sicheren Routinen: der bloße Name oder mit der Unit Windows davor,
+    /// nicht eine eigene Routine oder Methode gleichen Namens?</summary>
+    function IsSafeCall(ACaller, ATarget: TSyntaxNode): Boolean;
+    /// <summary>Typ von X in X.M: X selbst, wenn es ein Typ ist, sonst der Typ der Variablen, des Felds oder der
+    /// Eigenschaft X dieser Unit; '' unbekannt oder mehrdeutig.</summary>
+    function ReceiverType(ATarget: TSyntaxNode): string;
+    /// <summary>Routine der Unit hinter dem Aufrufziel (M, Self.M; mit ForHooks auch X.M); nil ohne.</summary>
     function UnitRoutine(ACaller: TSyntaxNode; ATarget: TSyntaxNode): TSyntaxNode;
     /// <summary>Kann die aufgerufene Routine werfen? Unbekannte Ziele und zu tiefe Ketten: ja.</summary>
     function CalleeThrows(ACaller, ATarget: TSyntaxNode; ADepth: Integer): Boolean;
@@ -71,7 +81,7 @@ type
     function GuardFix(ARoutine, ABody: TSyntaxNode): TArray<TRuleFix>;
   public
     /// <summary>ARoutines sind die Routinen der Unit (TRuleDerived.Routines), AAncestry gehört dem Aufrufer;
-    /// AGuards sind Schutzroutinen (Option guards), ASafeCalls weitere Namen, die nicht werfen.</summary>
+    /// AGuards sind Schutzroutinen (Option guards), ASafeCalls Routinen der Unit Windows, die nicht werfen.</summary>
     constructor Create(const AContext: TRuleContext; const ARoutines: TArray<TSyntaxNode>; AAncestry: TAncestry;
       const AGuards, ASafeCalls: TArray<string>);
     /// <summary>Gibt die Zwischenergebnisse frei.</summary>
@@ -82,6 +92,12 @@ type
     /// <summary>Korrekturen für ARoutine: Rumpf über die erste Schutzroutine laufen lassen bzw. in try … except mit
     /// Meldung über ein ILogger-Feld der Klasse legen.</summary>
     function Fixes(ARoutine: TSyntaxNode): TArray<TRuleFix>;
+    /// <summary>Methode der Unit hinter X.M, wenn der Typ von X in der Unit steht (auch ein Vorfahr mit dem Rumpf);
+    /// nil ohne.</summary>
+    function ReceiverMethod(ATarget: TSyntaxNode): TSyntaxNode;
+    /// <summary>Strenger für Hook- und Fensterprozeduren: Aufrufe zählen auch in Rümpfen nur aus Zuweisungen, und
+    /// X.M wird in die Methode der Unit verfolgt.</summary>
+    property ForHooks: Boolean read FForHooks write FForHooks;
     /// <summary>Art des zuletzt mit Escaping gefundenen Risikos.</summary>
     property Risk: TThrowRisk read FRisk;
     /// <summary>Aufrufziel des zuletzt gefundenen Risikos (bei TThrowRisk.Call) wie im Quelltext, in einer Zeile.
@@ -101,9 +117,11 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Text.Names,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Localization.Texts,
   Rules.Builtin.Concurrency.Syntax,
   Rules.Builtin.Concurrency.ThreadExecute,
@@ -134,8 +152,13 @@ const
   /// <summary>Einfache Typen für Umwandlungen T(x).</summary>
   cCastTypes: array[0..9] of string = ('string', 'Pointer', 'TObject', 'NativeInt', 'NativeUInt', 'Integer',
     'Cardinal', 'Boolean', 'Byte', 'Word');
+  /// <summary>Unitnamen, mit denen eine Routine der Windows-API qualifiziert sein kann.</summary>
+  cWindowsUnits: array[0..1] of string = ('Windows', 'Winapi.Windows');
   /// <summary>Wie tief die Bewertung Aufrufen von Routinen der Unit folgt.</summary>
   cMaxDepth = 4;
+  /// <summary>So viele Vorfahren sieht die Suche nach dem Rumpf einer Methode höchstens an (Kreise bei falschem
+  /// Code).</summary>
+  cMaxAncestors = 16;
 
 function GuardName(const AGuard: string): string;
 begin
@@ -213,6 +236,68 @@ begin
     FAncestry.IsDeclaredType(ATarget.Name) or FAncestry.IsTypeAlias(ATarget.Name));
 end;
 
+function TThrowRiskScan.IsSafeCall(ACaller, ATarget: TSyntaxNode): Boolean;
+begin
+  Result := MatchText(ATarget.Name, FSafeCalls) and ((ATarget.Kind = TSyntaxKind.Identifier) or
+    ((ATarget.ChildCount = 1) and MatchText(TSyntaxNodes.DottedName(ATarget[0]), cWindowsUnits))) and
+    (UnitRoutine(ACaller, ATarget) = nil);
+end;
+
+function TThrowRiskScan.ReceiverType(ATarget: TSyntaxNode): string;
+var
+  mSymbol: TIndexSymbol;
+  mName, mType: string;
+begin
+  Result := '';
+  if (ATarget.Kind <> TSyntaxKind.MemberAccess) or (ATarget.ChildCount <> 1) or
+    not (ATarget[0].Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) then
+  begin
+    Exit;
+  end;
+  mName := ATarget[0].Name;
+  if FAncestry.IsDeclaredType(mName) then
+  begin
+    Exit(mName);
+  end;
+  for mSymbol in FAncestry.Local.Symbols do
+  begin
+    if (mSymbol.Kind in [TIndexSymbolKind.Variable, TIndexSymbolKind.Field, TIndexSymbolKind.Property_]) and
+      SameText(mSymbol.Name, mName) then
+    begin
+      mType := TTextNames.BareTypeName(mSymbol.TypeName);
+      if (Result <> '') and not SameText(Result, mType) then
+      begin
+        // Zwei Klassen mit einem Feld gleichen Namens und verschiedenem Typ.
+        Exit('');
+      end;
+      Result := mType;
+    end;
+  end;
+end;
+
+function TThrowRiskScan.ReceiverMethod(ATarget: TSyntaxNode): TSyntaxNode;
+var
+  mType: string;
+  mDepth: Integer;
+  mRoutine: TSyntaxNode;
+begin
+  mType := ReceiverType(ATarget);
+  mDepth := 0;
+  while (mType <> '') and (mDepth < cMaxAncestors) do
+  begin
+    for mRoutine in FRoutines do
+    begin
+      if IsUnitRoutine(mRoutine) and SameText(mRoutine.Name, mType + '.' + ATarget.Name) then
+      begin
+        Exit(mRoutine);
+      end;
+    end;
+    mType := FAncestry.ParentOf(mType);
+    Inc(mDepth);
+  end;
+  Result := nil;
+end;
+
 // Routine der Unit hinter dem Aufrufziel: freie Routine M oder Methode der Klasse des Aufrufers (M, Self.M).
 function TThrowRiskScan.UnitRoutine(ACaller: TSyntaxNode; ATarget: TSyntaxNode): TSyntaxNode;
 var
@@ -223,6 +308,10 @@ begin
   if (ATarget.Kind = TSyntaxKind.MemberAccess) and ((ATarget.ChildCount = 0) or
     not ((ATarget[0].Kind = TSyntaxKind.Identifier) and SameText(ATarget[0].Name, 'Self'))) then
   begin
+    if FForHooks then
+    begin
+      Result := ReceiverMethod(ATarget);
+    end;
     Exit;
   end;
   mTop := ACaller;
@@ -267,7 +356,7 @@ begin
     TSyntaxKind.InheritedExpr:
       Result := True;
     TSyntaxKind.Identifier, TSyntaxKind.MemberAccess:
-      Result := MatchText(ATarget.Name, cSafeRoutines) or MatchText(ATarget.Name, FSafeCalls) or IsCast(ATarget) or
+      Result := MatchText(ATarget.Name, cSafeRoutines) or IsSafeCall(ACaller, ATarget) or IsCast(ATarget) or
         not CalleeThrows(ACaller, ATarget, ADepth);
   else
     Result := False;
@@ -538,7 +627,7 @@ begin
     Exit(nil);
   end;
   Result := FindRisk(ARoutine, mBody, 0);
-  if (Result <> nil) and OnlyAssigns(mBody) then
+  if (Result <> nil) and not FForHooks and OnlyAssigns(mBody) then
   begin
     FIgnoreCalls := True;
     try

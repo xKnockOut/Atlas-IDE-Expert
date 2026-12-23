@@ -1,0 +1,5 @@
+﻿### Behoben
+- Befund-Cache von `--check`: Eine geänderte Lizenz- oder README-Datei einer Bibliothek und ein anderer ausgecheckter Commit oder Tag rechnen `sbom-component-incomplete`, `license-not-allowed` und `license-review` neu; bisher blieb der alte Befund stehen, bis sich im Projekt etwas anderes änderte.
+- Die Prüfung einer einzelnen Datei (Commit-Hook), eines Unterordners oder mit einem anderen Profil verwirft den Befund-Cache des ganzen Projekts nicht mehr: Jeder Lauf dieser Art hat seine eigene Datei (`findings-<Format>-<Lauf>.atlasidx`). Atlas behält die acht zuletzt benutzten und löscht, was 30 Tage liegt.
+- Der Befund-Cache gilt auch nach einem frischen Checkout, etwa in der CI mit `cache: true` oder nach `git switch` hin und zurück: Er vergleicht Projekt-, Quell-, Formular-, Include- und Ressourcendateien nach ihrem Inhalt statt nach dem Zeitstempel.
+- Statusseite über `server.statusPort`: Endet der Server, der sie anbietet, übernimmt ein anderer laufender Atlas-Server den Port nach wenigen Sekunden; bisher blieb die Seite weg, bis ein neuer Server startete.

@@ -2,7 +2,8 @@
 /// Regeln neu rechnen und Ergebnisse ablegen; gemeinsam für --check und die Projektprüfung des Servers.</summary>
 /// <remarks>
 /// Host-Rolle Core: Ablauf des Befund-Caches (#3957). Ablage in Atlas.Common.Checks.FindingsCache, Regeln für Treffer in
-/// Atlas.Common.Checks.FindingsReuse, Schlüssel je Datei in Core.Linter.FindingsKeys.
+/// Atlas.Common.Checks.FindingsReuse, Schlüssel je Datei in Core.Linter.FindingsKeys, Stand der Dateien nach ihrem
+/// Inhalt in Core.FindingsCache.Stamps, der Bibliotheken in Core.FindingsCache.Libraries.
 ///
 /// Laufschlüssel (ändert er sich, gilt der ganze Cache als leer):
 /// - Server: Version, Größe und Zeitstempel des Programms (ein neuer Bau mit gleicher Version zählt als anderer
@@ -10,11 +11,13 @@
 /// - je Arbeitsbereich (AddWorkspace) seine Einstellungen, Projektdatei und Hauptdatei, wo immer sie liegen, und was
 ///   die Auswertung des Projekts ergab (Defines, Namespaces, Suchpfade, Eigenschaften);
 /// - was der Aufrufer sonst dazugibt (AddRunLine);
-/// - Projektdateien in den Ordnern (AddFolder: .dpr, .dpk, .dproj, .groupproj, .optset, atlas.json, .editorconfig) mit
-///   Größe und Zeitstempel: Sie bestimmen Defines, Auto-Create-Formulare und Package-Zugehörigkeit.
+/// - Inhalt der Projektdateien in den Ordnern (AddFolder: .dpr, .dpk, .dproj, .groupproj, .optset, atlas.json,
+///   .editorconfig): Sie bestimmen Defines, Auto-Create-Formulare und Package-Zugehörigkeit.
 /// Stand je Datei (TFindingsCacheState): Schlüssel der Datei (Text, Formular- und Include-Dateien, sichtbarer Teil der
-/// uses-Hülle, erreichte Bibliotheks-Units), Stand des Projekts (Inhalt aller Projekt-Units und Stand aller .pas, .inc,
-/// .dfm und .fmx in den Ordnern) und Stand der Deklarationen (dasselbe ohne die Rümpfe der Projekt-Units).
+/// uses-Hülle, erreichte Bibliotheks-Units), Stand des Projekts (Inhalt aller Projekt-Units und aller .pas, .inc, .dfm
+/// und .fmx in den Ordnern, Lizenzdateien und Git-Stand der Bibliotheken) und Stand der Deklarationen (dasselbe ohne
+/// die Rümpfe der Projekt-Units).
+/// Zeitstempel zählen nur beim Programm des Servers: Ein frischer Checkout mit gleichem Inhalt übernimmt alles.
 ///
 /// Complete übernimmt alle Befunde, UnitOnly und BodiesOnly lassen die Regeln neu rechnen, die mehr als die Hülle bzw.
 /// fremde Rümpfe lesen (Rules.Scopes). Gleichen ihre Befunde denen im Cache, bleibt der ganze Eintrag; sonst prüft der
@@ -43,6 +46,8 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.FindingsCache,
   Atlas.Common.Diagnostics.CheckCache,
+  Core.FindingsCache.Libraries,
+  Core.FindingsCache.Stamps,
   Core.Linter.FindingsKeys,
   Core.Workspace;
 
@@ -74,6 +79,8 @@ type
     Project: TProjectInfo;
     /// <summary>Unit-Suche des Compilers; nil ohne.</summary>
     Lookup: IUnitLookup;
+    /// <summary>Such-, Bibliotheks- und Browsing-Pfade: Dort liegen die Bibliotheken der Stückliste.</summary>
+    LibraryFolders: TArray<string>;
     /// <summary>True, wenn er seine Komponenten mit OSV.dev abgleicht.</summary>
     ComparesComponents: Boolean;
     /// <summary>Angaben von AWorkspace. Liest nichts von der Platte: Der Server ruft unter der Sperre seiner
@@ -93,6 +100,9 @@ type
     FDeclarations: TStringList;
     /// <summary>Liest die Units und die Hauptdateien der Packages.</summary>
     FReader: TLinterTextReader;
+    /// <summary>Stand der Dateien nach ihrem Inhalt.</summary>
+    FStamps: ICoreContentStamps;
+    FLibraries: TCoreFindingsLibraries;
     FCheckpoint: TProc;
     FComparesComponents: Boolean;
     /// <summary>requires der Hauptdatei AMainSource, wenn sie ein Package ist; sonst leer.</summary>
@@ -105,17 +115,17 @@ type
     procedure AddFile(const AFileName, ARoot: string);
   public
     /// <summary>Mit den Schlüsseln der Units AUnits des Index; ANamespaces für uses-Namen ohne Präfix, AReader liest
-    /// die Units. Der Laufschlüssel enthält schon den Server.</summary>
+    /// die Units, AStamps den Stand der übrigen Dateien. Der Laufschlüssel enthält schon den Server.</summary>
     constructor Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
-      const AReader: TLinterTextReader);
+      const AReader: TLinterTextReader; const AStamps: ICoreContentStamps);
     destructor Destroy; override;
     /// <summary>Nimmt AValue unter dem Namen AName in den Laufschlüssel auf.</summary>
     procedure AddRunLine(const AName, AValue: string);
-    /// <summary>Nimmt Größe und Zeitstempel der Datei AFileName in den Laufschlüssel auf (Projektdatei außerhalb der
-    /// Ordner).</summary>
+    /// <summary>Nimmt den Inhalt der Datei AFileName in den Laufschlüssel auf (Projektdatei außerhalb der Ordner).
+    /// </summary>
     procedure AddRunFile(const AFileName: string);
     /// <summary>Nimmt den Arbeitsbereich AWorkspace auf: Angaben und Projektdateien in den Laufschlüssel, was seine
-    /// Unit-Suche findet, in den Stand des Projekts (AddUnitSearch).</summary>
+    /// Unit-Suche findet (AddUnitSearch) und der Stand seiner Bibliotheken in den Stand des Projekts.</summary>
     procedure AddWorkspace(const AWorkspace: TCoreFindingsWorkspace);
     /// <summary>Stand der Delphi-Dateien unter AFolder, ohne versteckte Ordner (.git, .svn), ohne __history und ohne
     /// Verknüpfungen auf Ordner:
@@ -133,7 +143,7 @@ type
     /// <summary>True, wenn ein Projekt seine Komponenten mit OSV.dev abgleicht (sbom.vulnerabilities): Programme
     /// (.dpr) bleiben dann außerhalb des Caches.</summary>
     property ComparesComponents: Boolean read FComparesComponents write FComparesComponents;
-    /// <summary>Der gesammelte Stand; danach nimmt das Objekt nichts mehr auf.</summary>
+    /// <summary>Der gesammelte Stand samt dem der Bibliotheken; danach nimmt das Objekt nichts mehr auf.</summary>
     function State: ICoreFindingsState;
   end;
 
@@ -214,6 +224,7 @@ uses
   Atlas.Common.Index.IdeProject,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.PackageReader,
+  Atlas.Common.Projects.Paths,
   Atlas.Common.Checks.FindingsReuse;
 
 const
@@ -311,6 +322,7 @@ begin
     'defines|' + string.Join(';', mDefines), 'namespaces|' + string.Join(';', Result.Namespaces),
     'includes|' + string.Join(';', AWorkspace.State.IncludePaths));
   Result.Lookup := AWorkspace.State.UnitLookup;
+  Result.LibraryFolders := AWorkspace.State.IncludePaths + AWorkspace.State.Install.BrowsingPaths;
   Result.ComparesComponents := AWorkspace.Configuration.Settings.SbomVulnerabilities <> TSbomVulnerabilitySource.Off;
   if AWorkspace.State.Project(Result.Project) then
   begin
@@ -326,24 +338,38 @@ end;
 { TCoreFindingsInputs }
 
 constructor TCoreFindingsInputs.Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
-  const AReader: TLinterTextReader);
+  const AReader: TLinterTextReader; const AStamps: ICoreContentStamps);
+var
+  mUnit: TUnitIndex;
 begin
   inherited Create;
   FRun := TStringList.Create;
   FProject := TStringList.Create;
   FDeclarations := TStringList.Create;
   FReader := AReader;
-  FKeys := TLinterFindingsKeys.Create(AUnits, ANamespaces, AReader, TLinterFindingsKeys.DiskStamps());
+  FStamps := AStamps;
+  FLibraries := TCoreFindingsLibraries.Create(AStamps);
+  FKeys := TLinterFindingsKeys.Create(AUnits, ANamespaces, AReader, TCoreContentStamps.FilesOf(AStamps));
   FProject.Add('units|' + FKeys.ProjectKey);
   FDeclarations.Add('units|' + FKeys.DeclarationsKey);
   AddRunLine('format', IntToStr(TFindingsCache.cFormatVersion));
   AddRunLine('version', TAtlasVersion.cVersion + '|' + TLinterFindingsKeys.DiskStamp(ParamStr(0)));
   AddRunLine('language', TAtlasLocale.Code(TAtlasLocale.Language));
+  for mUnit in AUnits do
+  begin
+    // Bibliotheks-Units nicht: Der Server lädt einen Teil davon erst während der Prüfung. Ihre Ordner nennt
+    // TCoreFindingsWorkspace.LibraryFolders.
+    if not mUnit.Library_ then
+    begin
+      FLibraries.AddFolder(TProjectPaths.DirectoryOf(mUnit.FileName));
+    end;
+  end;
 end;
 
 destructor TCoreFindingsInputs.Destroy;
 begin
   FKeys.Free;
+  FLibraries.Free;
   FDeclarations.Free;
   FProject.Free;
   FRun.Free;
@@ -357,12 +383,12 @@ end;
 
 procedure TCoreFindingsInputs.AddRunFile(const AFileName: string);
 begin
-  AddRunLine('file', AFileName + '|' + TLinterFindingsKeys.DiskStamp(AFileName));
+  AddRunLine('file', AFileName + '|' + FStamps.StampOf(AFileName));
 end;
 
 procedure TCoreFindingsInputs.AddWorkspace(const AWorkspace: TCoreFindingsWorkspace);
 var
-  mLine: string;
+  mLine, mFolder: string;
 begin
   for mLine in AWorkspace.Lines do
   begin
@@ -372,6 +398,11 @@ begin
   AddRunFile(AWorkspace.ProjectFile);
   AddRunFile(AWorkspace.Project.MainSource);
   AddUnitSearch(AWorkspace.Project, AWorkspace.Lookup);
+  FLibraries.AddOwnFolder(TProjectPaths.DirectoryOf(AWorkspace.ProjectFile));
+  for mFolder in AWorkspace.LibraryFolders do
+  begin
+    FLibraries.AddFolder(mFolder);
+  end;
   FComparesComponents := FComparesComponents or AWorkspace.ComparesComponents;
 end;
 
@@ -379,6 +410,7 @@ procedure TCoreFindingsInputs.AddFolder(const AFolder: string);
 begin
   if (AFolder <> '') and TDirectory.Exists(AFolder) then
   begin
+    FLibraries.AddOwnFolder(ExcludeTrailingPathDelimiter(AFolder));
     AddFiles(ExcludeTrailingPathDelimiter(AFolder), IncludeTrailingPathDelimiter(AFolder));
   end;
 end;
@@ -391,12 +423,12 @@ begin
   if MatchText(ExtractFileExt(AFileName), cProjectExtensions) or
     MatchText(ExtractFileName(AFileName), cStampedNames) then
   begin
-    FRun.Add(ExtractRelativePath(ARoot, AFileName) + '|' + TLinterFindingsKeys.DiskStamp(AFileName));
+    FRun.Add(ExtractRelativePath(ARoot, AFileName) + '|' + FStamps.StampOf(AFileName));
   end
   else if MatchText(ExtractFileExt(AFileName), cSourceExtensions) then
   begin
     mName := ExtractRelativePath(ARoot, AFileName);
-    FProject.Add(mName + '|' + TLinterFindingsKeys.DiskStamp(AFileName));
+    FProject.Add(mName + '|' + FStamps.StampOf(AFileName));
     if FKeys.Knows(AFileName) then
     begin
       FDeclarations.Add(mName);
@@ -417,6 +449,8 @@ begin
   begin
     FCheckpoint();
   end;
+  // Auch Programme ohne eigenen Arbeitsbereich haben Bibliotheken; deren Ordner kennt sonst niemand.
+  FLibraries.AddFolder(AFolder);
   mPrefix := IncludeTrailingPathDelimiter(AFolder);
   if FindFirst(mPrefix + '*', TTextFiles.cAnyEntry, mSearch) <> 0 then
   begin
@@ -508,7 +542,14 @@ function TCoreFindingsInputs.State: ICoreFindingsState;
 var
   mState: TFindingsCacheState;
   mKeys: TLinterFindingsKeys;
+  mLine: string;
 begin
+  FLibraries.Checkpoint := FCheckpoint;
+  for mLine in FLibraries.Lines do
+  begin
+    FProject.Add('library|' + mLine);
+    FDeclarations.Add('library|' + mLine);
+  end;
   mState := Default(TFindingsCacheState);
   mState.Project := HashOf(FProject);
   mState.Declarations := HashOf(FDeclarations);

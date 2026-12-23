@@ -26,6 +26,8 @@ type
     DelphiVersion: string;
     BdsRoot: string;
     LibraryPaths: TArray<string>;
+    /// <summary>Ordner, in denen die IDE nur Quelltext sucht (Browsing-Pfad).</summary>
+    BrowsingPaths: TArray<string>;
   end;
 
   /// <summary>Was der Indexaufbau über die Dateien des Projekts festlegt.</summary>

@@ -197,6 +197,7 @@
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.TextChanges.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.ConflictMarkers.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.ConflictRanges.Tests.pas"/>
+        <DCCReference Include="Common\Documents\Atlas.Common.Documents.ConflictGuard.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.ConflictFiles.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.Contract.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.FileBatch.Tests.pas"/>
@@ -212,6 +213,7 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.Usages.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UsageCounts.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UnitSources.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.SameNamedUnits.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.UnitFrameworks.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Verification.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Accesses.Tests.pas"/>
@@ -243,6 +245,7 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.Builder.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Freshness.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Gaps.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.ActiveProjects.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.GroupDefines.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Coverage.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ControlFlow.Tests.pas"/>
@@ -6427,6 +6430,8 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexVerify.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsCache.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.FindingsCache.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.FindingsCache.Libraries.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.FindingsCache.Stamps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.ProjectFindings.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexGapStatus.pas"/>
@@ -6545,6 +6550,8 @@
         <DCCReference Include="Application\Core\Core.Linter.IndexVerify.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FindingsCache.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.FindingsCache.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.FindingsCache.Libraries.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.FindingsCache.Stamps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ProjectFindings.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FindingsKeys.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>

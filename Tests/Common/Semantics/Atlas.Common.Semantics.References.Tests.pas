@@ -44,6 +44,10 @@ type
     /// Schreiben, Lesen und die Übergabe an einen var-Parameter über die aufgelöste Signatur.</summary>
     [Test]
     procedure EachLocationCarriesAccess;
+    /// <summary>Genau zwei Überladungen in einem Interface: Jede hat nur ihre eigene Deklaration und ihre
+    /// Aufrufe; Umbenennen, das dieselben Stellen nimmt, lässt die andere stehen.</summary>
+    [Test]
+    procedure TwoInterfaceOverloadsStaySeparate;
   end;
 
 implementation
@@ -364,6 +368,55 @@ begin
   end;
   // Self.Erhoehe kennt nur die Namensauflösung: var-Parameter, also Adresse.
   Assert.AreEqual('15:2=write 16:15=address 17:5=read 18:8=write', DescribeAccess(mFound, cZaehlerFile));
+end;
+
+procedure TReferencesTests.TwoInterfaceOverloadsStaySeparate;
+const
+  cLagerFile = 'C:\P\Lager.pas';
+  cUnitLager =
+    'unit Lager;'#10 +                                  // 0
+    'interface'#10 +                                    // 1
+    'type'#10 +                                         // 2
+    '  IStore = interface'#10 +                         // 3
+    '    procedure Save(const AName: string); overload;'#10 + // 4
+    '    procedure Save(AId: Integer); overload;'#10 +  // 5
+    '  end;'#10 +                                       // 6
+    'implementation'#10 +                               // 7
+    'procedure Lauf(AStore: IStore);'#10 +              // 8
+    'begin'#10 +                                        // 9
+    '  AStore.Save(''a'');'#10 +                        // 10
+    '  AStore.Save(1);'#10 +                            // 11
+    'end;'#10 +                                         // 12
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mReadText: TReferenceReadText;
+
+  /// <summary>Zeilen der Verwendungen samt Deklaration zum Namen an AMarker.</summary>
+  function LinesOf(const AMarker: string): string;
+  var
+    mLocation: TReferenceLocation;
+  begin
+    Result := '';
+    for mLocation in TReferences.Find(FResolver, FIndex, mTree, TReferenceSearch.Create(cLagerFile,
+      TTestSource.PositionOf(cUnitLager, AMarker), True, [cLagerFile], mReadText)) do
+    begin
+      Result := Result + IntToStr(mLocation.Range.StartPos.Line) + ' ';
+    end;
+  end;
+
+begin
+  mReadText := nil;
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitLager, cLagerFile, nil));
+  mTree := TSyntaxTreeCache.Parse(cUnitLager);
+  try
+    Assert.AreEqual('4 10 ', LinesOf('Save(const'));
+    Assert.AreEqual('5 11 ', LinesOf('Save(AId'));
+    Assert.AreEqual('4 10 ', LinesOf('Save(''a'));
+    Assert.AreEqual('5 11 ', LinesOf('Save(1'));
+  finally
+    mTree.Free;
+  end;
 end;
 
 initialization

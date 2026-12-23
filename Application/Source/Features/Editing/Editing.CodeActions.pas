@@ -404,13 +404,15 @@ class function TCodeActions.UsesActions(const AText: string; ATree: TSyntaxTree;
   const AContext: TUsesContext; AEditing, ARemoveUnused: Boolean): TArray<TCodeAction>;
 var
   mList: TUsesActionList;
-  mInUses: Boolean;
+  mInUses, mConflicted: Boolean;
 begin
   Result := nil;
   if not Assigned(AContext.Info) then
   begin
     Exit;
   end;
+  // Der Baum kennt je Merge-Konflikt nur die eigene Fassung: Was allein die andere braucht, sähe ungenutzt aus.
+  mConflicted := TConflictMarkers.HasMarkers(AText);
   if ATree <> nil then
   begin
     mList := TUsesActionList.Create(AText, ATree, ATree.Tokens, ARange, AContext);
@@ -428,15 +430,15 @@ begin
     begin
       mList.AddMissing(ATree);
     end;
-    if mInUses then
+    if mInUses and not mConflicted then
     begin
       mList.AddMoveAll;
     end;
-    if ARemoveUnused then
+    if ARemoveUnused and not mConflicted then
     begin
       mList.AddRemoveUnused;
     end;
-    if mInUses then
+    if mInUses and not mConflicted then
     begin
       mList.AddEntryActions;
     end;
