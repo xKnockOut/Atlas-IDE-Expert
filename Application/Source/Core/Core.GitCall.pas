@@ -1,5 +1,5 @@
-﻿/// <summary>Gemeinsamer Zugang der Serverteile zu git: feste Optionen, Zeitlimit, Abbruch und ein Ergebnis mit Exit-Code
-/// und Fehlergrund.</summary>
+﻿/// <summary>Gemeinsamer Zugang der Serverteile zu git: feste Optionen, Zeitlimit, Abbruch und ein Ergebnis mit
+/// Exit-Code und Fehlergrund.</summary>
 /// <remarks>
 /// Host-Rolle Core. Merge-Risiken, check_ci, Suche nach dem Verursacher, temporäre Arbeitskopien, erzeugte Dateien,
 /// --changed, Hotspots, Symbolhistorie, Suche im Verlauf, Korpus und Stückliste rufen git hierüber auf. Den
@@ -45,9 +45,9 @@ type
     Text: string;
     /// <summary>stderr; nennt Pfade und gehört nie ins Protokoll.</summary>
     ErrorText: string;
-    /// <summary>Warum der Aufruf scheiterte, in der aktuellen Sprache: stderr, ohne den fehlendes Programm, Zeitlimit,
-    /// Abbruch oder zu viel Ausgabe; '' ohne bekannten Grund. Auch bei Exit-Code 0 kann hier eine Warnung stehen.
-    /// </summary>
+    /// <summary>Warum der Aufruf scheiterte, in der aktuellen Sprache: stderr, ohne den fehlendes oder nicht
+    /// startendes Programm, Zeitlimit, Abbruch oder zu viel Ausgabe; '' ohne bekannten Grund. Auch bei Exit-Code 0
+    /// kann hier eine Warnung stehen.</summary>
     Reason: string;
     /// <summary>Der Prozessläufer hat den Lauf beendet, weil die Ausgabe zu groß wurde.</summary>
     TooLarge: Boolean;
@@ -70,6 +70,9 @@ type
 
   /// <summary>Aufrufe von git und anderen Programmen über den Prozessläufer der Versionsverwaltung.</summary>
   TGitCalls = class
+  public const
+    /// <summary>Exit-Code, mit dem git nach „fatal: …“ endet (kein Repository, Pfad oder Stand unbekannt).</summary>
+    cFatal = 128;
   public
     /// <summary>Optionen vor jedem Befehl (Kopf der Unit).</summary>
     class function FixedOptions: TArray<string>; static;
@@ -101,12 +104,13 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Gründe ohne Meldung des Programms.</summary>
-  TGitCallText = (ToolMissing, TimedOut, Cancelled, TooLarge);
+  TGitCallText = (ToolMissing, NotStarted, TimedOut, Cancelled, TooLarge);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TGitCallText] of TAtlasText = (
     (De: '%s nicht gefunden'; En: '%s not found'),
+    (De: '%s ließ sich nicht starten'; En: '%s could not be started'),
     (De: '%s lief länger als %d Sekunden und wurde beendet'; En: '%s ran for more than %d seconds and was stopped'),
     (De: '%s wurde abgebrochen'; En: '%s was cancelled'),
     (De: '%s gab zu viel aus und wurde beendet'; En: '%s wrote too much output and was stopped'));
@@ -118,6 +122,8 @@ begin
   case ARun.Outcome of
     TAtlasVcsOutcome.ToolMissing:
       Result := cTexts[TGitCallText.ToolMissing].Fmt([AExecutable]);
+    TAtlasVcsOutcome.Failed:
+      Result := cTexts[TGitCallText.NotStarted].Fmt([AExecutable]);
     TAtlasVcsOutcome.TimedOut:
       Result := cTexts[TGitCallText.TimedOut].Fmt([ExtractFileName(AExecutable), Integer(ATimeoutMs div 1000)]);
     TAtlasVcsOutcome.Cancelled:

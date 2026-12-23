@@ -18,9 +18,6 @@ type
 
   /// <summary>Baut Git-Zugänge und Ergebnisse für Tests.</summary>
   TFakeGit = class
-  public const
-    /// <summary>Exit-Code, mit dem git nach „fatal: …“ endet.</summary>
-    cFatal = 128;
   public
     /// <summary>Ergebnis eines Aufrufs, der mit AExitCode endete: AText ist bei 0 und 1 die Ausgabe, sonst
     /// stderr.</summary>
@@ -64,7 +61,7 @@ begin
       end
       else
       begin
-        Result := Ended(cFatal, mOutput);
+        Result := Ended(TGitCalls.cFatal, mOutput);
       end;
     end;
 end;

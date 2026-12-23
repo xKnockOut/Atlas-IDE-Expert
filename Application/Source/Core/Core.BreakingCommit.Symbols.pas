@@ -20,13 +20,13 @@ uses
   Atlas.Common.Semantics.Impact,
   Core.AffectedTests,
   Core.BreakingCommit,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   /// <summary>Woraus die Suche liest.</summary>
   TBreakingCommitSymbolSources = record
     /// <summary>Zugang zu Git.</summary>
-    Git: TCheckCiGit;
+    Git: TGitCall;
     /// <summary>Namensauflösung, Symbolindex und Dateitexte des jetzigen Stands.</summary>
     Current: TCoreAffectedSources;
     /// <summary>Projektdateien, in denen die Analyse Verweise sucht.</summary>
@@ -207,7 +207,7 @@ var
   mChange: TAffectedChange;
 begin
   if not SameText(ExtractFileExt(ALines.Path), cPascalExt) or
-    not FSources.Git(FRoot, ['show', FCommit + ':' + ALines.Path], mText) then
+    not FSources.Git(FRoot, ['show', FCommit + ':' + ALines.Path]).Ok(mText) then
   begin
     Exit;
   end;
@@ -222,7 +222,7 @@ end;
 
 function TSymbolSearchRun.Execute(const ATests: TArray<string>): TArray<TBreakingCommitSymbol>;
 var
-  mDiff: string;
+  mDiff: TToolResult;
   mLines: TChangedLines;
   mResults: TArray<TImpactResult>;
   mReaching: TArray<TReachingSymbol>;
@@ -230,12 +230,12 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if not FSources.Git(FRoot, TArray<string>.Create('diff', '-U0', '-M') + TSymbolCommits.PatchOptions +
-    TArray<string>.Create(FCommit + '^', FCommit), mDiff) then
+  mDiff := TGitCalls.Patch(FSources.Git, FRoot, ['-U0', '-M', FCommit + '^', FCommit]);
+  if not mDiff.Ok then
   begin
     Exit;
   end;
-  for mLines in TChangedFiles.ParseHunks(TTextLines.SplitLines(mDiff)) do
+  for mLines in TChangedFiles.ParseHunks(mDiff.Lines) do
   begin
     AddFile(mLines);
   end;

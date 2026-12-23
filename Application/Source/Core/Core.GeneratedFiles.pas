@@ -3,7 +3,7 @@
 /// Host-Rolle Core: MCP-Werkzeug get_generated_files (#3855). Nennt die Dateien, die die CI erzeugt (Regelkatalog,
 /// Einstellungs- und Konfigurationsdoku, Schema-Units), samt erzeugendem Skript und ob der aktuelle Branch sie
 /// gegenüber dem Integrationsbranch geändert hat. Die Liste steht in Tools/CI/generated-files.json, dieselbe Quelle
-/// liest Tools/Check-GeneratedUntouched.ps1. Git über den Host von check_ci (Core.CheckCi):
+/// liest Tools/Check-GeneratedUntouched.ps1. Git über den gemeinsamen Zugang (TGitCall):
 ///   git rev-parse --show-toplevel                  Wurzel
 ///   git ls-files -- &lt;Pfadangabe&gt;                   Dateien je Eintrag (Platzhalter * erlaubt)
 ///   git merge-base HEAD &lt;Integrationsbranch&gt;       Vergleichsstand wie check_ci (TCheckCi.Base)
@@ -16,7 +16,7 @@ unit Core.GeneratedFiles;
 interface
 
 uses
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   /// <summary>Eine erzeugte Datei.</summary>
@@ -44,7 +44,7 @@ type
   public
     /// <summary>Liste aus der Tabelle, Dateien und Änderungsstand aus Git; ASince '' = Abzweig vom
     /// Integrationsbranch.</summary>
-    class function Run(const AFolder, ASince: string; const AGit: TCheckCiGit): TGeneratedFilesResult; static;
+    class function Run(const AFolder, ASince: string; const AGit: TGitCall): TGeneratedFilesResult; static;
     /// <summary>Bericht als Text in der aktuellen Sprache.</summary>
     class function Text(const AResult: TGeneratedFilesResult): string; static;
     /// <summary>Bericht als JSON mit denselben Angaben.</summary>
@@ -62,6 +62,7 @@ uses
   System.JSON,
   System.StrUtils,
   Atlas.Common.Localization.Texts,
+  Core.CheckCi,
   Core.CheckCi.Plan;
 
 type
@@ -143,7 +144,7 @@ end;
 
 /// <summary>Dateien der Einträge laut git ls-files, je Datei mit dem Skript des ersten passenden Eintrags; jede nur
 /// einmal, auch wenn git sie im Merge-Konflikt je Stufe nennt.</summary>
-function ExpandEntries(const AGit: TCheckCiGit; const ARoot: string; const AEntries: TArray<TGeneratedFile>):
+function ExpandEntries(const AGit: TGitCall; const ARoot: string; const AEntries: TArray<TGeneratedFile>):
   TArray<TGeneratedFile>;
 var
   mEntry, mFile: TGeneratedFile;
@@ -152,7 +153,7 @@ begin
   Result := nil;
   for mEntry in AEntries do
   begin
-    if not AGit(ARoot, ['ls-files', '--', mEntry.Path], mOutput) then
+    if not AGit(ARoot, ['ls-files', '--', mEntry.Path]).Ok(mOutput) then
     begin
       Continue;
     end;
@@ -170,7 +171,7 @@ end;
 
 /// <summary>Nimmt die seit ABase gelöschten Dateien der Einträge AEntries als geändert in AFiles auf (git ls-files
 /// nennt sie nicht mehr); False mit Grund in AError, wenn git scheitert.</summary>
-function AddDeleted(const AGit: TCheckCiGit; const ARoot, ABase: string; const AEntries: TArray<TGeneratedFile>;
+function AddDeleted(const AGit: TGitCall; const ARoot, ABase: string; const AEntries: TArray<TGeneratedFile>;
   var AFiles: TArray<TGeneratedFile>; out AError: string): Boolean;
 var
   mArgs: TArray<string>;
@@ -194,7 +195,7 @@ begin
     mTable[mIndex].Path := AEntries[mIndex].Path;
     mTable[mIndex].Script := AEntries[mIndex].Script;
   end;
-  Result := AGit(ARoot, mArgs, mOutput);
+  Result := AGit(ARoot, mArgs).Ok(mOutput);
   if not Result then
   begin
     AError := cTexts[TGeneratedFilesText.GitFailed].Fmt([Trim(mOutput)]);
@@ -214,7 +215,7 @@ end;
 
 /// <summary>Markiert die seit ABase geänderten Dateien (samt Arbeitsverzeichnis); False mit Grund in AError, wenn git
 /// scheitert.</summary>
-function MarkChanged(const AGit: TCheckCiGit; const ARoot, ABase: string; var AFiles: TArray<TGeneratedFile>;
+function MarkChanged(const AGit: TGitCall; const ARoot, ABase: string; var AFiles: TArray<TGeneratedFile>;
   out AError: string): Boolean;
 var
   mArgs, mChanged: TArray<string>;
@@ -231,7 +232,7 @@ begin
   begin
     Exit(True);
   end;
-  Result := AGit(ARoot, mArgs, mOutput);
+  Result := AGit(ARoot, mArgs).Ok(mOutput);
   if not Result then
   begin
     AError := cTexts[TGeneratedFilesText.GitFailed].Fmt([Trim(mOutput)]);
@@ -244,13 +245,13 @@ begin
   end;
 end;
 
-class function TGeneratedFiles.Run(const AFolder, ASince: string; const AGit: TCheckCiGit): TGeneratedFilesResult;
+class function TGeneratedFiles.Run(const AFolder, ASince: string; const AGit: TGitCall): TGeneratedFilesResult;
 var
   mRoot: string;
   mEntries: TArray<TGeneratedFile>;
 begin
   Result := Default(TGeneratedFilesResult);
-  if not AGit(AFolder, ['rev-parse', '--show-toplevel'], mRoot) then
+  if not AGit(AFolder, ['rev-parse', '--show-toplevel']).Ok(mRoot) then
   begin
     Result.Error := cTexts[TGeneratedFilesText.NoRepository].Fmt([AFolder]);
     Exit;

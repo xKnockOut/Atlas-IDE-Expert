@@ -389,7 +389,8 @@ end;
 
 class function TLinterShell.RunCorpus(const AOptions: TCommandLineOptions): Integer;
 begin
-  Result := TLinterCorpus.Run(AOptions, TLinterCorpus.ProcessHost(TShellPlatformAdapters.VcsAccess.Runner, GitTool,
+  Result := TLinterCorpus.Run(AOptions, TLinterCorpus.ProcessHost(GitCall(TLinterCorpus.cCloneTimeoutMs),
+    TShellPlatformAdapters.VcsAccess.Runner,
     ParamStr(0), AOptions.IndexCacheFolder));
 end;
 
@@ -482,7 +483,8 @@ end;
 
 class function TLinterShell.CheckCiHost(const AIndexCache: string): TCheckCiHost;
 begin
-  Result := TCheckCi.ProcessHost(TShellPlatformAdapters.VcsAccess.Runner, GitTool, ParamStr(0), AIndexCache);
+  Result := TCheckCi.ProcessHost(GitCall(TCheckCi.cGitTimeoutMs), TShellPlatformAdapters.VcsAccess.Runner,
+    ParamStr(0), AIndexCache);
 end;
 
 class function TLinterShell.CheckCi(const AOptions: TCommandLineOptions): Integer;

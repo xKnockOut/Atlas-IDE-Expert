@@ -10,7 +10,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.CheckCi,
+  Core.GitCall,
   Core.BreakingCommit,
   Core.BreakingCommit.Search;
 
@@ -40,7 +40,7 @@ type
     /// <summary>Fragen nach geänderten Symbolen.</summary>
     FSymbolCalls: TArray<string>;
     /// <summary>Nachgestelltes git.</summary>
-    function Git: TCheckCiGit;
+    function Git: TGitCall;
     /// <summary>Nachgestellter Bau mit Testlauf: rot ab FFirstRed.</summary>
     function Probe: TBreakingCommitProbe;
     /// <summary>Geänderte Symbole: für jeden Commit TAnker.Aufloesen.</summary>
@@ -152,6 +152,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Tests.FakeGit,
   Atlas.Tests.FakeWorktreeGit;
 
 const
@@ -187,9 +188,9 @@ begin
   FFirstRed := '';
 end;
 
-function TBreakingCommitTests.Git: TCheckCiGit;
+function TBreakingCommitTests.Git: TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     var
       mCall: string;
@@ -210,7 +211,7 @@ begin
         AOutput := FTouching
       else if mCall = 'checkout --detach --force ' + FFailCheckout then
         Result := False;
-    end;
+    end);
 end;
 
 function TBreakingCommitTests.Probe: TBreakingCommitProbe;
@@ -495,12 +496,12 @@ var
   mResult: TBreakingCommitResult;
 begin
   mHost := Host(True);
-  mHost.Git :=
+  mHost.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       AOutput := 'fatal';
       Result := False;
-    end;
+    end);
   mResult := TBreakingCommits.Run(Request(False), mHost);
   Assert.AreEqual<TBreakingCommitStatus>(TBreakingCommitStatus.Failed, mResult.Status);
   Assert.Contains(mResult.Error, '/repo/Tests');

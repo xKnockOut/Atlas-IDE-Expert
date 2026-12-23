@@ -28,17 +28,18 @@ uses
   System.SysUtils,
   System.JSON,
   Mcp.Contract.CheckCi,
+  Atlas.Tests.FakeGit,
   Core.CheckCi,
   Adapters.Mcp.CheckCi;
 
 function Host(const ACalls: TFunc<string, Boolean>): TCheckCiHost;
 begin
-  Result.Git :=
+  Result.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       AOutput := '';
       Result := ACalls(ARoot + '|' + string.Join(' ', AArgs));
-    end;
+    end);
   Result.Check :=
     function(const AProject: string; out AJson, AError: string): Boolean
     begin

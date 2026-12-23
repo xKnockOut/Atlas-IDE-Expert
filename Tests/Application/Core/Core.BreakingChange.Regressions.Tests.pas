@@ -78,9 +78,10 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
+  Atlas.Tests.FakeGit,
   Core.BreakingChange.Blocks,
   Core.BreakingChange.Search,
-  Core.CheckCi;
+  Core.GitCall;
 
 const
   /// <summary>Unit mit zwei getrennten Änderungen: der alte Text.</summary>
@@ -306,25 +307,25 @@ procedure TBreakingChangeRegressionTests.LinkedFolderReachesPreselection;
 var
   mHost: TBreakingChangeHost;
   mRequest: TBreakingChangeRequest;
-  mGit: TCheckCiGit;
+  mGit: TGitCall;
 begin
   FGit.Change('A.pas', cOldUnit, cNewUnit);
   mHost := Host(RedWith('A.pas', 'b := 20'));
   mGit := FGit.Git;
-  mHost.Git :=
+  mHost.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       Result := (AArgs[0] = 'rev-parse') and (AArgs[1].StartsWith('--show'));
       if not Result then
       begin
-        Exit(mGit(ARoot, AArgs, AOutput));
+        Exit(mGit(ARoot, AArgs).Ok(AOutput));
       end;
       AOutput := '/ziel'#10;
       if AArgs[1] = '--show-cdup' then
       begin
         AOutput := #10;
       end;
-    end;
+    end);
   mRequest := Default(TBreakingChangeRequest);
   mRequest.Folder := FGit.Repo;
   mRequest.Tests := ['A.B.C'];

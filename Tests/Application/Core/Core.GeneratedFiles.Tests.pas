@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   [TestFixture]
@@ -16,7 +16,7 @@ type
     FRoot: string;
     FCalls: TArray<string>;
     FBase: Boolean;
-    function Git: TCheckCiGit;
+    function Git: TGitCall;
     procedure WriteTable(const AText: string);
   public
     [Setup]
@@ -40,6 +40,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Tests.FakeGit,
   Core.CheckCi.Plan,
   Core.GeneratedFiles;
 
@@ -74,9 +75,9 @@ const
   cAnswers: array[0..3] of string = ('docs/Regeln.md'#10, 'Src/DataA.pas'#10'Src/DataB.pas'#10, 'abc123'#10,
     'Src/DataB.pas'#10);
 
-function TGeneratedFilesTests.Git: TCheckCiGit;
+function TGeneratedFilesTests.Git: TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     var
       mCall: string;
@@ -94,7 +95,7 @@ begin
           Result := FBase or (mIndex <> 2);
         end;
       end;
-    end;
+    end);
 end;
 
 procedure TGeneratedFilesTests.ListsFilesWithScriptAndChanges;
@@ -140,12 +141,12 @@ procedure TGeneratedFilesTests.ReportsErrors;
 var
   mResult: TGeneratedFilesResult;
 begin
-  mResult := TGeneratedFiles.Run('Ordner', '',
+  mResult := TGeneratedFiles.Run('Ordner', '', TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       AOutput := '';
       Result := False;
-    end);
+    end));
   Assert.Contains(mResult.Error, 'Ordner');
   WriteTable('[kaputt');
   mResult := TGeneratedFiles.Run('Ordner', '', Git());

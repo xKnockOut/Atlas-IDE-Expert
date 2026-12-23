@@ -119,6 +119,7 @@ uses
   Core.MergeRisks,
   Core.CoverageMeasure,
   Core.CheckCi,
+  Core.GitCall,
   Core.Linter.CorpusJob,
   Core.TemporaryWorktree,
   Shell.Linter,
@@ -407,9 +408,9 @@ end;
 /// <summary>Bau mit dem Kommandozeilen-Compiler nach den Einstellungen von AWorkspace beim Bau (#3932).</summary>
 function ProjectBuildHostOf(AWorkspace: TCoreWorkspace): TProjectBuildHost;
 var
-  mGit: TCheckCiGit;
+  mGit: TGitCall;
 begin
-  mGit := TLinterShell.CheckCiHost('').Git;
+  mGit := TLinterShell.GitCall(TCheckCi.cGitTimeoutMs);
   Result := Default(TProjectBuildHost);
   Result.NewProcess := NewProcess;
   Result.Factories := TShellPlatformAdapters.WorkspaceFactories;
@@ -578,9 +579,9 @@ begin
   Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor,
     Group.UsesGraph);
   Result.Adapters.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.WorkspaceHost(
-    TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
+    TLinterShell.GitCall(TCheckCi.cGitTimeoutMs), McpWorkspace, Code.ImpactOptionsFor));
   Result.Adapters.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(
-    TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
+    TLinterShell.GitCall(TCheckCi.cGitTimeoutMs), McpWorkspace, Code.ImpactOptionsFor));
   Result.Adapters.CommitMessage := TMcpCommitMessageAdapter.New(McpWorkspace, VcsAccess, Group.Logger);
   Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, SbomHost);
   Result.Started := Now;

@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.CheckCi;
+  Core.GitCall;
 
 type
   /// <summary>Tests der Klasse TTemporaryWorktree.</summary>
@@ -21,7 +21,7 @@ type
     /// <summary>Anfang des Aufrufs, der scheitert; '' = keiner.</summary>
     FFailing: string;
     /// <summary>Nachgestelltes git.</summary>
-    function Git: TCheckCiGit;
+    function Git: TGitCall;
   public
     /// <summary>Neuer Ordnername, keine Aufrufe.</summary>
     [Setup]
@@ -67,6 +67,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.FakeGit,
   Atlas.Tests.FakeWorktreeGit,
   Atlas.Tests.TempFolder,
   Core.TemporaryWorktree;
@@ -85,9 +86,9 @@ begin
   FFailing := '';
 end;
 
-function TTemporaryWorktreeTests.Git: TCheckCiGit;
+function TTemporaryWorktreeTests.Git: TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     var
       mCall: string;
@@ -111,7 +112,7 @@ begin
       begin
         TDirectory.Delete(AArgs[High(AArgs)], True);
       end;
-    end;
+    end);
 end;
 
 procedure TTemporaryWorktreeTests.NewFolderIsFresh;
@@ -239,32 +240,39 @@ end;
 
 procedure TTemporaryWorktreeTests.LacksIgnoredAndSubmoduleFolders(const AKind: string; AExpected: Boolean);
 var
-  mGit: TCheckCiGit;
+  mGit: TGitCall;
 begin
-  // Antworten wie von git: check-ignore scheitert in einem Submodul, ls-files nennt nur das Submodul selbst.
+  // Antworten wie von git: check-ignore endet mit 1 für „nicht ignoriert“ und scheitert in einem Submodul, ls-files
+  // nennt nur das Submodul selbst.
   mGit :=
-    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    function(const AFolder: string; const AArgs: TArray<string>): TToolResult
     begin
-      Assert.AreEqual('/repo', ARoot);
+      Assert.AreEqual('/repo', AFolder);
       Assert.AreEqual('/repo/vendor', AArgs[High(AArgs)]);
-      AOutput := '';
       if AArgs[0] = 'ls-files' then
       begin
+        Result := TFakeGit.Ended(0, '');
         if AKind = 'submodule' then
         begin
-          AOutput := '160000 3b18e512dba79e4c8300dd08aeb37f8e728b8dad 0'#9'vendor'#10;
+          Result := TFakeGit.Ended(0, '160000 3b18e512dba79e4c8300dd08aeb37f8e728b8dad 0'#9'vendor'#10);
         end
         else if AKind = 'plain' then
         begin
-          AOutput := '100644 3b18e512dba79e4c8300dd08aeb37f8e728b8dad 0'#9'vendor/A.pas'#10;
+          Result := TFakeGit.Ended(0, '100644 3b18e512dba79e4c8300dd08aeb37f8e728b8dad 0'#9'vendor/A.pas'#10);
         end;
-        Exit(True);
-      end;
-      if AKind = 'inside' then
+      end
+      else if AKind = 'ignored' then
       begin
-        AOutput := 'fatal: Pathspec ''vendor'' is in submodule ''libs''';
+        Result := TFakeGit.Ended(0, '');
+      end
+      else if AKind = 'inside' then
+      begin
+        Result := TFakeGit.Ended(TGitCalls.cFatal, 'fatal: Pathspec ''vendor'' is in submodule ''libs''');
+      end
+      else
+      begin
+        Result := TFakeGit.Ended(1, '');
       end;
-      Result := AKind = 'ignored';
     end;
   Assert.AreEqual(AExpected, TTemporaryWorktree.Lacks(mGit, '/repo', '/repo/vendor'));
 end;

@@ -33,7 +33,7 @@ type
     /// <summary>Nach dem Abbruch startet kein git mehr.</summary>
     [Test]
     procedure CancelledCallStartsNothing;
-    /// <summary>Quelltexte in Windows-1252 und UTF-8 behalten ihre Umlaute.</summary>
+    /// <summary>Quelltexte in Windows-1252 und UTF-8 behalten ihre Umlaute; ein BOM fällt weg.</summary>
     [Test]
     procedure ReadsAnsiSources;
     /// <summary>Zeilen trennt nur LF; das CR davor fällt weg, eines mitten in der Zeile bleibt.</summary>
@@ -129,7 +129,7 @@ begin
   Assert.AreEqual(1, mResult.ExitCode);
   Assert.IsTrue(mResult.EndedWith([0, 1], mText), 'der Aufrufer lässt 1 zu');
   Assert.AreEqual('tree1'#10'Src/A.pas'#10, mText);
-  mResult := TFakeGit.Ended(TFakeGit.cFatal, 'fatal: kaputt'#10);
+  mResult := TFakeGit.Ended(TGitCalls.cFatal, 'fatal: kaputt'#10);
   Assert.IsFalse(mResult.EndedWith([0, 1], mText), '128 bleibt ein Fehler');
   Assert.AreEqual('fatal: kaputt', mText);
 end;
@@ -141,6 +141,8 @@ var
 begin
   Assert.IsFalse(Finished(TAtlasVcsOutcome.Failed, 0, 'fatal: kaputt'#10).Ok(mText), 'nicht gestartet');
   Assert.AreEqual('fatal: kaputt', mText);
+  Assert.IsFalse(Finished(TAtlasVcsOutcome.Failed, -1).Ok(mText), 'nicht gestartet, ohne Meldung');
+  Assert.AreEqual('/usr/bin/git ließ sich nicht starten', mText);
   Assert.IsFalse(Finished(TAtlasVcsOutcome.ToolMissing, -1).Ok(mText), 'fehlt');
   Assert.AreEqual('/usr/bin/git nicht gefunden', mText);
   Assert.IsFalse(Finished(TAtlasVcsOutcome.TimedOut, -1).Ok(mText), 'Zeitlimit');
@@ -192,6 +194,8 @@ begin
   mRun := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, TBytes.Create($47, $72, $F6, $DF, $65, $0A, $4D, $61, $C3,
     $9F));
   Assert.AreEqual('Größe'#10'Maß', TToolResult.From(mRun, 'git', 0).Text);
+  mRun.Output := TBytes.Create($EF, $BB, $BF, Ord('u'), $0A, $E4, $0A);
+  Assert.AreEqual('u'#10#$00E4#10, TToolResult.From(mRun, 'git', 0).Text);
 end;
 
 procedure TGitCallTests.SplitsLinesAtLineFeed;

@@ -66,9 +66,6 @@ type
     /// </summary>
     [Test]
     procedure ProcessHostStartsGitAndServer;
-    /// <summary>Ausgabe von git aus ANSI-Quelltext und mit BOM: lesbar statt Ausnahme.</summary>
-    [Test]
-    procedure ReadsAnsiAndBomOutput;
     /// <summary>--check-ci, --since und --packages landen in den Optionen; der Befehl heißt check-ci.</summary>
     [Test]
     procedure ParsesCommandLine;
@@ -84,8 +81,10 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
+  Atlas.Tests.FakeGit,
   Core.CommandLine,
-  Core.CheckCi.Plan;
+  Core.CheckCi.Plan,
+  Core.GitCall;
 
 const
   cTable = '{"scripts":[{"script":"Tools/Check-PackageDependencies.ps1","when":["uses"]},' +
@@ -145,7 +144,7 @@ var
   mSelf: TCheckCiTests;
 begin
   mSelf := Self;
-  Result.Git :=
+  Result.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       mSelf.FCalls := mSelf.FCalls + [string.Join(' ', AArgs)];
@@ -173,7 +172,7 @@ begin
           AOutput := cOldPage;
         end;
       end;
-    end;
+    end);
   Result.Check :=
     function(const AProject: string; out AJson, AError: string): Boolean
     begin
@@ -305,12 +304,12 @@ begin
   Assert.AreEqual('kaputt', mResult.Packages[0].Error);
   Assert.Contains(TCheckCi.Text(mResult), 'kaputt');
   mHost := Host;
-  mHost.Git :=
+  mHost.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       AOutput := ARoot;
       Result := AArgs[0] = 'rev-parse';
-    end;
+    end);
   mResult := TCheckCi.Run(Request, mHost);
   Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
   Assert.AreNotEqual('', mResult.Error);
@@ -449,26 +448,15 @@ var
 begin
   mRunner := TRecordingRunner.Create;
   mKeep := mRunner;
-  mHost := TCheckCi.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache');
-  Assert.IsTrue(mHost.Git(FRoot, ['rev-parse', '--show-toplevel'], mOutput));
+  mHost := TCheckCi.ProcessHost(TGitCalls.New(mKeep, 'git', TCheckCi.cGitTimeoutMs, nil), mKeep, 'AtlasServer',
+    'cache');
+  Assert.IsTrue(mHost.Git(FRoot, ['rev-parse', '--show-toplevel']).Ok);
   Assert.IsTrue(mHost.Check('P.dproj', mOutput, mError));
   Assert.AreEqual('{"files":[]}', mOutput);
   Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
-  Assert.AreEqual('git -c core.quotepath=off rev-parse --show-toplevel', mRunner.Calls[0]);
+  Assert.IsTrue(mRunner.Calls[0].StartsWith('git ') and mRunner.Calls[0].EndsWith(' rev-parse --show-toplevel'),
+    mRunner.Calls[0]);
   Assert.AreEqual('AtlasServer --check P.dproj --format json --fail-on never --index-cache cache', mRunner.Calls[1]);
-end;
-
-procedure TCheckCiTests.ReadsAnsiAndBomOutput;
-var
-  mRunner: TRecordingRunner;
-  mKeep: IAtlasVcsRunner;
-  mOutput: string;
-begin
-  mRunner := TRecordingRunner.Create;
-  mKeep := mRunner;
-  mRunner.Output := [$EF, $BB, $BF, Ord('u'), 10, $E4, 10];
-  Assert.IsTrue(TCheckCi.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache').Git(FRoot, ['show'], mOutput));
-  Assert.AreEqual('u'#10#$00E4#10, mOutput);
 end;
 
 procedure TCheckCiTests.ParsesCommandLine;

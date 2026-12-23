@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.CheckCi,
+  Core.GitCall,
   Core.GeneratedFiles;
 
 type
@@ -22,7 +22,7 @@ type
     FDiffFails: Boolean;
     /// <summary>Gefälschtes git: FListed für ls-files, FDeleted für gelöschte Dateien; mit FDiffFails scheitert git
     /// diff, der Stand „gibtesnicht“ ist unbekannt.</summary>
-    function Git: TCheckCiGit;
+    function Git: TGitCall;
   public
     [Setup]
     procedure Setup;
@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.StrUtils,
+  Atlas.Tests.FakeGit,
   Core.CheckCi.Plan;
 
 procedure TGeneratedFilesRegressionTests.Setup;
@@ -75,9 +76,9 @@ begin
   FDeleted := '';
 end;
 
-function TGeneratedFilesRegressionTests.Git: TCheckCiGit;
+function TGeneratedFilesRegressionTests.Git: TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       FCalls := FCalls + [string.Join(' ', AArgs)];
@@ -101,7 +102,7 @@ begin
       begin
         AOutput := FDeleted;
       end;
-    end;
+    end);
 end;
 
 procedure TGeneratedFilesRegressionTests.InvalidSinceNeverReachesDiff;

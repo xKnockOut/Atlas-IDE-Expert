@@ -44,19 +44,20 @@ uses
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.Impact,
+  Atlas.Tests.FakeGit,
   Atlas.Tests.McpWorkspace,
   Mcp.Contract.BreakingCommit,
   Mcp.Contract.TestStates,
   Mcp.Contract.Workspace,
-  Core.CheckCi,
+  Core.GitCall,
   Core.BreakingCommit,
   Adapters.Mcp.BreakingCommit,
   Atlas.Tests.FakeWorktreeGit;
 
 /// <summary>Git mit zwei Commits; ACalls bekommt jeden Aufruf als „Ordner|Argumente“ und sagt, ob er gelingt.</summary>
-function Git(const ACalls: TFunc<string, Boolean>): TCheckCiGit;
+function Git(const ACalls: TFunc<string, Boolean>): TGitCall;
 begin
-  Result :=
+  Result := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     var
       mCall: string;
@@ -72,7 +73,7 @@ begin
       else if mCall.StartsWith('log --first-parent --format=%H') then
         AOutput := 'c1'#10'c2'#10;
       Result := ACalls(ARoot + '|' + mCall);
-    end;
+    end);
 end;
 
 procedure TMcpBreakingCommitAdapterTests.PassesQueryAndAnswersJson;
@@ -137,7 +138,7 @@ begin
     begin
       Result := ACall = 'x|status';
     end));
-  Assert.IsTrue(mHost.Git('x', ['status'], mOutput));
+  Assert.IsTrue(mHost.Git('x', ['status']).Ok);
   Assert.IsFalse(Assigned(mHost.Probe));
   mFirst := mHost.Worktree();
   mSecond := mHost.Worktree();
@@ -157,7 +158,7 @@ begin
 end;
 
 /// <summary>Zugang zu Git, bei dem jeder Aufruf gelingt.</summary>
-function WorkingGit: TCheckCiGit;
+function WorkingGit: TGitCall;
 begin
   Result := Git(
     function(ACall: string): Boolean
@@ -233,7 +234,7 @@ var
   mOptions: TImpactOptionsProvider;
   mWorkspace: IMcpWorkspace;
   mCalls: Integer;
-  mGit: TCheckCiGit;
+  mGit: TGitCall;
 begin
   mCalls := 0;
   mGit := Git(
