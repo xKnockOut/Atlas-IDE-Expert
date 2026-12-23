@@ -621,6 +621,8 @@ uses
   Core.Linter.IndexVerify in 'Source\Core\Core.Linter.IndexVerify.pas',
   Core.Linter.FindingsCache in 'Source\Core\Core.Linter.FindingsCache.pas',
   Core.FindingsCache in 'Source\Core\Core.FindingsCache.pas',
+  Core.FindingsCache.Libraries in 'Source\Core\Core.FindingsCache.Libraries.pas',
+  Core.FindingsCache.Stamps in 'Source\Core\Core.FindingsCache.Stamps.pas',
   Core.ProjectFindings in 'Source\Core\Core.ProjectFindings.pas',
   Core.Linter.FindingsKeys in 'Source\Core\Core.Linter.FindingsKeys.pas',
   Core.IndexGapStatus in 'Source\Core\Core.IndexGapStatus.pas',

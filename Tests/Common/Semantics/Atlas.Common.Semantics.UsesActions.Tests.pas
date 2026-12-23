@@ -68,6 +68,10 @@ type
     /// <summary>#621: Code-Aktionen am Eintrag mit Kennung für den Hover.</summary>
     [Test]
     procedure ActionsAtEntryCarryTags;
+    /// <summary>Mit Merge-Konflikt gibt es kein Entfernen und Verschieben: Was nur die andere Fassung braucht, sähe
+    /// ungenutzt aus.</summary>
+    [Test]
+    procedure ConflictOffersNoRemoveOrMove;
     /// <summary>Außerhalb der uses-Listen gibt es keine uses-Aktionen ohne fehlende Unit und keine Auflösung aller
     /// Einträge: Sie lief sonst bei jeder Cursorbewegung über die ganze Datei (große Units: Sekunden).</summary>
     [Test]
@@ -728,6 +732,29 @@ begin
     mCalls.Free;
     mContext := Default(TUsesContext);
     mActions := nil;
+  end;
+end;
+
+procedure TUsesActionsTests.ConflictOffersNoRemoveOrMove;
+var
+  mText: string;
+  mContext: TUsesContext;
+  mTree: TSyntaxTree;
+begin
+  // Bar aus Units.B steht nur in der anderen Fassung.
+  mText := Source('Units.A, Units.B', '', '', 'procedure P;'#10'begin'#10'<<<<<<< HEAD'#10'  Foo;'#10'======='#10 +
+    '  Bar;'#10'>>>>>>> x'#10'end;'#10);
+  mContext := Default(TUsesContext);
+  mContext.Info := Info;
+  mTree := TPascalParser.Parse(mText);
+  try
+    Assert.AreEqual(0, Integer(Length(TCodeActions.UsesActions(mText, mTree, TTextRange.Create(3, 12, 3, 12), mContext,
+      True, True))), 'am Eintrag');
+    Assert.AreEqual(0, Integer(Length(TCodeActions.UsesActions(mText, mTree, TTextRange.Create(0, 0, 0, 0), mContext,
+      False, True))), 'source.removeUnusedImports');
+  finally
+    mTree.Free;
+    mContext := Default(TUsesContext);
   end;
 end;
 

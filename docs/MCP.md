@@ -97,6 +97,9 @@ ergibt einen Werkzeugfehler mit Begründung. Geschrieben wird nur im Arbeitsordn
   Fehler (`"decision":"block"`) und lehnt sie mit `mode: "pre"` als PreToolUse-Hook vorher ab
   (`"permissionDecision":"deny"`); das Plugin `atlas` hat beide Einträge. `atlas://conventions` listet die
   Dateien. Änderungen, die ein Assistent ohne Atlas und ohne Hooks macht, erreicht der Schutz nicht.
+- Dateien mit ungelösten Merge-Konflikten (#1892): `rename_symbol`, `extract_method`, `refactor`, `split_units` und
+  `format_code` ändern nichts und nennen die Dateien, auch in der Vorschau; sie sähen nur die eigene Fassung.
+  `apply_code_action` bietet am Block die Korrekturen zum Auflösen an („Meine Fassung nehmen“ …).
 
 ## Ressourcen
 

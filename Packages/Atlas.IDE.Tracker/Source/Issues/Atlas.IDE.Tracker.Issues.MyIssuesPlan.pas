@@ -429,7 +429,8 @@ var
 begin
   Result := Default(TAtlasIssueRowLocks);
   mReason := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATracker.Target,
-    AView.Items[AIndex].Key, AView.Items[AIndex].Author), TAtlasTrackerRight.UpdateIssue);
+    AView.Items[AIndex].Key, AView.Items[AIndex].Author),
+    TAtlasTrackerRightsPlan.AssignRight(ATracker.Target));
   if ATracker.StartNeedsRight then
   begin
     Result.Start := mReason;

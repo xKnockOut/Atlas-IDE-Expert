@@ -174,14 +174,8 @@ function TAtlasIdeIssueLocks.FieldLock(const ATarget: TAtlasTrackerTarget; const
 var
   mRight: TAtlasTrackerRight;
 begin
-  mRight := TAtlasTrackerRight.UpdateIssue;
-  if SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
-  begin
-    // Das eigene Issue darf jeder bearbeiten, Labels, Zuständige und Meilenstein aber erst ab der Rolle Triage. Die
-    // verlangt GitHub auch zum Verknüpfen, dort ohne Ausnahme für eigene Issues.
-    mRight := TAtlasTrackerRight.LinkIssue;
-  end
-  else if AField.Restricted then
+  mRight := TAtlasTrackerRightsPlan.AssignRight(ATarget);
+  if AField.Restricted and not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
   begin
     mRight := TAtlasTrackerRight.UpdatePrivate;
   end;

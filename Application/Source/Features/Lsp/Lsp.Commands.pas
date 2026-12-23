@@ -13,7 +13,10 @@
 /// RegisterConcurrentCancellable an und bekommen das Token als Parameter; sie
 /// prüfen es regelmäßig und enden mit RequestCancelled, statt nach der Antwort
 /// des Watchdogs weiter CPU zu belegen. Ohne laufende Anfrage (Execute direkt)
-/// ist das Token nil.</remarks>
+/// ist das Token nil.
+/// Merge-Konflikte: Liefert ein Befehl Änderungen als WorkspaceEdit (das Ergebnis selbst oder sein Feld "edit") und
+/// enthält eine betroffene Datei noch Konfliktmarken, lehnt Execute ihn mit dem Grund ab. So warten alle Umbauten mit
+/// Befehl an einer Stelle, statt dass jeder daran denken muss.</remarks>
 unit Lsp.Commands;
 
 interface
@@ -22,6 +25,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher;
 
@@ -40,6 +44,10 @@ type
     FHandlers: TDictionary<string, TLspCancellableCommandHandler>;
     FNames: TList<string>;
     FConcurrent: TDictionary<string, Boolean>;
+    FReadText: TDocumentReadText;
+    /// <summary>Lehnt Änderungen in AResult an Dateien mit Merge-Konflikt ab: EJsonRpcError (RequestFailed) mit dem
+    /// Grund.</summary>
+    procedure RefuseConflicts(const AResult: TJSONValue);
     /// <summary>Beantwortet workspace/executeCommand: führt command mit arguments aus (nil, wenn kein Array); ohne
     /// command EJsonRpcError (InvalidParams).</summary>
     function HandleExecute(const AParams: TJSONValue): TJSONValue;
@@ -66,16 +74,21 @@ type
     /// <summary>executeCommandProvider mit allen Befehlen. Der Aufrufer übernimmt das Objekt.</summary>
     function Capability: TJSONObject;
     /// <summary>Führt ACommand mit dem Abbruchsignal der laufenden Anfrage aus (TJsonRpcCurrentRequest, nil ohne);
-    /// EJsonRpcError bei unbekanntem Befehl.</summary>
+    /// EJsonRpcError bei unbekanntem Befehl und wenn die Änderungen eine Datei mit Merge-Konflikt treffen.</summary>
     function Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue; overload;
     /// <summary>Wie oben mit dem Abbruchsignal ACancellation.</summary>
     function Execute(const ACommand: string; const AArguments: TJSONArray;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue; overload;
+    /// <summary>Texte der Dateien, die ein Befehl ändern will (offene Dokumente vor der Platte), für die Sperre bei
+    /// Merge-Konflikten; ohne Zuweisung sperrt Execute nichts.</summary>
+    property ReadText: TDocumentReadText read FReadText write FReadText;
   end;
 
 implementation
 
 uses
+  Atlas.Common.Documents.ConflictGuard,
+  Atlas.Common.CodeActions.Json,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Localization.Texts;
 
@@ -205,6 +218,28 @@ begin
   Result.AddPair('commands', mCommands);
 end;
 
+procedure TLspCommands.RefuseConflicts(const AResult: TJSONValue);
+var
+  mEdit: TJSONValue;
+  mFiles: TArray<string>;
+  mReason: string;
+begin
+  if not Assigned(FReadText) or not (AResult is TJSONObject) then
+  begin
+    Exit;
+  end;
+  mFiles := TCodeActionsJson.FileNames(TJSONObject(AResult));
+  mEdit := TJSONObject(AResult).GetValue('edit');
+  if mEdit is TJSONObject then
+  begin
+    mFiles := mFiles + TCodeActionsJson.FileNames(TJSONObject(mEdit));
+  end;
+  if TConflictGuard.BlocksAny(mFiles, FReadText, mReason) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
+  end;
+end;
+
 function TLspCommands.Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
 begin
   Result := Execute(ACommand, AArguments, TJsonRpcCurrentRequest.Token);
@@ -223,6 +258,12 @@ begin
   if Result = nil then
   begin
     Result := TJSONNull.Create;
+  end;
+  try
+    RefuseConflicts(Result);
+  except
+    Result.Free;
+    raise;
   end;
 end;
 

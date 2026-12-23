@@ -42,6 +42,13 @@ type
     procedure RunKeyFollowsNamedFile;
     [Test]
     procedure SourceFileChangesProjectOnly;
+    /// <summary>Ein frischer Checkout ändert Zeitstempel, nicht den Inhalt: Laufschlüssel und Stand bleiben.</summary>
+    [Test]
+    procedure NewTimeWithSameContentChangesNothing;
+    /// <summary>Die Lizenzdatei einer Bibliothek unter dem Projektordner zählt zu Projekt und Deklarationen, nicht zum
+    /// Laufschlüssel.</summary>
+    [Test]
+    procedure LicenseFileChangesProjectAndDeclarations;
     [Test]
     procedure HiddenFoldersDoNotCount;
     /// <summary>Eine übersetzte Unit ohne Quelltext, ein Package aus requires und ein Suchpfad kommen dazu oder fallen
@@ -87,7 +94,8 @@ uses
   Atlas.Common.Diagnostics.CheckCache,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Index.Cache,
-  Atlas.Common.Projects.Contract;
+  Atlas.Common.Projects.Contract,
+  Core.FindingsCache.Stamps;
 
 type
   /// <summary>Unit-Suche mit festen Namen; findet nur das Package Found.</summary>
@@ -197,7 +205,9 @@ end;
 function InputsWith(const AFileName: string): TCoreFindingsInputs;
 var
   mUnit: TUnitIndex;
+  mStamps: ICoreContentStamps;
 begin
+  mStamps := TCoreContentStamps.Create('');
   mUnit := Default(TUnitIndex);
   mUnit.UnitName := 'U';
   mUnit.FileName := AFileName;
@@ -210,7 +220,7 @@ begin
       begin
         AText := TFile.ReadAllText(AName, TEncoding.UTF8);
       end;
-    end);
+    end, mStamps);
 end;
 
 function TCoreFindingsCacheTests.StateWithSearch(const ALookup: IUnitLookup): ICoreFindingsState;
@@ -310,6 +320,47 @@ begin
   mBefore := StateOfUnit;
   mRunKey := StateWith('').RunKey;
   PutFile('quelle/Fremd.dfm', 'object F: TF end');
+  mAfter := StateOfUnit;
+  Assert.AreEqual(mRunKey, StateWith('').RunKey);
+  Assert.AreEqual(mBefore.Key, mAfter.Key);
+  Assert.AreNotEqual(mBefore.Project, mAfter.Project);
+  Assert.AreNotEqual(mBefore.Declarations, mAfter.Declarations);
+end;
+
+procedure TCoreFindingsCacheTests.NewTimeWithSameContentChangesNothing;
+const
+  cFiles: array[0..5] of string = ('quelle/atlas.json', 'quelle/App.dproj', 'quelle/Fremd.pas', 'quelle/Fremd.dfm',
+    'aussen/P.dproj', 'U.dfm');
+var
+  mFile, mRunKey: string;
+  mBefore, mAfter: TFindingsCacheState;
+begin
+  for mFile in cFiles do
+  begin
+    PutFile(mFile, mFile);
+  end;
+  mRunKey := StateWith('').RunKey;
+  mBefore := StateOfUnit;
+  for mFile in cFiles do
+  begin
+    TFile.SetLastWriteTime(Path(mFile), Now - 1);
+  end;
+  Assert.AreEqual(mRunKey, StateWith('').RunKey);
+  mAfter := StateOfUnit;
+  Assert.AreEqual(mBefore.Key, mAfter.Key);
+  Assert.AreEqual(mBefore.Project, mAfter.Project);
+  Assert.AreEqual(mBefore.Declarations, mAfter.Declarations);
+end;
+
+procedure TCoreFindingsCacheTests.LicenseFileChangesProjectAndDeclarations;
+var
+  mRunKey: string;
+  mBefore, mAfter: TFindingsCacheState;
+begin
+  PutFile('quelle/Vendor/Foo/LICENSE', 'Alt');
+  mRunKey := StateWith('').RunKey;
+  mBefore := StateOfUnit;
+  PutFile('quelle/Vendor/Foo/LICENSE', 'Neu');
   mAfter := StateOfUnit;
   Assert.AreEqual(mRunKey, StateWith('').RunKey);
   Assert.AreEqual(mBefore.Key, mAfter.Key);

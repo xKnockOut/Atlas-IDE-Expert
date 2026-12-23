@@ -329,6 +329,7 @@ end;
 
 procedure TAtlasIssueStatusTests.LocksFromRights;
 var
+  mAsked: IAtlasTrackerRights;
   mLocks: TAtlasIssueStateLocks;
 begin
   mLocks := LocksWithout([TAtlasTrackerRight.UpdateIssue], 'ATL-1');
@@ -339,6 +340,10 @@ begin
   Assert.AreEqual('Kein Recht „Kommentar schreiben“ in ATL', mLocks.ReasonFor('Bitte prüfen'));
   mLocks := LocksWithout([TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.Comment], 'KASSE-1');
   Assert.AreEqual('', mLocks.ReasonFor('') + mLocks.ReasonFor('x'), 'über KASSE ist nichts bekannt');
+  // GitHub: am eigenen Issue ohne die Rolle Triage fällt das Label für den Zustand still weg.
+  mAsked := TAskedRights.Create([TAtlasTrackerRight.LinkIssue]);
+  mLocks := TAtlasIssueStateLocks.Create(mAsked, TAtlasTrackerRightAsk.ForIssue(GitHubTarget, '#7', 'anna'));
+  Assert.AreEqual('LinkIssue #7 anna', mLocks.ReasonFor(''));
   mLocks := TAtlasIssueStateLocks.Create(nil, Default(TAtlasTrackerRightAsk));
   Assert.AreEqual('', mLocks.ReasonFor('') + mLocks.ReasonFor('x'), 'ohne Dienst');
 end;

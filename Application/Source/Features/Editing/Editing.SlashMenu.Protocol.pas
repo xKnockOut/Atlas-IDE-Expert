@@ -102,6 +102,7 @@ implementation
 uses
   System.Generics.Collections,
   Atlas.Text.Lines,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.InterfaceStubs,
@@ -255,7 +256,11 @@ begin
   end;
   mLineBreak := TTextLines.LineBreakOf(AText);
   AEdits := TSlashMenu.MapEdits(TInterfaceStubs.Merge(mEdits), mCommandLine, '', mLineBreak);
-  Result := True;
+  Result := not TConflictGuard.Touches(AText, AEdits, AReason);
+  if not Result then
+  begin
+    AEdits := nil;
+  end;
 end;
 
 function TSlashMenuProtocol.ExecuteMenu(const AArguments: TJSONArray): TJSONValue;

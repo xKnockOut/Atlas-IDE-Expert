@@ -42,6 +42,11 @@ type
     FPlace: TResolverPlace;
     FEnsureUnit: TEnsureUnitFunc;
     FNamespaces: TArray<string>;
+    FUnitChoice: TUnitChoiceFunc;
+    // Antworten von FUnitChoice für die Datei FChoiceFile (Schlüssel Name groß): Jede Typabfrage fragt nach allen
+    // uses-Units.
+    FChoices: TDictionary<string, string>;
+    FChoiceFile: string;
     // Units, die in diesem Resolver schon nicht gefunden wurden: nicht erneut suchen.
     FMissingUnits: TDictionary<string, Boolean>;
     // Antworten von FindUnit (Schlüssel Name groß) und FindQualifierUnit (Name, aktuelle Unit, Abschnitt): Jede
@@ -69,7 +74,12 @@ type
     function UnitAnswer(const AName: string): TUnitAnswer;
     /// <summary>Halter für AUnit, im Besitz des Resolvers.</summary>
     function HoldUnit(const AUnit: TUnitIndex): TUnitHolder;
-    /// <summary>AName bzw. Namespace.AName im Index, ohne Nachladen.</summary>
+    /// <summary>Datei, die die aktuelle Unit unter mehreren mit dem Namen AName bzw. Namespace.AName meint
+    /// (UnitChoice); '', wenn der Index entscheidet.</summary>
+    function ChosenFile(const AName: string): string;
+    /// <summary>ChosenFile ohne gemerkte Antworten; AChoice entscheidet.</summary>
+    function SearchChoice(const AChoice: TUnitChoiceFunc; const AName: string): string;
+    /// <summary>AName bzw. Namespace.AName im Index, ohne Nachladen; unter gleichnamigen die gewählte.</summary>
     function SearchIndex(const AName: string; out AUnit: TUnitIndex): Boolean;
     /// <summary>Lädt AName über die Suchpfade nach und sucht dann im Index; misst die Zeit (#647).</summary>
     function EnsureAndSearch(const AName: string; out AUnit: TUnitIndex): Boolean;
@@ -110,6 +120,9 @@ type
     function IsUnitPrefix(const AName: string): Boolean;
     /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für uses ohne Präfix.</summary>
     property Namespaces: TArray<string> read FNamespaces write SetNamespaces;
+    /// <summary>Wahl unter gleichnamigen Units je anfragender Datei; vor der ersten Abfrage setzen, nil = der Index
+    /// entscheidet.</summary>
+    property UnitChoice: TUnitChoiceFunc read FUnitChoice write FUnitChoice;
   end;
 
 implementation
@@ -135,6 +148,7 @@ begin
   FQualifierAnswers.Free;
   FUnitAnswers.Free;
   FUnitHolders.Free;
+  FChoices.Free;
   FMissingUnits.Free;
   FUnitTypes.Free;
   inherited;
@@ -170,12 +184,63 @@ begin
   end;
 end;
 
+function TResolverUnits.SearchChoice(const AChoice: TUnitChoiceFunc; const AName: string): string;
+var
+  mNamespace: string;
+  mUnit: TUnitIndex;
+begin
+  Result := AChoice(AName, FPlace.Current.FileName);
+  // Eine Unit, die genau so heißt, geht der mit Namespace vor.
+  if (Result <> '') or (FNamespaces = nil) or FPlace.Index.FindUnit(AName, mUnit) then
+  begin
+    Exit;
+  end;
+  for mNamespace in FNamespaces do
+  begin
+    Result := AChoice(mNamespace + '.' + AName, FPlace.Current.FileName);
+    if Result <> '' then
+    begin
+      Exit;
+    end;
+  end;
+end;
+
+function TResolverUnits.ChosenFile(const AName: string): string;
+var
+  mKey: string;
+begin
+  if not Assigned(FUnitChoice) then
+  begin
+    Exit('');
+  end;
+  if FChoices = nil then
+  begin
+    FChoices := TDictionary<string, string>.Create;
+  end;
+  if not SameFileName(FChoiceFile, FPlace.Current.FileName) then
+  begin
+    FChoices.Clear;
+    FChoiceFile := FPlace.Current.FileName;
+  end;
+  mKey := UpperCase(AName);
+  if not FChoices.TryGetValue(mKey, Result) then
+  begin
+    Result := SearchChoice(FUnitChoice, AName);
+    FChoices.Add(mKey, Result);
+  end;
+end;
+
 function TResolverUnits.UnitAnswer(const AName: string): TUnitAnswer;
 var
   mKey: string;
   mUnit: TUnitIndex;
 begin
-  mKey := UpperCase(AName);
+  // Unter gleichnamigen hängt die Antwort an der aktuellen Unit: dann je gewählter Datei merken.
+  mKey := ChosenFile(AName);
+  if mKey = '' then
+  begin
+    mKey := UpperCase(AName);
+  end;
   if FUnitAnswers = nil then
   begin
     FUnitAnswers := TDictionary<string, TUnitAnswer>.Create;
@@ -206,9 +271,14 @@ end;
 
 function TResolverUnits.SearchIndex(const AName: string; out AUnit: TUnitIndex): Boolean;
 var
-  mNamespace: string;
+  mNamespace, mChosen: string;
 begin
   AUnit := Default(TUnitIndex);
+  mChosen := ChosenFile(AName);
+  if mChosen <> '' then
+  begin
+    Exit(FPlace.Index.FindFile(mChosen, AUnit));
+  end;
   if FPlace.Index.FindUnit(AName, AUnit) then
   begin
     Exit(True);

@@ -18,7 +18,8 @@ const
     '{',
     '      "id": "generic-exception-raised",',
     '      "name": "Allgemeine Exception ausgelöst",',
-    '      "description": "Wer die Basisklasse Exception auslöst, nimmt Aufrufern die Möglichkeit, den Fehler gezielt zu behandeln. Besser eine eigene Exception-Klasse deklarieren."',
+    '      "description": "Wer die Basisklasse Exception auslöst, nimmt Aufrufern die Möglichkeit, den Fehler gezielt zu behandeln. Besser eine eigene Exception-Klasse deklarieren. Wo exception-rewrapped d' +
+    'asselbe raise meldet, deckt deren Meldung diese ab und es gibt keinen zweiten Befund; ist jene Regel abgeschaltet, dort unterdrückt oder unter der Mindestkonfidenz, bleibt dieser Befund."',
     '    },',
     '{',
     '      "id": "catch-all-without-raise",',
@@ -79,7 +80,7 @@ const
     'ufrufstapel der ursprünglichen Ausnahme gehen verloren; Fehlerberichte (madExcept, EurekaLog, JclDebug) zeigen nur noch die Stelle des Umpackens. Exception.RaiseOuterException(…) behält E als InnerExc' +
     'eption, raise; wirft unverändert weiter. Still, wenn der Handler RaiseOuterException oder ThrowOuterException benutzt, E an eine Routine oder an die neue Ausnahme übergibt (eigener Konstruktor mit inn' +
     'erer Ausnahme), einen Protokollaufruf enthält (Log…, …Log, …Logger…, OutputDebugString), in anonymen Methoden und bei Handlern ohne Variablennamen. Ist die neue Klasse Exception, nennt die Meldung auc' +
-    'h das und generic-exception-raised schweigt an dieser Stelle. Konfidenz mittel. Keine Schnellkorrektur."',
+    'h das und ersetzt an dieser Stelle den Befund von generic-exception-raised. Konfidenz mittel. Keine Schnellkorrektur."',
     '    }');
 
 implementation

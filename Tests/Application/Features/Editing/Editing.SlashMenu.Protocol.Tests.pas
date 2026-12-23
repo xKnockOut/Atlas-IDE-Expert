@@ -46,6 +46,9 @@ type
     procedure UnknownDocumentFails;
     [Test]
     procedure ImplementsMissingInterfaceMethods;
+    /// <summary>„Interface implementieren“ fasst einen Merge-Konflikt nicht an und nennt den Grund.</summary>
+    [Test]
+    procedure ImplementWaitsForMergeConflict;
   end;
 
 implementation
@@ -374,6 +377,47 @@ begin
     begin
       Result := ACompletion.InterfaceItemsAt(AUri, AText, APosition, AItems);
     end;
+end;
+
+/// <summary>Vervollständigung, die immer Flush mit der Änderung AEdit anbietet.</summary>
+function FlushItem(const AEdit: TTextEdit): TSlashInterfaceItemsFunc;
+begin
+  Result :=
+    function(const AUri, AText: string; const APosition: TTextPosition; out AItems: TArray<TCompletionItem>): Boolean
+    begin
+      SetLength(AItems, 1);
+      AItems[0] := Default(TCompletionItem);
+      AItems[0].Name := 'Flush';
+      AItems[0].Container := 'IFlush';
+      AItems[0].AdditionalEdits := [AEdit];
+      Result := True;
+    end;
+end;
+
+procedure TSlashMenuProtocolTests.ImplementWaitsForMergeConflict;
+var
+  mUri: string;
+  mArgs: TJSONArray;
+  mAnswer: TJSONValue;
+begin
+  mUri := TDocumentUris.FromPath(cFileName);
+  FStore.Close(mUri);
+  FStore.Open(mUri, 'pascal', 1, 'unit Haupt;'#10'interface'#10'type'#10'  TExporter = class'#10'  end;'#10 +
+    'implementation'#10'<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10'end.');
+  FMenu.InterfaceItemsFor := FlushItem(TTextEdit.Create(TTextRange.Create(8, 0, 8, 0), 'procedure TExporter.Flush;'));
+  mArgs := Arguments(4, -1, TSlashMenuProtocol.cImplementName, '');
+  try
+    mAnswer := FMenu.ExecuteRun(mArgs);
+    try
+      Assert.AreEqual(0, Integer(List(mAnswer, 'edits').Count));
+      Assert.Contains(Field(mAnswer, 'reason'), 'Merge-Konflikt');
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mArgs.Free;
+    FMenu.InterfaceItemsFor := nil;
+  end;
 end;
 
 procedure TSlashMenuProtocolTests.ImplementsMissingInterfaceMethods;

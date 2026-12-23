@@ -39,12 +39,20 @@ type
     /// <summary>Höchstens zehn Units je Name aus dem Namensindex, RTL und VCL zuerst (#4020).</summary>
     [Test]
     procedure LimitsUnitsFromLibraryNames;
+    /// <summary>Aktionen, die eine andere Datei mit Merge-Konflikt ändern, bietet der Server nicht an.</summary>
+    [Test]
+    procedure DropsActionsOnConflictedFiles;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.JSON,
+  Atlas.Common.CodeActions.Contract,
+  Atlas.Common.CodeActions.Json,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.LibraryNames,
@@ -152,6 +160,69 @@ begin
   end;
   mUnits[12] := LibraryUnit('System.Laden', TArray<string>.Create('Laden'));
   Assert.AreEqual('System.Laden F0 F1 F2 F3 F4 F5 F6 F7 F8', Suggested(LibraryServices(mUnits), 'Laden'));
+end;
+
+/// <summary>Weitere Aktionen, die Konflikt.pas und Sauber.pas ändern.</summary>
+function ActionsOnTwoFiles(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
+var
+  mAction: TCodeAction;
+begin
+  mAction := Default(TCodeAction);
+  mAction.Edits := [TTextEdit.Create(TTextRange.Create(0, 0, 0, 0), 'x')];
+  mAction.Title := 'Mit Konflikt';
+  Result := [TCodeActionsJson.ActionToJson('file:///C:/P/Konflikt.pas', mAction)];
+  mAction.Title := 'Ohne Konflikt';
+  Result := Result + [TCodeActionsJson.ActionToJson('file:///C:/P/Sauber.pas', mAction)];
+end;
+
+procedure TShellCodeActionsTests.DropsActionsOnConflictedFiles;
+var
+  mServices: TShellCodeActionServices;
+  mCodeActions: TShellCodeActions;
+  mDispatcher: TJsonRpcDispatcher;
+  mRequest, mResponse: TJSONObject;
+  mText: string;
+begin
+  mServices := LibraryServices(nil);
+  mServices.ExtraActions := ActionsOnTwoFiles;
+  mServices.LanguageLevelFor :=
+    function(const AUri: string): string
+    begin
+      Result := '';
+    end;
+  mServices.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := '';
+      if AFileName.Contains('Konflikt') then
+      begin
+        AText := '<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10;
+      end;
+      Result := True;
+    end;
+  mDispatcher := TJsonRpcDispatcher.Create;
+  mCodeActions := TShellCodeActions.Create(mServices);
+  try
+    mCodeActions.Attach(mDispatcher);
+    mRequest := TJSONObject.ParseJSONValue('{"jsonrpc":"2.0","id":1,"method":"textDocument/codeAction","params":' +
+      '{"textDocument":{"uri":"' + cVclUri + '"},"range":{"start":{"line":0,"character":0},"end":{"line":0,' +
+      '"character":0}},"context":{"diagnostics":[]}}}') as TJSONObject;
+    try
+      mResponse := mDispatcher.DispatchMessage(mRequest);
+      try
+        mText := mResponse.ToJSON;
+      finally
+        mResponse.Free;
+      end;
+    finally
+      mRequest.Free;
+    end;
+  finally
+    mCodeActions.Free;
+    mDispatcher.Free;
+  end;
+  Assert.Contains(mText, 'Ohne Konflikt');
+  Assert.DoesNotContain(mText, 'Mit Konflikt');
 end;
 
 procedure TShellCodeActionsTests.TearDown;

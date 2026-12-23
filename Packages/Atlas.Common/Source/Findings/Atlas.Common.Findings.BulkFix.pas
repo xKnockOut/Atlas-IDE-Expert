@@ -14,7 +14,8 @@
 ///   oder in der Formulardatei sind nie sicher.
 /// - Ändert eine Korrektur außer der geprüften Datei andere mit (Formular-
 ///   Kommentar der .dpr gleicht die .dproj an), zählt sie nur, wenn der Aufrufer
-///   diese Dateien über ReadOther lesen lässt; sonst bleibt sie unsicher. Die
+///   diese Dateien über ReadOther lesen lässt und sie keine Merge-Konflikte
+///   enthalten; sonst bleibt sie unsicher. Die
 ///   Änderungen dort beziehen sich auf den gelesenen Text (die Regel liest die
 ///   andere Datei in jedem Durchgang unverändert), eine spätere Korrektur
 ///   derselben Stelle ersetzt die frühere. Das Ergebnis steht in Others.
@@ -227,6 +228,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Documents.TextChanges,
+  Atlas.Text.ConflictMarkers,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts;
 
@@ -318,7 +320,8 @@ type
   public
     constructor Create(const AMainFile: string; const ARead: TDocumentReadText);
     destructor Destroy; override;
-    /// <summary>Lassen sich alle anderen Dateien von AFix lesen (und ist keine die geprüfte)?</summary>
+    /// <summary>Lassen sich alle anderen Dateien von AFix lesen (und ist keine die geprüfte, keine mit
+    /// Merge-Konflikt)?</summary>
     function Readable(const AFix: TRuleFix): Boolean;
     /// <summary>Passen die Änderungen von AFix in anderen Dateien zu den genommenen? Dieselbe Stelle aus einem
     /// früheren Durchgang ersetzt AFix (die Regel sah dort schon den korrigierten Text), jede andere Überlappung
@@ -398,7 +401,8 @@ begin
   inherited Create;
   FFileName := AFileName;
   FEdits := TList<TOtherEdit>.Create;
-  FReadable := Assigned(ARead) and ARead(AFileName, FText);
+  // Konfliktmarken in der anderen Datei (.dproj): Die Regel las sie als Text, ihre Bereiche taugen dort nicht.
+  FReadable := Assigned(ARead) and ARead(AFileName, FText) and not TConflictMarkers.HasMarkers(FText);
 end;
 
 destructor TOtherText.Destroy;

@@ -46,6 +46,10 @@ type
     /// <summary>Ein Zustand im GitHub-Projekt bleibt frei, Abschluss und Zuweisung nicht (#2437).</summary>
     [Test]
     procedure WriteLocksLeaveProjectStateFree;
+    /// <summary>Am eigenen Issue ohne Triage übergeht GitHub Zuständige und Labels still: gesperrt sind Zuweisung und
+    /// Zustand als Label, Schließen bleibt frei.</summary>
+    [Test]
+    procedure GitHubNeedsRoleForAssignAndLabel;
     /// <summary>Ohne Zeiterfassung ginge die Zeit als Kommentar hinaus (#2437).</summary>
     [Test]
     procedure WriteLocksAskCommentForTimeAsComment;
@@ -473,10 +477,18 @@ end;
 
 procedure TAtlasTrackerSyncPlanTests.WriteLocksLeaveProjectStateFree;
 begin
-  Assert.AreEqual('-|UpdateIssue #7|-|UpdateIssue #7|UpdateIssue #7|-',
-    LockLine(GitHubLocks([TAtlasTrackerRight.UpdateIssue], 'project')));
-  Assert.AreEqual('-|UpdateIssue #7|UpdateIssue #7|UpdateIssue #7|UpdateIssue #7|-',
-    LockLine(GitHubLocks([TAtlasTrackerRight.UpdateIssue], 'label')));
+  Assert.AreEqual('-|UpdateIssue #7|-|UpdateIssue #7|LinkIssue #7|-',
+    LockLine(GitHubLocks([TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue], 'project')));
+  Assert.AreEqual('-|UpdateIssue #7|LinkIssue #7|UpdateIssue #7|LinkIssue #7|-',
+    LockLine(GitHubLocks([TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue], 'label')));
+end;
+
+procedure TAtlasTrackerSyncPlanTests.GitHubNeedsRoleForAssignAndLabel;
+begin
+  Assert.AreEqual('-|-|LinkIssue #7|-|LinkIssue #7|-', LockLine(GitHubLocks([TAtlasTrackerRight.LinkIssue], 'label')));
+  Assert.AreEqual('-|-|-|-|LinkIssue #7|-', LockLine(GitHubLocks([TAtlasTrackerRight.LinkIssue], 'project')));
+  Assert.AreEqual('-|-|-|-|-|-', LockLine(YouTrackLocks([TAtlasTrackerRight.LinkIssue])),
+    'YouTrack kennt den Unterschied nicht');
 end;
 
 procedure TAtlasTrackerSyncPlanTests.WriteLocksAskCommentForTimeAsComment;
@@ -535,7 +547,8 @@ var
   mShown: string;
 begin
   mShown := '';
-  mRights := TAskedRights.Create([TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.Comment]);
+  mRights := TAskedRights.Create([TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue,
+    TAtlasTrackerRight.Comment]);
   mProvider := TAtlasGitHubTracker.Create;
   mWriteRights := TAtlasTrackerWriteRights.Create;
   try
@@ -548,7 +561,7 @@ begin
         mShown := LockLine(ALocks);
       end);
     mWriteRights.Update;
-    Assert.AreEqual('Comment #7|UpdateIssue #7|-|UpdateIssue #7|UpdateIssue #7|Comment #7', mShown);
+    Assert.AreEqual('Comment #7|UpdateIssue #7|-|UpdateIssue #7|LinkIssue #7|Comment #7', mShown);
   finally
     mWriteRights.Free;
   end;

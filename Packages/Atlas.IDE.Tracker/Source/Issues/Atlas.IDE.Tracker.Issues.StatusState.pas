@@ -58,7 +58,8 @@ type
     Change: string;
     /// <summary>Grund für einen Wechsel mit Kommentar; er braucht beide Rechte.</summary>
     Comment: string;
-    /// <summary>Sperren am Issue aus AAsk nach ARights; nil = alles frei.</summary>
+    /// <summary>Sperren am Issue aus AAsk nach ARights; nil = alles frei. Bei GitHub ist der Zustand ein Label.
+    /// </summary>
     class function Create(const ARights: IAtlasTrackerRights; const AAsk: TAtlasTrackerRightAsk): TAtlasIssueStateLocks;
       static;
     /// <summary>Grund für einen Wechsel mit dem Kommentar AComment (leer = ohne).</summary>
@@ -170,7 +171,7 @@ end;
 class function TAtlasIssueStateLocks.Create(const ARights: IAtlasTrackerRights;
   const AAsk: TAtlasTrackerRightAsk): TAtlasIssueStateLocks;
 begin
-  Result.Change := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.UpdateIssue);
+  Result.Change := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRightsPlan.AssignRight(AAsk.Target));
   Result.Comment := Result.Change;
   if Result.Comment = '' then
   begin

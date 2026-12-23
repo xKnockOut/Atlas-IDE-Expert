@@ -47,6 +47,9 @@ type
     /// <summary>Auswahl für den Befund-Cache: Regeln ab einer Reichweite, dazu die, die neue Namen vorgeben.</summary>
     [Test]
     procedure RulesFromKeepsNameGivers;
+    /// <summary>Tritt eine ausgewählte Regel vor einer anderen zurück, läuft auch diese mit.</summary>
+    [Test]
+    procedure RulesFromKeepsCoveringRules;
     [Test]
     procedure FindingsFromSelectsByReach;
     /// <summary>Eine gescheiterte Regel (rule-failed) meldet auch der Teillauf; sonst gälte der Eintrag im Cache weiter.
@@ -539,6 +542,31 @@ begin
   end;
   Assert.AreEqual(Integer(Length(TRuleScopes.BodyIds)), mBodies);
   Assert.IsTrue(mGivers > 0, 'Regeln mit neuen Namen laufen mit');
+end;
+
+procedure TRuleScopesTests.RulesFromKeepsCoveringRules;
+var
+  mRule, mCandidate: IRule;
+  mYields: IRuleYields;
+  mSelected: TArray<IRule>;
+  mCovered, mFound: Integer;
+begin
+  mSelected := TRuleScopes.RulesFrom(TRuleReach.Declarations, BuiltinRules);
+  mCovered := 0;
+  mFound := 0;
+  for mRule in mSelected do
+  begin
+    if Supports(mRule, IRuleYields, mYields) then
+    begin
+      Inc(mCovered);
+      for mCandidate in mSelected do
+      begin
+        Inc(mFound, Ord(mCandidate.Descriptor.Id = mYields.YieldsTo));
+      end;
+    end;
+  end;
+  Assert.IsTrue(mCovered > 0, 'generic-exception-raised läuft mit');
+  Assert.AreEqual(mCovered, mFound);
 end;
 
 procedure TRuleScopesTests.FindingsFromSelectsByReach;

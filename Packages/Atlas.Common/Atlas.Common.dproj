@@ -218,6 +218,7 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.Builder.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProjectFiles.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.UnitSources.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.SameNamedUnits.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Scheduler.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Service.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Contract.pas"/>
@@ -497,6 +498,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.OwnedFields.Types.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.TextChanges.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.ConflictRanges.pas"/>
+        <DCCReference Include="Source\Documents\Atlas.Common.Documents.ConflictGuard.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.ConflictFiles.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ClassLayout.Shared.pas"/>
@@ -641,6 +643,7 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.Processes.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Freshness.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Gaps.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.ActiveProjects.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Extractor.InactiveUses.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Coverage.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Coverage.Report.pas"/>

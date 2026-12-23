@@ -1,7 +1,8 @@
 ﻿/// <summary>Symbolnamen und Arten von SCIP für Symbole des Index.</summary>
 /// <remarks>
 /// Platform-Feature Scip (#3959): Symbolnamen nach der Grammatik von scip.proto aus dem voll qualifizierten Namen.
-/// Schema atlas, Paket "delphi . ." (ohne Name und Version); dann die Unit als Namensraum (allein: die Unit selbst),
+/// Schema atlas, Paket "delphi . ." (ohne Name und Version); heißen mehrere Units gleich, ist der Paketname der Pfad
+/// der Datei ("delphi App/Main.pas ."), denn ein Symbolname muss im Paket eindeutig sein. Dann die Unit als Namensraum (allein: die Unit selbst),
 /// die umgebenden Typen, zuletzt das Symbol: Typen mit #, Routinen mit (…)., Typparameter in eckigen Klammern hinter
 /// ihrem Typ bzw. ihrer Methode ([T]), alles andere mit Punkt. Namen mit anderen Zeichen als
 /// Buchstaben, Ziffern, _ + - $ stehen in Backticks (Unit-Namen mit Punkt). Überladungen (Direktive overload)
@@ -17,10 +18,11 @@ uses
 type
   TScipSymbols = class
   public
-    /// <summary>Globaler Symbolname von ASymbol aus der Unit AUnitName.</summary>
-    class function Global(const AUnitName: string; const ASymbol: TIndexSymbol): string; static;
-    /// <summary>Symbolname der Unit AUnitName (Namensraum aller ihrer Symbole).</summary>
-    class function UnitSymbol(const AUnitName: string): string; static;
+    /// <summary>Globaler Symbolname von ASymbol aus der Unit AUnitName; APackage wie bei UnitSymbol.</summary>
+    class function Global(const APackage, AUnitName: string; const ASymbol: TIndexSymbol): string; static;
+    /// <summary>Symbolname der Unit AUnitName (Namensraum aller ihrer Symbole). APackage: Paketname, der
+    /// gleichnamige Units unterscheidet; '' bei eindeutigen.</summary>
+    class function UnitSymbol(const APackage, AUnitName: string): string; static;
     /// <summary>AText als Codeblock in Markdown, der Hover-Text eines Symbols.</summary>
     class function CodeBlock(const AText: string): string; static;
     /// <summary>Symbolname des Typparameters AName, den der Typ bzw. die Methode mit dem Symbolnamen AOwner
@@ -43,8 +45,10 @@ uses
   System.SysUtils;
 
 const
-  /// <summary>Schema und Paket (Manager delphi, Name und Version leer) vor den Deskriptoren.</summary>
-  cPrefix = 'atlas delphi . . ';
+  /// <summary>Schema und Manager des Pakets.</summary>
+  cPrefix = 'atlas delphi ';
+  /// <summary>Ein leerer Name im Paket, auch die Version: Die Grammatik verlangt einen Platzhalter.</summary>
+  cEmpty = '.';
   /// <summary>Trennt die Parametertypen in der Unterscheidung von Überladungen.</summary>
   cParameterSeparator = '-';
   /// <summary>Steht in der Unterscheidung für jedes nicht erlaubte Zeichen eines Parametertyps.</summary>
@@ -147,11 +151,11 @@ begin
   end;
 end;
 
-class function TScipSymbols.Global(const AUnitName: string; const ASymbol: TIndexSymbol): string;
+class function TScipSymbols.Global(const APackage, AUnitName: string; const ASymbol: TIndexSymbol): string;
 var
   mPart: string;
 begin
-  Result := UnitSymbol(AUnitName);
+  Result := UnitSymbol(APackage, AUnitName);
   if ASymbol.Container <> '' then
   begin
     for mPart in ASymbol.Container.Split(['.']) do
@@ -162,9 +166,17 @@ begin
   Result := Result + OwnDescriptor(ASymbol);
 end;
 
-class function TScipSymbols.UnitSymbol(const AUnitName: string): string;
+class function TScipSymbols.UnitSymbol(const APackage, AUnitName: string): string;
+var
+  mPackage: string;
 begin
-  Result := cPrefix + Escaped(AUnitName) + '/';
+  mPackage := cEmpty;
+  if APackage <> '' then
+  begin
+    // Ein Leerzeichen trennt die Teile des Pakets; im Namen steht es doppelt.
+    mPackage := StringReplace(APackage, ' ', '  ', [rfReplaceAll]);
+  end;
+  Result := cPrefix + mPackage + ' ' + cEmpty + ' ' + Escaped(AUnitName) + '/';
 end;
 
 class function TScipSymbols.CodeBlock(const AText: string): string;

@@ -23,6 +23,10 @@ type
     procedure ConcurrentCancellableIsConcurrent;
     [Test]
     procedure UnknownCommandRaises;
+    /// <summary>Änderungen an einer Datei mit Merge-Konflikt lehnt Execute ab, im Feld edit und als Ergebnis selbst;
+    /// gelöschte Dateien zählen, neue und saubere nicht.</summary>
+    [Test]
+    procedure RefusesEditsOfConflictedFiles;
   end;
 
 implementation
@@ -31,6 +35,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.CurrentRequest,
   Lsp.Commands;
@@ -203,6 +208,66 @@ begin
   finally
     mCommands.Free;
   end;
+end;
+
+/// <summary>Texte: Nur Konflikt.pas enthält Marken.</summary>
+function ConflictReader: TDocumentReadText;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := 'unit U;'#10'end.';
+      if AFileName.Contains('Konflikt') then
+      begin
+        AText := '<<<<<<< HEAD'#10'A'#10'======='#10'B'#10'>>>>>>> x'#10;
+      end;
+      Result := True;
+    end;
+end;
+
+/// <summary>Meldung, mit der ein Befehl mit dem Ergebnis AResult (JSON) abgelehnt wird; '' wenn er durchgeht.</summary>
+function RefusalOf(const AResult: string): string;
+var
+  mCommands: TLspCommands;
+  mResult: string;
+begin
+  Result := '';
+  mResult := AResult;
+  mCommands := TLspCommands.Create;
+  try
+    mCommands.ReadText := ConflictReader;
+    mCommands.Register('atlas.change',
+      function(const AArguments: TJSONArray): TJSONValue
+      begin
+        Result := TJSONObject.ParseJSONValue(mResult);
+      end);
+    try
+      mCommands.Execute('atlas.change', nil, nil).Free;
+    except
+      on E: EJsonRpcError do
+      begin
+        Result := E.Message;
+      end;
+    end;
+  finally
+    mCommands.Free;
+  end;
+end;
+
+procedure TLspCommandsTests.RefusesEditsOfConflictedFiles;
+const
+  cRange = '{"start":{"line":0,"character":0},"end":{"line":0,"character":1}}';
+  cEdits = '[{"range":' + cRange + ',"newText":"x"}]';
+  cClean = '{"documentChanges":[{"kind":"create","uri":"file:///p/Konflikt.pas"},{"textDocument":{"uri":' +
+    '"file:///p/Sauber.pas"},"edits":' + cEdits + '}]}';
+begin
+  Assert.Contains(RefusalOf('{"edit":{"changes":{"file:///p/Konflikt.pas":' + cEdits + '}}}'), 'Konflikt.pas');
+  Assert.Contains(RefusalOf('{"edit":{"documentChanges":[{"textDocument":{"uri":"file:///p/Konflikt.pas"},"edits":' +
+    cEdits + '}]}}'), 'Konflikt.pas');
+  Assert.Contains(RefusalOf('{"documentChanges":[{"kind":"delete","uri":"file:///p/Konflikt.pas"}]}'), 'Konflikt.pas');
+  Assert.AreEqual('', RefusalOf('{"edit":' + cClean + '}'));
+  Assert.AreEqual('', RefusalOf('{"edit":null,"changes":[{"file":"Konflikt.pas"}]}'));
+  Assert.AreEqual('', RefusalOf('null'));
 end;
 
 initialization

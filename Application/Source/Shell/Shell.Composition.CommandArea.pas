@@ -163,6 +163,7 @@ begin
   FEditing := AEditing;
   FServices := AServices;
   FCommands := TLspCommands.Create;
+  FCommands.ReadText := ReadText;
   FStatusReports := TShellStatusReports.Create(StatusServices);
   // Ausführlicher Status in der Statusdatei (#1901); TShellParts meldet ihn beim Beenden zuerst ab.
   TServerActivity.Shared.SetDetails(DetailsOf(FStatusReports));

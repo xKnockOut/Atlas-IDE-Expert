@@ -51,21 +51,21 @@ end;
 procedure TScipSymbolsTests.NamesFromUnitContainerAndName;
 begin
   Assert.AreEqual('atlas delphi . . `Demo.Shapes`/TShape#',
-    TScipSymbols.Global('Demo.Shapes', SymbolOf('', 'TShape', TIndexSymbolKind.ClassType)));
+    TScipSymbols.Global('', 'Demo.Shapes', SymbolOf('', 'TShape', TIndexSymbolKind.ClassType)));
   Assert.AreEqual('atlas delphi . . `Demo.Shapes`/TShape#Area().',
-    TScipSymbols.Global('Demo.Shapes', SymbolOf('TShape', 'Area', TIndexSymbolKind.Method)));
+    TScipSymbols.Global('', 'Demo.Shapes', SymbolOf('TShape', 'Area', TIndexSymbolKind.Method)));
   Assert.AreEqual('atlas delphi . . `Demo.Shapes`/TShape#FArea.',
-    TScipSymbols.Global('Demo.Shapes', SymbolOf('TShape', 'FArea', TIndexSymbolKind.Field)));
+    TScipSymbols.Global('', 'Demo.Shapes', SymbolOf('TShape', 'FArea', TIndexSymbolKind.Field)));
   Assert.AreEqual('atlas delphi . . Werkzeug/Run().',
-    TScipSymbols.Global('Werkzeug', SymbolOf('', 'Run', TIndexSymbolKind.Routine)));
+    TScipSymbols.Global('', 'Werkzeug', SymbolOf('', 'Run', TIndexSymbolKind.Routine)));
   Assert.AreEqual('atlas delphi . . Werkzeug/`&Type`.',
-    TScipSymbols.Global('Werkzeug', SymbolOf('', '&Type', TIndexSymbolKind.Variable)));
+    TScipSymbols.Global('', 'Werkzeug', SymbolOf('', '&Type', TIndexSymbolKind.Variable)));
 end;
 
 procedure TScipSymbolsTests.NestedTypes;
 begin
   Assert.AreEqual('atlas delphi . . Werkzeug/TOuter#TInner#FX.',
-    TScipSymbols.Global('Werkzeug', SymbolOf('TOuter.TInner', 'FX', TIndexSymbolKind.Field)));
+    TScipSymbols.Global('', 'Werkzeug', SymbolOf('TOuter.TInner', 'FX', TIndexSymbolKind.Field)));
 end;
 
 procedure TScipSymbolsTests.OverloadsGetParameterTypes;
@@ -79,20 +79,24 @@ begin
   mTwo.ParamTypes := ['Integer', 'Integer'];
   mGeneric := mOne;
   mGeneric.ParamTypes := ['TList<string>', 'array of Byte', ''];
-  Assert.AreEqual('atlas delphi . . W/TShape#Move(Integer).', TScipSymbols.Global('W', mOne));
-  Assert.AreEqual('atlas delphi . . W/TShape#Move(Integer-Integer).', TScipSymbols.Global('W', mTwo));
-  Assert.AreEqual('atlas delphi . . W/TShape#Move(TList$string$-array$of$Byte-$).', TScipSymbols.Global('W',
+  Assert.AreEqual('atlas delphi . . W/TShape#Move(Integer).', TScipSymbols.Global('', 'W', mOne));
+  Assert.AreEqual('atlas delphi . . W/TShape#Move(Integer-Integer).', TScipSymbols.Global('', 'W', mTwo));
+  Assert.AreEqual('atlas delphi . . W/TShape#Move(TList$string$-array$of$Byte-$).', TScipSymbols.Global('', 'W',
     mGeneric));
-  Assert.AreEqual(TScipSymbols.Global('W', mTwo), TScipSymbols.Global('W', mTwo));
+  Assert.AreEqual(TScipSymbols.Global('', 'W', mTwo), TScipSymbols.Global('', 'W', mTwo));
   // Ohne overload keine Unterscheidung, auch wenn es Parameter gibt.
   mOne.Directives := nil;
-  Assert.AreEqual('atlas delphi . . W/TShape#Move().', TScipSymbols.Global('W', mOne));
+  Assert.AreEqual('atlas delphi . . W/TShape#Move().', TScipSymbols.Global('', 'W', mOne));
 end;
 
 procedure TScipSymbolsTests.UnitsAndTypeParameters;
 begin
-  Assert.AreEqual('atlas delphi . . `Demo.Shapes`/', TScipSymbols.UnitSymbol('Demo.Shapes'));
-  Assert.AreEqual('atlas delphi . . Werkzeug/', TScipSymbols.UnitSymbol('Werkzeug'));
+  Assert.AreEqual('atlas delphi . . `Demo.Shapes`/', TScipSymbols.UnitSymbol('', 'Demo.Shapes'));
+  Assert.AreEqual('atlas delphi . . Werkzeug/', TScipSymbols.UnitSymbol('', 'Werkzeug'));
+  // Gleichnamige Units: Paketname, Leerzeichen darin doppelt.
+  Assert.AreEqual('atlas delphi Mein  Werk/W.pas . W/', TScipSymbols.UnitSymbol('Mein Werk/W.pas', 'W'));
+  Assert.AreEqual('atlas delphi App/W.pas . W/Run().',
+    TScipSymbols.Global('App/W.pas', 'W', SymbolOf('', 'Run', TIndexSymbolKind.Routine)));
   Assert.AreEqual('atlas delphi . . W/TListe#[T]', TScipSymbols.TypeParameter('atlas delphi . . W/TListe#', 'T'));
   Assert.AreEqual('atlas delphi . . W/TListe#Suche().[TKey]',
     TScipSymbols.TypeParameter('atlas delphi . . W/TListe#Suche().', 'TKey'));

@@ -578,17 +578,21 @@ const
     '      "category": "bug",',
     '      "severity": "warning",',
     '      "group": "packages",',
-    '      "description": "A hook procedure (SetWindowsHookEx) or a replaced window procedure (SetWindowLong(Ptr) with GWL(P)_WNDPROC, also through MakeObjectInstance, or WindowProc := of a foreign control' +
-    ') runs in an IDE plug-in for every matching message of the IDE. Three findings: 1. Without boundary: the hook or raw window procedure contains something that can raise (same assessment as ota-entry-wi' +
-    'thout-guard: calls, raise, casts with as) outside a try … except that catches everything and outside a guard routine from the guards option; the exception runs back through Windows code and terminates' +
-    ' the IDE or leaves it broken. Methods assigned to WindowProc are not checked for this, the VCL catches their exceptions in TWinControl.MainWndProc. 2. Chain broken: the procedure passes the message on' +
-    ' on no path: a hook procedure never calls CallNextHookEx, a window procedure calls neither the saved old procedure (CallWindowProc, FOldWndProc(Message)) nor DefWindowProc, DefaultHandler, Dispatch or' +
-    ' inherited, and does not pass its var message parameter to another routine; other plug-ins and the IDE miss messages. A message swallowed on purpose (Exit(1) in one branch) stays silent as long as ano' +
-    'ther path forwards. 3. Not released: the handle from SetWindowsHookEx goes into a field or a unit variable and neither the destructor, BeforeDestruction, the finalization section, a finally block nor ' +
-    'a routine from the teardown option calls UnhookWindowsHookEx with it; likewise a window procedure that is not set back to the saved one. Routines of the unit that these call count too (up to four leve' +
-    'ls: Destroy → Cancel → Unhook). Silent: a hook released in the same routine (try … finally UnhookWindowsHookEx), handles and controls in local variables, in a program or library everything the main bl' +
-    'ock or a routine it calls releases, window procedures of own controls (WndProc overridden, WindowProc := on Self). Confidence medium. Quick fix for 1: run the body through the first guard routine or w' +
-    'rap it in try … except with a message via an ILogger field; no quick fix for 2 and 3.",',
+    '      "description": "A hook procedure (SetWindowsHookEx) or a replaced window procedure (SetWindowLong(Ptr) with GWL(P)_WNDPROC, also through MakeObjectInstance directly or in a variable, or WindowPr' +
+    'oc := of a foreign control) runs in an IDE plug-in for every matching message of the IDE. Three findings: 1. Without boundary: the hook or raw window procedure contains something that can raise (same ' +
+    'assessment as ota-entry-without-guard: calls, raise, casts with as) outside a try … except that catches everything and outside a guard routine from the guards option; the exception runs back through W' +
+    'indows code and terminates the IDE or leaves it broken. Unlike there, calls also count when the body consists only of assignments (Result := GHook.HandleHook(…)); if the called method is in the unit, ' +
+    'the boundary may be inside it. Common Windows API routines that report errors through their return value (GetKeyState, PostMessage, GetWindowRect, SetEvent) do not count; SendMessage does. Methods ass' +
+    'igned to WindowProc are not checked for this, the VCL catches their exceptions in TWinControl.MainWndProc. 2. Chain broken: the procedure passes the message on on no path: a hook procedure never calls' +
+    ' CallNextHookEx, a window procedure calls neither the saved old procedure (CallWindowProc, FOldWndProc(Message)) nor DefWindowProc, DefaultHandler, Dispatch or inherited, and does not pass its var mes' +
+    'sage parameter to another routine; other plug-ins and the IDE miss messages. Routines and methods of the unit that it hands over to count too (up to four levels); if the call goes to another unit with' +
+    ' all values of the message, the rule stays silent. A message swallowed on purpose (Exit(1) in one branch) stays silent as long as another path forwards. 3. Not released: the handle from SetWindowsHook' +
+    'Ex goes into a field or a unit variable and neither the destructor, BeforeDestruction, the finalization section, a finally block nor a routine from the teardown option calls UnhookWindowsHookEx with i' +
+    't; likewise a window procedure that is not set back to the saved one, even if a second control is restored. Routines of the unit that these call count too (up to four levels: Destroy → Cancel → Unhook' +
+    '). Silent: a hook released in the same routine (try … finally UnhookWindowsHookEx), handles and controls in local variables, in a program or library everything the main block or a routine it calls rel' +
+    'eases, window procedures of own controls (WndProc overridden, WindowProc := on Self; for the third finding also a method of the class assigned to WindowProc of a published component of the form or of ' +
+    'a field created with Create(Self): they die with the class). Outside packages the messages speak of the program instead of the IDE. Confidence medium. Quick fix for 1: run the body through the first g' +
+    'uard routine or wrap it in try … except with a message via an ILogger field; no quick fix for 2 and 3.",',
     '      "bad": "function PickMouse(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;\nbegin\n  if ACode = HC_ACTION then\n    GPicker.Pick(PMSLLHOOKSTRUCT(ALParam).pt);   // (1)\n  Re' +
     'sult := 1;                                   // (2) CallNextHookEx missing\nend;\n\nprocedure TPicker.Start;\nbegin\n  FHook := SetWindowsHookEx(WH_MOUSE_LL, @PickMouse, HInstance, 0);  // (3) never r' +
     'eleased\nend;",',
@@ -678,11 +682,12 @@ const
     'rashes on closing. Entry points are the public and published methods of a class that implements an interface from the callbacks option, also through ancestors; an entry is Interface.Method (patterns w' +
     'ith * and ?), without a method part every method counts (default BeforeCompile, AfterCompile and FileNotification of IOTAIDENotifier*, all methods of IOTACompileNotifier*, IOTADebuggerNotifier*, IOTAM' +
     'oduleNotifier*, IOTAEditorNotifier*). The rule follows calls through the index across units up to maxDepth call levels (default 5), only where the index knows exactly one target: a call through an int' +
-    'erface or a virtual method counts only with exactly one body. Every reached call from modalCalls is reported at the call in the entry point, with the whole chain in the message; a name with a dot also' +
-    ' matches the type of the receiver (mDialog.Execute with mDialog: TTaskDialog). A field, a variable or a property with such a name is not a call. Silent: everything inside the call of a routine from de' +
-    'ferrers (default TAtlasMainThread.Queue, ForceQueue and Post, TThread.Queue, ForceQueue and CreateAnonymousThread, TTask.Run, calls on a timer); anonymous methods and method references passed there ru' +
-    'n after the event. Routines assigned to an event (On…) or a timer do not count as calls either; anonymous methods passed to other routines (guard routines such as TAtlasGuard.Run) do. The rule does no' +
-    't see conditions (a parameter that turns asking off), so the confidence is medium. No quick fix: ask after the event (queue it to the main thread and remove it on unload) or before the build.",',
+    'erface or a virtual method counts only with exactly one body. Every call in the entry point that reaches a call from modalCalls is reported with its shortest chain in the message, even if several call' +
+    's get there through the same routine; a name with a dot also matches the type of the receiver (mDialog.Execute with mDialog: TTaskDialog). A field, a variable or a property with such a name is not a c' +
+    'all. Silent: everything inside the call of a routine from deferrers (default TAtlasMainThread.Queue, ForceQueue and Post, TThread.Queue, ForceQueue and CreateAnonymousThread, TTask.Run, calls on a tim' +
+    'er); anonymous methods and method references passed there run after the event. Routines assigned to an event (On…) or a timer do not count as calls either; anonymous methods passed to other routines (' +
+    'guard routines such as TAtlasGuard.Run) do. The rule does not see conditions (a parameter that turns asking off), so the confidence is medium. No quick fix: ask after the event (queue it to the main t' +
+    'hread and remove it on unload) or before the build.",',
     '      "bad": "procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;\n  AIsCodeInsight: Boolean; var ACancel: Boolean);\nbegin\n  // TrustedBeforeBuild → TAtlasTaskTrust.Check → AskTrus' +
     't → TTaskDialog.Execute\n  if not TrustedBeforeBuild(AProject, True) then\n    ACancel := True;\nend;",',
     '      "good": "procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;\n  AIsCodeInsight: Boolean; var ACancel: Boolean);\nbegin\n  // Decide without asking; ask after the event.\n  if n' +

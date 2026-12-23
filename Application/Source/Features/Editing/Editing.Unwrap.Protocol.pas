@@ -28,8 +28,8 @@ type
   public const
     cCommand = 'atlas.server.unwrap';
   public
-    /// <summary>Konstrukte an APosition als JSON; AIndentWidth &lt;= 0 = Breite aus dem Formatierstil. Der
-    /// Aufrufer übernimmt das Objekt.</summary>
+    /// <summary>Konstrukte an APosition als JSON; AIndentWidth &lt;= 0 = Breite aus dem Formatierstil. EJsonRpcError,
+    /// solange AText Merge-Konflikte enthält. Der Aufrufer übernimmt das Objekt.</summary>
     class function Execute(AResolver: TNameResolver; ATree: TSyntaxTree; const AText: string;
       const APosition: TTextPosition; const AContext: TRefactoringContext; AIndentWidth: Integer): TJSONObject;
       static;
@@ -42,6 +42,8 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Documents.ConflictGuard,
   Editing.WithResolution,
   Atlas.Common.JsonRpc.Positions;
 
@@ -55,7 +57,13 @@ var
   mTree: TSyntaxTree;
   mResolver: TNameResolver;
   mContext: TRefactoringContext;
+  mReason: string;
 begin
+  // Das Konstrukt reicht leicht über einen Konfliktblock, von dem der Baum nur eine Fassung kennt.
+  if TConflictGuard.Blocks(AText, mReason) then
+  begin
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
+  end;
   mOptions := TUnwrapOptions.Default;
   mOptions.IndentWidth := AIndentWidth;
   if mOptions.IndentWidth <= 0 then

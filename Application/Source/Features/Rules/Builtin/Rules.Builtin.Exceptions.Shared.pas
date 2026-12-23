@@ -21,6 +21,8 @@ type
     RewrappedTitle, Rewrapped, RewrappedGeneric);
 
 const
+  /// <summary>Kennung der Regel, vor der generic-exception-raised an derselben Stelle zurücktritt.</summary>
+  cExceptionRewrappedRuleId = 'exception-rewrapped';
   cTexts: array[TExceptionsText] of TAtlasText = (
     (De: 'raise Exception statt einer eigenen Exception-Klasse';
      En: 'raise Exception instead of an own exception class'),

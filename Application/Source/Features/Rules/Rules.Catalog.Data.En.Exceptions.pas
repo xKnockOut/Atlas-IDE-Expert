@@ -27,7 +27,8 @@ const
     '      "category": "code-smell",',
     '      "severity": "hint",',
     '      "group": "exceptions",',
-    '      "description": "Raising the base class Exception prevents callers from handling the error specifically. Declare a dedicated exception class.",',
+    '      "description": "Raising the base class Exception prevents callers from handling the error specifically. Declare a dedicated exception class. Where exception-rewrapped reports the same raise, its' +
+    ' message covers this one and there is no second finding; if that rule is off, suppressed there or below the minimum confidence, this finding stays.",',
     '      "bad": "raise Exception.Create(''Customer missing'');",',
     '      "good": "raise ECustomerMissing.Create(''Customer missing'');",',
     '      "safeFix": false',
@@ -133,8 +134,8 @@ const
     '      "description": "A handler on E: … raises a new exception with the text of the caught one (raise X.Create(… E.Message …), also CreateFmt and E.ToString) without passing E itself on. The class and' +
     ' call stack of the original exception are lost; error reports (madExcept, EurekaLog, JclDebug) only show the place of the rewrapping. Exception.RaiseOuterException(…) keeps E as InnerException, raise;' +
     ' re-raises unchanged. Silent when the handler uses RaiseOuterException or ThrowOuterException, passes E to a routine or to the new exception (own constructor with an inner exception), contains a loggi' +
-    'ng call (Log…, …Log, …Logger…, OutputDebugString), inside anonymous methods and for handlers without a variable name. If the new class is Exception, the message says so as well and generic-exception-r' +
-    'aised stays silent at that place. Medium confidence. No quick fix.",',
+    'ng call (Log…, …Log, …Logger…, OutputDebugString), inside anonymous methods and for handlers without a variable name. If the new class is Exception, the message says so as well and replaces the findin' +
+    'g of generic-exception-raised at that place. Medium confidence. No quick fix.",',
     '      "bad": "except\n  on E: EFOpenError do\n    raise EConfigError.Create(''Konfiguration: '' + E.Message);\nend;",',
     '      "good": "except\n  on E: EFOpenError do\n    Exception.RaiseOuterException(EConfigError.Create(''Konfiguration''));\nend;",',
     '      "safeFix": false',

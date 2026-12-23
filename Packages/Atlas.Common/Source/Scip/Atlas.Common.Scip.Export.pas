@@ -22,8 +22,11 @@ type
     Index: ISymbolIndex;
     ReadText: TReferenceReadText;
     Root: string;
-    /// <summary>Dateien, die Dokumente werden; Ziele in anderen Units sind externe Symbole.</summary>
+    /// <summary>Dateien, die Dokumente werden, wenn sie unter Root liegen; Ziele in anderen Units sind externe
+    /// Symbole.</summary>
     Files: TArray<string>;
+    /// <summary>Wahl unter gleichnamigen Units wie in den Namensauflösungen der Dokumente; nil ohne.</summary>
+    UnitChoice: TUnitChoiceFunc;
   end;
 
   /// <summary>Ein Exportlauf; sammelt externe Symbole und Include-Dateien über alle Dokumente.</summary>
@@ -41,13 +44,16 @@ type
     /// über den ganzen Index mehr davon ab, welches Dokument zuerst eine Bibliothek nachlädt.</summary>
     procedure LoadUses(AResolver: TNameResolver);
     /// <summary>Dokument der Unit AUnit über AResolver (je Thread ein eigener); False, wenn ihre Datei nicht lesbar
-    /// ist.</summary>
+    /// ist oder außerhalb der Wurzel liegt.</summary>
     function Document(AResolver: TNameResolver; const AUnit: TUnitIndex; out ADocument: TScipDocument): Boolean;
     /// <summary>Dokumente der Include-Dateien unter der Wurzel, in denen die bisherigen Dokumente Symbole deklarieren,
     /// nach Pfad.</summary>
     function IncludeDocuments: TArray<TScipDocument>;
     /// <summary>Externe Symbole, auf die die bisherigen Dokumente verweisen, nach Namen sortiert.</summary>
     function ExternalSymbols: TArray<TScipSymbolInformation>;
+    /// <summary>Zahl der Dateien aus TScipExportSource.Files außerhalb der Wurzel; sie bekommen kein
+    /// Dokument.</summary>
+    function OutsideCount: Integer;
   end;
 
 implementation
@@ -63,6 +69,7 @@ begin
   inherited Create;
   FSource := ASource;
   FTargets := TScipTargets.Create(ASource.Index, ASource.Files, ASource.Root);
+  FTargets.UnitChoice := ASource.UnitChoice;
   FIncludes := TScipIncludes.Create(FTargets);
 end;
 
@@ -100,12 +107,12 @@ var
   mInformation: TScipInformation;
 begin
   ADocument := Default(TScipDocument);
-  Result := Assigned(FSource.ReadText) and FSource.ReadText(AUnit.FileName, mText);
+  Result := TScipPaths.Relative(FSource.Root, AUnit.FileName, ADocument.RelativePath) and
+    Assigned(FSource.ReadText) and FSource.ReadText(AUnit.FileName, mText);
   if not Result then
   begin
     Exit;
   end;
-  TScipPaths.Relative(FSource.Root, AUnit.FileName, ADocument.RelativePath);
   mTable := FTargets.TableOf(AUnit);
   mInformation := TScipInformation.Create(FTargets, AResolver, mTable);
   try
@@ -136,6 +143,11 @@ end;
 function TScipExport.ExternalSymbols: TArray<TScipSymbolInformation>;
 begin
   Result := FTargets.ExternalSymbols;
+end;
+
+function TScipExport.OutsideCount: Integer;
+begin
+  Result := FTargets.OutsideCount;
 end;
 
 end.

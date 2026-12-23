@@ -33,6 +33,7 @@ uses
   System.SysUtils,
   System.RegularExpressions,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -376,7 +377,7 @@ var
   mText: string;
 begin
   AEdits := nil;
-  if WaitsForConflict(AContext.Text, AReason) then
+  if TConflictGuard.Blocks(AContext.Text, AReason) then
   begin
     Exit(False);
   end;

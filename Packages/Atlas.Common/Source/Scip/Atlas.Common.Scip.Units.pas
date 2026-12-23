@@ -12,6 +12,7 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Scip.Contract,
   Atlas.Common.Scip.Targets;
@@ -35,9 +36,9 @@ type
     /// <summary>Trägt die Einträge der uses- und contains-Listen ein.</summary>
     procedure ReadUses;
   public
-    /// <summary>Unit-Namen in ATree, der Datei der Unit AUnitName; ATree, ATargets und AResolver gehören dem
+    /// <summary>Unit-Namen in ATree, der Datei der Unit AUnit; ATree, ATargets und AResolver gehören dem
     /// Aufrufer.</summary>
-    constructor Create(ATree: TSyntaxTree; ATargets: TScipTargets; AResolver: TNameResolver; const AUnitName: string);
+    constructor Create(ATree: TSyntaxTree; ATargets: TScipTargets; AResolver: TNameResolver; const AUnit: TUnitIndex);
     destructor Destroy; override;
     /// <summary>Beginnt am Token ATokenIndex der Name im Kopf oder ein Listeneintrag? AOccurrence: das Vorkommen,
     /// ALast: sein letztes Token.</summary>
@@ -62,7 +63,6 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.UsesClauses,
-  Atlas.Common.Index.Contract,
   Atlas.Common.Scip.Symbols;
 
 const
@@ -70,7 +70,7 @@ const
   cSystemUnit = 'System';
 
 constructor TScipUnitNames.Create(ATree: TSyntaxTree; ATargets: TScipTargets; AResolver: TNameResolver;
-  const AUnitName: string);
+  const AUnit: TUnitIndex);
 begin
   inherited Create;
   FTree := ATree;
@@ -79,10 +79,10 @@ begin
   FEntries := TDictionary<Int64, TScipOccurrence>.Create;
   FUnknown := TDictionary<string, string>.Create;
   FInformation := Default(TScipSymbolInformation);
-  FInformation.Symbol := FTargets.OfUnit(AUnitName);
+  FInformation.Symbol := FTargets.OfUnit(AUnit.FileName, AUnit.UnitName);
   FInformation.Kind := TScipSymbols.cUnitKind;
-  FInformation.DisplayName := AUnitName;
-  FInformation.Documentation := TArray<string>.Create(TScipSymbols.CodeBlock(ReadHeader + ' ' + AUnitName + ';'));
+  FInformation.DisplayName := AUnit.UnitName;
+  FInformation.Documentation := TArray<string>.Create(TScipSymbols.CodeBlock(ReadHeader + ' ' + AUnit.UnitName + ';'));
   ReadUses;
 end;
 
@@ -162,7 +162,7 @@ begin
     end;
     if FResolver.FindUnit(mReference.Name, mUnit) then
     begin
-      mOccurrence.Symbol := FTargets.OfUnit(mUnit.UnitName);
+      mOccurrence.Symbol := FTargets.OfUnit(mUnit.FileName, mUnit.UnitName);
     end
     else
     begin

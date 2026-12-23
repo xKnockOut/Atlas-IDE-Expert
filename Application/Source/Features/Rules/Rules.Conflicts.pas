@@ -4,18 +4,20 @@
 /// Befunde in Dateien mit ungelösten Merge-Konflikten (#1892). Die Regeln sehen je Block nur die eigene Fassung; was sie
 /// dort melden, ist erst nach dem Auflösen von Belang. Im Block bleiben deshalb nur merge-conflict-marker und die
 /// Meldungen der Engine selbst. Befunde außerhalb bleiben, verlieren aber Korrekturen, die in den Block greifen: Sie
-/// kennen die andere Fassung nicht.</remarks>
+/// kennen die andere Fassung nicht. unused-uses und uses-only-in-implementation laufen in solchen Dateien gar nicht
+/// (TRuleContext mit Meldung des Parsers): Eine Unit braucht vielleicht nur die andere Fassung.</remarks>
 unit Rules.Conflicts;
 
 interface
 
 uses
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Findings.Contract;
 
 const
   /// <summary>Kennung der Regel, die Konfliktblöcke meldet (Rules.Builtin.MergeConflicts).</summary>
-  cMergeConflictRuleId = 'merge-conflict-marker';
+  cMergeConflictRuleId = TConflictGuard.cResolvingRuleId;
 
 type
   /// <summary>Filtert Befunde an ungelösten Merge-Konflikten.</summary>

@@ -33,6 +33,15 @@ type
     /// <summary>Belegter Port: False und eine Meldung mit dem Port, bei erneutem Versuch keine zweite.</summary>
     [Test]
     procedure PortInUseReportsOnce;
+    /// <summary>Wird der Port aus server.statusPort frei, weil sein Server endet, übernimmt ihn ein anderer.</summary>
+    [Test]
+    procedure FreedPortIsTakenOver;
+    /// <summary>Eine geänderte Einstellung wartet nicht mehr auf den alten Port.</summary>
+    [Test]
+    procedure ChangedSettingStopsWaiting;
+    /// <summary>Das Warten geschieht von selbst im Takt AWaitMs, auch ohne neue Einstellungen.</summary>
+    [Test]
+    procedure WaitingPageOpensByItself;
   end;
 
 implementation
@@ -222,6 +231,78 @@ begin
   finally
     mPage.Free;
     mReports.Free;
+  end;
+end;
+
+procedure TShellStatusPageTests.FreedPortIsTakenOver;
+var
+  mFirst, mSecond: TShellStatusPage;
+  mReports: TReports;
+  mPort: Integer;
+begin
+  mReports := TReports.Create;
+  mFirst := NewPage;
+  mSecond := NewPage;
+  try
+    mPort := FreePort;
+    mFirst.ApplySetting(mPort, mReports.Report());
+    mSecond.ApplySetting(mPort, mReports.Report());
+    mSecond.Retry;
+    Assert.AreEqual(0, mSecond.Port, 'der erste Server hält den Port');
+    Assert.AreEqual(1, Integer(Length(mReports.Items)), 'nur eine Meldung');
+    FreeAndNil(mFirst);
+    mSecond.Retry;
+    Assert.AreEqual(mPort, mSecond.Port, 'frei geworden');
+    Assert.StartsWith('HTTP/1.1 200 OK', Fetch(mPort, '/'));
+    Assert.AreEqual(1, Integer(Length(mReports.Items)));
+  finally
+    mSecond.Free;
+    mFirst.Free;
+    mReports.Free;
+  end;
+end;
+
+procedure TShellStatusPageTests.ChangedSettingStopsWaiting;
+var
+  mBusy: IHttpListener;
+  mPage: TShellStatusPage;
+begin
+  mBusy := THttpLoopback.Open(0);
+  mPage := NewPage;
+  try
+    mPage.ApplySetting(mBusy.Port, nil);
+    mPage.ApplySetting(0, nil);
+    mBusy := nil;
+    mPage.Retry;
+    Assert.AreEqual(0, mPage.Port);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TShellStatusPageTests.WaitingPageOpensByItself;
+var
+  mBusy: IHttpListener;
+  mPage: TShellStatusPage;
+  mPort, mRound: Integer;
+begin
+  mBusy := THttpLoopback.Open(0);
+  mPort := mBusy.Port;
+  mPage := NewPage;
+  try
+    mPage.RetryMs := 20;
+    mPage.ApplySetting(mPort, nil);
+    Assert.AreEqual(0, mPage.Port);
+    mBusy := nil;
+    mRound := 0;
+    while (mPage.Port = 0) and (mRound < 500) do
+    begin
+      Sleep(20);
+      Inc(mRound);
+    end;
+    Assert.AreEqual(mPort, mPage.Port);
+  finally
+    mPage.Free;
   end;
 end;
 

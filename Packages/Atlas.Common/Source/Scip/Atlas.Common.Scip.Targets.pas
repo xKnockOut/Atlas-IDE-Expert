@@ -4,7 +4,9 @@
 /// danach nicht mehr ändert; die Dokumente mehrerer Threads lesen sie gemeinsam. Symbole aus Include-Dateien gehören
 /// zur einbindenden Unit und stehen unter ihrer Datei. Was kein Dokument des Exports definiert (Bibliotheken, Units
 /// außerhalb des Ziels, Include-Dateien außerhalb der Wurzel), ist extern und bekommt nur Name und Art, nichts aus dem
-/// Quelltext. Das Ergebnis hängt nicht von der Reihenfolge der Dokumente ab.</remarks>
+/// Quelltext. Units mit demselben Namen (Main zweier Programme) unterscheiden sich über den Paketnamen
+/// (TScipSymbols.UnitSymbol), den nur die Dokumente bekommen: Externe Symbole heißen in jedem Export gleich. Das
+/// Ergebnis hängt nicht von der Reihenfolge der Dokumente ab.</remarks>
 unit Atlas.Common.Scip.Targets;
 
 interface
@@ -46,6 +48,8 @@ type
   TScipUnitTargets = class
   private
     FUnit: TUnitIndex;
+    /// <summary>Paketname der Symbole (TScipSymbols.UnitSymbol).</summary>
+    FPackage: string;
     FNames: TArray<string>;
     /// <summary>Stellen der eigenen Datei (TScipPaths.PositionKey) → Position in den Symbolen.</summary>
     FOwn: TDictionary<Int64, Integer>;
@@ -63,8 +67,8 @@ type
     /// allein genügt nicht, weil Symbole aus Include-Dateien hinter denen der Unit stehen.</summary>
     procedure ReadDeclarations;
   public
-    /// <summary>Tabelle der Symbole von AUnit.</summary>
-    constructor Create(const AUnit: TUnitIndex);
+    /// <summary>Tabelle der Symbole von AUnit mit dem Paketnamen APackage.</summary>
+    constructor Create(const AUnit: TUnitIndex; const APackage: string);
     destructor Destroy; override;
     /// <summary>Position des Symbols, dessen Name in AFileName an APosition beginnt; -1 ohne. AContainer: sein
     /// umgebender Typ; er entscheidet, wenn mehrere Typen der Unit dieselbe Include-Datei einbinden.</summary>
@@ -85,10 +89,15 @@ type
     FRoot: string;
     /// <summary>Schützt FTables, FByFile, FByUnit und FExternals.</summary>
     FLock: TObject;
-    /// <summary>Dateien, die Dokumente werden (TScipPaths.KeyOf).</summary>
-    FDocumentFiles: TDictionary<string, Boolean>;
-    /// <summary>Units mit Dokument: Name groß → Schreibweise in ihrem Kopf.</summary>
+    /// <summary>Dateien, die Dokumente werden (TScipPaths.KeyOf) → Symbolname ihrer Unit.</summary>
+    FDocumentFiles: TDictionary<string, string>;
+    /// <summary>Paketnamen der Dokumente, deren Unit nicht als einzige so heißt, nach Datei
+    /// (TScipPaths.KeyOf).</summary>
+    FPackages: TDictionary<string, string>;
+    /// <summary>Units mit Dokument und eindeutigem Namen: Name groß → Symbolname.</summary>
     FDocumentUnits: TDictionary<string, string>;
+    FUnitChoice: TUnitChoiceFunc;
+    FOutsideCount: Integer;
     /// <summary>In uses-Listen genannte Units: Name groß → eine Schreibweise, für alle Dokumente gleich.</summary>
     FWritten: TDictionary<string, string>;
     /// <summary>Tabellen nach Datei (TScipPaths.KeyOf).</summary>
@@ -96,23 +105,31 @@ type
     /// <summary>Tabellen nach dem Dateinamen, wie ihn die Namensauflösung nennt; nil, wenn der Index die Datei nicht
     /// als Unit kennt.</summary>
     FByFile: TDictionary<string, TScipUnitTargets>;
-    /// <summary>Tabellen nach Unit-Name (groß), für Ziele in Include-Dateien; nil ohne Unit.</summary>
+    /// <summary>Tabellen nach Unit-Name (groß) und gewählter Datei (UnitChoice), für Ziele in Include-Dateien; nil
+    /// ohne Unit.</summary>
     FByUnit: TDictionary<string, TScipUnitTargets>;
     /// <summary>Externe Symbole nach Symbolname.</summary>
     FExternals: TDictionary<string, TScipSymbolInformation>;
+    /// <summary>Zahl der Dateien je Unit-Name (groß): die aus AFiles mit dem Namen ANames und die übrigen Units im
+    /// Index; gehört dem Aufrufer.</summary>
+    function NameCounts(const AFiles, ANames: TArray<string>): TDictionary<string, Integer>;
+    /// <summary>Trägt AFiles unter der Wurzel als Dokumente ein; ANames: ihre Unit-Namen.</summary>
+    procedure AddDocuments(const AFiles, ANames: TArray<string>);
     /// <summary>Trägt die Schreibweisen der Units in den uses-Listen von AUnit ein.</summary>
     procedure AddWritten(const AUnit: TUnitIndex);
     /// <summary>Tabelle zu AUnit; legt sie beim ersten Mal an. Nur unter FLock.</summary>
     function LockedTable(const AUnit: TUnitIndex): TScipUnitTargets;
-    /// <summary>Tabelle, die ein Ziel in AFileName aus der Unit AUnitName enthält; nil ohne. Nur unter FLock.</summary>
-    function LockedTableOf(const AFileName, AUnitName: string): TScipUnitTargets;
+    /// <summary>Tabelle, die ein Ziel in AFileName aus der Unit AUnitName enthält; nil ohne. AFromFile: Datei, die
+    /// darauf verweist. Nur unter FLock.</summary>
+    function LockedTableOf(const AFileName, AUnitName, AFromFile: string): TScipUnitTargets;
     /// <summary>Merkt das externe Symbol ASymbol; bei verschiedenen Angaben gilt unabhängig von der Reihenfolge die
     /// kleinere Art, dann der kleinere Name. Nur unter FLock.</summary>
     procedure LockedExternal(const ASymbol: string; AKind: Integer; const ADisplayName: string);
     /// <summary>Definiert kein Dokument das Symbol AIndex von ATable?</summary>
     function IsExternal(ATable: TScipUnitTargets; AIndex: Integer): Boolean;
   public
-    /// <summary>Ziele über AIndex; Dokumente werden AFiles und Include-Dateien unter ARoot.</summary>
+    /// <summary>Ziele über AIndex; Dokumente werden die Dateien aus AFiles unter ARoot und Include-Dateien dort.
+    /// </summary>
     constructor Create(const AIndex: ISymbolIndex; const AFiles: TArray<string>; const ARoot: string);
     destructor Destroy; override;
     /// <summary>Tabelle der Unit AUnit, die ein Dokument wird.</summary>
@@ -122,9 +139,9 @@ type
     function Find(AOwn: TScipUnitTargets; const ADefinition: TDefinitionTarget; out ATarget: TScipTarget): Boolean;
     /// <summary>Wie Find für das Ergebnis AResolved der Namensauflösung.</summary>
     function FindResolved(AOwn: TScipUnitTargets; const AResolved: TResolvedSymbol; out ATarget: TScipTarget): Boolean;
-    /// <summary>Symbolname der Unit AUnitName aus dem Index; merkt sie als extern, wenn sie kein Dokument wird.
-    /// </summary>
-    function OfUnit(const AUnitName: string): string;
+    /// <summary>Symbolname der Unit AUnitName aus der Datei AFileName im Index; merkt sie als extern, wenn sie kein
+    /// Dokument wird.</summary>
+    function OfUnit(const AFileName, AUnitName: string): string;
     /// <summary>Symbolname der Unit AName aus einer uses-Liste, die der Index nicht kennt; in jeder Schreibweise
     /// derselbe.</summary>
     function OfWrittenUnit(const AName: string): string;
@@ -133,6 +150,11 @@ type
     function IsIncludeDocument(const AFileName: string; out APath: string): Boolean;
     /// <summary>Bisher gemerkte externe Symbole, nach Namen sortiert.</summary>
     function ExternalSymbols: TArray<TScipSymbolInformation>;
+    /// <summary>Wahl unter gleichnamigen Units wie bei der Namensauflösung; vor dem ersten Dokument setzen.</summary>
+    property UnitChoice: TUnitChoiceFunc read FUnitChoice write FUnitChoice;
+    /// <summary>Zahl der Dateien, die außerhalb der Wurzel liegen und darum keine Dokumente werden: Ein Pfad im Index
+    /// muss relativ zur Wurzel sein, ohne „..“.</summary>
+    property OutsideCount: Integer read FOutsideCount;
   end;
 
 implementation
@@ -188,13 +210,14 @@ begin
     AnsiUpperCase(AContainer);
 end;
 
-constructor TScipUnitTargets.Create(const AUnit: TUnitIndex);
+constructor TScipUnitTargets.Create(const AUnit: TUnitIndex; const APackage: string);
 var
   mIndex: Integer;
   mStart: TTextPosition;
 begin
   inherited Create;
   FUnit := AUnit;
+  FPackage := APackage;
   FOwn := TDictionary<Int64, Integer>.Create;
   FIncluded := TDictionary<string, Integer>.Create;
   ReadNames;
@@ -248,7 +271,7 @@ begin
       begin
         mSymbol.Directives := mSymbol.Directives + ['overload'];
       end;
-      mName := TScipSymbols.Global(FUnit.UnitName, mSymbol);
+      mName := TScipSymbols.Global(FPackage, FUnit.UnitName, mSymbol);
       // Der Rumpf darf anders geschrieben sein als die Deklaration; es bleibt dasselbe Symbol.
       mKey := AnsiUpperCase(mName);
       if not mSpelled.TryGetValue(mKey, FNames[mIndex]) then
@@ -347,32 +370,34 @@ end;
 
 constructor TScipTargets.Create(const AIndex: ISymbolIndex; const AFiles: TArray<string>; const ARoot: string);
 var
-  mFile, mName: string;
+  mNames: TArray<string>;
   mUnit: TUnitIndex;
+  mIndex: Integer;
 begin
   inherited Create;
   FIndex := AIndex;
   FRoot := ARoot;
   FLock := TObject.Create;
-  FDocumentFiles := TDictionary<string, Boolean>.Create;
+  FDocumentFiles := TDictionary<string, string>.Create;
+  FPackages := TDictionary<string, string>.Create;
   FDocumentUnits := TDictionary<string, string>.Create;
   FWritten := TDictionary<string, string>.Create;
   FTables := TObjectDictionary<string, TScipUnitTargets>.Create([doOwnsValues]);
   FByFile := TDictionary<string, TScipUnitTargets>.Create;
   FByUnit := TDictionary<string, TScipUnitTargets>.Create;
   FExternals := TDictionary<string, TScipSymbolInformation>.Create;
-  for mFile in AFiles do
+  SetLength(mNames, Length(AFiles));
+  for mIndex := 0 to High(AFiles) do
   begin
-    FDocumentFiles.AddOrSetValue(TScipPaths.KeyOf(mFile), True);
     // Eine Datei, die der Index nicht kennt, heißt wie ihre Unit.
-    mName := ChangeFileExt(ExtractFileName(StringReplace(mFile, '/', PathDelim, [rfReplaceAll])), '');
-    if FIndex.FindFile(mFile, mUnit) then
+    mNames[mIndex] := ChangeFileExt(ExtractFileName(StringReplace(AFiles[mIndex], '/', PathDelim, [rfReplaceAll])), '');
+    if FIndex.FindFile(AFiles[mIndex], mUnit) then
     begin
-      mName := mUnit.UnitName;
+      mNames[mIndex] := mUnit.UnitName;
       AddWritten(mUnit);
     end;
-    FDocumentUnits.AddOrSetValue(AnsiUpperCase(mName), mName);
   end;
+  AddDocuments(AFiles, mNames);
 end;
 
 destructor TScipTargets.Destroy;
@@ -383,9 +408,73 @@ begin
   FTables.Free;
   FWritten.Free;
   FDocumentUnits.Free;
+  FPackages.Free;
   FDocumentFiles.Free;
   FLock.Free;
   inherited;
+end;
+
+function TScipTargets.NameCounts(const AFiles, ANames: TArray<string>): TDictionary<string, Integer>;
+var
+  mFiles: TDictionary<string, string>;
+  mUnit: TUnitIndex;
+  mName: string;
+  mIndex, mCount: Integer;
+begin
+  Result := TDictionary<string, Integer>.Create;
+  mFiles := TDictionary<string, string>.Create;
+  try
+    for mUnit in FIndex.Units do
+    begin
+      mFiles.AddOrSetValue(TScipPaths.KeyOf(mUnit.FileName), mUnit.UnitName);
+    end;
+    for mIndex := 0 to High(AFiles) do
+    begin
+      mFiles.AddOrSetValue(TScipPaths.KeyOf(AFiles[mIndex]), ANames[mIndex]);
+    end;
+    for mName in mFiles.Values do
+    begin
+      if not Result.TryGetValue(AnsiUpperCase(mName), mCount) then
+      begin
+        mCount := 0;
+      end;
+      Result.AddOrSetValue(AnsiUpperCase(mName), mCount + 1);
+    end;
+  finally
+    mFiles.Free;
+  end;
+end;
+
+procedure TScipTargets.AddDocuments(const AFiles, ANames: TArray<string>);
+var
+  mCounts: TDictionary<string, Integer>;
+  mPath, mSymbol, mKey: string;
+  mIndex, mCount: Integer;
+begin
+  mCounts := NameCounts(AFiles, ANames);
+  try
+    for mIndex := 0 to High(AFiles) do
+    begin
+      mKey := TScipPaths.KeyOf(AFiles[mIndex]);
+      if not TScipPaths.Relative(FRoot, AFiles[mIndex], mPath) then
+      begin
+        Inc(FOutsideCount);
+      end
+      else if mCounts.TryGetValue(AnsiUpperCase(ANames[mIndex]), mCount) and (mCount > 1) then
+      begin
+        FPackages.AddOrSetValue(mKey, mPath);
+        FDocumentFiles.AddOrSetValue(mKey, TScipSymbols.UnitSymbol(mPath, ANames[mIndex]));
+      end
+      else
+      begin
+        mSymbol := TScipSymbols.UnitSymbol('', ANames[mIndex]);
+        FDocumentFiles.AddOrSetValue(mKey, mSymbol);
+        FDocumentUnits.AddOrSetValue(AnsiUpperCase(ANames[mIndex]), mSymbol);
+      end;
+    end;
+  finally
+    mCounts.Free;
+  end;
 end;
 
 procedure TScipTargets.AddWritten(const AUnit: TUnitIndex);
@@ -403,17 +492,24 @@ begin
 end;
 
 function TScipTargets.LockedTable(const AUnit: TUnitIndex): TScipUnitTargets;
+var
+  mPackage: string;
 begin
   if not FTables.TryGetValue(TScipPaths.KeyOf(AUnit.FileName), Result) then
   begin
-    Result := TScipUnitTargets.Create(AUnit);
+    if not FPackages.TryGetValue(TScipPaths.KeyOf(AUnit.FileName), mPackage) then
+    begin
+      mPackage := '';
+    end;
+    Result := TScipUnitTargets.Create(AUnit, mPackage);
     FTables.Add(TScipPaths.KeyOf(AUnit.FileName), Result);
   end;
 end;
 
-function TScipTargets.LockedTableOf(const AFileName, AUnitName: string): TScipUnitTargets;
+function TScipTargets.LockedTableOf(const AFileName, AUnitName, AFromFile: string): TScipUnitTargets;
 var
   mUnit: TUnitIndex;
+  mChosen, mKey: string;
 begin
   if not FByFile.TryGetValue(AFileName, Result) then
   begin
@@ -429,14 +525,21 @@ begin
     Exit;
   end;
   // Include-Datei: Ihre Symbole gehören zur einbindenden Unit.
-  if not FByUnit.TryGetValue(AnsiUpperCase(AUnitName), Result) then
+  mChosen := '';
+  if Assigned(FUnitChoice) then
+  begin
+    mChosen := FUnitChoice(AUnitName, AFromFile);
+  end;
+  mKey := AnsiUpperCase(AUnitName) + '|' + mChosen;
+  if not FByUnit.TryGetValue(mKey, Result) then
   begin
     Result := nil;
-    if FIndex.FindUnit(AUnitName, mUnit) then
+    if ((mChosen <> '') and FIndex.FindFile(mChosen, mUnit)) or
+      ((mChosen = '') and FIndex.FindUnit(AUnitName, mUnit)) then
     begin
       Result := LockedTable(mUnit);
     end;
-    FByUnit.Add(AnsiUpperCase(AUnitName), Result);
+    FByUnit.Add(mKey, Result);
   end;
 end;
 
@@ -490,7 +593,7 @@ begin
   begin
     System.TMonitor.Enter(FLock);
     try
-      mTable := LockedTableOf(ADefinition.FileName, ADefinition.UnitName);
+      mTable := LockedTableOf(ADefinition.FileName, ADefinition.UnitName, AOwn.UnitIndex.FileName);
     finally
       System.TMonitor.Exit(FLock);
     end;
@@ -530,15 +633,13 @@ begin
   Result := (AResolved.Kind = TResolvedKind.Symbol) and not AResolved.Builtin and Find(AOwn, mDefinition, ATarget);
 end;
 
-function TScipTargets.OfUnit(const AUnitName: string): string;
-var
-  mName: string;
+function TScipTargets.OfUnit(const AFileName, AUnitName: string): string;
 begin
-  if FDocumentUnits.TryGetValue(AnsiUpperCase(AUnitName), mName) then
+  if FDocumentFiles.TryGetValue(TScipPaths.KeyOf(AFileName), Result) then
   begin
-    Exit(TScipSymbols.UnitSymbol(mName));
+    Exit;
   end;
-  Result := TScipSymbols.UnitSymbol(AUnitName);
+  Result := TScipSymbols.UnitSymbol('', AUnitName);
   System.TMonitor.Enter(FLock);
   try
     LockedExternal(Result, TScipSymbols.cUnitKind, AUnitName);
@@ -551,11 +652,15 @@ function TScipTargets.OfWrittenUnit(const AName: string): string;
 var
   mName: string;
 begin
+  if FDocumentUnits.TryGetValue(AnsiUpperCase(AName), Result) then
+  begin
+    Exit;
+  end;
   if not FWritten.TryGetValue(AnsiUpperCase(AName), mName) then
   begin
     mName := AName;
   end;
-  Result := OfUnit(mName);
+  Result := OfUnit('', mName);
 end;
 
 function TScipTargets.IsIncludeDocument(const AFileName: string; out APath: string): Boolean;

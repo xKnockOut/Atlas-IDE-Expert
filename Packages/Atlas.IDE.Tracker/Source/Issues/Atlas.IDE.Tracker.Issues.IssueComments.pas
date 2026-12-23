@@ -73,11 +73,9 @@ type
     FHandoffs: TAtlasHandoffJobs;
     /// <summary>Wer Kommentare sieht (#2436), solange das Fenster besteht.</summary>
     FChoices: TAtlasAudienceChoices;
-    /// <summary>Wahl zu einem Text, der beim Schließen im Feld stand; nil ohne.</summary>
+    /// <summary>Wahl, die nur für den Text im Feld gilt: aus seinem Entwurf oder vom Schließen des Fensters; nil ohne.
+    /// Hat der Benutzer selbst gewählt, ändert Release sie nicht.</summary>
     FKept: IAtlasAudienceChoice;
-    /// <summary>Tracker und Kennung des Issues, zu dem der Text zu FKept nach einem Projektwechsel gehört: Bis dieses
-    /// sein leeres Feld zeigt, wartet er dort als Entwurf. '' = er steht im Feld.</summary>
-    FKeptKey: string;
     /// <summary>Letzter Wechsel des Zugangs (UTC); 0 ohne.</summary>
     FAccessAt: TDateTime;
     /// <summary>Auswahl für das gezeigte Issue; nil, wenn der Tracker keine Sichtbarkeit kennt.</summary>
@@ -124,15 +122,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
-/// <summary>Der Text, der beim Schließen im Feld stand, ist gesendet oder einem anderen Issue gewichen: Hat der
-/// Benutzer seither nicht neu gewählt, gilt wieder die Vorgabe des Projekts (#2436).</summary>
+/// <summary>Der Text zu FKept ist gesendet, gelöscht oder einem anderen Issue gewichen: Hat der Benutzer seither nicht
+/// neu gewählt, gilt wieder die Wahl von davor bzw. die Vorgabe des Projekts (#2436).</summary>
 procedure ReleaseKept(AOwner: TAtlasIdeIssueComments);
 begin
   if AOwner.FKept <> nil then
   begin
     AOwner.FKept.Release;
     AOwner.FKept := nil;
-    AOwner.FKeptKey := '';
   end;
 end;
 
@@ -142,14 +139,13 @@ begin
   Result := TAtlasCommentDrafts.TrackerKey(AEntry.Target) + '|' + AEntry.Key;
 end;
 
-/// <summary>Der Text im Feld zieht mit dem Issue ABefore nach AAfter (Projektwechsel): War er nur für eine Gruppe
-/// gedacht, bleibt er es im neuen Projekt, bis er gesendet ist (#2436).</summary>
+/// <summary>Der Text im schlichten Feld zieht mit dem Issue ABefore nach AAfter (Projektwechsel): War er nur für eine
+/// Gruppe gedacht, bleibt er es im neuen Projekt, bis er gesendet ist (#2436). Mit Kommentar-Editor trägt sein Entwurf
+/// die Gruppe.</summary>
 procedure MoveAudience(AOwner: TAtlasIdeIssueComments; const ABefore, AAfter: TAtlasIssueHistoryEntry);
 var
   mOld, mNew: IAtlasAudienceChoice;
   mGroup: TAtlasCommentGroup;
-  mRows: TArray<TAtlasCommentGroup>;
-  mIndex: Integer;
 begin
   mOld := AOwner.FChoices.Choice(ABefore.Target, ABefore.Key);
   mNew := AOwner.FChoices.Choice(AAfter.Target, AAfter.Key);
@@ -159,18 +155,8 @@ begin
   end;
   mGroup := mOld.Audience.Group;
   ReleaseKept(AOwner);
-  mNew.Offer(TArray<TAtlasCommentGroup>.Create(mGroup));
-  mRows := mNew.Rows;
-  for mIndex := 0 to High(mRows) do
-  begin
-    if mRows[mIndex].SameAs(mGroup) then
-    begin
-      mNew.Select(mIndex);
-    end;
-  end;
-  mNew.Hold;
+  mNew.HoldGroup(mGroup);
   AOwner.FKept := mNew;
-  AOwner.FKeptKey := BindingKey(AAfter);
 end;
 
 /// <summary>Kommentarfeld an das gezeigte Issue binden (#1278).</summary>
@@ -194,8 +180,10 @@ begin
   begin
     Exit;
   end;
-  if AOwner.FBoundAssist and (AOwner.FKeptKey = '') then
+  if AOwner.FBoundAssist then
   begin
+    // Zuerst lösen: Das speichert den Text als Entwurf, noch mit seiner Gruppe.
+    AView.BindComment(nil, nil);
     ReleaseKept(AOwner);
   end;
   AOwner.FBoundKey := mKey;
@@ -212,6 +200,11 @@ begin
   end;
   AOwner.FBoundAssist := mAssist <> nil;
   AView.BindComment(mAssist, mAudience);
+  // Ein Entwurf bringt seine Gruppe mit (HoldGroup); sie gilt, solange er im Feld steht.
+  if AOwner.FBoundAssist then
+  begin
+    AOwner.FKept := mAudience;
+  end;
 end;
 
 /// <summary>Gruppen an den gezeigten Kommentaren in die Auswahl aufnehmen (#2436): Ohne das Recht, Gruppen zu lesen,
@@ -341,7 +334,7 @@ begin
   // Vor dem Binden: Beim selben Issue bleibt die Bindung, die Vorgabe kann trotzdem neu sein.
   FChoices.FollowDefaults;
   BindComment(Self, mView, mWrite);
-  if not mView.HasCommentText and ((FKeptKey = '') or SameText(FKeptKey, FBoundKey)) then
+  if not mView.HasCommentText then
   begin
     ReleaseKept(Self);
   end;
@@ -360,7 +353,6 @@ procedure TAtlasIdeIssueComments.Unbind;
 begin
   ForgetBinding;
   FKept := nil;
-  FKeptKey := '';
   FChoices.Clear;
 end;
 
@@ -370,7 +362,6 @@ var
 begin
   mView := FContext.View;
   FKept := nil;
-  FKeptKey := '';
   if (mView <> nil) and mView.HasCommentText then
   begin
     FKept := CurrentChoice;
@@ -437,12 +428,16 @@ begin
   mView := FContext.View;
   if (mView <> nil) and (FBoundKey <> '') then
   begin
-    if mView.HasCommentText then
+    if mView.HasCommentText and not FBoundAssist then
     begin
       MoveAudience(Self, ABefore, AAfter);
     end;
-    // Das Lösen speichert den getippten Text als Entwurf der alten Kennung.
+    // Das Lösen speichert den getippten Text als Entwurf der alten Kennung, noch mit seiner Gruppe.
     mView.BindComment(nil, nil);
+    if FBoundAssist then
+    begin
+      ReleaseKept(Self);
+    end;
     ForgetBinding;
   end;
   FHandoffs.Move(TAtlasCommentDrafts.TrackerKey(ABefore.Target), ABefore.Key,
@@ -455,7 +450,7 @@ begin
   mNew := FHooks.CommentAssist(AAfter.Target, AAfter.Key);
   if (mOld <> nil) and (mNew <> nil) and mOld.LoadDraft(mText, mSaved) then
   begin
-    mNew.SaveDraft(mText);
+    mNew.SaveDraft(mText, mOld.DraftGroup);
     mOld.DeleteDraft;
   end;
 end;

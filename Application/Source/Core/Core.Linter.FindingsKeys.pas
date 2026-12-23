@@ -43,8 +43,18 @@ uses
 type
   /// <summary>Liest den Text der Datei AFileName; False, wenn es sie nicht gibt.</summary>
   TLinterTextReader = reference to function(const AFileName: string; out AText: string): Boolean;
-  /// <summary>Stand der Datei AFileName als Text (z. B. Größe und Zeitstempel); '' ohne Datei.</summary>
+  /// <summary>Stand der Datei AFileName als Text (z. B. Hash des Inhalts oder Größe und Zeitstempel); '' ohne Datei.
+  /// </summary>
   TLinterFileStamp = reference to function(const AFileName: string): string;
+  /// <summary>Zeitstempel der Datei AFileName, wie ihn der Index in TUnitIndex.IncludeStamps merkt; -1 ohne Datei.
+  /// </summary>
+  TLinterIndexStamp = reference to function(const AFileName: string): Int64;
+
+  /// <summary>Woher die Schlüssel den Stand einer Datei nehmen.</summary>
+  TLinterFileStates = record
+    Stamp: TLinterFileStamp;
+    IndexStamp: TLinterIndexStamp;
+  end;
 
   /// <summary>Stand der Bibliotheks-Units, die Projekt-Units über uses erreichen.</summary>
   TLinterLibraryReach = class
@@ -69,7 +79,7 @@ type
   TLinterFindingsKeys = class
   private
     FReader: TLinterTextReader;
-    FStamp: TLinterFileStamp;
+    FFiles: TLinterFileStates;
     /// <summary>Datei (PathKey) → Teile des Schlüssels außer Text und eigener Formulardatei: Include-Dateien,
     /// Routinen mit noreturn und Hülle.</summary>
     FInputs: TDictionary<string, string>;
@@ -89,8 +99,11 @@ type
     /// Pfad; „*“ steht für den Namen der Unit. Dazu die .rc gleichen Namens, aus der die IDE die .res erzeugt, und bei
     /// einem Namen ohne .res die Datei mit dieser Endung (compiler-directive-invalid fragt nach beiden).</summary>
     function ResourceStamps(const AFileName, AText: string): string;
-    /// <summary>Stand der Include-Dateien von AUnit: jetzt und beim Einlesen in den Index. Weichen sie ab, rechnen die
-    /// Regeln noch mit der alten Fassung; der Schlüssel gilt dann nur, bis der Index nachzieht.</summary>
+    /// <summary>True, wenn der Index AUnit mit den jetzigen Fassungen ihrer Include-Dateien gelesen hat.</summary>
+    function IndexHasIncludes(const AUnit: TUnitIndex): Boolean;
+    /// <summary>Stand der Include-Dateien von AUnit. Hat der Index noch eine ältere Fassung gelesen, rechnen die Regeln
+    /// mit ihr; dann stehen auch deren Zeitstempel darin, und der Schlüssel gilt nur, bis der Index nachzieht.
+    /// </summary>
     function IncludeStamps(const AUnit: TUnitIndex): string;
     /// <summary>Schlüssel des sichtbaren Teils der Datei AFileName, je Datei einmal gelesen. Ist sie nicht lesbar oder
     /// ihr Inhalt ein anderer als im Index, steht der Hash AHash aus dem Index dafür: Die Regeln rechnen mit der
@@ -116,12 +129,12 @@ type
   public
     /// <summary>Schlüssel für die Units AUnits des Index; ANamespaces für uses-Namen ohne Präfix.</summary>
     constructor Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
-      const AReader: TLinterTextReader; const AStamp: TLinterFileStamp);
+      const AReader: TLinterTextReader; const AFiles: TLinterFileStates);
     destructor Destroy; override;
     /// <summary>Stand der Datei AFileName auf der Platte: Größe und Zeitstempel; '' ohne Datei.</summary>
     class function DiskStamp(const AFileName: string): string; static;
-    /// <summary>DiskStamp als TLinterFileStamp.</summary>
-    class function DiskStamps: TLinterFileStamp; static;
+    /// <summary>Stand der Dateien auf der Platte nach DiskStamp.</summary>
+    class function DiskStates: TLinterFileStates; static;
     /// <summary>Schlüssel der unit-lokalen Eingaben der Datei AFileName mit dem Inhalt AText: eigener Teil und Hülle.
     /// Threadsicher.</summary>
     function UnitKey(const AFileName, AText: string): string;
@@ -394,11 +407,11 @@ end;
 { TLinterFindingsKeys }
 
 constructor TLinterFindingsKeys.Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
-  const AReader: TLinterTextReader; const AStamp: TLinterFileStamp);
+  const AReader: TLinterTextReader; const AFiles: TLinterFileStates);
 begin
   inherited Create;
   FReader := AReader;
-  FStamp := AStamp;
+  FFiles := AFiles;
   FInputs := TDictionary<string, string>.Create;
   FHashes := TDictionary<string, string>.Create;
   FInterfaces := TDictionary<string, TInterfaceKeys>.Create;
@@ -429,12 +442,29 @@ begin
   end;
 end;
 
-class function TLinterFindingsKeys.DiskStamps: TLinterFileStamp;
+/// <summary>Zeitstempel einer Datei wie TDiskIndexFileSystem.FileStamp; -1 ohne Datei.</summary>
+function IndexStampOf(const AFileName: string): Int64;
+var
+  mAge: TDateTime;
 begin
-  Result :=
+  Result := -1;
+  if FileAge(AFileName, mAge) then
+  begin
+    Result := Round(mAge * MSecsPerDay);
+  end;
+end;
+
+class function TLinterFindingsKeys.DiskStates: TLinterFileStates;
+begin
+  Result.Stamp :=
     function(const AFileName: string): string
     begin
       Result := DiskStamp(AFileName);
+    end;
+  Result.IndexStamp :=
+    function(const AFileName: string): Int64
+    begin
+      Result := IndexStampOf(AFileName);
     end;
 end;
 
@@ -450,7 +480,7 @@ begin
   Result := '';
   for mExtension in cFormExtensions do
   begin
-    Result := Result + '|' + FStamp(ChangeFileExt(AFileName, mExtension));
+    Result := Result + '|' + FFiles.Stamp(ChangeFileExt(AFileName, mExtension));
   end;
 end;
 
@@ -467,9 +497,22 @@ begin
     if not MatchText(TProjectPaths.Extension(mName), cFormExtensions) then
     begin
       mFile := TProjectPaths.Combine(TProjectPaths.DirectoryOf(AFileName), mName);
-      Result := Result + '|' + mName + '=' + FStamp(mFile) + '|' + FStamp(ChangeFileExt(mFile, '.rc')) + '|' +
-        FStamp(mFile + '.res');
+      Result := Result + '|' + mName + '=' + FFiles.Stamp(mFile) + '|' + FFiles.Stamp(ChangeFileExt(mFile, '.rc')) + '|' +
+        FFiles.Stamp(mFile + '.res');
     end;
+  end;
+end;
+
+function TLinterFindingsKeys.IndexHasIncludes(const AUnit: TUnitIndex): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(AUnit.IncludeStamps) = Length(AUnit.Includes);
+  mIndex := 0;
+  while Result and (mIndex < Length(AUnit.Includes)) do
+  begin
+    Result := FFiles.IndexStamp(AUnit.Includes[mIndex]) = AUnit.IncludeStamps[mIndex];
+    Inc(mIndex);
   end;
 end;
 
@@ -481,8 +524,13 @@ begin
   Result := '';
   for mInclude in AUnit.Includes do
   begin
-    Result := Result + '|' + mInclude + '=' + FStamp(mInclude);
+    Result := Result + '|' + mInclude + '=' + FFiles.Stamp(mInclude);
   end;
+  if IndexHasIncludes(AUnit) then
+  begin
+    Exit;
+  end;
+  Result := Result + '|index';
   for mStamp in AUnit.IncludeStamps do
   begin
     Result := Result + '|' + IntToStr(mStamp);

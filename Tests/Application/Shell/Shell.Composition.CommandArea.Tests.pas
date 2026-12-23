@@ -47,6 +47,9 @@ type
     /// ihn die Symbolsuche benutzt, nicht den des ersten.</summary>
     [Test]
     procedure IndexCoverageFollowsTheSelectedProject;
+    /// <summary>Ändert ein Befehl ein offenes Dokument mit Merge-Konflikt, lehnt ihn die Befehlsliste ab.</summary>
+    [Test]
+    procedure CommandsRefuseConflictedDocuments;
   end;
 
 implementation
@@ -57,7 +60,10 @@ uses
   System.JSON,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.JsonRpc.ApplyEdit,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
@@ -228,6 +234,32 @@ begin
     mAnswer.Free;
   end;
   Assert.IsTrue(Pos('index.libraryNames', mText) > 0, mText);
+end;
+
+procedure TShellCommandAreaTests.CommandsRefuseConflictedDocuments;
+const
+  cFile = 'C:\P\Konflikt.pas';
+var
+  mUri, mReason: string;
+begin
+  mUri := TDocumentUris.FromPath(cFile);
+  FDocuments.Open(mUri, 'delphi', 1, 'unit Konflikt;'#10'<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10'end.');
+  FArea.Commands.Register('atlas.server.probe',
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := TJSONObject.Create.AddPair('edit', TApplyEdit.TextEdits(cFile, [TTextEdit.Create(
+        TTextRange.Create(0, 0, 0, 0), 'x')]));
+    end);
+  mReason := '';
+  try
+    FArea.Commands.Execute('atlas.server.probe', nil).Free;
+  except
+    on E: EJsonRpcError do
+    begin
+      mReason := E.Message;
+    end;
+  end;
+  Assert.Contains(mReason, 'Konflikt.pas');
 end;
 
 initialization

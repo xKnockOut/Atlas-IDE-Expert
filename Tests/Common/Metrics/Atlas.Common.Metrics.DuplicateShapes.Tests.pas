@@ -14,6 +14,9 @@ type
   public
     [Test]
     procedure RenamedLocalsAndLiteralsGiveSameShape;
+    /// <summary>Auch die Variable aus "on E: Exception do" ist ein lokaler Name; der Typ dahinter zählt.</summary>
+    [Test]
+    procedure RenamedExceptionVariableGivesSameShape;
     [Test]
     procedure NamesInOrderOfFirstUse;
     [Test]
@@ -94,6 +97,18 @@ begin
   Assert.AreNotEqual(mLeft.Hash, mRight.Hash, 'nicht wortgleich');
   Assert.AreEqual(mLeft.Shape, mRight.Shape);
   Assert.StartsWith('s', mLeft.Shape);
+end;
+
+procedure TDuplicateShapesTests.RenamedExceptionVariableGivesSameShape;
+const
+  cBody = 'procedure P;'#10'begin'#10'  try'#10'    Run;'#10'  except'#10'    on E: EAbort do'#10 +
+    '      Log(E.Message);'#10'  end;'#10'end;'#10;
+var
+  mShape: string;
+begin
+  mShape := Shaped(cBody).Shape;
+  Assert.AreEqual(mShape, Shaped(Renamed(cBody, ['on E:', 'on mError:', '(E.', '(mError.'])).Shape, 'nur umbenannt');
+  Assert.AreNotEqual(mShape, Shaped(Renamed(cBody, ['EAbort', 'EConvertError'])).Shape, 'andere Ausnahme');
 end;
 
 procedure TDuplicateShapesTests.NamesInOrderOfFirstUse;

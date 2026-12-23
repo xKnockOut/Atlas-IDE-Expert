@@ -1062,6 +1062,60 @@ begin
   TRequestDiagnostics.CurrentRule('');
 end;
 
+/// <summary>Stelle APosition als Schlüssel.</summary>
+function PlaceKey(const APosition: TTextPosition): string;
+begin
+  Result := Format('%d:%d', [APosition.Line, APosition.Character]);
+end;
+
+/// <summary>Nimmt aus AFindings die Treffer der Regel ARuleId, an deren Anfang auch AOtherId meldet.</summary>
+procedure DropWhereReported(AFindings: TList<TRuleFinding>; const ARuleId, AOtherId: string);
+var
+  mPlaces: TDictionary<string, Boolean>;
+  mFinding: TRuleFinding;
+  mIndex: Integer;
+begin
+  mPlaces := TDictionary<string, Boolean>.Create;
+  try
+    for mFinding in AFindings do
+    begin
+      if SameText(mFinding.RuleId, AOtherId) then
+      begin
+        mPlaces.AddOrSetValue(PlaceKey(mFinding.Range.StartPos), True);
+      end;
+    end;
+    if mPlaces.Count = 0 then
+    begin
+      Exit;
+    end;
+    for mIndex := AFindings.Count - 1 downto 0 do
+    begin
+      if SameText(AFindings[mIndex].RuleId, ARuleId) and
+        mPlaces.ContainsKey(PlaceKey(AFindings[mIndex].Range.StartPos)) then
+      begin
+        AFindings.Delete(mIndex);
+      end;
+    end;
+  finally
+    mPlaces.Free;
+  end;
+end;
+
+/// <summary>Nimmt aus AFindings die Treffer der Regeln mit IRuleYields, die eine andere Regel abdeckt.</summary>
+procedure DropCovered(AFindings: TList<TRuleFinding>; const ARules: TArray<IRule>);
+var
+  mRule: IRule;
+  mYields: IRuleYields;
+begin
+  for mRule in ARules do
+  begin
+    if Supports(mRule, IRuleYields, mYields) then
+    begin
+      DropWhereReported(AFindings, mRule.Descriptor.Id, mYields.YieldsTo);
+    end;
+  end;
+end;
+
 procedure TRuleRun.KeepUnsuppressed;
 var
   mFinding: TRuleFinding;
@@ -1077,6 +1131,8 @@ begin
       FKept.Add(mFinding);
     end;
   end;
+  // Erst jetzt steht fest, welche Meldung wirklich erscheint.
+  DropCovered(FKept, FRules);
 end;
 
 function TRuleRun.AllRan(const AEntry: TSuppressionEntry): Boolean;

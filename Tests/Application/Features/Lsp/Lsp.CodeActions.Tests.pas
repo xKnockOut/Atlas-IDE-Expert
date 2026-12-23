@@ -60,6 +60,17 @@ type
     /// (triggerKind 1) rechnet der Server sie selbst, statt „keine Korrektur“ melden zu lassen.</summary>
     [Test]
     procedure InvokedRequestComputesRuleFindings;
+    /// <summary>Umbauten, die einen Merge-Konflikt überdecken, entfallen (try/finally löschte die andere Fassung oder
+    /// rückte die Marken ein); an derselben Stelle ohne Konflikt und mit Konflikt anderswo gibt es sie.</summary>
+    [Test]
+    procedure DropsActionsThatTouchAConflict;
+    /// <summary>Weitere Aktionen (ExtraActions) entfallen, wenn sie den Block oder eine andere Datei mit
+    /// Konfliktmarken ändern.</summary>
+    [Test]
+    procedure DropsExtraActionsThatTouchAConflict;
+    /// <summary>Die Korrekturen von merge-conflict-marker bleiben: Sie lösen den Block auf.</summary>
+    [Test]
+    procedure KeepsResolvingFixes;
   end;
 
 implementation
@@ -71,11 +82,13 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.CodeActions.Contract,
+  Atlas.Common.CodeActions.Json,
   Atlas.Tests.LspRules,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Findings.Memo,
   Rules.Contract,
   Rules.CheckContext,
+  Rules.Builtin.MergeConflicts,
   Lsp.Contract,
   Editing.Composition,
   Adapters.Lsp.SourceActions;
@@ -453,6 +466,84 @@ begin
   Assert.IsFalse(ContainsText(TitlesIn(cText, 0, '{"diagnostics":[],"triggerKind":2}'), 'erste-zeile'));
   Assert.IsFalse(ContainsText(Titles(cText, 0), 'erste-zeile'));
   Assert.IsTrue(ContainsText(TitlesIn(cText, 0, '{"diagnostics":[],"triggerKind":1}'), 'erste-zeile'));
+end;
+
+const
+  /// <summary>Block im then-Zweig (Zeilen 5 bis 9), darunter ein if ohne Konflikt (Zeile 14).</summary>
+  cConflictText = 'unit Haupt;' + cLB + 'interface' + cLB + 'implementation' + cLB +
+    'procedure P(A, B: Integer);' + cLB + 'begin' + cLB + '  if A > B then' + cLB + '  begin' + cLB + '%s' + '    Inc(A);' + cLB + '%s' + '  end' + cLB +
+    '  else' + cLB + '  begin' + cLB + '    Inc(B);' + cLB + '  end;' + cLB + 'end;' + cLB + 'end.';
+  cOwnMarker = '<<<<<<< HEAD' + cLB;
+  cOtherVersion = '=======' + cLB + '    Dec(A, 2);' + cLB + '>>>>>>> feature' + cLB;
+
+/// <summary>Weitere Aktion ATitle, die in der Datei AFileName die Zeile ALine löscht.</summary>
+function ExtraAction(const ATitle, AFileName: string; ALine: Integer): TJSONObject;
+var
+  mAction: TCodeAction;
+begin
+  mAction := Default(TCodeAction);
+  mAction.Title := ATitle;
+  mAction.Edits := [TTextEdit.Create(TTextRange.Create(ALine, 0, ALine + 1, 0), '')];
+  Result := TCodeActionsJson.ActionToJson(TDocumentUris.FromPath(AFileName), mAction);
+end;
+
+procedure TLspCodeActionsTests.DropsActionsThatTouchAConflict;
+const
+  cTryFinally = 'try/finally mit L.Free ergänzen';
+  cAdd = '  L.Add(nil);' + cLB;
+begin
+  Assert.IsTrue(ContainsText(Titles(cText, 12), cTryFinally), 'Ohne Konflikt');
+  Assert.IsFalse(ContainsText(Titles(cText.Replace(cAdd, cOwnMarker + cAdd + cOtherVersion), 12), cTryFinally),
+    'Mit Konflikt');
+  Assert.IsTrue(ContainsText(Titles(cText + cLB + cOwnMarker + cOtherVersion, 12), cTryFinally),
+    'Konflikt an anderer Stelle');
+end;
+
+procedure TLspCodeActionsTests.DropsExtraActionsThatTouchAConflict;
+begin
+  FActions.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := True;
+      AText := '';
+      if AFileName.EndsWith('Konflikt.pas') then
+      begin
+        AText := cOwnMarker + cOtherVersion;
+      end;
+    end;
+  FActions.ExtraActions :=
+    function(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>
+    begin
+      Result := [ExtraAction('Im Block', cFileName, 8), ExtraAction('Daneben', cFileName, 3),
+        ExtraAction('Andere Datei', 'C:\P\Konflikt.pas', 0), ExtraAction('Saubere Datei', 'C:\P\Sauber.pas', 0)];
+    end;
+  FActions.SourceActions := nil;
+  Assert.AreEqual('Daneben|Saubere Datei|', Titles(Format(cConflictText, [cOwnMarker, cOtherVersion]), 5));
+  FActions.ExtraActions := nil;
+  FActions.ReadText := nil;
+end;
+
+procedure TLspCodeActionsTests.KeepsResolvingFixes;
+var
+  mRule: IRule;
+  mContext: TRuleCheckContext;
+  mFound: string;
+begin
+  mRule := TMergeConflictMarkerRule.Create;
+  mContext := Default(TRuleCheckContext);
+  mContext.Rules := [mRule];
+  mContext.Settings := TServerSettings.Default;
+  mContext.RelativePath := 'Haupt.pas';
+  mContext.FileName := cFileName;
+  mContext.Memo := TRuleFindingsMemo.Create;
+  FDispatcher.Free;
+  FActions.Free;
+  FActions := TLspCodeActions.Create(FStore, TTestLspRules.Actions(TTestLspRules.Fixed(mContext)));
+  FDispatcher := TJsonRpcDispatcher.Create;
+  FActions.Attach(FDispatcher);
+  mFound := TitlesIn(Format(cConflictText, [cOwnMarker, cOtherVersion]), 8, '{"diagnostics":[],"triggerKind":1}');
+  Assert.IsTrue(ContainsText(mFound, 'Meine Fassung nehmen'), mFound);
+  Assert.IsTrue(ContainsText(mFound, 'Andere Fassung nehmen'), mFound);
 end;
 
 initialization

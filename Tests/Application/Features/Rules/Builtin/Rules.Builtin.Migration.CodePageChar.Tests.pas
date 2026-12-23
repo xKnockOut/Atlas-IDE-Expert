@@ -59,6 +59,14 @@ type
     procedure LargeTableStaysCheap;
     [Test]
     procedure AnsiRoutinesAndArrayLiteralsReport;
+    /// <summary>Mengen: untypisierte Konstante, Mengentyp des Ziels (auch über Aliase und ohne Namen), Include und
+    /// Exclude, Vergleich und Rechnung mit Mengen.</summary>
+    [Test]
+    procedure SetsAreSilent;
+    /// <summary>Array-Literale, eigene Routinen namens Include und Zeichenfolgen ohne Menge werden weiter gemeldet.
+    /// </summary>
+    [Test]
+    procedure ArrayLiteralsAndLookalikesReport;
     [Test]
     procedure UnknownTargetFixIsNotSafe;
     [Test]
@@ -350,6 +358,29 @@ begin
   mFound := Findings(Routine('  S: string;'#10'  U: UTF8String;'#10'  T: TArray<string>;'#10,
     '  S := AnsiReplaceStr(S, #$E4, ''ae'');'#10'  T := S.Split([#$F6]);'#10'  U := #$FC;'#10));
   Assert.AreEqual(3, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
+end;
+
+procedure TCodePageCharConstantTests.SetsAreSilent;
+begin
+  Assert.AreEqual('', Marks(Findings('unit Texte;'#10'interface'#10'type'#10'  TZeichen = set of AnsiChar;'#10 +
+    '  TKurz = TZeichen;'#10'  TSatz = record'#10'    Trenner: TKurz;'#10'  end;'#10'const'#10 +
+    '  cBuchstaben = [''A''..''Z'', #$C4, #$D6];'#10'  cMehr = cBuchstaben + [#$DC];'#10 +
+    '  cTrenner: TZeichen = [#$E4, #$F6];'#10'  cKurz: TKurz = [#$E4];'#10'  cUnit: Texte.TZeichen = [#$E4];'#10 +
+    '  cListe: array[0..1] of TZeichen = ([#$E4], [#$F6]);'#10'var'#10'  gStart: TKurz = [#$E4];'#10 +
+    'implementation'#10'function Lies: TZeichen;'#10'var'#10'  Z: TZeichen;'#10'  K: TKurz;'#10'  O: set of AnsiChar;'#10 +
+    '  S: TSatz;'#10'begin'#10'  Z := [#$E4];'#10'  K := K + [#$E5, #$E6];'#10'  O := [#$E7];'#10 +
+    '  S.Trenner := ([#$E8]);'#10'  Include(Z, #$E9);'#10'  Exclude(S.Trenner, #$EA);'#10'  if Z = [#$EB] then'#10 +
+    '    Exit;'#10'  Pruefe(Z * [#$EC]);'#10'  Result := [#$ED];'#10'end;'#10'end.')));
+end;
+
+procedure TCodePageCharConstantTests.ArrayLiteralsAndLookalikesReport;
+begin
+  Assert.AreEqual('6 7 7 8 16 17 18 19 20', Marks(Findings('unit Texte;'#10'interface'#10'type'#10 +
+    '  TFeld = TArray<Char>;'#10'const'#10'  cFeld: TFeld = [#$E4];'#10 +
+    '  cPaare: array[0..1] of TFeld = ([#$E4], [#$F6]);'#10'  cMarke = #$EF;'#10'implementation'#10 +
+    'procedure Include(AListe: TFeld; C: Char);'#10'begin'#10'end;'#10'procedure Pruefen(F: TFeld);'#10'begin'#10 +
+    '  F := nil;'#10'  F := [#$E4];'#10'  F := F + [#$E5];'#10'  Include(F, #$E6);'#10'  FListe.Include(F, #$E7);'#10 +
+    '  Melde([#$E8]);'#10'end;'#10'end.')));
 end;
 
 procedure TCodePageCharConstantTests.UnknownTargetFixIsNotSafe;

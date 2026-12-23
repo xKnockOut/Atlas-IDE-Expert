@@ -126,6 +126,7 @@ begin
     Result.DelphiVersion := Version;
     Result.BdsRoot := TCompilerCommandLine.BdsRoot(Installation.Variables);
     Result.LibraryPaths := CompilerLibraryPaths;
+    Result.BrowsingPaths := Installation.BrowsingPaths(Project.Platform);
   end;
 end;
 

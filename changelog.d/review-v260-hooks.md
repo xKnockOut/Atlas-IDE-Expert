@@ -1,0 +1,5 @@
+﻿### Behoben
+- Prüfregel `windows-hook-unsafe`: weniger Fehlalarme. Still sind jetzt `Memo1.WindowProc := …` an Komponenten des eigenen Formulars und an mit `Create(Self)` angelegten Steuerelementen, Hook- und Fensterprozeduren, die die Nachricht an eine Methode übergeben, die sie weiterleitet, und Aufrufe der Windows-API, die keine Ausnahme auslösen (`GetKeyState`, `PostMessage`, `GetWindowRect`, `SetEvent` und andere).
+- Prüfregel `windows-hook-unsafe`: Übersehene Fälle meldet sie jetzt: Methoden, deren `MakeObjectInstance` in einem Feld liegt, Hook-Prozeduren, deren Rumpf nur aus `Result := Objekt.Methode(…)` ohne Exception-Grenze besteht, und ein zweites Steuerelement, das beim Abbau nicht zurückgesetzt wird.
+- Prüfregel `windows-hook-unsafe`: In Programmen sprechen die Meldungen nicht mehr von der IDE und vom Entladen, in Bibliotheken nicht mehr von der IDE.
+- Prüfregel `modal-in-ide-callback`: Führen mehrere Aufrufe im IDE-Ereignis über dieselbe Routine zu einem Dialog, steht der Befund an jedem davon. Bisher verdeckte die erste Stelle, auch eine mit `lsp-ignore`, alle weiteren.

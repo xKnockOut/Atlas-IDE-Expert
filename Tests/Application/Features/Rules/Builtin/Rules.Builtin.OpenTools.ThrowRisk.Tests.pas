@@ -17,6 +17,9 @@ type
     procedure GuardNameCutsArguments;
     [Test]
     procedure RisksOfRoutines;
+    /// <summary>Zusätzliche sichere Aufrufe gelten nur ohne oder mit der Unit Windows davor.</summary>
+    [Test]
+    procedure SafeCallsAreRoutinesOfWindows;
     [Test]
     procedure SafeBodiesHaveNoRisk;
   end;
@@ -114,6 +117,19 @@ begin
   // Routinen der Unit: das Risiko liegt beim Aufruf der werfenden Routine.
   Assert.AreEqual('Thrower=call:DoWork; CallsThrower=call:Thrower; ', Risks('procedure Thrower;'#10'begin'#10 +
     '  DoWork(1);'#10'end;'#10'procedure CallsThrower;'#10'begin'#10'  Thrower;'#10'end;'#10));
+end;
+
+procedure TThrowRiskTests.SafeCallsAreRoutinesOfWindows;
+const
+  cBody = 'procedure Calls;'#10'begin'#10'  %s(1);'#10'end;'#10;
+begin
+  Assert.AreEqual('Calls=none:; ', Risks(Format(cBody, ['SafeCall'])));
+  Assert.AreEqual('Calls=none:; ', Risks(Format(cBody, ['Winapi.Windows.SafeCall'])));
+  Assert.AreEqual('Calls=none:; ', Risks(Format(cBody, ['Windows.SafeCall'])));
+  // Eine Methode oder eine eigene Routine heißt nur so.
+  Assert.AreEqual('Calls=call:GObject.SafeCall; ', Risks(Format(cBody, ['GObject.SafeCall'])));
+  Assert.StartsWith('SafeCall=call:DoWork; Calls=call:SafeCall; ', Risks('procedure SafeCall(AValue: Integer);'#10 +
+    'begin'#10'  DoWork(1);'#10'end;'#10 + Format(cBody, ['SafeCall'])));
 end;
 
 procedure TThrowRiskTests.SafeBodiesHaveNoRisk;

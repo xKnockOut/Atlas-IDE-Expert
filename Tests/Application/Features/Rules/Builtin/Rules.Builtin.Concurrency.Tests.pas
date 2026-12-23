@@ -23,6 +23,12 @@ type
     procedure ThreadClassesFollowIntermediateClasses;
     [Test]
     procedure LockWithoutFinallyReportsWithFix;
+    /// <summary>Sperren in repeat … until und im else eines case, samt übersetzbarer Korrektur.</summary>
+    [Test]
+    procedure LockWithoutFinallyInRepeatAndCaseElse;
+    /// <summary>Freigabe hinter until: gemeldet, aber ohne Korrektur.</summary>
+    [Test]
+    procedure LockReleasedInUntilHasNoFix;
     [Test]
     procedure LockFollowedByTryFinallyIsSilent;
     [Test]
@@ -55,6 +61,9 @@ type
     procedure SuspendReportsAndResumeWithArgumentsIsSilent;
     [Test]
     procedure ResumeOnOwnNonThreadClassIsSilent;
+    /// <summary>Thread-Regeln in repeat … until, samt eingefügtem Start.</summary>
+    [Test]
+    procedure ThreadRulesInRepeat;
   end;
 
   /// <summary>Regeln zu Paaren ohne finally, ProcessMessages, Queue(nil), blockierenden Aufrufen, Threadschleifen und
@@ -253,6 +262,47 @@ begin
   Assert.AreEqual(7, mFindings[0].Fixes[0].Edits[0].Range.EndPos.Line);
 end;
 
+procedure CheckWrapped(const AHead, AInner, ATail: string);
+var
+  mSource, mFixed: string;
+  mFindings: TArray<TRuleFinding>;
+  mTree: TSyntaxTree;
+begin
+  mSource := Routine(AHead + AInner + ATail);
+  mFindings := TRuleAssert.Findings(TLockWithoutFinallyRule.Create, mSource);
+  Assert.AreEqual(1, Integer(Length(mFindings)), AHead);
+  mFixed := TTestEdits.ApplyFix(mSource, mFindings[0].Fixes[0]);
+  Assert.Contains(mFixed.Replace(#13, ''), 'try'#10'      DoWork;'#10'    finally'#10'      CS.Leave;'#10'    end;'#10 +
+    ATail);
+  mTree := TPascalParser.Parse(mFixed);
+  try
+    Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)), mFixed);
+  finally
+    mTree.Free;
+  end;
+  TRuleAssert.Silent(TLockWithoutFinallyRule.Create, mFixed);
+end;
+
+procedure TConcurrencyRulesTests.LockWithoutFinallyInRepeatAndCaseElse;
+const
+  cInner = '    CS.Enter;'#10'    DoWork;'#10'    CS.Leave;'#10;
+begin
+  CheckWrapped('  repeat'#10, cInner, '  until Done;');
+  CheckWrapped('  case Kind of'#10'    1: DoWork;'#10'  else'#10, cInner, '  end;');
+  TRuleAssert.Silent(TLockWithoutFinallyRule.Create, Routine('  repeat'#10'    CS.Enter;'#10'    try'#10 +
+    '      DoWork;'#10'    finally'#10'      CS.Leave;'#10'    end;'#10'  until Done;'));
+end;
+
+procedure TConcurrencyRulesTests.LockReleasedInUntilHasNoFix;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TLockWithoutFinallyRule.Create,
+    Routine('  repeat'#10'    Guard.Enter(Keys);'#10'    DoWork;'#10'  until Guard.Leave(Keys);'));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
+end;
+
 procedure TConcurrencyRulesTests.LockFollowedByTryFinallyIsSilent;
 begin
   TRuleAssert.Silent(TLockWithoutFinallyRule.Create,
@@ -426,6 +476,25 @@ begin
   // Thread-Nachfahre derselben Datei: weiter gemeldet, auch wenn TThread selbst nicht im Index steht.
   Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TThreadResumeSuspendRule.Create, 'unit U;'#10'interface'#10 +
     cTypes + 'implementation'#10'procedure TA.Run;'#10'begin'#10'  FWorker.Resume;'#10'end;'#10'end.'))));
+end;
+
+procedure TConcurrencyRulesTests.ThreadRulesInRepeat;
+var
+  mSource: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  TRuleAssert.Reports(TThreadFreeWithFreeOnTerminateRule.Create,
+    Routine('  repeat'#10'    T.FreeOnTerminate := True;'#10'    T.Start;'#10'    T.Free;'#10'  until Done;'), 1);
+  TRuleAssert.Reports(TThreadUseAfterFreeOnTerminateRule.Create,
+    Routine('  repeat'#10'    T.FreeOnTerminate := True;'#10'    T.Start;'#10'  until T.Finished;'), 1);
+  TRuleAssert.Silent(TThreadUseAfterFreeOnTerminateRule.Create,
+    Routine('  repeat'#10'    T.FreeOnTerminate := True;'#10'    T.Start;'#10'  until Done;'));
+  mSource := Routine('  repeat'#10'    T := TThread.CreateAnonymousThread(DoWork);'#10'  until Done;',
+    'procedure TA.Run;'#10'var'#10'  T: TThread;');
+  mFindings := TRuleAssert.Findings(TAnonymousThreadNotStartedRule.Create, mSource);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(TTestEdits.ApplyFix(mSource, mFindings[0].Fixes[0]),
+    '(DoWork);'#10'    T.Start;'#10'  until Done;');
 end;
 
 function Import(const ABody: string): string;

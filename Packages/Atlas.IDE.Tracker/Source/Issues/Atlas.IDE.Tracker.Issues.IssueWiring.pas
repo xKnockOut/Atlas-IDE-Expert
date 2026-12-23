@@ -11,7 +11,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueDevelopment,
   Atlas.IDE.Tracker.Issues.IssueFields,
@@ -56,9 +55,9 @@ type
     /// <summary>Stimmen und Reaktionen; AHooks bringt Me und Reload mit, den Rest setzt die Routine.</summary>
     class function Reactions(AContext: TAtlasIdeIssueContext; ALocks: TAtlasIdeIssueLocks;
       const AHooks: TAtlasIssueReactionsHooks): TAtlasIdeIssueReactions; static;
-    /// <summary>Tags (#3803); AHooks bringt alles außer Run und Reload mit, AReload lädt ein Issue neu.</summary>
-    class function Tags(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueTagHooks;
-      const AReload: TProc<TAtlasIssueHistoryEntry>): TAtlasIdeIssueTags; static;
+    /// <summary>Tags (#3803); AHooks bringt alles außer Run mit.</summary>
+    class function Tags(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueTagHooks): TAtlasIdeIssueTags;
+      static;
   end;
 
 implementation
@@ -267,8 +266,8 @@ begin
   Result := TAtlasIdeIssueReactions.Create(mHooks);
 end;
 
-class function TAtlasIssueWiring.Tags(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueTagHooks;
-  const AReload: TProc<TAtlasIssueHistoryEntry>): TAtlasIdeIssueTags;
+class function TAtlasIssueWiring.Tags(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueTagHooks):
+  TAtlasIdeIssueTags;
 var
   mHooks: TAtlasIssueTagHooks;
   mContext: TAtlasIdeIssueContext;
@@ -276,7 +275,6 @@ begin
   // Die anonyme Methode hält nur den Kontext; der Hintergrund hält dessen Besitzer.
   mContext := AContext;
   mHooks := AHooks;
-  mHooks.Reload := AReload;
   mHooks.Run :=
     function(const AWork, ADone: TProc): Boolean
     begin

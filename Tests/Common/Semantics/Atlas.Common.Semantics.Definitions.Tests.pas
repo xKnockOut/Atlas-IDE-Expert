@@ -44,6 +44,14 @@ type
     /// galt immer die erste Überladung (Hover auf der zweiten zeigte die erste).</summary>
     [Test]
     procedure OverloadsPairByParameters;
+    /// <summary>Genau zwei Überladungen ohne Rumpf (Interface, abstrakt) oder nur mit Rumpf (implementation-Abschnitt)
+    /// sind zwei Routinen: Jeder Aufruf und jede Deklaration führt zur eigenen.</summary>
+    [Test]
+    procedure TwoOverloadsAreNoPair;
+    /// <summary>Freie Routine, die overload auch am Rumpf nennt und den Parametertyp dort anders schreibt: Deklaration
+    /// (interface-Abschnitt bzw. forward) und Rumpf bleiben ein Paar.</summary>
+    [Test]
+    procedure RepeatedOverloadKeepsPair;
   end;
 
 implementation
@@ -299,6 +307,81 @@ begin
   Assert.AreEqual(8, mTargets[0].SelectionRange.StartPos.Line, 'Implementierung der ersten');
   mTargets := TargetsIn(cUnitKonsole, cErste, 2, False);
   Assert.AreEqual(4, mTargets[0].SelectionRange.StartPos.Line, 'zurück zur ersten');
+end;
+
+procedure TDefinitionsTests.TwoOverloadsAreNoPair;
+const
+  cText =
+    'unit Konsole;'#10 +                                // 0
+    'interface'#10 +                                    // 1
+    'type'#10 +                                         // 2
+    '  IStore = interface'#10 +                         // 3
+    '    procedure Save(const AName: string); overload;'#10 + // 4
+    '    procedure Save(AId: Integer); overload;'#10 +  // 5
+    '  end;'#10 +                                       // 6
+    '  TLeser = class'#10 +                             // 7
+    '    procedure Lies(const AName: string); overload; virtual; abstract;'#10 + // 8
+    '    procedure Lies(AId: Integer); overload; virtual; abstract;'#10 + // 9
+    '  end;'#10 +                                       // 10
+    'implementation'#10 +                               // 11
+    'procedure Innen(const AName: string); overload;'#10 + // 12
+    'begin'#10 +                                        // 13
+    'end;'#10 +                                         // 14
+    'procedure Innen(AId: Integer); overload;'#10 +     // 15
+    'begin'#10 +                                        // 16
+    'end;'#10 +                                         // 17
+    'procedure Lauf(AStore: IStore; ALeser: TLeser);'#10 + // 18
+    'begin'#10 +                                        // 19
+    '  AStore.Save(1);'#10 +                            // 20
+    '  AStore.Save(''a'');'#10 +                        // 21
+    '  ALeser.Lies(1);'#10 +                            // 22
+    '  ALeser.Lies(''a'');'#10 +                        // 23
+    '  Innen(1);'#10 +                                  // 24
+    '  Innen(''a'');'#10 +                              // 25
+    'end;'#10 +                                         // 26
+    'end.';
+
+  /// <summary>Zeilen von Deklaration und Definition zur Stelle AMarker.</summary>
+  function LinesAt(const AMarker: string): string;
+  begin
+    Result := Format('%d %d', [TargetsIn(cText, AMarker, 1, True)[0].SelectionRange.StartPos.Line,
+      TargetsIn(cText, AMarker, 1, False)[0].SelectionRange.StartPos.Line]);
+  end;
+
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cText, cKonsoleFile, nil));
+  Assert.AreEqual('4 4', LinesAt('Save(const'), 'Interface, erste');
+  Assert.AreEqual('5 5', LinesAt('Save(AId'), 'Interface, zweite');
+  Assert.AreEqual('5 5', LinesAt('Save(1'), 'Aufruf der zweiten');
+  Assert.AreEqual('4 4', LinesAt('Save(''a'), 'Aufruf der ersten');
+  Assert.AreEqual('9 9', LinesAt('Lies(1'), 'abstrakt');
+  Assert.AreEqual('8 8', LinesAt('Lies(''a'), 'abstrakt');
+  Assert.AreEqual('12 12', LinesAt('Innen(const'), 'nur in der implementation');
+  Assert.AreEqual('15 15', LinesAt('Innen(AId'), 'nur in der implementation');
+  Assert.AreEqual('15 15', LinesAt('Innen(1'), 'nur in der implementation');
+  Assert.AreEqual('12 12', LinesAt('Innen(''a'), 'nur in der implementation');
+end;
+
+procedure TDefinitionsTests.RepeatedOverloadKeepsPair;
+const
+  cText =
+    'unit Konsole;'#10 +                                // 0
+    'interface'#10 +                                    // 1
+    'procedure Oben(AWert: TKonsole); overload;'#10 +   // 2
+    'implementation'#10 +                               // 3
+    'procedure Vorne(AWert: TKonsole); overload; forward;'#10 + // 4
+    'procedure Oben(AWert: Konsole.TKonsole); overload;'#10 + // 5
+    'begin'#10 +                                        // 6
+    'end;'#10 +                                         // 7
+    'procedure Vorne(AWert: Konsole.TKonsole); overload;'#10 + // 8
+    'begin'#10 +                                        // 9
+    'end;'#10 +                                         // 10
+    'end.';
+begin
+  Assert.AreEqual(5, TargetsIn(cText, 'Oben(', 1, False)[0].SelectionRange.StartPos.Line);
+  Assert.AreEqual(2, TargetsIn(cText, 'Oben(', 2, False)[0].SelectionRange.StartPos.Line);
+  Assert.AreEqual(8, TargetsIn(cText, 'Vorne(', 1, False)[0].SelectionRange.StartPos.Line);
+  Assert.AreEqual(4, TargetsIn(cText, 'Vorne(', 2, False)[0].SelectionRange.StartPos.Line);
 end;
 
 initialization

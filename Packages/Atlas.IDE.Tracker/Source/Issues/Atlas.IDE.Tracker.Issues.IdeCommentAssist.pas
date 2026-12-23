@@ -36,7 +36,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
   TAtlasIdeCommentAssist = class;
@@ -172,7 +173,9 @@ type
     /// <inheritdoc/>
     function LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
     /// <inheritdoc/>
-    procedure SaveDraft(const AText: string);
+    function DraftGroup: TAtlasCommentGroup;
+    /// <inheritdoc/>
+    procedure SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
     /// <inheritdoc/>
     procedure DeleteDraft;
   end;
@@ -789,7 +792,17 @@ begin
   Result := FService.FDrafts.Get(TAtlasCommentDrafts.TrackerKey(FTarget), FKey, FField, AText, ASaved);
 end;
 
-procedure TAtlasIdeCommentAssist.SaveDraft(const AText: string);
+function TAtlasIdeCommentAssist.DraftGroup: TAtlasCommentGroup;
+begin
+  Result := Default(TAtlasCommentGroup);
+  if Alive then
+  begin
+    FService.LoadDrafts;
+    Result := FService.FDrafts.GroupOf(TAtlasCommentDrafts.TrackerKey(FTarget), FKey, FField);
+  end;
+end;
+
+procedure TAtlasIdeCommentAssist.SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
 begin
   if not Alive then
   begin
@@ -798,6 +811,7 @@ begin
   FService.LoadDrafts;
   FService.FDrafts.Put(TAtlasCommentDrafts.TrackerKey(FTarget), FKey, FField, AText,
     TTimeZone.Local.ToUniversalTime(Now));
+  FService.FDrafts.Restrict(TAtlasCommentDrafts.TrackerKey(FTarget), FKey, FField, AGroup);
   FService.SaveDrafts;
 end;
 

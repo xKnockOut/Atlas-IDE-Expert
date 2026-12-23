@@ -3,17 +3,20 @@
 /// <remarks>
 /// Befund-Cache auf der Platte (#3957): die Befunde jeder geprüften Datei aus dem letzten Lauf, damit ein neuer
 /// Lauf unveränderte Dateien nicht neu prüft.
-/// - Ablage neben dem Index-Cache des Projekts (findings-&lt;Format&gt;.atlasidx im selben Ordner): gleiche Wurzel,
-///   Formatversion im Namen, und weil die Endung die der Index-Caches ist, gelten Aufräumen, verwaiste Caches und
+/// - Ablage neben dem Index-Cache des Projekts (findings-&lt;Format&gt;-&lt;Lauf&gt;.atlasidx im selben Ordner):
+///   gleiche Wurzel, Formatversion im Namen, und weil die Endung die der Index-Caches ist, gelten Aufräumen, verwaiste Caches und
 ///   „Index löschen“ bzw. --clear-cache auch für ihn. Schreiben darf nur, wer die Sperre des Index-Caches hält. Die
 ///   Projektprüfung des Servers hat daneben ihre eigene Datei (project-findings-&lt;Format&gt;.atlasidx).
 /// - Laufschlüssel: Alles, was für alle Dateien gleich ist (Server, Einstellungen, Stand des Projekts), bildet der
 ///   Aufrufer zu einem Text. Passt er nicht zu dem der Datei, gilt der ganze Cache als leer.
+/// - --check hat je Laufschlüssel eine Datei (sein Kürzel steht im Namen): Die Prüfung einer einzelnen Datei oder mit
+///   anderem Profil verwirft so nicht, was über das ganze Projekt bekannt ist. Save behält die cMaxRuns zuletzt
+///   benutzten und entfernt, was länger als cMaxRunDays liegt.
 /// - Schlüssel je Datei: bildet der Aufrufer (Teil 1: SHA-256 des Inhalts, KeyOf; Teil 2 dazu Formulardatei und
 ///   interface-Teil der uses-Hülle). Er vergleicht ihn auch: Der Cache gibt den Eintrag zum Pfad zurück.
 /// - Stand des Projekts (Teil 2) und der Deklarationen (Teil 4) je Eintrag: die Schlüssel, unter denen die Befunde der
 ///   projektweiten Regeln galten; der Aufrufer entscheidet, welche davon neu rechnen.
-/// - Format 5 (Texttabelle seit 3, Deklarationen seit 4, Dateiname seit 5): JSON {"format", "run", "units": [{"path",
+/// - Format 6 (Texttabelle seit 3, Deklarationen seit 4, Dateiname seit 5, eine Datei je Laufschlüssel seit 6): JSON {"format", "run", "units": [{"path",
 ///   "file", "key", "project", "declarations", "scopes", "findings"}], "texts"}, Befunde wie TFindingsJson mit
 ///   Texttabelle: Ganze Dateitexte, die Korrekturen als Basis tragen (etwa die .dproj bei project-form-comment in jeder
 ///   Formular-Unit), stehen nur einmal in "texts". Im Projekt mit 800 Formularen schrumpft die Datei so von 34 MB auf
@@ -53,7 +56,11 @@ type
 
   TFindingsCache = class
   public const
-    cFormatVersion = 5;
+    cFormatVersion = 6;
+    /// <summary>So viele Dateien verschiedener Laufschlüssel behält --check je Projekt.</summary>
+    cMaxRuns = 8;
+    /// <summary>So viele Tage behält --check die Datei eines Laufschlüssels ohne Benutzung.</summary>
+    cMaxRunDays = 30;
   private
     FRunKey: string;
     FEntries: TDictionary<string, TFindingsCacheEntry>;
@@ -68,15 +75,19 @@ type
     function ReadUnits(const AJson: string): Boolean;
     /// <summary>Alle Einträge als JSON mit Format und Laufschlüssel, wie ReadUnits sie liest.</summary>
     function Json: string;
-    /// <summary>Entfernt Dateien älterer Formate (gleicher Name wie AFileName mit den Nummern 1 … Format-1) in dessen
-    /// Ordner.</summary>
+    /// <summary>Entfernt Dateien älterer Formate (gleicher Name wie AFileName mit den Nummern 1 … Format-1, mit oder
+    /// ohne Laufschlüssel) in dessen Ordner.</summary>
     class procedure RemoveOlderFormats(const AFileName: string); static;
+    /// <summary>Vermerkt die Benutzung von AFileName, wenn ihr Name einen Laufschlüssel trägt, und entfernt daneben die
+    /// am längsten unbenutzten über cMaxRuns und alle älter als cMaxRunDays.</summary>
+    class procedure KeepRecentRuns(const AFileName: string); static;
   public
     /// <summary>Leerer Cache für den Laufschlüssel ARunKey.</summary>
     constructor Create(const ARunKey: string);
     destructor Destroy; override;
-    /// <summary>Datei des Befund-Caches von --check im Ordner des Index-Caches AIndexCacheFile.</summary>
-    class function FileBeside(const AIndexCacheFile: string): string; static;
+    /// <summary>Datei des Befund-Caches von --check zum Laufschlüssel ARunKey im Ordner des Index-Caches
+    /// AIndexCacheFile.</summary>
+    class function FileBeside(const AIndexCacheFile, ARunKey: string): string; static;
     /// <summary>Wie FileBeside für die Projektprüfung des Servers: eigene Datei, weil sie für den Editor prüft und
     /// mehrere Projekte zusammen hält.</summary>
     class function ProjectFileBeside(const AIndexCacheFile: string): string; static;
@@ -89,7 +100,7 @@ type
     /// Laufschlüssel oder ein anderes Format hat.</summary>
     function Load(const AFileName: string): Boolean;
     /// <summary>Schreibt den Cache nach AFileName, wenn Put ihn seit dem Laden geändert hat, und entfernt Dateien
-    /// älterer Formate daneben; False, wenn das Schreiben scheitert.</summary>
+    /// älterer Formate und lange unbenutzter Laufschlüssel daneben; False, wenn das Schreiben scheitert.</summary>
     function Save(const AFileName: string): Boolean;
     /// <summary>Eintrag der Datei APath, gleich mit welchem Schlüssel; False (leerer Eintrag) ohne.</summary>
     function TryGet(const APath: string; out AEntry: TFindingsCacheEntry): Boolean;
@@ -108,9 +119,12 @@ implementation
 
 uses
   System.Classes,
+  System.DateUtils,
   System.IOUtils,
   System.Hash,
   System.JSON,
+  System.Generics.Defaults,
+  Atlas.Text.Files,
   Atlas.Text.Json,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Checks.FindingsJson;
@@ -119,12 +133,18 @@ const
   cUnits = 'units';
   cFile = 'file';
   cTexts = 'texts';
-  /// <summary>Name der Datei mit Formatversion (findings-5.atlasidx).</summary>
-  cFileName = 'findings-%d.atlasidx';
+  /// <summary>Endung aller Dateien, wie die der Index-Caches.</summary>
+  cExtension = '.atlasidx';
+  /// <summary>Name der Datei mit Formatversion und Kürzel des Laufschlüssels (findings-6-1a2b3c4d5e6f7a8b.atlasidx).
+  /// </summary>
+  cFileName = 'findings-%d-%s' + cExtension;
+  /// <summary>Länge des Kürzels. Zwei Laufschlüssel mit demselben verdrängen einander nur: Der ganze steht in der
+  /// Datei.</summary>
+  cRunLength = 16;
   /// <summary>Dasselbe für die Projektprüfung des Servers.</summary>
-  cProjectFileName = 'project-findings-%d.atlasidx';
+  cProjectFileName = 'project-findings-%d' + cExtension;
   /// <summary>Dasselbe für den MCP-Modus.</summary>
-  cMcpFileName = 'mcp-findings-%d.atlasidx';
+  cMcpFileName = 'mcp-findings-%d' + cExtension;
 
 { TFindingsCache }
 
@@ -143,9 +163,10 @@ begin
   inherited Destroy;
 end;
 
-class function TFindingsCache.FileBeside(const AIndexCacheFile: string): string;
+class function TFindingsCache.FileBeside(const AIndexCacheFile, ARunKey: string): string;
 begin
-  Result := TPath.Combine(ExtractFileDir(AIndexCacheFile), Format(cFileName, [cFormatVersion]));
+  Result := TPath.Combine(ExtractFileDir(AIndexCacheFile), Format(cFileName, [cFormatVersion,
+    Copy(KeyOf(ARunKey), 1, cRunLength)]));
 end;
 
 class function TFindingsCache.ProjectFileBeside(const AIndexCacheFile: string): string;
@@ -275,20 +296,113 @@ begin
   Result := TJsonBuild.TextAndFree(mRoot);
 end;
 
+/// <summary>Teil des Dateinamens von AFileName (mit Ordner) vor der Formatnummer: findings-, project-findings- bzw.
+/// mcp-findings-.</summary>
+function FamilyOf(const AFileName: string): string;
+begin
+  Result := ExtractFileName(AFileName);
+  Result := ExtractFilePath(AFileName) + Copy(Result, 1, Pos('-' + IntToStr(TFindingsCache.cFormatVersion), Result));
+end;
+
+/// <summary>Dateien, deren Name mit APrefix (mit Ordner) beginnt.</summary>
+function FilesWith(const APrefix: string): TArray<string>;
+begin
+  Result := TDirectory.GetFiles(ExtractFileDir(APrefix), ExtractFileName(APrefix) + '*' + cExtension);
+end;
+
 class procedure TFindingsCache.RemoveOlderFormats(const AFileName: string);
 var
+  mFamily, mFile, mNumber: string;
   mVersion: Integer;
-  mPrefix, mOld: string;
 begin
-  // Bis zum Strich vor der Nummer: findings-, project-findings- bzw. mcp-findings-.
-  mPrefix := Copy(AFileName, 1, LastDelimiter('-', AFileName));
-  for mVersion := 1 to cFormatVersion - 1 do
+  mFamily := FamilyOf(AFileName);
+  for mFile in FilesWith(mFamily) do
   begin
-    mOld := mPrefix + IntToStr(mVersion) + ExtractFileExt(AFileName);
+    // findings-5.atlasidx bzw. findings-6-<Lauf>.atlasidx
+    mNumber := ChangeFileExt(Copy(mFile, Length(mFamily) + 1, MaxInt), '').Split(['-'])[0];
     // Scheitert das Löschen (Datei gesperrt), kostet das nur Platz; der nächste Lauf versucht es wieder.
-    if TFile.Exists(mOld) then
+    if TryStrToInt(mNumber, mVersion) and (mVersion < cFormatVersion) then
     begin
-      DeleteFile(mOld);
+      TTextFiles.DeleteQuietly(mFile);
+    end;
+  end;
+end;
+
+/// <summary>Setzt den Zeitstempel von AFileName auf jetzt. Scheitert das (gesperrt), gilt die Datei nur als länger
+/// unbenutzt.</summary>
+procedure TouchQuietly(const AFileName: string);
+begin
+  try
+    TFile.SetLastWriteTime(AFileName, Now);
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+    end;
+  end;
+end;
+
+type
+  /// <summary>Cache-Datei eines Laufschlüssels mit dem Zeitpunkt ihrer letzten Benutzung.</summary>
+  TRunFile = record
+    FileName: string;
+    Used: TDateTime;
+  end;
+
+/// <summary>AFiles, die zuletzt benutzten zuerst.</summary>
+function ByUse(const AFiles: TArray<string>): TArray<TRunFile>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AFiles));
+  for mIndex := 0 to High(AFiles) do
+  begin
+    Result[mIndex].FileName := AFiles[mIndex];
+    // Zwischen Liste und Frage gelöscht: 0, gilt also als unbenutzt.
+    TTextFiles.LastWriteUtc(AFiles[mIndex], Result[mIndex].Used);
+  end;
+  TArray.Sort<TRunFile>(Result, TComparer<TRunFile>.Construct(
+    function(const ALeft, ARight: TRunFile): Integer
+    begin
+      Result := CompareDateTime(ARight.Used, ALeft.Used);
+      if Result = 0 then
+      begin
+        Result := CompareStr(ALeft.FileName, ARight.FileName);
+      end;
+    end));
+end;
+
+class procedure TFindingsCache.KeepRecentRuns(const AFileName: string);
+var
+  mPrefix: string;
+  mFile: TRunFile;
+  mOldest: TDateTime;
+  mKept: Integer;
+begin
+  mPrefix := FamilyOf(AFileName) + IntToStr(cFormatVersion) + '-';
+  if not SameText(Copy(AFileName, 1, Length(mPrefix)), mPrefix) or not TFile.Exists(AFileName) then
+  begin
+    Exit;
+  end;
+  // Ein Lauf, der alles übernimmt, schreibt nicht; benutzt ist seine Datei trotzdem.
+  TouchQuietly(AFileName);
+  mOldest := TTimeZone.Local.ToUniversalTime(Now) - cMaxRunDays;
+  // Die eigene bleibt immer, auch bei gleichem Zeitstempel.
+  mKept := 1;
+  for mFile in ByUse(FilesWith(mPrefix)) do
+  begin
+    if SameText(mFile.FileName, AFileName) then
+    begin
+      Continue;
+    end;
+    Inc(mKept);
+    if (mKept > cMaxRuns) or (mFile.Used < mOldest) then
+    begin
+      TTextFiles.DeleteQuietly(mFile.FileName);
     end;
   end;
 end;
@@ -302,6 +416,7 @@ begin
     Result := True;
     if not FChanged then
     begin
+      KeepRecentRuns(AFileName);
       Exit;
     end;
     // Über TAtomicFile: Ein abgebrochener Lauf hinterlässt nie eine halbe Datei. Ein Fehler kostet nur den
@@ -312,6 +427,7 @@ begin
     begin
       FChanged := False;
       RemoveOlderFormats(AFileName);
+      KeepRecentRuns(AFileName);
     end;
   finally
     TMonitor.Exit(FEntries);

@@ -18,11 +18,16 @@ type
     /// <summary>WorkspaceEdit mit den Änderungen einer Datei unter changes.</summary>
     [Test]
     procedure WorkspaceEditListsChanges;
+    /// <summary>Dateien eines WorkspaceEdit: aus changes und documentChanges, umbenannte und gelöschte mit dem
+    /// bisherigen Namen, neu angelegte nur mit ihrem Inhalt.</summary>
+    [Test]
+    procedure FileEditsListsEveryFile;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   System.Generics.Collections, // Inline TJSONArray.GetValue (H2443)
   System.JSON,
   Atlas.Common.Documents.Contract,
@@ -108,6 +113,33 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TCodeActionsJsonTests.FileEditsListsEveryFile;
+const
+  cEdits = '[{"range":{"start":{"line":1,"character":2},"end":{"line":3,"character":4}},"newText":"x"}]';
+  cEdit = '{"changes":{"file:///C:/P/A.pas":' + cEdits + '},"documentChanges":[' +
+    '{"kind":"create","uri":"file:///C:/P/Neu.pas"},' +
+    '{"textDocument":{"uri":"file:///C:/P/B.pas","version":null},"edits":' + cEdits + '},' +
+    '{"kind":"rename","oldUri":"file:///C:/P/Alt.pas","newUri":"file:///C:/P/Anders.pas"},' +
+    '{"kind":"delete","uri":"file:///C:/P/Weg.pas"}]}';
+var
+  mJson: TJSONObject;
+  mFiles: TArray<TFileTextEdits>;
+begin
+  mJson := TJSONObject.ParseJSONValue(cEdit) as TJSONObject;
+  try
+    mFiles := TCodeActionsJson.FileEdits(mJson);
+    Assert.AreEqual('C:\P\A.pas|C:\P\B.pas|C:\P\Alt.pas|C:\P\Weg.pas',
+      string.Join('|', TCodeActionsJson.FileNames(mJson)));
+  finally
+    mJson.Free;
+  end;
+  Assert.AreEqual(1, Integer(Length(mFiles[1].Edits)));
+  Assert.AreEqual('x', mFiles[1].Edits[0].NewText);
+  Assert.AreEqual(3, mFiles[1].Edits[0].Range.EndPos.Line);
+  Assert.AreEqual(0, Integer(Length(mFiles[2].Edits)));
+  Assert.AreEqual(0, Integer(Length(TCodeActionsJson.FileEdits(nil))));
 end;
 
 initialization
