@@ -6,6 +6,8 @@
 /// zur Zeit. Ohne Token kein Netzzugriff. Dazu die Schaltflächen der Kachel,
 /// die neu abfragen: „Jetzt abfragen“, „Zugang hinterlegen“, Wahl der Abfrage
 /// (#1262), „Abfragen bearbeiten …“ und „zuordnen …“ (#1261).
+/// Daneben hält TAtlasIdeQueryInfo die gespeicherten Suchen des Trackers
+/// (#2439) und die Trefferzahl je Abfrage (#2440) aktuell.
 /// Bei „Alle Tracker-Projekte“ (#1928) kommen die Projekte nacheinander dran:
 /// je Fetch das erste fällige; „Jetzt abfragen“ fragt jedes einmal.
 /// Für „Mir zugewiesen“ (#2645) fragt es einmal je Verbindung den Anmeldenamen,
@@ -23,12 +25,18 @@ uses
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesServices,
   Atlas.IDE.Tracker.Issues.IssuesStatus,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.IdeIssuesTools,
+  Atlas.IDE.Tracker.Issues.IdeQueryInfo,
+  Atlas.IDE.Tracker.Issues.QueryInfo,
+  Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 type
   /// <summary>Eine Abfrage: was gefragt wird und (nach Execute im Hintergrund) die Antwort.</summary>
   TAtlasIssuesFetchJob = record
     Project: string;
+    /// <summary>Kennung der Abfrage (TAtlasTrackerQuery.Key) für die Trefferzahl; '' = keine merken.</summary>
     QueryName: string;
     Target: TAtlasTrackerTarget;
     Provider: IAtlasTrackerProvider;
@@ -53,13 +61,36 @@ type
     FWorker: TAtlasWorkerSlot;
     // Bei „Alle“ nach „Jetzt abfragen“ noch zu fragen (#1928).
     FForced: TArray<string>;
+    /// <summary>Hintergrundarbeit von FInfo.</summary>
+    FInfoJobs: TAtlasBackgroundJobs;
+    /// <summary>Die Kachel hat schon einmal gefragt.</summary>
+    FShown: Boolean;
+    /// <summary>Gespeicherte Suchen und Trefferzahlen (#2439, #2440).</summary>
+    FInfo: TAtlasIdeQueryInfo;
+    /// <summary>Übernehmen, zusätzlich filtern, bearbeiten.</summary>
+    FTools: TAtlasIdeIssuesTools;
+    /// <summary>Hält FTools.</summary>
+    FToolsRef: IAtlasIssuesTools;
+    /// <summary>Beiträge für FInfo.</summary>
+    function InfoHooks: TAtlasQueryInfoHooks;
+    /// <summary>Tracker und eigene Abfragen von AProject für FInfo; False ohne Tracker.</summary>
+    function InfoPlan(const AProject: string; out APlan: TAtlasQueryInfoPlan): Boolean;
+    /// <summary>Gezählte Treffer AInfo zu AProject merken und zeigen.</summary>
+    procedure HitsCounted(AProject: string; AInfo: TAtlasQueryInfo);
+    /// <summary>Andere gespeicherte Suchen: Klappliste und Wahl neu; fehlt die gewählte, gilt die erste.</summary>
+    procedure SavedChanged;
     /// <summary>Nächstes Projekt: zuerst die noch zu fragenden, sonst das erste fällige; False ohne.</summary>
     function NextProject(AForce: Boolean; out AProject: string; out AForced: Boolean): Boolean;
     /// <summary>Abfrage vorbereiten; False, wenn aus, ohne Transport, ohne fälliges Projekt oder wenn eine
     /// läuft.</summary>
     function Prepare(AForce: Boolean; out AJob: TAtlasIssuesFetchJob): Boolean;
+    /// <summary>Gilt für das Projekt von AJob noch derselbe Tracker? Er kann während der Abfrage neu zugeordnet sein.
+    /// </summary>
+    function StillFits(const AJob: TAtlasIssuesFetchJob): Boolean;
     /// <summary>Ergebnis der Abfrage übernehmen und die Kachel nachziehen.</summary>
     procedure Fetched(const AJob: TAtlasIssuesFetchJob);
+    /// <summary>Liste, Suchen und Zahlen gleich neu: „Jetzt abfragen“ und nach einem neuen Zugang.</summary>
+    procedure FetchAnew;
     /// <summary>Fetch(False) über die Nachrichtenschleife, z. B. nach einer Abfrage.</summary>
     procedure QueueFetch;
     /// <summary>Rechte (#2437) an den Trackern der gezeigten Projekte neu lesen.</summary>
@@ -72,6 +103,9 @@ type
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
       AStatus: TAtlasIdeIssuesStatus);
     destructor Destroy; override;
+    /// <summary>Andere Einstellungen: Was sie neu zeigen, gleich holen; nichts, solange die Kachel nie zu sehen war.
+    /// </summary>
+    procedure SettingsChanged;
     /// <summary>Abfragen, wenn fällig (AForce: sofort).</summary>
     procedure Fetch(AForce: Boolean);
     /// <summary>Beendeten Abfrage-Thread freigeben; AWait: bis zur Zeitgrenze warten, dann an
@@ -83,18 +117,19 @@ type
     procedure Credentials;
     /// <summary>Befehl Atlas.TrackerLogin: Zugang für den Tracker des aktiven Projekts.</summary>
     procedure EnterCredentialsForActive;
-    /// <summary>Abfrage AName für das Projekt merken (#1262) und gleich fragen.</summary>
-    procedure SelectQuery(const AName: string);
-    /// <summary>Seite Issue-Tracker der Optionen öffnen.</summary>
-    procedure EditQueries;
+    /// <summary>Abfrage AKey (TAtlasTrackerQuery.Key) für das Projekt merken (#1262) und gleich fragen.</summary>
+    procedure SelectQuery(const AKey: string);
     /// <summary>Dem Projekt einen Tracker zuordnen.</summary>
     procedure AssignProject;
+    /// <summary>Klappliste „Abfrage“: übernehmen, zusätzlich filtern, bearbeiten.</summary>
+    property Tools: IAtlasIssuesTools read FToolsRef;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -109,6 +144,8 @@ const
   cLogAborted = 'Meine Issues: Abfrage beim Tracker mit %s abgebrochen';
   cLogFetched = 'Meine Issues: %s, %d Issues';
   cLogNotFetched = 'Meine Issues: %s nicht abgefragt (%s)';
+  /// <summary>So lange wartet das Beenden auf das Zählen.</summary>
+  cStopWaitMs = 1000;
 
 { TAtlasIssuesFetchJob }
 
@@ -161,12 +198,91 @@ begin
   FServices := AServices;
   FStatus := AStatus;
   FWorker := TAtlasWorkerSlot.Create(HInstance);
+  FInfoJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
+  FInfo := TAtlasIdeQueryInfo.Create(InfoHooks, FContext.Selection.Choice.Saved);
+  FTools := TAtlasIdeIssuesTools.Create(FContext,
+    procedure
+    begin
+      Fetch(False);
+    end);
+  FToolsRef := FTools;
 end;
 
 destructor TAtlasIdeIssuesQuery.Destroy;
 begin
+  FToolsRef := nil;
+  // Zuerst die Arbeit: Ihr Ergebnis geht an FInfo.
+  FInfoJobs.Free;
+  FInfo.Free;
   FWorker.Free;
   inherited;
+end;
+
+function TAtlasIdeIssuesQuery.InfoHooks: TAtlasQueryInfoHooks;
+begin
+  Result.Projects :=
+    function: TArray<string>
+    begin
+      Result := nil;
+      if FContext.Started and TAtlasIdeIssuesTargets.Active and Assigned(FContext.Hooks.Transport) then
+      begin
+        Result := FContext.Selection.Projects;
+      end;
+    end;
+  Result.Plan := InfoPlan;
+  Result.Provider :=
+    function(AName: string): IAtlasTrackerProvider
+    begin
+      Result := FContext.ProviderOf(AName);
+    end;
+  Result.Transport := FContext.TransportOf;
+  Result.Run := FInfoJobs.Run;
+  Result.Counted := HitsCounted;
+  Result.SavedChanged := SavedChanged;
+end;
+
+function TAtlasIdeIssuesQuery.InfoPlan(const AProject: string; out APlan: TAtlasQueryInfoPlan): Boolean;
+var
+  mCached: TAtlasIssuesCachedTarget;
+  mQuery: TAtlasTrackerQuery;
+begin
+  APlan := Default(TAtlasQueryInfoPlan);
+  mCached := FContext.CachedTargetOf(AProject);
+  APlan.Target := mCached.Target;
+  APlan.Target.Query := '';
+  for mQuery in mCached.Queries do
+  begin
+    if not mQuery.IsSaved then
+    begin
+      APlan.Own := APlan.Own + [mQuery];
+    end;
+  end;
+  Result := mCached.Target.Configured;
+end;
+
+procedure TAtlasIdeIssuesQuery.HitsCounted(AProject: string; AInfo: TAtlasQueryInfo);
+var
+  mState: TAtlasIssuesState;
+begin
+  if FContext.Started then
+  begin
+    mState := FContext.StateOf(AProject);
+    mState.CountFor(FContext.CachedTargetOf(AProject).Target);
+    mState.KeepCounts(AInfo.Queries, AInfo.Counts);
+    FContext.SaveState(AProject, mState);
+    FContext.Changed;
+  end;
+end;
+
+procedure TAtlasIdeIssuesQuery.SavedChanged;
+begin
+  if FContext.Started then
+  begin
+    FContext.ForgetTargets;
+    FContext.Changed;
+    // Die gewählte Suche kann umformuliert oder weg sein: dann ist ihre Liste fällig.
+    QueueFetch;
+  end;
 end;
 
 function TAtlasIdeIssuesQuery.NextProject(AForce: Boolean; out AProject: string; out AForced: Boolean): Boolean;
@@ -222,7 +338,11 @@ begin
   AJob.Target := mCached.Target;
   if mCached.QueryIndex >= 0 then
   begin
-    AJob.QueryName := mCached.Queries[mCached.QueryIndex].Name;
+    // Zusätzlich gefiltert (#2438) ist die Liste kürzer als die Treffer der Abfrage: keine Trefferzahl.
+    if FContext.Selection.ExtraOf(AJob.Project) = '' then
+    begin
+      AJob.QueryName := mCached.Queries[mCached.QueryIndex].Key;
+    end;
   end;
   Result := TAtlasMyIssues.Due(FContext.StateOf(AJob.Project), AJob.Target, TAtlasIdeIssuesTargets.NowUtc,
     mForced);
@@ -233,6 +353,15 @@ begin
     AJob.AsksLogin := FContext.Selection.AllMode and TAtlasSettings.Current.IssuesAllTogether and
       (FServices.Notify <> nil) and (FServices.Notify.LoginOf(AJob.Target) = '');
   end;
+end;
+
+function TAtlasIdeIssuesQuery.StillFits(const AJob: TAtlasIssuesFetchJob): Boolean;
+var
+  mNow: TAtlasTrackerTarget;
+begin
+  mNow := FContext.CachedTargetOf(AJob.Project).Target;
+  mNow.Query := AJob.Target.Query;
+  Result := mNow.Key = AJob.Target.Key;
 end;
 
 procedure TAtlasIdeIssuesQuery.Fetched(const AJob: TAtlasIssuesFetchJob);
@@ -256,7 +385,12 @@ begin
     begin
       FServices.Notify.KeepLogin(AJob.Target, AJob.Me);
     end;
-    mState.SetCount(AJob.QueryName, Length(AJob.Issues));
+    // Die späte Liste eines vorigen Trackers verwirft nicht die Zahlen des neuen.
+    if StillFits(AJob) then
+    begin
+      mState.CountFor(AJob.Target);
+      mState.ListCounted(AJob.QueryName, Length(AJob.Issues));
+    end;
     // Wieder geöffnete Issues (#2127): erledigt beendete, die jetzt offen in der Liste stehen.
     if FServices.Reopened <> nil then
     begin
@@ -293,10 +427,7 @@ begin
       end;
     end);
   // Sprint-Kachel lädt mit „Meine Issues“ (#1277), wenn fällig.
-  if FServices.Sprint <> nil then
-  begin
-    FServices.Sprint.IssuesFetched(False);
-  end;
+  FServices.Tiles.IssuesFetched(False);
 end;
 
 class procedure TAtlasIdeIssuesQuery.Deliver(const AKeep: IAtlasIdeIssuesActions; AOwner: TAtlasIdeIssuesQuery;
@@ -318,6 +449,9 @@ var
   mKeep: IAtlasIdeIssuesActions;
   mOwner: TAtlasIdeIssuesQuery;
 begin
+  FShown := True;
+  // Suchen und Zahlen haben eigene Fristen und einen eigenen Thread.
+  FInfo.Refresh;
   if not Prepare(AForce, mJob) then
   begin
     Exit;
@@ -337,8 +471,31 @@ begin
   FContext.Changed;
 end;
 
+procedure TAtlasIdeIssuesQuery.SettingsChanged;
+begin
+  if FShown then
+  begin
+    QueueFetch;
+  end;
+end;
+
+procedure TAtlasIdeIssuesQuery.FetchAnew;
+begin
+  FInfo.Expire;
+  Fetch(True);
+  if Assigned(FContext.Hooks.Requeried) then
+  begin
+    FContext.Hooks.Requeried();
+  end;
+end;
+
 procedure TAtlasIdeIssuesQuery.Release(AWait: Boolean);
 begin
+  if AWait then
+  begin
+    FTools.Stop;
+    FInfoJobs.Stop(cStopWaitMs);
+  end;
   FWorker.Release(AWait);
 end;
 
@@ -358,15 +515,8 @@ begin
     procedure
     begin
       ReloadRights;
-      Fetch(True);
-      if FServices.Sprint <> nil then
-      begin
-        FServices.Sprint.IssuesFetched(True);
-      end;
-      if Assigned(FContext.Hooks.Requeried) then
-      begin
-        FContext.Hooks.Requeried();
-      end;
+      FetchAnew;
+      FServices.Tiles.IssuesFetched(True);
     end);
 end;
 
@@ -390,8 +540,7 @@ begin
       end
       else if FContext.Hooks.Credentials(mProvider, mTarget) then
       begin
-        // Mit dem neuen Zugang gleich fragen (nur mit welcomePage.issues).
-        Fetch(True);
+        FetchAnew;
       end;
     end);
 end;
@@ -415,12 +564,12 @@ begin
       end
       else if FContext.Hooks.Credentials(mProvider, mTarget) then
       begin
-        Fetch(True);
+        FetchAnew;
       end;
     end);
 end;
 
-procedure TAtlasIdeIssuesQuery.SelectQuery(const AName: string);
+procedure TAtlasIdeIssuesQuery.SelectQuery(const AKey: string);
 var
   mProject: string;
   mState: TAtlasIssuesState;
@@ -435,12 +584,12 @@ begin
   for mProject in FContext.Selection.Projects do
   begin
     mState := FContext.StateOf(mProject);
-    if SameText(mState.Selected, AName) then
+    if SameText(mState.Selected, AKey) then
     begin
       Continue;
     end;
     // Je Projekt gemerkt; das neue Ziel (andere Abfrage) ist sofort fällig, unabhängig von DueMinutes.
-    mState.Selected := AName;
+    mState.Selected := AKey;
     FContext.SaveState(mProject, mState);
     FContext.ForgetTarget(mProject);
     mChanged := True;
@@ -449,25 +598,6 @@ begin
   begin
     FContext.Changed;
     Fetch(False);
-  end;
-end;
-
-procedure TAtlasIdeIssuesQuery.EditQueries;
-var
-  mEdit: TProc;
-begin
-  mEdit := FContext.Hooks.EditQueries;
-  if FContext.Started and Assigned(mEdit) then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Tracker,
-      procedure
-      begin
-        mEdit();
-        // Nach dem Dialog gelten die neuen Abfragen sofort.
-        FContext.ForgetTargets;
-        FContext.Changed;
-        Fetch(False);
-      end);
   end;
 end;
 

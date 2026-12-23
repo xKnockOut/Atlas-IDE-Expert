@@ -138,6 +138,11 @@ begin
   Assert.IsTrue(TAtlasDrawnElements.Info(TAtlasDrawnElement.QuickBookmarks).Gutter);
   Assert.AreEqual('QuickBookmarksGutter', TAtlasDrawnElements.SettingKey(TAtlasDrawnElement.QuickBookmarks));
   Assert.IsFalse(TAtlasHideScope.Here in TAtlasDrawnElements.Info(TAtlasDrawnElement.PairColors).Scopes);
+  // Issue-Hinweis an der unit-Zeile (#2440): Text hinter der Zeile, nur einmal je Datei.
+  mInfo := TAtlasDrawnElements.Info(TAtlasDrawnElement.IssueCounts);
+  Assert.AreEqual('IssuesCountsEditor', mInfo.SettingKey);
+  Assert.IsTrue(mInfo.Overlay);
+  Assert.IsFalse(TAtlasHideScope.Here in mInfo.Scopes);
 end;
 
 procedure TAtlasDrawnElementsTests.WelcomeSectionsKnowTheirSetting;

@@ -32,6 +32,9 @@ type
     procedure TrackerConnectionsTable;
     [Test]
     procedure TrackerProjectsTable;
+    /// <summary>Versionsfeld der gewählten Zeile: zeigen, ändern, speichern; bei GitHub gesperrt.</summary>
+    [Test]
+    procedure TrackerProjectVersionField;
     [Test]
     procedure TrackerQueryEditAndLanguage;
     [Test]
@@ -70,6 +73,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
@@ -449,6 +453,57 @@ begin
 end;
 
 
+procedure TTrackerSettingsSectionTests.TrackerProjectVersionField;
+var
+  mHost: TForm;
+  mPage: TAtlasSettingsPage;
+  mSettings, mSaved: TAtlasPluginSettings;
+  mBox: TAtlasValueBox;
+  mMappings: TArray<TAtlasTrackerProjectMapping>;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mPage := TAtlasSettingsPage.Create(mHost);
+    mPage.Parent := mHost;
+    mPage.HandleNeeded;
+    mSettings := TAtlasPluginSettings.Defaults;
+    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", ' +
+      '"url": "https://youtrack.firma.local"}, {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
+    mSettings.IssuesProjects := '[{"match": "C:\\Kasse", "connection": "Firma", "project": "KASSE", ' +
+      '"versionField": "Beheben in"}, {"match": "C:\\Atlas", "connection": "GitHub", "project": "beispiel/atlas"}]';
+    mPage.LoadFrom(mSettings);
+    mBox := FSection.Projects.View.VersionField;
+    Assert.AreEqual('Beheben in', mBox.Value);
+    Assert.IsTrue(mBox.Enabled);
+    Assert.AreEqual(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectVersionFieldAuto),
+      mBox.TextHint, 'leer = automatisch');
+    mBox.Value := ' Fix versions ';
+    mBox.OnChange(mBox);
+    // GitHub kennt kein Versionsfeld; mit einer YouTrack-Verbindung ist es wieder frei.
+    FSection.Projects.View.List.Items[1].Selected := True;
+    Assert.AreEqual('', mBox.Value);
+    Assert.IsFalse(mBox.Enabled);
+    FSection.Projects.View.Connection.Choice := 0;
+    FSection.Projects.View.Connection.OnChange(FSection.Projects.View.Connection);
+    Assert.IsTrue(mBox.Enabled);
+    // Dasselbe, wenn die Verbindung den Anbieter wechselt.
+    FSection.Connections.View.Provider.Choice := 1;
+    FSection.Connections.View.Provider.OnChange(FSection.Connections.View.Provider);
+    Assert.IsFalse(mBox.Enabled, 'Verbindung jetzt GitHub');
+    FSection.Connections.View.Provider.Choice := 0;
+    FSection.Connections.View.Provider.OnChange(FSection.Connections.View.Provider);
+    Assert.IsTrue(mBox.Enabled, 'Verbindung wieder YouTrack');
+    mSaved := mSettings;
+    mPage.SaveTo(mSaved);
+    mMappings := TAtlasTrackerProjects.Read(mSaved.IssuesProjects);
+    Assert.AreEqual('Fix versions', mMappings[0].VersionField);
+    Assert.AreEqual('', mMappings[1].VersionField);
+  finally
+    mHost.Free;
+  end;
+  mMappings := nil;
+end;
+
 /// <summary>Abbrechen im Abfrage-Dialog ändert nichts.</summary>
 procedure AssertQueryEditCancelled(ASection: TAtlasTrackerSettingsSection);
 begin
@@ -670,11 +725,13 @@ begin
   mValues.States := TArray<string>.Create('Offen', 'In Arbeit');
   mValues.StateFields := TArray<string>.Create('Status');
   mValues.UserFields := TArray<string>.Create('Zuständig');
+  mValues.VersionFields := TArray<string>.Create('Fix versions');
   ASection.TrackerValuesDone(mValues, '');
   Assert.IsTrue(ASection.Workflow.View.LoadValues.Enabled);
   Assert.AreEqual(2, Integer(Length(ASection.Workflow.View.StartState.Values)));
   Assert.AreEqual('Zuständig', ASection.Workflow.View.AssigneeField.Values[0]);
   Assert.AreEqual('Status', ASection.Connections.View.StateField.Values[0]);
+  Assert.AreEqual('Fix versions', ASection.Projects.View.VersionField.Values[0]);
   Assert.AreEqual('Status', ASection.Workflow.View.StateField.Value, 'eingegebener Text bleibt');
   Assert.AreEqual(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesValuesLoaded, [2, 2]),
     ASection.Workflow.View.ValuesNote.Caption);
@@ -682,6 +739,7 @@ begin
   Assert.AreEqual(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesValuesFailed, ['Keine Rechte']),
     ASection.Workflow.View.ValuesNote.Caption);
   Assert.AreEqual(2, Integer(Length(ASection.Workflow.View.StartState.Values)), 'Fehler lässt die Vorschläge');
+  Assert.AreEqual(1, Integer(Length(ASection.Projects.View.VersionField.Values)));
 end;
 
 procedure TTrackerSettingsSectionTests.TrackerWorkflowSettings;
@@ -855,6 +913,24 @@ begin
   mRead := nil;
 end;
 
+
+/// <summary>Schalter der Abfragen (#2438, #2439, #2440) auf AValue stellen.</summary>
+procedure CheckQueryOptions(ASection: TAtlasTrackerSettingsSection; AValue: Boolean);
+begin
+  ASection.Queries.View.SavedQueries.Checked := AValue;
+  ASection.Queries.View.CountsQueries.Checked := AValue;
+  ASection.Queries.View.QueryAssist.Checked := AValue;
+  ASection.General.View.CountsEditor.Checked := AValue;
+end;
+
+/// <summary>Schalter der Abfragen (#2438, #2439, #2440) stehen auf AExpected.</summary>
+procedure AssertQueryOptions(ASection: TAtlasTrackerSettingsSection; AExpected: Boolean);
+begin
+  Assert.AreEqual(AExpected, ASection.Queries.View.SavedQueries.Checked, 'issues.savedQueries');
+  Assert.AreEqual(AExpected, ASection.Queries.View.CountsQueries.Checked, 'issues.counts.queries');
+  Assert.AreEqual(AExpected, ASection.Queries.View.QueryAssist.Checked, 'issues.queryAssist');
+  Assert.AreEqual(AExpected, ASection.General.View.CountsEditor.Checked, 'issues.counts.editor');
+end;
 
 /// <summary>Abschnitt mit den Vorgaben geladen.</summary>
 procedure AssertSectionDefaults(ASection: TAtlasTrackerSettingsSection);
@@ -1036,12 +1112,15 @@ begin
   try
     mPage.LoadFrom(mSettings);
     AssertSectionDefaults(FSection);
+    AssertQueryOptions(FSection, True);
     EditSection(FSection);
+    CheckQueryOptions(FSection, False);
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     AssertSectionSaved(mSaved);
     mPage.LoadFrom(mSaved);
     AssertSectionReloaded(FSection);
+    AssertQueryOptions(FSection, False);
     mPage.SaveTo(mSaved);
   finally
     mPage.Free;

@@ -50,6 +50,9 @@ type
     /// <summary>Strg+Enter startet, Umschalt+Enter öffnet im Browser, Enter öffnet (#1270).</summary>
     [Test]
     procedure ActionOfModifiers;
+    /// <summary>Kommt eine Gruppe neu an, bleibt nur ein mit den Pfeilen gewählter Eintrag gewählt (#2438).</summary>
+    [Test]
+    procedure MovedSelectionIsKept;
   end;
 
 implementation
@@ -405,6 +408,20 @@ begin
   Assert.AreEqual<TAtlasPaletteAction>(TAtlasPaletteAction.Browse, TAtlasPaletteRows.ActionOf(False, True));
   Assert.AreEqual<TAtlasPaletteAction>(TAtlasPaletteAction.Start,
     TAtlasPaletteRows.ActionOf(True, True), 'Strg vor Umschalt');
+end;
+
+procedure TAtlasCommandPaletteTests.MovedSelectionIsKept;
+var
+  mOld, mNew: TAtlasPaletteGroup;
+begin
+  mOld := Group('Suche im Tracker …', 2);
+  mNew := Group('', 3);
+  Assert.AreEqual(3, TAtlasPaletteRows.Kept(mOld, mNew, 1, 4), 'ATL-2 ohne Statuszeile eine Zeile höher');
+  Assert.AreEqual(2, TAtlasPaletteRows.Kept(mOld, mNew, 1, 3), 'erster Eintrag hinter einem Befehl');
+  Assert.AreEqual(-1, TAtlasPaletteRows.Kept(mOld, mNew, 0, 2), 'erste wählbare Zeile: nicht bewegt');
+  Assert.AreEqual(-1, TAtlasPaletteRows.Kept(mOld, mNew, 1, 0), 'auf einem Befehl');
+  Assert.AreEqual(-1, TAtlasPaletteRows.Kept(mNew, mOld, 1, 4), 'ATL-3 gibt es nicht mehr');
+  Assert.AreEqual(-1, TAtlasPaletteRows.Kept(TAtlasPaletteGroup.None, mNew, 0, 0), 'vorher leer');
 end;
 
 initialization

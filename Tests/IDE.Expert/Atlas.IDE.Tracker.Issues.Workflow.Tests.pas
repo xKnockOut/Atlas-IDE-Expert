@@ -78,6 +78,9 @@ type
     procedure GitHubValues;
     [Test]
     procedure LoadValuesStopsAtFirstError;
+    /// <summary>Die Klapplisten der Seite Issue-Tracker bekommen Zustände, Felder und Versionsfelder.</summary>
+    [Test]
+    procedure LoadValuesFillsEveryList;
     [Test]
     procedure WithoutSendIsNotConfigured;
     [Test]
@@ -96,6 +99,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.StoreIo,
@@ -112,28 +116,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
-  /// <summary>Transport mit festen Antworten je Methode und Adressanfang; merkt sich Aufrufe und Inhalte.</summary>
-  TFakeSendTransport = class(TInterfacedObject, IAtlasCiTransport, IAtlasCiSend)
-  private
-    FMethods: TArray<string>;
-    FPrefixes: TArray<string>;
-    FStatus: TArray<Integer>;
-    FTexts: TArray<string>;
-    // Antworten nur einmal (danach gilt die nächste passende); False = beliebig oft.
-    FOnce: TArray<Boolean>;
-  public
-    Calls: TArray<string>;
-    Bodies: TArray<string>;
-    procedure Answer(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
-    /// <summary>Wie Answer, aber nur für den nächsten passenden Aufruf.</summary>
-    procedure AnswerOnce(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
-    function Reply(const AMethod, AUrl: string; out AStatus: Integer; out AText: string): Boolean;
-    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-      out AError: TAtlasCiFetchError): Boolean;
-    function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse):
-      Boolean;
-  end;
-
   /// <summary>Nur GET, kein IAtlasCiSend.</summary>
   TFakeGetTransport = class(TInterfacedObject, IAtlasCiTransport)
   public
@@ -157,62 +139,6 @@ type
     function ChangesIn(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
     function Push(const ABranch, ARemote, ARemoteRef: string; ASetUpstream: Boolean): TAtlasVcsOutcome;
   end;
-
-{ TFakeSendTransport }
-
-procedure TFakeSendTransport.Answer(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
-begin
-  FMethods := FMethods + [AMethod];
-  FPrefixes := FPrefixes + [APrefix];
-  FStatus := FStatus + [AStatus];
-  FTexts := FTexts + [AText];
-  FOnce := FOnce + [False];
-end;
-
-procedure TFakeSendTransport.AnswerOnce(const AMethod, APrefix: string; AStatus: Integer; const AText: string);
-begin
-  Answer(AMethod, APrefix, AStatus, AText);
-  FOnce[High(FOnce)] := True;
-end;
-
-function TFakeSendTransport.Reply(const AMethod, AUrl: string; out AStatus: Integer; out AText: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  Calls := Calls + [AMethod + ' ' + AUrl];
-  AStatus := 404;
-  AText := '';
-  Result := True;
-  for mIndex := 0 to High(FPrefixes) do
-  begin
-    if (FMethods[mIndex] = AMethod) and (Copy(AUrl, 1, Length(FPrefixes[mIndex])) = FPrefixes[mIndex]) then
-    begin
-      AStatus := FStatus[mIndex];
-      AText := FTexts[mIndex];
-      if FOnce[mIndex] then
-      begin
-        // Verbraucht: der nächste Aufruf bekommt die nächste passende Antwort.
-        FMethods[mIndex] := '';
-      end;
-      Exit;
-    end;
-  end;
-end;
-
-function TFakeSendTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-  out AError: TAtlasCiFetchError): Boolean;
-begin
-  AError := TAtlasCiFetchError.None;
-  Result := Reply('GET', AUrl, AStatus, AText);
-end;
-
-function TFakeSendTransport.Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer;
-  out AResponse: TAtlasCiResponse): Boolean;
-begin
-  AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.None);
-  Bodies := Bodies + [ABody];
-  Result := Reply(AMethod, AUrl, AResponse.Status, AResponse.Text);
-end;
 
 { TFakeGetTransport }
 
@@ -628,14 +554,14 @@ end;
 
 procedure TAtlasTrackerWriterTests.YouTrackApplyCommandOrComment;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mChange: TAtlasTrackerWrite;
   mResult: TAtlasTrackerWriteResult;
 begin
   mWriter := TAtlasYouTrackTracker.Create;
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('POST', 'https://yt.beispiel.de/api/commands', 200, '{}');
   mTransport.Answer('POST', 'https://yt.beispiel.de/api/issues/ATL-123/comments', 200, '{"id":"1"}');
@@ -666,7 +592,8 @@ const
   cProjects = '[{"shortName":"ATL","customFields":[' +
     '{"field":{"name":"Status","fieldType":{"id":"state[1]"}},"bundle":{"values":[{"name":"Offen","archived":false},' +
     '{"name":"In Arbeit","archived":false},{"name":"Alt","archived":true}]}},' +
-    '{"field":{"name":"Zuständig","fieldType":{"id":"user[1]"}},"bundle":{"values":[]}}]},' +
+    '{"field":{"name":"Zuständig","fieldType":{"id":"user[1]"}},"bundle":{"values":[]}},' +
+    '{"field":{"name":"Fix versions","fieldType":{"id":"version[*]"}},"bundle":{"values":[{"name":"v1"}]}}]},' +
     '{"shortName":"XYZ","customFields":[{"field":{"name":"Status","fieldType":{"id":"state[1]"}},' +
     '"bundle":{"values":[{"name":"Fremd","archived":false}]}}]}]';
 var
@@ -683,6 +610,9 @@ begin
   Assert.IsTrue(TAtlasYouTrackParse.ParseFieldValues(cProjects, 'ATL', TAtlasTrackerValueKind.UserFields, '',
     mValues));
   Assert.AreEqual('Zuständig', mValues[0]);
+  Assert.IsTrue(TAtlasYouTrackParse.ParseFieldValues(cProjects, 'ATL', TAtlasTrackerValueKind.VersionFields, '',
+    mValues));
+  Assert.AreEqual('Fix versions', string.Join(',', mValues), 'Namen der Felder, nicht die Versionen');
   Assert.IsTrue(TAtlasYouTrackParse.ParseFieldValues(cProjects, '', TAtlasTrackerValueKind.States, 'Status',
     mValues));
   Assert.AreEqual(3, Integer(Length(mValues)), 'ohne Projekt alle Projekte');
@@ -695,7 +625,7 @@ end;
 
 procedure TAtlasTrackerWriterTests.YouTrackErrors;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mResult: TAtlasTrackerWriteResult;
@@ -704,7 +634,7 @@ begin
   mWriter := TAtlasYouTrackTracker.Create;
   mChange := TAtlasTrackerWrite.Empty;
   mChange.State := 'Erledigt';
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('POST', 'https://yt.beispiel.de/api/commands', 403,
     '{"error":"Forbidden","error_description":"Keine Rechte für ATL-123"}');
@@ -713,14 +643,14 @@ begin
   Assert.AreEqual(403, mResult.Status);
   Assert.AreEqual('Keine Rechte für ATL-123', mResult.Message, 'Text des Trackers');
   Assert.AreEqual(1, Integer(Length(mTransport.Calls)), 'nichts wird wiederholt');
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('POST', 'https://yt.beispiel.de/api/commands', 400, '{"error":"invalid_query"}');
   mResult := mWriter.Apply(YouTrackTarget, mKeep, 'ATL-123', mChange, 5000);
   Assert.AreEqual(Ord(TAtlasCiFetchError.Invalid), Ord(mResult.Error));
   Assert.AreEqual(400, mResult.Status);
   Assert.AreEqual('invalid_query', mResult.Message);
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mResult := mWriter.Apply(YouTrackTarget, mKeep, 'ATL-123', mChange, 5000);
   Assert.AreEqual(Ord(TAtlasCiFetchError.NotFound), Ord(mResult.Error), 'ohne Antwort 404');
@@ -762,13 +692,13 @@ end;
 
 procedure TAtlasTrackerWriterTests.GitHubApplyAgainstFakeTransport;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mChange: TAtlasTrackerWrite;
 begin
   mWriter := TAtlasGitHubTracker.Create;
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('GET', 'https://api.github.com/user', 200, '{"login":"anna"}');
   mTransport.Answer('POST', 'https://api.github.com/repos/beispiel/atlas/issues/7/comments', 201, '{"id":1}');
@@ -799,14 +729,14 @@ end;
 
 procedure TAtlasTrackerWriterTests.GitHubForbiddenStopsBeforeChange;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mChange: TAtlasTrackerWrite;
   mResult: TAtlasTrackerWriteResult;
 begin
   mWriter := TAtlasGitHubTracker.Create;
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('POST', 'https://api.github.com/repos/beispiel/atlas/issues/7/comments', 403,
     '{"message":"Must have admin rights to Repository."}');
@@ -819,7 +749,7 @@ begin
   Assert.AreEqual('Must have admin rights to Repository.', mResult.Message);
   Assert.AreEqual(1, Integer(Length(mTransport.Calls)), 'nach 403 keine Änderung am Issue');
   // 404 beim Lesen des Issues.
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mResult := mWriter.Apply(GitHubTarget, mKeep, '#8', TAtlasTrackerWrite.Empty, 5000);
   Assert.IsTrue(mResult.Succeeded, 'nichts zu tun');
@@ -832,13 +762,13 @@ end;
 
 procedure TAtlasTrackerWriterTests.GitHubValues;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mValues: TArray<string>;
 begin
   mWriter := TAtlasGitHubTracker.Create;
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('GET', 'https://api.github.com/repos/beispiel/atlas/labels', 200,
     '[{"name":"bug"},{"name":"In Arbeit"}]');
@@ -851,19 +781,22 @@ begin
   Assert.IsTrue(mWriter.Values(GitHubTarget, mKeep, TAtlasTrackerValueKind.StateFields, '', 5000,
     mValues).Succeeded);
   Assert.AreEqual(0, Integer(Length(mValues)), 'GitHub kennt keine Felder');
+  Assert.IsTrue(mWriter.Values(GitHubTarget, mKeep, TAtlasTrackerValueKind.VersionFields, '', 5000,
+    mValues).Succeeded);
+  Assert.AreEqual(0, Integer(Length(mValues)), 'Meilensteine brauchen kein Feld');
   Assert.AreEqual(2, Integer(Length(mTransport.Calls)), 'Felder ohne Netz');
 end;
 
 procedure TAtlasTrackerWriterTests.LoadValuesStopsAtFirstError;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mValues: TAtlasTrackerValueSet;
 begin
   // Über eine Variable: ein frisch erzeugtes Objekt als const-Interface-Parameter würde nie freigegeben.
   mWriter := TAtlasYouTrackTracker.Create;
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('GET', 'https://yt.beispiel.de/api/admin/projects', 403, '{"error":"Forbidden"}');
   mValues := TAtlasTrackerWorkflow.LoadValues(mWriter, YouTrackTarget, mKeep, '', '');
@@ -872,6 +805,29 @@ begin
   Assert.AreEqual(1, Integer(Length(mTransport.Calls)), 'nach dem ersten Fehler keine weitere Abfrage');
   mValues := TAtlasTrackerWorkflow.LoadValues(nil, YouTrackTarget, mKeep, '', '');
   Assert.AreEqual(Ord(TAtlasCiFetchError.UnknownProvider), Ord(mValues.Outcome.Error), 'Anbieter ohne Schreiben');
+end;
+
+procedure TAtlasTrackerWriterTests.LoadValuesFillsEveryList;
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mWriter: IAtlasTrackerWriter;
+  mValues: TAtlasTrackerValueSet;
+begin
+  mWriter := TAtlasYouTrackTracker.Create;
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('GET', 'https://yt.beispiel.de/api/admin/projects', 200, '[{"shortName":"ATL","customFields":[' +
+    '{"field":{"name":"State","fieldType":{"id":"state[1]"}},"bundle":{"values":[{"name":"Open"}]}},' +
+    '{"field":{"name":"Assignee","fieldType":{"id":"user[1]"}}},' +
+    '{"field":{"name":"Fix versions","fieldType":{"id":"version[*]"}}},' +
+    '{"field":{"name":"Affected versions","fieldType":{"id":"version[*]"}}}]}]');
+  mValues := TAtlasTrackerWorkflow.LoadValues(mWriter, YouTrackTarget, mKeep, '', '');
+  Assert.IsTrue(mValues.Outcome.Succeeded);
+  Assert.AreEqual('Open', string.Join(',', mValues.States));
+  Assert.AreEqual('State', string.Join(',', mValues.StateFields));
+  Assert.AreEqual('Assignee', string.Join(',', mValues.UserFields));
+  Assert.AreEqual('Fix versions,Affected versions', string.Join(',', mValues.VersionFields));
 end;
 
 procedure TAtlasTrackerWriterTests.WithoutSendIsNotConfigured;
@@ -928,14 +884,14 @@ end;
 
 procedure TAtlasTrackerWriterTests.GitHubDuplicateResolvesOriginalFirst;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mChange: TAtlasTrackerWrite;
   mResult: TAtlasTrackerWriteResult;
 begin
   mWriter := TAtlasGitHubTracker.Create;
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('GET', 'https://api.github.com/repos/beispiel/atlas/issues/418', 200, '{"id":9418,"number":418}');
   mTransport.Answer('POST', 'https://api.github.com/repos/beispiel/atlas/issues/7/comments', 201, '{"id":1}');
@@ -962,14 +918,14 @@ end;
 
 procedure TAtlasTrackerWriterTests.GitHubDuplicateRejectsSelfAndUnknown;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mChange: TAtlasTrackerWrite;
   mResult: TAtlasTrackerWriteResult;
 begin
   mWriter := TAtlasGitHubTracker.Create;
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mChange := TAtlasTrackerWorkflow.WithClose(TAtlasTrackerWrite.CommentOnly('x'), TAtlasTrackerClose.Duplicate,
     '#7', '');
@@ -986,14 +942,14 @@ end;
 
 procedure TAtlasTrackerWriterTests.GitHubDuplicateFallsBackToNotPlanned;
 var
-  mTransport: TFakeSendTransport;
+  mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
   mWriter: IAtlasTrackerWriter;
   mChange: TAtlasTrackerWrite;
   mResult: TAtlasTrackerWriteResult;
 begin
   mWriter := TAtlasGitHubTracker.Create;
-  mTransport := TFakeSendTransport.Create;
+  mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('GET', 'https://api.github.com/repos/beispiel/atlas/issues/418', 200, '{"id":9418,"number":418}');
   mTransport.Answer('GET', 'https://api.github.com/repos/beispiel/atlas/issues/7', 200,

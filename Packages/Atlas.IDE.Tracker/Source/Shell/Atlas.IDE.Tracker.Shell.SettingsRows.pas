@@ -21,6 +21,7 @@ uses
   Vcl.ComCtrls,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
@@ -65,6 +66,7 @@ type
     FOnTeam: TFunc<TArray<TAtlasTrackerConnection>>;
     FOnValues: TAtlasTrackerValuesEvent;
     FOnQueryTest: TAtlasQueryTestEvent;
+    FOnQueryAssist: TFunc<IAtlasQueryAssist>;
     FOnQueryEdit: TAtlasTrackerQueryEditEvent;
     FOnContext: TFunc<TAtlasTrackerProjectContext>;
     FOnBrowse: TAtlasTrackerBrowseEvent;
@@ -85,6 +87,9 @@ type
     property OnValues: TAtlasTrackerValuesEvent read FOnValues write FOnValues;
     /// <summary>„Testen“ im Dialog „Abfrage bearbeiten“ (#1263); nil = Knopf gesperrt.</summary>
     property OnQueryTest: TAtlasQueryTestEvent read FOnQueryTest write FOnQueryTest;
+    /// <summary>Hilfe beim Tippen einer Abfrage (#2438), gefragt je Zeile und Dialog; nil oder ohne Ergebnis = aus.
+    /// </summary>
+    property OnQueryAssist: TFunc<IAtlasQueryAssist> read FOnQueryAssist write FOnQueryAssist;
     /// <summary>Statt des Dialogs (Tests); nil = TAtlasTrackerQueryDialog.</summary>
     property OnQueryEdit: TAtlasTrackerQueryEditEvent read FOnQueryEdit write FOnQueryEdit;
     /// <summary>Tabelle Projekte (#1261): aktives Projekt, geöffnete .groupproj und Zeile aus der .atlas.</summary>

@@ -58,8 +58,19 @@ Back to the [README](../../../README.md)
 ### Queries
 
 - Several named queries (`issues.queries`, per connection and tracker project)
-  - with a picker and hit counts in the "My issues" header (`issues.queryPicker`)
+  - with a picker in the "My issues" header (`issues.queryPicker`)
   - the earlier single query becomes "Standard"
+- Hit count behind each query (`issues.counts.queries`)
+  - counted by the tracker without loading the issues, every ten minutes and with "Query now"
+  - off = only the size of the list loaded last
+- Searches saved in YouTrack (`issues.savedQueries`) below "From YouTrack", marked "mine" or "shared"
+  - Atlas remembers the selected search per project; if it no longer exists, the first matching query applies
+  - "Copy to Atlas" copies a search to your own queries, where you can edit it
+- "Filter further …" narrows the selected query until the IDE closes: Enter applies, Esc clears
+- Help while typing (`issues.queryAssist`) in the "Edit query" dialog, the "Queries" table of the settings, "Filter further" and the issue search of the command palette
+  - suggests fields and values in the language of the YouTrack server; Enter or Tab accepts
+  - a wavy line below what the tracker does not understand, with "Did you mean …"
+  - with GitHub the known search words without network; no connection means no help and no message
 - "Edit query" dialog with templates (YouTrack in German and English) and "Test"
   - "Test" names the cause (no token, rejected, unknown project, query rejected with the tracker's message, unreadable answer) and the query actually sent
 
@@ -96,6 +107,9 @@ Back to the [README](../../../README.md)
 
 ### Issues in the code
 
+- Behind `unit …;` you see how many open issues mention the unit, with the first three keys (`issues.counts.editor`)
+  - a click shows them in "My issues", without that area in the results window
+  - Atlas asks only for visible units and at most every ten minutes; no hit or no connection means no hint
 - Issue keys such as `ATL-123` or `#42` in comments (`issues.codeLinks`):
   - get a dotted underline
   - a short preview on hover

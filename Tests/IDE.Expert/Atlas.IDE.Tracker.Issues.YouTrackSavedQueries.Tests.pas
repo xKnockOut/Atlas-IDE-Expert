@@ -1,0 +1,157 @@
+﻿/// <summary>Tests der gespeicherten Suchen von YouTrack (#2439) gegen einen Fake-Transport.</summary>
+unit Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.Tests;
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  /// <summary>Adresse, Besitz, Reihenfolge und Fehler.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasYouTrackSavedQueriesTests = class
+  public
+    /// <summary>Die Abfrage nennt Felder und Höchstzahl.</summary>
+    [Test]
+    procedure UrlNamesFieldsAndLimit;
+    /// <summary>Eigene Suchen stehen vorn, je nach Name geordnet.</summary>
+    [Test]
+    procedure OwnComeFirst;
+    /// <summary>Ohne Besitzer oder ohne eigenen Anmeldenamen gilt eine Suche als geteilt.</summary>
+    [Test]
+    procedure UnknownOwnerIsShared;
+    /// <summary>Einträge ohne Kennung, Name oder Suchtext entfallen.</summary>
+    [Test]
+    procedure IncompleteEntriesAreSkipped;
+    /// <summary>Ein Fehler der Liste kommt durch; ohne Anmeldenamen gibt es die Liste trotzdem.</summary>
+    [Test]
+    procedure ErrorsOfListAndLogin;
+    /// <summary>Der Anbieter YouTrack bietet die Suchen an, GitHub nicht.</summary>
+    [Test]
+    procedure OnlyYouTrackOffersThem;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
+  Atlas.IDE.Tracker.Issues.Providers.GitHub,
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.YouTrackSavedQueries,
+  Atlas.Tests.TrackerPages;
+
+const
+  /// <summary>Server der Tests.</summary>
+  cServer = 'https://tracker.example';
+  /// <summary>Suchen in der Reihenfolge des Servers.</summary>
+  cQueries = '[{"id":"10-3","name":"Team","query":"for: team","owner":{"login":"anna"}},' +
+    '{"id":"10-2","name":"zuletzt","query":"sort by: updated","owner":{"login":"Marco"}},' +
+    '{"id":"10-1","name":"Offene","query":" State: Offen ","owner":{"login":"marco"}},' +
+    '{"id":"10-4","name":"Alt","query":"#Alt","owner":null}]';
+
+/// <summary>Aufruf beim Projekt ATL über APages.</summary>
+function CallOf(const APages: IAtlasCiTransport): TAtlasTrackerCall;
+begin
+  Result := TTrackerPages.CallOf(APages, 'youtrack', cServer, 'ATL');
+end;
+
+/// <summary>Suchen als „Name(m)“ bzw. „Name(g)“ für eigene und geteilte, mit Semikolon.</summary>
+function Shown(const AQueries: TArray<TAtlasSavedQuery>): string;
+const
+  cMarks: array[Boolean] of string = ('(g);', '(m);');
+var
+  mQuery: TAtlasSavedQuery;
+begin
+  Result := '';
+  for mQuery in AQueries do
+  begin
+    Result := Result + mQuery.Name + cMarks[mQuery.Mine];
+  end;
+end;
+
+{ TAtlasYouTrackSavedQueriesTests }
+
+procedure TAtlasYouTrackSavedQueriesTests.UrlNamesFieldsAndLimit;
+begin
+  Assert.AreEqual(cServer + '/api/savedQueries?fields=id%2Cname%2Cquery%2Cowner%28login%29&$top=100',
+    TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target));
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.OwnComeFirst;
+var
+  mQueries: TArray<TAtlasSavedQuery>;
+begin
+  Assert.IsTrue(TAtlasYouTrackSavedQueries.Parse(cQueries, 'marco', mQueries));
+  Assert.AreEqual('Offene(m);zuletzt(m);Alt(g);Team(g);', Shown(mQueries));
+  Assert.AreEqual('10-1|State: Offen|marco', mQueries[0].Id + '|' + mQueries[0].Query + '|' + mQueries[0].Owner);
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.UnknownOwnerIsShared;
+var
+  mQueries: TArray<TAtlasSavedQuery>;
+begin
+  Assert.IsTrue(TAtlasYouTrackSavedQueries.Parse(cQueries, '', mQueries));
+  Assert.AreEqual('Alt(g);Offene(g);Team(g);zuletzt(g);', Shown(mQueries));
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.IncompleteEntriesAreSkipped;
+var
+  mQueries: TArray<TAtlasSavedQuery>;
+begin
+  Assert.IsTrue(TAtlasYouTrackSavedQueries.Parse('[{"name":"ohne Kennung","query":"x"},{"id":"1-1","query":"x"},' +
+    '{"id":"1-2","name":"leer","query":" "},7,{"id":"1-3","name":"gut","query":"x"}]', '', mQueries));
+  Assert.AreEqual('gut(g);', Shown(mQueries));
+  Assert.IsFalse(TAtlasYouTrackSavedQueries.Parse('{"error":"x"}', '', mQueries));
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.ErrorsOfListAndLogin;
+var
+  mPages: TTrackerPages;
+  mTransport: IAtlasCiTransport;
+  mQueries: TArray<TAtlasSavedQuery>;
+  mError: TAtlasCiFetchError;
+begin
+  mPages := TTrackerPages.Create;
+  mTransport := mPages;
+  mPages.Reject(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), TAtlasHttpStatus.cUnauthorized);
+  Assert.IsFalse(TAtlasYouTrackSavedQueries.Load(CallOf(mTransport), mQueries, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Unauthorized), Ord(mError));
+  mPages := TTrackerPages.Create;
+  mTransport := mPages;
+  mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), cQueries);
+  Assert.IsTrue(TAtlasYouTrackSavedQueries.Load(CallOf(mTransport), mQueries, mError));
+  Assert.AreEqual(4, Integer(Length(mQueries)));
+  Assert.IsFalse(TAtlasYouTrackSavedQueries.Load(CallOf(nil), mQueries, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.NotConfigured), Ord(mError));
+end;
+
+procedure TAtlasYouTrackSavedQueriesTests.OnlyYouTrackOffersThem;
+var
+  mPages: TTrackerPages;
+  mTransport: IAtlasCiTransport;
+  mProvider: IAtlasTrackerProvider;
+  mSaved: IAtlasTrackerSavedQueries;
+  mQueries: TArray<TAtlasSavedQuery>;
+  mError: TAtlasCiFetchError;
+begin
+  mPages := TTrackerPages.Create;
+  mTransport := mPages;
+  mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), cQueries);
+  mPages.Answer(TAtlasYouTrackSavedQueries.MeUrl(CallOf(nil).Target), '{"login":"marco"}');
+  mProvider := TAtlasYouTrackTracker.Create;
+  Assert.IsTrue(Supports(mProvider, IAtlasTrackerSavedQueries, mSaved));
+  Assert.IsTrue(mSaved.SavedQueries(CallOf(mTransport), mQueries, mError));
+  Assert.AreEqual('Offene(m);zuletzt(m);Alt(g);Team(g);', Shown(mQueries));
+  mProvider := TAtlasGitHubTracker.Create;
+  Assert.IsFalse(Supports(mProvider, IAtlasTrackerSavedQueries, mSaved));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasYouTrackSavedQueriesTests);
+
+end.

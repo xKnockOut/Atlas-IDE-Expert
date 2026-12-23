@@ -246,7 +246,9 @@ type
     /// <summary>uses-Einträge in Hinweisfarbe, die nur die implementation braucht (#2465).</summary>
     MovableUses,
     /// <summary>Marke an Zeilen, die ein KI-Assistent geändert hat, bis zum Speichern (#2616).</summary>
-    AssistantEdits);
+    AssistantEdits,
+    /// <summary>Hinweis „N offene Issues erwähnen diese Unit“ hinter unit … (#2440).</summary>
+    IssueCounts);
 
   /// <summary>Das Element, an dem ausgeblendet wird (#628); Anlegen und Bereiche über TAtlasHideTargetHelper
   /// (Atlas.Plugin.Editor.Hide).</summary>
