@@ -1934,7 +1934,7 @@ var
 begin
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
-  mRunner.FailWith(' show ', 'fatal: bad object');
+  mRunner.FailWith('show ', 'fatal: bad object');
   mRunner.Answer(' -- sub', '160000 commit ' + cSub + #9'sub'#0);
   mRunner.Answer(' -- A.pas', '100644 blob ' + cSub + #9'A.pas'#0);
   mVcs := TAtlasGitVersionControl.Create(Root, mRunnerRef, 'git');
