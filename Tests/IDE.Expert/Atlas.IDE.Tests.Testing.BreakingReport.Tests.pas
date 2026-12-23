@@ -50,6 +50,9 @@ type
     /// <summary>Der Abzweig als guter Stand steht in der Aussage, Hashes gekürzt.</summary>
     [Test]
     procedure SummaryNamesFork;
+    /// <summary>Scheiterte die Suche nach den Routinen, nennt die Aussage den Grund.</summary>
+    [Test]
+    procedure SummaryNamesSymbolsError;
     /// <summary>Kein Commit im Bereich: kein Fehler, keine Liste, nur Schließen.</summary>
     [Test]
     procedure NoCandidatesIsNoError;
@@ -71,6 +74,9 @@ type
     /// <summary>Vorzeitig beendet, aber eingegrenzt: Die Blöcke stehen da und lassen sich vergleichen.</summary>
     [Test]
     procedure RunLimitShowsNarrowedBlocks;
+    /// <summary>Ein Block mit mehreren Stellen zählt in der Eingrenzung einmal, jede Stelle hat ihre Zeile.</summary>
+    [Test]
+    procedure NarrowedCountsBlocksNotPlaces;
     /// <summary>Ohne Ursache zeigt die Änderungssuche ihre Läufe.</summary>
     [Test]
     procedure ChangeWithoutCauseListsRuns;
@@ -199,7 +205,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mInfo.Rows)));
   Assert.AreEqual('1|v1|grün', RowText(mInfo.Rows[0]));
   Assert.AreEqual('2|abc Rundung|rot – erwartet 2!*', RowText(mInfo.Rows[1]));
-  Assert.AreEqual('2 von 23 Commits gebaut · 7 min', mInfo.Stats);
+  Assert.AreEqual('2 Stände gebaut (23 Commits im Bereich) · 7 min', mInfo.Stats);
   Assert.AreEqual('|Zum Commit=1|Vergleich=2', ActionsText(mInfo));
 end;
 
@@ -223,6 +229,16 @@ begin
   mResult.Bad := 'HEAD';
   mResult.Fork := '1234567' + StringOfChar(Char('0'), 33);
   Assert.AreEqual('Satz. v1 liegt nicht auf der Linie von HEAD; als guter Stand diente der Abzweig 1234567.',
+    TAtlasBreakingReport.Info(mResult).Summary);
+end;
+
+procedure TAtlasBreakingReportTests.SummaryNamesSymbolsError;
+var
+  mResult: TAtlasBreakingResult;
+begin
+  Assert.IsTrue(TAtlasBreakingResult.TryRead(TAtlasBreakingKind.Commit, '{"status":"found","culprit":{"commit":' +
+    '"abc"},"symbols":[],"symbolsError":"Index kaputt","message":"Verursacher: abc"}', mResult));
+  Assert.AreEqual('Verursacher: abc. Geänderte Routinen im Pfad des Tests nicht ermittelt: Index kaputt',
     TAtlasBreakingReport.Info(mResult).Summary);
 end;
 
@@ -326,6 +342,19 @@ begin
   Assert.AreEqual('Angehalten. Bisher eingegrenzt auf 2 von 10 Blöcken.', mInfo.Summary);
   Assert.AreEqual(2, Integer(Length(mInfo.Rows)));
   Assert.AreEqual('|Vergleichen=2', ActionsText(mInfo));
+end;
+
+procedure TAtlasBreakingReportTests.NarrowedCountsBlocksNotPlaces;
+var
+  mResult: TAtlasBreakingResult;
+  mInfo: TAtlasBreakingInfo;
+begin
+  Assert.IsTrue(TAtlasBreakingResult.TryRead(TAtlasBreakingKind.Change, '{"status":"runLimit","blocks":10,' +
+    '"causeBlocks":1,"cause":[{"file":"A.dfm","line":3,"old":["x"],"new":["y"]},{"file":"A.dfm","line":9,' +
+    '"old":[],"new":["z"]}],"message":"Angehalten."}', mResult));
+  mInfo := TAtlasBreakingReport.Info(mResult);
+  Assert.AreEqual('Angehalten. Bisher eingegrenzt auf 1 von 10 Blöcken.', mInfo.Summary);
+  Assert.AreEqual(2, Integer(Length(mInfo.Rows)));
 end;
 
 procedure TAtlasBreakingReportTests.ChangeWithoutCauseListsRuns;

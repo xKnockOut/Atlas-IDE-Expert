@@ -65,7 +65,7 @@ type
     Columns: TArray<string>;
     /// <summary>Zeilen der Liste; leer = keine Liste.</summary>
     Rows: TArray<TAtlasBreakingRow>;
-    /// <summary>„3 von 23 Commits gebaut · 7 min“; '' = keine Zeile.</summary>
+    /// <summary>„3 Stände gebaut (23 Commits im Bereich) · 7 min“; '' = keine Zeile.</summary>
     Stats: string;
     /// <summary>Knöpfe vor „Schließen“.</summary>
     Actions: TArray<TAtlasBreakingAction>;
