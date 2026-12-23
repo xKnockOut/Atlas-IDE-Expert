@@ -112,7 +112,6 @@ uses
   Atlas.VersionControl.Repository.Contract.Contents,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Providers.Git.CommitSplit,
-  Atlas.VersionControl.Repository.Providers.Git.Contents,
   Atlas.VersionControl.Repository.Tools;
 
 type
@@ -364,7 +363,8 @@ uses
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Detection,
   Atlas.VersionControl.Repository.Internals.Text,
-  Atlas.VersionControl.Repository.Internals.GitParser;
+  Atlas.VersionControl.Repository.Internals.GitParser,
+  Atlas.VersionControl.Repository.Providers.Git.Contents;
 
 const
   /// <summary>Kürzester abgekürzter Hash (core.abbrev) und Länge eines SHA-256-Hashs.</summary>
