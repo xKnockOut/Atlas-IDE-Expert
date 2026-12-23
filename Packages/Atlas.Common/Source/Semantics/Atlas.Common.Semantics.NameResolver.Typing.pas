@@ -32,6 +32,9 @@ type
     // von ScopeUnits. HelperFor kopierte sonst für jeden neuen Typ alle Units der uses-Liste: Eine Unit, die 800
     // Formulare einbindet und deren Methoden aufruft, kostete 800 × 800 Kopien (unused-public-member, 15.12.2026).
     FHelperUnits: TDictionary<string, TArray<string>>;
+    // Je Klasse (Datei, Name, Typargumente) die geschachtelten Typen aller Vorfahren: Jede Frage nach dem Typ eines
+    // Mitglieds sucht dort, und fast alle Klassen erben keinen.
+    FInheritedTypes: TDictionary<string, TArray<TResolvedSymbol>>;
     FCacheEpoch: Integer;
     // Klasse der umgebenden Methode, einmal je Ortswechsel (FClassMove): 0 = noch nicht ermittelt, 1 = keine,
     // 2 = FClass, 3 = wird gerade ermittelt. FClasses: dazu die umgebenden Typen (MethodClasses).
@@ -57,6 +60,40 @@ type
     /// Mitglieds, sonst in der Unit AFromUnit aufgelöst.</summary>
     function ResolveDeclared(const AResolved: TResolvedSymbol; const AText: string; const AFromUnit: TUnitIndex;
       AWithImplementation: Boolean; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Sieht die Deklaration ASymbol aus AUnit das uses und die Typen des implementation-Teils? Es zählt ihr
+    /// Abschnitt, nicht der der Anfrage (#2811).</summary>
+    function SeesImplementation(const ASymbol: TResolvedSymbol; const AUnit: TUnitIndex): Boolean;
+    /// <summary>Generischer Typtext AText der Deklaration ADeclaration, lokale und geschachtelte Typen darin
+    /// eindeutig (QualifiedName): In der Unit des generischen Typs kann derselbe Name etwas anderes heißen.</summary>
+    function QualifiedText(const ADeclaration: TResolvedSymbol; const AText: string): string;
+    /// <summary>Name ATypeName mit AArity Typparametern an ADeclaration: geschachtelte Typen (auch TFoo.TItem) mit
+    /// Unit und umgebendem Typ, lokale (und solche in generischen Typen) mit cUnnamed davor, andere
+    /// unverändert.</summary>
+    function QualifiedName(const ADeclaration: TResolvedSymbol; const ATypeName: string; AArity: Integer): string;
+    /// <summary>AText mit eingesetzten Typargumenten ABindings; darin steht cUnnamed vor jedem Namen ohne Unit: Er
+    /// galt an einer anderen Stelle und darf hier nicht nachgeschlagen werden.</summary>
+    function Substituted(const AText: string; const ABindings: TArray<string>): string;
+    /// <summary>Typ mit dem Namen TFoo.TItem ohne Unit davor, wie ihn ADeclaration meint; TFoo darf auch ein Alias
+    /// oder ein Nachfahre des umgebenden Typs sein.</summary>
+    function RelativeType(const ADeclaration: TResolvedSymbol; const ATypeName: string; AArity: Integer;
+      out AType: TResolvedSymbol): Boolean;
+    /// <summary>MemberNestedType bzw. LocalNestedType für einen Typ mit AArity Typparametern (0 = beliebig).</summary>
+    function NestedTypeFor(const ADeclaration: TResolvedSymbol; const ATypeName: string; AArity: Integer;
+      out AType: TResolvedSymbol): Boolean;
+    /// <summary>Geschachtelter Typ ATypeName im Bereich des Typs AContainer aus AUnit, von innen nach außen: je Stufe
+    /// erst die eigenen, dann die geerbten. AMember selbst zählt nicht.</summary>
+    function NestedInScope(const AUnit: TUnitIndex; const AContainer: string; const AMember: TResolvedSymbol;
+      const ATypeName: string; AArity: Integer; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Eine Stufe von NestedInScope: nur AContainer mit seinen Vorfahren.</summary>
+    function NestedInType(const AUnit: TUnitIndex; const AContainer: string; const AMember: TResolvedSymbol;
+      const ATypeName: string; AArity: Integer; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Geschachtelte Typen, die der Typ AContainer aus AUnit mit den Typargumenten ABindings erbt, vom
+    /// nächsten Vorfahren an.</summary>
+    function InheritedTypes(const AUnit: TUnitIndex; const AContainer: string;
+      const ABindings: TArray<string>): TArray<TResolvedSymbol>;
+    /// <summary>In AAncestor deklarierte Typen, die ein Nachfahre in der Datei AFileName sieht; ihre Bindungen sind die
+    /// von AAncestor.</summary>
+    function VisibleTypesOf(const AAncestor: TResolvedSymbol; const AFileName: string): TArray<TResolvedSymbol>;
     /// <summary>Verfolgt Aliase von AStart bis zum Grundtyp.</summary>
     function FollowAliases(const AStart: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
     /// <summary>Name des Typs der umgebenden Methode (TFoo in TFoo.Bar) bzw. der Property-Deklaration; ''
@@ -78,6 +115,11 @@ type
     /// <summary>Typ eines aufgelösten Namens, Aliase verfolgt (Typen sind ihr eigener Typ, TFoo.Create ein TFoo).
     /// </summary>
     function TypeOf(const AResolved: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Typ mit dem Text ATypeText (Name, auch mit Typargumenten), wie ihn die Deklaration ADeclaration
+    /// meint: lokale, geschachtelte und geerbte Typen, dann die Unit in ihrem Abschnitt. Aliase bleiben Aliase.
+    /// </summary>
+    function DeclaredTypeOf(const ADeclaration: TResolvedSymbol; const ATypeText: string;
+      out AType: TResolvedSymbol): Boolean;
     /// <summary>Direkter Vorfahr eines Typs (ohne Angabe TObject bzw. IInterface); False ohne oder bei
     /// Helfern.</summary>
     function AncestorOf(const AType: TResolvedSymbol; out AAncestor: TResolvedSymbol): Boolean;
@@ -107,9 +149,9 @@ type
     /// bzw. eine lokale Variable ALocal (#2811); False außerhalb von Methoden.</summary>
     function LocalNestedType(const ALocal: TResolvedSymbol; const ATypeName: string;
       out AType: TResolvedSymbol): Boolean;
-    /// <summary>Im Typ, zu dem AMember gehört, oder einem ihn umgebenden Typ deklarierter Typ ATypeName. Solche
-    /// verschachtelten Typen verdecken gleichnamige Typen der Unit-Ebene und aus dem uses (Feld vom Typ
-    /// TKarte.TBytes8 neben Typen.TBytes8). False bei Typtext mit Präfix, Typargumenten oder Zeiger.</summary>
+    /// <summary>Im Typ, zu dem AMember gehört, oder einem ihn umgebenden Typ deklarierter oder geerbter Typ
+    /// ATypeName. Solche verschachtelten Typen verdecken gleichnamige Typen der Unit-Ebene und aus dem uses (Feld vom
+    /// Typ TKarte.TBytes8 neben Typen.TBytes8). False bei Typtext mit Präfix, Typargumenten oder Zeiger.</summary>
     function MemberNestedType(const AMember: TResolvedSymbol; const ATypeName: string;
       out AType: TResolvedSymbol): Boolean;
     /// <summary>Innerster Typ aus MethodClasses.</summary>
@@ -138,6 +180,11 @@ uses
   System.SysUtils,
   Atlas.Common.Diagnostics.RequestScope;
 
+const
+  /// <summary>Vor dem Namen eines Typs, den es nur an seiner Deklaration gibt (QualifiedName): Kein Nachschlagen in
+  /// einer Unit trifft ihn. Steht nie in Bindings und fällt keinem Trim zum Opfer.</summary>
+  cUnnamed = '?';
+
 { TResolverTyping }
 
 constructor TResolverTyping.Create(APlace: TResolverPlace; AUnits: TResolverUnits; ALookup: TResolverLookup);
@@ -149,12 +196,14 @@ begin
   FHelpers := TDictionary<string, TResolvedSymbol>.Create;
   FAncestors := TDictionary<string, TResolvedSymbol>.Create;
   FHelperUnits := TDictionary<string, TArray<string>>.Create;
+  FInheritedTypes := TDictionary<string, TArray<TResolvedSymbol>>.Create;
   FCacheEpoch := APlace.CacheEpoch;
   FClassMove := APlace.MoveCount;
 end;
 
 destructor TResolverTyping.Destroy;
 begin
+  FInheritedTypes.Free;
   FHelperUnits.Free;
   FAncestors.Free;
   FHelpers.Free;
@@ -168,6 +217,7 @@ begin
     FHelpers.Clear;
     FAncestors.Clear;
     FHelperUnits.Clear;
+    FInheritedTypes.Clear;
     FCacheEpoch := FPlace.CacheEpoch;
   end;
 end;
@@ -232,32 +282,158 @@ begin
 end;
 
 function TResolverTyping.DeclaredType(const AResolved: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
+begin
+  Result := DeclaredTypeOf(AResolved, TResolverText.Substitute(TResolverText.FullType(AResolved.TypeName,
+    AResolved.TypeArgs), AResolved.Bindings), AType);
+end;
+
+function TResolverTyping.DeclaredTypeOf(const ADeclaration: TResolvedSymbol; const ATypeText: string;
+  out AType: TResolvedSymbol): Boolean;
 var
   mFromUnit: TUnitIndex;
-  mWithImplementation: Boolean;
-  mText: string;
 begin
-  Result := FUnits.UnitOf(AResolved, mFromUnit);
-  if Result then
-  begin
-    // Die uses des Abschnitts der Deklaration, nicht der Anfrage (#2811): Ein Feld FBitmap: TBitmap im
-    // interface-Teil sieht Winapi.Windows aus dem implementation-uses nicht, auch wenn ein Methodenrumpf fragt.
-    mWithImplementation := (AResolved.Kind = TResolvedKind.Local) or
-      (FPlace.IsCurrentFile(mFromUnit.FileName) and FPlace.InImplementationAt(AResolved.Range.StartPos));
-    mText := TResolverText.Substitute(TResolverText.FullType(AResolved.TypeName, AResolved.TypeArgs),
-      AResolved.Bindings);
-    Result := ResolveDeclared(AResolved, mText, mFromUnit, mWithImplementation, AType);
-  end;
+  Result := FUnits.UnitOf(ADeclaration, mFromUnit) and
+    ResolveDeclared(ADeclaration, ATypeText, mFromUnit, SeesImplementation(ADeclaration, mFromUnit), AType);
+end;
+
+function TResolverTyping.SeesImplementation(const ASymbol: TResolvedSymbol; const AUnit: TUnitIndex): Boolean;
+begin
+  // Ein Feld FBitmap: TBitmap im interface-Teil sieht Winapi.Windows aus dem implementation-uses nicht, auch wenn ein
+  // Methodenrumpf fragt. Ebenso ein Alias, ein Vorfahr und class of.
+  Result := (ASymbol.Kind = TResolvedKind.Local) or
+    (FPlace.IsCurrentFile(AUnit.FileName) and FPlace.InImplementationAt(ASymbol.Range.StartPos));
 end;
 
 function TResolverTyping.ResolveDeclared(const AResolved: TResolvedSymbol; const AText: string;
   const AFromUnit: TUnitIndex; AWithImplementation: Boolean; out AType: TResolvedSymbol): Boolean;
+var
+  mIndex: Integer;
 begin
+  if Pos('<', AText) > 0 then
+  begin
+    Result := FLookup.ResolveTypeText(QualifiedText(AResolved, AText), AFromUnit, AWithImplementation, AType);
+    if Result then
+    begin
+      for mIndex := 0 to High(AType.Bindings) do
+      begin
+        AType.Bindings[mIndex] := StringReplace(AType.Bindings[mIndex], cUnnamed, '', [rfReplaceAll]);
+      end;
+    end;
+    Exit;
+  end;
   // Lokaler type-Abschnitt (procedure P; type TArt = (...); var A: TArt): Wie bei dcc verdeckt der lokale Typ einen
   // gleichnamigen Typ der Unit.
   Result := ((FLocals <> nil) and FLocals.LocalType(AResolved, AText, AType)) or
     MemberNestedType(AResolved, AText, AType) or LocalNestedType(AResolved, AText, AType) or
+    RelativeType(AResolved, AText, 0, AType) or
     FLookup.ResolveTypeText(AText, AFromUnit, AWithImplementation, AType);
+end;
+
+function TResolverTyping.QualifiedText(const ADeclaration: TResolvedSymbol; const AText: string): string;
+var
+  mBase, mArgs: string;
+  mArgList: TArray<string>;
+  mIndex: Integer;
+begin
+  TResolverText.SplitGeneric(AText, mBase, mArgs);
+  mArgList := TResolverText.SplitArgs(mArgs);
+  Result := QualifiedName(ADeclaration, mBase, Length(mArgList));
+  if Length(mArgList) > 0 then
+  begin
+    for mIndex := 0 to High(mArgList) do
+    begin
+      mArgList[mIndex] := QualifiedText(ADeclaration, mArgList[mIndex]);
+    end;
+    Result := Result + '<' + string.Join(',', mArgList) + '>';
+  end;
+end;
+
+function TResolverTyping.Substituted(const AText: string; const ABindings: TArray<string>): string;
+var
+  mBindings: TArray<string>;
+  mBinding, mIndex, mStart: Integer;
+  mChain, mText: string;
+begin
+  mBindings := Copy(ABindings);
+  for mBinding := 0 to High(mBindings) do
+  begin
+    mText := mBindings[mBinding];
+    mIndex := Pos('=', mText) + 1;
+    mBindings[mBinding] := Copy(mText, 1, mIndex - 1);
+    while mIndex <= Length(mText) do
+    begin
+      mStart := mIndex;
+      while (mIndex <= Length(mText)) and TResolverText.IsChainChar(mText[mIndex]) do
+      begin
+        Inc(mIndex);
+      end;
+      mChain := Copy(mText, mStart, mIndex - mStart);
+      if (mChain <> '') and not FUnits.StartsWithUnit(mChain) then
+      begin
+        mChain := cUnnamed + mChain;
+      end;
+      mBindings[mBinding] := mBindings[mBinding] + mChain + Copy(mText, mIndex, 1);
+      Inc(mIndex);
+    end;
+  end;
+  Result := TResolverText.Substitute(AText, mBindings);
+end;
+
+function TResolverTyping.RelativeType(const ADeclaration: TResolvedSymbol; const ATypeName: string;
+  AArity: Integer; out AType: TResolvedSymbol): Boolean;
+var
+  mDot: Integer;
+  mStart, mOuter: TResolvedSymbol;
+  mUnit: TUnitIndex;
+begin
+  mDot := LastDelimiter('.', ATypeName);
+  Result := (mDot > 1) and not FUnits.StartsWithUnit(ATypeName) and
+    DeclaredTypeOf(ADeclaration, Copy(ATypeName, 1, mDot - 1), mStart) and FollowAliases(mStart, mOuter) and
+    not mOuter.Builtin and FUnits.UnitOf(mOuter, mUnit) and
+    NestedInType(mUnit, mOuter.QualifiedName, mOuter, Copy(ATypeName, mDot + 1, MaxInt), AArity, AType);
+end;
+
+/// <summary>Ist einer der Typen des Pfads AContainer (TAussen.TInnen) aus AUnit generisch?</summary>
+function HasGenericType(const AUnit: TUnitIndex; const AContainer: string): Boolean;
+var
+  mContainer, mOuter: string;
+  mPosition: Integer;
+begin
+  Result := False;
+  mContainer := AContainer;
+  while mContainer <> '' do
+  begin
+    mOuter := Copy(mContainer, 1, LastDelimiter('.', mContainer) - 1);
+    for mPosition in AUnit.SymbolsNamed(TResolverText.LastPart(mContainer)) do
+    begin
+      Result := Result or ((AUnit.Symbols[mPosition].Kind in cTypeKinds) and
+        (AUnit.Symbols[mPosition].TypeParams <> '') and SameText(AUnit.Symbols[mPosition].Container, mOuter));
+    end;
+    mContainer := mOuter;
+  end;
+end;
+
+function TResolverTyping.QualifiedName(const ADeclaration: TResolvedSymbol; const ATypeName: string;
+  AArity: Integer): string;
+var
+  mType: TResolvedSymbol;
+  mUnit: TUnitIndex;
+begin
+  Result := ATypeName;
+  if (AArity = 0) and (FLocals <> nil) and FLocals.LocalType(ADeclaration, ATypeName, mType) then
+  begin
+    Result := cUnnamed + ATypeName;
+  end
+  else if (NestedTypeFor(ADeclaration, ATypeName, AArity, mType) or
+    RelativeType(ADeclaration, ATypeName, AArity, mType)) and FUnits.UnitOf(mType, mUnit) then
+  begin
+    // TKiste<T>.TItem hat ohne die Typargumente von TKiste keinen eindeutigen Namen.
+    Result := cUnnamed + ATypeName;
+    if not HasGenericType(mUnit, mType.Container) then
+    begin
+      Result := mType.UnitName + '.' + mType.QualifiedName;
+    end;
+  end;
 end;
 
 function TResolverTyping.FollowAliases(const AStart: TResolvedSymbol; out AType: TResolvedSymbol): Boolean;
@@ -273,10 +449,9 @@ begin
     (mDepth < cMaxDepth) do
   begin
     // Eigene Variable: der out-Parameter würde mCurrent.TypeName vor dem Aufruf leeren.
-    mText := TResolverText.Substitute(TResolverText.FullType(mCurrent.TypeName, mCurrent.TypeArgs),
-      mCurrent.Bindings);
+    mText := Substituted(TResolverText.FullType(mCurrent.TypeName, mCurrent.TypeArgs), mCurrent.Bindings);
     if not FUnits.UnitOf(mCurrent, mFromUnit) or
-      not ResolveDeclared(mCurrent, mText, mFromUnit, FPlace.IsCurrentFile(mFromUnit.FileName), mNext) then
+      not ResolveDeclared(mCurrent, mText, mFromUnit, SeesImplementation(mCurrent, mFromUnit), mNext) then
     begin
       Exit(False);
     end;
@@ -385,7 +560,7 @@ begin
   end;
   if Length(AType.Ancestors) > 0 then
   begin
-    mName := TResolverText.Substitute(AType.AncestorText(0), AType.Bindings);
+    mName := Substituted(AType.AncestorText(0), AType.Bindings);
   end
   else if (AType.SymbolKind = TIndexSymbolKind.ClassType) and not SameText(AType.Name, 'TObject') then
   begin
@@ -402,14 +577,16 @@ begin
   SyncCaches;
   // Die Sichtbarkeit des implementation-Teils gehört zum Schlüssel: Der Cache überdauert ResolveTypeFrom
   //, dort ist Current eine andere Unit.
-  mWithImplementation := FPlace.IsCurrentFile(mFromUnit.FileName);
-  mKey := UpperCase(mFromUnit.FileName + '|' + AType.QualifiedName + '|' + mName) + '|' +
+  mWithImplementation := SeesImplementation(AType, mFromUnit);
+  // Ein geschachtelter Vorfahr (TBlatt = class(TKnoten) in TBaum<T>) erbt die Typargumente, ohne sie zu nennen.
+  mKey := UpperCase(mFromUnit.FileName + '|' + AType.QualifiedName + '|' + mName + '|' +
+    string.Join(',', AType.Bindings)) + '|' +
     BoolToStr(mWithImplementation, True);
   if FAncestors.TryGetValue(mKey, AAncestor) then
   begin
     Exit(AAncestor.Found);
   end;
-  Result := FLookup.ResolveTypeText(mName, mFromUnit, mWithImplementation, AAncestor) and
+  Result := ResolveDeclared(AType, mName, mFromUnit, mWithImplementation, AAncestor) and
     not AAncestor.Builtin and not SameText(AAncestor.QualifiedName, AType.QualifiedName);
   // class(TAlias) mit TAlias = TEcht: Vorfahr ist TEcht, der Alias selbst hat keine Member.
   if Result and (AAncestor.SymbolKind = TIndexSymbolKind.TypeAlias) then
@@ -441,7 +618,7 @@ begin
   begin
     Exit;
   end;
-  Result := FLookup.ResolveTypeText(mName, mUnit, FPlace.IsCurrentFile(mUnit.FileName), ATarget) and
+  Result := FLookup.ResolveTypeText(mName, mUnit, SeesImplementation(AType, mUnit), ATarget) and
     not ATarget.Builtin and (ATarget.SymbolKind = TIndexSymbolKind.ClassType) and
     not SameText(ATarget.QualifiedName, AType.QualifiedName);
   if not Result then
@@ -666,7 +843,7 @@ begin
   begin
     Exit(False);
   end;
-  Result := FLookup.ResolveTypeText(AHelper.Ancestors[0], mFromUnit, FPlace.IsCurrentFile(mFromUnit.FileName),
+  Result := FLookup.ResolveTypeText(AHelper.Ancestors[0], mFromUnit, SeesImplementation(AHelper, mFromUnit),
     AParent) and (AParent.SymbolKind = TIndexSymbolKind.HelperType) and
     not SameText(AParent.QualifiedName, AHelper.QualifiedName);
   if not Result then
@@ -698,52 +875,161 @@ begin
   end;
 end;
 
-function TResolverTyping.MemberNestedType(const AMember: TResolvedSymbol; const ATypeName: string;
-  out AType: TResolvedSymbol): Boolean;
-var
-  mOwnerUnit: TUnitIndex;
-  mContainer: string;
-  mPosition: Integer;
-  mSymbol: TIndexSymbol;
+/// <summary>Hat der Typ mit den Typparametern AParams (T, U) genau AArity davon? 0 = beliebig.</summary>
+function HasArity(const AParams: string; AArity: Integer): Boolean;
 begin
-  Result := False;
-  if (AMember.Kind = TResolvedKind.Local) or AMember.Builtin or (AMember.Container = '') or (ATypeName = '') or
-    (LastDelimiter('.<>^[ ', ATypeName) > 0) or not FUnits.UnitOf(AMember, mOwnerUnit) then
+  Result := (AArity = 0) or (Length(TResolverText.SplitArgs(AParams)) = AArity);
+end;
+
+/// <summary>Geschachtelter Typ ATypeName mit AArity Typparametern (0 = beliebig) direkt in AContainer; -1 ohne.
+/// AMember selbst zählt nicht: Ein Alias, der auf sich zeigte, wäre eine Schleife.</summary>
+function NestedPosition(const AUnit: TUnitIndex; const AContainer, ATypeName: string; AArity: Integer;
+  const AMember: TResolvedSymbol): Integer;
+var
+  mPosition: Integer;
+begin
+  for mPosition in AUnit.SymbolsNamed(ATypeName) do
+  begin
+    if (AUnit.Symbols[mPosition].Kind in cTypeKinds) and SameText(AUnit.Symbols[mPosition].Container, AContainer) and
+      not (SameText(ATypeName, AMember.Name) and SameText(AContainer, AMember.Container)) and
+      HasArity(AUnit.Symbols[mPosition].TypeParams, AArity) then
+    begin
+      Exit(mPosition);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TResolverTyping.VisibleTypesOf(const AAncestor: TResolvedSymbol;
+  const AFileName: string): TArray<TResolvedSymbol>;
+var
+  mUnit: TUnitIndex;
+  mPosition: Integer;
+  mType: TResolvedSymbol;
+begin
+  Result := nil;
+  if not FUnits.UnitOf(AAncestor, mUnit) then
   begin
     Exit;
   end;
-  // Vom Typ des Mitglieds nach außen (TAussen.TInnen, dann TAussen).
-  mContainer := AMember.Container;
-  while mContainer <> '' do
+  for mPosition in FUnits.NestedTypePositions(mUnit) do
   begin
-    for mPosition in mOwnerUnit.SymbolsNamed(ATypeName) do
+    // Private Typen gelten nur in ihrer Unit.
+    if SameText(mUnit.Symbols[mPosition].Container, AAncestor.QualifiedName) and
+      (mUnit.Symbols[mPosition].Visibility <> TIndexVisibility.StrictPrivate) and
+      ((mUnit.Symbols[mPosition].Visibility <> TIndexVisibility.Private) or SameText(mUnit.FileName, AFileName)) then
     begin
-      mSymbol := mOwnerUnit.Symbols[mPosition];
-      // Nicht das Mitglied selbst: Ein Alias, der auf sich zeigte, wäre eine Schleife.
-      if (mSymbol.Kind in cTypeKinds) and SameText(mSymbol.Container, mContainer) and
-        not (SameText(mSymbol.Name, AMember.Name) and SameText(mSymbol.Container, AMember.Container)) then
+      mType := TResolvedSymbol.FromIndex(mUnit, mUnit.Symbols[mPosition]);
+      mType.Bindings := AAncestor.Bindings;
+      Result := Result + [mType];
+    end;
+  end;
+end;
+
+function TResolverTyping.InheritedTypes(const AUnit: TUnitIndex; const AContainer: string;
+  const ABindings: TArray<string>): TArray<TResolvedSymbol>;
+var
+  mKey: string;
+  mPosition, mDepth: Integer;
+  mCurrent, mNext: TResolvedSymbol;
+begin
+  SyncCaches;
+  // Ohne Baum gilt für die Vorfahren der Abschnitt der Stelle statt ihres eigenen (SeesImplementation).
+  mKey := UpperCase(AUnit.FileName + '|' + AContainer) + '|' + string.Join(',', ABindings) + '|' +
+    BoolToStr(FPlace.IsCurrentFile(AUnit.FileName), True) + BoolToStr(FPlace.Tree = nil, True) +
+    BoolToStr(FPlace.InImplementation, True);
+  if FInheritedTypes.TryGetValue(mKey, Result) then
+  begin
+    Exit;
+  end;
+  Result := nil;
+  // Schon eingetragen, solange gesucht wird: class(TFoo.TAlias) in TFoo selbst fragte sonst ohne Ende.
+  FInheritedTypes.AddOrSetValue(mKey, nil);
+  for mPosition in AUnit.SymbolsNamed(TResolverText.LastPart(AContainer)) do
+  begin
+    mCurrent := TResolvedSymbol.FromIndex(AUnit, AUnit.Symbols[mPosition]);
+    if mCurrent.IsType and SameText(mCurrent.QualifiedName, AContainer) then
+    begin
+      mCurrent.Bindings := ABindings;
+      mDepth := 0;
+      while (mDepth < cMaxDepth) and AncestorOf(mCurrent, mNext) and not TResolverText.IsObjectRoot(mNext.Name) do
       begin
-        AType := TResolvedSymbol.FromIndex(mOwnerUnit, mSymbol);
-        AType.Bindings := AMember.Bindings;
-        Exit(True);
+        Result := Result + VisibleTypesOf(mNext, AUnit.FileName);
+        mCurrent := mNext;
+        Inc(mDepth);
       end;
     end;
+  end;
+  FInheritedTypes.AddOrSetValue(mKey, Result);
+end;
+
+function TResolverTyping.NestedInScope(const AUnit: TUnitIndex; const AContainer: string;
+  const AMember: TResolvedSymbol; const ATypeName: string; AArity: Integer; out AType: TResolvedSymbol): Boolean;
+var
+  mContainer: string;
+begin
+  Result := False;
+  mContainer := AContainer;
+  while not Result and (mContainer <> '') do
+  begin
+    Result := NestedInType(AUnit, mContainer, AMember, ATypeName, AArity, AType);
     mContainer := Copy(mContainer, 1, LastDelimiter('.', mContainer) - 1);
   end;
 end;
 
+function TResolverTyping.NestedInType(const AUnit: TUnitIndex; const AContainer: string;
+  const AMember: TResolvedSymbol; const ATypeName: string; AArity: Integer; out AType: TResolvedSymbol): Boolean;
+var
+  mInherited: TResolvedSymbol;
+  mPosition: Integer;
+begin
+  mPosition := NestedPosition(AUnit, AContainer, ATypeName, AArity, AMember);
+  if mPosition >= 0 then
+  begin
+    AType := TResolvedSymbol.FromIndex(AUnit, AUnit.Symbols[mPosition]);
+    AType.Bindings := AMember.Bindings;
+    Exit(True);
+  end;
+  // Der Bereich einer Klasse umfasst ihre Vorfahren.
+  for mInherited in InheritedTypes(AUnit, AContainer, AMember.Bindings) do
+  begin
+    if SameText(mInherited.Name, ATypeName) and HasArity(mInherited.TypeParams, AArity) then
+    begin
+      AType := mInherited;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TResolverTyping.MemberNestedType(const AMember: TResolvedSymbol; const ATypeName: string;
+  out AType: TResolvedSymbol): Boolean;
+begin
+  Result := (AMember.Kind <> TResolvedKind.Local) and NestedTypeFor(AMember, ATypeName, 0, AType);
+end;
+
 function TResolverTyping.LocalNestedType(const ALocal: TResolvedSymbol; const ATypeName: string;
   out AType: TResolvedSymbol): Boolean;
+begin
+  Result := (ALocal.Kind = TResolvedKind.Local) and NestedTypeFor(ALocal, ATypeName, 0, AType);
+end;
+
+function TResolverTyping.NestedTypeFor(const ADeclaration: TResolvedSymbol; const ATypeName: string;
+  AArity: Integer; out AType: TResolvedSymbol): Boolean;
 var
   mClass: TResolvedSymbol;
   mOwnerUnit: TUnitIndex;
-  mContainer: string;
-  mPosition: Integer;
-  mSymbol: TIndexSymbol;
 begin
   Result := False;
-  if (ALocal.Kind <> TResolvedKind.Local) or (ATypeName = '') or (LastDelimiter('.<>^[ ', ATypeName) > 0) then
+  if ADeclaration.Builtin or (ATypeName = '') or (LastDelimiter('.<>^[ ', ATypeName) > 0) then
   begin
+    Exit;
+  end;
+  if ADeclaration.Kind <> TResolvedKind.Local then
+  begin
+    // Vom Typ des Mitglieds nach außen (TAussen.TInnen, dann TAussen).
+    Result := (ADeclaration.Container <> '') and FUnits.UnitOf(ADeclaration, mOwnerUnit) and
+      NestedInScope(mOwnerUnit, ADeclaration.Container, ADeclaration, ATypeName, AArity, AType);
     Exit;
   end;
   // Parameter und lokale Variablen einer Methode (#2811): procedure TAussen.Fill(var APanel: TPanel) meint den
@@ -751,24 +1037,10 @@ begin
   // außen (TAussen.TInnen, dann TAussen).
   for mClass in MethodClasses do
   begin
-    if mClass.Builtin or not FUnits.UnitOf(mClass, mOwnerUnit) then
+    if not mClass.Builtin and FUnits.UnitOf(mClass, mOwnerUnit) and
+      NestedInScope(mOwnerUnit, mClass.QualifiedName, mClass, ATypeName, AArity, AType) then
     begin
-      Continue;
-    end;
-    mContainer := mClass.QualifiedName;
-    while mContainer <> '' do
-    begin
-      for mPosition in mOwnerUnit.SymbolsNamed(ATypeName) do
-      begin
-        mSymbol := mOwnerUnit.Symbols[mPosition];
-        if (mSymbol.Kind in cTypeKinds) and SameText(mSymbol.Container, mContainer) then
-        begin
-          AType := TResolvedSymbol.FromIndex(mOwnerUnit, mSymbol);
-          AType.Bindings := mClass.Bindings;
-          Exit(True);
-        end;
-      end;
-      mContainer := Copy(mContainer, 1, LastDelimiter('.', mContainer) - 1);
+      Exit(True);
     end;
   end;
 end;

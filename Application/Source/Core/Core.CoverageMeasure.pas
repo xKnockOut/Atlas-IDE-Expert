@@ -9,13 +9,15 @@
 /// Dateien des Skripts im Ausgabeordner: measure.pid (Prozess), measure.info (Anfrage), measure.exit (Exit-Code am
 /// Ende), measure.log (Protokoll). Läuft schon eine Messung, startet es keine zweite (Läufe schließen sich aus, das
 /// Skript sperrt zusätzlich mit flock und endet mit Exit-Code 5). Nach dem Ende nennt die Antwort den Exit-Code und die
-/// Abdeckung des Bereichs wie get_test_coverage.
+/// Abdeckung des Bereichs wie get_test_coverage, die aber nur, wenn der Lauf durchkam (Exit-Code 0 oder 4). Nach einer
+/// Testliste stehen alle Bereiche ohne Untergrenze da: Keiner ist vollständig gemessen.
 ///
 /// Kommandozeile (Foreground): dasselbe Skript im Vordergrund, ohne Zeitgrenze, wenn keine angegeben ist.
 ///
 /// JSON (Format 1): {"format": 1, "state": "started|running|done|aborted|none|busy", "folder": "…", "pid": 4711,
 ///   "area": "…", "tests": 3, "timeout": "30m", "started": "…", "exitCode": 0, "log": ["…"], "coverage": {…}}
-///   (Felder fehlen, wenn sie unbekannt sind; coverage nur bei done, wie get_test_coverage mit area).</remarks>
+///   (Felder fehlen, wenn sie unbekannt sind; coverage nur bei done mit exitCode 0 oder 4, wie get_test_coverage mit
+///   area bzw. nach einer Testliste ohne floor und gap).</remarks>
 unit Core.CoverageMeasure;
 
 interface
@@ -60,8 +62,10 @@ type
   public
     /// <summary>Ausgabeordner der Teilmessung im Repository ARoot.</summary>
     class function FolderOf(const ARoot: string): string; static;
-    /// <summary>Gibt es hier, was die Messung braucht? Nur unter Linux mit valgrind im PATH.</summary>
-    class function Supported: Boolean; static;
+    /// <summary>Gibt es, was die Messung braucht? Nur unter Linux mit valgrind in den Ordnern ASearchPath (PATH) und
+    /// Measure-Coverage.sh unter der Wurzel ARoot: In fremden Projekten scheiterte jeder Aufruf erst in bash.
+    /// </summary>
+    class function Supported(const ARoot, ASearchPath: string): Boolean; static;
     /// <summary>Host mit AProcess für den Start des Skripts und den Prozessen der Plattform.</summary>
     class function ProcessHost(const AProcess: ICompilerProcess): TCoverageMeasureHost; static;
     /// <summary>MCP: startet im Hintergrund oder nennt den Stand (siehe Kopf der Unit). AFailed bei Aufruffehlern
@@ -71,8 +75,9 @@ type
     /// <summary>Kommandozeile: misst im Vordergrund; Exit-Code des Skripts.</summary>
     class function Foreground(const ARequest: TCoverageMeasureRequest; const ARun: TCoverageMeasureRunFunc;
       const AOnLine: TCompilerLineEvent): Integer; static;
-    /// <summary>Abdeckung des Bereichs AArea ('' = alle) aus dem Ausgabeordner der Teilmessung wie
-    /// get_test_coverage; bei unbekanntem Bereich die Meldung.</summary>
+    /// <summary>Abdeckung des Bereichs AArea aus dem Ausgabeordner der Teilmessung wie get_test_coverage; '' = alle
+    /// Bereiche, ohne Vergleich mit den Untergrenzen, weil die Messung keinen vollständig erfasst hat. Bei unbekanntem
+    /// Bereich die Meldung.</summary>
     class function Coverage(const ARoot, AArea: string; AJson: Boolean): string; static;
   end;
 
@@ -93,7 +98,8 @@ uses
 
 type
   TCoverageMeasureText = (Heading, Started, Running, Done, Aborted, None, Busy, Missing, Process, Area, Tests,
-    Timeout, StartedAt, Folder, ExitCode, Log, NextStatus, ExitOk, ExitBelowFloor, ExitTimeout, ExitFailed);
+    Timeout, StartedAt, Folder, ExitCode, Log, NextStatus, ExitOk, ExitBelowFloor, ExitTimeout, ExitFailed,
+    WithoutFloors);
 
   TMeasureStateKind = (None, Started, Running, Done, Aborted, Busy);
 
@@ -147,7 +153,11 @@ const
     (De: 'Zeitgrenze erreicht; die Messung wurde abgebrochen. Kleineren Bereich wählen oder timeoutMinutes erhöhen.';
      En: 'Time limit reached; the measurement was stopped. Choose a smaller area or raise timeoutMinutes.'),
     (De: 'Die Messung ist gescheitert; Einzelheiten im Protokoll.';
-     En: 'The measurement failed; details in the log.'));
+     En: 'The measurement failed; details in the log.'),
+    (De: 'Nur die genannten Testunits oder Bereiche sind gemessen. Die Zahlen anderer Bereiche sind unvollständig, ' +
+     'deshalb ohne Vergleich mit den Untergrenzen.';
+     En: 'Only the given test units or areas were measured. The figures of other areas are incomplete, therefore ' +
+     'without a comparison with the floors.'));
 
   cStateNames: array[TMeasureStateKind] of string = ('none', 'started', 'running', 'done', 'aborted', 'busy');
   cLogLines = 10;
@@ -302,6 +312,14 @@ begin
   end;
 end;
 
+/// <summary>Kam der Lauf durch und schrieb einen eigenen Bericht? Nach einem Abbruch läge im Ordner nur einer, der
+/// nicht zu dieser Anfrage gehört.</summary>
+function HasReport(const AState: TMeasureState): Boolean;
+begin
+  Result := (AState.Kind = TMeasureStateKind.Done) and ((AState.ExitCode = 0) or
+    (AState.ExitCode = cExitBelowFloor));
+end;
+
 /// <summary>Einzige Fläche des Laufs für die Abdeckung; '' bei mehreren oder einer Testliste.</summary>
 function SingleArea(const AState: TMeasureState): string;
 begin
@@ -348,6 +366,9 @@ begin
   if AState.Kind = TMeasureStateKind.Done then
   begin
     mJson.AddPair('exitCode', TJSONNumber.Create(AState.ExitCode));
+  end;
+  if HasReport(AState) then
+  begin
     mCoverage := TJsonRead.Parse(TCoverageMeasure.Coverage(ARoot, SingleArea(AState), True));
     if mCoverage <> nil then
     begin
@@ -412,6 +433,23 @@ begin
   ALines.Add('```');
 end;
 
+/// <summary>Abdeckung eines durchgelaufenen Laufs; ohne einzelnen Bereich der Hinweis davor, warum die Untergrenzen
+/// fehlen.</summary>
+procedure AddCoverage(ALines: TStringList; const AState: TMeasureState; const ARoot: string);
+begin
+  if not HasReport(AState) then
+  begin
+    Exit;
+  end;
+  if SingleArea(AState) = '' then
+  begin
+    ALines.Add('');
+    ALines.Add(Txt(TCoverageMeasureText.WithoutFloors));
+  end;
+  ALines.Add('');
+  ALines.Add(TCoverageMeasure.Coverage(ARoot, SingleArea(AState), False));
+end;
+
 function StateMarkdown(const AState: TMeasureState; const ARoot: string): string;
 var
   mLines: TStringList;
@@ -429,11 +467,7 @@ begin
       mLines.Add('');
       mLines.Add(cTexts[TCoverageMeasureText.NextStatus].Fmt([AState.Folder]));
     end;
-    if AState.Kind = TMeasureStateKind.Done then
-    begin
-      mLines.Add('');
-      mLines.Add(TCoverageMeasure.Coverage(ARoot, SingleArea(AState), False));
-    end;
+    AddCoverage(mLines, AState, ARoot);
     Result := mLines.Text;
   finally
     mLines.Free;
@@ -459,12 +493,12 @@ begin
   Result := TPath.Combine(ARoot, cFolder);
 end;
 
-class function TCoverageMeasure.Supported: Boolean;
+class function TCoverageMeasure.Supported(const ARoot, ASearchPath: string): Boolean;
 begin
 {$IFDEF MSWINDOWS}
   Result := False;
 {$ELSE}
-  Result := FileSearch('valgrind', GetEnvironmentVariable('PATH')) <> '';
+  Result := TFile.Exists(TPath.Combine(ARoot, cScript)) and (FileSearch('valgrind', ASearchPath) <> '');
 {$ENDIF}
 end;
 
@@ -492,6 +526,7 @@ begin
   mQuery.Root := ARoot;
   mQuery.Folder := FolderOf(ARoot);
   mQuery.Area := AArea;
+  mQuery.WithoutFloors := AArea = '';
   mQuery.Json := AJson;
   try
     Result := TTestCoverageReport.Answer(mQuery, mHasReport);

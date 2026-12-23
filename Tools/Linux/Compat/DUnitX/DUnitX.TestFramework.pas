@@ -18,8 +18,9 @@ type
   private
     class var FIgnoreCaseDefault: Boolean;
   public
-    /// <summary>Wie in DUnitX: Vorgabe für Assert.AreEqual(string, string), dort True (ohne Groß-/Kleinschreibung).
-    /// Die Testprogramme von Atlas setzen False (#4046).</summary>
+    /// <summary>Wie in DUnitX: Vorgabe für die Vergleiche von Zeichenketten ohne Schalter AIgnoreCase (AreEqual,
+    /// AreNotEqual, Contains, DoesNotContain, StartsWith, EndsWith), dort True (ohne Groß-/Kleinschreibung). Die
+    /// Testprogramme von Atlas setzen False (#4046).</summary>
     class property IgnoreCaseDefault: Boolean read FIgnoreCaseDefault write FIgnoreCaseDefault;
     class procedure Fail(const AMessage: string = ''); static;
     class procedure Pass(const AMessage: string = ''); static;
@@ -110,7 +111,7 @@ class procedure Assert.AreEqual(AExpected, AActual: TObject; const AMessage: str
 begin if AExpected <> AActual then Fails('AreEqual Objekt', AMessage); end;
 class procedure Assert.AreEqual<T>(const AExpected, AActual: T; const AMessage: string);
 begin if not CompareMem(@AExpected, @AActual, SizeOf(T)) then Fails('AreEqual<T>', AMessage); end;
-class procedure Assert.AreNotEqual(const AExpected, AActual: string; const AMessage: string); begin if AExpected = AActual then Fails('AreNotEqual <' + AActual + '>', AMessage); end;
+class procedure Assert.AreNotEqual(const AExpected, AActual: string; const AMessage: string); begin AreNotEqual(AExpected, AActual, FIgnoreCaseDefault, AMessage); end;
 class procedure Assert.AreNotEqual(const AExpected, AActual: string; AIgnoreCase: Boolean; const AMessage: string);
 begin if (AIgnoreCase and SameText(AExpected, AActual)) or (AExpected = AActual) then Fails('AreNotEqual <' + AActual + '>', AMessage); end;
 class procedure Assert.AreNotEqual(AExpected, AActual: Int64; const AMessage: string); begin if AExpected = AActual then Fails('AreNotEqual ' + IntToStr(AActual), AMessage); end;
@@ -121,7 +122,7 @@ class procedure Assert.AreSame(AExpected, AActual: TObject; const AMessage: stri
 class procedure Assert.AreSame(const AExpected, AActual: IInterface; const AMessage: string); begin if AExpected <> AActual then Fails('AreSame', AMessage); end;
 class procedure Assert.AreNotSame(AExpected, AActual: TObject; const AMessage: string); begin if AExpected = AActual then Fails('AreNotSame', AMessage); end;
 class procedure Assert.AreNotSame(const AExpected, AActual: IInterface; const AMessage: string); begin if AExpected = AActual then Fails('AreNotSame', AMessage); end;
-class procedure Assert.Contains(const AText, ASub: string; const AMessage: string); begin Contains(AText, ASub, True, AMessage); end;
+class procedure Assert.Contains(const AText, ASub: string; const AMessage: string); begin Contains(AText, ASub, FIgnoreCaseDefault, AMessage); end;
 class procedure Assert.Contains(const AText, ASub: string; AIgnoreCase: Boolean; const AMessage: string);
 begin
   if AIgnoreCase then begin if Pos(LowerCase(ASub), LowerCase(AText)) = 0 then Fails('Contains <' + ASub + '> in <' + AText + '>', AMessage) end
@@ -134,18 +135,25 @@ begin
     if CompareMem(@AArray[I], @AValue, SizeOf(T)) then Exit;
   Fails('Contains<T>', AMessage);
 end;
-class procedure Assert.DoesNotContain(const AText, ASub: string; const AMessage: string); begin DoesNotContain(AText, ASub, True, AMessage); end;
+class procedure Assert.DoesNotContain(const AText, ASub: string; const AMessage: string); begin DoesNotContain(AText, ASub, FIgnoreCaseDefault, AMessage); end;
 class procedure Assert.DoesNotContain(const AText, ASub: string; AIgnoreCase: Boolean; const AMessage: string);
 begin
   if AIgnoreCase then begin if Pos(LowerCase(ASub), LowerCase(AText)) > 0 then Fails('DoesNotContain <' + ASub + '> in <' + AText + '>', AMessage) end
   else if Pos(ASub, AText) > 0 then Fails('DoesNotContain <' + ASub + '> in <' + AText + '>', AMessage);
 end;
-class procedure Assert.StartsWith(const APrefix, AText: string; const AMessage: string); begin StartsWith(APrefix, AText, True, AMessage); end;
+class procedure Assert.StartsWith(const APrefix, AText: string; const AMessage: string); begin StartsWith(APrefix, AText, FIgnoreCaseDefault, AMessage); end;
 class procedure Assert.StartsWith(const APrefix, AText: string; AIgnoreCase: Boolean; const AMessage: string);
-begin if not (AIgnoreCase and StartsText(APrefix, AText)) and not (not AIgnoreCase and StartsStr(APrefix, AText)) then Fails('StartsWith <' + APrefix + '> <' + AText + '>', AMessage); end;
-class procedure Assert.EndsWith(const ASuffix, AText: string; const AMessage: string); begin EndsWith(ASuffix, AText, True, AMessage); end;
+begin
+  // Wie DUnitX: Ein leerer Anfang ist ein Fehler im Test, die Prüfung bestünde sonst immer.
+  if APrefix = '' then Fails('StartsWith ohne Anfang', AMessage);
+  if not (AIgnoreCase and StartsText(APrefix, AText)) and not (not AIgnoreCase and StartsStr(APrefix, AText)) then Fails('StartsWith <' + APrefix + '> <' + AText + '>', AMessage);
+end;
+class procedure Assert.EndsWith(const ASuffix, AText: string; const AMessage: string); begin EndsWith(ASuffix, AText, FIgnoreCaseDefault, AMessage); end;
 class procedure Assert.EndsWith(const ASuffix, AText: string; AIgnoreCase: Boolean; const AMessage: string);
-begin if not (AIgnoreCase and EndsText(ASuffix, AText)) and not (not AIgnoreCase and EndsStr(ASuffix, AText)) then Fails('EndsWith <' + ASuffix + '> <' + AText + '>', AMessage); end;
+begin
+  if ASuffix = '' then Fails('EndsWith ohne Ende', AMessage);
+  if not (AIgnoreCase and EndsText(ASuffix, AText)) and not (not AIgnoreCase and EndsStr(ASuffix, AText)) then Fails('EndsWith <' + ASuffix + '> <' + AText + '>', AMessage);
+end;
 class procedure Assert.IsNotEmpty(const AText: string; const AMessage: string); begin if AText = '' then Fails('IsNotEmpty', AMessage); end;
 class procedure Assert.IsEmpty(const AText: string; const AMessage: string); begin if AText <> '' then Fails('IsEmpty <' + AText + '>', AMessage); end;
 class procedure Assert.WillRaise(const AMethod: TTestLocalMethod; AClass: ExceptClass; const AMessage: string);

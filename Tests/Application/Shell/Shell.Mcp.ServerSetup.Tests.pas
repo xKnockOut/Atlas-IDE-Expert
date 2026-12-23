@@ -21,6 +21,10 @@ type
     /// </summary>
     [Test]
     procedure ConfiguredServerHonoursDisabledTools;
+    /// <summary>measure_test_coverage braucht Tools/Linux/Measure-Coverage.sh im Arbeitsordner: In einem Projekt ohne
+    /// das Skript bietet der Server es nicht an.</summary>
+    [Test]
+    procedure MeasureCoverageNeedsItsScript;
     /// <summary>--restricted lässt lesende Werkzeuge zu und lehnt schreibende ab.</summary>
     [Test]
     procedure RestrictedServerRefusesWritingTools;
@@ -79,6 +83,20 @@ begin
     mProject.Start(False, '{"mcp": {"disabledTools": ["get_todos"]}}');
     Assert.Contains(mProject.Error('get_todos', '{}'), 'get_todos');
     Assert.Contains(mProject.Text('find_symbol', '{"name":"TWahl"}'), 'Wahl.pas');
+  finally
+    mProject.Free;
+  end;
+end;
+
+procedure TMcpServerSetupTests.MeasureCoverageNeedsItsScript;
+var
+  mProject: TTestMcpProject;
+begin
+  mProject := TTestMcpProject.Create;
+  try
+    mProject.Start;
+    Assert.IsFalse(mProject.Server.ToolAvailable('measure_test_coverage'));
+    Assert.IsTrue(mProject.Server.ToolAvailable('get_test_coverage'), 'liest auch einen kopierten Bericht');
   finally
     mProject.Free;
   end;

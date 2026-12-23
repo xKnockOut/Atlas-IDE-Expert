@@ -23,7 +23,8 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere,
+  Atlas.IDE.Debugger.Debug.ConditionLogic;
 
 type
   TAtlasWhyHereState = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereState;
@@ -47,6 +48,8 @@ type
   private
     FFileName: string;
     FBlocks: TAtlasWhyHereBlocks;
+    /// <summary>Je Block der Baum der Bedingung für TAtlasConditionLogic, mit den ausgewerteten Teilen.</summary>
+    FNodes: TArray<TAtlasConditionNodes>;
     /// <summary>Wertet Atlas den Teil APart über den Debugger aus (Werte und Vergleiche, nicht and/or/xor)?</summary>
     function Evaluable(ABlock, APart: Integer): Boolean;
     /// <summary>Teil APart mit Wert als Text; nicht gebrauchte Teile erhalten den Hinweis „nicht gebraucht“.</summary>
@@ -55,12 +58,6 @@ type
     function RenderValue(ABlock, APart: Integer; const ATexts: TAtlasWhyHereTexts): string;
     /// <summary>Text für den Wahrheitswert ATruth (wahr, falsch, unbekannt).</summary>
     class function TruthText(ATruth: TAtlasWhyHereTruth; const ATexts: TAtlasWhyHereTexts): string; static;
-    /// <summary>Wahrheitswert einer Verknüpfung: and entscheidet ein False, or ein True, xor braucht alle
-    /// Teile.</summary>
-    function LogicalTruth(ABlock, APart: Integer): TAtlasWhyHereTruth;
-    /// <summary>Hat in der and/or-Verknüpfung AParent ein Geschwister vor AChild das Ergebnis schon entschieden?
-    /// </summary>
-    function ShortCircuited(ABlock, AParent, AChild: Integer): Boolean;
     /// <summary>with-Block als Text aus seinen Teilen.</summary>
     class function WithText(const ABlock: TAtlasWhyHereBlock): string; static;
     /// <summary>Text eines case-Blocks: Selektor mit Wert und gewählter Zweig.</summary>
@@ -178,85 +175,6 @@ begin
   end;
 end;
 
-function TAtlasWhyHere.LogicalTruth(ABlock, APart: Integer): TAtlasWhyHereTruth;
-var
-  mKind: string;
-  mChild: Integer;
-  mTruth: TAtlasWhyHereTruth;
-  mDecides, mKeeps: TAtlasWhyHereTruth;
-  mAllKnown, mParity: Boolean;
-begin
-  mKind := FBlocks[ABlock].Parts[APart].Kind;
-  // and: ein False entscheidet; or: ein True. xor: alle müssen bekannt sein.
-  mDecides := TAtlasWhyHereTruth.IsTrue;
-  mKeeps := TAtlasWhyHereTruth.IsFalse;
-  if mKind = 'and' then
-  begin
-    mDecides := TAtlasWhyHereTruth.IsFalse;
-    mKeeps := TAtlasWhyHereTruth.IsTrue;
-  end;
-  mAllKnown := True;
-  mParity := False;
-  for mChild in ChildrenOf(ABlock, APart) do
-  begin
-    mTruth := Truth(ABlock, mChild);
-    if (mKind <> 'xor') and (mTruth = mDecides) then
-    begin
-      Exit(mDecides);
-    end;
-    if mTruth = TAtlasWhyHereTruth.Unknown then
-    begin
-      mAllKnown := False;
-    end;
-    mParity := mParity xor (mTruth = TAtlasWhyHereTruth.IsTrue);
-  end;
-  Result := TAtlasWhyHereTruth.Unknown;
-  if not mAllKnown then
-  begin
-    Exit;
-  end;
-  Result := mKeeps;
-  if mKind = 'xor' then
-  begin
-    Result := TAtlasWhyHereTruth.IsFalse;
-    if mParity then
-    begin
-      Result := TAtlasWhyHereTruth.IsTrue;
-    end;
-  end;
-end;
-
-function TAtlasWhyHere.ShortCircuited(ABlock, AParent, AChild: Integer): Boolean;
-var
-  mSibling: Integer;
-  mDecides: TAtlasWhyHereTruth;
-  mKind: string;
-begin
-  Result := False;
-  mKind := FBlocks[ABlock].Parts[AParent].Kind;
-  // and entscheidet ein False, or ein True; andere Verknüpfungen werten alles aus.
-  if mKind = 'and' then
-  begin
-    mDecides := TAtlasWhyHereTruth.IsFalse;
-  end
-  else if mKind = 'or' then
-  begin
-    mDecides := TAtlasWhyHereTruth.IsTrue;
-  end
-  else
-  begin
-    Exit;
-  end;
-  for mSibling in ChildrenOf(ABlock, AParent) do
-  begin
-    if (mSibling >= AChild) or Result then
-    begin
-      Break;
-    end;
-    Result := Truth(ABlock, mSibling) = mDecides;
-  end;
-end;
-
 class function TAtlasWhyHere.WithText(const ABlock: TAtlasWhyHereBlock): string;
 var
   mParts: TArray<string>;
@@ -361,17 +279,8 @@ begin
 end;
 
 function TAtlasWhyHere.ChildrenOf(ABlock, APart: Integer): TArray<Integer>;
-var
-  mIndex: Integer;
 begin
-  Result := nil;
-  for mIndex := APart + 1 to High(FBlocks[ABlock].Parts) do
-  begin
-    if FBlocks[ABlock].Parts[mIndex].Parent = APart then
-    begin
-      Result := Result + [mIndex];
-    end;
-  end;
+  Result := TAtlasConditionLogic.ChildrenOf(FNodes[ABlock], APart);
 end;
 
 class function TAtlasWhyHere.Arguments(const AUri: string; ALine, ADepth: Integer): string;
@@ -443,10 +352,16 @@ var
 begin
   FFileName := AFileName;
   FBlocks := Copy(ABlocks);
+  FNodes := nil;
+  SetLength(FNodes, Length(FBlocks));
   for mBlock := 0 to High(FBlocks) do
   begin
+    SetLength(FNodes[mBlock], Length(FBlocks[mBlock].Parts));
     for mPart := 0 to High(FBlocks[mBlock].Parts) do
     begin
+      FNodes[mBlock][mPart].Kind := FBlocks[mBlock].Parts[mPart].Kind;
+      FNodes[mBlock][mPart].Parent := FBlocks[mBlock].Parts[mPart].Parent;
+      FNodes[mBlock][mPart].Known := TAtlasWhyHereTruth.Unknown;
       FBlocks[mBlock].Parts[mPart].State := TAtlasWhyHereState.Pending;
       FBlocks[mBlock].Parts[mPart].Value := '';
       // with ist nur ein Hinweis; bei for … in zählt nur die Schleifenvariable, nicht die Sammlung.
@@ -460,23 +375,11 @@ begin
   end;
 end;
 
-function TruthOfText(const AValue: string): TAtlasWhyHereTruth;
-begin
-  Result := TAtlasWhyHereTruth.Unknown;
-  if SameText(Trim(AValue), 'True') then
-  begin
-    Result := TAtlasWhyHereTruth.IsTrue;
-  end
-  else if SameText(Trim(AValue), 'False') then
-  begin
-    Result := TAtlasWhyHereTruth.IsFalse;
-  end;
-end;
-
 procedure TAtlasWhyHere.Clear;
 begin
   FFileName := '';
   FBlocks := nil;
+  FNodes := nil;
 end;
 
 function TAtlasWhyHere.Active: Boolean;
@@ -513,15 +416,6 @@ begin
   Result := False;
 end;
 
-function Shorten(const AText: string; AMax: Integer): string;
-begin
-  Result := Trim(AText);
-  if Length(Result) > AMax then
-  begin
-    Result := Copy(Result, 1, AMax - 1) + '…';
-  end;
-end;
-
 function TAtlasWhyHere.RenderValue(ABlock, APart: Integer; const ATexts: TAtlasWhyHereTexts): string;
 var
   mItem: TAtlasWhyHerePart;
@@ -529,7 +423,7 @@ begin
   mItem := FBlocks[ABlock].Parts[APart];
   case mItem.State of
     TAtlasWhyHereState.Value:
-      Result := Shorten(mItem.Value, cMaxValueLength);
+      Result := TAtlasConditionLogic.Shorten(mItem.Value, cMaxValueLength);
     TAtlasWhyHereState.Failed:
       Result := ATexts.Failed;
     TAtlasWhyHereState.Skipped:
@@ -554,11 +448,13 @@ begin
   begin
     FBlocks[ARef.Block].Parts[ARef.Part].State := TAtlasWhyHereState.Value;
     FBlocks[ARef.Block].Parts[ARef.Part].Value := AValue;
+    FNodes[ARef.Block][ARef.Part].Known := TAtlasConditionLogic.TruthOfText(AValue);
   end
   else
   begin
     FBlocks[ARef.Block].Parts[ARef.Part].State := TAtlasWhyHereState.Failed;
     FBlocks[ARef.Block].Parts[ARef.Part].Value := '';
+    FNodes[ARef.Block][ARef.Part].Known := TAtlasWhyHereTruth.Unknown;
   end;
 end;
 
@@ -607,50 +503,13 @@ begin
 end;
 
 function TAtlasWhyHere.Needed(ABlock, APart: Integer): Boolean;
-var
-  mChild, mParent: Integer;
 begin
-  Result := True;
-  mChild := APart;
-  mParent := FBlocks[ABlock].Parts[APart].Parent;
-  while Result and (mParent >= 0) do
-  begin
-    Result := not ShortCircuited(ABlock, mParent, mChild);
-    mChild := mParent;
-    mParent := FBlocks[ABlock].Parts[mParent].Parent;
-  end;
+  Result := TAtlasConditionLogic.Needed(FNodes[ABlock], APart);
 end;
 
 function TAtlasWhyHere.Truth(ABlock, APart: Integer): TAtlasWhyHereTruth;
-var
-  mItem: TAtlasWhyHerePart;
-  mChildren: TArray<Integer>;
 begin
-  mItem := FBlocks[ABlock].Parts[APart];
-  if (mItem.Kind = 'and') or (mItem.Kind = 'or') or (mItem.Kind = 'xor') then
-  begin
-    Exit(LogicalTruth(ABlock, APart));
-  end;
-  if mItem.Kind = 'not' then
-  begin
-    Result := TAtlasWhyHereTruth.Unknown;
-    mChildren := ChildrenOf(ABlock, APart);
-    if Length(mChildren) = 1 then
-    begin
-      case Truth(ABlock, mChildren[0]) of
-        TAtlasWhyHereTruth.IsTrue:
-          Result := TAtlasWhyHereTruth.IsFalse;
-        TAtlasWhyHereTruth.IsFalse:
-          Result := TAtlasWhyHereTruth.IsTrue;
-      end;
-    end;
-    Exit;
-  end;
-  Result := TAtlasWhyHereTruth.Unknown;
-  if mItem.State = TAtlasWhyHereState.Value then
-  begin
-    Result := TruthOfText(mItem.Value);
-  end;
+  Result := TAtlasConditionLogic.Truth(FNodes[ABlock], APart);
 end;
 
 function TAtlasWhyHere.LineText(const AFileName: string; ALine: Integer; const ATexts: TAtlasWhyHereTexts): string;

@@ -22,6 +22,7 @@ type
     function ProviderName: string;
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
     procedure Cancel(ATicket: Integer);
+    function Shareable(const AFileName: string): Boolean;
   public
     /// <summary>Beantwortet die letzte Anfrage.</summary>
     procedure Answer(AStatus: TAtlasAiTextStatus; const AText, AError: string);
@@ -104,6 +105,11 @@ procedure TFakeAiText.Cancel(ATicket: Integer);
 begin
   FCancelled := ATicket;
   FDone := nil;
+end;
+
+function TFakeAiText.Shareable(const AFileName: string): Boolean;
+begin
+  Result := True;
 end;
 
 procedure TFakeAiText.Answer(AStatus: TAtlasAiTextStatus; const AText, AError: string);

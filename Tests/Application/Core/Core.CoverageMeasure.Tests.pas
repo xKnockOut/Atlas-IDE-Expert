@@ -2,8 +2,9 @@
 
 // Tests der Teilmessung der Testabdeckung (#4052, measure_test_coverage und --measure-coverage) mit einem
 // nachgestellten Measure-Coverage.sh: Aufruf im Hintergrund mit Bereich, Testliste und Zeitgrenze, kein zweiter Start
-// während eines Laufs, Stand eines laufenden und eines beendeten Laufs (mit der Abdeckung des Bereichs), belegte
-// Sperre, Aufruffehler und der Lauf im Vordergrund der Kommandozeile.
+// während eines Laufs, Stand eines laufenden und eines beendeten Laufs (mit der Abdeckung des Bereichs), abgebrochener
+// Lauf mit dem Bericht eines früheren, Testliste ohne Vergleich mit den Untergrenzen, belegte Sperre, Aufruffehler,
+// Verfügbarkeit nur mit dem Skript im Arbeitsordner und der Lauf im Vordergrund der Kommandozeile.
 
 interface
 
@@ -31,6 +32,10 @@ type
     function Request: TCoverageMeasureRequest;
     /// <summary>Antwort als JSON; Assert, dass sie ohne Fehler kam.</summary>
     function RunJson(const ARequest: TCoverageMeasureRequest): TJSONObject;
+    /// <summary>Beendeter Lauf mit Exit-Code AExit und Anfrage AInfo; im Ordner liegt ein Bericht.</summary>
+    procedure PutFinished(AExit: Integer; const AInfo: string);
+    /// <summary>Stand des letzten Laufs als Markdown.</summary>
+    function StatusText: string;
   public
     [Setup]
     procedure Setup;
@@ -50,6 +55,23 @@ type
     /// <summary>Beendeter Lauf mit status: Exit-Code und die Abdeckung des Bereichs wie get_test_coverage.</summary>
     [Test]
     procedure ReportsFinishedRunWithCoverage;
+    /// <summary>Endet ein Lauf ohne eigenen Bericht (Zeitgrenze, Übersetzungsfehler, Absturz), nennt die Antwort keine
+    /// Abdeckung: Der Bericht im Ordner stammt von einem früheren Lauf. Unter der Untergrenze (4) steht sie da.
+    /// </summary>
+    [Test]
+    [TestCase('Zeitgrenze', '6,False')]
+    [TestCase('Übersetzen gescheitert', '3,False')]
+    [TestCase('Absturz', '217,False')]
+    [TestCase('unter der Untergrenze', '4,True')]
+    procedure CoverageOnlyFromCompletedRun(AExit: Integer; AExpected: Boolean);
+    /// <summary>Lauf über eine Testliste: Abdeckung ohne Untergrenze und Abstand, denn kein Bereich ist vollständig
+    /// gemessen; der Hinweis sagt das. Ein Lauf über einen Bereich nennt beide.</summary>
+    [Test]
+    procedure TestListIsNotComparedWithFloors;
+    /// <summary>Verfügbar nur mit Measure-Coverage.sh im Arbeitsordner und valgrind im Suchpfad, nie unter Windows.
+    /// </summary>
+    [Test]
+    procedure SupportedNeedsScriptAndValgrind;
     /// <summary>status ohne Lauf: none; der Prozess ist weg, ohne measure.exit: aborted.</summary>
     [Test]
     procedure ReportsNoneAndAborted;
@@ -119,6 +141,9 @@ end;
 procedure TCoverageMeasureTests.TearDown;
 begin
   TTestTempFolder.Remove(FRoot);
+  // DUnitX behält die Instanz bis zum Programmende: Der Leckmonitor zählte die Felder sonst zum Test.
+  FCalls := nil;
+  FOutput := nil;
 end;
 
 function TCoverageMeasureTests.Folder: string;
@@ -259,6 +284,92 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TCoverageMeasureTests.PutFinished(AExit: Integer; const AInfo: string);
+begin
+  Put('measure.pid', '4711'#10);
+  Put('measure.info', AInfo);
+  Put('measure.exit', IntToStr(AExit) + #10);
+  Put('coverage-lines.json', cLines);
+  FRunning := False;
+end;
+
+function TCoverageMeasureTests.StatusText: string;
+var
+  mRequest: TCoverageMeasureRequest;
+  mFailed: Boolean;
+begin
+  mRequest := Request;
+  mRequest.StatusOnly := True;
+  mRequest.Json := False;
+  Result := TCoverageMeasure.Run(mRequest, Host, mFailed);
+  Assert.IsFalse(mFailed, Result);
+end;
+
+procedure TCoverageMeasureTests.CoverageOnlyFromCompletedRun(AExit: Integer; AExpected: Boolean);
+var
+  mRequest: TCoverageMeasureRequest;
+  mJson: TJSONObject;
+begin
+  PutFinished(AExit, 'area=Atlas.Foo'#10'tests=3'#10);
+  mRequest := Request;
+  mRequest.StatusOnly := True;
+  mJson := RunJson(mRequest);
+  try
+    Assert.AreEqual(AExit, mJson.GetValue<Integer>('exitCode'));
+    Assert.AreEqual(AExpected, mJson.FindValue('coverage') <> nil, mJson.ToJSON);
+  finally
+    mJson.Free;
+  end;
+  Assert.AreEqual(AExpected, Pos('33.3 %', StatusText) > 0, StatusText);
+end;
+
+procedure TCoverageMeasureTests.TestListIsNotComparedWithFloors;
+const
+  cHint = 'Nur die genannten Testunits';
+var
+  mRequest: TCoverageMeasureRequest;
+  mJson: TJSONObject;
+  mAreas: TJSONArray;
+begin
+  TDirectory.CreateDirectory(TPath.Combine(FRoot, 'Tools' + PathDelim + 'Linux'));
+  TFile.WriteAllText(TPath.Combine(FRoot, 'Tools' + PathDelim + 'Linux' + PathDelim + 'CoverageBaseline.json'),
+    '{"tolerance": 0.3, "total": 90.0, "areas": {"Atlas.Foo": 80.0}}');
+  PutFinished(0, 'list=/repo/request.txt'#10'tests=2'#10);
+  Assert.Contains(StatusText, '| Atlas.Foo | 33.3 % | – | – | 1 |');
+  Assert.Contains(StatusText, cHint);
+  mRequest := Request;
+  mRequest.StatusOnly := True;
+  mJson := RunJson(mRequest);
+  try
+    mAreas := mJson.GetValue<TJSONObject>('coverage').GetValue<TJSONArray>('areas');
+    Assert.IsNull(TJSONObject(mAreas.Items[0]).FindValue('floor'), mJson.ToJSON);
+    Assert.IsNull(TJSONObject(mAreas.Items[0]).FindValue('gap'), mJson.ToJSON);
+  finally
+    mJson.Free;
+  end;
+  PutFinished(4, 'area=Atlas.Foo'#10'tests=2'#10);
+  Assert.Contains(StatusText, '80.0 %');
+  Assert.DoesNotContain(StatusText, cHint);
+end;
+
+procedure TCoverageMeasureTests.SupportedNeedsScriptAndValgrind;
+var
+  mBin: string;
+begin
+  mBin := TPath.Combine(FRoot, 'bin');
+  TDirectory.CreateDirectory(mBin);
+  TFile.WriteAllText(TPath.Combine(mBin, 'valgrind'), '');
+  Assert.IsFalse(TCoverageMeasure.Supported(FRoot, mBin), 'ohne das Skript im Arbeitsordner');
+  TDirectory.CreateDirectory(TPath.Combine(FRoot, 'Tools' + PathDelim + 'Linux'));
+  TFile.WriteAllText(TPath.Combine(FRoot, TCoverageMeasure.cScript), '');
+  Assert.IsFalse(TCoverageMeasure.Supported(FRoot, TPath.Combine(FRoot, 'leer')), 'ohne valgrind');
+{$IFDEF MSWINDOWS}
+  Assert.IsFalse(TCoverageMeasure.Supported(FRoot, mBin), 'nie unter Windows');
+{$ELSE}
+  Assert.IsTrue(TCoverageMeasure.Supported(FRoot, mBin));
+{$ENDIF}
 end;
 
 procedure TCoverageMeasureTests.ReportsNoneAndAborted;

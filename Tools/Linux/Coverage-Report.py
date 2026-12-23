@@ -8,7 +8,8 @@ Zeilen mit Code liefert `objdump -w --dwarf=decodedline` des ungestrippten Progr
 Befehlsadressen von Callgrind
 (`--dump-instr=yes --compress-pos=no`), über die DWARF-Zeilentabelle selbst zugeordnet. Convert-ForFpc.py legt alle Quellen
 flach in einen Ordner; über den Dateinamen (klein) werden sie den Originalen im Repo zugeordnet. Testcode
-(Tests/) und RTL-Kopien (Tools/Linux/Compat/) zählen nicht.
+(Tests/), RTL-Kopien und Ersatz für Windows-Units (Tools/Linux/Compat/) zählen nicht, auch nicht für die Unit gleichen
+Namens im Repo.
 
 Schreibt coverage-areas.md, coverage-units.tsv, coverage-lines.json und summary.md (Job-Zusammenfassung).
 
@@ -106,8 +107,14 @@ def area_of(relpath):
     return 'Sonstige'
 
 
+def replaced_files(repo):
+    """{Dateiname klein} unter Tools/Linux/Compat: Im Linux-Bau steht dieser Ersatz, nicht die Unit des Repos."""
+    return {f.lower() for _, _, files in os.walk(os.path.join(repo, 'Tools', 'Linux', 'Compat')) for f in files}
+
+
 def index_sources(repo):
     """{Dateiname klein: Pfad relativ zum Repo} der gezählten Quellen; erste Fundstelle gewinnt."""
+    replaced = replaced_files(repo)
     found = {}
     for d, dirs, files in os.walk(repo):
         dirs.sort()
@@ -115,7 +122,7 @@ def index_sources(repo):
         if rel.startswith(SKIP_ROOT_DIRS) or '/Tests/' in rel or '/Referenzprojekt/' in rel:
             continue
         for f in sorted(files):
-            if f.lower().endswith(SOURCE_EXT):
+            if f.lower().endswith(SOURCE_EXT) and f.lower() not in replaced:
                 found.setdefault(f.lower(), (rel + f).lstrip('/'))
     return found
 

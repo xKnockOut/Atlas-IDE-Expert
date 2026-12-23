@@ -122,15 +122,23 @@ type
       /// <summary>Ohne Wirkung.</summary>
       procedure ProcessMemoryChanged;
     end;
+    /// <summary>Womit das Programm gestartet wurde; '' = unbekannt.</summary>
+    TLaunch = record
+      /// <summary>Projekt (.dproj).</summary>
+      Project: string;
+      /// <summary>Konfiguration, etwa Debug.</summary>
+      Configuration: string;
+      /// <summary>Plattform, etwa Win64.</summary>
+      Target: string;
+      /// <summary>Werte zu cLaunchOptionNames.</summary>
+      Values: array[0..3] of string;
+    end;
   private class var
     FNotifierIndex: Integer;
     FTarget: IAtlasDebugTarget;
     FNewEvaluator: TAtlasDebugEvaluatorFactory;
     FPhases: IAtlasDebugPhases;
-    FProject: string;
-    FConfiguration: string;
-    FPlatform: string;
-    FLaunchValues: array[0..3] of string;
+    FLaunch: TLaunch;
     // Meldet einen Halt nach dem Notifier. Ein Zeitgeber statt ForceQueue: Er feuert auch in der Nachrichtenschleife
     // des Exception-Dialogs der IDE, die Warteschlange erst nach dessen Schließen (#783: Dialog erkennen).
     FStopTimer: TTimer;
@@ -195,6 +203,9 @@ type
     class procedure BeginInternal; static;
     /// <summary>Ende einer Auswertung durch Atlas selbst.</summary>
     class procedure EndInternal; static;
+    /// <summary>Nach EndInternal: Der Aufruf der Auswertung hielt selbst an (Exception, Haltepunkt) und kommt nicht
+    /// zurück; diesen Halt melden.</summary>
+    class procedure CatchUpStop; static;
     /// <summary>Bis zu AMax Rahmen des Aufrufstapels von AThread (oberster zuerst).</summary>
     class function ReadStack(const AThread: IOTAThread; AMax: Integer;
       out AFrames: TAtlasDebugFrames): TAtlasDebugStackRead; static;
@@ -356,28 +367,28 @@ begin
   // Merkwerte verhindern den Start nie; ablehnen kann nur eine Prüfung (AllowLaunch).
   Result := True;
   try
-    TAtlasIdeDebugSession.FProject := '';
-    TAtlasIdeDebugSession.FConfiguration := '';
-    TAtlasIdeDebugSession.FPlatform := '';
-    for mIndex := Low(TAtlasIdeDebugSession.FLaunchValues) to High(TAtlasIdeDebugSession.FLaunchValues) do
+    TAtlasIdeDebugSession.FLaunch.Project := '';
+    TAtlasIdeDebugSession.FLaunch.Configuration := '';
+    TAtlasIdeDebugSession.FLaunch.Target := '';
+    for mIndex := Low(TAtlasIdeDebugSession.FLaunch.Values) to High(TAtlasIdeDebugSession.FLaunch.Values) do
     begin
-      TAtlasIdeDebugSession.FLaunchValues[mIndex] := '';
+      TAtlasIdeDebugSession.FLaunch.Values[mIndex] := '';
     end;
     if Project = nil then
     begin
       Exit;
     end;
-    TAtlasIdeDebugSession.FProject := Project.FileName;
-    TAtlasIdeDebugSession.FPlatform := Project.CurrentPlatform;
+    TAtlasIdeDebugSession.FLaunch.Project := Project.FileName;
+    TAtlasIdeDebugSession.FLaunch.Target := Project.CurrentPlatform;
     if Supports(Project.ProjectOptions, IOTAProjectOptionsConfigurations, mOptions) and
       (mOptions.ActiveConfiguration <> nil) then
     begin
-      TAtlasIdeDebugSession.FConfiguration := mOptions.ActiveConfiguration.Name;
+      TAtlasIdeDebugSession.FLaunch.Configuration := mOptions.ActiveConfiguration.Name;
     end;
     for mIndex := Low(TAtlasIdeDebugSession.cLaunchOptionNames) to High(TAtlasIdeDebugSession.cLaunchOptionNames) do
     begin
-      TAtlasIdeDebugSession.FLaunchValues[mIndex] := Trim(TAtlasDebugHostSlot.Get.ConfigurationValue(Project,
-        TAtlasIdeDebugSession.FConfiguration, TAtlasIdeDebugSession.FPlatform,
+      TAtlasIdeDebugSession.FLaunch.Values[mIndex] := Trim(TAtlasDebugHostSlot.Get.ConfigurationValue(Project,
+        TAtlasIdeDebugSession.FLaunch.Configuration, TAtlasIdeDebugSession.FLaunch.Target,
         TAtlasIdeDebugSession.cLaunchOptionNames[mIndex]));
     end;
   except
@@ -591,17 +602,17 @@ end;
 
 class function TAtlasIdeDebugSession.LaunchProject: string;
 begin
-  Result := FProject;
+  Result := FLaunch.Project;
 end;
 
 class function TAtlasIdeDebugSession.LaunchConfiguration: string;
 begin
-  Result := FConfiguration;
+  Result := FLaunch.Configuration;
 end;
 
 class function TAtlasIdeDebugSession.LaunchPlatform: string;
 begin
-  Result := FPlatform;
+  Result := FLaunch.Target;
 end;
 
 class function TAtlasIdeDebugSession.LaunchValue(const AName: string): string;
@@ -613,7 +624,7 @@ begin
   begin
     if SameText(cLaunchOptionNames[mIndex], AName) then
     begin
-      Exit(FLaunchValues[mIndex]);
+      Exit(FLaunch.Values[mIndex]);
     end;
   end;
 end;
@@ -626,6 +637,11 @@ end;
 class procedure TAtlasIdeDebugSession.EndInternal;
 begin
   Phases.EndInternal;
+end;
+
+class procedure TAtlasIdeDebugSession.CatchUpStop;
+begin
+  Phases.CatchUpStop;
 end;
 
 /// <summary>Höchstens AMax Rahmen von AThread (Zugriff schon begonnen); None, wenn der Halt unterwegs endet

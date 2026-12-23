@@ -118,7 +118,8 @@ def settings_changed(repository, base, cases):
 
 def reason_since(repository, base):
     """Grund für den Selbsttest seit base; leer ohne betroffene Änderung."""
-    for path in repository.text('diff', '--name-only', base, 'HEAD').splitlines():
+    # Ohne Umbenennungen: Sonst fehlte der alte Pfad eines Vertrags, der aus Foundation in einen anderen Ordner wandert.
+    for path in repository.text('diff', '--name-only', '--no-renames', base, 'HEAD').splitlines():
         if AFFECTING.match(path):
             return '%s geändert' % path
     cases = repository.read(SELFTEST)

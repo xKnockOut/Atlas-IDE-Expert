@@ -18,6 +18,9 @@ type
     procedure PathSuggestions;
     [Test]
     procedure OpenTimes;
+    /// <summary>Dieselbe Liste mit dem Reiter „Diese Woche“ (#2441), der schon beim Zeigen gefüllt wird.</summary>
+    [Test]
+    procedure OpenTimesWithWeek;
     [Test]
     procedure IssueImage;
   end;
@@ -32,6 +35,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.Tests.DialogSmoke,
   Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
   Atlas.IDE.Tracker.Issues.Contract.Paths;
 
 { TAtlasTrackerDialogSmokeTests }
@@ -60,10 +64,33 @@ begin
   mItem := Default(TAtlasTimeOpen);
   mItem.Issue := TAtlasTimeIssue.Create('github', 'https://github.com/a/b', '', '#12');
   mItem.Seconds := 1800;
-  mDialog := TAtlasTrackerTimeListDialog.CreateDialog(nil, TArray<TAtlasTimeOpen>.Create(mItem));
+  mDialog := TAtlasTrackerTimeListDialog.CreateDialog(nil, TArray<TAtlasTimeOpen>.Create(mItem), nil);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Zeiten nach DoShow');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerDialogSmokeTests.OpenTimesWithWeek;
+var
+  mWeek: TAtlasTimeWeek;
+  mDialog: TAtlasTrackerTimeListDialog;
+begin
+  mWeek := Default(TAtlasTimeWeek);
+  SetLength(mWeek.Rows, 1);
+  mWeek.Rows[0].Key := 'ATL-9';
+  mDialog := TAtlasTrackerTimeListDialog.CreateDialog(nil, nil,
+    procedure(const AView: IAtlasTimeWeekView)
+    begin
+      AView.ShowWeek(mWeek);
+    end);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(1, Integer(mDialog.Pages.ActivePageIndex), 'ohne offene Zeit steht die Woche vorn');
+    Assert.AreEqual(2, Integer(mDialog.WeekPanel.List.Items.Count), 'Zeile und Summe nach DoShow');
+    Assert.IsFalse(mDialog.BookButton.Enabled);
   finally
     mDialog.Free;
   end;

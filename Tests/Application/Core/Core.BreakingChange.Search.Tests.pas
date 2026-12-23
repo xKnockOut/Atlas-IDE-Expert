@@ -9,6 +9,7 @@ unit Core.BreakingChange.Search.Tests;
 interface
 
 uses
+  System.SysUtils,
   DUnitX.TestFramework,
   Core.BreakingChange.Search;
 
@@ -70,7 +71,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Tests.RecordText;
 
 /// <summary>Kommt AValue in AValues vor?</summary>

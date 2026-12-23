@@ -1048,6 +1048,10 @@ begin
     Result := Result + cPartSeparator + TAtlasSprintStrings.Fmt(TAtlasSprintTextId.WelcomeSprintDayHintPrevious,
       [NumberText(ATile.Sprint.Previous[ADay])]);
   end;
+  if ATile.Sprint.FromReport then
+  begin
+    Result := Result + cPartSeparator + TAtlasSprintStrings.Text(TAtlasSprintTextId.WelcomeSprintDayHintReport);
+  end;
 end;
 
 end.
