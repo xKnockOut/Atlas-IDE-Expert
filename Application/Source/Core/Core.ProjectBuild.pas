@@ -320,14 +320,15 @@ begin
   mOpened := TTextFiles.OpenExclusive(mFile, True, ALock, mError);
   if mOpened = TTextExclusiveOpen.Locked then
   begin
-    AHost.Logger.Info(Format('Wartet auf einen anderen Bau mit dem Kommandozeilen-Compiler (%s ist gesperrt)',
+    AHost.Logger.Info(Format(
+      'Wartet auf einen anderen Bau mit dem Kommandozeilen-Compiler (%s ist gesperrt)', // german-ok: Diagnoseprotokoll
       [TLogMarks.Path(mFile)]));
     mOpened := PollLock(mFile, ACancelled, ALock, mError);
     Result := mOpened <> TTextExclusiveOpen.Locked;
   end;
   if mOpened = TTextExclusiveOpen.Failed then
   begin
-    AHost.Logger.Warning(Format('Baut ohne Sperre, %s lässt sich nicht öffnen: %s',
+    AHost.Logger.Warning(Format('Baut ohne Sperre, %s lässt sich nicht öffnen: %s', // german-ok: Diagnoseprotokoll
       [TLogMarks.Path(mFile), TLogMarks.Text(mError)]));
   end;
 end;
