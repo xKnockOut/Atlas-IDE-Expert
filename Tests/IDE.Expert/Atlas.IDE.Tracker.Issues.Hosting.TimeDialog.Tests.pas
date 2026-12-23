@@ -40,6 +40,19 @@ type
     procedure DiscardAndLater;
     [Test]
     procedure ListRowText;
+    /// <summary>Ohne Lader für die Woche gibt es keine Reiter; die Liste ist gefüllt.</summary>
+    [Test]
+    procedure ListWithoutWeekHasNoTabs;
+    /// <summary>Beide Reiter erscheinen erst beim Zeigen, vorn steht „Offen“, die Woche ist noch nicht geladen.
+    /// </summary>
+    [Test]
+    procedure ListShowsTabsOnShow;
+    /// <summary>„Diese Woche“ lädt beim ersten Wechsel; Buchen und Verwerfen sind dort gesperrt.</summary>
+    [Test]
+    procedure WeekTabLoadsAndLocksButtons;
+    /// <summary>Ohne offene Zeit steht gleich „Diese Woche“ vorn und lädt.</summary>
+    [Test]
+    procedure WeekComesFirstWithoutOpenTime;
     /// <summary>#2437: Ohne Recht ist „Buchen“ gesperrt (Schloss, Tooltip, Hinweiszeile, Klick, Enter); mit Recht
     /// geht alles wieder.</summary>
     [Test]
@@ -70,12 +83,15 @@ uses
   System.UITypes,
   System.DateUtils,
   Vcl.Controls,
+  Vcl.ComCtrls,
+  Atlas.Tests.DialogSmoke,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Localization.Strings,  Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog,
   Atlas.IDE.Tracker.Issues.Hosting.TimeList,
   Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.Vcl.Controls.ControlLocks;
 
@@ -95,6 +111,43 @@ type
     /// <summary>Dialog für 30 Minuten auf ATL-123 mit diesem Buchungsweg.</summary>
     function Open(AMode: TAtlasTimeBookMode): TAtlasTrackerTimeDialog;
   end;
+
+type
+  /// <summary>Zählt, wie oft der Reiter „Diese Woche“ lädt.</summary>
+  TWeekLoads = class
+  private
+    FCount: Integer;
+  public
+    /// <summary>Lader, der nur zählt; die Antwort bleibt aus.</summary>
+    function Loader: TAtlasTimeWeekOpen;
+    /// <summary>So oft wurde geladen.</summary>
+    property Count: Integer read FCount;
+  end;
+
+function TWeekLoads.Loader: TAtlasTimeWeekOpen;
+begin
+  Result :=
+    procedure(const AView: IAtlasTimeWeekView)
+    begin
+      Inc(FCount);
+    end;
+end;
+
+/// <summary>Eine offene Zeit: 85 Minuten auf ATL-123.</summary>
+function OneOpen: TArray<TAtlasTimeOpen>;
+begin
+  Result := nil;
+  SetLength(Result, 1);
+  Result[0].Issue := TAtlasTimeIssue.Create('youtrack', 'https://yt.beispiel.de', 'ATL', 'ATL-123');
+  Result[0].Seconds := 85 * 60;
+end;
+
+/// <summary>Wechsel auf den Reiter AIndex wie durch einen Klick.</summary>
+procedure ClickTab(APages: TPageControl; AIndex: Integer);
+begin
+  APages.ActivePageIndex := AIndex;
+  APages.OnChange(APages);
+end;
 
 function Day: TDateTime;
 begin
@@ -343,6 +396,97 @@ begin
   Assert.IsTrue(mText.Contains(DateToStr(Day - 1)) and mText.Contains(DateToStr(Day)), mText);
   mItem.FirstDay := mItem.LastDay;
   Assert.AreEqual('ATL-123 · 1 h 25 min · ' + DateToStr(Day), TAtlasTrackerTimeListDialog.RowText(mItem));
+end;
+
+procedure TAtlasTrackerTimeDialogTests.ListWithoutWeekHasNoTabs;
+var
+  mDialog: TAtlasTrackerTimeListDialog;
+begin
+  mDialog := TAtlasTrackerTimeListDialog.CreateDialog(nil, OneOpen, nil);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    Assert.IsTrue(mDialog.Pages = nil, 'keine Reiter');
+    Assert.IsTrue(mDialog.WeekPanel = nil, 'keine Woche');
+    Assert.IsTrue(mDialog.List.Parent = mDialog, 'die Liste steht im Dialog selbst');
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count));
+    Assert.IsTrue(mDialog.BookButton.Enabled);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.ListShowsTabsOnShow;
+var
+  mLoads: TWeekLoads;
+  mDialog: TAtlasTrackerTimeListDialog;
+begin
+  mDialog := nil;
+  mLoads := TWeekLoads.Create;
+  try
+    mDialog := TAtlasTrackerTimeListDialog.CreateDialog(nil, OneOpen, mLoads.Loader());
+    Assert.IsTrue(mDialog.Pages <> nil, 'mit Reitern');
+    Assert.AreEqual(2, Integer(mDialog.Pages.PageCount));
+    Assert.IsFalse(mDialog.Pages.Pages[0].TabVisible, 'vor dem Zeigen kein Reiter');
+    Assert.IsFalse(mDialog.Pages.Pages[1].TabVisible, 'vor dem Zeigen kein Reiter');
+    TAtlasDialogSmoke.Realize(mDialog);
+    Assert.IsTrue(mDialog.Pages.Pages[0].TabVisible and mDialog.Pages.Pages[1].TabVisible, 'beide sichtbar');
+    Assert.AreEqual('Offen', mDialog.Pages.Pages[0].Caption);
+    Assert.AreEqual('Diese Woche', mDialog.Pages.Pages[1].Caption);
+    Assert.AreEqual(0, Integer(mDialog.Pages.ActivePageIndex), 'vorn steht „Offen“');
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count));
+    Assert.IsTrue(mDialog.BookButton.Enabled and mDialog.DiscardButton.Enabled);
+    Assert.AreEqual(0, mLoads.Count, 'geladen wird erst auf dem Reiter');
+  finally
+    mDialog.Free;
+    mLoads.Free;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.WeekTabLoadsAndLocksButtons;
+var
+  mLoads: TWeekLoads;
+  mDialog: TAtlasTrackerTimeListDialog;
+begin
+  mDialog := nil;
+  mLoads := TWeekLoads.Create;
+  try
+    mDialog := TAtlasTrackerTimeListDialog.CreateDialog(nil, OneOpen, mLoads.Loader());
+    TAtlasDialogSmoke.Realize(mDialog);
+    ClickTab(mDialog.Pages, 1);
+    Assert.AreEqual(1, mLoads.Count);
+    Assert.AreEqual('Lade …', mDialog.WeekPanel.Summary.Caption);
+    Assert.IsFalse(mDialog.BookButton.Enabled, 'Buchen gesperrt');
+    Assert.IsFalse(mDialog.DiscardButton.Enabled, 'Verwerfen gesperrt');
+    mDialog.BookButton.Click;
+    Assert.AreEqual(Integer(mrNone), Integer(mDialog.ModalResult), 'die Eingabetaste bucht dort nichts');
+    ClickTab(mDialog.Pages, 0);
+    Assert.IsTrue(mDialog.BookButton.Enabled and mDialog.DiscardButton.Enabled, 'auf „Offen“ wieder frei');
+    ClickTab(mDialog.Pages, 1);
+    Assert.AreEqual(1, mLoads.Count, 'nur einmal geladen');
+  finally
+    mDialog.Free;
+    mLoads.Free;
+  end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.WeekComesFirstWithoutOpenTime;
+var
+  mLoads: TWeekLoads;
+  mDialog: TAtlasTrackerTimeListDialog;
+begin
+  mDialog := nil;
+  mLoads := TWeekLoads.Create;
+  try
+    mDialog := TAtlasTrackerTimeListDialog.CreateDialog(nil, nil, mLoads.Loader());
+    Assert.AreEqual(0, mLoads.Count, 'nicht schon beim Anlegen');
+    TAtlasDialogSmoke.Realize(mDialog);
+    Assert.AreEqual(1, Integer(mDialog.Pages.ActivePageIndex), 'vorn steht „Diese Woche“');
+    Assert.AreEqual(1, mLoads.Count);
+    Assert.IsFalse(mDialog.BookButton.Enabled);
+  finally
+    mDialog.Free;
+    mLoads.Free;
+  end;
 end;
 
 procedure TAtlasTrackerTimeDialogTests.MissingRightLocksBook;

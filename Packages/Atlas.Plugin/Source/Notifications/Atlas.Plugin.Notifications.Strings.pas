@@ -25,7 +25,8 @@ type
     NotificationsLongBuildDuration, NotificationsSourceBranchSession, NotificationsFilter, NotificationsFilterAny,
     NotificationsFilterUnread, NotificationsFilterRead, NotificationsEmptyUnread, NotificationsEmptyRead,
     NotificationsKeepDay, NotificationsKeepDays, NotificationsMarkReadLink, NotificationsReadMark,
-    NotificationsJustNow, NotificationsMinutesAgo, NotificationsHoursAgo, NotificationsYesterday);
+    NotificationsJustNow, NotificationsMinutesAgo, NotificationsHoursAgo, NotificationsYesterday,
+    NotificationsSourceChangesCheck);
 
   TAtlasNotificationsStrings = class
   public
@@ -95,7 +96,8 @@ const
      'gerade eben',
      'vor %d Min.',
      'vor %d Std.',
-     'gestern, %s'),
+     'gestern, %s',
+     'Änderungen vor dem Commit'),
     ('%d unread',
      'No notifications',
      'Mark all as read',
@@ -148,7 +150,8 @@ const
      'just now',
      '%d min ago',
      '%d h ago',
-     'yesterday, %s'));
+     'yesterday, %s',
+     'Changes before the commit'));
 
 { TAtlasNotificationsStrings }
 

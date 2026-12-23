@@ -1,7 +1,7 @@
 ﻿unit Atlas.Tests.VcsChangesFake;
 
-// Testhilfe: geänderte Dateien und Zeilen ohne git oder svn. Merkt sich, wie Load gerufen wurde, und liefert die im Test
-// gesetzten Dateien und Zeilen; mit ASvn = True verhält sie sich wie SVN (Basis BASE, kein Abzweig).
+// Testhilfe: geänderte Dateien und Zeilen ohne git oder svn. Merkt sich, wie Load gerufen wurde, und liefert die im
+// Test gesetzten Dateien, Zeilen und Basistexte; mit ASvn = True verhält sie sich wie SVN (Basis BASE, kein Abzweig).
 
 interface
 
@@ -13,6 +13,8 @@ type
   TVcsChangesFake = class(TVcsChanges)
   private
     FSvn: Boolean;
+    FBaseFiles: TArray<string>;
+    FBaseTexts: TArray<string>;
   public
     LoadedRef: string;
     LoadedMergeBase: Boolean;
@@ -25,12 +27,15 @@ type
     AtHead: Boolean;
     /// <summary>Zweige, die es gibt ("origin/main", "main"); die Suche nimmt den ersten aus den gefragten.</summary>
     Branches: TArray<string>;
-    /// <summary>Wurzel, unter der die Arbeitskopie gefunden wurde; '' = wie RepoRoot.</summary>
-    FoundRoot: string;
     /// <summary>Änderungen wie von Git (ASvn = False) bzw. SVN.</summary>
     constructor Create(ASvn: Boolean);
     /// <summary>Setzt Wurzel, geänderte Dateien (volle Pfade) und geänderte Zeilen.</summary>
     procedure SetChanges(const ARepoRoot: string; const AFiles: TArray<string>; const ALines: TArray<TChangedLines>);
+    /// <summary>Nimmt die Änderung AKind an AFileName (voller Pfad) auf; AOldFileName nur bei Moved (#2585).
+    /// </summary>
+    procedure AddFile(AKind: TChangedFileKind; const AFileName: string; const AOldFileName: string = '');
+    /// <summary>Text von AFileName im verglichenen Stand (BaseText).</summary>
+    procedure AddBase(const AFileName, AText: string);
     /// <inheritdoc/>
     procedure Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
       override;
@@ -45,9 +50,9 @@ type
     /// <inheritdoc/>
     function ExistingBranch(const ANames: TArray<string>): string; override;
     /// <inheritdoc/>
-    function CopyRoot: string; override;
-    /// <inheritdoc/>
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
+    /// <inheritdoc/>
+    function BaseText(const AFileName: string; out AText: string): Boolean; override;
   end;
 
 implementation
@@ -80,6 +85,38 @@ begin
   FRepoRoot := ARepoRoot;
   FFiles := AFiles;
   FLines := ALines;
+end;
+
+procedure TVcsChangesFake.AddFile(AKind: TChangedFileKind; const AFileName, AOldFileName: string);
+begin
+  FItems := FItems + [TChangedFile.Create(AFileName, AKind)];
+  FItems[High(FItems)].OldPath := AOldFileName;
+  if AKind <> TChangedFileKind.Removed then
+  begin
+    FFiles := FFiles + [AFileName];
+  end;
+end;
+
+procedure TVcsChangesFake.AddBase(const AFileName, AText: string);
+begin
+  FBaseFiles := FBaseFiles + [AFileName];
+  FBaseTexts := FBaseTexts + [AText];
+end;
+
+function TVcsChangesFake.BaseText(const AFileName: string; out AText: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  AText := '';
+  for mIndex := 0 to High(FBaseFiles) do
+  begin
+    if SameFileName(FBaseFiles[mIndex], AFileName) then
+    begin
+      AText := FBaseTexts[mIndex];
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 procedure TVcsChangesFake.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted,
@@ -134,15 +171,6 @@ begin
         Result := mBranch;
       end;
     end;
-  end;
-end;
-
-function TVcsChangesFake.CopyRoot: string;
-begin
-  Result := FoundRoot;
-  if Result = '' then
-  begin
-    Result := inherited CopyRoot;
   end;
 end;
 

@@ -122,7 +122,7 @@ Zurück zum [README](../../../README_DE.md)
 - danach `// TODO ATL-130: …` im Code, Kennung in der Zwischenablage
 - Fehler-Issue aus einem Absturz- oder Leckbericht und aus der Exception-Leiste (#2643):
   - Titel aus Exception-Klasse, oberster eigener Routine und Meldung, ohne Adressen, Zahlen und Pfade
-  - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt; der volle Stapel eingeklappt
+  - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt und der Tracker zum Repository der Arbeitskopie gehört; der volle Stapel eingeklappt
   - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (`build.sourceInfo`) geht vor dem der Arbeitskopie
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
@@ -174,6 +174,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - Statusfeld „ATL-123 · 1:25“
   - Leerlauf hält an, Pause, Korrigieren, *Offene Zeitbuchungen …*
 - bietet beim Beenden an, sie in YouTrack als Work Item zu buchen (gerundet, Arbeitstyp, Text aus den Commits; GitHub als Kommentar)
+- bei YouTrack zeigt *Offene Zeitbuchungen …* im Reiter „Diese Woche“ die schon gebuchte Zeit je Issue, Arbeitstyp und Tag (`issues.timeWeek`); geladen wird erst dort, gespeichert nichts
 
 <a id="window-atlasboard"></a>
 ### Board und Sprint
@@ -188,6 +189,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - Klick öffnet die Vorschau, Doppelklick beginnt
 - Bereich *Sprint* auf der Startseite (`welcomePage.sprint`):
   - aktueller Sprint mit Resttagen, eigenen Zahlen, „Team übrig“ und Burndown
+  - bei YouTrack folgt der Burndown dem Bericht des Sprints und sinkt auch, wenn Issues entfernt oder Schätzungen verkleinert werden (`issues.sprint.report`); Atlas liest den Bericht nur und rechnet ohne ihn selbst
   - Vergleich mit dem Vorsprint und Velocity der letzten drei Sprints
   - Klick auf die Zahlen filtert „Meine Issues“
 
@@ -471,9 +473,21 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
 
 <a id="window-atlasunitcompare"></a>
+### Änderungen prüfen (#2585)
+
+„Änderungen prüfen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette (`Atlas.CheckChanges`) und im Kontextmenü der Projektverwaltung prüft alle nicht übertragenen Änderungen der Arbeitskopie vor dem Commit. Die Prüfung läuft im laufenden Atlas-Server, ungespeicherte Texte zählen mit. Sie meldet dieselben Befunde wie `AtlasServer --check <Ordner> --diff HEAD --include-uncommitted`.
+
+- Umfang: Git gegenüber HEAD samt Index und neuen Dateien, SVN gegenüber BASE; die ganze Arbeitskopie, nicht nur die Projekte der Gruppe. Zu einer geänderten `.dfm`/`.fmx` prüft Atlas die Unit mit, zu einer geänderten `.inc` die Units, die sie einbinden.
+- Das Ergebnis steht im Fenster „Atlas-Ergebnisse“: je Datei eine Gruppe mit „✖“ und Anzahl der Befunde, „✓“ ohne Befund oder „–“ für Dateien, die Atlas nicht prüft, und gelöschte. Dateien mit Befunden stehen vorn, Enter und Doppelklick springen an die Stelle.
+- Ist eine Projektdatei (`.dproj`, `.dpr`, `.dpk`) oder die `atlas.json` geändert, prüft die Kommandozeile alle Units, die IDE weiter nur die geänderten. Eine Hinweiszeile im Ergebnis nennt die Dateien.
+- Die Atlas-Statusleiste zeigt „Änderungen werden geprüft: 12 von 40“ (ein Klick bricht ab), danach „✓ Änderungen sauber“ (grün) oder „2 Befunde in Änderungen“ (gelb, mit Fehlern rot; ein Klick zeigt das Ergebnis). Die Zeile gilt nur für den geprüften Stand: Sie verschwindet, sobald eine Datei der Arbeitskopie gespeichert wird, sich ein ungespeicherter Text oder eine geprüfte Datei auf der Platte ändert, nach einem Commit oder Wechsel des Branchs und mit einem Projekt aus einer anderen Arbeitskopie.
+- Läuft der Server noch nicht oder lädt er Projekte und Index, wartet die Prüfung und beginnt dann von selbst; auch das lässt sich mit einem Klick auf die Statuszeile abbrechen.
+- „Beim Öffnen des Commit-Dialogs der IDE prüfen“ (`vcs.checkChanges.beforeCommit`, ab Werk aus) startet die Prüfung einmal je Dialog. Gibt es Befunde, kommt ein Hinweis mit „Anzeigen“. Der Commit wartet nie darauf und wird nie verhindert. Die Open Tools API nennt das Projekt des Dialogs nicht; geprüft wird die Arbeitskopie des aktiven Projekts.
+- „Nur Befunde in geänderten Zeilen melden“ (`vcs.checkChanges.changedLinesOnly`, ab Werk aus) lässt Befunde weg, die in einer geänderten Datei schon vorher da waren. Neue Dateien zählen ganz, fehlende Begleitänderungen (`coChange`) immer.
+
 ### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
 
-„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
+„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich nach Methoden* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
 
 - Stand: der letzte Commit (Git HEAD, SVN BASE) gegen die Arbeitskopie, oder der Abzweigpunkt des Branchs. Beim Abzweigpunkt stehen alle geänderten Units des Branchs im Baum; ihre Texte vergleicht Atlas nacheinander.
 - Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert, neu, entfernt, verschoben mit Richtung, umbenannt?; nach einem Wechsel des Abschnitts mit altem und neuem, etwa private → public). „umbenannt?“ heißt: anderer Name, fast gleicher Rumpf. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.

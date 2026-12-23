@@ -131,8 +131,7 @@ begin
         AChanges.Load(Result.Ref, False, False, AQuery.IncludeUncommitted, True);
       end;
   end;
-  // Nicht RepoRoot: Unter einem subst-Laufwerk passte sonst kein Pfad zu denen des Aufrufers.
-  Result.RepoRoot := AChanges.CopyRoot;
+  Result.RepoRoot := AChanges.RepoRoot;
   Result.Files := TChangedLinesReport.Sources(AChanges.Lines);
 end;
 

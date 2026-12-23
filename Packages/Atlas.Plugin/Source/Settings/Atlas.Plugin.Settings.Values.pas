@@ -3496,6 +3496,14 @@ type
     /// (Registry).</summary>
     property VcsCommitMessageFillDialog: Boolean read FVcs.VcsCommitMessageFillDialog
       write FVcs.VcsCommitMessageFillDialog;
+    /// <summary>Änderungen prüfen, sobald der Commit-Dialog der IDE aufgeht (#2585, vcs.checkChanges.beforeCommit); der
+    /// Commit wartet nicht darauf. Persönlich (Registry).</summary>
+    property VcsCheckChangesBeforeCommit: Boolean read FVcs.VcsCheckChangesBeforeCommit
+      write FVcs.VcsCheckChangesBeforeCommit;
+    /// <summary>„Änderungen prüfen“ meldet nur Befunde in geänderten Zeilen (#2585,
+    /// vcs.checkChanges.changedLinesOnly). Persönlich (Registry).</summary>
+    property VcsCheckChangesChangedLinesOnly: Boolean read FVcs.VcsCheckChangesChangedLinesOnly
+      write FVcs.VcsCheckChangesChangedLinesOnly;
     /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
     /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
     property VcsCommitSplit: Boolean read FVcs.VcsCommitSplit write FVcs.VcsCommitSplit;
@@ -3592,6 +3600,9 @@ type
     property IssuesIdleMinutes: Integer read FIssueWork.IssuesIdleMinutes write FIssueWork.IssuesIdleMinutes;
     /// <summary>Rundung der vorgeschlagenen Dauer in Minuten (#1267, issues.timeRounding, 1–60).</summary>
     property IssuesTimeRounding: Integer read FIssueWork.IssuesTimeRounding write FIssueWork.IssuesTimeRounding;
+    /// <summary>Reiter „Diese Woche“ mit den eigenen Buchungen aus dem Tracker im Dialog „Offene Zeitbuchungen“
+    /// (#2441, issues.timeWeek); aus = kein Reiter, keine Anfrage.</summary>
+    property IssuesTimeWeek: Boolean read FIssueWork.IssuesTimeWeek write FIssueWork.IssuesTimeWeek;
     /// <summary>Checklisten in der Vorschau als Häkchen, Abhaken schreibt die Beschreibung zurück (#1273,
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     property IssuesPreviewChecklists: Boolean read FIssueWork.IssuesPreviewChecklists
@@ -3672,6 +3683,9 @@ type
     /// <summary>Burndown-Linie in der Sprint-Kachel (#1277, issues.sprint.burndown); aus = nur Kopf und Zahlen.
     /// </summary>
     property IssuesSprintBurndown: Boolean read FIssueWork.IssuesSprintBurndown write FIssueWork.IssuesSprintBurndown;
+    /// <summary>Burndown aus dem Bericht des Trackers zum Sprint, wo es einen gibt (#2441, issues.sprint.report); aus =
+    /// immer eigene Rechnung, keine Anfrage nach dem Bericht.</summary>
+    property IssuesSprintReport: Boolean read FIssueWork.IssuesSprintReport write FIssueWork.IssuesSprintReport;
     /// <summary>Vergleich mit dem vorherigen Sprint und Velocity der letzten drei (#1277, issues.sprint.compare);
     /// aus = kein früherer Sprint wird gefragt.</summary>
     property IssuesSprintCompare: Boolean read FIssueWork.IssuesSprintCompare write FIssueWork.IssuesSprintCompare;

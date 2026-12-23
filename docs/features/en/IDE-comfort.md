@@ -149,7 +149,7 @@ Back to the [README](../../../README.md)
   - afterwards `// TODO ATL-130: …` in the code and the key on the clipboard
   - as a bug issue from a crash or leak report and from the exception bar (#2643):
     - title from exception class, topmost own routine and message, without addresses, numbers and paths
-    - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server; the full stack folded
+    - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server and the tracker belongs to the repository of the working copy; the full stack folded
     - Atlas and Delphi version, platform, branch and commit; the state of the program (`build.sourceInfo`) wins over the working copy
     - sections for steps, expected and actual; paths, user and computer names are left out
     - bug type or GitHub template preselected; the parts go into the fields of the template (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
@@ -186,8 +186,9 @@ Back to the [README](../../../README.md)
 - With `issues.timeTracking` Atlas tracks working time per issue:
   - status field "ATL-123 · 1:25"
   - idle time stops the clock
-  - pause, correct, *Open time bookings…*
+  - pause, correct, *Pending time entries …*
   - offers to book it as a YouTrack work item when finishing (rounded, work type, text from the commits; GitHub as a comment)
+  - with YouTrack, *Pending time entries …* shows the time already logged per issue, work type and day in the tab "This week" (`issues.timeWeek`); it is loaded only there and never stored
 
 <a id="window-atlasboard"></a>
 ### Board and sprint
@@ -202,6 +203,7 @@ Back to the [README](../../../README.md)
   - click opens the preview, double-click starts the issue
 - A *Sprint* section on the start page (`welcomePage.sprint`):
   - current sprint with days left, own numbers, "team left" and a burndown
+  - with YouTrack the burndown follows the report of the sprint, so it also drops when issues are removed or estimates are reduced (`issues.sprint.report`); Atlas only reads the report and calculates the line itself without one
   - compared with the previous sprint plus the velocity of the last three sprints
   - clicking the numbers filters "My issues"
 
@@ -537,9 +539,21 @@ Till: receipts can be printed again (#412)
 - The words follow the language of Atlas (German or English).
 
 <a id="window-atlasunitcompare"></a>
+### Check changes (#2585)
+
+"Check changes" in the Atlas menu (section *Version control*), in the command palette (`Atlas.CheckChanges`) and in the context menu of the project manager checks all uncommitted changes of the working copy before the commit. The check runs in the running Atlas server and includes unsaved text. It reports the same findings as `AtlasServer --check <folder> --diff HEAD --include-uncommitted`.
+
+- Scope: Git against HEAD including the index and new files, SVN against BASE; the whole working copy, not only the projects of the group. For a changed `.dfm`/`.fmx` Atlas also checks the unit, for a changed `.inc` the units that include it.
+- The result is shown in the window "Atlas Results": one group per file with "✖" and the number of findings, "✓" without findings or "–" for files that Atlas does not check and deleted ones. Files with findings come first, Enter and double-click jump to the place.
+- If a project file (`.dproj`, `.dpr`, `.dpk`) or the `atlas.json` has changed, the command line checks all units, the IDE still only the changed ones. A note in the result names the files.
+- The Atlas status bar shows "Checking changes: 12 of 40" (a click cancels), then "✓ Changes clean" (green) or "2 findings in changes" (yellow, red with errors; a click shows the result). The line only applies to the state that was checked: it disappears as soon as a file of the working copy is saved, unsaved text or a checked file on disk changes, after a commit or a switch of the branch, and with a project from another working copy.
+- If the server is not running yet or is still loading projects and index, the check waits and then starts by itself; a click on the status line cancels this as well.
+- "Check when the commit dialog of the IDE opens" (`vcs.checkChanges.beforeCommit`, off by default) starts the check once per dialog. If there are findings, a notification with "Show" appears. The commit never waits for it and is never prevented. The Open Tools API does not name the project of the dialog; Atlas checks the working copy of the active project.
+- "Report only findings in changed lines" (`vcs.checkChanges.changedLinesOnly`, off by default) leaves out findings that were already there in a changed file. New files count as a whole, missing accompanying changes (`coChange`) always.
+
 ### Compare by classes and methods (#2055, `vcs.structuredDiff`)
 
-"Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
+"Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare by method* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
 
 - Version: the last commit (Git HEAD, SVN BASE) against the working copy, or the branch point. For the branch point the tree lists all changed units of the branch; Atlas compares their texts one after another.
 - The tree on the left: unit, class, entry with its state (changed, new, removed, moved with direction, renamed?; after a change of section with the old and the new one, for example private → public). "renamed?" means: another name, almost the same body. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".

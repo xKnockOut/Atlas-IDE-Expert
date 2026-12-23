@@ -63,6 +63,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.Contract,
+  Atlas.Tests.CancelAfter,
   Atlas.Text.Json,
   Lsp.Contract,
   Lsp.Metrics,
@@ -92,17 +93,6 @@ type
       out AError: string): Boolean;
   end;
 
-  /// <summary>Abbruchsignal, das nach AAfter Abfragen ausgelöst wird.</summary>
-  TFakeToken = class(TInterfacedObject, IJsonRpcCancellationToken)
-  private
-    FAfter: Integer;
-    FAsked: Integer;
-  public
-    constructor Create(AAfter: Integer);
-    function IsCancellationRequested: Boolean;
-    procedure ThrowIfCancellationRequested;
-  end;
-
 var
   /// <summary>Unechte Platte: voller Pfad → Inhalt.</summary>
   Disk: TDictionary<string, string>;
@@ -114,26 +104,6 @@ var
   LastRule: string;
   ProjectFiles: TArray<string>;
   HasProject: Boolean;
-
-constructor TFakeToken.Create(AAfter: Integer);
-begin
-  inherited Create;
-  FAfter := AAfter;
-end;
-
-function TFakeToken.IsCancellationRequested: Boolean;
-begin
-  Inc(FAsked);
-  Result := FAsked > FAfter;
-end;
-
-procedure TFakeToken.ThrowIfCancellationRequested;
-begin
-  if IsCancellationRequested then
-  begin
-    raise EJsonRpcRequestCancelled.Create;
-  end;
-end;
 
 function TFakePreview.Preview(const AFileName, ARuleId, AEntryJson: string; out AFile: TLspRulePreviewFile;
   out AError: string): Boolean;
@@ -651,7 +621,7 @@ var
   mToken: IJsonRpcCancellationToken;
 begin
   Reset;
-  mToken := TFakeToken.Create(1);
+  mToken := TCancelAfter.Create(1);
   mCommand := MakeCommand(mBaseline);
   try
     mRaised := False;

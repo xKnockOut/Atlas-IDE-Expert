@@ -54,9 +54,6 @@ type
     procedure DaysAreLimited;
     [Test]
     procedure AnswerNamesRepositoryAndSystem;
-    /// <summary>subst-Laufwerk oder Verknüpfung: Die Antwort nennt den Pfad des Aufrufers, nicht den von git.</summary>
-    [Test]
-    procedure AnswerKeepsTheRootOfTheCaller;
   end;
 
 implementation
@@ -380,19 +377,6 @@ begin
     mAnswer := TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Uncommitted, 0, True), cNow);
     Assert.AreEqual('Git', mAnswer.Vcs);
     Assert.AreEqual('C:\Repo', mAnswer.RepoRoot);
-  finally
-    mChanges.Free;
-  end;
-end;
-
-procedure TCoreChangedLinesTests.AnswerKeepsTheRootOfTheCaller;
-var
-  mChanges: TVcsChangesFake;
-begin
-  mChanges := StubChanges(False);
-  try
-    mChanges.FoundRoot := 'P:';
-    Assert.AreEqual('P:', TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Branch, 0, True), cNow).RepoRoot);
   finally
     mChanges.Free;
   end;
