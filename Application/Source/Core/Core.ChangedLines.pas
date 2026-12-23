@@ -28,7 +28,6 @@ uses
   System.SysUtils,
   Atlas.Common.Checks.Contract.Changes,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.History.ChangedFiles,
   Atlas.Common.History.ChangedLinesReport,
   Core.ChangesCheck.Buffers,
   Core.VersionControlChanges;
@@ -162,6 +161,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Common.History.ChangedFiles,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Text.Locked,
