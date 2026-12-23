@@ -982,6 +982,8 @@ class procedure TAtlasIdeStickyScroll.Install(const APlan: IAtlasStickyPlan; con
 begin
   if FState = nil then
   begin
+    // Ein Eintrag, den das Abmelden des Moduls verworfen hat, meldet sich nicht mehr zurück (#3926).
+    InvalidatePending := False;
     FState := TStickyState.Create(APlan, AElements);
     TAtlasIdeEditorCover.SetCovers(StickyCovers());
   end;

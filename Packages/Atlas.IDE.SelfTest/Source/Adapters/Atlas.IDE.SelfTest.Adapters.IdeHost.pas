@@ -4,7 +4,8 @@
 /// Die laufende IDE für den Ablauf der Szenarien (#3638): erfüllt IAtlasScenarioHost über die Open Tools API und die
 /// Dienste von Base. Datei und Projekt öffnet die IDE (TAtlasIdeStartOptions, TAtlasIdeNavigation), die Schreibmarke
 /// setzt der oberste Editor, Atlas-Befehle löst die Palette von Base aus, Tasten gehen über Windows an den Editor,
-/// Prüfpunkte lesen die Module (Registry), das Protokoll atlas.log liest den Rest. Jede Methode kehrt sofort zurück und
+/// Prüfpunkte lesen die Module (Registry), das Protokoll atlas.log liest den Rest. Module und Störungen (#3926, #4013)
+/// übernimmt Atlas.IDE.SelfTest.Adapters.Disruption. Jede Methode kehrt sofort zurück und
 /// meldet Fehler als Rückgabe False mit Text, nie als Ausnahme. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.SelfTest.Adapters.IdeHost;
 
@@ -19,12 +20,14 @@ type
   TAtlasIdeScenarioHost = class(TInterfacedObject, IAtlasScenarioHost)
   private
     FProbes: TAtlasSelfTestProbeLookup;
+    FDisruption: IAtlasScenarioDisruption;
     /// <summary>Zeigt AFilePath im Editor und liefert seinen Text; False mit Grund in AError, wenn die Datei nicht
     /// offen ist.</summary>
     function ShowInEditor(const AFilePath: string; out AText, AError: string): Boolean;
   public
-    /// <summary>ASources nennt die Quellen der Prüfpunkte, die gerade angemeldet sind (Registry).</summary>
-    constructor Create(const ASources: TAtlasSelfTestSources);
+    /// <summary>ASources nennt die Quellen der Prüfpunkte, die gerade angemeldet sind (Registry); ADisruption stört
+    /// die IDE und stellt sie zurück.</summary>
+    constructor Create(const ASources: TAtlasSelfTestSources; const ADisruption: IAtlasScenarioDisruption);
     destructor Destroy; override;
     /// <inheritdoc/>
     function NowMs: Int64;
@@ -46,6 +49,8 @@ type
     function LogMark: Int64;
     /// <inheritdoc/>
     function LogLinesSince(AMark: Int64): TArray<string>;
+    /// <inheritdoc/>
+    function Disruption: IAtlasScenarioDisruption;
   end;
 
 implementation
@@ -77,9 +82,11 @@ end;
 
 { TAtlasIdeScenarioHost }
 
-constructor TAtlasIdeScenarioHost.Create(const ASources: TAtlasSelfTestSources);
+constructor TAtlasIdeScenarioHost.Create(const ASources: TAtlasSelfTestSources;
+  const ADisruption: IAtlasScenarioDisruption);
 begin
   inherited Create;
+  FDisruption := ADisruption;
   FProbes := TAtlasSelfTestProbeLookup.Create(ASources);
 end;
 
@@ -207,6 +214,11 @@ end;
 function TAtlasIdeScenarioHost.LogLinesSince(AMark: Int64): TArray<string>;
 begin
   Result := TAtlasSelfTestLogTail.LinesSince(LogFileName, AMark);
+end;
+
+function TAtlasIdeScenarioHost.Disruption: IAtlasScenarioDisruption;
+begin
+  Result := FDisruption;
 end;
 
 end.

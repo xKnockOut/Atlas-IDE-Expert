@@ -49,6 +49,8 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.Contract.LateCalls,
+  Atlas.Plugin.Diagnostics.LateCalls,
   Atlas.Plugin.Diagnostics.ModuleTime;
 
 { TAtlasModuleAnswer }
@@ -96,6 +98,7 @@ begin
   begin
     TAtlasModuleTime.Start(mDone, mTick);
     try
+      TAtlasLateCalls.Note(TAtlasLateCallKind.Answer, mDone);
       mDone(AText);
     finally
       TAtlasModuleTime.Stop(mTick);

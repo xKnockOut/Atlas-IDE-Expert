@@ -33,8 +33,11 @@ type
     class function ReadFile(const AFileName: string): TAtlasScenarioSet; static;
     /// <summary>Alle Sätze (*.json) im Ordner AFolder, nach Dateiname geordnet; ohne Ordner leer.</summary>
     class function ReadFolder(const AFolder: string): TArray<TAtlasScenarioSet>; static;
-    /// <summary>Namen der Schritte in der Szenariodatei: command, key, waitFor.</summary>
+    /// <summary>Namen der Schritte in der Szenariodatei: command, key, waitFor, hold, unload, load, fault.</summary>
     class function StepKeys: TArray<string>; static;
+    /// <summary>Namen der Störungen in der Szenariodatei (server.kill …), in der Reihenfolge von TAtlasFaultKind.
+    /// </summary>
+    class function FaultNames: TArray<string>; static;
     /// <summary>Gültige Zeichen einer Kennung: Buchstaben, Ziffern, Punkt, Minus und Unterstrich; der erste ein
     /// Buchstabe oder eine Ziffer.</summary>
     class function IsValidId(const AId: string): Boolean; static;
@@ -51,6 +54,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Files,
   Atlas.Text.Json,
+  Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.SelfTest.Scenarios.Conditions,
   Atlas.IDE.SelfTest.Scenarios.Keys;
 
@@ -69,9 +73,13 @@ const
   cEqualsList = '"equals" as a list must contain only strings';
   cOneCompare = '"%s" needs exactly one of %s';
   cMustBeTrue = '"%s" must be true';
-  cStepKind = 'a step needs exactly one of command, key, waitFor';
+  cStepKind = 'a step needs exactly one of %s';
   cBadKey = 'unknown key combination "%s" (examples: "Ctrl+Space", "Alt+Enter", "Shift+F10", "Esc")';
-  cWhereWait = 'a waitFor step';
+  cUnknownFault = 'unknown fault "%s" (known: %s)';
+  cModulesObject = '"forEachModule" must be an object';
+  cExcludeList = '"exclude" must be a list of strings';
+  cWhereModules = '"forEachModule"';
+  cWhereFault = 'a %s fault';
   cStepsList = '"steps" must be a list of objects';
   cExpectList = '"expect" must be a list of objects';
   cPlaceObject = '"place" must be an object';
@@ -90,13 +98,23 @@ const
   cNotObject = 'the file is not a JSON object';
   cCannotRead = 'cannot read the file: ';
   cWhereStep = 'a %s step';
-  cStepKeys: array[TAtlasScenarioStepKind] of string = ('command', 'key', 'waitFor');
+  cStepKeys: array[TAtlasScenarioStepKind] of string = ('command', 'key', 'waitFor', 'hold', 'unload', 'load', 'fault');
+  cFaultNames: array[TAtlasFaultKind] of string = ('server.kill', 'server.stall', 'provider.throw',
+    'module.timerThrow', 'module.timerStall');
   cSetKeys: array[0..5] of string = ('$schema', 'set', 'title', 'project', 'timeoutMs', 'scenarios');
-  cScenarioKeys: array[0..11] of string = ('id', 'title', 'area', 'project', 'file', 'place', 'steps', 'expect',
-    'noLogException', 'timeoutMs', 'manual', 'manualText');
+  cScenarioKeys: array[0..12] of string = ('id', 'title', 'area', 'project', 'file', 'place', 'steps', 'expect',
+    'noLogException', 'timeoutMs', 'manual', 'manualText', 'forEachModule');
   cPlaceKeys: array[0..3] of string = ('line', 'column', 'afterText', 'occurrence');
   cExpectKeys: array[0..2] of string = ('probe', 'argument', 'maxMs');
   cWaitKeys: array[0..2] of string = ('waitFor', 'argument', 'timeoutMs');
+  cHoldKeys: array[0..2] of string = ('hold', 'argument', 'forMs');
+  cUnloadKeys: array[0..1] of string = ('unload', 'package');
+  /// <summary>Störungen mit Namen (Quelle oder Funktion) und Anzahl.</summary>
+  cNamedFaults = [TAtlasFaultKind.ProviderThrow, TAtlasFaultKind.TimerThrow, TAtlasFaultKind.TimerStall];
+  /// <summary>Störungen mit einer Dauer.</summary>
+  cLastingFaults = [TAtlasFaultKind.ServerStall, TAtlasFaultKind.TimerStall];
+  /// <summary>So viele Aufrufe trifft eine Störung höchstens.</summary>
+  cMaxFaultCount = 1000;
 
 /// <summary>Kommt AName in AAllowed vor?</summary>
 function IsListed(const AName: string; const AAllowed: array of string): Boolean;
@@ -191,6 +209,16 @@ begin
   Result := Integer(mNumber);
 end;
 
+/// <summary>Ganze Zahl AName von AMin bis AMax; sie muss da sein.</summary>
+function RequiredNumber(AObject: TJSONObject; const AName: string; AMin, AMax: Integer): Integer;
+begin
+  if TJsonRead.Value(AObject, AName) = nil then
+  begin
+    raise EScenarioInvalid.CreateFmt(cMissing, [AName]);
+  end;
+  Result := FieldNumber(AObject, AName, AMin, AMin, AMax);
+end;
+
 /// <summary>Wahrheitswert AName; fehlt er, gilt ADefault; ein anderer Typ ist ein Fehler.</summary>
 function FieldFlag(AObject: TJSONObject; const AName: string; ADefault: Boolean): Boolean;
 var
@@ -271,7 +299,7 @@ begin
       Result.Text := FieldText(AObject, mName, True);
     TAtlasScenarioCompare.Same:
       ReadSame(AObject, Result);
-    TAtlasScenarioCompare.CountIs, TAtlasScenarioCompare.CountAtLeast:
+    TAtlasScenarioCompare.CountIs, TAtlasScenarioCompare.CountAtLeast, TAtlasScenarioCompare.Below:
       Result.Number := FieldNumber(AObject, mName, 0, 0, MaxInt);
     TAtlasScenarioCompare.IsEmpty, TAtlasScenarioCompare.NotEmpty:
       if not FieldFlag(AObject, mName, False) then
@@ -281,7 +309,7 @@ begin
   end;
 end;
 
-/// <summary>Die Art des Schritts in AObject: genau einer von command, key, waitFor muss vorkommen.</summary>
+/// <summary>Die Art des Schritts in AObject: genau einer der Schlüssel aus cStepKeys muss vorkommen.</summary>
 function StepKindOf(AObject: TJSONObject): TAtlasScenarioStepKind;
 var
   mKind: TAtlasScenarioStepKind;
@@ -299,31 +327,117 @@ begin
   end;
   if mCount <> 1 then
   begin
-    raise EScenarioInvalid.Create(cStepKind);
+    raise EScenarioInvalid.CreateFmt(cStepKind, [string.Join(', ', TAtlasScenarioReader.StepKeys)]);
   end;
 end;
 
-/// <summary>Ein Schritt. Ein Befehl und eine Taste tragen nur ihren Text, ein waitFor eine Bedingung und
-/// optional timeoutMs.</summary>
-function ReadStep(AObject: TJSONObject; ADefaultTimeout: Integer): TAtlasScenarioStep;
+/// <summary>Art der Störung mit dem Namen AName; ein unbekannter ist ein Fehler.</summary>
+function FaultKindOf(const AName: string): TAtlasFaultKind;
+var
+  mKind: TAtlasFaultKind;
+begin
+  for mKind := Low(TAtlasFaultKind) to High(TAtlasFaultKind) do
+  begin
+    if cFaultNames[mKind] = AName then
+    begin
+      Result := mKind;
+      Exit;
+    end;
+  end;
+  raise EScenarioInvalid.CreateFmt(cUnknownFault, [AName, string.Join(', ', TAtlasScenarioReader.FaultNames)]);
+end;
+
+/// <summary>Die Angaben, die zur Störung AKind gehören („fault“ selbst eingeschlossen).</summary>
+function FaultKeys(AKind: TAtlasFaultKind): TArray<string>;
+begin
+  Result := TArray<string>.Create(cStepKeys[TAtlasScenarioStepKind.Fault]);
+  if AKind in cNamedFaults then
+  begin
+    Result := Result + TArray<string>.Create('name', 'count');
+  end;
+  if AKind in cLastingFaults then
+  begin
+    Result := Result + TArray<string>.Create('ms');
+  end;
+end;
+
+/// <summary>Die Störung eines Schritts: Name und Anzahl bzw. Dauer, je nach Art; ohne Anzahl trifft sie einmal.
+/// </summary>
+function ReadFault(AObject: TJSONObject; const AName: string): TAtlasFault;
+begin
+  Result := Default(TAtlasFault);
+  Result.Kind := FaultKindOf(AName);
+  RejectUnknown(AObject, FaultKeys(Result.Kind), False, Format(cWhereFault, [AName]));
+  Result.Count := 1;
+  if Result.Kind in cNamedFaults then
+  begin
+    Result.Name := FieldText(AObject, 'name', True);
+    Result.Count := FieldNumber(AObject, 'count', 1, 1, cMaxFaultCount);
+  end;
+  if Result.Kind in cLastingFaults then
+  begin
+    Result.Ms := RequiredNumber(AObject, 'ms', 1, TAtlasScenarioReader.cMaxTimeoutMs);
+  end;
+end;
+
+/// <summary>Ein Schritt mit Bedingung: waitFor (mit Zeitgrenze) oder hold (mit Dauer).</summary>
+procedure ReadConditionStep(AObject: TJSONObject; ADefaultTimeout: Integer; var AStep: TAtlasScenarioStep);
+var
+  mWhere: string;
+begin
+  mWhere := Format(cWhereStep, [cStepKeys[AStep.Kind]]);
+  if AStep.Kind = TAtlasScenarioStepKind.WaitFor then
+  begin
+    RejectUnknown(AObject, cWaitKeys, True, mWhere);
+    AStep.TimeoutMs := FieldNumber(AObject, 'timeoutMs', ADefaultTimeout, TAtlasScenarioReader.cMinTimeoutMs,
+      TAtlasScenarioReader.cMaxTimeoutMs);
+  end
+  else
+  begin
+    RejectUnknown(AObject, cHoldKeys, True, mWhere);
+  end;
+  AStep.Condition := ReadCondition(AObject, cStepKeys[AStep.Kind]);
+  if AStep.Kind = TAtlasScenarioStepKind.Hold then
+  begin
+    AStep.ForMs := RequiredNumber(AObject, 'forMs', 1, TAtlasScenarioReader.cMaxTimeoutMs);
+  end;
+end;
+
+/// <summary>Ein Schritt mit einem Namen: Befehl, Taste, Modul oder Störung.</summary>
+procedure ReadNamedStep(AObject: TJSONObject; var AStep: TAtlasScenarioStep);
 var
   mKey: TAtlasScenarioKey;
 begin
+  AStep.Command := FieldText(AObject, cStepKeys[AStep.Kind], True);
+  case AStep.Kind of
+    TAtlasScenarioStepKind.Fault:
+      AStep.Fault := ReadFault(AObject, AStep.Command);
+    TAtlasScenarioStepKind.Unload:
+      begin
+        RejectUnknown(AObject, cUnloadKeys, False, Format(cWhereStep, [cStepKeys[AStep.Kind]]));
+        AStep.WholePackage := FieldFlag(AObject, 'package', False);
+      end;
+  else
+    RejectUnknown(AObject, [cStepKeys[AStep.Kind]], False, Format(cWhereStep, [cStepKeys[AStep.Kind]]));
+  end;
+  if (AStep.Kind = TAtlasScenarioStepKind.Key) and not TAtlasScenarioKeys.Parse(AStep.Command, mKey) then
+  begin
+    raise EScenarioInvalid.CreateFmt(cBadKey, [AStep.Command]);
+  end;
+end;
+
+/// <summary>Ein Schritt: mit Bedingung (waitFor, hold) oder mit einem Namen (alle übrigen).</summary>
+function ReadStep(AObject: TJSONObject; ADefaultTimeout: Integer): TAtlasScenarioStep;
+begin
   Result := Default(TAtlasScenarioStep);
   Result.Kind := StepKindOf(AObject);
-  if Result.Kind = TAtlasScenarioStepKind.WaitFor then
+  if Result.Kind in [TAtlasScenarioStepKind.WaitFor, TAtlasScenarioStepKind.Hold] then
   begin
-    RejectUnknown(AObject, cWaitKeys, True, cWhereWait);
-    Result.Condition := ReadCondition(AObject, cStepKeys[Result.Kind]);
-    Result.TimeoutMs := FieldNumber(AObject, 'timeoutMs', ADefaultTimeout, TAtlasScenarioReader.cMinTimeoutMs,
-      TAtlasScenarioReader.cMaxTimeoutMs);
-    Exit;
-  end;
-  RejectUnknown(AObject, [cStepKeys[Result.Kind]], False, Format(cWhereStep, [cStepKeys[Result.Kind]]));
-  Result.Command := FieldText(AObject, cStepKeys[Result.Kind], True);
-  if (Result.Kind = TAtlasScenarioStepKind.Key) and not TAtlasScenarioKeys.Parse(Result.Command, mKey) then
+    ReadConditionStep(AObject, ADefaultTimeout, Result);
+  end
+  else
   begin
-    raise EScenarioInvalid.CreateFmt(cBadKey, [Result.Command]);
+    ReadNamedStep(AObject, Result);
   end;
 end;
 
@@ -441,6 +555,36 @@ begin
   end;
 end;
 
+/// <summary>„forEachModule“: ein Objekt, auf Wunsch mit den ausgenommenen Modulen; fehlt es, bleibt es bei einem
+/// Szenario.</summary>
+procedure ReadModules(AObject: TJSONObject; var AScenario: TAtlasScenario);
+var
+  mModules: TJSONObject;
+  mExclude: TJSONValue;
+begin
+  if TJsonRead.Value(AObject, 'forEachModule') = nil then
+  begin
+    Exit;
+  end;
+  mModules := TJsonRead.Obj(AObject, 'forEachModule');
+  if mModules = nil then
+  begin
+    raise EScenarioInvalid.Create(cModulesObject);
+  end;
+  RejectUnknown(mModules, ['exclude'], False, cWhereModules);
+  AScenario.ForEachModule := True;
+  mExclude := TJsonRead.Value(mModules, 'exclude');
+  if mExclude = nil then
+  begin
+    Exit;
+  end;
+  AScenario.ExcludedModules := TJsonRead.Strings(mExclude);
+  if not (mExclude is TJSONArray) or (Length(AScenario.ExcludedModules) <> TJSONArray(mExclude).Count) then
+  begin
+    raise EScenarioInvalid.Create(cExcludeList);
+  end;
+end;
+
 /// <summary>Kennung, Titel und Bereich aus AObject und die Prüfung auf unbekannte Schlüssel; Fehler als
 /// EScenarioInvalid. Sie stehen vorn, damit ein Szenario mit Fehler im Rest unter seinem Namen erscheint.</summary>
 procedure ReadScenarioHead(AObject: TJSONObject; var AScenario: TAtlasScenario);
@@ -470,6 +614,7 @@ begin
   AScenario.ManualText := FieldText(AObject, 'manualText', AScenario.Manual);
   AScenario.NoLogException := FieldFlag(AObject, 'noLogException', True);
   AScenario.FileName := FieldText(AObject, 'file', not AScenario.Manual);
+  ReadModules(AObject, AScenario);
   AScenario.Place := ReadPlace(AObject);
   AScenario.Steps := ReadSteps(AObject, AScenario.TimeoutMs);
   AScenario.Expectations := ReadExpectations(AObject);
@@ -731,6 +876,18 @@ begin
   for mKind := Low(TAtlasScenarioStepKind) to High(TAtlasScenarioStepKind) do
   begin
     Result[Ord(mKind)] := cStepKeys[mKind];
+  end;
+end;
+
+class function TAtlasScenarioReader.FaultNames: TArray<string>;
+var
+  mKind: TAtlasFaultKind;
+begin
+  Result := nil;
+  SetLength(Result, Ord(High(TAtlasFaultKind)) + 1);
+  for mKind := Low(TAtlasFaultKind) to High(TAtlasFaultKind) do
+  begin
+    Result[Ord(mKind)] := cFaultNames[mKind];
   end;
 end;
 

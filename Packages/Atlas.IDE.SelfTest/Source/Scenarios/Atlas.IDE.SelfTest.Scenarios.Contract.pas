@@ -3,7 +3,7 @@
 /// <remarks>
 /// Szenarien des Selbsttests (#3638): die Werte, die zwischen Lesen, Abgleichen, Ablauf, Fenster und Bericht wandern.
 /// Ein Szenario ist eine Kennung mit Titel und Bereich, einer Stelle in einer Datei des Demo-Projekts, Schritten
-/// (Atlas-Befehl, Taste, Warten auf einen Prüfpunkt) und Erwartungen an Prüfpunkte
+/// (Atlas-Befehl, Taste, Warten auf einen Prüfpunkt, Modul ab- und anmelden, Störung) und Erwartungen an Prüfpunkte
 /// (Atlas.IDE.Base.Foundation.SelfTest). Ein Szenario mit Fehler in seiner Datei wird nicht abgebrochen, sondern als
 /// Invalid gemeldet (Invalid trägt den Grund). Das Ergebnis eines Szenarios nennt Erwartetes und Erhaltenes als Daten,
 /// nicht als Satz: Fenster (Sprache der Oberfläche), Bericht und MCP-Werkzeug formulieren es selbst. Nur Werte, keine
@@ -13,17 +13,19 @@ unit Atlas.IDE.SelfTest.Scenarios.Contract;
 interface
 
 uses
+  Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.Base.Foundation.SelfTest;
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Art eines Schritts: Atlas-Befehl ausführen, Taste drücken, auf einen Prüfpunkt warten.</summary>
-  TAtlasScenarioStepKind = (Command, Key, WaitFor);
+  /// <summary>Art eines Schritts: Atlas-Befehl ausführen, Taste drücken, auf einen Prüfpunkt warten, eine Bedingung
+  /// eine Zeit lang halten, ein Modul ab- oder anmelden (#3926), eine Störung auslösen (#4013).</summary>
+  TAtlasScenarioStepKind = (Command, Key, WaitFor, Hold, Unload, Load, Fault);
 
   /// <summary>Vergleich eines Prüfpunkts mit der Vorgabe: Text enthalten (bei einer Liste in einem Eintrag),
   /// gleich (Text oder ganze Liste), Eintrag der Liste gleich, Anzahl (Einträge, bei Text 0 oder 1) gleich,
-  /// mindestens, leer, nicht leer.</summary>
-  TAtlasScenarioCompare = (Contains, Same, HasItem, CountIs, CountAtLeast, IsEmpty, NotEmpty);
+  /// mindestens, leer, nicht leer, Zahl kleiner als (ein Text als Zahl, bei einer Liste die Anzahl).</summary>
+  TAtlasScenarioCompare = (Contains, Same, HasItem, CountIs, CountAtLeast, IsEmpty, NotEmpty, Below);
 
   /// <summary>Wie ein Szenario seine Stelle in der Datei angibt: gar nicht (Schreibmarke bleibt), Zeile und
   /// Spalte oder „hinter Text“.</summary>
@@ -41,7 +43,7 @@ type
 
   /// <summary>Bedingung an einen Prüfpunkt: Probe (Kennung, z. B. completion.items), Argument ('' ohne), die Art
   /// des Vergleichs und die Vorgabe. Text gilt für Contains, Same (als Text) und HasItem; Same mit Liste
-  /// (SameList) vergleicht Texts; Number gilt für CountIs und CountAtLeast.</summary>
+  /// (SameList) vergleicht Texts; Number gilt für CountIs, CountAtLeast und Below.</summary>
   TAtlasScenarioCondition = record
     Probe: string;
     Argument: string;
@@ -52,14 +54,19 @@ type
     Number: Integer;
   end;
 
-  /// <summary>Ein Schritt. Command: Kennung des Atlas-Befehls (Befehlsliste in Base), Key: Tastenkürzel als Text
-  /// („Ctrl+Space“); WaitFor wartet, bis Condition gilt, höchstens TimeoutMs (0 = Vorgabe des Szenarios).
-  /// </summary>
+  /// <summary>Ein Schritt. Command trägt je nach Kind die Kennung des Atlas-Befehls (Befehlsliste in Base), das
+  /// Tastenkürzel als Text („Ctrl+Space“), die Kennung des Moduls (Unload, Load) oder den Namen der Störung. WaitFor
+  /// wartet, bis Condition gilt, höchstens TimeoutMs (0 = Vorgabe des Szenarios). Hold: Condition muss ForMs lang
+  /// gelten und scheitert, sobald sie es nicht tut. WholePackage: Unload entlädt das Package, statt das Modul nur
+  /// abzumelden. Fault sind die Angaben der Störung.</summary>
   TAtlasScenarioStep = record
     Kind: TAtlasScenarioStepKind;
     Command: string;
     Condition: TAtlasScenarioCondition;
     TimeoutMs: Integer;
+    ForMs: Integer;
+    WholePackage: Boolean;
+    Fault: TAtlasFault;
   end;
 
   /// <summary>Erwartung am Ende der Schritte: Condition muss gelten, in höchstens MaxMs nach dem letzten
@@ -82,7 +89,8 @@ type
   /// <summary>Ein Szenario. Project und FileName stehen so, wie die Szenariodatei sie nennt (Project relativ zum
   /// Ordner der Szenariodatei, FileName relativ zum Ordner des Projekts). Ein Invalid ungleich '' nennt den Grund eines
   /// Fehlers in der Datei; die übrigen Felder sind dann so weit gefüllt, wie die Datei es hergab. SourceFile und
-  /// SourceLine zeigen auf die Szenariodatei (Zeile der Kennung, ab 1; 0 = unbekannt).</summary>
+  /// SourceLine zeigen auf die Szenariodatei (Zeile der Kennung, ab 1; 0 = unbekannt). ForEachModule: Aus dem Szenario
+  /// wird je angemeldetem Modul eins (TAtlasScenarioModules), ohne die in ExcludedModules.</summary>
   TAtlasScenario = record
     Id: string;
     Title: string;
@@ -96,6 +104,8 @@ type
     TimeoutMs: Integer;
     Manual: Boolean;
     ManualText: string;
+    ForEachModule: Boolean;
+    ExcludedModules: TArray<string>;
     Invalid: string;
     SourceFile: string;
     SourceLine: Integer;
@@ -151,6 +161,25 @@ type
     Alt: Boolean;
   end;
 
+  /// <summary>Was ein Szenario an der IDE stört: Module ab- und wieder anmelden (#3926), Störungen auslösen (#4013),
+  /// und am Ende alles zurück (SPI; der Adapter des Moduls bedient die Verträge von Base, Tests eine Attrappe). Alles
+  /// läuft im Hauptthread. Fehler kommen als Rückgabe False mit Text in AError, nie als Ausnahme.</summary>
+  IAtlasScenarioDisruption = interface
+    ['{54C8BA60-5FB3-4707-8F8A-2F2C01342E5B}']
+    /// <summary>Kennungen der Module, die sich ab- und anmelden lassen; leer, wenn Base das nicht anbietet.
+    /// </summary>
+    function Modules: TArray<string>;
+    /// <summary>Meldet das Modul AModuleId ab; AWholePackage entlädt stattdessen sein Package.</summary>
+    function UnloadModule(const AModuleId: string; AWholePackage: Boolean; out AError: string): Boolean;
+    /// <summary>Meldet das Modul AModuleId wieder an bzw. lädt sein Package.</summary>
+    function LoadModule(const AModuleId: string; out AError: string): Boolean;
+    /// <summary>Löst AFault aus: sofort (Server) oder beim nächsten passenden Aufruf.</summary>
+    function InjectFault(const AFault: TAtlasFault; out AError: string): Boolean;
+    /// <summary>Stellt den Ausgangszustand her: offene Störungen verwerfen, abgemeldete Module anmelden, was durch
+    /// Störungen abgeschaltet wurde, wieder einschalten. AError nennt, was nicht gelang.</summary>
+    function Restore(out AError: string): Boolean;
+  end;
+
   /// <summary>Was der Ablauf von der laufenden IDE braucht (SPI; der Adapter des Moduls bedient die Open Tools API,
   /// die Befehle und Tasten der Module und die Prüfpunkte, Tests eine Attrappe). Alles läuft im Hauptthread und
   /// kehrt sofort zurück: Wartet etwas, fragt der Ablauf später noch einmal. Fehler meldet die Methode als
@@ -180,6 +209,8 @@ type
     function LogMark: Int64;
     /// <summary>Zeilen, die seit AMark im Protokoll dazukamen.</summary>
     function LogLinesSince(AMark: Int64): TArray<string>;
+    /// <summary>Module und Störungen; nie nil.</summary>
+    function Disruption: IAtlasScenarioDisruption;
   end;
 
   /// <summary>Was die Sitzung des Selbsttests sonst von der IDE braucht (SPI; der Adapter des Moduls bedient die Open

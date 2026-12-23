@@ -97,6 +97,9 @@ procedure TAtlasNewCodeSourceTests.TearDown;
 begin
   FreeAndNil(FSource);
   FDone := nil;
+  FMethod := '';
+  FParams := '';
+  FChanges := nil;
   TAtlasStrings.Language := FSaved;
 end;
 

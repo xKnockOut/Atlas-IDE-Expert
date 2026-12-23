@@ -40,59 +40,25 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  System.Generics.Collections,
   Atlas.Tests.Files,
   Atlas.IDE.Base.Adapters.SelfTestProblems,
   Atlas.IDE.Editor.Adapters.SelfTestSource,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Paths,
-  Atlas.IDE.SelfTest.Scenarios.Places,
-  Atlas.IDE.SelfTest.Scenarios.Reader;
+  Atlas.IDE.SelfTest.Scenarios.TestSets;
 
 const
-  cSmokeFile = 'Ide/Scenarios/smoke.json';
+  cSmoke = 'smoke';
   cDemoProject = 'Ide/Demo/AtlasDemo.dproj';
   cDemoProgram = 'Ide/Demo/AtlasDemo.dpr';
   cDemoSource = 'Ide/Demo/Source';
   cMinScenarios = 10;
   cAreas: array[0..2] of string = ('Completion', 'Parameter hint', 'Findings');
 
-/// <summary>Der Satz smoke aus dem Repository; der Test bricht ab, wenn die Datei fehlt.</summary>
-function LoadSmoke: TAtlasScenarioSet;
-var
-  mFile: string;
-begin
-  mFile := TTestData.Path(cSmokeFile);
-  Assert.IsTrue(mFile <> '', 'Tests/' + cSmokeFile + ' nicht gefunden');
-  Result := TAtlasScenarioReader.ReadFile(mFile);
-end;
-
-/// <summary>Ob AList den Eintrag AText enthält (genau, mit Groß- und Kleinschreibung).</summary>
-function Listed(const AList: TArray<string>; const AText: string): Boolean;
-var
-  mItem: string;
-begin
-  Result := False;
-  for mItem in AList do
-  begin
-    Result := Result or (mItem = AText);
-  end;
-end;
-
 { TAtlasSmokeScenarioTests }
 
 procedure TAtlasSmokeScenarioTests.SetReadsWithoutErrors;
-var
-  mSet: TAtlasScenarioSet;
-  mScenario: TAtlasScenario;
 begin
-  mSet := LoadSmoke;
-  Assert.AreEqual('smoke', mSet.Id);
-  Assert.IsTrue(Length(mSet.Scenarios) >= cMinScenarios, 'zu wenige Szenarien: ' + IntToStr(Length(mSet.Scenarios)));
-  for mScenario in mSet.Scenarios do
-  begin
-    Assert.AreEqual('', mScenario.Invalid, mScenario.Id + ': ' + mScenario.Invalid);
-  end;
+  TAtlasTestSets.AssertReadable(cSmoke, cMinScenarios);
 end;
 
 procedure TAtlasSmokeScenarioTests.CoversTheAreasAndHasManualSteps;
@@ -103,7 +69,7 @@ var
   mArea: string;
   mManual: Integer;
 begin
-  mSet := LoadSmoke;
+  mSet := TAtlasTestSets.Load(cSmoke);
   mAreas := nil;
   mManual := 0;
   for mScenario in mSet.Scenarios do
@@ -116,78 +82,26 @@ begin
   end;
   for mArea in cAreas do
   begin
-    Assert.IsTrue(Listed(mAreas, mArea), 'Bereich ohne Szenario: ' + mArea);
+    Assert.IsTrue(TAtlasTestSets.Listed(mAreas, mArea), 'Bereich ohne Szenario: ' + mArea);
   end;
-  Assert.IsTrue(Listed(mAreas, 'Hover'), 'Bereich ohne Szenario: Hover');
+  Assert.IsTrue(TAtlasTestSets.Listed(mAreas, 'Hover'), 'Bereich ohne Szenario: Hover');
   Assert.IsTrue(mManual >= 1, 'kein Handschritt');
 end;
 
 procedure TAtlasSmokeScenarioTests.ProjectAndFilesExist;
-var
-  mSet: TAtlasScenarioSet;
-  mScenario: TAtlasScenario;
 begin
-  mSet := LoadSmoke;
-  for mScenario in mSet.Scenarios do
-  begin
-    if mScenario.Manual then
-    begin
-      Continue;
-    end;
-    Assert.IsTrue(TFile.Exists(TAtlasScenarioPaths.ProjectPath(mScenario)),
-      mScenario.Id + ': Projekt fehlt: ' + TAtlasScenarioPaths.ProjectPath(mScenario));
-    Assert.IsTrue(TFile.Exists(TAtlasScenarioPaths.FilePath(mScenario)),
-      mScenario.Id + ': Datei fehlt: ' + TAtlasScenarioPaths.FilePath(mScenario));
-  end;
+  TAtlasTestSets.AssertFilesExist(TAtlasTestSets.Load(cSmoke));
 end;
 
 procedure TAtlasSmokeScenarioTests.PlacesLieInTheDemoFiles;
-var
-  mSet: TAtlasScenarioSet;
-  mScenario: TAtlasScenario;
-  mText: string;
-  mLine, mCharacter: Integer;
 begin
-  mSet := LoadSmoke;
-  for mScenario in mSet.Scenarios do
-  begin
-    if mScenario.Manual or (mScenario.Place.Kind = TAtlasScenarioPlaceKind.None) then
-    begin
-      Continue;
-    end;
-    mText := TFile.ReadAllText(TAtlasScenarioPaths.FilePath(mScenario), TEncoding.UTF8);
-    Assert.IsTrue(TAtlasScenarioPlaces.Resolve(mScenario.Place, mText, mLine, mCharacter),
-      mScenario.Id + ': Stelle nicht im Text von ' + mScenario.FileName);
-  end;
+  TAtlasTestSets.AssertPlacesExist(TAtlasTestSets.Load(cSmoke));
 end;
 
 procedure TAtlasSmokeScenarioTests.OnlyKnownProbesAreUsed;
-var
-  mSet: TAtlasScenarioSet;
-  mScenario: TAtlasScenario;
-  mStep: TAtlasScenarioStep;
-  mExpectation: TAtlasScenarioExpectation;
-  mKnown: TArray<string>;
 begin
-  mKnown := TArray<string>.Create(cProbeCompletionItems, cProbeHoverText, cProbeSignatureText,
-    cProbeSignatureParameter, cProbeProblemsForFile);
-  mSet := LoadSmoke;
-  for mScenario in mSet.Scenarios do
-  begin
-    for mStep in mScenario.Steps do
-    begin
-      if mStep.Kind = TAtlasScenarioStepKind.WaitFor then
-      begin
-        Assert.IsTrue(Listed(mKnown, mStep.Condition.Probe), mScenario.Id + ': unbekannter Prüfpunkt ' +
-          mStep.Condition.Probe);
-      end;
-    end;
-    for mExpectation in mScenario.Expectations do
-    begin
-      Assert.IsTrue(Listed(mKnown, mExpectation.Condition.Probe), mScenario.Id + ': unbekannter Prüfpunkt ' +
-        mExpectation.Condition.Probe);
-    end;
-  end;
+  TAtlasTestSets.AssertProbesKnown(TAtlasTestSets.Load(cSmoke), TArray<string>.Create(cProbeCompletionItems,
+    cProbeHoverText, cProbeSignatureText, cProbeSignatureParameter, cProbeProblemsForFile));
 end;
 
 procedure TAtlasSmokeScenarioTests.DemoProjectListsItsUnits;

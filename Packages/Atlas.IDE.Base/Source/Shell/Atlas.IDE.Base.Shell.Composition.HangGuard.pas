@@ -11,6 +11,7 @@ unit Atlas.IDE.Base.Shell.Composition.HangGuard;
 interface
 
 uses
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Hangs;
 
 /// <summary>Sicherung anlegen; Hauptthread.</summary>
@@ -21,6 +22,11 @@ procedure StopHangGuard;
 procedure ApplyHangGuardSettings;
 /// <summary>Beendeter Hänger AHang mit seinem Bericht AReport; Hauptthread.</summary>
 procedure GuardHang(const AHang: TAtlasHang; const AReport: string);
+/// <summary>Bremse und Zählung von AFeature zurücknehmen; ohne Sicherung nichts. Hauptthread; ohne const, damit sie zu
+/// TProc&lt;TAtlasFeature&gt; passt.</summary>
+procedure ReleaseFeature(AFeature: TAtlasFeature);
+/// <summary>Funktionen, deren Takt die Sicherung verlängert hat; ohne Sicherung keine. Hauptthread.</summary>
+function BrakedFeatures: TAtlasFeatures;
 
 implementation
 
@@ -45,12 +51,20 @@ var
   // Lebt mit dem Einfrier-Wächter; nil ohne ihn.
   GuardInstance: TAtlasHangGuard;
 
-/// <summary>Bremse und Zählung von AFeature zurücknehmen; ohne Sicherung nichts.</summary>
 procedure ReleaseFeature(AFeature: TAtlasFeature);
 begin
   if GuardInstance <> nil then
   begin
     GuardInstance.Release(AFeature);
+  end;
+end;
+
+function BrakedFeatures: TAtlasFeatures;
+begin
+  Result := [];
+  if GuardInstance <> nil then
+  begin
+    Result := GuardInstance.Braked;
   end;
 end;
 

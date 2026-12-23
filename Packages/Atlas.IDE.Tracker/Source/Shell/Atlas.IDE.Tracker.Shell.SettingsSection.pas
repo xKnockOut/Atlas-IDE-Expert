@@ -284,6 +284,7 @@ begin
   if AError = '' then
   begin
     FConnections.ValuesLoaded(AValues);
+    FProjects.ValuesLoaded(AValues);
   end;
 end;
 
