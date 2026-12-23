@@ -69,6 +69,26 @@ type
     procedure RejectsWhatGitDoesNotKnow(const APattern, ARejected: string);
     [Test]
     procedure EscapesSpecialCharacters;
+    /// <summary>„@“ und „#“ stehen für „ä“ und „ü“ (Free Pascal verliert Umlaute in Testfällen), „~“ für ein Zeichen
+    /// außerhalb von ASCII in beliebiger Kodierung, „!“ für das letzte Zeichen von ASCII.</summary>
+    [Test]
+    [TestCase('Zeichen', 'M@rz;M(~)rz', ';')]
+    [TestCase('Menge dahinter', '@+x;(~)+x', ';')]
+    [TestCase('Klasse', 'M[@#]@r;M(~)(~)r', ';')]
+    [TestCase('Klasse mit ASCII', '[ab@-#];([ab]|~)', ';')]
+    [TestCase('Bereich weiter als ASCII', '[a-#];([a-!]|~)', ';')]
+    [TestCase('verneinte Klasse', '[^@]b;(.|~)b', ';')]
+    [TestCase('Bezeichner', '\w+@;(\w|~)+(~)', ';')]
+    [TestCase('Punkt', '.@;(.|~)(~)', ';')]
+    [TestCase('Punkt mit Menge', '.*@;.*(~)', ';')]
+    [TestCase('Wortgrenze', '\b@nderung\b;()(~)nderung()', ';')]
+    [TestCase('Gruppe verschiebt Verweis', '@(a)\1;(~)(a)\2', ';')]
+    [TestCase('nur ASCII', 'Queue\(nil\d;Queue\(nil[0-9]', ';')]
+    procedure BytesMatchAnyEncoding(const APattern, AExpected: string);
+    [Test]
+    procedure BytesEscapeNonAscii;
+    [Test]
+    procedure BytesRejectWhatGitDoesNotKnow;
   end;
 
 implementation
@@ -125,6 +145,29 @@ procedure TGitRegexTests.EscapesSpecialCharacters;
 begin
   Assert.AreEqual('a\.b\(c\)\[\$F0\]\{\\\}', TGitRegex.Escape('a.b(c)[$F0]{\}'));
   Assert.AreEqual('Größe', TGitRegex.Escape('Größe'));
+end;
+
+procedure TGitRegexTests.BytesMatchAnyEncoding(const APattern, AExpected: string);
+var
+  mPattern: string;
+begin
+  Assert.IsTrue(TGitRegex.TryTranslateBytes(APattern.Replace('@', 'ä').Replace('#', 'ü'), mPattern));
+  Assert.AreEqual(AExpected.Replace('~', TGitRegex.cAnyBytes).Replace('!', '~'), mPattern);
+end;
+
+procedure TGitRegexTests.BytesEscapeNonAscii;
+begin
+  Assert.AreEqual('Gr' + TGitRegex.cAnyBytes + TGitRegex.cAnyBytes + 'e\(', TGitRegex.EscapeBytes('Größe('));
+  Assert.AreEqual('a\.b', TGitRegex.EscapeBytes('a.b'));
+  Assert.IsTrue(TGitRegex.HasNonAscii('Größe'));
+  Assert.IsFalse(TGitRegex.HasNonAscii('a~b'));
+end;
+
+procedure TGitRegexTests.BytesRejectWhatGitDoesNotKnow;
+var
+  mPattern: string;
+begin
+  Assert.IsFalse(TGitRegex.TryTranslateBytes('ä(?=x)', mPattern));
 end;
 
 initialization

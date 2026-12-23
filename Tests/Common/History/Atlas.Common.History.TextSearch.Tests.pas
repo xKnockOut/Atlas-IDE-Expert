@@ -45,6 +45,16 @@ type
     procedure RegexIsTranslatedForGit;
     [Test]
     procedure RegexUnknownToGitIsRejected;
+    /// <summary>Umlaute im Suchtext: ein zweiter Aufruf, dessen Muster jede Kodierung trifft.</summary>
+    [Test]
+    procedure UmlautsSearchBytes;
+    /// <summary>Zum losen Muster passt auch „Grüße“: Es zählen nur Dateien, in denen sich die Zahl der Vorkommen
+    /// ändert.</summary>
+    [Test]
+    procedure BytesKeepOnlyRealHits;
+    /// <summary>Beide Aufrufe zusammen: jeder Commit einmal in der Reihenfolge der Liste, jede Datei einmal.</summary>
+    [Test]
+    procedure MissingCommitsAndFilesAreAdded;
     /// <summary>Ganzes Wort als eigene Argumente (get_merge_risks, #3637): Wortgrenzen und maskierte Zeichen.
     /// </summary>
     [Test]
@@ -70,6 +80,9 @@ type
     procedure CountsWholeWordByNeighbours(const AText, ALine, AExpected: string);
     [Test]
     procedure CountsAddedAndRemovedPerFile;
+    /// <summary>Das erste Wort einer Unit mit BOM ist ein ganzes Wort.</summary>
+    [Test]
+    procedure CountsWordBehindByteOrderMark;
     /// <summary>Binärdatei: Der Unterschied nennt nur ihren Namen.</summary>
     [Test]
     [TestCase('neu', '/dev/null and b/Lib/A.dcu')]
@@ -116,6 +129,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Common.History.Contract,
+  Atlas.Common.History.GitRegex,
   Atlas.Common.History.TextSearch;
 
 function Query(const AText: string; AMode: TTextHistoryMode; const APath: string): TTextHistoryQuery;
@@ -316,6 +330,94 @@ begin
   Assert.AreEqual('', TTextHistory.Rejection(mQuery), 'nur reguläre Ausdrücke');
 end;
 
+/// <summary>Argumente des zweiten Aufrufs für AQuery und die Commits c1 und c2; für cAnyBytes steht „~“.</summary>
+function BytesArguments(const AQuery: TTextHistoryQuery): string;
+begin
+  Result := Joined(TTextHistory.BytesArguments(AQuery, [Revision('c1', AQuery.Path, ''),
+    Revision('c2', AQuery.Path, '')])).Replace(TGitRegex.cAnyBytes, '~');
+end;
+
+procedure TTextHistoryTests.UmlautsSearchBytes;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := Query('Größe(', TTextHistoryMode.Text, 'A.pas');
+  Assert.IsTrue(TTextHistory.DependsOnEncoding(mQuery));
+  Assert.Contains(BytesArguments(mQuery), '|-p|--unified=0|');
+  Assert.IsTrue(BytesArguments(mQuery).EndsWith('|-GGr~~e\(|c1|c2|--|A.pas'), BytesArguments(mQuery));
+  mQuery.Mode := TTextHistoryMode.Word;
+  mQuery.IgnoreCase := True;
+  Assert.Contains(BytesArguments(mQuery), '|-GGr~~e\(|--regexp-ignore-case|', 'ohne Wortgrenzen');
+  mQuery := Query('Gr[öü]ße;$', TTextHistoryMode.Regex, '');
+  Assert.Contains(BytesArguments(mQuery), '|-GGr(~)(~)e;'#13'?$|');
+  mQuery.Text := 'ä(?=x)';
+  Assert.AreEqual('', BytesArguments(mQuery), 'lehnt schon Rejection ab');
+  mQuery.Text := 'Queue';
+  Assert.AreEqual('', BytesArguments(mQuery), 'nur ASCII');
+  Assert.IsFalse(TTextHistory.DependsOnEncoding(mQuery));
+end;
+
+procedure TTextHistoryTests.BytesKeepOnlyRealHits;
+var
+  mCommits: TArray<TSymbolLineCommit>;
+  mFound: TArray<TTextHistoryCommit>;
+begin
+  mCommits := [LineCommit('c3', 'x', FileHeader('A.pas') + '@@ -1 +1 @@'#10'-Größe := 1;'#10'+Grüße := 1;'#10 +
+    FileHeader('B.pas') + '@@ -1 +1 @@'#10'-Größe := 1;'#10'+Größe := 2;'),
+    LineCommit('c2', 'y', FileHeader('A.pas') + '@@ -1 +1 @@'#10'-Grüße := 1;'#10'+Grüße := 2;'),
+    LineCommit('c1', 'z', FileHeader('B.pas') + '@@ -1 +1 @@'#10'-Größe := 0;'#10'+Größe := 1;')];
+  mFound := TTextHistory.EvaluateBytes(mCommits, Query('Größe', TTextHistoryMode.Text, ''));
+  Assert.AreEqual(1, Integer(Length(mFound)), 'wie -S: gleiche Zahl ist kein Treffer');
+  Assert.AreEqual(1, Integer(Length(mFound[0].Files)));
+  Assert.AreEqual('A.pas', mFound[0].Files[0].Path);
+  Assert.AreEqual(1, mFound[0].Removed, 'die Summe nur aus A.pas');
+  Assert.AreEqual(0, mFound[0].Added);
+  mFound := TTextHistory.EvaluateBytes(mCommits, Query('Größe', TTextHistoryMode.Regex, ''));
+  Assert.AreEqual(2, Integer(Length(mFound)), 'wie -G: jede geänderte Zeile mit Treffer');
+  Assert.AreEqual(2, Integer(Length(mFound[0].Files)));
+  Assert.AreEqual('c1', mFound[1].Revision);
+end;
+
+/// <summary>Commit ARevision mit einem neuen Vorkommen von „Foo“ in jeder Datei aus APaths.</summary>
+function Hit(const ARevision: string; const APaths: array of string): TTextHistoryCommit;
+var
+  mPath, mPatch: string;
+begin
+  mPatch := '';
+  for mPath in APaths do
+  begin
+    mPatch := mPatch + FileHeader(mPath) + '@@ -0,0 +1 @@'#10'+Foo'#10;
+  end;
+  Result := TTextHistory.Evaluate([LineCommit(ARevision, 'x', mPatch)], Query('Foo', TTextHistoryMode.Text, ''))[0];
+end;
+
+/// <summary>Kennungen aus ACommits mit der Zahl ihrer Dateien und neuen Vorkommen.</summary>
+function Overview(const ACommits: TArray<TTextHistoryCommit>): string;
+var
+  mCommit: TTextHistoryCommit;
+begin
+  Result := '';
+  for mCommit in ACommits do
+  begin
+    Result := Result + Format('%s:%d:%d ', [mCommit.Revision, Length(mCommit.Files), mCommit.Added]);
+  end;
+end;
+
+procedure TTextHistoryTests.MissingCommitsAndFilesAreAdded;
+var
+  mOwn: TArray<TTextHistoryCommit>;
+  mRevisions: TArray<TTextHistoryRevision>;
+begin
+  mRevisions := [Revision('c4', '', ''), Revision('c3', '', ''), Revision('c2', '', ''), Revision('c1', '', '')];
+  mOwn := [Hit('c3', ['A.pas']), Hit('c1', ['A.pas'])];
+  Assert.AreEqual('c4:1:1 c3:2:2 c2:1:1 c1:1:1 ', Overview(TTextHistory.AddMissing(mOwn,
+    [Hit('c4', ['A.pas']), Hit('c3', ['A.pas', 'B.pas']), Hit('c2', ['B.pas'])], mRevisions)));
+  Assert.AreEqual('c3:1:1 c1:1:1 ', Overview(mOwn), 'die Liste des Aufrufers bleibt');
+  Assert.AreEqual('c3:1:1 c1:1:1 ', Overview(TTextHistory.AddMissing(mOwn, nil, mRevisions)));
+  Assert.AreEqual('c2:1:1 c3:1:1 c1:1:1 ', Overview(TTextHistory.AddMissing(mOwn, [Hit('c2', ['B.pas'])],
+    [Revision('c2', '', '')])), 'was der erste Aufruf fand, bleibt immer');
+end;
+
 procedure TTextHistoryTests.WordArgumentsEscapeTheName;
 begin
   Assert.AreEqual('--pickaxe-regex|-S\bTBox\.Wert\b', Joined(TTextHistory.WordArguments('TBox.Wert')));
@@ -369,6 +471,16 @@ begin
   // „#“ steht für „,“ bzw. „;“, die in Testfällen trennen.
   Assert.AreEqual(StrToInt(AExpected), TTextHistory.Count(ALine.Replace('#', ','),
     Query(AText.Replace('#', ','), TTextHistoryMode.Word, '')));
+end;
+
+procedure TTextHistoryTests.CountsWordBehindByteOrderMark;
+var
+  mCommits: TArray<TTextHistoryCommit>;
+begin
+  mCommits := TTextHistory.Evaluate([LineCommit('c1', 'x', FileHeader('A.pas') + '@@ -1 +1 @@'#10'-'#$FEFF'unit A;'#10 +
+    '+'#$FEFF'unit B;')], Query('unit', TTextHistoryMode.Word, ''));
+  Assert.AreEqual(1, mCommits[0].Added);
+  Assert.AreEqual(1, mCommits[0].Removed);
 end;
 
 procedure TTextHistoryTests.BinaryFileIsNamed(const ANames: string);

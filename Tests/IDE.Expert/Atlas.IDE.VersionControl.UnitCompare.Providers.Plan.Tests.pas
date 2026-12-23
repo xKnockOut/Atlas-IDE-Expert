@@ -89,6 +89,16 @@ type
     /// Änderung.</summary>
     [Test]
     procedure PlaceFollowsEditedText;
+    /// <summary>Ohne Texte bleiben Einträge, Zählung und Stellen; die Zeilen kommen mit den Texten wieder.</summary>
+    [Test]
+    procedure ReleasedUnitGetsTextsBack;
+    /// <summary>Ein anderer neuer Stand passt nicht zu den Einträgen: Gezeigt wird die ganze Unit, auch nach erneutem
+    /// Freigeben.</summary>
+    [Test]
+    procedure OtherTextIsOutdated;
+    /// <summary>Lässt sich die Unit nicht noch einmal lesen, bleibt ihr Ergebnis.</summary>
+    [Test]
+    procedure UnreadableTextIsLost;
   end;
 
 implementation
@@ -448,6 +458,67 @@ begin
   Assert.AreEqual(1, FPlan.PlaceIn(mUnit, 'a'#13#10'B'#13#10'C'#13#10'd', 2), 'selbst geändert');
   Assert.AreEqual(0, FPlan.PlaceIn(mUnit, 'x'#13#10'b'#13#10'c'#13#10'd', 0), 'erste Zeile geändert');
   Assert.AreEqual(-1, FPlan.PlaceIn(mUnit, 'x', -1), 'keine Stelle');
+end;
+
+/// <summary>Verglichene Unit mit einer geänderten Methode in Zeile 3.</summary>
+function ComparedUnit(const APlan: IAtlasUnitComparePlan): TAtlasCompareUnit;
+begin
+  Result := Default(TAtlasCompareUnit);
+  Result.FileName := 'Foo.pas';
+  Result.OldText := 'a'#10'b'#10'c'#10'd'#10;
+  Result.NewText := 'a'#10'b'#10'C'#10'd'#10;
+  Result := APlan.Read(Result, '{"tree":{"parsed":true,"entries":[{"state":"changed","kind":"routine","name":"Go",' +
+    '"old":[3,3],"new":[3,3]}]}}');
+end;
+
+procedure TAtlasUnitComparePlanTests.ReleasedUnitGetsTextsBack;
+var
+  mUnit, mReleased, mBack: TAtlasCompareUnit;
+  mRows: TArray<TAtlasCompareRow>;
+begin
+  mUnit := ComparedUnit(FPlan);
+  mRows := FPlan.Rows([mUnit], True, Default(TAtlasCompareFilter));
+  mReleased := FPlan.Release(mUnit);
+  Assert.AreEqual('', mReleased.OldText + mReleased.NewText);
+  Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Released, mReleased.Texts);
+  Assert.AreEqual(1, FPlan.Totals([mReleased]).States[TAtlasCompareState.Changed]);
+  Assert.AreEqual('', Diff(mReleased, nil));
+  Assert.AreEqual(2, FPlan.PlaceOf(mReleased, mRows[0]), 'erste Änderung der Unit');
+  Assert.AreEqual(2, FPlan.PlaceOf(mReleased, mRows[1]), 'Methode');
+  Assert.AreEqual(2, FPlan.PlaceIn(mReleased, 'x'#10'y', 2), 'ohne Text kein Vergleich mit dem Editor');
+  mUnit.NewText := mUnit.NewText.Replace(#10, #13#10) + #13#10;
+  mBack := FPlan.WithTexts(mReleased, mUnit);
+  Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Present, mBack.Texts, 'nur andere Zeilenenden');
+  Assert.AreEqual('-c|+C', Diff(mBack, [0]));
+end;
+
+procedure TAtlasUnitComparePlanTests.OtherTextIsOutdated;
+var
+  mUnit, mRead: TAtlasCompareUnit;
+begin
+  mUnit := FPlan.Release(ComparedUnit(FPlan));
+  mRead := ComparedUnit(FPlan);
+  mRead.NewText := 'neu'#10 + mRead.NewText;
+  mUnit := FPlan.WithTexts(mUnit, mRead);
+  Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Outdated, mUnit.Texts);
+  Assert.AreEqual('+neu| a| b|-c|+C| d', Diff(mUnit, [0]).TrimRight(['|', ' ']));
+  Assert.AreEqual(3, FPlan.PlaceIn(mUnit, 'neu'#10'a'#10'b'#10'C'#10'd', 3), 'Zeilen des gelesenen Standes');
+  mUnit := FPlan.WithTexts(FPlan.Release(mUnit), mRead);
+  Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Outdated, mUnit.Texts, 'gemessen am verglichenen Stand');
+end;
+
+procedure TAtlasUnitComparePlanTests.UnreadableTextIsLost;
+var
+  mUnit, mRead: TAtlasCompareUnit;
+begin
+  mUnit := FPlan.Release(ComparedUnit(FPlan));
+  mRead := mUnit;
+  mRead.Progress := TAtlasCompareProgress.Unreadable;
+  mUnit := FPlan.WithTexts(mUnit, mRead);
+  Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Lost, mUnit.Texts);
+  Assert.AreEqual<TAtlasCompareProgress>(TAtlasCompareProgress.Ready, mUnit.Progress);
+  Assert.AreEqual('', Diff(mUnit, nil));
+  Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Released, FPlan.Release(mUnit).Texts, 'neuer Versuch');
 end;
 
 initialization

@@ -50,8 +50,10 @@ type
     function Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string;
       out AExitCode: Integer; out AErrorText: string): Boolean; overload;
     /// <summary>Führt das Programm mit AArguments aus und gibt das Ergebnis des Prozesses, für Aufrufer, denen
-    /// Erfolg oder Fehler nicht reicht (Zeitlimit, Abbruch).</summary>
-    function RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// Erfolg oder Fehler nicht reicht (Zeitlimit, Abbruch). ABytes: über IAtlasVcsBytesRunner, wenn FRunner es
+    /// kann.</summary>
+    function RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+      ABytes: Boolean = False): TAtlasVcsRunResult;
     /// <summary>Ausgabe von AResult als Text ohne BOM; Zeilen, die kein UTF-8 sind (Unterschied einer ANSI-Datei),
     /// als Windows-1252.</summary>
     class function OutputText(const AResult: TAtlasVcsRunResult): string; static;
@@ -175,9 +177,11 @@ begin
   Result := Run(AArguments, ATimeoutMs, AText, AError, mExitCode, mErrorText);
 end;
 
-function TCoreHotspotVcs.RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+function TCoreHotspotVcs.RunTool(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+  ABytes: Boolean): TAtlasVcsRunResult;
 var
   mArguments: TArray<string>;
+  mBytes: IAtlasVcsBytesRunner;
 begin
   if FKind = THotspotVcsKind.Git then
   begin
@@ -189,7 +193,14 @@ begin
   begin
     mArguments := AArguments;
   end;
-  Result := FRunner.Run(FExecutable, mArguments, FRoot, ATimeoutMs);
+  if ABytes and Supports(FRunner, IAtlasVcsBytesRunner, mBytes) then
+  begin
+    Result := mBytes.RunBytes(FExecutable, mArguments, FRoot, ATimeoutMs);
+  end
+  else
+  begin
+    Result := FRunner.Run(FExecutable, mArguments, FRoot, ATimeoutMs);
+  end;
 end;
 
 class function TCoreHotspotVcs.OutputText(const AResult: TAtlasVcsRunResult): string;

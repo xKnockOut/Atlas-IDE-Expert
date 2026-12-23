@@ -29,6 +29,10 @@ type
     /// <summary>Unit in ANSI mit Umlaut: Der Unterschied ist kein gültiges UTF-8 und zählt trotzdem.</summary>
     [Test]
     procedure GitTextLogReadsAnsiUnits;
+    /// <summary>Umlaute im Suchtext in Units mit UTF-8 und ANSI nebeneinander: Text, ganzes Wort, Groß- und
+    /// Kleinschreibung der Umlaute, regulärer Ausdruck, eine Datei, Binärdatei.</summary>
+    [Test]
+    procedure GitTextLogFindsUmlautsInEveryEncoding;
     /// <summary>Einstellungen des Benutzers in git ändern das Ergebnis nicht.</summary>
     [Test]
     procedure GitTextLogIgnoresUserSettings;
@@ -479,6 +483,118 @@ begin
     mQuery := TextQuery;
     mQuery.Path := 'src/ALT.pas';
     Assert.AreEqual('Eingeführt', Summaries(TextLogOf(mFolder, mQuery)));
+  finally
+    RemoveFolder(mFolder);
+  end;
+end;
+
+/// <summary>AText mit einem Byte je Zeichen, wie Windows-1252 bei Umlauten.</summary>
+function AnsiBytes(const AText: string): TBytes;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AText));
+  for mIndex := 1 to Length(AText) do
+  begin
+    Result[mIndex - 1] := Byte(Ord(AText[mIndex]));
+  end;
+end;
+
+/// <summary>Hängt die Zeile ALine an Ansi.pas an und speichert sie in ANSI mit CRLF.</summary>
+procedure AppendAnsi(const AFolder, ALine: string);
+var
+  mFileName: string;
+  mBytes: TBytes;
+begin
+  mFileName := TPath.Combine(AFolder, 'Ansi.pas');
+  mBytes := nil;
+  if TFile.Exists(mFileName) then
+  begin
+    mBytes := TFile.ReadAllBytes(mFileName);
+  end;
+  TFile.WriteAllBytes(mFileName, mBytes + AnsiBytes(ALine + #13#10));
+end;
+
+/// <summary>Commits über „Änderung“ in Utf8.pas und Ansi.pas; der Titel nennt, was dazukommt.</summary>
+procedure CommitUmlauts(const ARunner: IAtlasVcsRunner; const AGit, AFolder: string);
+begin
+  TFile.WriteAllText(TPath.Combine(AFolder, 'Utf8.pas'), 'Änderung(1);'#10, TEncoding.UTF8);
+  Commit(ARunner, AGit, AFolder, 'utf8');
+  AppendAnsi(AFolder, 'Änderung(1);');
+  Commit(ARunner, AGit, AFolder, 'ansi');
+  AppendAnsi(AFolder, 'änderung(2);');
+  Commit(ARunner, AGit, AFolder, 'klein');
+  AppendAnsi(AFolder, 'Voränderung(3);');
+  Commit(ARunner, AGit, AFolder, 'im Wort');
+  AppendAnsi(AFolder, 'Änderung(4);');
+  TFile.WriteAllText(TPath.Combine(AFolder, 'Utf8.pas'), 'Änderung(1);'#10'Änderung(4);'#10, TEncoding.UTF8);
+  Commit(ARunner, AGit, AFolder, 'beide');
+  TFile.WriteAllBytes(TPath.Combine(AFolder, 'Ansi.pas'),
+    AnsiBytes('Änderung(1);'#13#10'änderung(2);'#13#10'Voränderung(3);'#13#10'Ünderung(4);'#13#10));
+  Commit(ARunner, AGit, AFolder, 'ersetzt');
+  AppendAnsi(AFolder, 'Ünderung(5);');
+  Commit(ARunner, AGit, AFolder, 'fremd');
+end;
+
+/// <summary>Titel der Treffer von AText in AFolder; AIgnoreCase: ohne Groß-/Kleinschreibung.</summary>
+function UmlautHits(const AFolder, AText: string; AMode: TTextHistoryMode; AIgnoreCase: Boolean): string;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := TextQuery;
+  mQuery.Text := AText;
+  mQuery.Mode := AMode;
+  mQuery.IgnoreCase := AIgnoreCase;
+  Result := Summaries(TextLogOf(AFolder, mQuery));
+end;
+
+procedure AssertUmlautHits(const AFolder: string);
+var
+  mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
+begin
+  Assert.AreEqual('ersetzt|beide|im Wort|klein|ansi|utf8',
+    UmlautHits(AFolder, 'änderung', TTextHistoryMode.Text, True), 'ohne Groß-/Kleinschreibung');
+  Assert.AreEqual('klein', UmlautHits(AFolder, 'änderung', TTextHistoryMode.Word, False), 'ganzes Wort');
+  Assert.AreEqual('ersetzt|beide|klein|ansi|utf8',
+    UmlautHits(AFolder, 'änderung', TTextHistoryMode.Word, True), 'ganzes Wort ohne Groß-/Kleinschreibung');
+  Assert.AreEqual('ersetzt|beide', UmlautHits(AFolder, '^[ÄÖ]nder\w+\(4\);$', TTextHistoryMode.Regex, False));
+  Assert.AreEqual('im Wort', UmlautHits(AFolder, 'Vor.nd|ö', TTextHistoryMode.Regex, False), 'Punkt für den Umlaut');
+  mQuery := TextQuery;
+  mQuery.Text := 'Änderung';
+  mResult := TextLogOf(AFolder, mQuery);
+  Assert.AreEqual('ersetzt|beide|ansi|utf8', Summaries(mResult));
+  Assert.IsFalse(mResult.AnsiMissed);
+  Assert.AreEqual(1, mResult.Commits[0].Removed);
+  Assert.AreEqual(0, mResult.Commits[0].Added);
+  Assert.AreEqual(2, Integer(Length(mResult.Commits[1].Files)), 'beide Kodierungen in einem Commit');
+  Assert.AreEqual(2, mResult.Commits[1].Added);
+  mQuery.Path := 'Ansi.pas';
+  Assert.AreEqual('ersetzt|beide|ansi', Summaries(TextLogOf(AFolder, mQuery)), 'nur eine Datei');
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogFindsUmlautsInEveryEncoding;
+var
+  mGit, mFolder: string;
+  mRunner: IAtlasVcsRunner;
+begin
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mGit := NewRepository(mRunner, mFolder);
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  try
+    Exec(mRunner, mGit, ['config', 'core.autocrlf', 'false'], mFolder);
+    CommitUmlauts(mRunner, mGit, mFolder);
+    AssertUmlautHits(mFolder);
+    TFile.WriteAllBytes(TPath.Combine(mFolder, 'Lib.dcu'),
+      TBytes.Create(0, 1, 2) + TEncoding.UTF8.GetBytes('Änderung') + TBytes.Create(0));
+    Commit(mRunner, mGit, mFolder, 'binär');
+    Assert.AreEqual('binär|ersetzt|beide|ansi|utf8',
+      UmlautHits(mFolder, 'Änderung', TTextHistoryMode.Text, False), 'der erste Aufruf bleibt');
   finally
     RemoveFolder(mFolder);
   end;

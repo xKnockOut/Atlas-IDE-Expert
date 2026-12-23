@@ -166,6 +166,8 @@ end;
 procedure Extend(var AState: TAtlasVcsHistoryState; AAnswer: TJSONObject);
 var
   mBefore: TAtlasVcsHistoryState;
+  mCommits: TArray<TAtlasVcsHistoryCommit>;
+  mHint: string;
 begin
   // Nicht fertig und keine Commits: Schon ihre Liste hat das Zeitlimit überschritten, das nächste Mal wieder.
   if not TJsonRead.Flag(AAnswer, 'complete') and (TJsonRead.Int(AAnswer, 'total') = 0) then
@@ -174,13 +176,19 @@ begin
     Exit;
   end;
   mBefore := AState;
-  AState.Commits := AState.Commits + CommitsOf(AAnswer);
+  mCommits := CommitsOf(AAnswer);
+  mHint := TJsonRead.Text(AAnswer, 'hint');
+  if (AState.Commits = nil) or ((mCommits <> nil) and (mHint <> '')) then
+  begin
+    // Der Hinweis einer Zeitscheibe ohne Treffer gilt nur, solange keine andere welche hat.
+    AState.Hint := mHint;
+  end;
+  AState.Commits := AState.Commits + mCommits;
   AState.Start := TJsonRead.Text(AAnswer, 'start');
   AState.Checked := TJsonRead.Int(AAnswer, 'checked');
   AState.Total := TJsonRead.Int(AAnswer, 'total');
   AState.PartSize := TJsonRead.Int(AAnswer, 'part');
   AState.Shallow := TJsonRead.Flag(AAnswer, 'shallow');
-  AState.Hint := TJsonRead.Text(AAnswer, 'hint');
   AState.Message := '';
   AState.Status := TAtlasVcsHistoryStatus.Open;
   if TJsonRead.Flag(AAnswer, 'complete') then

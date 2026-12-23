@@ -26,7 +26,7 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 type
-  TAtlasVcsProcessRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  TAtlasVcsProcessRunner = class(TInterfacedObject, IAtlasVcsRunner, IAtlasVcsBytesRunner)
   public const
     /// <summary>Mehr Ausgabe gilt als Fehler (Failed); schützt vor riesigen Dateien bei FileAt.</summary>
     cMaxOutputBytes = 64 * 1024 * 1024;
@@ -36,6 +36,9 @@ type
     /// <summary>True, wenn gar nicht gestartet wird (Hauptthread, Programm fehlt, Abbruch); AOutcome sagt
     /// warum.</summary>
     function Refused(const AExecutable: string; out AOutcome: TAtlasVcsOutcome): Boolean;
+    /// <summary>Führt AExecutable aus wie Run; ABytes: mit LC_ALL=C.</summary>
+    function Execute(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal; ABytes: Boolean): TAtlasVcsRunResult;
   public
     /// <summary>Lehnt den Hauptthread ab; Abbruch nur über das Ende des aufrufenden Threads.</summary>
     constructor Create; overload;
@@ -44,6 +47,9 @@ type
     constructor Create(AAllowMainThread: Boolean; const ACancelled: TFunc<Boolean>); overload;
     /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// <inheritdoc/>
+    function RunBytes(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;
 
@@ -180,13 +186,18 @@ begin
 end;
 
 /// <summary>Umgebungsblock für CreateProcess (CREATE_UNICODE_ENVIRONMENT): ohne Rückfrage nach Zugangsdaten,
-/// nach Namen sortiert (ohne Rücksicht auf Groß-/Kleinschreibung), Einträge mit #0 getrennt, am Ende #0#0.</summary>
-function NoPromptBlock: string;
+/// nach Namen sortiert (ohne Rücksicht auf Groß-/Kleinschreibung), Einträge mit #0 getrennt, am Ende #0#0. ABytes: mit
+/// LC_ALL=C.</summary>
+function NoPromptBlock(ABytes: Boolean): string;
 var
   mEntries: TArray<string>;
   mEntry: string;
 begin
   mEntries := TAtlasVcsServerAccess.NoPromptEnvironment(CurrentEnvironment);
+  if ABytes then
+  begin
+    mEntries := TAtlasVcsServerAccess.BytesEnvironment(mEntries);
+  end;
   // Namen sind eindeutig; bei Gleichstand (nur Einträge ohne Namen) nach dem ganzen Text.
   TArray.Sort<string>(mEntries, TComparer<string>.Construct(
     function(const ALeft, ARight: string): Integer
@@ -252,7 +263,8 @@ type
     FOutput: TPipeBuffer;
     FErrors: TPipeBuffer;
     function OpenPipes: Boolean;
-    function Start(const AExecutable, ACommandLine, AWorkingDir: string): Boolean;
+    /// <summary>Startet das Programm; ABytes: mit LC_ALL=C.</summary>
+    function Start(const AExecutable, ACommandLine, AWorkingDir: string; ABytes: Boolean): Boolean;
     procedure DrainAll;
     /// <summary>Beendet den Prozess samt allem, was er gestartet hat.</summary>
     procedure Kill;
@@ -261,8 +273,9 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Startet das Programm, wartet auf sein Ende und liest seine Ausgabe; ABytes: mit LC_ALL=C.</summary>
     function Execute(ARunner: TAtlasVcsProcessRunner; const AExecutable, ACommandLine, AWorkingDir: string;
-      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+      ATimeoutMs: Cardinal; ABytes: Boolean): TAtlasVcsRunResult;
   end;
 
 procedure CloseHandleOf(var AHandle: THandle; AEmpty: THandle);
@@ -325,7 +338,7 @@ begin
   end;
 end;
 
-function TChildProcess.Start(const AExecutable, ACommandLine, AWorkingDir: string): Boolean;
+function TChildProcess.Start(const AExecutable, ACommandLine, AWorkingDir: string; ABytes: Boolean): Boolean;
 var
   mLaunch: TAtlasProcessLaunch;
   mInput: THandle;
@@ -337,7 +350,7 @@ begin
   end;
   mLaunch := TAtlasProcessLaunch.Create(AExecutable, ACommandLine, AWorkingDir, mInput, FOutWrite, FErrWrite);
   mLaunch.Hidden := True;
-  mLaunch.Environment := NoPromptBlock;
+  mLaunch.Environment := NoPromptBlock(ABytes);
   Result := TAtlasProcessLauncher.Launch(mLaunch, FProcess);
   if Result then
   begin
@@ -422,14 +435,14 @@ begin
 end;
 
 function TChildProcess.Execute(ARunner: TAtlasVcsProcessRunner; const AExecutable, ACommandLine,
-  AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  AWorkingDir: string; ATimeoutMs: Cardinal; ABytes: Boolean): TAtlasVcsRunResult;
 begin
   Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, -1, nil);
   if not OpenPipes then
   begin
     Exit;
   end;
-  if not Start(AExecutable, ACommandLine, AWorkingDir) then
+  if not Start(AExecutable, ACommandLine, AWorkingDir, ABytes) then
   begin
     // Programm verschwunden oder nicht ausführbar: wie nicht installiert.
     Result.Outcome := TAtlasVcsOutcome.ToolMissing;
@@ -440,6 +453,18 @@ end;
 
 function TAtlasVcsProcessRunner.Run(const AExecutable: string; const AArguments: TArray<string>;
   const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Result := Execute(AExecutable, AArguments, AWorkingDir, ATimeoutMs, False);
+end;
+
+function TAtlasVcsProcessRunner.RunBytes(const AExecutable: string; const AArguments: TArray<string>;
+  const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Result := Execute(AExecutable, AArguments, AWorkingDir, ATimeoutMs, True);
+end;
+
+function TAtlasVcsProcessRunner.Execute(const AExecutable: string; const AArguments: TArray<string>;
+  const AWorkingDir: string; ATimeoutMs: Cardinal; ABytes: Boolean): TAtlasVcsRunResult;
 var
   mOutcome: TAtlasVcsOutcome;
   mChild: TChildProcess;
@@ -450,7 +475,8 @@ begin
   end;
   mChild := TChildProcess.Create;
   try
-    Result := mChild.Execute(Self, AExecutable, CommandLineOf(AExecutable, AArguments), AWorkingDir, ATimeoutMs);
+    Result := mChild.Execute(Self, AExecutable, CommandLineOf(AExecutable, AArguments), AWorkingDir, ATimeoutMs,
+      ABytes);
   finally
     mChild.Free;
   end;

@@ -64,6 +64,10 @@ type
     /// <summary>Überschrift des Zeilenvergleichs mit den Zeilen beider Seiten.</summary>
     [Test]
     procedure LinesTitleNamesLines;
+    /// <summary>Überschrift und Hinweis sagen, dass der Text der Unit gelesen wird, ein anderer ist oder fehlt.
+    /// </summary>
+    [Test]
+    procedure TextsOfUnitAreNamed;
     /// <summary>Schlüssel unterscheidet Überladungen und Units, nicht die Lage.</summary>
     [Test]
     procedure RowKeyIsStable;
@@ -364,6 +368,24 @@ begin
   mRow := Row(TAtlasCompareRowKind.OwnerRow, -1, 'TFoo');
   Assert.AreEqual('TFoo', TAtlasUnitCompareCells.LinesTitle(FView, mRow));
   Assert.AreEqual('Foo.pas', TAtlasUnitCompareCells.LinesTitle(FView, Row(TAtlasCompareRowKind.UnitRow, -1, '')));
+end;
+
+procedure TAtlasUnitCompareCellsTests.TextsOfUnitAreNamed;
+var
+  mRow: TAtlasCompareRow;
+begin
+  FView.Reading.Units[0].Entries := TArray<TAtlasCompareEntry>.Create(Method(TAtlasCompareState.Changed));
+  mRow := Row(TAtlasCompareRowKind.EntryRow, 0, '');
+  FView.Reading.Units[0].Texts := TAtlasCompareTexts.Released;
+  Assert.AreEqual('TFoo.Go(string) (Z. 118 ↔ 131) · wird gelesen …', TAtlasUnitCompareCells.LinesTitle(FView, mRow));
+  Assert.AreEqual('', TAtlasUnitCompareCells.Note(FView.Reading.Units[0]));
+  FView.Reading.Units[0].Texts := TAtlasCompareTexts.Outdated;
+  Assert.AreEqual('Foo.pas', TAtlasUnitCompareCells.LinesTitle(FView, mRow), 'es steht die ganze Unit da');
+  Assert.StartsWith('Die Unit ist seit dem Vergleich geändert.',
+    TAtlasUnitCompareCells.Note(FView.Reading.Units[0]));
+  FView.Reading.Units[0].Texts := TAtlasCompareTexts.Lost;
+  Assert.StartsWith('Der Text der Unit ließ sich nicht noch einmal lesen.',
+    TAtlasUnitCompareCells.Note(FView.Reading.Units[0]));
 end;
 
 procedure TAtlasUnitCompareCellsTests.StampNamesBothSides;
