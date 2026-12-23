@@ -12,9 +12,9 @@ type
   TAtlasTwinTextId = (
     MsgNoProject, MsgNoScript, MsgBusy, MsgRunning, MsgStarted, MsgStartFailed, MsgBadResult, MsgCancelRequested,
     MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotForeign, MsgSnapshotOutside,
-    MsgSnapshotWholeDrive, MsgSnapshotFailed, MsgSnapshotAborted, MsgProjectMissing, MsgProjectUnsaved, MsgTested,
-    MsgTestsNoResult, MsgException, NoReason, TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport,
-    TestsEmpty);
+    MsgSnapshotWholeDrive, MsgSnapshotFailed, MsgSnapshotAborted, MsgCopyInUse, MsgCopyWaits, MsgProjectMissing,
+    MsgProjectUnsaved, MsgTested, MsgTestsNoResult, MsgException, NoReason, TestsNoProgram, TestsMissing, TestsTimeout,
+    TestsStopped, TestsNoReport, TestsEmpty);
 
   TAtlasTwinStrings = class
   public
@@ -52,6 +52,9 @@ const
      'direkt im Hauptordner von %s liegt; kopiert würde das ganze Laufwerk.',
      'Der Bau-Zwilling startet nicht, der Arbeitsstand lässt sich nicht kopieren: %s',
      'Der Bau-Zwilling startet nicht: Die Kopie des Arbeitsstands wurde nicht fertig.',
+     'Der Bau-Zwilling startet nicht: Eine andere IDE baut gerade eine Kopie derselben Arbeitskopie (%s). Bitte nach ' +
+     'ihrem Ende noch einmal starten.',
+     'Bau-Zwilling: Eine andere IDE baut gerade eine Kopie derselben Arbeitskopie, der Zwilling wartet auf ihr Ende.',
      'Der Bau-Zwilling startet nicht: Die Datei %s gibt es nicht (Projekt noch nicht gespeichert?).',
      'Bau-Zwilling: %s hat ungespeicherte Änderungen; Optionen und Dateiliste nimmt der Zwilling vom ' +
      'gespeicherten Stand.',
@@ -86,6 +89,9 @@ const
      'directly in the root folder of %s; the whole drive would be copied.',
      'The build twin does not start, the working state cannot be copied: %s',
      'The build twin does not start: the copy of the working state was not completed.',
+     'The build twin does not start: another IDE is building a copy of the same working copy (%s). Please start ' +
+     'again after it has ended.',
+     'Build twin: another IDE is building a copy of the same working copy, the twin waits until it ends.',
      'The build twin does not start: the file %s does not exist (project not saved yet?).',
      'Build twin: %s has unsaved changes; the twin takes options and file list from the saved state.',
      'Build twin: %d of %d tests passed (%s)',

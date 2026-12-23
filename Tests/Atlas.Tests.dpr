@@ -3105,6 +3105,8 @@ uses
   Atlas.Plugin.Build.Contract.Twin in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Twin.pas',
   Atlas.Plugin.Build.Twin in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Twin.pas',
   Atlas.Plugin.Build.Twin.Tests in 'IDE.Expert\Atlas.Plugin.Build.Twin.Tests.pas',
+  Atlas.Plugin.Build.TwinCopyLock in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinCopyLock.pas',
+  Atlas.Plugin.Build.TwinCopyLock.Tests in 'IDE.Expert\Atlas.Plugin.Build.TwinCopyLock.Tests.pas',
   Atlas.Plugin.Build.TwinSnapshot in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinSnapshot.pas',
   Atlas.Plugin.Build.TwinTestRun in '..\Packages\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinTestRun.pas',
   Atlas.Plugin.Build.TwinSnapshot.Tests in 'IDE.Expert\Atlas.Plugin.Build.TwinSnapshot.Tests.pas',

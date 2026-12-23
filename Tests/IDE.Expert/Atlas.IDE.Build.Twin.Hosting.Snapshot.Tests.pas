@@ -45,6 +45,8 @@ type
     procedure UseGit(const AIgnored: string; AExitCode: Integer = 0);
     /// <summary>Ungespeicherter Text AText der Datei ARelative.</summary>
     procedure AddBuffer(const ARelative, AText: string);
+    /// <summary>Bereitet einen Lauf vor, der sofort wieder endet: Der nächste bekommt die Kopie.</summary>
+    function PrepareRun: TAtlasTwinPrepared;
     /// <summary>Gibt es ARelative (mit "/") in der Kopie von APrepared?</summary>
     class function InCopy(const APrepared: TAtlasTwinPrepared; const ARelative: string): Boolean; static;
   public
@@ -83,6 +85,13 @@ type
     procedure BufferOutsideTheRootIsNamedNotCounted;
     [Test]
     procedure WithoutAnswerTheRevisionIsUnknown;
+    /// <summary>Zwei IDEs mit derselben Arbeitskopie: Der zweite Lauf ändert die Kopie nicht.</summary>
+    [Test]
+    procedure CopyInUseIsLeftAlone;
+    [Test]
+    procedure FailedCopyIsNotLocked;
+    [Test]
+    procedure BuildingTheOriginalNeedsNoLock;
   end;
 
 implementation
@@ -178,6 +187,15 @@ begin
   FRequest.Buffers := FRequest.Buffers + [mBuffer];
 end;
 
+function TAtlasTwinPreparationTests.PrepareRun: TAtlasTwinPrepared;
+begin
+  Result := TAtlasTwinPreparation.Prepare(FRequest);
+  if Result.Lock <> nil then
+  begin
+    Result.Lock.Release;
+  end;
+end;
+
 class function TAtlasTwinPreparationTests.InCopy(const APrepared: TAtlasTwinPrepared; const ARelative: string): Boolean;
 begin
   Result := FileExists(IncludeTrailingPathDelimiter(APrepared.Copy) + ARelative.Replace('/', PathDelim));
@@ -189,7 +207,7 @@ var
 begin
   Put('Output/App.exe', 'x');
   UseGit('Output/'#0);
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual('', mPrepared.Error);
   Assert.AreEqual(ExcludeTrailingPathDelimiter(PathOf('')), mPrepared.Root);
   Assert.StartsWith(FRequest.Base, mPrepared.Copy);
@@ -207,7 +225,7 @@ begin
   Put('App/App.dproj', '<DCCReference Include="Main.pas"/>');
   Put('App/Main.pas', 'unit Main;');
   Put('App/App.exe', 'x');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual('', mPrepared.Error);
   Assert.AreEqual(ExcludeTrailingPathDelimiter(PathOf('App/')), mPrepared.Root);
   Assert.IsTrue(InCopy(mPrepared, 'Main.pas'));
@@ -221,7 +239,7 @@ begin
   Put('App/App.dproj', '<DCCReference Include="Main.pas"/>');
   Put('App/Main.pas', 'unit Main;');
   UseGit('App/'#0);
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual(ExcludeTrailingPathDelimiter(PathOf('App/')), mPrepared.Root);
   Assert.IsTrue(InCopy(mPrepared, 'Main.pas'), 'ein ignoriertes Projekt fehlte sonst in der Kopie');
 end;
@@ -231,7 +249,7 @@ begin
   Put('App/App.dproj', '<DCCReference Include="Lib\Main.pas"/>');
   Put('App/Lib/Main.pas', 'unit Main;');
   UseGit('App/'#0'Lib/'#0);
-  Assert.IsTrue(InCopy(TAtlasTwinPreparation.Prepare(FRequest), 'Lib/Main.pas'),
+  Assert.IsTrue(InCopy(PrepareRun, 'Lib/Main.pas'),
     'Lib ist in der Wurzel ignoriert, nicht im Ordner des Projekts');
 end;
 
@@ -241,7 +259,7 @@ var
 begin
   // Die Vorgabegruppe der IDE hat einen Namen, aber keine Datei und keinen Ordner.
   FRequest.Project := 'ProjectGroup1';
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.Contains(mPrepared.Error, 'ProjectGroup1');
   Assert.IsFalse(TDirectory.Exists(FRequest.Base), 'nichts kopiert');
 end;
@@ -250,11 +268,11 @@ procedure TAtlasTwinPreparationTests.NoteNamesWhatIsMissingInTheCopy;
 var
   mPrepared: TAtlasTwinPrepared;
 begin
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.IsFalse(mPrepared.Note.Contains('Nicht in der Kopie'), mPrepared.Note);
   Put('Daten.fdb', 'd');
   ForceDirectories(IncludeTrailingPathDelimiter(mPrepared.Copy) + 'Daten.fdb');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual('', mPrepared.Error);
   Assert.Contains(mPrepared.Note, 'Nicht in der Kopie: 1 gesperrte Dateien, 0 Verknüpfungen');
 end;
@@ -265,7 +283,7 @@ var
 begin
   Put('App/App.exe', 'x');
   UseGit('', 128);
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.IsTrue(InCopy(mPrepared, 'Lib/Lib.pas'), 'die Wurzel gilt weiter');
   Assert.IsFalse(InCopy(mPrepared, 'App/App.exe'));
 end;
@@ -277,9 +295,9 @@ begin
   SetLength(FRequest.Buffers, 1);
   FRequest.Buffers[0].FileName := PathOf('Lib/Lib.pas');
   FRequest.Buffers[0].Content := TEncoding.UTF8.GetBytes('unit Lib; // neu');
-  TAtlasTwinPreparation.Prepare(FRequest);
+  PrepareRun;
   FRequest.Buffers := nil;
-  mNote := TAtlasTwinPreparation.Prepare(FRequest).Note;
+  mNote := PrepareRun.Note;
   Assert.Contains(mNote, '2 Dateien');
   Assert.Contains(mNote, '1 neu kopiert');
   Assert.Contains(mNote, '0 ungespeichert');
@@ -290,7 +308,7 @@ var
   mPrepared: TAtlasTwinPrepared;
 begin
   Put('App/App.dproj', '<DCCReference Include="..\..\Fremd\X.pas"/>');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual('', mPrepared.Error);
   Assert.AreEqual(FRequest.Project, mPrepared.Project);
   Assert.AreEqual('', mPrepared.Root);
@@ -303,10 +321,10 @@ var
   mPrepared: TAtlasTwinPrepared;
 begin
   // Ein Ordner an der Stelle der Datei: Das Schreiben scheitert auf jedem System gleich.
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   TFile.Delete(IncludeTrailingPathDelimiter(mPrepared.Copy) + 'Lib' + PathDelim + 'Lib.pas');
   ForceDirectories(IncludeTrailingPathDelimiter(mPrepared.Copy) + 'Lib' + PathDelim + 'Lib.pas');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.Contains(mPrepared.Error, 'Lib.pas');
 end;
 
@@ -315,7 +333,7 @@ var
   mPrepared: TAtlasTwinPrepared;
 begin
   FRequest.Cancelled := function: Boolean begin Result := True; end;
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual('', mPrepared.Project);
   Assert.AreNotEqual('', mPrepared.Error, 'eine unvollständige Kopie wird nie gebaut');
 end;
@@ -329,7 +347,7 @@ begin
     '1 .M N... 100644 100644 100644 ' + cHash + ' ' + cHash + ' Lib/Lib.pas'#0 + '? App/Neu.pas'#0;
   AddBuffer('Lib/Lib.pas', 'unit Lib; // neu');
   AddBuffer('App/Main.pas', 'unit Main; // neu');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual(cHash, mPrepared.Revision);
   Assert.AreEqual(3, mPrepared.Changed, 'eine geändert und ungespeichert, eine neu, eine nur ungespeichert');
   Assert.AreEqual(2, mPrepared.Unsaved);
@@ -342,7 +360,7 @@ begin
   Put('App/App.dproj', '<DCCReference Include="..\..\Fremd\X.pas"/>');
   FStatus := '# branch.oid ' + cHash + #0'# branch.head main'#0'? App/Neu.pas'#0;
   AddBuffer('Lib/Lib.pas', 'unit Lib; // neu');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual(cHash, mPrepared.Revision);
   Assert.AreEqual(1, mPrepared.Changed);
   Assert.AreEqual(0, mPrepared.Unsaved, 'gebaut wird der gespeicherte Stand');
@@ -353,11 +371,11 @@ var
   mPrepared: TAtlasTwinPrepared;
 begin
   AddBuffer('Lib/Lib.pas', 'unit Lib; // neu');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.IsFalse(mPrepared.Note.Contains('Außerhalb'), mPrepared.Note);
   AddBuffer('X.pas', 'unit X; // neu');
   FRequest.Buffers[1].FileName := TPath.Combine(TPath.Combine(FBase, 'Fremd'), 'X.pas');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual(1, mPrepared.Unsaved);
   Assert.AreEqual(1, mPrepared.Changed);
   Assert.Contains(mPrepared.Note, '1 ungespeichert');
@@ -370,10 +388,51 @@ var
 begin
   UseGit('', 128);
   AddBuffer('Lib/Lib.pas', 'unit Lib; // neu');
-  mPrepared := TAtlasTwinPreparation.Prepare(FRequest);
+  mPrepared := PrepareRun;
   Assert.AreEqual('', mPrepared.Error);
   Assert.AreEqual('', mPrepared.Revision);
   Assert.AreEqual(1, mPrepared.Unsaved);
+end;
+
+procedure TAtlasTwinPreparationTests.CopyInUseIsLeftAlone;
+var
+  mFirst, mSecond: TAtlasTwinPrepared;
+begin
+  mFirst := TAtlasTwinPreparation.Prepare(FRequest);
+  Put('Lib/Lib.pas', 'unit Lib; // zweiter Stand');
+  mSecond := TAtlasTwinPreparation.Prepare(FRequest);
+  Assert.IsTrue(mSecond.CopyInUse, 'der erste Lauf baut noch daraus');
+  Assert.Contains(mSecond.Error, mFirst.Root);
+  Assert.AreEqual('', mSecond.Project);
+  Assert.IsTrue(mSecond.Lock = nil);
+  Assert.AreEqual('unit Lib;', TFile.ReadAllText(IncludeTrailingPathDelimiter(mFirst.Copy) + 'Lib' + PathDelim +
+    'Lib.pas'));
+  mFirst.Lock.Release;
+  mSecond := PrepareRun;
+  Assert.AreEqual('', mSecond.Error, 'nach dem Ende des ersten');
+  Assert.IsFalse(mSecond.CopyInUse);
+end;
+
+procedure TAtlasTwinPreparationTests.FailedCopyIsNotLocked;
+var
+  mCancelled: Boolean;
+begin
+  mCancelled := True;
+  FRequest.Cancelled := function: Boolean begin Result := mCancelled; end;
+  Assert.IsTrue(TAtlasTwinPreparation.Prepare(FRequest).Lock = nil, 'daraus baut niemand');
+  mCancelled := False;
+  Assert.AreEqual('', PrepareRun.Error);
+end;
+
+procedure TAtlasTwinPreparationTests.BuildingTheOriginalNeedsNoLock;
+var
+  mFirst, mSecond: TAtlasTwinPrepared;
+begin
+  Put('App/App.dproj', '<DCCReference Include="..\..\Fremd\X.pas"/>');
+  mFirst := TAtlasTwinPreparation.Prepare(FRequest);
+  mSecond := TAtlasTwinPreparation.Prepare(FRequest);
+  Assert.IsTrue((mFirst.Lock = nil) and (mSecond.Lock = nil));
+  Assert.AreEqual('', mSecond.Error);
 end;
 
 initialization

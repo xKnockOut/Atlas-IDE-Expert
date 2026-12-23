@@ -18,6 +18,8 @@
 ///   zeigten ins Leere, feste in die Wurzel zeigten auf das Original. Der Zwilling baut dann im Original.
 /// - Ausgaben eines Submoduls kommen mit, weil die Versionsverwaltung sie nicht als ignoriert nennt; das kostet nur
 ///   Platz.
+/// - Die Kopie gehört genau einem Lauf: Wer Update aufruft, hält ihre Sperre (Atlas.Plugin.Build.TwinCopyLock) vom
+///   Abgleich bis zum Ende seines Baus. DeleteOld nimmt sie selbst und lässt eine gesperrte Kopie stehen.
 /// Nur aus einem Hintergrund-Thread aufrufen: Update liest und schreibt viele Dateien.</remarks>
 unit Atlas.Plugin.Build.TwinSnapshot;
 
@@ -91,7 +93,8 @@ type
     /// Debugger und Bereitstellung zählen nicht.</summary>
     class function OutsidePaths(const AProjectFile, ARoot: string): TArray<string>; static;
     /// <summary>Löscht Kopien unter ABase, die (gemessen an ANowUtc) seit mehr als ADays Tagen nicht abgeglichen
-    /// wurden; Ordner ohne Merkdatei bleiben. Ergebnis: Zahl der gelöschten Kopien.</summary>
+    /// wurden; Ordner ohne Merkdatei und Kopien, die ein Lauf gerade benutzt, bleiben. Ergebnis: Zahl der gelöschten
+    /// Kopien.</summary>
     class function DeleteOld(const ABase: string; const ANowUtc: TDateTime; ADays: Integer): Integer; static;
     /// <summary>Hängt der Formulartext AText von einem Vorfahren ab (geerbtes Formular, eingebetteter Frame)? Der
     /// Stand aus dem Designer kennt nur ganze Komponenten und passt dann nicht an die Stelle der Datei.</summary>
@@ -109,7 +112,9 @@ uses
   System.Generics.Collections,
   Atlas.Text.Arrays,
   Atlas.Text.Files,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.Plugin.Build.TwinCopyLock;
 
 const
   /// <summary>Versteckt und System zugleich: Ordner von Windows wie „System Volume Information“, für Benutzer nicht
@@ -129,8 +134,8 @@ const
   /// <summary>Verwaltungsdaten und Sicherungen; sie kommen nie mit. In einem Worktree und einem Submodul ist .git eine
   /// Datei.</summary>
   cSkippedNames: array[0..4] of string = ('.git', '.svn', '.hg', '__history', '__recovery');
-  /// <summary>Von der IDE je Benutzer geschrieben, für den Bau ohne Bedeutung.</summary>
-  cSkippedExtensions: array[0..2] of string = ('.dsk', '.dsv', '.identcache');
+  /// <summary>Von der IDE je Benutzer geschrieben und Sperren von Kopien, für den Bau ohne Bedeutung.</summary>
+  cSkippedExtensions: array[0..3] of string = ('.dsk', '.dsv', '.identcache', TAtlasTwinCopyLocks.cExtension);
   /// <summary>Dateien, die der Compiler oder die IDE beim Bauen liest: Sie kommen auch mit, wenn sie einzeln ignoriert
   /// sind, und ohne sie startet der Bau nicht.</summary>
   cCompilerExtensions: array[0..21] of string = ('.pas', '.inc', '.dpr', '.dpk', '.dproj', '.groupproj', '.dfm',
@@ -720,6 +725,15 @@ begin
   end;
 end;
 
+/// <summary>Wurde die Kopie im Ordner ACopy (gemessen an ANowUtc) seit mehr als ADays Tagen nicht abgeglichen? False
+/// ohne Merkdatei.</summary>
+function IsOldCopy(const ACopy: string; const ANowUtc: TDateTime; ADays: Integer): Boolean;
+var
+  mUsed: TDateTime;
+begin
+  Result := TTextFiles.LastWriteUtc(TPath.Combine(ACopy, cManifest), mUsed) and (mUsed < IncDay(ANowUtc, -ADays));
+end;
+
 { TAtlasTwinSnapshot }
 
 class function TAtlasTwinSnapshot.TargetFolder(const ABase, ARoot: string): string;
@@ -784,8 +798,8 @@ end;
 
 class function TAtlasTwinSnapshot.DeleteOld(const ABase: string; const ANowUtc: TDateTime; ADays: Integer): Integer;
 var
-  mFolder: string;
-  mUsed: TDateTime;
+  mFolder, mError: string;
+  mLock: IAtlasTwinCopyLock;
 begin
   Result := 0;
   if not TDirectory.Exists(ABase) then
@@ -794,11 +808,18 @@ begin
   end;
   for mFolder in TDirectory.GetDirectories(ABase) do
   begin
-    if TTextFiles.LastWriteUtc(TPath.Combine(mFolder, cManifest), mUsed) and (mUsed < IncDay(ANowUtc, -ADays)) and
-      TTextFiles.DeleteFolder(mFolder) then
+    if not IsOldCopy(mFolder, ANowUtc, ADays) or
+      (TAtlasTwinCopyLocks.Take(mFolder, mLock, mError) <> TTextExclusiveOpen.Opened) then
+    begin
+      Continue;
+    end;
+    // Unter der Sperre noch einmal gefragt: Ein anderer Lauf kann die Kopie eben abgeglichen haben.
+    if IsOldCopy(mFolder, ANowUtc, ADays) and TTextFiles.DeleteFolder(mFolder) then
     begin
       Inc(Result);
+      TAtlasTwinCopyLocks.Discard(mFolder, mLock);
     end;
+    mLock.Release;
   end;
 end;
 

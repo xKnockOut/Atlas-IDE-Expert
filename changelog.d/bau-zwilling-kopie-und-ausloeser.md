@@ -1,2 +1,3 @@
 ### Behoben
 - Bau-Zwilling, Auslöser `commit` und `idle`: Verwaltungsarbeit der Versionsverwaltung ohne neuen Stand (`git gc`, `git pack-refs`, ein gelöschter anderer Branch, `svn cleanup`) startet keinen Bau mehr und bricht keinen laufenden ab. Atlas fragt nach einer Änderung der Verwaltungsdaten im Hintergrund nach Branch und Revision und baut nur, wenn sie sich unterscheiden.
+- Bau-Zwilling: Zwei IDEs mit derselben Arbeitskopie ändern sich die Kopie des Arbeitsstands nicht mehr gegenseitig mitten im Bau. Die Kopie gehört bis zum Ende des Laufs einem Zwilling; ein von Hand gestarteter zweiter nennt den Grund, ein selbsttätig ausgelöster wartet, bis sie frei ist.

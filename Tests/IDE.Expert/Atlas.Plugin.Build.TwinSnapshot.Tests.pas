@@ -96,6 +96,10 @@ type
     [Test]
     procedure DeleteOldRemovesOnlyOldCopies;
     [Test]
+    procedure DeleteOldLeavesACopyInUse;
+    [Test]
+    procedure LockFileInsideTheRootIsNotCopied;
+    [Test]
     procedure FormWithAncestorKeepsTheSavedState;
   end;
 
@@ -104,6 +108,9 @@ implementation
 uses
   System.IOUtils,
   System.DateUtils,
+  Atlas.Text.Files,
+  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.Plugin.Build.TwinCopyLock,
   Atlas.Tests.Files;
 
 const
@@ -564,6 +571,39 @@ begin
   Assert.IsTrue(TDirectory.Exists(PathOf(mCopies, 'Neu')));
   Assert.IsTrue(TDirectory.Exists(PathOf(mCopies, 'Fremd')), 'ohne Merkdatei gehört der Ordner nicht Atlas');
   Assert.AreEqual(0, TAtlasTwinSnapshot.DeleteOld(PathOf(mCopies, 'Fehlt'), Now, 30));
+end;
+
+procedure TAtlasTwinSnapshotTests.DeleteOldLeavesACopyInUse;
+var
+  mCopies, mError: string;
+  mLock: IAtlasTwinCopyLock;
+begin
+  mCopies := TPath.Combine(FBase, 'Kopien');
+  Put('A.pas', 'a');
+  FOrder.Target := PathOf(mCopies, 'Alt');
+  TAtlasTwinSnapshot.Update(FOrder);
+  TFile.SetLastWriteTime(PathOf(FOrder.Target, cManifest), IncDay(Now, -40));
+  Assert.AreEqual(Ord(TTextExclusiveOpen.Opened), Ord(TAtlasTwinCopyLocks.Take(FOrder.Target, mLock, mError)));
+  Assert.AreEqual(0, TAtlasTwinSnapshot.DeleteOld(mCopies, Now, 30), 'ein Lauf gleicht sie gerade ab');
+  Assert.AreEqual('a', Copied('A.pas'));
+  mLock.Release;
+  Assert.AreEqual(1, TAtlasTwinSnapshot.DeleteOld(mCopies, Now, 30));
+  Assert.IsFalse(FileExists(FOrder.Target + TAtlasTwinCopyLocks.cExtension), 'auch die Sperrdatei ist weg');
+end;
+
+procedure TAtlasTwinSnapshotTests.LockFileInsideTheRootIsNotCopied;
+var
+  mError: string;
+  mLock: IAtlasTwinCopyLock;
+  mResult: TAtlasTwinSnapshotResult;
+begin
+  Put('A.pas', 'a');
+  FOrder.Target := PathOf(FOrder.Root, 'Kopie');
+  Assert.AreEqual(Ord(TTextExclusiveOpen.Opened), Ord(TAtlasTwinCopyLocks.Take(FOrder.Target, mLock, mError)));
+  mResult := TAtlasTwinSnapshot.Update(FOrder);
+  mLock.Release;
+  Assert.AreEqual(1, mResult.Files);
+  Assert.AreEqual(0, mResult.Skipped, 'die Sperre zählt nicht als gesperrte Datei des Projekts');
 end;
 
 procedure TAtlasTwinSnapshotTests.FormWithAncestorKeepsTheSavedState;

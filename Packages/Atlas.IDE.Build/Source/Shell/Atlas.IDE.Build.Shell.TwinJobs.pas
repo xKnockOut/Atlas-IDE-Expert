@@ -72,21 +72,38 @@ var
   /// <summary>Zähler der Aufträge; ein laufender endet, sobald er weiterzählt.</summary>
   GRound: Integer;
 
-/// <summary>Meldet Projekte und Gruppe mit ungespeicherten Änderungen: Ihre Dateien nimmt die Kopie von der Platte.
-/// </summary>
-procedure ReportUnsavedProjects;
+/// <summary>Projekte und Gruppe mit ungespeicherten Änderungen: Ihre Dateien nimmt die Kopie von der Platte.</summary>
+function UnsavedProjects: TArray<string>;
 var
   mFile: string;
   mModule: IOTAModule;
 begin
+  Result := nil;
   for mFile in TAtlasIdeFiles.GroupProjectFiles do
   begin
     mModule := TAtlasIdeFiles.ProjectModule(mFile);
     if (mModule <> nil) and TAtlasIdeFiles.ProjectModified(mModule) then
     begin
+      Result := Result + [mFile];
+    end;
+  end;
+end;
+
+/// <summary>Gibt APrepared an ADone. Gelang die Kopie, nennt vorher je eine Zeile die ungespeicherten Projekte
+/// AUnsaved; ein Lauf, der noch auf die Kopie wartet, wiederholte sie sonst bei jedem Versuch.</summary>
+procedure Deliver(const APrepared: TAtlasTwinPrepared; const AUnsaved: TArray<string>;
+  const ADone: TAtlasTwinPreparedProc);
+var
+  mFile: string;
+begin
+  if APrepared.Error = '' then
+  begin
+    for mFile in AUnsaved do
+    begin
       TAtlasIdeHost.Message(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgProjectUnsaved, [ExtractFileName(mFile)]));
     end;
   end;
+  ADone(APrepared);
 end;
 
 /// <summary>Text des geänderten Formulars AFileName im Designer; False, wenn der gespeicherte Stand gilt (hängt von
@@ -182,6 +199,7 @@ class procedure TAtlasBuildShellTwinJobs.Prepare(const AProject: string; const A
 var
   mRequest: TAtlasTwinSnapshotRequest;
   mPrepared: TAtlasTwinPrepared;
+  mUnsaved: TArray<string>;
 begin
   Inc(GRound);
   mPrepared := Default(TAtlasTwinPrepared);
@@ -191,7 +209,7 @@ begin
     ADone(mPrepared);
     Exit;
   end;
-  ReportUnsavedProjects;
+  mUnsaved := UnsavedProjects;
   mRequest := RequestOf(AProject);
   // Gilt, wenn der Auftrag nicht anläuft oder mit einer Ausnahme endet.
   mPrepared.Error := TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgSnapshotAborted);
@@ -202,7 +220,7 @@ begin
     end,
     procedure
     begin
-      ADone(mPrepared);
+      Deliver(mPrepared, mUnsaved, ADone);
     end) then
   begin
     ADone(mPrepared);

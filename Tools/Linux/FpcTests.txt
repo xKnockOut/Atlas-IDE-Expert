@@ -2077,6 +2077,7 @@ Atlas.Plugin.Build.RoutineStarts.Tests
 Atlas.Plugin.Build.ErrorInsightCheck.Tests
 Atlas.Plugin.Build.Matrix.Tests
 Atlas.Plugin.Build.Twin.Tests
+Atlas.Plugin.Build.TwinCopyLock.Tests
 Atlas.Plugin.Build.TwinSnapshot.Tests
 Atlas.Plugin.Build.TwinTestRun.Tests
 Atlas.IDE.Build.Twin.Hosting.Snapshot.Tests

@@ -61,6 +61,9 @@ type
     procedure Refuse(const AReason: string);
     /// <summary>Neuer Lauf für AProject über ATargets Ziele; zuerst wird der Arbeitsstand kopiert.</summary>
     procedure BeginRun(const AProject: string; ATargets: Integer);
+    /// <summary>Ein anderer Lauf benutzt die Kopie; der Lauf wartet, bis sie frei ist. False, wenn er es schon tat.
+    /// </summary>
+    function WaitForCopy: Boolean;
     /// <summary>Woraus der Lauf baut.</summary>
     procedure TakePrepared(const APrepared: TAtlasTwinPrepared);
     /// <summary>Das Ziel AIndex (ab 0) mit dem Namen AName beginnt.</summary>
@@ -206,6 +209,16 @@ begin
   FState.StartedAt := Time;
   Step(TAtlasTwinPhase.Copying, '');
   Notify;
+end;
+
+function TAtlasTwinStatus.WaitForCopy: Boolean;
+begin
+  Result := FState.Phase <> TAtlasTwinPhase.CopyInUse;
+  if Result then
+  begin
+    Step(TAtlasTwinPhase.CopyInUse, '');
+    Notify;
+  end;
 end;
 
 procedure TAtlasTwinStatus.TakePrepared(const APrepared: TAtlasTwinPrepared);

@@ -12,6 +12,8 @@
 /// - Dazu nennt sie Revision, geänderte und ungespeicherte Dateien des Stands, aus dem gebaut wird (für das Fenster).
 ///   Ungespeicherte Dateien außerhalb der Wurzel (etwa eine Bibliothek mit festem Suchpfad) gehören nicht dazu: Der
 ///   Compiler liest sie von der Platte. Ihre Zahl steht in der Zeile über den Abgleich.
+/// - Vor dem Abgleich nimmt sie die Sperre der Kopie und gibt sie mit dem Ergebnis weiter; der Ablauf hält sie bis zum
+///   Ende des Laufs. Hat ein anderer Lauf sie (zweite IDE mit derselben Arbeitskopie), bleibt die Kopie unberührt.
 /// - Lässt sich der Stand nicht kopieren, startet der Lauf nicht: Ein Ergebnis aus einem halben Stand wäre falsch.
 /// Nur aus einem Hintergrund-Thread aufrufen (Dateien, Prozess der Versionsverwaltung).</remarks>
 unit Atlas.IDE.Build.Twin.Hosting.Snapshot;
@@ -55,7 +57,10 @@ uses
   System.Classes,
   System.StrUtils,
   System.DateUtils,
+  Atlas.Text.Files,
   Atlas.Text.Names,
+  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.Plugin.Build.TwinCopyLock,
   Atlas.IDE.Build.Twin.Hosting.Texts;
 
 /// <summary>Liegt die Datei AFileName in einem der ignorierten Ordner AIgnored unter ARoot?</summary>
@@ -212,6 +217,26 @@ begin
   end;
 end;
 
+/// <summary>Sperrt die Kopie nach AOrder für diesen Lauf; ohne Sperre steht der Grund in APrepared.</summary>
+function LockCopy(const AOrder: TAtlasTwinSnapshotOrder; out ALock: IAtlasTwinCopyLock;
+  var APrepared: TAtlasTwinPrepared): Boolean;
+var
+  mOpened: TTextExclusiveOpen;
+  mError: string;
+begin
+  mOpened := TAtlasTwinCopyLocks.Take(AOrder.Target, ALock, mError);
+  Result := mOpened = TTextExclusiveOpen.Opened;
+  APrepared.CopyInUse := mOpened = TTextExclusiveOpen.Locked;
+  if APrepared.CopyInUse then
+  begin
+    APrepared.Error := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgCopyInUse, [AOrder.Root]);
+  end
+  else if not Result then
+  begin
+    APrepared.Error := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgSnapshotFailed, [mError]);
+  end;
+end;
+
 { TAtlasTwinPreparation }
 
 class function TAtlasTwinPreparation.Prepare(const ARequest: TAtlasTwinSnapshotRequest): TAtlasTwinPrepared;
@@ -219,6 +244,7 @@ var
   mOrder: TAtlasTwinSnapshotOrder;
   mCopied: TAtlasTwinSnapshotResult;
   mVcs: IAtlasVersionControl;
+  mLock: IAtlasTwinCopyLock;
 begin
   Result := Default(TAtlasTwinPrepared);
   if not FileExists(ARequest.Project) then
@@ -241,13 +267,20 @@ begin
   end;
   mOrder.Target := TAtlasTwinSnapshot.TargetFolder(ARequest.Base, mOrder.Root);
   TAtlasTwinSnapshot.DeleteOld(ARequest.Base, TTimeZone.Local.ToUniversalTime(Now), cKeepDays);
+  if not LockCopy(mOrder, mLock, Result) then
+  begin
+    Exit;
+  end;
   mCopied := TAtlasTwinSnapshot.Update(mOrder);
   Result.Error := WhyUnusable(mCopied);
   if Result.Error <> '' then
   begin
+    // Aus dieser Kopie baut niemand.
+    mLock.Release;
     Exit;
   end;
   DescribeState(mVcs, mOrder.Buffers, Result);
+  Result.Lock := mLock;
   Result.Root := mOrder.Root;
   Result.Copy := mOrder.Target;
   Result.Project := TAtlasTwinSnapshot.Moved(ARequest.Project, mOrder.Root, mOrder.Target);
