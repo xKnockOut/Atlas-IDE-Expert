@@ -1,8 +1,8 @@
 ﻿unit Atlas.Common.History.TextScan.Tests;
 
 // Tests des stückweisen Laufs der Suche im Verlauf (#2289) mit einem git im Speicher und einer Uhr, die der Test
-// stellt: alle Commits geprüft, Grenze der Treffer, Zeitgrenze mit Teilergebnis, Fortsetzen, Abbruch, Fehler und
-// flacher Klon.
+// stellt: alle Commits geprüft, Grenze der Treffer, Zeitgrenze mit Teilergebnis, Fortsetzen, zu große Ausgabe,
+// Abbruch, Fehler und flacher Klon.
 
 interface
 
@@ -13,12 +13,18 @@ uses
 
 type
   /// <summary>git im Speicher: FTotal Commits, neueste zuerst mit den Kennungen aus CommitId; jeder FHitEvery-te
-  /// fügt ein Vorkommen von "Foo" hinzu. Jeder Aufruf von git log stellt die Uhr um FStepMs weiter.</summary>
+  /// fügt ein Vorkommen von "Foo" hinzu. Jeder Aufruf von git log stellt die Uhr um StepMs und je Commit um
+  /// CommitUs weiter; dauert er länger als sein Zeitlimit, endet er damit.</summary>
   TTextScanFakeGit = class
   private
     FTotal: Integer;
     FHitEvery: Integer;
     FStepMs: Integer;
+    FCommitUs: Integer;
+    FLargeCommit: Integer;
+    FFailAfter: Integer;
+    FUnborn: Boolean;
+    FCalls: Integer;
     FClock: UInt64;
     FLogCalls: Integer;
     FTimeouts: TArray<Cardinal>;
@@ -26,6 +32,8 @@ type
     FLogOutcome: TTextHistoryRunOutcome;
     function RevisionList(const AArguments: TArray<string>): string;
     function LogText(const AArguments: TArray<string>): string;
+    /// <summary>Ende des git log AArguments: gesetzter Fehler, Zeitlimit ATimeoutMs oder zu viel Ausgabe.</summary>
+    function LogEnd(const AArguments: TArray<string>; ATimeoutMs: Cardinal): TTextHistoryRunOutcome;
   public
     /// <summary>ATotal Commits, jeder AHitEvery-te (ab dem ersten) ist ein Treffer.</summary>
     constructor Create(ATotal, AHitEvery: Integer);
@@ -36,6 +44,16 @@ type
     /// <summary>Zugang für TTextHistoryScan mit einem Zeitlimit von 30 Sekunden je Aufruf.</summary>
     function Host: TTextHistoryHost;
     property StepMs: Integer read FStepMs write FStepMs;
+    /// <summary>Dauer je Commit in Mikrosekunden.</summary>
+    property CommitUs: Integer read FCommitUs write FCommitUs;
+    /// <summary>Der Unterschied dieses Commits ist zu groß für den Prozessläufer; -1 ohne.</summary>
+    property LargeCommit: Integer read FLargeCommit write FLargeCommit;
+    /// <summary>So viele Aufrufe von git log gelingen, der nächste scheitert; 0 = alle gelingen.</summary>
+    property FailAfter: Integer read FFailAfter write FFailAfter;
+    /// <summary>Repository ohne Commit: rev-list und HEAD scheitern.</summary>
+    property Unborn: Boolean read FUnborn write FUnborn;
+    /// <summary>Alle Aufrufe von git.</summary>
+    property Calls: Integer read FCalls;
     property Shallow: Boolean read FShallow write FShallow;
     property LogOutcome: TTextHistoryRunOutcome read FLogOutcome write FLogOutcome;
     property LogCalls: Integer read FLogCalls;
@@ -70,9 +88,26 @@ type
     /// <summary>Fortsetzen nach der Zeitgrenze liefert zusammen dieselben Treffer wie ein Lauf ohne Grenze.</summary>
     [Test]
     procedure ContinuesAfterTimeLimit;
-    /// <summary>Das erste Stück darf das Zeitlimit des Prozesses nutzen: Jeder Aufruf kommt voran.</summary>
+    /// <summary>Ein begonnenes Stück darf das Zeitlimit des Prozesses nutzen: Seine Arbeit geht nicht am Rest der
+    /// Zeitgrenze verloren.</summary>
     [Test]
-    procedure FirstPartHasProcessTimeout;
+    procedure StartedPartHasProcessTimeout;
+    /// <summary>Zeitscheiben wie in der Suchleiste: Kein git wird abgebrochen, und wer PartSize mitgibt, beginnt nicht
+    /// wieder klein.</summary>
+    [Test]
+    procedure SlicesLoseNoWork;
+    /// <summary>Kein Aufruf läuft über das Ende der Anfrage hinaus.</summary>
+    [Test]
+    procedure RequestLimitBoundsProcesses;
+    /// <summary>Wird git am Zeitlimit beendet, schlägt das Ergebnis ein halbes Stück vor.</summary>
+    [Test]
+    procedure KilledPartIsHalved;
+    /// <summary>Zu viel Ausgabe: Das Stück wird geteilt, kein Commit fällt aus.</summary>
+    [Test]
+    procedure TooLargePartIsSplit;
+    /// <summary>Ein einzelner zu großer Commit ist ein Treffer ohne Zahlen, kein Fehler.</summary>
+    [Test]
+    procedure TooLargeCommitIsUncounted;
     /// <summary>Bricht git am Zeitlimit ab, ist das ein Teilergebnis und kein Fehler.</summary>
     [Test]
     procedure KilledProcessIsTimeLimit;
@@ -80,6 +115,15 @@ type
     procedure CancelledBetweenParts;
     [Test]
     procedure FailedGitFails;
+    /// <summary>Scheitert git nach dem ersten Stück, bleiben dessen Treffer.</summary>
+    [Test]
+    procedure FailureKeepsResult;
+    /// <summary>Muster, das git nicht kennt: Meldung ohne einen Aufruf von git.</summary>
+    [Test]
+    procedure RejectedPatternRunsNoGit;
+    /// <summary>Repository ohne Commit: nichts zu prüfen statt gescheitert.</summary>
+    [Test]
+    procedure UnbornRepositoryIsEmpty;
     /// <summary>Flacher Klon: ältere Commits fehlen, das Ergebnis nennt es.</summary>
     [Test]
     procedure NamesShallowClone;
@@ -108,6 +152,7 @@ begin
   inherited Create;
   FTotal := ATotal;
   FHitEvery := AHitEvery;
+  FLargeCommit := -1;
 end;
 
 class function TTextScanFakeGit.CommitId(AIndex: Integer): string;
@@ -126,12 +171,49 @@ begin
   end;
 end;
 
+function TTextScanFakeGit.LogEnd(const AArguments: TArray<string>; ATimeoutMs: Cardinal): TTextHistoryRunOutcome;
+var
+  mArgument: string;
+  mCount: Integer;
+  mDuration: Cardinal;
+begin
+  mCount := 0;
+  for mArgument in AArguments do
+  begin
+    if StartsStr('0a', mArgument) then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  mDuration := Cardinal(FStepMs + mCount * FCommitUs div 1000);
+  Result := FLogOutcome;
+  if (FFailAfter > 0) and (FLogCalls > FFailAfter) then
+  begin
+    Result := TTextHistoryRunOutcome.Failed;
+  end
+  else if mDuration > ATimeoutMs then
+  begin
+    mDuration := ATimeoutMs;
+    Result := TTextHistoryRunOutcome.TimedOut;
+  end
+  else if (FLargeCommit >= 0) and MatchStr(CommitId(FLargeCommit), AArguments) and
+    not MatchStr('--name-status', AArguments) then
+  begin
+    Result := TTextHistoryRunOutcome.TooLarge;
+  end;
+  Inc(FClock, mDuration);
+end;
+
 function TTextScanFakeGit.LogText(const AArguments: TArray<string>): string;
 var
   mArgument: string;
   mIndex: Integer;
 begin
   Result := '';
+  if MatchStr('--name-status', AArguments) then
+  begin
+    Exit(#$1E + CommitId(FLargeCommit) + #$1F'anna'#$1F'1793786400'#$1F'Riesig'#$1F#10#10'M'#9'A.pas'#10);
+  end;
   for mArgument in AArguments do
   begin
     if not StartsStr('0a', mArgument) then
@@ -151,8 +233,14 @@ function TTextScanFakeGit.Run(const AArguments: TArray<string>; ATimeoutMs: Card
   out AText: string): TTextHistoryRunOutcome;
 begin
   AText := '';
+  Inc(FCalls);
   Result := TTextHistoryRunOutcome.Ok;
-  if AArguments[0] = 'rev-list' then
+  if FUnborn and ((AArguments[0] = 'rev-list') or MatchStr('--verify', AArguments)) then
+  begin
+    AText := 'fatal: bad revision ''HEAD''';
+    Result := TTextHistoryRunOutcome.Failed;
+  end
+  else if AArguments[0] = 'rev-list' then
   begin
     AText := RevisionList(AArguments);
   end
@@ -163,12 +251,13 @@ begin
   else
   begin
     Inc(FLogCalls);
-    Inc(FClock, FStepMs);
     FTimeouts := FTimeouts + [ATimeoutMs];
-    Result := FLogOutcome;
-    if Result = TTextHistoryRunOutcome.Ok then
-    begin
-      AText := LogText(AArguments);
+    Result := LogEnd(AArguments, ATimeoutMs);
+    case Result of
+      TTextHistoryRunOutcome.Ok:
+        AText := LogText(AArguments);
+      TTextHistoryRunOutcome.Failed:
+        AText := 'fatal: Absicht';
     end;
   end;
 end;
@@ -261,11 +350,11 @@ begin
   mQuery.TimeLimitMs := 700;
   mResult := Scan(mQuery);
   Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.TimeLimit, mResult.Stop);
-  Assert.AreEqual(2, FGit.LogCalls);
-  Assert.AreEqual(TTextHistoryScan.cFirstPart * 3, mResult.Checked);
+  Assert.AreEqual(1, FGit.LogCalls, 'das doppelte Stück dauerte länger als der Rest');
+  Assert.AreEqual(TTextHistoryScan.cFirstPart, mResult.Checked);
   Assert.AreEqual(1000, mResult.Total);
   Assert.AreEqual(mResult.Checked, Integer(Length(mResult.Commits)));
-  Assert.AreEqual(Int64(800), mResult.ElapsedMs);
+  Assert.AreEqual(Int64(400), mResult.ElapsedMs);
 end;
 
 procedure TTextHistoryScanTests.ContinuesAfterTimeLimit;
@@ -294,7 +383,7 @@ begin
   Assert.AreEqual(300, mResult.Checked);
 end;
 
-procedure TTextHistoryScanTests.FirstPartHasProcessTimeout;
+procedure TTextHistoryScanTests.StartedPartHasProcessTimeout;
 var
   mQuery: TTextHistoryQuery;
 begin
@@ -303,8 +392,97 @@ begin
   mQuery := Query;
   mQuery.TimeLimitMs := 1000;
   Scan(mQuery);
-  Assert.AreEqual(Cardinal(30000), FGit.Timeouts[0], 'erstes Stück: Zeitlimit des Prozesses');
-  Assert.AreEqual(Cardinal(700), FGit.Timeouts[1], 'danach: Rest der Zeitgrenze');
+  Assert.AreEqual(2, FGit.LogCalls);
+  Assert.AreEqual(Cardinal(30000), FGit.Timeouts[0], 'erstes Stück');
+  Assert.AreEqual(Cardinal(30000), FGit.Timeouts[1], 'und jedes weitere');
+end;
+
+procedure TTextHistoryScanTests.SlicesLoseNoWork;
+var
+  mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
+  mFound: Integer;
+begin
+  FGit := TTextScanFakeGit.Create(700, 7);
+  FGit.StepMs := 100;
+  FGit.CommitUs := 5000;
+  mQuery := Query;
+  mQuery.TimeLimitMs := 1500;
+  mFound := 0;
+  repeat
+    mResult := Scan(mQuery);
+    Assert.IsTrue(mResult.Checked > mQuery.Skip, 'jede Zeitscheibe kommt voran');
+    Inc(mFound, Length(mResult.Commits));
+    mQuery.Start := mResult.Start;
+    mQuery.Skip := mResult.Checked;
+    mQuery.PartSize := mResult.PartSize;
+  until mResult.Stop = TTextHistoryStop.None;
+  Assert.AreEqual(100, mFound);
+  Assert.IsTrue(FGit.LogCalls <= 5, Format('%d Aufrufe', [FGit.LogCalls]));
+end;
+
+procedure TTextHistoryScanTests.RequestLimitBoundsProcesses;
+var
+  mQuery: TTextHistoryQuery;
+  mTimeout: Cardinal;
+  mUsed: Cardinal;
+begin
+  FGit := TTextScanFakeGit.Create(1000, 1000);
+  FGit.StepMs := 3000;
+  mQuery := Query;
+  mQuery.RequestLimitMs := 8000;
+  Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.TimeLimit, Scan(mQuery).Stop);
+  mUsed := 0;
+  for mTimeout in FGit.Timeouts do
+  begin
+    Assert.IsTrue(mUsed + mTimeout <= 8000, Format('%d ms nach %d ms', [mTimeout, mUsed]));
+    Inc(mUsed, 3000);
+  end;
+end;
+
+procedure TTextHistoryScanTests.KilledPartIsHalved;
+var
+  mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(200, 10);
+  FGit.CommitUs := 300000;
+  mQuery := Query;
+  mQuery.TimeLimitMs := 1500;
+  mQuery.RequestLimitMs := 8000;
+  mResult := Scan(mQuery);
+  Assert.AreEqual(0, mResult.Checked, '50 Commits dauern 15 s');
+  Assert.AreEqual(TTextHistoryScan.cFirstPart div 2, mResult.PartSize);
+  mQuery.PartSize := mResult.PartSize;
+  Assert.AreEqual(TTextHistoryScan.cFirstPart div 2, Scan(mQuery).Checked, 'das halbe Stück passt');
+end;
+
+procedure TTextHistoryScanTests.TooLargePartIsSplit;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(400, 60);
+  FGit.LargeCommit := 120;
+  mResult := Scan(Query);
+  Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.None, mResult.Stop);
+  Assert.AreEqual(400, mResult.Checked);
+  Assert.AreEqual(7, Integer(Length(mResult.Commits)), 'Commits 0, 60 … 360');
+  Assert.AreEqual('Commit 60', mResult.Commits[1].Summary);
+  Assert.AreEqual('Riesig', mResult.Commits[2].Summary);
+  Assert.AreEqual('Commit 180', mResult.Commits[3].Summary);
+end;
+
+procedure TTextHistoryScanTests.TooLargeCommitIsUncounted;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(1, 1);
+  FGit.LargeCommit := 0;
+  mResult := Scan(Query);
+  Assert.AreEqual(1, mResult.Checked);
+  Assert.IsTrue(mResult.Commits[0].Uncounted);
+  Assert.AreEqual(0, mResult.Commits[0].Added);
+  Assert.AreEqual('A.pas', mResult.Commits[0].Files[0].Path);
 end;
 
 procedure TTextHistoryScanTests.KilledProcessIsTimeLimit;
@@ -347,9 +525,49 @@ begin
   FGit.LogOutcome := TTextHistoryRunOutcome.Failed;
   Assert.IsFalse(TTextHistoryScan.Run(Query, FGit.Host, mResult));
   Assert.AreEqual(0, Integer(Length(mResult.Commits)));
+  Assert.AreEqual('fatal: Absicht', mResult.Error);
   mQuery := Query;
   mQuery.Text := '';
   Assert.IsFalse(TTextHistoryScan.Run(mQuery, FGit.Host, mResult), 'ungültige Anfrage');
+end;
+
+procedure TTextHistoryScanTests.FailureKeepsResult;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(200, 10);
+  FGit.FailAfter := 1;
+  mResult := Scan(Query);
+  Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.Failed, mResult.Stop);
+  Assert.AreEqual(5, Integer(Length(mResult.Commits)));
+  Assert.AreEqual(TTextHistoryScan.cFirstPart, mResult.Checked);
+  Assert.AreEqual('fatal: Absicht', mResult.Error);
+end;
+
+procedure TTextHistoryScanTests.RejectedPatternRunsNoGit;
+var
+  mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(10, 1);
+  mQuery := Query;
+  mQuery.Mode := TTextHistoryMode.Regex;
+  mQuery.Text := 'Foo(?!Bar)';
+  Assert.IsFalse(TTextHistoryScan.Run(mQuery, FGit.Host, mResult));
+  Assert.IsTrue(mResult.Error.Contains('(?!'), mResult.Error);
+  Assert.AreEqual(0, FGit.Calls);
+end;
+
+procedure TTextHistoryScanTests.UnbornRepositoryIsEmpty;
+var
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(0, 1);
+  FGit.Unborn := True;
+  mResult := Scan(Query);
+  Assert.AreEqual(0, mResult.Total);
+  Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.None, mResult.Stop);
+  Assert.AreEqual('', mResult.Error);
 end;
 
 procedure TTextHistoryScanTests.NamesShallowClone;

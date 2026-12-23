@@ -29,6 +29,26 @@ type
     /// <summary>Unit in ANSI mit Umlaut: Der Unterschied ist kein gültiges UTF-8 und zählt trotzdem.</summary>
     [Test]
     procedure GitTextLogReadsAnsiUnits;
+    /// <summary>Einstellungen des Benutzers in git ändern das Ergebnis nicht.</summary>
+    [Test]
+    procedure GitTextLogIgnoresUserSettings;
+    /// <summary>Die Suche in einer Datei folgt ihrer Umbenennung: Der Umbenennungs-Commit ist kein Treffer, die Zeit
+    /// davor zählt, eine spätere fremde Unit mit dem alten Namen nicht.</summary>
+    [Test]
+    procedure GitTextLogFollowsRename;
+    /// <summary>Pfad in anderer Groß-/Kleinschreibung, wie ihn Windows erlaubt.</summary>
+    [Test]
+    procedure GitTextLogAcceptsOtherCase;
+    /// <summary>Regulärer Ausdruck mit \d, „$“ und Klammern über eine Unit mit CRLF; ein für git unbekannter nennt den
+    /// Grund.</summary>
+    [Test]
+    procedure GitTextLogTranslatesRegex;
+    /// <summary>Repository ohne Commit: kein Treffer, kein Fehler.</summary>
+    [Test]
+    procedure GitTextLogOfEmptyRepository;
+    /// <summary>Unbekannter Commit zum Fortsetzen: Die Meldung von git kommt an.</summary>
+    [Test]
+    procedure GitTextLogTellsGitError;
   end;
 
 implementation
@@ -344,6 +364,206 @@ begin
     Assert.AreEqual(1, Integer(Length(mResult.Commits)));
     Assert.AreEqual(1, mResult.Commits[0].Added);
   finally
+    RemoveFolder(mFolder);
+  end;
+end;
+
+/// <summary>Neues Repository in AFolder; '' ohne git.</summary>
+function NewRepository(const ARunner: IAtlasVcsRunner; out AFolder: string): string;
+begin
+  AFolder := '';
+  Result := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  if Result <> '' then
+  begin
+    AFolder := NewFolder;
+    InitGit(ARunner, Result, AFolder, 'Atlas Test');
+  end;
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogIgnoresUserSettings;
+var
+  mGit, mFolder, mError: string;
+  mRunner: IAtlasVcsRunner;
+  mVcs: ISymbolHistoryVcs;
+begin
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mGit := NewRepository(mRunner, mFolder);
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  try
+    CommitSteps(mRunner, mGit, mFolder);
+    Exec(mRunner, mGit, ['config', 'log.follow', 'true'], mFolder);
+    Exec(mRunner, mGit, ['config', 'log.showRoot', 'false'], mFolder);
+    Exec(mRunner, mGit, ['config', 'diff.noprefix', 'true'], mFolder);
+    Exec(mRunner, mGit, ['config', 'diff.renames', 'false'], mFolder);
+    Exec(mRunner, mGit, ['config', 'color.ui', 'always'], mFolder);
+    Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
+      TServerSettings.Default, mVcs, mError), mError);
+    AssertTextLog(mVcs);
+  finally
+    mVcs := nil;
+    RemoveFolder(mFolder);
+  end;
+end;
+
+/// <summary>Titel der Treffer in AResult, neueste zuerst, durch „|“ getrennt.</summary>
+function Summaries(const AResult: TTextHistoryResult): string;
+var
+  mTexts: TArray<string>;
+  mCommit: TTextHistoryCommit;
+begin
+  mTexts := nil;
+  for mCommit in AResult.Commits do
+  begin
+    mTexts := mTexts + [mCommit.Summary];
+  end;
+  Result := string.Join('|', mTexts);
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogFollowsRename;
+var
+  mGit, mFolder: string;
+  mRunner: IAtlasVcsRunner;
+  mQuery: TTextHistoryQuery;
+begin
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mGit := NewRepository(mRunner, mFolder);
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  try
+    PutUnit(mFolder, 'Alt', Routine('TFoo.Rechne', '0'));
+    Commit(mRunner, mGit, mFolder, 'Eingeführt');
+    Exec(mRunner, mGit, ['mv', 'Src/Alt.pas', 'Src/Neu.pas'], mFolder);
+    Commit(mRunner, mGit, mFolder, 'Umbenannt');
+    PutUnit(mFolder, 'Alt', 'Ausgabe(1);'#10);
+    Commit(mRunner, mGit, mFolder, 'Fremde Unit');
+    PutUnit(mFolder, 'Neu', Routine('TFoo.Rechne', '0') + Routine('TFoo.Zwei', '0'));
+    Commit(mRunner, mGit, mFolder, 'Zweite Routine');
+    mQuery := TextQuery;
+    mQuery.Path := 'Src/Neu.pas';
+    Assert.AreEqual('Zweite Routine|Eingeführt', Summaries(TextLogOf(mFolder, mQuery)));
+    mQuery.FirstParent := True;
+    Assert.AreEqual('Zweite Routine|Eingeführt', Summaries(TextLogOf(mFolder, mQuery)), 'erste Elternlinie');
+    mQuery.Path := 'Src/Alt.pas';
+    Assert.AreEqual('Fremde Unit', Copy(Summaries(TextLogOf(mFolder, mQuery)), 1, 11));
+  finally
+    RemoveFolder(mFolder);
+  end;
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogAcceptsOtherCase;
+var
+  mGit, mFolder: string;
+  mRunner: IAtlasVcsRunner;
+  mQuery: TTextHistoryQuery;
+begin
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mGit := NewRepository(mRunner, mFolder);
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  try
+    PutUnit(mFolder, 'Alt', Routine('TFoo.Rechne', '0'));
+    Commit(mRunner, mGit, mFolder, 'Eingeführt');
+    mQuery := TextQuery;
+    mQuery.Path := 'src/ALT.pas';
+    Assert.AreEqual('Eingeführt', Summaries(TextLogOf(mFolder, mQuery)));
+  finally
+    RemoveFolder(mFolder);
+  end;
+end;
+
+/// <summary>Titel der Treffer des regulären Ausdrucks APattern in AFolder.</summary>
+function RegexHits(const AFolder, APattern: string): string;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := TextQuery;
+  mQuery.Mode := TTextHistoryMode.Regex;
+  mQuery.Text := APattern;
+  Result := Summaries(TextLogOf(AFolder, mQuery));
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogTranslatesRegex;
+var
+  mGit, mFolder: string;
+  mRunner: IAtlasVcsRunner;
+begin
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mGit := NewRepository(mRunner, mFolder);
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  try
+    TFile.WriteAllText(TPath.Combine(mFolder, 'A.pas'), 'unit A;'#13#10'{$IFDEF X}'#13#10'Queue(42);'#13#10);
+    Commit(mRunner, mGit, mFolder, 'CRLF');
+    Assert.AreEqual('CRLF', RegexHits(mFolder, 'Queue\(\d+\);$'), 'Ziffern und Zeilenende');
+    Assert.AreEqual('CRLF', RegexHits(mFolder, '{\$IFDEF'), 'geschweifte Klammer als Zeichen');
+    Assert.AreEqual('CRLF', RegexHits(mFolder, '^(?:Queue|Synchronize)\b.*?;'), 'Gruppe und genügsam');
+    Assert.AreEqual('', RegexHits(mFolder, 'Queue\(\d\);'), 'zwei Ziffern sind nicht eine');
+  finally
+    RemoveFolder(mFolder);
+  end;
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogOfEmptyRepository;
+var
+  mFolder: string;
+  mResult: TTextHistoryResult;
+begin
+  // Ohne git keine Prüfung (wie oben).
+  if NewRepository(TShellPlatformAdapters.CreateVcsRunner(True, nil), mFolder) = '' then
+  begin
+    Exit;
+  end;
+  try
+    mResult := TextLogOf(mFolder, TextQuery);
+    Assert.AreEqual(0, mResult.Total);
+    Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.None, mResult.Stop);
+  finally
+    RemoveFolder(mFolder);
+  end;
+end;
+
+procedure TCoreSymbolHistoryTests.GitTextLogTellsGitError;
+var
+  mGit, mFolder, mError: string;
+  mRunner: IAtlasVcsRunner;
+  mVcs: ISymbolHistoryVcs;
+  mTexts: ITextHistoryVcs;
+  mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
+begin
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mGit := NewRepository(mRunner, mFolder);
+  // Ohne git keine Prüfung (wie oben).
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  try
+    PutUnit(mFolder, 'Alt', 'Ausgabe(1);'#10);
+    Commit(mRunner, mGit, mFolder, 'Eingeführt');
+    Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
+      TServerSettings.Default, mVcs, mError), mError);
+    Assert.IsTrue(Supports(mVcs, ITextHistoryVcs, mTexts));
+    mQuery := TextQuery;
+    mQuery.Start := 'f00df00df00df00df00df00df00df00df00df00d';
+    Assert.IsFalse(mTexts.TextLog(mQuery, mResult));
+    Assert.IsTrue(mResult.Error.StartsWith('fatal: '), mResult.Error);
+  finally
+    mTexts := nil;
+    mVcs := nil;
     RemoveFolder(mFolder);
   end;
 end;

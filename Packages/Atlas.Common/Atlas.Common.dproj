@@ -425,6 +425,7 @@
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredTree.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredParts.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.PartMatching.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.GitRegex.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextSearch.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextScan.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextReport.pas"/>

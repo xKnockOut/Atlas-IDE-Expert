@@ -76,18 +76,21 @@ const
     'Kennung, Datum, Autor und erster Zeile der Nachricht; über das ganze Repository auch die Dateien und ' +
     '"verschoben", wenn Vorkommen nur zwischen Dateien wandern. Dazu der jüngste Commit, der Vorkommen entfernt ' +
     'hat ("Zuletzt entfernt"). Endet die Suche vorher (limit, Zeitlimit vcs.timeoutSeconds, Abbruch), kommen die ' +
-    'bisherigen Treffer mit der Zahl der geprüften Commits; ein flacher Klon wird genannt. Nur Git.';
+    'bisherigen Treffer mit der Zahl der geprüften Commits; ein flacher Klon wird genannt. Mit "path" folgt die ' +
+    'Suche Umbenennungen der Datei. Umlaute werden nur in UTF-8-Units gefunden. Nur Git.';
     En: 'Search in the history (#2289): the commits in which a text was added or disappeared, newest first ' +
     '(git log -S, whole word via --pickaxe-regex, regex via git log -G), each with the occurrences +n / −m, ' +
     'id, date, author and first line of the message; across the whole repository also the files and "moved" ' +
     'when occurrences only move between files. Plus the newest commit that removed occurrences ("Last ' +
     'removed"). If the search ends early (limit, time limit vcs.timeoutSeconds, cancellation), the answer has the ' +
-    'hits so far and the number of commits checked; a shallow clone is named. Git only.'),
+    'hits so far and the number of commits checked; a shallow clone is named. With "path" the search follows ' +
+    'renames of the file. Umlauts are only found in UTF-8 units. Git only.'),
     (De: 'Suchtext (eine Zeile)'; En: 'Search text (one line)'),
     (De: 'Datei relativ zum Arbeitsordner oder absolut; leer = ganzes Repository'; En: 'File relative to the ' +
     'working folder or absolute; empty = whole repository'),
-    (De: 'text (Vorgabe), word (ganzes Wort) oder regex (POSIX-ERE wie git)'; En: 'text (default), word (whole ' +
-    'word) or regex (POSIX ERE like git)'),
+    (De: 'text (Vorgabe), word (ganzes Wort) oder regex (PCRE, je Zeile; ohne Vorausschau, benannte Gruppen, \p, ' +
+    '\x und Schalter wie (?i))'; En: 'text (default), word (whole word) or regex (PCRE, per line; without ' +
+    'lookaround, named groups, \p, \x and switches such as (?i))'),
     (De: 'Groß/klein nicht unterscheiden; Vorgabe false'; En: 'Ignore case; default false'),
     (De: 'Nur die erste Elternlinie: Merges zählen mit ihrem Unterschied zum Hauptzweig ("seit welchem Pull ' +
     'Request"), die Commits des Branchs fehlen; Vorgabe false'; En: 'First parent only: merges count with their ' +
@@ -191,6 +194,8 @@ end;
 /// <summary>Anfrage von search_history ohne Pfad; AJson aus "format". EMcpToolError bei ungültigen Argumenten.
 /// </summary>
 function TextQueryOf(const AArguments: TJSONObject; out AJson: Boolean): TTextHistoryQuery;
+var
+  mRejection: string;
 begin
   Result := Default(TTextHistoryQuery);
   Result.Text := TMcpArgs.OptionalString(AArguments, 'text');
@@ -201,6 +206,11 @@ begin
     raise EMcpToolError.Create(cTexts[TMcpHistoryText.TextMissing].Text);
   end;
   Result.Mode := TextModeOf(AArguments);
+  mRejection := TTextHistory.Rejection(Result);
+  if mRejection <> '' then
+  begin
+    raise EMcpToolError.Create(mRejection);
+  end;
   Result.IgnoreCase := TJsonRead.Flag(AArguments, 'ignoreCase');
   Result.FirstParent := TJsonRead.Flag(AArguments, 'firstParent');
   AJson := JsonFormat(AArguments);

@@ -163,8 +163,22 @@ type
     /// <summary>Zeitgrenze in ms, danach kommt das bisherige Ergebnis; 0 = nur das Zeitlimit der
     /// Versionsverwaltung. Ein Stück der Suche wird immer fertig.</summary>
     TimeLimitMs: Integer;
+    /// <summary>Nach so vielen ms muss die Antwort fertig sein, sonst bräche die Anfrage ohne Ergebnis ab: Kein
+    /// Aufruf von git läuft darüber hinaus; 0 = ohne.</summary>
+    RequestLimitMs: Integer;
+    /// <summary>Commits im ersten Stück; 0 = Vorgabe. Zum Fortsetzen PartSize des Ergebnisses.</summary>
+    PartSize: Integer;
     /// <summary>Abbruch durch den Client; nil = nie.</summary>
     Cancelled: TFunc<Boolean>;
+  end;
+
+  /// <summary>Zu prüfender Commit der Suche im Verlauf.</summary>
+  TTextHistoryRevision = record
+    Id: string;
+    /// <summary>Name der gesuchten Datei nach diesem Commit; '' bei der Suche im ganzen Repository.</summary>
+    Path: string;
+    /// <summary>Ihr Name davor, wenn der Commit sie umbenannt hat; '' sonst.</summary>
+    OldPath: string;
   end;
 
   /// <summary>Vorkommen des Suchtexts, die ein Commit in einer Datei hinzugefügt bzw. entfernt hat.</summary>
@@ -187,14 +201,18 @@ type
     Added: Integer;
     Removed: Integer;
     Files: TArray<TTextHistoryFile>;
+    /// <summary>Nicht alle Vorkommen gezählt: Unterschied zu groß, Binärdatei oder Muster zu aufwendig. Added und
+    /// Removed sind dann zu klein.</summary>
+    Uncounted: Boolean;
     /// <summary>Vorkommen nur zwischen Dateien verschoben: in Summe gleich viele dazu wie weg, in einer Datei
     /// nicht.</summary>
     function Moved: Boolean;
   end;
 
 {$SCOPEDENUMS ON}
-  /// <summary>Warum die Suche im Verlauf vor dem ältesten Commit endete: None = alle geprüft.</summary>
-  TTextHistoryStop = (None, Limit, TimeLimit, Cancelled);
+  /// <summary>Warum die Suche im Verlauf vor dem ältesten Commit endete: None = alle geprüft, Failed = git ist
+  /// unterwegs gescheitert.</summary>
+  TTextHistoryStop = (None, Limit, TimeLimit, Cancelled, Failed);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ergebnis der Suche im Verlauf, auch ein Teil davon (Stop).</summary>
@@ -212,6 +230,10 @@ type
     Stop: TTextHistoryStop;
     /// <summary>Flacher Klon: Commits vor seiner Grenze fehlen.</summary>
     Shallow: Boolean;
+    /// <summary>Commits im nächsten Stück, zum Fortsetzen; 0, wenn alle geprüft sind.</summary>
+    PartSize: Integer;
+    /// <summary>Grund, wenn die Suche scheiterte: Meldung von git oder was am Suchtext nicht geht; '' ohne.</summary>
+    Error: string;
   end;
 
   /// <summary>Versionsverwaltung der Suche im Verlauf (#2289); nur Git (git log -S bzw. -G). Die Umsetzung des
@@ -221,7 +243,7 @@ type
     ['{7C3E9A14-5B2D-4F81-9E60-2A8D4C1B7F35}']
     /// <summary>Commits zu AQuery, neueste zuerst, mit den Vorkommen je Datei; an einer Grenze oder nach einem
     /// Abbruch die bis dahin gefundenen (AResult.Stop). False ohne Git, bei ungültiger Anfrage oder wenn git
-    /// scheitert.</summary>
+    /// scheitert, bevor ein Commit geprüft ist (AResult.Error).</summary>
     function TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
   end;
 
@@ -231,7 +253,7 @@ type
     class function EventKey(AKind: TSymbolEventKind): string; static;
     /// <summary>"", "limit", "timeLimit", "cancelled", "hops", "noHistory", "failed".</summary>
     class function StopKey(AStop: TSymbolHistoryStop): string; overload; static;
-    /// <summary>"", "limit", "timeLimit", "cancelled".</summary>
+    /// <summary>"", "limit", "timeLimit", "cancelled", "failed".</summary>
     class function StopKey(AStop: TTextHistoryStop): string; overload; static;
   end;
 
@@ -313,6 +335,8 @@ begin
       Result := StopKey(TSymbolHistoryStop.TimeLimit);
     TTextHistoryStop.Cancelled:
       Result := StopKey(TSymbolHistoryStop.Cancelled);
+    TTextHistoryStop.Failed:
+      Result := StopKey(TSymbolHistoryStop.Failed);
   end;
 end;
 

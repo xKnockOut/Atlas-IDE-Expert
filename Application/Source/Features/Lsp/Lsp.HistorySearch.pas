@@ -7,9 +7,11 @@
 /// atlas.server.searchHistory
 ///   Argument: {"text": "ProcessMessages", "uri": "file:///…", "scope": "unit" (Vorgabe: die Datei uri) | "project"
 ///     (das ganze Repository, in dem uri liegt), "mode": "text" (Vorgabe) | "word" | "regex", "ignoreCase": false,
-///     "firstParent": false, "limit": 1–200, "start": Commit, "skip": geprüfte Commits, "timeLimitMs": Zeitscheibe}.
-///     Eine lange Suche läuft in Zeitscheiben: Der Aufrufer setzt mit "start" und "checked" der Antwort fort, seine
-///     Liste wächst dabei, und ein Abbruch ist einfach keine weitere Scheibe.
+///     "firstParent": false, "limit": 1–200, "start": Commit, "skip": geprüfte Commits, "part": Commits im
+///     ersten Stück, "timeLimitMs": Zeitscheibe}. Eine lange Suche läuft in Zeitscheiben: Der Aufrufer setzt mit
+///     "start", "checked" und "part" der Antwort fort, seine Liste wächst dabei, und ein Abbruch ist einfach keine
+///     weitere Scheibe. Alle Aufrufe von git einer Scheibe enden nach vier Fünfteln von requestTimeoutMs, damit die
+///     Antwort noch ankommt; kam sie dabei nicht voran, nennt "part" ein kleineres Stück.
 ///   Antwort: {"vcs": true, "root": Wurzel der Arbeitskopie} mit den Feldern aus TTextHistoryReport.JsonObject; ohne
 ///     Git {"vcs": false, "message": Grund}.
 /// atlas.server.historyChange
@@ -30,6 +32,9 @@ type
   TLspHistorySource = reference to function(const AFileName: string; out AVcs: ISymbolHistoryVcs;
     out AError: string): Boolean;
 
+  /// <summary>Zeitlimit einer Anfrage in ms (requestTimeoutMs); 0 = ohne.</summary>
+  TLspHistoryTimeout = reference to function: Cardinal;
+
   /// <summary>Argument von atlas.server.searchHistory.</summary>
   TLspHistoryRequest = record
     /// <summary>Anfrage ohne Pfad (Path füllt die Suche nach der Wurzel der Arbeitskopie).</summary>
@@ -48,9 +53,11 @@ type
     cChangeCommand = 'atlas.server.historyChange';
   private
     FSource: TLspHistorySource;
+    FRequestTimeout: TLspHistoryTimeout;
   public
-    /// <summary>Suche mit der Versionsverwaltung aus ASource.</summary>
-    constructor Create(const ASource: TLspHistorySource);
+    /// <summary>Suche mit der Versionsverwaltung aus ASource; ARequestTimeout gibt das Zeitlimit, nach dem der
+    /// Server eine Anfrage abbricht.</summary>
+    constructor Create(const ASource: TLspHistorySource; const ARequestTimeout: TLspHistoryTimeout);
     /// <summary>atlas.server.searchHistory; das Ergebnis gehört dem Aufrufer.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
     /// <summary>atlas.server.historyChange; das Ergebnis gehört dem Aufrufer.</summary>
@@ -66,6 +73,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Documents.Uris,
   Atlas.Common.History.TextReport,
+  Atlas.Common.History.TextScan,
   Atlas.Common.History.TextSearch,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.JsonRpc.Contract,
@@ -152,6 +160,7 @@ begin
     TTextHistory.cMaxLimit);
   Result.Query.Start := TJsonRead.Text(mObject, 'start');
   Result.Query.Skip := Max(TJsonRead.Int(mObject, 'skip'), 0);
+  Result.Query.PartSize := EnsureRange(TJsonRead.Int(mObject, 'part'), 0, TTextHistoryScan.cMaxPart);
   Result.Query.TimeLimitMs := Max(TJsonRead.Int(mObject, 'timeLimitMs'), 0);
   Result.FileName := TDocumentUris.PathOrSelf(TJsonRead.Text(mObject, 'uri'));
   Result.Everywhere := SameText(TJsonRead.Text(mObject, 'scope'), 'project');
@@ -159,10 +168,11 @@ end;
 
 { TLspHistorySearch }
 
-constructor TLspHistorySearch.Create(const ASource: TLspHistorySource);
+constructor TLspHistorySearch.Create(const ASource: TLspHistorySource; const ARequestTimeout: TLspHistoryTimeout);
 begin
   inherited Create;
   FSource := ASource;
+  FRequestTimeout := ARequestTimeout;
 end;
 
 function TLspHistorySearch.Execute(const AArguments: TJSONArray): TJSONValue;
@@ -190,11 +200,10 @@ begin
     Exit(NoVcs(cTexts[THistorySearchText.Outside].Fmt([mRequest.FileName, mVcs.Root])));
   end;
   mRequest.Query.Cancelled := TJsonRpcCurrentRequest.Cancelled();
+  // Vier Fünftel des Zeitlimits der Anfrage: Danach bräche der Watchdog sie ohne Ergebnis ab.
+  mRequest.Query.RequestLimitMs := Integer(FRequestTimeout() div 5 * 4);
+  mResult := Default(TTextHistoryResult);
   mFound := Supports(mVcs, ITextHistoryVcs, mTexts) and mTexts.TextLog(mRequest.Query, mResult);
-  if not mFound then
-  begin
-    mResult := Default(TTextHistoryResult);
-  end;
   mAnswer := TTextHistoryReport.JsonObject(mRequest.Query, mResult, not mFound);
   mAnswer.AddPair('vcs', TJSONBool.Create(True));
   TJsonBuild.AddText(mAnswer, 'root', mVcs.Root);

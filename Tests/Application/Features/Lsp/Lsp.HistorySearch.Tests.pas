@@ -42,6 +42,7 @@ type
     FVcs: ISymbolHistoryVcs;
     FAsked: string;
     FReason: string;
+    FTimeoutMs: Cardinal;
     function NewSearch: TLspHistorySearch;
     /// <summary>Antwort von atlas.server.searchHistory bzw. mit AChange von atlas.server.historyChange.</summary>
     function Run(const AArgument: string; AChange: Boolean): string;
@@ -56,6 +57,9 @@ type
     procedure ProjectScopeSearchesTheRepository;
     [Test]
     procedure RequestCarriesOptionsAndContinuation;
+    /// <summary>git endet, bevor der Server die Anfrage abbricht; ohne Zeitlimit gilt keine Grenze.</summary>
+    [Test]
+    procedure RequestEndsBeforeTheWatchdog;
     [Test]
     procedure MissingTextIsAnError;
     [Test]
@@ -182,6 +186,7 @@ begin
   FFake.FResult.Stop := TTextHistoryStop.TimeLimit;
   FFake.FBefore := cBefore;
   FFake.FAfter := cAfter;
+  FTimeoutMs := 10000;
   FAsked := '';
   FReason := '';
 end;
@@ -206,6 +211,10 @@ begin
       AVcs := mSelf.FVcs;
       AError := mSelf.FReason;
       Result := AError = '';
+    end,
+    function: Cardinal
+    begin
+      Result := mSelf.FTimeoutMs;
     end);
 end;
 
@@ -261,15 +270,25 @@ end;
 procedure TLspHistorySearchTests.RequestCarriesOptionsAndContinuation;
 begin
   Run('{"text": "Queue\\(nil", "mode": "regex", "ignoreCase": true, "firstParent": true, "limit": 40, "start": "' +
-    cRevision + '", "skip": 50, "timeLimitMs": 1500, "uri": "' + UriOf('Src/uMain.pas') + '"}', False);
+    cRevision + '", "skip": 50, "part": 25, "timeLimitMs": 1500, "uri": "' + UriOf('Src/uMain.pas') + '"}', False);
   Assert.AreEqual(Ord(TTextHistoryMode.Regex), Ord(FFake.FQuery.Mode));
   Assert.IsTrue(FFake.FQuery.IgnoreCase);
   Assert.IsTrue(FFake.FQuery.FirstParent);
   Assert.AreEqual(40, FFake.FQuery.Limit);
   Assert.AreEqual(cRevision, FFake.FQuery.Start);
   Assert.AreEqual(50, FFake.FQuery.Skip);
+  Assert.AreEqual(25, FFake.FQuery.PartSize);
   Assert.AreEqual(1500, FFake.FQuery.TimeLimitMs);
   Assert.IsTrue(Assigned(FFake.FQuery.Cancelled), 'Abbruch der Anfrage erreicht die Suche');
+end;
+
+procedure TLspHistorySearchTests.RequestEndsBeforeTheWatchdog;
+begin
+  Run('{"text": "x", "uri": "' + UriOf('Src/uMain.pas') + '"}', False);
+  Assert.AreEqual(8000, FFake.FQuery.RequestLimitMs);
+  FTimeoutMs := 0;
+  Run('{"text": "x", "uri": "' + UriOf('Src/uMain.pas') + '"}', False);
+  Assert.AreEqual(0, FFake.FQuery.RequestLimitMs);
 end;
 
 procedure TLspHistorySearchTests.MissingTextIsAnError;
@@ -311,9 +330,11 @@ var
 begin
   FFake.FFound := False;
   FFake.FResult := Default(TTextHistoryResult);
+  FFake.FResult.Error := 'fatal: bad object';
   mAnswer := Run('{"text": "x", "uri": "' + UriOf('Src/uMain.pas') + '"}', False);
   Assert.IsTrue(mAnswer.Contains('"vcs":true'), mAnswer);
   Assert.IsTrue(mAnswer.Contains('"failed":true'), mAnswer);
+  Assert.IsTrue(mAnswer.Contains('fatal: bad object'), mAnswer);
 end;
 
 procedure TLspHistorySearchTests.ChangePointsAtTheText;

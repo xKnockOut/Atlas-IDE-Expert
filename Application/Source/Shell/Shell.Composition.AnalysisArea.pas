@@ -77,6 +77,8 @@ type
     function RequiredFiles(const AProjectFile: string): string;
     /// <summary>Git bzw. SVN zu AFileName nach vcs.* ihrer Einstellungen (#2289); False mit AError ohne.</summary>
     function HistoryVcs(const AFileName: string; out AVcs: ISymbolHistoryVcs; out AError: string): Boolean;
+    /// <summary>Zeitlimit einer Anfrage in ms.</summary>
+    function RequestTimeoutMs: Cardinal;
     /// <summary>Fehlende Begleitänderungen der nicht eingecheckten Änderungen zum Projekt AProjectFile (#3921);
     /// False mit AReason, wenn die Versionsverwaltung keine Änderungen nennen kann.</summary>
     function MissingCoChanges(const AProjectFile: string; out AFiles: TArray<TCheckedFile>; out AReason: string):
@@ -230,6 +232,7 @@ begin
   Result.MeaningSynonyms := MeaningSynonyms;
   Result.RequiredFiles := RequiredFiles;
   Result.HistorySource := HistoryVcs;
+  Result.RequestTimeout := RequestTimeoutMs;
   Result.CoChange := MissingCoChanges;
   Result.Indexing :=
     function: Boolean
@@ -243,6 +246,11 @@ function TShellAnalysisArea.HistoryVcs(const AFileName: string; out AVcs: ISymbo
 begin
   Result := TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, ExtractFileDir(AFileName),
     FCore.Settings.SettingsFor(AFileName), AVcs, AError);
+end;
+
+function TShellAnalysisArea.RequestTimeoutMs: Cardinal;
+begin
+  Result := FServices.RequestTimeout();
 end;
 
 function TShellAnalysisArea.RequiredFiles(const AProjectFile: string): string;

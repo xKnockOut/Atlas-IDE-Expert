@@ -27,6 +27,24 @@ type
     procedure SearchTextAndPathNeverReadAsOption;
     [Test]
     procedure WordRegexAndCaseOptions;
+    /// <summary>Zu einer Datei folgt die Liste der Commits ihren Umbenennungen und nennt je Commit ihren Namen.
+    /// </summary>
+    [Test]
+    procedure RevisionsOfFileFollowRenames;
+    /// <summary>Nach einer Umbenennung sucht git unter beiden Namen, sonst sähe die Datei neu aus.</summary>
+    [Test]
+    procedure RenamedFileIsSearchedUnderAllNames;
+    /// <summary>Einstellungen des Benutzers in git ändern die Ausgabe nicht.</summary>
+    [Test]
+    procedure UserSettingsAreOverridden;
+    /// <summary>Beginnt oder endet das Wort mit einem Satzzeichen, gilt dort die umgekehrte Wortgrenze.</summary>
+    [Test]
+    procedure WordAtPunctuationUsesNonBoundary;
+    /// <summary>Regulärer Ausdruck der Suchleiste in der Schreibweise von git.</summary>
+    [Test]
+    procedure RegexIsTranslatedForGit;
+    [Test]
+    procedure RegexUnknownToGitIsRejected;
     /// <summary>Ganzes Wort als eigene Argumente (get_merge_risks, #3637): Wortgrenzen und maskierte Zeichen.
     /// </summary>
     [Test]
@@ -40,8 +58,37 @@ type
     procedure InvalidQueryHasNoArguments;
     [Test]
     procedure CountsOccurrencesPerMode;
+    /// <summary>Ganzes Wort wie in der Suchleiste: Es zählen nur die Nachbarzeichen, auch neben Satzzeichen und
+    /// Umlauten.</summary>
+    [Test]
+    [TestCase('Satzzeichen am Ende', 'TThread.Queue(nil#;  TThread.Queue(nil# P);1', ';')]
+    [TestCase('Satzzeichen vorn', '$F0F0F0;Color := $F0F0F0#;1', ';')]
+    [TestCase('Wort geht weiter', 'Queue(;Queue(nil);0', ';')]
+    [TestCase('Umlaut am Rand', 'Änderung;  // Änderung am Saldo;1', ';')]
+    [TestCase('Umlaut im Wort', 'änderung;Voränderung;0', ';')]
+    [TestCase('mehrere', 'Foo;Foo FooBar xFoo (Foo);2', ';')]
+    procedure CountsWholeWordByNeighbours(const AText, ALine, AExpected: string);
     [Test]
     procedure CountsAddedAndRemovedPerFile;
+    /// <summary>Binärdatei: Der Unterschied nennt nur ihren Namen.</summary>
+    [Test]
+    [TestCase('neu', '/dev/null and b/Lib/A.dcu')]
+    [TestCase('geändert', 'a/Lib/A.dcu and b/Lib/A.dcu')]
+    [TestCase('umbenannt', 'a/Lib/Alt.dcu and b/Lib/A.dcu')]
+    [TestCase('gelöscht', 'a/Lib/A.dcu and /dev/null')]
+    procedure BinaryFileIsNamed(const ANames: string);
+    /// <summary>Ein Muster mit zu starkem Zurückverfolgen kostet nur seine Zahl, nicht die Suche.</summary>
+    [Test]
+    procedure ExpensivePatternKeepsTheCommit;
+    /// <summary>git wählt mit dem übersetzten Muster großzügiger aus; ohne gezähltes Vorkommen fehlt der Commit.
+    /// </summary>
+    [Test]
+    procedure RegexWithoutOccurrenceIsLeftOut;
+    [Test]
+    procedure NamesOnlyAreUncounted;
+    /// <summary>Den alten Namen trägt später eine andere Unit: Ihre Vorkommen gehören nicht zur Suche.</summary>
+    [Test]
+    procedure OnlyTheSearchedFileCounts;
     [Test]
     procedure RemovedLineLookingLikeHeaderCounts;
     [Test]
@@ -52,6 +99,15 @@ type
     procedure LastRemovedIsNewestWithMoreRemoved;
     [Test]
     procedure RepositoryPathFromBaseOrAbsolute;
+    /// <summary>Schreibweise des Pfads aus der Liste der Dateien im Repository.</summary>
+    [Test]
+    [TestCase('andere Schreibweise', 'src/neu.pas;Src/Neu.pas;Src/Neu.pas', ';')]
+    [TestCase('zwei Schreibweisen', 'src/neu.pas;Src/Neu.pas|SRC/neu.pas;src/neu.pas', ';')]
+    [TestCase('gibt es genau so', 'src/neu.pas;Src/Neu.pas|src/neu.pas;src/neu.pas', ';')]
+    [TestCase('nicht im Repository', 'src/neu.pas;;src/neu.pas', ';')]
+    [TestCase('Ordner', 'src;Src/A.pas|Src/B.pas;Src', ';')]
+    [TestCase('anderer Ordner', 'src;SrcAlt/A.pas;src', ';')]
+    procedure PathTakesSpellingOfRepository(const APath, AListing, AExpected: string);
   end;
 
 implementation
@@ -93,10 +149,19 @@ begin
     #10;
 end;
 
+/// <summary>Commit AId der Liste mit den Namen der Datei danach und davor.</summary>
+function Revision(const AId, APath, AOldPath: string): TTextHistoryRevision;
+begin
+  Result.Id := AId;
+  Result.Path := APath;
+  Result.OldPath := AOldPath;
+end;
+
 /// <summary>Argumente von git log für AQuery und die Commits c1 und c2.</summary>
 function LogArguments(const AQuery: TTextHistoryQuery): TArray<string>;
 begin
-  Result := TTextHistory.LogArguments(AQuery, ['c1', 'c2']);
+  Result := TTextHistory.LogArguments(AQuery, [Revision('c1', AQuery.Path, ''), Revision('c2', AQuery.Path, '')],
+    False);
 end;
 
 procedure TTextHistoryTests.RevisionsWithoutMergesOrFirstParent;
@@ -108,7 +173,50 @@ begin
   mQuery.Path := '-a.pas';
   mQuery.FirstParent := True;
   mQuery.Start := '5d03e7bbb';
-  Assert.AreEqual('rev-list|--first-parent|5d03e7bbb|--|-a.pas', Joined(TTextHistory.RevisionArguments(mQuery)));
+  Assert.AreEqual('-c|log.showroot=true|log|--follow|-M|--name-status|--format=%x1e%H|--first-parent|-m|5d03e7bbb|' +
+    '--|-a.pas', Joined(TTextHistory.RevisionArguments(mQuery)));
+end;
+
+procedure TTextHistoryTests.RevisionsOfFileFollowRenames;
+var
+  mRevisions: TArray<TTextHistoryRevision>;
+begin
+  mRevisions := TTextHistory.ParseRevisions(Query('Foo', TTextHistoryMode.Text, 'Src/Neu.pas'),
+    #$1E'c4'#10#10'M'#9'Src/Neu.pas'#10#$1E'c3'#10#10'R087'#9'Src/Alt.pas'#9'Src/Neu.pas'#10 +
+    #$1E'c1'#10#10'A'#9'Src/Alt.pas'#10);
+  Assert.AreEqual(3, Integer(Length(mRevisions)));
+  Assert.AreEqual('c4', mRevisions[0].Id);
+  Assert.AreEqual('Src/Neu.pas', mRevisions[0].Path);
+  Assert.AreEqual('', mRevisions[0].OldPath);
+  Assert.AreEqual('Src/Neu.pas', mRevisions[1].Path);
+  Assert.AreEqual('Src/Alt.pas', mRevisions[1].OldPath);
+  Assert.AreEqual('c1', mRevisions[2].Id);
+  Assert.AreEqual('Src/Alt.pas', mRevisions[2].Path);
+  mRevisions := TTextHistory.ParseRevisions(Query('Foo', TTextHistoryMode.Text, ''), 'c2'#10'c1'#10);
+  Assert.AreEqual(2, Integer(Length(mRevisions)));
+  Assert.AreEqual('c1', mRevisions[1].Id);
+  Assert.AreEqual('', mRevisions[1].Path);
+end;
+
+procedure TTextHistoryTests.RenamedFileIsSearchedUnderAllNames;
+var
+  mArguments: string;
+begin
+  mArguments := Joined(TTextHistory.LogArguments(Query('Foo', TTextHistoryMode.Text, 'Neu.pas'),
+    [Revision('c3', 'Neu.pas', 'Alt.pas'), Revision('c1', 'Alt.pas', '')], False));
+  Assert.IsTrue(mArguments.EndsWith('|c3|c1|--|Neu.pas|Alt.pas'), mArguments);
+  Assert.Contains(mArguments, '|-M|');
+end;
+
+procedure TTextHistoryTests.UserSettingsAreOverridden;
+var
+  mArguments: string;
+begin
+  mArguments := Joined(LogArguments(Query('Foo', TTextHistoryMode.Text, 'A.pas')));
+  Assert.Contains(mArguments, '-c|log.follow=false|');
+  Assert.Contains(mArguments, '-c|log.showroot=true|');
+  Assert.Contains(mArguments, '|-M|', 'geht diff.renames vor');
+  Assert.Contains(mArguments, '|--src-prefix=a/|--dst-prefix=b/|', 'geht diff.noprefix vor');
 end;
 
 procedure TTextHistoryTests.StartIsOnlyACommitId;
@@ -177,7 +285,35 @@ begin
   mQuery.IgnoreCase := True;
   Assert.Contains(Joined(LogArguments(mQuery)), '|-GQueue\(nil');
   Assert.Contains(Joined(LogArguments(mQuery)), '|--regexp-ignore-case');
-  Assert.DoesNotContain(Joined(LogArguments(mQuery)), '-S');
+  Assert.IsFalse(Joined(LogArguments(mQuery)).Contains('|-S'), 'nur eine Auswahl');
+end;
+
+procedure TTextHistoryTests.WordAtPunctuationUsesNonBoundary;
+begin
+  Assert.AreEqual('--pickaxe-regex|-S\B\$F0\b', Joined(TTextHistory.WordArguments('$F0')));
+  Assert.AreEqual('-G\bTThread\.Queue\(nil,\B', Joined(TTextHistory.ChangedLineArguments('TThread.Queue(nil,')));
+end;
+
+procedure TTextHistoryTests.RegexIsTranslatedForGit;
+begin
+  Assert.Contains(Joined(LogArguments(Query('\d+;', TTextHistoryMode.Regex, ''))), '|-G[0-9]+;|');
+  Assert.Contains(Joined(LogArguments(Query('(?:Queue)', TTextHistoryMode.Regex, ''))), '|-G(Queue)|');
+end;
+
+procedure TTextHistoryTests.RegexUnknownToGitIsRejected;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := Query('Queue(?=x)', TTextHistoryMode.Regex, '');
+  Assert.Contains(TTextHistory.Rejection(mQuery), '(?=');
+  Assert.AreEqual(0, Integer(Length(LogArguments(mQuery))));
+  mQuery.Text := 'Queue**';
+  Assert.AreNotEqual('', TTextHistory.Rejection(mQuery), 'ungültig');
+  mQuery.Text := '\d+$';
+  Assert.AreEqual('', TTextHistory.Rejection(mQuery));
+  mQuery.Text := '(?=';
+  mQuery.Mode := TTextHistoryMode.Text;
+  Assert.AreEqual('', TTextHistory.Rejection(mQuery), 'nur reguläre Ausdrücke');
 end;
 
 procedure TTextHistoryTests.WordArgumentsEscapeTheName;
@@ -226,6 +362,90 @@ begin
   Assert.AreEqual(1, TTextHistory.Count('TThread.Queue(nil, P); Queue(Self)', mQuery));
   mQuery := Query('a.b', TTextHistoryMode.Text, '');
   Assert.AreEqual(1, TTextHistory.Count('a.b axb', mQuery), 'Text ohne Muster');
+end;
+
+procedure TTextHistoryTests.CountsWholeWordByNeighbours(const AText, ALine, AExpected: string);
+begin
+  // „#“ steht für „,“ bzw. „;“, die in Testfällen trennen.
+  Assert.AreEqual(StrToInt(AExpected), TTextHistory.Count(ALine.Replace('#', ','),
+    Query(AText.Replace('#', ','), TTextHistoryMode.Word, '')));
+end;
+
+procedure TTextHistoryTests.BinaryFileIsNamed(const ANames: string);
+var
+  mCommits: TArray<TTextHistoryCommit>;
+begin
+  mCommits := TTextHistory.Evaluate([LineCommit('c1', 'x', 'diff --git a/Lib/A.dcu b/Lib/A.dcu'#10 +
+    'new file mode 100644'#10'index 0000000..1234567'#10'Binary files ' + ANames + ' differ'#10 +
+    FileHeader('Src/B.pas') + '@@ -3,0 +4,1 @@'#10'+  Foo;')], Query('Foo', TTextHistoryMode.Text, ''));
+  Assert.AreEqual(2, Integer(Length(mCommits[0].Files)));
+  Assert.AreEqual('Lib/A.dcu', mCommits[0].Files[0].Path);
+  Assert.AreEqual(0, mCommits[0].Files[0].Added);
+  Assert.AreEqual(1, mCommits[0].Added, 'aus der Unit daneben');
+  Assert.IsTrue(mCommits[0].Uncounted);
+end;
+
+procedure TTextHistoryTests.ExpensivePatternKeepsTheCommit;
+var
+  mCommits: TArray<TTextHistoryCommit>;
+begin
+  mCommits := TTextHistory.Evaluate([LineCommit('c1', 'x', FileHeader('A.pas') + '@@ -0,0 +1,2 @@'#10'+aaa'#10'+' +
+    StringOfChar('a', 40) + '!')], Query('(a+)+$', TTextHistoryMode.Regex, ''));
+  Assert.AreEqual(1, Integer(Length(mCommits)));
+  Assert.AreEqual('A.pas', mCommits[0].Files[0].Path);
+  Assert.AreEqual(1, mCommits[0].Added);
+end;
+
+procedure TTextHistoryTests.RegexWithoutOccurrenceIsLeftOut;
+var
+  mCommits: TArray<TTextHistoryCommit>;
+begin
+  mCommits := TTextHistory.Evaluate([LineCommit('c1', 'x', FileHeader('A.pas') + '@@ -0,0 +1 @@'#10'+Foo;'),
+    LineCommit('c2', 'y', FileHeader('A.pas') + '@@ -0,0 +1 @@'#10'+Foo')], Query('[^;]$', TTextHistoryMode.Regex, ''));
+  Assert.AreEqual(1, Integer(Length(mCommits)));
+  Assert.AreEqual('c2', mCommits[0].Revision);
+end;
+
+procedure TTextHistoryTests.NamesOnlyAreUncounted;
+var
+  mArguments: string;
+  mCommits: TArray<TTextHistoryCommit>;
+begin
+  mArguments := Joined(TTextHistory.LogArguments(Query('Foo', TTextHistoryMode.Text, ''), [Revision('c1', '', '')],
+    True));
+  Assert.Contains(mArguments, '|--name-status|');
+  Assert.DoesNotContain(mArguments, '|-p|');
+  mCommits := TTextHistory.EvaluateNames([LineCommit('c1', 'Daten', 'A'#9'big.sql'#10'R090'#9'Alt.pas'#9'Neu.pas')]);
+  Assert.AreEqual(1, Integer(Length(mCommits)));
+  Assert.AreEqual('Daten', mCommits[0].Summary);
+  Assert.IsTrue(mCommits[0].Uncounted);
+  Assert.AreEqual(2, Integer(Length(mCommits[0].Files)));
+  Assert.AreEqual('big.sql', mCommits[0].Files[0].Path);
+  Assert.AreEqual('Neu.pas', mCommits[0].Files[1].Path);
+end;
+
+procedure TTextHistoryTests.OnlyTheSearchedFileCounts;
+var
+  mCommits: TArray<TTextHistoryCommit>;
+begin
+  mCommits := TTextHistory.Evaluate([LineCommit('c3', 'beide', FileHeader('Neu.pas') + '@@ -0,0 +1 @@'#10'+Foo'#10 +
+    FileHeader('Alt.pas') + '@@ -0,0 +1 @@'#10'+Foo Foo'), LineCommit('c2', 'fremd', FileHeader('Alt.pas') +
+    '@@ -0,0 +1 @@'#10'+Foo'), LineCommit('c1', 'davor', FileHeader('Alt.pas') + '@@ -0,0 +1 @@'#10'+Foo')],
+    Query('Foo', TTextHistoryMode.Text, 'Neu.pas'));
+  mCommits := TTextHistory.OfFile(mCommits, [Revision('c3', 'Neu.pas', ''), Revision('c2', 'Neu.pas', ''),
+    Revision('c1', 'Alt.pas', '')]);
+  Assert.AreEqual(2, Integer(Length(mCommits)));
+  Assert.AreEqual('c3', mCommits[0].Revision);
+  Assert.AreEqual(1, mCommits[0].Added);
+  Assert.AreEqual(1, Integer(Length(mCommits[0].Files)));
+  Assert.AreEqual('c1', mCommits[1].Revision);
+  mCommits := TTextHistory.OfFile(mCommits, [Revision('c3', '', '')]);
+  Assert.AreEqual(2, Integer(Length(mCommits)), 'ganzes Repository');
+end;
+
+procedure TTextHistoryTests.PathTakesSpellingOfRepository(const APath, AListing, AExpected: string);
+begin
+  Assert.AreEqual(AExpected, TTextHistory.PathInRepository(APath, AListing.Replace('|', #10)));
 end;
 
 procedure TTextHistoryTests.CountsAddedAndRemovedPerFile;
