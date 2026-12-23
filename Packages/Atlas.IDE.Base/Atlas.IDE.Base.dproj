@@ -211,7 +211,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Filter.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Model.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Packing.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Providers.Abandoned.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Abandoned.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Providers.Store.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Retention.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Language.pas"/>

@@ -165,7 +165,7 @@ contains
   Atlas.Plugin.LocalHistory.Filter in '..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Filter.pas',
   Atlas.Plugin.LocalHistory.Model in '..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Model.pas',
   Atlas.Plugin.LocalHistory.Packing in '..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Packing.pas',
-  Atlas.Plugin.LocalHistory.Providers.Abandoned in '..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Providers.Abandoned.pas',
+  Atlas.Plugin.LocalHistory.Abandoned in '..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Abandoned.pas',
   Atlas.Plugin.LocalHistory.Providers.Store in '..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Providers.Store.pas',
   Atlas.Plugin.LocalHistory.Retention in '..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Retention.pas',
   Atlas.Plugin.Localization.Language in '..\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Language.pas',

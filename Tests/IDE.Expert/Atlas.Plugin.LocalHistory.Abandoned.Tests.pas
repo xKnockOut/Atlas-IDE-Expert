@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.LocalHistory.Providers.Abandoned.Tests;
+﻿unit Atlas.Plugin.LocalHistory.Abandoned.Tests;
 
 // Verläufe von Ordnern, die es nicht mehr gibt: Welche Ablagen neben der eigenen weggeräumt werden und welche bleiben.
 
@@ -67,7 +67,7 @@ uses
   Atlas.Text.Files,
   Atlas.Tests.LocalHistory,
   Atlas.Plugin.LocalHistory.Contract,
-  Atlas.Plugin.LocalHistory.Providers.Abandoned;
+  Atlas.Plugin.LocalHistory.Abandoned;
 
 { TAtlasLocalHistoryAbandonedTests }
 

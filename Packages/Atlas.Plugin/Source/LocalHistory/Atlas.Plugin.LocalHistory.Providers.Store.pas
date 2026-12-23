@@ -148,7 +148,7 @@ uses
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.LocalHistory.Filter,
   Atlas.Plugin.LocalHistory.Model,
-  Atlas.Plugin.LocalHistory.Providers.Abandoned,
+  Atlas.Plugin.LocalHistory.Abandoned,
   Atlas.Plugin.LocalHistory.Retention;
 
 const

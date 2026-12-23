@@ -8,7 +8,7 @@
 /// - ihr Index länger nicht geschrieben wurde, als selbst Marken bleiben,
 /// - niemand ihre Sperrdatei hält.
 /// </remarks>
-unit Atlas.Plugin.LocalHistory.Providers.Abandoned;
+unit Atlas.Plugin.LocalHistory.Abandoned;
 
 interface
 

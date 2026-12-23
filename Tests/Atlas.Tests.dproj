@@ -1309,7 +1309,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Filter.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Model.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Packing.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Providers.Abandoned.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Abandoned.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Providers.Store.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Retention.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Language.pas"/>
@@ -1332,7 +1332,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Filter.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Model.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Packing.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Providers.Abandoned.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Abandoned.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Providers.Store.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Retention.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Localization.Language.Tests.pas"/>
