@@ -87,6 +87,20 @@ type
 
 implementation
 
+uses
+  Atlas.Text.Uris;
+
+/// <summary>Name der Sitzung zu AHead: Git der Branch, SVN der ganze Pfad im Repository. Der Branch allein nennt
+/// branches/features/x und branches/features/y gleich.</summary>
+function SessionNameOf(const AHead: TAtlasVcsHead): string;
+begin
+  Result := AHead.Branch;
+  if AHead.Path <> '' then
+  begin
+    Result := TTextUris.PercentDecode(AHead.Path);
+  end;
+end;
+
 { TAtlasBranchSessionWatch.TQuestion }
 
 constructor TAtlasBranchSessionWatch.TQuestion.Create(AOwner: TAtlasBranchSessionWatch;
@@ -186,7 +200,7 @@ begin
   // Nach einem gescheiterten Aufruf nennt Head noch den alten Branch: Der Stand könnte schon zum neuen gehören.
   if FQuestion.Watch.UpToDate then
   begin
-    FServices.Found(FGroup, True, FQuestion.Watch.Head.Branch);
+    FServices.Found(FGroup, True, SessionNameOf(FQuestion.Watch.Head));
   end;
 end;
 

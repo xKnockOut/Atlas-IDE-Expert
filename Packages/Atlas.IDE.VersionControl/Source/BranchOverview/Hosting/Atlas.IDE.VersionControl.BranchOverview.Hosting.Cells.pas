@@ -51,6 +51,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  Atlas.Text.Uris,
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts;
 
@@ -163,8 +164,8 @@ class function TAtlasBranchOverviewCells.Status(const AData: TAtlasBranchOvervie
 begin
   if AData.Kind = TAtlasVcsKind.Svn then
   begin
-    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StatusSvn, [AName, AData.SvnFolder,
-      ACounts.Total, ACounts.Merged]);
+    Result := TAtlasBranchOverviewTexts.Fmt(TAtlasBranchOverviewTextId.StatusSvn, [AName,
+      TTextUris.PercentDecode(AData.SvnFolder), ACounts.Total, ACounts.Merged]);
   end
   else
   begin

@@ -18,6 +18,9 @@
 /// Stand des Servers; Resolve liefert '', Incoming eine leere Liste, Fetch tut
 /// nichts (alle Ok ohne Prozess).
 /// Holen (IAtlasVcsUpdate, #764): Pull = update . (spricht mit dem Server).
+/// update und switch holen die ganze Arbeitskopie und haben deshalb das lange Zeitlimit. Endet es oder die IDE,
+/// bliebe die Arbeitskopie gesperrt (E155004), und jeder weitere Aufruf scheiterte: danach cleanup
+/// --include-externals . im selben Ordner (svn vor 1.9 ohne --include-externals).
 /// Branch für ein Issue (IAtlasVcsBranching, #765), alle mit dem Server:
 ///   BranchExists   info ^/branches/&lt;Name&gt;@
 ///   ServerRevision info --show-item revision --non-interactive ^/&lt;Pfad&gt;@
@@ -34,20 +37,21 @@
 /// suchen am selben Ort, an dem der Plan anlegt (TAtlasSvnLayout, Vorgabe
 /// {projektwurzel}/branches/&lt;Name&gt;); die Projektwurzel kommt aus
 /// info --show-item relative-url (ohne Server). Schritte mit Long (switch,
-/// checkout) laufen mit dem langen Zeitlimit.
+/// checkout) laufen mit dem langen Zeitlimit (TAtlasVcsBranchStep.TimeoutMs).
 /// IAtlasVcsSvnWorkingCopy: WorkingRevisions = svnversion . bzw. svnversion
 /// &lt;Ordner&gt; (Programm neben svn, ohne Server); ExternalsXml (#1291) =
 /// propget svn:externals --xml -R ., RepositoryRoot = info --show-item
 /// repos-root-url ., ToolVersion = --version --quiet. RunStep schreibt vor
 /// einem Schritt mit InputFile dessen Inhalt (UTF-8 ohne BOM, LF), etwa für
-/// propset svn:externals -F.
+/// propset svn:externals --encoding UTF-8 -F: Ohne --encoding liest svn die Datei in der Codepage des Systems und
+/// lehnt Umlaute ab oder verfälscht sie.
 /// IAtlasVcsSvnDeletedPaths (#2587): DeletedPaths = status -v --xml &lt;Pfade&gt; (je 100 Pfade ein Aufruf,
 /// ohne Server).
 /// IAtlasVcsSvnExternals (#1292): StatusXml = status --xml . (samt Externals),
 /// Update = update . [--ignore-externals] (Pull = Update(False)),
 /// CommitsSince = log -q --xml -r HEAD:&lt;Rev&gt; ^/&lt;Pfad&gt;@HEAD (Server; gezählt
-/// werden Einträge nach &lt;Rev&gt;), SetExternals = propset svn:externals -F
-/// &lt;Temp-Datei&gt; &lt;Ordner&gt; (nur Arbeitskopie).
+/// werden Einträge nach &lt;Rev&gt;), SetExternals = propset svn:externals
+/// --encoding UTF-8 -F &lt;Temp-Datei&gt; &lt;Ordner&gt;@ (nur Arbeitskopie).
 /// IAtlasVcsConflicts (#1892): MarkResolved = resolve --accept working
 /// &lt;Pfad&gt;@ (ohne Server; svn entfernt .mine und .rNNN selbst), ConflictMarker = ChangeMarker.
 /// IAtlasVcsIgnored (#2303): IgnoredPaths = status --xml --no-ignore ., davon
@@ -57,7 +61,7 @@
 /// RemoteBranchExists und HookFolders ohne Prozess (Ok mit False bzw. '').
 /// Issues der Zeilenhistorie (IAtlasVcsLineHistory, #1275), mit dem Server:
 ///   Messages     log --xml -c &lt;r1,r2,…&gt; &lt;Pfad&gt;@        (je 100 Revisionen ein Aufruf)
-///   LineHistory  log --xml -l N &lt;Pfad&gt;@ und log --diff -l N &lt;Pfad&gt;@, dann
+///   LineHistory  log --xml -l N &lt;Pfad&gt;@ und log --diff --internal-diff -l N &lt;Pfad&gt;@, dann
 ///                rückwärts verfolgt (Atlas.VersionControl.Repository.Internals.LineTrace). Statt
 ///                je Revision „svn blame -r“ reichen so zwei Aufrufe für N
 ///                Revisionen; 200 Revisionen bleiben weit unter 5 s.
@@ -79,13 +83,14 @@
 /// Server:
 ///   ResolveBase  Upstream: HEAD ohne Prozess; Branch: info --show-item
 ///                revision ^/&lt;Projekt&gt;/branches/&lt;Name&gt;@HEAD (bzw. trunk);
-///                Abzweigpunkt: log --stop-on-copy -q --xml -r 1:HEAD -l 1
-///                ^/&lt;Pfad&gt;@HEAD (erste Revision des Branchs = Kopie)
+///                Abzweigpunkt: log --stop-on-copy -q -v --xml -r 1:HEAD -l 1
+///                ^/&lt;Pfad&gt;@HEAD (erste Revision des Branchs); nur wenn sie ihn als Kopie anlegt
 ///   ContentAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;@ bzw. cat ^/&lt;Branch&gt;/&lt;Pfad&gt;@&lt;Revision&gt;;
-///                dasselbe unter dem eigenen Branch, wenn die Arbeitskopie die Datei nicht mehr kennt
+///                dasselbe unter dem eigenen Branch, wenn die Arbeitskopie die Datei nicht mehr kennt. Liegt der
+///                eigene Branch in einem Ordner (branches/features/x), zählt die Wurzel der Arbeitskopie als Branch
 /// Geänderte Dateien seit einem Stand (IAtlasVcsChangedFiles, #2055), mit dem Server:
 ///   ChangesSince diff --summarize --xml -r &lt;Revision&gt; . (gegen die Arbeitskopie), dann status --xml .
-///                für die unversionierten Dateien
+///                für die unversionierten Dateien; im Gesamt-Checkout beide nur für den Branch-Ordner
 /// Änderungen auf Änderungslisten verteilen (IAtlasVcsCommitSplit, #2589), ohne Server:
 /// Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.
 /// ChangeMarker: Zeitstempel und Größe von .svn/wc.db; svn update und
@@ -110,6 +115,12 @@ type
   /// <summary>Gemeinsames der Teile von TAtlasSvnVersionControl, die eigene Schnittstellen umsetzen: Wurzel,
   /// Aufrufer und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
   TAtlasSvnPart = class(TAggregatedObject)
+  private
+    /// <summary>Schreibt die Eingabedatei von AStep, wenn er eine hat; False, wenn das scheitert.</summary>
+    function WriteInput(const AStep: TAtlasVcsBranchStep): Boolean;
+    /// <summary>Hebt die Sperren auf, die ein mit AOutcome abgebrochenes svn in ADir und den Externals hinterlassen
+    /// hat; auch wenn die IDE gerade endet, dann aber nur kurz.</summary>
+    procedure CleanUp(const ADir: string; AOutcome: TAtlasVcsOutcome);
   protected
     FRoot: string;
     FRunner: IAtlasVcsRunner;
@@ -263,6 +274,10 @@ type
     function BranchStand(const AName: string; out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
     /// <summary>Revision, in der der aktuelle Branch kopiert wurde; auf dem Trunk ''.</summary>
     function CopyRevision(out ARevision: string): TAtlasVcsOutcome;
+    /// <summary>Datei APath (ihr Pfad im Repository) im Branch AStand, wenn die Wurzel der Arbeitskopie selbst ein
+    /// Branch in einem Ordner unter APrefix ist (branches/features/x); sonst nicht gefunden.</summary>
+    function ContentInNested(const APath, APrefix: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
+      out AFound: Boolean): TAtlasVcsOutcome;
     /// <summary>Inhalt von AFileName in ARevision, wenn ihre Löschung schon übertragen ist: Die Arbeitskopie kennt sie
     /// dann nicht mehr, wohl aber ihre Adresse im Repository.</summary>
     function CatForgotten(const AFileName, ARevision: string; out AContent: TBytes;
@@ -388,6 +403,7 @@ implementation
 uses
   System.IOUtils,
   System.Math,
+  System.StrUtils,
   Atlas.Text.Uris,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.Internals.Text,
@@ -420,17 +436,6 @@ begin
     Result := Result + '|' + IntToStr(mInfo.Size);
   finally
     FindClose(mInfo);
-  end;
-end;
-
-/// <summary>Zeitlimit eines Schritts: lange Schritte (switch, checkout) mindestens cLongTimeoutMs (#1290).
-/// </summary>
-function StepTimeout(ATimeoutMs: Cardinal; ALong: Boolean): Cardinal;
-begin
-  Result := ATimeoutMs;
-  if ALong and (Result < TAtlasVcsBranchStep.cLongTimeoutMs) then
-  begin
-    Result := TAtlasVcsBranchStep.cLongTimeoutMs;
   end;
 end;
 
@@ -519,6 +524,7 @@ begin
   try
     mInfo := TAtlasSvnParser.ParseInfo(VcsUtf8(mOutput));
     AHead.Branch := TAtlasSvnParser.BranchOf(mInfo.RelativeUrl);
+    AHead.Path := mInfo.RelativeUrl;
     AHead.Revision := mInfo.Revision;
   except
     on EAtlasVcsParse do
@@ -574,8 +580,8 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  // "@" am Ende: ein "@" im Dateinamen wäre sonst eine Peg-Revision.
-  Result := ACommand.RunSvnCat(['cat', '-r', mRevision, mRelative + '@', '--non-interactive'], AContent, AFound);
+  Result := ACommand.RunSvnCat(['cat', '-r', mRevision, VcsSvnTarget(mRelative), '--non-interactive'], AContent,
+    AFound);
 end;
 
 function TAtlasSvnVersionControl.FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
@@ -600,7 +606,7 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := RunSvn(FCommand, ['blame', '--xml', mRelative + '@'], mOutput);
+  Result := RunSvn(FCommand, ['blame', '--xml', VcsSvnTarget(mRelative)], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -854,34 +860,66 @@ begin
   Result := RunStepIn(AStep, FRoot);
 end;
 
+function TAtlasSvnPart.WriteInput(const AStep: TAtlasVcsBranchStep): Boolean;
+begin
+  Result := True;
+  if AStep.InputFile = '' then
+  begin
+    Exit;
+  end;
+  // Eingabe für den Schritt (#1291, propset -F): svn:*-Eigenschaften sind UTF-8 mit LF.
+  try
+    ForceDirectories(ExtractFileDir(AStep.InputFile));
+    TFile.WriteAllBytes(AStep.InputFile, TEncoding.UTF8.GetBytes(StringReplace(AStep.InputText, #13#10, #10,
+      [rfReplaceAll])));
+  except
+    on EInOutError do
+      Result := False;
+    on EOSError do
+      Result := False;
+  end;
+end;
+
+procedure TAtlasSvnPart.CleanUp(const ADir: string; AOutcome: TAtlasVcsOutcome);
+var
+  mCommand: TAtlasVcsCommand;
+  mTimeoutMs: Cardinal;
+  mOutput: TBytes;
+begin
+  mTimeoutMs := TAtlasVcsBranchStep.cLongTimeoutMs;
+  if AOutcome = TAtlasVcsOutcome.Cancelled then
+  begin
+    mTimeoutMs := TAtlasVcsCommand.cDefaultTimeoutMs;
+  end;
+  mCommand := TAtlasVcsCommand.Create(FRunner, FCommand.Executable, ADir, mTimeoutMs);
+  // Endet die IDE, startete der Prozessläufer sonst nichts mehr.
+  TAtlasVcsCancellation.Block;
+  try
+    if RunSvn(mCommand, ['cleanup', '--include-externals', '.'], mOutput) = TAtlasVcsOutcome.Failed then
+    begin
+      RunSvn(mCommand, ['cleanup', '.'], mOutput);
+    end;
+  finally
+    TAtlasVcsCancellation.Unblock;
+    mCommand.Free;
+  end;
+end;
+
 function TAtlasSvnPart.RunStepIn(const AStep: TAtlasVcsBranchStep; const ADir: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
   mCommand: TAtlasVcsCommand;
 begin
-  if Length(AStep.Arguments) = 0 then
+  if (Length(AStep.Arguments) = 0) or not WriteInput(AStep) then
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  // Eingabe für den Schritt (#1291, propset -F): svn:*-Eigenschaften sind UTF-8 mit LF.
-  if AStep.InputFile <> '' then
-    try
-      ForceDirectories(ExtractFileDir(AStep.InputFile));
-      TFile.WriteAllBytes(AStep.InputFile, TEncoding.UTF8.GetBytes(StringReplace(AStep.InputText, #13#10, #10,
-        [rfReplaceAll])));
-    except
-      on EInOutError do
-        Exit(TAtlasVcsOutcome.Failed);
-      on EOSError do
-        Exit(TAtlasVcsOutcome.Failed);
-    end;
   mCommand := FCommand;
   // switch und checkout holen die ganze Arbeitskopie samt Externals: eigenes, langes Zeitlimit (#1290); im
   // Branch-Ordner eines Gesamt-Checkouts (#3410) ein eigener Befehl dort.
   if (AStep.Long and (FCommand.TimeoutMs < TAtlasVcsBranchStep.cLongTimeoutMs)) or (ADir <> FRoot) then
   begin
-    mCommand := TAtlasVcsCommand.Create(FRunner, FCommand.Executable, ADir, StepTimeout(FCommand.TimeoutMs,
-      AStep.Long));
+    mCommand := TAtlasVcsCommand.Create(FRunner, FCommand.Executable, ADir, AStep.TimeoutMs(FCommand.TimeoutMs));
   end;
   try
     // Wie Svn: nie nachfragen (--non-interactive hängt die Umsetzung an, der Plan zeigt es nicht).
@@ -898,6 +936,11 @@ begin
     begin
       mCommand.Free;
     end;
+  end;
+  if (Result in [TAtlasVcsOutcome.TimedOut, TAtlasVcsOutcome.Cancelled]) and
+    MatchStr(AStep.Arguments[0], ['update', 'switch']) then
+  begin
+    CleanUp(ADir, Result);
   end;
 end;
 
@@ -1029,8 +1072,7 @@ begin
         ADeleted := nil;
         Exit(TAtlasVcsOutcome.Failed);
       end;
-      // "@" am Ende: ein "@" im Dateinamen wäre sonst eine Peg-Revision.
-      mArguments := mArguments + [mRelative + '@'];
+      mArguments := mArguments + [VcsSvnTarget(mRelative)];
     end;
     Result := ReadStatus(FCommand, FRoot, mArguments, mChanges);
     for mChange in mChanges do
@@ -1071,16 +1113,15 @@ end;
 function TAtlasSvnWorkingCopyPart.Update(AIgnoreExternals: Boolean): TAtlasVcsOutcome;
 var
   mArguments: TArray<string>;
-  mOutput: TBytes;
 begin
   mArguments := TArray<string>.Create('update', '.');
   if AIgnoreExternals then
   begin
     mArguments := mArguments + ['--ignore-externals'];
   end;
-  // Mit dem Server (#1287): fehlt die Anmeldung, LoginNeeded statt Failed. Das Zeitlimit legt der Aufrufer
-  // fest (Pull der Schnellaktionen: PullTimeoutMs).
-  Result := FCommand.RunRemote(TAtlasVcsKind.Svn, mArguments + ['--non-interactive'], mOutput);
+  // Mit dem Server (#1287): fehlt die Anmeldung, LoginNeeded statt Failed. Langes Zeitlimit wie switch: Anders als
+  // bei Git gehören Netz und Schreiben zum selben Aufruf.
+  Result := RunStep(TAtlasVcsBranchStep.Make(mArguments, True, False, True));
 end;
 
 function TAtlasSvnWorkingCopyPart.CommitsSince(const APath, ARevision: string; out ACount: Integer): TAtlasVcsOutcome;
@@ -1091,7 +1132,8 @@ var
 begin
   ACount := 0;
   mBase := StrToIntDef(ARevision, -1);
-  if (mBase < 0) or not VcsSafeBranchName(APath) then
+  // Ein Leerzeichen im Pfad ist erlaubt; svn kodiert es selbst.
+  if (mBase < 0) or not VcsSafeBranchName(StringReplace(APath, ' ', '%20', [rfReplaceAll])) then
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
@@ -1130,15 +1172,16 @@ var
   mStep: TAtlasVcsBranchStep;
   mTarget: string;
 begin
-  mTarget := Trim(AOwner);
-  if mTarget = '' then
+  mTarget := '.';
+  if Trim(AOwner) <> '' then
   begin
-    mTarget := '.';
+    mTarget := VcsSvnTarget(Trim(AOwner));
   end;
   mStep := TAtlasVcsBranchStep.Make(nil, False, False);
   mStep.InputFile := TPath.Combine(TPath.GetTempPath, 'Atlas-Externals-' + TGUID.NewGuid.ToString + '.txt');
   mStep.InputText := AText;
-  mStep.Arguments := TArray<string>.Create('propset', 'svn:externals', '-F', mStep.InputFile, mTarget);
+  mStep.Arguments := TArray<string>.Create('propset', 'svn:externals', '--encoding', 'UTF-8', '-F', mStep.InputFile,
+    mTarget);
   Result := RunStep(mStep);
   try
     if TFile.Exists(mStep.InputFile) then
@@ -1168,7 +1211,7 @@ begin
   Result := TAtlasVcsOutcome.Failed;
   if VcsRelativePath(FRoot, AFileName, mRelative) then
   begin
-    Result := Svn(['resolve', '--accept', 'working', mRelative + '@'], mOutput);
+    Result := Svn(['resolve', '--accept', 'working', VcsSvnTarget(mRelative)], mOutput);
   end;
 end;
 
@@ -1286,12 +1329,13 @@ var
 begin
   ALog := nil;
   ADiffs := nil;
-  Result := Svn(['log', '--xml', '-l', ALimit, ARelative + '@'], mOutput);
+  Result := Svn(['log', '--xml', '-l', ALimit, VcsSvnTarget(ARelative)], mOutput);
   try
     if Result = TAtlasVcsOutcome.Ok then
     begin
       ALog := TAtlasSvnParser.ParseLog(VcsUtf8(mOutput));
-      Result := Svn(['log', '--diff', '-l', ALimit, ARelative + '@'], mOutput);
+      // Ein diff-cmd des Benutzers (Beyond Compare, WinMerge) öffnete sonst je Revision ein Fenster.
+      Result := Svn(['log', '--diff', '--internal-diff', '-l', ALimit, VcsSvnTarget(ARelative)], mOutput);
     end;
     if Result = TAtlasVcsOutcome.Ok then
     begin
@@ -1339,7 +1383,8 @@ begin
   mStart := 0;
   while (Result = TAtlasVcsOutcome.Ok) and (mStart < Length(ARevisions)) do
   begin
-    Result := Svn(['log', '--xml', '-c', RevisionList(ARevisions, mStart, cMessageBatch), mRelative + '@'], mOutput);
+    Result := Svn(['log', '--xml', '-c', RevisionList(ARevisions, mStart, cMessageBatch), VcsSvnTarget(mRelative)],
+      mOutput);
     Inc(mStart, cMessageBatch);
     if Result <> TAtlasVcsOutcome.Ok then
     begin
@@ -1468,12 +1513,13 @@ begin
     begin
       Exit;
     end;
-    mSources := TAtlasSvnMergeTrace.Sources(mLog, ('/' + mRelativeUrl).TrimRight(['/']) + '/' + mRelative);
+    mSources := TAtlasSvnMergeTrace.Sources(mLog, ('/' + TTextUris.PercentDecode(mRelativeUrl)).TrimRight(['/']) +
+      '/' + mRelative);
     if mSources = nil then
     begin
       Exit;
     end;
-    mLines := LinesOf(mRelative + '@BASE');
+    mLines := LinesOf(VcsSvnTarget(mRelative) + 'BASE');
     if ALine <= Length(mLines) then
     begin
       FindOrigin(mLog, mSources, mLines[ALine - 1], AOrigin);
@@ -1524,7 +1570,7 @@ begin
     Exit;
   end;
   try
-    AEntries := TAtlasSvnParser.ParseLog(VcsUtf8(mOutput), FRoot, mRelativeUrl);
+    AEntries := TAtlasSvnParser.ParseLog(VcsUtf8(mOutput), FRoot, TTextUris.PercentDecode(mRelativeUrl));
   except
     on EAtlasVcsParse do
     begin
@@ -1821,26 +1867,59 @@ begin
   end;
 end;
 
+/// <summary>Legt AXml (svn log -v --xml) APath oder einen Ordner darüber als Kopie an?</summary>
+function IsCopied(const AXml, APath: string): Boolean;
+var
+  mReader: TAtlasVcsXmlReader;
+  mCopied: Boolean;
+begin
+  Result := False;
+  mCopied := False;
+  mReader := TAtlasVcsXmlReader.Create(AXml);
+  try
+    while mReader.Next do
+    begin
+      if mReader.Node = TAtlasVcsXmlNode.StartTag then
+      begin
+        mCopied := (mReader.Name = 'path') and (mReader.Attr('copyfrom-path') <> '');
+      end
+      else if mCopied and (mReader.Node = TAtlasVcsXmlNode.Text) then
+      begin
+        Result := Result or ('/' + APath + '/').StartsWith(mReader.Value + '/');
+      end;
+    end;
+  finally
+    mReader.Free;
+  end;
+end;
+
 function TAtlasSvnComparisonPart.CopyRevision(out ARevision: string): TAtlasVcsOutcome;
 var
-  mPath: string;
+  mPath, mPrefix, mText: string;
+  mDepth: Integer;
+  mCopied: Boolean;
   mOutput: TBytes;
   mLog: TArray<TAtlasVcsLineCommit>;
 begin
   ARevision := '';
   Result := BranchPath(mPath);
-  if (Result <> TAtlasVcsOutcome.Ok) or (mPath = cTrunk) or mPath.EndsWith('/' + cTrunk) then
+  // Auch ein Unterordner von trunk zweigt nirgends ab.
+  if (Result <> TAtlasVcsOutcome.Ok) or (TAtlasSvnLayout.BranchPart(mPath, mPrefix, mDepth) and
+    ('/' + mPrefix).EndsWith('/' + cTrunk)) then
   begin
     Exit;
   end;
-  Result := Remote(['log', '--stop-on-copy', '-q', '--xml', '-r', '1:HEAD', '-l', '1', '^/' + mPath + '@HEAD'],
+  Result := Remote(['log', '--stop-on-copy', '-q', '-v', '--xml', '-r', '1:HEAD', '-l', '1', '^/' + mPath + '@HEAD'],
     mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
+  mCopied := False;
   try
-    mLog := TAtlasSvnParser.ParseLog(VcsUtf8(mOutput));
+    mText := VcsUtf8(mOutput);
+    mLog := TAtlasSvnParser.ParseLog(mText);
+    mCopied := IsCopied(mText, TTextUris.PercentDecode(mPath));
   except
     on EAtlasVcsParse do
       mLog := nil;
@@ -1849,7 +1928,11 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  ARevision := mLog[0].Revision;
+  // Ein Ordner, der einfach angelegt wurde, hat keinen Abzweigpunkt.
+  if mCopied then
+  begin
+    ARevision := mLog[0].Revision;
+  end;
 end;
 
 function TAtlasSvnComparisonPart.ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
@@ -1903,6 +1986,30 @@ begin
   end;
 end;
 
+function TAtlasSvnComparisonPart.ContentInNested(const APath, APrefix: string; const AStand: TAtlasVcsBaseStand;
+  out AContent: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
+var
+  mRoot: string;
+  mOutput: TBytes;
+begin
+  AContent := nil;
+  AFound := False;
+  Result := SvnRelativeUrl(FCommand, '.', mRoot);
+  if (Result <> TAtlasVcsOutcome.Ok) or not mRoot.StartsWith(APrefix + '/') then
+  begin
+    Exit;
+  end;
+  // Die Wurzel liegt tiefer als branches/<Ordner>. Gibt es ihren Rest auch im anderen Branch, ist sie ein Ordner des
+  // Projekts, und die Datei fehlt dort; gibt es ihn nicht, ist sie selbst der Branch.
+  Result := Remote(['info', '^/' + AStand.Path + mRoot.Substring(Length(APrefix)) + '@' + AStand.Revision], mOutput);
+  if Result <> TAtlasVcsOutcome.Failed then
+  begin
+    Exit;
+  end;
+  Result := FCommand.RunSvnCat(['cat', '^/' + AStand.Path + APath.Substring(Length(mRoot)) + '@' + AStand.Revision,
+    '--non-interactive'], AContent, AFound);
+end;
+
 function TAtlasSvnComparisonPart.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
   out AContent: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
 var
@@ -1923,7 +2030,7 @@ begin
   Result := TAtlasVcsOutcome.Failed;
   if VcsRelativePath(FRoot, AFileName, mRelative) then
   begin
-    Result := SvnRelativeUrl(FCommand, mRelative + '@', mPath);
+    Result := SvnRelativeUrl(FCommand, VcsSvnTarget(mRelative), mPath);
   end;
   if (Result = TAtlasVcsOutcome.Ok) and not TAtlasSvnLayout.BranchPart(mPath, mPrefix, mDepth) then
   begin
@@ -1934,6 +2041,10 @@ begin
     // Derselbe Pfad unter dem anderen Branch.
     Result := FCommand.RunSvnCat(['cat', '^/' + AStand.Path + mPath.Substring(Length(mPrefix)) + '@' +
       AStand.Revision, '--non-interactive'], AContent, AFound);
+    if (Result = TAtlasVcsOutcome.Ok) and not AFound then
+    begin
+      Result := ContentInNested(mPath, mPrefix, AStand, AContent, AFound);
+    end;
   end;
 end;
 
@@ -1942,7 +2053,7 @@ function TAtlasSvnComparisonPart.ChangesSince(const ARevision: string;
 const
   cBase = 'BASE';
 var
-  mRevision: string;
+  mRevision, mDir, mPath, mRelative, mTarget: string;
   mNumber: Integer;
   mOutput: TBytes;
   mLocal: TArray<TAtlasVcsChange>;
@@ -1958,10 +2069,16 @@ begin
     end;
     mRevision := IntToStr(mNumber);
   end;
-  Result := Remote(['diff', '--summarize', '--xml', '-r', mRevision, '.'], mOutput);
+  mTarget := '.';
+  if (FScope <> '') and (SvnBranchTarget(FCommand, FRoot, FScope, mDir, mPath) = TAtlasVcsOutcome.Ok) and
+    VcsRelativePath(FRoot, mDir, mRelative) then
+  begin
+    mTarget := VcsSvnTarget(mRelative);
+  end;
+  Result := Remote(['diff', '--summarize', '--xml', '-r', mRevision, mTarget], mOutput);
   if Result = TAtlasVcsOutcome.Ok then
   begin
-    Result := ReadStatus(FCommand, FRoot, ['.'], mLocal);
+    Result := ReadStatus(FCommand, FRoot, [mTarget], mLocal);
   end;
   if Result <> TAtlasVcsOutcome.Ok then
   begin

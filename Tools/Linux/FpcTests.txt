@@ -535,6 +535,7 @@ Atlas.VersionControl.Repository.Providers.Git.CommitSplit.Tests
 Atlas.VersionControl.Repository.LineOrigin.Tests
 Atlas.VersionControl.Repository.Providers.Interrupted.Tests
 Atlas.VersionControl.Repository.Providers.RealGit.Tests
+Atlas.VersionControl.Repository.Providers.RealSvn.Tests
 Atlas.VersionControl.Repository.BranchPlan.Tests
 Atlas.VersionControl.Repository.Internals.GitParser.Tests
 Atlas.VersionControl.Repository.Internals.SvnExternals.Tests

@@ -38,7 +38,7 @@
 ///      und kennt svn --pin-externals (ab 1.9), mit --pin-externals
 ///   3. sonst je Ordner mit geänderten Zeilen: checkout --depth empty des
 ///      Ordners im neuen Branch in einen Arbeitsordner unter %TEMP%, propset
-///      svn:externals -F &lt;Datei&gt; (nur die betroffenen Zeilen geändert, Pin mit
+///      svn:externals --encoding UTF-8 -F &lt;Datei&gt; (nur die betroffenen Zeilen geändert, Pin mit
 ///      -r &lt;Revision der External-Arbeitskopie&gt;) und commit
 ///   4. danach (switch, checkout oder nichts).
 /// Der Arbeitsordner wird vor und nach dem Ausführen gelöscht (Execute mit
@@ -218,10 +218,51 @@ const
 
 { TAtlasVcsBranchPlan }
 
-/// <summary>svn:externals der Arbeitskopie mit Zustand jeder External-Arbeitskopie (#1291).</summary>
-procedure InspectExternals(const ASvn: IAtlasVcsSvnWorkingCopy; var AFacts: TAtlasVcsBranchFacts);
+/// <summary>Ordner des Branchs relativ zur Wurzel der Arbeitskopie; '' = die Wurzel selbst. Im Gesamt-Checkout liegt
+/// der Branch ACurrent unter ihrem Pfad AHead.Path.</summary>
+function BranchFolderOf(const AHead: TAtlasVcsHead; const ACurrent: string): string;
+begin
+  Result := '';
+  // Ohne den ganzen Pfad der Wurzel ist sie selbst der Branch; nur die Wurzel des Repositorys heißt wirklich ''.
+  if (AHead.Path = '') and (AHead.Branch = '') then
+  begin
+    Result := ACurrent;
+  end
+  else if (AHead.Path <> '') and ACurrent.StartsWith(AHead.Path + '/') then
+  begin
+    Result := ACurrent.Substring(Length(AHead.Path) + 1);
+  end;
+  Result := TAtlasSvnExternals.UrlDecode(Result);
+end;
+
+/// <summary>ADefinitions nur für Ordner in AFolder ('' = alle), Owner relativ zu AFolder.</summary>
+function DefinitionsIn(const ADefinitions: TArray<TAtlasVcsSvnExternalDefinition>; const AFolder: string)
+  : TArray<TAtlasVcsSvnExternalDefinition>;
 var
-  mXml, mRepository, mVersion, mText, mRevision, mPath: string;
+  mDefinition, mOwn: TAtlasVcsSvnExternalDefinition;
+begin
+  if AFolder = '' then
+  begin
+    Exit(ADefinitions);
+  end;
+  Result := nil;
+  for mDefinition in ADefinitions do
+  begin
+    if (mDefinition.Owner + '/').StartsWith(AFolder + '/') then
+    begin
+      mOwn := mDefinition;
+      mOwn.Owner := mDefinition.Owner.Substring(Length(AFolder) + 1);
+      Result := Result + [mOwn];
+    end;
+  end;
+end;
+
+/// <summary>svn:externals des Branchs mit Zustand jeder External-Arbeitskopie (#1291). In einem Gesamt-Checkout sind
+/// die der anderen Branches nicht dabei.</summary>
+procedure InspectExternals(const ASvn: IAtlasVcsSvnWorkingCopy; const AHead: TAtlasVcsHead;
+  var AFacts: TAtlasVcsBranchFacts);
+var
+  mXml, mRepository, mVersion, mText, mRevision, mFolder, mExternal, mPath: string;
   mIndex: Integer;
   mMixed, mModified: Boolean;
 begin
@@ -234,8 +275,9 @@ begin
   begin
     Exit;
   end;
+  mFolder := BranchFolderOf(AHead, AFacts.Current);
   try
-    AFacts.SvnDefinitions := TAtlasSvnExternals.Definitions(mXml, AFacts.Root);
+    AFacts.SvnDefinitions := DefinitionsIn(TAtlasSvnExternals.Definitions(mXml, AFacts.Root), mFolder);
   except
     on EAtlasVcsParse do
       Exit;
@@ -245,9 +287,14 @@ begin
     StringReplace(AFacts.Current, ' ', '%20', [rfReplaceAll]), mRepository);
   for mIndex := 0 to High(AFacts.SvnExternals) do
   begin
-    mPath := VcsFullPath(AFacts.Root, AFacts.SvnExternals[mIndex].Path);
+    mExternal := AFacts.SvnExternals[mIndex].Path;
+    if mFolder <> '' then
+    begin
+      mExternal := mFolder + '/' + mExternal;
+    end;
+    mPath := VcsFullPath(AFacts.Root, mExternal);
     AFacts.SvnExternals[mIndex].IsFile := FileExists(mPath) and not DirectoryExists(mPath);
-    if (ASvn.WorkingRevisions(AFacts.SvnExternals[mIndex].Path, mText) = TAtlasVcsOutcome.Ok) and
+    if (ASvn.WorkingRevisions(mExternal, mText) = TAtlasVcsOutcome.Ok) and
       TAtlasSvnExternals.VersionState(mText, mRevision, mMixed, mModified) then
     begin
       AFacts.SvnExternals[mIndex].WorkingRevision := mRevision;
@@ -317,18 +364,18 @@ begin
     // Eigener Ordner: die Arbeitskopie bleibt, wie sie ist; offene Änderungen bleiben dort.
     Result := Result + [TAtlasVcsBranchStep.Make(TArray<string>.Create('worktree', 'add', '--quiet', '--no-track',
       '-b', ARequest.Name, ARequest.WorktreeFolder, TAtlasVcsBranchPlan.BaseRef(TAtlasVcsKind.Git, ARequest.Base)),
-        False, False)];
+        False, False, True)];
   end
   else
   begin
     if ARequest.Stash then
     begin
       Result := Result + [TAtlasVcsBranchStep.Make(TArray<string>.Create('stash', 'push', '--include-untracked',
-        '--quiet', '-m', TAtlasVcsBranchPlan.StashMessage(ARequest.Name)), False, False)];
+        '--quiet', '-m', TAtlasVcsBranchPlan.StashMessage(ARequest.Name)), False, False, True)];
     end;
     // "--" am Ende: der Startpunkt ist eine Revision, nie ein Dateiname.
     Result := Result + [TAtlasVcsBranchStep.Make(TArray<string>.Create('checkout', '--quiet', '--no-track', '-b',
-      ARequest.Name, TAtlasVcsBranchPlan.BaseRef(TAtlasVcsKind.Git, ARequest.Base), '--'), False, False)];
+      ARequest.Name, TAtlasVcsBranchPlan.BaseRef(TAtlasVcsKind.Git, ARequest.Base), '--'), False, False, True)];
   end;
   if ARequest.PushNow then
   begin
@@ -463,7 +510,7 @@ begin
   // wie sie sind).
   if mSvn <> nil then
   begin
-    InspectExternals(mSvn, AFacts);
+    InspectExternals(mSvn, AHead, AFacts);
   end;
   if (Length(AFacts.SvnExternals) = 0) and (ABranching.HasExternals(AFacts.Externals) <> TAtlasVcsOutcome.Ok) then
   begin
@@ -1207,8 +1254,8 @@ begin
   begin
     mUrl := mUrl + '/' + FRequest.Definitions[ADefinition].Owner;
   end;
-  mStep := TAtlasVcsBranchStep.Make(TArray<string>.Create('propset', 'svn:externals', '-F', mDir + '.txt', mDir),
-    False, False);
+  mStep := TAtlasVcsBranchStep.Make(TArray<string>.Create('propset', 'svn:externals', '--encoding', 'UTF-8', '-F',
+    mDir + '.txt', mDir), False, False);
   mStep.InputFile := mDir + '.txt';
   mStep.InputText := FTexts[ADefinition];
   mStep.Note := 'svn:externals: ' + Copy(FNotes[ADefinition], Length(cNoteSeparator) + 1, MaxInt);

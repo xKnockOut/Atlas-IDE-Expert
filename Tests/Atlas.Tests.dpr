@@ -3637,6 +3637,7 @@ uses
   Atlas.VersionControl.Repository.LineOrigin.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.LineOrigin.Tests.pas',
   Atlas.VersionControl.Repository.Providers.Interrupted.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Providers.Interrupted.Tests.pas',
   Atlas.VersionControl.Repository.Providers.RealGit.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Providers.RealGit.Tests.pas',
+  Atlas.VersionControl.Repository.Providers.RealSvn.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Providers.RealSvn.Tests.pas',
   Atlas.VersionControl.Repository.BranchNames.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.BranchNames.Tests.pas',
   Atlas.VersionControl.Repository.Pull.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Pull.Tests.pas',
   Atlas.VersionControl.Repository.Merge.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Merge.Tests.pas',

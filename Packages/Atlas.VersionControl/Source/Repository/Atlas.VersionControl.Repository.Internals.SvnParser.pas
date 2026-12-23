@@ -554,6 +554,8 @@ begin
 end;
 
 procedure TSvnStatusScan.OnStart;
+var
+  mItem: string;
 begin
   if FReader.Name = 'entry' then
   begin
@@ -566,7 +568,13 @@ begin
     begin
       FIgnored := FIgnored + [FPath.Replace('\', '/')];
     end;
-    AddChange(FReader.Attr('item'), FReader.Attr('props'), FReader.Attr('moved-from'));
+    // Baumkonflikt: Der Zustand der Datei heißt dabei added, deleted, replaced oder missing.
+    mItem := FReader.Attr('item');
+    if FReader.Attr('tree-conflicted') = 'true' then
+    begin
+      mItem := 'conflicted';
+    end;
+    AddChange(mItem, FReader.Attr('props'), FReader.Attr('moved-from'));
     // Nur der erste wc-status je Eintrag; repos-status (mit --show-updates) folgt getrennt.
     FInEntry := False;
   end;
@@ -1338,24 +1346,24 @@ end;
 
 class function TAtlasSvnParser.KindOf(const AItem, AProps: string; out AKind: TAtlasVcsChangeKind): Boolean;
 const
-  cItems: array[0..9] of string = ('modified', 'added', 'deleted', 'replaced', 'unversioned', 'conflicted', 'missing',
-    'incomplete', 'obstructed', 'merged');
-  cKinds: array[0..9] of TAtlasVcsChangeKind = (TAtlasVcsChangeKind.Modified, TAtlasVcsChangeKind.Added,
+  cItems: array[0..8] of string = ('modified', 'added', 'deleted', 'replaced', 'unversioned', 'conflicted', 'missing',
+    'obstructed', 'merged');
+  cKinds: array[0..8] of TAtlasVcsChangeKind = (TAtlasVcsChangeKind.Modified, TAtlasVcsChangeKind.Added,
     TAtlasVcsChangeKind.Deleted, TAtlasVcsChangeKind.Replaced, TAtlasVcsChangeKind.Untracked,
-    TAtlasVcsChangeKind.Conflicted, TAtlasVcsChangeKind.Missing, TAtlasVcsChangeKind.Missing,
-    TAtlasVcsChangeKind.TypeChanged, TAtlasVcsChangeKind.Modified);
-  // Zustände nach diesem verdeckt ein Konflikt der Eigenschaften.
+    TAtlasVcsChangeKind.Conflicted, TAtlasVcsChangeKind.Missing, TAtlasVcsChangeKind.TypeChanged,
+    TAtlasVcsChangeKind.Modified);
   cConflicted = 5;
 var
   mItem: Integer;
 begin
   mItem := IndexStr(AItem, cItems);
-  if (AProps = 'conflicted') and ((mItem < 0) or (mItem > cConflicted)) then
+  // Ein Konflikt der Eigenschaften geht jedem Zustand des Inhalts vor.
+  if AProps = 'conflicted' then
   begin
     mItem := cConflicted;
   end;
   // Ohne bekannten Zustand: nur Eigenschaften geändert (svn:eol-style und ähnliche) oder normal, none, ignored,
-  // external.
+  // external. Auch incomplete: Das hinterlässt ein abgebrochenes Update, geändert hat dort niemand etwas.
   AKind := TAtlasVcsChangeKind.Modified;
   Result := (mItem >= 0) or (AProps = 'modified');
   if mItem >= 0 then

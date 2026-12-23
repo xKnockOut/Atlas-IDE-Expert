@@ -21,6 +21,16 @@ type
     /// <summary>#2587: bisheriger Pfad nach svn move, auch bei absoluten Pfaden; ohne ihn ''.</summary>
     [Test]
     procedure SvnStatusReadsMovedFrom;
+    /// <summary>Baumkonflikte und Konflikte der Eigenschaften gehen jedem Zustand des Inhalts vor.</summary>
+    [Test]
+    [TestCase('Tree', 'item="deleted" props="none" tree-conflicted="true"')]
+    [TestCase('TreeNormal', 'item="normal" props="none" tree-conflicted="true"')]
+    [TestCase('Property', 'item="modified" props="conflicted"')]
+    [TestCase('PropertyNormal', 'item="normal" props="conflicted"')]
+    procedure SvnStatusReadsTreeAndPropertyConflicts(const AStatus: string);
+    /// <summary>Was ein abgebrochenes Update hinterlässt, ist keine Änderung.</summary>
+    [Test]
+    procedure SvnIncompleteFolderIsNoChange;
     [Test]
     procedure SvnBlameReadsLines;
     [Test]
@@ -97,6 +107,20 @@ begin
   Assert.AreEqual('', mChanges[0].OldPath);
   Assert.AreEqual(Under('Alt/Tief'), mChanges[1].OldPath);
   Assert.AreEqual(VcsNormalizeDir('C:/K/B.pas'), mChanges[2].OldPath);
+end;
+procedure TAtlasVcsSvnParserTests.SvnStatusReadsTreeAndPropertyConflicts(const AStatus: string);
+var
+  mChanges: TArray<TAtlasVcsChange>;
+begin
+  mChanges := TAtlasSvnParser.ParseStatus('<status><target path="."><entry path="A.pas"><wc-status ' + AStatus +
+    '/></entry></target></status>', Root);
+  Assert.AreEqual(1, Integer(Length(mChanges)));
+  Assert.AreEqual<TAtlasVcsChangeKind>(TAtlasVcsChangeKind.Conflicted, mChanges[0].Kind);
+end;
+procedure TAtlasVcsSvnParserTests.SvnIncompleteFolderIsNoChange;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasSvnParser.ParseStatus('<status><target path="."><entry path="Src">' +
+    '<wc-status item="incomplete" props="none"/></entry></target></status>', Root))));
 end;
 procedure TAtlasVcsSvnParserTests.SvnBlameReadsLines;
 var

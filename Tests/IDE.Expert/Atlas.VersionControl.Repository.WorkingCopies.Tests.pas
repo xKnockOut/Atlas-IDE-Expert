@@ -31,6 +31,10 @@ type
     /// </summary>
     [Test]
     procedure PinsOneLine;
+    /// <summary>„../“ in den Externals gilt ab dem ganzen Pfad der Arbeitskopie, nicht ab dem gekürzten Branch.
+    /// </summary>
+    [Test]
+    procedure CollectUsesFullRepositoryPath;
     /// <summary>Collect und CheckServer über eine Umsetzung mit festen Antworten.</summary>
     [Test]
     procedure CollectAndCheckServerThroughVcs;
@@ -71,6 +75,9 @@ type
   /// <summary>SVN-Umsetzung mit festen Antworten für Collect und CheckServer.</summary>
   TFakeSvn = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals)
   public
+    /// <summary>Branch und ganzer Pfad in Head.</summary>
+    HeadBranch: string;
+    HeadPath: string;
     StatusText: string;
     ExternalsText: string;
     Calls: TArray<string>;
@@ -150,6 +157,11 @@ function TFakeSvn.Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
 begin
   AHead := TAtlasVcsHead.Empty;
   AHead.Branch := 'Kasse/trunk';
+  if HeadPath <> '' then
+  begin
+    AHead.Branch := HeadBranch;
+    AHead.Path := HeadPath;
+  end;
   AHead.Revision := '48231';
   Result := TAtlasVcsOutcome.Ok;
 end;
@@ -372,6 +384,27 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, TAtlasVcsWorkingCopies.Pin(mList, 3, nil));
   mList := TAtlasVcsWorkingCopyList.Empty;
   mText := '';
+end;
+
+procedure TAtlasVcsWorkingCopiesTests.CollectUsesFullRepositoryPath;
+var
+  mFake: TFakeSvn;
+  mVcs: IAtlasVersionControl;
+  mList: TAtlasVcsWorkingCopyList;
+begin
+  mFake := TFakeSvn.Create;
+  mVcs := mFake;
+  mFake.HeadBranch := 'trunk';
+  mFake.HeadPath := 'B%C3%BCro%20neu/trunk';
+  mFake.StatusText := '<?xml version="1.0"?><status><target path="."></target></status>';
+  mFake.ExternalsText := '<?xml version="1.0"?><properties><target path="."><property name="svn:externals">' +
+    '../../Basis/trunk Basis'#10'../lib Lib'#10'</property></target></properties>';
+  mList := TAtlasVcsWorkingCopies.Collect(mVcs);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mList.Outcome);
+  Assert.AreEqual(3, Integer(Length(mList.Rows)));
+  Assert.AreEqual('Büro neu/trunk', mList.Rows[0].RepositoryPath);
+  Assert.AreEqual('Basis/trunk', mList.Rows[1].RepositoryPath);
+  Assert.AreEqual('Büro neu/lib', mList.Rows[2].RepositoryPath);
 end;
 
 procedure TAtlasVcsWorkingCopiesTests.CollectAndCheckServerThroughVcs;
