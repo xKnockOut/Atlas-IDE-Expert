@@ -172,6 +172,7 @@ begin
     TChangesRunStage.Packages:
       begin
         FCheck.TakeFiles(FCandidates);
+        FreeAndNil(FSelection);
         FSelection := TChangesFiles.Create(FChanges, FBuffers, FRequest.ChangedLines);
         FSelection.Start(FCandidates);
         FCandidates := nil;
@@ -184,6 +185,8 @@ begin
         end;
         TakeFiles;
       end;
+    TChangesRunStage.Check:
+      Exit;
   end;
   Inc(FStage);
 end;
@@ -207,6 +210,7 @@ begin
     FVcs := THotspotVcsKind.Git;
   end;
   PrepareCheck(mStart, FRoot);
+  FreeAndNil(FBuffers);
   FBuffers := TChangesBuffers.Create(FRequest.Texts, FServices.OpenTexts());
   FRequest.Texts := nil;
   FCheck.ReadForm := FBuffers.Reader();
