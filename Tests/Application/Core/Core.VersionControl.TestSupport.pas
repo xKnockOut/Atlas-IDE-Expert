@@ -33,6 +33,10 @@ function RedirectAppData(const AFolder: string): string;
 /// <summary>Räumt nach Linter-Läufen in AFolder auf: den Ordner, die Ausgabedatei AOutput daneben und die gemerkten
 /// Ordnerdaten (Kodierungsvorgaben, Unit-Listen, bedingte Symbole), deren Saldo der Leckmonitor misst.</summary>
 procedure RemoveLinterRun(const AFolder, AOutput: string);
+/// <summary>TearDown einer Testklasse mit umgelenktem %APPDATA% (RedirectAppData nach AFolder + '-appdata'): setzt es
+/// auf AAppData zurück, räumt wie RemoveLinterRun auf und leert alle drei Felder, damit der Leckmonitor sie nicht
+/// zählt.</summary>
+procedure EndLinterRun(var AFolder, AOutput, AAppData: string);
 
 implementation
 
@@ -156,6 +160,16 @@ begin
   TFileEncodingDefaults.Clear;
   TSharedUnitListings.Clear;
   TProjectConditionals.Forget;
+end;
+
+procedure EndLinterRun(var AFolder, AOutput, AAppData: string);
+begin
+  RedirectAppData(AAppData);
+  RemoveLinterRun(AFolder, AOutput);
+  RemoveFolder(AFolder + '-appdata');
+  AFolder := '';
+  AOutput := '';
+  AAppData := '';
 end;
 
 end.

@@ -135,12 +135,7 @@ end;
 
 procedure TLinterChangesTests.TearDown;
 begin
-  RedirectAppData(FAppData);
-  FAppData := '';
-  RemoveLinterRun(FFolder, FOutput);
-  RemoveFolder(FFolder + '-appdata');
-  FFolder := '';
-  FOutput := '';
+  EndLinterRun(FFolder, FOutput, FAppData);
 end;
 
 procedure TLinterChangesTests.ChangedChecksOnlyModifiedFiles;
