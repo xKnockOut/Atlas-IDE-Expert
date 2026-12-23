@@ -45,7 +45,7 @@ type
     /// beiseitegelegten Stand.</summary>
     class function Patch(const AHunk: TAtlasShelvedHunk; const AFileName: string): TArray<string>; static;
     /// <summary>Zeile in ALines, an der der alte Stand des Blocks samt Umgebung steht; bei mehreren die nächste
-    /// zur alten Zeile. -1 bei Conflict.</summary>
+    /// zur alten Zeile. Eine ganze Datei passt nur in eine leere. -1 bei Conflict.</summary>
     class function Locate(const AHunk: TAtlasShelvedHunk; const ALines: TArray<string>;
       out ALine: Integer): TAtlasShelfFit; static;
     /// <summary>Textänderung, die den Block in ALines wieder einsetzt; ALineBreak trennt die eingefügten Zeilen.
@@ -57,6 +57,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Math,
   Atlas.Text.Diff;
 
@@ -89,6 +90,12 @@ begin
     end;
   end;
   Result := True;
+end;
+
+// Ist AHunk eine ganze Datei: keine alten Zeilen und keine Umgebung, an der sich eine Stelle erkennen ließe?
+function IsWholeFile(const AHunk: TAtlasShelvedHunk): Boolean;
+begin
+  Result := (AHunk.Before = nil) and (AHunk.OldLines = nil) and (AHunk.After = nil);
 end;
 
 { TAtlasHunkShelf }
@@ -125,6 +132,18 @@ var
   mPattern: TArray<string>;
   mExpected, mDistance, mStart: Integer;
 begin
+  if IsWholeFile(AHunk) then
+  begin
+    ALine := -1;
+    Result := TAtlasShelfFit.Conflict;
+    // Ein leerer Text hat keine oder eine leere Zeile.
+    if string.Join(#10, ALines) = '' then
+    begin
+      ALine := 0;
+      Result := TAtlasShelfFit.Exact;
+    end;
+    Exit;
+  end;
   mPattern := AHunk.Before + AHunk.OldLines + AHunk.After;
   mExpected := AHunk.Line - Length(AHunk.Before);
   // Von der alten Stelle aus abwechselnd darüber und darunter suchen.
@@ -165,6 +184,11 @@ begin
   mChange := Default(TAtlasLineChange);
   mChange.Line := mLine;
   mChange.Count := Length(AHunk.OldLines);
+  if IsWholeFile(AHunk) then
+  begin
+    // Die eine leere Zeile ersetzen; davor eingefügt, käme ein Umbruch dazu.
+    mChange.Count := Length(ALines);
+  end;
   mChange.OldLines := AHunk.NewLines;
   if mChange.Count = 0 then
   begin

@@ -32,6 +32,10 @@ type
     FEditError: string;
     FAnswer: string;
     FStoreFails: Boolean;
+    /// <summary>Lässt sich ein Eintrag nicht löschen?</summary>
+    FRemoveFails: Boolean;
+    /// <summary>Läuft, während der Benutzer nach dem Namen gefragt wird; nil ohne.</summary>
+    FWhileAsking: TProc;
     /// <summary>Wartende Antwort auf die Frage nach der Revision.</summary>
     FRevisionDone: TProc<string>;
     /// <summary>Vergleichsbasis in der Frage nach der Revision.</summary>
@@ -66,12 +70,19 @@ type
     procedure ApplyShowsAConflict;
     [Test]
     procedure ApplyKeepsTheEntryAfterAnError;
+    /// <summary>Eingesetzt, aber noch in der Liste: Das steht in der Meldung, sonst wendet der Benutzer den Block ein
+    /// zweites Mal an.</summary>
+    [Test]
+    procedure ApplyTellsWhenTheEntryStays;
     [Test]
     procedure ApplyNeedsTheFile;
     [Test]
     procedure ApplyFillsAnEmptyFile;
     [Test]
     procedure RenameTrimsTheName;
+    /// <summary>Was während der Frage nach dem Namen gespeichert wurde, bleibt.</summary>
+    [Test]
+    procedure RenameKeepsWhatCameMeanwhile;
     [Test]
     procedure DiscardAndUndo;
   end;
@@ -141,7 +152,7 @@ end;
 
 function TMemoryShelf.Remove(const AEntry: TAtlasShelfEntry): Boolean;
 begin
-  Result := FEntries <> nil;
+  Result := (FEntries <> nil) and not FTests.FRemoveFails;
   // Ein vergeblicher Versuch lässt das Zurückholen stehen, wie in der echten Ablage.
   if Result then
   begin
@@ -220,6 +231,10 @@ begin
   Result.Ask :=
     function(const ATitle, ALabel: string; var AValue: string): Boolean
     begin
+      if Assigned(FWhileAsking) then
+      begin
+        FWhileAsking();
+      end;
       Result := FAnswer <> '';
       AValue := FAnswer;
     end;
@@ -239,6 +254,8 @@ begin
   FEditError := '';
   FAnswer := '';
   FStoreFails := False;
+  FRemoveFails := False;
+  FWhileAsking := nil;
   FStore := TMemoryShelf.Create(Self);
   FFlow := TAtlasShelfFlow.Create(Services);
   FLog := nil;
@@ -248,6 +265,7 @@ procedure TAtlasShelfFlowTests.TearDown;
 begin
   FreeAndNil(FFlow);
   FStore := nil;
+  FWhileAsking := nil;
   FRevisionDone := nil;
   FEdit := Default(TAtlasLineEdit);
   FText := '';
@@ -390,6 +408,15 @@ begin
   Assert.AreEqual(1, Integer(Length(FStore.Entries)));
 end;
 
+procedure TAtlasShelfFlowTests.ApplyTellsWhenTheEntryStays;
+begin
+  Take(True);
+  FRemoveFails := True;
+  FLog := nil;
+  Assert.IsTrue(FFlow.Apply(FStore.Entries[0]).StartsWith('Der Eintrag lässt sich nicht löschen'));
+  Assert.AreEqual('edit Block wieder anwenden|show 3', string.Join('|', FLog));
+end;
+
 procedure TAtlasShelfFlowTests.ApplyNeedsTheFile;
 begin
   Take(True);
@@ -426,6 +453,20 @@ begin
   Assert.AreEqual('Rabatt', FStore.Entries[0].Name);
   FStoreFails := True;
   Assert.AreEqual('Der Name lässt sich nicht speichern.', FFlow.Rename(FStore.Entries[0]));
+end;
+
+procedure TAtlasShelfFlowTests.RenameKeepsWhatCameMeanwhile;
+begin
+  Take(True);
+  FAnswer := 'Rabatt';
+  FWhileAsking :=
+    procedure
+    begin
+      FRevisionDone('r42');
+    end;
+  Assert.AreEqual('', FFlow.Rename(FStore.Entries[0]));
+  Assert.AreEqual('Rabatt', FStore.Entries[0].Name);
+  Assert.AreEqual('r42', FStore.Entries[0].Revision);
 end;
 
 procedure TAtlasShelfFlowTests.DiscardAndUndo;

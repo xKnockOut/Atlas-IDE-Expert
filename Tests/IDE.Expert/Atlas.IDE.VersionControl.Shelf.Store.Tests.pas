@@ -40,6 +40,9 @@ type
     procedure UpdateDoesNotReviveARemovedEntry;
     [Test]
     procedure RemoveAndUndo;
+    /// <summary>Verworfen ohne Zurückholen: Die Datei ist weg.</summary>
+    [Test]
+    procedure DropDeletesTheFile;
     [Test]
     procedure GroupsAreSeparate;
     [Test]
@@ -182,6 +185,23 @@ begin
   Assert.AreEqual('b', Names);
   Assert.IsTrue(FStore.Undo);
   Assert.AreEqual('b,a', Names);
+  Assert.IsFalse(FStore.CanUndo);
+end;
+
+procedure TAtlasShelfStoreTests.DropDeletesTheFile;
+const
+  cPatches = '*.patch';
+var
+  mFolder: string;
+  mEntry: TAtlasShelfEntry;
+begin
+  mFolder := TPath.Combine(FFolder, 'Beiseite');
+  mEntry := AddNamed('a');
+  AddNamed('b');
+  Assert.AreEqual(2, Integer(Length(TDirectory.GetFiles(mFolder, cPatches, TSearchOption.soAllDirectories))));
+  FStore.Drop(mEntry);
+  Assert.AreEqual(1, Integer(Length(TDirectory.GetFiles(mFolder, cPatches, TSearchOption.soAllDirectories))));
+  Assert.AreEqual('b', Names);
   Assert.IsFalse(FStore.CanUndo);
 end;
 
