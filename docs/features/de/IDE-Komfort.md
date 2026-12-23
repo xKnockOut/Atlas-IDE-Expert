@@ -164,7 +164,7 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
 - Fehler-Issue aus einem Absturz- oder Leckbericht und aus der Exception-Leiste (#2643):
   - Titel aus Exception-Klasse, oberster eigener Routine und Meldung, ohne Adressen, Zahlen und Pfade
   - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt und der Tracker zum Repository der Arbeitskopie gehört; der volle Stapel eingeklappt
-  - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (`build.sourceInfo`) geht vor dem der Arbeitskopie
+  - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des letzten lokalen Builds (`build.sourceInfo`) geht vor dem der Arbeitskopie und heißt im Entwurf auch so, denn ein eingefügter Bericht kann von einer anderen Programmversion stammen; mit nicht eingecheckten Änderungen gebaut steht „geändert“ dabei, und Verweise ins Repository entfallen
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
   - Zeile „Ähnlich:“ mit bis zu drei Issues zu derselben Exception-Klasse und Routine; die Suche läuft im Hintergrund, ein Klick öffnet das Issue

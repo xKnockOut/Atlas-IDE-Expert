@@ -52,6 +52,10 @@ type
     procedure MarkdownKeepsGenericNames;
     [Test]
     procedure MarkdownNamesEnvironmentAndSteps;
+    /// <summary>Hinter dem Commit steht, wenn er nur der letzte lokale Build ist und ob der Änderungen enthielt.
+    /// </summary>
+    [Test]
+    procedure EnvironmentQualifiesTheCommit;
     [Test]
     procedure MarkdownSkipsEmptyEnvironment;
     [Test]
@@ -305,6 +309,22 @@ begin
   Assert.Contains(mText, '## Schritte' + sLineBreak + '1. ' + cEllipsis);
   Assert.Contains(mText, '## Erwartet');
   Assert.Contains(mText, '## Tats' + #$00E4 + 'chlich');
+end;
+
+procedure TIssueDraftTests.EnvironmentQualifiesTheCommit;
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.LastBuild := True;
+  mInput.Dirty := True;
+  Assert.AreEqual('', TIssueDrafts.Environment(mInput), 'ohne Commit');
+  mInput.Commit := '1a2b3c4d5e';
+  Assert.AreEqual('1a2b3c4d (letzter lokaler Build, geändert)', TIssueDrafts.Environment(mInput));
+  mInput.English := True;
+  Assert.AreEqual('1a2b3c4d (last local build, modified)', TIssueDrafts.Environment(mInput));
+  mInput.Dirty := False;
+  Assert.AreEqual('1a2b3c4d (last local build)', TIssueDrafts.Environment(mInput));
 end;
 
 procedure TIssueDraftTests.MarkdownSkipsEmptyEnvironment;

@@ -191,7 +191,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - as a bug issue from a crash or leak report and from the exception bar (#2643):
     - title from exception class, topmost own routine and message, without addresses, numbers and paths
     - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server and the tracker belongs to the repository of the working copy; the full stack folded
-    - Atlas and Delphi version, platform, branch and commit; the state of the program (`build.sourceInfo`) wins over the working copy
+    - Atlas and Delphi version, platform, branch and commit; the state of the last local build (`build.sourceInfo`) wins over the working copy and is named as such in the draft, because a pasted report may come from another program version; if it was built with uncommitted changes, the draft says "modified" and has no links into the repository
     - sections for steps, expected and actual; paths, user and computer names are left out
     - bug type or GitHub template preselected; the parts go into the fields of the template (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
     - line "Similar:" with up to three issues for the same exception class and routine; the search runs in the background, a click opens the issue
