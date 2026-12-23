@@ -116,13 +116,13 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Lines,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
-  Editing.CommandSource,
   Editing.Formatter,
   Atlas.Common.Pascal.DocComments,
   Atlas.Common.Localization.Texts;
@@ -374,7 +374,7 @@ function TFormattingProtocol.BlockedByConflict(const ADocument: ITextDocument; c
 var
   mReason: string;
 begin
-  Result := WaitsForConflict(ADocument.Text, mReason);
+  Result := TConflictGuard.Blocks(ADocument.Text, mReason);
   if Result and (FSlashHost <> nil) then
   begin
     FSlashHost.Notify(AUri, mReason);

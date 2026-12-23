@@ -53,6 +53,8 @@ type
   /// <summary>Was die Code-Aktionen von der Komposition brauchen.</summary>
   TShellCodeActionServices = record
     Documents: IDocumentStore;
+    /// <summary>Text einer Datei, offene aus dem Editor; für die Sperre bei Merge-Konflikten.</summary>
+    ReadText: TDocumentReadText;
     Index: ISymbolIndex;
     EnsureUnit: TEnsureUnitFunc;
     RuleContextFor: TRuleContextProvider;
@@ -258,6 +260,7 @@ begin
   mActions := TLspRuleActionsAdapter.Wrap(mRules);
   FCodeActions := TLspCodeActions.Create(FServices.Documents, mActions);
   FUnitSummary := TLspUnitSummary.Create(FServices.Documents, mActions);
+  FCodeActions.ReadText := FServices.ReadText;
   FCodeActions.FormActions := FormActionsFunc();
   // try/finally rückt wie das Formatieren ein (#42, #43).
   FCodeActions.FormatStyleFor := FServices.FormatStyleFor;

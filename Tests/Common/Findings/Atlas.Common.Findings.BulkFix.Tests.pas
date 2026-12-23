@@ -64,6 +64,9 @@ type
     procedure OtherFilesAppliedWithReader;
     [Test]
     procedure UnreadableOtherFileIsUnsafe;
+    /// <summary>Eine andere Datei mit Merge-Konflikt (.dproj) bleibt unberührt, die Korrektur entfällt ganz.</summary>
+    [Test]
+    procedure ConflictedOtherFileIsUnsafe;
     [Test]
     procedure LaterPassReplacesSameOtherRange;
     [Test]
@@ -665,6 +668,25 @@ begin
     begin
       AText := '';
       Result := False;
+    end;
+  mResult := TBulkFix.Run('Kasse.dpr', 'ab', mOptions,
+    FixedCheck(TArray<TRuleFinding>.Create(WithOther(0, 0, 1, 'A', 2, 3, 'x'))), NoErrors());
+  Assert.IsFalse(mResult.Changed);
+  Assert.AreEqual(1, mResult.Skipped[TBulkFixSkip.Unsafe]);
+  mOptions := Default(TBulkFixOptions);
+end;
+
+procedure TBulkFixTests.ConflictedOtherFileIsUnsafe;
+var
+  mOptions: TBulkFixOptions;
+  mResult: TBulkFixFile;
+begin
+  mOptions := Options(TRuleConfidence.High);
+  mOptions.ReadOther :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := cOtherText + #10'<<<<<<< HEAD'#10'======='#10'>>>>>>> x'#10;
+      Result := True;
     end;
   mResult := TBulkFix.Run('Kasse.dpr', 'ab', mOptions,
     FixedCheck(TArray<TRuleFinding>.Create(WithOther(0, 0, 1, 'A', 2, 3, 'x'))), NoErrors());

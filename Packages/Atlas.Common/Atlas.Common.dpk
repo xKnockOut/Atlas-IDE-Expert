@@ -454,6 +454,7 @@ contains
   Atlas.Common.Semantics.OwnedFields.Types in 'Source\Semantics\Atlas.Common.Semantics.OwnedFields.Types.pas',
   Atlas.Common.Documents.TextChanges in 'Source\Documents\Atlas.Common.Documents.TextChanges.pas',
   Atlas.Common.Documents.ConflictRanges in 'Source\Documents\Atlas.Common.Documents.ConflictRanges.pas',
+  Atlas.Common.Documents.ConflictGuard in 'Source\Documents\Atlas.Common.Documents.ConflictGuard.pas',
   Atlas.Common.Documents.ConflictFiles in 'Source\Documents\Atlas.Common.Documents.ConflictFiles.pas',
   Atlas.Common.Pascal.ClassLayout in 'Source\Pascal\Atlas.Common.Pascal.ClassLayout.pas',
   Atlas.Common.Pascal.ClassLayout.Shared in 'Source\Pascal\Atlas.Common.Pascal.ClassLayout.Shared.pas',

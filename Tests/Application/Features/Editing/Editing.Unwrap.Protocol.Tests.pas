@@ -19,6 +19,9 @@ type
     procedure IndentFromStyleOrArgument;
     [Test]
     procedure WithWithoutResolver;
+    /// <summary>Mit ungelöstem Merge-Konflikt lehnt der Befehl ab.</summary>
+    [Test]
+    procedure RefusesConflict;
   end;
 
 implementation
@@ -28,6 +31,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Editing.Refactorings,
@@ -38,19 +42,25 @@ const
     '  if A then'#13#10'    for I := 1 to 2 do'#13#10'      X(I);'#13#10'  with O do'#13#10'    Y;'#13#10 +
     'end;'#13#10'end.'#13#10;
 
-function Run(const APosition: TTextPosition; AStyleIndent, AIndent: Integer): TJSONObject;
+/// <summary>Führt den Befehl in AText an APosition mit den Einrückungen AStyleIndent und AIndent aus.</summary>
+function RunIn(const AText: string; const APosition: TTextPosition; AStyleIndent, AIndent: Integer): TJSONObject;
 var
   mTree: TSyntaxTree;
   mContext: TRefactoringContext;
 begin
   mContext := Default(TRefactoringContext);
   mContext.Style.IndentSize := AStyleIndent;
-  mTree := TPascalParser.Parse(cSource);
+  mTree := TPascalParser.Parse(AText);
   try
-    Result := TUnwrapProtocol.Execute(nil, mTree, cSource, APosition, mContext, AIndent);
+    Result := TUnwrapProtocol.Execute(nil, mTree, AText, APosition, mContext, AIndent);
   finally
     mTree.Free;
   end;
+end;
+
+function Run(const APosition: TTextPosition; AStyleIndent, AIndent: Integer): TJSONObject;
+begin
+  Result := RunIn(cSource, APosition, AStyleIndent, AIndent);
 end;
 
 function Candidate(AAnswer: TJSONObject; AIndex: Integer): TJSONObject;
@@ -123,6 +133,15 @@ begin
   finally
     mAnswer.Free;
   end;
+end;
+
+procedure TUnwrapProtocolTests.RefusesConflict;
+begin
+  Assert.WillRaise(
+    procedure
+    begin
+      RunIn(cSource + '<<<<<<< HEAD'#13#10'======='#13#10'>>>>>>> x'#13#10, TTextPosition.Create(7, 6), 2, 0).Free;
+    end, EJsonRpcError);
 end;
 
 initialization

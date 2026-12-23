@@ -26,6 +26,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Uris,
@@ -929,6 +930,11 @@ begin
   if not Result then
   begin
     Result := Fail(cTexts[TComponentCommandsText.ThereIsNoDfmOr].Text, AReason);
+  end
+  // Sonst entstünde die Methode in der Unit, ohne dass das Formular sie kennt: Der Host schreibt es nicht.
+  else if TConflictGuard.Blocks(AFormText, AReason) then
+  begin
+    Result := Fail(ExtractFileName(FormFile) + ': ' + AReason, AReason);
   end;
 end;
 

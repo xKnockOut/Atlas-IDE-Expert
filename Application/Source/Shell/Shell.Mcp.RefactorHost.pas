@@ -31,7 +31,8 @@ type
   IMcpRefactorHost = interface
     ['{2BD0AEF6-9A39-4A3E-8966-B708304A4EA2}']
     /// <summary>refactor für ARequest; ARequest.FileName ist mit seinem Text für den Aufruf geöffnet. Liest die Datei
-    /// über AEdit.ReadText; EMcpToolError, wenn sie nicht lesbar ist.</summary>
+    /// über AEdit.ReadText; EMcpToolError, wenn sie nicht lesbar ist oder (mit ARequest.Kind) noch Merge-Konflikte
+    /// enthält.</summary>
     function Run(AEdit: TMcpEditTools; const ARequest: TMcpRefactorRequest): string;
   end;
 
@@ -89,6 +90,7 @@ uses
   System.JSON,
   Adapters.Lsp.CompanionFiles,
   Atlas.Common.Compiler.Contract,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Pascal.LanguageFeatures,
@@ -120,6 +122,7 @@ begin
   FServices := AServices;
   FDocuments := TDocumentStore.Create;
   FCommands := TLspCommands.Create;
+  FCommands.ReadText := ReadText;
   FRefactorings := TShellRefactorings.Create(RefactoringServices);
   FRefactorings.Register(FCommands);
   // Ohne Umfeld der Prüfregeln: Syntaxfehler mit Korrektur (#1022), keine Regeltreffer.
@@ -229,6 +232,7 @@ end;
 
 procedure TMcpRefactorHost.ConfigureCodeActions;
 begin
+  FCodeActions.ReadText := ReadText;
   FCodeActions.FormatStyleFor := FServices.FormatStyleFor;
   FCodeActions.RefactoringFor :=
     function(const AUri: string): TRefactoringSettings
@@ -263,12 +267,17 @@ end;
 function TMcpRefactorHost.Run(AEdit: TMcpEditTools; const ARequest: TMcpRefactorRequest): string;
 var
   mRead: TReferenceReadText;
-  mText, mUri: string;
+  mText, mUri, mReason: string;
 begin
   mRead := AEdit.ReadText;
   if not mRead(ARequest.FileName, mText) then
   begin
     raise EMcpToolError.CreateFmt(cTexts[TRefactorHostText.IsNotReadable].Text, [ARequest.FileName]);
+  end;
+  // Vor der Suche: Am Konflikt fehlen die Umbauten, sonst hieße die Meldung „Kein Umbau an dieser Stelle“.
+  if (ARequest.Kind <> '') and TConflictGuard.Blocks(mText, mReason) then
+  begin
+    raise EMcpToolError.Create(mReason);
   end;
   mUri := TDocumentUris.FromPath(ARequest.FileName);
   FDocuments.Open(mUri, 'pascal', 1, mText);

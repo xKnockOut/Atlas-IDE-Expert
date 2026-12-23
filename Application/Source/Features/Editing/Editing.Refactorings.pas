@@ -124,6 +124,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Semantics.EnumTypes,
   Atlas.Text.Lines,
@@ -349,7 +350,11 @@ begin
   AAction := Default(TCodeAction);
   Result := False;
   mCaseNode := TCaseCompletion.CaseAt(ATree, APosition);
-  if (mCaseNode = nil) or not TCaseCompletion.OfPosition(ATree, mCaseNode, mOfPos) or
+  // Ein Merge-Konflikt in der case-Anweisung: Die andere Fassung behandelt vielleicht gerade die fehlenden Werte.
+  if (mCaseNode = nil) or
+    TConflictGuard.Touches(ATree.ConflictRanges, [TTextEdit.Create(TTextRange.Create(mCaseNode.StartPos,
+    mCaseNode.EndPos), '')]) or
+    not TCaseCompletion.OfPosition(ATree, mCaseNode, mOfPos) or
     not TEnumTypes.CaseValues(CaseLookup(AResolver, AContext, ATree, AText), mOfPos, mValues, mPrefix) or
     not TCaseCompletion.Complete(AText, ATree, mCaseNode, mValues, mPrefix, mCompletion) then
   begin

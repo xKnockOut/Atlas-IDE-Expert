@@ -57,6 +57,7 @@ type
     FFormatStyleFor: TCodeActionStyleProvider;
     FRefactoringFor: TCodeActionRefactoringProvider;
     FExtraActions: TExtraActionsFunc;
+    FReadText: TDocumentReadText;
     /// <summary>Code-Aktionen aus dem Formular-Rückruf (Formulardatei zu AUri) als JSON-Array; leer ohne Rückruf. Der
     /// Aufrufer übernimmt das Array.</summary>
     function FormFileActions(const AUri, AText: string; const ARange: TTextRange): TJSONArray;
@@ -91,6 +92,9 @@ type
     property FormActions: TFormActionsFunc read FFormActions write FFormActions;
     /// <summary>Weitere Aktionen in Units (Testunit anlegen und wechseln, #274/#189); ohne Zuweisung keine.</summary>
     property ExtraActions: TExtraActionsFunc read FExtraActions write FExtraActions;
+    /// <summary>Texte anderer Dateien, die eine Aktion mit ändert: Enthalten sie Konfliktmarken, entfällt die Aktion;
+    /// ohne Zuweisung zählt nur der Text der Datei selbst.</summary>
+    property ReadText: TDocumentReadText read FReadText write FReadText;
   end;
 
 implementation
@@ -107,6 +111,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Localization.Texts,
@@ -126,6 +131,55 @@ const
     (De: 'Befund %s als Auftrag für KI-Assistenten kopieren'; En: 'Copy finding %s as task for an AI assistant'));
 
 {$SCOPEDENUMS OFF}
+
+type
+  /// <summary>Sperre für Aktionen an ungelösten Merge-Konflikten: Der Baum kennt nur die eigene Fassung, ein ersetzter
+  /// Bereich löschte die andere samt Marken.</summary>
+  TActionConflicts = record
+  private
+    FFileName: string;
+    FAreas: TArray<TTextRange>;
+    FReadText: TDocumentReadText;
+  public
+    /// <summary>Sperre für Aktionen in der Datei AUri mit dem Text AText; AReadText liest andere Dateien (nil: sie
+    /// zählen nicht).</summary>
+    constructor Create(const AUri, AText: string; const AReadText: TDocumentReadText);
+    /// <summary>Ändert die Aktion AAction (LSP) einen Konfliktblock der Datei oder eine andere Datei mit
+    /// Konfliktmarken?</summary>
+    function Forbid(AAction: TJSONObject): Boolean;
+  end;
+
+{ TActionConflicts }
+
+constructor TActionConflicts.Create(const AUri, AText: string; const AReadText: TDocumentReadText);
+begin
+  FFileName := TDocumentUris.ToPath(AUri);
+  FAreas := TConflictGuard.Areas(AText);
+  FReadText := AReadText;
+end;
+
+function TActionConflicts.Forbid(AAction: TJSONObject): Boolean;
+var
+  mFile: TFileTextEdits;
+  mReason: string;
+begin
+  Result := False;
+  for mFile in TCodeActionsJson.FileEdits(TJsonRead.Obj(AAction, 'edit')) do
+  begin
+    if SameText(mFile.FileName, FFileName) then
+    begin
+      Result := TConflictGuard.Touches(FAreas, mFile.Edits);
+    end
+    else
+    begin
+      Result := Assigned(FReadText) and TConflictGuard.BlocksAny([mFile.FileName], FReadText, mReason);
+    end;
+    if Result then
+    begin
+      Exit;
+    end;
+  end;
+end;
 
 { TLspCodeActions }
 
@@ -151,16 +205,31 @@ begin
   FRules := ARules;
 end;
 
+/// <summary>Hängt AAction an AResult an; verbietet AConflicts sie, gibt sie sie frei.</summary>
+procedure AddUnlessForbidden(AResult: TJSONArray; const AConflicts: TActionConflicts; AAction: TJSONObject);
+begin
+  if AConflicts.Forbid(AAction) then
+  begin
+    AAction.Free;
+  end
+  else
+  begin
+    AResult.AddElement(AAction);
+  end;
+end;
+
 function TLspCodeActions.FormFileActions(const AUri, AText: string; const ARange: TTextRange): TJSONArray;
 var
   mAction: TCodeAction;
+  mConflicts: TActionConflicts;
 begin
   Result := TJSONArray.Create;
   if Assigned(FFormActions) then
   begin
+    mConflicts := TActionConflicts.Create(AUri, AText, FReadText);
     for mAction in FFormActions(AUri, AText, ARange) do
     begin
-      Result.AddElement(TCodeActionsJson.ActionToJson(AUri, mAction));
+      AddUnlessForbidden(Result, mConflicts, TCodeActionsJson.ActionToJson(AUri, mAction));
     end;
   end;
 end;
@@ -208,6 +277,7 @@ type
     FWantsRemoveUnused: Boolean;
     /// <summary>Der Bereich berührt eine uses-Liste: dort entstehen nur uses-, Regel- und Quell-Aktionen.</summary>
     FInUses: Boolean;
+    FConflicts: TActionConflicts;
     FResult: TJSONArray;
     /// <summary>Abbruchsignal der Anfrage; beendet nur das Warten auf einen laufenden Lauf.</summary>
     FCancellation: IJsonRpcCancellationToken;
@@ -221,6 +291,8 @@ type
     procedure CollectFindings;
     function Style: TFormatStyle;
     function Refactoring: TRefactoringSettings;
+    /// <summary>Aktion im Ergebnis; entfällt, wenn sie einen Merge-Konflikt anfasst, außer sie löst ihn auf
+    /// (merge-conflict-marker).</summary>
     procedure Add(const AAction: TCodeAction); overload;
     procedure Add(const AActions: TArray<TCodeAction>); overload;
     procedure AddRuleActions(const ARefactoring: TRefactoringSettings; const AStyle: TFormatStyle);
@@ -262,6 +334,7 @@ begin
   FDocument := ADocument;
   FText := ADocument.Text;
   FTree := ATree;
+  FConflicts := TActionConflicts.Create(AUri, FText, AOwner.FReadText);
 end;
 
 procedure TCodeActionBuilder.ReadWanted(const AOnly: TArray<string>);
@@ -375,7 +448,14 @@ end;
 
 procedure TCodeActionBuilder.Add(const AAction: TCodeAction);
 begin
-  FResult.AddElement(TCodeActionsJson.ActionToJson(FUri, AAction));
+  if AAction.RuleId = TConflictGuard.cResolvingRuleId then
+  begin
+    FResult.AddElement(TCodeActionsJson.ActionToJson(FUri, AAction));
+  end
+  else
+  begin
+    AddUnlessForbidden(FResult, FConflicts, TCodeActionsJson.ActionToJson(FUri, AAction));
+  end;
 end;
 
 procedure TCodeActionBuilder.Add(const AActions: TArray<TCodeAction>);
@@ -477,7 +557,7 @@ begin
   begin
     for mExtra in FOwner.FExtraActions(FUri, FRange) do
     begin
-      FResult.AddElement(mExtra);
+      AddUnlessForbidden(FResult, FConflicts, mExtra);
     end;
   end;
 end;

@@ -19,7 +19,9 @@
 /// WriteFiles (/unit, #297) legt mehrere Dateien in einem WorkspaceEdit an
 /// bzw. ersetzt sie und öffnet danach die neue Unit; ohne Editor auf der Platte
 /// (neue Dateien in der Kodierung der Datei des Befehls, sonst UTF-8 mit BOM,
-/// Zeilenende wie im Text, #299/#121; vorhandene in ihrer Kodierung).</remarks>
+/// Zeilenende wie im Text, #299/#121; vorhandene in ihrer Kodierung).
+///
+/// Vorhandene Dateien mit ungelösten Merge-Konflikten ändert der Host nicht; der Editor zeigt den Grund.</remarks>
 unit Adapters.Editing.SlashHost;
 
 interface
@@ -83,6 +85,9 @@ type
     function WriteThroughClient(const AUri, AFileName, AText: string): Boolean;
     /// <summary>Führt AWork im Thread der Nachrichtenschleife aus (über RunInLoop), sonst sofort.</summary>
     procedure InLoop(const AWork: TProc);
+    /// <summary>Enthält eine der Dateien AFileNames noch Merge-Konflikte? Meldet dann, dass ADescription nicht geändert
+    /// wurde.</summary>
+    function RefusedByConflict(const AFileNames: TArray<string>; const ADescription: string): Boolean;
   public
     /// <summary>ADispatcher und AClientAppliesEdits dürfen nil sein; dann schreibt der Host selbst.</summary>
     constructor Create(const ASources: TSlashHostSources; const ATransport: IJsonRpcTransport;
@@ -146,6 +151,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.JsonRpc.Positions,
@@ -283,11 +289,13 @@ type
     procedure Handle(const AResponse: TJSONObject);
   end;
 
-/// <summary>Meldet dem Benutzer, dass der Editor die Änderung abgelehnt hat.</summary>
-procedure ShowNotChanged(const ATransport: IJsonRpcTransport; const ADescription, AReason: string);
+/// <summary>Meldet dem Benutzer und im Protokoll, dass ADescription wegen AReason nicht geändert wurde.</summary>
+procedure ShowNotChanged(const ALogger: ILogger; const ATransport: IJsonRpcTransport;
+  const ADescription, AReason: string);
 var
   mMessage: TJSONObject;
 begin
+  ALogger.Warning(Format('%s nicht geändert: %s', [TLogMarks.Text(ADescription), TLogMarks.Text(AReason)]));
   mMessage := TJSONObject.Create;
   try
     mMessage.AddPair('jsonrpc', '2.0');
@@ -309,8 +317,7 @@ var
 begin
   if not TApplyEdit.ReadResult(AResponse, mReason) then
   begin
-    Logger.Warning(Format('%s nicht geändert: %s', [TLogMarks.Text(Description), TLogMarks.Text(mReason)]));
-    ShowNotChanged(Transport, Description, mReason);
+    ShowNotChanged(Logger, Transport, Description, mReason);
     Exit;
   end;
   Logger.Info(Format('%s geändert (Schnellbefehl, über den Editor)', [TLogMarks.Text(Description)]));
@@ -369,6 +376,21 @@ begin
   end;
 end;
 
+function TSlashHostAdapter.RefusedByConflict(const AFileNames: TArray<string>; const ADescription: string): Boolean;
+var
+  mReason: string;
+begin
+  Result := TConflictGuard.BlocksAny(AFileNames,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := ReadFile(AFileName, AText);
+    end, mReason);
+  if Result then
+  begin
+    ShowNotChanged(FLogger, FTransport, ADescription, mReason);
+  end;
+end;
+
 function TSlashHostAdapter.ReadFile(const AFileName: string; out AText: string): Boolean;
 begin
   Result := FSources.ReadText(AFileName, AText);
@@ -388,7 +410,8 @@ var
   mUri: string;
 begin
   mWorkspace := FSources.WorkspaceOf(AUri);
-  if (mWorkspace = nil) or not mWorkspace.State.Project(mInfo) then
+  if (mWorkspace = nil) or not mWorkspace.State.Project(mInfo) or
+    RefusedByConflict([mInfo.FileName], ExtractFileName(mInfo.FileName)) then
   begin
     Exit;
   end;
@@ -549,6 +572,10 @@ procedure TSlashHostAdapter.EditFile(const AUri, AFileName, ANewText: string; co
 var
   mFileFormat: TFileFormat;
 begin
+  if RefusedByConflict([AFileName], ExtractFileName(AFileName)) then
+  begin
+    Exit;
+  end;
   if ClientWrites then
   begin
     SendEdit(AUri, cTexts[TSlashHostText.ResourceUnit].Text, TApplyEdit.TextEdits(AFileName, [AEdit]), nil, False);
@@ -601,6 +628,21 @@ begin
     mNames := mNames + [ExtractFileName(mItem.FileName)];
   end;
   Result := string.Join(', ', mNames);
+end;
+
+// Pfade der Dateien, die es schon gibt.
+function ExistingNames(const AFiles: TArray<TSlashFile>): TArray<string>;
+var
+  mItem: TSlashFile;
+begin
+  Result := nil;
+  for mItem in AFiles do
+  begin
+    if not mItem.New then
+    begin
+      Result := Result + [mItem.FileName];
+    end;
+  end;
 end;
 
 // Änderungen für workspace/applyEdit: neue Dateien und Ersetzen des bisherigen Inhalts.
@@ -691,6 +733,10 @@ var
   mDescription: string;
 begin
   mDescription := FileNames(AFiles);
+  if RefusedByConflict(ExistingNames(AFiles), mDescription) then
+  begin
+    Exit;
+  end;
   try
     // In der IDE über das Plugin, damit neue und geänderte Dateien in ihren Puffern landen (#397).
     if ClientWrites then

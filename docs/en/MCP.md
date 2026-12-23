@@ -95,6 +95,9 @@ results in a tool error with a reason. Writing happens only in the working folde
   PreToolUse hook with `mode: "pre"` (`"permissionDecision":"deny"`); the plugin `atlas` has both entries.
   `atlas://conventions` lists the files. Changes an assistant makes without Atlas and without hooks are not
   covered.
+- Files with unresolved merge conflicts (#1892): `rename_symbol`, `extract_method`, `refactor`, `split_units` and
+  `format_code` change nothing and name the files, in the preview as well; they would only see your own version.
+  At the block, `apply_code_action` offers the fixes that resolve it (“Take my version” …).
 
 ## Resources
 

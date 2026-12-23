@@ -119,6 +119,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Defaults,
+  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.CommandLines,
   Atlas.Common.Pascal.Lexer,
@@ -486,7 +487,8 @@ begin
 end;
 
 /// <summary>Führt ACommand in AContext aus, rückt die Änderungen nach AContext.Style ein und erledigt danach die
-/// vorgemerkten Aktionen. False mit AReason, wenn der Befehl nicht passt.</summary>
+/// vorgemerkten Aktionen. False mit AReason, wenn der Befehl nicht passt oder die Änderungen einen Merge-Konflikt
+/// berühren.</summary>
 function ExecuteCommand(const ACommand: TSlashCommand; var AContext: TSlashContext; out AEdits: TArray<TTextEdit>;
   out AReason: string): Boolean;
 var
@@ -499,6 +501,12 @@ begin
     if Result then
     begin
       AEdits := TSlashCommandRegistry.Reindent(AContext.Text, AEdits, AContext.Style);
+      // Vor den vorgemerkten Aktionen: Sie schreiben etwa ins Projekt, was ohne die Änderungen hier falsch wäre.
+      if TConflictGuard.Touches(AContext.Text, AEdits, AReason) then
+      begin
+        AEdits := nil;
+        Exit(False);
+      end;
       for mAction in AContext.Actions do
       begin
         mAction();
@@ -568,6 +576,10 @@ begin
   if (Result = '') and not mCommand.Execute(AContext, mEdits, Result) and (Result = '') then
   begin
     Result := cTexts[TSlashCommandsText.SlashCommandDoesNotFit].Fmt([AContext.Name]);
+  end;
+  if Result = '' then
+  begin
+    TConflictGuard.Touches(AContext.Text, mEdits, Result);
   end;
 end;
 

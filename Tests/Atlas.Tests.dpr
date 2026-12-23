@@ -162,6 +162,7 @@ uses
   Atlas.Common.Documents.TextChanges.Tests in 'Common\Documents\Atlas.Common.Documents.TextChanges.Tests.pas',
   Atlas.Text.ConflictMarkers.Tests in 'Text\Atlas.Text.ConflictMarkers.Tests.pas',
   Atlas.Common.Documents.ConflictRanges.Tests in 'Common\Documents\Atlas.Common.Documents.ConflictRanges.Tests.pas',
+  Atlas.Common.Documents.ConflictGuard.Tests in 'Common\Documents\Atlas.Common.Documents.ConflictGuard.Tests.pas',
   Atlas.Common.Documents.ConflictFiles.Tests in 'Common\Documents\Atlas.Common.Documents.ConflictFiles.Tests.pas',
   Atlas.Common.Documents.Contract.Tests in 'Common\Documents\Atlas.Common.Documents.Contract.Tests.pas',
   Atlas.Common.Documents.FileBatch.Tests in 'Common\Documents\Atlas.Common.Documents.FileBatch.Tests.pas',

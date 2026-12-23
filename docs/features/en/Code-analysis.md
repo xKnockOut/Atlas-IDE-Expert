@@ -329,6 +329,7 @@ Compiler errors while typing, without a build.
 - When Git or SVN leaves a conflict block in the file (two-way or three-way), Atlas reports one error per block over the whole block (`merge-conflict-marker`) that names both versions, instead of syntax and follow-up errors.
 - Quick fixes: “Take my version”, “Take the other version”, “Take both versions” (own version first, without the base), each one undo step. None of them runs on save or as a bulk fix.
 - Atlas reads the rest of the unit with your own version: outline, hover, completion and the other rules keep working. Formatting, "Clean up uses" and the slash commands `/fmt`, `/sortuses` and `/cleanuses` change nothing until the conflict is resolved; formatting and the slash commands give the reason.
+- Refactorings do not delete the other version: the light bulb menu leaves out actions that touch a conflict block (“Invert condition”, “Complete case” …), and “Remove unit” and “Move to the implementation uses” in the whole file, because only the other version may need the unit. Slash commands there stay in place. Refactorings with a dialog or across files (rename, including units, extract method, change signature, safe delete, order methods …) refuse if an affected file contains conflict markers and name the files; so do the writing MCP tools. The quick fixes above stay available.
 - `--check` and the MCP tool `get_diagnostics` also report markers in forms (`.dfm`, `.fmx`), includes and project files (`.dproj`, `.groupproj`).
 
 #### Method headers, interfaces, units
