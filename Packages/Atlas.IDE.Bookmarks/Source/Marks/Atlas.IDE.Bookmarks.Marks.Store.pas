@@ -69,7 +69,8 @@
 /// Lesezeichen; das nächste Speichern schreibt Format 2.
 /// Die Reihenfolge der Liste ist die der Lesezeichen (sortiert per Ziehen).
 /// "line" zählt ab 1 (wie im Editor); "method", "signature" und "offset" nur
-/// innerhalb einer Methode; "lost" nur bei nicht gefundenen Lesezeichen.
+/// innerhalb einer Methode; "lost" nur bei nicht gefundenen Lesezeichen
+/// (nicht schon, weil dieser Rechner die Variable im Pfad nicht kennt).
 /// Unbekannte Felder (oben und je Lesezeichen) bleiben beim Schreiben
 /// erhalten; "format" steigt nur bei einer inkompatiblen Änderung, eine Datei
 /// mit höherem Format wird weder gelesen noch überschrieben. Eine leere Liste
@@ -107,6 +108,8 @@ type
     Created: TDateTime;
     /// <summary>„Nicht gefunden“: Methode oder Zeile fehlt; Anchor.Line ist die letzte bekannte Zeile.</summary>
     Lost: Boolean;
+    /// <summary>Stand von Lost in der gelesenen Datei, ohne eine nur auf diesem Rechner unbekannte Variable.</summary>
+    LostInFile: Boolean;
     /// <summary>Unbekannte Felder als JSON-Objekt; bleiben beim Schreiben erhalten.</summary>
     Extra: string;
     /// <summary>Kennung der Gruppe (#2557); '' ohne Gruppe.</summary>
@@ -276,7 +279,6 @@ const
   cMarkKeys: array[0..15] of string = ('id', 'name', 'kind', 'number', 'file', 'method', 'signature', 'offset',
     'line', 'lineText', 'before', 'after', 'created', 'lost', 'group', 'done');
   cKindNames: array[TAtlasBookmarkKind] of string = ('named', 'quick');
-  cVariableStart = '$(';
   // Kommentar in .git/info/exclude für Git, keine Oberfläche.
   cExcludeComment = '# Atlas: persönliche Lesezeichen (#622)'; // german-ok
 
@@ -778,28 +780,21 @@ end;
 /// <summary>Pfad für die Datei mit "/": unter AFolder relativ dazu, sonst unter einer Wurzel der IDE mit $(Name)
 /// davor, sonst relativ zu AFolder, wenn möglich. Ein Pfad mit unbekannter Variable bleibt.</summary>
 function ToStored(const AFileName, AFolder: string): string;
-var
-  mRelative: string;
 begin
-  Result := AFileName;
-  if not Result.StartsWith(cVariableStart) then
+  Result := TAtlasMarkPaths.Portable(AFileName, AFolder);
+  if (AFolder <> '') and not Result.StartsWith(TAtlasMarkPaths.cVariableStart) then
   begin
-    mRelative := AFileName;
-    if AFolder <> '' then
-    begin
-      mRelative := ExtractRelativePath(IncludeTrailingPathDelimiter(AFolder), AFileName);
-    end;
-    // Unter dem Projektordner bleibt der Pfad relativ wie bisher.
-    if TPortablePaths.IsAbsolute(mRelative) or mRelative.StartsWith('..') then
-    begin
-      Result := TPortablePaths.Collapse(AFileName, TAtlasMarkPaths.Variables);
-    end;
-    if not Result.StartsWith(cVariableStart) then
-    begin
-      Result := mRelative;
-    end;
+    Result := ExtractRelativePath(IncludeTrailingPathDelimiter(AFolder), Result);
   end;
   Result := Result.Replace('\', '/');
+end;
+
+/// <summary>Steht "lost" in der Datei? Ist nur auf diesem Rechner die Variable im Pfad unbekannt, bleibt es, wie es
+/// war: Die Datei des Teams gilt auch für die, die sie kennen.</summary>
+function StoresLost(const AMark: TAtlasBookmark): Boolean;
+begin
+  Result := AMark.Lost and
+    (AMark.LostInFile or (TPortablePaths.UnknownVariable(AMark.FileName, TAtlasMarkPaths.Variables) = ''));
 end;
 
 function MarkOf(AObject: TJSONObject; const AFolder: string; out AMark: TAtlasBookmark): Boolean;
@@ -836,7 +831,8 @@ begin
   AMark.Anchor.After := TextsOf(AObject, 'after');
   AMark.Created := SummaryTimeOf(TJsonRead.Text(AObject, 'created'));
   // Unbekannte Variable (#3337): die Datei lässt sich nicht finden, das Lesezeichen bleibt.
-  AMark.Lost := TJsonRead.Flag(AObject, 'lost') or mUnknown;
+  AMark.LostInFile := TJsonRead.Flag(AObject, 'lost');
+  AMark.Lost := AMark.LostInFile or mUnknown;
   AMark.Group := TJsonRead.Text(AObject, 'group');
   AMark.Done := TJsonRead.Flag(AObject, 'done');
   AMark.Extra := ExtraOf(AObject);
@@ -878,7 +874,7 @@ begin
   begin
     Result.AddPair('created', SummaryTimeText(AMark.Created));
   end;
-  if AMark.Lost then
+  if StoresLost(AMark) then
   begin
     Result.AddPair('lost', TJSONBool.Create(True));
   end;

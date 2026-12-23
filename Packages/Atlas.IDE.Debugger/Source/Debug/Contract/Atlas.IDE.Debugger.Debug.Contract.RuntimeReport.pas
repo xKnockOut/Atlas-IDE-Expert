@@ -10,6 +10,7 @@ unit Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Base.Foundation.IssueDrafts;
 
 const
@@ -82,6 +83,9 @@ type
   TAtlasRuntimeClearArguments = reference to function(const AProject: string): string;
   /// <summary>Bericht aus der Antwort; False bei unlesbarer Antwort.</summary>
   TAtlasRuntimeFromJson = reference to function(const AJson: string; out AReport: TAtlasRuntimeReport): Boolean;
+  /// <summary>Empfänger für die Antwort auf eine neue Anfrage: Er ruft ADone nur, solange danach keine weitere gestellt
+  /// ist. Der Server löst Berichte nebenläufig auf, ein großer kann nach einem kleinen fertig werden.</summary>
+  TAtlasRuntimeNewestOnly = reference to function(const ADone: TProc<string>): TProc<string>;
   /// <summary>Stapel des Berichts mit einem Eintrag „Issue anlegen …“; leer ohne Anbieter ADrafts (#2643).</summary>
   TAtlasRuntimeIssueStacks = reference to function(const ADrafts: IAtlasIssueDrafts;
     const AReport: TAtlasRuntimeReport): TArray<Integer>;
@@ -94,6 +98,7 @@ type
     Arguments: TAtlasRuntimeArguments;
     ClearArguments: TAtlasRuntimeClearArguments;
     FromJson: TAtlasRuntimeFromJson;
+    NewestOnly: TAtlasRuntimeNewestOnly;
     IssueStacks: TAtlasRuntimeIssueStacks;
     OpenIssue: TAtlasRuntimeOpenIssue;
   end;
@@ -101,7 +106,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.StrUtils;
 
 { TAtlasRuntimeFrame }

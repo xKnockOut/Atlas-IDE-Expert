@@ -122,7 +122,7 @@ Zurück zum [README](../../../README_DE.md)
 - danach `// TODO ATL-130: …` im Code, Kennung in der Zwischenablage
 - Fehler-Issue aus einem Absturz- oder Leckbericht und aus der Exception-Leiste (#2643):
   - Titel aus Exception-Klasse, oberster eigener Routine und Meldung, ohne Adressen, Zahlen und Pfade
-  - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt; der volle Stapel eingeklappt
+  - eigene Rahmen als `Datei.pas:Zeile`, bei GitHub als Verweis ins Repository, sobald der Commit auf dem Server liegt und der Tracker zum Repository der Arbeitskopie gehört; der volle Stapel eingeklappt
   - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (`build.sourceInfo`) geht vor dem der Arbeitskopie
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
@@ -541,7 +541,7 @@ Kasse: Belege lassen sich erneut drucken (#412)
 
 ### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
 
-„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
+„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich nach Methoden* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
 
 - Stand: der letzte Commit (Git HEAD, SVN BASE) gegen die Arbeitskopie, oder der Abzweigpunkt des Branchs. Beim Abzweigpunkt stehen alle geänderten Units des Branchs im Baum; ihre Texte vergleicht Atlas nacheinander.
 - Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert, neu, entfernt, verschoben mit Richtung, umbenannt?; nach einem Wechsel des Abschnitts mit altem und neuem, etwa private → public). „umbenannt?“ heißt: anderer Name, fast gleicher Rumpf. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.

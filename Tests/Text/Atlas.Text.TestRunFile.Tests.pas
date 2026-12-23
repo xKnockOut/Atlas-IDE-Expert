@@ -14,6 +14,13 @@ type
   public
     [Test]
     procedure RoundTripKeepsEverything;
+    /// <summary>Fixture, Methode und Fall bleiben erhalten: Danach ordnet Atlas die Ergebnisse den Tests zu.
+    /// </summary>
+    [Test]
+    procedure RoundTripKeepsTheTest;
+    /// <summary>Eine Ablage ohne diese Felder ergibt sie aus Namen und Unit.</summary>
+    [Test]
+    procedure OlderFilesGetTheTestFromTheName;
     /// <summary>Ohne Stand des Codes (ältere Ablage) bleibt er unbekannt.</summary>
     [Test]
     procedure BuiltAtMayBeMissing;
@@ -102,6 +109,45 @@ begin
   Assert.AreEqual(2, Integer(Length(mRun.Cases[0].Log)));
   Assert.AreEqual(Int64(72), mRun.Cases[1].Test.LeakBytes);
   Assert.AreEqual(Ord(TTestOutcome.Passed), Ord(mRun.Cases[1].Test.Outcome));
+end;
+
+procedure TTestRunFileTests.RoundTripKeepsTheTest;
+var
+  mSource, mRun: TTestRunFile;
+begin
+  mSource := Sample;
+  mSource.Cases := [NewCase('Demo.Tests.TRechner.Summe.Fall 1.5', TTestOutcome.Passed),
+    NewCase('Demo.Tests.TRechner.Leer', TTestOutcome.Passed)];
+  mSource.Cases[0].Test.Fixture := 'TRechner';
+  mSource.Cases[0].Test.Method := 'Summe';
+  mSource.Cases[0].Test.CaseName := 'Fall 1.5';
+  mSource.Cases[1].Test.Fixture := 'TRechner';
+  mSource.Cases[1].Test.Method := 'Leer';
+  Assert.IsTrue(TTestRunFiles.Parse(TTestRunFiles.ToJson(mSource), mRun));
+  Assert.AreEqual('TRechner', mRun.Cases[0].Test.Fixture);
+  Assert.AreEqual('Summe', mRun.Cases[0].Test.Method);
+  Assert.AreEqual('Fall 1.5', mRun.Cases[0].Test.CaseName);
+  Assert.AreEqual('Leer', mRun.Cases[1].Test.Method);
+  Assert.AreEqual('', mRun.Cases[1].Test.CaseName);
+end;
+
+procedure TTestRunFileTests.OlderFilesGetTheTestFromTheName;
+var
+  mRun: TTestRunFile;
+begin
+  Assert.IsTrue(TTestRunFiles.Parse('{"format": 1, "project": "C:\\P\\A.dproj", "tests": [' +
+    '{"name": "Demo.Tests.TRechner.Summe.Gross", "unit": "Demo.Tests"}, ' +
+    '{"name": "Demo.Tests.TRechner.Mal(1.5, 2)", "unit": "demo.tests"}, {"name": "Addiert"}, ' +
+    '{"name": "Fremd.TFoo.A", "unit": "Demo.Tests"}]}', mRun));
+  Assert.AreEqual('Demo.Tests', mRun.Cases[0].Test.UnitName);
+  Assert.AreEqual('TRechner', mRun.Cases[0].Test.Fixture);
+  Assert.AreEqual('Summe', mRun.Cases[0].Test.Method);
+  Assert.AreEqual('Gross', mRun.Cases[0].Test.CaseName);
+  Assert.AreEqual('TRechner', mRun.Cases[1].Test.Fixture, 'Schreibweise der Unit');
+  Assert.AreEqual('Mal', mRun.Cases[1].Test.Method);
+  Assert.AreEqual('(1.5, 2)', mRun.Cases[1].Test.CaseName);
+  Assert.AreEqual('', mRun.Cases[2].Test.Fixture, 'ohne Unit nicht zuzuordnen');
+  Assert.AreEqual('', mRun.Cases[3].Test.Fixture, 'der Name beginnt nicht mit der Unit');
 end;
 
 procedure TTestRunFileTests.BuiltAtMayBeMissing;

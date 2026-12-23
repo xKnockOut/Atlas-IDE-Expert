@@ -112,6 +112,7 @@ contains
   Atlas.IDE.Tests.Testing.ExplorerCauses in 'Source\Testing\Atlas.IDE.Tests.Testing.ExplorerCauses.pas',
   Atlas.IDE.Tests.Testing.Hang in 'Source\Testing\Atlas.IDE.Tests.Testing.Hang.pas',
   Atlas.IDE.Tests.Testing.HangActions in 'Source\Testing\Atlas.IDE.Tests.Testing.HangActions.pas',
+  Atlas.IDE.Tests.Testing.CaseMatch in 'Source\Testing\Atlas.IDE.Tests.Testing.CaseMatch.pas',
   Atlas.IDE.Tests.Testing.ResultBook in 'Source\Testing\Atlas.IDE.Tests.Testing.ResultBook.pas',
   Atlas.IDE.Tests.Testing.TestCatalog in 'Source\Testing\Atlas.IDE.Tests.Testing.TestCatalog.pas',
   Atlas.IDE.Tests.Testing.Adapters.Catalog in 'Source\Testing\Atlas.IDE.Tests.Testing.Adapters.Catalog.pas',

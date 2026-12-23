@@ -35,8 +35,8 @@ type
     class function TryParseLine(const ALine: string; out AEvent: TStabilityEvent): Boolean; static;
     /// <summary>Alle gültigen Zeilen von AText; beschädigte zählen in Skipped.</summary>
     class function Parse(const AText: string): TStabilityRead; static;
-    /// <summary>Die gültigen Zeilen von AText, die jünger als ADays Tage vor ANowUtc sind, je mit LF; für das
-    /// Aufräumen und das Diagnosepaket (letzte 30 Tage).</summary>
+    /// <summary>Die gültigen Zeilen von AText, die jünger als ADays Tage vor ANowUtc sind, unverändert und je mit LF;
+    /// für das Aufräumen und das Diagnosepaket (letzte 30 Tage).</summary>
     class function Recent(const AText: string; ANowUtc: TDateTime; ADays: Integer): string; static;
     /// <summary>Codes eines internen Compilerfehlers aus AMessage (z. B. „F2084 URW1147“); '' ohne Code.</summary>
     /// <remarks>Ein Code zählt nur am Textanfang und hinter „:“ oder „]“. Unit- und Projektnamen, die wie ein Code
@@ -51,6 +51,11 @@ type
     /// <remarks>Eine Zeile mit ungültigem UTF-8 (abgerissenes Zeichen) steht als beschädigte Zeile im Ergebnis; die
     /// übrigen bleiben lesbar.</remarks>
     class function ReadText(const AFileName: string; out AText, AError: string): Boolean; static;
+    /// <summary>Wie ReadText für den Hauptthread: liest neben anderen Lesern mit und wartet auf einen Schreiber
+    /// höchstens 0,1 s.</summary>
+    /// <remarks>Ein anderer Schreiber kann die letzte Zeile gerade erst halb geschrieben haben; Parse und Recent
+    /// überspringen sie.</remarks>
+    class function PeekText(const AFileName: string; out AText, AError: string): Boolean; static;
     /// <summary>Entfernt alle Ereignisse; wartet wie Append. False mit Grund in AError, wenn die Datei nicht zu
     /// schreiben war; noch keine Datei ist kein Fehler.</summary>
     class function Clear(const AFileName: string; out AError: string): Boolean; static;
@@ -92,6 +97,8 @@ const
   cDamagedLine = '?';
   cWaitMs = 2000;
   cStepMs = 20;
+  // Ein Schreibvorgang dauert wenige Millisekunden.
+  cPeekWaitMs = 100;
   cMaxCodes = 3;
   // Platz für so viele Ereignisse beim ersten Vergrößern der Liste.
   cFirstCapacity = 64;
@@ -301,6 +308,34 @@ begin
   end;
 end;
 
+/// <summary>Liest AFileName einmal ohne Sperre; False mit Grund in AError, wenn ein anderer sie allein hält oder das
+/// Lesen scheitert.</summary>
+function TryPeek(const AFileName: string; out AText, AError: string): Boolean;
+var
+  mStream: TFileStream;
+begin
+  AText := '';
+  AError := '';
+  try
+    mStream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+    try
+      AText := StreamText(mStream);
+    finally
+      mStream.Free;
+    end;
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      AError := E.Message;
+    end;
+  end;
+  Result := AError = '';
+end;
+
 { TStabilityBook }
 
 class function TStabilityBook.DefaultFile: string;
@@ -386,15 +421,17 @@ end;
 class function TStabilityBook.Recent(const AText: string; ANowUtc: TDateTime; ADays: Integer): string;
 var
   mBuilder: TStringBuilder;
+  mLine: string;
   mEvent: TStabilityEvent;
 begin
   mBuilder := TStringBuilder.Create;
   try
-    for mEvent in Parse(AText).Events do
+    for mLine in AText.Split([cLineFeed]) do
     begin
-      if mEvent.TimeUtc >= ANowUtc - ADays then
+      // Die Zeile selbst, nicht LineOf(mEvent): CompilerCode nähme „F2084 URW1147“ beim zweiten Mal den zweiten Code.
+      if TryParseLine(Trim(mLine), mEvent) and (mEvent.TimeUtc >= ANowUtc - ADays) then
       begin
-        mBuilder.Append(LineOf(mEvent)).Append(cLineFeed);
+        mBuilder.Append(Trim(mLine)).Append(cLineFeed);
       end;
     end;
     Result := mBuilder.ToString;
@@ -459,6 +496,26 @@ begin
     end);
   AText := mText;
   Result := AError = '';
+end;
+
+class function TStabilityBook.PeekText(const AFileName: string; out AText, AError: string): Boolean;
+var
+  mWaited: Integer;
+begin
+  AText := '';
+  AError := '';
+  if not FileExists(AFileName) then
+  begin
+    Exit(True);
+  end;
+  mWaited := 0;
+  Result := TryPeek(AFileName, AText, AError);
+  while not Result and (mWaited < cPeekWaitMs) do
+  begin
+    Sleep(cStepMs);
+    Inc(mWaited, cStepMs);
+    Result := TryPeek(AFileName, AText, AError);
+  end;
 end;
 
 class function TStabilityBook.Clear(const AFileName: string; out AError: string): Boolean;

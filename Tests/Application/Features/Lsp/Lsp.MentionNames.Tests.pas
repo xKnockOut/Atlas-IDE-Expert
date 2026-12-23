@@ -37,6 +37,12 @@ type
     /// <summary>Units und Klassen einer Bibliothek fehlen.</summary>
     [Test]
     procedure LibrariesAreSilent;
+    /// <summary>Verschachtelte Typen und ihre Methoden mit vollem Namen und ihrer Art.</summary>
+    [Test]
+    procedure NestedTypesNameTheirKind;
+    /// <summary>Steht eine Unit in zwei Projekten, nennen Unit und Klasse dieselbe Datei.</summary>
+    [Test]
+    procedure UnitAndSymbolNameTheSameFile;
     /// <summary>Ein Symbol in zwei Units fehlt.</summary>
     [Test]
     procedure AmbiguousSymbolIsLeftOut;
@@ -55,6 +61,13 @@ uses
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
   Lsp.MentionNames;
+
+/// <summary>Eintrag der Antwort zum Symbol AName der Unit AUnitName mit der Art AKind.</summary>
+function Symbol(const AName, AUnitName, AKind: string): string;
+begin
+  Result := Format('{"name":"%s","unit":"%s","file":"C:\\P\\%s.pas","kind":"%s"}', [AName, AUnitName, AUnitName,
+    AKind]);
+end;
 
 { TLspMentionNamesTests }
 
@@ -76,8 +89,11 @@ begin
     mUnit.Symbols[mIndex].Kind := TIndexSymbolKind.ClassType;
     if Length(mParts) > 1 then
     begin
-      mUnit.Symbols[mIndex].Container := mParts[0];
-      mUnit.Symbols[mIndex].Kind := TIndexSymbolKind.Method;
+      mUnit.Symbols[mIndex].Container := string.Join('.', mParts, 0, High(mParts));
+      if not mParts[High(mParts)].StartsWith('T') then
+      begin
+        mUnit.Symbols[mIndex].Kind := TIndexSymbolKind.Method;
+      end;
     end
     else if not ASymbols[mIndex].StartsWith('T') then
     begin
@@ -92,6 +108,7 @@ begin
   FIndex := TSymbolIndex.Create;
   AddUnit('Shop.Kasse', False, ['TKasse', 'TKasse.Buchen', 'TKasse.Buchen', 'Runden', 'TDoppelt.Lauf']);
   AddUnit('Shop.Lager', False, ['TLager', 'TDoppelt.Lauf']);
+  AddUnit('Shop.Bon', False, ['TBon', 'TBon.TZeile', 'TBon.TZeile.Drucken']);
   AddUnit('System.Classes', True, ['TStringList', 'TStringList.Add']);
 end;
 
@@ -127,8 +144,42 @@ end;
 
 procedure TLspMentionNamesTests.TypesAndMethodsNameTheirUnit;
 begin
-  Assert.AreEqual('{"complete":true,"units":[],"symbols":[{"name":"TLager","unit":"Shop.Lager"},' +
-    '{"name":"TKasse.Buchen","unit":"Shop.Kasse"}]}', Ask('["tlager","TKasse.buchen","TKasse.Fehlt","TLager.Buchen"]'));
+  Assert.AreEqual('{"complete":true,"units":[],"symbols":[' + Symbol('TLager', 'Shop.Lager', 'type') + ',' +
+    Symbol('TKasse.Buchen', 'Shop.Kasse', 'method') + ']}',
+    Ask('["tlager","TKasse.buchen","TKasse.Fehlt","TLager.Buchen"]'));
+end;
+
+procedure TLspMentionNamesTests.NestedTypesNameTheirKind;
+begin
+  Assert.AreEqual('{"complete":true,"units":[],"symbols":[' + Symbol('TBon.TZeile.Drucken', 'Shop.Bon', 'method') +
+    ',' + Symbol('TBon.TZeile', 'Shop.Bon', 'type') + ']}',
+    Ask('["TBon.TZeile.Drucken","TBon.TZeile","TZeile.Drucken","TZeile"]'));
+end;
+
+procedure TLspMentionNamesTests.UnitAndSymbolNameTheSameFile;
+var
+  mFirst, mSecond: ISymbolIndex;
+  mUnit: TUnitIndex;
+  mArguments: TJSONArray;
+  mAnswer: TJSONObject;
+begin
+  mFirst := FIndex;
+  mSecond := TSymbolIndex.Create;
+  Assert.IsTrue(mFirst.FindUnit('Shop.Lager', mUnit));
+  mUnit.FileName := 'C:\Kopie\Shop.Lager.pas';
+  mSecond.AddUnit(mUnit);
+  mArguments := TJSONObject.ParseJSONValue('[{"names":["Shop.Lager","TLager"]}]') as TJSONArray;
+  try
+    mAnswer := TLspMentionNames.Run(mArguments, [mFirst, mSecond], True);
+    try
+      Assert.AreEqual('{"complete":true,"units":[{"name":"Shop.Lager","file":"C:\\P\\Shop.Lager.pas"}],"symbols":[' +
+        Symbol('TLager', 'Shop.Lager', 'type') + ']}', mAnswer.ToJSON);
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mArguments.Free;
+  end;
 end;
 
 procedure TLspMentionNamesTests.BareRoutinesDoNotCount;
@@ -149,7 +200,7 @@ end;
 
 procedure TLspMentionNamesTests.OverloadsCountOnce;
 begin
-  Assert.AreEqual('{"complete":true,"units":[],"symbols":[{"name":"TKasse.Buchen","unit":"Shop.Kasse"}]}',
+  Assert.AreEqual('{"complete":true,"units":[],"symbols":[' + Symbol('TKasse.Buchen', 'Shop.Kasse', 'method') + ']}',
     Ask('["TKasse.Buchen"]'));
 end;
 

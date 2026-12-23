@@ -149,7 +149,7 @@ Back to the [README](../../../README.md)
   - afterwards `// TODO ATL-130: …` in the code and the key on the clipboard
   - as a bug issue from a crash or leak report and from the exception bar (#2643):
     - title from exception class, topmost own routine and message, without addresses, numbers and paths
-    - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server; the full stack folded
+    - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server and the tracker belongs to the repository of the working copy; the full stack folded
     - Atlas and Delphi version, platform, branch and commit; the state of the program (`build.sourceInfo`) wins over the working copy
     - sections for steps, expected and actual; paths, user and computer names are left out
     - bug type or GitHub template preselected; the parts go into the fields of the template (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
@@ -607,7 +607,7 @@ Till: receipts can be printed again (#412)
 
 ### Compare by classes and methods (#2055, `vcs.structuredDiff`)
 
-"Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
+"Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare by method* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
 
 - Version: the last commit (Git HEAD, SVN BASE) against the working copy, or the branch point. For the branch point the tree lists all changed units of the branch; Atlas compares their texts one after another.
 - The tree on the left: unit, class, entry with its state (changed, new, removed, moved with direction, renamed?; after a change of section with the old and the new one, for example private → public). "renamed?" means: another name, almost the same body. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".

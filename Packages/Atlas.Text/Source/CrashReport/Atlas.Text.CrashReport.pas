@@ -66,6 +66,9 @@ type
     Address: UInt64;
     /// <summary>Modul der Absturzadresse; '' ohne.</summary>
     Module: string;
+    /// <summary>Ladeadresse von Module aus der Meldung: Absturzadresse minus „(offset …)“ (ab Delphi 12); 0 ohne.
+    /// </summary>
+    LoadedBase: UInt64;
     Threads: TArray<TCrashThread>;
     Modules: TArray<TCrashModule>;
     /// <summary>Wurde kein Bericht erkannt (Kind None)?</summary>
@@ -90,6 +93,9 @@ type
     class function SiteOf(const AFrames: TArray<TCrashFrame>): Integer; static;
     /// <summary>Hexadezimalzahl ohne Präfix oder mit „$“/„0x“; False bei anderem Text.</summary>
     class function TryParseHex(const AText: string; out AValue: UInt64): Boolean; static;
+    /// <summary>Offset im Modul aus einer Zugriffsverletzung ab Delphi 12 („… in module 'X' (offset 1A2B)“); False
+    /// ohne.</summary>
+    class function TryMessageOffset(const AMessage: string; out AOffset: UInt64): Boolean; static;
   end;
 
 implementation
@@ -333,14 +339,19 @@ begin
   Result := '';
 end;
 
-/// <summary>Absturzadresse und Modul aus der Meldung übernehmen, wenn noch keine bekannt sind.</summary>
+/// <summary>Absturzadresse, Modul und dessen Ladeadresse aus der Meldung übernehmen, wenn noch keine bekannt sind.
+/// </summary>
 procedure TakeMessage(var AReport: TCrashReport; const AMessage: string);
 var
-  mAddress: UInt64;
+  mAddress, mOffset: UInt64;
 begin
   if (AReport.Address = 0) and TryMessageAddress(AMessage, mAddress) then
   begin
     AReport.Address := mAddress;
+    if TCrashReports.TryMessageOffset(AMessage, mOffset) and (mOffset < mAddress) then
+    begin
+      AReport.LoadedBase := mAddress - mOffset;
+    end;
     if AReport.Module = '' then
     begin
       AReport.Module := QuotedModule(AMessage);
@@ -893,6 +904,26 @@ begin
     end;
     AValue := (AValue shl cBitsPerHexDigit) or UInt64(Pos(UpCase(mChar), '0123456789ABCDEF') - 1);
   end;
+end;
+
+class function TCrashReports.TryMessageOffset(const AMessage: string; out AOffset: UInt64): Boolean;
+const
+  cOffsetWord = '(offset';
+var
+  mWords: TArray<string>;
+  mIndex: Integer;
+begin
+  mWords := WordsOf(AMessage.Replace(#13#10, ' ').Replace(#13, ' ').Replace(#10, ' '));
+  for mIndex := 0 to High(mWords) - 1 do
+  begin
+    if SameText(mWords[mIndex], cOffsetWord) and
+      TryParseHex(mWords[mIndex + 1].TrimRight([')', '.', ',']), AOffset) then
+    begin
+      Exit(True);
+    end;
+  end;
+  AOffset := 0;
+  Result := False;
 end;
 
 /// <summary>Adresse und Modul ergänzen: aus der Meldung, sonst aus der ersten Stapelzeile.</summary>

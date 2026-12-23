@@ -1,0 +1,4 @@
+### Behoben
+- „Geänderter Code ohne Test“ findet die geänderten Zeilen auch, wenn das Projekt über ein `subst`-Laufwerk, eine Verknüpfung oder ein verbundenes Netzlaufwerk geöffnet ist; vorher nannte der Server die Pfade so, wie Git sie auflöst, und keiner passte zu denen der IDE.
+- „Geänderter Code ohne Test“ findet mit der Basis `branch` auch den Hauptzweig `master` und den aus `vcs.projects`, und der Stand von `origin` geht dem lokalen vor. Vorher galt immer das lokale `main`: Ohne einen solchen Zweig kam nur ein Fehler, mit einem veralteten galten fremde Commits als geändert.
+- „Geänderter Code ohne Test“ vergleicht bei einer Unit aus einem Submodul oder einem eigenen Repository unter dem Projektordner deren Arbeitskopie; vorher war es die des Projekts, und die Änderungen der Unit fehlten.

@@ -25,6 +25,9 @@ type
     procedure RejectsBadAnswer;
     [Test]
     procedure FrameLocation;
+    /// <summary>Kommt die Antwort auf den älteren Bericht zuletzt, bleibt der zuletzt eingefügte stehen.</summary>
+    [Test]
+    procedure OnlyTheNewestRequestIsAnswered;
   end;
 
 implementation
@@ -32,6 +35,7 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
+  System.Classes,
   System.JSON,
   Atlas.IDE.Debugger.Debug.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
@@ -49,6 +53,16 @@ const
     '"diagnostics":1,"groups":[{"name":"TStringList","kind":"instance","count":2,"size":40,"site":0,' +
     '"frames":[{"address":"$004C2C10","module":"","unit":"Kunden.Liste","routine":"TKundenListe.Lade",' +
     '"line":42,"file":"C:\\P\\Kunden.Liste.pas"}]}]}';
+
+/// <summary>Empfänger, der jede Antwort in ALog einträgt.</summary>
+function Recorder(ALog: TStrings): TProc<string>;
+begin
+  Result :=
+    procedure(AAnswer: string)
+    begin
+      ALog.Add(AAnswer);
+    end;
+end;
 
 { TAtlasRuntimeReportTests }
 
@@ -153,6 +167,27 @@ begin
   mFrame.Address := '$00401112';
   mFrame.Module := 'Kunden.exe';
   Assert.AreEqual('$00401112 Kunden.exe', mFrame.Location);
+end;
+
+procedure TAtlasRuntimeReportTests.OnlyTheNewestRequestIsAnswered;
+var
+  mLog: TStringList;
+  mFirst, mSecond: TProc<string>;
+begin
+  mLog := TStringList.Create;
+  try
+    mFirst := TAtlasRuntimeReports.NewestOnly(Recorder(mLog));
+    mFirst('A');
+    Assert.AreEqual('A', mLog.CommaText, 'ohne neuere Anfrage');
+    mLog.Clear;
+    mFirst := TAtlasRuntimeReports.NewestOnly(Recorder(mLog));
+    mSecond := TAtlasRuntimeReports.NewestOnly(Recorder(mLog));
+    mSecond('B');
+    mFirst('A');
+    Assert.AreEqual('B', mLog.CommaText, 'die spätere Antwort auf den älteren Bericht zählt nicht');
+  finally
+    mLog.Free;
+  end;
 end;
 
 initialization

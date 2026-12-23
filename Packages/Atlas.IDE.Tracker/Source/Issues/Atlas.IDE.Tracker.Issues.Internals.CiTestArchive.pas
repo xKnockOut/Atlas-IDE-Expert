@@ -5,7 +5,8 @@
 /// XML-Dateien des Archivs, die ein Bericht sind (JUnit oder NUnit, TTestResults), aus dem Speicher und nie auf die
 /// Platte. Das Archiv kommt vom Server: Anzahl und entpackte Größe der Dateien sind begrenzt, und zwar über alle
 /// Archive eines Laufs zusammen. Entpackt wird nie mehr, als das Verzeichnis des Archivs nennt (ZIP-Bombe). Ein
-/// defektes oder zu großes Archiv lässt die Tests unbekannt.</remarks>
+/// defektes oder zu großes Archiv lässt die Tests unbekannt. Der NUnit-Bericht von DUnitX nennt nur die Methode;
+/// der Name eines Fehlschlags bekommt die Fixture davor.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.CiTestArchive;
 
 interface
@@ -35,6 +36,7 @@ implementation
 
 uses
   System.Classes,
+  System.StrUtils,
   System.ZLib,
   System.Zip,
   Atlas.Text.TestResults,
@@ -65,6 +67,18 @@ begin
   end;
 end;
 
+/// <summary>Name des Tests ACase, mindestens „Fixture.Methode“. Der NUnit-Bericht von DUnitX nennt nur „Methode“ und
+/// die Fixture in der Suite: Gleichnamige Methoden zweier Fixtures wären sonst derselbe Test. Die Unit nennt er nicht
+/// zuverlässig, er lässt Ebenen des Namensraums aus.</summary>
+function TestNameOf(const ACase: TTestCaseResult): string;
+begin
+  Result := ACase.FullName;
+  if (ACase.UnitName = '') and (ACase.Fixture <> '') and not StartsText(ACase.Fixture + '.', Result) then
+  begin
+    Result := ACase.Fixture + '.' + Result;
+  end;
+end;
+
 /// <summary>Ergebnis AResult zu ABuild zählen, Fehlschläge anhängen.</summary>
 procedure AddReport(const AResult: TTestRunResult; var ABuild: TAtlasCiBuild);
 var
@@ -75,7 +89,7 @@ begin
   Inc(ABuild.Skipped, AResult.Count(TTestOutcome.Skipped));
   for mCase in AResult.Failures do
   begin
-    TAtlasCiReports.AddFailure(ABuild, mCase.FullName, mCase.Message);
+    TAtlasCiReports.AddFailure(ABuild, TestNameOf(mCase), mCase.Message);
   end;
 end;
 
@@ -152,10 +166,12 @@ begin
         mZip.Open(mStream, zmRead);
         Result := ReadReports(mZip, ABudget, ASum);
       except
-        // Kein bzw. ein beschädigtes Archiv: Die Tests bleiben unbekannt, der Build gilt trotzdem.
+        // Kein bzw. ein beschädigtes Archiv oder ein nicht lesbarer Bericht (EEncodingError bei ungültigem UTF-8
+        // hinter einer BOM): Die Tests bleiben unbekannt, der Build gilt trotzdem.
         on E: Exception do
         begin
-          if not ((E is EZipException) or (E is EZLibError) or (E is EStreamError)) then
+          if not ((E is EZipException) or (E is EZLibError) or (E is EStreamError) or
+            (E is EEncodingError)) then
           begin
             raise;
           end;

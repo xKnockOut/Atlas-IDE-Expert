@@ -7,13 +7,18 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Core.Tracker.TestSupport;
 
 type
-  /// <summary>Transport, dem beim Senden das Netz fehlt.</summary>
+  /// <summary>Transport, der beim Senden ohne Antwort bleibt; der Fehler ist wählbar, sonst fehlt das Netz.</summary>
   TOfflinePostTransport = class(TFakeTransport, IAtlasCiSend)
+  private
+    FError: TAtlasCiFetchError;
   public
+    /// <summary>Transport mit dem Fehler AError beim Senden.</summary>
+    constructor CreateWith(AError: TAtlasCiFetchError);
     /// <inheritdoc/>
     function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse): Boolean;
   end;
@@ -44,12 +49,19 @@ type
     /// <summary>Kein Pull Request: keine zweite Anfrage.</summary>
     [Test]
     procedure WithoutPullNoLinkedQuery;
-    /// <summary>Darf der Token die zweite Anfrage nicht, bleibt der Pull Request ohne verknüpfte Issues.</summary>
+    /// <summary>Scheitert die zweite Anfrage beim Server oder am Token, bleibt der Pull Request; seine verknüpften
+    /// Issues gelten als unbekannt.</summary>
     [Test]
     [TestCase('Status', '403,{}')]
     [TestCase('Kein GraphQL', '404,Not Found')]
     [TestCase('Kein JSON', '200,<html>')]
+    [TestCase('Serverfehler', '502,Bad Gateway')]
+    [TestCase('Kontingent', '200,{"errors":[{"type":"RATE_LIMITED"}]}')]
     procedure RefusedLinkedQueryKeepsPull(AStatus: Integer; const AText: string);
+    /// <summary>Zeitgrenze der zweiten Anfrage: Der Pull Request bleibt, seine verknüpften Issues sind unbekannt.
+    /// </summary>
+    [Test]
+    procedure LinkedQueryTimeoutKeepsPull;
     /// <summary>Bricht das Netz vor der zweiten Anfrage ab, gilt die ganze Abfrage als gescheitert.</summary>
     [Test]
     procedure LostNetworkFailsAll;
@@ -71,7 +83,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
@@ -100,10 +111,16 @@ end;
 
 { TOfflinePostTransport }
 
+constructor TOfflinePostTransport.CreateWith(AError: TAtlasCiFetchError);
+begin
+  inherited Create;
+  FError := AError;
+end;
+
 function TOfflinePostTransport.Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer;
   out AResponse: TAtlasCiResponse): Boolean;
 begin
-  AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.Network);
+  AResponse := TAtlasCiResponse.Failed(FError);
   Result := False;
 end;
 
@@ -186,6 +203,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mPulls)));
   Assert.AreEqual('beispiel/atlas#412 beispiel/issues#7', string.Join(' ', mPulls[0].Linked));
   Assert.AreEqual(0, Integer(Length(mPulls[1].Linked)));
+  Assert.IsFalse(mPulls[0].LinkedUnknown or mPulls[1].LinkedUnknown, 'beantwortet');
   Assert.AreEqual(1, Integer(Length(mFake.Posts)), 'eine Anfrage für alle');
   Assert.Contains(mFake.Bodies[0], 'p0:pullRequest(number:418)');
   Assert.Contains(mFake.Bodies[0], 'p1:pullRequest(number:420)');
@@ -220,6 +238,22 @@ begin
   Assert.IsTrue(Fetch(mTransport, cSha, mPulls, mError));
   Assert.AreEqual(2, Integer(Length(mPulls)));
   Assert.AreEqual(0, Integer(Length(mPulls[0].Linked)));
+  Assert.IsTrue(mPulls[0].LinkedUnknown and mPulls[1].LinkedUnknown, 'nicht „keine verknüpft“');
+end;
+
+procedure TAtlasGitHubCommitPullsTests.LinkedQueryTimeoutKeepsPull;
+var
+  mFake: TOfflinePostTransport;
+  mTransport: IAtlasCiTransport;
+  mPulls: TArray<TAtlasCommitPull>;
+  mError: TAtlasCiFetchError;
+begin
+  mFake := TOfflinePostTransport.CreateWith(TAtlasCiFetchError.Timeout);
+  mTransport := mFake;
+  mFake.Answer(cUrl, 200, cTwoPulls);
+  Assert.IsTrue(Fetch(mTransport, cSha, mPulls, mError));
+  Assert.AreEqual(2, Integer(Length(mPulls)));
+  Assert.IsTrue(mPulls[0].LinkedUnknown and mPulls[1].LinkedUnknown);
 end;
 
 procedure TAtlasGitHubCommitPullsTests.LostNetworkFailsAll;
@@ -229,7 +263,7 @@ var
   mPulls: TArray<TAtlasCommitPull>;
   mError: TAtlasCiFetchError;
 begin
-  mFake := TOfflinePostTransport.Create;
+  mFake := TOfflinePostTransport.CreateWith(TAtlasCiFetchError.Network);
   mTransport := mFake;
   mFake.Answer(cUrl, 200, cTwoPulls);
   Assert.IsFalse(Fetch(mTransport, cSha, mPulls, mError));

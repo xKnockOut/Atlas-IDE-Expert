@@ -54,6 +54,12 @@ type
     procedure FirstRowShowsTheHeader;
     [Test]
     procedure RowsInsideTheClipOnly;
+    [Test]
+    procedure WheelNotchMovesByItsLines;
+    [Test]
+    procedure WheelCollectsSmallSteps;
+    [Test]
+    procedure WheelByPagesOrNotAtAll;
   end;
 
 implementation
@@ -268,6 +274,41 @@ begin
   mRows := TAtlasGridLayout.RowsIn(0, 5000, cRowHeight, 3);
   Assert.AreEqual(0, mRows.X);
   Assert.AreEqual(2, mRows.Y, 'nie mehr als vorhanden');
+end;
+
+procedure TAtlasGridLayoutTests.WheelNotchMovesByItsLines;
+var
+  mRest: Integer;
+begin
+  mRest := 0;
+  Assert.AreEqual(3 * cRowHeight, TAtlasGridLayout.WheelPixels(mRest, -120, 3, cRowHeight, 100), 'nach unten');
+  Assert.AreEqual(-6 * cRowHeight, TAtlasGridLayout.WheelPixels(mRest, 240, 3, cRowHeight, 100), 'nach oben');
+  Assert.AreEqual(0, mRest);
+end;
+
+procedure TAtlasGridLayoutTests.WheelCollectsSmallSteps;
+var
+  mIndex, mRest, mSum: Integer;
+begin
+  mRest := 0;
+  mSum := 0;
+  for mIndex := 1 to 120 do
+  begin
+    Inc(mSum, TAtlasGridLayout.WheelPixels(mRest, -1, 3, cRowHeight, 100));
+  end;
+  Assert.AreEqual(3 * cRowHeight, mSum, 'viele kleine Schritte wie eine Raste');
+  TAtlasGridLayout.WheelPixels(mRest, -1, 3, cRowHeight, 100);
+  Assert.AreEqual(-3 * cRowHeight, TAtlasGridLayout.WheelPixels(mRest, 120, 3, cRowHeight, 100),
+    'andere Richtung: ohne den alten Rest');
+end;
+
+procedure TAtlasGridLayoutTests.WheelByPagesOrNotAtAll;
+var
+  mRest: Integer;
+begin
+  mRest := 0;
+  Assert.AreEqual(100, TAtlasGridLayout.WheelPixels(mRest, -120, -1, cRowHeight, 100), 'WHEEL_PAGESCROLL: eine Seite');
+  Assert.AreEqual(0, TAtlasGridLayout.WheelPixels(mRest, -120, 0, cRowHeight, 100), 'in Windows abgeschaltet');
 end;
 
 initialization

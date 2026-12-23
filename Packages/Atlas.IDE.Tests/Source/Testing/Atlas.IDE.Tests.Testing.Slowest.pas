@@ -111,7 +111,8 @@ begin
     FPhases := Default(TAtlasTestPhaseRun);
   end;
   FProject := ATarget.Project;
-  FCases := TAtlasTestRun.Merged(FCases, ARun.Cases);
+  // Fälle, die es nicht mehr gibt, hat das Ergebnisbuch schon verworfen.
+  FCases := TAtlasTestRun.MergedKnown(FCases, ARun.Cases, FTests.Report.Cases);
   FPhases := TAtlasTestPhases.Merged(FPhases, TAtlasTestPhases.Parse(ARun.LogFile));
   if Assigned(FNext) then
   begin

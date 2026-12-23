@@ -9,6 +9,8 @@
 /// (TAtlasGridLayout). Die Zeichenfläche ist so hoch wie alle Zeilen und liegt
 /// in einem Rollbereich; so braucht nichts davon ein Fenster, bevor es gezeigt
 /// wird. Gezeichnet werden nur die Zeilen im neu zu zeichnenden Ausschnitt.
+/// Das Mausrad rollt sie (TAtlasBoxWheel); die VCL gibt es nur dem
+/// Steuerelement mit dem Fokus, deshalb nimmt ihn die Tabelle mit einem Klick.
 /// Mit der Tastatur bedienbar ist die Ableitung TAtlasKeyGrid.</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
@@ -61,6 +63,18 @@ type
     FixedLeast: Integer;
   end;
 
+  /// <summary>Mausrad einer Rollfläche; die VCL rollt eine TScrollBox nicht selbst.</summary>
+  TAtlasBoxWheel = record
+  private
+    FRest: Integer;
+  public
+    /// <summary>Rollt ABox senkrecht um ADelta (DoMouseWheel) mit Zeilen der Höhe ALineHeight. False am Ende und ohne
+    /// Fenster: Dann ist die Fläche darum an der Reihe.</summary>
+    function Scroll(ABox: TScrollBox; ADelta, ALineHeight: Integer): Boolean;
+    /// <summary>Rollt ABox an den Anfang; ohne Fenster steht sie dort schon.</summary>
+    class procedure ToTop(ABox: TScrollBox); static;
+  end;
+
   TAtlasDiagnosticGrid = class(TScrollBox)
   private
     FBox: TPaintBox;
@@ -77,12 +91,12 @@ type
     FOnHeader: TAtlasGridHeaderEvent;
     /// <summary>Der letzte Klick traf die Kopfzeile: Ein Doppelklick dort öffnet keine Zeile.</summary>
     FHeaderDown: Boolean;
-    /// <summary>AValue in Pixeln für die aktuelle Bildschirmauflösung.</summary>
-    function Scale(AValue: Integer): Integer;
-    /// <summary>Linke und rechte Kanten der Spalten bei der Breite AWidth.</summary>
-    function Spans(AWidth: Integer): TArray<TPoint>;
+    FWheel: TAtlasBoxWheel;
     /// <summary>Zeichnet Kopfzeile und Zeilen.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Mausklick: nimmt den Fokus, wählt die Zeile unter der Maus bzw. meldet die Spalte der Kopfzeile
+    /// (OnHeader).</summary>
+    procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     /// <summary>Doppelklick: öffnet die gewählte Zeile über OnOpen.</summary>
     procedure BoxDblClick(Sender: TObject);
     /// <summary>Zeichnet die Zelle AText in ARect in der Farbe zu AMark, rechtsbündig bei ARight, gedämpft bei
@@ -93,9 +107,8 @@ type
     /// <summary>Setzt die Größe der Fläche nach neuen Zeilen oder Spalten: so hoch wie Kopfzeile und Zeilen, ohne
     /// Zeilen eine Zeile für den leeren Text; die Breite folgt der Tabelle.</summary>
     procedure ArrangeBox; virtual;
-    /// <summary>Mausklick: wählt die Zeile unter der Maus bzw. meldet die Spalte der Kopfzeile (OnHeader).
-    /// </summary>
-    procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); virtual;
+    /// <summary>Rollt die Zeilen; am Ende bekommt die Fläche darum das Rad.</summary>
+    function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
     /// <summary>Zeichnet die Zeile ARow ab ATop, hervorgehoben bei ASelected.</summary>
     procedure PaintRow(ACanvas: TCanvas; const ARow: TAtlasGridRow; ATop: Integer; ASelected: Boolean); virtual;
   public
@@ -146,6 +159,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.PaintSurface,
   Atlas.Plugin.Diagnostics.GridLayout,
   Atlas.Plugin.Style.Color,
@@ -180,6 +194,21 @@ begin
   end;
 end;
 
+/// <summary>AValue in 96 dpi als Gerätepixel von AControl.</summary>
+function ToDevice(AControl: TControl; AValue: Integer): Integer;
+begin
+  Result := MulDiv(AValue, AControl.CurrentPPI, 96);
+end;
+
+/// <summary>Linke und rechte Kanten der Spalten AColumns mit der Verteilung AFill bei APpi und der Breite AWidth.
+/// </summary>
+function SpansOf(const AColumns: TArray<TAtlasGridColumn>; const AFill: TAtlasGridFill;
+  APpi, AWidth: Integer): TArray<TPoint>;
+begin
+  Result := TAtlasGridLayout.Spans(ScaledWidths(AColumns, APpi), AWidth, AFill.Column, MulDiv(AFill.Least, APpi, 96),
+    MulDiv(AFill.FixedLeast, APpi, 96));
+end;
+
 { TAtlasGridColumn }
 
 class function TAtlasGridColumn.Make(const ACaption: string; AWidth: Integer; ARight: Boolean): TAtlasGridColumn;
@@ -197,6 +226,30 @@ begin
   if (AColumn >= 0) and (AColumn < Length(Marks)) then
   begin
     Result := Marks[AColumn];
+  end;
+end;
+
+{ TAtlasBoxWheel }
+
+function TAtlasBoxWheel.Scroll(ABox: TScrollBox; ADelta, ALineHeight: Integer): Boolean;
+var
+  mBefore: Integer;
+begin
+  Result := False;
+  if ABox.HandleAllocated then
+  begin
+    mBefore := ABox.VertScrollBar.Position;
+    ABox.VertScrollBar.Position := mBefore + TAtlasGridLayout.WheelPixels(FRest, ADelta, Mouse.WheelScrollLines,
+      ALineHeight, ABox.ClientHeight);
+    Result := ABox.VertScrollBar.Position <> mBefore;
+  end;
+end;
+
+class procedure TAtlasBoxWheel.ToTop(ABox: TScrollBox);
+begin
+  if ABox.HandleAllocated then
+  begin
+    ABox.VertScrollBar.Position := 0;
   end;
 end;
 
@@ -219,17 +272,6 @@ begin
   FBox.OnMouseDown := BoxMouseDown;
   FBox.OnDblClick := BoxDblClick;
   ArrangeBox;
-end;
-
-function TAtlasDiagnosticGrid.Scale(AValue: Integer): Integer;
-begin
-  Result := MulDiv(AValue, CurrentPPI, 96);
-end;
-
-function TAtlasDiagnosticGrid.Spans(AWidth: Integer): TArray<TPoint>;
-begin
-  Result := TAtlasGridLayout.Spans(ScaledWidths(FColumns, CurrentPPI), AWidth, FFill.Column, Scale(FFill.Least),
-    Scale(FFill.FixedLeast));
 end;
 
 procedure TAtlasDiagnosticGrid.ArrangeBox;
@@ -277,17 +319,26 @@ procedure TAtlasDiagnosticGrid.BoxMouseDown(Sender: TObject; Button: TMouseButto
 var
   mRow, mColumn: Integer;
 begin
+  if TAtlasControls.CanFocusNow(Self) then
+  begin
+    SetFocus;
+  end;
   FHeaderDown := Y < RowHeight;
   mRow := RowAt(Y);
   if mRow >= 0 then
   begin
     SelectRow(mRow);
   end;
-  mColumn := TAtlasGridLayout.ColumnAt(Spans(FBox.Width), X);
+  mColumn := TAtlasGridLayout.ColumnAt(SpansOf(FColumns, FFill, CurrentPPI, FBox.Width), X);
   if FHeaderDown and (Button = mbLeft) and (mColumn >= 0) and Assigned(FOnHeader) then
   begin
     FOnHeader(Self, mColumn);
   end;
+end;
+
+function TAtlasDiagnosticGrid.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean;
+begin
+  Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos) or FWheel.Scroll(Self, WheelDelta, RowHeight);
 end;
 
 procedure TAtlasDiagnosticGrid.BoxDblClick(Sender: TObject);
@@ -324,8 +375,9 @@ begin
     if (mColumn = High(FColumns)) and (ARow.Bar >= 0) then
     begin
       // Balken links in der Zelle, Zahl rechts daneben.
-      mBar := Rect(mCell.Left + Scale(cCellPadding), ATop + Scale(cBarInset), mCell.Left + Scale(cCellPadding) +
-        Round(Min(1, ARow.Bar) * Scale(cBarLength)), ATop + RowHeight - Scale(cBarInset));
+      mBar := Rect(mCell.Left + ToDevice(Self, cCellPadding), ATop + ToDevice(Self, cBarInset), 0,
+        ATop + RowHeight - ToDevice(Self, cBarInset));
+      mBar.Right := mBar.Left + Round(Min(1, ARow.Bar) * ToDevice(Self, cBarLength));
       ACanvas.Brush.Style := bsSolid;
       ACanvas.Brush.Color := ToColor(FColors.Accent);
       ACanvas.FillRect(mBar);
@@ -357,7 +409,7 @@ begin
   end;
   ACanvas.Brush.Style := bsClear;
   mRect := ARect;
-  InflateRect(mRect, -Scale(cCellPadding), 0);
+  InflateRect(mRect, -ToDevice(Self, cCellPadding), 0);
   mFlags := cTextFlags or DT_LEFT;
   if ARight then
   begin
@@ -416,7 +468,7 @@ end;
 
 function TAtlasDiagnosticGrid.RowHeight: Integer;
 begin
-  Result := Scale(cRowHeight);
+  Result := ToDevice(Self, cRowHeight);
 end;
 
 function TAtlasDiagnosticGrid.RowAt(AY: Integer): Integer;
@@ -430,13 +482,13 @@ end;
 
 function TAtlasDiagnosticGrid.ColumnSpan(AIndex, AWidth: Integer): TPoint;
 begin
-  Result := Spans(AWidth)[AIndex];
+  Result := SpansOf(FColumns, FFill, CurrentPPI, AWidth)[AIndex];
 end;
 
 function TAtlasDiagnosticGrid.LeastWidth: Integer;
 begin
-  Result := TAtlasGridLayout.LeastWidth(ScaledWidths(FColumns, CurrentPPI), FFill.Column, Scale(FFill.Least),
-    Scale(FFill.FixedLeast));
+  Result := TAtlasGridLayout.LeastWidth(ScaledWidths(FColumns, CurrentPPI), FFill.Column, ToDevice(Self, FFill.Least),
+    ToDevice(Self, FFill.FixedLeast));
 end;
 
 procedure TAtlasDiagnosticGrid.RevealRow(AIndex: Integer);

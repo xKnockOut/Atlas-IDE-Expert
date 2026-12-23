@@ -42,9 +42,9 @@ type
     /// </summary>
     class function Fetch(const AProvider: IAtlasTrackerProvider; const ACall: TAtlasTrackerCall; AComments: Boolean;
       ANowUtc: TDateTime): TAtlasMentionFetch; static;
-    /// <summary>Nennungen in AIssues nach der Antwort AAnswer des Servers; AFileAt liest alte Stände für Permalinks
-    /// (nil = nicht). AComplete: Der Server war fertig. nil bei unlesbarer Antwort.</summary>
-    class function Build(const AIssues: TArray<TAtlasIssueText>; const AAnswer: string;
+    /// <summary>Nennungen im Stand AIssues nach der Antwort AAnswer des Servers; AFileAt liest alte Stände für
+    /// Permalinks (nil = nicht). AComplete: Der Server war fertig. nil bei unlesbarer Antwort.</summary>
+    class function Build(const AIssues: TAtlasOpenIssues; const AAnswer: string;
       const AFileAt: TAtlasMentionFileAt; out AComplete: Boolean): IAtlasMentionBook; static;
   end;
 
@@ -106,7 +106,7 @@ begin
   Result := TAtlasMentionFetch.FromIssues(mIssues);
 end;
 
-class function TAtlasMentionLoad.Build(const AIssues: TArray<TAtlasIssueText>; const AAnswer: string;
+class function TAtlasMentionLoad.Build(const AIssues: TAtlasOpenIssues; const AAnswer: string;
   const AFileAt: TAtlasMentionFileAt; out AComplete: Boolean): IAtlasMentionBook;
 var
   mIndex: TAtlasMentionIndex;
@@ -117,9 +117,9 @@ begin
   try
     if TAtlasMentionNames.Read(AAnswer, mIndex, AComplete) then
     begin
-      mMentions := TAtlasIssueMentions.FindAll(mIndex, AIssues);
+      mMentions := TAtlasIssueMentions.FindAll(mIndex, AIssues.Issues);
       TAtlasMentionLines.Resolve(mIndex, AFileAt, mMentions);
-      Result := TAtlasMentionBook.Create(AIssues, mMentions, mIndex);
+      Result := TAtlasMentionBook.Create(AIssues.Issues, mMentions, mIndex, AIssues.Fetched);
     end;
   finally
     mIndex.Free;

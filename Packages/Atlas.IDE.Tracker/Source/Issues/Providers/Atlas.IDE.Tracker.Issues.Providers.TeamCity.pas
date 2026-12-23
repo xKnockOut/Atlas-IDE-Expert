@@ -202,7 +202,7 @@ begin
     else if TJsonRead.Items(mRoot, 'build') = nil then
     begin
       // Ohne Build lässt TeamCity die Liste ganz weg.
-      AError := TAtlasCiFetchError.NotFound;
+      AError := TAtlasCiFetchError.NoBuild;
     end
     else
     begin

@@ -5,7 +5,8 @@
 ///   Methode, und die ist rot, sobald ein Fall rot ist.
 /// - Die Stände kommen aus mehreren Läufen (abgelegte Läufe früherer Sitzungen, danach die Sitzung selbst). Ein
 ///   späterer Lauf ersetzt nur die Tests, die er enthält. Zu jedem Stand gehört der Beginn seines Laufs (#2053): Ein
-///   Ergebnis von gestern sagt nichts über Code von heute.</remarks>
+///   Ergebnis von gestern sagt nichts über Code von heute.
+/// - Ein hängender Test (#2397) gilt als rot, bis er ein Ergebnis hat: Der letzte Lauf scheiterte an ihm.</remarks>
 unit Atlas.IDE.Tests.Testing.TestCatalog;
 
 interface
@@ -14,7 +15,9 @@ uses
   System.Generics.Collections,
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
-  Atlas.IDE.Base.Foundation.Tests;
+  Atlas.IDE.Base.Foundation.Tests,
+  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.UnitScans;
 
 type
   /// <summary>Volle Namen der Testmethoden einer Testunit.</summary>
@@ -54,6 +57,11 @@ type
   private
     /// <summary>Stand je vollem Namen (Schlüssel klein).</summary>
     FStates: TDictionary<string, TAtlasNamedTestEntry>;
+    /// <summary>Stand des Codes je hängender Methode bzw. Fixture (voller Name klein).</summary>
+    FHangs: TDictionary<string, TDateTime>;
+    /// <summary>Stand des Tests AName in AEntry; False ohne. Ein Hänger der Methode oder ihrer Fixture geht vor.
+    /// </summary>
+    function Find(const AName: string; out AEntry: TAtlasNamedTestEntry): Boolean;
   public
     /// <summary>Ohne Läufe: Jeder Test ist nicht gelaufen.</summary>
     constructor Create;
@@ -61,6 +69,9 @@ type
     /// <summary>Ergebnisse ACases übernehmen; sie ersetzen den Stand der Methoden, die darin vorkommen. ABuilt nennt
     /// den Stand ihres Codes.</summary>
     procedure Take(const ACases: TArray<TTestCaseResult>; const ABuilt: TAtlasTestBuiltFunc);
+    /// <summary>AHangs sind jetzt die hängenden Tests ohne späteres Ergebnis (ersetzt die vorige Liste): Sie und alle
+    /// Tests einer hängenden Fixture sind rot.</summary>
+    procedure NoteHangs(const AHangs: TArray<TAtlasTestHung>);
     /// <summary>Stand der Tests ANames in ihrer Reihenfolge.</summary>
     function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
     /// <summary>Stammt der Stand aus einem Testprogramm mit dem Code von ASinceUtc oder später? Je Name aus ANames ein
@@ -68,11 +79,34 @@ type
     function BuiltSince(const ANames: TArray<string>; ASinceUtc: TDateTime): TArray<Boolean>;
   end;
 
+  /// <summary>Text der Datei AFileName; False, wenn sie sich gerade nicht lesen lässt.</summary>
+  TAtlasTestReadText = reference to function(const AFileName: string; out AText: string): Boolean;
+
+  /// <summary>Übernimmt abgelegte letzte Läufe (tests.lastRun) in die Stände, jede Datei nur bei Änderung.</summary>
+  TAtlasStoredTestRuns = class
+  private
+    FStates: TAtlasNamedTestStates;
+    /// <summary>Änderungszeit der schon übernommenen Dateien.</summary>
+    FRead: TDictionary<string, TDateTime>;
+    FReadText: TAtlasTestReadText;
+    FAgeOf: TAtlasTestAgeOf;
+  public
+    /// <summary>AStates gehört dem Aufrufer und lebt länger; AAgeOf nennt die Änderungszeit (0 ohne Datei).</summary>
+    constructor Create(AStates: TAtlasNamedTestStates; const AReadText: TAtlasTestReadText;
+      const AAgeOf: TAtlasTestAgeOf);
+    destructor Destroy; override;
+    /// <summary>Den Lauf aus AFileName übernehmen, wenn die Datei neu oder geändert ist. War sie gesperrt, versucht es
+    /// der nächste Aufruf wieder.</summary>
+    procedure Take(const AFileName: string);
+  end;
+
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Uris;
+  Atlas.Text.TestRunFile,
+  Atlas.Text.Uris,
+  Atlas.IDE.Tests.Testing.CaseMatch;
 
 /// <summary>Schlüssel eines vollen Namens: Die Schreibweise zählt nicht.</summary>
 function KeyOf(const AFullName: string): string;
@@ -83,12 +117,7 @@ end;
 /// <summary>Schlüssel der Testmethode von ACase, ohne den Fall; ohne bekannte Unit nur Fixture.Methode.</summary>
 function MethodKeyOf(const ACase: TTestCaseResult): string;
 begin
-  Result := ACase.Fixture + '.' + ACase.Method;
-  if ACase.UnitName <> '' then
-  begin
-    Result := ACase.UnitName + '.' + Result;
-  end;
-  Result := KeyOf(Result);
+  Result := KeyOf(TAtlasTestCaseMatch.MethodName(ACase));
 end;
 
 { TAtlasTestCatalogNames }
@@ -301,10 +330,12 @@ constructor TAtlasNamedTestStates.Create;
 begin
   inherited Create;
   FStates := TDictionary<string, TAtlasNamedTestEntry>.Create;
+  FHangs := TDictionary<string, TDateTime>.Create;
 end;
 
 destructor TAtlasNamedTestStates.Destroy;
 begin
+  FHangs.Free;
   FStates.Free;
   inherited Destroy;
 end;
@@ -342,6 +373,34 @@ begin
   end;
 end;
 
+procedure TAtlasNamedTestStates.NoteHangs(const AHangs: TArray<TAtlasTestHung>);
+var
+  mHung: TAtlasTestHung;
+begin
+  FHangs.Clear;
+  for mHung in AHangs do
+  begin
+    // Bei einer Fixture ist die Methode leer, der Schlüssel also ihr voller Name.
+    FHangs.AddOrSetValue(MethodKeyOf(TAtlasTestHangs.TestOf(mHung)), mHung.BuiltUtc);
+  end;
+end;
+
+function TAtlasNamedTestStates.Find(const AName: string; out AEntry: TAtlasNamedTestEntry): Boolean;
+var
+  mKey: string;
+  mBuiltUtc: TDateTime;
+begin
+  mKey := KeyOf(AName);
+  if FHangs.TryGetValue(mKey, mBuiltUtc) or
+    FHangs.TryGetValue(Copy(mKey, 1, LastDelimiter('.', mKey) - 1), mBuiltUtc) then
+  begin
+    AEntry.State := TAtlasNamedTestState.Failed;
+    AEntry.BuiltUtc := mBuiltUtc;
+    Exit(True);
+  end;
+  Result := FStates.TryGetValue(mKey, AEntry);
+end;
+
 function TAtlasNamedTestStates.StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
 var
   mIndex: Integer;
@@ -351,7 +410,7 @@ begin
   SetLength(Result, Length(ANames));
   for mIndex := 0 to High(ANames) do
   begin
-    if FStates.TryGetValue(KeyOf(ANames[mIndex]), mEntry) then
+    if Find(ANames[mIndex], mEntry) then
     begin
       Result[mIndex] := mEntry.State;
     end;
@@ -367,8 +426,66 @@ begin
   SetLength(Result, Length(ANames));
   for mIndex := 0 to High(ANames) do
   begin
-    Result[mIndex] := FStates.TryGetValue(KeyOf(ANames[mIndex]), mEntry) and (mEntry.BuiltUtc >= ASinceUtc);
+    Result[mIndex] := Find(ANames[mIndex], mEntry) and (mEntry.BuiltUtc >= ASinceUtc);
   end;
+end;
+
+{ TAtlasStoredTestRuns }
+
+constructor TAtlasStoredTestRuns.Create(AStates: TAtlasNamedTestStates; const AReadText: TAtlasTestReadText;
+  const AAgeOf: TAtlasTestAgeOf);
+begin
+  inherited Create;
+  FStates := AStates;
+  FReadText := AReadText;
+  FAgeOf := AAgeOf;
+  FRead := TDictionary<string, TDateTime>.Create;
+end;
+
+destructor TAtlasStoredTestRuns.Destroy;
+begin
+  FRead.Free;
+  FReadText := nil;
+  FAgeOf := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasStoredTestRuns.Take(const AFileName: string);
+var
+  mAge, mKnown, mBuiltUtc: TDateTime;
+  mText: string;
+  mRun: TTestRunFile;
+  mCases: TArray<TTestCaseResult>;
+  mIndex: Integer;
+begin
+  mAge := FAgeOf(AFileName);
+  if (mAge = 0) or (FRead.TryGetValue(AFileName, mKnown) and (mKnown = mAge)) then
+  begin
+    Exit;
+  end;
+  if not FReadText(AFileName, mText) then
+  begin
+    // Gesperrt: Die Änderungszeit bleibt gleich, darum nicht als gelesen merken.
+    Exit;
+  end;
+  FRead.AddOrSetValue(AFileName, mAge);
+  if not TTestRunFiles.Parse(mText, mRun) then
+  begin
+    Exit;
+  end;
+  mCases := nil;
+  SetLength(mCases, Length(mRun.Cases));
+  for mIndex := 0 to High(mRun.Cases) do
+  begin
+    mCases[mIndex] := mRun.Cases[mIndex].Test;
+  end;
+  // Eine Ablage aus älteren Fassungen nennt den Stand nicht (0): Ihre Ergebnisse gelten als veraltet.
+  mBuiltUtc := mRun.BuiltAtUtc;
+  FStates.Take(mCases,
+    function(const ACase: TTestCaseResult): TDateTime
+    begin
+      Result := mBuiltUtc;
+    end);
 end;
 
 end.

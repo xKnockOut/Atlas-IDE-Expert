@@ -46,6 +46,9 @@ type
     FActive: Boolean;
     /// <summary>Meldung zur letzten Aktion (ShowNotice).</summary>
     FNotice: string;
+    /// <summary>Tag und Ereignisse, die die Tabelle gerade zeigt; das Modell kann schon weiter sein.</summary>
+    FShownDay: TDateTime;
+    FShownEvents: TArray<TStabilityEvent>;
     /// <summary>Verbindet die Steuerelemente mit den Methoden unten.</summary>
     procedure Wire;
     /// <summary>Auswahl in der Filterzeile geändert.</summary>
@@ -70,7 +73,8 @@ type
     procedure ShowModel;
     /// <summary>Zeigt die Kennzahlen je Version; gewählt bleibt dieselbe Version, sonst die neueste.</summary>
     procedure ShowVersions;
-    /// <summary>Zeigt Balken und Ereignisse zum gewählten Tag.</summary>
+    /// <summary>Zeigt Balken und Ereignisse zum gewählten Tag; gewählt bleibt dasselbe Ereignis, ein anderer Tag
+    /// beginnt oben.</summary>
     procedure ShowDay;
   public
     /// <summary>Seite im Zustand „lädt“, bis der erste Stand kommt.</summary>
@@ -106,9 +110,21 @@ uses
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Base.Platform.Diagnostics.Grid,
   Atlas.IDE.Base.Platform.Diagnostics.KeyGrid,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityRows;
+
+/// <summary>Zeile, in der AEvent in AEvents steht; -1 ohne.</summary>
+function IndexOfEvent(const AEvents: TArray<TStabilityEvent>; const AEvent: TStabilityEvent): Integer;
+begin
+  Result := High(AEvents);
+  while (Result >= 0) and not ((AEvents[Result].TimeUtc = AEvent.TimeUtc) and
+    (AEvents[Result].Kind = AEvent.Kind) and (AEvents[Result].Detail = AEvent.Detail)) do
+  begin
+    Dec(Result);
+  end;
+end;
 
 { TAtlasStabilityPage }
 
@@ -164,6 +180,8 @@ begin
   ShowDay;
   FPanes.ShowNote(FModel.Note(FNotice, FRecording));
   FPanes.ShowEmpty(not mFilled, FModel.EmptyText);
+  // Erst jetzt steht die Höhe der Tabelle fest: Viele Versionen verdeckten sonst die gewählte neueste ganz unten.
+  mParts.Versions.RevealRow(mParts.Versions.Selected);
 end;
 
 procedure TAtlasStabilityPage.ShowVersions;
@@ -192,13 +210,27 @@ end;
 
 procedure TAtlasStabilityPage.ShowDay;
 var
+  mKept: TStabilityEvent;
   mParts: TAtlasStabilityParts;
+  mSelect: Integer;
 begin
   mParts := FPanes.Parts;
+  mSelect := -1;
+  if SelectedEvent(mKept) then
+  begin
+    mSelect := IndexOfEvent(FModel.DayEvents, mKept);
+  end;
   mParts.Bars.SetDays(FModel.Days, FModel.DayIndex);
   mParts.EventsTitle.Caption := TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.StabilityEventsOn,
     [TAtlasStabilityView.DayText(FModel.SelectedDay)]);
   mParts.Events.SetRows(TAtlasStabilityGridRows.Events(FModel.DayEvents, FModel.Content.UtcOffset));
+  mParts.Events.SelectRow(mSelect);
+  if FModel.SelectedDay <> FShownDay then
+  begin
+    TAtlasBoxWheel.ToTop(mParts.Events);
+  end;
+  FShownDay := FModel.SelectedDay;
+  FShownEvents := FModel.DayEvents;
 end;
 
 procedure TAtlasStabilityPage.SetContent(const AContent: TAtlasStabilityContent);
@@ -302,10 +334,10 @@ var
 begin
   AEvent := Default(TStabilityEvent);
   mIndex := FPanes.Parts.Events.Selected;
-  Result := (mIndex >= 0) and (mIndex <= High(FModel.DayEvents));
+  Result := (mIndex >= 0) and (mIndex <= High(FShownEvents));
   if Result then
   begin
-    AEvent := FModel.DayEvents[mIndex];
+    AEvent := FShownEvents[mIndex];
   end;
 end;
 

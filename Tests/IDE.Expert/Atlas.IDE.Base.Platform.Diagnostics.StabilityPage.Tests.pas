@@ -6,6 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Vcl.Forms,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityPage;
 
 type
@@ -15,8 +16,12 @@ type
     FPage: TAtlasStabilityPage;
     FCopied: string;
     FCalls: string;
+    /// <summary>Fenster der Seite, sobald ShowPage es gebraucht hat.</summary>
+    FForm: TForm;
     /// <summary>Text der Meldungszeile; '' ohne.</summary>
     function NoteText: string;
+    /// <summary>Zeigt die Seite in einem Fenster: Ohne eines gibt es keinen Bildlauf.</summary>
+    procedure ShowPage;
   public
     [Setup]
     procedure Setup;
@@ -36,6 +41,17 @@ type
     procedure DayFillsItsEvents;
     [Test]
     procedure SelectedVersionSurvivesAReload;
+    /// <summary>Beim Neuladen rückt ein neueres Ereignis nach oben; die Wahl bleibt am Ereignis, nicht an der
+    /// Zeile.</summary>
+    [Test]
+    procedure SelectedEventSurvivesANewerOne;
+    /// <summary>Springt der Zeitraum auf einen anderen Tag, ist dort nichts gewählt.</summary>
+    [Test]
+    procedure OtherDayByFilterClearsTheSelection;
+    [Test]
+    procedure OtherDayStartsAtTheTop;
+    [Test]
+    procedure NewestVersionIsScrolledIntoView;
     [Test]
     procedure CopiesReportRowAndDetails;
     [Test]
@@ -52,16 +68,21 @@ implementation
 
 uses
   System.SysUtils,
+  Vcl.Controls,
+  Vcl.StdCtrls,
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Plugin.Diagnostics.StabilityView,
   Atlas.Text.Stability.Contract,
   Atlas.Vcl.Controls.Helpers,
+  Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes,
   Atlas.Tests.StabilitySample;
 
 const
   // 15.12. unter den 30 Tagen bis zum 16.12.: Hänger und Abschaltung.
   cYesterday = 28;
+  // 26.11.: ein Absturz.
+  cCrashDay = 9;
   // 13.12.: ein Hänger.
   cHangDay = 26;
 
@@ -101,6 +122,7 @@ end;
 procedure TAtlasStabilityPageTests.TearDown;
 begin
   FreeAndNil(FPage);
+  FreeAndNil(FForm);
   FCopied := '';
   FCalls := '';
 end;
@@ -108,6 +130,17 @@ end;
 function TAtlasStabilityPageTests.NoteText: string;
 begin
   Result := TAtlasControls.ShownCaption(FPage.Panes.Parts.Note);
+end;
+
+procedure TAtlasStabilityPageTests.ShowPage;
+begin
+  FForm := TForm.CreateNew(nil);
+  FForm.Width := FForm.ScaleValue(640);
+  FForm.Height := FForm.ScaleValue(560);
+  FPage.Parent := FForm;
+  FPage.Align := alClient;
+  FForm.Show;
+  Application.ProcessMessages;
 end;
 
 procedure TAtlasStabilityPageTests.LoadingLocksTheButtons;
@@ -194,6 +227,84 @@ begin
   mParts.Versions.SelectRow(0);
   FPage.SetContent(TStabilitySample.Filled);
   Assert.AreEqual(0, mParts.Versions.Selected);
+end;
+
+procedure TAtlasStabilityPageTests.SelectedEventSurvivesANewerOne;
+var
+  mContent: TAtlasStabilityContent;
+  mParts: TAtlasStabilityParts;
+begin
+  mContent := TStabilitySample.Filled;
+  FPage.SetContent(mContent);
+  mParts := FPage.Panes.Parts;
+  mParts.Events.SelectRow(0);
+  mContent.Read.Events := mContent.Read.Events + TArray<TStabilityEvent>.Create(
+    TStabilitySample.Event(0.9, TStabilityKind.Crash, '2.6.0'));
+  FPage.SetContent(mContent);
+  Assert.AreEqual(3, Integer(Length(mParts.Events.Rows)));
+  Assert.AreEqual(1, mParts.Events.Selected, 'das neue Ereignis steht darüber');
+  mParts.Events.OnEnterKey(mParts.Events);
+  Assert.AreEqual(TAtlasStabilityView.Details(TStabilitySample.Event(1, TStabilityKind.Trip, '2.6.0'),
+    TStabilitySample.cOffset), FCopied);
+end;
+
+procedure TAtlasStabilityPageTests.OtherDayByFilterClearsTheSelection;
+var
+  mParts: TAtlasStabilityParts;
+  mPeriod: TComboBox;
+begin
+  // Ohne Fenster hat die Auswahlliste keine Einträge.
+  ShowPage;
+  FPage.SetContent(TStabilitySample.Filled);
+  mParts := FPage.Panes.Parts;
+  mParts.Bars.OnSelectDay(cCrashDay);
+  mParts.Events.SelectRow(0);
+  mPeriod := mParts.Filter.Boxes[TAtlasStabilityChoice.Period];
+  mPeriod.ItemIndex := 0;
+  mPeriod.OnChange(mPeriod);
+  Assert.AreEqual(5, mParts.Bars.Selected, '7 Tage: gestern, der letzte Tag mit Ereignissen');
+  Assert.AreEqual(-1, mParts.Events.Selected);
+end;
+
+procedure TAtlasStabilityPageTests.OtherDayStartsAtTheTop;
+var
+  mEvents: TArray<TStabilityEvent>;
+  mIndex: Integer;
+  mParts: TAtlasStabilityParts;
+begin
+  SetLength(mEvents, 80);
+  for mIndex := 0 to High(mEvents) do
+  begin
+    mEvents[mIndex] := TStabilitySample.Event(1 + mIndex div 40 + mIndex / 1440, TStabilityKind.Hang, '2.6.0');
+  end;
+  ShowPage;
+  FPage.SetContent(TStabilitySample.Content(mEvents));
+  mParts := FPage.Panes.Parts;
+  mParts.Events.VertScrollBar.Position := 200;
+  Assert.IsTrue(mParts.Events.VertScrollBar.Position > 0, 'gerollt');
+  FPage.SetContent(TStabilitySample.Content(mEvents));
+  Assert.IsTrue(mParts.Events.VertScrollBar.Position > 0, 'derselbe Tag bleibt, wo er war');
+  mParts.Bars.OnSelectDay(cYesterday - 1);
+  Assert.AreEqual(40, Integer(Length(mParts.Events.Rows)));
+  Assert.AreEqual(0, mParts.Events.VertScrollBar.Position);
+end;
+
+procedure TAtlasStabilityPageTests.NewestVersionIsScrolledIntoView;
+var
+  mEvents: TArray<TStabilityEvent>;
+  mIndex: Integer;
+  mParts: TAtlasStabilityParts;
+begin
+  SetLength(mEvents, 20);
+  for mIndex := 0 to High(mEvents) do
+  begin
+    mEvents[mIndex] := TStabilitySample.Event(1 + mIndex / 1440, TStabilityKind.Hang, Format('2.%d.0', [30 - mIndex]));
+  end;
+  ShowPage;
+  FPage.SetContent(TStabilitySample.Content(mEvents));
+  mParts := FPage.Panes.Parts;
+  Assert.AreEqual(19, mParts.Versions.Selected);
+  Assert.IsTrue(mParts.Versions.VertScrollBar.Position > 0);
 end;
 
 procedure TAtlasStabilityPageTests.CopiesReportRowAndDetails;

@@ -5,7 +5,8 @@
 /// - „An Cursorzeile heften“ für verwaiste Notizen: an die Schreibmarke des aktiven Editors (gleiches Projekt).
 /// - „Nach … umziehen“ für verwaiste Notizen, deren Methode in einer anderen Datei des Projekts steht: FindMoves fragt
 ///   den Server je Methode einmal (TAtlasMarksBase.FindMethod), eine nach der anderen; als Ziel zählt eine Datei nur,
-///   wenn der Methodenanker die Methode darin findet (TAtlasNoteBook.MoveTo). Ohne Server fehlt nur dieser Eintrag.
+///   wenn der Methodenanker die Methode darin findet (TAtlasNoteBook.MoveTo). Ohne Server fehlt nur dieser Eintrag;
+///   der Befehl der Palette sagt dann, dass niemand gesucht hat.
 /// Jede Änderung speichert sofort über den Dienst der Notizen (TAtlasNoteActionHooks). Nach Release bleibt eine späte
 /// Antwort des Servers ohne Wirkung (Regel 3). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.NoteActions;
@@ -70,6 +71,8 @@ type
       Running: Boolean;
       /// <summary>Gefundene Ziele der letzten Suche.</summary>
       Moves: TArray<TAtlasNoteMove>;
+      /// <summary>Die letzte Suche endete, weil der Server nicht läuft; übrige Methoden sind nicht gefragt.</summary>
+      Unasked: Boolean;
     end;
   private class var
     /// <summary>Dienste und Ergebnisse; leer ohne Start.</summary>
@@ -87,6 +90,9 @@ type
     /// <summary>Sucht zu den verwaisten Notizen von AProject die neuen Dateien ihrer Methoden; ADone (darf nil sein)
     /// nach der letzten Antwort.</summary>
     class procedure FindMoves(const AProject: string; const ADone: TProc); static;
+    /// <summary>Änderung „Zeile bestätigen“: Die Notiz AId übernimmt die Zeile, an der sie nach dem aktuellen Text
+    /// steht; ohne Text der Datei ändert sie nichts.</summary>
+    class function ConfirmLine(const AId: string): TAtlasNoteBookChange; static;
     /// <summary>Befehl: „Zeile geändert“ der Notiz an der Cursorzeile bestätigen.</summary>
     class procedure ConfirmAtCursor; static;
     /// <summary>Befehl: eine verwaiste Notiz wählen und an die jetzige Cursorzeile heften.</summary>
@@ -170,8 +176,7 @@ end;
 
 { Änderungen }
 
-/// <summary>Notiz AId übernimmt die Zeile, an der sie nach dem aktuellen Text steht.</summary>
-function ConfirmChange(const AId: string): TAtlasNoteBookChange;
+class function TAtlasIdeNoteActions.ConfirmLine(const AId: string): TAtlasNoteBookChange;
 begin
   Result :=
     function(var ABook: TAtlasNoteBook): Boolean
@@ -234,7 +239,7 @@ end;
 /// <summary>Eintrag „Zeile bestätigen“ der Liste.</summary>
 procedure ConfirmListed(const AId: string);
 begin
-  TNoteActions.FState.Hooks.Change(TNoteActions.FState.Hooks.ListProject(), ConfirmChange(AId), AId);
+  TNoteActions.FState.Hooks.Change(TNoteActions.FState.Hooks.ListProject(), TNoteActions.ConfirmLine(AId), AId);
 end;
 
 /// <summary>Eintrag „An Cursorzeile heften“ der Liste.</summary>
@@ -373,11 +378,15 @@ end;
 
 procedure AskNext(const AProject: string; const AMethods: TArray<string>; ASearch: Integer; const ADone: TProc);
 begin
-  // Ohne laufenden Server gibt es keine Antwort; dann ist die Suche zu Ende.
-  if (Length(AMethods) > 0) and Assigned(TNoteActions.FState.Base.FindMethod) and
-    TNoteActions.FState.Base.FindMethod(AMethods[0], AnswerTo(AProject, AMethods, ASearch, ADone)) then
+  if Length(AMethods) > 0 then
   begin
-    Exit;
+    if Assigned(TNoteActions.FState.Base.FindMethod) and
+      TNoteActions.FState.Base.FindMethod(AMethods[0], AnswerTo(AProject, AMethods, ASearch, ADone)) then
+    begin
+      Exit;
+    end;
+    // Ohne laufenden Server gibt es keine Antwort; dann ist die Suche zu Ende.
+    TNoteActions.FState.Unasked := True;
   end;
   if Assigned(ADone) then
   begin
@@ -430,12 +439,18 @@ begin
   end;
 end;
 
-/// <summary>Suche beendet: Ziele von AProject zur Auswahl zeigen, ohne Ziel eine Meldung.</summary>
+/// <summary>Suche beendet: Ziele von AProject zur Auswahl zeigen, ohne Ziel eine Meldung (auch, wenn der Server nicht
+/// läuft und deshalb niemand gesucht hat).</summary>
 procedure ChooseMove(const AProject: string);
 var
   mMoves: TArray<TAtlasNoteMove>;
 begin
   mMoves := TNoteActions.FState.Moves;
+  if (Length(mMoves) = 0) and TNoteActions.FState.Unasked then
+  begin
+    Say(TAtlasMarksTextId.NotesNotSearched, []);
+    Exit;
+  end;
   if (Length(mMoves) = 0) or (TNoteActions.FState.Ide = nil) then
   begin
     Say(TAtlasMarksTextId.NotesNoMoves, [TTextUris.FileNameOf(AProject)]);
@@ -516,6 +531,7 @@ begin
   end;
   Inc(FSearch);
   FState.Moves := nil;
+  FState.Unasked := False;
   AskNext(AProject, OrphanedMethods(AProject), FSearch, ADone);
 end;
 
@@ -537,7 +553,7 @@ begin
     Say(TAtlasMarksTextId.NotesNoChangedLine, []);
     Exit;
   end;
-  FState.Hooks.Change(mProject, ConfirmChange(mBook.Notes[mIndex].Id), mBook.Notes[mIndex].Id);
+  FState.Hooks.Change(mProject, ConfirmLine(mBook.Notes[mIndex].Id), mBook.Notes[mIndex].Id);
 end;
 
 class procedure TAtlasIdeNoteActions.PinOrphan;

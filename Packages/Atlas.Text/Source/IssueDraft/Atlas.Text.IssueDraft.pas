@@ -3,8 +3,11 @@
 /// <remarks>
 /// Gemeinsam für Server (MCP analyze_report mit issueDraft) und Plugin (Dialog „Neues Issue“), rein auf
 /// Zeichenketten, ohne VCL und ohne Dateisystem:
-/// - Titel aus Exception-Klasse, oberster eigener Routine und Meldung; in der Meldung werden Adressen, Zahlen und
-///   Pfade zu „…“ (CleanMessage), damit gleiche Fehler gleiche Titel haben und nichts Fremdes im Titel steht.
+/// - Titel aus Exception-Klasse, oberster eigener Routine und Meldung, in einer Zeile; in der Meldung werden
+///   Adressen, Zahlen und Pfade zu „…“ (CleanMessage), damit gleiche Fehler gleiche Titel haben und nichts Fremdes
+///   im Titel steht.
+/// - Die Meldung steht im Markdown als Code (mehrzeilig als Codeblock), ebenso generische Namen: Sonst entfernt
+///   GitHub „&lt;pfad&gt;“ und „&lt;T&gt;“ als HTML, und „@name“ oder „#12“ werden zu Erwähnung und Verweis.
 /// - Eigene Rahmen: nach den Kennzeichen in TIssueDraftInput.Own (der Aufrufer weiß, welche Units zum Projekt
 ///   gehören), sonst jeder Rahmen mit Unit oder Datei außerhalb der Bibliotheken
 ///   (TCrashReports.IsLibraryUnit). Ohne eigene Rahmen steht der volle Stapel offen da, sonst eingeklappt darunter.
@@ -116,7 +119,9 @@ implementation
 
 uses
   System.SysUtils,
+  System.Math,
   Atlas.Text.Chars,
+  Atlas.Text.Lines,
   Atlas.Text.Uris,
   Atlas.Text.Anonymize;
 
@@ -129,7 +134,9 @@ const
   cMinBareHexDigits = 6;
   cHexPrefix = '0x';
   cPascalExtension = '.pas';
+  cBacktick = '`';
   cFence = '```';
+  cBold = '**';
 
 {$SCOPEDENUMS ON}
 type
@@ -293,6 +300,42 @@ begin
   end;
 end;
 
+/// <summary>AText als Code in einer Zeile Markdown. Der Zaun aus Backticks ist länger als jede Folge im Text; mit
+/// Abstand, wenn der Text mit einem Backtick beginnt oder endet.</summary>
+function InlineCode(const AText: string): string;
+var
+  mChar: Char;
+  mRun, mLongest: Integer;
+begin
+  mRun := 0;
+  mLongest := 0;
+  for mChar in AText do
+  begin
+    Inc(mRun);
+    if mChar <> cBacktick then
+    begin
+      mRun := 0;
+    end;
+    mLongest := Max(mLongest, mRun);
+  end;
+  Result := AText;
+  if Result.StartsWith(cBacktick) or Result.EndsWith(cBacktick) then
+  begin
+    Result := ' ' + Result + ' ';
+  end;
+  Result := StringOfChar(cBacktick, mLongest + 1) + Result + StringOfChar(cBacktick, mLongest + 1);
+end;
+
+/// <summary>AName für Markdown: ein generischer Name („TListe&lt;T&gt;“) als Code, sonst unverändert.</summary>
+function NameCode(const AName: string): string;
+begin
+  Result := AName;
+  if AName.Contains('<') then
+  begin
+    Result := InlineCode(AName);
+  end;
+end;
+
 { TIssueDrafts }
 
 class function TIssueDrafts.CleanMessage(const AMessage: string): string;
@@ -359,7 +402,7 @@ begin
     end;
     Result := Result + RoutineOf(mOwn[0]);
   end;
-  mMessage := CleanMessage(SafeMessage(AInput)).TrimRight([' ', '.']);
+  mMessage := CleanMessage(TTextLines.CollapseSpace(SafeMessage(AInput))).TrimRight([' ', '.']);
   if (Result <> '') and (mMessage <> '') then
   begin
     Result := Result + ': ';
@@ -371,19 +414,51 @@ begin
   end;
 end;
 
-/// <summary>Erste Zeile: Klasse bzw. Leck zwischen AMark, dahinter die anonymisierte Meldung.</summary>
-function HeadLine(const AInput: TIssueDraftInput; const AMark: string): string;
+/// <summary>Kopf ohne Markdown: Klasse bzw. Leck, dahinter die anonymisierte Meldung.</summary>
+function PlainHead(const AInput: TIssueDraftInput): string;
 begin
-  Result := '';
-  if HeadOf(AInput) <> '' then
-  begin
-    Result := AMark + HeadOf(AInput) + AMark;
-  end;
+  Result := HeadOf(AInput);
   if (Result <> '') and (SafeMessage(AInput) <> '') then
   begin
     Result := Result + ': ';
   end;
   Result := Result + SafeMessage(AInput);
+end;
+
+/// <summary>Kopf als Markdown: Klasse bzw. Leck fett, dahinter die anonymisierte Meldung als Code, eine mehrzeilige
+/// darunter als Codeblock.</summary>
+function MarkdownHead(const AInput: TIssueDraftInput): string;
+var
+  mNames: TIssueDraftInput;
+  mMessage: string;
+begin
+  mNames := AInput;
+  mNames.ExceptionClass := NameCode(AInput.ExceptionClass);
+  mNames.LeakName := NameCode(AInput.LeakName);
+  Result := HeadOf(mNames);
+  if Result <> '' then
+  begin
+    Result := cBold + Result + cBold;
+  end;
+  mMessage := TTextLines.NormalizeLineBreaks(SafeMessage(AInput), sLineBreak);
+  if mMessage = '' then
+  begin
+    Exit;
+  end;
+  if Result <> '' then
+  begin
+    Result := Result + ':';
+  end;
+  if mMessage.Contains(sLineBreak) then
+  begin
+    Result := Result + sLineBreak + cFence + 'text' + sLineBreak + TTextAnonymizer.FenceSafe(mMessage) + sLineBreak +
+      cFence;
+  end
+  else
+  begin
+    Result := Result + ' ' + InlineCode(mMessage);
+  end;
+  Result := Result.TrimLeft;
 end;
 
 /// <summary>Zeile des vollen Stapels: Adresse, Modul, Datei:Zeile, Routine; leere Teile entfallen.</summary>
@@ -459,7 +534,7 @@ begin
     end;
     mPlace := mPlace + ' ';
   end;
-  Result := ('- ' + mPlace + RoutineOf(AFrame)).TrimRight;
+  Result := ('- ' + mPlace + NameCode(RoutineOf(AFrame))).TrimRight;
 end;
 
 /// <summary>Eigene Rahmen als Liste und der volle Stapel eingeklappt; ohne eigene Rahmen der volle Stapel offen.
@@ -550,7 +625,7 @@ var
 begin
   mBuilder := TStringBuilder.Create;
   try
-    mBuilder.AppendLine(HeadLine(AInput, ''));
+    mBuilder.AppendLine(PlainHead(AInput));
     AppendFrames(mBuilder, AInput);
     Result := mBuilder.ToString.Trim;
   finally
@@ -564,7 +639,7 @@ var
 begin
   mBuilder := TStringBuilder.Create;
   try
-    mBuilder.AppendLine(HeadLine(AInput, '**')).AppendLine;
+    mBuilder.AppendLine(MarkdownHead(AInput)).AppendLine;
     AppendStacks(mBuilder, AInput);
     mBuilder.Append(Environment(AInput));
     Result := mBuilder.ToString.TrimRight;

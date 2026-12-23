@@ -1,9 +1,10 @@
 ﻿/// <summary>Anfrage atlas/changedLines der Komposition: geänderte Zeilen gegenüber einer Basis.</summary>
 /// <remarks>
-/// Anfrage atlas/changedLines der Komposition (#2405): Arbeitsordner aus der Datei der Anfrage (Arbeitsbereich zu
-/// textDocument.uri), Basis, Tage und Nicht-Übertragenes aus den Feldern base, days und includeUncommitted; die
+/// Anfrage atlas/changedLines der Komposition (#2405): Arbeitskopie der Datei der Anfrage (textDocument.uri), ohne eine
+/// die ihres Arbeitsbereichs, Basis, Tage und Nicht-Übertragenes aus den Feldern base, days und includeUncommitted; die
 /// geänderten Zeilen ermittelt Core.ChangedLines über git bzw. svn und TChangedLinesReport schreibt die Antwort.
 /// Die Ausnahme der Anfrage (kein Arbeitsbereich, keine Arbeitskopie, Fehler von git) kommt als Fehler des Protokolls.
+/// Ist die Anfrage abgebrochen, startet git bzw. svn nicht mehr.
 /// </remarks>
 unit Shell.Composition.ChangedLines;
 
@@ -35,6 +36,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Compiler.Contract,
   Atlas.Common.Documents.Uris,
   Core.Workspace,
   Atlas.Common.History.ChangedLinesReport,
@@ -112,11 +114,22 @@ begin
   end;
 end;
 
+/// <summary>Ist die Anfrage zu ACancellation abgebrochen? Ohne Token nie.</summary>
+function CancelledBy(const ACancellation: IJsonRpcCancellationToken): TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := (ACancellation <> nil) and ACancellation.IsCancellationRequested;
+    end;
+end;
+
 class function TShellChangedLinesRequest.Handle(const AServices: TShellAffectedTestsServices;
   const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
   mUri: string;
   mAccess: TCoreVcsAccess;
+  mQuery: TCoreChangedQuery;
   mAnswer: TChangedLinesAnswer;
 begin
   if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<string>('textDocument.uri', mUri)) then
@@ -125,10 +138,14 @@ begin
       cTexts[TChangedLinesRequestText.UriMissing].Fmt([TChangedLinesReport.cMethod]));
   end;
   mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess.Cancelled := CancelledBy(ACancellation);
+  mQuery := QueryOf(TJSONObject(AParams), WorkingDirOf(AServices, mUri));
+  mQuery.FileName := TDocumentUris.ToPath(mUri);
   try
-    mAnswer := TCoreChangedLines.Run(mAccess, AServices.Settings.SettingsFor(mUri),
-      QueryOf(TJSONObject(AParams), WorkingDirOf(AServices, mUri)), Now);
+    mAnswer := TCoreChangedLines.Run(mAccess, AServices.Settings.SettingsFor(mUri), mQuery, Now);
   except
+    on ECompilerCancelled do
+      Exception.RaiseOuterException(EJsonRpcRequestCancelled.Create);
     on E: EVcsChanges do
       Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message));
   end;

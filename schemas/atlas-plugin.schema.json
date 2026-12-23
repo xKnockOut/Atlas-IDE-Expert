@@ -453,7 +453,7 @@
     "DiagnosticsMainThreadByModule": {
       "type": "boolean",
       "default": true,
-      "description": "Hauptthread-Zeit je Atlas-Modul messen: Dauer jedes Eintrags, Timer-Ereignisses und Notifier-Rückrufs eines Moduls, gesammelt über die letzten 60 s und seit Start (Summe, Anzahl, Spitzen ab 50 ms, häufigster und teuerster Eintrag), für den Reiter „Hauptthread je Modul“ im Fenster „Atlas-Diagnose“ und das Diagnosepaket; gespeichert werden nur Namen von Modulen und Methoden, Zeiten und Anzahlen; aus = keine Messung.",
+      "description": "Hauptthread-Zeit je Atlas-Modul messen: Dauer jedes Eintrags eines Moduls, der durch die Fehlersicherung von Atlas läuft (Befehle, eingereihte Aufrufe, Serverantworten, die meisten Timer und Notifier), gesammelt über die letzten 60 s und seit Start (Summe, Anzahl, Spitzen ab 50 ms, häufigster und teuerster Eintrag), für den Reiter „Hauptthread je Modul“ im Fenster „Atlas-Diagnose“ und das Diagnosepaket; das Zeichnen im Editor und einige Timer fehlen darin; gespeichert werden nur Namen von Modulen und Methoden, Zeiten und Anzahlen; aus = keine Messung.",
       "x-key": "diagnostics.mainThreadByModule",
       "x-area": "general",
       "x-page": "Allgemein",
@@ -1201,7 +1201,7 @@
       "x-issue": "#2617"
     },
     "ProblemsNewCodeBase": {
-      "description": "Was als „neuer Code“ gilt, für „Geänderter Code ohne Test“ (Befehl in der Befehlspalette; dieselbe Wahl gilt später für „Nur neuer Code“ in der Atlas-Prüfung): uncommitted = die noch nicht übertragenen Änderungen, branch = alles seit dem Abzweig vom Hauptzweig main (Merge-Base), nicht Übertragenes eingeschlossen, days = alles, was in den letzten problems.newCode.days Tagen dazukam, nicht Übertragenes eingeschlossen. SVN kennt keinen Abzweig: dort gilt bei branch uncommitted, und die Ausgabe sagt es.",
+      "description": "Was als „neuer Code“ gilt, für „Geänderter Code ohne Test“ (Befehl in der Befehlspalette; dieselbe Wahl gilt später für „Nur neuer Code“ in der Atlas-Prüfung): uncommitted = die noch nicht übertragenen Änderungen, branch = alles seit dem Abzweig vom Hauptzweig (Merge-Base; der aus vcs.projects, sonst main oder master, der von origin zuerst), nicht Übertragenes eingeschlossen, days = alles, was in den letzten problems.newCode.days Tagen dazukam, nicht Übertragenes eingeschlossen. SVN kennt keinen Abzweig: dort gilt bei branch uncommitted, und die Ausgabe sagt es.",
       "type": "string",
       "enum": [
         "branch",
@@ -13561,7 +13561,7 @@
     "IssuesFinishCheck": {
       "type": "boolean",
       "default": true,
-      "description": "Vor dem Beenden eines Issues prüfen (issues.finishCheck): „Beenden“ zeigt zuerst die offenen Punkte der Checkliste, das letzte Ergebnis der betroffenen Tests und neue Atlas-Befunde in geänderten Zeilen. Der Dialog sperrt nichts: „Trotzdem beenden“ und „Ohne Prüfung beenden“ gibt es immer. Atlas startet dabei keine Tests und keinen Build. Ohne geht „Beenden“ gleich weiter.",
+      "description": "Vor dem Beenden eines Issues prüfen (issues.finishCheck): „Beenden“ zeigt zuerst die offenen Punkte der Checkliste, das letzte Ergebnis der betroffenen Tests und neue Atlas-Befunde in geänderten Zeilen. Der Dialog hält nichts auf: „Ohne Prüfung beenden“ geht, solange etwas läuft, fehlt oder rot ist, „Trotzdem beenden“ nach der Prüfung. Atlas startet dabei keine Tests und keinen Build. Ohne geht „Beenden“ gleich weiter.",
       "x-key": "issues.finishCheck",
       "x-area": "issues",
       "x-page": "Issue-Tracker",
@@ -13582,7 +13582,7 @@
     "IssuesFinishCheckFindings": {
       "type": "boolean",
       "default": true,
-      "description": "Beim Beenden neue Atlas-Befunde in geänderten Zeilen zeigen (issues.finishCheck.findings), verglichen mit dem Abzweig vom Zweig aus issues.branchBase; bei SVN nur mit dem letzten übertragenen Stand. Ein Klick springt zur Stelle.",
+      "description": "Beim Beenden neue Atlas-Befunde in geänderten Zeilen zeigen (issues.finishCheck.findings), verglichen mit dem Abzweig vom Zweig aus issues.branchBase; bei SVN nur mit dem letzten übertragenen Stand. Doppelklick oder Enter springt zur Stelle.",
       "x-key": "issues.finishCheck.findings",
       "x-parent": "issues.finishCheck",
       "x-area": "issues",

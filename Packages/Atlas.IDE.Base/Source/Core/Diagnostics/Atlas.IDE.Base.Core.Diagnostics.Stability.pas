@@ -10,6 +10,8 @@
 /// - Die Warteschlange lebt für sich (IStabilityQueue): Wartet der Thread beim Entladen noch auf die Datei, hält er sie
 ///   selbst fest und greift nicht auf den freigegebenen Rekorder zu.
 /// - Ein Schreibfehler steht einmal je Grund in atlas.log und stört die IDE nicht; das Ereignis fehlt dann im Buch.
+/// - Bekommt Windows keinen Thread (voller Adressraum, gerade bei internen Compilerfehlern), bleiben die Aufträge
+///   liegen und der nächste startet neu; der Aufrufer merkt nichts.
 /// - Abgeschaltet (diagnostics.stabilityLog) schreibt und kürzt der Rekorder nichts.
 /// Enabled und Days setzt die Kompositionswurzel im Hauptthread, weil die Einstellungen nur dort lesbar sind; gemeldet
 /// wird aus jedem Thread.</remarks>
@@ -19,6 +21,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Classes,
   System.SyncObjs,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.StabilityView,
@@ -39,6 +42,9 @@ type
     NowUtc: TFunc<TDateTime>;
     /// <summary>Abstand der Ortszeit zu UTC in Tagen; aus jedem Thread. Ohne Zuweisung 0.</summary>
     UtcOffset: TFunc<TDateTime>;
+    /// <summary>Angehalten erzeugter Thread, der den übergebenen Auftrag ausführt. Ohne Zuweisung ein anonymer
+    /// Thread; Tests stellen damit einen gescheiterten Start nach.</summary>
+    NewThread: TFunc<TProc, TThread>;
     /// <summary>Zeile für atlas.log bei einem Schreibfehler; aus dem Thread des Schreibers.</summary>
     Log: TProc<string>;
   end;
@@ -61,6 +67,9 @@ type
     procedure Run;
     /// <summary>Hängt AEvent an das Buch an; ein neuer Grund für einen Schreibfehler geht an Log.</summary>
     procedure Append(const AEvent: TStabilityEvent);
+    /// <summary>Der Thread nach Put kam nicht zustande (AError geht an Log): Die Aufträge bleiben liegen, das nächste
+    /// Put verlangt wieder einen.</summary>
+    procedure StartFailed(const AError: string);
   end;
 
   /// <summary>Schreiber des Stabilitätsbuchs (#4016). Alle Meldungen aus jedem Thread, ohne zu warten.</summary>
@@ -78,6 +87,9 @@ type
     FDays: Integer;
     /// <summary>Reiht AJob ein und startet bei Bedarf den Thread; nach Stop nichts.</summary>
     procedure Enqueue(const AJob: TStabilityJob);
+    /// <summary>Startet den Thread des Schreibers; scheitert das, wartet die Warteschlange auf den nächsten Auftrag.
+    /// </summary>
+    procedure StartWriter;
     /// <summary>Leeres Ereignis der Art AKind mit Zeit und den Versionen der laufenden IDE.</summary>
     function NewEvent(AKind: TStabilityKind): TStabilityEvent;
     /// <summary>Schreibt AEvent im Hintergrund.</summary>
@@ -124,7 +136,6 @@ type
 implementation
 
 uses
-  System.Classes,
   System.TypInfo,
   System.Generics.Collections,
   Atlas.Plugin.Build.Contract.InternalError,
@@ -160,19 +171,33 @@ type
     function Put(const AJob: TStabilityJob): Boolean;
     procedure Run;
     procedure Append(const AEvent: TStabilityEvent);
+    procedure StartFailed(const AError: string);
   end;
 
-/// <summary>Thread, der AQueue abarbeitet; angehalten erzeugt.</summary>
-function WriterThread(const AQueue: IStabilityQueue): TThread;
+/// <summary>Arbeit des Threads: AQueue abarbeiten.</summary>
+function WriterWork(const AQueue: IStabilityQueue): TProc;
 var
   mQueue: IStabilityQueue;
 begin
   mQueue := AQueue;
-  Result := TThread.CreateAnonymousThread(
+  Result :=
     procedure
     begin
       mQueue.Run;
-    end);
+    end;
+end;
+
+/// <summary>Thread, der AQueue abarbeitet; angehalten erzeugt.</summary>
+function WriterThread(const AHost: TAtlasStabilityHost; const AQueue: IStabilityQueue): TThread;
+begin
+  if Assigned(AHost.NewThread) then
+  begin
+    Result := AHost.NewThread(WriterWork(AQueue));
+  end
+  else
+  begin
+    Result := TThread.CreateAnonymousThread(WriterWork(AQueue));
+  end;
 end;
 
 /// <summary>Auftrag, der AEvent anhängt.</summary>
@@ -347,6 +372,17 @@ begin
   Report(mError);
 end;
 
+procedure TStabilityQueue.StartFailed(const AError: string);
+begin
+  FLock.Enter;
+  try
+    FRunning := False;
+  finally
+    FLock.Leave;
+  end;
+  Report(AError);
+end;
+
 { TAtlasStabilityRecorder }
 
 constructor TAtlasStabilityRecorder.Create(const AHost: TAtlasStabilityHost);
@@ -376,10 +412,23 @@ begin
   try
     if not FStopped and FQueue.Put(AJob) then
     begin
-      FSlot.Start(WriterThread(FQueue));
+      StartWriter;
     end;
   finally
     FLock.Leave;
+  end;
+end;
+
+procedure TAtlasStabilityRecorder.StartWriter;
+begin
+  try
+    FSlot.Start(WriterThread(FHost, FQueue));
+  except
+    // Die Meldung kommt aus Hänger-Wächter, Sicherung oder Compilerlauf: Deren Arbeit darf daran nicht scheitern.
+    on E: Exception do
+    begin
+      FQueue.StartFailed(E.ClassName);
+    end;
   end;
 end;
 

@@ -97,7 +97,8 @@ type
     /// </summary>
     class procedure LoadSymbols(const AMapName, AExeName: string; ABase: UInt64; out ASymbols: TReportSymbols);
       static;
-    /// <summary>Stapelzeilen ohne Ort über die Map ergänzen (nur Zeilen des Moduls der Map).</summary>
+    /// <summary>Stapelzeilen ohne Ort über die Map ergänzen (nur Zeilen des Moduls der Map). Nennt die Meldung den
+    /// Offset im Modul, gilt für dieses Modul die Ladeadresse daraus.</summary>
     class procedure Symbolize(var AFrames: TArray<TCrashFrame>; const AReport: TCrashReport;
       const ASymbols: TReportSymbols); static;
     /// <summary>Erste Zeile mit Zeilennummer, deren Datei im Projekt liegt; sonst die erste außerhalb der
@@ -233,11 +234,29 @@ begin
   end;
 end;
 
+/// <summary>Ladeadresse zu einer Zeile des Moduls AModule: aus der Meldung des Berichts, sonst ohne Vorgabe
+/// (ASymbols.Base) aus seiner Modulliste, sonst ABase.</summary>
+function LoadedBaseOf(const AModule: string; const AReport: TCrashReport; const ASymbols: TReportSymbols;
+  ABase: UInt64): UInt64;
+var
+  mLoaded: UInt64;
+begin
+  Result := ABase;
+  if (AReport.LoadedBase <> 0) and SameText(ExtractFileName(AModule), ExtractFileName(AReport.Module)) then
+  begin
+    Result := AReport.LoadedBase;
+  end
+  else if (ASymbols.Base = 0) and AReport.TryBaseOf(AModule, mLoaded) then
+  begin
+    Result := mLoaded;
+  end;
+end;
+
 class procedure TRuntimeReports.Symbolize(var AFrames: TArray<TCrashFrame>; const AReport: TCrashReport;
   const ASymbols: TReportSymbols);
 var
   mIndex: Integer;
-  mBase, mLoaded: UInt64;
+  mBase: UInt64;
   mLocation: TMapLocation;
 begin
   for mIndex := 0 to High(AFrames) do
@@ -246,12 +265,8 @@ begin
     begin
       Continue;
     end;
-    // Die Modulliste des Berichts kennt die Basis, mit der das Modul tatsächlich geladen war.
-    if (ASymbols.Base = 0) and AReport.TryBaseOf(AFrames[mIndex].Module, mLoaded) then
-    begin
-      mBase := mLoaded;
-    end;
-    mLocation := ASymbols.Map.ResolveAddress(AFrames[mIndex].Address, mBase);
+    mLocation := ASymbols.Map.ResolveAddress(AFrames[mIndex].Address,
+      LoadedBaseOf(AFrames[mIndex].Module, AReport, ASymbols, mBase));
     if mLocation.Found then
     begin
       AFrames[mIndex].UnitName := mLocation.UnitName;

@@ -89,6 +89,8 @@ end;
 procedure TAtlasResultsItemsPart.Reset;
 begin
   FList := Default(TAtlasResultsItemList);
+  // Sie halten Aktionen des Moduls, auch wenn danach die Liste eines anderen steht.
+  FExtraCommands := nil;
 end;
 
 procedure TAtlasResultsItemsPart.ClearExtra;
@@ -242,6 +244,8 @@ end;
 
 procedure TAtlasResultsItemsPart.Release(const AOwner: string);
 begin
+  // Auch angelegte Einträge halten Aktionen eines Moduls; das nächste Öffnen des Menüs legt sie neu an.
+  FExtraCommands := nil;
   if not ShowsItemsOf(AOwner) then
   begin
     Exit;
@@ -250,8 +254,6 @@ begin
   FList.OnDelete := nil;
   FList.OnOpen := nil;
   FList.Menu := nil;
-  // Auch angelegte Einträge halten Aktionen des Moduls.
-  FExtraCommands := nil;
 end;
 
 function TAtlasResultsItemsPart.SelectedId: string;

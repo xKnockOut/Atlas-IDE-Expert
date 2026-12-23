@@ -5,7 +5,9 @@
 /// Atlas.IDE.Bookmarks.Marks.Store, Format 2); diese Unit liest davon nur, was get_notes zeigt. Eine Datei mit
 /// höherem Format oder kaputtem Inhalt wird übergangen und nie beiseitegelegt oder geändert: Der Server schreibt die
 /// Ablage nie. Anker und Neuverankern teilen Plugin und Server (Atlas.Text.Anchors), Pfade mit $(BDS) löst
-/// TPortablePaths auf (#3337).</remarks>
+/// TPortablePaths auf (#3337). Die Lesezeichen-Dateien kommen mit dem Repository: Von den übrigen Umgebungsvariablen
+/// gilt deshalb nur eine am Anfang des Pfads, und nur, wenn ihr Wert ein vorhandener Ordner ist; jede andere bliebe
+/// sonst mit ihrem Wert (Schlüssel, Kennwort) in der Antwort oder in einem Pfad stehen.</remarks>
 unit Atlas.Common.Notes.Files;
 
 interface
@@ -37,15 +39,18 @@ type
     /// Kleinschreibung)? False bei leerem AFolder.</summary>
     class function IsUnder(const APath, AFolder: string): Boolean; static;
     /// <summary>Liest ein Notizbuch (Format 1). False bei ungültigem Inhalt oder höherem Format; Notizen ohne
-    /// Kennung oder Datei fehlen.</summary>
-    class function ParseNotes(const AJson: string; out ABook: TCodeMarkBook): Boolean; static;
+    /// Kennung oder Datei fehlen. Pfade mit $(Name) wie bei ParseBookmarks; mit unbekannter Variable ist die Notiz
+    /// verwaist.</summary>
+    class function ParseNotes(const AJson: string; const AVariables: TArray<TPair<string, string>>;
+      out ABook: TCodeMarkBook): Boolean; static;
     /// <summary>Lesezeichen einer Datei (Format 1 und 2) im Ordner AFolder; Pfade relativ zu AFolder, $(Name) aus
-    /// AVariables. Lesezeichen mit unbekannter Variable gelten als nicht gefunden. nil bei ungültigem Inhalt oder
-    /// höherem Format.</summary>
+    /// AVariables, am Anfang auch ein Ordner aus der Umgebung. Lesezeichen mit unbekannter Variable gelten als nicht
+    /// gefunden. nil bei ungültigem Inhalt oder höherem Format.</summary>
     class function ParseBookmarks(const AJson, AFolder: string; const AVariables: TArray<TPair<string, string>>;
       AShared: Boolean): TArray<TCodeMark>; static;
     /// <summary>Alle lesbaren Notizbücher in AFolder, deren Projektdatei unter ARoot liegt; nur lesend.</summary>
-    class function ReadNoteBooks(const AFolder, ARoot: string): TArray<TCodeMarkBook>; static;
+    class function ReadNoteBooks(const AFolder, ARoot: string;
+      const AVariables: TArray<TPair<string, string>>): TArray<TCodeMarkBook>; static;
     /// <summary>Lesezeichen der Dateien für das Team und der lokalen in AFolders (jeder Ordner und jede Kennung
     /// einmal, die Datei des Teams zuerst). AFound: Es gab mindestens eine Datei.</summary>
     class function ReadBookmarks(const AFolders: TArray<string>; const AVariables: TArray<TPair<string, string>>;
@@ -72,6 +77,8 @@ uses
   Atlas.Text.Anchors.Method;
 
 const
+  /// <summary>Anfang eines Pfads mit Variable, etwa $(BDS)/source.</summary>
+  cVariableStart = '$(';
   /// <summary>Unterordner von %LOCALAPPDATA% wie im Plugin (TAtlasNotes.DefaultFolder).</summary>
   cNotesPath: array[0..1] of string = ('Atlas', 'Notes');
   /// <summary>Wurzeln der IDE wie im Plugin (TAtlasBookmarks.PathVariables).</summary>
@@ -111,10 +118,41 @@ begin
   Result := TPortablePaths.FromEnvironment(cIdeVariables);
 end;
 
-class function TCodeMarkFiles.ParseNotes(const AJson: string; out ABook: TCodeMarkBook): Boolean;
+/// <summary>Die Umgebungsvariable AName mit ihrem Wert, wenn AStored mit ihr beginnt und sie einen vorhandenen Ordner
+/// nennt; sonst nil.</summary>
+function FolderVariable(const AStored, AName: string): TArray<TPair<string, string>>;
+begin
+  Result := nil;
+  if AStored.StartsWith(cVariableStart + AName + ')') then
+  begin
+    Result := TPortablePaths.FromEnvironment([AName]);
+  end;
+  if (Length(Result) > 0) and
+    not (TPortablePaths.IsAbsolute(Result[0].Value) and DirectoryExists(Result[0].Value)) then
+  begin
+    Result := nil;
+  end;
+end;
+
+/// <summary>AStored aufgelöst; ein Ordner, den AVariables nicht kennt, gilt aus der Umgebung des Prozesses: Die IDE
+/// gibt ihn dem Server mit (#3337). AUnknown wie bei TPortablePaths.Resolve.</summary>
+function ResolvedFile(const AStored, AFolder: string; const AVariables: TArray<TPair<string, string>>;
+  out AUnknown: Boolean): string;
+begin
+  Result := TPortablePaths.Resolve(AStored, AFolder, AVariables, AUnknown);
+  if AUnknown then
+  begin
+    Result := TPortablePaths.Resolve(AStored, AFolder,
+      AVariables + FolderVariable(AStored, TPortablePaths.UnknownVariable(AStored, AVariables)), AUnknown);
+  end;
+end;
+
+class function TCodeMarkFiles.ParseNotes(const AJson: string; const AVariables: TArray<TPair<string, string>>;
+  out ABook: TCodeMarkBook): Boolean;
 var
   mRoot, mItem: TJSONObject;
   mMark: TCodeMark;
+  mUnknown: Boolean;
 begin
   ABook := Default(TCodeMarkBook);
   mRoot := RootOf(AJson, cNotesFormat);
@@ -129,26 +167,19 @@ begin
     begin
       if ReadMark(mItem, TCodeMarkKind.Note, mMark) then
       begin
+        mUnknown := False;
+        // Das Plugin schreibt sonst den vollen Pfad; er bleibt, wie er ist.
+        if mMark.FileName.StartsWith(cVariableStart) then
+        begin
+          mMark.FileName := ResolvedFile(mMark.FileName, '', AVariables, mUnknown);
+        end;
         mMark.Text := TJsonRead.Text(mItem, 'text');
-        mMark.Orphaned := TJsonRead.Flag(mItem, 'orphaned');
+        mMark.Orphaned := mUnknown or TJsonRead.Flag(mItem, 'orphaned');
         ABook.Marks := ABook.Marks + [mMark];
       end;
     end;
   finally
     mRoot.Free;
-  end;
-end;
-
-/// <summary>AStored aufgelöst; eine Variable, die AVariables nicht kennt, gilt aus der Umgebung des Prozesses: Die IDE
-/// gibt sie dem Server mit (#3337). AUnknown wie bei TPortablePaths.Resolve.</summary>
-function ResolvedFile(const AStored, AFolder: string; const AVariables: TArray<TPair<string, string>>;
-  out AUnknown: Boolean): string;
-begin
-  Result := TPortablePaths.Resolve(AStored, AFolder, AVariables, AUnknown);
-  if AUnknown then
-  begin
-    Result := TPortablePaths.Resolve(AStored, AFolder, AVariables +
-      TPortablePaths.FromEnvironment([TPortablePaths.UnknownVariable(AStored, AVariables)]), AUnknown);
   end;
 end;
 
@@ -191,7 +222,8 @@ begin
     Length(mFolder)), mFolder);
 end;
 
-class function TCodeMarkFiles.ReadNoteBooks(const AFolder, ARoot: string): TArray<TCodeMarkBook>;
+class function TCodeMarkFiles.ReadNoteBooks(const AFolder, ARoot: string;
+  const AVariables: TArray<TPair<string, string>>): TArray<TCodeMarkBook>;
 var
   mSearch: TSearchRec;
   mBook: TCodeMarkBook;
@@ -206,7 +238,8 @@ begin
       repeat
         // Nur lesen: Unbrauchbares übergeht der Server, beiseitegelegt wird es nur im Plugin.
         if ((mSearch.Attr and faDirectory) = 0) and
-          ParseNotes(TTextFiles.ReadQuietly(IncludeTrailingPathDelimiter(AFolder) + mSearch.Name), mBook) and
+          ParseNotes(TTextFiles.ReadQuietly(IncludeTrailingPathDelimiter(AFolder) + mSearch.Name), AVariables,
+          mBook) and
           IsUnder(mBook.Project, ARoot) then
         begin
           Result := Result + [mBook];

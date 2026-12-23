@@ -45,6 +45,7 @@ type
     cNotFound = 404;
     cGone = 410;
     cUnprocessable = 422;
+    cTooManyRequests = 429;
   end;
 
   /// <summary>Antwort einer Anfrage über IAtlasCiSend, IAtlasCiPost und IAtlasCiConditional.</summary>
