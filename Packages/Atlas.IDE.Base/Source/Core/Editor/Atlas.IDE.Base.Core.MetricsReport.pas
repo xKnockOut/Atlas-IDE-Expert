@@ -18,12 +18,15 @@ type
     class function FileName(const AFolder, AProject: string): string; static;
     /// <summary>Text der Antwort im Modus "markdown" (JSON-String); False bei leerer oder anderer Antwort.</summary>
     class function MarkdownFrom(const AJson: string; out AText: string): Boolean; static;
+    /// <summary>Schreibt den Bericht AText als UTF-8 nach AFileName und legt den Ordner bei Bedarf an.</summary>
+    class procedure Save(const AFileName, AText: string); static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   System.JSON,
   Atlas.Text.AppData,
   Atlas.Text.Json;
@@ -71,6 +74,12 @@ begin
     mValue.Free;
   end;
   Result := Trim(AText) <> '';
+end;
+
+class procedure TAtlasMetricsReportFile.Save(const AFileName, AText: string);
+begin
+  ForceDirectories(ExtractFileDir(AFileName));
+  TFile.WriteAllText(AFileName, AText, TEncoding.UTF8);
 end;
 
 end.

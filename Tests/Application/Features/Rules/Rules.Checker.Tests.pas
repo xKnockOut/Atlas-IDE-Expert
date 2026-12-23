@@ -32,11 +32,20 @@ type
     /// Merge-Konflikte.</summary>
     [Test]
     procedure CheckerFindsOnlyConflictsInCompanionFiles;
+    /// <summary>Den Text der Formulardatei liefert das Projekt, etwa aus dem Editor; ohne seinen Leser gilt die Platte
+    /// (#2585).</summary>
+    [Test]
+    procedure FormTextComesFromTheProject;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  System.IOUtils,
+  Atlas.Common.Documents.Contract,
+  Atlas.Tests.TempFolder,
+  Rules.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Rules.Builtin,
@@ -49,6 +58,24 @@ uses
   Atlas.Common.Projects.Facts,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract;
+
+type
+  /// <summary>Testregel, die den Text und den Namen der Formulardatei meldet.</summary>
+  TFormTextRule = class(TInterfacedObject, IRule)
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
+function TFormTextRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create('form-text', TRuleSeverity.Warning, 'Testregel');
+end;
+
+procedure TFormTextRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  AReport.Add(Default(TTextRange), ExtractFileName(AContext.FormFile) + ': ' + AContext.FormText);
+end;
 
 function Settings(const AJson: string): TServerSettings;
 var
@@ -169,6 +196,38 @@ begin
   end;
   Assert.AreEqual(0, Integer(Length(TFileChecker.CheckText(BuiltinRules,
     Settings('{ "rules": { "merge-conflict-marker": "off" } }'), 'Main.dfm', '<<<<<<< HEAD'#13#10))));
+end;
+
+procedure TFileCheckerTests.FormTextComesFromTheProject;
+const
+  cSource = 'unit Main; interface implementation end.';
+var
+  mFolder: string;
+  mRules: TArray<IRule>;
+  mProject: TCheckProject;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mRules := TArray<IRule>.Create(TFormTextRule.Create);
+  mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-checker-' + TGUID.NewGuid.ToString);
+  TDirectory.CreateDirectory(mFolder);
+  try
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Main.dfm'), 'Platte');
+    mProject := Default(TCheckProject);
+    mProject.FileName := TPath.Combine(mFolder, 'Main.pas');
+    mFindings := TFileChecker.CheckText(mRules, TServerSettings.Default, 'Main.pas', cSource, mProject);
+    Assert.AreEqual('Main.dfm: Platte', mFindings[0].Message);
+    mProject.ReadForm :=
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        AText := 'Editor';
+        Result := True;
+      end;
+    mFindings := TFileChecker.CheckText(mRules, TServerSettings.Default, 'Main.pas', cSource, mProject);
+    Assert.AreEqual('Main.dfm: Editor', mFindings[0].Message);
+  finally
+    mProject := Default(TCheckProject);
+    TTestTempFolder.Remove(mFolder);
+  end;
 end;
 
 initialization

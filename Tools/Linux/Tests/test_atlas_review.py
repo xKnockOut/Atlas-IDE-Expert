@@ -5,9 +5,15 @@ Geprüft wird die reine Logik ohne Netz: Diff-Zeilen, neue Treffer gegen die Bas
 Zusammenfassung und Exit-Code.
 """
 import importlib.util
+import io
 import json
 import os
+import subprocess
+import tempfile
 import unittest
+import unittest.mock
+import urllib.error
+from contextlib import redirect_stdout
 
 _SCRIPT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '.github', 'actions',
                                        'atlas-review', 'atlas_review.py'))
@@ -65,6 +71,16 @@ class CommentableLinesTests(unittest.TestCase):
         patch = '@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+b'
         self.assertEqual({1}, ar.commentable_lines(patch))
 
+    def test_only_line_feeds_separate_lines(self):
+        # Seitenvorschub, U+0085 und U+2028 stehen in Quelltext innerhalb einer Zeile; splitlines trennte dort.
+        for char in ('\f', '\v', '\x85', '\u2028', '\r'):
+            with self.subTest(repr(char)):
+                patch = '@@ -1,3 +1,4 @@\n unit A;\n+{%s}\n+x\n end.' % char
+                self.assertEqual({1, 2, 3, 4}, ar.commentable_lines(patch))
+
+    def test_trailing_line_feed_adds_no_line(self):
+        self.assertEqual({1}, ar.commentable_lines('@@ -0,0 +1 @@\n+a\n'))
+
 
 class NewFindingsTests(unittest.TestCase):
     def test_reads_path_line_rule_level_and_message(self):
@@ -72,6 +88,21 @@ class NewFindingsTests(unittest.TestCase):
         self.assertEqual(1, len(found))
         self.assertEqual(('Source/A B.pas', 2, 'W1', 'warning', 'Message W1'),
                          (found[0].path, found[0].line, found[0].rule, found[0].level, found[0].message))
+
+    def test_message_is_the_detail_of_the_finding(self):
+        # message.text ist der allgemeine Katalogname (für Code Scanning), properties.detail nennt den Bezeichner.
+        plain = result()
+        detailed = result()
+        detailed['properties'] = {'detail': 'Variable "A" is not used'}
+        found = ar.new_findings(sarif(plain, detailed))
+        self.assertEqual(['Message W1', 'Variable "A" is not used'], [f.message for f in found])
+        self.assertIn('Variable "A" is not used', ar.comment_body(found[1]))
+
+    def test_detail_does_not_change_the_marker_of_posted_comments(self):
+        detailed = result()
+        detailed['properties'] = {'detail': 'Variable "A" is not used'}
+        found = ar.new_findings(sarif(result(), detailed))
+        self.assertEqual(found[0].marker, found[1].marker)
 
     def test_baseline_unchanged_absent_and_suppressed_are_not_new(self):
         found = ar.new_findings(sarif(result(state='unchanged'), result(state='absent'), result(suppressed=True),
@@ -156,15 +187,27 @@ class SummaryTests(unittest.TestCase):
         self.assertIn('| Outside the diff | 1 |', text)
         self.assertIn('| `W2` | warning | 1 |', text)
 
+    def test_summary_without_diff_says_nothing_about_it(self):
+        # Ohne Pull Request oder ohne lesbaren Diff ist nicht bekannt, welche Zeilen geändert sind.
+        text = ar.summary(ar.new_findings(sarif(result())), None, posted=False)
+        self.assertIn('| New findings | 1 |', text)
+        self.assertNotIn('Outside the diff', text)
+        self.assertIn('| `W1` | warning | 1 |', text)
+
     def test_summary_without_findings(self):
         selection = ar.select_comments([], {}, set(), 50)
         self.assertIn('| New findings | 0 |', ar.summary([], selection, posted=False))
 
 
+def http_error(code, reason):
+    return urllib.error.HTTPError('u', code, reason, {}, None)
+
+
 class FakeGitHub:
-    """Antwortet wie die REST-API; error wirft bei jedem Aufruf."""
-    def __init__(self, files, comments=(), error=None):
+    """Antwortet wie die REST-API; error wirft bei jedem lesenden Aufruf, post_error beim Anlegen des Reviews."""
+    def __init__(self, files, comments=(), error=None, post_error=None):
         self.files, self.comments, self.error, self.posts = files, list(comments), error, []
+        self.post_error = post_error
 
     def pages(self, path):
         if self.error:
@@ -172,6 +215,8 @@ class FakeGitHub:
         return self.files if path.endswith('/files') else self.comments
 
     def request(self, method, path, body=None):
+        if self.post_error:
+            raise self.post_error
         self.posts.append((method, path, body))
 
 
@@ -195,21 +240,119 @@ class PostReviewTests(unittest.TestCase):
         self.assertEqual([], github.posts)
         self.assertEqual(1, selection.already_posted)
 
-    def test_forbidden_becomes_a_warning_not_an_exception(self):
-        import io
-        import urllib.error
-        from contextlib import redirect_stdout
-        error = urllib.error.HTTPError('u', 403, 'Forbidden', {}, None)
+    def test_unreadable_diff_becomes_a_warning_not_an_exception(self):
+        out = io.StringIO()
+        found = ar.new_findings(sarif(result(line=2)))
+        with redirect_stdout(out):
+            selection, posted = ar.post_review(FakeGitHub([], error=http_error(403, 'Forbidden')), 7, 'abc', found, 50)
+        self.assertFalse(posted)
+        self.assertIsNone(selection)
+        self.assertIn('::warning', out.getvalue())
+
+    def test_forbidden_review_keeps_the_split_between_diff_and_rest(self):
+        # Pull Request aus einem Fork: Lesen geht, Anlegen des Reviews nicht. Die Zusammenfassung ist dann alles.
+        found = ar.new_findings(sarif(result(line=2), result(rule='W2', line=10)))
+        github = FakeGitHub([{'filename': 'Source/A B.pas', 'patch': PATCH}], post_error=http_error(403, 'Forbidden'))
         out = io.StringIO()
         with redirect_stdout(out):
-            selection, posted = ar.post_review(FakeGitHub([], error=error), 7, 'abc', [], 50)
+            selection, posted = ar.post_review(github, 7, 'abc', found, 50)
         self.assertFalse(posted)
         self.assertIn('::warning', out.getvalue())
+        text = ar.summary(found, selection, posted)
+        self.assertIn('| Review comments not posted | 1 |', text)
+        self.assertIn('| Outside the diff | 1 |', text)
+
+
+class CheckoutTests(unittest.TestCase):
+    """Der Standard-Checkout ist der Merge-Commit; seine Zeilennummern passen nicht zum Diff des Pull Requests."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = folder.name
+
+    def git(self, *args):
+        return subprocess.run(['git', '-C', self.root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                               *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def warning(self, commit):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            ar.warn_about_checkout(commit, self.root)
+        return out.getvalue()
+
+    def test_other_commit_than_the_head_warns(self):
+        self.git('init', '-q')
+        self.git('commit', '-q', '--allow-empty', '-m', 'Head')
+        head = self.git('rev-parse', 'HEAD')
+        self.assertEqual('', self.warning(head))
+        self.git('commit', '-q', '--allow-empty', '-m', 'Merge')
+        text = self.warning(head)
+        self.assertTrue(text.startswith('::warning'))
+        self.assertIn('ref: ${{ github.event.pull_request.head.sha }}', text)
+
+    def test_folder_without_git_says_nothing(self):
+        self.assertEqual('', self.warning('abc123'))
+
+
+class PagesTests(unittest.TestCase):
+    def test_reads_until_a_page_is_not_full(self):
+        github = ar.GitHub('https://api.example.invalid/', 'o/r', '')
+        chunks = [list(range(100)), list(range(100, 200)), [200]]
+        paths = []
+
+        def request(method, path, body=None):
+            paths.append((method, path))
+            return chunks[len(paths) - 1]
+        github.request = request
+        self.assertEqual(list(range(201)), github.pages('/pulls/7/files'))
+        self.assertEqual([('GET', '/pulls/7/files?per_page=100&page=%d' % page) for page in (1, 2, 3)], paths)
+
+
+class MainTests(unittest.TestCase):
+    """Der Schritt in der Action: Exit-Code nach fail-on, Zusammenfassung in der Datei, Review über die API."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.sarif = os.path.join(folder.name, 'a.sarif')
+        self.summary = os.path.join(folder.name, 'summary.md')
+        with open(self.sarif, 'w', encoding='utf-8') as f:
+            json.dump(sarif(result(level='error')), f)
+
+    def run_main(self, *args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = ar.main(['--sarif', self.sarif, '--summary-file', self.summary, '--repository', 'o/r', *args])
+        self.output = out.getvalue()
+        return code
+
+    def test_new_error_fails_the_step(self):
+        self.assertEqual(1, self.run_main('--fail-on', 'error'))
+        self.assertEqual(1, self.run_main())
+        self.assertEqual(0, self.run_main('--fail-on', 'never'))
+
+    def test_summary_is_appended_to_the_file(self):
+        with open(self.summary, 'w', encoding='utf-8') as f:
+            f.write('vorher\n')
+        self.run_main('--fail-on', 'never')
+        with open(self.summary, encoding='utf-8') as f:
+            text = f.read()
+        self.assertTrue(text.startswith('vorher\n'))
+        self.assertIn('| New findings | 1 |', text)
+
+    def test_pull_request_gets_a_review_and_the_step_still_fails(self):
+        github = FakeGitHub([{'filename': 'Source/A B.pas', 'patch': PATCH}])
+        with unittest.mock.patch.object(ar, 'GitHub', return_value=github) as create:
+            code = self.run_main('--pr', '7', '--commit', 'abc123', '--api-url', 'https://api.example.invalid')
+        self.assertEqual(1, code)
+        self.assertIn('::warning', self.output)
+        self.assertEqual(('https://api.example.invalid', 'o/r'), create.call_args.args[:2])
+        self.assertEqual('abc123', github.posts[0][2]['commit_id'])
 
 
 class LoadSarifTests(unittest.TestCase):
     def test_bom_is_accepted(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             name = os.path.join(tmp, 'a.sarif')
             with open(name, 'w', encoding='utf-8-sig') as f:

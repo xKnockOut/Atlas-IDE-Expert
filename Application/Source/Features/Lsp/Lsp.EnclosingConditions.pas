@@ -15,8 +15,8 @@
 /// Bedingung (bei repeat die until-Zeile, bei for die Zeile mit do).
 /// parts ist der Baum der Bedingung in Vorordnung (parent -1 = Wurzel):
 ///   and, or, xor (Glieder gleicher Art zusammengefasst), not, compare
-///   (=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=, in, is; die beiden Seiten als Kinder der Art value)
-///   und value (alles andere, als Ganzes ausgewertet). Klammern fallen weg.
+///   (=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=, in, not in, is, is not; die beiden Seiten als
+///   Kinder der Art value) und value (alles andere, als Ganzes ausgewertet). Klammern fallen weg.
 /// call: Der Teil enthält einen Aufruf (Funktion, Methode, Property mit
 /// Getter); das Plugin wertet ihn nur auf Klick aus. Syntaktische Aufrufe mit
 /// Klammern erkennt die Unit selbst, die übrigen meldet ACallsAt (Namensauflösung
@@ -46,6 +46,9 @@ type
     Parent: Integer;
     Call: Boolean;
     Position: TTextPosition;
+    /// <summary>Knoten des Teils ohne umschließende Klammern, nur gültig, solange der Baum lebt; nil bei der
+    /// Schleifenvariable von for. Nicht in der Antwort.</summary>
+    Node: TSyntaxNode;
   end;
 
   TLspConditionParts = TArray<TLspConditionPart>;
@@ -144,7 +147,7 @@ uses
   Atlas.Common.Pascal.SyntaxNodes;
 
 const
-  cCompareOperators: array[0..7] of string = ('=', '<>', '<', '>', '<=', '>=', 'in', 'is');
+  cCompareOperators: array[0..9] of string = ('=', '<>', '<', '>', '<=', '>=', 'in', 'is', 'not in', 'is not');
 
 function IsCompare(const AOperator: string): Boolean;
 var
@@ -253,6 +256,7 @@ begin
   Result.Parent := AParent;
   Result.Call := HasCall(ANode);
   Result.Position := ANode.StartPos;
+  Result.Node := ANode;
 end;
 
 procedure TLspEnclosingConditions.AddValue(var AParts: TLspConditionParts; ANode: TSyntaxNode; AParent: Integer);

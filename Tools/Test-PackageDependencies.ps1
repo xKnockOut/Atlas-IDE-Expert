@@ -11,7 +11,7 @@
     auch auf die Verträge in Base) müssen bestehen. Nach jedem Fall wird die Kopie
     zurückgesetzt.
 
-    Jeder Fall ruft die Prüfung einmal über die ganze Kopie auf (etwa zwei Minuten). Mit -Shard und
+    Jeder Fall ruft die Prüfung einmal über die ganze Kopie auf (etwa drei Minuten). Mit -Shard und
     -Shards läuft nur jeder Shards-te Fall ab Nummer Shard; die CI verteilt die Fälle so auf mehrere
     Jobs (package-dependencies.yml, Job modulgrenzen).
 

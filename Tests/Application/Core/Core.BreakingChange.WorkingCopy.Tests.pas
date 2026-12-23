@@ -93,7 +93,7 @@ begin
   FreeAndNil(FCopy);
   FreeAndNil(FGit);
   FGit := TFakeWorktreeGit.Create;
-  FCopy := TBreakingChangeWorkingCopy.Create(FGit.Git, FGit.Repo, FGit.Worktree);
+  FCopy := TBreakingChangeWorkingCopy.Create(FGit.Git(), FGit.Repo, FGit.Worktree);
 end;
 
 procedure TBreakingChangeWorkingCopyTests.Setup;

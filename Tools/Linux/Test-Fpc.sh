@@ -9,6 +9,8 @@
 #   Output/Linux64/FpcTests/Bin/AtlasFpcTests Atlas.Text.Json.Tests
 #
 #   Umgebung: ATLAS_FPC_DIR (Ort von FPC trunk, wie Build-AtlasServer.sh)
+#             ATLAS_FPC_OUT (Ausgabeordner statt Output/Linux64/FpcTests; das Skript leert ihn beim Start, deshalb
+#             baut Measure-Coverage.sh in einen eigenen)
 #             ATLAS_FPC_SKIP_CATEGORIES (Komma-Liste von [Category]-Namen, deren Tests entfallen)
 #             ATLAS_FPC_BUILD_ONLY=1 (nur übersetzen, nicht starten; Measure-Coverage.sh)
 #
@@ -27,7 +29,7 @@ LIST="${1:-$REPO/Tools/Linux/FpcTests.txt}"
 FPC_COMMIT="$(sed -nE 's/^FPC_COMMIT=([0-9a-f]+)$/\1/p' "$REPO/Tools/Linux/Build-AtlasServer.sh")"
 FPC_DIR="${ATLAS_FPC_DIR:-$HOME/.cache/atlas-fpc/$FPC_COMMIT}"
 F="$FPC_DIR/lib/fpc/3.3.1"
-OUT="$REPO/Output/Linux64/FpcTests"
+OUT="${ATLAS_FPC_OUT:-$REPO/Output/Linux64/FpcTests}"
 
 log() { echo "[Test-Fpc] $*" >&2; }
 

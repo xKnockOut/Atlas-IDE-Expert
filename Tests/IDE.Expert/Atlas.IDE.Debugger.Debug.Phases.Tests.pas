@@ -54,6 +54,12 @@ type
     [Test]
     procedure InternalChangesIgnored;
     [Test]
+    procedure CallStopCaughtUp;
+    [Test]
+    procedure CallStopWaitsForLastInternal;
+    [Test]
+    procedure NothingToCatchUp;
+    [Test]
     procedure FilterHandlesStop;
     [Test]
     procedure FilterDeclinesStop;
@@ -284,6 +290,75 @@ begin
   FPhases.EndInternal;
   FTarget.Proceed;
   Assert.AreEqual('Started,Stopped:Paused,Resumed', FLog.Text);
+end;
+
+procedure TAtlasDebugPhasesTests.CallStopCaughtUp;
+begin
+  FTarget.Launch;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  // Der Aufruf einer Auswertung löst eine Exception aus: Das Programm steht jetzt dort.
+  FPhases.BeginInternal;
+  FTarget.Proceed;
+  FTarget.Stop(TAtlasDebugProcessState.Exception, 7);
+  FPhases.EndInternal;
+  FTarget.Tick;
+  Assert.AreEqual('Started,Stopped:Paused', FLog.Text);
+  FPhases.CatchUpStop;
+  FTarget.Tick;
+  Assert.AreEqual('Started,Stopped:Paused,Stopped:Exception', FLog.Text);
+  Assert.AreEqual(2, FPhases.StopCount);
+  // Nur einmal.
+  FPhases.CatchUpStop;
+  FTarget.Tick;
+  Assert.AreEqual(2, FPhases.StopCount);
+end;
+
+procedure TAtlasDebugPhasesTests.CallStopWaitsForLastInternal;
+begin
+  FTarget.Launch;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  FPhases.BeginInternal;
+  FPhases.BeginInternal;
+  FTarget.Proceed;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FPhases.EndInternal;
+  FPhases.CatchUpStop;
+  Assert.AreEqual(1, FPhases.StopCount);
+  FPhases.EndInternal;
+  FTarget.Tick;
+  Assert.AreEqual('Started,Stopped:Paused,Stopped:Paused', FLog.Text);
+  Assert.AreEqual(2, FPhases.StopCount);
+end;
+
+procedure TAtlasDebugPhasesTests.NothingToCatchUp;
+begin
+  FTarget.Launch;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  // Ohne Zustandswechsel.
+  FPhases.BeginInternal;
+  FPhases.EndInternal;
+  FPhases.CatchUpStop;
+  Assert.AreEqual(1, FPhases.StopCount);
+  // Der Aufruf läuft noch: Sein Halt meldet sich selbst.
+  FPhases.BeginInternal;
+  FTarget.Proceed;
+  FPhases.EndInternal;
+  FPhases.CatchUpStop;
+  Assert.AreEqual(1, FPhases.StopCount);
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  Assert.AreEqual(2, FPhases.StopCount);
+  // Verdeckt, danach läuft das Programm weiter: Der Halt ist vorbei.
+  FPhases.BeginInternal;
+  FTarget.Proceed;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FPhases.EndInternal;
+  FTarget.Proceed;
+  FPhases.CatchUpStop;
+  Assert.AreEqual(2, FPhases.StopCount);
 end;
 
 procedure TAtlasDebugPhasesTests.FilterHandlesStop;

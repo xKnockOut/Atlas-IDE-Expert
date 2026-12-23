@@ -29,6 +29,10 @@ type
     /// <summary>atlas.json wird nach oben bis zum Stamm des Repositorys gesucht.</summary>
     [Test]
     procedure ConfigFileFoundUpToRepositoryRoot;
+    /// <summary>Read liest dieselben Einstellungen wie Load, lässt aber die Statusdatei in Ruhe (#2585): Im laufenden
+    /// Server gilt deren Schalter aus dem Arbeitsbereich.</summary>
+    [Test]
+    procedure ReadSettingsLeavesTheStatusFileAlone;
     /// <summary>--profile vor profile.cli vor profile; Filter aus der Befehlszeile; --source-root gewinnt.</summary>
     [Test]
     procedure ProfileFilterAndSourceRoot;
@@ -40,6 +44,12 @@ type
     /// <summary>.dpr-Texte und nicht lesbare Dateien; Index aus den Dateien.</summary>
     [Test]
     procedure FilesProgramsReadTextAndIndex;
+    /// <summary>Include-Dateien kommen von der Platte oder über den übergebenen Leser (#2585).</summary>
+    [Test]
+    procedure IncludesComeFromDiskOrTheReader;
+    /// <summary>Mit den Quelltexten geht auch der übergebene Leser; er hält ungespeicherte Texte (#2585).</summary>
+    [Test]
+    procedure SourcesReleaseTheReader;
     /// <summary>Regeln bekommen Pfade relativ zur atlas.json, außerhalb davon den Ersatz.</summary>
     [Test]
     procedure RulePathRelativeToConfiguration;
@@ -85,6 +95,7 @@ uses
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Findings.Filter,
@@ -94,6 +105,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Diagnostics.CheckProfile,
+  Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Query.Contract,
   Core.CommandLine,
   Core.Linter.Host,
@@ -178,6 +190,24 @@ begin
     TLinterSettings.ConfigFileOf(Path('Repo\A\B')));
 end;
 
+procedure TLinterPartsTests.ReadSettingsLeavesTheStatusFileAlone;
+var
+  mBefore: Boolean;
+begin
+  WriteFile(cConfigurationFileName, '{"profile": "strict"}');
+  mBefore := TServerActivity.Shared.Enabled;
+  try
+    TServerActivity.Shared.Enabled := False;
+    Assert.AreEqual('strict', TLinterSettings.Read(FFolder).Profile);
+    Assert.IsFalse(TServerActivity.Shared.Enabled);
+    // Load nimmt server.statusFile, ohne Angabe an.
+    Assert.AreEqual('strict', TLinterSettings.Load(FFolder).Profile);
+    Assert.IsTrue(TServerActivity.Shared.Enabled);
+  finally
+    TServerActivity.Shared.Enabled := mBefore;
+  end;
+end;
+
 procedure TLinterPartsTests.ProfileFilterAndSourceRoot;
 var
   mSettings: TServerSettings;
@@ -256,6 +286,61 @@ begin
   Assert.AreEqual('', mText);
   mIndex := TLinterFiles.IndexOf(mFiles + [Path('Fehlt.pas')], TLinterFiles.SourcesOf(nil, nil));
   Assert.AreEqual(2, mIndex.UnitCount, 'die fehlende Datei fällt weg');
+end;
+
+procedure TLinterPartsTests.IncludesComeFromDiskOrTheReader;
+var
+  mSource: TPascalSource;
+  mFileName, mText: string;
+begin
+  WriteFile('Teil.inc', 'Platte');
+  mSource := TLinterFiles.SourcesOf(['PROBE'], nil)(Path('A.pas'));
+  Assert.AreEqual('PROBE', mSource.Defines[0]);
+  Assert.IsTrue(mSource.ResolveInclude('Teil.inc', Path('A.pas'), mFileName, mText));
+  Assert.AreEqual('Platte', mText);
+  mSource := TLinterFiles.SourcesOf(nil, nil,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := 'Editor ' + ExtractFileName(AFileName);
+      Result := True;
+    end)(Path('A.pas'));
+  Assert.IsTrue(mSource.ResolveInclude('Teil.inc', Path('A.pas'), mFileName, mText));
+  Assert.AreEqual(Path('Teil.inc'), mFileName);
+  Assert.AreEqual('Editor Teil.inc', mText);
+end;
+
+/// <summary>Leser, der AProbe hält, solange es ihn gibt.</summary>
+function ReaderHolding(const AProbe: IInterface): TProjectReadText;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := '';
+      Result := AProbe <> nil;
+    end;
+end;
+
+/// <summary>Bindet AInclude über einen Leser mit AProbe ein. Eigene Routine: Zwischenergebnisse leben bis zu ihrem Ende.
+/// </summary>
+procedure IncludeWithReader(const AInclude: string; const AProbe: IInterface);
+var
+  mSources: TPascalSourceFunc;
+  mFileName, mText: string;
+begin
+  mSources := TLinterFiles.SourcesOf(nil, nil, ReaderHolding(AProbe));
+  Assert.IsTrue(mSources(AInclude).ResolveInclude(ExtractFileName(AInclude), AInclude, mFileName, mText));
+end;
+
+procedure TLinterPartsTests.SourcesReleaseTheReader;
+var
+  mObject: TInterfacedObject;
+  mProbe: IInterface;
+begin
+  WriteFile('Teil.inc', 'Platte');
+  mObject := TInterfacedObject.Create;
+  mProbe := mObject;
+  IncludeWithReader(Path('Teil.inc'), mProbe);
+  Assert.AreEqual(1, Integer(mObject.RefCount));
 end;
 
 procedure TLinterPartsTests.BaselinePathAndLoad;

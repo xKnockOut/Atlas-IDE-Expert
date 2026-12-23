@@ -174,8 +174,7 @@ begin
     GuardWarning(TAtlasCodeInsightStrings.Text(TAtlasCodeInsightTextId.MetricsReportFailed));
     Exit;
   end;
-  ForceDirectories(ExtractFileDir(AFileName));
-  TFile.WriteAllText(AFileName, mText, TEncoding.UTF8);
+  TAtlasMetricsReportFile.Save(AFileName, mText);
   OpenInEditor(AFileName);
 end;
 

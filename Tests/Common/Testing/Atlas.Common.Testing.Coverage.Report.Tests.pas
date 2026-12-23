@@ -23,6 +23,10 @@ type
     /// <summary>Ohne Bereich und Unit: je Bereich gemessen, Untergrenze und Abstand, schwächster zuerst.</summary>
     [Test]
     procedure ListsAreasWithFloors;
+    /// <summary>Die Toleranz der Prüfung (Check-Coverage.py) steht dabei: Ein Abstand von -0,2 fällt sonst als Fehler
+    /// auf, obwohl die CI ihn hinnimmt. Ohne Untergrenzen keine Toleranz.</summary>
+    [Test]
+    procedure NamesTheTolerance;
     /// <summary>Mit Bereich: seine Units, schwächste zuerst, als Markdown und JSON.</summary>
     [Test]
     procedure ListsUnitsOfArea;
@@ -133,6 +137,31 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TTestCoverageReportTests.NamesTheTolerance;
+const
+  cTolerance = 'Toleranz: 0.3';
+var
+  mJson: TJSONObject;
+begin
+  Assert.Contains(Ask('', '', False), cTolerance);
+  Assert.Contains(Ask('Atlas.Text', '', False), cTolerance);
+  mJson := TJSONObject.ParseJSONValue(Ask('', '', True)) as TJSONObject;
+  try
+    Assert.AreEqual(0.3, mJson.GetValue<Double>('tolerance'), 0.001);
+  finally
+    mJson.Free;
+  end;
+  mJson := TJSONObject.ParseJSONValue(Ask('Atlas.Text', '', True)) as TJSONObject;
+  try
+    Assert.AreEqual(0.3, mJson.GetValue<Double>('tolerance'), 0.001);
+  finally
+    mJson.Free;
+  end;
+  TFile.Delete(TPath.Combine(FRoot, TTestCoverageReport.cBaselineFile));
+  Assert.DoesNotContain(Ask('', '', False), 'Toleranz');
+  Assert.DoesNotContain(Ask('', '', True), 'tolerance');
 end;
 
 procedure TTestCoverageReportTests.ListsUnitsOfArea;
