@@ -43,6 +43,9 @@ type
     procedure AsksOnlyAfterShown;
     [Test]
     procedure RequestCarriesFieldAndCount;
+    /// <summary>Gezählt wird über den Anbieter des Trackers, das Projekt steht genau einmal in der Abfrage.</summary>
+    [Test]
+    procedure CountsThroughTheProvider;
     [Test]
     procedure SwitchedOffAsksNothing;
     [Test]
@@ -89,7 +92,7 @@ uses
   Atlas.IDE.Tracker.Issues.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.SprintLoad,
   Atlas.IDE.Tracker.Issues.VersionsLoad,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.Core.Tracker.TestSupport;
 
 const
   cWaitMs = 5000;
@@ -119,7 +122,6 @@ begin
   FreeAndNil(FBench);
   FreeAndNil(FStarted);
   FreeAndNil(FGate);
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
@@ -192,19 +194,7 @@ begin
 end;
 
 procedure TAtlasIdeVersionQueryTests.RequestCarriesFieldAndCount;
-var
-  mWindows: TAtlasTrackerWindows;
 begin
-  mWindows := Default(TAtlasTrackerWindows);
-  mWindows.Services.VersionBlocks.Count :=
-    function(const ACall: TAtlasTrackerCall; const AQuery: string; out ACount: Integer;
-      out AError: TAtlasCiFetchError): Boolean
-    begin
-      ACount := 0;
-      AError := TAtlasCiFetchError.None;
-      Result := True;
-    end;
-  TAtlasTrackerViews.Use(mWindows);
   FBench.VersionField := 'Beheben in';
   FQuery.Shown;
   Settle(1);
@@ -218,6 +208,29 @@ begin
   FQuery.IssuesFetched(True);
   Settle(2);
   Assert.AreEqual('Fix versions', FBench.Access.Request.KnownQuery);
+end;
+
+procedure TAtlasIdeVersionQueryTests.CountsThroughTheProvider;
+const
+  cQuery = 'project: ATL {Fix versions}: v2 #Unresolved';
+var
+  mFake: TFakeMethodTransport;
+  mCall: TAtlasTrackerCall;
+  mCount: Integer;
+  mError: TAtlasCiFetchError;
+begin
+  FQuery.Shown;
+  Settle(1);
+  mFake := TFakeMethodTransport.Create;
+  mCall := FBench.Access.Request.Call;
+  mCall.Transport := mFake;
+  mFake.AnswerOnce('POST', TVersionBench.cServer + '/api/issuesGetter/count', 200, '{"count":3}');
+  mFake.Answer('POST', TVersionBench.cServer + '/api/issuesGetter/count', 400, '{"error":"invalid_query"}');
+  Assert.IsTrue(FBench.Access.Request.Count(mCall, cQuery, mCount, mError));
+  Assert.AreEqual(3, mCount);
+  Assert.AreEqual('{"query":"' + cQuery + '"}', mFake.Bodies[0]);
+  Assert.IsFalse(FBench.Access.Request.Count(mCall, cQuery, mCount, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Invalid), Ord(mError), 'abgelehnt: der nächste Feldname ist dran');
 end;
 
 procedure TAtlasIdeVersionQueryTests.SwitchedOffAsksNothing;

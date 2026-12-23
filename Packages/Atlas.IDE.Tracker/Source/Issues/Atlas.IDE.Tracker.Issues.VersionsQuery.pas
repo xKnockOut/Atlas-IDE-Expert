@@ -137,9 +137,9 @@ uses
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.MyIssues,
-  Atlas.IDE.Tracker.Issues.SprintLoad,
-  Atlas.IDE.Tracker.Issues.Views;
+  Atlas.IDE.Tracker.Issues.SprintLoad;
 
 const
   cLogAborted = 'Versionen: Abfrage mit %s abgebrochen'; // german-ok: Diagnoseprotokoll, nicht in der Oberfläche
@@ -169,6 +169,27 @@ begin
       function: UInt64
       begin
         Result := TThread.GetTickCount64;
+      end;
+  end;
+end;
+
+/// <summary>Zählen über AProvider; nil, wenn er nicht zählen kann.</summary>
+function CountThrough(const AProvider: IAtlasTrackerProvider): TAtlasTrackerVersionCount;
+var
+  mCounts: IAtlasTrackerIssueCounts;
+begin
+  Result := nil;
+  if Supports(AProvider, IAtlasTrackerIssueCounts, mCounts) then
+  begin
+    Result :=
+      function(const ACall: TAtlasTrackerCall; const AQuery: string; out ACount: Integer;
+        out AError: TAtlasCiFetchError): Boolean
+      var
+        mCall: TAtlasTrackerCall;
+      begin
+        mCall := ACall;
+        mCall.Target.Query := AQuery;
+        Result := mCounts.CountIssues(mCall, ACount, AError);
       end;
   end;
 end;
@@ -313,7 +334,7 @@ begin
     AJob.Request.Call := TAtlasTrackerCall.Create(mTarget, TransportOf(mTarget), TAtlasTrackerVersionLoad.cTimeoutMs);
     AJob.Request.Setting := FSetting;
     AJob.Request.KnownQuery := FState.Snapshot.Field.Query;
-    AJob.Request.Count := TAtlasTrackerViews.Services.VersionBlocks.Count;
+    AJob.Request.Count := CountThrough(ProviderOf(mTarget));
   end;
 end;
 

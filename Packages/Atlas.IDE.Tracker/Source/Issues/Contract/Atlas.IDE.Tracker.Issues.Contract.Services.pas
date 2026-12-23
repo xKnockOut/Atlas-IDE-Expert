@@ -61,7 +61,7 @@ type
     TeamTracker: TFunc<string, TAtlasTrackerTarget>;
     /// <summary>Projektdatei, wie die IDE sie führt (.dpr bzw. .dpk mit .dproj daneben → .dproj).</summary>
     ProjectFileOf: TFunc<string, string>;
-    /// <summary>Zählen, Sammelbefehl und Rechte für die Versionen; leere Felder: nicht verfügbar.</summary>
+    /// <summary>Sammelbefehl zum Verschieben offener Issues einer Version; leere Felder: nicht verfügbar.</summary>
     VersionBlocks: TAtlasTrackerVersionBlocks;
   end;
 

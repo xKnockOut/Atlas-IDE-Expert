@@ -136,6 +136,13 @@ type
     /// <summary>Zeitgrenze mitten im Zählen: frühere Zahlen bleiben, spätere sind unbekannt.</summary>
     [Test]
     procedure TimeoutKeepsEarlierCounts;
+    /// <summary>Zählt der Tracker noch, fehlen nur diese Zahlen: Die übrigen Versionen werden trotzdem gezählt.
+    /// </summary>
+    [Test]
+    procedure StillCountingLeavesOnlyThatUnknown;
+    /// <summary>Zählt der Tracker noch, welche offenen blockiert sind, bleiben offen und erledigt.</summary>
+    [Test]
+    procedure StillCountingBlockedKeepsTheRest;
     /// <summary>Ist die Zeit schon mit der Liste verbraucht, wird nichts mehr gezählt.</summary>
     [Test]
     procedure NoTimeLeftAsksNothing;
@@ -175,6 +182,7 @@ uses
   System.DateUtils,
   System.Math,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackVersions,
   Atlas.Core.Tracker.TestSupport,
@@ -652,6 +660,36 @@ begin
   Assert.AreEqual('-1/-1/-1', CountsOf(mSnapshot.Versions[2]));
   Assert.AreEqual(Ord(TAtlasCiFetchError.Timeout), Ord(mSnapshot.CountsError));
   Assert.AreEqual(4, Integer(Length(FCounter.Queries)), 'danach keine weitere Zählung');
+end;
+
+procedure TAtlasYouTrackVersionsTests.StillCountingLeavesOnlyThatUnknown;
+var
+  mSnapshot: TAtlasTrackerVersionSnapshot;
+begin
+  FCounter.Answer(Query('{Fix versions}', 'v1 #Unresolved'), cAtlasCountUnknown);
+  FCounter.Answer(Query('{Fix versions}', 'v2 #Unresolved'), 0);
+  FCounter.Answer(Query('{Fix versions}', 'v2'), cAtlasCountUnknown);
+  FCounter.Answer(Query('{Fix versions}', 'v3 #Unresolved'), 0);
+  FCounter.Answer(Query('{Fix versions}', 'v3'), 7);
+  mSnapshot := Counted(ValueJson('72-1', 'v1', '"ordinal":1') + ',' + ValueJson('72-2', 'v2', '"ordinal":2') + ',' +
+    ValueJson('72-3', 'v3', '"ordinal":3'));
+  Assert.AreEqual('-1/-1/-1', CountsOf(mSnapshot.Versions[0]));
+  Assert.AreEqual('-1/-1/-1', CountsOf(mSnapshot.Versions[1]));
+  Assert.AreEqual('0/7/0', CountsOf(mSnapshot.Versions[2]));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Timeout), Ord(mSnapshot.CountsError), 'der Grund steht im Stand');
+  Assert.AreEqual('Fix versions', mSnapshot.Field.Query, 'der Name ist angenommen');
+end;
+
+procedure TAtlasYouTrackVersionsTests.StillCountingBlockedKeepsTheRest;
+var
+  mSnapshot: TAtlasTrackerVersionSnapshot;
+begin
+  FCounter.Answer(Query('{Fix versions}', 'v1 #Unresolved'), 2);
+  FCounter.Answer(Query('{Fix versions}', 'v1'), 5);
+  FCounter.Answer(Query('{Fix versions}', 'v1 #Unresolved') + cDepends, cAtlasCountUnknown);
+  mSnapshot := Counted(ValueJson('72-1', 'v1', '"ordinal":1'));
+  Assert.AreEqual('2/3/-1', CountsOf(mSnapshot.Versions[0]));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Timeout), Ord(mSnapshot.CountsError));
 end;
 
 procedure TAtlasYouTrackVersionsTests.NoTimeLeftAsksNothing;

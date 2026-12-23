@@ -6,8 +6,8 @@
 /// - IAtlasTrackerVersions: lesen, offene Issues nennen, als veröffentlicht markieren; umgesetzt in
 ///   Atlas.IDE.Tracker.Issues.YouTrackVersions und …GitHubVersions. Reine Regeln (Feldwahl, Reihenfolge, Balken)
 ///   stehen in Atlas.IDE.Tracker.Issues.VersionsPlan.
-/// - TAtlasTrackerVersionBlocks: Zählen und Sammelbefehl kommen von anderen Features. Jedes Feld darf nil sein: ohne
-///   Count sind Zahlen aus YouTrack unbekannt, ohne Move wird nicht verschoben.
+/// - TAtlasTrackerVersionCount: Zählen über den Anbieter des Trackers; ohne ist jede Zahl aus YouTrack unbekannt.
+/// - TAtlasTrackerVersionBlocks: Der Sammelbefehl kommt von einem anderen Feature; ohne wird nicht verschoben.
 /// Unbekannte Zahlen sind cUnknown, nie 0.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Versions;
 
@@ -106,7 +106,7 @@ type
     Versions: TArray<TAtlasTrackerVersion>;
     /// <summary>Weitere Versionen, die nicht gelesen wurden.</summary>
     More: Integer;
-    /// <summary>Grund fehlender Zahlen; None = alle da oder kein Zählbaustein.</summary>
+    /// <summary>Grund fehlender Zahlen; None = alle da oder nicht gezählt.</summary>
     CountsError: TAtlasCiFetchError;
     /// <summary>Abgerufen (UTC).</summary>
     Fetched: TDateTime;
@@ -115,8 +115,9 @@ type
   end;
 
   /// <summary>Zählt die Treffer von AQuery, ohne sie zu laden. AQuery ist vollständig (mit „project: …“), nichts wird
-  /// angehängt; höchstens ACall.TimeoutMs samt Wiederholungen. True mit ACount ≥ 0. False mit AError: Invalid genau
-  /// dann, wenn der Server die Abfrage ablehnt (HTTP 400), „zählt noch“ ist Timeout. Im Hintergrund.</summary>
+  /// angehängt; höchstens ACall.TimeoutMs samt Wiederholungen. True mit ACount ≥ 0 oder cAtlasCountUnknown, wenn der
+  /// Tracker die Abfrage annimmt, aber noch zählt. False mit AError; lehnt er sie ab (HTTP 400), ist es Invalid. Im
+  /// Hintergrund.</summary>
   TAtlasTrackerVersionCount = reference to function(const ACall: TAtlasTrackerCall; const AQuery: string;
     out ACount: Integer; out AError: TAtlasCiFetchError): Boolean;
 
@@ -161,10 +162,8 @@ type
     const AMove: TAtlasTrackerVersionMove; const ACancelled: TFunc<Boolean>;
     const AProgress: TAtlasTrackerVersionProgress): TArray<TAtlasTrackerVersionMoveItem>;
 
-  /// <summary>Bausteine anderer Features; jedes Feld darf fehlen.</summary>
+  /// <summary>Sammelbefehl eines anderen Features; jedes Feld darf fehlen.</summary>
   TAtlasTrackerVersionBlocks = record
-    /// <summary>Zählen; nil: Zahlen aus YouTrack unbekannt.</summary>
-    Count: TAtlasTrackerVersionCount;
     /// <summary>Issues gesammelt ändern; nil: Verschieben gesperrt.</summary>
     Move: TAtlasTrackerVersionMover;
     /// <summary>Höchstens so viele Issues je Aufruf von Move; 0 = Vorgabe von TAtlasTrackerVersionPlan.</summary>
