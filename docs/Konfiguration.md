@@ -106,7 +106,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 | `vcs.git` | global (settings.json) | object | – |  | Programm git (#1285): path = Pfad zu git.exe, leer = automatisch suchen. |
 | `vcs.svn` | global (settings.json) | object | – |  | Programm svn (#1285): path = Pfad zu svn.exe, leer = automatisch suchen. |
 | `vcs.projects` | global (settings.json) | array<object> | `[]` |  | Persönliche Art und Hauptbranch je Delphi-Projekt (#1286). Es gilt der Abschnitt vcs der .atlas (je Feld), sonst die Zeile für genau diese .dproj, dann die der geöffneten .groupproj, dann der längste passende Ordner, sonst vcs.provider. Für einen Ordner (Änderungsmarken) gelten .dproj- und .groupproj-Zeilen für ihren Ordner, der längste passende gewinnt. |
-| `vcs.timeoutSeconds` | global (settings.json) | integer | `15` | 1…300 | Zeitlimit je Aufruf von git bzw. svn in Sekunden (#1285); danach beendet Atlas den Prozess. Aufrufe mit eigenem, kürzerem Limit (Willkommensseite 1 s) behalten ihres; Branch anlegen und Pull nehmen das größere aus diesem Wert und 30 s. |
+| `vcs.timeoutSeconds` | global (settings.json) | integer | `15` | 1…300 | Zeitlimit je Aufruf von git bzw. svn in Sekunden (#1285); danach beendet Atlas den Prozess. Aufrufe mit eigenem, kürzerem Limit (Willkommensseite 1 s) behalten ihres; Branch anlegen nimmt je Schritt mindestens 30 s, der Abruf bei Pull mindestens 2 min. Schritte, die viele Dateien schreiben (Branch wechseln und auschecken, Zusammenführen, svn update), haben 10 min. |
 
 ## completion
 
