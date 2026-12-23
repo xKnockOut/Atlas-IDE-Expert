@@ -288,6 +288,9 @@ begin
   Assert.IsFalse(TKnownEffects.Classify('TTask', 'CurrentTask', mKind));
   Assert.IsFalse(TKnownEffects.Classify('TDienst', 'Sleep', mKind));
   Assert.IsFalse(TKnownEffects.Classify('', '', mKind));
+  // Einen HTTP-Client anzulegen oder freizugeben überträgt noch nichts.
+  Assert.IsFalse(TKnownEffects.Classify('THTTPClient', 'Create', mKind));
+  Assert.IsFalse(TKnownEffects.Classify('TIdHTTP', 'Free', mKind));
 end;
 
 procedure TRoutineEffectsTests.CommonBasesAreObjectAndComponent;

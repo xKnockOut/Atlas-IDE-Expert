@@ -7,6 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Common.Findings.CorpusRatings,
   Core.Linter.Corpus;
 
 type
@@ -26,6 +27,10 @@ type
     function Host: TCorpusHost;
     /// <summary>Host, dessen Prüfung bei Zielen mit der Endung AEnding eine Ausnahme auslöst.</summary>
     function HostFailingAt(const AEnding: string): TCorpusHost;
+    /// <summary>Host, der im Projekt "eigen" die Regel cOwnRule statt FRule meldet.</summary>
+    function HostWithOwnRule: TCorpusHost;
+    /// <summary>Host, dessen Prüfungen ohne Symbolindex laufen.</summary>
+    function HostWithoutIndex: TCorpusHost;
     /// <summary>--run-corpus mit FList, --output FOutput und AArgs über Host; liefert den Exit-Code.</summary>
     function Run(const AArgs: TArray<string>): Integer;
     /// <summary>Wie Run, aber über AHost.</summary>
@@ -34,6 +39,8 @@ type
     function RunFile: string;
     /// <summary>Bewertungsdatei neben der Liste.</summary>
     function RatingsFile: string;
+    /// <summary>Bewertungen aus der Bewertungsdatei; jede Zeile muss sich deuten lassen.</summary>
+    function SavedRatings: TArray<TCorpusRating>;
     function OutputText: string;
   public
     [Setup]
@@ -93,6 +100,27 @@ type
     /// <summary>Lässt sich die Bewertungsdatei nicht lesen, überschreibt der Lauf sie nicht.</summary>
     [Test]
     procedure UnreadableRatingsStay;
+    /// <summary>Mit Semikolon gespeicherte Bewertungen (deutsches Excel) zählen und bleiben Zeichen für Zeichen stehen;
+    /// die neue Stichprobe kommt mit Semikolon dahinter.</summary>
+    [Test]
+    procedure SemicolonRatingsSurvive;
+    /// <summary>Zusätzliche Spalten hinter Bewertung und Datum bleiben stehen.</summary>
+    [Test]
+    procedure ExtraColumnsSurvive;
+    /// <summary>Eine ANSI-Datei bleibt eine: Auch die neuen Zeilen stehen in ihrer Kodierung.</summary>
+    [Test]
+    procedure SampleKeepsEncodingOfRatings;
+    /// <summary>Enthält die Bewertungsdatei nicht deutbare Zeilen, bleibt sie unverändert, und der Bericht nennt deren
+    /// Nummern.</summary>
+    [Test]
+    procedure UnclearRatingLinesStopWriting;
+    /// <summary>Ein gescheitertes Projekt lässt keine Regeln wegfallen, und wenn es wieder klappt, sind sie nicht neu.
+    /// </summary>
+    [Test]
+    procedure FailedProjectIsNotCompared;
+    /// <summary>Lief eine Prüfung ohne Symbolindex, steht das beim Projekt.</summary>
+    [Test]
+    procedure ReportNamesMissingIndex;
     /// <summary>Scheitert der Bericht, bleibt die Ablage des letzten Laufs: Der Vergleich lässt sich nachholen.
     /// </summary>
     [Test]
@@ -117,9 +145,9 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
+  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Corpus,
   Atlas.Common.Findings.CorpusRun,
-  Atlas.Common.Findings.CorpusRatings,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Atlas.VersionControl.Repository.Contract,
@@ -144,6 +172,7 @@ const
   cList = '{"parallel": 2, "samplePerRule": 2, "projects": [' +
     '{"name": "eigen", "folder": "Eigen"},' +
     '{"name": "Indy", "repo": "IndySockets/Indy", "dproj": "Lib/Indy.dproj"}]}';
+  cOwnRule = 'own-rule';
 
 function TSilentRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
   ATimeoutMs: Cardinal): TAtlasVcsRunResult;
@@ -230,6 +259,37 @@ begin
     end;
 end;
 
+function TLinterCorpusTests.HostWithOwnRule: TCorpusHost;
+var
+  mCheck: TCorpusCheck;
+begin
+  Result := Host;
+  mCheck := Result.Check;
+  Result.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      Result := mCheck(ATarget, AJson, AError);
+      if ATarget.EndsWith('Eigen') then
+      begin
+        AJson := AJson.Replace(FRule, cOwnRule);
+      end;
+    end;
+end;
+
+function TLinterCorpusTests.HostWithoutIndex: TCorpusHost;
+var
+  mCheck: TCorpusCheck;
+begin
+  Result := Host;
+  mCheck := Result.Check;
+  Result.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      Result := mCheck(ATarget, AJson, AError);
+      AJson := AJson.Replace('{"files"', '{"indexUnits": 0, "files"');
+    end;
+end;
+
 function TLinterCorpusTests.RunFile: string;
 begin
   Result := ChangeFileExt(FList, TLinterCorpus.cRunExtension);
@@ -238,6 +298,14 @@ end;
 function TLinterCorpusTests.RatingsFile: string;
 begin
   Result := TPath.Combine(FFolder, TLinterCorpus.cRatingsFile);
+end;
+
+function TLinterCorpusTests.SavedRatings: TArray<TCorpusRating>;
+var
+  mBadLines: TArray<Integer>;
+begin
+  Result := TCorpusRatings.Parse(TTestData.TextOrEmpty(RatingsFile), mBadLines);
+  Assert.AreEqual(0, Integer(Length(mBadLines)), 'nicht deutbare Zeilen');
 end;
 
 function TLinterCorpusTests.Run(const AArgs: TArray<string>): Integer;
@@ -489,7 +557,7 @@ begin
   Assert.IsTrue(OutputText.Contains('2 Projekte') or OutputText.Contains('2 projects'), OutputText);
   Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(RunFile), mRun));
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mRun.Projects)));
-  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(RatingsFile));
+  mRatings := SavedRatings;
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mRatings)), 'zwei Stellen von unused-variable');
   Assert.AreEqual(TCorpusRatings.cOpen, mRatings[0].Verdict);
   FRule := 'empty-except';
@@ -497,7 +565,7 @@ begin
   Assert.IsTrue(OutputText.Contains('empty-except'), OutputText);
   Assert.IsTrue(OutputText.Contains('+2'), OutputText);
   Assert.IsTrue(OutputText.Contains('-2'), OutputText);
-  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(RatingsFile));
+  mRatings := SavedRatings;
   Assert.AreEqual(NativeInt(4), NativeInt(Length(mRatings)), 'Bewertungen bleiben, neue kommen dazu');
 end;
 
@@ -541,6 +609,84 @@ begin
   end;
   Assert.IsTrue(OutputText.Contains('Grund: Datei nicht lesbar'), OutputText);
   Assert.IsTrue(TTestData.TextOrEmpty(RatingsFile).Contains('falsch'), 'Bewertungen');
+end;
+
+procedure TLinterCorpusTests.SemicolonRatingsSurvive;
+var
+  mRated: string;
+begin
+  Run([]);
+  mRated := TTestData.TextOrEmpty(RatingsFile).Replace('offen', 'falsch').Replace(',', ';');
+  TFile.WriteAllText(RatingsFile, mRated);
+  FRule := 'empty-except';
+  Run([]);
+  Assert.IsTrue(TTestData.TextOrEmpty(RatingsFile).StartsWith(mRated + 'empty-except;eigen/A.pas;5;offen;'),
+    TTestData.TextOrEmpty(RatingsFile));
+  Assert.IsTrue(OutputText.Contains('2 von 2 falsch'), OutputText);
+end;
+
+procedure TLinterCorpusTests.ExtraColumnsSurvive;
+const
+  cRated = 'Regel-ID,Datei,Zeile,Bewertung,Datum,Grund'#13#10 +
+    'unused-variable,eigen/A.pas,5,falsch,2026-12-22,"erzeugt, nicht gepflegt"';
+begin
+  // Ohne Umbruch am Ende: Die neue Zeile darf nicht an der letzten Bewertung hängen.
+  TFile.WriteAllText(RatingsFile, cRated);
+  Run([]);
+  Assert.IsTrue(TTestData.TextOrEmpty(RatingsFile).StartsWith(cRated + #13#10 +
+    'unused-variable,Indy/Lib/A.pas,5,offen,'), TTestData.TextOrEmpty(RatingsFile));
+end;
+
+procedure TLinterCorpusTests.SampleKeepsEncodingOfRatings;
+const
+  cRated = 'Regel-ID;Datei;Zeile;Bewertung;Datum;Grund'#13#10'r;x/A.pas;5;falsch;2026-12-22;schön'#13#10;
+var
+  mAnsi: TFileFormat;
+  mText: string;
+begin
+  mAnsi := TFileFormat.Create(TFileEncodingKind.Ansi1252, TLineBreakStyle.CRLF);
+  TFile.WriteAllBytes(RatingsFile, TFileEncoding.Encode(cRated, mAnsi));
+  FPath := 'Müll.pas';
+  Run([]);
+  mText := TFileEncoding.Decode(TFile.ReadAllBytes(RatingsFile), mAnsi);
+  Assert.IsTrue(mAnsi.Encoding = TFileEncodingKind.Ansi1252, 'Kodierung');
+  Assert.IsTrue(mText.StartsWith(cRated + 'unused-variable;eigen/Müll.pas;5;offen;'), mText);
+end;
+
+procedure TLinterCorpusTests.UnclearRatingLinesStopWriting;
+var
+  mRated: string;
+begin
+  mRated := 'Regel-ID,Datei,Zeile,Bewertung,Datum'#13#10'unused-variable,eigen/B.pas,3,falsch,2026-12-22'#13#10 +
+    'unused-variable,"eigen/A.pas,5,falsch,2026-12-22'#13#10#13#10'unused-variable,eigen/C.pas,fünf,richtig,'#13#10;
+  TFile.WriteAllText(RatingsFile, mRated);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run([]));
+  Assert.AreEqual(mRated, TTestData.TextOrEmpty(RatingsFile));
+  Assert.IsTrue(OutputText.Contains('3, 5'), OutputText);
+  Assert.IsTrue(OutputText.Contains('Die neue Stichprobe fehlt'), OutputText);
+  Assert.IsTrue(OutputText.Contains('1 von 1 falsch'), 'lesbare Bewertungen zählen: ' + OutputText);
+end;
+
+procedure TLinterCorpusTests.FailedProjectIsNotCompared;
+begin
+  RunWith(HostWithOwnRule, []);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFindings), RunWith(HostFailingAt('Eigen'), []));
+  Assert.IsTrue(OutputText.Contains('Wegfall: 0'), OutputText);
+  Assert.IsTrue(OutputText.Contains('Nicht verglichen'), OutputText);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), RunWith(HostWithOwnRule, []));
+  Assert.IsTrue(OutputText.Contains('Neu in diesem Lauf: 0 Regeln'), OutputText);
+  Assert.IsFalse(OutputText.Contains('Nicht verglichen'), 'mit dem letzten guten Stand: ' + OutputText);
+  Assert.IsTrue(OutputText.Contains('Mit einem älteren Lauf verglichen'), OutputText);
+  RunWith(HostWithOwnRule, []);
+  Assert.IsFalse(OutputText.Contains('Mit einem älteren Lauf verglichen'), OutputText);
+end;
+
+procedure TLinterCorpusTests.ReportNamesMissingIndex;
+begin
+  RunWith(HostWithoutIndex, []);
+  Assert.IsTrue(OutputText.Contains('ohne Symbolindex'), OutputText);
+  Run([]);
+  Assert.IsFalse(OutputText.Contains('ohne Symbolindex'), OutputText);
 end;
 
 procedure TLinterCorpusTests.FailedReportKeepsLastRun;

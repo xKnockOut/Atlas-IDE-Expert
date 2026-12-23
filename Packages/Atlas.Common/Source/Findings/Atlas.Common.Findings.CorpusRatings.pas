@@ -6,6 +6,11 @@
 /// "richtig", "falsch" oder "offen" (Stichprobe, noch nicht bewertet). Sample füllt je Regel die Stichprobe bis zur
 /// Größe auf, über die Treffer verteilt, und nimmt keine Stelle, die schon in der Datei steht oder schon vorkam
 /// (Stelle = Regel, Datei und Zeile): Nichts wird doppelt bewertet, Bewertungen bleiben über Läufe hinweg liegen.
+///
+/// Die Datei ist Handarbeit des Benutzers: Diese Unit liefert deshalb nie die ganze Datei, nur den Text zum Anhängen
+/// (Addition). Trenner ist Komma oder Semikolon (Excel mit deutschem Gebietsschema speichert so), erkannt an der
+/// ersten Zeile; weitere Spalten sind erlaubt. Zeilen, die Parse nicht deuten kann, nennt es mit Nummer. Dann soll der
+/// Aufrufer nicht schreiben: Die Stelle könnte bewertet sein und käme sonst noch einmal offen dazu.
 /// </remarks>
 unit Atlas.Common.Findings.CorpusRatings;
 
@@ -54,10 +59,13 @@ type
     cWrong = 'falsch'; // german-ok: Wert der Bewertungsdatei
     cOpen = 'offen'; // german-ok: Wert der Bewertungsdatei
   public
-    /// <summary>Zeilen der Bewertungsdatei; Kopfzeile, leere und unvollständige Zeilen fallen weg.</summary>
-    class function Parse(const ACsv: string): TArray<TCorpusRating>; static;
-    /// <summary>Bewertungsdatei mit Kopfzeile, Zeilenende CRLF.</summary>
-    class function Csv(const ARatings: TArray<TCorpusRating>): string; static;
+    /// <summary>Zeilen der Bewertungsdatei; Kopfzeile und Zeilen ohne Inhalt fallen weg. ABadLines: Nummern (ab 1) der
+    /// Zeilen, die sich nicht deuten lassen (weniger als vier Felder, keine Zeilennummer, offenes Anführungszeichen).
+    /// </summary>
+    class function Parse(const ACsv: string; out ABadLines: TArray<Integer>): TArray<TCorpusRating>; static;
+    /// <summary>Text, der ANew an die Bewertungsdatei mit dem Inhalt ACsv anhängt: mit deren Trenner, auf einer neuen
+    /// Zeile und bei leerer Datei mit Kopfzeile davor. Zeilenende CRLF; '' ohne etwas zum Anhängen.</summary>
+    class function Addition(const ACsv: string; const ANew: TArray<TCorpusRating>): string; static;
     /// <summary>Neue offene Zeilen: je Regel so viele Stellen aus AFindings, dass mit den vorhandenen Zeilen dieser
     /// Regel APerRule erreicht ist; schon vorhandene Stellen nie, mehrere Treffer einer Regel in einer Zeile einmal.
     /// </summary>
@@ -79,8 +87,12 @@ uses
   Atlas.Text.Lines;
 
 const
-  cSeparator = ',';
+  cComma = ',';
+  cSemicolon = ';';
   cQuote = '"';
+  /// <summary>Regel-ID, Datei, Zeile und Bewertung braucht jede Zeile; Datum und weitere Spalten sind freiwillig.
+  /// </summary>
+  cNeededFields = 4;
 
 function TCorpusRuleRate.Rated: Integer;
 begin
@@ -96,9 +108,9 @@ begin
   end;
 end;
 
-/// <summary>Felder einer CSV-Zeile mit Komma; Felder in Anführungszeichen dürfen Kommas und doppelte
-/// Anführungszeichen enthalten.</summary>
-function Fields(const ALine: string): TArray<string>;
+/// <summary>Felder einer CSV-Zeile mit dem Trenner ASeparator; Felder in Anführungszeichen dürfen ihn und doppelte
+/// Anführungszeichen enthalten. AClosed: Jedes Anführungszeichen ist geschlossen.</summary>
+function Fields(const ALine: string; ASeparator: Char; out AClosed: Boolean): TArray<string>;
 var
   mIndex: Integer;
   mField: string;
@@ -119,7 +131,7 @@ begin
     begin
       mQuoted := not mQuoted;
     end
-    else if (ALine[mIndex] = cSeparator) and not mQuoted then
+    else if (ALine[mIndex] = ASeparator) and not mQuoted then
     begin
       Result := Result + [Trim(mField)];
       mField := '';
@@ -131,6 +143,65 @@ begin
     Inc(mIndex);
   end;
   Result := Result + [Trim(mField)];
+  AClosed := not mQuoted;
+end;
+
+/// <summary>Trenner der Datei: der, der die erste Zeile mit Inhalt in mehr Felder teilt; sonst das Komma.</summary>
+function SeparatorOf(const ALines: TArray<string>): Char;
+var
+  mLine: string;
+  mClosed: Boolean;
+begin
+  Result := cComma;
+  for mLine in ALines do
+  begin
+    if Trim(mLine) <> '' then
+    begin
+      if Length(Fields(mLine, cSemicolon, mClosed)) > Length(Fields(mLine, cComma, mClosed)) then
+      begin
+        Result := cSemicolon;
+      end;
+      Exit;
+    end;
+  end;
+end;
+
+/// <summary>Nur leere Felder: eine Leerzeile oder eine in Excel geleerte Zeile (";;;;").</summary>
+function IsBlank(const AFields: TArray<string>): Boolean;
+begin
+  Result := string.Join('', AFields) = '';
+end;
+
+/// <summary>Kopfzeile mit den nötigen Spalten in der erwarteten Reihenfolge.</summary>
+function IsHeader(const AFields: TArray<string>): Boolean;
+var
+  mNames: TArray<string>;
+  mIndex: Integer;
+begin
+  mNames := TCorpusRatings.cHeader.Split([cComma]);
+  Result := Length(AFields) >= cNeededFields;
+  for mIndex := 0 to cNeededFields - 1 do
+  begin
+    Result := Result and SameText(AFields[mIndex], mNames[mIndex]);
+  end;
+end;
+
+/// <summary>Bewertung aus AFields; False, wenn die nötigen Felder fehlen oder die Zeile keine Zahl ist.</summary>
+function TryRating(const AFields: TArray<string>; out ARating: TCorpusRating): Boolean;
+begin
+  ARating := Default(TCorpusRating);
+  Result := (Length(AFields) >= cNeededFields) and TryStrToInt(AFields[2], ARating.Line);
+  if not Result then
+  begin
+    Exit;
+  end;
+  ARating.RuleId := AFields[0];
+  ARating.FileName := AFields[1];
+  ARating.Verdict := LowerCase(AFields[3]);
+  if Length(AFields) > cNeededFields then
+  begin
+    ARating.Date := AFields[cNeededFields];
+  end;
 end;
 
 function KeyOf(const ARuleId, AFileName: string; ALine: Integer): string;
@@ -244,45 +315,57 @@ end;
 
 { TCorpusRatings }
 
-class function TCorpusRatings.Parse(const ACsv: string): TArray<TCorpusRating>;
+class function TCorpusRatings.Parse(const ACsv: string; out ABadLines: TArray<Integer>): TArray<TCorpusRating>;
 var
-  mLine: string;
-  mFields: TArray<string>;
+  mLines, mFields: TArray<string>;
+  mIndex: Integer;
+  mSeparator: Char;
+  mClosed: Boolean;
   mRating: TCorpusRating;
 begin
   Result := nil;
-  for mLine in TTextLines.SplitLines(ACsv) do
+  ABadLines := nil;
+  mLines := TTextLines.SplitLines(ACsv);
+  mSeparator := SeparatorOf(mLines);
+  for mIndex := 0 to High(mLines) do
   begin
-    mFields := Fields(mLine);
-    if (Length(mFields) < 4) or cHeader.StartsWith(mFields[0] + cSeparator) or
-      not TryStrToInt(mFields[2], mRating.Line) then
+    mFields := Fields(mLines[mIndex], mSeparator, mClosed);
+    if mClosed and (IsBlank(mFields) or IsHeader(mFields)) then
     begin
       Continue;
     end;
-    mRating.RuleId := mFields[0];
-    mRating.FileName := mFields[1];
-    mRating.Verdict := LowerCase(mFields[3]);
-    mRating.Date := '';
-    if Length(mFields) > 4 then
+    if mClosed and TryRating(mFields, mRating) then
     begin
-      mRating.Date := mFields[4];
+      Result := Result + [mRating];
+    end
+    else
+    begin
+      ABadLines := ABadLines + [mIndex + 1];
     end;
-    Result := Result + [mRating];
   end;
 end;
 
-class function TCorpusRatings.Csv(const ARatings: TArray<TCorpusRating>): string;
+class function TCorpusRatings.Addition(const ACsv: string; const ANew: TArray<TCorpusRating>): string;
 var
   mBuilder: TStringBuilder;
   mRating: TCorpusRating;
+  mSeparator: Char;
 begin
+  mSeparator := SeparatorOf(TTextLines.SplitLines(ACsv));
   mBuilder := TStringBuilder.Create;
   try
-    mBuilder.Append(cHeader).Append(#13#10);
-    for mRating in ARatings do
+    if Trim(ACsv) = '' then
+    begin
+      mBuilder.Append(cHeader).Append(#13#10);
+    end
+    else if (ANew <> nil) and not CharInSet(ACsv[Length(ACsv)], [#13, #10]) then
+    begin
+      mBuilder.Append(#13#10);
+    end;
+    for mRating in ANew do
     begin
       mBuilder.Append(TTextCsv.Row([mRating.RuleId, mRating.FileName, IntToStr(mRating.Line), mRating.Verdict,
-        mRating.Date], cSeparator)).Append(#13#10);
+        mRating.Date], mSeparator)).Append(#13#10);
     end;
     Result := mBuilder.ToString;
   finally

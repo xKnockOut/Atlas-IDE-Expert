@@ -24,12 +24,18 @@ type
     /// <summary>Zusammenfassung und Zeile je Projekt mit Units und Zeit; ein gescheitertes Projekt mit Grund.</summary>
     [Test]
     procedure TextNamesProjectsAndTimes;
+    /// <summary>Bei einer Prüfung ohne Symbolindex sagt die Zeile des Projekts, dass Regeln deshalb schweigen.</summary>
+    [Test]
+    procedure TextNamesMissingIndex;
     /// <summary>Je Regel jetzt, vorher, Veränderung mit Vorzeichen und Stichprobe.</summary>
     [Test]
     procedure TextHasRuleTable;
     /// <summary>Neue und weggefallene Regeln, Fehlalarm-Spitzen und offene Bewertungen mit Datei.</summary>
     [Test]
     procedure TextNamesChangesPeaksAndOpenRatings;
+    /// <summary>Nicht verglichene Projekte und solche mit älterem Stand; ohne sie keine Zeile dazu.</summary>
+    [Test]
+    procedure TextNamesProjectsNotCompared;
     /// <summary>Warum die neue Stichprobe nicht in der Bewertungsdatei steht; ohne Fehler kein Hinweis.</summary>
     [Test]
     procedure TextNamesUnsavedSample;
@@ -51,6 +57,7 @@ function Count(const ARule: string; ACurrent, ABefore: Integer): TCorpusRuleCoun
 begin
   Result.RuleId := ARule;
   Result.Current := ACurrent;
+  Result.Compared := ACurrent;
   Result.Before := ABefore;
 end;
 
@@ -109,6 +116,17 @@ begin
   Assert.IsTrue(mText.Contains('4 parallel'), mText);
   Assert.IsTrue(mText.Contains('2 min 10 s'), 'Zeit je Projekt');
   Assert.IsTrue(mText.Contains('git clone: 128'), 'Grund des Fehlers');
+  Assert.IsFalse(mText.Contains('ohne Symbolindex'), mText);
+end;
+
+procedure TCorpusReportTests.TextNamesMissingIndex;
+var
+  mInput: TCorpusReportInput;
+begin
+  mInput := SampleInput;
+  mInput.Run.Projects[0].WithoutIndex := True;
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('  jvcl: 812 Units, 2 min 10 s, ohne Symbolindex'),
+    TCorpusReport.Text(mInput));
 end;
 
 procedure TCorpusReportTests.TextHasRuleTable;
@@ -146,6 +164,20 @@ begin
   Assert.IsTrue(mText.Contains('jvcl (31)'), mText);
   Assert.IsTrue(mText.Contains('14'), mText);
   Assert.IsTrue(mText.Contains('korpus/bewertungen.csv'), mText);
+end;
+
+procedure TCorpusReportTests.TextNamesProjectsNotCompared;
+var
+  mInput: TCorpusReportInput;
+begin
+  mInput := SampleInput;
+  Assert.IsFalse(TCorpusReport.Text(mInput).Contains('verglichen'), TCorpusReport.Text(mInput));
+  mInput.Comparison.SkippedProjects := ['Indy', 'neu'];
+  mInput.Comparison.OlderProjects := ['jvcl (2026-12-01)'];
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('Nicht verglichen (nicht in beiden Läufen geprüft): Indy, neu'),
+    TCorpusReport.Text(mInput));
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('(im letzten gescheitert): jvcl (2026-12-01)'),
+    TCorpusReport.Text(mInput));
 end;
 
 procedure TCorpusReportTests.TextNamesUnsavedSample;

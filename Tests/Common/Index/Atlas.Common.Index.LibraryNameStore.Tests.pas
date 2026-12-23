@@ -1,6 +1,6 @@
 ﻿/// <summary>Tests für den Aufbau des Namensindex der Bibliothek im Hintergrund (#4020): Die Anfrage wartet nie, der
 /// erste Aufbau schreibt den Cache, ein zweiter Start liest nur ihn, eine andere Dateiliste baut neu und übernimmt
-/// Unverändertes, Aufbau erst auf Freigabe. Dazu die Messung mit vielen synthetischen Units (Benchmark). Dateisystem
+/// Unverändertes, Aufbau erst auf Freigabe, eine nicht lesbare Quelle wird nur einmal versucht. Dazu die Messung mit vielen synthetischen Units (Benchmark). Dateisystem
 /// und Cache-Datei liegen im Speicher.</summary>
 unit Atlas.Common.Index.LibraryNameStore.Tests;
 
@@ -8,6 +8,7 @@ interface
 
 uses
   System.SysUtils,
+  System.SyncObjs,
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
@@ -27,6 +28,8 @@ type
     FLog: string;
     /// <summary>Speicher über FFiles; Lesen einer .pas zählt FSourceReads.</summary>
     function SetupOf: TLibraryNameStoreSetup;
+    /// <summary>Wie SetupOf, aber das Lesen einer .pas meldet sich über AReading und wartet auf AGate.</summary>
+    function HeldSetup(AReading, AGate: TEvent): TLibraryNameStoreSetup;
     /// <summary>Legt ACount Units L0001.pas … mit je ANames Routinen und Rümpfen an; liefert ihre Dateien.</summary>
     function AddUnits(ACount, ANames: Integer): TArray<TLibraryNameFile>;
     /// <summary>Namensindex nach fertigem Aufbau.</summary>
@@ -40,12 +43,21 @@ type
     /// <summary>Gibt die Dateien frei.</summary>
     [TearDown]
     procedure TearDown;
-    /// <summary>Die erste Anfrage kommt sofort leer zurück und startet den Aufbau.</summary>
+    /// <summary>Die erste Anfrage kommt leer zurück, während der Aufbau noch liest; die nächste nach seinem Ende hat
+    /// alle Namen.</summary>
     [Test]
     procedure FirstRequestStartsBuildWithoutWaiting;
     /// <summary>Ohne Freigabe startet eine Anfrage keinen Aufbau.</summary>
     [Test]
     procedure NoBuildUntilAllowed;
+    /// <summary>Nach einer Ausnahme im Aufbau versucht es keine Anfrage noch einmal, bis Forget kommt; das Protokoll
+    /// nennt den Fehler einmal.</summary>
+    [Test]
+    procedure FailedBuildIsNotRepeatedUntilForget;
+    /// <summary>Eine andere Dateiliste während eines Aufbaus bricht ihn ab; danach gilt nur der Stand der neuen
+    /// Liste.</summary>
+    [Test]
+    procedure OtherFilesDuringBuildReplaceIt;
     /// <summary>Ein zweiter Start liest keine Unit, nur die Cache-Datei.</summary>
     [Test]
     procedure SecondStartReadsOnlyTheCache;
@@ -83,6 +95,8 @@ uses
 
 const
   cCacheFile = 'C:\Cache\namen.atlasnames';
+  /// <summary>Längstes Warten eines angehaltenen Aufbaus und des Tests auf ihn.</summary>
+  cGateMs = 5000;
 
 /// <summary>Quelle ohne Symbole mit der Cache-Datei cCacheFile.</summary>
 function SourceOf(const AFiles: TArray<TLibraryNameFile>): TLibraryNameSource;
@@ -154,6 +168,25 @@ begin
     end;
 end;
 
+function TLibraryNameStoreTests.HeldSetup(AReading, AGate: TEvent): TLibraryNameStoreSetup;
+var
+  mReadText: TDocumentReadText;
+begin
+  Result := SetupOf;
+  mReadText := Result.Io.ReadText;
+  Result.Io.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      if AFileName.EndsWith('.pas') then
+      begin
+        AReading.SetEvent;
+        // Mit Grenze: Liefe das Lesen im Thread des Tests, hinge er sonst fest.
+        AGate.WaitFor(cGateMs);
+      end;
+      Result := mReadText(AFileName, AText);
+    end;
+end;
+
 function TLibraryNameStoreTests.AddUnits(ACount, ANames: Integer): TArray<TLibraryNameFile>;
 var
   mUnit, mName: Integer;
@@ -205,11 +238,21 @@ var
   mStore: TLibraryNameStore;
   mFiles: TArray<TLibraryNameFile>;
   mNames: TLibraryNames;
+  mReading, mGate: TEvent;
 begin
   mFiles := AddUnits(3, 2);
-  mStore := TLibraryNameStore.Create(SetupOf);
+  mStore := nil;
+  mReading := TEvent.Create(nil, True, False, '');
+  mGate := TEvent.Create(nil, True, False, '');
   try
-    mNames := Built(mStore, mFiles);
+    mStore := TLibraryNameStore.Create(HeldSetup(mReading, mGate));
+    mNames := mStore.Current(SourceOf(mFiles), True);
+    Assert.AreEqual(0, Integer(Length(mNames.Units)), 'erste Antwort');
+    Assert.AreEqual(0, mStore.Builds, 'Antwort vor dem Ende des Aufbaus');
+    Assert.IsTrue(mReading.WaitFor(cGateMs) = wrSignaled, 'Aufbau läuft');
+    mGate.SetEvent;
+    mStore.WaitIdle;
+    mNames := mStore.Current(SourceOf(mFiles), True);
     Assert.AreEqual(3, Integer(Length(mNames.Units)));
     // Je Unit die Klasse und zwei Routinen; der Rumpf der Klasse bleibt draußen.
     Assert.AreEqual(9, Integer(Length(mNames.Entries)));
@@ -217,7 +260,10 @@ begin
     Assert.IsTrue(FFiles.ContainsKey(cCacheFile));
     Assert.IsTrue(Pos('stage=libraryNames units=3 names=9', FLog) > 0, FLog);
   finally
+    mGate.SetEvent;
     mStore.Free;
+    mGate.Free;
+    mReading.Free;
   end;
 end;
 
@@ -235,6 +281,86 @@ begin
     Assert.AreEqual(0, FSourceReads);
   finally
     mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.FailedBuildIsNotRepeatedUntilForget;
+var
+  mStore: TLibraryNameStore;
+  mSetup: TLibraryNameStoreSetup;
+  mFiles: TArray<TLibraryNameFile>;
+  mReadText: TDocumentReadText;
+  mBroken: Boolean;
+  mFailures: Integer;
+begin
+  mFiles := AddUnits(2, 1);
+  mBroken := True;
+  mFailures := 0;
+  mSetup := SetupOf;
+  mReadText := mSetup.Io.ReadText;
+  mSetup.Io.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      if mBroken and AFileName.EndsWith('.pas') then
+      begin
+        raise EInOutError.Create('Datenträger fehlt');
+      end;
+      Result := mReadText(AFileName, AText);
+    end;
+  mSetup.Log :=
+    procedure(const AMessage: string)
+    begin
+      if AMessage.Contains('failed: Datenträger fehlt') then
+      begin
+        Inc(mFailures);
+      end;
+    end;
+  mStore := TLibraryNameStore.Create(mSetup);
+  try
+    Built(mStore, mFiles);
+    mStore.WaitIdle;
+    Assert.AreEqual(1, mFailures, 'zweite Anfrage baut nicht noch einmal');
+    mStore.Forget;
+    Built(mStore, mFiles);
+    mStore.WaitIdle;
+    Assert.AreEqual(2, mFailures, 'nach Forget ein neuer Versuch');
+    mBroken := False;
+    mStore.Forget;
+    Assert.AreEqual(4, Integer(Length(Built(mStore, mFiles).Entries)));
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.OtherFilesDuringBuildReplaceIt;
+var
+  mStore: TLibraryNameStore;
+  mFiles: TArray<TLibraryNameFile>;
+  mNames: TLibraryNames;
+  mReading, mGate: TEvent;
+begin
+  mFiles := AddUnits(4, 1);
+  mStore := nil;
+  mReading := TEvent.Create(nil, True, False, '');
+  mGate := TEvent.Create(nil, True, False, '');
+  try
+    mStore := TLibraryNameStore.Create(HeldSetup(mReading, mGate));
+    mStore.Current(SourceOf(Copy(mFiles, 0, 3)), True);
+    Assert.IsTrue(mReading.WaitFor(cGateMs) = wrSignaled, 'Aufbau läuft');
+    mStore.Current(SourceOf(Copy(mFiles, 3, 1)), True);
+    mGate.SetEvent;
+    mStore.WaitIdle;
+    Assert.AreEqual(1, FSourceReads, 'der alte Aufbau hört nach der angefangenen Unit auf');
+    Assert.AreEqual(0, mStore.Builds, 'der alte Aufbau zählt nicht');
+    mNames := Built(mStore, Copy(mFiles, 3, 1));
+    Assert.AreEqual(1, Integer(Length(mNames.Units)));
+    Assert.AreEqual('L0003', mNames.Units[0].UnitName);
+    Assert.AreEqual(1, mStore.Builds);
+  finally
+    mGate.SetEvent;
+    mStore.Free;
+    mGate.Free;
+    mReading.Free;
   end;
 end;
 

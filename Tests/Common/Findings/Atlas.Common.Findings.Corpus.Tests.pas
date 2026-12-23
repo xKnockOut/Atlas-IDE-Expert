@@ -35,6 +35,9 @@ type
     /// <summary>Keine JSON-Ausgabe: keine Befunde und ein Fehlertext.</summary>
     [Test]
     procedure FindingsOfReportsUnreadableOutput;
+    /// <summary>"indexUnits" 0: Prüfung ohne Symbolindex; mit Units und ohne das Feld nicht.</summary>
+    [Test]
+    procedure FindingsOfKnowsMissingIndex;
   end;
 
 implementation
@@ -131,6 +134,7 @@ procedure TCorpusListTests.FindingsOfReadsCheckJson;
 var
   mFindings: TArray<TCorpusFinding>;
   mUnits: Integer;
+  mWithoutIndex: Boolean;
   mError: string;
 begin
   mFindings := TCorpus.FindingsOf('Indy', '/k/liste/../Indy', '/k/liste/../Indy/Lib', '{"files": [' +
@@ -139,7 +143,7 @@ begin
     '{"path": "..\\Src\\IdGlobal.pas", "findings": [{"rule": "empty-except"}]},' +
     '{"path": "/k/Indy/Test/T.pas", "findings": [{"rule": "empty-except"}]},' +
     '{"path": "../../Andere/X.pas", "findings": [{"rule": "empty-except"}]},' +
-    '{"path": "IdOhne.pas", "findings": []}], "summary": {"files": 5}}', mUnits, mError);
+    '{"path": "IdOhne.pas", "findings": []}], "summary": {"files": 5}}', mUnits, mWithoutIndex, mError);
   Assert.AreEqual('', mError);
   Assert.AreEqual(5, mUnits);
   Assert.AreEqual(NativeInt(5), NativeInt(Length(mFindings)));
@@ -156,12 +160,31 @@ end;
 procedure TCorpusListTests.FindingsOfReportsUnreadableOutput;
 var
   mUnits: Integer;
+  mWithoutIndex: Boolean;
   mError: string;
 begin
   Assert.AreEqual(NativeInt(0), NativeInt(Length(TCorpus.FindingsOf('x', '/k', '/k', 'Fehler: kein Projekt',
-    mUnits, mError))));
+    mUnits, mWithoutIndex, mError))));
   Assert.AreEqual(0, mUnits);
   Assert.IsTrue(mError.Contains('kein Projekt'), mError);
+end;
+
+procedure TCorpusListTests.FindingsOfKnowsMissingIndex;
+
+  function WithoutIndex(const AField: string): Boolean;
+  var
+    mUnits: Integer;
+    mError: string;
+  begin
+    TCorpus.FindingsOf('x', '/k', '/k', '{"files": [{"path": "A.pas", "findings": []}]' + AField + '}', mUnits, Result,
+      mError);
+    Assert.AreEqual('', mError);
+  end;
+
+begin
+  Assert.IsTrue(WithoutIndex(', "indexUnits": 0'));
+  Assert.IsFalse(WithoutIndex(', "indexUnits": 12'));
+  Assert.IsFalse(WithoutIndex(''));
 end;
 
 initialization

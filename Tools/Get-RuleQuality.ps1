@@ -11,7 +11,8 @@
     Die Bewertungsdatei eines Korpuslaufs (AtlasServer --run-corpus, #3857,
     bewertungen.csv neben der Korpusliste) hat dieselben Spalten; ihre Stichprobe
     steht dort als "offen", bis sie bewertet ist. Offene Zeilen zählen nicht zur
-    Quote und stehen in der Spalte Offen.
+    Quote und stehen in der Spalte Offen. Trenner ist Komma oder Semikolon (so
+    speichert Excel mit deutschem Gebietsschema), erkannt an der Kopfzeile.
 
     Exit-Code 0: in Ordnung. 1: ungültige Bewertung in der Datei.
 
@@ -28,7 +29,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$rows = @(Import-Csv -Path $Path -Encoding utf8)
+$header = [string] (Get-Content -Path $Path -Encoding utf8 -TotalCount 1)
+$delimiter = if ($header.Contains(';')) { ';' } else { ',' }
+$rows = @(Import-Csv -Path $Path -Encoding utf8 -Delimiter $delimiter)
 $invalid = @($rows | Where-Object { $_.Bewertung -notin @('richtig', 'falsch', 'offen') })
 if ($invalid.Count -gt 0) {
     foreach ($row in $invalid) {

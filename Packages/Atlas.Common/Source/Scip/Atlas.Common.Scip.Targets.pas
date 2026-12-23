@@ -18,10 +18,12 @@ uses
   Atlas.Common.Scip.Contract;
 
 type
-  /// <summary>Globales Ziel eines Vorkommens: Symbolname und Art im Index.</summary>
+  /// <summary>Globales Ziel eines Vorkommens: Symbolname, Name und Art im Index.</summary>
   TScipTarget = record
     /// <summary>Symbolname; '' bei lokalen Namen.</summary>
     Symbol: string;
+    /// <summary>Name des Symbols, wie es deklariert ist; '' bei lokalen Namen.</summary>
+    Name: string;
     Kind: TIndexSymbolKind;
     /// <summary>Steht das Ziel an der Deklaration des Symbols (TScipUnitTargets.IsDeclaration)?</summary>
     IsDeclaration: Boolean;
@@ -458,8 +460,8 @@ function TScipTargets.IsExternal(ATable: TScipUnitTargets; AIndex: Integer): Boo
 var
   mPath: string;
 begin
-  Result := ATable.UnitIndex.Library_ or
-    not FDocumentFiles.ContainsKey(TScipPaths.KeyOf(ATable.UnitIndex.FileName)) or
+  // Library_ zählt nicht: Der Index führt auch nachgeladene Units des Ziels so, die in keinem Projekt stehen.
+  Result := not FDocumentFiles.ContainsKey(TScipPaths.KeyOf(ATable.UnitIndex.FileName)) or
     ((ATable.UnitIndex.Symbols[AIndex].FileName <> '') and
     not IsIncludeDocument(ATable.UnitIndex.Symbols[AIndex].FileName, mPath));
 end;
@@ -503,13 +505,14 @@ begin
     Exit;
   end;
   ATarget.Symbol := mTable.Names[mIndex];
+  ATarget.Name := mTable.UnitIndex.Symbols[mIndex].Name;
   ATarget.Kind := mTable.UnitIndex.Symbols[mIndex].Kind;
   ATarget.IsDeclaration := mTable.IsDeclaration(mIndex);
   if ((mTable <> AOwn) or (mTable.UnitIndex.Symbols[mIndex].FileName <> '')) and IsExternal(mTable, mIndex) then
   begin
     System.TMonitor.Enter(FLock);
     try
-      LockedExternal(ATarget.Symbol, TScipSymbols.KindOf(ATarget.Kind), mTable.UnitIndex.Symbols[mIndex].Name);
+      LockedExternal(ATarget.Symbol, TScipSymbols.KindOf(ATarget.Kind), ATarget.Name);
     finally
       System.TMonitor.Exit(FLock);
     end;

@@ -26,6 +26,14 @@ type
     /// <summary>Ohne Vorlauf: keine neuen oder weggefallenen Regeln, vorher 0.</summary>
     [Test]
     procedure CompareWithoutPrevious;
+    /// <summary>Projekte, die in einem der Läufe fehlen oder scheiterten, ändern nichts an Veränderung, neuen und
+    /// weggefallenen Regeln und werden einmal genannt; ihre Treffer jetzt zählen mit.</summary>
+    [Test]
+    procedure CompareUsesSharedProjects;
+    /// <summary>Statt eines gescheiterten Projekts steht der letzte gute Stand mit dem Datum seines Laufs in der
+    /// Ablage, auch über mehrere Läufe; der nächste Vergleich nennt es.</summary>
+    [Test]
+    procedure KeepFailedKeepsLastGoodState;
     /// <summary>Alle Befunde aller Projekte; Summe der Units.</summary>
     [Test]
     procedure FindingsAndUnitsOverAllProjects;
@@ -59,7 +67,15 @@ begin
     CorpusFinding('jvcl', 'run/JvB.pas', 'unused-variable', 8),
     CorpusFinding('jvcl', 'run/JvB.pas', 'empty-except', 9)]),
     Project('Indy', 4, [CorpusFinding('Indy', 'Lib/IdTCP.pas', 'unused-variable', 12)])];
+end;
+
+/// <summary>SampleRun, in dem Indy scheiterte.</summary>
+function FailedRun: TCorpusRun;
+begin
+  Result := SampleRun;
+  Result.Date := 46001.5;
   Result.Projects[1].Error := 'git clone: 128';
+  Result.Projects[1].Findings := nil;
 end;
 
 { TCorpusRunTests }
@@ -67,9 +83,13 @@ end;
 procedure TCorpusRunTests.JsonRoundTripKeepsRun;
 var
   mJson: string;
-  mRun: TCorpusRun;
+  mRun, mStored: TCorpusRun;
 begin
-  mJson := TCorpusRuns.Json(SampleRun);
+  mStored := SampleRun;
+  mStored.Projects[1].Error := 'git clone: 128';
+  mStored.Projects[0].KeptFrom := 45999.5;
+  mStored.Projects[0].WithoutIndex := True;
+  mJson := TCorpusRuns.Json(mStored);
   Assert.AreEqual(1, TJsonRead.FormatOf(mJson));
   Assert.IsTrue(TCorpusRuns.Parse(mJson, mRun));
   Assert.AreEqual(2, mRun.Parallel);
@@ -80,6 +100,10 @@ begin
   Assert.AreEqual(4, mRun.Projects[1].Units);
   Assert.AreEqual(Int64(1500), mRun.Projects[1].Milliseconds);
   Assert.AreEqual('git clone: 128', mRun.Projects[1].Error);
+  Assert.AreEqual(Double(45999.5), Double(mRun.Projects[0].KeptFrom), 1 / SecsPerDay);
+  Assert.AreEqual(Double(0), Double(mRun.Projects[1].KeptFrom), 'aus diesem Lauf');
+  Assert.IsTrue(mRun.Projects[0].WithoutIndex);
+  Assert.IsFalse(mRun.Projects[1].WithoutIndex);
   Assert.AreEqual(NativeInt(3), NativeInt(Length(mRun.Projects[0].Findings)));
   Assert.AreEqual('jvcl', mRun.Projects[0].Findings[2].Project);
   Assert.AreEqual('run/JvB.pas', mRun.Projects[0].Findings[2].FileName);
@@ -138,6 +162,45 @@ begin
   Assert.AreEqual(0, mComparison.Rules[0].Before);
   Assert.AreEqual(NativeInt(0), NativeInt(Length(mComparison.NewRules)));
   Assert.AreEqual(NativeInt(0), NativeInt(Length(mComparison.DroppedRules)));
+end;
+
+procedure TCorpusRunTests.CompareUsesSharedProjects;
+var
+  mPrevious, mNow: TCorpusRun;
+  mComparison: TCorpusComparison;
+begin
+  mPrevious := SampleRun;
+  mPrevious.Projects := mPrevious.Projects + [Project('weg', 1, [CorpusFinding('weg', 'a.pas', 'old-rule', 1)])];
+  mNow := FailedRun;
+  mNow.Projects := mNow.Projects + [Project('neu', 1, [CorpusFinding('neu', 'a.pas', 'new-rule', 1),
+    CorpusFinding('neu', 'a.pas', 'unused-variable', 2)])];
+  mComparison := TCorpusRuns.Compare(mNow, mPrevious, True);
+  Assert.AreEqual('Indy,neu,weg', string.Join(',', mComparison.SkippedProjects));
+  Assert.AreEqual('', string.Join(',', mComparison.NewRules));
+  Assert.AreEqual('', string.Join(',', mComparison.DroppedRules));
+  Assert.AreEqual(3, Integer(Length(mComparison.Rules)), 'ohne old-rule');
+  Assert.AreEqual('unused-variable', mComparison.Rules[0].RuleId);
+  Assert.AreEqual(3, mComparison.Rules[0].Current);
+  Assert.AreEqual(2, mComparison.Rules[0].Before);
+  Assert.AreEqual(0, mComparison.Rules[0].Delta);
+end;
+
+procedure TCorpusRunTests.KeepFailedKeepsLastGoodState;
+var
+  mStored: TCorpusRun;
+  mComparison: TCorpusComparison;
+begin
+  Assert.AreEqual('git clone: 128', TCorpusRuns.KeepFailed(FailedRun, Default(TCorpusRun)).Projects[1].Error);
+  mStored := TCorpusRuns.KeepFailed(FailedRun, SampleRun);
+  mStored := TCorpusRuns.KeepFailed(FailedRun, mStored);
+  Assert.AreEqual('', mStored.Projects[1].Error);
+  Assert.AreEqual(1, Integer(Length(mStored.Projects[1].Findings)));
+  Assert.AreEqual(Double(46000.5), Double(mStored.Projects[1].KeptFrom), 'Datum des guten Laufs');
+  Assert.AreEqual(Double(0), Double(mStored.Projects[0].KeptFrom));
+  mComparison := TCorpusRuns.Compare(SampleRun, mStored, True);
+  Assert.AreEqual('', string.Join(',', mComparison.SkippedProjects));
+  Assert.AreEqual('Indy (2025-12-09)', string.Join(',', mComparison.OlderProjects));
+  Assert.AreEqual(0, mComparison.Rules[0].Delta);
 end;
 
 procedure TCorpusRunTests.FindingsAndUnitsOverAllProjects;

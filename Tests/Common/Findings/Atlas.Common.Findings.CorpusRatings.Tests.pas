@@ -16,9 +16,18 @@ type
     /// Anführungszeichen dürfen Kommas enthalten.</summary>
     [Test]
     procedure ParseReadsCsv;
-    /// <summary>Csv schreibt Kopfzeile und Zeilen, die Parse wieder liest.</summary>
+    /// <summary>Mit Semikolon als Trenner; Kommas sind dann Teil des Felds, weitere Spalten zählen nicht.</summary>
+    [Test]
+    procedure ParseReadsSemicolon;
+    /// <summary>Nicht deutbare Zeilen werden mit ihrer Nummer genannt; Leerzeilen und geleerte Zeilen nicht.</summary>
+    [Test]
+    procedure ParseNamesBadLines;
+    /// <summary>Eine leere Datei bekommt Kopfzeile und Zeilen, die Parse wieder liest.</summary>
     [Test]
     procedure CsvRoundTrip;
+    /// <summary>Angehängt wird mit dem Trenner der Datei und auf einer neuen Zeile; ohne neue Zeilen nichts.</summary>
+    [Test]
+    procedure AdditionFitsTheFile;
     /// <summary>Stichprobe: je Regel bis zur Größe aufgefüllt, bewertete Stellen nicht noch einmal, offen markiert.
     /// </summary>
     [Test]
@@ -52,11 +61,22 @@ uses
   Atlas.Common.Findings.CorpusRatings;
 
 const
+  cSemicolonCsv = 'Regel-ID;Datei;Zeile;Bewertung;Datum;Grund'#13#10 +
+    'unused-variable;jvcl/run/a,b.pas;8;Falsch;01.12.2026;"erzeugt; nicht gepflegt"';
   cCsv = 'Regel-ID,Datei,Zeile,Bewertung,Datum'#13#10 +
     'unused-variable,jvcl/run/JvA.pas,3,richtig,2026-12-01'#13#10 +
     #13#10 +
     'unused-variable,"jvcl/run/a,b.pas",8,falsch,2026-12-01'#13#10 +
     'empty-except,Indy/Lib/IdTCP.pas,12,offen,2026-12-18'#13#10;
+
+/// <summary>Bewertungen aus ACsv, in dem sich jede Zeile deuten lässt.</summary>
+function Ratings(const ACsv: string): TArray<TCorpusRating>;
+var
+  mBadLines: TArray<Integer>;
+begin
+  Result := TCorpusRatings.Parse(ACsv, mBadLines);
+  Assert.AreEqual(0, Integer(Length(mBadLines)), 'nicht deutbare Zeilen');
+end;
 
 function Rating(const ARule, AFile: string; ALine: Integer; const AVerdict: string): TCorpusRating;
 begin
@@ -73,7 +93,7 @@ procedure TCorpusRatingsTests.ParseReadsCsv;
 var
   mRatings: TArray<TCorpusRating>;
 begin
-  mRatings := TCorpusRatings.Parse(cCsv);
+  mRatings := Ratings(cCsv);
   Assert.AreEqual(NativeInt(3), NativeInt(Length(mRatings)));
   Assert.AreEqual('unused-variable', mRatings[0].RuleId);
   Assert.AreEqual('jvcl/run/JvA.pas', mRatings[0].FileName);
@@ -84,14 +104,54 @@ begin
   Assert.AreEqual(TCorpusRatings.cOpen, mRatings[2].Verdict);
 end;
 
+procedure TCorpusRatingsTests.ParseReadsSemicolon;
+var
+  mRatings: TArray<TCorpusRating>;
+begin
+  mRatings := Ratings(cSemicolonCsv);
+  Assert.AreEqual(1, Integer(Length(mRatings)));
+  Assert.AreEqual('jvcl/run/a,b.pas', mRatings[0].FileName);
+  Assert.AreEqual(8, mRatings[0].Line);
+  Assert.AreEqual(TCorpusRatings.cWrong, mRatings[0].Verdict);
+  Assert.AreEqual('01.12.2026', mRatings[0].Date);
+end;
+
+procedure TCorpusRatingsTests.ParseNamesBadLines;
+var
+  mRatings: TArray<TCorpusRating>;
+  mBadLines: TArray<Integer>;
+begin
+  mRatings := TCorpusRatings.Parse(TCorpusRatings.cHeader + #10'a,x.pas,1,falsch'#10#10',,,,'#10'a,"x.pas,2,falsch,'#10 +
+    'a,x.pas,drei,falsch,'#10'a,x.pas,4'#10'a;x.pas;5;falsch;'#10'a,y.pas,6,richtig,'#10, mBadLines);
+  Assert.AreEqual(2, Integer(Length(mRatings)));
+  Assert.AreEqual('y.pas', mRatings[1].FileName);
+  Assert.AreEqual(4, Integer(Length(mBadLines)));
+  Assert.AreEqual(5, mBadLines[0], 'offenes Anführungszeichen');
+  Assert.AreEqual(6, mBadLines[1], 'keine Zeilennummer');
+  Assert.AreEqual(7, mBadLines[2], 'zu wenige Felder');
+  Assert.AreEqual(8, mBadLines[3], 'anderer Trenner als die Kopfzeile');
+  TCorpusRatings.Parse('Regel-ID,Datei,Zeile,Datum,Bewertung', mBadLines);
+  Assert.AreEqual(1, Integer(Length(mBadLines)), 'Spalten vertauscht');
+end;
+
+procedure TCorpusRatingsTests.AdditionFitsTheFile;
+begin
+  Assert.AreEqual(#13#10'r;p/x,y.pas;3;offen;2026-12-18'#13#10,
+    TCorpusRatings.Addition(cSemicolonCsv, [Rating('r', 'p/x,y.pas', 3, 'offen')]));
+  Assert.AreEqual('r,"p/x,y.pas",3,offen,2026-12-18'#13#10,
+    TCorpusRatings.Addition(cCsv, [Rating('r', 'p/x,y.pas', 3, 'offen')]));
+  Assert.AreEqual('', TCorpusRatings.Addition(cSemicolonCsv, nil));
+  Assert.AreEqual(TCorpusRatings.cHeader + #13#10, TCorpusRatings.Addition('', nil));
+end;
+
 procedure TCorpusRatingsTests.CsvRoundTrip;
 var
   mCsv: string;
   mRatings: TArray<TCorpusRating>;
 begin
-  mCsv := TCorpusRatings.Csv(TCorpusRatings.Parse(cCsv));
+  mCsv := TCorpusRatings.Addition('', Ratings(cCsv));
   Assert.IsTrue(mCsv.StartsWith(TCorpusRatings.cHeader), mCsv);
-  mRatings := TCorpusRatings.Parse(mCsv);
+  mRatings := Ratings(mCsv);
   Assert.AreEqual(NativeInt(3), NativeInt(Length(mRatings)));
   Assert.AreEqual('jvcl/run/a,b.pas', mRatings[1].FileName);
   Assert.AreEqual(8, mRatings[1].Line);
@@ -169,7 +229,7 @@ procedure TCorpusRatingsTests.RatesCountVerdicts;
 var
   mRates: TArray<TCorpusRuleRate>;
 begin
-  mRates := TCorpusRatings.Rates(TCorpusRatings.Parse(cCsv) + [Rating('unused-variable', 'x', 1, 'falsch')]);
+  mRates := TCorpusRatings.Rates(Ratings(cCsv) + [Rating('unused-variable', 'x', 1, 'falsch')]);
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mRates)));
   Assert.AreEqual('empty-except', mRates[0].RuleId, 'nach Regel sortiert');
   Assert.AreEqual(1, mRates[0].Open);

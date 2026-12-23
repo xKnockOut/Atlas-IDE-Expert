@@ -24,6 +24,10 @@ type
     /// Zeilen und Operatoren (Liste oder Text).</summary>
     [Test]
     procedure MutantsInAllFormats;
+    /// <summary>get_mutants mit firstLine und lastLine nennt die Mutanten dieser Zeilen, alle und keine anderen.
+    /// </summary>
+    [Test]
+    procedure MutantsOfGivenLinesOnly;
     /// <summary>Leerer Text in operators heißt wie ohne Angabe: alle Operatoren.</summary>
     [Test]
     procedure EmptyOperatorTextMeansAll;
@@ -41,7 +45,9 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Generics.Collections, // Inline-Aufzähler von TJSONArray (H2443)
+  System.JSON;
 
 { TMcpTestDesignToolTests }
 
@@ -67,11 +73,39 @@ begin
   mText := FProject.Text('get_mutants', '{"file":"Lager.pas","routine":"TKiste.Fuellen","format":"json"}');
   Assert.Contains(mText, 'TKiste.Fuellen');
   Assert.DoesNotContain(mText, 'TRegal.Erweitern', 'nur die Routine');
-  Assert.IsNotEmpty(FProject.Text('get_mutants', '{"file":"Lager.pas","format":"diff","firstLine":22,' +
-    '"lastLine":22}'));
-  Assert.DoesNotContain(FProject.Text('get_mutants', '{"file":"Lager.pas","operators":["arithmetic"]}'), 'statement');
-  Assert.DoesNotContain(FProject.Text('get_mutants', '{"file":"Lager.pas","operators":"statement"}'), 'arithmetic');
-  Assert.IsNotEmpty(FProject.Text('get_mutants', '{"file":"Lager.pas","operators":"arithmetic,statement"}'));
+  mText := FProject.Text('get_mutants', '{"file":"Lager.pas","format":"diff","firstLine":22,"lastLine":22}');
+  Assert.Contains(mText, '-  FInhalt := FInhalt + AMenge;');
+  Assert.Contains(mText, '+  FInhalt := FInhalt - AMenge;');
+  mText := FProject.Text('get_mutants', '{"file":"Lager.pas","operators":["arithmetic"]}');
+  Assert.Contains(mText, 'arithmetic');
+  Assert.DoesNotContain(mText, 'statement');
+  mText := FProject.Text('get_mutants', '{"file":"Lager.pas","operators":"statement"}');
+  Assert.Contains(mText, 'statement');
+  Assert.DoesNotContain(mText, 'arithmetic');
+  mText := FProject.Text('get_mutants', '{"file":"Lager.pas","operators":"arithmetic,statement"}');
+  Assert.Contains(mText, 'arithmetic');
+  Assert.Contains(mText, 'statement');
+end;
+
+procedure TMcpTestDesignToolTests.MutantsOfGivenLinesOnly;
+var
+  mAnswer: TJSONObject;
+  mMutant: TJSONValue;
+  mLines: string;
+begin
+  // Zeile 22 ist FInhalt := FInhalt + AMenge (Anweisung entfernt, + durch - ersetzt), Zeile 23 ein Inc.
+  mLines := '';
+  mAnswer := TJSONObject.ParseJSONValue(FProject.Text('get_mutants',
+    '{"file":"Lager.pas","format":"json","firstLine":22,"lastLine":23}')) as TJSONObject;
+  try
+    for mMutant in mAnswer.GetValue<TJSONArray>('mutants') do
+    begin
+      mLines := mLines + mMutant.GetValue<string>('line') + ' ';
+    end;
+  finally
+    mAnswer.Free;
+  end;
+  Assert.AreEqual('22 22 23 ', mLines);
 end;
 
 procedure TMcpTestDesignToolTests.EmptyOperatorTextMeansAll;
