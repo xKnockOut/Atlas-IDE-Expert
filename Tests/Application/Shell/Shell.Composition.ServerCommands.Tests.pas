@@ -377,6 +377,7 @@ var
   var
     mAnswer: TJSONValue;
   begin
+    FWorkspaces := [mWorkspace];
     mAnswer := Execute(TLspMentionNames.cCommand,
       TJSONObject.ParseJSONValue('[{"project":"' + AProject + '","names":[]}]') as TJSONArray);
     try
@@ -391,7 +392,6 @@ begin
   try
     mWorkspace.Setup.ProjectFile := 'C:/P/Lager.dproj';
     mWorkspace.State.SetProject(Default(TProjectInfo), Default(TCoreInstallInfo));
-    FWorkspaces := [mWorkspace];
     Assert.IsFalse(CompleteFor('C:/P/Lager.dproj'), 'zurückgestellt');
     mWorkspace.State.WithoutProject := False;
     Assert.IsTrue(CompleteFor('C:/P/Lager.dproj'));
