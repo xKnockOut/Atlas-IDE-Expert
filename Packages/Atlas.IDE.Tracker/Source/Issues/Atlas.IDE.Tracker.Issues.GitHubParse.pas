@@ -220,6 +220,8 @@ begin
   AIssue.Labels := IssueLabelsOf(mItem.Values['labels'], TAtlasTrackerIssue.cMaxLabels);
   AIssue.Tags := TAtlasGitHubTags.OfIssue(mItem);
   AIssue.Updated := TJsonRead.IsoTime(mItem, 'updated_at', True);
+  AIssue.Created := TJsonRead.IsoTime(mItem, 'created_at', True);
+  AIssue.Resolved := SameText(AIssue.State, 'closed');
   AIssue.Author := TAtlasGitHubJson.LoginOf(mItem.Values['user']);
 end;
 

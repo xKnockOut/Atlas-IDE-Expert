@@ -39,6 +39,12 @@ type
     [Test]
     procedure CountOfNamesTheKinds;
     [Test]
+    procedure ClickTargetIsTheTopmostFindingOfTheKind;
+    [Test]
+    procedure ClickTargetSkipsWhatTheBarDoesNotCount;
+    [Test]
+    procedure WithoutAFindingOfTheKindThereIsNoTarget;
+    [Test]
     procedure ViewsAreTheSameOnlyWithEqualNumbers;
     [Test]
     procedure DismissedIsPerUnitAndIgnoresCase;
@@ -77,6 +83,16 @@ end;
 function ViewOf(AErrors, AWarnings, AHints: Integer): TAtlasUnitSummaryView;
 begin
   Result := TAtlasUnitSummaryView.Create(Counts(AErrors, AWarnings, AHints), TAtlasUnitFacts.Create(9, 31));
+end;
+
+function Finding(ALine, ACharacter: Integer; ASeverity: TAtlasProblemSeverity): TAtlasProblem;
+begin
+  Result := Default(TAtlasProblem);
+  Result.StartLine := ALine;
+  Result.StartCharacter := ACharacter;
+  Result.Severity := ASeverity;
+  Result.Code := 'unused-local';
+  Result.Source := 'atlas';
 end;
 
 procedure TAtlasUnitSummaryTests.Setup;
@@ -151,6 +167,41 @@ begin
   Assert.AreEqual(2, TAtlasUnitSummaryPlan.CountOf(mView, TAtlasFindingKind.Error));
   Assert.AreEqual(7, TAtlasUnitSummaryPlan.CountOf(mView, TAtlasFindingKind.Warning));
   Assert.AreEqual(12, TAtlasUnitSummaryPlan.CountOf(mView, TAtlasFindingKind.Info), 'Info sind die Hinweise');
+end;
+
+procedure TAtlasUnitSummaryTests.ClickTargetIsTheTopmostFindingOfTheKind;
+var
+  mProblems: TArray<TAtlasProblem>;
+  mTarget: TAtlasProblem;
+begin
+  mProblems := TArray<TAtlasProblem>.Create(Finding(30, 2, TAtlasProblemSeverity.Hint),
+    Finding(12, 9, TAtlasProblemSeverity.Information), Finding(12, 4, TAtlasProblemSeverity.Hint),
+    Finding(0, 0, TAtlasProblemSeverity.Warning), Finding(5, 0, TAtlasProblemSeverity.Error));
+  Assert.IsTrue(TAtlasUnitSummaryPlan.TargetOf(mProblems, TAtlasFindingKind.Info, mTarget));
+  Assert.AreEqual(12, mTarget.StartLine);
+  Assert.AreEqual(4, mTarget.StartCharacter, 'in der Zeile der linke');
+  Assert.IsTrue(TAtlasUnitSummaryPlan.TargetOf(mProblems, TAtlasFindingKind.Warning, mTarget));
+  Assert.AreEqual(0, mTarget.StartLine, 'auch ganz am Anfang der Datei');
+end;
+
+procedure TAtlasUnitSummaryTests.ClickTargetSkipsWhatTheBarDoesNotCount;
+var
+  mCompiler, mTarget: TAtlasProblem;
+begin
+  mCompiler := Finding(3, 0, TAtlasProblemSeverity.Hint);
+  mCompiler.Source := TAtlasProblem.cCompilerSource;
+  Assert.IsTrue(TAtlasUnitSummaryPlan.TargetOf(TArray<TAtlasProblem>.Create(mCompiler,
+    Finding(8, 0, TAtlasProblemSeverity.Hint)), TAtlasFindingKind.Info, mTarget));
+  Assert.AreEqual(8, mTarget.StartLine, 'Compilermeldungen zählt die Leiste nicht');
+end;
+
+procedure TAtlasUnitSummaryTests.WithoutAFindingOfTheKindThereIsNoTarget;
+var
+  mTarget: TAtlasProblem;
+begin
+  Assert.IsFalse(TAtlasUnitSummaryPlan.TargetOf(nil, TAtlasFindingKind.Info, mTarget));
+  Assert.IsFalse(TAtlasUnitSummaryPlan.TargetOf(TArray<TAtlasProblem>.Create(
+    Finding(8, 0, TAtlasProblemSeverity.Hint)), TAtlasFindingKind.Error, mTarget));
 end;
 
 procedure TAtlasUnitSummaryTests.ViewsAreTheSameOnlyWithEqualNumbers;

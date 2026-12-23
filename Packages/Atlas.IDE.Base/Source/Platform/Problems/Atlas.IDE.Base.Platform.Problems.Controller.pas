@@ -120,6 +120,10 @@ type
     class function UsesHint(const AProblem: TAtlasProblem): string; static;
     /// <summary>Speicher des laufenden Controllers für andere Zeichner (inaktive Zweige, #615); nil ohne.</summary>
     class function Current: TAtlasProblemStore; static;
+    /// <summary>Oberster Befund der Art AKind in AFileName aus allen Befunden der Datei, auch wenn das Fenster ihn
+    /// ausblendet (#2571, Klick auf eine Zahl der Leiste oben im Editor); False ohne.</summary>
+    class function FirstOfKind(const AFileName: string; AKind: TAtlasFindingKind; out ATarget: TAtlasProblem): Boolean;
+      static;
     /// <summary>Läuft gerade eine Prüfung (textDocument/diagnostic) des laufenden Controllers? (#1155)</summary>
     class function Checking: Boolean; static;
     /// <summary>Läuft ein Programm im Debugger? Dann ruht die Prüfung (#1241).</summary>
@@ -377,6 +381,19 @@ begin
   begin
     Result := CurrentController.FFlow.Results.Store;
   end;
+end;
+
+class function TAtlasProblemsController.FirstOfKind(const AFileName: string; AKind: TAtlasFindingKind;
+  out ATarget: TAtlasProblem): Boolean;
+var
+  mProblems: TArray<TAtlasProblem>;
+begin
+  mProblems := nil;
+  if (Current <> nil) and (AFileName <> '') then
+  begin
+    mProblems := Current.ForFile(AFileName);
+  end;
+  Result := TAtlasUnitSummaryPlan.TargetOf(mProblems, AKind, ATarget);
 end;
 
 class function TAtlasProblemsController.Checking: Boolean;

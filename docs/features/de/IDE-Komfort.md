@@ -169,7 +169,13 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
   - Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des letzten lokalen Builds (`build.sourceInfo`) geht vor dem der Arbeitskopie und heißt im Entwurf auch so, denn ein eingefügter Bericht kann von einer anderen Programmversion stammen; mit nicht eingecheckten Änderungen gebaut steht „geändert“ dabei, und Verweise ins Repository entfallen
   - Abschnitte „Schritte“, „Erwartet“ und „Tatsächlich“; Pfade, Benutzer- und Rechnernamen bleiben draußen
   - Typ bzw. GitHub-Vorlage für Fehler ist vorgewählt; die Teile landen in den Feldern der Vorlage (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
-  - Zeile „Ähnlich:“ mit bis zu drei Issues zu derselben Exception-Klasse und Routine; die Suche läuft im Hintergrund, ein Klick öffnet das Issue
+- Ähnliche Issues, bevor ein Duplikat entsteht (#3805): Kasten „Gibt es schon?“ unter dem Titel, der dem Tippen verzögert folgt
+  - bis zu fünf Treffer mit Kennung, Titel, Zustand und Alter, offene zuerst, erledigte gedämpft
+  - gesucht wird nach den stärksten Begriffen des Titels, ohne brauchbaren Titel nach der Ausnahme oder der ersten Zeile der Beschreibung, nie nach dem, was eine GitHub-Vorlage mitbringt; bei einem Fehler-Issue nach Exception-Klasse und Routine, solange der vorgeschlagene Titel steht
+  - „Öffnen“ zeigt das Issue im Fenster „Atlas-Issue“, mit Strg im Browser; der Dialog bleibt offen
+  - „Stattdessen kommentieren“ schließt den Dialog ohne Anlegen und öffnet das Issue mit Titel und Text des Entwurfs im Kommentarfeld; gesendet wird erst dort (`issues.preview`, `issues.syncState`)
+  - „Anlegen“ bleibt immer möglich; die Suche läuft im Hintergrund, bei einem Fehler des Trackers fehlt nur der Kasten
+  - passt der Dialog mit Kasten, Vorlage und Hinweisen nicht auf den Bildschirm, rollen die Felder; Stand und Knöpfe bleiben sichtbar
 - Fehlerbericht prüfen, bevor er hinausgeht (#2646): Zeilen „Hinweise“ unter der Beschreibung, die dem Tippen kurz verzögert folgen
   - nur bei Fehlern: Typ bzw. Label „Bug“, „Fehler“ und ähnliche oder eine Vorlage mit diesem Namen, Typ oder Label
   - keine Version genannt: Knopf fügt die des aktiven Projekts aus den Projektoptionen ein, die von Atlas nur im Repository von Atlas oder wenn die Vorlage `{version}` nutzt
@@ -179,7 +185,7 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
   - GitHub-Formular: leere Pflichtfelder stehen in den Hinweisen, ihre Beschriftung in der Warnfarbe
   - „Anlegen“ bleibt immer möglich, Strg+Z nimmt die Änderung eines Knopfs zurück
 
-Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`, `issues.create.bugCheck`
+Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`, `issues.create.bugCheck`, `issues.create.duplicates`
 
 ### Beginnen, Beenden, Kommentieren
 

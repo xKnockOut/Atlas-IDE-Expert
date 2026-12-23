@@ -131,6 +131,7 @@ uses
 
 function SearchQuery(AKind: TAtlasIssueSearchKind; const AKey, AText: string): TAtlasIssueSearchQuery;
 begin
+  Result := TAtlasIssueSearchQuery.None;
   Result.Kind := AKind;
   Result.Key := AKey;
   Result.Text := AText;

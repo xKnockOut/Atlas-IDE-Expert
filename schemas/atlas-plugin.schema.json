@@ -12722,7 +12722,7 @@
     "IssuesCreateFromCrash": {
       "type": "boolean",
       "default": true,
-      "description": "„Issue anlegen …“ aus Exceptions und Absturzberichten (#2643): Eintrag in der Meldungsansicht unter jedem eingefügten Absturz- bzw. Leckbericht und „Neues Issue“ in der Exception-Leiste öffnen den Dialog mit Titel, eigenen Rahmen als Verweis ins Repository, vollem Stapel, Version, Branch, Commit und Abschnitten für die Schritte, ohne Pfade, Benutzer- und Rechnernamen; dazu bis zu drei ähnliche Issues. Aus: kein Eintrag, kein „Neues Issue“.",
+      "description": "„Issue anlegen …“ aus Exceptions und Absturzberichten (#2643): Eintrag in der Meldungsansicht unter jedem eingefügten Absturz- bzw. Leckbericht und „Neues Issue“ in der Exception-Leiste öffnen den Dialog mit Titel, eigenen Rahmen als Verweis ins Repository, vollem Stapel, Version, Branch, Commit und Abschnitten für die Schritte, ohne Pfade, Benutzer- und Rechnernamen. Aus: kein Eintrag, kein „Neues Issue“.",
       "x-key": "issues.create.fromCrash",
       "x-area": "issues",
       "x-page": "Issue-Tracker",
@@ -12738,6 +12738,16 @@
       "x-page": "Issue-Tracker",
       "x-control": "Kontrollkästchen",
       "x-issue": "#2646"
+    },
+    "IssuesCreateDuplicates": {
+      "type": "boolean",
+      "default": true,
+      "description": "Ähnliche Issues im Dialog „Issue anlegen“ zeigen (#3805): bis zu fünf Treffer zum Titel, bei leerem Titel zu Beschreibung oder Ausnahmetext, offene zuerst, mit „Öffnen“ und „Stattdessen kommentieren“. Die Suche läuft verzögert im Hintergrund; „Anlegen“ bleibt immer möglich. Aus: keine Suche, kein Kasten.",
+      "x-key": "issues.create.duplicates",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3805"
     },
     "IssuesGitHubTemplateFields": {
       "type": "string",

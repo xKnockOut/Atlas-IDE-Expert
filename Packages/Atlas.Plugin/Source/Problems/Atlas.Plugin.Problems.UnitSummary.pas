@@ -9,6 +9,7 @@
 /// - Was sie zeigt (TAtlasUnitSummaryView): die Zahlen der Fehler, Warnungen und Hinweise aus der Diagnose
 ///   (TAtlasInlineDiagnostics.Counts, wie die Statusleiste) und die zwei Zahlen des Servers (TAtlasUnitFacts: sicher
 ///   behebbar, in der Baseline).
+/// - Wohin ein Klick auf eine Zahl im Editor springt (TargetOf): zum obersten Befund, den sie zählt.
 /// - Geschlossene Leisten (TAtlasUnitSummaryDismissed) gelten je Unit bis zum Ende der Sitzung.
 /// Mit problems.update save oder manual wirkt sie wie die Statusleiste: Sie zeigt den Stand der letzten Prüfung.
 /// </remarks>
@@ -56,6 +57,10 @@ type
     class function CanFix(const AView: TAtlasUnitSummaryView): Boolean; static;
     /// <summary>Zahl der Befunde der Art AKind in AView (Info sind die Hinweise).</summary>
     class function CountOf(const AView: TAtlasUnitSummaryView; AKind: TAtlasFindingKind): Integer; static;
+    /// <summary>Ziel eines Klicks auf die Zahl der Art AKind: der oberste Befund aus AProblems (alle Einträge der
+    /// Datei), den die Leiste unter dieser Art zählt; False ohne.</summary>
+    class function TargetOf(const AProblems: TArray<TAtlasProblem>; AKind: TAtlasFindingKind;
+      out ATarget: TAtlasProblem): Boolean; static;
   end;
 
   /// <summary>Die Zahlen des Servers je Datei und für welche Prüfung (Ergebnis-Id) sie schon gefragt wurden, damit
@@ -149,6 +154,32 @@ begin
       Result := AView.Counts.Warnings;
   else
     Result := AView.Counts.Hints;
+  end;
+end;
+
+class function TAtlasUnitSummaryPlan.TargetOf(const AProblems: TArray<TAtlasProblem>; AKind: TAtlasFindingKind;
+  out ATarget: TAtlasProblem): Boolean;
+var
+  mProblem: TAtlasProblem;
+  mOne: TAtlasUnitSummaryView;
+  mCounted: TList<TAtlasProblem>;
+begin
+  mOne := Default(TAtlasUnitSummaryView);
+  mCounted := TList<TAtlasProblem>.Create;
+  try
+    for mProblem in AProblems do
+    begin
+      // Dieselbe Zählung wie die Leiste: Wohin der Klick springt, steht auch in ihrer Zahl.
+      mOne.Counts := TAtlasInlineDiagnostics.Counts(TArray<TAtlasProblem>.Create(mProblem));
+      if CountOf(mOne, AKind) > 0 then
+      begin
+        mCounted.Add(mProblem);
+      end;
+    end;
+    // Vor der ersten Zeile beginnen: Der nächste Befund ist der oberste.
+    Result := TAtlasInlineDiagnostics.Next(mCounted.ToArray, -1, 0, True, ATarget);
+  finally
+    mCounted.Free;
   end;
 end;
 
