@@ -91,6 +91,14 @@ type
     /// <summary>Ein Aufruf im Konstruktor nimmt einer sonst gesperrt aufgerufenen Methode die Sperre nicht.</summary>
     [Test]
     procedure LifetimeCallKeepsTheInheritedLock;
+    /// <summary>Aufrufe aus lokalen Routinen: Die einer gewöhnlichen Methode laufen nach dem Erzeugen, die des
+    /// Konstruktors gehören zu ihm. An einer geerbten Sperre ändern sie nichts.</summary>
+    [Test]
+    procedure CallsInLocalRoutinesCount;
+    /// <summary>Ein im Konstruktor gestarteter Thread hält die Sperre nicht, unter der eine andere Methode aufruft.
+    /// </summary>
+    [Test]
+    procedure ThreadStartedInConstructorBreaksTheInheritedLock;
     /// <summary>Selbstaufrufe entscheiden nichts, der Aufruf von außen schon.</summary>
     [Test]
     procedure RecursivePrivateMethodInheritsTheLock;
@@ -635,6 +643,30 @@ procedure TFieldLockInconsistentRuleTests.LifetimeCallKeepsTheInheritedLock;
 begin
   Assert.AreEqual('', Guarded(cInitMembers + '    procedure Prepare;'#10, Creates('Init;'#10'  Prepare;') +
     Plain('Prepare', 'Init;') + Locked('Reset', 'Init;') + cInitMethod));
+end;
+
+/// <summary>Methode oder Konstruktor AHeader, dessen lokale Routine Step AStatement ausführt und die er aufruft.
+/// </summary>
+function WithLocal(const AHeader, AStatement: string): string;
+begin
+  Result := AHeader + ';'#10'  procedure Step;'#10'  begin'#10'    ' + AStatement + #10'  end;'#10'begin'#10'  Step;'#10 +
+    'end;'#10;
+end;
+
+procedure TFieldLockInconsistentRuleTests.CallsInLocalRoutinesCount;
+begin
+  Assert.AreNotEqual('', Guarded(cInitMembers, Creates('Init;') + WithLocal('procedure TCache.Reset', 'Init;') +
+    cInitMethod), 'lokale Routine einer Methode');
+  Assert.AreEqual('', Guarded(cInitMembers, WithLocal('constructor TCache.Create', 'Init;') + cInitMethod),
+    'lokale Routine des Konstruktors');
+  Assert.AreEqual('', Guarded(cInitMembers, Locked('Clear', 'Init;') + WithLocal('procedure TCache.Reset', 'Init;') +
+    cInitMethod), 'sonst unter der Sperre aufgerufen');
+end;
+
+procedure TFieldLockInconsistentRuleTests.ThreadStartedInConstructorBreaksTheInheritedLock;
+begin
+  Assert.AreNotEqual('', Guarded(cInitMembers, Creates('Run(procedure begin Init; end);') + Locked('Reset', 'Init;') +
+    cInitMethod));
 end;
 
 procedure TFieldLockInconsistentRuleTests.RecursivePrivateMethodInheritsTheLock;

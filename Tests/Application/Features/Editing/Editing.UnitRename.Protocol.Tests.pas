@@ -121,7 +121,9 @@ end;
 procedure TUnitRenameProtocolTests.RefusesConflictedUsers;
 begin
   Assert.Contains(RefusalFor('C:\P\Z.pas', 'Kunden'), 'Z.pas');
+  Assert.Contains(RefusalFor('C:\P\Z.pas', 'Lager, Kunden'), 'Z.pas');
   Assert.AreEqual('', RefusalFor('C:\P\Z.pas', 'Lager'), 'nennt die Unit nicht');
+  Assert.AreEqual('', RefusalFor('C:\P\Z.pas', 'Stammkunden, KundenListe, Lager.Kunden'), 'nur Teil anderer Namen');
 end;
 
 initialization

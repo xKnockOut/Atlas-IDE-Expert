@@ -9,7 +9,8 @@
 /// Anfang und gilt als Rücksetzen.
 ///
 /// Am Ende steht der Strom nach dem Schreiben nur, wenn er vorher dort stand. Hat der Rumpf die Position selbst gesetzt
-/// (Position := …, Seek, Size := …, LoadFromFile), überschreibt das Schreiben womöglich etwas in der Mitte und das Lesen
+/// (Position := …, Seek, Size := …, LoadFromFile) oder den Strom mit Inhalt angelegt (TBytesStream.Create(ABytes),
+/// TStringStream.Create(AText)), überschreibt das Schreiben womöglich etwas in der Mitte und das Lesen
 /// danach liefert das Nächste: still, bis der Strom neu belegt, geleert oder ans Ende gesetzt wird. Bei Speicherströmen
 /// ist der Befund sicher. Alle anderen (TFileStream, THandleStream, eigene Nachfahren von TStream) können eine Pipe,
 /// ein Socket oder ein Gerät sein, wo auf die Anfrage die Antwort folgt: Konfidenz mittel, keine sichere Korrektur.
@@ -202,6 +203,14 @@ function SeeksToEnd(ACall: TSyntaxNode): Boolean;
 begin
   Result := SameText(ACall[0].Name, 'Seek') and (ACall.ChildCount = 3) and IsZero(ACall[1]) and
     MatchText(ACall[2].Name, cSeekEnds);
+end;
+
+/// <summary>Legt AValue einen Speicherstrom mit Inhalt an? Er steht dann am Anfang, nicht am Ende.</summary>
+function CreatesWithContent(AValue: TSyntaxNode): Boolean;
+begin
+  Result := (AValue.Kind = TSyntaxKind.Call) and (AValue.ChildCount > 1) and SameText(AValue[0].Name, 'Create') and
+    (AValue[0].ChildCount = 1) and MatchText(AValue[0][0].Name, ['TBytesStream', 'TStringStream']) and
+    not ((AValue[1].Kind = TSyntaxKind.Literal) and MatchText(AValue[1].Name, ['nil', '''''']));
 end;
 
 { TStreamReadCheck }
@@ -429,6 +438,10 @@ begin
   begin
     // Neue Belegung.
     Result := TStreamEvent.Appending;
+    if CreatesWithContent(mParent[1]) then
+    begin
+      Result := TStreamEvent.Placed;
+    end;
   end
   else
   begin

@@ -149,9 +149,13 @@ const
     'Min', 'Max', 'SameText', 'SameStr', 'CompareText', 'CompareStr', 'Pos', 'Copy', 'LowerCase', 'UpperCase',
     'Trim', 'TrimLeft', 'TrimRight', 'IntToStr', 'BoolToStr', 'StartsText', 'EndsText', 'ContainsText',
     'ExtractFileName', 'ExtractFileExt');
-  /// <summary>Einfache Typen für Umwandlungen T(x).</summary>
-  cCastTypes: array[0..9] of string = ('string', 'Pointer', 'TObject', 'NativeInt', 'NativeUInt', 'Integer',
-    'Cardinal', 'Boolean', 'Byte', 'Word');
+  /// <summary>Einfache Typen für Umwandlungen T(x), auch die Ganzzahl- und Handle-Typen der Windows-API: Ohne deren
+  /// Quelltext kennt der Index sie nicht.</summary>
+  cCastTypes: array[0..45] of string = ('string', 'Pointer', 'TObject', 'NativeInt', 'NativeUInt', 'Integer',
+    'Cardinal', 'Boolean', 'Byte', 'Word', 'ShortInt', 'SmallInt', 'LongInt', 'LongWord', 'Int64', 'UInt64', 'Char',
+    'AnsiChar', 'WideChar', 'LongBool', 'DWORD', 'DWORD_PTR', 'UINT', 'UINT_PTR', 'INT_PTR', 'LONG_PTR', 'ULONG',
+    'ULONG_PTR', 'BOOL', 'WPARAM', 'LPARAM', 'LRESULT', 'HRESULT', 'HWND', 'HDC', 'HHOOK', 'HMENU', 'HICON', 'HCURSOR',
+    'HBITMAP', 'HBRUSH', 'HFONT', 'HRGN', 'HMODULE', 'HINST', 'COLORREF');
   /// <summary>Unitnamen, mit denen eine Routine der Windows-API qualifiziert sein kann.</summary>
   cWindowsUnits: array[0..1] of string = ('Windows', 'Winapi.Windows');
   /// <summary>Wie tief die Bewertung Aufrufen von Routinen der Unit folgt.</summary>

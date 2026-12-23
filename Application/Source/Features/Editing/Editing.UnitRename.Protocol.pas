@@ -8,7 +8,7 @@
 /// {"enabled": false}, wenn refactoring.unitRenameFollowUp "off" ist, sonst
 /// {"enabled": true, "old", "new", "count": Zahl der Dateien, "edit":
 /// WorkspaceEdit}. Die Logik je Datei liegt in Editing.UnitRename.
-/// Enthält eine Datei, die den alten Namen nennt, noch Merge-Konflikte, lehnt der Befehl alles ab: Im Baum fehlt die
+/// Enthält eine Datei, die den alten Namen als ganzen Namen nennt, noch Merge-Konflikte, lehnt der Befehl alles ab: Im Baum fehlt die
 /// andere Fassung, sie behielte den alten Namen still.</remarks>
 unit Editing.UnitRename.Protocol;
 
@@ -34,6 +34,7 @@ implementation
 
 uses
   System.StrUtils,
+  System.Character,
   System.Generics.Collections,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
@@ -74,6 +75,27 @@ begin
     AReadText(AFileName, AText) and (Pos(LowerCase(AOldName), LowerCase(AText)) > 0);
 end;
 
+/// <summary>Steht AName in AText als ganzer Name, nicht nur als Teil eines längeren (Kunden in Stammkunden oder
+/// Lager.Kunden)? Kunden.TKunde zählt. Liest den Text statt des Baums: Dem fehlt die andere Fassung eines Konflikts.
+/// </summary>
+function NamesUnit(const AText, AName: string): Boolean;
+var
+  mText, mName: string;
+  mAt, mAfter: Integer;
+begin
+  mText := LowerCase(AText);
+  mName := LowerCase(AName);
+  Result := False;
+  mAt := Pos(mName, mText);
+  while not Result and (mAt > 0) do
+  begin
+    mAfter := mAt + Length(mName);
+    Result := ((mAt = 1) or not (mText[mAt - 1].IsLetterOrDigit or CharInSet(mText[mAt - 1], ['_', '.']))) and
+      ((mAfter > Length(mText)) or not (mText[mAfter].IsLetterOrDigit or (mText[mAfter] = '_')));
+    mAt := PosEx(mName, mText, mAt + 1);
+  end;
+end;
+
 /// <summary>Bricht ab, wenn eine der Dateien AFiles, die AOldName nennen, noch Merge-Konflikte enthält.</summary>
 procedure RefuseConflicts(const AFiles: TArray<string>; const AOldName: string; const AReadText: TReferenceReadText);
 var
@@ -85,7 +107,7 @@ begin
   if TConflictGuard.BlocksAny(AFiles,
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := Mentions(AFileName, mOldName, mReadText, AText);
+      Result := Mentions(AFileName, mOldName, mReadText, AText) and NamesUnit(AText, mOldName);
     end, mReason) then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);
