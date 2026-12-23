@@ -6416,6 +6416,8 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexVerify.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsCache.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.FindingsCache.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.FindingsCache.Libraries.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.FindingsCache.Stamps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.ProjectFindings.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexGapStatus.pas"/>
@@ -6528,6 +6530,8 @@
         <DCCReference Include="Application\Core\Core.Linter.IndexVerify.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FindingsCache.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.FindingsCache.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.FindingsCache.Libraries.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.FindingsCache.Stamps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ProjectFindings.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FindingsKeys.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>

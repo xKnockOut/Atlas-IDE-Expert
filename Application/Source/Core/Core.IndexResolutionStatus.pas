@@ -425,7 +425,7 @@ begin
   mHullDefines := HullDefinesOf(mUnits, AScope.Namespaces, FDefines);
   try
     mKeys := TLinterFindingsKeys.Create(mUnits, AScope.Namespaces, CancellableReader(FReadText, ACancelled),
-      TLinterFindingsKeys.DiskStamps());
+      TLinterFindingsKeys.DiskStates);
     mOptions := TResolutionCoverageOptions.Default;
     mOptions.Namespaces := AScope.Namespaces;
     mOptions.ReadText := FReadText;

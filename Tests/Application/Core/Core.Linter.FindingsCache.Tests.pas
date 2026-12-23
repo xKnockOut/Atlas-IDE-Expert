@@ -164,10 +164,21 @@ type
     /// <summary>Der Lauf entfernt Einträge gelöschter Dateien, die übrigen bleiben.</summary>
     [Test]
     procedure DeletedFilesLeaveTheCache;
+    /// <summary>Eine geänderte Lizenzdatei einer Bibliothek rechnet sbom-component-incomplete und license-not-allowed
+    /// neu, auch wenn die Bibliothek über dem Ziel liegt.</summary>
+    [Test]
+    procedure ChangedLicenseFileRechecksLibraries;
     /// <summary>Die Prüfung einer einzelnen Datei, eines Unterordners oder mit anderem Profil lässt den Cache des
     /// Projekts stehen, und jede hat danach ihren eigenen.</summary>
     [Test]
     procedure OtherTargetsKeepProjectCache;
+    /// <summary>Neue Zeitstempel bei gleichem Inhalt (git checkout) übernehmen alles, auch Units mit Formular- und
+    /// Include-Datei.</summary>
+    [Test]
+    procedure SameContentWithNewTimeStillHits;
+    /// <summary>Eine geänderte Include-Datei gleicher Länge prüft ihre Unit neu.</summary>
+    [Test]
+    procedure ChangedIncludeIsCheckedAgain;
   end;
 
 implementation
@@ -634,6 +645,14 @@ const
   cCallingUnit = 'unit Unit2;' + cNl + 'interface' + cNl + 'procedure Lauf;' + cNl + 'implementation' + cNl + 'uses' +
     cNl + '  Unit1;' + cNl + 'procedure Lauf;' + cNl + 'begin' + cNl + '  Alt;' + cNl + 'end;' + cNl + 'end.' + cNl;
   cEmptyUnit = 'unit %s;' + cNl + 'interface' + cNl + 'implementation' + cNl + 'end.' + cNl;
+  /// <summary>Unit mit Formular und Include-Datei.</summary>
+  cFormUnit = 'unit uForm;' + cNl + 'interface' + cNl + '{$I Werte.inc}' + cNl + 'type' + cNl + '  TMaske = class' +
+    cNl + '  end;' + cNl + 'implementation' + cNl + '{$R *.dfm}' + cNl + 'end.' + cNl;
+  cFormText = 'object Maske: TMaske' + cNl + '  Caption = ''Alt''' + cNl + 'end' + cNl;
+  /// <summary>Unit, die nur mit VOLL fehlerfrei ist; das Symbol kommt aus Werte.inc.</summary>
+  cIncludingUnit = 'unit Unit1;' + cNl + 'interface' + cNl + 'procedure Lauf;' + cNl + 'implementation' + cNl +
+    '{$I Werte.inc}' + cNl + 'procedure Lauf;' + cNl + 'begin' + cNl + '  {$IFDEF VOLL}' + cNl + '  Halt(1);' + cNl +
+    '  {$ELSE}' + cNl + '  Halt(1;' + cNl + '  {$ENDIF}' + cNl + 'end;' + cNl + 'end.' + cNl;
   cNoDeprecated = '<DCC_SYMBOL_DEPRECATED>false</DCC_SYMBOL_DEPRECATED>';
 
 /// <summary>.dproj zu AMain mit den Einstellungen ASettings und den Units AUnits.</summary>
@@ -838,6 +857,53 @@ begin
   Assert.IsTrue(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'unit1.pas'));
 end;
 
+/// <summary>Der Text der MIT-Lizenz.</summary>
+function MitText: string;
+begin
+  Result := 'MIT License' + cNl + cNl + 'Copyright (c) 2024 Foo' + cNl + cNl +
+    'Permission is hereby granted, free of charge, to any person obtaining a copy' + cNl +
+    'of this software and associated documentation files (the "Software"), to deal' + cNl +
+    'in the Software without restriction, including without limitation the rights' + cNl +
+    'to use, copy, modify, merge, publish, distribute, sublicense, and/or sell' + cNl +
+    'copies of the Software, and to permit persons to whom the Software is' + cNl +
+    'furnished to do so, subject to the following conditions:' + cNl + cNl +
+    'The above copyright notice and this permission notice shall be included in all' + cNl +
+    'copies or substantial portions of the Software.' + cNl + cNl +
+    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR' + cNl +
+    'IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,' + cNl +
+    'FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE' + cNl +
+    'AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER' + cNl +
+    'LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,' + cNl +
+    'OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE' + cNl + 'SOFTWARE.' + cNl;
+end;
+
+procedure TLinterFindingsCacheTargetTests.ChangedLicenseFileRechecksLibraries;
+const
+  cUser = 'unit Unit1;' + cNl + 'interface' + cNl + 'procedure Lauf;' + cNl + 'implementation' + cNl + 'uses' + cNl +
+    '  Foo;' + cNl + 'procedure Lauf;' + cNl + 'begin' + cNl + '  FooLauf;' + cNl + 'end;' + cNl + 'end.' + cNl;
+  cFoo = 'unit Foo;' + cNl + 'interface' + cNl + 'procedure FooLauf;' + cNl + 'implementation' + cNl +
+    'procedure FooLauf;' + cNl + 'begin' + cNl + '  Inc(ExitCode);' + cNl + 'end;' + cNl + 'end.' + cNl;
+var
+  mFolder: string;
+begin
+  for mFolder in TArray<string>.Create('P/Vendor/Foo', 'Vendor/Foo') do
+  begin
+    Put('P/atlas.json', '{"sbom": {"licenses": {"deny": ["MIT"]}}}');
+    Put('P/App.dproj', ProjectText('App.dpr', '<DCC_UnitSearchPath>' + Path(mFolder + '/Source') +
+      '</DCC_UnitSearchPath>', ['Unit1.pas']));
+    Put('P/App.dpr', ProgramText(['Unit1.pas']));
+    Put('P/Unit1.pas', cUser);
+    Put(mFolder + '/Source/Foo.pas', cFoo);
+    Put(mFolder + '/LICENSE', 'Eigene Bedingungen.' + cNl);
+    Assert.Contains(Check('P/App.dproj', []), 'sbom-component-incomplete', mFolder);
+    Assert.DoesNotContain(OutputText, 'license-not-allowed', mFolder);
+    Put(mFolder + '/LICENSE', MitText);
+    Assert.Contains(Check('P/App.dproj', []), 'license-not-allowed', mFolder);
+    AssertSameAsFresh('P/App.dproj');
+    TDirectory.Delete(Path('P'), True);
+  end;
+end;
+
 procedure TLinterFindingsCacheTargetTests.OtherTargetsKeepProjectCache;
 begin
   Put('P/atlas.json', '{"project": "App.dproj"}');
@@ -852,6 +918,41 @@ begin
   Assert.Contains(CacheLine('P/App.dproj'), '3 von 3', 'nach einem anderen Profil');
   Assert.Contains(CacheLine('P/Source/Unit1.pas'), '1 von 1', 'die Datei hat ihren eigenen Cache');
   AssertSameAsFresh('P/App.dproj');
+end;
+
+procedure TLinterFindingsCacheTargetTests.SameContentWithNewTimeStillHits;
+var
+  mFile: string;
+begin
+  Put('P/App.dproj', ProjectText('App.dpr', '', ['uForm.pas', 'Unit1.pas', 'Unit2.pas']));
+  Put('P/App.dpr', ProgramText(['uForm.pas', 'Unit1.pas', 'Unit2.pas']));
+  Put('P/uForm.pas', cFormUnit);
+  Put('P/uForm.dfm', cFormText);
+  Put('P/Werte.inc', '{$DEFINE VOLL}' + cNl);
+  Put('P/Unit1.pas', cDeprecatedUnit);
+  Put('P/Unit2.pas', cCallingUnit);
+  Check('P/App.dproj', []);
+  for mFile in TDirectory.GetFiles(Path('P')) do
+  begin
+    TFile.SetLastWriteTime(mFile, IncMinute(TFile.GetLastWriteTime(mFile), 5));
+  end;
+  Assert.Contains(CacheLine('P/App.dproj'), '4 von 4');
+  AssertSameAsFresh('P/App.dproj');
+  Change('P/uForm.dfm', cFormText.Replace('Alt', 'Neu'));
+  Assert.Contains(CacheLine('P/App.dproj'), '0 von 4', 'geändertes Formular gleicher Länge');
+end;
+
+procedure TLinterFindingsCacheTargetTests.ChangedIncludeIsCheckedAgain;
+begin
+  Put('P/App.dproj', ProjectText('App.dpr', '', ['Unit1.pas']));
+  Put('P/App.dpr', ProgramText(['Unit1.pas']));
+  Put('P/Unit1.pas', cIncludingUnit);
+  Put('P/Werte.inc', '{$DEFINE VOLL}' + cNl);
+  Assert.DoesNotContain(Check('P/App.dproj', []), 'error syntax');
+  Assert.Contains(CacheLine('P/App.dproj'), '2 von 2');
+  Change('P/Werte.inc', '{$DEFINE LEER}' + cNl);
+  AssertSameAsFresh('P/App.dproj');
+  Assert.Contains(OutputText, 'error syntax');
 end;
 
 end.

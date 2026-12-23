@@ -1506,6 +1506,8 @@ Core.Linter.IndexCoverage.Tests
 Core.Linter.IndexVerify.Tests
 Core.Linter.FindingsCache.Tests
 Core.FindingsCache.Tests
+Core.FindingsCache.Libraries.Tests
+Core.FindingsCache.Stamps.Tests
 Core.ProjectFindings.Tests
 Core.Linter.FindingsKeys.Tests
 Core.IndexGapStatus.Tests
