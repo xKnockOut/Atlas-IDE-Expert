@@ -115,6 +115,8 @@ type
     procedure Unbind;
     /// <summary>AView zeigen; Auswahl und aufgeklappte Klassen bleiben, solange der Vergleich derselbe ist.</summary>
     procedure ShowView(const AView: TAtlasUnitCompareView);
+    /// <summary>Zeilenvergleich und Hinweis zur Auswahl neu holen: Der Text ihrer Unit ist gelesen.</summary>
+    procedure ShowSelection;
     /// <summary>Fokus in den Baum bzw. den Zeilenvergleich, wenn möglich.</summary>
     procedure FocusContent;
     /// <summary>Auswahl „Stand“.</summary>
@@ -254,12 +256,13 @@ begin
   AFrame.FParts.Note.Caption := '';
   if CurrentRow(AFrame, mRow) then
   begin
-    AFrame.FParts.Caption.Caption := TAtlasUnitCompareCells.LinesTitle(AFrame.FView, mRow);
-    AFrame.FParts.Note.Caption := TAtlasUnitCompareCells.Note(AFrame.FView.Reading.Units[mRow.UnitIndex]);
+    // Zuerst die Zeilen: Der Ablauf sagt danach in der Unit, ob er ihren Text noch liest.
     if Assigned(AFrame.FHandlers.Lines) then
     begin
       mLines := DiffLines(AFrame.FHandlers.Lines(mRow));
     end;
+    AFrame.FParts.Caption.Caption := TAtlasUnitCompareCells.LinesTitle(AFrame.FView, mRow);
+    AFrame.FParts.Note.Caption := TAtlasUnitCompareCells.Note(AFrame.FView.Reading.Units[mRow.UnitIndex]);
   end;
   AFrame.FParts.Lines.ShowLines(mLines);
   AFrame.FParts.Note.Visible := AFrame.FParts.Note.Caption <> '';
@@ -653,6 +656,11 @@ procedure TAtlasUnitCompareFrame.ShowView(const AView: TAtlasUnitCompareView);
 begin
   FView := AView;
   ShowAll(Self);
+end;
+
+procedure TAtlasUnitCompareFrame.ShowSelection;
+begin
+  UpdateSelection(Self);
 end;
 
 procedure TAtlasUnitCompareFrame.FocusContent;

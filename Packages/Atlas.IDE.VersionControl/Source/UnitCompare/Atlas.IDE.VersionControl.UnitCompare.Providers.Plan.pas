@@ -20,6 +20,10 @@ type
     /// <inheritdoc/>
     function ByLines(const AUnit: TAtlasCompareUnit; AReason: TAtlasCompareReason): TAtlasCompareUnit;
     /// <inheritdoc/>
+    function Release(const AUnit: TAtlasCompareUnit): TAtlasCompareUnit;
+    /// <inheritdoc/>
+    function WithTexts(const AUnit, ARead: TAtlasCompareUnit): TAtlasCompareUnit;
+    /// <inheritdoc/>
     function Rows(const AUnits: TArray<TAtlasCompareUnit>; ATree: Boolean;
       const AFilter: TAtlasCompareFilter): TArray<TAtlasCompareRow>;
     /// <inheritdoc/>
@@ -130,6 +134,39 @@ begin
   end;
 end;
 
+/// <summary>Hat AUnit keine Texte, weil sie freigegeben sind?</summary>
+function WithoutTexts(const AUnit: TAtlasCompareUnit): Boolean;
+begin
+  Result := AUnit.Texts in [TAtlasCompareTexts.Released, TAtlasCompareTexts.Lost];
+end;
+
+/// <summary>Kennung von AText: Länge und Prüfsumme, ohne die Art der Zeilenenden und Leerzeilen am Schluss.</summary>
+function FingerprintOf(const AText: string): Int64;
+const
+  /// <summary>Bits der Prüfsumme; die Länge steht darüber.</summary>
+  cHashBits = 32;
+var
+  mText: string;
+begin
+  mText := AText.Replace(#13#10, #10).Replace(#13, #10).TrimRight([#10]);
+  Result := (Int64(Length(mText)) shl cHashBits) or Int64(Cardinal(mText.GetHashCode));
+end;
+
+/// <summary>Zeile (0-basiert) der ersten neuen Zeile in ALines; 0 ohne.</summary>
+function FirstAdded(const ALines: TArray<TAtlasCompareLine>): Integer;
+var
+  mLine: TAtlasCompareLine;
+begin
+  Result := 0;
+  for mLine in ALines do
+  begin
+    if mLine.Kind = TAtlasCompareLineKind.Added then
+    begin
+      Exit(mLine.NewNumber - 1);
+    end;
+  end;
+end;
+
 { TAtlasUnitComparePlan }
 
 function TAtlasUnitComparePlan.Arguments(const AUnit: TAtlasCompareUnit): string;
@@ -186,6 +223,36 @@ begin
   end;
 end;
 
+function TAtlasUnitComparePlan.Release(const AUnit: TAtlasCompareUnit): TAtlasCompareUnit;
+begin
+  Result := AUnit;
+  Result.OldText := '';
+  Result.NewText := '';
+  if AUnit.Texts = TAtlasCompareTexts.Present then
+  begin
+    Result.Fingerprint := FingerprintOf(AUnit.NewText);
+    Result.FirstChange := FirstAdded(Lines(AUnit, nil));
+  end;
+  Result.Texts := TAtlasCompareTexts.Released;
+end;
+
+function TAtlasUnitComparePlan.WithTexts(const AUnit, ARead: TAtlasCompareUnit): TAtlasCompareUnit;
+begin
+  Result := AUnit;
+  Result.Texts := TAtlasCompareTexts.Lost;
+  if ARead.Progress = TAtlasCompareProgress.Unreadable then
+  begin
+    Exit;
+  end;
+  Result.OldText := ARead.OldText;
+  Result.NewText := ARead.NewText;
+  Result.Texts := TAtlasCompareTexts.Present;
+  if FingerprintOf(ARead.NewText) <> AUnit.Fingerprint then
+  begin
+    Result.Texts := TAtlasCompareTexts.Outdated;
+  end;
+end;
+
 function TAtlasUnitComparePlan.Rows(const AUnits: TArray<TAtlasCompareUnit>; ATree: Boolean;
   const AFilter: TAtlasCompareFilter): TArray<TAtlasCompareRow>;
 begin
@@ -222,15 +289,27 @@ function TAtlasUnitComparePlan.Lines(const AUnit: TAtlasCompareUnit;
   const AEntries: TArray<Integer>): TArray<TAtlasCompareLine>;
 var
   mLines: TAtlasCompareLines;
+  mEntries: TArray<Integer>;
   mEntry: Integer;
 begin
+  Result := nil;
+  if WithoutTexts(AUnit) then
+  begin
+    Exit;
+  end;
+  mEntries := AEntries;
+  if AUnit.Texts = TAtlasCompareTexts.Outdated then
+  begin
+    // Die Zeilen der Einträge gehören zu einem Stand, den es nicht mehr gibt.
+    mEntries := nil;
+  end;
   mLines := TAtlasCompareLines.Create(AUnit.OldText, AUnit.NewText);
   try
-    if AEntries = nil then
+    if mEntries = nil then
     begin
       mLines.AddAll;
     end;
-    for mEntry in AEntries do
+    for mEntry in mEntries do
     begin
       mLines.AddSpans(AUnit.Entries[mEntry].OldSpans, AUnit.Entries[mEntry].NewSpans);
     end;
@@ -242,7 +321,6 @@ end;
 
 function TAtlasUnitComparePlan.PlaceOf(const AUnit: TAtlasCompareUnit; const ARow: TAtlasCompareRow): Integer;
 var
-  mLine: TAtlasCompareLine;
   mEntry: Integer;
 begin
   Result := -1;
@@ -252,18 +330,11 @@ begin
   end;
   if ARow.Kind = TAtlasCompareRowKind.UnitRow then
   begin
-    for mLine in Lines(AUnit, nil) do
+    if WithoutTexts(AUnit) then
     begin
-      if (Result < 0) and (mLine.Kind = TAtlasCompareLineKind.Added) then
-      begin
-        Result := mLine.NewNumber - 1;
-      end;
+      Exit(AUnit.FirstChange);
     end;
-    if Result < 0 then
-    begin
-      Result := 0;
-    end;
-    Exit;
+    Exit(FirstAdded(Lines(AUnit, nil)));
   end;
   Result := TAtlasCompareRows.PlaceOf(AUnit, ARow.Entry);
   for mEntry in ARow.Shown do
@@ -282,7 +353,7 @@ var
   mHunk: TTextLineHunk;
 begin
   Result := ALine;
-  if (AEditorText = '') or (ALine < 0) then
+  if (AEditorText = '') or (ALine < 0) or WithoutTexts(AUnit) then
   begin
     Exit;
   end;
