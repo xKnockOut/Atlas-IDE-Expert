@@ -24,15 +24,17 @@
 /// Konstruktoren, Destruktoren, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread),
 /// ebenso wenig ungeschützte Stellen in privaten und geschützten Methoden, die nur sie aufrufen (Create ruft Init). Wer
 /// eine solche Methode sonst erreichen kann, hebt das auf: ein Aufruf aus anderen Methoden, die Methode als Wert
-/// (OnTimer := Init), eine anonyme Methode, eine Property oder eine öffentliche Überladung.
+/// (OnTimer := Init), eine anonyme Methode, eine lokale Routine einer anderen Methode, eine Property oder eine
+/// öffentliche Überladung. Lokale Routinen des Konstruktors gehören zu ihm.
 /// Eine private oder geschützte (protected) Methode, die in der Klasse aufgerufen wird und deren Aufrufe alle unter
 /// derselben Sperre stehen, gilt als geschützt – auch über weitere solche Methoden (AppendLine unter der Sperre ruft
-/// WriteLocked); die Kette ist durch die Zahl dieser Methoden begrenzt. Selbstaufrufe und Aufrufe aus Konstruktor und
-/// Destruktor entscheiden dabei nichts, Zyklen über mehrere Methoden erben nichts. Als Aufruf zählt
-/// jede Nennung ohne Empfänger oder über Self, auch im Ausdruck (X := M(…)); eine Nennung in einer anonymen Methode
-/// oder lokalen Routine zählt als Aufruf ohne Sperre. Öffentliche Methoden erben nie: ihre Aufrufer außerhalb der
-/// Unit sieht die Regel nicht. Ebenso wenig sieht sie Aufrufe über andere Empfänger (X.M) und Aufrufe aus abgeleiteten
-/// Klassen anderer Units; eine geschützte Methode, die nur dort ohne Sperre aufgerufen wird, bleibt still.
+/// WriteLocked); die Kette ist durch die Zahl dieser Methoden begrenzt. Selbstaufrufe, Aufrufe aus Konstruktor und
+/// Destruktor und solche aus lokalen Routinen (deren Sperren kennt die Regel nicht) entscheiden dabei nichts, Zyklen
+/// über mehrere Methoden erben nichts. Als Aufruf zählt jede Nennung ohne Empfänger oder über Self, auch im Ausdruck
+/// (X := M(…)); eine Nennung in einer anonymen Methode zählt als Aufruf ohne Sperre, auch im Konstruktor. Öffentliche
+/// Methoden erben nie: ihre Aufrufer außerhalb der Unit sieht die Regel nicht. Ebenso wenig sieht sie Aufrufe über
+/// andere Empfänger (X.M) und Aufrufe aus abgeleiteten Klassen anderer Units; eine
+/// geschützte Methode, die nur dort ohne Sperre aufgerufen wird, bleibt still.
 /// Ein Feld mit dem Kommentar "// lock-free: &lt;Grund>" an seiner Deklaration bleibt still. Zugriffe in anonymen
 /// Methoden und lokalen Routinen werden nicht betrachtet (sie laufen woanders bzw. später).
 /// </remarks>
@@ -135,6 +137,8 @@ type
     Immediate: Boolean;
     /// <summary>Steht selbst in Konstruktor, Destruktor, AfterConstruction oder BeforeDestruction.</summary>
     InLifetimeMethod: Boolean;
+    /// <summary>Steht in einer lokalen Routine: Unter welchen Sperren sie läuft, ist nicht bekannt.</summary>
+    InLocalRoutine: Boolean;
   end;
 
   /// <summary>Knoten mit den Sperren, unter denen er steht, die äußerste zuerst.</summary>
@@ -652,7 +656,7 @@ begin
 end;
 
 // Aufrufe aus Konstruktor und Destruktor und Selbstaufrufe entscheiden nichts: Bei den einen sieht noch kein anderer
-// Thread das Objekt, bei den anderen galt die Sperre schon beim Eintritt.
+// Thread das Objekt, bei den anderen galt die Sperre schon beim Eintritt. Aus lokalen Routinen ist sie unbekannt.
 function TSelfCallGraph.UniformCallLocks(const AMethod: string): TArray<string>;
 var
   mCalls: TList<TSelfCall>;
@@ -668,7 +672,7 @@ begin
   mFirst := True;
   for mCall in mCalls do
   begin
-    if mCall.InLifetimeMethod or FromLifetime(mCall) or (mCall.Immediate and SameText(mCall.Caller, AMethod)) then
+    if mCall.InLocalRoutine or FromLifetime(mCall) or (mCall.Immediate and SameText(mCall.Caller, AMethod)) then
     begin
       Continue;
     end;
@@ -973,13 +977,15 @@ begin
   end;
 end;
 
-// Läuft woanders bzw. später: Aufrufe darin stehen unter keiner Sperre des Aufrufers.
+// Anonyme Methode bzw. lokale Routine ANested. Eine anonyme Methode läuft woanders bzw. später: Aufrufe darin stehen
+// unter keiner Sperre des Aufrufers.
 procedure TFieldLockScan.AddNestedCalls(ARoutine, ANested: TSyntaxNode; AInLifetimeMethod: Boolean);
 var
   mCall: TSelfCall;
 begin
   mCall := Default(TSelfCall);
   mCall.InLifetimeMethod := AInLifetimeMethod;
+  mCall.InLocalRoutine := ANested.Kind = TSyntaxKind.RoutineDecl;
   ANested.Walk(
     function(ANode: TSyntaxNode): Boolean
     begin
@@ -991,24 +997,19 @@ begin
     end);
 end;
 
+// Mit den lokalen Routinen: Sie laufen, solange Konstruktor bzw. Destruktor laufen.
 procedure TFieldLockScan.ScanLifetimeCalls(ARoutine: TSyntaxNode);
 var
-  mBody: TSyntaxNode;
   mCall: TSelfCall;
 begin
   FLocalNames.Clear;
-  mBody := ARoutine.FindChild(TSyntaxKind.Block);
-  if mBody = nil then
-  begin
-    Exit;
-  end;
   mCall := Default(TSelfCall);
   mCall.Immediate := True;
   mCall.InLifetimeMethod := True;
-  mBody.Walk(
+  ARoutine.Walk(
     function(ANode: TSyntaxNode): Boolean
     begin
-      Result := not (ANode.Kind in [TSyntaxKind.AnonymousMethod, TSyntaxKind.RoutineDecl]);
+      Result := ANode.Kind <> TSyntaxKind.AnonymousMethod;
       if not Result then
       begin
         AddNestedCalls(ARoutine, ANode, True);
@@ -1083,6 +1084,14 @@ var
   mLocks: TArray<TArray<string>>;
 begin
   FLocalNames.Clear;
+  // Lokale Routinen stehen neben dem Rumpf.
+  for mIndex := 0 to ARoutine.ChildCount - 1 do
+  begin
+    if ARoutine[mIndex].Kind = TSyntaxKind.RoutineDecl then
+    begin
+      AddNestedCalls(ARoutine, ARoutine[mIndex], False);
+    end;
+  end;
   mPending := TStack<TLockedNode>.Create;
   try
     mPending.Push(LockedNode(ARoutine.FindChild(TSyntaxKind.Block), nil));

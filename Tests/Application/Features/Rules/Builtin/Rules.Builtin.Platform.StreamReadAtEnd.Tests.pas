@@ -59,6 +59,10 @@ type
     procedure MemoryStreamsKeepTheSafeFix;
     [Test]
     procedure RuleIsRegistered;
+    /// <summary>Mit Inhalt angelegt steht ein Strom am Anfang: Schreiben überschreibt, Lesen liefert den Rest.
+    /// </summary>
+    [Test]
+    procedure StreamCreatedWithContentIsSilent;
   end;
 
 implementation
@@ -324,6 +328,20 @@ begin
   CheckCertainty(Probe(cMemory, cWriteRead), TRuleConfidence.High, True);
   CheckCertainty(Probe('var'#10'  mStream: TStream;'#10, '  mStream := nil;'#10 +
     '  mStream := TMemoryStream.Create;'#10 + cWriteRead), TRuleConfidence.High, True);
+end;
+
+procedure TStreamReadAtEndTests.StreamCreatedWithContentIsSilent;
+const
+  cBytes = 'var'#10'  mStream: TBytesStream;'#10;
+  cText = 'var'#10'  mStream: TStringStream;'#10;
+begin
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TStreamReadAtEndRule.Create, Probe(cBytes,
+    '  mStream := TBytesStream.Create(ABuffer);'#10 + cWriteRead)))), 'Bytes');
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TStreamReadAtEndRule.Create, Probe(cText,
+    '  mStream := TStringStream.Create(AText, TEncoding.UTF8);'#10 + cWriteRead)))), 'Text');
+  CheckCertainty(Probe(cBytes, '  mStream := TBytesStream.Create;'#10 + cWriteRead), TRuleConfidence.High, True);
+  CheckCertainty(Probe(cText, '  mStream := TStringStream.Create('''', TEncoding.UTF8);'#10 + cWriteRead),
+    TRuleConfidence.High, True);
 end;
 
 procedure TStreamReadAtEndTests.RuleIsRegistered;

@@ -432,9 +432,9 @@ end;
 procedure TLinterFindingsKeysTests.SameIncludeWithNewTimeKeepsKeys;
 var
   mBefore, mAfter: string;
-  mTime: Int64;
 
-  function KeyAt(AIndexTime: Int64): string;
+  // AFileTime als Parameter: Eine Variable der äußeren Routine kann eine anonyme Methode hier nicht einfangen (E2555).
+  function KeyAt(AIndexTime, AFileTime: Int64): string;
   var
     mFiles: TLinterFileStates;
     mKeys: TLinterFindingsKeys;
@@ -448,7 +448,7 @@ var
     mFiles.IndexStamp :=
       function(const AFileName: string): Int64
       begin
-        Result := mTime;
+        Result := AFileTime;
       end;
     mKeys := TLinterFindingsKeys.Create(FUnits, nil,
       function(const AFileName: string; out AText: string): Boolean
@@ -465,11 +465,9 @@ var
 
 begin
   FUnits[0].Includes := ['/projekt/Basis.inc'];
-  mTime := 100;
-  mBefore := KeyAt(100);
-  mTime := 200;
-  Assert.AreNotEqual(mBefore, KeyAt(100), 'der Index kennt noch die alte Fassung');
-  mAfter := KeyAt(200);
+  mBefore := KeyAt(100, 100);
+  Assert.AreNotEqual(mBefore, KeyAt(100, 200), 'der Index kennt noch die alte Fassung');
+  mAfter := KeyAt(200, 200);
   Assert.AreEqual(mBefore, mAfter);
 end;
 

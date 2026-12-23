@@ -82,6 +82,9 @@ type
     procedure WindowsCallsDoNotThrow;
     [Test]
     procedure SecondControlNotRestored;
+    /// <summary>Umwandlungen in Ganzzahl- und Handle-Typen der Windows-API werfen nicht.</summary>
+    [Test]
+    procedure WindowsTypeCastsDoNotThrow;
   end;
 
 implementation
@@ -706,6 +709,19 @@ begin
   Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
   Assert.Contains(mFindings[0].Message, '„GWnd2“');
   Assert.Contains(Found(Format(cRaw, ['GOld2'])), '„GWnd1“');
+end;
+
+procedure TWindowsHookUnsafeRuleTests.WindowsTypeCastsDoNotThrow;
+var
+  mType, mProc: string;
+begin
+  for mType in TArray<string>.Create('DWORD', 'UINT', 'LRESULT', 'WPARAM', 'LPARAM', 'HWND', 'LONG_PTR', 'UINT_PTR',
+    'Longint', 'Int64', 'UInt64', 'THandle') do
+  begin
+    mProc := '  GLast := ' + mType + '(AWParam);'#10 +
+      '  Result := CallNextHookEx(GPicker.FHook, ACode, AWParam, ALParam);'#10;
+    Assert.AreEqual('', Found(PickerUnit(mProc, cStart, cDestroyDecl, cDestroy)), mType);
+  end;
 end;
 
 initialization

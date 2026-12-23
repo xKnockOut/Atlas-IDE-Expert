@@ -85,6 +85,20 @@ type
     /// <summary>Eine weitere Überladung ändert an den vorhandenen Aufrufen nichts.</summary>
     [Test]
     procedure AddedOverloadIsNoChange;
+    /// <summary>Ein Konstruktor ohne Klammer ist kein Methodenzeiger: „TSport.Create“ meint einen anderen Typ. Ebenso
+    /// wenig der Aufruf „M.Stopp;“ einer gleichnamigen Methode ohne Parameter.</summary>
+    [Test]
+    procedure SkipsForeignCallsWithoutParentheses;
+    /// <summary>„K.Zahl“ meint nie die Variable Zahl derselben Unit.</summary>
+    [Test]
+    procedure ReportsQualifiedCallBesideVariableOfThatName;
+    /// <summary>Andere Zahl und anderer Typ zugleich: Die Argumentzahl passt noch, der Typ nicht.</summary>
+    [Test]
+    procedure ReportsOldTypeWhenTheCountStillFits;
+    /// <summary>Eine neue Methode im Interface fehlt den Klassen, die es umsetzen; in einer Klasse stört sie niemanden.
+    /// </summary>
+    [Test]
+    procedure ReportsClassesWithoutNewInterfaceMethod;
     /// <summary>Ohne Fund behauptet der Bericht nicht, dass alles passt.</summary>
     [Test]
     procedure NamesWhatWasLookedFor;
@@ -226,6 +240,12 @@ const
     '  public'#10 +
     '    procedure Exec<T>(A: T);'#10 +
     '  end;'#10 +
+    '  TMarke = class'#10 +
+    '  public'#10 +
+    '    constructor Create(A: Integer);'#10 +
+    '    procedure Stopp(A: Integer);'#10 +
+    '    function Zahl: Integer;'#10 +
+    '  end;'#10 +
     'function Wahl(A: Integer): Integer; overload;'#10 +
     'function Wahl(A: string): Integer; overload;'#10 +
     'procedure Sende(A: Integer);'#10 +
@@ -238,6 +258,16 @@ const
     'end;'#10 +
     'procedure TWerkzeug.Exec<T>(A: T);'#10 +
     'begin'#10 +
+    'end;'#10 +
+    'constructor TMarke.Create(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure TMarke.Stopp(A: Integer);'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'function TMarke.Zahl: Integer;'#10 +
+    'begin'#10 +
+    '  Result := 1;'#10 +
     'end;'#10 +
     'function Wahl(A: Integer): Integer;'#10 +
     'begin'#10 +
@@ -301,7 +331,9 @@ const
     'procedure Zeige(Start: Integer);'#10 +
     'var'#10 +
     '  Ende: Integer;'#10 +
+    '  Zahl: Integer;'#10 +
     'begin'#10 +
+    '  Zahl := 1;'#10 +
     '  Ende := Start;'#10 +
     'end;'#10 +
     'procedure Los;'#10 +
@@ -309,13 +341,17 @@ const
     '  M: TSport;'#10 +
     '  W: TWerkzeug;'#10 +
     '  F: TMelder;'#10 +
+    '  K: TMarke;'#10 +
     'begin'#10 +
+    '  K := TMarke.Create(1);'#10 +
+    '  K.Stopp(1);'#10 +
     '  M := TSport.Create;'#10 +
     '  W := TWerkzeug.Create;'#10 +
     '  M.Stopp;'#10 +
     '  W.Exec<Integer>(1);'#10 +
     '  F := Sende;'#10 +
     '  F(Wahl(''abc''));'#10 +
+    '  F(K.Zahl);'#10 +
     'end;'#10 +
     'initialization'#10 +
     '  Los;'#10 +
@@ -700,6 +736,60 @@ begin
   mText := RunLager('procedure Sende(A: Integer);', 'procedure Sende(A: Integer); overload;'#10 +
     'procedure Sende(A, B: Integer); overload;');
   Assert.Contains(mText, 'Keine geänderten Deklarationen', mText);
+end;
+
+procedure TMcpChangeCheckTests.SkipsForeignCallsWithoutParentheses;
+var
+  mText: string;
+begin
+  mText := RunLager('Create(A: Integer)', 'Create(A, B: Integer)');
+  Assert.Contains(mText, ': K := TMarke.Create(1); – 1 Argumente', mText);
+  Assert.DoesNotContain(mText, 'TSport.Create', mText);
+  mText := RunLager('Stopp(A: Integer)', 'Stopp(A, B: Integer)');
+  Assert.Contains(mText, ': K.Stopp(1); – 1 Argumente', mText);
+  Assert.DoesNotContain(mText, 'M.Stopp;', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsQualifiedCallBesideVariableOfThatName;
+var
+  mText: string;
+begin
+  mText := RunLager('Zahl: Integer', 'Zahl(A: Integer): Integer');
+  Assert.Contains(mText, ': F(K.Zahl); – 0 Argumente', mText);
+  Assert.DoesNotContain(mText, 'Zahl := 1;', mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsOldTypeWhenTheCountStillFits;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([Planned(cBasisFile, BasisWith('Melde(A: Integer)', 'Melde(A: string; B: Integer = 0)'))]));
+  Assert.Contains(mText, 'Nutzer.pas(9): Melde(1); – prüfen', mText);
+  mText := Run(RequestOf([Planned(cBasisFile, BasisWith('Melde(A: Integer)', 'Melde(A: Integer; B: string = '''')'))]));
+  Assert.DoesNotContain(mText, 'Nutzer.pas(9)', 'weiterer Parameter mit Vorgabe: ' + mText);
+  mText := Run(RequestOf([Planned(cBasisFile, BasisWith('Lauf(A: Integer)', 'Lauf(A: string = '''')'))]));
+  Assert.Contains(mText, 'Erbe.pas(7)', 'Override: ' + mText);
+  mText := Run(RequestOf([Planned(cBasisFile, BasisWith('Lauf(A: Integer)', 'Lauf(A: Integer = 0)'))]));
+  Assert.DoesNotContain(mText, 'Erbe.pas(', 'nur ein Vorgabewert: ' + mText);
+end;
+
+procedure TMcpChangeCheckTests.ReportsClassesWithoutNewInterfaceMethod;
+const
+  cSave = '    procedure Save(A: Integer);'#10;
+  cStopp = '    procedure Stopp;'#10;
+var
+  mText: string;
+begin
+  mText := RunLager(cSave, cSave + '    procedure Load;'#10);
+  Assert.Contains(mText, 'Geänderte Deklarationen im interface: 1', mText);
+  Assert.Contains(mText, 'Kunde.pas(5): TKiste = class(TInterfacedObject, IStore)', mText);
+  Assert.Contains(mText, 'Kunde.pas(9): TMappe = class(TInterfacedObject, IArchiv)', 'abgeleitet: ' + mText);
+  // An der gleichnamigen Methode: Ihr Kopf passt zu einer der beiden Fassungen nicht.
+  mText := RunLager(cSave, '    procedure Save(A: Integer); overload;'#10 +
+    '    procedure Save(A, B: Integer); overload;'#10);
+  Assert.Contains(mText, 'Kunde.pas(7)', 'weitere Überladung: ' + mText);
+  mText := RunLager(cStopp, cStopp + '    procedure Warte;'#10);
+  Assert.Contains(mText, 'Keine geänderten Deklarationen', 'Klasse: ' + mText);
 end;
 
 procedure TMcpChangeCheckTests.NamesWhatWasLookedFor;
