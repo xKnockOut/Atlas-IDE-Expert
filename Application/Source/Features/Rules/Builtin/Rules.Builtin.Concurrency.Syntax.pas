@@ -51,7 +51,8 @@ function NodeRange(ANode: TSyntaxNode): TTextRange;
 /// <summary>Bezeichner der Variablen in X oder Self.X, sonst ''.</summary>
 function VariableName(ANode: TSyntaxNode): string;
 
-/// <summary>Ist ANode eine Anweisungsliste (Block, try, finally, except, initialization, finalization)?</summary>
+/// <summary>Ist ANode eine Anweisungsliste (Block, repeat, else eines case, try, finally, except, initialization,
+/// finalization)? Das letzte Kind von repeat ist die Bedingung hinter until, keine Anweisung.</summary>
 function IsStatementList(ANode: TSyntaxNode): Boolean;
 
 /// <summary>Anweisungslisten in ARoot in Baumreihenfolge. Iterativ gesammelt, damit die Regeln sie
@@ -166,8 +167,9 @@ end;
 
 function IsStatementList(ANode: TSyntaxNode): Boolean;
 begin
-  Result := ANode.Kind in [TSyntaxKind.Block, TSyntaxKind.TryStatement, TSyntaxKind.FinallyBlock,
-    TSyntaxKind.ExceptBlock, TSyntaxKind.InitializationSection, TSyntaxKind.FinalizationSection];
+  Result := ANode.Kind in [TSyntaxKind.Block, TSyntaxKind.RepeatStatement, TSyntaxKind.CaseElse,
+    TSyntaxKind.TryStatement, TSyntaxKind.FinallyBlock, TSyntaxKind.ExceptBlock, TSyntaxKind.InitializationSection,
+    TSyntaxKind.FinalizationSection];
 end;
 
 function StatementLists(ARoot: TSyntaxNode): TArray<TSyntaxNode>;

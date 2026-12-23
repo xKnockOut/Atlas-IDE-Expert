@@ -460,7 +460,8 @@ begin
   end;
 end;
 
-/// <summary>Index der ersten Freigabe ARelease (Schlüssel AKey) nach AIndex in AList; -1 ohne.</summary>
+/// <summary>Index der ersten Freigabe ARelease (Schlüssel AKey) nach AIndex in AList; -1 ohne. Eine Freigabe hinter
+/// until zählt nicht: Sie lässt sich nicht in ein finally ziehen.</summary>
 function ReleaseIndexOf(const AText: string; AList: TSyntaxNode; AIndex: Integer;
   const ARelease, AKey: string): Integer;
 var
@@ -469,7 +470,8 @@ begin
   Result := -1;
   for mLater := AIndex + 1 to AList.ChildCount - 1 do
   begin
-    if (Result < 0) and IsRelease(AText, AList[mLater], ARelease, AKey) then
+    if (Result < 0) and (AList[mLater].Kind = TSyntaxKind.CallStatement) and
+      IsRelease(AText, AList[mLater], ARelease, AKey) then
     begin
       Result := mLater;
     end;
