@@ -62,6 +62,8 @@ type
     function UnseenOf(const ATarget: TAtlasTrackerTarget): TArray<string>;
     /// <summary>Aktuelles Issue begonnen oder beendet: Vorschau und Board nachziehen.</summary>
     procedure ActiveChanged;
+    /// <summary>Kommentar aus „Atlas-Issue“ an ATarget möglich (issues.preview, issues.syncState, Anbieter)?</summary>
+    function CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Vorschau-Steuerung (nil vor Start bzw. nach Stop).</summary>
     property Preview: TAtlasIdeIssuePreview read FSet.Preview;
     /// <summary>Fenster „Atlas-Board“ (#1272; nil vor Start bzw. nach Stop).</summary>
@@ -338,6 +340,12 @@ begin
   begin
     FSet.Board.UpdateActive;
   end;
+end;
+
+function TAtlasIdeIssuesServices.CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := (FSet.Preview <> nil) and TAtlasIdeIssuePreview.Active and (FSet.Tracking.Sync <> nil) and
+    FSet.Tracking.Sync.Enabled(FContext.ProviderOf(ATarget.Provider), ATarget);
 end;
 
 end.

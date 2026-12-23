@@ -166,8 +166,8 @@ end;
 
 function TAtlasTrackerIssueHandoff.CanComment(const AProject: string): Boolean;
 begin
-  Result := (FContext <> nil) and (FServices <> nil) and (FServices.Preview <> nil) and
-    FServices.Tracking.CanComment(FContext.TargetOf(AProject));
+  Result := (FContext <> nil) and (FServices <> nil) and
+    FServices.CanComment(FContext.TargetOf(AProject));
 end;
 
 procedure TAtlasTrackerIssueHandoff.CreateIssue(const ANote: TAtlasIssueHandoffNote; const ACreated: TProc);

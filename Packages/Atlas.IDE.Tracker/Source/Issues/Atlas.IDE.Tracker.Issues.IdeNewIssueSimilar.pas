@@ -216,7 +216,7 @@ end;
 
 function TAtlasIdeNewIssueSimilar.CanComment(const ATarget: TAtlasTrackerTarget): Boolean;
 begin
-  Result := Ready and FIssues.Services.Tracking.CanComment(ATarget) and
+  Result := Ready and FIssues.Services.CanComment(ATarget) and
     (TAtlasTrackerRightsPlan.Lock(FIssues.Services.Rights.Link, TAtlasTrackerRightAsk.ForProject(ATarget, ''),
     TAtlasTrackerRight.Comment) = '');
 end;
