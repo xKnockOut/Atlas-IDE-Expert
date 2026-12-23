@@ -42,6 +42,14 @@ type
     /// <summary>UTF-16 bleibt unberührt und wird als NotUtf8 gemeldet.</summary>
     [Test]
     procedure Utf16IsNotUtf8;
+    /// <summary>Binäres Formular (TPF0, mit und ohne Ressourcen-Kopf) und UTF-16 ohne BOM: ein eigener Befund, den
+    /// Fix nicht anfasst, auch wenn 0A und 0D darin stehen.</summary>
+    [Test]
+    procedure BinaryFilesAreOnlyReported;
+    /// <summary>Verlangt .editorconfig kein UTF-8, ist UTF-16 ohne BOM kein Befund; geschrieben wird trotzdem nichts.
+    /// Ein binäres Formular bleibt ein Befund.</summary>
+    [Test]
+    procedure OtherCharsetAllowsUtf16WithoutBom;
     /// <summary>Korrektur ergänzt den BOM und setzt jeden Umbruch auf CRLF; alle übrigen Bytes bleiben.</summary>
     [Test]
     procedure FixAddsBomAndCrlfOnly;
@@ -60,6 +68,16 @@ type
     /// bleibt alles, mit Fix sind die korrigierbaren Befunde weg.</summary>
     [Test]
     procedure ScanReportsAndFixesFolder;
+    /// <summary>Eine einzeln genannte Datei anderer Art (Skript, Bild) wird genannt, aber weder geprüft noch
+    /// geändert, wie unter einem Ordner.</summary>
+    [Test]
+    procedure SingleFileOfOtherTypeStaysUntouched;
+    /// <summary>Ein Abschnitt mit Pfad gilt nur für die Dateien darunter, nicht für alle mit dieser Endung.</summary>
+    [Test]
+    procedure EditorConfigSectionsFollowFolder;
+    /// <summary>charset = unset nimmt den Wert einer allgemeineren Angabe zurück: wieder UTF-8 mit BOM.</summary>
+    [Test]
+    procedure UnsetCharsetRestoresDefault;
     /// <summary>Text und JSON des Laufs nennen Pfad, Befund und Korrektur.</summary>
     [Test]
     procedure ScanOutputNamesFindings;
@@ -131,6 +149,7 @@ end;
 procedure TFileFormatCheckTests.TearDown;
 begin
   TDirectory.Delete(FFolder, True);
+  FFolder := '';
 end;
 
 function TFileFormatCheckTests.PathOf(const AName: string): string;
@@ -209,6 +228,46 @@ begin
   Assert.AreEqual('notUtf8', Keys(TFileFormatCheck.Check(mInput, PasRule).Issues));
   Assert.AreEqual('', Keys(TFileFormatCheck.Check(mInput, PasRule).Fixable));
   Assert.IsFalse(TFileFormatCheck.Fix(mInput, PasRule, mFixed));
+end;
+
+procedure TFileFormatCheckTests.BinaryFilesAreOnlyReported;
+var
+  mForm, mInput, mFixed: TBytes;
+  mRule: TFileFormatExpectation;
+begin
+  mRule := TFileFormatExpectation.ForFile('F.dfm');
+  // Ein Wert 0A und die Länge 0D stehen in binären Formularen oft.
+  mForm := Bytes('TPF0') + TBytes.Create(5) + Bytes('TForm') + TBytes.Create(2, 10, 13, 0, 0);
+  for mInput in TArray<TBytes>.Create(mForm,
+    TBytes.Create($FF, 10, 0) + Bytes('TFORM') + TBytes.Create(0, 48, 16) + mForm) do
+  begin
+    Assert.AreEqual('binary', Keys(TFileFormatCheck.Check(mInput, mRule).Issues));
+    Assert.IsFalse(TFileFormatCheck.Fix(mInput, mRule, mFixed));
+    Assert.AreEqual(Hex(mInput), Hex(mFixed));
+  end;
+  // UTF-16 ohne BOM, LE und BE.
+  for mInput in TArray<TBytes>.Create(TBytes.Create(Ord('a'), 0, 13, 0, 10, 0),
+    TBytes.Create(0, Ord('a'), 0, 10)) do
+  begin
+    Assert.AreEqual('binary', Keys(TFileFormatCheck.Check(mInput, PasRule).Issues));
+    Assert.AreEqual('', Keys(TFileFormatCheck.Check(mInput, PasRule).Fixable));
+    Assert.IsFalse(TFileFormatCheck.Fix(mInput, PasRule, mFixed));
+  end;
+end;
+
+procedure TFileFormatCheckTests.OtherCharsetAllowsUtf16WithoutBom;
+var
+  mStyle: TFormatStyle;
+  mRule: TFileFormatExpectation;
+  mInput, mFixed: TBytes;
+begin
+  mStyle := TFormatStyle.Default;
+  mStyle.Charset := 'utf-16le';
+  mRule := TFileFormatExpectation.ForFile('Unit1.pas').WithStyle(mStyle);
+  mInput := TBytes.Create(Ord('a'), 0, 10, 0);
+  Assert.AreEqual('', Keys(TFileFormatCheck.Check(mInput, mRule).Issues));
+  Assert.IsFalse(TFileFormatCheck.Fix(mInput, mRule, mFixed));
+  Assert.AreEqual('binary', Keys(TFileFormatCheck.Check(Bytes('TPF0'#10), mRule).Issues));
 end;
 
 procedure TFileFormatCheckTests.FixAddsBomAndCrlfOnly;
@@ -312,6 +371,63 @@ begin
   mReport := TFileFormatScan.Run([PathOf('A.pas')], mOptions);
   Assert.AreEqual(1, mReport.Files);
   Assert.AreEqual(0, Integer(Length(mReport.Entries)), 'einzelne Datei, jetzt richtig');
+end;
+
+procedure TFileFormatCheckTests.SingleFileOfOtherTypeStaysUntouched;
+var
+  mOptions: TFileFormatScanOptions;
+  mReport: TFileFormatReport;
+  mName: string;
+  mContent: TBytes;
+  mJson: TJSONObject;
+begin
+  mOptions := Default(TFileFormatScanOptions);
+  mOptions.Root := FFolder;
+  mOptions.Fix := True;
+  mContent := TBytes.Create($89) + Bytes('PNG'#13#10) + TBytes.Create(26, 10, 0, 13);
+  for mName in ['s.sh', 'b.png'] do
+  begin
+    Put(mName, mContent);
+    mReport := TFileFormatScan.Run([PathOf(mName)], mOptions);
+    Assert.AreEqual(0, mReport.Files, mName);
+    Assert.AreEqual(0, mReport.Remaining, mName);
+    Assert.AreEqual(Hex(mContent), Hex(TFile.ReadAllBytes(PathOf(mName))), mName);
+    Assert.Contains(TFileFormatScan.Text(mReport), mName + ': ');
+    mJson := TJsonRead.ParseObject(TFileFormatScan.Json(mReport));
+    try
+      Assert.AreEqual(mName, string.Join(',', TJsonRead.Strings(mJson, 'unchecked')));
+    finally
+      mJson.Free;
+    end;
+  end;
+end;
+
+procedure TFileFormatCheckTests.EditorConfigSectionsFollowFolder;
+var
+  mOptions: TFileFormatScanOptions;
+  mReport: TFileFormatReport;
+begin
+  Put('.editorconfig', Bytes('root = true'#10'[vendor/**.pas]'#10'end_of_line = lf'#10'charset = utf-8'#10));
+  Put('src' + PathDelim + 'A.pas', WithBom('unit A;'#13#10'end.'#13#10));
+  Put('vendor' + PathDelim + 'x' + PathDelim + 'B.pas', Bytes('unit B;'#10'end.'#10));
+  mOptions := Default(TFileFormatScanOptions);
+  mOptions.Root := FFolder;
+  mReport := TFileFormatScan.Run([FFolder], mOptions);
+  Assert.AreEqual(2, mReport.Files);
+  Assert.AreEqual(0, mReport.Remaining, TFileFormatScan.Text(mReport));
+end;
+
+procedure TFileFormatCheckTests.UnsetCharsetRestoresDefault;
+var
+  mStyle: TFormatStyle;
+  mRoot: Boolean;
+  mRule: TFileFormatExpectation;
+begin
+  mStyle := TFormatStyle.Default;
+  TEditorConfig.Apply('[*]'#10'charset = latin1'#10'[*.pas]'#10'charset = unset'#10, 'Unit1.pas', mStyle, mRoot);
+  mRule := TFileFormatExpectation.ForFile('Unit1.pas').WithStyle(mStyle);
+  Assert.IsTrue(mRule.Bom);
+  Assert.IsTrue(mRule.Utf8);
 end;
 
 procedure TFileFormatCheckTests.ScanOutputNamesFindings;

@@ -61,6 +61,9 @@ type
     /// <summary>Arbeitskopien (#1926), wie eingegeben; die erste ist die Haupt-Arbeitskopie. Leer = Ordner aus
     /// „Gilt für“.</summary>
     Paths: TArray<string>;
+    /// <summary>Gruppe, für die neue Kommentare geschrieben werden, wenn nichts gewählt ist (#2436, YouTrack); '' =
+    /// für alle.</summary>
+    CommentVisibility: string;
     /// <summary>Versionsfeld des Tracker-Projekts (YouTrack, „Fix versions“); '' = automatisch.</summary>
     VersionField: string;
     Source: TAtlasTrackerConnectionSource;
@@ -156,6 +159,12 @@ type
     /// deren Ordner bzw. der Ordner von AProjectFile (bei einem Ordner dieser selbst).</summary>
     class function WorkingFolder(const AMappings: TArray<TAtlasTrackerProjectMapping>;
       const AConnections: TArray<TAtlasTrackerConnection>; const AProjectFile, AGroupFile: string): string; static;
+    /// <summary>Vorgabe der Sichtbarkeit (#2436) für Kommentare im Tracker-Projekt AProject auf dem Server von
+    /// ATarget: die erste persönliche Zeile mit Gruppe für genau dieses Projekt, sonst eine ohne Projekt; '' ohne.
+    /// Der Pfad „Gilt für“ zählt nicht, denn die Gruppe gehört zum Projekt im Tracker.</summary>
+    class function CommentGroup(const AMappings: TArray<TAtlasTrackerProjectMapping>;
+      const AConnections: TArray<TAtlasTrackerConnection>; const ATarget: TAtlasTrackerTarget;
+      const AProject: string): string; static;
     /// <summary>Einträge der Klappliste „Tracker-Projekt“ (#1927): je Paar aus Verbindung und Tracker-Projekt die
     /// erste persönliche Zeile, deren Verbindung es gibt, in der Reihenfolge der Zeilen.</summary>
     class function Choices(const AMappings: TArray<TAtlasTrackerProjectMapping>;
@@ -220,6 +229,7 @@ const
   cKeyConnection = 'connection';
   cKeyProject = 'project';
   cKeyPaths = 'paths';
+  cKeyCommentVisibility = 'commentVisibility';
   cKeyVersionField = 'versionField';
 
 { TAtlasTrackerProjectMapping }
@@ -231,6 +241,7 @@ begin
   Result.Connection := Trim(AConnection);
   Result.Project := Trim(AProject);
   Result.Paths := nil;
+  Result.CommentVisibility := '';
   Result.VersionField := '';
   Result.Source := TAtlasTrackerConnectionSource.Personal;
 end;
@@ -369,6 +380,7 @@ begin
       mMapping := TAtlasTrackerProjectMapping.Create(TJsonRead.Text(TJSONObject(mItem), 'match'),
         TJsonRead.Text(TJSONObject(mItem), 'connection'), TJsonRead.Text(TJSONObject(mItem), 'project'));
       mMapping.Paths := PathsOf(TJSONObject(mItem));
+      mMapping.CommentVisibility := TJsonRead.TrimmedText(TJSONObject(mItem), cKeyCommentVisibility);
       mMapping.VersionField := TJsonRead.TrimmedText(TJSONObject(mItem), cKeyVersionField);
       if (mMapping.Match = '') or (mMapping.Connection = '') or (IndexOfMatch(Result, mMapping.Match) >= 0) then
       begin
@@ -401,6 +413,7 @@ begin
       mObject.AddPair(cKeyMatch, mItem.Match);
       mObject.AddPair(cKeyConnection, mItem.Connection);
       mObject.AddPair(cKeyProject, mItem.Project);
+      TJsonBuild.AddText(mObject, cKeyCommentVisibility, mItem.CommentVisibility);
       TJsonBuild.AddText(mObject, cKeyVersionField, mItem.VersionField);
       // "paths" nur, wenn gesetzt: Zeilen ohne Arbeitskopien bleiben wie vor #1926.
       if Length(mItem.Paths) > 0 then
@@ -565,6 +578,42 @@ begin
   else
   begin
     Result := FolderOfFile(AProjectFile);
+  end;
+end;
+
+/// <summary>Verbindung AConnection führt zum Server von ATarget, mit demselben Anbieter.</summary>
+function SameTracker(const AConnection: TAtlasTrackerConnection; const ATarget: TAtlasTrackerTarget): Boolean;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := TAtlasTrackerTarget.Create(AConnection.Provider, AConnection.Url, '', '');
+  Result := (mTarget.Server <> '') and SameText(mTarget.Provider, ATarget.Provider) and
+    SameText(mTarget.Url, ATarget.Url);
+end;
+
+class function TAtlasTrackerProjects.CommentGroup(const AMappings: TArray<TAtlasTrackerProjectMapping>;
+  const AConnections: TArray<TAtlasTrackerConnection>; const ATarget: TAtlasTrackerTarget;
+  const AProject: string): string;
+var
+  mMapping: TAtlasTrackerProjectMapping;
+  mIndex: Integer;
+begin
+  Result := '';
+  for mMapping in AMappings do
+  begin
+    mIndex := TAtlasTrackerConnections.IndexOfName(AConnections, mMapping.Connection);
+    if (mMapping.CommentVisibility = '') or (mIndex < 0) or not SameTracker(AConnections[mIndex], ATarget) then
+    begin
+      Continue;
+    end;
+    if SameText(mMapping.Project, AProject) then
+    begin
+      Exit(mMapping.CommentVisibility);
+    end;
+    if (Result = '') and (mMapping.Project = '') then
+    begin
+      Result := mMapping.CommentVisibility;
+    end;
   end;
 end;
 

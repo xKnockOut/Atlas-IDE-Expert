@@ -311,6 +311,10 @@ Atlas.IDE.Tracker.Issues.CommitPullCache.Tests
 Atlas.IDE.Tracker.Issues.Links.Tests
 Atlas.Plugin.Markdown.Doc.Tests
 Atlas.IDE.Tracker.Issues.Mentions.Tests
+Atlas.IDE.Tracker.Issues.UserMentions.Tests
+Atlas.IDE.Tracker.Issues.YouTrackMentions.Tests
+Atlas.IDE.Tracker.Issues.YouTrackStars.Tests
+Atlas.IDE.Tracker.Issues.GitHubMentions.Tests
 Atlas.IDE.Tracker.Issues.MentionHeads.Tests
 Atlas.IDE.Tracker.Issues.MentionBook.Tests
 Atlas.IDE.Tracker.Issues.MentionNames.Tests
@@ -344,6 +348,7 @@ Atlas.IDE.Tracker.Issues.PathSuggestions.Tests
 Atlas.IDE.Tracker.Issues.Projects.Tests
 Atlas.IDE.Tracker.Issues.Providers.Changes.Tests
 Atlas.IDE.Tracker.Shell.CiProviders.Tests
+Atlas.IDE.Tracker.Shell.TrackerProviders.Tests
 Atlas.IDE.Tracker.Issues.Providers.Jenkins.Tests
 Atlas.IDE.Tracker.Issues.Providers.GitHubActions.Tests
 Atlas.IDE.Tracker.Issues.Providers.GitLab.Tests
@@ -1457,6 +1462,7 @@ Core.Linter.Sbom.Tests
 Core.Linter.Build.Tests
 Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
+Core.CheckCi.Base.Tests
 Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
 Core.GeneratedFiles.Regressions.Tests
@@ -2142,6 +2148,7 @@ Atlas.IDE.Tracker.Issues.IssueQueryPlan.Tests
 Atlas.IDE.Tracker.Issues.IssueQueries.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
 Atlas.IDE.Tracker.Issues.IssueLocks.Tests
+Atlas.IDE.Tracker.Issues.IssueStar.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
 Atlas.VersionControl.GitDir.CurrentIssue.Tests
@@ -2467,8 +2474,13 @@ Atlas.IDE.Tracker.Issues.YouTrackVersions.Tests
 Atlas.IDE.Tracker.Issues.Contract.Rights.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubRights.Tests
 Atlas.IDE.Tracker.Issues.YouTrackRights.Tests
+Atlas.IDE.Tracker.Issues.YouTrackVisibility.Tests
+Atlas.IDE.Tracker.Issues.CommentDefaults.Tests
+Atlas.IDE.Tracker.Issues.AudienceChoice.Tests
 Atlas.IDE.Tracker.Issues.Rights.Tests
 Atlas.IDE.Tracker.Issues.IdeRights.Tests
+Atlas.IDE.Tracker.Issues.IdeCommentGroups.Tests
+Atlas.IDE.Tracker.Issues.IdeStars.Tests
 Atlas.IDE.Tracker.Issues.YouTrackDevelopment.Tests
 Atlas.IDE.Tracker.Issues.PullLinks.Tests
 Atlas.IDE.Tracker.Issues.GitHubCommandText.Tests
@@ -2556,6 +2568,7 @@ Atlas.IDE.Tests.Testing.Benchmark.Tests
 Atlas.IDE.Tests.Testing.SettingsFile.Tests
 Atlas.IDE.Tests.Testing.Traces.Tests
 Atlas.IDE.Tests.Testing.BenchmarkEval.Tests
+Atlas.IDE.Tests.Testing.UnitReading.Tests
 Atlas.IDE.Tests.Testing.UnitScans.Tests
 Atlas.IDE.Tests.Testing.Flaky.Tests
 Atlas.IDE.Tests.Testing.Hang.Tests
@@ -2844,6 +2857,7 @@ Atlas.IDE.Debugger.Debug.DisplayRules.Tests
 Atlas.Plugin.Settings.VisualizerKinds.Tests
 Atlas.Text.DebugDisplay.Contract.Tests
 Atlas.Plugin.Settings.Contract.VisualizerKinds.Tests
+Atlas.Plugin.Settings.IssueNotify.Tests
 Atlas.Plugin.Settings.Transfer.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardCards.Tests
 Atlas.IDE.Tracker.Issues.Vcs.Tests

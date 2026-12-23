@@ -75,7 +75,7 @@ type
     TestsSlowestSetup, TestsSlowestRun, TestsSlowestTearDown,
     // Fenster „Tests wählen“ (#2644).
     TestsPickTitle, TestsPickSearchHint, TestsPickState, TestsPickUnit, TestsPickPassed, TestsPickFailed,
-    TestsPickCount, TestsPickMore,
+    TestsPickCount, TestsPickMore, TestsPickLoading,
     // Suche nach dem verursachenden Commit (#3932) und Block (#4003): Befehle.
     BreakingCommitCommand, BreakingChangeCommand);
 
@@ -306,6 +306,7 @@ const
      'fehlgeschlagen',
      '%d gewählt · %d Tests',
      '%d gewählt · die ersten %d von %d Tests. Ein Suchwort grenzt die Liste ein.',
+     '%d gewählt · Tests werden gelesen …',
      'Verursachenden Commit suchen',
      'Ursache unter meinen Änderungen suchen'),
     ('DUnitX test unit for unit…',
@@ -518,6 +519,7 @@ const
      'failed',
      '%d chosen · %d tests',
      '%d chosen · the first %d of %d tests. Type a word to narrow the list.',
+     '%d chosen · reading the tests …',
      'Find the breaking commit',
      'Find the cause among my changes'));
 

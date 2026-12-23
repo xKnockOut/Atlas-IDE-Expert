@@ -34,6 +34,8 @@ uses
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Base.Foundation.DebugReport,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Hosting.AudiencePicker,
   Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
@@ -53,6 +55,8 @@ type
     Sources: TAtlasAttachSourcesInput;
     /// <summary>Datei mit dem zugeordneten Programm öffnen; nil = nichts.</summary>
     OpenFile: TProc<string>;
+    /// <summary>Auswahl, wer den Kommentar am Issue mit dieser Kennung sieht (#2436); nil = keine Auswahl.</summary>
+    AudienceOf: TFunc<string, IAtlasAudienceChoice>;
     /// <summary>Was am Issue mit dieser Kennung gesperrt ist (#2437); nil = nie etwas.</summary>
     LocksOf: TFunc<string, TAtlasAttachLocks>;
     /// <summary>Nimmt entgegen, was nach jedem Lesen der Rechte laufen soll (#2437); mit nil endet das. nil = die
@@ -67,6 +71,8 @@ type
     Issue: TComboBox;
     Hint: TLabel;
     Comment: TCheckBox;
+    /// <summary>Wer den Kommentar sieht (#2436); ausgeblendet ohne Auswahl.</summary>
+    Audience: TAtlasAudiencePicker;
     CommentMemo: TMemo;
     List: TListView;
     Send: TButton;
@@ -118,6 +124,11 @@ type
     /// <summary>Fragt, was am gewählten Issue gesperrt ist (#2437). True, wenn sich das geändert hat; eine unfertige
     /// Kennung ändert nichts.</summary>
     function AskLocks: Boolean;
+    /// <summary>Auswahl, wer den Kommentar sieht, zum gewählten Issue zeigen; eine unfertige Kennung ändert nichts.
+    /// </summary>
+    procedure ShowAudience;
+    /// <summary>Hinweis unter dem Issue nach Sperren und Auswahl.</summary>
+    procedure ShowNote(Sender: TObject);
     /// <summary>Kommentar und Hinweis nach den Sperren; die Quellen folgen mit Rebuild.</summary>
     procedure ShowLocks;
     /// <summary>Sperren neu bewerten und den Dialog nachziehen, wenn sie sich geändert haben.</summary>
@@ -319,9 +330,15 @@ procedure TAtlasAttachDialog.AddCommentRows(var ATop: Integer);
 begin
   FParts.Comment := TCheckBox.Create(Self);
   FParts.Comment.Parent := Self;
-  TAtlasControlScaling.Place(FParts.Comment, cGap, ATop, cDialogWidth - 2 * cGap, cCheckHeight);
+  TAtlasControlScaling.Place(FParts.Comment, cGap, ATop, cDialogWidth - 2 * cGap - (cGap + TAtlasAudiencePicker.cWidth),
+    cCheckHeight);
   FParts.Comment.Caption := TAtlasAttachStrings.Text(TAtlasAttachTextId.AttachComment);
   FParts.Comment.OnClick := Changed;
+  FParts.Audience := TAtlasAudiencePicker.CreateIn(Self, Self);
+  TAtlasControlScaling.Place(FParts.Audience, cDialogWidth - cGap - TAtlasAudiencePicker.cWidth, ATop,
+    TAtlasAudiencePicker.cWidth, cEditHeight);
+  FParts.Audience.Anchors := [akTop, akRight];
+  FParts.Audience.OnPicked := ShowNote;
   Inc(ATop, cCheckRow);
   FParts.CommentMemo := TMemo.Create(Self);
   FParts.CommentMemo.Parent := Self;
@@ -430,6 +447,7 @@ begin
   finally
     FParts.Issue.Items.EndUpdate;
   end;
+  ShowAudience;
   if AskLocks then
   begin
     ShowLocks;
@@ -448,8 +466,41 @@ end;
 
 procedure TAtlasAttachDialog.TextChanged(Sender: TObject);
 begin
+  if FFilled then
+  begin
+    ShowAudience;
+  end;
   FollowRights;
   UpdateSend;
+end;
+
+procedure TAtlasAttachDialog.ShowAudience;
+var
+  mKey: string;
+  mChoice: IAtlasAudienceChoice;
+begin
+  mKey := Key;
+  if (mKey = '') or not Assigned(FInput.AudienceOf) then
+  begin
+    Exit;
+  end;
+  mChoice := FInput.AudienceOf(mKey);
+  if mChoice <> FParts.Audience.Source then
+  begin
+    FParts.Audience.Bind(mChoice);
+    ShowNote(Self);
+  end;
+end;
+
+procedure TAtlasAttachDialog.ShowNote(Sender: TObject);
+begin
+  FParts.Hint.Caption := HintText(FInput, FLocked);
+  // Der Tracker beschränkt nur den Kommentar; ein Bildschirmfoto dazu sehen weiter alle.
+  if FInput.CanUpload and FParts.Audience.Audience.Limited and (FLocked.Files = '') and (FLocked.Comment = '') then
+  begin
+    FParts.Hint.Caption := FParts.Hint.Caption + #13#10 +
+      TAtlasAttachStrings.Text(TAtlasAttachTextId.AttachCommentLimited);
+  end;
 end;
 
 function TAtlasAttachDialog.AskLocks: Boolean;
@@ -473,7 +524,8 @@ begin
   FSources.Lock := FLocked.Files;
   FLocks.Apply(FParts.Comment, True, FLocked.Comment);
   FLocks.Apply(FParts.CommentMemo, True, FLocked.Comment);
-  FParts.Hint.Caption := HintText(FInput, FLocked);
+  FParts.Audience.Enabled := FLocked.Comment = '';
+  ShowNote(Self);
 end;
 
 procedure TAtlasAttachDialog.FollowRights;
@@ -667,6 +719,7 @@ begin
   Result.KeyOf := AAsk.KeyOf;
   Result.OpenFile := AAsk.OpenFile;
   Result.LocksOf := AAsk.LocksOf;
+  Result.AudienceOf := AAsk.AudienceOf;
   Result.Watch := AAsk.Watch;
   Result.Sources.LogFiles := AAsk.LogFiles;
   Result.Sources.LogLines := AAsk.LogLines;
@@ -713,6 +766,7 @@ begin
       AAnswer.Key := mDialog.Key;
       AAnswer.Files := mDialog.Files;
       AAnswer.Comment := mDialog.CommentText;
+      AAnswer.Audience := mDialog.Parts.Audience.Audience;
       AAnswer.WithComment := mDialog.WithComment;
     end;
   finally

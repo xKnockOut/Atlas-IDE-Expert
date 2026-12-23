@@ -63,6 +63,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionBar,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.MenuItems,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.QueryMenu,
   Atlas.IDE.Tracker.Issues.Hosting.QueryNarrow,
@@ -77,9 +78,6 @@ type
 
   /// <summary>Aktion der Quelle, nach dem eigenen Ereignis ausgeführt.</summary>
   TAtlasIssuesAction = reference to procedure(const ASource: IAtlasIssuesSource);
-  /// <summary>Aktion der Quelle mit dem Issue AIssue, nach dem eigenen Ereignis ausgeführt.</summary>
-  TAtlasIssuesItemAction = reference to procedure(const ASource: IAtlasIssuesSource;
-    const AIssue: TAtlasTrackerIssue);
 
   /// <summary>Zeile der Chips beim Zeichnen: Zeichenfläche, nächste linke Kante, Oberkante, rechte Grenze.</summary>
   TAtlasIssuesChipLine = record
@@ -206,6 +204,8 @@ type
     FStartBranchItem: TMenuItem;
     FStartRememberItem: TMenuItem;
     FReviewItem: TMenuItem;
+    /// <summary>„Beobachten“ bzw. „Nicht mehr beobachten“ (#2435).</summary>
+    FStarItem: TAtlasTrackerIssuesStarItem;
     FQueryItem: TMenuItem;
     FCredentialsItem: TMenuItem;
     FEndItem: TMenuItem;
@@ -217,8 +217,6 @@ type
     function AddItem(const ACaption: string; const AClick: TNotifyEvent): TMenuItem;
     /// <summary>AAction für das Issue des Menüs; nichts ohne.</summary>
     procedure SendMenuItem(const AAction: TAtlasIssuesItemAction);
-    /// <summary>Beschriftung ACaption und Bedienbarkeit von AItem; mit dem Grund ALock (#2437) gesperrt.</summary>
-    procedure LockItem(AItem: TMenuItem; const ACaption, ALock: string);
     /// <summary>Issue der Zeile des Menüs in der Art AMode beginnen.</summary>
     procedure StartFromMenu(AMode: TAtlasIssueStart);
     /// <summary>Menü öffnet sich: Zeile unter der Maus merken.</summary>
@@ -258,6 +256,8 @@ type
     property StartRememberItem: TMenuItem read FStartRememberItem;
     /// <summary>„Prüfen …“ (#2126): für jede Zeile mit Git oder SVN, auch außerhalb der Prüfzustände.</summary>
     property ReviewItem: TMenuItem read FReviewItem;
+    /// <summary>„Beobachten“ bzw. „Nicht mehr beobachten“ (#2435); nur bei Trackern mit Stern.</summary>
+    property StarItem: TAtlasTrackerIssuesStarItem read FStarItem;
     /// <summary>Eintrag Abfrage.</summary>
     property QueryItem: TMenuItem read FQueryItem;
     /// <summary>Eintrag Zugang.</summary>
@@ -430,7 +430,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Theme.Service;
 
@@ -749,7 +748,7 @@ begin
   ACanvas.Font.Assign(FOwner.Font);
   mLock := FOwner.View.LocksOf(AIndex).Resume;
   UseButtonColor(ACanvas, FOwner.CanStart and (mLock = ''));
-  mText := TAtlasControlLocks.LockedCaption(TAtlasTrackerIssuesText.ContinueText(AReopen), mLock);
+  mText := TAtlasTrackerIssuesText.ContinueText(AReopen, mLock);
   FReopened.Resume[AIndex] := PaintButton(ACanvas, mText, ALeft, ATop + mLine, ALimit);
   UseButtonColor(ACanvas, True);
   if not FReopened.Resume[AIndex].IsEmpty then
@@ -1125,6 +1124,7 @@ begin
   FStartRememberItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember),
     StartRememberClick);
   FReviewItem := AddItem(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand), ReviewClick);
+  FStarItem := TAtlasTrackerIssuesStarItem.CreateIn(FMenu, SendMenuItem);
   mLine := TMenuItem.Create(AOwner);
   mLine.Caption := cMenuLine;
   FMenu.Items.Add(mLine);
@@ -1139,12 +1139,6 @@ begin
   Result.Caption := ACaption;
   Result.OnClick := AClick;
   FMenu.Items.Add(Result);
-end;
-
-procedure TAtlasTrackerIssuesMenu.LockItem(AItem: TMenuItem; const ACaption, ALock: string);
-begin
-  AItem.Caption := TAtlasControlLocks.MenuCaption(ACaption, ALock);
-  AItem.Enabled := FOwner.CanStart and (ALock = '');
 end;
 
 procedure TAtlasTrackerIssuesMenu.SetMenuRow(AValue: Integer);
@@ -1200,13 +1194,15 @@ begin
   FBrowseItem.Visible := FTarget.HasItem;
   FBrowsePullItem.Visible := FTarget.HasItem and (FTarget.Item.PullRequest.Number > 0);
   FStartBranchItem.Visible := FTarget.HasItem and mBranching;
-  LockItem(FStartBranchItem, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartBranch),
-    mLocks.Start);
+  TAtlasTrackerIssuesStarItem.Lock(FStartBranchItem,
+    TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartBranch), mLocks.Start, FOwner.CanStart);
   FStartRememberItem.Visible := FTarget.HasItem;
-  LockItem(FStartRememberItem, TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember),
-    mLocks.Start);
+  TAtlasTrackerIssuesStarItem.Lock(FStartRememberItem,
+    TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember), mLocks.Start, FOwner.CanStart);
   FReviewItem.Visible := FTarget.HasItem and mBranching and not SameText(FTarget.Item.Key, mView.Active.Key);
-  LockItem(FReviewItem, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand), mLocks.Review);
+  TAtlasTrackerIssuesStarItem.Lock(FReviewItem, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand),
+    mLocks.Review, FOwner.CanStart);
+  FStarItem.ShowFor(FOwner.Source, FOwner.View, FTarget.HasItem, FTarget.Item);
   FQueryItem.Visible := mConfigured;
   FQueryItem.Enabled := not mView.Querying;
   FCredentialsItem.Visible := mConfigured and (FOwner.Source <> nil) and FOwner.Source.CanEnterCredentials;

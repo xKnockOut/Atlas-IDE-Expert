@@ -61,8 +61,8 @@ type
     /// <summary>Nummer des eigenen Prozesses.</summary>
     class function CurrentProcessId: Cardinal; static;
     /// <summary>Schutz, den nur eine Plattform braucht: unter Windows die Schutzseite nach einem
-    /// Stapelüberlauf (#1094) und Lesen mit FILE_SHARE_DELETE. Linux ersetzt geöffnete Dateien
-    /// ohnehin und meldet einen Stapelüberlauf als Signal; dort tut Install nichts.</summary>
+    /// Stapelüberlauf (#1094) und Lesen mit FILE_SHARE_DELETE; auf beiden Plattformen erhält TAtomicFile danach
+    /// Rechte, Schreibschutz und Hardlinks vorhandener Dateien. Einmal beim Start, vor jedem Modus.</summary>
     class procedure InstallGuards; static;
     /// <summary>Aufrufkette der Exception AError bis zum raise.</summary>
     class function StackTraceOf(AError: Exception): string; static;

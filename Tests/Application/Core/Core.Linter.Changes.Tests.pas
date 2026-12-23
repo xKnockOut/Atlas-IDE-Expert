@@ -23,6 +23,11 @@ type
     procedure WriteFile(const AName, AText: string);
     function Run(const AArgs: TArray<string>): Integer;
     function RunChanged(const AArgs: TArray<string>): Integer;
+    /// <summary>Wie RunChanged, aber nur für den Unterordner Sub.</summary>
+    function RunSub(const AArgs: TArray<string>): Integer;
+    /// <summary>Repository mit Sub/B.pas, README.md und Begleitänderungen zu beiden, danach beide geändert; False ohne
+    /// git.</summary>
+    function PrepareCoChange: Boolean;
     /// <summary>Übernimmt alle Dateien von FFolder in ein neues git-Repository; False ohne git.</summary>
     function CommitAll: Boolean;
   public
@@ -59,6 +64,13 @@ type
     /// <summary>Mit Basis meldet coChange die fehlende Begleitänderung, ohne Basis prüft es nicht.</summary>
     [Test]
     procedure CoChangeNeedsBase;
+    /// <summary>coChange achtet auf --units und das Prüfziel und zählt auch dann nicht zum Exit-Code.</summary>
+    [Test]
+    procedure CoChangeRespectsUnitsAndTarget;
+    /// <summary>Eine schon geprüfte Datei bekommt den Befund dazu, keinen zweiten Eintrag; ihr Pfad gilt ab dem
+    /// geprüften Ordner.</summary>
+    [Test]
+    procedure CoChangeJoinsTheCheckedFile;
   end;
 
 implementation
@@ -119,6 +131,24 @@ end;
 function TLinterChangesTests.RunChanged(const AArgs: TArray<string>): Integer;
 begin
   Result := Run(['--changed', 'HEAD', '--include-uncommitted'] + AArgs);
+end;
+
+function TLinterChangesTests.RunSub(const AArgs: TArray<string>): Integer;
+begin
+  Result := TLinterShell.Run(TCommandLineOptions.Parse(['--check', Path('Sub'), '--changed', 'HEAD',
+    '--include-uncommitted', '--no-index', '--output', FOutput] + AArgs));
+end;
+
+function TLinterChangesTests.PrepareCoChange: Boolean;
+begin
+  ForceDirectories(Path('Sub'));
+  WriteFile('Sub/B.pas', 'unit B;'#10 + cTwoFindings);
+  WriteFile('README.md', 'Lies mich'#10);
+  WriteFile('atlas.json', '{"coChange":[{"when":"Sub/*.pas","then":"NOTES.md"},' +
+    '{"when":"README.md","then":"README_DE.md"}]}');
+  Result := CommitAll;
+  WriteFile('Sub/B.pas', 'unit B;'#10 + StringReplace(cTwoFindings, cWithLine, cWithLine + ' // neu', []));
+  WriteFile('README.md', 'Lies mich, neu'#10);
 end;
 
 function TLinterChangesTests.CommitAll: Boolean;
@@ -342,6 +372,46 @@ begin
   WriteFile('NOTES.md', 'Notizen'#10);
   Assert.AreEqual(0, Run(['--format', 'json']));
   Assert.DoesNotContain(TTestData.TextOrEmpty(FOutput), 'co-change-missing');
+end;
+
+procedure TLinterChangesTests.CoChangeRespectsUnitsAndTarget;
+var
+  mText: string;
+begin
+  if not PrepareCoChange then
+  begin
+    Exit;
+  end;
+  Assert.AreEqual(0, RunChanged(['--units', 'Andere', '--fail-on', 'warning']), '--units ohne die Dateien');
+  Assert.DoesNotContain(TTestData.TextOrEmpty(FOutput), 'co-change-missing');
+  RunChanged(['--units', 'B']);
+  mText := TTestData.TextOrEmpty(FOutput);
+  Assert.Contains(mText, 'co-change-missing');
+  Assert.DoesNotContain(mText, 'README.md changed');
+  Assert.DoesNotContain(mText, 'README.md geändert');
+  RunSub([]);
+  mText := TTestData.TextOrEmpty(FOutput);
+  Assert.Contains(mText, 'co-change-missing');
+  Assert.DoesNotContain(mText, 'README.md(', 'außerhalb des Prüfziels');
+end;
+
+procedure TLinterChangesTests.CoChangeJoinsTheCheckedFile;
+var
+  mText: string;
+begin
+  if not PrepareCoChange then
+  begin
+    Exit;
+  end;
+  RunSub(['--format', 'json']);
+  mText := TTestData.TextOrEmpty(FOutput);
+  Assert.Contains(mText, '"files":[{"path":"B.pas","findings":[{', 'Pfad ab dem geprüften Ordner');
+  Assert.Contains(mText, '"rule":"co-change-missing"');
+  Assert.Contains(mText, '"summary":{"files":1,', 'ein Eintrag je Datei');
+  RunSub(['--format', 'junit', '--fail-on', 'warning']);
+  Assert.DoesNotContain(TTestData.TextOrEmpty(FOutput), 'classname="files"', 'nicht zugleich bestanden');
+  RunSub(['--format', 'sarif']);
+  Assert.Contains(TTestData.TextOrEmpty(FOutput), '"ruleId":"co-change-missing"', 'neben Treffern mit Fingerabdruck');
 end;
 
 initialization

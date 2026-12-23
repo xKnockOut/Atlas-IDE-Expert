@@ -23,10 +23,10 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Aktion an einer Zeile (wie TAtlasIssueAction der Oberfläche).</summary>
-  TAtlasIssueRowAction = (Continue, Dismiss, Reason, Review);
-  /// <summary>Was die Aktion auslöst: prüfen, weiterarbeiten, Marke ausblenden, Grund zeigen, nichts (ohne Dienst
-  /// der wieder geöffneten Issues).</summary>
-  TAtlasIssueRowStep = (Review, Resume, Dismiss, Reason, Skip);
+  TAtlasIssueRowAction = (Continue, Dismiss, Reason, Review, Star);
+  /// <summary>Was die Aktion auslöst: prüfen, weiterarbeiten, Marke ausblenden, Grund zeigen, Stern umschalten,
+  /// nichts (ohne Dienst der wieder geöffneten Issues).</summary>
+  TAtlasIssueRowStep = (Review, Resume, Dismiss, Reason, Star, Skip);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ansicht eines Tracker-Projekts für „Alle“: Kopf (Caption, Project) und Ansicht.</summary>
@@ -586,6 +586,8 @@ begin
       Result := TAtlasIssueRowStep.Review;
     TAtlasIssueRowAction.Continue:
       Result := TAtlasIssueRowStep.Resume;
+    TAtlasIssueRowAction.Star:
+      Result := TAtlasIssueRowStep.Star;
     TAtlasIssueRowAction.Dismiss:
       if AHasReopened then
       begin

@@ -231,6 +231,14 @@ type
     /// <summary>Kommentar: Er geht mit der Änderung mit; die Überschrift nennt das Feld.</summary>
     [Test]
     procedure CommentGoesWithTheChange;
+    /// <summary>#2436: Der Kommentar geht an die Vorgabe des Projekts oder die Wahl im Dialog. Mit dem gemerkten
+    /// Kommentar kommt auch seine Wahl wieder; ein neuer beginnt mit der Vorgabe.</summary>
+    [Test]
+    procedure CommentKeepsItsAudience;
+    /// <summary>Ein liegengebliebener Kommentar ohne eigene Wahl folgt der inzwischen eingetragenen Gruppe, und
+    /// Gruppen eines früheren Zugangs stehen nicht mehr zur Wahl.</summary>
+    [Test]
+    procedure KeptAudienceFollowsTheProject;
     /// <summary>Nicht bestätigt bzw. abgebrochen: nichts wird geschrieben.</summary>
     [TestCase('Projekt', 'True')]
     [TestCase('Kommentar', 'False')]
@@ -344,6 +352,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -1272,6 +1281,54 @@ begin
 
   Assert.AreEqual('Kommentar zu „prio“|', FBench.Dialogs);
   Assert.AreEqual('schreiben ATL-1 prio=N „Eilt“|', FBench.Tracker.Calls);
+end;
+
+procedure TAtlasIssueFieldsDialogTests.CommentKeepsItsAudience;
+begin
+  FBench.DefaultGroup := 'Team A';
+  FBench.Comment := 'Eilt';
+  FBench.DuringDialog :=
+    procedure
+    begin
+      FBench.Audience.Offer(TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+      FBench.Audience.Select(2);
+      FBench.Fields.Failed('Zeitlimit.');
+    end;
+  Ask(False);
+  FBench.Show(cIssue);
+  FBench.DuringDialog := nil;
+  Ask(False);
+  FBench.RunAll;
+
+  Assert.Contains(FBench.Tracker.Calls, 'schreiben ATL-1 prio=N „Eilt“ für Team B|');
+
+  FBench.Tracker.Calls := '';
+  FBench.Click(cPrio);
+  FBench.RunAll;
+  FBench.ChooseWithComment(cPrio, 'H');
+  FBench.RunAll;
+
+  Assert.Contains(FBench.Tracker.Calls, 'schreiben ATL-1 prio=H „Eilt“ für Team A|');
+end;
+
+procedure TAtlasIssueFieldsDialogTests.KeptAudienceFollowsTheProject;
+begin
+  FBench.Comment := 'Eilt';
+  FBench.DuringDialog :=
+    procedure
+    begin
+      FBench.Audience.Offer(TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+      FBench.Fields.Failed('Zeitlimit.');
+    end;
+  Ask(False);
+  FBench.DuringDialog := nil;
+  FBench.DefaultGroup := 'Team A';
+  FBench.Show(cIssue);
+  Ask(False);
+  FBench.RunAll;
+
+  Assert.Contains(FBench.Tracker.Calls, 'schreiben ATL-1 prio=N „Eilt“ für Team A|');
+  Assert.AreEqual<Integer>(2, Length(FBench.Audience.Rows), 'Für alle, Team A');
 end;
 
 procedure TAtlasIssueFieldsDialogTests.CancelledWritesNothing(AProject: Boolean);

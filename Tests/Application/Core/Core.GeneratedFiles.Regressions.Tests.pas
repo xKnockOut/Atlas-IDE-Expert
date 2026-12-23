@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.CheckCi,
+  Core.CheckCi.Base,
   Core.GeneratedFiles;
 
 type

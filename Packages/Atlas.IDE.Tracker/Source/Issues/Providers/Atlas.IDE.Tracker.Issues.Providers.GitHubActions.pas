@@ -10,6 +10,9 @@
 /// - Lauf: .../actions/runs bzw. .../actions/workflows/&lt;wf&gt;/runs mit
 ///   status=completed, bei Multibranch dazu branch=&lt;Branch&gt;. Es zählt der erste
 ///   aus dem Repository selbst: Der Filter trifft auch Pull Requests aus Forks.
+///   Ohne Workflow im Job zählt vom neuesten Commit je Workflow der letzte Lauf und
+///   davon der schlechteste, sonst verdeckte ein beliebiger Workflow den roten Testlauf;
+///   übersprungene und neutrale Läufe sagen nichts aus. Workflow = name.
 ///   Nach einer Umbenennung nennt GitHub den neuen Namen, der Job noch den alten;
 ///   dann entscheidet die Kennung des Repositorys.
 ///   Nummer = run_number, Kennung = id, Ergebnis aus conclusion; ein Lauf, der (bei älteren
@@ -44,7 +47,8 @@ type
     /// <summary>Höchstens so viele Artefakte mit Testberichten werden geladen; bei mehr bleiben die Tests
     /// unbekannt.</summary>
     cMaxReportArtifacts = 10;
-    /// <summary>So viele Läufe holt Atlas: Läufe aus Forks fallen weg, der erste eigene zählt.</summary>
+    /// <summary>So viele Läufe holt Atlas: Läufe aus Forks fallen weg, von den eigenen zählt der erste bzw. der
+    /// schlechteste zum neuesten Commit.</summary>
     cMaxRuns = 20;
   public
     /// <summary>Adresse der Läufe (letzter abgeschlossener zuerst); '' ohne Server oder ohne "owner/repo".</summary>
@@ -53,6 +57,11 @@ type
     /// Forks zählen nicht, auch wenn ihr Branch gleich heißt. False mit NoBuild ohne Lauf, mit Invalid bei
     /// ungültiger Antwort.</summary>
     class function ParseRuns(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
+      out AError: TAtlasCiFetchError): Boolean; static;
+    /// <summary>Wie ParseRuns, wenn der Job keinen Workflow nennt: vom neuesten Commit je Workflow der letzte Lauf und
+    /// davon der schlechteste (bei Gleichstand der neueste), mit dem Namen seines Workflows. Übersprungene und neutrale
+    /// Läufe zählen nur, wenn es keine anderen gibt.</summary>
+    class function ParseAllWorkflows(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
       out AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>Kennungen der Artefakte mit Testberichten aus der Antwort von .../artifacts, je Name das neueste (ein
     /// wiederholter Lauf behält die alten). Leer ohne passende und auch, wenn sich nicht alle laden lassen
@@ -236,9 +245,9 @@ begin
     TJsonRead.TryInt64(TJsonRead.Obj(ARun, 'repository'), 'id', mOwnId) and (mHeadId = mOwnId));
 end;
 
-/// <summary>Erster Lauf in ARoot, der im Repository ARepository selbst entstand; nil ohne. Der Filter „branch“ der API
-/// trifft auch Pull Requests aus Forks, deren Branch gleich heißt.</summary>
-function OwnRun(ARoot: TJSONObject; const ARepository: string): TJSONObject;
+/// <summary>Läufe in ARoot, die im Repository ARepository selbst entstanden, neueste zuerst. Der Filter „branch“ der
+/// API trifft auch Pull Requests aus Forks, deren Branch gleich heißt.</summary>
+function OwnRuns(ARoot: TJSONObject; const ARepository: string): TArray<TJSONObject>;
 var
   mRun: TJSONObject;
 begin
@@ -247,15 +256,88 @@ begin
   begin
     if IsOwnRun(mRun, ARepository) then
     begin
-      Exit(mRun);
+      Result := Result + [mRun];
     end;
   end;
 end;
 
-class function TAtlasGitHubActionsProvider.ParseRuns(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
+/// <summary>Läufe aus ARuns, die etwas aussagen: ohne übersprungene und neutrale; gibt es nur solche, alle.</summary>
+function TellingRuns(const ARuns: TArray<TJSONObject>): TArray<TJSONObject>;
+var
+  mRun: TJSONObject;
+begin
+  Result := nil;
+  for mRun in ARuns do
+  begin
+    if not MatchText(TJsonRead.Text(mRun, 'conclusion'), ['skipped', 'neutral']) then
+    begin
+      Result := Result + [mRun];
+    end;
+  end;
+  if Length(Result) = 0 then
+  begin
+    Result := ARuns;
+  end;
+end;
+
+/// <summary>Steht in ARuns schon ein Lauf des Workflows von ARun?</summary>
+function HasWorkflow(const ARuns: TArray<TJSONObject>; ARun: TJSONObject): Boolean;
+var
+  mRun: TJSONObject;
+begin
+  Result := False;
+  for mRun in ARuns do
+  begin
+    Result := Result or
+      (TJsonRead.Int64Or(mRun, 'workflow_id', 0) = TJsonRead.Int64Or(ARun, 'workflow_id', 0));
+  end;
+end;
+
+/// <summary>Zum neuesten Commit in ARuns (neueste zuerst) je Workflow der letzte Lauf.</summary>
+function LatestCommitRuns(const ARuns: TArray<TJSONObject>): TArray<TJSONObject>;
+var
+  mRun: TJSONObject;
+begin
+  Result := nil;
+  for mRun in ARuns do
+  begin
+    if (TJsonRead.Text(mRun, 'head_sha') = TJsonRead.Text(ARuns[0], 'head_sha')) and not HasWorkflow(Result, mRun) then
+    begin
+      Result := Result + [mRun];
+    end;
+  end;
+end;
+
+/// <summary>Schlechtester Lauf aus ARuns mit dem Namen seines Workflows, bei Gleichstand der vordere; False, wenn
+/// keiner lesbar ist.</summary>
+function ReadWorstRun(const ARuns: TArray<TJSONObject>; out ABuild: TAtlasCiBuild): Boolean;
+const
+  // Je höher, desto schlechter.
+  cSeverity: array[TAtlasCiOutcome] of Integer = (2, 0, 4, 5, 3, 1);
+var
+  mRun: TJSONObject;
+  mBuild: TAtlasCiBuild;
+begin
+  Result := False;
+  ABuild := TAtlasCiBuild.Empty;
+  for mRun in ARuns do
+  begin
+    if ReadRun(mRun, mBuild) and (not Result or (cSeverity[mBuild.Outcome] > cSeverity[ABuild.Outcome])) then
+    begin
+      ABuild := mBuild;
+      ABuild.Workflow := TJsonRead.Text(mRun, 'name');
+      Result := True;
+    end;
+  end;
+end;
+
+/// <summary>Lauf aus der Antwort AJson lesen: mit AAllWorkflows der schlechteste zum neuesten Commit, sonst der letzte.
+/// </summary>
+function ParseAnswer(const AJson, ARepository: string; AAllWorkflows: Boolean; out ABuild: TAtlasCiBuild;
   out AError: TAtlasCiFetchError): Boolean;
 var
   mRoot, mRun: TJSONObject;
+  mRuns: TArray<TJSONObject>;
 begin
   ABuild := TAtlasCiBuild.Empty;
   mRoot := TJsonRead.ParseObject(AJson);
@@ -263,11 +345,19 @@ begin
     Result := TAtlasCiReports.FirstItem(TJsonRead.Items(mRoot, 'workflow_runs'), mRun, AError);
     if Result then
     begin
-      mRun := OwnRun(mRoot, ARepository);
-      Result := (mRun <> nil) and ReadRun(mRun, ABuild);
-      if mRun = nil then
+      mRuns := OwnRuns(mRoot, ARepository);
+      if Length(mRuns) = 0 then
       begin
+        Result := False;
         AError := TAtlasCiFetchError.NoBuild;
+      end
+      else if AAllWorkflows then
+      begin
+        Result := ReadWorstRun(LatestCommitRuns(TellingRuns(mRuns)), ABuild);
+      end
+      else
+      begin
+        Result := ReadRun(mRuns[0], ABuild);
       end;
     end;
   finally
@@ -277,6 +367,18 @@ begin
   begin
     AError := TAtlasCiFetchError.Invalid;
   end;
+end;
+
+class function TAtlasGitHubActionsProvider.ParseRuns(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := ParseAnswer(AJson, ARepository, False, ABuild, AError);
+end;
+
+class function TAtlasGitHubActionsProvider.ParseAllWorkflows(const AJson, ARepository: string;
+  out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := ParseAnswer(AJson, ARepository, True, ABuild, AError);
 end;
 
 /// <summary>Stelle des Artefakts AName in AItems; -1 ohne.</summary>
@@ -483,7 +585,14 @@ begin
   end
   else if TAtlasCiReports.GetJson(ATransport, RunsApiUrl(AJob), ATimeoutMs, mText, AError) then
   begin
-    Result := ParseRuns(mText, mRepository.FullName, ABuild, AError);
+    if mRepository.Workflow = '' then
+    begin
+      Result := ParseAllWorkflows(mText, mRepository.FullName, ABuild, AError);
+    end
+    else
+    begin
+      Result := ParseRuns(mText, mRepository.FullName, ABuild, AError);
+    end;
   end;
   if Result then
   begin

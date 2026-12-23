@@ -35,6 +35,9 @@ type
     /// <summary>Abnahme: Vorlagen je Sprache; GitHub nur Englisch, ohne Sprint.</summary>
     [Test]
     procedure TemplatesPerLanguage;
+    /// <summary>„Beobachtet“ (#2435) und „Erwähnt“ (#2461) je Anbieter und Sprache.</summary>
+    [Test]
+    procedure TemplatesForStarAndMention;
     /// <summary>Abnahme: Neue YouTrack-Verbindung zu einem deutschen Server: Vorgabe „Mir zugewiesen“ auf Deutsch.
     /// </summary>
     [Test]
@@ -320,23 +323,39 @@ begin
   Assert.AreEqual('', TAtlasTrackerQueryTest.LanguageOfLocale('{"locale": {"language": "fr"}}'));
 end;
 
+procedure TAtlasTrackerQueryTestTests.TemplatesForStarAndMention;
+
+  function QueryOf(const AProvider, ALanguage: string; AKind: TAtlasTrackerTemplateKind): string;
+  begin
+    Result := TAtlasTrackerTemplates.QueryOf(AProvider, ALanguage, AKind);
+  end;
+
+begin
+  Assert.AreEqual('hat: Stern', QueryOf('youtrack', 'de', TAtlasTrackerTemplateKind.Watched));
+  Assert.AreEqual('has: star', QueryOf('youtrack', 'en', TAtlasTrackerTemplateKind.Watched));
+  Assert.AreEqual('', QueryOf('github', '', TAtlasTrackerTemplateKind.Watched), 'GitHub sucht nicht danach');
+  Assert.AreEqual('mentions: meine', QueryOf('youtrack', 'de', TAtlasTrackerTemplateKind.Mentioned));
+  Assert.AreEqual('mentions: me', QueryOf('youtrack', 'en', TAtlasTrackerTemplateKind.Mentioned));
+  Assert.AreEqual('mentions:@me state:open', QueryOf('github', '', TAtlasTrackerTemplateKind.Mentioned));
+end;
+
 procedure TAtlasTrackerQueryTestTests.TemplatesPerLanguage;
 var
   mTemplates: TArray<TAtlasTrackerTemplate>;
   mTemplate: TAtlasTrackerTemplate;
 begin
   mTemplates := TAtlasTrackerTemplates.Templates('youtrack', 'de');
-  Assert.AreEqual(4, Integer(Length(mTemplates)));
+  Assert.AreEqual(6, Integer(Length(mTemplates)));
   for mTemplate in mTemplates do
   begin
     Assert.AreEqual('de', mTemplate.Language);
   end;
   Assert.AreEqual('assignee: meine #Ungelöst', mTemplates[0].Query);
-  Assert.AreEqual(8, Integer(Length(TAtlasTrackerTemplates.Templates('youtrack', ''))), 'beide Sprachen');
+  Assert.AreEqual(12, Integer(Length(TAtlasTrackerTemplates.Templates('youtrack', ''))), 'beide Sprachen');
   Assert.AreEqual('assignee: me #Unresolved', TAtlasTrackerTemplates.QueryOf('youtrack', 'en_US',
     TAtlasTrackerTemplateKind.AssignedToMe));
   mTemplates := TAtlasTrackerTemplates.Templates('github', 'de');
-  Assert.AreEqual(3, Integer(Length(mTemplates)), 'GitHub ohne Sprint');
+  Assert.AreEqual(4, Integer(Length(mTemplates)), 'GitHub ohne Sprint');
   Assert.AreEqual('en', mTemplates[0].Language, 'GitHub nur Englisch');
   Assert.AreEqual('assignee:@me state:open', mTemplates[0].Query);
   Assert.AreEqual('', TAtlasTrackerTemplates.QueryOf('github', '', TAtlasTrackerTemplateKind.CurrentSprint));

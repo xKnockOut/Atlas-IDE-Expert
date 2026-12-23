@@ -22,7 +22,9 @@ type
     class procedure Warnings(const AOptions: TCommandLineOptions); static;
     /// <summary>Schreibt AText als UTF-8 ohne BOM nach AFileName.</summary>
     class procedure SaveUtf8(const AFileName, AText: string); static;
-    /// <summary>Hängt AText als UTF-8 ohne BOM an AFileName an; legt die Datei an, wenn sie fehlt.</summary>
+    /// <summary>Hängt AText als UTF-8 ohne BOM an AFileName an; legt die Datei an, wenn sie fehlt. Ist sie nicht
+    /// schreibbar (Ordner fehlt, von einem zweiten Lauf gesperrt), nur eine Meldung auf stderr: Die angehängte
+    /// Zusammenfassung ist eine Zugabe, und der Lauf soll mit dem Exit-Code seiner Treffer enden.</summary>
     class procedure AppendUtf8(const AFileName, AText: string); static;
     /// <summary>--timings (#1356): Zeitprofil in die Datei (Markdown, mit .json als JSON) oder auf stderr.</summary>
     class procedure Timings(const AOptions: TCommandLineOptions; const ATimings: TCheckTimings); static;
@@ -38,6 +40,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Common.Documents.AtomicFile,
+  Atlas.Text.Files,
   Atlas.Text.LogMarks,
   Atlas.Common.Diagnostics.Anonymizer,
   Platform.Server,
@@ -45,14 +48,16 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TLinterOutputText = (Plain, Anonymous);
+  TLinterOutputText = (Plain, Anonymous, NotAppended);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TLinterOutputText] of TAtlasText = (
     (De: '_Unit-Namen im Klartext (--log-names)._'; En: '_Unit names in plain text (--log-names)._'),
     (De: '_Unit-Namen anonymisiert (name#N); im Klartext mit --log-names._';
-    En: '_Unit names anonymized (name#N); in plain text with --log-names._'));
+    En: '_Unit names anonymized (name#N); in plain text with --log-names._'),
+    (De: '%s ist nicht schreibbar, Zusammenfassung entfällt: %s';
+    En: '%s is not writable, no summary written: %s'));
 
 procedure WriteText(const AStream: TStream; const AText: string);
 var
@@ -112,7 +117,8 @@ begin
   TAtomicFile.WriteBytes(AFileName, TEncoding.UTF8.GetBytes(AText));
 end;
 
-class procedure TLinterOutput.AppendUtf8(const AFileName, AText: string);
+/// <summary>Hängt AText an AFileName an; Ausnahme, wenn die Datei nicht schreibbar ist.</summary>
+procedure AppendToFile(const AFileName, AText: string);
 var
   mStream: TFileStream;
 begin
@@ -129,6 +135,22 @@ begin
     WriteText(mStream, AText);
   finally
     mStream.Free;
+  end;
+end;
+
+class procedure TLinterOutput.AppendUtf8(const AFileName, AText: string);
+begin
+  try
+    AppendToFile(AFileName, AText);
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      Error(cTexts[TLinterOutputText.NotAppended].Fmt([AFileName, E.Message]));
+    end;
   end;
 end;
 

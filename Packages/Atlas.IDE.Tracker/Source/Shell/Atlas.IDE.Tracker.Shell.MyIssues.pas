@@ -237,7 +237,7 @@ class procedure TAtlasTrackerShellMyIssues.AccessChanged;
 begin
   if Session <> nil then
   begin
-    Session.Services.Rights.AccessChanged;
+    Session.Services.AccessChanged;
   end;
 end;
 

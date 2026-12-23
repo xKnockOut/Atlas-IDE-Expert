@@ -25,13 +25,55 @@ type
     procedure WarningWithoutServicesIsAMessage;
     [Test]
     procedure InstalledServicesAreUsedUntilUninstall;
+    /// <summary>Den Abbruch fragt ein Faden von Base ab, der das Modul überlebt: Nach dem Abmelden erreicht er dessen
+    /// Rückruf nicht mehr.</summary>
+    [Test]
+    procedure CancelCallbackEndsWithTheModule;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Host;
+
+type
+  /// <summary>Modul, das nur angemeldet ist.</summary>
+  TIdleModule = class(TInterfacedObject, IAtlasModule)
+  public
+    /// <summary>Nur die Id.</summary>
+    function Info: TAtlasModuleInfo;
+    /// <summary>Wirkungslos.</summary>
+    procedure Start;
+    /// <summary>Wirkungslos.</summary>
+    procedure Stop;
+    /// <summary>False.</summary>
+    function IsActive: Boolean;
+  end;
+
+{ TIdleModule }
+
+function TIdleModule.Info: TAtlasModuleInfo;
+begin
+  Result := Default(TAtlasModuleInfo);
+  Result.Id := 'atlas.a';
+end;
+
+procedure TIdleModule.Start;
+begin
+end;
+
+procedure TIdleModule.Stop;
+begin
+end;
+
+function TIdleModule.IsActive: Boolean;
+begin
+  Result := False;
+end;
 
 { TIdeHostTests }
 
@@ -109,6 +151,48 @@ begin
   TAtlasIdeHost.Warning('b');
   Assert.AreEqual('W:a|b|', FLines);
   Assert.AreEqual(-1, TAtlasIdeHost.IndexedUnits);
+end;
+
+procedure TIdeHostTests.CancelCallbackEndsWithTheModule;
+var
+  mServices: TAtlasHostServices;
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mAsked: TFunc<Boolean>;
+  mCalls: Integer;
+begin
+  mCalls := 0;
+  mServices := Default(TAtlasHostServices);
+  mServices.RunRequest :=
+    function(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
+      const ADone: TProc<string>): Boolean
+    begin
+      mAsked := ACancelled;
+      Result := True;
+    end;
+  TAtlasIdeHost.Install(mServices);
+  mRegistry := TAtlasModuleRegistry.Create;
+  mScope := mRegistry.RegisterModule(TIdleModule.Create as IAtlasModule);
+  Assert.IsTrue(TAtlasIdeHost.RunRequestAsync(mScope, TAtlasFeature.Server, TAtlasServerRequest.Create('atlas/x', '{}',
+    1000,
+    function: Boolean
+    begin
+      Inc(mCalls);
+      Result := False;
+    end),
+    procedure(AJson: string)
+    begin
+      Inc(mCalls, 100);
+    end));
+  Assert.IsFalse(mAsked());
+  Assert.AreEqual(1, mCalls);
+  mScope := nil;
+  mRegistry.UnregisterModule('atlas.a');
+  Assert.IsTrue(mAsked(), 'abgemeldet = abgebrochen');
+  Assert.AreEqual(1, mCalls, 'das Modul nicht mehr gefragt');
+  // Den gemeinsamen Rahmen der anonymen Methoden auflösen.
+  mAsked := nil;
+  mRegistry := nil;
 end;
 
 initialization

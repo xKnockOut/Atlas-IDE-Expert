@@ -6,7 +6,8 @@
 /// Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
 /// Befehlspalette (#1270), Kommentar-Editor (#1278), Meldungen zu meinen Issues
 /// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127), der Zustand im Statusfeld (#2124), die
-/// Prüfung beim Beenden (#2053) und die Rechte im Tracker (#2437). Alle mit Anbieter und Transport aus
+/// Prüfung beim Beenden (#2053), die Rechte im Tracker (#2437), das Beobachten (#2435) und die Gruppen für die
+/// Sichtbarkeit von Kommentaren (#2436). Alle mit Anbieter und Transport aus
 /// dem Kontext; ihre Hooks halten den Besitzer (TAtlasIssuesLink.Keep), Stop
 /// löst den Ring. Die Arbeit am aktuellen Issue (Nachführen, Zeit, Statusfeld,
 /// „Prüfen“) liegt in Atlas.IDE.Tracker.Issues.IssuesTracking, die Kacheln in
@@ -28,6 +29,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IdeFinish,
   Atlas.IDE.Tracker.Issues.IssuesRights,
+  Atlas.IDE.Tracker.Issues.IssuesStars,
   Atlas.IDE.Tracker.Issues.IssuesTracking,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesLink,
@@ -46,6 +48,8 @@ type
     /// <summary>Rechte gelesen: Sperren in Vorschau, Board, „Meine Issues“ und im offenen Dialog neu berechnen.
     /// </summary>
     procedure RightsChanged;
+    /// <summary>Stern umgeschaltet: Vorschau und „Meine Issues“ nachziehen.</summary>
+    procedure StarsChanged;
   public
     /// <summary>Dienste über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext);
@@ -62,6 +66,9 @@ type
     function UnseenOf(const ATarget: TAtlasTrackerTarget): TArray<string>;
     /// <summary>Aktuelles Issue begonnen oder beendet: Vorschau und Board nachziehen.</summary>
     procedure ActiveChanged;
+    /// <summary>Token eingetragen oder entfernt: Rechte, Sterne und Gruppen, die mit dem alten gelesen wurden, gelten
+    /// nicht mehr.</summary>
+    procedure AccessChanged;
     /// <summary>Vorschau-Steuerung (nil vor Start bzw. nach Stop).</summary>
     property Preview: TAtlasIdeIssuePreview read FSet.Preview;
     /// <summary>Fenster „Atlas-Board“ (#1272; nil vor Start bzw. nach Stop).</summary>
@@ -84,12 +91,15 @@ type
     property Finish: TAtlasIdeIssueFinish read FSet.Finish;
     /// <summary>Rechte im Tracker (#2437): Auskunft, Sperre von „Beginnen“, neu lesen.</summary>
     property Rights: TAtlasIdeIssuesRights read FSet.Rights;
+    /// <summary>Beobachten von Issues (#2435).</summary>
+    property Stars: TAtlasIdeIssuesStars read FSet.Stars;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Tracker.Issues.IdeCommentAssist,
+  Atlas.IDE.Tracker.Issues.IdeCommentGroups,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.IssuesHooks,
   Atlas.IDE.Tracker.Issues.IssuesPreviewHooks;
@@ -172,11 +182,13 @@ begin
   FContext := AContext;
   FSet.Tracking := TAtlasIdeIssuesTracking.Create(AContext);
   FSet.Rights := TAtlasIdeIssuesRights.Create(AContext, FSet.Tracking);
+  FSet.Stars := TAtlasIdeIssuesStars.Create(AContext, FSet.Rights);
   FSet.Tiles := TAtlasIdeIssuesTiles.Create(AContext, FSet.Rights);
 end;
 
 destructor TAtlasIdeIssuesServices.Destroy;
 begin
+  FSet.Stars.Free;
   FSet.Tiles.Free;
   FSet.Rights.Free;
   FSet.Tracking.Free;
@@ -229,6 +241,41 @@ begin
   end;
 end;
 
+procedure TAtlasIdeIssuesServices.StarsChanged;
+begin
+  if FSet.Preview <> nil then
+  begin
+    FSet.Preview.UpdateStar;
+  end;
+  if FContext.Started then
+  begin
+    FContext.Changed;
+  end;
+end;
+
+procedure TAtlasIdeIssuesServices.AccessChanged;
+begin
+  // Sterne, Gruppen und Anmeldename des alten Benutzers gelten nicht mehr.
+  if FSet.Notify <> nil then
+  begin
+    FSet.Notify.AccessChanged;
+  end;
+  if FSet.Stars.Service <> nil then
+  begin
+    FSet.Stars.Service.AccessChanged;
+  end;
+  if FSet.Groups <> nil then
+  begin
+    FSet.Groups.AccessChanged;
+  end;
+  if FSet.Preview <> nil then
+  begin
+    FSet.Preview.AccessChanged;
+  end;
+  // Zuletzt: meldet die Änderung, dann zeigen alle den neuen Stand.
+  FSet.Rights.AccessChanged;
+end;
+
 procedure TAtlasIdeIssuesServices.Start;
 var
   mLink: TAtlasIssuesLink;
@@ -237,6 +284,9 @@ begin
   mLink := TAtlasIssuesLink.Create(FContext, @FSet);
   // Vor den anderen: deren Hooks fragen die Rechte (#2437).
   FSet.Rights.Start(RightsChanged);
+  FSet.Stars.Start(StarsChanged);
+  FSet.Groups := TAtlasIdeCommentGroups.Create(FSet.Rights.Access(nil));
+  KeepRef(FRefs, FSet.Groups);
   mFolder := TAtlasIdeIssuesTargets.IssuesFolder;
   FreeAndNil(FSet.Comments);
   FSet.Comments := TAtlasIdeCommentService.Create(TAtlasIssuesHooks.Comments(mLink), mFolder);
@@ -282,6 +332,12 @@ begin
   FSet.Tracking.Stop;
   StopViews(Self);
   StopOthers(Self);
+  FSet.Stars.Stop;
+  if FSet.Groups <> nil then
+  begin
+    FSet.Groups.Stop;
+    FSet.Groups := nil;
+  end;
   FSet.Rights.Stop;
   FRefs := nil;
 end;

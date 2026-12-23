@@ -28,6 +28,10 @@ type
     procedure ButtonsCompleteTheReport;
     [Test]
     procedure PrivatePathIsAnonymized;
+    /// <summary>Verweise ins Repository des Trackers bleiben, auch wenn der Benutzer wie sein Eigentümer heißt.
+    /// </summary>
+    [Test]
+    procedure RepositoryLinksStay;
     [Test]
     procedure EmptyRequiredFieldsOfForm;
     [Test]
@@ -230,6 +234,22 @@ begin
   mInput := Rules().Fixed(mInput, TAtlasNewIssueHintKind.PrivateData);
   Assert.IsFalse(mInput.Text.Contains('anna'), mInput.Text);
   Assert.AreEqual('StepsNumbered', Shown(mInput));
+end;
+
+procedure TAtlasNewIssueHintsTests.RepositoryLinksStay;
+const
+  cLink = '[Main.pas:12](https://github.com/firma/kunden/blob/1a2b/Main.pas#L12)';
+var
+  mInput: TAtlasNewIssueHintInput;
+begin
+  mInput := BugText(cComplete + #10 + cLink);
+  mInput.Facts.Identity := ['Firma'];
+  Assert.AreEqual('StepsNumbered', Shown(mInput));
+  mInput.Text := mInput.Text + ' von firma';
+  mInput := Rules().Fixed(mInput, TAtlasNewIssueHintKind.PrivateData);
+  Assert.AreEqual(cComplete + #10 + cLink + ' von <benutzer>', mInput.Text);
+  mInput.Target := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://github.com', 'firma/kunden', '');
+  Assert.AreEqual('PrivateData=' + cLink + ' von <benutzer>, StepsNumbered', Shown(mInput), 'anderer Tracker');
 end;
 
 procedure TAtlasNewIssueHintsTests.EmptyRequiredFieldsOfForm;

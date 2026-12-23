@@ -25,7 +25,8 @@ uses
 type
   /// <summary>Eine Meldung im Verlauf.</summary>
   TAtlasNotifyHistoryEntry = record
-    /// <summary>Gleich über Sitzungen und IDE-Fenster hinweg: Verbindung, Projekt, Kennung und Zeitpunkt.</summary>
+    /// <summary>Gleich über Sitzungen und IDE-Fenster hinweg: Verbindung, Projekt, Kennung und Zeitpunkt, bei einer
+    /// Erwähnung mit Zusatz.</summary>
     Key: string;
     /// <summary>GitHub "owner/repo"; sonst ''.</summary>
     Project: string;
@@ -48,6 +49,8 @@ type
     Read: Boolean;
     /// <summary>Vom Benutzer entfernt; bleibt bis zur Frist als Merker stehen.</summary>
     Removed: Boolean;
+    /// <summary>Erwähnung (#2461): steht neben den übrigen Meldungen des Issues und öffnet genau an Anchor.</summary>
+    Mention: Boolean;
     /// <summary>Eintrag zur Meldung ANotice bei ATarget (GitHub: das Repository der Meldung), eingegangen zu ANow
     /// (UTC). Titel und Text setzt der Aufrufer.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ANotice: TAtlasTrackerNotice;
@@ -59,8 +62,9 @@ type
     function SameContent(const AOther: TAtlasNotifyHistoryEntry): Boolean;
     /// <summary>Gehört der Eintrag zum Issue AIssue im Projekt AProject (ohne Groß-/Kleinschreibung)?</summary>
     function IsOf(const AIssue, AProject: string): Boolean;
-    /// <summary>Steckt eine Änderung des Issues zum Zeitpunkt ATime (UTC) schon in diesem Eintrag?</summary>
-    function Covers(ATime: TDateTime): Boolean;
+    /// <summary>Steckt die Änderung AChange des Issues schon in diesem Eintrag? Eine Erwähnung nur in einem Eintrag
+    /// über Erwähnungen, alles andere nur in den übrigen.</summary>
+    function Covers(const AChange: TAtlasTrackerChange): Boolean;
     /// <summary>Entfernen: Merker setzen, Texte leeren.</summary>
     procedure Remove;
   end;
@@ -160,6 +164,8 @@ const
   cAddedName = 'added';
   cReadName = 'read';
   cRemovedName = 'removed';
+  /// <summary>Kennzeichen einer Erwähnung, in der Datei und am Schlüssel.</summary>
+  cMentionName = 'mention';
   /// <summary>Trennt die Teile von ConnectionId und die eines Schlüssels.</summary>
   cSeparator = '|';
 
@@ -185,6 +191,12 @@ begin
   Result.Added := ANow;
   Result.Key := TAtlasTrackerNotify.ConnectionId(ATarget) + cSeparator + LowerCase(Result.Project + cSeparator
     + Result.Issue) + cSeparator + TJsonBuild.IsoTime(Result.Time);
+  Result.Mention := ANotice.Mention;
+  if Result.Mention then
+  begin
+    // Kommentar mit Erwähnung und Zustandswechsel haben oft denselben Zeitpunkt.
+    Result.Key := Result.Key + cSeparator + cMentionName;
+  end;
 end;
 
 /// <summary>Reihenfolge zweier Fassungen desselben Eintrags nach Zeitraum, Texten und Kommentar: Die vordere gilt. Der
@@ -237,12 +249,13 @@ begin
   Result := SameText(Issue, AIssue) and SameText(Project, AProject);
 end;
 
-function TAtlasNotifyHistoryEntry.Covers(ATime: TDateTime): Boolean;
+function TAtlasNotifyHistoryEntry.Covers(const AChange: TAtlasTrackerChange): Boolean;
 const
   // Aus der Datei gelesene Zeiten sind auf Millisekunden gerundet.
   cTolerance = OneMillisecond / 2;
 begin
-  Result := (ATime > First - cTolerance) and (ATime < Time + cTolerance);
+  Result := (Mention = AChange.Mention) and (AChange.Time > First - cTolerance) and
+    (AChange.Time < Time + cTolerance);
 end;
 
 procedure TAtlasNotifyHistoryEntry.Remove;
@@ -527,7 +540,7 @@ begin
     mKnown := False;
     for mEntry in mEntries do
     begin
-      mKnown := mKnown or (mEntry.IsOf(mChange.Key, mProject) and mEntry.Covers(mChange.Time));
+      mKnown := mKnown or (mEntry.IsOf(mChange.Key, mProject) and mEntry.Covers(mChange));
     end;
     if not mKnown then
     begin
@@ -561,6 +574,7 @@ begin
   Result.AddPair(cAddedName, TJsonBuild.IsoTime(AEntry.Added));
   Result.AddPair(cReadName, TJSONBool.Create(AEntry.Read));
   TJsonBuild.AddFlag(Result, cRemovedName, AEntry.Removed);
+  TJsonBuild.AddFlag(Result, cMentionName, AEntry.Mention);
 end;
 
 function TAtlasNotifyHistory.ToJson: string;
@@ -618,6 +632,7 @@ begin
   end;
   AEntry.Read := TJsonRead.Flag(AObject, cReadName);
   AEntry.Removed := TJsonRead.Flag(AObject, cRemovedName);
+  AEntry.Mention := TJsonRead.Flag(AObject, cMentionName);
 end;
 
 class function TAtlasNotifyHistory.FromJson(const AJson: string; out AHistory: TAtlasNotifyHistory): Boolean;

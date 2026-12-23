@@ -44,6 +44,12 @@ type
     procedure CrashCarriesTheVersionsOfTheCrashedSession;
     [Test]
     procedure CrashOfAnUnknownFeatureLeavesItOut;
+    /// <summary>Freitag abgestürzt, am Montag wieder gestartet: Der Absturz zählt am Freitag.</summary>
+    [Test]
+    procedure CrashCountsWhenTheSessionWasLastSeen;
+    /// <summary>Ohne brauchbare letzte Zeit gilt der Start der Sitzung; nie eine Zeit in der Zukunft.</summary>
+    [Test]
+    procedure CrashWithoutLastSignFallsBack;
     [Test]
     procedure CompilerErrorKeepsCodesAndAddressSpace;
     [Test]
@@ -305,6 +311,44 @@ begin
   Assert.AreEqual(2, Integer(Length(mRead.Events)));
   Assert.AreEqual('', mRead.Events[0].Feature);
   Assert.AreEqual('', mRead.Events[1].Feature, 'ohne Fehler keine Funktion');
+end;
+
+procedure TAtlasStabilityRecorderTests.CrashCountsWhenTheSessionWasLastSeen;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mSession: TAtlasSessionMarker;
+  mRead: TStabilityRead;
+begin
+  mSession := TAtlasSessionMarker.Create(4711, '2.6.0', EncodeDateTime(2026, 12, 11, 7, 30, 0, 0));
+  mSession.SeenAt := EncodeDateTime(2026, 12, 11, 16, 58, 0, 0);
+  mRecorder := NewRecorder;
+  mRecorder.Crash(mSession);
+  Finish(mRecorder);
+  mRead := TStabilityBook.Load(FileName);
+  Assert.AreEqual(1, Integer(Length(mRead.Events)));
+  Assert.IsTrue(SameDateTime(EncodeDateTime(2026, 12, 11, 16, 58, 0, 0), mRead.Events[0].TimeUtc),
+    DateTimeToStr(mRead.Events[0].TimeUtc));
+  Assert.AreEqual('2026-12-11T07:30:00.000Z', mRead.Events[0].Detail, 'Start der abgestürzten Sitzung');
+end;
+
+procedure TAtlasStabilityRecorderTests.CrashWithoutLastSignFallsBack;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mSession: TAtlasSessionMarker;
+  mRead: TStabilityRead;
+begin
+  mRecorder := NewRecorder;
+  mSession := TAtlasSessionMarker.Create(4711, '2.6.0', EncodeDateTime(2026, 12, 11, 7, 30, 0, 0));
+  mRecorder.Crash(mSession);
+  mRecorder.Crash(TAtlasSessionMarker.Create(4712, '2.6.0', 0));
+  mSession.SeenAt := EncodeDateTime(2027, 1, 1, 0, 0, 0, 0);
+  mRecorder.Crash(mSession);
+  Finish(mRecorder);
+  mRead := TStabilityBook.Load(FileName);
+  Assert.AreEqual(3, Integer(Length(mRead.Events)));
+  Assert.IsTrue(SameDateTime(EncodeDateTime(2026, 12, 11, 7, 30, 0, 0), mRead.Events[0].TimeUtc), 'Start');
+  Assert.IsTrue(SameDateTime(EncodeDateTime(2026, 12, 15, 12, 0, 0, 0), mRead.Events[1].TimeUtc), 'ohne jede Zeit');
+  Assert.IsTrue(SameDateTime(EncodeDateTime(2026, 12, 15, 12, 0, 0, 0), mRead.Events[2].TimeUtc), 'Uhr verstellt');
 end;
 
 procedure TAtlasStabilityRecorderTests.CompilerErrorKeepsCodesAndAddressSpace;

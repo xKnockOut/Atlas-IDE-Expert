@@ -1,11 +1,11 @@
 ﻿/// <summary>Teile des Fensters „Atlas-Issue“: Kontext, Kurzabfrage, Checklisten und ihre Tests, Verknüpfungen,
-/// Bilder, Kommentare, Sperren, Entwicklung, Feldleiste und Verlauf.</summary>
+/// Bilder, Kommentare, Sperren, Stern, Entwicklung, Feldleiste und Verlauf.</summary>
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
 /// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
 /// (#2644), Tags (#3803), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht
-/// (#2437), der Reiter „Entwicklung“ (#1269), „Zusammenfassen“ mit KI (#2462), die Feldleiste (#2434) und der Reiter
-/// „Verlauf“ (#2451).
+/// (#2437), Stern (#2435), der Reiter „Entwicklung“ (#1269), „Zusammenfassen“ mit KI (#2462), die Feldleiste (#2434)
+/// und der Reiter „Verlauf“ (#2451).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueParts;
@@ -25,6 +25,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueLocks,
+  Atlas.IDE.Tracker.Issues.IssueStar,
   Atlas.IDE.Tracker.Issues.IssueSummary,
   Atlas.IDE.Tracker.Issues.IssueTextLinks,
   Atlas.IDE.Tracker.Issues.IssueFields,
@@ -41,6 +42,8 @@ type
     Comments: TAtlasIssueCommentHooks;
     /// <summary>Rechte im Tracker (#2437).</summary>
     Locks: TAtlasIssueLockHooks;
+    /// <summary>Dienst der Sterne (#2435).</summary>
+    Star: TAtlasIssueStarHooks;
     /// <summary>Projektdatei des aktuellen Projekts für den Reiter „Entwicklung“ ('' ohne).</summary>
     Project: TFunc<string>;
     /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645) und als bekannte Server für
@@ -78,6 +81,8 @@ type
     FComments: TAtlasIdeIssueComments;
     /// <summary>Sperren mangels Recht (#2437).</summary>
     FLocks: TAtlasIdeIssueLocks;
+    /// <summary>Knopf „★ Beobachten“ (#2435).</summary>
+    FStar: TAtlasIdeIssueStar;
     FSummary: TAtlasIdeIssueSummary;
     FDevelopment: TAtlasIdeIssueDevelopment;
     FDevelopmentRef: IInterface;
@@ -89,8 +94,6 @@ type
     FHistoryRef: IInterface;
     /// <summary>Pull Requests zu einem Commit (#2588) anlegen; ACacheFolder wie im Konstruktor.</summary>
     procedure CreateCommitPulls(const ACacheFolder: string);
-    /// <summary>Tags (#3803) mit den Verbindungen AHooks anlegen.</summary>
-    procedure CreateTags(const AHooks: TAtlasIssuePartsHooks);
     /// <summary>Teil „Entwicklung“ anlegen; AProject liefert die Projektdatei, ATargets die Tracker, zu deren
     /// Servern ein Pull Request führen darf.</summary>
     procedure CreateDevelopment(const AProject: TFunc<string>; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
@@ -126,6 +129,8 @@ type
     property Comments: TAtlasIdeIssueComments read FComments;
     /// <summary>Sperren mangels Recht (#2437).</summary>
     property Locks: TAtlasIdeIssueLocks read FLocks;
+    /// <summary>Knopf „★ Beobachten“ (#2435).</summary>
+    property Star: TAtlasIdeIssueStar read FStar;
     /// <summary>Zusammenfassen mit KI (#2462).</summary>
     property Summary: TAtlasIdeIssueSummary read FSummary;
     /// <summary>Reiter „Entwicklung“.</summary>
@@ -155,6 +160,7 @@ begin
   Result := Default(TAtlasIssueFieldsHooks);
   Result.Me := AHooks.Me;
   Result.KeepMe := AHooks.KeepMe;
+  Result.Audience := AHooks.Comments.Audience;
   Result.Reload := AHooks.FieldWritten;
 end;
 
@@ -170,11 +176,12 @@ begin
   FTextLinks := TAtlasIdeIssueTextLinks.Create(FLookups, AHooks.LinkTargets);
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, AHooks.Reload);
   FTests := TAtlasIdeIssueTests.Create(FContext, FChecklists, AHooks.Tests);
-  CreateTags(AHooks);
+  FTags := TAtlasIssueWiring.Tags(FContext, AHooks.Tags, AHooks.Reload);
   FLinkWrites := TAtlasIdeIssueLinkWrites.Create(FContext, AHooks.Refresh);
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
   FComments := TAtlasIdeIssueComments.Create(FContext, AHooks.Comments, AHooks.Refresh);
   FLocks := TAtlasIdeIssueLocks.Create(FContext, FChecklists, AHooks.Locks);
+  FStar := TAtlasIdeIssueStar.Create(FContext, AHooks.Star);
   FSummary := TAtlasIdeIssueSummary.Create(FContext, ACacheFolder);
   CreateDevelopment(AHooks.Project, AHooks.LinkTargets);
   FFields := TAtlasIssueWiring.Fields(FContext, FLocks, FieldHooks(AHooks), ACacheFolder);
@@ -194,6 +201,7 @@ begin
   FHistory := nil;
   FHistoryRef := nil;
   FSummary.Free;
+  FStar.Free;
   FLocks.Free;
   FComments.Free;
   FMedia.Free;
@@ -271,23 +279,6 @@ begin
       Result := TAtlasTrackerPathSuggestions.OriginOfFolder(AFolder);
     end;
   FCommitPulls := TAtlasIdeCommitPulls.Create(mHooks, ACacheFolder);
-end;
-
-procedure TAtlasIdeIssueParts.CreateTags(const AHooks: TAtlasIssuePartsHooks);
-var
-  mHooks: TAtlasIssueTagHooks;
-  mContext: TAtlasIdeIssueContext;
-begin
-  // Eigene Routine: Die anonyme Methode hält nur den Kontext; der Hintergrund hält dessen Besitzer.
-  mContext := FContext;
-  mHooks := AHooks.Tags;
-  mHooks.Reload := AHooks.Reload;
-  mHooks.Run :=
-    function(const AWork, ADone: TProc): Boolean
-    begin
-      Result := mContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
-    end;
-  FTags := TAtlasIdeIssueTags.Create(FContext, mHooks);
 end;
 
 procedure TAtlasIdeIssueParts.CreateDevelopment(const AProject: TFunc<string>;

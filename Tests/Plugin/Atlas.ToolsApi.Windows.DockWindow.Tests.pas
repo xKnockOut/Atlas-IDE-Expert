@@ -20,6 +20,8 @@ type
     FOther: TForm;
     FSeenId: string;
     FSeenFrame: TCustomFrame;
+    /// <summary>Zahl der Meldungen über OnHidden.</summary>
+    FHidden: Integer;
     /// <summary>Wie die IDE: Form mit Frame anlegen und dem Gastgeber melden.</summary>
     function Deliver(out AForm: TForm): TCustomFrame;
   public
@@ -45,6 +47,15 @@ type
     procedure TheFormIsADockFormOthersAreNot;
     [Test]
     procedure PresentShowsAndHideHides;
+    /// <summary>OnHidden kommt, wenn die Form selbst verschwindet (X der IDE, Hide), je Schließen einmal.</summary>
+    [Test]
+    procedure ReportsThatTheFormIsHidden;
+    /// <summary>Verschwindet nur der Gastgeber (anderer Dock-Reiter), kommt OnHidden nicht.</summary>
+    [Test]
+    procedure HiddenHostIsNotReported;
+    /// <summary>Ein Fehler in OnHidden erreicht die IDE nicht.</summary>
+    [Test]
+    procedure FailingReportIsHarmless;
     [Test]
     procedure IsShownAndHideIfAnyFollowTheHost;
     [Test]
@@ -77,6 +88,7 @@ uses
   Vcl.ImgList,
   Vcl.Menus,
   Vcl.ComCtrls,
+  Vcl.ExtCtrls,
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
@@ -180,6 +192,7 @@ begin
   FOther := nil;
   FSeenId := '';
   FSeenFrame := nil;
+  FHidden := 0;
 end;
 
 procedure TIdeDockWindowTests.TearDown;
@@ -304,6 +317,70 @@ begin
   FHost.Hide;
   Assert.IsFalse(FHost.Shown, 'versteckt');
   Assert.AreSame(mForm, FHost.Form, 'die Form lebt weiter (das X versteckt nur)');
+end;
+
+procedure TIdeDockWindowTests.ReportsThatTheFormIsHidden;
+var
+  mForm: TForm;
+begin
+  FHost.OnHidden :=
+    procedure
+    begin
+      Inc(FHidden);
+    end;
+  Deliver(mForm);
+  FHost.Present;
+  Assert.AreEqual(0, FHidden, 'gezeigt');
+  mForm.Visible := False;
+  Assert.AreEqual(1, FHidden, 'wie das X der IDE');
+  FHost.Hide;
+  Assert.AreEqual(1, FHidden, 'schon versteckt');
+  FHost.Present;
+  FHost.Hide;
+  Assert.AreEqual(2, FHidden);
+end;
+
+procedure TIdeDockWindowTests.HiddenHostIsNotReported;
+var
+  mForm: TForm;
+  mHost: TPanel;
+begin
+  FHost.OnHidden :=
+    procedure
+    begin
+      Inc(FHidden);
+    end;
+  FOther := TForm.CreateNew(nil);
+  mHost := TPanel.Create(FOther);
+  mHost.Parent := FOther;
+  FOther.Show;
+  Deliver(mForm);
+  mForm.Parent := mHost;
+  FHost.Present;
+  mHost.Visible := False;
+  Assert.IsFalse(FHost.Shown, 'verdeckt');
+  Assert.AreEqual(0, FHidden);
+  mForm.Parent := nil;
+end;
+
+procedure TIdeDockWindowTests.FailingReportIsHarmless;
+var
+  mForm: TForm;
+begin
+  FHost.OnHidden :=
+    procedure
+    begin
+      Inc(FHidden);
+      raise EInvalidOpException.Create('Test');
+    end;
+  Deliver(mForm);
+  FHost.Present;
+  Assert.WillNotRaise(
+    procedure
+    begin
+      FHost.Hide;
+    end);
+  Assert.AreEqual(1, FHidden);
 end;
 
 procedure TIdeDockWindowTests.IsShownAndHideIfAnyFollowTheHost;

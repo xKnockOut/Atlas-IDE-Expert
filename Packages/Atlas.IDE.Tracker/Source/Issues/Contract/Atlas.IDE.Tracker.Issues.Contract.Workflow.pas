@@ -10,6 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 type
@@ -59,7 +60,11 @@ type
     TimeBooked: Boolean;
     /// <summary>Geschriebene Felder als Vergleichsform „name=wert“.</summary>
     FieldsDone: TArray<string>;
+    /// <summary>Kommentar und Übergabe sind geschrieben.</summary>
     CommentDone: Boolean;
+    /// <summary>Der Kommentar steht, auch wenn die Übergabe desselben Schritts scheiterte (#2436); ein weiterer Lauf
+    /// schreibt nur noch sie.</summary>
+    CommentWritten: Boolean;
     TransitionDone: Boolean;
     /// <summary>Der letzte Lauf hielt bei FailedStep an.</summary>
     Failed: Boolean;
@@ -301,8 +306,9 @@ type
     procedure SetWorkTypes(const ATypes: TArray<string>);
     /// <summary>Zeiterfassung im Projekt aus: „Zeit“ abgewählt und gesperrt.</summary>
     procedure SetTimeOff;
-    /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf; nil = einfaches Feld.</summary>
-    procedure BindAssist(const AAssist: IAtlasCommentAssist);
+    /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf; nil = einfaches Feld. AAudience ist die Auswahl, wer
+    /// den Kommentar sieht (#2436); nil = keine.</summary>
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <summary>Abschnitte nach geänderten Rechten sperren bzw. freigeben (#2437).</summary>
     procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
   end;
@@ -318,12 +324,14 @@ type
     function EndIssue(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
       const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
     /// <summary>„Zustand mit Kommentar“ (#2124) für AKey mit den Übergängen ACaptions; False bei Abbrechen. AAssist
-    /// (darf nil sein) bindet den Kommentar-Editor; gesendet gilt der Entwurf als erledigt.</summary>
+    /// (darf nil sein) bindet den Kommentar-Editor; gesendet gilt der Entwurf als erledigt. AAudience wählt, wer den
+    /// Kommentar sieht (#2436); nil = keine Auswahl.</summary>
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
-      out AEntry: Integer; out AComment: string): Boolean;
+      const AAudience: IAtlasAudienceChoice; out AEntry: Integer; out AComment: string): Boolean;
     /// <summary>Kommentar zu einer anderen Änderung (#2434) mit der Überschrift ACaption; False bei Abbrechen.
-    /// AComment: Vorgabe für das Feld, danach die Eingabe, mit #10 als Zeilenumbruch, '' = keiner.</summary>
-    function AskComment(const ACaption: string; var AComment: string): Boolean;
+    /// AComment: Vorgabe für das Feld, danach die Eingabe, mit #10 als Zeilenumbruch, '' = keiner. AAudience: Auswahl,
+    /// wer ihn sieht (nil = keine).</summary>
+    function AskComment(const ACaption: string; const AAudience: IAtlasAudienceChoice; var AComment: string): Boolean;
   end;
 
 implementation
@@ -488,7 +496,7 @@ end;
 
 function TAtlasTrackerEndProgress.Wrote: Boolean;
 begin
-  Result := TimeBooked or (Length(FieldsDone) > 0) or Pull.Stands or CommentDone or TransitionDone;
+  Result := TimeBooked or (Length(FieldsDone) > 0) or Pull.Stands or CommentDone or CommentWritten or TransitionDone;
 end;
 
 procedure TAtlasTrackerEndProgress.Fail(const APlan: TAtlasTrackerEndPlan; const AResult: TAtlasTrackerWriteResult);
@@ -554,9 +562,12 @@ var
 begin
   Result := APlan;
   Result.Change := Allowed(APlan.Change);
-  if AProgress.CommentDone then
+  if AProgress.CommentDone or AProgress.CommentWritten then
   begin
     Result.Change.Comment := ASent.Change.Comment;
+  end;
+  if AProgress.CommentDone then
+  begin
     Result.Change.Assign := ASent.Change.Assign;
     Result.Change.Assignee := ASent.Change.Assignee;
   end;

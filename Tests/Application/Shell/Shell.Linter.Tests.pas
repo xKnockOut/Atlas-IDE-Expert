@@ -53,6 +53,10 @@ type
     procedure MissingBaselineFails;
     [Test]
     procedure CleanFileGivesZero;
+    /// <summary>Eine nicht lesbare Unit macht den Lauf unvollständig: Exit-Code 3 statt 0 bzw. 1 (auch mit --metrics)
+    /// und in JUnit, Checkstyle und JSON ein Fehler an der Datei.</summary>
+    [Test]
+    procedure UnreadableFileFailsTheRun;
     /// <summary>TLinterCheck.Run ohne die Weiche von TLinterShell: fehlende Datei 3, Syntaxfehler 1.</summary>
     [Test]
     procedure CheckRunsWithoutShell;
@@ -270,6 +274,7 @@ begin
   end;
   // Der Leckmonitor misst den Saldo von Setup und TearDown; Run merkt sich den Ordner in den Encoding-Vorgaben.
   TFileEncodingDefaults.Clear;
+  TFileEncoding.Reader := nil;
   // Ebenso die Ordnerlisten der .pas-/.dcu-Dateien: je Testordner ein Eintrag (IndexKnowsTypesOfOtherUnits).
   TSharedUnitListings.Clear;
   // Ebenso die gemerkten .dproj der bedingten Symbole (DeclaredInIfAsksIndex).
@@ -309,6 +314,19 @@ begin
   Assert.AreEqual(0, Run(['--check', Path('Src/Gut.pas'), '--format', 'json']));
   Assert.IsTrue(TFile.Exists(FOutput));
   Assert.DoesNotContain(OutputText, 'Kaputt.pas');
+end;
+
+procedure TShellLinterTests.UnreadableFileFailsTheRun;
+begin
+  TFileEncoding.Reader := TTestData.ReaderWithout('Gut.pas');
+  Assert.AreEqual(3, Run(['--check', Path('Src/Gut.pas'), '--no-index', '--format', 'junit']));
+  Assert.Contains(OutputText, 'tests="1" failures="0" errors="1"');
+  Assert.Contains(OutputText, '<error type="read" message="Gut.pas gesperrt"/>');
+  Assert.AreEqual(3, Run(['--check', Path('Src'), '--no-index', '--format', 'checkstyle']), 'auch mit Treffern');
+  Assert.Contains(OutputText, 'message="Gut.pas gesperrt" source="atlas.read-error"');
+  Assert.AreEqual(3, Run(['--check', Path('Src/Gut.pas'), '--no-index', '--format', 'json', '--fail-on', 'never']));
+  Assert.Contains(OutputText, '"error":"Gut.pas gesperrt"');
+  Assert.AreEqual(3, Run(['--check', Path('Src/Gut.pas'), '--metrics']), '--metrics');
 end;
 
 procedure TShellLinterTests.CheckRunsWithoutShell;

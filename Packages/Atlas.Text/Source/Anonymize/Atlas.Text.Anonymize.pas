@@ -8,6 +8,10 @@
 /// - Pfade unter einem Arbeitsbereich werden zu &lt;ws&gt;/&lt;datei&gt; mit der Endung
 ///   (ohne Unterordner und Dateiname), alle anderen
 ///   absoluten Pfade und Datei-URIs zu &lt;pfad&gt;.
+/// - Pfade mit Leerzeichen: In Anführungszeichen endet ein Pfad vor dem schließenden. Im Fließtext gehört hinter
+///   einem Leerzeichen oder einer Klammer noch dazu, was bis zum nächsten Trenner ein Ordnername sein kann, am Ende
+///   der Rest eines Dateinamens bis zur Endung und unter \Users\ der Nachname. Im Zweifel verschwindet so eher ein
+///   Wort zu viel als ein Name zu wenig.
 /// - Benutzer- und Rechnername zu &lt;benutzer&gt;; in Protokollzeilen zusätzlich
 ///   Text in Anführungszeichen zu &lt;wert&gt;.
 /// - Einstellungen als JSON (AnonymizeJsonValues, #1478): Schlüssel, Zahlen und
@@ -65,6 +69,7 @@ type
 implementation
 
 uses
+  System.Character,
   System.JSON,
   System.StrUtils,
   System.Generics.Collections,
@@ -86,11 +91,30 @@ const
   cMaxExtensionLength = 9;
   /// <summary>Kürzere Namen der Identität werden nicht ersetzt, sie stecken in zu vielen Wörtern.</summary>
   cMinIdentityLength = 3;
+  /// <summary>Trenner in Pfaden.</summary>
+  cDelimiters: TSysCharSet = ['\', '/'];
+  cDelimiterChars = '\/';
+  /// <summary>Zeichen, an denen ein Datei- oder Ordnername sicher endet; der Backtick begrenzt Code in Markdown, das
+  /// Gleichheitszeichen trennt „Name=Wert“ in Protokollzeilen.</summary>
+  cNotInName: TSysCharSet = [#0..#31, '"', '|', '`', '<', '>', '*', '?', ':', '='];
+  /// <summary>Steht eins davon direkt vor einem Trenner, beginnt dort ein neuer Pfad.</summary>
+  cBeforeNewPath: TSysCharSet = [' ', ',', ';', '(', '[', '{', ''''];
+  /// <summary>Ordner, unter dem Windows die Benutzerordner führt.</summary>
+  cUsersFolder = '\users';
+  /// <summary>Steht beim Ersetzen für ein Leerzeichen in einem Namen der Identität (Private Use Area), damit ein Pfad
+  /// mit diesem Namen dort nicht endet.</summary>
+  cNameSpace = #$F6FE;
 
 function IsPathEnd(AC: Char): Boolean;
 begin
   Result := CharInSet(AC, cPathEnd) or (AC = #$201C) or (AC = #$201D) or (AC = #$201E) or (AC = #$00AB) or
     (AC = #$00BB);
+end;
+
+/// <summary>Gehört AC zu einem Wort? Anführungszeichen wie „ zählen hier nicht, anders als bei IsIdentChar.</summary>
+function IsWordChar(AC: Char): Boolean;
+begin
+  Result := TTextChars.IsIdentChar(AC) and not IsPathEnd(AC);
 end;
 
 function TrimDelimiters(const APath: string): string;
@@ -102,71 +126,25 @@ begin
   end;
 end;
 
-/// <summary>Länge eines absoluten Pfads oder einer Datei-URI ab AIndex; 0, wenn dort keiner beginnt.</summary>
-function PathLengthAt(const AText: string; AIndex: Integer): Integer;
+/// <summary>Endung von AName mit Punkt, wenn sie wie eine Dateiendung aussieht (1 bis 8 Buchstaben oder Ziffern);
+/// sonst ''.</summary>
+function FileExtensionOf(const AName: string): string;
 var
-  mStop: Integer;
+  mIndex: Integer;
 begin
-  Result := 0;
-  // Nicht mitten im Wort und nicht direkt hinter einer Marke wie <ws>.
-  if (AIndex > 1) and (TTextChars.IsIdentChar(AText[AIndex - 1]) or CharInSet(AText[AIndex - 1], ['<', '>'])) then
+  Result := ExtractFileExt(StringReplace(AName, '/', '\', [rfReplaceAll]));
+  if (Length(Result) < 2) or (Length(Result) > cMaxExtensionLength) then
   begin
-    Exit;
+    Exit('');
   end;
-  if (AIndex + 2 <= Length(AText)) and CharInSet(AText[AIndex], ['A'..'Z', 'a'..'z']) and
-    (AText[AIndex + 1] = ':') and CharInSet(AText[AIndex + 2], ['\', '/']) then
+  for mIndex := 2 to Length(Result) do
   begin
-    mStop := AIndex + cDriveRootLength;
-  end
-  else if (AIndex + 2 <= Length(AText)) and (AText[AIndex] = '\') and (AText[AIndex + 1] = '\') and
-    TTextChars.IsIdentChar(AText[AIndex + 2]) then
-  begin
-    mStop := AIndex + 2;
-  end
-  else if SameText(Copy(AText, AIndex, Length(cFileScheme)), cFileScheme) then
-  begin
-    mStop := AIndex + Length(cFileScheme);
-  end
-  else
-  begin
-    Exit;
-  end;
-  while (mStop <= Length(AText)) and not IsPathEnd(AText[mStop]) do
-  begin
-    Inc(mStop);
-  end;
-  Result := mStop - AIndex;
-end;
-
-function ReplaceAbsolutePaths(const AText: string): string;
-var
-  mBuilder: TStringBuilder;
-  mIndex, mLen: Integer;
-begin
-  mBuilder := TStringBuilder.Create;
-  try
-    mIndex := 1;
-    while mIndex <= Length(AText) do
+    if not CharInSet(Result[mIndex], ['A'..'Z', 'a'..'z', '0'..'9']) then
     begin
-      mLen := PathLengthAt(AText, mIndex);
-      if mLen > 0 then
-      begin
-        mBuilder.Append(TTextAnonymizer.cPathLabel);
-        Inc(mIndex, mLen);
-      end
-      else
-      begin
-        mBuilder.Append(AText[mIndex]);
-        Inc(mIndex);
-      end;
+      Exit('');
     end;
-    Result := mBuilder.ToString;
-  finally
-    mBuilder.Free;
   end;
 end;
-
-{ TTextAnonymizer }
 
 // Schließendes Anführungszeichen zu AText[AIndex]; #0, wenn dort keins beginnt.
 function ClosingQuote(const AText: string; AIndex: Integer): Char;
@@ -219,57 +197,209 @@ begin
   end;
 end;
 
-{ TTextAnonymizer }
-
-class function TTextAnonymizer.AnonymizeLogLine(const ALine: string; const ARoots, AIdentity: TArray<string>): string;
-begin
-  Result := ReplaceQuoted(AnonymizePaths(ALine, ARoots, AIdentity));
-end;
-
-/// <summary>Endung von AName mit Punkt, wenn sie wie eine Dateiendung aussieht (1 bis 8 Buchstaben oder Ziffern);
-/// sonst ''.</summary>
-function FileExtensionOf(const AName: string): string;
+/// <summary>Stelle hinter dem Pfad ab AStart, wenn direkt davor ein Anführungszeichen oder Backtick steht und in
+/// derselben Zeile schließt; 0 sonst.</summary>
+function QuotedPathEnd(const AText: string; AStart: Integer): Integer;
 var
+  mClose: Char;
   mIndex: Integer;
 begin
-  Result := ExtractFileExt(StringReplace(AName, '/', '\', [rfReplaceAll]));
-  if (Length(Result) < 2) or (Length(Result) > cMaxExtensionLength) then
+  Result := 0;
+  if AStart <= 1 then
   begin
-    Exit('');
+    Exit;
   end;
-  for mIndex := 2 to Length(Result) do
+  mClose := ClosingQuote(AText, AStart - 1);
+  if AText[AStart - 1] = '`' then
   begin
-    if not CharInSet(Result[mIndex], ['A'..'Z', 'a'..'z', '0'..'9']) then
+    mClose := '`';
+  end;
+  mIndex := AStart;
+  while (mClose <> #0) and (mIndex <= Length(AText)) and (AText[mIndex] >= ' ') do
+  begin
+    // Ein Apostroph im Namen (O'Brien) schließt nicht.
+    if (AText[mIndex] = mClose) and ((mClose <> '''') or (mIndex = Length(AText)) or
+      not IsWordChar(AText[mIndex + 1])) then
     begin
-      Exit('');
+      Exit(mIndex);
     end;
+    Inc(mIndex);
   end;
 end;
 
-/// <summary>Hinter jeder Marke &lt;ws&gt; den Rest des Pfads (Unterordner, Dateiname) durch /&lt;datei&gt; mit
-/// Endung ersetzen.</summary>
-function HideWorkspaceRest(const AText: string): string;
+/// <summary>Kann AC in einem Datei- oder Ordnernamen stehen?</summary>
+function IsNameChar(AC: Char): Boolean;
+begin
+  Result := not CharInSet(AC, cNotInName) and (CharInSet(AC, cPathEnd) or not IsPathEnd(AC));
+end;
+
+/// <summary>Stelle hinter dem nächsten Trenner, wenn von AStop bis dorthin ein Ordnername reichen kann; sonst AStop.
+/// Hinter einem Komma zählt nur \, sonst wäre „a.pas, 3/4“ ein Pfad.</summary>
+function BehindFolder(const AText: string; AStop: Integer): Integer;
+var
+  mIndex: Integer;
+  mList: Boolean;
+begin
+  Result := AStop;
+  mList := False;
+  mIndex := AStop;
+  while (mIndex <= Length(AText)) and IsNameChar(AText[mIndex]) and not CharInSet(AText[mIndex], cDelimiters) do
+  begin
+    mList := mList or CharInSet(AText[mIndex], [',', ';']);
+    Inc(mIndex);
+  end;
+  if (mIndex <= Length(AText)) and CharInSet(AText[mIndex], cDelimiters) and
+    not CharInSet(AText[mIndex - 1], cBeforeNewPath) and not (mList and (AText[mIndex] = '/')) then
+  begin
+    Result := mIndex + 1;
+  end;
+end;
+
+/// <summary>Endet AName mit einer Dateiendung? Eine Zahl mit Einheit („12.5ms“) ist keine.</summary>
+function HasFileExtension(const AName: string): Boolean;
+var
+  mExtension: string;
+begin
+  mExtension := FileExtensionOf(AName);
+  Result := (mExtension <> '') and (LastDelimiter('0123456789', Copy(mExtension, 1, 2)) = 0);
+end;
+
+/// <summary>Stelle hinter dem ersten Wort mit Dateiendung ab AStop im selben Satzteil; sonst AStop.</summary>
+function BehindFileName(const AText: string; AStop: Integer): Integer;
+var
+  mIndex, mStart: Integer;
+  mWord: string;
+begin
+  mIndex := AStop;
+  repeat
+    while (mIndex <= Length(AText)) and (AText[mIndex] = ' ') do
+    begin
+      Inc(mIndex);
+    end;
+    mStart := mIndex;
+    while (mIndex <= Length(AText)) and IsNameChar(AText[mIndex]) and not CharInSet(AText[mIndex], [' ', ',', ';']) do
+    begin
+      Inc(mIndex);
+    end;
+    mWord := Copy(AText, mStart, mIndex - mStart);
+    if HasFileExtension(mWord) then
+    begin
+      Exit(mIndex);
+    end;
+  until (mWord = '') or mWord.EndsWith('.') or mWord.EndsWith('!');
+  Result := AStop;
+end;
+
+/// <summary>Stelle hinter dem groß geschriebenen Wort, das bei AStop hinter einem Leerzeichen folgt („Vorname
+/// Nachname“); sonst AStop.</summary>
+function BehindSurname(const AText: string; AStop: Integer): Integer;
+begin
+  if (AStop >= Length(AText)) or (AText[AStop] <> ' ') or not AText[AStop + 1].IsUpper then
+  begin
+    Exit(AStop);
+  end;
+  Result := AStop + 1;
+  while (Result <= Length(AText)) and not IsPathEnd(AText[Result]) do
+  begin
+    Inc(Result);
+  end;
+end;
+
+/// <summary>Stelle, bis zu der der Pfad ab AStart über das Endzeichen bei AStop hinaus reicht; AStop, wenn er dort
+/// endet.</summary>
+function ContinuedAt(const AText: string; AStart, AStop: Integer): Integer;
+var
+  mPath, mName, mFolder: string;
+  mDelimiter: Integer;
+begin
+  mPath := Copy(AText, AStart, AStop - AStart);
+  mDelimiter := LastDelimiter(cDelimiterChars, mPath);
+  mName := Copy(mPath, mDelimiter + 1, MaxInt);
+  // Hinter einem Doppelpunkt („a.pas:12 …“) ist der Pfad schon zu Ende.
+  if (AStop > Length(AText)) or not IsNameChar(AText[AStop]) or (Pos(':', mName) > 0) then
+  begin
+    Exit(AStop);
+  end;
+  Result := BehindFolder(AText, AStop);
+  if (Result = AStop) and not HasFileExtension(mName) then
+  begin
+    Result := BehindFileName(AText, AStop);
+  end;
+  mFolder := TrimDelimiters(Copy(mPath, 1, mDelimiter)).Replace('/', '\');
+  if (Result = AStop) and mFolder.EndsWith(cUsersFolder, True) then
+  begin
+    Result := BehindSurname(AText, AStop);
+  end;
+end;
+
+/// <summary>Stelle hinter dem Pfad, der bei AStart beginnt und mindestens bis vor AFrom reicht.</summary>
+function PathEndAt(const AText: string; AStart, AFrom: Integer): Integer;
+var
+  mStop: Integer;
+begin
+  Result := QuotedPathEnd(AText, AStart);
+  if Result >= AFrom then
+  begin
+    Exit;
+  end;
+  Result := AFrom;
+  repeat
+    mStop := Result;
+    while (mStop <= Length(AText)) and not IsPathEnd(AText[mStop]) do
+    begin
+      Inc(mStop);
+    end;
+    Result := ContinuedAt(AText, AStart, mStop);
+  until Result = mStop;
+end;
+
+/// <summary>Länge eines absoluten Pfads oder einer Datei-URI ab AIndex; 0, wenn dort keiner beginnt.</summary>
+function PathLengthAt(const AText: string; AIndex: Integer): Integer;
+var
+  mStop: Integer;
+begin
+  Result := 0;
+  // Nicht mitten im Wort und nicht direkt hinter einer Marke wie <ws>.
+  if (AIndex > 1) and (IsWordChar(AText[AIndex - 1]) or CharInSet(AText[AIndex - 1], ['<', '>'])) then
+  begin
+    Exit;
+  end;
+  if (AIndex + 2 <= Length(AText)) and CharInSet(AText[AIndex], ['A'..'Z', 'a'..'z']) and
+    (AText[AIndex + 1] = ':') and CharInSet(AText[AIndex + 2], ['\', '/']) then
+  begin
+    mStop := AIndex + cDriveRootLength;
+  end
+  else if (AIndex + 2 <= Length(AText)) and (AText[AIndex] = '\') and (AText[AIndex + 1] = '\') and
+    TTextChars.IsIdentChar(AText[AIndex + 2]) then
+  begin
+    mStop := AIndex + 2;
+  end
+  else if SameText(Copy(AText, AIndex, Length(cFileScheme)), cFileScheme) then
+  begin
+    mStop := AIndex + Length(cFileScheme);
+  end
+  else
+  begin
+    Exit;
+  end;
+  Result := PathEndAt(AText, AIndex, mStop) - AIndex;
+end;
+
+function ReplaceAbsolutePaths(const AText: string): string;
 var
   mBuilder: TStringBuilder;
-  mIndex, mStop, mLabel: Integer;
+  mIndex, mLen: Integer;
 begin
-  mLabel := Length(TTextAnonymizer.cWorkspaceLabel);
   mBuilder := TStringBuilder.Create;
   try
     mIndex := 1;
     while mIndex <= Length(AText) do
     begin
-      if (Copy(AText, mIndex, mLabel) = TTextAnonymizer.cWorkspaceLabel) and (mIndex + mLabel <= Length(AText)) and
-        CharInSet(AText[mIndex + mLabel], ['\', '/']) then
+      mLen := PathLengthAt(AText, mIndex);
+      if mLen > 0 then
       begin
-        mStop := mIndex + mLabel;
-        while (mStop <= Length(AText)) and not IsPathEnd(AText[mStop]) do
-        begin
-          Inc(mStop);
-        end;
-        mBuilder.Append(TTextAnonymizer.cWorkspaceLabel).Append('/').Append(TTextAnonymizer.cFileLabel)
-          .Append(FileExtensionOf(Copy(AText, mIndex + mLabel, mStop - mIndex - mLabel)));
-        mIndex := mStop;
+        mBuilder.Append(TTextAnonymizer.cPathLabel);
+        Inc(mIndex, mLen);
       end
       else
       begin
@@ -283,21 +413,77 @@ begin
   end;
 end;
 
-/// <summary>Wurzeln ohne leere Einträge und Schlussstriche, die längste zuerst.</summary>
-function SortedRoots(const ARoots: TArray<string>): TArray<string>;
+{ TTextAnonymizer }
+
+class function TTextAnonymizer.AnonymizeLogLine(const ALine: string; const ARoots, AIdentity: TArray<string>): string;
+begin
+  Result := ReplaceQuoted(AnonymizePaths(ALine, ARoots, AIdentity));
+end;
+
+/// <summary>Ersatz für den Pfad aus der Marke &lt;ws&gt; bei AIndex und dem Rest dahinter; AIndex steht danach
+/// hinter ihm. Ein Nachbarordner mit gleichem Anfang („&lt;ws&gt; Alt\…“) liegt nicht im Arbeitsbereich.</summary>
+function WorkspacePath(const AText: string; var AIndex: Integer): string;
 var
-  mRoot, mSwap: string;
+  mFrom, mStop: Integer;
+  mRest: string;
+begin
+  mFrom := AIndex + Length(TTextAnonymizer.cWorkspaceLabel);
+  AIndex := mFrom;
+  Result := TTextAnonymizer.cWorkspaceLabel;
+  mStop := PathEndAt(AText, mFrom - Length(Result), mFrom);
+  mRest := Copy(AText, mFrom, mStop - mFrom);
+  // Ein gekennzeichneter Pfad ist hier schon ersetzt.
+  if (LastDelimiter(cDelimiterChars, mRest) = 0) or
+    (Copy(AText, mFrom + 1, Length(TTextAnonymizer.cFileLabel)) = TTextAnonymizer.cFileLabel) then
+  begin
+    Exit;
+  end;
+  AIndex := mStop;
+  if CharInSet(mRest[1], cDelimiters) then
+  begin
+    Result := Result + '/' + TTextAnonymizer.cFileLabel + FileExtensionOf(mRest);
+  end
+  else
+  begin
+    Result := TTextAnonymizer.cPathLabel;
+  end;
+end;
+
+/// <summary>Hinter jeder Marke &lt;ws&gt; den Rest des Pfads (Unterordner, Dateiname) durch /&lt;datei&gt; mit
+/// Endung ersetzen.</summary>
+function HideWorkspaceRest(const AText: string): string;
+var
+  mBuilder: TStringBuilder;
+  mIndex: Integer;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    mIndex := 1;
+    while mIndex <= Length(AText) do
+    begin
+      if Copy(AText, mIndex, Length(TTextAnonymizer.cWorkspaceLabel)) = TTextAnonymizer.cWorkspaceLabel then
+      begin
+        mBuilder.Append(WorkspacePath(AText, mIndex));
+      end
+      else
+      begin
+        mBuilder.Append(AText[mIndex]);
+        Inc(mIndex);
+      end;
+    end;
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+/// <summary>AItems, die längsten zuerst.</summary>
+function LongestFirst(const AItems: TArray<string>): TArray<string>;
+var
+  mSwap: string;
   mIndex, mOther: Integer;
 begin
-  Result := nil;
-  for mRoot in ARoots do
-  begin
-    if TrimDelimiters(mRoot) <> '' then
-    begin
-      Result := Result + [TrimDelimiters(mRoot)];
-    end;
-  end;
-  // Längste Wurzel zuerst, damit verschachtelte Arbeitsbereiche vollständig gekürzt werden.
+  Result := Copy(AItems);
   for mIndex := 0 to High(Result) - 1 do
   begin
     for mOther := mIndex + 1 to High(Result) do
@@ -312,10 +498,51 @@ begin
   end;
 end;
 
-/// <summary>Pfade unter ARoots → &lt;ws&gt;/&lt;datei&gt;, andere absolute Pfade → &lt;pfad&gt;.</summary>
-function ReplacePaths(const AText: string; const ARoots: TArray<string>): string;
+/// <summary>Wurzeln ohne leere Einträge und Schlussstriche, die längste zuerst, damit verschachtelte Arbeitsbereiche
+/// vollständig gekürzt werden.</summary>
+function SortedRoots(const ARoots: TArray<string>): TArray<string>;
 var
-  mRoot, mSlashed: string;
+  mRoot: string;
+begin
+  Result := nil;
+  for mRoot in ARoots do
+  begin
+    if TrimDelimiters(mRoot) <> '' then
+    begin
+      Result := Result + [TrimDelimiters(mRoot)];
+    end;
+  end;
+  Result := LongestFirst(Result);
+end;
+
+/// <summary>Namen der Identität ab cMinIdentityLength Zeichen, die längsten zuerst: Der Vorname allein ließe sonst den
+/// Nachnamen stehen.</summary>
+function SortedNames(const AIdentity: TArray<string>): TArray<string>;
+var
+  mName: string;
+begin
+  Result := nil;
+  for mName in AIdentity do
+  begin
+    if Length(mName.Trim) >= cMinIdentityLength then
+    begin
+      Result := Result + [mName.Trim];
+    end;
+  end;
+  Result := LongestFirst(Result);
+end;
+
+/// <summary>AName mit cNameSpace statt der Leerzeichen.</summary>
+function JoinedName(const AName: string): string;
+begin
+  Result := StringReplace(AName, ' ', cNameSpace, [rfReplaceAll]);
+end;
+
+/// <summary>Pfade unter ARoots → &lt;ws&gt;/&lt;datei&gt;, andere absolute Pfade → &lt;pfad&gt;. ANames mit
+/// Leerzeichen unterbrechen einen Pfad nicht; außerhalb von Pfaden bleiben sie als JoinedName stehen.</summary>
+function ReplacePaths(const AText: string; const ARoots, ANames: TArray<string>): string;
+var
+  mRoot, mSlashed, mName: string;
 begin
   Result := AText;
   for mRoot in SortedRoots(ARoots) do
@@ -331,6 +558,13 @@ begin
     Result := StringReplace(Result, StringReplace(mRoot, '\', '\\', [rfReplaceAll]), TTextAnonymizer.cWorkspaceLabel,
       [rfReplaceAll, rfIgnoreCase]);
   end;
+  for mName in ANames do
+  begin
+    if mName.Contains(' ') then
+    begin
+      Result := StringReplace(Result, mName, JoinedName(mName), [rfReplaceAll, rfIgnoreCase]);
+    end;
+  end;
   Result := ReplaceAbsolutePaths(HideWorkspaceRest(Result));
 end;
 
@@ -338,7 +572,9 @@ end;
 /// mit Endung.</summary>
 function MarkedPath(const AValue: string; const ARoots: TArray<string>): string;
 begin
-  Result := ReplacePaths(AValue, ARoots);
+  // In Anführungszeichen, damit der Wert auch mit Leerzeichen als ein Pfad zählt.
+  Result := ReplacePaths('"' + AValue + '"', ARoots, nil);
+  Result := Copy(Result, 2, Length(Result) - 2);
   if (Pos(TTextAnonymizer.cWorkspaceLabel, Result) = 0) and (Pos(TTextAnonymizer.cPathLabel, Result) = 0) then
   begin
     Result := TTextAnonymizer.cFileLabel + FileExtensionOf(AValue);
@@ -367,14 +603,13 @@ end;
 class function TTextAnonymizer.AnonymizePaths(const AText: string; const ARoots, AIdentity: TArray<string>): string;
 var
   mName: string;
+  mNames: TArray<string>;
 begin
-  Result := ReplacePaths(RedactMarks(AText, ARoots), ARoots);
-  for mName in AIdentity do
+  mNames := SortedNames(AIdentity);
+  Result := ReplacePaths(RedactMarks(AText, ARoots), ARoots, mNames);
+  for mName in mNames do
   begin
-    if Length(mName) >= cMinIdentityLength then
-    begin
-      Result := StringReplace(Result, mName, cUserLabel, [rfReplaceAll, rfIgnoreCase]);
-    end;
+    Result := StringReplace(Result, JoinedName(mName), cUserLabel, [rfReplaceAll, rfIgnoreCase]);
   end;
 end;
 

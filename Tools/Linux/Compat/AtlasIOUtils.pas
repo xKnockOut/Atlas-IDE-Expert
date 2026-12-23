@@ -66,6 +66,8 @@ type
     class function GetLastWriteTimeUtc(const AFileName: string): TDateTime; static;
     /// <summary>Setzt den Zeitstempel der letzten Änderung von APath.</summary>
     class procedure SetLastWriteTime(const AFileName: string; const ADateTime: TDateTime); static;
+    /// <summary>Wie SetLastWriteTime mit ADateTime in UTC.</summary>
+    class procedure SetLastWriteTimeUtc(const AFileName: string; const ADateTime: TDateTime); static;
   end;
 
   TDirectory = record
@@ -395,6 +397,11 @@ class procedure TFile.SetLastWriteTime(const AFileName: string; const ADateTime:
 begin
   if FileSetDate(AFileName, DateTimeToFileDate(ADateTime)) <> 0 then
     raise EInOutError.CreateFmt('Zeit von "%s" lässt sich nicht setzen', [AFileName]);
+end;
+
+class procedure TFile.SetLastWriteTimeUtc(const AFileName: string; const ADateTime: TDateTime);
+begin
+  SetLastWriteTime(AFileName, UniversalTimeToLocal(ADateTime));
 end;
 
 { TDirectory }

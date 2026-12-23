@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Tests.Testing.UnitScans.Tests;
 
-// Tests der gelesenen Units des Fensters „Atlas-Tests“ mit gestellter Änderungszeit: unverändert heißt nicht neu
+// Tests der gelesenen Units der Testprojekte mit gestellter Änderungszeit: unverändert heißt nicht neu
 // gelesen, geändert oder gespeichert heißt neu gelesen, keine Testunit heißt kein Text behalten.
 
 interface
@@ -14,7 +14,7 @@ type
   [Category('Atlas.IDE.Tests')]
   TAtlasTestUnitScansTests = class
   private
-    FScans: TAtlasTestUnitScans;
+    FScans: IAtlasTestUnitScans;
     FAge: TDateTime;
     FReads: Integer;
     FText: TArray<string>;
@@ -36,6 +36,15 @@ type
     procedure UnsavedIsReadEveryTime;
     [Test]
     procedure WithoutAgeFunctionUsesDisk;
+    /// <summary>Gerade geprüfte Units nennt Latest ohne zweiten Blick auf die Platte.</summary>
+    [Test]
+    procedure LatestDoesNotAskTheDisk;
+    /// <summary>Im Hintergrund Gelesenes gilt wie selbst gelesen, nur nicht für ungespeicherten Text.</summary>
+    [Test]
+    procedure AdoptedCountsAsRead;
+    /// <summary>Speichern und „Neu einlesen“ machen laufendes Lesen wertlos, ungespeicherter Text nicht.</summary>
+    [Test]
+    procedure RevisionCountsForgetAndClear;
   end;
 
 implementation
@@ -70,7 +79,6 @@ end;
 
 procedure TAtlasTestUnitScansTests.TearDown;
 begin
-  FScans.Free;
   FScans := nil;
   FText := nil;
 end;
@@ -141,7 +149,7 @@ end;
 
 procedure TAtlasTestUnitScansTests.WithoutAgeFunctionUsesDisk;
 var
-  mScans: TAtlasTestUnitScans;
+  mScans: IAtlasTestUnitScans;
 begin
   mScans := TAtlasTestUnitScans.Create(
     function(const AFileName: string; out ALines: TArray<string>): Boolean
@@ -149,12 +157,45 @@ begin
       ALines := nil;
       Result := True;
     end, nil);
-  try
-    // Datei gibt es nicht: Änderungszeit 0.
-    Assert.AreEqual(0.0, Double(mScans.Scan('Z:\Fehlt\Gibt.Es.Nicht.pas').Age), 0);
-  finally
-    mScans.Free;
-  end;
+  // Datei gibt es nicht: Änderungszeit 0.
+  Assert.AreEqual(0.0, Double(mScans.Scan('Z:\Fehlt\Gibt.Es.Nicht.pas').Age), 0);
+end;
+
+procedure TAtlasTestUnitScansTests.LatestDoesNotAskTheDisk;
+begin
+  Assert.IsTrue(FScans.Latest('C:\P\T.pas').IsTest, 'noch nicht gelesen: jetzt');
+  FAge := 2;
+  Assert.IsTrue(FScans.Latest('c:\p\t.pas').IsTest);
+  Assert.AreEqual(1, FReads, 'gemerkt');
+end;
+
+procedure TAtlasTestUnitScansTests.AdoptedCountsAsRead;
+var
+  mScan: TAtlasTestUnitScan;
+begin
+  Assert.IsFalse(FScans.TryKnown('C:\P\T.pas', mScan));
+  FScans.Adopt('C:\P\T.pas', TAtlasTestUnitScan.Make(1, FText));
+  Assert.IsTrue(FScans.TryKnown('c:\p\t.pas', mScan));
+  Assert.AreEqual(1, FScans.Scan('C:\P\T.pas').Found.TestCount);
+  Assert.AreEqual(0, FReads);
+  FScans.NoteUnsaved(TArray<string>.Create('C:\P\T.pas'));
+  Assert.IsTrue(FScans.IsUnsaved('c:\p\t.pas'));
+  FScans.Adopt('C:\P\T.pas', TAtlasTestUnitScan.Make(1, FText));
+  Assert.IsFalse(FScans.TryKnown('C:\P\T.pas', mScan), 'der Editor hat anderen Text');
+end;
+
+procedure TAtlasTestUnitScansTests.RevisionCountsForgetAndClear;
+var
+  mBefore: Integer;
+begin
+  mBefore := FScans.Revision;
+  FScans.Scan('C:\P\T.pas');
+  FScans.NoteUnsaved(TArray<string>.Create('C:\P\T.pas'));
+  Assert.AreEqual(mBefore, FScans.Revision);
+  FScans.Forget('C:\P\Noch nicht gelesen.pas');
+  Assert.AreEqual(mBefore + 1, FScans.Revision, 'gespeichert, während sie gelesen wird');
+  FScans.Clear;
+  Assert.AreEqual(mBefore + 2, FScans.Revision, 'neu einlesen');
 end;
 
 initialization

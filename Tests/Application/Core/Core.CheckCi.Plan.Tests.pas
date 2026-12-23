@@ -168,6 +168,9 @@ begin
   Assert.IsTrue(mChanges[1].Added);
   Assert.IsTrue(mChanges[2].Deleted);
   Assert.AreEqual('Packages/Atlas.IDE.Base/C.pas', mChanges[3].Path);
+  // Umbenannt: Projektdateien und Testliste brauchen den neuen Namen wie bei einer neuen Unit.
+  Assert.IsTrue(mChanges[3].Added);
+  Assert.IsTrue(TCheckCiKind.NewUnit in TCheckCiPlan.KindsOf(mChanges[3]));
   Assert.AreEqual('Tests/Neu.Tests.pas', mChanges[4].Path);
   Assert.IsTrue(mChanges[4].Added);
 end;

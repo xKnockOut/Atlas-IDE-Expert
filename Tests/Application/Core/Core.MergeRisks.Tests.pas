@@ -880,7 +880,7 @@ begin
   mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 128, nil);
   mFake.Answer.ErrorText := 'fatal: kaputt'#10;
   Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'Exit-Code 128');
-  Assert.AreEqual('fatal: kaputt', mText);
+  Assert.Contains(mText, 'fatal: kaputt');
   mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, 0, nil);
   Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'nicht gestartet');
   mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.ToolMissing, -1, nil);

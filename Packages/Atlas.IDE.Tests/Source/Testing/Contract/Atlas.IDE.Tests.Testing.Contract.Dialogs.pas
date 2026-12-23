@@ -76,7 +76,8 @@ type
     /// </summary>
     function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
     /// <summary>Mehrere Tests nach Namen wählen (#2644). True mit „Übernehmen“, APick.Chosen ist dann die Wahl.
-    /// </summary>
+    /// Mit APick.Load holt das Fenster die Zeilen, während es offen ist; kommen keine, schließt es sich. APick nennt
+    /// danach die geholten Zeilen, Load ist nil, sobald sie da sind.</summary>
     function PickTests(var APick: TAtlasTestPickList): Boolean;
     /// <summary>Bericht der Testabdeckung wählen; ALoaded ist der geladene ('' ohne, dann Ordner des aktiven
     /// Projekts). True mit OK, APath dann die Wahl.</summary>

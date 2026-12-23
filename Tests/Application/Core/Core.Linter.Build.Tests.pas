@@ -67,6 +67,13 @@ type
     /// <summary>Ein Fehler des Programms selbst ist ein Abbruch, kein Absturz.</summary>
     [Test]
     procedure ExceptionIsAnAbort;
+    /// <summary>Fehlt der Ordner aus --output, endet der Aufruf vor dem Bau mit Exit-Code 3 und nennt ihn.</summary>
+    [Test]
+    procedure MissingOutputFolderStartsNothing;
+    /// <summary>Lässt sich das Ergebnis nach dem Bau nicht schreiben, ist das ein Abbruch (3); 1 hieße „nicht
+    /// gebaut“.</summary>
+    [Test]
+    procedure UnwritableOutputIsAnAbort;
   end;
 
 implementation
@@ -278,6 +285,27 @@ begin
   FScriptExit := MaxInt;
   Assert.AreEqual(TFindingsOutput.cExitFailure, Run([]));
   Assert.IsFalse(TFile.Exists(FOutput));
+end;
+
+procedure TLinterBuildTests.MissingOutputFolderStartsNothing;
+var
+  mErrors: string;
+begin
+  FOutput := TPath.Combine(TPath.Combine(FFolder, 'fehlt'), 'ergebnis.json');
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--format', 'json']));
+  Assert.AreEqual('', FLast.Executable, 'der Bau beginnt nicht erst');
+  mErrors := Reported(['--output', FOutput]);
+  Assert.IsTrue(mErrors.StartsWith('{"error":'), mErrors);
+  Assert.Contains(mErrors, 'fehlt');
+end;
+
+procedure TLinterBuildTests.UnwritableOutputIsAnAbort;
+begin
+  // Ein Ordner anstelle der Datei: Schreiben scheitert auf jedem System.
+  TDirectory.CreateDirectory(FOutput);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Run([]));
+  Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--format', 'json']));
+  Assert.AreEqual('pwsh', FLast.Executable, 'gebaut wurde');
 end;
 
 initialization

@@ -21,6 +21,10 @@ type
     FBuiltUtc: TDateTime;
     FRefusal: string;
     FRuns: string;
+    FReading: Boolean;
+    FWaits: Integer;
+    /// <summary>Namen der Methoden in ihrer Reihenfolge.</summary>
+    function Names: TArray<string>;
   public
     /// <summary>Zwei bestandene Tests vom Stand des Codes ABuiltUtc.</summary>
     constructor Create(ABuiltUtc: TDateTime);
@@ -34,6 +38,8 @@ type
     function MethodsOf(const ANames: TArray<string>): TArray<string>;
     /// <inheritdoc/>
     function AllMethods: TArray<string>;
+    /// <inheritdoc/>
+    function TryAllMethods(out ANames: TArray<string>): Boolean;
     /// <inheritdoc/>
     function AtCursor(out AFullName: string): Boolean;
     /// <inheritdoc/>
@@ -52,6 +58,10 @@ type
     property Refusal: string read FRefusal write FRefusal;
     /// <summary>Verlangte Läufe: „Datei: Name,Name;“ je Lauf.</summary>
     property Runs: string read FRuns;
+    /// <summary>Werden die Testunits noch im Hintergrund gelesen? TryAllMethods liefert dann nichts.</summary>
+    property Reading: Boolean read FReading write FReading;
+    /// <summary>Zahl der Aufrufe von AllMethods, das den Hauptthread zum Lesen anhält.</summary>
+    property Waits: Integer read FWaits;
   end;
 
 implementation
@@ -96,11 +106,27 @@ begin
   Result := ANames;
   if (Length(ANames) = 1) and (ANames[0] = cFixture) then
   begin
-    Result := AllMethods;
+    Result := Names;
   end;
 end;
 
 function TTestCatalogFake.AllMethods: TArray<string>;
+begin
+  Inc(FWaits);
+  Result := Names;
+end;
+
+function TTestCatalogFake.TryAllMethods(out ANames: TArray<string>): Boolean;
+begin
+  ANames := nil;
+  Result := not FReading;
+  if Result then
+  begin
+    ANames := Names;
+  end;
+end;
+
+function TTestCatalogFake.Names: TArray<string>;
 var
   mIndex: Integer;
 begin

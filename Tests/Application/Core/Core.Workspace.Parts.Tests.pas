@@ -328,6 +328,7 @@ begin
     mState.SetIndexedFiles(mFiles);
     Assert.IsTrue(mState.ContainsFile('c:\p\haupt.pas'), 'Ohne Groß-/Kleinschreibung');
     Assert.IsTrue(mState.ContainsFile('C:\P\Such.pas'), 'Suchpfad-Unit gehört dazu');
+    Assert.AreEqual('C:\P\Haupt.pas|C:\P\Such.pas', string.Join('|', mState.OwnFiles));
     Assert.IsFalse(mState.ContainsFile('C:\P\Fremd.pas'));
     Assert.AreEqual('Such;Lib', string.Join(';', mState.IncludePaths), 'Suchpfade, dann Bibliothek');
     Assert.IsTrue(mState.Defines(mDefines));

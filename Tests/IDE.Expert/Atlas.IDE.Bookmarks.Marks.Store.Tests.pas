@@ -92,6 +92,8 @@ type
     function UnitFile: string;
     /// <summary>Ordner einer Delphi-Installation neben dem Projektordner, etwa …Bds/23.0.</summary>
     function BdsRoot(const AVersion: string): string;
+    /// <summary>Legt Packages\D12 unter FFolder an; AMarker (.git, .svn) macht FFolder zum Repository.</summary>
+    function PackageFolder(const AMarker: string): string;
   public
     [Setup]
     procedure Setup;
@@ -108,6 +110,21 @@ type
     /// <summary>Dateien unter dem Projektordner bleiben relativ, auch wenn eine Variable darüber liegt.</summary>
     [Test]
     procedure ProjectFilesStayRelativeUnderVariable;
+    /// <summary>Datei neben dem Projektordner im selben Repository: relativ, auch wenn eine Variable des
+    /// Bibliothekspfads auf das Repository zeigt. Kollegen kennen sie nicht.</summary>
+    [Test]
+    [TestCase('Git', '.git')]
+    [TestCase('Subversion', '.svn')]
+    procedure RepositoryFilesStayRelativeUnderLibraryVariable(const AMarker: string);
+    /// <summary>Dateien außerhalb des Repositorys stehen mit der Variablen aus dem Bibliothekspfad.</summary>
+    [Test]
+    procedure FilesOutsideRepositoryUseLibraryVariable;
+    /// <summary>Wurzeln der IDE gelten auch im Repository: Sie kennt jede IDE.</summary>
+    [Test]
+    procedure IdeRootsApplyInsideRepository;
+    /// <summary>Ein Eintrag mit der Variablen wird beim nächsten Speichern relativ.</summary>
+    [Test]
+    procedure StoredLibraryVariableBecomesRelative;
     /// <summary>Gespeicherte absolute Pfade lesen sich unverändert; das nächste Speichern setzt $(BDS) ein.</summary>
     [Test]
     procedure ReadsStoredAbsolutePaths;
@@ -847,6 +864,67 @@ begin
   mList.Add(UnitFile, Join(Code), 18, 'Rundung', 0);
   Assert.AreEqual('Source/Kunde.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList,
     IncludeTrailingPathDelimiter(FFolder))));
+end;
+
+function TAtlasBookmarkStorageTests.PackageFolder(const AMarker: string): string;
+begin
+  ForceDirectories(TPath.Combine(FFolder, AMarker));
+  Result := IncludeTrailingPathDelimiter(TPath.Combine(TPath.Combine(FFolder, 'Packages'), 'D12'));
+  ForceDirectories(Result);
+end;
+
+procedure TAtlasBookmarkStorageTests.RepositoryFilesStayRelativeUnderLibraryVariable(const AMarker: string);
+var
+  mList, mBack: TAtlasBookmarkList;
+  mFolder, mJson: string;
+begin
+  mFolder := PackageFolder(AMarker);
+  TAtlasMarkPaths.Use(PathVariable('BDS', BdsRoot('37.0')) + PathVariable('MYLIB', FFolder));
+  mList := TAtlasBookmarkList.Create(mFolder + 'Demo.dproj');
+  mList.Add(UnitFile, Join(Code), 18, 'Rundung', 0);
+  mJson := TAtlasBookmarks.ToJson(mList, mFolder);
+  Assert.AreEqual('../../Source/Kunde.pas', StoredFileOf(mJson));
+  Assert.IsTrue(TAtlasBookmarks.Parse(mJson, mFolder, mBack));
+  Assert.AreEqual(UnitFile, mBack.Bookmarks[0].FileName);
+end;
+
+procedure TAtlasBookmarkStorageTests.FilesOutsideRepositoryUseLibraryVariable;
+var
+  mList: TAtlasBookmarkList;
+  mFolder: string;
+begin
+  mFolder := PackageFolder('.git');
+  // „…Lib“ neben dem Repository: gleicher Anfang des Namens, anderer Ordner.
+  TAtlasMarkPaths.Use(PathVariable('MYLIB', ExcludeTrailingPathDelimiter(FFolder) + 'Lib'));
+  mList := TAtlasBookmarkList.Create(mFolder + 'Demo.dproj');
+  mList.Add(TPath.Combine(ExcludeTrailingPathDelimiter(FFolder) + 'Lib', 'Grid.pas'), Join(Code), 18, 'Lib', 0);
+  Assert.AreEqual('$(MYLIB)/Grid.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList, mFolder)));
+end;
+
+procedure TAtlasBookmarkStorageTests.IdeRootsApplyInsideRepository;
+var
+  mList: TAtlasBookmarkList;
+  mFolder: string;
+begin
+  mFolder := PackageFolder('.git');
+  TAtlasMarkPaths.Use(PathVariable('BDSCOMMONDIR', FFolder) +
+    PathVariable('MYLIB', TPath.Combine(FFolder, 'Source')));
+  mList := TAtlasBookmarkList.Create(mFolder + 'Demo.dproj');
+  mList.Add(UnitFile, Join(Code), 18, 'Rundung', 0);
+  Assert.AreEqual('$(BDSCOMMONDIR)/Source/Kunde.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList, mFolder)));
+end;
+
+procedure TAtlasBookmarkStorageTests.StoredLibraryVariableBecomesRelative;
+var
+  mList: TAtlasBookmarkList;
+  mFolder: string;
+begin
+  mFolder := PackageFolder('.git');
+  TAtlasMarkPaths.Use(PathVariable('MYLIB', FFolder));
+  Assert.IsTrue(TAtlasBookmarks.Parse('{"format": 2, "bookmarks": [{"id": "a1", "name": "Rundung", ' +
+    '"file": "$(MYLIB)/Source/Kunde.pas", "line": 3}]}', mFolder, mList));
+  Assert.IsFalse(mList.Bookmarks[0].Lost);
+  Assert.AreEqual('../../Source/Kunde.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList, mFolder)));
 end;
 
 procedure TAtlasBookmarkStorageTests.ReadsStoredAbsolutePaths;

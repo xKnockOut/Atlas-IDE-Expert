@@ -46,6 +46,9 @@ type
     /// <summary>Kennung des Laufs beim Anbieter, wenn seine Seite sie statt Number braucht (#1435, GitHub Actions
     /// und GitLab CI); 0 = keine.</summary>
     RunId: Int64;
+    /// <summary>Name des Workflows, zu dem der Lauf gehört, wenn der Job keinen festlegt (GitHub Actions); sonst ''.
+    /// </summary>
+    Workflow: string;
     Outcome: TAtlasCiOutcome;
     /// <summary>Start des Builds (UTC); 0 = unbekannt.</summary>
     StartedUtc: TDateTime;

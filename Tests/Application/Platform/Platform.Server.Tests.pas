@@ -1,7 +1,8 @@
 ﻿unit Platform.Server.Tests;
 
-// Tests für die Plattformdienste des Servers (#1109): kanonische Pfade und
-// eigene Prozessnummer. Ersetzendes Umbenennen prüft Atlas.Common.Documents.AtomicFile.Tests.
+// Tests für die Plattformdienste des Servers (#1109): kanonische Pfade,
+// eigene Prozessnummer und die Dienste, die der Start vor jedem Modus einsetzt.
+// Ersetzendes Umbenennen prüft Atlas.Common.Documents.AtomicFile.Tests.
 
 interface
 
@@ -22,13 +23,25 @@ type
     procedure CanonicalizePathKeepsExistingFile;
     [Test]
     procedure CurrentProcessIdIsRunning;
+    /// <summary>InstallGuards setzt TAtomicFile.Keeper: Rechte, Schreibschutz und Hardlinks bleiben. Was er je
+    /// Plattform tut, prüfen die Tests von AtomicReplace.</summary>
+    [Test]
+    procedure GuardsKeepFileRights;
   end;
 
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Atlas.Windows.Diagnostics.StackGuard,
+  Atlas.Windows.Documents.AtomicReplace,
+  Atlas.Windows.Documents.SharedRead,
+{$ELSE}
+  Atlas.Linux.Documents.AtomicReplace,
+{$ENDIF}
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Documents.AtomicFile,
   Platform.Server,
   Atlas.Tests.TempFolder;
 
@@ -43,6 +56,7 @@ end;
 procedure TServerPlatformTests.TearDown;
 begin
   TTestTempFolder.Remove(FFolder);
+  FFolder := '';
 end;
 
 procedure TServerPlatformTests.CanonicalizePathKeepsExistingFile;
@@ -61,6 +75,30 @@ procedure TServerPlatformTests.CurrentProcessIdIsRunning;
 begin
   Assert.IsTrue(TServerPlatform.CurrentProcessId > 0);
   Assert.IsTrue(TProcessInstances.Running(TServerPlatform.CurrentProcessId));
+end;
+
+/// <summary>Nimmt heraus, was InstallGuards eingesetzt hat, damit andere Tests ohne Plattform laufen.</summary>
+procedure RemoveGuards;
+begin
+{$IFDEF MSWINDOWS}
+  TWindowsAtomicReplace.Uninstall;
+  TWindowsSharedRead.Uninstall;
+  TWindowsStackGuard.Uninstall;
+{$ELSE}
+  TLinuxAtomicReplace.Uninstall;
+{$ENDIF}
+end;
+
+procedure TServerPlatformTests.GuardsKeepFileRights;
+begin
+  RemoveGuards;
+  Assert.IsFalse(Assigned(TAtomicFile.Keeper));
+  TServerPlatform.InstallGuards;
+  try
+    Assert.IsTrue(Assigned(TAtomicFile.Keeper));
+  finally
+    RemoveGuards;
+  end;
 end;
 
 initialization

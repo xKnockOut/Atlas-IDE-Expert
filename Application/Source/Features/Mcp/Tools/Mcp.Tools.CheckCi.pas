@@ -35,32 +35,34 @@ const
     '--check-ci): prüft jedes von den Änderungen betroffene Plugin-Package (Packages/Atlas.IDE.*) mit seiner ' +
     'atlas.json und Baseline wie Tools/Linux/Check-PluginPackages.sh und nennt nur Treffer außerhalb der ' +
     'Baseline in geänderten Dateien, nach Regel gruppiert mit Datei:Zeile und Lösungshinweis. Dazu die ' +
-    'Prüfskripte (Tools/Check-*.ps1), die für die Art der Änderungen (uses, neue Unit, Einstellung, Test …) noch ' +
+    'Prüfskripte (Tools/Check-*), die für die Art der Änderungen (uses, neue Unit, Einstellung, Test …) noch ' +
     'auszuführen sind, laut Tools/CI/check-ci.json; ausführen muss sie der Aufrufer. Dazu geänderte erzeugte ' +
-    'Dateien samt Skript (Tools/CI/generated-files.json, #3855), an denen die CI ebenfalls scheitert. Startet je ' +
-    'Package einen Prüflauf (rund 1 bis 2 Minuten).';
+    'Dateien samt Skript (Tools/CI/generated-files.json, #3855), an denen die CI auf Prepare/** scheitert. Startet ' +
+    'je Package einen Prüflauf (rund 1 bis 2 Minuten).';
     En: 'What the CI jobs "pruefen (k/3)" would report, locally in one call (#3854; like AtlasServer ' +
     '--check-ci): checks every plugin package (Packages/Atlas.IDE.*) affected by the changes with its atlas.json ' +
     'and baseline like Tools/Linux/Check-PluginPackages.sh and reports only findings outside the baseline in ' +
     'changed files, grouped by rule with file:line and a hint for the fix. Also the check scripts ' +
-    '(Tools/Check-*.ps1) still to run for the kind of changes (uses, new unit, setting, test ...), from ' +
+    '(Tools/Check-*) still to run for the kind of changes (uses, new unit, setting, test ...), from ' +
     'Tools/CI/check-ci.json; the caller runs them. Plus changed generated files with their script ' +
-    '(Tools/CI/generated-files.json, #3855), which fail the CI as well. Starts one check run per package (about ' +
-    '1 to 2 minutes).'),
-    (De: 'nur diese Plugin-Packages, z. B. Atlas.IDE.Designer; leer = alle geänderten';
-    En: 'only these plugin packages, e.g. Atlas.IDE.Designer; empty = all changed ones'),
-    (De: 'Vergleichsstand (Branch, Tag, Commit); leer = Abzweig von origin/main-merging';
-    En: 'Base to compare with (branch, tag, commit); empty = branch point from origin/main-merging'),
+    '(Tools/CI/generated-files.json, #3855), which fail the CI on Prepare/**. Starts one check run per package ' +
+    '(about 1 to 2 minutes).'),
+    (De: 'nur diese Plugin-Packages (ganzer Name, z. B. Atlas.IDE.Designer); leer = alle geänderten';
+    En: 'only these plugin packages (full name, e.g. Atlas.IDE.Designer); empty = all changed ones'),
+    (De: 'Branch, Tag oder Commit, dessen Abzweig der Vergleichsstand ist; leer = nächster Abzweig von Prepare/v* ' +
+    '(höchste Version), main-merging oder main';
+    En: 'Branch, tag or commit whose branch point is the base; empty = nearest branch point from Prepare/v* ' +
+    '(highest version), main-merging or main'),
     (De: 'text (Vorgabe) oder json mit denselben Feldern'; En: 'text (default) or json with the same fields'),
     (De: 'Erzeugte Dateien (#3855): jede Datei, die die CI selbst schreibt (Regelkatalog, Einstellungs- und ' +
     'Konfigurationsdoku, Schema-Units; Liste Tools/CI/generated-files.json, dieselbe wie ' +
     'Tools/Check-GeneratedUntouched.ps1), mit dem erzeugenden Skript und ob der aktuelle Branch sie gegenüber dem ' +
-    'Integrationsbranch geändert hat (samt Arbeitsverzeichnis). Pull Requests ändern diese Dateien nicht: ' +
+    'Integrationsbranch geändert hat (samt Arbeitsverzeichnis). Pull Requests nach Prepare/** ändern sie nicht: ' +
     'geänderte mit git checkout <Stand> -- <Datei> zurücksetzen und mit dem Skript neu erzeugen.';
     En: 'Generated files (#3855): every file the CI writes itself (rule catalog, settings and configuration ' +
     'docs, schema units; list Tools/CI/generated-files.json, the same as Tools/Check-GeneratedUntouched.ps1), ' +
     'with the generating script and whether the current branch changed it against the integration branch ' +
-    '(including the working tree). Pull requests do not change these files: reset changed ones with git ' +
+    '(including the working tree). Pull requests to Prepare/** do not change them: reset changed ones with git ' +
     'checkout <base> -- <file> and regenerate them with the script.'));
 
 /// <summary>Anfrage aus den Argumenten (since, packages, format).</summary>

@@ -50,6 +50,8 @@ type
     FTransport: IAtlasCiTransport;
     /// <summary>Was außerhalb des Boards ankam: „Aktion Kennung“, je mit Semikolon.</summary>
     FLog: string;
+    /// <summary>Beim Tracker angekommenes Verschieben: Kennung, Kommentar und Gruppe.</summary>
+    FMoved: string;
     /// <summary>Sperre der ersten Karte, als das Laden begann.</summary>
     FLockAtLoad: string;
     /// <summary>Zugänge der Steuerung: Board aus SampleBoard, Rechte ARights, „Beginnen“ mit cStart und „Prüfen …“ mit
@@ -96,6 +98,14 @@ type
     /// <summary>Ohne Fenster, vor dem ersten Laden und nach Stop bewirken neue Rechte nichts.</summary>
     [Test]
     procedure RightsWithoutBoardAreIgnored;
+    /// <summary>#2436: Was in der Rückfrage gewählt ist, kommt mit dem Kommentar beim Tracker an, auch
+    /// nachdem die Karte im gezeigten Stand wiedergefunden wurde.</summary>
+    [Test]
+    procedure MoveCarriesAudience;
+    /// <summary>Ohne „Kommentieren“ kennt die Rückfrage den Grund und bietet keine Sichtbarkeit an; die Karte lässt
+    /// sich trotzdem ziehen.</summary>
+    [Test]
+    procedure MoveTellsTheMissingCommentRight;
   end;
 
 implementation
@@ -107,7 +117,10 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
@@ -118,7 +131,12 @@ uses
 type
   /// <summary>YouTrack mit dem festen Board SampleBoard.</summary>
   TBoardTestTracker = class(TAtlasYouTrackTracker, IAtlasTrackerBoards)
+  strict private
+    /// <summary>Meldet jeden Auftrag zum Verschieben, im Hintergrund.</summary>
+    FOnMove: TProc<TAtlasBoardMove>;
   public
+    /// <summary>Anbieter, der jedes Verschieben AOnMove meldet und annimmt.</summary>
+    constructor Create(const AOnMove: TProc<TAtlasBoardMove>);
     /// <inheritdoc/>
     function LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
       out AError: TAtlasCiFetchError): Boolean;
@@ -126,16 +144,22 @@ type
     function MoveCard(const AMove: TAtlasBoardMove; const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
   end;
 
-  /// <summary>Fenster „Atlas-Board“ mit festem Inhalt; die Rückfrage vor dem Verschieben lehnt ab.</summary>
+  /// <summary>Fenster „Atlas-Board“ mit festem Inhalt; die Rückfrage vor dem Verschieben lehnt ab, bis Agree ihr einen
+  /// Kommentar gibt.</summary>
   TBoardTestWindow = class(TInterfacedObject, IAtlasBoardWindow)
   strict private
     /// <summary>Inhalt; gehört dem Test.</summary>
     FFrame: TAtlasBoardFrame;
     /// <summary>Meldet die Rückfrage: Kennung und Spalte.</summary>
     FAsked: TProc<string>;
+    /// <summary>Kommentar der Rückfrage; '' = sie lehnt ab.</summary>
+    FComment: string;
   public
     /// <summary>Fenster mit dem Inhalt AFrame; AAsked erfährt jede Rückfrage.</summary>
     constructor Create(AFrame: TAtlasBoardFrame; const AAsked: TProc<string>);
+    /// <summary>Ab jetzt stimmt die Rückfrage mit dem Kommentar AComment zu und wählt „Für alle“ ab: die zweite Zeile
+    /// der Auswahl.</summary>
+    procedure Agree(const AComment: string);
     /// <inheritdoc/>
     procedure SetOnView(const AEvent: TAtlasBoardViewCreated);
     /// <inheritdoc/>
@@ -153,10 +177,16 @@ type
     /// <inheritdoc/>
     procedure Release;
     /// <inheritdoc/>
-    function AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
+    function AskMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string; out ADontAsk: Boolean): Boolean;
   end;
 
 { TBoardTestTracker }
+
+constructor TBoardTestTracker.Create(const AOnMove: TProc<TAtlasBoardMove>);
+begin
+  inherited Create;
+  FOnMove := AOnMove;
+end;
 
 function TBoardTestTracker.LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
   out AError: TAtlasCiFetchError): Boolean;
@@ -169,7 +199,8 @@ end;
 function TBoardTestTracker.MoveCard(const AMove: TAtlasBoardMove;
   const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
 begin
-  Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Server, 500, 'im Test nicht erwartet');
+  FOnMove(AMove);
+  Result := TAtlasTrackerWriteResult.Ok;
 end;
 
 { TBoardTestWindow }
@@ -224,12 +255,29 @@ begin
   // Der Inhalt gehört dem Test.
 end;
 
-function TBoardTestWindow.AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
+procedure TBoardTestWindow.Agree(const AComment: string);
 begin
-  AComment := '';
+  FComment := AComment;
+end;
+
+function TBoardTestWindow.AskMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string;
+  out ADontAsk: Boolean): Boolean;
+var
+  mText: string;
+begin
+  AComment := FComment;
   ADontAsk := False;
-  FAsked(AKey + ' nach ' + AColumn);
-  Result := False;
+  mText := AAsk.Key + ' nach ' + AAsk.Column;
+  if AAsk.CommentLock <> '' then
+  begin
+    mText := mText + ' ohne Kommentar: ' + AAsk.CommentLock;
+  end;
+  FAsked(mText);
+  Result := FComment <> '';
+  if Result and (AAsk.Audience <> nil) then
+  begin
+    AAsk.Audience.Select(1);
+  end;
 end;
 
 { TAtlasIdeBoardLockTests }
@@ -256,6 +304,7 @@ begin
   TAtlasStrings.Language := TAtlasLanguage.German;
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasIdeBoard-' + TGUID.NewGuid.ToString);
   FLog := '';
+  FMoved := '';
   FLockAtLoad := '';
   TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
   FTransport := TFakePostTransport.Create;
@@ -283,6 +332,7 @@ begin
   UseWindow(nil);
   FWindow := nil;
   FLog := '';
+  FMoved := '';
   FLockAtLoad := '';
   TAtlasTrackerFiles.Uninstall;
   TTestTempFolder.Remove(FFolder);
@@ -293,7 +343,11 @@ function TAtlasIdeBoardLockTests.Hooks(const ARights: IAtlasTrackerRights): TAtl
 var
   mTracker: IAtlasTrackerProvider;
 begin
-  mTracker := TBoardTestTracker.Create;
+  mTracker := TBoardTestTracker.Create(
+    procedure(AMove: TAtlasBoardMove)
+    begin
+      FMoved := AMove.Card.Key + ': ' + AMove.Comment + ' für ' + AMove.Audience.Group.Name;
+    end);
   Result := Default(TAtlasBoardHooks);
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider
@@ -320,6 +374,13 @@ begin
     procedure(AIssue: TAtlasTrackerIssue)
     begin
       FLog := FLog + 'Prüfen ' + AIssue.Key + ';';
+    end;
+  Result.Audience :=
+    function(ATarget: TAtlasTrackerTarget; AKey: string): IAtlasAudienceChoice
+    begin
+      FLog := FLog + 'Auswahl ' + AKey + ';';
+      Result := TAtlasAudienceChoice.Create(FixedDefault(''), nil);
+      Result.Offer(TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-1', 'Nur Entwicklung')));
     end;
   Result.Rights := ARights;
   Result.StartLock :=
@@ -425,7 +486,7 @@ begin
   LoadOnline;
   ChangeRights(True);
   RunAll;
-  Assert.AreEqual('Beginnen ATL-1;Prüfen ATL-1;Zuweisen ATL-1;Frage ATL-1 nach In Arbeit;', FLog);
+  Assert.AreEqual('Beginnen ATL-1;Prüfen ATL-1;Zuweisen ATL-1;Auswahl ATL-1;Frage ATL-1 nach In Arbeit;', FLog);
 end;
 
 procedure TAtlasIdeBoardLockTests.WithoutServiceEverythingRuns;
@@ -434,7 +495,7 @@ begin
   StartBoard(nil);
   LoadOnline;
   RunAll;
-  Assert.AreEqual('Beginnen ATL-1;Prüfen ATL-1;Zuweisen ATL-1;Frage ATL-1 nach In Arbeit;', FLog);
+  Assert.AreEqual('Beginnen ATL-1;Prüfen ATL-1;Zuweisen ATL-1;Auswahl ATL-1;Frage ATL-1 nach In Arbeit;', FLog);
 end;
 
 procedure TAtlasIdeBoardLockTests.RightsWithoutBoardAreIgnored;
@@ -448,6 +509,35 @@ begin
   FBoard.Stop;
   ChangeRights(True);
   Assert.AreEqual(cChange, FFrame.Parts.View.LockOf(0).Change, 'angehalten');
+end;
+
+procedure TAtlasIdeBoardLockTests.MoveCarriesAudience;
+var
+  mDeadline: TAtlasDeadline;
+begin
+  LoadOnline;
+  ChangeRights(True);
+  (FWindow as TBoardTestWindow).Agree('Bitte prüfen');
+  FFrame.Events.Move(0, 1);
+  mDeadline := TAtlasDeadline.After(5000);
+  while (FMoved = '') and not mDeadline.Reached do
+  begin
+    CheckSynchronize(10);
+  end;
+  Assert.AreEqual('ATL-1: Bitte prüfen für Nur Entwicklung', FMoved);
+end;
+
+procedure TAtlasIdeBoardLockTests.MoveTellsTheMissingCommentRight;
+var
+  mRights: TAskedRights;
+begin
+  mRights := TAskedRights.Create([TAtlasTrackerRight.Comment]);
+  FBoard.Stop;
+  StartBoard(mRights);
+  LoadOnline;
+  FLog := '';
+  FFrame.Events.Move(0, 1);
+  Assert.AreEqual('Frage ATL-1 nach In Arbeit ohne Kommentar: Comment ATL-1;', FLog);
 end;
 
 initialization

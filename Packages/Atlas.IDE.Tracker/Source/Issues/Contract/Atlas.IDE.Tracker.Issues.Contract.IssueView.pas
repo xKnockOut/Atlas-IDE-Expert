@@ -15,9 +15,11 @@ uses
   Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.FieldsView,
@@ -128,6 +130,8 @@ type
     Now: TDateTime;
     CommentsExpanded: Boolean;
     CommentsOff: Boolean;
+    /// <summary>„Stand vom …“ aus ShowDetails; '' = aktuell.</summary>
+    Stale: string;
     /// <summary>Anker einer Meldung (#1271): Zeit des ersten neuen Kommentars (UTC); 0 = oben.</summary>
     Anchor: TDateTime;
     /// <summary>Anker, dessen Kommentar gefunden und hervorgehoben ist; gilt bis zum nächsten Laden. 0 = keiner.
@@ -139,6 +143,8 @@ type
     Summary: TAtlasIssueSummaryShown;
     /// <summary>Was mangels Recht gesperrt ist (SetLocks).</summary>
     Locks: TAtlasIssueLocks;
+    /// <summary>Stern des gezeigten Issues (SetStar).</summary>
+    Star: TAtlasTrackerStarState;
     /// <summary>Anker des Kommentars, der hervorgehoben sein soll: der gesuchte, sonst der schon gefundene.</summary>
     function MarkedAnchor: TDateTime;
   end;
@@ -158,6 +164,8 @@ type
     CopyKey: TProc;
     /// <summary>„Anhängen …“ für das gezeigte Issue (#1276).</summary>
     Attach: TProc;
+    /// <summary>„★ Beobachten“ bzw. „★ Beobachtet“ (#2435): Stern des gezeigten Issues umschalten.</summary>
+    Star: TProc;
     Refresh: TProc;
     Cancel: TProc;
     Fix: TProc<TAtlasIssueFix>;
@@ -170,6 +178,9 @@ type
     /// <summary>Fenster geschlossen bzw. Frame freigegeben: laufendes Laden abbrechen, offene Eingabe schließen.
     /// </summary>
     Hidden: TProc;
+    /// <summary>Das Fenster selbst ist geschlossen (das X versteckt es nur), nicht bei einem Wechsel des
+    /// Dock-Reiters.</summary>
+    Closed: TProc;
     /// <summary>Fenster wieder zu sehen: nachholen, was Hidden abgebrochen hat.</summary>
     Shown: TProc;
     /// <summary>Kästchen Nummer N (ab 0, TAtlasChecklist) der Beschreibung angeklickt (#1273); nach dem
@@ -266,10 +277,8 @@ type
       ACommentsOff: Boolean);
     /// <summary>Am Kommentar zu AAnchor (UTC) öffnen; 0 = oben.</summary>
     procedure SetAnchor(AAnchor: TDateTime);
-    /// <summary>Meldung mit Knopf zum Beheben (None: ohne Knopf).</summary>
+    /// <summary>Meldung bzw. Hinweis über dem Inhalt mit Knopf zum Beheben (None: ohne Knopf).</summary>
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
-    /// <summary>Hinweis AText ohne Knopf zeigen (wie ShowError ohne Beheben).</summary>
-    procedure ShowNotice(const AText: string);
     /// <summary>Geladenes Bild zu AUrl zeigen; False, wenn es nicht lesbar ist (bleibt ein Link).</summary>
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     /// <summary>Knöpfe ◀/▶ des Verlaufs freigeben bzw. sperren.</summary>
@@ -278,11 +287,14 @@ type
     procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
     /// <summary>Kommentar gesendet: Feld leeren, sonst AError zeigen.</summary>
     procedure CommentDone(const AError: string);
-    /// <summary>Kommentarfeld an AAssist binden (nil = schlichtes Feld); ein gebundenes Feld beginnt leer.</summary>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
+    /// <summary>Kommentarfeld an AAssist binden (nil = schlichtes Feld); ein gebundenes Feld beginnt leer. AAudience
+    /// ist die Auswahl, wer den Kommentar sieht (#2436); nil = der Tracker kennt keine Sichtbarkeit.</summary>
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <summary>ADraft als eigenen Absatz hinter den Text im Kommentarfeld setzen (#3336), auch solange das Issue noch
     /// lädt; gesendet wird erst mit „Senden“.</summary>
     procedure AddCommentDraft(const ADraft: string);
+    /// <summary>Im Kommentarfeld steht noch Text.</summary>
+    function HasCommentText: Boolean;
     /// <summary>Beschreibung des gezeigten Issues durch AText ersetzen; die Bildlaufposition bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
     /// <summary>Teilansichten; sie gehören dem Fenster und gelten, solange es den Inhalt gibt.</summary>
@@ -293,10 +305,11 @@ type
     /// stehen (kein Neubau, auch nicht in einem laufenden Klick). Vor ShowDetails eines anderen Issues dessen Sperren
     /// setzen; ShowEmpty löst alle.</summary>
     procedure SetLocks(const ALocks: TAtlasIssueLocks);
+    /// <summary>Stern des gezeigten Issues (#2435), auch solange es gezeigt wird; vor ShowDetails eines anderen Issues
+    /// dessen Stern setzen. Ohne Available fehlt der Knopf.</summary>
+    procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <summary>Text der Statuszeile ('' ohne).</summary>
-    function StatusText: string;
     /// <summary>Gewählter Reiter; Details, solange der gewählte abgeschaltet ist.</summary>
     function ActiveTab: TAtlasIssueTab;
     /// <summary>Reiter ATab wählen; ein abgeschalteter lässt sich nicht wählen.</summary>

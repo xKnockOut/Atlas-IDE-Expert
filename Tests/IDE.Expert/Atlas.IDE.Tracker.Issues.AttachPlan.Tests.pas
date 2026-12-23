@@ -31,6 +31,10 @@ type
     /// <summary>#2437: Ohne Kennung oder ohne Auskunft ist nichts gesperrt.</summary>
     [Test]
     procedure NothingLockedWithoutKeyOrRights;
+    /// <summary>#2436: Gibt es die Gruppe des Kommentars nicht mehr, nennt der Fehler sie; sonst den Grund wie beim
+    /// Lesen.</summary>
+    [Test]
+    procedure ErrorNamesMissingGroup;
   end;
 
 implementation
@@ -38,7 +42,9 @@ implementation
 uses
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.AttachPlan,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Rights;
@@ -135,6 +141,19 @@ begin
   mLocks := TAtlasAttachPlan.LocksOf(nil, YouTrack, 'ATL-7', True);
   Assert.AreEqual('', mLocks.Files, 'ohne Auskunft');
   Assert.AreEqual('', mLocks.Comment, 'ohne Auskunft');
+end;
+
+procedure TAtlasAttachPlanTests.ErrorNamesMissingGroup;
+var
+  mOutcome: TAtlasAttachOutcome;
+begin
+  mOutcome := Default(TAtlasAttachOutcome);
+  mOutcome.Error := TAtlasCiFetchError.NotFound;
+  Assert.AreEqual(TAtlasIssueMessages.FetchError(TAtlasCiFetchError.NotFound, 'ATL-1'),
+    TAtlasAttachPlan.ErrorText(mOutcome, 'ATL-1'));
+  mOutcome.MissingGroup := 'Vertrieb';
+  Assert.AreEqual(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerWriteGroupMissing, ['Vertrieb']),
+    TAtlasAttachPlan.ErrorText(mOutcome, 'ATL-1'));
 end;
 
 initialization

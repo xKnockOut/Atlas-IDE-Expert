@@ -199,9 +199,6 @@ type
     cMaxIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cMaxIssuesFinishCheckSeconds;
     cDefaultIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesFinishCheckSeconds;
     cDefaultIssuesAiSummaryComments = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesAiSummaryComments;
-    cIssuesNotifyAssigned = Atlas.Plugin.Settings.Values.Issues.cIssuesNotifyAssigned;
-    cIssuesNotifyAssignedOrCreated = Atlas.Plugin.Settings.Values.Issues.cIssuesNotifyAssignedOrCreated;
-    cIssuesNotifyWatched = Atlas.Plugin.Settings.Values.Issues.cIssuesNotifyWatched;
     cIssuesSprintAsk = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAsk;
     cIssuesSprintAlways = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAlways;
     cIssuesSprintNever = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintNever;
