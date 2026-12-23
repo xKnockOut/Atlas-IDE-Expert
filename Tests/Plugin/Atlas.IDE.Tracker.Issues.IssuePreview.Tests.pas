@@ -19,7 +19,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueReactions.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.IssueView.TestSupport;
 
 type
   /// <summary>Stimmen und Reaktionen am geöffneten Fenster.</summary>
@@ -39,6 +40,8 @@ type
     FRights: TAskedRights;
     /// <summary>Inhalt des Fensters.</summary>
     FView: IAtlasIssueView;
+    /// <summary>Dasselbe Fenster wie FView, für die Texte aus ShowError; gehalten von FView.</summary>
+    FFakeView: TFakeIssueView;
     /// <summary>Prüfling.</summary>
     FPreview: TAtlasIdeIssuePreview;
     /// <summary>Hält Anbieter, Teilansichten, Rechte und Prüfling.</summary>
@@ -109,7 +112,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.Reactions,
   Atlas.IDE.Tracker.Issues.Contract.ReactionsView,
-  Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views;
@@ -338,6 +340,7 @@ begin
   mParts.Checklist := TNoChecklistView.Create;
   mParts.Development := TNoDevelopmentView.Create;
   mView := TFakeIssueView.Create;
+  FFakeView := mView;
   FView := mView;
   mView.UseParts(mParts);
   mWindows := Default(TAtlasTrackerWindows);
@@ -400,6 +403,7 @@ begin
   end;
   CheckSynchronize;
   FPreview := nil;
+  FFakeView := nil;
   FView := nil;
   FReactionsView := nil;
   FReactions := nil;
@@ -488,7 +492,7 @@ begin
   WaitFor(
     function: Boolean
     begin
-      Result := FView.StatusText <> '';
+      Result := FFakeView.Notices <> nil;
     end, 'Klick zurück');
   FGate.SetEvent;
   WaitForIssue('ATL-13');

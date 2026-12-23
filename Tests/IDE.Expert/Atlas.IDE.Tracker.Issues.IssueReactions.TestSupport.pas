@@ -17,7 +17,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.ReactionsView,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.IssueReactions,
-  Atlas.IDE.Tracker.Issues.IssueBench.TestSupport;
+  Atlas.IDE.Tracker.Issues.IssueBench.TestSupport,
+  Atlas.IDE.Tracker.Issues.IssueView.TestSupport;
 
 type
   /// <summary>Tracker, der Stimmen und Reaktionen annimmt oder ablehnt und die Aufrufe mitschreibt.</summary>
@@ -68,6 +69,8 @@ type
   /// <summary>Steuerung mit allem, was sie von außen braucht.</summary>
   TAtlasIssueReactionsBench = class(TAtlasIssueBench)
   private
+    /// <summary>Dasselbe Fenster wie Window, für die Texte aus ShowError; gehalten von Window.</summary>
+    FFakeWindow: TFakeIssueView;
     /// <summary>Quelle der Einstellungen vor dem Test.</summary>
     FSettings: TAtlasSettingsSource;
     /// <summary>Sprache vor dem Test.</summary>
@@ -146,7 +149,6 @@ implementation
 uses
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings;
 
@@ -368,6 +370,7 @@ begin
   mParts.Reactions := View;
   mWindow := TFakeIssueView.Create;
   mWindow.UseParts(mParts);
+  FFakeWindow := mWindow;
   Window := mWindow;
   Reactions.Wire(Window);
 end;
@@ -470,9 +473,9 @@ end;
 function TAtlasIssueReactionsBench.Notice: string;
 begin
   Result := '';
-  if (Window <> nil) and (Window.Notices <> nil) then
+  if (Window <> nil) and (FFakeWindow.Notices <> nil) then
   begin
-    Result := Window.Notices[High(Window.Notices)];
+    Result := FFakeWindow.Notices[High(FFakeWindow.Notices)];
   end;
 end;
 

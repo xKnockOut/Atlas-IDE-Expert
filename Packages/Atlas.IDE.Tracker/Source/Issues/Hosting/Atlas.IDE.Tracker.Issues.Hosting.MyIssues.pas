@@ -233,10 +233,8 @@ type
     procedure MenuPopup(Sender: TObject);
     /// <summary>Vorschau des Issues zeigen.</summary>
     procedure PreviewClick(Sender: TObject);
-    /// <summary>Issue im Browser öffnen.</summary>
+    /// <summary>Issue oder, über den Eintrag dafür, dessen Pull Request im Browser öffnen.</summary>
     procedure BrowseClick(Sender: TObject);
-    /// <summary>Pull Request im Browser öffnen.</summary>
-    procedure BrowsePullClick(Sender: TObject);
     /// <summary>Issue der Zeile beginnen: mit eigenem Branch oder, über StartRememberItem, nur gemerkt.</summary>
     procedure StartClick(Sender: TObject);
     /// <summary>Issue prüfen.</summary>
@@ -1159,7 +1157,7 @@ begin
   FPreviewItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesPreview), PreviewClick);
   FBrowseItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesBrowse), BrowseClick);
   FBrowsePullItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesBrowsePullRequest),
-    BrowsePullClick);
+    BrowseClick);
   FStartBranchItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartBranch),
     StartClick);
   FStartRememberItem := AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesStartRemember),
@@ -1268,20 +1266,21 @@ begin
 end;
 
 procedure TAtlasTrackerIssuesMenu.BrowseClick(Sender: TObject);
+var
+  mPullRequest: Boolean;
 begin
+  mPullRequest := Sender = FBrowsePullItem;
   SendMenuItem(
     procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
     begin
-      ASource.Browse(AIssue);
-    end);
-end;
-
-procedure TAtlasTrackerIssuesMenu.BrowsePullClick(Sender: TObject);
-begin
-  SendMenuItem(
-    procedure(const ASource: IAtlasIssuesSource; const AIssue: TAtlasTrackerIssue)
-    begin
-      ASource.BrowsePullRequest(AIssue);
+      if mPullRequest then
+      begin
+        ASource.BrowsePullRequest(AIssue);
+      end
+      else
+      begin
+        ASource.Browse(AIssue);
+      end;
     end);
 end;
 

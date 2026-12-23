@@ -1768,9 +1768,12 @@ begin
     mFrame.Menus.StartRememberItem.Click;
     mFrame.Menus.PreviewItem.Click;
     mFrame.Menus.BrowseItem.Click;
+    // Darunter der Eintrag für den Pull Request.
+    mFrame.Menus.Menu.Items[2].Click;
     mFrame.Menus.ReviewItem.Click;
     CheckSynchronize;
-    Assert.AreEqual('start #753 remember|preview #753|browse #753|review #753', string.Join('|', mFake.Calls));
+    Assert.AreEqual('start #753 remember|preview #753|browse #753|pr 760|review #753',
+      string.Join('|', mFake.Calls));
     // Neben den Zeilen geöffnet: kein Issue.
     mFake.Calls := nil;
     mFrame.Menus.MenuRow := -1;
