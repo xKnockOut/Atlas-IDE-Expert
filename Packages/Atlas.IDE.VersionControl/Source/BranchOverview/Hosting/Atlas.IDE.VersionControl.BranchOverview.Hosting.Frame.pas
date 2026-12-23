@@ -618,6 +618,18 @@ begin
   UpdateStatus(AFrame);
 end;
 
+/// <summary>Zeigt die Liste schon genau die Branches AWanted?</summary>
+function ShowsRows(AFrame: TBranchFrame; const AWanted: TArray<Integer>): Boolean;
+var
+  mRow: Integer;
+begin
+  Result := Length(AWanted) = Length(AFrame.FState.Rows);
+  for mRow := 0 to High(AWanted) do
+  begin
+    Result := Result and (AWanted[mRow] = AFrame.FState.Rows[mRow]);
+  end;
+end;
+
 /// <summary>Namen der gewählten Branches.</summary>
 function SelectedNames(AFrame: TBranchFrame): TArray<string>;
 var
@@ -858,9 +870,10 @@ begin
   end;
   FState.Data.Branches[AIndex] := ABranch;
   FState.Pending := APending;
-  if FilterOf(Self) = TAtlasBranchFilter.Merged then
+  if (FilterOf(Self) = TAtlasBranchFilter.Merged) and
+    not ShowsRows(Self, FPlan.Shown(FState.Data, TAtlasBranchFilter.Merged, FParts.Search.FilterText)) then
   begin
-    // Der gemessene Branch kann jetzt dazugehören.
+    // Der gemessene Branch gehört jetzt dazu. Sonst bleibt die Liste stehen, samt Lage und Fokus.
     FillList(Self, SelectedNames(Self));
     Exit;
   end;
