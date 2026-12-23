@@ -30,7 +30,8 @@ type
     class function Encode(const AText: string): string; static;
     /// <summary>Erste nicht leere Zeile ohne Leerraum, gekürzt auf cMaxMessage Zeichen.</summary>
     class function FirstLine(const AText: string): string; static;
-    /// <summary>Fehler zu einem HTTP-Status außer 200: 401/403 Unauthorized, 404 NotFound, sonst Server.</summary>
+    /// <summary>Fehler zu einem HTTP-Status außer 200: 401/403 Unauthorized, 404 NotFound, 429 RateLimited, sonst
+    /// Server.</summary>
     class function ErrorOfStatus(AStatus: Integer): TAtlasCiFetchError; static;
     /// <summary>Fehlschlag ATest (ohne Leerraum) mit der ersten Zeile von AMessage anhängen; nichts ohne Namen oder
     /// ab TAtlasCiBuild.cMaxFailures.</summary>
@@ -39,7 +40,7 @@ type
     /// </summary>
     class function DurationMs(AStartUtc, AEndUtc: TDateTime): Int64; static;
     /// <summary>GET auf AUrl; True nur bei Status 200 (AText ist dann der Inhalt). Sonst AText leer und AError die
-    /// Fehlerart des Status bzw. des Transports.</summary>
+    /// Fehlerart des Status bzw. des Transports; 403 mit „rate limit“ im Text ist RateLimited.</summary>
     class function GetJson(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
       out AText: string; out AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>Was von ATimeoutMs nach der Laufzeit von AWatch bleibt, nie unter 0.</summary>
@@ -49,7 +50,7 @@ type
     class function OutcomeOf(const AKey: string; const AKeys: array of string;
       const AOutcomes: array of TAtlasCiOutcome): TAtlasCiOutcome; static;
     /// <summary>Erstes Element der Liste AItems als Objekt (gehört weiter AItems). False mit Invalid ohne Liste oder
-    /// wenn es kein Objekt ist, mit NotFound bei leerer Liste.</summary>
+    /// wenn es kein Objekt ist, mit NoBuild bei leerer Liste.</summary>
     class function FirstItem(AItems: TJSONArray; out AItem: TJSONObject; out AError: TAtlasCiFetchError): Boolean;
       static;
     /// <summary>Anfang jeder Abfrage: ABuild leer; False mit NotConfigured ohne vollständigen Job oder Transport.
@@ -65,7 +66,12 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.DateUtils;
+
+const
+  // Steht bei GitHub in der Meldung zu 403, wenn das Limit erschöpft ist (ohne Token 60 Anfragen je Stunde).
+  cRateLimitText = 'rate limit';
 
 /// <summary>Zeichen, die in einer Adresse unverändert bleiben (RFC 3986, „unreserved“).</summary>
 function IsUnreserved(AValue: Byte): Boolean;
@@ -123,6 +129,8 @@ begin
       Result := TAtlasCiFetchError.Unauthorized;
     TAtlasHttpStatus.cNotFound:
       Result := TAtlasCiFetchError.NotFound;
+    TAtlasHttpStatus.cTooManyRequests:
+      Result := TAtlasCiFetchError.RateLimited;
   else
     Result := TAtlasCiFetchError.Server;
   end;
@@ -163,8 +171,12 @@ begin
   end;
   if mStatus <> TAtlasHttpStatus.cOk then
   begin
-    AText := '';
     AError := ErrorOfStatus(mStatus);
+    if (mStatus = TAtlasHttpStatus.cForbidden) and ContainsText(AText, cRateLimitText) then
+    begin
+      AError := TAtlasCiFetchError.RateLimited;
+    end;
+    AText := '';
     Exit;
   end;
   AError := TAtlasCiFetchError.None;
@@ -205,7 +217,7 @@ begin
   AError := TAtlasCiFetchError.Invalid;
   if (AItems <> nil) and (AItems.Count = 0) then
   begin
-    AError := TAtlasCiFetchError.NotFound;
+    AError := TAtlasCiFetchError.NoBuild;
   end
   else if (AItems <> nil) and (AItems.Items[0] is TJSONObject) then
   begin

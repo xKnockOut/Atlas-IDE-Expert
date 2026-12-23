@@ -23,6 +23,8 @@ type
     /// <inheritdoc/>
     function ModuleFiles(const AProject: string): TArray<string>;
     /// <inheritdoc/>
+    function UnsavedFiles: TArray<string>;
+    /// <inheritdoc/>
     function ProjectInfo(const AProject: string; out AInfo: TAtlasTestProjectInfo): Boolean;
     /// <inheritdoc/>
     function ReadOption(const AProject, AConfiguration, AOption: string; out AValue: string): Boolean;
@@ -247,6 +249,17 @@ begin
   for mIndex := 0 to mProject.GetModuleCount - 1 do
   begin
     Result := Result + [mProject.GetModule(mIndex).FileName];
+  end;
+end;
+
+function TAtlasTestsIdeAccess.UnsavedFiles: TArray<string>;
+var
+  mBuffer: IOTAEditBuffer;
+begin
+  Result := nil;
+  for mBuffer in TAtlasIdeFiles.ModifiedBuffers do
+  begin
+    Result := Result + [mBuffer.FileName];
   end;
 end;
 

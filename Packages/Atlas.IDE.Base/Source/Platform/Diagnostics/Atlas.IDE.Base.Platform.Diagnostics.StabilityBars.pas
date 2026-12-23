@@ -192,24 +192,24 @@ end;
 
 procedure TAtlasStabilityBars.PaintVersions(AHeight: Integer);
 var
-  mEnd, mIndex, mLeft: Integer;
+  mDay, mEnd, mIndex, mLeft: Integer;
+  mDays: TArray<Integer>;
 begin
   Canvas.Pen.Color := TColor(FColors.Muted);
   mEnd := Width;
+  mDays := TAtlasStabilityBarMath.VersionDays(FDays);
   // Von rechts: Jede Beschriftung endet an der nächsten Grenze.
-  for mIndex := High(FDays) downto 0 do
+  for mIndex := High(mDays) downto 0 do
   begin
-    if FDays[mIndex].VersionStart or (mIndex = 0) then
+    mDay := mDays[mIndex];
+    mLeft := TAtlasStabilityBarMath.Column(mDay, Length(FDays), Width).X;
+    if (mDay > 0) and FDays[mDay].VersionStart then
     begin
-      mLeft := TAtlasStabilityBarMath.Column(mIndex, Length(FDays), Width).X;
-      if mIndex > 0 then
-      begin
-        Canvas.MoveTo(mLeft, 0);
-        Canvas.LineTo(mLeft, Height - AHeight);
-      end;
-      PaintLabel(Rect(mLeft + Scaled(cLabelGap), 0, mEnd, AHeight), FDays[mIndex].Version, False);
-      mEnd := mLeft;
+      Canvas.MoveTo(mLeft, 0);
+      Canvas.LineTo(mLeft, Height - AHeight);
     end;
+    PaintLabel(Rect(mLeft + Scaled(cLabelGap), 0, mEnd, AHeight), FDays[mDay].Version, False);
+    mEnd := mLeft;
   end;
 end;
 

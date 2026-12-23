@@ -37,6 +37,10 @@ type
     procedure GitHubChangesOverTransport;
     [Test]
     procedure ChangesErrors;
+    /// <summary>Selbst geänderte Felder (#2434) sind keine Meldung wert (#1271): Zustand und Zuständig tragen den
+    /// eigenen Anmeldenamen und fallen weg, andere Felder meldet Atlas nie; fremde Änderungen bleiben.</summary>
+    [Test]
+    procedure OwnFieldChangesAreNoNotice;
   end;
 
 implementation
@@ -54,6 +58,7 @@ uses
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.Core.Tracker.TestSupport;
@@ -366,6 +371,47 @@ begin
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, mError, 'Anmeldeseite statt JSON');
   Assert.AreEqual(Integer(200), mPoll.FailedStatus, 'Antwort kam, aber kein JSON');
   Assert.AreEqual<TDateTime>(Since, mPoll.Since, 'Stand unverändert');
+end;
+
+procedure TAtlasTrackerChangesTests.OwnFieldChangesAreNoNotice;
+const
+  cYouTrack = '{"timestamp":1767225600000,"author":{"login":"marco"},"category":{"id":"CustomFieldCategory"},' +
+    '"field":{"name":"%s"},"added":[{"name":"X","login":"ben"}],"removed":[]}';
+  cGitHub = '{"event":"%s","created_at":"2026-01-01T00:00:00Z","actor":{"login":"marco"},' +
+    '"assignee":{"login":"ben"},"label":{"name":"X"},"milestone":{"title":"X"}}';
+  // Dieselbe Änderung von jemand anderem.
+  cForeign = '"login":"anna"';
+var
+  mJson, mName: string;
+  mChanges: TArray<TAtlasTrackerChange>;
+begin
+  mJson := '';
+  for mName in ['State', 'Assignee', 'Priority', 'Type', 'Fix versions'] do
+  begin
+    mJson := mJson + ',' + Format(cYouTrack, [mName]);
+  end;
+  mJson := '[' + mJson.Substring(1) + ']';
+  Assert.IsTrue(TAtlasYouTrackParse.ParseActivities(mJson, 'ATL-1', 'Titel', 'marco', Since, mChanges));
+  Assert.AreEqual(Integer(2), Integer(Length(mChanges)), 'nur Zustand und Zuständig');
+  Assert.AreEqual(Integer(0), Integer(Length(TAtlasTrackerNotify.Foreign(mChanges, 'Marco'))));
+  mJson := mJson.Replace('"login":"marco"', cForeign);
+  Assert.IsTrue(TAtlasYouTrackParse.ParseActivities(mJson, 'ATL-1', 'Titel', 'marco', Since, mChanges));
+  Assert.AreEqual(Integer(2), Integer(Length(TAtlasTrackerNotify.Foreign(mChanges, 'Marco'))), 'fremd');
+
+  mJson := '';
+  for mName in ['closed', 'assigned', 'labeled', 'unlabeled', 'milestoned', 'renamed'] do
+  begin
+    mJson := mJson + ',' + Format(cGitHub, [mName]);
+  end;
+  mJson := '[' + mJson.Substring(1) + ']';
+  Assert.IsTrue(TAtlasGitHubParse.ParseEventChanges(mJson, GitHubThread('beispiel/atlas', 12), 'marco', Since,
+    mChanges));
+  Assert.AreEqual(Integer(2), Integer(Length(mChanges)), 'nur Zustand und Zuständig');
+  Assert.AreEqual(Integer(0), Integer(Length(TAtlasTrackerNotify.Foreign(mChanges, 'Marco'))));
+  mJson := mJson.Replace('"login":"marco"', cForeign);
+  Assert.IsTrue(TAtlasGitHubParse.ParseEventChanges(mJson, GitHubThread('beispiel/atlas', 12), 'marco', Since,
+    mChanges));
+  Assert.AreEqual(Integer(2), Integer(Length(TAtlasTrackerNotify.Foreign(mChanges, 'Marco'))), 'fremd');
 end;
 
 initialization

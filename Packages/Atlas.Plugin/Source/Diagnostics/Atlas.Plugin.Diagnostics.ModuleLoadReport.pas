@@ -111,6 +111,8 @@ var
   mRow: TAtlasModuleLoadRow;
 begin
   ALines.Add(Format(UiText(TModuleLoadText.Columns), [ASnapshot.WindowSeconds]));
+  // Ohne die Trennzeile zeigt GitHub die Tabelle als Fließtext.
+  ALines.Add('--- | --- | --- | --- | --- | --- | ---');
   for mRow in TAtlasModuleLoadView.Top(ASnapshot.Rows, TAtlasModuleLoadReport.cTopModules) do
   begin
     ALines.Add(RowLine(mRow));

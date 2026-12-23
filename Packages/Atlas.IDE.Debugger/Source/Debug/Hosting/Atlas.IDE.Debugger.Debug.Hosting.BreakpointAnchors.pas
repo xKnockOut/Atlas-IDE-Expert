@@ -160,14 +160,6 @@ begin
   end;
 end;
 
-function DiskAge(const AFileName: string): TDateTime;
-begin
-  if not FileAge(AFileName, Result) then
-  begin
-    Result := 0;
-  end;
-end;
-
 { TAtlasIdeBreakpointAnchors }
 
 class procedure TAtlasIdeBreakpointAnchors.Tick(Sender: TObject);
@@ -234,7 +226,7 @@ begin
     Exit;
   end;
   mNow.Hash := THashBobJenkins.GetHashValue(mSource);
-  mNow.Age := DiskAge(AFileName);
+  mNow.Age := TAtlasDataFile.ChangedOn(AFileName);
   mKnown := FFiles.TryGetValue(LowerCase(AFileName), mSeen);
   mChanged := TAtlasDebugBreakpointAnchorsSlot.Get.Changed(mKnown, mSeen, mNow.Hash);
   if not NeedsWork(AFileName, ALines, mChanged) then

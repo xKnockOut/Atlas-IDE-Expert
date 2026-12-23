@@ -12,6 +12,7 @@ unit Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes;
 interface
 
 uses
+  System.Types,
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
@@ -25,6 +26,7 @@ uses
   Atlas.Vcl.Controls.StatusLine,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Base.Platform.Diagnostics.Grid,
   Atlas.IDE.Base.Platform.Diagnostics.KeyGrid,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityBars,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter;
@@ -74,6 +76,7 @@ type
     FDragged: Integer;
     /// <summary>Arrange läuft; die Höhen, die es setzt, sollen es nicht erneut auslösen.</summary>
     FArranging: Boolean;
+    FWheel: TAtlasBoxWheel;
     /// <summary>Randlose Fläche in AParent.</summary>
     function NewPanel(AParent: TWinControl): TPanel;
     /// <summary>Befehlsknopf AId in der Befehlszeile.</summary>
@@ -106,6 +109,8 @@ type
   protected
     /// <summary>Verteilt die Höhe bei jeder neuen Größe.</summary>
     procedure Resize; override;
+    /// <summary>Rollt den ganzen Inhalt, sobald die Tabelle mit dem Fokus nicht weiter kann.</summary>
+    function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
     /// <summary>Baut alle Teile auf und zeigt den Leertext, noch ohne Text.</summary>
     constructor Create(AOwner: TComponent); override;
@@ -129,7 +134,6 @@ implementation
 
 uses
   Winapi.Windows,
-  System.Types,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.SplitPane,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityRows;
@@ -144,6 +148,8 @@ const
   cBodyPasses = 3;
   // Abstand der vorläufigen Lagen in OrderRows; größer als jeder Rand.
   cRowStep = 16;
+  // Zeile beim Rollen mit dem Mausrad, so hoch wie eine Zeile der Tabellen.
+  cWheelLine = 20;
 
 { TAtlasStabilityPanes }
 
@@ -416,6 +422,12 @@ procedure TAtlasStabilityPanes.Resize;
 begin
   inherited Resize;
   Arrange;
+end;
+
+function TAtlasStabilityPanes.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean;
+begin
+  Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos) or
+    FWheel.Scroll(Self, WheelDelta, ScaleValue(cWheelLine));
 end;
 
 procedure TAtlasStabilityPanes.RowResize(Sender: TObject);

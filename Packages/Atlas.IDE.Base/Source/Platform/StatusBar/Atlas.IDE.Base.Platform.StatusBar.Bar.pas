@@ -645,7 +645,7 @@ end;
 
 function TAtlasStatusBarMeasure.SlotOf(APart: TAtlasStatusBarPart; ASub: Integer): TAtlasStatusSlot;
 var
-  mWidth, mIndex: Integer;
+  mWidth, mKind: Integer;
 begin
   case APart of
     TAtlasStatusBarPart.Status:
@@ -659,9 +659,9 @@ begin
     TAtlasStatusBarPart.Findings:
       begin
         mWidth := Bar.Scale(cSlotPadding);
-        for mIndex := 0 to High(cKinds) do
+        for mKind in KindWidths do
         begin
-          Inc(mWidth, KindWidth(cKinds[mIndex]));
+          Inc(mWidth, mKind);
         end;
         Result := TAtlasStatusSlot.Create(mWidth, mWidth, cShrinkFindings);
       end;

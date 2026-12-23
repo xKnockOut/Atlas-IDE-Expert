@@ -57,6 +57,10 @@ type
     /// </summary>
     [Test]
     procedure ExtraMenuEntriesFollowSelection;
+    /// <summary>Nach einer anderen Liste hält das Fenster keine Aktion des Moduls mehr, auch nicht die der zuletzt
+    /// angelegten Menüeinträge: Sein Package darf entladen werden.</summary>
+    [Test]
+    procedure OtherListForgetsTheMenuActions;
   end;
 
 implementation
@@ -574,6 +578,67 @@ begin
     mHost.Free;
   end;
   mList := Default(TAtlasResultsItemList);
+end;
+
+/// <summary>Aktion, die AHeld festhält, wie die eines Moduls seine Objekte.</summary>
+function HoldingAction(const AHeld: IInterface): TAtlasResultsItemAction;
+var
+  mHeld: IInterface;
+begin
+  mHeld := AHeld;
+  Result :=
+    procedure(const AItemId: string)
+    begin
+      mHeld := nil;
+    end;
+end;
+
+/// <summary>Zeigt eine Liste, deren Menüeinträge AHeld festhalten, und öffnet das Menü. Eigene Routine: Danach hält
+/// nur noch das Fenster.</summary>
+procedure ShowHolding(AFrame: TAtlasResultsFrame; const AHeld: IInterface);
+var
+  mList: TAtlasResultsItemList;
+  mHeld: IInterface;
+begin
+  mHeld := AHeld;
+  mList := Notes(nil, nil);
+  mList.Menu :=
+    function(const AItemId: string): TArray<TAtlasResultsItemCommand>
+    begin
+      SetLength(Result, 1);
+      Result[0] := TAtlasResultsItemCommand.Make('Anheften', HoldingAction(mHeld));
+    end;
+  AFrame.Items.Show(mList);
+  AFrame.Menu.OnPopup(AFrame.Menu);
+end;
+
+procedure TAtlasResultsFrameItemsTests.OtherListForgetsTheMenuActions;
+var
+  mHost: TForm;
+  mFrame: TAtlasResultsFrame;
+  mOther: TAtlasResultsItemList;
+  mProbe: TInterfacedObject;
+  mHeld: IInterface;
+begin
+  mOther := Notes(nil, nil);
+  mOther.Owner := 'andere';
+  mProbe := TInterfacedObject.Create;
+  mHeld := mProbe;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasResultsFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    ShowHolding(mFrame, mHeld);
+    Assert.IsTrue(mProbe.RefCount > 1, 'die offene Liste hält das Modul');
+    mFrame.Items.Show(mOther);
+    mFrame.Items.Release('notes');
+    Assert.AreEqual(1, mProbe.RefCount, 'Liste eines anderen Moduls');
+    ShowHolding(mFrame, mHeld);
+    mFrame.Items.Release('notes');
+    Assert.AreEqual(1, mProbe.RefCount, 'Release der eigenen Liste');
+  finally
+    mHost.Free;
+  end;
 end;
 
 initialization

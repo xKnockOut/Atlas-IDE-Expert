@@ -64,6 +64,8 @@ type
     class function Writable(ALoad: TAtlasDataLoad): Boolean; static;
     /// <summary>Text der Datei, UTF-8 mit oder ohne BOM. False, wenn sie fehlt oder nicht lesbar ist.</summary>
     class function TryRead(const AFileName: string; out AText: string): Boolean; static;
+    /// <summary>Änderungszeit der Datei; 0, wenn sie fehlt.</summary>
+    class function ChangedOn(const AFileName: string): TDateTime; static;
     /// <summary>Schreibt AText als UTF-8 ohne BOM und ersetzt die Datei atomar; legt den Ordner an. Fehler
     /// (Ordner, Datei von einem anderen Programm gesperrt) als Ausnahme.</summary>
     class procedure Write(const AFileName, AText: string); static;
@@ -215,6 +217,14 @@ begin
   if Result then
   begin
     AText := TTextEncodingProbe.DecodeUtf8(mBytes);
+  end;
+end;
+
+class function TAtlasDataFile.ChangedOn(const AFileName: string): TDateTime;
+begin
+  if not FileAge(AFileName, Result) then
+  begin
+    Result := 0;
   end;
 end;
 

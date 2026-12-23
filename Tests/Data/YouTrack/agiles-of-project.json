@@ -1,0 +1,8 @@
+[
+  {"id": "108-1", "name": "Atlas-Board", "projects": [{"id": "0-1"}, {"id": "0-2"}], "sprintsSettings": {"disableSprints": false},
+   "sprints": [{"id": "109-45", "name": "Sprint 45", "archived": true}, {"id": "109-46", "name": "Sprint 46", "archived": false},
+     {"id": "109-47", "name": "Sprint 47", "archived": false}]},
+  {"id": "108-3", "name": "Fremd", "projects": [{"id": "0-9"}], "sprints": [{"id": "109-1", "name": "Sprint 1", "archived": false}]},
+  {"id": "108-2", "name": "Kanban", "projects": [{"id": "0-1"}], "sprintsSettings": {"disableSprints": true},
+   "sprints": [{"id": "109-90", "name": "First sprint", "archived": false}]}
+]

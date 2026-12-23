@@ -76,6 +76,13 @@ type
     /// <summary>Eine Vermutung mit Stelle springt dorthin, eine ohne bleibt stehen.</summary>
     [Test]
     procedure GuessJumpsToItsPlace;
+    /// <summary>Enter gehört in den Listen mit Stellen der Liste, nicht dem Default-Knopf „Beenden“; Esc bricht ab.
+    /// </summary>
+    [Test]
+    procedure EnterBelongsToThePlaceLists;
+    /// <summary>Unter langen Zeilen steht die waagerechte Bildlaufleiste, ohne die letzte zu verdecken.</summary>
+    [Test]
+    procedure LongLinesMakeRoomForTheScrollBar;
     /// <summary>„Jetzt laufen lassen“: nur mit dem Modul Tests und nur, wenn Tests rot sind oder fehlen.</summary>
     [Test]
     procedure RunTestsOnlyWhenUseful;
@@ -93,6 +100,7 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Vcl.Controls,
+  Vcl.Forms,
   Atlas.Plugin.Localization.Strings;
 
 { TAtlasTrackerFinishDialogTests }
@@ -353,6 +361,34 @@ begin
   FDialog.Parts.GuessList.OnKeyDown(FDialog.Parts.GuessList, mKey, []);
   Assert.AreEqual('C:\Src\Laden.pas:212;', FJumps);
   Assert.AreEqual('', FAnswers, 'Dialog bleibt offen');
+end;
+
+procedure TAtlasTrackerFinishDialogTests.EnterBelongsToThePlaceLists;
+begin
+  Open(Guessed);
+  Assert.IsTrue(FDialog.Parts.Finish.Default, 'Beenden ist vorausgewählt');
+  Assert.AreEqual(1, Integer(FDialog.Parts.GuessList.Perform(CM_WANTSPECIALKEY, VK_RETURN, 0)), 'Einschätzung');
+  Assert.AreEqual(1, Integer(FDialog.Parts.FindingList.Perform(CM_WANTSPECIALKEY, VK_RETURN, 0)), 'Befunde');
+  Assert.AreEqual(0, Integer(FDialog.Parts.GuessList.Perform(CM_WANTSPECIALKEY, VK_ESCAPE, 0)), 'Esc');
+  Assert.AreEqual(0, Integer(FDialog.Parts.OpenItems.Perform(CM_WANTSPECIALKEY, VK_RETURN, 0)), 'ohne Stellen');
+end;
+
+procedure TAtlasTrackerFinishDialogTests.LongLinesMakeRoomForTheScrollBar;
+var
+  mInput: TAtlasFinishInput;
+  mShort: Integer;
+begin
+  mInput := TAtlasFinishInput.Create('1926', '- [ ] Handtest', TAtlasFinishTests.Create(14, 0, 0, nil),
+    TAtlasFinishFindings.Create(nil));
+  Open(Rate(mInput));
+  mShort := FDialog.Parts.OpenItems.Height;
+  mInput.Description := '- [ ] ' + StringOfChar(Char('W'), 200);
+  FDialog.ShowResult(Rate(mInput));
+  Assert.AreEqual(mShort + MulDiv(GetSystemMetrics(SM_CYHSCROLL), FDialog.CurrentPPI, Screen.PixelsPerInch),
+    Integer(FDialog.Parts.OpenItems.Height));
+  mInput.Description := '- [ ] Delphi-Build';
+  FDialog.ShowResult(Rate(mInput));
+  Assert.AreEqual(mShort, Integer(FDialog.Parts.OpenItems.Height), 'kurz: ohne Leiste');
 end;
 
 procedure TAtlasTrackerFinishDialogTests.RunTestsOnlyWhenUseful;

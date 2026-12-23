@@ -29,6 +29,9 @@ type
     /// <summary>Notizen mit Hinweis, Symbol und Datum, darunter ihr Text; Lesezeichen mit Name und Symbol.</summary>
     [Test]
     procedure MarkdownListsNotesAndBookmarks;
+    /// <summary>Das Datum steht in Ortszeit wie im Tooltip der IDE, gespeichert ist UTC.</summary>
+    [Test]
+    procedure MarkdownShowsLocalDate;
     /// <summary>Abgeschaltete Notizen, fehlendes Notizbuch und fehlende Lesezeichen-Datei als Satz.</summary>
     [Test]
     procedure MarkdownExplainsMissingSources;
@@ -145,6 +148,25 @@ begin
     '  Int64-Grenze');
   Assert.Contains(mText, 'Lesezeichen (1):'#10'- TimeChart.pas:198 „Achsenteilung“ (TAtlasTimeChart.Ticks)');
   Assert.IsTrue(Pos('Rundung', mText) < Pos('NiceMax nochmals', mText), 'nach Zeile');
+end;
+
+procedure TCodeMarkReportTests.MarkdownShowsLocalDate;
+var
+  mMarks: TArray<TCodeMark>;
+  mText: string;
+  mMark: TCodeMark;
+begin
+  // Kurz vor und kurz nach Mitternacht UTC: Östlich und westlich von Greenwich wechselt je einer den Tag.
+  mMarks := TArray<TCodeMark>.Create(Mark(TCodeMarkKind.Note, 'Kunde.pas', 1, 'spät', ''),
+    Mark(TCodeMarkKind.Note, 'Kunde.pas', 2, 'früh', ''));
+  mMarks[0].Created := EncodeDateTime(2026, 11, 27, 23, 30, 0, 0);
+  mMarks[1].Created := EncodeDateTime(2026, 11, 28, 0, 30, 0, 0);
+  mText := TCodeMarkReport.Markdown(mMarks, Enabled, [TCodeMarkKind.Note], Root);
+  for mMark in mMarks do
+  begin
+    Assert.Contains(mText, ' · ' + FormatDateTime('dd.mm.yyyy', TTimeZone.Local.ToLocalTime(mMark.Created)) +
+      #10'  ' + mMark.Text);
+  end;
 end;
 
 procedure TCodeMarkReportTests.MarkdownExplainsMissingSources;

@@ -1,0 +1,18 @@
+{
+  "number": 7,
+  "title": "Statusfeld",
+  "body": null,
+  "state": "open",
+  "labels": [
+    { "id": 208045946, "name": "bug", "color": "d73a4a", "description": "Fehler" },
+    { "id": 208045947, "name": "für Einsteiger", "color": "7057ff" },
+    { "id": 208045948, "name": "ohne Farbe", "color": "rot" },
+    "rohtext"
+  ],
+  "assignee": { "login": "anna" },
+  "assignees": [
+    { "login": "anna", "id": 11, "avatar_url": "https://avatars.githubusercontent.com/u/11" },
+    { "login": "ben", "id": 12 }
+  ],
+  "milestone": { "number": 3, "id": 1002604, "title": "v1.2.0", "state": "open" }
+}

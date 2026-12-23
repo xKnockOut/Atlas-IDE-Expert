@@ -23,6 +23,9 @@ type
     procedure UnlinkRemovesTestAndEmptyLink;
     [Test]
     procedure MatchesSameWordingIgnoringCaseAndSpaces;
+    /// <summary>Groß-/Kleinschreibung zählt auch bei Umlauten nicht, weder im Wortlaut noch im Testnamen.</summary>
+    [Test]
+    procedure IgnoresCaseOfUmlauts;
     [Test]
     procedure RecognizesChangedWording;
     [Test]
@@ -41,6 +44,9 @@ type
     procedure MarksCheckedItemWithFailedTest;
     [Test]
     procedure EndNoticeNamesItemsWithoutOrFailedTest;
+    /// <summary>Eine leere Vorlagenzeile ist kein Punkt ohne Test: Sie lässt sich nicht verknüpfen.</summary>
+    [Test]
+    procedure EndNoticeSkipsItemsWithoutText;
     [Test]
     procedure JsonRoundTrip;
     [Test]
@@ -217,6 +223,22 @@ begin
   Assert.AreEqual(Integer(0), Integer(Length(mReport.Orphans)));
 end;
 
+procedure TAtlasChecklistTestLinksTests.IgnoresCaseOfUmlauts;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+begin
+  mLinks := TArray<TAtlasChecklistTestLink>.Create(LinkOf('Übersicht zeigen', TArray<string>.Create('TTest.Öffnen')),
+    LinkOf('Öffnen', TArray<string>.Create(cTimeout)));
+  Assert.AreEqual('TTest.Öffnen;' + cTimeout + '|0',
+    BoundText(ItemsOf(['- [ ] übersicht zeigen', '- [ ] öffnen']), mLinks));
+  mLinks := TAtlasChecklistTestLinks.Link(mLinks, RefOf('übersicht zeigen'), 'TTest.öffnen');
+  Assert.AreEqual(Integer(2), Integer(Length(mLinks)), 'gleicher Punkt');
+  Assert.AreEqual(Integer(1), Integer(Length(mLinks[0].Tests)), 'gleicher Test');
+  Assert.IsTrue(TAtlasChecklistTestLinks.Evaluate(ItemsOf(['- [ ] Übersicht zeigen']), mLinks,
+    TArray<TAtlasLinkedTest>.Create(StateOf('TTest.öffnen', TAtlasLinkedTestState.Passed)), False).Items[0].Coverage =
+    TAtlasChecklistCoverage.Passed, 'Stand trotz anderer Schreibweise');
+end;
+
 procedure TAtlasChecklistTestLinksTests.RecognizesChangedWording;
 var
   mReport: TAtlasChecklistTestsReport;
@@ -330,6 +352,13 @@ begin
   Assert.AreEqual('hängender Test wird benannt', mNotice.WithFailedTest[0]);
   mNotice := TAtlasChecklistTestLinks.EndNotice(Default(TAtlasChecklistTestsReport));
   Assert.IsFalse(mNotice.Any, 'ohne Checkliste kein Hinweis');
+end;
+
+procedure TAtlasChecklistTestLinksTests.EndNoticeSkipsItemsWithoutText;
+begin
+  Assert.AreEqual('', string.Join(',', TAtlasChecklistTestLinks.EndNotice(TAtlasChecklistTestLinks.Evaluate(
+    ItemsOf(['- [x] a', '- [ ]', '- [ ]   ']), TArray<TAtlasChecklistTestLink>.Create(LinkOf('a',
+    TArray<string>.Create(cTimeout))), nil, False)).WithoutTest));
 end;
 
 procedure TAtlasChecklistTestLinksTests.JsonRoundTrip;

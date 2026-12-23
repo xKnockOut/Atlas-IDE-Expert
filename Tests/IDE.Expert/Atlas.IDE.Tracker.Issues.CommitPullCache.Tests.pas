@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.CommitPullCache.Tests;
 
 // Zwischenspeicher der Pull Requests je Commit (#2588): fertige Commits fragt Atlas nie wieder, offene Pull Requests
-// höchstens täglich, Commits ohne einen je nach Alter täglich, wöchentlich oder monatlich; nach Fehlern ruht der Commit
-// bzw. das Repository.
+// und solche mit unbekannten verknüpften Issues höchstens täglich, Commits ohne einen je nach Alter täglich,
+// wöchentlich oder monatlich; nach Fehlern ruht der Commit bzw. das Repository.
 
 interface
 
@@ -43,6 +43,9 @@ type
     /// <summary>Pull Request ohne bekannten Zustand: am nächsten Tag wieder, er kann noch offen sein.</summary>
     [Test]
     procedure UnknownStateIsAskedDaily;
+    /// <summary>Gemergt, aber die verknüpften Issues waren nicht zu erfahren: am nächsten Tag wieder.</summary>
+    [Test]
+    procedure UnknownLinksAreAskedDaily;
     /// <summary>Kein Pull Request: Je älter der Commit, desto länger gilt das, aber nie für immer.</summary>
     [Test]
     [TestCase('Jung', '6,1')]
@@ -180,6 +183,18 @@ begin
   Restart;
   Assert.IsTrue(FCache.Get(Target, cSha, mPulls));
   Assert.AreEqual<TAtlasTrackerPullState>(TAtlasTrackerPullState.Unknown, mPulls[0].State);
+  Assert.IsFalse(FCache.Due(Target, cSha, cNow + 0.9));
+  Assert.IsTrue(FCache.Due(Target, cSha, cNow + 1.1));
+end;
+
+procedure TAtlasCommitPullCacheTests.UnknownLinksAreAskedDaily;
+var
+  mPulls: TArray<TAtlasCommitPull>;
+begin
+  mPulls := TArray<TAtlasCommitPull>.Create(Pull(418, TAtlasTrackerPullState.Merged));
+  mPulls[0].LinkedUnknown := True;
+  FCache.Put(Target, cSha, cNow - 30, cNow, mPulls);
+  Restart;
   Assert.IsFalse(FCache.Due(Target, cSha, cNow + 0.9));
   Assert.IsTrue(FCache.Due(Target, cSha, cNow + 1.1));
 end;

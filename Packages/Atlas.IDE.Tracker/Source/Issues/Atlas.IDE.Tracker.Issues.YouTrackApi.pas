@@ -115,8 +115,14 @@ type
     class function GetText(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
       out AText: string;
       out AError: TAtlasCiFetchError): Boolean; static;
-    /// <summary>POST von ABody an AUrl, der nur liest (Vorschläge, Zahlen); AText ist die Antwort. Fehler mit
-    /// Status und Text von YouTrack, NotConfigured ohne Adresse oder ohne Anmeldung.</summary>
+    /// <summary>Derselbe Aufruf mit der restlichen Zeit seit AWatch.</summary>
+    class function Later(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch): TAtlasTrackerCall; static;
+    /// <summary>GET AUrl mit dem Inhalt in AText (#2434); eine Ablehnung trägt Status und Text von YouTrack.
+    /// </summary>
+    class function Load(const ACall: TAtlasTrackerCall; const AUrl: string; out AText: string):
+      TAtlasTrackerWriteResult; static;
+    /// <summary>POST von ABody an AUrl; AText ist die Antwort. Fehler mit Status und Text von YouTrack,
+    /// NotConfigured ohne Adresse oder ohne Anmeldung, Timeout ohne restliche Zeit.</summary>
     class function PostText(const ACall: TAtlasTrackerCall; const AUrl, ABody: string;
       out AText: string): TAtlasTrackerWriteResult; static;
     /// <summary>AMethod (POST, DELETE) auf AUrl mit ABody, sonst wie PostText.</summary>
@@ -410,6 +416,10 @@ begin
   begin
     Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
   end;
+  if ACall.TimeoutMs <= 0 then
+  begin
+    Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, ''));
+  end;
   Result := SendForText(mSend, AMethod, AUrl, ABody, ACall.TimeoutMs, AText);
 end;
 
@@ -438,6 +448,7 @@ begin
     Result := TAtlasYouTrackApi.PostJson(ASend, mUrl,
       TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
       TAtlasYouTrackApi.Rest(mWatch, ATimeoutMs));
+    Result.CommentWritten := not Result.Succeeded and (Trim(AChange.Comment) <> '');
   end;
 end;
 
@@ -579,6 +590,37 @@ begin
     Exit;
   end;
   Result := True;
+end;
+
+class function TAtlasYouTrackApi.Later(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch): TAtlasTrackerCall;
+begin
+  Result := TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, Rest(AWatch, ACall.TimeoutMs));
+end;
+
+class function TAtlasYouTrackApi.Load(const ACall: TAtlasTrackerCall; const AUrl: string;
+  out AText: string): TAtlasTrackerWriteResult;
+var
+  mStatus: Integer;
+  mError: TAtlasCiFetchError;
+begin
+  AText := '';
+  Result := TAtlasTrackerWriteResult.Ok;
+  if (AUrl = '') or (ACall.Transport = nil) then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, '');
+  end
+  else if ACall.TimeoutMs <= 0 then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, '');
+  end
+  else if not ACall.Transport.Get(AUrl, ACall.TimeoutMs, mStatus, AText, mError) then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(mError, 0, '');
+  end
+  else if mStatus <> TAtlasHttpStatus.cOk then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(ErrorOfStatus(mStatus), mStatus, ErrorMessage(AText));
+  end;
 end;
 
 class function TAtlasYouTrackApi.MeUrl(const ATarget: TAtlasTrackerTarget): string;

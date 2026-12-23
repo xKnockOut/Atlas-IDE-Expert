@@ -171,6 +171,7 @@ type
       const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
       out AEntry: Integer; out AComment: string): Boolean;
+    function AskComment(const ACaption: string; var AComment: string): Boolean;
   end;
 
   /// <summary>Ohne Fenster: alle Dialoge abgebrochen.</summary>
@@ -372,6 +373,11 @@ function TSilentWorkflow.AskState(const AKey: string; const ACaptions: TArray<st
 begin
   AEntry := -1;
   AComment := '';
+  Result := False;
+end;
+
+function TSilentWorkflow.AskComment(const ACaption: string; var AComment: string): Boolean;
+begin
   Result := False;
 end;
 

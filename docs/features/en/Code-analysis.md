@@ -32,6 +32,7 @@ Marks move along while typing.
   - suppress, configure, disable and explain the rule
   - "Fix all safe findings of …": bulk fix with a preview per file, deselectable, one undo step per file (`fix.bulk`)
   - "Copy as task for an AI assistant": one or more selected findings as a Markdown task in the clipboard (see below)
+  - "Report false alarm …": builds the minimal case for the finding and shows it as an issue text (see below)
 - "Open first":
   - the unit in the editor is pinned on top
   - the other open units follow
@@ -43,12 +44,12 @@ Marks move along while typing.
 - The switch "◉ New only" next to the scope shows only findings in changed lines, in every scope (file, project, group, single project). A multi-line finding is new if any of its lines changed; all findings of brand-new files are new.
 - "▾" next to it chooses the base (`problems.newCode.base`):
   - "Uncommitted changes" (`uncommitted`)
-  - "Branch point from the main branch" (`branch`, default): everything since `git merge-base` with `main`, uncommitted changes included; disabled under SVN, which has no branch point
+  - "Branch point from the main branch" (`branch`, default): everything since `git merge-base` with the main branch, uncommitted changes included; disabled under SVN, which has no branch point. The main branch is the one from `vcs.projects` (`mainBranch`), otherwise `main` or `master`; the state of `origin` takes precedence over the local one. The status line names it
   - "Last N days" (`days`, N from `problems.newCode.days`)
 - Unsaved changes count as new: for open units the change marks of the editor are added.
-- The status line shows "12 new · 1846 total · Base: branch point from main"; the counters per kind count only the shown findings. The Atlas status bar follows the switch: with "◉" in front of the counters it counts only new findings of the unit.
-- The server determines the changed lines (`atlas/changedLines`, Git or SVN) for the working copy of the file in the top editor, in the background. Atlas asks again after saving, after a commit or branch switch, when the base changes and at least once a minute.
-- Without version control the switch is disabled; its hint says why.
+- The status line shows "12 new · 1846 total · Base: branch point from main"; the counters per kind count only the shown findings. The Atlas status bar follows the switch: with "◉" in front of the counters it counts only new findings of the unit, and a click jumps only to those. As long as the changed lines are not determined (server stopped, Git error), it counts all findings without "◉", and its tooltip says why.
+- The server determines the changed lines (`atlas/changedLines`, Git or SVN) for the working copy of the file in the top editor (also a submodule or a repository of its own below the project folder), in the background. If the editor shows a library source without version control, or none is open, the last working copy of the project stays, otherwise that of the active project applies. Atlas asks again after saving, after a commit or branch switch, when the base changes and at least once a minute. If the request fails, the status line says why.
+- Without any version control the switch is disabled; its hint says why.
 - A finding in an unchanged line caused by a change elsewhere (such as `unused-uses`) counts as old, as with "Focus on New Code" of SonarQube for IDE.
 
 Settings: `problems.newCode`, `problems.newCode.base`, `problems.newCode.days`
@@ -97,6 +98,19 @@ Settings: `problems.findingPath`
 
 Settings: `problems.unitSummary`, `problems.unitSummaryMin`
 
+### Report a false alarm with a minimal case (#2604)
+
+- "Report false alarm …" is in the context menu of the "Atlas Findings" window and on the finding in the hover (rule findings only, not syntax errors).
+- The server shrinks the unit to the finding itself: it removes types of other units (replaced by stubs), statements, declarations and methods for as long as the rule still reports. The dialog tells the lines before and after and how many check runs it took.
+- "Replace names" (on): comments, strings and names of the project are replaced by neutral ones (types become `TA`, `TB`, fields `FA` …), and the rule still reports afterwards. Without the check mark the case stays verbatim; asking again replaces the text in the dialog, and if that fails the previous case stays.
+- The case can be edited in the dialog. "Why is this a false alarm?" becomes a section of its own in the text.
+- "Copy issue text" puts the Markdown text (rule, message, line, Atlas version, case, reason) into the clipboard, "Save file …" writes it to `false-alarm-<rule>.md`, "Open in browser" copies it and opens the issue page (`welcomePage.help.reportUrl`) with title and text; if the text is too long for an address, the address carries the short version.
+- Atlas sends nothing by itself: something leaves the machine only when you click "Open in browser".
+- If the rule no longer reports in the reduced case (its finding depends on further units), the dialog says so and gives the text without a case.
+- Server: `atlas.server.minimalCase` (file, rule, position, `neutralize`); it writes nothing.
+
+Setting: `problems.reportFalseAlarm` (default on; off = no entry)
+
 ### Findings as a task for an AI assistant (#2570)
 
 - "Copy as task for an AI assistant" in the context menu of the "Atlas Findings" window and the light bulb "Copy finding … as task for an AI assistant" in the editor produce the same text as the MCP tool `explain_finding`.
@@ -121,7 +135,7 @@ Settings: `problems.unitSummary`, `problems.unitSummaryMin`
 - After a change to `atlas.json` or the server settings Atlas checks the project again.
 - Below the last check run the "Atlas server" window shows how many files were taken over, checked with project-wide rules only or checked completely, and why.
 - Only the process that owns the index cache may write. A second IDE on the same project reads the cache and keeps its findings in memory until it ends.
-- `check.cache` = `false` turns the cache off for project check, command line and MCP server; "Clear index" or `--clear-cache` empties it as well.
+- `check.cache` = `false` turns the cache off for project check, command line and MCP server; "Delete index" or `--clear-cache` empties it as well.
 
 #### Hold back new findings while typing (#2573)
 
