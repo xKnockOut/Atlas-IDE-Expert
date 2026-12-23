@@ -127,7 +127,8 @@ begin
   mWords := AMessage.Split([' ', #9, #10, #13], TStringSplitOptions.ExcludeEmpty);
   for mIndex := 0 to High(mWords) - 1 do
   begin
-    if IsClosingWord(mWords[mIndex].TrimRight([':'])) then
+    // Auch „(fixes #12)“ und „**Closes:** #7“.
+    if IsClosingWord(mWords[mIndex].TrimLeft(['(', '[', '*', '_']).TrimRight([':', '*', '_'])) then
     begin
       mKeys := TSymbolCommits.IssueKeys(mWords[mIndex + 1]);
       if (Length(mKeys) > 0) and MatchText(mKeys[0], AIssues) and not MatchText(mKeys[0], Result) then
