@@ -89,6 +89,10 @@ type
     /// <summary>Wie oben ohne Quellwurzel (ASourceRoot = '').</summary>
     class function Render(const AFiles: TArray<TCheckedFile>; AFormat: TFindingsFormat;
       const ARules: TArray<TFindingRuleInfo>): string; overload; static;
+    /// <summary>Format Json mit "indexUnits": so viele Units standen beim Prüfen im Symbolindex. 0 = kein Projekt
+    /// gefunden; Regeln, die den Index brauchen, melden dann nichts, und wer die Ausgabe auswertet, hielte das sonst
+    /// für "keine Treffer". Ohne Index (--no-index) gilt Render, das Feld fehlt.</summary>
+    class function JsonWithIndex(const AFiles: TArray<TCheckedFile>; AIndexUnits: Integer): string; static;
     /// <summary>1, wenn ein Treffer AFailOn erreicht (Standard: ein Fehler), sonst 0.</summary>
     class function ExitCode(const AFiles: TArray<TCheckedFile>; AFailOn: TFailOn): Integer; overload; static;
     /// <summary>Wie oben mit AFailOn = Error.</summary>
@@ -918,6 +922,14 @@ begin
   else
     Result := RenderText(AFiles);
   end;
+end;
+
+class function TFindingsOutput.JsonWithIndex(const AFiles: TArray<TCheckedFile>; AIndexUnits: Integer): string;
+var
+  mJson: string;
+begin
+  mJson := RenderJson(AFiles);
+  Result := Copy(mJson, 1, Length(mJson) - 1) + Format(',"indexUnits":%d}', [AIndexUnits]);
 end;
 
 class function TFindingsOutput.FileUri(const AFullPath: string): string;

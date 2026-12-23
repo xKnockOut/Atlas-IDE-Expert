@@ -24,6 +24,9 @@ type
     /// <summary>Zusammenfassung und Zeile je Projekt mit Units und Zeit; ein gescheitertes Projekt mit Grund.</summary>
     [Test]
     procedure TextNamesProjectsAndTimes;
+    /// <summary>Bei einer Prüfung ohne Symbolindex sagt die Zeile des Projekts, dass Regeln deshalb schweigen.</summary>
+    [Test]
+    procedure TextNamesMissingIndex;
     /// <summary>Je Regel jetzt, vorher, Veränderung mit Vorzeichen und Stichprobe.</summary>
     [Test]
     procedure TextHasRuleTable;
@@ -113,6 +116,17 @@ begin
   Assert.IsTrue(mText.Contains('4 parallel'), mText);
   Assert.IsTrue(mText.Contains('2 min 10 s'), 'Zeit je Projekt');
   Assert.IsTrue(mText.Contains('git clone: 128'), 'Grund des Fehlers');
+  Assert.IsFalse(mText.Contains('ohne Symbolindex'), mText);
+end;
+
+procedure TCorpusReportTests.TextNamesMissingIndex;
+var
+  mInput: TCorpusReportInput;
+begin
+  mInput := SampleInput;
+  mInput.Run.Projects[0].WithoutIndex := True;
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('  jvcl: 812 Units, 2 min 10 s, ohne Symbolindex'),
+    TCorpusReport.Text(mInput));
 end;
 
 procedure TCorpusReportTests.TextHasRuleTable;

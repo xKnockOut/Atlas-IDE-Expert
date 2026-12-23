@@ -16,6 +16,9 @@ type
     procedure RendersTextLikeCompiler;
     [Test]
     procedure RendersJsonWithSummary;
+    /// <summary>Mit Symbolindex steht dahinter, wie viele Units er kennt.</summary>
+    [Test]
+    procedure RendersJsonWithIndexUnits;
     [Test]
     procedure RendersSarifResult;
     [Test]
@@ -297,6 +300,12 @@ begin
     '"confidence":"high","message":"Meldung","range":{"start":{"line":1,"character":2},' +
     '"end":{"line":1,"character":5}},"properties":{"confidence":"high"}}]}],"summary":{"files":1,"errors":0,"warnings":1,' +
     '"information":0,"hints":0}}', mOutput);
+end;
+
+procedure TFindingsOutputTests.RendersJsonWithIndexUnits;
+begin
+  Assert.AreEqual('{"files":[],"summary":{"files":0,"errors":0,"warnings":0,"information":0,"hints":0},"indexUnits":7}',
+    TFindingsOutput.JsonWithIndex(nil, 7));
 end;
 
 procedure TFindingsOutputTests.RendersSarifResult;

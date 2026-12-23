@@ -88,6 +88,7 @@ begin
   mStored := SampleRun;
   mStored.Projects[1].Error := 'git clone: 128';
   mStored.Projects[0].KeptFrom := 45999.5;
+  mStored.Projects[0].WithoutIndex := True;
   mJson := TCorpusRuns.Json(mStored);
   Assert.AreEqual(1, TJsonRead.FormatOf(mJson));
   Assert.IsTrue(TCorpusRuns.Parse(mJson, mRun));
@@ -101,6 +102,8 @@ begin
   Assert.AreEqual('git clone: 128', mRun.Projects[1].Error);
   Assert.AreEqual(Double(45999.5), Double(mRun.Projects[0].KeptFrom), 1 / SecsPerDay);
   Assert.AreEqual(Double(0), Double(mRun.Projects[1].KeptFrom), 'aus diesem Lauf');
+  Assert.IsTrue(mRun.Projects[0].WithoutIndex);
+  Assert.IsFalse(mRun.Projects[1].WithoutIndex);
   Assert.AreEqual(NativeInt(3), NativeInt(Length(mRun.Projects[0].Findings)));
   Assert.AreEqual('jvcl', mRun.Projects[0].Findings[2].Project);
   Assert.AreEqual('run/JvB.pas', mRun.Projects[0].Findings[2].FileName);

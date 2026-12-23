@@ -3,7 +3,7 @@
 /// Ablage (Format 1, Zeilen ab 1, Datum ISO 8601 in UTC), nur Zählungen und Fundstellen, keine Quelltexte und keine
 /// Meldungstexte der fremden Projekte:
 ///   {"format": 1, "date": "…", "parallel": 4, "milliseconds": 408000, "projects": [
-///     {"name": "jvcl", "units": 812, "milliseconds": 130000, "error": "",
+///     {"name": "jvcl", "units": 812, "milliseconds": 130000, "error": "", "withoutIndex": false,
 ///      "findings": [{"file": "run/JvA.pas", "line": 12, "rule": "unused-variable"}]}]}
 /// Scheiterte ein Projekt, steht statt seiner in der Ablage der letzte gute Stand (KeepFailed) mit "keptFrom", dem
 /// Datum seines Laufs: Sonst verglich der nächste Lauf mit nichts und meldete dessen Regeln als neu.
@@ -25,6 +25,9 @@ type
     Name: string;
     /// <summary>Geprüfte Dateien.</summary>
     Units: Integer;
+    /// <summary>Geprüft ohne Symbolindex, weil kein Projekt gefunden wurde: Regeln, die ihn brauchen, melden nichts.
+    /// </summary>
+    WithoutIndex: Boolean;
     Milliseconds: Int64;
     /// <summary>Grund, wenn Kopie oder Prüfung scheiterte; sonst ''.</summary>
     Error: string;
@@ -124,6 +127,7 @@ begin
   TJsonBuild.AddNumber(Result, 'units', AProject.Units);
   TJsonBuild.AddNumber(Result, 'milliseconds', AProject.Milliseconds);
   TJsonBuild.AddText(Result, 'error', AProject.Error);
+  TJsonBuild.AddFlag(Result, 'withoutIndex', AProject.WithoutIndex);
   if AProject.KeptFrom <> 0 then
   begin
     TJsonBuild.AddText(Result, 'keptFrom', TJsonBuild.IsoTime(AProject.KeptFrom));
@@ -146,6 +150,7 @@ begin
   Result.Units := TJsonRead.IntOr(AObject, 'units', 0);
   Result.Milliseconds := TJsonRead.Int64Or(AObject, 'milliseconds', 0);
   Result.Error := TJsonRead.Text(AObject, 'error');
+  Result.WithoutIndex := TJsonRead.Flag(AObject, 'withoutIndex');
   Result.KeptFrom := TJsonRead.IsoTime(AObject, 'keptFrom', True);
   mFinding.Project := Result.Name;
   for mItem in TJsonRead.Objects(AObject, 'findings') do

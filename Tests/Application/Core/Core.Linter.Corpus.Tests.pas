@@ -29,6 +29,8 @@ type
     function HostFailingAt(const AEnding: string): TCorpusHost;
     /// <summary>Host, der im Projekt "eigen" die Regel cOwnRule statt FRule meldet.</summary>
     function HostWithOwnRule: TCorpusHost;
+    /// <summary>Host, dessen Prüfungen ohne Symbolindex laufen.</summary>
+    function HostWithoutIndex: TCorpusHost;
     /// <summary>--run-corpus mit FList, --output FOutput und AArgs über Host; liefert den Exit-Code.</summary>
     function Run(const AArgs: TArray<string>): Integer;
     /// <summary>Wie Run, aber über AHost.</summary>
@@ -116,6 +118,9 @@ type
     /// </summary>
     [Test]
     procedure FailedProjectIsNotCompared;
+    /// <summary>Lief eine Prüfung ohne Symbolindex, steht das beim Projekt.</summary>
+    [Test]
+    procedure ReportNamesMissingIndex;
     /// <summary>Scheitert der Bericht, bleibt die Ablage des letzten Laufs: Der Vergleich lässt sich nachholen.
     /// </summary>
     [Test]
@@ -266,6 +271,20 @@ begin
       begin
         AJson := AJson.Replace(FRule, cOwnRule);
       end;
+    end;
+end;
+
+function TLinterCorpusTests.HostWithoutIndex: TCorpusHost;
+var
+  mCheck: TCorpusCheck;
+begin
+  Result := Host;
+  mCheck := Result.Check;
+  Result.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      Result := mCheck(ATarget, AJson, AError);
+      AJson := AJson.Replace('{"files"', '{"indexUnits": 0, "files"');
     end;
 end;
 
@@ -658,6 +677,14 @@ begin
   Assert.IsTrue(OutputText.Contains('Mit einem älteren Lauf verglichen'), OutputText);
   RunWith(HostWithOwnRule, []);
   Assert.IsFalse(OutputText.Contains('Mit einem älteren Lauf verglichen'), OutputText);
+end;
+
+procedure TLinterCorpusTests.ReportNamesMissingIndex;
+begin
+  RunWith(HostWithoutIndex, []);
+  Assert.IsTrue(OutputText.Contains('ohne Symbolindex'), OutputText);
+  Run([]);
+  Assert.IsFalse(OutputText.Contains('ohne Symbolindex'), OutputText);
 end;
 
 procedure TLinterCorpusTests.FailedReportKeepsLastRun;

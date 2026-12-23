@@ -281,7 +281,8 @@ begin
   mTarget := TCorpus.CheckTarget(AProject, ARoot);
   if AHost.Check(mTarget, mJson, ARun.Error) then
   begin
-    ARun.Findings := TCorpus.FindingsOf(AProject.Name, ARoot, CheckFolder(mTarget), mJson, ARun.Units, ARun.Error);
+    ARun.Findings := TCorpus.FindingsOf(AProject.Name, ARoot, CheckFolder(mTarget), mJson, ARun.Units,
+      ARun.WithoutIndex, ARun.Error);
   end
   else if Trim(ARun.Error) = '' then
   begin
