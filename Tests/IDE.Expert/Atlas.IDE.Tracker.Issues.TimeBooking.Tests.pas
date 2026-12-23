@@ -104,9 +104,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Tracker.Issues.Providers.GitHub,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.TimeWeek,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.YouTrackWorkItems,
@@ -169,20 +168,6 @@ var
 begin
   mMonday := TAtlasTimeWeekPlan.Monday(Date);
   Result := TAtlasYouTrackWorkItems.PageUrl(TargetAt(TAtlasTrackerTarget.cYouTrack), mMonday, mMonday + 6, 0);
-end;
-
-/// <summary>Anbieter zum Namen, wie ihn der Kontext der Issues liefert.</summary>
-function ProviderNamed(const AName: string): IAtlasTrackerProvider;
-begin
-  Result := nil;
-  if AName = TAtlasTrackerTarget.cYouTrack then
-  begin
-    Result := TAtlasYouTrackTracker.Create;
-  end
-  else if AName = TAtlasTrackerTarget.cGitHub then
-  begin
-    Result := TAtlasGitHubTracker.Create;
-  end;
 end;
 
 { TWeekSpy }
