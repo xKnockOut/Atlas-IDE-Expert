@@ -7,7 +7,8 @@
 ///   Fehler gemeldet wird.
 /// - Ein- und Ausschalten: Was vorher geschah, ist nicht neu; Punkte verschwinden.
 /// - Tracker und Sprungstelle einer Meldung (GitHub: Repository der Meldung; wieder geöffnet, #2127: der Kommentar).
-/// - Punkte und Sprungstelle je Tracker.</remarks>
+/// - Punkte und Sprungstelle je Tracker.
+/// - Meldungen im Verlauf (#3743): jede einzeln; „Öffnen“ über die Verbindung von heute.</remarks>
 unit Atlas.IDE.Tracker.Issues.NotifyPlan;
 
 interface
@@ -54,6 +55,17 @@ type
     /// <summary>Erster neuer Kommentar von AKey mit Punkt (UTC); 0 ohne.</summary>
     class function UnseenAnchor(const AConnection: TAtlasTrackerNotifyConnection; const ATarget: TAtlasTrackerTarget;
       const AKey: string): TDateTime; static;
+    /// <summary>Sprungstelle einer Meldung mit dem Kommentar ANotice (UTC; 0 ohne), wenn AUnseen der älteste ungesehene
+    /// Kommentar des Issues ist (0 ohne): der ältere von beiden. So führt eine alte, gelesene Meldung nicht zu einem
+    /// Kommentar, der erst nach ihr kam.</summary>
+    class function OpenAnchor(ANotice, AUnseen: TDateTime): TDateTime; static;
+    /// <summary>Höchstzahl für TAtlasTrackerNotify.Summarize: AKept (Verlauf an) ohne Grenze, sonst cMaxNotices und
+    /// eine Sammelmeldung.</summary>
+    class function NoticeLimit(AKept: Boolean): Integer; static;
+    /// <summary>Verbindung aus ATargets zum gespeicherten Tracker AStored, mit dessen Repository; AStored, wenn es die
+    /// Verbindung nicht mehr gibt.</summary>
+    class function KnownTarget(const ATargets: TArray<TAtlasTrackerTarget>; const AStored: TAtlasTrackerTarget):
+      TAtlasTrackerTarget; static;
   end;
 
 implementation
@@ -189,6 +201,46 @@ begin
   if mIndex >= 0 then
   begin
     Result := AConnection.Unseen[mIndex].Anchor;
+  end;
+end;
+
+class function TAtlasNotifyPlan.OpenAnchor(ANotice, AUnseen: TDateTime): TDateTime;
+begin
+  Result := ANotice;
+  if (AUnseen > 0) and ((ANotice <= 0) or (AUnseen < ANotice)) then
+  begin
+    Result := AUnseen;
+  end;
+end;
+
+class function TAtlasNotifyPlan.NoticeLimit(AKept: Boolean): Integer;
+const
+  cUnlimited = -1;
+begin
+  Result := TAtlasTrackerNotify.cMaxNotices;
+  if AKept then
+  begin
+    Result := cUnlimited;
+  end;
+end;
+
+class function TAtlasNotifyPlan.KnownTarget(const ATargets: TArray<TAtlasTrackerTarget>;
+  const AStored: TAtlasTrackerTarget): TAtlasTrackerTarget;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  Result := AStored;
+  for mTarget in ATargets do
+  begin
+    if SameText(TAtlasTrackerNotify.ConnectionId(mTarget), TAtlasTrackerNotify.ConnectionId(AStored)) then
+    begin
+      Result := mTarget;
+      if AStored.Project <> '' then
+      begin
+        Result.Project := AStored.Project;
+      end;
+      Exit;
+    end;
   end;
 end;
 

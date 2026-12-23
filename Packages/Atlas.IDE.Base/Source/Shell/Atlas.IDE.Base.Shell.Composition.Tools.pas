@@ -93,6 +93,8 @@ procedure StopUpdates;
 function UpdatesStarted: Boolean;
 /// <summary>Änderungsprotokoll (#721) mit Ziel und Sicherung aus dem Kern.</summary>
 procedure StartUndo;
+/// <summary>Änderungsprotokoll (#721) freigeben; gesicherte Sätze bleiben.</summary>
+procedure StopUndo;
 /// <summary>Läuft das Änderungsprotokoll (#721)?</summary>
 function UndoStarted: Boolean;
 
@@ -450,6 +452,11 @@ begin
   // Adapter des Kerns setzt nur die Kompositionswurzel ein.
   InstallUndoAdapters;
   TAtlasIdeUndo.Start(Warnings(), GuardLogs());
+end;
+
+procedure StopUndo;
+begin
+  TAtlasIdeUndo.Stop;
 end;
 
 function UndoStarted: Boolean;

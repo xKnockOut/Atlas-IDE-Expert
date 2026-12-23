@@ -64,10 +64,10 @@ type
 
 {$SCOPEDENUMS ON}
   THangTextId = (Title, Summary, VersionUnknown, SessionOne, SessionMany, HangOne, HangMany, TogetherSummary,
-    CountLine, CountOne, CountMany, Times, Frames, NoHangs, CausesInAtlas, NotSolvable, NoAtlasInStack,
-    NoActionNamed, VerdictNew, VerdictKnown, VerdictKnownStill, VerdictFixed, VerdictNotAtlas, VerdictUnclear,
-    AdviceGone, AdviceGoneNoVersion, AdviceStill, AdviceNew, AdviceNotAtlas, KnownNote, NotLoaded, NotesHeader,
-    NoCaller, NeedsSymbols);
+    CountLine, CountOne, CountMany, Times, Frames, Memory, AddressSpace, NoHangs, CausesInAtlas, NotSolvable,
+    NoAtlasInStack, NoActionNamed, VerdictNew, VerdictKnown, VerdictKnownStill, VerdictFixed, VerdictNotAtlas,
+    VerdictUnclear, AdviceGone, AdviceGoneNoVersion, AdviceStill, AdviceNew, AdviceNotAtlas, KnownNote, NotLoaded,
+    NotesHeader, NoCaller, NeedsSymbols);
 {$SCOPEDENUMS OFF}
 
 const
@@ -85,6 +85,8 @@ const
     (De: 'Hänger'; En: 'hangs'),
     (De: 'Zeitpunkte: '; En: 'Times: '),
     (De: 'Atlas-Rahmen: '; En: 'Atlas frames: '),
+    (De: 'Speicher beim längsten Hänger: '; En: 'Memory during the longest hang: '),
+    (De: 'Adressraum'; En: 'address space'),
     (De: 'Keine Hänger im Paket.'; En: 'No hangs in the package.'),
     (De: '### Ursachen in Atlas, längste Gesamtzeit zuerst'; En: '### Causes in Atlas, longest total time first'),
     (De: '### Nicht in Atlas lösbar'; En: '### Not solvable in Atlas'),
@@ -394,6 +396,12 @@ begin
   end;
 end;
 
+/// <summary>Speicher aus dem Protokoll des Plugins; dessen einziges Wort in der Sprache des Berichts.</summary>
+function MemoryText(const AGroup: THangGroup; AEnglish: Boolean): string;
+begin
+  Result := AGroup.Memory.Replace(Say(False, THangTextId.AddressSpace), Say(AEnglish, THangTextId.AddressSpace));
+end;
+
 procedure AddGroup(ALines: TStrings; ANumber: Integer; const AGroup: THangGroup; const AVersion: string;
   AEnglish: Boolean);
 var
@@ -406,6 +414,10 @@ begin
   if Length(AGroup.Frames) > 0 then
   begin
     ALines.Add('   - ' + Say(AEnglish, THangTextId.Frames) + Joined(AGroup.Frames, True));
+  end;
+  if AGroup.Memory <> '' then
+  begin
+    ALines.Add('   - ' + Say(AEnglish, THangTextId.Memory) + MemoryText(AGroup, AEnglish));
   end;
   if AGroup.HasKnown then
   begin

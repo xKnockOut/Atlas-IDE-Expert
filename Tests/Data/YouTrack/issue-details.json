@@ -1,6 +1,7 @@
 {
   "idReadable": "ATL-123",
   "numberInProject": 123,
+  "reporter": {"login": "anna", "$type": "User"},
   "summary": "Tracker im Plugin anbinden",
   "description": "## Ziel\n\nIssues **direkt** in der IDE zeigen.\n\n- [x] Liste\n- [ ] Vorschau\n\n![Skizze](skizze.png)",
   "created": 1761645649000,

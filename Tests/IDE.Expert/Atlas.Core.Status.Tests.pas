@@ -55,6 +55,11 @@ type
     procedure FieldTextAlwaysShowsIndexProgress;
     [Test]
     procedure TooltipListsLinesThatAreNotGreen;
+    /// <summary>Eine Zeile kann im Tooltip mehr zeigen als im Fenster (Speicher der IDE, #4010).</summary>
+    [Test]
+    procedure TooltipPrefersHoverText;
+    [Test]
+    procedure HoverChangesNotifyOnlyOnce;
     [Test]
     procedure ParsesHiddenIds;
     [Test]
@@ -625,6 +630,37 @@ begin
   mItems := mItems + [Line(nil, 'atlas.index', 10, TAtlasStatusState.Yellow, 'Index: wird aufgebaut', ''),
     Line(nil, 'atlas.file', 20, TAtlasStatusState.Neutral, 'Datei: keine aktiv', '')];
   Assert.AreEqual('Index: wird aufgebaut' + sLineBreak + 'Datei: keine aktiv', TAtlasStatusSummary.Tooltip(mItems));
+end;
+
+procedure TAtlasStatusRegistryTests.TooltipPrefersHoverText;
+var
+  mLine: TAtlasStatusLine;
+  mItems: TArray<IAtlasStatusItem>;
+begin
+  mLine := TAtlasStatusLine.Create(nil, 'atlas.memory', 30);
+  mItems := [mLine];
+  mLine.Update('Speicher: 2,9 GB', TAtlasStatusState.Neutral);
+  Assert.AreEqual('Speicher: 2,9 GB', TAtlasStatusSummary.Tooltip(mItems));
+  mLine.SetHover('Speicher der IDE' + sLineBreak + 'GDI 8 214');
+  Assert.AreEqual('Speicher der IDE' + sLineBreak + 'GDI 8 214', TAtlasStatusSummary.Tooltip(mItems));
+  Assert.AreEqual('Speicher: 2,9 GB', mItems[0].Text);
+end;
+
+procedure TAtlasStatusRegistryTests.HoverChangesNotifyOnlyOnce;
+var
+  mRegistry: IAtlasStatusRegistry;
+  mLine: TAtlasStatusLine;
+  mItem: IAtlasStatusItem;
+  mBefore: Integer;
+begin
+  mRegistry := TAtlasStatusRegistry.Create;
+  mLine := TAtlasStatusLine.Create(mRegistry, 'atlas.memory', 30);
+  mItem := mLine;
+  mRegistry.Add(mItem);
+  mBefore := mRegistry.Version;
+  mLine.SetHover('GDI 8 214');
+  mLine.SetHover('GDI 8 214');
+  Assert.AreEqual(mBefore + 1, mRegistry.Version);
 end;
 
 procedure TAtlasStatusRegistryTests.ParsesHiddenIds;

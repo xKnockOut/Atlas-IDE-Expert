@@ -35,7 +35,8 @@ uses
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.ModuleLoadReport,
   Atlas.Text.Stability.Book,
-  Atlas.IDE.Base.Platform.Diagnostics.BugReport;
+  Atlas.IDE.Base.Platform.Diagnostics.BugReport,
+  Atlas.IDE.Base.Platform.Diagnostics.GuiHandles;
 
 const
   cLogFileName = 'atlas.log';
@@ -66,6 +67,7 @@ begin
   Result.Identity := TAtlasIdeBugReport.Identity;
   Result.PluginLogNames := TAtlasSettings.Current.LogNames;
   Result.StabilityLog := TStabilityBook.DefaultFile;
+  Result.Memory := TAtlasIdeGuiHandles.Measure.LogText;
   Result.Created := Now;
   Result.CreatedUtc := TTimeZone.Local.ToUniversalTime(Result.Created);
 end;

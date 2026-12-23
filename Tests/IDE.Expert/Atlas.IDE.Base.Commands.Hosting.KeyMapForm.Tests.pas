@@ -6,7 +6,8 @@
 // „Selten per Tastatur“ aus der Zählung der Tastenkürzel-Tipps (#600).
 // Das Fenster ist ein Atlas-Dialog ohne eigene Farben (Thema der IDE), die
 // Spalte „Hinweis“ füllt die übrige Breite. „Auch Befehle ohne Taste“ und
-// „Zuweisen …“ nur für Atlas-Zeilen (#2938).
+// „Zuweisen …“ nur für Atlas-Zeilen (#2938) und gekennzeichnete Befehle der
+// IDE, deren Taste von Atlas „in Atlas zugewiesen“ heißt (#3759).
 
 interface
 
@@ -37,6 +38,10 @@ type
     procedure ThemedDialogWithFillingHintColumn;
     [Test]
     procedure KeylessRowsAndAssignOnlyForAtlas;
+    /// <summary>Befehl der IDE mit Taste von Atlas (#3759): Hinweis, zuweisbar; bei Konflikt gilt dessen
+    /// Hinweis.</summary>
+    [Test]
+    procedure IdeCommandWithAssignedKey;
     [Test]
     procedure ColumnClickSortsShownRowsStably;
   end;
@@ -211,6 +216,26 @@ begin
   finally
     mWindow.Free;
   end;
+end;
+
+procedure TAtlasKeyMapWindowTests.IdeCommandWithAssignedKey;
+var
+  mItems: TArray<TAtlasKeyItem>;
+  mRow: TAtlasKeyItem;
+begin
+  mRow := TAtlasKeyItem.Create($C053, 'Strg+Alt+S', 'Desktop speichern', TAtlasKeyProvenance.Create(
+    TAtlasKeyOrigin.Ide, TAtlasKeyMap.cIdeName, TAtlasKeyContext.Global, TAtlasKeySource.Action,
+    'SaveDesktopCommand', 9));
+  mRow.IdeCommand := 'SaveDesktopCommand';
+  mItems := TArray<TAtlasKeyItem>.Create(mRow);
+  Assert.AreEqual('', TAtlasKeyMapWindow.HintText(mItems, 0), 'eingebaute Taste');
+  Assert.IsTrue(mRow.Assignable);
+  mItems[0].Custom := True;
+  Assert.AreEqual('in Atlas zugewiesen', TAtlasKeyMapWindow.HintText(mItems, 0));
+  mItems[0].ShortCut := $4053;
+  mItems := Sample + mItems;
+  TAtlasKeyMap.Analyze(mItems);
+  Assert.StartsWith('unterliegt', TAtlasKeyMapWindow.HintText(mItems, High(mItems)), 'Strg+S hat schon „Speichern“');
 end;
 
 procedure TAtlasKeyMapWindowTests.SearchByKeyAndOnlyConflicts;

@@ -59,6 +59,13 @@ type
     /// getippter gesichert.</summary>
     [Test]
     procedure FrameTakesDraftOfNote;
+    /// <summary>Gesperrt (#2437): Grund als Tooltip, auch am schlichten Feld; Tasten, offene Vorschläge und
+    /// Textbausteine lassen den Text stehen. Freigegeben wie vorher.</summary>
+    [Test]
+    procedure LockKeepsTheTextAndSaysWhy;
+    /// <summary>Nur lesend ohne Grund (beim Senden): Tooltip und Textbaustein-Knopf bleiben.</summary>
+    [Test]
+    procedure ReadOnlyWithoutReasonLooksTheSame;
   end;
 
 implementation
@@ -569,6 +576,70 @@ begin
   end;
   Assert.IsTrue(mAssist.Draft.Contains('Rundung prüfen'), 'beim Schließen gesichert');
   mRef := nil;
+end;
+
+procedure TAtlasCommentEditorUiTests.LockKeepsTheTextAndSaysWhy;
+const
+  /// <summary>Grund der Sperre.</summary>
+  cReason = 'Kein Recht in ATL';
+var
+  mHost: TForm;
+  mEditor: TAtlasCommentEditor;
+  mRef: IAtlasCommentAssist;
+  mHint: string;
+begin
+  mHost := TForm.CreateNew(nil);
+  mRef := TFakeAssist.Create;
+  try
+    mEditor := NewEditor(mHost);
+    mEditor.Bind(mRef);
+    mHint := mEditor.Memo.Hint;
+    TypeText(mEditor, 'Danke @an');
+    Assert.IsTrue(mEditor.Suggest.Shown);
+    mEditor.Commands.Lock(True, cReason);
+    Assert.IsTrue(mEditor.Memo.ReadOnly);
+    Assert.AreEqual(cReason, mEditor.Memo.Hint);
+    Assert.IsFalse(mEditor.Suggest.Shown, 'eine offene Liste setzte sonst noch etwas ein');
+    Press(mEditor, VK_RETURN, []);
+    Press(mEditor, Ord('B'), [ssCtrl]);
+    Press(mEditor, Ord('K'), [ssCtrl, ssShift]);
+    Press(mEditor, VK_SPACE, [ssCtrl]);
+    Assert.AreEqual(0, Integer(mEditor.Commands.Menu.Items.Count), 'kein Menü der Textbausteine');
+    mEditor.Commands.InsertSnippet(0);
+    Assert.AreEqual('Danke @an', mEditor.Text);
+    mEditor.Enhanced := False;
+    Assert.IsTrue(mEditor.Memo.ShowHint, 'der Grund steht auch am schlichten Feld');
+    mEditor.Commands.Lock(False, '');
+    Assert.IsFalse(mEditor.Memo.ShowHint, 'ohne Hilfen kein Tooltip');
+    mEditor.Enhanced := True;
+    Assert.IsTrue(mEditor.Memo.ShowHint);
+    Assert.AreEqual(mHint, mEditor.Memo.Hint);
+    Assert.IsFalse(mEditor.Memo.ReadOnly);
+    mEditor.Commands.InsertSnippet(0);
+    Assert.AreNotEqual('Danke @an', mEditor.Text, 'wieder frei');
+  finally
+    mHost.Free;
+    mRef := nil;
+  end;
+end;
+
+procedure TAtlasCommentEditorUiTests.ReadOnlyWithoutReasonLooksTheSame;
+var
+  mHost: TForm;
+  mEditor: TAtlasCommentEditor;
+  mHint: string;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mEditor := NewEditor(mHost);
+    mHint := mEditor.Memo.Hint;
+    mEditor.Commands.Lock(True, '');
+    Assert.IsTrue(mEditor.Memo.ReadOnly);
+    Assert.AreEqual(mHint, mEditor.Memo.Hint);
+    Assert.IsTrue(mEditor.Parts.SnippetButton.Enabled);
+  finally
+    mHost.Free;
+  end;
 end;
 
 initialization

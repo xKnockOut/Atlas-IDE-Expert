@@ -24,6 +24,9 @@
 ///   Hintergrund (OnLoad für die Listen, OnSend für das Anlegen); die
 ///   Ergebnisse kommen im Hauptthread. Ist der Dialog dann schon zu, verfallen
 ///   sie (TAtlasNewIssueLink).
+/// - Rechte (#2437, Setup.LockOf): Fehlt das Recht im gewählten Projekt, ist „Anlegen“ gesperrt (Schloss, Tooltip);
+///   alles andere bleibt bedienbar. Gefragt wird beim Öffnen, nach einem Wechsel des Trackers, beim Verlassen des Felds
+///   „Projekt“, nach jedem Lesen der Rechte (Setup.Watch) und vor dem Senden.
 /// - Schlägt das Anlegen fehl, bleibt der Dialog offen und nennt die Ursache;
 ///   der Aufrufer ändert am Code nichts. Während des Sendens lässt er sich
 ///   nicht schließen, damit kein Issue ohne Kennung im Code entsteht.
@@ -45,6 +48,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Contract.NewIssueHints,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm,
@@ -132,9 +136,30 @@ type
     FBrowse: TButton;
     FCreate: TButton;
     FCancel: TButton;
+    /// <summary>Sperrt „Anlegen“ mit Schloss und Tooltip (#2437).</summary>
+    FLocks: TAtlasControlLocks;
+    /// <summary>Warum im gewählten Projekt kein Issue entstehen darf; '' = erlaubt bzw. unbekannt.</summary>
+    FLock: string;
+    /// <summary>Ist „Anlegen“ ohne Sperre bedienbar?</summary>
+    FReady: Boolean;
+    /// <summary>Liefert FLock für das gewählte Projekt.</summary>
+    FOnLock: TFunc<string>;
+    /// <summary>AReason merken und „Anlegen“ danach sperren bzw. freigeben.</summary>
+    procedure ShowLock(const AReason: string);
   public
     /// <summary>Baut die Leiste am unteren Rand des Formulars von ALayout.</summary>
     constructor CreateIn(ALayout: TAtlasNewIssueLayout);
+    /// <summary>„Anlegen“ ist bedienbar (AReady), wenn das Recht nicht fehlt.</summary>
+    procedure EnableCreate(AReady: Boolean);
+    /// <summary>Nach dem Recht im gewählten Projekt fragen (OnLock).</summary>
+    procedure AskLock(Sender: TObject);
+    /// <summary>Anderes Projekt eingetippt: bis zur nächsten Frage unbekannt, also frei.</summary>
+    procedure ForgetLock;
+    /// <summary>Fehlt das Recht im gewählten Projekt? (Nicht „Locked“: So heißt schon eine Eigenschaft von TPanel.)
+    /// </summary>
+    function RightMissing: Boolean;
+    /// <summary>Grund der Sperre im gewählten Projekt, '' = frei; nil = nie gesperrt.</summary>
+    property OnLock: TFunc<string> read FOnLock write FOnLock;
     /// <summary>Schalter Im Browser.</summary>
     property BrowseButton: TButton read FBrowse;
     /// <summary>Schalter Anlegen.</summary>
@@ -590,6 +615,41 @@ begin
   FCreate.Left := FCancel.Left - FCreate.Width - ALayout.Scaled(cGap);
   FBrowse := ALayout.AddButton(Self, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueBrowser));
   FBrowse.Left := FCreate.Left - FBrowse.Width - ALayout.Scaled(cGap);
+  FLocks := TAtlasControlLocks.Create(Self);
+end;
+
+procedure TAtlasNewIssueButtons.ShowLock(const AReason: string);
+begin
+  FLock := AReason;
+  FLocks.Apply(FCreate, FReady, FLock);
+end;
+
+procedure TAtlasNewIssueButtons.EnableCreate(AReady: Boolean);
+begin
+  FReady := AReady;
+  ShowLock(FLock);
+end;
+
+procedure TAtlasNewIssueButtons.AskLock(Sender: TObject);
+var
+  mReason: string;
+begin
+  mReason := '';
+  if Assigned(FOnLock) then
+  begin
+    mReason := FOnLock();
+  end;
+  ShowLock(mReason);
+end;
+
+procedure TAtlasNewIssueButtons.ForgetLock;
+begin
+  ShowLock('');
+end;
+
+function TAtlasNewIssueButtons.RightMissing: Boolean;
+begin
+  Result := FLock <> '';
 end;
 
 { TAtlasNewIssueParts }
@@ -797,6 +857,37 @@ begin
   end;
 end;
 
+/// <summary>„Anlegen“ von ADialog folgt dem Recht im gewählten Projekt (#2437): jetzt, beim Verlassen des Felds
+/// „Projekt“ und nach jedem Lesen der Rechte. ALockOf und AWatch wie in TAtlasNewIssueSetup.</summary>
+procedure FollowRights(ADialog: TAtlasNewIssueDialog; const ALockOf: TFunc<TAtlasTrackerTarget, string>;
+  const AWatch: TProc<TProc>);
+var
+  mButtons: TAtlasNewIssueButtons;
+begin
+  mButtons := ADialog.Parts.Buttons;
+  mButtons.OnLock :=
+    function: string
+    var
+      mTarget: TAtlasTrackerTarget;
+    begin
+      Result := '';
+      if Assigned(ALockOf) and ADialog.Target(mTarget) and mTarget.Configured then
+      begin
+        Result := ALockOf(mTarget);
+      end;
+    end;
+  ADialog.Parts.ProjectEdit.OnExit := mButtons.AskLock;
+  if Assigned(AWatch) then
+  begin
+    AWatch(
+      procedure
+      begin
+        mButtons.AskLock(nil);
+      end);
+  end;
+  mButtons.AskLock(nil);
+end;
+
 { TAtlasNewIssueDialog }
 
 constructor TAtlasNewIssueDialog.CreateDialog(AOwner: TComponent; const ASetup: TAtlasNewIssueSetup;
@@ -822,6 +913,7 @@ begin
   FParts.Buttons.CreateButton.OnClick := CreateClick;
   FParts.Buttons.BrowseButton.OnClick := BrowseClick;
   ApplySetup;
+  FollowRights(Self, FSetup.LockOf, FSetup.Watch);
   Changed(nil);
 end;
 
@@ -833,6 +925,10 @@ begin
     FLink.Dialog := nil;
   end;
   FLinkRef := nil;
+  if Assigned(FSetup.Watch) then
+  begin
+    FSetup.Watch(nil);
+  end;
   FSetup := TAtlasNewIssueSetup.Empty;
   FFields := TAtlasNewIssueFields.Empty;
   FResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NotConfigured);
@@ -904,8 +1000,12 @@ var
   mHasTarget: Boolean;
 begin
   mHasTarget := Target(mTarget) and mTarget.Configured;
-  FParts.Buttons.CreateButton.Enabled := not FSending and mHasTarget and (Trim(FParts.TitleEdit.Text) <> '') and
-    Assigned(FOnSend);
+  if Sender = FParts.ProjectEdit then
+  begin
+    FParts.Buttons.ForgetLock;
+  end;
+  FParts.Buttons.EnableCreate(not FSending and mHasTarget and (Trim(FParts.TitleEdit.Text) <> '') and
+    Assigned(FOnSend));
   FParts.Buttons.CancelButton.Enabled := not FSending;
   FParts.Buttons.BrowseButton.Enabled := not FSending and mHasTarget and
     SameText(mTarget.Provider, TAtlasTrackerTarget.cGitHub) and Assigned(FSetup.OnBrowse);
@@ -931,6 +1031,7 @@ begin
   FFields.GitHub := TAtlasNewIssueFields.Empty.GitHub;
   ShowGitHub;
   ShowSimilar(nil);
+  FParts.Buttons.AskLock(Sender);
   Changed(Sender);
   LoadFields;
 end;
@@ -991,7 +1092,9 @@ var
   mLink: TAtlasNewIssueLink;
   mProblem: string;
 begin
-  if FSending or not Assigned(FOnSend) or not Target(mTarget) then
+  // Das Projekt kann noch ungefragt sein (Klick ohne Verlassen des Felds).
+  FParts.Buttons.AskLock(Sender);
+  if FSending or not Assigned(FOnSend) or not Target(mTarget) or FParts.Buttons.RightMissing then
   begin
     Exit;
   end;

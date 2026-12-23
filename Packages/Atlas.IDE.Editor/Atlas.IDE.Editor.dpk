@@ -197,6 +197,7 @@ contains
   Atlas.IDE.Editor.Outline.Hosting.Texts in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Texts.pas',
   Atlas.IDE.Editor.Outline.Hosting.BodyPlan in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.CallPlan in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.CallPlan.pas',
+  Atlas.IDE.Editor.Outline.Hosting.ChangePlan in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ChangePlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.MemberPlan in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan in 'Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas',

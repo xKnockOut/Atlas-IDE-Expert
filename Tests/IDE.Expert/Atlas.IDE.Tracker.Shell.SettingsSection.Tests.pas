@@ -32,6 +32,9 @@ type
     procedure TrackerConnectionsTable;
     [Test]
     procedure TrackerProjectsTable;
+    /// <summary>Versionsfeld der gewählten Zeile: zeigen, ändern, speichern; bei GitHub gesperrt.</summary>
+    [Test]
+    procedure TrackerProjectVersionField;
     [Test]
     procedure TrackerQueryEditAndLanguage;
     [Test]
@@ -70,6 +73,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
@@ -138,6 +142,7 @@ begin
     Assert.AreSame(mIssues, TreeNodeOf(mPage, mTracker), 'Hauptknoten Issue-Tracker');
     Assert.AreSame(mTracker, SheetOf(FSection.Queries.View.List));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Login));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.Rights));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Preview), 'Vorschau (#1264)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewComments));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewIssueLinks));
@@ -161,6 +166,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewDevelopment));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Notify), 'Meldungen (#1271)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyInterval));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyHistoryDays));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyScope));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Attach), 'Anhängen (#1276)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.AttachLogFiles));
@@ -447,6 +453,57 @@ begin
 end;
 
 
+procedure TTrackerSettingsSectionTests.TrackerProjectVersionField;
+var
+  mHost: TForm;
+  mPage: TAtlasSettingsPage;
+  mSettings, mSaved: TAtlasPluginSettings;
+  mBox: TAtlasValueBox;
+  mMappings: TArray<TAtlasTrackerProjectMapping>;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mPage := TAtlasSettingsPage.Create(mHost);
+    mPage.Parent := mHost;
+    mPage.HandleNeeded;
+    mSettings := TAtlasPluginSettings.Defaults;
+    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", ' +
+      '"url": "https://youtrack.firma.local"}, {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
+    mSettings.IssuesProjects := '[{"match": "C:\\Kasse", "connection": "Firma", "project": "KASSE", ' +
+      '"versionField": "Beheben in"}, {"match": "C:\\Atlas", "connection": "GitHub", "project": "beispiel/atlas"}]';
+    mPage.LoadFrom(mSettings);
+    mBox := FSection.Projects.View.VersionField;
+    Assert.AreEqual('Beheben in', mBox.Value);
+    Assert.IsTrue(mBox.Enabled);
+    Assert.AreEqual(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectVersionFieldAuto),
+      mBox.TextHint, 'leer = automatisch');
+    mBox.Value := ' Fix versions ';
+    mBox.OnChange(mBox);
+    // GitHub kennt kein Versionsfeld; mit einer YouTrack-Verbindung ist es wieder frei.
+    FSection.Projects.View.List.Items[1].Selected := True;
+    Assert.AreEqual('', mBox.Value);
+    Assert.IsFalse(mBox.Enabled);
+    FSection.Projects.View.Connection.Choice := 0;
+    FSection.Projects.View.Connection.OnChange(FSection.Projects.View.Connection);
+    Assert.IsTrue(mBox.Enabled);
+    // Dasselbe, wenn die Verbindung den Anbieter wechselt.
+    FSection.Connections.View.Provider.Choice := 1;
+    FSection.Connections.View.Provider.OnChange(FSection.Connections.View.Provider);
+    Assert.IsFalse(mBox.Enabled, 'Verbindung jetzt GitHub');
+    FSection.Connections.View.Provider.Choice := 0;
+    FSection.Connections.View.Provider.OnChange(FSection.Connections.View.Provider);
+    Assert.IsTrue(mBox.Enabled, 'Verbindung wieder YouTrack');
+    mSaved := mSettings;
+    mPage.SaveTo(mSaved);
+    mMappings := TAtlasTrackerProjects.Read(mSaved.IssuesProjects);
+    Assert.AreEqual('Fix versions', mMappings[0].VersionField);
+    Assert.AreEqual('', mMappings[1].VersionField);
+  finally
+    mHost.Free;
+  end;
+  mMappings := nil;
+end;
+
 /// <summary>Abbrechen im Abfrage-Dialog ändert nichts.</summary>
 procedure AssertQueryEditCancelled(ASection: TAtlasTrackerSettingsSection);
 begin
@@ -668,11 +725,13 @@ begin
   mValues.States := TArray<string>.Create('Offen', 'In Arbeit');
   mValues.StateFields := TArray<string>.Create('Status');
   mValues.UserFields := TArray<string>.Create('Zuständig');
+  mValues.VersionFields := TArray<string>.Create('Fix versions');
   ASection.TrackerValuesDone(mValues, '');
   Assert.IsTrue(ASection.Workflow.View.LoadValues.Enabled);
   Assert.AreEqual(2, Integer(Length(ASection.Workflow.View.StartState.Values)));
   Assert.AreEqual('Zuständig', ASection.Workflow.View.AssigneeField.Values[0]);
   Assert.AreEqual('Status', ASection.Connections.View.StateField.Values[0]);
+  Assert.AreEqual('Fix versions', ASection.Projects.View.VersionField.Values[0]);
   Assert.AreEqual('Status', ASection.Workflow.View.StateField.Value, 'eingegebener Text bleibt');
   Assert.AreEqual(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesValuesLoaded, [2, 2]),
     ASection.Workflow.View.ValuesNote.Caption);
@@ -680,6 +739,7 @@ begin
   Assert.AreEqual(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesValuesFailed, ['Keine Rechte']),
     ASection.Workflow.View.ValuesNote.Caption);
   Assert.AreEqual(2, Integer(Length(ASection.Workflow.View.StartState.Values)), 'Fehler lässt die Vorschläge');
+  Assert.AreEqual(1, Integer(Length(ASection.Projects.View.VersionField.Values)));
 end;
 
 procedure TTrackerSettingsSectionTests.TrackerWorkflowSettings;
@@ -862,6 +922,7 @@ begin
   Assert.IsTrue(ASection.Queries.View.CreateIssue.Checked, '„Issue anlegen …“ an (#1268)');
   Assert.IsTrue(ASection.Queries.View.CreateIncludeCode.Checked, 'Codeausschnitt vorgeschlagen (#1268)');
   Assert.IsTrue(ASection.General.View.Login.Checked);
+  Assert.IsTrue(ASection.General.View.Rights.Checked);
   Assert.IsTrue(ASection.General.View.Preview.Checked);
   Assert.IsTrue(ASection.General.View.PreviewComments.Checked);
   Assert.IsTrue(ASection.General.View.PreviewIssueLinks.Checked);
@@ -894,6 +955,7 @@ begin
   Assert.IsTrue(ASection.General.View.PreviewDevelopment.Checked);
   Assert.IsFalse(ASection.General.View.Notify.Checked);
   Assert.AreEqual('10', ASection.General.View.NotifyInterval.Text);
+  Assert.AreEqual('30', ASection.General.View.NotifyHistoryDays.Text);
   Assert.AreEqual(1, ASection.General.View.NotifyScope.Choice);
   Assert.IsTrue(ASection.General.View.Attach.Checked);
   Assert.AreEqual('', ASection.General.View.AttachLogFiles.Text);
@@ -908,6 +970,7 @@ begin
   ASection.Queries.View.CreateIssue.Checked := False;
   ASection.Queries.View.CreateIncludeCode.Checked := False;
   ASection.General.View.Login.Checked := False;
+  ASection.General.View.Rights.Checked := False;
   ASection.General.View.PreviewComments.Checked := False;
   ASection.General.View.PreviewIssueLinks.Checked := False;
   ASection.General.View.CodeLinks.Checked := False;
@@ -937,6 +1000,7 @@ begin
   ASection.General.View.PreviewDevelopment.Checked := False;
   ASection.General.View.Notify.Checked := True;
   ASection.General.View.NotifyInterval.Text := ' 15 ';
+  ASection.General.View.NotifyHistoryDays.Text := ' 0 ';
   ASection.General.View.NotifyScope.Choice := 2;
 end;
 
@@ -948,6 +1012,7 @@ begin
   Assert.IsFalse(ASaved.IssuesCreate, 'Befehl abschaltbar (#1268)');
   Assert.IsFalse(ASaved.IssuesCreateIncludeCode);
   Assert.IsFalse(ASaved.TrackerLogin);
+  Assert.IsFalse(ASaved.IssuesRights);
   Assert.IsTrue(ASaved.IssuesPreview);
   Assert.IsFalse(ASaved.IssuesPreviewComments);
   Assert.IsFalse(ASaved.IssuesPreviewIssueLinks);
@@ -979,6 +1044,7 @@ begin
   Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
   Assert.IsTrue(ASaved.IssuesNotify);
   Assert.AreEqual(15, ASaved.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(0, ASaved.IssuesNotifyHistoryDays);
   Assert.AreEqual('watched', ASaved.IssuesNotifyScope);
 end;
 
@@ -987,6 +1053,7 @@ procedure AssertSectionReloaded(ASection: TAtlasTrackerSettingsSection);
 begin
   Assert.AreEqual(2, ASection.General.View.Tracker.Choice);
   Assert.IsFalse(ASection.General.View.Login.Checked);
+  Assert.IsFalse(ASection.General.View.Rights.Checked);
   Assert.IsFalse(ASection.General.View.PreviewComments.Checked);
   Assert.IsFalse(ASection.General.View.PreviewIssueLinks.Checked);
   Assert.IsFalse(ASection.General.View.CodeLinks.Checked);
@@ -1014,6 +1081,7 @@ begin
   Assert.IsFalse(ASection.General.View.PreviewDevelopment.Checked);
   Assert.IsTrue(ASection.General.View.Notify.Checked);
   Assert.AreEqual(2, ASection.General.View.NotifyScope.Choice);
+  Assert.AreEqual('0', ASection.General.View.NotifyHistoryDays.Text);
 end;
 
 procedure TTrackerSettingsSectionTests.SettingsRoundTrip;

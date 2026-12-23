@@ -89,7 +89,7 @@ end;
 
 procedure TAtlasTrackerIssueWork.LookUp(const ATarget: TAtlasTrackerTarget; const AKey: string);
 begin
-  FServices.Preview.Lookups.Lookup(ATarget, AKey,
+  FServices.Preview.Parts.Lookups.Lookup(ATarget, AKey,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     var
       mWork: IAtlasIssueWork;
@@ -157,7 +157,7 @@ begin
     begin
       Result[mIndex].Title := mIssue.Title;
     end;
-    mFacts.Cached := FServices.Preview.Lookups.Peek(mTarget, AKeys[mIndex], mDetails);
+    mFacts.Cached := FServices.Preview.Parts.Lookups.Peek(mTarget, AKeys[mIndex], mDetails);
     if mFacts.Cached then
     begin
       mFacts.Fresh := TAtlasIdeIssueLookups.Fresh(mDetails);

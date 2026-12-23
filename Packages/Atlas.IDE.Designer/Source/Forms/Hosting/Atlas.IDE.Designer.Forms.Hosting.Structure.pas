@@ -49,7 +49,6 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
-  Vcl.ExtCtrls,
   Vcl.Menus,
   Vcl.Controls,
   Vcl.Forms,
@@ -60,7 +59,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Designer.Forms.Hosting.PaletteImages,
-  Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
+  Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.StructureHide;
 
 type
@@ -70,7 +69,8 @@ type
   private
     FOnMessage: TProc<string>;
     FHost: TAtlasIdeDockWindow;
-    FTimer: TTimer;
+    /// <summary>Takt des Fensters; rechnet die Kennung nur nach einer Meldung des Designers.</summary>
+    FPulse: TAtlasDesignerPulse;
     FPalette: TAtlasPaletteImages;
     FMenu: TPopupMenu;
     FMenuComponent: string;
@@ -79,8 +79,6 @@ type
     FFilter: string;
     FByKind: Boolean;
     FHide: TAtlasIdeStructureHide;
-    /// <summary>Meldungen des Designers: Kennung nur bei neuem Stand rechnen.</summary>
-    FChanges: TAtlasDesignerChanges;
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund): Symbole auf der Formularfläche
     /// folgen designer.structureHideOnForm.</summary>
     FOpen: Boolean;
@@ -99,16 +97,20 @@ type
     procedure SetOpen(AOpen: Boolean);
     /// <summary>Verbindet Bilder und Ereignisse des Frames AFrame.</summary>
     procedure Wire(AFrame: TAtlasStructureFrame);
-    /// <summary>Setzt ein schwebendes Fenster an seine Stelle.</summary>
-    procedure Place;
-    /// <summary>Takt: folgt Sichtbarkeit, Formular und Auswahl.</summary>
-    procedure Tick(Sender: TObject);
+    /// <summary>Ein Durchgang des Takts, geschützt aufgerufen: folgt Sichtbarkeit, Formular und Auswahl.</summary>
+    procedure Follow;
+    /// <summary>Ein Durchgang bei abgeschalteter Funktion (#4009): gibt auf der Formularfläche ausgeblendete Symbole
+    /// zurück. Solange das Fenster zu sehen ist, läuft der Takt weiter und folgt nach dem Einschalten wieder.</summary>
+    procedure Rest;
     /// <summary>Der Baum wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
     /// <summary>Einträge der Komponenten von ARoot.</summary>
     function Items(ARoot: TComponent): TArray<TAtlasStructureItem>;
-    /// <summary>Füllt den Baum neu, wenn sich etwas geändert hat oder AForce gesetzt ist.</summary>
+    /// <summary>Füllt den Baum neu, wenn sich etwas geändert hat oder AForce gesetzt ist; geschützt, unter dem Namen
+    /// der Atlas-Struktur (#4009).</summary>
     procedure Fill(AForce: Boolean);
+    /// <summary>Wie Fill, ohne Schutz.</summary>
+    procedure FillTree(AForce: Boolean);
     /// <summary>Markiert im Baum die Auswahl des Designers.</summary>
     procedure SyncSelection;
     /// <summary>Bild der Klasse des Knotens ANode.</summary>
@@ -122,8 +124,8 @@ type
     /// <summary>Legt die in der Palette gewählte Komponente an einer freien Stelle des Formulars an.</summary>
     procedure Drop;
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>AOnMessage: Zeile in der Meldungsansicht; APulse: Takt, gehört dem Fenster.</summary>
+    constructor Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
     function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
@@ -160,8 +162,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
 const
-  cTick = 300;
-  /// <summary>Kennung spätestens nach dieser Zeit neu rechnen, auch ohne Meldung des Designers.</summary>
+  /// <summary>Kennung spätestens nach dieser Zeit neu rechnen, auch ohne Meldung des Designers; gebremst später.
+  /// </summary>
   cFullMs = 3000;
   cWindowWidth = 320;
   cBasePpi = 96;
@@ -234,6 +236,31 @@ begin
   end;
 end;
 
+/// <summary>Setzt das schwebende Fenster AForm an den rechten Rand des Editorfensters; ein angedocktes bleibt.
+/// </summary>
+procedure PlaceBesideEditor(AForm: TCustomForm);
+var
+  mEditors: INTAEditorServices;
+  mEdit: TRect;
+  mWidth: Integer;
+begin
+  if (AForm = nil) or (AForm.Parent <> nil) then
+  begin
+    // Schon angedockt: dort lassen.
+    Exit;
+  end;
+  if not Supports(BorlandIDEServices, INTAEditorServices, mEditors) or (mEditors.TopEditWindow = nil) or
+    (mEditors.TopEditWindow.Form = nil) then
+  begin
+    Exit;
+  end;
+  mEdit := mEditors.TopEditWindow.Form.BoundsRect;
+  // Ganzzahlig wie MulDiv, ohne Winapi.Windows (Zahl der Units).
+  mWidth := (cWindowWidth * AForm.CurrentPPI + cBasePpi div 2) div cBasePpi;
+  // Danach dockt man es wie jedes Fenster der IDE an.
+  AForm.SetBounds(mEdit.Right - mWidth, mEdit.Top, mWidth, mEdit.Height);
+end;
+
 function CanDrop: Boolean;
 var
   mEditor: IOTAFormEditor;
@@ -288,16 +315,14 @@ end;
 
 { TAtlasIdeStructure }
 
-constructor TAtlasIdeStructure.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeStructure.Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
 begin
   inherited Create;
+  FPulse := APulse;
+  FPulse.Beat.OnTick := Follow;
+  FPulse.Beat.OnSwitchedOff := Rest;
   FOnMessage := AOnMessage;
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.Interval := cTick;
-  FTimer.OnTimer := Tick;
   FHide := TAtlasIdeStructureHide.Create(AOnMessage);
-  FChanges := TAtlasDesignerChanges.Create;
   FPalette := TAtlasPaletteImages.Create;
   FMenu := TPopupMenu.Create(nil);
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
@@ -308,9 +333,9 @@ destructor TAtlasIdeStructure.Destroy;
 var
   mFrame: TAtlasStructureFrame;
 begin
-  FTimer.Enabled := False;
+  FPulse.Enabled := False;
   CloseWindow;
-  FTimer.Enabled := False;
+  FPulse.Enabled := False;
   // Letzter Versuch, ausgeblendete Symbole zurückzugeben; ohne fertigen Designer bleibt es dabei.
   if FHide <> nil then
   begin
@@ -330,11 +355,10 @@ begin
     mFrame.ShowNodes(nil, nil);
   end;
   FreeAndNil(FHost);
-  FTimer.Free;
+  FPulse.Free;
   FMenu.Free;
   FPalette.Free;
   FHide.Free;
-  FChanges.Free;
   inherited Destroy;
 end;
 
@@ -369,9 +393,9 @@ begin
   end;
   Wire(Frame);
   FSignature := '';
-  FChanges.Reset;
+  FPulse.Reset;
   // Vom Desktop verdeckt angelegt (Reiter im Hintergrund): Der erste Takt legt sich schlafen, OnPainted weckt.
-  FTimer.Enabled := True;
+  FPulse.Enabled := True;
 end;
 
 function TAtlasIdeStructure.Open: Boolean;
@@ -386,17 +410,17 @@ begin
   end;
   if mCreated then
   begin
-    Place;
+    PlaceBesideEditor(FHost.Form);
   end;
   Wire(Frame);
   FSignature := '';
-  FChanges.Reset;
+  FPulse.Reset;
   Fill(True);
 end;
 
 procedure TAtlasIdeStructure.CloseWindow;
 begin
-  FTimer.Enabled := False;
+  FPulse.Enabled := False;
   SetOpen(False);
   if TAtlasIdeDockWindow.IsShown(FHost) then
   begin
@@ -414,7 +438,7 @@ begin
   FHide.Want(AOpen and TAtlasSettings.Current.DesignerStructureHideOnForm);
   if FHide.Pending then
   begin
-    FTimer.Enabled := True;
+    FPulse.Enabled := True;
   end;
 end;
 
@@ -467,32 +491,7 @@ begin
     end;
 end;
 
-procedure TAtlasIdeStructure.Place;
-var
-  mEditors: INTAEditorServices;
-  mEdit: TRect;
-  mForm: TCustomForm;
-  mWidth: Integer;
-begin
-  mForm := FHost.Form;
-  if (mForm = nil) or (mForm.Parent <> nil) then
-  begin
-    // Schon angedockt: dort lassen.
-    Exit;
-  end;
-  if not Supports(BorlandIDEServices, INTAEditorServices, mEditors) or (mEditors.TopEditWindow = nil) or
-    (mEditors.TopEditWindow.Form = nil) then
-  begin
-    Exit;
-  end;
-  mEdit := mEditors.TopEditWindow.Form.BoundsRect;
-  // Ganzzahlig wie MulDiv, ohne Winapi.Windows (Zahl der Units).
-  mWidth := (cWindowWidth * mForm.CurrentPPI + cBasePpi div 2) div cBasePpi;
-  // Schwebend am rechten Rand des Editorfensters; danach dockt man es wie jedes Fenster der IDE an.
-  mForm.SetBounds(mEdit.Right - mWidth, mEdit.Top, mWidth, mEdit.Height);
-end;
-
-procedure TAtlasIdeStructure.Tick(Sender: TObject);
+procedure TAtlasIdeStructure.Follow;
 begin
   if (FHost = nil) or not FHost.Shown then
   begin
@@ -501,21 +500,28 @@ begin
     // Ein- oder Ausblenden hält den Takt wach.
     SetOpen((FHost <> nil) and (FHost.Form <> nil) and FHost.Form.Visible);
     FHide.Apply(False);
-    FTimer.Enabled := FHide.Pending;
+    FPulse.Enabled := FHide.Pending;
     Exit;
   end;
   SetOpen(True);
   FHide.Apply(False);
-  if FChanges.Due(DesignerRootKey, cFullMs) then
+  if FPulse.Due(DesignerRootKey, cFullMs) then
   begin
-    Fill(False);
+    FillTree(False);
   end;
   SyncSelection;
 end;
 
+procedure TAtlasIdeStructure.Rest;
+begin
+  SetOpen(False);
+  FHide.Apply(False);
+  FPulse.Enabled := FHide.Pending or TAtlasIdeDockWindow.IsShown(FHost);
+end;
+
 procedure TAtlasIdeStructure.Painted;
 begin
-  FTimer.Enabled := True;
+  FPulse.Enabled := True;
 end;
 
 function TAtlasIdeStructure.Items(ARoot: TComponent): TArray<TAtlasStructureItem>;
@@ -567,6 +573,15 @@ begin
 end;
 
 procedure TAtlasIdeStructure.Fill(AForce: Boolean);
+begin
+  FPulse.Beat.Run(
+    procedure
+    begin
+      FillTree(AForce);
+    end);
+end;
+
+procedure TAtlasIdeStructure.FillTree(AForce: Boolean);
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -772,7 +787,7 @@ begin
   else if Open then
   begin
     SetOpen(True);
-    FTimer.Enabled := True;
+    FPulse.Enabled := True;
   end;
 end;
 

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://raw.githubusercontent.com/xKnockOut/Atlas-IDE-Expert/main/schemas/selftest-scenario.schema.json",
+  "set": "unload-packages",
+  "title": "Unload and load whole packages (restart the IDE afterwards)",
+  "project": "..\\Demo\\AtlasDemo.dproj",
+  "timeoutMs": 20000,
+  "scenarios": [
+    {
+      "id": "package",
+      "title": "Unload and load the package of {module}",
+      "area": "Packages",
+      "file": "Source\\Demo.Main.pas",
+      "place": {
+        "afterText": "TStringList.",
+        "occurrence": 1
+      },
+      "forEachModule": {},
+      "steps": [
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "waitFor": "completion.items",
+          "notEmpty": true
+        },
+        {
+          "unload": "{module}",
+          "package": true
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "key": "Down"
+        },
+        {
+          "key": "End"
+        },
+        {
+          "key": "Ctrl+Space"
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "hold": "guard.tripped",
+          "empty": true,
+          "forMs": 5000
+        },
+        {
+          "load": "{module}"
+        },
+        {
+          "hold": "guard.tripped",
+          "empty": true,
+          "forMs": 2000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "server.running",
+          "equals": "true"
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    }
+  ]
+}

@@ -18,8 +18,9 @@ type
     /// <summary>Ohne Sätze und ohne Wahl (Index -1).</summary>
     constructor Create;
     /// <summary>Sätze aus dem Ordner AFolder lesen; der gewählte bleibt, wenn es ihn noch gibt, sonst der erste.
+    /// Szenarien „je Modul“ werden auf AModules aufgeteilt (Kennungen der Module, die sich abmelden lassen).
     /// </summary>
-    procedure Load(const AFolder: string);
+    procedure Load(const AFolder: string; const AModules: TArray<string>);
     /// <summary>Satz AIndex wählen; False, wenn es ihn nicht gibt oder er schon gewählt ist.</summary>
     function Select(AIndex: Integer): Boolean;
     /// <summary>Index des Satzes mit der Kennung AId (ohne Groß- und Kleinschreibung); -1 ohne.</summary>
@@ -43,6 +44,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Texts,
+  Atlas.IDE.SelfTest.Scenarios.Modules,
   Atlas.IDE.SelfTest.Scenarios.Reader;
 
 { TAtlasSelfTestSets }
@@ -53,10 +55,10 @@ begin
   FIndex := -1;
 end;
 
-procedure TAtlasSelfTestSets.Load(const AFolder: string);
+procedure TAtlasSelfTestSets.Load(const AFolder: string; const AModules: TArray<string>);
 var
   mOldId: string;
-  mFound: Integer;
+  mFound, mIndex: Integer;
 begin
   mOldId := '';
   if HasCurrent then
@@ -64,6 +66,10 @@ begin
     mOldId := Current.Id;
   end;
   FItems := TAtlasScenarioReader.ReadFolder(AFolder);
+  for mIndex := 0 to High(FItems) do
+  begin
+    FItems[mIndex].Scenarios := TAtlasScenarioModules.Expand(FItems[mIndex].Scenarios, AModules);
+  end;
   FIndex := -1;
   if Length(FItems) > 0 then
   begin

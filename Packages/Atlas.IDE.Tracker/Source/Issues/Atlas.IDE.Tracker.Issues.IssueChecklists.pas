@@ -9,7 +9,8 @@
 /// demselben Weg in einem Zug ab. Wurde die Beschreibung inzwischen geändert, schreibt
 /// Atlas nichts, lädt neu und meldet es. Lehnt der Tracker ab (401/403) oder
 /// kann der Anbieter nicht schreiben, bleibt die Liste für dieses Issue in der
-/// Sitzung nur lesbar.
+/// Sitzung nur lesbar. Fehlt das Recht (#2437), sperrt es die Liste mit Grund und
+/// ersetzt die gemerkte Ablehnung (ForgetDenied, TAtlasIdeIssueLocks).
 /// Statusfeld (issues.checklistStatus): Progress liest den Fortschritt aus dem
 /// Zwischenspeicher, Prefetch frischt ihn höchstens alle PrefetchMinutes im
 /// Hintergrund auf.</remarks>
@@ -51,6 +52,11 @@ type
     destructor Destroy; override;
     /// <summary>Schalter der Checkliste für AEntry am Frame setzen.</summary>
     procedure Prepare(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
+    /// <summary>Nur den Schalter „nur lesend“ für AEntry an AView setzen.</summary>
+    procedure UpdateReadOnly(const AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
+    /// <summary>Gemerkte Ablehnungen des Trackers ATarget vergessen: Das fehlende Recht (#2437) erklärt sie, und mit
+    /// dem Recht soll die Liste wieder schreibbar sein.</summary>
+    procedure ForgetDenied(const ATarget: TAtlasTrackerTarget);
     /// <summary>Kästchen AIndex der gezeigten Beschreibung umschalten.</summary>
     procedure Toggle(AIndex: Integer);
     /// <summary>Offene Punkte AItems der gezeigten Beschreibung in einem Zug abhaken (#2644): alle oder keinen.
@@ -114,9 +120,15 @@ type
     Text: string;
   end;
 
+/// <summary>Anfang aller Schlüssel aus ReadOnlyKey zum Tracker ATarget.</summary>
+function ReadOnlyPrefix(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := TAtlasTrackerIssueCache.TrackerId(ATarget) + '#';
+end;
+
 function ReadOnlyKey(const AEntry: TAtlasIssueHistoryEntry): string;
 begin
-  Result := TAtlasTrackerIssueCache.TrackerId(AEntry.Target) + '#' + LowerCase(AEntry.Key);
+  Result := ReadOnlyPrefix(AEntry.Target) + LowerCase(AEntry.Key);
 end;
 
 /// <summary>Checkliste des gezeigten Issues lässt sich gerade ändern.</summary>
@@ -125,7 +137,8 @@ begin
   Result := AOwner.FContext.Started and AOwner.FContext.HasCurrent and not AOwner.FWriting and (AView <> nil);
   if Result then
   begin
-    Result := AView.State.HasDetails and not (TAtlasIssueFlag.ChecklistReadOnly in AView.Flags);
+    Result := AView.State.HasDetails and not (TAtlasIssueFlag.ChecklistReadOnly in AView.Flags) and
+      (AView.State.Locks.Edit = '');
   end;
 end;
 
@@ -440,10 +453,31 @@ begin
 end;
 
 procedure TAtlasIdeIssueChecklists.Prepare(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
+begin
+  AView.SetFlag(TAtlasIssueFlag.Checklists, TAtlasSettings.Current.IssuesPreviewChecklists);
+  UpdateReadOnly(AView, AEntry);
+end;
+
+procedure TAtlasIdeIssueChecklists.ForgetDenied(const ATarget: TAtlasTrackerTarget);
+var
+  mPrefix: string;
+  mIndex: Integer;
+begin
+  mPrefix := ReadOnlyPrefix(ATarget);
+  for mIndex := FReadOnly.Count - 1 downto 0 do
+  begin
+    if FReadOnly[mIndex].StartsWith(mPrefix) then
+    begin
+      FReadOnly.Delete(mIndex);
+    end;
+  end;
+end;
+
+procedure TAtlasIdeIssueChecklists.UpdateReadOnly(const AView: IAtlasIssueView;
+  const AEntry: TAtlasIssueHistoryEntry);
 var
   mProvider: IAtlasTrackerProvider;
 begin
-  AView.SetFlag(TAtlasIssueFlag.Checklists, TAtlasSettings.Current.IssuesPreviewChecklists);
   // Nur lesbar: Anbieter kann nicht schreiben, oder der Tracker hat in dieser Sitzung abgelehnt.
   mProvider := FContext.ProviderOf(AEntry.Target);
   AView.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, (mProvider = nil) or

@@ -25,6 +25,8 @@
 ///   denen das Projekt in Git bzw. SVN liegt; der erste ist die
 ///   Haupt-Arbeitskopie („Beginnen“, Branch, Entwicklung). Ohne "paths" gilt
 ///   der Ordner der .dproj/.groupproj bzw. der Ordner aus „Gilt für“.
+/// - Versionen: "versionField" nennt das Feld des Tracker-Projekts, in dem die Version steht; ohne Angabe wählt es
+///   TAtlasTrackerVersionPlan.
 /// - Wahl in „Meine Issues“ (#1927): Choices listet je Paar aus Verbindung und
 ///   Tracker-Projekt die erste Zeile; ChoiceKey „projekt@verbindung“ merkt
 ///   die Wahl (issues.welcomeProject). Als „Projekt“ gilt dann der Pfad aus
@@ -59,6 +61,8 @@ type
     /// <summary>Arbeitskopien (#1926), wie eingegeben; die erste ist die Haupt-Arbeitskopie. Leer = Ordner aus
     /// „Gilt für“.</summary>
     Paths: TArray<string>;
+    /// <summary>Versionsfeld des Tracker-Projekts (YouTrack, „Fix versions“); '' = automatisch.</summary>
+    VersionField: string;
     Source: TAtlasTrackerConnectionSource;
     /// <summary>Zuordnung ohne Leerraum am Rand.</summary>
     class function Create(const AMatch, AConnection, AProject: string): TAtlasTrackerProjectMapping; static;
@@ -160,6 +164,11 @@ type
     class function ChoiceKey(const AProject, AConnection: string): string; static;
     /// <summary>Index des Eintrags mit AKey (ohne Groß-/Kleinschreibung); -1 ohne bzw. bei leerem Schlüssel.</summary>
     class function IndexOfChoice(const AChoices: TArray<TAtlasTrackerChoice>; const AKey: string): Integer; static;
+    /// <summary>Versionsfeld für das Tracker-Projekt von ATarget aus der ersten persönlichen Zeile, die eins nennt;
+    /// '' = automatisch. Verglichen werden Anbieter, Server und Projekt, nicht der Pfad: Es gilt auch, wenn der
+    /// Tracker selbst aus der .atlas kommt.</summary>
+    class function VersionFieldOf(const AMappings: TArray<TAtlasTrackerProjectMapping>;
+      const AConnections: TArray<TAtlasTrackerConnection>; const ATarget: TAtlasTrackerTarget): string; static;
   end;
 
   /// <summary>Wahl des Projekts in „Meine Issues“ (#1927, #1928) aus den Einstellungen.</summary>
@@ -211,6 +220,7 @@ const
   cKeyConnection = 'connection';
   cKeyProject = 'project';
   cKeyPaths = 'paths';
+  cKeyVersionField = 'versionField';
 
 { TAtlasTrackerProjectMapping }
 
@@ -221,6 +231,7 @@ begin
   Result.Connection := Trim(AConnection);
   Result.Project := Trim(AProject);
   Result.Paths := nil;
+  Result.VersionField := '';
   Result.Source := TAtlasTrackerConnectionSource.Personal;
 end;
 
@@ -358,6 +369,7 @@ begin
       mMapping := TAtlasTrackerProjectMapping.Create(TJsonRead.Text(TJSONObject(mItem), 'match'),
         TJsonRead.Text(TJSONObject(mItem), 'connection'), TJsonRead.Text(TJSONObject(mItem), 'project'));
       mMapping.Paths := PathsOf(TJSONObject(mItem));
+      mMapping.VersionField := TJsonRead.TrimmedText(TJSONObject(mItem), cKeyVersionField);
       if (mMapping.Match = '') or (mMapping.Connection = '') or (IndexOfMatch(Result, mMapping.Match) >= 0) then
       begin
         Continue;
@@ -389,6 +401,7 @@ begin
       mObject.AddPair(cKeyMatch, mItem.Match);
       mObject.AddPair(cKeyConnection, mItem.Connection);
       mObject.AddPair(cKeyProject, mItem.Project);
+      TJsonBuild.AddText(mObject, cKeyVersionField, mItem.VersionField);
       // "paths" nur, wenn gesetzt: Zeilen ohne Arbeitskopien bleiben wie vor #1926.
       if Length(mItem.Paths) > 0 then
       begin
@@ -595,6 +608,33 @@ class function TAtlasTrackerProjects.IndexOfChoice(const AChoices: TArray<TAtlas
   const AKey: string): Integer;
 begin
   Result := TAtlasTrackerChoice.IndexOf(AChoices, AKey);
+end;
+
+class function TAtlasTrackerProjects.VersionFieldOf(const AMappings: TArray<TAtlasTrackerProjectMapping>;
+  const AConnections: TArray<TAtlasTrackerConnection>; const ATarget: TAtlasTrackerTarget): string;
+var
+  mMapping: TAtlasTrackerProjectMapping;
+  mConnection: Integer;
+  mTarget: TAtlasTrackerTarget;
+begin
+  Result := '';
+  if (ATarget.Server = '') or (ATarget.Project = '') then
+  begin
+    Exit;
+  end;
+  for mMapping in AMappings do
+  begin
+    mConnection := TAtlasTrackerConnections.IndexOfName(AConnections, mMapping.Connection);
+    if not mMapping.ReadOnly and (mMapping.VersionField <> '') and (mConnection >= 0) and
+      SameText(mMapping.Project, ATarget.Project) then
+    begin
+      mTarget := AConnections[mConnection].Target;
+      if SameText(mTarget.Provider, ATarget.Provider) and SameText(mTarget.Server, ATarget.Server) then
+      begin
+        Exit(mMapping.VersionField);
+      end;
+    end;
+  end;
 end;
 
 { TAtlasTrackerProjectPick }

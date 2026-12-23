@@ -8,6 +8,7 @@
     {
       "idReadable": "ATL-123",
       "numberInProject": 123,
+      "reporter": {"login": "anna", "$type": "User"},
       "summary": "Tracker im Plugin anbinden",
       "description": "- [x] Liste\n- [x] Vorschau\n- [ ] Board",
       "resolved": null,

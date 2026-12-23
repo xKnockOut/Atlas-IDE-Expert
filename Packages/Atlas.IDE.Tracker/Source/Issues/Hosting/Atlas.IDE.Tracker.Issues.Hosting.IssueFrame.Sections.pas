@@ -9,6 +9,8 @@
 ///   Anhänge als Liste; Verknüpfungen als Liste oder als Baum mit Knöpfen zum Anlegen und Verknüpfen (#1279).
 /// Die Steuerelemente stehen danach in Content. Was ein Klick bewirkt, entscheidet der Frame; hier nur, welcher
 /// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zum Anker; die Checkliste führt TAtlasIssueTaskTests.
+/// Sperren mangels Recht (#2437) und „Schreiben abgelehnt“ gelten sofort an den stehenden Steuerelementen (SetLocks):
+/// Ein Neubau verlöre den Bildlauf und gäbe einen Knopf frei, dessen Klick noch läuft (Dialog offen).
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections;
 
@@ -83,8 +85,6 @@ type
     procedure ClearContent;
     /// <summary>Alle Abschnitte des Issues in FState.</summary>
     procedure BuildDetails;
-    /// <summary>In der Liste gewählte Verknüpfung ALink; False ohne.</summary>
-    function SelectedListLink(out ALink: TAtlasTrackerLink): Boolean;
   public
     /// <summary>Teile gehören AOwner und liegen in ABox; Klicks gehen an AOnClick.</summary>
     constructor Create(AOwner: TComponent; ABox: TScrollBox; AOnClick: TNotifyEvent;
@@ -93,6 +93,8 @@ type
     /// <summary>Bisherigen Inhalt freigeben und zu AState neu bauen (ohne Details leer). Liegt der Anker bei den
     /// eingeklappten Kommentaren, klappen sie auf (AState.CommentsExpanded).</summary>
     procedure Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags);
+    /// <summary>Sperren ALocks (#2437) und ChecklistReadOnly aus AFlags zeigen, ohne neu zu bauen.</summary>
+    procedure SetLocks(const ALocks: TAtlasIssueLocks; AFlags: TAtlasIssueFlags);
     /// <summary>Adressen der Bilder, die geladen werden sollen.</summary>
     function ImageUrls: TArray<string>;
     /// <summary>Bild zu AUrl ist geladen (übernimmt AGraphic); nil = bleibt als Link.</summary>
@@ -300,7 +302,7 @@ begin
       mDoc := AddDocBox(mSegment);
       if ATasks = TAtlasMarkdownTasks.Clickable then
       begin
-        FTaskTests.Prepare(mDoc, TAtlasIssueFlag.ChecklistReadOnly in FFlags);
+        FTaskTests.Prepare(mDoc);
       end;
     end;
   end;
@@ -431,7 +433,7 @@ begin
   end;
   if TAtlasIssueFlag.CanWrite in FFlags then
   begin
-    FLayout.AddLinkText(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueSummaryAsComment),
+    FContent.SummaryComment := FLayout.AddLinkText(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueSummaryAsComment),
       TAtlasIssuePart.SummaryComment);
   end;
 end;
@@ -458,9 +460,9 @@ begin
   if TAtlasIssueFlag.Checklists in FFlags then
   begin
     FContent.TaskBox := FTaskTests.Box;
-    FContent.Covered := FTaskTests.AddLines(TAtlasIssueFlag.ChecklistReadOnly in FFlags);
+    FContent.Covered := FTaskTests.AddLines;
   end;
-  if AProgress.Any and not (TAtlasIssueFlag.ChecklistReadOnly in FFlags) then
+  if AProgress.Any then
   begin
     FContent.AddTask := FLayout.AddLinkText(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistAdd),
       TAtlasIssuePart.AddTask);
@@ -705,6 +707,37 @@ begin
   end;
 end;
 
+/// <summary>AVisible an ALabel, wenn es das gibt.</summary>
+procedure ShowLabel(ALabel: TLabel; AVisible: Boolean);
+begin
+  if ALabel <> nil then
+  begin
+    ALabel.Visible := AVisible;
+  end;
+end;
+
+/// <summary>Sperren ALocks und „nur lesend“ (AFlags) an den stehenden Steuerelementen von ASections zeigen.</summary>
+procedure ApplyLocks(ASections: TAtlasIssueSections; const ALocks: TAtlasIssueLocks; AFlags: TAtlasIssueFlags);
+var
+  mContent: TAtlasIssueFrameContent;
+  mLayout: TAtlasIssueLayout;
+  mDenied: Boolean;
+begin
+  mContent := ASections.Content;
+  mLayout := ASections.Layout;
+  // Kann der Anbieter nicht schreiben oder hat er abgelehnt, fehlen die Zeilen zum Ändern; mangels Recht stehen sie
+  // gesperrt da und sagen, warum.
+  mDenied := TAtlasIssueFlag.ChecklistReadOnly in AFlags;
+  ASections.TaskTests.SetLock(mDenied or (ALocks.Edit <> ''), ALocks.Edit);
+  ShowLabel(mContent.AddTask, not mDenied);
+  ShowLabel(mContent.Covered, not mDenied);
+  mLayout.LockLink(mContent.AddTask, ALocks.Edit);
+  mLayout.LockLink(mContent.Covered, ALocks.Edit);
+  mLayout.LockLink(mContent.SummaryComment, ALocks.Comment);
+  mLayout.LockButton(mContent.CreateSubtask, cSubtaskWidth, ALocks.Subtask);
+  mLayout.LockButton(mContent.AddLink, cLinkWidth, ALocks.Links);
+end;
+
 procedure TAtlasIssueSections.Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags);
 begin
   FState := AState;
@@ -716,11 +749,22 @@ begin
     if FState.HasDetails and (FRules <> nil) then
     begin
       BuildDetails;
+      ApplyLocks(Self, FState.Locks, FFlags);
     end;
   finally
     FLayout.EndUpdate;
   end;
   AState.CommentsExpanded := FState.CommentsExpanded;
+end;
+
+procedure TAtlasIssueSections.SetLocks(const ALocks: TAtlasIssueLocks; AFlags: TAtlasIssueFlags);
+begin
+  FLayout.BeginUpdate;
+  try
+    ApplyLocks(Self, ALocks, AFlags);
+  finally
+    FLayout.EndUpdate;
+  end;
 end;
 
 procedure TAtlasIssueSections.BuildDetails;
@@ -801,17 +845,16 @@ begin
   end;
 end;
 
-function TAtlasIssueSections.SelectedListLink(out ALink: TAtlasTrackerLink): Boolean;
-var
-  mList: TListView;
+/// <summary>In der Liste AList (nil ohne) gewählte Verknüpfung aus ALinks; False ohne.</summary>
+function SelectedListLink(AList: TListView; const ALinks: TArray<TAtlasTrackerLink>;
+  out ALink: TAtlasTrackerLink): Boolean;
 begin
   ALink := Default(TAtlasTrackerLink);
-  mList := FContent.Links;
-  Result := (mList <> nil) and (mList.Selected <> nil) and
-    (TAtlasListRows.RowIndexOf(mList.Selected) <= High(FState.Details.Links));
+  Result := (AList <> nil) and (AList.Selected <> nil) and
+    (TAtlasListRows.RowIndexOf(AList.Selected) <= High(ALinks));
   if Result then
   begin
-    ALink := FState.Details.Links[TAtlasListRows.RowIndexOf(mList.Selected)];
+    ALink := ALinks[TAtlasListRows.RowIndexOf(AList.Selected)];
   end;
 end;
 
@@ -844,7 +887,7 @@ begin
   end
   else
   begin
-    Result := SelectedListLink(ALink);
+    Result := SelectedListLink(FContent.Links, FState.Details.Links, ALink);
   end;
 end;
 

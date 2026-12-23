@@ -147,6 +147,10 @@ type
     procedure YouTrackLinksGerman;
     [Test]
     procedure YouTrackLinkTypes;
+    /// <summary>Beschriftungen für die Suche: übersetzt vor englisch, jede einmal, auch bei vertauschten Seiten.
+    /// </summary>
+    [Test]
+    procedure YouTrackLinkPhrases;
     [Test]
     procedure YouTrackCreateSubtaskRequests;
     [Test]
@@ -178,6 +182,9 @@ type
     procedure GitHubDevelopmentErrors;
     [Test]
     procedure YouTrackVcsChanges;
+    /// <summary>Pull Requests aus der VCS-Anbindung nennen YouTrack als Quelle (#2456).</summary>
+    [Test]
+    procedure YouTrackPullsNameSource;
   end;
 
   /// <summary>Meldungen zu meinen Issues (#1271): Änderungen seit der letzten Abfrage je Anbieter.</summary>
@@ -205,6 +212,8 @@ uses
   System.Classes,
   System.IOUtils,
   System.DateUtils,
+  System.JSON,
+  Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -423,6 +432,8 @@ begin
   Assert.AreEqual('plugin', mIssues[0].Labels[0]);
   Assert.AreEqual('willkommensseite', mIssues[0].Labels[1]);
   Assert.AreEqual('beispiel', mIssues[0].Assignee, 'Zuständig für die Palette (#1270)');
+  Assert.AreEqual('anna', mIssues[0].Author, 'Verfasser für die Rechte (#2437)');
+  Assert.AreEqual('', mIssues[1].Author);
   Assert.AreEqual('', mIssues[1].Assignee);
   Assert.AreEqual(EncodeDateTime(2026, 11, 30, 8, 15, 0, 0), mIssues[0].Updated, 1 / SecsPerDay,
     'zuletzt geändert für „Alle zusammen“ (#2645)');
@@ -566,7 +577,7 @@ begin
   Assert.AreEqual('project: {Atlas IDE} for: me #Unresolved', TAtlasYouTrackApi.FullQuery(mTarget));
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/issues?query=project%3A%20ATL%20for%3A%20me%20%23Unresolved' +
     '&fields=idReadable%2CnumberInProject%2Csummary%2CcustomFields%28name%2Cvalue%28name%2Cpresentation%2Clogin' +
-    '%2CfullName%29%29%2Cupdated&$top=20', TAtlasYouTrackApi.IssuesUrl(YouTrackTarget, 20));
+    '%2CfullName%29%29%2Cupdated%2Creporter%28login%29&$top=20', TAtlasYouTrackApi.IssuesUrl(YouTrackTarget, 20));
 end;
 
 procedure TAtlasYouTrackTrackerTests.ParsesIssuesFromFixture;
@@ -582,6 +593,8 @@ begin
   Assert.AreEqual('Major', mIssues[0].Priority);
   Assert.AreEqual('Sprint 42', mIssues[0].Sprint);
   Assert.AreEqual('Beispiel', mIssues[0].Assignee, 'Zuständig für die Palette (#1270)');
+  Assert.AreEqual('anna', mIssues[0].Author, 'Verfasser für die Rechte (#2437)');
+  Assert.AreEqual('', mIssues[1].Author);
   Assert.AreEqual(EncodeDateTime(2026, 11, 30, 8, 15, 0, 0), mIssues[0].Updated, 1 / SecsPerDay,
     'zuletzt geändert für „Alle zusammen“ (#2645)');
   Assert.AreEqual(Double(0), Double(mIssues[1].Updated), 'ohne updated unbekannt');
@@ -695,6 +708,8 @@ begin
   Assert.AreEqual('Major', mDetails.Priority);
   Assert.AreEqual('Feature', mDetails.Kind);
   Assert.AreEqual('Marco B.', mDetails.Assignee, 'Benutzer mit vollem Namen');
+  Assert.AreEqual('anna', mDetails.Author, 'Anmeldename des Verfassers (#2437)');
+  Assert.AreEqual('anna', mDetails.Issue.Author);
   Assert.AreEqual('Sprint 42', mDetails.Sprint);
   Assert.AreEqual(2, Integer(Length(mDetails.Labels)));
   Assert.AreEqual('ui', mDetails.Labels[1]);
@@ -774,6 +789,7 @@ begin
   Assert.AreEqual(3, Integer(Length(mDetails.Labels)), 'Objekte und Texte');
   Assert.AreEqual('rohtext', mDetails.Labels[2]);
   Assert.AreEqual('xKnockOut, kollege', mDetails.Assignee, 'alle Zuständigen');
+  Assert.AreEqual('anna', mDetails.Author, 'Anmeldename des Verfassers (#2437)');
   Assert.AreEqual('v1.2.0', mDetails.Sprint, 'Meilenstein');
   Assert.AreEqual('Feature', mDetails.Kind);
   Assert.AreEqual(2, mCount);
@@ -1135,6 +1151,27 @@ begin
     'localizedTargetToSource%2Caggregation', TAtlasYouTrackApi.LinkTypesUrl(YouTrackTarget));
 end;
 
+procedure TAtlasTrackerLinkProviderTests.YouTrackLinkPhrases;
+
+  function Phrases(const AJson: string; AKind: TAtlasTrackerLinkKind): string;
+  begin
+    Result := string.Join('|', TAtlasYouTrackParse.ParseLinkPhrases(AJson, AKind));
+  end;
+
+begin
+  Assert.AreEqual('depends on', Phrases(Fixture('YouTrack', 'issue-link-types.json'), TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('ist abhängig von|depends on', Phrases(
+    '[{"id":"80-0","name":"Relates","sourceToTarget":"relates to"},' +
+    '{"id":"80-1","name":"Depend","sourceToTarget":"is required for","targetToSource":"depends on",' +
+    '"localizedSourceToTarget":"ist erforderlich für","localizedTargetToSource":"ist abhängig von"}]',
+    TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('depends on', Phrases('[{"id":"81-2","name":"Blocker","sourceToTarget":"depends on",' +
+    '"targetToSource":"is required for","localizedSourceToTarget":"Depends on","localizedTargetToSource":null}]',
+    TAtlasTrackerLinkKind.DependsOn).ToLower, 'vertauschte Seiten, gleicher Text');
+  Assert.AreEqual('', Phrases('[{"id":"80-0","name":"Relates"}]', TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('', Phrases('<html>', TAtlasTrackerLinkKind.DependsOn));
+end;
+
 procedure TAtlasTrackerLinkProviderTests.YouTrackCreateSubtaskRequests;
 var
   mTransport: TFakePostTransport;
@@ -1207,7 +1244,16 @@ var
   mSummary: TAtlasGitHubLinkSummary;
   mLinks, mExisting: TArray<TAtlasTrackerLink>;
   mLink: TAtlasTrackerLink;
+  mIssue: TJSONObject;
 begin
+  mIssue := TJsonRead.ParseObject('{"issue_dependencies_summary":{"blocked_by":0,"total_blocked_by":2}}');
+  try
+    Assert.AreEqual(0, TAtlasGitHubParse.BlockedBy(mIssue), 'erledigte Blocker zählen nicht');
+    mIssue.RemovePair('issue_dependencies_summary').Free;
+    Assert.AreEqual(-1, TAtlasGitHubParse.BlockedBy(mIssue), 'ohne Angabe unbekannt');
+  finally
+    mIssue.Free;
+  end;
   mSummary := TAtlasGitHubParse.ParseLinkSummary(Fixture('GitHub', 'issue-links-summary.json'));
   Assert.AreEqual(3, mSummary.SubIssues);
   Assert.AreEqual(1, mSummary.BlockedBy);
@@ -1506,7 +1552,6 @@ end;
 
 procedure TAtlasTrackerDevelopmentTests.YouTrackVcsChanges;
 var
-  mChanges: TArray<TAtlasTrackerVcsChange>;
   mTransport: TFakeTransport;
   mTransportRef: IAtlasCiTransport;
   mProvider: IAtlasTrackerProvider;
@@ -1514,26 +1559,20 @@ var
   mError: TAtlasCiFetchError;
   mUrl: string;
 begin
-  Assert.IsTrue(TAtlasYouTrackParse.ParseVcsChanges(Fixture('YouTrack', 'vcs-changes.json'), mChanges));
-  Assert.AreEqual(2, Integer(Length(mChanges)), 'leere Einträge entfallen');
-  Assert.AreEqual('1a2b3c4d', mChanges[0].Version, 'neueste zuerst');
-  Assert.AreEqual('anna', mChanges[0].Author, 'ohne vollen Namen die Anmeldung');
-  Assert.AreEqual('ATL-123 Tracker angebunden', mChanges[1].Text, 'erste Zeile');
-  Assert.AreEqual('Marco B.', mChanges[1].Author);
-  Assert.IsTrue(Abs(mChanges[1].Date - UnixToDateTime(1761600000, True)) < 1 / SecsPerDay);
-  Assert.IsFalse(TAtlasYouTrackParse.ParseVcsChanges('{}', mChanges));
-
-  mUrl := TAtlasYouTrackApi.VcsChangesUrl(YouTrackTarget, 'ATL-123');
-  Assert.IsTrue(mUrl.StartsWith('https://beispiel.youtrack.cloud/api/issues/ATL-123/vcsChanges?fields='), mUrl);
-  Assert.IsTrue(mUrl.EndsWith('&$top=100'), mUrl);
-  Assert.AreEqual('', TAtlasYouTrackApi.VcsChangesUrl(YouTrackTarget, 'ATL 1/../x'));
+  mUrl := 'https://beispiel.youtrack.cloud/api/issues/ATL-123/vcsChanges?fields=';
   mProvider := TAtlasYouTrackTracker.Create;
   mTransport := TFakeTransport.Create;
   mTransportRef := mTransport;
   mTransport.Answer(mUrl, 200, Fixture('YouTrack', 'vcs-changes.json'));
   Assert.IsTrue(mProvider.Development(YouTrackTarget, mTransportRef, 'ATL-123', 5000, mDevelopment, mError));
-  Assert.AreEqual(2, Integer(Length(mDevelopment.Changes)));
+  Assert.AreEqual(2, Integer(Length(mDevelopment.Changes)), 'leere Einträge entfallen');
+  Assert.AreEqual('1a2b3c4d', mDevelopment.Changes[0].Version, 'neueste zuerst');
+  Assert.AreEqual('anna', mDevelopment.Changes[0].Author, 'ohne vollen Namen die Anmeldung');
+  Assert.AreEqual('ATL-123 Tracker angebunden', mDevelopment.Changes[1].Text, 'erste Zeile');
+  Assert.AreEqual('Marco B.', mDevelopment.Changes[1].Author);
+  Assert.IsTrue(Abs(mDevelopment.Changes[1].Date - UnixToDateTime(1761600000, True)) < 1 / SecsPerDay);
   Assert.AreEqual(0, Integer(Length(mDevelopment.Pulls)));
+  Assert.AreEqual('', mDevelopment.PullSource, 'ohne Pull Requests keine Quelle');
   // Ohne VCS-Anbindung (404): leer, kein Fehler.
   Assert.IsTrue(mProvider.Development(YouTrackTarget, mTransportRef, 'ATL-9', 5000, mDevelopment, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mError);
@@ -1543,6 +1582,24 @@ begin
   mTransport.Answer('https://beispiel.youtrack.cloud/api/issues/', 401, '{}');
   Assert.IsFalse(mProvider.Development(YouTrackTarget, mTransportRef, 'ATL-123', 5000, mDevelopment, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mError);
+end;
+
+procedure TAtlasTrackerDevelopmentTests.YouTrackPullsNameSource;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mProvider: IAtlasTrackerProvider;
+  mDevelopment: TAtlasTrackerDevelopment;
+  mError: TAtlasCiFetchError;
+begin
+  mProvider := TAtlasYouTrackTracker.Create;
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer('https://beispiel.youtrack.cloud/api/issues/ATL-123/vcsChanges?fields=', 200,
+    Fixture('YouTrack', 'vcs-changes-pulls.json'));
+  Assert.IsTrue(mProvider.Development(YouTrackTarget, mTransportRef, 'ATL-123', 5000, mDevelopment, mError));
+  Assert.AreEqual(1, Integer(Length(mDevelopment.Pulls)));
+  Assert.AreEqual('YouTrack', mDevelopment.PullSource);
 end;
 
 initialization

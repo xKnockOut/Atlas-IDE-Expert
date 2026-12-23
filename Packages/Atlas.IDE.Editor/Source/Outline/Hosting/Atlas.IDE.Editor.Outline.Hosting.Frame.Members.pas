@@ -49,6 +49,7 @@ type
     procedure ListMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
   protected
     procedure NodesChanged; override;
+    function HoldsRows: Boolean; override;
     /// <summary>Ziehen anlegen und die Mausereignisse der Liste setzen (aus BuildList).</summary>
     procedure WireDrag;
     /// <summary>Linke Maustaste ohne Strg und Umschalt auf der gezeigten Zeile AIndex an AX, AY.</summary>
@@ -107,6 +108,12 @@ begin
   begin
     FDrag.Stop;
   end;
+end;
+
+function TAtlasOutlineFrameMembers.HoldsRows: Boolean;
+begin
+  // Beim Ziehen darf sich unter der Maus nichts verschieben: Die Einfügestelle ist die Zeile unter ihr.
+  Result := (FDrag <> nil) and FDrag.Armed;
 end;
 
 procedure TAtlasOutlineFrameMembers.StartDragAt(AIndex, AX, AY: Integer);

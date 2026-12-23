@@ -22,7 +22,11 @@ type
     NotificationsSourceIssues, NotificationsSourceRuleChecks, NotificationsSourceDebugFiles,
     NotificationsCompare, NotificationsReloaded, NotificationsReloadKept, NotificationsReloadKeptText,
     NotificationsReloadDeleted, NotificationsOpenMessages, NotificationsSourceNotes,
-    NotificationsLongBuildDuration, NotificationsSourceBranchSession, NotificationsSourceChangesCheck);
+    NotificationsLongBuildDuration, NotificationsSourceBranchSession, NotificationsFilter, NotificationsFilterAny,
+    NotificationsFilterUnread, NotificationsFilterRead, NotificationsEmptyUnread, NotificationsEmptyRead,
+    NotificationsKeepDay, NotificationsKeepDays, NotificationsMarkReadLink, NotificationsReadMark,
+    NotificationsJustNow, NotificationsMinutesAgo, NotificationsHoursAgo, NotificationsYesterday,
+    NotificationsSourceChangesCheck);
 
   TAtlasNotificationsStrings = class
   public
@@ -42,7 +46,7 @@ const
   cTexts: array[TAtlasLanguage, TAtlasNotificationsTextId] of string = (
     ('%d ungelesen',
      'Keine Benachrichtigungen',
-     'Alle gelesen',
+     'Alle als gelesen markieren',
      'Liste leeren',
      'Alle Quellen',
      'Als gelesen markieren',
@@ -79,10 +83,24 @@ const
      'Notizen',
      'Dauer %s',
      'Sitzung je Branch',
+     'Filter:',
+     'Alle',
+     'Ungelesen',
+     'Gelesen',
+     'Keine ungelesenen Meldungen.',
+     'Keine gelesenen Meldungen.',
+     'Aufbewahren: 1 Tag',
+     'Aufbewahren: %d Tage',
+     'Als gelesen',
+     'gelesen',
+     'gerade eben',
+     'vor %d Min.',
+     'vor %d Std.',
+     'gestern, %s',
      'Änderungen vor dem Commit'),
     ('%d unread',
      'No notifications',
-     'Mark all read',
+     'Mark all as read',
      'Clear list',
      'All sources',
      'Mark as read',
@@ -119,6 +137,20 @@ const
      'Notes',
      'Duration %s',
      'Session per branch',
+     'Filter:',
+     'All',
+     'Unread',
+     'Read',
+     'No unread notifications.',
+     'No read notifications.',
+     'Keep: 1 day',
+     'Keep: %d days',
+     'Mark as read',
+     'read',
+     'just now',
+     '%d min ago',
+     '%d h ago',
+     'yesterday, %s',
      'Changes before the commit'));
 
 { TAtlasNotificationsStrings }

@@ -144,7 +144,8 @@ begin
     end;
 end;
 
-/// <summary>Dienste des Gliederungsfensters: Code-Änderungen, Meldungszeilen und Serverbefehle.</summary>
+/// <summary>Dienste des Gliederungsfensters: Code-Änderungen, Meldungszeilen, Serverbefehle und
+/// Änderungsmarken.</summary>
 function OutlineServices(const AScope: IAtlasModuleScope): TAtlasOutlineServices;
 begin
   Result := Default(TAtlasOutlineServices);
@@ -152,6 +153,7 @@ begin
   Result.Message := TAtlasIdeMessages.Sink();
   Result.RunCommand := OutlineCommands(AScope);
   Result.RunRefactoring := RunOutlineRefactoring;
+  Result.LineChanges := TAtlasEditorLineChanges.Proxy;
 end;
 
 /// <summary>Laufende Sitzung von Base für das Gliederungsfenster.</summary>

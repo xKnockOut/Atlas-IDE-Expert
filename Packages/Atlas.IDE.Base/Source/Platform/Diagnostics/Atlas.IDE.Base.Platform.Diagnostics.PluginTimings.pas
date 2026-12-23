@@ -20,7 +20,8 @@
 ///   WM_EXITSIZEMOVE. Er ist nur installiert, solange gemessen wird.
 /// - Hauptthread-Zeit je Modul (#3925): Apply schaltet TAtlasModuleTime nach
 ///   diagnostics.mainThreadByModule, unabhängig vom Diagnosemodus; modale
-///   Dialoge gelten auch dort als fremde Zeit, Menüs und Verschieben nur, solange
+///   Dialoge gelten auch dort als fremde Zeit und nennen dem Einfrier-Wächter
+///   keine laufende Funktion (#4009), Menüs und Verschieben nur, solange
 ///   der Hook läuft (MenusExcluded). RefreshModules füllt den Reiter, Report und
 ///   das Diagnosepaket enthalten die Tabelle. „Anhalten“ hält auch diesen Reiter
 ///   an (die Messung läuft weiter), „Zurücksetzen“ beginnt auch sie neu.
@@ -75,6 +76,7 @@ implementation
 uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.RunningFeature,
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.PluginReport,
@@ -148,6 +150,7 @@ end;
 procedure TAtlasIdePluginTimings.ModalBegin(Sender: TObject);
 begin
   TAtlasModuleTime.ModalBegin;
+  TAtlasRunningFeature.ModalBegin;
   if TAtlasPluginTimings.Enabled then
   begin
     TAtlasPluginTimings.Shared.ModalBegin;
@@ -157,6 +160,7 @@ end;
 procedure TAtlasIdePluginTimings.ModalEnd(Sender: TObject);
 begin
   TAtlasModuleTime.ModalEnd;
+  TAtlasRunningFeature.ModalEnd;
   if TAtlasPluginTimings.Enabled then
   begin
     TAtlasPluginTimings.Shared.ModalEnd;

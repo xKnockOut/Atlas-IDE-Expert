@@ -1,5 +1,5 @@
-﻿/// <summary>Werttypen des Stabilitätsbuchs (#4016): Ereignisse (Absturz, Hänger, Abschaltung, Server-Absturz,
-/// interner Compilerfehler), gelesenes Buch, Filter und Kennzahlen je Tag und je Version.</summary>
+﻿/// <summary>Werttypen des Stabilitätsbuchs (#4016): Ereignisse (Absturz, Hänger, Abschaltung, Bremsung,
+/// Server-Absturz, interner Compilerfehler), gelesenes Buch, Filter und Kennzahlen je Tag und je Version.</summary>
 /// <remarks>
 /// Das Stabilitätsbuch hält über Wochen fest, wie stabil Atlas je Tag und Version läuft. Die Logik steht in
 /// Atlas.Text.Stability.Book (Zeilen, Datei), .Summary (je Tag, je Version, Filter) und .Render (Text für die
@@ -12,9 +12,10 @@ interface
 type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Ereignisses: Crash = frühere Sitzung endete ohne Abbau (Sitzungsmarke); Hang = Hänger über
-  /// der Schwelle; Trip = Abschaltung oder Bremsung einer Funktion durch die Sicherung; ServerCrash = Absturz bzw.
-  /// Neustart des Servers; CompilerInternal = interner Compilerfehler (F2084, URW …).</summary>
-  TStabilityKind = (Crash, Hang, Trip, ServerCrash, CompilerInternal);
+  /// der Schwelle; Trip = Abschaltung einer Funktion durch die Sicherung; ServerCrash = Absturz bzw. Neustart des
+  /// Servers; CompilerInternal = interner Compilerfehler (F2084, URW …); Brake = Bremsung einer Funktion durch die
+  /// Hänger-Sicherung (#4009), sie läuft weiter.</summary>
+  TStabilityKind = (Crash, Hang, Trip, ServerCrash, CompilerInternal, Brake);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Mehrere Arten; leer bedeutet im Filter „alle“.</summary>

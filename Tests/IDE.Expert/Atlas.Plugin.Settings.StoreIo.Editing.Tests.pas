@@ -38,6 +38,9 @@ type
     procedure TemplateScriptsOptions;
     [Test]
     procedure CommandKeysMoveOldMultiCursorDefault;
+    /// <summary>Tasten für IDE-Befehle (#3759): Vorgaben an und leer, Speichern und Laden.</summary>
+    [Test]
+    procedure IdeCommandKeysOptions;
     [Test]
     procedure SmartPasteOptions;
     /// <summary>Blockkommentar umschalten (#703): Vorgaben, Auswahlwerte normalisiert, Speichern und Laden.</summary>
@@ -267,6 +270,24 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual($4044, mLoaded.MultiCursorNextKey, 'bewusst gewählt');
   Assert.AreEqual('', mLoaded.CommandKeys, 'leere Liste bleibt leer');
+end;
+
+procedure TAtlasEditingSettingsTests.IdeCommandKeysOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.AssignIdeCommands, 'Vorgabe an');
+  Assert.AreEqual('', mSettings.IdeCommandKeys, 'Vorgabe ohne Tasten');
+  mSettings.AssignIdeCommands := False;
+  mSettings.IdeCommandKeys := 'SaveDesktopCommand=49235';
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.AssignIdeCommands);
+  Assert.AreEqual('SaveDesktopCommand=49235', mLoaded.IdeCommandKeys, 'bleibt auch abgeschaltet gespeichert');
 end;
 
 procedure TAtlasEditingSettingsTests.TemplateScriptsOptions;
