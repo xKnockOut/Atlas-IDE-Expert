@@ -42,6 +42,12 @@ type
     procedure FolderPropertiesAreNoFileChange;
     [Test]
     procedure DeletedAndMissingPaths;
+    /// <summary>Datei im Konflikt: geändert, auf der Platte fehlend: gelöscht.</summary>
+    [Test]
+    procedure ConflictedFilesCount;
+    /// <summary>Verknüpfungen auf Ordner (im Kreis, aus der Arbeitskopie hinaus) werden nicht verfolgt.</summary>
+    [Test]
+    procedure FolderLinksAreNotFollowed;
   end;
 
 implementation
@@ -49,6 +55,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Text.Files,
   Atlas.Common.History.ChangedFiles,
   Core.VersionControl.TestSupport,
   Core.VersionControlFolders;
@@ -167,6 +174,32 @@ begin
   Assert.AreEqual(string.Join('|', [Path('Alt'), Path('Weg.pas')]), string.Join('|', TVcsFolders.Deleted([
     Entry('Alt', TAtlasVcsChangeKind.Deleted, ''), Entry('A.pas', TAtlasVcsChangeKind.Modified, ''),
     Entry('Weg.pas', TAtlasVcsChangeKind.Missing, '')])));
+end;
+
+procedure TVcsFoldersTests.ConflictedFilesCount;
+var
+  mChanges: TArray<TAtlasVcsChange>;
+begin
+  Touch(['U.pas']);
+  mChanges := [Entry('U.pas', TAtlasVcsChangeKind.Conflicted, ''),
+    Entry('Weg.pas', TAtlasVcsChangeKind.Conflicted, '')];
+  Assert.AreEqual('M:U.pas', Tracked(mChanges, []));
+  Assert.AreEqual(Path('Weg.pas'), string.Join('|', TVcsFolders.Deleted(mChanges)));
+end;
+
+procedure TVcsFoldersTests.FolderLinksAreNotFollowed;
+begin
+  Touch(['Neu/A.pas', 'Fremd/F.pas']);
+  if not FileCreateSymLink(Path('Neu/x'), Path('Neu')) or not FileCreateSymLink(Path('Link'), Path('Fremd')) then
+  begin
+    // Ohne das Recht, Verknüpfungen anzulegen (Windows ohne Entwicklermodus), gibt es hier nichts zu prüfen.
+    Assert.IsFalse(TDirectory.Exists(Path('Link')), 'keine Verknüpfung angelegt');
+    Exit;
+  end;
+  Assert.AreEqual(Path('Neu/A.pas'), string.Join('|', TVcsFolders.Untracked([
+    Entry('Neu', TAtlasVcsChangeKind.Untracked, ''), Entry('Link', TAtlasVcsChangeKind.Untracked, '')])));
+  // Der Kreis muss vor dem Aufräumen weg: TDirectory.Delete folgt ihm unter Windows.
+  TTextFiles.DeleteFolder(FFolder);
 end;
 
 initialization

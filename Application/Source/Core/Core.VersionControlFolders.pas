@@ -3,7 +3,9 @@
 /// Host-Rolle Core: svn status nennt neue Ordner ohne Version, mit svn move oder svn copy angelegte und gelöschte
 /// Ordner nur einmal. Hier wird daraus je Datei eine Änderung wie bei git: neue und verschobene von der Platte, die
 /// gelöschten liefert der Aufrufer (IAtlasVcsSvnDeletedPaths). Einzeln genannte Dateien (in einem verschobenen Ordner
-/// geändert) gehen vor. Ordner mit eigener Arbeitskopie (.git, .svn) gehören nicht dazu.</remarks>
+/// geändert) gehen vor. Ordner mit eigener Arbeitskopie (.git, .svn) gehören nicht dazu, Verknüpfungen auf Ordner auch
+/// nicht (wie bei git): Sie können im Kreis oder aus der Arbeitskopie hinaus führen. Eine Datei im Konflikt zählt als
+/// geändert bzw., wenn sie auf der Platte fehlt, als gelöscht.</remarks>
 unit Core.VersionControlFolders;
 
 interface
@@ -16,7 +18,7 @@ type
   /// <summary>Zerlegt die Einträge von svn status in Dateien.</summary>
   TVcsFolders = class
   public
-    /// <summary>Gelöschte und fehlende Pfade aus AChanges, Dateien und Ordner.</summary>
+    /// <summary>Gelöschte und fehlende Pfade aus AChanges, Dateien und Ordner, auch im Konflikt fehlende.</summary>
     class function Deleted(const AChanges: TArray<TAtlasVcsChange>): TArray<string>; static;
     /// <summary>Dateien ohne Version aus AChanges, Ordner zerlegt.</summary>
     class function Untracked(const AChanges: TArray<TAtlasVcsChange>): TArray<string>; static;
@@ -31,7 +33,8 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.Files;
 
 type
   /// <summary>Menge von Pfaden ohne Rücksicht auf Groß- und Kleinschreibung.</summary>
@@ -81,39 +84,60 @@ begin
     TFile.Exists(TPath.Combine(AFolder, '.git'));
 end;
 
-/// <summary>Nimmt alle Dateien in und unter AFolder in AFiles auf, ohne Ordner mit eigener Arbeitskopie; einen nicht
-/// lesbaren Ordner übergeht sie.</summary>
+/// <summary>Ist AFolder selbst eine Verknüpfung (Junction, Symlink)?</summary>
+function IsLinkedFolder(const AFolder: string): Boolean;
+var
+  mEntry: TSearchRec;
+begin
+  Result := FindFirst(ExcludeTrailingPathDelimiter(AFolder), TTextFiles.cAnyEntry, mEntry) = 0;
+  if Result then
+  begin
+    Result := TTextFiles.IsLink(mEntry);
+    FindClose(mEntry);
+  end;
+end;
+
+/// <summary>Nimmt alle Dateien in und unter AFolder in AFiles auf, ohne Ordner mit eigener Arbeitskopie und ohne
+/// Verknüpfungen auf Ordner; einen nicht lesbaren Ordner übergeht sie.</summary>
 procedure CollectFiles(const AFolder: string; AFiles: TList<string>);
 var
-  mSub: string;
+  mEntry: TSearchRec;
+  mPath: string;
 begin
-  if IsWorkingCopy(AFolder) then
+  if IsWorkingCopy(AFolder) or
+    (FindFirst(TPath.Combine(AFolder, '*'), TTextFiles.cAnyEntry, mEntry) <> 0) then
   begin
     Exit;
   end;
   try
-    AFiles.AddRange(TDirectory.GetFiles(AFolder));
-    for mSub in TDirectory.GetDirectories(AFolder) do
-    begin
-      CollectFiles(mSub, AFiles);
-    end;
-  except
-    // Kein Zugriff oder inzwischen gelöscht: Die übrigen Änderungen bleiben brauchbar.
-    on EInOutError do
-      ;
-    on EOSError do
-      ;
+    repeat
+      mPath := IncludeTrailingPathDelimiter(AFolder) + mEntry.Name;
+      if (mEntry.Attr and faDirectory) = 0 then
+      begin
+        AFiles.Add(mPath);
+      end
+      else if (mEntry.Name <> '.') and (mEntry.Name <> '..') and not TTextFiles.IsLink(mEntry) then
+      begin
+        CollectFiles(mPath, AFiles);
+      end;
+    until FindNext(mEntry) <> 0;
+  finally
+    FindClose(mEntry);
   end;
 end;
 
-/// <summary>Alle Dateien in und unter AFolder wie CollectFiles, sortiert.</summary>
+/// <summary>Alle Dateien in und unter AFolder wie CollectFiles, sortiert; leer, wenn AFolder eine Verknüpfung ist.
+/// </summary>
 function FilesBelow(const AFolder: string): TArray<string>;
 var
   mFiles: TList<string>;
 begin
   mFiles := TList<string>.Create;
   try
-    CollectFiles(AFolder, mFiles);
+    if not IsLinkedFolder(AFolder) then
+    begin
+      CollectFiles(AFolder, mFiles);
+    end;
     mFiles.Sort;
     Result := mFiles.ToArray;
   finally
@@ -230,7 +254,8 @@ begin
   for mChange in AChanges do
   begin
     if not (mChange.Kind in [TAtlasVcsChangeKind.Modified, TAtlasVcsChangeKind.Added,
-      TAtlasVcsChangeKind.Replaced]) then
+      TAtlasVcsChangeKind.Replaced]) and not ((mChange.Kind = TAtlasVcsChangeKind.Conflicted) and
+      TFile.Exists(mChange.Path)) then
     begin
       Continue;
     end;
@@ -292,7 +317,9 @@ begin
   Result := nil;
   for mChange in AChanges do
   begin
-    if mChange.Kind in [TAtlasVcsChangeKind.Deleted, TAtlasVcsChangeKind.Missing] then
+    if (mChange.Kind in [TAtlasVcsChangeKind.Deleted, TAtlasVcsChangeKind.Missing]) or
+      ((mChange.Kind = TAtlasVcsChangeKind.Conflicted) and not TFile.Exists(mChange.Path) and
+      not TDirectory.Exists(mChange.Path)) then
     begin
       Result := Result + [mChange.Path];
     end;

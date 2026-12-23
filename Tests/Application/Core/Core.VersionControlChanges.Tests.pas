@@ -57,6 +57,14 @@ type
     /// anderen Fehlschlag.</summary>
     [Test]
     procedure GitThatCannotStartRaises;
+    /// <summary>Läuft git länger als das Zeitlimit, wird es beendet und Load scheitert mit dem Namen der Einstellung.
+    /// </summary>
+    [Test]
+    procedure GitBeyondTheTimeLimitIsStopped;
+    /// <summary>Über eine Verknüpfung geöffnet nennt git die aufgelöste Wurzel: Die Pfade folgen der gefundenen
+    /// Arbeitskopie. Meint sie ein anderes Repository, gilt die Wurzel von git.</summary>
+    [Test]
+    procedure GitPathsFollowTheFoundWorkingCopy;
     /// <summary>Beendet der Server den Lauf, bleibt es beim Abbruch.</summary>
     [Test]
     procedure CancelledGitStaysCancelled;
@@ -82,6 +90,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  System.SyncObjs,
   System.Generics.Collections,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.History.ChangedFiles,
@@ -121,8 +130,54 @@ type
     property Executables: TList<string> read FExecutables;
   end;
 
+  /// <summary>Prozess, der erst mit Cancel endet.</summary>
+  THangingProcess = class(TInterfacedObject, ICompilerProcess)
+  private
+    /// <summary>Gesetzt durch Cancel.</summary>
+    FCancelled: TEvent;
+  public
+    /// <summary>Prozess, der noch nicht läuft.</summary>
+    constructor Create;
+    /// <summary>Gibt das Ereignis frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Wartet auf Cancel (höchstens 30 s) und löst ECompilerCancelled aus.</summary>
+    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <summary>Beendet Run.</summary>
+    procedure Cancel;
+  end;
+
 const
   cGitPrefix = '-c core.quotepath=on ';
+
+{ THangingProcess }
+
+constructor THangingProcess.Create;
+begin
+  inherited Create;
+  FCancelled := TEvent.Create(nil, True, False, '');
+end;
+
+destructor THangingProcess.Destroy;
+begin
+  FCancelled.Free;
+  inherited Destroy;
+end;
+
+function THangingProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+const
+  cPatienceMs = 30000;
+begin
+  Result := 0;
+  if FCancelled.WaitFor(cPatienceMs) = wrSignaled then
+  begin
+    raise ECompilerCancelled.Create('abgebrochen');
+  end;
+end;
+
+procedure THangingProcess.Cancel;
+begin
+  FCancelled.SetEvent;
+end;
 
 { TFakeProcess }
 
@@ -475,10 +530,10 @@ begin
   mKeep := mProcess;
   mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [FFolder]);
   mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color HEAD', ['M'#9'Src/A.pas', 'D'#9'Weg.pas']);
-  mProcess.Answer(cGitPrefix + 'diff -U0 -M --no-color --no-ext-diff HEAD',
+  mProcess.Answer(cGitPrefix + 'diff -U0 -M --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ HEAD',
     ['diff --git a/Src/A.pas b/Src/A.pas', '--- a/Src/A.pas', '+++ b/Src/A.pas', '@@ -3,0 +4,2 @@', '+x', '+y',
     '@@ -10 +12 @@', '-alt', '+neu', '@@ -20,2 +21,0 @@', '-weg', '-weg',
-    '--- a/Weg.pas', '+++ /dev/null', '@@ -1 +0,0 @@', '-weg']);
+    'diff --git a/Weg.pas b/Weg.pas', '--- a/Weg.pas', '+++ /dev/null', '@@ -1 +0,0 @@', '-weg']);
   mProcess.Answer(cGitPrefix + 'ls-files --others --exclude-standard --full-name :/', ['Neu/X.pas', '', '  ']);
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
@@ -559,6 +614,59 @@ begin
   finally
     mChanges.Free;
   end;
+end;
+
+procedure TCoreVcsChangesTests.GitBeyondTheTimeLimitIsStopped;
+var
+  mKeep: ICompilerProcess;
+  mWorkingCopy: TAtlasVcsWorkingCopy;
+  mChanges: TGitChanges;
+begin
+  mKeep := THangingProcess.Create;
+  mWorkingCopy.Kind := TAtlasVcsKind.Git;
+  mWorkingCopy.Root := FFolder;
+  mChanges := TGitChanges.Create(AccessOf(mKeep), FFolder, mWorkingCopy, '', 200);
+  try
+    Assert.Contains(LoadError(mChanges, 'main', False), 'vcs.timeoutSeconds');
+  finally
+    mChanges.Free;
+  end;
+end;
+
+/// <summary>Wurzel nach Load, wenn git die Wurzel ATop nennt und in AFound die Antwort AThere gibt.</summary>
+function RootAfterLoad(const AFound, ATop: string; const AThere: TArray<string>): string;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mWorkingCopy: TAtlasVcsWorkingCopy;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mWorkingCopy.Kind := TAtlasVcsKind.Git;
+  mWorkingCopy.Root := AFound;
+  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [ATop]);
+  mProcess.Answer(cGitPrefix + '-C ' + AFound + ' rev-parse --show-toplevel --show-prefix', AThere);
+  // Mit Programm: Ohne kennt die Versionsverwaltung ihre Arbeitskopie nicht.
+  mChanges := TGitChanges.Create(AccessOf(mKeep), AFound, mWorkingCopy, 'git', 60000);
+  try
+    mChanges.Load('main', False, False, False, False);
+    Result := mChanges.RepoRoot;
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.GitPathsFollowTheFoundWorkingCopy;
+var
+  mTop: string;
+begin
+  mTop := InFolder('/Echt', 'Repo').Replace('\', '/');
+  Assert.AreEqual(FFolder, RootAfterLoad(FFolder, mTop, [mTop, '']));
+  Assert.AreEqual(FFolder, RootAfterLoad(FFolder, mTop, [mTop]));
+  // Anderes Repository bzw. ein Unterordner desselben.
+  Assert.AreEqual(InFolder('/Echt', 'Repo').Replace('/', PathDelim), RootAfterLoad(FFolder, mTop, ['/Anders', '']));
+  Assert.AreEqual(InFolder('/Echt', 'Repo').Replace('/', PathDelim), RootAfterLoad(FFolder, mTop, [mTop, 'Sub/']));
 end;
 
 procedure TCoreVcsChangesTests.CancelledGitStaysCancelled;

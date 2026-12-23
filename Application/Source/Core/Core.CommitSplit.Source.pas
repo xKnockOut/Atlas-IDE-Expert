@@ -236,6 +236,20 @@ begin
   ReadDisk(Result);
 end;
 
+/// <summary>Löst EVcsChanges aus, wenn eine Datei aus AChanges im Konflikt steht.</summary>
+procedure RefuseConflicts(const AChanges: TArray<TAtlasVcsChange>);
+var
+  mChange: TAtlasVcsChange;
+begin
+  for mChange in AChanges do
+  begin
+    if mChange.Kind = TAtlasVcsChangeKind.Conflicted then
+    begin
+      raise EVcsChanges.Create(cTexts[TCommitSplitSourceText.Conflict].Fmt([ExtractFileName(mChange.Path)]));
+    end;
+  end;
+end;
+
 /// <summary>Änderungen von Git; AStaged zählt die Dateien im Index am Anfang.</summary>
 function GitTexts(const AVcs: IAtlasVersionControl; const AStaging: IAtlasVcsStaging;
   out AStaged: Integer): TArray<TSplitTexts>;
@@ -250,12 +264,9 @@ begin
   begin
     raise EVcsChanges.Create(cTexts[TCommitSplitSourceText.StatusFailed].Text);
   end;
+  RefuseConflicts(mChanges);
   for mChange in mChanges do
   begin
-    if mChange.Kind = TAtlasVcsChangeKind.Conflicted then
-    begin
-      raise EVcsChanges.Create(cTexts[TCommitSplitSourceText.Conflict].Fmt([ExtractFileName(mChange.Path)]));
-    end;
     // Ein Ordner mit eigenem Repository steht als Ganzes mit Trenner am Ende da: nie mitnehmen.
     if mChange.Path.EndsWith(PathDelim) then
     begin
@@ -274,13 +285,19 @@ begin
   Result := Result + mUnstaged;
 end;
 
-/// <summary>Änderungen von SVN: BASE gegen Platte.</summary>
+/// <summary>Änderungen von SVN: BASE gegen Platte; EVcsChanges bei einem Konflikt.</summary>
 function SvnTexts(AChanges: TVcsChanges): TArray<TSplitTexts>;
 var
+  mChanges: TArray<TAtlasVcsChange>;
   mItem: TChangedFile;
   mTexts: TSplitTexts;
 begin
   Result := nil;
+  // Scheitert svn status, meldet Load den Grund.
+  if AChanges.Vcs.Changes(mChanges) = TAtlasVcsOutcome.Ok then
+  begin
+    RefuseConflicts(mChanges);
+  end;
   AChanges.Load(cHeadRef, True, True, True, False);
   for mItem in AChanges.Items do
   begin

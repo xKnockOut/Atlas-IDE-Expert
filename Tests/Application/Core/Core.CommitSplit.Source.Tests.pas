@@ -61,6 +61,9 @@ type
     procedure NestedRepositoryIsLeftOut;
     [Test]
     procedure SvnComparesWithBase;
+    /// <summary>Konflikt nach svn update: abgelehnt wie bei git.</summary>
+    [Test]
+    procedure SvnConflictIsRejected;
   end;
 
 implementation
@@ -402,6 +405,35 @@ begin
   mFile := FileIn(mState, 'Kasse.pas', 0);
   Assert.AreEqual('// drei', mState.Input.Files[mFile].OldLines[3]);
   Assert.AreEqual('// DREI', mState.Input.Files[mFile].NewLines[3]);
+end;
+
+procedure TCommitSplitSourceTests.SvnConflictIsRejected;
+var
+  mSvn: string;
+  mRunner: IAtlasVcsRunner;
+  mCommit: TArray<string>;
+begin
+  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  if SvnAdminOf(mSvn) = '' then
+  begin
+    Exit;
+  end;
+  mCommit := ['commit', '-q', '-m', 'Stand', '--non-interactive', '--username', 'atlas'];
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  CreateSvnWorkingCopy(mRunner, mSvn, FFolder, FRepository, FFolder);
+  WriteFile('Kasse.pas', cUnit);
+  Exec(mRunner, mSvn, ['add', '-q', 'Kasse.pas'], FFolder);
+  Exec(mRunner, mSvn, mCommit, FFolder);
+  WriteFile('Kasse.pas', cUnit.Replace('drei', 'fremd'));
+  Exec(mRunner, mSvn, mCommit, FFolder);
+  Exec(mRunner, mSvn, ['update', '-q', '-r', '2', '--non-interactive'], FFolder);
+  WriteFile('Kasse.pas', cUnit.Replace('drei', 'eigen'));
+  Exec(mRunner, mSvn, ['update', '-q', '--accept', 'postpone', '--non-interactive'], FFolder);
+  Assert.WillRaise(
+    procedure
+    begin
+      Load;
+    end, EVcsChanges);
 end;
 
 initialization
