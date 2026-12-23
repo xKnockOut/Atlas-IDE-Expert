@@ -155,8 +155,8 @@ type
   /// <summary>Fortschritt aus dem Hintergrund: ADone von ATotal.</summary>
   TAtlasTrackerVersionProgress = reference to procedure(ADone, ATotal: Integer);
 
-  /// <summary>Ändert höchstens cAtlasBulkMaxIssues Issues wie in AMove, ohne Rückfrage (die Liste ist bestätigt), und liefert je
-  /// Kennung einen Eintrag in der Reihenfolge der Kennungen. ACancelled wird mindestens zwischen zwei Anfragen
+  /// <summary>Ändert höchstens cAtlasBulkMaxIssues Issues wie in AMove, ohne Rückfrage (die Liste ist bestätigt), und
+  /// liefert je Kennung einen Eintrag in der Reihenfolge der Kennungen. ACancelled wird mindestens zwischen zwei Issues
   /// gefragt; nicht begonnene Issues bleiben Open. Im Hintergrund.</summary>
   TAtlasTrackerVersionMover = reference to function(const ACall: TAtlasTrackerCall;
     const AMove: TAtlasTrackerVersionMove; const ACancelled: TFunc<Boolean>;

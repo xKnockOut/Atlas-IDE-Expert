@@ -6,8 +6,8 @@
 /// wiederholt:
 /// - Release: fragen, markieren; danach fragt MoveOpen nach dem Ziel der offenen Issues.
 /// - MoveOpen: offene Issues lesen, Liste und Ziel bestätigen lassen, in Blöcken verschieben. Abbrechen hält nach
-///   dem laufenden Issue an, ebenso ein Block, zu dem eine Antwort fehlt; Verschobenes bleibt verschoben. Die Meldung nennt
-///   die Zahl der verschobenen Issues und die übrigen, getrennt nach abgelehnt, ohne Antwort und nicht begonnen.
+///   dem laufenden Issue an, ebenso ein Block, zu dem eine Antwort fehlt; Verschobenes bleibt verschoben. Die Meldung
+///   nennt die Zahl der verschobenen Issues und die übrigen, getrennt nach abgelehnt, ohne Antwort und nicht begonnen.
 /// Rechte prüft der Ablauf beim Klick und nach der Zustimmung noch einmal: Sie können ankommen, während die Rückfrage
 /// offen ist.
 /// Ziel, Stand und Version hält der Auftrag beim Klick fest (TAtlasTrackerVersionStep): Ein Projektwechsel während des
