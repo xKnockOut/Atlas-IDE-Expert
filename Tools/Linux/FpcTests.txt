@@ -2337,6 +2337,7 @@ Atlas.IDE.Tracker.Issues.Texts.Tests
 Atlas.IDE.Tracker.Issues.TestResults.Tests
 Atlas.Plugin.Undo.Strings.Tests
 Atlas.IDE.VersionControl.Shell.Texts.Tests
+Atlas.IDE.VersionControl.Shell.ServerJob.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests

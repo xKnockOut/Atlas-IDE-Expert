@@ -62,6 +62,9 @@ type
     /// <summary>Leertext: keine Änderungen, keine Arbeitskopie oder keine Antwort.</summary>
     [Test]
     procedure EmptyTextNamesReason;
+    /// <summary>Beim Laden steht der Schritt mit den Dateien da, ohne ihre Zahl der allgemeine Text.</summary>
+    [Test]
+    procedure LoadingTextNamesStep;
     /// <summary>Die Meldung nennt den ersten Commit, der sich allein nicht bauen ließe, sonst Hinweise.</summary>
     [Test]
     procedure DataNoteWarnsFirst;
@@ -345,6 +348,16 @@ begin
   Assert.AreEqual('Kein Vorschlag: Konflikte in A.pas', TAtlasCommitSplitCells.EmptyText(FData));
   FData.Status := TAtlasCommitSplitStatus.Failed;
   Assert.StartsWith('Der Server hat keine Aufteilung geliefert.', TAtlasCommitSplitCells.EmptyText(FData));
+end;
+
+procedure TAtlasCommitSplitCellsTests.LoadingTextNamesStep;
+begin
+  Assert.AreEqual('Änderungen werden gelesen und gruppiert …', TAtlasCommitSplitCells.LoadingText('reading', 0, 0));
+  Assert.AreEqual('Änderungen werden gelesen … 5 von 9 Dateien', TAtlasCommitSplitCells.LoadingText('reading', 5, 9));
+  Assert.AreEqual('Blöcke werden ihren Routinen zugeordnet … 5 von 9 Dateien',
+    TAtlasCommitSplitCells.LoadingText('symbols', 5, 9));
+  Assert.AreEqual('Nachrichten werden gebildet … 5 von 9 Dateien',
+    TAtlasCommitSplitCells.LoadingText('messages', 5, 9));
 end;
 
 procedure TAtlasCommitSplitCellsTests.DataNoteWarnsFirst;

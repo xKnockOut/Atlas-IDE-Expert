@@ -2,12 +2,13 @@
 /// zurücknehmen; ohne Open Tools API.</summary>
 /// <remarks>
 /// - Load fragt den Server nach dem Vorschlag zum aktiven Projekt und im Hintergrund, ob sich das letzte Aufteilen noch
-///   zurücknehmen lässt. Jedes Laden zählt RunCount weiter; Antworten von davor verfallen.
+///   zurücknehmen lässt. Jedes Laden zählt RunCount weiter; Antworten von davor verfallen. Bis zum Vorschlag steht der
+///   Fortschritt des Servers im Fenster, und Stop bricht ab.
 /// - Beim erneuten Zeigen und nach dem Zurücknehmen vergleicht der Server die Dateien. Haben sie sich geändert, ersetzt
 ///   der neue Vorschlag die Aufteilung; eine von Hand geänderte bleibt mit einer Warnung stehen.
 /// - Jede Änderung steht sofort im Fenster. Nachrichten und Abhängigkeiten rechnet danach der Server neu; bis dahin ist
 ///   „Commits anlegen“ gesperrt. Es läuft höchstens eine Anfrage: Ändert sich inzwischen etwas, verfällt ihre Antwort,
-///   und es folgt eine neue.
+///   und es folgt eine neue. Rechnet der Server dann noch, bricht er ab.
 /// - Ein neuer Titel oder eine eigene Nachricht braucht den Server nicht.
 /// - Anlegen und Zurücknehmen laufen im Hintergrund, solange ist alles gesperrt. Nach dem Zurücknehmen steht die
 ///   Aufteilung von vorher wieder da und wird mit ihrer Kennung geprüft.
@@ -30,9 +31,13 @@ uses
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts;
 
 type
-  /// <summary>Fragt den Server mit den Argumenten AArguments; ADone bekommt die Antwort, '' ohne. False: kein Server.
-  /// </summary>
-  TAtlasCommitSplitAsk = reference to function(const AArguments: string; const ADone: TProc<string>): Boolean;
+  /// <summary>Hört, wie weit der Server ist: Schritt, fertige und alle Dateien. False: Er soll aufhören.</summary>
+  TAtlasCommitSplitProgress = TFunc<string, Integer, Integer, Boolean>;
+
+  /// <summary>Fragt den Server mit den Argumenten AArguments; rechnet er länger, hört AProgress davon. ADone bekommt
+  /// die Antwort, '' ohne und nach dem Abbruch. False: kein Server.</summary>
+  TAtlasCommitSplitAsk = reference to function(const AArguments: string; const AProgress: TAtlasCommitSplitProgress;
+    const ADone: TProc<string>): Boolean;
 
   /// <summary>Was der Ablauf von außen bekommt (aus der Shell).</summary>
   TAtlasCommitSplitServices = record
@@ -116,6 +121,11 @@ type
     function AskedAgain: Boolean;
     /// <summary>Behält die von Hand geänderte Aufteilung, obwohl sich die Dateien geändert haben, und warnt.</summary>
     procedure KeepEdited;
+    /// <summary>Zeigt beim Laden den Schritt AStage mit ADone von ATotal Dateien; False, wenn die Antwort der laufenden
+    /// Anfrage nicht mehr zählt.</summary>
+    function Progress(const AStage: string; ADone, ATotal: Integer): Boolean;
+    /// <summary>Bricht das Laden ab.</summary>
+    procedure Stop;
     /// <summary>Antwort AJson des Servers übernehmen.</summary>
     procedure Answer(const AJson: string);
     /// <summary>Geänderte Aufteilung zeigen und, wenn nötig, nachrechnen lassen.</summary>
@@ -228,6 +238,11 @@ begin
     procedure
     begin
       Load;
+    end;
+  Result.Stop :=
+    procedure
+    begin
+      Stop;
     end;
   Result.Move :=
     procedure(ABlocks: TArray<Integer>; AGroup: Integer)
@@ -372,6 +387,10 @@ begin
   FAsking := True;
   FChecking := ACheck;
   if FServices.Ask(FServices.Plan.Arguments(TLspUris.FromPath(FProject), FView.Data, ACheck),
+    function(AStage: string; ADone, ATotal: Integer): Boolean
+    begin
+      Result := (mKeep <> nil) and Current(mRun) and Progress(AStage, ADone, ATotal);
+    end,
     procedure(AAnswer: string)
     begin
       if (mKeep <> nil) and Current(mRun) then
@@ -395,6 +414,30 @@ begin
   begin
     FView.Notice := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.NoServer);
   end;
+end;
+
+function TAtlasCommitSplitSession.Progress(const AStage: string; ADone, ATotal: Integer): Boolean;
+begin
+  Result := not FAskAgain;
+  if Result and (FView.Data.Status <> TAtlasCommitSplitStatus.Ready) then
+  begin
+    FView.Notice := TAtlasCommitSplitCells.LoadingText(AStage, ADone, ATotal);
+    Show;
+  end;
+end;
+
+procedure TAtlasCommitSplitSession.Stop;
+begin
+  if not FAsking or (FView.Data.Status = TAtlasCommitSplitStatus.Ready) then
+  begin
+    Exit;
+  end;
+  // Der Server hört auf, sobald er den nächsten Stand meldet; seine Antwort gehört zum alten Lauf.
+  NextRun;
+  FAsking := False;
+  FView.Notice := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.Stopped);
+  CheckUndo;
+  Show;
 end;
 
 function TAtlasCommitSplitSession.AskedAgain: Boolean;

@@ -3854,6 +3854,8 @@ uses
   Atlas.VersionControl.Repository.WorkingCopies.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.WorkingCopies.Tests.pas',
   Atlas.IDE.VersionControl.Shell.Texts in '..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.Texts.pas',
   Atlas.IDE.VersionControl.Shell.Texts.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.Shell.Texts.Tests.pas',
+  Atlas.IDE.VersionControl.Shell.ServerJob in '..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.ServerJob.pas',
+  Atlas.IDE.VersionControl.Shell.ServerJob.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.Shell.ServerJob.Tests.pas',
   Atlas.IDE.VersionControl.Branching.Hosting.Texts in '..\Packages\Atlas.IDE.VersionControl\Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.Branching.Hosting.Captions in '..\Packages\Atlas.IDE.VersionControl\Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Captions.pas',
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts in '..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas',

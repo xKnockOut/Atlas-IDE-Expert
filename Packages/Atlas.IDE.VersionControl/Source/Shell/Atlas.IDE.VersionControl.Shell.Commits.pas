@@ -2,8 +2,9 @@
 /// Server, Arbeitskopie und Editor.</summary>
 /// <remarks>
 /// Alle fragen den laufenden Server nebenläufig zu anderen Befehlen; die Antwort kommt nur bei offenem Scope des
-/// Moduls. Commits und Änderungslisten legt der Verteiler der Arbeitskopie (IAtlasVcsCommitSplit) im Hintergrund an,
-/// mit großzügigem Zeitlimit, weil Git dabei die Hooks des Projekts ausführen kann. „Änderungen prüfen“ setzt
+/// Moduls. Nachricht und Aufteilung laufen dort als Auftrag, den Shell.ServerJob zu Ende führt. Commits und
+/// Änderungslisten legt der Verteiler der Arbeitskopie (IAtlasVcsCommitSplit) im Hintergrund an, mit großzügigem
+/// Zeitlimit, weil Git dabei die Hooks des Projekts ausführen kann. „Änderungen prüfen“ setzt
 /// Shell.ChangesCheck zusammen. Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commits;
 
@@ -47,42 +48,70 @@ uses
   Atlas.IDE.VersionControl.Shell.ChangesCheck,
   Atlas.IDE.VersionControl.Shell.CommitMessageServices,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.ServerAsk;
+  Atlas.IDE.VersionControl.Shell.ServerAsk,
+  Atlas.IDE.VersionControl.Shell.ServerJob;
 
 const
   /// <summary>Befehl für den Vorschlag der Commit-Nachricht.</summary>
   cMessageCommand = 'atlas.server.commitMessage';
   /// <summary>Befehl für die Aufteilung.</summary>
   cSplitCommand = 'atlas.server.commitSplit';
-  /// <summary>So lange wartet das Plugin höchstens auf die Befehle; der Server bricht sie vorher ab, wenn
-  /// requestTimeoutMs kleiner ist (Vorgabe 10 s).</summary>
+  /// <summary>So lange wartet das Plugin höchstens auf eine einzelne Anfrage. Der Server antwortet unter einer Sekunde
+  /// mit dem Ergebnis oder dem Stand; mehr braucht er nur, wenn alle seine Arbeitsthreads belegt sind.</summary>
   cServerMs = 60000;
 
-/// <summary>Anfrage der Commit-Nachricht.</summary>
-function MessageAsk(const AScope: IAtlasModuleScope): TAtlasCommitMessageAsk;
+/// <summary>Schickt eine Anfrage mit dem Befehl ACommand für AFeature, solange AScope offen ist.</summary>
+function SendOf(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature; const ACommand: string): TAtlasVcsServerSend;
 var
   mScope: IAtlasModuleScope;
+  mCommand: string;
 begin
   mScope := AScope;
+  mCommand := ACommand;
   Result :=
     function(const AArguments: string; const ADone: TProc<string>): Boolean
     begin
-      Result := TAtlasVcsServerAsk.Run(mScope, TAtlasFeature.CommitMessage, cMessageCommand, AArguments, cServerMs,
-        ADone);
+      Result := TAtlasVcsServerAsk.Run(mScope, AFeature, mCommand, AArguments, cServerMs, ADone);
     end;
 end;
 
-/// <summary>Anfrage der Aufteilung.</summary>
-function SplitAsk(const AScope: IAtlasModuleScope): TAtlasCommitSplitAsk;
+/// <summary>Fortschritt ohne Anzeige, der den Auftrag nur so lange weiterführt, wie AWanted True liefert.</summary>
+function WantedOnly(const AWanted: TFunc<Boolean>): TFunc<string, Integer, Integer, Boolean>;
 var
-  mScope: IAtlasModuleScope;
+  mWanted: TFunc<Boolean>;
 begin
-  mScope := AScope;
+  mWanted := AWanted;
   Result :=
-    function(const AArguments: string; const ADone: TProc<string>): Boolean
+    function(AStage: string; ADone, ATotal: Integer): Boolean
     begin
-      Result := TAtlasVcsServerAsk.Run(mScope, TAtlasFeature.CommitSplit, cSplitCommand, AArguments, cServerMs,
-        ADone);
+      Result := mWanted();
+    end;
+end;
+
+/// <summary>Anfrage der Commit-Nachricht über ASend.</summary>
+function MessageAsk(const ASend: TAtlasVcsServerSend): TAtlasCommitMessageAsk;
+var
+  mSend: TAtlasVcsServerSend;
+begin
+  mSend := ASend;
+  Result :=
+    function(const AArguments: string; const AWanted: TFunc<Boolean>; const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasVcsServerJob.Run(mSend, AArguments, WantedOnly(AWanted), ADone);
+    end;
+end;
+
+/// <summary>Anfrage der Aufteilung über ASend.</summary>
+function SplitAsk(const ASend: TAtlasVcsServerSend): TAtlasCommitSplitAsk;
+var
+  mSend: TAtlasVcsServerSend;
+begin
+  mSend := ASend;
+  Result :=
+    function(const AArguments: string; const AProgress: TAtlasCommitSplitProgress;
+      const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasVcsServerJob.Run(mSend, AArguments, AProgress, ADone);
     end;
 end;
 
@@ -114,7 +143,7 @@ begin
   mVcs := AVcs;
   Result := Default(TAtlasCommitSplitServices);
   Result.Plan := TAtlasCommitSplitPlan.Create;
-  Result.Ask := SplitAsk(AScope);
+  Result.Ask := SplitAsk(SendOf(AScope, TAtlasFeature.CommitSplit, cSplitCommand));
   Result.Run :=
     function(const AWork, ADone: TProc): Boolean
     begin
@@ -146,7 +175,8 @@ end;
 
 class procedure TAtlasVcsShellCommits.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
 begin
-  TAtlasIdeCommitMessage.Install(TAtlasCommitMessageParts.Services(AVcs, MessageAsk(AScope)));
+  TAtlasIdeCommitMessage.Install(TAtlasCommitMessageParts.Services(AVcs,
+    MessageAsk(SendOf(AScope, TAtlasFeature.CommitMessage, cMessageCommand))));
   TAtlasIdeCommitSplit.Install(SplitServices(AScope, AVcs));
   TAtlasVcsShellChangesCheck.Start(AScope, AVcs);
 end;
