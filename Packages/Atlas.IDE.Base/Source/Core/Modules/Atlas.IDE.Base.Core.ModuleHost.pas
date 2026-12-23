@@ -1,4 +1,5 @@
-﻿/// <summary>Gemeinsame Kleinteile der Kompositions-Units der Module: Beschreibung, Zulassung und Abmelden.</summary>
+﻿/// <summary>Gemeinsame Kleinteile der Kompositions-Units der Module: Anmelden, Beschreibung, Zulassung und Abmelden.
+/// </summary>
 /// <remarks>
 /// Gemeinsame Kleinteile der Kompositions-Units der Module (#1455): die
 /// Beschreibung des Moduls (Info), die Zulassung vor dem Anmelden (Admit) und
@@ -9,6 +10,11 @@
 /// Modul (seine übersetzte cAtlasCoreContractVersion), sonst verglichen Base
 /// und Base. Ebenso seine übersetzte Produktversion (TAtlasVersion.cVersion):
 /// Weicht sie von der von Base ab, meldet sich das Modul nicht an (#2372).
+/// Load und Unload stehen in der Initialisierung bzw. Finalisierung jeder
+/// Kompositions-Unit. Sie rufen das An- und Abmelden des Moduls und halten beide
+/// Methoden, solange das Package geladen ist (TAtlasModuleEntries): So kann der
+/// Selbsttest „Entladen“ (#3926) das Modul in der laufenden IDE ab- und wieder
+/// anmelden.
 /// Unregister hält die Reihenfolge des Abbaus an einer Stelle:
 /// 1. Scope des Moduls vergessen (danach stellt das Modul nichts mehr bereit),
 /// 2. nur solange Base läuft (Regel 5) das Modul bei der Registry abmelden:
@@ -29,6 +35,9 @@
 /// Einträge eines abgemeldeten Moduls laufen nicht mehr (Regel 3), und
 /// Zeitlimit-Arbeiter, die noch in seinem Code hängen, gehen an
 /// TAtlasOverdueThreads, bevor Schritt 5 sie abwartet bzw. das Package festhält.
+/// Zulassen und Abmelden gehen außerdem an TAtlasHandleEvents (#4010): Im
+/// Diagnosemodus steht danach im Protokoll, wie viele GDI- und USER-Objekte
+/// das Modul zurückgelassen hat.
 /// Base kennt dabei keine Modulnamen (Regel 9): Kennung, Name und Handle gibt
 /// das Modul. Das Handle ist das HInstance des Moduls, nie das von Base
 /// (Regel 8); deshalb übergibt das Modul es.</remarks>
@@ -44,6 +53,12 @@ uses
 type
   TAtlasModuleHost = class
   public
+    /// <summary>Initialisierung der Kompositions-Unit des Moduls AId: meldet es mit AEnter an und hält beide Methoden
+    /// für IAtlasModuleCycle, wenn Base das Modul zulässt.</summary>
+    class procedure Load(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc); static;
+    /// <summary>Finalisierung der Kompositions-Unit des Moduls AId: vergisst seine Methoden, meldet es mit ALeave ab
+    /// und beendet eine Beobachtung seines Packages AInstance (das HInstance des Moduls).</summary>
+    class procedure Unload(const AId: string; AInstance: HMODULE; const ALeave: TProc); static;
     /// <summary>Beschreibung eines Moduls. AVersion und AHandle (sein HInstance) gibt das Modul, damit sie zu
     /// seinem Package gehören und nicht zu Base.</summary>
     class function Info(const AId, AName, AVersion: string; AHandle: NativeUInt; AMinLevel: TAtlasSafeLevel;
@@ -67,6 +82,9 @@ type
     /// <summary>Wie Unregister mit ARegistry (nil: Base ist abgebaut) und ALog für die Fehler des Abbaus.</summary>
     class procedure UnregisterFrom(const ARegistry: IAtlasModuleRegistry; var AScope: IAtlasModuleScope;
       const AId: string; AInstance: HMODULE; const ARelease: TProc; const ALog: TProc<string>); static;
+    /// <summary>Meldet Modul AId bei ARegistry ab, wenn sein eigener Weg (Unregister) gescheitert ist: Die Registry
+    /// stoppt es und löst alles aus seinem Scope. Fehler dabei stehen im Protokoll.</summary>
+    class procedure Withdraw(const ARegistry: IAtlasModuleRegistry; const AId: string); static;
     /// <summary>Einträge in den Hauptthread verfallen mit ihrem Modul: Die Registry meldet Ab- und Anmelden mit
     /// dem Handle des Packages an TAtlasMainThread (CloseModule, OpenModule); beim Abmelden übergibt
     /// TAtlasTimeLimit.ReleaseModule hängende Arbeiter mit Code des Moduls an TAtlasOverdueThreads. Base ruft das
@@ -84,10 +102,12 @@ implementation
 uses
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.GuiHandles,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.IDE.Base.Core.Modules.Entries,
   Atlas.IDE.Base.Core.Modules.Registry;
 
 const
@@ -102,6 +122,16 @@ begin
 end;
 
 { TAtlasModuleHost }
+
+class procedure TAtlasModuleHost.Load(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc);
+begin
+  TAtlasModuleEntries.Load(AId, AEnter, ALeave);
+end;
+
+class procedure TAtlasModuleHost.Unload(const AId: string; AInstance: HMODULE; const ALeave: TProc);
+begin
+  TAtlasModuleEntries.Unload(AId, NativeUInt(AInstance), ALeave);
+end;
 
 class function TAtlasModuleHost.Info(const AId, AName, AVersion: string; AHandle: NativeUInt;
   AMinLevel: TAtlasSafeLevel; const ASwitch: string): TAtlasModuleInfo;
@@ -150,6 +180,10 @@ begin
   begin
     ALog(Format(cLogContractMismatch, [AId], TFormatSettings.Invariant));
   end;
+  if Result then
+  begin
+    TAtlasHandleEvents.Opening(TAtlasHandleOwner.Module, AId);
+  end;
 end;
 
 class procedure TAtlasModuleHost.Unregister(var AScope: IAtlasModuleScope; const AId: string; AInstance: HMODULE;
@@ -162,19 +196,33 @@ begin
   UnregisterFrom(AtlasModuleRegistry, AScope, AId, AInstance, ARelease, mLog);
 end;
 
+/// <summary>Meldet AId bei ARegistry ab; Fehler gehen an ALog.</summary>
+procedure UnregisterAt(const ARegistry: IAtlasModuleRegistry; const AId: string; const ALog: TProc<string>);
+var
+  mFailure: string;
+begin
+  for mFailure in ARegistry.UnregisterModule(AId) do
+  begin
+    ALog(Format(cLogUnregisterFailed, [AId, mFailure], TFormatSettings.Invariant));
+  end;
+end;
+
+class procedure TAtlasModuleHost.Withdraw(const ARegistry: IAtlasModuleRegistry; const AId: string);
+var
+  mLog: TProc<string>;
+begin
+  mLog := LogToGuard;
+  UnregisterAt(ARegistry, AId, mLog);
+end;
+
 /// <summary>Schritte 1 bis 3 der Abmeldung (siehe Unit-Kopf); AScope ist zugewiesen.</summary>
 procedure ReleaseScope(const ARegistry: IAtlasModuleRegistry; var AScope: IAtlasModuleScope; const AId: string;
   const ARelease: TProc; const ALog: TProc<string>);
-var
-  mFailure: string;
 begin
   AScope := nil;
   if ARegistry <> nil then
   begin
-    for mFailure in ARegistry.UnregisterModule(AId) do
-    begin
-      ALog(Format(cLogUnregisterFailed, [AId, mFailure], TFormatSettings.Invariant));
-    end;
+    UnregisterAt(ARegistry, AId, ALog);
   end;
   if Assigned(ARelease) then
   begin
@@ -207,6 +255,7 @@ begin
   if AScope <> nil then
   begin
     ReleaseScope(ARegistry, AScope, AId, ARelease, ALog);
+    TAtlasHandleEvents.Closed(TAtlasHandleOwner.Module, AId);
   end;
   if AInstance = 0 then
   begin

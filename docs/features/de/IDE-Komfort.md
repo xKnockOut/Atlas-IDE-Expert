@@ -28,6 +28,13 @@ Zurück zum [README](../../../README_DE.md)
   - gemeinsamer Filter (nur offene, mir zugewiesen, Label bzw. Typ) und gemeinsame Sortierung (zuletzt geändert, offene zuerst, Quelle); beides gilt bis zum Ende der IDE
   - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
   - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
+- Rechte vorab (`issues.rights`): Bedienelemente, für die im Tracker ein Recht fehlt, sind gleich grau, mit Schloss und Grund als Tooltip („Kein Recht ‚Issue bearbeiten‘ in ATL“)
+  - gesperrt werden „Beginnen“ (nur, wenn es den Tracker nachführt), Kommentar, „Anhängen …“, Unteraufgabe und Verknüpfung, Checkliste, Ziehen und „Mir zuweisen“ im Board, der Zustand in der Statusleiste, „Prüfen …“, Zeitbuchung und „Neues Issue“; „Als Kommentar anhängen“ bei bekannten Fehlern im Debugger fehlt ohne das Recht
+  - „Beenden“ bleibt immer bedienbar; im Dialog sind nur die Abschnitte gesperrt, die der Tracker ablehnen würde
+  - YouTrack nennt die Rechte über den Hub, GitHub über die Rolle im Repository (in archivierten ist alles gesperrt); eigene Issues darf man in beiden meist auch ohne dieses Recht ändern
+  - gelesen wird im Hintergrund; „Aktualisieren“ in „Meine Issues“, im Issue-Fenster oder im Board und ein neuer Zugang lesen sie neu
+  - Karten aus GitHub Projects lassen sich immer ziehen, das Projekt hat eigene Rechte; „Weiterarbeiten“ auf einem gemerkten Branch ist nie gesperrt
+  - sind die Rechte nicht bekannt (kein Zugriff auf den Hub), bleibt alles bedienbar; Workflow-Regeln können auch mit Recht ablehnen
 
 ### Abfragen
 
@@ -63,7 +70,7 @@ Zurück zum [README](../../../README_DE.md)
 - Reiter *Entwicklung* (`issues.preview.development`):
   - die Branches des Issues (Vorsprung/Rückstand, Wechseln)
   - Commits (Diff, Sprung zur Änderung)
-  - Pull Requests mit CI-Ampel (GitHub) bzw. VCS-Änderungen aus YouTrack
+  - Pull Requests mit CI-Ampel (GitHub) bzw. mit Autor und Zustand aus der VCS-Anbindung von YouTrack, dort auch die verknüpften Änderungen
   - die geänderten Units nach Projekt
 
 ### Issues im Code
@@ -193,6 +200,7 @@ Issues in der Befehlspalette suchen (`issues.paletteSearch`: `#Text`, `#42` oder
   - neue Kommentare, Zuweisungen und Zustandswechsel in der Benachrichtigungszentrale
   - „Öffnen“ springt zum neuen Kommentar
   - Punkt in „Meine Issues“ bis zum Öffnen
+  - Verlauf (#3743, `issues.notify.historyDays`, Vorgabe 30 Tage, höchstens 365): jede Meldung bleibt als eigener Eintrag stehen, gelesen oder ungelesen, auch nach einem Neustart der IDE; „Öffnen“ markiert sie nur als gelesen; 0 = nur für diese Sitzung
 - *An Issue anhängen …* (`issues.attach`: Atlas-Menü, Befehlspalette, Vorschaufenster, Statusfeld) schickt in einem Schritt:
   - Bildschirmfoto des laufenden Programms oder des Formulars im Designer (mit Rahmen, Pfeil und Schwärzen)
   - Logdatei (letzte N Zeilen)
@@ -558,9 +566,13 @@ Commit 2 von 2: Änderung an Kasse.Drucken
 |---|---|
 | **Befehlspalette** für alle Atlas-Befehle | Strg+Umschalt+P |
 | **Atlas-Statusfeld** mit Indexfortschritt und Schnellschaltern | Strg+Umschalt+Alt+A |
-| **Benachrichtigungszentrale** sammelt Hinweise von Builds, Prüfungen und Server | Strg+Umschalt+Alt+N |
+| **Benachrichtigungszentrale** sammelt Hinweise von Builds, Prüfungen, Server und Issue-Tracker | Strg+Umschalt+Alt+N |
 | **Markierung suchen** | F3 bzw. Umschalt+F3 |
 
+- **Benachrichtigungszentrale:**
+  - Filter nach Quelle und nach „Alle“, „Ungelesen“, „Gelesen“; ungelesene Einträge haben einen Punkt und einen fetten Titel
+  - „Als gelesen“ am Eintrag, „Alle als gelesen markieren“ und „Liste leeren“ für die gewählte Quelle; bei „Issues“ steht im Kopf auch, wie lange die Meldungen bleiben
+  - bei „Issues“ und „Alle Quellen“ löscht „Liste leeren“ auch den gespeicherten Verlauf der Issues
 - **Änderungsmarken** in der Rinne gegenüber Git HEAD bzw. SVN BASE oder einer gewählten [Vergleichsbasis](#vergleichsbasis-der-änderungsmarken-898-editorgitgutterbase)
 - **Leiste über erzeugten Dateien** (`vcs.generatedFiles`, Vorgabe an, #3855): Steht die Datei in `Tools/CI/generated-files.json` ihres Repositorys, zeigt der Editor „Diese Datei wird erzeugt von …“. *Befehl kopieren* legt den Aufruf des Skripts in die Zwischenablage, *Änderungen verwerfen* lädt nach einer Rückfrage den Stand des Hauptbranches in den Editor (Strg+Z nimmt es zurück, gespeichert wird erst von Hand), *Quelle öffnen* zeigt das Skript. Dateien der Liste `mixed` (z. B. `README.md`) sind von Hand gepflegt und bekommen keine Leiste.
 - **Atlas-Fenster unter *Ansicht › Atlas*** (`commands.viewMenu.windows`): Jedes andockbare Atlas-Fenster lässt sich dort öffnen, wie die Fenster der IDE unter *Ansicht*. Direkt darin stehen *Prüfung*, *Ergebnisse*, *Gliederung*, *Atlas-Server* und die Fenster der Module (etwa Willkommensseite, Architektur, Hotspots, Unit-Beziehungen, Abfrage, Ersetzen, Lesezeichen, Tests, Compiler-Schalter, Board und Ablauf-Karte); die Fenster des Debuggers stehen im Untermenü *Debuggen* (auch ohne offenes Projekt, damit sich das Layout einrichten lässt), *Atlas-Struktur* und *Ereignis-Karte* im Untermenü *Designer*. Ein Eintrag erscheint nur, solange seine Funktion an ist; die Fenster der Designer-Leiste brauchen dazu die Designer-Leiste (`editor.designerBar`). Ein offenes Fenster holt der Eintrag nach vorn, er schließt es nicht.
@@ -608,7 +620,7 @@ Der Reiter *Stabilität* zeigt Wochen statt der laufenden Sitzung und braucht `d
 
 - Filter nach Zeitraum (7, 30 oder 90 Tage), Version und Ereignisart; sie wirken sofort
 - je Tag ein gestapelter Balken der Ereignisarten, senkrechte Linien an den Versionsgrenzen; ein Klick wählt den Tag
-- *Je Version*: Tage, Abstürze, Hänger über 1 s, Abschaltungen, Neustarts des Servers und interne Compilerfehler je Atlas- und Delphi-Version
+- *Je Version*: Tage, Abstürze, Hänger über 1 s, Abschaltungen, Neustarts des Servers und interne Compilerfehler je Atlas- und Delphi-Version; Bremsungen zählen nicht als Abschaltung
 - *Ereignisse am …*: Enter kopiert die Einzelheiten, Strg+C die Zeile, ein Doppelklick auf einen Hänger zeigt ihn im Reiter *Hänger*, solange er dort noch steht
 - *Bericht kopieren* kopiert die Auswertung samt den gewählten Filtern, *Verlauf leeren …* löscht alle Ereignisse nach einer Rückfrage
 - Im schmalen Fenster stehen die Reiter in mehreren Zeilen; die Tabelle *Je Version* behält die Breite ihrer Zahlen und rollt waagerecht (auch mit ← und →)
@@ -618,7 +630,7 @@ Der Reiter *Stabilität* zeigt Wochen statt der laufenden Sitzung und braucht `d
 
 Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` wertet das MCP-Werkzeug `analyze_report` aus (Beispiel: „Werte das Diagnosepaket `atlas-diagnose.zip` aus“):
 
-- Die Hänger stehen nach Ursache gruppiert, die längste Gesamtzeit zuerst: je Gruppe Anzahl, Gesamt- und Höchstzeit, die Aktion von Atlas und die Atlas-Rahmen bzw. das Modul der IDE, in dem der Hänger stand.
+- Die Hänger stehen nach Ursache gruppiert, die längste Gesamtzeit zuerst: je Gruppe Anzahl, Gesamt- und Höchstzeit, die Aktion von Atlas und die Atlas-Rahmen bzw. das Modul der IDE, in dem der Hänger stand, dazu GDI- und USER-Objekte und Adressraum während des längsten Hängers (#4010), wenn das Protokoll sie nennt.
 - Je Gruppe ein Urteil: *neu*, *bekannt (#Issue)*, *behoben in Version x* (ist das Paket älter: „nach dem Update weg“; steht die Ursache in einem Paket ab dieser Version noch, sagt die Auswertung es) oder *nicht Atlas* (offenes Menü der IDE, Haken der Nachrichtenschleife, Wartezeit in IDE-Teilen).
 - Der Abschnitt „Nicht in Atlas lösbar“ sammelt die Ursachen in IDE und Umgebung; Einträge ohne Atlas-Aufrufer bekommen einen Hinweis, wie man sie eingrenzt.
 - Die Urteile stammen aus `known-hangs.json`, die jeder Release neben `AtlasServer` mitbringt (Quelle `Setup/known-hangs.json`, Schema `schemas/known-hangs.schema.json`, geprüft von `Tools/Check-KnownHangs.ps1`). Ist die Datei kaputt oder fehlt, läuft die Auswertung ohne Urteile und nennt den Grund.
@@ -634,9 +646,20 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
 - Stacktraces mit Unit und Zeile für jeden abgefangenen Fehler
 - Prüfregeln und Editorfunktionen vertragen beliebig tief verschachtelte Ausdrücke ohne Rekursion (eine Unit jenseits des Netzes von 100000 Ebenen bekommt den Hinweis `unit-too-deep`, statt still ihre Befunde zu verlieren)
 - eine wiederholt fehlerhafte Funktion wird einzeln abgeschaltet (mit Benachrichtigung zum Wiedereinschalten), die übrigen laufen weiter
+- Hänger-Sicherung je Funktion (#4009, `diagnostics.hangGuard`, Vorgabe an): Steht die IDE wiederholt in derselben Atlas-Funktion, bremst Atlas sie erst und schaltet sie dann ab
+  - gezählt werden Hänger ab `diagnostics.hangGuardThresholdMs` (Vorgabe 1000 ms) innerhalb von zehn Minuten; kürzere als `robustness.hangThresholdMs` sieht der Wächter gar nicht, es gilt also der größere der beiden Werte
+  - erster und zweiter Hänger: Die Funktion arbeitet im doppelten, danach im vierfachen Takt und zeigt Änderungen entsprechend später. Das können Designer-Leiste, Atlas-Struktur, Ereignis-Karte, Unit-Beziehungen und die Problemliste; bei allen anderen wird nur gezählt
+  - dritter Hänger: Die Funktion ist bis zum Neustart der IDE abgeschaltet, die übrigen laufen weiter
+  - jede Stufe steht in der Benachrichtigungszentrale mit Funktion, Dauer und Schwelle, dazu „Stapel kopieren“, „Normaler Takt“ bzw. „Wieder einschalten“ (beides beginnt die Zählung neu) und „Schwelle …“; Protokoll und Stabilitätsbuch halten sie fest (Bremsung und Abschaltung als eigene Ereignisarten)
+  - nicht gezählt werden Zeit der IDE selbst, Übersetzen, modale Dialoge und Hänger ohne laufende Atlas-Funktion
+- Speicher der IDE (#4010): Zeile „Speicher“ im Atlas-Statusfeld (Kennung `atlas.memory`, ausblendbar über `statusField.hidden`), alle 5 s neu gemessen
+  - Tooltip: Adressraum (in der 32-Bit-IDE mit dem größten freien Block), GDI- und USER-Objekte mit Grenze, Anteil und Zuwachs seit Beginn der Sitzung. Die Grenze kommt aus der Registry von Windows (`GDIProcessHandleQuota`, `USERProcessHandleQuota`), ohne Eintrag gilt 10 000
+  - ab `diagnostics.handleWarnPercent` (Vorgabe 80 %, 0 = nie) rät Atlas einmal je Sitzung, zu speichern und die IDE neu zu starten: An der Grenze zeichnet sie schwarze Flächen und kann keine Fenster mehr anlegen
+  - Hängerbericht und Diagnosepaket enthalten den Stand
+  - im Diagnosemodus schreibt Atlas nach dem Schließen eines Atlas-Fensters und nach dem Entladen eines Moduls den Unterschied zum Stand beim Öffnen ins Protokoll; wächst er bei jedem Durchgang desselben Fensters, nennt es der Tooltip. Die Werte sind geschätzt, weil auch die IDE nebenbei Handles anlegt
 - Serverabstürze stehen mit Ursache (Exit-Code, stderr) im Protokoll, und ein Server, der zweimal gleich abstürzt, wird nicht in einer Schleife neu gestartet
 - abgesicherter Start nach einem Absturz (ein langsamer Start ist keiner: Statt beim nächsten Start Funktionen abzuschalten, nennt Atlas, wie lange es den Start aufgehalten hat und welche seiner Teile am längsten brauchten; eine IDE mit `ATLAS_NO_SESSION_MARKER=1`, etwa eine per Skript gestartete Bau-IDE, zählt weder selbst als Absturz noch wertet sie Abstürze anderer aus)
-- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
+- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Bremsungen durch die Hänger-Sicherung (#4009), Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
 - eigene Datendateien (Favoriten, Verläufe, Lesezeichen, Notizen …) werden in einem Schritt ersetzt, eine beschädigte liegt danach als `.defekt` daneben statt still überschrieben zu werden
 - Fehlerbericht zum Anhängen
 - Anonyme Diagnose (#1478): Protokolle von Plugin und Server, Fehlerbericht, Status, Diagnosepaket und `--timings` nennen Projekte, Units, Pfade, Benutzer und Meldungen nur als `name#N`, `datei#N`, `text#N`; Klarnamen nur nach ausdrücklicher Wahl (`diagnostics.log.names`, „Fehlerbericht anonymisieren“ aus, `--log-names`), im Paket vermerkt. Vor dem Speichern zeigt Atlas jede Datei des Pakets.

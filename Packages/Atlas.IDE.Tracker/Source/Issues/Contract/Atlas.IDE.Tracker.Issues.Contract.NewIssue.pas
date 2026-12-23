@@ -24,10 +24,19 @@ type
   TAtlasIssueFieldKind = (Text, Number, Date, SingleSelect);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Offener Meilenstein eines Repositorys.</summary>
   TAtlasGitHubMilestone = record
     Number: Integer;
     Title: string;
-    /// <summary>Meilenstein mit Nummer und Titel.</summary>
+    /// <summary>Fällig (UTC); 0 = ohne.</summary>
+    DueOn: TDateTime;
+    /// <summary>Offene Issues samt Pull Requests.</summary>
+    OpenCount: Integer;
+    /// <summary>Geschlossene Issues samt Pull Requests.</summary>
+    ClosedCount: Integer;
+    /// <summary>Seite im Browser; '' ohne.</summary>
+    Page: string;
+    /// <summary>Meilenstein mit Nummer und Titel, sonst leer.</summary>
     class function Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone; static;
   end;
 
@@ -288,6 +297,13 @@ type
     HintRules: IAtlasNewIssueHintRules;
     /// <summary>Versionen, Wurzeln und Namen für HintRules.</summary>
     HintFacts: TAtlasNewIssueHintFacts;
+    /// <summary>Grund, warum im Projekt von ATarget kein Issue entstehen darf (#2437); '' = erlaubt bzw. unbekannt.
+    /// Die Frage liest fehlende Rechte im Hintergrund nach, bei GitHub je Repository: nicht je Taste fragen. nil = nie
+    /// gesperrt.</summary>
+    LockOf: TFunc<TAtlasTrackerTarget, string>;
+    /// <summary>Nimmt entgegen, was nach jedem Lesen der Rechte laufen soll (#2437); mit nil endet das. nil = die
+    /// Rechte ändern sich nicht, solange der Dialog offen ist.</summary>
+    Watch: TProc<TProc>;
     /// <summary>Leere Vorbelegung ohne Tracker; Code mitnehmen ist an.</summary>
     class function Empty: TAtlasNewIssueSetup; static;
   end;
@@ -347,6 +363,7 @@ implementation
 
 class function TAtlasGitHubMilestone.Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone;
 begin
+  Result := Default(TAtlasGitHubMilestone);
   Result.Number := ANumber;
   Result.Title := ATitle;
 end;

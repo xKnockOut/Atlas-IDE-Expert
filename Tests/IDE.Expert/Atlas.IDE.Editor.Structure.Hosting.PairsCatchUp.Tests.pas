@@ -27,12 +27,17 @@ type
     /// <summary>Solange ein Neuzeichnen wartet, reiht auch ein zweiter Editor keines ein; danach wieder.</summary>
     [Test]
     procedure PendingRepaintBlocksFurtherQueueing;
+    /// <summary>Verwirft das Abmelden des Moduls ein wartendes Neuzeichnen, wird nach dem Wieder-Anmelden wieder
+    /// neu gezeichnet (#3926).</summary>
+    [Test]
+    procedure WorksAgainAfterModuleCameBack;
   end;
 
 implementation
 
 uses
   System.Classes,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp;
 
 procedure TAtlasPairsCatchUpTests.RepaintsOncePerAnalysis;
@@ -114,6 +119,32 @@ begin
   mFirst.Mismatched(mRepaint);
   CheckSynchronize;
   Assert.AreEqual(2, mCount, 'nach dem Neuzeichnen wieder eingereiht');
+end;
+
+procedure TAtlasPairsCatchUpTests.WorksAgainAfterModuleCameBack;
+var
+  mCatchUp: TAtlasPairsCatchUp;
+  mCount: Integer;
+  mRepaint: TThreadProcedure;
+begin
+  mCount := 0;
+  mRepaint :=
+    procedure
+    begin
+      Inc(mCount);
+    end;
+  mCatchUp := Default(TAtlasPairsCatchUp);
+  mCatchUp.Mismatched(mRepaint);
+  // Wie beim Ab- und Anmelden des Moduls: Was noch wartet, entfällt.
+  TAtlasMainThread.CloseModule(TAtlasMainThread.ModuleOf(mRepaint));
+  TAtlasMainThread.OpenModule(TAtlasMainThread.ModuleOf(mRepaint));
+  CheckSynchronize;
+  Assert.AreEqual(0, mCount, 'verworfen');
+  TAtlasPairsCatchUp.Reset;
+  mCatchUp := Default(TAtlasPairsCatchUp);
+  mCatchUp.Mismatched(mRepaint);
+  CheckSynchronize;
+  Assert.AreEqual(1, mCount, 'nach dem Anmelden wieder neu gezeichnet');
 end;
 
 end.

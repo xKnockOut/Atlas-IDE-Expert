@@ -27,6 +27,9 @@ type
     class procedure Stop; static;
     /// <summary>Die laufende Sitzung; nil ohne „Meine Issues“.</summary>
     class function Session: TAtlasIdeIssues; static;
+    /// <summary>Token des Trackers eingetragen oder entfernt, auch in den Einstellungen: Rechte und Sperren (#2437)
+    /// gelten nur für den Zugang, mit dem sie gelesen wurden.</summary>
+    class procedure AccessChanged; static;
   end;
 
 implementation
@@ -111,6 +114,10 @@ var
 begin
   mAccess := GAccess;
   Result := (mAccess <> nil) and mAccess.EnterToken(AProvider, ATarget);
+  if Result then
+  begin
+    TAtlasTrackerShellMyIssues.AccessChanged;
+  end;
 end;
 
 // Nur Meldungsansicht: Die Zeilen können Branch-Namen enthalten. Jede Meldung folgt auf eine Aktion des Benutzers
@@ -180,6 +187,7 @@ begin
   mHooks.EditQueries := EditQueries;
   mHooks.CommentAssist := TAtlasTrackerAdapters.CommentAssist();
   mHooks.Requeried := RequeryMentions;
+  mHooks.RightsRead := TAtlasIdeNewIssue.RightsRead;
   mHooks.TestCatalog := TAtlasTrackerShellIssueTests.Catalog;
   Result.Context.Hooks := mHooks;
 end;
@@ -223,7 +231,8 @@ begin
   end;
   // Tests zu den Punkten der Checkliste (#2644) und Prüfung beim Beenden (#2053): Ende der Läufe, Kommen und Gehen
   // des Moduls Tests.
-  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Tests, GIssues.Services.Finish.TestsFinished);
+  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Parts.Tests,
+    GIssues.Services.Finish.TestsFinished);
 end;
 
 procedure StopIssues;
@@ -286,6 +295,14 @@ end;
 class procedure TAtlasTrackerShellMyIssues.Stop;
 begin
   StopIssues;
+end;
+
+class procedure TAtlasTrackerShellMyIssues.AccessChanged;
+begin
+  if Session <> nil then
+  begin
+    Session.Services.Rights.AccessChanged;
+  end;
 end;
 
 class function TAtlasTrackerShellMyIssues.Session: TAtlasIdeIssues;

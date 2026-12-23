@@ -34,6 +34,10 @@ type
     /// server-stderr.log.</summary>
     [Test]
     procedure EndReportsExitCodeAndStderr;
+    /// <summary>Kill beendet einen laufenden Server mit dem gewünschten Exit-Code; die Clientseite erfährt es wie bei
+    /// einem Absturz, und ein zweiter Aufruf trifft nichts mehr (#4013).</summary>
+    [Test]
+    procedure KillLooksLikeACrash;
     /// <summary>Endet der Server nach dem Ende der Eingabe nicht gleich, wartet Free nicht auf ihn: Ein Neustart
     /// des Servers hielt die IDE bis zu 2 s an. Der Wartethread beendet ihn und endet selbst.</summary>
     [Test]
@@ -454,6 +458,28 @@ begin
   mText := TFile.ReadAllText(TAtlasServerExits.StderrFileName(TAtlasGuard.RotatingLog.Folder), TEncoding.UTF8);
   Assert.Contains(mText, 'Serverstart');
   Assert.Contains(mText, 'Testausgabe auf stderr');
+end;
+
+procedure TLspServerProcessTests.KillLooksLikeACrash;
+const
+  cExitCode = $41540001;
+var
+  mServer: IAtlasLspServer;
+  mClient: TLspClient;
+  mInfo: TLspCloseInfo;
+begin
+  // Ein „Server“, der ohne Kill etwa 9 s liefe. Ohne cmd.exe dazwischen: Dessen Kindprozess hielte die Ausgabe offen.
+  mServer := StartLspServer(TPath.Combine(TPath.GetDirectoryName(GetEnvironmentVariable('ComSpec')), 'ping.exe'),
+    '-n 10 127.0.0.1', mClient);
+  Assert.IsTrue(mServer.Running);
+  Assert.IsTrue(mServer.Kill(cExitCode));
+  Assert.IsTrue(TTestWait.Reached(ClientClosed(mClient), 5000), 'Clientseite hat das Ende bemerkt');
+  mInfo := mClient.CloseInfo;
+  Assert.IsTrue(mInfo.ExitKnown, 'Exit-Code bekannt');
+  Assert.AreEqual(Int64(cExitCode), Int64(mInfo.ExitCode));
+  Assert.IsFalse(mServer.Running);
+  Assert.IsFalse(mServer.Kill(cExitCode), 'nichts mehr zu beenden');
+  mServer := nil;
 end;
 
 procedure TLspServerProcessTests.StopDoesNotWaitForTheServer;

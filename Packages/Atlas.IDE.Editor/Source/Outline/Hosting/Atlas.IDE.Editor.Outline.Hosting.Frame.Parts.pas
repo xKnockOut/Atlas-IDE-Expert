@@ -40,6 +40,8 @@ type
     FBodiesButton: TButton;
     /// <summary>„Geerbte zeigen“ im Menü „Art“ und „Überschreiben“ im Kontextmenü (#2581).</summary>
     FInheritedItem: TMenuItem;
+    /// <summary>„Nur geänderte“ im Menü „Art“; nur sichtbar, solange es einen Vergleichsstand gibt (#2576).</summary>
+    FOnlyChangedItem: TMenuItem;
     FOverrideItem: TMenuItem;
     /// <summary>Neuer Knopf in der Leiste, AWidth in Pixeln bei 96 DPI.</summary>
     function NewButton(AWidth: Integer): TButton;

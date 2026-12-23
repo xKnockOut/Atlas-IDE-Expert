@@ -33,7 +33,8 @@
 /// Die Modulklasse steht in Atlas.IDE.Analysis.Adapters.Module, Befehle und
 /// Menüeinträge in Atlas.IDE.Analysis.Shell.Commands, die Dienste am Editor
 /// (Metrik-Lens, Änderungen am Code, Assistent) in
-/// Atlas.IDE.Analysis.Shell.EditorServices. Die Features sehen Base
+/// Atlas.IDE.Analysis.Shell.EditorServices, der Teil der Unit-Beziehungen in
+/// Atlas.IDE.Analysis.Shell.UnitRelations. Die Features sehen Base
 /// nur über Foundation und Platform; was sie sonst von Base brauchen
 /// (Ergebnisfenster, Statusfeld, Abruf der Metriken, settings.json, neue
 /// Units), reicht diese Unit als Dienste herein und löst es beim Abmelden
@@ -47,8 +48,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Analysis.Shell.SettingsSection,
-  System.Types,
-  System.JSON,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Diagnostics.Guard,
@@ -63,9 +62,7 @@ uses
   Atlas.IDE.Analysis.Architecture.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
   Atlas.IDE.Analysis.Architecture.Providers.Protocol,
-  Atlas.Plugin.Results.Model,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
-  Atlas.IDE.Analysis.UnitRelations.Providers.Rules,
   Atlas.IDE.Analysis.Hotspots.Contract,
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
   Atlas.IDE.Analysis.Hotspots.Providers.Protocol,
@@ -74,17 +71,13 @@ uses
   Atlas.IDE.Analysis.Adapters.Module,
   Atlas.IDE.Analysis.Shell.Commands,
   Atlas.IDE.Analysis.Shell.UnitProfile,
-  Atlas.IDE.Analysis.Shell.EditorServices;
-
-const
-  /// <summary>Feld im Atlas-Statusfeld für die Kosten einer interface-Änderung (#554).</summary>
-  cInterfaceCostField = 'interfaceCost';
+  Atlas.IDE.Analysis.Shell.EditorServices,
+  Atlas.IDE.Analysis.Shell.UnitRelations;
 
 var
   GScope: IAtlasModuleScope;
   GModule: TAtlasAnalysisModule;
   GArchitectureStarted: Boolean;
-  GUnitRelationsStarted: Boolean;
   GHotspotsStarted: Boolean;
   GSymbolPathStarted: Boolean;
   GMetricsLens: TAtlasAnalysisMetricsLens;
@@ -153,94 +146,6 @@ end;
 function ArchitectureStarted: Boolean;
 begin
   Result := GArchitectureStarted;
-end;
-
-{ Unit-Beziehungen (#593) }
-
-/// <summary>Antwort als JSON-Wert an ADone (nil ohne Antwort); der Wert wird danach freigegeben. Eigene Routine,
-/// damit die anonyme Methode nur ADone einfängt.</summary>
-function JsonAnswer(const ADone: TProc<TJSONValue>): TProc<string>;
-begin
-  Result :=
-    procedure(AText: string)
-    var
-      mValue: TJSONValue;
-    begin
-      mValue := nil;
-      if AText <> '' then
-      begin
-        mValue := TJSONValue.ParseJSONValue(AText);
-      end;
-      try
-        ADone(mValue);
-      finally
-        mValue.Free;
-      end;
-    end;
-end;
-
-/// <summary>Fragt regelmäßig nach, daher nebenläufig zum einen Hintergrundbefehl (der bliebe sonst für Architektur
-/// und Co. belegt); startet keinen Server.</summary>
-function UnitRelationsRun(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
-  const ADone: TProc<TJSONValue>): Boolean;
-begin
-  Result := TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.UnitRelations, ACommand, AArgumentsJson,
-    ATimeoutMs, JsonAnswer(ADone));
-end;
-
-procedure ShowCurrentUnit;
-begin
-  TAtlasGuard.Run(TAtlasFeature.UnitRelations, TAtlasIdeUnitRelations.ShowCurrent);
-end;
-
-procedure ShowCostClicked(APoint: TPoint);
-begin
-  ShowCurrentUnit;
-end;
-
-/// <summary>Kosten einer interface-Änderung (#554) im Atlas-Statusfeld; Klick zeigt die Abhängigkeiten.</summary>
-procedure ShowInterfaceCost(const AText, AHint: string);
-begin
-  if AText = '' then
-  begin
-    TAtlasIdeHost.SetStatusField(cInterfaceCostField, '', '', nil);
-  end
-  else
-  begin
-    TAtlasIdeHost.SetStatusField(cInterfaceCostField, AText, AHint, ShowCostClicked);
-  end;
-end;
-
-procedure ShowResultEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>);
-begin
-  TAtlasIdeResultsWindow.ShowEntries(ATitle, AEntries);
-end;
-
-procedure StartUnitRelations;
-var
-  mServices: TAtlasUnitRelationsServices;
-begin
-  mServices := Default(TAtlasUnitRelationsServices);
-  mServices.Run := UnitRelationsRun;
-  mServices.Rules := TAtlasUnitRelationsRules.Create;
-  mServices.CodeEdits := CodeEdits;
-  mServices.ShowEntries := ShowResultEntries;
-  TAtlasIdeUnitRelations.Install(mServices);
-  TAtlasIdeUnitRelations.SetCostHandler(ShowInterfaceCost);
-  GUnitRelationsStarted := True;
-end;
-
-procedure StopUnitRelations;
-begin
-  GUnitRelationsStarted := False;
-  // Base hält danach keinen Klick des Moduls mehr (Regel 3).
-  TAtlasIdeHost.SetStatusField(cInterfaceCostField, '', '', nil);
-  TAtlasIdeUnitRelations.Uninstall;
-end;
-
-function UnitRelationsStarted: Boolean;
-begin
-  Result := GUnitRelationsStarted;
 end;
 
 { Hotspots (#1354) }
@@ -421,6 +326,8 @@ begin
     AnalysisModuleParts(ApplyLensSettings));
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  // Vor den Teilen: Die Unit-Beziehungen nehmen den Takt beim Start.
+  UseUnitRelations(GScope);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
@@ -440,6 +347,7 @@ end;
 /// Modulklasse lösen.</summary>
 procedure ReleaseModule;
 begin
+  ReleaseUnitRelations;
   ReleaseRoleUnit;
   if GModule <> nil then
   begin
@@ -454,9 +362,9 @@ begin
 end;
 
 initialization
-  RegisterModule;
+  TAtlasModuleHost.Load(TAtlasAnalysisModule.cModuleId, RegisterModule, UnregisterModule);
 
 finalization
-  UnregisterModule;
+  TAtlasModuleHost.Unload(TAtlasAnalysisModule.cModuleId, HInstance, UnregisterModule);
 
 end.

@@ -11,7 +11,8 @@
 ///   Diagnoselogs des Servers (#647, schon beim Schreiben anonym; zur
 ///   Sicherheit noch einmal über die Pfadregeln).
 /// - Versionen: atlas-info.txt mit Atlas, RAD Studio, Windows und Plattform;
-///   dazu, ob atlas.log mit Klarnamen geschrieben ist (diagnostics.log.names).
+///   dazu, ob atlas.log mit Klarnamen geschrieben ist (diagnostics.log.names),
+///   und GDI- und USER-Objekte sowie Adressraum der IDE (#4010).
 /// - Einstellungen: einstellungen.json, jeder Wert, der wie ein Pfad aussieht,
 ///   wird zu "&lt;pfad&gt;", jeder andere Text außer festen Werten zu "&lt;wert&gt;"
 ///   (#1478); Benutzer- und Rechnername werden ersetzt.
@@ -78,6 +79,9 @@ type
     PluginLogNames: Boolean;
     /// <summary>Stabilitätsbuch (#4016, stability.jsonl); '' ohne.</summary>
     StabilityLog: string;
+    /// <summary>GDI- und USER-Objekte sowie Adressraum der IDE (#4010, TAtlasGuiHandles.LogText); '' ohne
+    /// Messung.</summary>
+    Memory: string;
     /// <summary>Zeit der Erstellung in Ortszeit.</summary>
     Created: TDateTime;
     /// <summary>Zeit der Erstellung in UTC, für die letzten 30 Tage des Stabilitätsbuchs.</summary>
@@ -331,6 +335,7 @@ const
   cInfoIde = 'RAD Studio ';
   cInfoPlatform = 'Plattform ';
   cInfoCreated = 'Erstellt ';
+  cInfoMemory = 'Speicher der IDE: '; // german-ok: Info-Datei im Paket
   // Kürzere Namen kämen in zu vielen gewöhnlichen Wörtern vor.
   cMinIdentityLength = 3;
   cHttps = 'https://';
@@ -483,6 +488,10 @@ begin
     cInfoPlatform + AInput.Platform + sLineBreak +
     cInfoCreated + FormatDateTime('yyyy"-"mm"-"dd hh":"nn', AInput.Created) + sLineBreak +
     mLog + sLineBreak;
+  if AInput.Memory <> '' then
+  begin
+    Result := Result + cInfoMemory + AInput.Memory + sLineBreak;
+  end;
 end;
 
 class function TAtlasDiagnosticPackage.Anonymize(const AText: string; const ARoots, AIdentity: TArray<string>): string;

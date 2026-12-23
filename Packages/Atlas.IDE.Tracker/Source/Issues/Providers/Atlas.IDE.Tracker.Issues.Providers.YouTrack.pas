@@ -65,11 +65,13 @@
 /// - Benutzer für @-Erwähnungen (#1278, IAtlasTrackerPeople): GET
 ///   &lt;url&gt;/api/users?query=&lt;Text&gt;&amp;fields=login,fullName,banned&amp;$top=&lt;Max&gt;;
 ///   gesperrte Benutzer entfallen, passende Anmeldenamen kommen zuerst.
-/// - Entwicklung (#1269): GET &lt;url&gt;/api/issues/&lt;Kennung&gt;/vcsChanges?fields=
-///   version,text,date,user(login,fullName)&amp;$top=100, die Änderungen, die die
-///   VCS-Anbindung von YouTrack dem Issue zugeordnet hat. Ohne Anbindung
-///   (404) ist die Liste leer, kein Fehler. Pull Requests kennt YouTrack hier
-///   nicht.
+/// - Entwicklung (#1269, #2456): GET &lt;url&gt;/api/issues/&lt;Kennung&gt;/vcsChanges,
+///   die Änderungen und Pull Requests, die die VCS-Anbindung von YouTrack dem
+///   Issue zugeordnet hat ($type trennt sie), bei Status 400 einmal ohne die
+///   Felder der Pull Requests, danach …/activities mit
+///   PullRequestChangeCategory für Pull Requests und ihren Zustand; siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackDevelopment. Ohne Anbindung (404) ist die
+///   Liste leer, kein Fehler.
 /// - Änderungen (#1271): GET &lt;url&gt;/api/issues?query=&lt;Umfang&gt; updated: &lt;Tag&gt;
 ///   .. *&amp;fields=idReadable,summary,updated über alle Projekte des Servers
 ///   (Umfang "for: me", dazu "reporter: me", dazu "has: star"; der Tag liegt
@@ -85,7 +87,9 @@
 /// - Ablauf-Karte (#2125, IAtlasTrackerFlow): Zustandswechsel des Projekts
 ///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.</remarks>
+///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.
+/// - Rechte (#2437, IAtlasTrackerRightsReader): aus dem Hub, siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackRights.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
@@ -97,6 +101,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackParts,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -105,7 +110,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
-  TAtlasYouTrackTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasYouTrackTracker = class(TAtlasYouTrackParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
     IAtlasTrackerFlow, IAtlasTrackerOpenIssues)
@@ -245,7 +250,8 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
-  Atlas.IDE.Tracker.Issues.YouTrackOpenIssues;
+  Atlas.IDE.Tracker.Issues.YouTrackOpenIssues,
+  Atlas.IDE.Tracker.Issues.YouTrackDevelopment;
 
 { TAtlasYouTrackTracker }
 
@@ -920,50 +926,16 @@ begin
   Result := True;
 end;
 
-/// <summary>Antwort von …/vcsChanges. Ohne VCS-Anbindung gibt es die Liste nicht (404): leer, kein Fehler.
-/// </summary>
-function ReadVcsChanges(AStatus: Integer; const AText: string; var ADevelopment: TAtlasTrackerDevelopment;
-  out AError: TAtlasCiFetchError): Boolean;
-var
-  mChanges: TArray<TAtlasTrackerVcsChange>;
-begin
-  AError := TAtlasCiFetchError.None;
-  Result := AStatus = TAtlasHttpStatus.cNotFound;
-  if Result then
-  begin
-    Exit;
-  end;
-  if AStatus <> TAtlasHttpStatus.cOk then
-  begin
-    AError := TAtlasYouTrackApi.ErrorOfStatus(AStatus);
-  end
-  else if TAtlasYouTrackParse.ParseVcsChanges(AText, mChanges) then
-  begin
-    ADevelopment.Changes := mChanges;
-    Result := True;
-  end
-  else
-  begin
-    AError := TAtlasCiFetchError.Invalid;
-  end;
-end;
-
 function TAtlasYouTrackTracker.Development(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
   const AKey: string; ATimeoutMs: Integer; out ADevelopment: TAtlasTrackerDevelopment;
   out AError: TAtlasCiFetchError): Boolean;
-var
-  mStatus: Integer;
-  mText, mUrl: string;
 begin
-  ADevelopment := TAtlasTrackerDevelopment.Empty;
-  AError := TAtlasCiFetchError.NotConfigured;
-  Result := False;
-  mUrl := TAtlasYouTrackApi.VcsChangesUrl(ATarget, AKey);
-  if (mUrl = '') or (ATransport = nil) or not ATransport.Get(mUrl, ATimeoutMs, mStatus, mText, AError) then
+  Result := TAtlasYouTrackDevelopment.Load(TAtlasTrackerCall.Create(ATarget, ATransport, ATimeoutMs), AKey,
+    ADevelopment, AError);
+  if Length(ADevelopment.Pulls) > 0 then
   begin
-    Exit;
+    ADevelopment.PullSource := Caption;
   end;
-  Result := ReadVcsChanges(mStatus, mText, ADevelopment, AError);
 end;
 
 /// <summary>Platzhalter für den Anmeldenamen im Protokoll; '' ohne Anmeldename.</summary>

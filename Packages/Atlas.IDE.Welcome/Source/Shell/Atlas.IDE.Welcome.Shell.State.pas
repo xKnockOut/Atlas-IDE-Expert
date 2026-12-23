@@ -189,6 +189,8 @@ var
 begin
   FStopped := False;
   Current := Self;
+  // Eine Prüfung, die das Abmelden des Moduls verworfen hat, meldet sich nicht mehr zurück (#3926).
+  AtomicExchange(Queued, 0);
   mKeep := Self;
   TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cState,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame

@@ -9,7 +9,8 @@
 /// Taste belegt, fragt die IDE-Schicht über OwnerOf ab; die Seite selbst kennt
 /// die Open Tools API nicht. Darunter die erkannten Erweiterungen mit eigener
 /// Vervollständigung. Ganz unten die Schalter der Tastenkürzel-Übersicht (#520):
-/// Menüeintrag und Befehl sowie die Prüfung beim Start. Reine VCL, im Code
+/// Menüeintrag und Befehl, die Prüfung beim Start und die Tasten für Befehle der
+/// IDE (#3759). Reine VCL, im Code
 /// aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Keys;
 
@@ -46,6 +47,7 @@ type
     FForeign: TLabel;
     FOverview: TCheckBox;
     FStartupCheck: TCheckBox;
+    FAssignIdeCommands: TCheckBox;
     FIntro: TLabel;
     FOwnerOf: TAtlasKeyOwnerFunc;
     FNextTop: Integer;
@@ -94,6 +96,8 @@ type
     property OverviewBox: TCheckBox read FOverview;
     /// <summary>Schalter der Prüfung beim Start.</summary>
     property StartupCheckBox: TCheckBox read FStartupCheck;
+    /// <summary>Schalter „Tasten für Befehle der IDE zuweisen“ (#3759).</summary>
+    property AssignIdeCommandsBox: TCheckBox read FAssignIdeCommands;
   end;
 
 implementation
@@ -174,6 +178,7 @@ begin
   // Tastenkürzel-Übersicht (#520).
   FOverview := AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsKeyOverview));
   FStartupCheck := AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsKeyStartupCheck));
+  FAssignIdeCommands := AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsAssignIdeCommands));
 end;
 
 procedure TAtlasKeysPage.SetOwnerOf(const AValue: TAtlasKeyOwnerFunc);
@@ -385,6 +390,7 @@ begin
   end;
   FOverview.Checked := ASettings.KeyOverview;
   FStartupCheck.Checked := ASettings.KeyStartupCheck;
+  FAssignIdeCommands.Checked := ASettings.AssignIdeCommands;
 end;
 
 procedure TAtlasKeysPage.SaveTo(var ASettings: TAtlasPluginSettings);
@@ -392,6 +398,7 @@ begin
   TAtlasKeyEntry.ToSettings(FEntries, ASettings);
   ASettings.KeyOverview := FOverview.Checked;
   ASettings.KeyStartupCheck := FStartupCheck.Checked;
+  ASettings.AssignIdeCommands := FAssignIdeCommands.Checked;
   ASettings.Normalize;
 end;
 

@@ -20,8 +20,8 @@
 ///   TAtlasIdeIssueChecklists (Checklists, #1273), Tests zu ihren Punkten
 ///   TAtlasIdeIssueTests (Tests, #2644), Verknüpfungen
 ///   TAtlasIdeIssueLinkWrites (LinkWrites, #1279), Bilder und Anhänge
-///   TAtlasIdeIssueMedia, Kommentarfeld TAtlasIdeIssueComments (#1266, #1278), Zusammenfassen mit KI
-///   TAtlasIdeIssueSummary (#2462).
+///   TAtlasIdeIssueMedia, Kommentarfeld TAtlasIdeIssueComments (#1266, #1278), Sperren mangels Recht
+///   TAtlasIdeIssueLocks (#2437), Zusammenfassen mit KI TAtlasIdeIssueSummary (#2462).
 /// - Zuletzt geöffnet (#1270): jedes gezeigte Issue kommt in
 ///   TAtlasRecentIssues (&lt;Zwischenspeicher&gt;\recent.json); die Befehlspalette
 ///   zeigt sie bei leerem "#".
@@ -42,14 +42,11 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.IssueLookups,
-  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
-  Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.IssueTests,
-  Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueParts,
   Atlas.IDE.Tracker.Issues.IssueLoad,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
@@ -66,6 +63,12 @@ type
     /// <summary>„Beginnen“ möglich (Projekt mit Versionsverwaltung bzw. „nur merken“); nicht bei Issues aus einem
     /// Tracker ohne gezeigtes Projekt.</summary>
     CanStart: TFunc<TAtlasTrackerTarget, Boolean>;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
+    /// <summary>Grund, warum „Beginnen“ für dieses Issue gesperrt ist (#2437); '' = frei.</summary>
+    StartLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
+    /// <summary>Grund, warum „Prüfen …“ für ein Issue gesperrt ist (#2437); '' = frei.</summary>
+    ReviewLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
     /// <summary>Tools › Optionen › Atlas › Issue-Tracker.</summary>
     Settings: TProc;
     /// <summary>issues.syncState an und der Tracker kann schreiben (#1266).</summary>
@@ -124,16 +127,6 @@ type
     /// <summary>Link im Text öffnen: Issue-Kennung (#2645) im Fenster, ohne Zugang zu ihrem Tracker im Browser;
     /// andere Adressen im Browser.</summary>
     procedure OpenUrl(const AUrl: string);
-    /// <summary>Lesezugriff für Lookups.</summary>
-    function GetLookups: TAtlasIdeIssueLookups;
-    /// <summary>Lesezugriff für CommitPulls.</summary>
-    function GetCommitPulls: IAtlasCommitPulls;
-    /// <summary>Lesezugriff für Checklists.</summary>
-    function GetChecklists: TAtlasIdeIssueChecklists;
-    /// <summary>Lesezugriff für Tests.</summary>
-    function GetTests: TAtlasIdeIssueTests;
-    /// <summary>Lesezugriff für LinkWrites.</summary>
-    function GetLinkWrites: TAtlasIdeIssueLinkWrites;
   public
     /// <summary>ACacheFolder: Ordner des Zwischenspeichers auf der Platte ('' = nur im Speicher).</summary>
     constructor Create(const AHooks: TAtlasIssuePreviewHooks; const ACacheFolder: string);
@@ -149,12 +142,15 @@ type
     procedure Show(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime); overload;
     /// <summary>Gezeigtes Issue neu laden.</summary>
     procedure Refresh;
+    /// <summary>„Aktualisieren“: auch die Rechte (#2437) am Tracker des gezeigten Issues neu lesen.</summary>
+    procedure ReloadRights;
     /// <summary>Eine Seite zurück im Verlauf.</summary>
     procedure GoBack;
     /// <summary>Eine Seite vor im Verlauf.</summary>
     procedure GoForward;
-    /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266); nach
-    /// „Beginnen“, „Beenden“ und geänderten Einstellungen.</summary>
+    /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266), Sperren nach den
+    /// Rechten (#2437); nach „Beginnen“, „Beenden“, geänderten Einstellungen und gelesenen Rechten. Der Inhalt bleibt
+    /// stehen.</summary>
     procedure UpdateWrite;
     /// <summary>Wie Show und dann zur Checkliste blättern (Klick im Statusfeld, #1273).</summary>
     procedure ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
@@ -170,16 +166,10 @@ type
     class function Active: Boolean; static;
     /// <summary>Zuletzt gezeigte Issues des Trackers ATarget, neueste zuerst (#1270).</summary>
     function RecentIssues(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
-    /// <summary>Kurzabfrage für den Hover über Kennungen (#1265).</summary>
-    property Lookups: TAtlasIdeIssueLookups read GetLookups;
-    /// <summary>Pull Requests zu einem Commit für die Zeilenhistorie (#2588).</summary>
-    property CommitPulls: IAtlasCommitPulls read GetCommitPulls;
-    /// <summary>Fortschritt und Auffrischen der Checklisten fürs Statusfeld (#1273).</summary>
-    property Checklists: TAtlasIdeIssueChecklists read GetChecklists;
-    /// <summary>Tests zu den Punkten der Checkliste (#2644): Marken im Fenster und Hinweise beim Beenden.</summary>
-    property Tests: TAtlasIdeIssueTests read GetTests;
-    /// <summary>Verknüpfungen, auch die Prüfung vor „Beginnen“ (#1279).</summary>
-    property LinkWrites: TAtlasIdeIssueLinkWrites read GetLinkWrites;
+    /// <summary>Die Teile, die auch andere brauchen: Kurzabfragen (#1265), Pull Requests zu Commits (#2588),
+    /// Fortschritt der Checklisten (#1273), ihre Tests (#2644) und Verknüpfungen samt Prüfung vor „Beginnen“ (#1279).
+    /// </summary>
+    property Parts: TAtlasIdeIssueParts read FParts;
   end;
 
 implementation
@@ -244,31 +234,6 @@ begin
   inherited;
 end;
 
-function TAtlasIdeIssuePreview.GetLookups: TAtlasIdeIssueLookups;
-begin
-  Result := FParts.Lookups;
-end;
-
-function TAtlasIdeIssuePreview.GetCommitPulls: IAtlasCommitPulls;
-begin
-  Result := FParts.CommitPulls;
-end;
-
-function TAtlasIdeIssuePreview.GetChecklists: TAtlasIdeIssueChecklists;
-begin
-  Result := FParts.Checklists;
-end;
-
-function TAtlasIdeIssuePreview.GetTests: TAtlasIdeIssueTests;
-begin
-  Result := FParts.Tests;
-end;
-
-function TAtlasIdeIssuePreview.GetLinkWrites: TAtlasIdeIssueLinkWrites;
-begin
-  Result := FParts.LinkWrites;
-end;
-
 procedure TAtlasIdeIssuePreview.CreateParts(const ACacheFolder: string);
 var
   mOwner: TAtlasIdeIssuePreview;
@@ -286,6 +251,9 @@ begin
   mHooks.Comments.Comment := FHooks.Comment;
   mHooks.Comments.CommentAssist := FHooks.CommentAssist;
   mHooks.Comments.CommentSent := FHooks.CommentSent;
+  mHooks.Locks.Rights := FHooks.Rights;
+  mHooks.Locks.StartLock := FHooks.StartLock;
+  mHooks.Locks.ReviewLock := FHooks.ReviewLock;
   // Nach Stop sind die Hooks leer: dann kein Projekt mehr.
   mHooks.Project :=
     function: string
@@ -337,6 +305,7 @@ begin
     begin
       if mKeep <> nil then
       begin
+        mOwner.ReloadRights;
         mOwner.Refresh;
       end;
     end;
@@ -675,6 +644,7 @@ begin
   FParts.TextLinks.Stop;
   FParts.Lookups.Clear;
   FParts.Comments.Stop;
+  FParts.Locks.Stop;
   // Eine laufende Zusammenfassung kommt danach nicht mehr an (Regel 3).
   FParts.Summary.Stop;
   FParts.Tests.Stop;
@@ -722,6 +692,14 @@ begin
   FLoad.Load(FParts.Context.Current);
 end;
 
+procedure TAtlasIdeIssuePreview.ReloadRights;
+begin
+  if FParts.Context.HasCurrent and (FHooks.Rights <> nil) then
+  begin
+    FHooks.Rights.Reload(FParts.Context.Current.Target);
+  end;
+end;
+
 procedure TAtlasIdeIssuePreview.GoBack;
 var
   mEntry: TAtlasIssueHistoryEntry;
@@ -745,6 +723,7 @@ end;
 procedure TAtlasIdeIssuePreview.UpdateWrite;
 begin
   FParts.Comments.UpdateWrite;
+  FParts.Locks.Update;
 end;
 
 procedure TAtlasIdeIssuePreview.ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);

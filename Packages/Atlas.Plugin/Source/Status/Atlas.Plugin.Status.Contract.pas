@@ -65,6 +65,14 @@ type
     function Detail: string;
   end;
 
+  /// <summary>Optionaler Text einer Zeile für den Tooltip des Statusfelds, auch mehrzeilig (Speicher der IDE,
+  /// #4010). Das Fenster zeigt weiter die einzeilige Fassung.</summary>
+  IAtlasStatusHover = interface
+    ['{B7C0E9A4-52D1-4E8F-9A36-0F4D71C2E85B}']
+    /// <summary>Text im Tooltip; '' = Text der Zeile.</summary>
+    function Hover: string;
+  end;
+
   /// <summary>Optional: Zeile, deren Aktion und Schalter dem anmeldenden Modul gehören. Die Registry ruft Detach,
   /// sobald sie die Zeile abgibt (Remove oder Ersetzen): Wer die Zeile danach noch hält (Statusfeld, Fenster,
   /// Kachel bis zum nächsten Zeichnen), erreicht keinen Code des Moduls mehr, auch nach dessen Entladen.</summary>

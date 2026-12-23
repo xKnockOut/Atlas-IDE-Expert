@@ -223,6 +223,7 @@ contains
   Atlas.IDE.VersionControl.Shell.FormCompare in 'Source\Shell\Atlas.IDE.VersionControl.Shell.FormCompare.pas',
   Atlas.IDE.VersionControl.Shell.StructureView in 'Source\Shell\Atlas.IDE.VersionControl.Shell.StructureView.pas',
   Atlas.IDE.VersionControl.Shell.Shelf in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Shelf.pas',
+  Atlas.IDE.VersionControl.Shell.Sessions in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Sessions.pas',
   Atlas.IDE.VersionControl.Shell.Commands in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Commands.pas',
   Atlas.IDE.VersionControl.Adapters.Module in 'Source\Adapters\Atlas.IDE.VersionControl.Adapters.Module.pas',
   Atlas.IDE.VersionControl.Shell.Service in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Service.pas',

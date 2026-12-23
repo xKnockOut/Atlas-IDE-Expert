@@ -25,6 +25,9 @@ type
     /// <summary>Die Sätze stehen nach Dateinamen, der erste ist gewählt.</summary>
     [Test]
     procedure LoadsSetsInFileOrderAndSelectsFirst;
+    /// <summary>Ein Szenario „je Modul“ wird beim Lesen auf die Module der IDE aufgeteilt.</summary>
+    [Test]
+    procedure SplitsPerModule;
     /// <summary>Neu lesen behält die Wahl, wenn es den Satz noch gibt, sonst fällt sie auf den ersten.</summary>
     [Test]
     procedure ReloadKeepsChosenSetWhileItExists;
@@ -96,7 +99,7 @@ var
 begin
   mSets := TAtlasSelfTestSets.Create;
   try
-    mSets.Load(FFolder);
+    mSets.Load(FFolder, nil);
     Assert.AreEqual(-1, mSets.Index);
     Assert.IsFalse(mSets.HasCurrent);
     Assert.AreEqual('', mSets.Current.Id);
@@ -104,6 +107,25 @@ begin
     Assert.AreEqual(0, Integer(Length(mSets.Captions)));
     Assert.IsFalse(mSets.Select(0));
     Assert.AreEqual(-1, mSets.IndexOf('smoke'));
+  finally
+    mSets.Free;
+  end;
+end;
+
+procedure TAtlasSelfTestSetsTests.SplitsPerModule;
+var
+  mSets: TAtlasSelfTestSets;
+begin
+  TDirectory.CreateDirectory(FFolder);
+  TFile.WriteAllText(TPath.Combine(FFolder, 'unload.json'), '{"set":"unload","scenarios":[{"id":"unload",' +
+    '"title":"Unload {module}","area":"Modules","file":"x.pas","forEachModule":{},"steps":[{"unload":"{module}"}],' +
+    '"expect":[{"probe":"module.state","argument":"{module}","empty":true}]}]}', TEncoding.UTF8);
+  mSets := TAtlasSelfTestSets.Create;
+  try
+    mSets.Load(FFolder, TArray<string>.Create('atlas.notes', 'atlas.bookmarks'));
+    Assert.AreEqual(2, Integer(Length(mSets.Scenarios)));
+    Assert.AreEqual('unload.atlas.bookmarks', mSets.Scenarios[1].Id);
+    Assert.AreEqual('Unload atlas.bookmarks', mSets.Scenarios[1].Title);
   finally
     mSets.Free;
   end;
@@ -117,7 +139,7 @@ begin
   WriteSet(FFolder, 'other', 'other', ['b.one']);
   mSets := TAtlasSelfTestSets.Create;
   try
-    mSets.Load(FFolder);
+    mSets.Load(FFolder, nil);
     Assert.AreEqual(2, Integer(Length(mSets.Items)));
     Assert.AreEqual(0, mSets.Index);
     Assert.AreEqual('other', mSets.Current.Id);
@@ -135,14 +157,14 @@ begin
   WriteSet(FFolder, 'other', 'other', ['b.one']);
   mSets := TAtlasSelfTestSets.Create;
   try
-    mSets.Load(FFolder);
+    mSets.Load(FFolder, nil);
     Assert.IsTrue(mSets.Select(mSets.IndexOf('smoke')));
     WriteSet(FFolder, 'aaa', 'aaa', ['c.one']);
-    mSets.Load(FFolder);
+    mSets.Load(FFolder, nil);
     Assert.AreEqual('smoke', mSets.Current.Id, 'die Wahl wandert mit, auch wenn sich die Plätze verschieben');
     Assert.AreEqual(2, mSets.Index);
     TFile.Delete(TPath.Combine(FFolder, 'smoke.json'));
-    mSets.Load(FFolder);
+    mSets.Load(FFolder, nil);
     Assert.AreEqual(0, mSets.Index, 'ohne den Satz fällt die Wahl auf den ersten');
   finally
     mSets.Free;
@@ -157,7 +179,7 @@ begin
   WriteSet(FFolder, 'other', 'other', ['b.one']);
   mSets := TAtlasSelfTestSets.Create;
   try
-    mSets.Load(FFolder);
+    mSets.Load(FFolder, nil);
     Assert.IsFalse(mSets.Select(0), 'schon gewählt');
     Assert.IsFalse(mSets.Select(-1));
     Assert.IsFalse(mSets.Select(2));
@@ -175,7 +197,7 @@ begin
   WriteSet(FFolder, 'smoke', 'Smoke', ['a.one']);
   mSets := TAtlasSelfTestSets.Create;
   try
-    mSets.Load(FFolder);
+    mSets.Load(FFolder, nil);
     Assert.AreEqual(0, mSets.IndexOf('smoke'));
     Assert.AreEqual(0, mSets.IndexOf('SMOKE'));
     Assert.AreEqual(-1, mSets.IndexOf('nope'));
@@ -192,7 +214,7 @@ begin
   WriteSet(FFolder, 'other', 'other', ['b.one']);
   mSets := TAtlasSelfTestSets.Create;
   try
-    mSets.Load(FFolder);
+    mSets.Load(FFolder, nil);
     Assert.AreEqual(2, Integer(Length(mSets.Captions)));
     Assert.AreEqual('Set other (1)', mSets.Captions[0]);
     Assert.AreEqual('Set smoke (2)', mSets.Captions[1]);

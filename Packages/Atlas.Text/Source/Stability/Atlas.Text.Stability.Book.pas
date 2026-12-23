@@ -75,7 +75,8 @@ uses
   Atlas.Text.LogMarks;
 
 const
-  cKindNames: array[TStabilityKind] of string = ('crash', 'hang', 'trip', 'serverCrash', 'compilerInternal');
+  cKindNames: array[TStabilityKind] of string = ('crash', 'hang', 'trip', 'serverCrash', 'compilerInternal',
+    'brake');
   cTime = 't';
   cKind = 'kind';
   cAtlas = 'atlas';

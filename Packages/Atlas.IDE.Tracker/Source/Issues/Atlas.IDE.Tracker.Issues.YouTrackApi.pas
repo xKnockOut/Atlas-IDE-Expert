@@ -27,10 +27,11 @@ type
     cProviderName = 'youtrack';
     /// <summary>Vorgabe der Abfrage „Meine Issues“.</summary>
     cDefaultQuery = 'for: me #Unresolved';
-    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated';
+    cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated,' +
+      'reporter(login)';
     cLocalePath = '/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)';
     /// <summary>Felder der Vorschau (#1264) ohne Kommentare.</summary>
-    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,' +
+    cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,reporter(login),' +
       'customFields(name,value(name,presentation,login,fullName)),tags(name),' +
       'attachments(name,size,url,mimeType,removed),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
@@ -45,8 +46,6 @@ type
     /// <summary>Felder der Linktypen (#1279).</summary>
     cLinkTypeFields = 'id,name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation';
-    /// <summary>Felder der VCS-Änderungen (#1269).</summary>
-    cVcsChangeFields = 'version,text,date,user(login,fullName)';
     /// <summary>Felder der Änderungsabfrage (#1271).</summary>
     cChangeIssueFields = 'idReadable,summary,updated';
     cActivityFields = 'timestamp,author(login,fullName),category(id),field(name),' +
@@ -112,9 +111,9 @@ type
     class function GetText(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
       out AText: string;
       out AError: TAtlasCiFetchError): Boolean; static;
-    /// <summary>Adresse der VCS-Änderungen eines Issues (#1269); '' bei ungültiger Kennung oder ohne Server.
-    /// </summary>
-    class function VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
+    /// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
+    class function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>Wert für den Benutzer AMe in einer Suchabfrage: der Anmeldename, mit Sonderzeichen in geschweiften
     /// Klammern; ohne Anmeldename „me“ bzw. in Deutsch „meine“.</summary>
     class function UserValue(const AMe, ALanguage: string): string; static;
@@ -360,8 +359,8 @@ begin
     TTextUris.PercentEncode('login,fullName,banned') + '&$top=' + IntToStr(mLimit);
 end;
 
-/// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
-function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+class function TAtlasYouTrackApi.PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
+  ATimeoutMs: Integer): TAtlasTrackerWriteResult;
 var
   mResponse: TAtlasCiResponse;
 begin
@@ -370,10 +369,10 @@ begin
   begin
     Exit(TAtlasTrackerWriteResult.Failed(mResponse.Error, 0, ''));
   end;
-  if (mResponse.Status < TAtlasYouTrackApi.cStatusOkFirst) or (mResponse.Status > TAtlasYouTrackApi.cStatusOkLast) then
+  if (mResponse.Status < cStatusOkFirst) or (mResponse.Status > cStatusOkLast) then
   begin
-    Result := TAtlasTrackerWriteResult.Failed(TAtlasYouTrackApi.ErrorOfStatus(mResponse.Status), mResponse.Status,
-      TAtlasYouTrackApi.ErrorMessage(mResponse.Text));
+    Result := TAtlasTrackerWriteResult.Failed(ErrorOfStatus(mResponse.Status), mResponse.Status,
+      ErrorMessage(mResponse.Text));
   end;
 end;
 
@@ -399,7 +398,8 @@ begin
   Result := TAtlasYouTrackApi.ApplyChange(ATarget, ATransport, AKey, mBefore, ATimeoutMs);
   if Result.Succeeded then
   begin
-    Result := PostJson(ASend, mUrl, TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
+    Result := TAtlasYouTrackApi.PostJson(ASend, mUrl,
+      TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
       TAtlasYouTrackApi.Rest(mWatch, ATimeoutMs));
   end;
 end;
@@ -542,17 +542,6 @@ begin
     Exit;
   end;
   Result := True;
-end;
-
-class function TAtlasYouTrackApi.VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
-begin
-  Result := '';
-  if (ATarget.Server = '') or not TAtlasYouTrackJson.ValidKey(Trim(AKey)) then
-  begin
-    Exit;
-  end;
-  Result := ATarget.Url + '/api/issues/' + Trim(AKey) + '/vcsChanges?fields=' +
-    TTextUris.PercentEncode(cVcsChangeFields) + '&$top=' + IntToStr(TAtlasTrackerDevelopment.cMaxChanges);
 end;
 
 class function TAtlasYouTrackApi.UserValue(const AMe, ALanguage: string): string;

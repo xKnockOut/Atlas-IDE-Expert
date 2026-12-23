@@ -295,6 +295,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.FormCompare.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.StructureView.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Shelf.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Sessions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Commands.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.VersionControl.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Service.pas"/>

@@ -60,6 +60,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Session.Strings,
+  Atlas.Plugin.Diagnostics.FaultPoints,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -78,6 +79,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Stability,
+  Atlas.IDE.Base.Shell.Composition.HangGuard,
   Atlas.IDE.Base.Shell.Composition.Build,
   Atlas.IDE.Base.Core.Host;
 
@@ -109,7 +111,8 @@ var
   EditionNotice: TAtlasIdeEditionNotice;
   DirtyExport: TAtlasDirtyExport;
 
-/// <summary>Hänger (#501) ins Protokoll und ins Stabilitätsbuch (#4016), ab cHangHintMs auch als Zeile ins
+/// <summary>Hänger (#501) ins Protokoll, ins Stabilitätsbuch (#4016) und an die Hänger-Sicherung (#4009), ab
+/// cHangHintMs auch als Zeile ins
 /// Meldungsfenster, nie als Dialog und ohne das Meldungsfenster nach vorn zu holen.</summary>
 procedure ReportHang(const AHang: TAtlasHang);
 var
@@ -133,7 +136,13 @@ begin
     Exit;
   end;
   Manager.Report(mText);
+  if TAtlasFaultPoints.BelongsToEndedFaults(mHang.At) then
+  begin
+    // Der Selbsttest hat ihn ausgelöst und seine Folgen schon zurückgenommen; das Urteil des Wächters kam später.
+    Exit;
+  end;
   RecordHang(mHang, Hangs.ThresholdMs);
+  GuardHang(mHang, mText);
   if not TAtlasIdeSettings.Current.HangHint or (mHang.DurationMs < cHangHintMs) then
   begin
     Exit;
@@ -172,6 +181,7 @@ begin
     begin
       Result := TAtlasIdeSettings.Current.HangThresholdMs;
     end);
+  StartHangGuard;
   Watchdog.OnHang := ReportHang;
   if Compile <> nil then
   begin
@@ -189,6 +199,7 @@ begin
   end;
   WatchdogPause := nil;
   FreeAndNil(Watchdog);
+  StopHangGuard;
   if (Hangs <> nil) and (Hangs.Count > 0) and (Manager <> nil) then
   begin
     Manager.Report(Hangs.Summary);

@@ -21,6 +21,9 @@ type
     procedure BuildsWithAllControls;
     [Test]
     procedure PressShowsKeyAndHolders;
+    /// <summary>Fester Satz unter dem Hinweis bei Befehlen der IDE (#3759).</summary>
+    [Test]
+    procedure HintStaysBelowTheNote;
     [Test]
     procedure RemoveClearsKey;
   end;
@@ -73,7 +76,7 @@ procedure TAtlasKeyAssignDialogTests.BuildsWithAllControls;
 var
   mDialog: TAtlasKeyAssignDialog;
 begin
-  mDialog := TAtlasKeyAssignDialog.CreateFor(nil, 'Methode suchen', 0, nil);
+  mDialog := TAtlasKeyAssignDialog.CreateFor(nil, 'Methode suchen', '', 0, nil);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual('Tastenkürzel für „Methode suchen“', mDialog.Caption);
@@ -85,11 +88,36 @@ begin
   end;
 end;
 
+procedure TAtlasKeyAssignDialogTests.HintStaysBelowTheNote;
+const
+  cHint = 'Zusätzliche Taste. Die eingebaute Taste der IDE bleibt.';
+var
+  mDialog: TAtlasKeyAssignDialog;
+  mPlainHeight: Integer;
+begin
+  mDialog := TAtlasKeyAssignDialog.CreateFor(nil, 'Desktop speichern', '', 0, Holders());
+  try
+    Assert.IsNull(mDialog.HintNote, 'ohne Satz keine Zeile');
+    mPlainHeight := mDialog.Height;
+  finally
+    mDialog.Free;
+  end;
+  mDialog := TAtlasKeyAssignDialog.CreateFor(nil, 'Desktop speichern', cHint, 0, Holders());
+  try
+    Assert.AreEqual(cHint, mDialog.HintNote.Caption);
+    Assert.IsTrue(mDialog.Height > mPlainHeight, 'eigene Zeile');
+    Assert.IsTrue(mDialog.Press(Ord('D'), [ssCtrl]));
+    Assert.AreEqual(cHint, mDialog.HintNote.Caption, 'bleibt beim Wählen stehen');
+  finally
+    mDialog.Free;
+  end;
+end;
+
 procedure TAtlasKeyAssignDialogTests.PressShowsKeyAndHolders;
 var
   mDialog: TAtlasKeyAssignDialog;
 begin
-  mDialog := TAtlasKeyAssignDialog.CreateFor(nil, 'Methode suchen', 0, Holders());
+  mDialog := TAtlasKeyAssignDialog.CreateFor(nil, 'Methode suchen', '', 0, Holders());
   try
     Assert.IsFalse(mDialog.Press(Ord('D'), []), 'Buchstabe allein');
     Assert.AreEqual(0, Integer(mDialog.Key));
@@ -109,7 +137,7 @@ procedure TAtlasKeyAssignDialogTests.RemoveClearsKey;
 var
   mDialog: TAtlasKeyAssignDialog;
 begin
-  mDialog := TAtlasKeyAssignDialog.CreateFor(nil, 'Methode suchen', cCtrlD, Holders());
+  mDialog := TAtlasKeyAssignDialog.CreateFor(nil, 'Methode suchen', '', cCtrlD, Holders());
   try
     Assert.AreEqual(cCtrlD, Integer(mDialog.Key));
     mDialog.RemoveButton.Click;

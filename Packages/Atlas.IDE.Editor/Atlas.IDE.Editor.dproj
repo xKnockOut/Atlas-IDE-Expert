@@ -248,6 +248,7 @@
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.CallPlan.pas"/>
+        <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ChangePlan.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas"/>
