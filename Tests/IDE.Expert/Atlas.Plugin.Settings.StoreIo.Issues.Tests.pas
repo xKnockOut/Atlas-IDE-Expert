@@ -533,6 +533,15 @@ begin
   Assert.AreEqual(AExpected, ASettings.IssuesQueryAssist, 'issues.queryAssist');
 end;
 
+/// <summary>Kacheln Sprint (#1277) und Versionen (#2453): Vorgaben.</summary>
+procedure AssertTrackerTilesDefaults(const ASettings: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ASettings.WelcomePageSprint, 'Sprint-Kachel (#1277) an');
+  Assert.IsTrue(ASettings.WelcomePageVersions, 'Versionen-Kachel (#2453) an');
+  Assert.IsTrue(ASettings.IssuesSprintBurndown, 'Burndown an');
+  Assert.IsTrue(ASettings.IssuesSprintCompare, 'Vergleich mit dem Vorsprint an');
+end;
+
 /// <summary>Meine Issues (#765): Vorgaben.</summary>
 procedure AssertIssuesDefaults(const ASettings: TAtlasPluginSettings);
 begin
@@ -585,10 +594,7 @@ begin
   Assert.IsFalse(ASettings.IssuesFlowMap, 'Ablauf-Karte (#2125) aus');
   Assert.AreEqual(90, ASettings.IssuesFlowMapDays);
   Assert.AreEqual(5, ASettings.IssuesFlowMapStuckDays);
-  Assert.IsTrue(ASettings.WelcomePageSprint, 'Sprint-Kachel (#1277) an');
-  Assert.IsTrue(ASettings.WelcomePageVersions, 'Versionen-Kachel (#2453) an');
-  Assert.IsTrue(ASettings.IssuesSprintBurndown, 'Burndown an');
-  Assert.IsTrue(ASettings.IssuesSprintCompare, 'Vergleich mit dem Vorsprint an');
+  AssertTrackerTilesDefaults(ASettings);
   Assert.IsTrue(ASettings.IssuesPaletteSearch, 'Palettensuche (#1270) an');
   Assert.IsTrue(ASettings.IssuesPreviewDevelopment, 'Reiter „Entwicklung“ (#1269)');
   Assert.IsTrue(ASettings.IssuesAiSummary, 'Zusammenfassen (#2462) an');
