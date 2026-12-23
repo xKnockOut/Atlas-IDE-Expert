@@ -35,6 +35,10 @@ type
     /// gültiges JSON mit Eigenschaften, die englischen Texte sind ohne deutsche Wörter.</summary>
     [Test]
     procedure ToolsSpeakBothLanguages;
+    /// <summary>query_code nennt in seiner Beschreibung jede Menge der Abfragesprache, group by und die Kurzform
+    /// @examples; Assistenten wählen Werkzeuge danach.</summary>
+    [Test]
+    procedure QueryCodeDescribesItsLanguage;
     /// <summary>SchemaWith setzt die Beschreibungen als JSON-Texte ein, auch mit Anführungszeichen.</summary>
     [Test]
     procedure SchemaWithQuotesDescriptions;
@@ -77,6 +81,7 @@ uses
   Mcp.Server,
   Mcp.Prompts,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Query.Catalog,
   Core.CommandLine,
   Mcp.Tools.Context,
   Mcp.Tools.Ide,
@@ -213,6 +218,29 @@ begin
           Assert.IsFalse(LooksGerman(mText), mTool.GetValue<string>('name') + ': ' + mText);
         end;
       end;
+    finally
+      mListed.Free;
+    end;
+  finally
+    mServer.Free;
+  end;
+end;
+
+/// <summary>Beschreibung von query_code samt Parametern in der aktuellen Sprache.</summary>
+function QueryToolText: string;
+var
+  mServer: TMcpServer;
+  mContext: TMcpToolContext;
+  mListed: TJSONObject;
+begin
+  mServer := TMcpServer.Create('Atlas', '0');
+  try
+    mContext := Default(TMcpToolContext);
+    mContext.Server := mServer;
+    RegisterQueryTools(mContext);
+    mListed := mServer.ListTools;
+    try
+      Result := ToolText(mListed.GetValue<TJSONArray>('tools').Items[0]);
     finally
       mListed.Free;
     end;
@@ -428,6 +456,30 @@ begin
     CheckToolTexts(False);
     TAtlasLocale.Use(TTextLanguage.English);
     CheckToolTexts(True);
+  finally
+    TAtlasLocale.Use(mSaved);
+  end;
+end;
+
+procedure TMcpToolsTests.QueryCodeDescribesItsLanguage;
+var
+  mSaved, mLanguage: TTextLanguage;
+  mText, mEntity: string;
+begin
+  mSaved := TAtlasLocale.Language;
+  try
+    for mLanguage := Low(TTextLanguage) to High(TTextLanguage) do
+    begin
+      TAtlasLocale.Use(mLanguage);
+      mText := QueryToolText;
+      for mEntity in TQueryCatalog.EntityNames do
+      begin
+        Assert.Contains(mText, mEntity);
+      end;
+      Assert.Contains(mText, '[group by ');
+      Assert.Contains(mText, 'where symbol = ');
+      Assert.Contains(mText, '@examples ');
+    end;
   finally
     TAtlasLocale.Use(mSaved);
   end;

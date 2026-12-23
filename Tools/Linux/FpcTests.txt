@@ -281,6 +281,7 @@ Atlas.IDE.Tracker.Issues.Checklist.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestLinks.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestFlow.Tests
 Atlas.IDE.Tracker.Issues.IssueTests.Tests
+Atlas.IDE.Tracker.Issues.IssueTags.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestStore.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestChips.Tests
 Atlas.IDE.Tracker.Issues.CodeLinks.Tests
@@ -2380,6 +2381,11 @@ Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests
 Atlas.IDE.Tracker.Issues.GitHubCounts.Tests
+Atlas.IDE.Tracker.Issues.Contract.Tags.Tests
+Atlas.IDE.Tracker.Issues.Contract.BoardSearch.Tests
+Atlas.IDE.Tracker.Issues.TagJson.Tests
+Atlas.IDE.Tracker.Issues.YouTrackTags.Tests
+Atlas.IDE.Tracker.Issues.GitHubTags.Tests
 Atlas.IDE.Tracker.Issues.RequestCancel.Tests
 Atlas.IDE.Tracker.Issues.UnitCounts.Tests
 Atlas.IDE.Tracker.Issues.GitHubQueryAssist.Tests

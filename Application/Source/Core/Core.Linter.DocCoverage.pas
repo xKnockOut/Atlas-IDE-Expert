@@ -26,6 +26,9 @@ type
     /// <summary>Höchstzahl der Lücken aus --doc-limit; 0 = alle, '' = Vorgabe von TDocCoverageOptions. False bei
     /// negativer Zahl oder anderem Text.</summary>
     class function TryParseLimit(const AText: string; out ALimit: Integer): Boolean; static;
+    /// <summary>Meldung zur unterschrittenen Untergrenze AMinimum; APercent abgerundet wie im Bericht, damit nicht
+    /// zweimal derselbe Wert dasteht.</summary>
+    class function BelowText(APercent, AMinimum: Double): string; static;
   end;
 
 implementation
@@ -172,6 +175,11 @@ begin
   end;
 end;
 
+class function TLinterDocCoverage.BelowText(APercent, AMinimum: Double): string;
+begin
+  Result := cTexts[TLinterDocCoverageText.Below].Fmt([TDocCoverageReport.TenthsPercent(APercent), AMinimum]);
+end;
+
 class function TLinterDocCoverage.Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer;
 var
   mArguments: TDocCoverageArguments;
@@ -201,8 +209,7 @@ begin
     Result := TFindingsOutput.cExitClean;
     if (mArguments.Minimum >= 0) and (mResult.Percent < mArguments.Minimum) then
     begin
-      TLinterOutput.Error(Format(cTexts[TLinterDocCoverageText.Below].Text, [mResult.Percent,
-        mArguments.Minimum], FormatSettings));
+      TLinterOutput.Error(BelowText(mResult.Percent, mArguments.Minimum));
       Result := TFindingsOutput.cExitFindings;
     end;
   except

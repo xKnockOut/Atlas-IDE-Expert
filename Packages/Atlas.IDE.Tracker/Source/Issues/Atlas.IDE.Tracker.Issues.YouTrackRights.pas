@@ -70,10 +70,10 @@ const
   cPrefix = 'JetBrains.YouTrack.';
   /// <summary>Leserecht auf Issues.</summary>
   cReadIssue = 'READ_ISSUE';
-  /// <summary>Schlüssel je Recht, mehrere mit „|“: Jeder davon genügt.</summary>
+  /// <summary>Schlüssel je Recht, mehrere mit „|“: Jeder davon genügt; '' = der Hub sagt dazu nichts.</summary>
   cKeys: array[TAtlasTrackerRight] of string = ('CREATE_ISSUE', 'UPDATE_ISSUE|PRIVATE_UPDATE_ISSUE',
     'PRIVATE_UPDATE_ISSUE', 'CREATE_COMMENT', 'LINK_ISSUE', 'CREATE_WORK_ITEM|UPDATE_WORK_ITEM',
-    'CREATE_ATTACHMENT_ISSUE|CREATE_ATTACHMENT', 'UPDATE_PROJECT');
+    'CREATE_ATTACHMENT_ISSUE|CREATE_ATTACHMENT', 'UPDATE_PROJECT', '');
 
 /// <summary>Nimmt den Eintrag AEntry der Antwort in AGrant auf.</summary>
 procedure AddGrant(AEntry: TJSONObject; var AGrant: TAtlasTrackerGrant);
@@ -122,8 +122,8 @@ begin
       begin
         Continue;
       end;
-      // Die Antwort nennt nur vorhandene Rechte; was sie nicht nennt, fehlt.
-      ARights.Reported := [Low(TAtlasTrackerRight)..High(TAtlasTrackerRight)];
+      // Die Antwort nennt nur vorhandene Rechte; was sie nicht nennt, fehlt. Das Recht am Tag steht nicht im Hub.
+      ARights.Reported := [Low(TAtlasTrackerRight)..High(TAtlasTrackerRight)] - [TAtlasTrackerRight.SetTag];
       mKey := mKey.Substring(Length(cPrefix)).ToUpper;
       if mKey = cReadIssue then
       begin

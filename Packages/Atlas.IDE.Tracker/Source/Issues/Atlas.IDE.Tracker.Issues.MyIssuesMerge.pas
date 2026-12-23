@@ -32,7 +32,7 @@ type
     Tracker: string;
     /// <summary>Projekt (Pfad aus „Gilt für“) für „Beginnen“, Vorschau und Statusfeld der Zeilen.</summary>
     Project: string;
-    /// <summary>Eigener Name bzw. Login bei diesem Tracker für „mir zugewiesen“; '' = unbekannt.</summary>
+    /// <summary>Eigener Anmeldename bei diesem Tracker für „mir zugewiesen“; '' = unbekannt.</summary>
     Me: string;
     /// <summary>Erledigte Zustände der Verbindung (issues.endStates); leer = übliche Namen.</summary>
     EndStates: TArray<string>;
@@ -89,6 +89,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.IssueWork;
 
 { TAtlasMergeSource }
@@ -129,17 +130,17 @@ begin
   Result := TAtlasTrackerIssueStates.IsResolvedState(ASource.Provider, AIssue.State, ASource.EndStates);
 end;
 
-/// <summary>Trägt AIssue den eigenen Namen der Quelle unter „Zuständig“ (mehrere mit „,“)? Ohne bekannten Namen
-/// immer.</summary>
+/// <summary>Ist der Benutzer der Quelle unter „Zuständig“ (mehrere mit „,“)? Verglichen wird der Anmeldename, denn
+/// YouTrack zeigt den vollen Namen. Ist einer der beiden unbekannt, bleibt die Zeile stehen.</summary>
 function IsMine(const ASource: TAtlasMergeSource; const AIssue: TAtlasTrackerIssue): Boolean;
 var
   mName: string;
 begin
-  if Trim(ASource.Me) = '' then
+  if (Trim(ASource.Me) = '') or ((AIssue.AssigneeLogin = '') and (AIssue.Assignee <> '')) then
   begin
     Exit(True);
   end;
-  for mName in AIssue.Assignee.Split([',']) do
+  for mName in AIssue.AssigneeLogin.Split([',']) do
   begin
     if SameText(Trim(mName), Trim(ASource.Me)) then
     begin
@@ -149,7 +150,7 @@ begin
   Result := False;
 end;
 
-/// <summary>Trägt AIssue das Label ALabel? Ohne Label immer.</summary>
+/// <summary>Trägt AIssue das Label bzw. Tag ALabel (#3803)? Ohne Label immer.</summary>
 function HasLabel(const AIssue: TAtlasTrackerIssue; const ALabel: string): Boolean;
 var
   mLabel: string;
@@ -158,7 +159,8 @@ begin
   begin
     Exit(True);
   end;
-  for mLabel in AIssue.Labels do
+  // Labels ist gekürzt und bei YouTrack leer, Tags fehlen in einem Zwischenspeicher von vor #3803.
+  for mLabel in AIssue.Labels + TAtlasIssueTag.Names(AIssue.Tags) do
   begin
     if SameText(Trim(mLabel), Trim(ALabel)) then
     begin

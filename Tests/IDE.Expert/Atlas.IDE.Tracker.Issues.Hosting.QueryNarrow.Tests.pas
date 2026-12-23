@@ -74,6 +74,7 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport;
 
 const
@@ -103,6 +104,8 @@ type
     function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <inheritdoc/>
     procedure EditQueries;
+    /// <inheritdoc/>
+    function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
   end;
 
 { TFakeTools }
@@ -143,6 +146,12 @@ end;
 procedure TFakeTools.EditQueries;
 begin
   Assert.Fail('Die Zeile bearbeitet nichts');
+end;
+
+function TFakeTools.FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+begin
+  Result := False;
+  Assert.Fail('Die Zeile kennt keine Tags');
 end;
 
 { TAtlasIssuesNarrowBarTests }

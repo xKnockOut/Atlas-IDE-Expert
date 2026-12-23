@@ -566,7 +566,9 @@ begin
   FPages.Reject(cPage, 500);
   FHold.Expire;
   Ticks(1);
-  Assert.Contains(FHold.ListOf(cFile).Title, '22.12.2026');
+  // Der Titel nennt die Ortszeit des Rechners.
+  Assert.Contains(FHold.ListOf(cFile).Title, FormatDateTime('dd.mm.yyyy', TTimeZone.Local.ToLocalTime(FNow),
+    TFormatSettings.Invariant));
   FProject := cTwin;
   Ticks(1);
   Assert.AreEqual(2, FAsked);

@@ -41,6 +41,7 @@ type
   public
     FAssigned: Integer;
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+    procedure StartFocused(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     procedure EndActive;
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
     procedure AssignProject;
@@ -166,6 +167,11 @@ end;
 { TFakeTilesActions }
 
 procedure TFakeTilesActions.Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+begin
+  // Hier ohne Bedeutung.
+end;
+
+procedure TFakeTilesActions.StartFocused(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
 begin
   // Hier ohne Bedeutung.
 end;
