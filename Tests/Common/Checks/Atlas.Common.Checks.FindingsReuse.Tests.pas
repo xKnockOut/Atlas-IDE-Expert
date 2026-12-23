@@ -105,7 +105,7 @@ function HitName(const AEntry: TFindingsCacheEntry; const ANow: TFindingsCacheSt
 const
   cNames: array[TFindingsCacheHit] of string = ('None', 'UnitOnly', 'BodiesOnly', 'Complete');
 begin
-  Result := cNames[TFindingsReuse.HitOf(cOwn, AEntry, ANow, Reach)];
+  Result := cNames[TFindingsReuse.HitOf(cOwn, AEntry, ANow, Reach())];
 end;
 
 /// <summary>Kennungen der Regeln in AFindings mit Komma.</summary>
@@ -207,12 +207,12 @@ var
   mAll: TArray<TRuleFinding>;
 begin
   mAll := [Finding(cHull), Finding(cDeclaration), Finding(cBody)];
-  Assert.AreEqual(cBody, Ids(TFindingsReuse.PartOf(mAll, TFindingsCacheHit.BodiesOnly, True, Reach)));
+  Assert.AreEqual(cBody, Ids(TFindingsReuse.PartOf(mAll, TFindingsCacheHit.BodiesOnly, True, Reach())));
   Assert.AreEqual(cHull + ',' + cDeclaration, Ids(TFindingsReuse.PartOf(mAll, TFindingsCacheHit.BodiesOnly, False,
-    Reach)));
+    Reach())));
   Assert.AreEqual(cDeclaration + ',' + cBody, Ids(TFindingsReuse.PartOf(mAll, TFindingsCacheHit.UnitOnly, True,
-    Reach)));
-  Assert.AreEqual(cHull, Ids(TFindingsReuse.PartOf(mAll, TFindingsCacheHit.UnitOnly, False, Reach)));
+    Reach())));
+  Assert.AreEqual(cHull, Ids(TFindingsReuse.PartOf(mAll, TFindingsCacheHit.UnitOnly, False, Reach())));
 end;
 
 procedure TFindingsReuseTests.WithoutReachEverythingRechecks;
@@ -235,8 +235,8 @@ begin
   mSecond := Finding(cBody);
   mSecond.Range.StartPos.Line := 7;
   Assert.IsTrue(TFindingsReuse.SameRechecked([Finding(cHull), mFirst, mSecond], [mSecond, mFirst],
-    TFindingsCacheHit.BodiesOnly, Reach), 'Reihenfolge egal, hull-rule rechnet nicht neu');
-  Assert.IsFalse(TFindingsReuse.SameRechecked([mFirst, mSecond], [mFirst], TFindingsCacheHit.BodiesOnly, Reach));
+    TFindingsCacheHit.BodiesOnly, Reach()), 'Reihenfolge egal, hull-rule rechnet nicht neu');
+  Assert.IsFalse(TFindingsReuse.SameRechecked([mFirst, mSecond], [mFirst], TFindingsCacheHit.BodiesOnly, Reach()));
 end;
 
 initialization
