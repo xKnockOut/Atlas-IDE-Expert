@@ -1028,13 +1028,15 @@ begin
   end;
 end;
 
-/// <summary>Text des ersten hinzugefügten Kommentars (#2127); '' ohne.</summary>
-function CommentText(AAdded: TJSONArray): string;
+/// <summary>Text des ersten hinzugefügten Kommentars (#2127) und wann er entstand (UTC); '' und 0 ohne.</summary>
+function CommentText(AAdded: TJSONArray; out ACreated: TDateTime): string;
 begin
   Result := '';
+  ACreated := 0;
   if (AAdded.Count > 0) and (AAdded.Items[0] is TJSONObject) then
   begin
     Result := TJsonRead.Text(TJSONObject(AAdded.Items[0]), 'text');
+    ACreated := TAtlasYouTrackJson.TimeOf(TJSONObject(AAdded.Items[0]), 'created');
   end;
 end;
 
@@ -1048,9 +1050,12 @@ begin
   TAtlasYouTrackJson.ReadAuthor(AObject, AChange.Author, AChange.AuthorName);
   if AChange.Kind = TAtlasTrackerChangeKind.Comment then
   begin
-    mText := CommentText(AAdded);
+    mText := CommentText(AAdded, AChange.Anchor);
     AChange.Text := TAtlasYouTrackJson.Shorten(mText, TAtlasTrackerChange.cMaxText);
-    AChange.Anchor := AChange.Time;
+    if AChange.Anchor = 0 then
+    begin
+      AChange.Anchor := AChange.Time;
+    end;
     // Der ganze Text entscheidet, nicht der gekürzte.
     AChange.Mention := TAtlasUserMentions.Has(mText, APoll.MentionLogin);
   end

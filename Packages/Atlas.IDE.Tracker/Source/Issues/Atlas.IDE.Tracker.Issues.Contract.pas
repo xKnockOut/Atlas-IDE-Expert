@@ -422,6 +422,9 @@ type
   public const
     /// <summary>Höchstlänge von Text.</summary>
     cMaxText = 300;
+    /// <summary>Spielraum zwischen zwei Zeiten desselben Kommentars: Aktivität und Kommentar tragen nicht immer dieselbe
+    /// Millisekunde.</summary>
+    cAnchorSlackMs = 2000;
   public
     /// <summary>Kennung wie im Tracker ("ATL-123", "#753").</summary>
     Key: string;
@@ -455,6 +458,9 @@ type
       ATime: TDateTime): TAtlasTrackerChange; static;
     /// <summary>Anzeigename, sonst der Anmeldename.</summary>
     function Who: string;
+    /// <summary>Ist AOther dieselbe Erwähnung, vielleicht aus einer anderen Abfrage? Gleiches Issue, gleiche Art und
+    /// derselbe Kommentar (Anchor), bei gleichem Urheber und Text mit cAnchorSlackMs Spielraum.</summary>
+    function SameMention(const AOther: TAtlasTrackerChange): Boolean;
   end;
 
   /// <summary>Stand der Abfrage nach Änderungen einer Verbindung (#1271), von Abfrage zu Abfrage weitergereicht.
@@ -484,16 +490,31 @@ type
     /// <summary>YouTrack: Suchabfrage der gescheiterten Abfrage, der Anmeldename durch LOGIN ersetzt (fürs
     /// Protokoll); '' ohne.</summary>
     FailedQuery: string;
-    /// <summary>YouTrack: Fehler beim Lesen der Erwähnungen in fremden Issues (#2461); die übrigen Änderungen gelten
-    /// trotzdem. None = gelesen oder nicht verlangt.</summary>
+    /// <summary>Fehler beim Lesen der Erwähnungen (#2461): bei YouTrack die Abfrage in allen Issues, sonst der fehlende
+    /// Anmeldename; die übrigen Änderungen gelten trotzdem. None = gelesen oder nicht verlangt.</summary>
     MentionError: TAtlasCiFetchError;
     /// <summary>HTTP-Status zu MentionError; 0 ohne Antwort oder ohne Anfrage.</summary>
     MentionStatus: Integer;
-    /// <summary>Abfrage der Änderungen seit ASince für AMe im Umfang AScope.</summary>
+    /// <summary>Eigener Stand der Erwähnungen (UTC), wenn der Anbieter sie eigens abfragt: Was danach kam, ist neu.
+    /// </summary>
+    MentionSince: TDateTime;
+    /// <summary>Bis hierher sind die Erwähnungen gelesen (UTC), mindestens MentionSince; 0 = nicht eigens abgefragt.
+    /// Wird zum nächsten MentionSince. Latest und MentionLatest heben einander nicht: Was bei einer der Abfragen
+    /// scheitert, holt die nächste nach.</summary>
+    MentionLatest: TDateTime;
+    /// <summary>So viele Aktivitäten sind gelesen, wenn es mehr gibt, als die Abfrage der Erwähnungen schaffte; 0 =
+    /// alle gelesen.</summary>
+    MentionCut: Integer;
+    /// <summary>Abfrage der Änderungen und Erwähnungen seit ASince für AMe im Umfang AScope.</summary>
     class function Create(ASince: TDateTime; const AMe: string; AScope: TAtlasTrackerNotifyScope): TAtlasTrackerPoll;
       static;
     /// <summary>Anmeldename, nach dem Texte durchsucht werden (#2461); '' ohne Mentioned im Umfang.</summary>
     function MentionLogin: string;
+    /// <summary>Gehören Erwähnungen zum Umfang, aber der Anmeldename fehlt? Dann ist keine zu erkennen.</summary>
+    function LacksLogin: Boolean;
+    /// <summary>Fehlt der Anmeldename (LacksLogin), nennt MentionError den Grund: ist noch keiner bekannt,
+    /// NotConfigured.</summary>
+    procedure NoteMissingLogin;
   end;
 
   /// <summary>Was abgefragt wird; ohne Zugangsdaten.</summary>
@@ -1042,6 +1063,7 @@ type
 implementation
 
 uses
+  System.DateUtils,
   System.Generics.Collections,
   System.StrUtils;
 
@@ -1139,6 +1161,17 @@ begin
   end;
 end;
 
+function TAtlasTrackerChange.SameMention(const AOther: TAtlasTrackerChange): Boolean;
+begin
+  Result := Mention and AOther.Mention and (Kind = AOther.Kind) and SameText(Key, AOther.Key) and
+    SameText(Project, AOther.Project);
+  if Result and not SameDateTime(Anchor, AOther.Anchor) then
+  begin
+    Result := (Abs(Anchor - AOther.Anchor) * MSecsPerDay <= cAnchorSlackMs) and SameText(Author, AOther.Author) and
+      (Text = AOther.Text);
+  end;
+end;
+
 { TAtlasTrackerPoll }
 
 class function TAtlasTrackerPoll.Create(ASince: TDateTime; const AMe: string;
@@ -1146,6 +1179,7 @@ class function TAtlasTrackerPoll.Create(ASince: TDateTime; const AMe: string;
 begin
   Result := Default(TAtlasTrackerPoll);
   Result.Since := ASince;
+  Result.MentionSince := ASince;
   Result.Me := AMe;
   Result.Scope := AScope;
 end;
@@ -1156,6 +1190,19 @@ begin
   if TAtlasTrackerNotifyPart.Mentioned in Scope then
   begin
     Result := Trim(Me);
+  end;
+end;
+
+function TAtlasTrackerPoll.LacksLogin: Boolean;
+begin
+  Result := (TAtlasTrackerNotifyPart.Mentioned in Scope) and (MentionLogin = '');
+end;
+
+procedure TAtlasTrackerPoll.NoteMissingLogin;
+begin
+  if LacksLogin and (MentionError = TAtlasCiFetchError.None) then
+  begin
+    MentionError := TAtlasCiFetchError.NotConfigured;
   end;
 end;
 

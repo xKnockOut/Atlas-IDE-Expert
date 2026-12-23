@@ -4,7 +4,8 @@
 /// Erwähnungen (#2461):
 /// - „@“ und der Anmeldename, ohne Groß-/Kleinschreibung; davor kein Buchstabe und keine Ziffer (E-Mail-Adressen),
 ///   danach nichts, was den Namen verlängert („@anna.b“ meint nicht „anna“, „@anna.“ am Satzende schon).
-/// - Code (Blöcke und Stellen in Backticks) und Adressen von Links und Bildern zählen nicht.
+/// - Code (Blöcke und Stellen in Backticks) und Adressen zählen nicht: weder die von Links und Bildern noch nackte
+///   („https://medium.com/@anna“).
 /// Nicht zu verwechseln mit Atlas.IDE.Tracker.Issues.Mentions: Dort nennt ein Issue Units.</remarks>
 unit Atlas.IDE.Tracker.Issues.UserMentions;
 
@@ -63,6 +64,13 @@ begin
   end;
 end;
 
+/// <summary>True, wenn der Lauf ARun nur eine Adresse zeigt: nackt, in spitzen Klammern oder ohne eigenen Linktext.
+/// </summary>
+function IsAddress(const ARun: TAtlasDocRun): Boolean;
+begin
+  Result := (ARun.Kind = TAtlasDocRunKind.Link) and SameText(ARun.Text, ARun.Target);
+end;
+
 { TAtlasUserMentions }
 
 class function TAtlasUserMentions.Has(const AText, ALogin: string): Boolean;
@@ -79,7 +87,7 @@ begin
   end;
   for mRun in TAtlasTrackerMarkdown.TextRuns(AText) do
   begin
-    if InPlainText(mRun.Text, mNeedle) then
+    if not IsAddress(mRun) and InPlainText(mRun.Text, mNeedle) then
     begin
       Result := True;
       Exit;

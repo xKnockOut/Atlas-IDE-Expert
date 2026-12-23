@@ -21,7 +21,8 @@
 /// - Bis zum Öffnen tragen die Issues in „Meine Issues“ einen Punkt, der Titel
 ///   des Bereichs ebenso. Stand (letzte Abfrage, Anmeldename, Punkte) in
 ///   %LOCALAPPDATA%\Atlas\issues\notify.json; beim Einschalten gilt „jetzt“,
-///   damit Altes nicht als neu kommt.
+///   damit Altes nicht als neu kommt. Erwähnungen (#2461) haben dort ihren
+///   eigenen Stand.
 /// - Nur bei aktiver IDE (nicht minimiert, eine Eingabe in den letzten 30
 ///   Minuten); beim Öffnen von „Meine Issues“ sofort, höchstens einmal je
 ///   Minute. GitHub: If-Modified-Since und X-Poll-Interval.
@@ -202,6 +203,23 @@ uses
 const
   /// <summary>Protokollzeile, wenn nur die Erwähnungen scheitern: Anbieter, Fehlerart, HTTP-Status.</summary>
   cMentionsFailed = 'Issue-Meldungen: %s, Erwähnungen nicht gelesen (%s, HTTP %d)'; // german-ok: Protokollzeile
+  /// <summary>Protokollzeile, wenn es mehr Erwähnungen gibt, als eine Abfrage liest: Anbieter, gelesene Aktivitäten.
+  /// </summary>
+  cMentionsCut = 'Issue-Meldungen: %s, Erwähnungen nur bis zur %d. Aktivität gelesen'; // german-ok: Protokollzeile
+
+/// <summary>Was bei den Erwähnungen von AProvider fehlt, ins Protokoll; anonym.</summary>
+procedure LogMentions(const AProvider: string; const APoll: TAtlasTrackerPoll);
+begin
+  if APoll.MentionError <> TAtlasCiFetchError.None then
+  begin
+    TAtlasGuard.Log(Format(cMentionsFailed, [AProvider, TAtlasCiBuild.ErrorKey(APoll.MentionError),
+      APoll.MentionStatus]));
+  end;
+  if APoll.MentionCut > 0 then
+  begin
+    TAtlasGuard.Log(Format(cMentionsCut, [AProvider, APoll.MentionCut]));
+  end;
+end;
 
 { TAtlasIdeIssueNotify }
 
@@ -281,26 +299,21 @@ begin
       NotifyError(AOutcome.Job, AOutcome.Error);
     end;
     FSchedules.AddOrSetValue(AOutcome.Job.Id, mSchedule);
+    if TAtlasNotifyPlan.KeepRejection(FFile, AOutcome.Job.Id, AOutcome.Job.Poll, NowUtc) then
+    begin
+      SaveFile;
+    end;
     Exit;
   end;
   mSchedule.Succeeded(AOutcome.Job.Poll.PollSeconds);
   FSchedules.AddOrSetValue(AOutcome.Job.Id, mSchedule);
   FFile.Find(AOutcome.Job.Id, mConnection);
-  mConnection.Me := AOutcome.Job.Poll.Me;
-  mConnection.LastModified := AOutcome.Job.Poll.LastModified;
-  mConnection.Language := AOutcome.Job.Poll.Language;
-  mConnection.Since := TAtlasTrackerNotify.NextSince(mConnection.Since, AOutcome.Job.Poll.Latest);
-  mChanges := TAtlasTrackerNotify.Foreign(AOutcome.Changes, mConnection.Me);
+  mChanges := TAtlasNotifyPlan.Accept(mConnection, AOutcome.Job.Poll, AOutcome.Changes, NowUtc);
   mNotices := TAtlasTrackerNotify.Summarize(mChanges, TAtlasNotifyPlan.NoticeLimit(FHistory.Active), mRest);
   TAtlasTrackerNotify.MarkUnseen(mConnection, Copy(mNotices, 0, TAtlasTrackerNotify.cMaxNotices));
   FFile.Put(mConnection);
   SaveFile;
-  if AOutcome.Job.Poll.MentionError <> TAtlasCiFetchError.None then
-  begin
-    TAtlasGuard.Log(Format(cMentionsFailed,
-      [AOutcome.Job.Target.Provider, TAtlasCiBuild.ErrorKey(AOutcome.Job.Poll.MentionError),
-      AOutcome.Job.Poll.MentionStatus]));
-  end;
+  LogMentions(AOutcome.Job.Target.Provider, AOutcome.Job.Poll);
   // Anonym: Anbieter und Anzahl.
   TAtlasGuard.Log(Format('Issue-Meldungen: %s, %d Issues geändert', [AOutcome.Job.Target.Provider,
     Length(mNotices) + mRest]));
@@ -563,6 +576,10 @@ begin
   Result.LastModified := AConnection.LastModified;
   Result.Language := AConnection.Language;
   Result.PollSeconds := ASchedule.PollSeconds;
+  if AConnection.MentionsSince > 0 then
+  begin
+    Result.MentionSince := AConnection.MentionsSince;
+  end;
 end;
 
 function TAtlasIdeIssueNotify.Jobs(AOnDemand: Boolean): TArray<TJob>;

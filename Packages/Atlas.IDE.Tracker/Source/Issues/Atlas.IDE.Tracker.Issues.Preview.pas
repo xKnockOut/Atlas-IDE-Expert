@@ -71,7 +71,7 @@ type
     /// <summary>Größter Anhang zum Öffnen.</summary>
     cMaxAttachmentBytes = 64 * 1024 * 1024;
     /// <summary>Spielraum zwischen dem Anker einer Meldung und der Zeit des Kommentars.</summary>
-    cAnchorSlackMs = 2000;
+    cAnchorSlackMs = TAtlasTrackerChange.cAnchorSlackMs;
     /// <summary>Endungen, die Atlas nicht startet, sondern im Explorer zeigt.</summary>
     cRiskyExtensions = '.exe.com.bat.cmd.scr.pif.msi.msp.ps1.psm1.vbs.vbe.js.jse.wsf.wsh.hta.lnk.reg.cpl.jar.dll.' +
       'appref-ms.application.';

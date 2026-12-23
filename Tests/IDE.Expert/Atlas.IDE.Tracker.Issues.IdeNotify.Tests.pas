@@ -21,6 +21,10 @@ uses
   Atlas.Core.Tracker.TestSupport;
 
 type
+  /// <summary>Beantwortet eine Abfrage: sieht APoll und kann ihren Stand setzen; True = gelungen. Läuft im
+  /// Hintergrund.</summary>
+  TNotifyAnswer = reference to function(var APoll: TAtlasTrackerPoll): Boolean;
+
   /// <summary>Einblendung, die ihre Titel merkt.</summary>
   TNotifyView = class(TInterfacedObject, IAtlasNoticeView)
   public
@@ -66,6 +70,8 @@ type
     FOpened: TArray<string>;
     /// <summary>Kommentar, an dem zuletzt geöffnet wurde (UTC).</summary>
     FAnchor: TDateTime;
+    /// <summary>Beantwortet die Abfragen; nil = gelungen, ohne eigenen Stand.</summary>
+    FAnswer: TNotifyAnswer;
     /// <summary>issues.notify an, Verlauf ADays Tage.</summary>
     procedure Configure(ADays: Integer);
     /// <summary>Meldungen neu anlegen und starten, wie beim Start der IDE.</summary>
@@ -135,6 +141,14 @@ type
     /// <summary>Nach Stop ist der Verlauf aus der Zentrale.</summary>
     [Test]
     procedure StopTakesHistoryOut;
+    /// <summary>Der Stand der Erwähnungen (#2461) geht von Abfrage zu Abfrage, auch über einen Neustart; dieselbe
+    /// Erwähnung meldet sich nur einmal.</summary>
+    [Test]
+    procedure MentionStandSurvives;
+    /// <summary>Lehnt der Tracker die Erwähnungen dauerhaft ab, steht auch nach einer gescheiterten Abfrage der neue
+    /// Stand in der Datei.</summary>
+    [Test]
+    procedure RejectionIsSaved;
   end;
 
 implementation
@@ -170,9 +184,11 @@ type
   private
     /// <summary>Was Changes meldet.</summary>
     FItems: TArray<TAtlasTrackerChange>;
+    /// <summary>Beantwortet die Abfrage; nil = gelungen.</summary>
+    FAnswer: TNotifyAnswer;
   public
-    /// <summary>Tracker, der AItems meldet.</summary>
-    constructor Create(const AItems: TArray<TAtlasTrackerChange>);
+    /// <summary>Tracker, der AItems meldet; AAnswer sieht die Abfrage.</summary>
+    constructor Create(const AItems: TArray<TAtlasTrackerChange>; const AAnswer: TNotifyAnswer);
     /// <summary>Meldet die festen Änderungen.</summary>
     function Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       var APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
@@ -200,10 +216,11 @@ type
 
 { TNotifyTracker }
 
-constructor TNotifyTracker.Create(const AItems: TArray<TAtlasTrackerChange>);
+constructor TNotifyTracker.Create(const AItems: TArray<TAtlasTrackerChange>; const AAnswer: TNotifyAnswer);
 begin
   inherited Create;
   FItems := AItems;
+  FAnswer := AAnswer;
 end;
 
 function TNotifyTracker.Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -212,7 +229,11 @@ function TNotifyTracker.Changes(const ATarget: TAtlasTrackerTarget; const ATrans
 begin
   AChanges := FItems;
   AError := TAtlasCiFetchError.None;
-  Result := True;
+  Result := not Assigned(FAnswer) or FAnswer(APoll);
+  if not Result then
+  begin
+    AError := TAtlasCiFetchError.Server;
+  end;
 end;
 
 { TNotifyHost }
@@ -315,6 +336,7 @@ begin
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
   FChanges := nil;
+  FAnswer := nil;
   FOpened := nil;
   FReopened := '';
   TTestTempFolder.Remove(FFolder);
@@ -348,7 +370,7 @@ begin
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
-      Result := TNotifyTracker.Create(FChanges);
+      Result := TNotifyTracker.Create(FChanges, FAnswer);
     end;
   Result.Transport :=
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
@@ -691,6 +713,69 @@ begin
   Assert.AreEqual(0, Integer(Length(Items)));
   Restart;
   Assert.AreEqual(1, Integer(Length(Items)));
+end;
+
+procedure TAtlasIdeIssueNotifyTests.MentionStandSurvives;
+var
+  mAsked: TDateTime;
+  mStand: TDateTime;
+  mMention, mOther: TAtlasTrackerChange;
+begin
+  mAsked := 0;
+  mStand := IncMinute(TTimeZone.Local.ToUniversalTime(Now), -60);
+  FAnswer :=
+    function(var APoll: TAtlasTrackerPoll): Boolean
+    begin
+      mAsked := APoll.MentionSince;
+      APoll.MentionLatest := mStand;
+      Result := True;
+    end;
+  Configure(0);
+  Restart;
+  mMention := CommentOn(1, 20);
+  mMention.Mention := True;
+  mMention.Anchor := mMention.Time;
+  FChanges := [mMention, CommentOn(2, 10)];
+  Poll;
+  Assert.IsTrue(mAsked > mMention.Time, 'neue Verbindung: ab jetzt');
+  Assert.AreEqual(1, Dots);
+  FNotify.Seen(Repository(cFirst), '#1');
+  // Die Erwähnung kam aus den geänderten Issues; jetzt nennt sie auch die andere Abfrage.
+  Restart;
+  mOther := CommentOn(3, 5);
+  mOther.Key := '#2';
+  FChanges := [mMention, mOther];
+  Poll;
+  Assert.AreEqual(Double(mStand), Double(mAsked), 1E-7);
+  Assert.AreEqual('#2', string.Join(',', FNotify.Unseen(Repository(cFirst))), 'gesehen bleibt gesehen');
+end;
+
+procedure TAtlasIdeIssueNotifyTests.RejectionIsSaved;
+const
+  cTimeoutMs = 10000;
+  cStepMs = 10;
+var
+  mWaited: Integer;
+  mStart: TDateTime;
+begin
+  mStart := IncMilliSecond(TTimeZone.Local.ToUniversalTime(Now), -2);
+  FAnswer :=
+    function(var APoll: TAtlasTrackerPoll): Boolean
+    begin
+      APoll.Me := 'marco';
+      APoll.Scope := [TAtlasTrackerNotifyPart.Mentioned];
+      APoll.MentionStatus := TAtlasHttpStatus.cForbidden;
+      Result := False;
+    end;
+  FNotify.PollNow;
+  mWaited := 0;
+  while (Length(Items) = 0) and (mWaited < cTimeoutMs) do
+  begin
+    CheckSynchronize(cStepMs);
+    Inc(mWaited, cStepMs);
+  end;
+  Assert.AreEqual(1, Integer(Length(Items)), 'Fehler gemeldet');
+  Assert.IsTrue(TAtlasTrackerNotify.Load(FFolder).Connections[0].MentionsSince >= mStart);
 end;
 
 initialization

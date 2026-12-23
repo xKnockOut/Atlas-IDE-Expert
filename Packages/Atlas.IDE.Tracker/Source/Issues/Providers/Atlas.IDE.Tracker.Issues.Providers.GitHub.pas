@@ -1372,14 +1372,16 @@ function ThreadChanges(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch;
 var
   mIssueUrl, mText: string;
   mMore: TArray<TAtlasTrackerChange>;
+  mCommentsRead: Boolean;
 begin
   Result := nil;
   mIssueUrl := ABase + '/repos/' + TTextUris.PercentEncode(AThread.Repository) + '/issues/' +
     IntToStr(AThread.Number);
-  if TAtlasGitHubApi.GetInTime(ACall, AWatch, mIssueUrl + '/comments?since=' +
+  mCommentsRead := TAtlasGitHubApi.GetInTime(ACall, AWatch, mIssueUrl + '/comments?since=' +
     TTextUris.PercentEncode(TAtlasGitHubApi.IsoTime(APoll.Since)) + '&per_page=' +
     IntToStr(TAtlasGitHubApi.cMaxPageSize), mText)
-    and TAtlasGitHubParse.ParseCommentChanges(mText, AThread, APoll, mMore) then
+    and TAtlasGitHubParse.ParseCommentChanges(mText, AThread, APoll, mMore);
+  if mCommentsRead then
   begin
     Result := Result + mMore;
   end;
@@ -1394,7 +1396,7 @@ begin
     begin
       mText := '';
     end;
-    Result := TAtlasGitHubMentions.Select(mText, AThread, APoll, Result);
+    Result := TAtlasGitHubMentions.Select(mText, AThread, APoll, Result, mCommentsRead);
   end
   // Nichts Erkennbares (z. B. ältere Ereignisse auf späteren Seiten): allgemeine Änderung.
   else if Length(Result) = 0 then
@@ -1459,6 +1461,7 @@ begin
   mWatch := TStopwatch.StartNew;
   APoll.FailedStatus := 0;
   APoll.FailedMessage := '';
+  APoll.NoteMissingLogin;
   if not GetNotifications(mCall, APoll, mResponse) then
   begin
     AError := mResponse.Error;

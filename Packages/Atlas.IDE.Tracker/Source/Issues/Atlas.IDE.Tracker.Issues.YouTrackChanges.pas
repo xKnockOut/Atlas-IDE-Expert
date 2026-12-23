@@ -3,10 +3,12 @@
 /// Abfrage der Meldungen (#1271, #2461) bei YouTrack:
 /// 1. die seit dem Stand geänderten Issues im Umfang (/api/issues, zugewiesen, erstellt, beobachtet),
 /// 2. je Issue seine Aktivitäten (/api/issues/&lt;Kennung&gt;/activities),
-/// 3. eine Anfrage für Erwähnungen in allen Issues (Atlas.IDE.Tracker.Issues.YouTrackMentions).
+/// 3. die Erwähnungen in allen Issues, seitenweise (Atlas.IDE.Tracker.Issues.YouTrackMentions).
 /// Schritte ohne Bedarf entfallen. Scheitert Schritt 3, gelten die übrigen Änderungen trotzdem: Der Server lehnt die
 /// Anfrage vielleicht immer ab (Rechte, ältere Version). Nur wenn es nichts anderes zu lesen gibt, scheitert die
-/// Abfrage mit ihm.</remarks>
+/// Abfrage mit ihm.
+/// Schritt 1 und 2 haben den Stand Since und Latest, Schritt 3 den Stand MentionSince und MentionLatest: Keiner hebt den
+/// anderen, damit nichts verloren geht, was nur einer der Schritte lesen konnte.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackChanges;
 
 interface
@@ -19,8 +21,9 @@ type
   /// <summary>Liest, was seit dem letzten Stand geschah.</summary>
   TAtlasYouTrackChanges = class
   public
-    /// <summary>Änderungen seit APoll.Since im Umfang APoll.Scope, danach steht in APoll.Latest der neueste gesehene
-    /// Zeitpunkt; False mit AError und dem Grund in APoll.</summary>
+    /// <summary>Änderungen seit APoll.Since im Umfang APoll.Scope und Erwähnungen seit APoll.MentionSince; danach steht
+    /// in APoll.Latest bzw. MentionLatest der neueste gesehene Zeitpunkt. False mit AError und dem Grund in APoll.
+    /// </summary>
     class function Read(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll;
       out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean; static;
   end;
@@ -149,36 +152,64 @@ begin
   end;
 end;
 
-/// <summary>Erwähnungen in allen Issues; nil ohne Bedarf. Ein Fehler steht in APoll.MentionError.</summary>
-function Mentions(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
+/// <summary>Nächste Seite der Erwähnungen an APages anfügen; False mit MentionError und MentionStatus in APoll.
+/// </summary>
+function ReadMentionPage(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll;
+  var APages: TAtlasYouTrackMentionPages): Boolean;
 var
-  mUrl, mText: string;
+  mText: string;
   mStatus: Integer;
 begin
-  Result := nil;
-  APoll.MentionError := TAtlasCiFetchError.None;
-  mUrl := TAtlasYouTrackMentions.Url(ACall.Target, APoll);
-  if mUrl = '' then
-  begin
-    Exit;
-  end;
   mStatus := 0;
-  if ACall.TimeoutMs <= 0 then
-  begin
-    APoll.MentionError := TAtlasCiFetchError.Timeout;
-  end
-  else if ACall.Transport.Get(mUrl, ACall.TimeoutMs, mStatus, mText, APoll.MentionError) then
+  APoll.MentionError := TAtlasCiFetchError.Timeout;
+  if (ACall.TimeoutMs > 0) and ACall.Transport.Get(TAtlasYouTrackMentions.Url(ACall.Target, APoll, APages.Count),
+    ACall.TimeoutMs, mStatus, mText, APoll.MentionError) then
   begin
     if mStatus <> TAtlasHttpStatus.cOk then
     begin
       APoll.MentionError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
     end
-    else if not TAtlasYouTrackMentions.Parse(mText, APoll, Result) then
+    else if not APages.Add(mText, APoll) then
     begin
       APoll.MentionError := TAtlasCiFetchError.Invalid;
     end;
   end;
+  Result := APoll.MentionError = TAtlasCiFetchError.None;
   APoll.MentionStatus := mStatus;
+end;
+
+/// <summary>Erwähnungen in allen Issues seit APoll.MentionSince, Seite für Seite; nil ohne Bedarf. APoll.MentionLatest
+/// steigt so weit, wie gelesen wurde. Scheitert schon die erste Seite, steht der Fehler in APoll.MentionError.
+/// </summary>
+function Mentions(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
+var
+  mWatch: TStopwatch;
+  mPages: TAtlasYouTrackMentionPages;
+  mRead: Boolean;
+begin
+  Result := nil;
+  APoll.MentionError := TAtlasCiFetchError.None;
+  APoll.MentionLatest := 0;
+  APoll.MentionCut := 0;
+  if TAtlasYouTrackMentions.Url(ACall.Target, APoll, 0) = '' then
+  begin
+    Exit;
+  end;
+  APoll.MentionLatest := APoll.MentionSince;
+  mPages := Default(TAtlasYouTrackMentionPages);
+  mWatch := TStopwatch.StartNew;
+  repeat
+    mRead := ReadMentionPage(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport,
+      TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs)), APoll, mPages);
+  until not mRead or not mPages.More or (mPages.Count >= TAtlasYouTrackMentions.cMaxActivities);
+  if mPages.Count > 0 then
+  begin
+    // Was gelesen ist, gilt, auch wenn eine spätere Seite scheitert.
+    APoll.MentionError := TAtlasCiFetchError.None;
+    APoll.MentionStatus := 0;
+    mPages.Finish(APoll, not mRead or mPages.More);
+    Result := mPages.Changes;
+  end;
 end;
 
 /// <summary>Geänderte Issues im Umfang mit ihren Aktivitäten, APoll.Latest nachgeführt; False mit AError.</summary>
@@ -202,6 +233,8 @@ begin
     AChanges := AChanges + IssueActivities(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, ACall.TimeoutMs -
       Integer(mWatch.ElapsedMilliseconds)), mIssues[mIndex], APoll);
   end;
+  // Auch eine Aktivität, die der Server später stempelt als das Issue, kommt nicht noch einmal.
+  APoll.Latest := LatestOf(AChanges, APoll.Latest);
 end;
 
 { TAtlasYouTrackChanges }
@@ -237,8 +270,6 @@ begin
     Result := AError = TAtlasCiFetchError.None;
   end;
   AChanges := TAtlasYouTrackMentions.Merge(AChanges, mMentions);
-  // Auch eine Aktivität, die der Server später stempelt als das Issue, kommt nicht noch einmal.
-  APoll.Latest := LatestOf(AChanges, APoll.Latest);
 end;
 
 end.
