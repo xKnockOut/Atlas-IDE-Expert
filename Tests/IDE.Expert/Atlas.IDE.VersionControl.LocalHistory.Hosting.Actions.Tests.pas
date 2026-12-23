@@ -52,6 +52,8 @@ type
     FName: string;
     /// <summary>Fehler beim Anwenden; '' = es gelingt.</summary>
     FApplyError: string;
+    /// <summary>So viele Dateien sind trotz FApplyError bzw. vor der Ausnahme schon geändert.</summary>
+    FApplyFiles: Integer;
     /// <summary>Das Anwenden endet mit einer Ausnahme.</summary>
     FApplyCrashes: Boolean;
     /// <summary>Läuft ein Änderungsprotokoll?</summary>
@@ -145,6 +147,16 @@ type
     procedure RefusedEditIsReported;
     [Test]
     procedure CrashingEditUnlocksTheCommands;
+    /// <summary>Bricht das Anwenden mittendrin ab, sagt das Fenster, wie weit es kam und wie es zurückgeht.</summary>
+    [Test]
+    procedure PartOfTheFilesIsReported;
+    /// <summary>Eine einzelne geänderte Datei nimmt das Protokoll nicht auf.</summary>
+    [Test]
+    procedure OneFileOfSeveralGoesBackByTheMark;
+    [Test]
+    procedure PartOfTheFilesIsReportedAfterACrash;
+    [Test]
+    procedure ExcludedFileIsNamed;
     [Test]
     procedure KeptFilesAreNamed;
     [Test]
@@ -185,6 +197,7 @@ begin
   FJournal := True;
   FInsideEdit := False;
   FApplyCrashes := False;
+  FApplyFiles := 0;
   FPolicy := TAtlasUnopenedPolicy.WriteToDisk;
   FReader := TAtlasLocalHistoryReader.Create(Services, nil);
   FActions := TAtlasLocalHistoryActions.Create(Services, FReader);
@@ -253,20 +266,25 @@ begin
       Result := FConfirmed;
     end;
   AServices.Apply :=
-    function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy; const AAction: string): string
+    function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+      const AAction: string): TAtlasWorkspaceEditResult
+    var
+      mEdit: TLspWorkspaceEdit;
     begin
       Log(AAction);
       FPolicy := APolicy;
       FInsideEdit := FDouble.InsideEdit;
-      Result := FApplyError;
+      mEdit := AEdit;
+      if FApplyCrashes or (FApplyError <> '') then
+      begin
+        mEdit.Files := Copy(AEdit.Files, 0, FApplyFiles);
+      end;
+      Result := FEditor.Apply(mEdit);
       if FApplyCrashes then
       begin
         raise EInvalidOpException.Create('Puffer weg');
       end;
-      if Result = '' then
-      begin
-        FEditor.Apply(AEdit);
-      end;
+      Result.Error := FApplyError;
     end;
   AServices.Compare :=
     procedure(const ATitle, AOld, ANew: string)
@@ -766,6 +784,72 @@ begin
   Assert.AreEqual('!Nicht zurückgenommen: Puffer weg', Notice);
 end;
 
+procedure TAtlasLocalHistoryActionsTests.PartOfTheFilesIsReported;
+var
+  mStand: Integer;
+begin
+  Save('A.pas', 'a1', 1);
+  Save('B.pas', 'b1', 2);
+  mStand := Save('C.pas', 'c1', 3);
+  Save('A.pas', 'a2', 4);
+  Save('B.pas', 'b2', 5);
+  Save('C.pas', 'c2', 6);
+  Show(mStand);
+  FApplyError := 'B.pas: gesperrt';
+  FApplyFiles := 2;
+  Restore('');
+  Assert.AreEqual('!Nur teilweise zurückgenommen (2 von 3 Dateien): B.pas: gesperrt'#10 +
+    'Rückgängig mit „Letzte Atlas-Änderung zurücknehmen“.', Notice);
+  Assert.AreEqual('unverändert', TAtlasLocalHistoryCells.Change(Row('C.pas')), 'die Liste ist neu gelesen');
+end;
+
+procedure TAtlasLocalHistoryActionsTests.OneFileOfSeveralGoesBackByTheMark;
+var
+  mStand: Integer;
+begin
+  Save('A.pas', 'a1', 1);
+  mStand := Save('B.pas', 'b1', 2);
+  Save('A.pas', 'a2', 3);
+  Save('B.pas', 'b2', 4);
+  Show(mStand);
+  FApplyError := 'A.pas: gesperrt';
+  FApplyFiles := 1;
+  Restore('');
+  Assert.AreEqual('!Nur teilweise zurückgenommen (1 von 2 Dateien): A.pas: gesperrt'#10 +
+    'Rückgängig über die Marke „vor Rücknahme“.', Notice);
+end;
+
+procedure TAtlasLocalHistoryActionsTests.PartOfTheFilesIsReportedAfterACrash;
+var
+  mStand: Integer;
+begin
+  Save('A.pas', 'a1', 1);
+  mStand := Save('B.pas', 'b1', 2);
+  Save('A.pas', 'a2', 3);
+  Save('B.pas', 'b2', 4);
+  Show(mStand);
+  FApplyCrashes := True;
+  FApplyFiles := 1;
+  Restore('');
+  Assert.IsTrue(Notice.StartsWith('!Nur teilweise zurückgenommen (1 von 2 Dateien): Puffer weg'), Notice);
+end;
+
+procedure TAtlasLocalHistoryActionsTests.ExcludedFileIsNamed;
+var
+  mStand: Integer;
+  mRules: TAtlasLocalHistoryRules;
+begin
+  mStand := Save('A.pas', 'eins', 1);
+  Save('A.pas', 'zwei', 2);
+  Show(mStand);
+  mRules := Default(TAtlasLocalHistoryRules);
+  mRules.Exclude := TArray<string>.Create('A.pas');
+  FFolder.History.UseRules(mRules);
+  Restore('');
+  Assert.AreEqual('zwei', OnDisk('A.pas'));
+  Assert.IsTrue(Notice.EndsWith(#10'Unangetastet, vom Verlauf ausgenommen: A.pas'), Notice);
+end;
+
 procedure TAtlasLocalHistoryActionsTests.KeptFilesAreNamed;
 var
   mStand: Integer;
@@ -818,7 +902,7 @@ begin
   FJournal := False;
   Show(mStand);
   Restore('');
-  Assert.AreEqual<TAtlasUnopenedPolicy>(TAtlasUnopenedPolicy.OpenInEditor, FPolicy);
+  Assert.AreEqual<TAtlasUnopenedPolicy>(TAtlasUnopenedPolicy.WriteToDisk, FPolicy, 'mit Formular öffnet Atlas nichts');
   Assert.IsTrue(Notice.EndsWith('Rückgängig über die Marke „vor Rücknahme“.'), Notice);
 end;
 

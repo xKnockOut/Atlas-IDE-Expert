@@ -17,9 +17,9 @@ type
     Unknown, Unreadable, Waiting, HintLater, HintCreated, HintUnknown, HintMissing, HintGone, EmptyList,
     EmptyFilter, Loading, Off, NoFolder, NotRead, NotKept, FilesLoading, FilesNone, CompareTitle, CompareSame,
     CompareNotRead, MarkFailed, Preparing, ConfirmTitle, ConfirmHint, ConfirmApply, RestoreAction, Kept,
-    SkipCreated, SkipUnknown, SkipUnreadable, SkipUnsaved, SkipEncoding, AndMore, EntryGone, NothingToRestore,
-    FormsOpen, AskWithoutMark, ChangedMeanwhile, NotApplied, RestoredFile, RestoredFiles, UndoInEditor,
-    UndoInJournal, UndoInHistory, Keys);
+    SkipCreated, SkipUnknown, SkipUnreadable, SkipUnsaved, SkipEncoding, SkipExcluded, SkipTooLarge, AndMore,
+    EntryGone, NothingToRestore, FormsOpen, AskWithoutMark, ChangedMeanwhile, NotApplied, PartlyApplied, RestoredFile,
+    RestoredFiles, UndoInEditor, UndoInJournal, UndoInHistory, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasLocalHistoryTexts = class
@@ -122,6 +122,8 @@ const
      'Unangetastet, nicht lesbar: %s',
      'Nur noch im Editor vorhanden, Speichern legt sie wieder an: %s',
      'Unangetastet, die jetzige Kodierung kann den Text nicht aufnehmen: %s',
+     'Unangetastet, vom Verlauf ausgenommen: %s',
+     'Unangetastet, für den Verlauf inzwischen zu groß (über 8 MB): %s',
      '%s und %d weitere',
      'Diesen Stand gibt es nicht mehr.',
      'Zum Stand %s gibt es nichts zurückzunehmen.',
@@ -130,6 +132,7 @@ const
        'Verlauf.'#13#10#13#10'Trotzdem zurücknehmen?',
      'Inzwischen geändert: %s. Atlas hat nichts zurückgenommen; bitte noch einmal auslösen.',
      'Nicht zurückgenommen: %s',
+     'Nur teilweise zurückgenommen (%d von %d Dateien): %s',
      '%s ist auf dem Stand %s.',
      '%d Dateien sind auf dem Stand %s.',
      'Rückgängig mit Strg+Z im Editor.',
@@ -217,6 +220,8 @@ const
      'Left alone, not readable: %s',
      'Exists only in the editor, saving creates it again: %s',
      'Left alone, the current encoding cannot hold the text: %s',
+     'Left alone, excluded from the history: %s',
+     'Left alone, now too large for the history (over 8 MB): %s',
      '%s and %d more',
      'This version no longer exists.',
      'There is nothing to restore to %s.',
@@ -225,6 +230,7 @@ const
        'state.'#13#10#13#10'Restore anyway?',
      'Changed in the meantime: %s. Atlas restored nothing; please start again.',
      'Not restored: %s',
+     'Only partly restored (%d of %d files): %s',
      '%s is at %s.',
      '%d files are at %s.',
      'Undo with Ctrl+Z in the editor.',

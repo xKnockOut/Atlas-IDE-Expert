@@ -100,6 +100,7 @@ type
     { IAtlasLocalHistory }
     function Root: string;
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
+    function Accepts(const AFileName: string): Boolean;
     function SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function RecordSaved(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SetMark(const AMark: TAtlasLocalHistoryMark): TAtlasLocalHistoryOutcome;
@@ -125,6 +126,7 @@ uses
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Language,
+  Atlas.Plugin.LocalHistory.Filter,
   Atlas.Plugin.LocalHistory.Model,
   Atlas.Plugin.LocalHistory.Retention;
 
@@ -260,6 +262,18 @@ begin
     FRules.OutputFolders := Copy(ARules.OutputFolders);
   finally
     FState.Leave;
+  end;
+end;
+
+function TAtlasLocalHistoryStore.Accepts(const AFileName: string): Boolean;
+var
+  mFilter: TAtlasLocalHistoryFilter;
+begin
+  mFilter := TAtlasLocalHistoryFilter.Create(FSources.Root, Rules);
+  try
+    Result := mFilter.Accepts(AFileName);
+  finally
+    mFilter.Free;
   end;
 end;
 

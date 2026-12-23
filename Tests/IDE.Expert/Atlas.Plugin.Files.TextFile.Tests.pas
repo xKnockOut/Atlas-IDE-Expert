@@ -382,7 +382,10 @@ begin
   try
     mFileName := TPath.Combine(mFolder, 'A.pas');
     TFile.WriteAllBytes(mFileName, TBytes.Create($61));
+    Assert.IsFalse(TAtlasTextFile.IsReadOnly(mFileName), 'noch beschreibbar');
     Assert.IsTrue(SetFileAttributes(PChar(mFileName), FILE_ATTRIBUTE_READONLY));
+    Assert.IsTrue(TAtlasTextFile.IsReadOnly(mFileName));
+    Assert.IsFalse(TAtlasTextFile.IsReadOnly(TPath.Combine(mFolder, 'Fehlt.pas')), 'keine Datei');
     Assert.WillRaise(
       procedure
       begin

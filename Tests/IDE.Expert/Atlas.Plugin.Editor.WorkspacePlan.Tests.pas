@@ -49,6 +49,16 @@ type
     procedure NewFileUsesActiveProjectWithoutOwner;
     [Test]
     procedure ProjectFilesComeBeforeOtherFiles;
+    /// <summary>Rücknahme (#4005): Auch mit einer neuen Datei bekommt das geladene Projekt seinen alten Text.</summary>
+    [Test]
+    procedure VerbatimKeepsTheProjectFiles;
+    [Test]
+    procedure VerbatimNewFileJoinsNoProject;
+    /// <summary>Kodierung aus dem Edit (#4005): gilt auf der Platte statt der der Datei.</summary>
+    [Test]
+    procedure EncodingOfTheEditReplacesTheOneOfTheFile;
+    [Test]
+    procedure AppliedToStartsFromTheBase;
     /// <summary>Für die Meldung vor dem Umbau (#4005): alle Dateien in der Reihenfolge des Schreibens.</summary>
     [Test]
     procedure ChangesNameNewEditedAndRemovedFiles;
@@ -515,6 +525,84 @@ begin
   Assert.AreEqual('C:\P\Gruppe.groupproj', mPlanned.Files[1].FileName);
   Assert.AreEqual('C:\P\P.dpr', mPlanned.Files[2].FileName);
   Assert.AreEqual('C:\P\Unit1.pas', mPlanned.Files[3].FileName);
+end;
+
+procedure TWorkspacePlanTests.VerbatimKeepsTheProjectFiles;
+var
+  mEnvironment: TFakeEnvironment;
+  mEdit: TLspWorkspaceEdit;
+  mPlanned: TAtlasEditPlan;
+begin
+  mEnvironment := TFakeEnvironment.Create;
+  mEnvironment.ActiveProject := 'C:\P\P.dproj';
+  mEnvironment.AddFile('C:\P\P.dproj', '<Project/>');
+  mEnvironment.AddFile('C:\P\P.dpr', 'program P;');
+  mEnvironment.AddLoadedProject('C:\P\P.dproj');
+  mEdit := Edit([Operation(TLspFileOperationKind.Create, 'C:\P\Alt.pas')],
+    [FileEdits('C:\P\P.dpr', [Insert(0, 0, 'y')]), FileEdits('C:\P\P.dproj', [Insert(0, 0, 'x')])]);
+  mEdit.Verbatim := True;
+  mPlanned := Plan(mEdit, mEnvironment);
+  Assert.AreEqual('', mPlanned.Error);
+  Assert.AreEqual(2, Integer(Length(mPlanned.Files)));
+  Assert.AreEqual('C:\P\P.dproj', mPlanned.Files[0].FileName);
+  Assert.AreEqual('C:\P\P.dpr', mPlanned.Files[1].FileName);
+  Assert.AreEqual(2, Integer(Length(mPlanned.Edit.Files)));
+  Assert.AreEqual(1, Integer(Length(mPlanned.Creates)));
+  Assert.AreEqual('', mPlanned.Creates[0].Project, 'die alte .dproj nennt die Unit schon');
+end;
+
+procedure TWorkspacePlanTests.VerbatimNewFileJoinsNoProject;
+var
+  mEnvironment: TFakeEnvironment;
+  mEdit: TLspWorkspaceEdit;
+begin
+  mEnvironment := TFakeEnvironment.Create;
+  mEnvironment.ActiveProject := 'C:\P\P.dproj';
+  mEdit := Edit([Operation(TLspFileOperationKind.Create, 'C:\P\Alt.pas')], nil);
+  mEdit.Verbatim := True;
+  Assert.AreEqual('', Plan(mEdit, mEnvironment).Creates[0].Project);
+end;
+
+procedure TWorkspacePlanTests.EncodingOfTheEditReplacesTheOneOfTheFile;
+var
+  mEnvironment: TFakeEnvironment;
+  mEdit: TLspWorkspaceEdit;
+  mPlanned: TAtlasEditPlan;
+  mNow, mThen: TAtlasTextFileContent;
+begin
+  mEnvironment := TFakeEnvironment.Create;
+  mEnvironment.AddFile('C:\P\A.pas', 'rot');
+  mEnvironment.AddFile('C:\P\B.pas', 'rot');
+  mEdit := Edit(nil, [FileEdits('C:\P\A.pas', [Insert(0, 0, 'ü')]), FileEdits('C:\P\B.pas', [Insert(0, 0, 'ü')])]);
+  SetLength(mEdit.Encodings, 1);
+  mEdit.Encodings[0].FileName := 'c:\p\a.pas';
+  mEdit.Encodings[0].Encoding.Encoding := TAtlasTextEncoding.Ansi;
+  mEdit.Encodings[0].Encoding.CodePage := 1252;
+  mPlanned := Plan(mEdit, mEnvironment);
+  mNow := Default(TAtlasTextFileContent);
+  mNow.Encoding := TAtlasTextEncoding.Utf8;
+  mNow.Text := 'rot';
+  mThen := mPlanned.Files[0].AppliedTo(mNow);
+  Assert.AreEqual('ürot', mThen.Text);
+  Assert.AreEqual<TAtlasTextEncoding>(TAtlasTextEncoding.Ansi, mThen.Encoding);
+  Assert.AreEqual(1252, mThen.CodePage);
+  mThen := mPlanned.Files[1].AppliedTo(mNow);
+  Assert.AreEqual('ürot', mThen.Text);
+  Assert.AreEqual<TAtlasTextEncoding>(TAtlasTextEncoding.Utf8, mThen.Encoding);
+end;
+
+procedure TWorkspacePlanTests.AppliedToStartsFromTheBase;
+var
+  mPlanned: TAtlasPlannedEdit;
+  mNow: TAtlasTextFileContent;
+begin
+  mPlanned := Default(TAtlasPlannedEdit);
+  mPlanned.HasBase := True;
+  mPlanned.Base := 'neu';
+  mPlanned.Edits := [Insert(0, 0, 'ganz ')];
+  mNow := Default(TAtlasTextFileContent);
+  mNow.Text := 'alt';
+  Assert.AreEqual('ganz neu', mPlanned.AppliedTo(mNow).Text);
 end;
 
 procedure TWorkspacePlanTests.ChangesNameNewEditedAndRemovedFiles;

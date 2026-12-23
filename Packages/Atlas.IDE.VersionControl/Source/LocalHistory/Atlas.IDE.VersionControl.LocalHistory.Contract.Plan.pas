@@ -62,7 +62,12 @@ type
     /// <summary>Die Datei steht nur noch unverändert im Editor: Speichern legt sie wieder an.</summary>
     Unsaved,
     /// <summary>Die Datei ist jetzt anders kodiert, und Zeichen von damals gingen dabei verloren.</summary>
-    Encoding);
+    Encoding,
+    /// <summary>Der Verlauf hält sie nach den jetzigen Regeln nicht mehr fest (Maske, Ausgabeordner): Die Marke „vor
+    /// Rücknahme“ bekäme ihren jetzigen Inhalt nicht mit.</summary>
+    Excluded,
+    /// <summary>Sie ist jetzt größer, als der Verlauf festhält; sonst wie Excluded.</summary>
+    TooLarge);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Text eines Stands, wie ihn die Zeitleiste zeigt; die Suche nimmt denselben.</summary>
@@ -185,7 +190,9 @@ type
     function Restore(const AHistory: IAtlasLocalHistory;
       const ARequest: TAtlasLocalHistoryRestoreRequest): TAtlasLocalHistoryRestore;
     /// <summary>Umgang mit nicht offenen Dateien, damit sich ARestore zurücknehmen lässt: AWanted nur, wenn das
-    /// Änderungsprotokoll läuft (AJournal) und mehr als eine Datei aufnimmt, sonst im Editor.</summary>
+    /// Änderungsprotokoll läuft (AJournal) und mehr als eine Datei aufnimmt, sonst im Editor. Mit einem Formular immer
+    /// auf die Platte: Eine Unit zu öffnen lädt ihr Formular mit dem jetzigen Stand in den Designer, und der
+    /// überschreibt später das Zurückgenommene.</summary>
     function Policy(const ARestore: TAtlasLocalHistoryRestore; AWanted: TAtlasUnopenedPolicy;
       AJournal: Boolean): TAtlasUnopenedPolicy;
   end;

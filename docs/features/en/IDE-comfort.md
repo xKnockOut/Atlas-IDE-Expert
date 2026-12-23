@@ -505,7 +505,11 @@ The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each
 - At the bottom the files that changed with the selected version and, dimmed, those that changed only afterwards. "+4 −1" counts the lines added and removed since that version; otherwise it says "unchanged", "deleted" or "new". Unsaved changes in the editor count.
 - "Compare" (Enter, double-click) shows the selected file: that version against now.
 - "Restore ▾" takes *this file* or *all files* of the history back to the version. Ctrl+Z does the same: in the file list for the selected file, in the list of versions for all. Atlas shows a preview first and sets the mark "before restore"; if a file changed in the meantime, it restores nothing.
-- Restoring creates deleted files again. It does not delete what did not exist in that version, and it leaves files alone whose content at that time the history does not know; the window names both. Encoding and line endings stay. A form that is open in the designer must be closed or viewed as text first.
+- Restoring creates deleted files again but adds them to no project: the project file of that version brings the entry back when you restore all files. It does not delete what did not exist in that version.
+- It leaves files alone whose content at that time the history does not know, that your masks skip by now, or that are over 8 MB now. The window names everything it left out.
+- Encoding and line endings stay. If a file that is not open now holds only ASCII without a BOM, the encoding of that version comes back together with its umlauts.
+- A form that is open in the designer must be closed or viewed as text first. If a form is part of the restore, Atlas writes files that are not open directly instead of opening them in the editor.
+- If a file is read-only, Atlas changes nothing and names it. If the restore stops halfway, the window says how many files are already restored and how to undo that.
 - A restore is a change like any other by Atlas: "Undo last Atlas change" takes it back, for a single open file Ctrl+Z in the editor.
 - "Set mark …" (Ctrl+M) sets a mark of your own. F5 reads again; new versions appear on their own. Esc clears the search.
 

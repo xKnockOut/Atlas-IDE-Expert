@@ -37,6 +37,9 @@ type
     procedure TearDown;
     [Test]
     procedure ReadingCreatesNothing;
+    /// <summary>Nach neuen Regeln gehört eine Datei nicht mehr dazu, auch wenn es Versionen von ihr gibt.</summary>
+    [Test]
+    procedure AcceptsFollowsTheRules;
     [Test]
     procedure AnotherInstanceSeesTheSame;
     [Test]
@@ -209,6 +212,23 @@ begin
   Assert.IsTrue(FFolder.History.SizeBytes = 0);
   Assert.AreEqual('', FFolder.History.LastError);
   Assert.IsFalse(TDirectory.Exists(FFolder.Base));
+end;
+
+procedure TAtlasLocalHistoryStoreTests.AcceptsFollowsTheRules;
+var
+  mRules: TAtlasLocalHistoryRules;
+begin
+  FFolder.Write('A.pas', 'eins', 1);
+  Assert.AreEqual('', FFolder.Saved('A.pas').Error);
+  Assert.IsTrue(FFolder.History.Accepts(FFolder.PathOf('A.pas')));
+  Assert.IsFalse(FFolder.History.Accepts(FFolder.PathOf('__history/A.pas')));
+  mRules := Default(TAtlasLocalHistoryRules);
+  mRules.Exclude := TArray<string>.Create('A.*');
+  mRules.OutputFolders := TArray<string>.Create(FFolder.PathOf('Bin'));
+  FFolder.History.UseRules(mRules);
+  Assert.IsFalse(FFolder.History.Accepts(FFolder.PathOf('A.pas')), 'Maske');
+  Assert.IsFalse(FFolder.History.Accepts(FFolder.PathOf('Bin/B.pas')), 'Ausgabeordner');
+  Assert.IsTrue(FFolder.History.Accepts(FFolder.PathOf('B.pas')));
 end;
 
 procedure TAtlasLocalHistoryStoreTests.AnotherInstanceSeesTheSame;

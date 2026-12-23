@@ -10,6 +10,9 @@
 ///     (Base); ebenso ein vorhandenes Ziel, das eine Operation überschreibt.
 ///   - Ändert das Edit eine .dproj (neue Testunit, #274) und ist dieses Projekt geladen, kommen neue Units
 ///     in dieses Projekt und die Änderungen am Projekt entfallen (die IDE trägt sie selbst ein).
+///   - Ein Edit mit Verbatim (Rücknahme aus dem lokalen Verlauf, #4005) gilt wörtlich: Projektdateien bekommen ihre
+///     Änderungen, und neue Dateien trägt niemand in ein Projekt ein. Sonst änderte die IDE dabei die .dpr, deren
+///     alter Text gleich danach kommt.
 ///   - Projektdateien (.dproj, .groupproj) stehen in Files vor allen anderen: Nach dem Schreiben lädt die IDE das
 ///     Projekt neu und liest dabei auch die .dpr ein; eine Änderung an deren Puffer davor ginge verloren.
 /// </remarks>
@@ -50,6 +53,13 @@ type
     /// <summary>Durch eine Operation ersetzt: Edits gelten für Base statt für den aktuellen Inhalt.</summary>
     HasBase: Boolean;
     Base: string;
+    /// <summary>Auf der Platte in Encoding schreiben statt in der Kodierung der Datei (#4005).</summary>
+    HasEncoding: Boolean;
+    /// <summary>Kodierung und Codepage; der Text zählt nicht.</summary>
+    Encoding: TAtlasTextFileContent;
+    /// <summary>Inhalt der Datei auf der Platte nach den Änderungen; ACurrent ist der jetzige. ELspEditError, wenn die
+    /// Änderungen nicht passen.</summary>
+    function AppliedTo(const ACurrent: TAtlasTextFileContent): TAtlasTextFileContent;
   end;
 
   TAtlasEditPlan = record
@@ -123,6 +133,8 @@ type
     /// <summary>Entfernte Dateien: Schlüssel -> Index in FRemoves.</summary>
     FGone: TDictionary<string, Integer>;
     FReplaced: TDictionary<string, TReplacedFile>;
+    /// <summary>Der ganze Edit.</summary>
+    FEdit: TLspWorkspaceEdit;
     FOwner: string;
     FOwnerLoaded: Boolean;
     function Content(const AFileName, AText: string): TAtlasTextFileContent;
@@ -136,7 +148,7 @@ type
     /// <summary>Ziel existiert schon: True = ersetzen, False = Operation auslassen.</summary>
     class function MayReplace(const AFileName: string; const AOperation: TLspFileOperation): Boolean; static;
     procedure SetTarget(const AFileName, AProject: string; const AContent: TAtlasTextFileContent);
-    /// <summary>Projekt für eine neue Datei: das des Edits (#274) oder das aktive.</summary>
+    /// <summary>Projekt für eine neue Datei: das des Edits (#274) oder das aktive; '' mit Verbatim.</summary>
     function NewFileProject(const AFileName: string): string;
     procedure PlanCreateFile(const AOperation: TLspFileOperation);
     /// <summary>Umbenennen: Inhalt, Kodierung und Projekt wandern zum neuen Namen.</summary>
@@ -180,6 +192,25 @@ end;
 function Failure(const AFileName, AReason: string): string;
 begin
   Result := Format('%s: %s', [ExtractFileName(AFileName), AReason]);
+end;
+
+{ TAtlasPlannedEdit }
+
+function TAtlasPlannedEdit.AppliedTo(const ACurrent: TAtlasTextFileContent): TAtlasTextFileContent;
+var
+  mBase: string;
+begin
+  mBase := ACurrent.Text;
+  if HasBase then
+  begin
+    mBase := Base;
+  end;
+  Result := ACurrent;
+  if HasEncoding then
+  begin
+    Result := Encoding;
+  end;
+  Result.Text := TLspEdits.Apply(mBase, Edits);
 end;
 
 { TAtlasEditPlan }
@@ -374,7 +405,11 @@ end;
 
 function TPlanBuilder.NewFileProject(const AFileName: string): string;
 begin
-  if FOwner = '' then
+  if FEdit.Verbatim then
+  begin
+    Result := '';
+  end
+  else if FOwner = '' then
   begin
     Result := FEnvironment.ProjectForNewFile(AFileName);
   end
@@ -522,6 +557,7 @@ begin
       mEntry := Default(TAtlasPlannedEdit);
       mEntry.FileName := AFiles[mIndex].FileName;
       mEntry.Edits := AFiles[mIndex].Edits;
+      mEntry.HasEncoding := FEdit.TryEncodingOf(mEntry.FileName, mEntry.Encoding);
       AList.Add(mEntry);
     end;
     Inc(mIndex);
@@ -640,8 +676,10 @@ var
 begin
   Result := Default(TAtlasEditPlan);
   Result.Edit := AEdit;
+  FEdit := AEdit;
   FOwner := AEdit.ProjectFile;
-  FOwnerLoaded := (FOwner <> '') and (Length(AEdit.Operations) > 0) and FEnvironment.ProjectLoaded(FOwner);
+  FOwnerLoaded := not AEdit.Verbatim and (FOwner <> '') and (Length(AEdit.Operations) > 0) and
+    FEnvironment.ProjectLoaded(FOwner);
   if FOwnerLoaded then
   begin
     Result.Edit := AEdit.WithoutProject(FOwner);
