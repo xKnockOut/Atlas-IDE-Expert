@@ -26,7 +26,7 @@ type
 
   /// <summary>Ein Ereignis des Buchs. Projekt-, Unit- und Dateinamen stehen nie darin (#3373).</summary>
   TStabilityEvent = record
-    /// <summary>Zeitpunkt in UTC.</summary>
+    /// <summary>Zeitpunkt in UTC; beim Absturz der IDE das letzte Lebenszeichen der Sitzung.</summary>
     TimeUtc: TDateTime;
     Kind: TStabilityKind;
     /// <summary>Version von Atlas, z. B. 2.5.0-rc.3.</summary>

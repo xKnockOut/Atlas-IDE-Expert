@@ -827,6 +827,7 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of â
   - each entry has the time, the Atlas and Delphi version and the feature; compiler errors keep only their codes and the used address space
   - project, unit and file names never go into it, nothing is sent
   - switch it off with `diagnostics.stabilityLog`; `diagnostics.stabilityDays` sets how long it is kept (default 90 days); the diagnostic package takes the last 30 days along
+  - a crash is dated to the last sign of life of its session (accurate to about two minutes), not to the next start
   - crashes of sessions with `ATLAS_NO_SESSION_MARKER=1` are missing
 - Its own data files (favorites, histories, bookmarks, notes â€¦) are replaced in one step, and a damaged one is kept next to it as `.defekt` instead of being silently overwritten
 - Bug report to attach

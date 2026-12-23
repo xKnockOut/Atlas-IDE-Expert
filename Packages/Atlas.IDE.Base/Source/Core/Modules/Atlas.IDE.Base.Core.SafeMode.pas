@@ -7,6 +7,8 @@
 ///   läuft“ (Prozess, Atlas-Version, Startzeit, aktive Funktionen, Fehler je
 ///   Feature aus #493) und löscht sie beim sauberen Beenden. Eine Marke, deren
 ///   Prozess nicht mehr läuft, heißt: Die Sitzung ist abgestürzt.
+///   TAtlasSessionBeat frischt die Schreibzeit der Marke alle zwei Minuten auf;
+///   sie ist nach einem Absturz das letzte Lebenszeichen der Sitzung (#4016).
 /// - Zustand zwischen den Sitzungen: Anzahl der Abstürze hintereinander, Zeit
 ///   des letzten und Marke der abgestürzten Sitzung (für „Details“).
 /// - Ein langsamer Start ist kein Absturz: Er schaltet beim
@@ -31,8 +33,10 @@ interface
 
 uses
   System.SysUtils,
+  System.Classes,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Plugin.Diagnostics.WorkerSlot,
   // TAtlasSafeLevel (Stufe des abgesicherten Starts) steht im Modulvertrag (#1455).
   Atlas.IDE.Base.Foundation.Modules;
 
@@ -61,6 +65,9 @@ type
     Failures: TArray<TPair<string, Integer>>;
     /// <summary>Feature des letzten Fehlers (#4016); '' ohne Fehler.</summary>
     LastFailure: string;
+    /// <summary>Letztes Lebenszeichen der Sitzung (UTC): Schreibzeit der Marke, höchstens TAtlasSessionBeat.cIntervalMs
+    /// vor dem Absturz. Setzt nur TAtlasSessionFiles.TakeCrashed, steht nicht im JSON; 0 = unbekannt.</summary>
+    SeenAt: TDateTime;
     /// <summary>Marke für den Prozess AProcessId mit Version AVersion und Startzeit AStartedAt.</summary>
     class function Create(AProcessId: Cardinal; const AVersion: string; AStartedAt: TDateTime): TAtlasSessionMarker;
       static;
@@ -157,7 +164,7 @@ type
     class procedure WriteMarker(const AFolder: string; const AMarker: TAtlasSessionMarker); static;
     /// <summary>Löscht die Marke des Prozesses AProcessId, falls da.</summary>
     class procedure DeleteMarker(const AFolder: string; AProcessId: Cardinal); static;
-    /// <summary>Marken früherer Sitzungen, deren Prozess nicht mehr läuft; ihre Dateien werden gelöscht.
+    /// <summary>Marken früherer Sitzungen, deren Prozess nicht mehr läuft, mit SeenAt; ihre Dateien werden gelöscht.
     /// Die eigene Marke (AOwnProcessId) und Marken laufender IDEs bleiben; unlesbare Marken fallen weg.</summary>
     class function TakeCrashed(const AFolder: string; AOwnProcessId: Cardinal;
       const AAlive: TAtlasProcessAlive): TArray<TAtlasSessionMarker>; static;
@@ -186,8 +193,28 @@ type
     procedure SaveState(const AState: TAtlasSafeState);
     /// <summary>Schreibt die Marke AMarker, wenn Sitzungen verfolgt werden.</summary>
     procedure SaveMarker(const AMarker: TAtlasSessionMarker);
+    /// <summary>Lebenszeichen: Schreibzeit der eigenen Marke auf ANowUtc, wenn Sitzungen verfolgt werden. Ein
+    /// Dateifehler (Marke fehlt oder wird gerade ersetzt) bleibt still, der nächste Takt holt es nach.</summary>
+    procedure Touch(ANowUtc: TDateTime);
     /// <summary>Sauberes Ende: eigene Marke löschen, Absturzzähler zurücksetzen.</summary>
     procedure Close;
+  end;
+
+  /// <summary>Frischt die Marke einer Sitzung in einem eigenen Thread auf (TAtlasSessionBook.Touch), damit der nächste
+  /// Start nach einem Absturz weiß, wann die Sitzung zuletzt lief. Nur die Schreibzeit, ohne gemeinsame Sperre: Der
+  /// Hauptthread wartet nie darauf.</summary>
+  TAtlasSessionBeat = class
+  public const
+    /// <summary>Takt in der IDE; so genau ist die Zeit eines Absturzes.</summary>
+    cIntervalMs = 2 * 60 * 1000;
+  private
+    FSlot: TAtlasWorkerSlot;
+    FThread: TThread;
+  public
+    /// <summary>Startet den Takt für ABook alle AIntervalMs. EThread, wenn Windows keinen Thread gibt.</summary>
+    constructor Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal);
+    /// <summary>Beendet den Takt sofort; vor TAtlasSessionBook.Close.</summary>
+    destructor Destroy; override;
   end;
 
 implementation
@@ -195,7 +222,7 @@ implementation
 uses
   System.StrUtils,
   System.Math,
-  System.Classes,
+  System.SyncObjs,
   System.IOUtils,
   System.DateUtils,
   Atlas.Plugin.Localization.Language,
@@ -729,12 +756,14 @@ begin
   end;
 end;
 
-/// <summary>Marke aus AFileName; False, wenn die Datei ungültig, gesperrt oder schon fort ist.</summary>
+/// <summary>Marke aus AFileName mit ihrer Schreibzeit in SeenAt; False, wenn die Datei ungültig, gesperrt oder schon
+/// fort ist.</summary>
 function ReadMarker(const AFileName: string; out AMarker: TAtlasSessionMarker): Boolean;
 begin
   AMarker := Default(TAtlasSessionMarker);
   try
     Result := TAtlasSessionMarker.FromJson(TFile.ReadAllText(AFileName, TEncoding.UTF8), AMarker);
+    AMarker.SeenAt := TFile.GetLastWriteTimeUtc(AFileName);
   except
     on E: Exception do
     begin
@@ -843,6 +872,25 @@ begin
   end;
 end;
 
+procedure TAtlasSessionBook.Touch(ANowUtc: TDateTime);
+begin
+  if not Tracked then
+  begin
+    Exit;
+  end;
+  try
+    TFile.SetLastWriteTimeUtc(TAtlasSessionFiles.MarkerFile(Folder, ProcessId), ANowUtc);
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+    end;
+  end;
+end;
+
 procedure TAtlasSessionBook.Close;
 var
   mState: TAtlasSafeState;
@@ -855,6 +903,78 @@ begin
   mState := TAtlasSessionFiles.ReadState(Folder);
   TAtlasSafeMode.CleanExit(mState);
   TAtlasSessionFiles.WriteState(Folder, mState);
+end;
+
+type
+  /// <summary>Thread des Takts. Marke und Weckruf gehören ihm selbst: Endet er zu spät, gibt ihn TAtlasOverdueThreads
+  /// später samt beidem frei.</summary>
+  TSessionBeatThread = class(TThread)
+  private
+    FBook: TAtlasSessionBook;
+    FIntervalMs: Cardinal;
+    FWake: TEvent;
+  protected
+    procedure Execute; override;
+  public
+    /// <summary>Angehaltener Thread für ABook mit dem Takt AIntervalMs.</summary>
+    constructor Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal);
+    destructor Destroy; override;
+    /// <summary>Weckt den Thread; er endet ohne weiteren Takt.</summary>
+    procedure Cancel;
+  end;
+
+{ TSessionBeatThread }
+
+constructor TSessionBeatThread.Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal);
+begin
+  FBook := ABook;
+  FIntervalMs := AIntervalMs;
+  FWake := TEvent.Create(nil, True, False, '');
+  inherited Create(True);
+end;
+
+destructor TSessionBeatThread.Destroy;
+begin
+  Cancel;
+  inherited Destroy;
+  FWake.Free;
+end;
+
+procedure TSessionBeatThread.Cancel;
+begin
+  if FWake <> nil then
+  begin
+    FWake.SetEvent;
+  end;
+end;
+
+procedure TSessionBeatThread.Execute;
+begin
+  while FWake.WaitFor(FIntervalMs) = TWaitResult.wrTimeout do
+  begin
+    FBook.Touch(TTimeZone.Local.ToUniversalTime(Now));
+  end;
+end;
+
+{ TAtlasSessionBeat }
+
+constructor TAtlasSessionBeat.Create(const ABook: TAtlasSessionBook; AIntervalMs: Cardinal);
+begin
+  inherited Create;
+  FSlot := TAtlasWorkerSlot.Create(HInstance);
+  FThread := TSessionBeatThread.Create(ABook, AIntervalMs);
+  FSlot.Start(FThread);
+end;
+
+destructor TAtlasSessionBeat.Destroy;
+begin
+  if FThread <> nil then
+  begin
+    TSessionBeatThread(FThread).Cancel;
+  end;
+  // Wartet auf den Thread und gibt ihn frei.
+  FSlot.Free;
+  inherited Destroy;
 end;
 
 initialization
