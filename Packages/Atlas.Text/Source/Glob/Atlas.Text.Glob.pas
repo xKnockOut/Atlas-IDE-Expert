@@ -13,6 +13,10 @@ unit Atlas.Text.Glob;
 interface
 
 type
+  /// <summary>Gescheiterte Paare aus Muster- und Pfadstelle, zeilenweise je Musterstelle; nil = nichts merken.
+  /// </summary>
+  TGlobFailures = TArray<Boolean>;
+
   TTextGlob = class
   private
     /// <summary>Passt das Musterzeichen auf APath[AIndex]? „?“ passt auf jedes Zeichen außer „/“; False hinter dem Ende
@@ -21,15 +25,18 @@ type
     /// <summary>Rest des Musters hinter „**“: passt auf null oder mehr ganze Ordner (bei „**/“ auch ohne Ordner) und
     /// alles danach ab irgendeiner Stelle des Pfads.</summary>
     class function MatchAnyFolders(const APattern: string; APatternIndex: Integer; const APath: string;
-      APathIndex: Integer): Boolean; static;
+      APathIndex: Integer; var AFailed: TGlobFailures): Boolean; static;
     /// <summary>Rest des Musters hinter „*“: probiert jede Stelle ab APathIndex bis zum nächsten „/“, weil „*“ keinen
     /// Ordnerwechsel überspringt.</summary>
     class function MatchAnyChars(const APattern: string; APatternIndex: Integer; const APath: string;
-      APathIndex: Integer): Boolean; static;
+      APathIndex: Integer; var AFailed: TGlobFailures): Boolean; static;
     /// <summary>Passt das Muster ab APatternIndex auf den Pfad ab APathIndex (beide 1-basiert) bis zum Ende? Rekursiv
-    /// über *, ** und ?.</summary>
+    /// über *, ** und ?. An einem Stern gescheiterte Stellen merkt es sich in AFailed.</summary>
     class function MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
-      APathIndex: Integer): Boolean; static;
+      APathIndex: Integer; var AFailed: TGlobFailures): Boolean; static;
+    /// <summary>MatchAt für das ganze Muster. Ab zwei Sterngruppen mit Gedächtnis: Ohne probierte jede Gruppe jede
+    /// Stelle für jede Stelle der vorigen, und die Zeit wüchse mit der Zahl der Sterne ins Unbrauchbare.</summary>
+    class function MatchWhole(const APattern, APath: string): Boolean; static;
   public
     /// <summary>Pfad für den Vergleich: klein, "/" statt "\", ohne führendes "/" und "./".</summary>
     class function Normalize(const APath: string): string; static;
@@ -76,18 +83,18 @@ end;
 
 /// <summary>Rest des Musters hinter "**": passt auf beliebig viele Ordner, mit "**/" auch auf keinen.</summary>
 class function TTextGlob.MatchAnyFolders(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
+  APathIndex: Integer; var AFailed: TGlobFailures): Boolean;
 var
   mIndex: Integer;
 begin
   if (APatternIndex <= Length(APattern)) and (APattern[APatternIndex] = '/')
-    and MatchAt(APattern, APatternIndex + 1, APath, APathIndex) then
+    and MatchAt(APattern, APatternIndex + 1, APath, APathIndex, AFailed) then
   begin
     Exit(True);
   end;
   for mIndex := APathIndex to Length(APath) + 1 do
   begin
-    if MatchAt(APattern, APatternIndex, APath, mIndex) then
+    if MatchAt(APattern, APatternIndex, APath, mIndex, AFailed) then
     begin
       Exit(True);
     end;
@@ -97,14 +104,14 @@ end;
 
 /// <summary>Rest des Musters hinter "*": passt auf beliebig viele Zeichen innerhalb eines Ordners.</summary>
 class function TTextGlob.MatchAnyChars(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
+  APathIndex: Integer; var AFailed: TGlobFailures): Boolean;
 var
   mIndex: Integer;
   mStop: Boolean;
 begin
   mIndex := APathIndex;
   repeat
-    if MatchAt(APattern, APatternIndex, APath, mIndex) then
+    if MatchAt(APattern, APatternIndex, APath, mIndex, AFailed) then
     begin
       Exit(True);
     end;
@@ -115,7 +122,9 @@ begin
 end;
 
 class function TTextGlob.MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
-  APathIndex: Integer): Boolean;
+  APathIndex: Integer; var AFailed: TGlobFailures): Boolean;
+var
+  mPlace: Integer;
 begin
   if APatternIndex > Length(APattern) then
   begin
@@ -124,16 +133,55 @@ begin
   else if APattern[APatternIndex] <> '*' then
   begin
     Result := CharMatches(APattern[APatternIndex], APath, APathIndex)
-      and MatchAt(APattern, APatternIndex + 1, APath, APathIndex + 1);
-  end
-  else if (APatternIndex < Length(APattern)) and (APattern[APatternIndex + 1] = '*') then
-  begin
-    Result := MatchAnyFolders(APattern, APatternIndex + 2, APath, APathIndex);
+      and MatchAt(APattern, APatternIndex + 1, APath, APathIndex + 1, AFailed);
   end
   else
   begin
-    Result := MatchAnyChars(APattern, APatternIndex + 1, APath, APathIndex);
+    mPlace := (APatternIndex - 1) * (Length(APath) + 1) + APathIndex - 1;
+    if (AFailed <> nil) and AFailed[mPlace] then
+    begin
+      Exit(False);
+    end;
+    if (APatternIndex < Length(APattern)) and (APattern[APatternIndex + 1] = '*') then
+    begin
+      Result := MatchAnyFolders(APattern, APatternIndex + 2, APath, APathIndex, AFailed);
+    end
+    else
+    begin
+      Result := MatchAnyChars(APattern, APatternIndex + 1, APath, APathIndex, AFailed);
+    end;
+    if (AFailed <> nil) and not Result then
+    begin
+      AFailed[mPlace] := True;
+    end;
   end;
+end;
+
+/// <summary>Zahl der Sterngruppen („*“ oder „**“) in APattern.</summary>
+function StarGroups(const APattern: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := 0;
+  for mIndex := 1 to Length(APattern) do
+  begin
+    if (APattern[mIndex] = '*') and ((mIndex = 1) or (APattern[mIndex - 1] <> '*')) then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+class function TTextGlob.MatchWhole(const APattern, APath: string): Boolean;
+var
+  mFailed: TGlobFailures;
+begin
+  mFailed := nil;
+  if StarGroups(APattern) > 1 then
+  begin
+    SetLength(mFailed, Length(APattern) * (Length(APath) + 1));
+  end;
+  Result := MatchAt(APattern, 1, APath, 1, mFailed);
 end;
 
 class function TTextGlob.Matches(const APattern, APath: string): Boolean;
@@ -147,8 +195,8 @@ begin
   begin
     mPattern := mPattern + '**';
   end;
-  Result := MatchAt(mPattern, 1, mPath, 1) or
-    ((Pos('*', mPattern) = 0) and (Pos('?', mPattern) = 0) and MatchAt(mPattern + '/**', 1, mPath, 1));
+  Result := MatchWhole(mPattern, mPath) or
+    ((Pos('*', mPattern) = 0) and (Pos('?', mPattern) = 0) and MatchWhole(mPattern + '/**', mPath));
 end;
 
 end.
