@@ -8,6 +8,8 @@
 ///   changelist &lt;Name&gt; &lt;Pfad&gt;@ …        aufnehmen, je cBatch Pfade ein Aufruf
 ///   changelist --remove &lt;Pfad&gt;@ …      herausnehmen
 /// Listen früherer Läufe löst Apply auf. Dateien in anderen Listen und nicht versionierte Dateien bleiben außen vor.
+/// Ordner nimmt svn in keine Liste auf. Dateien aus neuen, verschobenen und gelöschten Ordnern und fehlende Dateien
+/// ließen sich über eine Liste nicht übertragen: Sie kommen in keine, das Ergebnis nennt sie (NeedFolder).
 /// </remarks>
 unit Atlas.VersionControl.Repository.Providers.Svn.CommitSplit;
 
@@ -62,6 +64,12 @@ const
   cBatch = 50;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Wohin eine Datei des Plans gehört. List: in ihre Änderungsliste. Folder: in keine, weil svn sie nur mit
+  /// einem Ordner oder erst nach svn delete überträgt. Outside: nicht versioniert oder in einer fremden Liste.</summary>
+  TFilePlace = (List, Folder, Outside);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Ein Lauf von Apply oder Undo.</summary>
   TChangeListRun = class(TAtlasVcsSplitRun)
   private
@@ -75,14 +83,25 @@ type
     FAdded: TArray<string>;
     /// <summary>Commit, dessen Liste gerade entsteht; -1 vor der ersten.</summary>
     FCurrent: Integer;
+    /// <summary>Nahm der Lauf einen gelöschten Eintrag auf? Er kann ein Ordner sein, den svn dabei übergeht; svn status
+    /// nennt seine Art nicht.</summary>
+    FTookDeleted: Boolean;
+    /// <summary>Einträge von svn status.</summary>
+    function Status: TArray<TAtlasSvnListedPath>;
     /// <summary>changelist mit AArguments für die Dateien APaths.</summary>
     procedure Change(const AArguments, APaths: TArray<string>);
-    /// <summary>Eintrag zu APath, sonst zum nächsten Ordner darüber (svn nennt von neuen, gelöschten und verschobenen
-    /// Ordnern nur den Ordner); False ohne.</summary>
+    /// <summary>Eintrag zu APath, sonst zum nächsten Ordner darüber, der auch für seinen Inhalt gilt (svn nennt von
+    /// neuen, gelöschten und verschobenen Ordnern nur den Ordner); False ohne.</summary>
     function Find(const APath: string; out AEntry: TAtlasSvnListedPath): Boolean;
-    /// <summary>Nimmt APath in AFiles auf, wenn die Datei versioniert ist und in keiner fremden Liste steht; sonst in
-    /// ASkipped.</summary>
-    procedure Take(const APath: string; var AFiles, ASkipped: TArray<string>);
+    /// <summary>Ist ein Ordner über APath selbst neu, verschoben oder gelöscht?</summary>
+    function IsBelowScheduled(const APath: string): Boolean;
+    /// <summary>Wohin APath gehört; EAtlasVcsSplitStopped mit Changed, wenn svn dort nichts mehr meldet.</summary>
+    function PlaceOf(const APath: string): TFilePlace;
+    /// <summary>Nimmt AFile samt ihrem bisherigen Pfad in AFiles auf, sonst in AResult.</summary>
+    procedure Take(const AFile: TAtlasVcsSplitFile; var AFiles: TArray<string>; var AResult: TAtlasVcsSplitResult);
+    /// <summary>Nimmt gelöschte Ordner, die svn in keine Liste aufnahm, nach NeedFolder und leert die Namen von Listen,
+    /// die es deshalb nicht gibt.</summary>
+    procedure DropFolders(var AResult: TAtlasVcsSplitResult);
     /// <summary>Dateien der Listen vom Aufteilen; mit AName nur dieser Liste.</summary>
     function OwnPaths(const AName: string): TArray<string>;
     /// <summary>Namen der Listen vom Aufteilen.</summary>
@@ -122,14 +141,20 @@ begin
   inherited;
 end;
 
-procedure TChangeListRun.Read;
+function TChangeListRun.Status: TArray<TAtlasSvnListedPath>;
 var
   mAnswer: TAtlasVcsRunResult;
-  mIndex: Integer;
 begin
   mAnswer := FCommand.Answer(['status', '--xml', '.', '--non-interactive']);
   EAtlasVcsSplitStopped.Check(mAnswer);
-  FPaths := TAtlasSvnParser.ParseChangeLists(VcsUtf8(mAnswer.Output), FRoot);
+  Result := TAtlasSvnParser.ParseChangeLists(VcsUtf8(mAnswer.Output), FRoot);
+end;
+
+procedure TChangeListRun.Read;
+var
+  mIndex: Integer;
+begin
+  FPaths := Status;
   FIndex.Clear;
   for mIndex := 0 to High(FPaths) do
   begin
@@ -169,7 +194,7 @@ begin
   mParent := APath;
   repeat
     mPath := mParent;
-    Result := FIndex.TryGetValue(AnsiLowerCase(mPath), mIndex);
+    Result := FIndex.TryGetValue(AnsiLowerCase(mPath), mIndex) and ((mPath = APath) or FPaths[mIndex].Covers);
     mParent := ExtractFileDir(mPath);
   until Result or (mParent = mPath) or (Length(mParent) < Length(FRoot));
   AEntry := Default(TAtlasSvnListedPath);
@@ -179,7 +204,21 @@ begin
   end;
 end;
 
-procedure TChangeListRun.Take(const APath: string; var AFiles, ASkipped: TArray<string>);
+function TChangeListRun.IsBelowScheduled(const APath: string): Boolean;
+var
+  mFolder: string;
+  mIndex: Integer;
+begin
+  Result := False;
+  mFolder := ExtractFileDir(APath);
+  while not Result and (Length(mFolder) >= Length(FRoot)) and (mFolder <> ExtractFileDir(mFolder)) do
+  begin
+    Result := FIndex.TryGetValue(AnsiLowerCase(mFolder), mIndex) and FPaths[mIndex].Scheduled;
+    mFolder := ExtractFileDir(mFolder);
+  end;
+end;
+
+function TChangeListRun.PlaceOf(const APath: string): TFilePlace;
 var
   mEntry: TAtlasSvnListedPath;
 begin
@@ -187,13 +226,87 @@ begin
   begin
     raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Changed, APath);
   end;
-  if mEntry.Versioned and ((mEntry.ChangeList = '') or TAtlasSvnCommitSplitPart.IsOwnList(mEntry.ChangeList)) then
+  Result := TFilePlace.List;
+  if not mEntry.Versioned or
+    ((mEntry.ChangeList <> '') and not TAtlasSvnCommitSplitPart.IsOwnList(mEntry.ChangeList)) then
   begin
-    AFiles := AFiles + [APath];
+    Result := TFilePlace.Outside;
   end
-  else
+  else if mEntry.Missing or IsBelowScheduled(APath) then
   begin
-    ASkipped := ASkipped + [APath];
+    Result := TFilePlace.Folder;
+  end
+  else if mEntry.Scheduled and not FileExists(APath) then
+  begin
+    FTookDeleted := True;
+  end;
+end;
+
+procedure TChangeListRun.Take(const AFile: TAtlasVcsSplitFile; var AFiles: TArray<string>;
+  var AResult: TAtlasVcsSplitResult);
+var
+  mPaths: TArray<string>;
+  mPlace, mOldPlace: TFilePlace;
+begin
+  mPaths := [AFile.Path];
+  mPlace := PlaceOf(AFile.Path);
+  if AFile.OldPath <> '' then
+  begin
+    // svn überträgt beide Hälften einer Umbenennung nur zusammen.
+    mPaths := mPaths + [AFile.OldPath];
+    mOldPlace := PlaceOf(AFile.OldPath);
+    if mOldPlace > mPlace then
+    begin
+      mPlace := mOldPlace;
+    end;
+  end;
+  case mPlace of
+    TFilePlace.List:
+      AFiles := AFiles + mPaths;
+    TFilePlace.Folder:
+      AResult.NeedFolder := AResult.NeedFolder + mPaths;
+  else
+    AResult.Skipped := AResult.Skipped + mPaths;
+  end;
+end;
+
+procedure TChangeListRun.DropFolders(var AResult: TAtlasVcsSplitResult);
+var
+  mPath: TAtlasSvnListedPath;
+  mListed: TDictionary<string, Boolean>;
+  mName: string;
+  mIndex: Integer;
+begin
+  if not FTookDeleted then
+  begin
+    Exit;
+  end;
+  mListed := TDictionary<string, Boolean>.Create;
+  try
+    for mPath in Status do
+    begin
+      if TAtlasSvnCommitSplitPart.IsOwnList(mPath.ChangeList) then
+      begin
+        mListed.AddOrSetValue(AnsiLowerCase(mPath.Path), True);
+        mListed.AddOrSetValue(mPath.ChangeList, True);
+      end;
+    end;
+    for mName in FAdded do
+    begin
+      if not mListed.ContainsKey(AnsiLowerCase(mName)) then
+      begin
+        AResult.NeedFolder := AResult.NeedFolder + [mName];
+      end;
+    end;
+    for mIndex := 0 to High(AResult.Commits) do
+    begin
+      if not mListed.ContainsKey(AResult.Commits[mIndex]) then
+      begin
+        AResult.Commits[mIndex] := '';
+      end;
+    end;
+  finally
+    mListed.Free;
   end;
 end;
 
@@ -259,12 +372,7 @@ begin
     mCommit := TAtlasVcsSplitContent.FirstCommit(mFile);
     if mCommit <> TAtlasVcsSplitBlock.cNoCommit then
     begin
-      Take(mFile.Path, mFiles[mCommit], AResult.Skipped);
-      if mFile.OldPath <> '' then
-      begin
-        // svn überträgt beide Hälften einer Umbenennung nur zusammen.
-        Take(mFile.OldPath, mFiles[mCommit], AResult.Skipped);
-      end;
+      Take(mFile, mFiles[mCommit], AResult);
     end;
   end;
   RemoveOwn;
@@ -280,6 +388,7 @@ begin
     end;
     AResult.Commits := AResult.Commits + [mName];
   end;
+  DropFolders(AResult);
 end;
 
 procedure TChangeListRun.Rollback(var AResult: TAtlasVcsSplitResult);

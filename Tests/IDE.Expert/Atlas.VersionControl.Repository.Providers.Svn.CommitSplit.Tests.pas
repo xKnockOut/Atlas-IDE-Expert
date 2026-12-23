@@ -32,6 +32,12 @@ type
     /// </summary>
     function Lists: string;
     function Apply(AProblem: TAtlasVcsSplitProblem): TAtlasVcsSplitResult;
+    /// <summary>Überträgt Ordner "alt" mit A.pas und B.pas und Kasse.pas und ändert Kasse.pas; der Plan legt sie in den
+    /// ersten Commit.</summary>
+    procedure ChangeBesideFolder;
+    /// <summary>Legt die Listen an: AResult nennt ANeedFolder (relative Pfade) als nur mit Ordner übertragbar, für den
+    /// zweiten Commit gibt es keine Liste, und die erste lässt sich übertragen.</summary>
+    procedure ExpectNeedFolder(const ANeedFolder: TArray<string>);
   public
     [Setup]
     procedure Setup;
@@ -46,6 +52,20 @@ type
     procedure SecondRunReplacesLists;
     [Test]
     procedure RevertedFileIsRefused;
+    /// <summary>Eine geänderte Eigenschaft des Ordners darüber gilt nicht als Änderung der Datei.</summary>
+    [Test]
+    procedure RevertedFileIsRefusedBelowChangedFolder;
+    [Test]
+    procedure FilesOfNewFolderAreNamed;
+    [Test]
+    procedure FilesOfMovedFolderAreNamed;
+    [Test]
+    procedure FilesOfDeletedFolderAreNamed;
+    /// <summary>Von Hand gelöschte Datei: svn überträgt sie erst nach svn delete.</summary>
+    [Test]
+    procedure MissingFileIsNamed;
+    [Test]
+    procedure TimeoutIsReported;
     [Test]
     procedure FailureRestoresFormerLists;
     [Test]
@@ -243,6 +263,123 @@ begin
   mResult := Apply(TAtlasVcsSplitProblem.Changed);
   Assert.AreEqual(-1, mResult.FailedCommit);
   Assert.AreEqual('Meine|Eigen.pas', Lists);
+end;
+
+procedure TAtlasSvnCommitSplitTests.RevertedFileIsRefusedBelowChangedFolder;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ChangeFiles;
+  Svn(['propset', '-q', 'svn:ignore', '*.dcu', '.']);
+  Svn(['revert', '-q', 'Kasse.pas']);
+  Assert.AreEqual(TPath.Combine(FWorkingCopy, 'Kasse.pas'), Apply(TAtlasVcsSplitProblem.Changed).Details);
+  Assert.AreEqual('Meine|Eigen.pas', Lists);
+end;
+
+procedure TAtlasSvnCommitSplitTests.ChangeBesideFolder;
+begin
+  ForceDirectories(TPath.Combine(FWorkingCopy, 'alt'));
+  Write('alt/A.pas', 'unit A;'#10);
+  Write('alt/B.pas', 'unit B;'#10);
+  Write('Kasse.pas', 'unit Kasse;'#10);
+  Svn(['add', '-q', 'Kasse.pas', 'alt']);
+  Svn(['commit', '-q', '-m', 'Start', '--username', 'atlas']);
+  Svn(['update', '-q']);
+  Write('Kasse.pas', 'unit KASSE;'#10);
+  FPlan.Messages := ['Kasse', 'Ordner'];
+  Plan('Kasse.pas', '', [0]);
+end;
+
+procedure TAtlasSvnCommitSplitTests.ExpectNeedFolder(const ANeedFolder: TArray<string>);
+var
+  mResult: TAtlasVcsSplitResult;
+  mBefore, mIndex: Integer;
+begin
+  mResult := Apply(TAtlasVcsSplitProblem.None);
+  Assert.AreEqual('Atlas 1: Kasse,', string.Join(',', mResult.Commits));
+  Assert.AreEqual(0, Integer(Length(mResult.Skipped)));
+  Assert.AreEqual(Integer(Length(ANeedFolder)), Integer(Length(mResult.NeedFolder)));
+  for mIndex := 0 to High(ANeedFolder) do
+  begin
+    Assert.AreEqual(TPath.Combine(FWorkingCopy, ANeedFolder[mIndex].Replace('/', PathDelim)),
+      mResult.NeedFolder[mIndex]);
+  end;
+  Assert.AreEqual('Atlas 1: Kasse|Kasse.pas', Lists);
+  Svn(['update', '-q']);
+  mBefore := Svn(['info', '--show-item', 'revision']).ToInteger;
+  Svn(['commit', '-q', '-m', 'Liste', '--changelist', 'Atlas 1: Kasse', '--username', 'atlas']);
+  Svn(['update', '-q']);
+  Assert.AreEqual(mBefore + 1, Svn(['info', '--show-item', 'revision']).ToInteger);
+end;
+
+procedure TAtlasSvnCommitSplitTests.FilesOfNewFolderAreNamed;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ChangeBesideFolder;
+  ForceDirectories(TPath.Combine(FWorkingCopy, 'neu'));
+  Write('neu/N.pas', 'unit N;'#10);
+  Svn(['add', '-q', 'neu']);
+  Plan('neu' + PathDelim + 'N.pas', '', [1]);
+  ExpectNeedFolder(['neu/N.pas']);
+end;
+
+procedure TAtlasSvnCommitSplitTests.FilesOfMovedFolderAreNamed;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ChangeBesideFolder;
+  Svn(['move', '-q', 'alt', 'um']);
+  Write('um/A.pas', 'unit AA;'#10);
+  Plan('um' + PathDelim + 'A.pas', 'alt' + PathDelim + 'A.pas', [1]);
+  ExpectNeedFolder(['um/A.pas', 'alt/A.pas']);
+end;
+
+procedure TAtlasSvnCommitSplitTests.FilesOfDeletedFolderAreNamed;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ChangeBesideFolder;
+  Svn(['delete', '-q', 'alt']);
+  Plan('alt' + PathDelim + 'A.pas', '', [1]);
+  // svn status nennt nur den Ordner; ob er einer ist, steht nicht darin.
+  Plan('alt', '', [1]);
+  ExpectNeedFolder(['alt/A.pas', 'alt']);
+end;
+
+procedure TAtlasSvnCommitSplitTests.MissingFileIsNamed;
+begin
+  if FSvn = '' then
+  begin
+    Exit;
+  end;
+  ChangeBesideFolder;
+  TFile.Delete(TPath.Combine(FWorkingCopy, 'alt/A.pas'));
+  Plan('alt' + PathDelim + 'A.pas', '', [1]);
+  ExpectNeedFolder(['alt/A.pas']);
+end;
+
+procedure TAtlasSvnCommitSplitTests.TimeoutIsReported;
+var
+  mRunner: TFakeRunner;
+  mKeep: IAtlasVcsRunner;
+  mSplit: IAtlasVcsCommitSplit;
+  mResult: TAtlasVcsSplitResult;
+begin
+  mRunner := TFakeRunner.Create;
+  mKeep := mRunner;
+  mRunner.Outcome := TAtlasVcsOutcome.TimedOut;
+  mSplit := TAtlasSvnVersionControl.Create(Root, mKeep, 'svn') as IAtlasVcsCommitSplit;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, mSplit.Apply(Default(TAtlasVcsSplitPlan), mResult));
+  Assert.AreEqual(Cardinal(TAtlasVcsBranchStep.cLongTimeoutMs), mRunner.Timeouts[0]);
 end;
 
 procedure TAtlasSvnCommitSplitTests.FailureRestoresFormerLists;
