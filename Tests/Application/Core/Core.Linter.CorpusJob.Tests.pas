@@ -49,6 +49,11 @@ type
     /// <summary>Startet den eigenen Server mit --run-corpus; nach dem Ende nennt der Stand den Bericht.</summary>
     [Test]
     procedure StartsServerAndReports;
+    /// <summary>Der Lauf schreibt in der Sprache dieses Servers, auch wenn sie nur von --locale kommt.</summary>
+    [Test]
+    [TestCase('englisch', 'en')]
+    [TestCase('deutsch', 'de')]
+    procedure PassesTheLanguage(const ALanguage: string);
     /// <summary>Während eines Laufs startet kein zweiter; der Stand nennt die letzten Meldungen.</summary>
     [Test]
     procedure RunsOnlyOneAtATime;
@@ -92,6 +97,7 @@ uses
   System.IOUtils,
   Atlas.Tests.Files,
   Atlas.Common.Findings.Output,
+  Atlas.Common.Localization.Texts,
   Core.Linter.Corpus;
 
 const
@@ -224,12 +230,29 @@ begin
   Assert.Contains(mText, 'status true');
   FRelease.SetEvent;
   FJob.WaitIdle;
-  Assert.AreEqual(Format('AtlasServer --run-corpus %s --output %s --compare %s', [FList,
-    TPath.Combine(FFolder, 'korpus.report.txt'), mCompare]), FCalls[0]);
+  Assert.AreEqual(Format('AtlasServer --run-corpus %s --output %s --locale %s --compare %s', [FList,
+    TPath.Combine(FFolder, 'korpus.report.txt'), TAtlasLocale.Code(TAtlasLocale.Language), mCompare]), FCalls[0]);
   mText := Status(mFailed);
   Assert.IsFalse(mFailed, mText);
   Assert.Contains(mText, cReport);
   Assert.Contains(mText, FList);
+end;
+
+procedure TLinterCorpusJobTests.PassesTheLanguage(const ALanguage: string);
+var
+  mBefore, mLanguage: TTextLanguage;
+  mFailed: Boolean;
+begin
+  mBefore := TAtlasLocale.Language;
+  Assert.IsTrue(TAtlasLocale.TryParse(ALanguage, mLanguage), ALanguage);
+  TAtlasLocale.Use(mLanguage);
+  try
+    FJob.Run(Start, mFailed);
+    FJob.WaitIdle;
+  finally
+    TAtlasLocale.Use(mBefore);
+  end;
+  Assert.IsTrue(FCalls[0].Contains(' --locale ' + ALanguage), FCalls[0]);
 end;
 
 procedure TLinterCorpusJobTests.RunsOnlyOneAtATime;
