@@ -51,6 +51,10 @@ type
     /// <summary>Beim Beenden bricht der Aufbau auch zwischen zwei Ordnern ab.</summary>
     [Test]
     procedure CheckpointStopsFolders;
+    /// <summary>Verknüpfungen auf Ordner zählen nicht: Zwei davon auf den Elternordner ergäben sonst einen Baum ohne
+    /// Ende.</summary>
+    [Test]
+    procedure LinkedFoldersDoNotCount;
     /// <summary>Ein Ergebnis mit einer gescheiterten Regel (rule-failed) kommt nicht in den Cache: Die Befunde der Regel
     /// fehlen darin.</summary>
     [Test]
@@ -382,6 +386,39 @@ begin
         mInputs.AddFolder(Path('quelle'));
       end, EAbort);
     Assert.AreEqual(2, mSteps, 'im zweiten Ordner');
+  finally
+    mInputs.Free;
+  end;
+end;
+
+procedure TCoreFindingsCacheTests.LinkedFoldersDoNotCount;
+var
+  mInputs: TCoreFindingsInputs;
+  mFolders: Integer;
+begin
+  PutFile('quelle/unter/X.pas', 'unit X;');
+  ForceDirectories(Path('quelle/Links'));
+  if not FileCreateSymLink(Path('quelle/Links/a'), Path('quelle')) or
+    not FileCreateSymLink(Path('quelle/Links/b'), Path('quelle')) then
+  begin
+    // Unter Windows braucht das Anlegen ein Recht, das nicht jedes Konto hat.
+    Assert.IsFalse(TDirectory.Exists(Path('quelle/Links/b')), 'keine Verknüpfungen möglich');
+    Exit;
+  end;
+  mFolders := 0;
+  mInputs := InputsWith(Path('U.pas'));
+  try
+    mInputs.Checkpoint :=
+      procedure
+      begin
+        Inc(mFolders);
+        if mFolders > 20 then
+        begin
+          raise EInvalidOpException.Create('folgt den Verknüpfungen');
+        end;
+      end;
+    mInputs.AddFolder(Path('quelle'));
+    Assert.AreEqual(3, mFolders, 'quelle, unter und Links');
   finally
     mInputs.Free;
   end;
