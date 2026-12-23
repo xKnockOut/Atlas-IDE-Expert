@@ -204,12 +204,15 @@ begin
   end;
 end;
 
-/// <summary>Nahm der Vergleich alles zwischen gleichem Anfang und Ende als einen Block AHunks, weil es für den genauen
-/// Vergleich zu viel ist?</summary>
-function TooManyTokens(const AHunks: TArray<TTextLineHunk>): Boolean;
+/// <summary>Ist zwischen gleichem Anfang und Ende zu viel anders, um es im Hauptthread Wort für Wort zu
+/// vergleichen?</summary>
+function TooManyTokens(const AOld, ANew: TArray<string>): Boolean;
+var
+  mPrefix, mSuffix: Integer;
 begin
-  Result := (Length(AHunks) = 1) and
-    (Int64(AHunks[0].OldCount + 1) * (AHunks[0].NewCount + 1) > TTextDiff.cMaxCells);
+  TTextDiff.CommonPrefixSuffix(AOld, ANew, mPrefix, mSuffix);
+  Result := Int64(Length(AOld) - mPrefix - mSuffix + 1) * (Length(ANew) - mPrefix - mSuffix + 1) >
+    TTextDiff.cMaxCells;
 end;
 
 { TAtlasWordDiff }
@@ -217,6 +220,7 @@ end;
 class function TAtlasWordDiff.Compare(const AOld, ANew: TArray<string>): TAtlasWordChanges;
 var
   mOld, mNew: TArray<TWordToken>;
+  mOldTexts, mNewTexts: TArray<string>;
   mHunks: TArray<TTextLineHunk>;
   mHunk: TTextLineHunk;
 begin
@@ -227,8 +231,14 @@ begin
   end;
   mOld := Tokenize(AOld);
   mNew := Tokenize(ANew);
-  mHunks := TTextDiff.Hunks(TextsOf(mOld), TextsOf(mNew));
-  if TooManyTokens(mHunks) or not SharesWord(mOld, mHunks) then
+  mOldTexts := TextsOf(mOld);
+  mNewTexts := TextsOf(mNew);
+  if TooManyTokens(mOldTexts, mNewTexts) then
+  begin
+    Exit;
+  end;
+  mHunks := TTextDiff.Hunks(mOldTexts, mNewTexts);
+  if not SharesWord(mOld, mHunks) then
   begin
     Exit;
   end;

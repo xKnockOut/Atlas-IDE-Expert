@@ -22,6 +22,9 @@ type
     procedure OtherHostsNamePullRequest;
     [Test]
     procedure ClosingKeywordsCloseIssues;
+    /// <summary>Schlüsselwort in Klammern, mit Doppelpunkt oder in Markdown hervorgehoben.</summary>
+    [Test]
+    procedure ClosingKeywordInBrackets;
     [Test]
     procedure WithoutReferences;
   end;
@@ -81,6 +84,15 @@ begin
   Assert.AreEqual(12, mLinks.PullRequest);
   Assert.AreEqual('#7,owner/repo#9,#5,#3', Issues(mLinks));
   Assert.AreEqual('#7,owner/repo#9,#5', string.Join(',', mLinks.Closes));
+end;
+
+procedure TCommitLinksTests.ClosingKeywordInBrackets;
+var
+  mLinks: TCommitLinks;
+begin
+  mLinks := TCommitLinks.Parse('Belege drucken (#12)'#10#10'(fixes #13)'#10'Rest (fixes: #14, closes #15)'#10 +
+    '**Closes** #16'#10'(siehe #17)');
+  Assert.AreEqual('#13,#14,#15,#16', string.Join(',', mLinks.Closes));
 end;
 
 procedure TCommitLinksTests.WithoutReferences;

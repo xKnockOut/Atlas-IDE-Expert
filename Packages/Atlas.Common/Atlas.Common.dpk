@@ -388,6 +388,7 @@ contains
   Atlas.Common.History.StructuredParts in 'Source\History\Atlas.Common.History.StructuredParts.pas',
   Atlas.Common.History.ComparedParts in 'Source\History\Atlas.Common.History.ComparedParts.pas',
   Atlas.Common.History.PartMatching in 'Source\History\Atlas.Common.History.PartMatching.pas',
+  Atlas.Common.History.GitRegex in 'Source\History\Atlas.Common.History.GitRegex.pas',
   Atlas.Common.History.TextSearch in 'Source\History\Atlas.Common.History.TextSearch.pas',
   Atlas.Common.History.TextScan in 'Source\History\Atlas.Common.History.TextScan.pas',
   Atlas.Common.History.TextReport in 'Source\History\Atlas.Common.History.TextReport.pas',

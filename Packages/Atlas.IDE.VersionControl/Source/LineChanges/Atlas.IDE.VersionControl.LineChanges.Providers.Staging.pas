@@ -2,7 +2,8 @@
 /// <remarks>
 /// „Block stagen“ (#898): liest die Datei aus dem Staging-Bereich (IAtlasVcsStaging, nur Git), rechnet den Patch für
 /// genau den einen Block (TAtlasHunkStaging) und gibt ihn an git. Die Codepage einer Datei ohne BOM kommt aus der
-/// atlas.json des Projekts wie beim Lesen von der Platte. Ohne VCL und Open Tools API.</remarks>
+/// atlas.json des Projekts wie beim Lesen von der Platte, es sei denn, git legt die Datei anders ab als auf der Platte
+/// (IAtlasVcsStaging.StagedForm). Ohne VCL und Open Tools API.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Providers.Staging;
 
 interface
@@ -44,7 +45,8 @@ uses
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Plugin.Editor.LineChanges.Staging,
-  Atlas.Plugin.Files.EncodingDefault;
+  Atlas.Plugin.Files.EncodingDefault,
+  Atlas.Plugin.Files.TextFile;
 
 const
   /// <summary>Ergebnis, wenn der Patch steht (dann entscheidet git), schon alles da ist oder die Kodierung nicht
@@ -99,6 +101,9 @@ var
   mPath: string;
   mStaged, mPatch: TBytes;
   mStaging: IAtlasVcsStaging;
+  mForm: TAtlasVcsStagedForm;
+  mDiff: TAtlasLineDiff;
+  mCodePage: Integer;
 begin
   Result := TAtlasStageOutcome.Failed;
   if not TAtlasVcsDetection.RelativePath(AVcs.WorkingCopy.Root, AFileName, mPath) or
@@ -111,8 +116,18 @@ begin
   try
     if StagedContent(AVcs, AFileName, mStaged) then
     begin
-      Result := cOutcomes[TAtlasHunkStaging.Patch(mPath, mStaged, TAtlasEncodingDefault.CodePageFor(AFileName), ADiff,
-        AChange, mPatch)];
+      mForm := mStaging.StagedForm(AFileName);
+      mCodePage := TAtlasEncodingDefault.CodePageFor(AFileName);
+      if mForm.Utf8 then
+      begin
+        mCodePage := TAtlasTextFile.cUtf8CodePage;
+      end;
+      mDiff := ADiff;
+      if mForm.LineFeeds then
+      begin
+        mDiff.LineBreak := #10;
+      end;
+      Result := cOutcomes[TAtlasHunkStaging.Patch(mPath, mStaged, mCodePage, mDiff, AChange, mPatch)];
       if (mPatch <> nil) and (mStaging.StagePatch(mPatch) = TAtlasVcsOutcome.Ok) then
       begin
         Result := TAtlasStageOutcome.Staged;

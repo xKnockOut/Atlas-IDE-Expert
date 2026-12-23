@@ -11,7 +11,7 @@
 /// Merged gilt nur, wenn der neue Stand im selben Branch den Hauptbranch enthält. Einen Merge, den jemand anders
 /// begonnen hat, rührt Run nicht an.
 /// Startet Prozesse: nur im Hintergrund. Endet die IDE währenddessen, endet auch Git, wie bei Pull und
-/// Branchwechsel; was davon übrig bleibt, zeigt erst git status.
+/// Branchwechsel: Seine Sperre des Index räumt der Anbieter weg, die halb geschriebenen Dateien zeigt erst git status.
 /// </remarks>
 unit Atlas.VersionControl.Repository.Merge;
 
@@ -254,7 +254,9 @@ begin
     // Jemand anders hat inzwischen einen Merge begonnen, Git hat unseren darum abgelehnt.
     Exit(TAtlasVcsMergeOutcome.LocalChanges);
   end;
-  if (mOpen <> '') and not Succeeds(ABranching, TArray<string>.Create('merge', '--abort')) then
+  // Mit dem langen Zeitlimit: merge --abort schreibt so viele Dateien zurück, wie merge geschrieben hat.
+  if (mOpen <> '') and (ABranching.RunStep(TAtlasVcsBranchStep.Make(TArray<string>.Create('merge', '--abort'), False,
+    False, True)) <> TAtlasVcsOutcome.Ok) then
   begin
     Exit(TAtlasVcsMergeOutcome.Unfinished);
   end;

@@ -145,7 +145,9 @@ var
 begin
   mJson := TAtlasBranchSessions.ToJson(SampleSession);
   Assert.IsFalse(TAtlasBranchSessions.Parse('{kaputt', cGroup, 'main', mSession), 'kaputt');
-  Assert.IsFalse(TAtlasBranchSessions.Parse('{"format":99}', cGroup, 'main', mSession), 'Format');
+  Assert.IsTrue(mJson.Contains('"format":1,'));
+  Assert.IsFalse(TAtlasBranchSessions.Parse(mJson.Replace('"format":1,', '"format":99,'), cGroup, 'main', mSession),
+    'Format');
   Assert.IsFalse(TAtlasBranchSessions.Parse(mJson, 'Other.groupproj', 'main', mSession), 'Projektgruppe');
   Assert.IsFalse(TAtlasBranchSessions.Parse(mJson, cGroup, 'feature/x', mSession), 'Branch');
   Assert.AreEqual(0, Integer(Length(mSession.Files)));

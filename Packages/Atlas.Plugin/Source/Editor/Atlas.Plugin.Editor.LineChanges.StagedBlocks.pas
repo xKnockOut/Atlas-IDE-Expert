@@ -88,6 +88,12 @@ type
     Taken: TArray<Boolean>;
     /// <summary>Vergleicht das Repository mit dem Staging-Bereich.</summary>
     procedure Prepare;
+    /// <summary>Berührt AHunk einen Block? AFirst: erster Block, der noch in Frage kommt; steigt mit den
+    /// Unterschieden.</summary>
+    function TouchesBlock(const AHunk: TTextLineHunk; var AFirst: Integer): Boolean;
+    /// <summary>Erster Unterschied, der die Stelle eines Blocks ab der Zeile ALow des Repositorys bestimmt: der letzte,
+    /// der auch verschoben davor bleibt.</summary>
+    function FirstBefore(ALow: Integer): Integer;
     /// <summary>Lässt sich AHunk eine Zeile nach oben schieben, ohne dass sich der Text ändert?</summary>
     function CanRise(AIndex: Integer; const AHunk: TTextLineHunk): Boolean;
     /// <summary>Lässt sich AHunk eine Zeile nach unten schieben, ohne dass sich der Text ändert?</summary>
@@ -240,21 +246,58 @@ end;
 
 { TPlacement }
 
+function TPlacement.TouchesBlock(const AHunk: TTextLineHunk; var AFirst: Integer): Boolean;
+var
+  mBlock, mEnd: Integer;
+begin
+  while (AFirst < Length(Diff.Changes)) and (OldEnd(Diff.Changes, AFirst) < AHunk.OldStart) do
+  begin
+    Inc(AFirst);
+  end;
+  Result := False;
+  mEnd := AHunk.OldStart + AHunk.OldCount;
+  mBlock := AFirst;
+  while not Result and (mBlock < Length(Diff.Changes)) and (Diff.Changes[mBlock].OldLine <= mEnd) do
+  begin
+    Result := Touches(Diff.Changes[mBlock].OldLine, OldEnd(Diff.Changes, mBlock), AHunk.OldStart, mEnd);
+    Inc(mBlock);
+  end;
+end;
+
+function TPlacement.FirstBefore(ALow: Integer): Integer;
+var
+  mHigh, mMiddle: Integer;
+begin
+  // Der erste ab ALow. Weiter als bis zu seinem Nachbarn lässt sich keiner verschieben: Berühren kann den Block
+  // höchstens noch der davor, der übernächste nicht mehr.
+  Result := 0;
+  mHigh := Length(Hunks);
+  while Result < mHigh do
+  begin
+    mMiddle := (Result + mHigh) div 2;
+    if Hunks[mMiddle].OldStart < ALow then
+    begin
+      Result := mMiddle + 1;
+    end
+    else
+    begin
+      mHigh := mMiddle;
+    end;
+  end;
+  Result := Max(0, Result - 2);
+end;
+
 procedure TPlacement.Prepare;
 var
-  mIndex, mBlock: Integer;
+  mIndex, mFirst: Integer;
 begin
   Hunks := TTextDiff.Hunks(Diff.Old, Staged);
   Taken := nil;
   SetLength(Taken, Length(Hunks));
+  mFirst := 0;
   for mIndex := 0 to High(Hunks) do
   begin
-    Taken[mIndex] := False;
-    for mBlock := 0 to High(Diff.Changes) do
-    begin
-      Taken[mIndex] := Taken[mIndex] or Touches(Diff.Changes[mBlock].OldLine, OldEnd(Diff.Changes, mBlock),
-        Hunks[mIndex].OldStart, Hunks[mIndex].OldStart + Hunks[mIndex].OldCount);
-    end;
+    Taken[mIndex] := TouchesBlock(Hunks[mIndex], mFirst);
   end;
 end;
 
@@ -344,7 +387,10 @@ begin
   Result.Start := mLow;
   mStop := mHigh;
   mFound := False;
-  for mIndex := 0 to High(Hunks) do
+  mIndex := FirstBefore(mLow);
+  // Hinter einem Unterschied, der erst nach dem Block endet, reicht keiner mehr an ihn heran.
+  while (mIndex < Length(Hunks)) and
+    ((mIndex = 0) or (Hunks[mIndex - 1].OldStart + Hunks[mIndex - 1].OldCount <= mHigh)) do
   begin
     mHunk := Slid(mIndex, mLow, mHigh);
     mEnd := mHunk.OldStart + mHunk.OldCount;
@@ -364,6 +410,7 @@ begin
       Result.Start := mLow + mHunk.NewStart + mHunk.NewCount - mEnd;
       mStop := Result.Start + mHigh - mLow;
     end;
+    Inc(mIndex);
   end;
   Result.Count := mStop - Result.Start;
   Result.Staged := not Result.Mixed and (Result.Count = AChange.Count) and

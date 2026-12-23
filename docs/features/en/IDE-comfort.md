@@ -481,7 +481,7 @@ What the change marks compare with, the same for Git and SVN:
 - The command *Compare change marks with …* names the current base and asks for another one. It is in the command palette, under *Atlas › Version control* and in the context menu of the editor, there only in files with change marks.
 - The choice applies to the open project group and is kept after a restart (`%LOCALAPPDATA%\Atlas\compare-base.json`). `editor.gitGutter.base` (page *Editor*) applies to all others. Atlas reads the main branch from `vcs.projects` or the `.atlas`.
 - With another base, the window with the old text names it in its title, for example “Version: Branch point from "main"”; *Revert* takes the text from that base. The marks in the overview bar and the minimap follow.
-- With SVN, Atlas looks for the other branch under `branches` next to `trunk`; another place from `vcs.branch.svn.location` does not apply here.
+- With SVN, Atlas looks for the other branch under `branches` next to `trunk`; another place from `vcs.branch.svn.location` does not apply here. If your own branch is in a subfolder (`branches/features/x`), comparing with another branch only works if that branch itself is checked out, not the whole repository.
 - If the base does not exist (branch deleted, no upstream) or the server does not answer, Atlas says so once and compares with the working copy. A file that did not exist in the base is completely green.
 
 #### Old text above the code (#898, `editor.gitInlineDiff`)

@@ -174,13 +174,15 @@ end;
 
 procedure TCoChangeTests.EachTriggeringFileIsReported;
 var
+  mRules: TArray<TCoChangeRule>;
   mMisses: TArray<TCoChangeMiss>;
 begin
-  mMisses := TCoChange.Misses(Numbered([Rule('x.md', ['y.md']), Rule('*.pas', ['CHANGELOG.md'])]),
-    Paths(['a.pas', 'b.pas', 'x.md']));
+  mRules := [Rule('x.md', ['y.md']), Rule('*.pas', ['CHANGELOG.md'])];
+  mRules[1].Index := 4;
+  mMisses := TCoChange.Misses(mRules, Paths(['a.pas', 'b.pas', 'x.md']));
   Assert.AreEqual(3, Integer(Length(mMisses)));
   Assert.AreEqual('x.md', mMisses[0].Path, 'Reihenfolge der Regeln');
-  Assert.AreEqual(1, mMisses[1].RuleIndex);
+  Assert.AreEqual(4, mMisses[1].RuleIndex, 'Platz in atlas.json, nicht unter den gültigen Regeln');
   Assert.AreEqual('a.pas', mMisses[1].Path);
   Assert.AreEqual('b.pas', mMisses[2].Path);
 end;
@@ -207,8 +209,8 @@ var
   mFiles: TArray<TCheckedFile>;
 begin
   mRoot := TPath.Combine(TPath.GetTempPath, 'cochange');
-  mFiles := TCoChange.CheckedFiles(SettingsWith([Rule('README.md', ['README_DE.md']), Rule('*.md', ['docs'])], ''),
-    mRoot, Paths([TPath.Combine(mRoot, 'README.md')]));
+  mFiles := TCoChange.CheckedFiles(SettingsWith(Numbered([Rule('README.md', ['README_DE.md']),
+    Rule('*.md', ['docs'])]), ''), mRoot, Paths([TPath.Combine(mRoot, 'README.md')]));
   Assert.AreEqual(1, Integer(Length(mFiles)), 'eine Datei, zwei Befunde');
   Assert.AreEqual('README.md', mFiles[0].Path);
   Assert.AreEqual(TPath.Combine(mRoot, 'README.md'), mFiles[0].FullPath);

@@ -569,6 +569,9 @@ Atlas.VersionControl.Repository.CommitSplit.Tests
 Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.Tests
 Atlas.VersionControl.Repository.Providers.Git.CommitSplit.Tests
 Atlas.VersionControl.Repository.LineOrigin.Tests
+Atlas.VersionControl.Repository.Providers.Interrupted.Tests
+Atlas.VersionControl.Repository.Providers.RealGit.Tests
+Atlas.VersionControl.Repository.Providers.RealSvn.Tests
 Atlas.VersionControl.Repository.BranchPlan.Tests
 Atlas.VersionControl.Repository.Internals.GitParser.Tests
 Atlas.VersionControl.Repository.Internals.SvnExternals.Tests
@@ -1159,6 +1162,7 @@ Atlas.Common.History.CoChange.Tests
 Atlas.Common.History.Commits.Tests
 Atlas.Common.History.Service.Tests
 Atlas.Common.History.Report.Tests
+Atlas.Common.History.GitRegex.Tests
 Atlas.Common.History.TextSearch.Tests
 Atlas.Common.History.TextScan.Tests
 Atlas.Common.History.TextReport.Tests
@@ -1470,14 +1474,17 @@ Core.GeneratedFiles.Tests
 Core.GeneratedFiles.Regressions.Tests
 Core.BreakingCommit.Search.Tests
 Core.BreakingCommit.Tests
+Core.BreakingCommit.Regressions.Tests
 Core.BreakingCommit.Symbols.Tests
 Core.ProjectBuild.Tests
 Core.ProjectInstallation.Tests
 Core.BreakingChange.Blocks.Tests
 Core.BreakingChange.Reach.Tests
 Core.BreakingChange.Tests
+Core.BreakingChange.Regressions.Tests
 Core.SearchDuration.Tests
 Core.TemporaryWorktree.Tests
+Core.TemporaryWorktree.Regressions.Tests
 Core.BreakingChange.WorkingCopy.Tests
 Core.BreakingChange.Search.Tests
 Core.CommitSplit.Needs.Tests

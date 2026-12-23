@@ -3,9 +3,10 @@
 /// <remarks>
 /// Antwort der Suche im Verlauf (#2289): Markdown mit einer Zeile je Commit (Vorkommen +n / −m, Kennung, Datum,
 /// Autor, erste Zeile der Nachricht), bei der Suche über das ganze Repository darunter die Dateien, dazu „Zuletzt
-/// entfernt“, eine erreichte Grenze mit der Zahl der geprüften Commits und ein flacher Klon; JSON mit denselben
-/// Angaben. Ohne Treffer oder wenn git scheitert ein Hinweis. Die Zeilen sind verkettet statt mit Format gebaut:
-/// Free Pascal verliert in %s-Argumenten Zeichen wie "−" (wie Atlas.Common.History.Report).</remarks>
+/// entfernt“, eine erreichte Grenze mit der Zahl der geprüften Commits, ein flacher Klon und die Grenze der Suche bei
+/// Umlauten; JSON mit denselben Angaben. Ohne Treffer oder wenn git scheitert ein Hinweis mit dem Grund. Die Zeilen
+/// sind verkettet statt mit Format gebaut: Free Pascal verliert in %s-Argumenten Zeichen wie "−" (wie
+/// Atlas.Common.History.Report).</remarks>
 unit Atlas.Common.History.TextReport;
 
 interface
@@ -27,7 +28,8 @@ type
     /// Commit, der den Text entfernte, und Hinweise auf ein vorzeitiges Ende und einen flachen Klon. Ohne Commits ein
     /// Satz mit diesen Hinweisen.</summary>
     class function Markdown(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult): string; static;
-    /// <summary>AFailed: git ist gescheitert (AResult leer). "start" und "checked" setzen die Suche fort.</summary>
+    /// <summary>AFailed: git ist gescheitert (AResult nennt nur den Grund). "start", "checked" und "part" setzen die
+    /// Suche fort.</summary>
     class function Json(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult;
       AFailed: Boolean): string; static;
     /// <summary>Wie Json als Objekt; es gehört dem Aufrufer.</summary>
@@ -37,12 +39,17 @@ type
     class function NoVcs(const AText, AReason: string): string; static;
     /// <summary>"text", "word" oder "regex".</summary>
     class function ModeKey(AMode: TTextHistoryMode): string; static;
+    /// <summary>Hinweis, dass git Umlaute aus AText nur in UTF-8-Units findet; '' bei reinem ASCII.</summary>
+    class function EncodingHint(const AText: string): string; static;
+    /// <summary>Meldung einer gescheiterten Suche mit dem Grund aus AResult.Error.</summary>
+    class function FailureText(const AResult: TTextHistoryResult): string; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Encoding,
   Atlas.Text.Json,
   Atlas.Common.History.TextSearch,
   Atlas.Common.Localization.Texts;
@@ -52,7 +59,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TTextReportText = (Word, Regex, IgnoreCase, FirstParent, InPath, Repository, Commits, OneCommit, Moved, LastRemoved,
-    Limit, TimeLimit, Cancelled, Shallow, NoCommits, Failed, NoVcs);
+    Limit, TimeLimit, Cancelled, Shallow, NoCommits, Failed, NoReason, NoVcs, Uncounted, Partial, Encoding);
 
 {$SCOPEDENUMS OFF}
 
@@ -78,9 +85,13 @@ const
      En: 'Shallow clone: commits before its boundary are missing (git fetch --unshallow fetches them).'),
     (De: 'Kein Commit, in dem sich die Zahl der Vorkommen geändert hat: ';
      En: 'No commit changed the number of occurrences of '),
-    (De: 'Suche im Verlauf gescheitert: git fehlt oder ist gescheitert.';
-     En: 'Search in the history failed: git is missing or failed.'),
-    (De: 'Die Suche im Verlauf braucht ein Git-Repository.'; En: 'The search in the history needs a Git repository.'));
+    (De: 'Suche im Verlauf gescheitert: '; En: 'Search in the history failed: '),
+    (De: 'git fehlt oder ist gescheitert.'; En: 'git is missing or failed.'),
+    (De: 'Die Suche im Verlauf braucht ein Git-Repository.'; En: 'The search in the history needs a Git repository.'),
+    (De: '(nicht alle Vorkommen gezählt)'; En: '(not all occurrences counted)'),
+    (De: '%d von %d Commits geprüft, ältere fehlen.'; En: '%d of %d commits checked, older ones are missing.'),
+    (De: 'Umlaute werden nur in UTF-8-Units gefunden, ANSI-Units fehlen.';
+     En: 'Umlauts are only found in UTF-8 units, ANSI units are missing.'));
 
 function ShortRevision(const ARevision: string): string;
 begin
@@ -167,6 +178,20 @@ begin
   begin
     Result := Result + '  ' + cTexts[TTextReportText.Moved].Text;
   end;
+  if ACommit.Uncounted then
+  begin
+    Result := Result + '  ' + cTexts[TTextReportText.Uncounted].Text;
+  end;
+end;
+
+/// <summary>Pfad von AFile mit seinen Zahlen; ohne gezählte Vorkommen nur der Pfad.</summary>
+function FileText(const AFile: TTextHistoryFile): string;
+begin
+  Result := AFile.Path;
+  if (AFile.Added > 0) or (AFile.Removed > 0) then
+  begin
+    Result := Result + ' ' + CountText(AFile.Added, AFile.Removed);
+  end;
 end;
 
 function FilesLine(const ACommit: TTextHistoryCommit): string;
@@ -177,12 +202,13 @@ begin
   mParts := nil;
   for mFile in ACommit.Files do
   begin
-    mParts := mParts + [mFile.Path + ' ' + CountText(mFile.Added, mFile.Removed)];
+    mParts := mParts + [FileText(mFile)];
   end;
   Result := '    ' + string.Join(', ', mParts);
 end;
 
-/// <summary>Hinweise auf ein vorzeitiges Ende und einen flachen Klon, je mit einer Leerzeile davor.</summary>
+/// <summary>Hinweise auf ein vorzeitiges Ende, einen flachen Klon und die Kodierung, je mit einer Leerzeile davor.
+/// </summary>
 function NotesText(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult): string;
 const
   cBreak = #10#10;
@@ -200,10 +226,17 @@ begin
       Result := cBreak + cTexts[TTextReportText.TimeLimit].Fmt([mSeconds, AResult.Checked, AResult.Total]);
     TTextHistoryStop.Cancelled:
       Result := cBreak + cTexts[TTextReportText.Cancelled].Fmt([mSeconds, AResult.Checked, AResult.Total]);
+    TTextHistoryStop.Failed:
+      Result := cBreak + TTextHistoryReport.FailureText(AResult) + ' ' +
+        cTexts[TTextReportText.Partial].Fmt([AResult.Checked, AResult.Total]);
   end;
   if AResult.Shallow then
   begin
     Result := Result + cBreak + cTexts[TTextReportText.Shallow].Text;
+  end;
+  if TTextHistoryReport.EncodingHint(AQuery.Text) <> '' then
+  begin
+    Result := Result + cBreak + TTextHistoryReport.EncodingHint(AQuery.Text);
   end;
 end;
 
@@ -220,6 +253,30 @@ begin
     TTextHistoryMode.Regex:
       Result := 'regex';
   end;
+end;
+
+class function TTextHistoryReport.EncodingHint(const AText: string): string;
+var
+  mChar: Char;
+begin
+  Result := '';
+  for mChar in AText do
+  begin
+    if Ord(mChar) >= TTextEncodingProbe.cFirstNonAscii then
+    begin
+      Exit(cTexts[TTextReportText.Encoding].Text);
+    end;
+  end;
+end;
+
+class function TTextHistoryReport.FailureText(const AResult: TTextHistoryResult): string;
+begin
+  Result := AResult.Error;
+  if Result = '' then
+  begin
+    Result := cTexts[TTextReportText.NoReason].Text;
+  end;
+  Result := cTexts[TTextReportText.Failed].Text + Result;
 end;
 
 class function TTextHistoryReport.NoVcs(const AText, AReason: string): string;
@@ -277,6 +334,7 @@ begin
   Result.AddPair('added', TJSONNumber.Create(ACommit.Added));
   Result.AddPair('removed', TJSONNumber.Create(ACommit.Removed));
   Result.AddPair('moved', TJSONBool.Create(ACommit.Moved));
+  TJsonBuild.AddFlag(Result, 'uncounted', ACommit.Uncounted);
   mFiles := TJSONArray.Create;
   Result.AddPair('files', mFiles);
   for mFile in ACommit.Files do
@@ -318,9 +376,15 @@ begin
     TJsonBuild.AddText(mRoot, 'start', AResult.Start);
     mRoot.AddPair('checked', TJSONNumber.Create(AResult.Checked));
     mRoot.AddPair('total', TJSONNumber.Create(AResult.Total));
+    TJsonBuild.AddNumber(mRoot, 'part', AResult.PartSize);
     TJsonBuild.AddNumber(mRoot, 'elapsedMs', AResult.ElapsedMs);
     TJsonBuild.AddFlag(mRoot, 'shallow', AResult.Shallow);
     TJsonBuild.AddFlag(mRoot, 'failed', AFailed);
+    if AFailed or (AResult.Stop = TTextHistoryStop.Failed) then
+    begin
+      mRoot.AddPair('error', FailureText(AResult));
+    end;
+    TJsonBuild.AddText(mRoot, 'hint', EncodingHint(AQuery.Text));
     mLast := TTextHistory.LastRemoved(AResult.Commits);
     if mLast >= 0 then
     begin
@@ -352,7 +416,7 @@ begin
   end
   else if mFailed then
   begin
-    Result := cTexts[TTextReportText.Failed].Text;
+    Result := FailureText(mResult);
   end
   else
   begin

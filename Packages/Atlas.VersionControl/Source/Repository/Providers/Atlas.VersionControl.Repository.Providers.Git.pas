@@ -6,12 +6,20 @@
 ///                         nie ein gleichzeitiges git im Terminal oder Client
 ///   -c core.quotepath=off Pfade als UTF-8 statt Oktalfolgen
 ///   -c color.ui=false     keine Farbcodes
+///   -c log.showSignature=false, -c i18n.logOutputEncoding=UTF-8
+///                         log ohne die Zeilen von gpg und Nachrichten als UTF-8, gleich was der Benutzer eingestellt
+///                         hat
+/// Dateiinhalt und alte Nachrichten sind trotzdem nicht immer UTF-8: VcsMixedText.
+/// Unter Windows kann ein Dateiname anders geschrieben sein als im Index (aus der IDE, nach dem Umbenennen): show,
+/// blame und log -L fragen nach einem Fehler einmal mit der Schreibweise des Index (RunGitOnFile).
+/// Endet ein schreibender Befehl am Zeitlimit oder mit der IDE, bliebe .git/index.lock liegen, und jeder weitere
+/// scheiterte: RunGitWrite räumt die eigene Sperre weg, nie eine, die vorher schon da war.
 /// Befehle:
 ///   Head      status --porcelain=v2 --branch -z --untracked-files=no
 ///   Changes   status --porcelain=v2 --branch -z --untracked-files=all
 ///   FileAt    show &lt;Revision&gt;:&lt;Pfad&gt;        (Revision '' = HEAD)
 ///   SubmoduleStatus submodule status --recursive (#1292, ohne Server)
-///   TagsAtHead tag --points-at HEAD --sort=-version:refname (#2642)
+///   TagsAtHead tag --no-column --points-at HEAD --sort=-version:refname (#2642)
 ///   IgnoredPaths ls-files --others --ignored --exclude-standard --directory -z (#2303)
 ///   Blame     blame --porcelain -- &lt;Pfad&gt;
 /// Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762), ohne fetch:
@@ -33,7 +41,9 @@
 ///             Anmeldung, LoginNeeded statt Failed (#1287). Das Zeitlimit setzt
 ///             der Aufrufer.)
 /// Holen (IAtlasVcsUpdate, #764):
-///   Pull      -c credential.interactive=never -c core.askPass= pull --ff-only --no-rebase --quiet
+///   Pull      wie git pull --ff-only, aber in zwei Schritten: fetch --quiet mit dem Zeitlimit des Aufrufers, dann
+///             merge --ff-only --quiet &lt;Commit&gt; ohne Netz mit dem langen. Den Commit nennt .git/FETCH_HEAD.
+///             Mit submodule.recurse danach submodule update --recursive.
 /// Merge-Konflikte (IAtlasVcsConflicts, #1892), ohne Netz:
 ///   MarkResolved   add -- :(literal)&lt;Pfad&gt;
 ///   ConflictMarker ChangeMarker und der Zeitstempel von .git/index (kein Prozess): Dort stehen die Dateien im
@@ -48,7 +58,7 @@
 ///   HookFolders  rev-parse --git-path hooks --git-dir
 /// Issues der Zeilenhistorie (IAtlasVcsLineHistory, #1275), ohne Netz:
 ///   Messages     log --no-walk=unsorted --format=… &lt;Commits&gt; --   (je 100 Commits ein Aufruf)
-///   LineHistory  log --format=… --max-count=N --no-ext-diff -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;
+///   LineHistory  log --format=… --max-count=N --no-color --no-ext-diff -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;
 /// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), ohne Netz: blame nennt schon den Commit im
 /// Branch, einen Merge nur, wenn er die Zeile selbst geändert hat. LineOrigin nennt dazu den Merge, der ihn brachte:
 ///   log --ancestry-path --format=%H %P &lt;Commit&gt;..HEAD --
@@ -59,7 +69,9 @@
 ///                --format=… --name-status -z --no-renames --max-count=N
 ///   AllBranches  for-each-ref --format=… refs/heads refs/remotes
 ///   Distance     rev-list --left-right --count &lt;Basis&gt;...&lt;Branch&gt;
-///   ContentOf    show &lt;Revision&gt;:&lt;Pfad&gt; bzw. show &lt;Revision&gt;^1:&lt;Pfad&gt;
+///   ContentOf    show &lt;Revision&gt;:&lt;Pfad&gt; bzw. show &lt;Revision&gt;^1:&lt;Pfad&gt;; scheitert es,
+///                ls-tree -z --full-tree &lt;Revision&gt; -- &lt;Pfad&gt;: Ein Submodul hat
+///                keinen Inhalt, nur seinen Commit
 ///                (neue Datei davor bzw. gelöschte danach: leer ohne Prozess)
 /// Branch-Übersicht (IAtlasVcsBranchOverview, #2586), ohne Netz: ListBranches = for-each-ref und worktree list,
 /// MeasureBranch = rev-list, dazu merge-tree und rev-parse für gleichwertig enthaltene (Argumente aus
@@ -76,6 +88,7 @@
 ///   RenamedFrom  diff --name-status -z -M --diff-filter=R &lt;alt&gt; [&lt;neu&gt;] --
 /// Staging (IAtlasVcsStaging, #898), ohne Netz:
 ///   StagedContent show :&lt;Pfad&gt;
+///   StagedForm    check-attr -z working-tree-encoding text eol -- &lt;Pfad&gt;, dazu config core.autocrlf
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
 ///   StagingMarker Zeitstempel von .git/index
 ///   StagedStamp   Hash über diff-index --cached --raw -z --no-renames --no-abbrev HEAD --
@@ -115,8 +128,13 @@ type
     /// <summary>Ausgabe von git rev-list --left-right --count mit AArguments; leere Argumente (unsicherer Name)
     /// Failed, ohne Ergebnis -1.</summary>
     function CountDistance(const AArguments: TArray<string>; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    /// <summary>Ist APath in ARevision ein Submodul? AContent nennt dann seinen Commit wie git diff.</summary>
+    function SubmoduleOf(const ARevision, APath: string; out AContent: TBytes): Boolean;
     /// <summary>Ein Merge von ABranch in ABase änderte nichts: gleichwertig enthalten (Squash oder Rebase).</summary>
     function SameTree(const ABase: string; const ABranch: TAtlasVcsBranchStatus): Boolean;
+    /// <summary>Nennt .git/info/attributes einen Merge-Treiber? Dafür hat git keinen Schalter. Nicht lesbar heißt ja.
+    /// </summary>
+    function HasMergeDriver: Boolean;
   public
     /// <summary>Teil des Ganzen AController mit dessen Wurzel ARoot und Befehl ACommand (gehört dem Ganzen).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; ACommand: TAtlasVcsCommand);
@@ -204,6 +222,8 @@ type
     /// <inheritdoc/>
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
+    function StagedForm(const AFileName: string): TAtlasVcsStagedForm;
+    /// <inheritdoc/>
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function StagingMarker: string;
@@ -233,6 +253,7 @@ type
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
   private
     FRoot: string;
+    FRunner: IAtlasVcsRunner;
     FCommand: TAtlasVcsCommand;
     FHistoryPart: TAtlasGitHistoryPart;
     FComparisonPart: TAtlasGitComparisonPart;
@@ -350,6 +371,12 @@ const
   cOriginRefs = 'refs/remotes/origin/';
   /// <summary>Trennt Hash und Ref in der Antwort; in Ref-Namen nicht erlaubt.</summary>
   cRefSeparator = ':';
+  /// <summary>Befehle, die den Index sperren.</summary>
+  cIndexWriters: array[0..4] of string = ('add', 'apply', 'checkout', 'merge', 'stash');
+  /// <summary>So oft und mit dieser Pause versucht DeleteHeldFile die Sperre zu löschen: Der beendete Prozess hält sie
+  /// noch einen Moment offen.</summary>
+  cLockAttempts = 10;
+  cLockPauseMs = 50;
 
 function Stamp(const AFileName: string): string;
 var
@@ -372,6 +399,7 @@ constructor TAtlasGitVersionControl.Create(const ARoot: string; const ARunner: I
 begin
   inherited Create;
   FRoot := VcsNormalizeDir(ARoot);
+  FRunner := ARunner;
   FCommand := TAtlasVcsCommand.Create(ARunner, AExecutable, FRoot, ATimeoutMs);
   FHistoryPart := TAtlasGitHistoryPart.Create(Self, FRoot, FCommand);
   FComparisonPart := TAtlasGitComparisonPart.Create(Self, FRoot, FCommand);
@@ -440,8 +468,88 @@ end;
 /// <summary>git ohne Netz mit den festen Optionen (Kopf der Unit).</summary>
 function RunGit(ACommand: TAtlasVcsCommand; const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
 begin
-  Result := ACommand.Run(['--no-optional-locks', '-c', 'core.quotepath=off', '-c', 'color.ui=false'] + AArguments,
-    AOutput);
+  Result := ACommand.Run(['--no-optional-locks', '-c', 'core.quotepath=off', '-c', 'color.ui=false', '-c',
+    'log.showSignature=false', '-c', 'i18n.logOutputEncoding=UTF-8'] + AArguments, AOutput);
+end;
+
+/// <summary>Löscht AFileName, auch wenn ein gerade beendeter Prozess die Datei noch einen Moment offen hält.</summary>
+procedure DeleteHeldFile(const AFileName: string);
+var
+  mAttempt: Integer;
+begin
+  for mAttempt := 1 to cLockAttempts do
+  begin
+    if not FileExists(AFileName) or System.SysUtils.DeleteFile(AFileName) then
+    begin
+      Exit;
+    end;
+    Sleep(cLockPauseMs);
+  end;
+end;
+
+/// <summary>Ist die Einstellung AName von git eingeschaltet? Nicht gesetzt oder nicht lesbar gilt als aus.</summary>
+function ConfigFlag(ACommand: TAtlasVcsCommand; const AName: string): Boolean;
+var
+  mOutput: TBytes;
+begin
+  Result := (RunGit(ACommand, ['config', '--type=bool', '--get', AName], mOutput) = TAtlasVcsOutcome.Ok) and
+    (Trim(VcsUtf8(mOutput)) = 'true');
+end;
+
+/// <summary>Wie RunGit für einen Befehl, der den Index von ARoot schreibt: Wird er abgebrochen, räumt er seine Sperre
+/// weg. Eine, die es vorher schon gab, bleibt.</summary>
+function RunGitWrite(ACommand: TAtlasVcsCommand; const ARoot: string; const AArguments: TArray<string>;
+  out AOutput: TBytes): TAtlasVcsOutcome;
+var
+  mDir, mLock: string;
+  mForeign: Boolean;
+begin
+  mDir := TAtlasGitVersionControl.GitDir(ARoot);
+  mLock := IncludeTrailingPathDelimiter(mDir) + 'index.lock';
+  mForeign := (mDir = '') or FileExists(mLock);
+  Result := RunGit(ACommand, AArguments, AOutput);
+  if (Result in [TAtlasVcsOutcome.TimedOut, TAtlasVcsOutcome.Cancelled]) and not mForeign then
+  begin
+    DeleteHeldFile(mLock);
+  end;
+end;
+
+/// <summary>Schreibweise von ARelative im Index, wenn genau eine nur in Groß- und Kleinschreibung abweicht; sonst ''.
+/// Auf einem Dateisystem, das beides unterscheidet, sind es zwei Dateien: dort immer ''.</summary>
+function IndexSpelling(ACommand: TAtlasVcsCommand; const ARelative: string): string;
+var
+  mOutput: TBytes;
+  mPaths: TArray<string>;
+begin
+  Result := '';
+  if RunGit(ACommand, ['ls-files', '-z', '--', ':(icase,literal)' + ARelative], mOutput) <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  mPaths := VcsUtf8(mOutput).Split([#0], TStringSplitOptions.ExcludeEmpty);
+  if (Length(mPaths) = 1) and (mPaths[0] <> ARelative) and SameText(mPaths[0], ARelative) and
+    ((PathDelim = '\') or ConfigFlag(ACommand, 'core.ignorecase')) then
+  begin
+    Result := mPaths[0];
+  end;
+end;
+
+/// <summary>git mit AArguments und zuletzt APrefix und dem Pfad ARelative; scheitert es, noch einmal mit der
+/// Schreibweise des Index.</summary>
+function RunGitOnFile(ACommand: TAtlasVcsCommand; const AArguments: TArray<string>; const APrefix, ARelative: string;
+  out AOutput: TBytes): TAtlasVcsOutcome;
+var
+  mStored: string;
+begin
+  Result := RunGit(ACommand, AArguments + TArray<string>.Create(APrefix + ARelative), AOutput);
+  if Result = TAtlasVcsOutcome.Failed then
+  begin
+    mStored := IndexSpelling(ACommand, ARelative);
+    if mStored <> '' then
+    begin
+      Result := RunGit(ACommand, AArguments + TArray<string>.Create(APrefix + mStored), AOutput);
+    end;
+  end;
 end;
 
 function TAtlasGitVersionControl.Git(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
@@ -527,7 +635,7 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := RunGit(ACommand, ['show', ARevision + ':' + mRelative], AContent);
+  Result := RunGitOnFile(ACommand, ['show'], ARevision + ':', mRelative, AContent);
 end;
 
 /// <summary>ARevision ohne Leerraum, leer = HEAD.</summary>
@@ -647,7 +755,7 @@ begin
     Exit;
   end;
   try
-    ACommits := TAtlasGitParser.ParseIncoming(VcsUtf8(mOutput), FRoot);
+    ACommits := TAtlasGitParser.ParseIncoming(VcsMixedText(mOutput), FRoot);
   except
     on EAtlasVcsParse do
     begin
@@ -706,7 +814,7 @@ begin
       Break;
     end;
     try
-      AMessages := AMessages + TAtlasGitParser.ParseMessages(VcsUtf8(mOutput));
+      AMessages := AMessages + TAtlasGitParser.ParseMessages(VcsMixedText(mOutput));
     except
       on EAtlasVcsParse do
       begin
@@ -732,14 +840,16 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Git(['log', '--format=' + TAtlasGitParser.cLineLogFormat, '--max-count=' + IntToStr(Max(1, AMaxRevisions)),
-    '--no-ext-diff', '-L' + IntToStr(AFirstLine) + ',' + IntToStr(ALastLine) + ':' + mRelative], mOutput);
+  // Eine gesetzte color.diff ginge color.ui vor: --no-color.
+  Result := RunGitOnFile(FCommand, ['log', '--format=' + TAtlasGitParser.cLineLogFormat,
+    '--max-count=' + IntToStr(Max(1, AMaxRevisions)), '--no-color', '--no-ext-diff'],
+    '-L' + IntToStr(AFirstLine) + ',' + IntToStr(ALastLine) + ':', mRelative, mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
   try
-    ACommits := TAtlasGitParser.ParseLineLog(VcsUtf8(mOutput));
+    ACommits := TAtlasGitParser.ParseLineLog(VcsMixedText(mOutput));
   except
     on EAtlasVcsParse do
     begin
@@ -760,13 +870,13 @@ begin
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Git(['blame', '--porcelain', '--', mRelative], mOutput);
+  Result := RunGitOnFile(FCommand, ['blame', '--porcelain', '--'], '', mRelative, mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
   try
-    ALines := TAtlasGitParser.ParseBlame(VcsUtf8(mOutput));
+    ALines := TAtlasGitParser.ParseBlame(VcsMixedText(mOutput));
   except
     on EAtlasVcsParse do
     begin
@@ -834,7 +944,7 @@ begin
     Exit;
   end;
   try
-    AStashes := TAtlasGitParser.ParseStashes(VcsUtf8(mOutput));
+    AStashes := TAtlasGitParser.ParseStashes(VcsMixedText(mOutput));
   except
     on EAtlasVcsParse do
     begin
@@ -890,7 +1000,7 @@ begin
     Exit;
   end;
   try
-    ACommits := TAtlasGitParser.ParseLog(VcsUtf8(mOutput));
+    ACommits := TAtlasGitParser.ParseLog(VcsMixedText(mOutput));
   except
     on EAtlasVcsParse do
     begin
@@ -948,12 +1058,64 @@ end;
 
 { IAtlasVcsBranching (#765) }
 
+/// <summary>Der eine Commit, den fetch laut FETCH_HEAD in AGitDir zum Zusammenführen geholt hat; '' ohne (kein
+/// verfolgter Branch) oder bei mehreren.</summary>
+function FetchedCommit(const AGitDir: string): string;
+var
+  mFileName, mLine, mCommit: string;
+begin
+  Result := '';
+  mFileName := IncludeTrailingPathDelimiter(AGitDir) + 'FETCH_HEAD';
+  if (AGitDir = '') or not FileExists(mFileName) then
+  begin
+    Exit;
+  end;
+  // Zeile: Hash, Tab, "not-for-merge" oder leer, Tab, Herkunft.
+  for mLine in VcsMixedText(TFile.ReadAllBytes(mFileName)).Split([#10], TStringSplitOptions.ExcludeEmpty) do
+  begin
+    mCommit := mLine.Split([#9])[0];
+    if mLine.StartsWith(mCommit + #9#9) then
+    begin
+      if (Result <> '') or not IsHash(mCommit) then
+      begin
+        Exit('');
+      end;
+      Result := mCommit;
+    end;
+  end;
+end;
+
 function TAtlasGitVersionControl.Pull: TAtlasVcsOutcome;
 var
+  mCommit: string;
   mOutput: TBytes;
 begin
-  // Nur vorwärts: kein Merge-Commit, kein Rebase; weicht der Branch ab, endet git mit Fehler.
-  Result := RunGitRemote(FCommand, ['pull', '--ff-only', '--no-rebase', '--quiet'], mOutput);
+  // Getrennt statt git pull: Das Zeitlimit für das Netz träfe sonst auch das Auschecken und ließe eine halb
+  // geschriebene Arbeitskopie zurück.
+  Result := RunGitRemote(FCommand, ['fetch', '--quiet'], mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  try
+    mCommit := FetchedCommit(GitDir(FRoot));
+  except
+    on EStreamError do
+      mCommit := '';
+    on EInOutError do
+      mCommit := '';
+  end;
+  if mCommit = '' then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  // Nur vorwärts: kein Merge-Commit; weicht der Branch ab, endet git mit Fehler.
+  Result := RunStep(TAtlasVcsBranchStep.Make(['merge', '--ff-only', '--quiet', mCommit], False, False, True));
+  if (Result = TAtlasVcsOutcome.Ok) and FileExists(IncludeTrailingPathDelimiter(FRoot) + '.gitmodules') and
+    ConfigFlag(FCommand, 'submodule.recurse') then
+  begin
+    Result := RunStep(TAtlasVcsBranchStep.Make(['submodule', 'update', '--recursive'], True, False, True));
+  end;
 end;
 
 function TAtlasGitVersionControl.BranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
@@ -1004,30 +1166,39 @@ end;
 function TAtlasGitVersionControl.RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
+  mCommand: TAtlasVcsCommand;
 begin
   if Length(AStep.Arguments) = 0 then
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  if AStep.Remote then
-  begin
-    Result := RunGitRemote(FCommand, AStep.Arguments, mOutput);
-  end
-  else
-  begin
-    Result := Git(AStep.Arguments, mOutput);
+  // Eigener Befehl: FCommand gehört allen Threads.
+  mCommand := TAtlasVcsCommand.Create(FRunner, FCommand.Executable, FRoot, AStep.TimeoutMs(FCommand.TimeoutMs));
+  try
+    if AStep.Remote then
+    begin
+      Result := RunGitRemote(mCommand, AStep.Arguments, mOutput);
+    end
+    else if IndexStr(AStep.Arguments[0], cIndexWriters) >= 0 then
+    begin
+      Result := RunGitWrite(mCommand, FRoot, AStep.Arguments, mOutput);
+    end
+    else
+    begin
+      Result := RunGit(mCommand, AStep.Arguments, mOutput);
+    end;
+  finally
+    mCommand.Free;
   end;
 end;
 
 function TAtlasGitVersionControl.SwitchBranch(const AName: string): TAtlasVcsOutcome;
-var
-  mOutput: TBytes;
 begin
   if not VcsSafeBranchName(AName) then
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Git(['checkout', '--quiet', AName, '--'], mOutput);
+  Result := RunStep(TAtlasVcsBranchStep.Make(['checkout', '--quiet', AName, '--'], False, False, True));
 end;
 
 function TAtlasGitVersionControl.SwitchBranch(const AName: string;
@@ -1116,7 +1287,7 @@ begin
     Exit;
   end;
   try
-    AEntries := TAtlasGitParser.ParseHistory(VcsUtf8(mOutput), FRoot);
+    AEntries := TAtlasGitParser.ParseHistory(VcsMixedText(mOutput), FRoot);
   except
     on EAtlasVcsParse do
     begin
@@ -1226,7 +1397,38 @@ begin
   // Ein Konflikt und git vor 2.41 enden mit Fehler: Dann gilt der Branch als nicht gemergt.
   Result := (Git(TAtlasVcsBranchCleanup.GitMergeTreeArguments(ABase, ABranch), mMerged) = TAtlasVcsOutcome.Ok) and
     (Git(TAtlasVcsBranchCleanup.GitBaseTreeArguments(ABase), mBase) = TAtlasVcsOutcome.Ok) and
-    TAtlasVcsBranchCleanup.EquivalentTree(VcsUtf8(mMerged), VcsUtf8(mBase));
+    TAtlasVcsBranchCleanup.EquivalentTree(VcsUtf8(mMerged), VcsUtf8(mBase)) and not HasMergeDriver;
+end;
+
+function TAtlasGitHistoryPart.HasMergeDriver: Boolean;
+var
+  mOutput: TBytes;
+  mFileName, mLine: string;
+begin
+  Result := True;
+  if Git(['rev-parse', '--git-path', 'info/attributes'], mOutput) <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  mFileName := VcsAbsolutePath(FRoot, Trim(VcsUtf8(mOutput)));
+  try
+    if FileExists(mFileName) then
+    begin
+      for mLine in VcsMixedText(TFile.ReadAllBytes(mFileName)).Split([#10]) do
+      begin
+        if not mLine.TrimLeft.StartsWith('#') and (Pos('merge', mLine) > 0) then
+        begin
+          Exit;
+        end;
+      end;
+    end;
+    Result := False;
+  except
+    on EStreamError do
+      Result := True;
+    on EInOutError do
+      Result := True;
+  end;
 end;
 
 function TAtlasGitHistoryPart.MeasureBranch(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
@@ -1273,6 +1475,29 @@ begin
   Result := TAtlasVcsOutcome.Ok;
 end;
 
+function TAtlasGitHistoryPart.SubmoduleOf(const ARevision, APath: string; out AContent: TBytes): Boolean;
+const
+  cSubmodule = '160000 commit ';
+  // Wie git diff.
+  cSubproject = 'Subproject commit ';
+var
+  mOutput: TBytes;
+  mText: string;
+begin
+  AContent := nil;
+  Result := Git(['ls-tree', '-z', '--full-tree', ARevision, '--', APath], mOutput) = TAtlasVcsOutcome.Ok;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mText := VcsUtf8(mOutput);
+  Result := mText.StartsWith(cSubmodule);
+  if Result then
+  begin
+    AContent := TEncoding.UTF8.GetBytes(cSubproject + mText.Substring(Length(cSubmodule)).Split([#9])[0]);
+  end;
+end;
+
 function TAtlasGitHistoryPart.ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile;
   ABefore: Boolean; out AContent: TBytes): TAtlasVcsOutcome;
 var
@@ -1295,6 +1520,10 @@ begin
     mRevision := mRevision + '^1';
   end;
   Result := Git(['show', mRevision + ':' + AFile.RepositoryPath], AContent);
+  if (Result = TAtlasVcsOutcome.Failed) and SubmoduleOf(mRevision, AFile.RepositoryPath, AContent) then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
+  end;
 end;
 
 function TAtlasGitHistoryPart.TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
@@ -1302,7 +1531,7 @@ var
   mOutput: TBytes;
 begin
   ATags := nil;
-  Result := Git(['tag', '--points-at', 'HEAD', '--sort=-version:refname'], mOutput);
+  Result := Git(['tag', '--no-column', '--points-at', 'HEAD', '--sort=-version:refname'], mOutput);
   if Result = TAtlasVcsOutcome.Ok then
   begin
     ATags := TAtlasGitParser.ParseLines(VcsUtf8(mOutput));
@@ -1490,6 +1719,65 @@ begin
   Result := ShowFile(FCommand, FRoot, AFileName, '', AContent);
 end;
 
+/// <summary>Wert des Attributs AName aus der Antwort AFields von check-attr -z (je Attribut Pfad, Name, Wert); ''
+/// ohne.</summary>
+function AttributeOf(const AFields: TArray<string>; const AName: string): string;
+const
+  cFieldCount = 3;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to Length(AFields) div cFieldCount - 1 do
+  begin
+    if AFields[mIndex * cFieldCount + 1] = AName then
+    begin
+      Result := AFields[mIndex * cFieldCount + 2];
+    end;
+  end;
+  if Result = 'unspecified' then
+  begin
+    Result := '';
+  end;
+end;
+
+function TAtlasGitComparisonPart.StagedForm(const AFileName: string): TAtlasVcsStagedForm;
+const
+  cEncoding = 'working-tree-encoding';
+  cText = 'text';
+  cEndOfLine = 'eol';
+  cUnset = 'unset';
+var
+  mRelative, mEncoding, mText, mAutoCrLf: string;
+  mOutput: TBytes;
+  mFields: TArray<string>;
+begin
+  Result := Default(TAtlasVcsStagedForm);
+  if not VcsRelativePath(FRoot, AFileName, mRelative) or (RunGit(FCommand,
+    ['check-attr', '-z', cEncoding, cText, cEndOfLine, '--', mRelative], mOutput) <> TAtlasVcsOutcome.Ok) then
+  begin
+    Exit;
+  end;
+  mFields := VcsUtf8(mOutput).Split([#0]);
+  mEncoding := AttributeOf(mFields, cEncoding);
+  Result.Utf8 := (mEncoding <> '') and (mEncoding <> cUnset);
+  mText := AttributeOf(mFields, cText);
+  if mText <> '' then
+  begin
+    Result.LineFeeds := mText <> cUnset;
+  end
+  else if AttributeOf(mFields, cEndOfLine) <> '' then
+  begin
+    // eol allein erklärt die Datei schon zum Text.
+    Result.LineFeeds := True;
+  end
+  else
+  begin
+    Result.LineFeeds := (OneLine(['config', '--get', 'core.autocrlf'], mAutoCrLf) = TAtlasVcsOutcome.Ok) and
+      (SameText(mAutoCrLf, 'true') or SameText(mAutoCrLf, 'input'));
+  end;
+end;
+
 function TAtlasGitComparisonPart.StagingMarker: string;
 var
   mDir: string;
@@ -1542,7 +1830,7 @@ begin
   if VcsRelativePath(FRoot, AFileName, mRelative) then
   begin
     // Ohne (literal) läse Git eckige Klammern als Muster: „A[1].pas“ nähme A1.pas mit auf.
-    Result := RunGit(FCommand, ['add', '--', ':(literal)' + mRelative], mOutput);
+    Result := RunGitWrite(FCommand, FRoot, ['add', '--', ':(literal)' + mRelative], mOutput);
   end;
 end;
 
@@ -1573,7 +1861,7 @@ begin
   try
     TFile.WriteAllBytes(mFileName, APatch);
     try
-      Result := RunGit(FCommand, ['apply', '--cached', '--whitespace=nowarn', mFileName], mOutput);
+      Result := RunGitWrite(FCommand, FRoot, ['apply', '--cached', '--whitespace=nowarn', mFileName], mOutput);
     finally
       TFile.Delete(mFileName);
     end;
@@ -1622,7 +1910,9 @@ var
   mOutput: TBytes;
   mFound: TArray<TAtlasVcsChange>;
   mChanges: TList<TAtlasVcsChange>;
+  mDeleted: TDictionary<string, Integer>;
   mChange: TAtlasVcsChange;
+  mIndex: Integer;
 begin
   AChanges := nil;
   Result := NameStatus(TArray<string>.Create(RevisionOrHead(ARevision)), nil, mFound);
@@ -1635,18 +1925,37 @@ begin
     Exit;
   end;
   mChanges := TList<TAtlasVcsChange>.Create;
+  mDeleted := TDictionary<string, Integer>.Create;
   try
     mChanges.AddRange(mFound);
+    for mIndex := 0 to High(mFound) do
+    begin
+      if mFound[mIndex].Kind = TAtlasVcsChangeKind.Deleted then
+      begin
+        mDeleted.AddOrSetValue(mFound[mIndex].Path, mIndex);
+      end;
+    end;
     mChange := Default(TAtlasVcsChange);
     mChange.Kind := TAtlasVcsChangeKind.Untracked;
     mChange.Unstaged := True;
     for mPath in VcsUtf8(mOutput).Split([#0], TStringSplitOptions.ExcludeEmpty) do
     begin
       mChange.Path := VcsFullPath(FRoot, mPath);
-      mChanges.Add(mChange);
+      if mDeleted.TryGetValue(mChange.Path, mIndex) then
+      begin
+        // Nur aus dem Index entfernt (git rm --cached): Die Datei liegt noch da.
+        mFound[mIndex].Kind := TAtlasVcsChangeKind.Modified;
+        mFound[mIndex].Unstaged := True;
+        mChanges[mIndex] := mFound[mIndex];
+      end
+      else
+      begin
+        mChanges.Add(mChange);
+      end;
     end;
     AChanges := mChanges.ToArray;
   finally
+    mDeleted.Free;
     mChanges.Free;
   end;
 end;

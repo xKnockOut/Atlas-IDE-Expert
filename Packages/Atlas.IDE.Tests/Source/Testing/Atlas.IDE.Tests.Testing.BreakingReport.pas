@@ -120,8 +120,8 @@ begin
   end;
 end;
 
-/// <summary>Aussage zu AResult: Satz des Servers, Abzweig, geänderte Routinen, Eingrenzung und warum
-/// „zurücknehmen“ fehlt.</summary>
+/// <summary>Aussage zu AResult: Satz des Servers, Abzweig, geänderte Routinen oder warum sie fehlen, Eingrenzung und
+/// warum „zurücknehmen“ fehlt.</summary>
 function SummaryOf(const AResult: TAtlasBreakingResult): string;
 begin
   Result := AResult.Message;
@@ -135,9 +135,13 @@ begin
   begin
     AddSentence(Result, TAtlasBreakingStrings.Fmt(TAtlasBreakingTextId.Symbols, [SymbolNames(AResult.Symbols)]));
   end;
+  if AResult.SymbolsError <> '' then
+  begin
+    AddSentence(Result, TAtlasBreakingStrings.Fmt(TAtlasBreakingTextId.SymbolsError, [AResult.SymbolsError]));
+  end;
   if IsNarrowed(AResult) then
   begin
-    AddSentence(Result, TAtlasBreakingStrings.Fmt(TAtlasBreakingTextId.Narrowed, [Integer(Length(AResult.Blocks)),
+    AddSentence(Result, TAtlasBreakingStrings.Fmt(TAtlasBreakingTextId.Narrowed, [AResult.CauseBlocks,
       AResult.Total]));
   end
   else if HasWholeFile(AResult.Blocks) then

@@ -174,8 +174,7 @@ begin
   begin
     if VcsRelativePath(FRoot, mPath, mRelative) then
     begin
-      // Ohne "@" am Ende läse svn "a@2.pas" als Revision 2.pas von a.
-      mTargets := mTargets + [mRelative + '@'];
+      mTargets := mTargets + [VcsSvnTarget(mRelative)];
     end;
   end;
   mFrom := 0;

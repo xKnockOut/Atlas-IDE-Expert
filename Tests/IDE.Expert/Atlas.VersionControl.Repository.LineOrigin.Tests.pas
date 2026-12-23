@@ -342,8 +342,6 @@ begin
 end;
 
 procedure TAtlasVcsLineOriginTests.GitNamesMergeOfBranchCommit;
-const
-  cPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
 var
   mOrigin: TAtlasVcsLineOrigin;
 begin
@@ -351,7 +349,7 @@ begin
     #10 + cHashBranchTip + ' ' + cHashBranch + #10);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
     OriginOf(TAtlasVcsKind.Git).LineOrigin(Under('src/A.pas'), 2, cHashBranch, mOrigin));
-  Assert.AreEqual(cPrefix + 'log --ancestry-path --format=%H %P ' + cHashBranch + '..HEAD --', FRunner.Calls[0]);
+  Assert.AreEqual(cGitPrefix + 'log --ancestry-path --format=%H %P ' + cHashBranch + '..HEAD --', FRunner.Calls[0]);
   Assert.AreEqual(cHashMerge, mOrigin.Merge);
   Assert.AreEqual('', mOrigin.Revision, 'blame nennt den Commit schon');
 end;

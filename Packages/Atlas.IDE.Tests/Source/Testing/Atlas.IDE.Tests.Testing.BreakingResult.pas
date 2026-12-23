@@ -96,8 +96,14 @@ type
     Culprit: TAtlasBreakingCommit;
     /// <summary>Vom Verursacher geänderte Routinen im Aufrufpfad des Tests, ohne Doppelte.</summary>
     Symbols: TArray<string>;
-    /// <summary>Verursachende Blöcke (Änderungssuche); bei vorzeitigem Ende die, auf die sie eingegrenzt ist.</summary>
+    /// <summary>Warum der Server die Routinen nicht ermitteln konnte; sonst ''.</summary>
+    SymbolsError: string;
+    /// <summary>Verursachende Blöcke (Änderungssuche); bei vorzeitigem Ende die, auf die sie eingegrenzt ist. Formulare
+    /// und Projektdateien stehen je geänderter Stelle einmal da.</summary>
     Blocks: TArray<TAtlasBreakingBlock>;
+    /// <summary>Zahl der Blöcke, wie der Server sie in Total zählt; kleiner als die Länge von Blocks, wenn einer
+    /// mehrere Stellen hat.</summary>
+    CauseBlocks: Integer;
     /// <summary>Läufe in ihrer Reihenfolge.</summary>
     Steps: TArray<TAtlasBreakingStep>;
     /// <summary>Dauer der Suche in Sekunden.</summary>
@@ -265,7 +271,10 @@ begin
     AResult.Total := TJsonRead.Int(mRoot, cTotals[AKind]);
     AResult.Culprit := CommitOf(TJsonRead.Obj(mRoot, 'culprit'));
     AResult.Symbols := SymbolsOf(mRoot);
+    AResult.SymbolsError := TJsonRead.Text(mRoot, 'symbolsError');
     AResult.Blocks := BlocksOf(mRoot);
+    // Ohne die Zahl (älterer Server) ist jede Stelle ein Block.
+    AResult.CauseBlocks := TJsonRead.IntOr(mRoot, 'causeBlocks', Length(AResult.Blocks));
     AResult.Steps := StepsOf(mRoot, cSteps[AKind]);
     AResult.Seconds := TJsonRead.Int(mRoot, 'seconds');
   finally

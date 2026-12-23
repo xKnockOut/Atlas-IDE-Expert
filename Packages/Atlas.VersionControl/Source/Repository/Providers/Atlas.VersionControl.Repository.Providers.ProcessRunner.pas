@@ -67,6 +67,10 @@ const
   cMaxErrorBytes = 4096;
   /// <summary>Anfangsgröße eines Puffers für die Ausgabe einer Pipe.</summary>
   cMinBufferBytes = 4096;
+  /// <summary>Größe der Pipes für Ausgabe und Fehler. Ohne Angabe fasst eine Pipe 4 KB: Mehr schreibt der Prozess je
+  /// Takt von cSliceMs nicht, eine Ausgabe von 5 MB dauerte so über zehn Sekunden.</summary>
+  cOutputPipeBytes = 1024 * 1024;
+  cErrorPipeBytes = 64 * 1024;
   /// <summary>So lange darf ein abgebrochener Prozess nach TerminateProcess noch brauchen (ms).</summary>
   cTerminateWaitMs = 1000;
 
@@ -308,7 +312,8 @@ end;
 function TChildProcess.OpenPipes: Boolean;
 begin
   // Nicht vererbbar: Nur die Schreibenden und NUL erbt der Kindprozess, gezielt über TAtlasProcessLauncher.
-  Result := CreatePipe(FOutRead, FOutWrite, nil, 0) and CreatePipe(FErrRead, FErrWrite, nil, 0);
+  Result := CreatePipe(FOutRead, FOutWrite, nil, cOutputPipeBytes) and
+    CreatePipe(FErrRead, FErrWrite, nil, cErrorPipeBytes);
   if Result then
   begin
     FNullInput := CreateFile('NUL', GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, nil, OPEN_EXISTING, 0, 0);
@@ -374,6 +379,10 @@ begin
       Break;
     end;
     Result := Interruption(ARunner, mDeadline);
+    if (Result = TAtlasVcsOutcome.Ok) and (FOutput.Count > TAtlasVcsProcessRunner.cMaxOutputBytes) then
+    begin
+      Result := TAtlasVcsOutcome.Failed;
+    end;
   until Result <> TAtlasVcsOutcome.Ok;
   if Result <> TAtlasVcsOutcome.Ok then
   begin
@@ -398,6 +407,8 @@ begin
     mOutcome := TAtlasVcsOutcome.Failed;
   end;
   Result := TAtlasVcsRunResult.Make(mOutcome, Integer(mExitCode), nil);
+  Result.OutputTooLarge := (mOutcome = TAtlasVcsOutcome.Failed) and
+    (FOutput.Count > TAtlasVcsProcessRunner.cMaxOutputBytes);
   if mOutcome = TAtlasVcsOutcome.Ok then
   begin
     Result.Output := FOutput.Bytes;

@@ -37,6 +37,12 @@ type
     /// <summary>Bei zwei passenden Stellen gewinnt die nächste zur alten Zeile.</summary>
     [Test]
     procedure ReapplyPrefersNearestMatch;
+    /// <summary>Ganze neue Datei beiseitegelegt: Der geleerte Puffer bekommt genau ihren Text zurück.</summary>
+    [Test]
+    procedure ReapplyWholeFileIntoEmptyBuffer;
+    /// <summary>Steht inzwischen anderes in der Datei, ist das ein Konflikt, kein zweiter Text davor.</summary>
+    [Test]
+    procedure ReapplyWholeFileConflictsWithOtherText;
   end;
 
 implementation
@@ -172,6 +178,35 @@ begin
     Ord(TAtlasHunkShelf.Locate(Shelve(['a', 'b', 'c', 'd', 'E', 'f']), ['d', 'e', 'f', 'x', 'x', 'd', 'e', 'f'],
     mLine)));
   Assert.AreEqual(6, mLine);
+end;
+
+// Neue Datei „a“, „b“ als ein Block, ganz beiseitegelegt.
+function ShelvedFile: TAtlasShelvedHunk;
+var
+  mNew: TArray<string>;
+begin
+  mNew := ['a', 'b', ''];
+  Result := TAtlasHunkShelf.Capture(TAtlasLineChanges.Compute(nil, mNew)[0], mNew, 3);
+end;
+
+procedure TAtlasHunkShelfTests.ReapplyWholeFileIntoEmptyBuffer;
+var
+  mEdit: TAtlasLineEdit;
+begin
+  Assert.AreEqual(Ord(TAtlasShelfFit.Exact), Ord(TAtlasHunkShelf.Reapply(ShelvedFile, [''], #10, mEdit)));
+  Assert.AreEqual(0, mEdit.StartLine);
+  Assert.AreEqual(0, mEdit.EndLine);
+  Assert.AreEqual(0, mEdit.EndCharacter);
+  Assert.AreEqual('a'#10'b'#10, mEdit.NewText);
+end;
+
+procedure TAtlasHunkShelfTests.ReapplyWholeFileConflictsWithOtherText;
+var
+  mEdit: TAtlasLineEdit;
+begin
+  Assert.AreEqual(Ord(TAtlasShelfFit.Conflict), Ord(TAtlasHunkShelf.Reapply(ShelvedFile, ['anderes', ''], #10,
+    mEdit)));
+  Assert.AreEqual('', mEdit.NewText);
 end;
 
 end.

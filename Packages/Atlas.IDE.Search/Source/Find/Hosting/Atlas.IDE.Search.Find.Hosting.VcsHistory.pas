@@ -69,8 +69,8 @@ const
   cChangeCommand = 'atlas.server.historyChange';
   /// <summary>Zeitscheibe des Servers; danach kommt sein bisheriges Ergebnis.</summary>
   cSliceMs = 1500;
-  /// <summary>So lange wartet das Plugin auf eine Antwort: Ein Stück der Suche wird immer fertig, auch wenn es länger
-  /// als die Zeitscheibe dauert.</summary>
+  /// <summary>So lange wartet das Plugin auf eine Antwort: Ein begonnenes Stück darf länger als die Zeitscheibe
+  /// dauern, höchstens bis kurz vor dem Zeitlimit des Servers für eine Anfrage (requestTimeoutMs).</summary>
   cTimeoutMs = 60000;
   /// <summary>Danach hält der Lauf an und wartet auf Enter.</summary>
   cLegMs = 60000;
@@ -482,7 +482,14 @@ begin
     TAtlasVcsHistoryStatus.NoVcs:
       TAtlasIdeSearchMessages.AddTitle(FState.Message);
     TAtlasVcsHistoryStatus.Failed:
-      TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryFailed));
+      if FState.Message <> '' then
+      begin
+        TAtlasIdeSearchMessages.AddTitle(FState.Message);
+      end
+      else
+      begin
+        TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryFailed));
+      end;
     TAtlasVcsHistoryStatus.Finished:
       TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryDone, [mCommits,
         FState.Checked]));
@@ -496,6 +503,10 @@ begin
   if FState.Shallow and (FState.Status = TAtlasVcsHistoryStatus.Finished) then
   begin
     TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryShallow));
+  end;
+  if (FState.Hint <> '') and (FState.Status = TAtlasVcsHistoryStatus.Finished) then
+  begin
+    TAtlasIdeSearchMessages.AddTitle(FState.Hint);
   end;
 end;
 

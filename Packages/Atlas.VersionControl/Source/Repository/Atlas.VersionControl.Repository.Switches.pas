@@ -56,7 +56,8 @@ begin
   begin
     Exit(TAtlasVcsSwitch.None);
   end;
-  if (AOld.Branch <> ANew.Branch) or (AOld.Detached <> ANew.Detached) then
+  // Path: Unter SVN heißen branches/features/x und branches/features/y beide "branches/features".
+  if (AOld.Branch <> ANew.Branch) or (AOld.Path <> ANew.Path) or (AOld.Detached <> ANew.Detached) then
   begin
     Result := TAtlasVcsSwitch.Branch;
   end

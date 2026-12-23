@@ -64,6 +64,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   System.JSON,
   Atlas.Text.Json,
   Atlas.IDE.Base.Foundation.AiText,

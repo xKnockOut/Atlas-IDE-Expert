@@ -10,9 +10,10 @@
 /// - Refine zeigt den Text des Commit-Dialogs bzw. den Vorschlag im Dialog „Commit-Nachricht verfeinern“ und ersetzt
 ///   ihn erst nach der Bestätigung. Den Server fragt es auch bei eigenem Text: Er nennt die geänderten Dateien, für
 ///   die assistants.exclude gilt.
-/// Die Open Tools API nennt das Projekt eines Commit-Dialogs nicht; es gilt das aktive. Jeder Auftrag zählt FRun
-/// weiter, Antworten älterer verfallen. Dienste und Umgebung kommen aus der Shell (Install). Nur im Hauptthread;
-/// Protokoll ohne Inhalt.</remarks>
+/// Die Open Tools API nennt das Projekt eines Commit-Dialogs nicht; es gilt das aktive. Jeder Befehl zählt
+/// FCommandRun weiter, jede Füllung durch den Takt FFillRun; Antworten älterer verfallen. So verdrängt der Takt keinen
+/// laufenden Befehl. Suggest füllt denselben Dialog selbst und zählt darum beide weiter. Dienste und Umgebung kommen
+/// aus der Shell (Install). Nur im Hauptthread; Protokoll ohne Inhalt.</remarks>
 unit Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow;
 
 interface
@@ -123,8 +124,10 @@ type
   private
     FServices: TAtlasCommitMessageServices;
     FClosed: Boolean;
-    /// <summary>Zählt jeden Auftrag; Antworten eines älteren verfallen.</summary>
-    FRun: Integer;
+    /// <summary>Zählt jeden Befehl; Antworten eines älteren verfallen.</summary>
+    FCommandRun: Integer;
+    /// <summary>Zählt jede Füllung durch den Takt; Antworten einer älteren verfallen.</summary>
+    FFillRun: Integer;
     FTimer: TTimer;
     FWatch: TAtlasCommitDialogWatch;
     /// <summary>Takt des Zeitgebers, geschützt.</summary>
@@ -133,9 +136,13 @@ type
     procedure Report(AId: TAtlasCommitMessageTextId);
     /// <summary>Projekt des Auftrags; ohne eines wird das gemeldet.</summary>
     function Project: string;
-    /// <summary>Fragt den Server nach dem Vorschlag zu AProject; AUse bekommt ihn, wenn der Auftrag dann noch gilt.
-    /// False ohne Server.</summary>
-    function Ask(const AProject: string; const AUse: TSuggestionUse): Boolean;
+    /// <summary>Fragt den Server nach dem Vorschlag zu AProject; AUse bekommt ihn, wenn AValid dann noch gilt. False
+    /// ohne Server.</summary>
+    function Ask(const AProject: string; const AValid: TFunc<Boolean>; const AUse: TSuggestionUse): Boolean;
+    /// <summary>Beginnt einen Befehl; das Ergebnis sagt, ob er noch der letzte ist.</summary>
+    function NewCommand: TFunc<Boolean>;
+    /// <summary>Beginnt eine Füllung durch den Takt; das Ergebnis sagt, ob sie noch die letzte ist.</summary>
+    function NewFill: TFunc<Boolean>;
     /// <summary>Gibt es etwas zu verwenden? Sonst wird der Grund gemeldet.</summary>
     function Usable(const ASuggestion: TAtlasCommitSuggestion): Boolean;
     /// <summary>Vorschlag in den offenen Commit-Dialog eintragen oder in die Zwischenablage kopieren.</summary>
@@ -190,7 +197,8 @@ end;
 procedure TCommitMessageState.Close;
 begin
   FClosed := True;
-  Inc(FRun);
+  Inc(FCommandRun);
+  Inc(FFillRun);
   FreeAndNil(FTimer);
   FreeAndNil(FWatch);
   FServices := Default(TAtlasCommitMessageServices);
@@ -234,23 +242,49 @@ begin
   end;
 end;
 
-function TCommitMessageState.Ask(const AProject: string; const AUse: TSuggestionUse): Boolean;
+function TCommitMessageState.NewCommand: TFunc<Boolean>;
+var
+  mRun: Integer;
+begin
+  Inc(FCommandRun);
+  mRun := FCommandRun;
+  Result :=
+    function: Boolean
+    begin
+      Result := mRun = FCommandRun;
+    end;
+end;
+
+function TCommitMessageState.NewFill: TFunc<Boolean>;
+var
+  mRun: Integer;
+begin
+  Inc(FFillRun);
+  mRun := FFillRun;
+  Result :=
+    function: Boolean
+    begin
+      Result := mRun = FFillRun;
+    end;
+end;
+
+function TCommitMessageState.Ask(const AProject: string; const AValid: TFunc<Boolean>;
+  const AUse: TSuggestionUse): Boolean;
 var
   mKeep: ICommitMessageState;
   mIssue: TAtlasCommitIssue;
   mUse: TSuggestionUse;
-  mRun: Integer;
+  mValid: TFunc<Boolean>;
 begin
   mKeep := Self;
   mUse := AUse;
+  mValid := AValid;
   mIssue := FServices.Issue(AProject);
-  Inc(FRun);
-  mRun := FRun;
   Result := FServices.Ask(
     FServices.Plan.Arguments(TLspUris.FromPath(AProject), FServices.Plan.FirstLine(mIssue)),
     procedure(AAnswer: string)
     begin
-      if (mKeep <> nil) and not FClosed and (mRun = FRun) then
+      if (mKeep <> nil) and not FClosed and mValid() then
       begin
         mUse(FServices.Plan.Read(AAnswer), mIssue);
       end;
@@ -305,7 +339,13 @@ var
   mProject: string;
 begin
   mProject := Project;
-  if (mProject <> '') and not Ask(mProject, Deliver) then
+  if mProject = '' then
+  begin
+    Exit;
+  end;
+  // Eine Füllung, die noch unterwegs ist, käme sonst zuerst, und der Befehl fände das Feld belegt.
+  Inc(FFillRun);
+  if not Ask(mProject, NewCommand(), Deliver) then
   begin
     Report(TAtlasCommitMessageTextId.NoServer);
   end;
@@ -333,7 +373,7 @@ begin
     Exit;
   end;
   mWindow := mMemo.Handle;
-  if not Ask(mProject,
+  if not Ask(mProject, NewFill(),
     procedure(const ASuggestion: TAtlasCommitSuggestion; const AIssue: TAtlasCommitIssue)
     var
       mOpen: TCustomMemo;
@@ -367,7 +407,7 @@ begin
     Exit;
   end;
   mProject := Project;
-  if (mProject <> '') and not Ask(mProject,
+  if (mProject <> '') and not Ask(mProject, NewCommand(),
     procedure(const ASuggestion: TAtlasCommitSuggestion; const AIssue: TAtlasCommitIssue)
     begin
       RefineSuggestion(ASuggestion, AIssue, mProject);

@@ -36,6 +36,10 @@ type
     procedure ConflictShowsBothSides;
     [Test]
     procedure ConflictStaysInAShortFile;
+    /// <summary>Darüber kamen 50 Zeilen dazu: Der Vergleich zeigt die Stelle, an der die Umgebung jetzt steht, nicht
+    /// die alte Zeilennummer.</summary>
+    [Test]
+    procedure ConflictFollowsTheMovedPlace;
     [Test]
     procedure TextsInBothLanguages;
   end;
@@ -149,6 +153,29 @@ procedure TAtlasShelfViewTests.ConflictStaysInAShortFile;
 begin
   Assert.AreEqual('b|c|d', string.Join('|', TAtlasShelfView.Conflict(Sample('', ''), ['a', 'b', 'c', 'd']).Current));
   Assert.AreEqual('a', string.Join('|', TAtlasShelfView.Conflict(Sample('', ''), ['a']).Current));
+end;
+
+procedure TAtlasShelfViewTests.ConflictFollowsTheMovedPlace;
+const
+  cCount = 100;
+  cMoved = 60;
+var
+  mLines: TArray<string>;
+  mIndex: Integer;
+begin
+  mLines := nil;
+  SetLength(mLines, cCount);
+  for mIndex := 0 to High(mLines) do
+  begin
+    mLines[mIndex] := 'x' + IntToStr(mIndex);
+  end;
+  mLines[cMoved] := 'begin';
+  mLines[cMoved + 1] := '  Anders;';
+  mLines[cMoved + 2] := 'end;';
+  Assert.AreEqual('begin|  Anders;|end;', string.Join('|', TAtlasShelfView.Conflict(Sample('', ''), mLines).Current));
+  // Eine einzelne gleiche Zeile an der alten Stelle zählt weniger als zwei an der neuen.
+  mLines[10] := 'begin';
+  Assert.AreEqual('begin|  Anders;|end;', string.Join('|', TAtlasShelfView.Conflict(Sample('', ''), mLines).Current));
 end;
 
 procedure TAtlasShelfViewTests.TextsInBothLanguages;

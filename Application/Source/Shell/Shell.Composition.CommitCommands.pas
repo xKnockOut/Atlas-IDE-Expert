@@ -65,8 +65,11 @@ begin
   mLogger := ALogger;
   Result :=
     function(const AFileName, ATitle: string; out ASuggestion: TLspCommitSuggestion): Boolean
+    var
+      mRoot: string;
     begin
-      Result := TShellCommitCommands.Suggest(ASettings.SettingsFor(AFileName), AFileName, ATitle, ASuggestion, mLogger);
+      Result := TShellCommitCommands.Suggest(ASettings.ProjectSettingsOf(AFileName, mRoot), AFileName, ATitle,
+        ASuggestion, mLogger);
     end;
 end;
 
@@ -75,8 +78,11 @@ function SplitLoadOf(ASettings: TShellSettings): TCommitSplitLoad;
 begin
   Result :=
     function(const AFileName: string; out AState: TCommitSplitState; out AError: string): Boolean
+    var
+      mRoot: string;
     begin
-      Result := TShellCommitCommands.LoadSplit(ASettings.SettingsFor(AFileName), AFileName, AState, AError);
+      Result := TShellCommitCommands.LoadSplit(ASettings.ProjectSettingsOf(AFileName, mRoot), AFileName, AState,
+        AError);
     end;
 end;
 

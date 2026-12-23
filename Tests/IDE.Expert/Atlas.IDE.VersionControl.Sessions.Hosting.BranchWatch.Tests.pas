@@ -71,6 +71,9 @@ type
     /// <summary>Startet der Hintergrundlauf nicht, fragt der nächste Takt wieder.</summary>
     [Test]
     procedure RefusedRunIsRepeated;
+    /// <summary>SVN: Branches in einem Ordner heißen gekürzt gleich; ihre Sitzungen trennt der ganze Pfad.</summary>
+    [Test]
+    procedure NestedSvnBranchesAreDifferent;
     /// <summary>Nach der Freigabe erreicht die Antwort niemanden.</summary>
     [Test]
     procedure AnswerAfterFreeIsDropped;
@@ -109,6 +112,7 @@ type
     FLocked: Boolean;
     FLockUnknown: Boolean;
     FLockAsked: Integer;
+    FPath: string;
     FMarker: Integer;
     FSilent: Boolean;
   public
@@ -132,6 +136,7 @@ begin
   if not FSilent then
   begin
     AHead.Branch := FBranch;
+    AHead.Path := FPath;
     AHead.Revision := 'c0ffee';
     AHead.Detached := FBranch = '';
     Result := TAtlasVcsOutcome.Ok;
@@ -355,6 +360,20 @@ begin
   FWatch.Tick;
   Answer;
   Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj feature/7;', TakeLog);
+end;
+
+procedure TAtlasBranchSessionWatchTests.NestedSvnBranchesAreDifferent;
+begin
+  TSwitchingVcs(FVcs).FPath := 'Kasse/branches/features/x';
+  CheckOut('branches/features');
+  FWatch.Tick;
+  Answer;
+  TSwitchingVcs(FVcs).FPath := 'Kasse/branches/features/%C3%BC';
+  CheckOut('branches/features');
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj Kasse/branches/features/x;' +
+    'Look Shop.groupproj;Found Shop.groupproj Kasse/branches/features/ü;', TakeLog);
 end;
 
 procedure TAtlasBranchSessionWatchTests.RefusedRunIsRepeated;
