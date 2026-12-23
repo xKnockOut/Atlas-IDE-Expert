@@ -135,8 +135,8 @@ begin
   mReports := TReports.Create;
   mPage := NewPage;
   try
-    Assert.IsTrue(mPage.StartPinned('', mReports.Report), 'ohne --status-port nichts zu tun');
-    Assert.IsFalse(mPage.StartPinned('acht', mReports.Report));
+    Assert.IsTrue(mPage.StartPinned('', mReports.Report()), 'ohne --status-port nichts zu tun');
+    Assert.IsFalse(mPage.StartPinned('acht', mReports.Report()));
     Assert.AreEqual(1, Integer(Length(mReports.Items)));
     Assert.Contains(mReports.Items[0], '"acht"', mReports.Items[0]);
     Assert.AreEqual(0, mPage.Port);
@@ -156,7 +156,7 @@ begin
   mPage := NewPage;
   try
     mPort := FreePort;
-    Assert.IsTrue(mPage.StartPinned(IntToStr(mPort), mReports.Report));
+    Assert.IsTrue(mPage.StartPinned(IntToStr(mPort), mReports.Report()));
     Assert.AreEqual(1, Integer(Length(mReports.Items)));
     Assert.Contains(mReports.Items[0], mPage.Url, mReports.Items[0]);
     mPage.ApplySetting(0, nil);
@@ -214,8 +214,8 @@ begin
   mReports := TReports.Create;
   mPage := NewPage;
   try
-    Assert.IsFalse(mPage.Apply(mBusy.Port, mReports.Report));
-    Assert.IsFalse(mPage.Apply(mBusy.Port, mReports.Report));
+    Assert.IsFalse(mPage.Apply(mBusy.Port, mReports.Report()));
+    Assert.IsFalse(mPage.Apply(mBusy.Port, mReports.Report()));
     Assert.AreEqual(1, Integer(Length(mReports.Items)));
     Assert.Contains(mReports.Items[0], IntToStr(mBusy.Port), mReports.Items[0]);
     Assert.AreEqual(0, mPage.Port);

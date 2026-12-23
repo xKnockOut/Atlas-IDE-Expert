@@ -65,7 +65,11 @@ type
     /// <summary>Adresse der Sprints des Boards ABoardId; '' ohne Server oder gültige Kennung.</summary>
     class function SprintsUrl(const ATarget: TAtlasTrackerTarget; const ABoardId: string): string; static;
     /// <summary>ASprintId '' = "current".</summary>
-    class function SprintUrl(const ATarget: TAtlasTrackerTarget; const ABoardId, ASprintId: string): string; static;
+    class function SprintUrl(const ATarget: TAtlasTrackerTarget; const ABoardId, ASprintId: string): string;
+      overload; static;
+    /// <summary>Wie oben mit den Feldern AFields statt denen des Boards.</summary>
+    class function SprintUrl(const ATarget: TAtlasTrackerTarget; const ABoardId, ASprintId,
+      AFields: string): string; overload; static;
     /// <summary>Antwort von /api/agiles: Boards zur Auswahl und das gewählte mit Spalten und Feld in ASnapshot;
     /// ACurrentSprint = ID des aktuellen Sprints. False bei ungültigem JSON oder ohne Board.</summary>
     class function ParseAgiles(const AJson, ABoardId, AProject: string; var ASnapshot: TAtlasBoardSnapshot;
@@ -135,6 +139,12 @@ end;
 
 class function TAtlasYouTrackBoards.SprintUrl(const ATarget: TAtlasTrackerTarget;
   const ABoardId, ASprintId: string): string;
+begin
+  Result := SprintUrl(ATarget, ABoardId, ASprintId, cSprintFields + ',issues(' + cCardFields + ')');
+end;
+
+class function TAtlasYouTrackBoards.SprintUrl(const ATarget: TAtlasTrackerTarget; const ABoardId, ASprintId,
+  AFields: string): string;
 var
   mSprint: string;
 begin
@@ -147,7 +157,7 @@ begin
   if (ATarget.Server <> '') and TAtlasYouTrackJson.ValidId(ABoardId) and TAtlasYouTrackJson.ValidId(mSprint) then
   begin
     Result := ATarget.Url + '/api/agiles/' + ABoardId + '/sprints/' + mSprint + '?fields=' +
-      TTextUris.PercentEncode(cSprintFields + ',issues(' + cCardFields + ')');
+      TTextUris.PercentEncode(AFields);
   end;
 end;
 

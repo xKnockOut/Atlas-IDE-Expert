@@ -16,12 +16,16 @@
 ///   Morgan, not X wird X, True ↔ False, in und is werden not (…). Die
 ///   Reihenfolge der Operanden bleibt, damit die Kurzschlussauswertung gleich
 ///   bleibt. Ohne Typprüfung: and/or gelten nur dort als boolesch, wo der
-///   Aufrufer einen booleschen Ausdruck übergibt (Bedingung von if/while).</remarks>
+///   Aufrufer einen booleschen Ausdruck übergibt (Bedingung von if/while).
+///   OneLine schreibt einen Ausdruck in eine Zeile, etwa für den Auswerter des
+///   Debuggers (#3927): ohne Kommentare und Direktiven, die Schreibweise bleibt.
+///   </remarks>
 unit Atlas.Common.Pascal.ExpressionText;
 
 interface
 
 uses
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
 const
@@ -67,6 +71,12 @@ type
     class function Same(ATree: TSyntaxTree; A, B: TSyntaxNode): Boolean; static;
     /// <summary>Token von ANode ohne Kommentare, Namen in Kleinbuchstaben, durch Leerzeichen getrennt.</summary>
     class function Normalized(ATree: TSyntaxTree; ANode: TSyntaxNode): string; static;
+    /// <summary>Quelltext von ANode in einer Zeile, ohne Kommentare und Direktiven. Schreibweise und Klammern
+    /// bleiben; Leerraum zwischen zwei Token (auch Umbruch, Kommentar) wird ein Leerzeichen. Mehrzeilige Strings
+    /// werden zum einzeiligen Literal ('a'#13#10'b'). Token in den Bereichen AInactive (inaktive Zweige; der Baum
+    /// kennt nur die aktiven, führt aber alle Token) fallen weg; nil = keine.</summary>
+    class function OneLine(ATree: TSyntaxTree; ANode: TSyntaxNode; const AInactive: TArray<TTextRange>): string;
+      static;
     /// <summary>Ohne Seiteneffekte: Namen, Literale, Mitglieder, Indizes, Operatoren und Aufrufe von
     /// Standardroutinen ohne Seiteneffekte (Pascal.PureRoutines). Ein Name kann eine parameterlose Funktion
     /// sein; das prüft der Aufrufer bei Bedarf über die Namensauflösung.</summary>
@@ -88,6 +98,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.PureRoutines,
   Atlas.Common.Pascal.RoutineBody,
+  Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Pascal.SyntaxNodes;
 
 { TExpressionPart }
@@ -336,6 +347,47 @@ begin
         Result := Result + ' ';
       end;
       Result := Result + mWord;
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Text eines Tokens für eine Zeile: mehrzeiliger String als einzeiliges Literal, sonst
+/// unverändert.</summary>
+function OneLineToken(const AToken: TPascalToken): string;
+var
+  mPlain: string;
+begin
+  Result := AToken.Text;
+  if (AToken.Kind = TPascalTokenKind.StringLiteral) and TStringLiterals.IsMultilineToken(Result) and
+    TStringLiterals.PlainText(Result, mPlain) then
+  begin
+    Result := TStringLiterals.Quote(mPlain);
+  end;
+end;
+
+class function TExpressionText.OneLine(ATree: TSyntaxTree; ANode: TSyntaxNode;
+  const AInactive: TArray<TTextRange>): string;
+var
+  mTokens: TArray<TPascalToken>;
+  mIndex, mEnd: Integer;
+begin
+  mTokens := ATree.Tokens;
+  Result := '';
+  mEnd := ANode.StartOffset;
+  mIndex := TRoutineBody.TokenAt(mTokens, ANode.StartOffset);
+  while (mIndex <= High(mTokens)) and (mTokens[mIndex].Offset < ANode.EndOffset) do
+  begin
+    if not (mTokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) and
+      not TTextRange.AnyContains(AInactive, mTokens[mIndex].StartPos) then
+    begin
+      // Lücke im Quelltext: Leerraum, Kommentar oder Direktive.
+      if (Result <> '') and (mTokens[mIndex].Offset > mEnd) then
+      begin
+        Result := Result + ' ';
+      end;
+      Result := Result + OneLineToken(mTokens[mIndex]);
+      mEnd := mTokens[mIndex].Offset + Length(mTokens[mIndex].Text);
     end;
     Inc(mIndex);
   end;

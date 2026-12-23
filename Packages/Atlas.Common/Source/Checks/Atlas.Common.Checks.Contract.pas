@@ -184,6 +184,9 @@ type
     ProjectMainSource: string;
     /// <summary>Index und weitere Dienste des Projekts (#1112); Default = ohne Index.</summary>
     Services: TCheckServices;
+    /// <summary>Liest die Formulardatei neben der geprüften Datei, etwa aus dem Editor (#2585); nil = von der
+    /// Platte.</summary>
+    ReadForm: TProjectReadText;
   end;
 
   /// <summary>Projekt und Dienste (Index, #1112) je Datei, etwa aus den Arbeitsbereichen des MCP-Servers.</summary>

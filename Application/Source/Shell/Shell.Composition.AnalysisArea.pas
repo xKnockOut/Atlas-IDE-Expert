@@ -22,6 +22,7 @@ uses
   Shell.Composition.Overviews,
   Shell.Composition.SearchCommands,
   Shell.Composition.Baselines,
+  Shell.Composition.ChangesCheck,
   Shell.Composition.AffectedTests,
   Shell.Composition.DocBrowser;
 
@@ -57,6 +58,8 @@ type
     /// <summary>Befehle der Atlas-Suche im Plugin (Werte #2607, Bedeutung #2294).</summary>
     FSearch: TShellSearchCommands;
     FBaselines: TShellBaselines;
+    /// <summary>Prüfung der Änderungen vor dem Commit (#2585).</summary>
+    FChangesCheck: TShellChangesCheck;
     FDocServer: TShellDocServer;
     FDocTree: TShellDocTree;
     /// <summary>Liest den Text von AFileName wie der Kern (offener Puffer oder Datei).</summary>
@@ -83,6 +86,8 @@ type
       Boolean;
     /// <summary>Dienste für die Baselines.</summary>
     function BaselineServices: TShellBaselineServices;
+    /// <summary>Dienste für die Prüfung der Änderungen.</summary>
+    function ChangesCheckServices: TShellChangesCheckServices;
     /// <summary>Dienste für die betroffenen Tests.</summary>
     function AffectedTestsServices: TShellAffectedTestsServices;
   public
@@ -102,6 +107,8 @@ type
     property Search: TShellSearchCommands read FSearch;
     /// <summary>Baselines, Sammelkorrektur und Probeläufe der Regeln.</summary>
     property Baselines: TShellBaselines read FBaselines;
+    /// <summary>Prüfung der Änderungen vor dem Commit.</summary>
+    property ChangesCheck: TShellChangesCheck read FChangesCheck;
   end;
 
 implementation
@@ -140,6 +147,7 @@ begin
   FOverviews.Attach(FServices.Dispatcher);
   FSearch := TShellSearchCommands.Create(SearchServices);
   FBaselines := TShellBaselines.Create(BaselineServices);
+  FChangesCheck := TShellChangesCheck.Create(ChangesCheckServices);
 end;
 
 destructor TShellAnalysisArea.Destroy;
@@ -148,6 +156,7 @@ begin
   FreeAndNil(FOverviews);
   FreeAndNil(FSearch);
   FreeAndNil(FBaselines);
+  FreeAndNil(FChangesCheck);
   FreeAndNil(FDocServer);
   FreeAndNil(FDocTree);
   inherited;
@@ -292,6 +301,26 @@ begin
     end;
   Result.RefreshLater := FServices.RefreshLater;
   Result.Logger := FServices.Logger;
+end;
+
+function TShellAnalysisArea.ChangesCheckServices: TShellChangesCheckServices;
+var
+  mCore: TShellCore;
+begin
+  mCore := FCore;
+  Result := Default(TShellChangesCheckServices);
+  Result.Logger := FServices.Logger;
+  Result.Documents := FServices.Documents;
+  Result.RuleContextFor :=
+    function(const AUri: string; out AContext: TRuleCheckContext): Boolean
+    begin
+      Result := mCore.RuleContext.RuleContextFor(AUri, AContext);
+    end;
+  Result.IndexPending :=
+    function: Boolean
+    begin
+      Result := mCore.Workspaces.IndexPending;
+    end;
 end;
 
 function TShellAnalysisArea.AffectedTestsServices: TShellAffectedTestsServices;

@@ -35,6 +35,11 @@ type
     [Test]
     procedure UpcomingConditionsLookAhead;
     [Test]
+    procedure ConditionBreakdownNamesPartsAndReasons;
+    /// <summary>{$B+} gilt ab seiner Stelle, auch ohne Projekt.</summary>
+    [Test]
+    procedure ConditionBreakdownReadsLocalSwitch;
+    [Test]
     procedure DebugVariablesNameLocalsAndClass;
     [Test]
     procedure RoutineParametersHaveTypes;
@@ -51,6 +56,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
   Lsp.BreakpointCheck,
+  Lsp.ConditionBreakdown,
   Lsp.DebugVariables,
   Lsp.EnclosingConditions,
   Lsp.RoutineParameters,
@@ -64,6 +70,8 @@ const
   cLagerFile = 'C:\P\Lager.pas';
   cLibraryFile = 'C:\Lib\Fremd.pas';
   cMissingFile = 'C:\P\Fehlt.pas';
+  cGetterFile = 'C:\P\Getter.pas';
+  cSchalterFile = 'C:\P\Schalter.pas';
   cGetterLine = 15;
   cConditionLine = 23;
   cCallLine = 25;
@@ -167,6 +175,30 @@ begin
   Assert.Contains(AtLine(TLspUpcomingConditions.cCommand, cCallLine + 2, ',5'), '"blocks":[]');
 end;
 
+procedure TShellSteppingTests.ConditionBreakdownNamesPartsAndReasons;
+const
+  cPart = '{"kind":"%s","operator":"%s","text":"%s","parent":%d,"line":23,"character":%d,"expression":"%2:s",' +
+    '"safe":%5:s,"reason":"%6:s","constant":%7:s}';
+begin
+  Assert.AreEqual('{"format":1,"condition":{"kind":"if","line":23,"endLine":23,"character":5,"fullEval":false,' +
+    '"parts":[' + Format(cPart, ['compare', '>', 'AWert > 0', -1, 5, 'true', '', 'false']) + ',' +
+    Format(cPart, ['value', '', 'AWert', 0, 5, 'true', '', 'false']) + ',' +
+    Format(cPart, ['value', '', '0', 0, 13, 'true', '', 'true']) + ']}}',
+    AtLine(TLspConditionBreakdown.cCommand, cConditionLine, ''));
+  Assert.AreEqual('{"format":1}', AtLine(TLspConditionBreakdown.cCommand, cCallLine, ''));
+  // Der Getter GetSumme liefe beim Auswerten.
+  FBench.OpenUnit(cGetterFile, Format(cText, ['Getter']).Replace('if AWert > 0 then', 'if Summe > 0 then'));
+  Assert.Contains(FBench.Answer(TLspConditionBreakdown.cCommand, Format('%s,%d', [TShellPartBench.Uri(cGetterFile),
+    cConditionLine])), '"expression":"Summe","safe":false,"reason":"getter"');
+end;
+
+procedure TShellSteppingTests.ConditionBreakdownReadsLocalSwitch;
+begin
+  FBench.OpenUnit(cSchalterFile, Format(cText, ['Schalter']).Replace('mNeu := 0;', '{$B+}'));
+  Assert.Contains(FBench.Answer(TLspConditionBreakdown.cCommand, Format('%s,%d', [TShellPartBench.Uri(cSchalterFile),
+    cConditionLine])), '"fullEval":true');
+end;
+
 procedure TShellSteppingTests.DebugVariablesNameLocalsAndClass;
 var
   mAnswer: string;
@@ -206,6 +238,10 @@ begin
     FBench.Answer(TLspStepTargets.cCommand, TShellPartBench.Uri(cKasseFile) + ',"25"'), 'Zeile als Text');
   Assert.AreEqual(TShellPartBench.ErrorText(TJsonRpcErrorCode.cRequestFailed),
     FBench.Answer(TLspStepTargets.cCommand, TShellPartBench.Uri(cLagerFile) + ',25'), 'nicht geöffnet');
+  Assert.AreEqual(TShellPartBench.ErrorText(TJsonRpcErrorCode.cInvalidParams),
+    FBench.Answer(TLspConditionBreakdown.cCommand, TShellPartBench.Uri(cKasseFile)), 'Bedingung zerlegen ohne Zeile');
+  Assert.AreEqual(TShellPartBench.ErrorText(TJsonRpcErrorCode.cRequestFailed),
+    FBench.Answer(TLspConditionBreakdown.cCommand, TShellPartBench.Uri(cLagerFile) + ',23'), 'nicht geöffnet');
 end;
 
 initialization

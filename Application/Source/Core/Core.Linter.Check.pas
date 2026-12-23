@@ -29,9 +29,6 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Projects.PackageReader,
-  Atlas.Common.Projects.Facts,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Output,
@@ -51,6 +48,7 @@ uses
   Core.Linter.Baseline,
   Core.Linter.Patterns,
   Core.Linter.BaselineRun,
+  Core.Linter.FileCheck,
   Core.Linter.FindingsCache,
   Core.Linter.Host;
 
@@ -78,18 +76,13 @@ type
     FOptions: TCommandLineOptions;
     FHost: TCoreLinterHost;
     FConfigRoot: string;
-    /// <summary>Ordner der geltenden atlas.json; Regeln bekommen Pfade relativ dazu.</summary>
-    FRulesRoot: string;
-    FSettings: TServerSettings;
+    /// <summary>Einstellungen, Pfade, Packages, Programme und Baseline des Laufs; gemeinsam mit der Prüfung der
+    /// Änderungen (#2585).</summary>
+    FCheck: TLinterFileCheck;
     FFilter: TFindingFilter;
     FRules: TCoreLinterCheckText;
     FRuleInfos: TArray<TFindingRuleInfo>;
     FBaselinePath: string;
-    FBaseline: IRuleBaseline;
-    FRoot: string;
-    FPackages: TArray<TPackageSource>;
-    /// <summary>Programme des Ziels, einmal je Lauf gelesen (ProjectOf je Unit, #3957).</summary>
-    FPrograms: TArray<TProgramFacts>;
     FGit: TVcsChanges;
     FGroup: TCoreWorkspaceGroup;
     FTimings: TCheckTimings;
@@ -107,9 +100,6 @@ type
     FBaselineSources: TArray<TBaselineSource>;
     FMetrics: TArray<TFileMetrics>;
     FTodos: TArray<TFileTodos>;
-    /// <summary>Gedächtnis der Regeln für diesen Lauf (#3957): Was mehrere Dateien brauchen, etwa die Namen aller
-    /// Formulare für unused-public-member, entsteht einmal.</summary>
-    FRuleMemory: ICheckMemory;
     /// <summary>Befund-Cache des Laufs (#3957); nil, wenn aus.</summary>
     FFindingsCache: TLinterFindingsCache;
     /// <summary>Abweichungen der Stichprobe von --verify-findings-cache.</summary>
@@ -127,10 +117,10 @@ type
     procedure TakeFile(AIndex, ATotal: Integer);
     /// <summary>Treffer der Regeln ARules in einer Datei, mit den Gültigkeitsbereichen der Unterdrückungen in
     /// AScopes.</summary>
-    function RunRules(const ARules: TCoreLinterCheckText; const AFileName, ARelativePath, AText: string;
+    function RunRules(const ARules: TCoreLinterCheckText; const AFileName, AText: string;
       const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>;
     /// <summary>Lauf nur der Regeln, die ein Treffer im Befund-Cache offen lässt, über die Datei AFileName.</summary>
-    function PartRun(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource): TFindingsRun;
+    function PartRun(const AFileName, AText: string; const ASource: TPascalSource): TFindingsRun;
     /// <summary>Wie RunRules, aber mit dem Befund-Cache: Treffer ohne Prüfung bzw. nur mit den betroffenen Regeln
     /// (PartRun), sonst prüfen und aufnehmen; die Stichprobe von --verify-findings-cache prüft trotz Treffer und
     /// vergleicht. AIndex: Nummer der Datei.</summary>
@@ -221,7 +211,7 @@ begin
   FTimings := Default(TCheckTimings);
   FTimings.IndexMs := -1;
   FTimings.ClearHeap;
-  FRuleMemory := TCheckRunMemory.Create;
+  FCheck.Memory := TCheckRunMemory.Create;
   FStats := TSuppressionStats.Create;
   FCheckedPaths := TList<string>.Create;
 end;
@@ -243,34 +233,34 @@ end;
 
 function TLinterCheck.Prepare: Boolean;
 begin
-  FSettings := TLinterSettings.Load(FConfigRoot);
-  FRulesRoot := TLinterSettings.ConfigFolderOf(FConfigRoot);
-  TFileEncodingDefaults.SetFolder(FConfigRoot, FSettings.DefaultEncoding);
+  FCheck.Settings := TLinterSettings.Load(FConfigRoot);
+  FCheck.RulesRoot := TLinterSettings.ConfigFolderOf(FConfigRoot);
+  TFileEncodingDefaults.SetFolder(FConfigRoot, FCheck.Settings.DefaultEncoding);
   // Regelprofil der Kommandozeile (#146), z. B. "strict" im CI.
-  TLinterSettings.ApplyProfile(FOptions, FSettings);
+  TLinterSettings.ApplyProfile(FOptions, FCheck.Settings);
   FFilter := TLinterSettings.FilterOf(FOptions);
   FRules := FHost.Rules.CheckAll;
-  FRuleInfos := FHost.Rules.Infos(FSettings, not FOptions.NoIndex);
+  FRuleInfos := FHost.Rules.Infos(FCheck.Settings, not FOptions.NoIndex);
   if FOptions.SuppressionPatterns then
   begin
     FreeAndNil(FPatterns);
     FPatterns := TLinterPatterns.Create(FOptions, FRuleInfos);
   end;
   FBaselinePath := TLinterBaseline.PathOf(FOptions, FConfigRoot);
-  Result := TLinterBaseline.Load(FOptions, FBaselinePath, FBaseline);
+  Result := TLinterBaseline.Load(FOptions, FBaselinePath, FCheck.Baseline);
   if Result and (FOptions.BaselineReport or FOptions.PruneBaseline) then
   begin
-    Result := TLinterBaselineRun.Start(FOptions, FBaseline, FBaselinePath, FFilter,
-      TBulkFixOptions.Create([TBulkFixOptions.cAll], FSettings.FixMinConfidence, FHost.Rules.SafeFixRules()),
+    Result := TLinterBaselineRun.Start(FOptions, FCheck.Baseline, FBaselinePath, FFilter,
+      TBulkFixOptions.Create([TBulkFixOptions.cAll], FCheck.Settings.FixMinConfidence, FHost.Rules.SafeFixRules()),
       FBaselineRun);
   end;
 end;
 
 function TLinterCheck.Candidates(out ASources: TPascalSourceFunc): TArray<string>;
 begin
-  Result := TLinterFiles.Collect(FOptions.CheckTarget, FSettings, FHost.InstalledVersions, FRoot, ASources);
-  FPackages := TLinterFiles.Packages(Result);
-  FPrograms := TProjectFacts.ProgramsOf(TLinterFiles.Programs(Result));
+  Result := TLinterFiles.Collect(FOptions.CheckTarget, FCheck.Settings, FHost.InstalledVersions, FCheck.Root, ASources);
+  FCheck.TakeFiles(Result);
+  FCheck.Projects := TLinterIndex.ProjectsOf(FGroup);
   // Kennzahlen, TODOs und Muster gelten nur für Quelltexte, Befunde auch für Formulare mit Konfliktmarken (#1892).
   if not (FOptions.Metrics or FOptions.Todos or FOptions.SuppressionPatterns) then
   begin
@@ -279,7 +269,7 @@ begin
   // Die Baseline gilt immer für alle Dateien; den Hinweis dazu gibt TLinterSettings.Validate.
   if (FOptions.ChangedRef <> '') and not FOptions.UpdateBaseline and (FBaselineRun = nil) then
   begin
-    FGit := TLinterChanges.Detect(FConfigRoot, FSettings, FHost);
+    FGit := TLinterChanges.Detect(FConfigRoot, FCheck.Settings, FHost);
     Result := TLinterChanges.Select(FOptions, Result, FGit);
   end;
 end;
@@ -288,7 +278,7 @@ function TLinterCheck.MarkFilter(AGit: TVcsChanges; AChangedLines: Boolean): TLi
 begin
   Result := Default(TLinterMarkFilter);
   Result.Filter := FFilter;
-  Result.Settings := FSettings;
+  Result.Settings := FCheck.Settings;
   Result.Rules := FRuleInfos;
   Result.Git := AGit;
   Result.ChangedLines := AChangedLines;
@@ -303,7 +293,7 @@ begin
   SetLength(FSlots, mTotal);
   // Fortschritt für die Statusdatei (#1901); TakeFile zählt nach jeder übernommenen Datei weiter.
   TServerActivity.Shared.SetProgress(0, mTotal);
-  TOrderedRun.Execute(mTotal, TLinterSettings.ThreadsFor(FOptions, FSettings, mTotal),
+  TOrderedRun.Execute(mTotal, TLinterSettings.ThreadsFor(FOptions, FCheck.Settings, mTotal),
     procedure(AIndex: Integer)
     begin
       CheckFile(AIndex, AFiles[AIndex], ASources);
@@ -324,7 +314,7 @@ var
 begin
   mSlot := Default(TCheckSlot);
   mSlot.FileName := AFileName;
-  mSlot.RelativePath := ExtractRelativePath(IncludeTrailingPathDelimiter(FRoot), AFileName);
+  mSlot.RelativePath := FCheck.PathOf(AFileName);
   // Der Baseline-Lauf braucht nur Dateien mit Einträgen.
   if FFilter.AcceptsFile(mSlot.RelativePath) and ((FBaselineRun = nil) or FBaselineRun.Wants(mSlot.RelativePath)) then
   begin
@@ -346,21 +336,20 @@ begin
     end
     else if FOptions.Todos then
     begin
-      mSlot.Todos := TLinterReports.TodosOf(mSlot.RelativePath, mSlot.Text, FSettings);
+      mSlot.Todos := TLinterReports.TodosOf(mSlot.RelativePath, mSlot.Text, FCheck.Settings);
     end
     else if FOptions.SuppressionPatterns then
     begin
       // Die Treffer hinter der Baseline kennt nur ein Lauf der Regeln, und nur Dateien mit Einträgen brauchen ihn.
-      mSlot.RanRules := PatternsNeedRules and (FBaseline.CountOf(mSlot.RelativePath) > 0);
+      mSlot.RanRules := PatternsNeedRules and (FCheck.Baseline.CountOf(mSlot.RelativePath) > 0);
       if mSlot.RanRules then
       begin
-        mSlot.Findings := RunRules(FRules, AFileName, TLinterFiles.RulePathOf(FRulesRoot, AFileName,
-          mSlot.RelativePath), mSlot.Text, ASources(AFileName), mSlot.Scopes);
+        mSlot.Findings := RunRules(FRules, AFileName, mSlot.Text, ASources(AFileName), mSlot.Scopes);
       end;
     end
     else
     begin
-      mSlot.Findings := CachedRules(AIndex, AFileName, TLinterFiles.RulePathOf(FRulesRoot, AFileName,
+      mSlot.Findings := CachedRules(AIndex, AFileName, TLinterFiles.RulePathOf(FCheck.RulesRoot, AFileName,
         mSlot.RelativePath), mSlot.Text, ASources(AFileName), mSlot.Scopes);
     end;
   end;
@@ -404,20 +393,17 @@ begin
   TServerActivity.Shared.SetProgress(AIndex + 1, ATotal);
 end;
 
-function TLinterCheck.RunRules(const ARules: TCoreLinterCheckText; const AFileName, ARelativePath, AText: string;
+function TLinterCheck.RunRules(const ARules: TCoreLinterCheckText; const AFileName, AText: string;
   const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>;
 var
-  mProject: TCheckProject;
   mPrevious: TCheckProfiler;
   mWatch: TStopwatch;
 begin
-  mProject := TLinterIndex.ProjectOf(AFileName, FPackages, FPrograms, FGroup);
-  mProject.Services.Memory := FRuleMemory;
   // Zeitprofil (#1356): Die Engine meldet ihre Regelzeiten an den angehängten Profiler.
   mPrevious := TCheckProfiler.Attach(FProfiler);
   mWatch := TStopwatch.StartNew;
   try
-    Result := ARules(FSettings, ARelativePath, AText, mProject, ASource, AScopes);
+    Result := FCheck.Findings(ARules, AFileName, AText, ASource, AScopes);
   finally
     TCheckProfiler.Attach(mPrevious);
     if FProfiler <> nil then
@@ -427,8 +413,7 @@ begin
   end;
 end;
 
-function TLinterCheck.PartRun(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource):
-  TFindingsRun;
+function TLinterCheck.PartRun(const AFileName, AText: string; const ASource: TPascalSource): TFindingsRun;
 begin
   Result :=
     function(AHit: TFindingsCacheHit): TArray<TRuleFinding>
@@ -441,7 +426,7 @@ begin
       begin
         mRules := FHost.Rules.CheckBodies;
       end;
-      Result := RunRules(mRules, AFileName, ARelativePath, AText, ASource, mScopes);
+      Result := RunRules(mRules, AFileName, AText, ASource, mScopes);
     end;
 end;
 
@@ -454,7 +439,7 @@ var
 begin
   if (FFindingsCache = nil) or not FFindingsCache.Covers(AFileName, AText) then
   begin
-    Exit(RunRules(FRules, AFileName, ARelativePath, AText, ASource, AScopes));
+    Exit(RunRules(FRules, AFileName, AText, ASource, AScopes));
   end;
   mLookup := FFindingsCache.Lookup(ARelativePath, AFileName, AText);
   mReused := False;
@@ -464,8 +449,7 @@ begin
   end
   else
   begin
-    mReused := FFindingsCache.Reuses(ARelativePath, AText, mLookup, PartRun(AFileName, ARelativePath, AText, ASource),
-      mResult);
+    mReused := FFindingsCache.Reuses(ARelativePath, AText, mLookup, PartRun(AFileName, AText, ASource), mResult);
   end;
   if FProfiler <> nil then
   begin
@@ -476,7 +460,7 @@ begin
     AScopes := mLookup.Scopes;
     Exit(mLookup.Findings);
   end;
-  Result := RunRules(FRules, AFileName, ARelativePath, AText, ASource, AScopes);
+  Result := RunRules(FRules, AFileName, AText, ASource, AScopes);
   if mResult = TCheckCacheResult.Sample then
   begin
     FFindingsCache.Compare(ARelativePath, mLookup, Result, AScopes);
@@ -499,8 +483,8 @@ begin
   end;
   mRun := Default(TLinterFindingsCacheRun);
   mRun.ConfigRoot := FConfigRoot;
-  mRun.Root := FRoot;
-  mRun.Settings := FSettings;
+  mRun.Root := FCheck.Root;
+  mRun.Settings := FCheck.Settings;
   mRun.InstalledVersions := FHost.InstalledVersions();
   mRun.FileCount := Length(AFiles);
   mRun.ReachOf := FHost.Rules.ReachOf;
@@ -539,15 +523,9 @@ begin
   end;
   FCheckedPaths.Add(LowerCase(TRuleBaseline.NormalizePath(ARelativePath)));
   // Zustand je Treffer (#97): mit Baseline neu oder unverändert, für SARIF mit Fingerabdrücken.
-  mMarks := nil;
   mChecked := Default(TCheckedFile);
-  mChecked.Findings := AFindings;
-  if FBaseline <> nil then
-  begin
-    mMarks := FBaseline.Classify(ARelativePath, AText, AScopes, AFindings);
-    mChecked.Findings := TLinterBaseline.NewFindings(mMarks);
-  end
-  else if TFindingsOutput.NeedsMarks(FOptions.CheckFormat) then
+  mChecked.Findings := FCheck.NewFindings(ARelativePath, AText, AScopes, AFindings, mMarks);
+  if (FCheck.Baseline = nil) and TFindingsOutput.NeedsMarks(FOptions.CheckFormat) then
   begin
     mMarks := TRuleBaseline.Mark(AText, AScopes, AFindings);
   end;
@@ -572,14 +550,14 @@ begin
   mMarks := nil;
   if ASlot.RanRules then
   begin
-    mMarks := FBaseline.Classify(ASlot.RelativePath, ASlot.Text, ASlot.Scopes, ASlot.Findings);
+    mMarks := FCheck.Baseline.Classify(ASlot.RelativePath, ASlot.Text, ASlot.Scopes, ASlot.Findings);
   end;
   FPatterns.Add(ASlot.RelativePath, ASlot.Text, mMarks);
 end;
 
 function TLinterCheck.PatternsNeedRules: Boolean;
 begin
-  Result := FOptions.SuppressionPatterns and (FBaseline <> nil) and (FBaseline.Count > 0);
+  Result := FOptions.SuppressionPatterns and (FCheck.Baseline <> nil) and (FCheck.Baseline.Count > 0);
 end;
 
 function TLinterCheck.NeedsIndex: Boolean;
@@ -598,20 +576,20 @@ var
   mOrphan: TCheckedFile;
 begin
   // SARIF: Einträge von Dateien, die es nicht mehr gibt, als "absent" (nur bei vollem Lauf).
-  if (FBaseline = nil) or (FOptions.CheckFormat <> TFindingsFormat.Sarif) or (FOptions.ChangedRef <> '') or
+  if (FCheck.Baseline = nil) or (FOptions.CheckFormat <> TFindingsFormat.Sarif) or (FOptions.ChangedRef <> '') or
     FOptions.SuppressionStats or FOptions.SuppressionPatterns then
   begin
     Exit;
   end;
-  for mPath in FBaseline.Paths do
+  for mPath in FCheck.Baseline.Paths do
   begin
     if not FCheckedPaths.Contains(LowerCase(mPath)) and FFilter.AcceptsFile(mPath) and
-      not TFile.Exists(TLinterBaseline.EntryFile(FRoot, mPath)) then
+      not TFile.Exists(TLinterBaseline.EntryFile(FCheck.Root, mPath)) then
     begin
       mOrphan := Default(TCheckedFile);
       mOrphan.Path := mPath;
-      mOrphan.FullPath := TLinterBaseline.EntryFile(FRoot, mPath);
-      mOrphan.Marks := TLinterBaseline.KeptMarks(FBaseline.AbsentOf(mPath), MarkFilter(nil, False),
+      mOrphan.FullPath := TLinterBaseline.EntryFile(FCheck.Root, mPath);
+      mOrphan.Marks := TLinterBaseline.KeptMarks(FCheck.Baseline.AbsentOf(mPath), MarkFilter(nil, False),
         mOrphan.FullPath);
       if Length(mOrphan.Marks) > 0 then
       begin
@@ -625,7 +603,7 @@ procedure TLinterCheck.AddCoChange;
 var
   mFile, mKept: TCheckedFile;
 begin
-  if (Length(FSettings.CoChange) = 0) or FOptions.SuppressionStats or FOptions.SuppressionPatterns or
+  if (Length(FCheck.Settings.CoChange) = 0) or FOptions.SuppressionStats or FOptions.SuppressionPatterns or
     FOptions.Metrics or FOptions.Todos then
   begin
     Exit;
@@ -635,7 +613,7 @@ begin
     TLinterOutput.Error(TCoChange.NoBaseNotice);
     Exit;
   end;
-  for mFile in TCoChange.CheckedFiles(FSettings, FRulesRoot, FGit.Files) do
+  for mFile in TCoChange.CheckedFiles(FCheck.Settings, FCheck.RulesRoot, FGit.Files) do
   begin
     mKept := mFile;
     mKept.Findings := FFilter.Apply(mFile.Findings);
@@ -651,8 +629,8 @@ var
   mUpdate: TBaselineUpdate;
   mRoot: string;
 begin
-  mRoot := FRoot;
-  mUpdate := TRuleBaseline.Update(FBaseline, FBaselineSources,
+  mRoot := FCheck.Root;
+  mUpdate := TRuleBaseline.Update(FCheck.Baseline, FBaselineSources,
     function(const APath: string): Boolean
     begin
       Result := TFile.Exists(TLinterBaseline.EntryFile(mRoot, APath));
@@ -672,7 +650,7 @@ begin
   mJson := FOptions.CheckFormat = TFindingsFormat.Json;
   if FOptions.Metrics then
   begin
-    Result := TLinterReports.MetricsText(FMetrics, FSettings, mJson, mTitle);
+    Result := TLinterReports.MetricsText(FMetrics, FCheck.Settings, mJson, mTitle);
   end
   else if FOptions.Todos then
   begin
@@ -737,10 +715,10 @@ begin
   end;
   if FGroup = nil then
   begin
-    TLinterIndexCoverage.Write(FOptions, nil, nil, FSettings, FHost);
+    TLinterIndexCoverage.Write(FOptions, nil, nil, FCheck.Settings, FHost);
     Exit;
   end;
-  TLinterIndexCoverage.Write(FOptions, FGroup.Index, FGroup.Main.State.Namespaces, FSettings, FHost);
+  TLinterIndexCoverage.Write(FOptions, FGroup.Index, FGroup.Main.State.Namespaces, FCheck.Settings, FHost);
 end;
 
 function TLinterCheck.ApplyIndexVerify(AResult: Integer): Integer;
@@ -830,7 +808,7 @@ begin
   TServerActivity.Shared.SetProgress(Length(mFiles), Length(mFiles));
   if FBaselineRun <> nil then
   begin
-    Exit(FBaselineRun.Finish(FRoot));
+    Exit(FBaselineRun.Finish(FCheck.Root));
   end;
   if FOptions.UpdateBaseline then
   begin

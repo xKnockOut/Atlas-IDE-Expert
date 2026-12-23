@@ -74,6 +74,12 @@ begin
     begin
       Result := TAtlasWhyHereFlow.Click(ACallCount, AForecastText);
     end;
+  Result.WhyHereForecastText :=
+    function(const AText: string; const ACovered: TAtlasWhyHereCovered; const AFileName: string;
+      ALine: Integer): string
+    begin
+      Result := TAtlasWhyHereFlow.ForecastText(AText, ACovered, AFileName, ALine);
+    end;
 end;
 
 procedure UseWhyHereLogic;

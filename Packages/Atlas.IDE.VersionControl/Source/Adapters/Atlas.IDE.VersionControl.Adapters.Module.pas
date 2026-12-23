@@ -1,12 +1,13 @@
-﻿/// <summary>Modulklasse der Versionsverwaltung: IAtlasModule, übernommene Einstellungen, Ansicht des Editors und Thema
-/// der IDE.</summary>
+﻿/// <summary>Modulklasse der Versionsverwaltung: IAtlasModule, übernommene Einstellungen, Ansicht des Editors, Thema der
+/// IDE und gespeicherte Dateien.</summary>
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
 /// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855), die Fenster
 /// „Atlas-Branches“ (#2586) und „Atlas-Commits aufteilen“ (#2589) und die Merge-Konflikte (#1892) nachziehen, solange
 /// der Teil „Vcs“ der Feature-Tabelle läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken (#3637)
-/// nach einem anderen Reiter bedienbar und erscheint in neuen Editorfenstern. Ob der Teil läuft und was dabei
+/// nach einem anderen Reiter bedienbar und erscheint in neuen Editorfenstern. Nach dem Speichern einer Datei
+/// (IAtlasFollowsSaves) gilt das Ergebnis von „Änderungen prüfen“ (#2585) nicht mehr. Ob der Teil läuft und was dabei
 /// geschieht, reicht ihr die Composition
 /// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
@@ -30,10 +31,12 @@ type
     FeaturesThemeChanged: TProc;
     /// <summary>Features im Editor nach einem anderen Reiter neu einordnen (nur bei laufendem Teil).</summary>
     FeaturesViewChanged: TProc;
+    /// <summary>Datei gespeichert (nur bei laufendem Teil).</summary>
+    FileSaved: TProc<string>;
   end;
 
   TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme,
-    IAtlasFollowsEditorView)
+    IAtlasFollowsEditorView, IAtlasFollowsSaves)
   public const
     cModuleId = 'atlas.vcs';
     cSwitch = 'vcs';
@@ -59,6 +62,8 @@ type
     procedure ThemeChanged;
     /// <inheritdoc/>
     procedure EditorViewActivated;
+    /// <inheritdoc/>
+    procedure FileSaved(const AFileName: string);
   end;
 
 implementation
@@ -102,7 +107,7 @@ procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
   // Änderungsmarken (#507), Leiste über erzeugten Dateien (#3855), Branch-Übersicht (#2586), Commit-Dialog (#2587) und
-  // „Commits aufteilen“ (#2589), Merge-Konflikte (#1892): nur, solange der Teil läuft.
+  // „Commits aufteilen“ (#2589), „Änderungen prüfen“ (#2585), Merge-Konflikte (#1892): nur, solange der Teil läuft.
   if FHooks.Started() then
   begin
     FHooks.ApplyFeatures();
@@ -122,6 +127,14 @@ begin
   if FHooks.Started() then
   begin
     FHooks.FeaturesViewChanged();
+  end;
+end;
+
+procedure TAtlasVcsModule.FileSaved(const AFileName: string);
+begin
+  if FHooks.Started() then
+  begin
+    FHooks.FileSaved(AFileName);
   end;
 end;
 

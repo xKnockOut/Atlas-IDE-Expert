@@ -1276,6 +1276,20 @@ Einstellungen: `debug.inlineValues`, `debug.inlineValuesPerLine`
 
 Einstellungen: `debug.whyHere`, `debug.whyHere.depth`
 
+#### Bedingung beim Halt zerlegen
+
+Welcher Teil der Bedingung ist falsch?
+
+- Hält das Programm auf `if`, `while`, `until`, `case` oder `Assert`, steht unter der Bedingung ein kleines Fenster mit dem Ergebnis und einer Zeile je Teil: der Teil, sein Ergebnis und bei Vergleichen die Werte der Seiten (`mItem.Count > 0`, `False`, `mItem.Count = 0`). Bei `case` und bei einem einzelnen Vergleich genügt die Kopfzeile, bei einem einfachen Wert (`if mDone then`) erscheint kein Fenster.
+- Teile, die das Programm durch den Kurzschluss überspringt, sind grau und heißen „nicht nötig“; mit `{$B+}` läuft jeder Teil.
+- Von selbst wertet Atlas nur aus, was sicher keine Nebenwirkung hat. Aufrufe und Getter stehen als „Aufruf, nicht ausgewertet“ da; ein Klick auf „auswerten“ führt genau diesen Teil aus, ohne Rückfrage. Auf einen Aufruf, der länger als 2 Sekunden läuft, wartet Atlas nicht: Das Fenster verschwindet, und das Ende des Aufrufs zählt als neuer Halt. Auch wenn der Aufruf selbst anhält (Exception, Haltepunkt darin), ist das ein neuer Halt.
+- Ein Klick auf den Text einer Zeile öffnet den Ausdruck in „Atlas: Auswerten“, wenn das Fenster an ist. Ab 13 Zeilen zeigt „… weitere Teile zeigen“ den Rest.
+- Die Kopfzeile klappt den Baum ein und aus (bleibt bis zum Ende der IDE so), ✕ schließt ihn bis zum nächsten Halt. Das Fenster nimmt nie den Fokus, rollt mit dem Quelltext und verschwindet beim nächsten Schritt.
+- Solange der Baum da ist, zeigt „Bedingungen vorausschauen“ an dieser Zeile keinen Hinweis.
+- Kein Fenster gibt es ohne Quelltext und in Dateien, die seit dem Start des Programms geändert wurden.
+
+Einstellung: `debug.conditionBreakdown`
+
 #### Laufzeit zwischen Haltepunkten
 
 - Beim Halt steht am Ende der Zeile des Ausführungspunkts gedimmt, wie lange das Programm seit dem letzten Halt lief: `+124 ms`, ab 10 s `+12 s`.

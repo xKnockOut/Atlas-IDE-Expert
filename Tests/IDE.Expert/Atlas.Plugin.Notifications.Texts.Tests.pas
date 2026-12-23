@@ -122,6 +122,8 @@ begin
     TAtlasNotificationTexts.SourceCaption('ruleChecks'), 'Modulschalter (#1454)');
   Assert.AreEqual(TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsSourceBranchSession),
     TAtlasNotificationTexts.SourceCaption('branchSession'), 'Sitzung je Branch (#513)');
+  Assert.AreEqual(TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsSourceChangesCheck),
+    TAtlasNotificationTexts.SourceCaption('changesCheck'), 'Änderungen vor dem Commit (#2585)');
   Assert.AreEqual('tracker', TAtlasNotificationTexts.SourceCaption('tracker'), 'unbekannt: Kennung');
 end;
 
