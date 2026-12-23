@@ -34,6 +34,8 @@ type
     FReviewRights: TAtlasTrackerWriteRights;
     /// <summary>Zeiterfassung und Zustand im Statusfeld mit den Haken AHooks anlegen.</summary>
     procedure CreateTime(const AHooks: TAtlasIdeIssueStateHooks);
+    /// <summary>Tracker des Projekts AProject; leer ohne Projekt.</summary>
+    function TargetOf(const AProject: string): TAtlasTrackerTarget;
   public
     /// <summary>Über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext);
@@ -54,7 +56,8 @@ type
     /// <summary>Uhr der Zeiterfassung und Statusfeld auf das aktuelle Issue AIssue von AProject stellen
     /// (TAtlasTrackerIssue.Empty = keins); Zustand und Melder aus „Meine Issues“ ('' unbekannt).</summary>
     procedure SyncTime(const AProject: string; const AIssue: TAtlasTrackerIssue);
-    /// <summary>Befehl Atlas.IssueTimeOpen (#1267): offene Zeitbuchungen zeigen.</summary>
+    /// <summary>Befehl Atlas.IssueTimeOpen (#1267): offene Zeitbuchungen zeigen; „Diese Woche“ kommt vom Tracker des
+    /// aktuellen Projekts.</summary>
     procedure ShowTimeOpen;
     /// <summary>Tracker nachführen (#1266; nil vor Start bzw. nach Release).</summary>
     property Sync: TAtlasIdeTrackerSync read FSync;
@@ -206,16 +209,18 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesTracking.TimeIssueOf(const AProject, AKey: string): TAtlasTimeIssue;
-var
-  mTarget: TAtlasTrackerTarget;
+function TAtlasIdeIssuesTracking.TargetOf(const AProject: string): TAtlasTrackerTarget;
 begin
-  mTarget := Default(TAtlasTrackerTarget);
+  Result := Default(TAtlasTrackerTarget);
   if AProject <> '' then
   begin
-    mTarget := FContext.TargetOf(AProject);
+    Result := FContext.TargetOf(AProject);
   end;
-  Result := TAtlasTimePlan.IssueOf(AProject <> '', mTarget, AKey);
+end;
+
+function TAtlasIdeIssuesTracking.TimeIssueOf(const AProject, AKey: string): TAtlasTimeIssue;
+begin
+  Result := TAtlasTimePlan.IssueOf(AProject <> '', TargetOf(AProject), AKey);
 end;
 
 procedure TAtlasIdeIssuesTracking.SyncTime(const AProject: string; const AIssue: TAtlasTrackerIssue);
@@ -238,7 +243,7 @@ begin
     begin
       if FContext.Started and (FTime <> nil) and TAtlasIdeTrackerTime.Active then
       begin
-        FTime.ShowOpen;
+        FTime.ShowOpen(TargetOf(FContext.Selection.CurrentProject));
       end;
     end);
 end;

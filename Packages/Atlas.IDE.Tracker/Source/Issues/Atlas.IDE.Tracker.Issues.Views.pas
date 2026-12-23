@@ -121,7 +121,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
 
 type
   /// <summary>Ohne IDE: keine Einblendung, nicht minimiert.</summary>
@@ -160,7 +161,8 @@ type
   public
     function Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
       const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
-    function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+    function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; const AWeek: TAtlasTimeWeekOpen;
+      out AIndex: Integer): TAtlasTimeListAction;
   end;
 
   /// <summary>Ohne Fenster: Beenden und Zustand abgebrochen.</summary>
@@ -428,7 +430,8 @@ begin
   Result := TAtlasTimeDecision.Later;
 end;
 
-function TSilentTime.ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+function TSilentTime.ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; const AWeek: TAtlasTimeWeekOpen;
+  out AIndex: Integer): TAtlasTimeListAction;
 begin
   AIndex := -1;
   Result := TAtlasTimeListAction.Close;

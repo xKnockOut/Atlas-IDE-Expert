@@ -32,6 +32,9 @@ type
   public
     /// <summary>Einstellungen für ARoot wie im Server; Fehler in atlas.json mit Stelle auf stderr.</summary>
     class function Load(const ARoot: string): TServerSettings; static;
+    /// <summary>Wie Load ohne Meldungen und ohne die Statusdatei umzuschalten, für Läufe im laufenden Server (#2585).
+    /// </summary>
+    class function Read(const ARoot: string): TServerSettings; static;
     /// <summary>atlas.json für ARoot: nach oben bis zum Stamm des Repositorys (.git/.svn) bzw. des Laufwerks.
     /// </summary>
     class function ConfigFileOf(const ARoot: string): string; static;
@@ -209,17 +212,32 @@ begin
   end;
 end;
 
-class function TLinterSettings.Load(const ARoot: string): TServerSettings;
+/// <summary>Einstellungen für ARoot aus der globalen Datei und der atlas.json AFileName mit dem Text AText.</summary>
+function SettingsOf(const ARoot: string; out AFileName, AText: string): TServerSettings;
 var
-  mFileName, mText, mGlobalText: string;
+  mGlobalText: string;
   mMisplaced: TArray<TConfigurationIssue>;
 begin
   // Die Meldungen des wirksamen Texts zählen nicht; ReportIssues meldet die aus atlas.json.
   // Ohne Logger: Eine nicht lesbare globale Datei bricht den Lauf ab (Exit-Code 3) wie bisher.
   mGlobalText := TCoreBootstrap.LoadGlobalSettings(nil);
-  mFileName := ConfigFileOf(ARoot);
-  TCoreBootstrap.ReadSourceText(mFileName, mText);
-  Result := TConfigurationScopes.Settings(mGlobalText, '', mText, mMisplaced);
+  AFileName := TLinterSettings.ConfigFileOf(ARoot);
+  TCoreBootstrap.ReadSourceText(AFileName, AText);
+  Result := TConfigurationScopes.Settings(mGlobalText, '', AText, mMisplaced);
+end;
+
+class function TLinterSettings.Read(const ARoot: string): TServerSettings;
+var
+  mFileName, mText: string;
+begin
+  Result := SettingsOf(ARoot, mFileName, mText);
+end;
+
+class function TLinterSettings.Load(const ARoot: string): TServerSettings;
+var
+  mFileName, mText: string;
+begin
+  Result := SettingsOf(ARoot, mFileName, mText);
   // server.statusFile (#1901) gilt für jeden Lauf ohne Editor; alle Befehle laden ihre Einstellungen hier.
   TServerActivity.Shared.Enabled := Result.ServerStatusFile;
   if mText <> '' then

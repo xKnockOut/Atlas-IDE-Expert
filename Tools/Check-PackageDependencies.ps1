@@ -1552,8 +1552,11 @@ foreach ($folder in @('Packages', 'Application', 'Tests')) {
         $ownUnit = [IO.Path]::GetFileNameWithoutExtension($file.Name)
         $appDataScanned[$ownUnit] = $true
         if ($ownUnit -eq $AppDataHome) { continue }
+        # Nur wenige Dateien nennen die Variable; das Ausblenden der Kommentare per Skriptblock ist in allen teuer.
+        $source = [IO.File]::ReadAllText($file.FullName)
+        if ($source.IndexOf('APPDATA', [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
         # Nur Kommentare und Direktiven ausblenden: der Name der Variablen steht in einem String.
-        $text = [regex]::Replace([IO.File]::ReadAllText($file.FullName),
+        $text = [regex]::Replace($source,
             '(?s)\{.*?\}|\(\*.*?\*\)|//[^\r\n]*|''(?:[^'']|'''')*''', {
                 param($m)
                 if ($m.Value.StartsWith("'")) { return $m.Value }

@@ -94,6 +94,7 @@
         <DCCReference Include="Source\BuildEvents\Atlas.Text.BuildEvents.pas"/>
         <DCCReference Include="Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="Source\Diff\Atlas.Text.Diff.pas"/>
+        <DCCReference Include="Source\Diff\Atlas.Text.Diff.Linear.pas"/>
         <DCCReference Include="Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
         <DCCReference Include="Source\Glob\Atlas.Text.Glob.pas"/>
         <DCCReference Include="Source\DocFolders\Atlas.Text.DocFolders.pas"/>

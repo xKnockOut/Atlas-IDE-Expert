@@ -90,6 +90,9 @@ begin
   TAtlasStrings.Language := TAtlasLanguage.German;
   FKind := TAtlasVcsKind.Git;
   FServer := True;
+  // DUnitX legt die Testklasse nur einmal an: Zähler je Test auf null.
+  FRequests := 0;
+  FAge := 0;
   FSource := TAtlasNewCodeSource.Create(Environment);
 end;
 

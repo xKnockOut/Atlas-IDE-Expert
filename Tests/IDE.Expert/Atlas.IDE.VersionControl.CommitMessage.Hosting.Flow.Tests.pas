@@ -117,6 +117,7 @@ type
     function ProviderName: string;
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
     procedure Cancel(ATicket: Integer);
+    function Shareable(const AFileName: string): Boolean;
   end;
 
 { TReadyAiText }
@@ -139,6 +140,11 @@ end;
 procedure TReadyAiText.Cancel(ATicket: Integer);
 begin
   // Es läuft nie eine Anfrage.
+end;
+
+function TReadyAiText.Shareable(const AFileName: string): Boolean;
+begin
+  Result := True;
 end;
 
 { TAtlasIdeCommitMessageTests }

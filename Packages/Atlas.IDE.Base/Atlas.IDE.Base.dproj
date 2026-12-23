@@ -115,6 +115,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.Linear.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Glob\Atlas.Text.Glob.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\DocFolders\Atlas.Text.DocFolders.pas"/>
@@ -1151,6 +1152,7 @@
         <DCCReference Include="Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Window.pas"/>
         <DCCReference Include="Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.ReadFilter.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Waiting.pas"/>
         <DCCReference Include="Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Service.pas"/>
         <DCCReference Include="Source\Platform\Notifications\Atlas.IDE.Base.Platform.Notifications.Alert.pas"/>
         <DCCReference Include="Source\Shell\Adapters\Atlas.IDE.Base.Shell.Adapters.BuildNotifications.pas"/>

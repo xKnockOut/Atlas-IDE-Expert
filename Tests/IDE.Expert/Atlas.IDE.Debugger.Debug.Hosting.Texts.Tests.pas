@@ -27,6 +27,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
@@ -174,7 +175,7 @@ end;
 /// <summary>Texttabellen der Anzeigen im Editor rund um den Ausführungspunkt.</summary>
 function EditorTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 3);
+  SetLength(Result, 4);
   Result[0] := TextTable('Elapsed', Ord(High(TAtlasElapsedTextId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -189,6 +190,11 @@ begin
     function(AIndex: Integer): string
     begin
       Result := TAtlasReturnValuesStrings.Text(TAtlasReturnValuesTextId(AIndex));
+    end);
+  Result[3] := TextTable('ConditionBreakdown', Ord(High(TAtlasConditionTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasConditionStrings.Text(TAtlasConditionTextId(AIndex));
     end);
 end;
 

@@ -91,7 +91,11 @@
 /// - Gespeicherte Suchen (#2439), Hilfe beim Tippen von Abfragen (#2438) und
 ///   Zählen ohne Laden (#2440): erbt der Anbieter von
 ///   Atlas.IDE.Tracker.Issues.YouTrackQueryParts.
-/// - Rechte (#2437, IAtlasTrackerRightsReader): aus dem Hub, siehe
+/// - Vom Vorfahren TAtlasYouTrackReads: der Bericht zum Sprint (#2441,
+///   IAtlasTrackerSprintReports), siehe Atlas.IDE.Tracker.Issues.YouTrackReports,
+///   die eigenen Zeitbuchungen (IAtlasTrackerTimeReader), siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackWorkItems, und von dessen Vorfahren die
+///   Rechte (#2437, IAtlasTrackerRightsReader) aus dem Hub, siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackRights.
 /// - Sichtbarkeit von Kommentaren (#2436, IAtlasTrackerCommentGroups): Gruppen
 ///   lesen und beschränkt schreiben, siehe
@@ -108,7 +112,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackParts,
+  Atlas.IDE.Tracker.Issues.YouTrackReads,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -118,7 +122,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
-  TAtlasYouTrackTracker = class(TAtlasYouTrackParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasYouTrackTracker = class(TAtlasYouTrackReads, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
     IAtlasTrackerFlow, IAtlasTrackerOpenIssues)

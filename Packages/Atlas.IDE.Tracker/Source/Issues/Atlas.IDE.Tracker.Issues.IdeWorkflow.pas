@@ -36,7 +36,8 @@
 ///   ihn vor dem Kommentar an, die Meldung nennt ihn mit Adresse.
 /// - Kommentar aus der Vorschau (SendComment).
 /// - Zustände und Übergänge eines Issues für „Prüfen“ (#2126, ReadStates).
-/// - Zeit buchen (#1267, BookTime, TimeSettings) für die Zeiterfassung
+/// - Zeit buchen (#1267, BookTime, TimeSettings) und eigene Buchungen lesen
+///   (ReadTime) für die Zeiterfassung
 ///   (Atlas.IDE.Tracker.Issues.TimeTracking); unabhängig von issues.syncState.
 /// - Kommentarfeld des Dialogs als Kommentar-Editor (#1278, Hook
 ///   Comments, Feld "end"); ohne Hook bzw. mit issues.commentEditor aus
@@ -64,6 +65,7 @@ uses
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
@@ -129,6 +131,9 @@ type
   TAtlasIdeTrackerStatesDone = reference to procedure(const AStates: TArray<string>;
     const ARules: TAtlasTrackerStateRules);
 
+  /// <summary>Eigene Buchungen sind gelesen oder nicht lesbar.</summary>
+  TAtlasIdeTimeReadDone = reference to procedure(const ARead: TAtlasTrackerTimeRead);
+
   /// <summary>Wofür „Beenden“ schreibt: Anbieter, Ziel, Issue und Ordner der Arbeitskopie (Pull Request, #2136).
   /// </summary>
   TAtlasIdeEndScope = record
@@ -187,9 +192,6 @@ type
       const AKey: string; const AChange: TAtlasTrackerWrite; const AField: string; const AWritten: TProc);
     /// <summary>Ergebnis von „Beginnen“ melden.</summary>
     procedure ReportStart(const AKey: string; const AStarted: TAtlasTrackerStarted);
-    /// <summary>Schreiben beim Anbieter protokollieren.</summary>
-    class procedure Logged(const AProvider: IAtlasTrackerProvider; const AWhat: string;
-      const AResult: TAtlasTrackerWriteResult); static;
   public
     /// <summary>AReport: Zeile in die Meldungsansicht.</summary>
     constructor Create(const ATransport: TAtlasIdeTrackerTransport; const AReport: TProc<string>);
@@ -236,6 +238,10 @@ type
     /// (nach Stop nie).</summary>
     procedure TimeSettings(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey: string; const ADone: TProc<TAtlasTrackerTimeSettings, TAtlasTrackerWriteResult>);
+    /// <summary>Eigene Buchungen von AFirstDay bis ALastDay im Hintergrund lesen; ADone im Hauptthread, genau einmal
+    /// (nach Stop nie).</summary>
+    procedure ReadTime(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
+      AFirstDay, ALastDay: Integer; const ADone: TAtlasIdeTimeReadDone);
     /// <summary>Zeiterfassung im Beenden-Dialog.</summary>
     property Time: TAtlasIdeTrackerTimeHooks read FTime write FTime;
     /// <summary>Kommentar-Editor (#1278) und Sichtbarkeit (#2436) beim Beenden und Prüfen.</summary>
@@ -255,6 +261,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.IdeEndPull,
+  Atlas.IDE.Tracker.Issues.TimeWeek,
+  Atlas.IDE.Tracker.Issues.Internals.IssuePages,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.CommentEditor,
@@ -379,6 +387,13 @@ begin
   begin
     Result := Audience(ATarget, AKey);
   end;
+end;
+
+/// <summary>Schreiben beim Anbieter protokollieren.</summary>
+procedure Logged(const AProvider: IAtlasTrackerProvider; const AWhat: string;
+  const AResult: TAtlasTrackerWriteResult);
+begin
+  TAtlasGuard.Log(TAtlasTrackerSyncPlan.LogLine(AProvider, AWhat, AResult));
 end;
 
 { TAtlasIdeTrackerSync }
@@ -695,12 +710,6 @@ begin
         mWritten();
       end;
     end);
-end;
-
-class procedure TAtlasIdeTrackerSync.Logged(const AProvider: IAtlasTrackerProvider; const AWhat: string;
-  const AResult: TAtlasTrackerWriteResult);
-begin
-  TAtlasGuard.Log(TAtlasTrackerSyncPlan.LogLine(AProvider, AWhat, AResult));
 end;
 
 procedure TAtlasIdeTrackerSync.Stop;
@@ -1198,6 +1207,56 @@ begin
     begin
       mDone(mSettings, mResult);
     end);
+end;
+
+procedure TAtlasIdeTrackerSync.ReadTime(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
+  AFirstDay, ALastDay: Integer; const ADone: TAtlasIdeTimeReadDone);
+var
+  mReader: IAtlasTrackerTimeReader;
+  mProvider: IAtlasTrackerProvider;
+  mTransports: TAtlasIdeTrackerTransport;
+  mTarget: TAtlasTrackerTarget;
+  mDone: TAtlasIdeTimeReadDone;
+  mRead: TAtlasTrackerTimeRead;
+begin
+  if FStopped then
+  begin
+    Exit;
+  end;
+  mReader := TAtlasTimeWeekPlan.ReaderOf(AProvider);
+  mTransports := FTransport;
+  if (mReader = nil) or not Assigned(mTransports) then
+  begin
+    ADone(TAtlasTrackerTimeRead.Failed(TAtlasCiFetchError.UnknownProvider));
+    Exit;
+  end;
+  mProvider := AProvider;
+  mTarget := ATarget;
+  mDone := ADone;
+  mRead := TAtlasTrackerTimeRead.Failed(TAtlasCiFetchError.Network);
+  if not FWorker.Run(
+    procedure
+    begin
+      try
+        // Ohne Token gibt es keinen Transport; der Anbieter meldet das als NotConfigured.
+        mRead := mReader.ReadTime(TAtlasTrackerCall.Create(mTarget, mTransports(mProvider, mTarget),
+          TAtlasIssuePages.cPageTimeoutMs), AFirstDay, ALastDay);
+      except
+        on E: Exception do
+        begin
+          mRead := TAtlasTrackerTimeRead.Failed(TAtlasCiFetchError.Network);
+          TAtlasGuard.Log('Zeiterfassung: Woche, ' + E.ClassName);
+        end;
+      end;
+    end,
+    procedure
+    begin
+      TAtlasGuard.Log(Format('Zeiterfassung: Woche %s, %s', [mProvider.Name, TAtlasCiBuild.ErrorKey(mRead.Error)]));
+      mDone(mRead);
+    end) then
+  begin
+    ADone(TAtlasTrackerTimeRead.Failed(TAtlasCiFetchError.Cancelled));
+  end;
 end;
 
 end.
