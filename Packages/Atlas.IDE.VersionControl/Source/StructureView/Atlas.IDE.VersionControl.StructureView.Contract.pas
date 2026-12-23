@@ -19,7 +19,7 @@ type
   TAtlasStructureChangeKind = (Changed, Added, Removed, Moved, MovedToUnit, Renamed, IdentifierRenamed);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Zeilen AFirst bis ALast eines Stands (ab 1); First = 0: Das Element gibt es dort nicht.</summary>
+  /// <summary>Block von Zeilen eines Stands ab 1, beide eingeschlossen.</summary>
   TAtlasStructureLines = record
     First: Integer;
     Last: Integer;
@@ -34,15 +34,20 @@ type
   /// <summary>Eine Änderung zwischen den Ständen.</summary>
   TAtlasStructureChange = record
     Kind: TAtlasStructureChangeKind;
-    /// <summary>Name des Elements, z. B. TKasse.Buchen.</summary>
+    /// <summary>Name des Elements mit Parametertypen, z. B. TKasse.Buchen(Integer).</summary>
     Name: string;
-    /// <summary>Renamed und IdentifierRenamed: Name vorher.</summary>
+    /// <summary>Name vorher, wenn er ein anderer war (umbenannt, andere Parameter); sonst leer.</summary>
     OldName: string;
     /// <summary>IdentifierRenamed: Name nachher.</summary>
     NewName: string;
     /// <summary>Hinzugekommene und entfallene Zeilen.</summary>
     AddedLines: Integer;
     RemovedLines: Integer;
+    /// <summary>Changed und Renamed: zugleich in der Datei verschoben.</summary>
+    Relocated: Boolean;
+    /// <summary>Neuer und alter Ort (public, interface …), wenn er sich geändert hat; sonst leer.</summary>
+    Place: string;
+    OldPlace: string;
     /// <summary>MovedToUnit: Datei der Ziel-Unit und Name des Elements dort.</summary>
     TargetUnit: string;
     TargetName: string;
@@ -52,21 +57,21 @@ type
     BodyChanged: Boolean;
     /// <summary>IdentifierRenamed: Zahl der ersetzten Stellen.</summary>
     Places: Integer;
-    /// <summary>Lage im alten und im neuen Stand.</summary>
-    OldLines: TAtlasStructureLines;
-    NewLines: TAtlasStructureLines;
+    /// <summary>Alle Zeilen im alten und im neuen Stand (Deklaration und Rumpf); leer, wenn es das Element dort nicht
+    /// gibt.</summary>
+    OldLines: TArray<TAtlasStructureLines>;
+    NewLines: TArray<TAtlasStructureLines>;
+    /// <summary>Zeile, an der man es dort liest (Rumpf einer Methode), ab 1; 0 ohne.</summary>
+    OldLine: Integer;
+    NewLine: Integer;
   end;
   /// <summary>Änderungen in der Reihenfolge des Servers.</summary>
   TAtlasStructureChanges = TArray<TAtlasStructureChange>;
 
   /// <summary>Antwort des Servers.</summary>
   TAtlasStructureAnswer = record
-    /// <summary>False: Ein Stand ließ sich nicht lesen (Syntaxfehler oder NoUnit), dann ohne Änderungen.</summary>
+    /// <summary>False: Ein Stand ließ sich nicht lesen (Syntaxfehler), dann ohne Änderungen.</summary>
     Parsed: Boolean;
-    /// <summary>Der Text ist fehlerfrei, aber keine Unit (Projekt, Package).</summary>
-    NoUnit: Boolean;
-    /// <summary>Außerhalb der Elemente hat sich etwas geändert (uses, Direktiven, lose Kommentare).</summary>
-    OtherChanged: Boolean;
     /// <summary>Zahl der unveränderten Elemente.</summary>
     Unchanged: Integer;
     Changes: TAtlasStructureChanges;

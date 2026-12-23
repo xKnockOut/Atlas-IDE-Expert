@@ -8,7 +8,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.History.StructuredChanges;
+  Atlas.Common.History.StructuredChanges,
+  Atlas.Common.History.StructuredTargets;
 
 type
   [TestFixture]
@@ -61,6 +62,15 @@ type
     /// <summary>Unit in drei aufgeteilt: Jede Klasse findet ihre eigenen Methoden, auch die gleich gebauten.</summary>
     [Test]
     procedure SplitIntoThreeUnitsKeepsClasses;
+    /// <summary>Beim Umbenennen einer Klasse zählen auch die Stellen vor ihren Methoden.</summary>
+    [Test]
+    procedure ClassRenameCountsItsBodies;
+    /// <summary>Eine zugleich verschobene und geänderte Methode sagt beides.</summary>
+    [Test]
+    procedure ChangedAndMovedSaysSo;
+    /// <summary>Blöcke eines Eintrags und der, an dem man ihn liest.</summary>
+    [Test]
+    procedure LinesNameTheMainBlock;
     /// <summary>Eine private Routine steht in der anderen Unit auch im interface-Teil.</summary>
     [Test]
     procedure PrivateRoutineBecomesPublic;
@@ -96,6 +106,17 @@ const
     '  public'#10 +
     '    procedure Buchen(AValue: Integer);'#10 +
     '    function ParseBon(const AText: string): Integer;'#10 +
+    '  end;'#10 +
+    'implementation'#10;
+  cHeadBuchen =
+    'unit Kasse.Main;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TKasse = class'#10 +
+    '  private'#10 +
+    '    FTimeout: Integer;'#10 +
+    '  public'#10 +
+    '    procedure Buchen(AValue: Integer);'#10 +
     '  end;'#10 +
     'implementation'#10;
   cHeadRenamed =
@@ -278,7 +299,7 @@ begin
   Build([cHead, cBuchen, cParseBon, cTail], [cHead, cBuchen, cParseBon, cTail]);
   Assert.IsTrue(FResult.Parsed);
   Assert.AreEqual(0, Integer(Length(FResult.Changes)));
-  Assert.AreEqual(3, FResult.Unchanged, 'TKasse, Buchen, ParseBon');
+  Assert.AreEqual(5, FResult.Unchanged, 'TKasse, FTimeout, Buchen, ParseBon, Übriges');
 end;
 
 procedure TStructuredChangesTests.ChangedMethodCountsLines;
@@ -286,22 +307,21 @@ var
   mChange: TStructuredChange;
 begin
   Build([cHead, cBuchen, cParseBon, cTail], [cHead, cBuchenChanged, cParseBon, cTail]);
-  mChange := ChangeNamed('TKasse.Buchen');
+  mChange := ChangeNamed('TKasse.Buchen(Integer)');
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, mChange.Kind);
   Assert.AreEqual(2, mChange.AddedLines);
   Assert.AreEqual(0, mChange.RemovedLines);
-  Assert.IsTrue(mChange.EntryIndex >= 0);
-  Assert.AreEqual('TKasse.Buchen', FResult.Diff.Entries[mChange.EntryIndex].Name);
-  Assert.AreEqual(2, FResult.Unchanged);
+  Assert.IsFalse(mChange.Relocated);
+  Assert.AreEqual(4, FResult.Unchanged);
 end;
 
 procedure TStructuredChangesTests.AddedAndRemovedMethods;
 begin
-  Build([cHead, cBuchen, cParseBon, cTail], [cHead, cBuchen, cStorno, cTail]);
+  Build([cHead, cBuchen, cParseBon, cTail], [cHeadBuchen, cBuchen, cStorno, cTail]);
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Added, ChangeNamed('Storno').Kind);
-  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Removed, ChangeNamed('TKasse.ParseBon').Kind);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Removed, ChangeNamed('TKasse.ParseBon(string)').Kind);
   Assert.AreEqual(4, ChangeNamed('Storno').AddedLines);
-  Assert.AreEqual(4, ChangeNamed('TKasse.ParseBon').RemovedLines);
+  Assert.AreEqual(5, ChangeNamed('TKasse.ParseBon(string)').RemovedLines, 'Deklaration und Rumpf');
 end;
 
 procedure TStructuredChangesTests.FieldRenameIsOneRowWithPlaces;
@@ -312,17 +332,17 @@ begin
   Assert.AreEqual(1, Integer(Length(FResult.Changes)), 'nur die Zeile der Umbenennung');
   mChange := FResult.Changes[0];
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.IdentifierRenamed, mChange.Kind);
-  Assert.AreEqual('FTimeout', mChange.OldIdentifier);
-  Assert.AreEqual('FTimeoutMs', mChange.NewIdentifier);
+  Assert.AreEqual('FTimeout', mChange.OldName);
+  Assert.AreEqual('FTimeoutMs', mChange.NewName);
   Assert.AreEqual(3, mChange.Places, 'Feld und zwei Stellen in Buchen');
-  Assert.AreEqual(-1, mChange.EntryIndex);
-  Assert.AreEqual(1, FResult.Unchanged);
+  Assert.AreEqual(-1, mChange.NewMain);
+  Assert.AreEqual(3, FResult.Unchanged);
 end;
 
 procedure TStructuredChangesTests.RenameWithFurtherChangeStaysChanged;
 begin
   Build([cHead, cBuchen, cParseBon, cTail], [cHeadRenamed, cBuchenRenamedAndChanged, cParseBon, cTail]);
-  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('TKasse.Buchen').Kind);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('TKasse.Buchen(Integer)').Kind);
   Assert.AreEqual(1, ChangeNamed('FTimeout').Places, 'nur das Feld in TKasse');
 end;
 
@@ -334,7 +354,7 @@ begin
   Assert.AreEqual(1, Integer(Length(FResult.Changes)));
   mChange := ChangeNamed('ParseBon');
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.IdentifierRenamed, mChange.Kind);
-  Assert.AreEqual('ReadBon', mChange.NewIdentifier);
+  Assert.AreEqual('ReadBon', mChange.NewName);
   Assert.AreEqual(2, mChange.Places, 'Deklaration und Kopf des Rumpfs');
 end;
 
@@ -342,46 +362,46 @@ procedure TStructuredChangesTests.RenamedMethodWithChangedBody;
 var
   mChange: TStructuredChange;
 begin
-  Build([cHead, cBuchen, cParseBon, cTail], [cHead, cBuchen, cReadBonChanged, cTail]);
-  mChange := ChangeNamed('TKasse.ReadBon');
+  Build([cHead, cBuchen, cParseBon, cTail], [cHeadReadBon, cBuchen, cReadBonChanged, cTail]);
+  mChange := ChangeNamed('TKasse.ReadBon(string)');
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Renamed, mChange.Kind);
-  Assert.AreEqual('TKasse.ParseBon', FResult.Diff.Entries[mChange.EntryIndex].OldSide.Name);
-  Assert.AreEqual(2, mChange.AddedLines, 'Kopf und eine Zeile im Rumpf');
-  Assert.AreEqual(2, mChange.RemovedLines);
+  Assert.AreEqual('TKasse.ParseBon(string)', mChange.OldName);
+  Assert.AreEqual(3, mChange.AddedLines, 'Deklaration, Kopf und eine Zeile im Rumpf');
+  Assert.AreEqual(3, mChange.RemovedLines);
 end;
 
 procedure TStructuredChangesTests.MethodMovedToNewUnitOfCommit;
 var
   mChange: TStructuredChange;
 begin
-  Build([cHead, cBuchen, cParseBon, cTail], [cHead, cBuchen, cTail],
+  Build([cHead, cBuchen, cParseBon, cTail], [cHeadBuchen, cBuchen, cTail],
     [UnitText('Kasse.Bon.pas', '', cBonUnit)]);
-  mChange := ChangeNamed('TKasse.ParseBon');
+  mChange := ChangeNamed('TKasse.ParseBon(string)');
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.MovedToUnit, mChange.Kind);
-  Assert.AreEqual('Kasse.Bon.pas', mChange.TargetUnit);
-  Assert.AreEqual('TBon.ParseBon', mChange.TargetName);
-  Assert.IsTrue(UnitLine(cBonUnit, mChange.TargetLine).StartsWith('function TBon.ParseBon'),
-    UnitLine(cBonUnit, mChange.TargetLine));
-  Assert.IsFalse(mChange.BodyChanged);
+  Assert.AreEqual('Kasse.Bon.pas', mChange.Target.FileName);
+  Assert.AreEqual('TBon.ParseBon(string)', mChange.Target.Name);
+  Assert.IsTrue(UnitLine(cBonUnit, mChange.Target.Line).StartsWith('function TBon.ParseBon'),
+    UnitLine(cBonUnit, mChange.Target.Line));
+  Assert.IsFalse(mChange.Target.BodyChanged);
 end;
 
 procedure TStructuredChangesTests.MethodMovedToChangedUnitWithChangedBody;
 var
   mChange: TStructuredChange;
 begin
-  Build([cHead, cBuchen, cParseBon, cTail], [cHead, cBuchen, cTail],
+  Build([cHead, cBuchen, cParseBon, cTail], [cHeadBuchen, cBuchen, cTail],
     [UnitText('Kasse.Bon.pas', cBonUnitOld, cBonUnitChanged)]);
-  mChange := ChangeNamed('TKasse.ParseBon');
+  mChange := ChangeNamed('TKasse.ParseBon(string)');
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.MovedToUnit, mChange.Kind);
-  Assert.IsTrue(mChange.BodyChanged);
+  Assert.IsTrue(mChange.Target.BodyChanged);
 end;
 
 procedure TStructuredChangesTests.MethodInUnchangedTargetStaysRemoved;
 begin
   // Stand die Methode schon vorher in der Ziel-Unit, wurde sie nicht dorthin verschoben.
-  Build([cHead, cBuchen, cParseBon, cTail], [cHead, cBuchen, cTail],
+  Build([cHead, cBuchen, cParseBon, cTail], [cHeadBuchen, cBuchen, cTail],
     [UnitText('Kasse.Bon.pas', cBonUnit, cBonUnit)]);
-  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Removed, ChangeNamed('TKasse.ParseBon').Kind);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Removed, ChangeNamed('TKasse.ParseBon(string)').Kind);
 end;
 
 procedure TStructuredChangesTests.ReorderedMethodIsMovedWithinFile;
@@ -392,7 +412,7 @@ begin
   Assert.AreEqual(1, Integer(Length(FResult.Changes)));
   mChange := FResult.Changes[0];
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Moved, mChange.Kind);
-  Assert.AreEqual('', mChange.TargetUnit);
+  Assert.AreEqual('', mChange.Target.FileName);
 end;
 
 procedure TStructuredChangesTests.NestedClassMethodIsChanged;
@@ -418,11 +438,11 @@ const
   cOld = 'procedure Setze(ALeft, ARight: Integer);'#10'begin'#10'  Zeige(ALeft);'#10'  Merke(True);'#10'end;'#10;
 begin
   Build([cHead, cOld, cTail], [cHead, cOld.Replace('Zeige(ALeft)', 'Zeige(ARight)'), cTail]);
-  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('Setze').Kind);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('Setze(Integer, Integer)').Kind);
   Build([cHead, cOld, cTail], [cHead, cOld.Replace('True', 'False'), cTail]);
-  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('Setze').Kind);
-  Assert.AreEqual(1, ChangeNamed('Setze').AddedLines);
-  Assert.AreEqual(1, ChangeNamed('Setze').RemovedLines);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('Setze(Integer, Integer)').Kind);
+  Assert.AreEqual(1, ChangeNamed('Setze(Integer, Integer)').AddedLines);
+  Assert.AreEqual(1, ChangeNamed('Setze(Integer, Integer)').RemovedLines);
 end;
 
 procedure TStructuredChangesTests.RenameWithOtherCommentIsChanged;
@@ -431,7 +451,7 @@ var
 begin
   mOld := cBuchen.Replace('begin'#10, 'begin'#10'  // FTimeout wächst nur'#10);
   Build([cHead, mOld, cTail], [cHeadRenamed, cBuchenRenamed, cTail]);
-  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('TKasse.Buchen').Kind);
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, ChangeNamed('TKasse.Buchen(Integer)').Kind);
   Build([cHead, mOld, cTail], [cHeadRenamed, mOld.Replace('FTimeout', 'FTimeoutMs'), cTail]);
   Assert.AreEqual(1, Integer(Length(FResult.Changes)));
   Assert.AreEqual(3, ChangeNamed('FTimeout').Places, 'der Kommentar zählt nicht als Stelle');
@@ -439,10 +459,10 @@ end;
 
 procedure TStructuredChangesTests.RenamedParameterIsOneRow;
 begin
-  Build([cHead, cBuchen, cTail], [cHead, cBuchen.Replace('AValue', 'AWert'), cTail]);
+  Build([cHead, cBuchen, cTail], [cHead.Replace('AValue', 'AWert'), cBuchen.Replace('AValue', 'AWert'), cTail]);
   Assert.AreEqual(1, Integer(Length(FResult.Changes)));
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.IdentifierRenamed, ChangeNamed('AValue').Kind);
-  Assert.AreEqual(3, ChangeNamed('AValue').Places);
+  Assert.AreEqual(4, ChangeNamed('AValue').Places);
 end;
 
 /// <summary>Rumpf von AName, in beiden Klassen gleich gebaut.</summary>
@@ -476,14 +496,47 @@ var
 begin
   Build([UnitWith('Alles', ['TEins', 'TZwei', 'TDrei'])], [UnitWith('Alles', ['TEins'])],
     [UnitText('Drei.pas', '', UnitWith('Drei', ['TDrei'])), UnitText('Zwei.pas', '', UnitWith('Zwei', ['TZwei']))]);
-  Assert.AreEqual(6, Integer(Length(FResult.Changes)));
+  Assert.AreEqual(2, Integer(Length(FResult.Changes)), 'je Klasse eine Zeile');
   for mChange in FResult.Changes do
   begin
     Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.MovedToUnit, mChange.Kind, mChange.Name);
-    Assert.AreEqual(mChange.Name, mChange.TargetName);
-    Assert.AreEqual(mChange.Name.StartsWith('TZwei'), mChange.TargetUnit = 'Zwei.pas', mChange.Name);
-    Assert.IsFalse(mChange.BodyChanged, mChange.Name);
+    Assert.AreEqual(mChange.Name, mChange.Target.Name);
+    Assert.AreEqual(mChange.Name.StartsWith('TZwei'), mChange.Target.FileName = 'Zwei.pas', mChange.Name);
+    Assert.IsFalse(mChange.Target.BodyChanged, mChange.Name);
   end;
+end;
+
+procedure TStructuredChangesTests.ClassRenameCountsItsBodies;
+begin
+  Build([cHead, cBuchen, cParseBon, cTail], [cHead.Replace('TKasse', 'TBuch'), cBuchen.Replace('TKasse', 'TBuch'),
+    cParseBon.Replace('TKasse', 'TBuch'), cTail]);
+  Assert.AreEqual(1, Integer(Length(FResult.Changes)));
+  Assert.AreEqual('TBuch', ChangeNamed('TKasse').NewName);
+  Assert.AreEqual(3, ChangeNamed('TKasse').Places, 'Deklaration, Buchen und ParseBon');
+end;
+
+procedure TStructuredChangesTests.ChangedAndMovedSaysSo;
+var
+  mChange: TStructuredChange;
+begin
+  Build([cHead, cStorno, cBuchen, cParseBon, cTail], [cHead, cBuchen, cParseBon, cStorno.Replace('Writeln', 'Print'),
+    cTail]);
+  mChange := ChangeNamed('Storno');
+  Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Changed, mChange.Kind);
+  Assert.IsTrue(mChange.Relocated);
+end;
+
+procedure TStructuredChangesTests.LinesNameTheMainBlock;
+var
+  mChange: TStructuredChange;
+begin
+  Build([cHead, cBuchen, '{$R A.res}'#10, cTail], [cHead, cBuchenChanged, '{$R B.res}'#10, cTail]);
+  mChange := ChangeNamed('TKasse.Buchen(Integer)');
+  Assert.AreEqual(2, Integer(Length(mChange.NewLines)));
+  Assert.AreEqual(11, mChange.NewLines[mChange.NewMain].First, 'der Rumpf');
+  mChange := ChangeNamed('');
+  Assert.AreEqual(18, mChange.NewLines[mChange.NewMain].First, 'die geänderte Direktive, nicht der Name der Unit');
+  Assert.AreEqual(16, mChange.OldLines[mChange.OldMain].First);
 end;
 
 procedure TStructuredChangesTests.PrivateRoutineBecomesPublic;
@@ -494,15 +547,15 @@ begin
     'unit Storno;'#10'interface'#10'procedure Storno;'#10'implementation'#10 + cStorno + cTail)]);
   mChange := ChangeNamed('Storno');
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.MovedToUnit, mChange.Kind);
-  Assert.IsFalse(mChange.BodyChanged);
-  Assert.AreEqual(4, mChange.TargetLine, 'der Rumpf, nicht die Deklaration');
+  Assert.IsFalse(mChange.Target.BodyChanged);
+  Assert.AreEqual(4, mChange.Target.Line, 'der Rumpf, nicht die Deklaration');
 end;
 
 procedure TStructuredChangesTests.DeletedConstructorStaysRemoved;
 const
   cCreate = 'constructor TKasse.Create;'#10'begin'#10'  FTimeout := 30;'#10'end;'#10;
 begin
-  Build([cHead, cCreate, cBuchen, cTail], [cHead, cBuchen, cTail],
+  Build([cHead, cCreate, cBuchen, cTail], [cHeadBuchen, cBuchen, cTail],
     [UnitText('Neu.pas', '', UnitWith('Neu', ['TNeu']))]);
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.Removed, ChangeNamed('TKasse.Create').Kind);
 end;
@@ -511,8 +564,8 @@ procedure TStructuredChangesTests.MovedMethodNamedLikeItsClass;
 begin
   Build([cHead, ReadBody('TLesen.Lesen'), cTail], [cHead, cTail],
     [UnitText('Bon.pas', '', 'unit Bon;'#10'interface'#10'implementation'#10 + ReadBody('TBon.Lesen') + cTail)]);
-  Assert.AreEqual('TBon.Lesen', ChangeNamed('TLesen.Lesen').TargetName);
-  Assert.IsFalse(ChangeNamed('TLesen.Lesen').BodyChanged);
+  Assert.AreEqual('TBon.Lesen', ChangeNamed('TLesen.Lesen').Target.Name);
+  Assert.IsFalse(ChangeNamed('TLesen.Lesen').Target.BodyChanged);
 end;
 
 procedure TStructuredChangesTests.MovedConstantKeepsItsValue;

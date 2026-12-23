@@ -584,8 +584,8 @@ The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each
 <a id="window-atlasstructureview"></a>The viewer “Atlas (structure)” is offered next to the viewers of the IDE wherever it shows differences (*History* tab, *Diff*). It opens the dockable window “Atlas structure compare” and says what changed in classes and methods instead of line by line:
 
 ```text
-~  TKasse.Buchen               changed (+12 −4)
-→  TKasse.ParseBon             moved to Kasse.Bon.pas, body unchanged
+~  TKasse.Buchen(Currency)     changed (+12 −4)
+→  TKasse.ParseBon(string)     moved to Kasse.Bon.pas, body unchanged
 ✎  FTimeout → FTimeoutMs       renamed only, 7 places
 +  TKasse.Storno               added
 4 changes · 18 unchanged, hidden
@@ -593,11 +593,13 @@ The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each
 
 - Below the list: the line difference of the selected element only; for an identifier replaced everywhere, its places with line numbers.
 - Enter or double-click shows the place in the editor, “Line compare …” (Ctrl+T) both versions of the whole file.
-- “Renamed only” means: in the element just one identifier is replaced by another everywhere, and its declaration has the new name too. If only a different name is used at some place, such as `True` instead of `False`, the element counts as changed.
-- If something outside of classes and methods has changed, such as uses or directives, the window says so; the line compare shows it.
+- Declaration and body of a method are one row. Methods show their parameter types, so overloads can be told apart, and with changed parameters both versions are shown: `Buchen(Integer) → Buchen(Integer, string)`.
+- “Changed and moved within the file” names both. If only the visibility or the section has changed, the row says `private → public`.
+- Units in uses clauses have rows of their own too. What belongs to no element, such as directives, the header comment and the name of the unit, is listed together under “Everything else”.
+- “Renamed only” means: in the element only identifiers are replaced by others everywhere, and their declarations have the new names too. If only a different name is used at some place, such as `True` instead of `False`, the element counts as changed.
 - Atlas says “moved to …” only when comparing the working copy with HEAD or BASE: only then it is certain which other units belong to the same change (at most 50). For backups and older versions the element is listed as removed.
-- If a version cannot be read because of a syntax error, if it is not a unit (this includes `.dpr` and `.dpk`), or if the Atlas server is not running, the window names the reason and shows the line compare below.
-- The comparison runs in the background on the Atlas server; the IDE does not wait for it.
+- Atlas compares projects (`.dpr`) and packages (`.dpk`) like units. If a version cannot be read because of a syntax error, or if the Atlas server is not running, the window names the reason and shows the line compare below.
+- The comparison runs in the background on the Atlas server; the IDE does not wait for it. It is the same one as in the window “Atlas compare”.
 
 ### Bar above generated files (#3855, `vcs.generatedFiles`)
 
@@ -677,7 +679,7 @@ Till: receipts can be printed again (#412)
 "Compare with HEAD (by method)" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Compare by method* opens the dockable window "Atlas compare". It compares two versions of a unit by uses, types, classes with their members, routines, initialization and finalization instead of by lines. Reordering methods shows no change there.
 
 - Version: the last commit (Git HEAD, SVN BASE) against the working copy, or the branch point. For the branch point the tree lists all changed units of the branch; Atlas compares their texts one after another.
-- The tree on the left: unit, class, entry with its state (changed, new, removed, moved with direction, renamed?; after a change of section with the old and the new one, for example private → public). "renamed?" means: another name, almost the same body. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".
+- The tree on the left: unit, class, entry with its state (changed, new, removed, moved with direction, renamed?; after a change of section with the old and the new one, for example private → public). "renamed?" means: another name, otherwise equal or almost equal. The heading adds up, for example "1 changed · 3 moved · 1 new · 0 removed".
 - "Changes only" hides equal entries, "Hide moved" those that only moved (default from `vcs.structuredDiff.hideMoved`).
 - On the right are only the lines of the selected entry, removed and new ones colored, with its position before and after above them. The comparison of the whole unit leaves out long equal stretches. Ctrl+C copies the selected lines, F7 and F8 jump to the previous and next change, F5 reads again. Enter, double-click or "Go to code" opens the entry in the editor.
 - If a version cannot be parsed or the Atlas server is not running, Atlas shows the whole unit compared by lines and names the reason.
