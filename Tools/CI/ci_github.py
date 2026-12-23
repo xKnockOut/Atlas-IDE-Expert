@@ -12,7 +12,8 @@ import subprocess
 
 TIMESTAMP = re.compile(r'^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ?')
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
-RED = ('failure', 'timed_out', 'cancelled')
+# startup_failure: Der Lauf kam nicht zustande (ungültige Workflow-Datei) und hat keine Jobs.
+RED = ('failure', 'timed_out', 'cancelled', 'startup_failure')
 
 
 class ApiError(Exception):
@@ -52,6 +53,15 @@ def default_repo():
     if not match:
         raise SystemExit('Repository unbekannt: --repo owner/name angeben')
     return match.group(1)
+
+
+def job_log(api, repo, job):
+    """(Log, '') eines Jobs, ohne abrufbares Log ('', Meldung). Ein Job, der vor dem Start abgebrochen wurde, hat
+    keines (HTTP 404); das darf die Auswertung der übrigen Jobs nicht abbrechen."""
+    try:
+        return api.text('repos/%s/actions/jobs/%s/logs' % (repo, job['id'])), ''
+    except ApiError as error:
+        return '', '%s: %s, kein Log (%s)' % (job['name'], job['conclusion'], error)
 
 
 def log_lines(log):

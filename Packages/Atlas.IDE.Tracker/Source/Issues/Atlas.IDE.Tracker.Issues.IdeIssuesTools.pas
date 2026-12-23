@@ -3,8 +3,9 @@
 /// Neben der Quelle der Kachel (Atlas.IDE.Tracker.Issues.IdeMyIssues), damit
 /// diese nicht mit jeder Fähigkeit wächst (#2438, #2439). Übernehmen schreibt
 /// die Einstellung issues.queries wie die Tabelle „Abfragen“ der Seite
-/// Issue-Tracker; der zusätzliche Filter bleibt nur im Speicher. Alles im
-/// Hauptthread, nach Stop wirkungslos.</remarks>
+/// Issue-Tracker; der zusätzliche Filter bleibt nur im Speicher, auch der nach
+/// einem Tag (#3803, TAtlasIdeTagFilter). Alles im Hauptthread, nach Stop
+/// wirkungslos.</remarks>
 unit Atlas.IDE.Tracker.Issues.IdeIssuesTools;
 
 interface
@@ -14,6 +15,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.IdeQueryAssist,
   Atlas.IDE.Tracker.Issues.IssuesContext;
 
@@ -50,6 +52,8 @@ type
     function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <inheritdoc/>
     procedure EditQueries;
+    /// <inheritdoc/>
+    function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
   end;
 
 implementation
@@ -61,6 +65,7 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.IdeTagFilter,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.QueryNarrowing,
@@ -192,6 +197,15 @@ begin
   if FContext.Started and (Trim(AText) <> FContext.Selection.ExtraOf(FContext.Selection.CurrentProject)) then
   begin
     FContext.Selection.Narrow(AText);
+    FFetch();
+  end;
+end;
+
+function TAtlasIdeIssuesTools.FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+begin
+  Result := TAtlasIdeTagFilter.ApplyTo(FContext, ATarget, ATag);
+  if Result then
+  begin
     FFetch();
   end;
 end;

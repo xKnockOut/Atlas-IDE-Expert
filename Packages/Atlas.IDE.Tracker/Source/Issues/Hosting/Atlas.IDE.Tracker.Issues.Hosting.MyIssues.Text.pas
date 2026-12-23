@@ -12,21 +12,46 @@ uses
   Vcl.Graphics,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
 {$SCOPEDENUMS ON}
   /// <summary>Was an einer Stelle des Bereichs liegt (Treffer der Maus).</summary>
-  TAtlasIssuesHitKind = (None, Row, Key, PullRequest, Start, Assign, Filter, Continue, Dismiss, Reason);
+  TAtlasIssuesHitKind = (None, Row, Key, PullRequest, Start, Assign, Filter, Continue, Dismiss, Reason,
+    Tag);
 {$SCOPEDENUMS OFF}
 
   TAtlasIssuesHit = record
     Kind: TAtlasIssuesHitKind;
     /// <summary>Zeile; -1 sonst.</summary>
     Index: Integer;
+    /// <summary>Stelle des Tags in den Tags der Zeile (#3803); -1 sonst.</summary>
+    Tag: Integer;
     /// <summary>Treffer der Art AKind mit Index AIndex.</summary>
     class function Create(AKind: TAtlasIssuesHitKind; AIndex: Integer): TAtlasIssuesHit; static;
+    /// <summary>Treffer auf den Chip ATag der Zeile ARow.</summary>
+    class function OfTag(ARow, ATag: Integer): TAtlasIssuesHit; static;
+    /// <summary>Getroffenes Tag in AView; False, wenn der Treffer keines ist oder es dort nicht gibt.</summary>
+    function TagIn(const AView: TAtlasIssuesView; out ATag: TAtlasIssueTag): Boolean;
+  end;
+
+  /// <summary>Wem das Kontextmenü gilt: Zeile und Issue beim Öffnen. Kommt bei offenem Menü eine neue Liste, gilt der
+  /// Klick weiter diesem Issue.</summary>
+  TAtlasIssuesMenuTarget = record
+    /// <summary>Zeile beim Öffnen; -1 = keine.</summary>
+    Row: Integer;
+    /// <summary>Issue dieser Zeile; leer ohne HasItem.</summary>
+    Item: TAtlasTrackerIssue;
+    /// <summary>Zur Zeile gehört ein Issue.</summary>
+    HasItem: Boolean;
+    /// <summary>Zeile ARow der Ansicht AView.</summary>
+    class function Create(const AView: TAtlasIssuesView; ARow: Integer): TAtlasIssuesMenuTarget; static;
+    /// <summary>Steht das Issue in der Zeile AIndex von AView?</summary>
+    function IsAt(const AView: TAtlasIssuesView; AIndex: Integer): Boolean;
+    /// <summary>Sperren des Issues in AView; alles frei, wenn es dort fehlt.</summary>
+    function LocksIn(const AView: TAtlasIssuesView): TAtlasIssueRowLocks;
   end;
 
   /// <summary>Texte und Farben des Bereichs, ohne Steuerelement (auch für die Zustandskachel und Tests).</summary>
@@ -84,6 +109,8 @@ type
     /// <summary>Kurztext „ATL-123 · 3 offen“ (Zustandskachel und Statusfeld); ohne aktuelles Issue „3 offen“
     /// mit dem Anbieter.</summary>
     class function TileText(const AView: TAtlasIssuesView): string; static;
+    /// <summary>Kann „Beginnen“ in AView einen Branch anlegen (Git oder SVN)?</summary>
+    class function CanBranch(const AView: TAtlasIssuesView): Boolean; static;
     /// <summary>Hinweis auf „Beginnen“: Branch nach Muster bzw. „Merkt … als aktuelles Issue“; ARules aus der
     /// Quelle.</summary>
     class function StartHint(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
@@ -120,6 +147,7 @@ uses
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.QueryTexts,
+  Atlas.IDE.Tracker.Issues.Hosting.TagTexts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults;
 
@@ -172,9 +200,68 @@ class function TAtlasIssuesHit.Create(AKind: TAtlasIssuesHitKind; AIndex: Intege
 begin
   Result.Kind := AKind;
   Result.Index := AIndex;
+  Result.Tag := -1;
+end;
+
+class function TAtlasIssuesHit.OfTag(ARow, ATag: Integer): TAtlasIssuesHit;
+begin
+  Result := Create(TAtlasIssuesHitKind.Tag, ARow);
+  Result.Tag := ATag;
+end;
+
+function TAtlasIssuesHit.TagIn(const AView: TAtlasIssuesView; out ATag: TAtlasIssueTag): Boolean;
+begin
+  ATag := Default(TAtlasIssueTag);
+  Result := (Kind = TAtlasIssuesHitKind.Tag) and (Index >= 0) and (Index <= High(AView.Items)) and (Tag >= 0) and
+    (Tag <= High(AView.Items[Index].Tags));
+  if Result then
+  begin
+    ATag := AView.Items[Index].Tags[Tag];
+  end;
+end;
+
+{ TAtlasIssuesMenuTarget }
+
+class function TAtlasIssuesMenuTarget.Create(const AView: TAtlasIssuesView; ARow: Integer): TAtlasIssuesMenuTarget;
+begin
+  Result.Row := ARow;
+  Result.Item := TAtlasTrackerIssue.Empty;
+  Result.HasItem := (ARow >= 0) and (ARow <= High(AView.Items));
+  if Result.HasItem then
+  begin
+    Result.Item := AView.Items[ARow];
+  end;
+end;
+
+function TAtlasIssuesMenuTarget.IsAt(const AView: TAtlasIssuesView; AIndex: Integer): Boolean;
+begin
+  Result := HasItem and (AIndex >= 0) and (AIndex <= High(AView.Items)) and
+    SameText(AView.Items[AIndex].Key, Item.Key) and (AView.Items[AIndex].Title = Item.Title);
+end;
+
+function TAtlasIssuesMenuTarget.LocksIn(const AView: TAtlasIssuesView): TAtlasIssueRowLocks;
+var
+  mIndex: Integer;
+begin
+  mIndex := Row;
+  if not IsAt(AView, mIndex) then
+  begin
+    // Neue Liste bei offenem Menü: Die Sperren gelten dem Issue, nicht der Zeile.
+    mIndex := High(AView.Items);
+    while (mIndex >= 0) and not IsAt(AView, mIndex) do
+    begin
+      Dec(mIndex);
+    end;
+  end;
+  Result := AView.LocksOf(mIndex);
 end;
 
 { TAtlasTrackerIssuesText }
+
+class function TAtlasTrackerIssuesText.CanBranch(const AView: TAtlasIssuesView): Boolean;
+begin
+  Result := (AView.VcsKind = TAtlasVcsKind.Git) or (AView.VcsKind = TAtlasVcsKind.Svn);
+end;
 
 class function TAtlasTrackerIssuesText.ActiveFooter(const AView: TAtlasIssuesView; out AText: string): Boolean;
 var
@@ -565,7 +652,10 @@ end;
 
 class function TAtlasTrackerIssuesText.HintAt(const ARules: IAtlasMyIssuesRules; const AView: TAtlasIssuesView;
   const AHit: TAtlasIssuesHit): string;
+var
+  mTag: TAtlasIssueTag;
 begin
+  Result := '';
   case AHit.Kind of
     TAtlasIssuesHitKind.Key:
       if AView.Options.Preview then
@@ -594,6 +684,11 @@ begin
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesReopenedReadHint);
     TAtlasIssuesHitKind.Reason:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesReopenedCommentHint);
+    TAtlasIssuesHitKind.Tag:
+      if AHit.TagIn(AView, mTag) then
+      begin
+        Result := TAtlasTagStrings.Fmt(TAtlasTagTextId.FilterHint, [mTag.Name]);
+      end;
   else
     Result := '';
   end;

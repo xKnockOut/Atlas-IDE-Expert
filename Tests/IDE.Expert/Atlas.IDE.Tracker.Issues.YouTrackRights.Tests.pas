@@ -167,6 +167,8 @@ begin
   CheckState(TAtlasTrackerRightState.Denied, 'ATL', TAtlasTrackerRight.UpdateIssue);
   CheckState(TAtlasTrackerRightState.Denied, 'ATL', TAtlasTrackerRight.CreateIssue);
   CheckState(TAtlasTrackerRightState.Unknown, 'NEU', TAtlasTrackerRight.Comment);
+  // Hängt am einzelnen Tag, der Hub sagt dazu nichts.
+  CheckState(TAtlasTrackerRightState.Unknown, 'ATL', TAtlasTrackerRight.SetTag);
 end;
 
 procedure TAtlasYouTrackRightsTests.PrivateUpdateIncludesUpdate;

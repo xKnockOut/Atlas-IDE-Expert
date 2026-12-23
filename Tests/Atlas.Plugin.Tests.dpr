@@ -54,6 +54,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.BulkCommands in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BulkCommands.pas',
   Atlas.IDE.Tracker.Issues.YouTrackBulkParts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackBulkParts.pas',
   Atlas.IDE.Tracker.Issues.YouTrackCommands in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackCommands.pas',
+  Atlas.IDE.Tracker.Issues.Contract.BoardSearch in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BoardSearch.pas',
+  Atlas.IDE.Tracker.Issues.Contract.TagAccess in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TagAccess.pas',
+  Atlas.IDE.Tracker.Issues.Contract.TagDialog in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.TagDialog.pas',
+  Atlas.IDE.Tracker.Issues.Contract.Tags in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Tags.pas',
+  Atlas.IDE.Tracker.Issues.TagJson in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.TagJson.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackTags in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackTags.pas',
   Atlas.IDE.Tracker.Issues.Contract.Counts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Counts.pas',
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.QueryAssist.pas',
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SavedQueries.pas',
@@ -389,6 +395,7 @@ begin
   Randomize;
   // Protokoll der Absturzsicherung in einen eigenen Ordner, nicht in das atlas.log der installierten Atlas-Version.
   TAtlasGuard.RotatingLog.Folder := TPath.Combine(TPath.GetTempPath, 'AtlasPluginTests' + PathDelim + 'Logs');
+  Assert.IgnoreCaseDefault := False; // Zeichenketten streng vergleichen wie Atlas.Tests.dpr (#4046)
 {$IFDEF TESTINSIGHT}
   TestInsight.DUnitX.RunRegisteredTests;
 {$ELSE}

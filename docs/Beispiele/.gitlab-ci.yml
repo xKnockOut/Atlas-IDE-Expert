@@ -4,13 +4,13 @@
 #   unterscheidet so neue und behobene Befunde, auch wenn Zeilen wandern.
 # - --format junit: Testbericht (reports:junit), je Regel eine Testsuite, je
 #   Befund ab --fail-on ein fehlgeschlagener Test.
-# Läuft auf einem Windows-Runner mit PowerShell, auf dem AtlasServer.exe liegt.
+# Läuft auf einem Windows-Runner mit PowerShell, auf dem AtlasServer.exe im PATH liegt.
 atlas:
   stage: test
   tags: [windows]
   script:
-    - .\AtlasServer.exe --check App.dproj --format gitlab --output gl-code-quality-report.json --fail-on never
-    - .\AtlasServer.exe --check App.dproj --format junit --output atlas-junit.xml
+    - AtlasServer.exe --check App.dproj --format gitlab --output gl-code-quality-report.json --fail-on never
+    - AtlasServer.exe --check App.dproj --format junit --output atlas-junit.xml
   artifacts:
     when: always
     reports:

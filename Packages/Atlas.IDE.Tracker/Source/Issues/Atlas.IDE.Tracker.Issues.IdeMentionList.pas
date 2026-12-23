@@ -3,8 +3,9 @@
 /// <remarks>
 /// Zu Atlas.IssueMentions und „Anzeigen“ in der Leiste (#2139). Je Issue eine Zeile mit
 /// den genannten Stellen darunter. Fehlen Issues oder Zuordnung noch, sagt das der
-/// Titel; Refresh zeigt die Liste, sobald sie da ist. Eine ausgeblendete Unit bekommt
-/// mit dem Befehl ihre Leiste zurück. Ergebnisfenster, Vorschau und Editor kommen über
+/// Titel; Refresh trägt die Liste nach, sobald sie da ist, ohne das Fenster nach vorn
+/// zu holen, und lässt es in Ruhe, wenn es inzwischen etwas anderes zeigt. Eine
+/// ausgeblendete Unit bekommt mit dem Befehl ihre Leiste zurück. Ergebnisfenster, Vorschau und Editor kommen über
 /// Hooks; Listen des Befehls haben negative Nummern (die der Zeilenhistorie positive).
 /// Gesichert über TAtlasFeature.IssueMentions. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.IdeMentionList;
@@ -27,8 +28,12 @@ type
   TAtlasMentionListHooks = record
     /// <summary>Nennungen; liefert nil, wenn die Funktion aus ist.</summary>
     Mentions: TFunc<IAtlasIssueMentions>;
-    /// <summary>Ergebnisfenster.</summary>
+    /// <summary>Liste zeigen; holt das Ergebnisfenster nach vorn.</summary>
     ShowList: TAtlasMentionShowList;
+    /// <summary>Gezeigte Liste ersetzen, ohne das Fenster anzulegen oder nach vorn zu holen.</summary>
+    FillList: TAtlasMentionShowList;
+    /// <summary>Steht die Liste mit dieser Nummer noch im Ergebnisfenster?</summary>
+    IsShown: TFunc<Integer, Boolean>;
     /// <summary>Issue in der Vorschau bzw. im Browser zeigen.</summary>
     ShowIssue: TProc<TAtlasTrackerTarget, string>;
     /// <summary>Text einer Datei: offener Puffer, sonst von der Platte.</summary>
@@ -55,14 +60,14 @@ type
     FWaiting: Boolean;
     /// <summary>Zeilen von AList für das Ergebnisfenster; merkt Kennungen und Stellen.</summary>
     function Take(const AList: TAtlasMentionList): TArray<TAtlasResultIssue>;
-    /// <summary>Liste zu FFileName zeigen.</summary>
-    procedure Present(const AMentions: IAtlasIssueMentions);
+    /// <summary>Liste zu FFileName über AShow zeigen.</summary>
+    procedure Present(const AMentions: IAtlasIssueMentions; const AShow: TAtlasMentionShowList);
   public
     /// <summary>AHooks: alle gesetzt.</summary>
     constructor Create(const AHooks: TAtlasMentionListHooks);
     /// <summary>Liste zu AFileName zeigen ('' = keine Datei im Editor) und ihre Leiste wieder einblenden.</summary>
     procedure Show(const AFileName: string);
-    /// <summary>Stand geändert: eine wartende Liste noch einmal zeigen.</summary>
+    /// <summary>Stand geändert: eine wartende Liste nachtragen, solange das Fenster sie noch zeigt.</summary>
     procedure Refresh;
     /// <summary>Klick auf das Issue AId der Liste AList: in der Vorschau zeigen.</summary>
     procedure IssueOpen(AList, AId: Integer);
@@ -104,7 +109,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeMentionList.Present(const AMentions: IAtlasIssueMentions);
+procedure TAtlasIdeMentionList.Present(const AMentions: IAtlasIssueMentions; const AShow: TAtlasMentionShowList);
 var
   mList: TAtlasMentionList;
 begin
@@ -112,7 +117,7 @@ begin
   FTarget := AMentions.Target;
   FWaiting := mList.Waiting;
   Dec(FList);
-  FHooks.ShowList(mList.Title, FList, Take(mList));
+  AShow(mList.Title, FList, Take(mList));
 end;
 
 procedure TAtlasIdeMentionList.Show(const AFileName: string);
@@ -126,22 +131,24 @@ begin
   end;
   FFileName := AFileName;
   mMentions.SetHidden(AFileName, False);
-  Present(mMentions);
+  Present(mMentions, FHooks.ShowList);
 end;
 
 procedure TAtlasIdeMentionList.Refresh;
 var
   mMentions: IAtlasIssueMentions;
 begin
+  // Zeigt das Fenster inzwischen etwas anderes, gehört die späte Antwort nicht mehr hinein.
+  FWaiting := FWaiting and FHooks.IsShown(FList);
   if not FWaiting then
   begin
     Exit;
   end;
   mMentions := FHooks.Mentions();
-  // Fehlt immer noch etwas, bleibt die Liste stehen, wie sie ist (sonst käme das Fenster grundlos nach vorn).
+  // Fehlt immer noch etwas, bleibt die Liste stehen, wie sie ist.
   if (mMentions <> nil) and not mMentions.ListOf(FFileName).Waiting then
   begin
-    Present(mMentions);
+    Present(mMentions, FHooks.FillList);
   end;
 end;
 

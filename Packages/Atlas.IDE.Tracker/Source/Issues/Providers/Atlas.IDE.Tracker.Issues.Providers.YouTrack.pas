@@ -253,7 +253,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
-  Atlas.IDE.Tracker.Issues.YouTrackSavedQueries,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues,
@@ -324,7 +323,7 @@ end;
 
 function TAtlasYouTrackTracker.ProbeUrl(const ATarget: TAtlasTrackerTarget): string;
 begin
-  Result := TAtlasYouTrackSavedQueries.MeUrl(ATarget);
+  Result := TAtlasYouTrackApi.MeUrl(ATarget);
 end;
 
 function TAtlasYouTrackTracker.ListUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string;
