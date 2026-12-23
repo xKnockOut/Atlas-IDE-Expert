@@ -124,6 +124,25 @@ Mehrere Threads (#2952):
 
 Exit-Code: 1, wenn ein Treffer `--fail-on` erreicht (Standard: mindestens ein Fehler), sonst 0; 3 bei Aufruf- oder Lesefehlern, auch wenn nur eine Datei nicht lesbar war (sie steht auf stderr und in `json`, `checkstyle` und `junit` als Fehler an der Datei). Treffer aus der Baseline zählen nie.
 
+### SCIP-Export: Ziel und gleichnamige Units (#3959)
+
+- Pfade in der SCIP-Datei sind relativ zum Ordner des Ziels und nie absolut oder mit `..`, wie das Format es verlangt.
+- Units eines Projekts außerhalb dieses Ordners (`..\Common\Shared.pas` bei einer `.dproj` als Ziel) bekommen kein Dokument:
+  - Ihre Symbole werden externe Symbole, und eine Meldung auf stderr nennt ihre Zahl.
+  - Mit einem gemeinsamen Oberordner als Ziel, am besten dem Wurzelordner des Repositorys, sind sie dabei.
+- Units im Zielordner, die in keinem Projekt stehen (Tests, Werkzeuge), verweisen aufeinander und auf die Units der Projekte. Include-Dateien finden sie nur im eigenen Ordner oder über einen relativen Pfad.
+- Heißen mehrere Units gleich (`Main` zweier Programme), steht in ihren Symbolnamen der Pfad als Paketname: `atlas delphi App/Main.pas . Main/Run().`
+  - Eindeutige Units und externe Symbole behalten `atlas delphi . . <Unit>/…`.
+  - Kommt eine zweite Unit gleichen Namens hinzu, ändern sich damit auch die Symbolnamen der ersten.
+- Welche der gleichnamigen Units eine Datei meint:
+  - zuerst die, die in einem ihrer Projekte steht
+  - für Projektdateien und Bibliotheks-Units sonst die Unit auf dem Suchpfad
+  - sonst die nächste im Ordnerbaum: die mit den meisten gemeinsamen Ordnern, dann die weiter oben
+- Grenzen:
+  - Projekte zählen nur, wenn im Zielordner ein Projekt oder genau eine Projektgruppe liegt oder das Ziel ein Projekt ist; sonst entscheidet allein die Nähe.
+  - Der Pfad in der `uses`-Liste (`Main in '..\Alt\Main.pas'`) zählt nicht.
+  - Gleichnamige Units, die beide außerhalb des Zielordners liegen, teilen sich ihre externen Symbole.
+
 ### Baseline (#97)
 
 - Ein Eintrag in `atlas-baseline.json` merkt sich:

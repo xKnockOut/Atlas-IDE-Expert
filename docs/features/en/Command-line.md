@@ -147,6 +147,25 @@ Back to the [README](../../../README.md)
 - 3 for invocation or read errors, even if only one file could not be read (it is named on stderr and, in `json`, `checkstyle` and `junit`, as an error on the file)
 - Findings hidden by the baseline never count.
 
+### SCIP export: target and units with the same name (#3959)
+
+- Paths in the SCIP file are relative to the target folder and never absolute or with `..`, as the format requires.
+- Units of a project outside this folder (`..\Common\Shared.pas` with a `.dproj` as target) get no document:
+  - Their symbols become external symbols, and a message on stderr gives their number.
+  - With a common parent folder as target, preferably the repository root, they are included.
+- Units in the target folder that belong to no project (tests, tools) refer to each other and to the units of the projects. They find include files only in their own folder or through a relative path.
+- If several units have the same name (`Main` of two programs), their symbol names carry the path as package name: `atlas delphi App/Main.pas . Main/Run().`
+  - Unique units and external symbols keep `atlas delphi . . <unit>/…`.
+  - When a second unit of the same name is added, the symbol names of the first one change as well.
+- Which of the units with the same name a file means:
+  - first the one that is in one of its projects
+  - for project files and library units otherwise the unit on the search path
+  - otherwise the nearest one in the folder tree: the one with the most folders in common, then the one further up
+- Limits:
+  - Projects count only if the target folder contains a project or exactly one project group, or the target is a project; otherwise only nearness decides.
+  - The path in the `uses` clause (`Main in '..\Old\Main.pas'`) does not count.
+  - Units with the same name that are both outside the target folder share their external symbols.
+
 ### Baseline (#97)
 
 - An entry in `atlas-baseline.json` records:

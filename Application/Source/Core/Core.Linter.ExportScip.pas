@@ -2,8 +2,10 @@
 /// <remarks>
 /// Host-Rolle Core: --export-scip &lt;Datei&gt; (#3959). Index des Ziels aus --check (sonst des aktuellen Ordners)
 /// wie bei --doc-coverage; je Unit des Ziels ein Dokument (TScipExport), danach je Include-Datei mit Deklarationen
-/// eines, dazu die Bibliothekssymbole als externe Symbole. Pfade relativ zum Ordner des Ziels; für Sourcegraph den
-/// Export im Wurzelordner des Repositorys starten. Wie die Prüfung verteilt der Export die Units auf --threads bzw.
+/// eines, dazu die Bibliothekssymbole als externe Symbole. Units des Ziels, die in keinem Projekt stehen, kommen für
+/// den Export mit in den Index. Pfade relativ zum Ordner des Ziels; Units außerhalb davon (..\Common\X.pas eines
+/// Projekts) bekommen kein Dokument, weil SCIP nur relative Pfade ohne „..“ kennt, und eine Meldung nennt ihre Zahl.
+/// Für Sourcegraph den Export im Wurzelordner des Repositorys starten. Wie die Prüfung verteilt der Export die Units auf --threads bzw.
 /// checkThreads Arbeitsthreads; jeder rechnet und kodiert Dokumente mit eigener Namensauflösung, geschrieben wird in
 /// Dateireihenfolge. Die Datei ist mit jeder Zahl von Threads bytegleich. Wird der Index nicht fertig, bricht der
 /// Export mit Meldung ab, statt einen halben Index zu schreiben. Am Ende stehen Zahlen, Größe und Dauer auf stderr.
@@ -54,7 +56,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TLinterExportScipText = (NotReady, Written);
+  TLinterExportScipText = (NotReady, Written, Outside);
 
 {$SCOPEDENUMS OFF}
 
@@ -63,7 +65,11 @@ const
     (De: 'Der Index ist noch nicht fertig; --export-scip schreibt keinen halben Index';
     En: 'The index is not ready yet; --export-scip does not write a partial index'),
     (De: 'SCIP-Index %s: %d Dokumente, %d Vorkommen, %d Symbole, %d externe Symbole, %.1f MB, %.1f s';
-    En: 'SCIP index %s: %d documents, %d occurrences, %d symbols, %d external symbols, %.1f MB, %.1f s'));
+    En: 'SCIP index %s: %d documents, %d occurrences, %d symbols, %d external symbols, %.1f MB, %.1f s'),
+    (De: 'Ohne Dokument, weil außerhalb von %s: %d Datei(en) des Ziels; ihre Symbole sind extern. Mit einem ' +
+    'gemeinsamen Oberordner als Ziel (--check) sind sie dabei';
+    En: 'Without a document because outside %s: %d file(s) of the target; their symbols are external. Use a common ' +
+    'parent folder as target (--check) to include them'));
 
 type
   /// <summary>Zahlen des Exports für die Meldung am Ende.</summary>
@@ -108,13 +114,16 @@ type
     /// <summary>Hängt das Dokument aus ASlot an die Ausgabe, zählt es und leert ASlot.</summary>
     procedure Append(var ASlot: TScipSlot);
   public
-    /// <summary>Lauf über die Units von AProject; schreibt an AWriter (beide gehören dem Aufrufer).</summary>
+    /// <summary>Lauf über die Units von AProject (nach IncludeTargetUnits); schreibt an AWriter (beide gehören dem
+    /// Aufrufer).</summary>
     constructor Create(AProject: TLinterProjectIndex; AWriter: TProtobufWriter);
     destructor Destroy; override;
     /// <summary>Schreibt alle Dokumente mit bis zu AThreads Arbeitsthreads und die externen Symbole.</summary>
     procedure Execute(AThreads: Integer);
-    /// <summary>Zahl der Units, die Dokumente werden.</summary>
+    /// <summary>Zahl der Units des Ziels.</summary>
     function UnitCount: Integer;
+    /// <summary>Zahl der Units außerhalb des Zielordners; sie bekommen kein Dokument.</summary>
+    function OutsideCount: Integer;
     /// <summary>Zahlen des Exports nach Execute.</summary>
     property Counts: TScipCounts read FCounts;
   end;
@@ -164,6 +173,7 @@ begin
   mSource.Index := AProject.Index;
   mSource.ReadText := ReadScipText;
   mSource.Root := AProject.Root;
+  mSource.UnitChoice := AProject.UnitChoice();
   SetLength(mSource.Files, Length(FUnits));
   for mIndex := 0 to High(FUnits) do
   begin
@@ -285,6 +295,11 @@ begin
   Result := Length(FUnits);
 end;
 
+function TScipWriteRun.OutsideCount: Integer;
+begin
+  Result := FExport.OutsideCount;
+end;
+
 /// <summary>Index laden, exportieren und schreiben; Exit-Code.</summary>
 function ExportIndex(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget;
   const AHost: TCoreLinterHost): Integer;
@@ -307,12 +322,17 @@ begin
       TLinterOutput.Error(cTexts[TLinterExportScipText.NotReady].Text);
       Exit(TFindingsOutput.cExitFailure);
     end;
+    mProject.IncludeTargetUnits;
     mWriter := TProtobufWriter.Create;
     TScipEncoder.AddMetadata(mWriter, MetadataOf(AOptions, mProject.Root));
     mRun := TScipWriteRun.Create(mProject, mWriter);
     mRun.Execute(TLinterSettings.ThreadsFor(AOptions, mSettings, mRun.UnitCount));
     ForceDirectories(ExtractFileDir(TPath.GetFullPath(AOptions.ExportScipFile)));
     TAtomicFile.WriteBytes(AOptions.ExportScipFile, mWriter.ToBytes);
+    if mRun.OutsideCount > 0 then
+    begin
+      TLinterOutput.Error(Format(cTexts[TLinterExportScipText.Outside].Text, [mProject.Root, mRun.OutsideCount]));
+    end;
     // Anzeige für Menschen auf stderr: Dezimaltrenner des Gebietsschemas.
     TLinterOutput.Error(Format(cTexts[TLinterExportScipText.Written].Text, [AOptions.ExportScipFile,
       mRun.Counts.Documents, mRun.Counts.Occurrences, mRun.Counts.Symbols, mRun.Counts.Externals,

@@ -405,6 +405,10 @@ type
   /// Root nutzen können.</summary>
   TEnsureUnitFunc = reference to function(const AUnitName: string): Boolean;
 
+  /// <summary>Datei der Unit, die AFromFile mit dem Namen AUnitName meint, wenn mehrere Dateien im Index so heißen;
+  /// '', wenn der Index entscheidet.</summary>
+  TUnitChoiceFunc = reference to function(const AUnitName, AFromFile: string): string;
+
   /// <summary>Deklaration auf oberster Ebene im interface-Teil einer Bibliotheks-Unit für den leichten Namensindex
   /// der Bibliothek (#4020): nur Name, Art, Zeile und bei Routinen der Kopf als Text.</summary>
   TLibraryName = record

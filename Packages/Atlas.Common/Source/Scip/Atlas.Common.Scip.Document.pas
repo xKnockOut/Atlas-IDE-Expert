@@ -103,7 +103,7 @@ begin
   // Den Baum einmal auswerten statt je Bezeichner (wie HitsInTree der Referenzsuche).
   FResolver.PinTree(FTree, FFileName);
   FPinned := True;
-  FUnits := TScipUnitNames.Create(ATree, ATargets, AResolver, ATable.UnitIndex.UnitName);
+  FUnits := TScipUnitNames.Create(ATree, ATargets, AResolver, ATable.UnitIndex);
 end;
 
 destructor TScipDocumentRun.Destroy;
@@ -238,7 +238,7 @@ begin
     // Ohne Punkt dahinter ist es ein anderer Name, den die Auflösung nicht kennt (Parameter eines Prozedurtyps).
     if FUnits.IsQualifier(Result) then
     begin
-      Add(ATokenIndex, Result, FTargets.OfUnit(mTargets[0].UnitName), 0);
+      Add(ATokenIndex, Result, FTargets.OfUnit(mTargets[0].FileName, mTargets[0].UnitName), 0);
     end
     else
     begin

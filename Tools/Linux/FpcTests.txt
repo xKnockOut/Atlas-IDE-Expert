@@ -1609,6 +1609,7 @@ Atlas.Common.DelphiVersions.Supported.Tests
 Atlas.Common.Pascal.VersionBranches.Tests
 Atlas.Common.Projects.UnitSources.Tests
 Atlas.Common.Index.UnitSources.Tests
+Atlas.Common.Index.SameNamedUnits.Tests
 Atlas.Common.Projects.UnitListings.Tests
 Atlas.Common.Projects.UnitSearchOrder.Tests
 Atlas.Common.Query.Engine.Tests
