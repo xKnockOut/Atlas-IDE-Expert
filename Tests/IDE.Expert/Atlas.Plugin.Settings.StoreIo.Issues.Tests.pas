@@ -524,9 +524,19 @@ begin
   Assert.IsTrue(ASettings.IssuesChecklistStatus);
 end;
 
+/// <summary>Abfragen (#2438, #2439, #2440): alle vier Schalter stehen auf AExpected.</summary>
+procedure AssertIssueQueryOptions(const ASettings: TAtlasPluginSettings; AExpected: Boolean);
+begin
+  Assert.AreEqual(AExpected, ASettings.IssuesSavedQueries, 'issues.savedQueries');
+  Assert.AreEqual(AExpected, ASettings.IssuesCountsQueries, 'issues.counts.queries');
+  Assert.AreEqual(AExpected, ASettings.IssuesCountsEditor, 'issues.counts.editor');
+  Assert.AreEqual(AExpected, ASettings.IssuesQueryAssist, 'issues.queryAssist');
+end;
+
 /// <summary>Meine Issues (#765): Vorgaben.</summary>
 procedure AssertIssuesDefaults(const ASettings: TAtlasPluginSettings);
 begin
+  AssertIssueQueryOptions(ASettings, True);
   Assert.IsFalse(ASettings.WelcomePageIssues, 'standardmäßig aus: kein Netzzugriff');
   Assert.AreEqual('', ASettings.IssuesTracker, 'aus der .atlas');
   Assert.AreEqual('[]', ASettings.IssuesQueries, 'je Anbieter „Mir zugewiesen“ (#1262)');
@@ -709,6 +719,15 @@ begin
   ASettings.IssuesMentionsMinimumKind := 'LINE';
 end;
 
+/// <summary>Abfragen (#2438, #2439, #2440): alle vier Schalter auf AValue.</summary>
+procedure SetIssueQueryOptions(var ASettings: TAtlasPluginSettings; AValue: Boolean);
+begin
+  ASettings.IssuesSavedQueries := AValue;
+  ASettings.IssuesCountsQueries := AValue;
+  ASettings.IssuesCountsEditor := AValue;
+  ASettings.IssuesQueryAssist := AValue;
+end;
+
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -738,6 +757,7 @@ begin
   SetIssueWindowOptions(ASettings);
   SetBlameOptions(ASettings);
   SetIssueMentionOptions(ASettings);
+  SetIssueQueryOptions(ASettings, False);
   ASettings.IssuesDebugKnownErrors := False;
   ASettings.IssuesStatusState := False;
   ASettings.IssuesSprintOnStart := 'ALWAYS';
@@ -821,6 +841,7 @@ begin
   AssertIssueWindowLoaded(ALoaded);
   AssertBlameLoaded(ALoaded);
   AssertIssueMentionsLoaded(ALoaded);
+  AssertIssueQueryOptions(ALoaded, False);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesDebugKnownErrors);
   Assert.IsFalse(ALoaded.IssuesStatusState);
