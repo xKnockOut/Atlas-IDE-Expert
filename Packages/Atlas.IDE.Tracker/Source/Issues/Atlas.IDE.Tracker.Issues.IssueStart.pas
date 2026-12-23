@@ -610,10 +610,7 @@ begin
       begin
         mServices.Board.Refresh;
       end;
-      if mServices.Sprint <> nil then
-      begin
-        mServices.Sprint.IssuesFetched(True);
-      end;
+      mServices.Tiles.IssuesFetched(True);
     end;
 end;
 

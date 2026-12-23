@@ -136,6 +136,7 @@ implementation
 
 uses
   System.Classes,
+  Atlas.Plugin.Diagnostics.FaultPoints,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.Timing,
@@ -411,6 +412,8 @@ begin
       // Diagnose-Fenster, Reiter „Hintergrund“: Arbeitszeit der Quelle, auch über dem Zeitlimit.
       mStarted := TAtlasPluginTimings.StampIfEnabled;
       try
+        // Der Selbsttest lässt die Abfrage hier scheitern (#4013); sonst ohne Wirkung.
+        TAtlasFaultPoints.BeforeProvider(mName);
         mProvider.Query(mContext, mPart);
       finally
         TAtlasPluginTimings.NoteSource(mName, mStarted);

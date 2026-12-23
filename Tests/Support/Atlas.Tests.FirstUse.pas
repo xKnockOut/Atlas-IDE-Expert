@@ -58,6 +58,7 @@ uses
   Atlas.VersionControl.Repository.Tools,
   Atlas.Text.IndexCache,
   Atlas.Common.Index.Meaning.Terms,
+  Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.Tests.FirstUse.Vcl;
 
 /// <summary>Katalog, Export und Import der Einstellungen (#723) einmal durchlaufen: Was dabei beim ersten
@@ -605,6 +606,14 @@ begin
   TMeaningTerms.BuiltInSynonyms;
 end;
 
+/// <summary>Pfadvariablen der Lesezeichen (TAtlasMarkPaths): Ohne Use liest der erste Zugriff BDS, BDSCOMMONDIR und
+/// BDSUSERDIR aus der Umgebung und hält sie als Klassenvariable bis Programmende. Gesetzt sind sie, wenn die Tests aus
+/// der IDE oder nach rsvars.bat laufen.</summary>
+procedure WarmUpMarkPaths;
+begin
+  TAtlasMarkPaths.Variables;
+end;
+
 class procedure TFirstUse.WarmUp;
 begin
   SwitchOffComponentFieldCache;
@@ -631,6 +640,7 @@ begin
   WarmUpStackTraceMap;
   WarmUpRtlSingletons;
   WarmUpMeaningSynonyms;
+  WarmUpMarkPaths;
   ShellWarmUpPlatformId;
   TFirstUseVcl.WarmUp;
 end;

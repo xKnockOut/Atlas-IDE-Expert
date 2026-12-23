@@ -74,6 +74,9 @@ type
     /// <summary>Die Bremse bleibt nach Ablauf des Zeitfensters; ein neuer erster Hänger lockert sie nicht.</summary>
     [Test]
     procedure LateHangDoesNotLoosenTheBrake;
+    /// <summary>Braked nennt nur Funktionen mit verlängertem Takt, keine bloß gezählten oder abgeschalteten.</summary>
+    [Test]
+    procedure BrakedNamesSlowedFeaturesOnly;
     [Test]
     procedure VerdictCarriesDurationsPaceAndStacks;
     [Test]
@@ -226,6 +229,17 @@ begin
   Hang(TAtlasFeature.Outline, cHangMs);
   Assert.AreEqual<TAtlasHangStage>(TAtlasHangStage.SwitchedOff, Last.Stage);
   Assert.IsTrue(TAtlasGuard.Disabled(TAtlasFeature.Outline));
+end;
+
+procedure TAtlasHangGuardTests.BrakedNamesSlowedFeaturesOnly;
+begin
+  Hang(TAtlasFeature.Outline, cHangMs);
+  Assert.IsTrue(FGuard.Braked = [], 'nur gezählt');
+  Hang(TAtlasFeature.DesignerBar, cHangMs);
+  Assert.IsTrue(FGuard.Braked = [TAtlasFeature.DesignerBar]);
+  Hang(TAtlasFeature.DesignerBar, cHangMs);
+  Hang(TAtlasFeature.DesignerBar, cHangMs);
+  Assert.IsTrue(FGuard.Braked = [], 'abgeschaltet');
 end;
 
 procedure TAtlasHangGuardTests.HangsBelowTheThresholdDoNotCount;

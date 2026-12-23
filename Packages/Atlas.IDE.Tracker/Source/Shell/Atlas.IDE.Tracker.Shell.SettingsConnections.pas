@@ -439,6 +439,8 @@ begin
     TAtlasListRows.SetRowCell(FView.List, Table.Selected, cProviderSubItem + 1,
       Table.ProviderCaption(Table.SelectedRow.Provider));
   end;
+  // Was ein Projekt einstellen kann, hängt am Anbieter seiner Verbindung.
+  FOnChanged;
 end;
 
 procedure TAtlasTrackerConnectionsPart.UrlChange(Sender: TObject);
