@@ -70,8 +70,8 @@ type
     /// <summary>Vor dem ersten Commit ist jede Datei neu, statt dass git an HEAD scheitert.</summary>
     [Test]
     procedure WithoutCommitEveryFileIsNew;
-    /// <summary>Braucht git lange, endet die Scheibe trotzdem mit ihrer Zeitgrenze, und wer den Lauf freigibt, beendet
-    /// git.</summary>
+    /// <summary>Braucht git lange, endet die Scheibe trotzdem bald, auch vor ihrer Zeitgrenze, und wer den Lauf
+    /// freigibt, beendet git.</summary>
     [Test]
     procedure SlowVersionControlDoesNotHoldTheSlice;
   end;
@@ -151,10 +151,18 @@ end;
 function TChangesCheckRunTests.Check(const ARequest: TChangesCheckRequest): TChangesCheckAnswer;
 var
   mRun: TChangesCheckRun;
+  mFiles: TArray<TChangesCheckFile>;
+  mFrom: Integer;
 begin
   mRun := TChangesCheckRun.Create(FBench.Services, ARequest);
   try
-    Result := mRun.Slice(0, ARequest.BudgetMs, nil);
+    mFrom := 0;
+    repeat
+      Result := mRun.Slice(mFrom, ARequest.BudgetMs, nil);
+      mFiles := mFiles + Result.Files;
+      mFrom := Result.Next;
+    until Result.Done;
+    Result.Files := mFiles;
   finally
     mRun.Free;
   end;
@@ -483,7 +491,7 @@ begin
   end;
   mAnswer := CheckAll;
   Assert.AreEqual(0, mAnswer.Total);
-  Assert.AreEqual(0, mAnswer.Next);
+  Assert.AreEqual(mAnswer.From, mAnswer.Next);
   Assert.IsTrue(mAnswer.Done);
   Assert.AreEqual(0, Integer(Length(mAnswer.Files)));
 end;
@@ -532,7 +540,8 @@ begin
     Assert.AreEqual(0, mAnswer.Total);
     Assert.AreEqual(1, mAnswer.Next);
     Assert.IsFalse(mAnswer.Done);
-    Assert.AreEqual(2, mRun.Slice(1, 10, nil).Next);
+    // Auch mit viel Zeit: Der Editor soll zwischendurch an die Reihe kommen.
+    Assert.AreEqual(2, mRun.Slice(1, TSlowRunner.cGiveUpMs * 2, nil).Next);
     Assert.IsFalse(mSlow.Stopped, 'git läuft noch');
   finally
     mRun.Free;

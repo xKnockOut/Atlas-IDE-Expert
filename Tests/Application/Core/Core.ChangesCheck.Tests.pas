@@ -39,6 +39,9 @@ type
     function TwoChanges: Boolean;
     /// <summary>Fehler der Antwort auf eine neue Prüfung mit AServices.</summary>
     function ErrorOf(const AServices: TChangesCheckServices): TChangesCheckError;
+    /// <summary>Fragt ARequest wie das Plugin bis zum Ende oder zu einem Fehler; die letzte Antwort mit allen
+    /// Dateien.</summary>
+    function Finished(ACheck: TCoreChangesCheck; const ARequest: TChangesCheckRequest): TChangesCheckAnswer;
   public
     [Setup]
     procedure SetUp;
@@ -270,12 +273,28 @@ var
 begin
   mCheck := NewCheck(AServices);
   try
-    mAnswer := mCheck.Check(FBench.Request, nil);
+    mAnswer := Finished(mCheck, FBench.Request);
     Assert.AreEqual(mAnswer.Error <> TChangesCheckError.None, mAnswer.Message <> '', mAnswer.Message);
     Result := mAnswer.Error;
   finally
     mCheck.Free;
   end;
+end;
+
+function TCoreChangesCheckTests.Finished(ACheck: TCoreChangesCheck;
+  const ARequest: TChangesCheckRequest): TChangesCheckAnswer;
+var
+  mRequest: TChangesCheckRequest;
+  mFiles: TArray<TChangesCheckFile>;
+begin
+  mRequest := ARequest;
+  repeat
+    Result := ACheck.Check(mRequest, nil);
+    mFiles := mFiles + Result.Files;
+    mRequest.Run := Result.Run;
+    mRequest.From := Result.Next;
+  until Result.Done or (Result.Error <> TChangesCheckError.None);
+  Result.Files := mFiles;
 end;
 
 procedure TCoreChangesCheckTests.SlicesContinueUnderTheRunId;
@@ -345,7 +364,7 @@ begin
   end;
   mCheck := NewCheck(FBench.Services);
   try
-    mAnswer := mCheck.Check(FBench.Request, nil);
+    mAnswer := Finished(mCheck, FBench.Request);
     Assert.IsTrue(mAnswer.Done);
     Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next(mAnswer.Run, 1), nil).Error));
   finally
@@ -582,7 +601,7 @@ begin
   mCheck := NewCheck(ServicesWith(mProcess, cStatus, 'unit A;'#10 + cRecursion));
   try
     mRequest := FBench.Request(True);
-    mAnswer := mCheck.Check(mRequest, nil);
+    mAnswer := Finished(mCheck, mRequest);
     Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mAnswer.Error), mAnswer.Message);
     Assert.AreEqual(Ord(THotspotVcsKind.Svn), Ord(mAnswer.Vcs));
     Assert.AreEqual('geändert A.pas*'#10'neu Neu.pas*'#10'gelöscht Weg.pas'#10, FBench.Listing(mAnswer.Files));
@@ -590,11 +609,11 @@ begin
     Assert.Contains(FBench.Findings(mAnswer.Files), 'Neu.pas unconditional-recursion');
     // Im Editor gegen BASE: Neu ist nur die Zeile davor.
     mRequest.Texts := [FBench.TextOf('A.pas', '// neu'#10'unit A;'#10 + cRecursion)];
-    Assert.DoesNotContain(FBench.Findings(mCheck.Check(mRequest, nil).Files), 'A.pas unconditional-recursion');
+    Assert.DoesNotContain(FBench.Findings(Finished(mCheck, mRequest).Files), 'A.pas unconditional-recursion');
     // Die Rekursion beginnt in einer geänderten Zeile.
     mRequest.Texts := [FBench.TextOf('A.pas', 'unit A;'#10 +
       StringReplace(cRecursion, 'procedure P;', 'procedure P; // neu', []))];
-    Assert.Contains(FBench.Findings(mCheck.Check(mRequest, nil).Files), 'A.pas unconditional-recursion');
+    Assert.Contains(FBench.Findings(Finished(mCheck, mRequest).Files), 'A.pas unconditional-recursion');
   finally
     mCheck.Free;
   end;
@@ -616,7 +635,7 @@ begin
   mProcess := TFixedProcess.Create;
   mCheck := NewCheck(ServicesWith(mProcess, cStatus));
   try
-    mAnswer := mCheck.Check(FBench.Request(True), nil);
+    mAnswer := Finished(mCheck, FBench.Request(True));
     Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mAnswer.Error), mAnswer.Message);
     Assert.AreEqual('neu Frisch/Neu.pas*'#10'neu Frisch/Tief/Auch.pas*'#10, FBench.Listing(mAnswer.Files));
     Assert.Contains(FBench.Findings(mAnswer.Files), 'Frisch/Neu.pas unconditional-recursion');

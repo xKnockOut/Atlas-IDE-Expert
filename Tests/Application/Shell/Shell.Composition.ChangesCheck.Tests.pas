@@ -8,6 +8,7 @@ interface
 
 uses
   System.Classes,
+  System.JSON,
   DUnitX.TestFramework,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Tests.ChangesCheckBench,
@@ -25,7 +26,10 @@ type
     FCommands: TLspCommands;
     FLog: TStringStream;
     FPending: Boolean;
-    /// <summary>Antwort des Befehls auf die Arbeitskopie des Tests als JSON-Text.</summary>
+    /// <summary>Eine Scheibe des Laufs ARun (leer = neuer Lauf) ab AFrom; die Antwort gehört dem Aufrufer.</summary>
+    function AskFrom(const ARun: string; AFrom: Integer; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Letzte Antwort des Befehls auf die Arbeitskopie des Tests als JSON-Text; solange git arbeitet, wird
+    /// weitergefragt wie im Plugin.</summary>
     function Ask(const ACancellation: IJsonRpcCancellationToken = nil): string;
   public
     [Setup]
@@ -49,7 +53,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Logging.Contract,
@@ -57,6 +60,7 @@ uses
   Atlas.Common.Logging.Providers.StreamSink,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Tests.CancelAfter,
+  Atlas.Text.Json,
   Lsp.ChangesCheck;
 
 const
@@ -104,21 +108,48 @@ begin
   FreeAndNil(FBench);
 end;
 
-function TShellChangesCheckTests.Ask(const ACancellation: IJsonRpcCancellationToken): string;
+function TShellChangesCheckTests.AskFrom(const ARun: string; AFrom: Integer;
+  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
+  mOptions: TJSONObject;
   mArguments: TJSONArray;
-  mAnswer: TJSONValue;
 begin
-  mAnswer := nil;
-  mArguments := TJSONArray.Create(TJSONObject.Create(TJSONPair.Create('folder', FBench.Folder)).AddPair('budgetMs',
-    TJSONNumber.Create(TLspChangesCheck.cMaxBudgetMs)));
+  mOptions := TJSONObject.Create;
+  mArguments := TJSONArray.Create(mOptions);
   try
-    mAnswer := FCommands.Execute(TLspChangesCheck.cCommand, mArguments, ACancellation);
-    Result := mAnswer.ToJSON([]);
+    mOptions.AddPair('folder', FBench.Folder);
+    mOptions.AddPair('run', ARun);
+    mOptions.AddPair('from', TJSONNumber.Create(AFrom));
+    mOptions.AddPair('budgetMs', TJSONNumber.Create(TLspChangesCheck.cMaxBudgetMs));
+    Result := FCommands.Execute(TLspChangesCheck.cCommand, mArguments, ACancellation);
   finally
-    mAnswer.Free;
     mArguments.Free;
   end;
+end;
+
+function TShellChangesCheckTests.Ask(const ACancellation: IJsonRpcCancellationToken): string;
+var
+  mAnswer: TJSONValue;
+  mObject: TJSONObject;
+  mRun: string;
+  mFrom: Integer;
+  mWaiting: Boolean;
+begin
+  mRun := '';
+  mFrom := 0;
+  repeat
+    mAnswer := AskFrom(mRun, mFrom, ACancellation);
+    try
+      mObject := TJsonRead.AsObject(mAnswer);
+      mRun := TJsonRead.TrimmedText(mObject, 'run');
+      mFrom := TJsonRead.IntOr(mObject, 'next', 0);
+      // Ohne Lauf nennt die Antwort einen Fehler.
+      mWaiting := (mRun <> '') and not TJsonRead.Flag(mObject, 'done');
+      Result := mAnswer.ToJSON([]);
+    finally
+      mAnswer.Free;
+    end;
+  until not mWaiting;
 end;
 
 procedure TShellChangesCheckTests.RunsInMessageOrder;

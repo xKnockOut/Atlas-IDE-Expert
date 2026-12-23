@@ -82,11 +82,13 @@ type
     FFiles: TArray<TChangesRunFile>;
     /// <summary>Stelle der ersten Datei: Davor liegen die Scheiben, die nur ermittelt haben.</summary>
     FFirst: Integer;
-    /// <summary>Tut den nächsten Schritt vor der Prüfung; auf git und svn wartet er höchstens AWaitMs.</summary>
+    /// <summary>Tut den nächsten Schritt vor der Prüfung; auf git und svn wartet er höchstens AWaitMs und nie länger als
+    /// cLoadWaitMs.</summary>
     procedure Prepare(AWaitMs: Int64; const ACancellation: IJsonRpcCancellationToken);
     /// <summary>Hält die Texte des Editors fest und beginnt, die Änderungen zu ermitteln.</summary>
     procedure StartLoading;
-    /// <summary>Wartet höchstens AWaitMs auf die Änderungen und übernimmt sie; False, solange sie fehlen.</summary>
+    /// <summary>Wartet höchstens AWaitMs und nie länger als cLoadWaitMs auf die Änderungen und übernimmt sie; False,
+    /// solange sie fehlen.</summary>
     function LoadChanges(AWaitMs: Int64; const ACancellation: IJsonRpcCancellationToken): Boolean;
     /// <summary>Quelltexte der Arbeitskopie wie bei --check mit der Wurzel als Ziel.</summary>
     function Sources: TArray<string>;
@@ -105,7 +107,8 @@ type
     constructor Create(const AServices: TChangesCheckServices; const ARequest: TChangesCheckRequest);
     destructor Destroy; override;
     /// <summary>Führt den Lauf ab der Stelle AFrom (0 oder Next der letzten Antwort) fort, bis ABudgetMs um sind,
-    /// mindestens einen Schritt. Ein Abbruch über ACancellation (nil = nie) kommt zwischen den Schritten als Ausnahme;
+    /// mindestens einen Schritt. Arbeiten git oder svn noch, endet die Scheibe früher und ohne Dateien.
+    /// Ein Abbruch über ACancellation (nil = nie) kommt zwischen den Schritten als Ausnahme;
     /// der Lauf bleibt benutzbar. Nach jeder anderen Ausnahme nicht: EVcsChanges ohne Arbeitskopie oder wenn git bzw.
     /// svn scheitert.</summary>
     function Slice(AFrom, ABudgetMs: Integer; const ACancellation: IJsonRpcCancellationToken): TChangesCheckAnswer;
@@ -135,6 +138,9 @@ const
   /// <summary>So oft fragt eine Scheibe, die auf git oder svn wartet, nach dem Abbruch; so lange wartet sie auch ohne
   /// Zeit, damit ein ungeduldiger Aufrufer keinen Kern belegt.</summary>
   cPollMs = 25;
+  /// <summary>So lange wartet eine Scheibe höchstens auf git oder svn, auch wenn sie mehr Zeit hat: Solange sie wartet,
+  /// kommt keine andere Anfrage des Editors an die Reihe.</summary>
+  cLoadWaitMs = 100;
 
 /// <summary>Ordner zu AFolder, das auch eine Datei sein darf.</summary>
 function StartFolderOf(const AFolder: string): string;
@@ -234,7 +240,7 @@ begin
     begin
       StopIfCancelled(ACancellation);
     end;
-  until Result or (mWatch.ElapsedMilliseconds >= AWaitMs);
+  until Result or (mWatch.ElapsedMilliseconds >= Min(AWaitMs, cLoadWaitMs));
   if not Result then
   begin
     Exit;
@@ -354,9 +360,10 @@ begin
     StopIfCancelled(ACancellation);
     Prepare(ABudgetMs - mWatch.ElapsedMilliseconds, ACancellation);
     FFirst := AFrom;
-    if mWatch.ElapsedMilliseconds >= ABudgetMs then
+    if (FLoad <> nil) or (mWatch.ElapsedMilliseconds >= ABudgetMs) then
     begin
-      // Keine Zeit mehr für eine Datei: Die Scheibe selbst zählt eins, damit der Aufrufer sieht, dass es vorangeht.
+      // git arbeitet noch, oder es ist keine Zeit mehr für eine Datei: Die Scheibe selbst zählt eins, damit der
+      // Aufrufer sieht, dass es vorangeht.
       FFirst := AFrom + 1;
       Break;
     end;
