@@ -91,8 +91,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.IDE.Tracker.Issues.Checklist,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.ChecklistTestLinks;
 
@@ -104,7 +104,7 @@ const
 /// <summary>Punkte einer Checkliste aus den Zeilen ALines.</summary>
 function ItemsOf(const ALines: array of string): TArray<TAtlasChecklistItem>;
 begin
-  Result := TAtlasTrackerChecklist.Items(string.Join(#10, ALines));
+  Result := TAtlasChecklist.Items(string.Join(#10, ALines));
 end;
 
 /// <summary>Verknüpfung des Punkts AItemText mit den Tests ATests.</summary>
@@ -444,7 +444,7 @@ begin
   mStates[1].Name := 'A.T.Y';
   mStates[1].State := TAtlasLinkedTestState.Failed;
   mCovered := TAtlasChecklistTestLinks.Covered(TAtlasChecklistTestLinks.Evaluate(
-    TAtlasTrackerChecklist.Items('- [ ] eins'#10'- [x] zwei'#10'- [ ] drei'#10'- [ ] vier'),
+    TAtlasChecklist.Items('- [ ] eins'#10'- [x] zwei'#10'- [ ] drei'#10'- [ ] vier'),
     TArray<TAtlasChecklistTestLink>.Create(LinkOf('eins', TArray<string>.Create('A.T.X')),
     LinkOf('zwei', TArray<string>.Create('A.T.X')), LinkOf('drei', TArray<string>.Create('A.T.X', 'A.T.Y'))),
     mStates, True));

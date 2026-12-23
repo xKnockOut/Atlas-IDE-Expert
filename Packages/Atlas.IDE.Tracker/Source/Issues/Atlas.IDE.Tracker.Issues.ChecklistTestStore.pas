@@ -3,7 +3,8 @@
 /// Lokaler Speicher der Verknüpfungen zwischen den Punkten einer Checkliste und Tests (#2644), ohne VCL und Open
 /// Tools API. Er steht im Abschnitt "issues" der Projekt-Zusammenfassung (Atlas.IDE.Tracker.Issues.MyIssues):
 ///   "tests": [{"tracker": "9f1c…", "key": "#753", "links": [{"item": "…", "tests": ["Unit.TFixture.Methode"]}]}]
-/// - "tracker" ist die Kennung aus TAtlasTrackerIssueCache.TrackerId, nie eine Adresse.
+/// - "tracker" ist die Kennung aus TrackerOf, nie eine Adresse. Bei YouTrack steht sie nur für den Server, denn dort
+///   nennt die Kennung des Issues das Projekt, und das Projekt im Ziel hängt davon ab, wie das Issue geöffnet wurde.
 /// - Mehrere Projekte einer Gruppe teilen sich oft einen Tracker: Es gilt das Projekt, das zu dem Issue schon
 ///   Verknüpfungen hat (HomeOf), nicht das gerade aktive.
 /// - Höchstens cMaxIssues Issues; das am längsten unveränderte fällt zuerst weg.
@@ -15,12 +16,13 @@ interface
 
 uses
   System.JSON,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
 
 type
   /// <summary>Verknüpfungen eines Issues.</summary>
   TAtlasIssueTestLinks = record
-    /// <summary>Kennung des Trackers (TAtlasTrackerIssueCache.TrackerId).</summary>
+    /// <summary>Kennung des Trackers (TAtlasChecklistTestStore.TrackerOf).</summary>
     Tracker: string;
     /// <summary>Kennung des Issues ("#753", "ATL-12").</summary>
     Key: string;
@@ -44,6 +46,9 @@ type
     /// <summary>Index des Issues AKey im Tracker ATracker; -1 ohne.</summary>
     class function IndexOf(const AStore: TArray<TAtlasIssueTestLinks>; const ATracker, AKey: string): Integer; static;
   public
+    /// <summary>Kennung für ATracker zum Ziel ATarget: Server, bei GitHub dazu das Repository ("#12" gilt nur
+    /// dort). Das Projekt eines YouTrack-Ziels zählt nicht.</summary>
+    class function TrackerOf(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Verknüpfungen des Issues AKey im Tracker ATracker; leer ohne.</summary>
     class function LinksOf(const AStore: TArray<TAtlasIssueTestLinks>; const ATracker, AKey: string):
       TArray<TAtlasChecklistTestLink>; static;
@@ -65,9 +70,20 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Notify,
+  Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.ChecklistTestLinks;
 
 { TAtlasChecklistTestStore }
+
+class function TAtlasChecklistTestStore.TrackerOf(const ATarget: TAtlasTrackerTarget): string;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := ATarget;
+  mTarget.Project := TAtlasTrackerNotify.UnseenProject(ATarget);
+  Result := TAtlasTrackerIssueCache.TrackerId(mTarget);
+end;
 
 class function TAtlasChecklistTestStore.IndexOf(const AStore: TArray<TAtlasIssueTestLinks>;
   const ATracker, AKey: string): Integer;

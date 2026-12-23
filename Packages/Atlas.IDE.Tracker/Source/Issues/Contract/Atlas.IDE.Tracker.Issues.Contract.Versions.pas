@@ -6,9 +6,8 @@
 /// - IAtlasTrackerVersions: lesen, offene Issues nennen, als veröffentlicht markieren; umgesetzt in
 ///   Atlas.IDE.Tracker.Issues.YouTrackVersions und …GitHubVersions. Reine Regeln (Feldwahl, Reihenfolge, Balken)
 ///   stehen in Atlas.IDE.Tracker.Issues.VersionsPlan.
-/// - TAtlasTrackerVersionBlocks: Zählen, Sammelbefehl und Rechte kommen von anderen Features. Jedes Feld darf nil
-///   sein: ohne Count sind Zahlen aus YouTrack unbekannt, ohne Move wird nicht verschoben, ohne Can entscheidet der
-///   Tracker.
+/// - TAtlasTrackerVersionCount: Zählen über den Anbieter des Trackers; ohne ist jede Zahl aus YouTrack unbekannt.
+/// - TAtlasTrackerVersionMover: Verschieben über die Befehle des Anbieters; ohne ist es gesperrt.
 /// Unbekannte Zahlen sind cUnknown, nie 0.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Versions;
 
@@ -23,10 +22,9 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Version (YouTrack) oder Meilenstein (GitHub); bestimmt die Texte.</summary>
   TAtlasTrackerVersionKind = (Version, Milestone);
-  /// <summary>Recht für einen Schritt: Version markieren, Issues verschieben.</summary>
-  TAtlasTrackerVersionRight = (Release, Move);
-  /// <summary>Antwort auf eine Rechtefrage; Unknown gilt wie Yes, der Tracker entscheidet.</summary>
-  TAtlasTrackerVersionAllowed = (Unknown, Yes, No);
+  /// <summary>Ergebnis des Sammellaufs für ein Issue. Open: nicht begonnen (Abbruch); Unclear: gesendet, aber ohne
+  /// Antwort, der Tracker kann es geändert haben.</summary>
+  TAtlasTrackerVersionMoveOutcome = (Open, Changed, Rejected, Unclear);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Versionsfeld eines YouTrack-Projekts; leer bei GitHub.</summary>
@@ -54,6 +52,8 @@ type
   public const
     /// <summary>Anzahl nicht bekannt.</summary>
     cUnknown = -1;
+    /// <summary>Kleinste Breite eines Teils im Balken.</summary>
+    cMinShare = 2;
   public
     /// <summary>Offene Issues samt blockierten.</summary>
     Open: Integer;
@@ -69,6 +69,9 @@ type
     function Known: Boolean;
     /// <summary>Open + Done; 0, wenn unbekannt.</summary>
     function Total: Integer;
+    /// <summary>Breiten von erledigt, offen (ohne blockiert) und blockiert in einem Balken; Summe = AWidth. Alles 0
+    /// ohne Zahlen oder ohne Issues. Teile über 0 sind mindestens cMinShare breit, soweit der Platz reicht.</summary>
+    function Shares(AWidth: Integer): TArray<Integer>;
   end;
 
   /// <summary>Eine Version bzw. ein Meilenstein.</summary>
@@ -103,7 +106,7 @@ type
     Versions: TArray<TAtlasTrackerVersion>;
     /// <summary>Weitere Versionen, die nicht gelesen wurden.</summary>
     More: Integer;
-    /// <summary>Grund fehlender Zahlen; None = alle da oder kein Zählbaustein.</summary>
+    /// <summary>Grund fehlender Zahlen; None = alle da oder nicht gezählt.</summary>
     CountsError: TAtlasCiFetchError;
     /// <summary>Abgerufen (UTC).</summary>
     Fetched: TDateTime;
@@ -112,8 +115,9 @@ type
   end;
 
   /// <summary>Zählt die Treffer von AQuery, ohne sie zu laden. AQuery ist vollständig (mit „project: …“), nichts wird
-  /// angehängt; höchstens ACall.TimeoutMs samt Wiederholungen. True mit ACount ≥ 0. False mit AError: Invalid genau
-  /// dann, wenn der Server die Abfrage ablehnt (HTTP 400), „zählt noch“ ist Timeout. Im Hintergrund.</summary>
+  /// angehängt; höchstens ACall.TimeoutMs samt Wiederholungen. True mit ACount ≥ 0 oder cAtlasCountUnknown, wenn der
+  /// Tracker die Abfrage annimmt, aber noch zählt. False mit AError; lehnt er sie ab (HTTP 400), ist es Invalid. Im
+  /// Hintergrund.</summary>
   TAtlasTrackerVersionCount = reference to function(const ACall: TAtlasTrackerCall; const AQuery: string;
     out ACount: Integer; out AError: TAtlasCiFetchError): Boolean;
 
@@ -133,47 +137,30 @@ type
   TAtlasTrackerVersionMove = record
     /// <summary>Kennungen der Issues.</summary>
     Keys: TArray<string>;
-    /// <summary>YouTrack: Befehl für alle Keys.</summary>
+    /// <summary>Befehl für jedes Issue: YouTrack „add {Fix versions} v2 remove {Fix versions} v1“, GitHub
+    /// „milestone:"v2"“.</summary>
     Command: string;
-    /// <summary>GitHub: Nummer des neuen Meilensteins; 0 = keiner.</summary>
-    Milestone: Integer;
   end;
 
   /// <summary>Ergebnis eines Sammellaufs für ein Issue.</summary>
   TAtlasTrackerVersionMoveItem = record
     /// <summary>Kennung des Issues.</summary>
     Key: string;
-    /// <summary>Das Issue ist geändert.</summary>
-    Changed: Boolean;
-    /// <summary>Grund einer Ablehnung in der Sprache der Oberfläche; '' bei Changed.</summary>
+    /// <summary>Was mit dem Issue geschah.</summary>
+    Outcome: TAtlasTrackerVersionMoveOutcome;
+    /// <summary>Grund bei Rejected und Unclear in der Sprache der Oberfläche; sonst ''.</summary>
     Reason: string;
   end;
 
   /// <summary>Fortschritt aus dem Hintergrund: ADone von ATotal.</summary>
   TAtlasTrackerVersionProgress = reference to procedure(ADone, ATotal: Integer);
 
-  /// <summary>Ändert höchstens MaxPerRun Issues wie in AMove, ohne Rückfrage (die Liste ist bestätigt), und liefert je
-  /// Kennung einen Eintrag. ACancelled wird mindestens zwischen zwei Anfragen gefragt; nicht begonnene Issues kommen
-  /// ohne Changed und ohne Reason zurück. Im Hintergrund.</summary>
+  /// <summary>Ändert höchstens cAtlasBulkMaxIssues Issues wie in AMove, ohne Rückfrage (die Liste ist bestätigt), und
+  /// liefert je Kennung einen Eintrag in der Reihenfolge der Kennungen. ACancelled wird mindestens zwischen zwei Issues
+  /// gefragt; nicht begonnene Issues bleiben Open. Im Hintergrund.</summary>
   TAtlasTrackerVersionMover = reference to function(const ACall: TAtlasTrackerCall;
     const AMove: TAtlasTrackerVersionMove; const ACancelled: TFunc<Boolean>;
     const AProgress: TAtlasTrackerVersionProgress): TArray<TAtlasTrackerVersionMoveItem>;
-
-  /// <summary>Recht im Projekt von ATarget; Hauptthread, ohne Netz, aus dem Zwischenspeicher.</summary>
-  TAtlasTrackerVersionCan = reference to function(const ATarget: TAtlasTrackerTarget;
-    ARight: TAtlasTrackerVersionRight): TAtlasTrackerVersionAllowed;
-
-  /// <summary>Bausteine anderer Features; jedes Feld darf fehlen.</summary>
-  TAtlasTrackerVersionBlocks = record
-    /// <summary>Zählen; nil: Zahlen aus YouTrack unbekannt.</summary>
-    Count: TAtlasTrackerVersionCount;
-    /// <summary>Issues gesammelt ändern; nil: Verschieben gesperrt.</summary>
-    Move: TAtlasTrackerVersionMover;
-    /// <summary>Rechte; nil: alles erlaubt, der Tracker entscheidet.</summary>
-    Can: TAtlasTrackerVersionCan;
-    /// <summary>Höchstens so viele Issues je Aufruf von Move; 0 = Vorgabe von TAtlasTrackerVersionPlan.</summary>
-    MaxPerRun: Integer;
-  end;
 
   /// <summary>Versionen bzw. Meilensteine eines Trackers. Zustandslos; Load, OpenIssues und MarkReleased laufen im
   /// Hintergrund.</summary>
@@ -199,6 +186,28 @@ type
   end;
 
 implementation
+
+uses
+  System.Math;
+
+const
+  /// <summary>Teile des Balkens: erledigt, offen, blockiert.</summary>
+  cShareCount = 3;
+
+/// <summary>Platz des größten Werts in AParts; bei Gleichstand der erste.</summary>
+function LargestOf(const AParts: TArray<Integer>): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := 0;
+  for mIndex := 1 to High(AParts) do
+  begin
+    if AParts[mIndex] > AParts[Result] then
+    begin
+      Result := mIndex;
+    end;
+  end;
+end;
 
 { TAtlasTrackerVersionField }
 
@@ -237,6 +246,39 @@ begin
   if Known then
   begin
     Result := Open + Done;
+  end;
+end;
+
+function TAtlasTrackerVersionCounts.Shares(AWidth: Integer): TArray<Integer>;
+var
+  mParts: TArray<Integer>;
+  mBlocked, mLargest, mIndex, mRest, mMissing: Integer;
+begin
+  Result := TArray<Integer>.Create(0, 0, 0);
+  if (Total = 0) or (AWidth <= 0) then
+  begin
+    Exit;
+  end;
+  mBlocked := EnsureRange(Blocked, 0, Open);
+  mParts := TArray<Integer>.Create(Done, Open - mBlocked, mBlocked);
+  mLargest := LargestOf(mParts);
+  mRest := AWidth;
+  for mIndex := 0 to cShareCount - 1 do
+  begin
+    Result[mIndex] := Integer(Int64(mParts[mIndex]) * AWidth div Total);
+    Dec(mRest, Result[mIndex]);
+  end;
+  Inc(Result[mLargest], mRest);
+  // Kleine Teile auf Kosten des größten verbreitern, solange auch der sichtbar bleibt.
+  for mIndex := 0 to cShareCount - 1 do
+  begin
+    mMissing := cMinShare - Result[mIndex];
+    if (mIndex <> mLargest) and (mParts[mIndex] > 0) and (mMissing > 0) and
+      (Result[mLargest] - mMissing >= cMinShare) then
+    begin
+      Inc(Result[mIndex], mMissing);
+      Dec(Result[mLargest], mMissing);
+    end;
   end;
 end;
 

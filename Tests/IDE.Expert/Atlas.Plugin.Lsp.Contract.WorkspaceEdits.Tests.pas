@@ -13,11 +13,15 @@ type
     procedure CountsEditsAndFindsProject;
     [Test]
     procedure WithoutProjectDropsProjectFiles;
+    /// <summary>Kodierung für eine Datei (#4005), ohne Groß- und Kleinschreibung.</summary>
+    [Test]
+    procedure FindsTheEncodingOfAFile;
   end;
 
 implementation
 
 uses
+  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits;
 
@@ -55,6 +59,21 @@ begin
   mEdit := Sample.WithoutProject('C:\P\App.dproj');
   Assert.AreEqual<Integer>(1, Length(mEdit.Files));
   Assert.AreEqual('C:\P\A.pas', mEdit.Files[0].FileName);
+end;
+
+procedure TLspWorkspaceEditContractTests.FindsTheEncodingOfAFile;
+var
+  mEdit: TLspWorkspaceEdit;
+  mEncoding: TAtlasTextFileContent;
+begin
+  mEdit := Sample;
+  Assert.IsFalse(mEdit.TryEncodingOf('C:\P\A.pas', mEncoding));
+  SetLength(mEdit.Encodings, 1);
+  mEdit.Encodings[0].FileName := 'C:\P\A.pas';
+  mEdit.Encodings[0].Encoding.Encoding := TAtlasTextEncoding.Utf16LE;
+  Assert.IsTrue(mEdit.TryEncodingOf('c:\p\a.PAS', mEncoding));
+  Assert.AreEqual<TAtlasTextEncoding>(TAtlasTextEncoding.Utf16LE, mEncoding.Encoding);
+  Assert.IsFalse(mEdit.TryEncodingOf('C:\P\App.dpr', mEncoding));
 end;
 
 initialization

@@ -15,6 +15,9 @@ type
   public
     [Test]
     procedure SectionWithoutSwitchIsEnabled;
+    /// <summary>Auf der Willkommensseite der IDE gilt der eigene Titel, sonst der von der Tafel.</summary>
+    [Test]
+    procedure PluginTitleFallsBackToTheTitle;
     [Test]
     procedure SlotWidthStaysInRange;
     [Test]
@@ -51,6 +54,17 @@ begin
       Result := False;
     end;
   Assert.IsFalse(mSection.IsEnabled);
+end;
+
+procedure TAtlasWelcomeContractTests.PluginTitleFallsBackToTheTitle;
+var
+  mSection: TAtlasWelcomeSection;
+begin
+  mSection := TAtlasWelcomeSection.Create('atlas.widget.w1', 'Zahlen · App', 1, TAtlasWelcomeColumn.Left, nil);
+  Assert.AreEqual('Zahlen · App', mSection.PluginTitle);
+  mSection.IdeTitle := 'Zahlen';
+  Assert.AreEqual('Zahlen', mSection.PluginTitle);
+  Assert.AreEqual('Zahlen · App', mSection.Title);
 end;
 
 procedure TAtlasWelcomeContractTests.SlotWidthStaysInRange;

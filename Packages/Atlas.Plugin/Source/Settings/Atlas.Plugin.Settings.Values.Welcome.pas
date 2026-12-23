@@ -216,6 +216,18 @@ type
     /// <summary>Bereich „Sprint“ (#1277, welcomePage.sprint): aktueller Sprint des Boards (#1272) mit Resttagen,
     /// eigenen Zahlen und Burndown; aus = kein Bereich, keine Abfrage.</summary>
     WelcomePageSprint: Boolean;
+    /// <summary>Kachel „Versionen“ (welcomePage.versions): unveröffentlichte Versionen bzw. Meilensteine des Trackers
+    /// mit Datum und Zahlen; aus = keine Kachel, keine Abfrage für sie.</summary>
+    WelcomePageVersions: Boolean;
+    /// <summary>Eigene Kacheln (#3807, welcomePage.widgets.enabled): Abfragen, Notizen, Links und Zahlen aus den
+    /// Einstellungen und der .atlas; aus = keine eigene Kachel, kein Netzzugriff.</summary>
+    WelcomePageWidgets: Boolean;
+    /// <summary>Persönliche eigene Kacheln (#3807, welcomePage.widgets.items) als JSON-Text eines Arrays; Format in
+    /// Atlas.Plugin.OwnTiles.Store. Kacheln für alle im Team stehen in der .atlas (welcomeTiles).</summary>
+    WelcomePageWidgetsItems: string;
+    /// <summary>Persönlich ausgeblendete Kacheln der .atlas (#3807, welcomePage.widgets.hidden): Kennungen auf der
+    /// Seite, durch Komma getrennt.</summary>
+    WelcomePageWidgetsHidden: string;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginWelcomeTilesSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -462,6 +474,10 @@ begin
   Result.WelcomePageQuickActionsConsole := cQuickActionsDefaultConsole;
   Result.WelcomePageIssues := False;
   Result.WelcomePageSprint := True;
+  Result.WelcomePageVersions := True;
+  Result.WelcomePageWidgets := True;
+  Result.WelcomePageWidgetsItems := '[]';
+  Result.WelcomePageWidgetsHidden := '';
   Result.WelcomePageContinueIncoming := True;
   Result.WelcomePageContinueFetch := False;
   Result.WelcomePageContinueIssues := True;
@@ -495,6 +511,12 @@ begin
     WelcomePageHelpReportUrl := cDefaultHelpReportUrl;
   end;
   WelcomePageHelpReportFolder := Trim(WelcomePageHelpReportFolder);
+  WelcomePageWidgetsItems := Trim(WelcomePageWidgetsItems);
+  if WelcomePageWidgetsItems = '' then
+  begin
+    WelcomePageWidgetsItems := '[]';
+  end;
+  WelcomePageWidgetsHidden := Trim(WelcomePageWidgetsHidden);
 end;
 
 procedure TAtlasPluginWelcomeTilesSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -539,6 +561,10 @@ begin
   AIo.Flag('CiLogin', CiLogin);
   AIo.Flag('WelcomePageIssues', WelcomePageIssues);
   AIo.Flag('WelcomePageSprint', WelcomePageSprint);
+  AIo.Flag('WelcomePageVersions', WelcomePageVersions);
+  AIo.Flag('WelcomePageWidgets', WelcomePageWidgets);
+  AIo.Text('WelcomePageWidgetsItems', WelcomePageWidgetsItems);
+  AIo.Text('WelcomePageWidgetsHidden', WelcomePageWidgetsHidden);
 end;
 
 end.

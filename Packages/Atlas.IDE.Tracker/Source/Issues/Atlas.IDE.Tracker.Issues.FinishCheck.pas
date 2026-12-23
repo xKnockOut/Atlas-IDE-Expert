@@ -197,8 +197,8 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Lines,
-  Atlas.IDE.Tracker.Issues.Checklist,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.Plugin.Markdown.Checklist,
+  Atlas.Plugin.Markdown.Contract;
 
 const
   /// <summary>Texte je Sprache.</summary>
@@ -373,7 +373,7 @@ var
 begin
   mCount := 0;
   Result := nil;
-  for mItem in TAtlasTrackerChecklist.Items(ADescription) do
+  for mItem in TAtlasChecklist.Items(ADescription) do
   begin
     if not (AOpenOnly and mItem.Checked) then
     begin
@@ -397,7 +397,7 @@ begin
   begin
     Exit;
   end;
-  mProgress := TAtlasTrackerChecklist.Progress(AInput.Description);
+  mProgress := TAtlasChecklist.Progress(AInput.Description);
   if not mProgress.Any then
   begin
     Result.Brief := Text(TAtlasFinishText.ChecklistNone);

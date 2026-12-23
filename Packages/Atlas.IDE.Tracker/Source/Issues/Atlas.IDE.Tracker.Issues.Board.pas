@@ -134,7 +134,7 @@ uses
   Atlas.Text.Json,
   System.StrUtils,
   Atlas.Text.Timestamps,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.Plugin.Markdown.Contract;
 
 { TAtlasTrackerBoard }
 

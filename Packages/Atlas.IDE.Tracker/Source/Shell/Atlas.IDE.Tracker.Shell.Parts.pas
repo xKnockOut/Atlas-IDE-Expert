@@ -442,7 +442,8 @@ end;
 
 class procedure TAtlasTrackerParts.ApplySettings;
 begin
-  // welcomePage.issues, issues.tracker, .query, die Muster, issues.notify, welcomePage.sprint (#765, #1277).
+  // welcomePage.issues, issues.tracker, .query, die Muster, issues.notify, welcomePage.sprint und .versions (#765,
+  // #1277).
   if SessionAvailable then
   begin
     ActiveIssues.Refresh;

@@ -51,6 +51,7 @@ uses
   System.Classes,
   System.DateUtils,
   Atlas.Text.Uris,
+  Atlas.IDE.Welcome.Page.Hosting.Age,
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Rules;
@@ -83,7 +84,7 @@ end;
 
 class function TAtlasContinueTexts.AgeText(AAtUtc, ANowUtc: TDateTime): string;
 begin
-  Result := TAtlasContinueIssueTexts.AgeText(AAtUtc, ANowUtc);
+  Result := TAtlasWelcomeAge.Text(AAtUtc, ANowUtc);
 end;
 
 class function TAtlasContinueTexts.CommitText(const ACommit: TAtlasContinueCommit): string;

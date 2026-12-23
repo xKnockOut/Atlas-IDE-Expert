@@ -41,8 +41,8 @@ type
     procedure ShowIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
     /// <summary>Seite des Issues AKey im Browser (nur aus der eingetragenen Adresse).</summary>
     procedure BrowseIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
-    /// <summary>„Beginnen“ für AKey wie in „Meine Issues“; der Titel aus dem Zwischenspeicher bzw. einer
-    /// Kurzabfrage.</summary>
+    /// <summary>„Beginnen“ für AKey im Projekt mit dem Tracker ATarget, auch wenn „Meine Issues“ gerade ein anderes
+    /// zeigt; ohne ein solches nur eine Meldung. Der Titel aus dem Zwischenspeicher bzw. einer Kurzabfrage.</summary>
     procedure StartIssue(const ATarget: TAtlasTrackerTarget; const AKey: string); overload;
     /// <summary>„gleich beginnen“ nach „Issue anlegen …“ (#1268) bei ATarget: wie „Beginnen“ mit issues.start.
     /// </summary>
@@ -219,35 +219,31 @@ begin
   end;
 end;
 
-/// <summary>Beginnt AIssue im gezeigten Projekt zum Tracker ATarget, nie in dem der zuletzt bedienten Zeile oder in
-/// einem mit anderem Tracker; ohne ein solches nur eine Meldung.</summary>
-procedure StartAt(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
-  const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+/// <summary>Projekt, in dem das Issue AKey von ATarget begonnen wird; False mit einer Meldung, wenn kein offenes
+/// Projekt diesen Tracker hat.</summary>
+function ProjectToStart(AContext: TAtlasIdeIssuesContext; const ATarget: TAtlasTrackerTarget; const AKey: string;
+  out AProject: string): Boolean;
 begin
-  if not AContext.CanStart or (AContext.Actions = nil) then
+  // Nie in der Arbeitskopie eines Projekts mit anderem Tracker beginnen, nur weil es gerade gewählt ist.
+  AProject := AContext.Selection.StartProjectOf(ATarget);
+  Result := AProject <> '';
+  if not Result then
   begin
-    Exit;
+    AContext.Messages.Say(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueStartNoProject, [AKey]));
   end;
-  if not AContext.Selection.FocusOn(ATarget) then
-  begin
-    AContext.Messages.Say(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesOtherTracker,
-      [AIssue.Key]));
-    Exit;
-  end;
-  AContext.Actions.StartFocused(AIssue, AServices.Options.Start);
 end;
 
-/// <summary>Nach der Kurzabfrage von AKey bei ATarget beginnen (eigene Routine: hält nur diese Werte).</summary>
-function StartAfterLookup(const AKeep: IAtlasIdeIssuesActions; AContext: TAtlasIdeIssuesContext;
-  AServices: TAtlasIdeIssuesServices; const ATarget: TAtlasTrackerTarget; const AKey: string): TAtlasIssueLookupDone;
+/// <summary>Nach der Kurzabfrage von AKey in AProject beginnen, auch wenn der Benutzer inzwischen eine Zeile eines
+/// anderen Projekts bedient hat (eigene Routine: hält nur diese Werte).</summary>
+function StartAfterLookup(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices; const AProject,
+  AKey: string): TAtlasIssueLookupDone;
 var
   mKeep: IAtlasIdeIssuesActions;
-  mTarget: TAtlasTrackerTarget;
-  mKey: string;
+  mKey, mProject: string;
 begin
-  mKeep := AKeep;
-  mTarget := ATarget;
+  mKeep := AContext.Actions;
   mKey := AKey;
+  mProject := AProject;
   Result :=
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     begin
@@ -257,7 +253,7 @@ begin
       end;
       if ASucceeded then
       begin
-        StartAt(AContext, AServices, mTarget, ADetails.Issue);
+        mKeep.StartIn(mProject, ADetails.Issue, AServices.Options.Start);
       end
       else
       begin
@@ -268,27 +264,34 @@ end;
 
 procedure TAtlasIdeIssueCommands.StartIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
 var
+  mProject: string;
   mDetails: TAtlasTrackerDetails;
 begin
-  if not FContext.CanStart or (AKey = '') or (FServices.Preview = nil) or (FContext.Actions = nil) then
+  if not FContext.CanStart or (AKey = '') or (FServices.Preview = nil) or (FContext.Actions = nil) or
+    not ProjectToStart(FContext, ATarget, AKey, mProject) then
   begin
     Exit;
   end;
   // Der Titel gehört in Branch-Namen und Präfix: aus dem Zwischenspeicher, sonst erst fragen.
   if FServices.Preview.Parts.Lookups.Peek(ATarget, AKey, mDetails) then
   begin
-    StartAt(FContext, FServices, ATarget, mDetails.Issue);
+    FContext.Actions.StartIn(mProject, mDetails.Issue, FServices.Options.Start);
   end
   else
   begin
-    FServices.Preview.Parts.Lookups.Lookup(ATarget, AKey,
-      StartAfterLookup(FContext.Actions, FContext, FServices, ATarget, AKey));
+    FServices.Preview.Parts.Lookups.Lookup(ATarget, AKey, StartAfterLookup(FContext, FServices, mProject, AKey));
   end;
 end;
 
 procedure TAtlasIdeIssueCommands.StartIssue(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+var
+  mProject: string;
 begin
-  StartAt(FContext, FServices, ATarget, AIssue);
+  if FContext.CanStart and (FContext.Actions <> nil) and
+    ProjectToStart(FContext, ATarget, AIssue.Key, mProject) then
+  begin
+    FContext.Actions.StartIn(mProject, AIssue, FServices.Options.Start);
+  end;
 end;
 
 procedure TAtlasIdeIssueCommands.AttachPrompt;
