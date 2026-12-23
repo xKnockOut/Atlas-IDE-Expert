@@ -119,6 +119,8 @@ type
     /// <summary>Klick unter der Checkliste: Punkt hinzufügen (#1273), belegte Punkte abhaken oder verwaiste
     /// Verknüpfung lösen (#2644).</summary>
     procedure RunTaskPart(APart: TAtlasIssuePart; ASender: TObject);
+    /// <summary>Knopf über dem Baum der Verknüpfungen (#1279), wenn er nicht gesperrt ist.</summary>
+    procedure RunLinkPart(APart: TAtlasIssuePart);
     /// <summary>Kästchen ATask melden, wenn die Checkliste geschrieben werden darf.</summary>
     procedure ToggleTask(ATask: Integer);
     /// <summary>Darf die Checkliste gerade geschrieben werden (Schreibrecht, Recht im Tracker, nicht schon beim
@@ -152,8 +154,8 @@ type
     FSections: TAtlasIssueSections;
     FClicks: TAtlasIssueFrameClicks;
     FView: TAtlasIssueFrameModel;
-    /// <summary>Inhalt zum Zustand neu bauen und die Bilder laden lassen. AInPlace: der Bildlauf bleibt, ohne Issue
-    /// geschieht nichts.</summary>
+    /// <summary>Inhalt zum Zustand neu bauen und die Bilder laden lassen. AInPlace: Bildlauf und geladene Bilder
+    /// bleiben, ohne Issue geschieht nichts.</summary>
     procedure Rebuild(AInPlace: Boolean);
     /// <summary>Feste Steuerelemente.</summary>
     function GetParts: TAtlasIssueFrameParts;
@@ -451,10 +453,8 @@ begin
           FDeferred.OpenLink(mLink);
         end;
       end;
-    TAtlasIssuePart.CreateSubtask:
-      FireIf(FModel^.State.Locks.Subtask = '', FModel^.Events.CreateSubtask);
-    TAtlasIssuePart.AddLink:
-      FireIf(FModel^.State.Locks.Links = '', FModel^.Events.AddLink);
+    TAtlasIssuePart.CreateSubtask, TAtlasIssuePart.AddLink:
+      RunLinkPart(APart);
     TAtlasIssuePart.SummaryUnit, TAtlasIssuePart.SummaryAgain, TAtlasIssuePart.SummaryComment:
       RunSummaryPart(APart, ASender);
     TAtlasIssuePart.Tags:
@@ -481,6 +481,22 @@ begin
       FDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.CheckCovered,
         Default(TAtlasChecklistItemRef), ''));
     end;
+  end;
+end;
+
+procedure TAtlasIssueFrameClicks.RunLinkPart(APart: TAtlasIssuePart);
+begin
+  // Der Dialog kommt nach dem Klick: Solange er offen ist, kann der Inhalt samt dem Knopf neu entstehen.
+  if APart = TAtlasIssuePart.CreateSubtask then
+  begin
+    if FModel^.State.Locks.Subtask = '' then
+    begin
+      FDeferred.CreateSubtask;
+    end;
+  end
+  else if FModel^.State.Locks.Links = '' then
+  begin
+    FDeferred.AddLink;
   end;
 end;
 
@@ -638,7 +654,7 @@ begin
   FChrome.Parts.Scroll.DisableAlign;
   try
     FChrome.Parts.Empty.Visible := not FView.State.HasDetails;
-    FSections.Build(FView.State, FView.Flags);
+    mUrls := FSections.Build(FView.State, FView.Flags, AInPlace);
     // Die Leiste überlebt den Neuaufbau und kommt unter den neuen Kopf; ohne Issue nimmt sie keinen Platz ein.
     FChrome.Parts.Fields.Enabled := FView.ShowsFields;
     FChrome.Parts.Fields.Head := FSections.Content.Head;
@@ -650,7 +666,6 @@ begin
     FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
     KeepRevealed(FChrome.Parts.Scroll, FSections, mPosition, FView.State);
   end;
-  mUrls := FSections.ImageUrls;
   if (Length(mUrls) > 0) and Assigned(FView.Events.Images) then
   begin
     FView.Events.Images(mUrls);

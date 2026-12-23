@@ -128,12 +128,13 @@ begin
       end;
     TAtlasVcsOutcome.ToolMissing:
       Result := cTexts[TGitCallText.ToolMissing].Fmt([AExecutable]);
-    TAtlasVcsOutcome.Failed:
-      Result := cTexts[TGitCallText.NotStarted].Fmt([AExecutable]);
     TAtlasVcsOutcome.TimedOut:
       Result := cTexts[TGitCallText.TimedOut].Fmt([ExtractFileName(AExecutable), Integer(ATimeoutMs div 1000)]);
     TAtlasVcsOutcome.Cancelled:
       Result := cTexts[TGitCallText.Cancelled].Fmt([ExtractFileName(AExecutable)]);
+  else
+    // Der Prozessläufer meldet sonst Failed oder MainThread: Das Programm lief nicht an.
+    Result := cTexts[TGitCallText.NotStarted].Fmt([AExecutable]);
   end;
   if ARun.OutputTooLarge then
   begin

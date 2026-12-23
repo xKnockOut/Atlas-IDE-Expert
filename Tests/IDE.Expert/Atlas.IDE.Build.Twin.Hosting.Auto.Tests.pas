@@ -16,6 +16,8 @@ type
   private
     /// <summary>Stand der IDE mit geöffnetem Projekt im Ordner „App“.</summary>
     function State(const AMarker: string; ASaves: Integer; AIdleMs: Cardinal; ABusy: Boolean): TAtlasTwinAutoState;
+    /// <summary>Ruhiger Stand mit der Marke AMarker und der Antwort ARevision zur Marke AAnswered.</summary>
+    function Answered(const AMarker, AAnswered, ARevision: string): TAtlasTwinAutoState;
     /// <summary>Ruhiger Stand mit dem Projektordner AFolder ('' = kein Projekt geöffnet).</summary>
     function StateIn(const AFolder, AMarker: string; ASaves: Integer): TAtlasTwinAutoState;
     /// <summary>Löst der Auslöser ATrigger irgendwo auf dem Weg über AStates aus?</summary>
@@ -63,6 +65,17 @@ type
     /// <summary>Der von Hand gebaute Stand löst nicht noch einmal aus.</summary>
     [Test]
     procedure RememberedStateDoesNotFire;
+    /// <summary>git gc, svn cleanup oder ein gelöschter anderer Branch ändern nur die Marke.</summary>
+    [Test]
+    procedure NewMarkerWithTheSameRevisionDoesNotFire;
+    [Test]
+    procedure NewMarkerWaitsForItsRevision;
+    /// <summary>Von Hand gebaut, bevor die Antwort zum neuen Stand da war.</summary>
+    [Test]
+    procedure RevisionOfABuiltMarkerDoesNotFire;
+    /// <summary>Antwortet die Versionsverwaltung nicht, zählt jede neue Marke wie ein neuer Stand.</summary>
+    [Test]
+    procedure WithoutAnswerTheMarkerDecides;
   end;
 
 implementation
@@ -79,6 +92,11 @@ begin
   Result := Default(TAtlasTwinAutoState);
   Result.Folder := cFolder;
   Result.Marker := AMarker;
+  Result.AnsweredMarker := AMarker;
+  if AMarker <> '' then
+  begin
+    Result.Revision := 'main ' + AMarker;
+  end;
   Result.Saves := ASaves;
   Result.IdleMs := AIdleMs;
   Result.Busy := ABusy;
@@ -88,6 +106,13 @@ function TAtlasTwinAutoTests.StateIn(const AFolder, AMarker: string; ASaves: Int
 begin
   Result := State(AMarker, ASaves, cQuietMs, False);
   Result.Folder := AFolder;
+end;
+
+function TAtlasTwinAutoTests.Answered(const AMarker, AAnswered, ARevision: string): TAtlasTwinAutoState;
+begin
+  Result := State(AMarker, 0, cQuietMs, False);
+  Result.AnsweredMarker := AAnswered;
+  Result.Revision := ARevision;
 end;
 
 function TAtlasTwinAutoTests.Fires(ATrigger: TAtlasTwinTrigger; const AStates: TArray<TAtlasTwinAutoState>): Boolean;
@@ -332,6 +357,52 @@ begin
   finally
     mAuto.Free;
   end;
+end;
+
+procedure TAtlasTwinAutoTests.NewMarkerWithTheSameRevisionDoesNotFire;
+var
+  mStates: TArray<TAtlasTwinAutoState>;
+begin
+  mStates := [Answered('a', 'a', 'main 1'), Answered('b', 'b', 'main 1'), Answered('c', 'c', 'main 1')];
+  Assert.IsFalse(Fires(TAtlasTwinTrigger.Commit, mStates), 'commit: gebaut ist genau dieser Stand');
+  Assert.IsFalse(Fires(TAtlasTwinTrigger.Idle, mStates), 'idle');
+  Assert.IsTrue(Fires(TAtlasTwinTrigger.Commit, mStates + [Answered('d', 'd', 'main 2')]), 'danach ein Commit');
+  Assert.IsTrue(Fires(TAtlasTwinTrigger.Commit, mStates + [Answered('d', 'd', 'neu 1')]), 'danach ein anderer Branch');
+end;
+
+procedure TAtlasTwinAutoTests.NewMarkerWaitsForItsRevision;
+var
+  mStates: TArray<TAtlasTwinAutoState>;
+begin
+  mStates := [Answered('a', 'a', 'main 1'), Answered('b', 'a', 'main 1'), Answered('b', 'a', 'main 1')];
+  Assert.IsFalse(Fires(TAtlasTwinTrigger.Commit, mStates), 'die Antwort zur neuen Marke fehlt noch');
+  Assert.IsTrue(Fires(TAtlasTwinTrigger.Commit, mStates + [Answered('b', 'b', 'main 2')]), 'dann ist sie da');
+  mStates := [Answered('a', '', ''), Answered('b', '', ''), Answered('b', 'b', 'main 2')];
+  Assert.IsTrue(Fires(TAtlasTwinTrigger.Commit, mStates),
+    'der gebaute Stand ist unbekannt: lieber einmal zu viel als nie');
+end;
+
+procedure TAtlasTwinAutoTests.RevisionOfABuiltMarkerDoesNotFire;
+var
+  mAuto: TAtlasTwinAuto;
+begin
+  mAuto := TAtlasTwinAuto.Create(TAtlasTwinTrigger.Commit, cQuietMs);
+  try
+    mAuto.Poll(Answered('a', 'a', 'main 1'));
+    mAuto.Remember(Answered('b', 'a', 'main 1'));
+    Assert.IsFalse(mAuto.Poll(Answered('b', 'b', 'main 2')), 'gebaut ist schon der neue Stand');
+    Assert.IsFalse(mAuto.Poll(Answered('c', 'c', 'main 2')), 'und die Antwort gilt für ihn');
+    Assert.IsTrue(mAuto.Poll(Answered('d', 'd', 'main 3')));
+  finally
+    mAuto.Free;
+  end;
+end;
+
+procedure TAtlasTwinAutoTests.WithoutAnswerTheMarkerDecides;
+begin
+  Assert.IsTrue(Fires(TAtlasTwinTrigger.Commit, [Answered('a', 'a', 'main 1'), Answered('b', 'b', '')]),
+    'git antwortet nicht mehr');
+  Assert.IsTrue(Fires(TAtlasTwinTrigger.Commit, [Answered('a', 'a', ''), Answered('b', 'b', '')]), 'noch nie');
 end;
 
 initialization

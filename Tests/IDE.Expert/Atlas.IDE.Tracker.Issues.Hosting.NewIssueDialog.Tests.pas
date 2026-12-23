@@ -123,6 +123,10 @@ type
     /// </summary>
     [Test]
     procedure FillInGoesBelowItsHeading;
+    /// <summary>Entwürfe kommen auch mit #13#10 (Fehlerbericht, Notizen): Jeder Umbruch steht einmal in den Feldern,
+    /// und „Ausfüllen“ trifft die Zeile unter der Überschrift.</summary>
+    [Test]
+    procedure DraftWithWindowsLineBreaks;
     /// <summary>Wächst das Fenster unter den Bildschirmrand, rückt es hoch und wird erst dann niedriger.</summary>
     [Test]
     procedure WindowStaysOnScreen;
@@ -150,6 +154,40 @@ type
     /// <summary>#2437: Ohne Tracker bzw. ohne Frage nach Rechten bleibt alles wie bisher.</summary>
     [Test]
     procedure WithoutLockNothingChanges;
+    /// <summary>Wechsel des Trackers: Präfix, Text und Typ aus der Vorlage des vorigen gehen mit ihm.</summary>
+    [Test]
+    procedure OtherTrackerDropsTemplate;
+    /// <summary>Wechsel des Trackers: Was der Benutzer selbst geschrieben hat, bleibt.</summary>
+    [Test]
+    procedure OtherTrackerKeepsTypedText;
+    /// <summary>Kommen die Vorlagen erst, wenn der Benutzer schon schreibt, bleibt es beim leeren Issue mit seinem
+    /// Text.</summary>
+    [Test]
+    procedure LateTemplateKeepsTypedText;
+    /// <summary>Vorlage von Hand gewechselt: Geschriebenes bleibt.</summary>
+    [Test]
+    procedure ChosenTemplateKeepsTypedText;
+    /// <summary>Schon beim Zeigen höher als der Bildschirm: Das Fenster passt sich ein und wächst danach nicht
+    /// darüber hinaus.</summary>
+    [Test]
+    procedure TallWindowFitsIntoScreen;
+    /// <summary>Erlaubt das Repository kein leeres Issue, nimmt die Vorlage den schon geschriebenen Text auf.</summary>
+    [Test]
+    procedure RequiredTemplateTakesTypedText;
+    /// <summary>Der Stand „Listen werden geladen …“ gilt nur, solange etwas lädt; die Meldung ohne Tracker und der
+    /// Stand beim Senden bleiben.</summary>
+    [Test]
+    procedure OtherTrackerClearsStatus;
+    /// <summary>Ein langer Stand (Fehler des Servers) wächst nach oben, nicht unter die Knöpfe.</summary>
+    [Test]
+    procedure LongStatusStaysAboveButtons;
+    /// <summary>Passt der Dialog nicht auf den Bildschirm, bleibt der Stand über den Knöpfen zu sehen, und die Zeilen
+    /// darüber rollen.</summary>
+    [Test]
+    procedure LowWindowKeepsStatusVisible;
+    /// <summary>Issue-Felder des Repositorys machen das Fenster höher; mit dem Tracker gehen sie wieder.</summary>
+    [Test]
+    procedure WindowGrowsWithIssueFields;
   end;
 
 implementation
@@ -157,6 +195,7 @@ implementation
 uses
   Winapi.Windows,
   Winapi.Messages,
+  System.StrUtils,
   System.SysUtils,
   System.DateUtils,
   System.Types,
@@ -668,7 +707,7 @@ begin
   mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup, nil, nil);
   try
     mDialog.ShowFields(mFields, True);
-    Assert.AreEqual(mDialog.Parts.Body.Height, mDialog.Parts.StartNowBox.Parent.BoundsRect.Bottom,
+    Assert.IsTrue(mDialog.Parts.StartNowBox.Parent.BoundsRect.Bottom <= mDialog.Parts.Body.Height,
       'das Fenster wächst um Vorlage, Meilenstein und Issue-Feld, keine Zeile fehlt');
     Assert.AreEqual('Bug,Task', string.Join(',', mDialog.Parts.TypeBox.Values), 'Issue-Typen statt Labels');
     Assert.AreEqual('Bug', mDialog.Parts.TypeBox.Text, 'Typ der Vorlage');
@@ -1444,6 +1483,44 @@ begin
   end;
 end;
 
+procedure TAtlasNewIssueDialogTests.DraftWithWindowsLineBreaks;
+const
+  // Fest #13#10 statt sLineBreak: Unter Linux fiele ein doppelter Umbruch sonst nicht auf.
+  cBefore = 'Version 1.4'#13#10'Schritte:'#13#10'1. Start'#13#10'Erwartet:'#13#10;
+  cCode = 'begin'#13#10'end;';
+var
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+begin
+  mDialog := BugDialog(cBefore + #13#10'Actual: b');
+  try
+    Assert.AreEqual(cBefore + #13#10'Actual: b', mDialog.Parts.Content.DescriptionMemo.Text);
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    Assert.AreEqual(Integer(Length(cBefore)), mDialog.Parts.Content.DescriptionMemo.SelStart, 'in der leeren Zeile');
+  finally
+    mDialog.Free;
+  end;
+  // Dasselbe hinter dem Text einer Vorlage und wieder ohne sie.
+  mSetup := GitHubSetup;
+  mSetup.Description := 'Zeile 1'#13#10'Zeile 2';
+  mSetup.Code := cCode;
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    Assert.AreEqual(cCode, mDialog.Parts.Content.CodeMemo.Text);
+    mDialog.ShowFields(GitHubFields, True);
+    mDialog.Parts.TemplateBox.Choice := 1;
+    mDialog.Parts.TemplateBox.OnChange(mDialog.Parts.TemplateBox);
+    Assert.AreEqual('## Was fehlt?'#13#10#13#10'Zeile 1'#13#10'Zeile 2',
+      mDialog.Parts.Content.DescriptionMemo.Text, 'Vorlage');
+    mDialog.Parts.TemplateBox.Choice := 0;
+    mDialog.Parts.TemplateBox.OnChange(mDialog.Parts.TemplateBox);
+    Assert.AreEqual('Zeile 1'#13#10'Zeile 2', mDialog.Parts.Content.DescriptionMemo.Text, 'Entwurf');
+  finally
+    mDialog.Free;
+  end;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
 procedure TAtlasNewIssueDialogTests.WindowStaysOnScreen;
 var
   mArea: TRect;
@@ -1480,7 +1557,7 @@ begin
   mHeight := ADialog.ScaleValue(672);
   AFake.Show([Similar('#1', 'Leck', 'open'), Similar('#2', 'Leck', 'open'), Similar('#3', 'Leck', 'open'),
     Similar('#4', 'Leck', 'open'), Similar('#5', 'Leck', 'open')]);
-  ADialog.Parts.FitInto(TRect.Create(0, 0, ADialog.Width, mHeight));
+  ADialog.Parts.FitIn(TRect.Create(0, 0, ADialog.Width, mHeight), 0);
   Assert.AreEqual(mHeight, ADialog.Height, AMessage + ': so hoch wie der Bildschirm');
   Assert.IsTrue(ADialog.Parts.SimilarRow.Height > 0, AMessage + ': mit Kasten');
   mStatus := ADialog.Parts.StatusLabel;
@@ -1692,6 +1769,366 @@ begin
     mSource.Free;
   end;
   mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+/// <summary>Fehler mit gewähltem GitHub-Repository, dazu ein YouTrack-Projekt.</summary>
+function BugSetup: TAtlasNewIssueSetup;
+begin
+  Result := GitHubSetup;
+  Result.Bug := True;
+  Result.Trackers := Result.Trackers + [TAtlasNewIssueTracker.Create('YouTrack',
+    TAtlasTrackerTarget.Create('youtrack', 'https://yt.local', 'ATL', ''))];
+end;
+
+/// <summary>Listen eines Repositorys mit den Markdown-Vorlagen „Wunsch“ und „Fehler“ und dem Label „bug“; ABlank
+/// erlaubt das leere Issue.</summary>
+function MarkdownFields(ABlank: Boolean): TAtlasNewIssueFields;
+var
+  mBlank: Boolean;
+begin
+  Result := TAtlasNewIssueFields.Empty;
+  Result.Types := TArray<string>.Create('bug', 'docs');
+  Result.GitHub.Forms := TAtlasIssueForms.ReadAll([TAtlasIssueFormFile.Create('1-wunsch.md', TTestSource.Lines(['---',
+    'name: Wunsch', '---', 'Was fehlt?'])), TAtlasIssueFormFile.Create('2-fehler.md', TTestSource.Lines(['---',
+    'name: Fehler', 'title: "Fehler: "', 'labels: bug', '---', '## Schritte']))], mBlank);
+  Result.GitHub.BlankAllowed := ABlank;
+end;
+
+/// <summary>Eintrag AIndex der Liste „Tracker“ wie von Hand wählen.</summary>
+procedure ChooseTracker(ADialog: TAtlasNewIssueDialog; AIndex: Integer);
+begin
+  ADialog.Parts.TrackerBox.Choice := AIndex;
+  ADialog.Parts.TrackerBox.OnChange(ADialog.Parts.TrackerBox);
+end;
+
+procedure TAtlasNewIssueDialogTests.OtherTrackerDropsTemplate;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mFields: TAtlasNewIssueFields;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, BugSetup, nil, nil);
+  try
+    mDialog.ShowFields(MarkdownFields(True), True);
+    Assert.AreEqual('Fehler: Speicherleck beim Schließen', mDialog.Parts.TitleEdit.Text);
+    Assert.AreEqual('## Schritte'#13#10#13#10'Fundstelle: `Main.pas`, Zeile 3',
+      mDialog.Parts.Content.DescriptionMemo.Text);
+    Assert.AreEqual('bug', mDialog.Parts.TypeBox.Text);
+    ChooseTracker(mDialog, 1);
+    Assert.AreEqual('Speicherleck beim Schließen', mDialog.Parts.TitleEdit.Text, 'ohne Präfix');
+    Assert.AreEqual('Fundstelle: `Main.pas`, Zeile 3', mDialog.Parts.Content.DescriptionMemo.Text, 'ohne Vorlage');
+    Assert.AreEqual('', mDialog.Parts.TypeBox.Text, 'ohne Typ');
+    mFields := TAtlasNewIssueFields.Empty;
+    mFields.Types := TArray<string>.Create('Aufgabe', 'Fehler');
+    mDialog.ShowFields(mFields, True);
+    Assert.AreEqual('Fehler', mDialog.Parts.TypeBox.Text, 'Typ des neuen Trackers');
+    // Auch der Issue-Typ, den eine Vorlage nennt, war nie die Wahl des Benutzers.
+    ChooseTracker(mDialog, 0);
+    mFields := GitHubFields;
+    mFields.GitHub.IssueTypes := TArray<string>.Create('Bug', 'Task');
+    mDialog.ShowFields(mFields, True);
+    Assert.AreEqual('Bug', mDialog.Parts.TypeBox.Text, 'Typ der Vorlage');
+    ChooseTracker(mDialog, 1);
+    Assert.AreEqual('', mDialog.Parts.TypeBox.Text);
+  finally
+    mDialog.Free;
+  end;
+  mFields := TAtlasNewIssueFields.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.OtherTrackerKeepsTypedText;
+var
+  mDialog: TAtlasNewIssueDialog;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, BugSetup, nil, nil);
+  try
+    mDialog.ShowFields(MarkdownFields(True), True);
+    mDialog.Parts.Content.DescriptionMemo.Text := '## Schritte'#13#10'1. Kasse öffnen';
+    mDialog.Parts.TypeBox.Text := 'docs';
+    ChooseTracker(mDialog, 1);
+    Assert.AreEqual('## Schritte'#13#10'1. Kasse öffnen', mDialog.Parts.Content.DescriptionMemo.Text);
+    Assert.AreEqual('docs', mDialog.Parts.TypeBox.Text);
+    Assert.AreEqual('Speicherleck beim Schließen', mDialog.Parts.TitleEdit.Text, 'das Präfix kam von der Vorlage');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.LateTemplateKeepsTypedText;
+const
+  cTyped = 'Schritte:'#13#10'1. Kasse öffnen';
+var
+  mDialog: TAtlasNewIssueDialog;
+  mFields: TAtlasNewIssueFields;
+begin
+  // Vorlage als Markdown.
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, BugSetup, nil, nil);
+  try
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped;
+    mDialog.ShowFields(MarkdownFields(True), True);
+    Assert.AreEqual(cTyped, mDialog.Parts.Content.DescriptionMemo.Text, 'Markdown');
+    Assert.AreEqual(0, mDialog.Parts.TemplateBox.Choice, '„Leeres Issue“');
+    Assert.AreEqual('bug', mDialog.Parts.TypeBox.Text, 'der Typ ist trotzdem vorgewählt');
+    // Die Vorlagen des nächsten Repositorys drängen sich auch nicht mehr vor.
+    ChooseTracker(mDialog, 0);
+    mDialog.ShowFields(MarkdownFields(True), True);
+    Assert.AreEqual(cTyped, mDialog.Parts.Content.DescriptionMemo.Text, 'nächstes Repository');
+    Assert.AreEqual(0, mDialog.Parts.TemplateBox.Choice);
+  finally
+    mDialog.Free;
+  end;
+  // Vorlage als Formular.
+  mFields := GitHubFields;
+  mFields.GitHub.BlankAllowed := True;
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, BugSetup, nil, nil);
+  try
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped;
+    mDialog.ShowFields(mFields, True);
+    Assert.AreEqual(0, mDialog.Parts.TemplateBox.Choice, '„Leeres Issue“ statt Formular');
+    Assert.IsFalse(mDialog.Parts.Content.FormPanel.Visible, 'das Feld verschwindet nicht beim Schreiben');
+    Assert.IsTrue(mDialog.Draft.Description.StartsWith('Schritte:'#10'1. Kasse öffnen'), mDialog.Draft.Description);
+  finally
+    mDialog.Free;
+  end;
+  mFields := TAtlasNewIssueFields.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.ChosenTemplateKeepsTypedText;
+const
+  cTyped = '1. Kasse öffnen';
+var
+  mDialog: TAtlasNewIssueDialog;
+
+  procedure Choose(AIndex: Integer);
+  begin
+    mDialog.Parts.TemplateBox.Choice := AIndex;
+    mDialog.Parts.TemplateBox.OnChange(mDialog.Parts.TemplateBox);
+  end;
+
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, BugSetup, nil, nil);
+  try
+    mDialog.ShowFields(MarkdownFields(True), True);
+    Choose(0);
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped;
+    Choose(2);
+    Assert.AreEqual('## Schritte'#13#10#13#10 + cTyped, mDialog.Parts.Content.DescriptionMemo.Text, 'gewählt');
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped + '!';
+    Choose(0);
+    Assert.AreEqual(cTyped + '!', mDialog.Parts.Content.DescriptionMemo.Text, 'abgewählt');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.RequiredTemplateTakesTypedText;
+const
+  cTyped = 'Schritte:'#13#10'1. Kasse öffnen';
+var
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+  mFields: TAtlasNewIssueFields;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, BugSetup, nil, nil);
+  try
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped;
+    mDialog.ShowFields(MarkdownFields(False), True);
+    Assert.AreEqual(1, mDialog.Parts.TemplateBox.Choice, 'die Vorlage für Fehler');
+    Assert.AreEqual('## Schritte'#13#10#13#10 + cTyped, mDialog.Parts.Content.DescriptionMemo.Text);
+  finally
+    mDialog.Free;
+  end;
+  // Formular: Das Feld „Log“ bekommt den Stapel, der Text kommt ins erste mehrzeilige.
+  mSetup := BugSetup;
+  mSetup.Code := '';
+  mSetup.Facts.Finding := 'EAccessViolation in TKasse.Buche';
+  mSetup.Facts.Stack := 'Kasse.pas:42 TKasse.Buche';
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped;
+    mDialog.ShowFields(GitHubFields, True);
+    Assert.IsTrue(mDialog.Parts.Content.FormPanel.Visible);
+    Assert.AreEqual(cTyped, mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text, 'Schritte');
+    Assert.AreEqual('Kasse.pas:42 TKasse.Buche', mDialog.Parts.Content.FormPanel.Inputs[3].Memo.Text, 'Log');
+  finally
+    mDialog.Free;
+  end;
+  // Steht der Text über die Zuordnung schon in einem Feld, kommt er nicht noch einmal dazu.
+  mSetup.Mappings := TAtlasIssueForms.ParseMapping('log={finding}');
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped;
+    mDialog.ShowFields(GitHubFields, True);
+    Assert.AreEqual('', mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text, 'nicht doppelt');
+    Assert.AreEqual(cTyped, mDialog.Parts.Content.FormPanel.Inputs[3].Memo.Text, 'Zuordnung');
+  finally
+    mDialog.Free;
+  end;
+  // Das Feld hat eine Vorgabe der Vorlage: dahinter.
+  mFields := GitHubFields;
+  mFields.GitHub.Forms[0].Fields[2].Value := '1. …';
+  mFields.GitHub.Forms[0].Fields[3].Value := 'keins';
+  mSetup.Mappings := nil;
+  mSetup.Facts.Stack := '';
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.Parts.Content.DescriptionMemo.Text := cTyped;
+    mDialog.ShowFields(mFields, True);
+    Assert.AreEqual('1. …'#13#10#13#10 + cTyped, mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text, 'angehängt');
+  finally
+    mDialog.Free;
+  end;
+  mFields := TAtlasNewIssueFields.Empty;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.OtherTrackerClearsStatus;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+  mLoads: Integer;
+  mLoad: TAtlasNewIssueLoadEvent;
+begin
+  mLoads := 0;
+  mLoad :=
+    procedure(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasNewIssueFieldsDone)
+    begin
+      Inc(mLoads);
+    end;
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, Setup(True), mLoad,
+    procedure(const ATarget: TAtlasTrackerTarget; const ADraft: TAtlasNewIssueDraft;
+      const ADone: TAtlasNewIssueSendDone)
+    begin
+      // Das Senden bleibt offen.
+    end);
+  try
+    mDialog.LoadFields;
+    Assert.AreEqual(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLoading),
+      mDialog.Parts.StatusLabel.Caption);
+    ChooseTracker(mDialog, 1);
+    Assert.AreEqual(1, mLoads, 'GitHub ohne owner/repo: nichts zu laden');
+    Assert.AreEqual('', mDialog.Parts.StatusLabel.Caption, 'es lädt nichts mehr');
+    ChooseTracker(mDialog, 0);
+    Assert.AreEqual(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLoading),
+      mDialog.Parts.StatusLabel.Caption, 'lädt wieder');
+    mDialog.Parts.Buttons.CreateButton.Click;
+    ChooseTracker(mDialog, 1);
+    Assert.AreEqual(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueSending),
+      mDialog.Parts.StatusLabel.Caption, 'beim Senden');
+  finally
+    mDialog.Free;
+  end;
+  mSetup := TAtlasNewIssueSetup.Empty;
+  mSetup.Rules := TAtlasNewIssueRules.Create;
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, mLoad, nil);
+  try
+    ChooseTracker(mDialog, -1);
+    Assert.AreEqual(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTracker),
+      mDialog.Parts.StatusLabel.Caption, 'ohne Tracker');
+  finally
+    mDialog.Free;
+  end;
+  mLoad := nil;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+/// <summary>Unterkante von AControl im Dialog.</summary>
+function BottomIn(AControl: TControl): Integer;
+begin
+  Result := TopInWindow(AControl) + AControl.Height;
+end;
+
+procedure TAtlasNewIssueDialogTests.LongStatusStaysAboveButtons;
+const
+  cWords = 150;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mHeight: Integer;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup, nil, nil);
+  try
+    mHeight := mDialog.Parts.StatusLabel.Height;
+    mDialog.Parts.StatusLabel.Caption := DupeString('Fehler ', cWords);
+    Assert.IsTrue(mDialog.Parts.StatusLabel.Height > mHeight + mDialog.Parts.Buttons.Height, 'höher als die Knöpfe');
+    Assert.IsTrue(BottomIn(mDialog.Parts.StatusLabel) <= TopInWindow(mDialog.Parts.Buttons), 'Stand über den Knöpfen');
+    Assert.AreEqual(mDialog.ClientHeight, BottomIn(mDialog.Parts.Buttons), 'Knöpfe am unteren Rand');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.LowWindowKeepsStatusVisible;
+const
+  cMissing = 300;
+var
+  mDialog: TAtlasNewIssueDialog;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup, nil, nil);
+  try
+    mDialog.ShowFields(GitHubFields, True);
+    Assert.IsFalse(mDialog.Parts.Body.VertScrollBar.IsScrollBarVisible, 'alles passt');
+    // So viel nimmt der Bildschirm dem Fenster.
+    mDialog.Constraints.MinHeight := 0;
+    mDialog.ClientHeight := mDialog.ClientHeight - cMissing;
+    Assert.IsTrue(BottomIn(mDialog.Parts.StatusLabel) <= TopInWindow(mDialog.Parts.Buttons), 'Stand über den Knöpfen');
+    Assert.AreEqual(mDialog.ClientHeight, BottomIn(mDialog.Parts.Buttons), 'Knöpfe am unteren Rand');
+    Assert.IsTrue(BottomIn(mDialog.Parts.Body) <= TopInWindow(mDialog.Parts.StatusLabel),
+      'die Zeilen enden über dem Stand');
+    Assert.IsTrue(mDialog.Parts.Body.AutoScroll and mDialog.Parts.Body.VertScrollBar.IsScrollBarVisible, 'sie rollen');
+    mDialog.ClientHeight := mDialog.ClientHeight + cMissing;
+    Assert.IsFalse(mDialog.Parts.Body.VertScrollBar.IsScrollBarVisible, 'wieder hoch genug');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.TallWindowFitsIntoScreen;
+const
+  cMissing = 200;
+  cMore = 40;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mArea: TRect;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup, nil, nil);
+  try
+    mDialog.Top := 0;
+    mArea := TRect.Create(0, 0, mDialog.Width, mDialog.Height - cMissing);
+    mDialog.Parts.FitIn(mArea, 0);
+    Assert.AreEqual(mArea.Height, mDialog.Height, 'eingepasst');
+    Assert.IsTrue(mDialog.Constraints.MinHeight <= mArea.Height, 'die Mindesthöhe hält es nicht fest');
+    mDialog.Parts.FitIn(mArea, cMore);
+    Assert.AreEqual(mArea.Height, mDialog.Height, 'wächst nicht darüber hinaus');
+    Assert.IsTrue(BottomIn(mDialog.Parts.StatusLabel) <= TopInWindow(mDialog.Parts.Buttons), 'Stand über den Knöpfen');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.WindowGrowsWithIssueFields;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mFields: TAtlasNewIssueFields;
+  mField: TAtlasGitHubIssueField;
+  mHeight: Integer;
+begin
+  mField := Default(TAtlasGitHubIssueField);
+  mField.Name := 'Aufwand';
+  mField.Kind := TAtlasIssueFieldKind.Number;
+  mFields := TAtlasNewIssueFields.Empty;
+  mFields.GitHub.Fields := [mField, mField];
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup, nil, nil);
+  try
+    mHeight := mDialog.ClientHeight;
+    mDialog.ShowFields(mFields, True);
+    Assert.IsTrue(mDialog.Parts.FieldRows.Height > 0, 'Zeilen');
+    Assert.AreEqual(mHeight + mDialog.Parts.FieldRows.Height, mDialog.ClientHeight, 'Fenster wächst mit');
+    ChooseTracker(mDialog, 0);
+    Assert.AreEqual(0, mDialog.Parts.FieldRows.Height);
+    Assert.AreEqual(mHeight, mDialog.ClientHeight, 'und schrumpft wieder');
+  finally
+    mDialog.Free;
+  end;
+  mFields := TAtlasNewIssueFields.Empty;
 end;
 
 initialization

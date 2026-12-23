@@ -44,6 +44,8 @@ type
     destructor Destroy; override;
     /// <summary>Übernimmt AGraphic (gibt es frei).</summary>
     procedure SetGraphic(AGraphic: TGraphic);
+    /// <summary>Gibt die Grafik an den Aufrufer ab, z. B. für die Fläche, die diese ersetzt; nil ohne.</summary>
+    function TakeGraphic: TGraphic;
     /// <summary>Adresse des Bildes.</summary>
     property Url: string read FUrl write FUrl;
     /// <summary>Ersatztext.</summary>
@@ -318,6 +320,12 @@ begin
   ShowHint := True;
   Fit;
   Invalidate;
+end;
+
+function TAtlasIssueImageBox.TakeGraphic: TGraphic;
+begin
+  Result := FGraphic;
+  FGraphic := nil;
 end;
 
 { TAtlasIssueBadgeBar }

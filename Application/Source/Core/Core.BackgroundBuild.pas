@@ -5,9 +5,9 @@
 /// - MSBuild mit dem Kommandozeilen-Compiler: je Projekt ein Lauf, was andere brauchen zuerst (TGroupOrder). Scheitert
 ///   eines, entfallen die Projekte, die es brauchen; die übrigen werden trotzdem gebaut.
 /// - Zweite IDE: Tools/Build-Ide.ps1 als Kindprozess; der Bericht übernimmt dessen Fortschritt.
-/// Beide laufen mit niedriger Priorität und enden mit diesem Prozess. Die Dateien für MSBuild und sein Protokoll liegen
-/// je Auftrag und Projekt in einem festen Ordner unter dem Temp-Ordner und bleiben zum Nachlesen bis zum nächsten Lauf;
-/// eine Sperrdatei hält einen zweiten Lauf desselben Auftrags fern.
+/// Beide laufen mit niedriger Priorität und enden mit diesem Prozess (Job unter Windows; nur dort gibt es Delphi). Die
+/// Dateien für MSBuild und sein Protokoll liegen je Auftrag und Projekt in einem festen Ordner unter dem Temp-Ordner
+/// und bleiben zum Nachlesen bis zum nächsten Lauf; eine Sperrdatei hält einen zweiten Lauf desselben Auftrags fern.
 /// Die Delphi-Installation gilt wie beim Index: delphiVersion, sonst die Version des Projekts, sonst die neueste.
 /// Prozesse, Programme und Ordner reicht die Shell herein (TCoreBuildHost).</remarks>
 unit Core.BackgroundBuild;

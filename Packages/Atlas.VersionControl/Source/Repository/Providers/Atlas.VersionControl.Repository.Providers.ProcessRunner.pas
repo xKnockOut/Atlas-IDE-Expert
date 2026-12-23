@@ -10,7 +10,8 @@
 ///     TAtlasBackgroundJobs.Stop) oder meldet ACancelled True (Entladen der IDE), wird
 ///     der Prozess sofort beendet (Outcome Cancelled)
 ///   - beides beendet auch, was der Prozess gestartet hat (Hooks, Hilfsprogramme), über ein
-///     Job-Objekt; endet der Prozess von selbst, laufen sie weiter (git gc im Hintergrund)
+///     Job-Objekt, dem er schon angehört, bevor er läuft; endet der Prozess von selbst, laufen
+///     sie weiter (git gc im Hintergrund)
 ///   - im Hauptthread abgelehnt (Outcome MainThread), außer der Aufrufer erlaubt
 ///     es ausdrücklich (Server auf der Kommandozeile, Tests)
 /// stdin ist NUL: svn und git fragen nie nach. Mit RunWithInput ist es eine
@@ -67,6 +68,7 @@ uses
   System.Generics.Defaults,
   System.IOUtils,
   Atlas.WinBase.Process,
+  Atlas.WinBase.Process.Job,
   Atlas.Text.CommandLine,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.ServerAccess,
@@ -83,14 +85,6 @@ const
   cErrorPipeBytes = 64 * 1024;
   /// <summary>So lange darf ein abgebrochener Prozess nach TerminateProcess noch brauchen (ms).</summary>
   cTerminateWaitMs = 1000;
-
-// Fehlen in Winapi.Windows von Delphi.
-function CreateJob(AAttributes: Pointer; AName: PWideChar): THandle; stdcall;
-  external kernel32 name 'CreateJobObjectW';
-function AssignToJob(AJob, AProcess: THandle): BOOL; stdcall;
-  external kernel32 name 'AssignProcessToJobObject';
-function TerminateJob(AJob: THandle; AExitCode: UINT): BOOL; stdcall;
-  external kernel32 name 'TerminateJobObject';
 
 type
   TPipeBuffer = record
@@ -266,8 +260,9 @@ type
     FInput: TBytes;
     /// <summary>stdin des Prozesses: Datei mit FInput, sonst NUL.</summary>
     FInputHandle: THandle;
-    /// <summary>Job mit dem Prozess und allem, was er startet; 0, wenn Windows keinen anlegt.</summary>
-    FJob: THandle;
+    /// <summary>Job mit dem Prozess und allem, was er startet; nil, solange Windows den Prozess in keinen aufnahm.
+    /// </summary>
+    FJob: TAtlasProcessJob;
     FProcess: TProcessInformation;
     FOutput: TPipeBuffer;
     FErrors: TPipeBuffer;
@@ -330,7 +325,7 @@ destructor TChildProcess.Destroy;
 begin
   CloseHandleOf(FProcess.hThread, 0);
   CloseHandleOf(FProcess.hProcess, 0);
-  CloseHandleOf(FJob, 0);
+  FJob.Free;
   CloseHandleOf(FInputHandle, INVALID_HANDLE_VALUE);
   CloseHandleOf(FOutRead, 0);
   CloseHandleOf(FOutWrite, 0);
@@ -380,14 +375,18 @@ begin
   mLaunch := TAtlasProcessLaunch.Create(AExecutable, ACommandLine, AWorkingDir, mInput, FOutWrite, FErrWrite);
   mLaunch.Hidden := True;
   mLaunch.Environment := NoPromptBlock(ABytes);
+  // Angehalten starten, damit der Prozess im Job ist, bevor er Hilfsprogramme startet.
+  mLaunch.Flags := mLaunch.Flags or CREATE_SUSPENDED;
   Result := TAtlasProcessLauncher.Launch(mLaunch, FProcess);
   if Result then
   begin
-    FJob := CreateJob(nil, nil);
-    if (FJob <> 0) and not AssignToJob(FJob, FProcess.hProcess) then
+    // Endet git von selbst, läuft weiter, was es im Hintergrund gestartet hat: nicht beim Schließen beenden.
+    FJob := TAtlasProcessJob.Create(False);
+    if not FJob.Assign(FProcess.hProcess) then
     begin
-      CloseHandleOf(FJob, 0);
+      FreeAndNil(FJob);
     end;
+    ResumeThread(FProcess.hThread);
     // Eigene Schreibenden schließen, damit die Pipes mit dem Prozess enden.
     CloseHandleOf(FOutWrite, 0);
     CloseHandleOf(FErrWrite, 0);
@@ -402,7 +401,7 @@ end;
 
 procedure TChildProcess.Kill;
 begin
-  if (FJob = 0) or not TerminateJob(FJob, 1) then
+  if (FJob = nil) or not FJob.Terminate(1) then
   begin
     TerminateProcess(FProcess.hProcess, 1);
   end;

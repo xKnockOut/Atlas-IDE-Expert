@@ -5,7 +5,11 @@
 /// Terminate, beim Freigeben und auch, wenn der eigene Prozess unerwartet endet. Den Prozess angehalten starten
 /// (CREATE_SUSPENDED), zuordnen und erst dann laufen lassen: So entkommt auch ein sofort startender Enkelprozess nicht.
 ///
-/// Genutzt vom Prozessläufer des Servers (WholeTree, #3857) und vom Monitor (#1900).</remarks>
+/// Ohne „beim Schließen beenden“ beendet nur Terminate die Prozesse; was nach dem letzten Handle noch läuft, läuft
+/// weiter.
+///
+/// Genutzt vom Prozessläufer des Servers (WholeTree, #3857), vom Monitor (#1900) und, ohne „beim Schließen beenden“,
+/// vom Prozessläufer der Versionsverwaltung.</remarks>
 unit Atlas.WinBase.Process.Job;
 
 interface
@@ -14,20 +18,24 @@ uses
   Winapi.Windows;
 
 type
-  /// <summary>Job mit „beim Schließen beenden“. Legt Windows keinen an, bleibt er leer: Assign liefert dann False, und
-  /// die Prozesse laufen ohne Job.</summary>
+  /// <summary>Job für einen Prozess und alles, was er startet. Legt Windows keinen an, bleibt er leer: Assign liefert
+  /// dann False, und die Prozesse laufen ohne Job.</summary>
   TAtlasProcessJob = class
   private
     FHandle: THandle;
   public
-    /// <summary>Neuer Job ohne Prozesse.</summary>
-    constructor Create;
-    /// <summary>Schließt den Job; Windows beendet alle Prozesse, die noch darin laufen.</summary>
+    /// <summary>Neuer Job ohne Prozesse, der beim Schließen beendet, was noch darin läuft.</summary>
+    constructor Create; overload;
+    /// <summary>Neuer Job ohne Prozesse. AKillOnClose: beim Schließen beenden, was noch darin läuft.</summary>
+    constructor Create(AKillOnClose: Boolean); overload;
+    /// <summary>Schließt den Job; mit „beim Schließen beenden“ beendet Windows alle Prozesse, die noch darin laufen.
+    /// </summary>
     destructor Destroy; override;
     /// <summary>Nimmt AProcess auf; was er danach startet, gehört auch dazu. False, wenn das nicht geht.</summary>
     function Assign(AProcess: THandle): Boolean;
-    /// <summary>Beendet alle Prozesse des Jobs mit AExitCode; der Job bleibt offen.</summary>
-    procedure Terminate(AExitCode: Cardinal);
+    /// <summary>Beendet alle Prozesse des Jobs mit AExitCode; der Job bleibt offen. False, wenn das nicht geht. Darf
+    /// aus einem anderen Thread kommen.</summary>
+    function Terminate(AExitCode: Cardinal): Boolean;
   end;
 
 implementation
@@ -84,12 +92,17 @@ function TerminateJob(AJob: THandle; AExitCode: UINT): BOOL; stdcall;
 { TAtlasProcessJob }
 
 constructor TAtlasProcessJob.Create;
+begin
+  Create(True);
+end;
+
+constructor TAtlasProcessJob.Create(AKillOnClose: Boolean);
 var
   mLimits: TJobExtendedLimits;
 begin
   inherited Create;
   FHandle := CreateJob(nil, nil);
-  if FHandle <> 0 then
+  if AKillOnClose and (FHandle <> 0) then
   begin
     FillChar(mLimits, SizeOf(mLimits), 0);
     mLimits.Basic.LimitFlags := cJobKillOnClose;
@@ -111,12 +124,9 @@ begin
   Result := (FHandle <> 0) and AssignToJob(FHandle, AProcess);
 end;
 
-procedure TAtlasProcessJob.Terminate(AExitCode: Cardinal);
+function TAtlasProcessJob.Terminate(AExitCode: Cardinal): Boolean;
 begin
-  if FHandle <> 0 then
-  begin
-    TerminateJob(FHandle, AExitCode);
-  end;
+  Result := (FHandle <> 0) and TerminateJob(FHandle, AExitCode);
 end;
 
 end.

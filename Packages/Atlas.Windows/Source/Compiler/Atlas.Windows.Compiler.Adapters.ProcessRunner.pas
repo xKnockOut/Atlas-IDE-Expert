@@ -10,7 +10,9 @@
 /// Damit schließt sich das Schreibende der Pipe, ReadFile endet, und Run löst
 /// ECompilerCancelled aus. Startet der Prozess selbst weitere, hielten diese die
 /// Pipe offen und liefen weiter: Mit WholeTree läuft er deshalb in einem Job,
-/// und Cancel beendet den ganzen Job.</remarks>
+/// und Cancel beendet den ganzen Job. Endet der Prozess von selbst, beendet ein
+/// Wächter (TProcessEndWatch) den Job: Was er zurückließ, hält das Lesen dann
+/// nicht mehr auf, und was er schrieb, steht noch in der Pipe.</remarks>
 unit Atlas.Windows.Compiler.Adapters.ProcessRunner;
 
 interface
@@ -55,15 +57,74 @@ type
 implementation
 
 uses
+  System.Classes,
+  System.SyncObjs,
   Winapi.Windows,
   Atlas.WinBase.Process,
   Atlas.Text.CommandLine;
 
 const
-  /// <summary>Exit-Code eines über Cancel beendeten Prozesses.</summary>
+  /// <summary>Exit-Code der Prozesse, die Cancel oder der Wächter beendet.</summary>
   cCancelledExitCode = 1;
   /// <summary>BELOW_NORMAL_PRIORITY_CLASS aus WinBase.h: hinter allem, was der Benutzer gerade tut.</summary>
   cBelowNormalPriority = $00004000;
+
+type
+  /// <summary>Wächter eines Laufs mit WholeTree: Endet der Prozess, beendet er den Job und damit alles, was der Prozess
+  /// zurückließ. ReadFile liefert danach noch, was in der Pipe steht, und dann ihr Ende.</summary>
+  /// <remarks>Er wartet auf Prozess und Stoppereignis zugleich: Wer ihn freigibt, wartet nie auf den Prozess, auch
+  /// nicht nach einer Ausnahme beim Lesen. Nahm der Job den Prozess nicht auf, bewirkt der Wächter nichts, und der Lauf
+  /// endet wie ohne WholeTree mit der Ausgabe.</remarks>
+  TProcessEndWatch = class(TThread)
+  private
+    /// <summary>Prozess, auf dessen Ende er wartet; gehört dem Lauf.</summary>
+    FProcess: THandle;
+    /// <summary>Job des Prozesses; gehört dem Lauf.</summary>
+    FJob: TAtlasProcessJob;
+    /// <summary>Gesetzt, sobald der Lauf den Wächter nicht mehr braucht.</summary>
+    FStop: TEvent;
+  protected
+    /// <inheritdoc/>
+    procedure Execute; override;
+  public
+    /// <summary>Wächter für AProcess in AJob; läuft sofort an. Beide müssen ihn überleben.</summary>
+    constructor Create(AProcess: THandle; AJob: TAtlasProcessJob);
+    /// <summary>Hält den Wächter an, falls er noch wartet; danach fasst er Prozess und Job nicht mehr an.</summary>
+    destructor Destroy; override;
+  end;
+
+{ TProcessEndWatch }
+
+constructor TProcessEndWatch.Create(AProcess: THandle; AJob: TAtlasProcessJob);
+begin
+  FProcess := AProcess;
+  FJob := AJob;
+  FStop := TEvent.Create(nil, True, False, '');
+  inherited Create(False);
+end;
+
+destructor TProcessEndWatch.Destroy;
+begin
+  if FStop <> nil then
+  begin
+    FStop.SetEvent;
+  end;
+  inherited Destroy;
+  FStop.Free;
+end;
+
+procedure TProcessEndWatch.Execute;
+var
+  mHandles: array[0..1] of THandle;
+begin
+  mHandles[0] := FProcess;
+  mHandles[1] := FStop.Handle;
+  // Sind beide gesetzt, meldet Windows das erste: Der Prozess ist zu Ende, sein Exit-Code steht schon fest.
+  if WaitForMultipleObjects(Length(mHandles), @mHandles[0], False, INFINITE) = WAIT_OBJECT_0 then
+  begin
+    FJob.Terminate(cCancelledExitCode);
+  end;
+end;
 
 { TRunningProcess }
 
@@ -230,6 +291,7 @@ var
   mReadPipe, mWritePipe: THandle;
   mProcessInfo: TProcessInformation;
   mProcess: TRunningProcess;
+  mEndWatch: TProcessEndWatch;
 begin
   // Nicht vererbbar: Das Schreibende vererbt TAtlasProcessLauncher gezielt an den Compiler.
   if not CreatePipe(mReadPipe, mWritePipe, nil, 0) then
@@ -243,9 +305,16 @@ begin
     // Eigenes Schreibende schließen, damit ReadFile beim Prozessende False liefert.
     CloseHandle(mWritePipe);
     mWritePipe := 0;
+    mEndWatch := nil;
     try
+      if AJob <> nil then
+      begin
+        mEndWatch := TProcessEndWatch.Create(mProcess.Handle, AJob);
+      end;
       Result := Supervise(ARequest, mReadPipe, mProcess, AOnLine);
     finally
+      // Vor den Handles und vor dem Job, den Run erst danach freigibt.
+      mEndWatch.Free;
       CloseHandle(mProcessInfo.hThread);
       CloseHandle(mProcessInfo.hProcess);
     end;

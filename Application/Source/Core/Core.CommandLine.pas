@@ -160,7 +160,8 @@
 ///   keinen
 ///                         passenden Befund hat (Code → Regel wie explain_compiler_message); --rule-gaps-store
 ///                         &lt;Datei&gt;
-///                         führt sie in den lokalen Speicher zusammen (90 Tage); --format text (Standard), json oder
+///                         führt sie in den lokalen Speicher zusammen (90 Tage); Meldungen in Dateien, die der Lauf
+///                         nicht prüft, zählt ein Hinweis auf stderr; --format text (Standard), json oder
 ///                         markdown (Issue-Entwurf je Code), --output; Exit-Code 0, 1 bei Lücken mit --fail-on-match
 /// Korpuslauf (#3857):
 ///   --run-corpus &lt;korpus.json&gt; prüft die Projekte der Korpusliste (Ordner oder Repository auf github.com) parallel

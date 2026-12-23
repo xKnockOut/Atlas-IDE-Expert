@@ -6,7 +6,8 @@
 /// (TAtlasIdeIssueChecklists.CheckItems), dem Modul Tests (Hook Catalog) und den gemerkten Verknüpfungen (Hooks Links
 /// und Save, Projekt-Zusammenfassung).
 /// Marken entstehen, sobald ein Issue gezeigt wird (Shown), und neu nach jedem Testlauf (TestsFinished), nach dem
-/// Schreiben der Beschreibung und wenn das Modul Tests kommt oder geht (Refresh). Nur im Hauptthread.</remarks>
+/// Schreiben der Beschreibung (OnWriteEnded der Checkliste) und wenn das Modul Tests kommt oder geht (Refresh). Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueTests;
 
 interface
@@ -48,6 +49,8 @@ type
     /// <summary>Gezeigtes Issue mit der Beschreibung im Fenster; False, solange keines (fertig) gezeigt wird.
     /// </summary>
     function ShownIssue(out AIssue: TAtlasChecklistTestIssue): Boolean;
+    /// <summary>Ein Schreiben der Checkliste ist zu Ende; ARetry wie bei OnWriteEnded.</summary>
+    procedure WriteEnded(ARetry: Boolean);
     /// <summary>Einstellungen issues.checklistTests; ohne Checklisten im Fenster gibt es auch keine Tests dazu.
     /// </summary>
     class function Options: TAtlasChecklistTestOptions; static;
@@ -88,12 +91,12 @@ begin
   FContext := AContext;
   FChecklists := AChecklists;
   FFlow := TAtlasChecklistTestFlow.Create(FlowHooks(AHooks));
-  FChecklists.OnWritten := Refresh;
+  FChecklists.OnWriteEnded := WriteEnded;
 end;
 
 destructor TAtlasIdeIssueTests.Destroy;
 begin
-  FChecklists.OnWritten := nil;
+  FChecklists.OnWriteEnded := nil;
   FFlow.Free;
   inherited;
 end;
@@ -149,9 +152,9 @@ begin
       end;
     end;
   Result.Check :=
-    procedure(AItems: TArray<TAtlasChecklistItem>)
+    function(AItems: TArray<TAtlasChecklistItem>): Boolean
     begin
-      FChecklists.CheckItems(AItems);
+      Result := FChecklists.CheckItems(AItems);
     end;
   Result.Notice :=
     procedure(AText: string)
@@ -189,7 +192,12 @@ begin
   begin
     FEntry := FContext.Current;
   end;
-  Refresh;
+  FFlow.Shown;
+end;
+
+procedure TAtlasIdeIssueTests.WriteEnded(ARetry: Boolean);
+begin
+  FFlow.WriteEnded(ARetry);
 end;
 
 procedure TAtlasIdeIssueTests.Refresh;

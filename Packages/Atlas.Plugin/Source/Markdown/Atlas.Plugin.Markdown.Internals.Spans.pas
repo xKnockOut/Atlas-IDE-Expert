@@ -3,7 +3,8 @@
 /// Fließtext eines Markdown-Absatzes (#1264), ohne VCL und Open Tools API: setzt
 /// ihn in Doku-Läufe (TAtlasDoc, wie die XMLDoc in Hover und Detailpanel): **fett**, *kursiv*, ~~durchgestrichen~~,
 /// `Code`, [Links](url), &lt;https://…&gt;, nackte https-Adressen, Bilder im Fließtext als Link, HTML-Tags entfallen
-/// (&lt;br&gt; wird Umbruch, &lt;a&gt; und &lt;img&gt; werden Links), Entitäten werden ersetzt. Die Blöcke (Absätze,
+/// (&lt;br&gt; wird Umbruch, &lt;a&gt; und &lt;img&gt; werden Links), Entitäten werden ersetzt. Adressen mit einem
+/// Anfang, den Atlas selbst vergibt (atlas-task:, atlas-test:, atlas-issue:), bleiben Text. Die Blöcke (Absätze,
 /// Listen, Tabellen …) zerlegt Atlas.Plugin.Markdown.Doc und gibt jeden Absatz hierher.</remarks>
 unit Atlas.Plugin.Markdown.Internals.Spans;
 
@@ -87,6 +88,15 @@ type
     procedure AddBreak;
   end;
 
+/// <summary>Beginnt AUrl wie die Ziele, die Atlas für Kästchen, Testmarken und Kennungen setzt („atlas-…:“)? Die
+/// entstehen erst aus den fertigen Läufen; aus fremdem Text kommen sie nie.</summary>
+function IsInternalUrl(const AUrl: string): Boolean;
+const
+  cInternalPrefix = 'atlas-';
+begin
+  Result := StartsText(cInternalPrefix, AUrl) and (Pos(':', AUrl) > 0);
+end;
+
 { TInlineBuilder }
 
 procedure TInlineBuilder.Flush;
@@ -119,6 +129,11 @@ begin
   if mText = '' then
   begin
     mText := AUrl;
+  end;
+  if IsInternalUrl(AUrl) then
+  begin
+    Text := Text + mText;
+    Exit;
   end;
   mRun := TAtlasDocRun.Create(TAtlasDocRunKind.Link, mText, AUrl);
   mRun.Bold := Bold or BaseBold;

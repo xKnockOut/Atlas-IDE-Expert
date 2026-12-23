@@ -2,7 +2,8 @@
 /// <remarks>
 /// Bau-Zwilling (#2303), Kopie des Arbeitsstands ohne VCL, Open Tools API und Prozesse: MSBuild oder die zweite
 /// IDE baut nicht im Arbeitsordner des Benutzers, sondern in einer Kopie. So stört das Weiterschreiben den Bau nicht,
-/// ungespeicherte Puffer sind dabei, und Zwilling und eigene IDE schreiben nie dieselben Ausgaben.
+/// ungespeicherte Puffer sind dabei, und Ausgaben mit relativem Ordner landen in der Kopie statt neben denen der
+/// eigenen IDE. Feste Ausgabeordner außerhalb der Wurzel (und Packages ohne eigenen Ausgabeordner) teilen sich beide.
 /// - Update gleicht die Kopie mit der Wurzel ab. Es kopiert nur Dateien, deren Größe oder Zeit sich seit dem letzten
 ///   Abgleich geändert hat (Merkdatei .atlas-twin in der Kopie), und löscht nur, was es selbst einmal kopiert hat: Die
 ///   Ausgaben des Zwillings bleiben liegen, der nächste make übersetzt nur Geändertes.
@@ -16,8 +17,13 @@
 ///   leer gewertet, verschwänden seine Dateien aus der Kopie.
 /// - OutsidePaths nennt Pfade der Projekte, die in der Kopie nicht gelten: relative, die aus der Wurzel hinausführen,
 ///   zeigten ins Leere, feste in die Wurzel zeigten auf das Original. Der Zwilling baut dann im Original.
+/// - FixedOutputs nennt feste Ausgabeordner außerhalb der Wurzel. Der Bau aus der Kopie geht damit, aber Zwilling und
+///   eigene IDE schreiben dort dieselben Dateien. Umgelenkt werden sie nicht: Andere Projekte und Programme erwarten
+///   sie an ihrer Stelle. Ordner mit einer Variablen vorn bleiben ungenannt, ihren Wert kennt nur der Bau.
 /// - Ausgaben eines Submoduls kommen mit, weil die Versionsverwaltung sie nicht als ignoriert nennt; das kostet nur
 ///   Platz.
+/// - Die Kopie gehört genau einem Lauf: Wer Update aufruft, hält ihre Sperre (Atlas.Plugin.Build.TwinCopyLock) vom
+///   Abgleich bis zum Ende seines Baus. DeleteOld nimmt sie selbst und lässt eine gesperrte Kopie stehen.
 /// Nur aus einem Hintergrund-Thread aufrufen: Update liest und schreibt viele Dateien.</remarks>
 unit Atlas.Plugin.Build.TwinSnapshot;
 
@@ -43,7 +49,8 @@ type
     Target: string;
     /// <summary>Root ist eine Arbeitskopie: Ignored gilt, Ausgaben nach Endung bleiben unbeachtet.</summary>
     Versioned: Boolean;
-    /// <summary>Ignorierte Dateien und Ordner relativ zu Root, mit "/".</summary>
+    /// <summary>Ignorierte Dateien und Ordner relativ zu Root, mit "/"; einen genannten Ordner durchsucht der Abgleich
+    /// nicht.</summary>
     Ignored: TArray<string>;
     /// <summary>Ungespeicherte Puffer; sie gehen der Datei auf der Platte vor, außerhalb von Root zählen sie nicht.
     /// </summary>
@@ -90,8 +97,12 @@ type
     /// nicht gelten, je Schreibweise einmal: relative, die aus ARoot hinausführen, und feste in ARoot. Angaben für
     /// Debugger und Bereitstellung zählen nicht.</summary>
     class function OutsidePaths(const AProjectFile, ARoot: string): TArray<string>; static;
+    /// <summary>Feste Ausgabeordner außerhalb von ARoot aus AProjectFile (bei einer .groupproj aus ihren Projekten),
+    /// wie sie im Projekt stehen, je Schreibweise einmal.</summary>
+    class function FixedOutputs(const AProjectFile, ARoot: string): TArray<string>; static;
     /// <summary>Löscht Kopien unter ABase, die (gemessen an ANowUtc) seit mehr als ADays Tagen nicht abgeglichen
-    /// wurden; Ordner ohne Merkdatei bleiben. Ergebnis: Zahl der gelöschten Kopien.</summary>
+    /// wurden; Ordner ohne Merkdatei und Kopien, die ein Lauf gerade benutzt, bleiben. Ergebnis: Zahl der gelöschten
+    /// Kopien.</summary>
     class function DeleteOld(const ABase: string; const ANowUtc: TDateTime; ADays: Integer): Integer; static;
     /// <summary>Hängt der Formulartext AText von einem Vorfahren ab (geerbtes Formular, eingebetteter Frame)? Der
     /// Stand aus dem Designer kennt nur ganze Komponenten und passt dann nicht an die Stelle der Datei.</summary>
@@ -109,7 +120,9 @@ uses
   System.Generics.Collections,
   Atlas.Text.Arrays,
   Atlas.Text.Files,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.Plugin.Build.TwinCopyLock;
 
 const
   /// <summary>Versteckt und System zugleich: Ordner von Windows wie „System Volume Information“, für Benutzer nicht
@@ -129,8 +142,8 @@ const
   /// <summary>Verwaltungsdaten und Sicherungen; sie kommen nie mit. In einem Worktree und einem Submodul ist .git eine
   /// Datei.</summary>
   cSkippedNames: array[0..4] of string = ('.git', '.svn', '.hg', '__history', '__recovery');
-  /// <summary>Von der IDE je Benutzer geschrieben, für den Bau ohne Bedeutung.</summary>
-  cSkippedExtensions: array[0..2] of string = ('.dsk', '.dsv', '.identcache');
+  /// <summary>Von der IDE je Benutzer geschrieben und Sperren von Kopien, für den Bau ohne Bedeutung.</summary>
+  cSkippedExtensions: array[0..3] of string = ('.dsk', '.dsv', '.identcache', TAtlasTwinCopyLocks.cExtension);
   /// <summary>Dateien, die der Compiler oder die IDE beim Bauen liest: Sie kommen auch mit, wenn sie einzeln ignoriert
   /// sind, und ohne sie startet der Bau nicht.</summary>
   cCompilerExtensions: array[0..21] of string = ('.pas', '.inc', '.dpr', '.dpk', '.dproj', '.groupproj', '.dfm',
@@ -636,6 +649,12 @@ begin
   Result := Result.Replace('/', PathDelim).Replace('\', PathDelim);
 end;
 
+/// <summary>Ist APath (aus PlainPath) ein fester Pfad: mit Laufwerk, Freigabe oder ab dem Hauptordner?</summary>
+function IsFixed(const APath: string): Boolean;
+begin
+  Result := (ExtractFileDrive(APath) <> '') or APath.StartsWith(PathDelim);
+end;
+
 /// <summary>Gilt der Pfad APath aus einem Projekt im Ordner AFolder nicht in der Kopie von ARoot (mit Trenner am
 /// Ende)? So bei einem relativen, der aus ARoot hinausführt, und einem festen in ARoot.</summary>
 function FailsInCopy(const APath, AFolder, ARoot: string): Boolean;
@@ -647,7 +666,7 @@ begin
   begin
     Exit(False);
   end;
-  if (ExtractFileDrive(mPath) <> '') or mPath.StartsWith(PathDelim) then
+  if IsFixed(mPath) then
   begin
     Result := StartsText(ARoot, IncludeTrailingPathDelimiter(ExpandFileName(mPath)));
   end
@@ -690,34 +709,94 @@ begin
   end;
 end;
 
+/// <summary>Projekte der Gruppe AProjectFile, die auch in der Kopie von ARoot (mit Trenner am Ende) an ihrer Stelle
+/// liegen; ohne Gruppe keine.</summary>
+function MembersOf(const AProjectFile, ARoot: string): TArray<string>;
+var
+  mPath, mFolder: string;
+begin
+  Result := nil;
+  if not SameText(ExtractFileExt(AProjectFile), '.groupproj') then
+  begin
+    Exit;
+  end;
+  mFolder := ExtractFilePath(AProjectFile);
+  for mPath in ProjectTexts(AProjectFile) do
+  begin
+    if SameText(ExtractFileExt(mPath), '.dproj') and not FailsInCopy(mPath, mFolder, ARoot) then
+    begin
+      TTextArrays.AddText(Result, ExpandFileName(mFolder + mPath.Replace('\', PathDelim)));
+    end;
+  end;
+end;
+
 /// <summary>Sammelt in APaths die Pfade aus AProjectFile, die in der Kopie von ARoot nicht gelten; bei einer Gruppe
 /// auch die ihrer Projekte.</summary>
 procedure CollectOutside(const AProjectFile, ARoot: string; var APaths: TArray<string>);
 var
   mPath, mFolder, mMember: string;
-  mMembers: TArray<string>;
 begin
-  mMembers := nil;
   mFolder := ExtractFilePath(AProjectFile);
   for mPath in ProjectTexts(AProjectFile) do
   begin
     if FailsInCopy(mPath, mFolder, ARoot) then
     begin
       TTextArrays.AddText(APaths, mPath);
-    end
-    else if SameText(ExtractFileExt(mPath), '.dproj') then
-    begin
-      TTextArrays.AddText(mMembers, mPath);
     end;
   end;
-  if not SameText(ExtractFileExt(AProjectFile), '.groupproj') then
+  for mMember in MembersOf(AProjectFile, ARoot) do
+  begin
+    CollectOutside(mMember, ARoot, APaths);
+  end;
+end;
+
+/// <summary>Ausgabeordner aus AElement, dem Text eines Elements ab seinem Namen (DCC_ExeOutput, DCC_DcuOutput …);
+/// '' bei jedem anderen Element.</summary>
+function OutputFolderOf(const AElement: string): string;
+var
+  mName: string;
+  mEnd: Integer;
+begin
+  Result := '';
+  mEnd := AElement.IndexOfAny([' ', '>']);
+  if mEnd < 0 then
   begin
     Exit;
   end;
-  for mMember in mMembers do
+  mName := AElement.Substring(0, mEnd);
+  if StartsText('DCC_', mName) and EndsText('Output', mName) then
   begin
-    CollectOutside(ExpandFileName(mFolder + mMember.Replace('\', PathDelim)), ARoot, APaths);
+    Result := AElement.Substring(AElement.LastIndexOf('>') + 1).Trim;
   end;
+end;
+
+/// <summary>Sammelt in AFolders die festen Ausgabeordner aus AProjectFile außerhalb von ARoot (mit Trenner am Ende);
+/// bei einer Gruppe die ihrer Projekte.</summary>
+procedure CollectFixedOutputs(const AProjectFile, ARoot: string; var AFolders: TArray<string>);
+var
+  mElement, mFolder, mMember: string;
+begin
+  for mElement in TTextFiles.ReadQuietly(AProjectFile).Split(['<']) do
+  begin
+    mFolder := OutputFolderOf(mElement);
+    if IsFixed(PlainPath(mFolder)) and not FailsInCopy(mFolder, ExtractFilePath(AProjectFile), ARoot) then
+    begin
+      TTextArrays.AddText(AFolders, mFolder);
+    end;
+  end;
+  for mMember in MembersOf(AProjectFile, ARoot) do
+  begin
+    CollectFixedOutputs(mMember, ARoot, AFolders);
+  end;
+end;
+
+/// <summary>Wurde die Kopie im Ordner ACopy (gemessen an ANowUtc) seit mehr als ADays Tagen nicht abgeglichen? False
+/// ohne Merkdatei.</summary>
+function IsOldCopy(const ACopy: string; const ANowUtc: TDateTime; ADays: Integer): Boolean;
+var
+  mUsed: TDateTime;
+begin
+  Result := TTextFiles.LastWriteUtc(TPath.Combine(ACopy, cManifest), mUsed) and (mUsed < IncDay(ANowUtc, -ADays));
 end;
 
 { TAtlasTwinSnapshot }
@@ -782,10 +861,16 @@ begin
   CollectOutside(AProjectFile, IncludeTrailingPathDelimiter(ARoot), Result);
 end;
 
+class function TAtlasTwinSnapshot.FixedOutputs(const AProjectFile, ARoot: string): TArray<string>;
+begin
+  Result := nil;
+  CollectFixedOutputs(AProjectFile, IncludeTrailingPathDelimiter(ARoot), Result);
+end;
+
 class function TAtlasTwinSnapshot.DeleteOld(const ABase: string; const ANowUtc: TDateTime; ADays: Integer): Integer;
 var
-  mFolder: string;
-  mUsed: TDateTime;
+  mFolder, mError: string;
+  mLock: IAtlasTwinCopyLock;
 begin
   Result := 0;
   if not TDirectory.Exists(ABase) then
@@ -794,11 +879,18 @@ begin
   end;
   for mFolder in TDirectory.GetDirectories(ABase) do
   begin
-    if TTextFiles.LastWriteUtc(TPath.Combine(mFolder, cManifest), mUsed) and (mUsed < IncDay(ANowUtc, -ADays)) and
-      TTextFiles.DeleteFolder(mFolder) then
+    if not IsOldCopy(mFolder, ANowUtc, ADays) or
+      (TAtlasTwinCopyLocks.Take(mFolder, mLock, mError) <> TTextExclusiveOpen.Opened) then
+    begin
+      Continue;
+    end;
+    // Unter der Sperre noch einmal gefragt: Ein anderer Lauf kann die Kopie eben abgeglichen haben.
+    if IsOldCopy(mFolder, ANowUtc, ADays) and TTextFiles.DeleteFolder(mFolder) then
     begin
       Inc(Result);
+      TAtlasTwinCopyLocks.Discard(mFolder, mLock);
     end;
+    mLock.Release;
   end;
 end;
 
