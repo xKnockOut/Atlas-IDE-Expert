@@ -29,12 +29,27 @@ type
     procedure UnmatchedDoNotMoveOthers;
     [Test]
     procedure EmptySides;
+    /// <summary>Gleich gebaute Teile behalten ihre Reihenfolge, statt über Kreuz zu gehen.</summary>
+    [Test]
+    procedure EqualBodiesKeepOrder;
+    /// <summary>Das ähnlichste Paar geht vor, auch wenn ein früheres Teil dasselbe Gegenstück schwächer trifft.
+    /// </summary>
+    [Test]
+    procedure BestPairComesFirst;
+    /// <summary>Ein kurzer Teil findet über seinen Kurznamen und den Text dahinter in die andere Klasse.</summary>
+    [Test]
+    procedure ShortPartMatchesByNameAndTail;
+    /// <summary>Umbenannte Klasse mit vielen gleich gebauten Methoden.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure RenamedClassWith400MethodsIsFast;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Common.History.PartMatching;
 
 const
@@ -154,6 +169,65 @@ begin
   Assert.AreEqual('', Matched(nil, nil));
   Assert.AreEqual('-', Matched(nil, Parts(['a'])));
   Assert.AreEqual('', Moves(nil));
+end;
+
+procedure TPartMatchingTests.EqualBodiesKeepOrder;
+begin
+  Assert.AreEqual('0~ 1~ 2~', Matched(Parts(['!A.Eins', '!A.Zwei', '!A.Drei']),
+    Parts(['!B.Eins', '!B.Zwei', '!B.Drei'])));
+end;
+
+procedure TPartMatchingTests.BestPairComesFirst;
+var
+  mOld, mNew: TArray<TMatchPart>;
+begin
+  mOld := Parts(['!Alt']);
+  mNew := Parts(['!Neu', '!Kopie']);
+  mNew[0].Body := mNew[0].Body.Replace('D(B, A);', 'D(B);');
+  Assert.AreEqual('- 0~', Matched(mOld, mNew));
+end;
+
+procedure TPartMatchingTests.ShortPartMatchesByNameAndTail;
+var
+  mOld, mNew: TArray<TMatchPart>;
+begin
+  mOld := Parts(['a.wert', 'a.menge']);
+  mOld[0].ShortName := 'wert';
+  mOld[0].Tail := ': Integer;';
+  mOld[1].ShortName := 'menge';
+  mOld[1].Tail := ': Integer;';
+  mNew := Parts(['b.menge', 'b.wert']);
+  mNew[0].ShortName := 'menge';
+  mNew[0].Tail := ': Integer;';
+  mNew[1].ShortName := 'wert';
+  mNew[1].Tail := ': Int64;';
+  Assert.AreEqual('1~ -', Matched(mOld, mNew));
+end;
+
+procedure TPartMatchingTests.RenamedClassWith400MethodsIsFast;
+const
+  cCount = 400;
+var
+  mOld, mNew: TArray<TMatchPart>;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  SetLength(mOld, cCount);
+  SetLength(mNew, cCount);
+  for mIndex := 0 to cCount - 1 do
+  begin
+    mOld[mIndex] := Default(TMatchPart);
+    mOld[mIndex].Key := 'alt.' + IntToStr(mIndex);
+    // Jeder Rumpf ist etwas anders gebaut, damit auch der paarweise Vergleich drankommt.
+    mOld[mIndex].Body := Format(cBody, ['X']).Replace('E := A',
+      string.Join(' ', ['if A > 1 then', StringOfChar(Char('('), mIndex mod 7), 'E := A']));
+    mNew[mIndex] := mOld[mIndex];
+    mNew[mIndex].Key := 'neu.' + IntToStr(mIndex);
+    mNew[mIndex].Body := mOld[mIndex].Body.Replace('D(B, A);', 'D(B);');
+  end;
+  mWatch := TStopwatch.StartNew;
+  TPartMatching.Match(mOld, mNew);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 1000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
 end;
 
 initialization

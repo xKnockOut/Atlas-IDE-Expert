@@ -61,8 +61,12 @@ type
 
   /// <summary>Antwort des Servers.</summary>
   TAtlasStructureAnswer = record
-    /// <summary>False: Ein Stand ließ sich nicht lesen (Syntaxfehler), dann ohne Änderungen.</summary>
+    /// <summary>False: Ein Stand ließ sich nicht lesen (Syntaxfehler oder NoUnit), dann ohne Änderungen.</summary>
     Parsed: Boolean;
+    /// <summary>Der Text ist fehlerfrei, aber keine Unit (Projekt, Package).</summary>
+    NoUnit: Boolean;
+    /// <summary>Außerhalb der Elemente hat sich etwas geändert (uses, Direktiven, lose Kommentare).</summary>
+    OtherChanged: Boolean;
     /// <summary>Zahl der unveränderten Elemente.</summary>
     Unchanged: Integer;
     Changes: TAtlasStructureChanges;

@@ -39,6 +39,35 @@ type
     procedure TypeDeclarationIsAnEntry;
     [Test]
     procedure SameKeyTwiceKeepsBothEntries;
+    /// <summary>Die Marke { TCalc } bleibt oben stehen, wenn eine andere Methode die erste wird.</summary>
+    [Test]
+    procedure ClassMarkBelongsToNoMethod;
+    /// <summary>Andere Parameter unter demselben Namen: ein geänderter Eintrag, kein neuer und ein entfernter.
+    /// </summary>
+    [Test]
+    procedure ChangedSignatureIsChanged;
+    /// <summary>initialization und finalization heißen verschieden.</summary>
+    [Test]
+    procedure FinalizationHasItsOwnName;
+    /// <summary>Eine neue Vorwärtsdeklaration ist ein eigener Eintrag, die Klasse bleibt gleich.</summary>
+    [Test]
+    procedure ForwardDeclarationIsItsOwnEntry;
+    /// <summary>Attribut über und Kommentar hinter der Deklaration zählen zu ihrem Teil.</summary>
+    [Test]
+    procedure AttributeAndTrailingCommentCount;
+    /// <summary>Aus der implementation in den interface-Teil gezogen: verschoben.</summary>
+    [Test]
+    procedure TypeMovedToInterfaceIsMoved;
+    /// <summary>uses und Direktiven haben keinen Eintrag, aber das Ergebnis sagt, dass sie sich geändert haben.
+    /// </summary>
+    [Test]
+    procedure ChangeOutsideOfPartsIsNoted;
+    /// <summary>Ein Programm ist kein Fehler im Quelltext.</summary>
+    [Test]
+    procedure ProgramIsNoUnit;
+    /// <summary>Ohne alten Stand ist alles neu.</summary>
+    [Test]
+    procedure EmptyOldTextHasOnlyNewParts;
   end;
 
 implementation
@@ -268,6 +297,82 @@ begin
   Assert.AreEqual(2, Integer(Length(FResult.Entries)));
   Assert.AreEqual(1, FResult.Count(TStructuredState.Changed));
   Assert.AreEqual(1, FResult.Count(TStructuredState.Same));
+end;
+
+procedure TStructuredDiffTests.ClassMarkBelongsToNoMethod;
+begin
+  Compare([cHead, '{ TCalc }'#10#10, cAdd, #10, cSub, cTail], [cHead, '{ TCalc }'#10#10, cSub, #10, cAdd, cTail]);
+  Assert.AreEqual(0, FResult.Count(TStructuredState.Changed));
+  Assert.AreEqual(1, FResult.Count(TStructuredState.Moved));
+  Assert.IsFalse(FResult.OtherChanged);
+end;
+
+procedure TStructuredDiffTests.ChangedSignatureIsChanged;
+begin
+  Compare([cHead, cAdd, cSub, cTail], [cHead, cAdd.Replace('A, B: Integer', 'A, B, C: Integer'), cSub, cTail]);
+  Assert.AreEqual<TStructuredState>(TStructuredState.Changed, EntryNamed('TCalc.Add').State);
+  Assert.AreEqual(3, Integer(Length(FResult.Entries)));
+end;
+
+procedure TStructuredDiffTests.FinalizationHasItsOwnName;
+begin
+  Compare([cHead, 'initialization'#10'  A;'#10'finalization'#10'  B;'#10, cTail],
+    [cHead, 'initialization'#10'  A;'#10'finalization'#10'  C;'#10, cTail]);
+  Assert.AreEqual<TStructuredState>(TStructuredState.Same, EntryNamed('initialization').State);
+  Assert.AreEqual<TStructuredState>(TStructuredState.Changed, EntryNamed('finalization').State);
+end;
+
+procedure TStructuredDiffTests.ForwardDeclarationIsItsOwnEntry;
+begin
+  Compare([cHead, cTail], [cHead.Replace('type'#10, 'type'#10'  TCalc = class;'#10), cTail]);
+  Assert.AreEqual<TStructuredState>(TStructuredState.Same, EntryNamed('TCalc').State);
+  Assert.AreEqual<TStructuredState>(TStructuredState.Added, EntryNamed('TCalc.forward').State);
+end;
+
+procedure TStructuredDiffTests.AttributeAndTrailingCommentCount;
+begin
+  Compare([cHead.Replace('  TCalc =', '  [Alt]'#10'  TCalc ='), cTail],
+    [cHead.Replace('  TCalc =', '  [Neu]'#10'  TCalc ='), cTail]);
+  Assert.AreEqual<TStructuredState>(TStructuredState.Changed, EntryNamed('TCalc').State);
+  Assert.IsFalse(FResult.OtherChanged);
+  Compare([cHead, 'const'#10'  cMax = 3; // Stück'#10, cTail], [cHead, 'const'#10'  cMax = 3; // Kisten'#10, cTail]);
+  Assert.AreEqual<TStructuredState>(TStructuredState.Changed, EntryNamed('cMax').State);
+  Assert.IsFalse(FResult.OtherChanged);
+end;
+
+procedure TStructuredDiffTests.TypeMovedToInterfaceIsMoved;
+const
+  cTypes = 'type'#10'  TSumme = record'#10'    A, B, C: Integer;'#10'    D: string;'#10'    E: TObject;'#10 +
+    '    F: Boolean;'#10'    G: TArray<Integer>;'#10'  end;'#10;
+begin
+  Compare([cHead, cTypes, cTail], [cHead.Replace('implementation'#10, cTypes + 'implementation'#10), cTail]);
+  Assert.AreEqual<TStructuredState>(TStructuredState.Moved, EntryNamed('TSumme').State);
+end;
+
+procedure TStructuredDiffTests.ChangeOutsideOfPartsIsNoted;
+begin
+  Compare([cHead, 'uses A;'#10, cAdd, cTail], [cHead, 'uses A, B;'#10, cAdd, cTail]);
+  Assert.IsTrue(FResult.OtherChanged);
+  Assert.AreEqual(2, FResult.Count(TStructuredState.Same));
+  Compare([cHead, 'uses A;'#10, cAdd, cTail], [cHead, 'uses'#10'  A;'#10#10, cAdd, cTail]);
+  Assert.IsFalse(FResult.OtherChanged, 'nur anders umbrochen');
+end;
+
+procedure TStructuredDiffTests.ProgramIsNoUnit;
+begin
+  Compare(['program P;'#10'begin'#10'end.'], ['program P;'#10'begin'#10'  A;'#10'end.']);
+  Assert.IsFalse(FResult.Parsed);
+  Assert.IsTrue(FResult.NoUnit);
+  Compare([cHead, cTail], [cHead, 'procedure (;'#10, cTail]);
+  Assert.IsFalse(FResult.NoUnit);
+end;
+
+procedure TStructuredDiffTests.EmptyOldTextHasOnlyNewParts;
+begin
+  Compare([''], [cHead, 'uses A;'#10, cAdd, cTail]);
+  Assert.IsTrue(FResult.Parsed);
+  Assert.AreEqual(2, FResult.Count(TStructuredState.Added));
+  Assert.IsFalse(FResult.OtherChanged);
 end;
 
 initialization

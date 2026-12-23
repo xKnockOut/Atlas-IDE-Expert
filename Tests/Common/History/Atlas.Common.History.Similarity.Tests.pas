@@ -20,6 +20,12 @@ type
     procedure ForeignBodyIsLow;
     [Test]
     procedure ShortBodiesCompareAsZero;
+    /// <summary>Die vorbereiteten Rümpfe liefern denselben Wert wie der einfache Vergleich.</summary>
+    [Test]
+    procedure PrintsCompareLikeShapes;
+    /// <summary>Unter der gesuchten Mindestähnlichkeit ist das Ergebnis 0, genau an der Grenze zählt es.</summary>
+    [Test]
+    procedure PrintsBelowMinimumAreZero;
   end;
 
 implementation
@@ -93,6 +99,37 @@ var
 begin
   mShort := TSymbolSimilarity.Shape('procedure A;'#10'begin'#10'  B;'#10'end;');
   Assert.AreEqual(0.0, TSymbolSimilarity.Compare(mShort, mShort), 0.0001);
+end;
+
+procedure TSymbolSimilarityTests.PrintsCompareLikeShapes;
+var
+  mPrints: TSymbolPrints;
+begin
+  mPrints := TSymbolPrints.Create;
+  try
+    Assert.AreEqual(1.0, TSymbolPrints.Compare(mPrints.PrintOf(cBody), mPrints.PrintOf(cRenamed), 0), 0.0001);
+    Assert.AreEqual(TSymbolSimilarity.Compare(TSymbolSimilarity.Shape(cBody), TSymbolSimilarity.Shape(cForeign)),
+      TSymbolPrints.Compare(mPrints.PrintOf(cBody), mPrints.PrintOf(cForeign), 0), 0.0001);
+    Assert.IsFalse(mPrints.PrintOf('procedure A;'#10'begin'#10'  B;'#10'end;').Comparable, 'zu kurz');
+  finally
+    mPrints.Free;
+  end;
+end;
+
+procedure TSymbolSimilarityTests.PrintsBelowMinimumAreZero;
+var
+  mPrints: TSymbolPrints;
+  mValue: Double;
+begin
+  mPrints := TSymbolPrints.Create;
+  try
+    mValue := TSymbolPrints.Compare(mPrints.PrintOf(cBody), mPrints.PrintOf(cForeign), 0);
+    Assert.IsTrue(mValue > 0);
+    Assert.AreEqual(mValue, TSymbolPrints.Compare(mPrints.PrintOf(cBody), mPrints.PrintOf(cForeign), mValue), 0.0001);
+    Assert.IsTrue(TSymbolPrints.Compare(mPrints.PrintOf(cBody), mPrints.PrintOf(cForeign), 0.8) < 0.8);
+  finally
+    mPrints.Free;
+  end;
 end;
 
 initialization

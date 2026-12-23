@@ -14,7 +14,7 @@ type
     ViewerName, Caption, TextCompare, SearchHint, Heading, ColElement, ColChange, Changed, Added, Removed, Moved,
     MovedToUnit, MovedToUnitAs, BodySame, BodyChanged, Renamed, OnePlace, ManyPlaces, NoChanges, OneChange, ManyChanges,
     Unchanged, DiffOf, PlacesOf, SameLines, Skipped, Keys, NothingYet, Loading, NoServer, NoAnswer, NotParsed,
-    NotPascal, NoMatch, NotInNew, NotShown);
+    NotUnit, OnlyOther, AlsoOther, NotPascal, NoMatch, NotInNew, NotShown);
 
   /// <summary>Ansichtstexte des Strukturvergleichs.</summary>
   TAtlasStructureTexts = class
@@ -65,6 +65,9 @@ const
      'Der Atlas-Server läuft nicht. Unten steht der Zeilenvergleich.',
      'Der Atlas-Server hat nicht geantwortet. Unten steht der Zeilenvergleich.',
      'Ein Stand enthält einen Syntaxfehler. Unten steht der Zeilenvergleich.',
+     'Nach Struktur vergleicht Atlas nur Units, keine Projekte und Packages. Unten steht der Zeilenvergleich.',
+     'Nur außerhalb von Klassen und Methoden geändert, etwa uses oder Direktiven. Unten steht der Zeilenvergleich.',
+     'außerdem außerhalb von Klassen und Methoden geändert (Strg+T)',
      'Nach Struktur vergleicht Atlas nur Delphi-Quelltext. Unten steht der Zeilenvergleich.',
      'Kein Element passt zur Suche.',
      'Im neuen Stand gibt es %s nicht.',
@@ -101,6 +104,9 @@ const
      'The Atlas server is not running. The line compare is shown below.',
      'The Atlas server did not answer. The line compare is shown below.',
      'One version contains a syntax error. The line compare is shown below.',
+     'Atlas compares only units by structure, not projects and packages. The line compare is shown below.',
+     'Changed only outside of classes and methods, such as uses or directives. The line compare is shown below.',
+     'also changed outside of classes and methods (Ctrl+T)',
      'Atlas compares only Delphi source by structure. The line compare is shown below.',
      'No element matches the search.',
      'The new version does not contain %s.',
