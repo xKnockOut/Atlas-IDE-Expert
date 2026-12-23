@@ -74,6 +74,9 @@ const
   // Knoten, deren Kinder nicht alle ausgeführt werden: Schreiben und Lesen müssen im selben Kind liegen.
   cBranchKinds = [TSyntaxKind.IfStatement, TSyntaxKind.CaseItem, TSyntaxKind.ForStatement,
     TSyntaxKind.ForInStatement, TSyntaxKind.WhileStatement];
+  // Schleifen: Liest eine davon den vorher geschriebenen Strom, gehört Position := 0 davor.
+  cLoopKinds = [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement, TSyntaxKind.WhileStatement,
+    TSyntaxKind.RepeatStatement];
   // Knoten, die vielleicht gar nicht ausgeführt werden: Lesen muss darin liegen.
   cOptionalKinds = [TSyntaxKind.CaseElse, TSyntaxKind.ExceptBlock, TSyntaxKind.ExceptionHandler,
     TSyntaxKind.AnonymousMethod];
@@ -92,7 +95,7 @@ type
     function ArgumentEvent(ACall, AUse: TSyntaxNode): TStreamEvent;
     function MemberEvent(AAccess: TSyntaxNode; out AAt: TSyntaxNode): TStreamEvent;
     function PositionRead(const AUses: TArray<TSyntaxNode>): Boolean;
-    function FixFor(ARead, ABody: TSyntaxNode; const AName: string): TArray<TRuleFix>;
+    function FixFor(AWrite, ARead, ABody: TSyntaxNode; const AName: string): TArray<TRuleFix>;
     procedure CheckStream(ABody: TSyntaxNode; const AName: string);
     function WrittenNames(ABody: TSyntaxNode): TArray<string>;
   public
@@ -131,6 +134,25 @@ begin
     mNode := mNode.Parent;
   end;
   Result := True;
+end;
+
+/// <summary>Anweisung, vor der die Position zurückgesetzt wird: die mit dem Lesen ARead bzw. die äußerste Schleife
+/// darum, die das Schreiben AWrite nicht enthält. In dieser Schleife läse sonst jeder Durchlauf wieder vom Anfang.
+/// nil ohne Anweisung in ABody.</summary>
+function RewindPlace(AWrite, ARead, ABody: TSyntaxNode): TSyntaxNode;
+var
+  mNode: TSyntaxNode;
+begin
+  Result := nil;
+  mNode := ARead;
+  while (mNode <> nil) and (mNode <> ABody) and not TRoutineBody.Within(AWrite, mNode) do
+  begin
+    if (mNode.Kind in cLoopKinds) or ((Result = nil) and TRoutineBody.IsStatement(mNode)) then
+    begin
+      Result := mNode;
+    end;
+    mNode := mNode.Parent;
+  end;
 end;
 
 /// <summary>Ist ANode das Literal 0?</summary>
@@ -302,18 +324,15 @@ begin
   Result := False;
 end;
 
-/// <summary>Sichere Korrektur: Strom.Position := 0; vor der Anweisung mit dem Lesen.</summary>
-function TStreamReadCheck.FixFor(ARead, ABody: TSyntaxNode; const AName: string): TArray<TRuleFix>;
+/// <summary>Sichere Korrektur: Strom.Position := 0; vor der Anweisung mit dem Lesen bzw. vor der Schleife darum
+/// (RewindPlace); nil, wenn dort keine weitere Anweisung stehen kann.</summary>
+function TStreamReadCheck.FixFor(AWrite, ARead, ABody: TSyntaxNode; const AName: string): TArray<TRuleFix>;
 var
   mStatement: TSyntaxNode;
 begin
   Result := nil;
-  mStatement := ARead;
-  while (mStatement <> nil) and (mStatement <> ABody) and not TRoutineBody.IsStatement(mStatement) do
-  begin
-    mStatement := mStatement.Parent;
-  end;
-  if (mStatement = nil) or (mStatement = ABody) or not TRoutineBody.InList(mStatement) then
+  mStatement := RewindPlace(AWrite, ARead, ABody);
+  if (mStatement = nil) or not TRoutineBody.InList(mStatement) then
   begin
     Exit;
   end;
@@ -344,7 +363,7 @@ begin
           if (mWrite <> nil) and SameBranch(mWrite, mAt, ABody) then
           begin
             FReport.Add(TTextRange.Create(mAt.StartPos, mAt.EndPos), cTexts[TStreamReadText.AtEnd].Fmt([AName,
-              mWrite.StartPos.Line + 1, AName]), TRuleConfidence.High, FixFor(mAt, ABody, AName));
+              mWrite.StartPos.Line + 1, AName]), TRuleConfidence.High, FixFor(mWrite, mAt, ABody, AName));
           end;
           mWrite := nil;
         end;

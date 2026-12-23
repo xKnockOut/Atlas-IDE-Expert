@@ -169,6 +169,9 @@ type
     class function IsDistinctAlias(const ASignature: string): Boolean; static;
     /// <summary>string, UnicodeString, AnsiString, WideString oder ShortString.</summary>
     class function IsStringName(const AName: string): Boolean; static;
+    /// <summary>Typ eines Zeichens S[i] des eingebauten Stringtyps AName: AnsiChar bei AnsiString und ShortString,
+    /// sonst Char.</summary>
+    class function StringElement(const AName: string): string; static;
     /// <summary>Gleiche Typfamilie (string/UnicodeString, Ganzzahlen ...).</summary>
     class function SameFamily(const A, B: string): Boolean; static;
     /// <summary>Passt ein Argument vom Typ AArg zu einem Parameter vom Typ AParam (#498)? Gleiche Typfamilie,
@@ -637,6 +640,15 @@ end;
 class function TResolverText.IsStringName(const AName: string): Boolean;
 begin
   Result := MatchText(AName, cStringTypes);
+end;
+
+class function TResolverText.StringElement(const AName: string): string;
+begin
+  Result := 'Char';
+  if MatchText(AName, ['AnsiString', 'ShortString']) then
+  begin
+    Result := 'AnsiChar';
+  end;
 end;
 
 class function TResolverText.SameFamily(const A, B: string): Boolean;

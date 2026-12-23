@@ -73,12 +73,16 @@ type
     [TestCase('Typ vor Deklaration', 'E2003,type-used-before-declaration')]
     [TestCase('Operator', 'E2015,operator-precedence')]
     [TestCase('Assembler', 'E1025,asm-without-win64')]
+    [TestCase('Codepage', 'W1063,codepage-char-constant')]
     procedure CommonMessagesNameTheirRule(const ACode, ARuleId: string);
     [Test]
     procedure ReadsOverriddenBy;
     /// <summary>#1352: sichere Sammelkorrektur.</summary>
     [Test]
     procedure ReadsSafeFix;
+    /// <summary>Wer in der Beschreibung --fix verspricht, ist für die Sammelkorrektur freigegeben (safeFix).</summary>
+    [Test]
+    procedure DescriptionPromisesFixOnlyWithSafeFix;
     /// <summary>#145: Jede Regel des eingebetteten Katalogs nennt "category" und "safeFix" ausdrücklich.</summary>
     [Test]
     procedure EveryEmbeddedRuleNamesCategoryAndSafeFix;
@@ -549,6 +553,29 @@ begin
   ExpectCatalogError('{"rules":[{"id":"x","category":"bug","severity":"error","overriddenBy":"y"}]}');
   ExpectCatalogError('{"rules":[{"id":"x","category":"bug","severity":"error","overriddenBy":[1]}]}');
   ExpectCatalogError('{"rules":[{"id":"x","category":"bug","severity":"error","overriddenBy":[""]}]}');
+end;
+
+procedure TRuleCatalogTests.DescriptionPromisesFixOnlyWithSafeFix;
+
+  procedure CheckCatalog(const AOverlay: string);
+  var
+    mCatalog: TRuleCatalog;
+    mEntry: TRuleCatalogEntry;
+  begin
+    mCatalog := TRuleCatalog.Create(RuleCatalogBaseJson, AOverlay);
+    try
+      for mEntry in mCatalog.Entries do
+      begin
+        Assert.IsTrue(mEntry.SafeFix or not ContainsText(mEntry.Description, '--fix'), mEntry.Id);
+      end;
+    finally
+      mCatalog.Free;
+    end;
+  end;
+
+begin
+  CheckCatalog('');
+  CheckCatalog(RuleCatalogOverlayJson('de'));
 end;
 
 procedure TRuleCatalogTests.ReadsSafeFix;
