@@ -88,6 +88,7 @@
 ///   RenamedFrom  diff --name-status -z -M --diff-filter=R &lt;alt&gt; [&lt;neu&gt;] --
 /// Staging (IAtlasVcsStaging, #898), ohne Netz:
 ///   StagedContent show :&lt;Pfad&gt;
+///   StagedForm    check-attr -z working-tree-encoding text eol -- &lt;Pfad&gt;, dazu config core.autocrlf
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
 ///   StagingMarker Zeitstempel von .git/index
 ///   StagedStamp   Hash über diff-index --cached --raw -z --no-renames --no-abbrev HEAD --
@@ -220,6 +221,8 @@ type
     { IAtlasVcsStaging }
     /// <inheritdoc/>
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function StagedForm(const AFileName: string): TAtlasVcsStagedForm;
     /// <inheritdoc/>
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
@@ -1783,6 +1786,65 @@ end;
 function TAtlasGitComparisonPart.StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
 begin
   Result := ShowFile(FCommand, FRoot, AFileName, '', AContent);
+end;
+
+/// <summary>Wert des Attributs AName aus der Antwort AFields von check-attr -z (je Attribut Pfad, Name, Wert); ''
+/// ohne.</summary>
+function AttributeOf(const AFields: TArray<string>; const AName: string): string;
+const
+  cFieldCount = 3;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to Length(AFields) div cFieldCount - 1 do
+  begin
+    if AFields[mIndex * cFieldCount + 1] = AName then
+    begin
+      Result := AFields[mIndex * cFieldCount + 2];
+    end;
+  end;
+  if Result = 'unspecified' then
+  begin
+    Result := '';
+  end;
+end;
+
+function TAtlasGitComparisonPart.StagedForm(const AFileName: string): TAtlasVcsStagedForm;
+const
+  cEncoding = 'working-tree-encoding';
+  cText = 'text';
+  cEndOfLine = 'eol';
+  cUnset = 'unset';
+var
+  mRelative, mEncoding, mText, mAutoCrLf: string;
+  mOutput: TBytes;
+  mFields: TArray<string>;
+begin
+  Result := Default(TAtlasVcsStagedForm);
+  if not VcsRelativePath(FRoot, AFileName, mRelative) or (RunGit(FCommand,
+    ['check-attr', '-z', cEncoding, cText, cEndOfLine, '--', mRelative], mOutput) <> TAtlasVcsOutcome.Ok) then
+  begin
+    Exit;
+  end;
+  mFields := VcsUtf8(mOutput).Split([#0]);
+  mEncoding := AttributeOf(mFields, cEncoding);
+  Result.Utf8 := (mEncoding <> '') and (mEncoding <> cUnset);
+  mText := AttributeOf(mFields, cText);
+  if mText <> '' then
+  begin
+    Result.LineFeeds := mText <> cUnset;
+  end
+  else if AttributeOf(mFields, cEndOfLine) <> '' then
+  begin
+    // eol allein erklärt die Datei schon zum Text.
+    Result.LineFeeds := True;
+  end
+  else
+  begin
+    Result.LineFeeds := (OneLine(['config', '--get', 'core.autocrlf'], mAutoCrLf) = TAtlasVcsOutcome.Ok) and
+      (SameText(mAutoCrLf, 'true') or SameText(mAutoCrLf, 'input'));
+  end;
 end;
 
 function TAtlasGitComparisonPart.StagingMarker: string;

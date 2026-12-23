@@ -31,10 +31,16 @@ type
     /// jeder weitere kommt allein dazu.</summary>
     [Test]
     procedure WholeBlocksAreFoundAndTakenAlone;
-    /// <summary>Zwei Leerzeilen gestaged, eine davon im Puffer wieder weg: Die andere bleibt gestaged, obwohl der
-    /// Vergleich sie eine Zeile früher findet.</summary>
+    /// <summary>Eine weitere gleiche Zeile ist gestaged, der Vergleich findet sie hinter dem Block: Zwischen gleichen
+    /// Zeilen verschoben, gehört sie zu ihm, und er kommt allein dazu.</summary>
     [Test]
     procedure RepeatedLineIsFoundNextToOtherChanges;
+    /// <summary>Wie oben, wenn im Staging-Bereich eine der gleichen Zeilen fehlt.</summary>
+    [Test]
+    procedure RepeatedDeletionIsFoundNextToOtherChanges;
+    /// <summary>Danach hätte ein anderer Block einen anderen Stand: vermischt statt mitgenommen.</summary>
+    [Test]
+    procedure PlaceThatChangesAnotherBlockIsMixed;
     /// <summary>Nach dem Stagen weiter bearbeitet: Der Block ist offen, sein Nachbar bleibt gestaged.</summary>
     [Test]
     procedure EditedAfterStaging;
@@ -47,18 +53,25 @@ type
     /// <summary>Der Staging-Bereich enthält an der Stelle mehr als den Block.</summary>
     [Test]
     procedure MixedPlace;
+    /// <summary>20.000 Zeilen, jede zweite geändert, und ein Staging-Bereich, der sich nicht aus Blöcken zusammensetzt:
+    /// Die Stelle eines Blocks steht trotzdem schnell fest.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyBlocksStayFast;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   Atlas.Text.Lines,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.LineChanges.StagedBlocks;
 
 function DiffOf(const AOld, ANew: TArray<string>): TAtlasLineDiff;
 begin
+  Result := Default(TAtlasLineDiff);
   Result.Old := AOld;
   Result.New := ANew;
   Result.Changes := TAtlasLineChanges.Compute(AOld, ANew);
@@ -95,6 +108,19 @@ begin
   Assert.IsFalse(mSpan.Staged, 'schon gestaged');
   Assert.IsFalse(mSpan.Mixed, 'vermischt');
   Result := string.Join('|', TTextLines.ReplaceRange(AStaged, mSpan.Start, mSpan.Count, NewLines(ADiff, AChange)));
+end;
+
+// Der erste Block aus ADiff ersetzt in AStaged die ersten ACount Zeilen, danach steht dort AExpected.
+procedure CheckPlace(const ADiff: TAtlasLineDiff; const AStaged: TArray<string>; ACount: Integer;
+  const AExpected: string);
+var
+  mSpan: TAtlasStagedSpan;
+begin
+  mSpan := TAtlasStagedBlocks.SpanToTake(ADiff, AStaged, 0);
+  Assert.IsFalse(mSpan.Mixed, 'vermischt');
+  Assert.AreEqual(0, mSpan.Start);
+  Assert.AreEqual(ACount, mSpan.Count);
+  Assert.AreEqual(AExpected, Taken(ADiff, AStaged, 0));
 end;
 
 { TAtlasStagedBlocksTests }
@@ -203,7 +229,18 @@ end;
 
 procedure TAtlasStagedBlocksTests.RepeatedLineIsFoundNextToOtherChanges;
 begin
-  Assert.IsTrue(TAtlasStagedBlocks.Spans(DiffOf(['', 'x', ''], ['', 'x', '', '']), ['', '', 'x', '', ''])[0].Staged);
+  CheckPlace(DiffOf(['c', 'c'], ['a', 'c', 'c']), ['c', 'c', 'c'], 1, 'a|c|c');
+end;
+
+procedure TAtlasStagedBlocksTests.RepeatedDeletionIsFoundNextToOtherChanges;
+begin
+  CheckPlace(DiffOf(['a', 'a'], ['c', 'a']), ['a'], 0, 'c|a');
+end;
+
+procedure TAtlasStagedBlocksTests.PlaceThatChangesAnotherBlockIsMixed;
+begin
+  Assert.IsTrue(TAtlasStagedBlocks.SpanToTake(DiffOf(['b', 'c'], ['c', 'b']), ['b'], 0).Mixed, 'b,c');
+  Assert.IsTrue(TAtlasStagedBlocks.SpanToTake(DiffOf(['a', 'c'], ['c', 'b']), ['c', 'c'], 1).Mixed, 'a,c');
 end;
 
 procedure TAtlasStagedBlocksTests.EditedAfterStaging;
@@ -253,6 +290,42 @@ begin
   mSpan := TAtlasStagedBlocks.SpanToTake(DiffOf(['a', 'b', 'c'], ['x', 'b', 'c']), ['A', 'B', 'c'], 0);
   Assert.IsFalse(mSpan.Staged);
   Assert.IsTrue(mSpan.Mixed);
+end;
+
+procedure TAtlasStagedBlocksTests.ManyBlocksStayFast;
+const
+  cCount = 20000;
+  cEditedAfterStaging = 5;
+  cBlock = 6000;
+  cMaxMilliseconds = 2000;
+var
+  mOld, mNew, mIndexed: TArray<string>;
+  mIndex: Integer;
+  mDiff: TAtlasLineDiff;
+  mSpan: TAtlasStagedSpan;
+  mWatch: TStopwatch;
+begin
+  mOld := nil;
+  SetLength(mOld, cCount);
+  for mIndex := 0 to High(mOld) do
+  begin
+    mOld[mIndex] := IntToStr(mIndex);
+  end;
+  mNew := Copy(mOld);
+  for mIndex := 0 to cCount div 2 - 1 do
+  begin
+    mNew[2 * mIndex + 1] := 'neu ' + IntToStr(mIndex);
+  end;
+  mIndexed := Copy(mNew);
+  mIndexed[cEditedAfterStaging] := 'gestaged';
+  mIndexed[2 * cBlock + 1] := mOld[2 * cBlock + 1];
+  mDiff := DiffOf(mOld, mNew);
+  mWatch := TStopwatch.StartNew;
+  mSpan := TAtlasStagedBlocks.SpanToTake(mDiff, mIndexed, cBlock);
+  mWatch.Stop;
+  Assert.AreEqual(2 * cBlock + 1, mSpan.Start);
+  Assert.IsFalse(mSpan.Staged or mSpan.Mixed);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cMaxMilliseconds, Format('%d ms', [mWatch.ElapsedMilliseconds]));
 end;
 
 initialization

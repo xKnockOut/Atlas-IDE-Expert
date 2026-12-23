@@ -2,7 +2,8 @@
 /// </summary>
 /// <remarks>
 /// Zeilen und Texte der Liste „Beiseitegelegt“ (#898), ohne VCL und Open Tools API. Passt ein Block nicht mehr, stellt
-/// Conflict die Zeilen, die jetzt an seiner Stelle stehen, dem Block mit seiner Umgebung gegenüber.
+/// Conflict die Zeilen, die jetzt an seiner Stelle stehen, dem Block mit seiner Umgebung gegenüber. Seine Stelle ist
+/// die, an der die meisten Zeilen von Umgebung und altem Stand noch stehen.
 /// Die Unit liegt in der Rolle Hosting: Frame und Abläufe nutzen sie, Hosting darf kein Root importieren.</remarks>
 unit Atlas.IDE.VersionControl.Shelf.Hosting.View;
 
@@ -148,16 +149,44 @@ begin
   Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.Summary, [ACount]);
 end;
 
+/// <summary>Zeile von ALines, ab der die meisten Zeilen von APattern stehen, bei gleich vielen die nächste zu AFirst;
+/// AFirst, wenn keine passt. Leere Zeilen zählen nicht, sie stehen überall.</summary>
+function BestPlace(const ALines, APattern: TArray<string>; AFirst: Integer): Integer;
+var
+  mStart, mIndex, mSame, mBest: Integer;
+begin
+  Result := AFirst;
+  mBest := 0;
+  for mStart := 0 to Length(ALines) - Length(APattern) do
+  begin
+    mSame := 0;
+    for mIndex := 0 to High(APattern) do
+    begin
+      if (Trim(APattern[mIndex]) <> '') and (ALines[mStart + mIndex] = APattern[mIndex]) then
+      begin
+        Inc(mSame);
+      end;
+    end;
+    if (mSame > mBest) or ((mSame = mBest) and (mSame > 0) and (Abs(mStart - AFirst) < Abs(Result - AFirst))) then
+    begin
+      mBest := mSame;
+      Result := mStart;
+    end;
+  end;
+end;
+
 class function TAtlasShelfView.Conflict(const AEntry: TAtlasShelfEntry;
   const ALines: TArray<string>): TAtlasShelfSides;
 var
   mHunk: TAtlasShelvedHunk;
-  mCount, mFirst: Integer;
+  mPattern: TArray<string>;
+  mFirst: Integer;
 begin
   mHunk := AEntry.Hunk;
-  mCount := Length(mHunk.Before) + Length(mHunk.OldLines) + Length(mHunk.After);
-  mFirst := EnsureRange(mHunk.Line - Length(mHunk.Before), 0, Max(Length(ALines) - mCount, 0));
-  Result.Current := Copy(ALines, mFirst, mCount);
+  mPattern := mHunk.Before + mHunk.OldLines + mHunk.After;
+  mFirst := EnsureRange(mHunk.Line - Length(mHunk.Before), 0, Max(Length(ALines) - Length(mPattern), 0));
+  mFirst := BestPlace(ALines, mPattern, mFirst);
+  Result.Current := Copy(ALines, mFirst, Length(mPattern));
   Result.Shelved := mHunk.Before + mHunk.NewLines + mHunk.After;
 end;
 

@@ -69,7 +69,6 @@ const
 constructor TAtlasUndoDiffView.CreateView(AOwner: TComponent; const ATitle: string; const ALines: TArray<string>);
 var
   mBottom: TPanel;
-  mLine: string;
 begin
   inherited CreateDialog(AOwner, ATitle, cViewWidth);
   FStartLine := -1;
@@ -101,15 +100,8 @@ begin
   FLines.HideSelection := False;
   FLines.ScrollBars := ssBoth;
   FLines.Font.Name := 'Consolas';
-  FLines.Lines.BeginUpdate;
-  try
-    for mLine in ALines do
-    begin
-      FLines.Lines.Add(mLine);
-    end;
-  finally
-    FLines.Lines.EndUpdate;
-  end;
+  // In einem Stück: Einzeln angehängt, brauchen Tausende Zeilen Sekunden.
+  FLines.Lines.Text := string.Join(sLineBreak, ALines);
 end;
 
 procedure TAtlasUndoDiffView.DoShow;

@@ -40,15 +40,15 @@ type
   public
     /// <summary>Befehle zum Stand AData über die Dienste AServices; AData gehört dem Aufrufer.</summary>
     constructor Create(AData: TAtlasIdeLineChangesData; const AServices: TAtlasLineChangesServices);
-    /// <summary>Gilt der Vergleich noch und gibt es den Block AChange? Ohne Block (-1) steht das in der
-    /// Meldungsansicht.</summary>
+    /// <summary>Gilt der Vergleich zum Text, der jetzt im Editor steht, und gibt es den Block AChange? Läuft der
+    /// Vergleich noch oder gibt es keinen Block (-1), steht das in der Meldungsansicht.</summary>
     function Check(AChange: Integer): Boolean;
     /// <summary>Befehle, die es jetzt für den Block AChange gibt.</summary>
     function Available(AChange: Integer): TAtlasLineActionList;
     /// <summary>Beschriftungen zu AActions.</summary>
     class function Captions(const AActions: TAtlasLineActionList): TArray<string>; static;
-    /// <summary>Führt AAction für den Block AChange aus; ohne Block (-1) eine Zeile in der Meldungsansicht,
-    /// wirkungslos, wenn der Vergleich nicht mehr gilt.</summary>
+    /// <summary>Führt AAction für den Block AChange aus; ohne Block (-1) oder ohne Vergleich zum jetzigen Text eine
+    /// Zeile in der Meldungsansicht.</summary>
     procedure Run(AAction: TAtlasLineAction; AChange: Integer);
     /// <summary>Block an der Zeile ALine (0-basiert); -1 ohne oder wenn der Vergleich nicht mehr gilt.</summary>
     function ChangeAt(ALine: Integer): Integer;
@@ -100,11 +100,21 @@ end;
 
 function TAtlasLineActions.Check(AChange: Integer): Boolean;
 begin
-  if AChange < 0 then
+  Result := False;
+  // Zuerst der Text: Sonst hieße es kurz nach dem Tippen, in der geänderten Zeile gebe es keinen Block, und die
+  // Zeilennummern des Vergleichs träfen im Puffer andere Zeilen.
+  if FData.Outdated then
+  begin
+    FServices.Message(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.CompareRunning));
+  end
+  else if AChange < 0 then
   begin
     FServices.Message(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.NoChangeHere));
+  end
+  else
+  begin
+    Result := FData.Fresh and (AChange <= High(FData.Changes));
   end;
-  Result := FData.Fresh and (AChange >= 0) and (AChange <= High(FData.Changes));
 end;
 
 function TAtlasLineActions.Available(AChange: Integer): TAtlasLineActionList;

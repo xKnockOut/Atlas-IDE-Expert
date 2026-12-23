@@ -2,8 +2,10 @@
 /// <remarks>
 /// Datei eines beiseitegelegten Blocks (#898), ohne VCL, OTA und Plattenzugriff. Oben stehen die Angaben von Atlas
 /// als „Schlüssel: Wert“ (Projektgruppe, Datei, Zeile ab 1, Vergleichsbasis, Revision, Methode, Name, Zeitpunkt),
-/// nach einer Leerzeile der Block als vereinigter Diff mit Umgebung (TAtlasHunkShelf.Patch). git apply und svn patch
-/// überlesen den Kopf: Die Datei lässt sich zur Not auch von Hand anwenden. Zeilenende ist LF.</remarks>
+/// nach einer Leerzeile der Block als vereinigter Diff mit Umgebung (TAtlasHunkShelf.Patch). Gedacht ist die Datei
+/// für Atlas und zum Lesen: git apply und svn patch überlesen zwar den Kopf, nehmen den Block aber nur an, wenn
+/// Zeilenenden (LF) und Kodierung (UTF-8) der Zieldatei passen und die Umgebung nicht bis an ihr Ende reicht, denn die
+/// leere Zeile hinter dem letzten Umbruch kennen sie nicht.</remarks>
 unit Atlas.IDE.VersionControl.Shelf.Patches;
 
 interface

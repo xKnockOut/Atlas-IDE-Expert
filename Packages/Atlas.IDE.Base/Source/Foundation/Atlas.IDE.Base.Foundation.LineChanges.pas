@@ -77,8 +77,8 @@ type
   /// <summary>Stellt Base bereit (#2929): die gerade angemeldeten Marken, ohne Modul ein Null-Objekt. Der Aufrufer
   /// hält das Ergebnis nicht über den Aufruf hinaus.</summary>
   IAtlasLineChangesLookup = interface
-    /// <summary>Die gerade angemeldeten Marken; ohne Modul ein Null-Objekt.</summary>
     ['{1E635F8F-F6E7-4200-85C8-94B00FA5EAD5}']
+    /// <summary>Die gerade angemeldeten Marken; ohne Modul ein Null-Objekt.</summary>
     function Current: IAtlasLineChanges;
   end;
 

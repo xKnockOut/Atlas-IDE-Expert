@@ -28,7 +28,9 @@ type
     [Test]
     procedure TextDiffReportsTrailingNewline;
     [Test]
-    procedure BlocksShowEveryChangeWithItsSurroundings;
+    [TestCase('Small', '1000')]
+    [TestCase('Large', '5000')]
+    procedure BlocksShowEveryChangeWithItsSurroundings(ACount: Integer);
     [Test]
     procedure BlocksJoinNeighboursAndReachTheEnds;
   end;
@@ -193,21 +195,24 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasTextDiff.Lines('a'#13'b', 'a'#10'b'))), 'CR wie LF');
 end;
 
-procedure TAtlasExternalChangesTests.BlocksShowEveryChangeWithItsSurroundings;
+procedure TAtlasExternalChangesTests.BlocksShowEveryChangeWithItsSurroundings(ACount: Integer);
 var
   mOld: TArray<string>;
   mNew: string;
   mIndex: Integer;
 begin
   // Eine Änderung vorn, eine hinten, dazu eine Zeile mehr: Dazwischen darf nichts als geändert gelten.
-  SetLength(mOld, 1000);
+  mOld := nil;
+  SetLength(mOld, ACount);
   for mIndex := 0 to High(mOld) do
   begin
     mOld[mIndex] := IntToStr(mIndex + 1);
   end;
-  mNew := string.Join(#10, mOld).Replace(#10'10'#10, #10'zehn'#10).Replace(#10'900'#10, #10'900'#10'neu'#10);
+  mNew := string.Join(#10, mOld).Replace(#10'10'#10, #10'zehn'#10).Replace(Format(#10'%d'#10,
+    [ACount - 100]), Format(#10'%d'#10'neu'#10, [ACount - 100]));
   Assert.AreEqual('ab Zeile 7:|  7|  8|  9|- 10|+ zehn|  11|  12|  13|' +
-    'ab Zeile 898:|  898|  899|  900|+ neu|  901|  902|  903',
+    Format('ab Zeile %0:d:|  %0:d|  %1:d|  %2:d|+ neu|  %3:d|  %4:d|  %5:d', [ACount - 102, ACount - 101,
+    ACount - 100, ACount - 99, ACount - 98, ACount - 97]),
     string.Join('|', TAtlasTextDiff.Blocks(string.Join(#10, mOld), mNew)));
 end;
 

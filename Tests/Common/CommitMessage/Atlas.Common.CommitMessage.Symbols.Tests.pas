@@ -23,6 +23,9 @@ type
     procedure NewMethodIsAddedOnce;
     [Test]
     procedure ChangedMethodBody;
+    /// <summary>Große Unit, je eine Zeile in der ersten und der letzten Routine geändert: Nur sie zählen.</summary>
+    [Test]
+    procedure LargeUnitNamesOnlyChangedRoutines;
     [Test]
     procedure RemovedMethod;
     [Test]
@@ -169,6 +172,31 @@ procedure TCommitSymbolsTests.ChangedMethodBody;
 begin
   Assert.AreEqual('*TBelegDrucker.Drucke',
     Describe(MapUnit(cOld, StringReplace(cOld, 'Writeln(1)', 'Writeln(10)', []))));
+end;
+
+procedure TCommitSymbolsTests.LargeUnitNamesOnlyChangedRoutines;
+const
+  cCount = 450;
+  cHeadLines = 3;
+var
+  mLines: TArray<string>;
+  mIndex: Integer;
+  mOld, mNew: string;
+begin
+  mLines := nil;
+  SetLength(mLines, cHeadLines + cCount + 1);
+  mLines[0] := 'unit Kasse.Drucken;';
+  mLines[1] := 'interface';
+  mLines[2] := 'implementation';
+  for mIndex := 1 to cCount do
+  begin
+    mLines[cHeadLines + mIndex - 1] := Format('procedure P%0:d;'#10'var'#10'  I: Integer;'#10'begin'#10 +
+      '  I := %0:d;'#10'  Writeln(I);'#10'end;'#10, [mIndex]);
+  end;
+  mLines[High(mLines)] := 'end.'#10;
+  mOld := string.Join(#10, mLines);
+  mNew := mOld.Replace('I := 1;', 'I := 1001;').Replace(Format('I := %d;', [cCount]), 'I := 1450;');
+  Assert.AreEqual('*P1 *P450', Describe(MapUnit(mOld, mNew)));
 end;
 
 procedure TCommitSymbolsTests.RemovedMethod;

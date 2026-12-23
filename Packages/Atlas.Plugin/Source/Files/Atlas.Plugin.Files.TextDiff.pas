@@ -3,7 +3,7 @@
 /// Zeilenvergleich zweier Texte für „Vergleichen“ im Sammeldialog (#536):
 /// gleicher Anfang und gleiches Ende fallen weg; bei gleicher Zeilenzahl nur die
 /// geänderten Zeilen, sonst der geänderte Block. Zeilen mit Nummer im alten
-/// Text, "- " alt, "+ " neu. Zerlegen (CRLF, LF, CR) und Vergleichen kommen aus
+/// Text, "- " alt, "+ " neu; Blocks nennt die Nummer im neuen Text. Zerlegen (CRLF, LF, CR) und Vergleichen kommen aus
 /// Atlas.Text; eine zusätzliche letzte Zeilenschaltung zählt als
 /// Unterschied.
 /// </remarks>

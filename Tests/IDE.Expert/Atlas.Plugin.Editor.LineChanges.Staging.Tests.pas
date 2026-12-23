@@ -15,6 +15,14 @@ type
     /// <summary>Nur der gewählte Block kommt in den Patch, nicht der zweite.</summary>
     [Test]
     procedure PatchHoldsOnlyTheBlock;
+    /// <summary>Große Unit, eine Änderung oben und eine weit unten: Der Patch des unteren Blocks bringt nur
+    /// ihn.</summary>
+    [Test]
+    procedure PatchOfLargeUnitHoldsOnlyTheBlock;
+    /// <summary>Staging-Bereich noch ohne Umbruch (leer nach „git add -N“, eine Zeile): Neue Zeilen bekommen den
+    /// Umbruch des Puffers.</summary>
+    [Test]
+    procedure IndexWithoutLineBreakTakesThatOfTheBuffer;
     /// <summary>CRLF im Staging-Bereich bleibt CRLF, auch in den neuen Zeilen.</summary>
     [Test]
     procedure PatchKeepsLineBreaksOfTheIndex;
@@ -89,6 +97,7 @@ end;
 
 function DiffOf(const ABase, ANew: TArray<string>): TAtlasLineDiff;
 begin
+  Result := Default(TAtlasLineDiff);
   Result.Old := ABase;
   Result.New := ANew;
   Result.Changes := TAtlasLineChanges.Compute(ABase, ANew);
@@ -136,6 +145,45 @@ begin
     PatchOf(Utf8(Base, #10), Base, Edited, 0, TAtlasStageFit.Ready));
   CheckPatch('@@ -6,5 +6,5 @@'#10' f'#10' g'#10' h'#10'-i'#10'+I'#10' j'#10,
     PatchOf(Utf8(Base, #10), Base, Edited, 1, TAtlasStageFit.Ready));
+end;
+
+procedure TAtlasHunkStagingTests.PatchOfLargeUnitHoldsOnlyTheBlock;
+const
+  cCount = 4500;
+  cFirst = 9;
+  cLast = 4399;
+var
+  mBase, mNew: TArray<string>;
+  mIndex: Integer;
+begin
+  mBase := nil;
+  SetLength(mBase, cCount);
+  for mIndex := 0 to cCount - 1 do
+  begin
+    mBase[mIndex] := 'L' + IntToStr(mIndex + 1);
+  end;
+  mNew := Copy(mBase);
+  mNew[cFirst] := 'oben';
+  mNew[cLast] := 'unten';
+  CheckPatch('@@ -4397,7 +4397,7 @@'#10' L4397'#10' L4398'#10' L4399'#10'-L4400'#10'+unten'#10' L4401'#10' L4402'#10 +
+    ' L4403'#10, PatchOf(Utf8(mBase, #10), mBase, mNew, 1, TAtlasStageFit.Ready));
+end;
+
+procedure TAtlasHunkStagingTests.IndexWithoutLineBreakTakesThatOfTheBuffer;
+var
+  mDiff: TAtlasLineDiff;
+  mPatch: TBytes;
+begin
+  mDiff := DiffOf([''], ['a', 'b', '']);
+  mDiff.LineBreak := #13#10;
+  Assert.AreEqual<TAtlasStageFit>(TAtlasStageFit.Ready, TAtlasHunkStaging.Patch(cPath, nil, 0, mDiff, 0, mPatch));
+  CheckPatch('@@ -0,0 +1,2 @@'#10'+a'#13#10'+b'#13#10, mPatch);
+  // Hat der Staging-Bereich Umbrüche, gelten seine.
+  mDiff := DiffOf(['a', ''], ['a', 'b', '']);
+  mDiff.LineBreak := #13#10;
+  Assert.AreEqual<TAtlasStageFit>(TAtlasStageFit.Ready,
+    TAtlasHunkStaging.Patch(cPath, Utf8(['a', ''], #10), 0, mDiff, 0, mPatch));
+  CheckPatch('@@ -1 +1,2 @@'#10' a'#10'+b'#10, mPatch);
 end;
 
 procedure TAtlasHunkStagingTests.PatchKeepsLineBreaksOfTheIndex;

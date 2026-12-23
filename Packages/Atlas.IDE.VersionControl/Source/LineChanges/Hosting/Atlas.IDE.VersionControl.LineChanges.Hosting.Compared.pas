@@ -136,6 +136,7 @@ begin
   Result.Old := Old;
   Result.New := Lines;
   Result.Changes := Changes;
+  Result.LineBreak := LineBreak;
 end;
 
 end.
