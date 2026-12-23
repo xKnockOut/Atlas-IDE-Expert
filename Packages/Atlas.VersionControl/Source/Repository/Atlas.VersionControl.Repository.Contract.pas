@@ -623,6 +623,15 @@ type
     function DeletedPaths(const APaths: TArray<string>; out ADeleted: TArray<string>): TAtlasVcsOutcome;
   end;
 
+  /// <summary>Sperre der Arbeitskopie (#513), nur SVN: Solange svn sie ändert (switch, update), ist sie gesperrt. Der
+  /// neue Branch steht dann schon in den Verwaltungsdaten, die Dateien kommen erst noch. Ohne Server; startet einen
+  /// Prozess: nur aus einem Hintergrund-Thread aufrufen.</summary>
+  IAtlasVcsSvnLock = interface
+    ['{E2B70C5D-4A91-4D3E-8F16-7C0B95D8A2F4}']
+    /// <summary>Ist die Wurzel gesperrt? Auch eine liegengebliebene Sperre (svn cleanup nötig) zählt.</summary>
+    function Locked(out ALocked: Boolean): TAtlasVcsOutcome;
+  end;
+
   /// <summary>Externals im Alltag (#1292), nur SVN. StatusXml und SetExternals ohne Server; Update und
   /// CommitsSince sprechen mit dem Server: nur aus einem Hintergrund-Thread, mit Zeitlimit.</summary>
   IAtlasVcsSvnExternals = interface
