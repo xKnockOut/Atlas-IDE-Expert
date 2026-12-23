@@ -11,10 +11,10 @@ interface
 type
   TAtlasTwinTextId = (
     MsgNoProject, MsgNoScript, MsgBusy, MsgRunning, MsgStarted, MsgStartFailed, MsgBadResult, MsgCancelRequested,
-    MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotForeign, MsgSnapshotFixed,
-    MsgSnapshotOutside, MsgSnapshotWholeDrive, MsgSnapshotFailed, MsgSnapshotAborted, MsgCopyInUse, MsgCopyWaits,
-    MsgProjectMissing, MsgProjectUnsaved, MsgTested, MsgTestsNoResult, MsgException, NoReason, TestsNoProgram,
-    TestsMissing, TestsTimeout, TestsStopped, TestsNoReport, TestsEmpty);
+    MsgStopFailed, MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotForeign,
+    MsgSnapshotFixed, MsgSnapshotOutside, MsgSnapshotWholeDrive, MsgSnapshotFailed, MsgSnapshotAborted, MsgCopyInUse,
+    MsgCopyWaits, MsgProjectMissing, MsgProjectUnsaved, MsgTested, MsgTestsNoResult, MsgException, NoReason,
+    TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport, TestsEmpty);
 
   TAtlasTwinStrings = class
   public
@@ -40,6 +40,8 @@ const
      'Der Bau-Zwilling startet nicht: %s',
      'Der Bau-Zwilling lieferte kein Ergebnis: %s',
      'Bau-Zwilling: Abbruch angefordert, der laufende Bau wird beendet.',
+     'Bau-Zwilling: Der laufende Bau lässt sich nicht beenden: %s. Er läuft weiter; „Abbrechen“ ' +
+     'versucht es noch einmal.',
      'Bau-Zwilling: neuer Stand der Arbeitskopie, der laufende Bau beginnt neu.',
      'Bau-Zwilling: %d von %d ohne Fehler gebaut (%s)',
      'Bau-Zwilling abgebrochen: %d von %d gebaut, %d ohne Fehler (%s)',
@@ -78,6 +80,7 @@ const
      'The build twin does not start: %s',
      'The build twin gave no result: %s',
      'Build twin: cancel requested, the running build is ended.',
+     'Build twin: the running build cannot be ended: %s. It goes on; “Cancel” tries again.',
      'Build twin: the working copy changed, the running build starts over.',
      'Build twin: %d of %d built without errors (%s)',
      'Build twin cancelled: %d of %d built, %d without errors (%s)',

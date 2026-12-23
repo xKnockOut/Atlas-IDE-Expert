@@ -605,19 +605,16 @@ end;
 procedure TAtlasTwinService.Cancel;
 begin
   FRestart := False;
-  if Running and not FCancelled then
+  if Running then
   begin
     Say(TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgCancelRequested));
+    // Auch wenn der Abbruch schon verlangt ist: Er kann beim ersten Mal gescheitert sein.
     RequestStop;
   end;
 end;
 
 procedure TAtlasTwinService.RequestStop;
 begin
-  if FCancelled then
-  begin
-    Exit;
-  end;
   FCancelled := True;
   if FOwnBuild.Waiting or FCopy.Waiting then
   begin

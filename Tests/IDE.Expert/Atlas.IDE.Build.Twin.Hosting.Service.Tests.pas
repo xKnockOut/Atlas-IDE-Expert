@@ -117,6 +117,9 @@ type
     procedure BadResultIsReportedAndRunContinues;
     [Test]
     procedure CancelStopsAndFinishesCancelled;
+    /// <summary>Ließ sich der Prozess beim ersten Mal nicht beenden, versucht es der zweite Klick wieder.</summary>
+    [Test]
+    procedure CancelAgainStopsAgain;
     [Test]
     procedure StartFailureEndsTheRun;
     [Test]
@@ -567,6 +570,18 @@ begin
   Assert.IsFalse(FService.Running);
   Assert.IsTrue(FFinishedCancelled);
   Assert.AreEqual(2, Integer(FCalls.Count), 'kein drittes Ziel');
+end;
+
+procedure TAtlasTwinServiceTests.CancelAgainStopsAgain;
+begin
+  Assert.IsTrue(FService.Start);
+  FService.Cancel;
+  FService.Cancel;
+  Assert.AreEqual(2, FStopped);
+  FDones[0]('', 1, '');
+  Assert.IsFalse(FService.Running);
+  FService.Cancel;
+  Assert.AreEqual(2, FStopped, 'es läuft nichts mehr');
 end;
 
 procedure TAtlasTwinServiceTests.StartFailureEndsTheRun;

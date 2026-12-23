@@ -63,7 +63,8 @@ uses
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Hosting.Auto,
   Atlas.IDE.Build.Twin.Hosting.Revision,
-  Atlas.IDE.Build.Twin.Hosting.Service;
+  Atlas.IDE.Build.Twin.Hosting.Service,
+  Atlas.IDE.Build.Twin.Hosting.Texts;
 
 type
   /// <summary>Zeitgeber des Bau-Zwillings mit den beiden Ereignissen.</summary>
@@ -189,9 +190,14 @@ end;
 
 /// <summary>Bricht ab, was gerade läuft: die Vorbereitung der Kopie, den Bau oder die Tests.</summary>
 procedure StopRun;
+var
+  mReason: string;
 begin
   TAtlasBuildShellTwinJobs.Cancel;
-  TAtlasBuildShellTwinProcess.Kill;
+  if not TAtlasBuildShellTwinProcess.Kill(mReason) then
+  begin
+    TAtlasIdeHost.Message(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStopFailed, [mReason]));
+  end;
 end;
 
 /// <summary>Neuer Stand des Laufs: Anzeige nachführen; der Takt läuft nur, solange gebaut wird.</summary>
