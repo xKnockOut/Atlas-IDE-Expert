@@ -30,6 +30,8 @@ uses
 const
   /// <summary>So viele Unterschiede sucht jeder der beiden Wege, bevor der Vergleich teilt (wie git).</summary>
   cMaxCost = 256;
+  /// <summary>Diagonalen außer je einer pro Zeile: die mittlere und je Seite eine dahinter.</summary>
+  cExtraDiagonals = 3;
 
 type
   /// <summary>Eine Seite des Vergleichs.</summary>
@@ -216,7 +218,7 @@ begin
   // Diagonalen von -ANewCount bis AOldCount, je Seite eine dahinter.
   FOffset := ANewCount + 1;
   FReach := nil;
-  SetLength(FReach, AOldCount + ANewCount + 3);
+  SetLength(FReach, AOldCount + ANewCount + cExtraDiagonals);
   Outside := AOutside;
 end;
 
@@ -322,6 +324,8 @@ procedure TLinearCompare.Farthest(const ABox: TLinearBox; out AOld, ANew: Intege
 var
   mDiagonal, mOld, mAhead, mBack, mBackOld, mBackNew: Integer;
 begin
+  AOld := ABox.OldFrom;
+  ANew := ABox.NewFrom;
   mAhead := -1;
   mDiagonal := FAhead.Highest;
   while mDiagonal >= FAhead.Lowest do
