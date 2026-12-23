@@ -5,7 +5,9 @@
 /// schreibgeschützt, von ihr überdeckte persönliche Zeilen grau. „Hinzufügen …“
 /// fragt nach Projektdatei oder Ordner (Haken OnBrowse, sonst die Dialoge von
 /// Windows). Die Zeilen und alle Prüfungen hält TAtlasTrackerProjectTable.
-/// Spalte und Feld „Arbeitskopien“ (#1926) liefert TAtlasTrackerPathsPart.</remarks>
+/// Spalte und Feld „Arbeitskopien“ (#1926) liefert TAtlasTrackerPathsPart.
+/// Das „Versionsfeld“ gilt für YouTrack; leer sucht Atlas es selbst. Bei
+/// GitHub sind Versionen die Meilensteine, das Feld ist dort gesperrt.</remarks>
 unit Atlas.IDE.Tracker.Shell.SettingsProjects;
 
 interface
@@ -18,6 +20,8 @@ uses
   Vcl.Menus,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Workflow,
+  Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Shell.SettingsPaths,
   Atlas.IDE.Tracker.Shell.SettingsRows;
@@ -29,6 +33,7 @@ type
     Match: TEdit;
     Connection: TAtlasChoiceBox;
     Project: TEdit;
+    VersionField: TAtlasValueBox;
     Note: TLabel;
     AddCurrent: TButton;
     Add: TButton;
@@ -74,6 +79,11 @@ type
     procedure ConnectionChange(Sender: TObject);
     /// <summary>Neues Tracker-Projekt in die gewählte Zeile übernehmen.</summary>
     procedure ProjectChange(Sender: TObject);
+    /// <summary>Neues Versionsfeld in die gewählte Zeile übernehmen.</summary>
+    procedure VersionFieldChange(Sender: TObject);
+    /// <summary>Versionsfeld freigeben, wenn die Zeile änderbar ist und ihr Anbieter Felder kennt; eine fehlende
+    /// Verbindung sperrt nicht.</summary>
+    procedure AllowVersionField;
     /// <summary>Zeile für das aktuelle Projekt anlegen; ohne Projekt mit Hinweis.</summary>
     procedure AddCurrentClick(Sender: TObject);
     /// <summary>Menü von „Hinzufügen …“ unter dem Knopf aufklappen.</summary>
@@ -96,6 +106,8 @@ type
     procedure Refresh;
     /// <summary>Zeile für AMatch anlegen bzw. wählen und das Feld Tracker-Projekt zeigen.</summary>
     procedure AddMatch(const AMatch: string);
+    /// <summary>Werte vom Tracker: Versionsfelder als Vorschläge übernehmen; der eingegebene Text bleibt.</summary>
+    procedure ValuesLoaded(const AValues: TAtlasTrackerValueSet);
     /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerProjectsView read FView;
     /// <summary>Feld „Arbeitskopien“ (#1926); nil vor Build.</summary>
@@ -112,6 +124,7 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -189,6 +202,11 @@ begin
   FView.Project := FRows.NewEdit(ProjectChange);
   FRows.Attach(FRows.AddLabelled(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject),
     FView.Project, TRows.cFieldWidth), FAnchor);
+  FView.VersionField := TAtlasValueBox.Create(FRows.Owner);
+  FView.VersionField.TextHint := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectVersionFieldAuto);
+  FView.VersionField.OnChange := VersionFieldChange;
+  FRows.Attach(FRows.AddLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectVersionField),
+    FView.VersionField, TRows.cFieldWidth), FAnchor);
   // Arbeitskopien (#1926).
   FreeAndNil(FPaths);
   FPaths := TAtlasTrackerPathsPart.Create(FRows, FHooks, FAnchor,
@@ -301,6 +319,7 @@ begin
     FView.Match.Text := mRow.Match;
     FView.Project.Text := mRow.Project;
     FView.Connection.Choice := Table.ChoiceOf(mRow.Connection);
+    FView.VersionField.Value := mRow.VersionField;
   finally
     FFilling := False;
   end;
@@ -313,6 +332,7 @@ begin
   FRows.Allow(FView.Match, mEditable);
   FRows.Allow(FView.Connection, mEditable and (Length(Table.Choices) > 0));
   FRows.Allow(FView.Project, mEditable);
+  AllowVersionField;
   FRows.Allow(FView.Remove, mEditable);
   FRows.Allow(FView.AddCurrent, Table.Context.ProjectFile <> '');
   if FPaths <> nil then
@@ -410,6 +430,7 @@ begin
     Exit;
   end;
   FView.Note.Caption := NoteText(Table.SelectedRow);
+  AllowVersionField;
   if ItemReady then
   begin
     TAtlasListRows.SetRowCell(FView.List, Table.Selected, cConnectionSubItem + 1, Table.SelectedRow.Connection);
@@ -427,6 +448,25 @@ begin
   begin
     TAtlasListRows.SetRowCell(FView.List, Table.Selected, cProjectSubItem + 1, Table.SelectedRow.Project);
   end;
+end;
+
+procedure TAtlasTrackerProjectsPart.VersionFieldChange(Sender: TObject);
+begin
+  if not FFilling and Table.Editable then
+  begin
+    Table.SetVersionField(FView.VersionField.Value);
+  end;
+end;
+
+procedure TAtlasTrackerProjectsPart.AllowVersionField;
+var
+  mConnections: TArray<TAtlasTrackerConnection>;
+  mIndex: Integer;
+begin
+  mConnections := FTables.Connections.Items;
+  mIndex := TAtlasTrackerConnections.IndexOfName(mConnections, Table.SelectedRow.Connection);
+  FRows.Allow(FView.VersionField, Table.Editable and
+    ((mIndex < 0) or TAtlasTrackerWorkflow.UsesFields(mConnections[mIndex].Provider)));
 end;
 
 procedure TAtlasTrackerProjectsPart.AddCurrentClick(Sender: TObject);
@@ -515,6 +555,11 @@ begin
     Refresh;
     TRows.Focus(FView.Project);
   end;
+end;
+
+procedure TAtlasTrackerProjectsPart.ValuesLoaded(const AValues: TAtlasTrackerValueSet);
+begin
+  FView.VersionField.SetValues(AValues.VersionFields);
 end;
 
 end.

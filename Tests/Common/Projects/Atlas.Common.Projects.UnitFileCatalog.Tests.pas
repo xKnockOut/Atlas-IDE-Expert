@@ -124,7 +124,7 @@ var
   mEntry: TUnitFileEntry;
 begin
   mEntries := CatalogOf(TArray<string>.Create('C:\Lib\Lib.Quelle.pas', 'C:\Lib\Lib.Nur.dcu', 'C:\Lib\Lies.txt'));
-  Assert.AreEqual(2, Length(mEntries));
+  Assert.AreEqual(2, Integer(Length(mEntries)));
   Assert.IsTrue(FindEntry(mEntries, 'Lib.Quelle', mEntry));
   Assert.AreEqual('C:\Lib\Lib.Quelle.pas', mEntry.FileName);
   Assert.IsTrue(mEntry.Library_);
@@ -139,7 +139,7 @@ var
   mEntry: TUnitFileEntry;
 begin
   mEntries := CatalogOf(TArray<string>.Create('C:\P\uHaupt.pas', 'C:\P\Src\uHelfer.pas', 'C:\P\Src\uAlt.dcu'));
-  Assert.AreEqual(2, Length(mEntries));
+  Assert.AreEqual(2, Integer(Length(mEntries)));
   Assert.IsTrue(FindEntry(mEntries, 'uHelfer', mEntry));
   Assert.IsFalse(mEntry.Library_);
   Assert.IsTrue(FindEntry(mEntries, 'uHaupt', mEntry), 'Projektordner');
@@ -152,7 +152,7 @@ var
   mEntry: TUnitFileEntry;
 begin
   mEntries := CatalogOf(TArray<string>.Create('C:\Src\System.Net.HttpClient.pas', 'C:\Src\Vcl.Alt.dcu'));
-  Assert.AreEqual(1, Length(mEntries));
+  Assert.AreEqual(1, Integer(Length(mEntries)));
   Assert.IsTrue(FindEntry(mEntries, 'System.Net.HttpClient', mEntry));
   Assert.AreEqual('C:\Src\System.Net.HttpClient.pas', mEntry.FileName);
   Assert.IsTrue(mEntry.Library_);
@@ -165,7 +165,7 @@ var
 begin
   mEntries := CatalogOf(TArray<string>.Create('C:\P\Src\Gemeinsam.pas', 'C:\Lib\gemeinsam.pas',
     'C:\Src\GEMEINSAM.pas'));
-  Assert.AreEqual(1, Length(mEntries));
+  Assert.AreEqual(1, Integer(Length(mEntries)));
   Assert.IsTrue(FindEntry(mEntries, 'Gemeinsam', mEntry));
   Assert.AreEqual('C:\P\Src\Gemeinsam.pas', mEntry.FileName);
   Assert.IsFalse(mEntry.Library_, 'Suchpfad vor Bibliothek');
@@ -177,7 +177,7 @@ var
   mEntry: TUnitFileEntry;
 begin
   mEntries := CatalogOf(TArray<string>.Create('C:\Lib\System.Json.dcu', 'C:\Src\System.JSON.pas'));
-  Assert.AreEqual(1, Length(mEntries));
+  Assert.AreEqual(1, Integer(Length(mEntries)));
   Assert.IsTrue(FindEntry(mEntries, 'System.Json', mEntry));
   Assert.AreEqual('C:\Src\System.JSON.pas', mEntry.FileName);
   Assert.IsTrue(mEntry.Library_);

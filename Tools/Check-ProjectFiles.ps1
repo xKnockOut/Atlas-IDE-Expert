@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Prüft, dass MSBuild alle Projektdateien (.dproj, .groupproj) lesen kann.
+    Prüft, dass MSBuild alle Projektdateien (.dproj, .groupproj) lesen kann und jede Unit eines Packages darin steht.
 
 .DESCRIPTION
     Die Delphi-IDE übergeht manche Fehler in Projektdateien, MSBuild nicht.
@@ -13,6 +13,11 @@
     - DCCReference steht direkt in einer ItemGroup und hat Include.
     - Elemente innerhalb eines Eintrags (Metadaten wie Form, FormType) haben
       keine Attribute und heißen nicht DCCReference.
+    - Jede Unit unter Packages/<Package>/Source steht in der contains-Klausel
+      der .dpk und als DCCReference in der .dproj. Sonst bricht Delphi mit F2613
+      ab oder meldet W1033; Free Pascal baut die IDE-Packages nicht und merkt es
+      nicht.
+    - Programme (.dpr) und ihre .dproj nennen dieselben Units.
 
     Exit-Code 0: keine Verstöße, 1: mindestens ein Verstoß.
 
@@ -69,6 +74,84 @@ function Get-Violations([string] $Text) {
     $Found
 }
 
+function Get-SourceUnits([string] $Text) {
+    # Units mit Pfad ("Name in 'Pfad'") aus .dpk oder .dpr.
+    $Code = [regex]::Replace($Text, '(?s)\{.*?\}|\(\*.*?\*\)|//[^\r\n]*', ' ')
+    @([regex]::Matches($Code, "([A-Za-z_][\w.]*)\s+in\s+'[^']*'") | ForEach-Object { $_.Groups[1].Value })
+}
+
+function Get-ProjectUnits([string] $Text) {
+    # Units der DCCReference-Einträge einer .dproj, ohne Ordner und Endung.
+    @([regex]::Matches($Text, '<DCCReference Include="([^"]+)\.pas"') |
+        ForEach-Object { ($_.Groups[1].Value -split '[\\/]')[-1] })
+}
+
+function Get-Missing([string[]] $Expected, [string[]] $Actual) {
+    # Namen aus $Expected, die in $Actual fehlen; ohne Groß-/Kleinschreibung wie Delphi.
+    $Known = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($Name in $Actual) { $null = $Known.Add($Name) }
+    @($Expected | Where-Object { -not $Known.Contains($_) })
+}
+
+function Get-IncompleteFiles([string] $Folder) {
+    # Packages ohne Eintrag für eine ihrer Units und Programme, deren .dpr und .dproj verschiedene Units nennen.
+    $Packages = Join-Path $Folder 'Packages'
+    if (Test-Path $Packages) {
+        foreach ($Dpk in Get-ChildItem -Path $Packages -Recurse -File -Filter '*.dpk') {
+            $Source = Join-Path $Dpk.DirectoryName 'Source'
+            if (-not (Test-Path $Source)) { continue }
+            $Units = @(Get-ChildItem -Path $Source -Recurse -File -Filter '*.pas' | ForEach-Object { $_.BaseName })
+            Get-Missing $Units (Get-SourceUnits ([IO.File]::ReadAllText($Dpk.FullName))) |
+                ForEach-Object { "$($Dpk.Name): $_ fehlt unter contains (F2613 oder W1033)" }
+            $Project = [IO.Path]::ChangeExtension($Dpk.FullName, '.dproj')
+            if (-not (Test-Path $Project)) { "$($Dpk.Name): $($Dpk.BaseName).dproj fehlt"; continue }
+            Get-Missing $Units (Get-ProjectUnits ([IO.File]::ReadAllText($Project))) |
+                ForEach-Object { "$($Dpk.BaseName).dproj: DCCReference für $_ fehlt" }
+        }
+    }
+    foreach ($Name in 'Application', 'Tests') {
+        $Programs = Join-Path $Folder $Name
+        if (-not (Test-Path $Programs)) { continue }
+        foreach ($Dpr in Get-ChildItem -Path $Programs -File -Filter '*.dpr') {
+            $Project = [IO.Path]::ChangeExtension($Dpr.FullName, '.dproj')
+            if (-not (Test-Path $Project)) { continue }
+            $InSource = Get-SourceUnits ([IO.File]::ReadAllText($Dpr.FullName))
+            $InProject = Get-ProjectUnits ([IO.File]::ReadAllText($Project))
+            Get-Missing $InSource $InProject | ForEach-Object { "$($Dpr.BaseName).dproj: DCCReference für $_ fehlt" }
+            Get-Missing $InProject $InSource | ForEach-Object { "$($Dpr.Name): $_ fehlt in uses, steht aber in der .dproj" }
+        }
+    }
+}
+
+function Test-IncompleteFiles {
+    # Selbsttest: Package mit einer Unit zu wenig in .dpk und .dproj, Programm mit abweichender .dproj.
+    $Folder = Join-Path ([IO.Path]::GetTempPath()) ('atlas-projects-' + [Guid]::NewGuid().ToString('N'))
+    try {
+        $Package = Join-Path $Folder 'Packages/Probe'
+        New-Item -ItemType Directory -Force (Join-Path $Package 'Source/Shell'), (Join-Path $Folder 'Tests') | Out-Null
+        foreach ($Unit in 'Probe.A', 'Shell/Probe.B', 'Shell/Probe.C') {
+            [IO.File]::WriteAllText((Join-Path $Package "Source/$Unit.pas"), '')
+        }
+        [IO.File]::WriteAllText((Join-Path $Package 'Probe.dpk'),
+            "contains`n  probe.a in 'Source\Probe.A.pas', // Probe.C in 'Source\Shell\Probe.C.pas'`n  Probe.B in 'Source\Shell\Probe.B.pas';")
+        [IO.File]::WriteAllText((Join-Path $Package 'Probe.dproj'),
+            '<DCCReference Include="Source\Probe.A.pas"/><DCCReference Include="Source\Shell\Probe.C.pas"><Form>F</Form></DCCReference>')
+        [IO.File]::WriteAllText((Join-Path $Folder 'Tests/Run.dpr'), "uses`n  X.One in 'X.One.pas',`n  X.Two in 'X.Two.pas';")
+        [IO.File]::WriteAllText((Join-Path $Folder 'Tests/Run.dproj'),
+            '<DCCReference Include="X.One.pas"/><DCCReference Include="X.Three.pas"/>')
+        $Expected = @('Probe.dpk: Probe.C fehlt unter contains (F2613 oder W1033)', 'Probe.dproj: DCCReference für Probe.B fehlt',
+            'Run.dproj: DCCReference für X.Two fehlt', 'Run.dpr: X.Three fehlt in uses, steht aber in der .dproj')
+        $Got = @(Get-IncompleteFiles $Folder)
+        if (($Got -join '|') -cne ($Expected -join '|')) {
+            Write-Host "FEHLER: fehlende Einträge: [$($Got -join '; ')] statt [$($Expected -join '; ')]"
+            return $false
+        }
+        return $true
+    } finally {
+        Remove-Item -Recurse -Force $Folder
+    }
+}
+
 if ($SelfTest) {
     $Head = '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><ItemGroup>'
     $Tail = '</ItemGroup></Project>'
@@ -91,6 +174,9 @@ if ($SelfTest) {
         Write-Host 'FEHLER: ungültiges XML nicht erkannt'
         $Failed++
     }
+    if (-not (Test-IncompleteFiles)) {
+        $Failed++
+    }
     if ($Failed -gt 0) {
         exit 1
     }
@@ -108,10 +194,14 @@ foreach ($File in $Files) {
     }
 }
 
+foreach ($Violation in @(Get-IncompleteFiles $Root)) {
+    $Violations.Add($Violation)
+}
+
 if ($Violations.Count -gt 0) {
-    Write-Host 'Projektdateien, an denen MSBuild scheitert:' -ForegroundColor Red
+    Write-Host 'Projektdateien, an denen der Delphi-Bau scheitert:' -ForegroundColor Red
     $Violations | ForEach-Object { Write-Host "  $_" }
     exit 1
 }
-Write-Host "$($Files.Count) Projektdateien für MSBuild lesbar." -ForegroundColor Green
+Write-Host "$($Files.Count) Projektdateien für MSBuild lesbar und vollständig." -ForegroundColor Green
 exit 0

@@ -357,6 +357,12 @@ begin
     Assert.AreEqual('D:\SVN\Kasse\trunk', mRows[0].MainFolder);
     mTable.SetPaths(nil);
     Assert.AreEqual('C:\Kasse', TAtlasTrackerProjects.Read(mTable.ToJson)[0].MainFolder);
+    mTable.SetVersionField('Beheben in');
+    Assert.AreEqual('Beheben in', mTable.SelectedRow.VersionField);
+    Assert.AreEqual('Beheben in', TAtlasTrackerProjects.Read(mTable.ToJson)[0].VersionField);
+    mTable.Remove;
+    mTable.SetVersionField('ohne Zeile');
+    Assert.AreEqual('', mTable.SelectedRow.VersionField);
   finally
     mTable.Free;
   end;

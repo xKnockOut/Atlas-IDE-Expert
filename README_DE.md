@@ -489,7 +489,7 @@ pwsh Tools/Test-PackageDependencies.ps1    # Selbsttest der Modulgrenzen mit abs
 pwsh Tools/Check-ConsoleOutput.ps1         # kein Write/Writeln auf stdout
 pwsh Tools/Check-TestCoverage.ps1          # jede Unit mit Logik hat Tests, jede Testunit läuft
 pwsh Tools/Check-WindowHosts.ps1           # Fenster und Editorleisten über die gemeinsamen Hüllen
-pwsh Tools/Check-ProjectFiles.ps1          # Projektdateien für MSBuild lesbar (Quelltext-Bau Delphi 12)
+pwsh Tools/Check-ProjectFiles.ps1          # Projektdateien für MSBuild lesbar (Quelltext-Bau Delphi 12), jede Unit eingetragen
 pwsh Tools/Check-RuntimeChecks.ps1         # jedes Projekt mit Bereichs- und Überlaufprüfung im Debug-Build
 ```
 
