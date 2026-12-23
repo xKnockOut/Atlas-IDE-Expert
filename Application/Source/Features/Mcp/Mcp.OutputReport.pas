@@ -25,7 +25,8 @@ type
     UnitFilter: string;
     /// <summary>Höchstzahl der Muster je Zeile.</summary>
     Limit: Integer;
-    /// <summary>outputRoutines war angegeben: nur Ausgabestellen (#4002).</summary>
+    /// <summary>outputRoutines war angegeben (Liste, auch leer, oder einzelner Text; null zählt nicht): nur
+    /// Ausgabestellen (#4002).</summary>
     Sites: Boolean;
     /// <summary>Eigene Ausgabe-Routinen aus outputRoutines, getrimmt, ohne leere.</summary>
     OutputRoutines: TArray<string>;
@@ -82,6 +83,10 @@ const
     (De: 'gleicher Text'; En: 'equal text'));
 
 class function TMcpOutputRequest.FromArguments(const AArguments: TJSONObject): TMcpOutputRequest;
+const
+  cRoutines = 'outputRoutines';
+var
+  mSingle: string;
 begin
   Result := Default(TMcpOutputRequest);
   Result.Text := TMcpArgs.RequiredString(AArguments, 'text');
@@ -94,8 +99,13 @@ begin
   begin
     raise EMcpToolError.Create(cTexts[TOutputReportText.LimitInvalid].Fmt([TMcpOutputReport.cMaxLimit]));
   end;
-  Result.Sites := AArguments.FindValue('outputRoutines') <> nil;
-  Result.OutputRoutines := TJsonRead.TrimmedStrings(AArguments, 'outputRoutines');
+  Result.OutputRoutines := TJsonRead.TrimmedStrings(AArguments, cRoutines);
+  mSingle := TJsonRead.TrimmedText(AArguments, cRoutines);
+  if mSingle <> '' then
+  begin
+    Result.OutputRoutines := [mSingle];
+  end;
+  Result.Sites := (mSingle <> '') or (AArguments.GetValue(cRoutines) is TJSONArray);
 end;
 
 /// <summary>Aufruf, Routine und gleicher Text einer Ausgabestelle als Anhang; '' bei einem Muster ohne Aufruf.

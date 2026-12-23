@@ -45,6 +45,10 @@ type
     /// <summary>Annehmen scheitert zweimal: einmal gemeldet, danach nimmt der Server weiter an.</summary>
     [Test]
     procedure AcceptErrorIsReportedAndServerKeepsRunning;
+    /// <summary>Am Standardport 80 lassen Browser den Port im Host-Kopf weg; andere Ports und Namen bleiben
+    /// gesperrt.</summary>
+    [Test]
+    procedure DefaultPortMayBeOmitted;
     /// <summary>Server nimmt im Thread Verbindungen an und beantwortet sie; Freigeben hält ihn an.</summary>
     [Test]
     procedure AcceptsUntilFreed;
@@ -267,6 +271,15 @@ begin
     .StartsWith('HTTP/1.1 403 '), 'ohne Port');
   Assert.IsTrue(Serve(TArray<string>.Create('GET / HTTP/1.1'#13#10'Host: [::1]:4711'#13#10#13#10))
     .StartsWith('HTTP/1.1 403 '), 'IPv6');
+end;
+
+procedure THttpServerTests.DefaultPortMayBeOmitted;
+begin
+  Assert.IsTrue(THttpServer.HostAllowed('127.0.0.1:80', 80), 'mit Port');
+  Assert.IsTrue(THttpServer.HostAllowed('127.0.0.1', 80), 'ohne Port');
+  Assert.IsTrue(THttpServer.HostAllowed('LocalHost', 80), 'localhost ohne Port');
+  Assert.IsFalse(THttpServer.HostAllowed('127.0.0.1', 8080), 'anderer Port ohne Angabe');
+  Assert.IsFalse(THttpServer.HostAllowed('angreifer.example', 80), 'fremder Name');
 end;
 
 procedure THttpServerTests.LocalhostHostIsServed;

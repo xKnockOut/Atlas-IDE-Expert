@@ -9,11 +9,14 @@
 /// - Ein älterer Stand ist da: dessen Zahlen mit Stale = True; die neue Zählung startet.
 /// - Noch keine Zählung: IndexResolutionKnown bleibt False.
 /// Während eines Indexaufbaus (IIndexGaps.Building), bei leerem Index und in der Pause nach dem Start einer Zählung
-/// startet keine neue. Beim Freigeben bricht die laufende Zählung vor der nächsten Unit ab.
+/// startet keine neue. Beim Beenden (Stop, Freigeben) bricht die laufende Zählung ab; die Unit, die sie gerade zählt,
+/// kommt nicht ins Gedächtnis.
 ///
 /// Neu gezählt werden nur Units, deren Eingaben sich geändert haben: Das Gedächtnis (TResolutionStore) hält die Zahlen
 /// je Unit mit einem Schlüssel aus Text, Include- und Formulardateien, sichtbarem Teil der uses-Hülle
-/// samt Bibliotheks-Units (TLinterFindingsKeys), Defines, Namensräumen und Server. Es liegt neben dem Index-Cache; nach
+/// samt Bibliotheks-Units (TLinterFindingsKeys), Defines der Unit und ihrer uses-Hülle, Namensräumen und Server.
+/// Getippter Text steht ohne Defines-Schlüssel im Index (TIndexBuilder.ApplyText); für ihn gilt der zuletzt bekannte
+/// seiner Datei, damit eine Tipp-Pause nur die getippte Unit neu zählt. Es liegt neben dem Index-Cache; nach
 /// einem Neustart zählt der Server deshalb nur, was sich seitdem geändert hat. Schreiben darf es nur, wer die Sperre
 /// des Index-Caches hält.</remarks>
 unit Core.IndexResolutionStatus;
@@ -23,6 +26,7 @@ interface
 uses
   System.SysUtils,
   System.Diagnostics,
+  System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.ServerStatus,
@@ -65,6 +69,9 @@ type
     FStore: TResolutionStore;
     /// <summary>Datei, aus der FStore geladen ist; nur der Arbeiter benutzt sie.</summary>
     FStoreFile: string;
+    /// <summary>Projekt-Unit (DefinesFileKey) → zuletzt bekannter Defines-Schlüssel; nur der Arbeiter benutzt es.
+    /// </summary>
+    FDefines: TDictionary<string, string>;
     /// <summary>Ergebnis der letzten vollständigen Zählung.</summary>
     FCoverage: TResolutionCoverage;
     /// <summary>Lädt das Gedächtnis zu AScope, wenn es nicht schon geladen ist.</summary>
@@ -89,6 +96,9 @@ type
     constructor Create(const AReadText: TDocumentReadText = nil; APauseMs: Integer = 60000);
     /// <summary>Bricht eine laufende Zählung ab und wartet auf sie.</summary>
     destructor Destroy; override;
+    /// <summary>Beenden: bricht eine laufende Zählung ab und wartet auf sie; danach startet keine mehr. Der Server ruft
+    /// es, bevor der Parser seine Anbieter (Defines, Include-Dateien, Declared) verliert.</summary>
+    procedure Stop;
     /// <summary>Trägt die Auflösungsgüte der Projekt-Units in AStatus ein (IndexResolutionKnown, IndexResolution)
     /// und startet bei Bedarf eine Zählung im Hintergrund; ohne Index (nil) oder Units bleibt der Status
     /// unverändert.</summary>
@@ -114,6 +124,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Locked,
   Atlas.Text.Product.Version,
+  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Gaps,
   Atlas.Common.Localization.Texts,
@@ -165,21 +176,84 @@ begin
   end;
 end;
 
-/// <summary>Defines-Schlüssel der Projekt-Units AUnits, jeder einmal und sortiert.</summary>
-function DefinesOf(const AUnits: TArray<TUnitIndex>): string;
+/// <summary>Schlüssel der Datei AFileName in den Tabellen der Defines.</summary>
+function DefinesFileKey(const AFileName: string): string;
+begin
+  Result := AnsiUpperCase(AFileName);
+end;
+
+/// <summary>Defines-Schlüssel der Datei AFileName aus ADefines; '' ohne.</summary>
+function KnownDefines(ADefines: TDictionary<string, string>; const AFileName: string): string;
+begin
+  if not ADefines.TryGetValue(DefinesFileKey(AFileName), Result) then
+  begin
+    Result := '';
+  end;
+end;
+
+/// <summary>Übernimmt die Defines-Schlüssel der Projekt-Units AUnits nach ADefines; eine getippte Fassung hat keinen
+/// und behält den bekannten.</summary>
+procedure LearnDefines(const AUnits: TArray<TUnitIndex>; ADefines: TDictionary<string, string>);
+var
+  mUnit: TUnitIndex;
+begin
+  for mUnit in AUnits do
+  begin
+    if not mUnit.Library_ and (mUnit.DefinesKey <> '') then
+    begin
+      ADefines.AddOrSetValue(DefinesFileKey(mUnit.FileName), mUnit.DefinesKey);
+    end;
+  end;
+end;
+
+/// <summary>True, wenn die Projekt-Units AUnits nicht alle denselben Defines-Schlüssel aus ADefines haben (Gruppe mit
+/// verschiedenen Defines).</summary>
+function HasMixedDefines(const AUnits: TArray<TUnitIndex>; ADefines: TDictionary<string, string>): Boolean;
+var
+  mUnit: TUnitIndex;
+  mFirst: string;
+  mFound: Boolean;
+begin
+  Result := False;
+  mFound := False;
+  mFirst := '';
+  for mUnit in AUnits do
+  begin
+    if mUnit.Library_ then
+    begin
+      Continue;
+    end;
+    if not mFound then
+    begin
+      mFirst := KnownDefines(ADefines, mUnit.FileName);
+      mFound := True;
+    end
+    else if KnownDefines(ADefines, mUnit.FileName) <> mFirst then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Defines-Schlüssel in der uses-Hülle des Knotens ANode, die von AOwn abweichen, jeder einmal und sortiert;
+/// '' ohne.</summary>
+function OtherDefinesOf(AGraph: TUsesGraph; ANode: Integer; const AOwn: string;
+  ADefines: TDictionary<string, string>): string;
 var
   mKeys: TStringList;
-  mUnit: TUnitIndex;
+  mOther: Integer;
+  mKey: string;
 begin
   mKeys := TStringList.Create;
   try
     mKeys.Sorted := True;
     mKeys.Duplicates := dupIgnore;
-    for mUnit in AUnits do
+    for mOther in AGraph.VisibleInterfaces(ANode) do
     begin
-      if not mUnit.Library_ then
+      mKey := KnownDefines(ADefines, AGraph.Node(mOther).FileName);
+      if mKey <> AOwn then
       begin
-        mKeys.Add(mUnit.DefinesKey);
+        mKeys.Add(mKey);
       end;
     end;
     Result := mKeys.Text;
@@ -188,21 +262,64 @@ begin
   end;
 end;
 
-/// <summary>Was für alle Units gleich ist: Server, Namensräume und Defines.</summary>
-function RunKeyOf(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>): string;
+/// <summary>Projekt-Unit (DefinesFileKey) → abweichende Defines in ihrer uses-Hülle; nur Units mit solchen. Gehört dem
+/// Aufrufer. Haben alle Units dieselben Defines (der übliche Fall), entsteht kein Graph.</summary>
+function HullDefinesOf(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
+  ADefines: TDictionary<string, string>): TDictionary<string, string>;
+var
+  mOptions: TUsesGraphOptions;
+  mGraph: TUsesGraph;
+  mUnit: TUnitIndex;
+  mNode: Integer;
+  mOther: string;
 begin
-  Result := THashSHA2.GetHashString(string.Join(sLineBreak, TArray<string>.Create(
-    TAtlasVersion.cVersion, TLinterFindingsKeys.DiskStamp(ParamStr(0)),
-    string.Join(';', ANamespaces), DefinesOf(AUnits))));
+  Result := TDictionary<string, string>.Create;
+  if not HasMixedDefines(AUnits, ADefines) then
+  begin
+    Exit;
+  end;
+  mOptions := TUsesGraphOptions.Default;
+  mOptions.Namespaces := ANamespaces;
+  mGraph := TUsesGraph.Create(AUnits, mOptions);
+  try
+    for mUnit in AUnits do
+    begin
+      mNode := -1;
+      if not mUnit.Library_ then
+      begin
+        mNode := mGraph.IndexOfFile(mUnit.FileName);
+      end;
+      if mNode >= 0 then
+      begin
+        mOther := OtherDefinesOf(mGraph, mNode, KnownDefines(ADefines, mUnit.FileName), ADefines);
+        if mOther <> '' then
+        begin
+          Result.AddOrSetValue(DefinesFileKey(mUnit.FileName), mOther);
+        end;
+      end;
+    end;
+  finally
+    mGraph.Free;
+  end;
 end;
 
-/// <summary>Schlüssel je Unit aus AKeys und dem gemeinsamen Teil ARunKey.</summary>
-function InputKeyOf(AKeys: TLinterFindingsKeys; const ARunKey: string): TResolutionInputKey;
+/// <summary>Was für alle Units gleich ist: Server und Namensräume.</summary>
+function RunKeyOf(const ANamespaces: TArray<string>): string;
+begin
+  Result := THashSHA2.GetHashString(string.Join(sLineBreak, TArray<string>.Create(
+    TAtlasVersion.cVersion, TLinterFindingsKeys.DiskStamp(ParamStr(0)), string.Join(';', ANamespaces))));
+end;
+
+/// <summary>Schlüssel je Unit aus AKeys, ihren Defines ADefines, denen ihrer Hülle AHullDefines und dem gemeinsamen
+/// Teil ARunKey.</summary>
+function InputKeyOf(AKeys: TLinterFindingsKeys; ADefines, AHullDefines: TDictionary<string, string>;
+  const ARunKey: string): TResolutionInputKey;
 begin
   Result :=
     function(const AUnit: TUnitIndex; const AText: string): string
     begin
-      Result := THashSHA2.GetHashString(AKeys.UnitKey(AUnit.FileName, AText) + '|' + ARunKey);
+      Result := THashSHA2.GetHashString(string.Join('|', TArray<string>.Create(AKeys.UnitKey(AUnit.FileName, AText),
+        ARunKey, KnownDefines(ADefines, AUnit.FileName), KnownDefines(AHullDefines, AUnit.FileName))));
     end;
 end;
 
@@ -245,6 +362,7 @@ begin
   FJob := TDocTreeJob.Create;
   FLock := TAtlasSharedLock.New;
   FStore := TResolutionStore.Create;
+  FDefines := TDictionary<string, string>.Create;
   FReadText := AReadText;
   if not Assigned(FReadText) then
   begin
@@ -257,9 +375,15 @@ destructor TCoreIndexResolutionStatus.Destroy;
 begin
   // Zuerst der Auftrag: Er wartet auf den Arbeiter, der Gedächtnis und Sperre noch benutzt.
   FreeAndNil(FJob);
+  FDefines.Free;
   FStore.Free;
   FLock.Free;
   inherited Destroy;
+end;
+
+procedure TCoreIndexResolutionStatus.Stop;
+begin
+  FJob.Stop;
 end;
 
 procedure TCoreIndexResolutionStatus.OpenStore(const AScope: TIndexResolutionScope);
@@ -291,23 +415,29 @@ function TCoreIndexResolutionStatus.CountUnits(const AIndex: ISymbolIndex; const
 var
   mOptions: TResolutionCoverageOptions;
   mUnits: TArray<TUnitIndex>;
+  mHullDefines: TDictionary<string, string>;
   mKeys: TLinterFindingsKeys;
 begin
   OpenStore(AScope);
   mUnits := AIndex.Units;
-  mKeys := TLinterFindingsKeys.Create(mUnits, AScope.Namespaces, CancellableReader(FReadText, ACancelled),
-    TLinterFindingsKeys.DiskStamps());
+  LearnDefines(mUnits, FDefines);
+  mKeys := nil;
+  mHullDefines := HullDefinesOf(mUnits, AScope.Namespaces, FDefines);
   try
+    mKeys := TLinterFindingsKeys.Create(mUnits, AScope.Namespaces, CancellableReader(FReadText, ACancelled),
+      TLinterFindingsKeys.DiskStamps());
     mOptions := TResolutionCoverageOptions.Default;
     mOptions.Namespaces := AScope.Namespaces;
     mOptions.ReadText := FReadText;
     mOptions.Cancelled := ACancelled;
-    mOptions.Memory := FStore.MemoryFor(InputKeyOf(mKeys, RunKeyOf(mUnits, AScope.Namespaces)));
+    mOptions.Memory := FStore.MemoryFor(InputKeyOf(mKeys, FDefines, mHullDefines,
+      RunKeyOf(AScope.Namespaces)));
     Result := TResolutionCoverageAnalysis.Analyze(AIndex, mOptions);
     // Die Schlüssel leben nur bis zum Ende dieser Routine.
     mOptions.Memory := nil;
   finally
     mKeys.Free;
+    mHullDefines.Free;
   end;
   if not Result.Cancelled then
   begin
@@ -335,7 +465,7 @@ begin
   Result :=
     function(const ACancelled: TFunc<Boolean>): string
     begin
-      // Abgebrochen nur beim Freigeben; TDocTreeJob verwirft das Ergebnis dann.
+      // Abgebrochen nur beim Beenden; TDocTreeJob verwirft das Ergebnis dann.
       Result := TotalJson(CountUnits(mIndex, mScope, ACancelled).Total);
     end;
 end;

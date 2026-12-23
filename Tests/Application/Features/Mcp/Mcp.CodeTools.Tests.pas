@@ -30,6 +30,14 @@ type
     /// {$ELSE}-Zweig für Win32 inaktiv und meldet nichts.</summary>
     [Test]
     procedure CheckCodeUsesProjectDefines;
+    /// <summary>Einen Namen, den die Regel unresolved-identifier schon meldet, hängt die Namensprüfung nicht noch
+    /// einmal an.</summary>
+    [Test]
+    procedure CheckCodeReportsUnresolvedNameOnce;
+    /// <summary>Overlay ersetzt die Unit derselben Datei und, wenn die Datei neu ist, die gleichen Namens; eine
+    /// gleichnamige Unit in einer anderen Datei bleibt, solange die geplante Datei schon im Index steht.</summary>
+    [Test]
+    procedure OverlayReplacesSavedUnits;
   end;
 
 implementation
@@ -39,6 +47,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Checks.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor,
@@ -304,6 +313,66 @@ begin
     TServerSettings.Default, 'C:\P'), [cZielFile], mReadWin64, nil);
   Assert.DoesNotContain(mAnswer, '[syntax]');
   Assert.Contains(mAnswer, '[inactive-branch-syntax]');
+end;
+
+/// <summary>Projekt der Regeln mit dem Index AIndex, wie im MCP-Server.</summary>
+function ProjectOver(const AIndex: ISymbolIndex): TCheckProjectFunc;
+begin
+  Result :=
+    function(const AFileName: string): TCheckProject
+    begin
+      Result := Default(TCheckProject);
+      Result.FileName := AFileName;
+      Result.Services.Index := AIndex;
+    end;
+end;
+
+procedure TMcpCodeToolsTests.CheckCodeReportsUnresolvedNameOnce;
+const
+  cSystem = 'unit System;'#10'interface'#10'type'#10'  TObject = class'#10'    constructor Create;'#10'  end;'#10 +
+    'implementation'#10'constructor TObject.Create;'#10'begin'#10'end;'#10'end.';
+var
+  mIndex: ISymbolIndex;
+  mTools: TMcpCodeTools;
+  mText: string;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cSystem, 'C:\Lib\System.pas', nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cWorkerUnit, cWorkerFile, nil));
+  mTools := TMcpCodeTools.Create(mIndex, ReadText, nil);
+  try
+    mText := mTools.CheckCode(TMcpRuleScope.Checking(TMcpComposition.TextChecks(ProjectOver(mIndex), nil),
+      TServerSettings.Default, 'C:\P'), cMainFile, cMainUnit.Replace('  W.Run;', '  W.Run;'#10'  Fehlt(1);'), 0, 0);
+  finally
+    mTools.Free;
+  end;
+  Assert.Contains(mText, '11:3: warning [unresolved-identifier]');
+  Assert.AreEqual(mText.IndexOf('"Fehlt"'), mText.LastIndexOf('"Fehlt"'), mText);
+  Assert.Contains(mText, '1 Befunde in Main.pas');
+end;
+
+procedure TMcpCodeToolsTests.OverlayReplacesSavedUnits;
+const
+  cOther = 'C:\Q\Worker.pas';
+  cMoved = 'C:\P\Neu\Main.pas';
+var
+  mIndex, mOverlay: ISymbolIndex;
+  mUnit: TUnitIndex;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cWorkerUnit, cOther, nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cWorkerUnit, cWorkerFile, nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cMainUnit, cMainFile, nil));
+  mOverlay := TMcpCodeTools.Overlay(mIndex, [TIndexExtractor.ExtractText(cWorkerUnit, cWorkerFile, nil),
+    TIndexExtractor.ExtractText(cMainUnit, cMoved, nil)]);
+  Assert.AreEqual(3, Integer(Length(mOverlay.Units)));
+  Assert.IsTrue(mOverlay.FindFile(cOther, mUnit), 'gleicher Name, andere Datei');
+  Assert.IsFalse(mOverlay.FindFile(cMainFile, mUnit), 'alter Ort');
+  Assert.IsTrue(mOverlay.FindUnit('Main', mUnit));
+  Assert.AreEqual(cMoved, mUnit.FileName);
+  Assert.IsTrue(mOverlay.FindUnit('Worker', mUnit));
+  Assert.AreEqual(cWorkerFile, mUnit.FileName, 'die geplante geht vor');
+  Assert.AreEqual(3, Integer(Length(mIndex.Units)), 'der Index bleibt');
 end;
 
 initialization

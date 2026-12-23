@@ -2,6 +2,8 @@
 /// <remarks>
 /// Rümpfe der Routinen für die Analysen über Aufrufebenen hinweg: „Kann auslösen“ (#2598) und Wirkungen (#3928).
 /// - TRoutineBodies liest und parst je Lauf jede Datei einmal und liefert den Rumpf einer Routine samt Schlüssel.
+///   Welcher Rumpf gilt, entscheiden die Stelle des Namens und die Parametertypen (Überladungen, gleichnamige lokale
+///   Routinen), nicht der Name allein.
 /// - TFactCache hält, was eine Analyse je Rumpf gefunden hat, über Hover-Anfragen hinweg, threadsicher. Der
 ///   Schlüssel (KeyOf) enthält Datei, Routine, Prüfsumme des Dateiinhalts und Indexstand; ein veralteter Eintrag
 ///   wird also nicht mehr gefragt. Ab cMaxEntries wird geleert.</remarks>
@@ -57,7 +59,10 @@ type
     /// <summary>Schlüssel für TFactCache: RoutineKey, Prüfsumme des Dateiinhalts, Indexstand; False ohne Text.
     /// </summary>
     function KeyOf(const ASymbol: TResolvedSymbol; out AKey: string): Boolean;
-    /// <summary>Anweisungsteil (Block) des Rumpfs von ASymbol und sein Baum; nil ohne Rumpf.</summary>
+    /// <summary>Anweisungsteil (Block) des Rumpfs von ASymbol und sein Baum: der Rumpf an der Stelle des Symbols,
+    /// zu einer Deklaration der gleichnamige mit denselben Parametertypen. Der Name allein genügt nur bei einem
+    /// einzigen Kandidaten (die Implementierung darf ihre Parameterliste weglassen). nil ohne Rumpf und wenn mehrere
+    /// in Frage kommen.</summary>
     function BlockOf(const ASymbol: TResolvedSymbol; out ATree: TSyntaxTree): TSyntaxNode;
     /// <summary>Datei und Stelle des Namens: „C:\P\A.PAS|12:10“.</summary>
     class function RoutineKey(const ASymbol: TResolvedSymbol): string; static;
@@ -69,7 +74,8 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Cache,
-  Atlas.Common.Semantics.Hierarchies,
+  Atlas.Common.Index.Extractor,
+  Atlas.Text.Arrays,
   Atlas.Text.Locked;
 
 constructor TFactCache<T>.Create;
@@ -206,9 +212,94 @@ begin
   AKey := RoutineKey(ASymbol) + '|' + FHashes[UpperCase(ASymbol.FileName)] + '|' + IntToStr(mGeneration);
 end;
 
-function TRoutineBodies.BlockOf(const ASymbol: TResolvedSymbol; out ATree: TSyntaxTree): TSyntaxNode;
+const
+  /// <summary>Knoten, in denen lokale Routinen stehen.</summary>
+  cScopeKinds = [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod];
+
+/// <summary>Routine im Baum, in deren Kopf der Name von ASymbol an seiner Stelle steht (mit oder ohne Rumpf); nil bei
+/// Methodenköpfen in einem Typ und wenn dort ein anderer Name steht.</summary>
+function RoutineNodeAt(ATree: TSyntaxTree; const ASymbol: TResolvedSymbol): TSyntaxNode;
+var
+  mToken, mOffset: Integer;
+  mHeader: TSyntaxNode;
+begin
+  Result := nil;
+  mToken := ATree.IdentifierAt(ASymbol.SelectionRange.StartPos);
+  if (mToken < 0) or not SameText(ATree.Tokens[mToken].Text.TrimLeft(['&']), ASymbol.Name) then
+  begin
+    Exit;
+  end;
+  mOffset := ATree.Tokens[mToken].Offset;
+  Result := ATree.InnermostAt(mOffset);
+  while (Result <> nil) and (Result.Kind <> TSyntaxKind.RoutineDecl) do
+  begin
+    Result := Result.Parent;
+  end;
+  if Result <> nil then
+  begin
+    mHeader := Result.FindChild(TSyntaxKind.RoutineHeader);
+    if (mHeader = nil) or (mOffset < mHeader.StartOffset) or (mOffset >= mHeader.EndOffset) then
+    begin
+      Result := nil;
+    end;
+  end;
+end;
+
+/// <summary>Routinen mit Rumpf namens AQualified („TFoo.Bar“, „Bar“): neben ADeclared, wenn das eine lokale Routine
+/// ist, sonst auf der Ebene der Unit. ADeclared darf nil sein; lokale Routinen anderer Routinen zählen nicht.
+/// </summary>
+function BodiesNamed(ATree: TSyntaxTree; ADeclared: TSyntaxNode; const AQualified: string): TArray<TSyntaxNode>;
+var
+  mRoot: TSyntaxNode;
+  mFound: TArray<TSyntaxNode>;
+  mName: string;
+begin
+  mRoot := ATree.Root;
+  if (ADeclared <> nil) and (ADeclared.Parent.Kind in cScopeKinds) then
+  begin
+    mRoot := ADeclared.Parent;
+  end;
+  mFound := nil;
+  mName := AQualified;
+  mRoot.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      Result := (ANode = mRoot) or not (ANode.Kind in cScopeKinds);
+      if (ANode <> mRoot) and (ANode.Kind = TSyntaxKind.RoutineDecl) and SameText(ANode.Name, mName) and
+        (ANode.FindChild(TSyntaxKind.Block) <> nil) then
+      begin
+        mFound := mFound + [ANode];
+      end;
+    end);
+  Result := mFound;
+end;
+
+/// <summary>Der Rumpf aus ABodies zu ASymbol: der erste mit denselben Parametertypen, sonst der einzige; nil ohne.
+/// </summary>
+function MatchingBody(const ABodies: TArray<TSyntaxNode>; const ASymbol: TResolvedSymbol): TSyntaxNode;
 var
   mBody: TSyntaxNode;
+  mMinArgs, mMaxArgs: Integer;
+  mTypes: TArray<string>;
+begin
+  for mBody in ABodies do
+  begin
+    TIndexExtractor.ParamInfo(mBody, mMinArgs, mMaxArgs, mTypes);
+    if TTextArrays.SameTexts(mTypes, ASymbol.ParamTypes) then
+    begin
+      Exit(mBody);
+    end;
+  end;
+  Result := nil;
+  if Length(ABodies) = 1 then
+  begin
+    Result := ABodies[0];
+  end;
+end;
+
+function TRoutineBodies.BlockOf(const ASymbol: TResolvedSymbol; out ATree: TSyntaxTree): TSyntaxNode;
+var
+  mRoutine: TSyntaxNode;
 begin
   Result := nil;
   ATree := TreeOf(ASymbol.FileName);
@@ -216,10 +307,18 @@ begin
   begin
     Exit;
   end;
-  mBody := THierarchies.BodyOf(ATree, THierarchies.ItemOfResolved(ASymbol));
-  if mBody <> nil then
+  mRoutine := RoutineNodeAt(ATree, ASymbol);
+  if mRoutine <> nil then
   begin
-    Result := mBody.FindChild(TSyntaxKind.Block);
+    Result := mRoutine.FindChild(TSyntaxKind.Block);
+  end;
+  if Result = nil then
+  begin
+    mRoutine := MatchingBody(BodiesNamed(ATree, mRoutine, ASymbol.QualifiedName), ASymbol);
+    if mRoutine <> nil then
+    begin
+      Result := mRoutine.FindChild(TSyntaxKind.Block);
+    end;
   end;
 end;
 

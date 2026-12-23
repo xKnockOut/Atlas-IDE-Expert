@@ -41,6 +41,10 @@ type
     procedure MissingUnitIsSuggested;
     [Test]
     procedure MissingUnitSkipsUsedAndLocalNames;
+    /// <summary>System und SysInit bindet der Compiler immer ein: kein Vorschlag, andere Units mit dem Namen
+    /// bleiben.</summary>
+    [Test]
+    procedure MissingUnitSkipsImplicitUnits;
     [Test]
     procedure ApplyingTwiceGivesSameResult;
     [Test]
@@ -261,6 +265,16 @@ begin
   end;
 end;
 
+/// <summary>Suche, die jeden Namen in AUnits findet.</summary>
+function DeclaredIn(const AUnits: TArray<string>): TUnitsDeclaringFunc;
+begin
+  Result :=
+    function(const AName: string): TArray<string>
+    begin
+      Result := AUnits;
+    end;
+end;
+
 { TUsesActionsTests }
 
 procedure TUsesActionsTests.RemovesUnusedUnit;
@@ -447,6 +461,31 @@ begin
   try
     Assert.AreEqual(0, Integer(Length(TUsesActions.MissingUnits(TPascalLexer.Tokenize(mText), mTree,
       TTextPosition.Create(5, 5), Declaring, nil))));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TUsesActionsTests.MissingUnitSkipsImplicitUnits;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mDeclaring: TArray<string>;
+
+  function Missing: string;
+  begin
+    Result := string.Join(',', TUsesActions.MissingUnits(TPascalLexer.Tokenize(mText), mTree,
+      TTextPosition.Create(7, 3), DeclaredIn(mDeclaring), nil));
+  end;
+
+begin
+  mText := Source('Units.B', '', '', 'procedure P;'#10'begin'#10'  HInstance;'#10'end;'#10);
+  mTree := TPascalParser.Parse(mText);
+  try
+    mDeclaring := TArray<string>.Create('SysInit');
+    Assert.AreEqual('', Missing);
+    mDeclaring := TArray<string>.Create('System', 'Vcl.Werkzeug', 'SysInit');
+    Assert.AreEqual('Vcl.Werkzeug', Missing);
   finally
     mTree.Free;
   end;

@@ -2,10 +2,11 @@
 /// Bibliothek (#4020), ohne Parser und ohne Syntaxbaum.</summary>
 /// <remarks>
 /// Schnelles Lesen für den Namensindex der Bibliothek (#4020): Der Text wird nur bis zur Zeile mit implementation
-/// zerlegt (Lexer), dann liest ein flacher Durchlauf die Abschnitte type, const, resourcestring, var, threadvar und
-/// die Routinen. Rümpfe von Klassen, Records, Interfaces und Objekten werden übersprungen; Mitglieder kommen nicht
-/// hinein. Enum-Werte zählen, außer unter {$SCOPEDENUMS ON}. Nur Class und Record Helper bringen ihre öffentlichen
-/// Mitglieder mit: Die Vervollständigung bietet sie zu ihrem Zieltyp an.
+/// zerlegt (Lexer; eine solche Zeile in einem Kommentar zählt nicht), dann liest ein flacher Durchlauf die Abschnitte
+/// type, const, resourcestring, var, threadvar und die Routinen. Rümpfe von Klassen, Records, Interfaces und Objekten
+/// werden übersprungen; Mitglieder kommen nicht hinein. Enum-Werte zählen, auch die einer Aufzählung ohne Typnamen
+/// (set of (…)), außer unter {$SCOPEDENUMS ON}. Nur Class und Record Helper bringen ihre öffentlichen Mitglieder mit:
+/// Die Vervollständigung bietet sie zu ihrem Zieltyp an.
 /// Bedingte Übersetzung: Von {$IF…}/{$ELSE}/{$ENDIF} gilt der Zweig, den der Compiler mit den Symbolen der Quelle
 /// nähme (TPascalPreprocessor), und nie mehr als einer: Zwei Varianten derselben Klasse ergäben zwei Anfänge und ein
 /// end. Ist eine Bedingung nicht auswertbar, gewinnt der erste mögliche Zweig. Ohne Symbole oder ohne eine
@@ -29,8 +30,6 @@ type
     /// und Helpers gesetzt). Bedingte Zweige nach den Symbolen und Include-Dateien von ASource; ohne Symbole gilt der
     /// erste.</summary>
     class function Scan(const AText: string; const ASource: TPascalSource): TLibraryNameUnit; static;
-    /// <summary>AText bis vor die erste Zeile, die mit implementation beginnt; ganz ohne solche Zeile.</summary>
-    class function InterfacePart(const AText: string): string; static;
   end;
 
 implementation
@@ -81,8 +80,8 @@ type
     IsScoped: Boolean;
     /// <summary>Wertet die Direktive AToken aus (Zweige, {$SCOPEDENUMS}).</summary>
     procedure TakeDirective(const AToken: TPascalToken);
-    /// <summary>Filtert die Token von AText; Zweige nach ASource.</summary>
-    procedure Load(const AText: string; const ASource: TPascalSource);
+    /// <summary>Filtert die Token ATokens von AText; Zweige nach ASource.</summary>
+    procedure Load(const AText: string; const ATokens: TArray<TPascalToken>; const ASource: TPascalSource);
   end;
 
   /// <summary>Flacher Durchlauf über die Token.</summary>
@@ -121,7 +120,10 @@ type
     function AfterStatement(APos: Integer): Integer;
     /// <summary>Art eines Typs, dessen Definition an APos beginnt (hinter = und type).</summary>
     function TypeKindAt(APos: Integer): TIndexSymbolKind;
-    /// <summary>Werte der Aufzählung ab der Klammer an APos.</summary>
+    /// <summary>Stelle hinter set of, array […] of und packed ab APos: Dort beginnt der Elementtyp.</summary>
+    function AfterElementPrefix(APos: Integer): Integer;
+    /// <summary>Werte der Aufzählung, mit der die Typangabe an APos beginnt oder deren Elemente sie beschreibt; ohne
+    /// Aufzählung nichts.</summary>
     procedure AddEnumValues(APos: Integer);
     /// <summary>Liest eine Typdeklaration ab dem Namen.</summary>
     procedure ReadType;
@@ -284,7 +286,7 @@ begin
   end;
 end;
 
-procedure TNameTokens.Load(const AText: string; const ASource: TPascalSource);
+procedure TNameTokens.Load(const AText: string; const ATokens: TArray<TPascalToken>; const ASource: TPascalSource);
 var
   mToken: TPascalToken;
   mList: TList<TPascalToken>;
@@ -296,7 +298,7 @@ begin
   mList := TList<TPascalToken>.Create;
   mScoped := TList<Boolean>.Create;
   try
-    for mToken in TPascalLexer.Tokenize(AText) do
+    for mToken in ATokens do
     begin
       if mToken.Kind = TPascalTokenKind.Directive then
       begin
@@ -512,19 +514,46 @@ begin
   end;
 end;
 
+function TNameScanner.AfterElementPrefix(APos: Integer): Integer;
+begin
+  Result := APos;
+  while IsWord(Result, 'set') or IsWord(Result, 'array') or IsWord(Result, 'packed') do
+  begin
+    Inc(Result);
+    if IsSymbol(Result, '[') then
+    begin
+      Result := AfterBrackets(Result, '[', ']');
+    end;
+    if IsWord(Result, 'of') then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
 procedure TNameScanner.AddEnumValues(APos: Integer);
 var
-  mPos, mStop: Integer;
+  mPos, mStop, mDepth: Integer;
 begin
-  mStop := AfterBrackets(APos, '(', ')');
-  if Tokens.Scoped[APos] then
+  mPos := AfterElementPrefix(APos);
+  if not IsSymbol(mPos, '(') or Tokens.Scoped[mPos] then
   begin
     Exit;
   end;
-  mPos := APos;
+  mStop := AfterBrackets(mPos, '(', ')');
+  mDepth := 0;
   while mPos < mStop do
   begin
-    if (IsSymbol(mPos, '(') or IsSymbol(mPos, ',')) and IsName(mPos + 1) then
+    if IsSymbol(mPos, '(') or IsSymbol(mPos, '[') then
+    begin
+      Inc(mDepth);
+    end
+    else if IsSymbol(mPos, ')') or IsSymbol(mPos, ']') then
+    begin
+      Dec(mDepth);
+    end;
+    // Tiefer stehen Namen aus Wertausdrücken: eB = Max(cY, cZ).
+    if (mDepth = 1) and (IsSymbol(mPos, '(') or IsSymbol(mPos, ',')) and IsName(mPos + 1) then
     begin
       Add(mPos + 1, TIndexSymbolKind.EnumMember);
     end;
@@ -559,7 +588,7 @@ begin
   begin
     ReadHelper(mNamePos);
   end
-  else if mKind = TIndexSymbolKind.EnumType then
+  else if mKind in [TIndexSymbolKind.EnumType, TIndexSymbolKind.TypeAlias] then
   begin
     AddEnumValues(Pos);
   end
@@ -588,6 +617,7 @@ begin
     Inc(Pos, 2);
     if IsSymbol(Pos - 1, ':') then
     begin
+      AddEnumValues(Pos);
       Break;
     end;
   end;
@@ -814,32 +844,65 @@ end;
 
 { TLibraryNameScan }
 
-class function TLibraryNameScan.InterfacePart(const AText: string): string;
+/// <summary>Stelle des Zeilenumbruchs vor der ersten Zeile ab AFrom, die mit implementation beginnt; 0 ohne. ALower ist
+/// der Text in Kleinschreibung.</summary>
+function LineBeforeImplementation(const ALower: string; AFrom: Integer): Integer;
+const
+  cBreakAndWord = #10'implementation';
 var
-  mPos: Integer;
+  mNext: Integer;
+begin
+  Result := Pos(cBreakAndWord, ALower, AFrom);
+  while Result > 0 do
+  begin
+    mNext := Result + Length(cBreakAndWord);
+    if (mNext > Length(ALower)) or not CharInSet(ALower[mNext], ['a'..'z', '0'..'9', '_']) then
+    begin
+      Exit;
+    end;
+    Result := Pos(cBreakAndWord, ALower, Result + 1);
+  end;
+end;
+
+/// <summary>Endet ATokens mitten in einem Kommentar oder mehrzeiligen String?</summary>
+function EndsInsideToken(const ATokens: TArray<TPascalToken>): Boolean;
+begin
+  Result := (Length(ATokens) > 0) and not ATokens[High(ATokens)].Terminated;
+end;
+
+/// <summary>Token von AText bis vor den implementation-Teil; APart ist der Text dazu. Steht implementation nicht vorn in
+/// einer Zeile, ganz.</summary>
+function InterfaceTokens(const AText: string; out APart: string): TArray<TPascalToken>;
+var
   mLower: string;
+  mStop: Integer;
 begin
   mLower := LowerCase(AText);
-  mPos := Pos(#10'implementation', mLower);
-  while mPos > 0 do
+  mStop := LineBeforeImplementation(mLower, 1);
+  while mStop > 0 do
   begin
-    if (mPos + 15 > Length(mLower)) or not CharInSet(mLower[mPos + 15], ['a'..'z', '0'..'9', '_']) then
+    APart := Copy(AText, 1, mStop);
+    Result := TPascalLexer.Tokenize(APart);
+    // Bliebe ein Kommentar offen, gehört die Zeile zu ihm: Der Kopfkommentar beginnt eine Zeile mit dem Wort.
+    if not EndsInsideToken(Result) then
     begin
-      Exit(Copy(AText, 1, mPos));
+      Exit;
     end;
-    mPos := Pos(#10'implementation', mLower, mPos + 1);
+    mStop := LineBeforeImplementation(mLower, mStop + 1);
   end;
-  Result := AText;
+  APart := AText;
+  Result := TPascalLexer.Tokenize(AText);
 end;
 
 class function TLibraryNameScan.Scan(const AText: string; const ASource: TPascalSource): TLibraryNameUnit;
 var
   mScanner: TNameScanner;
+  mTokens: TArray<TPascalToken>;
 begin
   Result := Default(TLibraryNameUnit);
   mScanner := Default(TNameScanner);
-  mScanner.Text := InterfacePart(AText);
-  mScanner.Tokens.Load(mScanner.Text, ASource);
+  mTokens := InterfaceTokens(AText, mScanner.Text);
+  mScanner.Tokens.Load(mScanner.Text, mTokens, ASource);
   mScanner.Names := TList<TLibraryName>.Create;
   mScanner.Helpers := TList<TLibraryHelper>.Create;
   mScanner.Seen := TDictionary<string, Boolean>.Create;

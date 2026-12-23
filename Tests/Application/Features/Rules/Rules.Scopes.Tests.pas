@@ -3,7 +3,10 @@
 // Reichweite der Regeln für den Befund-Cache (#3957, Rules.Scopes): Kennungen der projektweiten Regeln gibt es im
 // Katalog, Regeln mit IRuleCrossFile gelten als projektweit, und ein Wächter belegt für jede eingebaute Regel, dass
 // sie unit-lokal sein darf: Liest ihre Datei (oder eine Hilfsdatei der Regeln, die sie einbindet) etwas
-// außerhalb der eigenen Unit und des sichtbaren Teils ihrer uses-Hülle, muss sie in der Liste stehen. Dazu zählt, was der Index aus fremden Rümpfen ableitet (ParamOwnership, InlineRefs). Ein zweiter Wächter belegt für jede
+// außerhalb der eigenen Unit und des sichtbaren Teils ihrer uses-Hülle, muss sie in der Liste stehen; Ausnahmen stehen
+// mit Grund in cHullOnly. Dazu zählt, was der Index aus fremden Rümpfen ableitet (ParamOwnership, InlineRefs), und die
+// Vorfahren (TAncestry): Kennt der Index einen nicht über uses, sucht er ihn in allen Units. Ohne die Quelltexte der
+// Regeln belegen die Wächter nichts und scheitern. Ein zweiter Wächter belegt für jede
 // projektweite Regel, die nicht als „liest Rümpfe“ (TRuleReach.Bodies) gilt, dass sie keine fremden Rümpfe liest;
 // Regeln, die nur Projekt-, Formular- oder Include-Dateien lesen, stehen mit Grund in cNoBodies.
 
@@ -27,7 +30,7 @@ type
     [Test]
     procedure CrossFileRulesAreProjectWide;
     /// <summary>Wächter: Jede eingebaute Regel, deren Datei Zugriffe außerhalb der uses-Hülle enthält, steht in der
-    /// Liste der projektweiten Regeln.</summary>
+    /// Liste der projektweiten Regeln oder mit Grund in cHullOnly.</summary>
     [Test]
     procedure RulesReadingTheProjectAreProjectWide;
     [Test]
@@ -38,7 +41,7 @@ type
     /// steht mit Grund in cNoBodies.</summary>
     [Test]
     procedure RulesReadingBodiesReachBodies;
-    /// <summary>cNoBodies enthält nur Regeln, die ohne den Eintrag auffielen.</summary>
+    /// <summary>cHullOnly und cNoBodies enthalten nur Regeln, die ohne den Eintrag auffielen.</summary>
     [Test]
     procedure ReasonsAreNeeded;
     /// <summary>Auswahl für den Befund-Cache: Regeln ab einer Reichweite, dazu die, die neue Namen vorgeben.</summary>
@@ -46,6 +49,10 @@ type
     procedure RulesFromKeepsNameGivers;
     [Test]
     procedure FindingsFromSelectsByReach;
+    /// <summary>Eine gescheiterte Regel (rule-failed) meldet auch der Teillauf; sonst gälte der Eintrag im Cache weiter.
+    /// </summary>
+    [Test]
+    procedure FindingsFromKeepsFailedRules;
     /// <summary>Was beim Treffer im Befund-Cache neu rechnet; None = alle Regeln.</summary>
     [Test]
     procedure ReachAtFollowsTheHit;
@@ -68,12 +75,13 @@ uses
 
 const
   /// <summary>Zugriffe, deren Ergebnis von Units außerhalb der uses-Hülle oder von weiteren Dateien abhängt: globale
-  /// Abfragen des Index, Dateien und Ordner, projektweite Dienste des Kontexts, aus Rümpfen abgeleitete Angaben des
-  /// Index. Bewusst grob (lieber zu viel).</summary>
-  cProjectReads: array[0..20] of string = ('.Descendants(', 'UsageCount(', 'UsageFiles(', 'UsagesCounted(',
+  /// Abfragen des Index, Dateien und Ordner, Packages, projektweite Dienste des Kontexts, aus Rümpfen abgeleitete
+  /// Angaben des Index. Bewusst grob (lieber zu viel); Ausnahmen mit Grund in cHullOnly.</summary>
+  cProjectReads: array[0..27] of string = ('.Descendants(', 'UsageCount(', 'UsageFiles(', 'UsagesCounted(',
     'UnavailableUnits', 'Index.Units', 'FindFile(', 'FindSymbols(', 'HasSymbol(', 'ReadFile(', 'FileExists(',
     'FolderExists(', 'ListUnits(', 'ProjectFiles', 'NameFacts', '.Naming', '.Queries', 'IRuleCrossFile', 'ParamOwnership',
-    'TCallOwnership', 'InlineRefs');
+    'TCallOwnership', 'InlineRefs', '.FindUnit(', 'EnsureUnit', 'PackageProvides', 'PackageRequires', 'Libraries',
+    'TAncestry', 'TDataFieldNames.Lookup(');
   /// <summary>Zugriffe, deren Ergebnis von den Rümpfen anderer Units abhängen kann: Verwendungen im Index und Texte
   /// anderer Dateien. Bewusst grob; Ausnahmen mit Grund in cNoBodies.</summary>
   cBodyReads: array[0..12] of string = ('UsageCount(', 'UsageFiles(', 'UsagesCounted(', '.Usages', 'Index.Units',
@@ -81,8 +89,9 @@ const
     '.Patterns');
 
 type
-  /// <summary>Grund, aus dem eine Regel trotz eines Zugriffs aus cBodyReads keine fremden Rümpfe liest.</summary>
-  TNoBodyReason = record
+  /// <summary>Grund, aus dem eine Regel trotz eines Zugriffs aus cProjectReads bzw. cBodyReads eine kleinere
+  /// Reichweite hat.</summary>
+  TScopeReason = record
     /// <summary>Kennung der Regel.</summary>
     Id: string;
     /// <summary>Was sie stattdessen liest.</summary>
@@ -90,11 +99,48 @@ type
   end;
 
 const
+  /// <summary>Unit-lokale Regeln mit einem Zugriff aus cProjectReads, die trotzdem nur ihre Unit und den sichtbaren
+  /// Teil ihrer uses-Hülle lesen.</summary>
+  cHullOnly: array[0..32] of TScopeReason = (
+    (Id: 'unresolved-identifier'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'type-mismatch'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'exit-array-literal'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'caption-string-helper'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'uses-order-hides-type'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'interface-uses-missing'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'managed-result-read-before-set'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'trygetvalue-out-default'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'record-array-shared'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'extractfile-forward-slash'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'hash-overflow-checked'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'method-without-self'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'automation-invalid'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'message-method-invalid'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'interface-declaration-invalid'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'implements-clause-invalid'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'calling-convention-required'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'dispinterface-invalid'; Reason: 'schlägt nur Units der eigenen uses-Liste nach'),
+    (Id: 'metric-method-length'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-nesting-depth'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-cyclomatic-complexity'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-cognitive-complexity'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-parameter-count'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-boolean-operands'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-local-count'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-exit-points'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-class-size'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-unit-length'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'metric-uses-count'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'load-without-encoding'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'registry-hklm-write'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'now-for-elapsed-time'; Reason: 'TAncestry fragt eine andere Regel derselben Unit'),
+    (Id: 'ota-notifier-not-removed'; Reason: 'bindet die Hilfs-Units nur zur Anmeldung ein'));
+
   /// <summary>Projektweite Regeln mit einem Zugriff aus cBodyReads, die keine fremden Rümpfe lesen.</summary>
-  cNoBodies: array[0..67] of TNoBodyReason = (
-    (Id: 'license-not-allowed'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
-    (Id: 'license-review'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
-    (Id: 'sbom-component-incomplete'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+  cNoBodies: array[0..67] of TScopeReason = (
+    (Id: 'license-not-allowed'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
+    (Id: 'license-review'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
+    (Id: 'sbom-component-incomplete'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
     (Id: 'component-known-vulnerability'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
     (Id: 'project-files-out-of-sync'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
     (Id: 'search-path-invalid'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
@@ -364,31 +410,78 @@ begin
   end;
 end;
 
-procedure TRuleScopesTests.RulesReadingTheProjectAreProjectWide;
+/// <summary>Grund aus AReasons zur Regel AId; '' ohne.</summary>
+function ReasonOf(const AId: string; const AReasons: array of TScopeReason): string;
+var
+  mReason: TScopeReason;
+begin
+  Result := '';
+  for mReason in AReasons do
+  begin
+    if SameText(mReason.Id, AId) then
+    begin
+      Result := mReason.Reason;
+    end;
+  end;
+end;
+
+/// <summary>Kennungen (klein) der eingebauten Regeln mit der Reichweite AReach, deren Datei einen Zugriff aus ATokens
+/// enthält. Ohne die Quelltexte der Regeln scheitert der Test: Der Wächter belegte dann nichts.</summary>
+function SuspectsOf(const ATokens: array of string; AReach: TRuleReach): TArray<string>;
 var
   mSources: TRuleSources;
   mRule: IRule;
-  mMissing: string;
 begin
-  mSources := TRuleSources.Create(cProjectReads);
+  Result := nil;
+  mSources := TRuleSources.Create(ATokens);
   try
-    if not mSources.Found then
-    begin
-      Assert.Pass('Quelltext der Regeln nicht gefunden');
-      Exit;
-    end;
-    mMissing := '';
+    Assert.IsTrue(mSources.Found, 'Quelltext der Regeln nicht gefunden');
     for mRule in BuiltinRules do
     begin
-      if mSources.Reads((mRule as TObject).UnitName) and not TRuleScopes.IsProject(mRule.Descriptor.Id) then
+      if (TRuleScopes.ReachOf(mRule.Descriptor.Id) = AReach) and mSources.Reads((mRule as TObject).UnitName) then
       begin
-        mMissing := mMissing + ' ' + LowerCase(mRule.Descriptor.Id);
+        Result := Result + [LowerCase(mRule.Descriptor.Id)];
       end;
     end;
-    Assert.AreEqual('', mMissing, 'Regeln, die außerhalb ihrer uses-Hülle lesen, gehören in TRuleScopes');
   finally
     mSources.Free;
   end;
+end;
+
+/// <summary>Die Kennungen aus ASuspects ohne Grund in AReasons, je mit Leerzeichen davor.</summary>
+function WithoutReason(const ASuspects: TArray<string>; const AReasons: array of TScopeReason): string;
+var
+  mId: string;
+begin
+  Result := '';
+  for mId in ASuspects do
+  begin
+    if ReasonOf(mId, AReasons) = '' then
+    begin
+      Result := Result + ' ' + mId;
+    end;
+  end;
+end;
+
+/// <summary>Die Kennungen aus AReasons, die in ASuspects fehlen, je mit Leerzeichen davor.</summary>
+function Unneeded(const AReasons: array of TScopeReason; const ASuspects: TArray<string>): string;
+var
+  mReason: TScopeReason;
+begin
+  Result := '';
+  for mReason in AReasons do
+  begin
+    if IndexStr(mReason.Id, ASuspects) < 0 then
+    begin
+      Result := Result + ' ' + mReason.Id;
+    end;
+  end;
+end;
+
+procedure TRuleScopesTests.RulesReadingTheProjectAreProjectWide;
+begin
+  Assert.AreEqual('', WithoutReason(SuspectsOf(cProjectReads, TRuleReach.Hull), cHullOnly),
+    'Regeln, die außerhalb ihrer uses-Hülle lesen, gehören in TRuleScopes');
 end;
 
 procedure TRuleScopesTests.ReachOfRules;
@@ -410,87 +503,18 @@ begin
   end;
 end;
 
-/// <summary>Grund aus cNoBodies zur Regel AId; '' ohne.</summary>
-function NoBodyReasonOf(const AId: string): string;
-var
-  mReason: TNoBodyReason;
-begin
-  Result := '';
-  for mReason in cNoBodies do
-  begin
-    if SameText(mReason.Id, AId) then
-    begin
-      Result := mReason.Reason;
-    end;
-  end;
-end;
-
-/// <summary>Kennungen (klein, sortiert) der eingebauten projektweiten Regeln ohne die Reichweite Bodies, deren Datei
-/// fremde Rümpfe lesen kann.</summary>
-function SuspectsOf(ASources: TRuleSources): TArray<string>;
-var
-  mRule: IRule;
-begin
-  Result := nil;
-  for mRule in BuiltinRules do
-  begin
-    if (TRuleScopes.ReachOf(mRule.Descriptor.Id) = TRuleReach.Declarations) and
-      ASources.Reads((mRule as TObject).UnitName) then
-    begin
-      Result := Result + [LowerCase(mRule.Descriptor.Id)];
-    end;
-  end;
-end;
-
 procedure TRuleScopesTests.RulesReadingBodiesReachBodies;
-var
-  mSources: TRuleSources;
-  mId, mMissing: string;
 begin
-  mSources := TRuleSources.Create(cBodyReads);
-  try
-    mMissing := '';
-    if mSources.Found then
-    begin
-      for mId in SuspectsOf(mSources) do
-      begin
-        if NoBodyReasonOf(mId) = '' then
-        begin
-          mMissing := mMissing + ' ' + mId;
-        end;
-      end;
-    end;
-    Assert.AreEqual('', mMissing, 'Regeln, die fremde Rümpfe lesen können, gehören in cBodyIds (TRuleScopes)');
-  finally
-    mSources.Free;
-  end;
+  Assert.AreEqual('', WithoutReason(SuspectsOf(cBodyReads, TRuleReach.Declarations), cNoBodies),
+    'Regeln, die fremde Rümpfe lesen können, gehören in cBodyIds (TRuleScopes)');
 end;
 
 procedure TRuleScopesTests.ReasonsAreNeeded;
-var
-  mSources: TRuleSources;
-  mReason: TNoBodyReason;
-  mSuspects: TArray<string>;
-  mExtra: string;
 begin
-  mSources := TRuleSources.Create(cBodyReads);
-  try
-    mExtra := '';
-    if mSources.Found then
-    begin
-      mSuspects := SuspectsOf(mSources);
-      for mReason in cNoBodies do
-      begin
-        if IndexStr(mReason.Id, mSuspects) < 0 then
-        begin
-          mExtra := mExtra + ' ' + mReason.Id;
-        end;
-      end;
-    end;
-    Assert.AreEqual('', mExtra, 'cNoBodies nennt Regeln, die kein Wächter meldet');
-  finally
-    mSources.Free;
-  end;
+  Assert.AreEqual('', Unneeded(cHullOnly, SuspectsOf(cProjectReads, TRuleReach.Hull)),
+    'cHullOnly nennt Regeln, die kein Wächter meldet');
+  Assert.AreEqual('', Unneeded(cNoBodies, SuspectsOf(cBodyReads, TRuleReach.Declarations)),
+    'cNoBodies nennt Regeln, die kein Wächter meldet');
 end;
 
 procedure TRuleScopesTests.RulesFromKeepsNameGivers;
@@ -528,6 +552,16 @@ begin
   Assert.AreEqual(3, Integer(Length(TRuleScopes.FindingsFrom(TRuleReach.Hull, mAll))));
   Assert.AreEqual(2, Integer(Length(TRuleScopes.FindingsFrom(TRuleReach.Declarations, mAll))));
   Assert.AreEqual('unused-public-member', TRuleScopes.FindingsFrom(TRuleReach.Bodies, mAll)[0].RuleId);
+end;
+
+procedure TRuleScopesTests.FindingsFromKeepsFailedRules;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  SetLength(mFindings, 1);
+  mFindings[0].RuleId := 'rule-failed';
+  Assert.AreEqual(1, Integer(Length(TRuleScopes.FindingsFrom(TRuleReach.Declarations, mFindings))), 'UnitOnly');
+  Assert.AreEqual(1, Integer(Length(TRuleScopes.FindingsFrom(TRuleReach.Bodies, mFindings))), 'BodiesOnly');
 end;
 
 procedure TRuleScopesTests.ReachAtFollowsTheHit;

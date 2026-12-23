@@ -40,7 +40,7 @@ type
     FRiskText: string;
     /// <summary>Aufrufe übergehen (Rumpf nur aus Zuweisungen: nur raise und as zählen).</summary>
     FIgnoreCalls: Boolean;
-    /// <summary>Quelltext des Aufrufziels ohne Leerzeichen.</summary>
+    /// <summary>Quelltext des Aufrufziels ohne Leerzeichen, zum Vergleich mit den Schutzroutinen.</summary>
     function TargetText(ATarget: TSyntaxNode): string;
     /// <summary>Ist ATarget eine Schutzroutine aus guards?</summary>
     function IsGuardCall(ATarget: TSyntaxNode): Boolean;
@@ -84,12 +84,16 @@ type
     function Fixes(ARoutine: TSyntaxNode): TArray<TRuleFix>;
     /// <summary>Art des zuletzt mit Escaping gefundenen Risikos.</summary>
     property Risk: TThrowRisk read FRisk;
-    /// <summary>Aufrufziel des zuletzt gefundenen Risikos (bei TThrowRisk.Call), ohne Leerzeichen.</summary>
+    /// <summary>Aufrufziel des zuletzt gefundenen Risikos (bei TThrowRisk.Call) wie im Quelltext, in einer Zeile.
+    /// </summary>
     property RiskText: string read FRiskText;
   end;
 
 /// <summary>Text vor einer Klammer, ohne Leerraum: TAtlasGuard.Run(TAtlasFeature.Menu, → TAtlasGuard.Run.</summary>
 function GuardName(const AGuard: string): string;
+/// <summary>Steht ARoutine auf oberster Ebene: in der implementation einer Unit bzw. direkt in einem Programm oder einer
+/// Bibliothek (dort gibt es keinen solchen Abschnitt)?</summary>
+function IsUnitRoutine(ARoutine: TSyntaxNode): Boolean;
 
 implementation
 
@@ -141,6 +145,12 @@ begin
     Result := Copy(Result, 1, Pos('(', Result) - 1);
   end;
   Result := StringReplace(Result, ' ', '', [rfReplaceAll]);
+end;
+
+function IsUnitRoutine(ARoutine: TSyntaxNode): Boolean;
+begin
+  Result := (ARoutine.Parent <> nil) and (ARoutine.Parent.Kind in [TSyntaxKind.ImplementationSection,
+    TSyntaxKind.ProgramFile, TSyntaxKind.LibraryFile]);
 end;
 
 // Name nach der Typkonvention (TMenuItem, IOTAModule, Zeigertypen wie PCWPStruct): Ohne Quelltext der VCL kennt
@@ -216,15 +226,14 @@ begin
     Exit;
   end;
   mTop := ACaller;
-  while (mTop.Parent <> nil) and (mTop.Parent.Kind <> TSyntaxKind.ImplementationSection) do
+  while (mTop.Parent <> nil) and not IsUnitRoutine(mTop) do
   begin
     mTop := mTop.Parent;
   end;
   mClass := ClassPart(mTop.Name);
   for mRoutine in FRoutines do
   begin
-    if (mRoutine.Parent <> nil) and ((mRoutine.Parent.Kind = TSyntaxKind.ImplementationSection) or
-      (mRoutine.Parent = ACaller)) and (SameText(mRoutine.Name, ATarget.Name) or
+    if (IsUnitRoutine(mRoutine) or (mRoutine.Parent = ACaller)) and (SameText(mRoutine.Name, ATarget.Name) or
       ((mClass <> '') and SameText(mRoutine.Name, mClass + '.' + ATarget.Name))) then
     begin
       Exit(mRoutine);
@@ -324,7 +333,7 @@ begin
   else if not SafeTarget(ACaller, ACall[0], ADepth) then
   begin
     ARisk := TThrowRisk.Call;
-    AText := TargetText(ACall[0]);
+    AText := TTextLines.CollapseSpace(SourceText(FContext.Text, ACall[0]));
     Result := TSyntaxSearchStep.Found;
   end;
 end;
@@ -403,14 +412,34 @@ begin
   Result := '';
 end;
 
+/// <summary>Verlässt ABody die Routine mit Exit(Wert)? Anonyme Methoden darin zählen nicht: Ihr Exit gilt für sie
+/// selbst.</summary>
+function ExitsWithValue(ABody: TSyntaxNode): Boolean;
+begin
+  Result := ABody.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if ANode.Kind = TSyntaxKind.AnonymousMethod then
+      begin
+        Result := TSyntaxSearchStep.Skip;
+      end
+      else if (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount > 1) and
+        (ANode[0].Kind = TSyntaxKind.Identifier) and SameText(ANode[0].Name, 'Exit') then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil;
+end;
+
 // Lässt sich der Rumpf in eine anonyme Methode legen? Nicht mit Result, var- und out-Parametern (nicht
-// einfangbar) und inherited.
+// einfangbar) und inherited. Auch Exit(Wert) und der Funktionsname als Ergebnis setzten dort keinen Wert mehr.
 function TThrowRiskScan.CanWrap(ARoutine: TSyntaxNode): Boolean;
 var
   mBlocked: TArray<string>;
   mBody: TSyntaxNode;
 begin
-  mBlocked := ['Result'];
+  mBlocked := ['Result', MethodPart(ARoutine.Name)];
   ARoutine.Walk(
     function(ANode: TSyntaxNode): Boolean
     begin
@@ -422,7 +451,7 @@ begin
       end;
     end);
   mBody := ARoutine.FindChild(TSyntaxKind.Block);
-  Result := (mBody <> nil) and (mBody.Search(
+  Result := (mBody <> nil) and not ExitsWithValue(mBody) and (mBody.Search(
     function(ANode: TSyntaxNode): TSyntaxSearchStep
     begin
       Result := TSyntaxSearchStep.Descend;

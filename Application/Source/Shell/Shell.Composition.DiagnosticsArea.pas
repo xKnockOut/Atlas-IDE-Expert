@@ -93,6 +93,10 @@ type
     constructor Create(const AServices: TShellDiagnosticsAreaServices);
     /// <summary>Beendet die Prüfungen, falls FreeChecks noch nicht lief.</summary>
     destructor Destroy; override;
+    /// <summary>Beenden: hält die Projektprüfung an und wartet auf ihre Threads; was sie noch prüften, bleibt aus dem
+    /// Befund-Cache. Muss laufen, bevor der Parser seine Anbieter (Defines, Include-Dateien, Declared) verliert.
+    /// </summary>
+    procedure StopChecks;
     /// <summary>Beenden: gibt Pull-Diagnosen und Syntaxprüfung frei, vor den Ordnern, denn der Hintergrund-Thread
     /// der Syntaxprüfung fragt ihre Symbole ab.</summary>
     procedure FreeChecks;
@@ -354,7 +358,7 @@ begin
   FPull.Check.Affected(AFiles, True);
 end;
 
-procedure TShellDiagnosticsArea.FreeChecks;
+procedure TShellDiagnosticsArea.StopChecks;
 var
   mFindings: ICoreProjectFindings;
 begin
@@ -364,6 +368,18 @@ begin
   begin
     mFindings.Cancel;
   end;
+  if FPull <> nil then
+  begin
+    FPull.Check.Stop;
+  end;
+end;
+
+procedure TShellDiagnosticsArea.FreeChecks;
+var
+  mFindings: ICoreProjectFindings;
+begin
+  StopChecks;
+  mFindings := Findings;
   // Eine gebündelte Neuprüfung meldet sich bei den Pull-Diagnosen.
   if FSyntax <> nil then
   begin

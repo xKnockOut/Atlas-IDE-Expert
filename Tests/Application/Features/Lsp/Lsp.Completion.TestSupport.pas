@@ -84,6 +84,8 @@ type
     function AssignItem(const AText, AMarker: string; ASnippets, AOn: Boolean; out AItem: TCompletionItem): Boolean;
   end;
 
+/// <summary>Unit-Namespaces, wie sie ein VCL-Projekt mit Datenbank üblicherweise einträgt.</summary>
+function TestNamespaces: TArray<string>;
 /// <summary>Position direkt hinter AMarker in AText; Ausnahme, wenn AMarker fehlt.</summary>
 function PositionOf(const AText, AMarker: string): TTextPosition;
 /// <summary>Namen der Vorschläge, durch Leerzeichen getrennt.</summary>
@@ -151,6 +153,15 @@ uses
   Lsp.Completion.Forms,
   Lsp.Completion.Methods,
   Lsp.Completion.Guard;
+
+function TestNamespaces: TArray<string>;
+var
+  mNames: string;
+begin
+  mNames := 'System,Xml,Data,Datasnap,Web,Soap,Vcl,Vcl.Imaging,Vcl.Touch,Vcl.Samples,Vcl.Shell,Winapi,System.Win,' +
+    'Data.Win,Datasnap.Win,Web.Win,Soap.Win,Xml.Win,Bde';
+  Result := mNames.Split([',']);
+end;
 
 function PositionOf(const AText, AMarker: string): TTextPosition;
 begin

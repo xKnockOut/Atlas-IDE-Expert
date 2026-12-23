@@ -13,6 +13,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Contract,
   Lsp.CompletionCollector.Shared;
@@ -41,9 +42,10 @@ procedure AddLibraryNameImports(ACollector: TCompletionCollectorCore; const ANam
 /// <summary>Stufe des ersten Typs aus ATypes, zu dem der Zieltyp ATarget eines Helfers passt; -1 ohne.</summary>
 function HelperDepth(const ATarget: string; const ATypes: TArray<TResolvedSymbol>): Integer;
 
-/// <summary>Ist AUnitName die eigene oder schon eingebunden (System immer)?</summary>
-function HelperUnitSkipped(ACollector: TCompletionCollectorCore; const AUnitName, AOwn: string;
-  const AUsed: TArray<string>): Boolean;
+/// <summary>Units, die keinen uses-Eintrag brauchen: die eigene, die eingebundenen, auch über die Namespaces des
+/// Projekts und ANamespaces, sowie System und SysInit. Je Anfrage einmal bilden; der Aufrufer gibt die Menge frei.
+/// </summary>
+function ProvidedUnits(ACollector: TCompletionCollectorCore; const ANamespaces: TArray<string>): TUsedUnitSet;
 
 /// <summary>Mitglieder des Helpers AHelperName aus AUnitInfo mit dem uses-Eintrag AEdit, Stufe ADepth.</summary>
 procedure AddHelperMembers(ACollector: TCompletionCollectorCore; const AUnitInfo: TUnitIndex; const AHelperName: string;
@@ -63,7 +65,6 @@ uses
   Atlas.Common.Index.LibraryUnits,
   Atlas.Common.Index.NameIndex,
   Atlas.Common.Pascal.UsesEdits,
-  Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Completion.FuzzyMatch,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Completion.SymbolKinds;
@@ -82,8 +83,8 @@ type
     Collector: TCompletionCollectorCore;
     Names: TImportNameIndex;
     QueryMask: UInt64;
-    Used: TArray<string>;
-    Own: string;
+    // Units ohne uses-Eintrag (ProvidedUnits).
+    Provided: TUsedUnitSet;
     // Je Unit: 0 = noch nicht geprüft, 1 = überspringen (eigene oder schon eingebunden), 2 = vorschlagen.
     UnitState: TArray<Byte>;
     Known: TDictionary<string, Boolean>;
@@ -106,6 +107,12 @@ begin
     TFuzzyMatch.cNoMatch) and ACollector.Admits(AUnitInfo, ASymbol);
 end;
 
+function ProvidedUnits(ACollector: TCompletionCollectorCore; const ANamespaces: TArray<string>): TUsedUnitSet;
+begin
+  Result := TUsedUnitSet.Create(ACollector.UsedUnits, ACollector.Request.Resolver.Namespaces + ANamespaces);
+  Result.Add(TPascalUses.OwnName(ACollector.Request.Tree.Tokens));
+end;
+
 { TImportScan }
 
 function TImportScan.Candidate(const AEntry: TImportNameEntry): Boolean;
@@ -121,8 +128,7 @@ begin
     mUnitName := Names.Units[AEntry.UnitPos].UnitName;
     UnitState[AEntry.UnitPos] := 2;
     // Units, die nicht zum Framework des Projekts passen (FMX im VCL-Projekt, #3503), wie eingebundene überspringen.
-    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.Request.Resolver.Namespaces) or
-      not Collector.UnitFits(mUnitName) then
+    if Provided.Contains(mUnitName) or not Collector.UnitFits(mUnitName) then
     begin
       UnitState[AEntry.UnitPos] := 1;
     end;
@@ -199,8 +205,7 @@ begin
   mScan.Filter := AFilter;
   mScan.Known := KnownNames(ACollector);
   try
-    mScan.Used := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);
-    mScan.Own := TPascalUses.OwnName(ACollector.Request.Tree.Tokens);
+    mScan.Provided := ProvidedUnits(ACollector, nil);
     // Projekt-Units vor der Bibliothek: Sonst füllen RTL/VCL die Höchstzahl, bevor eine
     // gerade getippte Klasse aus dem eigenen Projekt drankommt (#492). Der Namensindex (#617)
     // ist schon so sortiert und enthält nur importierbare Symbole; die Zeichenmaske spart den
@@ -238,6 +243,7 @@ begin
       end;
     end;
   finally
+    mScan.Provided.Free;
     mScan.Known.Free;
   end;
 end;
@@ -248,8 +254,8 @@ type
     Collector: TCompletionCollectorCore;
     Names: TLibraryNames;
     QueryMask: UInt64;
-    Used: TArray<string>;
-    Own: string;
+    // Units ohne uses-Eintrag (ProvidedUnits).
+    Provided: TUsedUnitSet;
     // Je Unit: 0 = noch nicht geprüft, 1 = überspringen, 2 = vorschlagen.
     UnitState: TArray<Byte>;
     Known: TDictionary<string, Boolean>;
@@ -287,8 +293,7 @@ begin
   begin
     mUnitName := Names.Units[AEntry.UnitPos].UnitName;
     UnitState[AEntry.UnitPos] := 2;
-    if SameText(mUnitName, Own) or TPascalUses.IsUsed(Used, mUnitName, Collector.Request.Resolver.Namespaces) or
-      TPascalUses.IsUsed(Used, mUnitName, ['System']) or not Collector.UnitFits(mUnitName) then
+    if Provided.Contains(mUnitName) or not Collector.UnitFits(mUnitName) then
     begin
       UnitState[AEntry.UnitPos] := 1;
     end;
@@ -377,8 +382,7 @@ begin
   mScan.Names := ANames;
   mScan.Known := KnownNames(ACollector);
   try
-    mScan.Used := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);
-    mScan.Own := TPascalUses.OwnName(ACollector.Request.Tree.Tokens);
+    mScan.Provided := ProvidedUnits(ACollector, ['System']);
     mScan.QueryMask := TImportNameIndex.MaskOf(ACollector.Context.Prefix);
     SetLength(mScan.UnitState, Length(ANames.Units));
     mAdded := 0;
@@ -388,6 +392,7 @@ begin
       mScan.Take(False, mAdded);
     end;
   finally
+    mScan.Provided.Free;
     mScan.Known.Free;
   end;
 end;
@@ -418,13 +423,6 @@ begin
       Exit(mPosition);
     end;
   end;
-end;
-
-function HelperUnitSkipped(ACollector: TCompletionCollectorCore; const AUnitName, AOwn: string;
-  const AUsed: TArray<string>): Boolean;
-begin
-  Result := SameText(AUnitName, AOwn) or TPascalUses.IsUsed(AUsed, AUnitName,
-    ACollector.Request.Resolver.Namespaces) or TPascalUses.IsUsed(AUsed, AUnitName, ['System']);
 end;
 
 /// <summary>Kommt AMember als öffentliches, neues und passendes Mitglied des Helpers AHelperName in Frage?
@@ -487,33 +485,34 @@ end;
 procedure AddLibraryHelperMembers(ACollector: TCompletionCollectorCore; const ANames: TLibraryNames;
   const ATypes: TArray<TResolvedSymbol>; AKnown: TDictionary<string, Boolean>);
 var
-  mUsed: TArray<string>;
-  mOwn: string;
+  mProvided: TUsedUnitSet;
   mEntry: TLibraryHelperEntry;
   mUnit: TLibraryNameUnit;
   mHelper: TLibraryHelper;
   mDepth: Integer;
   mEdit: TTextEdit;
 begin
-  mUsed := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);
-  mOwn := TPascalUses.OwnName(ACollector.Request.Tree.Tokens);
-  for mEntry in ANames.Helpers do
-  begin
-    mUnit := ANames.Units[mEntry.UnitPos];
-    mHelper := mUnit.Helpers[mEntry.HelperPos];
-    mDepth := HelperDepth(mHelper.Target, ATypes);
-    if (mDepth < 0) or HelperUnitSkipped(ACollector, mUnit.UnitName, mOwn, mUsed) or
-      not ACollector.UnitFits(mUnit.UnitName) then
+  mProvided := ProvidedUnits(ACollector, ['System']);
+  try
+    for mEntry in ANames.Helpers do
     begin
-      Continue;
+      mUnit := ANames.Units[mEntry.UnitPos];
+      mHelper := mUnit.Helpers[mEntry.HelperPos];
+      mDepth := HelperDepth(mHelper.Target, ATypes);
+      if (mDepth < 0) or mProvided.Contains(mUnit.UnitName) or not ACollector.UnitFits(mUnit.UnitName) then
+      begin
+        Continue;
+      end;
+      // Fest #13#10 wie bei AddImports.
+      if not TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset, mUnit.UnitName, #13#10,
+        mEdit) then
+      begin
+        Exit;
+      end;
+      AddHelperMembers(ACollector, HelperIndexUnit(mUnit, mHelper), mHelper.Name, mDepth, mEdit, AKnown);
     end;
-    // Fest #13#10 wie bei AddImports.
-    if not TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset, mUnit.UnitName, #13#10,
-      mEdit) then
-    begin
-      Exit;
-    end;
-    AddHelperMembers(ACollector, HelperIndexUnit(mUnit, mHelper), mHelper.Name, mDepth, mEdit, AKnown);
+  finally
+    mProvided.Free;
   end;
 end;
 

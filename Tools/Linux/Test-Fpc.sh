@@ -65,12 +65,17 @@ done
 log "Übersetze AtlasFpcTests"
 # -Cr -Co: Bereichs- und Überlaufprüfung wie im Delphi-Debug-Build der Tests (#1980). Nur hier, nicht im Bau
 # des ausgelieferten Servers (Build-AtlasServer.sh). Gewollte Überläufe (Hashes) stehen in {$Q-}-Inseln.
-if ! "$F/ppcx64" "${COMMON_FLAGS[@]}" -Cr -Co \
-  -o"$OUT/Bin/AtlasFpcTests" "$OUT/Src/AtlasFpcTests.pas" >>"$OUT/build.log" 2>&1; then
-  grep -E "Error|Fatal" "$OUT/build.log" | head -20 >&2
-  log "Übersetzen gescheitert, Protokoll: $OUT/build.log"
-  exit 3
-fi
+# Jeder Teil in einem eigenen Aufruf, zuletzt das Programm: Der Compiler behält jede übersetzte Unit bis zum Ende im
+# Speicher; in einem Aufruf waren es über 12 GB, und der Kernel beendete ihn auf den CI-Rechnern (16 GB). Spätere
+# Aufrufe lesen die fertigen .ppu.
+mapfile -t mParts < <(find "$OUT/Src" -name 'AtlasFpcTestsPart*.pas' | sort -V)
+for mSource in "${mParts[@]}" "$OUT/Src/AtlasFpcTests.pas"; do
+  if ! "$F/ppcx64" "${COMMON_FLAGS[@]}" -Cr -Co -o"$OUT/Bin/AtlasFpcTests" "$mSource" >>"$OUT/build.log" 2>&1; then
+    grep -E "Error|Fatal" "$OUT/build.log" | head -20 >&2
+    log "Übersetzen gescheitert, Protokoll: $OUT/build.log"
+    exit 3
+  fi
+done
 
 if [ "${ATLAS_FPC_BUILD_ONLY:-}" = 1 ]; then
   log "Nur übersetzt: $OUT/Bin/AtlasFpcTests"
