@@ -58,6 +58,10 @@ type
     /// <summary>Ein Feld der Feldleiste braucht „Issue bearbeiten“, ein privates sein eigenes Recht.</summary>
     [Test]
     procedure FieldAsksForItsRight;
+    /// <summary>GitHub: Labels, Zuständige und Meilenstein brauchen Triage auch am eigenen Issue, das man sonst
+    /// bearbeiten darf.</summary>
+    [Test]
+    procedure GitHubFieldNeedsTriageOnOwnIssues;
     /// <summary>Wer das Issue angelegt hat, ist nur vom gezeigten bekannt; am anderen fragt das Feld ohne ihn.
     /// </summary>
     [Test]
@@ -218,14 +222,23 @@ begin
   Assert.AreEqual('UpdatePrivate ATL-12 anna', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(True)));
 end;
 
+procedure TAtlasIdeIssueLocksTests.GitHubFieldNeedsTriageOnOwnIssues;
+begin
+  ShowIssue(GitHubTarget, '#12');
+  Assert.AreEqual('', FLocks.FieldLock(GitHubTarget, '#12', FieldOf(False)), 'alles erlaubt');
+  // Wie an einem eigenen Issue ohne Triage: bearbeiten ja, verknüpfen nein.
+  FRights.Denied := [TAtlasTrackerRight.LinkIssue];
+  Assert.AreEqual('LinkIssue #12 anna', FLocks.FieldLock(GitHubTarget, '#12', FieldOf(False)));
+end;
+
 procedure TAtlasIdeIssueLocksTests.FieldOfAnotherIssueHasNoAuthor;
 begin
-  FRights.Denied := [TAtlasTrackerRight.UpdateIssue];
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue];
   Assert.AreEqual('UpdateIssue ATL-12', FLocks.FieldLock(YouTrackTarget, 'ATL-12', FieldOf(False)),
     'noch kein Issue im Fenster');
   ShowIssue(YouTrackTarget, 'ATL-12');
   Assert.AreEqual('UpdateIssue KASSE-3', FLocks.FieldLock(YouTrackTarget, 'KASSE-3', FieldOf(False)));
-  Assert.AreEqual('UpdateIssue ATL-12', FLocks.FieldLock(GitHubTarget, 'ATL-12', FieldOf(False)),
+  Assert.AreEqual('LinkIssue ATL-12', FLocks.FieldLock(GitHubTarget, 'ATL-12', FieldOf(False)),
     'gleiche Kennung in einem anderen Tracker');
 end;
 

@@ -62,7 +62,8 @@ type
     /// zu bauen. Ohne gezeigtes Issue geschieht nichts.</summary>
     procedure Update;
     /// <summary>Grund, warum sich das Feld AField am Issue AKey bei ATarget mangels Recht nicht ändern lässt; '' =
-    /// frei. Wer das Issue angelegt hat, zählt erst, wenn das Fenster es zeigt.</summary>
+    /// frei. Wer das Issue angelegt hat, zählt erst, wenn das Fenster es zeigt; bei GitHub zählt es für Felder nie.
+    /// </summary>
     function FieldLock(const ATarget: TAtlasTrackerTarget; const AKey: string; const AField: TAtlasIssueField): string;
     /// <summary>Abgemeldet: keine Hooks mehr.</summary>
     procedure Stop;
@@ -164,7 +165,13 @@ begin
     mAuthor := mView.State.Details.Author;
   end;
   mRight := TAtlasTrackerRight.UpdateIssue;
-  if AField.Restricted then
+  if SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
+  begin
+    // Das eigene Issue darf jeder bearbeiten, Labels, Zuständige und Meilenstein aber erst ab der Rolle Triage. Die
+    // verlangt GitHub auch zum Verknüpfen, dort ohne Ausnahme für eigene Issues.
+    mRight := TAtlasTrackerRight.LinkIssue;
+  end
+  else if AField.Restricted then
   begin
     mRight := TAtlasTrackerRight.UpdatePrivate;
   end;
