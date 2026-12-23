@@ -423,8 +423,8 @@ type
   public const
     /// <summary>Höchstlänge von Text.</summary>
     cMaxText = 300;
-    /// <summary>Spielraum zwischen zwei Zeiten desselben Kommentars: Aktivität und Kommentar tragen nicht immer dieselbe
-    /// Millisekunde.</summary>
+    /// <summary>Spielraum zwischen zwei Zeiten desselben Kommentars: Aktivität und Kommentar tragen nicht immer
+    /// dieselbe Millisekunde.</summary>
     cAnchorSlackMs = 2000;
   public
     /// <summary>Kennung wie im Tracker ("ATL-123", "#753").</summary>

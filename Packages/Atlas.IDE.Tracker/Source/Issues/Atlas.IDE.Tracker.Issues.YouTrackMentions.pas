@@ -157,7 +157,8 @@ begin
   AChange.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(mIssue, 'summary'), TAtlasTrackerIssue.cMaxTitle);
   TAtlasYouTrackJson.ReadAuthor(AObject, AChange.Author, AChange.AuthorName);
   Result := (AChange.Time > APoll.MentionSince) and TAtlasYouTrackJson.ValidKey(AChange.Key) and
-    ReadMention(AObject, mTarget, TJsonRead.Text(TJsonRead.Obj(AObject, 'category'), 'id'), APoll.MentionLogin, AChange);
+    ReadMention(AObject, mTarget, TJsonRead.Text(TJsonRead.Obj(AObject, 'category'), 'id'), APoll.MentionLogin,
+      AChange);
 end;
 
 { TAtlasYouTrackMentionPages }

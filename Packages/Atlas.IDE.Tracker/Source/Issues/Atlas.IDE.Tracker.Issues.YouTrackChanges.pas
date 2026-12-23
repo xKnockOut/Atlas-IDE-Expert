@@ -7,8 +7,8 @@
 /// Schritte ohne Bedarf entfallen. Scheitert Schritt 3, gelten die übrigen Änderungen trotzdem: Der Server lehnt die
 /// Anfrage vielleicht immer ab (Rechte, ältere Version). Nur wenn es nichts anderes zu lesen gibt, scheitert die
 /// Abfrage mit ihm.
-/// Schritt 1 und 2 haben den Stand Since und Latest, Schritt 3 den Stand MentionSince und MentionLatest: Keiner hebt den
-/// anderen, damit nichts verloren geht, was nur einer der Schritte lesen konnte.</remarks>
+/// Schritt 1 und 2 haben den Stand Since und Latest, Schritt 3 den Stand MentionSince und MentionLatest: Keiner hebt
+/// den anderen, damit nichts verloren geht, was nur einer der Schritte lesen konnte.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackChanges;
 
 interface

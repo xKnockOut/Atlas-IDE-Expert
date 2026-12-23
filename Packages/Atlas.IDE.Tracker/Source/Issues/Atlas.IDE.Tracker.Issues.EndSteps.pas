@@ -313,9 +313,9 @@ begin
   Result := False;
 end;
 
-/// <summary>Gruppe des Kommentars suchen, bevor etwas geschrieben wird (#2436), und mit ihrer Kennung in APlan eintragen.
-/// False hält den Lauf an; ohne Kommentar, nach dem Schreiben und ohne Sichtbarkeit beim Anbieter gibt es nichts zu
-/// suchen.</summary>
+/// <summary>Gruppe des Kommentars suchen, bevor etwas geschrieben wird (#2436), und mit ihrer Kennung in APlan
+/// eintragen. False hält den Lauf an; ohne Kommentar, nach dem Schreiben und ohne Sichtbarkeit beim Anbieter gibt es
+/// nichts zu suchen.</summary>
 function CheckAudience(const ACall: TAtlasTrackerEndCall; var APlan: TAtlasTrackerEndPlan;
   var AProgress: TAtlasTrackerEndProgress): Boolean;
 var

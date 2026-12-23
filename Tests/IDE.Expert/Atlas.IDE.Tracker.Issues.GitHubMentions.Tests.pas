@@ -16,7 +16,8 @@ type
     /// <summary>Änderungen an #7 mit Issue AIssue und Kommentaren AComments (cUnreadable = nicht lesbar) für „marco“ im
     /// Umfang AScope.</summary>
     function Read(const AIssue, AComments: string; AScope: TAtlasTrackerNotifyScope): TArray<TAtlasTrackerChange>;
-    /// <summary>Wie Read für den Anmeldenamen ALogin; „geändert“ steht als „?“, sonst der Text jeder Änderung.</summary>
+    /// <summary>Wie Read für den Anmeldenamen ALogin; „geändert“ steht als „?“, sonst der Text jeder
+    /// Änderung.</summary>
     function Texts(const ALogin, AIssue, AComments: string; AScope: TAtlasTrackerNotifyScope): string;
     /// <summary>Änderungen an #7 für ALogin; APoll nennt danach den Stand.</summary>
     function ReadAs(const ALogin, AIssue, AComments: string; AScope: TAtlasTrackerNotifyScope;

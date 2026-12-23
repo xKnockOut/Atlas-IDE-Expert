@@ -132,7 +132,8 @@ begin
   mUrl := TAtlasYouTrackApi.ActivitiesUrl(YouTrackTarget, 'ATL-1', Since);
   Assert.IsTrue(mUrl.StartsWith('https://beispiel.youtrack.cloud/api/issues/ATL-1/activities?categories='), mUrl);
   Assert.IsTrue(Pos('&start=1767182400001&', mUrl) > 0, 'Millisekunden nach dem Stand: ' + mUrl);
-  Assert.IsTrue(Pos(TTextUris.PercentEncode('text,presentation,created)'), mUrl) > 0, 'Entstehung des Kommentars: ' + mUrl);
+  Assert.IsTrue(Pos(TTextUris.PercentEncode('text,presentation,created)'), mUrl) > 0,
+    'Entstehung des Kommentars: ' + mUrl);
   Assert.AreEqual('', TAtlasYouTrackApi.ActivitiesUrl(YouTrackTarget, 'ATL 1/../x', Since), 'ungültige Kennung');
 end;
 

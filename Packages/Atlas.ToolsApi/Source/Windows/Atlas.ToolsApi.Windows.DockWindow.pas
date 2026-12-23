@@ -30,8 +30,8 @@
 /// anderen Stil, steht die Kette im Protokoll.
 /// DockToSide legt das Fenster auf die Seite einer Aktivitätsleiste (#3055, TAtlasIdeSideDock).
 /// Öffnen und Schließen (Visible der Form, auch über das X) gehen an TAtlasHandleEvents (#4010): Im Diagnosemodus
-/// misst Base, wie viele GDI- und USER-Objekte das Fenster zurücklässt. OnHidden meldet nur das Schließen der Form selbst
-/// (#2436): Wechselt der Reiter ihres Gastgebers, bleibt Visible der Form stehen.
+/// misst Base, wie viele GDI- und USER-Objekte das Fenster zurücklässt. OnHidden meldet nur das Schließen der Form
+/// selbst (#2436): Wechselt der Reiter ihres Gastgebers, bleibt Visible der Form stehen.
 /// OnFrameCreated meldet jeden neu angelegten Frame mit der Kennung des Fensters; so hängen andere Teile von
 /// Base (F1-Hilfe, #1886) etwas an, ohne dass die Grundlage sie kennt.</remarks>
 unit Atlas.ToolsApi.Windows.DockWindow;
@@ -142,8 +142,8 @@ type
     /// (Ereignisprotokoll, #580), überspringt damit die eigenen; sonst liest Atlas seine eigenen Zeilen wieder ein.
     /// </summary>
     class function IsDockForm(AForm: TCustomForm): Boolean; static;
-    /// <summary>Rückruf, wenn die Form geschlossen, also versteckt wird (X, Hide oder die IDE); nicht, wenn sie nur hinter
-    /// einem anderen Dock-Reiter verschwindet, und nicht bei ihrer Freigabe.</summary>
+    /// <summary>Rückruf, wenn die Form geschlossen, also versteckt wird (X, Hide oder die IDE); nicht, wenn sie nur
+    /// hinter einem anderen Dock-Reiter verschwindet, und nicht bei ihrer Freigabe.</summary>
     property OnHidden: TProc read FOnHidden write FOnHidden;
     /// <summary>Rückruf für jeden neuen Frame (Kennung des Fensters, Frame); nur im Hauptthread.</summary>
     class property OnFrameCreated: TProc<string, TCustomFrame> read FOnFrameCreated write FOnFrameCreated;

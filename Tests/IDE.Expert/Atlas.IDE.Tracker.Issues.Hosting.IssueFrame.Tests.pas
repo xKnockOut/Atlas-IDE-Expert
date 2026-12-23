@@ -348,7 +348,8 @@ var
 begin
   for mIndex := 0 to AFrame.ComponentCount - 1 do
   begin
-    if (AFrame.Components[mIndex] is TLabel) and string(TLabel(AFrame.Components[mIndex]).Caption).StartsWith(AStart) then
+    if (AFrame.Components[mIndex] is TLabel) and
+      string(TLabel(AFrame.Components[mIndex]).Caption).StartsWith(AStart) then
     begin
       Exit(TLabel(AFrame.Components[mIndex]));
     end;

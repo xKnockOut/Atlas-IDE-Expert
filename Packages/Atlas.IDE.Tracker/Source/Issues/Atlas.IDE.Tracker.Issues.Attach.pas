@@ -675,8 +675,8 @@ begin
   end;
 end;
 
-/// <summary>Trägt die Gruppe des Kommentars mit ihrer Kennung in ARequest ein; False mit dem Fehler in AOutcome, wenn es
-/// sie nicht gibt oder das Lesen scheitert. Ein Tracker ohne Sichtbarkeit hat nichts zu suchen.</summary>
+/// <summary>Trägt die Gruppe des Kommentars mit ihrer Kennung in ARequest ein; False mit dem Fehler in AOutcome, wenn
+/// es sie nicht gibt oder das Lesen scheitert. Ein Tracker ohne Sichtbarkeit hat nichts zu suchen.</summary>
 function ResolveAudience(const AAttach: IAtlasTrackerAttach; const ASend: IAtlasCiPost; ATimeoutMs: Integer;
   var ARequest: TAtlasAttachRequest; var AOutcome: TAtlasAttachOutcome): Boolean;
 var

@@ -46,8 +46,9 @@ type
     procedure Release;
     /// <summary>„Aktualisieren“: Gruppen lesen, wenn sie noch fehlen und ein Feld die Auswahl zeigt.</summary>
     procedure Reload;
-    /// <summary>Anderer Zugang (Token): Die Gruppen des alten gelten nicht mehr, auch nicht aus einer laufenden Abfrage;
-    /// zeigt ein Feld die Auswahl, werden die des neuen gelesen, sonst beim nächsten Watch. Die Wahl bleibt.</summary>
+    /// <summary>Anderer Zugang (Token): Die Gruppen des alten gelten nicht mehr, auch nicht aus einer laufenden
+    /// Abfrage; zeigt ein Feld die Auswahl, werden die des neuen gelesen, sonst beim nächsten Watch. Die Wahl
+    /// bleibt.</summary>
     procedure AccessChanged;
   end;
 

@@ -161,8 +161,8 @@ type
     /// <summary>Fehlende Gruppen liest „Aktualisieren“ beim selben Issue erneut.</summary>
     [Test]
     procedure ReloadReadsMissingGroups;
-    /// <summary>Anderer Zugang: Gruppen des alten, auch die an seinen Kommentaren, stehen nicht mehr zur Wahl; die eines
-    /// danach geladenen Issues schon.</summary>
+    /// <summary>Anderer Zugang: Gruppen des alten, auch die an seinen Kommentaren, stehen nicht mehr zur Wahl; die
+    /// eines danach geladenen Issues schon.</summary>
     [Test]
     procedure OtherAccessDropsGroups;
   end;

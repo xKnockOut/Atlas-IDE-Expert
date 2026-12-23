@@ -63,7 +63,8 @@ type
     /// <summary>Erwähnungen in fremden Issues kommen zu den Änderungen dazu.</summary>
     [Test]
     procedure AddsMentions;
-    /// <summary>Aktivität und Kommentar tragen verschiedene Zeiten: Der Kommentar im eigenen Issue zählt trotzdem einmal.
+    /// <summary>Aktivität und Kommentar tragen verschiedene Zeiten: Der Kommentar im eigenen Issue zählt trotzdem
+    /// einmal.
     /// </summary>
     [Test]
     procedure SameCommentWithOtherStampOnce;

@@ -86,7 +86,8 @@ type
     /// und nicht ohne Feld.</summary>
     [Test]
     procedure ReloadReadsMissingGroups;
-    /// <summary>Anderer Zugang: Gruppen des alten verschwinden, die des neuen werden gelesen, die Wahl bleibt.</summary>
+    /// <summary>Anderer Zugang: Gruppen des alten verschwinden, die des neuen werden gelesen, die Wahl
+    /// bleibt.</summary>
     [Test]
     procedure OtherAccessDropsGroups;
     /// <summary>Anderer Zugang ohne Feld: Gelesen wird erst beim nächsten Binden.</summary>
