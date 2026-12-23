@@ -184,7 +184,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
 
 ### Create, start, finish
 
-- "Create issue …" (`issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`, `issues.create.bugCheck`):
+- "Create issue …" (`issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`, `issues.create.bugCheck`, `issues.create.duplicates`):
   - from the editor (selection or TODO under the cursor, location, method, branch, code snippet as its own checkbox)
   - and from findings of the Atlas check
   - with a preview before sending
@@ -195,7 +195,13 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
     - Atlas and Delphi version, platform, branch and commit; the state of the program (`build.sourceInfo`) wins over the working copy
     - sections for steps, expected and actual; paths, user and computer names are left out
     - bug type or GitHub template preselected; the parts go into the fields of the template (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
-    - line "Similar:" with up to three issues for the same exception class and routine; the search runs in the background, a click opens the issue
+  - shows similar issues before a duplicate is created (#3805): box "Already reported?" below the title that follows your typing with a delay
+    - up to five hits with key, title, state and age, open ones first, resolved ones muted
+    - searches for the strongest terms of the title, without a usable title for the exception or the first line of the description, never for what a GitHub template brings along; for a bug issue for exception class and routine as long as the suggested title is unchanged
+    - "Open" shows the issue in the "Atlas issue" window, with Ctrl in the browser; the dialog stays open
+    - "Comment instead" closes the dialog without creating anything and opens the issue with title and text of the draft in the comment field; it is only sent from there (`issues.preview`, `issues.syncState`)
+    - "Create" is always possible; the search runs in the background, and if the tracker fails only the box is missing
+    - if the dialog with box, template and hints does not fit on the screen, the fields scroll; status and buttons stay visible
   - checks a bug report before it goes out (#2646): "Hints" lines below the description that follow your typing with a short delay
     - only for bugs: type or label "Bug", "Defect" and similar, or a template with such a name, type or label
     - no version given: the button inserts the one of the active project from the project options, the one of Atlas only in the Atlas repository or when the template uses `{version}`

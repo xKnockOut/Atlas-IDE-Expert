@@ -2458,6 +2458,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.PaletteSearch.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.SearchRun.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.SearchRun.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.PaletteSearch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommentEditor.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.CommentAssist.pas"/>
@@ -2645,6 +2647,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.SettingsPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.NewIssuePlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.NewIssueHints.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.NewIssueSimilar.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.NewIssueSimilar.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.NewIssuePlan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.NewIssueHints.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.AttachPlan.pas"/>
@@ -3606,6 +3610,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueRows.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueHints.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueSimilar.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SprintTile.pas"/>
@@ -7083,6 +7088,7 @@
         <DCCReference Include="Text\Atlas.Text.StepFilter.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.StepFilter.Contract.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Wildcards.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Words.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.StepFilter.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BreakpointCheck.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.MethodBreakpoints.Tests.pas"/>

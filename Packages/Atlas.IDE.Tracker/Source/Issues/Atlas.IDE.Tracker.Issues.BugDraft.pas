@@ -11,8 +11,8 @@
 ///   Commits und derselbe Commit wie im Programm. Sonst bleibt Datei:Zeile Text.
 /// - Vorwahl „Fehler“: Typ bzw. Vorlage nach Name, Typ oder Label (TBugChecks.IsBug). Als Fehler (Hinweise im
 ///   Dialog) gilt auch eine Vorlage, deren Name das Wort enthält („Bug report“).
-/// - Ähnliche Issues: eine Suche nach Exception-Klasse (bzw. Leck) und oberster eigener Routine, höchstens
-///   cMaxSimilar; im Hintergrund aufrufen.</remarks>
+/// - Suchtext für ähnliche Issues: Exception-Klasse (bzw. Leck) und oberste eigene Routine. Er gilt, solange der
+///   vorgeschlagene Titel steht; gesucht wird im Dialog (IAtlasNewIssueSimilar).</remarks>
 unit Atlas.IDE.Tracker.Issues.BugDraft;
 
 interface
@@ -53,9 +53,6 @@ type
   end;
 
   TAtlasBugDrafts = class
-  public const
-    /// <summary>Höchstens so viele ähnliche Issues zeigt der Dialog.</summary>
-    cMaxSimilar = 3;
   public
     /// <summary>Angaben aus einem Exception-Halt; ohne Stapel der gezeigte Ort als einziger eigener Rahmen.</summary>
     class function SourceOf(const AReport: TAtlasDebugExceptionReport): TAtlasIssueDraftSource; static;
@@ -77,10 +74,6 @@ type
     /// <summary>Suchtext für ähnliche Issues: Klasse bzw. Leck und oberste eigene Routine; ohne Routine Klasse und
     /// Wörter der Meldung; '' wenn die Suche zu viel träfe.</summary>
     class function SimilarQuery(const ASource: TAtlasIssueDraftSource): string; static;
-    /// <summary>Höchstens cMaxSimilar Issues zu AQuery über ACall; leer ohne Suchtext, ohne Transport und bei
-    /// Fehlern. Im Hintergrund.</summary>
-    class function Similar(const AProvider: IAtlasTrackerProvider; const ACall: TAtlasTrackerCall;
-      const AQuery: string): TArray<TAtlasNewIssueSimilar>; static;
   end;
 
 implementation
@@ -91,7 +84,6 @@ uses
   Atlas.Text.CrashReport,
   Atlas.Text.IssueDraft.BugCheck,
   Atlas.Text.Uris,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches,
   Atlas.IDE.Tracker.Issues.KnownErrors,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
@@ -327,29 +319,6 @@ begin
   if Length(mQueries) > 0 then
   begin
     Result := mQueries[0];
-  end;
-end;
-
-class function TAtlasBugDrafts.Similar(const AProvider: IAtlasTrackerProvider; const ACall: TAtlasTrackerCall;
-  const AQuery: string): TArray<TAtlasNewIssueSimilar>;
-var
-  mIssues: TArray<TAtlasTrackerIssue>;
-  mError: TAtlasCiFetchError;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if (AQuery = '') or (AProvider = nil) or (ACall.Transport = nil) or
-    not AProvider.Search(ACall, AQuery, cMaxSimilar, mIssues, mError) then
-  begin
-    Exit;
-  end;
-  SetLength(Result, Length(mIssues));
-  for mIndex := 0 to High(mIssues) do
-  begin
-    Result[mIndex].Key := mIssues[mIndex].Key;
-    Result[mIndex].Title := mIssues[mIndex].Title;
-    Result[mIndex].State := mIssues[mIndex].State;
-    Result[mIndex].Page := AProvider.IssuePage(ACall.Target, mIssues[mIndex].Key);
   end;
 end;
 

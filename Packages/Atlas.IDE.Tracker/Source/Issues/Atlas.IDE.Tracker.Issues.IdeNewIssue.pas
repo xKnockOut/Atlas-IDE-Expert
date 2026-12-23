@@ -4,7 +4,7 @@
 /// Atlas.CreateIssue, Taste keys.createIssue) und aus Befunden des Fensters
 /// „Atlas-Prüfung“. Abschaltbar mit issues.create.
 /// - Vorschlag: Datei, Zeile, Methode und Auswahl aus der aktiven
-///   Editoransicht, Branch und Commit der Arbeitskopie über TAtlasTrackerVcs.Run
+///   Editoransicht, Branch und Commit der Arbeitskopie über TAtlasIdeNewIssueHead
 ///   (im Hintergrund), Text und Titel aus Atlas.IDE.Tracker.Issues.NewIssue.
 /// - Tracker: der des aktiven Projekts (.atlas bzw. Zuordnung, #1261) zuerst,
 ///   dahinter die übrigen persönlichen Verbindungen (issues.connections).
@@ -33,8 +33,12 @@
 ///   und Commit bekannt sind; er erfährt, ob das Issue angelegt ist.
 /// - Fehler-Issue aus einer Exception, einem Absturz- oder Leckbericht (#2643,
 ///   abschaltbar mit issues.create.fromCrash): Entwurf aus TAtlasBugDrafts mit
-///   dem Stand der Arbeitskopie; ähnliche Issues sucht der Dialog über
-///   LoadSimilar im Hintergrund.
+///   dem Stand der Arbeitskopie und Suchtext für ähnliche Issues.
+/// - Ähnliche Issues (#3805, abschaltbar mit issues.create.duplicates): Der
+///   Dialog fragt TAtlasIdeNewIssueSimilar; „Stattdessen kommentieren“ zählt
+///   für die Aufrufer wie „Abbrechen“.
+/// - Dialoge öffnen nacheinander (ReadInTurn): Suche und Projekt gehören immer
+///   nur einem.
 /// - Rechte (#2437): Fehlt „Issue anlegen“ im gewählten Projekt, sperrt der
 ///   Dialog „Anlegen“ (Setup.LockOf); RightsRead meldet ihm neu gelesene.
 /// Anbieter, Transport und „Beginnen“ kommen von TAtlasIdeIssues (Start).
@@ -113,6 +117,8 @@ uses
   Atlas.IDE.Tracker.Issues.BugDraft,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.IdeNewIssueHead,
+  Atlas.IDE.Tracker.Issues.IdeNewIssueSimilar,
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
@@ -125,19 +131,14 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
-  cVcsTimeoutMs = 2000;
-  /// <summary>Zeitgrenze der Suche nach ähnlichen Issues.</summary>
-  cSimilarTimeoutMs = 5000;
   cOutcomeKeys: array[TAtlasNewIssueOutcome] of string = ('created', 'noToken', 'notConfigured', 'rejected',
     'projectUnknown', 'invalid', 'unreadable', 'serverError', 'unreachable');
   cLogAborted = 'Issue anlegen: Anfrage mit %s abgebrochen';
@@ -153,6 +154,9 @@ const
 var
   Issues: TAtlasIdeIssues;
   IssuesRef: IInterface;
+  /// <summary>Ähnliche Issues für alle Dialoge; ein Objekt, damit die Minutengrenze über sie hinweg gilt.</summary>
+  Similar: TAtlasIdeNewIssueSimilar;
+  SimilarRef: IAtlasNewIssueSimilar;
   Report: TProc<string>;
   Threads: TList<TThread>;
   /// <summary>Tracker der letzten Sendung (Send): Dorthin gehen danach die Dateien eines Absturzfalls, und dort
@@ -161,6 +165,8 @@ var
   /// <summary>Projekt des offenen Dialogs (NewSetup): Nur für dessen Tracker gelten die Vorlagen der Arbeitskopie.
   /// </summary>
   DialogProject: string;
+  /// <summary>Reihenfolge der Dialoge (ReadInTurn).</summary>
+  Turns: TAtlasNewIssueTurns;
   /// <summary>Prüft „Anlegen“ im offenen Dialog neu (#2437, Setup.Watch); nil = keiner offen.</summary>
   Recheck: TProc;
 
@@ -366,43 +372,6 @@ begin
     end);
 end;
 
-/// <summary>Suche nach ähnlichen Issues zu AQuery für den Dialog; nil ohne Suchtext.</summary>
-function LoadSimilar(const AQuery: string): TAtlasNewIssueSimilarEvent;
-begin
-  Result := nil;
-  if AQuery = '' then
-  begin
-    Exit;
-  end;
-  Result :=
-    procedure(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasNewIssueSimilarDone)
-    var
-      mProvider: IAtlasTrackerProvider;
-      mTarget: TAtlasTrackerTarget;
-      mFound: TArray<TAtlasNewIssueSimilar>;
-      mDone: TAtlasNewIssueSimilarDone;
-    begin
-      if Issues = nil then
-      begin
-        Exit;
-      end;
-      mProvider := Issues.Context.ProviderOf(ATarget.Provider);
-      mTarget := ATarget;
-      mFound := nil;
-      mDone := ADone;
-      RunInBackground(
-        procedure
-        begin
-          mFound := TAtlasBugDrafts.Similar(mProvider, TAtlasTrackerCall.Create(mTarget,
-            Issues.Context.TransportOf(mProvider, mTarget), cSimilarTimeoutMs), AQuery);
-        end,
-        procedure
-        begin
-          mDone(mFound);
-        end);
-    end;
-end;
-
 procedure Send(const ATarget: TAtlasTrackerTarget; const ADraft: TAtlasNewIssueDraft;
   const ADone: TAtlasNewIssueSendDone);
 var
@@ -448,40 +417,6 @@ begin
   if TAtlasTrackerViews.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
   begin
     Created(mResult, ASetup.Title, APlace, mStartNow);
-  end;
-end;
-
-/// <summary>Stand der Arbeitskopie von AFolder im Hintergrund lesen, danach AThen im Hauptthread; ohne Arbeitskopie
-/// leer.</summary>
-procedure WithHead(const AFolder: string; const AThen: TProc<TAtlasBugDraftHead>);
-var
-  mFound: TAtlasBugDraftHead;
-  mThen: TProc<TAtlasBugDraftHead>;
-begin
-  mFound := Default(TAtlasBugDraftHead);
-  mThen := AThen;
-  if (AFolder = '') or not TAtlasTrackerVcs.Run(
-    procedure
-    var
-      mVcs: IAtlasVersionControl;
-      mHead: TAtlasVcsHead;
-    begin
-      mVcs := TAtlasTrackerVcs.ForFolder(AFolder, cVcsTimeoutMs);
-      if (mVcs <> nil) and (mVcs.Head(mHead) = TAtlasVcsOutcome.Ok) then
-      begin
-        mFound.Root := mVcs.WorkingCopy.Root;
-        mFound.Branch := mHead.Branch;
-        mFound.Commit := mHead.Revision;
-        // -1 = kein verfolgter Branch: Der Commit liegt vielleicht nur hier.
-        mFound.Pushed := mHead.Ahead = 0;
-      end;
-    end,
-    procedure
-    begin
-      mThen(mFound);
-    end) then
-  begin
-    mThen(Default(TAtlasBugDraftHead));
   end;
 end;
 
@@ -565,6 +500,10 @@ begin
   Result.Mappings := TAtlasIssueForms.MappingsWith(TAtlasSettings.Current.IssuesGitHubTemplateFields,
     TeamFields(AProject));
   Result.Rules := TAtlasNewIssueRules.Create;
+  if TAtlasSettings.Current.IssuesCreateDuplicates then
+  begin
+    Result.Similar := SimilarRef;
+  end;
   // Fehlerberichte vor dem Anlegen prüfen (#2646).
   if TAtlasSettings.Current.IssuesCreateBugCheck then
   begin
@@ -594,9 +533,30 @@ begin
   mFacts.Identity := TAtlasLogRedactor.EnvironmentIdentity;
   mFacts.Head := AHead;
   TAtlasBugDrafts.Fill(mSetup, ASource, mFacts);
-  mSetup.OnSimilar := LoadSimilar(TAtlasBugDrafts.SimilarQuery(ASource));
+  mSetup.SimilarQuery := TAtlasBugDrafts.SimilarQuery(ASource);
   mPlace := TAtlasNewIssuePlace.None;
   ShowDialog(mSetup, mPlace);
+end;
+
+/// <summary>Stand der Arbeitskopie von AFolder lesen ('' = keine), dann AShow damit ausführen, sobald kein anderer
+/// Dialog offen ist. NewSetup erst in AShow rufen: Es gilt für den Dialog, der gerade öffnet.</summary>
+procedure ReadInTurn(const AFolder: string; const AShow: TProc<TAtlasBugDraftHead>);
+var
+  mShow: TProc<TAtlasBugDraftHead>;
+begin
+  mShow := AShow;
+  TAtlasIdeNewIssueHead.Read(AFolder,
+    procedure(AHead: TAtlasBugDraftHead)
+    var
+      mHead: TAtlasBugDraftHead;
+    begin
+      mHead := AHead;
+      Turns.Run(
+        procedure
+        begin
+          mShow(mHead);
+        end);
+    end);
 end;
 
 { TAtlasIdeNewIssue }
@@ -605,6 +565,8 @@ class procedure TAtlasIdeNewIssue.Start(AIssues: TAtlasIdeIssues; const AMessage
 begin
   Issues := AIssues;
   IssuesRef := AIssues;
+  Similar := TAtlasIdeNewIssueSimilar.Create(AIssues);
+  SimilarRef := Similar;
   Report := AMessage;
 end;
 
@@ -612,6 +574,13 @@ class procedure TAtlasIdeNewIssue.Stop;
 var
   mThread: TThread;
 begin
+  Turns.Clear;
+  if Similar <> nil then
+  begin
+    Similar.Stop;
+  end;
+  Similar := nil;
+  SimilarRef := nil;
   if Threads <> nil then
   begin
     // Höchstens die Zeitgrenze einer Anfrage (10 s); danach kommt kein Ergebnis mehr an.
@@ -659,7 +628,7 @@ begin
     Exit;
   end;
   mProject := IdeProject;
-  WithHead(ExtractFileDir(mContext.FileName),
+  ReadInTurn(ExtractFileDir(mContext.FileName),
     procedure(AHead: TAtlasBugDraftHead)
     var
       mSetup: TAtlasNewIssueSetup;
@@ -695,7 +664,7 @@ begin
   end;
   mFindings := AFindings;
   mProject := IdeProject;
-  WithHead(ExtractFileDir(mProject),
+  ReadInTurn(ExtractFileDir(mProject),
     procedure(AHead: TAtlasBugDraftHead)
     var
       mSetup: TAtlasNewIssueSetup;
@@ -737,15 +706,24 @@ begin
   mDescription := ADescription;
   mFiles := AFiles;
   mProject := IdeProject;
-  TAtlasGuard.Run(TAtlasFeature.Tracker,
-    procedure
-    var
-      mSetup: TAtlasNewIssueSetup;
+  // Ohne Stand der Arbeitskopie: Der Absturz geschah im Server, nicht im Projekt.
+  ReadInTurn('',
+    procedure(AHead: TAtlasBugDraftHead)
     begin
-      mSetup := NewSetup(mProject, '');
-      mSetup.Title := mTitle;
-      mSetup.Description := mDescription;
-      ShowDialogWithFiles(mSetup, mFiles);
+      if not Enabled then
+      begin
+        Exit;
+      end;
+      TAtlasGuard.Run(TAtlasFeature.Tracker,
+        procedure
+        var
+          mSetup: TAtlasNewIssueSetup;
+        begin
+          mSetup := NewSetup(mProject, '');
+          mSetup.Title := mTitle;
+          mSetup.Description := mDescription;
+          ShowDialogWithFiles(mSetup, mFiles);
+        end);
     end);
 end;
 
@@ -761,7 +739,7 @@ begin
   mPlace := APlace;
   mCompose := ACompose;
   mDone := ADone;
-  WithHead(AFolder,
+  ReadInTurn(AFolder,
     procedure(AHead: TAtlasBugDraftHead)
     var
       mCreated: Boolean;
@@ -809,7 +787,7 @@ begin
   begin
     mSource.Project := IdeProject;
   end;
-  WithHead(ExtractFileDir(mSource.Project),
+  ReadInTurn(ExtractFileDir(mSource.Project),
     procedure(AHead: TAtlasBugDraftHead)
     var
       mHead: TAtlasBugDraftHead;

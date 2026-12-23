@@ -17,8 +17,10 @@
 ///   wenn es sie gibt. „Im Browser fortsetzen“ öffnet das Formular auf GitHub
 ///   mit Titel und Werten (Setup.OnBrowse).
 /// - Fehler (#2643, Setup.Bug): Typ und Vorlage für Fehler sind vorgewählt, solange dort nichts steht und der Benutzer
-///   die Beschreibung noch nicht geändert hat; ähnliche Issues kommen über Setup.OnSimilar nach und stehen in der Zeile
-///   „Ähnlich“ über dem Stand.
+///   die Beschreibung noch nicht geändert hat.
+/// - Ähnliche Issues (#3805, Setup.Similar): Kasten „Gibt es schon?“ unter dem Titel (TAtlasNewIssueSimilarFlow). Die
+///   Suche folgt der Eingabe verzögert und sperrt nichts. „Öffnen“ lässt den Dialog offen; „Stattdessen kommentieren“
+///   schließt ihn ohne Anlegen, der Kommentar-Editor öffnet erst danach.
 /// - Was der Benutzer in die Beschreibung schreibt, geht nicht verloren, wenn die Listen erst danach kommen oder der
 ///   Tracker wechselt (TAtlasNewIssueContent.TakeTyped).
 /// - Hinweise zu einem Fehlerbericht (#2646, Setup.HintRules): Zeilen unter der Beschreibung, die der Eingabe verzögert
@@ -87,13 +89,16 @@ type
     /// <summary>Fenster um AMore höher machen, aber nicht über den Bildschirm hinaus: hochrücken, sonst weniger
     /// wachsen; dann rollen die Zeilen.</summary>
     procedure Grow(AMore: Integer);
+    /// <summary>Mausrad über den Zeilen, solange sie nicht alle ins Fenster passen.</summary>
+    procedure BodyWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
+      var Handled: Boolean);
   protected
     /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
     /// <summary>Klappliste mit Beschriftung ACaption und Stil AStyle anlegen.</summary>
     function AddBox(const ACaption: string; AStyle: TComboBoxStyle): TAtlasNewIssueBox;
   public
-    /// <summary>Anordnung im Formular AForm.</summary>
+    /// <summary>Anordnung im Formular AForm mit dem noch leeren Bereich für die Zeilen.</summary>
     constructor Create(AForm: TForm);
     /// <summary>Zeile mit Beschriftung ACaption (leer = ohne) und AControl unter dem bisher untersten Element von
     /// AParent.</summary>
@@ -133,7 +138,7 @@ type
     /// <summary>Wert von Typed.</summary>
     FTyped: Boolean;
   public
-    /// <summary>Baut den Bereich als Zeile im Formular von ALayout, darunter die noch leeren „Hinweise“.</summary>
+    /// <summary>Baut den Bereich als Zeile von ALayout, darunter die noch leeren „Hinweise“.</summary>
     constructor CreateIn(ALayout: TAtlasNewIssueLayout);
     /// <summary>Formular statt Beschreibung zeigen (bzw. zurück).</summary>
     procedure ShowFormPanel(AShow: Boolean);
@@ -216,16 +221,17 @@ type
     FSimilarRow: TAtlasNewIssueSimilarRow;
     FStatus: TLabel;
     FButtons: TAtlasNewIssueButtons;
-    /// <summary>Zeilen Tracker, Projekt, Vorlage und Titel anlegen.</summary>
+    /// <summary>Zeilen Tracker, Projekt, Vorlage und Titel anlegen, darunter den noch leeren Kasten „Gibt es
+    /// schon?“.</summary>
     procedure CreateRows;
     /// <summary>Klapplisten Typ, Priorität, Zuständig und Meilenstein anlegen.</summary>
     procedure CreateLists;
-    /// <summary>Häkchen und die noch leere Zeile „Ähnlich“ anlegen.</summary>
+    /// <summary>Häkchen anlegen.</summary>
     procedure CreateOptions;
-    /// <summary>Statuszeile anlegen.</summary>
+    /// <summary>Statuszeile über den Schaltern anlegen; beide rollen nicht mit.</summary>
     procedure CreateStatus;
-    /// <summary>Schalter anlegen.</summary>
-    procedure CreateButtons;
+    /// <summary>Alles steht: Fenster so hoch wie alle Zeilen, Reihenfolge für Tab.</summary>
+    procedure Finish;
   public
     /// <summary>Baut alle Steuerelemente in AForm (Besitzer und Eltern ist AForm).</summary>
     constructor Create(AForm: TForm);
@@ -257,7 +263,7 @@ type
     property AssignToMeBox: TCheckBox read FAssignToMe;
     /// <summary>Haken „Gleich beginnen“.</summary>
     property StartNowBox: TCheckBox read FStartNow;
-    /// <summary>Zeile „Ähnlich“ (#2643); Höhe 0 ohne Treffer.</summary>
+    /// <summary>Kasten „Gibt es schon?“ (#3805) unter dem Titel; Höhe 0 ohne Treffer.</summary>
     property SimilarRow: TAtlasNewIssueSimilarRow read FSimilarRow;
     /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FStatus;
@@ -285,10 +291,45 @@ type
     procedure Restart;
   end;
 
+  /// <summary>Statt eines neuen Issues ein vorhandenes kommentieren.</summary>
+  TAtlasNewIssueInstead = record
+    /// <summary>Kennung des Issues; '' = nein.</summary>
+    Key: string;
+    /// <summary>Entwurf beim Klick, Zeilenenden #10.</summary>
+    Input: TAtlasNewIssueSimilarInput;
+  end;
+
+  /// <summary>Ähnliche Issues zum Entwurf (#3805): meldet die Eingabe an Setup.Similar, zeigt die Treffer und führt die
+  /// Knöpfe des Kastens aus. Ohne Setup.Similar untätig.</summary>
+  TAtlasNewIssueSimilarFlow = class
+  private
+    FDialog: TAtlasNewIssueDialog;
+    FInstead: TAtlasNewIssueInstead;
+    /// <summary>Was gerade in den Feldern steht.</summary>
+    function Input: TAtlasNewIssueSimilarInput;
+    /// <summary>Rückruf für neue Treffer; ohne Wirkung, sobald der Dialog weg ist.</summary>
+    function ShowHook: TAtlasNewIssueSimilarDone;
+    /// <summary>Kasten mit AIssues zeigen; leer blendet ihn aus.</summary>
+    procedure ShowIssues(const AIssues: TArray<TAtlasNewIssueSimilar>);
+    /// <summary>„Öffnen“: AIssue zeigen, der Dialog bleibt offen.</summary>
+    procedure OpenIssue(const AIssue: TAtlasNewIssueSimilar; ABrowser: Boolean);
+    /// <summary>„Stattdessen kommentieren“: Entwurf für AIssue merken und den Dialog ohne Anlegen schließen.</summary>
+    procedure CommentIssue(const AIssue: TAtlasNewIssueSimilar);
+  public
+    /// <summary>Ähnliche Issues für ADialog; ihm gehört auch dieses Objekt.</summary>
+    constructor Create(ADialog: TAtlasNewIssueDialog);
+    destructor Destroy; override;
+    /// <summary>Eine Eingabe hat sich geändert.</summary>
+    procedure Restart;
+    /// <summary>Gewählt mit „Stattdessen kommentieren“; der Aufrufer öffnet den Editor nach dem Schließen.</summary>
+    property Instead: TAtlasNewIssueInstead read FInstead;
+  end;
+
   TAtlasNewIssueDialog = class(TAtlasDialog)
   private
     FParts: TAtlasNewIssueParts;
     FHints: TAtlasNewIssueHintFlow;
+    FSimilar: TAtlasNewIssueSimilarFlow;
     FSetup: TAtlasNewIssueSetup;
     FFields: TAtlasNewIssueFields;
     FResult: TAtlasNewIssueResult;
@@ -303,7 +344,8 @@ type
     FFormIndex: Integer;
     /// <summary>Vorbelegung aus FSetup in die Felder und Ereignisse verbinden.</summary>
     procedure ApplySetup;
-    /// <summary>Eingabe geändert: Anlegen nur mit Tracker und Titel, Hinweise verzögert erneuern.</summary>
+    /// <summary>Eingabe geändert: Anlegen nur mit Tracker und Titel, Hinweise und ähnliche Issues verzögert
+    /// erneuern.</summary>
     procedure Changed(Sender: TObject);
     /// <summary>Anderer Tracker gewählt.</summary>
     procedure TrackerChange(Sender: TObject);
@@ -323,9 +365,6 @@ type
     procedure ShowTemplates;
     /// <summary>Bei einem Fehler (#2643) den Typ dafür vorwählen, wenn noch keiner dasteht.</summary>
     procedure PreselectBugType;
-    /// <summary>Ähnliche Issues in ATarget suchen lassen; nach einem Wechsel des Trackers verfällt das Ergebnis.
-    /// </summary>
-    procedure LoadSimilar(const ATarget: TAtlasTrackerTarget);
     /// <summary>Titel, Beschreibung bzw. Formular für die Vorlage AIndex (-1 = leeres Issue).</summary>
     procedure ApplyTemplate(AIndex: Integer);
   protected
@@ -349,8 +388,6 @@ type
     procedure LoadFields;
     /// <summary>Listen übernehmen; was schon eingetippt ist, bleibt.</summary>
     procedure ShowFields(const AFields: TAtlasNewIssueFields; ALoaded: Boolean);
-    /// <summary>Zeile „Ähnlich“ mit AIssues; leer blendet sie aus.</summary>
-    procedure ShowSimilar(const AIssues: TArray<TAtlasNewIssueSimilar>);
     /// <summary>Ergebnis von „Anlegen“: bei Erfolg schließt der Dialog mit mrOk, sonst bleibt er mit der Ursache.
     /// </summary>
     procedure ShowResult(const AResult: TAtlasNewIssueResult);
@@ -360,6 +397,8 @@ type
       static;
     /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasNewIssueParts read FParts;
+    /// <summary>Ähnliche Issues zum Entwurf.</summary>
+    property Similar: TAtlasNewIssueSimilarFlow read FSimilar;
     /// <summary>Wird gesendet?</summary>
     property Sending: Boolean read FSending;
     /// <summary>Ergebnis des Anlegens.</summary>
@@ -379,6 +418,7 @@ implementation
 uses
   System.Math,
   System.StrUtils,
+  System.DateUtils,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Text.Lines,
   Atlas.Vcl.Controls.WrapLabel;
@@ -386,7 +426,7 @@ uses
 const
   cGap = 8;
   cLabelWidth = 110;
-  cDialogWidth = 640;
+  cDialogWidth = 720;
   cRowHeight = 30;
   cCodeFontName = 'Consolas';
   cMemoHeight = 120;
@@ -399,7 +439,8 @@ const
   cAssignToMeWidth = 180;
   cStartNowWidth = 200;
   cBottomHeight = 44;
-  cStatusSpace = 40;
+  /// <summary>Höhe der Statuszeile: zwei Zeilen Text.</summary>
+  cStatusHeight = 44;
   cButtonExtra = 32;
   cButtonMinWidth = 90;
   cButtonHeight = 28;
@@ -429,11 +470,22 @@ begin
   FBody.BorderStyle := bsNone;
   FBody.HorzScrollBar.Visible := False;
   FBody.VertScrollBar.Tracking := True;
-  // Erst CreateButtons gibt dem Fenster seine Höhe; bis dahin keine Bildlaufleiste.
+  // Erst Finish macht das Fenster hoch genug; bis dahin keine Bildlaufleiste, die den Zeilen Breite nimmt.
   FBody.AutoScroll := False;
   FBody.Align := alClient;
   FBody.Parent := FArea;
+  FBody.OnMouseWheel := BodyWheel;
   FBody.HandleNeeded;
+end;
+
+procedure TAtlasNewIssueLayout.BodyWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
+  var Handled: Boolean);
+begin
+  Handled := FBody.VertScrollBar.IsScrollBarVisible;
+  if Handled then
+  begin
+    FBody.VertScrollBar.Position := FBody.VertScrollBar.Position - WheelDelta div 2;
+  end;
 end;
 
 function TAtlasNewIssueLayout.Scaled(AValue: Integer): Integer;
@@ -595,29 +647,20 @@ end;
 
 { TAtlasNewIssueContent }
 
-/// <summary>Leere Zeilen „Hinweise“ von ALayout unter dem bisher Untersten.</summary>
-function NewHintRow(ALayout: TAtlasNewIssueLayout): TAtlasNewIssueHintRow;
-begin
-  Result := TAtlasNewIssueHintRow.Create(ALayout.Form);
-  Result.Top := NextTop(ALayout.Body);
-  Result.Height := 0;
-  Result.Align := alTop;
-  Result.Parent := ALayout.Body;
-  Result.BevelOuter := bvNone;
-end;
-
 constructor TAtlasNewIssueContent.CreateIn(ALayout: TAtlasNewIssueLayout);
 var
   mForm: TForm;
+  mBody: TScrollBox;
 begin
+  mBody := ALayout.Body;
   mForm := ALayout.Form;
   inherited Create(mForm);
   FLayout := ALayout;
   // Lage vor Align und Parent (alTop unter dem bisher Untersten).
-  Top := NextTop(ALayout.Body);
+  Top := NextTop(mBody);
   Height := ALayout.Scaled(cContentHeight);
   Align := alTop;
-  Parent := ALayout.Body;
+  Parent := mBody;
   BevelOuter := bvNone;
   FFree := TPanel.Create(mForm);
   FFree.BevelOuter := bvNone;
@@ -644,7 +687,8 @@ begin
     ALayout.Scaled(cGap), ALayout.Scaled(cControlTop));
   FFormPanel.Align := alClient;
   FFormPanel.Parent := Self;
-  FHintRow := NewHintRow(ALayout);
+  FHintRow := TAtlasNewIssueHintRow.Create(mForm);
+  FHintRow.PlaceIn(mBody, NextTop(mBody));
 end;
 
 procedure TAtlasNewIssueContent.ShowFormPanel(AShow: Boolean);
@@ -697,6 +741,7 @@ begin
   Align := alBottom;
   Height := ALayout.Scaled(cBottomHeight);
   BevelOuter := bvNone;
+  // Kein Default-Knopf: Enter in der Beschreibung ist ein Zeilenumbruch, nie ein Senden.
   FCancel := ALayout.AddButton(Self, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueCancel));
   FCancel.Cancel := True;
   FCancel.Left := ClientWidth - FCancel.Width - ALayout.Scaled(cGap);
@@ -750,8 +795,9 @@ begin
   FContent := TAtlasNewIssueContent.CreateIn(Self);
   CreateLists;
   CreateOptions;
+  FButtons := TAtlasNewIssueButtons.CreateIn(Self);
   CreateStatus;
-  CreateButtons;
+  Finish;
 end;
 
 procedure TAtlasNewIssueParts.CreateRows;
@@ -767,6 +813,8 @@ begin
   Resize(FTemplateRow, 0);
   FTitle := TEdit.Create(FForm);
   AddRow(FBody, TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueSummary), FTitle, cRowHeight);
+  FSimilarRow := TAtlasNewIssueSimilarRow.Create(FForm);
+  FSimilarRow.PlaceIn(FBody, NextTop(FBody));
 end;
 
 procedure TAtlasNewIssueParts.CreateLists;
@@ -805,12 +853,6 @@ begin
   FStartNow.Top := Scaled(cControlTop);
   FStartNow.Width := Scaled(cStartNowWidth);
   FStartNow.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueStartNow);
-  FSimilarRow := TAtlasNewIssueSimilarRow.Create(FForm);
-  FSimilarRow.Top := NextTop(FBody);
-  FSimilarRow.Height := 0;
-  FSimilarRow.Align := alTop;
-  FSimilarRow.Parent := FBody;
-  FSimilarRow.BevelOuter := bvNone;
 end;
 
 procedure TAtlasNewIssueParts.CreateStatus;
@@ -825,14 +867,15 @@ begin
   FStatus.Caption := '';
 end;
 
-procedure TAtlasNewIssueParts.CreateButtons;
+procedure TAtlasNewIssueParts.Finish;
 begin
-  FButtons := TAtlasNewIssueButtons.CreateIn(Self);
-  // Kein Default-Knopf: Enter in der Beschreibung ist ein Zeilenumbruch, nie ein Senden.
-  FForm.ClientHeight := FSimilarRow.Top + FSimilarRow.Height + Scaled(cStatusSpace) + FButtons.Height;
+  FForm.ClientHeight := FAssignToMe.Parent.BoundsRect.Bottom + Scaled(cStatusHeight) + FButtons.Height;
   FBody.AutoScroll := True;
   FForm.Constraints.MinWidth := FForm.Width;
   FForm.Constraints.MinHeight := FForm.Height;
+  // Der Kasten steht oben, kommt mit Tab aber erst nach den Feldern: Sonst lägen bis zu zehn Knöpfe zwischen Titel
+  // und Beschreibung.
+  FSimilarRow.TabOrder := Pred(FBody.ControlCount);
 end;
 
 { TAtlasNewIssueHintFlow }
@@ -947,6 +990,129 @@ begin
   end;
 end;
 
+{ TAtlasNewIssueSimilarFlow }
+
+constructor TAtlasNewIssueSimilarFlow.Create(ADialog: TAtlasNewIssueDialog);
+begin
+  inherited Create;
+  FDialog := ADialog;
+  FDialog.Parts.SimilarRow.OnOpen := OpenIssue;
+  FDialog.Parts.SimilarRow.OnComment := CommentIssue;
+  if FDialog.FSetup.Similar <> nil then
+  begin
+    FDialog.FSetup.Similar.Open(FDialog.FSetup.Title, FDialog.FSetup.SimilarQuery, ShowHook());
+  end;
+end;
+
+destructor TAtlasNewIssueSimilarFlow.Destroy;
+begin
+  if FDialog.FSetup.Similar <> nil then
+  begin
+    FDialog.FSetup.Similar.Close;
+  end;
+  inherited Destroy;
+end;
+
+function TAtlasNewIssueSimilarFlow.ShowHook: TAtlasNewIssueSimilarDone;
+var
+  mLinkRef: IInterface;
+  mLink: TAtlasNewIssueLink;
+begin
+  mLinkRef := FDialog.FLinkRef;
+  mLink := FDialog.FLink;
+  Result :=
+    procedure(const AIssues: TArray<TAtlasNewIssueSimilar>)
+    begin
+      if (mLinkRef <> nil) and (mLink.Dialog <> nil) and (mLink.Dialog.FSimilar <> nil) then
+      begin
+        mLink.Dialog.FSimilar.ShowIssues(AIssues);
+      end;
+    end;
+end;
+
+/// <summary>ATitle ohne das Präfix der Vorlage AForm.</summary>
+function WithoutPrefix(const AForm: TAtlasIssueForm; const ATitle: string): string;
+begin
+  Result := ATitle;
+  if (Trim(AForm.TitlePrefix) <> '') and StartsText(AForm.TitlePrefix, ATitle) then
+  begin
+    Result := Copy(ATitle, Length(AForm.TitlePrefix) + 1, MaxInt);
+  end;
+end;
+
+function TAtlasNewIssueSimilarFlow.Input: TAtlasNewIssueSimilarInput;
+var
+  mDraft: TAtlasNewIssueDraft;
+  mForm: TAtlasIssueForm;
+begin
+  Result := Default(TAtlasNewIssueSimilarInput);
+  FDialog.Target(Result.Target);
+  mDraft := FDialog.Draft;
+  Result.Title := mDraft.Title;
+  Result.Description := mDraft.Description.Replace(#13#10, #10);
+  Result.OwnTitle := Result.Title;
+  Result.OwnText := Result.Description;
+  if FDialog.CurrentForm(mForm) then
+  begin
+    // Der Titel des Entwurfs endet nicht mit einem Leerzeichen, das Präfix oft schon.
+    Result.OwnTitle := WithoutPrefix(mForm, FDialog.Parts.TitleEdit.Text);
+    Result.OwnText := FDialog.FSetup.Rules.OwnText(mForm, Result.Description, FDialog.Parts.Content.FormPanel.Answers,
+      FDialog.FSetup.Mappings, FDialog.FSetup.Facts);
+  end;
+end;
+
+procedure TAtlasNewIssueSimilarFlow.Restart;
+begin
+  if (FDialog.FSetup.Similar <> nil) and not FDialog.Sending then
+  begin
+    FDialog.FSetup.Similar.Changed(Input);
+  end;
+end;
+
+procedure TAtlasNewIssueSimilarFlow.ShowIssues(const AIssues: TArray<TAtlasNewIssueSimilar>);
+var
+  mParts: TAtlasNewIssueParts;
+  mRow: TAtlasNewIssueSimilarRow;
+  mTarget: TAtlasTrackerTarget;
+begin
+  mParts := FDialog.Parts;
+  mRow := mParts.SimilarRow;
+  if not mRow.Accept(AIssues, FDialog.Target(mTarget) and FDialog.FSetup.Similar.CanComment(mTarget)) then
+  begin
+    Exit;
+  end;
+  if (FDialog.ActiveControl <> nil) and mRow.ContainsControl(FDialog.ActiveControl) then
+  begin
+    // Der Knopf mit dem Fokus wird gleich freigegeben.
+    FDialog.ActiveControl := mParts.TitleEdit;
+  end;
+  // Leer hat der Kasten dieselbe Oberkante wie der Bereich darunter und kann beim Ausrichten dahinter geraten.
+  mRow.Top := mParts.TitleEdit.Parent.BoundsRect.Bottom;
+  mParts.Resize(mRow, mRow.NeededHeight);
+  mRow.Rebuild(TTimeZone.Local.ToUniversalTime(Now));
+end;
+
+procedure TAtlasNewIssueSimilarFlow.OpenIssue(const AIssue: TAtlasNewIssueSimilar; ABrowser: Boolean);
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  if not FDialog.Sending and FDialog.Target(mTarget) then
+  begin
+    FDialog.FSetup.Similar.ShowIssue(mTarget, AIssue.Key, ABrowser);
+  end;
+end;
+
+procedure TAtlasNewIssueSimilarFlow.CommentIssue(const AIssue: TAtlasNewIssueSimilar);
+begin
+  if FDialog.Sending then
+  begin
+    Exit;
+  end;
+  FInstead.Key := AIssue.Key;
+  FInstead.Input := Input;
+  FDialog.ModalResult := mrCancel;
+end;
+
 /// <summary>„Anlegen“ von ADialog folgt dem Recht im gewählten Projekt (#2437): jetzt, beim Verlassen des Felds
 /// „Projekt“ und nach jedem Lesen der Rechte. ALockOf und AWatch wie in TAtlasNewIssueSetup.</summary>
 procedure FollowRights(ADialog: TAtlasNewIssueDialog; const ALockOf: TFunc<TAtlasTrackerTarget, string>;
@@ -999,6 +1165,7 @@ begin
   OnCloseQuery := FormCloseQuery;
   FParts := TAtlasNewIssueParts.Create(Self);
   FHints := TAtlasNewIssueHintFlow.Create(Self);
+  FSimilar := TAtlasNewIssueSimilarFlow.Create(Self);
   FParts.Buttons.CancelButton.OnClick := CancelClick;
   FParts.Buttons.CreateButton.OnClick := CreateClick;
   FParts.Buttons.BrowseButton.OnClick := BrowseClick;
@@ -1019,6 +1186,8 @@ begin
   begin
     FSetup.Watch(nil);
   end;
+  // Vor der Einrichtung: meldet der Suche, dass der Dialog zu ist.
+  FreeAndNil(FSimilar);
   FSetup := TAtlasNewIssueSetup.Empty;
   FFields := TAtlasNewIssueFields.Empty;
   FResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NotConfigured);
@@ -1066,7 +1235,6 @@ begin
   FParts.Content.IncludeCodeBox.Enabled := Trim(FSetup.Code) <> '';
   FParts.StartNowBox.Enabled := FSetup.CanStart;
   FParts.Buttons.BrowseButton.Visible := Assigned(FSetup.OnBrowse);
-  FParts.SimilarRow.OnOpen := FSetup.OnBrowse;
   FParts.TrackerBox.OnChange := TrackerChange;
   FParts.TemplateBox.OnChange := TemplateChange;
   FParts.TitleEdit.OnChange := Changed;
@@ -1104,6 +1272,7 @@ begin
   FParts.Content.CodeMemo.Enabled := FParts.Content.IncludeCodeBox.Checked;
   FParts.AssigneeBox.Enabled := not FParts.AssignToMeBox.Checked;
   FHints.Restart;
+  FSimilar.Restart;
   if not FSending and (Length(FSetup.Trackers) = 0) then
   begin
     FParts.StatusLabel.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTracker);
@@ -1127,7 +1296,6 @@ begin
   ShowGitHub;
   // Erst danach: ShowGitHub schlägt aus der Liste des vorigen Trackers noch einmal vor.
   FParts.TypeBox.DropSuggestion;
-  ShowSimilar(nil);
   // Was noch lädt, gehört zum vorigen Tracker: Seine Antwort verfällt und räumt den Stand nicht mehr auf.
   if not FSending then
   begin
@@ -1429,18 +1597,12 @@ end;
 procedure TAtlasNewIssueDialog.ApplyTemplate(AIndex: Integer);
 var
   mOld, mForm: TAtlasIssueForm;
-  mTitle: string;
 begin
   CurrentForm(mOld);
   FFormIndex := AIndex;
   CurrentForm(mForm);
   // Titel: Präfix der vorigen Vorlage weg, das der neuen davor (Eingetipptes bleibt).
-  mTitle := FParts.TitleEdit.Text;
-  if (Trim(mOld.TitlePrefix) <> '') and StartsText(mOld.TitlePrefix, mTitle) then
-  begin
-    mTitle := Copy(mTitle, Length(mOld.TitlePrefix) + 1, MaxInt);
-  end;
-  FParts.TitleEdit.Text := FSetup.Rules.TitleOf(mForm, mTitle);
+  FParts.TitleEdit.Text := FSetup.Rules.TitleOf(mForm, WithoutPrefix(mOld, FParts.TitleEdit.Text));
   if (mForm.IssueType <> '') and (Length(FFields.GitHub.IssueTypes) > 0) then
   begin
     FParts.TypeBox.Suggest(mForm.IssueType);
@@ -1591,12 +1753,7 @@ var
 begin
   // Auch ohne neues Laden: Antworten zum vorigen Tracker verfallen.
   Inc(FLoadTicket);
-  if not Target(mTarget) or not mTarget.Configured then
-  begin
-    Exit;
-  end;
-  LoadSimilar(mTarget);
-  if not Assigned(FOnLoad) then
+  if not Target(mTarget) or not mTarget.Configured or not Assigned(FOnLoad) then
   begin
     Exit;
   end;
@@ -1612,36 +1769,6 @@ begin
         mLink.Dialog.ShowFields(AFields, ALoaded);
       end;
     end);
-end;
-
-procedure TAtlasNewIssueDialog.LoadSimilar(const ATarget: TAtlasTrackerTarget);
-var
-  mLinkRef: IInterface;
-  mLink: TAtlasNewIssueLink;
-  mTicket: Integer;
-begin
-  if not Assigned(FSetup.OnSimilar) then
-  begin
-    Exit;
-  end;
-  mTicket := FLoadTicket;
-  mLinkRef := FLinkRef;
-  mLink := FLink;
-  FSetup.OnSimilar(ATarget,
-    procedure(const AIssues: TArray<TAtlasNewIssueSimilar>)
-    begin
-      if (mLinkRef <> nil) and (mLink.Dialog <> nil) and (mLink.Dialog.FLoadTicket = mTicket) then
-      begin
-        mLink.Dialog.ShowSimilar(AIssues);
-      end;
-    end);
-end;
-
-procedure TAtlasNewIssueDialog.ShowSimilar(const AIssues: TArray<TAtlasNewIssueSimilar>);
-begin
-  FParts.SimilarRow.Accept(AIssues);
-  FParts.Resize(FParts.SimilarRow, FParts.SimilarRow.NeededHeight);
-  FParts.SimilarRow.Rebuild(FParts.Scaled(cGap + cLabelWidth));
 end;
 
 procedure TAtlasNewIssueDialog.ShowFields(const AFields: TAtlasNewIssueFields; ALoaded: Boolean);
@@ -1686,6 +1813,7 @@ class function TAtlasNewIssueDialog.Execute(const ASetup: TAtlasNewIssueSetup;
   out AStartNow: Boolean): Boolean;
 var
   mDialog: TAtlasNewIssueDialog;
+  mInstead: TAtlasNewIssueInstead;
 begin
   AResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NotConfigured);
   AStartNow := False;
@@ -1697,8 +1825,14 @@ begin
       AResult := mDialog.IssueResult;
       AStartNow := mDialog.Parts.StartNowBox.Checked and mDialog.Parts.StartNowBox.Enabled;
     end;
+    mInstead := mDialog.Similar.Instead;
   finally
     mDialog.Free;
+  end;
+  if mInstead.Key <> '' then
+  begin
+    // Erst nach dem modalen Dialog: Vorher wäre das Fenster mit dem Editor gesperrt.
+    ASetup.Similar.CommentInstead(mInstead.Key, mInstead.Input);
   end;
 end;
 

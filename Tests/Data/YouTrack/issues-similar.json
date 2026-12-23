@@ -1,0 +1,32 @@
+[
+  {
+    "idReadable": "ATL-812",
+    "numberInProject": 812,
+    "summary": "Speicherleck beim Schließen des Dialogs",
+    "created": 1796026500000,
+    "updated": 1796112900000,
+    "resolved": 1796112900000,
+    "customFields": [
+      {"name": "Zustand", "value": {"name": "Erledigt", "$type": "StateBundleElement"}, "$type": "StateIssueCustomField"}
+    ],
+    "$type": "Issue"
+  },
+  {
+    "idReadable": "ATL-790",
+    "numberInProject": 790,
+    "summary": "Dialog gibt Speicher nicht frei",
+    "created": 1795940100000,
+    "updated": 1795940100000,
+    "resolved": null,
+    "customFields": [
+      {"name": "Zustand", "value": {"name": "Offen", "$type": "StateBundleElement"}, "$type": "StateIssueCustomField"}
+    ],
+    "$type": "Issue"
+  },
+  {
+    "idReadable": "ATL-7",
+    "numberInProject": 7,
+    "summary": "Ohne Zeiten",
+    "customFields": []
+  }
+]

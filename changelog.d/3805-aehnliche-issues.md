@@ -1,0 +1,5 @@
+﻿### Neu
+- Dialog „Issue anlegen“ zeigt ähnliche Issues, bevor ein Duplikat entsteht: Beim Tippen erscheint unter dem Titel der Kasten „Gibt es schon?“ mit bis zu fünf Treffern des Trackers (Kennung, Titel, Zustand, Alter), offene zuerst, bei YouTrack und GitHub. „Öffnen“ zeigt das Issue in der Vorschau, mit Strg im Browser; „Stattdessen kommentieren“ schließt den Dialog und legt Titel und Text des Entwurfs in das Kommentarfeld des Issues. „Anlegen“ bleibt immer möglich, die Suche läuft verzögert im Hintergrund. Passt der Dialog nicht auf den Bildschirm, rollen seine Felder; Stand und Knöpfe bleiben sichtbar. Bei einem Fehler-Issue ersetzt der Kasten die Zeile „Ähnlich“. Schalter `issues.create.duplicates`, vorbelegt an (#3805)
+
+### Tests
+- DUnitX-Tests für ähnliche Issues: Suchbegriffe aus Titel, Beschreibung und Ausnahme (deutsch, englisch, entschärfte Suchausdrücke), Rangfolge, zweite Suche und Minutengrenze, Kasten im Dialog mit Ein- und Ausblenden, „Öffnen“, „Stattdessen kommentieren“ und Antworten nach dem Schließen, `Atlas.Text.Words` und die Einstellung (#3805)
