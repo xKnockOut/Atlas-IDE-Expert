@@ -76,7 +76,7 @@ begin
   begin
     Exit;
   end;
-  if (AVcs = nil) or not AVcs.Changes(ARoot, ABase, ASettings, mChanges, mError) then
+  if (AVcs = nil) or not AVcs.Changes(ARoot, ABase, ASettings, False, mChanges, mError) then
   begin
     ANote := cTexts[TMcpCoChangeText.NoChanges].Fmt([mError]);
     Exit;

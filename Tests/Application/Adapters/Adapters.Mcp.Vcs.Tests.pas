@@ -53,7 +53,7 @@ var
   mError: string;
 begin
   mVcs := TMcpVcsAdapter.New(PlatformAccess);
-  Assert.IsFalse(mVcs.Changes(AFolder, '', ASettings, mChanges, mError), 'Änderungen');
+  Assert.IsFalse(mVcs.Changes(AFolder, '', ASettings, True, mChanges, mError), 'Änderungen');
   Assert.IsNull(mChanges);
   Assert.Contains(mError, AExpected);
   Assert.IsFalse(mVcs.Hotspots(AFolder, ASettings, mHotspots, mError), 'Hotspots');

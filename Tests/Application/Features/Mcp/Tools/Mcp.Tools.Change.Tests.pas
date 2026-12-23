@@ -190,8 +190,8 @@ type
     FHistory: IHotspotVcs;
   public
     constructor Create(const AHistory: IHotspotVcs);
-    function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; out AChanges: IMcpVcsChanges;
-      out AError: string): Boolean;
+    function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; AWithLines: Boolean;
+      out AChanges: IMcpVcsChanges; out AError: string): Boolean;
     function Hotspots(const AFolder: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs;
       out AError: string): Boolean;
     function SymbolHistory(const AFolder: string; const ASettings: TServerSettings; out AVcs: ISymbolHistoryVcs;
@@ -204,7 +204,7 @@ begin
   FHistory := AHistory;
 end;
 
-function TFakeVcs.Changes(const ARoot, ABase: string; const ASettings: TServerSettings;
+function TFakeVcs.Changes(const ARoot, ABase: string; const ASettings: TServerSettings; AWithLines: Boolean;
   out AChanges: IMcpVcsChanges; out AError: string): Boolean;
 begin
   AChanges := nil;

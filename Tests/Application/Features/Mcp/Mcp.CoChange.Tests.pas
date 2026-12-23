@@ -76,10 +76,11 @@ type
     FError: string;
     FCalls: Integer;
     FBase: string;
+    FWithLines: Boolean;
   public
     constructor Create(const AFiles: TArray<string>; const AError: string);
-    function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; out AChanges: IMcpVcsChanges;
-      out AError: string): Boolean;
+    function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; AWithLines: Boolean;
+      out AChanges: IMcpVcsChanges; out AError: string): Boolean;
     function Hotspots(const AFolder: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs;
       out AError: string): Boolean;
     function SymbolHistory(const AFolder: string; const ASettings: TServerSettings; out AVcs: ISymbolHistoryVcs;
@@ -91,6 +92,7 @@ type
     function LineChanged(const AFileName: string; ALine: Integer): Boolean;
     property Calls: Integer read FCalls;
     property Base: string read FBase;
+    property WithLines: Boolean read FWithLines;
   end;
 
 constructor TFakeVcs.Create(const AFiles: TArray<string>; const AError: string);
@@ -100,11 +102,12 @@ begin
   FError := AError;
 end;
 
-function TFakeVcs.Changes(const ARoot, ABase: string; const ASettings: TServerSettings;
+function TFakeVcs.Changes(const ARoot, ABase: string; const ASettings: TServerSettings; AWithLines: Boolean;
   out AChanges: IMcpVcsChanges; out AError: string): Boolean;
 begin
   Inc(FCalls);
   FBase := ABase;
+  FWithLines := AWithLines;
   AError := FError;
   Result := FError = '';
   if Result then
@@ -199,6 +202,7 @@ begin
   Assert.AreEqual('co-change-missing', mFiles[0].Findings[0].RuleId);
   Assert.Contains(mFiles[0].Findings[0].Message, 'README_DE.md');
   Assert.AreEqual('main', mFake.Base);
+  Assert.IsFalse(mFake.WithLines, 'Zeilen braucht der Abgleich nicht');
 end;
 
 procedure TMcpCoChangeTests.ChangedPartnerIsQuiet;
