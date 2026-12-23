@@ -1,0 +1,133 @@
+﻿unit Atlas.Common.History.GitRegex.Tests;
+
+// Tests der Übersetzung regulärer Ausdrücke (PCRE) für git (POSIX-ERE) in der Suche im Verlauf (#2289).
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TGitRegexTests = class
+  private
+    /// <summary>Übersetzung von APattern mit „CR“ und „TAB“ statt der Zeichen; „!“ mit der Stelle, wenn sie
+    /// scheitert.</summary>
+    function Translated(const APattern: string): string;
+  public
+    [Test]
+    [TestCase('unverändert', 'Queue\(nil;Queue\(nil', ';')]
+    [TestCase('GNU-Erweiterungen', '\bFoo\W\s*\w+\B;\bFoo\W\s*\w+\B', ';')]
+    [TestCase('Ziffern', '\d{4};[0-9]{4}', ';')]
+    [TestCase('keine Ziffer', '\D+;[^0-9]+', ';')]
+    [TestCase('Tabulator', 'a\tb;aTABb', ';')]
+    [TestCase('Anfang und Ende', '\AFoo\z;^FooCR?$', ';')]
+    [TestCase('wörtliche Satzzeichen', '\.\/\-\"\<;\./-"<', ';')]
+    procedure TranslatesEscapes(const APattern, AExpected: string);
+    /// <summary>git sieht den Wagenrücklauf am Zeilenende, die Suchleiste nicht.</summary>
+    [Test]
+    procedure LineEndAllowsCarriageReturn;
+    [Test]
+    [TestCase('ohne Nummer', '(?:a|b);(a|b)', ';')]
+    [TestCase('verschiebt Rückverweise', '(?:a)(b)\1;(a)(b)\2', ';')]
+    [TestCase('Rückverweis bleibt', '(a)\1;(a)\1', ';')]
+    procedure TranslatesGroups(const APattern, AExpected: string);
+    [Test]
+    [TestCase('träge', 'a.*?b+?c??;a.*b+c?', ';')]
+    [TestCase('träge mit Anzahl', 'a{2,3}?;a{2,3}', ';')]
+    [TestCase('Klammer als Zeichen', '{\$IFDEF.*};\{\$IFDEF.*\}', ';')]
+    [TestCase('keine Menge', 'a{,b;a\{,b', ';')]
+    procedure TranslatesQuantifiersAndBraces(const APattern, AExpected: string);
+    [Test]
+    [TestCase('Bereich', '[a-z_];[a-z_]', ';')]
+    [TestCase('Ziffern', '[\d_]+;[0-9_]+', ';')]
+    [TestCase('Mengen', '[\w\s.];[[:alnum:]_[:space:].]', ';')]
+    [TestCase('POSIX-Klasse', '[[:alpha:]x];[[:alpha:]x]', ';')]
+    [TestCase('Klammern', '[\]\[a];[]a[]', ';')]
+    [TestCase('schließende vorn', '[]a];[]a]', ';')]
+    [TestCase('Rückstrich', '[\\a];[\a]', ';')]
+    [TestCase('Bindestrich', '[\-+a];[+a-]', ';')]
+    [TestCase('nur Dach', '[\^];\^', ';')]
+    [TestCase('Dach und Bindestrich', '[\^-];[-^]', ';')]
+    [TestCase('Dach hinten', '[a^];[a^]', ';')]
+    [TestCase('ohne Zeilenende', '[^\r\n,]|[^CR,]', '|')]
+    [TestCase('alles außer Zeilenende', '[^\n]*;.*', ';')]
+    procedure TranslatesBrackets(const APattern, AExpected: string);
+    [Test]
+    [TestCase('Vorausschau', 'Queue(?=x);(?=', ';')]
+    [TestCase('Rückschau', '(?<!x)Queue;(?<!', ';')]
+    [TestCase('benannte Gruppe', '(?P<name>x);(?P<', ';')]
+    [TestCase('Schalter', '(?i)queue;(?i', ';')]
+    [TestCase('Unicode-Eigenschaft', '\p{L};\p', ';')]
+    [TestCase('Zeichennummer', '\x41;\x', ';')]
+    [TestCase('Zeilenumbruch', 'a\nb;\n', ';')]
+    [TestCase('besitzergreifend', 'a++;++', ';')]
+    [TestCase('fehlende Gruppe', '(a)\2;\2', ';')]
+    [TestCase('Menge verneint in Klasse', '[\Dx];\D', ';')]
+    [TestCase('Bereich mit Klammer', '[Z-\]];Z-\]', ';')]
+    [TestCase('nur Zeilenende', '[\n];[\n]', ';')]
+    procedure RejectsWhatGitDoesNotKnow(const APattern, ARejected: string);
+    [Test]
+    procedure EscapesSpecialCharacters;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.History.GitRegex;
+
+function TGitRegexTests.Translated(const APattern: string): string;
+var
+  mRejected: string;
+begin
+  if not TGitRegex.TryTranslate(APattern, Result, mRejected) then
+  begin
+    Exit('!' + mRejected);
+  end;
+  Result := Result.Replace(#13, 'CR').Replace(#9, 'TAB');
+end;
+
+procedure TGitRegexTests.TranslatesEscapes(const APattern, AExpected: string);
+begin
+  Assert.AreEqual(AExpected, Translated(APattern));
+end;
+
+procedure TGitRegexTests.LineEndAllowsCarriageReturn;
+begin
+  Assert.AreEqual('Queue;CR?$', Translated('Queue;$'));
+  Assert.AreEqual('(aCR?$|bCR?$)', Translated('(a$|b$)'));
+  Assert.AreEqual('\$F0', Translated('\$F0'), 'maskiert ist es das Zeichen');
+  Assert.AreEqual('[$]', Translated('[$]'), 'in einer Klasse auch');
+end;
+
+procedure TGitRegexTests.TranslatesGroups(const APattern, AExpected: string);
+begin
+  Assert.AreEqual(AExpected, Translated(APattern));
+end;
+
+procedure TGitRegexTests.TranslatesQuantifiersAndBraces(const APattern, AExpected: string);
+begin
+  Assert.AreEqual(AExpected, Translated(APattern));
+end;
+
+procedure TGitRegexTests.TranslatesBrackets(const APattern, AExpected: string);
+begin
+  Assert.AreEqual(AExpected, Translated(APattern));
+end;
+
+procedure TGitRegexTests.RejectsWhatGitDoesNotKnow(const APattern, ARejected: string);
+begin
+  Assert.AreEqual('!' + ARejected, Translated(APattern));
+end;
+
+procedure TGitRegexTests.EscapesSpecialCharacters;
+begin
+  Assert.AreEqual('a\.b\(c\)\[\$F0\]\{\\\}', TGitRegex.Escape('a.b(c)[$F0]{\}'));
+  Assert.AreEqual('Größe', TGitRegex.Escape('Größe'));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TGitRegexTests);
+
+end.

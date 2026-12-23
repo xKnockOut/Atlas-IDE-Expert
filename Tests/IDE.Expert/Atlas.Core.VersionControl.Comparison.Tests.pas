@@ -32,6 +32,10 @@ type
     /// <summary>Fehlt die Datei im Commit, zeigt das der Baum; fehlt der Commit, ist nichts bekannt.</summary>
     [Test]
     procedure GitTellsMissingFileFromMissingCommit;
+    /// <summary>Windows schreibt den Namen anders als der Index: noch einmal mit dessen Schreibweise, aber nur, wenn
+    /// sie eindeutig ist und das Dateisystem beides für dieselbe Datei hält.</summary>
+    [Test]
+    procedure GitFindsFileInOtherSpelling;
     [Test]
     procedure SvnResolvesWithoutServerForWorkingCopy;
     /// <summary>Branch neben dem Trunk des Projekts, Datei mit ihrem Pfad unter dem Branch.</summary>
@@ -56,6 +60,24 @@ type
     procedure SvnBranchPointIsCopyRevision;
     [Test]
     procedure SvnTrunkHasNoBranchPoint;
+    /// <summary>Ein ausgecheckter Unterordner von trunk zweigt nirgends ab, auch nicht dort, wo er entstand.</summary>
+    [Test]
+    procedure SvnSubfolderOfTrunkHasNoBranchPoint;
+    /// <summary>Ein einfach angelegter Ordner ist kein Branch; von einer Kopie zählt nur die des Branches
+    /// oder eines Ordners darüber.</summary>
+    [Test]
+    [TestCase('Plain', '/Kasse/branches/x,,')]
+    [TestCase('Parent', '/Kasse/branches,/Kasse/zweige,17')]
+    [TestCase('Child', '/Kasse/branches/x/Src,/Lib/Src,')]
+    [TestCase('Neighbour', '/Kasse/branches/xy,/Kasse/trunk,')]
+    procedure SvnBranchPointNeedsCopyOfTheBranch(const APath, ASource, ARevision: string);
+    /// <summary>Branch in einem Ordner (branches/features/x): Die Datei steht im anderen Branch ohne diesen Rest.
+    /// </summary>
+    [Test]
+    procedure SvnReadsOtherBranchFromNestedBranch;
+    /// <summary>Ausgecheckter Ordner des Projekts, den es im anderen Branch auch gibt: Die Datei fehlt dort.</summary>
+    [Test]
+    procedure SvnFileMissingInOtherBranchStaysMissing;
     [Test]
     procedure SvnRejectsBadRevisions;
     [Test]
@@ -63,6 +85,20 @@ type
     /// <summary>Der Patch steht unverändert in der Datei, die git apply --cached liest, und ist danach weg.</summary>
     [Test]
     procedure GitStagesPatchFromFile;
+    /// <summary>Attribute und core.autocrlf entscheiden, ob git Kodierung und Zeilenenden umwandelt.</summary>
+    [Test]
+    [TestCase('Plain', 'unspecified,unspecified,unspecified,,False,False')]
+    [TestCase('AutoCrLf', 'unspecified,unspecified,unspecified,true,False,True')]
+    [TestCase('AutoCrLfInput', 'unspecified,unspecified,unspecified,input,False,True')]
+    [TestCase('AutoCrLfOff', 'unspecified,unspecified,unspecified,false,False,False')]
+    [TestCase('Text', 'unspecified,set,unspecified,,False,True')]
+    [TestCase('TextAuto', 'unspecified,auto,unspecified,,False,True')]
+    [TestCase('NoText', 'unspecified,unset,unspecified,true,False,False')]
+    [TestCase('EndOfLine', 'unspecified,unspecified,crlf,,False,True')]
+    [TestCase('Encoding', 'windows-1252,unset,unspecified,,True,False')]
+    procedure GitTellsStagedForm(const AEncoding, AText, AEndOfLine, AAutoCrLf: string; AUtf8, ALineFeeds: Boolean);
+    [Test]
+    procedure GitWithoutAnswerTellsNoStagedForm;
     [Test]
     procedure OnlyGitOffersStaging;
     [Test]
@@ -84,11 +120,12 @@ uses
   Atlas.Core.VersionControl.TestSupport;
 
 const
-  cGitPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
   cRefs = 'for-each-ref --format=%(objectname):%(refname) ';
-  // svn log --stop-on-copy -q --xml -r 1:HEAD -l 1 ^/Kasse/branches/x@HEAD
+  // svn log --stop-on-copy -q -v --xml -r 1:HEAD -l 1 ^/Kasse/branches/x@HEAD
   cSvnCopyLog = '<?xml version="1.0" encoding="UTF-8"?>'#10'<log>'#10'<logentry'#10'   revision="17">'#10 +
-    '<author>marco</author>'#10'<date>2026-12-22T05:03:06.811862Z</date>'#10'</logentry>'#10'</log>'#10;
+    '<author>marco</author>'#10'<date>2026-12-22T05:03:06.811862Z</date>'#10'<paths>'#10'<path'#10'   action="A"'#10 +
+    '   copyfrom-path="/Kasse/trunk"'#10'   copyfrom-rev="16"'#10'   kind="dir">/Kasse/branches/x</path>'#10 +
+    '</paths>'#10'</logentry>'#10'</log>'#10;
 
 function GitVcs(const ARunner: IAtlasVcsRunner): IAtlasVcsComparison;
 var
@@ -254,10 +291,42 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, GitVcs(mRunnerRef).ContentAt(Under('src/A.pas'),
     TAtlasVcsBaseStand.Make(cHash1, ''), mContent, mFound));
   Assert.IsFalse(mFound);
-  Assert.AreEqual(cGitPrefix + 'ls-tree --name-only ' + cHash1 + ' -- src/A.pas', mRunner.Calls[1]);
+  Assert.AreEqual(cGitPrefix + 'ls-files -z -- :(icase,literal)src/A.pas', mRunner.Calls[1], 'andere Schreibweise?');
+  Assert.AreEqual(cGitPrefix + 'ls-tree --name-only ' + cHash1 + ' -- src/A.pas', mRunner.Calls[2]);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, GitVcs(mRunnerRef).ContentAt(Under('src/A.pas'),
     TAtlasVcsBaseStand.Make(cHash2, ''), mContent, mFound), 'Commit fehlt');
   Assert.IsFalse(mFound);
+end;
+
+procedure TAtlasVcsComparisonTests.GitFindsFileInOtherSpelling;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mContent: TBytes;
+  mFound: Boolean;
+
+  // Liest src/a.pas, wenn der Index AIndex nennt.
+  procedure Read(const AIndex: string);
+  begin
+    mRunner := TVcsPartRunner.Create;
+    mRunnerRef := mRunner;
+    mRunner.Answer('show HEAD:src/A.pas', 'unit A;');
+    mRunner.Fail('show');
+    mRunner.Answer('ls-files', AIndex);
+    mRunner.Answer('core.ignorecase', 'true'#10);
+    Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, GitVcs(mRunnerRef).ContentAt(Under('src/a.pas'),
+      TAtlasVcsBaseStand.Make('', ''), mContent, mFound));
+  end;
+
+begin
+  Read('src/A.pas'#0);
+  Assert.IsTrue(mFound, 'steht als A.pas im Index');
+  Assert.AreEqual('unit A;', TEncoding.UTF8.GetString(mContent));
+  Assert.AreEqual(cGitPrefix + 'show HEAD:src/A.pas', mRunner.Calls[High(mRunner.Calls)]);
+  Read('src/A.pas'#0'src/a.PAS'#0);
+  Assert.IsFalse(mFound, 'nicht eindeutig');
+  Read('src/a.pas'#0);
+  Assert.IsFalse(mFound, 'gleich geschrieben: im Commit fehlt sie wirklich');
 end;
 
 procedure TAtlasVcsComparisonTests.SvnTellsMissingFileFromSilentServer(const AError, AOutcome: string);
@@ -377,7 +446,7 @@ begin
   mRunner.Answer('relative-url .', '^/Kasse/branches/x'#10);
   mRunner.Answer('log', cSvnCopyLog);
   AssertStand(SvnVcs(mRunnerRef), 'branchPoint', '', '17', '');
-  Assert.AreEqual('log --stop-on-copy -q --xml -r 1:HEAD -l 1 ^/Kasse/branches/x@HEAD --non-interactive',
+  Assert.AreEqual('log --stop-on-copy -q -v --xml -r 1:HEAD -l 1 ^/Kasse/branches/x@HEAD --non-interactive',
     mRunner.Calls[1]);
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
@@ -396,6 +465,76 @@ begin
   mRunner.Answer('relative-url .', '^/Kasse/trunk'#10);
   AssertStand(SvnVcs(mRunnerRef), 'branchPoint', '', '', '');
   Assert.AreEqual(1, Integer(Length(mRunner.Calls)), 'ohne Frage an den Server');
+end;
+
+procedure TAtlasVcsComparisonTests.SvnSubfolderOfTrunkHasNoBranchPoint;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Answer('relative-url .', '^/Kasse/trunk/Src'#10);
+  AssertStand(SvnVcs(mRunnerRef), 'branchPoint', '', '', '');
+  Assert.AreEqual(1, Integer(Length(mRunner.Calls)), 'ohne Frage an den Server');
+end;
+
+procedure TAtlasVcsComparisonTests.SvnBranchPointNeedsCopyOfTheBranch(const APath, ASource, ARevision: string);
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mCopy: string;
+begin
+  mCopy := '';
+  if ASource <> '' then
+  begin
+    mCopy := ' copyfrom-path="' + ASource + '" copyfrom-rev="3"';
+  end;
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Answer('relative-url .', '^/Kasse/branches/x'#10);
+  mRunner.Answer('log', '<log><logentry revision="17"><paths><path action="A"' + mCopy + ' kind="dir">' + APath +
+    '</path><path action="M" kind="dir">/Kasse/branches/x</path></paths></logentry></log>');
+  AssertStand(SvnVcs(mRunnerRef), 'branchPoint', '', ARevision, '');
+end;
+
+procedure TAtlasVcsComparisonTests.SvnReadsOtherBranchFromNestedBranch;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mContent: TBytes;
+  mFound: Boolean;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Answer('relative-url .', '^/Kasse/branches/features/x'#10);
+  mRunner.Answer('relative-url src/A.pas@', '^/Kasse/branches/features/x/src/A.pas'#10);
+  mRunner.FailWith('cat ^/Kasse/trunk/x/', 'svn: E160013: path not found');
+  mRunner.Fail('info ^/Kasse/trunk/x@57');
+  mRunner.Answer('cat ^/Kasse/trunk/src/A.pas@57', 'unit A;');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, SvnVcs(mRunnerRef).ContentAt(Under('src/A.pas'),
+    TAtlasVcsBaseStand.Make('57', 'Kasse/trunk'), mContent, mFound));
+  Assert.IsTrue(mFound);
+  Assert.AreEqual('unit A;', TEncoding.UTF8.GetString(mContent));
+end;
+
+procedure TAtlasVcsComparisonTests.SvnFileMissingInOtherBranchStaysMissing;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mContent: TBytes;
+  mFound: Boolean;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Answer('relative-url .', '^/Kasse/branches/x/Src'#10);
+  mRunner.Answer('relative-url A.pas@', '^/Kasse/branches/x/Src/A.pas'#10);
+  mRunner.FailWith('cat ^/Kasse/trunk/Src/', 'svn: E160013: path not found');
+  mRunner.Answer('cat', 'andere Datei');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, SvnVcs(mRunnerRef).ContentAt(Under('A.pas'),
+    TAtlasVcsBaseStand.Make('57', 'Kasse/trunk'), mContent, mFound));
+  Assert.IsFalse(mFound, 'trunk/Src gibt es: nicht trunk/A.pas lesen');
+  Assert.AreEqual('info ^/Kasse/trunk/Src@57 --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
 end;
 
 procedure TAtlasVcsComparisonTests.SvnRejectsBadRevisions;
@@ -453,6 +592,50 @@ begin
   Assert.IsFalse(FileExists(mCall.Substring(mCall.LastIndexOf('nowarn ') + 7)), 'Datei bleibt nicht liegen');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mStaging.StagePatch(nil), 'leerer Patch');
   Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
+end;
+
+procedure TAtlasVcsComparisonTests.GitTellsStagedForm(const AEncoding, AText, AEndOfLine, AAutoCrLf: string; AUtf8,
+  ALineFeeds: Boolean);
+const
+  cPath = 'src/A.pas'#0;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mStaging: IAtlasVcsStaging;
+  mForm: TAtlasVcsStagedForm;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Answer('check-attr', cPath + 'working-tree-encoding'#0 + AEncoding + #0 + cPath + 'text'#0 + AText + #0 +
+    cPath + 'eol'#0 + AEndOfLine + #0);
+  if AAutoCrLf = '' then
+  begin
+    mRunner.Fail('core.autocrlf');
+  end
+  else
+  begin
+    mRunner.Answer('core.autocrlf', AAutoCrLf + #10);
+  end;
+  Assert.IsTrue(Supports(GitVcs(mRunnerRef), IAtlasVcsStaging, mStaging));
+  mForm := mStaging.StagedForm(Under('src/A.pas'));
+  Assert.AreEqual(cGitPrefix + 'check-attr -z working-tree-encoding text eol -- src/A.pas', mRunner.Calls[0]);
+  Assert.AreEqual(AUtf8, mForm.Utf8, 'Kodierung');
+  Assert.AreEqual(ALineFeeds, mForm.LineFeeds, 'Zeilenenden');
+end;
+
+procedure TAtlasVcsComparisonTests.GitWithoutAnswerTellsNoStagedForm;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mStaging: IAtlasVcsStaging;
+  mForm: TAtlasVcsStagedForm;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Fail('check-attr');
+  Assert.IsTrue(Supports(GitVcs(mRunnerRef), IAtlasVcsStaging, mStaging));
+  mForm := mStaging.StagedForm(Under('src/A.pas'));
+  Assert.IsFalse(mForm.Utf8 or mForm.LineFeeds);
 end;
 
 procedure TAtlasVcsComparisonTests.OnlyGitOffersStaging;

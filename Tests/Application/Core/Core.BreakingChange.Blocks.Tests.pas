@@ -22,6 +22,9 @@ type
     /// <summary>Eine neue Methode beginnt mit ihrem Kopf, nicht mit dem end der Methode davor.</summary>
     [Test]
     procedure NewMethodStartsWithItsHeading;
+    /// <summary>Auch mit tausenden Zeilen dazwischen bleiben es zwei Blöcke.</summary>
+    [Test]
+    procedure SplitsLargeUnitIntoHunks;
     /// <summary>Eine Formulardatei ist ein einziger Block, auch bei getrennten Änderungen.</summary>
     [Test]
     procedure FormFileIsOneBlock;
@@ -76,6 +79,39 @@ type
     /// andere neue Unit nicht.</summary>
     [Test]
     procedure CouplesNewUnitWithItsReferences;
+    /// <summary>Ein Formular koppelt nur über seine geänderten Zeilen, nicht über Left und Top in den übrigen.
+    /// </summary>
+    [Test]
+    procedure FormCouplesThroughChangedLinesOnly;
+    /// <summary>Ein neuer Ereigniseintrag im Formular und seine Methode gehören zusammen.</summary>
+    [Test]
+    procedure FormEventStaysWithItsMethod;
+    /// <summary>Eine geänderte Version in der Projektdatei zieht keine Unit mit; ihre XML-Wörter sind keine Namen.
+    /// </summary>
+    [Test]
+    procedure ProjectFileCouplesThroughUnitsOnly;
+    /// <summary>Wechselt eine Unit den Ordner, gehören alte und neue Datei, uses-Eintrag und Projektdatei zusammen;
+    /// ohne Einträge auch die beiden Dateien allein.</summary>
+    [Test]
+    procedure CouplesMovedUnitWithItsReferences;
+    /// <summary>Ein neuer Wert einer Aufzählung gehört zu seiner Verwendung, auch in einer anderen Unit und in einer
+    /// eigenen Zeile.</summary>
+    [Test]
+    procedure CouplesEnumValues;
+    /// <summary>Ein neuer generischer Typ gehört zu seiner Verwendung, seine Methoden zur Deklaration.</summary>
+    [Test]
+    procedure CouplesGenericTypes;
+    /// <summary>Eine Variable mit Wert in ihrer Anweisung gehört zu den Blöcken, die sie verwenden.</summary>
+    [Test]
+    procedure CouplesInlineVariable;
+    /// <summary>Namen mit Umlaut koppeln wie andere, ohne Rücksicht auf Groß- und Kleinschreibung.</summary>
+    [Test]
+    procedure CouplesNamesWithUmlauts;
+    /// <summary>Ein Name hinter einem String oder Kommentar in derselben Zeile zählt.</summary>
+    [Test]
+    [TestCase('String', '  Log(''x''); Buche;')]
+    [TestCase('Kommentar', '  { alt } Buche;')]
+    procedure FindsNamesBehindNoise(const ALine: string);
   end;
 
 implementation
@@ -168,6 +204,33 @@ begin
     [False])));
   Assert.AreEqual(5, mBlocks[0].NewCount);
   Assert.AreEqual('procedure N;', mFile.NewLines[mBlocks[0].NewStart]);
+end;
+
+procedure TBreakingChangeBlocksTests.SplitsLargeUnitIntoHunks;
+const
+  cCount = 3000;
+  cFirst = 2;
+  cLast = 2990;
+var
+  mOld, mNew: TArray<string>;
+  mIndex: Integer;
+  mBlocks: TArray<TBreakingChangeBlock>;
+begin
+  mOld := nil;
+  SetLength(mOld, cCount);
+  for mIndex := 0 to cCount - 1 do
+  begin
+    mOld[mIndex] := Format('a%0:d := %0:d;', [mIndex]);
+  end;
+  mNew := Copy(mOld);
+  mNew[cFirst] := 'x := 1;';
+  mNew[cLast] := 'y := 1;';
+  mBlocks := TBreakingChangeBlocks.Split([FileOf('A.pas', mOld, mNew)]);
+  Assert.AreEqual(2, Integer(Length(mBlocks)));
+  Assert.AreEqual(cFirst, mBlocks[0].OldStart);
+  Assert.AreEqual(1, mBlocks[0].OldCount);
+  Assert.AreEqual(cLast, mBlocks[1].OldStart);
+  Assert.AreEqual(1, mBlocks[1].NewCount);
 end;
 
 procedure TBreakingChangeBlocksTests.FormFileIsOneBlock;
@@ -417,6 +480,109 @@ begin
     FileOf('Core.Other.pas', nil, ['unit Core.Other;', 'interface', 'implementation', 'end.'])];
   Assert.AreEqual('0+1+2|3', GroupsText(TBreakingChangeBlocks.Couple(mFiles, TBreakingChangeBlocks.Split(mFiles),
     nil)));
+end;
+
+/// <summary>Form mit Left, Top und der Zeile ALine.</summary>
+function FormLines(const ALine: string): TArray<string>;
+begin
+  Result := ['object Main: TMain', '  Left = 0', '  Top = 0', ALine, 'end'];
+end;
+
+/// <summary>Unit AName, deren interface-Teil mit ANew eine Zeile dazubekam.</summary>
+function UnitWith(const AName, ANew: string): TBreakingChangeFile;
+begin
+  Result := FileOf(AName + '.pas', ['unit ' + AName + ';', 'interface', 'type', 'implementation', 'end.'],
+    ['unit ' + AName + ';', 'interface', 'type', ANew, 'implementation', 'end.']);
+end;
+
+procedure TBreakingChangeBlocksTests.FormCouplesThroughChangedLinesOnly;
+begin
+  Assert.AreEqual('0|1|2', Coupled([FileOf('Main.dfm', FormLines('  Caption = ''Alt'''),
+    FormLines('  Caption = ''Neu''')), UnitWith('A', '    Left: Integer;'),
+    FileOf('B.pas', ['unit B;', 'end.'], ['unit B;', 'x := ARect.Top;', 'end.'])]));
+end;
+
+procedure TBreakingChangeBlocksTests.FormEventStaysWithItsMethod;
+begin
+  Assert.AreEqual('0+1', Coupled([FileOf('Main.dfm', FormLines('  Tag = 1'), FormLines('  OnClick = FormClick')),
+    UnitWith('Main', '    procedure FormClick(Sender: TObject);')]));
+end;
+
+procedure TBreakingChangeBlocksTests.ProjectFileCouplesThroughUnitsOnly;
+begin
+  Assert.AreEqual('0|1|2', Coupled([FileOf('P.dproj', ['<Project>', '<Version>1</Version>', '<Key Name="x">Value</Key>',
+    '</Project>'], ['<Project>', '<Version>2</Version>', '<Key Name="y">Value</Key>', '</Project>']),
+    UnitWith('A', '    Name: string;'), UnitWith('B', '    Value: string;')]));
+end;
+
+procedure TBreakingChangeBlocksTests.CouplesMovedUnitWithItsReferences;
+var
+  mUnit: TArray<string>;
+begin
+  mUnit := ['unit Foo;', 'interface', 'implementation', 'end.'];
+  Assert.AreEqual('0+1+2+3', Coupled([FileOf('Src/Foo.pas', mUnit, nil), FileOf('Neu/Foo.pas', nil, mUnit),
+    FileOf('P.dpr', ['program P;', 'uses', '  Foo in ''Src\Foo.pas'';', 'end.'],
+    ['program P;', 'uses', '  Foo in ''Neu\Foo.pas'';', 'end.']),
+    FileOf('P.dproj', ['<Project>', '<DCCReference Include="Src\Foo.pas"/>', '</Project>'],
+    ['<Project>', '<DCCReference Include="Neu\Foo.pas"/>', '</Project>'])]));
+  Assert.AreEqual('0+1', Coupled([FileOf('Src/Foo.pas', mUnit, nil), FileOf('Neu/Foo.pas', nil, mUnit)]));
+end;
+
+/// <summary>Unit A mit einer Aufzählung in den Zeilen AOld bzw. ANew und Unit B, die neu Wartend nennt.</summary>
+function EnumChange(const AOld, ANew: TArray<string>): string;
+var
+  mHead, mTail: TArray<string>;
+begin
+  mHead := ['unit A;', 'interface', 'type'];
+  mTail := ['implementation', 'end.'];
+  Result := Coupled([FileOf('A.pas', mHead + AOld + mTail, mHead + ANew + mTail),
+    FileOf('B.pas', ['unit B;', 'end.'], ['unit B;', 'x := Wartend;', 'end.'])]);
+end;
+
+procedure TBreakingChangeBlocksTests.CouplesEnumValues;
+begin
+  Assert.AreEqual('0+1', EnumChange(['TState = (', '  Offen,', '  Fertig);'],
+    ['TState = (', '  Offen,', '  Wartend,', '  Fertig);']), 'eigene Zeile');
+  Assert.AreEqual('0+1', EnumChange(['TState = (', '  Offen);'], ['TState = (', '  Offen,', '  Wartend = 3);']),
+    'letzter Wert mit Zahl');
+  Assert.AreEqual('0+1', EnumChange(['TState = (Offen);'], ['TState = (Offen, Wartend);']), 'eine Zeile');
+  Assert.AreEqual('0|1', EnumChange(['TState = (Offen);'], ['TState = (Offen, Fertig);']), 'anderer Wert');
+end;
+
+procedure TBreakingChangeBlocksTests.CouplesGenericTypes;
+begin
+  Assert.AreEqual('0+1', Coupled([UnitWith('A', '  TNeu<T: class> = class'),
+    FileOf('B.pas', ['unit B;', 'end.'], ['unit B;', 'x := TNeu<Integer>.Lies;', 'end.'])]));
+  Assert.AreEqual('0+1', Coupled([UnitWith('A', '  TNeu<T> = reference to procedure;'),
+    FileOf('B.pas', ['unit B;', 'end.'], ['unit B;', 'FWert: TNeu<Integer>;', 'end.'])]));
+  Assert.AreEqual('0|1', Coupled([FileOf('A.pas', ['implementation', 'x', 'x', 'x', 'end.'],
+    ['implementation', 'procedure TNeu<T>.Foo;', 'x', 'x', 'x', 'y := TNeu<Integer>.Lies;', 'end.'])]),
+    'deklariert Foo, nicht TNeu');
+end;
+
+procedure TBreakingChangeBlocksTests.CouplesInlineVariable;
+begin
+  Assert.AreEqual('0+1|2', GroupsOfDeclaration('  var FNeu := 5;'));
+  Assert.AreEqual('0+1|2', GroupsOfDeclaration('  var FNeu: Integer := 5;'));
+end;
+
+procedure TBreakingChangeBlocksTests.CouplesNamesWithUmlauts;
+begin
+  Assert.AreEqual('0+1', Coupled([UnitWith('A', 'procedure Öffnen;'),
+    FileOf('B.pas', ['unit B;', 'end.'], ['unit B;', '  Öffnen;', 'end.'])]));
+  Assert.AreEqual('0|1', Coupled([UnitWith('A', 'procedure Öffnen;'),
+    FileOf('B.pas', ['unit B;', 'end.'], ['unit B;', '  ffnen;', 'end.'])]), 'anderer Name');
+{$IFNDEF FPC}
+  // Die Kleinschreibung von Umlauten hängt unter FPC an der Sprache des Systems.
+  Assert.AreEqual('0+1', Coupled([UnitWith('A', 'procedure Öffnen;'),
+    FileOf('B.pas', ['unit B;', 'end.'], ['unit B;', '  öffnen;', 'end.'])]), 'klein geschrieben');
+{$ENDIF}
+  Assert.AreEqual('0+1|2', GroupsOfDeclaration('  FNeu, mGröße: Integer;'));
+end;
+
+procedure TBreakingChangeBlocksTests.FindsNamesBehindNoise(const ALine: string);
+begin
+  Assert.AreEqual('0+1', GroupsAcrossFiles('procedure Buche;', False, ALine));
 end;
 
 initialization

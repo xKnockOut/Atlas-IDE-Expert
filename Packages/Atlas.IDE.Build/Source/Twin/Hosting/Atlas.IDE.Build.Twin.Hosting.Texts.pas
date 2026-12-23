@@ -11,10 +11,10 @@ interface
 type
   TAtlasTwinTextId = (
     MsgNoProject, MsgNoScript, MsgBusy, MsgRunning, MsgStarted, MsgStartFailed, MsgBadResult, MsgCancelRequested,
-    MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotForeign, MsgSnapshotOutside,
-    MsgSnapshotWholeDrive, MsgSnapshotFailed, MsgSnapshotAborted, MsgProjectMissing, MsgProjectUnsaved, MsgTested,
-    MsgTestsNoResult, MsgException, NoReason, TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport,
-    TestsEmpty);
+    MsgStopFailed, MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotForeign,
+    MsgSnapshotFixed, MsgSnapshotOutside, MsgSnapshotWholeDrive, MsgSnapshotFailed, MsgSnapshotAborted, MsgCopyInUse,
+    MsgCopyWaits, MsgProjectMissing, MsgProjectUnsaved, MsgTested, MsgTestsNoResult, MsgException, NoReason,
+    TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport, TestsEmpty);
 
   TAtlasTwinStrings = class
   public
@@ -40,18 +40,24 @@ const
      'Der Bau-Zwilling startet nicht: %s',
      'Der Bau-Zwilling lieferte kein Ergebnis: %s',
      'Bau-Zwilling: Abbruch angefordert, der laufende Bau wird beendet.',
+     'Bau-Zwilling: Der laufende Bau lässt sich nicht beenden: %s. Er läuft weiter; „Abbrechen“ ' +
+     'versucht es noch einmal.',
      'Bau-Zwilling: neuer Stand der Arbeitskopie, der laufende Bau beginnt neu.',
      'Bau-Zwilling: %d von %d ohne Fehler gebaut (%s)',
      'Bau-Zwilling abgebrochen: %d von %d gebaut, %d ohne Fehler (%s)',
      'Bau-Zwilling: gebaut wird eine Kopie des Arbeitsstands (%d Dateien, davon %d neu kopiert, %d ungespeichert).',
      ' Nicht in der Kopie: %d gesperrte Dateien, %d Verknüpfungen auf Ordner.',
      ' Außerhalb des kopierten Ordners: %d ungespeicherte Dateien, für sie gilt der gespeicherte Stand.',
+     ' Fester Ausgabeordner außerhalb der Kopie, dorthin schreiben Zwilling und eigene IDE dieselben Dateien: %s',
      'Bau-Zwilling: gebaut wird im Arbeitsordner statt in einer Kopie, weil das Projekt einen Pfad nennt, der in ' +
      'der Kopie nicht gilt: %s',
      'Bau-Zwilling: gebaut wird im Arbeitsordner statt in einer Kopie, weil das Projekt ohne Versionsverwaltung ' +
      'direkt im Hauptordner von %s liegt; kopiert würde das ganze Laufwerk.',
      'Der Bau-Zwilling startet nicht, der Arbeitsstand lässt sich nicht kopieren: %s',
      'Der Bau-Zwilling startet nicht: Die Kopie des Arbeitsstands wurde nicht fertig.',
+     'Der Bau-Zwilling startet nicht: Eine andere IDE baut gerade eine Kopie derselben Arbeitskopie (%s). Bitte nach ' +
+     'ihrem Ende noch einmal starten.',
+     'Bau-Zwilling: Eine andere IDE baut gerade eine Kopie derselben Arbeitskopie, der Zwilling wartet auf ihr Ende.',
      'Der Bau-Zwilling startet nicht: Die Datei %s gibt es nicht (Projekt noch nicht gespeichert?).',
      'Bau-Zwilling: %s hat ungespeicherte Änderungen; Optionen und Dateiliste nimmt der Zwilling vom ' +
      'gespeicherten Stand.',
@@ -74,18 +80,23 @@ const
      'The build twin does not start: %s',
      'The build twin gave no result: %s',
      'Build twin: cancel requested, the running build is ended.',
+     'Build twin: the running build cannot be ended: %s. It goes on; “Cancel” tries again.',
      'Build twin: the working copy changed, the running build starts over.',
      'Build twin: %d of %d built without errors (%s)',
      'Build twin cancelled: %d of %d built, %d without errors (%s)',
      'Build twin: a copy of the working state is built (%d files, %d of them newly copied, %d unsaved).',
      ' Not in the copy: %d locked files, %d links to folders.',
      ' Outside the copied folder: %d unsaved files, their saved state counts.',
+     ' Fixed output folder outside the copy, the twin and your own IDE write the same files there: %s',
      'Build twin: the working folder is built instead of a copy because the project names a path that is not valid ' +
      'in the copy: %s',
      'Build twin: the working folder is built instead of a copy because the project lies without version control ' +
      'directly in the root folder of %s; the whole drive would be copied.',
      'The build twin does not start, the working state cannot be copied: %s',
      'The build twin does not start: the copy of the working state was not completed.',
+     'The build twin does not start: another IDE is building a copy of the same working copy (%s). Please start ' +
+     'again after it has ended.',
+     'Build twin: another IDE is building a copy of the same working copy, the twin waits until it ends.',
      'The build twin does not start: the file %s does not exist (project not saved yet?).',
      'Build twin: %s has unsaved changes; the twin takes options and file list from the saved state.',
      'Build twin: %d of %d tests passed (%s)',

@@ -535,26 +535,19 @@ end;
 procedure TAtlasIdeIssuePreview.OpenUrl(const AUrl: string);
 var
   mLink: TAtlasIssueTextLink;
-  mProvider: IAtlasTrackerProvider;
 begin
-  if not TAtlasIssueTextLinks.IsIssue(AUrl) then
-  begin
-    // Nach dem Abmelden öffnet die leere Shell nichts mehr.
-    TAtlasIssuePreview.Browse(AUrl);
-    Exit;
-  end;
-  if not FParts.Context.Started or not FParts.TextLinks.Resolve(AUrl, mLink) then
-  begin
-    Exit;
-  end;
-  mProvider := FParts.Context.ProviderOf(mLink.Target);
-  if FParts.Context.TransportOf(mProvider, mLink.Target) <> nil then
-  begin
-    Show(mLink.Target, mLink.Key);
-  end
-  else
-  begin
-    TAtlasIssuePreview.BrowseIssue(mProvider, mLink.Target, mLink.Key);
+  case FParts.TextLinks.OpenOf(AUrl, FParts.Context, mLink) of
+    TAtlasIssueLinkOpen.Page:
+      // Nach dem Abmelden öffnet die leere Shell nichts mehr.
+      TAtlasIssuePreview.Browse(AUrl);
+    TAtlasIssueLinkOpen.Preview:
+      Show(mLink.Target, mLink.Key);
+    TAtlasIssueLinkOpen.IssuePage:
+      TAtlasIssuePreview.BrowseIssue(FParts.Context.ProviderOf(mLink.Target), mLink.Target, mLink.Key);
+    TAtlasIssueLinkOpen.None:
+      begin
+        // Abgemeldet oder kein Tracker zur Kennung: nichts öffnen.
+      end;
   end;
 end;
 
@@ -855,6 +848,10 @@ begin
       TAtlasIssuePreview.Browse(ALink.Page);
     TAtlasIssueLinkOpen.IssuePage:
       TAtlasIssuePreview.BrowseIssue(FParts.Context.ProviderOf(ATarget), ATarget, ALink.Key);
+    TAtlasIssueLinkOpen.None:
+      begin
+        // Nur bei Links im Text; ein verknüpftes Issue hat immer eine Seite.
+      end;
   end;
 end;
 

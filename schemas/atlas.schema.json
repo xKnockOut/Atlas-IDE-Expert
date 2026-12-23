@@ -1699,8 +1699,8 @@
           "minimum": 1,
           "maximum": 300,
           "default": 15,
-          "description": "Zeitlimit je Aufruf von git bzw. svn in Sekunden (#1285); danach beendet Atlas den Prozess. Aufrufe mit eigenem, kürzerem Limit (Willkommensseite 1 s) behalten ihres; Branch anlegen und Pull nehmen das größere aus diesem Wert und 30 s.",
-          "x-description-en": "Time limit per call of git or svn in seconds (#1285); after it Atlas ends the process. Calls with their own shorter limit (welcome page 1 s) keep theirs; creating a branch and pull take the larger of this value and 30 s."
+          "description": "Zeitlimit je Aufruf von git bzw. svn in Sekunden (#1285); danach beendet Atlas den Prozess. Aufrufe mit eigenem, kürzerem Limit (Willkommensseite 1 s) behalten ihres; Branch anlegen nimmt je Schritt mindestens 30 s, der Abruf bei Pull mindestens 2 min. Schritte, die viele Dateien schreiben (Branch wechseln und auschecken, Zusammenführen, svn update), haben 10 min.",
+          "x-description-en": "Time limit per call of git or svn in seconds (#1285); after it Atlas ends the process. Calls with their own shorter limit (welcome page 1 s) keep theirs; creating a branch takes at least 30 s per step, the fetch of pull at least 2 min. Steps that write many files (switching and checking out a branch, merging, svn update) have 10 min."
         }
       },
       "x-scope": "global",

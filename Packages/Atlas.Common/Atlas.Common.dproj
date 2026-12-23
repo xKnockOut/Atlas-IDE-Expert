@@ -427,6 +427,7 @@
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredParts.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.ComparedParts.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.PartMatching.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.GitRegex.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextSearch.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextScan.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextReport.pas"/>
@@ -671,6 +672,7 @@
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ServerActivity.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Candidates.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Contract.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Directives.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Neutralizer.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Reducer.pas"/>

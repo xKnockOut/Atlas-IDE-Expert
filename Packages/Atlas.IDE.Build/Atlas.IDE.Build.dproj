@@ -286,6 +286,7 @@
         <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Status.pas"/>
         <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Service.pas"/>
         <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Auto.pas"/>
+        <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Revision.pas"/>
         <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.WindowTexts.pas"/>
         <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.View.pas"/>
         <DCCReference Include="Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Format.pas"/>

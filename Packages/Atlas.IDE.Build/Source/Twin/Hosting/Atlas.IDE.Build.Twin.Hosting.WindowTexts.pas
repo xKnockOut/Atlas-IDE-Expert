@@ -15,12 +15,13 @@ type
     Caption, BuildNow, CancelRun, Options, OnlyNotable, SearchHint, ColProject, ColTarget, ColResult, ColDuration,
     ColKind, ColFile, ColLine, ColText, OpenInIde, CopyMessages, Keys, Empty, NoMatch, NoProject, StateRevision,
     StateSaved, StateNotBuilt, StateChangedOne, StateChangedMany, StateUnsaved, StateProfile, StateMsBuild,
-    StepCopying, StepWaiting, StepTarget, StepProject, StepTests, StepActive, TestsOf, ResultFailed, ResultNotBuilt,
-    ResultSkipped, ResultCancelled, ResultPending, ResultBuilding, ResultTesting, ResultTests, ResultNoTests,
-    MessagesTitle, MessagesOf, NoMessages, NoResultYet, SkippedBecause, NotBuiltBecause, NoTestsBecause, KindError,
-    KindWarning, KindHint, KindTest, StatusNone, StatusRunning, StatusFree, StatusBuilt, StatusCancelled, AgeNow,
-    AgeMinutes, AgeHours, CountClean, CountErrorsOne, CountErrorsMany, CountSkipped, CountNotBuilt, CountCancelled,
-    TestsPassed, TestsRed, TestsNoResult, FieldRunning, FieldStep, FieldOk, FieldBad, FieldNoResult, FieldHint);
+    StepCopying, StepCopyInUse, StepWaiting, StepTarget, StepProject, StepTests, StepActive, TestsOf, ResultFailed,
+    ResultNotBuilt, ResultSkipped, ResultCancelled, ResultPending, ResultBuilding, ResultTesting, ResultTests,
+    ResultNoTests, MessagesTitle, MessagesOf, NoMessages, NoResultYet, SkippedBecause, NotBuiltBecause,
+    NoTestsBecause, KindError, KindWarning, KindHint, KindTest, StatusNone, StatusRunning, StatusFree, StatusBuilt,
+    StatusCancelled, AgeNow, AgeMinutes, AgeHours, CountClean, CountErrorsOne, CountErrorsMany, CountSkipped,
+    CountNotBuilt, CountCancelled, TestsPassed, TestsRed, TestsNoResult, FieldRunning, FieldStep, FieldOk, FieldBad,
+    FieldNoResult, FieldHint);
 
   /// <summary>Texte des Fensters „Bau-Zwilling“.</summary>
   TAtlasTwinWindowStrings = class
@@ -70,6 +71,7 @@ const
      'Profil %s',
      'MSBuild',
      'Arbeitsstand kopieren …',
+     'Wartet, bis eine andere IDE die Kopie des Arbeitsstands freigibt …',
      'Ziel %d von %d: %s, wartet auf den eigenen Build …',
      'Ziel %d von %d: %s …',
      'Projekt %d von %d: %s, %s …',
@@ -149,6 +151,7 @@ const
      'profile %s',
      'MSBuild',
      'Copying the working state …',
+     'Waiting until another IDE frees the copy of the working state …',
      'Target %d of %d: %s, waiting for your own build …',
      'Target %d of %d: %s …',
      'Project %d of %d: %s, %s …',

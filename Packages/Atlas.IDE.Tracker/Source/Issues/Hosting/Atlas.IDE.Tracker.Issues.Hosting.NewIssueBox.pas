@@ -18,6 +18,8 @@ type
   TAtlasNewIssueBox = class(TAtlasHeldChoiceBox)
   private
     FValues: TArray<string>;
+    /// <summary>Text aus dem letzten Suggest; '' = keiner.</summary>
+    FSuggested: string;
   protected
     procedure CreateWnd; override;
     procedure DestroyWnd; override;
@@ -25,6 +27,10 @@ type
     destructor Destroy; override;
     /// <summary>Einträge setzen; ein eingetippter Text bleibt.</summary>
     procedure SetValues(const AValues: TArray<string>);
+    /// <summary>AValue als Vorschlag des Dialogs eintragen; DropSuggestion nimmt ihn zurück.</summary>
+    procedure Suggest(const AValue: string);
+    /// <summary>Den Vorschlag leeren, wenn er noch unverändert dasteht; was der Benutzer gewählt hat, bleibt.</summary>
+    procedure DropSuggestion;
     /// <summary>Werte der Liste.</summary>
     property Values: TArray<string> read FValues;
   end;
@@ -102,6 +108,21 @@ begin
   begin
     Text := mText;
   end;
+end;
+
+procedure TAtlasNewIssueBox.Suggest(const AValue: string);
+begin
+  Text := AValue;
+  FSuggested := AValue;
+end;
+
+procedure TAtlasNewIssueBox.DropSuggestion;
+begin
+  if (FSuggested <> '') and (Text = FSuggested) then
+  begin
+    Text := '';
+  end;
+  FSuggested := '';
 end;
 
 end.

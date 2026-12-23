@@ -13,8 +13,9 @@
 /// Liegt der gute Stand nicht auf der Linie der ersten Eltern von bad (Tag auf einem Hotfix-Branch), dient der Abzweig
 /// als guter Stand: Sonst enthielte der Bereich ältere Commits ohne die Korrektur des Branches.
 /// Git über denselben Zugang wie check_ci (TCheckCiGit):
-///   git rev-parse --show-toplevel                                  Wurzel
+///   git rev-parse --show-toplevel                                  Wurzel (TTemporaryWorktree.RootOf)
 ///   git describe --tags --abbrev=0 &lt;bad&gt;                           Vorgabe für good: letztes Tag
+///   git describe --tags --exact-match &lt;bad&gt;                         liegt es auf bad selbst, zählt das davor
 ///   git rev-parse --verify &lt;good&gt;^{commit}                       Commit des guten Stands
 ///   git log --first-parent --reverse --format=%H%x09%P%x09%s &lt;good&gt;..&lt;bad&gt;   alle Commits, Eltern, Titel
 ///   git log --first-parent --format=%H &lt;good&gt;..&lt;bad&gt; -- &lt;Muster&gt;   Commits mit Quelltext
@@ -170,7 +171,8 @@ type
     /// <summary>Sucht nach ARequest; Fehler stehen im Ergebnis (Status Failed), nie als Ausnahme.</summary>
     class function Run(const ARequest: TBreakingCommitRequest; const AHost: TBreakingCommitHost):
       TBreakingCommitResult; static;
-    /// <summary>PR-Nummer aus dem Titel: die letzte Angabe (#n); 0 ohne.</summary>
+    /// <summary>PR-Nummer aus dem Titel wie in der Zeilenhistorie (TCommitLinks): Merge-Commit von GitHub, „(#n)“ am
+    /// Ende eines Squash-Merges, Azure DevOps und Bitbucket; 0 ohne.</summary>
     class function PrOf(const ATitle: string): Integer; static;
     /// <summary>Bericht als Text in der aktuellen Sprache.</summary>
     class function Text(const AResult: TBreakingCommitResult): string; static;
@@ -189,6 +191,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Common.History.CommitLinks,
   Atlas.Common.Localization.Texts,
   Core.CheckCi.Base,
   Core.SearchDuration,
@@ -238,8 +241,8 @@ const
     (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'),
     (De: 'Kein Tag vor %s gefunden; good angeben.'; En: 'No tag found before %s; pass good.'),
     (De: 'git %s gescheitert: %s'; En: 'git %s failed: %s'),
-    (De: 'Schritte: %d von %d Commits gebaut · %s · %d übersprungen (ohne Quelltext)';
-    En: 'Steps: %d of %d commits built · %s · %d skipped (without source code)'),
+    (De: 'Schritte: %d Stände gebaut (%d Commits im Bereich) · %s · %d ohne Quelltext übersprungen';
+    En: 'Steps: %d states built (%d commits in the range) · %s · %d skipped without source code'),
     (De: 'grün'; En: 'green'),
     (De: 'rot'; En: 'red'),
     (De: 'übersprungen'; En: 'skipped'),
@@ -301,6 +304,8 @@ type
     function Git(const AFolder: string; const AArgs: TArray<string>; out AOutput: string): Boolean;
     /// <summary>Wurzel, guter und schlechter Stand; ohne Angabe das letzte Tag und HEAD.</summary>
     function ResolveRefs: Boolean;
+    /// <summary>Letztes Tag vor dem schlechten Stand als guter Stand; False mit Fehler.</summary>
+    function ChooseTag: Boolean;
     /// <summary>Liest die Commits zwischen den Ständen und die Kandidaten darunter.</summary>
     function LoadCommits: Boolean;
     /// <summary>Guter Stand für die Suche: Good, wenn er der Vorgänger des ältesten Commits ist, sonst der
@@ -367,34 +372,46 @@ begin
   end;
 end;
 
-function TBreakingCommitRun.ResolveRefs: Boolean;
+function TBreakingCommitRun.ChooseTag: Boolean;
 var
-  mOutput: string;
+  mTag, mOnBad: string;
 begin
-  if not FHost.Git(FRequest.Folder, ['rev-parse', '--show-toplevel'], FRoot) then
+  Result := FHost.Git(FRoot, ['describe', '--tags', '--abbrev=0', FResult.Bad], mTag);
+  // Ein Tag auf bad selbst ist kein guter Stand davor: Der Bereich wäre leer.
+  if Result and FHost.Git(FRoot, ['describe', '--tags', '--exact-match', FResult.Bad], mOnBad) and
+    (Trim(mOnBad) <> '') then
+  begin
+    Result := FHost.Git(FRoot, ['describe', '--tags', '--abbrev=0', FResult.Bad + '^'], mTag);
+  end;
+  Result := Result and (Trim(mTag) <> '');
+  if Result then
+  begin
+    FResult.Good := Trim(mTag);
+    Exit;
+  end;
+  FResult.Status := TBreakingCommitStatus.Failed;
+  FResult.Error := cTexts[TBreakingCommitText.NoTag].Fmt([FResult.Bad]);
+  if not FHost.Git(FRoot, ['rev-parse', '--verify', FResult.Bad + '^{commit}'], mTag) then
+  begin
+    FResult.Error := cTexts[TBreakingCommitText.InvalidRef].Fmt([FResult.Bad]);
+  end;
+end;
+
+function TBreakingCommitRun.ResolveRefs: Boolean;
+begin
+  if not TTemporaryWorktree.RootOf(FHost.Git, FRequest.Folder, FRoot) then
   begin
     FResult.Status := TBreakingCommitStatus.Failed;
     FResult.Error := cTexts[TBreakingCommitText.NoRepository].Fmt([FRequest.Folder]);
     Exit(False);
   end;
-  FRoot := Trim(FRoot);
   if not TCheckCiBases.IsRef(FResult.Good) or not TCheckCiBases.IsRef(FResult.Bad) then
   begin
     FResult.Status := TBreakingCommitStatus.Failed;
     FResult.Error := cTexts[TBreakingCommitText.InvalidRef].Fmt([Trim(FResult.Good + ' ' + FResult.Bad)]);
     Exit(False);
   end;
-  Result := FResult.Good <> '';
-  if not Result then
-  begin
-    Result := FHost.Git(FRoot, ['describe', '--tags', '--abbrev=0', FResult.Bad], mOutput) and (Trim(mOutput) <> '');
-    FResult.Good := Trim(mOutput);
-    if not Result then
-    begin
-      FResult.Status := TBreakingCommitStatus.Failed;
-      FResult.Error := cTexts[TBreakingCommitText.NoTag].Fmt([FResult.Bad]);
-    end;
-  end;
+  Result := (FResult.Good <> '') or ChooseTag;
 end;
 
 function TBreakingCommitRun.Touching(const ARange: string; ASet: TDictionary<string, Boolean>): Boolean;
@@ -754,20 +771,8 @@ begin
 end;
 
 class function TBreakingCommits.PrOf(const ATitle: string): Integer;
-var
-  mAt, mEnd: Integer;
 begin
-  Result := 0;
-  mAt := ATitle.LastIndexOf('(#');
-  if mAt < 0 then
-  begin
-    Exit;
-  end;
-  mEnd := ATitle.IndexOf(')', mAt);
-  if mEnd > mAt + 2 then
-  begin
-    Result := StrToIntDef(ATitle.Substring(mAt + 2, mEnd - mAt - 2), 0);
-  end;
+  Result := TCommitLinks.Parse(ATitle).PullRequest;
 end;
 
 /// <summary>Ist AId eine volle Commit-Kennung, kein Name?</summary>
@@ -860,6 +865,34 @@ begin
   end;
 end;
 
+/// <summary>Commits im Bereich, die weder Quelltext ändern noch gebaut wurden. Gebaut werden davon der schlechte Stand
+/// und die Commits zwischen dem letzten grünen und dem ersten roten Stand.</summary>
+function SkippedCount(const AResult: TBreakingCommitResult): Integer;
+var
+  mSource: TDictionary<string, Boolean>;
+  mCommit: TBreakingCommitInfo;
+  mIndex: Integer;
+begin
+  mSource := TDictionary<string, Boolean>.Create;
+  try
+    for mCommit in AResult.Candidates do
+    begin
+      mSource.AddOrSetValue(mCommit.Id, True);
+    end;
+    Result := AResult.Total - Length(AResult.Candidates);
+    // Der erste Schritt ist der gute Stand; er liegt vor dem Bereich.
+    for mIndex := 1 to High(AResult.Steps) do
+    begin
+      if mSource.TryAdd(AResult.Steps[mIndex].Commit.Id, True) then
+      begin
+        Dec(Result);
+      end;
+    end;
+  finally
+    mSource.Free;
+  end;
+end;
+
 /// <summary>Zeilen der gebauten Stände mit Ergebnis.</summary>
 procedure AddSteps(ALines: TStrings; const AResult: TBreakingCommitResult);
 var
@@ -872,7 +905,7 @@ begin
     Exit;
   end;
   ALines.Add(cTexts[TBreakingCommitText.Steps].Fmt([Length(AResult.Steps), AResult.Total,
-    TSearchDuration.Text(AResult.Seconds), AResult.Total - Length(AResult.Candidates)]));
+    TSearchDuration.Text(AResult.Seconds), SkippedCount(AResult)]));
   for mIndex := 0 to High(AResult.Steps) do
   begin
     mStep := AResult.Steps[mIndex];
@@ -989,6 +1022,7 @@ begin
     begin
       AddCommit(mRoot, 'culprit', AResult.FirstBad);
       AddSymbolsJson(mRoot, AResult.Symbols);
+      TJsonBuild.AddText(mRoot, 'symbolsError', AResult.SymbolsError);
     end
     else if AResult.Status in [TBreakingCommitStatus.Ambiguous, TBreakingCommitStatus.StepLimit,
       TBreakingCommitStatus.Cancelled] then

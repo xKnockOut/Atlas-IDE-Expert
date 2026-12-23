@@ -6,11 +6,13 @@
 ///   - Kommentare fallen weg, ebenso {$REGION} und {$ENDREGION}: Ihr Text ist frei, der Compiler übergeht sie. Die
 ///     übrigen Compiler-Direktiven {$…} bleiben.
 ///   - Zeichenketten werden zu 'x' (auf Wunsch bleiben Formatketten mit %), auch die in Direktiven ({$MESSAGE},
-///     {$DESCRIPTION}); eine GUID wird zu einer neutralen gültigen, 'x' wäre dort ein neuer Fehler.
+///     {$DESCRIPTION}); der Text hinter {$ELSE} und {$ENDIF} fällt weg. Eine GUID wird zu einer neutralen gültigen,
+///     'x' wäre dort ein neuer Fehler.
 ///   - Bezeichner, die weder die RTL, VCL oder eine Bibliothek kennt (Rückruf) noch Sprachwörter sind, werden
 ///     neutral: Typen TA, TB, Interfaces IA, Felder FA, Parameter AA, lokale Namen mA, Konstanten cA, sonst A, B, ...;
 ///     Unit-Namen U1, U2, ... Dasselbe Wort bekommt überall denselben neuen Namen.
-/// Stehen bleiben die Namen in Direktiven: Bedingungen ({$IFDEF KUNDE}) und Dateien ({$I}, {$R}, {$L}).
+///     Bezeichner in Direktiven ({$IF Declared(TKunde)}) heißen wie im Code. Bedingungssymbole und Dateinamen
+///     ({$IFDEF KUNDE}, {$I}, {$R}, {$L}) ersetzt TMinimalCaseDirectives.
 /// Ob die Regel danach noch anschlägt, prüft der Aufrufer (Namensregeln und forbidden-symbol hängen an den
 /// Namen).</remarks>
 unit Atlas.Common.Findings.MinimalCase.Neutralizer;
@@ -31,12 +33,13 @@ type
     /// zu derselben.</summary>
     class function ScrubStrings(const AText: string; AKeepFormats: Boolean): string; static;
     /// <summary>AText mit neutralen Namen für alle Bezeichner und Unit-Namen, die AIsLibrary nicht als Bibliothek
-    /// kennt (nil = nur die Sprachwörter und System-Namen der Unit bleiben).</summary>
+    /// kennt (nil = nur die Sprachwörter und System-Namen der Unit bleiben); Bedingungssymbole und Dateinamen in
+    /// Direktiven bleiben.</summary>
     class function RenameNames(const AText: string; const AIsLibrary: TMinimalCaseIsLibraryName): string; static;
     /// <summary>Ist die Direktive AText ein Bereich ({$REGION}, {$ENDREGION})? StripComments entfernt sie.</summary>
     class function IsRegion(const AText: string): Boolean; static;
-    /// <summary>Die Direktive AText, wie ScrubStrings sie hinterlässt: 'x' statt freier Texte. Dateinamen ({$I}, {$R},
-    /// {$L}), Schalter und Bedingungen bleiben.</summary>
+    /// <summary>Die Direktive AText, wie ScrubStrings sie hinterlässt: 'x' statt freier Texte, nichts hinter {$ELSE}
+    /// und {$ENDIF}. Dateinamen ({$I}, {$R}, {$L}), Schalter und Bedingungen bleiben.</summary>
     class function ScrubDirective(const AText: string): string; static;
     /// <summary>Index des letzten Tokens des Unit-Namens (Name.Name.Name), der bei AIndex beginnt; RenameNames macht
     /// daraus einen Namen.</summary>
@@ -50,7 +53,8 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Pascal.DirectiveNames;
+  Atlas.Common.Pascal.DirectiveNames,
+  Atlas.Common.Findings.MinimalCase.Directives;
 
 type
   /// <summary>Ersetzung eines Bereichs im Text.</summary>
@@ -76,8 +80,6 @@ const
     'assigned', 'length', 'high', 'low', 'setlength', 'inc', 'dec', 'ord', 'chr', 'format', 'default', 'sizeof',
     'freeandnil', 'inherited', 'widestring', 'ansistring', 'unicodestring');
 
-  /// <summary>Direktiven, deren Zeichenkette eine Datei nennt.</summary>
-  cFileDirectives: array[0..5] of string = ('I', 'INCLUDE', 'R', 'RESOURCE', 'L', 'LINK');
   /// <summary>Arten von {$MESSAGE}; dahinter steht der Text.</summary>
   cMessageKinds: array[0..3] of string = ('HINT', 'WARN', 'ERROR', 'FATAL');
 
@@ -270,19 +272,19 @@ var
   mName, mInner: string;
   mFirst, mLast: Integer;
 begin
-  Result := AText;
-  mName := TPascalLexer.DirectiveName(AText);
-  if (mName = '') or MatchText(mName, cFileDirectives) then
+  Result := TMinimalCaseDirectives.WithoutRemark(AText);
+  mName := TPascalLexer.DirectiveName(Result);
+  if (mName = '') or TMinimalCaseDirectives.NamesFiles(Result) then
   begin
     Exit;
   end;
-  mFirst := Pos('$', AText) + 1;
-  mLast := Length(AText);
-  while (mLast >= mFirst) and CharInSet(AText[mLast], ['}', ')', '*']) do
+  mFirst := Pos('$', Result) + 1;
+  mLast := Length(Result);
+  while (mLast >= mFirst) and CharInSet(Result[mLast], ['}', ')', '*']) do
   begin
     Dec(mLast);
   end;
-  mInner := Copy(AText, mFirst, mLast - mFirst + 1);
+  mInner := Copy(Result, mFirst, mLast - mFirst + 1);
   if mName = 'MESSAGE' then
   begin
     mInner := ScrubMessage(mInner);
@@ -291,7 +293,7 @@ begin
   begin
     mInner := ScrubStrings(mInner, False);
   end;
-  Result := Copy(AText, 1, mFirst - 1) + mInner + Copy(AText, mLast + 1, MaxInt);
+  Result := Copy(Result, 1, mFirst - 1) + mInner + Copy(Result, mLast + 1, MaxInt);
 end;
 
 class function TMinimalCaseNeutralizer.UnitNameEnd(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
@@ -382,7 +384,11 @@ type
     function NewName(const AName: string): string;
     function DottedName(AFrom, ATo: Integer): string;
     procedure UnitNames(AIndex: Integer; out ANext: Integer);
+    /// <summary>Merkt AName, wenn er bleibt.</summary>
+    procedure NoteName(const AName: string);
     procedure NoteKept;
+    /// <summary>Bezeichner aus dem Code in der Direktive ADirective.</summary>
+    procedure DirectiveNames(const ADirective: TPascalToken);
   public
     constructor Create(const AText: string; const AIsLibrary: TMinimalCaseIsLibraryName);
     destructor Destroy; override;
@@ -465,12 +471,42 @@ end;
 procedure TRenamer.NoteKept;
 var
   mToken: TPascalToken;
+  mPart: TMinimalCaseDirectivePart;
 begin
   for mToken in FTokens do
   begin
-    if (mToken.Kind = TPascalTokenKind.Identifier) and Keeps(mToken.Text) then
+    if mToken.Kind = TPascalTokenKind.Identifier then
     begin
-      FKept.AddOrSetValue(LowerCase(mToken.Text), True);
+      NoteName(mToken.Text);
+    end
+    else if mToken.Kind = TPascalTokenKind.Directive then
+    begin
+      for mPart in TMinimalCaseDirectives.Parts(mToken.Text) do
+      begin
+        NoteName(mPart.Text);
+      end;
+    end;
+  end;
+end;
+
+procedure TRenamer.NoteName(const AName: string);
+begin
+  if Keeps(AName) then
+  begin
+    FKept.AddOrSetValue(LowerCase(AName), True);
+  end;
+end;
+
+procedure TRenamer.DirectiveNames(const ADirective: TPascalToken);
+var
+  mPart: TMinimalCaseDirectivePart;
+begin
+  for mPart in TMinimalCaseDirectives.Parts(ADirective.Text) do
+  begin
+    if (mPart.Kind = TMinimalCaseDirectivePartKind.Identifier) and not Keeps(mPart.Text) then
+    begin
+      FEdits.Add(MakeEdit(ADirective.Offset + mPart.Offset, ADirective.Offset + mPart.Offset + Length(mPart.Text),
+        NewName(mPart.Text)));
     end;
   end;
 end;
@@ -502,6 +538,10 @@ begin
           'U' + IntToStr(FUnitCounter)));
       end;
       ANext := mLast;
+    end
+    else if FTokens[ANext].Kind = TPascalTokenKind.Directive then
+    begin
+      DirectiveNames(FTokens[ANext]);
     end;
     Inc(ANext);
   end;
@@ -527,6 +567,10 @@ begin
       if (mToken.Kind = TPascalTokenKind.Identifier) and not Keeps(mToken.Text) then
       begin
         FEdits.Add(MakeEdit(mToken.Offset, mToken.Offset + Length(mToken.Text), NewName(mToken.Text)));
+      end
+      else if mToken.Kind = TPascalTokenKind.Directive then
+      begin
+        DirectiveNames(mToken);
       end;
       Inc(mIndex);
     end;

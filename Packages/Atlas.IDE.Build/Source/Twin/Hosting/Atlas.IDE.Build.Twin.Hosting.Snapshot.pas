@@ -4,14 +4,21 @@
 /// was die Versionsverwaltung ignoriert, gleicht die Kopie ab (Atlas.Plugin.Build.TwinSnapshot) und sagt, welches
 /// Projekt die zweite IDE öffnet.
 /// - Ohne Versionsverwaltung wird der Ordner des Projekts bzw. der Gruppe kopiert.
+/// - Ein ganz ignorierter Ordner (Ausgaben) bleibt weg. git nennt aber auch einen Ordner, in dem nur einzeln ignorierte
+///   Dateien liegen (*.res), und dazu seinen Inhalt: Den durchsucht der Abgleich, der Compiler braucht die Dateien.
+///   Vor Version 2.27 nannte git den Inhalt nicht; ein solcher Ordner fehlt dann in der Kopie.
 /// - Nennt das Projekt einen Pfad, der in der Kopie nicht gilt (relativ aus der Wurzel hinaus oder fest in sie hinein),
 ///   baut der Zwilling im Arbeitsordner und sagt das: In der Kopie fände der Compiler die Dateien nicht oder schriebe
 ///   seine Ausgaben in den Arbeitsordner.
+/// - Feste Ausgabeordner außerhalb der Wurzel hindern den Bau aus der Kopie nicht; die Zeile über den Abgleich nennt
+///   sie, weil Zwilling und eigene IDE dort dieselben Dateien schreiben.
 /// - Ebenso, wenn die Wurzel ohne Versionsverwaltung ein ganzes Laufwerk wäre. Ein Projekt ohne Datei (die
 ///   Vorgabegruppe der IDE) startet nicht.
 /// - Dazu nennt sie Revision, geänderte und ungespeicherte Dateien des Stands, aus dem gebaut wird (für das Fenster).
 ///   Ungespeicherte Dateien außerhalb der Wurzel (etwa eine Bibliothek mit festem Suchpfad) gehören nicht dazu: Der
 ///   Compiler liest sie von der Platte. Ihre Zahl steht in der Zeile über den Abgleich.
+/// - Vor dem Abgleich nimmt sie die Sperre der Kopie und gibt sie mit dem Ergebnis weiter; der Ablauf hält sie bis zum
+///   Ende des Laufs. Hat ein anderer Lauf sie (zweite IDE mit derselben Arbeitskopie), bleibt die Kopie unberührt.
 /// - Lässt sich der Stand nicht kopieren, startet der Lauf nicht: Ein Ergebnis aus einem halben Stand wäre falsch.
 /// Nur aus einem Hintergrund-Thread aufrufen (Dateien, Prozess der Versionsverwaltung).</remarks>
 unit Atlas.IDE.Build.Twin.Hosting.Snapshot;
@@ -55,7 +62,11 @@ uses
   System.Classes,
   System.StrUtils,
   System.DateUtils,
+  System.Generics.Collections,
+  Atlas.Text.Files,
   Atlas.Text.Names,
+  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.Plugin.Build.TwinCopyLock,
   Atlas.IDE.Build.Twin.Hosting.Texts;
 
 /// <summary>Liegt die Datei AFileName in einem der ignorierten Ordner AIgnored unter ARoot?</summary>
@@ -68,6 +79,41 @@ begin
   for mPath in AIgnored do
   begin
     Result := Result or StartsText(mPath + '/', mRelative);
+  end;
+end;
+
+/// <summary>Die Pfade AIgnored ohne Ordner, aus denen auch der Inhalt darin steht: Ignoriert ist dort nur, was einzeln
+/// genannt ist.</summary>
+function WithoutListedFolders(const AIgnored: TArray<string>): TArray<string>;
+var
+  mFolders: TDictionary<string, Boolean>;
+  mKept: TList<string>;
+  mPath: string;
+  mAt: Integer;
+begin
+  mFolders := TDictionary<string, Boolean>.Create;
+  mKept := TList<string>.Create;
+  try
+    for mPath in AIgnored do
+    begin
+      mAt := mPath.LastIndexOf('/');
+      while mAt > 0 do
+      begin
+        mFolders.AddOrSetValue(mPath.Substring(0, mAt), True);
+        mAt := mPath.Substring(0, mAt).LastIndexOf('/');
+      end;
+    end;
+    for mPath in AIgnored do
+    begin
+      if not mFolders.ContainsKey(mPath) then
+      begin
+        mKept.Add(mPath);
+      end;
+    end;
+    Result := mKept.ToArray;
+  finally
+    mKept.Free;
+    mFolders.Free;
   end;
 end;
 
@@ -109,6 +155,7 @@ begin
     Exit;
   end;
   AOrder.Root := AVcs.WorkingCopy.Root;
+  AOrder.Ignored := WithoutListedFolders(AOrder.Ignored);
 end;
 
 /// <summary>Die Puffer aus ABuffers, deren Datei unter ARoot liegt; nur sie kommen in die Kopie.</summary>
@@ -198,6 +245,19 @@ begin
   end;
 end;
 
+/// <summary>Satz über feste Ausgabeordner von AProject außerhalb von ARoot; '' ohne solche.</summary>
+function FixedOutputsNote(const AProject, ARoot: string): string;
+var
+  mFolders: TArray<string>;
+begin
+  Result := '';
+  mFolders := TAtlasTwinSnapshot.FixedOutputs(AProject, ARoot);
+  if Length(mFolders) > 0 then
+  begin
+    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgSnapshotFixed, [string.Join(', ', mFolders)]);
+  end;
+end;
+
 /// <summary>Warum aus dem Abgleich ACopied nicht gebaut werden kann; '' = es geht.</summary>
 function WhyUnusable(const ACopied: TAtlasTwinSnapshotResult): string;
 begin
@@ -212,6 +272,26 @@ begin
   end;
 end;
 
+/// <summary>Sperrt die Kopie nach AOrder für diesen Lauf; ohne Sperre steht der Grund in APrepared.</summary>
+function LockCopy(const AOrder: TAtlasTwinSnapshotOrder; out ALock: IAtlasTwinCopyLock;
+  var APrepared: TAtlasTwinPrepared): Boolean;
+var
+  mOpened: TTextExclusiveOpen;
+  mError: string;
+begin
+  mOpened := TAtlasTwinCopyLocks.Take(AOrder.Target, ALock, mError);
+  Result := mOpened = TTextExclusiveOpen.Opened;
+  APrepared.CopyInUse := mOpened = TTextExclusiveOpen.Locked;
+  if APrepared.CopyInUse then
+  begin
+    APrepared.Error := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgCopyInUse, [AOrder.Root]);
+  end
+  else if not Result then
+  begin
+    APrepared.Error := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgSnapshotFailed, [mError]);
+  end;
+end;
+
 { TAtlasTwinPreparation }
 
 class function TAtlasTwinPreparation.Prepare(const ARequest: TAtlasTwinSnapshotRequest): TAtlasTwinPrepared;
@@ -219,6 +299,7 @@ var
   mOrder: TAtlasTwinSnapshotOrder;
   mCopied: TAtlasTwinSnapshotResult;
   mVcs: IAtlasVersionControl;
+  mLock: IAtlasTwinCopyLock;
 begin
   Result := Default(TAtlasTwinPrepared);
   if not FileExists(ARequest.Project) then
@@ -241,17 +322,25 @@ begin
   end;
   mOrder.Target := TAtlasTwinSnapshot.TargetFolder(ARequest.Base, mOrder.Root);
   TAtlasTwinSnapshot.DeleteOld(ARequest.Base, TTimeZone.Local.ToUniversalTime(Now), cKeepDays);
+  if not LockCopy(mOrder, mLock, Result) then
+  begin
+    Exit;
+  end;
   mCopied := TAtlasTwinSnapshot.Update(mOrder);
   Result.Error := WhyUnusable(mCopied);
   if Result.Error <> '' then
   begin
+    // Aus dieser Kopie baut niemand.
+    mLock.Release;
     Exit;
   end;
   DescribeState(mVcs, mOrder.Buffers, Result);
+  Result.Lock := mLock;
   Result.Root := mOrder.Root;
   Result.Copy := mOrder.Target;
   Result.Project := TAtlasTwinSnapshot.Moved(ARequest.Project, mOrder.Root, mOrder.Target);
-  Result.Note := CopiedNote(mCopied, Length(ARequest.Buffers) - Length(mOrder.Buffers));
+  Result.Note := CopiedNote(mCopied, Length(ARequest.Buffers) - Length(mOrder.Buffers)) +
+    FixedOutputsNote(ARequest.Project, mOrder.Root);
 end;
 
 end.

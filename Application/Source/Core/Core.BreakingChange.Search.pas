@@ -8,7 +8,8 @@
 /// muss grün sein, sonst liegt die Ursache nicht unter den Änderungen). Dann teilt ddmin die rote Menge in Teile und
 /// prüft die Teile und, ab drei Teilen, ihre Ergänzungen; ist einer rot, geht es mit ihm weiter, sonst wird feiner
 /// geteilt. Eine Teilmenge, die nicht übersetzt (Unresolved), zählt weder als rot noch als grün: Sie führt nie zu einer
-/// Ursache, die Suche teilt dann anders. Keine Teilmenge läuft zweimal.</remarks>
+/// Ursache, die Suche teilt dann anders. Keine Teilmenge läuft zweimal, auch keine aus einer früheren Suche (AKnown);
+/// eine solche zählt nicht als Lauf.</remarks>
 unit Core.BreakingChange.Search;
 
 interface
@@ -29,6 +30,10 @@ type
   /// <summary>Stellt die Arbeitskopie mit den Gruppen AKept (aufsteigend) her, baut und lässt den Test laufen.
   /// </summary>
   TBreakingChangeProbe = reference to function(const AKept: TArray<Integer>): TBreakingChangeOutcome;
+
+  /// <summary>Ergebnis AOutcome für die Gruppen AKept aus einer früheren Suche; False, wenn es keines gibt.</summary>
+  TBreakingChangeKnown = reference to function(const AKept: TArray<Integer>; out AOutcome: TBreakingChangeOutcome):
+    Boolean;
 
   /// <summary>Ein Lauf: behaltene Gruppen und Ergebnis.</summary>
   TBreakingChangeRun = record
@@ -54,6 +59,10 @@ type
     /// <summary>Sucht unter ACount Gruppen; AMaxRuns 0 = ohne Grenze; ACancelled nil = ohne Abbruch.</summary>
     class function Run(ACount, AMaxRuns: Integer; const AProbe: TBreakingChangeProbe;
       const ACancelled: TFunc<Boolean>): TBreakingChangeResult; static;
+    /// <summary>Wie Run nach einer früheren Suche; was AKnown schon kennt (nil = nichts), läuft nicht noch
+    /// einmal und zählt weder für AMaxRuns noch zu den Läufen.</summary>
+    class function Resume(ACount, AMaxRuns: Integer; const AProbe: TBreakingChangeProbe;
+      const AKnown: TBreakingChangeKnown; const ACancelled: TFunc<Boolean>): TBreakingChangeResult; static;
   end;
 
 implementation
@@ -76,6 +85,8 @@ type
     FMaxRuns: Integer;
     /// <summary>Baut und testet eine Menge.</summary>
     FProbe: TBreakingChangeProbe;
+    /// <summary>Ergebnisse einer früheren Suche; nil = keine.</summary>
+    FEarlier: TBreakingChangeKnown;
     /// <summary>Abbruchwunsch; nil = ohne.</summary>
     FCancelled: TFunc<Boolean>;
     /// <summary>Ergebnis, füllt sich während der Suche.</summary>
@@ -86,8 +97,8 @@ type
     function Stopped: Boolean;
     /// <summary>Hat der Aufrufer abgebrochen? Dann steht das Ende im Ergebnis.</summary>
     function Cancelled: Boolean;
-    /// <summary>Ein Lauf mit AKept; False, wenn die Suche vorher endet oder der Lauf abgebrochen wurde: Er sagt dann
-    /// nichts und steht nicht in den Läufen.</summary>
+    /// <summary>Ein Lauf mit AKept oder sein Ergebnis aus der früheren Suche; False, wenn die Suche vorher endet oder
+    /// der Lauf abgebrochen wurde: Er sagt dann nichts und steht nicht in den Läufen.</summary>
     function Probe(const AKept: TArray<Integer>; out AOutcome: TBreakingChangeOutcome): Boolean;
     /// <summary>Wie Probe, aber ein schon bekanntes Ergebnis ohne neuen Lauf.</summary>
     function Test(const AKept: TArray<Integer>; out AOutcome: TBreakingChangeOutcome): Boolean;
@@ -102,7 +113,7 @@ type
   public
     /// <summary>Parameter wie bei TBreakingChangeSearch.Run.</summary>
     constructor Create(ACount, AMaxRuns: Integer; const AProbe: TBreakingChangeProbe;
-      const ACancelled: TFunc<Boolean>);
+      const AKnown: TBreakingChangeKnown; const ACancelled: TFunc<Boolean>);
     /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Führt die Suche aus.</summary>
@@ -166,12 +177,13 @@ end;
 { TBreakingChangeSearchRun }
 
 constructor TBreakingChangeSearchRun.Create(ACount, AMaxRuns: Integer; const AProbe: TBreakingChangeProbe;
-  const ACancelled: TFunc<Boolean>);
+  const AKnown: TBreakingChangeKnown; const ACancelled: TFunc<Boolean>);
 begin
   inherited Create;
   FCount := ACount;
   FMaxRuns := AMaxRuns;
   FProbe := AProbe;
+  FEarlier := AKnown;
   FCancelled := ACancelled;
   FKnown := TDictionary<string, TBreakingChangeOutcome>.Create;
   FResult := Default(TBreakingChangeResult);
@@ -206,6 +218,11 @@ function TBreakingChangeSearchRun.Probe(const AKept: TArray<Integer>; out AOutco
 var
   mRun: TBreakingChangeRun;
 begin
+  if Assigned(FEarlier) and FEarlier(AKept, AOutcome) then
+  begin
+    FKnown.AddOrSetValue(KeyOf(AKept), AOutcome);
+    Exit(True);
+  end;
   AOutcome := TBreakingChangeOutcome.Unresolved;
   Result := not Stopped;
   if Result then
@@ -346,10 +363,16 @@ end;
 
 class function TBreakingChangeSearch.Run(ACount, AMaxRuns: Integer; const AProbe: TBreakingChangeProbe;
   const ACancelled: TFunc<Boolean>): TBreakingChangeResult;
+begin
+  Result := Resume(ACount, AMaxRuns, AProbe, nil, ACancelled);
+end;
+
+class function TBreakingChangeSearch.Resume(ACount, AMaxRuns: Integer; const AProbe: TBreakingChangeProbe;
+  const AKnown: TBreakingChangeKnown; const ACancelled: TFunc<Boolean>): TBreakingChangeResult;
 var
   mRun: TBreakingChangeSearchRun;
 begin
-  mRun := TBreakingChangeSearchRun.Create(ACount, AMaxRuns, AProbe, ACancelled);
+  mRun := TBreakingChangeSearchRun.Create(ACount, AMaxRuns, AProbe, AKnown, ACancelled);
   try
     Result := mRun.Execute;
   finally

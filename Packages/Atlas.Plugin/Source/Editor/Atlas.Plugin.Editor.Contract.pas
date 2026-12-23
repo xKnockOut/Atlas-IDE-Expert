@@ -151,6 +151,8 @@ type
     New: TArray<string>;
     /// <summary>Blöcke von Old nach New, aufsteigend.</summary>
     Changes: TAtlasLineChangeList;
+    /// <summary>Zeilenende von New, für einen Text ohne eigenen Umbruch; '' = LF.</summary>
+    LineBreak: string;
   end;
 
   /// <summary>Beiseitegelegter Block der Änderungsmarken mit Umgebung (#898).</summary>

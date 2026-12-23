@@ -9,7 +9,8 @@
 ///   der Benutzer sie löst.
 /// - Abgehakt wird nur auf Wunsch, mit issues.checklistTests.autoCheck am Ende eines Testlaufs, in dem ein Test des
 ///   Punkts dabei war, und immer über den sicheren Weg der Checkliste (Hook Check). Ein roter Test nimmt kein
-///   Häkchen weg.
+///   Häkchen weg. Schreibt die Checkliste am Ende des Laufs gerade selbst, folgt das Abhaken, sobald sie fertig ist;
+///   was der Benutzer dabei selbst geöffnet hat, bleibt offen.
 /// Aufrufe nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.ChecklistTestFlow;
@@ -59,8 +60,8 @@ type
     Save: TProc<TAtlasTrackerTarget, string, TArray<TAtlasChecklistTestLink>>;
     /// <summary>Marken im Fenster zeigen.</summary>
     Show: TProc<TAtlasChecklistTestsShown>;
-    /// <summary>Punkte des gezeigten Issues abhaken.</summary>
-    Check: TProc<TArray<TAtlasChecklistItem>>;
+    /// <summary>Punkte des gezeigten Issues abhaken; False, wenn die Checkliste gerade nicht schreiben kann.</summary>
+    Check: TFunc<TArray<TAtlasChecklistItem>, Boolean>;
     /// <summary>Hinweis im Fenster.</summary>
     Notice: TProc<string>;
   end;
@@ -69,6 +70,9 @@ type
   TAtlasChecklistTestFlow = class
   private
     FHooks: TAtlasChecklistTestHooks;
+    /// <summary>Punkte, die am Ende eines Laufs abzuhaken waren, als die Checkliste gerade schrieb; gelten bis zum Ende
+    /// dieses Schreibens, zum nächsten Lauf oder bis ein Issue gezeigt wird.</summary>
+    FRefused: TArray<TAtlasChecklistItem>;
     /// <summary>Tests des Moduls; nil, wenn die Einstellung aus ist oder das Modul fehlt.</summary>
     function Catalog: IAtlasTestCatalog;
     /// <summary>Verknüpfungen von AIssue, nachgeführt auf den Wortlaut der Punkte AItems.</summary>
@@ -77,10 +81,11 @@ type
     /// <summary>Auswertung von AIssue mit den Zuständen aus ACatalog.</summary>
     function ReportOf(const AIssue: TAtlasChecklistTestIssue; const ACatalog: IAtlasTestCatalog; AAutoCheck: Boolean):
       TAtlasChecklistTestsReport;
-    /// <summary>Zeigt die Marken; AFinished: am Ende eines Testlaufs, dann ggf. abhaken.</summary>
-    procedure Update(AFinished: Boolean);
-    /// <summary>Hakt die Punkte AItems ab; ohne Punkte nichts.</summary>
-    procedure CheckItems(const AItems: TArray<TAtlasChecklistItem>);
+    /// <summary>Zeigt die Marken; AFinished: am Ende eines Testlaufs, dann ggf. abhaken, mit AOnly nur diese Punkte.
+    /// </summary>
+    procedure Update(AFinished: Boolean; const AOnly: TArray<TAtlasChecklistItem>);
+    /// <summary>Hakt die Punkte AItems ab, ohne Punkte nichts; False, wenn die Checkliste ablehnt.</summary>
+    function CheckItems(const AItems: TArray<TAtlasChecklistItem>): Boolean;
     /// <summary>Führt den Test ATest aus; scheitert das, steht der Grund im Fenster.</summary>
     procedure RunTest(const ACatalog: IAtlasTestCatalog; const ATest: string);
     /// <summary>Ändert die Verknüpfungen von AIssue nach ARequest (Pick, AtCursor, Unlink).</summary>
@@ -92,7 +97,12 @@ type
   public
     /// <summary>Ablauf mit den Verbindungen AHooks.</summary>
     constructor Create(const AHooks: TAtlasChecklistTestHooks);
-    /// <summary>Marken des gezeigten Issues neu zeigen (nach dem Laden, Abhaken, Verknüpfen).</summary>
+    /// <summary>Das Fenster zeigt ein anderes oder dasselbe Issue frisch: Marken dazu.</summary>
+    procedure Shown;
+    /// <summary>Ein Schreiben der Checkliste ist zu Ende. Mit ARetry Marken neu zeigen und ein dabei abgelehntes
+    /// Abhaken einmal nachholen; ohne ist am gezeigten Issue nichts geschrieben, das Abhaken verfällt.</summary>
+    procedure WriteEnded(ARetry: Boolean);
+    /// <summary>Marken des gezeigten Issues neu zeigen (nach dem Verknüpfen, geänderte Einstellung).</summary>
     procedure Refresh;
     /// <summary>Ein Testlauf ist zu Ende: Marken neu zeigen, mit autoCheck belegte Punkte abhaken.</summary>
     procedure TestsFinished;
@@ -119,6 +129,30 @@ const
     TAtlasLinkedTestState.Passed, TAtlasLinkedTestState.Failed);
   /// <summary>So viele Punkte nennt ein Hinweis beim Beenden beim Namen.</summary>
   cMaxNames = 3;
+
+/// <summary>Punkte aus AItems, die nach Nummer und Wortlaut auch in AOnly stehen; ohne AOnly alle.</summary>
+function Restricted(const AItems, AOnly: TArray<TAtlasChecklistItem>): TArray<TAtlasChecklistItem>;
+var
+  mItem, mOther: TAtlasChecklistItem;
+begin
+  Result := AItems;
+  if Length(AOnly) = 0 then
+  begin
+    Exit;
+  end;
+  Result := nil;
+  for mItem in AItems do
+  begin
+    for mOther in AOnly do
+    begin
+      if (mItem.Index = mOther.Index) and (mItem.Text = mOther.Text) then
+      begin
+        Result := Result + [mItem];
+        Break;
+      end;
+    end;
+  end;
+end;
 
 /// <summary>Die ersten cMaxNames Punkte aus AItems in Anführungszeichen, der Rest als Zahl.</summary>
 function NamesText(const AItems: TArray<string>): string;
@@ -220,8 +254,9 @@ begin
   Result := TAtlasChecklistTestLinks.Evaluate(mItems, mLinks, mLinked, AAutoCheck);
 end;
 
-procedure TAtlasChecklistTestFlow.Update(AFinished: Boolean);
+procedure TAtlasChecklistTestFlow.Update(AFinished: Boolean; const AOnly: TArray<TAtlasChecklistItem>);
 var
+  mItems: TArray<TAtlasChecklistItem>;
   mIssue: TAtlasChecklistTestIssue;
   mCatalog: IAtlasTestCatalog;
   mShown: TAtlasChecklistTestsShown;
@@ -242,16 +277,18 @@ begin
   FHooks.Show(mShown);
   if mAuto then
   begin
-    CheckItems(TAtlasChecklistTestLinks.ToCheck(mShown.Report));
+    mItems := Restricted(TAtlasChecklistTestLinks.ToCheck(mShown.Report), AOnly);
+    FRefused := nil;
+    if not CheckItems(mItems) then
+    begin
+      FRefused := mItems;
+    end;
   end;
 end;
 
-procedure TAtlasChecklistTestFlow.CheckItems(const AItems: TArray<TAtlasChecklistItem>);
+function TAtlasChecklistTestFlow.CheckItems(const AItems: TArray<TAtlasChecklistItem>): Boolean;
 begin
-  if Length(AItems) > 0 then
-  begin
-    FHooks.Check(AItems);
-  end;
+  Result := (Length(AItems) = 0) or FHooks.Check(AItems);
 end;
 
 function TAtlasChecklistTestFlow.Changed(const ACatalog: IAtlasTestCatalog;
@@ -322,14 +359,32 @@ begin
   FHooks.Notice(mReason);
 end;
 
+procedure TAtlasChecklistTestFlow.Shown;
+begin
+  FRefused := nil;
+  Refresh;
+end;
+
+procedure TAtlasChecklistTestFlow.WriteEnded(ARetry: Boolean);
+var
+  mRefused: TArray<TAtlasChecklistItem>;
+begin
+  mRefused := FRefused;
+  FRefused := nil;
+  if ARetry then
+  begin
+    Update(Length(mRefused) > 0, mRefused);
+  end;
+end;
+
 procedure TAtlasChecklistTestFlow.Refresh;
 begin
-  Update(False);
+  Update(False, nil);
 end;
 
 procedure TAtlasChecklistTestFlow.TestsFinished;
 begin
-  Update(True);
+  Update(True, nil);
 end;
 
 procedure TAtlasChecklistTestFlow.Handle(const ARequest: TAtlasChecklistTestRequest);
@@ -391,6 +446,7 @@ end;
 procedure TAtlasChecklistTestFlow.Stop;
 begin
   FHooks := Default(TAtlasChecklistTestHooks);
+  FRefused := nil;
 end;
 
 end.

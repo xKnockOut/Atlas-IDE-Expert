@@ -40,6 +40,9 @@ type
     /// <summary>Fehler von Git kommt als Ergebnis zurück, ohne halben Diff.</summary>
     [Test]
     procedure FailureOfGitIsReported;
+    /// <summary>Geänderter Stand eines Submoduls: Der Diff nennt beide Commits, die übrigen Dateien bleiben.</summary>
+    [Test]
+    procedure SubmoduleShowsItsRevision;
     /// <summary>Ohne Versionsverwaltung: gescheitert statt Zugriffsverletzung.</summary>
     [Test]
     procedure WithoutVersionControlFailed;
@@ -129,6 +132,25 @@ begin
   mContent := Read(True);
   Assert.IsTrue(mContent.Outcome = TAtlasVcsOutcome.Failed);
   Assert.AreEqual(0, Integer(Length(mContent.Diff)));
+end;
+
+procedure TBreakingCommitTests.SubmoduleShowsItsRevision;
+const
+  cOld = '1111111111111111111111111111111111111111';
+  cNew = '2222222222222222222222222222222222222222';
+var
+  mContent: TAtlasBreakingCommitContent;
+begin
+  FRunner.Answer(cNames, 'M'#0'lib/sub'#0'M'#0'A.pas'#0);
+  FRunner.FailWith(':lib/sub', 'fatal: bad object');
+  FRunner.Answer(cHash1 + '^1 -- lib/sub', '160000 commit ' + cOld + #9'lib/sub'#0);
+  FRunner.Answer(cHash1 + ' -- lib/sub', '160000 commit ' + cNew + #9'lib/sub'#0);
+  FRunner.Answer(cHash1 + '^1:A.pas', 'alt');
+  FRunner.Answer(cHash1 + ':A.pas', 'neu');
+  mContent := Read(True);
+  Assert.IsTrue(mContent.Outcome = TAtlasVcsOutcome.Ok);
+  Assert.AreEqual('--- a/lib/sub|+++ b/lib/sub|@@ -1 +1 @@|-Subproject commit ' + cOld + '|+Subproject commit ' + cNew +
+    '||--- a/A.pas|+++ b/A.pas|@@ -1 +1 @@|-alt|+neu|', string.Join('|', mContent.Diff));
 end;
 
 procedure TBreakingCommitTests.WithoutVersionControlFailed;

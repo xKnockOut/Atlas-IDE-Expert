@@ -73,6 +73,9 @@ type
 
 /// <summary>UTF-8-Bytes als Text; ein BOM am Anfang entfällt.</summary>
 function VcsUtf8(const ABytes: TBytes): string;
+/// <summary>Ausgabe von git mit Dateiinhalt oder Commit-Nachrichten: Ist sie nicht ganz UTF-8, zählt jedes Stück bis
+/// LF, NUL, RS oder US für sich, ohne gültiges UTF-8 als Windows-1252. VcsUtf8 wirft dort in Delphi.</summary>
+function VcsMixedText(const ABytes: TBytes): string;
 /// <summary>Ausgabe ohne --xml (svn log --diff, #1275): gültiges UTF-8 als UTF-8, sonst in der ANSI-Codepage.
 /// </summary>
 function VcsConsoleText(const ABytes: TBytes): string;
@@ -81,6 +84,9 @@ function VcsIsUtf8(const ABytes: TBytes): Boolean;
 /// <summary>Pfad von AFileName relativ zu ARoot mit "/" getrennt; False, wenn AFileName nicht unter ARoot liegt.
 /// Unter Windows ohne Unterscheidung von Groß- und Kleinschreibung.</summary>
 function VcsRelativePath(const ARoot, AFileName: string; out ARelative: string): Boolean;
+/// <summary>ARelative (VcsRelativePath) als Ziel für svn. Mit "@" am Ende, sonst wäre ein "@" im Namen eine
+/// Peg-Revision; ein "-" am Anfang wäre eine Option.</summary>
+function VcsSvnTarget(const ARelative: string): string;
 /// <summary>Wie VcsRelativePath, aber ARoot selbst gehört dazu (ARelative '', #1292): Ordner und Einträge "."
 /// der Wurzel.</summary>
 function VcsRelativeOrRoot(const ARoot, AFileName: string; out ARelative: string): Boolean;
@@ -150,6 +156,37 @@ begin
   Result := TEncoding.UTF8.GetString(ABytes, mStart, Length(ABytes) - mStart);
 end;
 
+function VcsMixedText(const ABytes: TBytes): string;
+const
+  // Ende eines Stücks: #0, Zeilenende und die Trennzeichen der eigenen git-Formate.
+  cPartEnds = [0, 10, $1E, $1F];
+var
+  mText: TStringBuilder;
+  mStart, mEnd: Integer;
+begin
+  if TTextEncodingProbe.IsValidUtf8(ABytes, 0) then
+  begin
+    Exit(VcsUtf8(ABytes));
+  end;
+  mText := TStringBuilder.Create(Length(ABytes));
+  try
+    mStart := 0;
+    while mStart < Length(ABytes) do
+    begin
+      mEnd := mStart;
+      while (mEnd < High(ABytes)) and not (ABytes[mEnd] in cPartEnds) do
+      begin
+        Inc(mEnd);
+      end;
+      mText.Append(TTextEncodingProbe.DecodeMixedLines(Copy(ABytes, mStart, mEnd - mStart + 1)));
+      mStart := mEnd + 1;
+    end;
+    Result := mText.ToString;
+  finally
+    mText.Free;
+  end;
+end;
+
 function VcsIsUtf8(const ABytes: TBytes): Boolean;
 begin
   Result := TTextEncodingProbe.IsValidUtf8(ABytes, 0);
@@ -209,6 +246,15 @@ begin
   end;
   ARelative := StringReplace(Copy(mFileName, Length(mPrefix) + 1, MaxInt), '\', '/', [rfReplaceAll]);
   Result := ARelative <> '';
+end;
+
+function VcsSvnTarget(const ARelative: string): string;
+begin
+  Result := ARelative + '@';
+  if Result[1] = '-' then
+  begin
+    Result := './' + Result;
+  end;
 end;
 
 function VcsRelativeOrRoot(const ARoot, AFileName: string; out ARelative: string): Boolean;

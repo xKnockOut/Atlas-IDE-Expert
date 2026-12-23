@@ -194,6 +194,9 @@ begin
   mData.SvnFolder := 'Kasse/branches';
   Assert.AreEqual('Kasse (SVN) · ^/Kasse/branches · 8 Branches · 3 gemergt',
     TAtlasBranchOverviewCells.Status(mData, 'Kasse', mCounts, False));
+  mData.SvnFolder := 'B%C3%BCro%20neu/branches';
+  Assert.AreEqual('Kasse (SVN) · ^/Büro neu/branches · 8 Branches · 3 gemergt',
+    TAtlasBranchOverviewCells.Status(mData, 'Kasse', mCounts, False));
 end;
 
 procedure TAtlasBranchOverviewCellsTests.StatusLineOfOneBranchAndWithoutBase;

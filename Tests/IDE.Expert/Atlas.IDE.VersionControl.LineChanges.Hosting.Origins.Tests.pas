@@ -26,6 +26,13 @@ type
     /// <summary>Nur eine Frage zur Zeit; wer dazwischen kam, bekommt danach den Neuaufbau.</summary>
     [Test]
     procedure SecondLineWaitsForFirst;
+    /// <summary>Erst fragt ein Klick ohne Rückruf, dann der Hover derselben Zeile mit einem: Er wird neu aufgebaut, und
+    /// eine weitere Frage ohne Rückruf ändert daran nichts.</summary>
+    [Test]
+    procedure HoverAfterClickIsRebuilt;
+    /// <summary>Wie oben, wenn der Hover inzwischen auf einer anderen Zeile steht.</summary>
+    [Test]
+    procedure HoverOfOtherLineAfterClickAsksAgain;
     /// <summary>Nach Forget verfällt eine laufende Antwort, und die Zeile wird neu gefragt.</summary>
     [Test]
     procedure ForgetDropsRunningAnswer;
@@ -273,6 +280,52 @@ begin
     Assert.AreEqual(1, Integer(Length(mRun.Work)));
     mRun.Step;
     Assert.AreEqual(1, mRun.Changed);
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasLineOriginsTests.HoverAfterClickIsRebuilt;
+var
+  mRun: TFakeRun;
+  mVcsRef: IAtlasVersionControl;
+  mOrigins: IAtlasLineOrigins;
+  mOrigin: TAtlasVcsLineOrigin;
+begin
+  mRun := TFakeRun.Create;
+  try
+    mVcsRef := NewVcs('85');
+    mOrigins := mRun.Origins;
+    mOrigins.Find(Ask(mVcsRef, 3), nil, mOrigin);
+    mOrigins.Find(Ask(mVcsRef, 3), mRun.OnChanged(), mOrigin);
+    mOrigins.Find(Ask(mVcsRef, 3), nil, mOrigin);
+    Assert.AreEqual(1, Integer(Length(mRun.Work)));
+    mRun.Step;
+    Assert.AreEqual(1, mRun.Changed);
+    // Die nächste Frage meldet sich nicht beim alten Hover.
+    mOrigins.Find(Ask(mVcsRef, 4), nil, mOrigin);
+    mRun.Step;
+    Assert.AreEqual(1, mRun.Changed);
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasLineOriginsTests.HoverOfOtherLineAfterClickAsksAgain;
+var
+  mRun: TFakeRun;
+  mVcsRef: IAtlasVersionControl;
+  mOrigins: IAtlasLineOrigins;
+  mOrigin: TAtlasVcsLineOrigin;
+begin
+  mRun := TFakeRun.Create;
+  try
+    mVcsRef := NewVcs('');
+    mOrigins := mRun.Origins;
+    mOrigins.Find(Ask(mVcsRef, 3), nil, mOrigin);
+    mOrigins.Find(Ask(mVcsRef, 4), mRun.OnChanged(), mOrigin);
+    mRun.Step;
+    Assert.AreEqual(1, mRun.Changed, 'der Hover fragt jetzt nach Zeile 4');
   finally
     mRun.Free;
   end;

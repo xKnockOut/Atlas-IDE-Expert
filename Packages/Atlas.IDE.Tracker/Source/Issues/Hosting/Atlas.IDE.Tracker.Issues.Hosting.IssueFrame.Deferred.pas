@@ -2,10 +2,11 @@
 /// <remarks>
 /// Wünsche im Fenster „Atlas-Issue“ (#1264), die erst nach dem auslösenden Klick laufen dürfen: Neuaufbau (ältere
 /// Kommentare aufklappen), verknüpftes oder im Text genanntes (#2645) Issue öffnen, Kästchen der Checkliste melden
-/// und „Punkt hinzufügen …“ melden (#1273), Wünsche zu Tests der Checkliste (#2644) und „Neu zusammenfassen“ melden
-/// (#2462), Klicks in der Tag-Zeile (#3803). Auch das Menü eines Punkts öffnet erst danach (#2644). Sie ersetzen den
-/// Inhalt samt dem Steuerelement
-/// des Klicks; deshalb merken, eine Nachricht an das Fenster schicken und in deren Handler mit Run ausführen. Mit dem
+/// und „Punkt hinzufügen …“ melden (#1273), „Unteraufgabe anlegen …“ und „Verknüpfen …“ melden (#1279), Wünsche zu
+/// Tests der Checkliste (#2644) und „Neu zusammenfassen“ melden (#2462), Klicks in der Tag-Zeile (#3803). Auch das
+/// Menü eines Punkts öffnet erst danach (#2644). Sie ersetzen den Inhalt samt dem Steuerelement des Klicks, oder ein
+/// anderer tut es, solange ihr Dialog offen ist; deshalb merken, eine Nachricht an das Fenster schicken und in deren
+/// Handler mit Run ausführen. Mit dem
 /// Fenster verfällt die Nachricht.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
 
@@ -33,6 +34,8 @@ type
     FUrl: string;
     FTask: Integer;
     FAddTask: Boolean;
+    FCreateSubtask: Boolean;
+    FAddLink: Boolean;
     FSummarize: Boolean;
     /// <summary>Wunsch zu einem Test der Checkliste (#2644), gültig mit FHasTaskTest.</summary>
     FTaskTest: TAtlasChecklistTestRequest;
@@ -63,6 +66,10 @@ type
     procedure ToggleTask(AIndex: Integer);
     /// <summary>„Punkt hinzufügen …“ melden (Events.AddTask).</summary>
     procedure AddTask;
+    /// <summary>„Unteraufgabe anlegen …“ melden (Events.CreateSubtask, #1279).</summary>
+    procedure CreateSubtask;
+    /// <summary>„Verknüpfen …“ melden (Events.AddLink, #1279).</summary>
+    procedure AddLink;
     /// <summary>Wunsch ARequest zu einem Test der Checkliste melden (Events.TaskTest, #2644).</summary>
     procedure TaskTest(const ARequest: TAtlasChecklistTestRequest);
     /// <summary>Menü eines Punkts mit AShow zeigen (#2644).</summary>
@@ -81,6 +88,20 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Calls.Optional;
+
+/// <summary>AWish vergessen und, war er gesetzt, AEvent melden. Vorher vergessen: Dialoge lassen Nachrichten zu und
+/// damit den nächsten Aufruf von Run.</summary>
+procedure RunWish(var AWish: Boolean; const AEvent: TProc);
+var
+  mWish: Boolean;
+begin
+  mWish := AWish;
+  AWish := False;
+  if mWish then
+  begin
+    TAtlasCalls.Call(AEvent);
+  end;
+end;
 
 { TAtlasIssueDeferred }
 
@@ -128,6 +149,18 @@ end;
 procedure TAtlasIssueDeferred.AddTask;
 begin
   FAddTask := True;
+  Post;
+end;
+
+procedure TAtlasIssueDeferred.CreateSubtask;
+begin
+  FCreateSubtask := True;
+  Post;
+end;
+
+procedure TAtlasIssueDeferred.AddLink;
+begin
+  FAddLink := True;
   Post;
 end;
 
@@ -181,7 +214,7 @@ procedure TAtlasIssueDeferred.RunTasks(const AEvents: TAtlasIssueViewEvents);
 var
   mTask: Integer;
   mRequest: TAtlasChecklistTestRequest;
-  mAdd, mHasRequest: Boolean;
+  mHasRequest: Boolean;
 begin
   mTask := FTask;
   FTask := -1;
@@ -189,13 +222,8 @@ begin
   begin
     AEvents.ToggleTask(mTask);
   end;
-  // Immer vor dem Aufruf vergessen: Die Dialoge sind modal und lassen Nachrichten zu, Run läuft dann noch einmal.
-  mAdd := FAddTask;
-  FAddTask := False;
-  if mAdd and Assigned(AEvents.AddTask) then
-  begin
-    AEvents.AddTask();
-  end;
+  RunWish(FAddTask, AEvents.AddTask);
+  // Vor dem Aufruf vergessen: „Tests wählen“ ist modal und lässt Nachrichten zu.
   mRequest := FTaskTest;
   mHasRequest := FHasTaskTest;
   FHasTaskTest := False;
@@ -221,7 +249,6 @@ end;
 procedure TAtlasIssueDeferred.Run(const AEvents: TAtlasIssueViewEvents; const ARebuild: TProc);
 var
   mMenu: TProc;
-  mSummarize: Boolean;
 begin
   if FRebuild then
   begin
@@ -231,12 +258,9 @@ begin
   RunOpen(AEvents);
   RunTasks(AEvents);
   RunTag(AEvents);
-  mSummarize := FSummarize;
-  FSummarize := False;
-  if mSummarize and Assigned(AEvents.Summarize) then
-  begin
-    AEvents.Summarize();
-  end;
+  RunWish(FCreateSubtask, AEvents.CreateSubtask);
+  RunWish(FAddLink, AEvents.AddLink);
+  RunWish(FSummarize, AEvents.Summarize);
   // Ganz zuletzt: Solange das Menü offen ist, laufen weitere Nachrichten.
   mMenu := FTaskMenu;
   FTaskMenu := nil;

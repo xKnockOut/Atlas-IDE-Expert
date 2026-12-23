@@ -35,14 +35,16 @@ const
   cTexts: array[TMcpBreakingCommitText] of TAtlasText = (
     (De: 'Sucht den Commit, der einen Test rot gemacht hat (#3932): Halbierung wie git bisect über die Commits ' +
     'zwischen einem guten und einem schlechten Stand, in einem eigenen Worktree (der Arbeitsstand bleibt ' +
-    'unberührt, der Worktree wird am Ende entfernt). Nur Commits, die Quelltext ändern, kommen in Frage; die ' +
-    'übrigen werden übersprungen. Je Stand wird das Testprojekt gebaut und nur die gewählten Tests laufen; baut ' +
+    'unberührt, der Worktree wird am Ende entfernt). Zuerst kommen nur Commits in Frage, die Quelltext ändern; ' +
+    'die übrigen prüft die Suche nur, soweit sie zwischen dem letzten guten und dem ersten roten liegen. ' +
+    'Je Stand wird das Testprojekt gebaut und nur die gewählten Tests laufen; baut ' +
     'ein Stand nicht, gilt er als übersprungen. Ist der Test schon auf good rot, bricht die Suche mit „nicht ' +
     'nachstellbar“ ab. Ergebnis: Commit, Titel, PR-Nummer, Schritte mit Ergebnis und Dauer. Mit dryRun nur ' +
     'Anzahl der Commits und geschätzte Zahl der Bauten. Jeder Schritt baut einmal (Minuten).';
     En: 'Finds the commit that turned a test red (#3932): bisection like git bisect over the commits between a ' +
     'good and a bad state, in a separate worktree (the working copy stays untouched, the worktree is removed at ' +
-    'the end). Only commits that change source code are candidates; the others are skipped. For each state the ' +
+    'the end). At first only commits that change source code are candidates; the others are only checked if they ' +
+    'lie between the last good and the first red one. For each state the ' +
     'test project is built and only the chosen tests run; a state that does not build counts as skipped. If the ' +
     'test is already red on good, the search stops as "not reproducible". Result: commit, title, PR number, ' +
     'steps with outcome and duration. With dryRun only the number of commits and the estimated number of ' +

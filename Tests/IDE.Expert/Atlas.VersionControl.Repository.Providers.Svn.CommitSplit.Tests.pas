@@ -72,6 +72,9 @@ type
     procedure TimeoutIsReported;
     [Test]
     procedure FailureRestoresFormerLists;
+    /// <summary>Ein Dateiname mit „-“ am Anfang ist für svn keine Option.</summary>
+    [Test]
+    procedure LeadingHyphenIsNoOption;
     [Test]
     procedure ListNames;
   end;
@@ -415,6 +418,29 @@ begin
   Assert.EndsWith('--remove B.pas@', mRunner.Calls[1]);
   Assert.EndsWith('--remove A.pas@', mRunner.Calls[3]);
   Assert.EndsWith('Atlas 1: Vorher B.pas@', mRunner.Calls[4]);
+end;
+
+procedure TAtlasSvnCommitSplitTests.LeadingHyphenIsNoOption;
+const
+  cStatus = '<status><target path="."><entry path="-A.pas"><wc-status item="modified"/></entry></target></status>';
+var
+  mRunner: TVcsPartRunner;
+  mKeep: IAtlasVcsRunner;
+  mSplit: IAtlasVcsCommitSplit;
+  mPlan: TAtlasVcsSplitPlan;
+  mResult: TAtlasVcsSplitResult;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mKeep := mRunner;
+  mRunner.Answer('status', cStatus);
+  mPlan := Default(TAtlasVcsSplitPlan);
+  mPlan.Messages := ['Neu'];
+  SetLength(mPlan.Files, 1);
+  mPlan.Files[0].Path := Under('-A.pas');
+  SetLength(mPlan.Files[0].Blocks, 1);
+  mSplit := TAtlasSvnVersionControl.Create(Root, mKeep, 'svn') as IAtlasVcsCommitSplit;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mSplit.Apply(mPlan, mResult));
+  Assert.EndsWith('Atlas 1: Neu ./-A.pas@', mRunner.Calls[1]);
 end;
 
 procedure TAtlasSvnCommitSplitTests.ListNames;

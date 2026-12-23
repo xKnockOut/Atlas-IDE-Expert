@@ -53,6 +53,9 @@ type
     /// <summary>Das Symbol näher am Test steht vorn.</summary>
     [Test]
     procedure NearestSymbolComesFirst;
+    /// <summary>Seit dem Commit verschobene Unit: Der Pfad gehört zum jetzigen Stand, wie die Zeile.</summary>
+    [Test]
+    procedure MovedUnitIsNamedAtCurrentPath;
   end;
 
 implementation
@@ -245,7 +248,7 @@ procedure TBreakingCommitSymbolsTests.FindsMovedSymbolAtCurrentLine;
 begin
   FDiff := cHeader + cBuchenHunk;
   Assert.AreEqual(cBuchenFound, Found([cTestName]));
-  Assert.AreEqual('diff -U0 -M --no-color --no-ext-diff c4^ c4', FCalls[0]);
+  Assert.AreEqual('diff -U0 -M --no-ext-diff --no-color --src-prefix=a/ --dst-prefix=b/ c4^ c4', FCalls[0]);
   Assert.AreEqual('show c4:Source/Kasse.pas', FCalls[1]);
 end;
 
@@ -281,6 +284,13 @@ begin
   Assert.AreEqual(cRundenFound, Found([cTestName]));
   FDiff := cHeader + '@@ -6 +6 @@'#10'-    procedure Rund;'#10'+    procedure Runden;'#10 + cBuchenHunk;
   Assert.AreEqual(cBuchenFound + ';' + cRundenFound, Found([cTestName]));
+end;
+
+procedure TBreakingCommitSymbolsTests.MovedUnitIsNamedAtCurrentPath;
+begin
+  FDiff := (cHeader + cBuchenHunk).Replace('Source/', 'Alt/Kern/');
+  Assert.AreEqual(cBuchenFound, Found([cTestName]));
+  Assert.AreEqual('show c4:Alt/Kern/Kasse.pas', FCalls[1]);
 end;
 
 initialization

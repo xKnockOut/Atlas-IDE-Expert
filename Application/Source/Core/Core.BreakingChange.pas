@@ -6,8 +6,12 @@
 /// bleibt stehen. ddmin (Core.BreakingChange.Search) sucht die kleinste Menge, mit der der Test rot ist; die Probe des
 /// Hosts baut und testet jede Auswahl.
 /// Ist der Test auch ohne die vorausgewählten Änderungen rot, war die Vorauswahl zu eng: Dann beginnt die Suche mit
-/// allen Änderungen noch einmal und nimmt die bekannten Ergebnisse mit. Bleibt der Ausgangsstand rot, liegt die Ursache
-/// nicht unter den Änderungen (Umgebung, Daten).
+/// allen Änderungen noch einmal und nimmt die bekannten Ergebnisse mit; sie zählen nicht als Läufe. Bleibt der
+/// Ausgangsstand rot, liegt die Ursache nicht unter den Änderungen (Umgebung, Daten).
+/// Der Bericht zeigt je Block seine geänderten Stellen; ein Formular oder eine Projektdatei ist ein Block mit mehreren.
+/// Gefunden ist eine kleinste Menge, nicht jede: Eine zweite, unabhängige Ursache kann bleiben. Hat eine Datei der
+/// Ursache auch eine andere Kodierung oder andere Zeilenenden, nennt der Bericht das, denn die Arbeitskopie nimmt
+/// beides nur mit allen Blöcken der Datei zurück.
 /// Nur für Git; Dateien des Benutzers werden nie geschrieben, die Arbeitskopie verschwindet auch nach Abbruch und
 /// Fehler.</remarks>
 unit Core.BreakingChange;
@@ -99,7 +103,8 @@ type
     Seconds: Integer;
   end;
 
-  /// <summary>Ein Änderungsblock der Ursache.</summary>
+  /// <summary>Eine geänderte Stelle der Ursache: ein Block oder bei Formularen und Projektdateien, die nur als Ganzes
+  /// ein Block sind, einer ihrer geänderten Abschnitte.</summary>
   TBreakingChangePlace = record
     /// <summary>Pfad wie in Git.</summary>
     FileName: string;
@@ -113,6 +118,8 @@ type
     /// <summary>Als Ganzes geändert: Daten, Kodierung oder Zeilenenden (dann ohne Zeilen), neue oder gelöschte Datei
     /// (Zeilen nur auf einer Seite).</summary>
     Whole: Boolean;
+    /// <summary>In dieser Datei haben sich auch Kodierung, BOM oder Zeilenenden geändert.</summary>
+    FormatChanged: Boolean;
   end;
 
   /// <summary>Ergebnis der Suche.</summary>
@@ -140,6 +147,8 @@ type
     /// <summary>Ursache; bei RunLimit und Cancelled die kleinste Menge, die bis dahin rot war, nil ohne
     /// Eingrenzung.</summary>
     Places: TArray<TBreakingChangePlace>;
+    /// <summary>Blöcke, aus denen Places stammt.</summary>
+    CauseBlocks: Integer;
     /// <summary>Dauer der Suche in Sekunden.</summary>
     Seconds: Integer;
     /// <summary>Grund bei Failed.</summary>
@@ -169,18 +178,21 @@ uses
   System.Generics.Collections,
   System.JSON,
   System.Math,
+  System.StrUtils,
+  Atlas.Text.Diff,
   Atlas.Text.Json,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Core.BreakingChange.WorkingCopy,
-  Core.SearchDuration;
+  Core.SearchDuration,
+  Core.TemporaryWorktree;
 
 type
 {$SCOPEDENUMS ON}
   /// <summary>Texte des Berichts.</summary>
   TBreakingChangeText = (Cause, DryRun, NoChanges, NotRed, NotBuildable, Flaky, BaseNotGreen, BaseNotBuildable,
     RunLimit, Cancelled, Narrowed, Unavailable, NoRepository, UnknownBase, CopyFailed, Runs, Step, Green, Red,
-    Unresolved, Duration, More, Whole, NewFile, DeletedFile);
+    Unresolved, Duration, More, Whole, NewFile, DeletedFile, OtherCause, FormatChanged);
 {$SCOPEDENUMS OFF}
 
 const
@@ -221,7 +233,11 @@ const
     (De: 'Datei als Ganzes geändert (Daten, Kodierung oder Zeilenenden)';
     En: 'file changed as a whole (data, encoding or line endings)'),
     (De: 'Datei neu'; En: 'new file'),
-    (De: 'Datei gelöscht'; En: 'file deleted'));
+    (De: 'Datei gelöscht'; En: 'file deleted'),
+    (De: 'Bleibt der Test nach dem Beheben rot, gibt es eine weitere, unabhängige Ursache; dann noch einmal suchen.';
+    En: 'If the test stays red after fixing this, there is another, independent cause; search again then.'),
+    (De: 'In %s haben sich auch Kodierung, BOM oder Zeilenenden geändert; auch das kann die Ursache sein.';
+    En: 'In %s the encoding, BOM or line endings have changed as well; that can also be the cause.'));
 
   /// <summary>Namen der Ausgänge in JSON.</summary>
   cStatusNames: array[TBreakingChangeStatus] of string = ('found', 'dryRun', 'noChanges', 'notRed', 'flaky',
@@ -293,14 +309,15 @@ type
     function Selection(const AKept: TArray<Integer>): TArray<Boolean>;
     /// <summary>Stellt die Kandidaten AKept her, baut, testet und merkt den Lauf.</summary>
     function Test(const AKept: TArray<Integer>): TBreakingChangeOutcome;
-    /// <summary>Sucht unter den Kandidaten.</summary>
+    /// <summary>Sucht unter den Kandidaten; was schon gelaufen ist, zählt nicht noch einmal.</summary>
     function SearchCandidates: TBreakingChangeResult;
     /// <summary>Sucht, bei zu enger Vorauswahl noch einmal unter allen Gruppen.</summary>
     procedure Search;
-    /// <summary>Block AIndex als Stelle des Berichts.</summary>
-    function PlaceOf(AIndex: Integer): TBreakingChangePlace;
-    /// <summary>Stellen der Kandidaten ACulprits.</summary>
-    function PlacesOf(const ACulprits: TArray<Integer>): TArray<TBreakingChangePlace>;
+    /// <summary>Block AIndex als Stellen des Berichts: eine, bei einem Formular oder einer Projektdatei je geändertem
+    /// Abschnitt eine.</summary>
+    function PlacesOfBlock(AIndex: Integer): TArray<TBreakingChangePlace>;
+    /// <summary>Nimmt die Kandidaten ACulprits als Ursache in den Bericht auf.</summary>
+    procedure AddCause(const ACulprits: TArray<Integer>);
   public
     /// <summary>Lauf für ARequest mit AHost.</summary>
     constructor Create(const ARequest: TBreakingChangeRequest; const AHost: TBreakingChangeHost);
@@ -362,11 +379,10 @@ function TBreakingChangeRunner.Resolve: Boolean;
 var
   mOutput: string;
 begin
-  if not FHost.Git(FRequest.Folder, ['rev-parse', '--show-toplevel'], mOutput) then
+  if not TTemporaryWorktree.RootOf(FHost.Git, FRequest.Folder, FRoot) then
   begin
     Exit(Fail(cTexts[TBreakingChangeText.NoRepository].Fmt([FRequest.Folder])));
   end;
-  FRoot := Trim(mOutput);
   Result := FHost.Git(FRoot, ['rev-parse', '--verify', FReport.Base + '^{commit}'], mOutput) or
     Fail(cTexts[TBreakingChangeText.UnknownBase].Fmt([FReport.Base, Trim(mOutput)]));
 end;
@@ -511,59 +527,114 @@ end;
 
 function TBreakingChangeRunner.SearchCandidates: TBreakingChangeResult;
 var
-  mReuse: Boolean;
+  mKnown: TBreakingChangeKnown;
   mLimit: Integer;
 begin
-  mReuse := FKnown.Count > 0;
+  mKnown := nil;
   mLimit := FRequest.MaxRuns;
-  if mReuse and (mLimit > 0) then
+  if FKnown.Count > 0 then
   begin
-    // Die Suche zählt die übernommenen Ergebnisse mit: zweimal der jetzige Stand.
-    mLimit := Max(1, mLimit - Length(FReport.Steps) + cFixedRuns - 1);
-  end;
-  Result := TBreakingChangeSearch.Run(Length(FCandidates), mLimit,
-    function(const AKept: TArray<Integer>): TBreakingChangeOutcome
-    var
-      mReverted: Integer;
-    begin
-      if not mReuse or not FKnown.TryGetValue(KeyOf(Selection(AKept), mReverted), Result) then
+    mKnown :=
+      function(const AKept: TArray<Integer>; out AOutcome: TBreakingChangeOutcome): Boolean
+      var
+        mReverted: Integer;
       begin
-        Result := Test(AKept);
+        Result := FKnown.TryGetValue(KeyOf(Selection(AKept), mReverted), AOutcome);
       end;
-    end, FHost.Cancelled);
+    Dec(mLimit, Length(FReport.Steps));
+  end;
+  if (FRequest.MaxRuns > 0) and (mLimit <= 0) then
+  begin
+    // Die erste Suche hat alle Läufe verbraucht; 0 hieße hier ohne Grenze.
+    Result := Default(TBreakingChangeResult);
+    Result.Ending := TBreakingChangeEnd.RunLimit;
+    Result.Culprits := AllOf(Length(FCandidates));
+    Exit;
+  end;
+  Result := TBreakingChangeSearch.Resume(Length(FCandidates), Max(0, mLimit),
+    function(const AKept: TArray<Integer>): TBreakingChangeOutcome
+    begin
+      Result := Test(AKept);
+    end, mKnown, FHost.Cancelled);
 end;
 
-function TBreakingChangeRunner.PlaceOf(AIndex: Integer): TBreakingChangePlace;
+/// <summary>Block ABlock der Datei AFile als Stelle des Berichts.</summary>
+function PlaceOf(const AFile: TBreakingChangeFile; const ABlock: TBreakingChangeBlock): TBreakingChangePlace;
+begin
+  Result := Default(TBreakingChangePlace);
+  Result.FileName := AFile.Path;
+  Result.Line := ABlock.NewStart + 1;
+  // Eine neue bzw. gelöschte Datei: Zeilen zu ersetzen nimmt sie nicht zurück.
+  Result.Whole := AFile.Whole or (AFile.OldLines = nil) or (AFile.NewLines = nil);
+  // Daten haben statt ihrer Zeilen eine leere: So bleibt erkennbar, ob die Datei neu, gelöscht oder geändert ist.
+  if not AFile.Whole or (AFile.OldLines = nil) or (AFile.NewLines = nil) then
+  begin
+    Result.OldLines := Copy(AFile.OldLines, ABlock.OldStart, ABlock.OldCount);
+    Result.NewLines := Copy(AFile.NewLines, ABlock.NewStart, ABlock.NewCount);
+  end;
+end;
+
+/// <summary>Geänderte Abschnitte der Datei AFile, die nur als Ganzes der Block ABlock ist; ABlock selbst, wenn es eine
+/// Fassung nicht gibt oder sie keinen lesbaren Text hat.</summary>
+function SectionsOf(const AFile: TBreakingChangeFile; const ABlock: TBreakingChangeBlock):
+  TArray<TBreakingChangeBlock>;
+var
+  mHunk: TTextLineHunk;
+  mSection: TBreakingChangeBlock;
+begin
+  Result := nil;
+  if not AFile.Whole and (AFile.OldLines <> nil) and (AFile.NewLines <> nil) then
+  begin
+    for mHunk in TTextDiff.Hunks(AFile.OldLines, AFile.NewLines) do
+    begin
+      mSection := ABlock;
+      mSection.OldStart := mHunk.OldStart;
+      mSection.OldCount := mHunk.OldCount;
+      mSection.NewStart := mHunk.NewStart;
+      mSection.NewCount := mHunk.NewCount;
+      Result := Result + [mSection];
+    end;
+  end;
+  if Result = nil then
+  begin
+    Result := [ABlock];
+  end;
+end;
+
+function TBreakingChangeRunner.PlacesOfBlock(AIndex: Integer): TArray<TBreakingChangePlace>;
 var
   mBlock: TBreakingChangeBlock;
   mFile: TBreakingChangeFile;
+  mSections: TArray<TBreakingChangeBlock>;
+  mSection: Integer;
 begin
   mBlock := FCopy.Blocks[AIndex];
   mFile := FCopy.Files[mBlock.FileIndex];
-  Result := Default(TBreakingChangePlace);
-  Result.FileName := mFile.Path;
-  Result.Line := mBlock.NewStart + 1;
-  // Eine neue bzw. gelöschte Datei: Zeilen zu ersetzen nimmt sie nicht zurück.
-  Result.Whole := mFile.Whole or (mFile.OldLines = nil) or (mFile.NewLines = nil);
-  // Daten haben statt ihrer Zeilen eine leere: So bleibt erkennbar, ob die Datei neu, gelöscht oder geändert ist.
-  if not mFile.Whole or (mFile.OldLines = nil) or (mFile.NewLines = nil) then
+  mSections := [mBlock];
+  if (mBlock.OldCount = Length(mFile.OldLines)) and (mBlock.NewCount = Length(mFile.NewLines)) then
   begin
-    Result.OldLines := Copy(mFile.OldLines, mBlock.OldStart, mBlock.OldCount);
-    Result.NewLines := Copy(mFile.NewLines, mBlock.NewStart, mBlock.NewCount);
+    mSections := SectionsOf(mFile, mBlock);
+  end;
+  Result := nil;
+  SetLength(Result, Length(mSections));
+  for mSection := 0 to High(mSections) do
+  begin
+    Result[mSection] := PlaceOf(mFile, mSections[mSection]);
+    Result[mSection].FormatChanged := not Result[mSection].Whole and FCopy.FormatChanged(mBlock.FileIndex);
   end;
 end;
 
-function TBreakingChangeRunner.PlacesOf(const ACulprits: TArray<Integer>): TArray<TBreakingChangePlace>;
+procedure TBreakingChangeRunner.AddCause(const ACulprits: TArray<Integer>);
 var
   mCulprit: Integer;
   mBlock: Integer;
 begin
-  Result := nil;
   for mCulprit in ACulprits do
   begin
     for mBlock in FGroups[FCandidates[mCulprit]] do
     begin
-      Result := Result + [PlaceOf(mBlock)];
+      Inc(FReport.CauseBlocks);
+      FReport.Places := FReport.Places + PlacesOfBlock(mBlock);
     end;
   end;
 end;
@@ -582,7 +653,7 @@ begin
   if (FReport.Status = TBreakingChangeStatus.Found) or ((FReport.Status in cUnfinished) and
     (Length(mFound.Culprits) < Length(FCandidates))) then
   begin
-    FReport.Places := PlacesOf(mFound.Culprits);
+    AddCause(mFound.Culprits);
   end;
 end;
 
@@ -662,7 +733,7 @@ begin
   Result := '';
   case AReport.Status of
     TBreakingChangeStatus.Found:
-      Result := cTexts[TBreakingChangeText.Cause].Fmt([Length(AReport.Places), Length(AReport.Steps),
+      Result := cTexts[TBreakingChangeText.Cause].Fmt([AReport.CauseBlocks, Length(AReport.Steps),
         TSearchDuration.Text(AReport.Seconds)]);
     TBreakingChangeStatus.DryRun:
       Result := cTexts[TBreakingChangeText.DryRun].Fmt([AReport.Blocks, AReport.Files, AReport.Base,
@@ -697,6 +768,45 @@ begin
       Result := cTexts[TBreakingChangeText.Unavailable].Text;
     TBreakingChangeStatus.Failed:
       Result := AReport.Error;
+  end;
+end;
+
+/// <summary>Sätze, die zur Ursache in AReport gehören: Dateien, deren Kodierung sich auch geändert hat, und dass es
+/// eine zweite Ursache geben kann; nil ohne Ursache.</summary>
+function NotesOf(const AReport: TBreakingChangeReport): TArray<string>;
+var
+  mPlace: TBreakingChangePlace;
+  mFiles: TArray<string>;
+begin
+  Result := nil;
+  mFiles := nil;
+  for mPlace in AReport.Places do
+  begin
+    if mPlace.FormatChanged and not MatchStr(mPlace.FileName, mFiles) then
+    begin
+      mFiles := mFiles + [mPlace.FileName];
+    end;
+  end;
+  if mFiles <> nil then
+  begin
+    Result := [cTexts[TBreakingChangeText.FormatChanged].Fmt([string.Join(', ', mFiles)])];
+  end;
+  if AReport.Status = TBreakingChangeStatus.Found then
+  begin
+    Result := Result + [cTexts[TBreakingChangeText.OtherCause].Text];
+  end;
+end;
+
+/// <summary>Aussage für JSON: erste Zeile des Berichts und die Sätze zur Ursache in einer Zeile.</summary>
+function MessageOf(const AReport: TBreakingChangeReport): string;
+var
+  mNotes: TArray<string>;
+begin
+  Result := HeadLine(AReport);
+  mNotes := NotesOf(AReport);
+  if mNotes <> nil then
+  begin
+    Result := Result.TrimRight([':', '.']) + '. ' + string.Join(' ', mNotes);
   end;
 end;
 
@@ -781,6 +891,7 @@ end;
 class function TBreakingChanges.Text(const AReport: TBreakingChangeReport): string;
 var
   mLines: TStringList;
+  mNote: string;
 begin
   mLines := TStringList.Create;
   try
@@ -791,9 +902,13 @@ begin
     end;
     if (AReport.Status in cUnfinished) and (AReport.Places <> nil) then
     begin
-      mLines.Add(cTexts[TBreakingChangeText.Narrowed].Fmt([Length(AReport.Places), AReport.Blocks]));
+      mLines.Add(cTexts[TBreakingChangeText.Narrowed].Fmt([AReport.CauseBlocks, AReport.Blocks]));
     end;
     AddPlaces(mLines, AReport.Places);
+    for mNote in NotesOf(AReport) do
+    begin
+      mLines.Add(mNote);
+    end;
     AddSteps(mLines, AReport);
     Result := mLines.Text.TrimRight;
   finally
@@ -822,6 +937,7 @@ begin
     begin
       mItem.AddPair('wholeFile', TJSONBool.Create(True));
     end;
+    TJsonBuild.AddFlag(mItem, 'formatChanged', mPlace.FormatChanged);
   end;
 end;
 
@@ -861,9 +977,10 @@ begin
     TJsonBuild.AddNumber(mRoot, 'estimatedRuns', AReport.EstimatedRuns);
     TJsonBuild.AddNumber(mRoot, 'estimatedSeconds', AReport.EstimatedSeconds);
     AddPlacesJson(mRoot, AReport.Places);
+    TJsonBuild.AddNumber(mRoot, 'causeBlocks', AReport.CauseBlocks);
     AddStepsJson(mRoot, AReport.Steps);
     TJsonBuild.AddNumber(mRoot, 'seconds', AReport.Seconds);
-    TJsonBuild.AddText(mRoot, 'message', HeadLine(AReport));
+    TJsonBuild.AddText(mRoot, 'message', MessageOf(AReport));
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;

@@ -52,7 +52,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.Diff,
-  Atlas.Text.Diff.Linear;
+  Atlas.Text.Diff.Linear,
+  Atlas.Text.Diff.TestSupport;
 
 /// <summary>Blöcke als "alt,Anzahl>neu,Anzahl" mit Leerzeichen dazwischen.</summary>
 function TextOf(const AHunks: TArray<TTextLineHunk>): string;
@@ -117,18 +118,6 @@ begin
   end;
 end;
 
-/// <summary>Zahl der alten und neuen Zeilen in AHunks.</summary>
-function LineCount(const AHunks: TArray<TTextLineHunk>): Integer;
-var
-  mHunk: TTextLineHunk;
-begin
-  Result := 0;
-  for mHunk in AHunks do
-  begin
-    Inc(Result, mHunk.OldCount + mHunk.NewCount);
-  end;
-end;
-
 /// <summary>ACount Zeilen: jede dritte mit ihrer Nummer und APrefix, die übrigen wie in jeder Unit.</summary>
 function UnitLines(const APrefix: string; ACount: Integer): TArray<string>;
 var
@@ -180,7 +169,7 @@ var
 begin
   mHunks := TTextLinearDiff.Hunks(AOld, ANew);
   Assert.AreEqual(string.Join(#10, ANew), Applied(AOld, ANew, mHunks), TextOf(mHunks));
-  Result := LineCount(mHunks);
+  Result := TTextDiffTestSupport.ChangedLines(mHunks);
 end;
 
 procedure TTextLinearDiffTests.EqualAndEmptyTexts;
@@ -247,7 +236,7 @@ begin
   begin
     mOld := RandomLines(Next(14), 2 + Next(5));
     mNew := RandomLines(Next(14), 2 + Next(5));
-    Assert.AreEqual<Integer>(LineCount(TTextDiff.Hunks(mOld, mNew)), CostOf(mOld, mNew),
+    Assert.AreEqual<Integer>(TTextDiffTestSupport.ChangedLines(TTextDiff.Hunks(mOld, mNew)), CostOf(mOld, mNew),
       string.Join(' ', mOld) + ' / ' + string.Join(' ', mNew));
   end;
 end;

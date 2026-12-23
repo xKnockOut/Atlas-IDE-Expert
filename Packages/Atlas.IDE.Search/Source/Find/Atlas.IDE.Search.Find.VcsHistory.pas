@@ -92,9 +92,13 @@ begin
   Result := '[' + TJsonBuild.TextAndFree(AObject) + ']';
 end;
 
-/// <summary>„+1 / −0“; ein echtes Minus, damit beide Zahlen gleich weit stehen.</summary>
-function CountsText(AAdded, ARemoved: Integer): string;
+/// <summary>„+1 / −0“; ein echtes Minus, damit beide Zahlen gleich weit stehen. AUncounted: „+1? / −0?“.</summary>
+function CountsText(AAdded, ARemoved: Integer; AUncounted: Boolean): string;
 begin
+  if AUncounted then
+  begin
+    Exit(Format('+%d? / '#$2212'%d?', [AAdded, ARemoved]));
+  end;
   Result := Format('+%d / '#$2212'%d', [AAdded, ARemoved]);
 end;
 
@@ -144,28 +148,46 @@ begin
     Result[mIndex].Added := TJsonRead.Int(mItems[mIndex], 'added');
     Result[mIndex].Removed := TJsonRead.Int(mItems[mIndex], 'removed');
     Result[mIndex].Moved := TJsonRead.Flag(mItems[mIndex], 'moved');
+    Result[mIndex].Uncounted := TJsonRead.Flag(mItems[mIndex], 'uncounted');
     Result[mIndex].Files := FilesOf(mItems[mIndex]);
   end;
+end;
+
+/// <summary>Bringt nach der Antwort AAfter auf den Stand ABefore eine weitere Zeitscheibe etwas? Entweder ist die Suche
+/// weiter als vorher, oder der Server schlägt ein kleineres Stück vor als das, an dem git nicht fertig wurde.
+/// </summary>
+function CanContinue(const ABefore, AAfter: TAtlasVcsHistoryState): Boolean;
+begin
+  Result := (AAfter.Checked > ABefore.Checked) or
+    ((AAfter.PartSize > 0) and ((ABefore.PartSize = 0) or (AAfter.PartSize < ABefore.PartSize)));
 end;
 
 /// <summary>AState um die Antwort AAnswer einer gelungenen Zeitscheibe erweitern.</summary>
 procedure Extend(var AState: TAtlasVcsHistoryState; AAnswer: TJSONObject);
 var
-  mBefore: Integer;
+  mBefore: TAtlasVcsHistoryState;
 begin
-  mBefore := AState.Checked;
+  // Nicht fertig und keine Commits: Schon ihre Liste hat das Zeitlimit überschritten, das nächste Mal wieder.
+  if not TJsonRead.Flag(AAnswer, 'complete') and (TJsonRead.Int(AAnswer, 'total') = 0) then
+  begin
+    AState.Status := TAtlasVcsHistoryStatus.Failed;
+    Exit;
+  end;
+  mBefore := AState;
   AState.Commits := AState.Commits + CommitsOf(AAnswer);
   AState.Start := TJsonRead.Text(AAnswer, 'start');
   AState.Checked := TJsonRead.Int(AAnswer, 'checked');
   AState.Total := TJsonRead.Int(AAnswer, 'total');
+  AState.PartSize := TJsonRead.Int(AAnswer, 'part');
   AState.Shallow := TJsonRead.Flag(AAnswer, 'shallow');
+  AState.Hint := TJsonRead.Text(AAnswer, 'hint');
+  AState.Message := '';
   AState.Status := TAtlasVcsHistoryStatus.Open;
   if TJsonRead.Flag(AAnswer, 'complete') then
   begin
     AState.Status := TAtlasVcsHistoryStatus.Finished;
   end
-  // Kein Commit weiter als vorher: git kam in seinem Zeitlimit nicht durch das Stück, die nächste Scheibe auch nicht.
-  else if AState.Checked <= mBefore then
+  else if not CanContinue(mBefore, AState) then
   begin
     AState.Status := TAtlasVcsHistoryStatus.Failed;
   end;
@@ -198,6 +220,7 @@ begin
   TJsonBuild.AddNumber(mObject, 'timeLimitMs', ASliceMs);
   TJsonBuild.AddText(mObject, 'start', AState.Start);
   TJsonBuild.AddNumber(mObject, 'skip', AState.Checked);
+  TJsonBuild.AddNumber(mObject, 'part', AState.PartSize);
   Result := ArgumentOf(mObject);
 end;
 
@@ -211,6 +234,7 @@ begin
     if (mAnswer = nil) or TJsonRead.Flag(mAnswer, 'failed') then
     begin
       Result.Status := TAtlasVcsHistoryStatus.Failed;
+      Result.Message := TJsonRead.Text(mAnswer, 'error');
     end
     else if not TJsonRead.Flag(mAnswer, 'vcs') then
     begin
@@ -229,7 +253,7 @@ end;
 function TAtlasFindVcsHistory.CommitLine(const ACommit: TAtlasVcsHistoryCommit; const AMoved: string;
   AWithFile: Boolean): string;
 begin
-  Result := CountsText(ACommit.Added, ACommit.Removed);
+  Result := CountsText(ACommit.Added, ACommit.Removed, ACommit.Uncounted);
   if ACommit.Moved then
   begin
     Result := Result + ' (' + AMoved + ')';
@@ -244,7 +268,7 @@ end;
 
 function TAtlasFindVcsHistory.FileLine(const AFile: TAtlasVcsHistoryFile): string;
 begin
-  Result := CountsText(AFile.Added, AFile.Removed) + cGap + AFile.Path;
+  Result := CountsText(AFile.Added, AFile.Removed, False) + cGap + AFile.Path;
 end;
 
 function TAtlasFindVcsHistory.ChangeArguments(const AQuery: TAtlasSearchQuery; const AUri, ARevision,

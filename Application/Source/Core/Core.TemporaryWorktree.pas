@@ -6,11 +6,16 @@
 ///   git checkout --detach --force &lt;Stand&gt;
 ///   git worktree remove --force --force &lt;Ordner&gt;
 /// Hooks des Repositorys laufen dabei nicht (core.hooksPath): Ein post-checkout, das scheitert oder lange läuft, hielte
-/// jeden Stand auf. Aufgeräumt wird auch nach einem gescheiterten Anlegen, denn git lässt dann Ordner und Eintrag
-/// liegen, nach einem beendeten git sogar gesperrt. Bleiben Dateien liegen (noch gesperrt vom Testprogramm), löscht die
+/// jeden Stand auf. Ebenso wechselt git keine Submodule (submodule.recurse=false): Im Worktree sind sie nicht geholt,
+/// und mit dem Schalter des Benutzers scheiterte daran jeder Wechsel.
+/// Aufgeräumt wird auch nach einem gescheiterten Anlegen, denn git lässt dann Ordner und Eintrag liegen, nach einem
+/// beendeten git sogar gesperrt. Bleiben Dateien liegen (noch gesperrt vom Testprogramm), löscht die
 /// Freigabe den Ordner, soweit es geht, und lässt git den Eintrag vergessen. Nie „git worktree prune“: Das vergäße auch
 /// Worktrees des Benutzers, deren Ordner gerade fehlt (USB- oder Netzlaufwerk). Was ein hart beendeter Prozess
-/// zurückließ, räumt das nächste Anlegen nach einem Tag weg.</remarks>
+/// zurückließ, räumt das nächste Anlegen nach einem Tag weg.
+/// RootOf nennt die Wurzel des Repositorys so, wie der Aufrufer seine Pfade schreibt: git löst Verknüpfungen auf und
+/// nennt auch Windows-Pfade mit Schrägstrichen, der Vergleich mit Projektdateien und Symbolindex ist aber
+/// textlich.</remarks>
 unit Core.TemporaryWorktree;
 
 interface
@@ -30,7 +35,8 @@ type
     FFolder: string;
     /// <summary>Wurde das Anlegen versucht? Dann räumt die Freigabe auf.</summary>
     FTried: Boolean;
-    /// <summary>git mit AArgs in AFolder, ohne Hooks; AOutput ohne Leerraum am Rand.</summary>
+    /// <summary>git mit AArgs in AFolder, ohne Hooks und ohne Wechsel der Submodule; AOutput ohne Leerraum am
+    /// Rand.</summary>
     function RunGit(const AFolder: string; const AArgs: TArray<string>; out AOutput: string): Boolean;
     /// <summary>Lässt git den Worktree AFolder samt Eintrag entfernen; der Ordner darf schon fehlen.</summary>
     function Forget(const AFolder: string): Boolean;
@@ -46,6 +52,9 @@ type
     /// <summary>Fehlt APath aus dem Repository ARoot in jedem Worktree, weil git ihn ignoriert (geholte
     /// Abhängigkeiten) oder er zu einem Submodul gehört?</summary>
     class function Lacks(const AGit: TCheckCiGit; const ARoot, APath: string): Boolean; static;
+    /// <summary>Wurzel ARoot des Repositorys um AFolder mit den Trennern der Plattform und, wenn AFolder hinter einer
+    /// Verknüpfung liegt, in dessen Schreibweise; False ohne Repository.</summary>
+    class function RootOf(const AGit: TCheckCiGit; const AFolder: string; out ARoot: string): Boolean; static;
     /// <summary>Worktree des Repositorys ARoot im noch nicht vorhandenen Ordner AFolder; Add legt ihn an.</summary>
     constructor Create(const AGit: TCheckCiGit; const ARoot, AFolder: string);
     /// <summary>Entfernt den Worktree samt Ordner.</summary>
@@ -65,6 +74,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   System.IOUtils,
+  Atlas.Common.Projects.Paths,
   Atlas.Text.Files;
 
 const
@@ -101,7 +111,7 @@ function TTemporaryWorktree.RunGit(const AFolder: string; const AArgs: TArray<st
 var
   mArgs: TArray<string>;
 begin
-  mArgs := ['-c', 'core.hooksPath=/dev/null'];
+  mArgs := ['-c', 'core.hooksPath=/dev/null', '-c', 'submodule.recurse=false'];
   Result := FGit(AFolder, mArgs + AArgs, AOutput);
   AOutput := Trim(AOutput);
 end;
@@ -136,6 +146,44 @@ begin
   Result := AGit(ARoot, ['check-ignore', '-q', '--', APath], mOutput) or
     (Pos('submodul', mOutput.ToLower) > 0) or
     (AGit(ARoot, ['ls-files', '-s', '--', APath], mOutput) and Trim(mOutput).StartsWith(cSubmoduleMode));
+end;
+
+/// <summary>Wurzel ATop aus der Ausgabe von git mit den Trennern, die AFolder und die Dateien des Projekts haben:
+/// Laufwerk und Freigabe mit „\“, sonst „/“.</summary>
+function NativeRoot(const ATop, AFolder: string): string;
+begin
+  Result := Trim(ATop);
+  if Result.StartsWith('//') and AFolder.StartsWith('\\') then
+  begin
+    Result := Result.Replace('/', '\');
+  end;
+  Result := TProjectPaths.Normalize(Result);
+end;
+
+class function TTemporaryWorktree.RootOf(const AGit: TCheckCiGit; const AFolder: string; out ARoot: string): Boolean;
+var
+  mTop, mUp, mLinked, mAnswer: string;
+begin
+  ARoot := '';
+  Result := AGit(AFolder, ['rev-parse', '--show-toplevel'], mTop);
+  if not Result then
+  begin
+    Exit;
+  end;
+  ARoot := NativeRoot(mTop, AFolder);
+  if SameText(ARoot, TProjectPaths.Normalize(AFolder)) or
+    not TProjectPaths.IsAbsolute(TProjectPaths.RelativeTo(ARoot, AFolder)) or
+    not AGit(AFolder, ['rev-parse', '--show-cdup'], mUp) then
+  begin
+    Exit;
+  end;
+  mLinked := TProjectPaths.Combine(AFolder, Trim(mUp));
+  // Zeigt die Verknüpfung mitten ins Repository, liegt über ihr ein fremder Ordner: Nur die Wurzel selbst nennt
+  // dieselbe Wurzel und einen leeren Weg dorthin.
+  if AGit(mLinked, ['rev-parse', '--show-toplevel', '--show-cdup'], mAnswer) and (Trim(mAnswer) = Trim(mTop)) then
+  begin
+    ARoot := mLinked;
+  end;
 end;
 
 procedure TTemporaryWorktree.RemoveForgotten;

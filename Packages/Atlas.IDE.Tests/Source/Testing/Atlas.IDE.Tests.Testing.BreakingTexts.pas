@@ -30,10 +30,10 @@ type
     Cancelled, Disconnected, NoAnswer, Cancelling,
     // Zeit (%d Minuten bzw. Sekunden).
     Minutes, Seconds,
-    // Aussage: geänderte Routinen (%s), weiterer guter Stand (%s gut, %s schlecht, %s Abzweig), eingegrenzt (%d von %d
-    // Blöcken), ganze Dateien nimmt Atlas nicht zurück.
-    Symbols, Fork, Narrowed, WholeFilesStay,
-    // Zahlen: %d Läufe von %d Commits, %s Zeit; %d Läufe, %s Zeit.
+    // Aussage: geänderte Routinen (%s), warum sie fehlen (%s Grund), weiterer guter Stand (%s gut, %s schlecht,
+    // %s Abzweig), eingegrenzt (%d von %d Blöcken), ganze Dateien nimmt Atlas nicht zurück.
+    Symbols, SymbolsError, Fork, Narrowed, WholeFilesStay,
+    // Zahlen: %d gebaute Stände, %d Commits im Bereich, %s Zeit; %d Läufe, %s Zeit.
     StatsCommit, StatsChange,
     // Spalten je Suche und Liste.
     ColumnStep, ColumnCommit, ColumnReverted, ColumnPlace, ColumnOutcome, ColumnLines,
@@ -96,10 +96,11 @@ const
      '%d min',
      '%d s',
      'Im Pfad des Tests geändert: %s.',
+     'Geänderte Routinen im Pfad des Tests nicht ermittelt: %s',
      '%s liegt nicht auf der Linie von %s; als guter Stand diente der Abzweig %s.',
      'Bisher eingegrenzt auf %d von %d Blöcken.',
      'Neue, gelöschte und als Ganzes geänderte Dateien nimmt Atlas nicht zurück.',
-     '%d von %d Commits gebaut · %s',
+     '%d Stände gebaut (%d Commits im Bereich) · %s',
      '%d Läufe · %s',
      'Schritt',
      'Commit',
@@ -162,10 +163,11 @@ const
      '%d min',
      '%d s',
      'Changed in the path of the test: %s.',
+     'Changed routines in the path of the test could not be determined: %s',
      '%s is not on the line of %s; the fork point %s served as the good state.',
      'Narrowed down to %d of %d blocks so far.',
      'Atlas does not revert new files, deleted files and files changed as a whole.',
-     '%d of %d commits built · %s',
+     '%d states built (%d commits in the range) · %s',
      '%d runs · %s',
      'Step',
      'Commit',

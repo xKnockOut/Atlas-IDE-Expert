@@ -5,7 +5,7 @@
 ///   Verursacher: c57e8c4 „…“ (PR #3831). Im Pfad des Tests geändert: TAtlasNoteAnchor.Resolve.
 ///   Schritt  Commit                Ergebnis
 ///   1        c57e8c4 Notizen …     rot
-///   3 von 23 Commits gebaut · 7 min
+///   3 Stände gebaut (23 Commits im Bereich) · 7 min
 ///   [Zum Commit] [Vergleich] [Schließen]
 /// Inhalt, Spalten und Knöpfe kommen fertig in TAtlasBreakingInfo. Die Wahl gibt das Fenster zurück; springen,
 /// vergleichen und zurücknehmen macht der Aufrufer, nachdem das Fenster zu ist.</remarks>

@@ -8,7 +8,8 @@
 ///             über IAtlasVcsLineHistory.LineHistory (svn log --diff)
 ///   Commit:   git show --format= --name-status -M &lt;Commit&gt;
 ///   Text:     git show &lt;Stand&gt;[^]:&lt;Pfad&gt; bzw. svn cat -r BASE &lt;Pfad&gt;
-///   Verlauf:  git rev-list und git log -S bzw. -G mit Unterschied in Stücken (#2289, TTextHistoryScan); nur Git
+///   Verlauf:  Liste der Commits und git log -S bzw. -G mit Unterschied in Stücken (#2289, TTextHistoryScan), davor
+///             git ls-files für die Schreibweise des Pfads; nur Git
 ///
 /// Umbenennen und Verschieben über ältere Stände gibt es nur mit Git.</remarks>
 unit Core.SymbolHistory;
@@ -37,9 +38,12 @@ type
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
     /// <summary>Vollständiger Pfad zum Pfad APath relativ zur Arbeitskopie.</summary>
     function FullPath(const APath: string): string;
-    /// <summary>Ein git-Aufruf der Suche im Verlauf mit seinem Ende statt nur Erfolg oder Fehler.</summary>
+    /// <summary>Ein git-Aufruf der Suche im Verlauf mit seinem Ende statt nur Erfolg oder Fehler; bei Failed steht in
+    /// AText die Meldung von git.</summary>
     function RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
       out AText: string): TTextHistoryRunOutcome;
+    /// <summary>APath in der Schreibweise des Repositorys (TTextHistory.PathInRepository); '' bleibt leer.</summary>
+    function SpelledPath(const APath: string): string;
   public
     function ISymbolHistoryVcs.LineLog = SymbolLineLog;
     function ISymbolHistoryVcs.TextAt = SymbolTextAt;
@@ -65,7 +69,8 @@ uses
   System.StrUtils,
   System.Classes,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Common.History.Commits;
+  Atlas.Common.History.Commits,
+  Atlas.Common.History.TextSearch;
 
 /// <summary>Pfad oder Stand, der für git wie eine Option aussähe.</summary>
 function LooksLikeOption(const AText: string): Boolean;
@@ -211,7 +216,8 @@ begin
   end
   else if (ARevision = '') and not ABefore then
   begin
-    mArguments := TArray<string>.Create('cat', '--non-interactive', '-r', 'BASE', FullPath(APath));
+    // "@" am Ende: ein "@" im Pfad wäre sonst eine Peg-Revision.
+    mArguments := TArray<string>.Create('cat', '--non-interactive', '-r', 'BASE', FullPath(APath) + '@');
   end
   else
   begin
@@ -232,6 +238,27 @@ begin
   end;
 end;
 
+/// <summary>Zeile „fatal: …“ bzw. „error: …“ aus stderr von git, ohne eine solche die erste.</summary>
+function GitMessage(const AErrorText: string): string;
+var
+  mLines: TArray<string>;
+  mLine: string;
+begin
+  Result := '';
+  mLines := AErrorText.Split([#13, #10], TStringSplitOptions.ExcludeEmpty);
+  for mLine in mLines do
+  begin
+    if StartsStr('fatal: ', mLine) or StartsStr('error: ', mLine) then
+    begin
+      Exit(mLine);
+    end;
+  end;
+  if Length(mLines) > 0 then
+  begin
+    Result := mLines[0];
+  end;
+end;
+
 function TCoreSymbolHistoryVcs.RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
   out AText: string): TTextHistoryRunOutcome;
 var
@@ -244,19 +271,36 @@ begin
     AText := OutputText(mResult);
     Exit(TTextHistoryRunOutcome.Ok);
   end;
+  if mResult.OutputTooLarge then
+  begin
+    Exit(TTextHistoryRunOutcome.TooLarge);
+  end;
   case mResult.Outcome of
     TAtlasVcsOutcome.TimedOut:
       Result := TTextHistoryRunOutcome.TimedOut;
     TAtlasVcsOutcome.Cancelled:
       Result := TTextHistoryRunOutcome.Cancelled;
   else
+    AText := GitMessage(mResult.ErrorText);
     Result := TTextHistoryRunOutcome.Failed;
+  end;
+end;
+
+function TCoreSymbolHistoryVcs.SpelledPath(const APath: string): string;
+var
+  mListing, mError: string;
+begin
+  Result := APath;
+  if (APath <> '') and Run(['ls-files', '--', ':(icase,literal)' + APath], FTimeoutMs, mListing, mError) then
+  begin
+    Result := TTextHistory.PathInRepository(APath, mListing);
   end;
 end;
 
 function TCoreSymbolHistoryVcs.TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
 var
   mHost: TTextHistoryHost;
+  mQuery: TTextHistoryQuery;
 begin
   AResult := Default(TTextHistoryResult);
   if FKind <> THotspotVcsKind.Git then
@@ -270,7 +314,9 @@ begin
       Result := TThread.GetTickCount64;
     end;
   mHost.TimeoutMs := FTimeoutMs;
-  Result := TTextHistoryScan.Run(AQuery, mHost, AResult);
+  mQuery := AQuery;
+  mQuery.Path := SpelledPath(AQuery.Path);
+  Result := TTextHistoryScan.Run(mQuery, mHost, AResult);
 end;
 
 end.

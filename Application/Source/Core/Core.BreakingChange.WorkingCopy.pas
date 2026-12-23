@@ -5,7 +5,8 @@
 /// Suche nur noch mit dieser Momentaufnahme; die Dateien des Benutzers werden nie geschrieben, und spätere Änderungen
 /// an ihnen stören nicht. Apply stellt eine Auswahl von Blöcken her und schreibt nur Dateien, deren Auswahl sich
 /// geändert hat, damit der Compiler nur diese neu übersetzt. Eine Datei ganz ohne oder ganz mit ihren Blöcken bekommt
-/// genau die alten bzw. neuen Bytes, sonst Kodierung und Zeilenenden der neuen Fassung. Die Freigabe entfernt den
+/// genau die alten bzw. neuen Bytes, sonst Kodierung und Zeilenenden der neuen Fassung; FormatChanged sagt, ob diese
+/// anders sind, denn dann kann auch das Format die Ursache sein. Die Freigabe entfernt den
 /// Worktree, auch nach einem Abbruch.
 /// Submodule bleiben außen vor. Erzeugte Dateien ohne Eintrag in .gitignore (DCU, EXE …) und neue Dateien über
 /// cMaxNewFileSize, die kein Quelltext sind, zählen nicht als Änderung.</remarks>
@@ -76,6 +77,9 @@ type
     /// <summary>Legt die Arbeitskopie auf dem Stand ABase an und liest die Änderungen seitdem; False mit der Ausgabe
     /// von git in AError. Danach steht der Ausgangsstand darin.</summary>
     function Load(const ABase: string; out AError: string): Boolean;
+    /// <summary>Hat die Datei AFile (Index in Files) neben ihrem Text eine andere Kodierung, ein anderes BOM oder
+    /// andere Zeilenenden? Nicht bei neuen und gelöschten Dateien und nicht, wenn erst Umlaute dazukamen.</summary>
+    function FormatChanged(AFile: Integer): Boolean;
     /// <summary>Stellt die Arbeitskopie so her, dass genau die Blöcke mit AKept[Block] geändert sind.</summary>
     procedure Apply(const AKept: TArray<Boolean>);
     /// <summary>Ordner der Arbeitskopie.</summary>
@@ -279,6 +283,28 @@ begin
   Result := True;
 end;
 
+/// <summary>Pfade aus APaths, die nicht in AKnown stehen (Vergleich wie das Dateisystem).</summary>
+function Without(const APaths, AKnown: TArray<string>): TArray<string>;
+var
+  mPath: string;
+  mKnown: string;
+  mFound: Boolean;
+begin
+  Result := nil;
+  for mPath in APaths do
+  begin
+    mFound := False;
+    for mKnown in AKnown do
+    begin
+      mFound := mFound or SameFileName(mPath, mKnown);
+    end;
+    if not mFound then
+    begin
+      Result := Result + [mPath];
+    end;
+  end;
+end;
+
 function TBreakingChangeWorkingCopy.Load(const ABase: string; out AError: string): Boolean;
 var
   mChanged: string;
@@ -299,13 +325,44 @@ begin
     AError := Trim(mUntracked);
     Exit(False);
   end;
-  Result := AddFiles(PathsOf(mChanged), False, AError) and AddFiles(PathsOf(mUntracked), True, AError);
+  // Eine Datei, die nur aus dem Index entfernt ist, nennen beide.
+  Result := AddFiles(PathsOf(mChanged), False, AError) and
+    AddFiles(Without(PathsOf(mUntracked), PathsOf(mChanged)), True, AError);
   if not Result then
   begin
     Exit;
   end;
   FBlocks := TBreakingChangeBlocks.Split(FFiles);
   SetLength(FApplied, Length(FFiles));
+end;
+
+/// <summary>Kodierung für reines ASCII neben einer Datei in AFormat: dieselbe, ein BOM hat ASCII aber nicht.</summary>
+function PlainOf(const AFormat: TFileFormat): TFileEncodingKind;
+begin
+  Result := TFileEncodingKind.Utf8;
+  if AFormat.Encoding = TFileEncodingKind.Ansi1252 then
+  begin
+    Result := AFormat.Encoding;
+  end;
+end;
+
+function TBreakingChangeWorkingCopy.FormatChanged(AFile: Integer): Boolean;
+var
+  mOld: TFileFormat;
+  mNew: TFileFormat;
+begin
+  Result := (FFiles[AFile].OldLines <> nil) and (FFiles[AFile].NewLines <> nil) and
+    MatchStr(ExtOf(FFiles[AFile].Path), cTextExtensions);
+  if not Result then
+  begin
+    Exit;
+  end;
+  // Reines ASCII sagt nichts über die Kodierung: Es bekommt die der anderen Fassung.
+  TFileEncoding.Decode(FOld[AFile].Bytes, mOld);
+  TFileEncoding.Decode(FNew[AFile].Bytes, mNew, PlainOf(mOld));
+  TFileEncoding.Decode(FOld[AFile].Bytes, mOld, PlainOf(mNew));
+  Result := (mOld.Encoding <> mNew.Encoding) or (mOld.LineBreak <> mNew.LineBreak) or
+    (mOld.MixedLineBreaks <> mNew.MixedLineBreaks);
 end;
 
 procedure TBreakingChangeWorkingCopy.StoreMixed(AFile: Integer; const AKept: TArray<Boolean>);

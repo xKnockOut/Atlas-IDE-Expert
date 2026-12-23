@@ -51,12 +51,15 @@ type
     FRunning: string;
     /// <summary>Während der laufenden Frage wollte der Hover eine andere Zeile wissen.</summary>
     FMissed: Boolean;
+    /// <summary>Meldung zur laufenden Frage: die des Letzten, der dabei eine mitgab. Wer ohne fragt (Klick), nimmt dem
+    /// Hover seine nicht weg.</summary>
+    FChanged: TProc;
     /// <summary>Wächst mit Forget; Antworten einer älteren Frage verfallen.</summary>
     FSerial: Integer;
     /// <summary>Fragt AAsk im Hintergrund.</summary>
-    procedure Start(const AAsk: TAtlasLineOriginAsk; const AKey: string; const AChanged: TProc);
+    procedure Start(const AAsk: TAtlasLineOriginAsk; const AKey: string);
     /// <summary>Antwort AOrigin zu AKey merken und den Hover nachziehen, wenn er mehr zeigen kann.</summary>
-    procedure Store(const AKey: string; const AOrigin: TAtlasVcsLineOrigin; const AChanged: TProc);
+    procedure Store(const AKey: string; const AOrigin: TAtlasVcsLineOrigin);
   public
     /// <summary>ARun: Arbeit im Hintergrund.</summary>
     constructor Create(const ARun: TAtlasLineOriginRun);
@@ -103,12 +106,11 @@ begin
   Result := (AOrigin.Revision <> '') or (AOrigin.Merge <> '');
 end;
 
-procedure TAtlasLineOrigins.Start(const AAsk: TAtlasLineOriginAsk; const AKey: string; const AChanged: TProc);
+procedure TAtlasLineOrigins.Start(const AAsk: TAtlasLineOriginAsk; const AKey: string);
 var
   mKeep: IAtlasLineOrigins;
   mAsk: TAtlasLineOriginAsk;
   mKey: string;
-  mChanged: TProc;
   mSerial: Integer;
   mOrigin: TAtlasVcsLineOrigin;
 begin
@@ -116,7 +118,6 @@ begin
   mKeep := Self;
   mAsk := AAsk;
   mKey := AKey;
-  mChanged := AChanged;
   mSerial := FSerial;
   mOrigin := Default(TAtlasVcsLineOrigin);
   FMissed := False;
@@ -130,21 +131,27 @@ begin
     begin
       if (mKeep <> nil) and (mSerial = FSerial) then
       begin
-        Store(mKey, mOrigin, mChanged);
+        Store(mKey, mOrigin);
       end;
     end) then
   begin
     FRunning := '';
+    FChanged := nil;
   end;
 end;
 
-procedure TAtlasLineOrigins.Store(const AKey: string; const AOrigin: TAtlasVcsLineOrigin; const AChanged: TProc);
+procedure TAtlasLineOrigins.Store(const AKey: string; const AOrigin: TAtlasVcsLineOrigin);
+var
+  mChanged: TProc;
 begin
+  // Der Hover fragt in seiner Meldung vielleicht gleich die nächste Zeile.
+  mChanged := FChanged;
+  FChanged := nil;
   FRunning := '';
   FKnown.AddOrSetValue(AKey, AOrigin);
-  if (FMissed or Tells(AOrigin)) and Assigned(AChanged) then
+  if (FMissed or Tells(AOrigin)) and Assigned(mChanged) then
   begin
-    AChanged();
+    mChanged();
   end;
 end;
 
@@ -163,10 +170,15 @@ begin
   if FRunning <> '' then
   begin
     FMissed := FMissed or (FRunning <> mKey);
+    if Assigned(AChanged) then
+    begin
+      FChanged := AChanged;
+    end;
   end
   else if (AAsk.Line >= 0) and Supports(AAsk.Vcs, IAtlasVcsLineOrigin) then
   begin
-    Start(AAsk, mKey, AChanged);
+    FChanged := AChanged;
+    Start(AAsk, mKey);
   end;
 end;
 
@@ -174,6 +186,7 @@ procedure TAtlasLineOrigins.Forget;
 begin
   Inc(FSerial);
   FRunning := '';
+  FChanged := nil;
   FMissed := False;
   FKnown.Clear;
 end;

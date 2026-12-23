@@ -30,6 +30,14 @@ type
     /// (#4033).</summary>
     [Test]
     procedure VcsRunnerStoppedRunGivesSignalCode;
+    /// <summary>Mehr Ausgabe als erlaubt beendet den Prozess gleich und ist vom Fehler von git unterscheidbar.
+    /// </summary>
+    [Test]
+    procedure VcsRunnerStopsAtOutputLimit;
+    /// <summary>Große Ausgabe kommt so schnell an, wie der Prozess sie schreibt, statt eine Pipe je Wartezeit.
+    /// </summary>
+    [Test]
+    procedure VcsRunnerReadsLargeOutputQuickly;
 {$ENDIF}
     /// <summary>Freier Port, Anfrage über einen echten Socket, Antwort zurück.</summary>
     [Test]
@@ -142,6 +150,30 @@ begin
       Result := TThread.GetTickCount64 - mStarted > 200;
     end);
   AssertSignalCode(mRunner.Run('/bin/sleep', ['30'], '', 30000), TAtlasVcsOutcome.Cancelled);
+end;
+
+procedure TShellPlatformAdaptersTests.VcsRunnerStopsAtOutputLimit;
+var
+  mAnswer: TAtlasVcsRunResult;
+begin
+  // Ohne Ende: Nur die Grenze der Ausgabe beendet den Prozess.
+  mAnswer := TShellPlatformAdapters.CreateVcsRunner(True, nil).Run('/usr/bin/yes', nil, '', 60000);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mAnswer.Outcome);
+  Assert.IsTrue(mAnswer.OutputTooLarge);
+  Assert.AreEqual(0, Integer(Length(mAnswer.Output)));
+end;
+
+procedure TShellPlatformAdaptersTests.VcsRunnerReadsLargeOutputQuickly;
+const
+  /// <summary>Mit 64 KB je 10 ms wären es über 9 s.</summary>
+  cLimitMs = 6000;
+var
+  mAnswer: TAtlasVcsRunResult;
+begin
+  mAnswer := TShellPlatformAdapters.CreateVcsRunner(True, nil).Run('/bin/sh',
+    ['-c', 'yes atlas | head -c 60000000'], '', cLimitMs);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome);
+  Assert.AreEqual(60000000, Integer(Length(mAnswer.Output)));
 end;
 {$ENDIF}
 

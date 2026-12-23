@@ -27,6 +27,9 @@ type
     /// danach der Unterschied.</summary>
     cLineLogFormat = '%x1e%H%x1f%an%x1f%ct%x1f%B%x1f';
   public
+    /// <summary>Optionen für jeden Unterschied von git, den Atlas liest: ohne externes Programm und Farbe, Pfade
+    /// immer mit "a/" und "b/", auch wenn der Benutzer diff.noprefix oder diff.mnemonicPrefix gesetzt hat.</summary>
+    class function PatchOptions: TArray<string>; static;
     /// <summary>Ausgabe von git log -L mit cLineLogFormat; unvollständige Sätze fallen weg.</summary>
     class function ParseLineLog(const AText: string): TArray<TSymbolLineCommit>; static;
     /// <summary>Erste nicht leere Zeile von AMessage ohne Leerraum.</summary>
@@ -48,6 +51,11 @@ uses
   System.StrUtils,
   System.DateUtils,
   System.Character;
+
+class function TSymbolCommits.PatchOptions: TArray<string>;
+begin
+  Result := TArray<string>.Create('--no-ext-diff', '--no-color', '--src-prefix=a/', '--dst-prefix=b/');
+end;
 
 class function TSymbolCommits.Summary(const AMessage: string): string;
 var

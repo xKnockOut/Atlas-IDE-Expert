@@ -16,7 +16,7 @@ type
     
 ChangeBaseTitle, BaseWorkingCopy, BaseUpstream, BaseOtherBranch,
     BaseBranch, BasePointOf, BasePoint, BaseMissing, BaseDialogTitle, BaseDialogKind, BaseDialogBranch,
-    BaseDialogScope, BaseDialogOk, BaseDialogCancel, ChangeShelve, NoChangeHere,
+    BaseDialogScope, BaseDialogOk, BaseDialogCancel, ChangeShelve, NoChangeHere, CompareRunning,
     ChangeStage, StageNotHere, StageUpToDate, StageUnencodable, StageMixed, StageFailed,
     InlineTitle, InlinePrevious, InlineNext, InlineClose, CompareUnit);
 
@@ -72,6 +72,7 @@ const
      'Abbrechen',
      'Beiseitelegen',
      'An der Cursorzeile gibt es keinen geänderten Block.',
+     'Der Vergleich mit dem jetzigen Text läuft noch. Bitte gleich noch einmal versuchen.',
      'Block stagen',
      'Blöcke lassen sich nur unter Git stagen, solange die Änderungsmarken mit der Arbeitskopie vergleichen.',
      'Der Block steht schon im Staging-Bereich.',
@@ -119,6 +120,7 @@ const
      'Cancel',
      'Set aside',
      'There is no changed block at the cursor line.',
+     'The comparison with the current text is still running. Please try again in a moment.',
      'Stage block',
      'Blocks can only be staged with Git while the change marks compare with the working copy.',
      'The block is already in the staging area.',

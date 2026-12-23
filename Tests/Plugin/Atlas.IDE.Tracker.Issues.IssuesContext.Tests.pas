@@ -110,7 +110,7 @@ end;
 
 function TIssuesContextTests.StartProject(const ARepository: string): string;
 begin
-  Result := FContext.Selection.StartProjectOf(TrackerOf(ARepository));
+  Result := FContext.Selection.StartProjectOf(TrackerOf(ARepository), '');
 end;
 
 procedure TIssuesContextTests.OtherChoiceKeepsTheTrackersProject;

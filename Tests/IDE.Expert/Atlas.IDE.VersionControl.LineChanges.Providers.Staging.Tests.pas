@@ -8,6 +8,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging;
 
 type
@@ -20,6 +21,8 @@ type
     FIndex: TBytes;
     FPatch: string;
     FStageOutcome: TAtlasVcsOutcome;
+    /// <summary>Wie git die Datei ablegt.</summary>
+    FForm: TAtlasVcsStagedForm;
     FVcs: IAtlasVersionControl;
     function NewStaging: IAtlasLineStaging;
     /// <summary>Nimmt den Block AChange zwischen Base und dem Puffer ALines auf.</summary>
@@ -41,6 +44,16 @@ type
     procedure FileOutsideTheWorkingCopyFails;
     [Test]
     procedure FileMissingInTheIndexFails;
+    /// <summary>working-tree-encoding: Auf der Platte gilt die Codepage des Projekts, im Staging-Bereich
+    /// UTF-8.</summary>
+    [Test]
+    procedure IndexInUtf8IgnoresTheCodePageOfTheProject;
+    /// <summary>Staging-Bereich noch leer: neue Zeilen mit dem Umbruch des Puffers, mit LF, wenn git die Zeilenenden
+    /// umwandelt.</summary>
+    [Test]
+    [TestCase('AsInTheBuffer', 'False')]
+    [TestCase('NormalizedByGit', 'True')]
+    procedure EmptyIndexTakesLineBreak(ALineFeeds: Boolean);
     [Test]
     procedure WithoutStagingAreaNothingIsOffered;
     [Test]
@@ -51,7 +64,6 @@ implementation
 
 uses
   System.IOUtils,
-  Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Null,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges,
@@ -66,6 +78,7 @@ type
     constructor Create(ATests: TAtlasLineStagingTests);
     function WorkingCopy: TAtlasVcsWorkingCopy;
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
+    function StagedForm(const AFileName: string): TAtlasVcsStagedForm;
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     function StagingMarker: string;
     /// <inheritdoc/>
@@ -114,6 +127,11 @@ begin
   end;
 end;
 
+function TStagingVcs.StagedForm(const AFileName: string): TAtlasVcsStagedForm;
+begin
+  Result := FTests.FForm;
+end;
+
 function TStagingVcs.StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
 begin
   FTests.FPatch := TEncoding.UTF8.GetString(APatch);
@@ -145,6 +163,7 @@ begin
   FIndex := TEncoding.UTF8.GetBytes(string.Join(#10, Base));
   FPatch := '';
   FStageOutcome := TAtlasVcsOutcome.Ok;
+  FForm := Default(TAtlasVcsStagedForm);
   FVcs := TStagingVcs.Create(Self);
 end;
 
@@ -169,6 +188,7 @@ function TAtlasLineStagingTests.Stage(const AFileName: string; const ALines: TAr
 var
   mDiff: TAtlasLineDiff;
 begin
+  mDiff := Default(TAtlasLineDiff);
   mDiff.Old := Base;
   mDiff.New := ALines;
   mDiff.Changes := TAtlasLineChanges.Compute(mDiff.Old, ALines);
@@ -219,6 +239,47 @@ begin
   FIndex := nil;
   Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Failed, Stage(Under('A.pas'), ['EINS'], 0));
   Assert.AreEqual('', FPatch);
+end;
+
+procedure TAtlasLineStagingTests.IndexInUtf8IgnoresTheCodePageOfTheProject;
+var
+  mFolder: string;
+begin
+  mFolder := Under('Ansi');
+  TDirectory.CreateDirectory(mFolder);
+  try
+    TFile.WriteAllText(TPath.Combine(mFolder, 'atlas.json'), '{"encoding": "1252"}');
+    FForm.Utf8 := True;
+    Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Staged, Stage(TPath.Combine(mFolder, 'A.pas'),
+      ['eins', 'zwei', 'drei', 'vier', 'fünf und mehr', ''], 0));
+    // FPatch ist als UTF-8 gelesen: Stünde der Umlaut in der Codepage 1252 darin, wäre er hier nicht mehr da.
+    Assert.AreEqual('--- a/Ansi/A.pas'#10'+++ b/Ansi/A.pas'#10'@@ -2,4 +2,4 @@'#10' zwei'#10' drei'#10' vier'#10 +
+      '-fünf'#10'+fünf und mehr'#10, FPatch, False);
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
+end;
+
+procedure TAtlasLineStagingTests.EmptyIndexTakesLineBreak(ALineFeeds: Boolean);
+var
+  mDiff: TAtlasLineDiff;
+  mLineBreak: string;
+begin
+  FIndex := TEncoding.UTF8.GetBytes('a');
+  FForm.LineFeeds := ALineFeeds;
+  mDiff := Default(TAtlasLineDiff);
+  mDiff.Old := ['a'];
+  mDiff.New := ['b', 'c', ''];
+  mDiff.Changes := TAtlasLineChanges.Compute(mDiff.Old, mDiff.New);
+  mDiff.LineBreak := #13#10;
+  Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Staged, NewStaging.Stage(FVcs, Under('A.pas'), mDiff, 0));
+  mLineBreak := #13#10;
+  if ALineFeeds then
+  begin
+    mLineBreak := #10;
+  end;
+  Assert.AreEqual('--- a/A.pas'#10'+++ b/A.pas'#10'@@ -1 +1,2 @@'#10'-a'#10'\ No newline at end of file'#10'+b' +
+    mLineBreak + '+c' + mLineBreak, FPatch, False);
 end;
 
 procedure TAtlasLineStagingTests.WithoutStagingAreaNothingIsOffered;

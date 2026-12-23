@@ -30,6 +30,17 @@ type
     procedure BlockSpansItsVisibleRows;
     [Test]
     procedure RowsFromBeforeScrollingDoNotCount;
+    /// <summary>Nach dem Bildlauf liegen eine alte und eine neue Marke an derselben Stelle: Es gilt die neue, auch wenn
+    /// das Wörterbuch die alte zuerst nennt.</summary>
+    [Test]
+    [TestCase('ScrolledDown', '3')]
+    [TestCase('ScrolledUp', '-3')]
+    procedure ClickAfterScrollingFindsTheNewRow(ADelta: Integer);
+    /// <summary>Andere Schriftgröße: Die alten Lagen dieses Editors gelten nicht mehr, die des anderen schon.</summary>
+    [Test]
+    procedure OtherRowHeightForgetsOldRows;
+    [Test]
+    procedure ClearEditorKeepsTheOther;
     [Test]
     procedure EditorsOfTheSameFileStayApart;
     [Test]
@@ -90,10 +101,10 @@ var
 begin
   Paint(cTopRow, 0, cTopRow);
   Paint(cTopRow + 2, 1, cTopRow);
-  Assert.IsTrue(FRows.At(cEditor, 44, 2 * cHeight + 5, mRow));
+  Assert.IsTrue(FRows.At(cEditor, 44, 2 * cHeight + 5, cTopRow, mRow));
   Assert.AreEqual(1, mRow.Change);
-  Assert.IsFalse(FRows.At(cEditor, 44, cHeight + 5, mRow), 'Zeile ohne Marke');
-  Assert.IsFalse(FRows.At(cEditor, 60, 5, mRow), 'neben der Marke');
+  Assert.IsFalse(FRows.At(cEditor, 44, cHeight + 5, cTopRow, mRow), 'Zeile ohne Marke');
+  Assert.IsFalse(FRows.At(cEditor, 60, 5, cTopRow, mRow), 'neben der Marke');
 end;
 
 procedure TAtlasLineMarkRowsTests.RemovedRowIsGone;
@@ -102,10 +113,10 @@ var
 begin
   Paint(cTopRow, 0, cTopRow);
   FRows.Remove(cEditor, cTopRow);
-  Assert.IsFalse(FRows.At(cEditor, 44, 5, mRow));
+  Assert.IsFalse(FRows.At(cEditor, 44, 5, cTopRow, mRow));
   Paint(cTopRow, 0, cTopRow);
   FRows.Clear;
-  Assert.IsFalse(FRows.At(cEditor, 44, 5, mRow));
+  Assert.IsFalse(FRows.At(cEditor, 44, 5, cTopRow, mRow));
 end;
 
 procedure TAtlasLineMarkRowsTests.BlockSpansItsVisibleRows;
@@ -137,6 +148,52 @@ begin
   Assert.AreEqual(4 * cHeight, mBlock.Top);
 end;
 
+procedure TAtlasLineMarkRowsTests.ClickAfterScrollingFindsTheNewRow(ADelta: Integer);
+const
+  cRow = 2;
+var
+  mRow: TAtlasMarkRow;
+begin
+  Paint(cTopRow + cRow, 1, cTopRow);
+  Paint(cTopRow + ADelta + cRow, 5, cTopRow + ADelta);
+  Assert.IsTrue(FRows.At(cEditor, 44, cRow * cHeight + 5, cTopRow + ADelta, mRow));
+  Assert.AreEqual(5, mRow.Change);
+  Assert.IsTrue(FRows.At(cEditor, 44, cRow * cHeight + 5, cTopRow, mRow), 'zurückgescrollt');
+  Assert.AreEqual(1, mRow.Change);
+end;
+
+procedure TAtlasLineMarkRowsTests.OtherRowHeightForgetsOldRows;
+const
+  cLarger = 30;
+var
+  mRow: TAtlasMarkRow;
+begin
+  Paint(cTopRow + 5, 1, cTopRow);
+  PaintIn(cOtherEditor, cTopRow + 5, 1, cTopRow);
+  mRow := Default(TAtlasMarkRow);
+  mRow.Wnd := cEditor;
+  mRow.TopRow := cTopRow;
+  mRow.Rect := TRect.Create(40, 0, 48, cLarger);
+  FRows.Put(cTopRow, mRow);
+  Assert.IsFalse(FRows.At(cEditor, 44, 5 * cHeight + 5, cTopRow, mRow));
+  Assert.IsTrue(FRows.At(cEditor, 44, 5, cTopRow, mRow));
+  Assert.IsTrue(FRows.At(cOtherEditor, 44, 5 * cHeight + 5, cTopRow, mRow));
+end;
+
+procedure TAtlasLineMarkRowsTests.ClearEditorKeepsTheOther;
+var
+  mRow: TAtlasMarkRow;
+begin
+  Paint(cTopRow, 0, cTopRow);
+  PaintIn(cOtherEditor, cTopRow, 0, cTopRow);
+  Assert.IsTrue(FRows.Holds(cEditor));
+  FRows.ClearEditor(cEditor);
+  Assert.IsFalse(FRows.Holds(cEditor));
+  Assert.IsTrue(FRows.Holds(cOtherEditor));
+  Assert.IsFalse(FRows.At(cEditor, 44, 5, cTopRow, mRow));
+  Assert.IsTrue(FRows.At(cOtherEditor, 44, 5, cTopRow, mRow));
+end;
+
 procedure TAtlasLineMarkRowsTests.EditorsOfTheSameFileStayApart;
 var
   mRow: TAtlasMarkRow;
@@ -155,8 +212,8 @@ begin
   Assert.IsTrue(FRows.Block(0, 1, cTopRow, mBlock), 'oberster Editor unbekannt');
   Assert.AreEqual(Integer(cEditor), Integer(mBlock.Wnd));
   FRows.Remove(cEditor, cTopRow + 2);
-  Assert.IsFalse(FRows.At(cEditor, 44, 2 * cHeight + 5, mRow));
-  Assert.IsTrue(FRows.At(cOtherEditor, 44, 2 * cHeight + 5, mRow));
+  Assert.IsFalse(FRows.At(cEditor, 44, 2 * cHeight + 5, cTopRow, mRow));
+  Assert.IsTrue(FRows.At(cOtherEditor, 44, 2 * cHeight + 5, cTopRow, mRow));
   Assert.IsTrue(FRows.Block(cEditor, 1, cTopRow, mBlock), 'nur im anderen Editor im Bild');
   Assert.AreEqual(Integer(cOtherEditor), Integer(mBlock.Wnd));
 end;
@@ -167,10 +224,10 @@ var
   mBlock: TAtlasMarkBlock;
 begin
   Paint(cTopRow, 0, cTopRow);
-  Assert.IsTrue(FRows.At(cEditor, 44, 5, mRow));
+  Assert.IsTrue(FRows.At(cEditor, 44, 5, cTopRow, mRow));
   mRow.Hidden := True;
   FRows.Put(cTopRow, mRow);
-  Assert.IsFalse(FRows.At(cEditor, 44, 5, mHit));
+  Assert.IsFalse(FRows.At(cEditor, 44, 5, cTopRow, mHit));
   Assert.IsTrue(FRows.Block(cEditor, 0, cTopRow, mBlock), 'Lage für den Inline-Diff am Cursor');
 end;
 

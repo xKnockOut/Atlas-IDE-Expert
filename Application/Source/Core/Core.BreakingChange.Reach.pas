@@ -4,8 +4,9 @@
 /// ermittelt sie die betroffenen Tests (wie get_affected_tests, #1353) aus den geänderten Zeilen, auf dem weitesten
 /// Weg, den die Analyse geht. Eine Datei scheidet nur aus, wenn diese Suche keinen der gesuchten Tests fand. Alles
 /// andere bleibt Kandidat: gelöschte Dateien, Daten- und Projektdateien, Dateien außerhalb der Projekte und Suchen,
-/// die an Zeit oder Stellenzahl endeten. Liegt die Ursache trotzdem in einer ausgeschiedenen Datei, merkt das der
-/// Lauf (Core.BreakingChange) am roten Ausgangsstand.</remarks>
+/// die an Zeit oder Stellenzahl endeten. Alle Dateien zusammen haben cTotalMs: Ist die Zeit verbraucht, bleiben die
+/// übrigen ungeprüft Kandidaten, das kostet Läufe, aber kein Ergebnis. Liegt die Ursache trotzdem in einer
+/// ausgeschiedenen Datei, merkt das der Lauf (Core.BreakingChange) am roten Ausgangsstand.</remarks>
 unit Core.BreakingChange.Reach;
 
 interface
@@ -26,10 +27,15 @@ type
     /// <summary>Abbruchwunsch; nil = kein Abbruch. Eine Datei allein kann bis zum Zeitlimit der Analyse
     /// dauern.</summary>
     Cancelled: TFunc<Boolean>;
+    /// <summary>Uhr in Millisekunden für das Zeitlimit der ganzen Vorauswahl; nil = Stoppuhr.</summary>
+    Clock: TFunc<Int64>;
   end;
 
   /// <summary>Vorauswahl der geänderten Dateien.</summary>
   TBreakingChangeReach = class
+  public const
+    /// <summary>So lange dauert die Vorauswahl aller Dateien zusammen höchstens, in Millisekunden.</summary>
+    cTotalMs = 60000;
   public
     /// <summary>Pfade aus AFiles (Repository ARoot, Blöcke ABlocks), die einen der Tests ATests
     /// (Unit.Fixture.Methode oder Unit.Fixture) erreichen können; nil nach einem Abbruch.</summary>
@@ -42,6 +48,8 @@ implementation
 
 uses
   System.StrUtils,
+  System.Diagnostics,
+  System.Math,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.CustomCancellation,
@@ -122,6 +130,47 @@ begin
     end);
 end;
 
+/// <summary>AClock oder, bei nil, eine Stoppuhr ab jetzt.</summary>
+function ClockOf(const AClock: TFunc<Int64>): TFunc<Int64>;
+var
+  mWatch: TStopwatch;
+begin
+  Result := AClock;
+  if Assigned(Result) then
+  begin
+    Exit;
+  end;
+  mWatch := TStopwatch.StartNew;
+  Result :=
+    function: Int64
+    begin
+      Result := mWatch.ElapsedMilliseconds;
+    end;
+end;
+
+/// <summary>Eingabe der Analyse für die Datei AIndex aus AFiles im Repository ARoot.</summary>
+function InputOf(const ARoot: string; const AFiles: TArray<TBreakingChangeFile>; AIndex: Integer;
+  const ABlocks: TArray<TBreakingChangeBlock>): TAffectedInput;
+begin
+  Result := Default(TAffectedInput);
+  Result.FileName := TChangedFiles.FullPath(ARoot, AFiles[AIndex].Path);
+  Result.HasLines := not AFiles[AIndex].Whole;
+  if Result.HasLines then
+  begin
+    Result.Lines := ChangedLinesOf(AFiles[AIndex].Path, AIndex, ABlocks);
+  end;
+end;
+
+/// <summary>Zeitlimit für die nächste Datei: AOwn der Analyse, aber höchstens die übrige Zeit ALeft.</summary>
+function TimeoutOf(AOwn: Integer; ALeft: Int64): Integer;
+begin
+  Result := Integer(ALeft);
+  if AOwn > 0 then
+  begin
+    Result := Min(AOwn, Result);
+  end;
+end;
+
 { TBreakingChangeReach }
 
 class function TBreakingChangeReach.Find(const ASources: TBreakingChangeReachSources; const ARoot: string;
@@ -129,31 +178,35 @@ class function TBreakingChangeReach.Find(const ASources: TBreakingChangeReachSou
   const ATests: TArray<string>): TArray<string>;
 var
   mRequest: TAffectedRequest;
-  mInput: TAffectedInput;
   mToken: IJsonRpcCancellationToken;
+  mClock: TFunc<Int64>;
+  mEnd: Int64;
+  mLeft: Int64;
   mIndex: Integer;
   mReached: Boolean;
 begin
+  mClock := ClockOf(ASources.Clock);
+  mEnd := mClock() + cTotalMs;
   mToken := TokenOf(ASources.Cancelled);
   mRequest := ASources.Request;
-  // Jeder ausgeschiedene Block spart Bauten; der weiteste Weg kostet dagegen wenig.
+  // Jeder ausgeschiedene Block spart Bauten. In großen Projekten dauert der weiteste Weg aber bis zu einer Minute je
+  // Datei, deshalb das gemeinsame Zeitlimit.
   mRequest.Options.Depth := TImpactAnalysis.cMaxDepth;
   Result := nil;
   for mIndex := 0 to High(AFiles) do
   begin
+    mLeft := 0;
     if (AFiles[mIndex].NewLines <> nil) and
       MatchText(ExtractFileExt(AFiles[mIndex].Path), cTracedExtensions) then
     begin
-      mInput := Default(TAffectedInput);
-      mInput.FileName := TChangedFiles.FullPath(ARoot, AFiles[mIndex].Path);
-      mInput.HasLines := not AFiles[mIndex].Whole;
-      if mInput.HasLines then
-      begin
-        mInput.Lines := ChangedLinesOf(AFiles[mIndex].Path, mIndex, ABlocks);
-      end;
+      mLeft := mEnd - mClock();
+    end;
+    if mLeft > 0 then
+    begin
+      mRequest.Options.TimeoutMs := TimeoutOf(ASources.Request.Options.TimeoutMs, mLeft);
       try
-        mReached := MayReach(TAffectedTests.Determine(ASources.Current.Resolver, ASources.Current.Index, [mInput],
-          mRequest, ASources.Current.ReadText, mToken), ATests);
+        mReached := MayReach(TAffectedTests.Determine(ASources.Current.Resolver, ASources.Current.Index,
+          [InputOf(ARoot, AFiles, mIndex, ABlocks)], mRequest, ASources.Current.ReadText, mToken), ATests);
       except
         on EAbort do
         begin

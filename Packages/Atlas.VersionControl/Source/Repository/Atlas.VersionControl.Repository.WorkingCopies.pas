@@ -103,8 +103,8 @@ type
     class function FromSubmodules(const ARoot, ABranch, ARevision, AStatus: string): TArray<TAtlasVcsWorkingCopyRow>;
       static;
     /// <summary>Geänderte Dateien je Zeile aus svn status --xml: je target der Abschnitt der Arbeitskopie,
-    /// gezählt wird modified, added, deleted, replaced, conflicted, missing, obstructed, incomplete und
-    /// geänderte Eigenschaften; unversionierte nicht.</summary>
+    /// gezählt wird modified, added, deleted, replaced, conflicted, missing, obstructed und geänderte
+    /// Eigenschaften; unversionierte und incomplete (Rest eines abgebrochenen Updates) nicht.</summary>
     class procedure CountChanges(var ARows: TArray<TAtlasVcsWorkingCopyRow>; const AStatusXml: string); static;
     /// <summary>Ordner der Externals, die AStatusXml mit item="external" nennt (relativ zur Wurzel, "/").
     /// </summary>
@@ -333,7 +333,18 @@ end;
 function IsChangedStatus(const AEntry: TStatusEntry): Boolean;
 begin
   Result := MatchStr(AEntry.Item, ['modified', 'added', 'deleted', 'replaced', 'conflicted', 'missing',
-    'obstructed', 'incomplete']) or MatchStr(AEntry.Props, ['modified', 'conflicted']);
+    'obstructed']) or MatchStr(AEntry.Props, ['modified', 'conflicted']);
+end;
+
+/// <summary>Pfad der Arbeitskopie im Repository, wie svn ihn nennt. Der ganze Pfad: Branch kürzt "Kasse/trunk" auf
+/// "trunk", und "../" in den Externals zeigte ins Falsche.</summary>
+function PathInRepository(const AHead: TAtlasVcsHead): string;
+begin
+  Result := AHead.Path;
+  if Result = '' then
+  begin
+    Result := AHead.Branch;
+  end;
 end;
 
 { TAtlasVcsWorkingCopies }
@@ -344,7 +355,7 @@ var
   mSvn: IAtlasVcsSvnWorkingCopy;
   mStatus: IAtlasVcsSvnExternals;
   mSubmodules: IAtlasVcsSubmodules;
-  mXml, mRepository, mStatusXml, mText: string;
+  mXml, mRepository, mStatusXml, mText, mPath: string;
 begin
   Result := TAtlasVcsWorkingCopyList.Empty;
   if AVcs = nil then
@@ -369,6 +380,7 @@ begin
     Result.Rows := FromSubmodules(Result.Root, mHead.Branch, mHead.ShortRevision(TAtlasVcsKind.Git), mText);
     Exit;
   end;
+  mPath := PathInRepository(mHead);
   mStatusXml := '';
   if Supports(AVcs, IAtlasVcsSvnExternals, mStatus) and (mStatus.StatusXml(mStatusXml) <> TAtlasVcsOutcome.Ok) then
   begin
@@ -380,7 +392,7 @@ begin
     try
       Result.Definitions := TAtlasSvnExternals.Definitions(mXml, Result.Root);
       Result.Externals := TAtlasSvnExternals.ParseAll(Result.Definitions, mRepository + '/' +
-        StringReplace(mHead.Branch, ' ', '%20', [rfReplaceAll]), mRepository);
+        StringReplace(mPath, ' ', '%20', [rfReplaceAll]), mRepository);
     except
       on EAtlasVcsParse do
       begin
@@ -388,11 +400,12 @@ begin
         Result.Externals := nil;
       end;
     end;
+  mPath := TAtlasSvnExternals.UrlDecode(mPath);
   try
-    Result.Rows := FromSvn(Result.Root, mHead.Branch, mHead.Revision, Result.Externals, mStatusXml);
+    Result.Rows := FromSvn(Result.Root, mPath, mHead.Revision, Result.Externals, mStatusXml);
   except
     on EAtlasVcsParse do
-      Result.Rows := FromSvn(Result.Root, mHead.Branch, mHead.Revision, Result.Externals, '');
+      Result.Rows := FromSvn(Result.Root, mPath, mHead.Revision, Result.Externals, '');
   end;
 end;
 

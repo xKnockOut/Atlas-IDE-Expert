@@ -24,6 +24,9 @@ type
     procedure MessageNamesPlaceInFile;
     [Test]
     procedure MatchIsAnyOrAll;
+    /// <summary>Eine übersprungene Regel verschiebt die Nummern der übrigen nicht.</summary>
+    [Test]
+    procedure RuleKnowsItsPlace;
     [Test]
     procedure UnknownEntryIsWarned;
     [Test]
@@ -106,6 +109,16 @@ begin
   Assert.IsTrue(mIssues[0].Message.Contains('match'), mIssues[0].Message);
   Assert.AreEqual(1, Integer(Length(mSettings.CoChange)), 'die Regel gilt mit any');
   Assert.IsFalse(mSettings.CoChange[0].MatchAll);
+end;
+
+procedure TConfigurationCoChangeTests.RuleKnowsItsPlace;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{"coChange": [{"when": "a"}, {"when": "b", "then": "c"}]}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mSettings.CoChange)));
+  Assert.AreEqual(1, mSettings.CoChange[0].Index);
 end;
 
 procedure TConfigurationCoChangeTests.UnknownEntryIsWarned;

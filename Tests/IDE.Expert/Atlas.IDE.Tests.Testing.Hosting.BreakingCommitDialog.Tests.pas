@@ -57,7 +57,7 @@ var
   mIndex: Integer;
 begin
   Result := Empty(cSummary);
-  Result.Stats := '3 von 23 Commits gebaut';
+  Result.Stats := '3 Stände gebaut (23 Commits im Bereich)';
   SetLength(Result.Rows, ARows);
   for mIndex := 0 to ARows - 1 do
   begin
