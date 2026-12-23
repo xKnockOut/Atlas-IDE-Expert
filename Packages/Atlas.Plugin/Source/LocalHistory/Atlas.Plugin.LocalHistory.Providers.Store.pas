@@ -83,7 +83,9 @@ type
     /// <summary>Schreibt AIndex und übernimmt ihn.</summary>
     procedure Save(const AIndex: TAtlasLocalHistoryIndex);
     /// <summary>Führt AWork unter beiden Sperren aus; Fehler stehen im Ergebnis.</summary>
-    function Locked(const AWork: TWork): TAtlasLocalHistoryOutcome;
+    function Attempt(const AWork: TWork): TAtlasLocalHistoryOutcome;
+    /// <summary>Merkt AError für LastError.</summary>
+    procedure NoteError(const AError: string);
     /// <summary>Führt den Vorgang AWork aus und schreibt den Index, wenn er ihn geändert hat.</summary>
     function Capture(const AWork: TCaptureWork): TAtlasLocalHistoryOutcome;
     /// <summary>Liest die Indexdatei; False, wenn sie unbrauchbar oder nicht lesbar ist. Gemeldet wird das erst beim
@@ -100,6 +102,7 @@ type
     { IAtlasLocalHistory }
     function Root: string;
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
+    function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function RecordSaved(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SetMark(const AMark: TAtlasLocalHistoryMark): TAtlasLocalHistoryOutcome;
@@ -355,7 +358,17 @@ begin
   end;
 end;
 
-function TAtlasLocalHistoryStore.Locked(const AWork: TWork): TAtlasLocalHistoryOutcome;
+procedure TAtlasLocalHistoryStore.NoteError(const AError: string);
+begin
+  FState.Enter;
+  try
+    FError := AError;
+  finally
+    FState.Leave;
+  end;
+end;
+
+function TAtlasLocalHistoryStore.Attempt(const AWork: TWork): TAtlasLocalHistoryOutcome;
 var
   mLock: TStream;
 begin
@@ -376,12 +389,6 @@ begin
         TAtlasDataFile.ReportNotWritten(cKind, E);
       end;
     end;
-    FState.Enter;
-    try
-      FError := Result.Error;
-    finally
-      FState.Leave;
-    end;
   finally
     FWork.Leave;
   end;
@@ -389,7 +396,7 @@ end;
 
 function TAtlasLocalHistoryStore.Capture(const AWork: TCaptureWork): TAtlasLocalHistoryOutcome;
 begin
-  Result := Locked(
+  Result := Attempt(
     function: Integer
     var
       mScope: TAtlasLocalHistoryScope;
@@ -408,6 +415,17 @@ begin
       finally
         mCapture.Free;
       end;
+    end);
+  NoteError(Result.Error);
+end;
+
+function TAtlasLocalHistoryStore.RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+begin
+  Result := Capture(
+    function(ACapture: TAtlasLocalHistoryCapture): Integer
+    begin
+      ACapture.Open(AFiles);
+      Result := 0;
     end);
 end;
 
@@ -514,8 +532,9 @@ var
   mKnown: TDictionary<string, Int64>;
 begin
   mBefore := IndexForChange;
-  mAfter := TAtlasLocalHistoryRetention.Reduce(mBefore, ANowUtc, Rules, mDropped);
-  if (mDropped <> nil) or (Length(mAfter.Entries) <> Length(mBefore.Entries)) then
+  mAfter := TAtlasLocalHistoryRetention.Reduce(mBefore, FSources.Root, ANowUtc, Rules, mDropped);
+  if (mDropped <> nil) or (Length(mAfter.Entries) <> Length(mBefore.Entries)) or
+    (Length(mAfter.Files) <> Length(mBefore.Files)) then
   begin
     // Erst der Index: Er darf nie auf gelöschte Inhalte zeigen.
     Save(mAfter);
@@ -557,12 +576,17 @@ begin
   mNow := NowUtc;
   if TFile.Exists(IndexFile) and (AForced or CleanUpIsDue(mNow)) then
   begin
-    Result := Locked(
+    Result := Attempt(
       function: Integer
       begin
         Tidy(mNow);
         Result := 0;
       end);
+    if Result.Error <> '' then
+    begin
+      // Ein gelungenes Aufräumen sagt nichts über die Aufzeichnung davor: Deren Fehler bleibt stehen.
+      NoteError(Result.Error);
+    end;
   end;
 end;
 

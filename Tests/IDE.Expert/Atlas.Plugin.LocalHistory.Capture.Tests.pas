@@ -66,6 +66,15 @@ type
     procedure OldFormOfAnUnchangedUnitAddsNoEntry;
     [Test]
     procedure MissingFileIsIgnored;
+    /// <summary>Öffnen allein ist kein Stand; der Inhalt ist aber da, sobald jemand ihn überschreibt.</summary>
+    [Test]
+    procedure OpenedFileGetsItsBaselineWithTheFirstSave;
+    /// <summary>Beim Sichern vor der ersten Änderung bekommt die gemerkte Fassung ihren Stand.</summary>
+    [Test]
+    procedure OpenedFileGetsItsBaselineWhenSecured;
+    /// <summary>Kommt das Sichern zu spät, ist die gemerkte Fassung trotzdem da.</summary>
+    [Test]
+    procedure LateSecuringKeepsTheOpenedContent;
   end;
 
   [TestFixture]
@@ -425,7 +434,7 @@ begin
   Assert.AreEqual('', FFolder.Entries);
   FFolder.Write('A.pas', 'alt', 2);
   FFolder.Saved('A.pas');
-  Assert.AreEqual('Saved:4320(A.pas=alt)', FFolder.Entries);
+  Assert.AreEqual('Baseline:4320(A.pas=eins) Saved:4320(A.pas=alt)', FFolder.Entries);
   Assert.AreEqual('A.pas=eins', FFolder.At(5));
 end;
 
@@ -494,6 +503,40 @@ begin
   Assert.AreEqual('', mOutcome.Error);
   Assert.AreEqual(0, FFolder.Secure('A.pas').EntryId);
   Assert.AreEqual('', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistorySavedTests.OpenedFileGetsItsBaselineWithTheFirstSave;
+begin
+  FFolder.Write('A.pas', 'eins', 1);
+  FFolder.Write('A.dfm', 'f1', 1);
+  FFolder.Minute := 10;
+  FFolder.Opened('A.pas');
+  Assert.AreEqual('', FFolder.Entries);
+  FFolder.Write('A.pas', 'zwei', 12);
+  FFolder.Minute := 13;
+  FFolder.Saved('A.pas');
+  Assert.AreEqual('Baseline:12(A.dfm=f1,A.pas=eins) Saved:12(A.pas=zwei)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistorySavedTests.OpenedFileGetsItsBaselineWhenSecured;
+begin
+  FFolder.Write('A.pas', 'eins', 1);
+  FFolder.Minute := 10;
+  FFolder.Opened('A.pas');
+  FFolder.Minute := 11;
+  FFolder.Secure('A.pas');
+  Assert.AreEqual('Baseline:11(A.pas=eins)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistorySavedTests.LateSecuringKeepsTheOpenedContent;
+begin
+  FFolder.Write('A.pas', 'eins', 1);
+  FFolder.Minute := 10;
+  FFolder.Opened('A.pas');
+  FFolder.Write('A.pas', 'zwei', 12);
+  FFolder.Minute := 14;
+  FFolder.Secure('A.pas');
+  Assert.AreEqual('Baseline:12(A.pas=eins) Baseline:14(A.pas=zwei)', FFolder.Entries);
 end;
 
 { TAtlasLocalHistoryMarkTests }

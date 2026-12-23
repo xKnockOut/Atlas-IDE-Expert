@@ -16,6 +16,8 @@
 /// - Liegt der letzte Stand nach jetzt, ist die Uhr zurückgestellt. Neues kommt dann gleich hinter ihn.
 /// - Der Stempel aus Schreibzeit und Größe wird vor dem Lesen genommen: Schreibt jemand dazwischen, passt er beim
 ///   nächsten Mal nicht, und die Datei wird noch einmal gelesen.
+/// - Kein Inhalt vor einer Änderung bleibt ohne Stand: Zeigt keiner die bisherige Version, bekommt sie beim Sichern und
+///   Speichern einen. Beim Öffnen gemerkte Versionen haben bis dahin keinen.
 /// - Fehlt der ganze Ordner (abgezogenes Laufwerk), gilt keine Datei als gelöscht.
 /// Nicht lesbare Dateien (gesperrt) bleiben aus und kommen mit der nächsten Marke.</remarks>
 unit Atlas.Plugin.LocalHistory.Capture;
@@ -54,7 +56,7 @@ type
     NowUtc: TDateTime;
   end;
 
-  /// <summary>Ein Vorgang: genau ein Aufruf von Secure, Save oder Mark.</summary>
+  /// <summary>Ein Vorgang: genau ein Aufruf von Open, Secure, Save oder Mark.</summary>
   TAtlasLocalHistoryCapture = class
   private
     FScope: TAtlasLocalHistoryScope;
@@ -69,6 +71,8 @@ type
     /// hinter dem letzten Stand.</summary>
     FFoundUtc: TDateTime;
     FChanged: Boolean;
+    /// <summary>Der Vorgang legt für ersetzte Versionen ohne Stand einen an.</summary>
+    FShowsReplaced: Boolean;
     /// <summary>Stelle der Datei AFileName in FIndex.Files; -1 ohne.</summary>
     function FindFile(const AFileName: string): Integer;
     /// <summary>Kommt die Marke erst nach ihrer Zeit an? Dann kann sich seitdem etwas geändert haben.</summary>
@@ -87,6 +91,11 @@ type
     function DiffersFromBuffer(const AFileName: string; const AVersion: TAtlasLocalHistoryVersion): Boolean;
     /// <summary>Nimmt AVersion auf.</summary>
     procedure Add(const AFileName: string; const AVersion: TAtlasLocalHistoryVersion);
+    /// <summary>Zeigt ein Stand eine Version, die seit AFromUtc gilt und die jüngste ihrer Datei ist?</summary>
+    function IsShown(const AFromUtc: TDateTime): Boolean;
+    /// <summary>Legt für die jüngste Version AVersion einer Datei, die zur Zeit AWriteUtc überschrieben wurde, einen Stand an,
+    /// wenn FShowsReplaced gilt und keiner sie zeigt.</summary>
+    procedure ShowReplaced(const AVersion: TAtlasLocalHistoryVersion; const AWriteUtc: TDateTime);
     /// <summary>Hält die Datei AFileName fest, wenn sie anders ist als bekannt, und liefert die Zeit der neuen Version;
     /// 0 ohne. ABaseline: Ist die Datei noch unbekannt, ist das ihr Ausgangsstand, außer nach DiffersFromBuffer.
     /// </summary>
@@ -116,14 +125,17 @@ type
     function AddEntry(AKind: TAtlasLocalHistoryKind; const AText: string; const ATimeUtc: TDateTime): Integer;
     /// <summary>AFileNames in der Schreibweise des Index, nur was zum Verlauf gehört.</summary>
     function Accepted(const AFileNames: TArray<string>): TArray<string>;
-    /// <summary>Gleicht AFileNames und die Formulare dazu ab; liefert die Zeit der jüngsten neuen Version, 0 ohne.
-    /// </summary>
-    function RefreshAll(const AFileNames: TArray<string>): TDateTime;
+    /// <summary>AFileNames und die Formulare dazu, nur was zum Verlauf gehört.</summary>
+    function WithForms(const AFileNames: TArray<string>): TArray<string>;
+    /// <summary>Gleicht AFileNames und die Formulare dazu ab.</summary>
+    procedure RefreshAll(const AFileNames: TArray<string>);
   public
     /// <summary>Vorgang auf einer eigenen Fassung von AIndex.</summary>
     constructor Create(const AScope: TAtlasLocalHistoryScope; const AIndex: TAtlasLocalHistoryIndex;
       AContents: TAtlasLocalHistoryContents);
     destructor Destroy; override;
+    /// <summary>Merkt die geöffneten Dateien AFiles ohne Stand (IAtlasLocalHistory.RecordOpened).</summary>
+    procedure Open(const AFiles: TArray<string>);
     /// <summary>Sichert AFiles vor ihrer ersten Änderung (IAtlasLocalHistory.SecureBaseline).</summary>
     function Secure(const AFiles: TArray<string>): Integer;
     /// <summary>Hält die gespeicherten Dateien AFiles fest (IAtlasLocalHistory.RecordSaved).</summary>
@@ -308,6 +320,29 @@ begin
   FChanged := True;
 end;
 
+function TAtlasLocalHistoryCapture.IsShown(const AFromUtc: TDateTime): Boolean;
+begin
+  Result := TAtlasLocalHistoryModel.FirstFrom(FIndex.Entries, AFromUtc) < Length(FIndex.Entries);
+end;
+
+procedure TAtlasLocalHistoryCapture.ShowReplaced(const AVersion: TAtlasLocalHistoryVersion;
+  const AWriteUtc: TDateTime);
+var
+  mTime: TDateTime;
+begin
+  if not FShowsReplaced or AVersion.Deleted or IsShown(AVersion.ValidFrom) then
+  begin
+    Exit;
+  end;
+  mTime := Min(AWriteUtc, FFoundUtc) - cMillisecond;
+  if mTime < AVersion.ValidFrom then
+  begin
+    // Eine zurückkopierte Fassung: Ihre Zeit sagt nicht, wie lange die bisherige galt.
+    mTime := FFoundUtc;
+  end;
+  AddEntry(TAtlasLocalHistoryKind.Baseline, '', TAtlasLocalHistoryModel.FreeTime(FIndex, mTime));
+end;
+
 function TAtlasLocalHistoryCapture.Take(const AFileName: string; const AStamp: TAtlasLocalHistoryStamp;
   ABaseline: Boolean): TDateTime;
 var
@@ -333,6 +368,10 @@ begin
       FChanged := True;
     end;
     Exit;
+  end;
+  if mKnown then
+  begin
+    ShowReplaced(mNewest, AStamp.WriteUtc);
   end;
   mVersion := VersionOf(mHash, mBytes);
   mVersion.SeenUtc := AStamp.WriteUtc;
@@ -550,28 +589,50 @@ begin
   SetLength(Result, mCount);
 end;
 
-function TAtlasLocalHistoryCapture.RefreshAll(const AFileNames: TArray<string>): TDateTime;
+function TAtlasLocalHistoryCapture.WithForms(const AFileNames: TArray<string>): TArray<string>;
 var
-  mFile, mForm: string;
+  mFile: string;
 begin
-  Result := 0;
+  Result := nil;
   for mFile in Accepted(AFileNames) do
   begin
-    Result := Max(Result, Refresh(mFile));
-    for mForm in Accepted(TAtlasLocalHistoryFilter.FormsOf(mFile)) do
-    begin
-      Result := Max(Result, Refresh(mForm));
-    end;
+    Result := Result + [mFile] + Accepted(TAtlasLocalHistoryFilter.FormsOf(mFile));
   end;
+end;
+
+procedure TAtlasLocalHistoryCapture.RefreshAll(const AFileNames: TArray<string>);
+var
+  mFile: string;
+begin
+  for mFile in WithForms(AFileNames) do
+  begin
+    Refresh(mFile);
+  end;
+end;
+
+procedure TAtlasLocalHistoryCapture.Open(const AFiles: TArray<string>);
+begin
+  RefreshAll(AFiles);
 end;
 
 function TAtlasLocalHistoryCapture.Secure(const AFiles: TArray<string>): Integer;
 var
+  mFile: string;
   mNewest: TDateTime;
+  mVersion: TAtlasLocalHistoryVersion;
 begin
   Result := 0;
-  mNewest := RefreshAll(AFiles);
-  if (mNewest > 0) and (TAtlasLocalHistoryModel.FirstFrom(FIndex.Entries, mNewest) = Length(FIndex.Entries)) then
+  FShowsReplaced := True;
+  RefreshAll(AFiles);
+  mNewest := 0;
+  for mFile in WithForms(AFiles) do
+  begin
+    if TryKnown(mFile, mVersion) and not mVersion.Deleted then
+    begin
+      mNewest := Max(mNewest, mVersion.ValidFrom);
+    end;
+  end;
+  if (mNewest > 0) and not IsShown(mNewest) then
   begin
     Result := AddEntry(TAtlasLocalHistoryKind.Baseline, '', TAtlasLocalHistoryModel.FreeTime(FIndex, FFoundUtc));
   end;
@@ -585,6 +646,7 @@ var
 begin
   Result := 0;
   mNewest := 0;
+  FShowsReplaced := True;
   for mFile in Accepted(AFiles) do
   begin
     mStamp := TAtlasLocalHistoryStamp.Look(mFile);

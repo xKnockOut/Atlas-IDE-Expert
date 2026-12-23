@@ -20,8 +20,7 @@ uses
 
 type
   /// <summary>Hört auf die IDE und meldet dem Aufzeichner, was geschah.</summary>
-  TAtlasLocalHistoryEvents = class(TInterfacedObject, IAtlasFollowsSaves, IAtlasTestsListener,
-    IAtlasCodeEditsListener)
+  TAtlasLocalHistoryEvents = class(TInterfacedObject, IAtlasTestsListener, IAtlasCodeEditsListener)
   private
     FRecorder: IAtlasLocalHistoryRecorder;
     FRenamePrefix: string;
@@ -33,8 +32,6 @@ type
     /// <summary>ARenamePrefix: Anfang der Aktionsnamen beim Umbenennen. AUtcNow: Uhrzeit.</summary>
     constructor Create(const ARecorder: IAtlasLocalHistoryRecorder; const ARenamePrefix: string;
       const AUtcNow: TFunc<TDateTime>);
-    { IAtlasFollowsSaves }
-    procedure FileSaved(const AFileName: string);
     { IAtlasTestsListener }
     procedure TestsFinished(const ATestProject: string; APassed, AFailed: Integer);
     { IAtlasCodeEditsListener }
@@ -61,11 +58,6 @@ begin
   FRenamePrefix := ARenamePrefix;
   FUtcNow := AUtcNow;
   FBuilds := TAtlasLocalHistoryBuilds.New;
-end;
-
-procedure TAtlasLocalHistoryEvents.FileSaved(const AFileName: string);
-begin
-  FRecorder.Saved(AFileName);
 end;
 
 procedure TAtlasLocalHistoryEvents.TestsFinished(const ATestProject: string; APassed, AFailed: Integer);

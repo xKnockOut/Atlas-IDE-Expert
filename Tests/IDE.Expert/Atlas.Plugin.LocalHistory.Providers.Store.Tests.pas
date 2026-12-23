@@ -47,6 +47,9 @@ type
     procedure InstancesAtOnceLoseNothing;
     [Test]
     procedure BusyFolderIsAnError;
+    /// <summary>Ein gelungenes Aufräumen verdeckt den Fehler der Aufzeichnung davor nicht.</summary>
+    [Test]
+    procedure CleanUpKeepsTheErrorOfTheRecording;
     [Test]
     procedure UnwritableFolderIsAnError;
     [Test]
@@ -300,6 +303,24 @@ begin
   Assert.AreEqual('', FFolder.History.LastError);
 end;
 
+procedure TAtlasLocalHistoryStoreTests.CleanUpKeepsTheErrorOfTheRecording;
+var
+  mLock: TStream;
+  mSystemError, mError: string;
+begin
+  Save(1, 'eins');
+  Assert.IsTrue(TTextFiles.OpenExclusive(ExtractFilePath(IndexFile) + 'index.lock', True, mLock, mSystemError) =
+    TTextExclusiveOpen.Opened);
+  try
+    mError := FFolder.Mark(TAtlasLocalHistoryKind.Own).Error;
+  finally
+    mLock.Free;
+  end;
+  Assert.AreEqual('', FFolder.History.CleanUp(True).Error);
+  Assert.AreNotEqual('', mError);
+  Assert.AreEqual(mError, FFolder.History.LastError);
+end;
+
 procedure TAtlasLocalHistoryStoreTests.UnwritableFolderIsAnError;
 var
   mOutcome: TAtlasLocalHistoryOutcome;
@@ -453,11 +474,12 @@ end;
 procedure TAtlasLocalHistoryStoreTests.CleanUpRemovesOldEntries;
 begin
   Save(1, 'eins');
-  Save(5 * cDay, 'zwei');
+  Save(cHour, 'zwei');
   Save(8 * cDay, 'drei');
   Limit(7, 0);
   Assert.AreEqual('', FFolder.History.CleanUp(True).Error);
-  Assert.AreEqual(Format('Saved:%d(A.pas=zwei) Saved:%d(A.pas=drei)', [5 * cDay, 8 * cDay]), FFolder.Entries);
+  // „zwei“ ist erst seit heute ersetzt.
+  Assert.AreEqual(Format('Saved:%d(A.pas=zwei) Saved:%d(A.pas=drei)', [cHour, 8 * cDay]), FFolder.Entries);
   Assert.AreEqual(2, ContentCount);
   Assert.AreEqual(2, Integer(Length(FFolder.Another.Index.Entries)), 'steht auf der Platte');
 end;

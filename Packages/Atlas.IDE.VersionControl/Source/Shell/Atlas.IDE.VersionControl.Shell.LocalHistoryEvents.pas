@@ -1,5 +1,4 @@
-﻿/// <summary>Meldet den lokalen Verlauf bei Base an: Speichern, Testläufe, Umbauten und beendete Compilerläufe.
-/// </summary>
+﻿/// <summary>Meldet den lokalen Verlauf bei Base an: Testläufe, Umbauten und beendete Compilerläufe.</summary>
 /// <remarks>
 /// #4005: Jede Anmeldung läuft über den Scope des Moduls und wird mit Stop wieder gelöst (Regel 4). Beendete
 /// Compilerläufe kommen erst nach der Meldung der IDE an, damit der Build nicht wartet. Nur im Hauptthread.</remarks>
@@ -47,7 +46,7 @@ var
   /// <summary>nil, solange nichts angemeldet ist.</summary>
   GEvents: TAtlasLocalHistoryEvents;
   /// <summary>Hält GEvents.</summary>
-  GSaves: IAtlasFollowsSaves;
+  GKeep: IInterface;
   GRegistrations: TArray<IAtlasRegistration>;
 
 /// <summary>Anfang der Aktionsnamen beim Umbenennen („Umbenennen: “).</summary>
@@ -92,12 +91,12 @@ var
 begin
   GEvents := TAtlasLocalHistoryEvents.Create(ARecorder, RenamePrefix, AUtcNow);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
-  GSaves := GEvents;
+  GKeep := GEvents;
   mTests := GEvents;
   mEdits := GEvents;
   mFinished := FinishedListener;
-  GRegistrations := TArray<IAtlasRegistration>.Create(AScope.Provide(IAtlasFollowsSaves, GSaves),
-    AScope.Provide(IAtlasTestsListener, mTests), AScope.Provide(IAtlasCodeEditsListener, mEdits),
+  GRegistrations := TArray<IAtlasRegistration>.Create(AScope.Provide(IAtlasTestsListener, mTests),
+    AScope.Provide(IAtlasCodeEditsListener, mEdits),
     AScope.Provide(IAtlasCompileFinishedListener, mFinished));
 end;
 
@@ -111,7 +110,7 @@ begin
   end;
   GRegistrations := nil;
   GEvents := nil;
-  GSaves := nil;
+  GKeep := nil;
 end;
 
 class procedure TAtlasVcsShellLocalHistoryEvents.Tick(ABusy: Boolean);

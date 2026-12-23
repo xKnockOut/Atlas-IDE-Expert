@@ -46,6 +46,9 @@ type
     constructor Create(const ARoot: string; const ARules: TAtlasLocalHistoryRules);
     /// <summary>Gehört AFileName (voller Pfad) nach Ort und Namen zum Verlauf?</summary>
     function Accepts(const AFileName: string): Boolean;
+    /// <summary>Schließt eine Maske die Datei AFileName (voller Pfad) aus? Ausgabeordner zählen nicht: Sie wechseln mit der
+    /// Konfiguration.</summary>
+    function IsExcluded(const AFileName: string): Boolean;
     /// <summary>Formulare, die zur Unit AFileName gehören können (.dfm, .fmx), auch wenn es sie nicht gibt; leer für
     /// andere Dateien.</summary>
     class function FormsOf(const AFileName: string): TArray<string>; static;
@@ -165,6 +168,14 @@ begin
     Result := (mRelative <> '') and not IsAdministration(mRelative) and not IsOutput(mPath) and
       not IsMasked(mRelative);
   end;
+end;
+
+function TAtlasLocalHistoryFilter.IsExcluded(const AFileName: string): Boolean;
+var
+  mPath: string;
+begin
+  mPath := TTextGlob.Normalize(AFileName);
+  Result := mPath.StartsWith(FRoot + '/') and IsMasked(mPath.Substring(Length(FRoot) + 1));
 end;
 
 class function TAtlasLocalHistoryFilter.FormsOf(const AFileName: string): TArray<string>;

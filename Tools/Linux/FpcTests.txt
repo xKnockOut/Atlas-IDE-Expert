@@ -2355,6 +2355,7 @@ Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Units.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.News.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Queue.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Watch.Tests
 Atlas.IDE.VersionControl.LocalHistory.Marks.Tests
 Atlas.IDE.VersionControl.LocalHistory.OwnMark.Tests
 Atlas.IDE.VersionControl.LocalHistory.Recorder.Tests

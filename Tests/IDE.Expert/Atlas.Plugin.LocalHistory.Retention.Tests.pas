@@ -34,6 +34,13 @@ type
     procedure WithoutRulesEverythingStays;
     [Test]
     procedure OldPlainEntriesGo;
+    /// <summary>Nach einer Pause geändert: Der alte Stand ist der einzige mit dem Inhalt davor und bleibt so lange wie
+    /// die Änderung.</summary>
+    [Test]
+    procedure ContentBeforeARecentChangeStays;
+    /// <summary>Eine Maske nimmt die Datei mit allen Versionen heraus, ein Ausgabeordner nicht.</summary>
+    [Test]
+    procedure MaskedFileGoesCompletely;
     [Test]
     procedure MarksStayFourTimesLonger;
     [Test]
@@ -97,8 +104,8 @@ var
   mDropped: TArray<string>;
 begin
   TAtlasLocalHistoryModel.CountFiles(FSample.Index);
-  FSample.Index := TAtlasLocalHistoryRetention.Reduce(FSample.Index, TLocalHistorySample.At(AMinute), FRules,
-    mDropped);
+  FSample.Index := TAtlasLocalHistoryRetention.Reduce(FSample.Index, 'C:\Projekt',
+    TLocalHistorySample.At(AMinute), FRules, mDropped);
   TTextArrays.SortTexts(mDropped);
   FDropped := string.Join(',', mDropped);
 end;
@@ -150,14 +157,44 @@ begin
   FSample.Version('A.pas', 1, 'a');
   FSample.Entry(1, TAtlasLocalHistoryKind.Saved);
   FSample.Entry(2, TAtlasLocalHistoryKind.Baseline);
-  FSample.Version('A.pas', 5 * cDay, 'b');
+  FSample.Version('A.pas', 2 * cDay, 'b');
   FSample.Entry(5 * cDay, TAtlasLocalHistoryKind.Saved);
   FSample.Version('A.pas', 8 * cDay, 'c');
   FSample.Entry(8 * cDay, TAtlasLocalHistoryKind.Saved);
-  Tidy(8 * cDay);
+  Tidy(10 * cDay);
   Assert.AreEqual('3:1 4:1', Entries);
   Assert.AreEqual('A.pas=bc', Contents);
   Assert.AreEqual('a', FDropped);
+end;
+
+procedure TAtlasLocalHistoryRetentionTests.ContentBeforeARecentChangeStays;
+begin
+  FRules.Days := 7;
+  FSample.Version('A.pas', 1, 'a');
+  FSample.Version('B.pas', 1, 'b');
+  FSample.Entry(1, TAtlasLocalHistoryKind.Saved);
+  FSample.Entry(2, TAtlasLocalHistoryKind.Saved);
+  FSample.Version('A.pas', 7 * cDay, 'c');
+  FSample.Entry(7 * cDay, TAtlasLocalHistoryKind.Saved);
+  Tidy(7 * cDay + 60);
+  Assert.AreEqual('A.pas=ac B.pas=b', Contents);
+  Assert.AreEqual(2, Integer(Length(FSample.Index.Entries)), 'der letzte Stand mit a und der neue');
+  Tidy(14 * cDay + 1);
+  Assert.AreEqual('A.pas=c B.pas=b', Contents);
+end;
+
+procedure TAtlasLocalHistoryRetentionTests.MaskedFileGoesCompletely;
+begin
+  FSample.Version('Zugang.ini', 1, 'a');
+  FSample.Version('A.pas', 1, 'b');
+  FSample.Entry(1, TAtlasLocalHistoryKind.Saved);
+  FSample.Version('Zugang.ini', 2, 'c');
+  FRules.OutputFolders := TArray<string>.Create('C:\Projekt\Win32');
+  FRules.Exclude := TArray<string>.Create('zugang.*');
+  Tidy(3);
+  Assert.AreEqual('A.pas=b', Contents);
+  Assert.AreEqual('a,c', FDropped);
+  Assert.AreEqual('1:1', Entries);
 end;
 
 procedure TAtlasLocalHistoryRetentionTests.MarksStayFourTimesLonger;
@@ -343,7 +380,7 @@ begin
   FRules.Days := 7;
   FSample.Version('A.pas', 1, 'a');
   FSample.Entry(1, TAtlasLocalHistoryKind.Saved);
-  FSample.Version('A.pas', 9 * cDay, 'b');
+  FSample.Version('A.pas', 2 * cDay, 'b');
   FSample.Entry(9 * cDay, TAtlasLocalHistoryKind.Saved);
   mOriginal := FSample.Index;
   Tidy(10 * cDay);

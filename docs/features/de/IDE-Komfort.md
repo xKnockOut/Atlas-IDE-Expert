@@ -409,7 +409,7 @@ Atlas hält den Quelltext auf diesem Rechner mit der Zeit fest, unabhängig von 
 **Was festgehalten wird**
 
 - Der Verlauf gilt für einen Ordner: die Wurzel der Arbeitskopie des aktiven Projekts, ohne Versionsverwaltung den Ordner der Projektgruppe bzw. des Projekts. Beim Wechsel des aktiven Projekts folgt er dessen Ordner.
-- Jede in der IDE gespeicherte Textdatei in diesem Ordner, zu einer Unit auch ihr Formular (`.dfm`, `.fmx`). Mehrmals kurz hintereinander Gespeichertes ergibt einen Stand.
+- Jedes Speichern einer im Editor offenen Textdatei in diesem Ordner, zu einer Unit auch ihr Formular (`.dfm`, `.fmx`). Mehrere Dateien auf einmal („Alle speichern“) ergeben einen Stand. Ändert ein anderes Programm eine offene Datei, zählt das ebenso.
 - Einen *Ausgangsstand*, sobald Sie eine Datei zum ersten Mal ändern, die der Verlauf noch nicht kennt: So lässt sich auch der Stand vor der ersten Änderung zurückholen.
 - Nicht dabei: `.git`, `.svn`, `__history`, `__recovery`, die Ausgabe- und DCU-Ordner der geöffneten Projekte, eigene Masken, Binärdateien und Dateien über 8 MB.
 
@@ -433,9 +433,9 @@ Atlas hält den Quelltext auf diesem Rechner mit der Zeit fest, unabhängig von 
 | Einstellung | Bedeutung |
 |---|---|
 | `vcs.localHistory` | Aufzeichnen (Vorgabe an). Abschalten hält alles an, der bisherige Verlauf bleibt liegen. |
-| `vcs.localHistory.days` | Tage, die einfache Stände bleiben (Vorgabe 7). Marken bleiben viermal so lange, der jüngste Stand jeder Datei immer. |
+| `vcs.localHistory.days` | Tage, die einfache Stände bleiben (Vorgabe 7). Marken bleiben viermal so lange, der jüngste Inhalt jeder Datei immer. Der Stand vor einer Änderung bleibt ab der Änderung so viele Tage, auch wenn er selbst älter ist. |
 | `vcs.localHistory.maxMB` | Höchstgröße je Ordner in MB (Vorgabe 500). Darüber fallen zuerst die ältesten einfachen Stände weg, dann die ältesten Marken. |
-| `vcs.localHistory.exclude` | Masken zum Auslassen, durch Semikolon getrennt, z. B. `*.rc;Generated` (Vorgabe leer). |
+| `vcs.localHistory.exclude` | Masken zum Auslassen, durch Semikolon getrennt, z. B. `*.rc;Generated` (Vorgabe leer). Was eine neue Maske trifft, verschwindet beim nächsten Aufräumen auch aus dem bisherigen Verlauf. |
 
 Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem eigenen, und verlässt den Rechner nicht. Aufgeräumt wird im Hintergrund beim Start und höchstens stündlich.
 

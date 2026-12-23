@@ -58,6 +58,7 @@ type
     { IAtlasLocalHistory }
     function Root: string;
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
+    function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function RecordSaved(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SetMark(const AMark: TAtlasLocalHistoryMark): TAtlasLocalHistoryOutcome;
@@ -220,6 +221,12 @@ end;
 procedure TLocalHistoryDouble.UseRules(const ARules: TAtlasLocalHistoryRules);
 begin
   FCalls.Add(Format('Regeln %d', [ARules.Days]));
+end;
+
+function TLocalHistoryDouble.RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+begin
+  FCalls.Add('geöffnet ' + NamesOf(AFiles));
+  Result := Outcome;
 end;
 
 function TLocalHistoryDouble.SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;

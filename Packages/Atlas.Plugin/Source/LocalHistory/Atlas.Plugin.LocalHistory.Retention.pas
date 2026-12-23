@@ -2,6 +2,9 @@
 /// <remarks>
 /// Aufbewahrung im lokalen Verlauf (#4005), reine Rechnung auf dem Index; Dateien löscht die Ablage.
 /// - Nach Alter gehen einfache Stände nach TAtlasLocalHistoryRules.Days Tagen, Marken nach cMarkFactor-mal so vielen.
+/// - Ein Stand bleibt länger, wenn nur noch er den Inhalt zeigt, der vor weniger als TAtlasLocalHistoryRules.Days Tagen
+///   ersetzt wurde: Nach einer Arbeitspause wäre der Zustand vor der ersten neuen Änderung sonst bald weg.
+/// - Dateien, die inzwischen eine Maske ausschließt, gehen mit allen Versionen.
 /// - Belegen die Inhalte danach mehr als MaxBytes, gehen die ältesten einfachen Stände, dann die ältesten Marken, und
 ///   zwar nur so viele wie nötig. Reicht auch das nicht, weil schon die jüngsten Versionen mehr belegen, bleiben alle
 ///   Stände, die nichts zusätzlich kosten.
@@ -20,6 +23,13 @@ type
   /// <summary>Rechnet aus, was beim Aufräumen bleibt.</summary>
   TAtlasLocalHistoryRetention = class
   private
+    /// <summary>AIndex ohne die Dateien, die eine Maske aus ARules ausschließt; ARoot: Ordner des Verlaufs.</summary>
+    class function Allowed(const AIndex: TAtlasLocalHistoryIndex; const ARoot: string;
+      const ARules: TAtlasLocalHistoryRules): TAtlasLocalHistoryIndex; static;
+    /// <summary>Behält in AKeep zu jeder Version, die seit ASinceUtc ersetzt wurde, den letzten Stand, der sie zeigt.
+    /// </summary>
+    class procedure KeepReplaced(const AIndex: TAtlasLocalHistoryIndex; const ASinceUtc: TDateTime;
+      var AKeep: TArray<Boolean>); static;
     /// <summary>Stände, die nach Alter bleiben.</summary>
     class function KeptByAge(const AIndex: TAtlasLocalHistoryIndex; const ANowUtc: TDateTime;
       ADays: Integer): TArray<Boolean>; static;
@@ -45,9 +55,9 @@ type
     /// <summary>Hashwerte der Inhalte, die ABefore braucht und AAfter nicht mehr.</summary>
     class function Dropped(const ABefore, AAfter: TAtlasLocalHistoryIndex): TArray<string>; static;
   public
-    /// <summary>Index nach dem Aufräumen nach ARules zur Zeit ANowUtc. ADropped nennt die Hashwerte der Inhalte, die
-    /// er nicht mehr braucht.</summary>
-    class function Reduce(const AIndex: TAtlasLocalHistoryIndex; const ANowUtc: TDateTime;
+    /// <summary>Index des Ordners ARoot nach dem Aufräumen nach ARules zur Zeit ANowUtc. ADropped nennt die Hashwerte
+    /// der Inhalte, die er nicht mehr braucht.</summary>
+    class function Reduce(const AIndex: TAtlasLocalHistoryIndex; const ARoot: string; const ANowUtc: TDateTime;
       const ARules: TAtlasLocalHistoryRules; out ADropped: TArray<string>): TAtlasLocalHistoryIndex; static;
   end;
 
@@ -56,6 +66,7 @@ implementation
 uses
   System.Math,
   System.Generics.Collections,
+  Atlas.Plugin.LocalHistory.Filter,
   Atlas.Plugin.LocalHistory.Model;
 
 const
@@ -63,6 +74,64 @@ const
   cMarkFactor = 4;
 
 { TAtlasLocalHistoryRetention }
+
+class function TAtlasLocalHistoryRetention.Allowed(const AIndex: TAtlasLocalHistoryIndex; const ARoot: string;
+  const ARules: TAtlasLocalHistoryRules): TAtlasLocalHistoryIndex;
+var
+  mFilter: TAtlasLocalHistoryFilter;
+  mFile: TAtlasLocalHistoryFile;
+  mCount: Integer;
+begin
+  Result := AIndex;
+  Result.Files := nil;
+  SetLength(Result.Files, Length(AIndex.Files));
+  mCount := 0;
+  mFilter := TAtlasLocalHistoryFilter.Create(ARoot, ARules);
+  try
+    for mFile in AIndex.Files do
+    begin
+      if not mFilter.IsExcluded(mFile.FileName) then
+      begin
+        Result.Files[mCount] := mFile;
+        Inc(mCount);
+      end;
+    end;
+  finally
+    mFilter.Free;
+  end;
+  SetLength(Result.Files, mCount);
+end;
+
+class procedure TAtlasLocalHistoryRetention.KeepReplaced(const AIndex: TAtlasLocalHistoryIndex;
+  const ASinceUtc: TDateTime; var AKeep: TArray<Boolean>);
+var
+  mFile: TAtlasLocalHistoryFile;
+  mAt, mEntry: Integer;
+  mNext: TDateTime;
+begin
+  for mFile in AIndex.Files do
+  begin
+    mNext := Infinity;
+    for mAt := High(mFile.Versions) downto 0 do
+    begin
+      if mFile.Versions[mAt].FromBuffer then
+      begin
+        Continue;
+      end;
+      if mNext < ASinceUtc then
+      begin
+        Break;
+      end;
+      mEntry := TAtlasLocalHistoryModel.FirstFrom(AIndex.Entries, mNext) - 1;
+      if not IsInfinite(mNext) and not mFile.Versions[mAt].Deleted and (mEntry >= 0) and
+        (AIndex.Entries[mEntry].TimeUtc >= mFile.Versions[mAt].ValidFrom) then
+      begin
+        AKeep[mEntry] := True;
+      end;
+      mNext := mFile.Versions[mAt].ValidFrom;
+    end;
+  end;
+end;
 
 class function TAtlasLocalHistoryRetention.KeptByAge(const AIndex: TAtlasLocalHistoryIndex;
   const ANowUtc: TDateTime; ADays: Integer): TArray<Boolean>;
@@ -80,6 +149,7 @@ begin
     end;
     Result[mAt] := (ADays <= 0) or (AIndex.Entries[mAt].TimeUtc >= ANowUtc - mDays);
   end;
+  KeepReplaced(AIndex, ANowUtc - ADays, Result);
 end;
 
 class function TAtlasLocalHistoryRetention.OrderToGo(const AIndex: TAtlasLocalHistoryIndex;
@@ -282,17 +352,20 @@ begin
   end;
 end;
 
-class function TAtlasLocalHistoryRetention.Reduce(const AIndex: TAtlasLocalHistoryIndex; const ANowUtc: TDateTime;
-  const ARules: TAtlasLocalHistoryRules; out ADropped: TArray<string>): TAtlasLocalHistoryIndex;
+class function TAtlasLocalHistoryRetention.Reduce(const AIndex: TAtlasLocalHistoryIndex; const ARoot: string;
+  const ANowUtc: TDateTime; const ARules: TAtlasLocalHistoryRules;
+  out ADropped: TArray<string>): TAtlasLocalHistoryIndex;
 var
+  mAllowed: TAtlasLocalHistoryIndex;
   mKeep: TArray<Boolean>;
 begin
-  mKeep := KeptByAge(AIndex, ANowUtc, ARules.Days);
+  mAllowed := Allowed(AIndex, ARoot, ARules);
+  mKeep := KeptByAge(mAllowed, ANowUtc, ARules.Days);
   if ARules.MaxBytes > 0 then
   begin
-    mKeep := KeptBySize(AIndex, mKeep, ARules.MaxBytes);
+    mKeep := KeptBySize(mAllowed, mKeep, ARules.MaxBytes);
   end;
-  Result := Kept(AIndex, mKeep);
+  Result := Kept(mAllowed, mKeep);
   TAtlasLocalHistoryModel.CountFiles(Result);
   ADropped := Dropped(AIndex, Result);
 end;

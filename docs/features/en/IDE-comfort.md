@@ -466,7 +466,7 @@ Atlas records the source code on this computer over time, independent of Git and
 **What is recorded**
 
 - A history belongs to one folder: the root of the working copy of the active project, without version control the folder of the project group or the project. It follows the active project to its folder.
-- Every text file in that folder saved in the IDE, for a unit also its form (`.dfm`, `.fmx`). Several saves in quick succession give one version.
+- Every save of a text file in that folder that is open in the editor, for a unit also its form (`.dfm`, `.fmx`). Several files at once ("Save all") give one version. A change to an open file by another program counts as well.
 - A *baseline* as soon as you change a file for the first time that the history does not know yet: this way the state before the first change can be brought back too.
 - Left out: `.git`, `.svn`, `__history`, `__recovery`, the output and DCU folders of the open projects, your own masks, binary files and files over 8 MB.
 
@@ -490,9 +490,9 @@ Atlas records the source code on this computer over time, independent of Git and
 | Setting | Meaning |
 |---|---|
 | `vcs.localHistory` | Record (on by default). Turning it off stops everything, the history so far stays. |
-| `vcs.localHistory.days` | Days plain versions are kept (default 7). Marks are kept four times as long, the latest version of each file always. |
+| `vcs.localHistory.days` | Days plain versions are kept (default 7). Marks are kept four times as long, the latest content of each file always. The state before a change is kept that many days from the change on, even if it is older itself. |
 | `vcs.localHistory.maxMB` | Maximum size per folder in MB (default 500). Above it the oldest plain versions go first, then the oldest marks. |
-| `vcs.localHistory.exclude` | Masks to skip, separated by semicolons, e.g. `*.rc;Generated` (empty by default). |
+| `vcs.localHistory.exclude` | Masks to skip, separated by semicolons, e.g. `*.rc;Generated` (empty by default). Whatever a new mask matches also disappears from the history so far at the next cleanup. |
 
 The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each, and never leaves the computer. Cleanup runs in the background at startup and at most hourly.
 

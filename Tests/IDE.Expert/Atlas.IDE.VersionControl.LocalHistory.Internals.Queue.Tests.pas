@@ -18,8 +18,6 @@ type
   private const
     /// <summary>Erfundenes Package: Der Test entlädt nichts und hält nichts im Speicher fest.</summary>
     cModule = $5A5C0000;
-    /// <summary>Ruhezeit, die kein Test abwartet.</summary>
-    cLongMs = 60000;
     /// <summary>So lange wartet ein Test höchstens auf den Hintergrund.</summary>
     cPatienceMs = 5000;
   private
@@ -31,14 +29,10 @@ type
     FRelease: TEvent;
     /// <summary>Die Arbeit von Block läuft.</summary>
     FBlocked: TEvent;
-    /// <summary>Warteschlange mit der Ruhezeit AQuietMs.</summary>
-    procedure Prepare(AQuietMs: Cardinal);
     /// <summary>AText ist gelaufen.</summary>
     procedure Note(const AText: string);
     /// <summary>Reiht eine Aufzeichnung ein, die sich als AText meldet.</summary>
     function Add(const AText: string): Boolean;
-    /// <summary>Reiht gespeicherte Dateien (mit Komma getrennt) unter dem Schlüssel AKey ein.</summary>
-    function AddFiles(const AKey, AFiles: string): Boolean;
     /// <summary>Reiht eine Arbeit ein, die bis FRelease wartet, und wartet auf ihren Beginn.</summary>
     procedure Block;
     /// <summary>Was bisher lief, mit Leerzeichen getrennt.</summary>
@@ -53,18 +47,6 @@ type
     /// <summary>Alles läuft in der Reihenfolge des Einreihens.</summary>
     [Test]
     procedure WorkRunsInOrder;
-    /// <summary>Dicht aufeinander folgende Dateien ergeben einen Aufruf, jede Datei einmal.</summary>
-    [Test]
-    procedure FilesAreCollected;
-    /// <summary>Ohne weitere Meldung laufen die gesammelten Dateien nach der Ruhezeit.</summary>
-    [Test]
-    procedure FilesRunAfterTheQuietTime;
-    /// <summary>Dateien mit anderem Schlüssel (anderer Ordner) bleiben getrennt.</summary>
-    [Test]
-    procedure OtherKeyIsNotMixed;
-    /// <summary>Hinter einer anderen Arbeit beginnt eine neue Sammlung: Die Reihenfolge bleibt.</summary>
-    [Test]
-    procedure FilesBehindOtherWorkStartAnew;
     /// <summary>Anhalten erledigt wartende Aufzeichnungen sofort und verwirft Lesen.</summary>
     [Test]
     procedure StopRunsRecordsAndDropsReads;
@@ -100,6 +82,7 @@ begin
   FRan := TList<string>.Create;
   FRelease := TEvent.Create(nil, True, False, '');
   FBlocked := TEvent.Create(nil, True, False, '');
+  FQueue := TAtlasLocalHistoryQueue.Create(cModule);
 end;
 
 procedure TAtlasLocalHistoryQueueTests.TearDown;
@@ -113,11 +96,6 @@ begin
   FreeAndNil(FRelease);
   FreeAndNil(FRan);
   FreeAndNil(FLock);
-end;
-
-procedure TAtlasLocalHistoryQueueTests.Prepare(AQuietMs: Cardinal);
-begin
-  FQueue := TAtlasLocalHistoryQueue.Create(cModule, AQuietMs);
 end;
 
 procedure TAtlasLocalHistoryQueueTests.Note(const AText: string);
@@ -139,15 +117,6 @@ begin
     procedure
     begin
       Note(mText);
-    end);
-end;
-
-function TAtlasLocalHistoryQueueTests.AddFiles(const AKey, AFiles: string): Boolean;
-begin
-  Result := FQueue.AddFiles(AKey, AFiles.Split([',']),
-    procedure(AAll: TArray<string>)
-    begin
-      Note(string.Join('+', AAll));
     end);
 end;
 
@@ -181,67 +150,21 @@ end;
 
 procedure TAtlasLocalHistoryQueueTests.WorkRunsInOrder;
 begin
-  Prepare(cLongMs);
   Add('1');
   Add('2');
   Add('3');
   Assert.AreEqual('1 2 3', RanUntilStop);
 end;
 
-procedure TAtlasLocalHistoryQueueTests.FilesAreCollected;
-begin
-  Prepare(cLongMs);
-  AddFiles('k', 'A.pas');
-  AddFiles('k', 'B.pas,a.PAS');
-  Add('danach');
-  Assert.IsTrue(TTestWait.Reached(
-    function: Boolean
-    begin
-      Result := Ran = 'A.pas+B.pas danach';
-    end, cPatienceMs), 'sofort, wenn etwas dahinter wartet: ' + Ran);
-end;
-
-procedure TAtlasLocalHistoryQueueTests.FilesRunAfterTheQuietTime;
-begin
-  Prepare(50);
-  AddFiles('k', 'A.pas');
-  Assert.AreEqual('', Ran);
-  Assert.IsTrue(TTestWait.Reached(
-    function: Boolean
-    begin
-      Result := Ran = 'A.pas';
-    end, cPatienceMs));
-end;
-
-procedure TAtlasLocalHistoryQueueTests.OtherKeyIsNotMixed;
-begin
-  Prepare(cLongMs);
-  AddFiles('k', 'A.pas');
-  AddFiles('l', 'B.pas');
-  Assert.AreEqual('A.pas B.pas', RanUntilStop);
-end;
-
-procedure TAtlasLocalHistoryQueueTests.FilesBehindOtherWorkStartAnew;
-begin
-  Prepare(cLongMs);
-  Block;
-  AddFiles('k', 'A.pas');
-  Add('Marke');
-  AddFiles('k', 'B.pas');
-  FRelease.SetEvent;
-  Assert.AreEqual('fertig A.pas Marke B.pas', RanUntilStop);
-end;
-
 procedure TAtlasLocalHistoryQueueTests.StopRunsRecordsAndDropsReads;
 begin
-  Prepare(cLongMs);
   Block;
   FQueue.Add(TAtlasLocalHistoryWorkKind.Drop,
     procedure
     begin
       Note('gelesen');
     end);
-  AddFiles('k', 'A.pas');
+  Add('A.pas');
   TThread.CreateAnonymousThread(
     procedure
     begin
@@ -254,17 +177,14 @@ end;
 
 procedure TAtlasLocalHistoryQueueTests.NothingIsAcceptedAfterStop;
 begin
-  Prepare(cLongMs);
   Assert.IsTrue(Add('1'));
   Assert.AreEqual('1', RanUntilStop);
   Assert.IsFalse(Add('2'));
-  Assert.IsFalse(AddFiles('k', 'A.pas'));
   Assert.AreEqual('1', RanUntilStop);
 end;
 
 procedure TAtlasLocalHistoryQueueTests.OverdueWorkFinishesAlone;
 begin
-  Prepare(cLongMs);
   Block;
   Add('nie');
   Assert.IsFalse(FQueue.Stop(20));
@@ -284,7 +204,6 @@ begin
     begin
       mFeature := AFeature;
     end;
-  Prepare(cLongMs);
   FQueue.Add(TAtlasLocalHistoryWorkKind.Keep,
     procedure
     begin
@@ -297,7 +216,6 @@ end;
 
 procedure TAtlasLocalHistoryQueueTests.StopWithoutWork;
 begin
-  Prepare(cLongMs);
   Assert.AreEqual('', RanUntilStop);
 end;
 

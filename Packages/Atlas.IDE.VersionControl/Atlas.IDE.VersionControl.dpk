@@ -117,6 +117,7 @@ contains
   Atlas.IDE.VersionControl.LocalHistory.Adapters.Events in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Adapters.Events.pas',
   Atlas.IDE.VersionControl.LocalHistory.Internals.News in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Internals.News.pas',
   Atlas.IDE.VersionControl.LocalHistory.Internals.Queue in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Internals.Queue.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Watch in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Internals.Watch.pas',
   Atlas.IDE.VersionControl.LocalHistory.Marks in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Marks.pas',
   Atlas.IDE.VersionControl.LocalHistory.OwnMark in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.OwnMark.pas',
   Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner.pas',

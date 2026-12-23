@@ -33,9 +33,6 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    /// <summary>Gespeicherte Dateien werden ein Stand.</summary>
-    [Test]
-    procedure SavedFilesAreRecorded;
     /// <summary>Ein Testlauf setzt eine Marke, ein leerer nicht.</summary>
     [Test]
     procedure TestRunIsMarked;
@@ -133,13 +130,6 @@ function TAtlasLocalHistoryEventsTests.Recorded: string;
 begin
   FRecorder.Stop;
   Result := FCalls.Text;
-end;
-
-procedure TAtlasLocalHistoryEventsTests.SavedFilesAreRecorded;
-begin
-  FEvents.FileSaved('C:\Projekt\A.pas');
-  FEvents.FileSaved('C:\Projekt\B.pas');
-  Assert.AreEqual('Regeln 7; gespeichert A.pas+B.pas', Recorded);
 end;
 
 procedure TAtlasLocalHistoryEventsTests.TestRunIsMarked;

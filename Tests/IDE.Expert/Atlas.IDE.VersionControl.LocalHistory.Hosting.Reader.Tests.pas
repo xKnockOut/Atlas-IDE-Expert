@@ -104,6 +104,7 @@ type
   private
     function Root: string;
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
+    function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function RecordSaved(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     function SetMark(const AMark: TAtlasLocalHistoryMark): TAtlasLocalHistoryOutcome;
@@ -127,6 +128,11 @@ end;
 procedure TBrokenHistory.UseRules(const ARules: TAtlasLocalHistoryRules);
 begin
   raise ENotSupportedException.Create('UseRules');
+end;
+
+function TBrokenHistory.RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
+begin
+  Result := Default(TAtlasLocalHistoryOutcome);
 end;
 
 function TBrokenHistory.SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;

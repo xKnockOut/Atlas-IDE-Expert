@@ -29,6 +29,8 @@ type
     FEvents: TAtlasLocalHistoryEvents;
     /// <summary>Hält FEvents am Leben.</summary>
     FEventsRef: IInterface;
+    /// <summary>Im Editor offene Dateien.</summary>
+    FOpen: TArray<string>;
     FReader: IAtlasLocalHistoryReader;
     FActions: IAtlasLocalHistoryActions;
     /// <summary>Aufzeichner über der Ablage des Ordners.</summary>
@@ -39,6 +41,8 @@ type
     procedure Settle;
     /// <summary>Speichert AName zur Minute AMinute mit dem Text AText, wie es die IDE meldet.</summary>
     procedure Save(const AName, AText: string; AMinute: Integer);
+    /// <summary>Ein Takt: nennt dem Aufzeichner die offenen Dateien.</summary>
+    procedure LookAtOpen;
     /// <summary>Der Benutzer hat zur Minute AMinute erfolgreich gebaut.</summary>
     procedure Build(AMinute: Integer);
     /// <summary>Atlas baut zur Minute AMinute beide Units um: A.pas zu ANewA, B.pas zu ANewB, und speichert sie.
@@ -77,6 +81,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Classes,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Guard,
@@ -123,6 +128,7 @@ begin
   // Was noch im Hauptthread wartet, liefe sonst in einem späteren Test.
   CheckSynchronize;
   FEventsRef := nil;
+  FOpen := nil;
   FEvents := nil;
   FRecorder := nil;
   FreeAndNil(FEditor);
@@ -225,12 +231,24 @@ begin
   Assert.IsTrue(TTestWait.Synchronized(mIsDone, cPatienceMs), 'Warteschlange fertig');
 end;
 
+procedure TAtlasLocalHistoryEndToEndTests.LookAtOpen;
+begin
+  FRecorder.Opened(FOpen);
+  Settle;
+end;
+
 procedure TAtlasLocalHistoryEndToEndTests.Save(const AName, AText: string; AMinute: Integer);
 begin
+  if not MatchText(FFolder.PathOf(AName), FOpen) then
+  begin
+    FOpen := FOpen + [FFolder.PathOf(AName)];
+    LookAtOpen;
+  end;
   FFolder.Write(AName, AText, AMinute);
   FFolder.Minute := AMinute;
-  FEvents.FileSaved(FFolder.PathOf(AName));
-  Settle;
+  // Der zweite Blick sieht, dass die Datei fertig geschrieben ist.
+  LookAtOpen;
+  LookAtOpen;
 end;
 
 procedure TAtlasLocalHistoryEndToEndTests.Build(AMinute: Integer);

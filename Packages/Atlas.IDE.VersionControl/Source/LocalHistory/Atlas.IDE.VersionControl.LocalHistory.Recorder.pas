@@ -3,7 +3,9 @@
 /// <remarks>
 /// #4005: Zwischen der IDE und der Ablage (Atlas.Plugin.LocalHistory).
 /// - Der Hauptthread reicht nur Namen und Texte herein. Lesen, Packen und Schreiben laufen in einer Warteschlange in
-///   der Reihenfolge der Ereignisse; dicht aufeinander folgendes Speichern ergibt einen Stand.
+///   der Reihenfolge der Ereignisse.
+/// - Was im Editor offen ist, beobachtet LocalHistory.Internals.Watch: Beim Öffnen merkt sich die Ablage den Inhalt,
+///   beim Speichern entsteht ein Stand; „Alle speichern“ ergibt einen.
 /// - Jeder Ordner hat einen Verlauf. Er bleibt bis zum Ende offen, damit ein Wechsel hin und zurück weder den Index neu
 ///   liest noch erneut aufräumt.
 /// - Jede Marke trägt die Zeit ihres Ereignisses, die Texte ungespeicherter Puffer und die Projektdateien.
@@ -23,7 +25,8 @@ uses
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Internals.News,
-  Atlas.IDE.VersionControl.LocalHistory.Internals.Queue;
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Queue,
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Watch;
 
 type
   /// <summary>Welcher Ordner aufgezeichnet wird und nach welchen Regeln.</summary>
@@ -46,18 +49,18 @@ type
     UtcNow: TFunc<TDateTime>;
     /// <summary>Texte der ungespeicherten Puffer unter dem Ordner, im Hauptthread; nil = keine.</summary>
     Buffers: TFunc<string, TArray<TAtlasLocalHistoryBuffer>>;
-    /// <summary>Projektdateien der geöffneten Projekte, im Hauptthread; nil = keine. Es dürfen auch welche dabei sein,
-    /// die es nicht gibt.</summary>
+    /// <summary>Projektdateien der geöffneten Projekte und im Editor offene Dateien für eine Marke, im Hauptthread;
+    /// nil = keine. Es dürfen auch welche dabei sein, die es nicht gibt.</summary>
     ProjectFiles: TFunc<TArray<string>>;
     /// <summary>Zeile ins Protokoll, aus jedem Thread.</summary>
     Log: TProc<string>;
-    /// <summary>So lange sammelt der Aufzeichner gespeicherte Dateien zu einem Stand.</summary>
-    QuietMs: Cardinal;
+    /// <summary>Stempel einer Datei samt Formular, '' ohne Datei; aus dem Hintergrund gerufen.</summary>
+    Stamp: TFunc<string, string>;
     /// <summary>So lange wartet ein Befehl der Versionsverwaltung auf die Puffer aus dem Hauptthread.</summary>
     BuffersWaitMs: Cardinal;
     /// <summary>So lange wartet er danach auf die Marke.</summary>
     MarkWaitMs: Cardinal;
-    /// <summary>Uhr, Protokoll und Zeiten für den Betrieb; der Rest bleibt leer.</summary>
+    /// <summary>Uhr, Protokoll, Stempel und Zeiten für den Betrieb; der Rest bleibt leer.</summary>
     class function Standard: TAtlasLocalHistoryServices; static;
   end;
 
@@ -66,8 +69,9 @@ type
     ['{3D7C1F52-8E04-4B6A-9A25-C0F4E7B1D836}']
     /// <summary>Zeichnet ab jetzt APlace auf. Gleicher Ort und gleiche Regeln ändern nichts.</summary>
     procedure Use(const APlace: TAtlasLocalHistoryPlace);
-    /// <summary>Die Datei AFileName ist gespeichert.</summary>
-    procedure Saved(const AFileName: string);
+    /// <summary>AFiles sind alle zurzeit im Editor offenen Dateien. Neu geöffnete merkt sich der Verlauf, gespeicherte
+    /// hält er als Stand fest; gehört in den Takt.</summary>
+    procedure Opened(const AFiles: TArray<string>);
     /// <summary>AFiles sind alle zurzeit ungespeicherten Dateien. Neu dazugekommene werden so gesichert, wie sie auf
     /// der Platte stehen.</summary>
     procedure Modified(const AFiles: TArray<string>);
@@ -96,6 +100,8 @@ type
     FLock: TCriticalSection;
     /// <summary>Verlauf des geöffneten Ordners; nil ohne.</summary>
     FHistory: IAtlasLocalHistory;
+    /// <summary>Beobachter der offenen Dateien zu FHistory; nil ohne.</summary>
+    FWatch: IAtlasLocalHistoryWatch;
     FAvailability: TAtlasLocalHistoryAvailability;
     FRules: TAtlasLocalHistoryRules;
     /// <summary>Ungespeicherte Dateien beim letzten Blick.</summary>
@@ -109,6 +115,8 @@ type
     function Current: IAtlasLocalHistory;
     /// <summary>Wechselt auf AHistory (nil = keiner) mit der Auskunft AAvailability.</summary>
     procedure Switch(const AHistory: IAtlasLocalHistory; AAvailability: TAtlasLocalHistoryAvailability);
+    /// <summary>Reiht einen Blick auf die offenen Dateien ein; AFinal: den letzten in diesem Ordner.</summary>
+    procedure LookAtOpen(AFinal: Boolean);
     /// <summary>Reiht AWork am geöffneten Verlauf ein; danach wird aufgeräumt und Neues gemeldet. False ohne Verlauf
     /// und nach Stop.</summary>
     function Enqueue(AKind: TAtlasLocalHistoryWorkKind; const AWork: TProc<IAtlasLocalHistory>): Boolean;
@@ -126,7 +134,7 @@ type
     procedure RemoveListener(AListener: Integer);
     { IAtlasLocalHistoryRecorder }
     procedure Use(const APlace: TAtlasLocalHistoryPlace);
-    procedure Saved(const AFileName: string);
+    procedure Opened(const AFiles: TArray<string>);
     procedure Modified(const AFiles: TArray<string>);
     procedure Mark(const AMark: TAtlasLocalHistoryMark; const AWanted: TFunc<Boolean>);
     function EditsAreMarked: Boolean;
@@ -148,7 +156,6 @@ uses
 
 const
   /// <summary>Übliche Zeiten.</summary>
-  cQuietMs = 300;
   cBuffersWaitMs = 1000;
   cMarkWaitMs = 3000;
 
@@ -336,7 +343,11 @@ begin
     begin
       TAtlasGuard.Log(AText);
     end;
-  Result.QuietMs := cQuietMs;
+  Result.Stamp :=
+    function(AFileName: string): string
+    begin
+      Result := TAtlasLocalHistoryWatch.DiskStamp(AFileName);
+    end;
   Result.BuffersWaitMs := cBuffersWaitMs;
   Result.MarkWaitMs := cMarkWaitMs;
 end;
@@ -350,7 +361,7 @@ begin
   FLock := TCriticalSection.Create;
   FHistories := TDictionary<string, IAtlasLocalHistory>.Create;
   FNews := TAtlasLocalHistoryNews.Create(AServices.Log);
-  FQueue := TAtlasLocalHistoryQueue.Create(AServices.Module, AServices.QuietMs);
+  FQueue := TAtlasLocalHistoryQueue.Create(AServices.Module);
   FAvailability := TAtlasLocalHistoryAvailability.NoFolder;
 end;
 
@@ -388,6 +399,8 @@ end;
 procedure TAtlasLocalHistoryRecorder.Switch(const AHistory: IAtlasLocalHistory;
   AAvailability: TAtlasLocalHistoryAvailability);
 begin
+  // Was im bisherigen Ordner eben gespeichert wurde, gehört noch in dessen Verlauf.
+  LookAtOpen(True);
   FLock.Enter;
   try
     FHistory := AHistory;
@@ -395,6 +408,11 @@ begin
     FLock.Leave;
   end;
   FAvailability := AAvailability;
+  FWatch := nil;
+  if AHistory <> nil then
+  begin
+    FWatch := TAtlasLocalHistoryWatch.Create(FServices.Stamp);
+  end;
   // Im anderen Ordner ist noch keine Datei gesichert, und Ergebnisse zum bisherigen will niemand mehr.
   FModified := nil;
   FNews.Renew;
@@ -477,24 +495,46 @@ begin
   end;
 end;
 
-procedure TAtlasLocalHistoryRecorder.Saved(const AFileName: string);
+procedure TAtlasLocalHistoryRecorder.LookAtOpen(AFinal: Boolean);
 var
-  mHistory: IAtlasLocalHistory;
-  mNews: IAtlasLocalHistoryNews;
+  mWatch: IAtlasLocalHistoryWatch;
+  mKind: TAtlasLocalHistoryWorkKind;
+  mFinal: Boolean;
 begin
-  mHistory := FHistory;
-  mNews := FNews;
-  if mHistory = nil then
+  mWatch := FWatch;
+  mFinal := AFinal;
+  mKind := TAtlasLocalHistoryWorkKind.Drop;
+  if mFinal then
+  begin
+    mKind := TAtlasLocalHistoryWorkKind.Keep;
+  end;
+  if mWatch = nil then
   begin
     Exit;
   end;
-  FQueue.AddFiles(TTextNames.FolderKey(mHistory.Root), TArray<string>.Create(AFileName),
-    procedure(AFiles: TArray<string>)
+  Enqueue(mKind,
+    procedure(AHistory: IAtlasLocalHistory)
+    var
+      mFound: TAtlasLocalHistoryFound;
     begin
-      mHistory.RecordSaved(AFiles);
-      mHistory.CleanUp(False);
-      mNews.Look(mHistory);
+      mFound := mWatch.Look(mFinal);
+      if mFound.Opened <> nil then
+      begin
+        AHistory.RecordOpened(mFound.Opened);
+      end;
+      if mFound.Saved <> nil then
+      begin
+        AHistory.RecordSaved(mFound.Saved);
+      end;
     end);
+end;
+
+procedure TAtlasLocalHistoryRecorder.Opened(const AFiles: TArray<string>);
+begin
+  if (FWatch <> nil) and FWatch.TryBegin(AFiles) then
+  begin
+    LookAtOpen(False);
+  end;
 end;
 
 procedure TAtlasLocalHistoryRecorder.Modified(const AFiles: TArray<string>);

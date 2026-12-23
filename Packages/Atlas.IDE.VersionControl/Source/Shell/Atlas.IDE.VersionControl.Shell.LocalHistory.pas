@@ -2,9 +2,10 @@
 /// der Befehl „Marke setzen …“.</summary>
 /// <remarks>
 /// #4005: Setzt den Aufzeichner (LocalHistory.Recorder) mit Ablage, Editor und Ereignissen zusammen.
-/// - Speichern, Testläufe, Umbauten und Compilerläufe meldet Base über den Scope des Moduls.
-/// - Jede Sekunde sieht der Takt nach, ob ein anderer Ordner gilt und ob ein Puffer neu geändert ist (Ausgangsstand);
-///   er vergleicht nur Namen. Läuft ein Compile oder ist ein modaler Dialog offen, wartet er.
+/// - Testläufe, Umbauten und Compilerläufe meldet Base über den Scope des Moduls.
+/// - Jede Sekunde nennt der Takt dem Aufzeichner die offenen und die ungespeicherten Dateien, nur mit Namen: So fallen
+///   geöffnete und gespeicherte Dateien auf und der Ausgangsstand vor der ersten Änderung. Ob ein anderer Ordner gilt,
+///   sieht er nach, wenn kein Compile läuft und kein modaler Dialog offen ist.
 /// - Marken vor Befehlen von Git und SVN setzt Shell.LocalHistoryMarker mit dem Aufzeichner von hier.
 /// Mit vcs.localHistory = aus steht der Takt, und kein Ereignis hält etwas fest; der bisherige Verlauf bleibt liegen.
 /// Das Fenster „Atlas-Lokaler Verlauf“ (Shell.LocalHistoryWindow) bekommt den Aufzeichner als IAtlasLocalHistoryAccess
@@ -85,7 +86,8 @@ type
     destructor Destroy; override;
     /// <summary>Bestimmt Ordner und Regeln neu; abgeschaltet steht danach der Takt.</summary>
     procedure UsePlace;
-    /// <summary>Nach dem Ende eines Compilerlaufs die Marke, dann Ordner und geänderte Puffer nachsehen.</summary>
+    /// <summary>Nach dem Ende eines Compilerlaufs die Marke, dann Ordner, offene und geänderte Dateien nachsehen.
+    /// </summary>
     procedure Tick;
     /// <summary>Aufzeichner, für das Fenster als IAtlasLocalHistoryAccess.</summary>
     property Recorder: IAtlasLocalHistoryRecorder read FRecorder;
@@ -116,7 +118,7 @@ begin
   Result.ProjectFiles :=
     function: TArray<string>
     begin
-      Result := TAtlasVcsShellLocalHistoryPlace.ProjectFiles;
+      Result := TAtlasVcsShellLocalHistoryPlace.ProjectFiles + TAtlasDirtyExport.OpenFiles;
     end;
 end;
 
@@ -192,14 +194,11 @@ var
 begin
   mBusy := TAtlasIdeCompilerProgress.Busy;
   TAtlasVcsShellLocalHistoryEvents.Tick(mBusy);
-  if mBusy then
-  begin
-    Exit;
-  end;
-  if TAtlasVcsShellLocalHistoryPlace.Key <> FPlaceKey then
+  if not mBusy and (TAtlasVcsShellLocalHistoryPlace.Key <> FPlaceKey) then
   begin
     UsePlace;
   end;
+  FRecorder.Opened(TAtlasDirtyExport.OpenFiles);
   FRecorder.Modified(TAtlasDirtyExport.ModifiedFiles);
 end;
 

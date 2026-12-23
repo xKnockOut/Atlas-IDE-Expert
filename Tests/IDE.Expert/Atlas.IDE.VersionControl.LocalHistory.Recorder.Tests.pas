@@ -26,6 +26,11 @@ type
     cPatienceMs = 5000;
   private
     FCalls: TLocalHistoryCalls;
+    /// <summary>Im Editor offene Dateien.</summary>
+    FOpen: TArray<string>;
+    /// <summary>So oft wurde die Datei A.pas, B.pas … geschrieben; 0 = es gibt sie nicht. Der Hintergrund liest nur.
+    /// </summary>
+    FWritten: array['A'..'C'] of Integer;
     FRecorder: IAtlasLocalHistoryRecorder;
     /// <summary>Ungespeicherte Puffer als „Datei=Text“.</summary>
     FBuffers: TArray<string>;
@@ -48,6 +53,14 @@ type
     procedure Settle;
     /// <summary>Wie Settle; liefert, was bis dahin an den Ablagen ankam.</summary>
     function Recorded: string;
+    /// <summary>Öffnet die Dateien ANames („AB“ = A.pas und B.pas) im Editor.</summary>
+    procedure Open(const ANames: string);
+    /// <summary>Schreibt die Dateien ANames, ohne dass ein Takt folgt.</summary>
+    procedure Write(const ANames: string);
+    /// <summary>Ein Takt mit den offenen Dateien; wartet, bis der Hintergrund fertig ist.</summary>
+    procedure Look;
+    /// <summary>Speichert die offenen Dateien ANames und lässt den Aufzeichner es bemerken.</summary>
+    procedure Save(const ANames: string);
     /// <summary>Marke der Art AKind mit AText.</summary>
     function MarkOf(AKind: TAtlasLocalHistoryKind; const AText: string): TAtlasLocalHistoryMark;
     /// <summary>Meldet FTold als Zuhörer an.</summary>
@@ -73,6 +86,15 @@ type
     /// <summary>„Alle speichern“ ergibt einen Stand.</summary>
     [Test]
     procedure SavedFilesBecomeOneEntry;
+    /// <summary>Eine geöffnete Datei merkt sich der Verlauf einmal, eine noch nie gespeicherte nicht.</summary>
+    [Test]
+    procedure OpenedFileIsRemembered;
+    /// <summary>Wer gleich nach dem Speichern weitertippt, verliert den gespeicherten Stand nicht.</summary>
+    [Test]
+    procedure SaveIsRecordedWhileTyping;
+    /// <summary>Gespeichert und sofort das Projekt gewechselt: Der Stand gehört noch in den bisherigen Ordner.</summary>
+    [Test]
+    procedure SaveIsRecordedBeforeTheFolderChanges;
     /// <summary>Der Ausgangsstand kommt beim ersten Ändern, nach dem Speichern wieder.</summary>
     [Test]
     procedure FirstChangeSecuresTheFile;
@@ -135,7 +157,7 @@ type
     /// <summary>Anhalten zeichnet Gemeldetes noch auf; danach passiert nichts mehr.</summary>
     [Test]
     procedure StopKeepsWhatWasReported;
-    /// <summary>„Alle speichern“ und eine Marke kosten den Hauptthread kaum Zeit, auch wenn die Ablage hängt.</summary>
+    /// <summary>Viele offene Dateien und eine Marke kosten den Hauptthread kaum Zeit, auch wenn die Ablage hängt.</summary>
     [Test]
     [Category('Benchmark')]
     procedure ReportingCostsTheMainThreadNothing;
@@ -159,6 +181,7 @@ uses
 procedure TAtlasLocalHistoryRecorderTests.Setup;
 begin
   FTold := 0;
+  FillChar(FWritten, SizeOf(FWritten), 0);
   FCalls := TLocalHistoryCalls.Create;
   FRecorder := TAtlasLocalHistoryRecorder.Create(Services);
 end;
@@ -172,6 +195,7 @@ begin
   FRecorder := nil;
   FreeAndNil(FCalls);
   FBuffers := nil;
+  FOpen := nil;
   FOpened := '';
   FLog := '';
   FError := '';
@@ -197,7 +221,15 @@ function TAtlasLocalHistoryRecorderTests.Services: TAtlasLocalHistoryServices;
 begin
   Result := TAtlasLocalHistoryServices.Standard;
   Result.Module := 0;
-  Result.QuietMs := 60000;
+  Result.Stamp :=
+    function(AFileName: string): string
+    begin
+      Result := '';
+      if AFileName.EndsWith('.pas') and (FWritten[ExtractFileName(AFileName)[1]] > 0) then
+      begin
+        Result := IntToStr(FWritten[ExtractFileName(AFileName)[1]]);
+      end;
+    end;
   Result.BuffersWaitMs := 200;
   Result.MarkWaitMs := 400;
   Result.UtcNow :=
@@ -276,6 +308,42 @@ begin
   Result := FCalls.Text;
 end;
 
+procedure TAtlasLocalHistoryRecorderTests.Open(const ANames: string);
+var
+  mName: Char;
+begin
+  for mName in ANames do
+  begin
+    FOpen := FOpen + [cRoot + '\' + mName + '.pas'];
+  end;
+  Write(ANames);
+  Look;
+  FCalls.Clear;
+end;
+
+procedure TAtlasLocalHistoryRecorderTests.Write(const ANames: string);
+var
+  mName: Char;
+begin
+  for mName in ANames do
+  begin
+    Inc(FWritten[mName]);
+  end;
+end;
+
+procedure TAtlasLocalHistoryRecorderTests.Look;
+begin
+  FRecorder.Opened(FOpen);
+  Settle;
+end;
+
+procedure TAtlasLocalHistoryRecorderTests.Save(const ANames: string);
+begin
+  Write(ANames);
+  Look;
+  Look;
+end;
+
 function TAtlasLocalHistoryRecorderTests.MarkOf(AKind: TAtlasLocalHistoryKind;
   const AText: string): TAtlasLocalHistoryMark;
 begin
@@ -330,7 +398,7 @@ end;
 procedure TAtlasLocalHistoryRecorderTests.WithoutProjectThereIsNoHistory;
 begin
   Assert.AreEqual<TAtlasLocalHistoryAvailability>(TAtlasLocalHistoryAvailability.NoFolder, FRecorder.Availability);
-  FRecorder.Saved('C:\Projekt\A.pas');
+  FRecorder.Opened(['C:\Projekt\A.pas']);
   FRecorder.Modified(['C:\Projekt\A.pas']);
   FRecorder.Mark(MarkOf(TAtlasLocalHistoryKind.BuildOk, 'x'), nil);
   Assert.IsFalse(FRecorder.SetMark(MarkOf(TAtlasLocalHistoryKind.Own, 'x'), nil));
@@ -347,7 +415,8 @@ begin
   Use(cRoot, 7, False);
   Assert.AreEqual<TAtlasLocalHistoryAvailability>(TAtlasLocalHistoryAvailability.Off, FRecorder.Availability);
   Assert.AreEqual('', FRecorder.Root);
-  FRecorder.Saved(cRoot + '\A.pas');
+  Write('A');
+  FRecorder.Opened([cRoot + '\A.pas']);
   FRecorder.Modified([cRoot + '\B.pas']);
   FRecorder.Mark(MarkOf(TAtlasLocalHistoryKind.BuildOk, 'x'), nil);
   Assert.IsFalse(FRecorder.SetMark(MarkOf(TAtlasLocalHistoryKind.Own, 'x'), nil));
@@ -370,9 +439,41 @@ end;
 procedure TAtlasLocalHistoryRecorderTests.SavedFilesBecomeOneEntry;
 begin
   Start;
-  FRecorder.Saved(cRoot + '\A.pas');
-  FRecorder.Saved(cRoot + '\B.pas');
+  Open('AB');
+  Save('AB');
   Assert.AreEqual('gespeichert A.pas+B.pas', Recorded);
+end;
+
+procedure TAtlasLocalHistoryRecorderTests.OpenedFileIsRemembered;
+begin
+  Start;
+  Write('A');
+  FOpen := TArray<string>.Create(cRoot + '\A.pas', cRoot + '\B.pas');
+  Look;
+  Look;
+  Assert.AreEqual('geöffnet A.pas', Recorded);
+end;
+
+procedure TAtlasLocalHistoryRecorderTests.SaveIsRecordedWhileTyping;
+begin
+  Start;
+  Open('A');
+  // Gespeichert und sofort weitergetippt: Der Takt sieht den Puffer nur ungespeichert.
+  FRecorder.Modified([cRoot + '\A.pas']);
+  Write('A');
+  Look;
+  FRecorder.Modified([cRoot + '\A.pas']);
+  Look;
+  Assert.AreEqual('Ausgangsstand A.pas; gespeichert A.pas', Recorded);
+end;
+
+procedure TAtlasLocalHistoryRecorderTests.SaveIsRecordedBeforeTheFolderChanges;
+begin
+  Start;
+  Open('A');
+  Write('A');
+  Use(cOther);
+  Assert.AreEqual('gespeichert A.pas; Regeln 7', Recorded);
 end;
 
 procedure TAtlasLocalHistoryRecorderTests.FirstChangeSecuresTheFile;
@@ -474,14 +575,14 @@ var
   mRoot: string;
 begin
   Start;
-  FRecorder.Saved(cRoot + '\A.pas');
+  FRecorder.Modified([cRoot + '\A.pas']);
   FRecorder.Run(
     procedure(AHistory: IAtlasLocalHistory)
     begin
       mRoot := AHistory.Root;
       FCalls.Add('Fenster');
     end, nil);
-  Assert.AreEqual('gespeichert A.pas; Fenster', Recorded);
+  Assert.AreEqual('Ausgangsstand A.pas; Fenster', Recorded);
   Assert.AreEqual(cRoot, mRoot);
 end;
 
@@ -519,7 +620,7 @@ begin
   mListener := Listen;
   Use(cRoot);
   Assert.AreEqual(1, FTold, 'geöffnet');
-  FRecorder.Saved(cRoot + '\A.pas');
+  FRecorder.Modified([cRoot + '\A.pas']);
   Settle;
   Assert.AreEqual(2, FTold, 'neuer Stand');
   Use(cRoot);
@@ -537,7 +638,7 @@ procedure TAtlasLocalHistoryRecorderTests.ErrorIsLoggedOnce;
 begin
   FError := 'voll';
   Use(cRoot);
-  FRecorder.Saved(cRoot + '\A.pas');
+  FRecorder.Modified([cRoot + '\A.pas']);
   FRecorder.Mark(MarkOf(TAtlasLocalHistoryKind.BuildOk, 'x'), nil);
   Settle;
   Assert.AreEqual('Lokaler Verlauf: voll|', FLog);
@@ -569,11 +670,11 @@ var
 begin
   Start;
   FBuffers := TArray<string>.Create('A.pas=neu');
-  FRecorder.Saved(cRoot + '\B.pas');
+  FRecorder.Modified([cRoot + '\B.pas']);
   mThread := VcsThread(cRoot);
   try
     Await(mThread, True);
-    Assert.AreEqual('gespeichert B.pas; BeforeVcs git pull A.pas=neu mit Kasse.dproj+Kasse.dpr; Befehl', FCalls.Text);
+    Assert.AreEqual('Ausgangsstand B.pas; BeforeVcs git pull A.pas=neu mit Kasse.dproj+Kasse.dpr; Befehl', FCalls.Text);
   finally
     mThread.Free;
   end;
@@ -640,23 +741,27 @@ var
 begin
   Start;
   mDone := False;
+  Open('A');
+  CheckSynchronize;
   Listen;
-  FRecorder.Saved(cRoot + '\A.pas');
+  FRecorder.Modified([cRoot + '\B.pas']);
+  // Gespeichert und gleich beendet: Dem letzten Takt folgt kein zweiter.
+  Write('A');
   FRecorder.SetMark(MarkOf(TAtlasLocalHistoryKind.Own, 'x'),
     procedure(AOutcome: TAtlasLocalHistoryOutcome)
     begin
       mDone := True;
     end);
   FRecorder.Stop;
-  Assert.AreEqual('gespeichert A.pas; Own x mit Kasse.dproj+Kasse.dpr', FCalls.Text);
+  Assert.AreEqual('Ausgangsstand B.pas; Own x mit Kasse.dproj+Kasse.dpr; gespeichert A.pas', FCalls.Text);
   CheckSynchronize;
   Assert.IsFalse(mDone, 'kein Ergebnis nach dem Ende');
   Assert.AreEqual(0, FTold, 'keine Meldung nach dem Ende');
   Assert.AreEqual<TAtlasLocalHistoryAvailability>(TAtlasLocalHistoryAvailability.NoFolder, FRecorder.Availability);
   Use(cRoot);
-  FRecorder.Saved(cRoot + '\B.pas');
+  FRecorder.Opened([cRoot + '\B.pas']);
   Assert.IsFalse(FRecorder.Run(nil, nil));
-  Assert.AreEqual('gespeichert A.pas; Own x mit Kasse.dproj+Kasse.dpr', FCalls.Text);
+  Assert.AreEqual('Ausgangsstand B.pas; Own x mit Kasse.dproj+Kasse.dpr; gespeichert A.pas', FCalls.Text);
 end;
 
 procedure TAtlasLocalHistoryRecorderTests.ReportingCostsTheMainThreadNothing;
@@ -666,27 +771,31 @@ const
   cRuns = 5;
 var
   mResult: TTestBenchmark;
+  mFiles: TArray<string>;
+  mIndex: Integer;
 begin
   Start;
+  mFiles := nil;
+  SetLength(mFiles, cFiles);
+  for mIndex := 0 to High(mFiles) do
+  begin
+    mFiles[mIndex] := Format('%s\A%d.pas', [cRoot, mIndex]);
+  end;
+  Write('A');
   FCalls.Close;
   mResult := TTestBenchmark.Measure(cBudgetMs, cRuns,
     procedure
-    var
-      mIndex: Integer;
     begin
-      for mIndex := 1 to cFiles do
-      begin
-        FRecorder.Saved(Format('%s\U%d.pas', [cRoot, mIndex]));
-      end;
-      FRecorder.Modified([cRoot + '\U1.pas']);
+      FRecorder.Opened(mFiles);
+      FRecorder.Modified(mFiles);
       FRecorder.Mark(MarkOf(TAtlasLocalHistoryKind.BuildOk, 'Win64 Debug'), nil);
     end);
-  Assert.IsTrue(mResult.Within(cBudgetMs), mResult.Describe('300 Dateien und eine Marke melden', cBudgetMs));
+  Assert.IsTrue(mResult.Within(cBudgetMs), mResult.Describe('300 offene Dateien und eine Marke melden', cBudgetMs));
   Assert.IsTrue(FCalls.AwaitEntered(cPatienceMs), 'die Marke hängt in der Ablage');
   Assert.DoesNotContain(FCalls.Text, 'BuildOk');
   FCalls.Open;
   Assert.Contains(Recorded, 'BuildOk');
-  Assert.Contains(FCalls.Text, 'U300.pas');
+  Assert.Contains(FCalls.Text, 'A299.pas');
 end;
 
 procedure TAtlasLocalHistoryRecorderTests.RecordsIntoTheRealStore;
@@ -706,14 +815,18 @@ begin
       end;
     mServices.ProjectFiles := nil;
     mServices.Buffers := nil;
+    mServices.Stamp := TAtlasLocalHistoryServices.Standard.Stamp;
     FRecorder := TAtlasLocalHistoryRecorder.Create(mServices);
     Use(mFolder.Root);
-    FRecorder.Modified([mFolder.PathOf('A.pas')]);
+    FOpen := TArray<string>.Create(mFolder.PathOf('A.pas'));
+    Look;
+    Assert.AreEqual('', mFolder.Entries, 'nur geöffnet');
+    FRecorder.Modified(FOpen);
     Settle;
     mFolder.Write('A.pas', 'zwei', 2);
     mFolder.Minute := 2;
-    FRecorder.Saved(mFolder.PathOf('A.pas'));
-    Settle;
+    Look;
+    Look;
     mFolder.Minute := 3;
     FRecorder.Mark(MarkOf(TAtlasLocalHistoryKind.BuildOk, 'Win64 Debug'), nil);
     FRecorder.Stop;

@@ -43,6 +43,8 @@ type
     procedure Remove(const AName: string; AMinute: Double = -1);
     /// <summary>Löscht den Ordner AName mit allem darin zur Minute AMinute.</summary>
     procedure RemoveFolder(const AName: string; AMinute: Double);
+    /// <summary>Datei AName ist im Editor geöffnet.</summary>
+    procedure Opened(const AName: string);
     /// <summary>Datei AName vor ihrer ersten Änderung sichern.</summary>
     function Secure(const AName: string): TAtlasLocalHistoryOutcome;
     /// <summary>Datei AName ist gespeichert.</summary>
@@ -176,6 +178,11 @@ procedure TLocalHistoryFolder.RemoveFolder(const AName: string; AMinute: Double)
 begin
   TDirectory.Delete(PathOf(AName), True);
   StampFolder(ExtractFileDir(PathOf(AName)), AMinute);
+end;
+
+procedure TLocalHistoryFolder.Opened(const AName: string);
+begin
+  History.RecordOpened(TArray<string>.Create(PathOf(AName)));
 end;
 
 function TLocalHistoryFolder.Secure(const AName: string): TAtlasLocalHistoryOutcome;
