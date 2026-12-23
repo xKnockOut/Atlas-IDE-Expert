@@ -40,7 +40,7 @@ type
     class function Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts; static;
     /// <summary>Sperre des Branchs AIndex bei gesetzten Haken.</summary>
     class function Block(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsCleanupBlock; static;
-    /// <summary>Alle löschbaren Branches.</summary>
+    /// <summary>Alle löschbaren Branches ohne die langlebigen.</summary>
     class function Merged(const AData: TAtlasBranchOverviewData): TArray<Integer>; static;
     /// <summary>Löschbare aus der Auswahl samt den entfernten gleichen Namens.</summary>
     class function Selected(const AData: TAtlasBranchOverviewData;
@@ -67,6 +67,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.SysUtils,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.BranchNames,
@@ -76,6 +77,9 @@ const
   /// <summary>Ergebnisse, nach denen auch jeder weitere Schritt scheitern würde.</summary>
   cStops = [TAtlasVcsOutcome.LoginNeeded, TAtlasVcsOutcome.ToolMissing, TAtlasVcsOutcome.TimedOut,
     TAtlasVcsOutcome.Cancelled];
+  /// <summary>Übliche Namen langlebiger Branches; „Gemergte löschen“ lässt sie stehen, auch wenn der Hauptbranch
+  /// des Projekts anders heißt.</summary>
+  cLongLived: array [0 .. 3] of string = ('main', 'master', 'develop', 'trunk');
 
 /// <summary>Rang der Anzeige: aktueller Branch, lokale, entfernte. SVN kennt nur Branches auf dem Server.</summary>
 function RankOf(const ABranch: TAtlasVcsBranchStatus): Integer;
@@ -106,6 +110,12 @@ begin
   begin
     Result := CompareText(ALeft.Name, ARight.Name) < 0;
   end;
+end;
+
+/// <summary>Ist ABranch auf Dauer angelegt: nach seinem Namen oder als Standardbranch des Servers?</summary>
+function IsLongLived(const ABranch: TAtlasVcsBranchStatus): Boolean;
+begin
+  Result := ABranch.ServerDefault or (IndexText(ABranch.LocalName, cLongLived) >= 0);
 end;
 
 /// <summary>Letztes Stück des Pfads APath ("branches/release-2" gibt "release-2").</summary>
@@ -599,7 +609,8 @@ begin
   Result := nil;
   for mIndex in DeletableOf(AData) do
   begin
-    if AData.Branches[mIndex].State <> TAtlasVcsBranchMergeState.Unused then
+    if (AData.Branches[mIndex].State <> TAtlasVcsBranchMergeState.Unused) and
+      not IsLongLived(AData.Branches[mIndex]) then
     begin
       Result := Result + [mIndex];
     end;

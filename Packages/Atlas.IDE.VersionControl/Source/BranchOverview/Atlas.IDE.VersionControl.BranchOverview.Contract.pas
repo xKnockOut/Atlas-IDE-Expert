@@ -136,7 +136,8 @@ type
     /// <summary>Warum der Branch AIndex auch mit allen Haken nicht gelöscht wird; None = löschbar.</summary>
     function Block(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsCleanupBlock;
     /// <summary>„Gemergte löschen …“: alle Branches, die mit allen Haken löschbar sind; ohne die unbenutzten von SVN,
-    /// die löscht nur „Auswahl löschen …“.</summary>
+    /// main, master, develop, trunk und den Standardbranch des Servers. Die löscht nur „Auswahl löschen …“.
+    /// </summary>
     function Merged(const AData: TAtlasBranchOverviewData): TArray<Integer>;
     /// <summary>„Auswahl löschen …“: löschbare Branches aus ASelected, zu lokalen auch die entfernten gleichen
     /// Namens (für „Entfernte auch“).</summary>

@@ -19,6 +19,10 @@ type
     /// origin/HEAD und fremde Refs entfallen.</summary>
     [Test]
     procedure ParsesGitRefs;
+    /// <summary>origin/HEAD zeigt auf den Standardbranch des Servers: markiert ihn und den lokalen gleichen Namens,
+    /// nicht den eines anderen Remotes. Ohne symref (HEAD ohne Ziel) bleibt alles ohne Markierung.</summary>
+    [Test]
+    procedure RemoteHeadMarksServerDefault;
     /// <summary>worktree list --porcelain: Ordner und Branch; der Worktree der Arbeitskopie selbst markiert
     /// nichts, losgelöste Worktrees haben keinen Branch.</summary>
     [Test]
@@ -181,6 +185,24 @@ begin
   Assert.AreEqual(-1, mList[0].Ahead, 'Abstand erst nach rev-list');
   Assert.AreEqual<TAtlasVcsBranchMergeState>(TAtlasVcsBranchMergeState.Unknown, mList[0].State);
   Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchCleanup.ParseGitRefs('kaputt'#10))), 'unlesbare Zeile');
+end;
+
+procedure TAtlasVcsBranchCleanupTests.RemoteHeadMarksServerDefault;
+var
+  mBranches, mHead: string;
+  mList: TArray<TAtlasVcsBranchStatus>;
+begin
+  mBranches := RefLine('refs/heads/haupt', cShaA, '*', '', '') + RefLine('refs/heads/x', cShaA, ' ', '', '') +
+    RefLine('refs/remotes/origin/haupt', cShaA, ' ', '', '') + RefLine('refs/remotes/fork/haupt', cShaA, ' ', '', '');
+  mHead := RefLine('refs/remotes/origin/HEAD', cShaA, ' ', '', '');
+  mList := TAtlasVcsBranchCleanup.ParseGitRefs(mHead.Replace(#10, #0'refs/remotes/origin/haupt'#10) + mBranches);
+  Assert.AreEqual(4, Integer(Length(mList)), 'origin/HEAD ist kein Branch');
+  Assert.IsTrue(mList[0].ServerDefault, 'lokaler gleichen Namens');
+  Assert.IsFalse(mList[1].ServerDefault);
+  Assert.IsTrue(mList[2].ServerDefault);
+  Assert.IsFalse(mList[3].ServerDefault, 'anderes Remote');
+  mList := TAtlasVcsBranchCleanup.ParseGitRefs(mHead + mBranches);
+  Assert.IsFalse(mList[0].ServerDefault, 'ohne Ziel');
 end;
 
 procedure TAtlasVcsBranchCleanupTests.WorktreesMarkBranches;

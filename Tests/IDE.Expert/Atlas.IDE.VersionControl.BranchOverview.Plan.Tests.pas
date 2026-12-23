@@ -49,6 +49,10 @@ type
     /// <summary>„Gemergte löschen“ nimmt nur, was mit allen Haken löschbar ist.</summary>
     [Test]
     procedure MergedSkipsLockedBranches;
+    /// <summary>„Gemergte löschen“ lässt main, master, develop, trunk und den Standardbranch des Servers stehen, auch
+    /// wenn der Hauptbranch anders heißt; einzeln gewählt sind sie löschbar.</summary>
+    [Test]
+    procedure MergedKeepsLongLivedBranches;
     /// <summary>„Auswahl löschen“ nimmt zu lokalen auch die entfernten gleichen Namens dazu.</summary>
     [Test]
     procedure SelectionAddsRemoteCounterpart;
@@ -330,6 +334,31 @@ begin
   Assert.IsTrue(TAtlasBranchOverviewPlan.Block(mData, cRemoteMain) = TAtlasVcsCleanupBlock.Main);
   Assert.IsTrue(TAtlasBranchOverviewPlan.Block(mData, cRemoteOpen) = TAtlasVcsCleanupBlock.Unknown);
   Assert.IsTrue(TAtlasBranchOverviewPlan.Block(mData, -1) = TAtlasVcsCleanupBlock.Unknown, 'außerhalb');
+end;
+
+procedure TAtlasBranchOverviewPlanTests.MergedKeepsLongLivedBranches;
+var
+  mData: TAtlasBranchOverviewData;
+begin
+  mData := Default(TAtlasBranchOverviewData);
+  mData.Kind := TAtlasVcsKind.Git;
+  mData.Main := 'dev';
+  mData.Base := 'dev';
+  mData.Branches := [Local('dev', TAtlasVcsBranchMergeState.Contained, 9),
+    Local('main', TAtlasVcsBranchMergeState.Contained, 8), Local('Master', TAtlasVcsBranchMergeState.Equivalent, 7),
+    Local('develop', TAtlasVcsBranchMergeState.Contained, 6), Local('release/2', TAtlasVcsBranchMergeState.Contained, 5),
+    Distant('main', TAtlasVcsBranchMergeState.Contained, 8), Distant('trunk', TAtlasVcsBranchMergeState.Contained, 4),
+    Distant('release/2', TAtlasVcsBranchMergeState.Contained, 5)];
+  Assert.AreEqual('4,7', Text(TAtlasBranchOverviewPlan.Merged(mData)));
+  Assert.AreEqual('1,5', Text(TAtlasBranchOverviewPlan.Selected(mData, [1])), 'einzeln gewählt');
+  mData.Branches[4].ServerDefault := True;
+  mData.Branches[7].ServerDefault := True;
+  Assert.AreEqual('', Text(TAtlasBranchOverviewPlan.Merged(mData)), 'Standardbranch des Servers');
+  mData.Main := 'main';
+  mData.Base := 'main';
+  mData.Branches := [Local('main', TAtlasVcsBranchMergeState.Contained, 8),
+    Local('develop', TAtlasVcsBranchMergeState.Contained, 6)];
+  Assert.AreEqual('', Text(TAtlasBranchOverviewPlan.Merged(mData)), 'main als Hauptbranch, develop bleibt');
 end;
 
 procedure TAtlasBranchOverviewPlanTests.SelectionAddsRemoteCounterpart;
