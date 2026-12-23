@@ -10,7 +10,8 @@
 ///   - in Strings, Kommentaren und inaktiven Zweigen, mit {$HIGHCHARUNICODE ON} in der Datei und vor Delphi 2009,
 ///   - an Bereichsgrenzen (#$80..#$FF) und in Ord(…), Byte(…) und anderen Ganzzahlumwandlungen,
 ///   - wo ein AnsiChar gemeint ist und die Konstante deshalb nicht von der Codepage abhängt: in Mengen
-///     (C in [#$E4], CharInSet), in einem Index, in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer
+///     (C in [#$E4], CharInSet, eine untypisierte Konstante Name = […], […] für ein Ziel mit Mengentyp, auch über
+///     Aliase, Include und Exclude), in einem Index, in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer
 ///     Anweisung oder Deklaration, die einen Ansi-Typ nennt (AnsiChar, AnsiString, RawByteString, ShortString,
 ///     PAnsiChar, TSysCharSet), und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen
 ///     Ansi-Typ hat, auch als Element (S[i] mit S: AnsiString, P[i] und (P + 1)^ mit P: PAnsiChar, array of
@@ -63,10 +64,12 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.TypeKinds,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.TypedScope,
   Rules.Builtin.Migration.Shared,
+  Rules.Builtin.TypeChecks.Types,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
@@ -105,6 +108,10 @@ const
 
   /// <summary>Vergleichsoperatoren, deren anderer Teil den Typ der Konstante bestimmt.</summary>
   cComparisons: array[0..5] of string = ('=', '<>', '<', '>', '<=', '>=');
+
+  /// <summary>Rechnungen, die es zwischen Mengen gibt, aber nicht zwischen Arrays; dazu kommen alle Vergleiche.
+  /// </summary>
+  cSetOperators: array[0..2] of string = ('-', '*', 'in');
 
   /// <summary>Schlüsselwörter, vor denen eine Anweisung oder Deklaration beginnt.</summary>
   cStatementStarts: array[0..12] of string = ('begin', 'then', 'else', 'do', 'of', 'repeat', 'try', 'except',
@@ -169,6 +176,9 @@ type
     /// </summary>
     FAskedNode: TSyntaxNode;
     FAskedType: string;
+    /// <summary>Zuletzt gefragte Klammer […] in IsSet und ihre Antwort: Alle Elemente fragen dieselbe.</summary>
+    FAskedBrackets: TSyntaxNode;
+    FAskedIsSet: Boolean;
     /// <summary>Führt FNamed, FDepth und FAnsiDepth über das Token AIndex fort; ABefore ist das Code-Token davor (-1
     /// ohne).</summary>
     procedure Track(AIndex, ABefore: Integer);
@@ -192,6 +202,16 @@ type
     /// <summary>Typ, den die Konstante am Token AIndex annimmt: Ziel der Zuweisung, case-Selektor (für eine Marke) oder
     /// Vergleichspartner; '' unbekannt, auch bei einem Argument.</summary>
     function TargetType(AIndex: Integer): string;
+    /// <summary>Hat die Variable ANode sicher einen Mengentyp, auch über Aliase oder als set of … ohne Namen?</summary>
+    function IsSetVariable(ANode: TSyntaxNode): Boolean;
+    /// <summary>Nennt die Typangabe AType einer Deklaration einen Mengentyp? AListed: Gefragt ist ein Element aus der
+    /// Liste (…) eines Arrays.</summary>
+    function NamesSetType(AType: TSyntaxNode; AListed: Boolean): Boolean;
+    /// <summary>Ist die Klammer ABrackets ([…]) sicher eine Menge und kein Array-Literal?</summary>
+    function IsSet(ABrackets: TSyntaxNode): Boolean;
+    /// <summary>Ist die Konstante am Token AIndex Element einer Menge: in […] mit IsSet, in Include oder Exclude?
+    /// </summary>
+    function IsSetElement(AIndex: Integer): Boolean;
     /// <summary>Steht das Token AIndex an einer Bereichsgrenze (#$80..#$FF)?</summary>
     function AtRange(AIndex, ABefore: Integer): Boolean;
     /// <summary>Prüft die Konstante mit dem Wert AValue am Token AIndex.</summary>
@@ -391,6 +411,114 @@ begin
   end;
 end;
 
+function TCodePageCharCheck.IsSetVariable(ANode: TSyntaxNode): Boolean;
+var
+  mSymbol, mType: TResolvedSymbol;
+  mTypeFound: Boolean;
+  mToken: Integer;
+begin
+  if FScope.SureType(ANode, mSymbol, mType) then
+  begin
+    Exit(TResolvedTypeKinds.OfType(mType) = TResolvedTypeKind.Set_);
+  end;
+  // set of AnsiChar ohne eigenen Namen kennt die Namensauflösung nicht als Typ; er steht an der Deklaration.
+  Result := False;
+  if FScope.Resolver.NodeType(FContext.Tree, FScope.FileName, ANode, mSymbol, mType, mTypeFound) and
+    (mSymbol.TypeName = '') and SameText(mSymbol.FileName, FScope.FileName) then
+  begin
+    mToken := FContext.Tree.IdentifierAt(mSymbol.SelectionRange.StartPos);
+    Result := (mToken >= 0) and
+      (FContext.Tree.InnermostAt(FTokens[mToken].Offset).FindChild(TSyntaxKind.SetType) <> nil);
+  end;
+end;
+
+function TCodePageCharCheck.NamesSetType(AType: TSyntaxNode; AListed: Boolean): Boolean;
+var
+  mType: TSyntaxNode;
+  mPosition: TTextPosition;
+begin
+  mType := AType;
+  while AListed and (mType.Kind = TSyntaxKind.ArrayType) and (mType.ChildCount > 0) do
+  begin
+    mType := mType[mType.ChildCount - 1];
+  end;
+  Result := mType.Kind = TSyntaxKind.SetType;
+  if mType.Kind = TSyntaxKind.TypeReference then
+  begin
+    // Am letzten Namen: Die Angabe kann mit der Unit beginnen (Texte.TZeichen).
+    mPosition := mType.EndPos;
+    Dec(mPosition.Character);
+    Result := TResolvedTypeKinds.OfType(FScope.Resolver.ResolveType(FContext.Tree, FScope.FileName, mPosition)) =
+      TResolvedTypeKind.Set_;
+  end;
+end;
+
+function TCodePageCharCheck.IsSet(ABrackets: TSyntaxNode): Boolean;
+var
+  mNode, mChild: TSyntaxNode;
+  mListed: Boolean;
+begin
+  Result := False;
+  mListed := False;
+  mChild := ABrackets;
+  mNode := ABrackets.Parent;
+  // + verbindet Mengen wie dynamische Arrays: Erst das Ziel entscheidet.
+  while (mNode <> nil) and ((mNode.Kind = TSyntaxKind.ParenExpr) or TSyntaxNodes.IsBinary(mNode, '+')) do
+  begin
+    mListed := mListed or (mNode.Kind = TSyntaxKind.ParenExpr);
+    mChild := mNode;
+    mNode := mNode.Parent;
+  end;
+  if mNode = nil then
+  begin
+    Exit;
+  end;
+  case mNode.Kind of
+    TSyntaxKind.BinaryExpr:
+      Result := MatchText(mNode.Name, cSetOperators) or MatchStr(mNode.Name, cComparisons);
+    TSyntaxKind.AssignStatement:
+      Result := (mNode[0] <> mChild) and IsSetVariable(mNode[0]);
+    TSyntaxKind.ConstDecl, TSyntaxKind.InlineConst:
+      // Name = […] ohne Typ ist immer eine Menge.
+      Result := (mNode[0] = mChild) or NamesSetType(mNode[0], mListed);
+    TSyntaxKind.VarDecl, TSyntaxKind.Field, TSyntaxKind.InlineVar:
+      Result := (mNode[0] <> mChild) and NamesSetType(mNode[0], mListed);
+  end;
+end;
+
+function TCodePageCharCheck.IsSetElement(AIndex: Integer): Boolean;
+var
+  mNode, mChild: TSyntaxNode;
+begin
+  mChild := nil;
+  mNode := FContext.Tree.InnermostAt(FTokens[AIndex].Offset);
+  while (mNode <> nil) and (mNode.Kind in [TSyntaxKind.Literal, TSyntaxKind.ParenExpr]) do
+  begin
+    mChild := mNode;
+    mNode := mNode.Parent;
+  end;
+  Result := False;
+  if mNode = nil then
+  begin
+    Exit;
+  end;
+  if mNode.Kind = TSyntaxKind.SetConstructor then
+  begin
+    if mNode <> FAskedBrackets then
+    begin
+      FAskedIsSet := IsSet(mNode);
+      FAskedBrackets := mNode;
+    end;
+    Result := FAskedIsSet;
+  end
+  else if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 3) and (mNode[2] = mChild) then
+  begin
+    // Eine eigene Routine dieses Namens nimmt vorn etwas anderes als eine Menge.
+    Result := IsIntrinsicCall(FScope.Resolver, FContext, FScope.FileName, mNode[0], 'Include') or
+      IsIntrinsicCall(FScope.Resolver, FContext, FScope.FileName, mNode[0], 'Exclude');
+  end;
+end;
+
 function TCodePageCharCheck.OpensAnsi(AIndex, ABefore: Integer): Boolean;
 var
   mBefore: TPascalToken;
@@ -401,8 +529,8 @@ begin
     Exit;
   end;
   mBefore := FTokens[ABefore];
-  // [ nach in, einem Namen oder einer Klammer: Menge bzw. Index; ein Array-Literal ([#$E4]) nicht. ( nach Ord,
-  // Byte …: Zahl.
+  // [ nach in, einem Namen oder einer Klammer: Menge bzw. Index. Bei jeder anderen ([#$E4]) entscheidet IsSet zwischen
+  // Menge und Array-Literal. ( nach Ord, Byte …: Zahl.
   if FTokens[AIndex].IsSymbol('[') then
   begin
     Result := mBefore.IsKeyword('in') or mBefore.IsSymbol(']') or mBefore.IsSymbol(')') or
@@ -466,7 +594,7 @@ begin
     Exit;
   end;
   mTarget := TargetType(AIndex);
-  if not NamesAnsiType(mTarget) then
+  if not NamesAnsiType(mTarget) and not IsSetElement(AIndex) then
   begin
     Report(FTokens[AIndex], AValue, MatchText(mTarget, cUnicodeNames));
   end;
