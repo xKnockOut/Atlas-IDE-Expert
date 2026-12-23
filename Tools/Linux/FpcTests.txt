@@ -1477,6 +1477,7 @@ Core.BreakingCommit.Symbols.Tests
 Core.ProjectBuild.Tests
 Core.ProjectInstallation.Tests
 Core.BreakingChange.Blocks.Tests
+Core.BreakingChange.Format.Tests
 Core.BreakingChange.Reach.Tests
 Core.BreakingChange.Tests
 Core.BreakingChange.Regressions.Tests

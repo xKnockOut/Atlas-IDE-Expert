@@ -6377,6 +6377,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.TemporaryWorktree.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.WorkingCopy.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Search.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Format.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Reach.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.pas"/>
@@ -6434,6 +6435,7 @@
         <DCCReference Include="Application\Core\Core.ProjectBuild.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ProjectInstallation.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Blocks.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.BreakingChange.Format.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Reach.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Regressions.Tests.pas"/>

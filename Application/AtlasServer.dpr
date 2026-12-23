@@ -663,6 +663,7 @@ uses
   Core.TemporaryWorktree in 'Source\Core\Core.TemporaryWorktree.pas',
   Core.BreakingChange.WorkingCopy in 'Source\Core\Core.BreakingChange.WorkingCopy.pas',
   Core.BreakingChange.Search in 'Source\Core\Core.BreakingChange.Search.pas',
+  Core.BreakingChange.Format in 'Source\Core\Core.BreakingChange.Format.pas',
   Core.BreakingChange.Reach in 'Source\Core\Core.BreakingChange.Reach.pas',
   Core.BreakingChange in 'Source\Core\Core.BreakingChange.pas',
   Core.CommitSplit in 'Source\Core\Core.CommitSplit.pas',

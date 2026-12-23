@@ -42,6 +42,10 @@ type
     /// <summary>Nur ein Block von zweien: Mischung mit Kodierung und Zeilenenden der neuen Fassung.</summary>
     [Test]
     procedure MixesBlocksInNewEncoding;
+    /// <summary>Der Block mit dem Format entscheidet allein über BOM und Zeilenenden, auch bei einem
+    /// Formular.</summary>
+    [Test]
+    procedure FormatBlockDecidesEncoding;
     /// <summary>Eine Datei mit gleicher Auswahl wird nicht noch einmal geschrieben.</summary>
     [Test]
     procedure WritesOnlyChangedSelections;
@@ -128,18 +132,19 @@ begin
   Assert.AreEqual(cUnitPath, FCopy.Files[1].Path);
   Assert.AreEqual('Neu.pas', FCopy.Files[2].Path);
   Assert.AreEqual(0, Integer(Length(FCopy.Files[2].OldLines)));
-  Assert.AreEqual(4, Integer(Length(FCopy.Blocks)));
+  Assert.AreEqual(5, Integer(Length(FCopy.Blocks)));
+  Assert.IsTrue(FCopy.Blocks[3].IsFormat);
 end;
 
 procedure TBreakingChangeWorkingCopyTests.AppliesAllAndNothing;
 begin
   Load;
   Assert.AreEqual(cOld, FGit.Copied(cUnitPath));
-  FCopy.Apply([True, True, True, True]);
+  FCopy.Apply([True, True, True, True, True]);
   Assert.AreEqual(#$FEFF + cNew, FGit.Copied(cUnitPath));
   Assert.AreEqual(cMissing, FGit.Copied('Alt.pas'));
   Assert.AreEqual('unit Neu;'#10'end.'#10, FGit.Copied('Neu.pas'));
-  FCopy.Apply([False, False, False, False]);
+  FCopy.Apply([False, False, False, False, False]);
   Assert.AreEqual(cOld, FGit.Copied(cUnitPath));
   Assert.AreEqual('unit Alt;'#10'end.'#10, FGit.Copied('Alt.pas'));
   Assert.AreEqual(cMissing, FGit.Copied('Neu.pas'));
@@ -148,20 +153,44 @@ end;
 procedure TBreakingChangeWorkingCopyTests.MixesBlocksInNewEncoding;
 begin
   Load;
-  FCopy.Apply([False, False, True, False]);
+  FCopy.Apply([False, False, True, True, False]);
   Assert.AreEqual(#$FEFF'unit A;'#13#10'a := 1;'#13#10'x'#13#10'x'#13#10'x'#13#10'b := 20; // ä'#13#10'end.'#13#10,
     FGit.Copied(cUnitPath));
   Assert.AreEqual(cMissing, FGit.Copied('Neu.pas'));
 end;
 
+procedure TBreakingChangeWorkingCopyTests.FormatBlockDecidesEncoding;
+const
+  /// <summary>Formular im Ausgangsstand.</summary>
+  cForm = 'object Main: TMain'#10'  Tag = 1'#10'end'#10;
+var
+  mText: string;
+begin
+  StartOver;
+  FGit.Change(cUnitPath, cOld, #$FEFF + cNew);
+  mText := cForm;
+  mText := mText.Replace('1', '2').Replace(#10, #13#10);
+  FGit.Change('Main.dfm', cForm, mText);
+  Load;
+  Assert.AreEqual(5, Integer(Length(FCopy.Blocks)));
+  FCopy.Apply([True, True, False, True, False]);
+  mText := cNew;
+  Assert.AreEqual(mText.Replace(#13, ''), FGit.Copied(cUnitPath));
+  Assert.AreEqual('object Main: TMain'#10'  Tag = 2'#10'end'#10, FGit.Copied('Main.dfm'));
+  FCopy.Apply([False, False, True, False, True]);
+  mText := cOld;
+  Assert.AreEqual(#$FEFF + mText.Replace(#10, #13#10), FGit.Copied(cUnitPath));
+  Assert.AreEqual('object Main: TMain'#13#10'  Tag = 1'#13#10'end'#13#10, FGit.Copied('Main.dfm'));
+end;
+
 procedure TBreakingChangeWorkingCopyTests.WritesOnlyChangedSelections;
 begin
   Load;
-  FCopy.Apply([False, False, True, False]);
+  FCopy.Apply([False, False, True, True, False]);
   TFile.WriteAllText(FGit.CopyName(cUnitPath), 'Marke');
-  FCopy.Apply([True, False, True, True]);
+  FCopy.Apply([True, False, True, True, True]);
   Assert.AreEqual('Marke', FGit.Copied(cUnitPath));
-  FCopy.Apply([True, True, True, True]);
+  FCopy.Apply([True, True, True, True, True]);
   Assert.AreEqual(#$FEFF + cNew, FGit.Copied(cUnitPath));
 end;
 
@@ -208,6 +237,7 @@ begin
   FGit.Change(cUnitPath, cOld, mText);
   Load;
   Assert.AreEqual(1, Integer(Length(FCopy.Blocks)));
+  Assert.IsTrue(FCopy.Blocks[0].IsFormat);
   FCopy.Apply([True]);
   Assert.AreEqual(mText, FGit.Copied(cUnitPath));
 end;
@@ -235,9 +265,9 @@ procedure TBreakingChangeWorkingCopyTests.KeepsSnapshotAndUserFiles;
 begin
   Load;
   FGit.Write(cUnitPath, TEncoding.UTF8.GetBytes('weiter'));
-  FCopy.Apply([True, True, True, True]);
+  FCopy.Apply([True, True, True, True, True]);
   Assert.AreEqual(#$FEFF + cNew, FGit.Copied(cUnitPath));
-  FCopy.Apply([False, False, False, False]);
+  FCopy.Apply([False, False, False, False, False]);
   Assert.AreEqual('weiter', TEncoding.UTF8.GetString(TFile.ReadAllBytes(TPath.Combine(FGit.Repo, cUnitPath))));
   Assert.IsTrue(FileExists(TPath.Combine(FGit.Repo, 'Neu.pas')));
 end;
