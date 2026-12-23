@@ -34,6 +34,9 @@ type
     procedure TearDown;
     [Test]
     procedure TimeNamesTodayAndYesterday;
+    /// <summary>Englisch steht der Monat als Wort: Tag und Monat sind nicht zu verwechseln.</summary>
+    [Test]
+    procedure EnglishTimesNameTheMonth;
     [Test]
     procedure StandLeavesOutToday;
     [Test]
@@ -146,6 +149,13 @@ begin
   Assert.AreEqual('12.12. 17:05', TAtlasLocalHistoryCells.Time(Utc(12, 17, 5), FView.NowUtc));
   Assert.AreEqual('12.12.2026 17:05', TAtlasLocalHistoryCells.Time(Utc(12, 17, 5), IncYear(FView.NowUtc)));
   Assert.AreEqual('23.12. 08:00', TAtlasLocalHistoryCells.Time(Utc(23, 8, 0), FView.NowUtc), 'Uhr zurückgestellt');
+end;
+
+procedure TAtlasLocalHistoryViewTests.EnglishTimesNameTheMonth;
+begin
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  Assert.AreEqual('Dec 12, 17:05', TAtlasLocalHistoryCells.Time(Utc(12, 17, 5), FView.NowUtc));
+  Assert.AreEqual('Dec 12, 2026 17:05', TAtlasLocalHistoryCells.Time(Utc(12, 17, 5), IncYear(FView.NowUtc)));
 end;
 
 procedure TAtlasLocalHistoryViewTests.StandLeavesOutToday;

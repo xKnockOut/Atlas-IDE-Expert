@@ -56,8 +56,9 @@ type
     Apply: TAtlasLocalHistoryApply;
     /// <summary>Vergleich Stand gegen jetzt.</summary>
     Compare: TAtlasLocalHistoryCompare;
-    /// <summary>Fragt nach dem Namen einer Marke; '' = abgebrochen.</summary>
-    AskName: TFunc<string>;
+    /// <summary>„Marke setzen …“: fragt nach dem Namen und setzt die Marke; der Rückruf bekommt Namen und Ergebnis.
+    /// False und kein Rückruf, wenn der Benutzer abbricht oder es keinen Verlauf mehr gibt.</summary>
+    SetOwnMark: TFunc<TProc<string, TAtlasLocalHistoryOutcome>, Boolean>;
     /// <summary>Stellt eine Ja-Nein-Frage; Vorgabe ist Nein.</summary>
     Ask: TFunc<string, Boolean>;
   end;

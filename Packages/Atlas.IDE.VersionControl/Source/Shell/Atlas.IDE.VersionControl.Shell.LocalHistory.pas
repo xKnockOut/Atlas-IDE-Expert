@@ -7,9 +7,9 @@
 ///   er vergleicht nur Namen. Läuft ein Compile oder ist ein modaler Dialog offen, wartet er.
 /// - Vor git pull, checkout, merge, stash und svn update, switch, merge setzt Marking die Marke im Thread des Befehls.
 /// Mit vcs.localHistory = aus steht der Takt, und kein Ereignis hält etwas fest; der bisherige Verlauf bleibt liegen.
-/// Fenster und Befehle bekommen den Verlauf als IAtlasLocalHistoryAccess (TRunningLocalHistory.Recorder); das Fenster
-/// „Atlas-Lokaler Verlauf“ folgt Start, Stop, ApplySettings und ThemeChanged. Nur die Shell ruft die Unit, alles außer
-/// dem Lauf eines Befehls über Marking im Hauptthread.</remarks>
+/// Das Fenster „Atlas-Lokaler Verlauf“ (Shell.LocalHistoryWindow) bekommt den Aufzeichner als IAtlasLocalHistoryAccess
+/// und endet vor ihm; „Marke setzen …“ geht im Fenster und als Befehl denselben Weg (AskOwnMark). Nur die Shell ruft die
+/// Unit, alles außer dem Lauf eines Befehls über Marking im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.LocalHistory;
 
 interface
@@ -59,10 +59,12 @@ uses
   Atlas.IDE.Base.Platform.Compile.Progress,
   Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.OwnMark,
   Atlas.IDE.VersionControl.LocalHistory.Recorder,
   Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner,
   Atlas.IDE.VersionControl.Shell.LocalHistoryEvents,
   Atlas.IDE.VersionControl.Shell.LocalHistoryPlace,
+  Atlas.IDE.VersionControl.Shell.LocalHistoryWindow,
   Atlas.IDE.VersionControl.Shell.Texts;
 
 const
@@ -91,8 +93,6 @@ type
     procedure UsePlace;
     /// <summary>Nach dem Ende eines Compilerlaufs die Marke, dann Ordner und geänderte Puffer nachsehen.</summary>
     procedure Tick;
-    /// <summary>Setzt die eigene Marke AText und meldet, ob es gelang.</summary>
-    procedure SetOwnMark(const AText: string);
     /// <summary>Aufzeichner, für das Fenster als IAtlasLocalHistoryAccess.</summary>
     property Recorder: IAtlasLocalHistoryRecorder read FRecorder;
   end;
@@ -144,7 +144,7 @@ begin
   Result.Buffers :=
     function(ARoot: string): TArray<TAtlasLocalHistoryBuffer>
     begin
-      Result := TAtlasVcsShellLocalHistoryPlace.Buffers(ARoot);
+      Result := TAtlasVcsShellLocalHistoryPlace.Buffers(ARoot, True);
     end;
   Result.ProjectFiles :=
     function: TArray<string>
@@ -153,25 +153,29 @@ begin
     end;
 end;
 
-/// <summary>Meldung zum Ergebnis der eigenen Marke AText.</summary>
-function OwnMarkDone(const AText: string): TProc<TAtlasLocalHistoryOutcome>;
-var
-  mText: string;
+/// <summary>Fragt nach dem Namen einer eigenen Marke; '' = abgebrochen.</summary>
+function AskMarkName: string;
 begin
-  mText := AText;
-  Result :=
-    procedure(AOutcome: TAtlasLocalHistoryOutcome)
-    begin
-      if AOutcome.Error = '' then
-      begin
-        TAtlasIdeVcs.Report(TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.VcsLocalHistoryMarkSet, [mText]));
-      end
-      else
-      begin
-        TAtlasIdeVcs.Report(TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.VcsLocalHistoryMarkFailed,
-          [mText, AOutcome.Error]));
-      end;
-    end;
+  Result := '';
+  if not InputQuery(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.VcsLocalHistoryMarkTitle),
+    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.VcsLocalHistoryMarkName), Result) then
+  begin
+    Result := '';
+  end;
+end;
+
+/// <summary>Meldet als Ergebnis des Befehls, ob die eigene Marke AName gesetzt ist.</summary>
+procedure ReportOwnMark(AName: string; AOutcome: TAtlasLocalHistoryOutcome);
+begin
+  if AOutcome.Error = '' then
+  begin
+    TAtlasIdeVcs.Report(TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.VcsLocalHistoryMarkSet, [AName]));
+  end
+  else
+  begin
+    TAtlasIdeVcs.Report(TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.VcsLocalHistoryMarkFailed,
+      [AName, AOutcome.Error]));
+  end;
 end;
 
 { TRunningLocalHistory }
@@ -232,14 +236,11 @@ begin
   FRecorder.Modified(TAtlasDirtyExport.ModifiedFiles);
 end;
 
-procedure TRunningLocalHistory.SetOwnMark(const AText: string);
-var
-  mMark: TAtlasLocalHistoryMark;
+/// <summary>„Marke setzen …“ aus Fenster und Befehl: fragt nach dem Namen und setzt die Marke; ADone bekommt beides.
+/// False, wenn der Benutzer abbricht oder es keinen Verlauf gibt.</summary>
+function AskOwnMark(ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean;
 begin
-  mMark := Default(TAtlasLocalHistoryMark);
-  mMark.Kind := TAtlasLocalHistoryKind.Own;
-  mMark.Text := AText;
-  FRecorder.SetMark(mMark, OwnMarkDone(AText));
+  Result := (GRunning <> nil) and TAtlasLocalHistoryOwnMark.Ask(GRunning.Recorder, AskMarkName, ADone);
 end;
 
 { TAtlasVcsShellLocalHistory }
@@ -253,12 +254,13 @@ begin
   GRunning := TRunningLocalHistory.Create(AScope, AVcs);
   GRunning.UsePlace;
   ShareMarker(GRunning.Recorder);
-  // Fenster „Atlas-Lokaler Verlauf“: startet hier mit GRunning.Recorder als IAtlasLocalHistoryAccess.
+  TAtlasVcsShellLocalHistoryWindow.Start(GRunning.Recorder, AskOwnMark);
 end;
 
 class procedure TAtlasVcsShellLocalHistory.Stop;
 begin
-  // Fenster „Atlas-Lokaler Verlauf“: endet hier, solange der Verlauf noch antwortet.
+  // Das Fenster zuerst, solange der Verlauf noch antwortet.
+  TAtlasVcsShellLocalHistoryWindow.Stop;
   ShareMarker(nil);
   FreeAndNil(GRunning);
 end;
@@ -267,14 +269,14 @@ class procedure TAtlasVcsShellLocalHistory.ApplySettings;
 begin
   if GRunning <> nil then
   begin
+    // Ob der Verlauf an ist, erfährt das Fenster über seinen Zugang.
     GRunning.UsePlace;
   end;
-  // Fenster „Atlas-Lokaler Verlauf“: übernimmt hier die Einstellungen; ob der Verlauf an ist, meldet sein Zugang.
 end;
 
 class procedure TAtlasVcsShellLocalHistory.ThemeChanged;
 begin
-  // Fenster „Atlas-Lokaler Verlauf“: übernimmt hier das Thema; ohne Fenster gibt es nichts zu färben.
+  TAtlasVcsShellLocalHistoryWindow.ThemeChanged;
 end;
 
 class function TAtlasVcsShellLocalHistory.Marking(const ARunner: IAtlasVcsRunner): IAtlasVcsRunner;
@@ -288,25 +290,14 @@ begin
 end;
 
 class procedure TAtlasVcsShellLocalHistory.AskForMark;
-var
-  mText: string;
 begin
-  if (GRunning = nil) or (GRunning.Recorder.Availability = TAtlasLocalHistoryAvailability.Off) then
-  begin
-    Exit;
-  end;
-  if GRunning.Recorder.Availability = TAtlasLocalHistoryAvailability.NoFolder then
+  if (GRunning <> nil) and (GRunning.Recorder.Availability = TAtlasLocalHistoryAvailability.NoFolder) then
   begin
     TAtlasIdeVcs.Report(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.VcsLocalHistoryNoFolder));
-    Exit;
-  end;
-  mText := '';
-  // Während der Abfrage kann das Modul anhalten.
-  if InputQuery(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.VcsLocalHistoryMarkTitle),
-    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.VcsLocalHistoryMarkName), mText) and (Trim(mText) <> '') and
-    (GRunning <> nil) then
+  end
+  else
   begin
-    GRunning.SetOwnMark(Trim(mText));
+    AskOwnMark(ReportOwnMark);
   end;
 end;
 

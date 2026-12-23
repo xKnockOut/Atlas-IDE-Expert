@@ -19,7 +19,6 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.LocalHistory.Contract,
-  Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View;
@@ -124,7 +123,8 @@ type
 implementation
 
 uses
-  System.Diagnostics;
+  System.Diagnostics,
+  Atlas.IDE.VersionControl.LocalHistory.Contract;
 
 const
   /// <summary>So lange misst ein Auftrag höchstens am Stück; danach zeigt das Fenster den Zwischenstand, und andere

@@ -213,7 +213,7 @@ begin
   end
   else
   begin
-    Result := LocalText('dd.mm.yyyy hh:nn', ATimeUtc);
+    Result := LocalText(Text(TAtlasLocalHistoryTextId.DateTimeFormat), ATimeUtc);
   end;
 end;
 
@@ -231,7 +231,7 @@ end;
 
 class function TAtlasLocalHistoryCells.LastingStand(const ATimeUtc: TDateTime): string;
 begin
-  Result := LocalText('dd.mm. hh:nn', ATimeUtc);
+  Result := LocalText(Text(TAtlasLocalHistoryTextId.DayTimeFormat), ATimeUtc);
 end;
 
 class function TAtlasLocalHistoryCells.Caption(const AEntry: TAtlasLocalHistoryEntry): string;
@@ -240,7 +240,8 @@ begin
   if AEntry.Text <> '' then
   begin
     case AEntry.Kind of
-      TAtlasLocalHistoryKind.BuildOk, TAtlasLocalHistoryKind.BuildFailed:
+      TAtlasLocalHistoryKind.Baseline, TAtlasLocalHistoryKind.Saved, TAtlasLocalHistoryKind.BuildOk,
+        TAtlasLocalHistoryKind.BuildFailed:
         Result := Result + cSeparator + AEntry.Text;
       TAtlasLocalHistoryKind.TestsGreen, TAtlasLocalHistoryKind.TestsRed:
         Result := Result + ' (' + AEntry.Text + ')';

@@ -72,6 +72,7 @@ uses
   System.IOUtils,
   Vcl.Controls,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.OwnMark,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Plan;
 
@@ -131,10 +132,14 @@ begin
     begin
       FLog := FLog + Format('Vergleich %s / %s|', [AOld, ANew]);
     end;
-  Result.AskName :=
-    function: string
+  Result.SetOwnMark :=
+    function(ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean
     begin
-      Result := 'vor dem Umbau';
+      Result := TAtlasLocalHistoryOwnMark.Ask(FAccess,
+        function: string
+        begin
+          Result := 'vor dem Umbau';
+        end, ADone);
     end;
 end;
 

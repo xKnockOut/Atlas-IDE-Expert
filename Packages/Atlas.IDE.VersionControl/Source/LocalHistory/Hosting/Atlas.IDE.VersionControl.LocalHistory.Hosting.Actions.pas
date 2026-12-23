@@ -254,23 +254,17 @@ end;
 procedure TAtlasLocalHistoryActions.SetMark;
 var
   mKeep: IInterface;
-  mMark: TAtlasLocalHistoryMark;
+  mSet: TFunc<TProc<string, TAtlasLocalHistoryOutcome>, Boolean>;
 begin
   if FClosed or not TAtlasLocalHistoryCells.CanMark(FReader.View) then
   begin
     Exit;
   end;
-  mMark := Default(TAtlasLocalHistoryMark);
-  mMark.Kind := TAtlasLocalHistoryKind.Own;
-  mMark.Text := FServices.AskName().Trim;
-  if (mMark.Text = '') or FClosed then
-  begin
-    Exit;
-  end;
   mKeep := Self;
-  FReader.SetBusy(True);
-  if not FServices.Access.SetMark(mMark,
-    procedure(AOutcome: TAtlasLocalHistoryOutcome)
+  // Eigene Referenz: Während der Frage kann Close die Dienste loslassen.
+  mSet := FServices.SetOwnMark;
+  if mSet(
+    procedure(AName: string; AOutcome: TAtlasLocalHistoryOutcome)
     var
       mText: string;
     begin
@@ -283,9 +277,9 @@ begin
         end;
         Finish(mText, True);
       end;
-    end) then
+    end) and not FClosed then
   begin
-    FReader.SetBusy(False);
+    FReader.SetBusy(True);
   end;
 end;
 

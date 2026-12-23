@@ -2,8 +2,8 @@
 /// Stände, darunter die Dateien des gewählten Stands, Status- und Tastenzeile.</summary>
 /// <remarks>
 /// Was zu sehen ist, liefert der Ablauf (Hosting.Session) mit ShowView; Texte und gültige Befehle rechnet
-/// Hosting.View. Beide Listen sind virtuell: Ein Verlauf hat bis zu einigen Tausend Ständen. Befehle und Filterzeile
-/// brechen bei schmalem Fenster um. Wird die Höhe knapp, geben die Dateien zuerst nach (nie unter 60, die Stände nie
+/// Hosting.View, die beiden Listen füllt und zeichnet Hosting.Lists. Befehle und Filterzeile brechen bei schmalem
+/// Fenster um. Wird die Höhe knapp, geben die Dateien zuerst nach (nie unter 60, die Stände nie
 /// unter 100 logische Pixel); darunter rollt der ganze Inhalt.
 /// Strg+Z steht nur in den Menüs der beiden Listen, damit es im Suchfeld die Eingabe zurücknimmt; Strg+M und F5 stehen
 /// im Menü des Frames und gelten überall. Als Kürzel eines Kontextmenüs, weil die IDE sie sonst vorher bekommt (#1243).
@@ -28,6 +28,7 @@ uses
   Atlas.Vcl.Controls.StatusLine,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Lists,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View;
 
 type
@@ -100,21 +101,14 @@ type
     TData = record
       /// <summary>Stand des Ablaufs.</summary>
       View: TAtlasLocalHistoryView;
-      /// <summary>Kennung des Stands, den die Zeitleiste zuletzt gewählt hatte.</summary>
-      EntryId: Integer;
-      /// <summary>Datei, die der Benutzer gewählt hat; '' ohne.</summary>
-      Chosen: string;
-      /// <summary>Datei, die gerade gewählt ist; '' ohne.</summary>
-      Current: string;
       /// <summary>Gewünschte Höhe der Dateien bei 96 dpi, nach dem Ziehen der Leiste.</summary>
       Wanted: Integer;
-      /// <summary>Die Listen werden gerade gefüllt; die Auswahl ist dann keine des Benutzers.</summary>
-      Filling: Boolean;
       /// <summary>Der Suchtext des Ablaufs steht noch nicht im Feld.</summary>
       TakeSearch: Boolean;
     end;
   private
     FParts: TAtlasLocalHistoryFrameParts;
+    FLists: TAtlasLocalHistoryLists;
     FHandlers: TAtlasLocalHistoryHandlers;
     FData: TData;
     /// <summary>Meldet, ob das Fenster zu sehen ist.</summary>
@@ -135,31 +129,10 @@ type
     procedure SplitterMoved(Sender: TObject);
     /// <summary>Klappt das Menü unter „Zurücknehmen“ auf.</summary>
     procedure RestoreClick(Sender: TObject);
-    /// <summary>Knopf, Menüeintrag oder Doppelklick (Tag: TCommand) führt seinen Befehl aus.</summary>
+    /// <summary>Was die beiden Listen auslösen.</summary>
+    function ListHandlers: TAtlasLocalHistoryListHandlers;
+    /// <summary>Knopf oder Menüeintrag (Tag: TCommand) führt seinen Befehl aus.</summary>
     procedure CommandClick(Sender: TObject);
-    /// <summary>Enter in einer der Listen vergleicht.</summary>
-    procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-    /// <summary>Zellen eines Stands.</summary>
-    procedure EntryData(Sender: TObject; Item: TListItem);
-    /// <summary>Zellen einer Datei.</summary>
-    procedure FileData(Sender: TObject; Item: TListItem);
-    /// <summary>Anderen Stand gewählt.</summary>
-    procedure EntrySelected(Sender: TObject; Item: TListItem; Selected: Boolean);
-    /// <summary>Andere Datei gewählt.</summary>
-    procedure FileSelected(Sender: TObject; Item: TListItem; Selected: Boolean);
-    /// <summary>Stand ungekürzt.</summary>
-    procedure EntryTip(Sender: TObject; Item: TListItem; var InfoTip: string);
-    /// <summary>Pfad einer Datei und warum sie so dasteht.</summary>
-    procedure FileTip(Sender: TObject; Item: TListItem; var InfoTip: string);
-    /// <summary>Ereignis in seiner Tönung.</summary>
-    procedure EntryDrawCell(Sender: TCustomListView; Item: TListItem; SubItem: Integer; State: TCustomDrawState;
-      var DefaultDraw: Boolean);
-    /// <summary>Dateiname (erste Spalte) in seiner Tönung.</summary>
-    procedure FileDrawName(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
-      var DefaultDraw: Boolean);
-    /// <summary>Änderung in ihrer Tönung.</summary>
-    procedure FileDrawCell(Sender: TCustomListView; Item: TListItem; SubItem: Integer; State: TCustomDrawState;
-      var DefaultDraw: Boolean);
   protected
     /// <summary>Füllt die Listen, die ihre Zeilen im Fenster halten.</summary>
     procedure CreateWnd; override;
@@ -204,7 +177,7 @@ type
   TId = TAtlasLocalHistoryTextId;
 
 {$SCOPEDENUMS ON}
-  /// <summary>Befehl eines Knopfs, eines Menüeintrags oder einer Liste (Tag); None ist Tag 0.</summary>
+  /// <summary>Befehl eines Knopfs oder eines Menüeintrags (Tag); None ist Tag 0.</summary>
   TCommand = (None, Compare, RestoreFile, RestoreAll, SetMark, Refresh);
 {$SCOPEDENUMS OFF}
 
@@ -224,20 +197,6 @@ const
   cSearchMinimum = 200;
   /// <summary>Bleibt rechts frei, damit das Suchfeld beim Runden nicht umbricht.</summary>
   cSearchReserve = 2;
-  /// <summary>Spalte Zeit.</summary>
-  cTimeWidth = 96;
-  /// <summary>Spalte Ereignis.</summary>
-  cEventWidth = 260;
-  /// <summary>Darunter rollt die Zeitleiste waagerecht.</summary>
-  cEventMinimum = 80;
-  /// <summary>Spalte Dateien.</summary>
-  cCountWidth = 60;
-  /// <summary>Spalte Datei.</summary>
-  cFileWidth = 330;
-  /// <summary>Darunter rollen die Dateien waagerecht.</summary>
-  cFileMinimum = 100;
-  /// <summary>Spalte Änderung.</summary>
-  cChangeWidth = 90;
   /// <summary>Höhe der Ziehleiste.</summary>
   cSplitterHeight = 4;
   /// <summary>Auflösung, auf die sich die Maße beziehen.</summary>
@@ -253,8 +212,6 @@ const
   cLowerTop = 1000;
   /// <summary>Lage der Tastenzeile.</summary>
   cKeysTop = 4000;
-  /// <summary>Unterspalte „Ereignis“ bzw. „Änderung“.</summary>
-  cFirstSubItem = 1;
   /// <summary>Folgt der Beschriftung eines Knopfs, der ein Menü aufklappt.</summary>
   cMenuMark = ' ▾';
   /// <summary>Beschriftung der Auswahl.</summary>
@@ -272,24 +229,6 @@ end;
 
 { Zustand }
 
-/// <summary>Gewählte Datei; False ohne.</summary>
-function CurrentFile(AFrame: TAtlasLocalHistoryFrame; out ARow: TAtlasLocalHistoryFileRow): Boolean;
-var
-  mIndex: Integer;
-begin
-  ARow := Default(TAtlasLocalHistoryFileRow);
-  mIndex := -1;
-  if AFrame.FParts.Files.HandleAllocated then
-  begin
-    mIndex := AFrame.FParts.Files.ItemIndex;
-  end;
-  Result := (mIndex >= 0) and (mIndex <= High(AFrame.FData.View.Files));
-  if Result then
-  begin
-    ARow := AFrame.FData.View.Files[mIndex];
-  end;
-end;
-
 /// <summary>Gilt der Befehl ACommand gerade?</summary>
 function IsAllowed(AFrame: TAtlasLocalHistoryFrame; ACommand: TCommand): Boolean;
 var
@@ -298,9 +237,9 @@ begin
   Result := TAtlasLocalHistoryCells.CanMark(AFrame.FData.View);
   case ACommand of
     TCommand.Compare:
-      Result := Result and CurrentFile(AFrame, mRow) and TAtlasLocalHistoryCells.CanCompare(mRow);
+      Result := Result and AFrame.FLists.CurrentFile(mRow) and TAtlasLocalHistoryCells.CanCompare(mRow);
     TCommand.RestoreFile:
-      Result := Result and CurrentFile(AFrame, mRow) and TAtlasLocalHistoryCells.CanRestore(mRow);
+      Result := Result and AFrame.FLists.CurrentFile(mRow) and TAtlasLocalHistoryCells.CanRestore(mRow);
     TCommand.RestoreAll:
       Result := TAtlasLocalHistoryCells.CanRestoreAll(AFrame.FData.View);
     TCommand.Refresh:
@@ -319,7 +258,7 @@ begin
   begin
     Exit;
   end;
-  CurrentFile(AFrame, mRow);
+  AFrame.FLists.CurrentFile(mRow);
   case ACommand of
     TCommand.Compare:
       if Assigned(AFrame.FHandlers.Compare) then
@@ -452,56 +391,17 @@ begin
   AFrame.FParts.Notice.Parent := AFrame;
 end;
 
-/// <summary>Virtuelle Liste in AParent mit dem Menü AMenu; Doppelklick und Enter vergleichen.</summary>
-function NewList(AFrame: TAtlasLocalHistoryFrame; AParent: TWinControl; AMenu: TPopupMenu): TAtlasListView;
-begin
-  Result := TAtlasListView.Create(AFrame);
-  Result.Align := alClient;
-  Result.Parent := AParent;
-  Result.ViewStyle := vsReport;
-  Result.OwnerData := True;
-  Result.ReadOnly := True;
-  Result.RowSelect := True;
-  Result.HideSelection := False;
-  Result.ColumnClick := False;
-  Result.ShowHint := True;
-  Result.PopupMenu := AMenu;
-  Result.Tag := Ord(TCommand.Compare);
-  Result.OnDblClick := AFrame.CommandClick;
-  Result.OnKeyDown := AFrame.ListKeyDown;
-end;
-
-/// <summary>Text, der die leere Liste AList vertritt.</summary>
-function NewEmptyNote(AFrame: TAtlasLocalHistoryFrame; AList: TAtlasListView): TAtlasEmptyNote;
-begin
-  Result := TAtlasEmptyNote.Create(AFrame);
-  Result.Parent := AList.Parent;
-  Result.List := AList;
-end;
-
 /// <summary>Zeitleiste.</summary>
 procedure BuildEntries(AFrame: TAtlasLocalHistoryFrame);
-var
-  mList: TAtlasListView;
 begin
-  mList := NewList(AFrame, AFrame, AFrame.FParts.EntriesMenu);
-  AFrame.FParts.Entries := mList;
-  mList.AddColumn(T(TId.ColumnTime), cTimeWidth);
-  mList.AddColumn(T(TId.ColumnEvent), cEventWidth);
-  mList.AddColumn(T(TId.ColumnFiles), cCountWidth, taRightJustify);
-  mList.FillColumn(1, cEventMinimum);
-  mList.OnData := AFrame.EntryData;
-  mList.OnSelectItem := AFrame.EntrySelected;
-  mList.OnInfoTip := AFrame.EntryTip;
-  mList.OnCustomDrawSubItem := AFrame.EntryDrawCell;
-  AFrame.FParts.Search.ListTarget := mList;
-  AFrame.FParts.Empty := NewEmptyNote(AFrame, mList);
+  AFrame.FLists.AddEntries(AFrame, AFrame.FParts.EntriesMenu);
+  AFrame.FParts.Entries := AFrame.FLists.Entries;
+  AFrame.FParts.Empty := AFrame.FLists.NoEntries;
+  AFrame.FParts.Search.ListTarget := AFrame.FParts.Entries;
 end;
 
 /// <summary>Dateien des Stands mit Überschrift und Ziehleiste darüber.</summary>
 procedure BuildFiles(AFrame: TAtlasLocalHistoryFrame);
-var
-  mList: TAtlasListView;
 begin
   AFrame.FParts.Lower := TPanel.Create(AFrame);
   AFrame.FParts.Lower.BevelOuter := bvNone;
@@ -518,17 +418,9 @@ begin
   AFrame.FParts.Title.Align := alTop;
   AFrame.FParts.Title.Parent := AFrame.FParts.Lower;
   TAtlasUiTheme.UseFontColor(AFrame.FParts.Title, clWindowText);
-  mList := NewList(AFrame, AFrame.FParts.Lower, AFrame.FParts.FilesMenu);
-  AFrame.FParts.Files := mList;
-  mList.AddColumn(T(TId.ColumnFile), cFileWidth);
-  mList.AddColumn(T(TId.ColumnChange), cChangeWidth, taRightJustify);
-  mList.FillColumn(0, cFileMinimum);
-  mList.OnData := AFrame.FileData;
-  mList.OnSelectItem := AFrame.FileSelected;
-  mList.OnInfoTip := AFrame.FileTip;
-  mList.OnCustomDrawItem := AFrame.FileDrawName;
-  mList.OnCustomDrawSubItem := AFrame.FileDrawCell;
-  AFrame.FParts.NoFiles := NewEmptyNote(AFrame, mList);
+  AFrame.FLists.AddFiles(AFrame.FParts.Lower, AFrame.FParts.FilesMenu);
+  AFrame.FParts.Files := AFrame.FLists.Files;
+  AFrame.FParts.NoFiles := AFrame.FLists.NoFiles;
 end;
 
 /// <summary>Status- und Tastenzeile.</summary>
@@ -595,134 +487,6 @@ end;
 
 { Anzeige }
 
-/// <summary>Farben einer Zelle: gewählt wie die Auswahl, sonst in der Tönung ATone.</summary>
-procedure PaintCell(ACanvas: TCanvas; AList: TControl; ASelected: Boolean; ATone: TAtlasLocalHistoryTone);
-begin
-  TAtlasUiTheme.RowColors(ACanvas, AList, ASelected, ATone = TAtlasLocalHistoryTone.Muted);
-  if ASelected then
-  begin
-    Exit;
-  end;
-  case ATone of
-    TAtlasLocalHistoryTone.Good:
-      ACanvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Ok);
-    TAtlasLocalHistoryTone.Warning:
-      ACanvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn);
-    TAtlasLocalHistoryTone.Bad:
-      begin
-        ACanvas.Font.Color := TAtlasUiTheme.TextColor(TAtlasSignalKind.Error);
-        ACanvas.Font.Style := [fsBold];
-      end;
-  else
-    // Schrift der Liste bzw. gedämpft: hat RowColors schon gesetzt.
-  end;
-end;
-
-/// <summary>Wählt Zeile AIndex der Liste AList (-1: keine); nur mit AScroll rollt sie in Sicht.</summary>
-procedure SelectIn(AList: TAtlasListView; AIndex: Integer; AScroll: Boolean);
-begin
-  if AIndex = AList.ItemIndex then
-  begin
-    Exit;
-  end;
-  if AScroll or (AIndex < 0) then
-  begin
-    AList.SelectShownIndex(AIndex);
-  end
-  else
-  begin
-    AList.ItemIndex := AIndex;
-  end;
-end;
-
-/// <summary>Bringt AList auf ACount Zeilen und lässt sie neu zeichnen.</summary>
-procedure SetRows(AList: TAtlasListView; ACount: Integer);
-begin
-  if AList.Items.Count <> ACount then
-  begin
-    AList.Items.Count := ACount;
-    AList.FitColumns;
-  end;
-  AList.Invalidate;
-end;
-
-/// <summary>Zeitleiste mit dem gewählten Stand.</summary>
-procedure FillEntries(AFrame: TAtlasLocalHistoryFrame);
-var
-  mIndex, mSelect: Integer;
-begin
-  SetRows(AFrame.FParts.Entries, Length(AFrame.FData.View.Entries));
-  mSelect := -1;
-  for mIndex := 0 to High(AFrame.FData.View.Entries) do
-  begin
-    if AFrame.FData.View.Entries[mIndex].Id = AFrame.FData.View.Selected then
-    begin
-      mSelect := mIndex;
-    end;
-  end;
-  // Kommt nur ein neuer Stand dazu, bleibt der Bildlauf.
-  SelectIn(AFrame.FParts.Entries, mSelect, AFrame.FData.View.Selected <> AFrame.FData.EntryId);
-  AFrame.FData.EntryId := AFrame.FData.View.Selected;
-end;
-
-/// <summary>Zeile der Datei AFileName; -1, wenn der Stand sie nicht nennt.</summary>
-function IndexOfFile(const ARows: TArray<TAtlasLocalHistoryFileRow>; const AFileName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := -1;
-  for mIndex := 0 to High(ARows) do
-  begin
-    if (Result < 0) and (AFileName <> '') and SameText(ARows[mIndex].FileName, AFileName) then
-    begin
-      Result := mIndex;
-    end;
-  end;
-end;
-
-/// <summary>Zeile der ersten Datei, die sich vergleichen lässt, sonst die erste; -1 ohne Dateien.</summary>
-function FirstComparable(const ARows: TArray<TAtlasLocalHistoryFileRow>): Integer;
-var
-  mIndex: Integer;
-begin
-  Result := -1;
-  for mIndex := 0 to High(ARows) do
-  begin
-    if (Result < 0) and TAtlasLocalHistoryCells.CanCompare(ARows[mIndex]) then
-    begin
-      Result := mIndex;
-    end;
-  end;
-  if (Result < 0) and (ARows <> nil) then
-  begin
-    Result := 0;
-  end;
-end;
-
-/// <summary>Dateien des Stands; gewählt bleibt die Datei des Benutzers, sonst die bisherige, sonst die erste, die sich
-/// vergleichen lässt.</summary>
-procedure FillFiles(AFrame: TAtlasLocalHistoryFrame);
-var
-  mRow: TAtlasLocalHistoryFileRow;
-  mSelect: Integer;
-begin
-  SetRows(AFrame.FParts.Files, Length(AFrame.FData.View.Files));
-  mSelect := IndexOfFile(AFrame.FData.View.Files, AFrame.FData.Chosen);
-  if mSelect < 0 then
-  begin
-    mSelect := IndexOfFile(AFrame.FData.View.Files, AFrame.FData.Current);
-  end;
-  if mSelect < 0 then
-  begin
-    mSelect := FirstComparable(AFrame.FData.View.Files);
-  end;
-  SelectIn(AFrame.FParts.Files, mSelect, True);
-  if CurrentFile(AFrame, mRow) then
-  begin
-    AFrame.FData.Current := mRow.FileName;
-  end;
-end;
-
 /// <summary>Auswahl nach Art; ihre Einträge hält das Fenster.</summary>
 procedure FillShow(AFrame: TAtlasLocalHistoryFrame);
 var
@@ -730,9 +494,14 @@ var
 begin
   if AFrame.FParts.Show.Items.Count = 0 then
   begin
-    for mShow := Low(TAtlasLocalHistoryShow) to High(TAtlasLocalHistoryShow) do
-    begin
-      AFrame.FParts.Show.Items.Add(T(cShows[mShow]));
+    AFrame.FParts.Show.Items.BeginUpdate;
+    try
+      for mShow := Low(TAtlasLocalHistoryShow) to High(TAtlasLocalHistoryShow) do
+      begin
+        AFrame.FParts.Show.Items.Add(T(cShows[mShow]));
+      end;
+    finally
+      AFrame.FParts.Show.Items.EndUpdate;
     end;
   end;
   AFrame.FParts.Show.ItemIndex := Ord(AFrame.FData.View.Query.Show);
@@ -792,17 +561,6 @@ begin
   UpdateMenu(AFrame, AFrame.PopupMenu);
 end;
 
-/// <summary>Haben beide Listen ein Fenster (bei Bedarf angelegt)?</summary>
-function ListsReady(AFrame: TAtlasLocalHistoryFrame): Boolean;
-begin
-  Result := AFrame.HandleAllocated;
-  if Result then
-  begin
-    AFrame.FParts.Entries.HandleNeeded;
-    AFrame.FParts.Files.HandleNeeded;
-  end;
-end;
-
 { TAtlasLocalHistoryFrame }
 
 constructor TAtlasLocalHistoryFrame.Create(AOwner: TComponent);
@@ -811,6 +569,8 @@ begin
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
   FData.Wanted := TAtlasLocalHistoryLayout.cFilesHeight;
+  FLists := TAtlasLocalHistoryLists.Create(Self);
+  FLists.Handlers := ListHandlers;
   // Reihenfolge der Anlage = Tabulatorreihenfolge.
   BuildMenus(Self);
   BuildTop(Self);
@@ -885,22 +645,12 @@ end;
 
 procedure TAtlasLocalHistoryFrame.ShowAll;
 begin
-  if ListsReady(Self) then
+  if HandleAllocated then
   begin
-    FData.Filling := True;
-    try
-      FillShow(Self);
-      FillEntries(Self);
-      FillFiles(Self);
-    finally
-      FData.Filling := False;
-    end;
+    FillShow(Self);
   end;
-  FParts.Empty.Caption := TAtlasLocalHistoryCells.EmptyList(FData.View);
-  FParts.Empty.ShowIf(FData.View.Entries = nil);
+  FLists.Show(FData.View);
   FParts.Title.Caption := TAtlasLocalHistoryCells.FilesHead(FData.View);
-  FParts.NoFiles.Caption := TAtlasLocalHistoryCells.EmptyFiles(FData.View);
-  FParts.NoFiles.ShowIf(FData.View.Files = nil);
   FParts.Status.Caption := TAtlasLocalHistoryCells.Status(FData.View);
   UpdateNotice(Self);
   UpdateCommands(Self);
@@ -1015,117 +765,31 @@ begin
   TAtlasMenus.PopupBelow(FParts.RestoreMenu, FParts.Restore);
 end;
 
-procedure TAtlasLocalHistoryFrame.CommandClick(Sender: TObject);
+function TAtlasLocalHistoryFrame.ListHandlers: TAtlasLocalHistoryListHandlers;
 begin
-  Run(Self, TCommand((Sender as TComponent).Tag));
-end;
-
-procedure TAtlasLocalHistoryFrame.ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-begin
-  TAtlasControls.ReturnKey(Key,
+  Result.Select :=
+    procedure(AEntryId: Integer)
+    begin
+      if Assigned(FHandlers.Select) then
+      begin
+        FHandlers.Select(AEntryId);
+      end;
+    end;
+  Result.FileChosen :=
+    procedure
+    begin
+      UpdateCommands(Self);
+    end;
+  Result.Compare :=
     procedure
     begin
       Run(Self, TCommand.Compare);
-    end);
+    end;
 end;
 
-procedure TAtlasLocalHistoryFrame.EntryData(Sender: TObject; Item: TListItem);
-var
-  mEntry: TAtlasLocalHistoryEntry;
+procedure TAtlasLocalHistoryFrame.CommandClick(Sender: TObject);
 begin
-  if Item.Index <= High(FData.View.Entries) then
-  begin
-    mEntry := FData.View.Entries[Item.Index];
-    Item.Caption := TAtlasLocalHistoryCells.Time(mEntry.TimeUtc, FData.View.NowUtc);
-    Item.SubItems.Add(TAtlasLocalHistoryCells.Caption(mEntry));
-    Item.SubItems.Add(TAtlasLocalHistoryCells.FileCount(mEntry.FileCount));
-  end;
-end;
-
-procedure TAtlasLocalHistoryFrame.FileData(Sender: TObject; Item: TListItem);
-begin
-  if Item.Index <= High(FData.View.Files) then
-  begin
-    Item.Caption := FData.View.Files[Item.Index].Relative;
-    Item.SubItems.Add(TAtlasLocalHistoryCells.Change(FData.View.Files[Item.Index]));
-  end;
-end;
-
-procedure TAtlasLocalHistoryFrame.EntrySelected(Sender: TObject; Item: TListItem; Selected: Boolean);
-begin
-  if Selected and not FData.Filling and (Item.Index <= High(FData.View.Entries)) and Assigned(FHandlers.Select) then
-  begin
-    FHandlers.Select(FData.View.Entries[Item.Index].Id);
-  end;
-end;
-
-procedure TAtlasLocalHistoryFrame.FileSelected(Sender: TObject; Item: TListItem; Selected: Boolean);
-begin
-  if Selected and not FData.Filling and (Item.Index <= High(FData.View.Files)) then
-  begin
-    FData.Chosen := FData.View.Files[Item.Index].FileName;
-    FData.Current := FData.Chosen;
-    UpdateCommands(Self);
-  end;
-end;
-
-procedure TAtlasLocalHistoryFrame.EntryTip(Sender: TObject; Item: TListItem; var InfoTip: string);
-begin
-  if Item.Index <= High(FData.View.Entries) then
-  begin
-    InfoTip := TAtlasLocalHistoryCells.Time(FData.View.Entries[Item.Index].TimeUtc, FData.View.NowUtc) + ' · ' +
-      TAtlasLocalHistoryCells.Caption(FData.View.Entries[Item.Index]);
-  end;
-end;
-
-procedure TAtlasLocalHistoryFrame.FileTip(Sender: TObject; Item: TListItem; var InfoTip: string);
-begin
-  if Item.Index <= High(FData.View.Files) then
-  begin
-    InfoTip := TAtlasLocalHistoryCells.Hint(FData.View.Files[Item.Index]);
-  end;
-end;
-
-procedure TAtlasLocalHistoryFrame.EntryDrawCell(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
-  State: TCustomDrawState; var DefaultDraw: Boolean);
-var
-  mTone: TAtlasLocalHistoryTone;
-begin
-  DefaultDraw := True;
-  mTone := TAtlasLocalHistoryTone.Normal;
-  if (SubItem = cFirstSubItem) and (Item.Index <= High(FData.View.Entries)) then
-  begin
-    mTone := TAtlasLocalHistoryCells.EntryTone(FData.View.Entries[Item.Index].Kind);
-  end;
-  PaintCell(Sender.Canvas, FParts.Entries, Item.Selected, mTone);
-end;
-
-procedure TAtlasLocalHistoryFrame.FileDrawName(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
-  var DefaultDraw: Boolean);
-var
-  mTone: TAtlasLocalHistoryTone;
-begin
-  DefaultDraw := True;
-  mTone := TAtlasLocalHistoryTone.Normal;
-  if Item.Index <= High(FData.View.Files) then
-  begin
-    mTone := TAtlasLocalHistoryCells.FileTone(FData.View.Files[Item.Index]);
-  end;
-  PaintCell(Sender.Canvas, FParts.Files, Item.Selected, mTone);
-end;
-
-procedure TAtlasLocalHistoryFrame.FileDrawCell(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
-  State: TCustomDrawState; var DefaultDraw: Boolean);
-var
-  mTone: TAtlasLocalHistoryTone;
-begin
-  DefaultDraw := True;
-  mTone := TAtlasLocalHistoryTone.Normal;
-  if (SubItem = cFirstSubItem) and (Item.Index <= High(FData.View.Files)) then
-  begin
-    mTone := TAtlasLocalHistoryCells.ChangeTone(FData.View.Files[Item.Index]);
-  end;
-  PaintCell(Sender.Canvas, FParts.Files, Item.Selected, mTone);
+  Run(Self, TCommand((Sender as TComponent).Tag));
 end;
 
 end.

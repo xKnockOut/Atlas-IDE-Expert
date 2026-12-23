@@ -18,6 +18,7 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
   Atlas.Tests.LocalHistoryAccess,
+  Atlas.Tests.LocalHistoryEditor,
   Atlas.Tests.LocalHistoryFolder;
 
 type
@@ -33,15 +34,15 @@ type
     FDouble: TLocalHistoryAccessDouble;
     FReader: IAtlasLocalHistoryReader;
     FActions: IAtlasLocalHistoryActions;
-    /// <summary>Offene Puffer; Apply schreibt hinein.</summary>
-    FBuffers: TArray<TAtlasLocalHistoryBuffer>;
+    /// <summary>Offene Puffer und Platte.</summary>
+    FEditor: TLocalHistoryEditor;
     /// <summary>Im Designer offenes Formular; '' ohne.</summary>
     FForm: string;
     /// <summary>Was die Dienste der Reihe nach gefragt wurden, mit Zeilenumbruch getrennt.</summary>
     FLog: string;
     /// <summary>Antwort der Vorschau.</summary>
     FConfirmed: Boolean;
-    /// <summary>Läuft während der Vorschau; darf nil sein.</summary>
+    /// <summary>Läuft während der Vorschau und der Frage nach dem Namen; darf nil sein.</summary>
     FDuringConfirm: TProc;
     /// <summary>Hinweis der letzten Vorschau.</summary>
     FHint: string;
@@ -65,14 +66,6 @@ type
     procedure AddAnswers(var AServices: TAtlasLocalHistoryWindowServices);
     /// <summary>Hängt ALine an FLog.</summary>
     procedure Log(const ALine: string);
-    /// <summary>Text der Datei AFileName: Puffer vor Platte, '' ohne.</summary>
-    function CurrentText(const AFileName: string): string;
-    /// <summary>Wendet AEdit an wie der Editor.</summary>
-    procedure ApplyEdit(const AEdit: TLspWorkspaceEdit);
-    /// <summary>Schreibt AText in den Puffer AFileName; False ohne Puffer.</summary>
-    function WriteBuffer(const AFileName, AText: string): Boolean;
-    /// <summary>Öffnet AName mit dem Text AText im Editor.</summary>
-    procedure OpenBuffer(const AName, AText: string);
     /// <summary>Speichert AName zur Minute AMinute mit dem Text AText; liefert die Kennung des Stands.</summary>
     function Save(const AName, AText: string; AMinute: Integer): Integer;
     /// <summary>Zeigt das Fenster mit dem Stand AEntryId.</summary>
@@ -116,6 +109,9 @@ type
     procedure MarkWithoutNameIsCancelled;
     [Test]
     procedure FailedMarkIsReported;
+    /// <summary>Hält das Modul an, während nach dem Namen gefragt wird, meldet das Fenster nichts mehr.</summary>
+    [Test]
+    procedure MarkNamedAfterCloseIsQuiet;
     [Test]
     procedure RestoresOneFile;
     [Test]
@@ -169,7 +165,7 @@ implementation
 
 uses
   System.IOUtils,
-  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.VersionControl.LocalHistory.OwnMark,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Plan;
 
@@ -181,6 +177,7 @@ begin
   TAtlasStrings.Language := TAtlasLanguage.German;
   FFolder := TLocalHistoryFolder.Create;
   FOther := TLocalHistoryFolder.Create;
+  FEditor := TLocalHistoryEditor.Create(FFolder);
   FDouble := TLocalHistoryAccessDouble.Create(FFolder.History);
   FAccess := FDouble;
   FConfirmed := True;
@@ -202,12 +199,12 @@ begin
   FAccess := nil;
   FDouble := nil;
   FDuringConfirm := nil;
-  FBuffers := nil;
   FForm := '';
   FLog := '';
   FHint := '';
   FName := '';
   FApplyError := '';
+  FreeAndNil(FEditor);
   FreeAndNil(FOther);
   FreeAndNil(FFolder);
   TAtlasStrings.Language := FLanguage;
@@ -223,25 +220,10 @@ begin
     begin
       Result := EncodeDate(2031, 5, 1);
     end;
-  Result.Buffers :=
-    function(const ARoot: string; AOnlyUnsaved: Boolean): TArray<TAtlasLocalHistoryBuffer>
-    begin
-      Result := FBuffers;
-    end;
-  Result.CurrentText :=
-    function(AFileName: string): string
-    begin
-      Result := CurrentText(AFileName);
-    end;
   Result.InDesigner :=
     function(AFileName: string): Boolean
     begin
       Result := AFileName = FForm;
-    end;
-  Result.InEditor :=
-    function(AFileName: string): Boolean
-    begin
-      Result := WriteBuffer(AFileName, CurrentText(AFileName));
     end;
   Result.Unopened :=
     function: TAtlasUnopenedPolicy
@@ -253,6 +235,7 @@ begin
     begin
       Result := FJournal;
     end;
+  FEditor.AddTo(Result);
   AddAnswers(Result);
 end;
 
@@ -282,7 +265,7 @@ begin
       end;
       if Result = '' then
       begin
-        ApplyEdit(AEdit);
+        FEditor.Apply(AEdit);
       end;
     end;
   AServices.Compare :=
@@ -290,10 +273,18 @@ begin
     begin
       Log(ATitle + ': ' + AOld + ' > ' + ANew);
     end;
-  AServices.AskName :=
-    function: string
+  AServices.SetOwnMark :=
+    function(ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean
     begin
-      Result := FName;
+      Result := TAtlasLocalHistoryOwnMark.Ask(FAccess,
+        function: string
+        begin
+          Result := FName;
+          if Assigned(FDuringConfirm) then
+          begin
+            FDuringConfirm();
+          end;
+        end, ADone);
     end;
   AServices.Ask :=
     function(AQuestion: string): Boolean
@@ -310,65 +301,6 @@ begin
     FLog := FLog + #10;
   end;
   FLog := FLog + ALine;
-end;
-
-function TAtlasLocalHistoryActionsTests.CurrentText(const AFileName: string): string;
-var
-  mBuffer: TAtlasLocalHistoryBuffer;
-begin
-  Result := '';
-  if TFile.Exists(AFileName) then
-  begin
-    Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
-  end;
-  for mBuffer in FBuffers do
-  begin
-    if mBuffer.FileName = AFileName then
-    begin
-      Result := mBuffer.Text;
-    end;
-  end;
-end;
-
-function TAtlasLocalHistoryActionsTests.WriteBuffer(const AFileName, AText: string): Boolean;
-var
-  mAt: Integer;
-begin
-  Result := False;
-  for mAt := 0 to High(FBuffers) do
-  begin
-    if FBuffers[mAt].FileName = AFileName then
-    begin
-      FBuffers[mAt].Text := AText;
-      Result := True;
-    end;
-  end;
-end;
-
-procedure TAtlasLocalHistoryActionsTests.OpenBuffer(const AName, AText: string);
-begin
-  TLocalHistoryBuffers.Add(FBuffers, FFolder, AName, AText);
-end;
-
-procedure TAtlasLocalHistoryActionsTests.ApplyEdit(const AEdit: TLspWorkspaceEdit);
-var
-  mCreate: TLspFileOperation;
-  mFile: TLspFileEdits;
-  mText: string;
-begin
-  for mCreate in AEdit.Operations do
-  begin
-    Assert.IsFalse(TFile.Exists(mCreate.FileName));
-    TFile.WriteAllText(mCreate.FileName, '');
-  end;
-  for mFile in AEdit.Files do
-  begin
-    mText := TLspEdits.Apply(CurrentText(mFile.FileName), mFile.Edits);
-    if not WriteBuffer(mFile.FileName, mText) then
-    begin
-      TFile.WriteAllBytes(mFile.FileName, TEncoding.UTF8.GetBytes(mText));
-    end;
-  end;
 end;
 
 function TAtlasLocalHistoryActionsTests.Save(const AName, AText: string; AMinute: Integer): Integer;
@@ -469,7 +401,7 @@ end;
 procedure TAtlasLocalHistoryActionsTests.CompareTakesTheBuffer;
 begin
   Show(Save('A.pas', 'eins', 1));
-  OpenBuffer('A.pas', 'getippt');
+  FEditor.TypeText('A.pas', 'getippt');
   FActions.Compare(Row('A.pas'));
   FDouble.Drain;
   Assert.Contains(FLog, 'eins > getippt');
@@ -590,6 +522,21 @@ begin
   Assert.AreEqual('!Die Marke ließ sich nicht setzen (Platte voll).', Notice);
 end;
 
+procedure TAtlasLocalHistoryActionsTests.MarkNamedAfterCloseIsQuiet;
+begin
+  Show(Save('A.pas', 'eins', 1));
+  FName := 'Pause';
+  FDuringConfirm :=
+    procedure
+    begin
+      FActions.Close;
+    end;
+  FActions.SetMark;
+  FDouble.Drain;
+  Assert.IsFalse(FReader.View.Busy);
+  Assert.AreEqual('', Notice);
+end;
+
 procedure TAtlasLocalHistoryActionsTests.RestoresOneFile;
 var
   mStand: Integer;
@@ -631,9 +578,9 @@ end;
 procedure TAtlasLocalHistoryActionsTests.RestoresABufferWithoutTouchingTheDisk;
 begin
   Show(Save('A.pas', 'eins', 1));
-  OpenBuffer('A.pas', 'getippt');
+  FEditor.TypeText('A.pas', 'getippt');
   Restore('A.pas');
-  Assert.AreEqual('eins', FBuffers[0].Text);
+  Assert.AreEqual('eins', FEditor.BufferText('A.pas'));
   Assert.IsTrue(Notice.EndsWith('Rückgängig mit Strg+Z im Editor.'), Notice);
 end;
 
@@ -745,14 +692,14 @@ begin
   mStand := Save('B.pas', 'b1', 2);
   Save('A.pas', 'a2', 3);
   Save('B.pas', 'b2', 4);
-  OpenBuffer('B.pas', 'b2');
+  FEditor.TypeText('B.pas', 'b2');
   Show(mStand);
   FActions.Restore('');
   Assert.IsTrue(FDouble.Step);
-  FBuffers[0].Text := 'b2 getippt';
+  FEditor.TypeText('B.pas', 'b2 getippt');
   FDouble.Drain;
   Assert.AreEqual('a2', OnDisk('A.pas'));
-  Assert.AreEqual('b2 getippt', FBuffers[0].Text);
+  Assert.AreEqual('b2 getippt', FEditor.BufferText('B.pas'));
   Assert.AreEqual('!Inzwischen geändert: B.pas. Atlas hat nichts zurückgenommen; bitte noch einmal auslösen.', Notice);
 end;
 
@@ -853,8 +800,8 @@ var
 begin
   Save('A.pas', 'a1', 1);
   mStand := Save('B.pas', 'b1', 2);
-  OpenBuffer('A.pas', 'a2');
-  OpenBuffer('B.pas', 'b2');
+  FEditor.TypeText('A.pas', 'a2');
+  FEditor.TypeText('B.pas', 'b2');
   Show(mStand);
   Restore('');
   Assert.IsTrue(Notice.EndsWith('Rückgängig mit „Letzte Atlas-Änderung zurücknehmen“.'), Notice);

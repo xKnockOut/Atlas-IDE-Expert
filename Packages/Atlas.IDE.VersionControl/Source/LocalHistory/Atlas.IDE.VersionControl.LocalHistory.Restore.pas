@@ -46,8 +46,7 @@ type
     FHistory: IAtlasLocalHistory;
     FResult: TAtlasLocalHistoryRestore;
     /// <summary>Lässt die Datei ARow aus.</summary>
-    procedure Skip(const ARow: TAtlasLocalHistoryFileRow; AReason: TAtlasLocalHistorySkip;
-      const AError: string = '');
+    procedure Skip(const ARow: TAtlasLocalHistoryFileRow; AReason: TAtlasLocalHistorySkip; const AError: string);
     /// <summary>Nimmt die Datei AFileName mit dem jetzigen Text ANow auf; sie bekommt den Text AThen.</summary>
     procedure Change(const AFileName, ANow, AThen: string);
     /// <summary>Die Datei ARow gibt es nicht mehr: legt sie mit AThen neu an.</summary>
@@ -157,13 +156,13 @@ begin
   begin
     if not ACurrent.Stamp.Exists then
     begin
-      Skip(ARow, TAtlasLocalHistorySkip.Unsaved);
+      Skip(ARow, TAtlasLocalHistorySkip.Unsaved, '');
     end;
   end
   else if not ACurrent.Buffered and not KeepsText(mNow.Decoded, mText) then
   begin
     // Einen Puffer schreibt die IDE und fragt dabei selbst nach der Kodierung.
-    Skip(ARow, TAtlasLocalHistorySkip.Encoding);
+    Skip(ARow, TAtlasLocalHistorySkip.Encoding, '');
   end
   else
   begin
@@ -184,7 +183,7 @@ begin
   begin
     if mCurrent.Exists then
     begin
-      Skip(ARow, cReasons[ARow.Baseline]);
+      Skip(ARow, cReasons[ARow.Baseline], '');
     end;
   end
   else if not mCurrent.HasHash(ARow.Version.Hash) then

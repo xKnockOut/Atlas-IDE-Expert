@@ -23,8 +23,8 @@ type
     /// <summary>Ordner und Regeln nach dem aktiven Projekt, seiner Arbeitskopie (AVcs) und den Einstellungen.
     /// </summary>
     class function Current(const AVcs: IAtlasVcsService): TAtlasLocalHistoryPlace; static;
-    /// <summary>Texte der ungespeicherten Dateien im Ordner ARoot.</summary>
-    class function Buffers(const ARoot: string): TArray<TAtlasLocalHistoryBuffer>; static;
+    /// <summary>Texte der im Editor offenen Dateien im Ordner ARoot; AOnlyUnsaved: nur ungespeicherte.</summary>
+    class function Buffers(const ARoot: string; AOnlyUnsaved: Boolean): TArray<TAtlasLocalHistoryBuffer>; static;
     /// <summary>Projektdateien der geöffneten Projekte.</summary>
     class function ProjectFiles: TArray<string>; static;
   end;
@@ -167,13 +167,23 @@ begin
   Result.Rules.MaxBytes := mSettings.VcsLocalHistoryMaxMB * cBytesPerMB;
 end;
 
-class function TAtlasVcsShellLocalHistoryPlace.Buffers(const ARoot: string): TArray<TAtlasLocalHistoryBuffer>;
+class function TAtlasVcsShellLocalHistoryPlace.Buffers(const ARoot: string;
+  AOnlyUnsaved: Boolean): TArray<TAtlasLocalHistoryBuffer>;
 var
+  mOpen: TArray<IOTAEditBuffer>;
   mBuffer: IOTAEditBuffer;
   mText: TAtlasLocalHistoryBuffer;
 begin
   Result := nil;
-  for mBuffer in TAtlasIdeFiles.ModifiedBuffers do
+  if AOnlyUnsaved then
+  begin
+    mOpen := TAtlasIdeFiles.ModifiedBuffers;
+  end
+  else
+  begin
+    mOpen := TAtlasIdeFiles.OpenBuffers;
+  end;
+  for mBuffer in mOpen do
   begin
     if TAtlasLocalHistoryPlaces.Contains(ARoot, mBuffer.FileName) then
     begin

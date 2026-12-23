@@ -10,14 +10,18 @@ unit Atlas.IDE.VersionControl.Shell.LocalHistoryWindow;
 interface
 
 uses
+  System.SysUtils,
+  Atlas.Plugin.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract;
 
 type
   /// <summary>Fenster des lokalen Verlaufs: starten, anhalten und Thema.</summary>
   TAtlasVcsShellLocalHistoryWindow = class
   public
-    /// <summary>Meldet das Fenster mit dem Verlauf AAccess an.</summary>
-    class procedure Start(const AAccess: IAtlasLocalHistoryAccess); static;
+    /// <summary>Meldet das Fenster mit dem Verlauf AAccess an. ASetOwnMark: „Marke setzen …“, derselbe Weg wie der
+    /// Befehl.</summary>
+    class procedure Start(const AAccess: IAtlasLocalHistoryAccess;
+      const ASetOwnMark: TFunc<TProc<string, TAtlasLocalHistoryOutcome>, Boolean>); static;
     /// <summary>Gibt das Fenster frei, solange der Verlauf noch antwortet.</summary>
     class procedure Stop; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
@@ -27,56 +31,29 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.DateUtils,
   System.UITypes,
   Vcl.Dialogs,
-  ToolsAPI,
-  Atlas.Text.Names,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
-  Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
-  Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Plan,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.Ide;
+  Atlas.IDE.VersionControl.Shell.Ide,
+  Atlas.IDE.VersionControl.Shell.LocalHistoryPlace;
 
 function UtcNow: TDateTime;
 begin
   Result := TTimeZone.Local.ToUniversalTime(Now);
 end;
 
-/// <summary>Texte der Puffer unter dem Ordner ARoot; AOnlyUnsaved: nur ungespeicherte.</summary>
 function Buffers(const ARoot: string; AOnlyUnsaved: Boolean): TArray<TAtlasLocalHistoryBuffer>;
-var
-  mOpen: TArray<IOTAEditBuffer>;
-  mBuffer: IOTAEditBuffer;
-  mText: TAtlasLocalHistoryBuffer;
 begin
-  Result := nil;
-  if AOnlyUnsaved then
-  begin
-    mOpen := TAtlasIdeFiles.ModifiedBuffers;
-  end
-  else
-  begin
-    mOpen := TAtlasIdeFiles.OpenBuffers;
-  end;
-  for mBuffer in mOpen do
-  begin
-    mText.FileName := mBuffer.FileName;
-    if TTextNames.RelativeTo(ARoot, mText.FileName) <> mText.FileName then
-    begin
-      mText.Text := TAtlasEditorBuffer.Text(mBuffer);
-      Result := Result + [mText];
-    end;
-  end;
+  Result := TAtlasVcsShellLocalHistoryPlace.Buffers(ARoot, AOnlyUnsaved);
 end;
 
 function CurrentText(AFileName: string): string;
@@ -122,17 +99,6 @@ begin
   TAtlasVcsShellIde.CompareText(ATitle, AOld, ANew);
 end;
 
-/// <summary>Fragt nach dem Namen einer Marke; '' = abgebrochen.</summary>
-function AskName: string;
-begin
-  Result := '';
-  if not InputQuery(TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.AskTitle),
-    TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.AskName), Result) then
-  begin
-    Result := '';
-  end;
-end;
-
 /// <summary>Ja-Nein-Frage; Vorgabe Nein: Sie kommt erst nach der Antwort des Verlaufs, ein gerade getipptes Enter soll
 /// nichts ändern.</summary>
 function Ask(AText: string): Boolean;
@@ -143,7 +109,8 @@ end;
 
 { TAtlasVcsShellLocalHistoryWindow }
 
-class procedure TAtlasVcsShellLocalHistoryWindow.Start(const AAccess: IAtlasLocalHistoryAccess);
+class procedure TAtlasVcsShellLocalHistoryWindow.Start(const AAccess: IAtlasLocalHistoryAccess;
+  const ASetOwnMark: TFunc<TProc<string, TAtlasLocalHistoryOutcome>, Boolean>);
 var
   mServices: TAtlasLocalHistoryWindowServices;
 begin
@@ -160,7 +127,7 @@ begin
   mServices.Confirm := Confirm;
   mServices.Apply := Apply;
   mServices.Compare := Compare;
-  mServices.AskName := AskName;
+  mServices.SetOwnMark := ASetOwnMark;
   mServices.Ask := Ask;
   TAtlasIdeLocalHistory.Install(mServices);
 end;
