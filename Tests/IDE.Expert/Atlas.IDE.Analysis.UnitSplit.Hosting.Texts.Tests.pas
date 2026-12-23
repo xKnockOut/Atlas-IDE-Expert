@@ -79,7 +79,7 @@ end;
 
 procedure TAtlasUnitSplitStringsTests.FmtInsertsValues;
 begin
-  AssertInBothLanguages('Kern (120 Zeilen)', 'Kern (120 lines)',
+  AssertInBothLanguages('Kern (120 Codezeilen)', 'Kern (120 code lines)',
     function: string
     begin
       Result := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitGroupCaption, ['Kern', 120]);

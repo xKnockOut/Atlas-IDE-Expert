@@ -2,13 +2,16 @@
 
 // Debug-Werkzeuge über den eingerichteten MCP-Server (ConfigureServer) an einem kleinen Projekt
 // (Atlas.Tests.McpProject) ohne laufende IDE: debug_start sucht den Test in den DUnitX-Projekten, unbekannte Tests
-// sind ein Fehler; alle Debug-Werkzeuge brauchen eine IDE mit Atlas-Plugin.
+// sind ein Fehler; alle Debug-Werkzeuge brauchen eine IDE mit Atlas-Plugin. Mit einer nachgestellten IDE
+// (Atlas.Tests.McpToolBench): welcher Befehl bei ihr ankommt.
 
 interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Tests.McpProject;
+  Atlas.Tests.McpProject,
+  Atlas.Tests.McpToolBench,
+  Mcp.Paths;
 
 type
   [TestFixture]
@@ -28,10 +31,40 @@ type
     procedure ToolsWithoutIdeAreErrors;
   end;
 
+  /// <summary>Debug-Werkzeuge an einer nachgestellten IDE.</summary>
+  [TestFixture]
+  TMcpDebugCommandTests = class
+  private
+    FBench: TMcpToolBench;
+    FGuard: TMcpPathGuard;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Jedes Werkzeug schickt der IDE seinen eigenen Befehl.</summary>
+    [Test]
+    [TestCase('Start', 'debug_start')]
+    [TestCase('Stopp', 'debug_stop')]
+    [TestCase('Haltepunkt', 'set_breakpoint')]
+    [TestCase('Haltepunkt weg', 'remove_breakpoint')]
+    [TestCase('Weiter', 'debug_continue')]
+    [TestCase('Schritt', 'debug_step')]
+    [TestCase('Stand', 'debug_state')]
+    [TestCase('Auswerten', 'debug_evaluate')]
+    procedure ToolSendsItsCommand(const ATool: string);
+  end;
+
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.IOUtils,
+  System.JSON,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Text.Json,
+  Mcp.Tools.Context,
+  Mcp.Tools.Debug;
 
 const
   cTestDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
@@ -86,7 +119,45 @@ begin
   end;
 end;
 
+{ TMcpDebugCommandTests }
+
+procedure TMcpDebugCommandTests.Setup;
+var
+  mContext: TMcpToolContext;
+begin
+  FBench := TMcpToolBench.Create(TServerSettings.Default);
+  FGuard := TMcpPathGuard.Create(TPath.GetTempPath);
+  mContext := FBench.NewContext;
+  mContext.Root := FGuard.Root;
+  mContext.Guard := FGuard;
+  RegisterDebugTools(mContext);
+end;
+
+procedure TMcpDebugCommandTests.TearDown;
+begin
+  FreeAndNil(FBench);
+  FreeAndNil(FGuard);
+end;
+
+procedure TMcpDebugCommandTests.ToolSendsItsCommand(const ATool: string);
+var
+  mProject: string;
+  mRequest: TJSONObject;
+begin
+  mProject := TJsonText.Quote(FGuard.Resolve('App.dproj'));
+  FBench.Plugin.Publish('"projects":[' + mProject + '],"activeProject":' + mProject);
+  FBench.Plugin.Answer := '{"ok":true,"result":{"state":"stopped"}}';
+  FBench.Text(ATool, '{"file":"Lager.pas","line":22,"id":1,"expression":"FInhalt"}');
+  mRequest := TJsonRead.ParseObject(FBench.Plugin.LastRequest);
+  try
+    Assert.AreEqual(ATool, TJsonRead.Text(mRequest, 'command'));
+  finally
+    mRequest.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TMcpDebugToolTests);
+  TDUnitX.RegisterTestFixture(TMcpDebugCommandTests);
 
 end.

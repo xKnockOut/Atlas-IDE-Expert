@@ -39,6 +39,10 @@ type
     /// @examples; Assistenten wählen Werkzeuge danach.</summary>
     [Test]
     procedure QueryCodeDescribesItsLanguage;
+    /// <summary>docs/MCP.md und docs/en/MCP.md beschreiben jedes Werkzeug in ihrer Tabelle; außerhalb des Repositorys
+    /// (Testprogramm allein) ohne Prüfung.</summary>
+    [Test]
+    procedure DocumentationListsEveryTool;
     /// <summary>SchemaWith setzt die Beschreibungen als JSON-Texte ein, auch mit Anführungszeichen.</summary>
     [Test]
     procedure SchemaWithQuotesDescriptions;
@@ -320,6 +324,55 @@ begin
       Assert.AreNotEqual(mNames[mIndex], mNames[mOther], 'doppelt angemeldet');
     end;
   end;
+end;
+
+/// <summary>Ordner docs des Repositorys über dem Testprogramm bzw. dem Arbeitsordner; '' ohne.</summary>
+function DocsFolder: string;
+var
+  mStart, mDirectory: string;
+begin
+  for mStart in TArray<string>.Create(ExtractFileDir(ParamStr(0)), GetCurrentDir) do
+  begin
+    mDirectory := mStart;
+    while mDirectory <> '' do
+    begin
+      Result := TPath.Combine(mDirectory, 'docs');
+      if FileExists(TPath.Combine(Result, 'MCP.md')) then
+      begin
+        Exit;
+      end;
+      if ExtractFileDir(mDirectory) = mDirectory then
+      begin
+        Break;
+      end;
+      mDirectory := ExtractFileDir(mDirectory);
+    end;
+  end;
+  Result := '';
+end;
+
+procedure TMcpToolsTests.DocumentationListsEveryTool;
+var
+  mFolder, mFile, mText, mName: string;
+  mMissing: TArray<string>;
+begin
+  mMissing := nil;
+  mFolder := DocsFolder;
+  if mFolder <> '' then
+  begin
+    for mFile in TArray<string>.Create('MCP.md', 'en/MCP.md') do
+    begin
+      mText := TFile.ReadAllText(TPath.Combine(mFolder, mFile), TEncoding.UTF8);
+      for mName in NamesOf(RegisterContextTools) do
+      begin
+        if Pos('| `' + mName + '` |', mText) = 0 then
+        begin
+          mMissing := mMissing + [mFile + ': ' + mName];
+        end;
+      end;
+    end;
+  end;
+  Assert.AreEqual('', string.Join(', ', mMissing));
 end;
 
 procedure TMcpToolsTests.ContextToolPassesContextAndArguments;

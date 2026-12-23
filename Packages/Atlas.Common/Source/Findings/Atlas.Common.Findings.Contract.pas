@@ -197,8 +197,6 @@ const
   /// fehlen dann.</summary>
   cRuleFailedRuleId = 'rule-failed';
 
-/// <summary>Kennwort der Konfidenz: "hoch", "mittel", "niedrig".</summary>
-function ConfidenceText(AConfidence: TRuleConfidence): string;
 /// <summary>
 ///   Kennung der Konfidenz für Maschinen: "high", "medium", "low". Steht als
 ///   eigenes Feld neben der Meldung (LSP data.confidence, JSON, SARIF), nie im
@@ -219,18 +217,6 @@ begin
   Result.Finding := AFinding;
   Result.FileName := AFileName;
   Result.Text := AText;
-end;
-
-function ConfidenceText(AConfidence: TRuleConfidence): string;
-begin
-  case AConfidence of
-    TRuleConfidence.Low:
-      Result := 'niedrig';
-    TRuleConfidence.Medium:
-      Result := 'mittel';
-  else
-    Result := 'hoch';
-  end;
 end;
 
 function SeverityName(ASeverity: TRuleSeverity): string;

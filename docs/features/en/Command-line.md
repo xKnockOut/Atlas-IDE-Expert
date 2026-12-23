@@ -200,7 +200,7 @@ Back to the [README](../../../README.md)
   - low at most hint
 - Findings below `minConfidence` (default `medium`) are hidden.
 - The confidence is never part of the message text. It is:
-  - a separate column in the text output (`[Konfidenz mittel]`)
+  - a separate column in the text output (`[confidence medium]`)
   - `confidence` in JSON
   - `data.confidence` in LSP
   - its own line in the plugin's tooltip

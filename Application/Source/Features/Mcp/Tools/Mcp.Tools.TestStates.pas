@@ -66,9 +66,6 @@ uses
   System.StrUtils,
   System.Diagnostics,
   Atlas.Text.Json,
-  Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.CurrentRequest,
-  Atlas.Common.JsonRpc.PendingRequests,
   Atlas.Common.Localization.RequestTexts,
   Atlas.Common.Localization.Texts,
   Mcp.BuildTools,
@@ -97,20 +94,6 @@ const
   cPatienceMs = 10 * 60 * cMsPerSecond;
   /// <summary>Art eines Baus in der IDE, der nur die Syntax prüft.</summary>
   cCheckKind = 'check';
-
-/// <summary>Abbruchwunsch der laufenden Anfrage, auch wenn der Client fort ist. Das Token gehört dem Thread der
-/// Anfrage, deshalb hier gelesen und festgehalten.</summary>
-function CancelledOfRequest: TFunc<Boolean>;
-var
-  mToken: IJsonRpcCancellationToken;
-begin
-  mToken := TJsonRpcCurrentRequest.Token;
-  Result :=
-    function: Boolean
-    begin
-      Result := TJsonRpcCancellation.GivenUp(mToken);
-    end;
-end;
 
 /// <summary>Keine Projektdateien vorab: Der volle Pfad der Arbeitskopie genügt.</summary>
 function NoCandidates: TArray<string>;
