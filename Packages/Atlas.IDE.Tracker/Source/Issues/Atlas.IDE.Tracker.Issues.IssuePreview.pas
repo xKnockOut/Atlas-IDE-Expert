@@ -190,7 +190,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.TextLinks,
   Atlas.IDE.Tracker.Issues.IssueTextLinks,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Views;
 

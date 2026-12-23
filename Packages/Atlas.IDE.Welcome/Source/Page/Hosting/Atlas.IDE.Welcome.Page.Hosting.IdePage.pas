@@ -49,6 +49,8 @@ type
     class function Registered: TArray<string>; static;
     /// <summary>Inhalt des Plugins, solange die IDE ihn zeigt; sonst nil.</summary>
     class function Client(const APluginId: string): TAtlasWelcomeFrame; static;
+    /// <summary>Titel, unter dem das Plugin APluginId angemeldet ist; '' ohne.</summary>
+    class function CaptionOf(const APluginId: string): string; static;
     /// <summary>IDE-Thema auf alle gezeigten Inhalte anwenden.</summary>
     class procedure ApplyTheme; static;
   end;
@@ -355,6 +357,17 @@ begin
   if (Plugins <> nil) and Plugins.TryGetValue(LowerCase(APluginId), mPlugin) then
   begin
     Result := mPlugin.FClient;
+  end;
+end;
+
+class function TAtlasIdeWelcomePage.CaptionOf(const APluginId: string): string;
+var
+  mPlugin: TPlugin;
+begin
+  Result := '';
+  if (Plugins <> nil) and Plugins.TryGetValue(LowerCase(APluginId), mPlugin) then
+  begin
+    Result := mPlugin.FCaption;
   end;
 end;
 

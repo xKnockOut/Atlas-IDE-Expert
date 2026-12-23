@@ -247,7 +247,7 @@ begin
   end
   else if TAtlasWelcomeSections.Default.Find(mId, mSection) then
   begin
-    Result := mSection.Title;
+    Result := mSection.PluginTitle;
   end
   else
   begin
@@ -296,11 +296,12 @@ begin
     mSections);
 end;
 
-/// <summary>Plugins der Willkommensseite der IDE auf AWanted bringen; gebliebene neu füllen.</summary>
+/// <summary>Plugins der Willkommensseite der IDE auf AWanted bringen; gebliebene neu füllen, umbenannte eigene
+/// Kacheln neu anmelden (die IDE liest den Titel nur dabei).</summary>
 procedure SyncPlugins(ASelf: TAtlasIdeWelcome; const AWanted: TArray<string>);
 var
   mRegistered: TArray<string>;
-  mId, mPlugin: string;
+  mId, mPlugin, mCaption: string;
 begin
   mRegistered := TAtlasIdeWelcomePage.Registered;
   for mPlugin in TAtlasWelcomePlugins.Stale(mRegistered, AWanted) do
@@ -309,14 +310,16 @@ begin
   end;
   for mId in AWanted do
   begin
-    if TAtlasWelcomePlugins.Contains(mRegistered, mId) then
+    mCaption := CaptionOf(mId);
+    if TAtlasWelcomePlugins.Contains(mRegistered, mId) and
+      not TAtlasWelcomePlugins.NeedsNewTitle(mId, TAtlasIdeWelcomePage.CaptionOf(mId), mCaption) then
     begin
       ASelf.RefreshClient(TAtlasIdeWelcomePage.Client(mId));
     end
     else
     begin
       // Fabrik je Kennung über FactoryOf: Eine Closure hier sähe nur die letzte Schleifenvariable.
-      TAtlasIdeWelcomePage.Register(mId, CaptionOf(mId), ASelf.FactoryOf(mId));
+      TAtlasIdeWelcomePage.Register(mId, mCaption, ASelf.FactoryOf(mId));
     end;
   end;
 end;

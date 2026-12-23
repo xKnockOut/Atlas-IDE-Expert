@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Checklist.Tests;
+﻿unit Atlas.Plugin.Markdown.Checklist.Tests;
 
 // Checklisten in Issue-Beschreibungen (#1273): Erkennung ("- [ ]", "* [x]",
 // "+ [X]", nummeriert, eingerückt; nicht in Codeblöcken und Zitaten),
@@ -12,8 +12,7 @@ uses
 
 type
   [TestFixture]
-  [Category('Atlas.IDE.Tracker')]
-  TAtlasTrackerChecklistTests = class
+  TAtlasChecklistTests = class
   public
     [Test]
     procedure DetectsVariantsAndNesting;
@@ -51,22 +50,22 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Markdown,
-  Atlas.IDE.Tracker.Issues.Checklist,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.Plugin.Markdown.Doc,
+  Atlas.Plugin.Markdown.Checklist,
+  Atlas.Plugin.Markdown.Contract;
 
 function Lines(const AParts: TArray<string>; const ABreak: string): string;
 begin
   Result := string.Join(ABreak, AParts);
 end;
 
-{ TAtlasTrackerChecklistTests }
+{ TAtlasChecklistTests }
 
-procedure TAtlasTrackerChecklistTests.DetectsVariantsAndNesting;
+procedure TAtlasChecklistTests.DetectsVariantsAndNesting;
 var
   mItems: TArray<TAtlasChecklistItem>;
 begin
-  mItems := TAtlasTrackerChecklist.Items(Lines(TArray<string>.Create('- [ ] eins', '* [x] zwei', '+ [X] drei',
+  mItems := TAtlasChecklist.Items(Lines(TArray<string>.Create('- [ ] eins', '* [x] zwei', '+ [X] drei',
     '1. [ ] vier', '2) [x] fünf', '  - [ ] sechs', '-[ ] kein Punkt', '- [] kein Kästchen', '- [y] kein Kästchen',
     'Text [ ] mitten'), #10));
   Assert.AreEqual(Integer(6), Integer(Length(mItems)));
@@ -84,11 +83,11 @@ begin
   Assert.AreEqual(Integer(5), mItems[5].Index);
 end;
 
-procedure TAtlasTrackerChecklistTests.IgnoresCodeBlocksAndQuotes;
+procedure TAtlasChecklistTests.IgnoresCodeBlocksAndQuotes;
 var
   mItems: TArray<TAtlasChecklistItem>;
 begin
-  mItems := TAtlasTrackerChecklist.Items(Lines(TArray<string>.Create('```', '- [ ] im Code', '```', '',
+  mItems := TAtlasChecklist.Items(Lines(TArray<string>.Create('```', '- [ ] im Code', '```', '',
     '> - [ ] im Zitat', '', '- [x] echt', '  weiter'), #13#10));
   Assert.AreEqual(Integer(1), Integer(Length(mItems)));
   Assert.AreEqual(Integer(6), mItems[0].Line);
@@ -96,154 +95,154 @@ begin
   Assert.AreEqual('echt'#10'weiter', mItems[0].Text);
 end;
 
-procedure TAtlasTrackerChecklistTests.CountsProgress;
+procedure TAtlasChecklistTests.CountsProgress;
 var
   mProgress: TAtlasChecklistProgress;
 begin
-  mProgress := TAtlasTrackerChecklist.Progress(Lines(TArray<string>.Create('- [x] a', '- [ ] b', '- [x] c',
+  mProgress := TAtlasChecklist.Progress(Lines(TArray<string>.Create('- [x] a', '- [ ] b', '- [x] c',
     '- [ ] d', '- [x] e', '- kein Kästchen'), #10));
   Assert.AreEqual(Integer(3), mProgress.Done);
   Assert.AreEqual(Integer(5), mProgress.Total);
   Assert.AreEqual('3/5', mProgress.Text);
   Assert.IsTrue(mProgress.Any);
-  mProgress := TAtlasTrackerChecklist.Progress('Nur Text');
+  mProgress := TAtlasChecklist.Progress('Nur Text');
   Assert.IsFalse(mProgress.Any);
   Assert.AreEqual('', mProgress.Text);
 end;
 
-procedure TAtlasTrackerChecklistTests.FindsByIndex;
+procedure TAtlasChecklistTests.FindsByIndex;
 var
   mItem: TAtlasChecklistItem;
 begin
-  Assert.IsTrue(TAtlasTrackerChecklist.Find('- [ ] a'#10'- [x] b', 1, mItem));
+  Assert.IsTrue(TAtlasChecklist.Find('- [ ] a'#10'- [x] b', 1, mItem));
   Assert.AreEqual('b', mItem.Text);
-  Assert.IsFalse(TAtlasTrackerChecklist.Find('- [ ] a', 1, mItem));
-  Assert.IsFalse(TAtlasTrackerChecklist.Find('- [ ] a', -1, mItem));
+  Assert.IsFalse(TAtlasChecklist.Find('- [ ] a', 1, mItem));
+  Assert.IsFalse(TAtlasChecklist.Find('- [ ] a', -1, mItem));
 end;
 
-procedure TAtlasTrackerChecklistTests.ToggleKeepsCrLf;
+procedure TAtlasChecklistTests.ToggleKeepsCrLf;
 var
   mText, mResult: string;
   mItem: TAtlasChecklistItem;
 begin
   mText := 'Titel'#13#10'- [ ] a'#13#10'- [x] b'#13#10;
-  Assert.IsTrue(TAtlasTrackerChecklist.Find(mText, 0, mItem));
-  Assert.IsTrue(TAtlasTrackerChecklist.Toggle(mText, mItem, mResult));
+  Assert.IsTrue(TAtlasChecklist.Find(mText, 0, mItem));
+  Assert.IsTrue(TAtlasChecklist.Toggle(mText, mItem, mResult));
   Assert.AreEqual('Titel'#13#10'- [x] a'#13#10'- [x] b'#13#10, mResult);
-  Assert.IsTrue(TAtlasTrackerChecklist.Find(mText, 1, mItem));
-  Assert.IsTrue(TAtlasTrackerChecklist.Toggle(mText, mItem, mResult));
+  Assert.IsTrue(TAtlasChecklist.Find(mText, 1, mItem));
+  Assert.IsTrue(TAtlasChecklist.Toggle(mText, mItem, mResult));
   Assert.AreEqual('Titel'#13#10'- [ ] a'#13#10'- [ ] b'#13#10, mResult);
 end;
 
-procedure TAtlasTrackerChecklistTests.ToggleKeepsLfAndCr;
+procedure TAtlasChecklistTests.ToggleKeepsLfAndCr;
 var
   mText, mResult: string;
   mItem: TAtlasChecklistItem;
 begin
   mText := 'a'#10#10'1. [X] Groß'#13'  - [ ] tief'#10;
-  Assert.IsTrue(TAtlasTrackerChecklist.Find(mText, 0, mItem));
-  Assert.IsTrue(TAtlasTrackerChecklist.Toggle(mText, mItem, mResult));
+  Assert.IsTrue(TAtlasChecklist.Find(mText, 0, mItem));
+  Assert.IsTrue(TAtlasChecklist.Toggle(mText, mItem, mResult));
   Assert.AreEqual('a'#10#10'1. [ ] Groß'#13'  - [ ] tief'#10, mResult);
-  Assert.IsTrue(TAtlasTrackerChecklist.Find(mText, 1, mItem));
-  Assert.IsTrue(TAtlasTrackerChecklist.Toggle(mText, mItem, mResult));
+  Assert.IsTrue(TAtlasChecklist.Find(mText, 1, mItem));
+  Assert.IsTrue(TAtlasChecklist.Toggle(mText, mItem, mResult));
   Assert.AreEqual('a'#10#10'1. [X] Groß'#13'  - [x] tief'#10, mResult);
 end;
 
-procedure TAtlasTrackerChecklistTests.ToggleDetectsChangedDescription;
+procedure TAtlasChecklistTests.ToggleDetectsChangedDescription;
 var
   mOld, mResult: string;
   mItem: TAtlasChecklistItem;
 begin
   mOld := '- [ ] a'#10'- [ ] b';
-  Assert.IsTrue(TAtlasTrackerChecklist.Find(mOld, 1, mItem));
+  Assert.IsTrue(TAtlasChecklist.Find(mOld, 1, mItem));
   // Eine Zeile darüber eingefügt: Der Punkt steht nicht mehr an seiner Stelle.
-  Assert.IsFalse(TAtlasTrackerChecklist.Toggle('neu'#10'- [ ] a'#10'- [ ] b', mItem, mResult));
+  Assert.IsFalse(TAtlasChecklist.Toggle('neu'#10'- [ ] a'#10'- [ ] b', mItem, mResult));
   Assert.AreEqual('neu'#10'- [ ] a'#10'- [ ] b', mResult, 'unverändert');
   // Wortlaut geändert.
-  Assert.IsFalse(TAtlasTrackerChecklist.Toggle('- [ ] a'#10'- [ ] bb', mItem, mResult));
+  Assert.IsFalse(TAtlasChecklist.Toggle('- [ ] a'#10'- [ ] bb', mItem, mResult));
   // Inzwischen von jemand anderem abgehakt.
-  Assert.IsFalse(TAtlasTrackerChecklist.Toggle('- [ ] a'#10'- [x] b', mItem, mResult));
+  Assert.IsFalse(TAtlasChecklist.Toggle('- [ ] a'#10'- [x] b', mItem, mResult));
   // Kein Punkt mehr (in einen Codeblock gerutscht).
-  Assert.IsFalse(TAtlasTrackerChecklist.Toggle('```'#10'- [ ] b'#10'```', mItem, mResult));
+  Assert.IsFalse(TAtlasChecklist.Toggle('```'#10'- [ ] b'#10'```', mItem, mResult));
 end;
 
-procedure TAtlasTrackerChecklistTests.ToggleAllowsChangesElsewhere;
+procedure TAtlasChecklistTests.ToggleAllowsChangesElsewhere;
 var
   mResult: string;
   mItem: TAtlasChecklistItem;
 begin
-  Assert.IsTrue(TAtlasTrackerChecklist.Find('- [ ] a'#10'- [ ] b', 0, mItem));
-  Assert.IsTrue(TAtlasTrackerChecklist.Toggle('- [ ] a'#10'- [x] b'#10'Neu', mItem, mResult));
+  Assert.IsTrue(TAtlasChecklist.Find('- [ ] a'#10'- [ ] b', 0, mItem));
+  Assert.IsTrue(TAtlasChecklist.Toggle('- [ ] a'#10'- [x] b'#10'Neu', mItem, mResult));
   Assert.AreEqual('- [x] a'#10'- [x] b'#10'Neu', mResult);
 end;
 
-procedure TAtlasTrackerChecklistTests.AppendBelowLastItem;
+procedure TAtlasChecklistTests.AppendBelowLastItem;
 var
   mResult: string;
 begin
-  Assert.IsTrue(TAtlasTrackerChecklist.Append('- [ ] a'#13#10'- [x] b'#13#10#13#10'Ende', 'c', mResult));
+  Assert.IsTrue(TAtlasChecklist.Append('- [ ] a'#13#10'- [x] b'#13#10#13#10'Ende', 'c', mResult));
   Assert.AreEqual('- [ ] a'#13#10'- [x] b'#13#10'- [ ] c'#13#10#13#10'Ende', mResult);
-  Assert.IsTrue(TAtlasTrackerChecklist.Append('* [ ] a'#10'  weiter'#10#10'Ende', ' x'#13#10'y ', mResult));
+  Assert.IsTrue(TAtlasChecklist.Append('* [ ] a'#10'  weiter'#10#10'Ende', ' x'#13#10'y ', mResult));
   // #13#10 ist ein Umbruch und wird ein Leerzeichen.
   Assert.AreEqual('* [ ] a'#10'  weiter'#10'* [ ] x y'#10#10'Ende', mResult,'hinter der Fortsetzung, ohne Umbruch');
 end;
 
-procedure TAtlasTrackerChecklistTests.AppendNumberedAndNested;
+procedure TAtlasChecklistTests.AppendNumberedAndNested;
 var
   mResult: string;
 begin
-  Assert.IsTrue(TAtlasTrackerChecklist.Append('1. [ ] a'#10'2. [x] b'#10, 'c', mResult));
+  Assert.IsTrue(TAtlasChecklist.Append('1. [ ] a'#10'2. [x] b'#10, 'c', mResult));
   Assert.AreEqual('1. [ ] a'#10'2. [x] b'#10'3. [ ] c'#10, mResult);
-  Assert.IsTrue(TAtlasTrackerChecklist.Append('- [ ] a'#10'  9) [ ] b'#10, 'c', mResult));
+  Assert.IsTrue(TAtlasChecklist.Append('- [ ] a'#10'  9) [ ] b'#10, 'c', mResult));
   Assert.AreEqual('- [ ] a'#10'  9) [ ] b'#10'  10) [ ] c'#10, mResult);
 end;
 
-procedure TAtlasTrackerChecklistTests.AppendRejectsEmpty;
+procedure TAtlasChecklistTests.AppendRejectsEmpty;
 var
   mResult: string;
 begin
-  Assert.IsFalse(TAtlasTrackerChecklist.Append('- [ ] a'#10, '  ', mResult));
+  Assert.IsFalse(TAtlasChecklist.Append('- [ ] a'#10, '  ', mResult));
   Assert.AreEqual('- [ ] a'#10, mResult);
-  Assert.IsFalse(TAtlasTrackerChecklist.Append('Kein Punkt'#10, 'c', mResult), 'ohne Checkliste');
-  Assert.IsTrue(TAtlasTrackerChecklist.Append('- [ ] a'#10, StringOfChar('z', 600), mResult));
-  Assert.AreEqual(Integer(Length('- [ ] a'#10'- [ ] ' + #10) + TAtlasTrackerChecklist.cMaxItemText),
+  Assert.IsFalse(TAtlasChecklist.Append('Kein Punkt'#10, 'c', mResult), 'ohne Checkliste');
+  Assert.IsTrue(TAtlasChecklist.Append('- [ ] a'#10, StringOfChar('z', 600), mResult));
+  Assert.AreEqual(Integer(Length('- [ ] a'#10'- [ ] ' + #10) + TAtlasChecklist.cMaxItemText),
     Integer(Length(mResult)), 'gekürzt');
 end;
 
-procedure TAtlasTrackerChecklistTests.TaskTargetsRoundTrip;
+procedure TAtlasChecklistTests.TaskTargetsRoundTrip;
 var
   mIndex: Integer;
 begin
-  Assert.IsTrue(TAtlasTrackerMarkdown.TaskIndexOf(TAtlasTrackerMarkdown.TaskTarget(7), mIndex));
+  Assert.IsTrue(TAtlasMarkdown.TaskIndexOf(TAtlasMarkdown.TaskTarget(7), mIndex));
   Assert.AreEqual(Integer(7), mIndex);
-  Assert.IsFalse(TAtlasTrackerMarkdown.TaskIndexOf('https://x.de', mIndex));
-  Assert.IsFalse(TAtlasTrackerMarkdown.TaskIndexOf('atlas-task:-1', mIndex));
-  Assert.IsFalse(TAtlasTrackerMarkdown.TaskIndexOf('atlas-task:', mIndex));
+  Assert.IsFalse(TAtlasMarkdown.TaskIndexOf('https://x.de', mIndex));
+  Assert.IsFalse(TAtlasMarkdown.TaskIndexOf('atlas-task:-1', mIndex));
+  Assert.IsFalse(TAtlasMarkdown.TaskIndexOf('atlas-task:', mIndex));
 end;
 
-procedure TAtlasTrackerChecklistTests.ToggleAllFlipsEveryItem;
+procedure TAtlasChecklistTests.ToggleAllFlipsEveryItem;
 var
   mItems: TArray<TAtlasChecklistItem>;
   mResult: string;
 begin
-  mItems := TAtlasTrackerChecklist.Items('- [ ] eins'#10'- [ ] zwei'#10'- [ ] drei');
-  Assert.IsTrue(TAtlasTrackerChecklist.ToggleAll('- [ ] eins'#10'- [ ] zwei'#10'- [ ] drei',
+  mItems := TAtlasChecklist.Items('- [ ] eins'#10'- [ ] zwei'#10'- [ ] drei');
+  Assert.IsTrue(TAtlasChecklist.ToggleAll('- [ ] eins'#10'- [ ] zwei'#10'- [ ] drei',
     TArray<TAtlasChecklistItem>.Create(mItems[0], mItems[2]), mResult));
   Assert.AreEqual('- [x] eins'#10'- [ ] zwei'#10'- [x] drei', mResult);
 end;
 
-procedure TAtlasTrackerChecklistTests.ToggleAllIsAllOrNothing;
+procedure TAtlasChecklistTests.ToggleAllIsAllOrNothing;
 var
   mItems: TArray<TAtlasChecklistItem>;
   mResult: string;
 begin
-  mItems := TAtlasTrackerChecklist.Items('- [ ] eins'#10'- [ ] zwei');
-  Assert.IsFalse(TAtlasTrackerChecklist.ToggleAll('- [ ] eins'#10'- [ ] geändert', mItems, mResult));
+  mItems := TAtlasChecklist.Items('- [ ] eins'#10'- [ ] zwei');
+  Assert.IsFalse(TAtlasChecklist.ToggleAll('- [ ] eins'#10'- [ ] geändert', mItems, mResult));
   Assert.AreEqual('- [ ] eins'#10'- [ ] geändert', mResult);
-  Assert.IsFalse(TAtlasTrackerChecklist.ToggleAll('- [ ] eins', nil, mResult), 'ohne Punkte gibt es nichts zu tun');
+  Assert.IsFalse(TAtlasChecklist.ToggleAll('- [ ] eins', nil, mResult), 'ohne Punkte gibt es nichts zu tun');
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasTrackerChecklistTests);
+  TDUnitX.RegisterTestFixture(TAtlasChecklistTests);
 
 end.

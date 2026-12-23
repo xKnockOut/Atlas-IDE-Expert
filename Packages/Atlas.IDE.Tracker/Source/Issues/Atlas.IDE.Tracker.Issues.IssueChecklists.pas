@@ -4,7 +4,7 @@
 /// Checklisten im Fenster „Atlas-Issue“ (#1273, issues.preview.checklists):
 /// Klick auf ein Kästchen bzw. „Punkt hinzufügen …“ lädt im Hintergrund die
 /// aktuelle Beschreibung (IAtlasTrackerDescriptions), prüft die Zeile
-/// (TAtlasTrackerChecklist), schreibt zurück und zeigt den neuen Text; ein
+/// (TAtlasChecklist), schreibt zurück und zeigt den neuen Text; ein
 /// Schreiben zur Zeit. Durch Tests belegte Punkte (#2644) hakt CheckItems auf
 /// demselben Weg in einem Zug ab. Wurde die Beschreibung inzwischen geändert, schreibt
 /// Atlas nichts, lädt neu und meldet es. Lehnt der Tracker ab (401/403) oder
@@ -23,7 +23,7 @@ uses
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
@@ -89,7 +89,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
-  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.Preview;
 
 type
@@ -157,11 +157,11 @@ begin
   end;
   if AJob.Change = TChecklistChange.Toggle then
   begin
-    mOk := TAtlasTrackerChecklist.ToggleAll(mCurrent, AJob.Items, Result.Text);
+    mOk := TAtlasChecklist.ToggleAll(mCurrent, AJob.Items, Result.Text);
   end
   else
   begin
-    mOk := TAtlasTrackerChecklist.Append(mCurrent, AJob.Text, Result.Text);
+    mOk := TAtlasChecklist.Append(mCurrent, AJob.Text, Result.Text);
   end;
   if not mOk then
   begin
@@ -491,7 +491,7 @@ var
 begin
   mView := FContext.View;
   // Der Punkt, wie er angezeigt wurde; ChangeChecklist vergleicht ihn mit dem aktuellen Text.
-  if Writable(Self, mView) and TAtlasTrackerChecklist.Find(mView.State.Details.Description, AIndex, mItem) then
+  if Writable(Self, mView) and TAtlasChecklist.Find(mView.State.Details.Description, AIndex, mItem) then
   begin
     ChangeChecklist(Self, TChecklistChange.Toggle, TArray<TAtlasChecklistItem>.Create(mItem), '');
   end;
@@ -541,7 +541,7 @@ begin
   Result := (Trim(AKey) <> '') and FContext.Cache.Get(ATarget, AKey, TAtlasIdeIssueContext.NowUtc, mDetails);
   if Result then
   begin
-    AProgress := TAtlasTrackerChecklist.Progress(mDetails.Description);
+    AProgress := TAtlasChecklist.Progress(mDetails.Description);
   end;
 end;
 

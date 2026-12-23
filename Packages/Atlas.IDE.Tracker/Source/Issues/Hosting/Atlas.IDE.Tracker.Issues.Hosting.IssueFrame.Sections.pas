@@ -28,8 +28,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type

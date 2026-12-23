@@ -3,7 +3,9 @@
 /// <remarks>
 /// Menüs der Tafel (#767, #3096 aus Board gelöst): Rechtsklick auf einen Bereich
 /// („Ausblenden“ wie #628, „Einstellungen dazu …“, „Seite anpassen“) und die
-/// Menüs „Layout“ und „Bereich hinzufügen“ der Leiste.</remarks>
+/// Menüs „Layout“ und „Bereich hinzufügen“ der Leiste. Eigene Kacheln (#3807)
+/// haben dazu „Bearbeiten …“ und „Aktualisieren“, wenn die Quelle der Tafel sie
+/// nennt (IAtlasOwnTileMenu).</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.Board.Menus;
 
 interface
@@ -11,7 +13,7 @@ interface
 uses
   System.Classes,
   Vcl.Menus,
-  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Board.Shared;
 
@@ -26,8 +28,8 @@ type
     FBarMenu: TPopupMenu;
     FOnAskName: TAtlasWelcomeAskName;
     FOnConfirm: TAtlasWelcomeConfirm;
-    /// <summary>Fügt dem Menü eines Bereichs einen Eintrag hinzu; vor „Seite anpassen“ einen Trennstrich.</summary>
-    procedure AddSectionItem(AId: TAtlasWelcomeTextId; ATag: Integer; const AOnClick: TNotifyEvent);
+    /// <summary>Fügt dem Menü eines Bereichs einen Eintrag hinzu.</summary>
+    procedure AddSectionItem(const ACaption: string; ATag: Integer; const AOnClick: TNotifyEvent);
     /// <summary>Fügt dem Menü der Leiste einen Eintrag mit Text und Klick hinzu.</summary>
     function AddBarItem(const ACaption: string; const AOnClick: TNotifyEvent): TMenuItem;
     /// <summary>Menü eines Bereichs geht auf: Einträge für den Bereich unter dem Klick vorbereiten.</summary>
@@ -36,6 +38,12 @@ type
     procedure SectionMenuHide(Sender: TObject);
     /// <summary>„Einstellungen dazu …“: Optionsseite mit der Einstellung des Bereichs.</summary>
     procedure SectionMenuSettings(Sender: TObject);
+    /// <summary>Befehle der eigenen Kachel AId (#3807); leer für andere Bereiche.</summary>
+    function ActionsOf(const AId: string): TAtlasOwnTileActions;
+    /// <summary>„Bearbeiten …“: Dialog der eigenen Kachel.</summary>
+    procedure SectionMenuEdit(Sender: TObject);
+    /// <summary>„Aktualisieren“: eigene Kachel jetzt laden bzw. zählen.</summary>
+    procedure SectionMenuRefresh(Sender: TObject);
     /// <summary>„Seite anpassen“: Bearbeitungsmodus umschalten.</summary>
     procedure SectionMenuCustomize(Sender: TObject);
     /// <summary>Wechselt zum gewählten Layout, wenn es nicht schon aktiv ist.</summary>
@@ -84,6 +92,8 @@ uses
   System.UITypes,
   Vcl.Controls,
   Vcl.Dialogs,
+  Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Texts,
+  Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 const
@@ -91,6 +101,9 @@ const
   cTagHide = 1;
   cTagSettings = 2;
   cTagCustomize = 3;
+  cTagLine = 4;
+  cTagEdit = 5;
+  cTagRefresh = 6;
 
 /// <summary>Bereich, in dem AComponent liegt; '' ohne.</summary>
 function SectionIdOf(AComponent: TComponent): string;
@@ -122,26 +135,24 @@ begin
   FBoard := ABoard;
   FSectionMenu := TPopupMenu.Create(Self);
   FSectionMenu.OnPopup := SectionMenuPopup;
-  AddSectionItem(TAtlasWelcomeTextId.WelcomeArrangeHide, cTagHide, SectionMenuHide);
-  AddSectionItem(TAtlasWelcomeTextId.WelcomeArrangeSettings, cTagSettings, SectionMenuSettings);
-  AddSectionItem(TAtlasWelcomeTextId.WelcomeArrangeCustomize, cTagCustomize, SectionMenuCustomize);
+  AddSectionItem(TAtlasOwnTileStrings.Text(TAtlasOwnTileTextId.Edit), cTagEdit, SectionMenuEdit);
+  AddSectionItem(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeHide), cTagHide, SectionMenuHide);
+  AddSectionItem(TAtlasOwnTileStrings.Text(TAtlasOwnTileTextId.Refresh), cTagRefresh, SectionMenuRefresh);
+  AddSectionItem(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeSettings), cTagSettings,
+    SectionMenuSettings);
+  AddSectionItem('-', cTagLine, nil);
+  AddSectionItem(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeCustomize), cTagCustomize,
+    SectionMenuCustomize);
   FBarMenu := TPopupMenu.Create(Self);
 end;
 
-procedure TAtlasWelcomeBoardMenus.AddSectionItem(AId: TAtlasWelcomeTextId; ATag: Integer;
+procedure TAtlasWelcomeBoardMenus.AddSectionItem(const ACaption: string; ATag: Integer;
   const AOnClick: TNotifyEvent);
 var
   mItem: TMenuItem;
 begin
-  // „Seite anpassen“ steht hinter einem Trennstrich (Eintrag 2).
-  if ATag = cTagCustomize then
-  begin
-    mItem := TMenuItem.Create(FSectionMenu);
-    mItem.Caption := '-';
-    FSectionMenu.Items.Add(mItem);
-  end;
   mItem := TMenuItem.Create(FSectionMenu);
-  mItem.Caption := TAtlasWelcomeStrings.Text(AId);
+  mItem.Caption := ACaption;
   mItem.Tag := ATag;
   mItem.OnClick := AOnClick;
   FSectionMenu.Items.Add(mItem);
@@ -191,6 +202,51 @@ begin
     procedure(ASource: IAtlasWelcomeArrangeSource)
     begin
       ASource.ShowSectionSettings(mId);
+    end);
+end;
+
+function TAtlasWelcomeBoardMenus.ActionsOf(const AId: string): TAtlasOwnTileActions;
+var
+  mMenu: IAtlasOwnTileMenu;
+begin
+  Result := [];
+  if (AId <> '') and Supports(FBoard.Source, IAtlasOwnTileMenu, mMenu) then
+  begin
+    Result := mMenu.ActionsOf(AId);
+  end;
+end;
+
+procedure TAtlasWelcomeBoardMenus.SectionMenuEdit(Sender: TObject);
+var
+  mId: string;
+begin
+  mId := FMenuId;
+  FBoard.Later(
+    procedure(ASource: IAtlasWelcomeArrangeSource)
+    var
+      mMenu: IAtlasOwnTileMenu;
+    begin
+      if Supports(ASource, IAtlasOwnTileMenu, mMenu) then
+      begin
+        mMenu.EditTile(mId);
+      end;
+    end);
+end;
+
+procedure TAtlasWelcomeBoardMenus.SectionMenuRefresh(Sender: TObject);
+var
+  mId: string;
+begin
+  mId := FMenuId;
+  FBoard.Later(
+    procedure(ASource: IAtlasWelcomeArrangeSource)
+    var
+      mMenu: IAtlasOwnTileMenu;
+    begin
+      if Supports(ASource, IAtlasOwnTileMenu, mMenu) then
+      begin
+        mMenu.RefreshTile(mId);
+      end;
     end);
 end;
 
@@ -372,8 +428,10 @@ procedure TAtlasWelcomeBoardMenus.PrepareSectionMenu(const AId: string);
 var
   mItem: TMenuItem;
   mIndex: Integer;
+  mActions: TAtlasOwnTileActions;
 begin
   FMenuId := AId;
+  mActions := ActionsOf(AId);
   for mIndex := 0 to FSectionMenu.Items.Count - 1 do
   begin
     mItem := FSectionMenu.Items[mIndex];
@@ -385,10 +443,15 @@ begin
           mItem.Visible := FBoard.State.CanCustomize;
           mItem.Checked := FBoard.State.Editing;
         end;
+      // Trennstrich nur mit „Seite anpassen“ dahinter.
+      cTagLine:
+        mItem.Visible := FBoard.State.CanCustomize;
+      cTagEdit:
+        mItem.Visible := TAtlasOwnTileAction.Edit in mActions;
+      cTagRefresh:
+        mItem.Visible := TAtlasOwnTileAction.Refresh in mActions;
     end;
   end;
-  // Trennstrich nur mit „Seite anpassen“ dahinter.
-  FSectionMenu.Items[2].Visible := FBoard.State.CanCustomize;
 end;
 
 procedure TAtlasWelcomeBoardMenus.AttachTo(AFrame: TAtlasWelcomeSectionFrame; AOn: Boolean);

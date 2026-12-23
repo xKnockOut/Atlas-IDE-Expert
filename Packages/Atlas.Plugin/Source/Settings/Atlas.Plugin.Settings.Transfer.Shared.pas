@@ -593,8 +593,12 @@ begin
   end;
 end;
 
+/// <summary>Trägt AText Zugangsdaten? Eine JSON-Liste oder ein JSON-Objekt darin zählt gelesen, weil ihr Text Umbruch
+/// und Umlaut maskiert.</summary>
+function HasSecretInText(const AText: string): Boolean; forward;
+
 /// <summary>Trägt AValue Zugangsdaten? Strings unter einem Schlüssel wie token/password, Adressen mit
-/// Benutzer oder Token; Wahrheitswerte und Zahlen nie.</summary>
+/// Benutzer oder Token, auch in einem String aus JSON; Wahrheitswerte und Zahlen nie.</summary>
 function HasSecret(AValue: TJSONValue; const AKey: string; AMarked: Boolean): Boolean;
 var
   mPair: TJSONPair;
@@ -604,7 +608,7 @@ begin
   if TJsonRead.IsString(AValue) then
   begin
     Result := (TJSONString(AValue).Value <> '') and
-      (AMarked or TTextCheckin.IsCredentialKey(AKey) or TTextCheckin.HasUrlCredentials(TJSONString(AValue).Value));
+      (AMarked or TTextCheckin.IsCredentialKey(AKey) or HasSecretInText(TJSONString(AValue).Value));
   end
   else if AValue is TJSONObject then
   begin
@@ -625,6 +629,25 @@ begin
         Exit(True);
       end;
     end;
+  end;
+end;
+
+function HasSecretInText(const AText: string): Boolean;
+var
+  mValue: TJSONValue;
+begin
+  mValue := TJsonRead.Parse(AText);
+  try
+    if (mValue is TJSONArray) or (mValue is TJSONObject) then
+    begin
+      Result := HasSecret(mValue, '', False);
+    end
+    else
+    begin
+      Result := TTextCheckin.HasCredentialsInText(AText);
+    end;
+  finally
+    mValue.Free;
   end;
 end;
 

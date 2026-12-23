@@ -3294,6 +3294,17 @@ type
     /// mit Datum und Zahlen; aus = keine Kachel, keine Abfrage für sie.</summary>
     property WelcomePageVersions: Boolean read FWelcomeTiles.WelcomePageVersions
       write FWelcomeTiles.WelcomePageVersions;
+    /// <summary>Eigene Kacheln (#3807, welcomePage.widgets.enabled) der Willkommensseite; aus = keine eigene Kachel,
+    /// kein Netzzugriff.</summary>
+    property WelcomePageWidgets: Boolean read FWelcomeTiles.WelcomePageWidgets write FWelcomeTiles.WelcomePageWidgets;
+    /// <summary>Persönliche eigene Kacheln (#3807, welcomePage.widgets.items) als JSON-Text eines Arrays; Format in
+    /// Atlas.Plugin.OwnTiles.Store.</summary>
+    property WelcomePageWidgetsItems: string read FWelcomeTiles.WelcomePageWidgetsItems
+      write FWelcomeTiles.WelcomePageWidgetsItems;
+    /// <summary>Persönlich ausgeblendete Kacheln der .atlas (#3807, welcomePage.widgets.hidden), durch Komma
+    /// getrennt.</summary>
+    property WelcomePageWidgetsHidden: string read FWelcomeTiles.WelcomePageWidgetsHidden
+      write FWelcomeTiles.WelcomePageWidgetsHidden;
     /// <summary>Tracker (#765, issues.tracker): '' = aus der .atlas, "github" oder "youtrack".</summary>
     property IssuesTracker: string read FIssues.IssuesTracker write FIssues.IssuesTracker;
     /// <summary>„Beginnen“ (#765, issues.start): "branch" legt einen Branch an und checkt ihn aus,

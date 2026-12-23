@@ -211,7 +211,7 @@ begin
       ScanCredentials(TJSONArray(AValue).Items[mIndex], APath);
     end;
   end
-  else if (AValue is TJSONString) and TTextCheckin.HasUrlCredentials(TJSONString(AValue).Value) then
+  else if (AValue is TJSONString) and TTextCheckin.HasCredentialsInText(TJSONString(AValue).Value) then
   begin
     Report(TAtlasTeamIssueKind.Credential, APath);
   end;
@@ -695,6 +695,7 @@ const
   cDisplayRules = 8;
   cLaunchGroups = 9;
   cExceptionRules = 10;
+  cWelcomeTiles = 11;
 begin
   if ReadListKey(AKey, AValue) then
   begin
@@ -702,7 +703,7 @@ begin
   end;
   case IndexStr(AKey, ['version', 'naming', 'formatFunctions', 'startProfiles', 'ci', 'tracker', 'vcs',
     TAtlasHiddenPlaces.cKey, TAtlasTeamFile.cDisplayRulesKey, TAtlasTeamFile.cLaunchGroupsKey,
-    TAtlasTeamFile.cExceptionRulesKey]) of
+    TAtlasTeamFile.cExceptionRulesKey, TAtlasTeamFile.cWelcomeTilesKey]) of
     cVersion:
       ReadVersion(AValue);
     cNaming:
@@ -725,6 +726,8 @@ begin
       FTeam.LaunchGroups := ArrayText(AValue, AKey);
     cExceptionRules:
       FTeam.ExceptionRules := ArrayText(AValue, AKey);
+    cWelcomeTiles:
+      FTeam.WelcomeTiles := ArrayText(AValue, AKey);
   else
     Report(TAtlasTeamIssueKind.UnknownKey, AKey);
     ScanCredentials(AValue, AKey);

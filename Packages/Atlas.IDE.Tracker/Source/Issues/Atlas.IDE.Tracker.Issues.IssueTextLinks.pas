@@ -14,7 +14,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.TextLinks,
   Atlas.IDE.Tracker.Issues.TextStates;
@@ -55,7 +55,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Markdown,
+  Atlas.Plugin.Markdown.Doc,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -132,10 +132,10 @@ begin
   begin
     Exit;
   end;
-  mSegments := TAtlasTrackerMarkdown.Segments(ADetails.Description);
+  mSegments := TAtlasMarkdown.Segments(ADetails.Description);
   for mComment in ADetails.Comments do
   begin
-    mSegments := mSegments + TAtlasTrackerMarkdown.Segments(mComment.Text);
+    mSegments := mSegments + TAtlasMarkdown.Segments(mComment.Text);
   end;
   FStates.Load(TAtlasIssueTextLinks.LinksIn(TAtlasIssueTextLinks.Linked(mSegments, FScope, nil), FScope));
 end;
