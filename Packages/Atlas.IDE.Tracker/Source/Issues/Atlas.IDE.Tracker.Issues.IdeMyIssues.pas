@@ -111,6 +111,8 @@
 ///   Liste mit Quelle je Zeile, gemeinsamer Sortierung und Filtern
 ///   (TAtlasMyIssuesPlan.TogetherView, SelectTogether); abgefragt wird wie bei
 ///   „Alle Tracker-Projekte“ nacheinander, nie zweimal zugleich.
+/// - Nach Stimmen (#2457, SelectTogether): Zeilen eines Projekts bzw. jeder Gruppe
+///   nach Stimmen statt in der Folge der Abfrage; nur mit issues.reactions.
 /// - Wieder geöffnet (#2127, issues.reopened): Marke, Grund und
 ///   „Weiterarbeiten“ auf dem alten Branch (Services.Reopened, Starter.Resume).
 /// - Rechte im Tracker (#2437): View trägt je Zeile, warum „Beginnen“ und
@@ -363,7 +365,7 @@ begin
   FCommands.SetFilter(ACaption, AIssues);
 end;
 
-/// <summary>„Alle Tracker-Projekte“ (#1928): Gruppen aus der Ansicht ABase des gezeigten Projekts.</summary>
+/// <summary>„Alle Tracker-Projekte“ (#1928): Gruppen, sortiert wie die Ansicht ABase des gezeigten Projekts.</summary>
 function AllView(AIssues: TAtlasIdeIssues; const ABase: TAtlasIssuesView): TAtlasIssuesView;
 var
   mChoice: TAtlasTrackerChoice;
@@ -375,14 +377,16 @@ begin
   begin
     mGroup.Caption := mChoice.Caption;
     mGroup.Project := mChoice.Match;
-    mGroup.View := AIssues.ViewOf(mChoice.Match);
+    mGroup.View := TAtlasMyIssuesPlan.InOrder(AIssues.ViewOf(mChoice.Match), ABase.Together.Order,
+      ABase.Together.Filter);
     mGroups := mGroups + [mGroup];
   end;
   Result := TAtlasMyIssuesPlan.AllView(ABase, mGroups, TAtlasSettings.Current.IssuesAllProjectsPerGroup);
 end;
 
 /// <summary>„Alle zusammen“ (#2645): eine Liste aus den Ansichten aller Tracker-Projekte auf der Ansicht ABase des
-/// gezeigten Projekts; der eigene Login kommt aus den Meldungen zu meinen Issues.</summary>
+/// gezeigten Projekts mit deren Sortierung und Filter; der eigene Login kommt aus den Meldungen zu meinen Issues.
+/// </summary>
 function TogetherView(AIssues: TAtlasIdeIssues; const ABase: TAtlasIssuesView): TAtlasIssuesView;
 var
   mChoice: TAtlasTrackerChoice;
@@ -403,8 +407,7 @@ begin
     mSource.View := AIssues.ViewOf(mChoice.Match);
     mSources := mSources + [mSource];
   end;
-  Result := TAtlasMyIssuesPlan.TogetherView(ABase, mSources, AIssues.Context.Selection.Order,
-    AIssues.Context.Selection.Filter);
+  Result := TAtlasMyIssuesPlan.TogetherView(ABase, mSources, ABase.Together.Order, ABase.Together.Filter);
 end;
 
 /// <summary>Trägt in AView ein, was die Kachel zu den Abfragen des Projekts mit dem Ziel ACached zeigt: Auswahl,
@@ -502,6 +505,8 @@ begin
 end;
 
 function TAtlasIdeIssues.View: TAtlasIssuesView;
+var
+  mReactions: Boolean;
 begin
   Result := Default(TAtlasIssuesView);
   Result.Items := nil;
@@ -509,7 +514,9 @@ begin
   begin
     Exit;
   end;
-  Result := ViewOf(FContext.Selection.CurrentProject);
+  mReactions := TAtlasSettings.Current.IssuesReactions;
+  Result := TAtlasMyIssuesPlan.InOrder(ViewOf(FContext.Selection.CurrentProject),
+    TAtlasMyIssuesPlan.OrderOf(FContext.Selection.Order, mReactions), FContext.Selection.Filter);
   if FContext.Selection.TogetherMode then
   begin
     Result := TogetherView(Self, Result);
@@ -524,6 +531,11 @@ begin
   end;
   Result.Locks := LocksFor(Self, Result);
   FContext.Selection.AddChoices(Result);
+  Result.OffersVotes := mReactions;
+  if not mReactions then
+  begin
+    Result := TAtlasMyIssuesPlan.WithoutVotes(Result);
+  end;
   // Anderes Projekt oder Punkt (#1271): Titel „Meine Issues · <Projekt>“ nachziehen, nicht mitten im Zeichnen.
   if TAtlasMyIssuesMessages.TitleText(Result.ProjectName, Length(Result.Unseen) > 0) <> FTitle.Last then
   begin

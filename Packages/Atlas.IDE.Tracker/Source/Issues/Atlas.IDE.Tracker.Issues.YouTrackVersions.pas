@@ -550,7 +550,8 @@ begin
   end;
 end;
 
-/// <summary>Liest Kennung und Titel eines Issues aus AItems, bis AMax erreicht ist; False = genug.</summary>
+/// <summary>Liest Kennung und Titel eines Issues aus AItems, bis AMax erreicht ist; False = genug. Personen fragt die
+/// Abfrage nicht ab, deshalb ohne Server für ihre Bilder.</summary>
 function TakeIssues(AItems: TJSONArray; AIssues: TList<TAtlasTrackerIssue>; AMax: Integer): Boolean;
 var
   mItem: TJSONValue;
@@ -559,7 +560,7 @@ begin
   for mItem in AItems do
   begin
     if (AIssues.Count < AMax) and (mItem is TJSONObject) and
-      TAtlasYouTrackParse.IssueOf(TJSONObject(mItem), mIssue) then
+      TAtlasYouTrackParse.IssueOf(TJSONObject(mItem), '', mIssue) then
     begin
       AIssues.Add(mIssue);
     end;

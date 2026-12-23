@@ -42,6 +42,9 @@ type
     /// <summary>#2127: Zustand vor dem ersten Wechsel und neuester Kommentar mit Text.</summary>
     [Test]
     procedure SummarizeKeepsReturnAndReason;
+    /// <summary>Jeder Urheber einmal, mit seinem neuesten Namen und Bild; ein unbekannter zählt als eigener.</summary>
+    [Test]
+    procedure SummarizeCollectsAuthors;
     [Test]
     procedure SummarizeLimitsAndCountsRest;
     /// <summary>#2461: Jede Erwähnung ist eine eigene Meldung mit ihrem Kommentar; die übrigen Änderungen bleiben
@@ -307,6 +310,35 @@ begin
   Assert.AreEqual(At(3), mNotices[0].LastCommentAt, 1 / SecsPerDay);
   Assert.AreEqual(At(1), mNotices[0].First, 1 / SecsPerDay, 'erste Änderung, gleich welcher Art');
   Assert.AreEqual(At(4), mNotices[0].Time, 1 / SecsPerDay, 'letzte Änderung');
+end;
+
+procedure TAtlasTrackerNotifyTests.SummarizeCollectsAuthors;
+var
+  mChanges: TArray<TAtlasTrackerChange>;
+  mNotice: TAtlasTrackerNotice;
+  mRest: Integer;
+begin
+  mChanges := nil;
+  SetLength(mChanges, 3);
+  mChanges[0] := Change('ATL-1', TAtlasTrackerChangeKind.State, 'anna', 3);
+  mChanges[0].AuthorName := 'Anna Berger';
+  mChanges[0].AuthorAvatar := 'https://firma.example/hub/anna?s=48';
+  mChanges[1] := Change('ATL-1', TAtlasTrackerChangeKind.Comment, 'Anna', 1);
+  mChanges[1].AuthorAvatar := 'https://firma.example/hub/alt';
+  mChanges[2] := Change('ATL-1', TAtlasTrackerChangeKind.Other, 'anna', 4);
+  mNotice := TAtlasTrackerNotify.Summarize(mChanges, 10, mRest)[0];
+  Assert.AreEqual(1, Integer(Length(mNotice.Authors)));
+  Assert.AreEqual('Anna', mNotice.Authors[0].Login, 'Schreibweise der ersten Änderung');
+  Assert.AreEqual('Anna Berger', mNotice.Authors[0].Name);
+  Assert.AreEqual('https://firma.example/hub/anna?s=48', mNotice.Authors[0].Avatar);
+  mNotice := TAtlasTrackerNotify.Summarize(mChanges + TArray<TAtlasTrackerChange>.Create(
+    Change('ATL-1', TAtlasTrackerChangeKind.Assigned, 'ben', 5), Change('ATL-1', TAtlasTrackerChangeKind.Other, '', 6)),
+    10, mRest)[0];
+  Assert.AreEqual(3, Integer(Length(mNotice.Authors)));
+  Assert.AreEqual('ben', mNotice.Authors[1].Login);
+  Assert.AreEqual('', mNotice.Authors[2].Login);
+  mChanges := nil;
+  mNotice := Default(TAtlasTrackerNotice);
 end;
 
 procedure TAtlasTrackerNotifyTests.SummarizeLimitsAndCountsRest;

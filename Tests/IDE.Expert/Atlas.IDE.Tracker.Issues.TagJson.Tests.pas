@@ -150,7 +150,7 @@ var
   mBoard: TAtlasBoardSnapshot;
 begin
   mTarget := TAtlasTrackerTarget.Create('youtrack', 'https://beispiel.youtrack.cloud', 'ATL', '');
-  Assert.IsTrue(TAtlasYouTrackParse.ParseIssues('[' + cIssue + ']', 5, mIssues));
+  Assert.IsTrue(TAtlasYouTrackParse.ParseIssues('[' + cIssue + ']', mTarget.Server, 5, mIssues));
   Assert.AreEqual(cShown, Shown(mIssues[0].Tags), 'Liste');
   Assert.IsTrue(TAtlasYouTrackParse.ParseDetails(cIssue, mTarget, False, mDetails));
   Assert.AreEqual(cShown, Shown(mDetails.Tags), 'Fenster');
@@ -173,9 +173,9 @@ var
   mCount: Integer;
 begin
   mTarget := TAtlasTrackerTarget.Create('github', 'https://github.com', 'beispiel/atlas', '');
-  Assert.IsTrue(TAtlasGitHubParse.ParseIssues('{"items":[' + cIssue + ']}', 5, mIssues));
+  Assert.IsTrue(TAtlasGitHubParse.ParseIssues('{"items":[' + cIssue + ']}', mTarget.Server, 5, mIssues));
   Assert.AreEqual(cShown, Shown(mIssues[0].Tags), 'Liste');
-  Assert.IsTrue(TAtlasGitHubParse.ParseDetails(cIssue, mDetails, mCount));
+  Assert.IsTrue(TAtlasGitHubParse.ParseDetails(cIssue, mTarget.Server, mDetails, mCount));
   Assert.AreEqual(cShown, Shown(mDetails.Tags), 'Fenster');
   Assert.AreEqual('', mDetails.Tags[0].Note, 'Beschreibung nur in der Auswahlliste');
   mBoard := TAtlasBoardSnapshot.Empty;

@@ -4,10 +4,9 @@
 /// Kommentare aufklappen), verknüpftes oder im Text genanntes (#2645) Issue öffnen, Kästchen der Checkliste melden
 /// und „Punkt hinzufügen …“ melden (#1273), „Unteraufgabe anlegen …“ und „Verknüpfen …“ melden (#1279), Wünsche zu
 /// Tests der Checkliste (#2644) und „Neu zusammenfassen“ melden (#2462), Klicks in der Tag-Zeile (#3803). Auch das
-/// Menü eines Punkts öffnet erst danach (#2644). Sie ersetzen den Inhalt samt dem Steuerelement des Klicks, oder ein
-/// anderer tut es, solange ihr Dialog offen ist; deshalb merken, eine Nachricht an das Fenster schicken und in deren
-/// Handler mit Run ausführen. Mit dem
-/// Fenster verfällt die Nachricht.</remarks>
+/// Menü eines Punkts (#2644) und die Auswahl der Reaktionen (#2457) öffnen erst danach. Sie ersetzen den Inhalt samt
+/// dem Steuerelement des Klicks, oder ein anderer tut es, solange ihr Dialog offen ist; deshalb merken, eine Nachricht
+/// an das Fenster schicken und in deren Handler mit Run ausführen. Mit dem Fenster verfällt die Nachricht.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
 
 interface
@@ -43,8 +42,8 @@ type
     /// <summary>Klick in der Tag-Zeile (#3803), gültig mit FHasTag.</summary>
     FTag: TAtlasIssueTagRequest;
     FHasTag: Boolean;
-    /// <summary>Menü eines Punkts der Checkliste zeigen; nil ohne.</summary>
-    FTaskMenu: TProc;
+    /// <summary>Menü zeigen; nil ohne.</summary>
+    FMenu: TProc;
     /// <summary>Nachricht schicken; ohne Fenster bleibt der Wunsch bis zur nächsten.</summary>
     procedure Post;
     /// <summary>Gemerktes Issue (Verknüpfung bzw. Kennung im Text) an AEvents melden und vergessen.</summary>
@@ -72,8 +71,8 @@ type
     procedure AddLink;
     /// <summary>Wunsch ARequest zu einem Test der Checkliste melden (Events.TaskTest, #2644).</summary>
     procedure TaskTest(const ARequest: TAtlasChecklistTestRequest);
-    /// <summary>Menü eines Punkts mit AShow zeigen (#2644).</summary>
-    procedure TaskMenu(const AShow: TProc);
+    /// <summary>Menü eines Punkts (#2644) bzw. Auswahl der Reaktionen (#2457) mit AShow zeigen.</summary>
+    procedure ShowMenu(const AShow: TProc);
     /// <summary>„Neu zusammenfassen“ melden (Events.Summarize, #2462).</summary>
     procedure Summarize;
     /// <summary>Klick ARequest der Tag-Zeile melden (Events.Tag, #3803).</summary>
@@ -171,9 +170,9 @@ begin
   Post;
 end;
 
-procedure TAtlasIssueDeferred.TaskMenu(const AShow: TProc);
+procedure TAtlasIssueDeferred.ShowMenu(const AShow: TProc);
 begin
-  FTaskMenu := AShow;
+  FMenu := AShow;
   Post;
 end;
 
@@ -262,8 +261,8 @@ begin
   RunWish(FAddLink, AEvents.AddLink);
   RunWish(FSummarize, AEvents.Summarize);
   // Ganz zuletzt: Solange das Menü offen ist, laufen weitere Nachrichten.
-  mMenu := FTaskMenu;
-  FTaskMenu := nil;
+  mMenu := FMenu;
+  FMenu := nil;
   TAtlasCalls.Call(mMenu);
 end;
 

@@ -31,6 +31,8 @@
 ///   der Reiter „Verlauf“ (#2451, TAtlasIdeIssueHistory).
 /// - Feldleiste (#2434, TAtlasIdeIssueFields) im Reiter „Details“; nach einer
 ///   Änderung lädt das Issue neu.
+/// - Stimmen und Reaktionen (#2457, TAtlasIdeIssueReactions) im Kopf und an
+///   den Kommentaren; ein Klick schreibt sofort, danach lädt das Issue neu.
 /// - „Anhängen …“ (#1276, issues.attach) im Fenster ruft den Hook Attach mit
 ///   Tracker und Kennung des gezeigten Issues.
 /// - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse,
@@ -52,6 +54,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.FieldPrompts,
   Atlas.IDE.Tracker.Issues.IssueParts,
+  Atlas.IDE.Tracker.Issues.IssueReactions,
   Atlas.IDE.Tracker.Issues.IssueLoad,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
@@ -96,6 +99,8 @@ type
     /// <summary>Kommentar zu AKey gesendet, das Feld zeigt schon ein anderes Issue: dessen Entwurf löschen.
     /// </summary>
     CommentSent: TAtlasIssuePreviewSentHook;
+    /// <summary>Zahl der Stimmen eines Issues gelesen bzw. geändert (#2457): „Meine Issues“ zieht sie nach.</summary>
+    Votes: TAtlasIssueVotesHook;
     /// <summary>Auswahl, wer Kommentare zu dieser Kennung sieht (#2436); nil ohne Sichtbarkeit.</summary>
     Audience: TFunc<TAtlasTrackerTarget, string, IAtlasAudienceChoice>;
     /// <summary>Projektdatei für den Reiter „Entwicklung“ zu einem Issue dieses Trackers ('' ohne).</summary>
@@ -108,7 +113,8 @@ type
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     Tests: TAtlasIssueTestHooks;
-    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste (#2434); nil bzw. '' = unbekannt.</summary>
+    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste (#2434) und an eigenen Reaktionen (#2457); nil bzw.
+    /// '' = unbekannt.</summary>
     Me: TAtlasIssueFieldsMe;
     /// <summary>Den Anmeldenamen merken, den die Feldleiste beim Tracker erfragt hat; nil = nirgends.</summary>
     KeepMe: TAtlasIssueFieldsKeepMe;
@@ -169,8 +175,8 @@ type
     /// <summary>Eine Seite vor im Verlauf.</summary>
     procedure GoForward;
     /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266), Sperren und Stern
-    /// nach den Rechten (#2437); nach „Beginnen“, „Beenden“, geänderten Einstellungen und gelesenen Rechten. Der Inhalt
-    /// bleibt stehen.</summary>
+    /// nach den Rechten (#2437), Stimmen und Reaktionen nach issues.reactions und dem Zugang (#2457); nach „Beginnen“,
+    /// „Beenden“, geänderten Einstellungen, neuem Token und gelesenen Rechten. Der Inhalt bleibt stehen.</summary>
     procedure UpdateWrite;
     /// <summary>Anderer Zugang (Token): Gruppen des alten Benutzers stehen im Kommentarfeld nicht mehr zur Wahl
     /// (#2436).</summary>
@@ -273,6 +279,7 @@ begin
   mHooks.Tests := FHooks.Tests;
   mHooks.Me := FHooks.Me;
   mHooks.KeepMe := FHooks.KeepMe;
+  mHooks.Votes := FHooks.Votes;
   mHooks.Tags.Filter := FHooks.FilterTag;
   mHooks.Tags.Rights := FHooks.Rights;
   mHooks.Tags.Redraw :=
@@ -303,7 +310,7 @@ begin
   mHooks.Reload :=
     procedure(AEntry: TAtlasIssueHistoryEntry)
     begin
-      mOwner.FLoad.Load(AEntry);
+      mOwner.FLoad.Reload(AEntry);
     end;
   mHooks.Refresh :=
     procedure
@@ -630,6 +637,7 @@ begin
   FParts.Development.Wire(AView);
   FParts.History.Wire(AView);
   FParts.Fields.Wire(AView);
+  FParts.Reactions.Wire(AView);
   FLoad.ApplyHookFlags(AView);
   FLoad.ShowCurrent;
 end;
@@ -798,6 +806,7 @@ begin
   FParts.Locks.Update;
   FParts.Fields.UpdateLocks;
   FParts.Tags.Update;
+  FParts.Reactions.Update;
   FParts.Star.Update;
 end;
 

@@ -24,6 +24,9 @@ type
     procedure KeysAndIds;
     [Test]
     procedure TimeAsUtc;
+    /// <summary>Erstes Objekt eines einzelnen Werts bzw. einer Liste; nil ohne Objekt.</summary>
+    [Test]
+    procedure FirstObjectOfValue;
   end;
 
 implementation
@@ -38,6 +41,23 @@ uses
 function Parsed(const AJson: string): TJSONValue;
 begin
   Result := TJSONObject.ParseJSONValue(AJson);
+end;
+
+/// <summary>„name“ des ersten Objekts in AJson; „nil“ ohne.</summary>
+function FirstName(const AJson: string): string;
+var
+  mValue: TJSONValue;
+begin
+  mValue := Parsed(AJson);
+  try
+    Result := 'nil';
+    if TAtlasYouTrackJson.FirstObject(mValue) <> nil then
+    begin
+      Result := TJsonRead.Text(TAtlasYouTrackJson.FirstObject(mValue), 'name');
+    end;
+  finally
+    mValue.Free;
+  end;
 end;
 
 { TAtlasYouTrackJsonTests }
@@ -114,6 +134,16 @@ begin
   finally
     mObject.Free;
   end;
+end;
+
+procedure TAtlasYouTrackJsonTests.FirstObjectOfValue;
+begin
+  Assert.AreEqual('a', FirstName('{"name":"a"}'));
+  Assert.AreEqual('a', FirstName('[{"name":"a"},{"name":"b"}]'));
+  Assert.AreEqual('nil', FirstName('[]'));
+  Assert.AreEqual('nil', FirstName('["a",{"name":"b"}]'));
+  Assert.AreEqual('nil', FirstName('3'));
+  Assert.IsNull(TAtlasYouTrackJson.FirstObject(nil));
 end;
 
 initialization

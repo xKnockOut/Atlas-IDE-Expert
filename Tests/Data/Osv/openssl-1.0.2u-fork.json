@@ -1,0 +1,166 @@
+{
+  "vulns": [
+    {
+      "id": "CVE-2023-3446",
+      "summary": "Excessive time spent checking DH keys and parameters",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/kzalewski/openssl-1.1.1",
+              "events": [
+                {
+                  "introduced": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                },
+                {
+                  "last_affected": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "last_affected": "2cf4e90eaaf7402bf038b158dbdacd0a15561fb7"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl/",
+              "events": [
+                {
+                  "introduced": "a92271e03a8d0dee507b6f1e7f49512568b2c7ad"
+                },
+                {
+                  "fixed": "17a2c5111864d8e016c5f2d29c40a3746b559e9d"
+                },
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "245cb0291e0db99d9ccf3692fa76f440b2b054c2"
+                },
+                {
+                  "introduced": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "fixed": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "fixed": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "1.0.2-NA",
+            "1.1.1-NA",
+            "openssl-3.0.0"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2023-3817",
+      "summary": "Excessive time spent checking DH q parameter value",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/kzalewski/openssl-1.1.1",
+              "events": [
+                {
+                  "introduced": "ddb327ab19b29c64c1752cef26c460ca0b7064ec"
+                },
+                {
+                  "last_affected": "56afc316737b1892ed331bbae2a28a04a09e58dc"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl",
+              "events": [
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "245cb0291e0db99d9ccf3692fa76f440b2b054c2"
+                },
+                {
+                  "introduced": "a92271e03a8d0dee507b6f1e7f49512568b2c7ad"
+                },
+                {
+                  "fixed": "17a2c5111864d8e016c5f2d29c40a3746b559e9d"
+                },
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "last_affected": "bb20b3fd507b635607eddd895dbcad08e0ed8793"
+                }
+              ]
+            },
+            {
+              "type": "GIT",
+              "repo": "https://github.com/openssl/openssl/",
+              "events": [
+                {
+                  "introduced": "a92271e03a8d0dee507b6f1e7f49512568b2c7ad"
+                },
+                {
+                  "fixed": "17a2c5111864d8e016c5f2d29c40a3746b559e9d"
+                },
+                {
+                  "introduced": "89cd17a031e022211684eb7eb41190cf1910f9fa"
+                },
+                {
+                  "fixed": "245cb0291e0db99d9ccf3692fa76f440b2b054c2"
+                },
+                {
+                  "introduced": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "fixed": "e04bd3433fd84e1861bf258ea37928d9845e6a86"
+                },
+                {
+                  "introduced": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                },
+                {
+                  "fixed": "e818b74be2170fbe957a07b0da4401c2b694b3b8"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "1.0.2-NA",
+            "1.0.2-beta1",
+            "openssl-3.0.0"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        }
+      ]
+    }
+  ]
+}

@@ -67,6 +67,18 @@ type
     procedure ProjectBoundState;
     [Test]
     procedure RowActionSteps;
+    /// <summary>issues.reactions aus (#2457): Die Zeilen verlieren ihre Stimmen, der gemerkte Stand behält sie.
+    /// </summary>
+    [Test]
+    procedure WithoutVotesKeepsState;
+    /// <summary>„Meine Issues“ eines Projekts nach Stimmen (#2457): meiste zuerst, dann zuletzt geändert; der gemerkte
+    /// Stand behält die Folge der Abfrage, die übrigen Sortierungen auch.</summary>
+    [Test]
+    procedure OneProjectSortsByVotes;
+    /// <summary>issues.reactions aus (#2457): Die gewählte Sortierung „Stimmen“ gilt als „zuletzt geändert“, die übrigen
+    /// bleiben.</summary>
+    [Test]
+    procedure OrderWithoutVotesIsUpdated;
     /// <summary>„Alle zusammen“: Jede Zeile folgt dem Recht in ihrem Projekt, auch bei gleicher Kennung.</summary>
     [Test]
     procedure RowLocksFollowSourceOfRow;
@@ -648,6 +660,75 @@ begin
     Integer(Ord(TAtlasMyIssuesPlan.StepOf(TAtlasIssueRowAction.Dismiss, False))));
   Assert.AreEqual(Integer(Ord(TAtlasIssueRowStep.Skip)),
     Integer(Ord(TAtlasMyIssuesPlan.StepOf(TAtlasIssueRowAction.Reason, False))));
+end;
+
+procedure TAtlasMyIssuesPlanTests.WithoutVotesKeepsState;
+var
+  mState, mView: TAtlasIssuesView;
+begin
+  mState := Default(TAtlasIssuesView);
+  mState.ProjectName := 'Kasse';
+  mState.Items := TArray<TAtlasTrackerIssue>.Create(Issue('A-1'), Issue('A-2'));
+  mState.Items[0].Votes := 7;
+  mView := TAtlasMyIssuesPlan.WithoutVotes(mState);
+  Assert.AreEqual(2, Integer(Length(mView.Items)));
+  Assert.AreEqual(0, mView.Items[0].Votes);
+  Assert.AreEqual('A-1', mView.Items[0].Key);
+  Assert.AreEqual('Kasse', mView.ProjectName);
+  Assert.AreEqual(7, mState.Items[0].Votes, 'eigene Kopie der Zeilen');
+end;
+
+/// <summary>Kennungen der Zeilen von AView, mit Komma getrennt.</summary>
+function KeysOf(const AView: TAtlasIssuesView): string;
+var
+  mIssue: TAtlasTrackerIssue;
+begin
+  Result := '';
+  for mIssue in AView.Items do
+  begin
+    Result := Result + ',' + mIssue.Key;
+  end;
+  Result := Result.Substring(1);
+end;
+
+procedure TAtlasMyIssuesPlanTests.OneProjectSortsByVotes;
+var
+  mState, mView: TAtlasIssuesView;
+  mFilter: TAtlasMergeFilter;
+begin
+  mState := Default(TAtlasIssuesView);
+  mState.ProjectName := 'Kasse';
+  mState.Items := TArray<TAtlasTrackerIssue>.Create(Issue('A-1'), Issue('A-2'), Issue('A-3'), Issue('A-4'));
+  mState.Items[1].Votes := 3;
+  mState.Items[1].Updated := 1;
+  mState.Items[2].Votes := 12;
+  mState.Items[3].Votes := 3;
+  mState.Items[3].Updated := 2;
+  mFilter := TAtlasMergeFilter.None;
+  mFilter.LabelName := 'bug';
+  mView := TAtlasMyIssuesPlan.InOrder(mState, TAtlasMergeOrder.Votes, mFilter);
+  Assert.AreEqual('A-3,A-4,A-2,A-1', KeysOf(mView));
+  Assert.AreEqual(Integer(Ord(TAtlasMergeOrder.Votes)), Integer(Ord(mView.Together.Order)), 'Haken im Menü');
+  Assert.AreEqual('bug', mView.Together.Filter.LabelName, 'geht beim Umschalten zurück an „Alle zusammen“');
+  Assert.IsFalse(mView.Together.Active);
+  Assert.AreEqual('Kasse', mView.ProjectName);
+  Assert.AreEqual('A-1,A-2,A-3,A-4', KeysOf(mState), 'eigene Kopie der Zeilen');
+  mView := TAtlasMyIssuesPlan.InOrder(mState, TAtlasMergeOrder.State, mFilter);
+  Assert.AreEqual('A-1,A-2,A-3,A-4', KeysOf(mView), 'sonst die Folge der Abfrage');
+end;
+
+/// <summary>Zur gewählten Sortierung AOrder gilt AExpected; AReactions: issues.reactions.</summary>
+procedure CheckOrder(AOrder: TAtlasMergeOrder; AReactions: Boolean; AExpected: TAtlasMergeOrder);
+begin
+  Assert.AreEqual(Integer(Ord(AExpected)), Integer(Ord(TAtlasMyIssuesPlan.OrderOf(AOrder, AReactions))));
+end;
+
+procedure TAtlasMyIssuesPlanTests.OrderWithoutVotesIsUpdated;
+begin
+  CheckOrder(TAtlasMergeOrder.Votes, False, TAtlasMergeOrder.Updated);
+  CheckOrder(TAtlasMergeOrder.Votes, True, TAtlasMergeOrder.Votes);
+  CheckOrder(TAtlasMergeOrder.Source, False, TAtlasMergeOrder.Source);
+  CheckOrder(TAtlasMergeOrder.State, True, TAtlasMergeOrder.State);
 end;
 
 procedure TAtlasMyIssuesPlanTests.RowLocksFollowSourceOfRow;

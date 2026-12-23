@@ -221,7 +221,8 @@ type
     procedure Narrow(const AText: string);
     /// <summary>Zusätzlicher Filter für AProject; '' ohne und bei „Alle“.</summary>
     function ExtraOf(const AProject: string): string;
-    /// <summary>Sortierung von „Alle zusammen“; Vorgabe zuletzt geändert.</summary>
+    /// <summary>Sortierung von „Alle zusammen“, „Stimmen“ auch bei einem Projekt und je Gruppe (#2457); Vorgabe zuletzt
+    /// geändert.</summary>
     property Order: TAtlasMergeOrder read FOrder;
     /// <summary>Filter von „Alle zusammen“; Vorgabe nur offene.</summary>
     property Filter: TAtlasMergeFilter read FFilter;

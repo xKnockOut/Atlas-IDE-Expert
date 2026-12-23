@@ -4,11 +4,12 @@
 /// license-not-allowed/license-review (#3615). Sie bildet die Stückliste wie --sbom (TCoreSbom.Run ohne zu schreiben);
 /// Incomplete nimmt daraus die Bibliotheken, deren Version oder Lizenz weder erkannt noch in sbom.components
 /// eingetragen ist, Used alle, je mit der Stufe, die sbom.licenses ihrer Lizenz gibt. Vulnerable gleicht sie für
-/// component-known-vulnerability (#3616) mit OSV.dev ab, wenn sbom.vulnerabilities das erlaubt. Bleibt dabei eine
-/// Komponente ohne neue Antwort, warnt das Protokoll (bei --check stderr), auch wenn eine alte gilt: Ein Befund wäre es
-/// nicht, denn ein Ausfall soll keinen Lauf scheitern lassen, schweigen darf der Abgleich aber auch nicht. Die Regeln
-/// selbst kennen weder Dateien noch Git: Der Arbeitsbereich reicht den Dienst über TCheckServices.Libraries an sie
-/// weiter.</remarks>
+/// component-known-vulnerability (#3616) mit OSV.dev ab, wenn sbom.vulnerabilities das erlaubt, und nimmt dazu die DLLs
+/// der übrigen aktivierten Windows-Plattformen: Neben der Win64-exe liegen oft andere als neben der für Win32. Bleibt
+/// dabei eine Komponente ohne neue Antwort, warnt das Protokoll (bei --check stderr), auch wenn eine alte gilt: Ein
+/// Befund wäre es nicht, denn ein Ausfall soll keinen Lauf scheitern lassen, schweigen darf der Abgleich aber auch
+/// nicht. Die Regeln selbst kennen weder Dateien noch Git: Der Arbeitsbereich reicht den Dienst über
+/// TCheckServices.Libraries an sie weiter.</remarks>
 unit Core.Sbom.Libraries;
 
 interface
@@ -32,7 +33,7 @@ type
     procedure WarnMissing(const AMainSource: string; const AReport: TSbomVulnerabilityReport);
     /// <summary>Stückliste des Projekts mit Hauptquelltext AMainSource, ohne zu schreiben; False, wenn sie sich nicht
     /// bilden lässt.</summary>
-    function TryBuild(const AMainSource: string; out ADocument: TSbomDocument): Boolean;
+    function TryBuild(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
   public
     /// <summary>Bibliotheken mit den Einstellungen ASettings über den Zugang AHost; ALogger bekommt Komponenten ohne
     /// Antwort von OSV.dev (nil = niemand).</summary>
@@ -94,34 +95,34 @@ begin
   Result.Verdict := TLicensePolicy.Decide(AComponent.LicenseId, ADeny, AReview);
 end;
 
-function TCoreSbomLibraries.TryBuild(const AMainSource: string; out ADocument: TSbomDocument): Boolean;
+function TCoreSbomLibraries.TryBuild(const AMainSource: string; out AEntry: TCoreSbomEntry): Boolean;
 var
   mRequest: TCoreSbomRequest;
   mEntries: TArray<TCoreSbomEntry>;
   mError: string;
 begin
-  ADocument := Default(TSbomDocument);
+  AEntry := Default(TCoreSbomEntry);
   mRequest := Default(TCoreSbomRequest);
   mRequest.Target := AMainSource;
   mRequest.DryRun := True;
   Result := TCoreSbom.Run(mRequest, FSettings, FHost, mEntries, mError) and (Length(mEntries) > 0);
   if Result then
   begin
-    ADocument := mEntries[0].Document;
+    AEntry := mEntries[0];
   end;
 end;
 
 function TCoreSbomLibraries.Used(const AMainSource: string): TArray<TCheckLibrary>;
 var
-  mDocument: TSbomDocument;
+  mEntry: TCoreSbomEntry;
   mComponent: TSbomComponent;
 begin
   Result := nil;
-  if not TryBuild(AMainSource, mDocument) then
+  if not TryBuild(AMainSource, mEntry) then
   begin
     Exit;
   end;
-  for mComponent in mDocument.Components do
+  for mComponent in mEntry.Document.Components do
   begin
     if mComponent.Kind = TSbomComponentKind.Library_ then
     begin
@@ -166,15 +167,17 @@ end;
 
 function TCoreSbomLibraries.Vulnerable(const AMainSource: string): TArray<TSbomComponentCheck>;
 var
-  mDocument: TSbomDocument;
+  mEntry: TCoreSbomEntry;
   mReport: TSbomVulnerabilityReport;
 begin
   Result := nil;
-  if (FSettings.SbomVulnerabilities = TSbomVulnerabilitySource.Off) or not TryBuild(AMainSource, mDocument) then
+  if (FSettings.SbomVulnerabilities = TSbomVulnerabilitySource.Off) or not TryBuild(AMainSource, mEntry) then
   begin
     Exit;
   end;
-  mReport := TCoreSbomVulnerabilities.Check(mDocument, FSettings, FHost,
+  mEntry.Document.Components := mEntry.Document.Components +
+    TCoreSbom.LibrariesOfOtherPlatforms(mEntry.ProjectFile, mEntry.Document, FSettings, FHost);
+  mReport := TCoreSbomVulnerabilities.Check(mEntry.Document, FSettings, FHost,
     TCoreSbomVulnerabilities.cCheckTimeoutSeconds);
   WarnMissing(AMainSource, mReport);
   Result := TSbomVulnerabilities.Findings(mReport);

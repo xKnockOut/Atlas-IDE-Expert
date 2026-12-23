@@ -50,6 +50,9 @@ type
     /// Verlaufs und Ausschalten.</summary>
     [Test]
     procedure ReleasedActionsAreFreedOutsideLock;
+    /// <summary>Für das Bild gilt dasselbe: beim Ersetzen, Entfernen und Entladen.</summary>
+    [Test]
+    procedure ReleasedPictureIsFreedOutsideLock;
   private
     FEntries: TAtlasNotificationEntries;
     FNow: TDateTime;
@@ -64,6 +67,9 @@ type
     procedure AddProbe(const ATitle: string; ASeconds: Integer);
     /// <summary>Eintrag k der Quelle issues mit einer Probe; eigene Routine wie AddProbe.</summary>
     procedure PutProbe;
+    /// <summary>Eintrag k der Quelle issues mit einem Bild, das eine Probe einfängt; eigene Routine wie AddProbe.
+    /// </summary>
+    procedure PutPictureProbe;
     /// <summary>Titel der Liste von oben nach unten, mit Komma getrennt.</summary>
     function Titles: string;
   end;
@@ -71,7 +77,8 @@ type
 implementation
 
 uses
-  System.Classes;
+  System.Classes,
+  System.Types;
 
 const
   cIssues = 'issues';
@@ -161,6 +168,19 @@ begin
     end;
 end;
 
+/// <summary>Bild, das eine Probe einfängt; wie ProbeActions.</summary>
+function ProbePicture(AEntries: TAtlasNotificationEntries): TAtlasNotificationPicture;
+var
+  mProbe: IInterface;
+begin
+  mProbe := TLockProbe.Create(AEntries);
+  Result :=
+    procedure(ADC: THandle; const AArea: TRect)
+    begin
+      mProbe := nil;
+    end;
+end;
+
 { TAtlasNotificationEntriesTests }
 
 procedure TAtlasNotificationEntriesTests.Setup;
@@ -207,6 +227,18 @@ end;
 procedure TAtlasNotificationEntriesTests.PutProbe;
 begin
   Put(cIssues, 'k', 0, ProbeActions(FEntries));
+end;
+
+procedure TAtlasNotificationEntriesTests.PutPictureProbe;
+var
+  mEntry: TAtlasKeptNotification;
+  mMode: TAtlasNotificationMode;
+begin
+  mEntry := Default(TAtlasKeptNotification);
+  mEntry.Key := 'k';
+  mEntry.Time := FNow;
+  mEntry.Picture := ProbePicture(FEntries);
+  FEntries.Put(cIssues, [mEntry], mMode);
 end;
 
 function TAtlasNotificationEntriesTests.Titles: string;
@@ -357,6 +389,23 @@ begin
   Assert.AreEqual(6, TLockProbe.Freed, 'kleinere Höchstzahl');
   FEntries.SetEnabled(False);
   Assert.AreEqual(7, TLockProbe.Freed, 'ausgeschaltet');
+  Assert.AreEqual(0, TLockProbe.Blocked);
+end;
+
+procedure TAtlasNotificationEntriesTests.ReleasedPictureIsFreedOutsideLock;
+begin
+  PutPictureProbe;
+  PutPictureProbe;
+  Assert.AreEqual(1, TLockProbe.Freed, 'ersetzt');
+  FEntries.Remove(TAtlasNotificationMatches.All());
+  Assert.AreEqual(2, TLockProbe.Freed, 'entfernt');
+  PutPictureProbe;
+  Assert.AreEqual(1, FEntries.DropOwned(
+    function(AReference: Pointer): Boolean
+    begin
+      Result := True;
+    end));
+  Assert.AreEqual(3, TLockProbe.Freed, 'entladen');
   Assert.AreEqual(0, TLockProbe.Blocked);
 end;
 

@@ -1,0 +1,146 @@
+{
+  "vulns": [
+    {
+      "id": "CVE-2025-29087",
+      "aliases": [
+        "BIT-sqlite-2025-29087"
+      ],
+      "details": "In SQLite 3.44.0 through 3.49.0 before 3.49.1, the concat_ws() SQL function can cause memory to be written beyond the end of a malloc-allocated buffer. If the s",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/sqlite/sqlite",
+              "events": [
+                {
+                  "introduced": "66476771b77e3c0df9d406d912486c43ac726fab"
+                },
+                {
+                  "fixed": "3cd92ce875fd4e5601e535c35fef33494a6684e3"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "version-3.46.0",
+            "version-3.45.0",
+            "version-3.44.0"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:C/C:N/I:N/A:L"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2025-6965",
+      "aliases": [
+        "BIT-sqlite-2025-6965",
+        "GHSA-2m69-gcr7-jv3q"
+      ],
+      "summary": "Integer Truncation on SQLite",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/sqlite/sqlite",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "9d7c5df7f0e42528bf514b5231d58273bea47e40"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "version-3.46.0",
+            "version-3.45.0",
+            "version-3.44.0"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:H/AT:P/PR:L/UI:N/VC:L/VI:H/VA:L/SC:L/SI:H/SA:L/S:N/AU:N/R:U/V:D/RE:L/U:Green"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-11824",
+      "aliases": [
+        "BIT-sqlite-2026-11824"
+      ],
+      "summary": "SQLite before 3.53.2 Heap Buffer Overflow via FTS5 fts5ChunkIterate",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/sqlite/sqlite",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "ccc132c5be20ab5c755c97a08d06b1b592fef330"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "version-3.46.0",
+            "version-3.45.0",
+            "version-3.44.0"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:P/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-154740",
+      "summary": "SQLite through 3.55.0 Heap Buffer Overflow via FTS5 fts5MergePrefixLists()",
+      "affected": [
+        {
+          "ranges": [
+            {
+              "type": "GIT",
+              "repo": "https://github.com/sqlite/sqlite",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "2e21a28e8d6f579abceae3e995797a866e83356e"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "version-3.46.0",
+            "version-3.45.0",
+            "version-3.44.0"
+          ]
+        }
+      ],
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:P/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+        }
+      ]
+    }
+  ]
+}

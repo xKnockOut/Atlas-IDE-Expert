@@ -100,7 +100,8 @@ type
     /// <summary>Tracker-Projekt wählen (#1927): '' = automatisch, "*" = alle (#1928), "+" = alle zusammen (#2645),
     /// sonst „projekt@verbindung“.</summary>
     procedure SelectProject(const AKey: string);
-    /// <summary>Sortierung und Filter von „Alle zusammen“ (#2645); gilt, bis die IDE endet.</summary>
+    /// <summary>Sortierung und Filter von „Alle zusammen“ (#2645), Votes auch für ein Projekt und je Gruppe (#2457);
+    /// gilt, bis die IDE endet.</summary>
     procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     /// <summary>„Tracker-Projekte bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
     procedure EditProjects;

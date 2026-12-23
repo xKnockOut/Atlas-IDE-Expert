@@ -40,10 +40,10 @@ const
     'ostgreSQL 12 …). Geprüft werden die Komponenten der Stückliste (--sbom) mit Paketkennung: bekannte DLLs neben der exe (OpenSSL, SQLite, MySQL, PostgreSQL), DLLs aus sbom.knownLibraries und Bibliotheke' +
     'n mit purl unter sbom.components. Standard aus: Erst sbom.vulnerabilities: \"osv\" in der atlas.json erlaubt den Netzzugriff; hinaus gehen nur Paketkennung und Version, kein Projektname, Pfad oder Que' +
     'lltext. Eine Antwort gilt 24 Stunden (sbom.vulnerabilityCacheHours); ohne Netz gilt die letzte mit ihrem Datum. Fehler ab Schweregrad hoch, sonst Warnung; auch nur eine Warnung, wenn OSV.dev die Fassu' +
-    'ngen eines Produkts ungenau zuordnet (OpenSSL). Gemeldet am Eintrag der .dpr, über den das Programm die Bibliothek bzw. die Unit, die die Datei lädt, zuerst erreicht. Nach einer Prüfung mit Begründung' +
-    ' unterdrücken (// lsp-ignore: component-known-vulnerability -- nicht betroffen, weil …). Nur AtlasServer --check fragt OSV.dev; die Prüfwerkzeuge des MCP-Servers melden, was schon gemerkt ist, der Edi' +
-    'tor nichts. Bleibt eine Komponente ohne Antwort, steht das auf stderr. Kein Befund ist kein Beleg für Sicherheit: OSV.dev führt nicht zu jeder Fassung alle Schwachstellen auf, die es kennt, und beantw' +
-    'ortet Package-URLs wie pkg:github nie."',
+    'ngen eines Produkts ungenau zuordnet (OpenSSL) oder die Treffer für ein ganzes Produkt samt Server gelten, die DLL aber nur dessen Client ist (PostgreSQL, MySQL). Gemeldet am Eintrag der .dpr, über de' +
+    'n das Programm die Bibliothek bzw. die Unit, die die Datei lädt, zuerst erreicht. Nach einer Prüfung mit Begründung unterdrücken (// lsp-ignore: component-known-vulnerability -- nicht betroffen, weil ' +
+    '…). Nur AtlasServer --check fragt OSV.dev; die Prüfwerkzeuge des MCP-Servers melden, was schon gemerkt ist, der Editor nichts. Bleibt eine Komponente ohne Antwort, steht das auf stderr. Kein Befund is' +
+    't kein Beleg für Sicherheit: OSV.dev führt nicht zu jeder Fassung alle Schwachstellen auf, die es kennt, und beantwortet manche Package-URLs nie, etwa pkg:generic."',
     '    },',
     '{',
     '      "id": "security-command-injection",',

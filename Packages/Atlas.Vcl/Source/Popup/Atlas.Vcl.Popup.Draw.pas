@@ -3,7 +3,8 @@
 /// <remarks>
 /// Gemeinsame Zeichenbausteine der Popups: Farbumwandlung, Maße der
 /// Chips und Tags (einheitlich Innenabstand 12, Radius 4 in logischen Pixeln),
-/// Daumen der Scrollleisten (Muted über Fläche, AtlasMixThumb) und Trennlinie.
+/// Daumen der Scrollleisten (Muted über Fläche, AtlasMixThumb) und Trennlinie,
+/// dazu das Bild eines Hinweises.
 /// Bisher hatte jedes Fenster eigene Kopien mit leicht abweichenden Werten.</remarks>
 unit Atlas.Vcl.Popup.Draw;
 
@@ -13,7 +14,8 @@ uses
   System.Types,
   Vcl.Graphics,
   Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette;
+  Atlas.Plugin.Style.Palette,
+  Atlas.Plugin.Notifications.Contract;
 
 type
   TAtlasDraw = class
@@ -30,12 +32,18 @@ type
       ARadius: Integer); static;
     /// <summary>Waagrechte Trennlinie von ALeft bis ARight auf Höhe AY.</summary>
     class procedure Separator(ACanvas: TCanvas; ALeft, ARight, AY: Integer; AColor: TAtlasColor); static;
+    /// <summary>APicture in AArea zeichnen lassen; nil zeichnet nichts. ACanvas hat danach dieselben Objekte, Farben
+    /// und denselben Ausschnitt wie zuvor.</summary>
+    class procedure Picture(ACanvas: TCanvas; const APicture: TAtlasNotificationPicture; const AArea: TRect); static;
   end;
 
 /// <summary>TColor zur Atlas-Farbe (gleiches Format); eine Stelle für alle Popups.</summary>
 function ToColor(AColor: TAtlasColor): TColor;
 
 implementation
+
+uses
+  Winapi.Windows;
 
 function ToColor(AColor: TAtlasColor): TColor;
 begin
@@ -71,6 +79,24 @@ begin
   ACanvas.Pen.Color := ToColor(AColor);
   ACanvas.MoveTo(ALeft, AY);
   ACanvas.LineTo(ARight, AY);
+end;
+
+class procedure TAtlasDraw.Picture(ACanvas: TCanvas; const APicture: TAtlasNotificationPicture; const AArea: TRect);
+var
+  mDC: HDC;
+  mState: Integer;
+begin
+  if not Assigned(APicture) then
+  begin
+    Exit;
+  end;
+  mDC := ACanvas.Handle;
+  mState := SaveDC(mDC);
+  try
+    APicture(mDC, AArea);
+  finally
+    RestoreDC(mDC, mState);
+  end;
 end;
 
 end.

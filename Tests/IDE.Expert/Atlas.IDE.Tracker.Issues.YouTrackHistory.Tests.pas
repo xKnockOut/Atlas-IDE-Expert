@@ -66,7 +66,8 @@ end;
 /// <summary>Seite der Beispieldatei.</summary>
 function SamplePage: TAtlasIssueActivityPage;
 begin
-  Assert.IsTrue(TAtlasYouTrackHistory.ParsePage(Fixture('YouTrack', 'history-page.json'), Result));
+  Assert.IsTrue(TAtlasYouTrackHistory.ParsePage(Fixture('YouTrack', 'history-page.json'), YouTrackTarget.Server,
+    Result));
 end;
 
 /// <summary>Eintrag als „Art Feld: entfernt > neu“.</summary>
@@ -83,7 +84,7 @@ var
 begin
   Assert.IsTrue(TAtlasYouTrackHistory.ParsePage('{"activities":[{"timestamp":1767225600000,' +
     '"category":{"id":"CustomFieldCategory"},"field":{"name":"F","customField":{"fieldType":{"id":"' + AType +
-    '"}}},"added":' + AAdded + ',"removed":null}]}', mPage));
+    '"}}},"added":' + AAdded + ',"removed":null}]}', YouTrackTarget.Server, mPage));
   Assert.AreEqual(1, Integer(Length(mPage.Items)));
   Result := string.Join(',', mPage.Items[0].Added);
 end;
@@ -163,8 +164,9 @@ procedure TAtlasYouTrackHistoryTests.LongTextsAreShort;
 var
   mPage: TAtlasIssueActivityPage;
 begin
-  Assert.IsTrue(TAtlasYouTrackHistory.ParsePage('{"activities":[{"timestamp":1,"category":{"id":"DescriptionCategory"},' +
-    '"added":"' + StringOfChar(Char('x'), 5000) + '","removed":"' + StringOfChar(Char('y'), 5000) + '"}]}', mPage));
+  Assert.IsTrue(TAtlasYouTrackHistory.ParsePage('{"activities":[{"timestamp":1,' +
+    '"category":{"id":"DescriptionCategory"},"added":"' + StringOfChar(Char('x'), 5000) + '","removed":"' +
+    StringOfChar(Char('y'), 5000) + '"}]}', YouTrackTarget.Server, mPage));
   Assert.AreEqual(TAtlasTrackerTextLimits.cMessage, Integer(Length(mPage.Items[0].Added[0])));
   Assert.IsTrue(mPage.Items[0].Added[0].EndsWith('…'));
   Assert.AreEqual(TAtlasTrackerTextLimits.cMessage, Integer(Length(mPage.Items[0].Removed[0])));
@@ -175,7 +177,8 @@ var
   mPage: TAtlasIssueActivityPage;
 begin
   Assert.AreEqual('Q3Vyc29y+/=', SamplePage.Cursor);
-  Assert.IsTrue(TAtlasYouTrackHistory.ParsePage('{"afterCursor":"x","hasAfter":false,"activities":[]}', mPage));
+  Assert.IsTrue(TAtlasYouTrackHistory.ParsePage('{"afterCursor":"x","hasAfter":false,"activities":[]}',
+    YouTrackTarget.Server, mPage));
   Assert.AreEqual('', mPage.Cursor);
   Assert.AreEqual(0, Integer(Length(mPage.Items)));
 end;

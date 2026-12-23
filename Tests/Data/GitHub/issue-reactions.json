@@ -1,0 +1,36 @@
+{
+  "data": {
+    "repository": {
+      "issue": {
+        "reactionGroups": [
+          {"content": "THUMBS_UP", "viewerHasReacted": true,
+           "reactors": {"totalCount": 3, "nodes": [{"login": "anna"}, null, {"login": "ben"}]}},
+          {"content": "EYES", "viewerHasReacted": false, "reactors": {"totalCount": 0, "nodes": []}}
+        ],
+        "comments": {
+          "nodes": [
+            {
+              "url": "https://github.com/beispiel/atlas/issues/753#issuecomment-3000000001",
+              "reactionGroups": [
+                {"content": "THUMBS_UP", "viewerHasReacted": false,
+                 "reactors": {"totalCount": 12, "nodes": [{"login": "anna"}, {"login": "ben"}]}},
+                {"content": "THUMBS_DOWN", "viewerHasReacted": false, "reactors": {"totalCount": 0, "nodes": []}},
+                {"content": "HEART", "viewerHasReacted": true,
+                 "reactors": {"totalCount": 1, "nodes": [{"login": "marco"}]}},
+                {"content": "PARTY", "viewerHasReacted": false,
+                 "reactors": {"totalCount": 1, "nodes": [{"login": "ben"}]}}
+              ]
+            },
+            {
+              "url": "https://github.com/beispiel/atlas/issues/753#issuecomment-99",
+              "reactionGroups": [
+                {"content": "ROCKET", "viewerHasReacted": true,
+                 "reactors": {"totalCount": 1, "nodes": [{"login": "marco"}]}}
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

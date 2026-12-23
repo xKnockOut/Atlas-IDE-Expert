@@ -13,8 +13,10 @@
         {"id": 1, "name": "plugin", "color": "1d76db"},
         {"id": 2, "name": "willkommensseite", "color": "0e8a16"}
       ],
-      "assignee": {"login": "beispiel"},
+      "assignee": {"login": "beispiel", "avatar_url": "https://avatars.githubusercontent.com/u/3?v=4"},
       "user": {"login": "anna"},
+      "reactions": {"total_count": 5, "+1": 4, "-1": 0, "laugh": 1, "hooray": 0, "confused": 0, "heart": 0,
+                    "rocket": 0, "eyes": 0},
       "body": "Bereiche und Layouts."
     },
     {

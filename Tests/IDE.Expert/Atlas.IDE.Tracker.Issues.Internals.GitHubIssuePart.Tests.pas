@@ -1,5 +1,5 @@
-﻿/// <summary>Tests des Teils von GitHub für Feldleiste (#2434) und Verlauf (#2451): erreichbar über den Anbieter.
-/// </summary>
+﻿/// <summary>Tests des Teils von GitHub für Feldleiste (#2434), Verlauf (#2451) sowie Stimmen und Reaktionen (#2457):
+/// erreichbar über den Anbieter.</summary>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart.Tests;
 
 interface
@@ -37,6 +37,9 @@ type
     /// <summary>Der Anbieter liefert den Verlauf.</summary>
     [Test]
     procedure ProviderOffersHistory;
+    /// <summary>Der Anbieter nennt die Reaktionen, stimmt ab und reagiert auf einen Kommentar.</summary>
+    [Test]
+    procedure ProviderOffersReactions;
     /// <summary>Der Teil lebt so lange wie der Anbieter: Eine Schnittstelle des Teils hält ihn.</summary>
     [Test]
     procedure PartKeepsProviderAlive;
@@ -48,6 +51,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.History,
+  Atlas.IDE.Tracker.Issues.Contract.Reactions,
   Atlas.IDE.Tracker.Issues.Providers.GitHub;
 
 const
@@ -114,6 +118,24 @@ begin
   Assert.IsTrue(mHistory.ReadHistory(Call, '#7', '', mPage).Succeeded);
   Assert.AreEqual(1, Integer(Length(mPage.Items)));
   Assert.AreEqual('anna', mPage.Items[0].Author.Login);
+end;
+
+procedure TAtlasGitHubIssuePartTests.ProviderOffersReactions;
+var
+  mReactions: IAtlasTrackerReactions;
+  mComment: TAtlasTrackerComment;
+  mReaction: TAtlasTrackerReaction;
+begin
+  Assert.IsTrue(Supports(FProvider, IAtlasTrackerReactions, mReactions));
+  Assert.AreEqual('+1', mReactions.ReactionNames[0]);
+  FTransport.Answer('POST', cIssue + '/reactions', 201, '{"id":1}');
+  FTransport.Answer('POST', cRepo + '/issues/comments/12/reactions', 201, '{"id":2}');
+  Assert.IsTrue(mReactions.Vote(Call, '#7', True).Succeeded);
+  mComment := Default(TAtlasTrackerComment);
+  mComment.Id := '12';
+  mReaction := Default(TAtlasTrackerReaction);
+  mReaction.Name := 'heart';
+  Assert.IsTrue(mReactions.React(Call, '#7', mComment, mReaction, True).Succeeded);
 end;
 
 procedure TAtlasGitHubIssuePartTests.PartKeepsProviderAlive;

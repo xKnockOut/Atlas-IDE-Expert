@@ -1,0 +1,127 @@
+{
+  "vulns": [
+    {
+      "id": "BIT-sqlite-2024-0232",
+      "aliases": [
+        "CVE-2024-0232"
+      ],
+      "summary": "Sqlite: use-after-free bug in jsonparseaddnodearray",
+      "affected": [
+        {
+          "package": {
+            "name": "sqlite",
+            "ecosystem": "Bitnami",
+            "purl": "pkg:bitnami/sqlite"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "3.43.0"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "database_specific": {
+        "severity": "Medium"
+      }
+    },
+    {
+      "id": "BIT-sqlite-2025-29087",
+      "aliases": [
+        "CVE-2025-29087"
+      ],
+      "details": "In SQLite 3.44.0 through 3.49.0 before 3.49.1, the concat_ws() SQL function can cause memory to be written beyond the end of a malloc-allocated buffer. If the s",
+      "affected": [
+        {
+          "package": {
+            "name": "sqlite",
+            "ecosystem": "Bitnami",
+            "purl": "pkg:bitnami/sqlite"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "3.44.0"
+                },
+                {
+                  "fixed": "3.49.1"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "database_specific": {
+        "severity": "High"
+      }
+    },
+    {
+      "id": "BIT-sqlite-2025-6965",
+      "aliases": [
+        "CVE-2025-6965",
+        "GHSA-2m69-gcr7-jv3q"
+      ],
+      "summary": "Integer Truncation on SQLite",
+      "affected": [
+        {
+          "package": {
+            "name": "sqlite",
+            "ecosystem": "Bitnami",
+            "purl": "pkg:bitnami/sqlite"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "database_specific": {
+        "severity": "High"
+      }
+    },
+    {
+      "id": "BIT-sqlite-2026-11824",
+      "aliases": [
+        "CVE-2026-11824"
+      ],
+      "summary": "SQLite before 3.53.2 Heap Buffer Overflow via FTS5 fts5ChunkIterate",
+      "affected": [
+        {
+          "package": {
+            "name": "sqlite",
+            "ecosystem": "Bitnami",
+            "purl": "pkg:bitnami/sqlite"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "3.53.2"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "database_specific": {
+        "severity": "High"
+      }
+    }
+  ]
+}

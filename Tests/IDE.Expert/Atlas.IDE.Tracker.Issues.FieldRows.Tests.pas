@@ -2,7 +2,8 @@
 
 // Feldleiste im Fenster „Atlas-Issue“ (#2434) ohne Fenster: Zeilen mit Sperre, Meldung und ausgeblendeten Feldern,
 // Auswahl je Art des Felds und die Änderung, die aus einer Antwort wird. Eine Änderung entsteht nur, wenn sich der
-// Wert wirklich unterscheidet, und ein archivierter Wert geht dabei nicht verloren.
+// Wert wirklich unterscheidet, und ein archivierter Wert geht dabei nicht verloren. Personen tragen Name und Bild in
+// Zeile und Auswahl (#2455).
 
 interface
 
@@ -32,6 +33,9 @@ type
     /// <summary>Eine Farbe steht nur da, wenn sie zum ganzen Wert gehört.</summary>
     [Test]
     procedure ColorOnlyForASingleValue;
+    /// <summary>Genau eine Person steht mit Namen und Bild in der Zeile; mehrere, keine und andere Werte nicht.</summary>
+    [Test]
+    procedure PersonOnlyForASinglePerson;
     /// <summary>Ausgeblendet wird nach dem Namen, den die Leiste zeigt, ohne Groß- und Kleinschreibung.</summary>
     [Test]
     procedure HiddenNamesAreLeftOut;
@@ -76,6 +80,10 @@ type
     /// </summary>
     [Test]
     procedure MeWithoutEntryOnlyWhenSearching;
+    /// <summary>Jeder Eintrag einer Person trägt sie mit ihrem eigenen Namen und Bild, auch „Ich“; „leer“ und andere
+    /// Werte sind niemand.</summary>
+    [Test]
+    procedure ItemsCarryTheirPerson;
     /// <summary>Die Suche liefert Personen ohne ID: Die gewählte behält ihre Kennung und ihr Häkchen.</summary>
     [Test]
     procedure RemotePersonKeepsItsId;
@@ -128,6 +136,9 @@ type
     /// <summary>Dieselben Werte in anderer Reihenfolge sind keine Änderung.</summary>
     [Test]
     procedure SameSetIsNoChange;
+    /// <summary>Dieselbe Person mit einem anderen Bild ist keine Änderung.</summary>
+    [Test]
+    procedure OtherPictureIsNoChange;
     /// <summary>Zustandsmaschine: der Übergang, kein Wert.</summary>
     [Test]
     procedure EventOfStateMachine;
@@ -232,6 +243,19 @@ begin
   Result.Values := [TAtlasIssueFieldValue.Person('1-1', 'anna', 'Anna Beispiel'),
     TAtlasIssueFieldValue.Person('1-2', 'bert', 'Bert Beispiel')];
   Result.Me := AMe;
+end;
+
+/// <summary>AValue mit dem Bild AAvatar.</summary>
+function WithPicture(const AValue: TAtlasIssueFieldValue; const AAvatar: string): TAtlasIssueFieldValue;
+begin
+  Result := AValue;
+  Result.Avatar := AAvatar;
+end;
+
+/// <summary>Person als „Anmeldename|Name|Bild“.</summary>
+function PersonText(const APerson: TAtlasTrackerUser): string;
+begin
+  Result := APerson.Login + '|' + APerson.Name + '|' + APerson.Avatar;
 end;
 
 /// <summary>Zustand „In Arbeit“ mit zwei Übergängen.</summary>
@@ -340,6 +364,30 @@ begin
   mRows := TAtlasIssueFieldRows.Rows(Sheet([mField]), Default(TAtlasIssueFieldRowState));
   Assert.AreEqual('Hoch, Niedrig', mRows[0].Text);
   Assert.AreEqual('', mRows[0].Color);
+end;
+
+procedure TAtlasIssueFieldRowsTests.PersonOnlyForASinglePerson;
+var
+  mOne, mTwo, mNobody, mGroup: TAtlasIssueField;
+  mRows: TArray<TAtlasIssueFieldRow>;
+begin
+  mOne := PersonInput('').Field;
+  mOne.Values := [WithPicture(mOne.Values[0], 'https://bild/bert')];
+  mTwo := mOne;
+  mTwo.Multi := True;
+  mTwo.Values := mOne.Values + [TAtlasIssueFieldValue.Person('1-1', 'anna', 'Anna Beispiel')];
+  mNobody := mOne;
+  mNobody.Values := nil;
+  mGroup := Field('82-8', 'Team', TAtlasIssueFieldType.Group);
+  mGroup.Values := [TAtlasIssueFieldValue.Create('3-1', 'Entwickler')];
+  mRows := TAtlasIssueFieldRows.Rows(Sheet([mOne, mTwo, mNobody, mGroup, PriorityField]),
+    Default(TAtlasIssueFieldRowState));
+  Assert.AreEqual('bert|Bert Beispiel|https://bild/bert', PersonText(mRows[0].Person));
+  Assert.AreEqual('Bert Beispiel', mRows[0].Text, 'der Name steht weiter als Text da');
+  Assert.AreEqual('||', PersonText(mRows[1].Person), 'mehrere');
+  Assert.AreEqual('||', PersonText(mRows[2].Person), 'niemand');
+  Assert.AreEqual('||', PersonText(mRows[3].Person), 'Gruppe');
+  Assert.AreEqual('||', PersonText(mRows[4].Person), 'Priorität');
 end;
 
 procedure TAtlasIssueFieldRowsTests.HiddenNamesAreLeftOut;
@@ -481,6 +529,26 @@ begin
   Assert.AreEqual('clara:Ich (clara), :Keine, 1-2:Bert Beispiel*', ItemsText(TAtlasIssueFieldRows.Prompt(mInput)));
   Assert.IsTrue(TAtlasIssueFieldRows.Prompt(mInput).Remote);
   Assert.AreEqual('', TAtlasIssueFieldRows.Prompt(mInput).Items[0].Detail, 'Anmeldename nicht doppelt');
+end;
+
+procedure TAtlasIssueFieldPromptTests.ItemsCarryTheirPerson;
+var
+  mInput: TAtlasIssueFieldPromptInput;
+  mPrompt: TAtlasIssueFieldPrompt;
+begin
+  mInput := PersonInput('BERT');
+  mInput.Values := [WithPicture(mInput.Values[0], 'https://bild/anna'),
+    WithPicture(mInput.Values[1], 'https://bild/bert')];
+  mPrompt := TAtlasIssueFieldRows.Prompt(mInput);
+  Assert.AreEqual('1-2:Ich (Bert Beispiel)*, :Keine, 1-1:Anna Beispiel', ItemsText(mPrompt));
+  Assert.AreEqual('bert|Bert Beispiel|https://bild/bert', PersonText(mPrompt.Items[0].Person), 'ohne „Ich“');
+  Assert.AreEqual('||', PersonText(mPrompt.Items[1].Person), '„leer“');
+  Assert.AreEqual('anna|Anna Beispiel|https://bild/anna', PersonText(mPrompt.Items[2].Person));
+  mInput := PersonInput('clara');
+  mInput.Remote := True;
+  Assert.AreEqual('clara|clara|', PersonText(TAtlasIssueFieldRows.Prompt(mInput).Items[0].Person),
+    'eigene Person ohne Eintrag der Suche');
+  Assert.AreEqual('||', PersonText(TAtlasIssueFieldRows.Prompt(PriorityInput).Items[1].Person), 'Priorität');
 end;
 
 procedure TAtlasIssueFieldPromptTests.RemotePersonKeepsItsId;
@@ -681,6 +749,15 @@ begin
   Assert.IsFalse(Choose(['1', '2']));
   Assert.IsTrue(Choose(['1']));
   Assert.IsTrue(Choose(['1', '3']), 'gleich viele, aber andere');
+end;
+
+procedure TAtlasIssueFieldChangeTests.OtherPictureIsNoChange;
+begin
+  FInput := PersonInput('');
+  FInput.Field.Values := [WithPicture(FInput.Field.Values[0], 'https://bild/alt')];
+  FInput.Values := [FInput.Values[0], WithPicture(FInput.Values[1], 'https://bild/neu')];
+  Assert.IsFalse(Choose(['1-2']));
+  Assert.IsTrue(Choose(['1-1']));
 end;
 
 procedure TAtlasIssueFieldChangeTests.EventOfStateMachine;

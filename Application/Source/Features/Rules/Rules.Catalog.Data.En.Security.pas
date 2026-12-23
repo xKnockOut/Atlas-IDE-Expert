@@ -69,10 +69,10 @@ const
     'ked are the components of the SBOM (--sbom) that have a package id: well-known DLLs next to the exe (OpenSSL, SQLite, MySQL, PostgreSQL), DLLs from sbom.knownLibraries and libraries with purl under sb' +
     'om.components. Off by default: only sbom.vulnerabilities: \"osv\" in atlas.json allows the network access; only the package id and version leave the computer, no project name, path or source. An answe' +
     'r counts for 24 hours (sbom.vulnerabilityCacheHours); without a network the last answer applies with its date. Error from severity high, otherwise warning; also only a warning when OSV.dev assigns the' +
-    ' versions of a product imprecisely (OpenSSL). Reported at the .dpr entry through which the program first reaches the library or the unit that loads the file. After a review suppress it with a reason (' +
-    '// lsp-ignore: component-known-vulnerability -- not affected, because ...). Only AtlasServer --check asks OSV.dev; the check tools of the MCP server report what is already remembered, the editor repor' +
-    'ts nothing. If a component stays without an answer, stderr says so. No finding is no proof of safety: OSV.dev does not list all vulnerabilities it knows for every version and never answers package URL' +
-    's such as pkg:github.",',
+    ' versions of a product imprecisely (OpenSSL) or the hits apply to a whole product including the server while the DLL is only its client (PostgreSQL, MySQL). Reported at the .dpr entry through which th' +
+    'e program first reaches the library or the unit that loads the file. After a review suppress it with a reason (// lsp-ignore: component-known-vulnerability -- not affected, because ...). Only AtlasSer' +
+    'ver --check asks OSV.dev; the check tools of the MCP server report what is already remembered, the editor reports nothing. If a component stays without an answer, stderr says so. No finding is no proo' +
+    'f of safety: OSV.dev does not list all vulnerabilities it knows for every version and never answers some package URLs, such as pkg:generic.",',
     '      "bad": "// atlas.json: \"sbom\": { \"vulnerabilities\": \"osv\" }; sqlite3.dll 3.39.0 is next to Kasse.exe\nuses\n  Datenbank in ''Datenbank.pas'';  // loads sqlite3.dll",',
     '      "good": "// sqlite3.dll replaced by a newer version without hits at OSV.dev\nuses\n  Datenbank in ''Datenbank.pas'';",',
     '      "safeFix": false',

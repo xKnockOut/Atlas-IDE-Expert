@@ -36,6 +36,9 @@ type
     /// <summary>Werte und Personen kommen aus der Werteliste des Projektfelds.</summary>
     [Test]
     procedure ChoicesOfProjectField;
+    /// <summary>Blatt und Werteliste fragen nach dem Bild der Personen; es gilt der Server des Aufrufs.</summary>
+    [Test]
+    procedure AsksForPictures;
     /// <summary>Boards, Projekte und Gruppen haben eigene Adressen.</summary>
     [Test]
     procedure ChoicesOfBoardsProjectsGroups;
@@ -401,6 +404,31 @@ begin
   Assert.IsTrue(TAtlasYouTrackFields.Choices(CallOf(mKeep), mSheet, FieldOf(TAtlasIssueFieldType.User, ''),
     mValues).Succeeded);
   Assert.AreEqual('Anna Muster;ben;', NamesOf(mValues));
+end;
+
+procedure TAtlasYouTrackFieldsTests.AsksForPictures;
+const
+  cPicture = cServer + '/hub/api/rest/avatar/7a?s=48';
+  cAsked = 'login%2CfullName%2CavatarUrl%2C';
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mSheet: TAtlasIssueFieldSheet;
+  mField: TAtlasIssueField;
+  mValues: TArray<TAtlasIssueFieldValue>;
+begin
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('GET', cIssue + '?fields=', 200, Fixture('YouTrack', 'issue-fields.json'));
+  mTransport.Answer('GET', cServer + '/api/admin/projects/0-1/customFields/92-5?', 200,
+    Fixture('YouTrack', 'field-users.json'));
+  Assert.IsTrue(TAtlasYouTrackFields.Read(CallOf(mKeep), 'ATL-7', mSheet).Succeeded);
+  Assert.IsTrue(mTransport.Calls[0].Contains(cAsked), mTransport.Calls[0]);
+  Assert.IsTrue(mSheet.Find('82-5', mField));
+  Assert.AreEqual(cPicture, mField.Values[0].Avatar);
+  Assert.IsTrue(TAtlasYouTrackFields.Choices(CallOf(mKeep), mSheet, mField, mValues).Succeeded);
+  Assert.IsTrue(mTransport.Calls[High(mTransport.Calls)].Contains(cAsked + 'banned'), 'Werteliste');
+  Assert.AreEqual(cPicture, mValues[0].Avatar);
 end;
 
 procedure TAtlasYouTrackFieldsTests.ChoicesOfBoardsProjectsGroups;

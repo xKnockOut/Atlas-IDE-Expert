@@ -59,6 +59,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Plugin.Notifications.Contract,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Registration.Contract,
@@ -83,9 +84,14 @@ type
   TCountingNotice = class(TInterfacedObject, IAtlasNoticeView)
   public
     Shown: Integer;
-    procedure ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+    procedure ShowNotice(const ATitle, AText, AAction: string; const APerson: TAtlasTrackerUser;
+      const AOnAction: TProc);
     procedure CloseNotice;
     function Minimized: Boolean;
+    /// <inheritdoc/>
+    function PictureOf(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
+    /// <inheritdoc/>
+    procedure WatchPictures(const AChanged: TProc);
   end;
 
   /// <summary>Zählt die Meldungen „Bekannte Fehler neu“.</summary>
@@ -212,7 +218,8 @@ end;
 
 { TCountingNotice }
 
-procedure TCountingNotice.ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+procedure TCountingNotice.ShowNotice(const ATitle, AText, AAction: string; const APerson: TAtlasTrackerUser;
+  const AOnAction: TProc);
 begin
   Inc(Shown);
 end;
@@ -225,6 +232,16 @@ end;
 function TCountingNotice.Minimized: Boolean;
 begin
   Result := True;
+end;
+
+function TCountingNotice.PictureOf(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
+begin
+  Result := nil;
+end;
+
+procedure TCountingNotice.WatchPictures(const AChanged: TProc);
+begin
+  // Hier zählt nur die Einblendung.
 end;
 
 { TAtlasTrackerViewsTests }
@@ -390,10 +407,15 @@ begin
 end;
 
 procedure TAtlasTrackerViewsTests.SilentNoticeIsNotMinimized;
+var
+  mPicture: TAtlasNotificationPicture;
 begin
   Assert.IsNotNull(TAtlasTrackerViews.Notice);
-  TAtlasTrackerViews.Notice.ShowNotice('Titel', 'Text', 'Aktion', nil);
+  TAtlasTrackerViews.Notice.ShowNotice('Titel', 'Text', 'Aktion', Default(TAtlasTrackerUser), nil);
   TAtlasTrackerViews.Notice.CloseNotice;
+  TAtlasTrackerViews.Notice.WatchPictures(nil);
+  mPicture := TAtlasTrackerViews.Notice.PictureOf(TAtlasTrackerUser.Create('anna', 'Anna'));
+  Assert.IsFalse(Assigned(mPicture));
   Assert.IsFalse(TAtlasTrackerViews.Notice.Minimized);
 end;
 
@@ -408,7 +430,7 @@ begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Notice := mRef;
   TAtlasTrackerViews.Use(mWindows);
-  TAtlasTrackerViews.Notice.ShowNotice('Titel', 'Text', 'Aktion', nil);
+  TAtlasTrackerViews.Notice.ShowNotice('Titel', 'Text', 'Aktion', Default(TAtlasTrackerUser), nil);
   Assert.AreEqual(1, mNotice.Shown);
   Assert.IsTrue(TAtlasTrackerViews.Notice.Minimized);
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));

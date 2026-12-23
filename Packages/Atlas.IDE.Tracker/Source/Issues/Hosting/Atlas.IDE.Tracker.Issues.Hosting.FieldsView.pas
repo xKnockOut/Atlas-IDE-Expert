@@ -6,6 +6,8 @@
 ///   Aufwand
 ///   3h             #                      Schloss = nur lesen, der Tooltip nennt den Grund
 ///   Der Tracker hat den Wert abgelehnt.   Meldung in der Fehlerfarbe
+/// Ist der Wert genau eine Person, steht vor ihm ihr Kreis mit Bild bzw. Initialen (#2455), so hoch wie die Zeile; bei
+/// ausgeschalteten Bildern (issues.avatars) nur der Name. Trifft ein Bild ein, zeichnen sich die Zellen nur neu.
 /// Tab geht von Feld zu Feld, Enter, Leertaste oder Klick öffnen die Auswahl (TAtlasIssueFieldPopup) links daneben.
 /// Die Leiste rechnet ihre Höhe aus der Breite (Spalten ab 160 logischen Pixeln) und liegt damit in jeder Fläche, die
 /// nur die Breite vorgibt; wo, bestimmt TAtlasIssueFieldsPlace.
@@ -71,10 +73,8 @@ type
     procedure OpenField;
     /// <summary>Schriftgrad des Namens.</summary>
     function NameFontHeight: Integer;
-    /// <summary>Farbfeld, Wert und Pfeil bzw. Schloss in ARect zeichnen.</summary>
-    procedure PaintValue(const ARect: TRect);
     /// <summary>Pfeil (änderbar) bzw. Schloss (nur lesen) in AMark zeichnen.</summary>
-    procedure PaintMark(const AMark: TRect);
+    procedure PaintMark(ACanvas: TCanvas; const AMark: TRect);
     /// <summary>Maus kommt: hervorheben.</summary>
     procedure CMMouseEnter(var AMessage: TMessage); message CM_MOUSEENTER;
     /// <summary>Maus geht: nicht mehr hervorheben.</summary>
@@ -94,6 +94,8 @@ type
     procedure ApplyColors(const AColors: TAtlasColors; AFill: TAtlasColor);
     /// <summary>Nötige Höhe bei der Breite AWidth, mit der Schrift der Zelle auf ACanvas gemessen.</summary>
     function Measure(ACanvas: TCanvas; AWidth: Integer): Integer;
+    /// <summary>Farbfeld, Kreis der Person, Wert und Pfeil bzw. Schloss in ARect zeichnen.</summary>
+    procedure PaintValue(ACanvas: TCanvas; const ARect: TRect);
     /// <summary>Änderbar: weder gesperrt noch gerade geschrieben.</summary>
     function Openable: Boolean;
     /// <summary>Gezeigtes Feld.</summary>
@@ -193,6 +195,7 @@ uses
   Vcl.Forms,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
@@ -335,32 +338,32 @@ begin
   Result := FNameHeight + FValueHeight + FProblemHeight + 2 * ScaleValue(cPadEnd);
 end;
 
-procedure TAtlasIssueFieldCell.PaintMark(const AMark: TRect);
+procedure TAtlasIssueFieldCell.PaintMark(ACanvas: TCanvas; const AMark: TRect);
 var
   mMiddle, mQuarter: Integer;
 begin
-  Canvas.Pen.Color := TColor(FColors.Muted);
-  Canvas.Pen.Width := ScaleValue(1);
+  ACanvas.Pen.Color := TColor(FColors.Muted);
+  ACanvas.Pen.Width := ScaleValue(1);
   mQuarter := AMark.Height div cMarkParts;
   if FRow.Locked then
   begin
     // Bügel, darüber der gefüllte Körper.
-    Canvas.Brush.Style := bsClear;
-    Canvas.RoundRect(AMark.Left + mQuarter, AMark.Top, AMark.Right - mQuarter, AMark.Bottom, AMark.Width div 2,
+    ACanvas.Brush.Style := bsClear;
+    ACanvas.RoundRect(AMark.Left + mQuarter, AMark.Top, AMark.Right - mQuarter, AMark.Bottom, AMark.Width div 2,
       AMark.Width div 2);
-    Canvas.Brush.Style := bsSolid;
-    Canvas.Brush.Color := TColor(FColors.Muted);
-    Canvas.FillRect(TRect.Create(AMark.Left, AMark.Top + 2 * mQuarter, AMark.Right, AMark.Bottom));
+    ACanvas.Brush.Style := bsSolid;
+    ACanvas.Brush.Color := TColor(FColors.Muted);
+    ACanvas.FillRect(TRect.Create(AMark.Left, AMark.Top + 2 * mQuarter, AMark.Right, AMark.Bottom));
   end
   else if Openable then
   begin
     mMiddle := (AMark.Left + AMark.Right) div 2;
-    Canvas.Polyline([TPoint.Create(AMark.Left, AMark.Top + mQuarter), TPoint.Create(mMiddle, AMark.Bottom - mQuarter),
+    ACanvas.Polyline([TPoint.Create(AMark.Left, AMark.Top + mQuarter), TPoint.Create(mMiddle, AMark.Bottom - mQuarter),
       TPoint.Create(AMark.Right, AMark.Top + mQuarter)]);
   end;
 end;
 
-procedure TAtlasIssueFieldCell.PaintValue(const ARect: TRect);
+procedure TAtlasIssueFieldCell.PaintValue(ACanvas: TCanvas; const ARect: TRect);
 var
   mRest, mMark: TRect;
   mColor: TColor;
@@ -368,12 +371,17 @@ begin
   mRest := ARect;
   mMark := mRest;
   mMark.Left := mRest.Right - ScaleValue(cMarkSize);
-  PaintMark(TAtlasIssueFieldDraw.Square(mMark, ScaleValue(cMarkSize)));
+  PaintMark(ACanvas, TAtlasIssueFieldDraw.Square(mMark, ScaleValue(cMarkSize)));
   mRest.Right := mMark.Left - ScaleValue(cGap);
-  if TAtlasIssueFieldDraw.Swatch(Canvas, TAtlasIssueFieldDraw.Square(mRest, ScaleValue(cSwatchSize)), FRow.Color,
+  if TAtlasIssueFieldDraw.Swatch(ACanvas, TAtlasIssueFieldDraw.Square(mRest, ScaleValue(cSwatchSize)), FRow.Color,
     FColors) then
   begin
     Inc(mRest.Left, ScaleValue(cSwatchSize + cGap));
+  end;
+  if TAtlasAvatarPainter.Enabled and (FRow.Person.Login <> '') then
+  begin
+    TAtlasAvatarPainter.Paint(ACanvas, TAtlasIssueFieldDraw.Square(mRest, mRest.Height), FRow.Person, FColors);
+    Inc(mRest.Left, mRest.Height + ScaleValue(cGap));
   end;
   mColor := TColor(FColors.Text);
   if FRow.IsEmpty or FRow.Busy then
@@ -382,10 +390,10 @@ begin
   end;
   if FRow.IsEmpty then
   begin
-    Canvas.Font.Style := [fsItalic];
+    ACanvas.Font.Style := [fsItalic];
   end;
-  TAtlasIssueFieldDraw.Text(Canvas, mRest, FRow.Text, mColor);
-  Canvas.Font.Style := Font.Style;
+  TAtlasIssueFieldDraw.Text(ACanvas, mRest, FRow.Text, mColor);
+  ACanvas.Font.Style := Font.Style;
 end;
 
 procedure TAtlasIssueFieldCell.Paint;
@@ -420,7 +428,7 @@ begin
     TColor(FColors.Muted));
   Canvas.Font.Height := Font.Height;
   Inc(mRest.Top, FNameHeight);
-  PaintValue(TRect.Create(mRest.Left, mRest.Top, mRest.Right, mRest.Top + FValueHeight));
+  PaintValue(Canvas, TRect.Create(mRest.Left, mRest.Top, mRest.Right, mRest.Top + FValueHeight));
   if FRow.Problem <> '' then
   begin
     Inc(mRest.Top, FValueHeight);
@@ -518,6 +526,16 @@ begin
   FNote.Visible := False;
   FNote.StyleElements := [];
   FNote.Parent := Self;
+  TAtlasAvatarPainter.Listen(Self,
+    procedure
+    var
+      mCell: TAtlasIssueFieldCell;
+    begin
+      for mCell in FCells do
+      begin
+        mCell.Invalidate;
+      end;
+    end);
 end;
 
 destructor TAtlasIssueFieldsBar.Destroy;

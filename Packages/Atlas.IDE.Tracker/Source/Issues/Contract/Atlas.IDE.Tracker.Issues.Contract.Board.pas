@@ -88,6 +88,8 @@ type
     State: string;
     /// <summary>Anzeigename der (ersten) Zuständigen; '' ohne.</summary>
     Assignee: string;
+    /// <summary>Adresse seines Bildes (#2455) wie TAtlasTrackerUser.Avatar; '' ohne.</summary>
+    Avatar: string;
     /// <summary>Anmeldenamen aller Zuständigen.</summary>
     Logins: TArray<string>;
     /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>

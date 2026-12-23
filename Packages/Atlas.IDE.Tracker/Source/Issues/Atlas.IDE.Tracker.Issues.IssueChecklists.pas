@@ -388,7 +388,7 @@ begin
   begin
     Exit;
   end;
-  AOwner.FContext.Cache.Put(AEntry.Target, ADetails);
+  AOwner.FContext.Stored(AEntry.Target, ADetails, False);
 end;
 
 /// <summary>Auffrischen im Hintergrund; das Ergebnis über Prefetched im Hauptthread.</summary>
@@ -399,7 +399,7 @@ var
   mEntry: TAtlasIssueHistoryEntry;
   mProvider: IAtlasTrackerProvider;
   mTransport: IAtlasCiTransport;
-  mComments: Boolean;
+  mComments, mOwn: Boolean;
   mStarted: TDateTime;
 begin
   mKeep := AOwner.FContext.Keep;
@@ -407,6 +407,7 @@ begin
   mProvider := AProvider;
   mTransport := ATransport;
   mComments := TAtlasSettings.Current.IssuesPreviewComments;
+  mOwn := TAtlasSettings.Current.IssuesReactions;
   // Wie beim Laden des Fensters: Stand ist der Beginn der Abfrage.
   mStarted := TAtlasIdeIssueContext.NowUtc;
   AOwner.FContext.Run(TThread.CreateAnonymousThread(
@@ -419,8 +420,8 @@ begin
       mResult := TAtlasTrackerDetails.Empty;
       mOk := False;
       try
-        mOk := mProvider.Details(TAtlasTrackerCall.Create(mEntry.Target, mTransport, TAtlasIssuePreview.cTimeoutMs),
-          mEntry.Key, mComments, mResult, mError);
+        mOk := mProvider.Details(TAtlasTrackerCall.Create(mEntry.Target, mTransport,
+          TAtlasIssuePreview.cTimeoutMs).WithOwn(mOwn), mEntry.Key, mComments, mResult, mError);
       except
         on E: Exception do
         begin

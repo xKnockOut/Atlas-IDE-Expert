@@ -1,8 +1,8 @@
-﻿/// <summary>Berechnet den Grundwert und Schweregrad einer Sicherheitslücke aus ihrem CVSS-3-Vektor (#3616).</summary>
+﻿/// <summary>Berechnet Wert und Schweregrad einer Sicherheitslücke aus ihrem CVSS-Vektor (#3616).</summary>
 /// <remarks>
-/// Schweregrad einer bekannten Sicherheitslücke aus ihrem CVSS-3-Vektor (#3616), z. B.
-/// CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H = 9.8 = kritisch. Grundwert nach der Formel der Spezifikation 3.1
-/// (gilt auch für 3.0); CVSS 2 und 4 ergeben keinen Wert, der Aufrufer nimmt dann die Angabe der Datenbank.</remarks>
+/// Schweregrad einer bekannten Sicherheitslücke aus ihrem CVSS-Vektor (#3616), z. B.
+/// CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H = 9.8 = kritisch. CVSS 3: Grundwert nach der Formel der Spezifikation
+/// 3.1 (gilt auch für 3.0); CVSS 4.0 rechnet Atlas.Common.Sbom.Cvss4. CVSS 2 ergibt keinen Wert.</remarks>
 unit Atlas.Common.Sbom.Cvss;
 
 interface
@@ -13,21 +13,22 @@ uses
 type
   TSbomCvss = class
   public
-    /// <summary>Grundwert (0.0 bis 10.0) eines CVSS-3-Vektors; False bei einer anderen Fassung, fehlenden oder
+    /// <summary>Wert (0.0 bis 10.0) eines Vektors von CVSS 3 oder 4.0; False bei einer anderen Fassung, fehlenden oder
     /// unbekannten Metriken.</summary>
     class function TryScore(const AVector: string; out AScore: Double): Boolean; static;
-    /// <summary>Stufe eines Grundwerts: unter 4 Low, unter 7 Medium, unter 9 High, sonst Critical; 0 = Unknown.
+    /// <summary>Stufe eines Werts: unter 4 Low, unter 7 Medium, unter 9 High, sonst Critical; 0 = Unknown.
     /// </summary>
     class function SeverityOfScore(AScore: Double): TSbomSeverity; static;
-    /// <summary>Stufe eines CVSS-3-Vektors; Unknown, wenn er sich nicht lesen lässt.</summary>
+    /// <summary>Stufe eines CVSS-Vektors; Unknown, wenn er sich nicht lesen lässt.</summary>
     class function Severity(const AVector: string): TSbomSeverity; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
-  System.Math;
+  System.Math,
+  Atlas.Common.Sbom.Cvss4,
+  Atlas.Common.Sbom.CvssMetrics;
 
 const
   // Gewichte der Metriken laut Spezifikation CVSS 3.1, Abschnitt 7.4.
@@ -117,43 +118,27 @@ begin
   end;
 end;
 
-/// <summary>Wert der Metrik AName (AV, AC …) aus den Teilen "AV:N" des Vektors; '' ohne.</summary>
-function Metric(const AParts: TArray<string>; const AName: string): string;
-var
-  mPart: string;
-begin
-  Result := '';
-  for mPart in AParts do
-  begin
-    if mPart.StartsWith(AName + ':') then
-    begin
-      Exit(Copy(mPart, Length(AName) + 2, MaxInt));
-    end;
-  end;
-end;
-
 function TryBase(const AVector: string; out ABase: TCvssBase): Boolean;
 var
-  mParts: TArray<string>;
+  mMetrics: TSbomCvssMetrics;
   mScope: string;
 begin
   ABase := Default(TCvssBase);
-  mParts := AVector.Split(['/']);
-  if (Length(mParts) = 0) or not (SameText(mParts[0], 'CVSS:3.0') or SameText(mParts[0], 'CVSS:3.1')) then
+  if not TSbomCvssMetrics.TryParse(AVector, ['CVSS:3.0', 'CVSS:3.1'], mMetrics) then
   begin
     Exit(False);
   end;
-  mScope := Metric(mParts, 'S');
+  mScope := mMetrics.Value('S');
   ABase.Changed := mScope = 'C';
   Result := ((mScope = 'U') or ABase.Changed) and
-    WeightOf(Metric(mParts, 'AV'), 'NALP', [cVectorNetwork, cVectorAdjacent, cVectorLocal, cVectorPhysical],
+    WeightOf(mMetrics.Value('AV'), 'NALP', [cVectorNetwork, cVectorAdjacent, cVectorLocal, cVectorPhysical],
       ABase.AttackVector) and
-    WeightOf(Metric(mParts, 'AC'), 'LH', [cComplexityLow, cComplexityHigh], ABase.Complexity) and
-    PrivilegesWeight(Metric(mParts, 'PR'), ABase.Changed, ABase.Privileges) and
-    WeightOf(Metric(mParts, 'UI'), 'NR', [cInteractionNone, cInteractionRequired], ABase.Interaction) and
-    ImpactWeight(Metric(mParts, 'C'), ABase.Confidentiality) and
-    ImpactWeight(Metric(mParts, 'I'), ABase.Integrity) and
-    ImpactWeight(Metric(mParts, 'A'), ABase.Availability);
+    WeightOf(mMetrics.Value('AC'), 'LH', [cComplexityLow, cComplexityHigh], ABase.Complexity) and
+    PrivilegesWeight(mMetrics.Value('PR'), ABase.Changed, ABase.Privileges) and
+    WeightOf(mMetrics.Value('UI'), 'NR', [cInteractionNone, cInteractionRequired], ABase.Interaction) and
+    ImpactWeight(mMetrics.Value('C'), ABase.Confidentiality) and
+    ImpactWeight(mMetrics.Value('I'), ABase.Integrity) and
+    ImpactWeight(mMetrics.Value('A'), ABase.Availability);
 end;
 
 function ScoreOf(const ABase: TCvssBase): Double;
@@ -193,10 +178,14 @@ var
   mBase: TCvssBase;
 begin
   AScore := 0;
-  Result := TryBase(Trim(AVector), mBase);
+  Result := TryBase(AVector, mBase);
   if Result then
   begin
     AScore := ScoreOf(mBase);
+  end
+  else
+  begin
+    Result := TSbomCvss4.TryScore(AVector, AScore);
   end;
 end;
 

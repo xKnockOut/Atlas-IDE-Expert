@@ -131,7 +131,7 @@ var
 begin
   if (ACall.TimeoutMs <= 0) or not TAtlasYouTrackApi.GetText(ACall.Transport,
     TAtlasYouTrackApi.ActivitiesUrl(ACall.Target, AIssue.Key, APoll.Since), ACall.TimeoutMs, mText, mIgnored) or
-    not TAtlasYouTrackParse.ParseActivities(mText, AIssue.Key, AIssue.Title, APoll, Result) then
+    not TAtlasYouTrackParse.ParseActivities(mText, ACall.Target.Server, AIssue, APoll, Result) then
   begin
     Result := [AIssue];
   end;
@@ -169,7 +169,7 @@ begin
     begin
       APoll.MentionError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
     end
-    else if not APages.Add(mText, APoll) then
+    else if not APages.Add(mText, ACall.Target.Server, APoll) then
     begin
       APoll.MentionError := TAtlasCiFetchError.Invalid;
     end;

@@ -10,7 +10,8 @@
 /// - was nur für ein Projekt gilt (laufende Abfrage, Filter der Sprint-Kachel);
 /// - welche Zeilen ohne Recht im Tracker gesperrt sind (#2437), nach dem Recht im Projekt der Zeile;
 /// - Name und Punkt im Titel (#1271) nach der Wahl der Klappliste, für Kachel und Ansicht gleich;
-/// - was eine Aktion an einer Zeile auslöst („Prüfen“, „Weiterarbeiten“, wieder geöffnete Issues).</remarks>
+/// - was eine Aktion an einer Zeile auslöst („Prüfen“, „Weiterarbeiten“, wieder geöffnete Issues);
+/// - Zeilen ohne Stimmen, wenn issues.reactions aus ist (#2457).</remarks>
 unit Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 
 interface
@@ -106,6 +107,16 @@ type
     class function FilterApplies(const ACaption, AFilterProject, AProject: string): Boolean; static;
     /// <summary>Was AAction auslöst; AHasReopened: Dienst der wieder geöffneten Issues läuft.</summary>
     class function StepOf(AAction: TAtlasIssueRowAction; AHasReopened: Boolean): TAtlasIssueRowStep; static;
+    /// <summary>Geltende Sortierung zur gewählten AOrder: Ohne gezeigte Stimmen (AReactions: issues.reactions) gilt
+    /// statt „Stimmen“ „zuletzt geändert“ (#2457).</summary>
+    class function OrderOf(AOrder: TAtlasMergeOrder; AReactions: Boolean): TAtlasMergeOrder; static;
+    /// <summary>Ansicht AView eines Projekts in der Sortierung AOrder: Votes ordnet eine eigene Kopie der Zeilen nach
+    /// Stimmen (#2457), sonst bleibt die Folge der Abfrage. AOrder und AFilter stehen danach in Together.</summary>
+    class function InOrder(const AView: TAtlasIssuesView; AOrder: TAtlasMergeOrder;
+      const AFilter: TAtlasMergeFilter): TAtlasIssuesView; static;
+    /// <summary>AView ohne Stimmen an den Zeilen (issues.reactions aus, #2457); die Zeilen sind eine eigene Kopie,
+    /// der gemerkte Stand behält seine Stimmen.</summary>
+    class function WithoutVotes(const AView: TAtlasIssuesView): TAtlasIssuesView; static;
     /// <summary>Sperren der Zeilen von AView (#2437): Recht „Issue bearbeiten“ im Projekt der Zeile. ATrackerOf wird
     /// einmal je Projekt gefragt; ohne ARights (nil) leer.</summary>
     class function RowLocks(const AView: TAtlasIssuesView; const ARights: IAtlasTrackerRights;
@@ -670,6 +681,39 @@ begin
     begin
       Result := TAtlasIssueRowStep.Skip;
     end;
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.OrderOf(AOrder: TAtlasMergeOrder; AReactions: Boolean): TAtlasMergeOrder;
+begin
+  Result := AOrder;
+  if (AOrder = TAtlasMergeOrder.Votes) and not AReactions then
+  begin
+    Result := TAtlasMergeOrder.Updated;
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.InOrder(const AView: TAtlasIssuesView; AOrder: TAtlasMergeOrder;
+  const AFilter: TAtlasMergeFilter): TAtlasIssuesView;
+begin
+  Result := AView;
+  Result.Together.Order := AOrder;
+  Result.Together.Filter := AFilter;
+  if AOrder = TAtlasMergeOrder.Votes then
+  begin
+    Result.Items := TAtlasMyIssuesMerge.ByVotes(AView.Items);
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.WithoutVotes(const AView: TAtlasIssuesView): TAtlasIssuesView;
+var
+  mIndex: Integer;
+begin
+  Result := AView;
+  Result.Items := Copy(AView.Items);
+  for mIndex := 0 to High(Result.Items) do
+  begin
+    Result.Items[mIndex].Votes := 0;
   end;
 end;
 

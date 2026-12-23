@@ -151,6 +151,17 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - who changed what and when, newest first, with the old value (struck through) and the new one; the tooltip gives the exact time
   - "Fields only" hides comments, links, mentions, attachments, title and description, "Everything" shows them
   - "Older…" loads the next 50 entries on YouTrack; on GitHub the whole history comes at once, 1000 entries at most (beyond that the newest are missing, which is stated below the list)
+- Pictures of people (`issues.avatars`) in comments, history and field bar, on the cards of the board, in "My issues", in the search for people of the comment editor and in notifications:
+  - without a picture a circle with initials, always in the same colour per person; off: names only
+  - the field bar shows the circle if the field holds exactly one person
+  - loaded in the background, only via https from the registered server or from the picture server of GitHub; the pictures stay on disk for 7 days
+- Votes and reactions (`issues.reactions`):
+  - the number of votes in the header ("▲ 7 votes"), a click votes or takes your own vote back; on GitHub the reaction "+1" on the issue counts as a vote
+  - YouTrack does not allow a vote on your own issue, the badge is locked then; the tooltip gives the reason
+  - below each comment the reactions with their number and the people in the tooltip, "＋" opens the choice
+  - the change is visible at once and goes straight to the tracker; if it is rejected, the old state applies again and the reason appears in the error line
+  - reacting needs the same permission in the tracker as commenting (`issues.rights`)
+  - "My issues" shows the votes per row; "Sort by votes" in the context menu or the order "Votes" with "All together" puts the most on top
 
 ### Issues in the code
 

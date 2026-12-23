@@ -29,8 +29,9 @@ type
     Latest: TDateTime;
     /// <summary>War die letzte Seite voll? Dann gibt es wohl weitere.</summary>
     More: Boolean;
-    /// <summary>Antwort AJson der nächsten Seite anfügen; False, wenn sie keine Liste ist.</summary>
-    function Add(const AJson: string; const APoll: TAtlasTrackerPoll): Boolean;
+    /// <summary>Antwort AJson der nächsten Seite vom Server AServer (TAtlasTrackerTarget.Server) anfügen; False, wenn
+    /// sie keine Liste ist.</summary>
+    function Add(const AJson, AServer: string; const APoll: TAtlasTrackerPoll): Boolean;
     /// <summary>Stand der Erwähnungen in APoll so weit heben, wie gelesen wurde. ACut: vor dem Ende aufgehört.
     /// </summary>
     procedure Finish(var APoll: TAtlasTrackerPoll; ACut: Boolean);
@@ -64,14 +65,15 @@ uses
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.UserMentions,
-  Atlas.IDE.Tracker.Issues.YouTrackApi;
+  Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackPeople;
 
 const
   cComments = 'CommentsCategory';
   cCommentText = 'CommentTextCategory';
   cDescription = 'DescriptionCategory';
   cCreated = 'IssueCreatedCategory';
-  cFields = 'timestamp,author(login,fullName),category(id),added(text,created),removed(id),' +
+  cFields = 'timestamp,author(' + TAtlasYouTrackApi.cUserFields + '),category(id),added(text,created),removed(id),' +
     'target(idReadable,summary,description,created,issue(idReadable,summary))';
 
 /// <summary>Text AText an der Änderung AChange: gekürzt, als Erwähnung.</summary>
@@ -140,10 +142,12 @@ begin
   SetMention(AChange, mText);
 end;
 
-/// <summary>Die Aktivität AObject als Erwähnung; False, wenn sie keine ist.</summary>
-function MentionOf(AObject: TJSONObject; const APoll: TAtlasTrackerPoll; out AChange: TAtlasTrackerChange): Boolean;
+/// <summary>Die Aktivität AObject vom Server AServer als Erwähnung; False, wenn sie keine ist.</summary>
+function MentionOf(AObject: TJSONObject; const AServer: string; const APoll: TAtlasTrackerPoll;
+  out AChange: TAtlasTrackerChange): Boolean;
 var
   mTarget, mIssue: TJSONObject;
+  mAuthor: TAtlasTrackerUser;
 begin
   mTarget := TJsonRead.Obj(AObject, 'target');
   // Kommentare hängen am Issue, sonst ist das Ziel das Issue selbst.
@@ -152,10 +156,12 @@ begin
   begin
     mIssue := mTarget;
   end;
-  AChange := TAtlasTrackerChange.Create(Trim(TJsonRead.Text(mIssue, 'idReadable')), TAtlasTrackerChangeKind.Other, '',
-    TAtlasYouTrackJson.TimeOf(AObject, 'timestamp'));
+  mAuthor := TAtlasYouTrackPeople.UserOf(TJsonRead.Obj(AObject, 'author'), AServer);
+  AChange := TAtlasTrackerChange.Create(Trim(TJsonRead.Text(mIssue, 'idReadable')), TAtlasTrackerChangeKind.Other,
+    mAuthor.Login, TAtlasYouTrackJson.TimeOf(AObject, 'timestamp'));
   AChange.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(mIssue, 'summary'), TAtlasTrackerIssue.cMaxTitle);
-  TAtlasYouTrackJson.ReadAuthor(AObject, AChange.Author, AChange.AuthorName);
+  AChange.AuthorName := mAuthor.Name;
+  AChange.AuthorAvatar := mAuthor.Avatar;
   Result := (AChange.Time > APoll.MentionSince) and TAtlasYouTrackJson.ValidKey(AChange.Key) and
     ReadMention(AObject, mTarget, TJsonRead.Text(TJsonRead.Obj(AObject, 'category'), 'id'), APoll.MentionLogin,
       AChange);
@@ -163,7 +169,7 @@ end;
 
 { TAtlasYouTrackMentionPages }
 
-function TAtlasYouTrackMentionPages.Add(const AJson: string; const APoll: TAtlasTrackerPoll): Boolean;
+function TAtlasYouTrackMentionPages.Add(const AJson, AServer: string; const APoll: TAtlasTrackerPoll): Boolean;
 var
   mValue, mItem: TJSONValue;
   mChange: TAtlasTrackerChange;
@@ -184,7 +190,7 @@ begin
         Continue;
       end;
       Latest := Max(Latest, TAtlasYouTrackJson.TimeOf(TJSONObject(mItem), 'timestamp'));
-      if MentionOf(TJSONObject(mItem), APoll, mChange) then
+      if MentionOf(TJSONObject(mItem), AServer, APoll, mChange) then
       begin
         Changes := Changes + [mChange];
       end;

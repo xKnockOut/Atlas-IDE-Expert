@@ -52,11 +52,12 @@ type
     /// <summary>So viele Sprints fragen, damit die neuesten dabei sind; behalten werden cMaxSprints.</summary>
     cScanSprints = 1000;
     cWorkDaysPath = '/api/admin/timeTrackingSettings/workTimeSettings?fields=workDays';
-    /// <summary>Felder einer Karte: wie die Vorschau (#1264) ohne Anhänge, dazu login, Farbe und minutes
+    /// <summary>Felder einer Karte: wie die Vorschau (#1264) ohne Anhänge und Stimmen, dazu Farbe und minutes
     /// (Schätzung als Zeitraum, #1277).</summary>
     cCardFields = 'idReadable,numberInProject,summary,description,resolved,reporter(login),' +
       'customFields(' + TAtlasYouTrackWorkflow.cCardFieldParts +
-      ',name,value(name,presentation,login,fullName,minutes,color(background))),' + TAtlasYouTrackApi.cTagFields + ',' +
+      ',name,value(name,presentation,' + TAtlasYouTrackApi.cUserFields + ',minutes,color(background))),' +
+      TAtlasYouTrackApi.cTagFields + ',' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation),issues(idReadable,summary,resolved,customFields(name,value(name))))';
   public
@@ -113,6 +114,7 @@ uses
   Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
+  Atlas.IDE.Tracker.Issues.YouTrackPeople,
   Atlas.Text.Json;
 
 { TAtlasYouTrackBoards }
@@ -540,7 +542,7 @@ procedure ReadObjectField(const AName: string; AValue: TJSONObject; var ACard: T
 var
   mLogin: string;
 begin
-  if TAtlasYouTrackJson.IsOneOf(AName, ['Assignee', 'Zuständig', 'Bearbeiter', 'Verantwortlich']) then
+  if TAtlasYouTrackPeople.IsAssigneeField(AName) then
   begin
     mLogin := TJsonRead.Text(AValue, 'login');
     if mLogin <> '' then
@@ -576,21 +578,6 @@ begin
   end;
 end;
 
-/// <summary>Erstes Objekt eines Feldwerts (einzeln oder Liste); nil ohne.</summary>
-function FirstValue(AValue: TJSONValue): TJSONObject;
-begin
-  Result := nil;
-  if AValue is TJSONObject then
-  begin
-    Result := TJSONObject(AValue);
-  end
-  else if (AValue is TJSONArray) and (TJSONArray(AValue).Count > 0) and (TJSONArray(AValue).Items[0] is TJSONObject)
-  then
-  begin
-    Result := TJSONObject(TJSONArray(AValue).Items[0]);
-  end;
-end;
-
 /// <summary>Erster nicht leerer Text unter ANames in AObject.</summary>
 function FirstText(AObject: TJSONObject; const ANames: array of string): string;
 var
@@ -623,7 +610,7 @@ begin
     if (mItem is TJSONObject) and TAtlasYouTrackJson.IsOneOf(Trim(TJsonRead.Text(TJSONObject(mItem), 'name')),
       ALaneFields) then
     begin
-      mValue := FirstValue(TJSONObject(mItem).Values['value']);
+      mValue := TAtlasYouTrackJson.FirstObject(TJSONObject(mItem).Values['value']);
       if mValue <> nil then
       begin
         ACard.Lane := FirstText(mValue, ['fullName', 'name', 'presentation', 'login']);
@@ -690,6 +677,7 @@ begin
         mCard.Number := mDetails.Number;
         mCard.Title := Copy(mDetails.Title, 1, TAtlasBoardCard.cMaxTitle);
         mCard.Assignee := mDetails.Assignee;
+        mCard.Avatar := mDetails.AssigneeUser.Avatar;
         mCard.Author := mDetails.Author;
         mCard.Priority := mDetails.Priority;
         mCard.Checklist := TAtlasChecklist.Progress(mDetails.Description);
@@ -812,13 +800,6 @@ begin
   end;
 end;
 
-/// <summary>Eigener Anmeldename für „Nur meine“; '' ohne (dann filtert das Board nicht).</summary>
-function MyLogin(const ARequest: TAtlasBoardRequest; const AWatch: TStopwatch): string;
-begin
-  Result := TAtlasYouTrackApi.OwnLogin(TAtlasTrackerCall.Create(ARequest.Target, ARequest.Transport,
-    TAtlasYouTrackApi.Rest(AWatch, ARequest.TimeoutMs)));
-end;
-
 function TAtlasYouTrackBoards.LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
   out AError: TAtlasCiFetchError): Boolean;
 var
@@ -833,7 +814,9 @@ begin
   if Result then
   begin
     mSnapshot.Page := BoardPage(ARequest.Target, mSnapshot.Board.Id, mSnapshot.Sprint.Id);
-    mSnapshot.Me := MyLogin(ARequest, mWatch);
+    // Für „Nur meine“; ohne Anmeldenamen filtert das Board nicht.
+    mSnapshot.Me := TAtlasYouTrackApi.OwnLogin(TAtlasTrackerCall.Create(ARequest.Target, ARequest.Transport,
+      TAtlasYouTrackApi.Rest(mWatch, ARequest.TimeoutMs)));
   end;
   ASnapshot := mSnapshot;
 end;

@@ -68,6 +68,10 @@ type
     /// </summary>
     [Test]
     procedure FieldOfAnotherIssueHasNoAuthor;
+    /// <summary>Reagieren auf Kommentare braucht das Recht zu kommentieren; wer das Issue angelegt hat, zählt wie beim
+    /// Feld.</summary>
+    [Test]
+    procedure ReactingNeedsTheRightToComment;
     /// <summary>Ohne Dienst und nach dem Abmelden sperrt kein Recht ein Feld.</summary>
     [Test]
     procedure FieldWithoutRightsIsFree;
@@ -255,6 +259,18 @@ begin
   Assert.AreEqual('UpdateIssue KASSE-3', FLocks.FieldLock(YouTrackTarget, 'KASSE-3', FieldOf(False)));
   Assert.AreEqual('LinkIssue ATL-12', FLocks.FieldLock(GitHubTarget, 'ATL-12', FieldOf(False)),
     'gleiche Kennung in einem anderen Tracker');
+end;
+
+procedure TAtlasIdeIssueLocksTests.ReactingNeedsTheRightToComment;
+begin
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue];
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.AreEqual('', FLocks.ReactLock(YouTrackTarget, 'ATL-12'), 'Kommentieren erlaubt');
+  FRights.Denied := [TAtlasTrackerRight.Comment];
+  Assert.AreEqual('Comment ATL-12 anna', FLocks.ReactLock(YouTrackTarget, 'ATL-12'));
+  Assert.AreEqual('Comment KASSE-3', FLocks.ReactLock(YouTrackTarget, 'KASSE-3'), 'nicht gezeigt');
+  FLocks.Stop;
+  Assert.AreEqual('', FLocks.ReactLock(YouTrackTarget, 'ATL-12'), 'abgemeldet');
 end;
 
 procedure TAtlasIdeIssueLocksTests.FieldWithoutRightsIsFree;

@@ -4,11 +4,11 @@
 /// Zusammenführen der Ansichten je Verbindung und Tracker-Projekt (wie bei „Alle Tracker-Projekte“, #1928, aber
 /// ohne Gruppen): jede Zeile trägt ihre Quelle (Name bzw. Kürzel der Verbindung und das Projekt für „Beginnen“ und
 /// Vorschau); Dubletten (dasselbe Tracker-Projekt über zwei Verbindungen) fallen weg, die erste Quelle gewinnt.
-/// Gemeinsame Sortierung nur nach dem, was alle Anbieter liefern: zuletzt geändert, Zustand (offen vor erledigt)
-/// oder Quelle; Priorität ist je Anbieter verschieden (Label bzw. Feld) und bleibt außen vor. Filter: offen,
-/// mir zugewiesen, Label. Eine Verbindung ohne Ergebnis (fehlgeschlagen, ohne Tracker, wartet) wird ein Hinweis,
-/// die übrigen bleiben; bei einem älteren Stand bleiben die Zeilen und der Hinweis kommt dazu. Abfragen stellt
-/// die IDE je Verbindung; hier wird nur gerechnet.</remarks>
+/// Gemeinsame Sortierung nur nach dem, was alle Anbieter liefern: zuletzt geändert, Zustand (offen vor erledigt),
+/// Quelle oder Stimmen (#2457); Priorität ist je Anbieter verschieden (Label bzw. Feld) und bleibt außen vor.
+/// Filter: offen, mir zugewiesen, Label. Eine Verbindung ohne Ergebnis (fehlgeschlagen, ohne Tracker, wartet) wird ein
+/// Hinweis, die übrigen bleiben; bei einem älteren Stand bleiben die Zeilen und der Hinweis kommt dazu. Abfragen
+/// stellt die IDE je Verbindung; hier wird nur gerechnet.</remarks>
 unit Atlas.IDE.Tracker.Issues.MyIssuesMerge;
 
 interface
@@ -83,6 +83,9 @@ type
     /// Verbindungen ohne frisches Ergebnis als Hinweis.</summary>
     class function Merge(const ASources: TArray<TAtlasMergeSource>; AOrder: TAtlasMergeOrder;
       const AFilter: TAtlasMergeFilter): TAtlasMergedList; static;
+    /// <summary>AIssues eines Projekts nach Stimmen wie in „Alle zusammen“ (#2457), als eigene Liste; Gleiches bleibt
+    /// in der Folge der Abfrage.</summary>
+    class function ByVotes(const AIssues: TArray<TAtlasTrackerIssue>): TArray<TAtlasTrackerIssue>; static;
   end;
 
 implementation
@@ -262,6 +265,16 @@ begin
   end;
 end;
 
+/// <summary>Meiste Stimmen zuerst, bei gleich vielen zuletzt geändert.</summary>
+function CompareVotes(const A, B: TAtlasTrackerIssue): Integer;
+begin
+  Result := B.Votes - A.Votes;
+  if Result = 0 then
+  begin
+    Result := CompareUpdated(A, B);
+  end;
+end;
+
 /// <summary>Folge zweier Zeilen nach AOrder; 0 lässt die Folge des Einsammelns (Quelle, Abfrage).</summary>
 function CompareRows(const AList: TAtlasMergedList; const A, B: TAtlasMergedRow; AOrder: TAtlasMergeOrder): Integer;
 begin
@@ -270,6 +283,8 @@ begin
       Result := CompareUpdated(A.Issue, B.Issue);
     TAtlasMergeOrder.State:
       Result := CompareState(AList, A, B);
+    TAtlasMergeOrder.Votes:
+      Result := CompareVotes(A.Issue, B.Issue);
   else
     Result := 0;
   end;
@@ -314,6 +329,26 @@ begin
     end;
   end;
   SortRows(Result, AOrder);
+end;
+
+class function TAtlasMyIssuesMerge.ByVotes(const AIssues: TArray<TAtlasTrackerIssue>): TArray<TAtlasTrackerIssue>;
+var
+  mList: TAtlasMergedList;
+  mIndex: Integer;
+begin
+  mList := Default(TAtlasMergedList);
+  SetLength(mList.Rows, Length(AIssues));
+  for mIndex := 0 to High(AIssues) do
+  begin
+    mList.Rows[mIndex].Issue := AIssues[mIndex];
+  end;
+  SortRows(mList, TAtlasMergeOrder.Votes);
+  Result := nil;
+  SetLength(Result, Length(mList.Rows));
+  for mIndex := 0 to High(mList.Rows) do
+  begin
+    Result[mIndex] := mList.Rows[mIndex].Issue;
+  end;
 end;
 
 end.

@@ -428,7 +428,7 @@ procedure TAtlasGitHubTrackerTests.ParsesIssuesFromFixture;
 var
   mIssues: TArray<TAtlasTrackerIssue>;
 begin
-  Assert.IsTrue(TAtlasGitHubParse.ParseIssues(Fixture('GitHub', 'search-issues.json'), 20, mIssues));
+  Assert.IsTrue(TAtlasGitHubParse.ParseIssues(Fixture('GitHub', 'search-issues.json'), '', 20, mIssues));
   Assert.AreEqual(3, Integer(Length(mIssues)), 'der Pull Request #640 entfällt');
   Assert.AreEqual('#753', mIssues[0].Key);
   Assert.AreEqual(753, mIssues[0].Number);
@@ -448,10 +448,10 @@ begin
   Assert.AreEqual('bug', mIssues[1].Labels[0]);
   Assert.AreEqual(0, Integer(Length(mIssues[2].Labels)));
   Assert.AreEqual('Fehler im Parser zweite Zeile', mIssues[2].Title, 'Titel einzeilig');
-  Assert.IsTrue(TAtlasGitHubParse.ParseIssues(Fixture('GitHub', 'search-issues.json'), 1, mIssues));
+  Assert.IsTrue(TAtlasGitHubParse.ParseIssues(Fixture('GitHub', 'search-issues.json'), '', 1, mIssues));
   Assert.AreEqual(1, Integer(Length(mIssues)), 'höchstens AMax');
-  Assert.IsFalse(TAtlasGitHubParse.ParseIssues('{"message":"x"}', 20, mIssues));
-  Assert.IsFalse(TAtlasGitHubParse.ParseIssues('kein json', 20, mIssues));
+  Assert.IsFalse(TAtlasGitHubParse.ParseIssues('{"message":"x"}', '', 20, mIssues));
+  Assert.IsFalse(TAtlasGitHubParse.ParseIssues('kein json', '', 20, mIssues));
 end;
 
 procedure TAtlasGitHubTrackerTests.SearchTellsCreatedAndClosed;
@@ -460,7 +460,7 @@ var
 begin
   Assert.IsTrue(TAtlasGitHubParse.ParseIssues('{"items":[' +
     '{"number":812,"title":"Speicherleck","state":"closed","created_at":"2026-11-30T08:15:00Z"},' +
-    '{"number":790,"title":"Dialog","state":"open"}]}', 10, mIssues));
+    '{"number":790,"title":"Dialog","state":"open"}]}', '', 10, mIssues));
   Assert.AreEqual(2, Integer(Length(mIssues)));
   Assert.IsTrue(mIssues[0].Resolved);
   Assert.AreEqual(EncodeDateTime(2026, 11, 30, 8, 15, 0, 0), mIssues[0].Created, 1 / SecsPerDay);
@@ -597,7 +597,7 @@ begin
   Assert.AreEqual('project: {Atlas IDE} for: me #Unresolved', TAtlasYouTrackApi.FullQuery(mTarget));
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/issues?query=project%3A%20ATL%20for%3A%20me%20%23Unresolved' +
     '&fields=idReadable%2CnumberInProject%2Csummary%2CcustomFields%28name%2Cvalue%28name%2Cpresentation%2Clogin' +
-    '%2CfullName%29%29%2Cupdated%2Creporter%28login%29%2Cwatchers%28hasStar%29' +
+    '%2CfullName%2CavatarUrl%29%29%2Cupdated%2Cvotes%2Creporter%28login%29%2Cwatchers%28hasStar%29' +
     '%2Ctags%28id%2Cname%2Ccolor%28background%2Cforeground%29%29&$top=20',
     TAtlasYouTrackApi.IssuesUrl(YouTrackTarget, 20));
 end;
@@ -606,7 +606,8 @@ procedure TAtlasYouTrackTrackerTests.ParsesIssuesFromFixture;
 var
   mIssues: TArray<TAtlasTrackerIssue>;
 begin
-  Assert.IsTrue(TAtlasYouTrackParse.ParseIssues(Fixture('YouTrack', 'issues.json'), 20, mIssues));
+  Assert.IsTrue(TAtlasYouTrackParse.ParseIssues(Fixture('YouTrack', 'issues.json'), YouTrackTarget.Server, 20,
+    mIssues));
   Assert.AreEqual(2, Integer(Length(mIssues)), 'ohne Kennung entfällt');
   Assert.AreEqual('ATL-123', mIssues[0].Key);
   Assert.AreEqual(123, mIssues[0].Number);
@@ -625,14 +626,14 @@ begin
   Assert.AreEqual('', mIssues[1].Assignee);
   Assert.AreEqual('Offen', mIssues[1].State, 'deutscher Feldname, Wert als presentation');
   Assert.AreEqual('', mIssues[1].Priority);
-  Assert.IsFalse(TAtlasYouTrackParse.ParseIssues('{"error":"x"}', 20, mIssues));
+  Assert.IsFalse(TAtlasYouTrackParse.ParseIssues('{"error":"x"}', YouTrackTarget.Server, 20, mIssues));
 end;
 
 procedure TAtlasYouTrackTrackerTests.SearchTellsCreatedAndResolved;
 var
   mIssues: TArray<TAtlasTrackerIssue>;
 begin
-  Assert.IsTrue(TAtlasYouTrackParse.ParseIssues(Fixture('YouTrack', 'issues-similar.json'), 10, mIssues));
+  Assert.IsTrue(TAtlasYouTrackParse.ParseIssues(Fixture('YouTrack', 'issues-similar.json'), '', 10, mIssues));
   Assert.AreEqual(3, Integer(Length(mIssues)));
   Assert.IsTrue(mIssues[0].Resolved);
   Assert.AreEqual('Erledigt', mIssues[0].State);
@@ -819,7 +820,7 @@ var
   mDetails: TAtlasTrackerDetails;
   mCount: Integer;
 begin
-  Assert.IsTrue(TAtlasGitHubParse.ParseDetails(Fixture('GitHub', 'issue-details.json'), mDetails, mCount));
+  Assert.IsTrue(TAtlasGitHubParse.ParseDetails(Fixture('GitHub', 'issue-details.json'), '', mDetails, mCount));
   Assert.AreEqual('#753', mDetails.Key);
   Assert.AreEqual(753, mDetails.Number);
   Assert.AreEqual('closed (not planned)', mDetails.State);
@@ -831,7 +832,7 @@ begin
   Assert.AreEqual('Feature', mDetails.Kind);
   Assert.AreEqual(2, mCount);
   Assert.IsTrue(Abs(mDetails.Updated - EncodeDateTime(2026, 10, 28, 10, 40, 49, 0)) < 1 / SecsPerDay);
-  Assert.IsFalse(TAtlasGitHubParse.ParseDetails('{"title": "ohne Nummer"}', mDetails, mCount));
+  Assert.IsFalse(TAtlasGitHubParse.ParseDetails('{"title": "ohne Nummer"}', '', mDetails, mCount));
   Assert.AreEqual('https://api.github.com/repos/beispiel/atlas/issues/753',
     TAtlasGitHubApi.IssueApiUrl(GitHubTarget, '#753'));
   Assert.AreEqual('', TAtlasGitHubApi.IssueApiUrl(GitHubTarget, 'abc'));
@@ -842,7 +843,7 @@ var
   mComments: TArray<TAtlasTrackerComment>;
   mLinks: TArray<TAtlasTrackerLink>;
 begin
-  Assert.IsTrue(TAtlasGitHubParse.ParseComments(Fixture('GitHub', 'issue-comments.json'), mComments));
+  Assert.IsTrue(TAtlasGitHubParse.ParseComments(Fixture('GitHub', 'issue-comments.json'), '', mComments));
   Assert.AreEqual(2, Integer(Length(mComments)));
   Assert.AreEqual('xKnockOut', mComments[0].Author);
   Assert.AreEqual('Erster', mComments[0].Text);

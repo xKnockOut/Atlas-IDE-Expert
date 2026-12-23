@@ -17,7 +17,8 @@ unit Atlas.Plugin.Notifications.Contract;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Types;
 
 type
 {$SCOPEDENUMS ON}
@@ -34,6 +35,11 @@ type
     Caption: string;
     Run: TProc;
   end;
+
+  /// <summary>Zeichnet ein kleines, quadratisches Bild (z. B. wer den Hinweis ausgelöst hat) in den Gerätekontext ADC,
+  /// Bereich AArea; nur im Hauptthread. Ausgewählte Objekte und Farben des Gerätekontexts dürfen danach andere sein;
+  /// wer das Bild zeichnen lässt, sichert sie vorher.</summary>
+  TAtlasNotificationPicture = reference to procedure(ADC: THandle; const AArea: TRect);
 
   IAtlasNotification = interface
     ['{5E2C7A91-3B4D-4F60-8A1E-9C7D2B6F0A13}']
@@ -57,6 +63,15 @@ type
     function Actions: TArray<TAtlasNotificationAction>;
     /// <summary>Titel mit Zähler: "3 × Server neu gestartet"; bei Count = 1 der Titel.</summary>
     function Caption: string;
+  end;
+
+  /// <summary>Bild eines Eintrags; die Einträge der Zentrale setzen es neben IAtlasNotification um (Supports).
+  /// </summary>
+  IAtlasNotificationPicture = interface
+    ['{C7D24E19-5B83-4A6F-9E02-6D1F8B3A7C54}']
+    /// <summary>Bild des Eintrags; nil = keins. Bei jedem Zeichnen neu fragen: Verlässt der Eintrag die Liste oder das
+    /// Modul die IDE, ist es nil.</summary>
+    function Picture: TAtlasNotificationPicture;
   end;
 
   IAtlasNotificationCenter = interface

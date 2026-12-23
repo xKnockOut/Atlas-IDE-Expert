@@ -1,0 +1,95 @@
+{
+  "vulns": [
+    {
+      "id": "BIT-sqlite-2024-0232",
+      "aliases": [
+        "CVE-2024-0232"
+      ],
+      "summary": "Sqlite: use-after-free bug in jsonparseaddnodearray",
+      "affected": [
+        {
+          "package": {
+            "name": "sqlite",
+            "ecosystem": "Bitnami",
+            "purl": "pkg:bitnami/sqlite"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "3.43.0"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "database_specific": {
+        "severity": "Medium"
+      }
+    },
+    {
+      "id": "BIT-sqlite-2025-3277",
+      "aliases": [
+        "CVE-2025-3277"
+      ],
+      "details": "An integer overflow can be triggered in SQLite’s `concat_ws()` function. The resulting, truncated integer is then used to allocate a buffer. When SQLite then wr",
+      "affected": [
+        {
+          "package": {
+            "name": "sqlite",
+            "ecosystem": "Bitnami",
+            "purl": "pkg:bitnami/sqlite"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "3.44.0"
+                },
+                {
+                  "fixed": "3.49.1"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "database_specific": {
+        "severity": "Critical"
+      }
+    },
+    {
+      "id": "BIT-sqlite-2025-6965",
+      "aliases": [
+        "CVE-2025-6965",
+        "GHSA-2m69-gcr7-jv3q"
+      ],
+      "summary": "Integer Truncation on SQLite",
+      "affected": [
+        {
+          "package": {
+            "name": "sqlite",
+            "ecosystem": "Bitnami",
+            "purl": "pkg:bitnami/sqlite"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "database_specific": {
+        "severity": "High"
+      }
+    }
+  ]
+}

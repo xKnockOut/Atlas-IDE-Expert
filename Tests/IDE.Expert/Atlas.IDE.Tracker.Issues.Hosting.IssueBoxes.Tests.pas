@@ -1,8 +1,11 @@
 ﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes.Tests;
 
-// Ablagefläche des Fensters „Atlas-Issue“ (TAtlasIssueStack): eine feste Stelle hinter einem bestimmten Teil (#2434,
-// Feldleiste unter dem Kopf), auch wenn der Inhalt danach neu entsteht. Die übrigen Regeln der Fläche prüft
-// Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tests.
+// Bausteine des Fensters „Atlas-Issue“:
+// - Ablagefläche (TAtlasIssueStack): eine feste Stelle hinter einem bestimmten Teil (#2434, Feldleiste unter dem Kopf),
+//   auch wenn der Inhalt danach neu entsteht. Die übrigen Regeln der Fläche prüft
+//   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tests.
+// - Abzeichen (TAtlasIssueBadgeBar): anklickbar für die Stimmen (#2457). Umbruch, Maus und Tasten prüft
+//   Atlas.IDE.Tracker.Issues.Hosting.ChipBar.Tests.
 
 interface
 
@@ -43,7 +46,55 @@ type
     procedure LaterPartsFollow;
   end;
 
+  /// <summary>Tests von TAtlasIssueBadgeBar auf einem Fenster.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIssueBadgeBarTests = class
+  private
+    /// <summary>Fenster, auf dem die Leiste liegt.</summary>
+    FHost: TForm;
+    /// <summary>Die Leiste; gehört FHost.</summary>
+    FBar: TAtlasIssueBadgeBar;
+    /// <summary>Zahl der Klicks auf das Abzeichen der Stimmen.</summary>
+    FVotes: Integer;
+    /// <summary>Abzeichen „Offen“ und „Stimmen“ zeigen.</summary>
+    procedure ShowBadges;
+    /// <summary>Abzeichen AIndex anklickbar machen; ein Klick zählt FVotes hoch.</summary>
+    procedure Count(AIndex: Integer; AActive: Boolean);
+  public
+    /// <summary>Leiste auf einem Fenster.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Gibt das Fenster frei.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Ohne Aktion wie bisher: Texte und Tooltips, nichts anklickbar.</summary>
+    [Test]
+    procedure BadgesStayPlain;
+    /// <summary>Nur das Abzeichen mit Aktion ist hervorgehoben und anklickbar.</summary>
+    [Test]
+    procedure ActionMakesClickable;
+    /// <summary>Hervorgehoben ohne Klick: eigene Stimme, solange man nicht abstimmen kann.</summary>
+    [Test]
+    procedure ActiveWithoutClick;
+    /// <summary>Neue Abzeichen beginnen ohne Aktionen.</summary>
+    [Test]
+    procedure SetBadgesDropsActions;
+    /// <summary>Ein Abzeichen, das es nicht gibt, wird übergangen.</summary>
+    [Test]
+    procedure UnknownBadgeIsIgnored;
+    /// <summary>Der Klick darf die Abzeichen ersetzen (sofort gezeigter neuer Stand).</summary>
+    [Test]
+    procedure ClickMayReplaceBadges;
+  end;
+
 implementation
+
+uses
+  System.SysUtils,
+  Winapi.Windows,
+  Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Tracker.Issues.Hosting.ChipBar.Tests;
 
 const
   cHostWidth = 400;
@@ -154,7 +205,112 @@ begin
   Assert.AreEqual(2 * cPartHeight, mLate.Top);
 end;
 
+{ TAtlasIssueBadgeBarTests }
+
+procedure TAtlasIssueBadgeBarTests.Setup;
+begin
+  FVotes := 0;
+  FHost := TForm.CreateNew(nil);
+  FBar := TAtlasIssueBadgeBar.Create(FHost);
+  FBar.Width := cHostWidth;
+  FBar.Parent := FHost;
+  FBar.HandleNeeded;
+end;
+
+procedure TAtlasIssueBadgeBarTests.TearDown;
+begin
+  FreeAndNil(FHost);
+  FBar := nil;
+end;
+
+procedure TAtlasIssueBadgeBarTests.ShowBadges;
+begin
+  FBar.SetBadges(TArray<string>.Create('Offen', '▲ 7 Stimmen'), TArray<string>.Create('Zustand', 'Abstimmen'),
+    TAtlasColors.Light);
+end;
+
+procedure TAtlasIssueBadgeBarTests.Count(AIndex: Integer; AActive: Boolean);
+begin
+  FBar.SetAction(AIndex, AActive,
+    procedure
+    begin
+      Inc(FVotes);
+    end);
+end;
+
+procedure TAtlasIssueBadgeBarTests.BadgesStayPlain;
+begin
+  ShowBadges;
+  Assert.AreEqual('Offen|▲ 7 Stimmen', string.Join('|', FBar.Texts));
+  Assert.AreEqual('Zustand|Abstimmen', string.Join('|', FBar.Hints));
+  Assert.AreEqual('Abstimmen', FBar.Chips[1].Hint);
+  Assert.IsFalse(FBar.Chips[1].Clickable);
+  Assert.IsFalse(FBar.Chips[1].Active);
+  Assert.IsFalse(FBar.TabStop, 'Tab überspringt die Leiste');
+  FBar.SetBadges(TArray<string>.Create('Offen', 'Hoch'), TArray<string>.Create('Zustand'), TAtlasColors.Light);
+  Assert.AreEqual('', FBar.Chips[1].Hint, 'weniger Tooltips als Abzeichen');
+end;
+
+procedure TAtlasIssueBadgeBarTests.ActionMakesClickable;
+begin
+  ShowBadges;
+  Count(1, True);
+  Assert.IsTrue(FBar.Chips[1].Clickable and FBar.Chips[1].Active);
+  Assert.IsFalse(FBar.Chips[0].Clickable or FBar.Chips[0].Active);
+  Assert.IsTrue(FBar.TabStop);
+  TAtlasChipBarUser.Click(FBar, 1);
+  TAtlasChipBarUser.Click(FBar, 0);
+  Assert.AreEqual(1, FVotes);
+  TAtlasChipBarUser.Press(FBar, VK_SPACE);
+  Assert.AreEqual(2, FVotes, 'Tasten gelten dem anklickbaren');
+end;
+
+procedure TAtlasIssueBadgeBarTests.ActiveWithoutClick;
+begin
+  ShowBadges;
+  Count(1, False);
+  FBar.SetAction(1, True, nil);
+  Assert.IsTrue(FBar.Chips[1].Active);
+  Assert.IsFalse(FBar.Chips[1].Clickable);
+  TAtlasChipBarUser.Click(FBar, 1);
+  Assert.AreEqual(0, FVotes);
+end;
+
+procedure TAtlasIssueBadgeBarTests.SetBadgesDropsActions;
+begin
+  ShowBadges;
+  Count(1, True);
+  ShowBadges;
+  Assert.IsFalse(FBar.Chips[1].Clickable or FBar.Chips[1].Active);
+  TAtlasChipBarUser.Click(FBar, 1);
+  Assert.AreEqual(0, FVotes);
+end;
+
+procedure TAtlasIssueBadgeBarTests.UnknownBadgeIsIgnored;
+begin
+  ShowBadges;
+  Count(2, True);
+  Count(-1, True);
+  Assert.IsFalse(FBar.TabStop);
+  Assert.AreEqual(2, Integer(Length(FBar.Chips)));
+end;
+
+procedure TAtlasIssueBadgeBarTests.ClickMayReplaceBadges;
+begin
+  ShowBadges;
+  FBar.SetAction(1, False,
+    procedure
+    begin
+      FBar.SetBadges(TArray<string>.Create('Offen'), nil, TAtlasColors.Light);
+      Inc(FVotes);
+    end);
+  TAtlasChipBarUser.Click(FBar, 1);
+  Assert.AreEqual(1, FVotes);
+  Assert.AreEqual('Offen', string.Join('|', FBar.Texts));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasIssueStackPlaceTests);
+  TDUnitX.RegisterTestFixture(TAtlasIssueBadgeBarTests);
 
 end.

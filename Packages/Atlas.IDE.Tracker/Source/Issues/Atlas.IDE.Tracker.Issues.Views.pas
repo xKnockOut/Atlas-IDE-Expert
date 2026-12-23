@@ -127,6 +127,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Plugin.Notifications.Contract,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -136,12 +137,20 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
 
 type
-  /// <summary>Ohne IDE: keine Einblendung, nicht minimiert.</summary>
+  /// <summary>Ohne IDE: keine Einblendung, keine Bilder, nicht minimiert.</summary>
   TSilentNotice = class(TInterfacedObject, IAtlasNoticeView)
   public
-    procedure ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+    /// <inheritdoc/>
+    procedure ShowNotice(const ATitle, AText, AAction: string; const APerson: TAtlasTrackerUser;
+      const AOnAction: TProc);
+    /// <inheritdoc/>
     procedure CloseNotice;
+    /// <inheritdoc/>
     function Minimized: Boolean;
+    /// <inheritdoc/>
+    function PictureOf(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
+    /// <inheritdoc/>
+    procedure WatchPictures(const AChanged: TProc);
   end;
 
   /// <summary>Ohne Fenster: „Offene Issues verschieben“ abgebrochen.</summary>
@@ -429,7 +438,8 @@ end;
 
 { TSilentNotice }
 
-procedure TSilentNotice.ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+procedure TSilentNotice.ShowNotice(const ATitle, AText, AAction: string; const APerson: TAtlasTrackerUser;
+  const AOnAction: TProc);
 begin
   // Ohne IDE keine Einblendung.
 end;
@@ -442,6 +452,16 @@ end;
 function TSilentNotice.Minimized: Boolean;
 begin
   Result := False;
+end;
+
+function TSilentNotice.PictureOf(const APerson: TAtlasTrackerUser): TAtlasNotificationPicture;
+begin
+  Result := nil;
+end;
+
+procedure TSilentNotice.WatchPictures(const AChanged: TProc);
+begin
+  // Ohne Bilder ändert sich keines.
 end;
 
 { TSilentHost }

@@ -76,10 +76,13 @@ function BodyMention(AIssue: TJSONObject; const AThread: TAtlasGitHubThread; con
   out AChange: TAtlasTrackerChange): Boolean;
 var
   mBody: string;
+  mUser: TAtlasTrackerUser;
 begin
   mBody := TJsonRead.Text(AIssue, 'body');
-  AChange := TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.Description,
-    TAtlasGitHubJson.LoginOf(TJsonRead.Value(AIssue, 'user')), TJsonRead.IsoTime(AIssue, 'created_at', True));
+  mUser := TAtlasGitHubParse.UserOf(TJsonRead.Value(AIssue, 'user'), AThread.Server);
+  AChange := TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.Description, mUser.Login,
+    TJsonRead.IsoTime(AIssue, 'created_at', True));
+  AChange.AuthorAvatar := mUser.Avatar;
   AChange.Text := TAtlasGitHubJson.Shorten(mBody, TAtlasTrackerChange.cMaxText);
   AChange.Mention := True;
   Result := (AChange.Time > APoll.Since) and TAtlasUserMentions.Has(mBody, APoll.MentionLogin);

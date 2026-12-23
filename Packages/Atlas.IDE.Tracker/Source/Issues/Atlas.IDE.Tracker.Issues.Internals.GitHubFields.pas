@@ -7,14 +7,16 @@
 /// - Schreiben: PATCH …/issues/&lt;n&gt; mit der ganzen Liste ("assignees", "labels") bzw. "milestone" als Nummer oder
 ///   null. Fehlen die Schreibrechte, übergeht GitHub Zuständige, Labels und Meilenstein mit Status 200; deshalb
 ///   zählt, was die Antwort danach zeigt. Steht dort der alte Wert, fehlt das Recht; steht dort ein anderer als der
-///   gewünschte, hat GitHub nur einen Teil übernommen.</remarks>
+///   gewünschte, hat GitHub nur einen Teil übernommen.
+/// - Personen bringen ihr Bild mit (#2455); welche Adresse gilt, prüft der übergebene TAtlasGitHubUserReader.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubFields;
 
 interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Fields;
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubJson;
 
 type
   /// <summary>Felder eines Issues bei GitHub (Ablauf von IAtlasTrackerIssueFields).</summary>
@@ -23,13 +25,15 @@ type
     /// <summary>Höchstens so viele Seiten einer Werteliste (1000 Werte).</summary>
     cMaxPages = 10;
   public
-    /// <summary>Siehe IAtlasTrackerIssueFields.ReadFields; als Projekt gilt das Repository ("owner/repo").</summary>
-    class function Read(const ACall: TAtlasTrackerCall; const AKey: string;
+    /// <summary>Siehe IAtlasTrackerIssueFields.ReadFields; als Projekt gilt das Repository ("owner/repo"). AUserOf
+    /// liest die Bilder der Zuständigen.</summary>
+    class function Read(const ACall: TAtlasTrackerCall; const AKey: string; const AUserOf: TAtlasGitHubUserReader;
       out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult; static;
     /// <summary>Siehe IAtlasTrackerIssueFields.ReadChoices; NotConfigured bei einem Feld, das GitHub nicht hat.
-    /// </summary>
+    /// AUserOf wie bei Read.</summary>
     class function Choices(const ACall: TAtlasTrackerCall; const AField: TAtlasIssueField;
-      out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult; static;
+      const AUserOf: TAtlasGitHubUserReader; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+      static;
     /// <summary>Siehe IAtlasTrackerIssueFields.WriteField. Zuerst der Kommentar: Scheitert er, bleibt das Feld.
     /// Übernimmt GitHub den Wert nicht, ist das Ergebnis Unauthorized mit Status 403; übernimmt es ihn nur zum Teil,
     /// Invalid mit dem Status der Antwort (2xx).</summary>
@@ -48,8 +52,16 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
   Atlas.IDE.Tracker.Issues.Internals.IssuePages;
+
+type
+  /// <summary>Woher die Bilder der Personen kommen.</summary>
+  TPictures = record
+    /// <summary>Liest eine Person samt Bild; nil = ohne Bilder.</summary>
+    UserOf: TAtlasGitHubUserReader;
+    /// <summary>Eingetragener Server, gegen den eine Adresse geprüft wird.</summary>
+    Server: string;
+  end;
 
 const
   /// <summary>Länge einer Farbe bei GitHub ("d73a4a", ohne „#“).</summary>
@@ -83,13 +95,17 @@ begin
   Result.Color := ColorOf(TJsonRead.Text(mLabel, 'color'));
 end;
 
-/// <summary>Person aus AItem; ohne "login" leer.</summary>
-function PersonOf(AItem: TJSONValue): TAtlasIssueFieldValue;
+/// <summary>Person aus AItem mit Bild nach APictures; ohne "login" leer.</summary>
+function PersonOf(AItem: TJSONValue; const APictures: TPictures): TAtlasIssueFieldValue;
 var
   mLogin: string;
 begin
   mLogin := TJsonRead.TrimmedText(TJsonRead.AsObject(AItem), 'login');
   Result := TAtlasIssueFieldValue.Person(mLogin, mLogin, '');
+  if Assigned(APictures.UserOf) then
+  begin
+    Result.Avatar := APictures.UserOf(AItem, APictures.Server).Avatar;
+  end;
 end;
 
 /// <summary>Meilenstein aus AItem; ohne Nummer leer.</summary>
@@ -108,12 +124,12 @@ begin
   end;
 end;
 
-/// <summary>AItem als Wert des Felds AFieldId; Id '' ohne lesbaren Wert.</summary>
-function ValueOf(AItem: TJSONValue; const AFieldId: string): TAtlasIssueFieldValue;
+/// <summary>AItem als Wert des Felds AFieldId, Personen mit Bild nach APictures; Id '' ohne lesbaren Wert.</summary>
+function ValueOf(AItem: TJSONValue; const AFieldId: string; const APictures: TPictures): TAtlasIssueFieldValue;
 begin
   if AFieldId = TAtlasIssueFieldIds.cAssignees then
   begin
-    Result := PersonOf(AItem);
+    Result := PersonOf(AItem, APictures);
   end
   else if AFieldId = TAtlasIssueFieldIds.cLabels then
   begin
@@ -125,8 +141,10 @@ begin
   end;
 end;
 
-/// <summary>Lesbare Einträge von AItems als Werte des Felds AFieldId; leer ohne Array.</summary>
-function ValuesOf(AItems: TJSONArray; const AFieldId: string): TArray<TAtlasIssueFieldValue>;
+/// <summary>Lesbare Einträge von AItems als Werte des Felds AFieldId, Personen mit Bild nach APictures; leer ohne
+/// Array.</summary>
+function ValuesOf(AItems: TJSONArray; const AFieldId: string;
+  const APictures: TPictures): TArray<TAtlasIssueFieldValue>;
 var
   mItem: TJSONValue;
   mValue: TAtlasIssueFieldValue;
@@ -141,7 +159,7 @@ begin
   mCount := 0;
   for mItem in AItems do
   begin
-    mValue := ValueOf(mItem, AFieldId);
+    mValue := ValueOf(mItem, AFieldId, APictures);
     if mValue.Id <> '' then
     begin
       Result[mCount] := mValue;
@@ -163,8 +181,10 @@ begin
   Result.Values := AValues;
 end;
 
-/// <summary>Blatt aus der Antwort AJson auf GET bzw. PATCH …/issues/&lt;n&gt;; False ohne Issue.</summary>
-function ParseSheet(const AJson, AProject: string; out ASheet: TAtlasIssueFieldSheet): Boolean;
+/// <summary>Blatt aus der Antwort AJson auf GET bzw. PATCH …/issues/&lt;n&gt;, Personen mit Bild nach APictures; False
+/// ohne Issue.</summary>
+function ParseSheet(const AJson, AProject: string; const APictures: TPictures;
+  out ASheet: TAtlasIssueFieldSheet): Boolean;
 var
   mIssue: TJSONObject;
   mMilestone: TAtlasIssueFieldValue;
@@ -189,9 +209,9 @@ begin
     end;
     ASheet.Fields := [
       FieldOf(TAtlasIssueFieldIds.cAssignees, TAtlasIssueFieldType.User, True,
-        ValuesOf(TJsonRead.Items(mIssue, 'assignees'), TAtlasIssueFieldIds.cAssignees)),
+        ValuesOf(TJsonRead.Items(mIssue, 'assignees'), TAtlasIssueFieldIds.cAssignees, APictures)),
       FieldOf(TAtlasIssueFieldIds.cLabels, TAtlasIssueFieldType.Choice, True,
-        ValuesOf(TJsonRead.Items(mIssue, 'labels'), TAtlasIssueFieldIds.cLabels)),
+        ValuesOf(TJsonRead.Items(mIssue, 'labels'), TAtlasIssueFieldIds.cLabels, APictures)),
       FieldOf(TAtlasIssueFieldIds.cMilestone, TAtlasIssueFieldType.Choice, False, mMilestones)];
   finally
     mIssue.Free;
@@ -322,7 +342,7 @@ var
 begin
   // Gilt auch für eine Antwort ohne lesbares Issue.
   Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, AResponse.Status, '');
-  if ParseSheet(AResponse.Text, '', mSheet) and mSheet.Find(AChange.Field.Id, mField) then
+  if ParseSheet(AResponse.Text, '', Default(TPictures), mSheet) and mSheet.Find(AChange.Field.Id, mField) then
   begin
     if SameTexts(mField.Values, AChange.Values) then
     begin
@@ -335,10 +355,17 @@ begin
   end;
 end;
 
+/// <summary>Bilder für ACall, gelesen mit AUserOf.</summary>
+function PicturesOf(const ACall: TAtlasTrackerCall; const AUserOf: TAtlasGitHubUserReader): TPictures;
+begin
+  Result.UserOf := AUserOf;
+  Result.Server := ACall.Target.Server;
+end;
+
 { TAtlasGitHubFields }
 
 class function TAtlasGitHubFields.Read(const ACall: TAtlasTrackerCall; const AKey: string;
-  out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
+  const AUserOf: TAtlasGitHubUserReader; out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
 var
   mUrl, mText: string;
   mStatus: Integer;
@@ -350,16 +377,17 @@ begin
     Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
   end;
   Result := TAtlasGitHubApi.GetAnswer(ACall.Transport, mUrl, ACall.TimeoutMs, mText, mStatus);
-  if Result.Succeeded and not ParseSheet(mText, ACall.Target.Project, ASheet) then
+  if Result.Succeeded and not ParseSheet(mText, ACall.Target.Project, PicturesOf(ACall, AUserOf), ASheet) then
   begin
     Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, mStatus, '');
   end;
 end;
 
 class function TAtlasGitHubFields.Choices(const ACall: TAtlasTrackerCall; const AField: TAtlasIssueField;
-  out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+  const AUserOf: TAtlasGitHubUserReader; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
 var
   mUrl, mFieldId: string;
+  mPictures: TPictures;
   mValues: TArray<TAtlasIssueFieldValue>;
 begin
   AValues := nil;
@@ -370,10 +398,11 @@ begin
     Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
   end;
   mValues := nil;
+  mPictures := PicturesOf(ACall, AUserOf);
   Result := TAtlasIssuePages.ReadPages(ACall, TStopwatch.StartNew, cMaxPages, TAtlasIssuePages.PageUrls(mUrl),
     function(AItems: TJSONArray): Boolean
     begin
-      mValues := mValues + ValuesOf(AItems, mFieldId);
+      mValues := mValues + ValuesOf(AItems, mFieldId, mPictures);
       Result := True;
     end);
   if Result.Succeeded then

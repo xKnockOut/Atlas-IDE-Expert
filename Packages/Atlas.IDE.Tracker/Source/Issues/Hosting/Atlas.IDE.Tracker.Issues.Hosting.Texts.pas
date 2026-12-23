@@ -200,11 +200,12 @@ type
     IssuesGroupQuerying, IssuesProjectTogether, IssuesTogetherFilter, IssuesTogetherFilterNone, IssuesTogetherOpen,
     IssuesTogetherMine, IssuesTogetherFilterHint, IssuesTogetherItemOpen, IssuesTogetherItemMine,
     IssuesTogetherItemMineUnknown, IssuesTogetherAllLabels, IssuesTogetherOrder, IssuesTogetherOrderUpdated,
-    IssuesTogetherOrderState, IssuesTogetherOrderSource, IssuesTogetherOrderHint, IssuesTogetherEmpty,
+    IssuesTogetherOrderState, IssuesTogetherOrderSource, IssuesTogetherOrderVotes, IssuesTogetherOrderHint,
+    IssuesTogetherEmpty,
     IssuesTogetherSource, WelcomeIssuesReopened, WelcomeIssuesReopenedComment, WelcomeIssuesReopenedState,
     WelcomeIssuesContinueOn, WelcomeIssuesContinue, WelcomeIssuesReopenedRead, WelcomeIssuesContinueHint,
-    WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, TrackerLoginCommand, WelcomeIssuesStar,
-    WelcomeIssuesUnstar);
+    WelcomeIssuesReopenedReadHint, WelcomeIssuesReopenedCommentHint, TrackerLoginCommand,
+    WelcomeIssuesVotes, IssuesSortByVotes, WelcomeIssuesStar, WelcomeIssuesUnstar);
 
   TAtlasMyIssuesStrings = class
   public
@@ -324,6 +325,19 @@ type
   public
     /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasIssueHistoryTextId): string; static;
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Texte der Stimmen und Reaktionen (#2457).</summary>
+  TAtlasIssueReactionTextId = (AddHint, VotesOne, VotesMany, VoteHint, UnvoteHint, OwnIssueHint, DuplicateVoteHint,
+    OwnMark);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Liest die Texte der Stimmen und Reaktionen in der Sprache der Oberfläche.</summary>
+  TAtlasIssueReactionStrings = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasIssueReactionTextId): string; static;
   end;
 
 implementation
@@ -1445,6 +1459,7 @@ const
      'zuletzt geändert',
      'Zustand',
      'Quelle',
+     'Stimmen',
      'Gemeinsame Sortierung über alle Quellen; Priorität ist je Tracker verschieden und zählt deshalb nicht',
      'Kein Issue passt zum Filter.',
      'Quelle: %s',
@@ -1458,6 +1473,8 @@ const
      'Marke „wieder offen“ entfernen',
      'Klick: in der Vorschau an diesem Kommentar öffnen',
      'Zugang zum Issue-Tracker hinterlegen …',
+     'Stimmen: %d',
+     'Nach Stimmen sortieren',
      'Beobachten',
      'Nicht mehr beobachten'),
     ('My issues',
@@ -1527,6 +1544,7 @@ const
      'last updated',
      'state',
      'source',
+     'votes',
      'Shared sort order across all sources; priority differs per tracker and therefore does not count',
      'No issue matches the filter.',
      'Source: %s',
@@ -1540,6 +1558,8 @@ const
      'Remove the “reopened” mark',
      'Click: open the preview at this comment',
      'Store issue tracker access …',
+     'Votes: %d',
+     'Sort by votes',
      'Watch',
      'Stop watching'));
 
@@ -2031,6 +2051,32 @@ const
 class function TAtlasIssueHistoryStrings.Text(AId: TAtlasIssueHistoryTextId): string;
 begin
   Result := cIssueHistoryTexts[TAtlasStrings.Language, AId];
+end;
+
+const
+  cIssueReactionTexts: array[TAtlasLanguage, TAtlasIssueReactionTextId] of string = (
+    ('Reaktion hinzufügen',
+     '▲ 1 Stimme',
+     '▲ %d Stimmen',
+     'Abstimmen',
+     'Eigene Stimme zurücknehmen',
+     'Für eigene Issues kann man nicht stimmen.',
+     'Die eigene Stimme steht an einem Duplikat und lässt sich nur dort zurücknehmen.',
+     'eigene'),
+    ('Add reaction',
+     '▲ 1 vote',
+     '▲ %d votes',
+     'Vote',
+     'Withdraw your vote',
+     'You cannot vote for your own issues.',
+     'Your vote is on a duplicate and can only be withdrawn there.',
+     'yours'));
+
+{ TAtlasIssueReactionStrings }
+
+class function TAtlasIssueReactionStrings.Text(AId: TAtlasIssueReactionTextId): string;
+begin
+  Result := cIssueReactionTexts[TAtlasStrings.Language, AId];
 end;
 
 end.

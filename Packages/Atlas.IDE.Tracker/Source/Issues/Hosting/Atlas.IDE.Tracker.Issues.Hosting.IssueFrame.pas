@@ -9,7 +9,7 @@
 ///   ┌ Kopf als abgesetzte Karte ──────────────────────────────────────────
 ///   │ ATL-123 · 3/5   (Fortschritt der Checkliste, #1273)
 ///   │ Titel des Issues (Klick öffnet den Tracker)
-///   │ (In Arbeit) (Hoch) (Bug) (M. Muster) (Sprint 12) (ui) (erstellt vor 3 Tg.)
+///   │ (In Arbeit) (Hoch) (Bug) (M. Muster) (Sprint 12) (ui) (erstellt vor 3 Tg.) (▲ 7 Stimmen)
 ///   └─────────────────────────────────────────────────────────────────────
 ///   Feldleiste (#2434, TAtlasIssueFieldsBar) mit allen Feldern zum Ändern: hier unter dem Kopf, in einem breiten
 ///   Fenster rechts neben dem Inhalt (Parts.Fields); nur mit dem Schalter Fields (issues.preview.fields).
@@ -26,7 +26,9 @@
 ///   Parts.Checklist.ShowTests): Klick, Doppelklick und Rechtsklick auf den
 ///   Punkt melden Events.TaskTest (TAtlasIssueTaskTests).
 ///   Kommentare (n): je Kommentar eine Karte, neueste unten, ältere hinter
-///   „12 ältere Kommentare“.
+///   „12 ältere Kommentare“; oben Bild (#2455), Name und Zeit, unten die
+///   Reaktionen (👍 3) (+). Klick darauf und auf das Abzeichen der Stimmen
+///   meldet Parts.Reactions (#2457, TAtlasIssueReactionsPart).
 ///   Aus einer Meldung (#1271, SetAnchor) öffnet der Inhalt am ersten neuen
 ///   Kommentar; sein Kopf ist hervorgehoben.
 ///   Anhänge (n): Name und Größe; Doppelklick öffnet.
@@ -47,7 +49,7 @@
 /// (#2451, TAtlasIssueHistoryList: Änderungen, neueste zuerst; nur mit dem
 /// Schalter History, issues.preview.history). Gesucht bzw. geladen wird erst,
 /// wenn der Reiter sichtbar wird (Events.DevelopmentShown, HistoryShown).
-/// Die Teilansichten (Checkliste, Entwicklung, Feldleiste, Verlauf) nennt ViewParts.
+/// Die Teilansichten (Checkliste, Entwicklung, Feldleiste, Verlauf, Reaktionen) nennt ViewParts.
 /// „Zusammenfassen“ (#2462) als Knopf (SummaryButton) und im Kontextmenü (CanSummarize) meldet
 /// Events.Summarize; die IDE-Schicht fragt den KI-Anbieter und zeigt das Ergebnis mit ShowSummary als Karte unter
 /// dem Kopf. Units darin öffnen über Events.OpenUnit, „Als Kommentar übernehmen“ schreibt sie als Entwurf ins
@@ -65,7 +67,8 @@
 /// bewirkt. Die festen Steuerelemente baut TAtlasIssueChrome (.Chrome), den Inhalt
 /// TAtlasIssueSections (.Sections) über TAtlasIssueLayout (.Layout); Wünsche nach
 /// dem Klick merkt TAtlasIssueDeferred (.Deferred), die Checkliste mit
-/// Klick und Menü ihrer Tests führt TAtlasIssueTaskTests (.TaskTests).</remarks>
+/// Klick und Menü ihrer Tests führt TAtlasIssueTaskTests (.TaskTests), Stimmen,
+/// Personen und Reaktionen TAtlasIssueReactionsPart (.Reactions).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame;
 
 interface
@@ -603,8 +606,13 @@ begin
   FSections.TaskTests.OnDefer :=
     procedure(AShow: TProc)
     begin
-      FClicks.Deferred.TaskMenu(AShow);
+      FClicks.Deferred.ShowMenu(AShow);
     end;
+  FSections.Reactions.Attach(@FView.State,
+    procedure(AShow: TProc)
+    begin
+      FClicks.Deferred.ShowMenu(AShow);
+    end);
   FChrome.UpdateButtons(False, FView.Flags);
 end;
 
@@ -796,6 +804,7 @@ begin
   Result.Development := FChrome.Parts.Development;
   Result.Fields := FChrome.Parts.Fields.Bar;
   Result.History := FChrome.Parts.History;
+  Result.Reactions := FSections.Reactions;
 end;
 
 procedure TAtlasIssueFrame.ApplyColors(const AColors: TAtlasColors);

@@ -37,6 +37,10 @@ type
     /// <summary>Alle Angaben eines Blatts kommen zurück: Art, Werte, Übergänge, Schalter und Texte.</summary>
     [Test]
     procedure RoundTripKeepsEverything;
+    /// <summary>Das Bild einer Person kommt ungekürzt zurück; eine Adresse ohne https in der Datei zählt nicht (#2455).
+    /// </summary>
+    [Test]
+    procedure PicturesNeedHttps;
     /// <summary>Ein Feld, dessen Wert sich nicht lesen ließ, wird nicht gemerkt: Beim nächsten Mal sähe es leer aus.
     /// </summary>
     [Test]
@@ -212,6 +216,22 @@ begin
   Assert.AreEqual('2 Std. 30 Min.', mSheet.Fields[2].Shown);
   Assert.AreEqual(TAtlasIssueFieldIds.cBoards, mSheet.Fields[3].Id);
   Assert.AreEqual('Atlas-Board', mSheet.Fields[3].Values[0].Group);
+end;
+
+procedure TAtlasIssueFieldCacheTests.PicturesNeedHttps;
+const
+  cPicture = 'https://beispiel.youtrack.cloud/hub/api/rest/avatar/7a?s=48';
+var
+  mSheet: TAtlasIssueFieldSheet;
+begin
+  mSheet := Sheet('ATL-1');
+  mSheet.Fields[1].Values[0].Avatar := cPicture;
+  mSheet.Fields[1].Values[1].Avatar := 'http://beispiel.youtrack.cloud/hub/1.png';
+  FCache.Save(Target, mSheet);
+  Assert.IsTrue(FCache.TryLoad(Target, 'ATL-1', mSheet));
+  Assert.AreEqual(cPicture, mSheet.Fields[1].Values[0].Avatar);
+  Assert.AreEqual('', mSheet.Fields[1].Values[1].Avatar, 'ohne https');
+  Assert.AreEqual('', mSheet.Fields[0].Values[0].Avatar, 'keine Person');
 end;
 
 procedure TAtlasIssueFieldCacheTests.UnreadFieldIsLeftOut;

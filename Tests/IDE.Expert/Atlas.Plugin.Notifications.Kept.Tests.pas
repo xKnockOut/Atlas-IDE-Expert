@@ -88,6 +88,16 @@ type
     /// sie später Code des entladenen Moduls frei.</summary>
     [Test]
     procedure RemovedEntriesLoseTheirActions;
+    /// <summary>Das Bild gehört zum Eintrag, auch nach dem Lesen; ohne Bild und in der Sitzung gibt es keins.</summary>
+    [Test]
+    procedure PictureStaysWithEntry;
+    /// <summary>Eine Kopie in der offenen Liste behält kein Bild eines entfernten oder ersetzten Eintrags; das Fenster
+    /// liefe sonst beim Zeichnen in Code des entladenen Moduls.</summary>
+    [Test]
+    procedure RemovedEntriesLoseTheirPicture;
+    /// <summary>Nach dem Entladen ruft auch ein bleibender Eintrag das Bild des Moduls nicht mehr.</summary>
+    [Test]
+    procedure UnloadedModuleLeavesNoPicture;
   private
     FCenter: IAtlasNotificationCenter;
     FCenterObject: TAtlasNotificationCenter;
@@ -95,12 +105,20 @@ type
     FNow: TDateTime;
     /// <summary>Schlüssel aus den Rückrufen in ihrer Reihenfolge, je Aufruf ein Text wie „read a,b“.</summary>
     FReported: TArray<string>;
+    /// <summary>Wie oft das Bild aus Counted gezeichnet wurde.</summary>
+    FDrawn: Integer;
     /// <summary>Rückrufe, die unter APrefix mitschreiben; Frist ADays.</summary>
     function Owner(const APrefix: string; ADays: Integer): TAtlasKeptNotificationOwner;
     /// <summary>Rückruf, der AWhat und die Schlüssel in FReported schreibt.</summary>
     function Recorder(const AWhat: string): TProc<TArray<string>>;
     /// <summary>Eintrag AKey mit dem Titel ATitle, AMinutes vor FNow, ungelesen und ohne Aktion.</summary>
     function Entry(const AKey, ATitle: string; AMinutes: Integer): TAtlasKeptNotification;
+    /// <summary>Bild, das jeden Aufruf in FDrawn zählt.</summary>
+    function Counted: TAtlasNotificationPicture;
+    /// <summary>Eintrag „a“ mit dem Bild aus Counted.</summary>
+    function EntryWithPicture: TAtlasKeptNotification;
+    /// <summary>Hat AShown ein Bild? Wenn ja, wird es einmal gezeichnet.</summary>
+    function Draws(const AShown: IAtlasNotification): Boolean;
     /// <summary>Titel der Liste von oben nach unten, mit Komma getrennt.</summary>
     function Titles: string;
     /// <summary>FReported mit „|“ getrennt; leert es.</summary>
@@ -112,6 +130,7 @@ implementation
 uses
   System.Classes,
   System.SyncObjs,
+  System.Types,
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Notifications.TestSupport;
 
@@ -126,6 +145,7 @@ procedure TAtlasNotificationHistoryTests.Setup;
 begin
   FNow := EncodeDate(2026, 12, 22) + EncodeTime(12, 0, 0, 0);
   FReported := nil;
+  FDrawn := 0;
   FCenterObject := TAtlasNotificationCenter.Create(
     function: TDateTime
     begin
@@ -169,6 +189,35 @@ begin
   Result.Key := AKey;
   Result.Title := ATitle;
   Result.Time := FNow - AMinutes / MinsPerDay;
+end;
+
+function TAtlasNotificationHistoryTests.Counted: TAtlasNotificationPicture;
+begin
+  Result :=
+    procedure(ADC: THandle; const AArea: TRect)
+    begin
+      Inc(FDrawn);
+    end;
+end;
+
+function TAtlasNotificationHistoryTests.EntryWithPicture: TAtlasKeptNotification;
+begin
+  Result := Entry('a', '1', 1);
+  Result.Picture := Counted();
+end;
+
+function TAtlasNotificationHistoryTests.Draws(const AShown: IAtlasNotification): Boolean;
+var
+  mSource: IAtlasNotificationPicture;
+  mPicture: TAtlasNotificationPicture;
+begin
+  Assert.IsTrue(Supports(AShown, IAtlasNotificationPicture, mSource));
+  mPicture := mSource.Picture();
+  Result := Assigned(mPicture);
+  if Result then
+  begin
+    mPicture(0, TRect.Create(0, 0, 1, 1));
+  end;
 end;
 
 function TAtlasNotificationHistoryTests.Titles: string;
@@ -561,6 +610,60 @@ begin
   mShown := FCenter.Items();
   FHistory.Release(cIssues);
   Assert.AreEqual(0, Integer(Length(mShown[0].Actions)), 'entfernt');
+  mShown := nil;
+end;
+
+procedure TAtlasNotificationHistoryTests.PictureStaysWithEntry;
+begin
+  FHistory.Put(cIssues, [EntryWithPicture, Entry('b', 'ohne', 2)]);
+  FNow := FNow + 1 / MinsPerDay;
+  FCenter.Notify(cIssues, cInfo, 'Sitzung', '');
+  Assert.AreEqual('Sitzung,1,ohne', Titles);
+  Assert.IsFalse(Draws(FCenter.Items()[0]), 'Sitzung');
+  Assert.IsTrue(Draws(FCenter.Items()[1]));
+  Assert.IsFalse(Draws(FCenter.Items()[2]), 'ohne Bild');
+  FCenter.MarkRead(FCenter.Items()[1].Id);
+  Assert.IsTrue(FCenter.Items()[1].Read);
+  Assert.IsTrue(Draws(FCenter.Items()[1]), 'gelesen');
+  Assert.AreEqual(2, FDrawn);
+end;
+
+procedure TAtlasNotificationHistoryTests.RemovedEntriesLoseTheirPicture;
+var
+  mShown: TArray<IAtlasNotification>;
+begin
+  FHistory.Put(cIssues, [EntryWithPicture]);
+  mShown := FCenter.Items();
+  FHistory.Put(cIssues, [Entry('a', '1', 1)]);
+  Assert.IsFalse(Draws(mShown[0]), 'ersetzt');
+  FHistory.Put(cIssues, [EntryWithPicture]);
+  Assert.IsTrue(Draws(mShown[0]), 'die Kopie folgt dem Eintrag');
+  FHistory.Drop(cIssues, TArray<string>.Create('a'));
+  Assert.IsFalse(Draws(mShown[0]), 'Frist abgelaufen');
+  FHistory.Put(cIssues, [EntryWithPicture]);
+  mShown := FCenter.Items();
+  FHistory.ClearSource(cIssues);
+  Assert.IsFalse(Draws(mShown[0]), 'geleert');
+  FHistory.Put(cIssues, [EntryWithPicture]);
+  mShown := FCenter.Items();
+  FHistory.Release(cIssues);
+  Assert.IsFalse(Draws(mShown[0]), 'Verlauf abgemeldet');
+  mShown := nil;
+end;
+
+procedure TAtlasNotificationHistoryTests.UnloadedModuleLeavesNoPicture;
+var
+  mEntry: TAtlasKeptNotification;
+  mShown: TArray<IAtlasNotification>;
+begin
+  mEntry := EntryWithPicture;
+  FHistory.Put(cIssues, [mEntry]);
+  mShown := FCenter.Items();
+  Assert.AreEqual(1, FCenterObject.ReleaseOwned(OwnedIs(TArray<Pointer>.Create(PPointer(@mEntry.Picture)^))));
+  Assert.AreEqual('1', Titles, 'der Eintrag bleibt');
+  Assert.IsFalse(Draws(FCenter.Items()[0]));
+  Assert.IsFalse(Draws(mShown[0]), 'Kopie im offenen Fenster');
+  Assert.AreEqual(0, FDrawn);
   mShown := nil;
 end;
 

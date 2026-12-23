@@ -4880,8 +4880,8 @@
               },
               "purl": {
                 "type": "string",
-                "description": "Package-URL der Komponente, z. B. \"pkg:github/pyscripter/synedit@2.1.6\". OSV.dev beantwortet nur Package-URLs von Paketregistern (pkg:npm, pkg:nuget …), nicht pkg:github, pkg:gitlab und pkg:bitbucket.",
-                "x-description-en": "Package URL of the component, for example \"pkg:github/pyscripter/synedit@2.1.6\". OSV.dev only answers package URLs of package registries (pkg:npm, pkg:nuget …), not pkg:github, pkg:gitlab and pkg:bitbucket."
+                "description": "Package-URL der Komponente, z. B. \"pkg:github/pyscripter/synedit@2.1.6\". Der Abgleich mit OSV.dev fragt Paketregister (pkg:npm, pkg:nuget …) und, mit dem Tag als Fassung, Repositorys (pkg:github, pkg:gitlab, pkg:bitbucket); andere Arten beantwortet OSV.dev nicht.",
+                "x-description-en": "Package URL of the component, for example \"pkg:github/pyscripter/synedit@2.1.6\". The comparison with OSV.dev asks for package registries (pkg:npm, pkg:nuget …) and, with the tag as version, for repositories (pkg:github, pkg:gitlab, pkg:bitbucket); OSV.dev does not answer other types."
               }
             },
             "required": ["match"]
@@ -4916,8 +4916,8 @@
           "type": "string",
           "enum": ["off", "osv"],
           "default": "off",
-          "description": "Komponenten der Stückliste mit einer Datenbank bekannter Schwachstellen abgleichen (#3616): off = aus, osv = OSV.dev. Eingeschaltet gehen an api.osv.dev nur Paketkennung (Package-URL bzw. Git-Repository) und Version, keine Pfade, Projektnamen oder Quelltext. Gefragt wird bei AtlasServer --sbom, beim MCP-Werkzeug get_sbom, bei AtlasServer --check über die Regel component-known-vulnerability und vor einem Release-Build (Prüfung sbom), nie beim Tippen. Keine Treffer sind kein Beleg für Sicherheit.",
-          "x-description-en": "Compare the components of the bill of materials with a database of known vulnerabilities (#3616): off = disabled, osv = OSV.dev. When enabled, only the package id (package URL or git repository) and the version go to api.osv.dev, no paths, project names or source code. It asks for AtlasServer --sbom, for the MCP tool get_sbom, for AtlasServer --check through the rule component-known-vulnerability and before a release build (check sbom), never while typing. No hits are no proof of safety."
+          "description": "Komponenten der Stückliste mit einer Datenbank bekannter Schwachstellen abgleichen (#3616): off = aus, osv = OSV.dev. Eingeschaltet gehen an api.osv.dev nur Paketkennung (Package-URL, Git-Repository bzw. Name des Pakets) und Version, keine Pfade, Projektnamen oder Quelltext. Gefragt wird bei AtlasServer --sbom, beim MCP-Werkzeug get_sbom, bei AtlasServer --check über die Regel component-known-vulnerability und vor einem Release-Build (Prüfung sbom), nie beim Tippen. Keine Treffer sind kein Beleg für Sicherheit.",
+          "x-description-en": "Compare the components of the bill of materials with a database of known vulnerabilities (#3616): off = disabled, osv = OSV.dev. When enabled, only the package id (package URL, git repository or name of the package) and the version go to api.osv.dev, no paths, project names or source code. It asks for AtlasServer --sbom, for the MCP tool get_sbom, for AtlasServer --check through the rule component-known-vulnerability and before a release build (check sbom), never while typing. No hits are no proof of safety."
         },
         "vulnerabilityCacheHours": {
           "type": "integer",

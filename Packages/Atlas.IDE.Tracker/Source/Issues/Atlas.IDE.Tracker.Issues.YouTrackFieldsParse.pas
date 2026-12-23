@@ -6,6 +6,7 @@
 ///   bekannten Feldtyp entscheidet „$type“ des Felds am Issue. Eine Zustandsmaschine verrät nur „$type“.
 /// - Zeiträume tragen Minuten, wenn YouTrack sie nennt (die Länge von Tag und Woche ist dort eingestellt), sonst seine
 ///   Schreibweise.
+/// - Personen bringen ihr Bild mit (#2455); welche Adresse gilt, prüft Atlas.IDE.Tracker.Issues.YouTrackPeople.
 /// - Ein Board ohne Sprints führt YouTrack in der API als Board mit einem einzigen Sprint: Als Wert steht dann der Name
 ///   des Boards ohne Gruppe.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackFieldsParse;
@@ -22,14 +23,17 @@ type
     /// <summary>Art zum Feldtyp AFieldType ("user[*]") bzw. zum $type ATypeName; AMulti: mehrere Werte.</summary>
     class function KindOf(const AFieldType, ATypeName: string; out AMulti: Boolean): TAtlasIssueFieldType; static;
     /// <summary>Blatt aus der Antwort zum Issue: Felder wie geliefert, dann Boards aus ASprintsJson, dann das Projekt.
-    /// ASprintsJson ohne lesbare Liste: keine Zeile für Boards. False ohne Issue in AIssueJson.</summary>
-    class function Sheet(const AIssueJson, ASprintsJson: string; out ASheet: TAtlasIssueFieldSheet): Boolean; static;
+    /// ASprintsJson ohne lesbare Liste: keine Zeile für Boards. AServer: TAtlasTrackerTarget.Server. False ohne Issue
+    /// in AIssueJson.</summary>
+    class function Sheet(const AIssueJson, ASprintsJson, AServer: string; out ASheet: TAtlasIssueFieldSheet): Boolean;
+      static;
     /// <summary>Zeile für Boards, deren Sprints sich nicht lesen ließen, an ihrer Stelle in ASheet einfügen; AProblem
     /// ist der Grund.</summary>
     class procedure AddUnreadBoards(var ASheet: TAtlasIssueFieldSheet; const AProblem: string); static;
     /// <summary>Erlaubte Werte eines Projektfelds („bundle“) nach ihrer Reihenfolge, ohne archivierte Werte und
-    /// gesperrte Personen; leer ohne Werteliste. False bei ungültigem JSON.</summary>
-    class function Bundle(const AJson: string; out AValues: TArray<TAtlasIssueFieldValue>): Boolean; static;
+    /// gesperrte Personen; leer ohne Werteliste. AServer: TAtlasTrackerTarget.Server. False bei ungültigem JSON.
+    /// </summary>
+    class function Bundle(const AJson, AServer: string; out AValues: TArray<TAtlasIssueFieldValue>): Boolean; static;
     /// <summary>Sprints der Boards des Projekts AProjectId ('' = aller Boards), ohne archivierte. ACount: Boards in der
     /// Antwort, auch die anderer Projekte. False bei ungültigem JSON.</summary>
     class function Boards(const AJson, AProjectId: string; out AValues: TArray<TAtlasIssueFieldValue>;
@@ -49,6 +53,7 @@ uses
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackPeople,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
 
 type
@@ -119,8 +124,9 @@ begin
   end;
 end;
 
-/// <summary>Ein Wert aus AItem: Person mit Anmeldenamen, sonst ID, Name und Farbe.</summary>
-function ValueOf(AItem: TJSONObject): TAtlasIssueFieldValue;
+/// <summary>Ein Wert aus AItem: Person mit Anmeldenamen und Bild beim Server AServer, sonst ID, Name und Farbe.
+/// </summary>
+function ValueOf(AItem: TJSONObject; const AServer: string): TAtlasIssueFieldValue;
 var
   mLogin: string;
 begin
@@ -129,6 +135,7 @@ begin
   begin
     Result := TAtlasIssueFieldValue.Person(TJsonRead.Text(AItem, 'id'), mLogin,
       Trim(TAtlasYouTrackJson.FirstText(AItem, 'fullName', 'name')));
+    Result.Avatar := TAtlasYouTrackPeople.UserOf(AItem, AServer).Avatar;
   end
   else
   begin
@@ -138,15 +145,15 @@ begin
   end;
 end;
 
-/// <summary>Werte aus AValue: ein Objekt oder eine Liste; leer bei null.</summary>
-function ValuesOf(AValue: TJSONValue): TArray<TAtlasIssueFieldValue>;
+/// <summary>Werte aus AValue: ein Objekt oder eine Liste; leer bei null. AServer wie bei ValueOf.</summary>
+function ValuesOf(AValue: TJSONValue; const AServer: string): TArray<TAtlasIssueFieldValue>;
 var
   mItem: TJSONValue;
 begin
   Result := nil;
   if AValue is TJSONObject then
   begin
-    Result := [ValueOf(TJSONObject(AValue))];
+    Result := [ValueOf(TJSONObject(AValue), AServer)];
   end
   else if AValue is TJSONArray then
   begin
@@ -154,7 +161,7 @@ begin
     begin
       if mItem is TJSONObject then
       begin
-        Result := Result + [ValueOf(TJSONObject(mItem))];
+        Result := Result + [ValueOf(TJSONObject(mItem), AServer)];
       end;
     end;
   end;
@@ -255,8 +262,8 @@ begin
   AField.Restricted := not TJsonRead.FlagOr(AProjectField, 'isPublic', True);
 end;
 
-/// <summary>Ein Feld aus „customFields“; False ohne ID oder Namen.</summary>
-function FieldOf(AItem: TJSONObject; out AField: TAtlasIssueField): Boolean;
+/// <summary>Ein Feld aus „customFields“ beim Server AServer; False ohne ID oder Namen.</summary>
+function FieldOf(AItem: TJSONObject; const AServer: string; out AField: TAtlasIssueField): Boolean;
 var
   mProjectField: TJSONObject;
   mText: string;
@@ -275,7 +282,7 @@ begin
   end
   else
   begin
-    AField.Values := ValuesOf(TJsonRead.Value(AItem, 'value'));
+    AField.Values := ValuesOf(TJsonRead.Value(AItem, 'value'), AServer);
     mText := TJsonRead.Text(AItem, 'value');
     if mText <> '' then
     begin
@@ -405,7 +412,7 @@ begin
   end;
 end;
 
-class function TAtlasYouTrackFieldsParse.Sheet(const AIssueJson, ASprintsJson: string;
+class function TAtlasYouTrackFieldsParse.Sheet(const AIssueJson, ASprintsJson, AServer: string;
   out ASheet: TAtlasIssueFieldSheet): Boolean;
 var
   mIssue, mProject, mItem: TJSONObject;
@@ -420,7 +427,7 @@ begin
     ASheet.Project := TJsonRead.TrimmedText(mProject, 'shortName');
     for mItem in TJsonRead.Objects(mIssue, 'customFields') do
     begin
-      if FieldOf(mItem, mField) then
+      if FieldOf(mItem, AServer, mField) then
       begin
         ASheet.Fields := ASheet.Fields + [mField];
       end;
@@ -474,13 +481,14 @@ begin
       begin
         Dec(mIndex);
       end;
-      Insert(ValueOf(mItem), Result, mIndex);
+      // Hier stehen nie Personen: ohne Server.
+      Insert(ValueOf(mItem, ''), Result, mIndex);
       Insert(mKey, mKeys, mIndex);
     end;
   end;
 end;
 
-class function TAtlasYouTrackFieldsParse.Bundle(const AJson: string;
+class function TAtlasYouTrackFieldsParse.Bundle(const AJson, AServer: string;
   out AValues: TArray<TAtlasIssueFieldValue>): Boolean;
 var
   mRoot, mBundle, mUser: TJSONObject;
@@ -494,7 +502,7 @@ begin
     begin
       if not TJsonRead.Flag(mUser, 'banned') then
       begin
-        AValues := AValues + [ValueOf(mUser)];
+        AValues := AValues + [ValueOf(mUser, AServer)];
       end;
     end;
   finally
@@ -578,7 +586,7 @@ begin
     begin
       if TJsonRead.Text(AGroup, 'id') <> '' then
       begin
-        mValues := mValues + [ValueOf(AGroup)];
+        mValues := mValues + [ValueOf(AGroup, '')];
       end;
     end);
   AValues := mValues;

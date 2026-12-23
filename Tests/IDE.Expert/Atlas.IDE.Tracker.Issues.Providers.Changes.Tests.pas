@@ -156,12 +156,22 @@ begin
   Assert.IsFalse(TAtlasYouTrackParse.ParseChangedIssues('{"error":"x"}', Since, mIssues));
 end;
 
+/// <summary>Aktivitäten AJson an ATL-1 („Titel“) seit Since für den Benutzer AMe.</summary>
+function ParseSample(const AJson, AMe: string; out AChanges: TArray<TAtlasTrackerChange>): Boolean;
+var
+  mIssue: TAtlasTrackerChange;
+begin
+  mIssue := TAtlasTrackerChange.Create('ATL-1', TAtlasTrackerChangeKind.Other, '', 0);
+  mIssue.Title := 'Titel';
+  Result := TAtlasYouTrackParse.ParseActivities(AJson, YouTrackTarget.Server, mIssue,
+    TAtlasTrackerPoll.Create(Since, AMe, cAssignedOrCreated), AChanges);
+end;
+
 procedure TAtlasTrackerChangesTests.YouTrackActivities;
 var
   mChanges: TArray<TAtlasTrackerChange>;
 begin
-  Assert.IsTrue(TAtlasYouTrackParse.ParseActivities(Fixture('YouTrack', 'activities.json'), 'ATL-1', 'Titel',
-    TAtlasTrackerPoll.Create(Since, 'marco', cAssignedOrCreated), mChanges));
+  Assert.IsTrue(ParseSample(Fixture('YouTrack', 'activities.json'), 'marco', mChanges));
   Assert.AreEqual(Integer(3), Integer(Length(mChanges)));
   Assert.AreEqual<TAtlasTrackerChangeKind>(TAtlasTrackerChangeKind.Comment, mChanges[0].Kind);
   Assert.AreEqual('anna', mChanges[0].Author);
@@ -177,11 +187,9 @@ begin
   Assert.AreEqual('Zur Prüfung', mChanges[2].Previous);
   Assert.AreEqual('Bitte prüfen', mChanges[0].Text);
   // Ohne bekannten Benutzer: keine Zuweisung „an mich“.
-  Assert.IsTrue(TAtlasYouTrackParse.ParseActivities(Fixture('YouTrack', 'activities.json'), 'ATL-1', 'Titel',
-    TAtlasTrackerPoll.Create(Since, '', cAssignedOrCreated), mChanges));
+  Assert.IsTrue(ParseSample(Fixture('YouTrack', 'activities.json'), '', mChanges));
   Assert.IsFalse(mChanges[1].ToMe);
-  Assert.IsFalse(TAtlasYouTrackParse.ParseActivities('kein JSON', 'ATL-1', '',
-    TAtlasTrackerPoll.Create(Since, '', cAssignedOrCreated), mChanges));
+  Assert.IsFalse(ParseSample('kein JSON', '', mChanges));
 end;
 
 procedure TAtlasTrackerChangesTests.YouTrackChangesOverTransport;
@@ -436,13 +444,11 @@ begin
     mJson := mJson + ',' + Format(cYouTrack, [mName]);
   end;
   mJson := '[' + mJson.Substring(1) + ']';
-  Assert.IsTrue(TAtlasYouTrackParse.ParseActivities(mJson, 'ATL-1', 'Titel',
-    TAtlasTrackerPoll.Create(Since, 'marco', cAssignedOrCreated), mChanges));
+  Assert.IsTrue(ParseSample(mJson, 'marco', mChanges));
   Assert.AreEqual(Integer(2), Integer(Length(mChanges)), 'nur Zustand und Zuständig');
   Assert.AreEqual(Integer(0), Integer(Length(TAtlasTrackerNotify.Foreign(mChanges, 'Marco'))));
   mJson := mJson.Replace('"login":"marco"', cForeign);
-  Assert.IsTrue(TAtlasYouTrackParse.ParseActivities(mJson, 'ATL-1', 'Titel',
-    TAtlasTrackerPoll.Create(Since, 'marco', cAssignedOrCreated), mChanges));
+  Assert.IsTrue(ParseSample(mJson, 'marco', mChanges));
   Assert.AreEqual(Integer(2), Integer(Length(TAtlasTrackerNotify.Foreign(mChanges, 'Marco'))), 'fremd');
 
   mJson := '';

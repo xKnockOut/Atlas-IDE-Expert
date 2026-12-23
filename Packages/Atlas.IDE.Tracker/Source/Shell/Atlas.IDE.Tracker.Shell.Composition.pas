@@ -48,6 +48,7 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.Shell,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Tracker.Issues.Access,
+  Atlas.IDE.Tracker.Shell.Avatars,
   Atlas.IDE.Tracker.Shell.Parts,
   Atlas.IDE.Tracker.Shell.SettingsProvider,
   Atlas.IDE.Tracker.Shell.SettingsBranches,
@@ -89,6 +90,14 @@ begin
 end;
 
 { Anmeldung }
+
+/// <summary>AccessParts für den Issue-Tracker: Ein neues Token gilt gleich auch für die Bilder der Personen (#2455).
+/// </summary>
+function TrackerAccessParts: TAtlasAccessParts;
+begin
+  Result := AccessParts;
+  Result.TokenSaved := TAtlasTrackerShellAvatars.TokenChanged;
+end;
 
 /// <summary>Stellt ein Modul den Vertrag der Versionsverwaltung bereit (#1903)?</summary>
 function VcsProvided: Boolean;
@@ -157,7 +166,7 @@ begin
   TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, TAtlasTrackerShellExecute.Create);
   GScope := mRegistry.RegisterModule(mModule);
   // Ab der Anmeldung: Der Abschnitt Issue-Tracker braucht den Zugang auch bei ausgeschaltetem Modul.
-  mAccess := TAtlasTrackerAccess.Create(TAtlasTrackerProviders.Factory(), AccessParts);
+  mAccess := TAtlasTrackerAccess.Create(TAtlasTrackerProviders.Factory(), TrackerAccessParts);
   GScope.Provide(IAtlasTrackerAccess, mAccess);
   TAtlasTrackerParts.Install(GScope, mAccess, TAtlasCiAccess.Create(CiProvider, AccessParts));
   for mPart in TAtlasTrackerParts.Parts do

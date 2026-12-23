@@ -1,7 +1,7 @@
 ﻿unit Atlas.Common.Sbom.Cvss.Tests;
 
-// Tests des Schweregrads aus einem CVSS-3-Vektor (#3616, Atlas.Common.Sbom.Cvss): Grundwert nach der Formel der
-// Spezifikation 3.1 und die Stufen niedrig, mittel, hoch und kritisch.
+// Tests des Schweregrads aus einem CVSS-Vektor (#3616, Atlas.Common.Sbom.Cvss): Grundwert nach der Formel der
+// Spezifikation 3.1, CVSS 4.0 und die Stufen niedrig, mittel, hoch und kritisch.
 
 interface
 
@@ -27,7 +27,10 @@ type
     /// <summary>Stufen: unter 4 niedrig, unter 7 mittel, unter 9 hoch, sonst kritisch.</summary>
     [Test]
     procedure ScoresMapToSeverities;
-    /// <summary>CVSS 4, fehlende Metriken und Unsinn ergeben Unknown.</summary>
+    /// <summary>Ein Vektor von CVSS 4.0 hat Wert und Stufe.</summary>
+    [Test]
+    procedure Cvss4HasAScoreToo;
+    /// <summary>CVSS 2, fehlende Metriken und Unsinn ergeben Unknown.</summary>
     [Test]
     procedure OtherVectorsAreUnknown;
   end;
@@ -88,11 +91,19 @@ begin
   Assert.AreEqual(Level(TSbomSeverity.Critical), Level(TSbomCvss.Severity('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H')));
 end;
 
+procedure TSbomCvssTests.Cvss4HasAScoreToo;
+const
+  cVector = 'CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:P/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N';
+begin
+  Assert.AreEqual(8.5, ScoreOf(cVector), cTolerance);
+  Assert.AreEqual(Level(TSbomSeverity.High), Level(TSbomCvss.Severity(cVector)));
+end;
+
 procedure TSbomCvssTests.OtherVectorsAreUnknown;
 var
   mScore: Double;
 begin
-  Assert.IsFalse(TSbomCvss.TryScore('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', mScore));
+  Assert.IsFalse(TSbomCvss.TryScore('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N', mScore));
   Assert.IsFalse(TSbomCvss.TryScore('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H', mScore));
   Assert.IsFalse(TSbomCvss.TryScore('CVSS:3.1/AV:X/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', mScore));
   Assert.IsFalse(TSbomCvss.TryScore('', mScore));
