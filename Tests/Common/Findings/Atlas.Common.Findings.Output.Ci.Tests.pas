@@ -55,6 +55,9 @@ type
     procedure JunitHonoursFailOn;
     [Test]
     procedure JunitEscapesXml;
+    /// <summary>Eine nicht lesbare Datei gilt weder in JUnit noch in Checkstyle als geprüft.</summary>
+    [Test]
+    procedure UnreadableFileIsAnError;
     [Test]
     procedure RenderDispatchesCiFormats;
   end;
@@ -456,6 +459,25 @@ begin
     [MakeFinding('r', TRuleSeverity.Error, 0, 0, 'a < b & "c"' + #10 + 'd')])], TFailOn.Error, cRoot);
   Assert.IsTrue(Contains(mOutput, 'message="a &lt; b &amp; &quot;c&quot;&#10;d"'), mOutput);
   Assert.IsFalse(Contains(mOutput, '"c"'), mOutput);
+end;
+
+procedure TFindingsOutputCiTests.UnreadableFileIsAnError;
+var
+  mFile: TCheckedFile;
+  mOutput: string;
+begin
+  mFile := MakeFile('Src/A.pas', nil);
+  mFile.Error := 'gesperrt & weg';
+  mOutput := TCiOutput.RenderJunit([mFile, MakeFile('Src/B.pas', nil)], TFailOn.Never, cRoot);
+  Assert.IsTrue(Contains(mOutput, '<testsuites name="Atlas" tests="2" failures="0" errors="1">'), mOutput);
+  Assert.IsTrue(Contains(mOutput, '<testsuite name="files" tests="2" failures="0" errors="1">'), mOutput);
+  Assert.IsTrue(Contains(mOutput, '<testcase name="Src/A.pas" classname="files" file="Src/A.pas">' +
+    '<error type="read" message="gesperrt &amp; weg"/></testcase>'), mOutput);
+  Assert.IsTrue(Contains(mOutput, '<testcase name="Src/B.pas" classname="files" file="Src/B.pas"/>'), mOutput);
+  mOutput := TCiOutput.RenderCheckstyle([mFile], cRoot);
+  Assert.IsTrue(Contains(mOutput, '<file name="Src/A.pas">'), mOutput);
+  Assert.IsTrue(Contains(mOutput, '<error line="1" column="1" severity="error" message="gesperrt &amp; weg" ' +
+    'source="atlas.read-error"/>'), mOutput);
 end;
 
 procedure TFindingsOutputCiTests.RenderDispatchesCiFormats;

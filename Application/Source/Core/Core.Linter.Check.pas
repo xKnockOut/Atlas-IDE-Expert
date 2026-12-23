@@ -9,7 +9,7 @@
 /// (#1433). Mit --format github (#1432) hängt der Lauf an $GITHUB_STEP_SUMMARY eine Zusammenfassung an. Mit --timings
 /// (#1356) misst der Lauf die
 /// Prüfung je Unit und je Regel, mit --index-coverage (#2993) folgen danach die Lücken im Index. Exit-Code: 1, wenn
-/// ein Treffer --fail-on erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
+/// ein Treffer --fail-on erreicht, sonst 0; 3 Aufruf- oder Lesefehler, auch bei nur einer nicht lesbaren Datei.
 ///
 /// Threads (#2952): Mit checkThreads bzw. --threads verteilt der Lauf die Dateien auf Arbeitsthreads (TOrderedRun).
 /// Jeder Thread liest und prüft eine Datei und legt das Ergebnis im Platz der Datei ab (TCheckSlot); übernommen
@@ -61,7 +61,7 @@ type
       FileName: string;
       RelativePath: string;
       Text: string;
-      /// <summary>Lesefehler mit Dateiname; '' = gelesen oder von --units/--rules ausgeschlossen.</summary>
+      /// <summary>Lesefehler; '' = gelesen oder von --units/--rules ausgeschlossen.</summary>
       Error: string;
       /// <summary>Die Datei wurde gelesen und geprüft bzw. ausgewertet.</summary>
       Checked: Boolean;
@@ -96,6 +96,8 @@ type
     FBaselineRun: TLinterBaselineRun;
     FCheckedPaths: TList<string>;
     FFiles: TArray<TCheckedFile>;
+    /// <summary>Mindestens eine Datei war nicht lesbar: Der Lauf ist unvollständig und endet mit 3.</summary>
+    FReadFailed: Boolean;
     FSlots: TArray<TCheckSlot>;
     FBaselineSources: TArray<TBaselineSource>;
     FMetrics: TArray<TFileMetrics>;
@@ -115,6 +117,8 @@ type
     procedure CheckFiles(const AFiles: TArray<string>; const ASources: TPascalSourceFunc);
     procedure CheckFile(AIndex: Integer; const AFileName: string; const ASources: TPascalSourceFunc);
     procedure TakeFile(AIndex, ATotal: Integer);
+    /// <summary>Meldet die nicht lesbare Datei ASlot auf stderr und als Eintrag im Bericht.</summary>
+    procedure TakeReadError(const ASlot: TCheckSlot);
     /// <summary>Treffer der Regeln ARules in einer Datei, mit den Gültigkeitsbereichen der Unterdrückungen in
     /// AScopes.</summary>
     function RunRules(const ARules: TCoreLinterCheckText; const AFileName, AText: string;
@@ -326,7 +330,7 @@ begin
     except
       on E: Exception do
       begin
-        mSlot.Error := Format('%s: %s', [AFileName, E.Message]);
+        mSlot.Error := E.Message;
       end;
     end;
   end;
@@ -358,6 +362,19 @@ begin
   FSlots[AIndex] := mSlot;
 end;
 
+procedure TLinterCheck.TakeReadError(const ASlot: TCheckSlot);
+var
+  mFile: TCheckedFile;
+begin
+  FReadFailed := True;
+  TLinterOutput.Error(Format('%s: %s', [ASlot.FileName, ASlot.Error]));
+  mFile := Default(TCheckedFile);
+  mFile.Path := ASlot.RelativePath;
+  mFile.FullPath := TPath.GetFullPath(ASlot.FileName);
+  mFile.Error := ASlot.Error;
+  FFiles := FFiles + [mFile];
+end;
+
 /// <summary>Übernimmt das Ergebnis der Datei AIndex im Thread des Aufrufers, in Dateireihenfolge.</summary>
 procedure TLinterCheck.TakeFile(AIndex, ATotal: Integer);
 var
@@ -367,7 +384,7 @@ begin
   FSlots[AIndex] := Default(TCheckSlot);
   if mSlot.Error <> '' then
   begin
-    TLinterOutput.Error(mSlot.Error);
+    TakeReadError(mSlot);
   end
   else if mSlot.Checked then
   begin
@@ -846,6 +863,11 @@ begin
     mCheck := TLinterCheck.Create(AOptions, mTarget.ConfigRoot, AHost);
     try
       Result := mCheck.Execute;
+      // Geht dem Exit-Code der Treffer vor, wie bei --format-write und --check-file-format.
+      if mCheck.FReadFailed then
+      begin
+        Result := TFindingsOutput.cExitFailure;
+      end;
     finally
       mCheck.Free;
     end;

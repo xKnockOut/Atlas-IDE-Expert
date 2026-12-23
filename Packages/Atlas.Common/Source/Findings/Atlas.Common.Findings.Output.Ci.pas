@@ -18,6 +18,9 @@
 /// - junit (#1433): JUnit-XML, je Regel eine testsuite mit einem fehlschlagenden testcase je Treffer ab --fail-on;
 ///   die Suite "files" trägt je geprüfte Datei ohne solchen Treffer einen bestandenen testcase.
 ///
+/// Eine nicht lesbare Datei (TCheckedFile.Error) steht in Checkstyle als Fehler mit der Quelle atlas.read-error und in
+/// JUnit in der Suite "files" als testcase mit error: Der Bericht soll nicht vollständig aussehen.
+///
 /// Positionen beginnen bei 1, Pfade sind relativ zur Quellwurzel (--source-root) mit "/"; Dateien außerhalb
 /// stehen mit dem Pfad des Laufs da.</remarks>
 unit Atlas.Common.Findings.Output.Ci;
@@ -104,6 +107,8 @@ const
 
 const
   cFilesSuite = 'files';
+  /// <summary>Quelle des Eintrags einer nicht lesbaren Datei in Checkstyle; keine Regel des Katalogs.</summary>
+  cReadError = 'read-error';
 
 function SlashPath(const APath: string): string;
 begin
@@ -609,6 +614,13 @@ begin
   end;
 end;
 
+/// <summary>Ein error-Element von Checkstyle; Zeile und Spalte ab 1.</summary>
+function CheckstyleError(ALine, AColumn: Integer; const ASeverity, AMessage, ASource: string): string;
+begin
+  Result := Format('    <error line="%d" column="%d" severity="%s" message="%s" source="atlas.%s"/>',
+    [ALine, AColumn, ASeverity, TCiOutput.XmlText(AMessage), TCiOutput.XmlText(ASource)]);
+end;
+
 class function TCiOutput.RenderCheckstyle(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string): string;
 var
   mBuilder: TStringBuilder;
@@ -622,17 +634,20 @@ begin
     for mCheckedFile in AFiles do
     begin
       mBuilder.Append('  <file name="').Append(XmlText(RelativePath(mCheckedFile, ASourceRoot))).Append('"');
-      if Length(mCheckedFile.Findings) = 0 then
+      if (Length(mCheckedFile.Findings) = 0) and (mCheckedFile.Error = '') then
       begin
         mBuilder.Append('/>').Append(sLineBreak);
         Continue;
       end;
       mBuilder.Append('>').Append(sLineBreak);
+      if mCheckedFile.Error <> '' then
+      begin
+        mBuilder.Append(CheckstyleError(1, 1, 'error', mCheckedFile.Error, cReadError)).Append(sLineBreak);
+      end;
       for mFinding in mCheckedFile.Findings do
       begin
-        mBuilder.Append(Format('    <error line="%d" column="%d" severity="%s" message="%s" source="atlas.%s"/>',
-          [LineOf(mFinding), ColumnOf(mFinding), CheckstyleSeverity(mFinding.Severity), XmlText(mFinding.Message),
-          XmlText(mFinding.RuleId)])).Append(sLineBreak);
+        mBuilder.Append(CheckstyleError(LineOf(mFinding), ColumnOf(mFinding), CheckstyleSeverity(mFinding.Severity),
+          mFinding.Message, mFinding.RuleId)).Append(sLineBreak);
       end;
       mBuilder.Append('  </file>').Append(sLineBreak);
     end;
@@ -667,10 +682,36 @@ end;
 type
   TJunitSuites = TObjectDictionary<string, TList<TJunitFailure>>;
 
-/// <summary>Ordnet die Treffer ab AFailOn ihrer Regel zu; Dateien ohne solche Treffer kommen nach AClean.
-/// Liefert die Anzahl der Treffer.</summary>
+/// <summary>Testfall der Suite cFilesSuite: bestanden, mit AError nicht ausgeführt, weil die Datei nicht lesbar war.
+/// </summary>
+function JunitFileCase(const APath, AError: string): string;
+begin
+  Result := Format('    <testcase name="%s" classname="%s" file="%s"', [TCiOutput.XmlText(APath), cFilesSuite,
+    TCiOutput.XmlText(APath)]);
+  if AError = '' then
+  begin
+    Result := Result + '/>';
+  end
+  else
+  begin
+    Result := Result + Format('><error type="read" message="%s"/></testcase>', [TCiOutput.XmlText(AError)]);
+  end;
+end;
+
+/// <summary>Attribut errors für AErrors nicht lesbare Dateien; '' ohne.</summary>
+function JunitErrors(AErrors: Integer): string;
+begin
+  Result := '';
+  if AErrors > 0 then
+  begin
+    Result := Format(' errors="%d"', [AErrors]);
+  end;
+end;
+
+/// <summary>Ordnet die Treffer ab AFailOn ihrer Regel zu; für Dateien ohne solche Treffer kommt ein Testfall nach
+/// AFileCases, AErrors zählt darunter die nicht lesbaren. Liefert die Anzahl der Treffer.</summary>
 function CollectJunitFailures(const AFiles: TArray<TCheckedFile>; AFailOn: TFailOn; const ASourceRoot: string;
-  ASuites: TJunitSuites; AClean: TList<string>): Integer;
+  ASuites: TJunitSuites; AFileCases: TList<string>; out AErrors: Integer): Integer;
 var
   mCheckedFile: TCheckedFile;
   mFinding: TRuleFinding;
@@ -679,6 +720,7 @@ var
   mFileFails: Boolean;
 begin
   Result := 0;
+  AErrors := 0;
   for mCheckedFile in AFiles do
   begin
     mFailure.Path := TCiOutput.RelativePath(mCheckedFile, ASourceRoot);
@@ -699,9 +741,10 @@ begin
       mFailure.Finding := mFinding;
       mList.Add(mFailure);
     end;
-    if not mFileFails then
+    if not mFileFails or (mCheckedFile.Error <> '') then
     begin
-      AClean.Add(mFailure.Path);
+      AFileCases.Add(JunitFileCase(mFailure.Path, mCheckedFile.Error));
+      Inc(AErrors, Ord(mCheckedFile.Error <> ''));
     end;
   end;
 end;
@@ -729,21 +772,21 @@ begin
   end;
 end;
 
-/// <summary>Suite cFilesSuite mit einem bestandenen Testfall je Datei ohne Treffer ab --fail-on.</summary>
-procedure AppendJunitCleanSuite(ABuilder: TStringBuilder; AClean: TList<string>);
+/// <summary>Suite cFilesSuite mit den Testfällen AFileCases (JunitFileCase), davon AErrors nicht lesbar.</summary>
+procedure AppendJunitFileSuite(ABuilder: TStringBuilder; AFileCases: TList<string>; AErrors: Integer);
 var
-  mPath: string;
+  mCase: string;
 begin
-  if AClean.Count = 0 then
+  if AFileCases.Count = 0 then
   begin
     Exit;
   end;
-  ABuilder.Append(Format('  <testsuite name="%s" tests="%d" failures="0">', [cFilesSuite, AClean.Count]));
+  ABuilder.Append(Format('  <testsuite name="%s" tests="%d" failures="0"%s>', [cFilesSuite, AFileCases.Count,
+    JunitErrors(AErrors)]));
   ABuilder.Append(sLineBreak);
-  for mPath in AClean do
+  for mCase in AFileCases do
   begin
-    ABuilder.Append(Format('    <testcase name="%s" classname="%s" file="%s"/>',
-      [TCiOutput.XmlText(mPath), cFilesSuite, TCiOutput.XmlText(mPath)])).Append(sLineBreak);
+    ABuilder.Append(mCase).Append(sLineBreak);
   end;
   ABuilder.Append('  </testsuite>').Append(sLineBreak);
 end;
@@ -753,26 +796,26 @@ class function TCiOutput.RenderJunit(const AFiles: TArray<TCheckedFile>; AFailOn
 var
   mBuilder: TStringBuilder;
   mSuites: TJunitSuites;
-  mClean: TList<string>;
-  mFailures: Integer;
+  mFileCases: TList<string>;
+  mFailures, mErrors: Integer;
 begin
-  mClean := nil;
+  mFileCases := nil;
   mBuilder := nil;
   mSuites := TJunitSuites.Create([doOwnsValues]);
   try
-    mClean := TList<string>.Create;
+    mFileCases := TList<string>.Create;
     mBuilder := TStringBuilder.Create;
-    mFailures := CollectJunitFailures(AFiles, AFailOn, ASourceRoot, mSuites, mClean);
+    mFailures := CollectJunitFailures(AFiles, AFailOn, ASourceRoot, mSuites, mFileCases, mErrors);
     mBuilder.Append(cXmlHeader).Append(sLineBreak);
-    mBuilder.Append(Format('<testsuites name="Atlas" tests="%d" failures="%d">',
-      [mFailures + mClean.Count, mFailures])).Append(sLineBreak);
+    mBuilder.Append(Format('<testsuites name="Atlas" tests="%d" failures="%d"%s>',
+      [mFailures + mFileCases.Count, mFailures, JunitErrors(mErrors)])).Append(sLineBreak);
     AppendJunitRuleSuites(mBuilder, mSuites);
-    AppendJunitCleanSuite(mBuilder, mClean);
+    AppendJunitFileSuite(mBuilder, mFileCases, mErrors);
     mBuilder.Append('</testsuites>').Append(sLineBreak);
     Result := mBuilder.ToString;
   finally
     mBuilder.Free;
-    mClean.Free;
+    mFileCases.Free;
     mSuites.Free;
   end;
 end;

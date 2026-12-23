@@ -58,6 +58,7 @@ uses
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Output,
+  Atlas.Tests.Files,
   Core.CommandLine,
   Core.Linter.FileFormat;
 
@@ -150,23 +151,9 @@ begin
   Assert.AreEqual(16, Integer(Length(TFile.ReadAllBytes(PathOf('A.pas')))), 'wieder LF');
 end;
 
-/// <summary>Leser, der AName wie eine gesperrte Datei behandelt und alles andere liest.</summary>
-function ReaderWithout(const AName: string): TFileBytesReader;
-begin
-  Result :=
-    function(const AFileName: string): TBytes
-    begin
-      if SameText(ExtractFileName(AFileName), AName) then
-      begin
-        raise EFOpenError.CreateFmt('%s gesperrt', [AName]);
-      end;
-      Result := TFile.ReadAllBytes(AFileName);
-    end;
-end;
-
 procedure TLinterFileFormatTests.UnreadableAndUnwritableFilesAreFailures;
 begin
-  TFileEncoding.Reader := ReaderWithout('A.pas');
+  TFileEncoding.Reader := TTestData.ReaderWithout('A.pas');
   Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--check', FFolder, '--check-file-format']));
   Assert.Contains(TFile.ReadAllText(PathOf('out.txt'), TEncoding.UTF8), 'A.pas: ');
   TFileEncoding.Reader := nil;
