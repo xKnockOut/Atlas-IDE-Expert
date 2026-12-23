@@ -2017,7 +2017,6 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackParts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParts.pas',
   Atlas.IDE.Tracker.Issues.Rights in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Rights.pas',
   Atlas.IDE.Tracker.Issues.IdeRights in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IdeRights.pas',
-  Atlas.IDE.Tracker.Issues.IdeCommentAssist in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IdeCommentAssist.pas',
   Atlas.IDE.Tracker.Issues.IdeCommentGroups in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IdeCommentGroups.pas',
   Atlas.IDE.Tracker.Issues.IdeStars in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IdeStars.pas',
   Atlas.IDE.Tracker.Issues.YouTrackDevelopment in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackDevelopment.pas',

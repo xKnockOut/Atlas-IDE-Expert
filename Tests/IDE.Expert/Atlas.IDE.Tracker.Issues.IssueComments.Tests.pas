@@ -161,8 +161,8 @@ implementation
 uses
   System.DateUtils,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.Tests.CommentDraftFake,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.IdeCommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Views;
 
@@ -553,7 +553,7 @@ begin
   mHooks.CommentAssist :=
     function(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasCommentAssist
     begin
-      Result := TAtlasIdeCommentAssist.Create(nil, ATarget, AKey, '');
+      Result := TAtlasCommentDraftFake.Create;
     end;
   UseHooks(mHooks);
   ShowIssue('ATL-1', nil);
