@@ -252,9 +252,11 @@ end;
 
 function TShellAnalysisArea.HistoryVcs(const AFileName: string; out AVcs: ISymbolHistoryVcs;
   out AError: string): Boolean;
+var
+  mRoot: string;
 begin
   Result := TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, ExtractFileDir(AFileName),
-    FCore.Settings.SettingsFor(AFileName), AVcs, AError);
+    FCore.Settings.ProjectSettingsOf(AFileName, mRoot), AVcs, AError);
 end;
 
 function TShellAnalysisArea.RequestTimeoutMs: Cardinal;
