@@ -6,7 +6,11 @@
 /// Repository und Submodule, in denen nur Dateien geändert sind, fehlen. Passen die Blöcke nicht zu den Bytes beider
 /// Stände (andere Kodierung, BOM, Filter von Git), zählt die Datei als Ganzes: Aus ihren Zeilen ließe sich kein Stand
 /// dazwischen bauen. Ein Stand, der sich nicht lesen lässt, fehlt in der Datei; beim Anlegen der Commits fällt das
-/// auf, weil dort die Bytes noch einmal verglichen werden.</remarks>
+/// auf, weil dort die Bytes noch einmal verglichen werden. Eine Datei auf der Platte, die sich nicht öffnen lässt,
+/// verhindert dagegen den Vorschlag; die Meldung nennt sie.
+/// Weggelassen sind Dateien, die git status nennt, obwohl git nichts zu übertragen hat: nur andere Zeilenenden mit
+/// core.autocrlf, vorgemerkte (git add -N) und wieder gelöschte. Unter SVN fehlen Ordner; ihre Dateien stehen einzeln
+/// da. Dateien über cMaxTextBytes zählen als Ganzes und werden nicht dekodiert.</remarks>
 unit Core.CommitSplit.Source;
 
 interface
@@ -27,13 +31,19 @@ type
     Input: TCommitSplitInput;
     /// <summary>Kennung aller Stände: gleich, solange sich nichts geändert hat.</summary>
     Stamp: string;
+    /// <summary>Kennung des ausgewählten Teils (IAtlasVcsStaging.StagedStamp); '' unter SVN und vor dem ersten Commit.
+    /// </summary>
+    StagedStamp: string;
   end;
 
   /// <summary>Lädt die Änderungen.</summary>
   TCommitSplitSource = class
+  public const
+    /// <summary>Größere Dateien zählen nur als Ganzes.</summary>
+    cMaxTextBytes = 5 * 1024 * 1024;
   public
-    /// <summary>Änderungen der Arbeitskopie zu AChanges (vor Load). EVcsChanges, wenn git bzw. svn scheitert oder eine
-    /// Datei einen ungelösten Konflikt hat.</summary>
+    /// <summary>Änderungen der Arbeitskopie zu AChanges (vor Load). EVcsChanges, wenn git bzw. svn scheitert, eine
+    /// Datei einen ungelösten Konflikt hat oder sich nicht lesen lässt.</summary>
     class function Load(AChanges: TVcsChanges): TCommitSplitState; static;
   end;
 
@@ -41,7 +51,10 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.IOUtils,
   System.Hash,
+  System.Generics.Collections,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.Localization.Texts,
@@ -54,14 +67,16 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Texte der Meldungen.</summary>
-  TCommitSplitSourceText = (Conflict, StatusFailed);
+  TCommitSplitSourceText = (Conflict, StatusFailed, Unreadable);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TCommitSplitSourceText] of TAtlasText = (
     (De: '%s hat einen ungelösten Konflikt; erst danach lassen sich die Änderungen aufteilen';
      En: '%s has an unresolved conflict; resolve it before splitting the changes'),
-    (De: 'git status ist fehlgeschlagen'; En: 'git status failed'));
+    (De: 'git status ist fehlgeschlagen'; En: 'git status failed'),
+    (De: '%s lässt sich nicht lesen, vielleicht hält ein anderes Programm die Datei offen';
+     En: '%s cannot be read, another program may be keeping it open'));
   /// <summary>Verglichener Stand von SVN ohne eigene Basis; Git liest HEAD.</summary>
   cHeadRef = 'HEAD';
 
@@ -84,7 +99,8 @@ type
     HasOld: Boolean;
     /// <summary>Gibt es den neuen Stand?</summary>
     HasNew: Boolean;
-    /// <summary>Lassen sich die Zeilen nicht als Bytes teilen (UTF-16)? Dann zählt die Datei als Ganzes.</summary>
+    /// <summary>Lassen sich die Zeilen nicht als Bytes teilen (UTF-16), oder ist die Datei zu groß? Dann zählt sie als
+    /// Ganzes.</summary>
     Whole: Boolean;
   end;
 
@@ -126,19 +142,20 @@ begin
   end;
 end;
 
-/// <summary>Kennung der Stände AFiles, von denen die ersten AStaged im Index stehen.</summary>
-function StampOf(const AFiles: TArray<TSplitTexts>; AStaged: Integer): string;
+/// <summary>Kennung der Stände AFiles, von denen die ersten AStaged im Index stehen; AStagedStamp ist die Kennung des
+/// Index.</summary>
+function StampOf(const AFiles: TArray<TSplitTexts>; AStaged: Integer; const AStagedStamp: string): string;
 var
   mHash: THashSHA2;
   mFile: TSplitTexts;
 begin
   mHash := THashSHA2.Create;
-  mHash.Update(AStaged.ToString);
+  mHash.Update(AStaged.ToString + AStagedStamp);
   for mFile in AFiles do
   begin
     // Längen davor: Kein Text kann in den nächsten übergehen.
-    mHash.Update(string.Format('|%s|%s|%d|%d|', [mFile.Entry.Path, mFile.Entry.OldPath, Length(mFile.Old),
-      Length(mFile.New)]));
+    mHash.Update(string.Format('|%s|%s|%s|%d|%d|', [mFile.Entry.Path, mFile.Entry.OldPath, mFile.Stamp,
+      Length(mFile.Old), Length(mFile.New)]));
     mHash.Update(BoolToStr(mFile.HasOld) + mFile.Old);
     mHash.Update(BoolToStr(mFile.HasNew) + mFile.New);
   end;
@@ -158,28 +175,58 @@ begin
   end;
 end;
 
+/// <summary>Ist ein Stand mit ABytes zu groß für Zeilen? Dann zählt die Datei in ATexts als Ganzes.</summary>
+function IsLarge(const ABytes: TBytes; var ATexts: TSplitTexts): Boolean;
+begin
+  Result := Length(ABytes) > TCommitSplitSource.cMaxTextBytes;
+  ATexts.Whole := ATexts.Whole or Result;
+end;
+
 /// <summary>Setzt den Ausgangsstand von ATexts auf ABytes der Datei AFileName.</summary>
 procedure SetOld(var ATexts: TSplitTexts; const AFileName: string; const ABytes: TBytes);
 begin
-  ATexts.OldBytes := ABytes;
-  ATexts.Old := Decoded(AFileName, ABytes, ATexts.Whole);
+  if not IsLarge(ABytes, ATexts) then
+  begin
+    ATexts.OldBytes := ABytes;
+    ATexts.Old := Decoded(AFileName, ABytes, ATexts.Whole);
+  end;
 end;
 
 /// <summary>Setzt den neuen Stand von ATexts auf ABytes.</summary>
 procedure SetNew(var ATexts: TSplitTexts; const ABytes: TBytes);
 begin
-  ATexts.NewBytes := ABytes;
-  ATexts.New := Decoded(ATexts.Entry.Path, ABytes, ATexts.Whole);
+  if not IsLarge(ABytes, ATexts) then
+  begin
+    ATexts.NewBytes := ABytes;
+    ATexts.New := Decoded(ATexts.Entry.Path, ABytes, ATexts.Whole);
+  end;
 end;
 
-/// <summary>Setzt den neuen Stand von ATexts auf den der Platte, wenn es die Datei gibt.</summary>
+/// <summary>Setzt den neuen Stand von ATexts auf den der Platte, wenn es die Datei gibt; EVcsChanges, wenn sie sich
+/// nicht lesen lässt.</summary>
 procedure ReadDisk(var ATexts: TSplitTexts);
 begin
   ATexts.HasNew := FileExists(ATexts.Entry.Path);
-  if ATexts.HasNew then
+  if not ATexts.HasNew then
   begin
-    SetNew(ATexts, TFileEncoding.ReadAllBytes(ATexts.Entry.Path));
-    ATexts.Stamp := TAtlasVcsSplitContent.Stamp(ATexts.NewBytes);
+    Exit;
+  end;
+  try
+    if TFile.GetSize(ATexts.Entry.Path) > TCommitSplitSource.cMaxTextBytes then
+    begin
+      ATexts.Whole := True;
+      ATexts.Stamp := TAtlasVcsSplitContent.StampOfFile(ATexts.Entry.Path);
+    end
+    else
+    begin
+      SetNew(ATexts, TFileEncoding.ReadAllBytes(ATexts.Entry.Path));
+      ATexts.Stamp := TAtlasVcsSplitContent.Stamp(ATexts.NewBytes);
+    end;
+  except
+    on EStreamError do
+    begin
+      raise EVcsChanges.Create(cTexts[TCommitSplitSourceText.Unreadable].Fmt([ExtractFileName(ATexts.Entry.Path)]));
+    end;
   end;
 end;
 
@@ -227,25 +274,81 @@ begin
   begin
     Result.Entry.OldPath := AChange.OldPath;
   end;
-  if AChange.Kind <> TAtlasVcsChangeKind.Untracked then
+  ReadDisk(Result);
+  Result.HasOld := AChange.Kind <> TAtlasVcsChangeKind.Untracked;
+  // Zählt die Datei schon als Ganzes, braucht niemand den alten Stand.
+  if Result.HasOld and not Result.Whole then
   begin
     mOldPath := PathBefore(AChange.Path, Result.Entry.OldPath);
     Result.HasOld := AStaging.StagedContent(mOldPath, mBytes) = TAtlasVcsOutcome.Ok;
     SetOld(Result, mOldPath, mBytes);
   end;
-  ReadDisk(Result);
+end;
+
+/// <summary>Nur mit git add -N vorgemerkt und wieder gelöscht? Der Index kennt die Datei dann leer, HEAD gar nicht: Es
+/// gibt nichts zu übertragen. AFile ist ihr übriger Teil.</summary>
+function IsVanished(const AVcs: IAtlasVersionControl; const AChange: TAtlasVcsChange;
+  const AFile: TSplitTexts): Boolean;
+var
+  mBytes: TBytes;
+begin
+  Result := not AChange.Staged and not AFile.HasNew and (AFile.OldBytes = nil) and
+    (AVcs.FileAt(AChange.Path, '', mBytes) <> TAtlasVcsOutcome.Ok);
+end;
+
+/// <summary>Pfade APaths in Kleinschreibung als Menge; der Aufrufer gibt sie frei.</summary>
+function PathSet(const APaths: TArray<string>): TDictionary<string, Boolean>;
+var
+  mPath: string;
+begin
+  Result := TDictionary<string, Boolean>.Create;
+  for mPath in APaths do
+  begin
+    Result.AddOrSetValue(AnsiLowerCase(mPath), True);
+  end;
+end;
+
+/// <summary>Übrige Teile der Änderungen AChanges von Git, soweit git etwas zu übertragen hat.</summary>
+function UnstagedTexts(const AVcs: IAtlasVersionControl; const AStaging: IAtlasVcsStaging;
+  const AChanges: TArray<TAtlasVcsChange>): TArray<TSplitTexts>;
+var
+  mPaths: TArray<string>;
+  mDifferent: TDictionary<string, Boolean>;
+  mChange: TAtlasVcsChange;
+  mFile: TSplitTexts;
+  mAll: Boolean;
+begin
+  Result := nil;
+  mAll := AStaging.UnstagedPaths(mPaths) <> TAtlasVcsOutcome.Ok;
+  mDifferent := PathSet(mPaths);
+  try
+    for mChange in AChanges do
+    begin
+      if not mChange.Unstaged or mChange.DirtySubmodule or not (mAll or
+        (mChange.Kind = TAtlasVcsChangeKind.Untracked) or mDifferent.ContainsKey(AnsiLowerCase(mChange.Path))) then
+      begin
+        Continue;
+      end;
+      mFile := UnstagedPart(AStaging, mChange);
+      if not IsVanished(AVcs, mChange, mFile) then
+      begin
+        Result := Result + [mFile];
+      end;
+    end;
+  finally
+    mDifferent.Free;
+  end;
 end;
 
 /// <summary>Änderungen von Git; AStaged zählt die Dateien im Index am Anfang.</summary>
 function GitTexts(const AVcs: IAtlasVersionControl; const AStaging: IAtlasVcsStaging;
   out AStaged: Integer): TArray<TSplitTexts>;
 var
-  mChanges: TArray<TAtlasVcsChange>;
+  mChanges, mFiles: TArray<TAtlasVcsChange>;
   mChange: TAtlasVcsChange;
-  mUnstaged: TArray<TSplitTexts>;
 begin
   Result := nil;
-  mUnstaged := nil;
+  mFiles := nil;
   if AVcs.Changes(mChanges) <> TAtlasVcsOutcome.Ok then
   begin
     raise EVcsChanges.Create(cTexts[TCommitSplitSourceText.StatusFailed].Text);
@@ -261,17 +364,46 @@ begin
     begin
       Continue;
     end;
+    mFiles := mFiles + [mChange];
     if mChange.Staged then
     begin
       Result := Result + [StagedPart(AVcs, AStaging, mChange)];
     end;
-    if mChange.Unstaged and not mChange.DirtySubmodule then
-    begin
-      mUnstaged := mUnstaged + [UnstagedPart(AStaging, mChange)];
-    end;
   end;
   AStaged := Length(Result);
-  Result := Result + mUnstaged;
+  Result := Result + UnstagedTexts(AVcs, AStaging, mFiles);
+end;
+
+/// <summary>Einträge AItems von svn status ohne Ordner: solche auf der Platte und gelöschte oder verschobene, unter denen
+/// weitere Einträge liegen. svn nimmt Ordner in keine Änderungsliste auf.</summary>
+function WithoutFolders(const AItems: TArray<TChangedFile>): TArray<TChangedFile>;
+var
+  mFolders: TDictionary<string, Boolean>;
+  mItem: TChangedFile;
+  mFolder: string;
+begin
+  Result := nil;
+  mFolders := TDictionary<string, Boolean>.Create;
+  try
+    for mItem in AItems do
+    begin
+      mFolder := AnsiLowerCase(ExtractFileDir(mItem.Path));
+      while (mFolder <> ExtractFileDir(mFolder)) and not mFolders.ContainsKey(mFolder) do
+      begin
+        mFolders.Add(mFolder, True);
+        mFolder := ExtractFileDir(mFolder);
+      end;
+    end;
+    for mItem in AItems do
+    begin
+      if not DirectoryExists(mItem.Path) and not mFolders.ContainsKey(AnsiLowerCase(mItem.Path)) then
+      begin
+        Result := Result + [mItem];
+      end;
+    end;
+  finally
+    mFolders.Free;
+  end;
 end;
 
 /// <summary>Änderungen von SVN: BASE gegen Platte.</summary>
@@ -282,7 +414,7 @@ var
 begin
   Result := nil;
   AChanges.Load(cHeadRef, True, True, True, False);
-  for mItem in AChanges.Items do
+  for mItem in WithoutFolders(AChanges.Items) do
   begin
     mTexts := Default(TSplitTexts);
     mTexts.Entry.Path := mItem.Path;
@@ -290,13 +422,13 @@ begin
     begin
       mTexts.Entry.OldPath := mItem.OldPath;
     end;
-    // Neue Dateien nicht erst suchen: Zu einer Kopie (svn copy) nennt svn sonst den Stand der Vorlage.
-    mTexts.HasOld := (mItem.Kind <> TChangedFileKind.Added) and
-      AChanges.BaseText(PathBefore(mItem.Path, mTexts.Entry.OldPath), mTexts.Old);
     if mItem.Kind <> TChangedFileKind.Removed then
     begin
       ReadDisk(mTexts);
     end;
+    // Neue Dateien nicht erst suchen: Zu einer Kopie (svn copy) nennt svn sonst den Stand der Vorlage.
+    mTexts.HasOld := (mItem.Kind <> TChangedFileKind.Added) and (mTexts.Whole or
+      AChanges.BaseText(PathBefore(mItem.Path, mTexts.Entry.OldPath), mTexts.Old));
     Result := Result + [mTexts];
   end;
 end;
@@ -376,9 +508,12 @@ var
   mTexts: TArray<TSplitTexts>;
   mStaged: Integer;
 begin
+  Result := Default(TCommitSplitState);
   mStaged := 0;
   if Supports(AChanges.Vcs, IAtlasVcsStaging, mStaging) then
   begin
+    // Vor dem Lesen: Kommt währenddessen etwas dazu, fällt es beim Anlegen auf.
+    mStaging.StagedStamp(Result.StagedStamp);
     mTexts := GitTexts(AChanges.Vcs, mStaging, mStaged);
   end
   else
@@ -388,7 +523,7 @@ begin
   Result.Kind := AChanges.Vcs.Kind;
   Result.Root := AChanges.Vcs.WorkingCopy.Root;
   Result.Input := InputOf(mTexts, mStaged, mStaging <> nil);
-  Result.Stamp := StampOf(mTexts, mStaged);
+  Result.Stamp := StampOf(mTexts, mStaged, Result.StagedStamp);
 end;
 
 end.
