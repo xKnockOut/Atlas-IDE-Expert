@@ -14,7 +14,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.IDE.VersionControl.FormCompare.Contract;
 
@@ -75,6 +74,7 @@ uses
   System.NetEncoding,
   Atlas.Text.Json,
   Atlas.Text.McpStatistics,
+  Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Texts;
