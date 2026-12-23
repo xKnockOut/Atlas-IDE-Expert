@@ -108,6 +108,10 @@ type
     /// <summary>Ein einzelner zu großer Commit ist ein Treffer ohne Zahlen, kein Fehler.</summary>
     [Test]
     procedure TooLargeCommitIsUncounted;
+    /// <summary>Auch an einem Commit, dessen Unterschied nicht in die Zeit passt, bleibt die Suche nicht stehen.
+    /// </summary>
+    [Test]
+    procedure TooSlowCommitIsUncounted;
     /// <summary>Bricht git am Zeitlimit ab, ist das ein Teilergebnis und kein Fehler.</summary>
     [Test]
     procedure KilledProcessIsTimeLimit;
@@ -186,6 +190,10 @@ begin
     end;
   end;
   mDuration := Cardinal(FStepMs + mCount * FCommitUs div 1000);
+  if MatchStr('--name-status', AArguments) then
+  begin
+    mDuration := Cardinal(FStepMs);
+  end;
   Result := FLogOutcome;
   if (FFailAfter > 0) and (FLogCalls > FFailAfter) then
   begin
@@ -514,6 +522,24 @@ begin
   mResult := Scan(mQuery);
   Assert.AreEqual<TTextHistoryStop>(TTextHistoryStop.Cancelled, mResult.Stop);
   Assert.AreEqual(TTextHistoryScan.cFirstPart, mResult.Checked);
+end;
+
+procedure TTextHistoryScanTests.TooSlowCommitIsUncounted;
+var
+  mQuery: TTextHistoryQuery;
+  mResult: TTextHistoryResult;
+begin
+  FGit := TTextScanFakeGit.Create(1, 1);
+  FGit.LargeCommit := 0;
+  FGit.CommitUs := 20000000;
+  mQuery := Query;
+  mQuery.TimeLimitMs := 1500;
+  mQuery.RequestLimitMs := 8000;
+  mResult := Scan(mQuery);
+  Assert.AreEqual(1, mResult.Checked);
+  Assert.IsTrue(mResult.Commits[0].Uncounted);
+  Assert.AreEqual(Cardinal(4000), FGit.Timeouts[0], 'die Hälfte bleibt für die Dateien');
+  Assert.AreEqual(Int64(4000), mResult.ElapsedMs);
 end;
 
 procedure TTextHistoryScanTests.FailedGitFails;

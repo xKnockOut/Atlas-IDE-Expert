@@ -403,6 +403,9 @@ begin
     Assert.IsTrue(TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, mFolder,
       TServerSettings.Default, mVcs, mError), mError);
     AssertTextLog(mVcs);
+    Exec(mRunner, mGit, ['config', 'diff.noprefix', 'false'], mFolder);
+    Exec(mRunner, mGit, ['config', 'diff.mnemonicPrefix', 'true'], mFolder);
+    AssertTextLog(mVcs);
   finally
     mVcs := nil;
     RemoveFolder(mFolder);

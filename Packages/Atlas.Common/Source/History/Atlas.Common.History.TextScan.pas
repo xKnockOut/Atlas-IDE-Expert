@@ -14,7 +14,8 @@
 ///     ohne eigene Zeitgrenze), wird das letzte Stück auf die übrige Zeit gekürzt.
 ///   - Beendet das Zeitlimit einen Prozess, zählt sein Stück als nicht geprüft, und PartSize nennt die halbe Größe.
 ///   - Ist die Ausgabe eines Stücks zu groß für den Prozessläufer, wird es geteilt, bis der große Commit allein steht.
-///     Von ihm werden nur die Dateien gelesen, die Vorkommen bleiben ungezählt.
+///     Von ihm werden nur die Dateien gelesen, die Vorkommen bleiben ungezählt; ebenso, wenn er allein mehr als die
+///     halbe Zeit eines Aufrufs braucht. So bleibt die Suche an keinem Commit stehen.
 ///   - Scheitert git unterwegs, bleiben die bisherigen Treffer (TTextHistoryStop.Failed).
 ///
 /// Prozesse startet der Host (TTextHistoryHost.Run), das Feature selbst keine.</remarks>
@@ -97,8 +98,9 @@ type
     function ReadRevisions: TTextHistoryRunOutcome;
     /// <summary>Commits im nächsten Stück, höchstens so viele wie noch ungeprüft.</summary>
     function PartCount: Integer;
-    /// <summary>Treffer unter den Commits ARevisions; ANamesOnly: nur die Dateien, ohne Zahlen.</summary>
-    function ReadCommits(const ARevisions: TArray<TTextHistoryRevision>; ANamesOnly: Boolean;
+    /// <summary>Treffer unter den Commits ARevisions in höchstens ATimeoutMs; ANamesOnly: nur die Dateien, ohne
+    /// Zahlen.</summary>
+    function ReadCommits(const ARevisions: TArray<TTextHistoryRevision>; ANamesOnly: Boolean; ATimeoutMs: Cardinal;
       out ACommits: TArray<TTextHistoryCommit>): TTextHistoryRunOutcome;
     /// <summary>Sucht in den ACount Commits ab Checked und nimmt die Treffer auf.</summary>
     function RunPart(ACount: Integer): TTextHistoryRunOutcome;
@@ -211,13 +213,13 @@ begin
 end;
 
 function TScanRun.ReadCommits(const ARevisions: TArray<TTextHistoryRevision>; ANamesOnly: Boolean;
-  out ACommits: TArray<TTextHistoryCommit>): TTextHistoryRunOutcome;
+  ATimeoutMs: Cardinal; out ACommits: TArray<TTextHistoryCommit>): TTextHistoryRunOutcome;
 var
   mText: string;
   mLog: TArray<TSymbolLineCommit>;
 begin
   ACommits := nil;
-  Result := FHost.Run(TTextHistory.LogArguments(FQuery, ARevisions, ANamesOnly), ProcessTimeout, mText);
+  Result := FHost.Run(TTextHistory.LogArguments(FQuery, ARevisions, ANamesOnly), ATimeoutMs, mText);
   if Result <> TTextHistoryRunOutcome.Ok then
   begin
     FResult.Error := mText;
@@ -242,12 +244,19 @@ function TScanRun.RunPart(ACount: Integer): TTextHistoryRunOutcome;
 var
   mRevisions: TArray<TTextHistoryRevision>;
   mCommits: TArray<TTextHistoryCommit>;
+  mTimeoutMs: Cardinal;
 begin
   mRevisions := Copy(FRevisions, FResult.Checked, ACount);
-  Result := ReadCommits(mRevisions, False, mCommits);
-  if (Result = TTextHistoryRunOutcome.TooLarge) and (ACount = 1) then
+  mTimeoutMs := ProcessTimeout;
+  if ACount = 1 then
   begin
-    Result := ReadCommits(mRevisions, True, mCommits);
+    // Kleiner geht es nicht: die andere Hälfte für die Dateien ohne Zahlen aufheben.
+    mTimeoutMs := (mTimeoutMs + 1) div 2;
+  end;
+  Result := ReadCommits(mRevisions, False, mTimeoutMs, mCommits);
+  if (ACount = 1) and (Result in [TTextHistoryRunOutcome.TooLarge, TTextHistoryRunOutcome.TimedOut]) then
+  begin
+    Result := ReadCommits(mRevisions, True, ProcessTimeout, mCommits);
   end;
   if Result = TTextHistoryRunOutcome.Ok then
   begin
