@@ -277,9 +277,12 @@ begin
 end;
 
 procedure TDebouncerTests.StopWaitsAndAcceptsNothingMore;
+const
+  // So lang, dass b auch auf einem ausgelasteten Rechner erst nach dem Beginn von Stop fällig wäre.
+  cDelayMs = 500;
 var
   mDebouncer: TDebouncer;
-  mStarted: TEvent;
+  mStarted, mStopping: TEvent;
   mFinished, mLate: Integer;
   mCountLate: TProc;
 begin
@@ -292,24 +295,30 @@ begin
     end;
   mDebouncer := nil;
   mStarted := TEvent.Create(nil, True, False, '');
+  mStopping := TEvent.Create(nil, True, False, '');
   try
-    mDebouncer := TDebouncer.Create(1);
+    mDebouncer := TDebouncer.Create(cDelayMs);
     mDebouncer.Schedule('a',
       procedure
       begin
         mStarted.SetEvent;
+        // a läuft noch, wenn Stop beginnt: Wartete Stop nicht, käme es vor dem Ende von a zurück.
+        mStopping.WaitFor(5000);
         TThread.Sleep(50);
         TInterlocked.Increment(mFinished);
       end);
-    Assert.AreEqual<TWaitResult>(TWaitResult.wrSignaled, mStarted.WaitFor(2000));
+    Assert.AreEqual<TWaitResult>(TWaitResult.wrSignaled, mStarted.WaitFor(5000));
     mDebouncer.Schedule('b', mCountLate);
+    mStopping.SetEvent;
     mDebouncer.Stop;
     Assert.AreEqual(1, TInterlocked.CompareExchange(mFinished, 0, 0), 'laufende beendet');
     mDebouncer.Schedule('c', mCountLate);
     Assert.IsTrue(mDebouncer.WaitIdle(0), 'nichts geplant');
     mDebouncer.Stop;
   finally
+    mStopping.SetEvent;
     mDebouncer.Free;
+    mStopping.Free;
     mStarted.Free;
   end;
   mDebouncer := TDebouncer.Create(0);

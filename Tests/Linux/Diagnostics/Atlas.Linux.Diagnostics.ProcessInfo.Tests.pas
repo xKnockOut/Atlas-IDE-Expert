@@ -106,6 +106,11 @@ begin
 end;
 
 procedure TLinuxProcessInfoTests.ThreadCpuMsGrowsWithWork;
+const
+  /// <summary>Verlangte Rechenzeit; so viel darf Warten nicht kosten.</summary>
+  cWorkMs = 50;
+  /// <summary>Längste Wanduhrzeit dafür, auf einem stark geteilten Rechner.</summary>
+  cLimitMs = 10000;
 var
   mBefore, mAfter: Int64;
   mWatch: TStopwatch;
@@ -115,14 +120,16 @@ begin
   Assert.IsTrue(mBefore >= 0, IntToStr(mBefore));
   mSum := 0;
   mWatch := TStopwatch.StartNew;
-  while mWatch.ElapsedMilliseconds < 200 do
-  begin
+  repeat
     mSum := mSum + Sqrt(mWatch.ElapsedTicks);
-  end;
-  mAfter := TProcessInfo.ThreadCpuMs;
+    mAfter := TProcessInfo.ThreadCpuMs;
+  until (mAfter - mBefore >= cWorkMs) or (mWatch.ElapsedMilliseconds >= cLimitMs);
   Assert.IsTrue(mSum > 0);
-  // Ein ausgelasteter Kern: mindestens die Hälfte der Wanduhrzeit, auch auf einem geteilten Rechner.
-  Assert.IsTrue(mAfter - mBefore >= 50, Format('%d -> %d', [mBefore, mAfter]));
+  Assert.IsTrue(mAfter - mBefore >= cWorkMs, Format('rechnen: %d -> %d', [mBefore, mAfter]));
+  mBefore := TProcessInfo.ThreadCpuMs;
+  TThread.Sleep(2 * cWorkMs);
+  mAfter := TProcessInfo.ThreadCpuMs;
+  Assert.IsTrue(mAfter - mBefore < cWorkMs, Format('warten: %d -> %d', [mBefore, mAfter]));
 end;
 
 procedure TLinuxProcessInfoTests.IdentityNamesHoldHostAndUser;
