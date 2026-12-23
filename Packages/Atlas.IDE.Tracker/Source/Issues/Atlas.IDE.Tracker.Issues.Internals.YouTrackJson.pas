@@ -18,6 +18,8 @@ type
     class function Shorten(const AText: string; AMax: Integer): string; static;
     /// <summary>Name eines Werts: "name", sonst "presentation"; bei einer Liste die Namen mit ", ".</summary>
     class function ValueText(AValue: TJSONValue): string; static;
+    /// <summary>Anmeldename eines Benutzers ("login"); bei einer Liste die Namen mit ", ", '' ohne.</summary>
+    class function LoginText(AValue: TJSONValue): string; static;
     /// <summary>Ist AName einer von ANames (ohne Groß- und Kleinschreibung)?</summary>
     class function IsOneOf(const AName: string; const ANames: array of string): Boolean; static;
     /// <summary>Besteht AKey nur aus Buchstaben, Ziffern, '-' und '_'?</summary>
@@ -70,8 +72,8 @@ begin
   end;
 end;
 
-/// <summary>Namen der Einträge einer Liste mit ", "; leere fallen weg.</summary>
-function ListText(AList: TJSONArray): string;
+/// <summary>Texte ATextOf der Einträge einer Liste mit ", "; leere fallen weg.</summary>
+function ListText(AList: TJSONArray; const ATextOf: TFunc<TJSONValue, string>): string;
 var
   mItem: TJSONValue;
   mPart: string;
@@ -79,7 +81,7 @@ begin
   Result := '';
   for mItem in AList do
   begin
-    mPart := TAtlasYouTrackJson.ValueText(mItem);
+    mPart := ATextOf(mItem);
     if (mPart <> '') and (Result <> '') then
     begin
       Result := Result + ', ';
@@ -102,7 +104,21 @@ begin
   end
   else if AValue is TJSONArray then
   begin
-    Result := ListText(TJSONArray(AValue));
+    Result := ListText(TJSONArray(AValue), ValueText);
+  end;
+  Result := Shorten(Result, TAtlasTrackerTextLimits.cName);
+end;
+
+class function TAtlasYouTrackJson.LoginText(AValue: TJSONValue): string;
+begin
+  Result := '';
+  if AValue is TJSONObject then
+  begin
+    Result := TJsonRead.Text(TJSONObject(AValue), 'login');
+  end
+  else if AValue is TJSONArray then
+  begin
+    Result := ListText(TJSONArray(AValue), LoginText);
   end;
   Result := Shorten(Result, TAtlasTrackerTextLimits.cName);
 end;

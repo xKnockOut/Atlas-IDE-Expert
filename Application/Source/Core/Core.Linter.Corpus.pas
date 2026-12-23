@@ -10,9 +10,14 @@
 ///
 /// Ablage neben der Liste: &lt;liste&gt;.run.json (TCorpusRuns, nur Zählungen und Fundstellen) und
 /// bewertungen.csv (TCorpusRatings: neue Stichprobe offen angehängt, vorhandene Bewertungen bleiben). Verglichen
-/// wird mit --compare oder, ohne Angabe, mit der Ablage des letzten Laufs, bevor sie überschrieben wird. Bericht als
-/// Text (TCorpusReport) auf stdout bzw. in --output. Exit-Code 0; 1, wenn ein Projekt scheiterte; 3 bei
-/// Aufruffehlern.</remarks>
+/// wird mit --compare oder, ohne Angabe, mit der Ablage des letzten Laufs. Bericht als Text (TCorpusReport) auf
+/// stdout bzw. in --output. Exit-Code 0; 1, wenn ein Projekt scheiterte; 3 bei Aufruffehlern und wenn sich Bericht
+/// oder Ablage nicht schreiben ließen.
+///
+/// Ein Lauf dauert bis zu Stunden, deshalb verwirft ein einzelner Fehler ihn nicht: Eine Ausnahme bei einem Projekt
+/// steht dort als Grund, die anderen laufen weiter. Eine gesperrte Bewertungsdatei (in Excel offen) steht im Bericht.
+/// Die Ablage ersetzt der Lauf zuletzt: Scheitert der Bericht, vergleicht der nächste wieder mit dem Vorlauf.
+/// </remarks>
 unit Core.Linter.Corpus;
 
 interface
@@ -49,12 +54,14 @@ type
     /// <summary>Bewertungsdatei neben der Liste.</summary>
     cRatingsFile = 'bewertungen.csv';
   public
-    /// <summary>git und Prüfläufe desselben Servers über ARunner.</summary>
+    /// <summary>git und Prüfläufe desselben Servers über ARunner; Meldungen der Prüfläufe in der Sprache dieses
+    /// Prozesses.</summary>
     class function ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
       TCorpusHost; static;
     /// <summary>Ordner des Projekts: "folder" relativ zu AListFolder, sonst die Kopie unter cCacheFolder.</summary>
     class function RootOf(const AProject: TCorpusProject; const AListFolder: string): string; static;
-    /// <summary>Kopiert bei Bedarf und prüft ein Projekt.</summary>
+    /// <summary>Kopiert bei Bedarf und prüft ein Projekt. Scheitert etwas, steht der Grund in Error, auch bei einer
+    /// Ausnahme und wenn AHost keinen nennt: Ein leerer Error heißt gelungen.</summary>
     class function RunProject(const AProject: TCorpusProject; const AListFolder: string;
       const AHost: TCorpusHost): TCorpusProjectRun; static;
     /// <summary>Alle Projekte, parallel mit Obergrenze; Ergebnisse in der Reihenfolge der Liste.</summary>
@@ -86,7 +93,8 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover);
+  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover, NoReason,
+    RatingsUnreadable, RunNotSaved);
 
 {$SCOPEDENUMS OFF}
 
@@ -97,11 +105,27 @@ const
     (De: 'Der Vorlauf %s ist keine Ablage eines Korpuslaufs'; En: 'The previous run %s is not a stored corpus run'),
     (De: '[%d/%d] %s fertig'; En: '[%d/%d] %s done'),
     (De: 'Die unfertige Kopie %s lässt sich nicht löschen; bitte von Hand löschen';
-    En: 'The unfinished copy %s cannot be deleted; please delete it by hand'));
+    En: 'The unfinished copy %s cannot be deleted; please delete it by hand'),
+    (De: 'Die Prüfung von %s endete ohne Angabe eines Grundes';
+    En: 'The check of %s ended without giving a reason'),
+    (De: 'Datei nicht lesbar'; En: 'file not readable'),
+    (De: 'Die Ablage %s ließ sich nicht ersetzen, der nächste Lauf vergleicht wieder mit dem Vorlauf. Grund: %s';
+    En: 'The stored run %s could not be replaced, the next run compares with the previous one again. Reason: %s'));
   /// <summary>Höchstdauer einer Kopie von github.com.</summary>
   cCloneTimeoutMs = 30 * 60 * 1000;
   /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
   cCheckTimeoutMs = 60 * 60 * 1000;
+
+/// <summary>Ordner, in dem --check ATarget prüft und zu dem es seine Pfade nennt: ATarget selbst oder der Ordner der
+/// Projektdatei.</summary>
+function CheckFolder(const ATarget: string): string;
+begin
+  Result := ATarget;
+  if not TDirectory.Exists(ATarget) then
+  begin
+    Result := ExtractFileDir(ATarget);
+  end;
+end;
 
 class function TLinterCorpus.ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
   TCorpusHost;
@@ -117,15 +141,19 @@ begin
       mArgs: TArray<string>;
       mFolder: string;
     begin
-      mArgs := ['--check', ATarget, '--format', 'json', '--fail-on', 'never'];
+      mFolder := CheckFolder(ATarget);
+      if not TDirectory.Exists(mFolder) then
+      begin
+        // Ohne Arbeitsordner startet kein Prozess; der Läufer meldete dann ein fehlendes Programm.
+        AJson := '';
+        AError := cTexts[TLinterCorpusText.MissingFolder].Fmt([mFolder]);
+        Exit(False);
+      end;
+      mArgs := ['--check', ATarget, '--format', 'json', '--fail-on', 'never', '--locale',
+        TAtlasLocale.Code(TAtlasLocale.Language)];
       if AIndexCache <> '' then
       begin
         mArgs := mArgs + ['--index-cache', AIndexCache];
-      end;
-      mFolder := ATarget;
-      if not TDirectory.Exists(mFolder) then
-      begin
-        mFolder := ExtractFilePath(ATarget);
       end;
       Result := TCheckCi.RunText(ARunner, AServer, mFolder, mArgs, cCheckTimeoutMs, AJson);
       AError := '';
@@ -232,24 +260,51 @@ begin
   end;
 end;
 
+/// <summary>Prüft das Projekt im Ordner ARoot; Units und Findings nach ARun, scheitert es, der Grund nach Error.
+/// </summary>
+procedure CheckInto(var ARun: TCorpusProjectRun; const AProject: TCorpusProject; const ARoot: string;
+  const AHost: TCorpusHost);
+var
+  mTarget, mJson: string;
+begin
+  mTarget := TCorpus.CheckTarget(AProject, ARoot);
+  if AHost.Check(mTarget, mJson, ARun.Error) then
+  begin
+    ARun.Findings := TCorpus.FindingsOf(AProject.Name, ARoot, CheckFolder(mTarget), mJson, ARun.Units, ARun.Error);
+  end
+  else if Trim(ARun.Error) = '' then
+  begin
+    ARun.Error := cTexts[TLinterCorpusText.NoReason].Fmt([mTarget]);
+  end;
+end;
+
+function ExceptionText(AException: Exception): string;
+begin
+  Result := Format('%s: %s', [AException.ClassName, AException.Message]);
+end;
+
 class function TLinterCorpus.RunProject(const AProject: TCorpusProject; const AListFolder: string;
   const AHost: TCorpusHost): TCorpusProjectRun;
 var
   mWatch: TStopwatch;
-  mRoot, mJson, mError: string;
+  mRoot: string;
 begin
   Result := Default(TCorpusProjectRun);
   Result.Name := AProject.Name;
   mWatch := TStopwatch.StartNew;
-  mRoot := RootOf(AProject, AListFolder);
-  if EnsureRoot(AProject, mRoot, AHost, mError) then
-  begin
-    if AHost.Check(TCorpus.CheckTarget(AProject, mRoot), mJson, mError) then
+  try
+    mRoot := RootOf(AProject, AListFolder);
+    if EnsureRoot(AProject, mRoot, AHost, Result.Error) then
     begin
-      Result.Findings := TCorpus.FindingsOf(AProject.Name, mRoot, mJson, Result.Units, mError);
+      CheckInto(Result, AProject, mRoot, AHost);
+    end;
+  except
+    // Grenze je Projekt: Sonst hielte TOrderedRun den Lauf an, und die fertigen Projekte gingen verloren.
+    on E: Exception do
+    begin
+      Result.Error := ExceptionText(E);
     end;
   end;
-  Result.Error := mError;
   Result.Milliseconds := mWatch.ElapsedMilliseconds;
 end;
 
@@ -332,23 +387,63 @@ begin
   end;
 end;
 
-/// <summary>Stichprobe an die Bewertungsdatei anhängen; Bewertungen danach.</summary>
-function UpdateRatings(const AFileName: string; const ARun: TCorpusRun; APerRule: Integer): TArray<TCorpusRating>;
+/// <summary>Schreibt AText nach AFileName; '' oder der Grund, wenn die Datei sich nicht schreiben lässt.</summary>
+function SaveError(const AFileName, AText: string): string;
+begin
+  Result := '';
+  try
+    TLinterOutput.SaveUtf8(AFileName, AText);
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      Result := E.Message;
+    end;
+  end;
+end;
+
+/// <summary>Hängt die Stichprobe an die Bewertungsdatei an; Bewertungen, die danach darin stehen. AError: warum die
+/// Stichprobe nicht darin steht, sonst ''.</summary>
+function UpdateRatings(const AFileName: string; const ARun: TCorpusRun; APerRule: Integer; out AError: string):
+  TArray<TCorpusRating>;
 var
   mText: string;
+  mAll: TArray<TCorpusRating>;
 begin
-  if not TLinterFiles.ReadText(AFileName, mText) then
+  if not TLinterFiles.ReadText(AFileName, mText) and TFile.Exists(AFileName) then
   begin
-    mText := '';
+    // Schreiben würde die Bewertungen des Benutzers verwerfen.
+    AError := cTexts[TLinterCorpusText.RatingsUnreadable].Text;
+    Exit(nil);
   end;
   Result := TCorpusRatings.Parse(mText);
-  Result := Result + TCorpusRatings.Sample(TCorpusRuns.Findings(ARun), Result, APerRule,
+  mAll := Result + TCorpusRatings.Sample(TCorpusRuns.Findings(ARun), Result, APerRule,
     FormatDateTime('yyyy-mm-dd', Now));
-  TLinterOutput.SaveUtf8(AFileName, TCorpusRatings.Csv(Result));
+  AError := SaveError(AFileName, TCorpusRatings.Csv(mAll));
+  if AError = '' then
+  begin
+    Result := mAll;
+  end;
+end;
+
+/// <summary>Ersetzt die Ablage AFileName durch ARun; False mit Meldung, wenn das nicht geht.</summary>
+function SaveRun(const AFileName: string; const ARun: TCorpusRun): Boolean;
+var
+  mError: string;
+begin
+  mError := SaveError(AFileName, TCorpusRuns.Json(ARun));
+  Result := mError = '';
+  if not Result then
+  begin
+    TLinterOutput.Error(cTexts[TLinterCorpusText.RunNotSaved].Fmt([AFileName, mError]));
+  end;
 end;
 
 function ReportInput(const ARun, APrevious: TCorpusRun; AHasPrevious: Boolean;
-  const ARatings: TArray<TCorpusRating>; const ARatingsFile: string): TCorpusReportInput;
+  const ARatings: TArray<TCorpusRating>; const ARatingsFile, ARatingsError: string): TCorpusReportInput;
 var
   mRate: TCorpusRuleRate;
 begin
@@ -357,6 +452,7 @@ begin
   Result.Rates := TCorpusRatings.Rates(ARatings);
   Result.Peaks := TCorpusRatings.Peaks(ARatings);
   Result.RatingsFile := ARatingsFile;
+  Result.RatingsError := ARatingsError;
   Result.OpenRatings := 0;
   for mRate in Result.Rates do
   begin
@@ -394,7 +490,7 @@ end;
 class function TLinterCorpus.Run(const AOptions: TCommandLineOptions; const AHost: TCorpusHost): Integer;
 var
   mList: TCorpusList;
-  mFolder, mRunFile, mRatingsFile: string;
+  mFolder, mRunFile, mRatingsFile, mRatingsError: string;
   mPrevious, mRun: TCorpusRun;
   mHasPrevious: Boolean;
   mRatings: TArray<TCorpusRating>;
@@ -410,15 +506,18 @@ begin
     mFolder := ExtractFileDir(ExpandFileName(AOptions.RunCorpusFile));
     mRatingsFile := TPath.Combine(mFolder, cRatingsFile);
     mRun := RunAll(mList, mFolder, AHost, ProgressOf(Length(mList.Projects)));
-    TLinterOutput.SaveUtf8(mRunFile, TCorpusRuns.Json(mRun));
-    mRatings := UpdateRatings(mRatingsFile, mRun, mList.SamplePerRule);
+    mRatings := UpdateRatings(mRatingsFile, mRun, mList.SamplePerRule, mRatingsError);
     TLinterOutput.Write(AOptions, TCorpusReport.Text(ReportInput(mRun, mPrevious, mHasPrevious, mRatings,
-      mRatingsFile)));
+      mRatingsFile, mRatingsError)));
     Result := ExitCodeOf(mRun);
+    if not SaveRun(mRunFile, mRun) then
+    begin
+      Result := TFindingsOutput.cExitFailure;
+    end;
   except
     on E: Exception do
     begin
-      TLinterOutput.Error(Format('%s: %s', [E.ClassName, E.Message]));
+      TLinterOutput.Error(ExceptionText(E));
       Result := TFindingsOutput.cExitFailure;
     end;
   end;

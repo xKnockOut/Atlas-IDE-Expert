@@ -88,6 +88,9 @@
 ///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.
+/// - Gespeicherte Suchen (#2439), Hilfe beim Tippen von Abfragen (#2438) und
+///   Zählen ohne Laden (#2440): erbt der Anbieter von
+///   Atlas.IDE.Tracker.Issues.YouTrackQueryParts.
 /// - Rechte (#2437, IAtlasTrackerRightsReader): aus dem Hub, siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackRights.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
@@ -318,11 +321,7 @@ end;
 
 function TAtlasYouTrackTracker.ProbeUrl(const ATarget: TAtlasTrackerTarget): string;
 begin
-  Result := '';
-  if ATarget.Server <> '' then
-  begin
-    Result := ATarget.Url + '/api/users/me?fields=login';
-  end;
+  Result := TAtlasYouTrackApi.MeUrl(ATarget);
 end;
 
 function TAtlasYouTrackTracker.ListUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string;

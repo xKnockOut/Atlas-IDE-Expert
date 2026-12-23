@@ -30,6 +30,9 @@ type
     /// <summary>Neue und weggefallene Regeln, Fehlalarm-Spitzen und offene Bewertungen mit Datei.</summary>
     [Test]
     procedure TextNamesChangesPeaksAndOpenRatings;
+    /// <summary>Warum die neue Stichprobe nicht in der Bewertungsdatei steht; ohne Fehler kein Hinweis.</summary>
+    [Test]
+    procedure TextNamesUnsavedSample;
     /// <summary>Dauer als "6 min 48 s" bzw. "12 s".</summary>
     [Test]
     procedure DurationText;
@@ -143,6 +146,18 @@ begin
   Assert.IsTrue(mText.Contains('jvcl (31)'), mText);
   Assert.IsTrue(mText.Contains('14'), mText);
   Assert.IsTrue(mText.Contains('korpus/bewertungen.csv'), mText);
+end;
+
+procedure TCorpusReportTests.TextNamesUnsavedSample;
+var
+  mInput: TCorpusReportInput;
+begin
+  mInput := SampleInput;
+  Assert.IsFalse(TCorpusReport.Text(mInput).Contains('Stichprobe fehlt'));
+  mInput.RatingsError := 'Ziel nicht ersetzt';
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('Die neue Stichprobe fehlt in der Bewertungsdatei'),
+    TCorpusReport.Text(mInput));
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('Grund: Ziel nicht ersetzt'), TCorpusReport.Text(mInput));
 end;
 
 procedure TCorpusReportTests.DurationText;
