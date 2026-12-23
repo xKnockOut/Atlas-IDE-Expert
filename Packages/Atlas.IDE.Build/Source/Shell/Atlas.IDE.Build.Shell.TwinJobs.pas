@@ -1,7 +1,8 @@
 ﻿/// <summary>Bau-Zwilling in der IDE: was im Hintergrund läuft, die Kopie des Arbeitsstands und die Tests nach dem Bau.
 /// </summary>
 /// <remarks>
-/// Hintergrundarbeit des Bau-Zwillings (#2303) in der IDE; es läuft immer nur eins davon, und Cancel bricht es ab.
+/// Hintergrundarbeit des Bau-Zwillings (#2303) in der IDE; von Kopie und Tests läuft immer nur eins, und Cancel bricht
+/// es ab. Background startet daneben kurze Fragen der Auslöser, die Cancel nicht berührt.
 /// Kopie des Arbeitsstands: Im Hauptthread liest die Unit, was nur die IDE kennt (ungespeicherte Texte aus dem Editor
 /// und dem Designer), den Rest erledigt Atlas.IDE.Build.Twin.Hosting.Snapshot in einem Hintergrund-Thread.
 /// - Einstellung build.twin.snapshot aus: Der Zwilling baut den gespeicherten Stand im Arbeitsordner.
@@ -16,6 +17,7 @@ unit Atlas.IDE.Build.Shell.TwinJobs;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Build.Contract.Matrix,
   Atlas.IDE.Build.Twin.Contract;
 
@@ -29,6 +31,9 @@ type
     class procedure Stop; static;
     /// <summary>Laufende Arbeit abbrechen; ihr Ergebnis kommt mit einem Fehler an.</summary>
     class procedure Cancel; static;
+    /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde. Unabhängig vom
+    /// Lauf, endet erst mit Stop.</summary>
+    class function Background(const AWork, ADone: TProc): Boolean; static;
     /// <summary>Bereitet den Lauf für AProject vor und meldet das Ende über ADone.</summary>
     class procedure Prepare(const AProject: string; const ADone: TAtlasTwinPreparedProc); static;
     /// <summary>Führt das Testprogramm aus, das ABuilt gebaut hat, und meldet das Ende über ADone.</summary>
@@ -38,7 +43,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils,
   ToolsAPI,
   Atlas.Text.AppData,
@@ -163,6 +167,11 @@ begin
 end;
 
 { TAtlasBuildShellTwinJobs }
+
+class function TAtlasBuildShellTwinJobs.Background(const AWork, ADone: TProc): Boolean;
+begin
+  Result := (GJobs <> nil) and GJobs.Run(AWork, ADone);
+end;
 
 class procedure TAtlasBuildShellTwinJobs.Cancel;
 begin

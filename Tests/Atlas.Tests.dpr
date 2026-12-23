@@ -3164,6 +3164,8 @@ uses
   Atlas.IDE.Build.Twin.Hosting.Service.Tests in 'IDE.Expert\Atlas.IDE.Build.Twin.Hosting.Service.Tests.pas',
   Atlas.IDE.Build.Twin.Hosting.Auto in '..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Auto.pas',
   Atlas.IDE.Build.Twin.Hosting.Auto.Tests in 'IDE.Expert\Atlas.IDE.Build.Twin.Hosting.Auto.Tests.pas',
+  Atlas.IDE.Build.Twin.Hosting.Revision in '..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Revision.pas',
+  Atlas.IDE.Build.Twin.Hosting.Revision.Tests in 'IDE.Expert\Atlas.IDE.Build.Twin.Hosting.Revision.Tests.pas',
   Atlas.IDE.Build.Twin.Hosting.View in '..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.View.pas',
   Atlas.IDE.Build.Twin.Hosting.View.Tests in 'IDE.Expert\Atlas.IDE.Build.Twin.Hosting.View.Tests.pas',
   Atlas.IDE.Build.Twin.Hosting.WindowTexts in '..\Packages\Atlas.IDE.Build\Source\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.WindowTexts.pas',

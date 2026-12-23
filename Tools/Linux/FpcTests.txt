@@ -2083,6 +2083,7 @@ Atlas.IDE.Build.Twin.Hosting.Snapshot.Tests
 Atlas.IDE.Build.Twin.Hosting.TestRun.Tests
 Atlas.IDE.Build.Twin.Hosting.Service.Tests
 Atlas.IDE.Build.Twin.Hosting.Auto.Tests
+Atlas.IDE.Build.Twin.Hosting.Revision.Tests
 Atlas.IDE.Build.Twin.Hosting.Status.Tests
 Atlas.IDE.Build.Twin.Hosting.View.Tests
 Atlas.IDE.Build.Twin.Hosting.Format.Tests

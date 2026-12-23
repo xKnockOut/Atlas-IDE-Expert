@@ -8,9 +8,11 @@
 /// ab und führt die Anzeige nach. Nur im Hauptthread.
 /// Auslöser commit und idle (build.twin.trigger): Ein zweiter Zeitgeber fragt alle cAutoPollMs den Stand (Ordner des
 /// Projekts, Marke der Arbeitskopie aus .git bzw. .svn, Zahl der Speichervorgänge, Zeit seit der letzten Eingabe,
-/// eigener Build oder Debugger) und lässt TAtlasTwinAuto entscheiden; ein Lauf auf Befehl gilt auch ihm als gebaut. Ein
-/// Lauf auf Befehl öffnet das Fenster, ein automatischer nicht: Ihn zeigt nur das Statusfeld. In der Bau-IDE selbst
-/// (Tools\Build-Ide.ps1) ruhen die Auslöser, sonst startete sie bei einem neuen Stand eine dritte IDE.</remarks>
+/// eigener Build oder Debugger) und lässt TAtlasTwinAuto entscheiden. Zu einer neuen Marke fragt
+/// TAtlasTwinRevisionWatch im Hintergrund nach Branch und Revision, der nächste Takt entscheidet damit. Ein Lauf auf
+/// Befehl gilt auch der Entscheidung als gebaut. Er öffnet das Fenster, ein automatischer nicht: Ihn zeigt nur das
+/// Statusfeld. In der Bau-IDE selbst (Tools\Build-Ide.ps1) ruhen die Auslöser, sonst startete sie bei einem neuen
+/// Stand eine dritte IDE.</remarks>
 unit Atlas.IDE.Build.Shell.Twin;
 
 interface
@@ -60,6 +62,7 @@ uses
   Atlas.IDE.Build.Shell.TwinWindow,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Hosting.Auto,
+  Atlas.IDE.Build.Twin.Hosting.Revision,
   Atlas.IDE.Build.Twin.Hosting.Service;
 
 type
@@ -72,16 +75,14 @@ type
     procedure AutoTick(ASender: TObject);
   end;
 
-  /// <summary>Auslöser commit/idle: Einstellung, Entscheidung und Arbeitskopie des Projektordners.</summary>
+  /// <summary>Auslöser commit/idle: Einstellung, Entscheidung und Stand der Arbeitskopie.</summary>
   TTwinAutoState = record
     /// <summary>Einstellung, für die Auto gilt.</summary>
     Trigger: TAtlasTwinTrigger;
     /// <summary>Entscheidung; nil vor der ersten Prüfung.</summary>
     Auto: TAtlasTwinAuto;
-    /// <summary>Ordner, zu dem Vcs gehört.</summary>
-    Folder: string;
-    /// <summary>Arbeitskopie von Folder; nil ohne.</summary>
-    Vcs: IAtlasVersionControl;
+    /// <summary>Arbeitskopie des Projektordners: Marke, Branch und Revision.</summary>
+    Watch: TAtlasTwinRevisionWatch;
     /// <summary>Speichervorgänge seit dem Start.</summary>
     Saves: Integer;
   end;
@@ -253,24 +254,10 @@ begin
   Result := OwnBuildRuns or TAtlasIdeStartOptions.Debugging;
 end;
 
-/// <summary>Marke der Arbeitskopie des Projektordners AFolder ('' ohne); die Arbeitskopie wird je Ordner einmal
-/// gesucht.</summary>
-function WorkingCopyMarker(const AFolder: string): string;
+/// <summary>Arbeitskopie des Projektordners AFolder; ihre Aufrufe enden mit dem Bau-Zwilling.</summary>
+function OpenWorkingCopy(AFolder: string): IAtlasVersionControl;
 begin
-  if not SameText(AFolder, GAutoState.Folder) then
-  begin
-    GAutoState.Folder := AFolder;
-    GAutoState.Vcs := nil;
-    if AFolder <> '' then
-    begin
-      GAutoState.Vcs := TAtlasVersionControl.Open(AFolder, TAtlasVcsProvider.Auto, TAtlasVcsProcessRunner.Create);
-    end;
-  end;
-  Result := '';
-  if GAutoState.Vcs <> nil then
-  begin
-    Result := GAutoState.Vcs.ChangeMarker;
-  end;
+  Result := TAtlasVersionControl.Open(AFolder, TAtlasVcsProvider.Auto, TAtlasVcsProcessRunner.Create);
 end;
 
 /// <summary>Die Entscheidung passend zur Einstellung; bei geänderter Einstellung neu, ohne Gedächtnis.</summary>
@@ -294,8 +281,7 @@ var
   mIdle: Cardinal;
 begin
   Result := Default(TAtlasTwinAutoState);
-  Result.Folder := ExtractFilePath(ProjectToBuild);
-  Result.Marker := WorkingCopyMarker(Result.Folder);
+  GAutoState.Watch.Describe(ExtractFilePath(ProjectToBuild), Result);
   Result.Saves := GAutoState.Saves;
   if TAtlasUserIdle.IdleMs(mIdle) then
   begin
@@ -309,10 +295,15 @@ procedure PollTrigger;
 begin
   TAtlasBuildShellTwinWindow.Refresh;
   FollowTriggerSetting;
-  if (GAutoState.Trigger <> TAtlasTwinTrigger.Manual) and GAutoState.Auto.Poll(AutoState) then
+  if GAutoState.Trigger = TAtlasTwinTrigger.Manual then
+  begin
+    Exit;
+  end;
+  if GAutoState.Auto.Poll(AutoState) then
   begin
     GService.Retrigger;
   end;
+  GAutoState.Watch.Ask;
 end;
 
 procedure TTwinTimer.AutoTick(ASender: TObject);
@@ -395,6 +386,7 @@ begin
   GTimer.Enabled := False;
   GService := TAtlasTwinService.Create(Services);
   TAtlasBuildShellTwinWindow.Start(WindowActions);
+  GAutoState.Watch := TAtlasTwinRevisionWatch.Create(OpenWorkingCopy, TAtlasBuildShellTwinJobs.Background);
   GAutoTimer := TTwinTimer.Create(nil);
   GAutoTimer.Interval := cAutoPollMs;
   GAutoTimer.OnTimer := GAutoTimer.AutoTick;
@@ -407,6 +399,7 @@ begin
   GStarted := False;
   FreeAndNil(GAutoTimer);
   FreeAndNil(GAutoState.Auto);
+  FreeAndNil(GAutoState.Watch);
   GAutoState := Default(TTwinAutoState);
   // Das Fenster zuerst: Es ruft den Ablauf. Der Ablauf danach beendet einen laufenden Bau.
   TAtlasBuildShellTwinWindow.Stop;

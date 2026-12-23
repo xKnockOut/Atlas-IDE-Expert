@@ -3,10 +3,14 @@
 /// Auslöser des Bau-Zwillings (#2303, build.twin.trigger), ohne VCL, Open Tools API und Prozesse: Die Shell fragt im
 /// Takt Poll mit dem Stand der IDE, Poll sagt, ob der Zwilling jetzt (neu) bauen soll.
 /// - manual: nie; nur der Befehl „Bau-Zwilling starten“.
-/// - commit: wenn sich der Stand der Arbeitskopie (Marke aus .git bzw. .svn: Commit, Pull, Wechsel des Branchs)
-///   geändert hat. Ohne Arbeitskopie (Marke leer) nie.
+/// - commit: wenn sich Branch oder Revision der Arbeitskopie geändert hat (Commit, Pull, Wechsel des Branchs). Ohne
+///   Arbeitskopie (Marke leer) nie.
 /// - idle: wenn seit dem letzten Lauf gespeichert oder committet wurde und die letzte Eingabe mindestens die
 ///   Ruhezeit zurückliegt.
+/// Die Marke aus .git bzw. .svn ist nur der billige Vorfilter: Auch git gc oder svn cleanup ändern sie. Eine neue Marke
+/// zählt erst, wenn die Versionsverwaltung dazu geantwortet hat (Atlas.IDE.Build.Twin.Hosting.Revision) und die
+/// Antwort vom gebauten Stand abweicht. Antwortet sie nicht oder ist die Antwort zum gebauten Stand unbekannt,
+/// entscheidet die Marke allein: lieber ein Bau zu viel als ein Auslöser, der still liegen bleibt.
 /// Der erste Takt und jeder Takt mit einem anderen Projektordner merken sich nur den Stand: Der Start der IDE und das
 /// Öffnen, Wechseln oder Schließen eines Projekts bauen nicht. Läuft in der eigenen IDE ein Build oder der Debugger,
 /// wartet der Auslöser (der Stand gilt dann als noch nicht gebaut). Jeder Stand löst höchstens einmal aus; auch ein
@@ -26,8 +30,13 @@ type
   TAtlasTwinAutoState = record
     /// <summary>Ordner des Projekts, das der Zwilling baute; '' ohne geöffnetes Projekt.</summary>
     Folder: string;
-    /// <summary>Marke der Arbeitskopie (ändert sich mit Commit, Pull, Branch); '' ohne Arbeitskopie.</summary>
+    /// <summary>Marke der Arbeitskopie; ändert sie sich, kann sich der Stand geändert haben. '' ohne Arbeitskopie.
+    /// </summary>
     Marker: string;
+    /// <summary>Marke, zu der Revision die Antwort ist; '' = noch keine Antwort.</summary>
+    AnsweredMarker: string;
+    /// <summary>Branch und Revision zu AnsweredMarker; '' = die Versionsverwaltung antwortete nicht.</summary>
+    Revision: string;
     /// <summary>Zahl der Speichervorgänge seit dem Laden des Moduls.</summary>
     Saves: Integer;
     /// <summary>Millisekunden seit der letzten Eingabe.</summary>
@@ -44,8 +53,13 @@ type
     FFolder: string;
     /// <summary>Marke der Arbeitskopie im gemerkten Stand.</summary>
     FMarker: string;
+    /// <summary>Branch und Revision im gemerkten Stand; '' = unbekannt.</summary>
+    FRevision: string;
     /// <summary>Speichervorgänge im gemerkten Stand.</summary>
     FSaves: Integer;
+    /// <summary>Übernimmt die Antwort zum gemerkten Stand; dieselbe Antwort zu einer neuen Marke heißt, dass AState
+    /// noch der gemerkte Stand ist.</summary>
+    procedure TakeAnswer(const AState: TAtlasTwinAutoState);
     /// <summary>Weicht AState im selben Projektordner so vom gemerkten Stand ab, dass der Auslöser bauen soll?
     /// </summary>
     function IsNew(const AState: TAtlasTwinAutoState): Boolean;
@@ -89,11 +103,28 @@ begin
   Result := TAtlasTwinTrigger.Manual;
 end;
 
+procedure TAtlasTwinAuto.TakeAnswer(const AState: TAtlasTwinAutoState);
+begin
+  if (AState.AnsweredMarker <> AState.Marker) or (AState.Revision = '') then
+  begin
+    Exit;
+  end;
+  if AState.Marker = FMarker then
+  begin
+    FRevision := AState.Revision;
+  end
+  else if AState.Revision = FRevision then
+  begin
+    FMarker := AState.Marker;
+  end;
+end;
+
 function TAtlasTwinAuto.IsNew(const AState: TAtlasTwinAutoState): Boolean;
 begin
   // Eine leere Marke ist kein Stand: Es gibt keine Arbeitskopie, oder ihre Verwaltungsdaten waren gerade nicht lesbar.
-  Result := (AState.Marker <> '') and (AState.Marker <> FMarker);
-  // Speichern zählt nur für idle; commit sieht allein die Marke der Arbeitskopie.
+  // Ohne Antwort zur neuen Marke wartet der Auslöser auf den nächsten Takt.
+  Result := (AState.Marker <> '') and (AState.Marker <> FMarker) and (AState.AnsweredMarker = AState.Marker);
+  // Speichern zählt nur für idle; commit sieht allein die Arbeitskopie.
   if FTrigger = TAtlasTwinTrigger.Idle then
   begin
     Result := Result or (AState.Saves <> FSaves);
@@ -104,7 +135,9 @@ procedure TAtlasTwinAuto.Remember(const AState: TAtlasTwinAutoState);
 begin
   FFolder := AState.Folder;
   FMarker := AState.Marker;
+  FRevision := '';
   FSaves := AState.Saves;
+  TakeAnswer(AState);
 end;
 
 function TAtlasTwinAuto.Poll(const AState: TAtlasTwinAutoState): Boolean;
@@ -116,6 +149,7 @@ begin
     Remember(AState);
     Exit;
   end;
+  TakeAnswer(AState);
   if (FTrigger = TAtlasTwinTrigger.Manual) or AState.Busy or not IsNew(AState) then
   begin
     Exit;
