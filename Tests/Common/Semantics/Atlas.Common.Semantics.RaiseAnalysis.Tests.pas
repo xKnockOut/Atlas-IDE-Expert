@@ -42,6 +42,15 @@ type
     procedure RecursionEndsOnce;
     [Test]
     procedure VirtualCallsAndPointersAreCounted;
+    /// <summary>Virtuelle Aufrufe zählen nur; die Umsetzungen dafür zu suchen, kostet in großen Units Sekunden.
+    /// </summary>
+    [Test]
+    procedure VirtualCallsSearchNoImplementations;
+    [Test]
+    procedure PointerCallWithoutParensIsCounted;
+    /// <summary>Überladungen und gleichnamige lokale Routinen: Es zählt der eigene Rumpf.</summary>
+    [Test]
+    procedure OverloadsAndNestedNamesakesAreDistinct;
     [Test]
     procedure XmlDocOfCalleeCounts;
     [Test]
@@ -61,7 +70,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Tests.SymbolIndex;
 
 const
   cRtlFile = 'C:\RTL\System.SysUtils.pas';
@@ -105,6 +115,12 @@ const
     '    procedure Rekursiv;'#10 +
     '    procedure Virt; virtual;'#10 +
     '    procedure Offen;'#10 +
+    '    procedure Zeiger;'#10 +
+    '    procedure Wirf(A: Integer); overload;'#10 +
+    '    procedure Wirf(const A: string); overload;'#10 +
+    '    procedure RuftText;'#10 +
+    '    procedure InnenA;'#10 +
+    '    procedure InnenB;'#10 +
     '  end;'#10 +
     'implementation'#10 +
     'procedure TLader.Lesen;'#10 +
@@ -160,6 +176,38 @@ const
     'begin'#10 +
     '  Virt;'#10 +
     '  FZeiger();'#10 +
+    'end;'#10 +
+    'procedure TLader.Zeiger;'#10 +
+    'begin'#10 +
+    '  FZeiger;'#10 +
+    'end;'#10 +
+    'procedure TLader.Wirf(A: Integer);'#10 +
+    'begin'#10 +
+    '  raise EDatei.Create(''Zahl'');'#10 +
+    'end;'#10 +
+    'procedure TLader.Wirf(const A: string);'#10 +
+    'begin'#10 +
+    '  raise EKonfig.Create(''Text'');'#10 +
+    'end;'#10 +
+    'procedure TLader.RuftText;'#10 +
+    'begin'#10 +
+    '  Wirf(''a'');'#10 +
+    'end;'#10 +
+    'procedure TLader.InnenA;'#10 +
+    '  procedure Innen;'#10 +
+    '  begin'#10 +
+    '    raise EDatei.Create(''A'');'#10 +
+    '  end;'#10 +
+    'begin'#10 +
+    '  Innen;'#10 +
+    'end;'#10 +
+    'procedure TLader.InnenB;'#10 +
+    '  procedure Innen;'#10 +
+    '  begin'#10 +
+    '    raise EKonfig.Create(''B'');'#10 +
+    '  end;'#10 +
+    'begin'#10 +
+    '  Innen;'#10 +
     'end;'#10 +
     'end.';
 
@@ -333,6 +381,34 @@ begin
   Assert.AreEqual(1, mRaises.Pointers);
   Assert.IsFalse(mRaises.IsEmpty);
   Assert.AreNotEqual('', mRaises.ToMarkdown);
+end;
+
+procedure TRaiseAnalysisTests.VirtualCallsSearchNoImplementations;
+var
+  mCounting: TCountingIndex;
+  mUnit: TUnitIndex;
+begin
+  mCounting := TCountingIndex.Create;
+  FResolver.Free;
+  FIndex := mCounting;
+  FResolver := TNameResolver.Create(FIndex);
+  mUnit := TIndexExtractor.ExtractText(cRtl, cRtlFile, nil);
+  mUnit.Library_ := True;
+  FIndex.AddUnit(mUnit);
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cMain, cMainFile, nil));
+  Assert.AreEqual(1, RaisesOf('Offen').Virtuals);
+  Assert.AreEqual(0, mCounting.Searches);
+end;
+
+procedure TRaiseAnalysisTests.PointerCallWithoutParensIsCounted;
+begin
+  Assert.AreEqual(1, RaisesOf('Zeiger').Pointers);
+end;
+
+procedure TRaiseAnalysisTests.OverloadsAndNestedNamesakesAreDistinct;
+begin
+  Assert.AreEqual('EKonfig', Classes(RaisesOf('RuftText')));
+  Assert.AreEqual('EKonfig', Classes(RaisesOf('InnenB')));
 end;
 
 procedure TRaiseAnalysisTests.XmlDocOfCalleeCounts;

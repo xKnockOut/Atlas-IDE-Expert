@@ -25,6 +25,9 @@ type
     procedure CleanUsesKeepsOrder;
     [Test]
     procedure CleanUsesWithoutIndexFails;
+    /// <summary>/sortuses und /cleanuses lassen einen offenen Merge-Konflikt stehen und nennen den Grund.</summary>
+    [Test]
+    procedure UsesCommandsWaitForMergeConflict;
     [Test]
     procedure IgnoreWritesSuppression;
     [Test]
@@ -237,6 +240,23 @@ begin
   Assert.IsFalse(RunWith(StringReplace(cUnusedText, '/sortuses', '/cleanuses', []), 5, mKeep, mResult_, mReason));
   Assert.AreEqual(CleanUsesNoIndexHint, mReason);
   Assert.AreEqual(CleanUsesNoIndexHint, TSlashTest.ProblemOf(StringReplace(cUnusedText, '/sortuses', '/cleanuses', [])));
+end;
+
+procedure TMaintenanceCommandsTests.UsesCommandsWaitForMergeConflict;
+var
+  mKeep: ISlashHost;
+  mText, mResult_, mReason: string;
+begin
+  mText := StringReplace(cUnusedText, '  Vcl.Forms, System.SysUtils, System.Classes;'#10,
+    '<<<<<<< HEAD'#10'  Vcl.Forms, System.SysUtils;'#10'======='#10'  System.SysUtils, System.Classes;'#10 +
+    '>>>>>>> feature'#10, []);
+  mKeep := UsesHost;
+  Assert.IsFalse(RunWith(mText, 9, mKeep, mResult_, mReason), '/sortuses');
+  Assert.AreNotEqual('', mReason);
+  mReason := '';
+  Assert.IsFalse(RunWith(StringReplace(mText, '/sortuses', '/cleanuses', []), 9, mKeep, mResult_, mReason),
+    '/cleanuses');
+  Assert.AreNotEqual('', mReason);
 end;
 
 procedure TMaintenanceCommandsTests.IgnoreWritesSuppression;

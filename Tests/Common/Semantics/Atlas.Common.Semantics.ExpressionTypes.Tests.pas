@@ -48,6 +48,10 @@ type
     procedure Errors;
     [Test]
     procedure SetsPointersAndCasts;
+    /// <summary>Ein Element von AnsiString und ShortString ist ein AnsiChar, eines von string und WideString ein Char.
+    /// </summary>
+    [Test]
+    procedure StringElements;
     [Test]
     procedure AnonymousMethodsAndComparisons;
     [Test]
@@ -146,6 +150,9 @@ const
     '  Farben: TFarben;' + cLB +
     '  P: PKunde;' + cLB +
     '  F: TProc;' + cLB +
+    '  Ansi: AnsiString;' + cLB +
+    '  Kurz: ShortString;' + cLB +
+    '  Weit: WideString;' + cLB +
     'begin' + cLB +
     '  Price := Price * Count + Shipping;' + cLB +
     '  Big := Count + Big;' + cLB +
@@ -182,6 +189,7 @@ const
     '  K := TKunde.Create;' + cLB +
     '  F := procedure(A: Integer) begin end;' + cLB +
     '  Count := Length(S) + Ord(C);' + cLB +
+    '  S := S[1] + Ansi[1] + Kurz[1] + Weit[1];' + cLB +
     'end;' + cLB +
     'end.';
 
@@ -417,6 +425,14 @@ begin
   Assert.AreEqual('string', TypeOf('P^.Name').TypeName);
   Assert.AreEqual('TKunde', TypeOf('TKunde(K)').TypeName, 'Typumwandlung');
   Assert.AreEqual('TKunde', TypeOf('TKunde.Create').TypeName, 'Konstruktor');
+end;
+
+procedure TExpressionTypesTests.StringElements;
+begin
+  Assert.AreEqual('Char', TypeOf('S[1]').TypeName);
+  Assert.AreEqual('Char', TypeOf('Weit[1]').TypeName);
+  Assert.AreEqual('AnsiChar', TypeOf('Ansi[1]').TypeName);
+  Assert.AreEqual('AnsiChar', TypeOf('Kurz[1]').TypeName);
 end;
 
 procedure TExpressionTypesTests.AnonymousMethodsAndComparisons;

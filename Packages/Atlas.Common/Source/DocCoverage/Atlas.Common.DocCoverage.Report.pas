@@ -32,6 +32,8 @@ type
     class function Json(const AResult: TDocCoverageResult; AVisibility: TDocCoverageVisibility): string; static;
     /// <summary>Abdeckung als ganze Prozent, abgerundet (99,6 % bleibt 99 %).</summary>
     class function WholePercent(APercent: Double): Integer; static;
+    /// <summary>Abdeckung in Prozent mit einer Nachkommastelle, abgerundet (99,96 % bleibt 99,9 %).</summary>
+    class function TenthsPercent(APercent: Double): Double; static;
   end;
 
 implementation
@@ -70,16 +72,17 @@ const
 
   cVisibilities: array[TDocCoverageVisibility] of string = ('published', 'public, published',
     'protected, public, published', 'all');
+  /// <summary>Zuschlag vor dem Abrunden gegen Rundungsfehler (3 von 4 = 74,99999…).</summary>
+  cRoundingSlack = 1E-9;
 
 class function TDocCoverageReport.WholePercent(APercent: Double): Integer;
 begin
-  // Kleiner Zuschlag gegen Rundungsfehler (3 von 4 = 74,99999…).
-  Result := Floor(APercent + 1E-9);
+  Result := Floor(APercent + cRoundingSlack);
 end;
 
-function OneDecimal(AValue: Double): Double;
+class function TDocCoverageReport.TenthsPercent(APercent: Double): Double;
 begin
-  Result := Round(AValue * 10) / 10;
+  Result := Floor(APercent * 10 + cRoundingSlack) / 10;
 end;
 
 function CountRow(const ACount: TDocCoverageCount): string;
@@ -162,7 +165,7 @@ begin
     mItem.AddPair('name', mCount.Name);
     mItem.AddPair('total', TJSONNumber.Create(mCount.Total));
     mItem.AddPair('documented', TJSONNumber.Create(mCount.Documented));
-    mItem.AddPair('percent', TJSONNumber.Create(OneDecimal(mCount.Percent)));
+    mItem.AddPair('percent', TJSONNumber.Create(TDocCoverageReport.TenthsPercent(mCount.Percent)));
   end;
 end;
 
@@ -196,7 +199,7 @@ begin
     mRoot.AddPair('visibility', TDocCoverageOptions.VisibilityName(AVisibility));
     mRoot.AddPair('total', TJSONNumber.Create(AResult.Total));
     mRoot.AddPair('documented', TJSONNumber.Create(AResult.Documented));
-    mRoot.AddPair('percent', TJSONNumber.Create(OneDecimal(AResult.Percent)));
+    mRoot.AddPair('percent', TJSONNumber.Create(TenthsPercent(AResult.Percent)));
     mRoot.AddPair('folders', CountsJson(AResult.Folders));
     mRoot.AddPair('units', CountsJson(AResult.Units));
     mRoot.AddPair('gapCount', TJSONNumber.Create(AResult.GapCount));

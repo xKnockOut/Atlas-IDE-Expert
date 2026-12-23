@@ -7,7 +7,9 @@
 /// Laufschlüssel (ändert er sich, gilt der ganze Cache als leer):
 /// - Server: Version, Größe und Zeitstempel des Programms (ein neuer Bau mit gleicher Version zählt als anderer
 ///   Server), Sprache der Meldungen;
-/// - was der Aufrufer dazugibt (AddRunLine): Einstellungen, Projekte, Delphi-Versionen;
+/// - je Arbeitsbereich (AddWorkspace) seine Einstellungen, Projektdatei und Hauptdatei, wo immer sie liegen, und was
+///   die Auswertung des Projekts ergab (Defines, Namespaces, Suchpfade, Eigenschaften);
+/// - was der Aufrufer sonst dazugibt (AddRunLine);
 /// - Projektdateien in den Ordnern (AddFolder: .dpr, .dpk, .dproj, .groupproj, .optset, atlas.json, .editorconfig) mit
 ///   Größe und Zeitstempel: Sie bestimmen Defines, Auto-Create-Formulare und Package-Zugehörigkeit.
 /// Stand je Datei (TFindingsCacheState): Schlüssel der Datei (Text, Formular- und Include-Dateien, sichtbarer Teil der
@@ -18,6 +20,9 @@
 /// fremde Rümpfe lesen (Rules.Scopes). Gleichen ihre Befunde denen im Cache, bleibt der ganze Eintrag; sonst prüft der
 /// Aufrufer die Datei ganz, ebenso eine Datei mit Unterdrückungen (lsp-ignore, /ignore): Ob eine Unterdrückung etwas
 /// bewirkt, hängt auch von den projektweiten Regeln ab (unused-suppression).
+///
+/// Nie abgelegt wird ein Ergebnis mit rule-failed: Die Befunde der gescheiterten Regel fehlen darin, und ein Fehler, der
+/// vorübergeht, überlebte im Cache sogar den Neustart.
 ///
 /// Nie im Cache (Covers): die Programme (.dpr), solange sbom.vulnerabilities an ist. Was component-known-vulnerability
 /// (#3616) dort meldet, hängt von OSV.dev und vom Datum ab und nicht vom Quelltext; ein Lauf ohne Netz hielte sonst
@@ -38,7 +43,8 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.FindingsCache,
   Atlas.Common.Diagnostics.CheckCache,
-  Core.Linter.FindingsKeys;
+  Core.Linter.FindingsKeys,
+  Core.Workspace;
 
 type
   /// <summary>Stand von Server, Einstellungen und Projekt zu einem Zeitpunkt; ändert sich nicht mehr. Threadsicher.
@@ -52,6 +58,27 @@ type
     /// <summary>False, wenn der Index die Datei AFileName mit einem anderen Inhalt als AText kennt oder ihre Befunde auch
     /// vom Netz abhängen (Programm mit Abgleich der Komponenten); sie gehören dann zu keinem Stand.</summary>
     function Covers(const AFileName, AText: string): Boolean;
+  end;
+
+  /// <summary>Was ein Arbeitsbereich zum Laufschlüssel und zum Stand des Projekts beiträgt.</summary>
+  TCoreFindingsWorkspace = record
+    /// <summary>Ordner des Arbeitsbereichs.</summary>
+    Root: string;
+    /// <summary>Projektdatei; '' ohne Projekt.</summary>
+    ProjectFile: string;
+    /// <summary>Namensräume für uses-Namen ohne Präfix.</summary>
+    Namespaces: TArray<string>;
+    /// <summary>Einstellungen und ausgewertetes Projekt als „Name|Wert“.</summary>
+    Lines: TArray<string>;
+    /// <summary>Projekt; Default ohne.</summary>
+    Project: TProjectInfo;
+    /// <summary>Unit-Suche des Compilers; nil ohne.</summary>
+    Lookup: IUnitLookup;
+    /// <summary>True, wenn er seine Komponenten mit OSV.dev abgleicht.</summary>
+    ComparesComponents: Boolean;
+    /// <summary>Angaben von AWorkspace. Liest nichts von der Platte: Der Server ruft unter der Sperre seiner
+    /// Arbeitsbereiche.</summary>
+    class function OfWorkspace(AWorkspace: TCoreWorkspace): TCoreFindingsWorkspace; static;
   end;
 
   /// <summary>Sammelt, wovon die Befunde eines Laufs abhängen, und bildet daraus den Stand.</summary>
@@ -70,8 +97,12 @@ type
     FComparesComponents: Boolean;
     /// <summary>requires der Hauptdatei AMainSource, wenn sie ein Package ist; sonst leer.</summary>
     function RequiresOf(const AMainSource: string): TArray<string>;
-    /// <summary>Stand der Delphi-Dateien unter AFolder, Namen relativ zu ARoot.</summary>
+    /// <summary>Stand der Delphi-Dateien unter AFolder, Namen relativ zu ARoot. Folgt Verknüpfungen auf Ordner nicht:
+    /// Sie können im Kreis führen.</summary>
     procedure AddFiles(const AFolder, ARoot: string);
+    /// <summary>Stand der Datei AFileName, wenn sie eine Projekt- oder Quelldatei ist; ihr Name relativ zu ARoot.
+    /// </summary>
+    procedure AddFile(const AFileName, ARoot: string);
   public
     /// <summary>Mit den Schlüsseln der Units AUnits des Index; ANamespaces für uses-Namen ohne Präfix, AReader liest
     /// die Units. Der Laufschlüssel enthält schon den Server.</summary>
@@ -83,7 +114,11 @@ type
     /// <summary>Nimmt Größe und Zeitstempel der Datei AFileName in den Laufschlüssel auf (Projektdatei außerhalb der
     /// Ordner).</summary>
     procedure AddRunFile(const AFileName: string);
-    /// <summary>Stand der Delphi-Dateien unter AFolder, ohne versteckte Ordner (.git, .svn) und ohne __history:
+    /// <summary>Nimmt den Arbeitsbereich AWorkspace auf: Angaben und Projektdateien in den Laufschlüssel, was seine
+    /// Unit-Suche findet, in den Stand des Projekts (AddUnitSearch).</summary>
+    procedure AddWorkspace(const AWorkspace: TCoreFindingsWorkspace);
+    /// <summary>Stand der Delphi-Dateien unter AFolder, ohne versteckte Ordner (.git, .svn), ohne __history und ohne
+    /// Verknüpfungen auf Ordner:
     /// Projektdateien in den Laufschlüssel, Quelldateien in den Stand des Projekts und der Deklarationen. Die Rümpfe
     /// der Units des Index zählen nicht zu den Deklarationen. Ohne Ordner geschieht nichts.</summary>
     procedure AddFolder(const AFolder: string);
@@ -104,6 +139,8 @@ type
 
   /// <summary>Was der Cache zu einer Datei weiß.</summary>
   TCoreFindingsLookup = record
+    /// <summary>Voller Name der Datei.</summary>
+    FileName: string;
     /// <summary>Stand der Datei bei der Abfrage. Unter ihm wird auch das Ergebnis der folgenden Prüfung abgelegt:
     /// Ändert sich die Formulardatei währenddessen, gilt der Eintrag beim nächsten Mal nicht.</summary>
     State: TFindingsCacheState;
@@ -128,12 +165,14 @@ type
     /// </summary>
     function Reuses(const ALookup: TCoreFindingsLookup; const AText: string; const ARun: TFindingsRun;
       out AResult: TCheckCacheResult): Boolean;
-    /// <summary>Nimmt das Ergebnis der Datei APath zum Stand aus ALookup auf (vor der Prüfung abgefragt).</summary>
+    /// <summary>Nimmt das Ergebnis der Datei APath zum Stand aus ALookup auf (vor der Prüfung abgefragt). Ist darin eine
+    /// Regel gescheitert (rule-failed), bleibt der bisherige Eintrag.</summary>
     procedure Store(const APath: string; const ALookup: TCoreFindingsLookup; const AFindings: TArray<TRuleFinding>;
       const AScopes: TFindingScopes);
     /// <summary>Verwirft alle Einträge.</summary>
     procedure Clear;
-    /// <summary>Schreibt die Einträge zurück, wenn sich welche geändert haben; False, wenn das scheitert.</summary>
+    /// <summary>Entfernt die Einträge gelöschter und umbenannter Dateien und schreibt die übrigen zurück, wenn sich
+    /// etwas geändert hat; False, wenn das scheitert.</summary>
     function Save: Boolean;
   end;
 
@@ -169,7 +208,10 @@ uses
   System.Hash,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.Files,
   Atlas.Text.Product.Version,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Index.IdeProject,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Checks.FindingsReuse;
@@ -239,6 +281,48 @@ begin
     not (FComparesComponents and SameText(ExtractFileExt(AFileName), cProgramExtension));
 end;
 
+/// <summary>Paare als „Name=Wert“ mit Zeilenumbruch.</summary>
+function PairsText(const APairs: TArray<TPair<string, string>>): string;
+var
+  mPair: TPair<string, string>;
+begin
+  Result := '';
+  for mPair in APairs do
+  begin
+    Result := Result + mPair.Key + '=' + mPair.Value + #10;
+  end;
+end;
+
+{ TCoreFindingsWorkspace }
+
+class function TCoreFindingsWorkspace.OfWorkspace(AWorkspace: TCoreWorkspace): TCoreFindingsWorkspace;
+var
+  mContext: TIdeProjectContext;
+  mDefines: TArray<string>;
+begin
+  Result := Default(TCoreFindingsWorkspace);
+  Result.Root := AWorkspace.Root;
+  Result.ProjectFile := AWorkspace.State.ProjectFileName;
+  Result.Namespaces := AWorkspace.State.Namespaces;
+  AWorkspace.State.Defines(mDefines);
+  Result.Lines := TArray<string>.Create('root|' + AWorkspace.Root, 'project|' + Result.ProjectFile,
+    'settings|' + AWorkspace.Configuration.SettingsKey,
+    'delphi|' + AWorkspace.State.DelphiVersion + '|' + AWorkspace.State.BdsRoot,
+    'defines|' + string.Join(';', mDefines), 'namespaces|' + string.Join(';', Result.Namespaces),
+    'includes|' + string.Join(';', AWorkspace.State.IncludePaths));
+  Result.Lookup := AWorkspace.State.UnitLookup;
+  Result.ComparesComponents := AWorkspace.Configuration.Settings.SbomVulnerabilities <> TSbomVulnerabilitySource.Off;
+  if AWorkspace.State.Project(Result.Project) then
+  begin
+    Result.Lines := Result.Lines + ['properties|' + Result.Project.MainSource + '|' + Result.Project.Config + '|' +
+      Result.Project.Platform + '|' + PairsText(Result.Project.Properties)];
+  end;
+  if AWorkspace.Setup.IdeContext(Result.ProjectFile, mContext) then
+  begin
+    Result.Lines := Result.Lines + ['ide|' + mContext.Key + '|' + mContext.NamingKey];
+  end;
+end;
+
 { TCoreFindingsInputs }
 
 constructor TCoreFindingsInputs.Create(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
@@ -276,6 +360,21 @@ begin
   AddRunLine('file', AFileName + '|' + TLinterFindingsKeys.DiskStamp(AFileName));
 end;
 
+procedure TCoreFindingsInputs.AddWorkspace(const AWorkspace: TCoreFindingsWorkspace);
+var
+  mLine: string;
+begin
+  for mLine in AWorkspace.Lines do
+  begin
+    // Mit dem Projekt davor: Der Laufschlüssel sortiert seine Zeilen.
+    AddRunLine('workspace|' + AWorkspace.Root + '|' + AWorkspace.ProjectFile, mLine);
+  end;
+  AddRunFile(AWorkspace.ProjectFile);
+  AddRunFile(AWorkspace.Project.MainSource);
+  AddUnitSearch(AWorkspace.Project, AWorkspace.Lookup);
+  FComparesComponents := FComparesComponents or AWorkspace.ComparesComponents;
+end;
+
 procedure TCoreFindingsInputs.AddFolder(const AFolder: string);
 begin
   if (AFolder <> '') and TDirectory.Exists(AFolder) then
@@ -284,37 +383,59 @@ begin
   end;
 end;
 
+procedure TCoreFindingsInputs.AddFile(const AFileName, ARoot: string);
+var
+  mName: string;
+begin
+  // Erst der Name, dann der Stand: Er kostet Zugriffe auf die Platte, und daneben liegen oft viele fremde Dateien.
+  if MatchText(ExtractFileExt(AFileName), cProjectExtensions) or
+    MatchText(ExtractFileName(AFileName), cStampedNames) then
+  begin
+    FRun.Add(ExtractRelativePath(ARoot, AFileName) + '|' + TLinterFindingsKeys.DiskStamp(AFileName));
+  end
+  else if MatchText(ExtractFileExt(AFileName), cSourceExtensions) then
+  begin
+    mName := ExtractRelativePath(ARoot, AFileName);
+    FProject.Add(mName + '|' + TLinterFindingsKeys.DiskStamp(AFileName));
+    if FKeys.Knows(AFileName) then
+    begin
+      FDeclarations.Add(mName);
+    end
+    else
+    begin
+      FDeclarations.Add(FProject[FProject.Count - 1]);
+    end;
+  end;
+end;
+
 procedure TCoreFindingsInputs.AddFiles(const AFolder, ARoot: string);
 var
-  mName, mStamp: string;
+  mSearch: TSearchRec;
+  mPrefix: string;
 begin
   if Assigned(FCheckpoint) then
   begin
     FCheckpoint();
   end;
-  for mName in TDirectory.GetFiles(AFolder) do
+  mPrefix := IncludeTrailingPathDelimiter(AFolder);
+  if FindFirst(mPrefix + '*', TTextFiles.cAnyEntry, mSearch) <> 0 then
   begin
-    mStamp := ExtractRelativePath(ARoot, mName) + '|' + TLinterFindingsKeys.DiskStamp(mName);
-    if MatchText(ExtractFileExt(mName), cProjectExtensions) or MatchText(ExtractFileName(mName), cStampedNames) then
-    begin
-      FRun.Add(mStamp);
-    end
-    else if MatchText(ExtractFileExt(mName), cSourceExtensions) then
-    begin
-      FProject.Add(mStamp);
-      if FKeys.Knows(mName) then
-      begin
-        mStamp := ExtractRelativePath(ARoot, mName);
-      end;
-      FDeclarations.Add(mStamp);
-    end;
+    Exit;
   end;
-  for mName in TDirectory.GetDirectories(AFolder) do
-  begin
-    if not StartsStr('.', ExtractFileName(mName)) and not StartsText('__', ExtractFileName(mName)) then
-    begin
-      AddFiles(mName, ARoot);
-    end;
+  try
+    repeat
+      if (mSearch.Attr and faDirectory) = 0 then
+      begin
+        AddFile(mPrefix + mSearch.Name, ARoot);
+      end
+      else if not StartsStr('.', mSearch.Name) and not StartsText('__', mSearch.Name) and
+        not TTextFiles.IsLink(mSearch) then
+      begin
+        AddFiles(mPrefix + mSearch.Name, ARoot);
+      end;
+    until FindNext(mSearch) <> 0;
+  finally
+    FindClose(mSearch);
   end;
 end;
 
@@ -433,6 +554,7 @@ var
   mEntry: TFindingsCacheEntry;
 begin
   Result := Default(TCoreFindingsLookup);
+  Result.FileName := AFileName;
   Result.State := AState.StateOf(AFileName, AText);
   // Ohne Eintrag ist er leer: Dann passt auch der Schlüssel nicht.
   FCache.TryGet(APath, mEntry);
@@ -478,13 +600,30 @@ begin
   end;
 end;
 
+/// <summary>True, wenn AFindings eine gescheiterte Regel nennt.</summary>
+function HasFailedRule(const AFindings: TArray<TRuleFinding>): Boolean;
+var
+  mFinding: TRuleFinding;
+begin
+  Result := False;
+  for mFinding in AFindings do
+  begin
+    Result := Result or SameText(mFinding.RuleId, cRuleFailedRuleId);
+  end;
+end;
+
 procedure TCoreFindingsCache.Store(const APath: string; const ALookup: TCoreFindingsLookup;
   const AFindings: TArray<TRuleFinding>; const AScopes: TFindingScopes);
 var
   mEntry: TFindingsCacheEntry;
 begin
+  if HasFailedRule(AFindings) then
+  begin
+    Exit;
+  end;
   mEntry := Default(TFindingsCacheEntry);
   mEntry.State := ALookup.State;
+  mEntry.FileName := ALookup.FileName;
   mEntry.Findings := AFindings;
   mEntry.Scopes := AScopes;
   FCache.Put(APath, mEntry);
@@ -497,6 +636,7 @@ end;
 
 function TCoreFindingsCache.Save: Boolean;
 begin
+  FCache.RemoveMissing;
   Result := FCache.Save(FFileName);
 end;
 

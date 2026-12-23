@@ -169,7 +169,8 @@ type
       const AUnits: TArray<string>; const ALineBreak: string; out AEdits: TArray<TTextEdit>): Boolean; static;
     /// <summary>Units, die den Bezeichner an APosition deklarieren und noch nicht eingebunden sind.
     /// Leer, wenn dort kein Bezeichner steht, er im Dokument deklariert wird oder eine
-    /// eingebundene Unit ihn schon liefert.</summary>
+    /// eingebundene Unit ihn schon liefert. System und SysInit fehlen immer: Der Compiler bindet sie selbst ein.
+    /// </summary>
     class function MissingUnits(const ATokens: TArray<TPascalToken>; ATree: TSyntaxTree;
       const APosition: TTextPosition; const ADeclaring: TUnitsDeclaringFunc;
       const ANamespaces: TArray<string>): TArray<string>; static;
@@ -1359,15 +1360,15 @@ begin
   Result := False;
 end;
 
-/// <summary>ANames ohne Doppelte (Groß-/Kleinschreibung egal), in Reihenfolge.</summary>
-function Distinct(const ANames: TArray<string>): TArray<string>;
+/// <summary>ANames ohne Doppelte (Groß-/Kleinschreibung egal) und ohne System und SysInit, in Reihenfolge.</summary>
+function Importable(const ANames: TArray<string>): TArray<string>;
 var
   mName: string;
 begin
   Result := nil;
   for mName in ANames do
   begin
-    if not MatchText(mName, Result) then
+    if not MatchText(mName, Result) and not TPascalUses.IsImplicit(mName) then
     begin
       Result := Result + [mName];
     end;
@@ -1396,7 +1397,7 @@ begin
   mCandidates := ADeclaring(mName);
   if not AnyProvided(ATokens, mCandidates, ANamespaces) then
   begin
-    Result := Distinct(mCandidates);
+    Result := Importable(mCandidates);
   end;
 end;
 

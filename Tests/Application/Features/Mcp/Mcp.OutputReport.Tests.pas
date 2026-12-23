@@ -286,6 +286,26 @@ begin
   finally
     mArguments.Free;
   end;
+  mArguments := TJSONObject.ParseJSONValue('{"text":"a","outputRoutines":null}') as TJSONObject;
+  try
+    Assert.IsFalse(TMcpOutputRequest.FromArguments(mArguments).Sites, 'null wie nicht angegeben');
+  finally
+    mArguments.Free;
+  end;
+  mArguments := TJSONObject.ParseJSONValue('{"text":"a","outputRoutines":[]}') as TJSONObject;
+  try
+    Assert.IsTrue(TMcpOutputRequest.FromArguments(mArguments).Sites, 'leere Liste: nur OutputDebugString');
+  finally
+    mArguments.Free;
+  end;
+  mArguments := TJSONObject.ParseJSONValue('{"text":"a","outputRoutines":" Log "}') as TJSONObject;
+  try
+    mRequest := TMcpOutputRequest.FromArguments(mArguments);
+    Assert.IsTrue(mRequest.Sites);
+    Assert.AreEqual('Log', string.Join(',', mRequest.OutputRoutines), 'einzelner Text wie eine Liste mit einem');
+  finally
+    mArguments.Free;
+  end;
 end;
 
 procedure TMcpOutputReportTests.SitesNameCallAndRoutine;

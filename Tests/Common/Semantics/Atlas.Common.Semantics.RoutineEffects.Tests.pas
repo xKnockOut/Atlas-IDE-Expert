@@ -24,6 +24,9 @@ type
     procedure PossibleSitesSaySo;
     [Test]
     procedure NoVclOnlyWhenComplete;
+    /// <summary>Unter der Tiefe blieb etwas ungelesen: kein „kein VCL“, aber auch nicht „unvollständig“.</summary>
+    [Test]
+    procedure DepthReachedDropsNoVclOnly;
     [Test]
     procedure MarkdownLinksFirstSite;
     [Test]
@@ -38,6 +41,10 @@ type
     procedure KnownCallsByTypeAndName;
     [Test]
     procedure UnknownCallsAreNotClassified;
+    [Test]
+    procedure CommonBasesAreObjectAndComponent;
+    [Test]
+    procedure ClassEntriesNameTypeAndMember;
     [Test]
     procedure UiUnitsAreVclAndFmx;
   end;
@@ -140,6 +147,24 @@ begin
   mEffects.Unresolved := 1;
   Assert.IsTrue(mEffects.IsComplete);
   Assert.AreEqual('blocks (file I/O via LoadIndex → TFile.ReadAllBytes)', English(mEffects));
+end;
+
+procedure TRoutineEffectsTests.DepthReachedDropsNoVclOnly;
+var
+  mEffects: TRoutineEffects;
+  mJson: TJSONObject;
+begin
+  mEffects := Sample;
+  mEffects.Raises := nil;
+  mEffects.DepthReached := True;
+  Assert.AreEqual('blockiert (Datei-IO über LoadIndex → TFile.ReadAllBytes)', mEffects.Summary);
+  Assert.IsTrue(mEffects.IsComplete);
+  mJson := mEffects.ToJson;
+  try
+    Assert.IsTrue(TJsonRead.Flag(mJson, 'depthReached'));
+  finally
+    mJson.Free;
+  end;
 end;
 
 procedure TRoutineEffectsTests.MarkdownLinksFirstSite;
@@ -263,6 +288,25 @@ begin
   Assert.IsFalse(TKnownEffects.Classify('TTask', 'CurrentTask', mKind));
   Assert.IsFalse(TKnownEffects.Classify('TDienst', 'Sleep', mKind));
   Assert.IsFalse(TKnownEffects.Classify('', '', mKind));
+end;
+
+procedure TRoutineEffectsTests.CommonBasesAreObjectAndComponent;
+begin
+  Assert.IsTrue(TKnownEffects.IsCommonBase('TObject'));
+  Assert.IsTrue(TKnownEffects.IsCommonBase('tcomponent'));
+  Assert.IsFalse(TKnownEffects.IsCommonBase('THandleObject'));
+  Assert.IsFalse(TKnownEffects.IsCommonBase(''));
+end;
+
+procedure TRoutineEffectsTests.ClassEntriesNameTypeAndMember;
+var
+  mEntries: string;
+begin
+  mEntries := ',' + string.Join(',', TKnownEffects.ClassEntries) + ',';
+  Assert.IsTrue(mEntries.Contains(',TEvent.WaitFor,'), mEntries);
+  Assert.IsTrue(mEntries.Contains(',TIdHTTP.*,'), mEntries);
+  // Freie Routinen wie Sleep haben keine Klasse.
+  Assert.IsFalse(mEntries.Contains(',.'), mEntries);
 end;
 
 procedure TRoutineEffectsTests.UiUnitsAreVclAndFmx;

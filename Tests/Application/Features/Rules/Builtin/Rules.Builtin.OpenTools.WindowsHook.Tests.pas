@@ -43,6 +43,16 @@ type
     procedure ReleaseInFinallyCountsAsTeardown;
     [Test]
     procedure LocalControlIsSilent;
+    /// <summary>Die gemerkte alte Fensterprozedur zählt auch aus GetWindowLong(Ptr)A und -W.</summary>
+    [Test]
+    procedure OldProcedureFromAnsiAndWideGetter;
+    /// <summary>In einer .dpr oder Bibliothek stehen Routinen und Hauptblock ohne implementation.</summary>
+    [Test]
+    procedure HookInProgramFile;
+    /// <summary>Exit(Wert) und die Zuweisung an den Funktionsnamen setzten in der Schutzroutine keinen Wert mehr.
+    /// </summary>
+    [Test]
+    procedure GuardFixKeepsReturnValue;
   end;
 
 implementation
@@ -338,6 +348,70 @@ const
 begin
   // Das Steuerelement lebt nur in der Routine: Zurücksetzen beim Abbau ist nicht nötig.
   Assert.AreEqual('', Found(cSource));
+end;
+
+procedure TWindowsHookUnsafeRuleTests.OldProcedureFromAnsiAndWideGetter;
+const
+  cSource = 'unit U;'#10'interface'#10'type'#10'  TSub = class'#10'  private'#10'    FWnd: HWND;'#10 +
+    '    FOld: Pointer;'#10'  public'#10'    constructor Create(AWnd: HWND);'#10 +
+    '    destructor Destroy; override;'#10'  end;'#10'implementation'#10 +
+    'function SubProc(AWnd: HWND; AMsg: UINT; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;'#10'begin'#10 +
+    '  Result := DefWindowProc(AWnd, AMsg, AWParam, ALParam);'#10'end;'#10 +
+    'constructor TSub.Create(AWnd: HWND);'#10'begin'#10'  FWnd := AWnd;'#10 +
+    '  FOld := Pointer(GetWindowLong%0:s(FWnd, GWLP_WNDPROC));'#10 +
+    '  SetWindowLong%0:s(FWnd, GWLP_WNDPROC, NativeInt(@SubProc));'#10'end;'#10'destructor TSub.Destroy;'#10 +
+    'begin'#10'  SetWindowLong%0:s(FWnd, GWLP_WNDPROC, NativeInt(FOld));'#10'  inherited;'#10'end;'#10'end.';
+var
+  mSuffix: string;
+begin
+  for mSuffix in TArray<string>.Create('', 'A', 'W', 'Ptr', 'PtrA', 'PtrW') do
+  begin
+    Assert.AreEqual('', Found(Format(cSource, [mSuffix])), 'GetWindowLong' + mSuffix);
+  end;
+end;
+
+procedure TWindowsHookUnsafeRuleTests.HookInProgramFile;
+const
+  cSource = '%0:s App;'#10'uses'#10'  Winapi.Windows;'#10'var'#10'  GHook: HHOOK;'#10'  GCount: Integer;'#10 +
+    'procedure Zaehle;'#10'begin'#10'  Inc(GCount);'#10'end;'#10 +
+    'function LowProc(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;'#10'begin'#10 +
+    '  if ACode = HC_ACTION then'#10'    Zaehle;'#10'  Result := %1:s;'#10'end;'#10 +
+    'begin'#10'  GHook := SetWindowsHookEx(WH_KEYBOARD_LL, @LowProc, 0, 0);'#10'  Loop;'#10'%2:send.';
+  cNext = 'CallNextHookEx(GHook, ACode, AWParam, ALParam)';
+  cRelease = '  UnhookWindowsHookEx(GHook);'#10;
+var
+  mKind: string;
+begin
+  for mKind in TArray<string>.Create('program', 'library') do
+  begin
+    // Zaehle wirft nicht: Auch Hilfsroutinen der Datei bewertet die Regel.
+    Assert.AreEqual('', Found(Format(cSource, [mKind, cNext, cRelease])), mKind + ' gelöst');
+    Assert.Contains(Found(Format(cSource, [mKind, '0', cRelease])), 'CallNextHookEx auf keinem Weg', mKind);
+    Assert.Contains(Found(Format(cSource, [mKind, cNext, ''])), 'nicht mit UnhookWindowsHookEx', mKind);
+  end;
+end;
+
+procedure TWindowsHookUnsafeRuleTests.GuardFixKeepsReturnValue;
+
+  function FixCount(const AProc: string): Integer;
+  var
+    mFindings: TArray<TRuleFinding>;
+  begin
+    mFindings := TRuleAssert.Findings(TWindowsHookUnsafeRule.Create, PickerUnit(AProc, cStart, cDestroyDecl,
+      cDestroy), cGuardConfig);
+    Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
+    Result := Length(mFindings[0].Fixes);
+  end;
+
+const
+  cNext = 'CallNextHookEx(GPicker.FHook, ACode, AWParam, ALParam)';
+begin
+  Assert.AreEqual(0, FixCount('  if HandleKey(ACode) then'#10'    Exit(1);'#10'  Exit(' + cNext + ');'#10),
+    'Exit(Wert)');
+  Assert.AreEqual(0, FixCount('  HandleKey(ACode);'#10'  PickMouse := ' + cNext + ';'#10), 'Funktionsname := Wert');
+  // Exit ohne Wert und Exit(Wert) einer anonymen Funktion im Rumpf bleiben in der Schutzroutine richtig.
+  Assert.AreEqual(1, FixCount('  if HandleKey(ACode, function: Integer begin Exit(1); end) then'#10'    Exit;'#10'  ' +
+    cNext + ';'#10), 'Exit ohne Wert');
 end;
 
 initialization
