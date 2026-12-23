@@ -119,7 +119,7 @@ begin
       Exit(TFindingsOutput.cExitFailure);
     end;
     ARequest.Folder := ATarget.ConfigRoot;
-    ARequest.MainBranch := TCoreVcsProjects.MainBranchOf(mGroup.Main.Configuration.Settings.VcsProjects,
+    ARequest.MainBranch := TCoreVcsProjects.MainBranchFor(mGroup.Main.Configuration.Settings.VcsProjects,
       ATarget.ConfigRoot);
     mResult := ARun(mGroup, ARequest);
   finally

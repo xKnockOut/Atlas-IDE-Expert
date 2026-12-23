@@ -128,6 +128,9 @@ type
     function BuildSources(const AFiles: TArray<string>): TArray<string>;
     /// <summary>Mögliche Formulare der Unit AFileName; leer für andere Dateien.</summary>
     function FormsOf(const AFileName: string): TArray<string>;
+    /// <summary>Projektdatei (.dproj), die die IDE mit dem Projektquelltext AFileName (.dpr, .dpk) speichert; '' für
+    /// andere Dateien.</summary>
+    function ProjectFileOf(const AFileName: string): string;
   end;
 
   /// <summary>Fragt die Versionsverwaltung nach Dateien im Konflikt. Ohne eigenen Zustand, in jedem Thread.</summary>

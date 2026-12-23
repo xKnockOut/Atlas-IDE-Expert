@@ -6,7 +6,9 @@
 // Repository, unbekanntes Ziel, Vorgabe für das Ziel (Hauptbranch des Projekts, sonst der erste vorhandene), Prüfung
 // ohne RTL, mehr Units als ein Lauf prüft, nicht lesbare Units und gescheiterte Suche nach Nutzern (Fehler statt
 // Lücke), nur lesende Git-Befehle, Bericht als Text und JSON; dazu der Aufruf von Git (ProcessGit) über einen
-// gefälschten Runner: Pfade mit Umlauten, Quelltexte in Windows-1252, Exit-Codes.
+// gefälschten Runner: Pfade mit Umlauten, Quelltexte in Windows-1252, Exit-Codes, fehlendes git und Zeitlimit.
+// Dateinamen in der Schreibweise des geöffneten Ordners, Grund von „kein Repository“, Stand ohne Branch und Zahl der
+// git-Aufrufe je Unit.
 
 interface
 
@@ -25,6 +27,12 @@ type
     FBranchBasis: string;
     FTargets: TArray<string>;
     FRoot: string;
+    /// <summary>Ausgabe von git ohne Repository (FRoot = '').</summary>
+    FRootError: string;
+    /// <summary>Wurzel, unter der die Prüfung die Dateinamen erwartet.</summary>
+    FFileRoot: string;
+    /// <summary>Kein Branch ausgecheckt.</summary>
+    FDetached: Boolean;
     FAvailable: Boolean;
     /// <summary>Die Wortsuche (-S) findet keinen Commit, nur die Suche in geänderten Zeilen (-G).</summary>
     FOnlyChangedLines: Boolean;
@@ -41,6 +49,8 @@ type
     function Host: TMergeRiskHost;
     function Request: TMergeRiskRequest;
     function Called(const APrefix: string): Integer;
+    /// <summary>Lauf mit AMore weiteren Units; Aufrufe von git, die nicht den Text einer Unit holen.</summary>
+    function OtherCalls(AMore: Integer): Integer;
     function TargetWithMainBranch(const ATarget: string): string;
   public
     [Setup]
@@ -59,6 +69,12 @@ type
     /// den die Gegenseite geändert hat; nach Name wird dann nicht gesucht.</summary>
     [Test]
     procedure FindsCommitThroughRelatedNames;
+    /// <summary>Steht ein Name mehrfach zur Suche an, fragt der Lauf git je Seite nur einmal nach ihm.</summary>
+    [Test]
+    procedure SearchesEachNameOnce;
+    /// <summary>Je Unit und Stand ein git show; alle anderen Aufrufe hängen nicht von der Zahl der Units ab.</summary>
+    [Test]
+    procedure GitCallsPerUnitAreBounded;
     /// <summary>Besteht der Fehler schon im Branch allein, wird er nicht gemeldet.</summary>
     [Test]
     procedure IgnoresFindingOfOneSide;
@@ -77,12 +93,25 @@ type
     /// <summary>Kein Repository: Fehler mit Ordner.</summary>
     [Test]
     procedure NoRepositoryFails;
+    /// <summary>Den Grund nennt die erste Zeile von git (z. B. fremder Eigentümer des Ordners).</summary>
+    [Test]
+    procedure FirstGitErrorIsNamed;
+    /// <summary>Ohne ausgecheckten Branch steht der kurze Commit im Bericht statt „HEAD“.</summary>
+    [Test]
+    procedure DetachedHeadNamesCommit;
+    /// <summary>Ist das Repository über eine Verknüpfung geöffnet, haben die Dateinamen deren Schreibweise wie im
+    /// Index; liegt der Ordner anders, gilt die Wurzel von git.</summary>
+    [Test]
+    procedure FileNamesFollowTheOpenedFolder;
     /// <summary>Unbekanntes Ziel: Fehler mit Namen.</summary>
     [Test]
     procedure UnknownTargetFails;
     /// <summary>Ohne target: der erste vorhandene Kandidat (origin/HEAD, main, master).</summary>
     [Test]
     procedure DefaultTargetIsFirstExistingCandidate;
+    /// <summary>Der Hauptbranch auf dem Server geht dem lokalen vor, auch ohne origin/HEAD.</summary>
+    [Test]
+    procedure DefaultTargetPrefersServerBranch;
     /// <summary>Ohne target zuerst der Hauptbranch des Projekts, auf dem Server vor dem lokalen; gibt es ihn nicht,
     /// die übrigen Kandidaten. Ein angegebenes Ziel hat Vorrang.</summary>
     [Test]
@@ -90,7 +119,8 @@ type
     /// <summary>Kein Kandidat vorhanden: Fehler mit allen versuchten Namen.</summary>
     [Test]
     procedure NoTargetNamesTheCandidates;
-    /// <summary>Prüfung ohne RTL: Hinweis im Bericht, keine Befunde.</summary>
+    /// <summary>Prüfung ohne RTL: Hinweis im Bericht, keine Befunde; im JSON checkAvailable = false mit Grund.
+    /// </summary>
     [Test]
     procedure UnavailableCheckIsNamed;
     /// <summary>Mehr Units, als ein Lauf prüft: Der Bericht nennt die Zahl der ausgelassenen.</summary>
@@ -116,8 +146,8 @@ type
     /// <summary>Quelltexte in Windows-1252 und UTF-8 behalten ihre Umlaute.</summary>
     [Test]
     procedure ProcessGitReadsAnsiSources;
-    /// <summary>Exit-Code 0 und 1 gelten, andere und ein nicht gestartetes Git sind Fehler mit dem Text aus stderr.
-    /// </summary>
+    /// <summary>Exit-Code 0 und 1 gelten, andere und ein nicht gestartetes Git sind Fehler mit dem Text aus stderr,
+    /// ohne den mit dem Grund (nicht gefunden, Zeitlimit).</summary>
     [Test]
     procedure ProcessGitReportsErrors;
   end;
@@ -135,6 +165,8 @@ const
   cBasisNew = 'unit Basis; procedure Neu;';
   cNutzer = 'unit Nutzer; begin Alt; end.';
   cAndere = 'unit Andere; uses Basis; begin Neu; end.';
+  /// <summary>Anfang der Suche nach dem Commit.</summary>
+  cLog = 'log -n 1 --no-renames --format=%h%x09%s ';
 
 { TMergeRisksTests }
 
@@ -146,6 +178,9 @@ begin
   FBranchBasis := cBasisOld;
   FTargets := ['main'];
   FRoot := '/repo';
+  FRootError := '';
+  FFileRoot := '/repo';
+  FDetached := False;
   FAvailable := True;
   FOnlyChangedLines := False;
   FRelated := nil;
@@ -162,6 +197,8 @@ begin
   FBranchBasis := '';
   FTargets := nil;
   FRoot := '';
+  FRootError := '';
+  FFileRoot := '';
   FRelated := nil;
   FUnreadable := '';
 end;
@@ -197,11 +234,12 @@ function FixedAnswer(const ACall: string; out AOutput: string): Boolean;
 const
   cCalls: array[0..11] of string = ('rev-parse --abbrev-ref HEAD', 'rev-parse --verify --quiet HEAD^{commit}',
     'merge-base b1 t1', 'rev-list --count base..b1', 'rev-list --count base..t1',
-    'diff --name-only --no-renames --diff-filter=d base b1 -- *.pas',
-    'diff --name-only --no-renames --diff-filter=d base t1 -- *.pas',
-    'grep -l -i -w -F -e Nutzer tree1 -- *.pas', 'grep -l -i -w -F -e Nutzer -e Basis tree1 -- *.pas',
-    'log -n 1 --format=%h%x09%s --pickaxe-regex -S\bAlt\b base..t1',
-    'log -n 1 --format=%h%x09%s -G\bAlt\b base..t1', 'log -n 1 --format=%h%x09%s -G\bTKarte\b base..t1');
+    'diff --name-only --no-renames base b1 -- :(icase)*.pas',
+    'diff --name-only --no-renames base t1 -- :(icase)*.pas',
+    'grep --no-color -l -i -w -F -e Nutzer tree1 -- :(icase)*.pas',
+    'grep --no-color -l -i -w -F -e Nutzer -e Basis tree1 -- :(icase)*.pas',
+    cLog + '--pickaxe-regex -S\bAlt\b base..t1 -- :(icase)*.pas', cLog + '-G\bAlt\b base..t1 -- :(icase)*.pas',
+    cLog + '-G\bTKarte\b base..t1 -- :(icase)*.pas');
   cAnswers: array[0..11] of string = ('feature/x', 'b1', 'base', '4', '12', 'Src/Nutzer.pas', 'Src/Basis.pas',
     'tree1:Src/Andere.pas'#10'tree1:Src/Nutzer.pas', 'tree1:Src/Andere.pas'#10'tree1:Src/Nutzer.pas',
     'abc1234'#9'Alt in Neu umbenannt (#5)', 'def5678'#9'Alt bekommt einen Parameter (#6)',
@@ -297,6 +335,11 @@ begin
         Exit;
       end;
       Result := True;
+      if FDetached and (mCall = 'rev-parse --abbrev-ref HEAD') then
+      begin
+        AOutput := 'HEAD'#10;
+        Exit;
+      end;
       if FixedAnswer(mCall, AOutput) then
       begin
         if mCall.StartsWith('diff ') and mCall.Contains(' t1 ') then
@@ -311,8 +354,16 @@ begin
       end
       else if mCall = 'rev-parse --show-toplevel' then
       begin
-        AOutput := FRoot + #10;
         Result := FRoot <> '';
+        AOutput := FRoot + FRootError + #10;
+      end
+      else if mCall = 'rev-parse --show-prefix' then
+      begin
+        AOutput := 'Src/'#10;
+      end
+      else if mCall = 'rev-parse --short HEAD' then
+      begin
+        AOutput := 'b1b1b1b'#10;
       end
       else if mCall.StartsWith('rev-parse --verify --quiet ') then
       begin
@@ -334,9 +385,11 @@ end;
 function TMergeRisksTests.Check: TMergeRiskCheck;
 var
   mAvailable: Boolean;
+  mRoot: string;
   mRelated: TArray<string>;
 begin
   mAvailable := FAvailable;
+  mRoot := FFileRoot;
   mRelated := FRelated;
   Result :=
     function(const AUnits: TArray<TMergeRiskUnit>; out AFindings: TArray<TMergeRiskFinding>): Boolean
@@ -354,7 +407,7 @@ begin
       for mUnit in AUnits do
       begin
         Assert.IsFalse(mUnit.Text.StartsWith(#$FEFF), 'BOM entfernt');
-        Assert.AreEqual('/repo/' + mUnit.Path, mUnit.FileName.Replace('\', '/'));
+        Assert.AreEqual(mRoot + '/' + mUnit.Path, mUnit.FileName.Replace('\', '/'));
         if mUnit.Text.Contains(' Alt;') and not mUnit.Text.Contains('procedure Alt') and not mDeclared then
         begin
           mFinding := Default(TMergeRiskFinding);
@@ -420,8 +473,42 @@ begin
   Assert.AreEqual(1, Integer(Length(mResult.Findings)));
   Assert.AreEqual('fed9012', mResult.Findings[0].Commit);
   Assert.AreEqual('TKarte ist jetzt ein Record (#8)', mResult.Findings[0].CommitTitle);
-  Assert.AreEqual(1, Called('log -n 1 --format=%h%x09%s -G\bFremd\b base..t1'));
-  Assert.AreEqual(0, Called('log -n 1 --format=%h%x09%s --pickaxe-regex -S\bAlt\b'));
+  Assert.AreEqual(1, Called(cLog + '-G\bFremd\b base..t1'));
+  Assert.AreEqual(0, Called(cLog + '--pickaxe-regex -S\bAlt\b'));
+end;
+
+procedure TMergeRisksTests.SearchesEachNameOnce;
+begin
+  FRelated := ['Fremd', 'Fremd', 'TKarte'];
+  Assert.AreEqual('fed9012', TMergeRisks.Run(Request, Host).Findings[0].Commit);
+  Assert.AreEqual(1, Called(cLog + '--pickaxe-regex -S\bFremd\b base..t1'));
+  Assert.AreEqual(1, Called(cLog + '-G\bFremd\b base..t1'));
+end;
+
+function TMergeRisksTests.OtherCalls(AMore: Integer): Integer;
+var
+  mResult: TMergeRiskResult;
+  mCall: string;
+begin
+  FCalls := nil;
+  FMoreUnits := AMore;
+  mResult := TMergeRisks.Run(Request, Host);
+  Assert.IsTrue(Length(mResult.Checked) >= AMore);
+  Assert.AreEqual(3 * Integer(Length(mResult.Checked)), Called('show '), 'je Stand ein Text');
+  Result := 0;
+  for mCall in FCalls do
+  begin
+    // rev-parse <Stand>:<Pfad> fragt nach, ob es eine nicht gelesene Unit gibt.
+    if not mCall.StartsWith('show ') and not (mCall.StartsWith('rev-parse ') and mCall.Contains(':Src/')) then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+procedure TMergeRisksTests.GitCallsPerUnitAreBounded;
+begin
+  Assert.AreEqual(OtherCalls(10), OtherCalls(20));
 end;
 
 procedure TMergeRisksTests.ReportsFindingOnlyAfterMerge;
@@ -516,6 +603,40 @@ begin
   Assert.Contains(mResult.Error, '/repo/Src');
 end;
 
+procedure TMergeRisksTests.FirstGitErrorIsNamed;
+var
+  mResult: TMergeRiskResult;
+begin
+  FRoot := '';
+  FRootError := 'fatal: fremder Eigentümer'#10'Hinweis: safe.directory';
+  mResult := TMergeRisks.Run(Request, Host);
+  Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Failed, mResult.Status);
+  Assert.EndsWith('/repo/Src (fatal: fremder Eigentümer)', mResult.Error);
+end;
+
+procedure TMergeRisksTests.DetachedHeadNamesCommit;
+begin
+  FDetached := True;
+  Assert.AreEqual('b1b1b1b', TMergeRisks.Run(Request, Host).Branch);
+end;
+
+procedure TMergeRisksTests.FileNamesFollowTheOpenedFolder;
+var
+  mRequest: TMergeRiskRequest;
+  mResult: TMergeRiskResult;
+begin
+  // Die Dateinamen vergleicht Check.
+  mRequest := Request;
+  mRequest.Folder := PathDelim + 'Link' + PathDelim + 'Src' + PathDelim;
+  FFileRoot := '/Link';
+  mResult := TMergeRisks.Run(mRequest, Host);
+  Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Done, mResult.Status, mResult.Error);
+  mRequest.Folder := '/Link/Quellen';
+  FFileRoot := '/repo';
+  mResult := TMergeRisks.Run(mRequest, Host);
+  Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Done, mResult.Status, mResult.Error);
+end;
+
 procedure TMergeRisksTests.UnknownTargetFails;
 var
   mRequest: TMergeRiskRequest;
@@ -539,6 +660,18 @@ begin
   mResult := TMergeRisks.Run(mRequest, Host);
   Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Done, mResult.Status, mResult.Error);
   Assert.AreEqual('main', mResult.Target);
+end;
+
+procedure TMergeRisksTests.DefaultTargetPrefersServerBranch;
+var
+  mRequest: TMergeRiskRequest;
+begin
+  mRequest := Request;
+  mRequest.Target := '';
+  FTargets := ['main', 'master', 'origin/master'];
+  Assert.AreEqual('origin/master', TMergeRisks.Run(mRequest, Host).Target);
+  FTargets := FTargets + ['origin/main'];
+  Assert.AreEqual('origin/main', TMergeRisks.Run(mRequest, Host).Target);
 end;
 
 /// <summary>Ziel eines Laufs mit dem Hauptbranch develop, ohne bzw. mit angegebenem Ziel ATarget.</summary>
@@ -577,18 +710,29 @@ begin
   mRequest.MainBranch := 'develop';
   mResult := TMergeRisks.Run(mRequest, Host);
   Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Failed, mResult.Status);
-  Assert.Contains(mResult.Error, 'origin/develop, develop, origin/HEAD, main, master');
+  Assert.Contains(mResult.Error, 'origin/develop, develop, origin/HEAD, origin/main, origin/master, main, master');
 end;
 
 procedure TMergeRisksTests.UnavailableCheckIsNamed;
 var
   mResult: TMergeRiskResult;
+  mObject: TJSONObject;
 begin
   FAvailable := False;
   mResult := TMergeRisks.Run(Request, Host);
   Assert.IsFalse(mResult.CheckAvailable);
   Assert.AreEqual(0, Integer(Length(mResult.Findings)));
   Assert.Contains(TMergeRisks.Text(mResult), 'System');
+  mObject := TJsonRead.ParseObject(TMergeRisks.Json(mResult));
+  try
+    Assert.AreEqual('done', TJsonRead.Text(mObject, 'status'));
+    // Mit Vorgabe True bzw. -1: Die Angaben müssen dastehen, nicht nur fehlen.
+    Assert.IsFalse(TJsonRead.FlagOr(mObject, 'checkAvailable', True));
+    Assert.AreEqual(0, TJsonRead.IntOr(mObject, 'omitted', -1));
+    Assert.Contains(TJsonRead.Text(mObject, 'message'), 'System');
+  finally
+    mObject.Free;
+  end;
 end;
 
 procedure TMergeRisksTests.CountsOmittedUnits;
@@ -745,6 +889,12 @@ begin
   Assert.AreEqual('fatal: kaputt', mText);
   mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, 0, nil);
   Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'nicht gestartet');
+  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.ToolMissing, -1, nil);
+  Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'fehlt');
+  Assert.AreEqual('git nicht gefunden', mText);
+  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.TimedOut, -1, nil);
+  Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'Zeitlimit');
+  Assert.Contains(mText, '120');
 end;
 
 initialization

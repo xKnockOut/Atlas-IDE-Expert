@@ -44,6 +44,10 @@ type
     /// <summary>--since ersetzt die Suche nach dem Abzweig; --packages begrenzt die Packages.</summary>
     [Test]
     procedure SinceAndPackagesNarrowTheRun;
+    /// <summary>Ein Stand, der mit „-“ beginnt oder den Git nicht kennt, ist ein Fehler und erreicht git diff nicht
+    /// (--output=… überschriebe eine Datei).</summary>
+    [Test]
+    procedure InvalidSinceNeverReachesDiff;
     /// <summary>Ohne Vergleichsstand bzw. bei gescheitertem Prüflauf Exit-Code 3 mit Grund.</summary>
     [Test]
     procedure FailuresGiveExitCode3;
@@ -150,6 +154,7 @@ begin
       if AArgs[0] = 'rev-parse' then
       begin
         AOutput := mSelf.FRoot + #10;
+        Result := not MatchStr('gibtesnicht^{commit}', AArgs);
       end
       else if AArgs[0] = 'merge-base' then
       begin
@@ -262,10 +267,31 @@ begin
   begin
     Assert.IsFalse(mCall.StartsWith('merge-base'), mCall);
   end;
-  Assert.IsTrue(MatchStr('diff --name-status v2.5.0', FCalls));
+  Assert.IsTrue(MatchStr('diff --name-status --no-renames v2.5.0 --', FCalls));
   // Die Änderung liegt in Atlas.IDE.A, gewählt ist nur Atlas.IDE.B.
   Assert.AreEqual(0, Integer(Length(FChecked)));
   Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);
+end;
+
+procedure TCheckCiTests.InvalidSinceNeverReachesDiff;
+var
+  mRequest: TCheckCiRequest;
+  mResult: TCheckCiResult;
+  mSince, mCall: string;
+begin
+  mRequest := Request;
+  for mSince in TArray<string>.Create('--output=x', 'gibtesnicht') do
+  begin
+    FCalls := nil;
+    mRequest.Since := mSince;
+    mResult := TCheckCi.Run(mRequest, Host);
+    Assert.Contains(mResult.Error, mSince);
+    Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
+    for mCall in FCalls do
+    begin
+      Assert.IsFalse(mCall.StartsWith('diff'), mCall);
+    end;
+  end;
 end;
 
 procedure TCheckCiTests.FailuresGiveExitCode3;
@@ -428,7 +454,7 @@ begin
   Assert.IsTrue(mHost.Check('P.dproj', mOutput, mError));
   Assert.AreEqual('{"files":[]}', mOutput);
   Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
-  Assert.AreEqual('git rev-parse --show-toplevel', mRunner.Calls[0]);
+  Assert.AreEqual('git -c core.quotepath=off rev-parse --show-toplevel', mRunner.Calls[0]);
   Assert.AreEqual('AtlasServer --check P.dproj --format json --fail-on never --index-cache cache', mRunner.Calls[1]);
 end;
 

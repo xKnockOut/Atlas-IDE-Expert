@@ -15,6 +15,9 @@ type
     procedure FmtFormatsRoutine;
     [Test]
     procedure FmtOutsideRoutineFails;
+    /// <summary>Mit Konfliktmarken in der Routine formatiert /fmt nichts.</summary>
+    [Test]
+    procedure FmtWaitsForMergeConflict;
     [Test]
     procedure MeasureWrapsAndAddsUses;
     [Test]
@@ -107,6 +110,17 @@ begin
     '/fmt'#10'implementation', []);
   Assert.IsFalse(Run(mText, 4, mEdits));
   Assert.AreEqual(1, Integer(Length(TSlashCommandRegistry.Shared.Problems(mText, nil))));
+end;
+
+procedure TRefactoringCommandsTests.FmtWaitsForMergeConflict;
+var
+  mEdits: TArray<TTextEdit>;
+  mText: string;
+begin
+  mText := Format(cRoutineUnit, ['/fmt']).Replace('  Liste.Free;'#10,
+    '<<<<<<< HEAD'#10'  Liste.Free;'#10'======='#10'  FreeAndNil(Liste);'#10'>>>>>>> feature'#10);
+  Assert.IsFalse(Run(mText, 10, mEdits));
+  Assert.AreEqual(0, Integer(Length(mEdits)));
 end;
 
 procedure TRefactoringCommandsTests.MeasureWrapsAndAddsUses;

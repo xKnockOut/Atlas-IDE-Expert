@@ -17,6 +17,9 @@ type
     /// <summary>Die Änderungen für den Editor ergeben denselben Text wie Resolve.</summary>
     [Test]
     procedure EditsMatchResolve;
+    /// <summary>Endet der Text mit der letzten Marke, zeigt keine Änderung auf eine Zeile dahinter.</summary>
+    [Test]
+    procedure EditsStayInsideTheText;
     /// <summary>Die Beschreibung nennt beide Bezeichnungen, ohne Bezeichnung die Seite.</summary>
     [Test]
     procedure DescribeNamesBothSides;
@@ -25,6 +28,8 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.Text.Lines,
   Atlas.Text.ConflictMarkers.Contract,
   Atlas.Text.ConflictMarkers,
   Atlas.Common.Localization.Texts,
@@ -40,6 +45,15 @@ const
     'theirs'#13#10'>>>>>>> .r4720'#13#10'b'#13#10;
   /// <summary>Marken ohne Bezeichnung.</summary>
   cUnnamed = '<<<<<<<'#10'======='#10'>>>>>>>'#10;
+  /// <summary>Block mit Basis; die letzte Marke endet ohne Umbruch.</summary>
+  cAtEnd = 'a'#10'<<<<<<< HEAD'#10'1'#10'||||||| base'#10'0'#10'======='#10'2'#10'>>>>>>> b';
+
+/// <summary>Änderungen, die den ersten Block von AText nach AChoice auflösen.</summary>
+function FirstEdits(const AText: string; AChoice: TConflictChoice): TArray<TTextEdit>;
+begin
+  Result := TConflictRanges.EditsFor(TConflictMarkers.Find(AText)[0], AChoice,
+    Length(TTextLines.SplitLines(AText)));
+end;
 
 { TConflictRangesTests }
 
@@ -54,8 +68,6 @@ begin
 end;
 
 procedure TConflictRangesTests.EditsMatchResolve;
-const
-  cAtEnd = 'a'#10'<<<<<<< HEAD'#10'1'#10'||||||| base'#10'0'#10'======='#10'2'#10'>>>>>>> b';
 var
   mText: string;
   mChoice: TConflictChoice;
@@ -65,7 +77,21 @@ begin
     for mChoice := Low(TConflictChoice) to High(TConflictChoice) do
     begin
       Assert.AreEqual(TConflictMarkers.Resolve(mText, 0, mChoice),
-        TTextChanges.Apply(mText, TConflictRanges.EditsFor(TConflictMarkers.Find(mText)[0], mChoice)));
+        TTextChanges.Apply(mText, FirstEdits(mText, mChoice)));
+    end;
+  end;
+end;
+
+procedure TConflictRangesTests.EditsStayInsideTheText;
+var
+  mChoice: TConflictChoice;
+  mEdit: TTextEdit;
+begin
+  for mChoice := Low(TConflictChoice) to High(TConflictChoice) do
+  begin
+    for mEdit in FirstEdits(cAtEnd, mChoice) do
+    begin
+      Assert.IsTrue(mEdit.Range.EndPos.Line <= 7, mEdit.Range.EndPos.Line.ToString);
     end;
   end;
 end;

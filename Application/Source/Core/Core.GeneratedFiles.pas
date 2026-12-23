@@ -7,7 +7,9 @@
 ///   git rev-parse --show-toplevel                  Wurzel
 ///   git ls-files -- &lt;Pfadangabe&gt;                   Dateien je Eintrag (Platzhalter * erlaubt)
 ///   git merge-base HEAD &lt;Integrationsbranch&gt;       Vergleichsstand wie check_ci (TCheckCi.Base)
+///   git diff --name-only --no-renames --diff-filter=D &lt;Stand&gt; -- &lt;Pfadangaben&gt;   seither gelöschte
 ///   git diff --name-only &lt;Stand&gt; -- &lt;Pfade&gt;        geänderte erzeugte Dateien samt Arbeitsverzeichnis
+/// Ein angegebener Stand, den Git nicht kennt, und ein gescheitertes git diff sind Fehler, nie „keine geändert“.
 /// </remarks>
 unit Core.GeneratedFiles;
 
@@ -32,7 +34,7 @@ type
     /// <summary>Vergleichsstand; '' = keiner gefunden (Änderungsstand unbekannt).</summary>
     Since: string;
     Files: TArray<TGeneratedFile>;
-    /// <summary>Fehler (kein Repository, Liste unlesbar); '' sonst.</summary>
+    /// <summary>Fehler (kein Repository, Liste unlesbar, unbekannter Stand, git gescheitert); '' sonst.</summary>
     Error: string;
     /// <summary>Zahl der geänderten Dateien.</summary>
     function ChangedCount: Integer;
@@ -64,7 +66,8 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TGeneratedFilesText = (Header, ChangedLine, NoneChanged, NoBase, Reset, NoRepository, TableUnreadable);
+  TGeneratedFilesText = (Header, ChangedLine, NoneChanged, NoBase, Reset, NoRepository, TableUnreadable,
+    GitFailed);
 {$SCOPEDENUMS OFF}
 
 const
@@ -77,7 +80,8 @@ const
     (De: 'Zurücksetzen: git checkout %s -- <Dateien>; neu erzeugen mit dem genannten Skript';
     En: 'Reset: git checkout %s -- <files>; regenerate with the script named'),
     (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'),
-    (De: '%s lässt sich nicht lesen: %s'; En: '%s cannot be read: %s'));
+    (De: '%s lässt sich nicht lesen: %s'; En: '%s cannot be read: %s'),
+    (De: 'git diff gescheitert: %s'; En: 'git diff failed: %s'));
 
 function TGeneratedFilesResult.ChangedCount: Integer;
 var
@@ -122,7 +126,23 @@ begin
   end;
 end;
 
-/// <summary>Dateien der Einträge laut git ls-files, je Datei mit dem Skript ihres Eintrags.</summary>
+/// <summary>Stelle von APath in AFiles; -1 ohne.</summary>
+function IndexOfFile(const AFiles: TArray<TGeneratedFile>; const APath: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  for mIndex := 0 to High(AFiles) do
+  begin
+    if AFiles[mIndex].Path = APath then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+end;
+
+/// <summary>Dateien der Einträge laut git ls-files, je Datei mit dem Skript des ersten passenden Eintrags; jede nur
+/// einmal, auch wenn git sie im Merge-Konflikt je Stufe nennt.</summary>
 function ExpandEntries(const AGit: TCheckCiGit; const ARoot: string; const AEntries: TArray<TGeneratedFile>):
   TArray<TGeneratedFile>;
 var
@@ -138,15 +158,64 @@ begin
     end;
     for mPath in OutputLines(mOutput) do
     begin
-      mFile := mEntry;
-      mFile.Path := mPath;
-      Result := Result + [mFile];
+      if IndexOfFile(Result, mPath) < 0 then
+      begin
+        mFile := mEntry;
+        mFile.Path := mPath;
+        Result := Result + [mFile];
+      end;
     end;
   end;
 end;
 
-/// <summary>Markiert die seit ABase geänderten Dateien (samt Arbeitsverzeichnis).</summary>
-procedure MarkChanged(const AGit: TCheckCiGit; const ARoot, ABase: string; var AFiles: TArray<TGeneratedFile>);
+/// <summary>Nimmt die seit ABase gelöschten Dateien der Einträge AEntries als geändert in AFiles auf (git ls-files
+/// nennt sie nicht mehr); False mit Grund in AError, wenn git scheitert.</summary>
+function AddDeleted(const AGit: TCheckCiGit; const ARoot, ABase: string; const AEntries: TArray<TGeneratedFile>;
+  var AFiles: TArray<TGeneratedFile>; out AError: string): Boolean;
+var
+  mArgs: TArray<string>;
+  mTable: TArray<TTextGeneratedFile>;
+  mFound: TTextGeneratedFile;
+  mFile: TGeneratedFile;
+  mPath, mOutput: string;
+  mIndex: Integer;
+begin
+  AError := '';
+  if AEntries = nil then
+  begin
+    Exit(True);
+  end;
+  mArgs := ['diff', '--name-only', '--no-renames', '--diff-filter=D', ABase, '--'];
+  SetLength(mTable, Length(AEntries));
+  for mIndex := 0 to High(AEntries) do
+  begin
+    mArgs := mArgs + [AEntries[mIndex].Path];
+    mTable[mIndex] := Default(TTextGeneratedFile);
+    mTable[mIndex].Path := AEntries[mIndex].Path;
+    mTable[mIndex].Script := AEntries[mIndex].Script;
+  end;
+  Result := AGit(ARoot, mArgs, mOutput);
+  if not Result then
+  begin
+    AError := cTexts[TGeneratedFilesText.GitFailed].Fmt([Trim(mOutput)]);
+    Exit;
+  end;
+  for mPath in OutputLines(mOutput) do
+  begin
+    if (IndexOfFile(AFiles, mPath) < 0) and TTextGeneratedFiles.Find(mTable, mPath, mFound) then
+    begin
+      mFile.Path := mPath;
+      mFile.Script := mFound.Script;
+      mFile.Changed := True;
+      AFiles := AFiles + [mFile];
+    end;
+  end;
+end;
+
+/// <summary>Markiert die seit ABase geänderten Dateien (samt Arbeitsverzeichnis); False mit Grund in AError, wenn git
+/// scheitert.</summary>
+function MarkChanged(const AGit: TCheckCiGit; const ARoot, ABase: string; var AFiles: TArray<TGeneratedFile>;
+  out AError: string): Boolean;
 var
   mArgs, mChanged: TArray<string>;
   mOutput: string;
@@ -157,14 +226,21 @@ begin
   begin
     mArgs := mArgs + [AFiles[mIndex].Path];
   end;
-  if (AFiles = nil) or not AGit(ARoot, mArgs, mOutput) then
+  AError := '';
+  if AFiles = nil then
   begin
+    Exit(True);
+  end;
+  Result := AGit(ARoot, mArgs, mOutput);
+  if not Result then
+  begin
+    AError := cTexts[TGeneratedFilesText.GitFailed].Fmt([Trim(mOutput)]);
     Exit;
   end;
   mChanged := OutputLines(mOutput);
   for mIndex := 0 to High(AFiles) do
   begin
-    AFiles[mIndex].Changed := IndexStr(AFiles[mIndex].Path, mChanged) >= 0;
+    AFiles[mIndex].Changed := AFiles[mIndex].Changed or (IndexStr(AFiles[mIndex].Path, mChanged) >= 0);
   end;
 end;
 
@@ -191,13 +267,13 @@ begin
     end;
   end;
   Result.Files := ExpandEntries(AGit, mRoot, mEntries);
-  if TCheckCi.Base(AGit, mRoot, ASince, Result.Since) then
-  begin
-    MarkChanged(AGit, mRoot, Result.Since, Result.Files);
-  end
-  else
+  if not TCheckCi.Base(AGit, mRoot, ASince, Result.Since, Result.Error) then
   begin
     Result.Since := '';
+  end
+  else if AddDeleted(AGit, mRoot, Result.Since, mEntries, Result.Files, Result.Error) then
+  begin
+    MarkChanged(AGit, mRoot, Result.Since, Result.Files, Result.Error);
   end;
 end;
 

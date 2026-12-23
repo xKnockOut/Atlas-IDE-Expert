@@ -1,7 +1,7 @@
 ﻿/// <summary>Liste der Dateien, die ein Skript der CI erzeugt (Tools/CI/generated-files.json, #3855).</summary>
 /// <remarks>
 /// Der Server liest sie für get_generated_files und check_ci (Core.CheckCi.Plan), das Plugin für die Hinweisleiste im
-/// Editor (Atlas.IDE.VersionControl.GeneratedFiles.Notice), Tools/Check-GeneratedUntouched.ps1 für die CI. Aufbau:
+/// Editor (Atlas.Plugin.Editor.GeneratedNotice), Tools/Check-GeneratedUntouched.ps1 für die CI. Aufbau:
 ///   { "files": [ { "path": "docs/Regeln.md", "script": "Tools/Update-RuleCatalog.ps1" } ],
 ///     "mixed": [ { "path": "README.md", "script": "…", "numbersIn": ["check rules"] } ] }
 /// files sind ganz erzeugt; path ist eine Git-Pfadangabe (* für beliebig viele Zeichen, auch "/"). mixed sind von Hand

@@ -6068,6 +6068,7 @@
         <DCCReference Include="Application\Core\Core.CheckCi.Plan.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CheckCi.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.GeneratedFiles.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.GeneratedFiles.Regressions.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Symbols.Tests.pas"/>

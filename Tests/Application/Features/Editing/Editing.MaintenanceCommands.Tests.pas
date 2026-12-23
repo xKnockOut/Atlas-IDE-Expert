@@ -25,6 +25,10 @@ type
     procedure CleanUsesKeepsOrder;
     [Test]
     procedure CleanUsesWithoutIndexFails;
+    /// <summary>Mit Konfliktmarken sortieren und streichen /sortuses und /cleanuses nichts und nennen den Grund.
+    /// </summary>
+    [Test]
+    procedure UsesCommandsWaitForMergeConflict;
     [Test]
     procedure IgnoreWritesSuppression;
     [Test]
@@ -237,6 +241,20 @@ begin
   Assert.IsFalse(RunWith(StringReplace(cUnusedText, '/sortuses', '/cleanuses', []), 5, mKeep, mResult_, mReason));
   Assert.AreEqual(CleanUsesNoIndexHint, mReason);
   Assert.AreEqual(CleanUsesNoIndexHint, TSlashTest.ProblemOf(StringReplace(cUnusedText, '/sortuses', '/cleanuses', [])));
+end;
+
+procedure TMaintenanceCommandsTests.UsesCommandsWaitForMergeConflict;
+const
+  cText = 'unit U;'#10'interface'#10'uses'#10'<<<<<<< HEAD'#10'  System.SysUtils;'#10'======='#10 +
+    '  System.Classes;'#10'>>>>>>> feature'#10'implementation'#10'%s'#10'end.';
+var
+  mCommand, mResult, mReason: string;
+begin
+  for mCommand in TArray<string>.Create('/sortuses', '/cleanuses') do
+  begin
+    Assert.IsFalse(RunWith(Format(cText, [mCommand]), 9, UsesHost, mResult, mReason), mCommand);
+    Assert.Contains(mReason, 'Merge', mCommand);
+  end;
 end;
 
 procedure TMaintenanceCommandsTests.IgnoreWritesSuppression;

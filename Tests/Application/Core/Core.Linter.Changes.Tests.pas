@@ -37,6 +37,13 @@ type
     /// <summary>--changed-lines lässt nur Treffer in geänderten Zeilen stehen.</summary>
     [Test]
     procedure ChangedLinesKeepFindingsOfChangedLines;
+    /// <summary>--changed-lines findet dieselben Treffer mit diff.mnemonicPrefix und diff.noprefix in der
+    /// git-Konfiguration und in einem Ordner mit Leerzeichen.</summary>
+    [Test]
+    procedure ChangedLinesIgnoreUserDiffConfig;
+    /// <summary>Über eine Verknüpfung auf das Repository findet --changed dieselben Dateien.</summary>
+    [Test]
+    procedure ChangedThroughLinkFindsTheSameFiles;
     /// <summary>Eine geänderte Include-Datei wählt die Unit, die sie einbindet.</summary>
     [Test]
     procedure ChangedIncludeSelectsItsUnit;
@@ -56,6 +63,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Text.Files,
   Atlas.Tests.Files,
   Atlas.VersionControl.Repository.Contract,
   Core.CommandLine,
@@ -182,6 +190,56 @@ begin
   Assert.DoesNotContain(mText, 'empty-except');
   Assert.DoesNotContain(mText, 'B.pas(8,');
   Assert.DoesNotContain(mText, 'B.pas(4,');
+end;
+
+procedure TLinterChangesTests.ChangedLinesIgnoreUserDiffConfig;
+var
+  mGit, mSetting: string;
+  mRunner: IAtlasVcsRunner;
+begin
+  ForceDirectories(Path('Meine Units'));
+  WriteFile('Meine Units/B.pas', 'unit B;'#10 + cTwoFindings);
+  if not CommitAll then
+  begin
+    Exit;
+  end;
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  WriteFile('Meine Units/B.pas', 'unit B;'#10 + StringReplace(cTwoFindings, cWithLine, cWithLine + ' // neu', []));
+  for mSetting in TArray<string>.Create('atlas.test', 'diff.mnemonicPrefix', 'diff.noprefix') do
+  begin
+    Exec(mRunner, mGit, ['config', mSetting, 'true'], FFolder);
+    Assert.AreEqual(0, RunChanged(['--changed-lines']), mSetting);
+    Assert.Contains(TTestData.TextOrEmpty(FOutput), 'B.pas(13,3)', mSetting);
+  end;
+end;
+
+procedure TLinterChangesTests.ChangedThroughLinkFindsTheSameFiles;
+var
+  mLink: string;
+begin
+  WriteFile('B.pas', 'unit B;'#10 + cTwoFindings);
+  if not CommitAll then
+  begin
+    Exit;
+  end;
+  WriteFile('B.pas', 'unit B;'#10 + StringReplace(cTwoFindings, cWithLine, cWithLine + ' // neu', []));
+  mLink := TPath.Combine(FFolder + '-links', 'x');
+  TDirectory.CreateDirectory(FFolder + '-links');
+  try
+    if not FileCreateSymLink(mLink, FFolder) then
+    begin
+      // Ohne das Recht, Verknüpfungen anzulegen (Windows ohne Entwicklermodus), gibt es hier nichts zu prüfen.
+      Assert.IsFalse(TDirectory.Exists(mLink), 'keine Verknüpfung angelegt');
+      Exit;
+    end;
+    Assert.AreEqual(1, TLinterShell.Run(TCommandLineOptions.Parse(['--check', mLink, '--changed', 'HEAD',
+      '--include-uncommitted', '--output', FOutput, '--no-index'])));
+    Assert.Contains(TTestData.TextOrEmpty(FOutput), 'B.pas(13,');
+  finally
+    // Löscht nur die Verknüpfung, nicht den Ordner dahinter.
+    TTextFiles.DeleteFolder(FFolder + '-links');
+  end;
 end;
 
 procedure TLinterChangesTests.ChangedIncludeSelectsItsUnit;

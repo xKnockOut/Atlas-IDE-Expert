@@ -2,7 +2,8 @@
 
 // Tests der Prüfung je Stand für get_merge_risks (#3637): die Units eines Stands liegen als Überlagerung über dem
 // Index (der Index bleibt unverändert); nicht auflösbare Namen werden zu Befunden mit Pfad und Zeile; ohne die Unit
-// System im Index ist die Prüfung nicht aussagekräftig.
+// System im Index ist die Prüfung nicht aussagekräftig. Im Stand fehlende Units kennt die Prüfung auch dann nicht, wenn
+// sie im Index stehen; ihre Nutzer sind Befunde.
 
 interface
 
@@ -22,6 +23,14 @@ type
     /// <summary>Entferntes Feld eines bekannten Typs: das Lesen ist ein Befund.</summary>
     [Test]
     procedure ReportsRemovedField;
+    /// <summary>Im Stand gelöschte Unit, die der Index noch kennt: Der uses-Eintrag ist ein Befund mit Zeile, die
+    /// fehlende Unit selbst wird nicht geprüft, die Namen aus ihr sind keine weiteren Befunde.</summary>
+    [Test]
+    procedure ReportsUsesOfMissingUnit;
+    /// <summary>Kennt der Stand die Unit unter demselben Namen an anderer Stelle, ist der uses-Eintrag kein Befund.
+    /// </summary>
+    [Test]
+    procedure MovedUnitIsNoFinding;
     [Test]
     procedure LeavesIndexUnchanged;
     /// <summary>Ohne System im Index: False, keine Befunde.</summary>
@@ -182,6 +191,7 @@ end;
 
 function UnitOf(const APath, AText: string): TMcpMergeRiskUnit;
 begin
+  Result := Default(TMcpMergeRiskUnit);
   Result.Path := APath;
   Result.FileName := '/repo/' + APath;
   Result.Text := AText;
@@ -219,6 +229,35 @@ begin
   Assert.AreEqual('unresolved-identifier', mFindings[0].Rule);
   Assert.AreEqual('Melde', mFindings[0].Name);
   Assert.Contains(mFindings[0].Message, 'Melde');
+end;
+
+/// <summary>Im Stand fehlende Unit APath.</summary>
+function MissingUnit(const APath: string): TMcpMergeRiskUnit;
+begin
+  Result := UnitOf(APath, '');
+  Result.Missing := True;
+end;
+
+procedure TMcpMergeRiskCheckTests.ReportsUsesOfMissingUnit;
+var
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  Assert.IsTrue(Check(NewIndex, [MissingUnit('Basis.pas'), UnitOf('Nutzer.pas', cNutzer)], mFindings));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('Nutzer.pas', mFindings[0].Path);
+  Assert.AreEqual(4, mFindings[0].Line);
+  Assert.AreEqual('uses-unit-not-found', mFindings[0].Rule);
+  Assert.AreEqual('Basis', mFindings[0].Name);
+  Assert.Contains(mFindings[0].Message, 'Basis');
+end;
+
+procedure TMcpMergeRiskCheckTests.MovedUnitIsNoFinding;
+var
+  mFindings: TArray<TMcpMergeRiskFinding>;
+begin
+  Assert.IsTrue(Check(NewIndex, [MissingUnit('Basis.pas'), UnitOf('Neu/Basis.pas', cBasis),
+    UnitOf('Nutzer.pas', cNutzer)], mFindings));
+  Assert.AreEqual(0, Integer(Length(mFindings)));
 end;
 
 procedure TMcpMergeRiskCheckTests.UsesTheUnitsOfTheStateInsteadOfTheIndex;

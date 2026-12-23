@@ -6044,6 +6044,7 @@ uses
   Core.CheckCi.Plan.Tests in 'Application\Core\Core.CheckCi.Plan.Tests.pas',
   Core.CheckCi.Tests in 'Application\Core\Core.CheckCi.Tests.pas',
   Core.GeneratedFiles.Tests in 'Application\Core\Core.GeneratedFiles.Tests.pas',
+  Core.GeneratedFiles.Regressions.Tests in 'Application\Core\Core.GeneratedFiles.Regressions.Tests.pas',
   Core.BreakingCommit.Search.Tests in 'Application\Core\Core.BreakingCommit.Search.Tests.pas',
   Core.BreakingCommit.Tests in 'Application\Core\Core.BreakingCommit.Tests.pas',
   Core.BreakingCommit.Symbols.Tests in 'Application\Core\Core.BreakingCommit.Symbols.Tests.pas',

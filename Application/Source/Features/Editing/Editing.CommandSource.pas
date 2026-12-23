@@ -94,6 +94,9 @@ type
 function SplitDeclaration(const AArguments: string; ASeparator: Char; out AName, AValue: string): Boolean;
 /// <summary>Setzt AReasonOut und liefert False.</summary>
 function Fail(const AReason: string; out AReasonOut: string): Boolean;
+/// <summary>Enthält AText Konfliktmarken, darf nichts ihn formatieren oder umsortieren: Eingerückt oder verschoben
+/// erkennt sie niemand mehr. Dann True, und AReason sagt, dass sie zuerst aufzulösen sind; sonst ''.</summary>
+function WaitsForMerge(const AText: string; out AReason: string): Boolean;
 /// <summary>Anweisung, die den String-Ausdruck AExpression protokolliert: slashCommands.logCall (#304) vom
 /// Host, sonst OutputDebugString(PChar(…)). Ein Routinenname bekommt den Ausdruck als Argument, {text}
 /// steht für ihn.</summary>
@@ -130,6 +133,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
+  Atlas.Text.ConflictMarkers,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.RoutineLocals;
@@ -138,14 +142,16 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TCommandSourceText = (TheSelectionForMustLie, AfterThereAreNoStatements, OnlyAppliesInTheBody);
+  TCommandSourceText = (TheSelectionForMustLie, AfterThereAreNoStatements, OnlyAppliesInTheBody, MergeConflict);
 
 const
   cTexts: array[TCommandSourceText] of TAtlasText = (
     (De: 'Die Markierung für /%s muss im selben Block liegen und Anweisungen enthalten';
      En: 'The selection for /%s must lie in the same block and contain statements'),
     (De: 'Nach /%s stehen keine Anweisungen im Block'; En: 'After /%s there are no statements in the block'),
-    (De: '/%s gilt nur im Rumpf einer Routine'; En: '/%s only applies in the body of a routine'));
+    (De: '/%s gilt nur im Rumpf einer Routine'; En: '/%s only applies in the body of a routine'),
+    (De: 'Die Datei enthält Merge-Konflikte. Erst auflösen, dann formatieren.';
+     En: 'The file contains merge conflicts. Resolve them before formatting.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -454,6 +460,16 @@ function Fail(const AReason: string; out AReasonOut: string): Boolean;
 begin
   AReasonOut := AReason;
   Result := False;
+end;
+
+function WaitsForMerge(const AText: string; out AReason: string): Boolean;
+begin
+  AReason := '';
+  Result := TConflictMarkers.HasMarkers(AText);
+  if Result then
+  begin
+    AReason := cTexts[TCommandSourceText.MergeConflict].Text;
+  end;
 end;
 
 function LogStatement(const AContext: TSlashContext; const AExpression: string): string;

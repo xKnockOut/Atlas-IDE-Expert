@@ -1428,6 +1428,7 @@ Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
 Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
+Core.GeneratedFiles.Regressions.Tests
 Core.BreakingCommit.Search.Tests
 Core.BreakingCommit.Tests
 Core.BreakingCommit.Symbols.Tests

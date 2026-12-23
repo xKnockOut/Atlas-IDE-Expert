@@ -13197,7 +13197,7 @@
     "VcsMergeRisks": {
       "type": "boolean",
       "default": true,
-      "description": "Git: Fehler suchen, die erst beim Zusammenführen des Branches mit dem Hauptbranch entstehen (geänderte Signatur, entfernte Methode, Textkonflikte): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues, im Hintergrund. Passt etwas nicht, zeigt eine Leiste über dem Editor die Zahl der Stellen mit „Anzeigen“ und „Trotzdem zusammenführen“. Braucht Git ab 2.38. Aus: „Hauptbranch zusammenführen“ führt ohne Prüfung zusammen.",
+      "description": "Git: Fehler suchen, die erst beim Zusammenführen des Branches mit dem Hauptbranch entstehen (geänderte Signatur, entfernte Methode, Textkonflikte): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues, im Hintergrund. Passt etwas nicht, zeigt eine Leiste über dem Editor die Zahl der Stellen mit „Anzeigen“ und „Trotzdem zusammenführen“ (nicht bei Textkonflikten; die löst man nach einem Merge mit Git selbst). Braucht Git ab 2.38. Aus: „Hauptbranch zusammenführen“ führt ohne Prüfung zusammen.",
       "x-key": "vcs.mergeRisks",
       "x-area": "vcs",
       "x-page": "Versionsverwaltung",
