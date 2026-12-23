@@ -170,7 +170,6 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Problems.Store,
-  Atlas.Plugin.Problems.UnitSummary,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Platform.Problems.Texts,
@@ -1337,7 +1336,6 @@ class procedure TAtlasIdeProblems.ShowFileKind(AKind: TAtlasFindingKind);
 var
   mFileName: string;
   mLine: Integer;
-  mStore: TAtlasProblemStore;
   mTarget: TAtlasProblem;
 begin
   // Vor dem Fenster lesen: Es kann den Fokus nehmen.
@@ -1345,9 +1343,7 @@ begin
   ShowKindInWindow(AKind);
   // Zuletzt springen, unabhängig vom Fenster: Steht es schon offen mit diesem Filter, bliebe der Klick sonst ohne
   // sichtbare Wirkung. Die Markierung im Fenster folgt dem Cursor.
-  mStore := TAtlasProblemsController.Current;
-  if (mStore <> nil) and (mFileName <> '') and
-    TAtlasUnitSummaryPlan.TargetOf(mStore.ForFile(mFileName), AKind, mTarget) then
+  if TAtlasProblemsController.FirstOfKind(mFileName, AKind, mTarget) then
   begin
     TAtlasIdeNavigation.GoToLocation(mFileName, mTarget.StartLine, mTarget.StartCharacter);
   end;
