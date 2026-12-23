@@ -46,7 +46,8 @@ uses
   Lsp.OutputSearch,
   Lsp.ConstantValue,
   Lsp.LoadedLibraries,
-  Lsp.CoChange;
+  Lsp.CoChange,
+  Lsp.HistorySearch;
 
 { TShellSearchCommandsTests }
 
@@ -98,6 +99,10 @@ begin
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspLoadedLibraries.cCommand));
     Assert.IsTrue(Pos('"' + TLspCoChange.cCommand + '"', mText) > 0, mText);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspCoChange.cCommand), 'git darf die übrigen Anfragen nicht aufhalten');
+    Assert.IsTrue(Pos('"' + TLspHistorySearch.cCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspHistorySearch.cCommand), 'git sucht im Verlauf');
+    Assert.IsTrue(Pos('"' + TLspHistorySearch.cChangeCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspHistorySearch.cChangeCommand), 'git liest einen Commit');
   finally
     mCommands.Free;
     mSearch.Free;
