@@ -376,6 +376,10 @@ var
   mText: string;
 begin
   AEdits := nil;
+  if WaitsForConflict(AContext.Text, AReason) then
+  begin
+    Exit(False);
+  end;
   mSource := TCommandSource.Create(AContext);
   try
     mRoutine := mSource.RoutineAt;
