@@ -5067,6 +5067,13 @@
                 "description": "Tracker-Projekt: YouTrack-Projekt-ID, bei GitHub owner/repo.",
                 "x-description-en": "Tracker project: YouTrack project id, for GitHub owner/repo."
               },
+              "versionField": {
+                "type": "string",
+                "default": "",
+                "examples": ["Fix versions", "Beheben in"],
+                "description": "Feld des YouTrack-Projekts, in dem die Version eines Issues steht (Name oder übersetzter Name). Leer = automatisch: das Feld „behoben in“, sonst das einzige Versionsfeld. GitHub nimmt Meilensteine und braucht kein Feld.",
+                "x-description-en": "Field of the YouTrack project that holds the version of an issue (name or translated name). Empty = automatic: the \"fix versions\" field, otherwise the only version field. GitHub uses milestones and needs no field."
+              },
               "paths": {
                 "type": "array",
                 "default": [],

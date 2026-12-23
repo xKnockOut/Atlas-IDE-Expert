@@ -2362,6 +2362,7 @@ Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.Tests
 Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.Tests
 Atlas.IDE.Tracker.Issues.YouTrackReports.Tests
 Atlas.IDE.Tracker.Issues.YouTrackWorkItems.Tests
+Atlas.IDE.Tracker.Issues.YouTrackVersions.Tests
 Atlas.IDE.Tracker.Issues.Contract.Rights.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubRights.Tests
 Atlas.IDE.Tracker.Issues.YouTrackRights.Tests
@@ -2381,6 +2382,7 @@ Atlas.IDE.Tracker.Issues.BlamePlan.Tests
 Atlas.IDE.Tracker.Issues.SprintLoad.Tests
 Atlas.IDE.Tracker.Issues.SprintTile.Tests
 Atlas.IDE.Tracker.Issues.SprintReport.Tests
+Atlas.IDE.Tracker.Issues.VersionsPlan.Tests
 Atlas.IDE.Tracker.Issues.CommentPlan.Tests
 Atlas.IDE.Tracker.Issues.CommentEditor.Tests
 Atlas.IDE.Tracker.Issues.NotifyPlan.Tests
@@ -2871,6 +2873,7 @@ Atlas.Plugin.Projects.Trends.Tests
 Atlas.IDE.Welcome.Page.Unsaved.Tests
 Atlas.IDE.Welcome.Page.Projects.Tests
 Atlas.IDE.Tracker.Issues.Views.Tests
+Atlas.IDE.Tracker.Issues.GitHubVersions.Tests
 Atlas.IDE.Welcome.Page.Hosting.Rules.Tests
 Atlas.IDE.Editor.Completion.Hosting.PopupTexts.Tests
 Atlas.Plugin.Completion.SnippetFormat.Tests

@@ -1,4 +1,4 @@
-﻿/// <summary>Hooks von Board, Sprint, Meldungen, Palette, Zeit und Anhängen über die Verbindung der Dienste.</summary>
+﻿/// <summary>Hooks von Board, Meldungen, Palette, Zeit und Anhängen über die Verbindung der Dienste.</summary>
 /// <remarks>Aus Atlas.IDE.Tracker.Issues.IssuesServices gelöst (#2437); die der Vorschau baut
 /// Atlas.IDE.Tracker.Issues.IssuesPreviewHooks.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssuesHooks;
@@ -6,13 +6,13 @@ unit Atlas.IDE.Tracker.Issues.IssuesHooks;
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Tracker.Issues.IdeAttach,
   Atlas.IDE.Tracker.Issues.IdeNotify,
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.IdeFlowMap,
   Atlas.IDE.Tracker.Issues.IdePaletteSearch,
   Atlas.IDE.Tracker.Issues.IdeCommentAssist,
-  Atlas.IDE.Tracker.Issues.SprintTile,
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IdeFinish,
   Atlas.IDE.Tracker.Issues.IssueState,
@@ -31,8 +31,8 @@ type
     class function Board(const ALink: TAtlasIssuesLink): TAtlasBoardHooks; static;
     /// <summary>Fenster „Atlas-Ablauf“ (#2125).</summary>
     class function FlowMap(const ALink: TAtlasIssuesLink): TAtlasFlowMapHooks; static;
-    /// <summary>Sprint-Kachel (#1277).</summary>
-    class function Sprint(const ALink: TAtlasIssuesLink): TAtlasSprintHooks; static;
+    /// <summary>Zeigt das Board für die Kacheln (Atlas.IDE.Tracker.Issues.IssuesTiles).</summary>
+    class function OpenBoard(const ALink: TAtlasIssuesLink): TProc; static;
     /// <summary>Issues in der Befehlspalette (#1270), mit den Übergängen des aktuellen (#2124).</summary>
     class function Search(const ALink: TAtlasIssuesLink): TAtlasIssueSearchHooks; static;
     /// <summary>Meldungen zu meinen Issues (#1271).</summary>
@@ -48,7 +48,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -300,63 +299,16 @@ begin
     end;
 end;
 
-class function TAtlasIssuesHooks.Sprint(const ALink: TAtlasIssuesLink): TAtlasSprintHooks;
+class function TAtlasIssuesHooks.OpenBoard(const ALink: TAtlasIssuesLink): TProc;
 var
   mLink: TAtlasIssuesLink;
 begin
   mLink := ALink;
-  Result := Default(TAtlasSprintHooks);
-  Result.Provider :=
-    function(const AName: string): IAtlasTrackerProvider
-    begin
-      Result := mLink.Provider(AName);
-    end;
-  Result.Transport :=
-    function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
-    begin
-      Result := mLink.Transport(AProvider, ATarget);
-    end;
-  Result.Project :=
-    function: string
-    begin
-      Result := mLink.BoardProject;
-    end;
-  Result.Target :=
-    function(AProject: string): TAtlasTrackerTarget
-    begin
-      Result := TAtlasTrackerTarget.Create('', '', '', '');
-      if mLink.Keep <> nil then
-      begin
-        Result := mLink.Context.TargetOf(AProject);
-      end;
-    end;
-  Result.OpenBoard :=
+  Result :=
     procedure
     begin
       mLink.OpenBoard;
     end;
-  Result.Filter :=
-    procedure(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>)
-    begin
-      if (mLink.Keep <> nil) and (mLink.Context.Actions <> nil) then
-      begin
-        mLink.Context.Actions.SetFilter(ACaption, AIssues);
-      end;
-    end;
-  Result.CanAssign :=
-    function: Boolean
-    begin
-      Result := (mLink.Keep <> nil) and mLink.Context.CanAssign;
-    end;
-  Result.Assign :=
-    procedure
-    begin
-      if (mLink.Keep <> nil) and (mLink.Context.Actions <> nil) then
-      begin
-        mLink.Context.Actions.AssignProject;
-      end;
-    end;
-  Result.Welcome := ALink.Context.Welcome;
 end;
 
 class function TAtlasIssuesHooks.Search(const ALink: TAtlasIssuesLink): TAtlasIssueSearchHooks;
