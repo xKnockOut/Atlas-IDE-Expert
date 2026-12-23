@@ -153,6 +153,8 @@ type
     Scroll: TScrollBox;
     View: TAtlasBoardView;
     Empty: TLabel;
+    /// <summary>Gezeigter Text der Statuszeile.</summary>
+    function StatusText: string;
   end;
 
   /// <summary>Auswahl von Board und Sprint in der Kopfleiste: Namen aus dem Stand, je Eintrag die ID. Eine Auswahl
@@ -227,11 +229,12 @@ type
     property Menu: TPopupMenu read FMenu;
   end;
 
-  /// <summary>Gezeigter Stand des Boards und Filter „Nur meine“.</summary>
+  /// <summary>Gezeigter Stand des Boards, Filter „Nur meine“ und Ereignisse des Frames.</summary>
   TAtlasBoardFrameState = record
     Snapshot: TAtlasBoardSnapshot;
     HasSnapshot: Boolean;
     OnlyMine: Boolean;
+    Events: TAtlasBoardFrameEvents;
   end;
 
   TAtlasBoardFrame = class(TFrame, IAtlasBoardView)
@@ -242,7 +245,6 @@ type
     /// <summary>Statuszeile über den Karten.</summary>
     FStatus: TAtlasBoardStatus;
     FBoard: TAtlasBoardFrameState;
-    FEvents: TAtlasBoardFrameEvents;
     /// <summary>Kopfleiste: Board, Sprint, „Nur meine“/„Alle“, Suche, Aktualisieren.</summary>
     procedure AddHead;
     /// <summary>Statuszeile, Fläche mit Zeichenfläche und Hinweis.</summary>
@@ -291,8 +293,6 @@ type
     procedure ShowVersions(const ASource: IAtlasTrackerVersionsSource);
     /// <summary>Karten nach Filter und Suche.</summary>
     function VisibleCards: TArray<Integer>;
-    /// <summary>Gezeigter Text der Statuszeile.</summary>
-    function StatusText: string;
     /// <inheritdoc/>
     function Card(AIndex: Integer): TAtlasBoardCard;
     /// <inheritdoc/>
@@ -308,6 +308,8 @@ type
     function GetSnapshot: TAtlasBoardSnapshot;
     /// <inheritdoc/>
     function GetHasSnapshot: Boolean;
+    /// <summary>Ereignisse des Frames.</summary>
+    property Events: TAtlasBoardFrameEvents read FBoard.Events;
     /// <summary>Nur eigene Karten?</summary>
     property OnlyMine: Boolean read FBoard.OnlyMine;
     /// <summary>Steuerelemente des Frames.</summary>
@@ -666,6 +668,13 @@ begin
   FVisible := AVisible;
 end;
 
+{ TAtlasBoardFrameParts }
+
+function TAtlasBoardFrameParts.StatusText: string;
+begin
+  Result := TAtlasControls.ShownCaption(Status);
+end;
+
 { TAtlasBoardChoices }
 
 /// <summary>Namen ANames in ABox; gewählt ist der Eintrag, dessen ID in AIds ASelected ist.</summary>
@@ -926,7 +935,7 @@ procedure TAtlasBoardCardMenu.ItemClick(Sender: TObject);
 var
   mEvents: TAtlasBoardFrameEvents;
 begin
-  mEvents := FFrame.FEvents;
+  mEvents := FFrame.FBoard.Events;
   case TBoardMenu(TMenuItem(Sender).Tag) of
     TBoardMenu.Start:
       FireCard(mEvents.Start, FCard);
@@ -1039,14 +1048,14 @@ begin
   Result.Open :=
     procedure(ACard: Integer)
     begin
-      FireCard(mFrame.FEvents.Open, ACard);
+      FireCard(mFrame.FBoard.Events.Open, ACard);
     end;
   Result.Start :=
     procedure(ACard: Integer)
     begin
       if not mFrame.FStatus.Refuse(mFrame.FParts.View.LockOf(ACard).Start) then
       begin
-        FireCard(mFrame.FEvents.Start, ACard);
+        FireCard(mFrame.FBoard.Events.Start, ACard);
       end;
     end;
   Result.Refused :=
@@ -1057,9 +1066,9 @@ begin
   Result.Move :=
     procedure(ACard, AColumn: Integer)
     begin
-      if Assigned(mFrame.FEvents.Move) then
+      if Assigned(mFrame.FBoard.Events.Move) then
       begin
-        mFrame.FEvents.Move(ACard, AColumn);
+        mFrame.FBoard.Events.Move(ACard, AColumn);
       end;
     end;
   Result.Context :=
@@ -1165,11 +1174,11 @@ end;
 
 destructor TAtlasBoardFrame.Destroy;
 begin
-  if Assigned(FEvents.Hidden) then
+  if Assigned(FBoard.Events.Hidden) then
   begin
-    FEvents.Hidden();
+    FBoard.Events.Hidden();
   end;
-  FEvents := Default(TAtlasBoardFrameEvents);
+  FBoard.Events := Default(TAtlasBoardFrameEvents);
   FreeAndNil(FCardMenu);
   FreeAndNil(FChoices);
   FreeAndNil(FStatus);
@@ -1180,17 +1189,17 @@ procedure TAtlasBoardFrame.ButtonClick(Sender: TObject);
 begin
   if Sender = FParts.Refresh then
   begin
-    if Assigned(FEvents.Refresh) then
+    if Assigned(FBoard.Events.Refresh) then
     begin
-      FEvents.Refresh();
+      FBoard.Events.Refresh();
     end;
   end
   else if FParts.Mine.Down <> FBoard.OnlyMine then
   begin
     SetOnlyMine(FParts.Mine.Down);
-    if Assigned(FEvents.OnlyMine) then
+    if Assigned(FBoard.Events.OnlyMine) then
     begin
-      FEvents.OnlyMine(FBoard.OnlyMine);
+      FBoard.Events.OnlyMine(FBoard.OnlyMine);
     end;
   end;
 end;
@@ -1217,9 +1226,9 @@ begin
   inherited;
   FParts.Versions.ParentShowing;
   // Das X versteckt die Form samt Frame: wie Schließen.
-  if not Showing and Assigned(FEvents.Hidden) then
+  if not Showing and Assigned(FBoard.Events.Hidden) then
   begin
-    FEvents.Hidden();
+    FBoard.Events.Hidden();
   end;
 end;
 
@@ -1236,7 +1245,7 @@ end;
 
 procedure TAtlasBoardFrame.SetEvents(const AEvents: TAtlasBoardFrameEvents);
 begin
-  FEvents := AEvents;
+  FBoard.Events := AEvents;
 end;
 
 procedure TAtlasBoardFrame.UseIdeColors(AEnabled: Boolean);
@@ -1437,11 +1446,6 @@ begin
   Result := FParts.View.Rules.Visible(FBoard.Snapshot, FBoard.OnlyMine, FParts.Search.Text);
 end;
 
-function TAtlasBoardFrame.StatusText: string;
-begin
-  Result := TAtlasControls.ShownCaption(FParts.Status);
-end;
-
 procedure TAtlasBoardFrame.ChoiceChange(Sender: TObject);
 var
   mId: string;
@@ -1454,13 +1458,13 @@ begin
       UpdateView;
     end;
   end
-  else if (Sender = FParts.Boards) and FChoices.ChosenBoard(mId) and Assigned(FEvents.Board) then
+  else if (Sender = FParts.Boards) and FChoices.ChosenBoard(mId) and Assigned(FBoard.Events.Board) then
   begin
-    FEvents.Board(mId);
+    FBoard.Events.Board(mId);
   end
-  else if (Sender = FParts.Sprints) and FChoices.ChosenSprint(mId) and Assigned(FEvents.Sprint) then
+  else if (Sender = FParts.Sprints) and FChoices.ChosenSprint(mId) and Assigned(FBoard.Events.Sprint) then
   begin
-    FEvents.Sprint(mId);
+    FBoard.Events.Sprint(mId);
   end;
 end;
 

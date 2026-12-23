@@ -141,6 +141,8 @@ type
     FDone: TProc;
     /// <summary>Bausteine: Sammelbefehl, der alles ändert.</summary>
     procedure UseMover;
+    /// <summary>Haken des Ablaufs: Bausteine, Rechte und Aufträge der Prüfbank, Meldungen in FLog.</summary>
+    function LoggingHooks: TAtlasTrackerVersionReleaseHooks;
     /// <summary>Rechte: Es fehlen ADenied; der Grund heißt „Recht@Projekt“.</summary>
     procedure Deny(const ADenied: TArray<TAtlasTrackerRight>);
     /// <summary>Auftrag ausführen bzw. merken.</summary>
@@ -409,10 +411,45 @@ begin
   Result.Counts := TAtlasTrackerVersionCounts.Unknown;
 end;
 
+function TAtlasTrackerVersionReleaseTests.LoggingHooks: TAtlasTrackerVersionReleaseHooks;
+begin
+  Result := Default(TAtlasTrackerVersionReleaseHooks);
+  Result.Blocks :=
+    function: TAtlasTrackerVersionBlocks
+    begin
+      Result := FBlocks;
+    end;
+  Result.Rights :=
+    function: IAtlasTrackerRights
+    begin
+      Result := FRights;
+    end;
+  Result.Run :=
+    function(AWork, ADone: TProc): Boolean
+    begin
+      Result := RunJob(AWork, ADone);
+    end;
+  Result.Progress :=
+    procedure(AText: string)
+    begin
+      FForeign := FForeign or (TThread.Current.ThreadID <> MainThreadID);
+      FLog := FLog + TArray<string>.Create('progress ' + AText);
+    end;
+  Result.Written :=
+    procedure
+    begin
+      FLog := FLog + TArray<string>.Create('written');
+    end;
+  Result.Removed :=
+    procedure(AId: string)
+    begin
+      FLog := FLog + TArray<string>.Create('removed ' + AId);
+    end;
+end;
+
 procedure TAtlasTrackerVersionReleaseTests.Setup;
 var
   mWindows: TAtlasTrackerWindows;
-  mHooks: TAtlasTrackerVersionReleaseHooks;
 begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
@@ -431,39 +468,7 @@ begin
   FHold := False;
   FForeign := False;
   UseMover;
-  mHooks := Default(TAtlasTrackerVersionReleaseHooks);
-  mHooks.Blocks :=
-    function: TAtlasTrackerVersionBlocks
-    begin
-      Result := FBlocks;
-    end;
-  mHooks.Rights :=
-    function: IAtlasTrackerRights
-    begin
-      Result := FRights;
-    end;
-  mHooks.Run :=
-    function(AWork, ADone: TProc): Boolean
-    begin
-      Result := RunJob(AWork, ADone);
-    end;
-  mHooks.Progress :=
-    procedure(AText: string)
-    begin
-      FForeign := FForeign or (TThread.Current.ThreadID <> MainThreadID);
-      FLog := FLog + TArray<string>.Create('progress ' + AText);
-    end;
-  mHooks.Written :=
-    procedure
-    begin
-      FLog := FLog + TArray<string>.Create('written');
-    end;
-  mHooks.Removed :=
-    procedure(AId: string)
-    begin
-      FLog := FLog + TArray<string>.Create('removed ' + AId);
-    end;
-  FFlow := TAtlasTrackerVersionRelease.Create(mHooks);
+  FFlow := TAtlasTrackerVersionRelease.Create(LoggingHooks);
   FFlowRef := FFlow;
   FStep := Default(TAtlasTrackerVersionStep);
   FStep.Access := FAccess;

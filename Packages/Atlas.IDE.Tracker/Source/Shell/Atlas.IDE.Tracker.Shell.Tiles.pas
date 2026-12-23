@@ -180,8 +180,8 @@ begin
   Result.Info :=
     function: TAtlasWelcomeTileInfo
     begin
-      Result := RightTile(TAtlasIdeIssuesContext.cTileId, AIssues.TileTitle, TAtlasIdeIssues.cOrder, cIssuesSwitch,
-        cTrackerSettings);
+      Result := RightTile(TAtlasIdeIssuesContext.cTileId, AIssues.TileTitle, TAtlasIdeIssuesContext.cOrder,
+        cIssuesSwitch, cTrackerSettings);
     end;
   Result.Enabled :=
     function: Boolean

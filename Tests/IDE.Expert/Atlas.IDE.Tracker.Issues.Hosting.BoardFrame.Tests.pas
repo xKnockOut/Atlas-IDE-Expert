@@ -136,6 +136,7 @@ type
     /// <summary>Neuer Stand und Hinweis ohne Board vergessen die Sperren: Die Nummern gelten nicht mehr.</summary>
     [Test]
     procedure NewSnapshotForgetsLocks;
+  end;
 
   /// <summary>Abschnitt „Versionen“ zwischen Statuszeile und Karten.</summary>
   [TestFixture]
@@ -263,7 +264,7 @@ begin
     Assert.IsTrue(mFrame.OnlyMine, 'Vorgabe „Nur meine“');
     mFrame.SetSnapshot(SampleBoard, 'Stand vom 28.10.');
     Assert.IsTrue(mFrame.GetHasSnapshot);
-    Assert.AreEqual('Stand vom 28.10.', mFrame.StatusText);
+    Assert.AreEqual('Stand vom 28.10.', mFrame.Parts.StatusText);
     Assert.AreEqual(2, Integer(Length(mFrame.VisibleCards)), 'ATL-1 und ATL-3');
     mFrame.SetOnlyMine(False);
     Assert.AreEqual(4, Integer(Length(mFrame.VisibleCards)));
@@ -272,7 +273,7 @@ begin
     Assert.AreEqual(1, Integer(Length(mFrame.VisibleCards)));
     Assert.AreEqual(3, mFrame.VisibleCards[0]);
     mFrame.SetStatus('');
-    Assert.AreEqual('', mFrame.StatusText);
+    Assert.AreEqual('', mFrame.Parts.StatusText);
   finally
     mFrame.Free;
   end;
@@ -474,14 +475,14 @@ begin
   Drag(1, 1);
   Drop(1);
   Assert.AreEqual('Move 0 nach 1;Open 1;', FLog);
-  Assert.AreEqual(cStatus, FFrame.StatusText);
+  Assert.AreEqual(cStatus, FFrame.Parts.StatusText);
 end;
 
 procedure TAtlasBoardFrameLockTests.LockedCardStaysAndSaysWhy;
 begin
   Lock('');
   Drag(0, 2);
-  Assert.AreEqual(cChange, FFrame.StatusText);
+  Assert.AreEqual(cChange, FFrame.Parts.StatusText);
   Assert.AreEqual(Integer(crNoDrop), Integer(FFrame.Parts.View.Cursor));
   Drop(2);
   Assert.AreEqual(Integer(crDefault), Integer(FFrame.Parts.View.Cursor));
@@ -499,7 +500,7 @@ begin
   Drag(0, 2);
   FFrame.SetStatus('Aktualisiert');
   TViewAccess(FFrame.Parts.View).MouseMove([ssLeft], 1, 1);
-  Assert.AreEqual('Aktualisiert', FFrame.StatusText, 'nur einmal je Griff');
+  Assert.AreEqual('Aktualisiert', FFrame.Parts.StatusText, 'nur einmal je Griff');
   FFrame.Parts.View.Perform(CM_MOUSELEAVE, 0, 0);
   Assert.AreEqual(Integer(crDefault), Integer(FFrame.Parts.View.Cursor));
   Drop(0);
@@ -544,7 +545,7 @@ begin
   Drag(0, 0);
   Drop(0);
   Assert.AreEqual('Open 0;', FLog);
-  Assert.AreEqual(cStatus, FFrame.StatusText);
+  Assert.AreEqual(cStatus, FFrame.Parts.StatusText);
 end;
 
 procedure TAtlasBoardFrameLockTests.ReleasedCardMovesAgain;
@@ -553,7 +554,7 @@ begin
   Drag(0, 2);
   Drop(2);
   FFrame.SetLocks(nil);
-  Assert.AreEqual(cStatus, FFrame.StatusText, 'der Grund gilt nicht mehr');
+  Assert.AreEqual(cStatus, FFrame.Parts.StatusText, 'der Grund gilt nicht mehr');
   Drag(0, 2);
   Drop(2);
   Assert.AreEqual('Move 0 nach 1;', FLog);
@@ -572,7 +573,7 @@ begin
   Drag(0, 2);
   Drop(2);
   Assert.AreEqual('Move 0 nach 1;', FLog);
-  Assert.AreEqual(cStatus, FFrame.StatusText);
+  Assert.AreEqual(cStatus, FFrame.Parts.StatusText);
 end;
 
 procedure TAtlasBoardFrameLockTests.ReasonStaysWhileLocked;
@@ -581,12 +582,12 @@ begin
   Drag(0, 2);
   Drop(2);
   Lock(cStart);
-  Assert.AreEqual(cChange, FFrame.StatusText);
+  Assert.AreEqual(cChange, FFrame.Parts.StatusText);
   FFrame.Parts.View.Events.Start(0);
   Lock(cStart);
-  Assert.AreEqual(cStart, FFrame.StatusText);
+  Assert.AreEqual(cStart, FFrame.Parts.StatusText);
   Lock('');
-  Assert.AreEqual(cStatus, FFrame.StatusText, '„Beginnen“ ist frei');
+  Assert.AreEqual(cStatus, FFrame.Parts.StatusText, '„Beginnen“ ist frei');
 end;
 
 procedure TAtlasBoardFrameLockTests.ReleaseKeepsNewerStatus;
@@ -596,7 +597,7 @@ begin
   Drop(2);
   FFrame.SetStatus('Verschieben …');
   FFrame.SetLocks(nil);
-  Assert.AreEqual('Verschieben …', FFrame.StatusText);
+  Assert.AreEqual('Verschieben …', FFrame.Parts.StatusText);
 end;
 
 procedure TAtlasBoardFrameLockTests.OfflineKeepsItsNotice;
@@ -605,7 +606,7 @@ begin
   FFrame.SetCanDrag(False);
   Drag(0, 2);
   Drop(2);
-  Assert.AreEqual(cStatus, FFrame.StatusText);
+  Assert.AreEqual(cStatus, FFrame.Parts.StatusText);
   Assert.AreEqual('', FLog);
 end;
 
@@ -629,7 +630,7 @@ begin
   Lock(cStart);
   FFrame.Parts.View.Events.Start(0);
   Assert.AreEqual('Start 0;', FLog);
-  Assert.AreEqual(cStart, FFrame.StatusText);
+  Assert.AreEqual(cStart, FFrame.Parts.StatusText);
   FFrame.SetLocks(nil);
   FFrame.Parts.View.Events.Start(0);
   Assert.AreEqual('Start 0;Start 0;', FLog);
@@ -681,6 +682,7 @@ begin
   Lock(cStart);
   FFrame.ShowNotice('Kein Tracker');
   Assert.AreEqual('', FFrame.Parts.View.LockOf(0).Change);
+end;
 
 { TAtlasBoardVersionsTests }
 

@@ -106,8 +106,6 @@ type
     procedure Changed;
     /// <summary>Titel oder Schalter geändert: melden.</summary>
     procedure UpdateInfo;
-    /// <summary>Versionen oder Meilensteine: Art des gezeigten Projekts.</summary>
-    function Kind: TAtlasTrackerVersionKind;
     /// <summary>Atlas hat im Projekt FReleaseTarget geschrieben.</summary>
     procedure Written;
     /// <summary>Version AId des gezeigten Projekts ATarget; False, wenn es sie nicht (mehr) gibt.</summary>
@@ -117,8 +115,6 @@ type
     function StepOf(const AId: string; out AStep: TAtlasTrackerVersionStep): Boolean;
     /// <summary>Version AVersion fertig zum Zeichnen.</summary>
     function RowOf(const ATarget: TAtlasTrackerTarget; const AVersion: TAtlasTrackerVersion): TAtlasTrackerVersionRow;
-    /// <summary>Lassen sich die Issues von ATarget in „Meine Issues“ zeigen?</summary>
-    function Filterable(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Laufende Abfrage offener Issues abbrechen.</summary>
     procedure CancelOpen;
     /// <summary>Offene Issues zu AStep im Hintergrund holen.</summary>
@@ -346,12 +342,13 @@ begin
   TAtlasCalls.Call(FHooks.Query.Changed);
 end;
 
-function TAtlasIdeVersions.Kind: TAtlasTrackerVersionKind;
+/// <summary>Versionen oder Meilensteine: Art des Projekts, das AQuery zeigt.</summary>
+function ShownKind(AQuery: TAtlasIdeVersionQuery): TAtlasTrackerVersionKind;
 var
   mTarget: TAtlasTrackerTarget;
 begin
   Result := TAtlasTrackerVersionKind.Version;
-  if FQuery.Current(mTarget) then
+  if AQuery.Current(mTarget) then
   begin
     Result := TAtlasTrackerVersionLoad.KindOf(mTarget.Provider);
   end;
@@ -362,7 +359,7 @@ var
   mInfo: string;
 begin
   // Den Titel bildet die Ansicht aus Sprache und Art.
-  mInfo := Format('%d/%d/%d', [Ord(TAtlasStrings.Language), Ord(FQuery.Active), Ord(Kind)],
+  mInfo := Format('%d/%d/%d', [Ord(TAtlasStrings.Language), Ord(FQuery.Active), Ord(ShownKind(FQuery))],
     TFormatSettings.Invariant);
   if (mInfo <> FInfo) and Assigned(FHooks.InfoChanged) then
   begin
@@ -578,9 +575,10 @@ begin
   end;
 end;
 
-function TAtlasIdeVersions.Filterable(const ATarget: TAtlasTrackerTarget): Boolean;
+/// <summary>Lassen sich die Issues von ATarget über AHooks in „Meine Issues“ zeigen?</summary>
+function Filterable(const AHooks: TAtlasTrackerVersionHooks; const ATarget: TAtlasTrackerTarget): Boolean;
 begin
-  Result := Assigned(FHooks.Filter) and Assigned(FHooks.CanFilter) and FHooks.CanFilter(ATarget);
+  Result := Assigned(AHooks.Filter) and Assigned(AHooks.CanFilter) and AHooks.CanFilter(ATarget);
 end;
 
 procedure TAtlasIdeVersions.CancelOpen;
@@ -600,7 +598,7 @@ begin
   begin
     Exit;
   end;
-  if not Filterable(mTarget) then
+  if not Filterable(FHooks, mTarget) then
   begin
     TAtlasIssuePreview.Browse(mVersion.Page);
     Exit;
@@ -684,7 +682,7 @@ begin
     TAtlasTrackerViews.Prompts.Inform(TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveNoIssues,
       [AJob.Version.Name]));
   end
-  else if Filterable(mAsked) then
+  else if Filterable(FHooks, mAsked) then
   begin
     FHooks.Filter(FilterCaption(AJob.Version, Length(AJob.Issues)), AJob.Issues);
   end

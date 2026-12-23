@@ -136,10 +136,6 @@ uses
 
 type
   TAtlasIdeIssues = class(TInterfacedObject, IAtlasIdeIssuesActions, IAtlasIssuesSource)
-  public const
-    /// <summary>Reihenfolge außerhalb des Atlas-Layouts: nach „Testergebnisse“ (rechte Spalte, im
-    /// Atlas-Layout ohne festen Platz).</summary>
-    cOrder = 26;
   private
     FContext: TAtlasIdeIssuesContext;
     FServices: TAtlasIdeIssuesServices;
@@ -148,7 +144,6 @@ type
     FQuery: TAtlasIdeIssuesQuery;
     FStarter: TAtlasIdeIssueStart;
     FTitle: TAtlasIdeIssuesTitle;
-    FRules: IAtlasMyIssuesRules;
   public
     /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer, lebt
     /// bis nach Stop). AMessage: Zeile in die Meldungsansicht.</summary>
@@ -281,12 +276,12 @@ begin
   FQuery := TAtlasIdeIssuesQuery.Create(FContext, FServices, FStatus);
   FStarter := TAtlasIdeIssueStart.Create(FContext, FServices, FStatus);
   FTitle := TAtlasIdeIssuesTitle.Create(FContext, FServices);
-  FRules := TAtlasMyIssuesRules.Create;
 end;
 
 function TAtlasIdeIssues.Rules: IAtlasMyIssuesRules;
 begin
-  Result := FRules;
+  // Ohne Zustand; die Ansicht hält sie.
+  Result := TAtlasMyIssuesRules.Create;
 end;
 
 destructor TAtlasIdeIssues.Destroy;

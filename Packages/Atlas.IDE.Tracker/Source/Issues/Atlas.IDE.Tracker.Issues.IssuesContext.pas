@@ -218,6 +218,9 @@ type
     /// <summary>Kennung der Kachel; dieselbe wie früher als Bereich der Willkommensseite (Layouts bleiben).
     /// </summary>
     cTileId = 'atlas.issues';
+    /// <summary>Reihenfolge außerhalb des Atlas-Layouts: nach „Testergebnisse“ (rechte Spalte, im
+    /// Atlas-Layout ohne festen Platz).</summary>
+    cOrder = 26;
     /// <summary>So lange gilt der gelesene Tracker aus .atlas, bevor er neu gelesen wird.</summary>
     cTargetCacheMs = 5000;
   private
