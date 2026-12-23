@@ -241,6 +241,9 @@ begin
   Assert.AreEqual(Ord(TRuleSeverity.Error), Ord(mFiles[0].Findings[0].Severity));
   Assert.AreEqual(0, Integer(Length(TCoChange.CheckedFiles(SettingsWith([Rule('a.pas', ['b.pas'])], 'off'), mRoot,
     Paths([TPath.Combine(mRoot, 'a.pas')])))), 'Regel aus');
+  Assert.IsFalse(TCoChange.HasRules(SettingsWith([Rule('a.pas', ['b.pas'])], 'off')), 'Regel aus');
+  Assert.IsFalse(TCoChange.HasRules(SettingsWith(nil, '')), 'ohne Regeln');
+  Assert.IsTrue(TCoChange.HasRules(SettingsWith([Rule('a.pas', ['b.pas'])], 'error')));
 end;
 
 procedure TCoChangeTests.NoBaseNoticeNamesTheOptions;

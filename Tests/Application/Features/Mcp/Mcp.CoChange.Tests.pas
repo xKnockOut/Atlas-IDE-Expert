@@ -19,7 +19,8 @@ type
     /// <summary>Ist der Partner mitgeändert, gibt es keinen Befund und keinen Hinweis.</summary>
     [Test]
     procedure ChangedPartnerIsQuiet;
-    /// <summary>Ohne Regeln in coChange wird die Versionsverwaltung nicht gefragt.</summary>
+    /// <summary>Ohne Regeln in coChange oder mit co-change-missing = off wird die Versionsverwaltung nicht gefragt.
+    /// </summary>
     [Test]
     procedure WithoutRulesAsksNoVcs;
     /// <summary>Ohne Arbeitskopie keine Befunde, aber ein Hinweis mit dem Grund; die Basis geht weiter.</summary>
@@ -215,6 +216,8 @@ var
   mFake: TFakeVcs;
   mVcs: IMcpVcs;
   mNote: string;
+  mSettings: TServerSettings;
+  mRule: TRuleSetting;
 begin
   mFake := TFakeVcs.Create([InRoot('README.md')], 'keine Arbeitskopie');
   mVcs := mFake;
@@ -222,6 +225,14 @@ begin
     mNote))));
   Assert.AreEqual('', mNote);
   Assert.AreEqual(0, mFake.Calls);
+  mSettings := ReadmeSettings;
+  mRule := Default(TRuleSetting);
+  mRule.Id := 'co-change-missing';
+  mRule.Severity := TRuleSeverity.Off;
+  mSettings.Rules := [mRule];
+  Assert.AreEqual(0, Integer(Length(TMcpCoChange.Findings(mVcs, mSettings, Root, Root, '', mNote))));
+  Assert.AreEqual('', mNote, 'Regel aus: kein Hinweis');
+  Assert.AreEqual(0, mFake.Calls, 'Regel aus');
 end;
 
 procedure TMcpCoChangeTests.WithoutVcsGivesNote;

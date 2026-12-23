@@ -40,6 +40,9 @@ type
   public const
     cRuleId = 'co-change-missing';
   public
+    /// <summary>Gibt es Regeln in ASettings.CoChange, und ist co-change-missing nicht abgeschaltet? Sonst braucht der
+    /// Aufrufer die Versionsverwaltung nicht zu fragen.</summary>
+    class function HasRules(const ASettings: TServerSettings): Boolean; static;
     /// <summary>Fehlende Begleitänderungen in der Reihenfolge der Regeln, je Regel in der Reihenfolge von AChanged.
     /// AChanged: geänderte Dateien relativ zum Ordner der Konfiguration.</summary>
     class function Misses(const ARules: TArray<TCoChangeRule>; const AChanged: TArray<string>):
@@ -80,6 +83,12 @@ const
 {$SCOPEDENUMS OFF}
 
 { TCoChange }
+
+class function TCoChange.HasRules(const ASettings: TServerSettings): Boolean;
+begin
+  Result := (Length(ASettings.CoChange) > 0) and
+    (ASettings.RuleSeverity(cRuleId, TRuleSeverity.Warning) <> TRuleSeverity.Off);
+end;
 
 class function TCoChange.AnyMatches(const APattern: string; const AChanged: TArray<string>): Boolean;
 var

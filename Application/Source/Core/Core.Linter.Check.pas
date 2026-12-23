@@ -144,8 +144,8 @@ type
     /// <summary>SARIF: Baseline-Einträge von Dateien, die es nicht mehr gibt, als „absent“ (nur bei vollem
     /// Lauf).</summary>
     procedure AddAbsentFiles;
-    /// <summary>Befunde co-change-missing (#3921) aus coChange gegen die geänderten Dateien von --changed/--diff;
-    /// ohne Basis nur ein Hinweis.</summary>
+    /// <summary>Befunde co-change-missing (#3921) aus coChange gegen die geänderten Dateien von --changed/--diff, an
+    /// Dateien im Prüfziel und in --units; ohne Basis nur ein Hinweis.</summary>
     procedure AddCoChange;
     /// <summary>Schreibt die Baseline mit den Treffern des Laufs neu; Exit-Code.</summary>
     function WriteBaseline: Integer;
@@ -188,6 +188,7 @@ uses
   Atlas.Common.Findings.Output.Ci,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.History.CoChange,
+  Core.CoChange,
   Core.FindingsCache,
   Core.Linter.Output,
   Core.Linter.Settings,
@@ -602,10 +603,10 @@ end;
 
 procedure TLinterCheck.AddCoChange;
 var
-  mFile, mKept: TCheckedFile;
+  mScope: TCoChangeScope;
 begin
-  if (Length(FCheck.Settings.CoChange) = 0) or FOptions.SuppressionStats or FOptions.SuppressionPatterns or
-    FOptions.Metrics or FOptions.Todos then
+  if not TCoreCoChange.Wanted(FCheck.Settings, FFilter) or FOptions.SuppressionStats or
+    FOptions.SuppressionPatterns or FOptions.Metrics or FOptions.Todos then
   begin
     Exit;
   end;
@@ -614,15 +615,16 @@ begin
     TLinterOutput.Error(TCoChange.NoBaseNotice);
     Exit;
   end;
-  for mFile in TCoChange.CheckedFiles(FCheck.Settings, FCheck.RulesRoot, FGit.Files) do
+  mScope := Default(TCoChangeScope);
+  mScope.Root := FCheck.Root;
+  mScope.SingleFile := TLinterFiles.IsSourceFile(FOptions.CheckTarget) and TFile.Exists(FOptions.CheckTarget);
+  mScope.Filter := FFilter;
+  mScope.WithMarks := TFindingsOutput.NeedsMarks(FOptions.CheckFormat);
+  if FCheck.Baseline <> nil then
   begin
-    mKept := mFile;
-    mKept.Findings := FFilter.Apply(mFile.Findings);
-    if Length(mKept.Findings) > 0 then
-    begin
-      FFiles := FFiles + [mKept];
-    end;
+    mScope.State := TBaselineState.New;
   end;
+  FFiles := TCoreCoChange.AddTo(FFiles, TCoChange.CheckedFiles(FCheck.Settings, FCheck.RulesRoot, FGit.Files), mScope);
 end;
 
 function TLinterCheck.WriteBaseline: Integer;

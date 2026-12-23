@@ -87,7 +87,7 @@ Back to the [README](../../../README.md)
 | `--profile <name>` | rule profile (`standard`, `fast`, `strict`, `security`, `style` or one of your own from `profiles`); overrides `profile` in `atlas.json` |
 | `--baseline <file>` | hide known findings; without it `atlas-baseline.json` next to `atlas.json` applies if present. The editor hides them as well |
 | `--update-baseline` | rewrite the baseline from the current findings, exit code 0. stderr first lists entries without a file with their path (renamed, moved or deleted files; they drop out), then the counters: findings, files, added, removed, unchanged |
-| `--changed [<base>]` | only files changed according to Git (or SVN, see below) against the merge base with `<base>` (default `main`); changed `.dfm`/`.fmx` check their unit, changed `.inc` all units including them, changed `.dproj`/`.dpk`/`.dpr`/`atlas.json` everything |
+| `--changed [<base>]` | only files changed according to Git (or SVN, see below) against the merge base with `<base>` (default `main`); changed `.dfm`/`.fmx` check their unit, changed `.inc` all units including them, changed `.dproj`/`.dpk`/`.dpr`/`atlas.json` everything. Missing accompanying changes (`coChange`, #3921) are reported on files within the check target and `--units`, even if they are not sources |
 | `--diff <ref>` | like `--changed`, but directly against `<ref>` |
 | `--include-uncommitted` | with `--changed`/`--diff` also index, working tree and new files |
 | `--changed-lines` | only findings in changed lines; together with the baseline only new findings in changed lines |
