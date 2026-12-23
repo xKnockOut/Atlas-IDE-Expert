@@ -1,6 +1,7 @@
 ﻿unit Atlas.WinBase.Process.Job.Tests;
 
-// Tests des Windows-Jobs für Kindprozesse (#3857): Terminate und das Freigeben beenden die aufgenommenen Prozesse.
+// Tests des Windows-Jobs für Kindprozesse (#3857): Terminate und das Freigeben beenden die aufgenommenen Prozesse; ohne
+// „beim Schließen beenden“ tut das nur Terminate.
 
 interface
 
@@ -23,6 +24,12 @@ type
     /// <summary>Das Freigeben schließt den Job und beendet, was noch läuft.</summary>
     [Test]
     procedure FreeEndsProcesses;
+    /// <summary>Ohne „beim Schließen beenden“ überlebt der Prozess das Freigeben des Jobs.</summary>
+    [Test]
+    procedure FreeKeepsProcessesWhenAsked;
+    /// <summary>Terminate wirkt auch ohne „beim Schließen beenden“.</summary>
+    [Test]
+    procedure TerminateWorksWithoutKillOnClose;
   end;
 
 implementation
@@ -35,6 +42,7 @@ uses
 const
   cExitCode = 7;
   cWaitMs = 5000;
+  cStillRunningMs = 300;
 
 function TAtlasProcessJobTests.StartIn(AJob: TAtlasProcessJob): THandle;
 var
@@ -88,6 +96,44 @@ begin
     Assert.IsTrue(WaitForSingleObject(mProcess, cWaitMs) = WAIT_OBJECT_0, 'beendet');
   finally
     CloseHandle(mProcess);
+  end;
+end;
+
+procedure TAtlasProcessJobTests.FreeKeepsProcessesWhenAsked;
+var
+  mJob: TAtlasProcessJob;
+  mProcess: THandle;
+begin
+  mJob := TAtlasProcessJob.Create(False);
+  try
+    mProcess := StartIn(mJob);
+  finally
+    mJob.Free;
+  end;
+  try
+    Assert.IsTrue(WaitForSingleObject(mProcess, cStillRunningMs) = WAIT_TIMEOUT, 'läuft weiter');
+  finally
+    TerminateProcess(mProcess, cExitCode);
+    CloseHandle(mProcess);
+  end;
+end;
+
+procedure TAtlasProcessJobTests.TerminateWorksWithoutKillOnClose;
+var
+  mJob: TAtlasProcessJob;
+  mProcess: THandle;
+begin
+  mJob := TAtlasProcessJob.Create(False);
+  try
+    mProcess := StartIn(mJob);
+    try
+      Assert.IsTrue(mJob.Terminate(cExitCode), 'Terminate');
+      Assert.IsTrue(WaitForSingleObject(mProcess, cWaitMs) = WAIT_OBJECT_0, 'beendet');
+    finally
+      CloseHandle(mProcess);
+    end;
+  finally
+    mJob.Free;
   end;
 end;
 
