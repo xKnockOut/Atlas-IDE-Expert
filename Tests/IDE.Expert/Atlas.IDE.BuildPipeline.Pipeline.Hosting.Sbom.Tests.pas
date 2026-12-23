@@ -28,6 +28,10 @@ type
     procedure NoServerNoCheck;
     [Test]
     procedure CheckAsksTheServer;
+    /// <summary>Der Release-Wächter sagt, dass er die Stückliste nicht prüfen konnte, statt sie wie eine saubere zu
+    /// behandeln.</summary>
+    [Test]
+    procedure UnansweredCheckIsAProblem;
   end;
 
 implementation
@@ -168,6 +172,33 @@ begin
   finally
     mFake.Free;
   end;
+end;
+
+/// <summary>Befunde des Release-Wächters, wenn der Server AReply antwortet.</summary>
+function ProblemsWith(const AReply: string): TArray<TAtlasReleaseSbomProblem>;
+var
+  mFake: TAtlasLspSessionFake;
+begin
+  mFake := TAtlasLspSessionFake.Create(AReply);
+  try
+    Result := TAtlasIdeSbom.Problems(mFake.Session, Target);
+  finally
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasIdeSbomTests.UnansweredCheckIsAProblem;
+var
+  mProblems: TArray<TAtlasReleaseSbomProblem>;
+begin
+  Assert.AreEqual(2, Integer(Length(ProblemsWith('"result":' + cAnswer))), 'Befunde des Servers');
+  Assert.AreEqual(0, Integer(Length(ProblemsWith('"result":{"components":1,"problems":[]}'))), 'nichts zu melden');
+  mProblems := ProblemsWith('"error":{"code":-32603,"message":"kaputt"}');
+  Assert.AreEqual(1, Integer(Length(mProblems)), 'Fehler oder Zeitlimit');
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.NotChecked, mProblems[0].Kind);
+  mProblems := ProblemsWith('"result":{"error":"kein Projekt"}');
+  Assert.AreEqual(1, Integer(Length(mProblems)), 'Fehlertext statt Stückliste');
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.NotChecked, mProblems[0].Kind);
 end;
 
 initialization

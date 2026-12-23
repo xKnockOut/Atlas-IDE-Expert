@@ -74,85 +74,12 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Tags,
+  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.TestSupport,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport;
 
 const
   /// <summary>Tracker des gezeigten Projekts.</summary>
   cTracker = 'https://firma.youtrack.cloud';
-
-type
-  /// <summary>Werkzeuge mit fester Hilfe und festem Tracker.</summary>
-  TFakeTools = class(TInterfacedObject, IAtlasIssuesTools)
-  private
-    /// <summary>Hilfe beim Tippen.</summary>
-    FAssist: IAtlasQueryAssist;
-    /// <summary>Adresse des Trackers.</summary>
-    FUrl: string;
-  public
-    /// <summary>Werkzeuge mit der Hilfe AAssist und dem Tracker unter AUrl.</summary>
-    constructor Create(const AAssist: IAtlasQueryAssist; const AUrl: string);
-    /// <inheritdoc/>
-    procedure TakeOver(const AKey: string);
-    /// <inheritdoc/>
-    procedure Narrow(const AText: string);
-    /// <inheritdoc/>
-    function NarrowExample: string;
-    /// <inheritdoc/>
-    function Assist: IAtlasQueryAssist;
-    /// <inheritdoc/>
-    function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
-    /// <inheritdoc/>
-    procedure EditQueries;
-    /// <inheritdoc/>
-    function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
-  end;
-
-{ TFakeTools }
-
-constructor TFakeTools.Create(const AAssist: IAtlasQueryAssist; const AUrl: string);
-begin
-  inherited Create;
-  FAssist := AAssist;
-  FUrl := AUrl;
-end;
-
-procedure TFakeTools.TakeOver(const AKey: string);
-begin
-  Assert.Fail('Die Zeile übernimmt nichts');
-end;
-
-procedure TFakeTools.Narrow(const AText: string);
-begin
-  Assert.Fail('Die Zeile geht über Apply');
-end;
-
-function TFakeTools.NarrowExample: string;
-begin
-  Result := 'tag: Release';
-end;
-
-function TFakeTools.Assist: IAtlasQueryAssist;
-begin
-  Result := FAssist;
-end;
-
-function TFakeTools.AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
-begin
-  ATarget := TAtlasTrackerTarget.Create('youtrack', FUrl, 'ATL', '');
-  Result := True;
-end;
-
-procedure TFakeTools.EditQueries;
-begin
-  Assert.Fail('Die Zeile bearbeitet nichts');
-end;
-
-function TFakeTools.FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
-begin
-  Result := False;
-  Assert.Fail('Die Zeile kennt keine Tags');
-end;
 
 { TAtlasIssuesNarrowBarTests }
 
@@ -163,7 +90,7 @@ begin
   FSeen := '';
   FView := Default(TAtlasIssuesView);
   FView.CanNarrow := True;
-  FTools := TFakeTools.Create(nil, cTracker);
+  FTools := TFakeIssuesTools.Create(nil, cTracker);
   FHost := TForm.CreateNew(nil);
   FHost.Width := 400;
   FBar := TAtlasIssuesNarrowBar.Create(FHost, FHost, Actions);
@@ -290,7 +217,7 @@ begin
   FBar.Edit.Text := 'tag: N';
   FBar.Update(FView, FHost);
   Assert.AreEqual('tag: N', FBar.Edit.Text, 'gleicher Tracker');
-  FTools := TFakeTools.Create(nil, 'https://anders.youtrack.cloud');
+  FTools := TFakeIssuesTools.Create(nil, 'https://anders.youtrack.cloud');
   FBar.Update(FView, FHost);
   Assert.IsFalse(FBar.Bar.Visible);
   Assert.AreEqual('', FBar.Edit.Text);
@@ -310,7 +237,7 @@ var
 begin
   mFake := TFakeQueryAssist.Create;
   mAssist := mFake;
-  FTools := TFakeTools.Create(mAssist, cTracker);
+  FTools := TFakeIssuesTools.Create(mAssist, cTracker);
   FBar.Open;
   FBar.Edit.RequestDelay := 0;
   FBar.Edit.Text := 'tag';
@@ -319,7 +246,7 @@ begin
   // Dieselbe Hilfe nicht neu setzen: Das Feld vergäße seine Vorschläge.
   FBar.Update(FView, FHost);
   Assert.IsTrue(FBar.Edit.Assist = mAssist);
-  FTools := TFakeTools.Create(nil, cTracker);
+  FTools := TFakeIssuesTools.Create(nil, cTracker);
   FBar.Update(FView, FHost);
   Assert.IsTrue(FBar.Edit.Assist = nil, 'issues.queryAssist aus');
 end;

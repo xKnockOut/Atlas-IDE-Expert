@@ -121,7 +121,6 @@ uses
   Core.Linter.CorpusJob,
   Core.TemporaryWorktree,
   Shell.Linter,
-  Core.Sbom,
   Atlas.Common.Checks.Contract;
 
 function NewProcess: ICompilerProcess;
@@ -139,11 +138,6 @@ end;
 function VcsAccess: TCoreVcsAccess;
 begin
   Result := TShellPlatformAdapters.VcsAccess;
-end;
-
-function SbomHost: TCoreSbomHost;
-begin
-  Result := TShellPlatformAdapters.SbomHost;
 end;
 
 function GitDirOf(AFolder: string): string;
@@ -584,7 +578,7 @@ begin
   Result.Adapters.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(
     TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
   Result.Adapters.CommitMessage := TMcpCommitMessageAdapter.New(McpWorkspace, VcsAccess, Group.Logger);
-  Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, SbomHost);
+  Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, TShellPlatformAdapters.SbomSession());
   Result.Started := Now;
 end;
 

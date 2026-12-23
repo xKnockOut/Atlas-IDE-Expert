@@ -98,7 +98,9 @@ type
     TestRuns: Integer;
     /// <summary>Bestandene Tests aller Testläufe.</summary>
     TestsPassed: Integer;
-    /// <summary>Tests aller Testläufe.</summary>
+    /// <summary>Rote Tests aller Testläufe.</summary>
+    TestsRed: Integer;
+    /// <summary>Tests aller Testläufe, auch übersprungene.</summary>
     TestsTotal: Integer;
     /// <summary>Zeilen, die nicht gelungen sind, mit Testläufen.</summary>
     Bad: Integer;
@@ -143,6 +145,7 @@ begin
     begin
       Inc(Result.TestRuns);
       Inc(Result.TestsPassed, mRow.TestsPassed);
+      Inc(Result.TestsRed, mRow.Errors);
       Inc(Result.TestsTotal, mRow.TestsTotal);
     end
     else
@@ -185,10 +188,9 @@ begin
   Append(Result, ', ', Counted(ACounts.States[TAtlasMatrixState.Cancelled], TId.CountCancelled, TId.CountCancelled));
 end;
 
-/// <summary>Zusammenfassung der Testläufe; '' ohne.</summary>
+/// <summary>Zusammenfassung der Testläufe; '' ohne. Übersprungene Tests sind weder bestanden noch rot und stehen für
+/// sich.</summary>
 function TestSummary(const ACounts: TRunCounts): string;
-var
-  mRed: Integer;
 begin
   if ACounts.TestRuns = 0 then
   begin
@@ -198,15 +200,16 @@ begin
   begin
     Exit(T(TId.TestsNoResult));
   end;
-  mRed := ACounts.TestsTotal - ACounts.TestsPassed;
-  if mRed > 0 then
+  if ACounts.TestsRed > 0 then
   begin
-    Result := F(TId.TestsRed, [TAtlasStrings.Grouped(mRed), TAtlasStrings.Grouped(ACounts.TestsTotal)]);
+    Result := F(TId.TestsRed, [TAtlasStrings.Grouped(ACounts.TestsRed), TAtlasStrings.Grouped(ACounts.TestsTotal)]);
   end
   else
   begin
-    Result := F(TId.TestsPassed, [TAtlasStrings.Grouped(ACounts.TestsTotal)]);
+    Result := F(TId.TestsPassed, [TAtlasStrings.Grouped(ACounts.TestsPassed)]);
   end;
+  Append(Result, ', ', Counted(ACounts.TestsTotal - ACounts.TestsPassed - ACounts.TestsRed, TId.CountSkipped,
+    TId.CountSkipped));
 end;
 
 /// <summary>Wie lange AThen her ist: „gerade eben“, „vor 2 min“, „vor 3 h“.</summary>

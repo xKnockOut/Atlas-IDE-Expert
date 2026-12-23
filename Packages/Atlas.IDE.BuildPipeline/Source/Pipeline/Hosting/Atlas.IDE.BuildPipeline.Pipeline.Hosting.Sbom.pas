@@ -56,6 +56,10 @@ type
     /// Antwort.</summary>
     class function Check(const ASession: TLspSession; const ATarget: TAtlasSbomTarget;
       out AResult: TAtlasSbomAnswer): Boolean; static;
+    /// <summary>Befunde für den Release-Wächter: die des Servers; ohne brauchbare Antwort der Hinweis NotChecked,
+    /// damit eine ausgefallene Prüfung nicht wie eine saubere Stückliste aussieht.</summary>
+    class function Problems(const ASession: TLspSession;
+      const ATarget: TAtlasSbomTarget): TArray<TAtlasReleaseSbomProblem>; static;
   end;
 
 implementation
@@ -65,8 +69,9 @@ uses
   Atlas.Text.Json;
 
 const
+  /// <summary>Namen im JSON des Servers; '' = die Art trägt nur das Plugin ein.</summary>
   cKinds: array[TAtlasReleaseSbomKind] of string = ('versionMissing', 'licenseMissing', 'licenseDenied',
-    'licenseReview', 'vulnerability', 'vulnerabilitiesUnchecked');
+    'licenseReview', 'vulnerability', 'vulnerabilitiesUnchecked', '');
 
 class function TAtlasIdeSbom.ArgumentsJson(const ATarget: TAtlasSbomTarget; AWrite: Boolean): string;
 var
@@ -94,6 +99,10 @@ var
 begin
   AKind := TAtlasReleaseSbomKind.VersionMissing;
   Result := False;
+  if AName = '' then
+  begin
+    Exit;
+  end;
   for mKind := Low(TAtlasReleaseSbomKind) to High(TAtlasReleaseSbomKind) do
   begin
     if SameText(AName, cKinds[mKind]) then
@@ -171,18 +180,31 @@ begin
     Exit;
   end;
   mArguments := TJsonRead.ParseArray(ArgumentsJson(ATarget, False));
+  // Der Befehl übernimmt die Argumente; die Antwort gehört dem Aufrufer und ist nil, wenn das Zeitlimit abläuft oder
+  // der Server weg ist (#493).
+  mAnswer := ASession.ExecuteCommand(cCommand, mArguments, cCheckTimeoutMs);
   try
-    // Der Befehl übernimmt die Argumente; die Antwort gehört dem Aufrufer.
-    mAnswer := ASession.ExecuteCommand(cCommand, mArguments, cCheckTimeoutMs);
-    try
-      Result := AnswerOf(mAnswer, AResult);
-    finally
-      mAnswer.Free;
-    end;
-  except
-    // Zeitlimit oder Server weg: keine Prüfung, der Build läuft (#493).
-    on E: ELspClientError do
-      Result := False;
+    Result := AnswerOf(mAnswer, AResult);
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+class function TAtlasIdeSbom.Problems(const ASession: TLspSession;
+  const ATarget: TAtlasSbomTarget): TArray<TAtlasReleaseSbomProblem>;
+var
+  mAnswer: TAtlasSbomAnswer;
+begin
+  if Check(ASession, ATarget, mAnswer) then
+  begin
+    Result := mAnswer.Problems;
+  end
+  else
+  begin
+    Result := nil;
+    SetLength(Result, 1);
+    Result[0] := Default(TAtlasReleaseSbomProblem);
+    Result[0].Kind := TAtlasReleaseSbomKind.NotChecked;
   end;
 end;
 

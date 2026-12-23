@@ -3,8 +3,8 @@
 /// Host-Rolle Core: Hülle um den Netzzugriff des Abgleichs mit OSV.dev (#3616). Antwortet der Dienst nicht, fragt eine
 /// Minute lang niemand mehr, der nicht länger warten darf als der vergebliche Versuch: Sonst wartete ein Prüflauf über
 /// viele Projekte ohne Netz bei jedem Projekt von vorn. Wer mehr Zeit hat (--sbom nach dem Release-Wächter), versucht es
-/// selbst. Eine Antwort beendet den Ausfall. Ein Objekt gilt für alle Projekte und Threads eines Laufs; die Shell legt
-/// es in TCoreSbomHost.Http.</remarks>
+/// selbst. Eine Antwort beendet den Ausfall. Ein Objekt gilt für alle Projekte und Threads eines Laufs bzw. einer
+/// Sitzung des Servers; die Shell legt es in TCoreSbomHost.Http.</remarks>
 unit Core.Sbom.Outage;
 
 interface

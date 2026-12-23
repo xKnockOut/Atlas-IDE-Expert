@@ -68,6 +68,9 @@ type
     /// Protokoll.</summary>
     [Test]
     procedure WithoutNetworkNothingIsLogged;
+    /// <summary>Kam keine neue Antwort und gilt eine alte ohne Treffer, steht auch das im Protokoll.</summary>
+    [Test]
+    procedure OldAnswersAreLogged;
   end;
 
 implementation
@@ -275,8 +278,10 @@ begin
   mFound := nil;
 end;
 
-/// <summary>Vulnerable für das Projekt AProject mit dem Netzzugriff AHttp; liefert, was im Protokoll steht.</summary>
-function LogOf(AProject: TSbomDiskProject; const AHttp: ISbomHttp): string;
+/// <summary>Vulnerable für das Projekt AProject mit dem Netzzugriff AHttp und dem Zwischenspeicher ACache; liefert,
+/// was im Protokoll steht.</summary>
+function LogOf(AProject: TSbomDiskProject; const AHttp: ISbomHttp; const ACache: ISbomVulnerabilityCache = nil):
+  string;
 var
   mLoggerObject: TLogger;
   mLogger: ILogger;
@@ -289,7 +294,7 @@ begin
   mSink := TRecentLogSink.Create;
   mSinkHold := mSink;
   mLoggerObject.AddSink(mSinkHold, TLogLevel.Warning);
-  mLibraries := TCoreSbomLibraries.Create(TFakeOsv.SpringSettings(AProject), TFakeOsv.Host(AHttp), mLogger);
+  mLibraries := TCoreSbomLibraries.Create(TFakeOsv.SpringSettings(AProject), TFakeOsv.Host(AHttp, ACache), mLogger);
   Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(AProject.SourceFile))));
   Result := string.Join(#10, mSink.Lines);
 end;
@@ -311,6 +316,28 @@ end;
 procedure TCoreSbomLibrariesTests.WithoutNetworkNothingIsLogged;
 begin
   Assert.AreEqual('', LogOf(FProject, nil));
+end;
+
+procedure TCoreSbomLibrariesTests.OldAnswersAreLogged;
+var
+  mHttp: TRecordingHttp;
+  mHold: ISbomHttp;
+  mCache: ISbomVulnerabilityCache;
+  mOld: TSbomCachedVulnerabilities;
+  mLog: string;
+begin
+  mOld := Default(TSbomCachedVulnerabilities);
+  mOld.Package := TFakeOsv.cSpringPurl;
+  mOld.CheckedAt := EncodeDate(2025, 1, 5);
+  mCache := TMemoryVulnerabilityCache.Create;
+  mCache.Put(mOld);
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  mHttp.Failure := 'kein Netz';
+  mLog := LogOf(FProject, mHold, mCache);
+  Assert.Contains(mLog, '1 Komponente(n) nur mit einer alten Antwort von OSV.dev abgeglichen');
+  Assert.Contains(mLog, 'Antwort vom 2025-01-05, keine neue: OSV.dev nicht erreichbar: kein Netz');
+  Assert.AreEqual('', LogOf(FProject, nil, mCache), 'ohne Netzzugriff mit Absicht');
 end;
 
 initialization

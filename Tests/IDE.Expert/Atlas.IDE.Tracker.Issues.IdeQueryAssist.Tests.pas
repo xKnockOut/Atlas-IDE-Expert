@@ -117,6 +117,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
   Atlas.Core.Tracker.TestSupport;
 
 const
@@ -237,16 +238,8 @@ begin
 end;
 
 procedure TAtlasIdeQueryAssistTests.RunWork;
-var
-  mWork: TArray<TProc>;
-  mIndex: Integer;
 begin
-  mWork := FWork;
-  FWork := nil;
-  for mIndex := 0 to High(mWork) do
-  begin
-    mWork[mIndex]();
-  end;
+  RunTestWork(FWork);
 end;
 
 function TAtlasIdeQueryAssistTests.SentCount: Integer;

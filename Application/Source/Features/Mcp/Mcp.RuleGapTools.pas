@@ -37,9 +37,9 @@ type
     /// <summary>Fallen des Projekts (compiler.trapCatalog); ihre Regeln decken Meldungen wie die der eingebauten.
     /// </summary>
     ProjectTraps: TArray<TProjectTrap>;
-    /// <summary>Im Projekt ausgeschaltete Regeln (TMcpRuleGapTools.OffRules): Was nur sie melden, ist keine Lücke.
-    /// </summary>
-    OffRules: TArray<string>;
+    /// <summary>Sagt je Datei, welche Regeln dort aus sind (TMcpRuleGapTools.OffRules): Was nur sie melden, ist keine
+    /// Lücke. nil = alle an.</summary>
+    RuleDocs: IMcpRuleDocs;
     /// <summary>Delphi-Version des Baus für die neuen Lücken; '' = unbekannt.</summary>
     DelphiVersion: string;
     /// <summary>text (Vorgabe bei ''), json oder markdown.</summary>
@@ -53,8 +53,10 @@ type
     /// <summary>Antwort des Werkzeugs im Format ARequest.Format; EMcpToolError ohne Meldungen und Speicher oder bei
     /// unbekanntem Format.</summary>
     class function Answer(const ARequest: TMcpRuleGapRequest): string; static;
-    /// <summary>Regeln aus ARuleDocs, die unter ASettings ausgeschaltet sind; nil ohne ARuleDocs.</summary>
-    class function OffRules(const ARuleDocs: IMcpRuleDocs; const ASettings: TServerSettings): TArray<string>; static;
+    /// <summary>Regeln aus ARuleDocs, die unter ASettings für die Datei ARelativePath nicht laufen, auch wegen
+    /// "overrides"; nil ohne ARuleDocs.</summary>
+    class function OffRules(const ARuleDocs: IMcpRuleDocs; const ASettings: TServerSettings;
+      const ARelativePath: string): TArray<string>; static;
   end;
 
 implementation
@@ -151,7 +153,7 @@ var
   mScan: TRuleGapScanRequest;
   mScope: TMcpRuleScope;
   mReadText: TMcpReadText;
-  mOffRules: TArray<string>;
+  mRuleDocs: IMcpRuleDocs;
 begin
   mScan := Default(TRuleGapScanRequest);
   mScan.Messages := RootedMessages(ARequest);
@@ -167,15 +169,18 @@ begin
   mScan.DelphiVersion := ARequest.DelphiVersion;
   mScan.Date := ARequest.Now;
   mScope := ARequest.Scope;
-  mOffRules := ARequest.OffRules;
+  mRuleDocs := ARequest.RuleDocs;
   mScan.Findings :=
     function(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean
+    var
+      mRelativePath: string;
     begin
       ACheck := Default(TRuleGapCheck);
-      ACheck.OffRules := mOffRules;
-      Result := not mScope.Settings.IsExcluded(TTextNames.RelativeTo(mScope.Root, AFileName));
+      mRelativePath := TTextNames.RelativeTo(mScope.Root, AFileName);
+      Result := not mScope.Settings.IsExcluded(mRelativePath);
       if Result then
       begin
+        ACheck.OffRules := TMcpRuleGapTools.OffRules(mRuleDocs, mScope.Settings, mRelativePath);
         ACheck.Findings := FindingsOf(mScope, AFileName, AText);
       end;
     end;
@@ -238,8 +243,8 @@ begin
   end;
 end;
 
-class function TMcpRuleGapTools.OffRules(const ARuleDocs: IMcpRuleDocs; const ASettings: TServerSettings):
-  TArray<string>;
+class function TMcpRuleGapTools.OffRules(const ARuleDocs: IMcpRuleDocs; const ASettings: TServerSettings;
+  const ARelativePath: string): TArray<string>;
 var
   mRule: TFindingRuleInfo;
 begin
@@ -250,7 +255,7 @@ begin
   end;
   for mRule in ARuleDocs.Rules(TAtlasLocale.Code(TTextLanguage.English)) do
   begin
-    if ARuleDocs.State(mRule.Id, ASettings).Severity = TRuleSeverity.Off then
+    if not ARuleDocs.RuleOn(mRule.Id, ASettings, ARelativePath) then
     begin
       Result := Result + [mRule.Id];
     end;

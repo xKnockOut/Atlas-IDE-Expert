@@ -13,6 +13,7 @@
 /// - CanFocusNow: Fokus jetzt möglich, auch am Formular. CanFocus prüft das Formular selbst nicht, SetFocus wirft
 ///   dann EInvalidOperation („kann nicht fokussiert werden“), etwa wenn die IDE ihr Hauptfenster beim Start eines
 ///   Programms sperrt.
+/// - TakeFocus: Fokus nehmen, auch in einer Kachel der Willkommensseite, die nur ein Fenster und kein Formular hat.
 /// - OuterHeight: Höhe eines ausgerichteten Teils samt Rand, für die Rechnung, was dem Rest bleibt.
 /// - ForgetRemoved: Feld in Notification vergessen, wenn die gemerkte Komponente freigegeben wird.</remarks>
 unit Atlas.Vcl.Controls.Helpers;
@@ -76,6 +77,9 @@ type
     /// <summary>True, wenn SetFocus auf AControl jetzt gelingt: CanFocus, gezeigt, und das Formular darüber
     /// sichtbar und freigegeben (CanFocus prüft das Formular selbst nicht).</summary>
     class function CanFocusNow(AControl: TWinControl): Boolean; static;
+    /// <summary>Gibt AControl den Fokus, wenn das jetzt geht, auch in einer Kachel ohne Formular; verborgen
+    /// nichts.</summary>
+    class procedure TakeFocus(AControl: TWinControl); static;
     /// <summary>Für Notification: Wird AComponent freigegeben (AOperation = opRemove) und ist es AField, wird AField
     /// nil.</summary>
     class procedure ForgetRemoved<T: TComponent>(var AField: T; AComponent: TComponent; AOperation: TOperation);
@@ -250,6 +254,23 @@ begin
   // Wie TWinControl.SetFocus: das oberste Formular (FocusControl, dort SetFocus mit Visible und Enabled).
   mForm := GetParentForm(AControl);
   Result := (mForm <> nil) and mForm.Visible and mForm.Enabled;
+end;
+
+class procedure TAtlasControls.TakeFocus(AControl: TWinControl);
+begin
+  if not AControl.Showing then
+  begin
+    Exit;
+  end;
+  if GetParentForm(AControl) = nil then
+  begin
+    // CanFocus und SetFocus brauchen ein Formular; die Kachel hat nur ein Fenster.
+    Winapi.Windows.SetFocus(AControl.Handle);
+  end
+  else if CanFocusNow(AControl) then
+  begin
+    AControl.SetFocus;
+  end;
 end;
 
 class procedure TAtlasControls.ForgetRemoved<T>(var AField: T; AComponent: TComponent; AOperation: TOperation);

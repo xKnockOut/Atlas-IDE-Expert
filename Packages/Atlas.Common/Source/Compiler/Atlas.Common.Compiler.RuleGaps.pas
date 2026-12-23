@@ -54,7 +54,7 @@ type
     Last: TDateTime;
     DelphiVersion: string;
     Example: string;
-    /// <summary>Die Lücken, die jüngste zuerst.</summary>
+    /// <summary>Die Lücken, die jüngste zuerst, bei gleichem Datum nach Datei, Zeile und Text.</summary>
     Gaps: TArray<TRuleGap>;
   end;
 
@@ -88,9 +88,9 @@ type
     /// mit, die inzwischen eine Regel deckt.</summary>
     class function Merge(const AStored, ANew: TArray<TRuleGap>; const ACompared: TArray<TRuleGapFileCode>;
       ANow: TDateTime): TArray<TRuleGap>; static;
-    /// <summary>AGaps ohne die Lücke an der Stelle ASite (Code, Datei, Zeile und Text); ohne Datei in ASite ohne alle
-    /// Lücken des Codes.</summary>
-    class function Without(const AGaps: TArray<TRuleGap>; const ASite: TRuleGap): TArray<TRuleGap>; static;
+    /// <summary>AGaps ohne die Lücken an den Stellen ASites (Code, Datei, Zeile und Text); eine Stelle ohne Datei nimmt
+    /// alle Lücken ihres Codes mit.</summary>
+    class function Without(const AGaps: TArray<TRuleGap>; const ASites: TArray<TRuleGap>): TArray<TRuleGap>; static;
     /// <summary>Gruppen je Code, nach Anzahl absteigend, bei gleicher Anzahl nach Code.</summary>
     class function Groups(const AGaps: TArray<TRuleGap>): TArray<TRuleGapGroup>; static;
   end;
@@ -134,6 +134,25 @@ end;
 function SiteKey(const AGap: TRuleGap): string;
 begin
   Result := Format('%s|%d|%s', [FileKey(AGap.Code, AGap.FileName), AGap.Line, AGap.Text]);
+end;
+
+/// <summary>Schlüssel für den Code allein.</summary>
+function CodeKey(const ACode: string): string;
+begin
+  Result := UpperCase(ACode);
+end;
+
+/// <summary>Schlüssel dessen, was TRuleGaps.Without zu AGap entfernt: die Stelle, ohne Datei der ganze Code.</summary>
+function DropKey(const AGap: TRuleGap): string;
+begin
+  if AGap.FileName = '' then
+  begin
+    Result := CodeKey(AGap.Code);
+  end
+  else
+  begin
+    Result := SiteKey(AGap);
+  end;
 end;
 
 function LinesOf(const AFindings: TArray<TRuleGapFinding>): TFindingLines;
@@ -197,14 +216,23 @@ begin
     not MatchText(AExplanation.Message.Code, cExemptCodes);
 end;
 
-/// <summary>Neueste zuerst.</summary>
-procedure SortByDate(var AGaps: TArray<TRuleGap>);
+/// <summary>Neueste zuerst; alle Lücken eines Baus tragen dasselbe Datum, dann nach Datei, Zeile und Text (Sort ist
+/// nicht stabil).</summary>
+function CompareGaps(const ALeft, ARight: TRuleGap): Integer;
 begin
-  TArray.Sort<TRuleGap>(AGaps, TComparer<TRuleGap>.Construct(
-    function(const ALeft, ARight: TRuleGap): Integer
-    begin
-      Result := CompareValue(ARight.Date, ALeft.Date);
-    end));
+  Result := CompareValue(ARight.Date, ALeft.Date);
+  if Result = 0 then
+  begin
+    Result := CompareText(ALeft.FileName, ARight.FileName);
+  end;
+  if Result = 0 then
+  begin
+    Result := CompareValue(ALeft.Line, ARight.Line);
+  end;
+  if Result = 0 then
+  begin
+    Result := CompareStr(ALeft.Text, ARight.Text);
+  end;
 end;
 
 procedure SortByCount(var AGroups: TArray<TRuleGapGroup>);
@@ -220,10 +248,10 @@ begin
     end));
 end;
 
-function GroupOf(const AGaps: TArray<TRuleGap>): TRuleGapGroup;
+function GroupOf(AGaps: TList<TRuleGap>): TRuleGapGroup;
 begin
-  Result.Gaps := Copy(AGaps);
-  SortByDate(Result.Gaps);
+  AGaps.Sort(TComparer<TRuleGap>.Construct(CompareGaps));
+  Result.Gaps := AGaps.ToArray;
   Result.Code := Result.Gaps[0].Code;
   Result.Count := Length(Result.Gaps);
   Result.Last := Result.Gaps[0].Date;
@@ -240,8 +268,11 @@ var
   mSites: TDictionary<string, Boolean>;
   mExplanation: TCompilerExplanation;
   mGap: TRuleGap;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(AExplanations));
+  mCount := 0;
   mSites := nil;
   mLines := LinesOf(AFindings);
   try
@@ -251,13 +282,15 @@ begin
       mGap := GapOf(mExplanation, ADelphiVersion, ADate);
       if IsCandidate(mExplanation) and not IsCovered(mExplanation, mLines) and mSites.TryAdd(SiteKey(mGap), True) then
       begin
-        Result := Result + [mGap];
+        Result[mCount] := mGap;
+        Inc(mCount);
       end;
     end;
   finally
     mSites.Free;
     mLines.Free;
   end;
+  SetLength(Result, mCount);
 end;
 
 class function TRuleGaps.GapOf(const AExplanation: TCompilerExplanation; const ADelphiVersion: string;
@@ -286,8 +319,11 @@ var
   mKeys: TDictionary<string, Boolean>;
   mExplanation: TCompilerExplanation;
   mFileCode: TRuleGapFileCode;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(AExplanations));
+  mCount := 0;
   mKeys := TDictionary<string, Boolean>.Create;
   try
     for mExplanation in AExplanations do
@@ -296,12 +332,14 @@ begin
       mFileCode.FileName := mExplanation.Message.FileName;
       if IsCandidate(mExplanation) and mKeys.TryAdd(FileKey(mFileCode.Code, mFileCode.FileName), True) then
       begin
-        Result := Result + [mFileCode];
+        Result[mCount] := mFileCode;
+        Inc(mCount);
       end;
     end;
   finally
     mKeys.Free;
   end;
+  SetLength(Result, mCount);
 end;
 
 class function TRuleGaps.Merge(const AStored, ANew: TArray<TRuleGap>; const ACompared: TArray<TRuleGapFileCode>;
@@ -310,8 +348,11 @@ var
   mReplaced: TDictionary<string, Boolean>;
   mFileCode: TRuleGapFileCode;
   mGap: TRuleGap;
+  mCount: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(AStored) + Length(ANew));
+  mCount := 0;
   mReplaced := TDictionary<string, Boolean>.Create;
   try
     for mFileCode in ACompared do
@@ -326,47 +367,75 @@ begin
     begin
       if (mGap.Date >= ANow - cKeepDays) and not mReplaced.ContainsKey(FileKey(mGap.Code, mGap.FileName)) then
       begin
-        Result := Result + [mGap];
+        Result[mCount] := mGap;
+        Inc(mCount);
       end;
     end;
   finally
     mReplaced.Free;
   end;
-  Result := Result + ANew;
+  for mGap in ANew do
+  begin
+    Result[mCount] := mGap;
+    Inc(mCount);
+  end;
+  SetLength(Result, mCount);
 end;
 
-class function TRuleGaps.Without(const AGaps: TArray<TRuleGap>; const ASite: TRuleGap): TArray<TRuleGap>;
+class function TRuleGaps.Without(const AGaps: TArray<TRuleGap>; const ASites: TArray<TRuleGap>): TArray<TRuleGap>;
 var
+  mDropped: TDictionary<string, Boolean>;
   mGap: TRuleGap;
+  mCount: Integer;
 begin
   Result := nil;
-  for mGap in AGaps do
-  begin
-    if not SameText(mGap.Code, ASite.Code) or ((ASite.FileName <> '') and (SiteKey(mGap) <> SiteKey(ASite))) then
+  SetLength(Result, Length(AGaps));
+  mCount := 0;
+  mDropped := TDictionary<string, Boolean>.Create;
+  try
+    for mGap in ASites do
     begin
-      Result := Result + [mGap];
+      mDropped.AddOrSetValue(DropKey(mGap), True);
     end;
+    for mGap in AGaps do
+    begin
+      if not mDropped.ContainsKey(DropKey(mGap)) and not mDropped.ContainsKey(CodeKey(mGap.Code)) then
+      begin
+        Result[mCount] := mGap;
+        Inc(mCount);
+      end;
+    end;
+  finally
+    mDropped.Free;
   end;
+  SetLength(Result, mCount);
 end;
 
 class function TRuleGaps.Groups(const AGaps: TArray<TRuleGap>): TArray<TRuleGapGroup>;
 var
-  mByCode: TDictionary<string, TArray<TRuleGap>>;
+  mByCode: TObjectDictionary<string, TList<TRuleGap>>;
   mGap: TRuleGap;
-  mGaps: TArray<TRuleGap>;
+  mGaps: TList<TRuleGap>;
+  mCount: Integer;
 begin
   Result := nil;
-  mByCode := TDictionary<string, TArray<TRuleGap>>.Create;
+  mByCode := TObjectDictionary<string, TList<TRuleGap>>.Create([doOwnsValues]);
   try
     for mGap in AGaps do
     begin
-      mGaps := nil;
-      mByCode.TryGetValue(UpperCase(mGap.Code), mGaps);
-      mByCode.AddOrSetValue(UpperCase(mGap.Code), mGaps + [mGap]);
+      if not mByCode.TryGetValue(CodeKey(mGap.Code), mGaps) then
+      begin
+        mGaps := TList<TRuleGap>.Create;
+        mByCode.Add(CodeKey(mGap.Code), mGaps);
+      end;
+      mGaps.Add(mGap);
     end;
+    SetLength(Result, mByCode.Count);
+    mCount := 0;
     for mGaps in mByCode.Values do
     begin
-      Result := Result + [GroupOf(mGaps)];
+      Result[mCount] := GroupOf(mGaps);
+      Inc(mCount);
     end;
   finally
     mByCode.Free;
