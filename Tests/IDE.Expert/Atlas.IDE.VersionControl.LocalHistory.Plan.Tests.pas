@@ -130,7 +130,7 @@ begin
   mQuery.Search := ASearch;
   Result := '';
   for mEntry in TAtlasLocalHistoryPlan.Entries(ASample.Index, mQuery, ExtractFileDir(ASample.PathOf('A.pas')),
-    CaptionOf) do
+    CaptionOf()) do
   begin
     Result := Result + ',' + mEntry.Id.ToString;
   end;
@@ -260,7 +260,7 @@ begin
   FFolder.History.RecordSaved(TArray<string>.Create(FFolder.PathOf('A.pas'), FFolder.PathOf('B.pas')));
   mQuery.Show := TAtlasLocalHistoryShow.All;
   mQuery.Search := 'B.pas';
-  mFound := TAtlasLocalHistoryPlan.Entries(FFolder.History.Index, mQuery, FFolder.Root, CaptionOf);
+  mFound := TAtlasLocalHistoryPlan.Entries(FFolder.History.Index, mQuery, FFolder.Root, CaptionOf());
   Assert.AreEqual(1, Integer(Length(mFound)));
   Assert.AreEqual(2, mFound[0].FileCount);
   Assert.AreEqual(2, FFolder.History.Index.Entries[0].FileCount, 'der Index der Ablage bleibt unberührt');

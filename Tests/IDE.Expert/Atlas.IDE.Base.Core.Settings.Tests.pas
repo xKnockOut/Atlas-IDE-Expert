@@ -28,6 +28,9 @@ type
     procedure UpdateKeepsStoredValues;
     [Test]
     procedure UpdateRaisesRevision;
+    /// <summary>Eine zweite IDE hat inzwischen gespeichert: Ihre Werte bleiben und gelten auch hier.</summary>
+    [Test]
+    procedure UpdateKeepsWhatAnotherIdeSaved;
     [Test]
     procedure SessionDoesNotChangeStored;
     [Test]
@@ -114,6 +117,22 @@ begin
   mSettings.TeamFile := not mSettings.TeamFile;
   TAtlasIdeSettings.Update(mSettings);
   Assert.IsTrue(TAtlasIdeSettings.Revision <> mBefore, 'Revision wächst mit jeder Änderung');
+end;
+
+procedure TIdeSettingsTests.UpdateKeepsWhatAnotherIdeSaved;
+var
+  mOwn, mForeign: TAtlasPluginSettings;
+begin
+  mOwn := TAtlasIdeSettings.Stored;
+  mForeign := mOwn;
+  mForeign.WelcomePageWidgetsItems := '[{"id":"b","type":"note"}]';
+  mForeign.Save(FStore);
+  mOwn.TeamFile := not mOwn.TeamFile;
+  TAtlasIdeSettings.Update(mOwn);
+  Assert.Contains(TAtlasIdeSettings.Stored.WelcomePageWidgetsItems, '"id":"b"');
+  TAtlasIdeSettings.Reload;
+  Assert.Contains(TAtlasIdeSettings.Stored.WelcomePageWidgetsItems, '"id":"b"', 'nach dem Neulesen');
+  Assert.AreEqual(mOwn.TeamFile, TAtlasIdeSettings.Stored.TeamFile);
 end;
 
 procedure TIdeSettingsTests.SessionDoesNotChangeStored;

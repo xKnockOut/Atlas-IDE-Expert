@@ -116,6 +116,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.BugReport,
   Atlas.IDE.Base.Shell.Composition.EditorServices,
   Atlas.IDE.Base.Shell.Composition.Stability,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.InsightManagerSwitch,
   Atlas.IDE.Base.Core.Session.Sources,
@@ -381,12 +382,10 @@ begin
 end;
 
 procedure OpenInEditor(const AFileName: string);
-var
-  mActions: IOTAActionServices;
 begin
-  if (AFileName <> '') and FileExists(AFileName) and Supports(BorlandIDEServices, IOTAActionServices, mActions) then
+  if (AFileName <> '') and FileExists(AFileName) then
   begin
-    mActions.OpenFile(AFileName);
+    TAtlasIdeNavigation.OpenInIde(AFileName);
   end;
 end;
 

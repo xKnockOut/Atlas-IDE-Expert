@@ -109,6 +109,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.Plugin.Localization.Language;
@@ -201,12 +202,10 @@ end;
 /// <summary>Nicht offene Datei mit OpenInEditor im Editor öffnen; ein Formular würde Atlas mit dem Designer öffnen,
 /// dessen Text passt nicht zu den Positionen. True, wenn sie jetzt offen ist.</summary>
 function OpenUnopened(const AEntry: TAtlasPlannedEdit; APolicy: TAtlasUnopenedPolicy): Boolean;
-var
-  mActions: IOTAActionServices;
 begin
   Result := (APolicy = TAtlasUnopenedPolicy.OpenInEditor) and not TAtlasIdeFiles.IsFormFile(AEntry.FileName) and
     not TAtlasIdeFiles.IsProjectSource(AEntry.FileName) and FileExists(AEntry.FileName) and
-    Supports(BorlandIDEServices, IOTAActionServices, mActions) and mActions.OpenFile(AEntry.FileName);
+    TAtlasIdeNavigation.OpenInIde(AEntry.FileName);
 end;
 
 /// <summary>Offener Puffer: Bereiche und Änderung rechnen; schreibgeschützt bricht ab.</summary>

@@ -25,6 +25,8 @@ type
     BeforeNow: TDateTime;
     /// <summary>Antwort von BaseIsHead.</summary>
     AtHead: Boolean;
+    /// <summary>Gibt es noch keinen Commit (WorkingRef)?</summary>
+    Unborn: Boolean;
     /// <summary>Zweige, die es gibt ("origin/main", "main"); die Suche nimmt den ersten aus den gefragten.</summary>
     Branches: TArray<string>;
     /// <summary>Änderungen wie von Git (ASvn = False) bzw. SVN.</summary>
@@ -43,6 +45,8 @@ type
     function Name: string; override;
     /// <inheritdoc/>
     function HeadRef: string; override;
+    /// <inheritdoc/>
+    function WorkingRef: string; override;
     /// <inheritdoc/>
     function HasMergeBase: Boolean; override;
     /// <inheritdoc/>
@@ -144,6 +148,15 @@ begin
   if FSvn then
   begin
     Result := 'BASE';
+  end;
+end;
+
+function TVcsChangesFake.WorkingRef: string;
+begin
+  Result := HeadRef;
+  if Unborn then
+  begin
+    Result := TGitChanges.cEmptyTree;
   end;
 end;
 

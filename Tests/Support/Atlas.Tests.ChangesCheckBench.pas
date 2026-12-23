@@ -28,6 +28,8 @@ type
     function Path(const AName: string): string;
     /// <summary>Legt AName mit AText an (UTF-8 ohne BOM).</summary>
     procedure WriteFile(const AName, AText: string);
+    /// <summary>Macht den Ordner zu einem Repository ohne Commit; False ohne git.</summary>
+    function StartRepository: Boolean;
     /// <summary>Übernimmt alle Dateien in den ersten Commit; False ohne git.</summary>
     function CommitAll: Boolean;
     /// <summary>git mv im Repository.</summary>
@@ -128,7 +130,7 @@ begin
     FFolder);
 end;
 
-function TChangesCheckBench.CommitAll: Boolean;
+function TChangesCheckBench.StartRepository: Boolean;
 var
   mGit: string;
 begin
@@ -137,6 +139,14 @@ begin
   if Result then
   begin
     InitGit(TShellPlatformAdapters.CreateVcsRunner(True, nil), mGit, FFolder, 'Atlas Test');
+  end;
+end;
+
+function TChangesCheckBench.CommitAll: Boolean;
+begin
+  Result := StartRepository;
+  if Result then
+  begin
     Git(['add', '-A']);
     Git(['commit', '-q', '-m', 'Start']);
   end;
@@ -156,9 +166,9 @@ function TChangesCheckBench.Services: TChangesCheckServices;
 begin
   Result := Default(TChangesCheckServices);
   Result.Vcs :=
-    function: TCoreVcsAccess
+    function(const ACancelled: TFunc<Boolean>): TCoreVcsAccess
     begin
-      Result := TShellPlatformAdapters.VcsAccess;
+      Result := TShellPlatformAdapters.CancellableVcsAccess(ACancelled);
     end;
   Result.Rules := TShellLinterRules.Create.CheckAll;
   Result.InstalledVersions :=

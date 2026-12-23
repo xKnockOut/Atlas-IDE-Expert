@@ -50,6 +50,11 @@ type
     /// <summary>Zeigt AFileName ohne Sprung; öffnet sie nur, wenn sie noch nicht offen ist. False, wenn die IDE sie
     /// nicht öffnen kann.</summary>
     class function ShowFile(const AFileName: string): Boolean; static;
+    /// <summary>Lässt die IDE AFileName öffnen, auch wenn sie schon offen ist; False, wenn sie es nicht kann. Nur
+    /// hierüber, nie über IOTAActionServices.OpenFile: Lesen und Formular-Designer sind Arbeit der IDE, nicht des
+    /// Aufrufers. Im Diagnose-Fenster zählte sie sonst als Zeit der Funktion, die öffnet, und die Hänger-Sicherung
+    /// schaltete diese nach drei langsamen Dateien ab.</summary>
+    class function OpenInIde(const AFileName: string): Boolean; static;
     /// <summary>Setzt den Cursor im oberen Editor auf ALine/ACharacter (0-basiert), z. B. für den Sprung
     /// einer Code-Aktion zur Freigabe (#915).</summary>
     class procedure GoToPosition(ALine, ACharacter: Integer); static;
@@ -166,22 +171,6 @@ begin
     end);
 end;
 
-/// <summary>Datei in der IDE öffnen. Das ist Arbeit der IDE (Lesen, Formular-Designer), nicht des Aufrufers: Im
-/// Diagnose-Fenster zählte sie sonst als eigene Zeit der Funktion, die springt (etwa „Probleme“ beim Doppelklick auf
-/// einen Befund in einer ungeöffneten Unit), und ein Hänger dabei stand bei ihr statt bei der IDE.</summary>
-function OpenFile(const AActions: IOTAActionServices; const AFileName: string): Boolean;
-var
-  mOpened: Boolean;
-begin
-  mOpened := False;
-  TAtlasGuard.RunIde(
-    procedure
-    begin
-      mOpened := AActions.OpenFile(AFileName);
-    end);
-  Result := mOpened;
-end;
-
 /// <summary>Formulardatei (.dfm/.fmx)?</summary>
 function IsFormFile(const AFileName: string): Boolean;
 begin
@@ -199,7 +188,6 @@ end;
 /// </summary>
 function OpenModule(const AFileName: string): IOTAModule;
 var
-  mActions: IOTAActionServices;
   mModules: IOTAModuleServices;
 begin
   Result := nil;
@@ -213,8 +201,7 @@ begin
     // Offene Formular-Unit: Die IDE öffnete die Formulardatei nicht noch einmal.
     Result := FormOwnerModule(mModules, AFileName);
   end;
-  if (Result = nil) and Supports(BorlandIDEServices, IOTAActionServices, mActions) and
-    OpenFile(mActions, AFileName) then
+  if (Result = nil) and TAtlasIdeNavigation.OpenInIde(AFileName) then
   begin
     Result := mModules.FindModule(AFileName);
     if (Result = nil) and IsFormFile(AFileName) then
@@ -351,13 +338,11 @@ end;
 
 class function TAtlasIdeNavigation.ShowFormText(const AFileName: string; ALine: Integer): Boolean;
 var
-  mActions: IOTAActionServices;
   mEditor: IOTASourceEditor;
 begin
   mEditor := FormTextEditor(AFileName);
-  if (mEditor = nil) and Supports(BorlandIDEServices, IOTAActionServices, mActions) then
+  if (mEditor = nil) and TAtlasIdeNavigation.OpenInIde(AFileName) then
   begin
-    OpenFile(mActions, AFileName);
     mEditor := FormTextEditor(AFileName);
   end;
   Result := mEditor <> nil;
@@ -408,7 +393,6 @@ end;
 
 class function TAtlasIdeNavigation.ShowFile(const AFileName: string): Boolean;
 var
-  mActions: IOTAActionServices;
   mModules: IOTAModuleServices;
   mModule: IOTAModule;
   mEditor: IOTASourceEditor;
@@ -433,7 +417,24 @@ begin
   begin
     Exit(True);
   end;
-  Result := Supports(BorlandIDEServices, IOTAActionServices, mActions) and mActions.OpenFile(AFileName);
+  Result := OpenInIde(AFileName);
+end;
+
+class function TAtlasIdeNavigation.OpenInIde(const AFileName: string): Boolean;
+var
+  mActions: IOTAActionServices;
+  mOpened: Boolean;
+begin
+  mOpened := False;
+  if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
+  begin
+    TAtlasGuard.RunIde(
+      procedure
+      begin
+        mOpened := mActions.OpenFile(AFileName);
+      end);
+  end;
+  Result := mOpened;
 end;
 
 class procedure TAtlasIdeNavigation.GoToPosition(ALine, ACharacter: Integer);

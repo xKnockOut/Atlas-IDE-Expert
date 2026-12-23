@@ -8,7 +8,8 @@
 ///   geht vor dem der Arbeitskopie. Er gilt für den letzten lokalen Build, und so nennt ihn der Entwurf.
 /// - Verweise ins Repository nur bei GitHub, nur wenn der Tracker zum Repository der Arbeitskopie gehört (Remote
 ///   origin, kein eigenes Issue-Repository) und nur, wenn der Commit auf dem Server liegt: HEAD ohne ungepushte
-///   Commits, derselbe Commit wie im Programm und dieses ohne Änderungen gebaut. Sonst bleibt Datei:Zeile Text.
+///   Commits, derselbe Commit wie im Programm und dieses ohne Änderungen gebaut. Kennt das Programm seinen Stand nicht,
+///   bekommen lokal geänderte Dateien keinen Verweis. Sonst bleibt Datei:Zeile Text.
 /// - Vorwahl „Fehler“: Typ bzw. Vorlage nach Name, Typ oder Label (TBugChecks.IsBug). Als Fehler (Hinweise im
 ///   Dialog) gilt auch eine Vorlage, deren Name das Wort enthält („Bug report“).
 /// - Suchtext für ähnliche Issues: Exception-Klasse (bzw. Leck) und oberste eigene Routine. Er gilt, solange der
@@ -35,6 +36,8 @@ type
     Commit: string;
     /// <summary>HEAD liegt auf dem Server (verfolgter Branch, keine ungepushten Commits).</summary>
     Pushed: Boolean;
+    /// <summary>Dateien und Ordner mit vollem Pfad, die sich von HEAD unterscheiden.</summary>
+    Changed: TArray<string>;
     /// <summary>URL des Remote origin; '' = Fill liest sie aus der Arbeitskopie Root.</summary>
     Origin: string;
   end;
@@ -194,6 +197,11 @@ begin
   Result.English := AFacts.English;
   Result.LinkRoot := AFacts.Head.Root;
   Result.LinkBase := LinkBaseOf(ASource, AFacts.Head, ATarget);
+  if ASource.Commit = '' then
+  begin
+    // Ohne Stand des Builds stammen die Zeilen vermutlich aus der geänderten Datei, nicht aus dem Commit.
+    Result.Unlinked := AFacts.Head.Changed;
+  end;
 end;
 
 /// <summary>Vorgewählter Tracker von ASetup; leer ohne.</summary>

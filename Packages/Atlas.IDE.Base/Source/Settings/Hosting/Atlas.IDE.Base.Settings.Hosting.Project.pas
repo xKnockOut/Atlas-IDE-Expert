@@ -80,7 +80,6 @@ uses
   System.Generics.Collections,
   Vcl.Forms,
   Vcl.Controls,
-  ToolsAPI,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.Schema,
   Atlas.Plugin.Settings.SchemaData,
@@ -95,6 +94,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.IDE.Base.Settings.Hosting.ProjectDialog,
   Atlas.IDE.Base.Settings.Hosting.Services,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.Text.Json,
   System.StrUtils,
@@ -362,7 +362,6 @@ function TAtlasSettingsFileEdit.ContentValid: Boolean;
 var
   mRoot: TJSONObject;
   mMessage: TAtlasTextId;
-  mActions: IOTAActionServices;
 begin
   mRoot := TAtlasJsonText.Parse(FContent.Text);
   Result := (mRoot <> nil) or (Trim(FContent.Text) = '');
@@ -377,10 +376,7 @@ begin
     mMessage := TAtlasTextId.GlobalSettingsInvalid;
   end;
   MessageBox(Application.Handle, PChar(TAtlasStrings.Text(mMessage)), PChar(FTitle), MB_ICONWARNING or MB_OK);
-  if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
-  begin
-    mActions.OpenFile(FFileName);
-  end;
+  TAtlasIdeNavigation.OpenInIde(FFileName);
 end;
 
 function TAtlasSettingsFileEdit.Fields: TArray<TAtlasSettingField>;
@@ -534,10 +530,8 @@ begin
 end;
 
 procedure TAtlasSettingsFileEdit.OpenIfAsked;
-var
-  mActions: IOTAActionServices;
 begin
-  if not FOpenFile or not Supports(BorlandIDEServices, IOTAActionServices, mActions) then
+  if not FOpenFile then
   begin
     Exit;
   end;
@@ -546,7 +540,7 @@ begin
     ForceDirectories(ExtractFileDir(FFileName));
     TFile.WriteAllBytes(FFileName, TEncoding.UTF8.GetBytes('{' + sLineBreak + '}' + sLineBreak));
   end;
-  mActions.OpenFile(FFileName);
+  TAtlasIdeNavigation.OpenInIde(FFileName);
 end;
 
 procedure TAtlasSettingsFileEdit.Run;

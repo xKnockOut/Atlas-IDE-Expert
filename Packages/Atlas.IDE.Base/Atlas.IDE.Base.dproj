@@ -211,6 +211,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Filter.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Model.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Packing.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Abandoned.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Providers.Store.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Retention.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Language.pas"/>
@@ -630,6 +631,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StartTimes.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PackageLoads.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Hangs.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.HangShare.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LateCalls.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.FaultPoints.pas"/>
         <DCCReference Include="Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Watchdog.pas"/>

@@ -36,6 +36,10 @@ type
     /// Issue-Repository kennt den Commit nicht.</summary>
     [Test]
     procedure NoLinksIntoOtherRepository;
+    /// <summary>Lokal geänderte Dateien verweisen nur dann auf den Commit, wenn das Programm daraus gebaut ist.
+    /// </summary>
+    [Test]
+    procedure ChangedFilesLinkOnlyFromAKnownBuild;
     /// <summary>Fehlt der Remote, liest ihn der Entwurf aus .git/config der Arbeitskopie.</summary>
     [Test]
     procedure FillReadsOriginOfWorkingCopy;
@@ -245,6 +249,21 @@ begin
   Assert.AreEqual('', TAtlasBugDrafts.InputOf(Crash, mFacts, GitHubTarget).LinkBase, 'eigenes Issue-Repository');
   mFacts.Head.Origin := '';
   Assert.AreEqual('', TAtlasBugDrafts.InputOf(Crash, mFacts, GitHubTarget).LinkBase, 'ohne Remote');
+end;
+
+procedure TAtlasBugDraftsTests.ChangedFilesLinkOnlyFromAKnownBuild;
+var
+  mSource: TAtlasIssueDraftSource;
+  mFacts: TAtlasBugDraftFacts;
+begin
+  mSource := Crash;
+  mFacts := Facts;
+  mFacts.Head.Changed := TArray<string>.Create('C:\Repo\Src\Kasse.Gewicht.pas');
+  Assert.AreEqual('C:\Repo\Src\Kasse.Gewicht.pas',
+    string.Join('|', TAtlasBugDrafts.InputOf(mSource, mFacts, GitHubTarget).Unlinked));
+  mSource.Commit := cCommit;
+  Assert.AreEqual('', string.Join('|', TAtlasBugDrafts.InputOf(mSource, mFacts, GitHubTarget).Unlinked),
+    'Zeilen aus dem Commit des Builds');
 end;
 
 procedure TAtlasBugDraftsTests.FillReadsOriginOfWorkingCopy;

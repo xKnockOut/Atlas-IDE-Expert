@@ -9,7 +9,8 @@
 ///   Elemente ohne beides gehören Base.
 /// - TAtlasSettingsMerge: Jeder Knoten hat seinen eigenen Stand. Beim Speichern
 ///   gehen nur die Werte, die der Knoten geändert hat, in den gespeicherten Stand;
-///   so überschreibt ein zweiter Knoten die Änderungen des ersten nicht.
+///   so überschreibt ein zweiter Knoten die Änderungen des ersten nicht. Rebased
+///   tut dasselbe für zwei IDEs, die dieselbe Ablage benutzen.
 /// - TAtlasSettingsBatch: Die Änderungen aller Knoten eines Dialogs zusammen
 ///   (#2372). Nach OK wird einmal gespeichert und einmal gemeldet, nicht je
 ///   Knoten; ohne Änderung gar nicht. Ändern zwei Knoten dieselbe Liste (#3807:
@@ -67,6 +68,10 @@ type
     /// <summary>Schreibt jeden Wert, der in AAfter anders ist als in ABefore, nach ATarget; liefert die Namen.
     /// </summary>
     class function Changes(const ABefore, AAfter, ATarget: IAtlasMemorySettingsStore): TArray<string>; static;
+    /// <summary>Führt AOwn mit AForeign zusammen, dem Stand, den inzwischen eine andere IDE gespeichert hat; beide sind
+    /// aus ABefore entstanden. Bei demselben Wert gilt AOwn, Listen aus Objekten mit "id" enthalten die Änderungen
+    /// beider.</summary>
+    class function Rebased(const ABefore, AOwn, AForeign: TAtlasPluginSettings): TAtlasPluginSettings; static;
   end;
 
   /// <summary>Änderungen aller Knoten eines Optionsdialogs (#2372): Jeder Knoten trägt beim Schließen ein, was er
@@ -275,6 +280,20 @@ begin
       ATarget.WriteString(mName, AAfter.ReadString(mName, ''));
     end;
     Result := Result + [mName];
+  end;
+end;
+
+class function TAtlasSettingsMerge.Rebased(const ABefore, AOwn,
+  AForeign: TAtlasPluginSettings): TAtlasPluginSettings;
+var
+  mBatch: TAtlasSettingsBatch;
+begin
+  Result := AOwn;
+  mBatch := Default(TAtlasSettingsBatch);
+  if Length(mBatch.Add(ABefore, AForeign)) > 0 then
+  begin
+    mBatch.Add(ABefore, AOwn);
+    Result := mBatch.ApplyTo(ABefore);
   end;
 end;
 

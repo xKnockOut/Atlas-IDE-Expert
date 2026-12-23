@@ -1312,6 +1312,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Filter.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Model.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Packing.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Abandoned.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Providers.Store.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\LocalHistory\Atlas.Plugin.LocalHistory.Retention.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Localization\Atlas.Plugin.Localization.Language.pas"/>
@@ -1334,6 +1335,7 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Filter.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Model.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Packing.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Abandoned.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Providers.Store.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.LocalHistory.Retention.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Localization.Language.Tests.pas"/>
@@ -2133,9 +2135,11 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PackageLoads.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.PackageLoads.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Hangs.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.HangShare.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LateCalls.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.FaultPoints.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.Hangs.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.HangShare.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StackRing.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.StackRing.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.ExternalChanges.pas"/>
@@ -6153,6 +6157,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.Buffers.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.Files.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.Load.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.ChangesCheck.Run.pas"/>
         <DCCReference Include="Application\Core\Core.CoChange.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ChangesCheck.Tests.pas"/>

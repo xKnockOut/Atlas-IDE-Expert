@@ -154,6 +154,7 @@ begin
   mHang.HasFeature := True;
   mHang.Feature := AFeature;
   mHang.DurationMs := cHangMs;
+  mHang.FeatureMs := cHangMs;
   mHang.At := IncSecond(EncodeDate(2026, 12, 22), FHangs);
   Inc(FHangs);
   FGuard.Hang(mHang, '');

@@ -62,6 +62,9 @@ type
     /// eine Aktion oder ein Atlas-Rahmen im Stapel steht.</summary>
     [Test]
     procedure HangsWithoutFeatureNeverCount;
+    /// <summary>Gegen die Schwelle zählt der Anteil der Funktion, nicht die Dauer des ganzen Hängers.</summary>
+    [Test]
+    procedure OnlyTheShareOfTheFeatureCounts;
     [Test]
     procedure SwitchedOffSettingCountsNothing;
     [Test]
@@ -168,6 +171,7 @@ begin
   Result.At := FNow;
   Result.HasFeature := True;
   Result.Feature := AFeature;
+  Result.FeatureMs := ADurationMs;
 end;
 
 procedure TAtlasHangGuardTests.Pass(AMinutes: Integer);
@@ -281,6 +285,20 @@ begin
   Hang(TAtlasFeature.DesignerBar, cHangMs);
   Assert.AreEqual(1, Last.Count);
   Assert.AreEqual(400, FThrottle.Stretched(cTickMs));
+end;
+
+procedure TAtlasHangGuardTests.OnlyTheShareOfTheFeatureCounts;
+var
+  mHang: TAtlasHang;
+begin
+  mHang := Sample(TAtlasFeature.DesignerBar, 8 * cHangMs);
+  mHang.FeatureMs := 20;
+  FGuard.Hang(mHang, '');
+  Assert.IsTrue(FVerdicts = nil);
+  mHang.FeatureMs := cHangMs;
+  FGuard.Hang(mHang, '');
+  Assert.AreEqual(1, Last.Count);
+  Assert.AreEqual(Int64(cHangMs), Last.Durations[0]);
 end;
 
 procedure TAtlasHangGuardTests.HangsWithoutFeatureNeverCount;

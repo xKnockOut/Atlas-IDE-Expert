@@ -135,6 +135,8 @@ type
     HasFeature: Boolean;
     /// <summary>Diese Funktion; nur mit HasFeature.</summary>
     Feature: TAtlasFeature;
+    /// <summary>So lange lief sie während des Hängers selbst (TAtlasHangShare); nur mit HasFeature.</summary>
+    FeatureMs: Int64;
     /// <summary>Art des Vordergrundfensters (TAtlasHangWindow.Kind), nie sein Titel.</summary>
     Window: string;
     Frames: TArray<string>;

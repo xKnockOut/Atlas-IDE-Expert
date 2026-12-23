@@ -22,6 +22,8 @@ type
     function GetRoot: string;
     function GetBase: string;
     function GetHistory: IAtlasLocalHistory;
+    /// <summary>Ablage zum Ordner ARoot.</summary>
+    function OpenStore(const ARoot: string; ALockWaitMs: Integer): IAtlasLocalHistory;
     /// <summary>Marke der Art AKind zur Minute AMinute, noch nicht gesetzt.</summary>
     class function MarkOf(AKind: TAtlasLocalHistoryKind; AMinute: Double): TAtlasLocalHistoryMark; static;
     /// <summary>Der Ordner AFolder ist zuletzt zur Minute AMinute geändert.</summary>
@@ -33,6 +35,8 @@ type
     destructor Destroy; override;
     /// <summary>Eine weitere Ablage über demselben Ordner, wie in einer zweiten IDE.</summary>
     function Another(ALockWaitMs: Integer = cLockWaitMs): IAtlasLocalHistory;
+    /// <summary>Ablage zum Ordner AName neben Root, mit einem Stand; der Ordner ist angelegt.</summary>
+    function Neighbour(const AName: string): IAtlasLocalHistory;
     /// <summary>Voller Pfad der Datei AName ('Src/A.pas').</summary>
     function PathOf(const AName: string): string;
     /// <summary>Schreibt AText als UTF-8 ohne BOM mit der Schreibzeit AMinute.</summary>
@@ -117,11 +121,11 @@ begin
   Result := TPath.Combine(FHome, 'Verlauf');
 end;
 
-function TLocalHistoryFolder.Another(ALockWaitMs: Integer): IAtlasLocalHistory;
+function TLocalHistoryFolder.OpenStore(const ARoot: string; ALockWaitMs: Integer): IAtlasLocalHistory;
 var
   mSources: TAtlasLocalHistorySources;
 begin
-  mSources := TAtlasLocalHistorySources.Standard(Base, Root);
+  mSources := TAtlasLocalHistorySources.Standard(Base, ARoot);
   mSources.LockWaitMs := ALockWaitMs;
   mSources.UtcNow :=
     function: TDateTime
@@ -129,6 +133,23 @@ begin
       Result := TimeAt(FMinute);
     end;
   Result := TAtlasLocalHistoryStore.Create(mSources);
+end;
+
+function TLocalHistoryFolder.Another(ALockWaitMs: Integer): IAtlasLocalHistory;
+begin
+  Result := OpenStore(Root, ALockWaitMs);
+end;
+
+function TLocalHistoryFolder.Neighbour(const AName: string): IAtlasLocalHistory;
+var
+  mRoot, mFile: string;
+begin
+  mRoot := TPath.Combine(FHome, AName);
+  mFile := TPath.Combine(mRoot, 'A.pas');
+  TDirectory.CreateDirectory(mRoot);
+  TFile.WriteAllText(mFile, AName, TEncoding.ASCII);
+  Result := OpenStore(mRoot, cLockWaitMs);
+  Result.RecordSaved(TArray<string>.Create(mFile));
 end;
 
 function TLocalHistoryFolder.GetHistory: IAtlasLocalHistory;

@@ -747,6 +747,7 @@
         <DCCReference Include="Source\Core\Core.ChangesCheck.pas"/>
         <DCCReference Include="Source\Core\Core.ChangesCheck.Buffers.pas"/>
         <DCCReference Include="Source\Core\Core.ChangesCheck.Files.pas"/>
+        <DCCReference Include="Source\Core\Core.ChangesCheck.Load.pas"/>
         <DCCReference Include="Source\Core\Core.ChangesCheck.Run.pas"/>
         <DCCReference Include="Source\Core\Core.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.SymbolHistory.pas"/>

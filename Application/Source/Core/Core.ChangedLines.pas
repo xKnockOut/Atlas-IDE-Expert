@@ -5,10 +5,11 @@
 /// atlas/changedLines (#2405; dieselbe Basiswahl braucht „Nur neuer Code“, #2374). Wählt, wie TVcsChanges.Load
 /// aufgerufen wird:
 ///   uncommitted   Arbeitsverzeichnis gegen den letzten Stand (Git: HEAD, SVN: BASE), neue Dateien eingeschlossen
-///   branch        Abzweig vom Zweig Ref der Anfrage, sonst vom Hauptzweig (Git: Merge-Base): der aus vcs.projects,
-///                 sonst main bzw. master, jeweils der von origin vor dem lokalen; die Antwort nennt ihn. SVN kennt
-///                 keinen, dort gilt uncommitted und die Antwort sagt es (Substituted). Ist der Abzweig der letzte
-///                 übertragene Stand selbst (Hauptzweig ausgecheckt, Zweig gemergt), sagt sie AtHead
+///   branch        Abzweig vom Zweig Ref der Anfrage, sonst vom Hauptzweig (Git: Merge-Base): vcs.mainBranch der
+///                 Teamdatei .atlas, sonst der aus vcs.projects, sonst main bzw. master, jeweils der von origin vor dem
+///                 lokalen; die Antwort nennt ihn. SVN kennt keinen, dort gilt uncommitted und die Antwort sagt es
+///                 (Substituted). Ist der Abzweig der letzte übertragene Stand selbst (Hauptzweig ausgecheckt, Zweig
+///                 gemergt), sagt sie AtHead
 ///   days          Stand vor N Tagen (TVcsChanges.RefBefore), N von 1 bis 365
 /// Bei branch und days zählt Nicht-Übertragenes mit, solange die Anfrage es nicht ausschließt.
 /// Verglichen wird die Arbeitskopie der Datei der Anfrage: Eine Unit aus einem Submodul oder einem eigenen Repository
@@ -144,7 +145,8 @@ type
       ANow: TDateTime): TChangedLinesAnswer; static;
     /// <summary>Wurzel der Arbeitskopie von AFileName nach vcs.provider (AProvider); AWorkspaceDir ohne.</summary>
     class function WorkingDirOf(const AFileName, AWorkspaceDir, AProvider: string): string; static;
-    /// <summary>Hauptzweig für AFileName aus vcs.projects (AProjects), sonst der für AWorkingDir; '' ohne.</summary>
+    /// <summary>Hauptzweig für AFileName aus der Teamdatei .atlas bzw. vcs.projects (AProjects), sonst der für
+    /// AWorkingDir; '' ohne.</summary>
     class function MainBranchOf(const AProjects, AFileName, AWorkingDir: string): string; static;
     /// <summary>Wählt Git oder SVN für die Datei der Anfrage nach vcs.provider und ermittelt; EVcsChanges ohne
     /// Arbeitskopie oder bei Fehlern von git bzw. svn.</summary>
@@ -419,7 +421,7 @@ begin
       begin
         // SVN liest die geänderten Dateien aus svn status (Vorgabebasis), Git vergleicht mit HEAD.
         Result.Ref := AChanges.HeadRef;
-        AChanges.Load(Result.Ref, False, not AChanges.HasMergeBase, True, True);
+        AChanges.Load(AChanges.WorkingRef, False, not AChanges.HasMergeBase, True, True);
       end;
     TChangedBase.Branch:
       begin
@@ -458,10 +460,10 @@ end;
 
 class function TCoreChangedLines.MainBranchOf(const AProjects, AFileName, AWorkingDir: string): string;
 begin
-  Result := TCoreVcsProjects.MainBranchOf(AProjects, ExtractFileDir(AFileName));
+  Result := TCoreVcsProjects.MainBranchFor(AProjects, ExtractFileDir(AFileName));
   if Result = '' then
   begin
-    Result := TCoreVcsProjects.MainBranchOf(AProjects, AWorkingDir);
+    Result := TCoreVcsProjects.MainBranchFor(AProjects, AWorkingDir);
   end;
 end;
 

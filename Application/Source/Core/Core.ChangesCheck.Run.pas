@@ -12,8 +12,9 @@
 /// Ein Lauf ermittelt zuerst Änderungen, Dateiliste und Texte und prüft dann daraus, beides in Schritten: Slice führt
 /// ihn fort, bis die Zeitgrenze erreicht ist. In einer großen Arbeitskopie dauert schon das Ermitteln länger als eine
 /// Anfrage darf (Dateien auflisten, nach einer geänderten Include-Datei alle Units lesen); was eine Scheibe geschafft
-/// hat, bleibt, auch wenn ein einzelner Schritt länger braucht als die Zeitgrenze. Was sich nach dem Ermitteln ändert,
-/// sieht erst der nächste Lauf, sonst passten geänderte Zeilen und Text nicht zusammen. Geprüft wird die ganze
+/// hat, bleibt, auch wenn ein einzelner Schritt länger braucht als die Zeitgrenze. git und svn laufen dabei in einem
+/// eigenen Thread (Core.ChangesCheck.Load), damit auch sie die Zeitgrenze einhalten. Was sich nach dem Ermitteln
+/// ändert, sieht erst der nächste Lauf, sonst passten geänderte Zeilen und Text nicht zusammen. Geprüft wird die ganze
 /// Arbeitskopie; Einstellungen, Baseline und Pfade der Regeln gelten nach der atlas.json zum angegebenen Ordner, ohne
 /// eine nach der Wurzel. Nicht threadsicher.</remarks>
 unit Core.ChangesCheck.Run;
@@ -29,6 +30,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Core.ChangesCheck.Buffers,
   Core.ChangesCheck.Files,
+  Core.ChangesCheck.Load,
   Core.Linter.FileCheck,
   Core.Linter.Host,
   Core.VersionControlChanges;
@@ -36,8 +38,8 @@ uses
 type
   /// <summary>Was ein Lauf von außen braucht; die Shell setzt es zusammen.</summary>
   TChangesCheckServices = record
-    /// <summary>Neuer Zugriff auf git und svn.</summary>
-    Vcs: TFunc<TCoreVcsAccess>;
+    /// <summary>Neuer Zugriff auf git und svn, der mit dem Lauf endet.</summary>
+    Vcs: TChangesCheckVcs;
     /// <summary>Prüfung mit allen Regeln wie --check (TCoreLinterRules.CheckAll).</summary>
     Rules: TCoreLinterCheckText;
     /// <summary>Installierte Delphi-Versionen (BDS-Nummern).</summary>
@@ -65,6 +67,8 @@ type
     /// <summary>Anfrage, die den Lauf begonnen hat; Texts nur bis zu FBuffers.</summary>
     FRequest: TChangesCheckRequest;
     FStage: TChangesRunStage;
+    /// <summary>Ermittelt die Änderungen im Hintergrund; nil davor und danach.</summary>
+    FLoad: TChangesCheckLoad;
     /// <summary>Änderungen, Quelltexte und entstehende Dateiliste, nur bis FFiles feststeht.</summary>
     FChanges: TVcsChanges;
     FCandidates: TArray<string>;
@@ -78,10 +82,14 @@ type
     FFiles: TArray<TChangesRunFile>;
     /// <summary>Stelle der ersten Datei: Davor liegen die Scheiben, die nur ermittelt haben.</summary>
     FFirst: Integer;
-    /// <summary>Tut den nächsten Schritt vor der Prüfung.</summary>
-    procedure Prepare;
-    /// <summary>Ermittelt die Änderungen und hält die Texte des Editors fest.</summary>
-    procedure LoadChanges;
+    /// <summary>Tut den nächsten Schritt vor der Prüfung; auf git und svn wartet er höchstens AWaitMs, nie länger als
+    /// cLoadWaitMs.</summary>
+    procedure Prepare(AWaitMs: Int64; const ACancellation: IJsonRpcCancellationToken);
+    /// <summary>Hält die Texte des Editors fest und beginnt, die Änderungen zu ermitteln.</summary>
+    procedure StartLoading;
+    /// <summary>Wartet höchstens AWaitMs und nie länger als cLoadWaitMs auf die Änderungen und übernimmt sie; False,
+    /// solange sie fehlen.</summary>
+    function LoadChanges(AWaitMs: Int64; const ACancellation: IJsonRpcCancellationToken): Boolean;
     /// <summary>Quelltexte der Arbeitskopie wie bei --check mit der Wurzel als Ziel.</summary>
     function Sources: TArray<string>;
     /// <summary>Richtet die Prüfung für den Ordner AStart in der Arbeitskopie ARepoRoot ein.</summary>
@@ -99,7 +107,8 @@ type
     constructor Create(const AServices: TChangesCheckServices; const ARequest: TChangesCheckRequest);
     destructor Destroy; override;
     /// <summary>Führt den Lauf ab der Stelle AFrom (0 oder Next der letzten Antwort) fort, bis ABudgetMs um sind,
-    /// mindestens einen Schritt. Ein Abbruch über ACancellation (nil = nie) kommt zwischen den Schritten als Ausnahme;
+    /// mindestens einen Schritt. Arbeiten git oder svn noch, endet die Scheibe früher und ohne Dateien.
+    /// Ein Abbruch über ACancellation (nil = nie) kommt zwischen den Schritten als Ausnahme;
     /// der Lauf bleibt benutzbar. Nach jeder anderen Ausnahme nicht: EVcsChanges ohne Arbeitskopie oder wenn git bzw.
     /// svn scheitert.</summary>
     function Slice(AFrom, ABudgetMs: Integer; const ACancellation: IJsonRpcCancellationToken): TChangesCheckAnswer;
@@ -124,6 +133,14 @@ uses
   Core.Linter.Changes,
   Core.Linter.Files,
   Core.Linter.Settings;
+
+const
+  /// <summary>So oft fragt eine Scheibe, die auf git oder svn wartet, nach dem Abbruch; so lange wartet sie auch ohne
+  /// Zeit, damit ein ungeduldiger Aufrufer keinen Kern belegt.</summary>
+  cPollMs = 25;
+  /// <summary>So lange wartet eine Scheibe höchstens auf git oder svn, auch wenn sie mehr Zeit hat: Solange sie wartet,
+  /// kommt keine andere Anfrage des Editors an die Reihe.</summary>
+  cLoadWaitMs = 100;
 
 /// <summary>Ordner zu AFolder, das auch eine Datei sein darf.</summary>
 function StartFolderOf(const AFolder: string): string;
@@ -156,17 +173,23 @@ end;
 
 destructor TChangesCheckRun.Destroy;
 begin
+  FLoad.Free;
   FSelection.Free;
   FChanges.Free;
   FBuffers.Free;
   inherited Destroy;
 end;
 
-procedure TChangesCheckRun.Prepare;
+procedure TChangesCheckRun.Prepare(AWaitMs: Int64; const ACancellation: IJsonRpcCancellationToken);
 begin
   case FStage of
     TChangesRunStage.Changes:
-      LoadChanges;
+      begin
+        if not LoadChanges(AWaitMs, ACancellation) then
+        begin
+          Exit;
+        end;
+      end;
     TChangesRunStage.Sources:
       FCandidates := Sources;
     TChangesRunStage.Packages:
@@ -191,28 +214,46 @@ begin
   Inc(FStage);
 end;
 
-procedure TChangesCheckRun.LoadChanges;
-var
-  mStart: string;
-  mAccess: TCoreVcsAccess;
+procedure TChangesCheckRun.StartLoading;
 begin
-  mStart := StartFolderOf(FRequest.Folder);
-  FCheck.Settings := TLinterSettings.Read(mStart);
-  mAccess := FServices.Vcs();
-  FChanges := TVcsChanges.Detect(mAccess, mStart, FCheck.Settings.VcsProvider, FCheck.Settings.VcsGitPath,
-    FCheck.Settings.VcsSvnPath, FCheck.Settings.VcsTimeoutSeconds);
-  // SVN liest die Änderungen aus svn status (Vorgabebasis), Git vergleicht mit HEAD samt Index und neuen Dateien.
-  FChanges.Load(FChanges.HeadRef, False, not FChanges.HasMergeBase, True, FRequest.ChangedLines);
+  FCheck.Settings := TLinterSettings.Read(StartFolderOf(FRequest.Folder));
+  // Jetzt, nicht erst nach git: Während es läuft, nimmt der Server schon die nächsten Änderungen am Text an.
+  FreeAndNil(FBuffers);
+  FBuffers := TChangesBuffers.Create(FRequest.Texts, FServices.OpenTexts());
+  FLoad := TChangesCheckLoad.Create(FServices.Vcs, FCheck.Settings, StartFolderOf(FRequest.Folder),
+    FRequest.ChangedLines);
+  FRequest.Texts := nil;
+end;
+
+function TChangesCheckRun.LoadChanges(AWaitMs: Int64; const ACancellation: IJsonRpcCancellationToken): Boolean;
+var
+  mWatch: TStopwatch;
+begin
+  if FLoad = nil then
+  begin
+    StartLoading;
+  end;
+  mWatch := TStopwatch.StartNew;
+  repeat
+    Result := FLoad.WaitFor(cPollMs);
+    if not Result then
+    begin
+      StopIfCancelled(ACancellation);
+    end;
+  until Result or (mWatch.ElapsedMilliseconds >= Min(AWaitMs, cLoadWaitMs));
+  if not Result then
+  begin
+    Exit;
+  end;
+  FChanges := FLoad.Take;
+  FreeAndNil(FLoad);
   FRoot := FChanges.RepoRoot;
   FVcs := THotspotVcsKind.Svn;
   if FChanges.HasMergeBase then
   begin
     FVcs := THotspotVcsKind.Git;
   end;
-  PrepareCheck(mStart, FRoot);
-  FreeAndNil(FBuffers);
-  FBuffers := TChangesBuffers.Create(FRequest.Texts, FServices.OpenTexts());
-  FRequest.Texts := nil;
+  PrepareCheck(StartFolderOf(FRequest.Folder), FRoot);
   FCheck.ReadForm := FBuffers.Reader();
   FSources := TLinterFiles.SourcesOf(nil, nil, FBuffers.Reader());
 end;
@@ -317,11 +358,12 @@ begin
   while FStage <> TChangesRunStage.Check do
   begin
     StopIfCancelled(ACancellation);
-    Prepare;
+    Prepare(ABudgetMs - mWatch.ElapsedMilliseconds, ACancellation);
     FFirst := AFrom;
-    if mWatch.ElapsedMilliseconds >= ABudgetMs then
+    if (FLoad <> nil) or (mWatch.ElapsedMilliseconds >= ABudgetMs) then
     begin
-      // Keine Zeit mehr für eine Datei: Die Scheibe selbst zählt eins, damit der Aufrufer sieht, dass es vorangeht.
+      // git arbeitet noch, oder es ist keine Zeit mehr für eine Datei: Die Scheibe selbst zählt eins, damit der
+      // Aufrufer sieht, dass es vorangeht.
       FFirst := AFrom + 1;
       Break;
     end;

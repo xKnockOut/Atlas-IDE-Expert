@@ -113,6 +113,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.FoundationTexts,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.ToolsApi.Files.OpenWatch,
@@ -415,7 +416,6 @@ class procedure TAtlasIdeTeamFile.OpenInEditor;
 var
   mProject, mFileName: string;
   mContent: TAtlasTextFileContent;
-  mActions: IOTAActionServices;
 begin
   mProject := TAtlasIdeFiles.ActiveProjectFile;
   if mProject = '' then
@@ -441,10 +441,7 @@ begin
     end;
     TAtlasIdeMessages.Add(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.TeamFileCreated));
   end;
-  if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
-  begin
-    mActions.OpenFile(mFileName);
-  end;
+  TAtlasIdeNavigation.OpenInIde(mFileName);
   Refresh;
 end;
 

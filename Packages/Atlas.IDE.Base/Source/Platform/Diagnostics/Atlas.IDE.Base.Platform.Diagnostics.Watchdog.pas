@@ -17,6 +17,9 @@
 /// Sperren, solange der Hauptthread steht) und lässt ihn weiterlaufen. Nach
 /// dem Ende des Hängers wertet der Wächter-Thread die Kopie aus (Module, Rahmen,
 /// Atlas-Rahmen); gemeldet wird über OnHang im Hauptthread.
+/// Welche Funktion für den Hänger einsteht, sagt nicht der Augenblick an der Schwelle, sondern der größte Anteil an
+/// seiner Dauer (TAtlasHangShare): Sonst trüge eine Funktion, die mitten in einer langen Arbeit der IDE kurz läuft,
+/// deren ganze Zeit.
 /// Der Wächter arbeitet im Hauptthread nur die Antwort auf die Messnachricht.
 /// Gemessen wird erst, wenn die Nachrichtenschleife nach dem Laden frei ist;
 /// das Laden der übrigen Packages beim Start ist kein Hänger (die Startzeit
@@ -123,7 +126,9 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.HangShare,
   Atlas.Plugin.Diagnostics.RunningFeature,
   Atlas.IDE.Base.Platform.Diagnostics.GuiHandles,
   Atlas.IDE.Base.Platform.Diagnostics.StackCapture,
@@ -254,25 +259,32 @@ end;
 function TAtlasWatchdog.TWatchThread.AwaitPong(ASeq: Integer; ASentAt: Int64; out AHang: TAtlasHang): Boolean;
 const
   cPollMs = 25;
+var
+  mShare: TAtlasHangShare;
+  mFeature: TAtlasFeature;
+  mRuns: Boolean;
 begin
   Result := False;
   AHang := Default(TAtlasHang);
+  mShare := TAtlasHangShare.StartedAt(ASentAt);
   while not Terminated and (TInterlocked.CompareExchange(FOwner.FPong, 0, 0) <> ASeq) do
   begin
     FOwner.FWake.WaitFor(cPollMs);
+    mRuns := TAtlasRunningFeature.Current(mFeature);
+    mShare.Look(mRuns, mFeature, NowMs);
     if not Result and (NowMs - ASentAt >= TInterlocked.CompareExchange(FOwner.FThresholdMs, 0, 0)) and Running and
       not FOwner.Compiling then
     begin
       Result := True;
       AHang.At := Now;
       AHang.Activity := TAtlasActivity.Running;
-      AHang.HasFeature := TAtlasRunningFeature.Current(AHang.Feature);
       AHang.Window := ForegroundWindowKind;
       FOwner.Capture;
       // Nach dem Abzug: Der Stapel soll den Augenblick der Schwelle zeigen.
       AHang.Handles := TAtlasIdeGuiHandles.Measure;
     end;
   end;
+  AHang.HasFeature := mShare.Largest(NowMs, AHang.Feature, AHang.FeatureMs);
 end;
 
 { TAtlasWatchdog }

@@ -81,6 +81,9 @@ type
     /// <summary>Adresse der Wurzel im Repository zum Commit („https://github.com/o/r/blob/1a2b…/“); '' = ohne
     /// Verweise.</summary>
     LinkBase: string;
+    /// <summary>Dateien und Ordner mit vollem Pfad, die anders aussehen als im Commit von LinkBase: Ihre Zeilen stimmen
+    /// dort nicht, sie bekommen keinen Verweis.</summary>
+    Unlinked: TArray<string>;
     /// <summary>Exception und Stapel des Absturz-Threads aus einem gelesenen Bericht; Umgebung leer.</summary>
     class function FromCrash(const AReport: TCrashReport): TIssueDraftInput; static;
     /// <summary>Name, Anzahl und Stapel einer Leckgruppe; Umgebung leer.</summary>
@@ -510,8 +513,26 @@ begin
   ABuilder.AppendLine(cFence);
 end;
 
-/// <summary>Adresse der Zeile von AFrame im Repository; '' ohne LinkBase, ohne Zeile oder außerhalb von
-/// LinkRoot.</summary>
+/// <summary>APath mit „/“ als Trenner, ohne einen am Ende.</summary>
+function SlashPath(const APath: string): string;
+begin
+  Result := APath.Replace('\', '/').TrimRight(['/']);
+end;
+
+/// <summary>Ist AFile (mit „/“) eine der Dateien aus AEntries, oder liegt sie in einem der Ordner?</summary>
+function IsAmong(const AFile: string; const AEntries: TArray<string>): Boolean;
+var
+  mEntry: string;
+begin
+  Result := False;
+  for mEntry in AEntries do
+  begin
+    Result := Result or (AFile + '/').StartsWith(SlashPath(mEntry) + '/', True);
+  end;
+end;
+
+/// <summary>Adresse der Zeile von AFrame im Repository; '' ohne LinkBase, ohne Zeile, außerhalb von LinkRoot oder in
+/// einer Datei aus Unlinked.</summary>
 function LinkOf(const AInput: TIssueDraftInput; const AFrame: TCrashFrame): string;
 var
   mRoot, mFile: string;
@@ -521,9 +542,9 @@ begin
   begin
     Exit;
   end;
-  mRoot := AInput.LinkRoot.Replace('\', '/').TrimRight(['/']) + '/';
-  mFile := AFrame.FileName.Replace('\', '/');
-  if mFile.StartsWith(mRoot, True) then
+  mRoot := SlashPath(AInput.LinkRoot) + '/';
+  mFile := SlashPath(AFrame.FileName);
+  if mFile.StartsWith(mRoot, True) and not IsAmong(mFile, AInput.Unlinked) then
   begin
     Result := AInput.LinkBase.TrimRight(['/']) + '/' + TTextUris.PercentEncode(Copy(mFile, Length(mRoot) + 1,
       MaxInt)) + '#L' + IntToStr(AFrame.Line);

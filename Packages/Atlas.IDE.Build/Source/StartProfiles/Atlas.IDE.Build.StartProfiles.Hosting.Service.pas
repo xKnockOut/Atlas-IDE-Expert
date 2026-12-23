@@ -55,8 +55,8 @@ implementation
 uses
   Vcl.Forms,
   Vcl.Dialogs,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.OpenWatch,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Vcl.Commands.Palette;
@@ -125,13 +125,8 @@ begin
 end;
 
 class procedure TAtlasIdeStartProfileWindows.OpenFile(const AFileName: string);
-var
-  mActions: IOTAActionServices;
 begin
-  if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
-  begin
-    mActions.OpenFile(AFileName);
-  end;
+  TAtlasIdeNavigation.OpenInIde(AFileName);
 end;
 
 end.

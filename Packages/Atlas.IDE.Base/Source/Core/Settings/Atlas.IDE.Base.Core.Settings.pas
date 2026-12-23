@@ -15,6 +15,9 @@
 /// %APPDATA%\Atlas\settings.json (TAtlasRoutedSettingsStore); der Server liest
 /// die Datei selbst und beobachtet sie. Alte Werte aus der Registry übernimmt
 /// das erste Lesen einmal in die Datei.
+/// Zwei IDEs benutzen dieselbe Registry und dieselbe Datei: Update liest beide
+/// vor dem Speichern neu und behält, was die andere IDE geändert hat
+/// (TAtlasSettingsMerge.Rebased).
 /// Abgesicherter Start (#722): Vor jeder gespeicherten Änderung kommt der alte
 /// Stand in die Einstellungsstände (%APPDATA%\Atlas\settings-history.json),
 /// höchstens safeMode.keepSettingsHistory; Restore setzt auf einen davon zurück.
@@ -139,6 +142,7 @@ uses
   System.DateUtils,
   Atlas.Plugin.Settings.SchemaData,
   Atlas.Plugin.Settings.Layers,
+  Atlas.Plugin.Settings.NodeScope,
   Atlas.Plugin.Settings.Scopes,
   Atlas.Plugin.Settings.Renames,
   Atlas.Plugin.Settings.Experimental,
@@ -153,6 +157,9 @@ type
   /// </summary>
   TSettingsState = record
     Stored: TAtlasPluginSettings;
+    /// <summary>Stand in Registry und settings.json, wie ihn diese IDE zuletzt gelesen hat. Anders als Stored, wenn
+    /// sich etwas nicht speichern ließ.</summary>
+    Persisted: TAtlasPluginSettings;
     Effective: TAtlasPluginSettings;
     Session: TAtlasToggleSession;
     Toggles: TArray<TAtlasQuickToggle>;
@@ -267,6 +274,33 @@ begin
   end;
 end;
 
+/// <summary>Liest den Stand in Registry und settings.json; False, wenn die Datei da, aber nicht lesbar ist.</summary>
+function ReadPersisted(out ASettings: TAtlasPluginSettings): Boolean;
+var
+  mContent: TAtlasTextFileContent;
+  mStore: IAtlasSettingsStore;
+begin
+  ASettings := TAtlasPluginSettings.Defaults;
+  Result := TAtlasIdeSettings.LoadGlobal(mContent);
+  if Result then
+  begin
+    mStore := TAtlasRoutedSettingsStore.Create(TAtlasIdeSettings.Store(False), mContent.Text);
+    ASettings.Load(mStore);
+  end;
+end;
+
+/// <summary>Merkt den eben gelesenen oder geschriebenen Stand für den nächsten Vergleich; war die Datei nicht lesbar,
+/// bleibt der bisherige.</summary>
+procedure RememberPersisted;
+var
+  mNow: TAtlasPluginSettings;
+begin
+  if ReadPersisted(mNow) then
+  begin
+    GState.Persisted := mNow;
+  end;
+end;
+
 { TAtlasIdeSettings }
 
 class procedure TAtlasIdeSettings.EnsureLoaded;
@@ -304,6 +338,7 @@ begin
     RemoveLegacyQuery(mMigration);
   end;
   GState.Stored.Load(mStore);
+  GState.Persisted := GState.Stored;
   GState.Loaded := True;
   UpdateEffective;
 end;
@@ -414,11 +449,15 @@ var
   mReadable: Boolean;
   mRouted: TAtlasRoutedSettingsStore;
   mStore: IAtlasSettingsStore;
-  mNext: TAtlasPluginSettings;
+  mNext, mForeign: TAtlasPluginSettings;
 begin
   EnsureLoaded;
   mNext := ASettings;
   mNext.Normalize;
+  if ReadPersisted(mForeign) then
+  begin
+    mNext := TAtlasSettingsMerge.Rebased(GState.Persisted, mNext, mForeign);
+  end;
   // Alten Stand merken (#722); Fehler beim Schreiben der Datei stören das Speichern nicht.
   try
     History.Push(GState.Stored, mNext, TTimeZone.Local.ToUniversalTime(Now), mNext.SafeKeepSettingsHistory);
@@ -441,6 +480,7 @@ begin
   begin
     SaveGlobal(mContent, mRouted.Text);
   end;
+  RememberPersisted;
   Changed;
 end;
 
@@ -568,6 +608,7 @@ begin
   GState.Loaded := False;
   // Den alten Stand nicht bis zum nächsten Lesen halten: Der nächste Zugriff liest ohnehin neu.
   GState.Stored := Default(TAtlasPluginSettings);
+  GState.Persisted := Default(TAtlasPluginSettings);
   GState.Effective := Default(TAtlasPluginSettings);
   GState.OffModules := nil;
   GState.Toggles := nil;

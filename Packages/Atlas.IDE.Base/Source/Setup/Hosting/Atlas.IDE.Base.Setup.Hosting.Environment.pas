@@ -81,6 +81,7 @@ uses
   Atlas.IDE.Base.Setup.Hosting.Texts,
   Atlas.Plugin.Processes.LoadedModules,
   Atlas.Plugin.Setup.Extensions,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access;
 
 { TAtlasIdeSetupEnvironment }
@@ -306,7 +307,6 @@ var
   mFileName: string;
   mModules: IOTAModuleServices;
   mModule: IOTAModule;
-  mActions: IOTAActionServices;
   mContent: TAtlasTextFileContent;
 begin
   mFileName := TPath.Combine(TPath.GetTempPath, AName);
@@ -322,10 +322,7 @@ begin
   mContent.Encoding := TAtlasTextEncoding.Utf8Bom;
   mContent.CodePage := 0;
   TAtlasTextFile.Save(mFileName, mContent);
-  if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
-  begin
-    mActions.OpenFile(mFileName);
-  end;
+  TAtlasIdeNavigation.OpenInIde(mFileName);
   TAtlasGuard.Log(Format('Einrichtung: Bericht %s geöffnet (#2993, #3958)', [AName])); // german-ok Protokoll
 end;
 
