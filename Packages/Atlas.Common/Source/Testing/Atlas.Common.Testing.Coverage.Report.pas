@@ -4,16 +4,18 @@
 /// Antwort von get_test_coverage und --coverage (#4054) aus einem Ausgabeordner von Tools/Linux/Measure-Coverage.sh.
 ///
 /// Ohne Bereich und Unit: je Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand,
-/// kleinster Abstand zuerst. Mit Bereich: seine Units, schwächste zuerst. Mit Unit: Prozent und fehlende Zeilen,
-/// gruppiert nach Routine (Name und Zeilenbereich aus dem Symbolindex). Fehlt der Bericht, sagt die Antwort, wie er
-/// entsteht.
+/// kleinster Abstand zuerst, dazu die Toleranz (so weit unter der Untergrenze besteht Check-Coverage.py noch). Mit
+/// Bereich: seine Units, schwächste zuerst. Mit Unit: Prozent und fehlende Zeilen, gruppiert nach Routine (Name und
+/// Zeilenbereich aus dem Symbolindex). Fehlt der Bericht, sagt die Antwort, wie er entsteht.
 ///
 /// JSON (Format 1, Zeilen ab 1, Prozent mit einer Nachkommastelle):
 ///   ohne Bericht: {"format": 1, "report": false, "folder": "…", "hint": "…"}
-///   Bereiche:     {"format": 1, "report": true, "folder": "…", "total": {"percent": 91.2, "floor": 90.5},
+///   Bereiche:     {"format": 1, "report": true, "folder": "…", "tolerance": 0.3,
+///                  "total": {"percent": 91.2, "floor": 90.5},
 ///                  "areas": [{"area": "Atlas.Text", "percent": 96.5, "floor": 96.3, "gap": 0.2, "units": 12,
-///                             "lines": 3400, "executed": 3281}]}            (floor und gap fehlen ohne Untergrenze)
+///                             "lines": 3400, "executed": 3281}]}       (floor, gap, tolerance nur mit Untergrenze)
 ///   Bereich:      {"format": 1, "report": true, "folder": "…", "area": "Atlas.Text", "percent": 96.5, "floor": 96.3,
+///                  "tolerance": 0.3,
 ///                  "units": [{"unit": "…", "file": "…", "lines": 50, "executed": 40, "percent": 80.0, "missing": 10}]}
 ///   Unit:         {"format": 1, "report": true, "folder": "…", "unit": "…", "area": "…", "file": "…", "lines": 50,
 ///                  "executed": 40, "percent": 80.0, "missing": [4, 5, 7], "spans": "4-5, 7",
@@ -42,6 +44,9 @@ type
     Area: string;
     /// <summary>Unit (Name oder Datei), deren fehlende Zeilen gefragt sind; '' = keine.</summary>
     UnitName: string;
+    /// <summary>Untergrenzen weglassen: Eine Messung mit einzelnen Testunits erfasst keinen Bereich vollständig und
+    /// läge immer weit darunter.</summary>
+    WithoutFloors: Boolean;
     Json: Boolean;
     /// <summary>Symbole einer Datei; nil = aus der Datei gelesen (SymbolsOfFile).</summary>
     Symbols: TTestCoverageSymbols;
@@ -77,7 +82,7 @@ uses
 type
   TTestCoverageReportText = (NoReport, UnknownArea, UnknownUnit, AreasHeading, AreaHeading, UnitHeading, Area,
     Measured, Floor, Gap, Units, UnitName, Lines, Executed, Coverage, Missing, Routine, Outside, Total, None,
-    UnitInfo, NoGaps, Folder);
+    UnitInfo, NoGaps, Folder, Tolerance);
 
 {$SCOPEDENUMS OFF}
 
@@ -111,7 +116,8 @@ const
     (De: 'keine'; En: 'none'),
     (De: 'Bereich %s, Datei %s. Fehlende Zeilen: %s'; En: 'Area %s, file %s. Missing lines: %s'),
     (De: 'Keine fehlenden Zeilen.'; En: 'No missing lines.'),
-    (De: 'Bericht: %s'; En: 'Report: %s'));
+    (De: 'Bericht: %s'; En: 'Report: %s'),
+    (De: 'Toleranz: %s Punkte unter der Untergrenze'; En: 'Tolerance: %s points below the floor'));
 
 class function TTestCoverageReport.PercentText(AValue: Double): string;
 var
@@ -174,7 +180,8 @@ begin
     Exit;
   end;
   AInput.Units := TTestCoverage.ParseUnits(mText);
-  if TFileEncoding.TryLoadText(TPath.Combine(AQuery.Root, TTestCoverageReport.cBaselineFile), mText) then
+  if not AQuery.WithoutFloors and
+    TFileEncoding.TryLoadText(TPath.Combine(AQuery.Root, TTestCoverageReport.cBaselineFile), mText) then
   begin
     AInput.Baseline := TTestCoverage.ParseBaseline(mText);
   end;
@@ -254,13 +261,25 @@ begin
   end;
 end;
 
+/// <summary>Toleranz der Untergrenzen als Satz, davor APrefix; '' ohne Toleranz (keine Untergrenzen).</summary>
+function ToleranceText(const APrefix: string; const AInput: TCoverageInput): string;
+begin
+  Result := '';
+  if AInput.Baseline.Tolerance > 0 then
+  begin
+    Result := APrefix + cTexts[TTestCoverageReportText.Tolerance].Fmt([
+      TTestCoverageReport.PercentText(AInput.Baseline.Tolerance)]);
+  end;
+end;
+
 function AreasMarkdown(const AInput: TCoverageInput): string;
 var
   mArea: TTestCoverageArea;
   mTotal: string;
 begin
   Result := '## ' + Txt(TTestCoverageReportText.AreasHeading) + sLineBreak + sLineBreak +
-    cTexts[TTestCoverageReportText.Folder].Fmt([AInput.Folder]) + sLineBreak + sLineBreak +
+    cTexts[TTestCoverageReportText.Folder].Fmt([AInput.Folder]) +
+    ToleranceText(sLineBreak + sLineBreak, AInput) + sLineBreak + sLineBreak +
     Row([Txt(TTestCoverageReportText.Area), Txt(TTestCoverageReportText.Measured), Txt(TTestCoverageReportText.Floor),
     Txt(TTestCoverageReportText.Gap), Txt(TTestCoverageReportText.Units)]) + '|---|---:|---:|---:|---:|' + sLineBreak;
   for mArea in TTestCoverage.Areas(AInput.Units, AInput.Baseline) do
@@ -292,6 +311,14 @@ begin
   AddInt(Result, 'executed', AArea.Executed);
 end;
 
+procedure AddTolerance(AObject: TJSONObject; const AInput: TCoverageInput);
+begin
+  if AInput.Baseline.Tolerance > 0 then
+  begin
+    AObject.AddPair('tolerance', TJSONNumber.Create(AInput.Baseline.Tolerance));
+  end;
+end;
+
 function AreasJson(const AInput: TCoverageInput): string;
 var
   mRoot, mTotal: TJSONObject;
@@ -299,6 +326,7 @@ var
   mArea: TTestCoverageArea;
 begin
   mRoot := ReportObject(AInput);
+  AddTolerance(mRoot, AInput);
   mTotal := TJSONObject.Create;
   AddPercent(mTotal, 'percent', TotalOf(AInput.Units));
   if AInput.Baseline.HasTotal then
@@ -331,13 +359,24 @@ begin
   raise ETestCoverageError.Create(cTexts[TTestCoverageReportText.UnknownArea].Fmt([Trim(AName)]));
 end;
 
+/// <summary>Zeile mit Untergrenze, Abstand und Toleranz von AArea.</summary>
+function FloorLine(const AInput: TCoverageInput; const AArea: TTestCoverageArea): string;
+begin
+  Result := Txt(TTestCoverageReportText.Floor) + ': ' + FloorText(AArea) + ', ' + Txt(TTestCoverageReportText.Gap) +
+    ': ' + GapCell(AArea);
+  if AArea.HasFloor then
+  begin
+    Result := Result + ToleranceText(', ', AInput);
+  end;
+end;
+
 function AreaMarkdown(const AInput: TCoverageInput; const AArea: TTestCoverageArea): string;
 var
   mUnit: TTestCoverageUnit;
 begin
   Result := '## ' + cTexts[TTestCoverageReportText.AreaHeading].Fmt([AArea.Name,
-    TTestCoverageReport.PercentText(AArea.Percent)]) + sLineBreak + sLineBreak + Txt(TTestCoverageReportText.Floor) +
-    ': ' + FloorText(AArea) + ', ' + Txt(TTestCoverageReportText.Gap) + ': ' + GapCell(AArea) + sLineBreak + sLineBreak +
+    TTestCoverageReport.PercentText(AArea.Percent)]) + sLineBreak + sLineBreak + FloorLine(AInput, AArea) +
+    sLineBreak + sLineBreak +
     Row([Txt(TTestCoverageReportText.UnitName), Txt(TTestCoverageReportText.Coverage),
     Txt(TTestCoverageReportText.Executed), Txt(TTestCoverageReportText.Lines), Txt(TTestCoverageReportText.Missing)]) +
     '|---|---:|---:|---:|---:|' + sLineBreak;
@@ -361,6 +400,7 @@ begin
   if AArea.HasFloor then
   begin
     AddPercent(mRoot, 'floor', AArea.Floor);
+    AddTolerance(mRoot, AInput);
   end;
   mUnits := TJSONArray.Create;
   for mUnit in TTestCoverage.UnitsOfArea(AInput.Units, AArea.Name) do
