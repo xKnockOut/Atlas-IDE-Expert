@@ -38,7 +38,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.BugDraft,
-  Atlas.IDE.Tracker.Issues.IssueForms;
+  Atlas.IDE.Tracker.Issues.IssueForms,
+  Atlas.IDE.Tracker.Issues.NewIssueGitHub;
 
 const
   /// <summary>Repository von Atlas: Dort gehört die Version von Atlas in den Bericht.</summary>
@@ -169,6 +170,23 @@ begin
   end;
 end;
 
+/// <summary>Seite des Repositorys, in dem das Issue entsteht; Verweise dorthin sind nicht privat. '' ohne GitHub.
+/// </summary>
+function PageOf(const AInput: TAtlasNewIssueHintInput): string;
+begin
+  Result := '';
+  if SameText(AInput.Target.Provider, TAtlasTrackerTarget.cGitHub) then
+  begin
+    Result := TAtlasGitHubNewIssue.RepositoryPage(AInput.Target);
+  end;
+end;
+
+/// <summary>AText anonymisiert mit den Wurzeln, Namen und dem Repository aus AInput.</summary>
+function Anonymized(const AInput: TAtlasNewIssueHintInput; const AText: string): string;
+begin
+  Result := TBugChecks.Anonymized(AText, AInput.Facts.Roots, AInput.Facts.Identity, PageOf(AInput));
+end;
+
 /// <summary>Gilt der Befund auch für ein Formular? Dessen Abschnitte prüfen die Pflichtfelder.</summary>
 function ForForm(AKind: TBugCheckKind): Boolean;
 begin
@@ -201,7 +219,7 @@ begin
     Result := EmptyFields(AInput);
   end;
   mSteps := not AInput.UsesForm;
-  for mFinding in TBugChecks.Check(mText, AInput.Facts.Roots, AInput.Facts.Identity) do
+  for mFinding in TBugChecks.Check(mText, AInput.Facts.Roots, AInput.Facts.Identity, PageOf(AInput)) do
   begin
     mSteps := mSteps and not (mFinding.Kind in [TBugCheckKind.MissingSteps, TBugCheckKind.UnnumberedSteps]);
     if not AInput.UsesForm or ForForm(mFinding.Kind) then
@@ -239,8 +257,7 @@ begin
   begin
     for mIndex := 0 to High(Result.Answers) do
     begin
-      Result.Answers[mIndex].Text := TBugChecks.Anonymized(Result.Answers[mIndex].Text, AInput.Facts.Roots,
-        AInput.Facts.Identity);
+      Result.Answers[mIndex].Text := Anonymized(AInput, Result.Answers[mIndex].Text);
     end;
   end;
 end;
@@ -268,7 +285,7 @@ begin
     TAtlasNewIssueHintKind.ActualMissing:
       Result.Text := WithSection(AInput, TIssueDraftSection.Actual);
     TAtlasNewIssueHintKind.PrivateData:
-      Result.Text := TBugChecks.Anonymized(AInput.Text, AInput.Facts.Roots, AInput.Facts.Identity);
+      Result.Text := Anonymized(AInput, AInput.Text);
   else
     // FieldEmpty, StepsNumbered: kein Text zum Einsetzen; das Feld füllt der Benutzer.
   end;

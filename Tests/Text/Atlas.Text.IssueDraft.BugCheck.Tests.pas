@@ -55,12 +55,29 @@ type
     /// <summary>Schritte nur im Codeblock kann „Nummerieren“ nicht ändern; dazu gibt es keinen Hinweis.</summary>
     [Test]
     procedure StepsInCodeBlockAreAccepted;
+    /// <summary>Standardvorlage von GitHub: zwei Kopfzeilen für die Schritte untereinander sind ein Abschnitt.
+    /// </summary>
+    [Test]
+    procedure GitHubTemplateIsComplete;
+    /// <summary>Bleibt die Standardvorlage leer, nennt der Hinweis die erste Kopfzeile.</summary>
+    [Test]
+    procedure EmptyGitHubTemplateIsReported;
+    /// <summary>Eine tiefere Überschrift gliedert den Abschnitt, eine gleich hohe beendet ihn.</summary>
+    [Test]
+    procedure SubheadingBelongsToSection;
+    /// <summary>„Nummerieren“ lässt Zwischenüberschriften und die zweite Kopfzeile stehen.</summary>
+    [Test]
+    procedure WithNumberedStepsKeepsHeadings;
     [Test]
     procedure PrivatePathIsReportedWithLine;
     [Test]
     procedure DelphiLibraryPathIsNotReported;
     [Test]
     procedure IdentityIsReported;
+    /// <summary>Verweise ins Repository des Trackers bleiben, auch wenn sein Eigentümer wie der Benutzer oder die
+    /// Domäne heißt; derselbe Name daneben und andere Repositorys nicht.</summary>
+    [Test]
+    procedure RepositoryLinksStay;
     /// <summary>Anonymisieren entfernt Pfade und Namen, lässt Bibliothekspfade von Delphi stehen und beseitigt den
     /// Hinweis.</summary>
     [Test]
@@ -105,11 +122,14 @@ const
   cLf = #10;
   cAuml = #$00E4;
   cLibraryPath = 'C:\Program Files (x86)\Embarcadero\Studio\23.0\source\rtl\sys\System.SysUtils.pas';
+  /// <summary>Kopf der Schritte und Rest aus der Standardvorlage von GitHub.</summary>
+  cGitHubSteps = '**To Reproduce**' + cLf + 'Steps to reproduce the behavior:' + cLf;
+  cGitHubRest = '**Expected behavior**' + cLf + 'A dialog' + cLf + '**Actual behavior**' + cLf + 'Crash';
 
 /// <summary>Prüft AText ohne Arbeitsbereiche und Namen.</summary>
 function CheckOf(const AText: string): TArray<TBugCheckFinding>;
 begin
-  Result := TBugChecks.Check(AText, nil, nil);
+  Result := TBugChecks.Check(AText, nil, nil, '');
 end;
 
 /// <summary>Enthält AFindings einen Hinweis der Art AKind?</summary>
@@ -250,7 +270,7 @@ begin
   mFrame.Line := 12;
   mInput.Frames := [mFrame];
   mInput.AtlasVersion := '2.6.0';
-  mFindings := TBugChecks.Check(TIssueDrafts.Build(mInput).Markdown, nil, nil);
+  mFindings := TBugChecks.Check(TIssueDrafts.Build(mInput).Markdown, nil, nil, '');
   Assert.AreEqual(3, Integer(Length(mFindings)));
   Assert.IsTrue(mFindings[0].Kind = TBugCheckKind.MissingSteps);
   Assert.IsTrue(mFindings[0].Line > 0, 'Zeile der leeren Überschrift');
@@ -307,6 +327,53 @@ begin
     cLf + '```' + cLf + '## Erwartet' + cLf + 'a' + cLf + '## Actual' + cLf + 'b'))));
 end;
 
+procedure TBugCheckTests.GitHubTemplateIsComplete;
+begin
+  Assert.AreEqual(0, Integer(Length(CheckOf('Version 5' + cLf + cGitHubSteps + '1. Go to' + cLf + '2. Click' + cLf +
+    cGitHubRest))));
+  Assert.AreEqual(0, Integer(Length(CheckOf('Version 5' + cLf + cGitHubSteps.Replace('**' + cLf, '**' + cLf + cLf) +
+    '1. Go to' + cLf + cGitHubRest))), 'Leerzeile zwischen den Kopfzeilen');
+end;
+
+procedure TBugCheckTests.EmptyGitHubTemplateIsReported;
+var
+  mFindings: TArray<TBugCheckFinding>;
+begin
+  mFindings := CheckOf('Version 5' + cLf + cGitHubSteps + '1. ' + cLf + cGitHubRest);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.IsTrue(mFindings[0].Kind = TBugCheckKind.MissingSteps);
+  Assert.AreEqual(2, mFindings[0].Line);
+end;
+
+procedure TBugCheckTests.SubheadingBelongsToSection;
+const
+  cEnd = '## Erwartet' + cLf + 'a' + cLf + '## Actual' + cLf + 'b';
+begin
+  Assert.AreEqual(0, Integer(Length(CheckOf('Version 5' + cLf + '## Schritte' + cLf + '### Vorbereitung' + cLf +
+    '1. a' + cLf + cEnd))), '###');
+  Assert.AreEqual(0, Integer(Length(CheckOf('Version 5' + cLf + '## Schritte' + cLf + '**Vorbereitung**' + cLf +
+    '1. a' + cLf + cEnd))), 'fett');
+  Assert.IsTrue(Has(CheckOf('## Schritte' + cLf + '## Umgebung' + cLf + '1. a' + cLf + cEnd),
+    TBugCheckKind.MissingSteps), 'gleich hoch');
+  Assert.IsTrue(Has(CheckOf('**Schritte**' + cLf + '# Umgebung' + cLf + '1. a' + cLf + cEnd),
+    TBugCheckKind.MissingSteps), 'höher');
+  Assert.IsTrue(Has(CheckOf('## Schritte' + cLf + '### Vorbereitung' + cLf + cEnd), TBugCheckKind.MissingSteps),
+    'Die Zwischenüberschrift allein ist kein Schritt');
+  Assert.IsTrue(Has(CheckOf('## Schritte' + cLf + '### Erwartet' + cLf + 'a'), TBugCheckKind.MissingSteps),
+    'Ein bekannter Abschnitt beendet immer');
+end;
+
+procedure TBugCheckTests.WithNumberedStepsKeepsHeadings;
+begin
+  Assert.AreEqual(cGitHubSteps + '1. Go to' + cLf + '2. Click' + cLf + cGitHubRest,
+    TBugChecks.WithNumberedSteps(cGitHubSteps + 'Go to' + cLf + '- Click' + cLf + cGitHubRest));
+  Assert.AreEqual('## Schritte' + cLf + '### Start' + cLf + '1. a' + cLf + '### Ende' + cLf + '2. b' + cLf +
+    '## Umgebung' + cLf + 'c', TBugChecks.WithNumberedSteps('## Schritte' + cLf + '### Start' + cLf + 'a' + cLf +
+    '### Ende' + cLf + 'b' + cLf + '## Umgebung' + cLf + 'c'));
+  Assert.AreEqual('**To Reproduce**' + cLf + 'Steps:' + cLf + '1. Open' + cLf + '2. Save',
+    TBugChecks.WithNumberedSteps('**To Reproduce**' + cLf + 'Steps: Open' + cLf + 'Save'), 'Schritt neben der zweiten');
+end;
+
 procedure TBugCheckTests.PrivatePathIsReportedWithLine;
 var
   mFinding: TBugCheckFinding;
@@ -325,8 +392,24 @@ end;
 
 procedure TBugCheckTests.IdentityIsReported;
 begin
-  Assert.IsTrue(Has(TBugChecks.Check(GermanReport + 'Rechner ANNA-PC', nil, ['ANNA-PC']), TBugCheckKind.PrivateData));
-  Assert.IsFalse(Has(TBugChecks.Check(GermanReport, nil, ['ANNA-PC']), TBugCheckKind.PrivateData));
+  Assert.IsTrue(Has(TBugChecks.Check(GermanReport + 'Rechner ANNA-PC', nil, ['ANNA-PC'], ''),
+    TBugCheckKind.PrivateData));
+  Assert.IsFalse(Has(TBugChecks.Check(GermanReport, nil, ['ANNA-PC'], ''), TBugCheckKind.PrivateData));
+end;
+
+procedure TBugCheckTests.RepositoryLinksStay;
+const
+  cPage = 'https://github.com/firma/kunden';
+  cLink = '- [`Main.pas:12`](' + cPage + '/blob/1a2b/Src/Firma.Main.pas#L12) TMain.Save';
+begin
+  Assert.IsFalse(Has(TBugChecks.Check(cLink, nil, ['FIRMA'], cPage), TBugCheckKind.PrivateData));
+  Assert.IsFalse(Has(TBugChecks.Check('Siehe ' + cPage, nil, ['FIRMA'], cPage), TBugCheckKind.PrivateData), 'Seite');
+  Assert.IsTrue(Has(TBugChecks.Check(cLink, nil, ['FIRMA'], ''), TBugCheckKind.PrivateData), 'ohne Seite');
+  Assert.IsTrue(Has(TBugChecks.Check('Rechner FIRMA', nil, ['firma'], cPage), TBugCheckKind.PrivateData));
+  Assert.AreEqual(cLink + ' auf <benutzer>, <pfad>', TBugChecks.Anonymized(cLink + ' auf FIRMA, C:\Users\firma\x.txt',
+    nil, ['firma'], cPage));
+  Assert.AreEqual('https://github.com/<benutzer>/kunden-intern', TBugChecks.Anonymized(cPage + '-intern', nil,
+    ['firma'], cPage), 'anderes Repository mit gleichem Anfang');
 end;
 
 procedure TBugCheckTests.AnonymizedKeepsLibraryPaths;
@@ -335,12 +418,12 @@ var
 begin
   mText := GermanReport + 'D:\Arbeit\Kunden\Main.pas(12)' + cLf + 'C:\Users\anna\x.txt' + cLf + cLibraryPath +
     '(4521)' + cLf + 'auf ANNA-PC';
-  mResult := TBugChecks.Anonymized(mText, ['D:\Arbeit\Kunden'], ['ANNA-PC', 'anna']);
+  mResult := TBugChecks.Anonymized(mText, ['D:\Arbeit\Kunden'], ['ANNA-PC', 'anna'], '');
   Assert.DoesNotContain(mResult.ToLower, 'anna');
   Assert.Contains(mResult, '<ws>/<datei>.pas(12)');
   Assert.Contains(mResult, cLibraryPath + '(4521)');
   Assert.Contains(mResult, GermanReport);
-  Assert.IsFalse(Has(TBugChecks.Check(mResult, ['D:\Arbeit\Kunden'], ['ANNA-PC', 'anna']),
+  Assert.IsFalse(Has(TBugChecks.Check(mResult, ['D:\Arbeit\Kunden'], ['ANNA-PC', 'anna'], ''),
     TBugCheckKind.PrivateData));
 end;
 
@@ -390,6 +473,8 @@ begin
   Assert.AreEqual(cTight + cLf, TBugChecks.WithSection(cTight, TIssueDraftSection.Actual, False), 'am Ende');
   Assert.AreEqual('Erwartet: a' + cLf + 'Actual:', TBugChecks.WithSection('Erwartet: a' + cLf + 'Actual:',
     TIssueDraftSection.Expected, False), 'in der Zeile ausgefüllt');
+  Assert.AreEqual('## Erwartet' + cLf + cLf + '### Details', TBugChecks.WithSection('## Erwartet' + cLf +
+    '### Details', TIssueDraftSection.Expected, False), 'vor einer Zwischenüberschrift');
 end;
 
 procedure TBugCheckTests.WithNumberedStepsNumbersLines;

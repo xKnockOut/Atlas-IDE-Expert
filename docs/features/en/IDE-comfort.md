@@ -199,7 +199,8 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
     - only for bugs: type or label "Bug", "Defect" and similar, or a template with such a name, type or label
     - no version given: the button inserts the one of the active project from the project options, the one of Atlas only in the Atlas repository or when the template uses `{version}`
     - steps, expected and actual behavior missing or empty, steps without numbers: insert, fill in, number them
-    - paths, user and computer names: anonymize with the rules of the error reports, library paths of Delphi stay
+    - subheadings belong to their section, and so does a second heading of the same kind as in GitHub's default template
+    - paths, user and computer names: anonymize with the rules of the error reports; library paths of Delphi and links into the tracker's GitHub repository stay
     - GitHub form: empty required fields appear in the hints, their captions in the warning color
     - "Create" is always possible, Ctrl+Z undoes what a button changed
 - "End" first checks whether the issue is done (`issues.finishCheck`), in the window "End #1926":

@@ -172,7 +172,8 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
   - nur bei Fehlern: Typ bzw. Label „Bug“, „Fehler“ und ähnliche oder eine Vorlage mit diesem Namen, Typ oder Label
   - keine Version genannt: Knopf fügt die des aktiven Projekts aus den Projektoptionen ein, die von Atlas nur im Repository von Atlas oder wenn die Vorlage `{version}` nutzt
   - Schritte, erwartetes und tatsächliches Verhalten fehlen oder sind leer, Schritte ohne Nummern: einfügen, ausfüllen, nummerieren
-  - Pfade, Benutzer- und Rechnernamen: anonymisieren nach den Regeln der Fehlerberichte, Bibliothekspfade von Delphi bleiben
+  - Zwischenüberschriften gehören zu ihrem Abschnitt, ebenso eine zweite Kopfzeile derselben Art wie in der Standardvorlage von GitHub
+  - Pfade, Benutzer- und Rechnernamen: anonymisieren nach den Regeln der Fehlerberichte; Bibliothekspfade von Delphi und Verweise in das GitHub-Repository des Trackers bleiben
   - GitHub-Formular: leere Pflichtfelder stehen in den Hinweisen, ihre Beschriftung in der Warnfarbe
   - „Anlegen“ bleibt immer möglich, Strg+Z nimmt die Änderung eines Knopfs zurück
 

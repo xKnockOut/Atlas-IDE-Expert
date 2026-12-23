@@ -5,12 +5,16 @@
 /// - Abschnitte erkennt die Prüfung an Markdown-Überschriften (#…), fett gesetzten Zeilen (**…**) und bekannten
 ///   Bezeichnern mit Doppelpunkt („Erwartet: …“), deutsch und englisch („Schritte“/„Steps“, „Erwartet“/„Expected“,
 ///   „Tatsächlich“/„Actual“). Überschriften und Versionen in Codeblöcken zählen nicht.
+/// - Eine tiefere fremde Überschrift gliedert ihren Abschnitt („## Schritte“, „### Vorbereitung“). Zwei Kopfzeilen
+///   derselben Art ohne Inhalt dazwischen sind ein Abschnitt, wie in der Standardvorlage von GitHub („**To
+///   Reproduce**“, „Steps to reproduce the behavior:“).
 /// - Leer ist ein Abschnitt, der nur Platzhalter enthält: „…“ aus dem Entwurf (#2643), „_No response_“ aus
 ///   GitHub-Formularen, HTML-Kommentare, leere Listenpunkte.
 /// - Lieber zu wenig als falsch melden: Eine nummerierte Liste ohne Überschrift gilt als Schritte, jede Zahl mit
 ///   Punkt („2.6“) und „Delphi 12“, „Version 5“ als Version.
 /// - Private Daten nach den Regeln der Fehlerberichte (TTextAnonymizer.AnonymizePaths, #108), auch im Stapel;
-///   Bibliothekspfade von Delphi (…\Embarcadero\Studio\… außerhalb von Users und Documents) bleiben stehen.
+///   Bibliothekspfade von Delphi (…\Embarcadero\Studio\… außerhalb von Users und Documents) bleiben stehen, ebenso
+///   Adressen im Repository des Trackers: Dort liegt das Issue ohnehin.
 /// - Die Knöpfe (WithVersion, WithSection, WithNumberedSteps, Anonymized) behalten die Zeilenumbrüche des Texts.
 /// </remarks>
 unit Atlas.Text.IssueDraft.BugCheck;
@@ -55,12 +59,14 @@ type
     /// Kleinschreibung egal)?</summary>
     class function IsBug(const AIssueType: string; const ALabels, ABugNames: TArray<string>): Boolean; static;
     /// <summary>Hinweise zu AText in fester Reihenfolge: Version, Schritte, Erwartet, Tatsächlich, private Daten.
-    /// ARoots und AIdentity wie bei TTextAnonymizer.AnonymizePaths.</summary>
-    class function Check(const AText: string; const ARoots, AIdentity: TArray<string>): TArray<TBugCheckFinding>;
-      static;
-    /// <summary>AText Zeile für Zeile anonymisiert wie Fehlerberichte; Bibliothekspfade von Delphi bleiben.
-    /// </summary>
-    class function Anonymized(const AText: string; const ARoots, AIdentity: TArray<string>): string; static;
+    /// ARoots und AIdentity wie bei TTextAnonymizer.AnonymizePaths; APage ist die Seite des Repositorys, in dem das
+    /// Issue entsteht („https://github.com/firma/kunden“), '' ohne.</summary>
+    class function Check(const AText: string; const ARoots, AIdentity: TArray<string>; const APage: string):
+      TArray<TBugCheckFinding>; static;
+    /// <summary>AText Zeile für Zeile anonymisiert wie Fehlerberichte; Bibliothekspfade von Delphi und Adressen unter
+    /// APage bleiben.</summary>
+    class function Anonymized(const AText: string; const ARoots, AIdentity: TArray<string>; const APage: string):
+      string; static;
     /// <summary>AText mit der Zeile AVersion vor dem ersten Abschnitt Schritte, Erwartet oder Tatsächlich, ohne
     /// Abschnitt am Ende; je durch eine Leerzeile getrennt.</summary>
     class function WithVersion(const AText, AVersion: string): string; static;
@@ -88,14 +94,17 @@ type
   TSectionKind = (None, Steps, Expected, Actual);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Abschnitt ab einer Überschrift bis vor die nächste.</summary>
+  /// <summary>Abschnitt ab einer Überschrift bis vor die nächste, die ihn beendet.</summary>
   TSectionSpan = record
     Kind: TSectionKind;
+    /// <summary>Ebene der Überschrift: Zahl der #, darunter cBoldLevel und cLabelLevel.</summary>
+    Level: Integer;
     /// <summary>Zeile der Überschrift (ab 0).</summary>
     Head: Integer;
-    /// <summary>Text hinter „Bezeichner:“ in derselben Zeile.</summary>
+    /// <summary>Text hinter „Bezeichner:“ in der Zeile vor First.</summary>
     Rest: string;
-    /// <summary>Erste und letzte Zeile des Inhalts (ab 0); Last &lt; First ohne Inhalt.</summary>
+    /// <summary>Erste und letzte Zeile des Inhalts (ab 0); Last &lt; First ohne Inhalt. Davor steht die Kopfzeile, bei
+    /// zweien derselben Art die zweite.</summary>
     First: Integer;
     Last: Integer;
   end;
@@ -109,6 +118,8 @@ type
     /// <summary>Zeile ohne die HTML-Kommentare an ihrem Anfang und ohne Leerraum außen; '' für eine Zeile, die ganz
     /// in einem Kommentar steht.</summary>
     Shown: TArray<string>;
+    /// <summary>Zeile ist eine Überschrift, auch eine Zwischenüberschrift; sie ist nie Inhalt.</summary>
+    Heading: TArray<Boolean>;
     Sections: TArray<TSectionSpan>;
   end;
 
@@ -116,6 +127,9 @@ const
   cMinStepsWithoutHeading = 2;
   /// <summary>Länge der Auszeichnung einer fett gesetzten Zeile (** vorn und hinten).</summary>
   cBoldMarkupLength = 4;
+  /// <summary>Ebene einer fett gesetzten Zeile und eines Bezeichners mit Doppelpunkt, unter ###### (6).</summary>
+  cBoldLevel = 7;
+  cLabelLevel = 8;
   /// <summary>Erste Stelle hinter „c:“ in einem Pfad ab dem Laufwerk.</summary>
   cAfterDrive = 3;
   /// <summary>Anfang und Ende eines HTML-Kommentars.</summary>
@@ -125,8 +139,8 @@ const
   cPrivateMarkers: array[0..1] of string = ('\users\', '\documents\');
   cPathEnd: TSysCharSet = [#0..' ', '"', '''', '|', '`', '(', ')', '[', ']', '{', '}', ',', ';', '<', '>', '*',
     '?'];
-  /// <summary>Erster Zeichencode der Platzhalter für Bibliothekspfade beim Anonymisieren (Private Use Area, hinter
-  /// den Marken von Atlas.Text.LogMarks).</summary>
+  /// <summary>Erster Zeichencode der Platzhalter für Bibliothekspfade und Adressen beim Anonymisieren (Private Use
+  /// Area, hinter den Marken von Atlas.Text.LogMarks).</summary>
   cMaskBase = $F700;
   /// <summary>Platzhalter für schon anonymisierte Dateien (&lt;ws&gt;/&lt;datei&gt;), die AnonymizePaths sonst noch
   /// einmal kürzen würde.</summary>
@@ -257,8 +271,9 @@ begin
   Result := TSectionKind.None;
 end;
 
-/// <summary>Markdown-Überschrift (# bis ######) oder ganz fett gesetzte Zeile; AName ohne Auszeichnung.</summary>
-function IsMarkedHeading(const ALine: string; out AName: string): Boolean;
+/// <summary>Markdown-Überschrift (# bis ######) oder ganz fett gesetzte Zeile; AName ohne Auszeichnung, ALevel wie
+/// TSectionSpan.Level.</summary>
+function IsMarkedHeading(const ALine: string; out AName: string; out ALevel: Integer): Boolean;
 var
   mLine: string;
 begin
@@ -266,34 +281,37 @@ begin
   if mLine.StartsWith('#') then
   begin
     AName := mLine.TrimLeft(['#']);
+    ALevel := Length(mLine) - Length(AName);
     Exit((AName = '') or (AName[1] = ' '));
   end;
   AName := mLine;
+  ALevel := cBoldLevel;
   Result := (Length(mLine) > cBoldMarkupLength) and ((mLine.StartsWith('**') and mLine.EndsWith('**')) or
     (mLine.StartsWith('__') and mLine.EndsWith('__')));
 end;
 
 /// <summary>Beginnt ALine eine Überschrift: markiert (siehe IsMarkedHeading) oder ein bekannter Bezeichner mit
-/// Doppelpunkt? AInline ist der Text hinter dem Doppelpunkt.</summary>
-function HeadingAt(const ALine: string; out AKind: TSectionKind; out AInline: string): Boolean;
+/// Doppelpunkt? Setzt Kind, Level und Rest von ASpan; Rest ist noch der ganze Text hinter dem Doppelpunkt.</summary>
+function HeadingAt(const ALine: string; var ASpan: TSectionSpan): Boolean;
 var
   mName: string;
   mColon: Integer;
 begin
-  AInline := '';
-  if IsMarkedHeading(ALine, mName) then
+  ASpan.Rest := '';
+  if IsMarkedHeading(ALine, mName, ASpan.Level) then
   begin
-    AKind := SectionOf(mName);
+    ASpan.Kind := SectionOf(mName);
     Exit(True);
   end;
   mColon := Pos(':', ALine);
-  AKind := TSectionKind.None;
+  ASpan.Kind := TSectionKind.None;
+  ASpan.Level := cLabelLevel;
   if mColon > 1 then
   begin
-    AKind := SectionOf(Copy(ALine, 1, mColon - 1));
-    AInline := Copy(ALine, mColon + 1, MaxInt).Trim;
+    ASpan.Kind := SectionOf(Copy(ALine, 1, mColon - 1));
+    ASpan.Rest := Copy(ALine, mColon + 1, MaxInt).Trim;
   end;
-  Result := AKind <> TSectionKind.None;
+  Result := ASpan.Kind <> TSectionKind.None;
 end;
 
 /// <summary>AInline (Text hinter dem Doppelpunkt einer Überschrift) ohne das Ende ihrer Fettschrift („**Schritte:**“)
@@ -311,45 +329,6 @@ begin
   Result := BehindComments(Result, mInside);
 end;
 
-/// <summary>Abschnitte in Textreihenfolge; Überschriften in Codeblöcken zählen nicht.</summary>
-function ScanSections(const AReport: TReport): TArray<TSectionSpan>;
-var
-  mIndex: Integer;
-  mSpan: TSectionSpan;
-begin
-  Result := nil;
-  for mIndex := 0 to High(AReport.Lines) do
-  begin
-    if AReport.Code[mIndex] or not HeadingAt(AReport.Lines[mIndex], mSpan.Kind, mSpan.Rest) then
-    begin
-      Continue;
-    end;
-    if Length(Result) > 0 then
-    begin
-      Result[High(Result)].Last := mIndex - 1;
-    end;
-    mSpan.Rest := RestOf(mSpan.Rest);
-    mSpan.Head := mIndex;
-    mSpan.First := mIndex + 1;
-    mSpan.Last := High(AReport.Lines);
-    Result := Result + [mSpan];
-  end;
-end;
-
-/// <summary>Bericht in Zeilen mit ihrer Einordnung und Abschnitten.</summary>
-function ReportOf(const AText: string): TReport;
-begin
-  Result.Lines := TTextLines.SplitLines(AText, Result.LineBreak);
-  Result.Code := CodeMask(Result.Lines);
-  Result.Shown := ShownLines(Result.Lines);
-  Result.Sections := ScanSections(Result);
-end;
-
-/// <summary>Zeilen von AReport mit seinem Umbruch.</summary>
-function TextOf(const AReport: TReport): string;
-begin
-  Result := TTextLines.JoinLines(AReport.Lines, AReport.LineBreak);
-end;
 
 { Inhalt }
 
@@ -408,12 +387,13 @@ begin
   Result := False;
 end;
 
-/// <summary>Sagt Zeile AIndex etwas aus (Zäune und HTML-Kommentare nie)?</summary>
+/// <summary>Sagt Zeile AIndex etwas aus (Überschriften, Zäune und HTML-Kommentare nie)?</summary>
 function IsContentLine(const AReport: TReport; AIndex: Integer): Boolean;
 var
   mNumbered: Boolean;
 begin
-  Result := not IsFence(AReport.Lines[AIndex]) and IsMeaningful(ItemText(AReport.Shown[AIndex], mNumbered));
+  Result := not AReport.Heading[AIndex] and not IsFence(AReport.Lines[AIndex]) and
+    IsMeaningful(ItemText(AReport.Shown[AIndex], mNumbered));
 end;
 
 /// <summary>Kann WithNumberedSteps Zeile AIndex nummerieren: Inhalt außerhalb von Codeblöcken?</summary>
@@ -447,6 +427,71 @@ begin
     end;
   end;
   Result := False;
+end;
+
+{ Bericht }
+
+/// <summary>Neuer Abschnitt ASpan in AReport; er beendet den vorigen. Ist der leer und von derselben Art, geht er in
+/// ihm auf: Seine Kopfzeile bleibt, der Inhalt beginnt hinter der neuen.</summary>
+procedure AddSection(var AReport: TReport; const ASpan: TSectionSpan);
+var
+  mLast: Integer;
+begin
+  mLast := High(AReport.Sections);
+  if mLast >= 0 then
+  begin
+    AReport.Sections[mLast].Last := ASpan.Head - 1;
+    if (ASpan.Kind = AReport.Sections[mLast].Kind) and not IsFilled(AReport, AReport.Sections[mLast]) then
+    begin
+      AReport.Sections[mLast].Rest := ASpan.Rest;
+      AReport.Sections[mLast].First := ASpan.First;
+      AReport.Sections[mLast].Last := ASpan.Last;
+      Exit;
+    end;
+  end;
+  AReport.Sections := AReport.Sections + [ASpan];
+end;
+
+/// <summary>Abschnitte und Überschriften von AReport in Textreihenfolge; Überschriften in Codeblöcken zählen nicht.
+/// </summary>
+procedure ScanSections(var AReport: TReport);
+var
+  mIndex: Integer;
+  mSpan: TSectionSpan;
+begin
+  AReport.Sections := nil;
+  AReport.Heading := nil;
+  SetLength(AReport.Heading, Length(AReport.Lines));
+  mSpan := Default(TSectionSpan);
+  for mIndex := 0 to High(AReport.Lines) do
+  begin
+    AReport.Heading[mIndex] := not AReport.Code[mIndex] and HeadingAt(AReport.Lines[mIndex], mSpan);
+    // Eine tiefere fremde Überschrift gliedert den Abschnitt nur.
+    if AReport.Heading[mIndex] and ((mSpan.Kind <> TSectionKind.None) or (Length(AReport.Sections) = 0) or
+      (mSpan.Level <= AReport.Sections[High(AReport.Sections)].Level)) then
+    begin
+      mSpan.Rest := RestOf(mSpan.Rest);
+      mSpan.Head := mIndex;
+      mSpan.First := mIndex + 1;
+      mSpan.Last := High(AReport.Lines);
+      AddSection(AReport, mSpan);
+    end;
+  end;
+end;
+
+/// <summary>Bericht in Zeilen mit ihrer Einordnung und Abschnitten.</summary>
+function ReportOf(const AText: string): TReport;
+begin
+  Result.Lines := TTextLines.SplitLines(AText, Result.LineBreak);
+  Result.Code := CodeMask(Result.Lines);
+  Result.Shown := ShownLines(Result.Lines);
+  ScanSections(Result);
+end;
+
+/// <summary>Zeilen von AReport mit seinem Umbruch.</summary>
+function TextOf(const AReport: TReport): string;
+begin
+  Result := TTextLines.JoinLines(AReport.Lines, AReport.LineBreak);
 end;
 
 /// <summary>Hat der Abschnitt ASpan Schritte, aber keinen nummerierten? Schritte nur im Codeblock zählen nicht:
@@ -620,8 +665,34 @@ begin
   end;
 end;
 
-/// <summary>Die Platzhalter aus MaskLibraryPaths wieder durch die Pfade ersetzen.</summary>
-function UnmaskLibraryPaths(const ALine: string; const AMasked: TArray<string>): string;
+/// <summary>Adressen unter APage in ALine wie MaskLibraryPaths durch Platzhalter ersetzen. Heißt der Benutzer oder
+/// die Domäne wie der Eigentümer des Repositorys, zerstörte das Anonymisieren sonst die Verweise des Entwurfs.
+/// </summary>
+function MaskPageLinks(const ALine, APage: string; var AMasked: TArray<string>): string;
+var
+  mStart, mStop: Integer;
+begin
+  Result := ALine;
+  mStart := Pos(APage.ToLower, Result.ToLower);
+  while mStart > 0 do
+  begin
+    mStop := mStart + Length(APage);
+    // „kunden-intern“ ist ein anderes Repository als „kunden“.
+    if (mStop > Length(Result)) or CharInSet(Result[mStop], cPathEnd + ['/', '#']) then
+    begin
+      while (mStop <= Length(Result)) and not CharInSet(Result[mStop], cPathEnd) do
+      begin
+        Inc(mStop);
+      end;
+      AMasked := AMasked + [Copy(Result, mStart, mStop - mStart)];
+      Result := Copy(Result, 1, mStart - 1) + Char(cMaskBase + High(AMasked)) + Copy(Result, mStop, MaxInt);
+    end;
+    mStart := Pos(APage.ToLower, Result.ToLower, mStart + 1);
+  end;
+end;
+
+/// <summary>Die Platzhalter aus MaskLibraryPaths und MaskPageLinks wieder durch den Text ersetzen.</summary>
+function Unmasked(const ALine: string; const AMasked: TArray<string>): string;
 var
   mIndex: Integer;
 begin
@@ -632,17 +703,17 @@ begin
   end;
 end;
 
-/// <summary>ALine anonymisiert wie Fehlerberichte; Bibliothekspfade von Delphi und schon anonymisierte Dateien
-/// bleiben, damit der Hinweis nach dem Anonymisieren verschwindet.</summary>
-function AnonymizedLine(const ALine: string; const ARoots, AIdentity: TArray<string>): string;
+/// <summary>ALine anonymisiert wie Fehlerberichte; Bibliothekspfade von Delphi, Adressen unter APage und schon
+/// anonymisierte Dateien bleiben, damit der Hinweis nach dem Anonymisieren verschwindet.</summary>
+function AnonymizedLine(const ALine: string; const ARoots, AIdentity: TArray<string>; const APage: string): string;
 var
   mMasked: TArray<string>;
 begin
   mMasked := nil;
   Result := StringReplace(ALine, TTextAnonymizer.cWorkspaceLabel + '/' + TTextAnonymizer.cFileLabel, cAnonymizedFile,
     [rfReplaceAll]);
-  Result := UnmaskLibraryPaths(TTextAnonymizer.AnonymizePaths(MaskLibraryPaths(Result, mMasked), ARoots, AIdentity),
-    mMasked);
+  Result := MaskPageLinks(MaskLibraryPaths(Result, mMasked), APage, mMasked);
+  Result := Unmasked(TTextAnonymizer.AnonymizePaths(Result, ARoots, AIdentity), mMasked);
   Result := StringReplace(Result, cAnonymizedFile, TTextAnonymizer.cWorkspaceLabel + '/' + TTextAnonymizer.cFileLabel,
     [rfReplaceAll]);
 end;
@@ -699,14 +770,14 @@ begin
 end;
 
 /// <summary>Hinweis zur ersten Zeile, die sich beim Anonymisieren ändert.</summary>
-procedure CheckPrivate(const AReport: TReport; const ARoots, AIdentity: TArray<string>;
+procedure CheckPrivate(const AReport: TReport; const ARoots, AIdentity: TArray<string>; const APage: string;
   var AFindings: TArray<TBugCheckFinding>);
 var
   mIndex: Integer;
 begin
   for mIndex := 0 to High(AReport.Lines) do
   begin
-    if AnonymizedLine(AReport.Lines[mIndex], ARoots, AIdentity) <> AReport.Lines[mIndex] then
+    if AnonymizedLine(AReport.Lines[mIndex], ARoots, AIdentity, APage) <> AReport.Lines[mIndex] then
     begin
       AFindings := AFindings + [Finding(TBugCheckKind.PrivateData, mIndex + 1, AReport.Lines[mIndex].Trim)];
       Exit;
@@ -791,7 +862,7 @@ begin
 end;
 
 /// <summary>AText mit einer leeren Zeile unter der Überschrift von Abschnitt ASection in AReport, wenn er leer ist und
-/// dort gleich die nächste Überschrift oder das Ende folgt; sonst AText.</summary>
+/// dort gleich die nächste Überschrift, auch eine Zwischenüberschrift, oder das Ende folgt; sonst AText.</summary>
 function WithRoom(const AText: string; const AReport: TReport; ASection: Integer): string;
 var
   mReport: TReport;
@@ -799,7 +870,7 @@ var
 begin
   Result := AText;
   mSpan := AReport.Sections[ASection];
-  if (mSpan.Last < mSpan.First) and not IsFilled(AReport, mSpan) then
+  if ((mSpan.Last < mSpan.First) or AReport.Heading[mSpan.First]) and not IsFilled(AReport, mSpan) then
   begin
     mReport := AReport;
     mReport.Lines := TTextLines.ReplaceRange(AReport.Lines, mSpan.First, 0, TArray<string>.Create(''));
@@ -815,14 +886,14 @@ var
   mEnd: Integer;
   mNumbered: Boolean;
 begin
-  mHead := AReport.Lines[ASpan.Head];
+  mHead := AReport.Lines[ASpan.First - 1];
   mEnd := Pos(':', mHead);
   while (mEnd < Length(mHead)) and CharInSet(mHead[mEnd + 1], ['*', '_']) do
   begin
     Inc(mEnd);
   end;
   mStep := '1. ' + ItemText(Copy(mHead, mEnd + 1, MaxInt), mNumbered);
-  AReport.Lines[ASpan.Head] := Copy(mHead, 1, mEnd);
+  AReport.Lines[ASpan.First - 1] := Copy(mHead, 1, mEnd);
   AReport.Lines := TTextLines.ReplaceRange(AReport.Lines, ASpan.First, 0, TArray<string>.Create(mStep));
 end;
 
@@ -861,7 +932,8 @@ begin
   Result := False;
 end;
 
-class function TBugChecks.Check(const AText: string; const ARoots, AIdentity: TArray<string>): TArray<TBugCheckFinding>;
+class function TBugChecks.Check(const AText: string; const ARoots, AIdentity: TArray<string>; const APage: string):
+  TArray<TBugCheckFinding>;
 var
   mReport: TReport;
 begin
@@ -874,10 +946,11 @@ begin
   CheckSteps(mReport, Result);
   CheckSection(mReport, TSectionKind.Expected, TBugCheckKind.MissingExpected, Result);
   CheckSection(mReport, TSectionKind.Actual, TBugCheckKind.MissingActual, Result);
-  CheckPrivate(mReport, ARoots, AIdentity, Result);
+  CheckPrivate(mReport, ARoots, AIdentity, APage, Result);
 end;
 
-class function TBugChecks.Anonymized(const AText: string; const ARoots, AIdentity: TArray<string>): string;
+class function TBugChecks.Anonymized(const AText: string; const ARoots, AIdentity: TArray<string>;
+  const APage: string): string;
 var
   mReport: TReport;
   mIndex: Integer;
@@ -885,7 +958,7 @@ begin
   mReport := ReportOf(AText);
   for mIndex := 0 to High(mReport.Lines) do
   begin
-    mReport.Lines[mIndex] := AnonymizedLine(mReport.Lines[mIndex], ARoots, AIdentity);
+    mReport.Lines[mIndex] := AnonymizedLine(mReport.Lines[mIndex], ARoots, AIdentity, APage);
   end;
   Result := TextOf(mReport);
 end;
