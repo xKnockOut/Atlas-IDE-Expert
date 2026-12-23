@@ -90,6 +90,13 @@ type
     /// bleibt.</summary>
     [Test]
     procedure OtherAccessDropsGroups;
+    /// <summary>Die Gruppe eines Entwurfs gilt bis Release, danach wieder die Wahl von davor bzw. ohne sie die Vorgabe;
+    /// eine neue Wahl des Benutzers bleibt.</summary>
+    [Test]
+    procedure GroupOfDraftIsHeld;
+    /// <summary>Ein Entwurf ohne Gruppe ändert nichts, auch nicht für alle gegen eine Vorgabe.</summary>
+    [Test]
+    procedure DraftWithoutGroupChangesNothing;
     /// <summary>Anderer Zugang ohne Feld: Gelesen wird erst beim nächsten Binden.</summary>
     [Test]
     procedure OtherAccessWithoutField;
@@ -440,6 +447,45 @@ begin
   Assert.IsTrue(mChoice.NoGroups);
   mChoice.AccessChanged;
   Assert.IsFalse(mChoice.NoGroups, 'noch nicht gelesen');
+end;
+
+procedure TAtlasAudienceChoiceTests.GroupOfDraftIsHeld;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice(cInternal);
+  Show(mChoice);
+  mChoice.HoldGroup(TAtlasCommentGroup.Create('3-2', 'Team B'));
+  Assert.AreEqual('Team B', mChoice.Audience.Group.Name, 'auch ohne dass die Gruppen gelesen sind');
+  Assert.IsTrue(FChanges > 0, 'das Feld zeigt es');
+  mChoice.Release;
+  Assert.AreEqual(cInternal, mChoice.Audience.Group.Name, 'ohne eigene Wahl die Vorgabe');
+  mChoice.Select(0);
+  mChoice.HoldGroup(TAtlasCommentGroup.Create('3-2', 'Team B'));
+  mChoice.HoldGroup(TAtlasCommentGroup.Create('3-2', 'Team B'));
+  mChoice.Release;
+  Assert.IsFalse(mChoice.Audience.Limited, 'die Wahl von davor');
+  mChoice.HoldGroup(TAtlasCommentGroup.Create('3-2', 'Team B'));
+  mChoice.Select(1);
+  mChoice.Release;
+  Assert.AreEqual(cInternal, mChoice.Audience.Group.Name, 'neu gewählt');
+  mChoice.HoldGroup(TAtlasCommentGroup.Create('3-2', 'Team B'));
+  mChoice.Hold;
+  mChoice.Release;
+  Assert.AreEqual(cInternal, mChoice.Audience.Group.Name, 'nach Hold die Vorgabe');
+end;
+
+procedure TAtlasAudienceChoiceTests.DraftWithoutGroupChangesNothing;
+var
+  mChoice: IAtlasAudienceChoice;
+begin
+  mChoice := Choice(cInternal);
+  mChoice.HoldGroup(Default(TAtlasCommentGroup));
+  Assert.AreEqual(cInternal, mChoice.Audience.Group.Name);
+  mChoice.Select(0);
+  mChoice.HoldGroup(Default(TAtlasCommentGroup));
+  mChoice.Release;
+  Assert.IsFalse(mChoice.Audience.Limited, 'die eigene Wahl bleibt');
 end;
 
 procedure TAtlasAudienceChoiceTests.OtherAccessWithoutField;

@@ -255,7 +255,7 @@ begin
   Assert.IsFalse(IsFree(TAtlasOwnTileButton.Edit));
   Assert.IsFalse(IsFree(TAtlasOwnTileButton.Remove));
   Assert.IsFalse(IsFree(TAtlasOwnTileButton.Down));
-  Assert.IsTrue(FPart.NoteLabel.Caption.Contains('.atlas'), FPart.NoteLabel.Caption);
+  Assert.IsTrue(string(FPart.NoteLabel.Caption).Contains('.atlas'), FPart.NoteLabel.Caption);
   FPart.Buttons[TAtlasOwnTileButton.Copy].Click;
   Assert.AreEqual('Copy of Team links,Team links,', Titles);
   Assert.IsTrue(IsFree(TAtlasOwnTileButton.Edit), 'Kopie gehört dem Benutzer');
@@ -334,7 +334,7 @@ begin
   Load(TAtlasOwnTiles.ToJson(mTiles), '');
   Assert.IsFalse(IsFree(TAtlasOwnTileButton.New));
   Assert.IsFalse(IsFree(TAtlasOwnTileButton.Copy));
-  Assert.IsTrue(FPart.NoteLabel.Caption.Contains('12'), FPart.NoteLabel.Caption);
+  Assert.IsTrue(string(FPart.NoteLabel.Caption).Contains('12'), FPart.NoteLabel.Caption);
 end;
 
 procedure TAtlasWelcomeSettingsOwnTilesTests.UnreadableTilesAllowNoNewTile;
@@ -345,7 +345,8 @@ begin
   Assert.AreEqual('Team links,', Titles);
   Assert.IsFalse(IsFree(TAtlasOwnTileButton.New));
   Assert.IsFalse(IsFree(TAtlasOwnTileButton.Copy));
-  Assert.IsTrue(FPart.NoteLabel.Caption.Contains(TAtlasWelcomeSettingsOwnTiles.cItemsKey), FPart.NoteLabel.Caption);
+  Assert.IsTrue(string(FPart.NoteLabel.Caption).Contains(TAtlasWelcomeSettingsOwnTiles.cItemsKey),
+    FPart.NoteLabel.Caption);
   FAnswer := 'Stand';
   FPart.NewTile(TAtlasOwnTileKind.Numbers);
   FPart.Save(FValues);

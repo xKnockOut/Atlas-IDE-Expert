@@ -51,6 +51,9 @@ type
     /// eine Meldung.</summary>
     [Test]
     procedure MentionIsOwnNotice;
+    /// <summary>#2455: Auch die Meldung zu einer Erwähnung trägt Name und Bild ihres Urhebers.</summary>
+    [Test]
+    procedure MentionNamesItsAuthor;
     /// <summary>#2461: Dieselbe Erwähnung meldet sich einmal, und eine allgemeine Änderung daneben entfällt.
     /// </summary>
     [Test]
@@ -87,6 +90,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
+  Atlas.IDE.Tracker.Issues.NoticeText,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.Tests.TempFolder;
@@ -395,6 +399,24 @@ begin
   Assert.IsTrue(mNotices[2].Mention);
   Assert.AreEqual('anna', mNotices[2].LastCommentBy);
   Assert.IsFalse(mNotices[2].Other);
+end;
+
+procedure TAtlasTrackerNotifyTests.MentionNamesItsAuthor;
+var
+  mMention: TAtlasTrackerChange;
+  mNotices: TArray<TAtlasTrackerNotice>;
+  mPerson: TAtlasTrackerUser;
+  mRest: Integer;
+begin
+  mMention := Mention('ATL-1', 'anna', 5);
+  mMention.AuthorName := 'Anna Berger';
+  mMention.AuthorAvatar := 'https://yt.firma.de/hub/anna.png';
+  mNotices := TAtlasTrackerNotify.Summarize([mMention], 10, mRest);
+  Assert.AreEqual(Integer(1), Integer(Length(mNotices)));
+  mPerson := TAtlasTrackerNoticeText.Person(mNotices[0]);
+  Assert.AreEqual('anna', mPerson.Login);
+  Assert.AreEqual('Anna Berger', mPerson.Name);
+  Assert.AreEqual('https://yt.firma.de/hub/anna.png', mPerson.Avatar);
 end;
 
 procedure TAtlasTrackerNotifyTests.MentionOnlyOnce;

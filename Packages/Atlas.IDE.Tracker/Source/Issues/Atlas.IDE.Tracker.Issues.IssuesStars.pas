@@ -55,6 +55,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Texts;
 
 { TAtlasIdeIssuesStars }
@@ -107,11 +108,14 @@ begin
   FKeep := nil;
 end;
 
-/// <summary>Frage nach dem Stern von AIssue aus der Liste des Projekts AProject.</summary>
+/// <summary>Frage nach dem Stern der Zeile AIssue im Projekt AProject.</summary>
 function RowAsk(AContext: TAtlasIdeIssuesContext; const AProject: string;
   const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarAsk;
+var
+  mState: TAtlasIssuesState;
 begin
-  Result := TAtlasTrackerStarAsk.ForIssue(AContext.TargetOf(AProject), AIssue, AContext.StateOf(AProject).At);
+  mState := AContext.StateOf(AProject);
+  Result := TAtlasTrackerStarAsk.ForRow(AContext.TargetOf(AProject), AIssue, mState.Items, mState.At);
 end;
 
 function TAtlasIdeIssuesStars.RowState(const AProject: string;

@@ -175,12 +175,13 @@ begin
   end;
 end;
 
-/// <summary>Grund, warum AIssue bei ATarget nach ARights nicht zu bearbeiten ist; '' = frei.</summary>
-function EditLock(const ARights: IAtlasTrackerRights; const ATarget: TAtlasTrackerTarget;
+/// <summary>Grund, warum AIssue bei ATarget nach ARights nicht zuzuweisen ist und kein Label für den Zustand bekommt;
+/// '' = frei.</summary>
+function AssignLock(const ARights: IAtlasTrackerRights; const ATarget: TAtlasTrackerTarget;
   const AIssue: TAtlasTrackerIssue): string;
 begin
   Result := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATarget, AIssue.Key, AIssue.Author),
-    TAtlasTrackerRight.UpdateIssue);
+    TAtlasTrackerRightsPlan.AssignRight(ATarget));
 end;
 
 function TAtlasIdeIssuesRights.StartNeedsRight(const ATarget: TAtlasTrackerTarget): Boolean;
@@ -196,7 +197,7 @@ begin
   Result := '';
   if StartNeedsRight(ATarget) then
   begin
-    Result := EditLock(FLink, ATarget, AIssue);
+    Result := AssignLock(FLink, ATarget, AIssue);
   end;
 end;
 
@@ -211,7 +212,7 @@ begin
   Result := '';
   if ReviewNeedsRight(ATarget) then
   begin
-    Result := EditLock(FLink, ATarget, AIssue);
+    Result := AssignLock(FLink, ATarget, AIssue);
   end;
 end;
 

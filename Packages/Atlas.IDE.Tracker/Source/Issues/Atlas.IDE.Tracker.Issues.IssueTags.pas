@@ -27,7 +27,8 @@ type
   TAtlasIssueTagHooks = record
     /// <summary>Hintergrundarbeit.</summary>
     Run: TAtlasIssueTagRunner;
-    /// <summary>Gezeigtes Issue aus dem Zwischenspeicher neu zeigen.</summary>
+    /// <summary>Tag geschrieben: gezeigtes Issue aus dem Zwischenspeicher neu zeigen, Felder und Verlauf neu lesen.
+    /// </summary>
     Redraw: TProc;
     /// <summary>Issue neu laden, wenn der Zwischenspeicher seine Tags nicht kennt.</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;

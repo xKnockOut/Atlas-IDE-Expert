@@ -25,7 +25,7 @@ implementation
 function ReadOnlyRights: TAtlasTrackerRights;
 begin
   Result := TAtlasTrackerRights.Unknown;
-  Result.Reported := [TAtlasTrackerRight.CreateIssue, TAtlasTrackerRight.UpdateIssue];
+  Result.Reported := [TAtlasTrackerRight.CreateIssue, TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue];
   Result.Projects := TArray<string>.Create('ATL');
 end;
 

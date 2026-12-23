@@ -12,7 +12,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
   /// <summary>Werte der Platzhalter eines Textbausteins.</summary>
@@ -57,8 +58,11 @@ type
     procedure Cancel;
     /// <summary>Gespeicherten Entwurf lesen; False ohne Entwurf. ASaved: Zeitpunkt des Speicherns.</summary>
     function LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
-    /// <summary>Entwurf speichern; nur Leerraum löscht ihn.</summary>
-    procedure SaveDraft(const AText: string);
+    /// <summary>Gruppe, für die der gespeicherte Entwurf geschrieben ist (#2436); leer = für alle, wie im Projekt
+    /// vorgegeben oder ohne Entwurf.</summary>
+    function DraftGroup: TAtlasCommentGroup;
+    /// <summary>Entwurf für AGroup speichern (leer = ohne Gruppe); nur Leerraum löscht ihn.</summary>
+    procedure SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
     /// <summary>Gespeicherten Entwurf löschen.</summary>
     procedure DeleteDraft;
   end;

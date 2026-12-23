@@ -17,7 +17,8 @@
 ///   Text, Platzhalter {branch}, {commit} (Kurz-Hash), {issue} und {version}
 ///   (Version des aktiven Projekts); ein unbekannter Wert lässt den Platzhalter
 ///   stehen, damit er beim Lesen auffällt.
-/// - Entwürfe (TAtlasCommentDrafts): Text je Tracker, Issue und Feld in
+/// - Entwürfe (TAtlasCommentDrafts): Text je Tracker, Issue und Feld, dazu die
+///   Gruppe, für die er gedacht ist (#2436), in
 ///   %LOCALAPPDATA%\Atlas\issues\drafts.json, über TAtlasDataFile gelesen und
 ///   atomar geschrieben, höchstens MaxDrafts (die ältesten fallen weg). Nie ein
 ///   Token, als Tracker nur Server und Projekt.
@@ -34,7 +35,8 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.CommentRules;
+  Atlas.IDE.Tracker.Issues.Contract.CommentRules,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
   TAtlasCommentEditing = class
@@ -156,6 +158,8 @@ type
       Field: string;
       Text: string;
       Saved: TDateTime;
+      /// <summary>Nur für diese Gruppe (#2436); leer = keine vorgemerkt.</summary>
+      Group: TAtlasCommentGroup;
     end;
   private
     FEntries: TList<TEntry>;
@@ -171,6 +175,10 @@ type
     function Get(const ATracker, AIssue, AField: string; out AText: string; out ASaved: TDateTime): Boolean;
     /// <summary>Entwurf merken (zuerst, ein älterer desselben Felds entfällt); nur Leerraum = Delete.</summary>
     procedure Put(const ATracker, AIssue, AField, AText: string; ASaved: TDateTime);
+    /// <summary>Den Entwurf nur für AGroup vormerken (#2436); leer oder ohne Entwurf passiert nichts.</summary>
+    procedure Restrict(const ATracker, AIssue, AField: string; const AGroup: TAtlasCommentGroup);
+    /// <summary>Gruppe aus Restrict; leer = keine vorgemerkt oder kein Entwurf.</summary>
+    function GroupOf(const ATracker, AIssue, AField: string): TAtlasCommentGroup;
     /// <summary>True, wenn es einen Entwurf gab.</summary>
     function Delete(const ATracker, AIssue, AField: string): Boolean;
     /// <summary>Anzahl der Entwürfe.</summary>
@@ -641,10 +649,37 @@ begin
   mEntry.Field := Trim(AField);
   mEntry.Text := Copy(AText, 1, TAtlasTrackerDetails.cMaxText);
   mEntry.Saved := ASaved;
+  mEntry.Group := Default(TAtlasCommentGroup);
   FEntries.Insert(0, mEntry);
   while FEntries.Count > cMaxDrafts do
   begin
     FEntries.Delete(FEntries.Count - 1);
+  end;
+end;
+
+procedure TAtlasCommentDrafts.Restrict(const ATracker, AIssue, AField: string; const AGroup: TAtlasCommentGroup);
+var
+  mIndex: Integer;
+  mEntry: TEntry;
+begin
+  mIndex := IndexOf(ATracker, AIssue, AField);
+  if (mIndex >= 0) and not AGroup.IsEmpty then
+  begin
+    mEntry := FEntries[mIndex];
+    mEntry.Group := AGroup;
+    FEntries[mIndex] := mEntry;
+  end;
+end;
+
+function TAtlasCommentDrafts.GroupOf(const ATracker, AIssue, AField: string): TAtlasCommentGroup;
+var
+  mIndex: Integer;
+begin
+  Result := Default(TAtlasCommentGroup);
+  mIndex := IndexOf(ATracker, AIssue, AField);
+  if mIndex >= 0 then
+  begin
+    Result := FEntries[mIndex].Group;
   end;
 end;
 
@@ -693,6 +728,11 @@ begin
       begin
         mItem.AddPair('saved', DateToISO8601(mEntry.Saved, True));
       end;
+      if not mEntry.Group.IsEmpty then
+      begin
+        mItem.AddPair('group', mEntry.Group.Name);
+        mItem.AddPair('groupId', mEntry.Group.Id);
+      end;
     end;
     Result := mRoot.ToJSON;
   finally
@@ -720,6 +760,22 @@ begin
     (Trim(AEntry.Field) <> '');
 end;
 
+/// <summary>Gruppe des Entwurfs aus AObject; leer in Dateien ohne sie.</summary>
+function ReadDraftGroup(AObject: TJSONObject): TAtlasCommentGroup;
+var
+  mId, mName: string;
+begin
+  if not AObject.TryGetValue<string>('group', mName) then
+  begin
+    mName := '';
+  end;
+  if not AObject.TryGetValue<string>('groupId', mId) then
+  begin
+    mId := '';
+  end;
+  Result := TAtlasCommentGroup.Create(mId, mName);
+end;
+
 /// <summary>Entwurf aus AItem; False bei anderer Form.</summary>
 function DraftOf(AItem: TJSONValue; out AEntry: TAtlasCommentDrafts.TEntry): Boolean;
 var
@@ -735,6 +791,7 @@ begin
       TryISO8601ToDate(mSaved, AEntry.Saved, True);
     end;
     AEntry.Text := Copy(AEntry.Text, 1, TAtlasTrackerDetails.cMaxText);
+    AEntry.Group := ReadDraftGroup(TJSONObject(AItem));
   end;
 end;
 

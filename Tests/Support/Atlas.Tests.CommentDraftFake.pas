@@ -7,7 +7,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
   /// <summary>Hilfen eines Kommentarfelds, die nur den Entwurf führen.</summary>
@@ -15,6 +16,8 @@ type
   strict private
     /// <summary>Gespeicherter Entwurf; '' = keiner.</summary>
     FDraft: string;
+    /// <summary>Gruppe zum Entwurf; leer = keine.</summary>
+    FGroup: TAtlasCommentGroup;
     /// <summary>So oft wurde der Entwurf gelöscht.</summary>
     FDeleted: Integer;
   public
@@ -33,7 +36,9 @@ type
     /// <inheritdoc/>
     function LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
     /// <inheritdoc/>
-    procedure SaveDraft(const AText: string);
+    function DraftGroup: TAtlasCommentGroup;
+    /// <inheritdoc/>
+    procedure SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
     /// <inheritdoc/>
     procedure DeleteDraft;
     /// <summary>Gespeicherter Entwurf; '' = keiner.</summary>
@@ -83,14 +88,21 @@ begin
   Result := FDraft <> '';
 end;
 
-procedure TAtlasCommentDraftFake.SaveDraft(const AText: string);
+function TAtlasCommentDraftFake.DraftGroup: TAtlasCommentGroup;
+begin
+  Result := FGroup;
+end;
+
+procedure TAtlasCommentDraftFake.SaveDraft(const AText: string; const AGroup: TAtlasCommentGroup);
 begin
   FDraft := AText;
+  FGroup := AGroup;
 end;
 
 procedure TAtlasCommentDraftFake.DeleteDraft;
 begin
   FDraft := '';
+  FGroup := Default(TAtlasCommentGroup);
   Inc(FDeleted);
 end;
 
