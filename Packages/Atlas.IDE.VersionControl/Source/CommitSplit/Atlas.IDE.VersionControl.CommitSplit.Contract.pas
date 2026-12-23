@@ -90,6 +90,8 @@ type
     Root: string;
     /// <summary>Kennung der gelesenen Stände.</summary>
     Stamp: string;
+    /// <summary>Kennung des Index von Git beim Lesen; '' unter SVN. Beim Anlegen verglichen.</summary>
+    StagedStamp: string;
     /// <summary>Die Dateien haben sich seit der letzten Antwort geändert, der Vorschlag ist neu.</summary>
     Stale: Boolean;
     /// <summary>Nachrichten und Abhängigkeiten passen nicht mehr zur Aufteilung; der Server muss neu rechnen.
@@ -110,16 +112,19 @@ type
   IAtlasCommitSplitPlan = interface
     ['{B3C1D7E4-5A92-4E16-9F08-6D2A71C4E85B}']
     /// <summary>Argumente von atlas.server.commitSplit: neuer Vorschlag zu Datei oder Ordner AUri, solange AData keine
-    /// Kennung hat, sonst die Aufteilung AData zum Nachrechnen.</summary>
-    function Arguments(const AUri: string; const AData: TAtlasCommitSplitData): string;
+    /// Kennung hat, sonst die Aufteilung AData zum Nachrechnen. Mit ACheck vergleicht der Server dabei die Dateien und
+    /// meldet Stale, wenn sie sich geändert haben.</summary>
+    function Arguments(const AUri: string; const AData: TAtlasCommitSplitData; ACheck: Boolean): string;
     /// <summary>Vorschlag aus der Antwort AJson des Servers; Failed, wenn sie sich nicht lesen lässt. Unter SVN steht
     /// jede Datei ganz in der ersten Gruppe, die einen ihrer Blöcke hat.</summary>
     function Read(const AJson: string): TAtlasCommitSplitData;
     /// <summary>AData mit Nachrichten und Abhängigkeiten aus der Antwort AAnswer; eigene Nachrichten bleiben. Ist der
-    /// Vorschlag neu (Stale), AAnswer selbst. Passt die Antwort nicht oder ist sie gescheitert, bleibt AData.</summary>
+    /// Vorschlag neu (Stale), AAnswer selbst. Passt die Antwort nicht oder ist sie gescheitert, bleibt AData. Ist die
+    /// erste Zeile einer Nachricht gerade leer, bleibt sie es; nur der Rest kommt vom Server.</summary>
     function Merged(const AData, AAnswer: TAtlasCommitSplitData): TAtlasCommitSplitData;
     /// <summary>Verschiebt die Blöcke ABlocks in die Gruppe AGroup (cAtlasSplitSkipped: nicht aufnehmen). Eine leere
-    /// Gruppe fällt weg. Blöcke im Index bleiben, wo sie sind, unter SVN wandert die ganze Datei.</summary>
+    /// Gruppe fällt weg. Blöcke im Index bleiben, wo sie sind, unter SVN wandert die ganze Datei. Gibt es die Gruppe
+    /// nicht, bleibt AData.</summary>
     function Moved(const AData: TAtlasCommitSplitData; const ABlocks: TArray<Integer>;
       AGroup: Integer): TAtlasCommitSplitData;
     /// <summary>Verschiebt die Blöcke ABlocks in eine neue letzte Gruppe mit dem Titel ATitle.</summary>
@@ -132,7 +137,8 @@ type
     /// <summary>Verschiebt die Gruppe AGroup in der Reihenfolge um ADelta (-1 früher, 1 später). Die Gruppe im Index
     /// bleibt vorn.</summary>
     function Shifted(const AData: TAtlasCommitSplitData; AGroup, ADelta: Integer): TAtlasCommitSplitData;
-    /// <summary>Verteilung für IAtlasVcsCommitSplit; ohne Dateien, aus denen nichts aufgenommen wird.</summary>
+    /// <summary>Verteilung für IAtlasVcsCommitSplit; ohne Dateien, aus denen nichts aufgenommen wird. Fehlt einer
+    /// Nachricht die erste Zeile, steht dort der Titel der Gruppe.</summary>
     function ToPlan(const AData: TAtlasCommitSplitData): TAtlasVcsSplitPlan;
   end;
 

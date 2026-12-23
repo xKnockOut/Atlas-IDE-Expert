@@ -49,11 +49,9 @@ const
   cMessageCommand = 'atlas.server.commitMessage';
   /// <summary>Befehl für die Aufteilung.</summary>
   cSplitCommand = 'atlas.server.commitSplit';
-  /// <summary>Zeitlimit der Befehle; der Server liest alle geänderten Dateien in beiden Fassungen.</summary>
+  /// <summary>So lange wartet das Plugin höchstens auf die Befehle; der Server bricht sie vorher ab, wenn
+  /// requestTimeoutMs kleiner ist (Vorgabe 10 s).</summary>
   cServerMs = 60000;
-  /// <summary>Zeitlimit je Aufruf von git bzw. svn beim Anlegen, mit den Hooks des Projekts; vcs.timeoutSeconds, wenn
-  /// größer.</summary>
-  cApplyMs = 300000;
 
 /// <summary>Anfrage der Commit-Nachricht.</summary>
 function MessageAsk(const AScope: IAtlasModuleScope): TAtlasCommitMessageAsk;
@@ -83,14 +81,16 @@ begin
     end;
 end;
 
-/// <summary>Verteiler der Arbeitskopie zu einem Ordner, für den Hintergrund; nil ohne Git oder SVN.</summary>
+/// <summary>Verteiler der Arbeitskopie zu einem Ordner, für den Hintergrund; nil ohne Git oder SVN. Das Limit gilt für
+/// die Suche der Arbeitskopie; beim Aufteilen selbst nimmt der Verteiler je Aufruf von git bzw. svn
+/// TAtlasVcsBranchStep.cLongTimeoutMs, weil die Hooks des Projekts laufen.</summary>
 function SplitOpener(const AVcs: IAtlasVcsService): TFunc<string, IAtlasVcsCommitSplit>;
 var
   mVcs: IAtlasVcsService;
   mTimeoutMs: Cardinal;
 begin
   mVcs := AVcs;
-  mTimeoutMs := TAtlasIdeVcsCore.AtLeast(cApplyMs);
+  mTimeoutMs := TAtlasIdeVcsCore.TimeoutMs;
   Result :=
     function(AFolder: string): IAtlasVcsCommitSplit
     begin

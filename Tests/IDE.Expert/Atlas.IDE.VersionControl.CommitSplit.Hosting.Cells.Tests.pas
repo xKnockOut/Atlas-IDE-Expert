@@ -71,6 +71,9 @@ type
     /// <summary>Kam unter SVN keine Datei in eine Liste, steht nur da, warum.</summary>
     [Test]
     procedure NothingCreatedWarns;
+    /// <summary>Dateien, die SVN nur mit ihrem Ordner überträgt, stehen mit Namen in einer Warnung.</summary>
+    [Test]
+    procedure NeedFolderWarns;
     /// <summary>Jeder Grund, warum nichts angelegt wurde, hat einen eigenen Text; die Meldung von git steht dabei.
     /// </summary>
     [Test]
@@ -81,6 +84,10 @@ type
     /// <summary>Geänderte Dateien und die Sicherung stehen in der Meldung; dann ist nicht alles wie vorher.</summary>
     [Test]
     procedure ApplyNoteNamesChangedFiles;
+    /// <summary>Nach einem fremden Commit ist nicht alles wie vorher; genannt wird die Sicherung und was dort fehlt.
+    /// </summary>
+    [Test]
+    procedure ApplyNoteNamesForeignCommit;
     /// <summary>Jeder Grund gegen „Rückgängig“ hat einen eigenen Text.</summary>
     [Test]
     procedure UndoNoteNamesProblem;
@@ -337,7 +344,7 @@ begin
   FData.Reason := 'Konflikte in A.pas';
   Assert.AreEqual('Kein Vorschlag: Konflikte in A.pas', TAtlasCommitSplitCells.EmptyText(FData));
   FData.Status := TAtlasCommitSplitStatus.Failed;
-  Assert.AreEqual('Der Server hat keine Aufteilung geliefert.', TAtlasCommitSplitCells.EmptyText(FData));
+  Assert.StartsWith('Der Server hat keine Aufteilung geliefert.', TAtlasCommitSplitCells.EmptyText(FData));
 end;
 
 procedure TAtlasCommitSplitCellsTests.DataNoteWarnsFirst;
@@ -354,21 +361,43 @@ begin
 end;
 
 procedure TAtlasCommitSplitCellsTests.CreatedNoteNamesUndo;
+var
+  mResult: TAtlasVcsSplitResult;
 begin
+  mResult := Default(TAtlasVcsSplitResult);
   Assert.StartsWith('3 Commits angelegt. Rückgängig geht, solange',
-    TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Git, 3, nil).Text);
+    TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Git, 3, mResult).Text);
+  mResult.Skipped := TArray<string>.Create('a', 'b');
   Assert.AreEqual('1 Änderungsliste angelegt. Rückgängig entfernt sie wieder; die Dateien bleiben, wie sie sind. ' +
     'Außen vor: 2 Dateien, nicht versioniert oder schon in einer eigenen Änderungsliste.',
-    TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 1, TArray<string>.Create('a', 'b')).Text);
+    TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 1, mResult).Text);
 end;
 
 procedure TAtlasCommitSplitCellsTests.NothingCreatedWarns;
 var
+  mResult: TAtlasVcsSplitResult;
   mNote: TAtlasSplitNote;
 begin
-  mNote := TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 0, TArray<string>.Create('/k/Neu.pas'));
+  mResult := Default(TAtlasVcsSplitResult);
+  mResult.Skipped := TArray<string>.Create('/k/Neu.pas');
+  mNote := TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 0, mResult);
   Assert.AreEqual<TAtlasSplitNoteLevel>(TAtlasSplitNoteLevel.Warning, mNote.Level);
   Assert.AreEqual('Außen vor: 1 Datei, nicht versioniert oder schon in einer eigenen Änderungsliste.', mNote.Text);
+end;
+
+procedure TAtlasCommitSplitCellsTests.NeedFolderWarns;
+var
+  mResult: TAtlasVcsSplitResult;
+  mNote: TAtlasSplitNote;
+begin
+  mResult := Default(TAtlasVcsSplitResult);
+  mResult.NeedFolder := TArray<string>.Create('/k/Neu/A.pas', '/k/Neu/B.pas');
+  mNote := TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 1, mResult);
+  Assert.AreEqual<TAtlasSplitNoteLevel>(TAtlasSplitNoteLevel.Warning, mNote.Level);
+  Assert.StartsWith('1 Änderungsliste angelegt.', mNote.Text);
+  Assert.Contains(mNote.Text, 'wie sie sind. In keine Liste kommen: A.pas, B.pas. Dateien aus neuen');
+  mNote := TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 0, mResult);
+  Assert.StartsWith('In keine Liste kommen: A.pas, B.pas.', mNote.Text);
 end;
 
 procedure TAtlasCommitSplitCellsTests.ApplyNoteNamesProblem;
@@ -383,7 +412,7 @@ begin
   mTexts := THashSet<string>.Create;
   try
     for mProblem in [TAtlasVcsSplitProblem.Changed .. TAtlasVcsSplitProblem.NotRestored,
-      TAtlasVcsSplitProblem.Interrupted] do
+      TAtlasVcsSplitProblem.Interrupted, TAtlasVcsSplitProblem.HeadMoved] do
     begin
       mResult.Problem := mProblem;
       Assert.IsTrue(mTexts.Add(TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text));
@@ -419,6 +448,21 @@ begin
   mResult.Problem := TAtlasVcsSplitProblem.NotRestored;
   Assert.EndsWith('Der Stand davor liegt unter refs/atlas/x.',
     TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text);
+end;
+
+procedure TAtlasCommitSplitCellsTests.ApplyNoteNamesForeignCommit;
+var
+  mResult: TAtlasVcsSplitResult;
+  mText: string;
+begin
+  mResult := Default(TAtlasVcsSplitResult);
+  mResult.Problem := TAtlasVcsSplitProblem.HeadMoved;
+  mResult.Backup := 'refs/atlas/x';
+  mResult.NotInBackup := TArray<string>.Create('/k/Fremd/');
+  mText := TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text;
+  Assert.StartsWith('Beim Anlegen kam ein fremder Commit dazu', mText);
+  Assert.DoesNotContain(mText, 'wieder wie vorher');
+  Assert.EndsWith('liegt unter refs/atlas/x. Dort fehlt, weil git es nicht lesen konnte: Fremd.', mText);
 end;
 
 procedure TAtlasCommitSplitCellsTests.ApplyNoteShortensDetails;

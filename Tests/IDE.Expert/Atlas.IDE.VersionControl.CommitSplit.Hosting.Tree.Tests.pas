@@ -55,6 +55,9 @@ type
     /// <summary>Ablegen meldet die Gruppe der Zeile unter der Maus; Fremdes wird nicht angenommen.</summary>
     [Test]
     procedure DropReportsGroup;
+    /// <summary>Kam während des Ziehens eine andere Aufteilung, bewirkt das Loslassen nichts.</summary>
+    [Test]
+    procedure DropAfterNewSplitIsIgnored;
     /// <summary>Enter öffnet einen Block und klappt eine Gruppe um.</summary>
     [Test]
     procedure EnterOpensOrToggles;
@@ -225,7 +228,10 @@ procedure TAtlasCommitSplitTreeTests.DropReportsGroup;
 var
   mRect: TRect;
   mAccept: Boolean;
+  mDrag: TDragObject;
 begin
+  mDrag := nil;
+  FTree.OnStartDrag(FTree, mDrag);
   mRect := FTree.Items[cSecondBlock].DisplayRect(False);
   FTree.OnDragOver(FTree, FTree, mRect.Left + 1, mRect.Top + 1, dsDragMove, mAccept);
   Assert.IsTrue(mAccept);
@@ -235,6 +241,26 @@ begin
   mRect := FTree.Items[cSkipped].DisplayRect(False);
   FTree.OnDragDrop(FTree, FTree, mRect.Left + 1, mRect.Top + 1);
   Assert.AreEqual(Format('drop 1|drop %d|', [cAtlasSplitSkipped]), FCalls);
+end;
+
+procedure TAtlasCommitSplitTreeTests.DropAfterNewSplitIsIgnored;
+var
+  mRect: TRect;
+  mAccept: Boolean;
+  mDrag: TDragObject;
+begin
+  mDrag := nil;
+  FTree.OnStartDrag(FTree, mDrag);
+  FData.Stamp := 'S2';
+  FRows.Fill(FData, nil);
+  mRect := FTree.Items[cSecondBlock].DisplayRect(False);
+  FTree.OnDragOver(FTree, FTree, mRect.Left + 1, mRect.Top + 1, dsDragMove, mAccept);
+  Assert.IsFalse(mAccept);
+  FTree.OnDragDrop(FTree, FTree, mRect.Left + 1, mRect.Top + 1);
+  Assert.AreEqual('', FCalls);
+  FTree.OnStartDrag(FTree, mDrag);
+  FTree.OnDragDrop(FTree, FTree, mRect.Left + 1, mRect.Top + 1);
+  Assert.AreEqual('drop 1|', FCalls);
 end;
 
 procedure TAtlasCommitSplitTreeTests.EnterOpensOrToggles;

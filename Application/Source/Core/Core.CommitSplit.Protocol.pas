@@ -3,8 +3,10 @@
 /// Host-Rolle Core, nebenläufig im Arbeitsthread. Übernommen wird hier nichts; Commits legt das Plugin an.
 ///
 ///   Argument: {"uri": Datei oder Ordner in der Arbeitskopie}; für eine geänderte Aufteilung dazu "stamp" aus der
-///     Antwort davor und "groups": [{"kind", "title", "reason", "blocks": [Index …]}] in der Reihenfolge der Commits
+///     Antwort davor und "groups": [{"kind", "title", "reason", "blocks": [Index …]}] in der Reihenfolge der Commits;
+///     "check": true liest die Dateien neu und vergleicht die Kennung
 ///   Antwort: {"vcs": true, "kind": "git" oder "svn", "root": Ordner, "stamp": Kennung der Stände,
+///     "stagedStamp": Kennung des Index von Git, beim Anlegen verglichen,
 ///     "stale": true, wenn sich seit "stamp" etwas geändert hat (dann ist die Aufteilung neu vorgeschlagen),
 ///     "files": [{"path", "old": alter Pfad, "staged": true im Index, "whole": true ohne Zeilen,
 ///       "stamp": Kennung des Inhalts auf der Platte}],
@@ -15,8 +17,9 @@
 ///   "files" und "blocks" fehlen in der Antwort auf eine geänderte Aufteilung, solange "stale" fehlt.
 ///   Ohne Arbeitskopie, bei Konflikten oder wenn git bzw. svn scheitert {"vcs": false, "message": Grund}
 ///
-/// Die Stände des letzten Vorschlags bleiben gemerkt: Eine geänderte Aufteilung liest sie nicht noch einmal. Haben sich
-/// die Dateien inzwischen geändert, merkt es das Plugin beim Anlegen der Commits.</remarks>
+/// Die Stände des letzten Vorschlags bleiben gemerkt: Eine geänderte Aufteilung liest sie ohne "check" nicht noch
+/// einmal. Daneben bleibt der Stand davor, falls das Plugin trotz geänderter Dateien bei seiner Aufteilung bleibt. Was
+/// sich danach noch ändert, merkt es beim Anlegen der Commits.</remarks>
 unit Core.CommitSplit.Protocol;
 
 interface
@@ -46,14 +49,19 @@ type
     cMaxLines = 200;
   private
     FLoad: TCommitSplitLoad;
-    /// <summary>Schützt FLast.</summary>
+    /// <summary>Schützt FStates.</summary>
     FLock: TObject;
-    /// <summary>Stände des letzten Vorschlags; Stamp '' ohne.</summary>
-    FLast: TCommitSplitState;
-    /// <summary>Stände zu AStamp, gemerkt oder zu AFileName neu geladen; AStale: Sie haben eine andere Kennung.
-    /// False mit dem Grund in AError.</summary>
-    function StateFor(const AFileName, AStamp: string; out AState: TCommitSplitState; out AStale: Boolean;
-      out AError: string): Boolean;
+    /// <summary>Gemerkte Stände: zuerst der des letzten Vorschlags, dann der davor; Stamp '' ohne.</summary>
+    FStates: array[0..1] of TCommitSplitState;
+    /// <summary>Gemerkter Stand mit der Kennung AStamp.</summary>
+    function Remembered(const AStamp: string; out AState: TCommitSplitState): Boolean;
+    /// <summary>Merkt sich den neu geladenen AState; von den anderen bleibt der mit der Kennung AStamp, sonst der
+    /// letzte.</summary>
+    procedure Remember(const AState: TCommitSplitState; const AStamp: string);
+    /// <summary>Stände zu AStamp, gemerkt oder zu AFileName neu geladen, mit ACheck immer neu; AStale: Sie haben eine
+    /// andere Kennung. False mit dem Grund in AError.</summary>
+    function StateFor(const AFileName, AStamp: string; ACheck: Boolean; out AState: TCommitSplitState;
+      out AStale: Boolean; out AError: string): Boolean;
   public
     /// <summary>Befehl, der die Stände mit ALoad lädt.</summary>
     constructor Create(const ALoad: TCommitSplitLoad);
@@ -67,14 +75,13 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Math,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Semantics.Hierarchies,
   Atlas.Text.Json,
   Atlas.Text.Lines.Contract,
-  Atlas.Text.Locked,
   Atlas.VersionControl.Repository.Tools,
   Core.BreakingChange.Blocks,
   Core.CommitSplit,
@@ -163,20 +170,57 @@ begin
   Result := string.Join(#10, mLines);
 end;
 
-/// <summary>Routine, in der die Zeilen AStart..AStart+ACount-1 von ALines stehen; ATree ist der Baum dazu. '' außerhalb
-/// von Routinen.</summary>
-function RoutineOf(ATree: TSyntaxTree; const AFileName: string; const ALines: TArray<string>; AStart,
-  ACount: Integer): string;
+/// <summary>Stelle des ersten Zeichens, das kein Leerraum ist, in der Zeile ALine mit dem Text AText.</summary>
+function CodeStart(ALine: Integer; const AText: string): TTextPosition;
+begin
+  Result := TTextPosition.Create(ALine, Length(AText) - Length(TrimLeft(AText)));
+end;
+
+/// <summary>Je Zeile von ALines die innerste Routine mit Rumpf, in der sie beginnt; '' außerhalb und in leeren Zeilen.
+/// Einmal je Datei: Eine Suche je Zeile ginge jedes Mal durch den ganzen Baum.</summary>
+function RoutinesByLine(const ALines: TArray<string>): TArray<string>;
+var
+  mTree: TSyntaxTree;
+  mNode: TSyntaxNode;
+  mLine: Integer;
+  mStart: TTextPosition;
+begin
+  Result := nil;
+  SetLength(Result, Length(ALines));
+  mTree := TSyntaxTreeCache.Parse(string.Join(#10, ALines));
+  try
+    // Lokale Routinen kommen nach der, in der sie liegen, und überschreiben sie.
+    for mNode in TSyntaxNode.PreOrder(mTree.Root) do
+    begin
+      if (mNode.Kind <> TSyntaxKind.RoutineDecl) or (mNode.FindChild(TSyntaxKind.Block) = nil) then
+      begin
+        Continue;
+      end;
+      for mLine := mNode.StartPos.Line to Min(mNode.EndPos.Line, High(ALines)) do
+      begin
+        mStart := CodeStart(mLine, ALines[mLine]);
+        if (Trim(ALines[mLine]) <> '') and (TTextPosition.Compare(mNode.StartPos, mStart) <= 0) and
+          (TTextPosition.Compare(mStart, mNode.EndPos) < 0) then
+        begin
+          Result[mLine] := mNode.Name;
+        end;
+      end;
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+/// <summary>Erste Routine in den Zeilen AStart..AStart+ACount-1 von ARoutines; '' ohne.</summary>
+function FirstRoutine(const ARoutines: TArray<string>; AStart, ACount: Integer): string;
 var
   mLine: Integer;
-  mItem: THierarchyItem;
 begin
   for mLine := AStart to AStart + ACount - 1 do
   begin
-    if (Trim(ALines[mLine]) <> '') and THierarchies.RoutineAt(ATree, AFileName,
-      TTextPosition.Create(mLine, Length(ALines[mLine]) - Length(TrimLeft(ALines[mLine]))), mItem) then
+    if ARoutines[mLine] <> '' then
     begin
-      Exit(mItem.QualifiedName);
+      Exit(ARoutines[mLine]);
     end;
   end;
   Result := '';
@@ -186,36 +230,33 @@ end;
 procedure AddSymbols(const AInput: TCommitSplitInput; AFileIndex: Integer; var ASymbols: TArray<string>);
 var
   mBlock: Integer;
-  mFile: TBreakingChangeFile;
-  mTree: TSyntaxTree;
+  mRoutines: TArray<string>;
+  mRemoved: Boolean;
 begin
-  mFile := AInput.Files[AFileIndex];
   // Die gelöschte Datei hat nur den alten Stand.
-  if mFile.NewLines = nil then
+  mRemoved := AInput.Files[AFileIndex].NewLines = nil;
+  if mRemoved then
   begin
-    mFile.NewLines := mFile.OldLines;
+    mRoutines := RoutinesByLine(AInput.Files[AFileIndex].OldLines);
+  end
+  else
+  begin
+    mRoutines := RoutinesByLine(AInput.Files[AFileIndex].NewLines);
   end;
-  mTree := TSyntaxTreeCache.Parse(string.Join(#10, mFile.NewLines));
-  try
-    for mBlock := 0 to High(AInput.Blocks) do
+  for mBlock := 0 to High(AInput.Blocks) do
+  begin
+    if AInput.Blocks[mBlock].FileIndex <> AFileIndex then
     begin
-      if AInput.Blocks[mBlock].FileIndex <> AFileIndex then
-      begin
-        Continue;
-      end;
-      if AInput.Files[AFileIndex].NewLines = nil then
-      begin
-        ASymbols[mBlock] := RoutineOf(mTree, mFile.Path, mFile.NewLines, AInput.Blocks[mBlock].OldStart,
-          AInput.Blocks[mBlock].OldCount);
-      end
-      else
-      begin
-        ASymbols[mBlock] := RoutineOf(mTree, mFile.Path, mFile.NewLines, AInput.Blocks[mBlock].NewStart,
-          AInput.Blocks[mBlock].NewCount);
-      end;
+      Continue;
     end;
-  finally
-    mTree.Free;
+    if mRemoved then
+    begin
+      ASymbols[mBlock] := FirstRoutine(mRoutines, AInput.Blocks[mBlock].OldStart, AInput.Blocks[mBlock].OldCount);
+    end
+    else
+    begin
+      ASymbols[mBlock] := FirstRoutine(mRoutines, AInput.Blocks[mBlock].NewStart, AInput.Blocks[mBlock].NewCount);
+    end;
   end;
 end;
 
@@ -331,28 +372,60 @@ begin
   inherited;
 end;
 
-function TCommitSplitProtocol.StateFor(const AFileName, AStamp: string; out AState: TCommitSplitState;
-  out AStale: Boolean; out AError: string): Boolean;
+function TCommitSplitProtocol.Remembered(const AStamp: string; out AState: TCommitSplitState): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  AState := Default(TCommitSplitState);
+  if AStamp = '' then
+  begin
+    Exit;
+  end;
+  System.TMonitor.Enter(FLock);
+  try
+    for mIndex := Low(FStates) to High(FStates) do
+    begin
+      if FStates[mIndex].Stamp = AStamp then
+      begin
+        AState := FStates[mIndex];
+        Result := True;
+      end;
+    end;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TCommitSplitProtocol.Remember(const AState: TCommitSplitState; const AStamp: string);
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    if (FStates[0].Stamp <> AState.Stamp) and ((AStamp = '') or (FStates[1].Stamp <> AStamp)) then
+    begin
+      FStates[1] := FStates[0];
+    end;
+    FStates[0] := AState;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+function TCommitSplitProtocol.StateFor(const AFileName, AStamp: string; ACheck: Boolean;
+  out AState: TCommitSplitState; out AStale: Boolean; out AError: string): Boolean;
 begin
   AStale := False;
   AError := '';
-  AState := TTextLocked.ReadMonitored<TCommitSplitState>(FLock, FLast);
-  if (AStamp <> '') and (AState.Stamp = AStamp) then
+  if not ACheck and Remembered(AStamp, AState) then
   begin
     Exit(True);
   end;
   AState := Default(TCommitSplitState);
   Result := FLoad(AFileName, AState, AError);
-  if not Result then
+  if Result then
   begin
-    Exit;
-  end;
-  AStale := (AStamp <> '') and (AState.Stamp <> AStamp);
-  System.TMonitor.Enter(FLock);
-  try
-    FLast := AState;
-  finally
-    System.TMonitor.Exit(FLock);
+    AStale := (AStamp <> '') and (AState.Stamp <> AStamp);
+    Remember(AState, AStamp);
   end;
 end;
 
@@ -371,7 +444,8 @@ begin
   mStamp := TJsonRead.Text(mArgument, 'stamp');
   mAnswer := TJSONObject.Create;
   Result := mAnswer;
-  if not StateFor(TDocumentUris.PathOrSelf(TJsonRead.Text(mArgument, 'uri')), mStamp, mState, mStale, mError) then
+  if not StateFor(TDocumentUris.PathOrSelf(TJsonRead.Text(mArgument, 'uri')), mStamp,
+    TJsonRead.Flag(mArgument, 'check'), mState, mStale, mError) then
   begin
     mAnswer.AddPair('vcs', TJSONBool.Create(False));
     TJsonBuild.AddText(mAnswer, 'message', mError);
@@ -381,6 +455,7 @@ begin
   TJsonBuild.AddText(mAnswer, 'kind', TAtlasVcsTools.ProgramName(mState.Kind));
   TJsonBuild.AddText(mAnswer, 'root', mState.Root);
   TJsonBuild.AddText(mAnswer, 'stamp', mState.Stamp);
+  TJsonBuild.AddText(mAnswer, 'stagedStamp', mState.StagedStamp);
   TJsonBuild.AddFlag(mAnswer, 'stale', mStale);
   if (mStamp <> '') and not mStale then
   begin

@@ -45,6 +45,9 @@ type
     FOpen: TDictionary<string, Boolean>;
     /// <summary>Der Baum wird gefüllt; Ereignisse zählen nicht.</summary>
     FFilling: Boolean;
+    /// <summary>FStamp, als das Ziehen begann: Bei einer anderen Kennung gilt die gezogene Auswahl nicht mehr.
+    /// </summary>
+    FDragStamp: string;
     /// <summary>Knoten zu FRows anlegen.</summary>
     function AddNodes: TArray<TTreeNode>;
     /// <summary>Gruppen auf- und zuklappen.</summary>
@@ -62,7 +65,9 @@ type
     /// <summary>Warnungen in der Warnfarbe, passende Abhängigkeiten und „Nicht aufnehmen“ grau.</summary>
     procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       var DefaultDraw: Boolean);
-    /// <summary>Annehmen, was der Baum selbst zieht.</summary>
+    /// <summary>Das Ziehen beginnt: Kennung der Stände merken.</summary>
+    procedure TreeStartDrag(Sender: TObject; var DragObject: TDragObject);
+    /// <summary>Annehmen, was der Baum selbst zieht, solange er dieselben Stände zeigt.</summary>
     procedure TreeDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
     /// <summary>Losgelassen: Ziel ist die Gruppe der Zeile unter der Maus.</summary>
     procedure TreeDragDrop(Sender, Source: TObject; X, Y: Integer);
@@ -150,6 +155,7 @@ begin
   FTree.OnExpanded := TreeExpanded;
   FTree.OnCollapsed := TreeCollapsed;
   FTree.OnCustomDrawItem := TreeCustomDrawItem;
+  FTree.OnStartDrag := TreeStartDrag;
   FTree.OnDragOver := TreeDragOver;
   FTree.OnDragDrop := TreeDragDrop;
   FTree.OnContextPopup := TreeContextPopup;
@@ -163,6 +169,7 @@ begin
   FTree.OnExpanded := nil;
   FTree.OnCollapsed := nil;
   FTree.OnCustomDrawItem := nil;
+  FTree.OnStartDrag := nil;
   FTree.OnDragOver := nil;
   FTree.OnDragDrop := nil;
   FTree.OnContextPopup := nil;
@@ -457,10 +464,15 @@ begin
   end;
 end;
 
+procedure TAtlasCommitSplitTree.TreeStartDrag(Sender: TObject; var DragObject: TDragObject);
+begin
+  FDragStamp := FStamp;
+end;
+
 procedure TAtlasCommitSplitTree.TreeDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState;
   var Accept: Boolean);
 begin
-  Accept := (Source = FTree) and (RowOf(FTree.GetNodeAt(X, Y)) >= 0);
+  Accept := (Source = FTree) and (FDragStamp = FStamp) and (RowOf(FTree.GetNodeAt(X, Y)) >= 0);
 end;
 
 procedure TAtlasCommitSplitTree.TreeDragDrop(Sender, Source: TObject; X, Y: Integer);
@@ -468,7 +480,7 @@ var
   mRow: Integer;
 begin
   mRow := RowOf(FTree.GetNodeAt(X, Y));
-  if (mRow >= 0) and Assigned(FEvents.Dropped) then
+  if (mRow >= 0) and (FDragStamp = FStamp) and Assigned(FEvents.Dropped) then
   begin
     FEvents.Dropped(FRows[mRow].Group);
   end;
