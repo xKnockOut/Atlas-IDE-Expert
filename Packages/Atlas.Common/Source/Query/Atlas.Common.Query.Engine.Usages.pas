@@ -378,6 +378,8 @@ begin
       begin
         OpenCase(AIndex);
       end;
+  else
+    // Alle anderen Token schließen etwas oder bedeuten nichts.
   end;
 end;
 
@@ -413,6 +415,8 @@ begin
       Close([TNestingKind.Section], []);
     TNestingRole.ImplementationWord:
       FNesting.Clear;
+  else
+    // Alle anderen Token öffnen etwas oder bedeuten nichts.
   end;
 end;
 
