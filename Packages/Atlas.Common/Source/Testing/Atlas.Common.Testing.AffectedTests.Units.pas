@@ -4,7 +4,9 @@
 /// Testunits zu Units (#4053): Statt einer Änderung laut Versionsverwaltung nennt der Aufrufer Units (Name oder
 /// Pfad); betroffen sind die Testunits, die eine davon direkt oder über uses einbinden. Grundlage ist der Uses-Graph
 /// wie bei get_unit_dependencies; das Ergebnis geht durch dieselbe Ausgabe wie die betroffenen Tests einer Änderung
-/// (Atlas.Common.Testing.AffectedTests.Report), je Testunit ein Eintrag mit dem Weg als Grund.</remarks>
+/// (Atlas.Common.Testing.AffectedTests.Report), je Testunit ein Eintrag mit dem Weg als Grund. Testunit ist, was zum
+/// Muster testUnits.pattern passt oder ein Testframework einbindet, wie bei den betroffenen Tests einer Änderung und
+/// in den Code-Abfragen.</remarks>
 unit Atlas.Common.Testing.AffectedTests.Units;
 
 interface
@@ -17,8 +19,8 @@ uses
 type
   TAffectedUnits = class
   public
-    /// <summary>Testunits (Name nach dem Muster von ATests; die übrigen Units aus den uses der Testprogramme
-    /// sind getestete Units), die eine der Units AUnits (Unit-Name oder Pfad ihrer Datei) einbinden: direkt oder
+    /// <summary>Testunits (Name nach dem Muster von ATests oder ein Testframework in uses; die übrigen Units aus den
+    /// uses der Testprogramme sind getestete Units), die eine der Units AUnits (Unit-Name oder Pfad ihrer Datei) einbinden: direkt oder
     /// über uses, höchstens ADepth Ebenen (0 = alle; eine gesuchte Testunit zählt selbst). Testprogramme zählen
     /// nicht. Namen ohne Knoten im Graphen stehen in AUnknown. Tests nach Name sortiert.</summary>
     class function Determine(AGraph: TUsesGraph; const AUnits: TArray<string>; ADepth: Integer;
@@ -31,7 +33,8 @@ uses
   System.SysUtils,
   System.Generics.Defaults,
   System.Generics.Collections,
-  Atlas.Text.DUnitX.UnitNames;
+  Atlas.Text.DUnitX.UnitNames,
+  Atlas.Common.Pascal.UsesClauses;
 
 /// <summary>Knoten zu einem Namen oder Pfad; ein Pfad, der keine Datei des Graphen ist, zählt mit dem Dateinamen
 /// als Unit-Name. -1 ohne Knoten.</summary>
@@ -118,12 +121,14 @@ begin
   end;
 end;
 
-/// <summary>Testunit nach dem Muster (testUnits.pattern; leer = Vorgabe).</summary>
-function IsTestUnit(const ATests: TImpactTestScope; const AUnitName: string): Boolean;
+/// <summary>Testunit nach dem Muster (testUnits.pattern; leer = Vorgabe) oder nach dem Testframework in ihren uses.
+/// </summary>
+function IsTestUnit(AGraph: TUsesGraph; ANode: Integer; const ATests: TImpactTestScope): Boolean;
 var
   mTested: string;
 begin
-  Result := TTestUnitNames.TestedUnitName(AUnitName, ATests.Pattern, mTested);
+  Result := TTestUnitNames.TestedUnitName(AGraph.Node(ANode).UnitName, ATests.Pattern, mTested) or
+    TPascalUses.UsesTestFramework(AGraph.NamesOf(ANode));
 end;
 
 { TAffectedUnits }
@@ -157,7 +162,7 @@ begin
     end;
     for mNode in Reached(AGraph, ADepth, mVia) do
     begin
-      if not AGraph.Node(mNode).IsProgram and IsTestUnit(ATests, AGraph.Node(mNode).UnitName) then
+      if not AGraph.Node(mNode).IsProgram and IsTestUnit(AGraph, mNode, ATests) then
       begin
         mTests.Add(TestOf(AGraph, mNode, mVia));
       end;
