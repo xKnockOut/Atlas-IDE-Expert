@@ -11,7 +11,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Tracker.Issues.IssuesTiles.Tests;
+  Atlas.Tests.TrackerWelcome;
 
 type
   /// <summary>Stimmen in den gemerkten Listen.</summary>
@@ -22,7 +22,7 @@ type
     /// <summary>Einstellungen vor dem Test.</summary>
     FSettings: TAtlasSettingsSource;
     /// <summary>Willkommensseite mit einem Projekt; zählt die Meldungen an die Kacheln.</summary>
-    FWelcome: TFakeTilesWelcome;
+    FWelcome: TAtlasTrackerWelcomeFake;
     /// <summary>Hält FWelcome.</summary>
     FWelcomeRef: IAtlasTrackerWelcome;
     /// <summary>Gemeinsamer Stand mit den gemerkten Listen.</summary>
@@ -66,6 +66,7 @@ uses
 const
   cServer = 'https://youtrack.firma.local';
   cQuery = 'for: me';
+  cProject = 'C:\Kasse\Kasse.dproj';
 
 /// <summary>Der Tracker aus der .atlas: YouTrack, Projekt KASSE.</summary>
 function TeamTracker(AProject: string): TAtlasTrackerTarget;
@@ -93,7 +94,7 @@ begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Services.TeamTracker := TeamTracker;
   TAtlasTrackerViews.Use(mWindows);
-  FWelcome := TFakeTilesWelcome.Create;
+  FWelcome := TAtlasTrackerWelcomeFake.Create(cProject);
   FWelcomeRef := FWelcome;
   FContext := TAtlasIdeIssuesContext.Create(FWelcomeRef, nil);
   FContext.Started := True;
@@ -139,7 +140,7 @@ begin
   // Aus der Vorschau kommt der Tracker ohne die Abfrage der Liste.
   TAtlasIssuesVotes.Keep(FContext, TeamTracker(''), 'KASSE-2', 2);
   Assert.AreEqual('1,2,', Votes);
-  Assert.AreEqual(TAtlasIdeIssuesContext.cTileId + ';', FWelcome.FContents);
+  Assert.AreEqual(TAtlasIdeIssuesContext.cTileId + ';', FWelcome.Contents);
 end;
 
 procedure TAtlasIssuesVotesTests.OthersStayUntouched;
@@ -152,7 +153,7 @@ begin
   mOther.Project := 'LAGER';
   TAtlasIssuesVotes.Keep(FContext, mOther, 'KASSE-1', 5);
   Assert.AreEqual('1,1,', Votes);
-  Assert.AreEqual('', FWelcome.FContents);
+  Assert.AreEqual('', FWelcome.Contents);
 end;
 
 procedure TAtlasIssuesVotesTests.VoteReachesTheFilter;
@@ -166,7 +167,7 @@ begin
   TAtlasIssuesVotes.Keep(FContext, Target, 'KASSE-9', 4);
   Assert.AreEqual(4, FContext.Filter.Issues[0].Votes);
   Assert.AreEqual('1,1,', Votes);
-  Assert.AreEqual(TAtlasIdeIssuesContext.cTileId + ';', FWelcome.FContents);
+  Assert.AreEqual(TAtlasIdeIssuesContext.cTileId + ';', FWelcome.Contents);
 end;
 
 initialization
