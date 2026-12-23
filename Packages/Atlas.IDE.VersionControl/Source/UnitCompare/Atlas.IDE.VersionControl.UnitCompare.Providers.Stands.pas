@@ -332,13 +332,27 @@ begin
   end;
 end;
 
+/// <summary>Stand AStand vor dem Commit ARevision. AFound = False beim ersten Commit, der keinen Vorgänger hat; Failed,
+/// wenn der Vorgänger nur im flachen Klon fehlt.</summary>
+function PreviousStand(const AComparison: IAtlasVcsComparison; AKind: TAtlasVcsKind; const ARevision: string;
+  out AStand: TAtlasVcsBaseStand; out AFound: Boolean): TAtlasVcsOutcome;
+begin
+  Result := AComparison.ResolveBase(TAtlasVcsBase.Make(TAtlasVcsBaseKind.Revision, Previous(AKind, ARevision)), '',
+    AStand);
+  AFound := Result = TAtlasVcsOutcome.Ok;
+  // Zeitlimit und Ähnliches sagen nichts über den Vorgänger und bleiben stehen.
+  if (Result = TAtlasVcsOutcome.Failed) and not AStand.Shallow then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
+  end;
+end;
+
 procedure TAtlasUnitCompareStands.ReadCommit(const AQuery: TAtlasCompareQuery; const AVcs: IAtlasVersionControl;
   const AComparison: IAtlasVcsComparison; var AReading: TAtlasCompareReading);
 var
   mNew: TAtlasVcsBaseStand;
   mUnit: TAtlasCompareUnit;
-  mBase: TAtlasVcsOutcome;
-  mOldFound, mNewFound: Boolean;
+  mHasPrevious, mOldFound, mNewFound: Boolean;
 begin
   if (AReading.Kind = TAtlasVcsKind.Svn) and (AQuery.RepositoryPath <> '') then
   begin
@@ -355,25 +369,13 @@ begin
   mUnit.FileName := NameInCommit(AVcs, AQuery);
   AReading.Outcome := ReadStand(AComparison, mUnit.FileName, mNew, mUnit.NewText, mNewFound);
   mOldFound := False;
-  if AReading.Outcome <> TAtlasVcsOutcome.Ok then
+  mHasPrevious := False;
+  if AReading.Outcome = TAtlasVcsOutcome.Ok then
   begin
-    Exit;
-  end;
-  mBase := AComparison.ResolveBase(TAtlasVcsBase.Make(TAtlasVcsBaseKind.Revision,
-    Previous(AReading.Kind, AQuery.Revision)), '', AReading.Stand);
-  if not (mBase in [TAtlasVcsOutcome.Ok, TAtlasVcsOutcome.Failed]) then
-  begin
-    // Zeitlimit und Ähnliches sagen nichts über den Vorgänger.
-    AReading.Outcome := mBase;
-    Exit;
-  end;
-  if AReading.Stand.Shallow then
-  begin
-    AReading.Outcome := TAtlasVcsOutcome.Failed;
-    Exit;
+    AReading.Outcome := PreviousStand(AComparison, AReading.Kind, AQuery.Revision, AReading.Stand, mHasPrevious);
   end;
   // Der erste Commit hat keinen Vorgänger: Dann ist die Unit dort neu.
-  if mBase = TAtlasVcsOutcome.Ok then
+  if mHasPrevious then
   begin
     AReading.OldRevision := ShortOf(AReading.Kind, AReading.Stand.Revision);
     AReading.Outcome := ReadOld(AVcs, AComparison, AReading.Stand, mNew.Revision, mUnit, mOldFound);
