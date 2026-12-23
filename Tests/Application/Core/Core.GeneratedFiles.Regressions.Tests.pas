@@ -113,7 +113,7 @@ begin
   for mSince in TArray<string>.Create('--output=x', 'gibtesnicht') do
   begin
     FCalls := nil;
-    mResult := TGeneratedFiles.Run('Ordner', mSince, Git);
+    mResult := TGeneratedFiles.Run('Ordner', mSince, Git());
     Assert.Contains(mResult.Error, mSince);
     for mCall in FCalls do
     begin
@@ -127,7 +127,7 @@ var
   mResult: TGeneratedFilesResult;
 begin
   FDiffFails := True;
-  mResult := TGeneratedFiles.Run('Ordner', 'main', Git);
+  mResult := TGeneratedFiles.Run('Ordner', 'main', Git());
   Assert.Contains(mResult.Error, 'fatal: Zeitlimit');
   Assert.AreEqual(mResult.Error, TGeneratedFiles.Text(mResult));
 end;
@@ -135,7 +135,7 @@ end;
 procedure TGeneratedFilesRegressionTests.ConflictedFileCountsOnce;
 begin
   FListed := 'docs/Regeln.md'#10'docs/Regeln.md'#10'docs/Regeln.md'#10;
-  Assert.AreEqual(1, Integer(Length(TGeneratedFiles.Run('Ordner', 'main', Git).Files)));
+  Assert.AreEqual(1, Integer(Length(TGeneratedFiles.Run('Ordner', 'main', Git()).Files)));
 end;
 
 procedure TGeneratedFilesRegressionTests.DeletedFileCountsAsChanged;
@@ -144,7 +144,7 @@ var
 begin
   FListed := '';
   FDeleted := 'docs/Weg.md'#10;
-  mResult := TGeneratedFiles.Run('Ordner', 'main', Git);
+  mResult := TGeneratedFiles.Run('Ordner', 'main', Git());
   Assert.AreEqual('', mResult.Error);
   Assert.AreEqual(1, mResult.ChangedCount);
   Assert.AreEqual('docs/Weg.md', mResult.Files[0].Path);

@@ -185,7 +185,7 @@ var
 begin
   for mCommand in ['diff', 'ls-files'] do
   begin
-    mResult := TGeneratedFiles.Run('Ordner', '', Failing(Git, mCommand));
+    mResult := TGeneratedFiles.Run('Ordner', '', Failing(Git(), mCommand));
     Assert.Contains(mResult.Error, mCommand);
     Assert.Contains(mResult.Error, 'fatal: kaputt');
     Assert.AreEqual(mResult.Error, TGeneratedFiles.Text(mResult));

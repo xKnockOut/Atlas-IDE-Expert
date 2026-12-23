@@ -142,7 +142,7 @@ var
 begin
   mRed := ARed;
   Result := Default(TBreakingChangeHost);
-  Result.Git := FGit.Git;
+  Result.Git := FGit.Git();
   Result.Worktree :=
     function: string
     begin
@@ -399,7 +399,7 @@ var
 begin
   FGit.Change('A.pas', cOldUnit, cNewUnit);
   mHost := Host(RedWith('A.pas', 'b := 20'));
-  mGit := FGit.Git;
+  mGit := FGit.Git();
   mHost.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin

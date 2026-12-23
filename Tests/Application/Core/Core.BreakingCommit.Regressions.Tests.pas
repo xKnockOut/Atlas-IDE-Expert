@@ -199,7 +199,7 @@ var
   mRequest: TBreakingCommitRequest;
 begin
   mHost := Default(TBreakingCommitHost);
-  mHost.Git := Git;
+  mHost.Git := Git();
   mHost.Worktree :=
     function: string
     begin
