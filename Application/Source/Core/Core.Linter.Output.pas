@@ -8,6 +8,7 @@ unit Core.Linter.Output;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Common.Diagnostics.CheckProfile,
   Core.CommandLine;
 
@@ -26,6 +27,9 @@ type
     /// schreibbar (Ordner fehlt, von einem zweiten Lauf gesperrt), nur eine Meldung auf stderr: Die angehängte
     /// Zusammenfassung ist eine Zugabe, und der Lauf soll mit dem Exit-Code seiner Treffer enden.</summary>
     class procedure AppendUtf8(const AFileName, AText: string); static;
+    /// <summary>Hängt ABytes an AFileName an, ohne den vorhandenen Inhalt neu zu schreiben; legt die Datei an, wenn sie
+    /// fehlt. Ausnahme, wenn sie nicht schreibbar ist.</summary>
+    class procedure AppendBytes(const AFileName: string; const ABytes: TBytes); static;
     /// <summary>--timings (#1356): Zeitprofil in die Datei (Markdown, mit .json als JSON) oder auf stderr.</summary>
     class procedure Timings(const AOptions: TCommandLineOptions; const ATimings: TCheckTimings); static;
     /// <summary>Text des Zeitprofils: JSON bei einer .json-Datei, sonst Markdown; ohne --log-names anonym.</summary>
@@ -35,7 +39,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   System.IOUtils,
   System.JSON,
@@ -59,15 +62,17 @@ const
     (De: '%s ist nicht schreibbar, Zusammenfassung entfällt: %s';
     En: '%s is not writable, no summary written: %s'));
 
-procedure WriteText(const AStream: TStream; const AText: string);
-var
-  mBytes: TBytes;
+procedure WriteBytes(const AStream: TStream; const ABytes: TBytes);
 begin
-  mBytes := TEncoding.UTF8.GetBytes(AText);
-  if Length(mBytes) > 0 then
+  if Length(ABytes) > 0 then
   begin
-    AStream.WriteBuffer(mBytes[0], Length(mBytes));
+    AStream.WriteBuffer(ABytes[0], Length(ABytes));
   end;
+end;
+
+procedure WriteText(const AStream: TStream; const AText: string);
+begin
+  WriteBytes(AStream, TEncoding.UTF8.GetBytes(AText));
 end;
 
 { TLinterOutput }
@@ -117,8 +122,7 @@ begin
   TAtomicFile.WriteBytes(AFileName, TEncoding.UTF8.GetBytes(AText));
 end;
 
-/// <summary>Hängt AText an AFileName an; Ausnahme, wenn die Datei nicht schreibbar ist.</summary>
-procedure AppendToFile(const AFileName, AText: string);
+class procedure TLinterOutput.AppendBytes(const AFileName: string; const ABytes: TBytes);
 var
   mStream: TFileStream;
 begin
@@ -132,7 +136,7 @@ begin
   end;
   try
     mStream.Seek(0, soEnd);
-    WriteText(mStream, AText);
+    WriteBytes(mStream, ABytes);
   finally
     mStream.Free;
   end;
@@ -141,7 +145,7 @@ end;
 class procedure TLinterOutput.AppendUtf8(const AFileName, AText: string);
 begin
   try
-    AppendToFile(AFileName, AText);
+    AppendBytes(AFileName, TEncoding.UTF8.GetBytes(AText));
   except
     on E: Exception do
     begin

@@ -9,13 +9,15 @@
 /// gleichzeitig und mit der Summe von "memoryMb" unter "memoryBudgetMb" (TCorpusMemoryGate).
 ///
 /// Ablage neben der Liste: &lt;liste&gt;.run.json (TCorpusRuns, nur Zählungen und Fundstellen) und
-/// bewertungen.csv (TCorpusRatings: neue Stichprobe offen angehängt, vorhandene Bewertungen bleiben). Verglichen
+/// bewertungen.csv (TCorpusRatings: neue Stichprobe offen angehängt, vorhandener Inhalt bleibt Byte für Byte; lässt
+/// sich die Datei nicht lesen oder eine ihrer Zeilen nicht deuten, schreibt der Lauf nicht hinein). Verglichen
 /// wird mit --compare oder, ohne Angabe, mit der Ablage des letzten Laufs. Bericht als Text (TCorpusReport) auf
 /// stdout bzw. in --output. Exit-Code 0; 1, wenn ein Projekt scheiterte; 3 bei Aufruffehlern und wenn sich Bericht
 /// oder Ablage nicht schreiben ließen.
 ///
 /// Ein Lauf dauert bis zu Stunden, deshalb verwirft ein einzelner Fehler ihn nicht: Eine Ausnahme bei einem Projekt
-/// steht dort als Grund, die anderen laufen weiter. Eine gesperrte Bewertungsdatei (in Excel offen) steht im Bericht.
+/// steht dort als Grund, die anderen laufen weiter. Warum die Stichprobe in der Bewertungsdatei fehlt (in Excel offen,
+/// nicht deutbare Zeilen), steht im Bericht.
 /// Die Ablage ersetzt der Lauf zuletzt: Scheitert der Bericht, vergleicht der nächste wieder mit dem Vorlauf.
 /// </remarks>
 unit Core.Linter.Corpus;
@@ -81,6 +83,7 @@ uses
   Atlas.Text.Files,
   Atlas.Common.Checks.OrderedRun,
   Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.CorpusGate,
   Atlas.Common.Findings.CorpusRatings,
   Atlas.Common.Findings.CorpusReport,
@@ -94,7 +97,7 @@ uses
 
 type
   TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover, NoReason,
-    RatingsUnreadable, RunNotSaved);
+    RatingsUnreadable, RatingsBadLines, RunNotSaved);
 
 {$SCOPEDENUMS OFF}
 
@@ -109,12 +112,18 @@ const
     (De: 'Die Prüfung von %s endete ohne Angabe eines Grundes';
     En: 'The check of %s ended without giving a reason'),
     (De: 'Datei nicht lesbar'; En: 'file not readable'),
+    (De: 'Zeilen %s nicht deutbar (Regel-ID, Datei, Zeile, Bewertung mit Komma oder Semikolon getrennt); die Datei ' +
+    'bleibt unverändert, bis sie berichtigt sind';
+    En: 'lines %s not understood (rule ID, file, line, rating separated by comma or semicolon); the file stays ' +
+    'unchanged until they are corrected'),
     (De: 'Die Ablage %s ließ sich nicht ersetzen, der nächste Lauf vergleicht wieder mit dem Vorlauf. Grund: %s';
     En: 'The stored run %s could not be replaced, the next run compares with the previous one again. Reason: %s'));
   /// <summary>Höchstdauer einer Kopie von github.com.</summary>
   cCloneTimeoutMs = 30 * 60 * 1000;
   /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
   cCheckTimeoutMs = 60 * 60 * 1000;
+  /// <summary>So viele nicht deutbare Zeilen der Bewertungsdatei nennt der Bericht.</summary>
+  cShownBadLines = 10;
 
 /// <summary>Ordner, in dem --check ATarget prüft und zu dem es seine Pfade nennt: ATarget selbst oder der Ordner der
 /// Projektdatei.</summary>
@@ -387,12 +396,12 @@ begin
   end;
 end;
 
-/// <summary>Schreibt AText nach AFileName; '' oder der Grund, wenn die Datei sich nicht schreiben lässt.</summary>
-function SaveError(const AFileName, AText: string): string;
+/// <summary>Führt AWrite aus; '' oder der Grund, wenn eine Datei sich nicht schreiben lässt.</summary>
+function WriteError(const AWrite: TProc): string;
 begin
   Result := '';
   try
-    TLinterOutput.SaveUtf8(AFileName, AText);
+    AWrite();
   except
     on E: Exception do
     begin
@@ -405,36 +414,108 @@ begin
   end;
 end;
 
+/// <summary>Inhalt der Bewertungsdatei und ihr Format; ohne Datei '' und UTF-8. False, wenn sie sich nicht lesen lässt.
+/// </summary>
+function ReadRatings(const AFileName: string; out AText: string; out AFormat: TFileFormat): Boolean;
+begin
+  AText := '';
+  AFormat := TFileFormat.Create(TFileEncodingKind.Utf8, TLineBreakStyle.CRLF);
+  Result := True;
+  if TFile.Exists(AFileName) then
+  try
+    AText := TFileEncoding.LoadFromFile(AFileName, AFormat);
+  except
+    on E: Exception do
+    begin
+      if not (TTextFiles.IsFileError(E) or (E is EFileEncodingError)) then
+      begin
+        raise;
+      end;
+      Result := False;
+    end;
+  end;
+end;
+
+/// <summary>Hängt AText in der Kodierung AFormat an AFileName an; '' oder der Grund, wenn das nicht geht.</summary>
+function AppendError(const AFileName, AText: string; const AFormat: TFileFormat): string;
+var
+  mFileName: string;
+  mBytes: TBytes;
+begin
+  if AText = '' then
+  begin
+    Exit('');
+  end;
+  // Die Kodierung stellt die BOM voran; mitten in der Datei wäre sie ein Zeichen der ersten neuen Zeile.
+  mBytes := Copy(TFileEncoding.EncodeKeepingLineBreaks(AText, AFormat),
+    Length(TFileEncoding.EncodeKeepingLineBreaks('', AFormat)), MaxInt);
+  mFileName := AFileName;
+  Result := WriteError(
+    procedure
+    begin
+      TLinterOutput.AppendBytes(mFileName, mBytes);
+    end);
+end;
+
+/// <summary>Zeilennummern mit Komma, nach cShownBadLines mit "…".</summary>
+function LineNumbers(const ALines: TArray<Integer>): string;
+var
+  mIndex: Integer;
+begin
+  Result := IntToStr(ALines[0]);
+  for mIndex := 1 to High(ALines) do
+  begin
+    if mIndex = cShownBadLines then
+    begin
+      Exit(Result + ', …');
+    end;
+    Result := Result + ', ' + IntToStr(ALines[mIndex]);
+  end;
+end;
+
 /// <summary>Hängt die Stichprobe an die Bewertungsdatei an; Bewertungen, die danach darin stehen. AError: warum die
-/// Stichprobe nicht darin steht, sonst ''.</summary>
+/// Stichprobe nicht darin steht, sonst ''. Vorhandene Zeilen schreibt die Routine nie neu, sie sind Handarbeit.
+/// </summary>
 function UpdateRatings(const AFileName: string; const ARun: TCorpusRun; APerRule: Integer; out AError: string):
   TArray<TCorpusRating>;
 var
   mText: string;
-  mAll: TArray<TCorpusRating>;
+  mFormat: TFileFormat;
+  mBadLines: TArray<Integer>;
+  mNew: TArray<TCorpusRating>;
 begin
-  if not TLinterFiles.ReadText(AFileName, mText) and TFile.Exists(AFileName) then
+  if not ReadRatings(AFileName, mText, mFormat) then
   begin
-    // Schreiben würde die Bewertungen des Benutzers verwerfen.
     AError := cTexts[TLinterCorpusText.RatingsUnreadable].Text;
     Exit(nil);
   end;
-  Result := TCorpusRatings.Parse(mText);
-  mAll := Result + TCorpusRatings.Sample(TCorpusRuns.Findings(ARun), Result, APerRule,
-    FormatDateTime('yyyy-mm-dd', Now));
-  AError := SaveError(AFileName, TCorpusRatings.Csv(mAll));
+  Result := TCorpusRatings.Parse(mText, mBadLines);
+  if mBadLines <> nil then
+  begin
+    // Diese Stellen können bewertet sein; die Stichprobe nähme sie sonst noch einmal offen auf.
+    AError := cTexts[TLinterCorpusText.RatingsBadLines].Fmt([LineNumbers(mBadLines)]);
+    Exit;
+  end;
+  mNew := TCorpusRatings.Sample(TCorpusRuns.Findings(ARun), Result, APerRule, FormatDateTime('yyyy-mm-dd', Now));
+  AError := AppendError(AFileName, TCorpusRatings.Addition(mText, mNew), mFormat);
   if AError = '' then
   begin
-    Result := mAll;
+    Result := Result + mNew;
   end;
 end;
 
 /// <summary>Ersetzt die Ablage AFileName durch ARun; False mit Meldung, wenn das nicht geht.</summary>
 function SaveRun(const AFileName: string; const ARun: TCorpusRun): Boolean;
 var
-  mError: string;
+  mFileName, mJson, mError: string;
 begin
-  mError := SaveError(AFileName, TCorpusRuns.Json(ARun));
+  mFileName := AFileName;
+  mJson := TCorpusRuns.Json(ARun);
+  mError := WriteError(
+    procedure
+    begin
+      TLinterOutput.SaveUtf8(mFileName, mJson);
+    end);
   Result := mError = '';
   if not Result then
   begin
