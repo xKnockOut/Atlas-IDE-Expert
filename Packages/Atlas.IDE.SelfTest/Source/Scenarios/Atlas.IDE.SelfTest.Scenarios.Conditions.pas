@@ -1,9 +1,10 @@
 ﻿/// <summary>Bedingungen an Prüfpunkte abgleichen (enthält, gleich, Eintrag, Anzahl, mindestens, leer, nicht
-/// leer).</summary>
+/// leer, unter).</summary>
 /// <remarks>
-/// Bedingungen an Prüfpunkte abgleichen (#3638): Gilt „enthält“, „gleich“, „Eintrag“, „Anzahl“, „mindestens“, „leer“
-/// oder „nicht leer“ für den Wert eines Prüfpunkts? Verglichen wird ordinal und mit Groß- und Kleinschreibung. Ein Text
-/// zählt als Wert mit der Anzahl 0 (leer) oder 1; eine Liste zählt ihre Einträge. Ein Wert, der noch nicht bereit ist,
+/// Bedingungen an Prüfpunkte abgleichen (#3638): Gilt „enthält“, „gleich“, „Eintrag“, „Anzahl“, „mindestens“, „leer“,
+/// „nicht leer“ oder „unter“ für den Wert eines Prüfpunkts? Verglichen wird ordinal und mit Groß- und Kleinschreibung.
+/// Ein Text zählt als Wert mit der Anzahl 0 (leer) oder 1; eine Liste zählt ihre Einträge. „unter“ liest den Text als
+/// ganze Zahl; ist er keine, gilt es nicht. Ein Wert, der noch nicht bereit ist,
 /// erfüllt nichts (auch nicht „leer“): Der Ablauf wartet dann weiter. Dazu die Namen der Vergleiche in der
 /// Szenariodatei und Texte für Vorgabe und Wert im Bericht. Ohne VCL.</remarks>
 unit Atlas.IDE.SelfTest.Scenarios.Conditions;
@@ -34,7 +35,7 @@ type
     /// cMaxItemsShown Einträgen und „… (n more)“.</summary>
     class function ValueText(const AValue: TAtlasSelfTestValue): string; static;
     /// <summary>Name des Vergleichs in der Szenariodatei und im Bericht („contains“, „equals“, „item“,
-    /// „count“, „countAtLeast“, „empty“, „notEmpty“).</summary>
+    /// „count“, „countAtLeast“, „empty“, „notEmpty“, „below“).</summary>
     class function CompareName(ACompare: TAtlasScenarioCompare): string; static;
     /// <summary>Alle Namen der Vergleiche in der Reihenfolge von TAtlasScenarioCompare.</summary>
     class function CompareNames: TArray<string>; static;
@@ -52,7 +53,7 @@ uses
 
 const
   cCompareNames: array[TAtlasScenarioCompare] of string = ('contains', 'equals', 'item', 'count', 'countAtLeast',
-    'empty', 'notEmpty');
+    'empty', 'notEmpty', 'below');
 
 /// <summary>Hat ein Eintrag der Liste (bei einem Text: der Text) AText als Teil?</summary>
 function ContainsIn(const AValue: TAtlasSelfTestValue; const AText: string): Boolean;
@@ -129,6 +130,21 @@ begin
   end;
 end;
 
+/// <summary>„unter“: der Text als ganze Zahl bzw. die Anzahl der Einträge ist kleiner als ALimit.</summary>
+function IsBelow(const AValue: TAtlasSelfTestValue; ALimit: Integer): Boolean;
+var
+  mNumber: Int64;
+begin
+  if AValue.IsList then
+  begin
+    Result := Length(AValue.Items) < ALimit;
+  end
+  else
+  begin
+    Result := TryStrToInt64(AValue.Text, mNumber) and (mNumber < ALimit);
+  end;
+end;
+
 /// <summary>Liste in eckigen Klammern; ab cMaxItemsShown Einträgen gekürzt.</summary>
 function ListText(const AItems: TArray<string>): string;
 var
@@ -185,6 +201,8 @@ begin
       Result := CountOf(AValue) = 0;
     TAtlasScenarioCompare.NotEmpty:
       Result := CountOf(AValue) > 0;
+    TAtlasScenarioCompare.Below:
+      Result := IsBelow(AValue, ACondition.Number);
   end;
 end;
 
@@ -202,7 +220,7 @@ begin
           Result := ListText(ACondition.Texts);
         end;
       end;
-    TAtlasScenarioCompare.CountIs, TAtlasScenarioCompare.CountAtLeast:
+    TAtlasScenarioCompare.CountIs, TAtlasScenarioCompare.CountAtLeast, TAtlasScenarioCompare.Below:
       Result := IntToStr(ACondition.Number);
     TAtlasScenarioCompare.IsEmpty, TAtlasScenarioCompare.NotEmpty:
       Result := '';

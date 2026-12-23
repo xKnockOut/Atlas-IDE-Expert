@@ -135,6 +135,9 @@ type
     function FindAll(const AIID: TGUID): TArray<IInterface>;
     /// <inheritdoc/>
     function Provisions(const AIID: TGUID): TArray<TAtlasProvided>;
+    /// <summary>Schnittstellen aller Objekte, die das Modul AOwnerId gerade bereitstellt, in Reihenfolge der
+    /// Bereitstellung; dieselbe so oft, wie es sie bereitstellt.</summary>
+    function ProvidedBy(const AOwnerId: string): TArray<TGUID>;
     /// <inheritdoc/>
     function Subscribe(const AListener: IAtlasRegistryListener): IAtlasRegistration;
     /// <summary>Ablage der Einstellungen setzen (Base beim Laden): Die dort gespeicherte Liste bekannter Module
@@ -907,6 +910,30 @@ begin
         Result := Result + [mItem];
       end;
     end;
+  finally
+    FLock.Release;
+  end;
+end;
+
+function TAtlasModuleRegistry.ProvidedBy(const AOwnerId: string): TArray<TGUID>;
+var
+  mProvision: TProvision;
+  mCount: Integer;
+begin
+  Result := nil;
+  FLock.Acquire;
+  try
+    SetLength(Result, FProvisions.Count);
+    mCount := 0;
+    for mProvision in FProvisions do
+    begin
+      if mProvision.OwnerId = AOwnerId then
+      begin
+        Result[mCount] := mProvision.IID;
+        Inc(mCount);
+      end;
+    end;
+    SetLength(Result, mCount);
   finally
     FLock.Release;
   end;

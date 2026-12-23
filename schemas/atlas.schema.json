@@ -5074,6 +5074,13 @@
                 "description": "Gruppe, für die neue Kommentare in diesem Tracker-Projekt sichtbar sind, wenn nichts anderes gewählt ist (#2436, nur YouTrack); Name wie im Tracker. Gilt für jeden Kommentar aus Atlas, auch bei Beginnen, Beenden und auf dem Board. Gibt es die Gruppe nicht oder darfst du sie nicht sehen, schreibt Atlas nichts und meldet es. Leer = für alle, die das Issue sehen.",
                 "x-description-en": "Group that sees new comments in this tracker project if nothing else is chosen (#2436, YouTrack only); name as in the tracker. Applies to every comment from Atlas, also on Start, End and on the board. If the group does not exist or you may not see it, Atlas writes nothing and reports it. Empty = everyone who sees the issue."
               },
+              "versionField": {
+                "type": "string",
+                "default": "",
+                "examples": ["Fix versions", "Beheben in"],
+                "description": "Feld des YouTrack-Projekts, in dem die Version eines Issues steht (Name oder übersetzter Name). Leer = automatisch: das Feld „behoben in“, sonst das einzige Versionsfeld. GitHub nimmt Meilensteine und braucht kein Feld.",
+                "x-description-en": "Field of the YouTrack project that holds the version of an issue (name or translated name). Empty = automatic: the \"fix versions\" field, otherwise the only version field. GitHub uses milestones and needs no field."
+              },
               "paths": {
                 "type": "array",
                 "default": [],

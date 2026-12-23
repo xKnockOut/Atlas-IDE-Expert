@@ -147,6 +147,10 @@ type
     procedure YouTrackLinksGerman;
     [Test]
     procedure YouTrackLinkTypes;
+    /// <summary>Beschriftungen für die Suche: übersetzt vor englisch, jede einmal, auch bei vertauschten Seiten.
+    /// </summary>
+    [Test]
+    procedure YouTrackLinkPhrases;
     [Test]
     procedure YouTrackCreateSubtaskRequests;
     [Test]
@@ -208,6 +212,8 @@ uses
   System.Classes,
   System.IOUtils,
   System.DateUtils,
+  System.JSON,
+  Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -1145,6 +1151,27 @@ begin
     'localizedTargetToSource%2Caggregation', TAtlasYouTrackApi.LinkTypesUrl(YouTrackTarget));
 end;
 
+procedure TAtlasTrackerLinkProviderTests.YouTrackLinkPhrases;
+
+  function Phrases(const AJson: string; AKind: TAtlasTrackerLinkKind): string;
+  begin
+    Result := string.Join('|', TAtlasYouTrackParse.ParseLinkPhrases(AJson, AKind));
+  end;
+
+begin
+  Assert.AreEqual('depends on', Phrases(Fixture('YouTrack', 'issue-link-types.json'), TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('ist abhängig von|depends on', Phrases(
+    '[{"id":"80-0","name":"Relates","sourceToTarget":"relates to"},' +
+    '{"id":"80-1","name":"Depend","sourceToTarget":"is required for","targetToSource":"depends on",' +
+    '"localizedSourceToTarget":"ist erforderlich für","localizedTargetToSource":"ist abhängig von"}]',
+    TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('depends on', Phrases('[{"id":"81-2","name":"Blocker","sourceToTarget":"depends on",' +
+    '"targetToSource":"is required for","localizedSourceToTarget":"Depends on","localizedTargetToSource":null}]',
+    TAtlasTrackerLinkKind.DependsOn).ToLower, 'vertauschte Seiten, gleicher Text');
+  Assert.AreEqual('', Phrases('[{"id":"80-0","name":"Relates"}]', TAtlasTrackerLinkKind.DependsOn));
+  Assert.AreEqual('', Phrases('<html>', TAtlasTrackerLinkKind.DependsOn));
+end;
+
 procedure TAtlasTrackerLinkProviderTests.YouTrackCreateSubtaskRequests;
 var
   mTransport: TFakePostTransport;
@@ -1217,7 +1244,16 @@ var
   mSummary: TAtlasGitHubLinkSummary;
   mLinks, mExisting: TArray<TAtlasTrackerLink>;
   mLink: TAtlasTrackerLink;
+  mIssue: TJSONObject;
 begin
+  mIssue := TJsonRead.ParseObject('{"issue_dependencies_summary":{"blocked_by":0,"total_blocked_by":2}}');
+  try
+    Assert.AreEqual(0, TAtlasGitHubParse.BlockedBy(mIssue), 'erledigte Blocker zählen nicht');
+    mIssue.RemovePair('issue_dependencies_summary').Free;
+    Assert.AreEqual(-1, TAtlasGitHubParse.BlockedBy(mIssue), 'ohne Angabe unbekannt');
+  finally
+    mIssue.Free;
+  end;
   mSummary := TAtlasGitHubParse.ParseLinkSummary(Fixture('GitHub', 'issue-links-summary.json'));
   Assert.AreEqual(3, mSummary.SubIssues);
   Assert.AreEqual(1, mSummary.BlockedBy);

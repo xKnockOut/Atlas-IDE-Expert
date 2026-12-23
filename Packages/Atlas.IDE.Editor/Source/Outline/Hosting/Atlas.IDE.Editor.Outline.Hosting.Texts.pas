@@ -22,7 +22,8 @@ type
     OutlineInheritedMissing, OutlineOverride, OutlineOverrideFailed, OutlineMembersSelected, OutlineMoveUp,
     OutlineMoveDown, OutlineExtractInterface, OutlineExtractSuperclass, OutlineSafeDelete, OutlineRefactorFailed,
     OutlineDragBefore, OutlineDragAfter, OutlineDragBody, OutlineDragDeclarationOnly, OutlineDragVisibility,
-    OutlineDragOtherType, OutlineDragLocked, OutlineStructureFindings);
+    OutlineDragOtherType, OutlineDragLocked, OutlineStructureFindings, OutlineChangeNew, OutlineChangeModified,
+    OutlineDeletedLines, OutlineOnlyChanged);
 
   TAtlasOutlineWindowStrings = class
   public
@@ -96,7 +97,11 @@ const
      ' · wird %s',
      '%s nach %s: Mitglied verschieben …',
      'Ziehen nur in Quelltextreihenfolge und ohne Suchtext',
-     'Atlas-Befunde: %d'),
+     'Atlas-Befunde: %d',
+     'neu',
+     'geändert',
+     '⋯ Zeilen gelöscht (%d)',
+     'Nur geänderte'),
     ('Outline',
      'Search outline',
      'Visibility',
@@ -153,7 +158,11 @@ const
      ' · becomes %s',
      '%s to %s: move member …',
      'Dragging works only in source order and without search text',
-     'Atlas findings: %d'));
+     'Atlas findings: %d',
+     'new',
+     'modified',
+     '⋯ Lines deleted (%d)',
+     'Only changed'));
 
 { TAtlasOutlineWindowStrings }
 

@@ -163,6 +163,8 @@ type
     /// <summary>Gruppe, die neue Kommentare im Tracker-Projekt der gewählten Zeile sieht (#2436); '' = alle. Nur
     /// persönliche Zeilen.</summary>
     procedure SetCommentVisibility(const AGroup: string);
+    /// <summary>Versionsfeld der gewählten Zeile; '' = automatisch. Nur persönliche Zeilen.</summary>
+    procedure SetVersionField(const AField: string);
     /// <summary>Zeile für AMatch wählen bzw. anlegen (mit der ersten Verbindung); False bei leerem Pfad.</summary>
     function Add(const AMatch: string): Boolean;
     /// <summary>Gewählte eigene Zeile entfernen.</summary>
@@ -776,6 +778,14 @@ begin
   if Editable then
   begin
     FItems[FSelected].CommentVisibility := Trim(AGroup);
+  end;
+end;
+
+procedure TAtlasTrackerProjectTable.SetVersionField(const AField: string);
+begin
+  if Editable then
+  begin
+    FItems[FSelected].VersionField := AField;
   end;
 end;
 

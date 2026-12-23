@@ -51,6 +51,13 @@ type
     /// <summary>Gruppe für Kommentare (#2436): gelesen ohne Leerraum, geschrieben nur, wenn gesetzt.</summary>
     [Test]
     procedure CommentVisibilityRoundTrip;
+    /// <summary>"versionField" lesen und schreiben; ohne Angabe fehlt der Schlüssel.</summary>
+    [Test]
+    procedure VersionFieldRoundTrip;
+    /// <summary>Versionsfeld zum Tracker-Projekt, gleich über welchen Pfad; auch für einen Tracker aus der .atlas.
+    /// </summary>
+    [Test]
+    procedure VersionFieldOfTrackerProject;
     [Test]
     procedure SplitPathsTrimsAndDropsDuplicates;
     /// <summary>„Beginnen“ arbeitet im ersten Pfad der geltenden Zeile, sonst im Ordner des Projekts.</summary>
@@ -324,6 +331,47 @@ begin
   mResult := TAtlasTrackerProjects.Resolve(NoTeam, mRows, Connections, 'D:\X\X.dproj', '');
   Assert.IsFalse(TAtlasMyIssues.TargetFor(mResult, '', '').Configured);
   mRows := nil;
+end;
+
+procedure TAtlasTrackerProjectsTests.VersionFieldRoundTrip;
+var
+  mItems: TArray<TAtlasTrackerProjectMapping>;
+  mJson: string;
+begin
+  mItems := TAtlasTrackerProjects.Read('[{"match": "C:\\A", "connection": "Firma", "project": "KASSE", ' +
+    '"versionField": " Beheben in "}, {"match": "C:\\B", "connection": "Firma", "project": "LAGER"}]');
+  Assert.AreEqual('Beheben in', mItems[0].VersionField);
+  Assert.AreEqual('', mItems[1].VersionField);
+  mJson := TAtlasTrackerProjects.ToJson(mItems);
+  Assert.AreEqual('Beheben in', TAtlasTrackerProjects.Read(mJson)[0].VersionField);
+  mItems := Copy(mItems, 1, 1);
+  Assert.IsFalse(TAtlasTrackerProjects.ToJson(mItems).Contains('versionField'), 'ohne Angabe kein Schlüssel');
+end;
+
+procedure TAtlasTrackerProjectsTests.VersionFieldOfTrackerProject;
+var
+  mRows: TArray<TAtlasTrackerProjectMapping>;
+
+  function FieldOf(const AProvider, AUrl, AProject: string): string;
+  begin
+    Result := TAtlasTrackerProjects.VersionFieldOf(mRows, Connections,
+      TAtlasTrackerTarget.Create(AProvider, AUrl, AProject, ''));
+  end;
+
+begin
+  mRows := TAtlasTrackerProjects.Read('[{"match": "C:\\X", "connection": "weg", "project": "KASSE", ' +
+    '"versionField": "Alt"}, {"match": "C:\\A", "connection": "Firma", "project": "KASSE"}, ' +
+    '{"match": "C:\\B", "connection": "firma", "project": "kasse", "versionField": "Release"}, ' +
+    '{"match": "C:\\C", "connection": "Firma", "project": "LAGER", "versionField": "Beheben in"}]');
+  mRows := mRows + [TAtlasTrackerProjectMapping.FromTeamFile(cBonProject, 'Firma', 'BON')];
+  mRows[High(mRows)].VersionField := 'Team';
+  // Der Tracker darf aus der .atlas kommen (Adresse mit „/“ am Ende); die Zeile ohne Angabe verdeckt die andere nicht.
+  Assert.AreEqual('Release', FieldOf('youtrack', 'https://youtrack.firma.local/', 'KASSE'));
+  Assert.AreEqual('Beheben in', FieldOf('YouTrack', 'https://YouTrack.firma.local', 'lager'));
+  Assert.AreEqual('', FieldOf('youtrack', 'https://youtrack.firma.local', 'BON'), 'nur persönliche Zeilen');
+  Assert.AreEqual('', FieldOf('youtrack', 'https://anderer.server', 'KASSE'));
+  Assert.AreEqual('', FieldOf('github', 'https://youtrack.firma.local', 'KASSE'), 'anderer Anbieter');
+  Assert.AreEqual('', FieldOf('', '', ''));
 end;
 
 procedure TAtlasTrackerProjectsTests.PathsRoundTripAndMainFolder;

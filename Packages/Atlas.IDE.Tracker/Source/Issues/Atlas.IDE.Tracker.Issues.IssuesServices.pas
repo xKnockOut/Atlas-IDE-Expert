@@ -2,7 +2,7 @@
 /// Meldungen.</summary>
 /// <remarks>
 /// Dienste von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
-/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Sprint-Kachel (#1277),
+/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Kacheln (Sprint, #1277),
 /// Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
 /// Befehlspalette (#1270), Kommentar-Editor (#1278), Meldungen zu meinen Issues
 /// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127), der Zustand im Statusfeld (#2124), die
@@ -10,7 +10,8 @@
 /// Sichtbarkeit von Kommentaren (#2436). Alle mit Anbieter und Transport aus
 /// dem Kontext; ihre Hooks halten den Besitzer (TAtlasIssuesLink.Keep), Stop
 /// löst den Ring. Die Arbeit am aktuellen Issue (Nachführen, Zeit, Statusfeld,
-/// „Prüfen“) liegt in Atlas.IDE.Tracker.Issues.IssuesTracking.</remarks>
+/// „Prüfen“) liegt in Atlas.IDE.Tracker.Issues.IssuesTracking, die Kacheln in
+/// Atlas.IDE.Tracker.Issues.IssuesTiles.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssuesServices;
 
 interface
@@ -24,7 +25,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.IdeFlowMap,
   Atlas.IDE.Tracker.Issues.IdePaletteSearch,
-  Atlas.IDE.Tracker.Issues.SprintTile,
+  Atlas.IDE.Tracker.Issues.IssuesTiles,
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IdeFinish,
   Atlas.IDE.Tracker.Issues.IssuesRights,
@@ -74,8 +75,8 @@ type
     property Board: TAtlasIdeBoard read FSet.Board;
     /// <summary>Steuerung des Fensters „Atlas-Ablauf“.</summary>
     property FlowMap: TAtlasIdeFlowMap read FSet.FlowMap;
-    /// <summary>Sprint-Kachel (#1277; nil vor Start bzw. nach Stop).</summary>
-    property Sprint: TAtlasIdeSprint read FSet.Sprint;
+    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277).</summary>
+    property Tiles: TAtlasIdeIssuesTiles read FSet.Tiles;
     /// <summary>Tracker nachführen, Zeiterfassung, Statusfeld und „Prüfen“ (#1266, #1267, #2124, #2126).</summary>
     property Tracking: TAtlasIdeIssuesTracking read FSet.Tracking;
     /// <summary>Quelle der Befehlspalette für Issues (#1270); nil vor Start bzw. nach Stop.</summary>
@@ -117,7 +118,7 @@ begin
   end;
 end;
 
-/// <summary>Vorschau, Board und Sprint anhalten (ihre Hooks halten den Besitzer).</summary>
+/// <summary>Vorschau, Board und Kacheln anhalten (ihre Hooks halten den Besitzer).</summary>
 procedure StopViews(AServices: TAtlasIdeIssuesServices);
 begin
   if AServices.FSet.Preview <> nil then
@@ -138,12 +139,7 @@ begin
     DropRef(AServices, AServices.FSet.FlowMap);
   end;
   AServices.FSet.FlowMap := nil;
-  if AServices.FSet.Sprint <> nil then
-  begin
-    AServices.FSet.Sprint.Stop;
-    DropRef(AServices, AServices.FSet.Sprint);
-  end;
-  AServices.FSet.Sprint := nil;
+  AServices.FSet.Tiles.Stop;
   AServices.FSet.Tracking.Release;
 end;
 
@@ -187,11 +183,13 @@ begin
   FSet.Tracking := TAtlasIdeIssuesTracking.Create(AContext);
   FSet.Rights := TAtlasIdeIssuesRights.Create(AContext, FSet.Tracking);
   FSet.Stars := TAtlasIdeIssuesStars.Create(AContext, FSet.Rights);
+  FSet.Tiles := TAtlasIdeIssuesTiles.Create(AContext);
 end;
 
 destructor TAtlasIdeIssuesServices.Destroy;
 begin
   FSet.Stars.Free;
+  FSet.Tiles.Free;
   FSet.Rights.Free;
   FSet.Tracking.Free;
   inherited;
@@ -306,10 +304,7 @@ begin
   FSet.FlowMap := TAtlasIdeFlowMap.Create(TAtlasIssuesHooks.FlowMap(mLink), mFolder);
   KeepRef(FRefs, FSet.FlowMap);
   FSet.FlowMap.Start;
-  FreeAndNil(FSet.Sprint);
-  FSet.Sprint := TAtlasIdeSprint.Create(TAtlasIssuesHooks.Sprint(mLink), mFolder);
-  KeepRef(FRefs, FSet.Sprint);
-  FSet.Sprint.Start;
+  FSet.Tiles.Start(mFolder, TAtlasIssuesHooks.OpenBoard(mLink));
   FreeAndNil(FSet.Search);
   FSet.Search := TAtlasIdeIssueSearch.Create(TAtlasIssuesHooks.Search(mLink));
   FSearchRef := FSet.Search;
@@ -361,10 +356,7 @@ begin
     FSet.FlowMap.UpdateSettings;
   end;
   // welcomePage.sprint, issues.sprint.*, anderes Projekt.
-  if FSet.Sprint <> nil then
-  begin
-    FSet.Sprint.Refresh;
-  end;
+  FSet.Tiles.Refresh;
   // issues.notify umgeschaltet, Abstand oder Umfang geändert.
   if FSet.Notify <> nil then
   begin

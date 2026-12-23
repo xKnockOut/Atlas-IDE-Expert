@@ -145,7 +145,8 @@ begin
   Assert.AreEqual(30, Integer(Length(mParts.Bars.Days)));
   Assert.AreEqual(cYesterday, mParts.Bars.Selected);
   Assert.AreEqual(2, Integer(Length(mParts.Events.Rows)));
-  Assert.IsTrue(mParts.EventsTitle.Caption.Contains(TAtlasStabilityView.DayText(FPage.Model.SelectedDay)));
+  Assert.IsTrue(string(mParts.EventsTitle.Caption).Contains(
+    TAtlasStabilityView.DayText(FPage.Model.SelectedDay)));
   Assert.AreNotEqual('', mParts.Status.Caption);
 end;
 

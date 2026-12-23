@@ -613,7 +613,7 @@ begin
     begin
       mHasConnection := ReadFilled(AReader, AMapping[mInner], 'connection');
     end
-    else if (mKey = 'project') or (mKey = 'commentVisibility') then
+    else if (mKey = 'project') or (mKey = 'commentVisibility') or (mKey = 'versionField') then
     begin
       AReader.ExpectString(AMapping[mInner], mKey, mText);
     end

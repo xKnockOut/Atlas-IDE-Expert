@@ -2146,6 +2146,10 @@ type
     /// </summary>
     property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
       write FEditorNavigation.OutlineDragMembers;
+    /// <summary>Punkt vor neuen und geänderten Einträgen und Filter „Nur geänderte“ (#2576, outline.changeMarks).
+    /// </summary>
+    property OutlineChangeMarks: Boolean read FEditorNavigation.OutlineChangeMarks
+      write FEditorNavigation.OutlineChangeMarks;
     /// <summary>Atlas-Gliederung in der Strukturansicht der IDE (#2655, outline.structureView): 'replace',
     /// 'fallback' oder 'off'.</summary>
     property OutlineStructureView: string read FEditorNavigation.OutlineStructureView

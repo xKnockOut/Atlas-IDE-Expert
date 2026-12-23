@@ -360,6 +360,12 @@ begin
     // Sichtbarkeit neuer Kommentare (#2436).
     mTable.SetCommentVisibility(' Nur Entwicklung ');
     Assert.AreEqual('Nur Entwicklung', TAtlasTrackerProjects.Read(mTable.ToJson)[0].CommentVisibility);
+    mTable.SetVersionField('Beheben in');
+    Assert.AreEqual('Beheben in', mTable.SelectedRow.VersionField);
+    Assert.AreEqual('Beheben in', TAtlasTrackerProjects.Read(mTable.ToJson)[0].VersionField);
+    mTable.Remove;
+    mTable.SetVersionField('ohne Zeile');
+    Assert.AreEqual('', mTable.SelectedRow.VersionField);
   finally
     mTable.Free;
   end;

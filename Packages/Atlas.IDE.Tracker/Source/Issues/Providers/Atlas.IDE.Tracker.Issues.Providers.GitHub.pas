@@ -910,7 +910,7 @@ begin
   end;
   // GitHub kennt sonst keine Felder: Zustände sind Labels, zuständig sind Benutzer.
   if AKind in [TAtlasTrackerValueKind.StateFields, TAtlasTrackerValueKind.UserFields,
-    TAtlasTrackerValueKind.Projects, TAtlasTrackerValueKind.ProjectStates] then
+    TAtlasTrackerValueKind.VersionFields, TAtlasTrackerValueKind.Projects, TAtlasTrackerValueKind.ProjectStates] then
   begin
     Exit;
   end;

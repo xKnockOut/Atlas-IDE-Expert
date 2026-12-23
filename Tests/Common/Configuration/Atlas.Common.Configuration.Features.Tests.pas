@@ -1346,6 +1346,10 @@ begin
   Parse('{"issues": {"projects": [{"match": "C:\\A", "connection": "Firma", "commentVisibility": "Support"}, ' +
     '{"match": "C:\\B", "connection": "Firma", "commentVisibility": 3}]}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)), 'commentVisibility kein Text');
+  // Versionsfeld des Tracker-Projekts: ein Name; anderes meldet der Server einmal.
+  Parse('{"issues": {"projects": [{"match": "C:\\A", "connection": "Firma", "versionField": "Fix versions"}, ' +
+    '{"match": "C:\\B", "connection": "Firma", "versionField": ["Fix versions"]}]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'versionField als Text ohne Meldung, als Liste gemeldet');
   mSettings := TConfigurationParser.ParseLayered('{}', '{"issues": {"projects": [{"match": "C:\\B", ' +
     '"connection": "Firma"}]}}', mIssues);
   Assert.IsTrue(mSettings.IssueProjects.Contains('Firma'), 'Datei vor Editor');

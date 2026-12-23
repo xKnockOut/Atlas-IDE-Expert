@@ -457,6 +457,10 @@ type
     ['{B13ADB82-A690-40EB-AECE-24A420893699}']
     /// <summary>Läuft der Serverprozess und ist die Verbindung offen?</summary>
     function Running: Boolean;
+    /// <summary>Beendet den Prozess hart mit AExitCode, wie bei einem Absturz: Die Clientseite erfährt es vom Ende der
+    /// Ausgabe. False, wenn er nicht mehr läuft. Nur für den Selbsttest (#4013); sonst beendet die Freigabe den Server.
+    /// </summary>
+    function Kill(AExitCode: Cardinal): Boolean;
   end;
 
 implementation

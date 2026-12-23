@@ -30,6 +30,9 @@
 ///   TAtlasOutlineBodyPlan mit dem aktuellen Puffer, ein Rückgängig-Schritt über
 ///   IAtlasCodeEdits; danach steht der Cursor im ersten neuen Rumpf. Ohne
 ///   Sitzung oder Änderungsdienst bietet das Fenster es nicht an.
+/// - Geänderte Mitglieder (#2576): Mit outline.changeMarks bekommt das Fenster in
+///   jedem Takt die Quelle der Änderungsmarken; ohne Modul Versionsverwaltung,
+///   ohne Repository oder mit ausgeschalteten Marken bleiben die Punkte aus.
 /// Abgrenzung zur Strukturansicht der IDE: docs/architektur/Plugin-Editor.md.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Outline.Hosting.Service;
@@ -392,6 +395,7 @@ begin
   AFrame.Sort := SortOf(TAtlasEditorSettings.Current.OutlineSort);
   AFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
   AFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
+  AFrame.ShowChanges := TAtlasEditorSettings.Current.OutlineChangeMarks;
   AFrame.CanCreateBodies := CanEdit;
   AFrame.OnCreateBodies :=
     procedure(ARequest: TAtlasOutlineBodyRequest)
@@ -806,6 +810,8 @@ begin
     FFileName := mSnapshot.FileName;
     FStamp := mSnapshot.Stamp;
     FCursorLine := -1;
+    // Vor den Knoten: Punkte und Einträge kommen in einem Zug.
+    mFrame.TakeChanges(FServices.LineChanges, mSnapshot.FileName, mSnapshot.Text);
     case mSnapshot.Status of
       TAtlasOutlineStatus.NoFile:
         mFrame.SetMessage(TAtlasOutlineWindowStrings.Text(TAtlasOutlineWindowTextId.OutlineEmpty));
@@ -823,6 +829,11 @@ begin
   end;
   if mSnapshot.Status = TAtlasOutlineStatus.Ready then
   begin
+    if not mChanged and mFrame.FollowChanges(FServices.LineChanges, mSnapshot.FileName, mSnapshot.Text) then
+    begin
+      // Andere Zeilen: den Eintrag am Cursor neu wählen, auch wenn der Cursor steht.
+      FCursorLine := -1;
+    end;
     Follow(mView);
   end;
 end;
@@ -885,6 +896,7 @@ begin
   TOutlineState(FState).FetchCalls;
   mFrame.FollowCursor := TAtlasEditorSettings.Current.OutlineFollowCursor;
   mFrame.ShowConditions := TAtlasEditorSettings.Current.OutlineConditions;
+  mFrame.ShowChanges := TAtlasEditorSettings.Current.OutlineChangeMarks;
   mFrame.ShowInherited := TAtlasEditorSettings.Current.OutlineInherited;
   TOutlineState(FState).FetchInherited(False);
 end;

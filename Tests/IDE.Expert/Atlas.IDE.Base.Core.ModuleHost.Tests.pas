@@ -32,6 +32,10 @@ type
     procedure UnregisterWithoutRegistryStillReleases;
     [Test]
     procedure UnregisterLogsFailures;
+    /// <summary>Withdraw (#3926) nimmt das Modul aus der Registry, auch wenn sein Stoppen scheitert; ein zweites Mal
+    /// geschieht nichts.</summary>
+    [Test]
+    procedure WithdrawRemovesTheModuleDespiteAFailure;
     /// <summary>Auch ohne Scope: Läuft im Package des Moduls noch ein überfälliger Thread, hält die Abmeldung das
     /// Package fest, bevor es entladen wird.</summary>
     [Test]
@@ -411,6 +415,25 @@ begin
     TAtlasModuleHost.UnregisterFrom(mRegistry, mScope, cId, 0, nil, LogSink(mLog));
     Assert.StartsWith('stop,log:Module ' + cId + ' not unregistered cleanly: ', mLog.Text);
     Assert.Contains(mLog.Text, 'Stop gescheitert');
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TModuleHostTests.WithdrawRemovesTheModuleDespiteAFailure;
+var
+  mLog: TLog;
+  mRegistry: IAtlasModuleRegistry;
+  mModule: IAtlasModule;
+begin
+  mLog := TLog.Create;
+  try
+    mRegistry := TAtlasModuleRegistry.Create;
+    RegisterActive(mRegistry, mLog, True);
+    TAtlasModuleHost.Withdraw(mRegistry, cId);
+    TAtlasModuleHost.Withdraw(mRegistry, cId);
+    Assert.AreEqual('stop', mLog.Text);
+    Assert.IsFalse(mRegistry.FindModule(cId, mModule));
   finally
     mLog.Free;
   end;

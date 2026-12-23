@@ -22,7 +22,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeFlowMap,
   Atlas.IDE.Tracker.Issues.IdePaletteSearch,
   Atlas.IDE.Tracker.Issues.IdeCommentAssist,
-  Atlas.IDE.Tracker.Issues.SprintTile,
+  Atlas.IDE.Tracker.Issues.IssuesTiles,
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IdeFinish,
   Atlas.IDE.Tracker.Issues.IssuesRights,
@@ -33,8 +33,8 @@ uses
   Atlas.IDE.Base.Foundation.Tests;
 
 type
-  /// <summary>Die laufenden Dienste; nil vor Start bzw. nach Stop. Rights und Tracking leben so lange wie der Besitzer.
-  /// </summary>
+  /// <summary>Die laufenden Dienste; nil vor Start bzw. nach Stop. Rights, Tracking und Tiles leben so lange wie der
+  /// Besitzer.</summary>
   TAtlasIssuesServiceSet = record
     /// <summary>Vorschau „Atlas-Issue“ (#1264).</summary>
     Preview: TAtlasIdeIssuePreview;
@@ -42,8 +42,8 @@ type
     Board: TAtlasIdeBoard;
     /// <summary>Fenster „Atlas-Ablauf“ (#2125).</summary>
     FlowMap: TAtlasIdeFlowMap;
-    /// <summary>Sprint-Kachel (#1277).</summary>
-    Sprint: TAtlasIdeSprint;
+    /// <summary>Kacheln neben „Meine Issues“ (Sprint, #1277).</summary>
+    Tiles: TAtlasIdeIssuesTiles;
     /// <summary>Tracker nachführen, Zeiterfassung, Statusfeld und „Prüfen“.</summary>
     Tracking: TAtlasIdeIssuesTracking;
     /// <summary>Issues in der Befehlspalette (#1270).</summary>
@@ -87,9 +87,6 @@ type
     procedure Report(const AText: string);
     /// <summary>Gewähltes Projekt in „Meine Issues“.</summary>
     function Project: string;
-    /// <summary>Projekt der Sprint-Kachel: bei „Alle Tracker-Projekte“ (#1928) '', die Kachel kennt nur ein Board.
-    /// </summary>
-    function BoardProject: string;
     /// <summary>Projekt, dessen Arbeitskopie Branches und Commits zu Issues von ATarget nennt: das mit diesem
     /// Tracker, sonst das aktuelle; bei GitHub nur das erste, denn „#42“ gilt nur im eigenen Repository.</summary>
     function WorkProject(const ATarget: TAtlasTrackerTarget): string;
@@ -225,15 +222,6 @@ function TAtlasIssuesLink.Project: string;
 begin
   Result := '';
   if Keep <> nil then
-  begin
-    Result := Context.Selection.CurrentProject;
-  end;
-end;
-
-function TAtlasIssuesLink.BoardProject: string;
-begin
-  Result := '';
-  if (Keep <> nil) and not Context.Selection.AllMode then
   begin
     Result := Context.Selection.CurrentProject;
   end;
@@ -437,10 +425,7 @@ begin
   begin
     Services.Board.Refresh;
   end;
-  if Services.Sprint <> nil then
-  begin
-    Services.Sprint.IssuesFetched(True);
-  end;
+  Services.Tiles.IssuesFetched(True);
 end;
 
 function TAtlasIssuesLink.ActiveTarget: TAtlasTrackerTarget;

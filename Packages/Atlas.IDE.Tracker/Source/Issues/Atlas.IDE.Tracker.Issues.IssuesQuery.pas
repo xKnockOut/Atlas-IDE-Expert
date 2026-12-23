@@ -297,10 +297,7 @@ begin
       end;
     end);
   // Sprint-Kachel lädt mit „Meine Issues“ (#1277), wenn fällig.
-  if FServices.Sprint <> nil then
-  begin
-    FServices.Sprint.IssuesFetched(False);
-  end;
+  FServices.Tiles.IssuesFetched(False);
 end;
 
 class procedure TAtlasIdeIssuesQuery.Deliver(const AKeep: IAtlasIdeIssuesActions; AOwner: TAtlasIdeIssuesQuery;
@@ -363,10 +360,7 @@ begin
     begin
       ReloadRights;
       Fetch(True);
-      if FServices.Sprint <> nil then
-      begin
-        FServices.Sprint.IssuesFetched(True);
-      end;
+      FServices.Tiles.IssuesFetched(True);
       if Assigned(FContext.Hooks.Requeried) then
       begin
         FContext.Hooks.Requeried();
