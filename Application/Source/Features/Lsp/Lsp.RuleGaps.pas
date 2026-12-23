@@ -6,10 +6,12 @@
 ///   "collect": Meldungen eines Baus vergleichen und die Lücken speichern: "messages": [{"code", "message", "file",
 ///     "line", "column"}, …] (ab 1), "delphiVersion": "37.0" (optional). Der Lauf endet nach MaxMilliseconds, damit
 ///     der Server zwischendurch andere Anfragen beantwortet; die Antwort {"new", "skipped", "unchecked", "count",
-///     "next", "files", "date"} sagt mit "next" &lt; "files", dass er mit "from": next und demselben "date" weitergeht.
+///     "compared", "next", "files", "date"} sagt mit "next" &lt; "files", dass er mit "from": next und demselben "date"
+///     weitergeht.
 ///     "skipped" zählt Meldungen außerhalb des Arbeitsordners (RTL), "unchecked" solche, deren Regeln in der Datei
-///     nicht laufen (Atlas-Prüfung aus, Regel aus, Projekte oder Index laden noch): Sie sind nicht verglichen. Beide
-///     gelten für diesen Lauf.
+///     nicht laufen (Atlas-Prüfung aus, Regel aus, Projekte oder Index laden noch): Sie sind nicht verglichen.
+///     "compared" zählt die verglichenen Codes je Datei; fehlt es, ist nichts verglichen. Folgefehler und Meldungen,
+///     die nie eine Lücke sind (F2063), stehen in keiner der Zahlen. Alle drei gelten für diesen Lauf.
 ///   "add": Meldungen ohne Vergleich festhalten, auch solche außerhalb des Arbeitsordners (Argumente wie bei
 ///     "collect", Antwort wie bei "list").
 ///   "list": {"count", "builds", "groups": [{"code", "count", "last", "delphi", "example", "draft", "sites": [{"file",
@@ -316,6 +318,7 @@ begin
   TJsonBuild.AddNumber(Result, 'new', Length(mScan.Gaps));
   TJsonBuild.AddNumber(Result, 'skipped', mScan.Skipped);
   TJsonBuild.AddNumber(Result, 'unchecked', mScan.Unchecked);
+  TJsonBuild.AddNumber(Result, 'compared', Length(mScan.Compared));
   TJsonBuild.AddNumber(Result, 'count', Length(mGaps));
   TJsonBuild.AddNumber(Result, 'next', mScan.NextFile);
   TJsonBuild.AddNumber(Result, 'files', mScan.Files);

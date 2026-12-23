@@ -18,8 +18,8 @@ uses
 type
   {$SCOPEDENUMS ON}
   /// <summary>Stand des Abgleichs zum letzten Bau: None = noch kein Bau in dieser Sitzung, Running = läuft, Done =
-  /// verglichen, Unchecked = keine Meldung mit Regel verglichen (Prüfung, Regel oder Datei ausgeschaltet, Index lud
-  /// noch), Failed = kein Server oder keine Antwort.</summary>
+  /// verglichen, Unchecked = keine Meldung verglichen, obwohl welche mit Regel dabei sind (Prüfung, Regel oder
+  /// Datei ausgeschaltet, Index lud noch), Failed = kein Server oder keine Antwort.</summary>
   TAtlasRuleGapState = (None, Running, Done, Unchecked, Failed);
   {$SCOPEDENUMS OFF}
 
@@ -62,8 +62,10 @@ type
     /// <summary>Lücken, übersprungene Meldungen (Bibliotheken) und Meldungen in ungeprüften Dateien dieses Abschnitts.
     /// </summary>
     Found: Integer;
-    Skipped: Integer;
+    /// <summary>Meldungen, deren Regeln in der Datei nicht laufen.</summary>
     Unchecked: Integer;
+    /// <summary>Verglichene Codes je Datei; 0 = nichts verglichen.</summary>
+    Compared: Integer;
     /// <summary>Weiter mit Datei NextFile von Files; fertig, wenn beide gleich sind.</summary>
     NextFile: Integer;
     Files: Integer;

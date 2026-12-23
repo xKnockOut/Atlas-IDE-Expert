@@ -163,8 +163,8 @@ begin
   try
     Result := mAnswer <> nil;
     AStep.Found := TJsonRead.Int(mAnswer, 'new');
-    AStep.Skipped := TJsonRead.Int(mAnswer, 'skipped');
     AStep.Unchecked := TJsonRead.Int(mAnswer, 'unchecked');
+    AStep.Compared := TJsonRead.Int(mAnswer, 'compared');
     AStep.NextFile := TJsonRead.Int(mAnswer, 'next');
     AStep.Files := TJsonRead.Int(mAnswer, 'files');
     AStep.Date := TJsonRead.Text(mAnswer, 'date');

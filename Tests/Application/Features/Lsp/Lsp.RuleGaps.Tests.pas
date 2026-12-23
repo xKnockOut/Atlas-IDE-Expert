@@ -58,6 +58,10 @@ type
     /// <summary>Läuft keine Prüfung, sagt collect das und speichert nichts von diesen Meldungen.</summary>
     [Test]
     procedure CollectWithoutRulesReportsUnchecked;
+    /// <summary>compared zählt nur, was einen Befund haben kann: F2063 zählt nie, ungeprüfte Meldungen auch nicht.
+    /// </summary>
+    [Test]
+    procedure CollectCountsComparedMessages;
     /// <summary>Große Bauten: from und date setzen den Lauf fort, der Bau zählt einmal.</summary>
     [Test]
     procedure CollectContinuesInParts;
@@ -303,6 +307,30 @@ begin
     Assert.AreEqual(3, TJsonRead.Int(mSite, 'line'));
     Assert.AreEqual('neu', TJsonRead.Text(mSite, 'message'));
     Assert.AreEqual('Z := 1;', TJsonRead.Text(mSite, 'snippet'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspRuleGapsTests.CollectCountsComparedMessages;
+const
+  cMessages = '[{"action": "collect", "messages": [' +
+    '{"code": "E2010", "message": "a", "file": "C:\\Src\\Main.pas", "line": 3},' +
+    '{"code": "F2063", "message": "b", "file": "C:\\Src\\Main.pas", "line": 3}]}]';
+var
+  mAnswer: TJSONObject;
+begin
+  mAnswer := Run(cMessages);
+  try
+    Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'compared'), 'Regeln laufen');
+  finally
+    mAnswer.Free;
+  end;
+  FRulesOn := False;
+  mAnswer := Run(cMessages);
+  try
+    Assert.AreEqual(1, TJsonRead.Int(mAnswer, 'unchecked'));
+    Assert.AreEqual(0, TJsonRead.Int(mAnswer, 'compared'), 'ohne Regeln nichts verglichen');
   finally
     mAnswer.Free;
   end;

@@ -125,10 +125,10 @@ procedure TAtlasRuleGapViewTests.ReadsStep;
 var
   mStep: TAtlasRuleGapStep;
 begin
-  Assert.IsTrue(TAtlasRuleGapView.ReadStep('{"new":2,"skipped":1,"unchecked":3,"next":4,"files":9,"date":"D"}',
+  Assert.IsTrue(TAtlasRuleGapView.ReadStep('{"new":2,"compared":1,"unchecked":3,"next":4,"files":9,"date":"D"}',
     mStep));
   Assert.AreEqual(2, mStep.Found);
-  Assert.AreEqual(1, mStep.Skipped);
+  Assert.AreEqual(1, mStep.Compared);
   Assert.AreEqual(3, mStep.Unchecked);
   Assert.AreEqual(4, mStep.NextFile);
   Assert.AreEqual(9, mStep.Files);
