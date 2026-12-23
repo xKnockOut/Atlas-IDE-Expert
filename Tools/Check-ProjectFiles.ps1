@@ -18,6 +18,9 @@
       ab oder meldet W1033; Free Pascal baut die IDE-Packages nicht und merkt es
       nicht.
     - Programme (.dpr) und ihre .dproj nennen dieselben Units.
+    - Eine Unit mit gleichnamiger .dfm nennt ihr Formular: {Name: TFrame} in
+      der .dpk bzw. .dpr, <Form> in der .dproj. Sonst ergänzt die IDE es beim
+      nächsten Speichern und erzeugt eine fremde Änderung.
 
     Exit-Code 0: keine Verstöße, 1: mindestens ein Verstoß.
 
@@ -123,6 +126,54 @@ function Get-IncompleteFiles([string] $Folder) {
     }
 }
 
+function Get-MissingForms([string] $Path) {
+    # Units einer .dpk oder .dpr mit gleichnamiger .dfm, deren Eintrag dort oder in der .dproj das Formular nicht nennt.
+    $Project = [IO.Path]::ChangeExtension($Path, '.dproj')
+    $ProjectText = if (Test-Path $Project) { [IO.File]::ReadAllText($Project) } else { '' }
+    $Code = [regex]::Replace([IO.File]::ReadAllText($Path), '//[^\r\n]*', '')
+    foreach ($Entry in [regex]::Matches($Code, "([A-Za-z_][\w.]*)\s+in\s+'([^']+)\.pas'[ \t]*(\{\s*\w+[^}]*\})?")) {
+        $Form = Join-Path ([IO.Path]::GetDirectoryName($Path)) ($Entry.Groups[2].Value.Replace('\', '/') + '.dfm')
+        if (-not (Test-Path $Form)) { continue }
+        $Unit = $Entry.Groups[1].Value
+        if (-not $Entry.Groups[3].Success) { "$([IO.Path]::GetFileName($Path)): $Unit ohne {Formular: Klasse}" }
+        $Include = [regex]::Escape($Entry.Groups[2].Value + '.pas')
+        if ($ProjectText -and ($ProjectText -notmatch "<DCCReference Include=""$Include"">\s*<Form>")) {
+            "$([IO.Path]::GetFileName($Project)): $Unit ohne <Form>"
+        }
+    }
+}
+
+function Get-FormlessEntries([string] $Folder) {
+    # Get-MissingForms für alle Packages und die Programme unter Application und Tests.
+    foreach ($Name in 'Packages', 'Application', 'Tests') {
+        $Path = Join-Path $Folder $Name
+        if (-not (Test-Path $Path)) { continue }
+        Get-ChildItem -Path $Path -Recurse -File -Include '*.dpk', '*.dpr' | Sort-Object FullName |
+            ForEach-Object { Get-MissingForms $_.FullName }
+    }
+}
+
+function Test-FormlessEntries {
+    # Selbsttest: Formular an beiden Stellen genannt, an beiden vergessen, Unit ohne .dfm.
+    $Folder = Join-Path ([IO.Path]::GetTempPath()) ('atlas-forms-' + [Guid]::NewGuid().ToString('N'))
+    try {
+        New-Item -ItemType Directory -Force (Join-Path $Folder 'Tests/Src') | Out-Null
+        foreach ($Unit in 'X.Good', 'X.Bad') { [IO.File]::WriteAllText((Join-Path $Folder "Tests/Src/$Unit.dfm"), '') }
+        [IO.File]::WriteAllText((Join-Path $Folder 'Tests/Run.dpr'),
+            "uses`n  X.Good in 'Src\X.Good.pas' {Good: TFrame},`n  X.Bad in 'Src\X.Bad.pas', // {Bad: TFrame}`n  X.Plain in 'Src\X.Plain.pas';")
+        [IO.File]::WriteAllText((Join-Path $Folder 'Tests/Run.dproj'),
+            '<DCCReference Include="Src\X.Good.pas"><Form>Good</Form></DCCReference><DCCReference Include="Src\X.Bad.pas"/>')
+        $Got = @(Get-FormlessEntries $Folder) -join '|'
+        if ($Got -cne 'Run.dpr: X.Bad ohne {Formular: Klasse}|Run.dproj: X.Bad ohne <Form>') {
+            Write-Host "FEHLER: Einträge ohne Formular: [$Got]"
+            return $false
+        }
+        return $true
+    } finally {
+        Remove-Item -Recurse -Force $Folder
+    }
+}
+
 function Test-IncompleteFiles {
     # Selbsttest: Package mit einer Unit zu wenig in .dpk und .dproj, Programm mit abweichender .dproj.
     $Folder = Join-Path ([IO.Path]::GetTempPath()) ('atlas-projects-' + [Guid]::NewGuid().ToString('N'))
@@ -177,6 +228,9 @@ if ($SelfTest) {
     if (-not (Test-IncompleteFiles)) {
         $Failed++
     }
+    if (-not (Test-FormlessEntries)) {
+        $Failed++
+    }
     if ($Failed -gt 0) {
         exit 1
     }
@@ -194,12 +248,12 @@ foreach ($File in $Files) {
     }
 }
 
-foreach ($Violation in @(Get-IncompleteFiles $Root)) {
+foreach ($Violation in @(Get-IncompleteFiles $Root) + @(Get-FormlessEntries $Root)) {
     $Violations.Add($Violation)
 }
 
 if ($Violations.Count -gt 0) {
-    Write-Host 'Projektdateien, an denen der Delphi-Bau scheitert:' -ForegroundColor Red
+    Write-Host 'Projektdateien, an denen der Delphi-Bau scheitert oder die die IDE beim Speichern ändert:' -ForegroundColor Red
     $Violations | ForEach-Object { Write-Host "  $_" }
     exit 1
 }
