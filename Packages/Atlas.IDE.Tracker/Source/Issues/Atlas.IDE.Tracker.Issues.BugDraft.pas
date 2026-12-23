@@ -5,10 +5,10 @@
 /// Open Tools API. Der Debugger liefert über IAtlasIssueDrafts nur, was er weiß (TAtlasIssueDraftSource); Titel und
 /// Text baut Atlas.Text.IssueDraft. Hier steht, was dazwischen gehört:
 /// - Umgebung: Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (build.sourceInfo)
-///   geht vor dem der Arbeitskopie.
+///   geht vor dem der Arbeitskopie. Er gilt für den letzten lokalen Build, und so nennt ihn der Entwurf.
 /// - Verweise ins Repository nur bei GitHub, nur wenn der Tracker zum Repository der Arbeitskopie gehört (Remote
 ///   origin, kein eigenes Issue-Repository) und nur, wenn der Commit auf dem Server liegt: HEAD ohne ungepushte
-///   Commits und derselbe Commit wie im Programm. Sonst bleibt Datei:Zeile Text.
+///   Commits, derselbe Commit wie im Programm und dieses ohne Änderungen gebaut. Sonst bleibt Datei:Zeile Text.
 /// - Vorwahl „Fehler“: Typ bzw. Vorlage nach Name, Typ oder Label (TBugChecks.IsBug). Als Fehler (Hinweise im
 ///   Dialog) gilt auch eine Vorlage, deren Name das Wort enthält („Bug report“).
 /// - Suchtext für ähnliche Issues: Exception-Klasse (bzw. Leck) und oberste eigene Routine. Er gilt, solange der
@@ -119,14 +119,14 @@ begin
 end;
 
 /// <summary>Adresse der Wurzel im Repository zu HEAD; '' ohne GitHub, ohne Push, bei einem Tracker zu einem anderen
-/// Repository oder wenn das Programm aus einem anderen Commit stammt.</summary>
+/// Repository oder wenn das Programm aus einem anderen Commit oder mit Änderungen gebaut ist.</summary>
 function LinkBaseOf(const ASource: TAtlasIssueDraftSource; const AHead: TAtlasBugDraftHead;
   const ATarget: TAtlasTrackerTarget): string;
 var
   mPage: string;
 begin
   Result := '';
-  if not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) or not AHead.Pushed then
+  if not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) or not AHead.Pushed or ASource.Dirty then
   begin
     Exit;
   end;
@@ -182,6 +182,8 @@ begin
   Result.Platform := ASource.Platform;
   Result.Branch := ASource.Branch;
   Result.Commit := ASource.Commit;
+  Result.LastBuild := ASource.Commit <> '';
+  Result.Dirty := Result.LastBuild and ASource.Dirty;
   if Result.Commit = '' then
   begin
     Result.Branch := AFacts.Head.Branch;
