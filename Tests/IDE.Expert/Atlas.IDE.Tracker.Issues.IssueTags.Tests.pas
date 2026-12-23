@@ -456,8 +456,10 @@ end;
 procedure TAtlasIdeIssueTagsTests.ShownIssueFollowsWithoutBeingSelected;
 begin
   FContext.Select(TAtlasIssueHistoryEntry.Create(YouTrackTarget, 'ATL-8'));
+  FView.State.Stale := 'Stand vom 28.10.2026 10:00';
   Click(TAtlasIssueTagWish.Remove, Star);
   Assert.AreEqual('/', Stored(cKey));
+  Assert.AreEqual('Stand vom 28.10.2026 10:00', FView.State.Stale, 'der alte Stand bleibt als solcher benannt');
   Assert.AreEqual('', NamesOf(FView.State.Details.Tags), 'Chip verschwindet');
   Assert.AreEqual(0, FRedraws, 'ATL-8 hat nichts zu zeigen');
   Assert.AreEqual('', FReloaded, 'die Auswahl bleibt');

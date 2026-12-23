@@ -15,7 +15,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Rights;
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Attach;
 
 type
 {$SCOPEDENUMS ON}
@@ -36,6 +37,9 @@ type
     /// geschrieben, AFallback GitHub ohne Hochladen.</summary>
     class function ReportOf(ASucceeded: Boolean; AError: TAtlasCiFetchError; AUploaded: Integer; ACommented,
       AFallback: Boolean): TAtlasAttachReport; static;
+    /// <summary>Warum das Senden an AKey scheiterte (AOutcome); fehlt dem Tracker die Gruppe des Kommentars (#2436),
+    /// nennt er sie.</summary>
+    class function ErrorText(const AOutcome: TAtlasAttachOutcome; const AKey: string): string; static;
     /// <summary>Protokollzeile, anonym: Anbieter AProvider, Zahl der Dateien AFiles, Ergebnis oder Fehlerart.
     /// </summary>
     class function SentLog(const AProvider: string; AFiles: Integer; ASucceeded: Boolean;
@@ -46,7 +50,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Rights;
+  Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   cLogSent = 'Anhängen: %s, %d Dateien, %s'; // german-ok: Protokollzeile, unverändert übernommen
@@ -112,6 +117,15 @@ begin
   begin
     Result := TAtlasAttachReport.Nothing;
   end;
+end;
+
+class function TAtlasAttachPlan.ErrorText(const AOutcome: TAtlasAttachOutcome; const AKey: string): string;
+begin
+  if AOutcome.MissingGroup <> '' then
+  begin
+    Exit(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerWriteGroupMissing, [AOutcome.MissingGroup]));
+  end;
+  Result := TAtlasIssueMessages.FetchError(AOutcome.Error, AKey);
 end;
 
 class function TAtlasAttachPlan.SentLog(const AProvider: string; AFiles: Integer; ASucceeded: Boolean;

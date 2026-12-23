@@ -4,20 +4,22 @@
 /// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ und in der Atlas-Statusleiste (#2374), ohne VCL und Open Tools API:
 /// je Takt (Update) die Arbeitskopie erkennen (Detect, gemerkt je Ordner), die Sperre bestimmen (ohne
 /// Versionsverwaltung ganz, unter SVN die Basis branch; TAtlasNewCodeStatus), bei Bedarf atlas/changedLines im
-/// Hintergrund fragen (TAtlasNewCodeCache sagt wann) und die geänderten Zeilen samt den Änderungsmarken offener
-/// Puffer (Snapshot) als IAtlasNewCodeLines bereitstellen.
+/// Hintergrund fragen (TAtlasNewCodeCache sagt wann) und die geänderten Zeilen als IAtlasNewCodeLines bereitstellen.
 /// - Arbeitskopie (Choose): die der Datei im oberen Editor. Liegt dort eine Bibliotheksquelle ohne
 ///   Versionsverwaltung oder ist kein Editor offen, gilt im selben Projekt die letzte weiter, sonst die des aktiven
 ///   Projekts; erst ohne beide ist der Schalter gesperrt.
 /// - Stand (ReadStamp): Commit und Branchwechsel aus den Zeiten der Ablage, Speichern aus der Zeit der Datei im oberen
 ///   Editor. Gezählt werden Änderungen derselben Datei: Ein Wechsel des Reiters fragt nicht neu.
-/// - Lines ist nil, solange der Schalter aus oder gesperrt ist; bis die erste Antwort da ist, gelten nur die Zeilen
-///   der Puffer, und die Statuszeile sagt, dass ermittelt wird. Wer ohne Fenster zählt (Statusleiste), nimmt
+/// - Ungespeicherter Text: Der Server rechnet offene Dateien nach dem Text, den er vom Editor kennt (Synced), auch die
+///   hinter anderen Reitern. Ändert der sich, wird nach einer Pause nur danach gefragt; bis zur Antwort wandern die
+///   Bereiche mit dem Text der Befunde mit (Shown, TAtlasNewCodeTexts).
+/// - Lines ist nil, solange der Schalter aus oder gesperrt ist; bis die erste Antwort da ist, gilt keine Zeile als
+///   geändert, und die Statuszeile sagt, dass ermittelt wird. Wer ohne Fenster zählt (Statusleiste), nimmt
 ///   AnsweredLines und nennt sonst Notice.
 /// - Eine Antwort mit demselben Inhalt und ein Fehler lassen Lines unverändert, damit die Liste nicht neu baut.
 /// - Eine überholte Anfrage gilt als abgebrochen. Nennt die Antwort eine andere Arbeitskopie als die gefragte, zählt
 ///   sie als Fehler.
-/// Den Zugang zu Server, Dateisystem und Änderungsmarken liefert die IDE-Seite (TAtlasNewCodeEnvironment), damit die
+/// Den Zugang zu Server, Dateisystem und Texten liefert die IDE-Seite (TAtlasNewCodeEnvironment), damit die
 /// Tests ihn ersetzen. Eine späte Antwort nach Free fasst nichts mehr an.</remarks>
 unit Atlas.IDE.Base.Platform.Problems.NewCodeSource;
 
@@ -27,7 +29,6 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Problems.NewCode,
   Atlas.IDE.Base.Platform.Problems.NewCodeCache,
   Atlas.IDE.Base.Platform.Problems.NewCodeStatus;
@@ -38,17 +39,18 @@ type
   /// ablehnt ('' ohne). False = nicht gestellt (kein Server).</summary>
   TAtlasNewCodeRequestFunc = reference to function(const AMethod, AParamsJson: string;
     const ACancelled: TFunc<Boolean>; const ADone: TProc<string, string>): Boolean;
-  /// <summary>Änderungsmarken des Puffers AFileName gegen den letzten übertragenen Stand; False ohne.</summary>
-  TAtlasNewCodeSnapshotFunc = reference to function(const AFileName: string;
-    out AChanges: TAtlasLineChangeList): Boolean;
+  /// <summary>Offene Dateien mit dem Text, den der Server von ihnen kennt; leer ohne laufenden Server.</summary>
+  TAtlasNewCodeSyncedFunc = reference to function: TArray<TAtlasNewCodeText>;
   /// <summary>Arbeitskopie zum Ordner AFolder nach vcs.provider.</summary>
   TAtlasNewCodeDetectFunc = reference to function(const AFolder: string;
     AProvider: TAtlasVcsProvider): TAtlasVcsWorkingCopy;
 
-  /// <summary>Zugang der IDE-Seite; Request und Snapshot dürfen fehlen.</summary>
+  /// <summary>Zugang der IDE-Seite; Request, Synced und Shown dürfen fehlen.</summary>
   TAtlasNewCodeEnvironment = record
     Request: TAtlasNewCodeRequestFunc;
-    Snapshot: TAtlasNewCodeSnapshotFunc;
+    Synced: TAtlasNewCodeSyncedFunc;
+    /// <summary>Text der Datei, in dem ihre Befunde jetzt stehen; '' = unbekannt.</summary>
+    Shown: TFunc<string, string>;
     Detect: TAtlasNewCodeDetectFunc;
     /// <summary>git-Ordner zur Wurzel einer Arbeitskopie (Worktree, Submodul); darf fehlen.</summary>
     GitDir: TFunc<string, string>;
@@ -92,6 +94,7 @@ type
   private
     FEnvironment: TAtlasNewCodeEnvironment;
     FCache: TAtlasNewCodeCache;
+    FTexts: TAtlasNewCodeTexts;
     FQuery: TAtlasNewCodeQuery;
     /// <summary>Ort der Datei im oberen Editor, des aktiven Projekts und der, der gilt.</summary>
     FEditorPlace: TAtlasNewCodePlace;
@@ -109,20 +112,17 @@ type
     FAgesFor: string;
     FAgesAt: UInt64;
     FLines: IAtlasNewCodeLines;
-    FLinesKey: string;
-    /// <summary>Stammen FLines aus einer Antwort, nicht nur aus den Puffern?</summary>
+    /// <summary>Fassung der Bereiche (TAtlasNewCodeTexts.Version), aus der FLines stammen.</summary>
+    FLinesVersion: Integer;
+    /// <summary>Stammen FLines aus einer Antwort?</summary>
     FLinesAnswered: Boolean;
-    /// <summary>Text der geltenden Antwort; '' ohne.</summary>
-    FAnswerText: string;
-    /// <summary>Zähler der Antworten mit anderem Inhalt.</summary>
-    FAnswers: Integer;
     /// <summary>Grund der letzten gescheiterten Anfrage; '' = keiner genannt.</summary>
     FReason: string;
     FVersion: Integer;
     /// <summary>Lebt die Quelle noch? Späte Antworten fragen das, bevor sie etwas anfassen.</summary>
     FAlive: IInterface;
-    /// <summary>Setzt die geänderten Zeilen ALines unter dem Schlüssel AKey.</summary>
-    procedure SetLines(const ALines: IAtlasNewCodeLines; const AKey: string);
+    /// <summary>Setzt die geänderten Zeilen ALines.</summary>
+    procedure SetLines(const ALines: IAtlasNewCodeLines);
     /// <summary>Sucht die Arbeitskopie der Datei AFileName mit dem Anbieter AProvider; '' = kein Ort. Derselbe Ordner
     /// wird nur ohne Fund und erst nach cSearchMs erneut durchsucht.</summary>
     procedure Detect(var APlace: TAtlasNewCodePlace; const AFileName, AProvider: string; ANowMs: UInt64);
@@ -133,23 +133,23 @@ type
     procedure CountSave(const AFileName: string);
     /// <summary>Stand der Anfrage aus den Zeiten der Ablage und den gezählten Speicherungen.</summary>
     procedure ReadStamp(ANowMs: UInt64);
-    /// <summary>Fragt den Server nach den geänderten Zeilen, wenn eine Anfrage fällig ist.</summary>
+    /// <summary>Fragt den Server nach den geänderten Zeilen, wenn eine Anfrage fällig ist, sonst nur nach geänderten
+    /// Texten.</summary>
     procedure Ask(ANowMs: UInt64);
+    /// <summary>Stellt die Anfrage ASerial; AOnlyTexts: Seit der letzten hat sich nur Text geändert.</summary>
+    procedure Send(ASerial: Integer; AOnlyTexts: Boolean);
     /// <summary>Übernimmt die Antwort AJson bzw. den Fehler AError zur Anfrage ASerial für die Arbeitskopie ARoot, wenn
     /// sie die jüngste ist.</summary>
     procedure Answered(ASerial: Integer; const ARoot, AJson, AError: string);
-    /// <summary>Ungespeicherte Zeilen des Puffers AFileName (Änderungsmarken); False ohne Marken.</summary>
-    function Buffered(const AFileName: string; out AChanges: TAtlasLineChangeList): Boolean;
-    /// <summary>Baut die geänderten Zeilen der offenen Dateien AOpen aus der Antwort.</summary>
-    procedure BuildLines(const AOpen: TArray<string>);
+    /// <summary>Baut die geänderten Zeilen für den Filter, wenn sich die Bereiche geändert haben.</summary>
+    procedure BuildLines;
   public
     /// <summary>Quelle mit dem Zugang AEnvironment zu Dateisystem und Arbeitskopie.</summary>
     constructor Create(const AEnvironment: TAtlasNewCodeEnvironment);
     destructor Destroy; override;
     /// <summary>Ein Takt: ASettings, Datei im oberen Editor (AFileName, '' ohne), Datei des aktiven Projekts (AProject,
-    /// '' ohne), offene Dateien (AOpen) für die Änderungsmarken, Zeit in ms.</summary>
-    procedure Update(const ASettings: TAtlasNewCodeSettings; const AFileName, AProject: string;
-      const AOpen: TArray<string>; ANowMs: UInt64);
+    /// '' ohne), Zeit in ms.</summary>
+    procedure Update(const ASettings: TAtlasNewCodeSettings; const AFileName, AProject: string; ANowMs: UInt64);
     /// <summary>Geänderte Zeilen für den Filter; nil, solange der Schalter aus oder gesperrt ist.</summary>
     function Lines: IAtlasNewCodeLines;
     /// <summary>Lines, sobald eine Antwort eingerechnet ist; nil ohne (dann sagt Notice, warum).</summary>
@@ -194,19 +194,6 @@ type
     procedure Want(ASerial: Integer);
     function Wanted(ASerial: Integer): Boolean;
   end;
-
-/// <summary>Hängt Datei und Bereiche an den Schlüssel der Zeilen.</summary>
-procedure AppendChanges(AKey: TStringBuilder; const AFileName: string;
-  const AChanges: TAtlasLineChangeList);
-var
-  mChange: TAtlasLineChange;
-begin
-  AKey.Append('|').Append(AFileName);
-  for mChange in AChanges do
-  begin
-    AKey.Append(':').Append(mChange.Line).Append('+').Append(mChange.Count);
-  end;
-end;
 
 function TAlive.Alive: Boolean;
 begin
@@ -254,6 +241,7 @@ begin
   inherited Create;
   FEnvironment := AEnvironment;
   FCache := TAtlasNewCodeCache.Create;
+  FTexts := TAtlasNewCodeTexts.Create;
   FAges := TDictionary<string, Int64>.Create;
   FAlive := TAlive.Create;
 end;
@@ -263,18 +251,18 @@ begin
   (FAlive as IAlive).Kill;
   FAlive := nil;
   FAges.Free;
+  FTexts.Free;
   FCache.Free;
   inherited Destroy;
 end;
 
-procedure TAtlasNewCodeSource.SetLines(const ALines: IAtlasNewCodeLines; const AKey: string);
+procedure TAtlasNewCodeSource.SetLines(const ALines: IAtlasNewCodeLines);
 begin
   if (ALines = nil) and (FLines = nil) then
   begin
     Exit;
   end;
   FLines := ALines;
-  FLinesKey := AKey;
   Inc(FVersion);
 end;
 
@@ -375,10 +363,9 @@ begin
     Exit;
   end;
   FReason := mReason;
-  if mOk and (AJson <> FAnswerText) then
+  if mOk then
   begin
-    FAnswerText := AJson;
-    Inc(FAnswers);
+    FTexts.Arrive(mAnswer);
   end;
   // Die Statuszeile ändert sich auch ohne neue Zeilen (Fehler).
   Inc(FVersion);
@@ -386,22 +373,35 @@ end;
 
 procedure TAtlasNewCodeSource.Ask(ANowMs: UInt64);
 var
+  mHad: Boolean;
+  mSerial: Integer;
+begin
+  if FCache.Due(FQuery, ANowMs) then
+  begin
+    mHad := FCache.Have;
+    mSerial := FCache.Start(FQuery, ANowMs);
+    if mHad and not FCache.Have then
+    begin
+      // Andere Basis oder Arbeitskopie: Die alten Zeilen gelten nicht mehr.
+      FTexts.Clear;
+    end;
+    Send(mSerial, False);
+  end
+  else if FCache.Settled and FTexts.Due(ANowMs) then
+  begin
+    Send(FCache.StartTexts, True);
+  end;
+end;
+
+procedure TAtlasNewCodeSource.Send(ASerial: Integer; AOnlyTexts: Boolean);
+var
   mSerial: Integer;
   mSelf: TAtlasNewCodeSource;
   mAlive: IAlive;
   mUri, mRoot: string;
 begin
-  if not FCache.Due(FQuery, ANowMs) then
-  begin
-    Exit;
-  end;
-  mSerial := FCache.Start(FQuery, ANowMs);
-  if (FAnswerText <> '') and not FCache.Have then
-  begin
-    // Andere Basis oder Arbeitskopie: Die alten Zeilen gelten nicht mehr.
-    FAnswerText := '';
-    Inc(FAnswers);
-  end;
+  FTexts.Ask;
+  mSerial := ASerial;
   mSelf := Self;
   mAlive := FAlive as IAlive;
   mAlive.Want(mSerial);
@@ -412,7 +412,7 @@ begin
     mUri := FEnvironment.PathToUri(mUri);
   end;
   if not Assigned(FEnvironment.Request) or not FEnvironment.Request(TAtlasChangedLines.cMethod,
-    TAtlasChangedLines.Params(mUri, FQuery.Base, FQuery.Days, True),
+    TAtlasChangedLines.EditorParams(mUri, FQuery.Base, FQuery.Days, AOnlyTexts),
     function: Boolean
     begin
       Result := not mAlive.Wanted(mSerial);
@@ -429,46 +429,22 @@ begin
   end;
 end;
 
-function TAtlasNewCodeSource.Buffered(const AFileName: string; out AChanges: TAtlasLineChangeList): Boolean;
-begin
-  AChanges := nil;
-  Result := Assigned(FEnvironment.Snapshot) and FEnvironment.Snapshot(AFileName, AChanges) and (AChanges <> nil);
-end;
-
-procedure TAtlasNewCodeSource.BuildLines(const AOpen: TArray<string>);
+procedure TAtlasNewCodeSource.BuildLines;
 var
   mAnswer: TAtlasChangedAnswer;
-  mKey: TStringBuilder;
-  mFileName: string;
-  mChanges: TAtlasLineChangeList;
 begin
-  mAnswer := Default(TAtlasChangedAnswer);
-  if FCache.Have then
+  if (FLines = nil) or (FTexts.Version <> FLinesVersion) then
   begin
     mAnswer := FCache.Answer;
+    mAnswer.Files := FTexts.Files;
+    SetLines(TAtlasNewCodeLines.Create(mAnswer));
+    FLinesVersion := FTexts.Version;
   end;
-  mKey := TStringBuilder.Create(IntToStr(FAnswers));
-  try
-    for mFileName in AOpen do
-    begin
-      if Buffered(mFileName, mChanges) then
-      begin
-        mAnswer := TAtlasNewCodeCache.WithBuffer(mAnswer, mFileName, mChanges);
-        AppendChanges(mKey, mFileName, mChanges);
-      end;
-    end;
-    if (FLines = nil) or (mKey.ToString <> FLinesKey) then
-    begin
-      SetLines(TAtlasNewCodeLines.Create(mAnswer), mKey.ToString);
-    end;
-    FLinesAnswered := FCache.Have;
-  finally
-    mKey.Free;
-  end;
+  FLinesAnswered := FCache.Have;
 end;
 
 procedure TAtlasNewCodeSource.Update(const ASettings: TAtlasNewCodeSettings; const AFileName, AProject: string;
-  const AOpen: TArray<string>; ANowMs: UInt64);
+  ANowMs: UInt64);
 begin
   FEnabled := ASettings.Enabled;
   // Auch ausgeschaltet: Der Schalter zeigt, ob er ohne Versionsverwaltung gesperrt ist.
@@ -481,12 +457,17 @@ begin
   FBlock := TAtlasNewCodeStatus.Block(FQuery.Vcs, FQuery.Base);
   if not FEnabled or (FBlock <> TAtlasNewCodeBlock.None) then
   begin
-    SetLines(nil, '');
+    SetLines(nil);
     Exit;
   end;
   ReadStamp(ANowMs);
+  if Assigned(FEnvironment.Synced) then
+  begin
+    FTexts.Track(FEnvironment.Synced(), ANowMs);
+  end;
   Ask(ANowMs);
-  BuildLines(AOpen);
+  FTexts.Follow(FEnvironment.Shown);
+  BuildLines;
 end;
 
 function TAtlasNewCodeSource.Lines: IAtlasNewCodeLines;

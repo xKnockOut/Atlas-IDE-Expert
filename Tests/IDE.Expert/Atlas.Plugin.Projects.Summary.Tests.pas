@@ -148,6 +148,7 @@ begin
   Assert.Contains(mJson, '{"test":"A.B","flaky":true}');
   Assert.AreEqual(Int64(0), mRead.Ci.Build.RunId);
   Assert.DoesNotContain(mJson, '"runId"');
+  Assert.DoesNotContain(mJson, '"workflow"');
   mRead.Ci.Build.TestsKnown := False;
   mRead.Ci.Build.Failures := nil;
   mJson := TAtlasProjectSummaries.ToJson(mRead);
@@ -946,6 +947,7 @@ begin
   mSummary.Ci.Build.Number := 482;
   // Kennung des Laufs (GitHub, GitLab) über MaxInt (#1435).
   mSummary.Ci.Build.RunId := 20260001435;
+  mSummary.Ci.Build.Workflow := 'Tests';
   mSummary.Ci.Build.Outcome := TAtlasCiOutcome.Unstable;
   mSummary.Ci.Build.StartedUtc := At(2026, 10, 16, 8, 20, 0);
   mSummary.Ci.Build.DurationMs := 61234;
@@ -961,7 +963,8 @@ begin
   mJson := TAtlasProjectSummaries.ToJson(mSummary);
   Assert.Contains(mJson, '"ci":{"provider":"jenkins","server":"https://ci.firma.de","job":"team/kasse",' +
     '"branch":"main","attempt":"2026-10-16T09:05:00Z","error":"timeout","at":"2026-10-16T08:30:00Z",' +
-    '"number":482,"runId":20260001435,"result":"unstable","started":"2026-10-16T08:20:00Z","durationMs":61234,"passed":410,' +
+    '"number":482,"runId":20260001435,"workflow":"Tests","result":"unstable","started":"2026-10-16T08:20:00Z",' +
+    '"durationMs":61234,"passed":410,' +
     '"failed":2,"skipped":3,"failures":[{"test":"Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations",' +
     '"message":"Erwartet 3 Deklarationen, gefunden 0"}]}');
   Assert.DoesNotContain(mJson, 'https://CI.Firma.de/', 'nur der Server, wie TAtlasCiJob.Server');
@@ -975,6 +978,7 @@ begin
   Assert.IsTrue(SameTime(At(2026, 10, 16, 9, 5, 0), mRead.Ci.Attempt));
   Assert.AreEqual(482, mRead.Ci.Build.Number);
   Assert.AreEqual(Int64(20260001435), mRead.Ci.Build.RunId);
+  Assert.AreEqual('Tests', mRead.Ci.Build.Workflow);
   Assert.AreEqual<TAtlasCiOutcome>(TAtlasCiOutcome.Unstable, mRead.Ci.Build.Outcome);
   Assert.IsTrue(mRead.Ci.Build.TestsKnown);
   Assert.AreEqual(410, mRead.Ci.Build.Passed);

@@ -116,7 +116,7 @@ begin
   Result := Default(TMcpChangeSet);
   Result.Files := nil;
   Result.Base := BaseOrHead(ABase);
-  if not AAdapters.Vcs.Changes(ARoot, ABase, AWorkspace.Settings, mVcs, Result.Error) then
+  if not AAdapters.Vcs.Changes(ARoot, ABase, AWorkspace.Settings, True, mVcs, Result.Error) then
   begin
     Exit;
   end;

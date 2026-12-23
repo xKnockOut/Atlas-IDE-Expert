@@ -650,6 +650,7 @@ uses
   Core.Linter.ResolveAddress in 'Source\Core\Core.Linter.ResolveAddress.pas',
   Core.Linter.TestCoverage in 'Source\Core\Core.Linter.TestCoverage.pas',
   Core.CheckCi.Plan in 'Source\Core\Core.CheckCi.Plan.pas',
+  Core.CheckCi.Base in 'Source\Core\Core.CheckCi.Base.pas',
   Core.CheckCi in 'Source\Core\Core.CheckCi.pas',
   Core.GeneratedFiles in 'Source\Core\Core.GeneratedFiles.pas',
   Core.BreakingCommit.Search in 'Source\Core\Core.BreakingCommit.Search.pas',

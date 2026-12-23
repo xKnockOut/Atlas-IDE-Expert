@@ -64,7 +64,7 @@ begin
   Result.Why := AWhy;
 end;
 
-/// <summary>ARules mit ihrem Platz in der Liste, wie sie der Leser von atlas.json liefert.</summary>
+/// <summary>ARules mit fortlaufendem Index, wie der Leser der atlas.json ihn setzt.</summary>
 function Numbered(const ARules: TArray<TCoChangeRule>): TArray<TCoChangeRule>;
 var
   mIndex: Integer;
@@ -82,7 +82,7 @@ var
   mRule: TRuleSetting;
 begin
   Result := TServerSettings.Default;
-  Result.CoChange := ARules;
+  Result.CoChange := Numbered(ARules);
   if ASeverity <> '' then
   begin
     mRule := Default(TRuleSetting);
@@ -179,8 +179,7 @@ var
 begin
   mRules := [Rule('x.md', ['y.md']), Rule('*.pas', ['CHANGELOG.md'])];
   mRules[1].Index := 4;
-  mMisses := TCoChange.Misses(mRules,
-    Paths(['a.pas', 'b.pas', 'x.md']));
+  mMisses := TCoChange.Misses(mRules, Paths(['a.pas', 'b.pas', 'x.md']));
   Assert.AreEqual(3, Integer(Length(mMisses)));
   Assert.AreEqual('x.md', mMisses[0].Path, 'Reihenfolge der Regeln');
   Assert.AreEqual(4, mMisses[1].RuleIndex, 'Platz in atlas.json, nicht unter den gültigen Regeln');
@@ -244,6 +243,9 @@ begin
   Assert.AreEqual(Ord(TRuleSeverity.Error), Ord(mFiles[0].Findings[0].Severity));
   Assert.AreEqual(0, Integer(Length(TCoChange.CheckedFiles(SettingsWith([Rule('a.pas', ['b.pas'])], 'off'), mRoot,
     Paths([TPath.Combine(mRoot, 'a.pas')])))), 'Regel aus');
+  Assert.IsFalse(TCoChange.HasRules(SettingsWith([Rule('a.pas', ['b.pas'])], 'off')), 'Regel aus');
+  Assert.IsFalse(TCoChange.HasRules(SettingsWith(nil, '')), 'ohne Regeln');
+  Assert.IsTrue(TCoChange.HasRules(SettingsWith([Rule('a.pas', ['b.pas'])], 'error')));
 end;
 
 procedure TCoChangeTests.NoBaseNoticeNamesTheOptions;

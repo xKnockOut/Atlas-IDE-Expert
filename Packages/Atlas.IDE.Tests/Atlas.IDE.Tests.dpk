@@ -132,6 +132,7 @@ contains
   Atlas.IDE.Tests.Testing.SettingsFile in 'Source\Testing\Atlas.IDE.Tests.Testing.SettingsFile.pas',
   Atlas.IDE.Tests.Testing.Traces in 'Source\Testing\Atlas.IDE.Tests.Testing.Traces.pas',
   Atlas.IDE.Tests.Testing.BenchmarkEval in 'Source\Testing\Atlas.IDE.Tests.Testing.BenchmarkEval.pas',
+  Atlas.IDE.Tests.Testing.UnitReading in 'Source\Testing\Atlas.IDE.Tests.Testing.UnitReading.pas',
   Atlas.IDE.Tests.Testing.UnitScans in 'Source\Testing\Atlas.IDE.Tests.Testing.UnitScans.pas',
   Atlas.IDE.Tests.Testing.Lists in 'Source\Testing\Atlas.IDE.Tests.Testing.Lists.pas',
   Atlas.IDE.Tests.Testing.Hosting.ListText in 'Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListText.pas',

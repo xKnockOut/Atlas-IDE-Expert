@@ -618,6 +618,10 @@ begin
       mKind := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTemplateCreatedByMe);
     TAtlasTrackerTemplateKind.RecentlyChanged:
       mKind := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTemplateRecentlyChanged);
+    TAtlasTrackerTemplateKind.Watched:
+      mKind := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTemplateWatched);
+    TAtlasTrackerTemplateKind.Mentioned:
+      mKind := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTemplateMentioned);
   else
     mKind := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesQueryDefault);
   end;

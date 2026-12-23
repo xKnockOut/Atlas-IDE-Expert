@@ -68,6 +68,9 @@ type
     /// Felder fragen nicht. Ohne Antwort fehlt nur „Ich“.</summary>
     [Test]
     procedure OwnLoginIsAskedOnce;
+    /// <summary>Der Anmeldename kommt mit einem anderen Zugang als dem der Frage: Er wird nicht gemerkt.</summary>
+    [Test]
+    procedure LoginOfOldAccessIsNotKept;
     /// <summary>Fehlen Werte in der Liste, steht das unter ihr, und das nächste Öffnen liest sie neu.</summary>
     [Test]
     procedure IncompleteListIsNamedAndNotKept;
@@ -361,6 +364,17 @@ begin
   FBench.RunAll;
 
   Assert.AreEqual('eva,-*,ada', FBench.Items, 'bekannt: nicht noch einmal');
+end;
+
+procedure TAtlasIssueFieldChoiceTests.LoginOfOldAccessIsNotKept;
+begin
+  FBench.LoginAnswer := '{"login":"eva"}';
+  FBench.Tracker.Choices := [FBench.Person('ada'), FBench.Person('eva')];
+  FBench.Click(cOwner);
+  Inc(FBench.Access);
+  FBench.RunAll;
+
+  Assert.AreEqual('', FBench.Me);
 end;
 
 procedure TAtlasIssueFieldChoiceTests.IncompleteListIsNamedAndNotKept;

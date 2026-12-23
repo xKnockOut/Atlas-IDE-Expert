@@ -1,9 +1,9 @@
 ﻿unit Atlas.IDE.Base.Platform.Problems.NewCodeSource.Tests;
 
 // Tests für die Quelle der geänderten Zeilen von „Nur neuer Code“ (#2374) mit ersetztem Zugang zu Server,
-// Arbeitskopie und Änderungsmarken: Schalter aus, ohne Versionsverwaltung, SVN mit Basis branch, welche Arbeitskopie
+// Arbeitskopie und Texten: Schalter aus, ohne Versionsverwaltung, SVN mit Basis branch, welche Arbeitskopie
 // gilt (Bibliotheksquelle, kein Editor, neues Repository), Anfrage an atlas/changedLines und ihre Antwort (gleicher
-// Inhalt, andere Basis, andere Arbeitskopie, Fehler mit Grund), ungespeicherte Zeilen offener Puffer, wann neu gefragt
+// Inhalt, andere Basis, andere Arbeitskopie, Fehler mit Grund), ungespeicherter Text offener Dateien, wann neu gefragt
 // und was abgebrochen wird, ohne Server, Statuszeile in allen Zuständen und eine späte Antwort nach dem Ende der
 // Quelle.
 
@@ -13,8 +13,8 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Base.Platform.Problems.NewCodeCache,
   Atlas.IDE.Base.Platform.Problems.NewCodeSource;
 
 type
@@ -35,9 +35,14 @@ type
     FStoreAge: Int64;
     FAgeCalls: Integer;
     FGitDir: string;
-    FChanges: TAtlasLineChangeList;
+    /// <summary>Offene Dateien mit dem Text, den der Server kennt.</summary>
+    FSynced: TArray<TAtlasNewCodeText>;
+    /// <summary>Text, in dem die Befunde von Main.pas stehen.</summary>
+    FShown: string;
     FSource: TAtlasNewCodeSource;
     function Environment: TAtlasNewCodeEnvironment;
+    /// <summary>Texte des Servers und der Befunde für AEnvironment.</summary>
+    procedure AddTexts(var AEnvironment: TAtlasNewCodeEnvironment);
     function Settings(AEnabled: Boolean; const ABase: string): TAtlasNewCodeSettings;
     procedure Tick(const ABase: string; ANowMs: UInt64);
     /// <summary>Takt mit AFileName im oberen Editor, dem Projekt AProject und der Basis branch.</summary>
@@ -62,7 +67,20 @@ type
     [Test]
     procedure AnswerGivesTheLines;
     [Test]
-    procedure UnsavedLinesCountBeforeTheAnswer;
+    procedure NoLineCountsBeforeTheAnswer;
+    /// <summary>Bekommt der Server anderen Text, wird nach einer Pause nur danach gefragt.</summary>
+    [Test]
+    procedure ChangedTextAsksForTheTexts;
+    /// <summary>Auch der Text einer Datei hinter einem anderen Reiter zählt.</summary>
+    [Test]
+    procedure TextBehindAnotherTabCounts;
+    [Test]
+    procedure TextsWaitForTheRunningQuery;
+    /// <summary>Bis zur Antwort stehen die Bereiche im selben Text wie die Befunde.</summary>
+    [Test]
+    procedure LinesFollowTheTextOfTheFindings;
+    [Test]
+    procedure SavingAsksForEverything;
     [Test]
     procedure SaveAsksAgain;
     /// <summary>Zwei Dateien mit verschiedener Zeit im Wechsel: Nur Speichern fragt neu.</summary>
@@ -105,7 +123,6 @@ implementation
 
 uses
   Atlas.Plugin.Problems.NewCode,
-  Atlas.IDE.Base.Platform.Problems.NewCodeCache,
   Atlas.IDE.Base.Platform.Problems.NewCodeStatus;
 
 const
@@ -162,7 +179,8 @@ begin
   FParams := '';
   FMethod := '';
   FGitDir := '';
-  FChanges := nil;
+  FSynced := nil;
+  FShown := '';
   TAtlasStrings.Language := FSaved;
 end;
 
@@ -183,12 +201,7 @@ begin
         FDone := ADone;
       end;
     end;
-  Result.Snapshot :=
-    function(const AFileName: string; out AChanges: TAtlasLineChangeList): Boolean
-    begin
-      AChanges := FChanges;
-      Result := SameText(AFileName, MainFile);
-    end;
+  AddTexts(Result);
   Result.Age :=
     function(APath: string): Int64
     begin
@@ -220,6 +233,24 @@ begin
     end;
 end;
 
+procedure TAtlasNewCodeSourceTests.AddTexts(var AEnvironment: TAtlasNewCodeEnvironment);
+begin
+  AEnvironment.Synced :=
+    function: TArray<TAtlasNewCodeText>
+    begin
+      Result := Copy(FSynced);
+    end;
+  AEnvironment.Shown :=
+    function(AFileName: string): string
+    begin
+      Result := '';
+      if SameText(AFileName, MainFile) then
+      begin
+        Result := FShown;
+      end;
+    end;
+end;
+
 function TAtlasNewCodeSourceTests.Settings(AEnabled: Boolean; const ABase: string): TAtlasNewCodeSettings;
 begin
   Result.Enabled := AEnabled;
@@ -230,17 +261,17 @@ end;
 
 procedure TAtlasNewCodeSourceTests.Tick(const ABase: string; ANowMs: UInt64);
 begin
-  FSource.Update(Settings(True, ABase), MainFile, '', [MainFile], ANowMs);
+  FSource.Update(Settings(True, ABase), MainFile, '', ANowMs);
 end;
 
 procedure TAtlasNewCodeSourceTests.TickFile(const AFileName, AProject: string; ANowMs: UInt64);
 begin
-  FSource.Update(Settings(True, 'branch'), AFileName, AProject, [MainFile], ANowMs);
+  FSource.Update(Settings(True, 'branch'), AFileName, AProject, ANowMs);
 end;
 
 procedure TAtlasNewCodeSourceTests.SwitchOffHasNoLines;
 begin
-  FSource.Update(Settings(False, 'branch'), MainFile, '', [MainFile], 0);
+  FSource.Update(Settings(False, 'branch'), MainFile, '', 0);
   Assert.IsNull(FSource.Lines);
   Assert.AreEqual('', FSource.Status(1, 2));
   Assert.AreEqual(0, FRequests);
@@ -249,7 +280,7 @@ end;
 procedure TAtlasNewCodeSourceTests.SwitchOffStillKnowsTheBlock;
 begin
   FKind := TAtlasVcsKind.None;
-  FSource.Update(Settings(False, 'branch'), MainFile, '', [MainFile], 0);
+  FSource.Update(Settings(False, 'branch'), MainFile, '', 0);
   Assert.AreEqual(Ord(TAtlasNewCodeBlock.NoVcs), Ord(FSource.Block));
   Assert.AreEqual('', FSource.Status(1, 2));
 end;
@@ -307,18 +338,123 @@ begin
   Assert.AreEqual('2 neu · 9 gesamt · Basis: Abzweig von main', FSource.Status(2, 9));
 end;
 
-procedure TAtlasNewCodeSourceTests.UnsavedLinesCountBeforeTheAnswer;
-var
-  mChange: TAtlasLineChange;
+/// <summary>Der Server kennt AFileName mit dem Text AText.</summary>
+function Known(const AFileName, AText: string): TAtlasNewCodeText;
 begin
-  mChange := Default(TAtlasLineChange);
-  mChange.Kind := TAtlasLineChangeKind.Added;
-  mChange.Line := 40;
-  mChange.Count := 2;
-  FChanges := [mChange];
+  Result.FileName := AFileName;
+  Result.Text := AText;
+end;
+
+/// <summary>Zehn Zeilen, dahinter AEnd.</summary>
+function TenLines(const AEnd: string = ''): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to 9 do
+  begin
+    Result := Result + 'Zeile ' + IntToStr(mIndex) + #13#10;
+  end;
+  Result := Result + AEnd;
+end;
+
+procedure TAtlasNewCodeSourceTests.NoLineCountsBeforeTheAnswer;
+begin
+  FSynced := [Known(MainFile, TenLines)];
+  FShown := 'neu'#13#10 + TenLines;
   Tick('uncommitted', 0);
-  Assert.IsTrue(FSource.Lines.Touches(MainFile, 41, 41));
-  Assert.IsFalse(FSource.Lines.Touches(MainFile, 5, 5), 'noch keine Antwort');
+  Assert.IsNotNull(FSource.Lines);
+  Assert.IsFalse(FSource.Lines.Touches(MainFile, 0, MaxInt));
+end;
+
+procedure TAtlasNewCodeSourceTests.ChangedTextAsksForTheTexts;
+begin
+  FSynced := [Known(MainFile, TenLines)];
+  Tick('branch', 0);
+  Assert.Contains(FParams, '"openDocuments":true');
+  Assert.Contains(FParams, '"onlyTexts":false');
+  FDone(AnswerJson, '');
+  Tick('branch', 5000);
+  Assert.AreEqual(1, FRequests, 'derselbe Text');
+  FSynced := [Known(MainFile, TenLines('a'))];
+  Tick('branch', 5250);
+  FSynced := [Known(MainFile, TenLines('ab'))];
+  Tick('branch', 5500);
+  Tick('branch', 5500 + TAtlasNewCodeTexts.cQuietMs - 1);
+  Assert.AreEqual(1, FRequests, 'es wird noch getippt');
+  Tick('branch', 5500 + TAtlasNewCodeTexts.cQuietMs);
+  Assert.AreEqual(2, FRequests);
+  Assert.Contains(FParams, '"openDocuments":true');
+  Assert.Contains(FParams, '"onlyTexts":true');
+  FDone(AnswerJson, '');
+  Tick('branch', 20000);
+  Assert.AreEqual(2, FRequests, 'nur einmal je Text');
+end;
+
+procedure TAtlasNewCodeSourceTests.TextBehindAnotherTabCounts;
+begin
+  FSynced := [Known(MainFile, TenLines), Known(OtherFile, 'a')];
+  TickFile(OtherFile, '', 0);
+  FDone(AnswerJson, '');
+  FShown := 'neu'#13#10 + TenLines;
+  FSynced := [Known(MainFile, FShown), Known(OtherFile, 'a')];
+  TickFile(OtherFile, '', 2000);
+  Assert.IsTrue(FSource.Lines.Touches(MainFile, 7, 7), 'gleich verschoben');
+  Assert.IsTrue(FSource.Lines.Touches(MainFile, 0, 0), 'gleich neu');
+  TickFile(OtherFile, '', 2000 + TAtlasNewCodeTexts.cQuietMs);
+  Assert.AreEqual(2, FRequests);
+  Assert.Contains(FParams, '"onlyTexts":true');
+end;
+
+procedure TAtlasNewCodeSourceTests.TextsWaitForTheRunningQuery;
+begin
+  FSynced := [Known(MainFile, TenLines)];
+  Tick('branch', 0);
+  FSynced := [Known(MainFile, TenLines('a'))];
+  Tick('branch', 250);
+  Tick('branch', 5000);
+  Assert.AreEqual(1, FRequests, 'eine nach der anderen');
+  FDone('', 'gesperrt');
+  Tick('branch', 5250);
+  Assert.AreEqual(1, FRequests, 'nach dem Fehler erst nach der Pause');
+  Tick('branch', TAtlasNewCodeCache.cRetryMs);
+  Assert.AreEqual(2, FRequests);
+  Assert.Contains(FParams, '"onlyTexts":false');
+end;
+
+procedure TAtlasNewCodeSourceTests.LinesFollowTheTextOfTheFindings;
+begin
+  FShown := TenLines;
+  FSynced := [Known(MainFile, FShown)];
+  Tick('branch', 0);
+  FDone(AnswerJson, '');
+  Tick('branch', 250);
+  Assert.IsTrue(FSource.Lines.Touches(MainFile, 4, 4));
+  // Drei Zeilen oben eingefügt: Der Server weiß noch nichts davon, die Befunde stehen schon weiter unten.
+  FShown := 'x'#13#10'y'#13#10'z'#13#10 + TenLines;
+  Tick('branch', 500);
+  Assert.IsTrue(FSource.Lines.Touches(MainFile, 0, 2), 'eingefügt');
+  Assert.IsFalse(FSource.Lines.Touches(MainFile, 3, 6), 'alte Zeilen');
+  Assert.IsTrue(FSource.Lines.Touches(MainFile, 7, 7));
+  Assert.IsTrue(FSource.Lines.Touches(MainFile, 9, 9));
+  Assert.IsFalse(FSource.Lines.Touches(MainFile, 10, 12), 'alte Zeilen dahinter');
+  Assert.AreEqual(1, FRequests);
+end;
+
+procedure TAtlasNewCodeSourceTests.SavingAsksForEverything;
+begin
+  FSynced := [Known(MainFile, TenLines)];
+  Tick('branch', 0);
+  FDone(AnswerJson, '');
+  FSynced := [Known(MainFile, TenLines('a'))];
+  Tick('branch', 250);
+  Inc(FAge);
+  Tick('branch', 5000);
+  Assert.AreEqual(2, FRequests);
+  Assert.Contains(FParams, '"onlyTexts":false');
+  FDone(AnswerJson, '');
+  Tick('branch', 10000);
+  Assert.AreEqual(2, FRequests, 'der Text war schon dabei');
 end;
 
 procedure TAtlasNewCodeSourceTests.SaveAsksAgain;
@@ -465,7 +601,7 @@ begin
   Tick('uncommitted', 500);
   Assert.IsNull(FSource.AnsweredLines);
   Assert.Contains(FSource.Notice, 'nicht ermittelt');
-  FSource.Update(Settings(False, 'branch'), MainFile, '', nil, 750);
+  FSource.Update(Settings(False, 'branch'), MainFile, '', 750);
   Assert.AreEqual('', FSource.Notice, 'ausgeschaltet');
 end;
 

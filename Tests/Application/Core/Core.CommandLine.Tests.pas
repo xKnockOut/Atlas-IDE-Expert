@@ -78,6 +78,9 @@ type
     /// <summary>#1355: --replay nennt anfrage.json eines Absturzfalls.</summary>
     [Test]
     procedure ReadsSuppressionPatterns;
+    /// <summary>#3933: markdown gibt es nur mit --rule-gaps, dort ohne Warnung in jeder Reihenfolge.</summary>
+    [Test]
+    procedure MarkdownBelongsToRuleGaps;
     [Test]
     procedure ReadsReplayFile;
     /// <summary>#1352: Sammelkorrektur.</summary>
@@ -89,6 +92,9 @@ type
     /// <summary>#1901: Befehl des Laufs für die Statusdatei.</summary>
     [Test]
     procedure NamesRunCommand;
+    /// <summary>#1901: Ziel des Laufs für die Statusdatei, auch bei Befehlen mit eigenem Ziel.</summary>
+    [Test]
+    procedure NamesRunTarget;
     /// <summary>#1900: AtlasMonitor bietet jeden Schalter an oder lässt ihn bewusst aus; keiner ist veraltet.
     /// </summary>
     [Test]
@@ -414,6 +420,20 @@ begin
   Assert.AreEqual('', mOptions.CheckTarget);
 end;
 
+procedure TCommandLineOptionsTests.MarkdownBelongsToRuleGaps;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--rule-gaps', 'dcc.txt', '--format', 'markdown']);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+  Assert.AreEqual('markdown', mOptions.FormatText);
+  mOptions := TCommandLineOptions.Parse(['--format=Markdown', '--check', 'Src', '--rule-gaps', 'dcc.txt']);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--format', 'markdown']);
+  Assert.AreEqual(1, Integer(Length(mOptions.Warnings)), 'die Prüfung gibt text aus');
+  Assert.Contains(mOptions.Warnings[0].Text, 'markdown');
+end;
+
 procedure TCommandLineOptionsTests.ReadsChangedArguments;
 var
   mOptions: TCommandLineOptions;
@@ -634,6 +654,25 @@ begin
   Assert.AreEqual('hotspots', TCommandLineOptions.Parse(['--hotspots', 'h.html']).RunCommand);
   Assert.AreEqual('mutate', TCommandLineOptions.Parse(['--mutate', 'Preise.pas', '--routine', 'Satz']).RunCommand);
   Assert.AreEqual('merge-risks', TCommandLineOptions.Parse(['--check', 'Src', '--merge-risks', 'main']).RunCommand);
+end;
+
+procedure TCommandLineOptionsTests.NamesRunTarget;
+begin
+  Assert.AreEqual('', TCommandLineOptions.Parse([]).RunTarget);
+  Assert.AreEqual('Src', TCommandLineOptions.Parse(['--check', 'Src']).RunTarget);
+  Assert.AreEqual('Kasse.dproj', TCommandLineOptions.Parse(['--build', 'Kasse.dproj']).RunTarget);
+  Assert.AreEqual('Kasse.dproj', TCommandLineOptions.Parse(['--check', 'Src', '--build', 'Kasse.dproj']).RunTarget,
+    'gebaut wird, nicht geprüft');
+  Assert.AreEqual('Src', TCommandLineOptions.Parse(['--check', 'Src', '--query', 'classes', '--build',
+    'Kasse.dproj']).RunTarget, 'die Abfrage geht vor');
+  Assert.AreEqual('Kasse.dproj', TCommandLineOptions.Parse(['--sbom', 'Kasse.dproj']).RunTarget);
+  Assert.AreEqual('Lib', TCommandLineOptions.Parse(['--doc-coverage', 'Lib']).RunTarget);
+  Assert.AreEqual('Lib', TCommandLineOptions.Parse(['--doc-serve', 'Lib']).RunTarget);
+  Assert.AreEqual('korpus.json', TCommandLineOptions.Parse(['--run-corpus', 'korpus.json']).RunTarget);
+  Assert.AreEqual('Preise.pas', TCommandLineOptions.Parse(['--mutate', 'Preise.pas', '--check',
+    'Kasse.dproj']).RunTarget);
+  Assert.AreEqual('Cov', TCommandLineOptions.Parse(['--coverage', 'Cov']).RunTarget);
+  Assert.AreEqual('Core', TCommandLineOptions.Parse(['--measure-coverage', '--area', 'Core']).RunTarget);
 end;
 
 procedure TCommandLineOptionsTests.MonitorKnowsEverySwitch;

@@ -193,6 +193,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.History.CommitLinks,
   Atlas.Common.Localization.Texts,
+  Core.CheckCi.Base,
   Core.SearchDuration,
   Core.TemporaryWorktree;
 
@@ -371,13 +372,6 @@ begin
   end;
 end;
 
-/// <summary>Kann ARef ein Stand sein? Mit „-“ am Anfang läse git ihn als Option (--output=… schriebe eine
-/// Datei).</summary>
-function IsRef(const ARef: string): Boolean;
-begin
-  Result := not ARef.StartsWith('-');
-end;
-
 function TBreakingCommitRun.ChooseTag: Boolean;
 var
   mTag, mOnBad: string;
@@ -411,7 +405,7 @@ begin
     FResult.Error := cTexts[TBreakingCommitText.NoRepository].Fmt([FRequest.Folder]);
     Exit(False);
   end;
-  if not IsRef(FResult.Good) or not IsRef(FResult.Bad) then
+  if not TCheckCiBases.IsRef(FResult.Good) or not TCheckCiBases.IsRef(FResult.Bad) then
   begin
     FResult.Status := TBreakingCommitStatus.Failed;
     FResult.Error := cTexts[TBreakingCommitText.InvalidRef].Fmt([Trim(FResult.Good + ' ' + FResult.Bad)]);

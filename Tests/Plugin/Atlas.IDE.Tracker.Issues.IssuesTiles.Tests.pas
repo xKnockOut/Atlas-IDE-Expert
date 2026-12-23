@@ -40,7 +40,7 @@ type
     procedure ApplyTheme;
     procedure Prepare;
     procedure Release;
-    function AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
+    function AskMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string; out ADontAsk: Boolean): Boolean;
     { IAtlasBoardView }
     procedure SetRules(const ARules: IAtlasBoardRules);
     procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
@@ -244,7 +244,7 @@ begin
   FSource := nil;
 end;
 
-function TFakeTilesBoard.AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
+function TFakeTilesBoard.AskMove(const AAsk: TAtlasBoardMoveAsk; out AComment: string; out ADontAsk: Boolean): Boolean;
 begin
   AComment := '';
   ADontAsk := False;

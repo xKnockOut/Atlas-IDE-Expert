@@ -78,6 +78,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.StatusState;
 
 /// <summary>Sperren am Issue AKey, wenn AMissing in ATL fehlen.</summary>
@@ -214,10 +215,14 @@ end;
 procedure TAtlasIssueStatusTests.ChangeForTransitionAndValue;
 var
   mEntries: TArray<TAtlasIssueStateEntry>;
+  mComment: TAtlasTrackerWrite;
   mChange: TAtlasTrackerWrite;
 begin
   mEntries := TAtlasIssueStatus.Entries(Rules, States, '');
-  mChange := TAtlasIssueStatus.Change(mEntries[0], 'State', '82-11', ' Bitte prüfen ');
+  mComment := TAtlasTrackerWrite.CommentOnly(' Bitte prüfen ');
+  mComment.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-1', 'Nur Entwicklung'));
+  mChange := TAtlasIssueStatus.Change(mEntries[0], 'State', '82-11', mComment);
+  Assert.AreEqual('3-1', mChange.Audience.Group.Id, 'die Sichtbarkeit bleibt (#2436)');
   Assert.AreEqual('zur-pruefung', mChange.Transition.Id);
   Assert.AreEqual('82-11', mChange.FieldId);
   Assert.AreEqual('', mChange.State);
@@ -226,7 +231,8 @@ begin
   Assert.AreEqual('Zur Prüfung', TAtlasIssueStatus.After(mEntries[0], States));
   Assert.AreEqual('', TAtlasIssueStatus.After(mEntries[1], States), 'Ziel von „Pausieren“ unbekannt');
 
-  mChange := TAtlasIssueStatus.Change(TAtlasIssueStateEntry.ForState('Erledigt'), 'Status', '', '');
+  mChange := TAtlasIssueStatus.Change(TAtlasIssueStateEntry.ForState('Erledigt'), 'Status', '',
+    TAtlasTrackerWrite.CommentOnly(''));
   Assert.AreEqual('Erledigt', mChange.State);
   Assert.AreEqual('Status', mChange.StateField);
   Assert.AreEqual('', mChange.Transition.Id);

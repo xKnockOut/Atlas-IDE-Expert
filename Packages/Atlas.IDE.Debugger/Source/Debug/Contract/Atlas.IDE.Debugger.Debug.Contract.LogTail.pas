@@ -11,9 +11,19 @@ uses
   System.Classes;
 
 type
+  /// <summary>Woran eine Datei beim nächsten Öffnen wiederzuerkennen ist.</summary>
+  TAtlasLogStamp = record
+    /// <summary>Kennung auf dem Datenträger; 0 = unbekannt.</summary>
+    FileId: UInt64;
+    /// <summary>Zeit des letzten Schreibens, nur zum Vergleichen; 0 = unbekannt.</summary>
+    Written: UInt64;
+  end;
+
   /// <summary>Öffnet AFileName zum Lesen; nil, wenn die Datei fehlt oder sich gerade nicht öffnen lässt (gesperrt,
-  /// Netzlaufwerk nicht erreichbar). AMissing: Es gibt sie sicher nicht. Den Stream gibt der Aufrufer frei.</summary>
-  TAtlasLogOpen = reference to function(const AFileName: string; out AMissing: Boolean): TStream;
+  /// Netzlaufwerk nicht erreichbar). AMissing: Es gibt sie sicher nicht. AStamp gehört zur geöffneten Datei. Den
+  /// Stream gibt der Aufrufer frei.</summary>
+  TAtlasLogOpen = reference to function(const AFileName: string; out AMissing: Boolean;
+    out AStamp: TAtlasLogStamp): TStream;
 
   /// <summary>Verfolgt eine Logdatei. Alle Aufrufe aus einem Thread, hält die Datei nur während eines Aufrufs offen.
   /// </summary>

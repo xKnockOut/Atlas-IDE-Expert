@@ -292,11 +292,11 @@ begin
   Assert.AreEqual(-1, mIndex);
   mEntry := 5;
   mComment := 'x';
-  Assert.IsFalse(TAtlasTrackerViews.Workflow.AskState('ATL-1', nil, nil, mEntry, mComment));
+  Assert.IsFalse(TAtlasTrackerViews.Workflow.AskState('ATL-1', nil, nil, nil, mEntry, mComment));
   Assert.AreEqual(-1, mEntry);
   Assert.AreEqual('', mComment);
   mComment := 'x';
-  Assert.IsFalse(TAtlasTrackerViews.Workflow.AskComment('Kommentar zu „Priorität“', mComment));
+  Assert.IsFalse(TAtlasTrackerViews.Workflow.AskComment('Kommentar zu „Priorität“', nil, mComment));
   Assert.AreEqual('x', mComment, 'die Vorgabe bleibt');
 end;
 

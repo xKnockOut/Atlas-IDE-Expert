@@ -1,40 +1,47 @@
-﻿/// <summary>Verdrahtet Feldleiste und Reiter „Verlauf“ des Fensters „Atlas-Issue“ mit Kontext und Sperren.</summary>
+﻿/// <summary>Verdrahtet Feldleiste, Reiter „Verlauf“ und Tags des Fensters „Atlas-Issue“ mit Kontext und Sperren.
+/// </summary>
 /// <remarks>
 /// Legt die Steuerungen der Feldleiste (#2434) und des Reiters „Verlauf“ (#2451) an: Anbieter und Zugang aus dem
-/// gemeinsamen Kontext, Hintergrund, Uhr, Sperren mangels Recht (#2437) und die Dialoge der Feldleiste. Besitzer ist
-/// Atlas.IDE.Tracker.Issues.IssueParts.</remarks>
+/// gemeinsamen Kontext, Hintergrund, Uhr, Sperren mangels Recht (#2437) und die Dialoge der Feldleiste; ebenso die Tags
+/// (#3803) mit ihrem Hintergrund. Besitzer ist Atlas.IDE.Tracker.Issues.IssueParts.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueWiring;
 
 interface
 
 uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueFields,
   Atlas.IDE.Tracker.Issues.IssueHistory,
-  Atlas.IDE.Tracker.Issues.IssueLocks;
+  Atlas.IDE.Tracker.Issues.IssueLocks,
+  Atlas.IDE.Tracker.Issues.IssueTags;
 
 type
-  /// <summary>Legt Feldleiste und Verlauf an. Beide sind zählende Objekte: Der Aufrufer merkt sich eine
-  /// Interface-Referenz und ruft Stop, statt sie freizugeben.</summary>
+  /// <summary>Legt Feldleiste, Verlauf und Tags an. Die ersten beiden sind zählende Objekte: Der Aufrufer merkt sich
+  /// eine Interface-Referenz und ruft Stop, statt sie freizugeben. Die Tags gibt er frei.</summary>
   TAtlasIssueWiring = class
   public
-    /// <summary>Feldleiste; AHooks bringt Me, KeepMe und Reload mit, den Rest setzt die Routine. ACacheFolder: Ordner
-    /// des Zwischenspeichers ('' = nur im Speicher).</summary>
+    /// <summary>Feldleiste; AHooks bringt Me, KeepMe, Audience und Reload mit, den Rest setzt die Routine.
+    /// ACacheFolder: Ordner des Zwischenspeichers ('' = nur im Speicher).</summary>
     class function Fields(AContext: TAtlasIdeIssueContext; ALocks: TAtlasIdeIssueLocks;
       const AHooks: TAtlasIssueFieldsHooks; const ACacheFolder: string): TAtlasIdeIssueFields; static;
     /// <summary>Reiter „Verlauf“.</summary>
     class function History(AContext: TAtlasIdeIssueContext): TAtlasIdeIssueHistory; static;
+    /// <summary>Tags (#3803); AHooks bringt alles außer Run und Reload mit, AReload lädt ein Issue neu.</summary>
+    class function Tags(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueTagHooks;
+      const AReload: TProc<TAtlasIssueHistoryEntry>): TAtlasIdeIssueTags; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.IDE.Tracker.Issues.FieldPrompts,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -62,9 +69,9 @@ end;
 procedure AddFieldDialogs(var AHooks: TAtlasIssueFieldsHooks);
 begin
   AHooks.AskComment :=
-    function(const ACaption: string; var AText: string): Boolean
+    function(const ACaption: string; const AAudience: IAtlasAudienceChoice; var AText: string): Boolean
     begin
-      Result := TAtlasTrackerViews.Workflow.AskComment(ACaption, AText);
+      Result := TAtlasTrackerViews.Workflow.AskComment(ACaption, AAudience, AText);
     end;
   AHooks.Confirm :=
     function(AText: string): Boolean
@@ -152,6 +159,24 @@ begin
       Result := TAtlasIdeIssueContext.NowUtc;
     end;
   Result := TAtlasIdeIssueHistory.Create(mHooks);
+end;
+
+class function TAtlasIssueWiring.Tags(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueTagHooks;
+  const AReload: TProc<TAtlasIssueHistoryEntry>): TAtlasIdeIssueTags;
+var
+  mHooks: TAtlasIssueTagHooks;
+  mContext: TAtlasIdeIssueContext;
+begin
+  // Die anonyme Methode hält nur den Kontext; der Hintergrund hält dessen Besitzer.
+  mContext := AContext;
+  mHooks := AHooks;
+  mHooks.Reload := AReload;
+  mHooks.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := mContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
+    end;
+  Result := TAtlasIdeIssueTags.Create(AContext, mHooks);
 end;
 
 end.

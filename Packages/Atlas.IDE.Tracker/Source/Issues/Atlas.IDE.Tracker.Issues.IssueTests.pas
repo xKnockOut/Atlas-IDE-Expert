@@ -158,7 +158,7 @@ begin
     begin
       if FContext.View <> nil then
       begin
-        FContext.View.ShowNotice(AText);
+        FContext.View.ShowError(AText, TAtlasIssueFix.None);
       end;
     end;
 end;

@@ -252,10 +252,12 @@ jobs:
         # lässt die teuren Regeln weg; --rules allein filtert nur die Ausgabe.
         # Dazu jeder Syntaxfehler im ganzen Repository: Die Testunits des Plugins übersetzt in der CI niemand
         # (nur Delphi), ein Fehler dort (etwa Code hinter initialization) fiele sonst erst beim Delphi-Bau auf.
+        # Aus demselben Grund dunitx-areequal-length: Assert.AreEqual(3, Length(Liste)) nimmt FPC an, Delphi nicht
+        # (E2532). Das Profil schaltet dafür nur diese eine Regel ein.
         if: matrix.teil == 'repo'
         run: |
           Output/Linux64/Bin/AtlasServer --check . --no-index --profile metriken \
-            --rules metric-method-length,metric-cyclomatic-complexity,syntax --format json --fail-on never \
+            --rules metric-method-length,metric-cyclomatic-complexity,syntax,dunitx-areequal-length --format json --fail-on never \
             --output "$RUNNER_TEMP/metriken.json"
           python3 - "$RUNNER_TEMP/metriken.json" <<'PY'
           import json, sys

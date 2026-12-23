@@ -10,6 +10,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.Tags;
 
 type
@@ -80,6 +81,8 @@ type
     procedure EditQueries;
     /// <inheritdoc/>
     function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
+    /// <inheritdoc/>
+    function StarOf(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
     /// <inheritdoc/>
     function Bulk: IAtlasIssuesBulk;
     /// <summary>Quelle der Auswahl; nil ohne.</summary>
@@ -224,6 +227,13 @@ function TFakeIssuesTools.FilterTag(const ATarget: TAtlasTrackerTarget; const AT
 begin
   Result := False;
   Assert.Fail('Die Leiste kennt keine Tags');
+end;
+
+function TFakeIssuesTools.StarOf(const AView: TAtlasIssuesView;
+  const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+begin
+  Result := Default(TAtlasTrackerStarState);
+  Assert.Fail('Die Leiste kennt keinen Stern');
 end;
 
 end.

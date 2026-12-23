@@ -18,7 +18,7 @@ type
   TLinterBuild = class
   public
     /// <summary>Exit-Code 0, wenn alles gebaut ist; 1, wenn mindestens ein Projekt nicht gebaut wurde; 3 bei
-    /// Aufruffehlern, ohne möglichen Weg und bei einem Abbruch.</summary>
+    /// Aufruffehlern, ohne möglichen Weg, bei einem Abbruch und wenn sich --output nicht schreiben lässt.</summary>
     class function Run(const AOptions: TCommandLineOptions; const AHost: TCoreBuildHost): Integer; static;
     /// <summary>Führt den Auftrag aus AOptions mit AHost aus und füllt AReport; auch was gar nicht erst geht, steht
     /// dort als Grund.</summary>
@@ -42,7 +42,7 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TLinterBuildText = (Format, Mode, Way, Missing);
+  TLinterBuildText = (Format, Mode, Way, Missing, NoOutputFolder, NotWritten);
 
 {$SCOPEDENUMS OFF}
 
@@ -55,15 +55,32 @@ const
     En: '--build-mode knows build (default) and make, not "%s"'),
     (De: '--build-way kennt auto (Standard), compiler und ide, nicht "%s"';
     En: '--build-way knows auto (default), compiler and ide, not "%s"'),
-    (De: '--build: Datei "%s" nicht gefunden'; En: '--build: file "%s" not found'));
+    (De: '--build: Datei "%s" nicht gefunden'; En: '--build: file "%s" not found'),
+    (De: '--build: Ordner "%s" für --output nicht gefunden'; En: '--build: folder "%s" for --output not found'),
+    (De: 'Ergebnis nicht in "%s" geschrieben: %s'; En: 'Result not written to "%s": %s'));
 
   /// <summary>--build-mode: alles neu übersetzen.</summary>
   cModeBuild = 'build';
   /// <summary>--build-mode: nur Geändertes übersetzen.</summary>
   cModeMake = 'make';
 
-/// <summary>Auftrag aus der Befehlszeile; False mit Grund in AReason bei einem Wert, den es nicht gibt, und ohne die
-/// Datei des Ziels.</summary>
+/// <summary>Ordner der Datei aus --output, wenn es ihn nicht gibt; '' sonst. Vor dem Bau geprüft: Sein Ergebnis ginge
+/// nach Minuten sonst verloren.</summary>
+function MissingOutputFolder(const AOptions: TCommandLineOptions): string;
+begin
+  Result := '';
+  if AOptions.OutputFile <> '' then
+  begin
+    Result := ExtractFileDir(ExpandFileName(AOptions.OutputFile));
+    if DirectoryExists(Result) then
+    begin
+      Result := '';
+    end;
+  end;
+end;
+
+/// <summary>Auftrag aus der Befehlszeile; False mit Grund in AReason bei einem Wert, den es nicht gibt, ohne die
+/// Datei des Ziels und ohne den Ordner für --output.</summary>
 function RequestOf(const AOptions: TCommandLineOptions; out ARequest: TCoreBuildRequest; out AReason: string): Boolean;
 begin
   AReason := '';
@@ -84,6 +101,10 @@ begin
   else if not FileExists(ARequest.Target) then
   begin
     AReason := cTexts[TLinterBuildText.Missing].Fmt([ARequest.Target]);
+  end
+  else if MissingOutputFolder(AOptions) <> '' then
+  begin
+    AReason := cTexts[TLinterBuildText.NoOutputFolder].Fmt([MissingOutputFolder(AOptions)]);
   end;
   Result := AReason = '';
 end;
@@ -103,10 +124,36 @@ begin
   end;
 end;
 
-/// <summary>Ergebnis von AReport auf stdout bzw. in --output und der Exit-Code dazu; der Grund eines Abbruchs steht nur
-/// auf stderr.</summary>
+/// <summary>Ergebnis von AReport auf stdout bzw. in --output. Lässt es sich nicht schreiben, bricht der Bericht mit dem
+/// Grund ab: Exit-Code 1 hieße, ein Projekt sei nicht gebaut.</summary>
+procedure WriteResult(const AOptions: TCommandLineOptions; AFormat: TTwinReportFormat; AReport: TTwinReport);
+begin
+  try
+    if AFormat = TTwinReportFormat.Json then
+    begin
+      TLinterOutput.Write(AOptions, AReport.Json + sLineBreak);
+    end
+    else
+    begin
+      TLinterOutput.Write(AOptions, AReport.Text + sLineBreak);
+    end;
+  except
+    on E: Exception do
+    begin
+      AReport.Fail(cTexts[TLinterBuildText.NotWritten].Fmt([AOptions.OutputFile, E.Message]));
+    end;
+  end;
+end;
+
+/// <summary>Gibt das Ergebnis von AReport aus und liefert den Exit-Code; der Grund eines Abbruchs steht nur auf
+/// stderr.</summary>
 function Finish(const AOptions: TCommandLineOptions; AFormat: TTwinReportFormat; AReport: TTwinReport): Integer;
 begin
+  if AReport.Error = '' then
+  begin
+    WriteResult(AOptions, AFormat, AReport);
+  end;
+  Result := TFindingsOutput.cExitClean;
   if AReport.Error <> '' then
   begin
     // Im Format json ging der Grund schon als Zeile hinaus.
@@ -114,18 +161,9 @@ begin
     begin
       TLinterOutput.Error(AReport.Error);
     end;
-    Exit(TFindingsOutput.cExitFailure);
-  end;
-  if AFormat = TTwinReportFormat.Json then
-  begin
-    TLinterOutput.Write(AOptions, AReport.Json + sLineBreak);
+    Result := TFindingsOutput.cExitFailure;
   end
-  else
-  begin
-    TLinterOutput.Write(AOptions, AReport.Text + sLineBreak);
-  end;
-  Result := TFindingsOutput.cExitClean;
-  if not AReport.Ok then
+  else if not AReport.Ok then
   begin
     Result := TFindingsOutput.cExitFindings;
   end;

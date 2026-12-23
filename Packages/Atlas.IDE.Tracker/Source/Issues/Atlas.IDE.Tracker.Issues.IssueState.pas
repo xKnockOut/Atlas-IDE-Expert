@@ -36,7 +36,8 @@ uses
   Atlas.IDE.Tracker.Issues.TimeTracking,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Contract.Host;
+  Atlas.IDE.Tracker.Issues.Contract.Host,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice;
 
 type
   TAtlasIdeIssueStateHooks = record
@@ -52,6 +53,8 @@ type
     EndIssue: TProc;
     /// <summary>Kommentar-Editor für „Mit Kommentar …“ (#1278); nil mit issues.commentEditor aus.</summary>
     Assist: TAtlasIdeTrackerAssist;
+    /// <summary>Neue Auswahl, wer den Kommentar sieht (#2436), hier und in den Dialogen; nil ohne.</summary>
+    Audience: TAtlasAudienceHook;
     /// <summary>Hinweise im Beenden-Dialog (#2644).</summary>
     EndNotes: TAtlasIdeTrackerEndNotes;
     /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
@@ -112,7 +115,7 @@ type
     /// <summary>„Beenden …“ über den Haken EndIssue.</summary>
     procedure EndClick;
     /// <summary>Übergang AEntry mit Kommentar AComment schreiben; fehlt das Recht, nur den Grund melden.</summary>
-    procedure Run(const AEntry: TAtlasIssueStateEntry; const AComment: string);
+    procedure Run(const AEntry: TAtlasIssueStateEntry; const AComment: TAtlasTrackerWrite);
     /// <summary>Melden, dass der Zustand mangels Recht bleibt; AReason ist der Grund.</summary>
     procedure Refused(const AReason: string);
     /// <summary>Ergebnis des Schreibens melden und das Feld nachziehen.</summary>
@@ -143,6 +146,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Views,
@@ -297,7 +301,7 @@ procedure TAtlasIdeIssueState.EntryClick(AIndex: Integer);
 begin
   if not FStopped and (AIndex >= 0) and (AIndex <= High(FEntries)) then
   begin
-    Run(FEntries[AIndex], '');
+    Run(FEntries[AIndex], TAtlasTrackerWrite.CommentOnly(''));
   end;
 end;
 
@@ -385,7 +389,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueState.Run(const AEntry: TAtlasIssueStateEntry; const AComment: string);
+procedure TAtlasIdeIssueState.Run(const AEntry: TAtlasIssueStateEntry; const AComment: TAtlasTrackerWrite);
 var
   mOwner: TAtlasIdeIssueState;
   mProvider: IAtlasTrackerProvider;
@@ -397,7 +401,7 @@ begin
   begin
     Exit;
   end;
-  mReason := Locks.ReasonFor(AComment);
+  mReason := Locks.ReasonFor(AComment.Comment);
   if mReason <> '' then
   begin
     Refused(mReason);
@@ -566,6 +570,9 @@ end;
 procedure TAtlasIdeIssueState.CommentClick;
 var
   mAssist: IAtlasCommentAssist;
+  mAudience: IAtlasAudienceChoice;
+  mTarget: TAtlasTrackerTarget;
+  mChange: TAtlasTrackerWrite;
   mEntry: Integer;
   mComment, mReason: string;
 begin
@@ -580,21 +587,28 @@ begin
     Refused(mReason);
     Exit;
   end;
+  mTarget := TAtlasTrackerTarget.Create(FIssue.Provider, FIssue.Url, FIssue.Project, '');
   mAssist := nil;
   if Assigned(FHooks.Assist) then
   begin
-    mAssist := FHooks.Assist(TAtlasTrackerTarget.Create(FIssue.Provider, FIssue.Url, FIssue.Project, ''), FIssue.Key,
-      TAtlasCommentDrafts.cFieldState);
+    mAssist := FHooks.Assist(mTarget, FIssue.Key, TAtlasCommentDrafts.cFieldState);
   end;
-  if TAtlasTrackerViews.Workflow.AskState(FIssue.Key, TAtlasIssueStatus.Captions(FEntries), mAssist, mEntry,
-    mComment) and not FStopped then
+  mAudience := nil;
+  if Assigned(FHooks.Audience) then
+  begin
+    mAudience := FHooks.Audience(mTarget, FIssue.Key);
+  end;
+  if TAtlasTrackerViews.Workflow.AskState(FIssue.Key, TAtlasIssueStatus.Captions(FEntries), mAssist, mAudience,
+    mEntry, mComment) and not FStopped then
   begin
     // Gesperrt, während der Dialog offen war: Run lehnt ab, der Kommentar bleibt als Entwurf.
     if (mAssist <> nil) and (Locks.ReasonFor(mComment) <> '') then
     begin
       mAssist.SaveDraft(mComment);
     end;
-    Run(TAtlasIssueStatus.EntryAt(FEntries, mEntry), mComment);
+    mChange := TAtlasTrackerWrite.CommentOnly(mComment);
+    mChange.Audience := TAtlasAudienceChoices.AudienceOf(mAudience);
+    Run(TAtlasIssueStatus.EntryAt(FEntries, mEntry), mChange);
   end;
 end;
 
@@ -677,7 +691,7 @@ begin
   Result := mIndex >= 0;
   if Result and not FStopped and (mIndex <= High(FEntries)) then
   begin
-    Run(FEntries[mIndex], '');
+    Run(FEntries[mIndex], TAtlasTrackerWrite.CommentOnly(''));
   end;
 end;
 

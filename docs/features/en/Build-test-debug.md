@@ -837,6 +837,7 @@ Below the last local run, the *Test results* tile of the welcome page also shows
 | `teamcity` | `url`, `job`: ID of the build configuration | tests of the build | user and password or only an access token |
 
 - Example for GitHub Actions, using the branch of the working copy: `"ci": {"provider": "github", "job": "ci.yml", "multibranch": true}`. If `url` and repository are missing, Atlas takes them from `origin`, but only if `origin` points to github.com or gitlab.com or to the host in `url`. Without any `ci` section, `welcomePage.tests.ci.provider` in the settings is enough; the current branch applies then. With a `ci` section but without `multibranch`, the last run of any branch counts. Runs from forks never count. If the branch has no completed run yet, the tile shows “no finished run yet” instead of a result.
+- If `job` names no workflow for GitHub, Atlas looks at the newest commit, takes the last finished run of each workflow and shows the worst of them with the name of its workflow: “GitHub Actions #57 (Tests) · failed”. Skipped and neutral runs do not count. A workflow that is still running counts only once it has finished, and Atlas looks at the last 20 runs. The test numbers come only from the run shown; to always use the same workflow, set `job` to it.
 - GitHub has no test report. Atlas therefore downloads the artifacts of the run whose name contains `junit`, `nunit` or `dunitx`, otherwise those with `test-results` or `test-report`, otherwise those with `test` (`latest` and `attestation` do not count), and adds up all XML reports in them, for example one per platform. After a re-run only the newest one per name counts. If one of them cannot be loaded (expired, over 8 MB, more than ten), the tile shows no test numbers instead of a partial sum. GitHub hands out artifacts only with a token; without one, public repositories still show the result of the run without test numbers. For private repositories GitHub answers “not found” without a token. Without a token GitHub accepts only 60 requests per hour and internet address; after that the tile shows “request limit reached”, and a token raises the limit.
 - *Store build server access …* asks only for what the provider needs. The access is kept in the Windows Credential Manager, never in a file. It is sent only via https to the registered server (for github.com to api.github.com); Atlas downloads the archive of an artifact without sign-in from the storage GitHub refers to.
 - Queries run only with `welcomePage.tests.ci`, in the background with a time limit of 5 s and at most every `welcomePage.tests.ci.intervalMinutes` minutes per job.
@@ -1502,7 +1503,7 @@ Settings: `debug.breakpointSetPerBranch`
 - Atlas reads from the start of the session and only what is added from then on; each line appears with kind “Log” and has filters, colors and the “Site” column like debug output
 - A file that does not exist yet is read from the moment it is created; after rotation or re-creation reading continues at the beginning of the new file
 - The file is opened briefly and shared, so the program can go on writing, renaming and deleting it unless it opens the file exclusively; each file has its own reading thread, so a stuck network file does not hold up the others
-- Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing
+- Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing; if the program rewrites the same file at startup with the same beginning and the file is already longer than before at the next read, that beginning is missing (start lines with a time avoid this)
 
 Settings: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 
@@ -1619,7 +1620,8 @@ Settings: `debug.reattach`, `debug.reattach.key`, `debug.reattach.waitIntervalMs
 - If a build or start fails or a wait times out, the run halts and asks “Continue anyway” or “Stop all”
 - Ctrl+F2 or “Atlas: Stop launch group” ends all programs of the group
 - The status field shows “running”, “paused” or “ended” per program; a click makes the next process of the group the IDE's current one; when the debugger pauses, the message names the process
-- Limits: programs started with the debugger use the parameters of the launch profile, but working folder and environment from the IDE's run options; only projects of the open project group
+- The [event log](#debug-event-log) follows the log files of every program started with the debugger, those of the profile named in the group; during the session “Follow log file …” shows the list of the first program
+- Limits: Atlas does not follow the log files of programs started without the debugger; programs started with the debugger use the parameters of the launch profile, but working folder and environment from the IDE's run options; only projects of the open project group
 
 Settings: `debug.launchGroups`
 ### Breakpoints move with the code

@@ -65,6 +65,10 @@ type
     Platform: string;
     Branch: string;
     Commit: string;
+    /// <summary>Commit ist der des letzten lokalen Builds, nicht sicher der des Programms mit dem Fehler.</summary>
+    LastBuild: Boolean;
+    /// <summary>Der Build enthielt nicht eingecheckte Änderungen.</summary>
+    Dirty: Boolean;
     /// <summary>Arbeitsbereiche; Pfade darunter werden &lt;ws&gt;/&lt;datei&gt;.</summary>
     Roots: TArray<string>;
     /// <summary>Benutzer- und Rechnernamen, die nicht im Entwurf stehen dürfen.</summary>
@@ -99,8 +103,8 @@ type
     /// bereinigte Meldung;
     /// höchstens cMaxTitleLength Zeichen.</summary>
     class function Title(const AInput: TIssueDraftInput): string; static;
-    /// <summary>Zeile mit Atlas-Version, Delphi und Plattform, Branch und Commit (kurz); leere Teile entfallen.
-    /// </summary>
+    /// <summary>Zeile mit Atlas-Version, Delphi und Plattform, Branch und Commit (kurz, dahinter LastBuild und
+    /// Dirty); leere Teile entfallen.</summary>
     class function Environment(const AInput: TIssueDraftInput): string; static;
     /// <summary>Klasse bzw. Leck, Meldung und voller Stapel (höchstens cMaxFrames Rahmen) als Text ohne Markdown;
     /// '' ohne Angaben.</summary>
@@ -146,7 +150,7 @@ const
 
 {$SCOPEDENUMS ON}
 type
-  TIssueDraftTextId = (Leak, OwnStack, Stack, FullStack, MoreFrames, Steps, Expected, Actual);
+  TIssueDraftTextId = (Leak, OwnStack, Stack, FullStack, MoreFrames, LastBuild, Dirty, Steps, Expected, Actual);
 {$SCOPEDENUMS OFF}
 
 const
@@ -156,6 +160,8 @@ const
     (De: '### Stapel'; En: '### Stack'),
     (De: '<details><summary>Voller Stapel (%d Rahmen)</summary>'; En: '<details><summary>Full stack (%d frames)</summary>'),
     (De: '… %d weitere Rahmen'; En: '… %d more frames'),
+    (De: 'letzter lokaler Build'; En: 'last local build'),
+    (De: 'geändert'; En: 'modified'),
     (De: '## Schritte'; En: '## Steps'),
     (De: '## Erwartet'; En: '## Expected'),
     (De: '## Tatsächlich'; En: '## Actual'));
@@ -588,6 +594,27 @@ begin
   end;
 end;
 
+/// <summary>Kurzer Commit, dahinter in Klammern, was ihn einschränkt (LastBuild, Dirty); '' ohne Commit.</summary>
+function CommitOf(const AInput: TIssueDraftInput): string;
+var
+  mNotes: TArray<string>;
+begin
+  Result := Copy(AInput.Commit, 1, cShortCommitLength);
+  mNotes := nil;
+  if AInput.LastBuild then
+  begin
+    mNotes := [Say(AInput, TIssueDraftTextId.LastBuild)];
+  end;
+  if AInput.Dirty then
+  begin
+    mNotes := mNotes + [Say(AInput, TIssueDraftTextId.Dirty)];
+  end;
+  if (Result <> '') and (mNotes <> nil) then
+  begin
+    Result := Result + ' (' + string.Join(', ', mNotes) + ')';
+  end;
+end;
+
 class function TIssueDrafts.Environment(const AInput: TIssueDraftInput): string;
 var
   mAtlas: string;
@@ -598,7 +625,7 @@ begin
     mAtlas := 'Atlas ' + AInput.AtlasVersion;
   end;
   Result := string.Join(' ' + cMiddleDot + ' ', NonEmpty([mAtlas, (AInput.DelphiVersion + ' ' + AInput.Platform).Trim,
-    AInput.Branch, Copy(AInput.Commit, 1, cShortCommitLength)]));
+    AInput.Branch, CommitOf(AInput)]));
 end;
 
 /// <summary>Vorlage für Schritte, Erwartet und Tatsächlich.</summary>

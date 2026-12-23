@@ -761,6 +761,9 @@ type
     Partners: TArray<string>;
     /// <summary>True bei match "all": jedes Muster braucht eine geänderte Datei; sonst genügt eine.</summary>
     MatchAll: Boolean;
+    /// <summary>Stelle in der Liste der atlas.json ab 0, samt der ungültigen Regeln davor; die Meldung nennt sie.
+    /// </summary>
+    Index: Integer;
     /// <summary>Grund oder nächster Schritt für die Meldung;  ohne.</summary>
     Why: string;
     /// <summary>Platz in der Liste coChange der Datei, 0-basiert; ungültige Einträge davor zählen mit.</summary>

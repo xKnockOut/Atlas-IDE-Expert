@@ -10,9 +10,9 @@
 ///   vorher einmal zugeordnet, auch wenn er alt ist: Bis tausend Issues geholt
 ///   sind, vergehen Minuten, so lange stünde sonst nichts da.
 /// - Names: Namen vom Server zuordnen lassen, nach jedem neuen Stand und für jedes
-///   andere aktive Projekt. War sein Index noch nicht fertig oder läuft er nicht,
-///   nach cNamesRetrySeconds noch einmal, danach in doppelten Abständen bis zu
-///   cNamesDoublings-mal (gut fünf Minuten).</remarks>
+///   andere aktive Projekt. War sein Index noch nicht fertig, kennt der Server das
+///   Projekt noch nicht oder läuft er nicht, nach cNamesRetrySeconds noch einmal,
+///   danach in doppelten Abständen bis zu cNamesDoublings-mal (gut fünf Minuten).</remarks>
 unit Atlas.IDE.Tracker.Issues.MentionProgress;
 
 interface
@@ -55,7 +55,7 @@ type
     Wanted: Boolean;
     /// <summary>Vorher keine neue Abfrage (UTC); 0 = keine Wartezeit.</summary>
     FetchAfter: TDateTime;
-    /// <summary>Vorher keine neue Frage nach Namen (UTC); 0 = keine Wartezeit.</summary>
+    /// <summary>Vorher für NamesProject keine neue Frage nach Namen (UTC); 0 = keine Wartezeit.</summary>
     NamesAfter: TDateTime;
     /// <summary>Aktives Projekt, für das die Namen zugeordnet sind.</summary>
     NamesProject: string;
@@ -118,8 +118,8 @@ begin
   begin
     Result := TAtlasMentionStep.Fetch;
   end
-  else if (Issues.Fetched > 0) and (not NamesKnown or not SameText(NamesProject, AProject)) and
-    (ANowUtc >= NamesAfter) then
+  else if (Issues.Fetched > 0) and (not SameText(NamesProject, AProject) or
+    (not NamesKnown and (ANowUtc >= NamesAfter))) then
   begin
     Result := TAtlasMentionStep.Names;
   end;

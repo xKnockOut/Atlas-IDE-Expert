@@ -3,8 +3,10 @@
 /// Entscheidungen der Meldungen zu meinen Issues (#1271) ohne IDE prüfbar (#1967); die IDE
 /// (Atlas.IDE.Tracker.Issues.IdeNotify) ruft nur noch Takt, Hintergrundarbeiter, Benachrichtigungszentrale und
 /// Einblendung:
-/// - Fälligkeit einer Verbindung (Takt bzw. beim Öffnen von „Meine Issues“), Anmeldename einmal je Verbindung, ob ein
-///   Fehler gemeldet wird.
+/// - Fälligkeit einer Verbindung (Takt bzw. beim Öffnen von „Meine Issues“), Anmeldename einmal je Verbindung und
+///   Zugang, ob ein Fehler gemeldet wird.
+/// - Stand nach einer Abfrage: allgemein und eigens für Erwähnungen (#2461); was beide Abfragen nennen, meldet sich
+///   einmal.
 /// - Ein- und Ausschalten: Was vorher geschah, ist nicht neu; Punkte verschwinden.
 /// - Tracker und Sprungstelle einer Meldung (GitHub: Repository der Meldung; wieder geöffnet, #2127: der Kommentar).
 /// - Punkte und Sprungstelle je Tracker.
@@ -37,10 +39,22 @@ type
     /// Zeitpunkt ANow. True, wenn sich AFile geändert hat.</summary>
     class function KeepLogin(var AFile: TAtlasTrackerNotifyFile; const ATarget: TAtlasTrackerTarget;
       const AMe: string; ANow: TDateTime): Boolean; static;
+    /// <summary>Anderer Zugang (Token): Der Anmeldename jeder Verbindung in AFile wird neu gefragt. True, wenn sich
+    /// AFile geändert hat.</summary>
+    class function ForgetLogins(var AFile: TAtlasTrackerNotifyFile): Boolean; static;
+    /// <summary>Gelungene Abfrage APoll: ihr Stand gilt fortan für AConnection. Liefert die fremden Änderungen aus
+    /// AChanges, die noch nicht gemeldet sind; keine, wenn sich mit ihr ein anderer Benutzer zeigt. ANow: jetzt (UTC).
+    /// </summary>
+    class function Accept(var AConnection: TAtlasTrackerNotifyConnection; const APoll: TAtlasTrackerPoll;
+      const AChanges: TArray<TAtlasTrackerChange>; ANow: TDateTime): TArray<TAtlasTrackerChange>; static;
+    /// <summary>Gescheiterte Abfrage APoll der Verbindung AId: Lehnt der Tracker die Erwähnungen dauerhaft ab, beginnen
+    /// sie in AFile bei ANow. True, wenn sich AFile geändert hat.</summary>
+    class function KeepRejection(var AFile: TAtlasTrackerNotifyFile; const AId: string;
+      const APoll: TAtlasTrackerPoll; ANow: TDateTime): Boolean; static;
     /// <summary>Fehler melden? AFirst: erster Fehlschlag seit dem letzten Erfolg; abgebrochen meldet nie.</summary>
     class function ReportsError(AFirst: Boolean; AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>issues.notify AEnabled gegenüber dem Stand in AFile geändert? Dann gilt für jede Verbindung „ab
-    /// ANow“, ohne Last-Modified und Punkte, und AFile merkt den neuen Schalter.</summary>
+    /// ANow“, auch für die Erwähnungen, ohne Last-Modified und Punkte, und AFile merkt den neuen Schalter.</summary>
     class function Switch(var AFile: TAtlasTrackerNotifyFile; AEnabled: Boolean; ANow: TDateTime): Boolean; static;
     /// <summary>Tracker der Meldung: GitHub das Repository der Meldung, nicht das des Projekts.</summary>
     class function NoticeTarget(const ATarget: TAtlasTrackerTarget; const ANotice: TAtlasTrackerNotice):
@@ -71,7 +85,9 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.DateUtils,
+  System.Math;
 
 class function TAtlasNotifyPlan.IsDue(var ASchedule: TAtlasTrackerNotifySchedule; AOnDemand, AActive: Boolean;
   ANowMs: UInt64; AIntervalMinutes: Integer): Boolean;
@@ -120,8 +136,140 @@ begin
   Result := (mId <> '') and (AMe <> '') and (mConnection.Me <> AMe);
   if Result then
   begin
-    mConnection.Me := AMe;
+    mConnection.TakeLogin(AMe, ANow);
     AFile.Put(mConnection);
+  end;
+end;
+
+class function TAtlasNotifyPlan.ForgetLogins(var AFile: TAtlasTrackerNotifyFile): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to High(AFile.Connections) do
+  begin
+    if AFile.Connections[mIndex].ForgetLogin then
+    begin
+      Result := True;
+    end;
+  end;
+end;
+
+/// <summary>Lehnt der Tracker die Erwähnungen in APoll dauerhaft ab, etwa ohne Rechte oder in einer älteren Version?
+/// </summary>
+function RejectsMentions(const APoll: TAtlasTrackerPoll): Boolean;
+begin
+  // Ohne Anmeldename gehört der Status zur Frage nach ihm.
+  Result := (APoll.MentionLogin <> '') and ((APoll.MentionStatus = TAtlasHttpStatus.cBadRequest) or
+    (APoll.MentionStatus = TAtlasHttpStatus.cForbidden) or (APoll.MentionStatus = TAtlasHttpStatus.cNotFound));
+end;
+
+/// <summary>Kann AChange aus der Abfrage APoll mit den Erwähnungen noch einmal kommen bzw. schon gekommen sein? Ohne
+/// Anmeldename ist eine Erwähnung nur als Kommentar zu erkennen.</summary>
+function IsToldTwice(const AChange: TAtlasTrackerChange; const APoll: TAtlasTrackerPoll): Boolean;
+begin
+  Result := AChange.Mention or (APoll.LacksLogin and (AChange.Kind = TAtlasTrackerChangeKind.Comment));
+end;
+
+/// <summary>AChanges ohne die Kommentare, die schon in ATold stehen.</summary>
+function WithoutTold(const AChanges: TArray<TAtlasTrackerChange>; const ATold: TArray<TAtlasTrackerTold>):
+  TArray<TAtlasTrackerChange>;
+var
+  mChange: TAtlasTrackerChange;
+  mTold: TAtlasTrackerTold;
+  mKnown: Boolean;
+begin
+  Result := nil;
+  for mChange in AChanges do
+  begin
+    mKnown := False;
+    if mChange.Mention or (mChange.Kind = TAtlasTrackerChangeKind.Comment) then
+    begin
+      for mTold in ATold do
+      begin
+        mKnown := mKnown or (SameText(mTold.Key, mChange.Key) and SameDateTime(mTold.Time, mChange.Time));
+      end;
+    end;
+    if not mKnown then
+    begin
+      Result := Result + [mChange];
+    end;
+  end;
+end;
+
+/// <summary>Merkt an AConnection die Kommentare, die eine der beiden Abfragen noch einmal nennen kann: von den
+/// bisherigen und aus ANew (Abfrage APoll) alle nach dem älteren Stand.</summary>
+procedure KeepTold(var AConnection: TAtlasTrackerNotifyConnection; const APoll: TAtlasTrackerPoll;
+  const ANew: TArray<TAtlasTrackerChange>);
+var
+  mAll, mKept: TArray<TAtlasTrackerTold>;
+  mTold: TAtlasTrackerTold;
+  mChange: TAtlasTrackerChange;
+begin
+  mAll := AConnection.Told;
+  AConnection.Told := nil;
+  // Ohne eigenen Stand gibt es nur eine Abfrage.
+  if AConnection.MentionsSince = 0 then
+  begin
+    Exit;
+  end;
+  for mChange in ANew do
+  begin
+    if IsToldTwice(mChange, APoll) then
+    begin
+      mTold.Key := mChange.Key;
+      mTold.Time := mChange.Time;
+      mAll := mAll + [mTold];
+    end;
+  end;
+  mKept := nil;
+  for mTold in mAll do
+  begin
+    if mTold.Time > Min(AConnection.Since, AConnection.MentionsSince) then
+    begin
+      mKept := mKept + [mTold];
+    end;
+  end;
+  AConnection.Told := Copy(mKept, Max(0, Length(mKept) - TAtlasTrackerNotify.cMaxTold), TAtlasTrackerNotify.cMaxTold);
+end;
+
+class function TAtlasNotifyPlan.Accept(var AConnection: TAtlasTrackerNotifyConnection;
+  const APoll: TAtlasTrackerPoll; const AChanges: TArray<TAtlasTrackerChange>; ANow: TDateTime):
+  TArray<TAtlasTrackerChange>;
+begin
+  Result := nil;
+  if AConnection.TakeLogin(APoll.Me, ANow) then
+  begin
+    // Gefragt war ab dem Stand des alten Benutzers.
+    Exit;
+  end;
+  AConnection.LastModified := APoll.LastModified;
+  AConnection.Language := APoll.Language;
+  AConnection.Since := TAtlasTrackerNotify.NextSince(AConnection.Since, APoll.Latest);
+  AConnection.MentionsSince := APoll.MentionLatest;
+  if RejectsMentions(APoll) then
+  begin
+    AConnection.MentionsSince := TAtlasTrackerNotify.NextSince(APoll.MentionLatest, ANow);
+  end;
+  // Nur nach Erwähnungen gefragt: Was sonst geschah, kommt auch nicht nach, wenn der Umfang später wächst.
+  if (APoll.MentionLatest > 0) and (APoll.Scope = [TAtlasTrackerNotifyPart.Mentioned]) then
+  begin
+    AConnection.Since := TAtlasTrackerNotify.NextSince(AConnection.Since, ANow);
+  end;
+  Result := WithoutTold(TAtlasTrackerNotify.Foreign(AChanges, AConnection.Me), AConnection.Told);
+  KeepTold(AConnection, APoll, Result);
+end;
+
+class function TAtlasNotifyPlan.KeepRejection(var AFile: TAtlasTrackerNotifyFile; const AId: string;
+  const APoll: TAtlasTrackerPoll; ANow: TDateTime): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := AFile.IndexOf(AId);
+  Result := RejectsMentions(APoll) and (mIndex >= 0);
+  if Result then
+  begin
+    AFile.Connections[mIndex].MentionsSince := ANow;
   end;
 end;
 
@@ -143,6 +291,9 @@ begin
   for mIndex := 0 to High(AFile.Connections) do
   begin
     AFile.Connections[mIndex].Since := ANow;
+    // Ohne eigenen Stand beginnen auch die Erwähnungen bei Since.
+    AFile.Connections[mIndex].MentionsSince := 0;
+    AFile.Connections[mIndex].Told := nil;
     AFile.Connections[mIndex].LastModified := '';
     AFile.Connections[mIndex].Unseen := nil;
   end;

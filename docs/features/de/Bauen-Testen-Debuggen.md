@@ -801,6 +801,7 @@ Die Kachel *Testergebnisse* der Willkommensseite zeigt unter dem letzten lokalen
 | `teamcity` | `url`, `job`: Kennung der Build-Konfiguration | Tests des Builds | Benutzer und Passwort oder nur ein Zugriffstoken |
 
 - Beispiel für GitHub Actions, der Branch der Arbeitskopie zählt: `"ci": {"provider": "github", "job": "ci.yml", "multibranch": true}`. Fehlen `url` und Repository, nimmt Atlas sie von `origin`, aber nur, wenn `origin` auf github.com bzw. gitlab.com oder den Rechner aus `url` zeigt. Ganz ohne Abschnitt `ci` genügt `welcomePage.tests.ci.provider` in den Einstellungen; dann gilt der aktuelle Branch. Mit Abschnitt `ci`, aber ohne `multibranch`, zählt der letzte Lauf irgendeines Branches. Läufe aus Forks zählen nie. Hat der Branch noch keinen abgeschlossenen Lauf, steht „noch kein fertiger Lauf“ statt eines Ergebnisses.
+- Nennt `job` bei GitHub keinen Workflow, schaut Atlas auf den neuesten Commit, nimmt je Workflow den letzten fertigen Lauf und zeigt den schlechtesten davon, mit dem Namen des Workflows: „GitHub Actions #57 (Tests) · fehlgeschlagen“. Übersprungene und neutrale Läufe zählen nicht. Ein Workflow, der noch läuft, zählt erst danach, und angesehen werden die letzten 20 Läufe. Die Testzahlen kommen nur aus dem gezeigten Lauf; soll immer derselbe Workflow zählen, `job` auf ihn setzen.
 - GitHub kennt keinen Testbericht. Atlas lädt deshalb die Artefakte des Laufs, deren Name `junit`, `nunit` oder `dunitx` enthält, sonst die mit `test-results` oder `test-report`, sonst die mit `test` (`latest` und `attestation` zählen nicht), und zählt alle XML-Berichte darin zusammen, z. B. je Plattform einen. Nach einer Wiederholung des Laufs zählt je Name nur das neueste. Lässt sich eines davon nicht laden (abgelaufen, über 8 MB, mehr als zehn), zeigt die Kachel keine Testzahlen statt einer Teilsumme. Artefakte gibt GitHub nur mit Token heraus; ohne Token bleibt bei öffentlichen Repositorys das Ergebnis des Laufs ohne Testzahlen. Bei privaten Repositorys meldet GitHub ohne Token „nicht gefunden“. Ohne Token nimmt GitHub nur 60 Anfragen je Stunde und Internetadresse an; danach steht „Abfragelimit erreicht“, und ein Token hebt die Grenze an.
 - *Zugang zum Build-Server hinterlegen …* fragt nur, was der Anbieter braucht. Der Zugang liegt im Anmeldespeicher von Windows, nie in einer Datei. Er geht nur über https an den eingetragenen Server (bei github.com an api.github.com); das Archiv eines Artefakts lädt Atlas von dem Speicher, auf den GitHub verweist, ohne Anmeldung.
 - Abgefragt wird nur mit `welcomePage.tests.ci`, im Hintergrund mit 5 s Zeitgrenze und höchstens alle `welcomePage.tests.ci.intervalMinutes` Minuten je Job.
@@ -1471,7 +1472,7 @@ Einstellung: `debug.objectMarks`
 - gelesen wird ab dem Start der Sitzung und nur, was seitdem dazukommt; jede Zeile steht mit der Art „Log“ im Protokoll und hat Filter, Farben und die Spalte „Stelle“ wie die Ausgaben
 - eine Datei, die es noch nicht gibt, liest Atlas ab ihrem Entstehen; nach Rotation oder Neuanlage geht es am Anfang der neuen Datei weiter
 - die Datei wird nur kurz und geteilt geöffnet, das Programm kann weiter schreiben, umbenennen und löschen, außer es öffnet sie exklusiv; jede Datei liest ein eigener Thread, eine hängende Netzwerkdatei hält die anderen nicht auf
-- Grenzen: UTF-8 oder ANSI, kein UTF-16; Zeilen, die im letzten halben Takt (500 ms) vor einer Rotation in die alte Datei gingen, können fehlen
+- Grenzen: UTF-8 oder ANSI, kein UTF-16; Zeilen, die im letzten halben Takt (500 ms) vor einer Rotation in die alte Datei gingen, können fehlen; schreibt das Programm dieselbe Datei beim Start mit demselben Anfang neu und ist sie beim nächsten Lesen schon länger als vorher, fehlt der gleiche Anfang (Startzeilen mit Uhrzeit vermeiden das)
 
 Einstellungen: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 
@@ -1588,7 +1589,8 @@ Einstellungen: `debug.reattach`, `debug.reattach.key`, `debug.reattach.waitInter
 - Scheitert ein Bau oder Start oder läuft eine Wartezeit ab, hält der Lauf an und fragt „Trotzdem weiter“ oder „Alle beenden“
 - Strg+F2 bzw. „Atlas: Startverbund beenden“ beendet alle Programme des Verbunds
 - Das Statusfeld zeigt je Programm „läuft“, „angehalten“ oder „beendet“; ein Klick macht den nächsten Prozess des Verbunds zum aktuellen der IDE; hält der Debugger, nennt die Meldung den Prozess
-- Grenzen: Mit Debugger gestartete Programme nutzen die Parameter des Startprofils, Arbeitsordner und Umgebung aber aus den Startoptionen der IDE; nur Projekte der offenen Projektgruppe
+- Das [Ereignisprotokoll](#ereignisprotokoll) liest die Logdateien jedes mit Debugger gestarteten Programms mit, und zwar die des Profils aus dem Verbund; „Logdatei mitlesen …“ zeigt während der Sitzung die Liste des ersten Programms
+- Grenzen: Logdateien von Programmen ohne Debugger liest Atlas nicht mit; mit Debugger gestartete Programme nutzen die Parameter des Startprofils, Arbeitsordner und Umgebung aber aus den Startoptionen der IDE; nur Projekte der offenen Projektgruppe
 
 Einstellungen: `debug.launchGroups`
 

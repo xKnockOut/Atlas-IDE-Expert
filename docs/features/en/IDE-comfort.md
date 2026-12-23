@@ -116,6 +116,8 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - if the tracker refuses, the window shows its reason and the tags stay
   - small chips also in the rows of "My issues" and on the cards of the board
   - a click on a chip narrows "My issues" to this tag (`tag: {Name}` or `label:Name`, in addition to the selected query); on the board it fills the search field
+- "★ Watch" in the toolbar sets the star in YouTrack, "★ Watching" removes it; "My issues" offers "Watch" and "Stop watching" in its context menu (GitHub has no equivalent)
+- Comments with limited visibility carry a lock, the names of the groups or users and a coloured edge (YouTrack)
 - A field bar to change the fields (`issues.preview.fields`), to the right of the content, in a narrow window below the header:
   - YouTrack: all custom fields in the order of the project, followed by boards and project; GitHub: assignees, labels and milestone, the fields of a GitHub project are still missing
   - a click on the value (keyboard: Tab, then Enter) opens the choice: a list of values with a search and "Me" on top for people, check marks for several values, otherwise an input that Atlas checks before writing; Esc discards
@@ -174,6 +176,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
 - Open issues that mention a unit (`issues.mentions`, off by default; GitHub and YouTrack):
   - title and description, optionally also comments (`issues.mentions.comments`), are searched for the name of the unit, for `TClass` and `TClass.Method`, for `File.pas:120` and for permalinks to lines (with a commit; a link to a branch counts like `File.pas:120`)
   - only units of the project count, and classes the server assigns to exactly one of these units; the Atlas server has to be running for that; a file of the same name outside the project gets neither bar nor marks
+  - in a project group the active project decides when names are the same; what only another project of the group contains counts too. With `index.projectGroup` off, the units of a project are added once it is active and one of its files has been opened
   - a bar above the editor names count and keys, “Show” opens the list, “Hide for this unit” survives a restart
   - up to three marks with the key stand behind the heading of a class or method that is mentioned, with preview, Ctrl+click and menu like the keys in comments; `issues.mentions.minimumKind` (`unit`, `symbol`, `line`) sets the precision they need
   - *Open issues for this unit* shows issues and places in the results window and brings a hidden bar back
@@ -190,7 +193,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - as a bug issue from a crash or leak report and from the exception bar (#2643):
     - title from exception class, topmost own routine and message, without addresses, numbers and paths
     - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server and the tracker belongs to the repository of the working copy; the full stack folded
-    - Atlas and Delphi version, platform, branch and commit; the state of the program (`build.sourceInfo`) wins over the working copy
+    - Atlas and Delphi version, platform, branch and commit; the state of the last local build (`build.sourceInfo`) wins over the working copy and is named as such in the draft, because a pasted report may come from another program version; if it was built with uncommitted changes, the draft says "modified" and has no links into the repository
     - sections for steps, expected and actual; paths, user and computer names are left out
     - bug type or GitHub template preselected; the parts go into the fields of the template (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
     - line "Similar:" with up to three issues for the same exception class and routine; the search runs in the background, a click opens the issue
@@ -198,7 +201,8 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
     - only for bugs: type or label "Bug", "Defect" and similar, or a template with such a name, type or label
     - no version given: the button inserts the one of the active project from the project options, the one of Atlas only in the Atlas repository or when the template uses `{version}`
     - steps, expected and actual behavior missing or empty, steps without numbers: insert, fill in, number them
-    - paths, user and computer names: anonymize with the rules of the error reports, library paths of Delphi stay
+    - subheadings belong to their section, and so does a second heading of the same kind as in GitHub's default template
+    - paths, user and computer names: anonymize with the rules of the error reports; library paths of Delphi and links into the tracker's GitHub repository stay
     - GitHub form: empty required fields appear in the hints, their captions in the warning color
     - "Create" is always possible, Ctrl+Z undoes what a button changed
 - "End" first checks whether the issue is done (`issues.finishCheck`), in the window "End #1926":
@@ -206,9 +210,11 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - **Affected tests** of the changed units with their last result (`issues.finishCheck.tests`); "Run now" runs exactly these, with several test projects those of the next one per click
     - results from before the last change do not count as passed, not even if an old test program ran afterwards without a build (`tests.buildFirst` off); tests with `[Ignore]` do not count at all
     - the window names changed units that belong to no open project; no tests are known for them
+    - if all tests are needed, Atlas reads their units in the background the first time; until then the section is still being checked
   - **Findings in changed lines** against the branch point, a double click jumps to the place (`issues.finishCheck.findings`)
   - compared with `issues.branchBase`, or with the main branch of the project if it is not set, otherwise with main or master; if new branches start from the state on the server (`vcs.branch.git.base`), that one comes first
   - with SVN and on a branch without commits of its own only uncommitted changes count, which the window says
+  - only the first working copy of the project is checked (`issues.projects`, `paths`); the window names the others as not checked and then says "Everything checked is green" instead of "All green"
   - the window names unsaved source files of the working copy; tests and findings then do not count as checked
   - the state at the time of opening is checked; after changing more files, open the window again
   - the check runs in the background and the IDE stays usable; whatever is missing after `issues.finishCheck.timeoutSeconds` (20 s) is shown as "not checked"
@@ -287,12 +293,22 @@ A richer comment editor (`issues.commentEditor`) in the preview and the finish d
 - text snippets with {branch}, {commit}, {issue} and {version} (`issues.commentSnippets`)
 - drafts kept per issue
 
+Visibility of comments (YouTrack): a drop-down with "For everyone" or a group
+
+- at the comment box of the issue window, in "Finish…", "Review…", "With comment…" in the status panel, when moving a card on the board and in "Attach to issue…"
+- in "Attach to issue…" the choice applies to the comment; the files are visible to everyone who can see the issue
+- default per tracker project (`issues.projects`, field `commentVisibility`); a choice lasts until the window closes
+- if the group no longer exists, nothing is sent and the text stays; a limited comment never becomes visible to everyone
+- GitHub has no visibility, so the drop-down is missing there
+
 ### Notifications
 
 Notifications about my issues (`issues.notify`):
 
 - new comments, assignments and state changes in the notification center
 - "Open" jumps to the new comment
+- `issues.notify.scope` says what is reported: assigned to me, created by me, watched (YouTrack), mentioned; several are possible
+- when someone mentions me with `@` in a comment or description there is a separate notification, also for other people's issues; my own mentions and those in code blocks do not count
 - a dot in "My issues" until opened
 - history (#3743, `issues.notify.historyDays`, default 30 days, at most 365): each notification stays as an entry of its own, read or unread, also after a restart of the IDE; "Open" only marks it as read; 0 = only for this session
 
@@ -828,6 +844,7 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
   - each entry has the time, the Atlas and Delphi version and the feature; compiler errors keep only their codes and the used address space
   - project, unit and file names never go into it, nothing is sent
   - switch it off with `diagnostics.stabilityLog`; `diagnostics.stabilityDays` sets how long it is kept (default 90 days); the diagnostic package takes the last 30 days along
+  - a crash is dated to the last sign of life of its session (accurate to about two minutes), not to the next start
   - crashes of sessions with `ATLAS_NO_SESSION_MARKER=1` are missing
 - Its own data files (favorites, histories, bookmarks, notes …) are replaced in one step, and a damaged one is kept next to it as `.defekt` instead of being silently overwritten
 - Bug report to attach

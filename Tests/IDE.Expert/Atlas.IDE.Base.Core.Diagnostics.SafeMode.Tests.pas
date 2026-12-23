@@ -106,6 +106,7 @@ begin
     Assert.AreEqual(1, Integer(Length(mCrashed)));
     Assert.AreEqual<Cardinal>(cGoneProcess, mCrashed[0].ProcessId);
     Assert.AreEqual('Delphi 12', mCrashed[0].Delphi);
+    Assert.IsTrue(mCrashed[0].SeenAt > mCrashed[0].StartedAt, 'letztes Lebenszeichen aus der Datei');
     Assert.IsTrue(TAtlasSessionMarker.FromJson(TFile.ReadAllText(mFileName, TEncoding.UTF8), mMarker), 'eigene Marke');
     Assert.AreNotEqual('', mMarker.Delphi, 'Version der IDE');
     mSafeMode.Stop;

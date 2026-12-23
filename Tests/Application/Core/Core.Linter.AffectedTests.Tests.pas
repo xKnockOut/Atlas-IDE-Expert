@@ -22,6 +22,8 @@ type
     function Path(const AName: string): string;
     function Run(const AArgs: TArray<string>): Integer;
     procedure WriteFile(const AName, AText: string);
+    /// <summary>Schreibt das Projekt mit Testprogramm.</summary>
+    procedure WriteProject;
     /// <summary>Legt das Projekt mit Testprogramm an und übernimmt es in ein neues git-Repository; False ohne git.
     /// </summary>
     function CommitProject(out AGit: string): Boolean;
@@ -45,6 +47,10 @@ type
     /// <summary>Ein geändertes Testprogramm verlangt alle Tests: Exit-Code 2.</summary>
     [Test]
     procedure ChangedTestProgramNeedsAllTests;
+    /// <summary>--units nennt die Testunits ohne Basis; mit einer Basis dazu Exit-Code 3 wie beim MCP-Werkzeug, statt
+    /// die Basis zu übergehen.</summary>
+    [Test]
+    procedure UnitsAndBaseExcludeEachOther;
   end;
 
 implementation
@@ -122,6 +128,14 @@ begin
   EndLinterRun(FFolder, FOutput, FAppData);
 end;
 
+procedure TLinterAffectedTestsTests.WriteProject;
+begin
+  WriteFile('Kasse.pas', cKasse);
+  WriteFile('Kasse.Tests.pas', cKasseTests);
+  WriteFile('Tests.dpr', cTestProgram);
+  WriteFile('Tests.dproj', cTestProject);
+end;
+
 function TLinterAffectedTestsTests.CommitProject(out AGit: string): Boolean;
 var
   mRunner: IAtlasVcsRunner;
@@ -132,10 +146,7 @@ begin
   begin
     Exit;
   end;
-  WriteFile('Kasse.pas', cKasse);
-  WriteFile('Kasse.Tests.pas', cKasseTests);
-  WriteFile('Tests.dpr', cTestProgram);
-  WriteFile('Tests.dproj', cTestProject);
+  WriteProject;
   mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
   InitGit(mRunner, AGit, FFolder, 'Atlas Test');
   Exec(mRunner, AGit, ['add', '-A'], FFolder);
@@ -194,6 +205,15 @@ begin
   Assert.AreEqual(TLinterAffectedTests.cExitAllTests, Run(['--check', Path('Tests.dproj'), '--affected-tests', 'HEAD',
     '--include-uncommitted', '--format', 'json']));
   Assert.Contains(TTestData.TextOrEmpty(FOutput), '"all":true');
+end;
+
+procedure TLinterAffectedTestsTests.UnitsAndBaseExcludeEachOther;
+begin
+  WriteProject;
+  Assert.AreEqual(0, Run(['--check', Path('Tests.dproj'), '--affected-tests', '--units', 'Kasse']));
+  Assert.Contains(TTestData.TextOrEmpty(FOutput), 'Kasse.Tests');
+  Assert.AreEqual(3, Run(['--check', Path('Tests.dproj'), '--affected-tests', 'main', '--units', 'Kasse']));
+  Assert.IsFalse(TFile.Exists(FOutput));
 end;
 
 initialization

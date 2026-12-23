@@ -1,20 +1,29 @@
 ﻿/// <summary>Dienste von Base für das Feature Testing: beim Anmelden als Methodenreferenzen übergeben, beim Abmelden
-/// zurückgenommen.</summary>
+/// zurückgenommen; dazu der gemeinsame Stand der gelesenen Testunits.</summary>
 /// <remarks>
 /// Dienste von Base für das Feature Testing (#3093): Die Shell holt sie aus dem IDE-Teil von Base und reicht sie
 /// beim Anmelden als Methodenreferenzen an das Feature (Use); Release nimmt sie beim Abmelden zurück (Modulregel
-/// 3).</remarks>
+/// 3). So lange lebt auch der Stand der gelesenen Units, den sich Läufer, Fenster „Atlas-Tests“ und Testliste teilen:
+/// Die Testliste gibt es ab der Anmeldung, die beiden anderen nur, solange der Teil Tests läuft.</remarks>
 unit Atlas.IDE.Tests.Shell.Services;
 
 interface
 
+uses
+  Atlas.IDE.Tests.Testing.UnitScans;
+
 type
   TAtlasTestsShellServices = class
+  private
+    class var FScans: IAtlasTestUnitScans;
   public
     /// <summary>Dienste setzen (Anmelden).</summary>
     class procedure Use; static;
     /// <summary>Dienste zurücknehmen (Abmelden).</summary>
     class procedure Release; static;
+    /// <summary>Gelesene Units der Testprojekte: Text aus dem Editor, sonst von der Platte; nil, solange das Modul
+    /// nicht angemeldet ist.</summary>
+    class property Scans: IAtlasTestUnitScans read FScans;
   end;
 
 implementation
@@ -26,6 +35,7 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Status.Contract,
+  Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Projects.Summary,
@@ -220,10 +230,12 @@ end;
 class procedure TAtlasTestsShellServices.Use;
 begin
   TAtlasTestsHost.Use(HostServices);
+  FScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
 end;
 
 class procedure TAtlasTestsShellServices.Release;
 begin
+  FScans := nil;
   TAtlasTestsHost.Use(Default(TAtlasTestsHostServices));
 end;
 

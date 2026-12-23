@@ -79,10 +79,6 @@ const
   cMinIssuesFinishCheckSeconds = 5;
   cMaxIssuesFinishCheckSeconds = 120;
   cDefaultIssuesFinishCheckSeconds = 20;
-  /// <summary>Werte von issues.notify.scope (#1271); wie TAtlasTrackerNotify.ScopeName.</summary>
-  cIssuesNotifyAssigned = 'assigned';
-  cIssuesNotifyAssignedOrCreated = 'assignedOrCreated';
-  cIssuesNotifyWatched = 'watched';
   /// <summary>Werte von issues.sprintOnStart (#2128): fragen, ohne Frage aufnehmen, nie.</summary>
   cIssuesSprintAsk = 'ask';
   cIssuesSprintAlways = 'always';
@@ -386,8 +382,8 @@ type
     /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
     /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
     IssuesNotifyHistoryDays: Integer;
-    /// <summary>Beobachtete Issues (#1271, issues.notify.scope): IssuesNotifyAssigned, IssuesNotifyAssignedOrCreated
-    /// (Vorgabe) oder IssuesNotifyWatched.</summary>
+    /// <summary>Wovon Atlas meldet (#1271, #2435, #2461, issues.notify.scope): kommagetrennt, Namen in
+    /// TAtlasIssueNotifyNames.</summary>
     IssuesNotifyScope: string;
     /// <summary>Wieder geöffnete Issues hervorheben (#2127, issues.reopened): Marke „wieder offen“ in „Meine
     /// Issues“ mit dem neuesten Kommentar und „Weiterarbeiten“ auf dem alten Branch, Grund in der Meldung; aus =
@@ -434,7 +430,8 @@ implementation
 
 uses
   System.Math,
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Settings.IssueNotify;
 
 /// <summary>"github", "youtrack" oder '' (aus der .atlas).</summary>
 function NormalizedIssuesTracker(const AText: string): string;
@@ -481,23 +478,6 @@ begin
   else if SameText(Trim(AText), cIssuesMentionLine) then
   begin
     Result := cIssuesMentionLine;
-  end;
-end;
-
-/// <summary>issues.notify.scope (#1271): bekannter Wert, sonst IssuesNotifyAssignedOrCreated.</summary>
-function NormalizedIssuesNotifyScope(const AText: string): string;
-begin
-  if SameText(Trim(AText), cIssuesNotifyAssigned) then
-  begin
-    Result := cIssuesNotifyAssigned;
-  end
-  else if SameText(Trim(AText), cIssuesNotifyWatched) then
-  begin
-    Result := cIssuesNotifyWatched;
-  end
-  else
-  begin
-    Result := cIssuesNotifyAssignedOrCreated;
   end;
 end;
 
@@ -680,7 +660,7 @@ begin
   IssuesNotify := False;
   IssuesNotifyIntervalMinutes := cDefaultIssuesNotifyMinutes;
   IssuesNotifyHistoryDays := cDefaultIssuesNotifyHistoryDays;
-  IssuesNotifyScope := cIssuesNotifyAssignedOrCreated;
+  IssuesNotifyScope := TAtlasIssueNotifyNames.cDefault;
   IssuesReopened := True;
   IssuesReviewBuild := True;
   IssuesAttach := True;
@@ -784,7 +764,7 @@ begin
     cMaxIssuesNotifyHistoryDays);
   IssuesAiSummaryMinComments := EnsureRange(IssuesAiSummaryMinComments, cMinIssuesAiSummaryComments,
     cMaxIssuesAiSummaryComments);
-  IssuesNotifyScope := NormalizedIssuesNotifyScope(IssuesNotifyScope);
+  IssuesNotifyScope := TAtlasIssueNotifyNames.Normalize(IssuesNotifyScope);
   IssuesSprintOnStart := NormalizedIssuesSprintOnStart(IssuesSprintOnStart);
   IssuesFinishCheckTimeoutSeconds := EnsureRange(IssuesFinishCheckTimeoutSeconds, cMinIssuesFinishCheckSeconds,
     cMaxIssuesFinishCheckSeconds);

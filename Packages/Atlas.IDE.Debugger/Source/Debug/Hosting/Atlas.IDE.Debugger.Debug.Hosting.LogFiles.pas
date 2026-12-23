@@ -3,8 +3,9 @@
 /// <remarks>
 /// Logdateien des Startprofils im Ereignisprotokoll (#4002): Beim Start der Sitzung liest je Datei des aktiven Profils
 /// ein Thread (TAtlasIdeLogReader) ab ihrem Ende mit, nach dem Ende der Sitzung noch den Rest. Makros wie in den
-/// Projektoptionen, dazu OUTPUTDIR und OUTPUTPATH der Ausgabedatei. Ohne eingetragene Datei läuft nichts. Nur im
-/// Hauptthread verwenden.</remarks>
+/// Projektoptionen, dazu OUTPUTDIR und OUTPUTPATH der Ausgabedatei. Ohne eingetragene Datei läuft nichts. Ein
+/// Startverbund kündigt jedes Programm mit Projekt und Profil an (Announce); die Dateien des zweiten und jedes weiteren
+/// kommen zur laufenden Sitzung dazu. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.LogFiles;
 
 interface
@@ -12,6 +13,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Plugin.StartProfiles.LogFiles,
   Atlas.IDE.Debugger.Debug.Hosting.LogReader;
 
 type
@@ -20,10 +22,26 @@ type
   private class var
     /// <summary>Lesende Threads: je Datei dieser Sitzung einer und frühere, die ihren Rest noch lesen.</summary>
     FReaders: TObjectList<TAtlasIdeLogReader>;
+    /// <summary>Programme dieser Sitzung und angekündigte.</summary>
+    FPrograms: TAtlasStartLogPrograms;
+    /// <summary>Liest die Logdateien von AProgram mit, außer denen, die schon jemand liest; je Datei eine Meldung.
+    /// </summary>
+    class function Follow(const AProgram: TAtlasStartLogProgram): TArray<string>; static;
   public
-    /// <summary>Liest ab jetzt die Logdateien zum Projekt der Sitzung mit; liefert je Datei eine Meldung für das
-    /// Protokoll. Threads, die schon laufen, lesen nur noch ihren Rest.</summary>
-    class function StartSession: TArray<string>; static;
+    /// <summary>Der Startverbund startet das Projekt AProject gleich mit dem Startprofil AProfile ('' = das aktive).
+    /// </summary>
+    class procedure Announce(const AProject, AProfile: string); static;
+    /// <summary>Der Lauf des Startverbunds ist zu Ende: Die nächste Sitzung startet wieder die IDE.</summary>
+    class procedure Withdraw; static;
+    /// <summary>Neue Sitzung mit den angekündigten Programmen, ohne solche mit dem Projekt der Sitzung; FollowNew
+    /// liest dann ihre Logdateien. Threads, die schon laufen, lesen nur noch ihren Rest.</summary>
+    class procedure StartSession; static;
+    /// <summary>Alle Programme der laufenden Sitzung noch einmal für FollowNew: Liste geändert oder Mitlesen wieder
+    /// eingeschaltet.</summary>
+    class procedure Restart; static;
+    /// <summary>Liest ab jetzt die Logdateien der Programme mit, die seit dem letzten Aufruf dazukamen; liefert je
+    /// Datei eine Meldung für das Protokoll.</summary>
+    class function FollowNew: TArray<string>; static;
     /// <summary>Die Sitzung ist beendet: den Rest noch lesen.</summary>
     class procedure EndSession; static;
     /// <summary>Neue Zeilen aller Dateien seit dem letzten Aufruf.</summary>
@@ -46,7 +64,6 @@ uses
   Atlas.WinBase.Files,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.Plugin.StartProfiles.LogFiles,
   Atlas.IDE.Debugger.Debug.Contract.LogTail,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
@@ -54,23 +71,21 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
-/// <summary>Projekt der laufenden Sitzung, sonst das aktive; '' ohne.</summary>
-function CurrentProject: string;
+/// <summary>Programm, dessen Liste der Dialog zeigt: das erste der laufenden Sitzung (APrograms), sonst das aktive
+/// Projekt mit seinem aktiven Profil; ohne Projekt leer.</summary>
+function ProgramToEdit(const APrograms: TAtlasStartLogPrograms): TAtlasStartLogProgram;
 var
   mProject: IOTAProject;
 begin
-  Result := '';
-  if TAtlasIdeDebugSession.Active then
+  if TAtlasIdeDebugSession.Active and APrograms.First(Result) then
   begin
-    Result := TAtlasIdeDebugSession.LaunchProject;
+    Exit;
   end;
-  if Result = '' then
+  Result := Default(TAtlasStartLogProgram);
+  mProject := TAtlasDebugHostSlot.Get.ActiveProject();
+  if mProject <> nil then
   begin
-    mProject := TAtlasDebugHostSlot.Get.ActiveProject();
-    if mProject <> nil then
-    begin
-      Result := mProject.FileName;
-    end;
+    Result.Project := mProject.FileName;
   end;
 end;
 
@@ -80,10 +95,11 @@ begin
   Result := TAtlasStartProfiles.Load(TAtlasDebugHostSlot.Get.StartFolder(), AProject);
 end;
 
-/// <summary>Logdateien, die für den Start von AProject gelten.</summary>
-function ListOf(const AProject: string): TAtlasStartLogFileList;
+/// <summary>Logdateien, die für den Start von AProgram gelten.</summary>
+function ListOf(const AProgram: TAtlasStartLogProgram): TAtlasStartLogFileList;
 begin
-  Result := TAtlasStartLogFiles.Current(TAtlasDebugHostSlot.Get.TeamFor(AProject), StateOf(AProject));
+  Result := TAtlasStartLogFiles.ForProfile(TAtlasDebugHostSlot.Get.TeamFor(AProgram.Project),
+    StateOf(AProgram.Project), AProgram.Profile);
 end;
 
 /// <summary>Werte der Makros von AProject samt Ausgabedatei; nil, wenn das Projekt nicht geöffnet ist.</summary>
@@ -138,37 +154,68 @@ end;
 function NewTail(const AFileName: string): IAtlasLogTail;
 begin
   Result := TAtlasDebugLogTailSlot.Get.NewLogTail(AFileName,
-    function(const AName: string; out AMissing: Boolean): TStream
+    function(const AName: string; out AMissing: Boolean; out AStamp: TAtlasLogStamp): TStream
     begin
       Result := TAtlasSharedRead.OpenStream(AName);
       // Der Fehler des Öffnens selbst: Ein zweiter Zugriff könnte auf dem Netzlaufwerk noch einmal so lange hängen.
       AMissing := (Result = nil) and IsMissing(AName, GetLastError);
+      TAtlasSharedRead.Identify(Result, AStamp.FileId, AStamp.Written);
     end, Integer(GetACP));
 end;
 
 { TAtlasIdeDebugLogFiles }
 
-class function TAtlasIdeDebugLogFiles.StartSession: TArray<string>;
+class procedure TAtlasIdeDebugLogFiles.Announce(const AProject, AProfile: string);
+begin
+  FPrograms.Announce(TAtlasStartLogProgram.Create(AProject, AProfile), TAtlasIdeDebugSession.Active);
+end;
+
+class procedure TAtlasIdeDebugLogFiles.Withdraw;
+begin
+  FPrograms.Withdraw;
+end;
+
+class procedure TAtlasIdeDebugLogFiles.StartSession;
+begin
+  EndSession;
+  FPrograms.StartSession(TAtlasIdeDebugSession.LaunchProject);
+end;
+
+class procedure TAtlasIdeDebugLogFiles.Restart;
+begin
+  EndSession;
+  FPrograms.Restart;
+end;
+
+class function TAtlasIdeDebugLogFiles.FollowNew: TArray<string>;
 var
-  mProject: string;
+  mProgram: TAtlasStartLogProgram;
+begin
+  Result := nil;
+  while FPrograms.Next(mProgram) do
+  begin
+    Result := Result + Follow(mProgram);
+  end;
+end;
+
+class function TAtlasIdeDebugLogFiles.Follow(const AProgram: TAtlasStartLogProgram): TArray<string>;
+var
   mFile: TAtlasStartLogFile;
 begin
   Result := nil;
-  EndSession;
-  mProject := TAtlasIdeDebugSession.LaunchProject;
-  if mProject = '' then
-  begin
-    Exit;
-  end;
   if FReaders = nil then
   begin
     FReaders := TObjectList<TAtlasIdeLogReader>.Create(True);
   end;
-  for mFile in TAtlasStartLogFiles.Resolve(ListOf(mProject), MacrosOf(mProject)) do
+  for mFile in TAtlasStartLogFiles.Resolve(ListOf(AProgram), MacrosOf(AProgram.Project)) do
   begin
-    Result := Result + [StartText(mFile)];
-    if mFile.FileName <> '' then
+    if mFile.FileName = '' then
     begin
+      Result := Result + [StartText(mFile)];
+    end
+    else if FPrograms.AddFile(mFile.FileName) then
+    begin
+      Result := Result + [StartText(mFile)];
       FReaders.Add(TAtlasIdeLogReader.Create(NewTail(mFile.FileName)));
     end;
   end;
@@ -221,14 +268,14 @@ end;
 
 class function TAtlasIdeDebugLogFiles.Edit(const AMessage: TProc<string>): Boolean;
 var
-  mProject: string;
+  mProgram: TAtlasStartLogProgram;
   mList: TAtlasStartLogFileList;
   mFiles: TArray<string>;
   mState: TAtlasStartProfileState;
 begin
   Result := False;
-  mProject := CurrentProject;
-  if mProject = '' then
+  mProgram := ProgramToEdit(FPrograms);
+  if mProgram.Project = '' then
   begin
     if Assigned(AMessage) then
     begin
@@ -236,12 +283,12 @@ begin
     end;
     Exit;
   end;
-  mList := ListOf(mProject);
-  if not TAtlasLogFilesDialog.Execute(mList, MacrosOf(mProject), mFiles) then
+  mList := ListOf(mProgram);
+  if not TAtlasLogFilesDialog.Execute(mList, MacrosOf(mProgram.Project), mFiles) then
   begin
     Exit;
   end;
-  mState := StateOf(mProject);
+  mState := StateOf(mProgram.Project);
   Result := TAtlasStartLogFiles.Put(mState, mList, mFiles) and
     TAtlasStartProfiles.Save(TAtlasDebugHostSlot.Get.StartFolder(), mState);
   if not Result and Assigned(AMessage) then
@@ -254,6 +301,7 @@ class procedure TAtlasIdeDebugLogFiles.Release;
 var
   mReaders: TArray<TAtlasIdeLogReader>;
 begin
+  FPrograms := Default(TAtlasStartLogPrograms);
   if FReaders = nil then
   begin
     Exit;

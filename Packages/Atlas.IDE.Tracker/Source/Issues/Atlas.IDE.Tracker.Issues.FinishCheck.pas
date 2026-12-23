@@ -9,6 +9,8 @@
 ///   Zeitlimit an Befunden bekannt ist, steht als Warnung da, mit dem Zusatz „nicht vollständig geprüft“.
 /// - Tests sind nur grün, wenn ihr Ergebnis jünger ist als der geänderte Code und alle geänderten Quellen zu den
 ///   Projekten gehören: Sonst sagt es nichts über den Stand, der beendet wird.
+/// - Weitere Arbeitskopien des Issues (issues.projects, "paths") prüft niemand: Tests und Befunde nennen sie, und es
+///   heißt nur „Alles Geprüfte ist grün“.
 /// - Einschätzung des KI-Anbieters (Teil 2): welcher Punkt wo belegt sein könnte. Sie ist eine Vermutung und zählt für
 ///   kein Urteil; ohne Anbieter oder ohne Punkte gibt es den Abschnitt nicht.
 /// - Gesamturteil: grün nur ohne Warnung und ohne „nicht geprüft“; läuft, solange ein Abschnitt läuft; mit
@@ -30,8 +32,8 @@ type
   /// <summary>Texte der Prüfung.</summary>
   TAtlasFinishText = (Caption, ChecklistTitle, ChecklistNone, ChecklistDone, ChecklistOpen, TestsTitle, TestsNone,
     TestsCount, TestsAll, TestsOutdated, TestsOutside, FindingsTitle, FindingsNone, FindingsCount, OnlyUncommitted,
-    Unsaved, Partly, Checking, NotChecked, SwitchedOff, AllGreen, CheckedGreen, GuessTitle, GuessAsking, GuessCount,
-    GuessLeft, GuessWithheld, GuessUnreadable, GuessCovered, GuessUnclear);
+    OtherCopies, Unsaved, Partly, Checking, NotChecked, SwitchedOff, AllGreen, CheckedGreen, GuessTitle, GuessAsking,
+    GuessCount, GuessLeft, GuessWithheld, GuessUnreadable, GuessCovered, GuessUnclear);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Einstellungen der Prüfung (issues.finishCheck*).</summary>
@@ -140,6 +142,11 @@ type
     /// <summary>Quelltexte der Arbeitskopie mit ungespeicherten Änderungen: Für sie stimmen weder die geänderten Zeilen
     /// noch die betroffenen Tests.</summary>
     Unsaved: Integer;
+    /// <summary>Namen der weiteren Arbeitskopien des Issues; sie sind nicht geprüft.</summary>
+    OtherCopies: TArray<string>;
+    /// <summary>Namen für OtherCopies aus allen Arbeitskopien AFolders, von denen nur die erste geprüft wird: der
+    /// letzte Ordner, bei gleichen Namen der ganze Pfad.</summary>
+    class function OtherCopiesOf(const AFolders: TArray<string>): TArray<string>; static;
     /// <summary>Eingabe der Prüfung für das Issue AKey mit Beschreibung, Tests und Befunden.</summary>
     class function Create(const AKey, ADescription: string; const ATests: TAtlasFinishTests;
       const AFindings: TAtlasFinishFindings): TAtlasFinishInput; static;
@@ -171,8 +178,8 @@ type
     /// <summary>Zusammenfassung zum Gesamturteil; '' bei Warnungen.</summary>
     class function SummaryOf(const AResult: TAtlasFinishResult): string; static;
   public const
-    /// <summary>So viele Testunits nennt der Abschnitt Tests höchstens.</summary>
-    cMaxUnits = 3;
+    /// <summary>So viele Testunits bzw. Arbeitskopien nennt ein Abschnitt höchstens.</summary>
+    cMaxNames = 3;
     /// <summary>So viele Zeichen eines Punkts zeigt die Einschätzung höchstens; ganz steht er in der Checkliste.
     /// </summary>
     cMaxGuessItem = 70;
@@ -196,6 +203,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
+  System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Plugin.Markdown.Checklist,
   Atlas.Plugin.Markdown.Contract;
@@ -206,7 +214,8 @@ const
     ('%s beenden', 'Checkliste', 'keine Punkte', 'alle erledigt', '%d offen', 'Betroffene Tests',
      'keine betroffenen Tests', '%d von %d grün', 'alle Tests nötig', 'Ergebnis älter als der Code: %d',
      'Dateien außerhalb der Projekte: %d', 'Atlas-Befunde in geänderten Zeilen', 'keine neuen', '%d neu',
-     'nur nicht Übertragenes', 'Dateien nicht gespeichert: %d', 'nicht vollständig geprüft', 'wird geprüft …',
+     'nur nicht Übertragenes', 'weitere Arbeitskopien nicht geprüft: %s',
+     'Dateien nicht gespeichert: %d', 'nicht vollständig geprüft', 'wird geprüft …',
      'nicht geprüft', 'abgeschaltet',
      'Alles grün: Checkliste erledigt, Tests grün, keine neuen Befunde.', 'Alles Geprüfte ist grün.',
      'Einschätzung KI-Anbieter (Vermutung)', 'wird gefragt: %s', '%d von %d Punkten vermutlich belegt',
@@ -215,7 +224,8 @@ const
     ('End %s', 'Checklist', 'no items', 'all done', '%d open', 'Affected tests', 'no affected tests',
      '%d of %d passed', 'all tests needed', 'result older than the code: %d', 'files outside the projects: %d',
      'Atlas findings in changed lines', 'none new', '%d new', 'uncommitted changes only',
-     'files not saved: %d', 'not completely checked', 'checking …', 'not checked', 'switched off',
+     'other working copies not checked: %s', 'files not saved: %d', 'not completely checked', 'checking …',
+     'not checked', 'switched off',
      'All green: checklist done, tests passed, no new findings.', 'Everything checked is green.',
      'AI provider''s assessment (a guess)', 'asking: %s', '%d of %d items probably covered',
      'further items not asked about: %d', 'files not sent: %d', 'answer not readable',
@@ -267,13 +277,14 @@ begin
   end;
 end;
 
-/// <summary>Die ersten Testunits und wie viele es sonst noch sind: „A.Tests, B.Tests (+4)“.</summary>
-function UnitsText(const AUnits: TArray<string>): string;
+/// <summary>Die ersten Testunits bzw. Arbeitskopien und wie viele es sonst noch sind: „A.Tests, B.Tests (+4)“.
+/// </summary>
+function NamesText(const ANames: TArray<string>): string;
 begin
-  Result := string.Join(', ', Copy(AUnits, 0, TAtlasFinishCheck.cMaxUnits));
-  if Length(AUnits) > TAtlasFinishCheck.cMaxUnits then
+  Result := string.Join(', ', Copy(ANames, 0, TAtlasFinishCheck.cMaxNames));
+  if Length(ANames) > TAtlasFinishCheck.cMaxNames then
   begin
-    Result := Format('%s (+%d)', [Result, Length(AUnits) - TAtlasFinishCheck.cMaxUnits]);
+    Result := Format('%s (+%d)', [Result, Length(ANames) - TAtlasFinishCheck.cMaxNames]);
   end;
 end;
 
@@ -340,6 +351,50 @@ begin
 end;
 
 { TAtlasFinishInput }
+
+/// <summary>Letzter Ordner des Pfads AFolder; Trenner „\“ und „/“.</summary>
+function LastFolder(const AFolder: string): string;
+begin
+  Result := Copy(AFolder, LastDelimiter('\/', AFolder) + 1, MaxInt);
+end;
+
+/// <summary>Zahl der Ordner in AFolders, deren letzter Ordner AName heißt.</summary>
+function CountNamed(const AFolders: TArray<string>; const AName: string): Integer;
+var
+  mFolder: string;
+begin
+  Result := 0;
+  for mFolder in AFolders do
+  begin
+    Inc(Result, Ord(SameText(LastFolder(mFolder), AName)));
+  end;
+end;
+
+class function TAtlasFinishInput.OtherCopiesOf(const AFolders: TArray<string>): TArray<string>;
+var
+  mFolders: TArray<string>;
+  mFolder, mName: string;
+begin
+  // Ein Ordner kann mehrfach eingetragen sein.
+  mFolders := nil;
+  for mFolder in AFolders do
+  begin
+    if not MatchText(mFolder, mFolders) then
+    begin
+      mFolders := mFolders + [mFolder];
+    end;
+  end;
+  Result := nil;
+  for mFolder in Copy(mFolders, 1, MaxInt) do
+  begin
+    mName := LastFolder(mFolder);
+    if CountNamed(mFolders, mName) > 1 then
+    begin
+      mName := mFolder;
+    end;
+    Result := Result + [mName];
+  end;
+end;
 
 class function TAtlasFinishInput.Create(const AKey, ADescription: string; const ATests: TAtlasFinishTests;
   const AFindings: TAtlasFinishFindings): TAtlasFinishInput;
@@ -430,7 +485,7 @@ begin
   end
   else if (ATests.Total > 0) and (ATests.Units <> nil) then
   begin
-    Result := Result + cSeparator + UnitsText(ATests.Units);
+    Result := Result + cSeparator + NamesText(ATests.Units);
   end;
   if ATests.Outside > 0 then
   begin
@@ -562,6 +617,11 @@ begin
     Exit;
   end;
   // Vorn, damit eine lange Liste der Testunits es nicht aus der Zeile schiebt.
+  if AInput.OtherCopies <> nil then
+  begin
+    ASection.Brief := Format(Text(TAtlasFinishText.OtherCopies), [NamesText(AInput.OtherCopies)]) + cSeparator +
+      ASection.Brief;
+  end;
   if AInput.OnlyUncommitted then
   begin
     ASection.Brief := Text(TAtlasFinishText.OnlyUncommitted) + cSeparator + ASection.Brief;
@@ -632,7 +692,7 @@ begin
   Limit(AInput, Result.Guess);
   Result.Verdict := VerdictOf(Result);
   Result.Complete := (Result.Verdict = TAtlasFinishVerdict.Passed) and AOptions.Tests and AOptions.Findings and
-    not AInput.OnlyUncommitted;
+    not AInput.OnlyUncommitted and (AInput.OtherCopies = nil);
   Result.Summary := SummaryOf(Result);
 end;
 

@@ -122,6 +122,14 @@ type
     /// <summary>„Feld hinzufügen“ gibt es nur, solange Felder frei sind.</summary>
     [Test]
     procedure MissingFieldNeedsRight;
+    /// <summary>#2436: Wer den Kommentar sieht, geht mit der Änderung hinaus, als Wert wie als Übergang; ohne Auswahl
+    /// gilt die Vorgabe des Projekts.</summary>
+    [Test]
+    procedure AudienceGoesWithChange;
+    /// <summary>#2436: Steht der Kommentar und nur die Übergabe scheiterte, ist er zu, die Übergabe bleibt offen; beim
+    /// zweiten Senden geht er mit seinem Fortschritt mit.</summary>
+    [Test]
+    procedure WrittenCommentLeavesHandOverOpen;
   end;
 
 implementation
@@ -134,7 +142,9 @@ uses
   Vcl.Forms,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Localization.Strings,
@@ -908,7 +918,7 @@ begin
   try
     Assert.IsFalse(mDialog.Parts.State.Enabled);
     Assert.IsTrue(mDialog.Parts.Comment.ReadOnly);
-    mDialog.BindAssist(nil);
+    mDialog.BindComment(nil, nil);
     Assert.IsTrue(mDialog.Parts.Comment.ShowHint, 'Grund auch am einfachen Feld');
     Assert.AreEqual(cReason, mDialog.Parts.Comment.Hint);
     mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
@@ -990,7 +1000,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, FullRequest);
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1028,7 +1038,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1072,7 +1082,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(5100));
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1129,7 +1139,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1249,7 +1259,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1405,6 +1415,75 @@ begin
     Assert.IsFalse(mDialog.Parts.Fields[2].Box.Enabled, 'auch die hinzugefügte Zeile');
     mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
     Assert.IsFalse(mDialog.Parts.AddField.Visible, 'schon hinzugefügt');
+  finally
+    mDialog.Free;
+  end;
+  mPending := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.AudienceGoesWithChange;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mAudience: IAtlasAudienceChoice;
+begin
+  mAudience := TAtlasAudienceChoice.Create(FixedDefault('Nur Entwicklung'), nil);
+  mDialog := NewDialog('ATL-2052', Options('Behoben, Offen'), 'Fertig');
+  try
+    Assert.IsFalse(mDialog.Change.Audience.Chosen);
+    Assert.IsFalse(mDialog.Parts.Editor.Parts.Audience.Visible);
+    mDialog.BindComment(nil, mAudience);
+    Assert.IsTrue(mDialog.Parts.Editor.Parts.Audience.Visible);
+    Assert.AreEqual('Nur Entwicklung', mDialog.Change.Audience.Group.Name, 'Wert');
+    mDialog.SetRules(NamedRules('offen'));
+    Assert.AreEqual('offen', mDialog.Change.Transition.Id);
+    Assert.AreEqual('Nur Entwicklung', mDialog.Change.Audience.Group.Name, 'Übergang');
+    mAudience.Select(0);
+    Assert.IsTrue(mDialog.Change.Audience.Chosen);
+    Assert.IsFalse(mDialog.Change.Audience.Limited, 'ausdrücklich für alle');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.WrittenCommentLeavesHandOverOpen;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+  mResult: TAtlasTrackerWriteResult;
+  mPending: TAtlasTrackerEndDone;
+begin
+  mPending := nil;
+  mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
+  try
+    mDialog.OnSend :=
+      procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
+        const ADone: TAtlasTrackerEndDone)
+      begin
+        mPlan := APlan;
+        mProgress := AProgress;
+        mPending := ADone;
+      end;
+    mDialog.Parts.HandOver.Checked := True;
+    mDialog.Parts.Assignee.Value := 'ana';
+    mDialog.Parts.Send.Click;
+    mResult := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 400, 'Unbekannter Benutzer');
+    mResult.CommentWritten := True;
+    mProgress.CommentWritten := True;
+    mProgress.Fail(mPlan, mResult);
+    mPending(mProgress);
+    Assert.IsTrue(mDialog.Parts.Comment.ReadOnly, 'steht schon');
+    Assert.IsTrue(mDialog.Parts.HandOver.Enabled);
+    Assert.IsTrue(mDialog.Parts.Assignee.Enabled);
+    Assert.StartsWith('Der Kommentar steht schon, der Rest nicht.', mDialog.Parts.Note.Caption);
+    // Ein später fehlendes Recht sperrt nur, was noch offen ist.
+    mDialog.SetLocks(LockComment(cReason));
+    Assert.IsTrue(Pos('🔒', mDialog.Parts.CommentLabel.Caption) = 0);
+    mDialog.Parts.Assignee.Value := 'anna';
+    mDialog.Parts.Send.Click;
+    Assert.IsTrue(mProgress.CommentWritten);
+    Assert.AreEqual('Fertig', mPlan.Change.Comment);
+    Assert.AreEqual('anna', mPlan.Change.Assignee);
   finally
     mDialog.Free;
   end;
