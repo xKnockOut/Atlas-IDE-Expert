@@ -152,6 +152,7 @@ uses
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeBoard,
+  Atlas.IDE.Tracker.Issues.RequestCancel,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -393,11 +394,7 @@ end;
 
 procedure TAtlasIdeSprint.CancelLoad;
 begin
-  if FCancel <> nil then
-  begin
-    FCancel.Cancel;
-  end;
-  FCancel := nil;
+  TAtlasRequestCancel.Drop(FCancel);
 end;
 
 function TAtlasIdeSprint.Due: Boolean;

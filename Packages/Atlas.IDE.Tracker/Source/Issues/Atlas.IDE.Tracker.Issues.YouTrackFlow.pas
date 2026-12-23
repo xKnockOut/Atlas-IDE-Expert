@@ -85,6 +85,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackQueryText,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
 
 const
@@ -96,20 +97,8 @@ const
 { TAtlasYouTrackFlow }
 
 class function TAtlasYouTrackFlow.ProjectQuery(const ATarget: TAtlasTrackerTarget): string;
-var
-  mProject: string;
 begin
-  Result := '';
-  mProject := Trim(ATarget.Project);
-  if mProject = '' then
-  begin
-    Exit;
-  end;
-  if Pos(' ', mProject) > 0 then
-  begin
-    mProject := '{' + mProject + '}';
-  end;
-  Result := 'project: ' + mProject;
+  Result := TAtlasYouTrackQueryText.ProjectPart(ATarget.Project);
 end;
 
 class function TAtlasYouTrackFlow.ActivitiesUrl(const ATarget: TAtlasTrackerTarget; ASince: TDateTime;
