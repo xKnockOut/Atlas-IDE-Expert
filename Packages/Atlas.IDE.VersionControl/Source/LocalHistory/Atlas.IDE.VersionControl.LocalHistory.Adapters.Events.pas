@@ -13,7 +13,6 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Undo.Contract,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.VersionControl.LocalHistory.Marks,
   Atlas.IDE.VersionControl.LocalHistory.Recorder;

@@ -164,8 +164,8 @@ type
     /// <summary>Ausgabe- und DCU-Ordner (volle Pfade); ein Ordner, der den ganzen Verlauf umfasst, zählt nicht.
     /// </summary>
     OutputFolders: TArray<string>;
-    /// <summary>So viele Tage bleiben einfache Stände, Marken viermal so lange, und so lange bleibt der Inhalt vor einer
-    /// Änderung; 0 = unbegrenzt.</summary>
+    /// <summary>So viele Tage bleiben einfache Stände, Marken viermal so lange, und so lange bleibt der Inhalt vor
+    /// einer Änderung; 0 = unbegrenzt.</summary>
     Days: Integer;
     /// <summary>So viele Byte belegen die Inhalte höchstens; 0 = unbegrenzt.</summary>
     MaxBytes: Int64;
@@ -198,8 +198,8 @@ type
     function Root: string;
     /// <summary>Setzt die Regeln; ohne gelten keine Masken und keine Grenzen.</summary>
     procedure UseRules(const ARules: TAtlasLocalHistoryRules);
-    /// <summary>Merkt die Dateien AFiles, eben im Editor geöffnet, so, wie sie auf der Platte stehen, zu einer Unit auch
-    /// ihr Formular. Einen Stand gibt es erst mit der ersten Änderung: SecureBaseline und RecordSaved legen ihn an.
+    /// <summary>Merkt die Dateien AFiles, eben im Editor geöffnet, so, wie sie auf der Platte stehen, zu einer Unit
+    /// auch ihr Formular. Einen Stand gibt es erst mit der ersten Änderung: SecureBaseline und RecordSaved legen ihn an.
     /// </summary>
     function RecordOpened(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     /// <summary>Sichert die Dateien AFiles so, wie sie auf der Platte stehen, vor ihrer ersten Änderung: unbekannte
@@ -207,8 +207,8 @@ type
     /// Formular. Zeigt kein vorhandener Stand diesen Zustand, entsteht einer der Art Baseline.</summary>
     function SecureBaseline(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     /// <summary>Hält die eben gespeicherten Dateien AFiles als einen Stand fest, zu einer Unit auch ihr Formular.
-    /// Ohne neuen Inhalt entsteht keiner. Zeigt kein Stand den Inhalt davor, kommt für ihn einer der Art Baseline hinzu.
-    /// </summary>
+    /// Ohne neuen Inhalt entsteht keiner. Zeigt kein Stand den Inhalt davor, kommt für ihn einer der Art Baseline
+    /// hinzu.</summary>
     function RecordSaved(const AFiles: TArray<string>): TAtlasLocalHistoryOutcome;
     /// <summary>Setzt die Marke AMark, auch ohne Änderung. Gleicht dabei alle bekannten Dateien über Schreibzeit und
     /// Größe ab: Außerhalb der IDE geänderte und gelöschte kommen hinzu.</summary>

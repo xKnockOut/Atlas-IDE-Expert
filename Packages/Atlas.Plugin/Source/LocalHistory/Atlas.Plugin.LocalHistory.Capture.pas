@@ -93,8 +93,8 @@ type
     procedure Add(const AFileName: string; const AVersion: TAtlasLocalHistoryVersion);
     /// <summary>Zeigt ein Stand eine Version, die seit AFromUtc gilt und die jüngste ihrer Datei ist?</summary>
     function IsShown(const AFromUtc: TDateTime): Boolean;
-    /// <summary>Legt für die jüngste Version AVersion einer Datei, die zur Zeit AWriteUtc überschrieben wurde, einen Stand an,
-    /// wenn FShowsReplaced gilt und keiner sie zeigt.</summary>
+    /// <summary>Legt für die jüngste Version AVersion einer Datei, die zur Zeit AWriteUtc überschrieben wurde, einen
+    /// Stand an, wenn FShowsReplaced gilt und keiner sie zeigt.</summary>
     procedure ShowReplaced(const AVersion: TAtlasLocalHistoryVersion; const AWriteUtc: TDateTime);
     /// <summary>Hält die Datei AFileName fest, wenn sie anders ist als bekannt, und liefert die Zeit der neuen Version;
     /// 0 ohne. ABaseline: Ist die Datei noch unbekannt, ist das ihr Ausgangsstand, außer nach DiffersFromBuffer.

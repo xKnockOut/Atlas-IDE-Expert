@@ -29,8 +29,8 @@ type
   /// <summary>Beobachter eines Ordners. TryBegin im Hauptthread, Look immer nur in einem Thread zugleich.</summary>
   IAtlasLocalHistoryWatch = interface
     ['{8E0B6A94-3C7D-4F51-A2D8-5F1C09E7B364}']
-    /// <summary>AOpen sind die zurzeit offenen Dateien. True, wenn jetzt ein Look folgen soll; False, solange der vorige
-    /// noch aussteht: Er nimmt dann schon diese Namen.</summary>
+    /// <summary>AOpen sind die zurzeit offenen Dateien. True, wenn jetzt ein Look folgen soll; False, solange der
+    /// vorige noch aussteht: Er nimmt dann schon diese Namen.</summary>
     function TryBegin(const AOpen: TArray<string>): Boolean;
     /// <summary>Vergleicht die Stempel. AFinal: letzter Blick, auch was noch nicht ruht, gilt als gespeichert.
     /// </summary>
@@ -87,7 +87,7 @@ begin
   mStamp := TAtlasLocalHistoryStamp.Look(AFileName);
   if mStamp.Exists then
   begin
-    Result := Format('%.0f/%d', [mStamp.WriteUtc * MSecsPerDay, mStamp.Size]);
+    Result := IntToStr(Round(mStamp.WriteUtc * MSecsPerDay)) + '/' + IntToStr(mStamp.Size);
   end;
 end;
 

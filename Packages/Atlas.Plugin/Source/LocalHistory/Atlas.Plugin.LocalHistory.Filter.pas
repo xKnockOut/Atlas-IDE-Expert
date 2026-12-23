@@ -46,8 +46,8 @@ type
     constructor Create(const ARoot: string; const ARules: TAtlasLocalHistoryRules);
     /// <summary>Gehört AFileName (voller Pfad) nach Ort und Namen zum Verlauf?</summary>
     function Accepts(const AFileName: string): Boolean;
-    /// <summary>Schließt eine Maske die Datei AFileName (voller Pfad) aus? Ausgabeordner zählen nicht: Sie wechseln mit der
-    /// Konfiguration.</summary>
+    /// <summary>Schließt eine Maske die Datei AFileName (voller Pfad) aus? Ausgabeordner zählen nicht: Sie wechseln mit
+    /// der Konfiguration.</summary>
     function IsExcluded(const AFileName: string): Boolean;
     /// <summary>Formulare, die zur Unit AFileName gehören können (.dfm, .fmx), auch wenn es sie nicht gibt; leer für
     /// andere Dateien.</summary>
