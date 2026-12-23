@@ -82,24 +82,25 @@ const
     En: 'Calls of the Atlas tools in this session (#2611): per tool, resource and prompt calls, errors, ' +
     'duration and response size, conspicuous error rates with the last failed call, plus the history of the ' +
     'last 30 days (tools never called). Can be switched off with mcp.statistics.'),
-    (De: 'Code-Abfragen über den Index (#1351) in einer kleinen Sprache: <Menge> where <Bedingung> [order by ' +
-    '<Feld> [asc|desc]] [limit n]. Mengen: units, classes, records, interfaces, methods, routines, fields, ' +
-    'properties, forms. Felder z. B. name, unit, visibility, methods, lines, complexity, cognitive, params, ' +
-    'callers, callees, uses, usedBy, ancestor, components; Prädikate inherits, implements, uses, calls, has ' +
-    'attribute; and, or, not, Klammern, like mit * und ?. Beispiel: classes where inherits TForm and methods ' +
-    '> 40 order by methods desc. Zahlen wie get_metrics und find_unused_code; erschlossene Aufrufe (#1119) ' +
-    'sind als „erschlossen“ markiert. Ohne query die Kurzhilfe mit allen Feldern. Gespeicherte Abfragen aus ' +
-    'atlas.json über @name.';
-    En: 'Code queries over the index (#1351) in a small language: <set> where <condition> [order by <field> ' +
-    '[asc|desc]] [limit n]. Sets: units, classes, records, interfaces, methods, routines, fields, ' +
-    'properties, forms. Fields e.g. name, unit, visibility, methods, lines, complexity, cognitive, params, ' +
-    'callers, callees, uses, usedBy, ancestor, components; predicates inherits, implements, uses, calls, has ' +
-    'attribute; and, or, not, parentheses, like with * and ?. Example: classes where inherits TForm and ' +
-    'methods > 40 order by methods desc. Numbers as in get_metrics and find_unused_code; inferred calls ' +
-    '(#1119) are marked as inferred. Without query the short help with all fields. Saved queries from ' +
-    'atlas.json via @name.'),
-    (De: 'Abfrage oder @name einer gespeicherten Abfrage; leer = Kurzhilfe';
-    En: 'Query or @name of a saved query; empty = short help'),
+    (De: 'Code-Abfragen über den Index (#1351) in einer kleinen Sprache: <Menge> where <Bedingung> [group by ' +
+    '<Feld>] [order by <Feld> [asc|desc]] [limit n]. Mengen: units, classes, records, interfaces, methods, ' +
+    'routines, fields, properties, forms, usages (Verwendungen, braucht where symbol = <Name>). Felder z. B. name, ' +
+    'unit, visibility, methods, lines, complexity, cognitive, params, callers, callees, uses, usedBy, ancestor, ' +
+    'components; Prädikate inherits, implements, uses, calls, has attribute; and, or, not, Klammern, like mit * ' +
+    'und ?. Beispiel: classes where inherits TForm and methods > 40 order by methods desc. Zahlen wie get_metrics ' +
+    'und find_unused_code; erschlossene Aufrufe (#1119) sind als „erschlossen“ markiert. Ohne query die Kurzhilfe ' +
+    'mit allen Feldern.';
+    En: 'Code queries over the index (#1351) in a small language: <set> where <condition> [group by <field>] ' +
+    '[order by <field> [asc|desc]] [limit n]. Sets: units, classes, records, interfaces, methods, routines, ' +
+    'fields, properties, forms, usages (needs where symbol = <name>). Fields e.g. name, unit, visibility, methods, ' +
+    'lines, complexity, cognitive, params, callers, callees, uses, usedBy, ancestor, components; predicates ' +
+    'inherits, implements, uses, calls, has attribute; and, or, not, parentheses, like with * and ?. Example: ' +
+    'classes where inherits TForm and methods > 40 order by methods desc. Numbers as in get_metrics and ' +
+    'find_unused_code; inferred calls (#1119) are marked as inferred. Without query the short help with all fields.'),
+    (De: 'Abfrage, @name einer gespeicherten Abfrage aus atlas.json oder @examples <Symbol> (häufigste ' +
+    'Verwendungen mit Beispiel); leer = Kurzhilfe';
+    En: 'Query, @name of a saved query from atlas.json or @examples <symbol> (most frequent usages with an ' +
+    'example); empty = short help'),
     (De: 'markdown (Vorgabe) oder json'; En: 'markdown (default) or json'),
     (De: 'Höchstzahl der Zeilen; Vorgabe 200'; En: 'Maximum number of rows; default 200'),
     (De: 'Ungenutzter Code (#64): private und öffentliche Member, Deklarationen nur im implementation-Teil und ' +
