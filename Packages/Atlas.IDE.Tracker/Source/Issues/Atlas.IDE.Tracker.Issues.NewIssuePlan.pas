@@ -6,6 +6,7 @@
 /// - Auswahl der Tracker: der des aktiven Projekts zuerst, dahinter die übrigen persönlichen Verbindungen, und ihre
 ///   Beschriftung („Firma (GitHub · github.com)“);
 /// - ob GitHub-Vorlagen der Arbeitskopie gelten (#2137) und ob eine Seite im Browser öffnen darf;
+/// - Dialoge nacheinander (TAtlasNewIssueTurns);
 /// - warum „Anlegen“ im gewählten Projekt gesperrt ist (#2437);
 /// - Regeln des Dialogs (TAtlasNewIssueRules) und Texte zum Ergebnis.</remarks>
 unit Atlas.IDE.Tracker.Issues.NewIssuePlan;
@@ -13,6 +14,7 @@ unit Atlas.IDE.Tracker.Issues.NewIssuePlan;
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
@@ -56,6 +58,20 @@ type
     class function LockOf(const ARights: IAtlasTrackerRights; const ATarget: TAtlasTrackerTarget): string; static;
   end;
 
+  /// <summary>Dialoge „Issue anlegen“ nacheinander: Suche und Projekt gehören immer nur einem. Der Stand der
+  /// Arbeitskopie kommt im Hintergrund, ein zweiter Auftrag kann also fertig werden, während der Dialog des ersten
+  /// offen ist. Leer ist kein Dialog offen. Hauptthread.</summary>
+  TAtlasNewIssueTurns = record
+  private
+    FRunning: Boolean;
+    FWaiting: TArray<TProc>;
+  public
+    /// <summary>ADialog sofort ausführen; ist schon einer offen, erst danach.</summary>
+    procedure Run(const ADialog: TProc);
+    /// <summary>Beim Entladen: Was noch wartet, verfällt.</summary>
+    procedure Clear;
+  end;
+
   /// <summary>Regeln des Dialogs „Issue anlegen“ (IAtlasNewIssueRules): Vorlagen (#2137) über TAtlasIssueForms,
   /// Beschreibung über TAtlasNewIssues, Issue-Felder über TAtlasGitHubNewIssue, Vorwahl für Fehler über
   /// TAtlasBugDrafts, Texte zum Ergebnis.</summary>
@@ -70,6 +86,9 @@ type
     function Missing(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TArray<string>;
     /// <inheritdoc/>
     function Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
+    /// <inheritdoc/>
+    function OwnText(const AForm: TAtlasIssueForm; const ADescription: string; const AAnswers: TAtlasIssueFormAnswers;
+      const AMappings: TAtlasIssueFormMappings; const AFacts: TAtlasIssueFormFacts): string;
     /// <inheritdoc/>
     function LinkFields(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
     /// <inheritdoc/>
@@ -96,7 +115,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Tracker.Issues.BugDraft,
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssue,
@@ -218,6 +236,38 @@ begin
     TAtlasTrackerRight.CreateIssue);
 end;
 
+{ TAtlasNewIssueTurns }
+
+procedure TAtlasNewIssueTurns.Run(const ADialog: TProc);
+var
+  mCount: Integer;
+  mNext: TProc;
+begin
+  mCount := Length(FWaiting);
+  SetLength(FWaiting, mCount + 1);
+  FWaiting[mCount] := ADialog;
+  if FRunning then
+  begin
+    Exit;
+  end;
+  FRunning := True;
+  try
+    while Length(FWaiting) > 0 do
+    begin
+      mNext := FWaiting[0];
+      Delete(FWaiting, 0, 1);
+      mNext();
+    end;
+  finally
+    FRunning := False;
+  end;
+end;
+
+procedure TAtlasNewIssueTurns.Clear;
+begin
+  FWaiting := nil;
+end;
+
 { TAtlasNewIssueRules }
 
 function TAtlasNewIssueRules.TitleOf(const AForm: TAtlasIssueForm; const ASuggested: string): string;
@@ -240,6 +290,20 @@ end;
 function TAtlasNewIssueRules.Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
 begin
   Result := TAtlasIssueForms.Body(AForm, AAnswers);
+end;
+
+function TAtlasNewIssueRules.OwnText(const AForm: TAtlasIssueForm; const ADescription: string;
+  const AAnswers: TAtlasIssueFormAnswers; const AMappings: TAtlasIssueFormMappings;
+  const AFacts: TAtlasIssueFormFacts): string;
+var
+  mFacts: TAtlasIssueFormFacts;
+begin
+  // Vorbelegung ohne den Entwurf: Befund, Stapel und Code bleiben damit im Ergebnis.
+  mFacts := AFacts;
+  mFacts.Finding := '';
+  mFacts.Stack := '';
+  mFacts.Code := '';
+  Result := TAtlasIssueForms.OwnText(AForm, ADescription, AAnswers, Prefill(AForm, AMappings, mFacts));
 end;
 
 function TAtlasNewIssueRules.LinkFields(const AForm: TAtlasIssueForm;

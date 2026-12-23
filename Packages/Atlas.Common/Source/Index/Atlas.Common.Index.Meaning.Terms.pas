@@ -3,16 +3,7 @@
 /// <remarks>
 /// Wörter und Terme für die Suche nach Bedeutung (#2294, Stufe 1 ohne KI).
 ///
-/// - Words zerlegt Text und Bezeichner in Wörter: an allem, was kein Buchstabe und keine Ziffer ist, an
-///   CamelCase (NachlassAnwenden → nachlass, anwenden; HTTPServer → http, server) und am Wechsel zu Ziffern.
-///   Kleinschreibung; Umlaute und ß werden umschrieben (Größe = groesse), damit Bezeichner ohne Umlaute
-///   passen.
-/// - Stem ist eine leichte Stammbildung für Deutsch und Englisch zugleich: häufige Endungen weg
-///   (-ungen, -ung, -heit, -keit, -lich, -isch, -ing, -ed, -et, -ies → -y, -en, -er, -es, -e, -s), bis zu dreimal
-///   nacheinander, der Stamm bleibt mindestens drei Zeichen lang. Kein Snowball: genug, damit Plural und Verbformen
-///   zusammenfallen
-///   (prüfen/prüft/prüfung, load/loads/loading).
-/// - Terms = Words ohne Füllwörter (der, die, wo, wird, the, is, of …), dann Stem.
+/// - Zerlegung, Füllwörter und Stammbildung kommen aus Atlas.Text.Words, das auch das Plugin nutzt.
 /// - Synonyme: eine kleine eingebaute Liste Deutsch → Englisch für Begriffe aus der Programmierung (laden → load,
 ///   read; prüfen → check, validate, verify …) und eigene Einträge "rabatt=nachlass,skonto,discount" (Einstellung
 ///   navigation.meaningSynonyms). Expand liefert zu einem Term seine Synonyme als Terme; die Beziehung gilt in
@@ -68,163 +59,26 @@ implementation
 
 uses
   System.SysUtils,
-  System.Character;
-
-const
-  cStopWords: array[0..80] of string = (
-    'der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'und', 'oder', 'wo', 'wie',
-    'was', 'wer', 'wird', 'werden', 'wurde', 'ist', 'sind', 'im', 'in', 'am', 'an', 'auf', 'aus', 'bei', 'mit', 'von',
-    'vom', 'zu', 'zum', 'zur', 'fuer', 'ob', 'es', 'sich', 'nicht', 'dass', 'man', 'hier', 'nach', 'beim', 'vor',
-    'ueber', 'unter', 'durch', 'the', 'a', 'an', 'of',
-    'to', 'is', 'are', 'be', 'and', 'or', 'for', 'on', 'at', 'by', 'with', 'from', 'where', 'how', 'what', 'which',
-    'does', 'do', 'it', 'this', 'that',
-    // Marken der XML-Doku.
-    'summary', 'param', 'returns', 'remarks', 'cref', 'para', 'seealso');
-
-  // Endungen in Prüfreihenfolge (längste zuerst).
-  cSuffixes: array[0..14] of string = ('ungen', 'ung', 'heit', 'keit', 'lich', 'isch', 'ing', 'ies', 'ed', 'et',
-    'en', 'er', 'es', 'e', 's');
-  // Höchstens so viele Endungen nacheinander (strings → string → str, string → str).
-  cMaxStrips = 3;
-
-/// <summary>Umlaute und ß umschreiben, sonst klein.</summary>
-function Folded(AChar: Char): string;
-begin
-  case AChar of
-    #$00E4, #$00C4: // ä, Ä
-      Result := 'ae';
-    #$00F6, #$00D6: // ö, Ö
-      Result := 'oe';
-    #$00FC, #$00DC: // ü, Ü
-      Result := 'ue';
-    #$00DF: // ß
-      Result := 'ss';
-  else
-    Result := AChar.ToLower;
-  end;
-end;
-
-/// <summary>Beginnt an AIndex ein neues Wort innerhalb eines Bezeichners (CamelCase, Ziffern)?</summary>
-function IsBreak(const AText: string; AIndex: Integer): Boolean;
-var
-  mPrev, mChar: Char;
-begin
-  mPrev := AText[AIndex - 1];
-  mChar := AText[AIndex];
-  Result := (mChar.IsUpper and mPrev.IsLower) or (mChar.IsDigit <> mPrev.IsDigit) or
-    // HTTPServer: das S vor "erver" beginnt ein neues Wort.
-    (mChar.IsUpper and mPrev.IsUpper and (AIndex < Length(AText)) and AText[AIndex + 1].IsLower);
-end;
+  Atlas.Text.Words;
 
 class function TMeaningTerms.Words(const AText: string): TArray<string>;
-var
-  mIndex, mCount: Integer;
-  mWord: string;
-  mChar: Char;
-
-  procedure Flush;
-  begin
-    if mWord <> '' then
-    begin
-      if mCount = Length(Result) then
-      begin
-        SetLength(Result, 2 * mCount + 8);
-      end;
-      Result[mCount] := mWord;
-      Inc(mCount);
-      mWord := '';
-    end;
-  end;
-
 begin
-  Result := nil;
-  mCount := 0;
-  mWord := '';
-  for mIndex := 1 to Length(AText) do
-  begin
-    mChar := AText[mIndex];
-    if not mChar.IsLetterOrDigit then
-    begin
-      Flush;
-      Continue;
-    end;
-    if (mWord <> '') and IsBreak(AText, mIndex) then
-    begin
-      Flush;
-    end;
-    mWord := mWord + Folded(mChar);
-  end;
-  Flush;
-  SetLength(Result, mCount);
-end;
-
-/// <summary>Eine Endung von AWord abnehmen; False ohne passende Endung. „s“ nach „s“ bleibt (class, process).
-/// </summary>
-function StripSuffix(var AWord: string): Boolean;
-var
-  mSuffix: string;
-begin
-  for mSuffix in cSuffixes do
-  begin
-    if (Length(AWord) - Length(mSuffix) >= 3) and AWord.EndsWith(mSuffix) and
-      not ((mSuffix = 's') and AWord.EndsWith('ss')) then
-    begin
-      AWord := Copy(AWord, 1, Length(AWord) - Length(mSuffix));
-      if mSuffix = 'ies' then
-      begin
-        AWord := AWord + 'y';
-      end;
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := TTextWords.Words(AText);
 end;
 
 class function TMeaningTerms.Stem(const AWord: string): string;
-var
-  mStep: Integer;
 begin
-  Result := AWord;
-  for mStep := 1 to cMaxStrips do
-  begin
-    if not StripSuffix(Result) then
-    begin
-      Break;
-    end;
-  end;
+  Result := TTextWords.Stem(AWord);
 end;
 
 class function TMeaningTerms.IsStopWord(const AWord: string): Boolean;
-var
-  mStop: string;
 begin
-  for mStop in cStopWords do
-  begin
-    if mStop = AWord then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := (Length(AWord) < 2);
+  Result := TTextWords.IsStopWord(AWord);
 end;
 
 class function TMeaningTerms.Terms(const AText: string): TArray<string>;
-var
-  mWord: string;
-  mCount: Integer;
 begin
-  Result := nil;
-  mCount := 0;
-  for mWord in Words(AText) do
-  begin
-    if IsStopWord(mWord) then
-    begin
-      Continue;
-    end;
-    SetLength(Result, mCount + 1);
-    Result[mCount] := Stem(mWord);
-    Inc(mCount);
-  end;
+  Result := TTextWords.Terms(AText);
 end;
 
 class function TMeaningTerms.BuiltInSynonyms: TArray<string>;

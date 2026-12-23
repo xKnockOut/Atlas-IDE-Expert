@@ -33,14 +33,26 @@ type
     /// <summary>IAtlasNewIssueRules (Dialog) antwortet wie Vorlagen, Beschreibung und Issue-Felder.</summary>
     [Test]
     procedure RulesAnswerForDialog;
+    /// <summary>OwnText (#3805): Version und IDE aus der Vorbelegung fallen weg, Befund und Code bleiben.</summary>
+    [Test]
+    procedure RulesKeepFindingInOwnText;
     /// <summary>Vorwahl „Fehler“ des Dialogs (#2643): Typ und Vorlage nach Namen, sonst nichts.</summary>
     [Test]
     procedure RulesFindBugTypeAndForm;
-    /// <summary>Zeile „Ähnlich“ (#2643): Kennung, Titel und Zustand, ohne Zustand keine Klammer.</summary>
+    /// <summary>Ein ähnliches Issue als Text: Kennung, Titel und Zustand, ohne Zustand keine Klammer.</summary>
     [Test]
     procedure SimilarTextNamesKeyTitleAndState;
+    /// <summary>Gleich heißt: Die Zeile im Dialog sähe genauso aus.</summary>
+    [Test]
+    procedure SimilarIsSameOnlyWithAllShownParts;
     [Test]
     procedure HintsKnowProjectVersionAndRoots;
+    /// <summary>Zwei Dialoge: Der zweite öffnet erst, wenn der erste zu ist, in der Reihenfolge der Aufträge.</summary>
+    [Test]
+    procedure DialogsWaitForTheirTurn;
+    /// <summary>Scheitert ein Dialog, kommt der nächste trotzdem dran; nach Clear wartet keiner mehr.</summary>
+    [Test]
+    procedure FailedDialogKeepsTheOthers;
     /// <summary>#2437: „Anlegen“ braucht das Recht im gewählten Projekt, nicht im Projekt des Trackers.</summary>
     [Test]
     procedure LockNamesChosenProject;
@@ -50,6 +62,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -236,6 +249,27 @@ begin
     mRules.ResultText(TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Unreadable), '', ''));
 end;
 
+procedure TAtlasNewIssuePlanTests.RulesKeepFindingInOwnText;
+var
+  mRules: IAtlasNewIssueRules;
+  mForm: TAtlasIssueForm;
+  mFacts: TAtlasIssueFormFacts;
+  mMappings: TAtlasIssueFormMappings;
+begin
+  mRules := TAtlasNewIssueRules.Create;
+  Assert.IsTrue(TAtlasIssueForms.Parse(TAtlasIssueFormFile.Create('f.yml', 'name: Fehler'#10'body:'#10 +
+    '  - type: textarea'#10'    id: umgebung'#10'    attributes:'#10'      label: Umgebung'#10 +
+    '  - type: textarea'#10'    id: log'#10'    attributes:'#10'      label: Log'#10), mForm));
+  mFacts := Default(TAtlasIssueFormFacts);
+  mFacts.Version := '2.6.0';
+  mFacts.Ide := 'Delphi 13 (64-Bit-IDE)';
+  mFacts.Finding := 'Rabatt ist falsch';
+  mFacts.Code := 'X := 1;';
+  mMappings := TAtlasIssueForms.ParseMapping('umgebung=Atlas {version}, {ide}; log={log}');
+  Assert.AreEqual('### Umgebung'#10#10'_No response_'#10#10'### Log'#10#10'Rabatt ist falsch'#10#10'```pascal'#10 +
+    'X := 1;'#10'```', mRules.OwnText(mForm, '', mRules.Prefill(mForm, mMappings, mFacts), mMappings, mFacts));
+end;
+
 procedure TAtlasNewIssuePlanTests.RulesFindBugTypeAndForm;
 var
   mRules: IAtlasNewIssueRules;
@@ -280,6 +314,118 @@ begin
   Assert.AreEqual('#812 Zugriffsverletzung beim Schließen', mSimilar.Text);
   mSimilar.State := 'open';
   Assert.AreEqual('#812 Zugriffsverletzung beim Schließen (open)', mSimilar.Text);
+end;
+
+procedure TAtlasNewIssuePlanTests.SimilarIsSameOnlyWithAllShownParts;
+var
+  mSimilar, mOther: TAtlasNewIssueSimilar;
+begin
+  mSimilar := Default(TAtlasNewIssueSimilar);
+  mSimilar.Key := '#812';
+  mSimilar.Title := 'Absturz';
+  mSimilar.State := 'open';
+  mSimilar.Created := EncodeDate(2026, 12, 1);
+  mOther := mSimilar;
+  Assert.IsTrue(mSimilar.SameAs(mOther));
+  mOther.Key := '#813';
+  Assert.IsFalse(mSimilar.SameAs(mOther), 'Kennung');
+  mOther := mSimilar;
+  mOther.Title := 'Absturz beim Start';
+  Assert.IsFalse(mSimilar.SameAs(mOther), 'Titel');
+  mOther := mSimilar;
+  mOther.State := 'closed';
+  Assert.IsFalse(mSimilar.SameAs(mOther), 'Zustand');
+  mOther := mSimilar;
+  mOther.Resolved := True;
+  Assert.IsFalse(mSimilar.SameAs(mOther), 'erledigt');
+  mOther := mSimilar;
+  mOther.Created := EncodeDate(2026, 12, 2);
+  Assert.IsFalse(mSimilar.SameAs(mOther), 'angelegt');
+end;
+
+procedure TAtlasNewIssuePlanTests.DialogsWaitForTheirTurn;
+var
+  mTurns: TAtlasNewIssueTurns;
+  mLog: TStringList;
+begin
+  mTurns := Default(TAtlasNewIssueTurns);
+  mLog := TStringList.Create;
+  try
+    mTurns.Run(
+      procedure
+      begin
+        mLog.Add('1 auf');
+        mTurns.Run(
+          procedure
+          begin
+            mLog.Add('2');
+          end);
+        mTurns.Run(
+          procedure
+          begin
+            mLog.Add('3');
+          end);
+        mLog.Add('1 zu');
+      end);
+    Assert.AreEqual('1 auf,1 zu,2,3', mLog.CommaText.Replace('"', ''));
+    mTurns.Run(
+      procedure
+      begin
+        mLog.Add('4');
+      end);
+    Assert.AreEqual(5, mLog.Count, 'danach wieder sofort');
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssuePlanTests.FailedDialogKeepsTheOthers;
+var
+  mTurns: TAtlasNewIssueTurns;
+  mLog: TStringList;
+begin
+  mTurns := Default(TAtlasNewIssueTurns);
+  mLog := TStringList.Create;
+  try
+    try
+      mTurns.Run(
+        procedure
+        begin
+          mTurns.Run(
+            procedure
+            begin
+              mLog.Add('gewartet');
+            end);
+          raise EInvalidOpException.Create('Dialog');
+        end);
+      Assert.Fail('die Ausnahme bleibt beim Aufrufer');
+    except
+      on EInvalidOpException do
+      begin
+        Assert.AreEqual(0, mLog.Count);
+      end;
+    end;
+    mTurns.Run(
+      procedure
+      begin
+        mLog.Add('neu');
+      end);
+    Assert.AreEqual('gewartet,neu', mLog.CommaText);
+    mLog.Clear;
+    mTurns.Run(
+      procedure
+      begin
+        mTurns.Run(
+          procedure
+          begin
+            mLog.Add('verfällt');
+          end);
+        mTurns.Clear;
+      end);
+    Assert.AreEqual(0, mLog.Count, 'beim Entladen');
+  finally
+    mLog.Free;
+  end;
 end;
 
 procedure TAtlasNewIssuePlanTests.LockNamesChosenProject;

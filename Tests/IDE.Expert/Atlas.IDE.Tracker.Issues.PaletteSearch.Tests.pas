@@ -74,6 +74,7 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.SearchRun,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.Tests.Files,
@@ -174,6 +175,13 @@ begin
   Assert.IsTrue(mText.SameAs(TAtlasIssuePaletteSearch.Parse(YouTrackTarget, 'atl-speicher')),
     'gleiche Suche auf beiden Wegen');
   Assert.IsFalse(mText.SameAs(mKey));
+  mKey := mText;
+  mKey.Wider := 'leck';
+  Assert.IsFalse(mText.SameAs(mKey), 'andere zweite Suche (#3805)');
+  mText.Wider := 'LECK';
+  Assert.IsTrue(mText.SameAs(mKey));
+  mKey := TAtlasIssuePaletteSearch.Parse(YouTrackTarget, '#Speicher');
+  Assert.AreEqual('', mKey.Wider, 'die Palette fragt nur einmal');
 end;
 
 procedure TAtlasIssuePaletteSearchTests.DebounceOneRequestAfterTyping;
@@ -217,6 +225,15 @@ begin
     Assert.AreEqual(-1, mDebounce.WaitMs(400));
     Assert.IsFalse(mDebounce.Take(400, mText));
     Assert.AreEqual(0, mDebounce.Sent);
+  finally
+    mDebounce.Free;
+  end;
+  // Längere Wartezeit des Dialogs „Issue anlegen“ (#3805).
+  mDebounce := TAtlasIssueSearchDebounce.Create(TAtlasIssueSearchLimits.NewIssue.DelayMs);
+  try
+    mDebounce.Input('Leck', 1000);
+    Assert.IsFalse(mDebounce.Take(1599, mText));
+    Assert.IsTrue(mDebounce.Take(1600, mText));
   finally
     mDebounce.Free;
   end;
@@ -284,6 +301,7 @@ begin
   Assert.IsTrue(mUrl.EndsWith('&$top=20'), mUrl);
   Assert.AreEqual(0, Pos('Unresolved', mUrl), 'Abfrage der Einstellungen gilt nicht');
   Assert.IsTrue(mUrl.Contains('fullName'), 'Zuständig wird mitgelesen');
+  Assert.IsTrue(mUrl.Contains('%2Ccreated%2Cresolved&'), 'Alter und Erledigt der ähnlichen Issues (#3805)');
   Assert.AreEqual('', TAtlasYouTrackApi.TextSearchUrl(YouTrackTarget, '', 20));
   Assert.AreEqual('', TAtlasYouTrackApi.TextSearchUrl(TAtlasTrackerTarget.Create('youtrack', '', 'ATL', ''), 'x',
     20), 'ohne Server');

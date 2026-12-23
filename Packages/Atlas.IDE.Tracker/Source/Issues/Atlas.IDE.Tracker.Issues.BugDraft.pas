@@ -5,14 +5,14 @@
 /// Open Tools API. Der Debugger liefert über IAtlasIssueDrafts nur, was er weiß (TAtlasIssueDraftSource); Titel und
 /// Text baut Atlas.Text.IssueDraft. Hier steht, was dazwischen gehört:
 /// - Umgebung: Version von Atlas und Delphi, Plattform, Branch und Commit; der Stand des Programms (build.sourceInfo)
-///   geht vor dem der Arbeitskopie.
+///   geht vor dem der Arbeitskopie. Er gilt für den letzten lokalen Build, und so nennt ihn der Entwurf.
 /// - Verweise ins Repository nur bei GitHub, nur wenn der Tracker zum Repository der Arbeitskopie gehört (Remote
 ///   origin, kein eigenes Issue-Repository) und nur, wenn der Commit auf dem Server liegt: HEAD ohne ungepushte
-///   Commits und derselbe Commit wie im Programm. Sonst bleibt Datei:Zeile Text.
+///   Commits, derselbe Commit wie im Programm und dieses ohne Änderungen gebaut. Sonst bleibt Datei:Zeile Text.
 /// - Vorwahl „Fehler“: Typ bzw. Vorlage nach Name, Typ oder Label (TBugChecks.IsBug). Als Fehler (Hinweise im
 ///   Dialog) gilt auch eine Vorlage, deren Name das Wort enthält („Bug report“).
-/// - Ähnliche Issues: eine Suche nach Exception-Klasse (bzw. Leck) und oberster eigener Routine, höchstens
-///   cMaxSimilar; im Hintergrund aufrufen.</remarks>
+/// - Suchtext für ähnliche Issues: Exception-Klasse (bzw. Leck) und oberste eigene Routine. Er gilt, solange der
+///   vorgeschlagene Titel steht; gesucht wird im Dialog (IAtlasNewIssueSimilar).</remarks>
 unit Atlas.IDE.Tracker.Issues.BugDraft;
 
 interface
@@ -53,9 +53,6 @@ type
   end;
 
   TAtlasBugDrafts = class
-  public const
-    /// <summary>Höchstens so viele ähnliche Issues zeigt der Dialog.</summary>
-    cMaxSimilar = 3;
   public
     /// <summary>Angaben aus einem Exception-Halt; ohne Stapel der gezeigte Ort als einziger eigener Rahmen.</summary>
     class function SourceOf(const AReport: TAtlasDebugExceptionReport): TAtlasIssueDraftSource; static;
@@ -77,10 +74,6 @@ type
     /// <summary>Suchtext für ähnliche Issues: Klasse bzw. Leck und oberste eigene Routine; ohne Routine Klasse und
     /// Wörter der Meldung; '' wenn die Suche zu viel träfe.</summary>
     class function SimilarQuery(const ASource: TAtlasIssueDraftSource): string; static;
-    /// <summary>Höchstens cMaxSimilar Issues zu AQuery über ACall; leer ohne Suchtext, ohne Transport und bei
-    /// Fehlern. Im Hintergrund.</summary>
-    class function Similar(const AProvider: IAtlasTrackerProvider; const ACall: TAtlasTrackerCall;
-      const AQuery: string): TArray<TAtlasNewIssueSimilar>; static;
   end;
 
 implementation
@@ -91,7 +84,6 @@ uses
   Atlas.Text.CrashReport,
   Atlas.Text.IssueDraft.BugCheck,
   Atlas.Text.Uris,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches,
   Atlas.IDE.Tracker.Issues.KnownErrors,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
@@ -127,14 +119,14 @@ begin
 end;
 
 /// <summary>Adresse der Wurzel im Repository zu HEAD; '' ohne GitHub, ohne Push, bei einem Tracker zu einem anderen
-/// Repository oder wenn das Programm aus einem anderen Commit stammt.</summary>
+/// Repository oder wenn das Programm aus einem anderen Commit oder mit Änderungen gebaut ist.</summary>
 function LinkBaseOf(const ASource: TAtlasIssueDraftSource; const AHead: TAtlasBugDraftHead;
   const ATarget: TAtlasTrackerTarget): string;
 var
   mPage: string;
 begin
   Result := '';
-  if not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) or not AHead.Pushed then
+  if not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) or not AHead.Pushed or ASource.Dirty then
   begin
     Exit;
   end;
@@ -190,6 +182,8 @@ begin
   Result.Platform := ASource.Platform;
   Result.Branch := ASource.Branch;
   Result.Commit := ASource.Commit;
+  Result.LastBuild := ASource.Commit <> '';
+  Result.Dirty := Result.LastBuild and ASource.Dirty;
   if Result.Commit = '' then
   begin
     Result.Branch := AFacts.Head.Branch;
@@ -327,29 +321,6 @@ begin
   if Length(mQueries) > 0 then
   begin
     Result := mQueries[0];
-  end;
-end;
-
-class function TAtlasBugDrafts.Similar(const AProvider: IAtlasTrackerProvider; const ACall: TAtlasTrackerCall;
-  const AQuery: string): TArray<TAtlasNewIssueSimilar>;
-var
-  mIssues: TArray<TAtlasTrackerIssue>;
-  mError: TAtlasCiFetchError;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if (AQuery = '') or (AProvider = nil) or (ACall.Transport = nil) or
-    not AProvider.Search(ACall, AQuery, cMaxSimilar, mIssues, mError) then
-  begin
-    Exit;
-  end;
-  SetLength(Result, Length(mIssues));
-  for mIndex := 0 to High(mIssues) do
-  begin
-    Result[mIndex].Key := mIssues[mIndex].Key;
-    Result[mIndex].Title := mIssues[mIndex].Title;
-    Result[mIndex].State := mIssues[mIndex].State;
-    Result[mIndex].Page := AProvider.IssuePage(ACall.Target, mIssues[mIndex].Key);
   end;
 end;
 

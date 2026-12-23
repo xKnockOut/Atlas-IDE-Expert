@@ -32,8 +32,9 @@ type
     /// „keine Treffer“.</summary>
     class function ErrorOf(AError: TAtlasCiFetchError; AKind: TAtlasIssueSearchKind): TAtlasIssueSearchError;
       static;
-    /// <summary>Protokollzeile der Antwort, anonym: Anbieter AProvider, Anzahl oder Fehlerart.</summary>
-    class function AnswerLog(const AProvider: string; ASucceeded: Boolean; ACount: Integer;
+    /// <summary>Protokollzeile der Antwort, anonym: Suche AUse („Palettensuche“), Anbieter AProvider, Anzahl oder
+    /// Fehlerart.</summary>
+    class function AnswerLog(const AUse, AProvider: string; ASucceeded: Boolean; ACount: Integer;
       AError: TAtlasCiFetchError): string; static;
     /// <summary>Issue zur Zeile AItem: aus AIssues (Kennung ohne Groß-/Kleinschreibung), sonst aus Id und
     /// Beschreibung der Zeile; False ohne Id.</summary>
@@ -56,7 +57,7 @@ uses
 
 const
   // Protokoll anonym: Anbieter, Anzahl und Fehlerart, nie Suchtext, Kennung oder Adresse.
-  cLogAnswer = 'Palettensuche: %s, %s';
+  cLogAnswer = '%s: %s, %s';
   cLogHits = '%d Treffer';
   cLogNoAnswer = 'keine Antwort (%s)'; // german-ok: Protokollzeile, unverändert aus der Palettensuche übernommen
 
@@ -103,7 +104,7 @@ begin
   end;
 end;
 
-class function TAtlasIssuePaletteSearchPlan.AnswerLog(const AProvider: string; ASucceeded: Boolean;
+class function TAtlasIssuePaletteSearchPlan.AnswerLog(const AUse, AProvider: string; ASucceeded: Boolean;
   ACount: Integer; AError: TAtlasCiFetchError): string;
 var
   mState: string;
@@ -116,7 +117,7 @@ begin
   begin
     mState := Format(cLogNoAnswer, [TAtlasCiBuild.ErrorKey(AError)]);
   end;
-  Result := Format(cLogAnswer, [AProvider, mState]);
+  Result := Format(cLogAnswer, [AUse, AProvider, mState]);
 end;
 
 class function TAtlasIssuePaletteSearchPlan.IssueOf(const AIssues: TArray<TAtlasTrackerIssue>;

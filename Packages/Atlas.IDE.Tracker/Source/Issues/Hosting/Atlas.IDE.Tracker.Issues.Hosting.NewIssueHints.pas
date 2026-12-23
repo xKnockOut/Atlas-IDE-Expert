@@ -17,14 +17,15 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Atlas.IDE.Tracker.Issues.Contract.NewIssueHints;
+  Atlas.IDE.Tracker.Issues.Contract.NewIssueHints,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueRows;
 
 type
   /// <summary>Knopf zum Hinweis AHint gedrückt.</summary>
   TAtlasNewIssueHintEvent = procedure(const AHint: TAtlasNewIssueHint) of object;
 
   /// <summary>Die Zeilen „Hinweise“.</summary>
-  TAtlasNewIssueHintRow = class(TPanel)
+  TAtlasNewIssueHintRow = class(TAtlasNewIssueLineRow)
   public const
     /// <summary>Wartezeit nach der letzten Eingabe.</summary>
     cDelayMs = 400;
@@ -106,14 +107,7 @@ uses
   Atlas.Vcl.Theme.Service;
 
 const
-  cGap = 8;
   cTop = 2;
-  cLineHeight = 26;
-  cButtonHeight = 24;
-  cButtonExtra = 32;
-  cButtonMinWidth = 75;
-  cLabelTop = 4;
-  cLabelHeight = 18;
   cTextIds: array[TAtlasNewIssueHintKind] of TAtlasNewIssueTextId = (TAtlasNewIssueTextId.HintFieldEmpty,
     TAtlasNewIssueTextId.HintVersionMissing, TAtlasNewIssueTextId.HintStepsMissing,
     TAtlasNewIssueTextId.HintStepsUnnumbered, TAtlasNewIssueTextId.HintExpectedMissing,
@@ -257,33 +251,13 @@ begin
 end;
 
 function TAtlasNewIssueHintRow.NewButton(AIndex: Integer): TButton;
-var
-  mMeasure: TLabel;
 begin
   Result := nil;
-  if not FHints[AIndex].Fixable then
+  if FHints[AIndex].Fixable then
   begin
-    Exit;
+    Result := AddLineButton(ButtonText(FHints[AIndex]), ScaleValue(cTop + AIndex * cLineHeight),
+      Width - ScaleValue(cGap), AIndex, ButtonClick);
   end;
-  Result := TButton.Create(Self);
-  Result.Parent := Self;
-  Result.Caption := ButtonText(FHints[AIndex]);
-  Result.Tag := AIndex;
-  Result.OnClick := ButtonClick;
-  // Breite aus dem Text; ein Knopf misst ihn nicht selbst.
-  mMeasure := TLabel.Create(Self);
-  try
-    mMeasure.Parent := Self;
-    mMeasure.ShowAccelChar := False;
-    mMeasure.Caption := Result.Caption;
-    Result.Width := Max(mMeasure.Width + ScaleValue(cButtonExtra), ScaleValue(cButtonMinWidth));
-  finally
-    mMeasure.Free;
-  end;
-  Result.Height := ScaleValue(cButtonHeight);
-  Result.Top := ScaleValue(cTop + AIndex * cLineHeight);
-  Result.Left := Width - Result.Width - ScaleValue(cGap);
-  Result.Anchors := [akTop, akRight];
 end;
 
 function TAtlasNewIssueHintRow.NewLine(AIndex, ALeft: Integer): TLabel;
@@ -296,17 +270,7 @@ begin
   begin
     mRight := FButtons[AIndex].Left - ScaleValue(cGap);
   end;
-  Result := TLabel.Create(Self);
-  Result.AutoSize := False;
-  Result.ShowAccelChar := False;
-  Result.EllipsisPosition := epEndEllipsis;
-  Result.Parent := Self;
-  Result.SetBounds(ALeft, ScaleValue(cTop + cLabelTop + AIndex * cLineHeight), Max(0, mRight - ALeft),
-    ScaleValue(cLabelHeight));
-  Result.Anchors := [akLeft, akTop, akRight];
-  Result.Caption := LineText(FHints[AIndex]);
-  Result.Hint := Result.Caption;
-  Result.ShowHint := True;
+  Result := AddLineText(LineText(FHints[AIndex]), ScaleValue(cTop + AIndex * cLineHeight), ALeft, mRight);
   mKind := TAtlasSignalKind.Warn;
   if FHints[AIndex].Kind = TAtlasNewIssueHintKind.StepsNumbered then
   begin
@@ -317,13 +281,9 @@ end;
 
 procedure TAtlasNewIssueHintRow.Rebuild(ALeft: Integer);
 var
-  mCaption: TLabel;
   mIndex: Integer;
 begin
-  while ControlCount > 0 do
-  begin
-    Controls[0].Free;
-  end;
+  ClearLines;
   FLines := nil;
   FButtons := nil;
   SetLength(FLines, Length(FHints));
@@ -332,11 +292,7 @@ begin
   begin
     Exit;
   end;
-  mCaption := TLabel.Create(Self);
-  mCaption.Parent := Self;
-  mCaption.Left := ScaleValue(cGap);
-  mCaption.Top := ScaleValue(cTop + cLabelTop);
-  mCaption.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueHints);
+  AddCaption(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueHints), ScaleValue(cGap), ScaleValue(cTop));
   for mIndex := 0 to High(FHints) do
   begin
     FButtons[mIndex] := NewButton(mIndex);
