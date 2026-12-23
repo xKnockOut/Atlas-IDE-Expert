@@ -246,7 +246,7 @@ begin
   // Issue aus einem anderen Tracker-Projekt (#2645): nie in der Arbeitskopie des gerade gewählten beginnen.
   if (Keep <> nil) and (Context.Actions <> nil) and Context.Selection.FocusOn(ATarget) then
   begin
-    Context.Actions.Start(AIssue, Options.Start);
+    Context.Actions.StartFocused(AIssue, Options.Start);
   end;
 end;
 

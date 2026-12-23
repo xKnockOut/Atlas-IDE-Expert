@@ -432,6 +432,7 @@ begin
   Assert.AreEqual('plugin', mIssues[0].Labels[0]);
   Assert.AreEqual('willkommensseite', mIssues[0].Labels[1]);
   Assert.AreEqual('beispiel', mIssues[0].Assignee, 'Zuständig für die Palette (#1270)');
+  Assert.AreEqual('beispiel', mIssues[0].AssigneeLogin, 'für „mir zugewiesen“');
   Assert.AreEqual('anna', mIssues[0].Author, 'Verfasser für die Rechte (#2437)');
   Assert.AreEqual('', mIssues[1].Author);
   Assert.AreEqual('', mIssues[1].Assignee);
@@ -577,7 +578,9 @@ begin
   Assert.AreEqual('project: {Atlas IDE} for: me #Unresolved', TAtlasYouTrackApi.FullQuery(mTarget));
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/issues?query=project%3A%20ATL%20for%3A%20me%20%23Unresolved' +
     '&fields=idReadable%2CnumberInProject%2Csummary%2CcustomFields%28name%2Cvalue%28name%2Cpresentation%2Clogin' +
-    '%2CfullName%29%29%2Cupdated%2Creporter%28login%29%2Cwatchers%28hasStar%29&$top=20', TAtlasYouTrackApi.IssuesUrl(YouTrackTarget, 20));
+    '%2CfullName%29%29%2Cupdated%2Creporter%28login%29%2Cwatchers%28hasStar%29' +
+    '%2Ctags%28id%2Cname%2Ccolor%28background%2Cforeground%29%29&$top=20',
+    TAtlasYouTrackApi.IssuesUrl(YouTrackTarget, 20));
 end;
 
 procedure TAtlasYouTrackTrackerTests.ParsesIssuesFromFixture;
@@ -592,7 +595,8 @@ begin
   Assert.AreEqual('In Progress', mIssues[0].State);
   Assert.AreEqual('Major', mIssues[0].Priority);
   Assert.AreEqual('Sprint 42', mIssues[0].Sprint);
-  Assert.AreEqual('Beispiel', mIssues[0].Assignee, 'Zuständig für die Palette (#1270)');
+  Assert.AreEqual('Erika Beispiel', mIssues[0].Assignee, 'Zuständig für die Palette (#1270)');
+  Assert.AreEqual('beispiel', mIssues[0].AssigneeLogin, 'für „mir zugewiesen“');
   Assert.AreEqual('anna', mIssues[0].Author, 'Verfasser für die Rechte (#2437)');
   Assert.AreEqual('', mIssues[1].Author);
   Assert.AreEqual(EncodeDateTime(2026, 11, 30, 8, 15, 0, 0), mIssues[0].Updated, 1 / SecsPerDay,

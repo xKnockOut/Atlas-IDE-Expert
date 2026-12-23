@@ -14,6 +14,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Stars,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.Plugin.Calls.Contract;
 
@@ -31,8 +32,9 @@ type
     ['{7E2A5C93-4B1D-4F86-9C3A-1D8B6E40F27C}']
     /// <summary>Zeile AIssue bietet „Prüfen …“ statt „Beginnen“ (#2126).</summary>
     function Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
-    /// <summary>Felder einer Zeile: GitHub die Labels, YouTrack Zustand, Priorität und Sprint.</summary>
-    function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+    /// <summary>Felder einer Zeile: GitHub die Labels, YouTrack Zustand, Priorität und Sprint; ohne Labels, wenn
+    /// AView die Tags daneben als farbige Chips zeigt (#3803).</summary>
+    function Fields(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): TArray<string>;
     /// <summary>Branch, den „Beginnen“ für AIssue anlegt; '' = „Beginnen“ merkt das Issue nur.</summary>
     function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
   end;
@@ -54,6 +56,10 @@ type
     function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>„Abfragen bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
     procedure EditQueries;
+    /// <summary>Nur noch Issues mit dem Tag ATag des Trackers ATarget zeigen (#3803): bei „Alle zusammen“ über den
+    /// Filter der gemeinsamen Liste, sonst als zusätzlicher Filter seines Projekts. True, wenn die Kachel jetzt
+    /// danach filtert; False, wenn sie diesen Tracker nicht zeigen kann, dann ist nichts geändert.</summary>
+    function FilterTag(const ATarget: TAtlasTrackerTarget; const ATag: TAtlasIssueTag): Boolean;
   end;
 
   IAtlasIssuesSource = interface(IAtlasShownSource)

@@ -39,19 +39,15 @@ type
   end;
 
   /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Stern, Auswahl, Entwürfe und
-  /// Fehler.</summary>
+  /// Hinweise.</summary>
   TFakeIssueView = class(TInterfacedObject, IAtlasIssueView)
   private
-    /// <summary>Gezeigtes Issue und Sperren.</summary>
-    FState: TAtlasIssueViewState;
     /// <summary>Gesetzte Schalter.</summary>
     FFlags: TAtlasIssueFlags;
     /// <summary>Ereignisse der Steuerung.</summary>
     FEvents: TAtlasIssueViewEvents;
     /// <summary>Texte aus AddCommentDraft.</summary>
     FDrafts: string;
-    /// <summary>Texte aus ShowError.</summary>
-    FErrors: string;
     /// <summary>Auswahl aus BindComment.</summary>
     FAudience: IAtlasAudienceChoice;
     /// <summary>Editor aus BindComment.</summary>
@@ -63,6 +59,10 @@ type
     /// <summary>Reiter „Entwicklung“.</summary>
     FDevelopment: IAtlasIssueDevelopmentView;
   public
+    /// <summary>Gezeigtes Issue und Sperren; ShowDetails und SetLocks setzen sie.</summary>
+    State: TAtlasIssueViewState;
+    /// <summary>Texte aus ShowError.</summary>
+    Notices: TArray<string>;
     /// <inheritdoc/>
     procedure ShowEmpty;
     /// <inheritdoc/>
@@ -89,7 +89,7 @@ type
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
     /// <inheritdoc/>
-    function ChecklistView: IAtlasIssueChecklistView;
+    function ChecklistView: IAtlasIssueChecklistView; virtual;
     /// <inheritdoc/>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <inheritdoc/>
@@ -114,8 +114,6 @@ type
     procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
     /// <summary>Texte aus AddCommentDraft, mit „|“ getrennt.</summary>
     property Drafts: string read FDrafts;
-    /// <summary>Texte aus ShowError, mit „|“ getrennt.</summary>
-    property Errors: string read FErrors;
     /// <summary>Auswahl aus BindComment, wer den Kommentar sieht; nil ohne.</summary>
     property Audience: IAtlasAudienceChoice read FAudience;
     /// <summary>Text im Kommentarfeld; leert sich wie im Fenster, wenn er gesendet ist oder ein Feld mit Editor neu
@@ -211,14 +209,15 @@ end;
 
 procedure TFakeIssueView.ShowEmpty;
 begin
-  FState := Default(TAtlasIssueViewState);
+  State := Default(TAtlasIssueViewState);
 end;
 
 procedure TFakeIssueView.ShowDetails(const ADetails: TAtlasTrackerDetails; ANow: TDateTime; const AStale: string;
   ACommentsOff: Boolean);
 begin
-  FState.Details := ADetails;
-  FState.HasDetails := True;
+  State.Details := ADetails;
+  State.HasDetails := True;
+  State.Stale := AStale;
 end;
 
 procedure TFakeIssueView.SetAnchor(AAnchor: TDateTime);
@@ -228,7 +227,7 @@ end;
 
 procedure TFakeIssueView.ShowError(const AText: string; AFix: TAtlasIssueFix);
 begin
-  FErrors := FErrors + AText + '|';
+  Notices := Notices + [AText];
 end;
 
 function TFakeIssueView.SetImage(const AUrl: string; const AData: TBytes): Boolean;
@@ -282,7 +281,7 @@ end;
 
 procedure TFakeIssueView.ReplaceDescription(const AText: string);
 begin
-  FState.Details.Description := AText;
+  State.Details.Description := AText;
 end;
 
 function TFakeIssueView.ChecklistView: IAtlasIssueChecklistView;
@@ -305,12 +304,12 @@ end;
 
 procedure TFakeIssueView.SetLocks(const ALocks: TAtlasIssueLocks);
 begin
-  FState.Locks := ALocks;
+  State.Locks := ALocks;
 end;
 
 procedure TFakeIssueView.SetStar(const AStar: TAtlasTrackerStarState);
 begin
-  FState.Star := AStar;
+  State.Star := AStar;
 end;
 
 procedure TFakeIssueView.SetRules(const ARules: IAtlasIssueViewRules);
@@ -339,7 +338,7 @@ end;
 
 function TFakeIssueView.GetState: TAtlasIssueViewState;
 begin
-  Result := FState;
+  Result := State;
 end;
 
 function TFakeIssueView.GetFlags: TAtlasIssueFlags;

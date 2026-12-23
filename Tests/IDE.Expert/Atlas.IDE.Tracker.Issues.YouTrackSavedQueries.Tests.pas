@@ -42,6 +42,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackSavedQueries,
   Atlas.Tests.TrackerPages;
 
@@ -142,7 +143,7 @@ begin
   mPages := TTrackerPages.Create;
   mTransport := mPages;
   mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), cQueries);
-  mPages.Answer(TAtlasYouTrackSavedQueries.MeUrl(CallOf(nil).Target), '{"login":"marco"}');
+  mPages.Answer(TAtlasYouTrackApi.MeUrl(CallOf(nil).Target), '{"login":"marco"}');
   mProvider := TAtlasYouTrackTracker.Create;
   Assert.IsTrue(Supports(mProvider, IAtlasTrackerSavedQueries, mSaved));
   Assert.IsTrue(mSaved.SavedQueries(CallOf(mTransport), mQueries, mError));

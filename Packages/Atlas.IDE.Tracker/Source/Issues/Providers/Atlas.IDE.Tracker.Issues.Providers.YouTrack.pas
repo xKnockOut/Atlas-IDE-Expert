@@ -333,7 +333,7 @@ end;
 
 function TAtlasYouTrackTracker.ProbeUrl(const ATarget: TAtlasTrackerTarget): string;
 begin
-  Result := TAtlasYouTrackSavedQueries.MeUrl(ATarget);
+  Result := TAtlasYouTrackApi.MeUrl(ATarget);
 end;
 
 function TAtlasYouTrackTracker.ListUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string;

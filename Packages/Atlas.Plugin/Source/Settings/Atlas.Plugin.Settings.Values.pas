@@ -3352,6 +3352,8 @@ type
     property IssuesCountsEditor: Boolean read FIssues.IssuesCountsEditor write FIssues.IssuesCountsEditor;
     /// <summary>issues.queryAssist (#2438): Vorschläge und Fehlerstellen beim Tippen von Abfragen.</summary>
     property IssuesQueryAssist: Boolean read FIssues.IssuesQueryAssist write FIssues.IssuesQueryAssist;
+    /// <summary>issues.tags (#3803): Tags bzw. Labels als Chips zeigen, setzen und danach filtern.</summary>
+    property IssuesTags: Boolean read FIssues.IssuesTags write FIssues.IssuesTags;
     /// <summary>Klappliste „Tracker-Projekt“ im Bereich „Meine Issues“ (#1927, issues.projectPicker); aus = keine
     /// Klappliste, das Tracker-Projekt folgt dem Delphi-Projekt wie vorher.</summary>
     property IssuesProjectPicker: Boolean read FIssues.IssuesProjectPicker write FIssues.IssuesProjectPicker;

@@ -21,6 +21,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
@@ -60,7 +61,13 @@ type
     CanSummarize,
     /// <summary>Knopf „Zusammenfassen“ in der Werkzeugleiste (genug Kommentare, issues.aiSummary.minComments).
     /// </summary>
-    SummaryButton);
+    SummaryButton,
+    /// <summary>issues.tags (#3803): Tags als farbige Chips in einer eigenen Zeile statt als Abzeichen.</summary>
+    Tags,
+    /// <summary>Tags nur zeigen: kein „×“ und kein „+“. Filtern geht weiter.</summary>
+    TagsReadOnly,
+    /// <summary>Ein Tag wird gerade gesetzt oder entfernt: „×“ und „+“ ruhen.</summary>
+    TagsBusy);
   /// <summary>Zustand der Zusammenfassung (#2462).</summary>
   TAtlasIssueSummaryKind = (None, Running, Ready, Failed);
 {$SCOPEDENUMS OFF}
@@ -110,6 +117,8 @@ type
     Now: TDateTime;
     CommentsExpanded: Boolean;
     CommentsOff: Boolean;
+    /// <summary>„Stand vom …“ aus ShowDetails; '' = aktuell.</summary>
+    Stale: string;
     /// <summary>Anker einer Meldung (#1271): Zeit des ersten neuen Kommentars (UTC); 0 = oben.</summary>
     Anchor: TDateTime;
     /// <summary>Anker, dessen Kommentar gefunden und hervorgehoben ist; gilt bis zum nächsten Laden. 0 = keiner.
@@ -176,6 +185,8 @@ type
     Summarize: TProc;
     /// <summary>Unit aus der Zusammenfassung im Editor öffnen (Pfad).</summary>
     OpenUnit: TProc<string>;
+    /// <summary>Klick in der Tag-Zeile (#3803); nach dem Klick gemeldet.</summary>
+    Tag: TProc<TAtlasIssueTagRequest>;
   end;
 
   /// <summary>Entscheidungen der Ansicht „Atlas-Issue“ (Root); die Steuerung setzt sie mit SetRules.</summary>

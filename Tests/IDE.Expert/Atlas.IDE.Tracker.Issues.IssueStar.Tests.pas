@@ -227,10 +227,10 @@ begin
   ShowIssue('ATL-12', 45000);
   FStar.Toggle;
   FDone(TAtlasTrackerWriteResult.Ok);
-  Assert.AreEqual('', FView.Errors, 'gelungen');
+  Assert.AreEqual('', string.Join('|', FView.Notices), 'gelungen');
   FStar.Toggle;
   FDone(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotFound, 404, ''));
-  Assert.Contains(FView.Errors, 'ATL-12');
+  Assert.Contains(string.Join('|', FView.Notices), 'ATL-12');
 end;
 
 procedure TAtlasIdeIssueStarTests.SilentAfterStop;
@@ -240,7 +240,7 @@ begin
   FContext.Stop;
   FStar.Stop;
   FDone(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, ''));
-  Assert.AreEqual('', FView.Errors);
+  Assert.AreEqual('', string.Join('|', FView.Notices));
   FToggled := '';
   FStar.Toggle;
   Assert.AreEqual('', FToggled);

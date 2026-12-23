@@ -99,6 +99,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.VersionControl.Repository.Internals.SvnLayout,
@@ -575,14 +576,20 @@ begin
   mValue := Issue('#753', 753, 'x');
   mValue.Labels := ['plugin', 'willkommensseite'];
   mValue.State := 'open';
-  mFields := TAtlasMyIssues.Fields(mValue);
+  mFields := TAtlasMyIssues.Fields(mValue, False);
   Assert.AreEqual(2, Integer(Length(mFields)), 'GitHub: nur Labels');
   Assert.AreEqual('plugin', mFields[0]);
+  // Die Zeile zeigt Tags (#3803): Labels stünden doppelt da. Ein älterer Zwischenspeicher kennt nur Labels.
+  Assert.AreEqual(2, Integer(Length(TAtlasMyIssues.Fields(mValue, True))), 'noch ohne Tags');
+  mValue.Tags := [TAtlasIssueTag.Create('plugin', 'plugin', 'e30000', '')];
+  Assert.AreEqual(2, Integer(Length(TAtlasMyIssues.Fields(mValue, False))), 'issues.tags aus');
+  Assert.AreEqual(0, Integer(Length(TAtlasMyIssues.Fields(mValue, True))));
   mValue := Issue('ATL-123', 123, 'x');
   mValue.State := 'In Progress';
   mValue.Priority := 'Major';
   mValue.Sprint := 'Sprint 42';
-  mFields := TAtlasMyIssues.Fields(mValue);
+  mValue.Tags := [TAtlasIssueTag.Create('6-5', 'Star', '#e30000', '#fff')];
+  mFields := TAtlasMyIssues.Fields(mValue, True);
   Assert.AreEqual(3, Integer(Length(mFields)));
   Assert.AreEqual('In Progress', mFields[0]);
   Assert.AreEqual('Major', mFields[1]);
@@ -620,7 +627,8 @@ begin
   mItem.PullRequest.Checks := TAtlasTrackerChecks.Failure;
   mItem.PullRequest.Draft := True;
   mItem.Updated := IncMinute(Now0, -5);
-  mItem.Assignee := 'jana, ben';
+  mItem.Assignee := 'Jana J, Ben B';
+  mItem.AssigneeLogin := 'jana, ben';
   mItem.Author := 'anna';
   mItem.Star := TAtlasTrackerStar.Starred;
   TAtlasMyIssues.Recorded(mState, GitHub, Now0, True, [mItem], TAtlasCiFetchError.None);
@@ -646,7 +654,8 @@ begin
   Assert.AreEqual<TAtlasTrackerChecks>(TAtlasTrackerChecks.Failure, mBack.Items[0].PullRequest.Checks);
   Assert.IsTrue(mBack.Items[0].PullRequest.Draft);
   Assert.IsTrue(SameDateTime(IncMinute(Now0, -5), mBack.Items[0].Updated), 'Sortierung nach einem Neustart');
-  Assert.AreEqual('jana, ben', mBack.Items[0].Assignee, 'Filter „mir zugewiesen“ nach einem Neustart');
+  Assert.AreEqual('Jana J, Ben B', mBack.Items[0].Assignee);
+  Assert.AreEqual('jana, ben', mBack.Items[0].AssigneeLogin, 'Filter „mir zugewiesen“ nach einem Neustart');
   Assert.AreEqual('anna', mBack.Items[0].Author, 'Rechte an eigenen Issues nach einem Neustart');
   Assert.AreEqual<TAtlasTrackerStar>(TAtlasTrackerStar.Starred, mBack.Items[0].Star, 'Stern nach einem Neustart');
   Assert.AreEqual('#753', mBack.Active.Key);
