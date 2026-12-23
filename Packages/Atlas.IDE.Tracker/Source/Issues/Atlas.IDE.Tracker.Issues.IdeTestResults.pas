@@ -534,6 +534,10 @@ begin
   mTitle := TAtlasTestResultsMessages.Fmt(TAtlasTestResultsMessageId.NotificationsBuildServerRed,
     [TAtlasTestResults.ProviderCaption(AJob.Provider), ABuild.Number, ChangeFileExt(ExtractFileName(AProject), '')]);
   mText := TAtlasTestResultsMessages.BuildText(ABuild);
+  if ABuild.Workflow <> '' then
+  begin
+    mText := ABuild.Workflow + cSeparator + mText;
+  end;
   if AJob.JobBranch <> '' then
   begin
     mText := mText + cSeparator + AJob.JobBranch;
