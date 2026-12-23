@@ -1,0 +1,12 @@
+﻿### Behoben
+- MCP `check_changes`: Units mit `{$I}`-Dateien melden keine unveränderten Deklarationen mehr als entfernt; geplanter und gespeicherter Stand werden gleich gelesen, ebenso bei `get_merge_risks`.
+- MCP `check_changes`: Solange der Index lädt, steht der Hinweis darüber; ohne die Unit System im Index sagt der Bericht, dass entfernte Deklarationen in den Verwendern nicht geprüft wurden, statt Entwarnung zu geben.
+- MCP `check_changes`: Eine Unit an einem neuen Ort wird mit der gespeicherten Unit gleichen Namens verglichen und ersetzt sie bei der Prüfung.
+- MCP `check_changes`: Erzeugte Units mit Tausenden Konstanten brauchen Sekunden statt Minuten; ein Abbruch wirkt auch zwischen den geplanten Dateien.
+- MCP `run_tests` und `get_diagnostics` enden, wenn der Client die Anfrage abbricht, statt den Server bis zum Ende zu blockieren.
+- MCP `find_output_source`: `"outputRoutines": null` gilt wie nicht angegeben, ein einzelner Text wie eine Liste mit einem Eintrag.
+- MCP `check_code` meldet einen nicht deklarierten Bezeichner nur noch einmal.
+- Englische Berichte (MCP-Werkzeuge, `--check`, `--fix`) nennen die Konfidenz auf Englisch.
+- MCP `find_breaking_commit`: Meldungen zur Erkennung des Kommandozeilen-Compilers stehen im Protokoll des Servers.
+- Der Dialog „Unit aufteilen“ nennt die Zahlen des Servers richtig Codezeilen.
+- Dokumentation: `get_unit_sources` und `get_conditional_symbols` stehen auch in der englischen MCP-Übersicht; „Meine Issues“ nennt die heutigen Schlüssel `issues.*`.
