@@ -32,6 +32,13 @@
 ///   Threads der Aufbauten. Größere Schlüssel lesen eine aktuelle Fassung nicht
 ///   neu, kleinere ersetzen sie (Supersedes). Vorher galt für Projektdateien
 ///   die zuletzt, für über uses erreichte Units die zuerst gelesene Fassung.
+///   Das gilt nur zwischen Schlüsseln, die gerade ein Projekt mit dieser Unit
+///   benutzt (IIndexActiveProjects): Nach einem Wechsel von Konfiguration,
+///   Plattform oder Defines ersetzt der Aufbau die alte Fassung immer, und was
+///   er nicht mehr erreicht, fällt aus dem Index, sobald kein Projekt den alten
+///   Schlüssel mehr benutzt. Geänderte Dateien und ungespeicherten Text
+///   übernimmt nur ein Projekt, das die Unit enthält (IsInCharge); wer
+///   Änderungen meldet, gibt sie deshalb allen Projekten der Gruppe.
 ///   Verschiedene Art: Die Fassung als Projekt-Unit (Projektdatei oder
 ///   Suchpfad) verdrängt jede Bibliotheksfassung (über uses oder aus der
 ///   Bibliothek erreicht), unabhängig vom Schlüssel. Eingetragen wird mit
@@ -62,6 +69,7 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
+  Atlas.Common.Index.ActiveProjects,
   Atlas.Common.Index.Cache;
 
 type
@@ -85,20 +93,6 @@ type
 
   /// <summary>Eine Stufe des Aufbaus ist fertig; APartial ist der Stand bis dahin.</summary>
   TIndexStageDone = reference to procedure(const APartial: TIndexBuildResult);
-
-  /// <summary>Defines je Datei (#647): Dateien unter LibraryRoots (Delphi-Installation) mit LibraryDefines, alle
-  /// anderen mit denen des Projekts.</summary>
-  TIndexFileDefines = record
-    Project: TArray<string>;
-    LibraryDefines: TArray<string>;
-    LibraryRoots: TArray<string>;
-    /// <summary>Defines für AFileName: LibraryDefines unter LibraryRoots, sonst die des Projekts.</summary>
-    function DefinesOf(const AFileName: string): TArray<string>;
-    /// <summary>Schlüssel der Defines für AFileName (TUnitIndex.DefinesKey).</summary>
-    function KeyOf(const AFileName: string): string;
-    /// <summary>Liegt AFileName unter einem der Ordner aus ARoots?</summary>
-    class function IsUnder(const AFileName: string; const ARoots: TArray<string>): Boolean; static;
-  end;
 
   /// <summary>Threadsichere Menge von Schlüsseln (Großschreibung) für den Builder: nicht gefundene Units und
   /// Dateien, die gerade ein Thread liest (#1236).</summary>
@@ -164,6 +158,8 @@ type
     // Gründe fehlender Units (#2993): die des Index, nil bei einem Index ohne sie.
     FGaps: IIndexGaps;
     FGapProbe: TUnitGapProbe;
+    // Projekte, die denselben Index füllen (#3983): die des Index, nil bei einem Index ohne sie.
+    FProjects: IIndexActiveProjects;
     // Dateien, die gerade ein Thread liest.
     FInFlight: TIndexKeySet;
     FIncludePaths: TArray<string>;
@@ -172,13 +168,21 @@ type
     FOnProjectDone: TIndexStageDone;
     /// <summary>Verwendungen werden gesammelt: nur für Projekt-Units und nur, wenn der Index sie führt.</summary>
     function WantsUsages(ALibrary: Boolean): Boolean;
-    /// <summary>Verdrängt die Fassung dieses Aufbaus AExisting aus dem Index (#3983)? Als Projekt-Unit jede
-    /// Bibliotheksfassung, als Bibliotheksfassung nie eine Projekt-Unit; bei gleicher Art (ALibrary) mit ordinal
-    /// kleinerem Defines-Schlüssel, eine Fassung ohne Schlüssel verdrängt jede.</summary>
+    /// <summary>Gilt AExisting für ein angemeldetes Projekt? AOwnKey ist der Schlüssel dieses Aufbaus für die Datei.
+    /// False, wenn kein Projekt mit der Unit ihren Defines-Schlüssel noch benutzt; ohne Schlüssel True.</summary>
+    function IsCurrent(const AExisting: TUnitIndex; const AOwnKey: string): Boolean;
+    /// <summary>Übernimmt dieses Projekt Änderungen an AExisting? Ja, wenn es die Datei enthält; enthält sie keines
+    /// (über uses erreicht), das mit dem Schlüssel der Fassung, bei einer nicht mehr gültigen jedes.</summary>
+    function IsInCharge(const AExisting: TUnitIndex): Boolean;
+    /// <summary>Verdrängt die Fassung dieses Aufbaus AExisting aus dem Index (#3983)? Eine, die für kein Projekt mehr
+    /// gilt (IsCurrent), immer. Sonst als Projekt-Unit jede Bibliotheksfassung, als Bibliotheksfassung nie eine
+    /// Projekt-Unit; bei gleicher Art (ALibrary) mit ordinal kleinerem Defines-Schlüssel oder ungespeicherten Text
+    /// mit gleichem, eine Fassung ohne Schlüssel verdrängt jede.</summary>
     function Supersedes(const AExisting: TUnitIndex; ALibrary: Boolean): Boolean;
     /// <summary>Trägt AUnit ein, außer der Stand derselben Datei im Index geht ihr vor (#3983): gleicher
     /// Zeitstempel und die Fassung dieses Aufbaus verdrängt ihn nicht, bei gleicher Art nur mit ordinal kleinerem
-    /// Schlüssel. Geprüft unter der Sperre des Index, daher unabhängig von parallelen Aufbauten.</summary>
+    /// Schlüssel. Eine für kein Projekt mehr gültige Fassung geht nie vor. Geprüft unter der Sperre des Index, daher
+    /// unabhängig von parallelen Aufbauten.</summary>
     procedure AddVersion(const AUnit: TUnitIndex);
     /// <summary>Startpunkte der uses-Suche: alle uses im Index. Units im Index gelten als gesehen, außer eine
     /// Bibliotheksfassung, die dieser Aufbau verdrängt (#3983).</summary>
@@ -208,6 +212,9 @@ type
     /// <summary>Folgt den uses aller Units im Index und holt die gefundenen Units nach, bis nichts mehr offen ist oder
     /// abgebrochen wird.</summary>
     procedure IndexReferenced(var AResult: TIndexBuildResult; const ARun: TIndexStageRun);
+    /// <summary>Entfernt Units, deren Defines-Schlüssel kein Projekt mehr benutzt, z. B. nach einem Wechsel der
+    /// Plattform nachgeladene, die der Aufbau nicht erreicht hat; EnsureUnit lädt sie bei Bedarf neu.</summary>
+    procedure RemoveUnused;
     /// <summary>Holt die über uses genannte Unit AName in den Index, falls nötig; AUses sind die uses, denen der
     /// Aufbau weiter folgt. False, wenn es nichts zu folgen gibt.</summary>
     function NextReferenced(const AName: string; var AResult: TIndexBuildResult;
@@ -216,7 +223,8 @@ type
     /// ARun.Turn auf ihre Reihe; False bei Abbruch (dann ist AResult.Cancelled gesetzt).</summary>
     function RunStage(AStage: TIndexStage; const AFiles: TArray<string>; const ALabel: string; ADone: Integer;
       var AResult: TIndexBuildResult; const ARun: TIndexStageRun): Boolean;
-    /// <summary>Eine Dateiänderung übernehmen; liefert die Zahl geänderter Units.</summary>
+    /// <summary>Eine Dateiänderung übernehmen, soweit dieses Projekt zuständig ist (IsInCharge); liefert die Zahl
+    /// geänderter Units.</summary>
     function ApplyChange(const AChange: TFileChange; var AIgnored: TIndexBuildResult): Integer;
   public
     /// <summary>Builder für AIndex über AFileSystem; ADefines gelten für die Projektdateien, AResolveUnit findet Units
@@ -244,10 +252,12 @@ type
       const ACancelled: TIndexCancelled; const ATurn: IIndexTurn): TIndexBuildResult; overload;
     /// <summary>Indiziert die Unit, falls noch nicht vorhanden. False, wenn sie nicht gefunden wird.</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
-    /// <summary>Übernimmt Dateiänderungen; liefert die Zahl geänderter Units.</summary>
+    /// <summary>Übernimmt Dateiänderungen an Units dieses Projekts und an denen, die keinem gehören; gelöschte
+    /// Dateien immer. Liefert die Zahl geänderter Units.</summary>
     function ApplyChanges(const AChanges: TArray<TFileChange>): Integer;
     /// <summary>Ungespeicherter Text einer bekannten Unit (Tipp-Pause, #492): nur im Speicher, ohne Cache;
-    /// True, wenn der Index sich dadurch geändert hat.</summary>
+    /// True, wenn der Index sich dadurch geändert hat. Enthalten mehrere Projekte die Unit, übernimmt ihn das mit
+    /// dem kleinsten Defines-Schlüssel.</summary>
     function ApplyText(const AFileName, AText: string): Boolean;
     /// <summary>Suchpfade für $I nach dem Ordner der Unit (Projekt-Suchpfade, dann Bibliothekspfade).</summary>
     property IncludePaths: TArray<string> read FIncludePaths write FIncludePaths;
@@ -378,42 +388,6 @@ begin
     Result := mList.ToArray;
   finally
     mList.Free;
-  end;
-end;
-
-{ TIndexFileDefines }
-
-function TIndexFileDefines.DefinesOf(const AFileName: string): TArray<string>;
-begin
-  // RTL, VCL und FMX einmal je Compiler und Plattform statt je Projekt-Defines (#647).
-  if IsUnder(AFileName, LibraryRoots) then
-  begin
-    Result := LibraryDefines;
-  end
-  else
-  begin
-    Result := Project;
-  end;
-end;
-
-function TIndexFileDefines.KeyOf(const AFileName: string): string;
-begin
-  Result := AnsiUpperCase(String.Join(';', DefinesOf(AFileName)));
-end;
-
-class function TIndexFileDefines.IsUnder(const AFileName: string; const ARoots: TArray<string>): Boolean;
-var
-  mRoot: string;
-begin
-  // Windows-Pfade auch unter anderen Systemen (Tests): beide Trenner gelten.
-  Result := False;
-  for mRoot in ARoots do
-  begin
-    if (mRoot <> '') and AFileName.StartsWith(mRoot, True) and (CharInSet(mRoot[Length(mRoot)], ['\', '/']) or
-      ((Length(AFileName) > Length(mRoot)) and CharInSet(AFileName[Length(mRoot) + 1], ['\', '/']))) then
-    begin
-      Exit(True);
-    end;
   end;
 end;
 
@@ -566,10 +540,15 @@ begin
   FFailedUnits := TIndexKeySet.Create;
   FInFlight := TIndexKeySet.Create;
   Supports(AIndex, IIndexGaps, FGaps);
+  Supports(AIndex, IIndexActiveProjects, FProjects);
 end;
 
 destructor TIndexBuilder.Destroy;
 begin
+  if FProjects <> nil then
+  begin
+    FProjects.Withdraw(Self);
+  end;
   FInFlight.Free;
   FFailedUnits.Free;
   FCache.Free;
@@ -672,14 +651,44 @@ begin
     end);
 end;
 
-function TIndexBuilder.Supersedes(const AExisting: TUnitIndex; ALibrary: Boolean): Boolean;
+function TIndexBuilder.IsCurrent(const AExisting: TUnitIndex; const AOwnKey: string): Boolean;
 begin
+  Result := (FProjects = nil) or (AExisting.DefinesKey = '') or (AExisting.DefinesKey = AOwnKey) or
+    FProjects.IsUsed(AExisting.FileName, AExisting.DefinesKey, not AExisting.Library_);
+end;
+
+function TIndexBuilder.IsInCharge(const AExisting: TUnitIndex): Boolean;
+var
+  mOwnKey: string;
+begin
+  if (FProjects = nil) or FProjects.Owns(Self, AExisting.FileName) then
+  begin
+    Exit(True);
+  end;
+  if FProjects.IsOwned(AExisting.FileName) then
+  begin
+    Exit(False);
+  end;
+  mOwnKey := FDefines.KeyOf(AExisting.FileName);
+  Result := (AExisting.DefinesKey = '') or (AExisting.DefinesKey = mOwnKey) or not IsCurrent(AExisting, mOwnKey);
+end;
+
+function TIndexBuilder.Supersedes(const AExisting: TUnitIndex; ALibrary: Boolean): Boolean;
+var
+  mOwnKey: string;
+  mOrder: Integer;
+begin
+  mOwnKey := FDefines.KeyOf(AExisting.FileName);
+  if not IsCurrent(AExisting, mOwnKey) then
+  begin
+    Exit(True);
+  end;
   if AExisting.Library_ <> ALibrary then
   begin
     Exit(not ALibrary);
   end;
-  Result := (AExisting.DefinesKey = '') or
-    (CompareStr(FDefines.KeyOf(AExisting.FileName), AExisting.DefinesKey) < 0);
+  mOrder := CompareStr(mOwnKey, AExisting.DefinesKey);
+  Result := (AExisting.DefinesKey = '') or (mOrder < 0) or (AExisting.Unsaved and (mOrder = 0));
 end;
 
 procedure TIndexBuilder.AddVersion(const AUnit: TUnitIndex);
@@ -690,7 +699,7 @@ begin
   FIndex.AddUnitUnless(AUnit,
     function(const AExisting: TUnitIndex): Boolean
     begin
-      if AExisting.Stamp <> mUnit.Stamp then
+      if (AExisting.Stamp <> mUnit.Stamp) or not IsCurrent(AExisting, mUnit.DefinesKey) then
       begin
         Exit(False);
       end;
@@ -819,6 +828,23 @@ begin
   Inc(AResult.Parsed);
 end;
 
+procedure TIndexBuilder.RemoveUnused;
+var
+  mUnit: TUnitIndex;
+begin
+  if FProjects = nil then
+  begin
+    Exit;
+  end;
+  for mUnit in FIndex.Units do
+  begin
+    if (mUnit.DefinesKey <> '') and not FProjects.IsUsed(mUnit.FileName, mUnit.DefinesKey, False) then
+    begin
+      FIndex.RemoveFile(mUnit.FileName);
+    end;
+  end;
+end;
+
 procedure TIndexBuilder.IndexReferenced(var AResult: TIndexBuildResult; const ARun: TIndexStageRun);
 var
   mPending: TQueue<string>;
@@ -859,6 +885,7 @@ var
   mExisting: TUnitIndex;
   mFileName: string;
   mStamp: Int64;
+  mLibrary: Boolean;
   mWatch: TStopwatch;
 begin
   AUses := nil;
@@ -884,7 +911,10 @@ begin
     begin
       AProgress(TIndexProgressKind.Report, AName, -1);
     end;
-    if not (IndexFile(mFileName, True, AResult) and FIndex.FindFile(mFileName, mExisting)) then
+    // Eine Unit der eigenen Suchpfade gleich als Projekt-Unit lesen: Als Bibliotheksfassung verlöre sie bis zur
+    // Stufe der Suchpfade ihre Verwendungen und würde dort ein zweites Mal gelesen.
+    mLibrary := (FProjects = nil) or not FProjects.Owns(Self, mFileName);
+    if not (IndexFile(mFileName, mLibrary, AResult) and FIndex.FindFile(mFileName, mExisting)) then
     begin
       NoteGap(AName, True);
       Exit(False);
@@ -953,7 +983,7 @@ begin
   // Units, die die Datei per $I einbinden, neu einlesen.
   for mDependent in DependentsOf(FIndex, AChange.FileName) do
   begin
-    if IndexFile(mDependent.FileName, mDependent.Library_, AIgnored) then
+    if IsInCharge(mDependent) and IndexFile(mDependent.FileName, mDependent.Library_, AIgnored) then
     begin
       Inc(Result);
     end;
@@ -965,6 +995,10 @@ begin
     begin
       FFailedUnits.Clear;
     end;
+    Exit;
+  end;
+  if (AChange.Kind <> TFileChangeKind.Deleted) and not IsInCharge(mExisting) then
+  begin
     Exit;
   end;
   // IndexFile vergleicht mit dem Cache vom Start; ein geänderter Zeitstempel
@@ -1020,6 +1054,11 @@ var
   mRun: TIndexStageRun;
 begin
   Result := Default(TIndexBuildResult);
+  // Units der Suchpfade gehören zum Projekt, auch wenn keine sie einbindet.
+  if FProjects <> nil then
+  begin
+    FProjects.Announce(Self, AFiles + ASearchFiles, FDefines);
+  end;
   mRun := Default(TIndexStageRun);
   mRun.Progress := AProgress;
   mRun.Cancelled := ACancelled;
@@ -1034,7 +1073,6 @@ begin
     AProgress(TIndexProgressKind.Started, cTexts[TBuilderText.SymbolIndex].Text, 0);
   end;
   try
-    // Units der Suchpfade gehören zum Projekt, auch wenn keine sie einbindet.
     if RunStage(TIndexStage.Project, AFiles, '', 0, Result, mRun) and Assigned(FOnProjectDone) then
     begin
       FOnProjectDone(Result);
@@ -1046,6 +1084,10 @@ begin
       RunStage(TIndexStage.Library_, ALibraryFiles, cTexts[TBuilderText.LibraryText].Text, Length(AFiles) +
         Length(ASearchFiles), Result,
         mRun);
+    end;
+    if not Result.Cancelled then
+    begin
+      RemoveUnused;
     end;
   finally
     if Assigned(AProgress) then
@@ -1100,16 +1142,23 @@ end;
 function TIndexBuilder.ApplyText(const AFileName, AText: string): Boolean;
 var
   mExisting, mUnitIndex: TUnitIndex;
-  mHash: string;
+  mHash, mOwnKey: string;
 begin
   Result := False;
   // Nur Units, die der Index kennt; neue Dateien kommen wie bisher beim Speichern dazu.
-  if not FIndex.FindFile(AFileName, mExisting) then
+  if not FIndex.FindFile(AFileName, mExisting) or not IsInCharge(mExisting) then
+  begin
+    Exit;
+  end;
+  mOwnKey := FDefines.KeyOf(mExisting.FileName);
+  // Die Fassung eines anderen Projekts mit kleinerem Schlüssel geht vor; dessen Aufbau bekommt den Text auch.
+  if not mExisting.Library_ and (mExisting.DefinesKey <> '') and
+    (CompareStr(mExisting.DefinesKey, mOwnKey) < 0) and IsCurrent(mExisting, mOwnKey) then
   begin
     Exit;
   end;
   mHash := TIndexCache.HashOf(AText);
-  if mHash = mExisting.Hash then
+  if (mHash = mExisting.Hash) and (mExisting.DefinesKey = mOwnKey) then
   begin
     Exit;
   end;
@@ -1120,6 +1169,10 @@ begin
   mUnitIndex.Hash := mHash;
   mUnitIndex.IncludeStamps := IncludeStampsOf(FFileSystem, mUnitIndex.Includes);
   mUnitIndex.Library_ := mExisting.Library_;
+  mUnitIndex.DefinesKey := mOwnKey;
+  // Gleicher Zeitstempel wie die Datei: Ohne diese Marke gälte der Text nach dem Schließen ohne Speichern weiter und
+  // gelangte in den Cache.
+  mUnitIndex.Unsaved := True;
   FIndex.AddUnit(mUnitIndex);
   Result := True;
 end;

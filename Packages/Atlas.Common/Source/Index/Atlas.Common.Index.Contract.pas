@@ -215,10 +215,14 @@ type
     /// <summary>Defines, mit denen die Unit gelesen wurde; steht auch im Cache (#3983): Ein Eintrag mit anderem
     /// Schlüssel taugt nicht (TIndexCacheMiss.Defines). Ein weiteres Projekt
     /// der Gruppe übernimmt eine Unit mit gleichem Stand und gleichem oder ordinal kleinerem Schlüssel nicht noch
-    /// einmal; ein kleinerer Schlüssel ersetzt sie (#3983, TIndexBuilder.Supersedes). Eine Fassung als
+    /// einmal; ein kleinerer Schlüssel ersetzt sie (#3983, TIndexBuilder.Supersedes), ebenso jeder, sobald kein
+    /// Projekt mit der Unit den ihren mehr benutzt. Eine Fassung als
     /// Projekt-Unit geht jeder Bibliotheksfassung vor, unabhängig vom Schlüssel. '' = unbekannt, dann wird sie
     /// neu übernommen.</summary>
     DefinesKey: string;
+    /// <summary>Ungespeicherter Text aus dem Editor (TIndexBuilder.ApplyText) mit dem Zeitstempel der Datei: steht nie
+    /// im Cache, und das nächste Einlesen der Datei ersetzt ihn.</summary>
+    Unsaved: Boolean;
     /// <summary>Eingebundene Include-Dateien (#264); ändert sich eine davon, wird die Unit neu eingelesen.</summary>
     Includes: TArray<string>;
     /// <summary>Zeitstempel der Include-Dateien beim Einlesen, parallel zu Includes (#617).</summary>

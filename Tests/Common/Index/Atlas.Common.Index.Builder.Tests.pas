@@ -10,6 +10,7 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Builder,
   Atlas.Common.Index.Tests;
 
 type
@@ -113,6 +114,8 @@ type
   private
     FFileSystem: IIndexFileSystem;
     FIndex: ISymbolIndex;
+    // Projekte der Gruppe aus Parsed: Sie bleiben angemeldet, damit ihre Defines weiter gelten.
+    FBuilders: TObjectList<TIndexBuilder>;
     function Resolve(const AUnitName: string): string;
     /// <summary>Neu gelesene Units eines Aufbaus von P, A und F mit ADefines.</summary>
     function Parsed(const ADefines: TArray<string>): Integer;
@@ -147,7 +150,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Memory,
   Atlas.Common.Index.Cache,
-  Atlas.Common.Index.Builder,
+  Atlas.Common.Index.ActiveProjects,
   Atlas.Common.Index.Service;
 
 /// <summary>Kurzform von TTestData.Native.</summary>
@@ -1238,12 +1241,9 @@ var
   mBuilder: TIndexBuilder;
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, ADefines, Resolve);
-  try
-    Result := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], [Native('C:\Lib\F.pas')], nil, nil, nil,
-      nil).Parsed;
-  finally
-    mBuilder.Free;
-  end;
+  FBuilders.Add(mBuilder);
+  Result := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], [Native('C:\Lib\F.pas')], nil, nil, nil,
+    nil).Parsed;
 end;
 
 procedure TIndexGroupCacheTests.Setup;
@@ -1254,10 +1254,12 @@ begin
   FFileSystem := mFiles;
   PutBuilderFiles(mFiles);
   FIndex := TSymbolIndex.Create;
+  FBuilders := TObjectList<TIndexBuilder>.Create(True);
 end;
 
 procedure TIndexGroupCacheTests.TearDown;
 begin
+  FreeAndNil(FBuilders);
   FIndex := nil;
   FFileSystem := nil;
 end;

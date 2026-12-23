@@ -1,0 +1,4 @@
+﻿### Behoben
+- Symbolindex: Nach einem Wechsel von Konfiguration, Plattform oder Defines (auch in den Projektoptionen) zeigt der Index immer die Zweige der neuen Wahl. Bisher blieben die alten stehen, wenn der neue Defines-Schlüssel größer war (z. B. Debug → Release, Win32 → Win64); Definition, Verwendungen und Prüfregeln arbeiteten bis zum Neustart des Servers auf den falschen `{$IFDEF}`-Zweigen
+- Symbolindex: Öffnen, Tippen, Schließen oder Speichern einer Unit liest sie mit den Defines eines Projekts der Gruppe, das sie enthält; bisher konnte ein anderes Projekt der Gruppe sie mit seinen Defines einlesen
+- MCP-Modus und Dokumentation im Browser (`--doc-serve`): Geänderte Dateien liest das Projekt der Gruppe neu, zu dem sie gehören, nicht mehr immer das Hauptprojekt; für gemeinsame Units gilt auch danach der kleinste Defines-Schlüssel

@@ -260,7 +260,8 @@ type
     procedure WaitFor;
     /// <summary>Indiziert eine Unit nachträglich (z. B. für die Namensauflösung).</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
-    /// <summary>Übernimmt Dateiänderungen im aufrufenden Thread; 0 ohne laufenden Builder.</summary>
+    /// <summary>Übernimmt Dateiänderungen im aufrufenden Thread, soweit dieses Projekt zuständig ist
+    /// (TIndexBuilder.ApplyChanges); 0 ohne laufenden Builder.</summary>
     function ApplyChanges(const AChanges: TArray<TFileChange>): Integer;
     /// <summary>Ungespeicherter Text einer Unit nach der Tipp-Pause (#492).</summary>
     function ApplyText(const AFileName, AText: string): Boolean;
@@ -298,6 +299,7 @@ uses
   System.Diagnostics,
   System.SyncObjs,
   Atlas.Text.Locked,
+  Atlas.Common.Index.ActiveProjects,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Reporting;
 
@@ -823,7 +825,8 @@ end;
 
 /// <summary>Wurde AUnit mit den Defines von ARequest gelesen? Im mit der Gruppe geteilten Index kann die Fassung
 /// eines Projekts mit anderen Defines stehen (#3983); in die Caches dieses Projekts gehört sie nicht, sonst bekäme
-/// sie beim Lesen dessen Schlüssel.</summary>
+/// sie beim Lesen dessen Schlüssel. Ungespeicherter Text (Unsaved) auch nicht: Er trägt den Zeitstempel der Datei, und
+/// der nächste Start nähme ihn für ihren Inhalt.</summary>
 function ReadWithOwnDefines(const ARequest: TIndexRequest; const AUnit: TUnitIndex): Boolean;
 var
   mDefines: TIndexFileDefines;
@@ -831,7 +834,7 @@ begin
   mDefines.Project := ARequest.Defines;
   mDefines.LibraryDefines := ARequest.LibraryDefines;
   mDefines.LibraryRoots := ARequest.LibraryRoots;
-  Result := AUnit.DefinesKey = mDefines.KeyOf(AUnit.FileName);
+  Result := not AUnit.Unsaved and (AUnit.DefinesKey = mDefines.KeyOf(AUnit.FileName));
 end;
 
 /// <summary>Die Units aus AUnits, die mit den Defines von ARequest gelesen wurden (ReadWithOwnDefines); gehört dem

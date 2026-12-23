@@ -598,6 +598,7 @@ contains
   Atlas.Common.Index.Processes in 'Source\Index\Atlas.Common.Index.Processes.pas',
   Atlas.Common.Index.Freshness in 'Source\Index\Atlas.Common.Index.Freshness.pas',
   Atlas.Common.Index.Gaps in 'Source\Index\Atlas.Common.Index.Gaps.pas',
+  Atlas.Common.Index.ActiveProjects in 'Source\Index\Atlas.Common.Index.ActiveProjects.pas',
   Atlas.Common.Index.Extractor.InactiveUses in 'Source\Index\Atlas.Common.Index.Extractor.InactiveUses.pas',
   Atlas.Common.Index.Coverage in 'Source\Index\Atlas.Common.Index.Coverage.pas',
   Atlas.Common.Index.Coverage.Report in 'Source\Index\Atlas.Common.Index.Coverage.Report.pas',

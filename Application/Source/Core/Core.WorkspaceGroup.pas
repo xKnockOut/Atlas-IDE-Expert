@@ -104,6 +104,10 @@ type
     function Workspaces: TArray<TCoreWorkspace>;
     /// <summary>Projektdateien aller Projekte der Gruppe.</summary>
     function AllFiles: TArray<string>;
+    /// <summary>Übernimmt Dateiänderungen in den Index und ermittelt die Projekte der Gruppe neu (Invalidate);
+    /// liefert die Zahl neu gelesener Units. Jedes Projekt liest seine eigenen Units mit seinen Defines; gäbe man die
+    /// Änderungen nur dem Hauptprojekt, stünden Units der anderen danach mit dessen Zweigen im Index.</summary>
+    function ApplyChanges(const AChanges: TArray<TFileChange>): Integer;
     /// <summary>Lädt AUnitName über die Suchpfade des ersten Projekts nach, das sie findet.</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
     /// <summary>EnsureUnit als Methodenreferenz für Dienste, die nachladen.</summary>
@@ -253,6 +257,18 @@ begin
   begin
     Result := Result + [mOther];
   end;
+end;
+
+function TCoreWorkspaceGroup.ApplyChanges(const AChanges: TArray<TFileChange>): Integer;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  Result := 0;
+  for mWorkspace in Workspaces do
+  begin
+    Inc(Result, mWorkspace.ApplyChanges(AChanges));
+  end;
+  Invalidate;
 end;
 
 function TCoreWorkspaceGroup.QuerySource(out ASource: TQuerySource): Boolean;

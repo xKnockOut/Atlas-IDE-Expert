@@ -208,9 +208,7 @@ begin
   begin
     Exit;
   end;
-  // Wie im MCP-Modus: Die Projekte der Gruppe teilen den Index; der Hauptarbeitsbereich übernimmt die Änderungen.
-  FGroup.Main.ApplyChanges(mChanges);
-  FGroup.Invalidate;
+  FGroup.ApplyChanges(mChanges);
 end;
 
 end.
