@@ -89,6 +89,9 @@ type
     procedure RunningMergeIsNeverReplaced;
     [Test]
     procedure NothingArrivesAfterStop;
+    /// <summary>vcs.mergeRisks aus: Die Leiste verschwindet sofort; mit an bleibt sie stehen.</summary>
+    [Test]
+    procedure SwitchedOffHidesTheBar;
   end;
 
   TMergeRisksFakeVcs = class(TInterfacedObject, IAtlasVcsService)
@@ -656,6 +659,19 @@ begin
   Assert.AreEqual(0, Integer(Length(FVcs.FReports)));
   TAtlasIdeMergeRisks.Check(cProject, '');
   Assert.AreEqual(0, Integer(Length(FVcs.FPending)), 'ohne Dienste startet nichts');
+end;
+
+procedure TAtlasIdeMergeRisksTests.SwitchedOffHidesTheBar;
+begin
+  FPlan.FReport.Conflicts := TArray<string>.Create('Unit1.pas');
+  TAtlasIdeMergeRisks.Check(cProject, '');
+  DeliverAll;
+  Assert.IsTrue(Assigned(FBar.FOnButton), 'Leiste mit Risiken');
+  TAtlasIdeMergeRisks.ApplySettings;
+  Assert.IsTrue(Assigned(FBar.FOnButton), 'Einstellung an');
+  FEnabled := False;
+  TAtlasIdeMergeRisks.ApplySettings;
+  Assert.IsFalse(Assigned(FBar.FOnButton), 'Einstellung aus');
 end;
 
 initialization

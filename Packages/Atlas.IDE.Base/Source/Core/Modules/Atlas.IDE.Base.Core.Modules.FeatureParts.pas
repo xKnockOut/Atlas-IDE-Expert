@@ -2,7 +2,10 @@
 /// <remarks>
 /// Teile der Feature-Tabelle als IAtlasFeaturePart (#1455): Ein Modul baut
 /// seine Teile aus Methodenreferenzen und stellt sie über seinen Scope bereit;
-/// Base (TAtlasModuleHosting) trägt sie in die Tabelle ein.</remarks>
+/// Base (TAtlasModuleHosting) trägt sie in die Tabelle ein.
+/// Die Tabelle startet nach einer Änderung der Einstellungen, was gewünscht ist, hält aber nur Teile ausgeschalteter
+/// Module an. Hängt ein Teil an einer eigenen Einstellung und wertet sie nicht selbst aus, ruft sein Modul dafür
+/// StopUnwanted.</remarks>
 unit Atlas.IDE.Base.Core.Modules.FeatureParts;
 
 interface
@@ -33,6 +36,8 @@ type
     /// <summary>Teil nach AWanted.</summary>
     class function When(const AName: string; const AWanted: TAtlasFeatureWanted; const AIsActive: TFunc<Boolean>;
       const AStart, AStop: TProc): IAtlasFeaturePart; static;
+    /// <summary>Hält in AParts rückwärts an, was läuft und in der Stufe ALevel nicht mehr gewünscht ist.</summary>
+    class procedure StopUnwanted(const AParts: TArray<IAtlasFeaturePart>; ALevel: TAtlasSafeLevel); static;
     /// <inheritdoc/>
     function Name: string;
     /// <inheritdoc/>
@@ -79,6 +84,19 @@ class function TAtlasFeaturePart.When(const AName: string; const AWanted: TAtlas
   const AIsActive: TFunc<Boolean>; const AStart, AStop: TProc): IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.Create(AName, AWanted, AIsActive, AStart, AStop);
+end;
+
+class procedure TAtlasFeaturePart.StopUnwanted(const AParts: TArray<IAtlasFeaturePart>; ALevel: TAtlasSafeLevel);
+var
+  mIndex: Integer;
+begin
+  for mIndex := High(AParts) downto 0 do
+  begin
+    if AParts[mIndex].IsActive and not AParts[mIndex].Wanted(ALevel) then
+    begin
+      AParts[mIndex].Stop;
+    end;
+  end;
 end;
 
 function TAtlasFeaturePart.Name: string;

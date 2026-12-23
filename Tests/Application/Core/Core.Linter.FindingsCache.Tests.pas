@@ -28,9 +28,12 @@ type
   protected
     FFolder: string;
     FOutput: string;
-    /// <summary>Legt den Testordner an.</summary>
+    /// <summary>APPDATA vor dem Test: CreateFolder lenkt es um, damit die globale settings.json des Benutzers nicht
+    /// gilt.</summary>
+    FAppData: string;
+    /// <summary>Legt den Testordner an und lenkt APPDATA dorthin um.</summary>
     procedure CreateFolder;
-    /// <summary>Löscht den Testordner und was die Läufe sich gemerkt haben.</summary>
+    /// <summary>Setzt APPDATA zurück, löscht den Testordner und was die Läufe sich gemerkt haben.</summary>
     procedure RemoveFolder;
     function Path(const AName: string): string;
     function CacheRoot: string;
@@ -175,6 +178,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.ConditionalSymbols,
   Core.CommandLine,
+  Core.VersionControl.TestSupport,
   Core.Workspace.Listings,
   Shell.Linter;
 
@@ -227,10 +231,13 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-FindingsCache-' + TGUID.NewGuid.ToString.Substring(1, 8));
   ForceDirectories(FFolder);
   FOutput := TPath.Combine(FFolder, 'ergebnis.txt');
+  FAppData := RedirectAppData(TPath.Combine(FFolder, 'appdata'));
 end;
 
 procedure TFindingsCacheRuns.RemoveFolder;
 begin
+  RedirectAppData(FAppData);
+  FAppData := '';
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);

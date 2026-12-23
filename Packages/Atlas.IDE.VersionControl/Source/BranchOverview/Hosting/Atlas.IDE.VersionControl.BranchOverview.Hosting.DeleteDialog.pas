@@ -38,6 +38,8 @@ type
     FIndexes: TArray<Integer>;
     /// <summary>Haken ACaption in einer eigenen Zeile, anfangs aus.</summary>
     function AddCheck(const ACaption: string): TCheckBox;
+    /// <summary>Vorgabe der Nachricht; ist ein Branch ohne eigene Commits dabei, behauptet sie keinen Merge.</summary>
+    function DefaultMessage: string;
     /// <summary>Feld für die Nachricht von svn delete, vorbelegt.</summary>
     procedure AddMessage;
     /// <summary>Überschrift und Liste der Befehle.</summary>
@@ -149,6 +151,20 @@ begin
   Result.OnClick := OptionsChange;
 end;
 
+function TAtlasBranchDeleteDialog.DefaultMessage: string;
+var
+  mIndex: Integer;
+begin
+  Result := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.DeleteMessageDefault);
+  for mIndex in FIndexes do
+  begin
+    if FData.Branches[mIndex].State = TAtlasVcsBranchMergeState.Unused then
+    begin
+      Result := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.DeleteMessageUnused);
+    end;
+  end;
+end;
+
 procedure TAtlasBranchDeleteDialog.AddMessage;
 var
   mRow: TPanel;
@@ -160,7 +176,7 @@ begin
   FParts.Message.Parent := mRow;
   FParts.Message.Left := TextWidth(Font, mLabel.Caption) + ScaleValue(cRowGap);
   FParts.Message.Top := 0;
-  FParts.Message.Text := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.DeleteMessageDefault);
+  FParts.Message.Text := DefaultMessage;
   FParts.Message.Hint := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.DeleteMessageHint);
   FParts.Message.ShowHint := True;
   FitRight(FParts.Message);
