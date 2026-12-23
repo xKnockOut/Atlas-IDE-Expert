@@ -22,6 +22,9 @@ type
     function Host: TCoreSbomHost;
     function IncompleteWith(const ASettings: TServerSettings): TArray<TCheckLibrary>;
     function UsedWith(const ASettings: TServerSettings): TArray<TCheckLibrary>;
+    /// <summary>Befunde des Abgleichs als "Datei Fassung" je Zeile; SQLite hat Treffer. ARequests ist die Zahl der
+    /// Anfragen.</summary>
+    function VulnerableFiles(out ARequests: Integer): string;
   public
     [Setup]
     procedure Setup;
@@ -60,6 +63,12 @@ type
     /// sbom.vulnerabilities off fragt es nicht (#3616).</summary>
     [Test]
     procedure VulnerableListsOnlyFindings;
+    /// <summary>Eine DLL, die nur neben der Win64-exe liegt, wird auch geprüft, wenn Win32 die Vorgabe ist.</summary>
+    [Test]
+    procedure VulnerableChecksEveryWindowsPlatform;
+    /// <summary>Dieselbe DLL für Win32 und Win64 ist ein Befund und eine Abfrage; zwei Fassungen sind zwei.</summary>
+    [Test]
+    procedure LibrariesOfAllPlatformsAreMerged;
     /// <summary>Bleibt eine Antwort aus, steht das im Protokoll (stderr); die Regel selbst meldet nur Treffer.
     /// </summary>
     [Test]
@@ -276,6 +285,55 @@ begin
   Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(FProject.SourceFile))), 'ausgeschaltet');
   Assert.AreEqual(2, Integer(mHttp.Timeouts.Count));
   mFound := nil;
+end;
+
+function TCoreSbomLibrariesTests.VulnerableFiles(out ARequests: Integer): string;
+var
+  mHttp: TRecordingHttp;
+  mHold: ISbomHttp;
+  mLibraries: ICheckLibraries;
+  mCheck: TSbomComponentCheck;
+begin
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  mHttp.SayReal('Bitnami', 'sqlite-3.45.1-bitnami.json');
+  mLibraries := TCoreSbomLibraries.Create(TFakeOsv.SpringSettings(FProject),
+    TFakeOsv.Host(mHold, TMemoryVulnerabilityCache.Create));
+  Result := '';
+  for mCheck in mLibraries.Vulnerable(FProject.SourceFile) do
+  begin
+    Assert.EndsWith('MainForm.pas', mCheck.Place, 'Stelle der ladenden Unit');
+    Result := Result + mCheck.Component + ' ' + mCheck.ComponentVersion + #10;
+  end;
+  ARequests := mHttp.Bodies.Count;
+end;
+
+procedure TCoreSbomLibrariesTests.VulnerableChecksEveryWindowsPlatform;
+var
+  mRequests: Integer;
+begin
+  FProject.LoadSqlite;
+  FProject.AddSqlite('Win64', 1);
+  FProject.AddSqlite('Linux64', 3);
+  Assert.AreEqual('', VulnerableFiles(mRequests), 'nur Win32 aktiviert');
+  FProject.EnableMorePlatforms;
+  Assert.AreEqual('sqlite3.dll 3.45.1.0'#10, VulnerableFiles(mRequests));
+end;
+
+procedure TCoreSbomLibrariesTests.LibrariesOfAllPlatformsAreMerged;
+const
+  cSpringAndSqlite = 3;
+var
+  mRequests: Integer;
+begin
+  FProject.LoadSqlite;
+  FProject.EnableMorePlatforms;
+  FProject.AddSqlite('Win32', 1);
+  FProject.AddSqlite('Win64', 1);
+  Assert.AreEqual('sqlite3.dll 3.45.1.0'#10, VulnerableFiles(mRequests));
+  Assert.AreEqual(cSpringAndSqlite, mRequests);
+  FProject.AddSqlite('Win64', 2);
+  Assert.AreEqual('sqlite3.dll 3.45.1.0'#10'sqlite3.dll 3.45.2.0'#10, VulnerableFiles(mRequests));
 end;
 
 /// <summary>Vulnerable für das Projekt AProject mit dem Netzzugriff AHttp und dem Zwischenspeicher ACache; liefert,

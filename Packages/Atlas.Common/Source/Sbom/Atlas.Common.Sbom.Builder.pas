@@ -24,6 +24,9 @@ type
     /// <summary>Ordner, in dem die exe des Projekts entsteht (DCC_ExeOutput) bzw. das .bpl eines Packages
     /// (DCC_BplOutput, sonst DCC_ExeOutput); ohne Angabe der Ordner der Projektdatei.</summary>
     class function OutputFolder(const AProject: TProjectInfo): string; static;
+    /// <summary>Nur die DLLs neben der exe von AProject, ohne uses-Hülle und damit ohne die ladende Unit.</summary>
+    class function LibrariesBesideExe(const AFiles: ISbomFiles; const AProject: TProjectInfo): TArray<TSbomComponent>;
+      static;
   end;
 
 implementation
@@ -279,6 +282,12 @@ end;
 class function TSbomBuilder.OutputFolder(const AProject: TProjectInfo): string;
 begin
   Result := ExeFolderOf(AProject);
+end;
+
+class function TSbomBuilder.LibrariesBesideExe(const AFiles: ISbomFiles; const AProject: TProjectInfo):
+  TArray<TSbomComponent>;
+begin
+  Result := TSbomComponents.FromRuntimeFiles(TRuntimeFileFinder.Find(AFiles, ExeFolderOf(AProject), nil, nil, nil));
 end;
 
 class function TSbomBuilder.Build(const AInputs: TSbomInputs): TSbomDocument;

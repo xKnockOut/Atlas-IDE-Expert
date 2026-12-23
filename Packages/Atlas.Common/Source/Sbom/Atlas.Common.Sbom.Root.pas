@@ -21,6 +21,10 @@ type
     /// <summary>Ordner, in dem die exe des Projekts entsteht (DCC_ExeOutput, sonst der Ordner der Projektdatei);
     /// dort liegt auch die Stückliste, wenn kein anderes Ziel genannt ist.</summary>
     class function OutputFolder(const AProject: TProjectInfo): string; static;
+    /// <summary>Nur die DLLs neben der exe von AProject, ohne die Quelltexte zu lesen; die ladende Unit fehlt.
+    /// </summary>
+    class function LibrariesBesideExe(const AFiles: ISbomFiles; const AProject: TProjectInfo): TArray<TSbomComponent>;
+      static;
     /// <summary>Vorgabe für die Zieldatei: &lt;Programm&gt;.cdx.json bzw. &lt;Programm&gt;.spdx.json.</summary>
     class function DefaultFileName(const ADocument: TSbomDocument; AFormat: TSbomFormat): string; static;
     /// <summary>"cyclonedx" oder "spdx" (ohne Beachtung der Schreibweise) als Format; False bei anderem Text.
@@ -67,6 +71,12 @@ end;
 class function TSbom.OutputFolder(const AProject: TProjectInfo): string;
 begin
   Result := TSbomBuilder.OutputFolder(AProject);
+end;
+
+class function TSbom.LibrariesBesideExe(const AFiles: ISbomFiles; const AProject: TProjectInfo):
+  TArray<TSbomComponent>;
+begin
+  Result := TSbomBuilder.LibrariesBesideExe(AFiles, AProject);
 end;
 
 class function TSbom.DefaultFileName(const ADocument: TSbomDocument; AFormat: TSbomFormat): string;
