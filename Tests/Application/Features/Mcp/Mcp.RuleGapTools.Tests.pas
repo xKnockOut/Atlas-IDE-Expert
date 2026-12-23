@@ -33,9 +33,9 @@ type
     /// <summary>Dateien aus "exclude" prüft niemand: Meldungen dort sind keine Lücken und werden gezählt.</summary>
     [Test]
     procedure CountsMessagesOfExcludedFiles;
-    /// <summary>OffRules nennt die Regeln mit wirksamem Schweregrad aus.</summary>
+    /// <summary>OffRules nennt die Regeln, die für die Datei aus sind.</summary>
     [Test]
-    procedure OffRulesFollowSettings;
+    procedure OffRulesFollowFile;
     /// <summary>Speicher: Eine jetzt gedeckte Meldung nimmt ihre alte Lücke mit.</summary>
     [Test]
     procedure DropsStoredGapCoveredNow;
@@ -54,6 +54,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.IOUtils,
   System.DateUtils,
   Atlas.Common.Compiler.Explain,
@@ -127,11 +128,12 @@ begin
 end;
 
 type
-  /// <summary>Katalog mit zwei Regeln; die aus "rules" der Einstellungen ist aus.</summary>
+  /// <summary>Katalog mit zwei Regeln; cRule ist für Dateien im Ordner Aus aus.</summary>
   TTwoRuleDocs = class(TInterfacedObject, IMcpRuleDocs)
   public
     function Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
     function State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
+    function RuleOn(const ARuleId: string; const ASettings: TServerSettings; const ARelativePath: string): Boolean;
   end;
 
 function TTwoRuleDocs.Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
@@ -146,10 +148,12 @@ function TTwoRuleDocs.State(const ARuleId: string; const ASettings: TServerSetti
 begin
   Result := Default(TFindingRuleState);
   Result.Severity := TRuleSeverity.Warning;
-  if SameText(ASettings.Rules[0].Id, ARuleId) then
-  begin
-    Result.Severity := TRuleSeverity.Off;
-  end;
+end;
+
+function TTwoRuleDocs.RuleOn(const ARuleId: string; const ASettings: TServerSettings;
+  const ARelativePath: string): Boolean;
+begin
+  Result := (ARuleId <> cRule) or not StartsText('Aus', ARelativePath);
 end;
 
 function Message(const ACode, AFileName: string; ALine: Integer): TCompilerExplainMessage;
@@ -245,11 +249,13 @@ var
   mText: string;
 begin
   mRequest := Request;
-  mRequest.OffRules := [cRule];
-  mRequest.Messages := [Message('W1011', 'Gappy.pas', 1), Message('H2077', 'Gappy.pas', 3)];
+  mRequest.RuleDocs := TTwoRuleDocs.Create;
+  mRequest.Messages := [Message('W1011', TPath.Combine('Aus', 'Gappy.pas'), 1),
+    Message('H2077', TPath.Combine('Aus', 'Gappy.pas'), 3), Message('W1011', 'Gappy.pas', 2)];
   mText := TMcpRuleGapTools.Answer(mRequest);
   Assert.Contains(mText, 'Gappy.pas:3');
-  Assert.DoesNotContain(mText, 'W1011');
+  Assert.DoesNotContain(mText, 'Gappy.pas:1');
+  Assert.Contains(mText, 'Gappy.pas:2', 'nur im Ordner Aus aus');
   Assert.Contains(mText, '1 Meldungen nicht verglichen');
 end;
 
@@ -266,17 +272,16 @@ begin
   Assert.Contains(mText, '1 Meldungen nicht verglichen');
 end;
 
-procedure TMcpRuleGapToolsTests.OffRulesFollowSettings;
+procedure TMcpRuleGapToolsTests.OffRulesFollowFile;
 var
   mDocs: IMcpRuleDocs;
   mSettings: TServerSettings;
 begin
-  Assert.AreEqual(0, Integer(Length(TMcpRuleGapTools.OffRules(nil, Default(TServerSettings)))), 'ohne Katalog');
-  mDocs := TTwoRuleDocs.Create;
   mSettings := Default(TServerSettings);
-  SetLength(mSettings.Rules, 1);
-  mSettings.Rules[0].Id := cRule;
-  Assert.AreEqual(cRule, string.Join(',', TMcpRuleGapTools.OffRules(mDocs, mSettings)));
+  Assert.AreEqual(0, Integer(Length(TMcpRuleGapTools.OffRules(nil, mSettings, 'Aus/A.pas'))), 'ohne Katalog');
+  mDocs := TTwoRuleDocs.Create;
+  Assert.AreEqual(cRule, string.Join(',', TMcpRuleGapTools.OffRules(mDocs, mSettings, 'Aus/A.pas')));
+  Assert.AreEqual(0, Integer(Length(TMcpRuleGapTools.OffRules(mDocs, mSettings, 'A.pas'))), 'anderer Ordner');
 end;
 
 procedure TMcpRuleGapToolsTests.DropsStoredGapCoveredNow;
