@@ -80,8 +80,6 @@ const
   cUnknownRuleIdRuleId = 'unknown-rule-id';
   /// <summary>Hinweis, dass die Regeln eine Unit wegen MaxTreeDepth übersprungen haben.</summary>
   cUnitTooDeepRuleId = 'unit-too-deep';
-  /// <summary>Fehler, dass eine Regel für die Unit mit einer Ausnahme gescheitert ist (#3090).</summary>
-  cRuleFailedRuleId = 'rule-failed';
 
 type
   TRuleEngine = class

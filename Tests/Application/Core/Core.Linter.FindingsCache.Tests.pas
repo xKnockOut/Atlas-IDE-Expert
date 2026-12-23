@@ -13,6 +13,9 @@
 // (deprecated-symbol), außer sie zeigen auf Stellen in anderen Units; nach einer Änderung an Deklarationen rechnen
 // auch sie neu. --timings nennt, was der Cache gebracht hat. Die Leckregeln lesen, ob eine gerufene Routine ihren
 // Parameter freigibt; das steht in deren Rumpf und zählt zu den Deklarationen.
+// TLinterFindingsCacheTargetTests: Was der Cache ausgibt, gleicht immer dem Lauf ohne ihn, auch wenn .dproj und Ordner
+// denselben Stammordner haben, die Projektdatei über dem Ziel liegt oder eine Regel in Units sucht, die die geprüfte
+// nicht verwendet.
 
 interface
 
@@ -20,22 +23,36 @@ uses
   DUnitX.TestFramework;
 
 type
-  [TestFixture]
-  TLinterFindingsCacheTests = class
-  private
+  /// <summary>Läufe von --check über einen Testordner mit eigener Ausgabedatei.</summary>
+  TFindingsCacheRuns = class
+  protected
     FFolder: string;
     FOutput: string;
-    /// <summary>Exit-Code und Ausgabe des ersten Laufs von CheckAndTamper.</summary>
-    FFirstExit: Integer;
-    FFirstOutput: string;
+    /// <summary>Legt den Testordner an.</summary>
+    procedure CreateFolder;
+    /// <summary>Löscht den Testordner und was die Läufe sich gemerkt haben.</summary>
+    procedure RemoveFolder;
     function Path(const AName: string): string;
     function CacheRoot: string;
-    function Run(const AArgs: TArray<string>): Integer;
+    /// <summary>Prüft ATarget (relativ zum Testordner) mit AArgs; Exit-Code.</summary>
+    function RunOn(const ATarget: string; const AArgs: TArray<string>): Integer;
     function OutputText: string;
+    /// <summary>Ändert die Datei AName auf AText mit späterem Zeitstempel: Der Index-Cache vergleicht nur ihn, und
+    /// FileAge kennt unter Linux nur ganze Sekunden.</summary>
+    procedure Change(const AName, AText: string);
     /// <summary>Jüngste Datei unter CacheRoot, deren Name auf APattern passt; '' ohne.</summary>
     function NewestFile(const APattern: string): string;
     /// <summary>Jüngste Befund-Cache-Datei unter CacheRoot; '' ohne.</summary>
     function NewestCacheFile: string;
+  end;
+
+  [TestFixture]
+  TLinterFindingsCacheTests = class(TFindingsCacheRuns)
+  private
+    /// <summary>Exit-Code und Ausgabe des ersten Laufs von CheckAndTamper.</summary>
+    FFirstExit: Integer;
+    FFirstOutput: string;
+    function Run(const AArgs: TArray<string>): Integer;
     /// <summary>Prüft den Ordner Sauber und schiebt danach dem Cache einen Befund "Aus dem Cache" unter.</summary>
     procedure CheckAndTamper;
     /// <summary>Wie CheckAndTamper mit dem Befund AFinding (JSON) für jede Datei.</summary>
@@ -43,9 +60,6 @@ type
     /// <summary>Legt Basis, Mitte (verwendet Basis im interface) und Fremd im Ordner Sauber an, alle im Projekt.
     /// </summary>
     procedure AddHullUnits;
-    /// <summary>Ändert die Datei AName auf AText mit späterem Zeitstempel: Der Index-Cache vergleicht nur ihn, und
-    /// FileAge kennt unter Linux nur ganze Sekunden.</summary>
-    procedure Change(const AName, AText: string);
     /// <summary>Namen der Dateien (ohne Endung, sortiert, mit Komma), in deren Ausgabezeilen AText steht.</summary>
     function UnitsWith(const AText: string): string;
   public
@@ -105,10 +119,55 @@ type
     procedure VerifySkipsSuppressionsAfterChange;
   end;
 
+  [TestFixture]
+  TLinterFindingsCacheTargetTests = class(TFindingsCacheRuns)
+  private
+    /// <summary>Ausgabe der Prüfung von ATarget wie in einem neuen Prozess: ohne gemerkte Verzeichnislisten und
+    /// Projekte.</summary>
+    function Check(const ATarget: string; const AArgs: TArray<string>): string;
+    /// <summary>Zeile zum Befund-Cache aus --timings nach der Prüfung von ATarget.</summary>
+    function CacheLine(const ATarget: string): string;
+    /// <summary>Legt AName an.</summary>
+    procedure Put(const AName, AText: string);
+    /// <summary>Vergleicht den Lauf mit Cache mit dem ohne.</summary>
+    procedure AssertSameAsFresh(const ATarget: string);
+    /// <summary>Projekt P/App.dproj mit einer Unit, die nur mit seinem Symbol KUNDE fehlerfrei ist.</summary>
+    procedure AddCustomerProject;
+    /// <summary>Unit2 verwendet die veraltete Routine Alt aus Unit1, beide in AFolder; Programm und AProject daneben
+    /// bzw. darüber mit den Einstellungen ASettings.</summary>
+    procedure AddDeprecatedProject(const AFolder, ASettings: string);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Die .dproj prüft mit ihren Defines, der Ordner ohne; beide haben denselben Stammordner.</summary>
+    [Test]
+    procedure FolderAfterProjectChecksWithoutItsDefines;
+    [Test]
+    procedure ProjectAfterFolderChecksWithItsDefines;
+    /// <summary>Zwei Läufe über dasselbe Ziel übernehmen weiter alles.</summary>
+    [Test]
+    procedure SameTargetStillHits;
+    /// <summary>Die Projektdatei über dem Ziel („project“ in atlas.json) gehört zum Laufschlüssel.</summary>
+    [Test]
+    procedure ProjectFileAboveTargetInvalidatesCache;
+    /// <summary>implicit-package-import liest die uses-Listen fremder implementation-Teile.</summary>
+    [Test]
+    procedure ImplementationUsesReachImplicitPackageImport;
+    /// <summary>Vorfahren sucht TAncestry im ganzen Index, nicht nur in der uses-Hülle.</summary>
+    [Test]
+    procedure SameNamedClassElsewhereRechecksAncestry;
+    /// <summary>Der Lauf entfernt Einträge gelöschter Dateien, die übrigen bleiben.</summary>
+    [Test]
+    procedure DeletedFilesLeaveTheCache;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Classes,
   System.IOUtils,
   System.DateUtils,
@@ -161,39 +220,66 @@ const
   cFakeDeclarationFinding = '{"rule":"deprecated-symbol","range":[0,0,0,4],"message":"' + cFake +
     '","severity":4,"confidence":2,"details":"","fixes":[],"related":[%s],"path":[]}';
 
-{ TLinterFindingsCacheTests }
+{ TFindingsCacheRuns }
 
-function TLinterFindingsCacheTests.Path(const AName: string): string;
+procedure TFindingsCacheRuns.CreateFolder;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-FindingsCache-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  ForceDirectories(FFolder);
+  FOutput := TPath.Combine(FFolder, 'ergebnis.txt');
+end;
+
+procedure TFindingsCacheRuns.RemoveFolder;
+begin
+  if TDirectory.Exists(FFolder) then
+  begin
+    TDirectory.Delete(FFolder, True);
+  end;
+  // Wie Shell.Linter.Tests: Der Lauf merkt sich Ordner in den Encoding-Vorgaben, Listen und bedingten Symbolen.
+  TFileEncodingDefaults.Clear;
+  TSharedUnitListings.Clear;
+  TProjectConditionals.Forget;
+  FFolder := '';
+  FOutput := '';
+end;
+
+function TFindingsCacheRuns.Path(const AName: string): string;
 begin
   Result := TPath.Combine(FFolder, StringReplace(AName, '/', PathDelim, [rfReplaceAll]));
 end;
 
-function TLinterFindingsCacheTests.CacheRoot: string;
+function TFindingsCacheRuns.CacheRoot: string;
 begin
   Result := TPath.Combine(ExtractFilePath(ParamStr(0)), 'TestIndexCache');
 end;
 
-function TLinterFindingsCacheTests.Run(const AArgs: TArray<string>): Integer;
+function TFindingsCacheRuns.RunOn(const ATarget: string; const AArgs: TArray<string>): Integer;
 begin
   if TFile.Exists(FOutput) then
   begin
     TFile.Delete(FOutput);
   end;
-  Result := TLinterShell.Run(TCommandLineOptions.Parse(['--check', Path('Sauber')] + AArgs + ['--output', FOutput,
+  Result := TLinterShell.Run(TCommandLineOptions.Parse(['--check', Path(ATarget)] + AArgs + ['--output', FOutput,
     '--index-cache', CacheRoot]));
 end;
 
-function TLinterFindingsCacheTests.OutputText: string;
+function TFindingsCacheRuns.OutputText: string;
 begin
   Result := TTestData.TextOrEmpty(FOutput);
 end;
 
-function TLinterFindingsCacheTests.NewestCacheFile: string;
+procedure TFindingsCacheRuns.Change(const AName, AText: string);
+begin
+  TFile.WriteAllText(Path(AName), AText);
+  TFile.SetLastWriteTime(Path(AName), IncSecond(TFile.GetLastWriteTime(Path(AName)), 2));
+end;
+
+function TFindingsCacheRuns.NewestCacheFile: string;
 begin
   Result := NewestFile('findings-*.atlasidx');
 end;
 
-function TLinterFindingsCacheTests.NewestFile(const APattern: string): string;
+function TFindingsCacheRuns.NewestFile(const APattern: string): string;
 var
   mName: string;
   mNewest: TDateTime;
@@ -212,6 +298,13 @@ begin
       Result := mName;
     end;
   end;
+end;
+
+{ TLinterFindingsCacheTests }
+
+function TLinterFindingsCacheTests.Run(const AArgs: TArray<string>): Integer;
+begin
+  Result := RunOn('Sauber', AArgs);
 end;
 
 procedure TLinterFindingsCacheTests.CheckAndTamper;
@@ -239,9 +332,8 @@ end;
 
 procedure TLinterFindingsCacheTests.Setup;
 begin
-  FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-FindingsCache-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  CreateFolder;
   ForceDirectories(Path('Sauber'));
-  FOutput := TPath.Combine(FFolder, 'ergebnis.txt');
   TFile.WriteAllText(Path('Sauber/Gut.pas'), cCleanUnit);
   TFile.WriteAllText(Path('Sauber/Lauf.dpr'), cProgram);
   TFile.WriteAllText(Path('Sauber/Lauf.dproj'), cDproj);
@@ -249,16 +341,8 @@ end;
 
 procedure TLinterFindingsCacheTests.TearDown;
 begin
-  if TDirectory.Exists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
-  // Wie Shell.Linter.Tests: Der Lauf merkt sich Ordner in den Encoding-Vorgaben, Listen und bedingten Symbolen.
-  TFileEncodingDefaults.Clear;
-  TSharedUnitListings.Clear;
-  TProjectConditionals.Forget;
-  FFolder := '';
-  FOutput := '';
+  RemoveFolder;
+  FFirstOutput := '';
 end;
 
 procedure TLinterFindingsCacheTests.SecondRunGivesSameOutput;
@@ -346,12 +430,6 @@ begin
   TFile.WriteAllText(Path('Sauber/Lauf.dproj'), StringReplace(cDproj, '<DCCReference Include="Gut.pas"/>',
     '<DCCReference Include="Gut.pas"/><DCCReference Include="Basis.pas"/><DCCReference Include="Mitte.pas"/>' +
     '<DCCReference Include="Fremd.pas"/>', []));
-end;
-
-procedure TLinterFindingsCacheTests.Change(const AName, AText: string);
-begin
-  TFile.WriteAllText(Path(AName), AText);
-  TFile.SetLastWriteTime(Path(AName), IncSecond(TFile.GetLastWriteTime(Path(AName)), 2));
 end;
 
 function TLinterFindingsCacheTests.UnitsWith(const AText: string): string;
@@ -526,6 +604,227 @@ begin
   Run([]);
   Assert.AreEqual('Gut', UnitsWith(cFake), 'Units kommen weiter aus dem Cache');
   Assert.DoesNotContain(OutputText, 'Lauf.dpr(1,1): error fake-rule');
+end;
+
+const
+  cNl = #13#10;
+  /// <summary>.dproj; %0:s Hauptdatei, %1:s Einstellungen, %2:s DCCReference-Einträge.</summary>
+  cTargetDproj = '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">' + cNl +
+    '<PropertyGroup><MainSource>%0:s</MainSource><DCC_UnitSearchPath>.</DCC_UnitSearchPath>%1:s' +
+    '</PropertyGroup>' + cNl +
+    '<ItemGroup><DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>%2:s' +
+    '</ItemGroup></Project>' + cNl;
+  /// <summary>Unit, die nur mit dem Symbol KUNDE fehlerfrei ist.</summary>
+  cCustomerUnit = 'unit Unit1;' + cNl + 'interface' + cNl + 'procedure Lauf;' + cNl + 'implementation' + cNl +
+    'procedure Lauf;' + cNl + 'begin' + cNl + '  {$IFDEF KUNDE}' + cNl + '  Halt(1);' + cNl + '  {$ELSE}' + cNl +
+    '  Halt(1;' + cNl + '  {$ENDIF}' + cNl + 'end;' + cNl + 'end.' + cNl;
+  cDeprecatedUnit = 'unit Unit1;' + cNl + 'interface' + cNl + 'procedure Alt; deprecated;' + cNl + 'implementation' +
+    cNl + 'procedure Alt;' + cNl + 'begin' + cNl + '  Inc(ExitCode);' + cNl + 'end;' + cNl + 'end.' + cNl;
+  cCallingUnit = 'unit Unit2;' + cNl + 'interface' + cNl + 'procedure Lauf;' + cNl + 'implementation' + cNl + 'uses' +
+    cNl + '  Unit1;' + cNl + 'procedure Lauf;' + cNl + 'begin' + cNl + '  Alt;' + cNl + 'end;' + cNl + 'end.' + cNl;
+  cEmptyUnit = 'unit %s;' + cNl + 'interface' + cNl + 'implementation' + cNl + 'end.' + cNl;
+  cNoDeprecated = '<DCC_SYMBOL_DEPRECATED>false</DCC_SYMBOL_DEPRECATED>';
+
+/// <summary>.dproj zu AMain mit den Einstellungen ASettings und den Units AUnits.</summary>
+function ProjectText(const AMain, ASettings: string; const AUnits: TArray<string>): string;
+var
+  mUnit, mItems: string;
+begin
+  mItems := '';
+  for mUnit in AUnits do
+  begin
+    mItems := mItems + '<DCCReference Include="' + mUnit + '"/>';
+  end;
+  Result := Format(cTargetDproj, [AMain, ASettings, mItems]);
+end;
+
+/// <summary>Programm App mit den Units AUnits (Dateien relativ zum Programm).</summary>
+function ProgramText(const AUnits: TArray<string>): string;
+var
+  mUnit, mList: string;
+begin
+  mList := '';
+  for mUnit in AUnits do
+  begin
+    if mList <> '' then
+    begin
+      mList := mList + ',' + cNl;
+    end;
+    mList := mList + '  ' + ChangeFileExt(mUnit.Substring(mUnit.LastIndexOf('\') + 1), '') + ' in ''' + mUnit + '''';
+  end;
+  Result := 'program App;' + cNl + 'uses' + cNl + mList + ';' + cNl + 'begin' + cNl + '  Lauf;' + cNl + 'end.' + cNl;
+end;
+
+/// <summary>Unit AName mit den Typen ATypes, ohne Rümpfe.</summary>
+function TypesUnit(const AName, ATypes: string): string;
+begin
+  Result := 'unit ' + AName + ';' + cNl + 'interface' + cNl + 'type' + cNl + ATypes + cNl + 'implementation' + cNl +
+    'end.' + cNl;
+end;
+
+{ TLinterFindingsCacheTargetTests }
+
+procedure TLinterFindingsCacheTargetTests.Setup;
+begin
+  CreateFolder;
+end;
+
+procedure TLinterFindingsCacheTargetTests.TearDown;
+begin
+  RemoveFolder;
+end;
+
+function TLinterFindingsCacheTargetTests.Check(const ATarget: string; const AArgs: TArray<string>): string;
+begin
+  TSharedUnitListings.Clear;
+  TProjectConditionals.Forget;
+  RunOn(ATarget, AArgs);
+  Result := OutputText;
+end;
+
+function TLinterFindingsCacheTargetTests.CacheLine(const ATarget: string): string;
+var
+  mLines: TStringList;
+  mLine: string;
+begin
+  Result := '';
+  Check(ATarget, ['--timings', Path('zeiten.md')]);
+  mLines := TStringList.Create;
+  try
+    mLines.Text := TTestData.TextOrEmpty(Path('zeiten.md'));
+    for mLine in mLines do
+    begin
+      if Pos('Befund-Cache:', mLine) > 0 then
+      begin
+        Result := mLine;
+      end;
+    end;
+  finally
+    mLines.Free;
+  end;
+end;
+
+procedure TLinterFindingsCacheTargetTests.Put(const AName, AText: string);
+begin
+  ForceDirectories(ExtractFileDir(Path(AName)));
+  TFile.WriteAllText(Path(AName), AText);
+end;
+
+procedure TLinterFindingsCacheTargetTests.AssertSameAsFresh(const ATarget: string);
+var
+  mCached: string;
+begin
+  mCached := Check(ATarget, []);
+  Assert.AreEqual(Check(ATarget, ['--no-findings-cache']), mCached);
+end;
+
+procedure TLinterFindingsCacheTargetTests.AddCustomerProject;
+begin
+  Put('P/App.dproj', ProjectText('App.dpr', '<DCC_Define>KUNDE</DCC_Define>', ['Unit1.pas']));
+  Put('P/App.dpr', ProgramText(['Unit1.pas']));
+  Put('P/Unit1.pas', cCustomerUnit);
+end;
+
+procedure TLinterFindingsCacheTargetTests.AddDeprecatedProject(const AFolder, ASettings: string);
+var
+  mUnits: TArray<string>;
+begin
+  mUnits := TArray<string>.Create(AFolder + 'Unit1.pas', AFolder + 'Unit2.pas');
+  Put('P/App.dproj', ProjectText('App.dpr', ASettings, mUnits));
+  Put('P/App.dpr', ProgramText(mUnits));
+  Put('P/' + AFolder.Replace('\', '/') + 'Unit1.pas', cDeprecatedUnit);
+  Put('P/' + AFolder.Replace('\', '/') + 'Unit2.pas', cCallingUnit);
+end;
+
+procedure TLinterFindingsCacheTargetTests.FolderAfterProjectChecksWithoutItsDefines;
+begin
+  AddCustomerProject;
+  Check('P/App.dproj', []);
+  AssertSameAsFresh('P');
+  Assert.Contains(OutputText, 'error syntax');
+end;
+
+procedure TLinterFindingsCacheTargetTests.ProjectAfterFolderChecksWithItsDefines;
+begin
+  AddCustomerProject;
+  Check('P', []);
+  AssertSameAsFresh('P/App.dproj');
+  Assert.DoesNotContain(OutputText, 'error syntax');
+end;
+
+procedure TLinterFindingsCacheTargetTests.SameTargetStillHits;
+begin
+  AddCustomerProject;
+  Check('P/App.dproj', []);
+  Assert.Contains(CacheLine('P/App.dproj'), '2 von 2');
+  Check('P', []);
+  Assert.Contains(CacheLine('P'), '2 von 2');
+end;
+
+procedure TLinterFindingsCacheTargetTests.ProjectFileAboveTargetInvalidatesCache;
+begin
+  Put('P/atlas.json', '{"project": "App.dproj"}');
+  AddDeprecatedProject('Source\', '');
+  Assert.Contains(Check('P/Source', []), 'deprecated-symbol');
+  Assert.Contains(CacheLine('P/Source'), '2 von 2');
+  Change('P/App.dproj', ProjectText('App.dpr', cNoDeprecated, ['Source\Unit1.pas', 'Source\Unit2.pas']));
+  Assert.DoesNotContain(Check('P/Source', []), 'deprecated-symbol');
+end;
+
+procedure TLinterFindingsCacheTargetTests.ImplementationUsesReachImplicitPackageImport;
+const
+  cMain = 'unit uHaupt;' + cNl + 'interface' + cNl + 'procedure Lauf;' + cNl + 'implementation' + cNl +
+    '%sprocedure Lauf;' + cNl + 'begin' + cNl + '  Halt(%s);' + cNl + 'end;' + cNl + 'end.' + cNl;
+  cConstUnit = 'unit %s;' + cNl + 'interface' + cNl + 'const' + cNl + '  %s;' + cNl + 'implementation' + cNl + 'end.' +
+    cNl;
+begin
+  Put('P/Basis.dpk', 'package Basis;' + cNl + 'contains' + cNl + '  uBasis in ''uBasis.pas'';' + cNl + 'end.' + cNl);
+  Put('P/uBasis.pas', Format(cConstUnit, ['uBasis', 'cEins = 1']));
+  Put('P/uMathe.pas', Format(cConstUnit, ['uMathe', 'cZwei = 2']));
+  Put('P/Werk.dpk', 'package Werk;' + cNl + 'requires' + cNl + '  Basis;' + cNl + 'contains' + cNl +
+    '  uHaupt in ''uHaupt.pas'';' + cNl + 'end.' + cNl);
+  Put('P/Werk.dproj', ProjectText('Werk.dpk', '<AppType>Package</AppType>', ['uHaupt.pas']));
+  Put('P/uHaupt.pas', Format(cMain, ['', '1']));
+  Assert.DoesNotContain(Check('P', []), 'implicit-package-import');
+  Change('P/uHaupt.pas', Format(cMain, ['uses' + cNl + '  uMathe;' + cNl, 'cZwei']));
+  Assert.Contains(Check('P', []), 'implicit-package-import');
+end;
+
+procedure TLinterFindingsCacheTargetTests.SameNamedClassElsewhereRechecksAncestry;
+var
+  mUnits: TArray<string>;
+begin
+  mUnits := TArray<string>.Create('uA.pas', 'uB.pas', 'uC.pas', 'uD.pas');
+  Put('P/App.dproj', ProjectText('App.dpr', '', mUnits));
+  Put('P/App.dpr', ProgramText(mUnits));
+  Put('P/uA.pas', TypesUnit('uA', '  TBasis = class(TInterfacedObject)' + cNl + '  end;'));
+  Put('P/uB.pas', 'unit uB;' + cNl + 'interface' + cNl + 'uses' + cNl + '  uA;' + cNl + 'type' + cNl +
+    '  IPlus = interface' + cNl + '    procedure Plus;' + cNl + '  end;' + cNl + '  TPlus = class(TBasis, IPlus)' + cNl +
+    '    procedure Plus;' + cNl + '  end;' + cNl + 'implementation' + cNl + 'procedure TPlus.Plus;' + cNl + 'begin' +
+    cNl + '  Inc(ExitCode);' + cNl + 'end;' + cNl + 'end.' + cNl);
+  Put('P/uC.pas', 'unit uC;' + cNl + 'interface' + cNl + 'procedure Lauf;' + cNl + 'implementation' + cNl + 'uses' +
+    cNl + '  uB;' + cNl + 'procedure Lauf;' + cNl + 'var' + cNl + '  O: TPlus;' + cNl + '  I: IPlus;' + cNl + 'begin' +
+    cNl + '  O := TPlus.Create;' + cNl + '  I := O;' + cNl + '  I.Plus;' + cNl + '  O.Free;' + cNl + 'end;' + cNl +
+    'end.' + cNl);
+  Put('P/uD.pas', TypesUnit('uD', '  TAnderes = class' + cNl + '  end;'));
+  Assert.Contains(Check('P', []), 'interface-object-mixed');
+  Change('P/uD.pas', TypesUnit('uD', '  TBasis = class' + cNl + '  end;'));
+  AssertSameAsFresh('P');
+end;
+
+procedure TLinterFindingsCacheTargetTests.DeletedFilesLeaveTheCache;
+var
+  mCacheFile: string;
+begin
+  AddDeprecatedProject('', '');
+  Put('P/Alt9.pas', Format(cEmptyUnit, ['Alt9']));
+  Check('P', []);
+  mCacheFile := NewestCacheFile;
+  Assert.IsTrue(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'alt9.pas'));
+  TFile.Delete(Path('P/Alt9.pas'));
+  Check('P', []);
+  Assert.IsFalse(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'alt9.pas'));
+  Assert.IsTrue(ContainsText(TFile.ReadAllText(mCacheFile, TEncoding.UTF8), 'unit1.pas'));
 end;
 
 end.

@@ -49,6 +49,9 @@ type
     procedure OlderFormatIsDiscarded;
     [Test]
     procedure OlderFormatFilesAreRemoved;
+    /// <summary>Entfernt wird nur, was es auf der Platte nicht mehr gibt und im Lauf nicht vorkam.</summary>
+    [Test]
+    procedure RemovesEntriesOfMissingFiles;
     [Test]
     procedure LongTextsAreStoredOnce;
   end;
@@ -324,6 +327,41 @@ begin
   Assert.IsFalse(TFile.Exists(mOld), 'Format 3');
   Assert.IsTrue(TFile.Exists(CacheFile));
   Assert.IsTrue(TFile.Exists(TPath.Combine(FFolder, 'index-43.atlasidx')), 'Index-Cache bleibt');
+end;
+
+procedure TFindingsCacheTests.RemovesEntriesOfMissingFiles;
+var
+  mCache: TFindingsCache;
+  mEntry: TFindingsCacheEntry;
+begin
+  mCache := TFindingsCache.Create('lauf');
+  try
+    mEntry := Entry(nil);
+    mEntry.FileName := TPath.Combine(FFolder, 'Da.pas');
+    TFile.WriteAllText(mEntry.FileName, cUnit);
+    mCache.Put('Da.pas', mEntry);
+    mEntry.FileName := TPath.Combine(FFolder, 'Weg.pas');
+    mCache.Put('Weg.pas', mEntry);
+    mEntry.FileName := TPath.Combine(FFolder, 'Geprueft.pas');
+    mCache.Put('Geprueft.pas', mEntry);
+    mCache.RemoveMissing;
+    Assert.AreEqual(3, mCache.Count, 'eben aufgenommen');
+    Assert.IsTrue(mCache.Save(CacheFile));
+  finally
+    mCache.Free;
+  end;
+  mCache := TFindingsCache.Create('lauf');
+  try
+    Assert.IsTrue(mCache.Load(CacheFile));
+    Assert.IsTrue(mCache.TryGet('Geprueft.pas', mEntry));
+    mCache.RemoveMissing;
+    Assert.AreEqual(2, mCache.Count);
+    Assert.IsFalse(mCache.TryGet('Weg.pas', mEntry));
+    Assert.IsTrue(mCache.Save(CacheFile));
+  finally
+    mCache.Free;
+  end;
+  Assert.DoesNotContain(TFile.ReadAllText(CacheFile, TEncoding.UTF8), 'weg.pas');
 end;
 
 procedure TFindingsCacheTests.LongTextsAreStoredOnce;
