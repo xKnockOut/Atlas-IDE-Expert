@@ -67,8 +67,9 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.References,
+  Atlas.Tests.FakeGit,
   Core.AffectedTests,
-  Core.CheckCi;
+  Core.GitCall;
 
 const
   /// <summary>Wurzel des Repositorys.</summary>
@@ -214,7 +215,7 @@ var
 begin
   mRead := ReadCurrent;
   Result := Default(TBreakingCommitSymbolSources);
-  Result.Git :=
+  Result.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       FCalls := FCalls + [string.Join(' ', AArgs)];
@@ -224,7 +225,7 @@ begin
         AOutput := cCommitUnit;
       end;
       Result := AOutput <> '';
-    end;
+    end);
   Result.Current := TCoreAffectedSources.New(FResolver, FIndex, mRead);
   Result.Files := [TChangedFiles.FullPath(cRoot, cUnitPath), TChangedFiles.FullPath(cRoot, cTestPath)];
   Result.Options := TImpactOptions.Default;
@@ -248,7 +249,7 @@ procedure TBreakingCommitSymbolsTests.FindsMovedSymbolAtCurrentLine;
 begin
   FDiff := cHeader + cBuchenHunk;
   Assert.AreEqual(cBuchenFound, Found([cTestName]));
-  Assert.AreEqual('diff -U0 -M --no-ext-diff --no-color --src-prefix=a/ --dst-prefix=b/ c4^ c4', FCalls[0]);
+  Assert.AreEqual('diff --no-ext-diff --no-color --src-prefix=a/ --dst-prefix=b/ -U0 -M c4^ c4', FCalls[0]);
   Assert.AreEqual('show c4:Source/Kasse.pas', FCalls[1]);
 end;
 

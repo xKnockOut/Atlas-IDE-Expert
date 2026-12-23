@@ -5,8 +5,8 @@
 // (nicht gemeldet), Textkonflikte (nicht geprüft), direkte Nutzer über git grep, Git älter als 2.38, kein
 // Repository, unbekanntes Ziel, Vorgabe für das Ziel (Hauptbranch des Projekts, sonst der erste vorhandene), Prüfung
 // ohne RTL, mehr Units als ein Lauf prüft, nicht lesbare Units und gescheiterte Suche nach Nutzern (Fehler statt
-// Lücke), nur lesende Git-Befehle, Bericht als Text und JSON; dazu der Aufruf von Git (ProcessGit) über einen
-// gefälschten Runner: Pfade mit Umlauten, Quelltexte in Windows-1252, Exit-Codes, fehlendes git und Zeitlimit.
+// Lücke), nur lesende Git-Befehle, Bericht als Text und JSON. merge-tree mit Konflikt und grep ohne Treffer enden wie
+// das echte git mit Exit-Code 1.
 // Dateinamen in der Schreibweise des geöffneten Ordners, Grund von „kein Repository“, Stand ohne Branch und Zahl der
 // git-Aufrufe je Unit.
 
@@ -14,7 +14,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.CheckCi,
+  Atlas.Tests.FakeGit,
+  Core.GitCall,
   Core.MergeRisks;
 
 type
@@ -44,7 +45,10 @@ type
     FUnreadable: string;
     /// <summary>git grep nach den Nutzern scheitert.</summary>
     FGrepFails: Boolean;
-    function Git: TCheckCiGit;
+    /// <summary>Antworten von git: „gelungen“ mit Ausgabe oder gescheitert mit Meldung.</summary>
+    function Answer: TFakeGitAnswer;
+    /// <summary>Zugang mit den Antworten aus Answer und den Exit-Codes des echten git.</summary>
+    function Git: TGitCall;
     function Check: TMergeRiskCheck;
     function Host: TMergeRiskHost;
     function Request: TMergeRiskRequest;
@@ -139,17 +143,6 @@ type
     /// <summary>JSON mit Status, Seiten, Konflikten, geprüften Units und Befunden.</summary>
     [Test]
     procedure JsonCarriesTheSameFields;
-    /// <summary>Pfade mit Umlauten kommen unverändert, Git nimmt keine Sperre und schreibt Commit-Texte in UTF-8.
-    /// </summary>
-    [Test]
-    procedure ProcessGitAsksForPlainPaths;
-    /// <summary>Quelltexte in Windows-1252 und UTF-8 behalten ihre Umlaute.</summary>
-    [Test]
-    procedure ProcessGitReadsAnsiSources;
-    /// <summary>Exit-Code 0 und 1 gelten, andere und ein nicht gestartetes Git sind Fehler mit dem Text aus stderr,
-    /// ohne den mit dem Grund (nicht gefunden, Zeitlimit).</summary>
-    [Test]
-    procedure ProcessGitReportsErrors;
   end;
 
 implementation
@@ -157,8 +150,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Text.Json,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.Text.Json;
 
 const
   cBasisOld = 'unit Basis; procedure Alt;';
@@ -317,7 +309,7 @@ begin
   end;
 end;
 
-function TMergeRisksTests.Git: TCheckCiGit;
+function TMergeRisksTests.Answer: TFakeGitAnswer;
 begin
   Result :=
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
@@ -370,6 +362,24 @@ begin
       else if mCall.StartsWith('show ') then
       begin
         Result := ShowText(AArgs[1], FBranchBasis, AOutput);
+      end;
+    end;
+end;
+
+function TMergeRisksTests.Git: TGitCall;
+var
+  mCall: TGitCall;
+begin
+  mCall := TFakeGit.Call(Answer());
+  Result :=
+    function(const AFolder: string; const AArgs: TArray<string>): TToolResult
+    begin
+      Result := mCall(AFolder, AArgs);
+      // merge-tree mit Textkonflikt und grep ohne Treffer.
+      if Result.Ok and (((AArgs[0] = 'merge-tree') and (FConflicts <> '')) or ((AArgs[0] = 'grep') and
+        (Result.Text = ''))) then
+      begin
+        Result := TFakeGit.Ended(1, Result.Text);
       end;
     end;
 end;
@@ -605,7 +615,7 @@ begin
   FRootError := 'fatal: fremder Eigentümer'#10'Hinweis: safe.directory';
   mResult := TMergeRisks.Run(Request, Host);
   Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Failed, mResult.Status);
-  Assert.EndsWith('/repo/Src (fatal: fremder Eigentümer)', mResult.Error);
+  Assert.EndsWith('/repo/Src (Exit-Code 128: fatal: fremder Eigentümer)', mResult.Error);
 end;
 
 procedure TMergeRisksTests.DetachedHeadNamesCommit;
@@ -817,78 +827,6 @@ begin
   finally
     mObject.Free;
   end;
-end;
-
-type
-  /// <summary>Attrappe für den Start von Git: merkt sich die Argumente und liefert Answer.</summary>
-  TFakeGitRunner = class(TInterfacedObject, IAtlasVcsRunner)
-  public
-    Arguments: TArray<string>;
-    Answer: TAtlasVcsRunResult;
-    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
-      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
-  end;
-
-function TFakeGitRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
-  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
-begin
-  Assert.AreEqual('git', AExecutable);
-  Assert.AreEqual('/repo', AWorkingDir);
-  Arguments := AArguments;
-  Result := Answer;
-end;
-
-procedure TMergeRisksTests.ProcessGitAsksForPlainPaths;
-var
-  mFake: TFakeGitRunner;
-  mRunner: IAtlasVcsRunner;
-  mText: string;
-begin
-  mFake := TFakeGitRunner.Create;
-  mRunner := mFake;
-  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, nil);
-  Assert.IsTrue(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['diff', '--name-only'], mText));
-  Assert.AreEqual('--no-optional-locks -c core.quotepath=off -c i18n.logOutputEncoding=UTF-8 diff --name-only',
-    string.Join(' ', mFake.Arguments));
-end;
-
-procedure TMergeRisksTests.ProcessGitReadsAnsiSources;
-var
-  mFake: TFakeGitRunner;
-  mRunner: IAtlasVcsRunner;
-  mText: string;
-begin
-  mFake := TFakeGitRunner.Create;
-  mRunner := mFake;
-  // „Größe“ in Windows-1252, danach „Maß“ in UTF-8.
-  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, TBytes.Create($47, $72, $F6, $DF, $65, $0A, $4D,
-    $61, $C3, $9F));
-  Assert.IsTrue(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['show', 'b1:U.pas'], mText));
-  Assert.AreEqual('Größe'#10'Maß', mText);
-end;
-
-procedure TMergeRisksTests.ProcessGitReportsErrors;
-var
-  mFake: TFakeGitRunner;
-  mRunner: IAtlasVcsRunner;
-  mText: string;
-begin
-  mFake := TFakeGitRunner.Create;
-  mRunner := mFake;
-  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 1, nil);
-  Assert.IsTrue(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'Exit-Code 1');
-  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 128, nil);
-  mFake.Answer.ErrorText := 'fatal: kaputt'#10;
-  Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'Exit-Code 128');
-  Assert.Contains(mText, 'fatal: kaputt');
-  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, 0, nil);
-  Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'nicht gestartet');
-  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.ToolMissing, -1, nil);
-  Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'fehlt');
-  Assert.AreEqual('git nicht gefunden', mText);
-  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.TimedOut, -1, nil);
-  Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'Zeitlimit');
-  Assert.Contains(mText, '120');
 end;
 
 initialization

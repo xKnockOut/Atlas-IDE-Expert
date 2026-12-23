@@ -484,6 +484,25 @@ type
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;
 
+  /// <summary>Zusatz eines Prozessläufers für Programme, die Bytes statt Zeichen vergleichen sollen: git log -G in
+  /// Dateien, deren Kodierung nicht zur Umgebung passt.</summary>
+  IAtlasVcsBytesRunner = interface
+    ['{0D5B7C92-4E16-4B8F-A3D7-6C29E1F0B854}']
+    /// <summary>Wie IAtlasVcsRunner.Run, der Prozess läuft mit LC_ALL=C.</summary>
+    function RunBytes(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
+  /// <summary>Prozessläufer, der dem Programm eine Eingabe mitgibt (git cat-file --batch). Die Läufer für Windows und
+  /// Linux bieten das zusätzlich zu IAtlasVcsRunner (Supports).</summary>
+  IAtlasVcsInputRunner = interface
+    ['{2D9B5F60-7C14-4E8A-A3D1-6F0B94C2E857}']
+    /// <summary>Wie IAtlasVcsRunner.Run; das Programm liest AInput von stdin, danach folgt das Dateiende. nil: keine
+    /// Eingabe.</summary>
+    function RunWithInput(const AExecutable: string; const AArguments: TArray<string>; const AInput: TBytes;
+      const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
   /// <summary>Gemeinsame Schnittstelle für Git, SVN und „keine Versionsverwaltung“ (#571). Jede Methode
   /// außer Kind, WorkingCopy und ChangeMarker startet einen Prozess: nur aus einem Hintergrund-Thread
   /// aufrufen. Implementierungen sind zustandslos und dürfen aus mehreren Threads benutzt werden.</summary>

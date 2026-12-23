@@ -699,6 +699,7 @@
         <DCCReference Include="Source\Core\Core.CheckCi.Plan.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.Base.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.pas"/>
+        <DCCReference Include="Source\Core\Core.GitCall.pas"/>
         <DCCReference Include="Source\Core\Core.GeneratedFiles.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingCommit.Search.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingCommit.pas"/>
@@ -710,10 +711,12 @@
         <DCCReference Include="Source\Core\Core.TemporaryWorktree.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.WorkingCopy.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.Search.pas"/>
+        <DCCReference Include="Source\Core\Core.BreakingChange.Format.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.Reach.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.Needs.pas"/>
+        <DCCReference Include="Source\Core\Core.CommitJobs.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.Protocol.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.Source.pas"/>
         <DCCReference Include="Source\Core\Core.MergeRisks.pas"/>
@@ -754,6 +757,8 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.CommitSplit.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Contents.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contents.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.ChangedFiles.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
@@ -766,6 +771,7 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.CommitSplit.GitCalls.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.CommitSplit.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.Contents.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Null.pas"/>

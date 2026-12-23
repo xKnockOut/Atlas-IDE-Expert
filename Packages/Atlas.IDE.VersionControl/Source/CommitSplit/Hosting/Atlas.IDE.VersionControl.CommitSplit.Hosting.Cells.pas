@@ -64,6 +64,9 @@ type
       const ACommits: TArray<string>): string; static;
     /// <summary>Text statt des Baums: keine Änderungen bzw. warum es keinen Vorschlag gibt; '' mit Baum.</summary>
     class function EmptyText(const AData: TAtlasCommitSplitData): string; static;
+    /// <summary>Text beim Laden zum Schritt AStage des Servers (reading, symbols, messages) mit ADone von ATotal
+    /// Dateien; ohne Zahl, solange der Server sie noch nicht kennt.</summary>
+    class function LoadingText(const AStage: string; ADone, ATotal: Integer): string; static;
     /// <summary>Meldung zur Aufteilung: Commit, der sich allein nicht bauen ließe, sonst der Hinweis zu SVN bzw. dass
     /// der Vorschlag neu ist.</summary>
     class function DataNote(const AData: TAtlasCommitSplitData): TAtlasSplitNote; static;
@@ -601,6 +604,26 @@ begin
   else
     // Noch nichts geladen: Dafür hat das Fenster seinen eigenen Text.
   end;
+end;
+
+class function TAtlasCommitSplitCells.LoadingText(const AStage: string; ADone, ATotal: Integer): string;
+var
+  mText: TAtlasCommitSplitTextId;
+begin
+  if ATotal <= 0 then
+  begin
+    Exit(TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.Loading));
+  end;
+  mText := TAtlasCommitSplitTextId.LoadingFiles;
+  if AStage = 'symbols' then
+  begin
+    mText := TAtlasCommitSplitTextId.LoadingSymbols;
+  end
+  else if AStage = 'messages' then
+  begin
+    mText := TAtlasCommitSplitTextId.LoadingMessages;
+  end;
+  Result := TAtlasCommitSplitTexts.Fmt(mText, [ADone, ATotal]);
 end;
 
 class function TAtlasCommitSplitCells.DataNote(const AData: TAtlasCommitSplitData): TAtlasSplitNote;

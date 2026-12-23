@@ -71,6 +71,10 @@ type
     /// <summary>Neue und gelöschte Dateien heißen so, und die Aussage sagt, warum „zurücknehmen“ fehlt.</summary>
     [Test]
     procedure NewAndDeletedFilesStay;
+    /// <summary>Ist das Format einer Datei die Ursache, stehen altes und neues in Liste, Meldungsansicht und Vergleich;
+    /// „zurücknehmen“ fehlt mit eigener Begründung.</summary>
+    [Test]
+    procedure FormatIsShownAndStays;
     /// <summary>Vorzeitig beendet, aber eingegrenzt: Die Blöcke stehen da und lassen sich vergleichen.</summary>
     [Test]
     procedure RunLimitShowsNarrowedBlocks;
@@ -327,6 +331,30 @@ begin
     mInfo.Summary);
   Assert.AreEqual('--- Neu.pas|+++ Neu.pas|@@ -0,0 +1 @@|+unit Neu;|--- Alt.pas|+++ Alt.pas|@@ -1 +0,0 @@|-unit Alt;',
     string.Join('|', TAtlasBreakingReport.BlockDiff(mResult.Blocks)));
+end;
+
+procedure TAtlasBreakingReportTests.FormatIsShownAndStays;
+const
+  cShown = 'Kodierung, BOM oder Zeilenenden: UTF-8 mit BOM, CRLF → UTF-8 ohne BOM, CRLF';
+  cStays = 'Kodierung, BOM und Zeilenenden nimmt Atlas nicht zurück; umstellen im Atlas-Statusfeld, Zeile „Datei“.';
+var
+  mResult: TAtlasBreakingResult;
+  mInfo: TAtlasBreakingInfo;
+begin
+  Assert.IsTrue(TAtlasBreakingResult.TryRead(TAtlasBreakingKind.Change, '{"status":"found","blocks":3,' +
+    '"cause":[{"file":"A.pas","line":1,"old":[],"new":[],"wholeFile":true,"formatChanged":true,' +
+    '"oldFormat":"UTF-8 mit BOM, CRLF","newFormat":"UTF-8 ohne BOM, CRLF"}],"message":"Ursache."}', mResult));
+  mInfo := TAtlasBreakingReport.Info(mResult);
+  Assert.AreEqual('1|A.pas:1|' + cShown + '*', RowText(mInfo.Rows[0]));
+  Assert.AreEqual('|Vergleichen=2', ActionsText(mInfo));
+  Assert.AreEqual('Ursache. ' + cStays, mInfo.Summary);
+  Assert.Contains(TAtlasBreakingReport.BlockLines(mResult)[0], cShown);
+  Assert.AreEqual('--- A.pas|+++ A.pas|' + cShown, string.Join('|', TAtlasBreakingReport.BlockDiff(mResult.Blocks)));
+  // Mit einer Zeile zusammen: Der Vergleich zeigt beide.
+  mResult.Blocks := [BlockOf('A.pas', 6, 'alt', 'neu')] + mResult.Blocks;
+  Assert.AreEqual('--- A.pas|+++ A.pas|@@ -6 +6 @@|-alt|+neu|' + cShown,
+    string.Join('|', TAtlasBreakingReport.BlockDiff(mResult.Blocks)));
+  Assert.AreEqual('|Vergleichen=2', ActionsText(TAtlasBreakingReport.Info(mResult)));
 end;
 
 procedure TAtlasBreakingReportTests.RunLimitShowsNarrowedBlocks;

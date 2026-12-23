@@ -45,6 +45,9 @@ type
     /// <summary>Eine Methode, die kein Test aufruft, scheidet aus.</summary>
     [Test]
     procedure DropsUnreachedFile;
+    /// <summary>Ein geändertes Format betrifft jede Zeile, auch die auf dem Weg des Tests.</summary>
+    [Test]
+    procedure FormatConcernsWholeFile;
     /// <summary>Was die Analyse nicht verfolgen kann, bleibt: Daten, gelöschte Dateien, Dateien außerhalb der
     /// Projekte.</summary>
     [Test]
@@ -83,10 +86,11 @@ const
   cTestPath = 'Tests/Kasse.Tests.pas';
   /// <summary>Der gesuchte Test.</summary>
   cTestName = 'Kasse.Tests.TKasseTests.Bucht';
-  /// <summary>Text von cCashPath.</summary>
+  /// <summary>Text von cCashPath; Rest ruft niemand.</summary>
   cCash = 'unit Kasse;'#10'interface'#10'type'#10'  TKasse = class'#10'    procedure Buchen;'#10 +
     '    procedure Runden;'#10'  end;'#10'implementation'#10'procedure TKasse.Buchen;'#10'begin'#10'  Runden;'#10 +
-    'end;'#10'procedure TKasse.Runden;'#10'begin'#10'  Exit;'#10'end;'#10'end.';
+    'end;'#10'procedure TKasse.Runden;'#10'begin'#10'  Exit;'#10'end;'#10'procedure Rest;'#10'begin'#10'  Exit;'#10 +
+    'end;'#10'end.';
   /// <summary>Text von cStorePath.</summary>
   cStore = 'unit Lager;'#10'interface'#10'type'#10'  TLager = class'#10'    procedure Zaehlen;'#10'  end;'#10 +
     'implementation'#10'procedure TLager.Zaehlen;'#10'begin'#10'  Exit;'#10'end;'#10'end.';
@@ -207,6 +211,20 @@ end;
 procedure TBreakingChangeReachTests.DropsUnreachedFile;
 begin
   Assert.AreEqual('', Reached(cStorePath, 9));
+end;
+
+procedure TBreakingChangeReachTests.FormatConcernsWholeFile;
+var
+  mFile: TBreakingChangeFile;
+  mBlock: TBreakingChangeBlock;
+begin
+  mFile := ChangedFile(cCashPath);
+  mBlock := Default(TBreakingChangeBlock);
+  mBlock.NewStart := 18;
+  mBlock.NewCount := 1;
+  Assert.AreEqual('', Found(mFile, mBlock), 'die geänderte Zeile allein erreicht den Test nicht');
+  mFile.OwnFormat := True;
+  Assert.AreEqual(cCashPath, Found(mFile, mBlock));
 end;
 
 procedure TBreakingChangeReachTests.KeepsWhatCannotBeTraced;

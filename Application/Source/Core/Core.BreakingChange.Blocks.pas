@@ -4,7 +4,8 @@
 /// Host-Rolle Core: Blöcke von find_breaking_change (#4003), ohne Dateizugriff, Git und Bau.
 /// - Split: Je geänderte Datei die geänderten Zeilenblöcke (Atlas.Text.Diff); Dateien, die kein Pascal-Quelltext sind
 ///   (Formulare, Ressourcen), sind ein einziger Block. Eine eingefügte oder entfernte Methode beginnt mit ihrem Kopf,
-///   nicht mit dem end der Methode davor (Atlas.Text.Diff.Slide).
+///   nicht mit dem end der Methode davor (Atlas.Text.Diff.Slide). Kodierung, BOM und Zeilenenden sind ein eigener
+///   Block (IsFormat), wenn die Datei das so angibt (OwnFormat).
 /// - Couple: Blöcke, die nur zusammen übersetzen, bilden eine Gruppe, die die Suche nie trennt. Gekoppelt wird nach
 ///   dem Text der geänderten Zeilen (alt und neu): Ein Block, der eine Routine, Methode, Property, einen Typ, ein
 ///   Feld, eine Variable, Konstante oder einen Aufzählungswert deklariert, gehört zu jedem Block, der den Namen nennt
@@ -16,7 +17,7 @@
 ///   Gruppe zu groß als eine Teilmenge, die nicht übersetzt.
 ///   Formulare deklarieren nichts, sie nennen nur Namen (Ereignis und Methode, Komponente und Feld); Projektdateien
 ///   koppeln nur über ihre Units. Wechselt eine Unit den Ordner, zählt der geänderte Pfad im uses-Eintrag und in der
-///   Projektdatei als Änderung dieser Unit.
+///   Projektdatei als Änderung dieser Unit. Das Format einer Datei koppelt mit nichts.
 /// - Preselect: nur Gruppen mit einem Block in einer Datei, die der Test erreicht; die übrigen bleiben stehen.
 /// - Compose: der Text einer Datei, in dem nur die behaltenen Blöcke neu sind und alle anderen alt.</remarks>
 unit Core.BreakingChange.Blocks;
@@ -37,10 +38,13 @@ type
     /// <summary>Nur als Ganzes ein Block, auch bei Pascal-Quelltext (nur Kodierung oder Zeilenenden geändert).
     /// </summary>
     Whole: Boolean;
+    /// <summary>Kodierung, BOM oder Zeilenenden haben sich geändert und sind ein eigener Block, bei Whole der
+    /// einzige.</summary>
+    OwnFormat: Boolean;
   end;
 
   /// <summary>Ein Änderungsblock der Datei FileIndex: im alten Text ab OldStart OldCount Zeilen, im neuen ab NewStart
-  /// NewCount Zeilen (0-basiert).</summary>
+  /// NewCount Zeilen (0-basiert). Mit IsFormat ist es stattdessen das Format der Datei.</summary>
   TBreakingChangeBlock = record
     /// <summary>Stelle der Datei in der Liste.</summary>
     FileIndex: Integer;
@@ -52,6 +56,8 @@ type
     NewStart: Integer;
     /// <summary>Zeilen im neuen Text.</summary>
     NewCount: Integer;
+    /// <summary>Kodierung, BOM und Zeilenenden der Datei, keine Zeilen.</summary>
+    IsFormat: Boolean;
   end;
 
   /// <summary>Namen, die die Unit AUnitName im interface-Teil deklariert; nil, wenn der Symbolindex sie nicht
@@ -66,7 +72,8 @@ type
     class function Words(const ALine: string): TArray<string>; static;
     /// <summary>Blöcke aller Dateien, je Datei aufsteigend.</summary>
     class function Split(const AFiles: TArray<TBreakingChangeFile>): TArray<TBreakingChangeBlock>; static;
-    /// <summary>Text der Datei AFile (Index AFileIndex): Blöcke mit AKept[Block] neu, alle anderen alt.</summary>
+    /// <summary>Text der Datei AFile (Index AFileIndex): Blöcke mit AKept[Block] neu, alle anderen alt. Ihr Format
+    /// bestimmt der Aufrufer.</summary>
     class function Compose(const AFile: TBreakingChangeFile; AFileIndex: Integer;
       const ABlocks: TArray<TBreakingChangeBlock>; const AKept: TArray<Boolean>): TArray<string>; static;
     /// <summary>Gruppen gekoppelter Blöcke, jede aufsteigend, geordnet nach ihrem ersten Block. AExports: Namen je
@@ -784,6 +791,10 @@ begin
   begin
     Result[mIndex] := Default(TBlockWords);
     mFile := ABlocks[mIndex].FileIndex;
+    if ABlocks[mIndex].IsFormat then
+    begin
+      Continue;
+    end;
     // Whole: gleicher Text, nur Kodierung oder Zeilenenden sind anders.
     if AFiles[mFile].Whole or not IsPascal(AFiles[mFile].Path) then
     begin
@@ -954,7 +965,8 @@ end;
 
 /// <summary>Legt den uses-Block AUses mit den Blöcken seiner Unit zusammen, die einen Namen aus den geänderten Units
 /// nennen oder selbst in einer uses-Klausel stehen (eine Unit kann zwischen interface und implementation umziehen);
-/// mit allen, wenn der Symbolindex eine dieser Units nicht kennt.</summary>
+/// mit allen, wenn der Symbolindex eine dieser Units nicht kennt. Das Format der Datei übersetzt mit jedem Text.
+/// </summary>
 procedure JoinUses(var AParents: TArray<Integer>; const ABlocks: TArray<TBreakingChangeBlock>;
   const AWords: TArray<TBlockWords>; AUses: Integer; const AExports: TBreakingChangeExports);
 var
@@ -967,7 +979,7 @@ begin
     mKnown := CollectExports(AWords[AUses].Units, AExports, mNames);
     for mOther := 0 to High(ABlocks) do
     begin
-      if (ABlocks[mOther].FileIndex = ABlocks[AUses].FileIndex) and
+      if (ABlocks[mOther].FileIndex = ABlocks[AUses].FileIndex) and not ABlocks[mOther].IsFormat and
         (not mKnown or AWords[mOther].InUses or NamesOneOf(AWords[mOther], mNames)) then
       begin
         Join(AParents, AUses, mOther);
@@ -1011,6 +1023,16 @@ begin
   Result := Scan(ALine, False);
 end;
 
+/// <summary>Block der Datei AFile (Index AFileIndex), die nur als Ganzes zählt.</summary>
+function WholeBlock(const AFile: TBreakingChangeFile; AFileIndex: Integer): TBreakingChangeBlock;
+begin
+  Result := Default(TBreakingChangeBlock);
+  Result.FileIndex := AFileIndex;
+  Result.OldCount := Length(AFile.OldLines);
+  Result.NewCount := Length(AFile.NewLines);
+  Result.IsFormat := AFile.Whole and AFile.OwnFormat;
+end;
+
 class function TBreakingChangeBlocks.Split(const AFiles: TArray<TBreakingChangeFile>): TArray<TBreakingChangeBlock>;
 var
   mFile: Integer;
@@ -1020,6 +1042,7 @@ begin
   Result := nil;
   for mFile := 0 to High(AFiles) do
   begin
+    mBlock := Default(TBreakingChangeBlock);
     mBlock.FileIndex := mFile;
     if not AFiles[mFile].Whole and IsPascal(AFiles[mFile].Path) then
     begin
@@ -1035,10 +1058,13 @@ begin
     else if AFiles[mFile].Whole or
       (string.Join(#10, AFiles[mFile].OldLines) <> string.Join(#10, AFiles[mFile].NewLines)) then
     begin
-      mBlock.OldStart := 0;
-      mBlock.OldCount := Length(AFiles[mFile].OldLines);
-      mBlock.NewStart := 0;
-      mBlock.NewCount := Length(AFiles[mFile].NewLines);
+      Result := Result + [WholeBlock(AFiles[mFile], mFile)];
+    end;
+    if AFiles[mFile].OwnFormat and not AFiles[mFile].Whole then
+    begin
+      mBlock := Default(TBreakingChangeBlock);
+      mBlock.FileIndex := mFile;
+      mBlock.IsFormat := True;
       Result := Result + [mBlock];
     end;
   end;
@@ -1054,7 +1080,7 @@ begin
   mOld := 0;
   for mIndex := 0 to High(ABlocks) do
   begin
-    if ABlocks[mIndex].FileIndex <> AFileIndex then
+    if (ABlocks[mIndex].FileIndex <> AFileIndex) or ABlocks[mIndex].IsFormat then
     begin
       Continue;
     end;

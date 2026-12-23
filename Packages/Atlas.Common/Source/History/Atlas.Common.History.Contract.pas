@@ -230,6 +230,9 @@ type
     Stop: TTextHistoryStop;
     /// <summary>Flacher Klon: Commits vor seiner Grenze fehlen.</summary>
     Shallow: Boolean;
+    /// <summary>Der Suchtext enthält Umlaute, und in den geprüften Commits ließen sich nicht alle ANSI-Units danach
+    /// durchsuchen; UTF-8-Units schon.</summary>
+    AnsiMissed: Boolean;
     /// <summary>Commits im nächsten Stück, zum Fortsetzen; 0, wenn alle geprüft sind.</summary>
     PartSize: Integer;
     /// <summary>Grund, wenn die Suche scheiterte: Meldung von git oder was am Suchtext nicht geht; '' ohne.</summary>

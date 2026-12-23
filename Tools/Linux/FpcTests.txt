@@ -568,6 +568,8 @@ Atlas.VersionControl.Repository.BranchCleanup.Tests
 Atlas.VersionControl.Repository.CommitSplit.Tests
 Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.Tests
 Atlas.VersionControl.Repository.Providers.Git.CommitSplit.Tests
+Atlas.VersionControl.Repository.Contents.Tests
+Atlas.VersionControl.Repository.Providers.Git.Contents.Tests
 Atlas.VersionControl.Repository.LineOrigin.Tests
 Atlas.VersionControl.Repository.Providers.Interrupted.Tests
 Atlas.VersionControl.Repository.Providers.RealGit.Tests
@@ -1154,9 +1156,14 @@ Atlas.Common.History.Similarity.Tests
 Atlas.Common.History.StructuredTree.Tests
 Atlas.Common.History.StructuredParts.Tests
 Atlas.Common.History.ComparedParts.Tests
+Atlas.Common.History.ComparedStands.Tests
 Atlas.Common.History.PartMatching.Tests
-Atlas.Common.History.StructuredDiff.Tests
+Atlas.Common.History.StructuredMatching.Tests
+Atlas.Common.History.StructuredPairs.Tests
+Atlas.Common.History.StructuredRenames.Tests
+Atlas.Common.History.StructuredTargets.Tests
 Atlas.Common.History.StructuredChanges.Tests
+Atlas.Common.CommitMessage.Progress.Tests
 Atlas.Common.CommitMessage.Symbols.Tests
 Atlas.Common.CommitMessage.Text.Tests
 Atlas.Common.History.CoChange.Tests
@@ -1471,6 +1478,7 @@ Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
 Core.CheckCi.Base.Tests
 Core.CheckCi.Tests
+Core.GitCall.Tests
 Core.GeneratedFiles.Tests
 Core.GeneratedFiles.Regressions.Tests
 Core.BreakingCommit.Search.Tests
@@ -1480,6 +1488,7 @@ Core.BreakingCommit.Symbols.Tests
 Core.ProjectBuild.Tests
 Core.ProjectInstallation.Tests
 Core.BreakingChange.Blocks.Tests
+Core.BreakingChange.Format.Tests
 Core.BreakingChange.Reach.Tests
 Core.BreakingChange.Tests
 Core.BreakingChange.Regressions.Tests
@@ -1489,6 +1498,7 @@ Core.TemporaryWorktree.Regressions.Tests
 Core.BreakingChange.WorkingCopy.Tests
 Core.BreakingChange.Search.Tests
 Core.CommitSplit.Needs.Tests
+Core.CommitJobs.Tests
 Core.CommitSplit.Protocol.Tests
 Core.CommitSplit.Source.Tests
 Core.CommitSplit.Tests
@@ -1800,6 +1810,7 @@ Rules.Builtin.Unresolved.Tests
 Rules.Builtin.Unused.Tests
 Rules.Builtin.UsesOnlyInImplementation.Tests
 Atlas.Common.History.ChangedFiles.Tests
+Atlas.Common.History.DiffReader.Tests
 Atlas.Common.History.ChangedLinesReport.Tests
 Rules.CodeActions.Tests
 Atlas.Common.Rules.Confidence.Tests
@@ -2376,6 +2387,7 @@ Atlas.IDE.Tracker.Issues.Texts.Tests
 Atlas.IDE.Tracker.Issues.TestResults.Tests
 Atlas.Plugin.Undo.Strings.Tests
 Atlas.IDE.VersionControl.Shell.Texts.Tests
+Atlas.IDE.VersionControl.Shell.ServerJob.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests

@@ -63,6 +63,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Shell.Composition.Platform,
   Core.CheckCi.Plan,
+  Core.GitCall,
   Core.VersionControlChanges,
   Core.VersionControl.TestSupport;
 
@@ -142,8 +143,11 @@ begin
 end;
 
 function TCheckCiRepository.Host: TCheckCiHost;
+var
+  mRunner: IAtlasVcsRunner;
 begin
-  Result := TCheckCi.ProcessHost(TShellPlatformAdapters.CreateVcsRunner(True, nil), FGit, '', '');
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  Result := TCheckCi.ProcessHost(TGitCalls.New(mRunner, FGit, TCheckCi.cGitTimeoutMs, nil), mRunner, '', '');
   Result.Check :=
     function(const AProject: string; out AJson, AError: string): Boolean
     begin

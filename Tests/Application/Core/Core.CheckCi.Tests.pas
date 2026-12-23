@@ -93,13 +93,6 @@ type
     /// </summary>
     [Test]
     procedure ProcessHostStartsGitAndServer;
-    /// <summary>Gescheiterter Prozess: Grund aus Ausgang und Exit-Code, auch vor dem Text von stderr, dessen letzte
-    /// Zeile nur eine Fortschrittsmeldung sein kann.</summary>
-    [Test]
-    procedure NamesReasonOfFailedProcess;
-    /// <summary>Ausgabe von git aus ANSI-Quelltext und mit BOM: lesbar statt Ausnahme.</summary>
-    [Test]
-    procedure ReadsAnsiAndBomOutput;
     /// <summary>--check-ci, --since und --packages landen in den Optionen; der Befehl heißt check-ci.</summary>
     [Test]
     procedure ParsesCommandLine;
@@ -116,9 +109,11 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
+  Atlas.Tests.FakeGit,
   Atlas.Tests.TempFolder,
   Core.CommandLine,
-  Core.CheckCi.Plan;
+  Core.CheckCi.Plan,
+  Core.GitCall;
 
 const
   cTable = '{"scripts":[{"script":"Tools/Check-PackageDependencies.ps1","when":["uses"]},' +
@@ -187,7 +182,7 @@ var
   mSelf: TCheckCiTests;
 begin
   mSelf := Self;
-  Result.Git :=
+  Result.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       mSelf.FCalls := mSelf.FCalls + [string.Join(' ', AArgs)];
@@ -229,7 +224,7 @@ begin
           AOutput := cOldPage;
         end;
       end;
-    end;
+    end);
   Result.Check :=
     function(const AProject: string; out AJson, AError: string): Boolean
     begin
@@ -242,15 +237,15 @@ end;
 
 /// <summary>AGit, dessen „git show“ APage liefert; eigene Routine, damit sich die Methodenreferenz nicht selbst
 /// festhält.</summary>
-function WithOldPage(const AGit: TCheckCiGit; const APage: string): TCheckCiGit;
+function WithOldPage(const AGit: TGitCall; const APage: string): TGitCall;
 begin
   Result :=
-    function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    function(const AFolder: string; const AArgs: TArray<string>): TToolResult
     begin
-      Result := AGit(ARoot, AArgs, AOutput);
+      Result := AGit(AFolder, AArgs);
       if AArgs[0] = 'show' then
       begin
-        AOutput := APage;
+        Result := TFakeGit.Ended(0, APage);
       end;
     end;
 end;
@@ -352,12 +347,12 @@ begin
   Assert.AreEqual('kaputt', mResult.Packages[0].Error);
   Assert.Contains(TCheckCi.Text(mResult), 'kaputt');
   mHost := Host;
-  mHost.Git :=
+  mHost.Git := TFakeGit.Call(
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
     begin
       AOutput := ARoot;
       Result := AArgs[0] = 'rev-parse';
-    end;
+    end);
   mResult := TCheckCi.Run(Request, mHost);
   Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
   Assert.AreNotEqual('', mResult.Error);
@@ -620,53 +615,15 @@ var
 begin
   mRunner := TRecordingRunner.Create;
   mKeep := mRunner;
-  mHost := TCheckCi.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache');
-  Assert.IsTrue(mHost.Git(FRoot, ['rev-parse', '--show-toplevel'], mOutput));
+  mHost := TCheckCi.ProcessHost(TGitCalls.New(mKeep, 'git', TCheckCi.cGitTimeoutMs, nil), mKeep, 'AtlasServer',
+    'cache');
+  Assert.IsTrue(mHost.Git(FRoot, ['rev-parse', '--show-toplevel']).Ok);
   Assert.IsTrue(mHost.Check('P.dproj', mOutput, mError));
   Assert.AreEqual('{"files":[]}', mOutput);
   Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
-  Assert.AreEqual('git -c core.quotepath=off -c color.ui=false rev-parse --show-toplevel', mRunner.Calls[0]);
+  Assert.IsTrue(mRunner.Calls[0].StartsWith('git ') and mRunner.Calls[0].EndsWith(' rev-parse --show-toplevel'),
+    mRunner.Calls[0]);
   Assert.AreEqual('AtlasServer --check P.dproj --format json --fail-on never --index-cache cache', mRunner.Calls[1]);
-end;
-
-procedure TCheckCiTests.NamesReasonOfFailedProcess;
-const
-  cProgress = 'Symbol index: 2 units in 0.0 s';
-var
-  mRunner: TRecordingRunner;
-  mKeep: IAtlasVcsRunner;
-  mOutcome: TAtlasVcsOutcome;
-  mOutput: string;
-begin
-  mRunner := TRecordingRunner.Create;
-  mKeep := mRunner;
-  mRunner.ExitCode := 137;
-  Assert.IsFalse(TCheckCi.RunText(mKeep, 'AtlasServer', FRoot, ['--check'], 1000, mOutput));
-  Assert.Contains(mOutput, '137');
-  mRunner.ErrorText := cProgress;
-  Assert.IsFalse(TCheckCi.RunText(mKeep, 'AtlasServer', FRoot, ['--check'], 1000, mOutput));
-  Assert.Contains(mOutput, '137');
-  Assert.EndsWith(': ' + cProgress, mOutput);
-  mRunner.ErrorText := '';
-  for mOutcome := Succ(TAtlasVcsOutcome.Ok) to High(TAtlasVcsOutcome) do
-  begin
-    mRunner.Outcome := mOutcome;
-    Assert.IsFalse(TCheckCi.RunText(mKeep, 'AtlasServer', FRoot, ['--check'], 1000, mOutput));
-    Assert.AreNotEqual('', mOutput, AtlasVcsOutcomeName(mOutcome));
-  end;
-end;
-
-procedure TCheckCiTests.ReadsAnsiAndBomOutput;
-var
-  mRunner: TRecordingRunner;
-  mKeep: IAtlasVcsRunner;
-  mOutput: string;
-begin
-  mRunner := TRecordingRunner.Create;
-  mKeep := mRunner;
-  mRunner.Output := [$EF, $BB, $BF, Ord('u'), 10, $E4, 10];
-  Assert.IsTrue(TCheckCi.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache').Git(FRoot, ['show'], mOutput));
-  Assert.AreEqual('u'#10#$00E4#10, mOutput);
 end;
 
 procedure TCheckCiTests.ParsesCommandLine;

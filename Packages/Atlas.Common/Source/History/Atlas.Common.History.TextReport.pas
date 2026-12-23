@@ -3,10 +3,10 @@
 /// <remarks>
 /// Antwort der Suche im Verlauf (#2289): Markdown mit einer Zeile je Commit (Vorkommen +n / −m, Kennung, Datum,
 /// Autor, erste Zeile der Nachricht), bei der Suche über das ganze Repository darunter die Dateien, dazu „Zuletzt
-/// entfernt“, eine erreichte Grenze mit der Zahl der geprüften Commits, ein flacher Klon und die Grenze der Suche bei
-/// Umlauten; JSON mit denselben Angaben. Ohne Treffer oder wenn git scheitert ein Hinweis mit dem Grund. Die Zeilen
-/// sind verkettet statt mit Format gebaut: Free Pascal verliert in %s-Argumenten Zeichen wie "−" (wie
-/// Atlas.Common.History.Report).</remarks>
+/// entfernt“, eine erreichte Grenze mit der Zahl der geprüften Commits, ein flacher Klon und, ohne Treffer oder nach
+/// einer unvollständigen Suche, die Grenze bei Umlauten in ANSI-Units; JSON mit denselben Angaben. Ohne Treffer oder
+/// wenn git scheitert ein Hinweis mit dem Grund. Die Zeilen sind verkettet statt mit Format gebaut: Free Pascal
+/// verliert in %s-Argumenten Zeichen wie "−" (wie Atlas.Common.History.Report).</remarks>
 unit Atlas.Common.History.TextReport;
 
 interface
@@ -39,8 +39,9 @@ type
     class function NoVcs(const AText, AReason: string): string; static;
     /// <summary>"text", "word" oder "regex".</summary>
     class function ModeKey(AMode: TTextHistoryMode): string; static;
-    /// <summary>Hinweis, dass git Umlaute aus AText nur in UTF-8-Units findet; '' bei reinem ASCII.</summary>
-    class function EncodingHint(const AText: string): string; static;
+    /// <summary>Hinweis, dass Umlaute aus AQuery in ANSI-Units übersehen sein können: ohne Treffer in AResult immer,
+    /// sonst nur, wenn sich ANSI-Units nicht alle durchsuchen ließen. '' bei reinem ASCII.</summary>
+    class function EncodingHint(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult): string; static;
     /// <summary>Meldung einer gescheiterten Suche mit dem Grund aus AResult.Error.</summary>
     class function FailureText(const AResult: TTextHistoryResult): string; static;
   end;
@@ -49,7 +50,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Encoding,
   Atlas.Text.Json,
   Atlas.Common.History.TextSearch,
   Atlas.Common.Localization.Texts;
@@ -90,8 +90,8 @@ const
     (De: 'Die Suche im Verlauf braucht ein Git-Repository.'; En: 'The search in the history needs a Git repository.'),
     (De: '(nicht alle Vorkommen gezählt)'; En: '(not all occurrences counted)'),
     (De: '%d von %d Commits geprüft, ältere fehlen.'; En: '%d of %d commits checked, older ones are missing.'),
-    (De: 'Umlaute werden nur in UTF-8-Units gefunden, ANSI-Units fehlen.';
-     En: 'Umlauts are only found in UTF-8 units, ANSI units are missing.'));
+    (De: 'Umlaute findet git in ANSI-Units nicht immer. Zur Sicherheit nach einem Teil des Textes ohne Umlaute suchen.';
+     En: 'Git does not always find umlauts in ANSI units. To be sure, search for a part of the text without umlauts.'));
 
 function ShortRevision(const ARevision: string): string;
 begin
@@ -234,9 +234,9 @@ begin
   begin
     Result := Result + cBreak + cTexts[TTextReportText.Shallow].Text;
   end;
-  if TTextHistoryReport.EncodingHint(AQuery.Text) <> '' then
+  if TTextHistoryReport.EncodingHint(AQuery, AResult) <> '' then
   begin
-    Result := Result + cBreak + TTextHistoryReport.EncodingHint(AQuery.Text);
+    Result := Result + cBreak + TTextHistoryReport.EncodingHint(AQuery, AResult);
   end;
 end;
 
@@ -255,17 +255,13 @@ begin
   end;
 end;
 
-class function TTextHistoryReport.EncodingHint(const AText: string): string;
-var
-  mChar: Char;
+class function TTextHistoryReport.EncodingHint(const AQuery: TTextHistoryQuery;
+  const AResult: TTextHistoryResult): string;
 begin
   Result := '';
-  for mChar in AText do
+  if TTextHistory.DependsOnEncoding(AQuery) and (AResult.AnsiMissed or (Length(AResult.Commits) = 0)) then
   begin
-    if Ord(mChar) >= TTextEncodingProbe.cFirstNonAscii then
-    begin
-      Exit(cTexts[TTextReportText.Encoding].Text);
-    end;
+    Result := cTexts[TTextReportText.Encoding].Text;
   end;
 end;
 
@@ -384,7 +380,7 @@ begin
     begin
       mRoot.AddPair('error', FailureText(AResult));
     end;
-    TJsonBuild.AddText(mRoot, 'hint', EncodingHint(AQuery.Text));
+    TJsonBuild.AddText(mRoot, 'hint', EncodingHint(AQuery, AResult));
     mLast := TTextHistory.LastRemoved(AResult.Commits);
     if mLast >= 0 then
     begin

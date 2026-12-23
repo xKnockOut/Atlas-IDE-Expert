@@ -28,6 +28,16 @@ type
     /// <summary>Eine Formulardatei ist ein einziger Block, auch bei getrennten Änderungen.</summary>
     [Test]
     procedure FormFileIsOneBlock;
+    /// <summary>Ein eigenes Format ist ein Block ohne Zeilen hinter denen seiner Datei; bei gleichem Text der
+    /// einzige.</summary>
+    [Test]
+    procedure FormatIsItsOwnBlock;
+    /// <summary>Der Block mit dem Format ändert den Text nicht.</summary>
+    [Test]
+    procedure ComposeIgnoresFormat;
+    /// <summary>Das Format koppelt auch mit einer unbekannten Unit in der uses-Klausel nicht.</summary>
+    [Test]
+    procedure FormatStaysAlone;
     /// <summary>Nur die nicht behaltenen Blöcke werden auf den alten Stand zurückgenommen.</summary>
     [Test]
     procedure ComposeRevertsOnlyBlocksNotKept;
@@ -248,6 +258,40 @@ begin
   Assert.AreEqual(8, mBlocks[2].NewCount);
 end;
 
+procedure TBreakingChangeBlocksTests.FormatIsItsOwnBlock;
+var
+  mBlocks: TArray<TBreakingChangeBlock>;
+  mFile: TBreakingChangeFile;
+begin
+  mFile := TwoChanges;
+  mFile.OwnFormat := True;
+  mBlocks := TBreakingChangeBlocks.Split([mFile, TwoChanges]);
+  Assert.AreEqual(5, Integer(Length(mBlocks)));
+  Assert.IsFalse(mBlocks[1].IsFormat);
+  Assert.IsTrue(mBlocks[2].IsFormat);
+  Assert.AreEqual(0, mBlocks[2].FileIndex);
+  Assert.AreEqual(0, mBlocks[2].OldCount + mBlocks[2].NewCount);
+  Assert.IsFalse(mBlocks[4].IsFormat);
+  mFile.Whole := True;
+  mBlocks := TBreakingChangeBlocks.Split([mFile]);
+  Assert.AreEqual(1, Integer(Length(mBlocks)));
+  Assert.IsTrue(mBlocks[0].IsFormat);
+end;
+
+procedure TBreakingChangeBlocksTests.ComposeIgnoresFormat;
+var
+  mBlocks: TArray<TBreakingChangeBlock>;
+  mFile: TBreakingChangeFile;
+begin
+  mFile := TwoChanges;
+  mFile.OwnFormat := True;
+  mBlocks := TBreakingChangeBlocks.Split([mFile]);
+  Assert.AreEqual(string.Join('|', mFile.OldLines),
+    string.Join('|', TBreakingChangeBlocks.Compose(mFile, 0, mBlocks, [False, False, True])));
+  Assert.AreEqual(string.Join('|', mFile.NewLines),
+    string.Join('|', TBreakingChangeBlocks.Compose(mFile, 0, mBlocks, [True, True, False])));
+end;
+
 procedure TBreakingChangeBlocksTests.ComposeRevertsOnlyBlocksNotKept;
 var
   mFile: TBreakingChangeFile;
@@ -351,6 +395,15 @@ end;
 procedure TBreakingChangeBlocksTests.UnknownUnitCouplesWholeFile;
 begin
   Assert.AreEqual('0+1+2', GroupsWithIndex(UsesChange(['  Old,', '  Strange,', '  Other;'])));
+end;
+
+procedure TBreakingChangeBlocksTests.FormatStaysAlone;
+var
+  mFiles: TArray<TBreakingChangeFile>;
+begin
+  mFiles := UsesChange(['  Old,', '  Strange,', '  Other;']);
+  mFiles[0].OwnFormat := True;
+  Assert.AreEqual('0+1+2|3', GroupsWithIndex(mFiles));
 end;
 
 procedure TBreakingChangeBlocksTests.ReorderedUsesStayAlone;

@@ -108,15 +108,28 @@ begin
   Result := (AResult.Blocks <> nil) and (AResult.Status <> TAtlasBreakingStatus.Found);
 end;
 
-/// <summary>Hat einer der Blöcke ABlocks nur als ganze Datei gezählt?</summary>
-function HasWholeFile(const ABlocks: TArray<TAtlasBreakingBlock>): Boolean;
+/// <summary>Ist einer der Blöcke ABlocks das Format einer Datei?</summary>
+function HasFormat(const ABlocks: TArray<TAtlasBreakingBlock>): Boolean;
 var
   mBlock: TAtlasBreakingBlock;
 begin
   Result := False;
   for mBlock in ABlocks do
   begin
-    Result := Result or mBlock.WholeFile;
+    Result := Result or mBlock.IsFormat;
+  end;
+end;
+
+/// <summary>Hat einer der Blöcke ABlocks nur als ganze Datei gezählt, mit AContent wegen ihres Inhalts, nicht nur wegen
+/// ihres Formats?</summary>
+function HasWholeFile(const ABlocks: TArray<TAtlasBreakingBlock>; AContent: Boolean): Boolean;
+var
+  mBlock: TAtlasBreakingBlock;
+begin
+  Result := False;
+  for mBlock in ABlocks do
+  begin
+    Result := Result or (mBlock.WholeFile and not (AContent and mBlock.IsFormat));
   end;
 end;
 
@@ -143,10 +156,15 @@ begin
   begin
     AddSentence(Result, TAtlasBreakingStrings.Fmt(TAtlasBreakingTextId.Narrowed, [AResult.CauseBlocks,
       AResult.Total]));
-  end
-  else if HasWholeFile(AResult.Blocks) then
+    Exit;
+  end;
+  if HasWholeFile(AResult.Blocks, True) then
   begin
     AddSentence(Result, T(TAtlasBreakingTextId.WholeFilesStay));
+  end;
+  if HasFormat(AResult.Blocks) then
+  begin
+    AddSentence(Result, T(TAtlasBreakingTextId.FormatStays));
   end;
 end;
 
@@ -175,10 +193,14 @@ begin
   end;
 end;
 
-/// <summary>Was mit der ganzen Datei von ABlock geschah.</summary>
+/// <summary>Was mit der ganzen Datei von ABlock geschah; beim Format beide Stände.</summary>
 function WholeFileText(const ABlock: TAtlasBreakingBlock): string;
 begin
-  if (ABlock.OldLines = nil) and (ABlock.NewLines <> nil) then
+  if ABlock.IsFormat then
+  begin
+    Result := TAtlasBreakingStrings.Fmt(TAtlasBreakingTextId.FileFormat, [ABlock.OldFormat, ABlock.NewFormat]);
+  end
+  else if (ABlock.OldLines = nil) and (ABlock.NewLines <> nil) then
   begin
     Result := T(TAtlasBreakingTextId.NewFile);
   end
@@ -320,7 +342,7 @@ begin
   end;
   Result := [ActionOf(TAtlasBreakingTextId.CompareChange, TAtlasBreakingChoice.Compare)];
   // Vor dem Ende der Suche steht nicht fest, welcher der Blöcke die Ursache ist.
-  if not IsNarrowed(AResult) and not HasWholeFile(AResult.Blocks) then
+  if not IsNarrowed(AResult) and not HasWholeFile(AResult.Blocks, False) then
   begin
     mRevert := TAtlasBreakingTextId.RevertBlock;
     if Length(AResult.Blocks) > 1 then

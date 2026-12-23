@@ -12,7 +12,7 @@
 /// Halbierung unter ihnen weiter. Bauen und Testen je Stand übernimmt der Host (Probe).
 /// Liegt der gute Stand nicht auf der Linie der ersten Eltern von bad (Tag auf einem Hotfix-Branch), dient der Abzweig
 /// als guter Stand: Sonst enthielte der Bereich ältere Commits ohne die Korrektur des Branches.
-/// Git über denselben Zugang wie check_ci (TCheckCiGit):
+/// Git über den gemeinsamen Zugang (TGitCall):
 ///   git rev-parse --show-toplevel                                  Wurzel (TTemporaryWorktree.RootOf)
 ///   git describe --tags --abbrev=0 &lt;bad&gt;                           Vorgabe für good: letztes Tag
 ///   git describe --tags --exact-match &lt;bad&gt;                         liegt es auf bad selbst, zählt das davor
@@ -26,8 +26,8 @@ interface
 
 uses
   System.SysUtils,
-  Core.CheckCi,
-  Core.BreakingCommit.Search;
+  Core.BreakingCommit.Search,
+  Core.GitCall;
 
 type
 {$SCOPEDENUMS ON}
@@ -83,7 +83,7 @@ type
   /// nil: ohne geänderte Symbole.</summary>
   TBreakingCommitHost = record
     /// <summary>Zugang zu Git.</summary>
-    Git: TCheckCiGit;
+    Git: TGitCall;
     /// <summary>Bau und Testlauf je Stand.</summary>
     Probe: TBreakingCommitProbe;
     /// <summary>Abbruchwunsch.</summary>
@@ -364,7 +364,7 @@ end;
 
 function TBreakingCommitRun.Git(const AFolder: string; const AArgs: TArray<string>; out AOutput: string): Boolean;
 begin
-  Result := FHost.Git(AFolder, AArgs, AOutput);
+  Result := FHost.Git(AFolder, AArgs).Ok(AOutput);
   if not Result then
   begin
     FResult.Status := TBreakingCommitStatus.Failed;
@@ -376,12 +376,12 @@ function TBreakingCommitRun.ChooseTag: Boolean;
 var
   mTag, mOnBad: string;
 begin
-  Result := FHost.Git(FRoot, ['describe', '--tags', '--abbrev=0', FResult.Bad], mTag);
+  Result := FHost.Git(FRoot, ['describe', '--tags', '--abbrev=0', FResult.Bad]).Ok(mTag);
   // Ein Tag auf bad selbst ist kein guter Stand davor: Der Bereich wäre leer.
-  if Result and FHost.Git(FRoot, ['describe', '--tags', '--exact-match', FResult.Bad], mOnBad) and
+  if Result and FHost.Git(FRoot, ['describe', '--tags', '--exact-match', FResult.Bad]).Ok(mOnBad) and
     (Trim(mOnBad) <> '') then
   begin
-    Result := FHost.Git(FRoot, ['describe', '--tags', '--abbrev=0', FResult.Bad + '^'], mTag);
+    Result := FHost.Git(FRoot, ['describe', '--tags', '--abbrev=0', FResult.Bad + '^']).Ok(mTag);
   end;
   Result := Result and (Trim(mTag) <> '');
   if Result then
@@ -391,7 +391,7 @@ begin
   end;
   FResult.Status := TBreakingCommitStatus.Failed;
   FResult.Error := cTexts[TBreakingCommitText.NoTag].Fmt([FResult.Bad]);
-  if not FHost.Git(FRoot, ['rev-parse', '--verify', FResult.Bad + '^{commit}'], mTag) then
+  if not FHost.Git(FRoot, ['rev-parse', '--verify', FResult.Bad + '^{commit}']).Ok(mTag) then
   begin
     FResult.Error := cTexts[TBreakingCommitText.InvalidRef].Fmt([FResult.Bad]);
   end;

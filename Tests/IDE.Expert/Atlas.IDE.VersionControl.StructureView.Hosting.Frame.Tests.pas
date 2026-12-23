@@ -66,6 +66,15 @@ begin
   Result.New.Text := 'unit Kasse;'#13#10'neu'#13#10'end.';
 end;
 
+/// <summary>Die Zeile ALine allein.</summary>
+function OneLine(ALine: Integer): TArray<TAtlasStructureLines>;
+begin
+  Result := nil;
+  SetLength(Result, 1);
+  Result[0].First := ALine;
+  Result[0].Last := ALine;
+end;
+
 /// <summary>Buchen geändert, Storno neu, drei unverändert.</summary>
 function Answer: TAtlasStructureAnswer;
 begin
@@ -77,13 +86,11 @@ begin
   Result.Changes[0].Name := 'TKasse.Buchen';
   Result.Changes[0].AddedLines := 1;
   Result.Changes[0].RemovedLines := 1;
-  Result.Changes[0].OldLines.First := 2;
-  Result.Changes[0].OldLines.Last := 2;
-  Result.Changes[0].NewLines := Result.Changes[0].OldLines;
+  Result.Changes[0].OldLines := OneLine(2);
+  Result.Changes[0].NewLines := OneLine(2);
   Result.Changes[1].Kind := TAtlasStructureChangeKind.Added;
   Result.Changes[1].Name := 'TKasse.Storno';
-  Result.Changes[1].NewLines.First := 3;
-  Result.Changes[1].NewLines.Last := 3;
+  Result.Changes[1].NewLines := OneLine(3);
 end;
 
 { TAtlasStructureFrameTests }

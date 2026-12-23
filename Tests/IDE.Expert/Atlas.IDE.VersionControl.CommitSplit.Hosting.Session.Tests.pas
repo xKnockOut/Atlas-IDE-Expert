@@ -50,6 +50,8 @@ type
     FAskCount: Integer;
     /// <summary>Rückruf der offenen Anfrage.</summary>
     FReply: TProc<string>;
+    /// <summary>Hört den Stand des Servers zur offenen Anfrage.</summary>
+    FProgress: TAtlasCommitSplitProgress;
     /// <summary>Der Server läuft.</summary>
     FServer: Boolean;
     /// <summary>Arbeit im Hintergrund lässt sich starten.</summary>
@@ -76,6 +78,16 @@ type
     /// <summary>Beim Laden steht der Hinweis da, danach der Vorschlag.</summary>
     [Test]
     procedure LoadsProposal;
+    /// <summary>Rechnet der Server länger, steht im Fenster, wie weit er ist.</summary>
+    [Test]
+    procedure ProgressIsShownWhileLoading;
+    /// <summary>„Abbrechen“ beendet das Laden; „Rückgängig“ bleibt möglich, und die Antwort zählt nicht mehr.</summary>
+    [Test]
+    procedure StopEndsLoading;
+    /// <summary>Hat sich die Aufteilung inzwischen geändert, soll der Server mit der alten aufhören; die Anzeige
+    /// bleibt.</summary>
+    [Test]
+    procedure OutdatedRecalculationIsStopped;
     /// <summary>Ohne Projekt, ohne Server und ohne brauchbare Antwort steht der Grund im Fenster.</summary>
     [Test]
     procedure MissingProposalNamesReason;
@@ -221,7 +233,8 @@ begin
       Result := FFrame;
     end;
   Result.Ask :=
-    function(const AArguments: string; const ADone: TProc<string>): Boolean
+    function(const AArguments: string; const AProgress: TAtlasCommitSplitProgress;
+      const ADone: TProc<string>): Boolean
     begin
       Result := FServer;
       if FServer then
@@ -229,6 +242,7 @@ begin
         FAsked := AArguments;
         Inc(FAskCount);
         FReply := ADone;
+        FProgress := AProgress;
       end;
     end;
   Result.Run :=
@@ -296,6 +310,7 @@ begin
   FSession.Close;
   FSession := nil;
   FReply := nil;
+  FProgress := nil;
   FSplitRef := nil;
   FSplit := nil;
   FreeAndNil(FForm);
@@ -340,6 +355,48 @@ begin
   Assert.StartsWith('Kasse (Git) · ', FFrame.StatusLabel.Caption);
   FSession.EnsureData;
   Assert.AreEqual(1, FAskCount, 'geladen wird nur einmal von selbst');
+end;
+
+procedure TAtlasCommitSplitSessionTests.ProgressIsShownWhileLoading;
+begin
+  FSession.Load;
+  Assert.IsTrue(FProgress('reading', 5, 9));
+  Assert.AreEqual('Änderungen werden gelesen … 5 von 9 Dateien', FFrame.EmptyNote.Caption);
+  Assert.AreEqual('Abbrechen', FFrame.ProposeButton.Caption);
+  Assert.IsTrue(FProgress('messages', 0, 9));
+  Assert.AreEqual('Nachrichten werden gebildet … 0 von 9 Dateien', FFrame.EmptyNote.Caption);
+  Reply(GitSplitAnswer);
+  Assert.AreEqual('4 Commits anlegen', FFrame.ApplyButton.Caption);
+  Assert.AreEqual('Neu vorschlagen', FFrame.ProposeButton.Caption);
+end;
+
+procedure TAtlasCommitSplitSessionTests.StopEndsLoading;
+begin
+  FSplit.UndoProblem := TAtlasVcsSplitProblem.None;
+  FSession.Load;
+  FFrame.ProposeButton.Click;
+  Assert.AreEqual('Abgebrochen. „Neu vorschlagen“ beginnt von vorn.', FFrame.EmptyNote.Caption);
+  Assert.AreEqual('Neu vorschlagen', FFrame.ProposeButton.Caption);
+  Assert.IsTrue(FFrame.UndoButton.Enabled);
+  Assert.IsFalse(FProgress('reading', 5, 9), 'der Server soll aufhören');
+  Reply(GitSplitAnswer);
+  Assert.AreEqual('Abgebrochen. „Neu vorschlagen“ beginnt von vorn.', FFrame.EmptyNote.Caption);
+  FFrame.ProposeButton.Click;
+  Assert.AreEqual(2, FAskCount, 'neuer Vorschlag');
+end;
+
+procedure TAtlasCommitSplitSessionTests.OutdatedRecalculationIsStopped;
+begin
+  LoadGit;
+  Select(cOne);
+  FFrame.TreeMenu.Items[6].Click;
+  Assert.IsTrue(FProgress('messages', 1, 4), 'die Antwort zählt noch');
+  Assert.IsTrue(FFrame.Tree.Visible);
+  Assert.AreEqual('Neu vorschlagen', FFrame.ProposeButton.Caption);
+  FFrame.TreeMenu.Items[6].Click;
+  Assert.IsFalse(FProgress('messages', 2, 4));
+  Reply('');
+  Assert.AreEqual(3, FAskCount, 'neu gefragt');
 end;
 
 procedure TAtlasCommitSplitSessionTests.MissingProposalNamesReason;

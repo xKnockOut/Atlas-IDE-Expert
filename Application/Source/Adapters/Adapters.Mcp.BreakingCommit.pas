@@ -12,7 +12,7 @@ uses
   Atlas.Common.Semantics.Impact,
   Mcp.Contract.BreakingCommit,
   Mcp.Contract.Workspace,
-  Core.CheckCi,
+  Core.GitCall,
   Core.BreakingCommit;
 
 type
@@ -28,10 +28,10 @@ type
     class function New(const AHost: TBreakingCommitHost): IMcpBreakingCommits; static;
     /// <summary>Host mit AGit und einem neuen Worktree-Ordner im temporären Verzeichnis je Lauf; die Probe bringt
     /// erst die Anfrage mit.</summary>
-    class function GitHost(const AGit: TCheckCiGit): TBreakingCommitHost; static;
+    class function GitHost(const AGit: TGitCall): TBreakingCommitHost; static;
     /// <summary>Wie GitHost, dazu die geänderten Symbole des Verursachers aus dem Index von AWorkspace mit den
     /// Optionen der Auswirkungsanalyse AImpactOptions; ohne Symbole, wenn tests.affected aus ist.</summary>
-    class function WorkspaceHost(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
+    class function WorkspaceHost(const AGit: TGitCall; const AWorkspace: IMcpWorkspace;
       const AImpactOptions: TImpactOptionsProvider): TBreakingCommitHost; static;
     /// <inheritdoc/>
     function Run(const AQuery: TMcpBreakingCommitQuery; out AFailed: Boolean): string;
@@ -64,7 +64,7 @@ begin
   Result := TMcpBreakingCommitAdapter.Create(AHost);
 end;
 
-class function TMcpBreakingCommitAdapter.GitHost(const AGit: TCheckCiGit): TBreakingCommitHost;
+class function TMcpBreakingCommitAdapter.GitHost(const AGit: TGitCall): TBreakingCommitHost;
 begin
   Result := Default(TBreakingCommitHost);
   Result.Git := AGit;
@@ -76,7 +76,7 @@ begin
 end;
 
 /// <summary>Symbole, die ACommit geändert hat und die ATests erreichen, aus dem Index von AWorkspace.</summary>
-function ChangedSymbols(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
+function ChangedSymbols(const AGit: TGitCall; const AWorkspace: IMcpWorkspace;
   const AImpactOptions: TImpactOptionsProvider; const ARoot, ACommit: string; const ATests: TArray<string>):
   TArray<TBreakingCommitSymbol>;
 var
@@ -105,7 +105,7 @@ begin
   end;
 end;
 
-class function TMcpBreakingCommitAdapter.WorkspaceHost(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
+class function TMcpBreakingCommitAdapter.WorkspaceHost(const AGit: TGitCall; const AWorkspace: IMcpWorkspace;
   const AImpactOptions: TImpactOptionsProvider): TBreakingCommitHost;
 begin
   Result := GitHost(AGit);

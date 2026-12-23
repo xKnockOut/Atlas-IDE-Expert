@@ -29,6 +29,9 @@ type
     /// <summary>Abnahme: GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never ersetzen vorhandene Werte.</summary>
     [Test]
     procedure EnvironmentNeverPrompts;
+    /// <summary>LC_ALL=C für die Suche nach Bytes, ein vorhandenes LC_ALL entfällt.</summary>
+    [Test]
+    procedure BytesEnvironmentReplacesLocale;
     /// <summary>Rechner und Remote aus Adressen; Benutzer und Kennwort fallen weg.</summary>
     [Test]
     procedure HostsRemotesAndCredentials;
@@ -203,6 +206,12 @@ begin
   Assert.AreEqual('Path', TAtlasVcsServerAccess.VariableName('Path=C:\Windows'));
   mEnvironment := TAtlasVcsServerAccess.NoPromptEnvironment(nil);
   Assert.AreEqual(2, Integer(Length(mEnvironment)));
+end;
+
+procedure TAtlasVcsServerCheckTests.BytesEnvironmentReplacesLocale;
+begin
+  Assert.AreEqual('Path=C:\Windows|LC_ALL=C', string.Join('|', TAtlasVcsServerAccess.BytesEnvironment(
+    TArray<string>.Create('Path=C:\Windows', 'LC_ALL=de_DE.UTF-8'))));
 end;
 
 procedure TAtlasVcsServerCheckTests.HostsRemotesAndCredentials;

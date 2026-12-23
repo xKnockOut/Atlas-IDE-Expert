@@ -78,6 +78,13 @@ type
     /// oder eine andere Klasse nicht.</summary>
     [Test]
     procedure ClassMark;
+    /// <summary>Was hinter dem Namen steht, ist in jeder Klasse gleich, auch wenn die Methode wie die Klasse heißt.
+    /// </summary>
+    [Test]
+    procedure TextAfterName;
+    /// <summary>Der deklarierte Name steht ohne Typ, Parameter und Nummer da.</summary>
+    [Test]
+    procedure DeclaredNames;
   end;
 
 implementation
@@ -93,20 +100,6 @@ function UnitOf(const AInterface, AImplementation: TArray<string>): string;
 begin
   Result := string.Join(#13#10, TArray<string>.Create('unit U;', 'interface') + AInterface +
     TArray<string>.Create('implementation') + AImplementation + TArray<string>.Create('end.', ''));
-end;
-
-/// <summary>Anzeigename mit Typ davor.</summary>
-function FullName(const APart: TStructuredPart): string;
-begin
-  Result := APart.Name;
-  if (APart.Owner <> '') and (Result <> '') then
-  begin
-    Result := APart.Owner + '.' + Result;
-  end
-  else if APart.Owner <> '' then
-  begin
-    Result := APart.Owner;
-  end;
 end;
 
 { TStructuredPartsTests }
@@ -136,7 +129,7 @@ begin
   Result := Default(TStructuredPart);
   for mPart in FParts do
   begin
-    if FullName(mPart) = AName then
+    if mPart.FullName = AName then
     begin
       Result := mPart;
       Exit;
@@ -167,7 +160,7 @@ begin
   begin
     if mPart.Kind <> TStructuredPartKind.Rest then
     begin
-      Result := Result + ', ' + FullName(mPart);
+      Result := Result + ', ' + mPart.FullName;
     end;
   end;
   Result := Result.Substring(2);
@@ -373,6 +366,35 @@ begin
   Assert.IsFalse(TStructuredParts.IsClassMark('{ TFo }', 'TFoo'));
   Assert.IsFalse(TStructuredParts.IsClassMark('{ }', 'TFoo'));
   Assert.IsFalse(TStructuredParts.IsClassMark('{ TFoo }', ''));
+end;
+
+procedure TStructuredPartsTests.TextAfterName;
+const
+  cBody = '(A: Integer);'#10'begin'#10'end;';
+var
+  mEmpty: TStructuredPart;
+begin
+  Collect(UnitOf(['type', '  TLesen = class', '    FA: Integer; // Summe', '    procedure Lesen(A: Integer);', '  end;',
+    '  TBon<T> = class', '    procedure Lesen(A: Integer);', '  end;', 'const', '  // cMax', '  cMax = 3;'],
+    ['// Lesen in TLesen', 'procedure TLesen.Lesen(A: Integer);', 'begin', 'end;',
+    'procedure TBon<T>.Lesen(A: Integer);', 'begin', 'end;']));
+  Assert.AreEqual(cBody, Part('TLesen.Lesen(Integer)').AfterName);
+  Assert.AreEqual(cBody, Part('TBon<T>.Lesen(Integer)').AfterName);
+  Assert.AreEqual(': Integer; // Summe', Part('TLesen.FA').AfterName);
+  Assert.AreEqual(' = 3;', Part('cMax').AfterName);
+  Assert.IsTrue(Part('TBon<T>').AfterName.StartsWith('<T> = class'), Part('TBon<T>').AfterName);
+  Assert.IsTrue(Part('TBon<T>').AfterName.EndsWith('end;'), 'samt Mitgliedern');
+  mEmpty := Default(TStructuredPart);
+  Assert.AreEqual('', mEmpty.AfterName);
+end;
+
+procedure TStructuredPartsTests.DeclaredNames;
+begin
+  Collect(UnitOf(['type', '  TFoo<T> = class', '    FA, FB: Integer;', '    procedure Map<U>(A: U);', '  end;'], []));
+  Assert.AreEqual('tfoo', Part('TFoo<T>').DeclaredName);
+  Assert.AreEqual('fa', Part('TFoo<T>.FA, FB').DeclaredName);
+  Assert.AreEqual('map', Part('TFoo<T>.Map<U>(U)').DeclaredName);
+  Assert.AreEqual('', Part('').DeclaredName, 'der Rest');
 end;
 
 initialization
