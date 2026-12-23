@@ -455,11 +455,28 @@ class function TAtlasBranchOverviewPlan.Switch(const AVcs: IAtlasVersionControl;
   const AOptions: TAtlasVcsSvnBranchOptions; const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
 var
   mBranching: IAtlasVcsBranching;
+  mLocal: Boolean;
 begin
   Result := TAtlasVcsOutcome.NoWorkingCopy;
-  if Supports(AVcs, IAtlasVcsBranching, mBranching) then
+  if not Supports(AVcs, IAtlasVcsBranching, mBranching) then
+  begin
+    Exit;
+  end;
+  mLocal := True;
+  Result := TAtlasVcsOutcome.Ok;
+  if (AVcs.Kind = TAtlasVcsKind.Git) and ABranch.Remote then
+  begin
+    Result := mBranching.BranchExists(ABranch.LocalName, mLocal);
+  end;
+  if (Result = TAtlasVcsOutcome.Ok) and mLocal then
   begin
     Result := mBranching.SwitchBranch(ABranch.LocalName, AOptions);
+  end
+  else if Result = TAtlasVcsOutcome.Ok then
+  begin
+    // Der Name allein ist mehrdeutig, sobald ihn zwei Remotes haben.
+    Result := mBranching.RunStep(TAtlasVcsBranchStep.Make(['checkout', '--quiet', '--track', '-b', ABranch.LocalName,
+      TAtlasVcsBranchCleanup.RefOf(ABranch), '--'], False, False));
   end;
 end;
 
@@ -685,7 +702,7 @@ end;
 class function TAtlasBranchOverviewPlan.CanSwitch(const AData: TAtlasBranchOverviewData; AIndex: Integer): Boolean;
 begin
   Result := (AIndex >= 0) and (AIndex <= High(AData.Branches)) and not AData.Branches[AIndex].Current and
-    (AData.Branches[AIndex].Worktree = '');
+    (AData.Branches[AIndex].Worktree = '') and (AData.Branches[AIndex].Held = TAtlasVcsCleanupBlock.None);
 end;
 
 class function TAtlasBranchOverviewPlan.RestoreText(const ARequest: TAtlasVcsCleanupRequest; const ARoot: string;

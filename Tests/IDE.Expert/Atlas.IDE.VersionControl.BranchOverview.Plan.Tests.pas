@@ -83,6 +83,9 @@ type
     /// <summary>Umschalten auf einen entfernten Branch nimmt den lokalen Namen, SVN den Ort aus den Optionen.</summary>
     [Test]
     procedure SwitchTakesLocalName;
+    /// <summary>Fehlt der lokale Branch, entsteht er aus dem gewählten Remote, auch wenn ihn mehrere haben.</summary>
+    [Test]
+    procedure SwitchCreatesBranchFromChosenRemote;
     /// <summary>Ein Fehler betrifft nur seinen Branch.</summary>
     [Test]
     procedure RunContinuesAfterFailure;
@@ -398,12 +401,18 @@ begin
 end;
 
 procedure TAtlasBranchOverviewPlanTests.SwitchesOnlyFreeBranches;
+var
+  mData: TAtlasBranchOverviewData;
 begin
   Assert.IsTrue(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, cOpen));
   Assert.IsTrue(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, cRemoteOpen));
   Assert.IsFalse(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, cMain), 'aktueller');
   Assert.IsFalse(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, cWorktree), 'anderer Ordner');
   Assert.IsFalse(TAtlasBranchOverviewPlan.CanSwitch(SampleBranches, -1));
+  mData := SampleBranches;
+  TAtlasVcsBranchCleanup.ApplyHeld(mData.Branches);
+  Assert.IsFalse(TAtlasBranchOverviewPlan.CanSwitch(mData, cRemoteMain), 'entfernter zum aktuellen');
+  Assert.IsTrue(TAtlasBranchOverviewPlan.CanSwitch(mData, cRemoteMerged));
 end;
 
 procedure TAtlasBranchOverviewPlanTests.RestoreTextHasHeader;
@@ -547,6 +556,7 @@ begin
   mRunner := TFakeRunner.Create;
   mRunner.Answer('checkout', '');
   mVcs := GitOf(mRunner);
+  mRunner.Answer('for-each-ref refs/heads/release/1.8', 'refs/heads/release/1.8'#10);
   Assert.IsTrue(TAtlasBranchOverviewPlan.Switch(mVcs, TAtlasVcsSvnBranchOptions.Default,
     Distant('release/1.8', TAtlasVcsBranchMergeState.Unknown, 1)) = TAtlasVcsOutcome.Ok);
   Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].Contains('release/1.8'), 'Name');
@@ -562,6 +572,28 @@ begin
   Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].Contains('^/Kasse/branches/release-2'), 'Ort');
   Assert.IsTrue(TAtlasBranchOverviewPlan.Switch(nil, TAtlasVcsSvnBranchOptions.Default, mBranch) =
     TAtlasVcsOutcome.NoWorkingCopy);
+end;
+
+procedure TAtlasBranchOverviewPlanTests.SwitchCreatesBranchFromChosenRemote;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunner.Answer('checkout', '');
+  mVcs := GitOf(mRunner);
+  mRunner.Answer('for-each-ref refs/heads/feature/y', '');
+  mBranch := Distant('feature/y', TAtlasVcsBranchMergeState.Unmerged, 1);
+  mBranch.RemoteName := 'upstream';
+  mBranch.Name := 'upstream/feature/y';
+  Assert.IsTrue(TAtlasBranchOverviewPlan.Switch(mVcs, TAtlasVcsSvnBranchOptions.Default, mBranch) =
+    TAtlasVcsOutcome.Ok);
+  Assert.IsTrue(mRunner.Calls[High(mRunner.Calls)].EndsWith(
+    'checkout --quiet --track -b feature/y refs/remotes/upstream/feature/y --'), mRunner.Calls[High(mRunner.Calls)]);
+  mRunner.Fail('for-each-ref refs/heads/feature/y', TAtlasVcsOutcome.TimedOut);
+  Assert.IsTrue(TAtlasBranchOverviewPlan.Switch(mVcs, TAtlasVcsSvnBranchOptions.Default, mBranch) =
+    TAtlasVcsOutcome.TimedOut);
 end;
 
 procedure TAtlasBranchOverviewPlanTests.RunContinuesAfterFailure;

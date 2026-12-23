@@ -113,8 +113,8 @@ type
     /// im Hintergrund.</summary>
     function Measure(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsBranchStatus;
-    /// <summary>Schaltet auf ABranch um; aus einem entfernten Git-Branch wird der lokale gleichen Namens. Startet
-    /// Prozesse: nur im Hintergrund.</summary>
+    /// <summary>Schaltet auf ABranch um; aus einem entfernten Git-Branch wird der lokale gleichen Namens, der dieses
+    /// Remote verfolgt; gibt es ihn schon, gilt er. Startet Prozesse: nur im Hintergrund.</summary>
     function Switch(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
     /// <summary>Reihenfolge der Anzeige: aktueller Branch, lokale, entfernte, je nach dem letzten Commit, der neueste
@@ -148,7 +148,7 @@ type
     function Request(const AData: TAtlasBranchOverviewData; const AIndexes: TArray<Integer>;
       const AOptions: TAtlasBranchDeleteOptions): TAtlasVcsCleanupRequest;
     /// <summary>Lässt sich auf den Branch AIndex umschalten? Nicht auf den aktuellen und nicht auf einen, der in einem
-    /// anderen Ordner ausgecheckt ist.</summary>
+    /// anderen Ordner ausgecheckt ist, auch nicht auf den entfernten dazu.</summary>
     function CanSwitch(const AData: TAtlasBranchOverviewData; AIndex: Integer): Boolean;
     /// <summary>Abschnitt der Wiederherstellungsliste für ARequest: Kopf mit Zeit AWhen und Ordner ARoot, je Branch
     /// Name, letzter Stand und Befehl; '' ohne löschbare Branches.</summary>
