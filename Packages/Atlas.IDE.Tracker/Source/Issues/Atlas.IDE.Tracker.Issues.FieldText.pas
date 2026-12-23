@@ -398,6 +398,8 @@ begin
         end;
       TAtlasIssueFieldType.Period:
         Result := PeriodText(AField);
+    else
+      Result := AField.Raw;
     end;
   end;
 end;
@@ -454,7 +456,6 @@ end;
 /// <summary>Grund, warum sich eine Eingabe der Art AKind nicht lesen ließ, mit einem Beispiel.</summary>
 function ProblemText(AKind: TAtlasIssueFieldType; const AFormat: TFormatSettings): string;
 begin
-  Result := '';
   case AKind of
     TAtlasIssueFieldType.Whole:
       Result := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.ErrorWhole);
@@ -467,6 +468,8 @@ begin
       Result := TAtlasIssueFieldMessages.Fmt(TAtlasIssueFieldMessageId.ErrorDateTime, [DateTimeText(Now, AFormat)]);
     TAtlasIssueFieldType.Period:
       Result := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.ErrorPeriod);
+  else
+    Result := '';
   end;
 end;
 
@@ -540,7 +543,6 @@ end;
 
 class function TAtlasIssueFieldText.InputHint(const AField: TAtlasIssueField; const AFormat: TFormatSettings): string;
 begin
-  Result := '';
   case AField.Kind of
     TAtlasIssueFieldType.Whole:
       Result := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.HintWhole);
@@ -553,6 +555,8 @@ begin
       Result := TAtlasIssueFieldMessages.Fmt(TAtlasIssueFieldMessageId.HintDateTime, [DateTimeText(Now, AFormat)]);
     TAtlasIssueFieldType.Period:
       Result := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.HintPeriod);
+  else
+    Result := '';
   end;
 end;
 

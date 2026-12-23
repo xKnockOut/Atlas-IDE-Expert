@@ -23,7 +23,6 @@ uses
   Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
@@ -72,7 +71,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Rights;
+  Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 { TAtlasIdeIssueLocks }
 

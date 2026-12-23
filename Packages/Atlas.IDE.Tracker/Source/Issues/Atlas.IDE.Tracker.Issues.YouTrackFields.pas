@@ -184,6 +184,9 @@ begin
       begin
         Result := TextObject('presentation', ARaw);
       end;
+  else
+    // Die übrigen Arten schreiben Werte aus der Auswahl, keinen Text.
+    Result := nil;
   end;
 end;
 
