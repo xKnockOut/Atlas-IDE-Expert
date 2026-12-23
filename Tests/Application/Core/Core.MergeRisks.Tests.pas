@@ -232,7 +232,8 @@ end;
 /// <summary>Feste Antworten des gefälschten git je Aufruf; False für andere Aufrufe.</summary>
 function FixedAnswer(const ACall: string; out AOutput: string): Boolean;
 const
-  cCalls: array[0..11] of string = ('rev-parse --abbrev-ref HEAD', 'rev-parse --verify --quiet HEAD^{commit}',
+  cCalls: array[0..13] of string = ('rev-parse --show-prefix', 'rev-parse --short HEAD',
+    'rev-parse --abbrev-ref HEAD', 'rev-parse --verify --quiet HEAD^{commit}',
     'merge-base b1 t1', 'rev-list --count base..b1', 'rev-list --count base..t1',
     'diff --name-only --no-renames base b1 -- :(icase)*.pas',
     'diff --name-only --no-renames base t1 -- :(icase)*.pas',
@@ -240,7 +241,8 @@ const
     'grep --no-color -l -i -w -F -e Nutzer -e Basis tree1 -- :(icase)*.pas',
     cLog + '--pickaxe-regex -S\bAlt\b base..t1 -- :(icase)*.pas', cLog + '-G\bAlt\b base..t1 -- :(icase)*.pas',
     cLog + '-G\bTKarte\b base..t1 -- :(icase)*.pas');
-  cAnswers: array[0..11] of string = ('feature/x', 'b1', 'base', '4', '12', 'Src/Nutzer.pas', 'Src/Basis.pas',
+  cAnswers: array[0..13] of string = ('Src/', 'b1b1b1b', 'feature/x', 'b1', 'base', '4', '12', 'Src/Nutzer.pas',
+    'Src/Basis.pas',
     'tree1:Src/Andere.pas'#10'tree1:Src/Nutzer.pas', 'tree1:Src/Andere.pas'#10'tree1:Src/Nutzer.pas',
     'abc1234'#9'Alt in Neu umbenannt (#5)', 'def5678'#9'Alt bekommt einen Parameter (#6)',
     'fed9012'#9'TKarte ist jetzt ein Record (#8)');
@@ -356,14 +358,6 @@ begin
       begin
         Result := FRoot <> '';
         AOutput := FRoot + FRootError + #10;
-      end
-      else if mCall = 'rev-parse --show-prefix' then
-      begin
-        AOutput := 'Src/'#10;
-      end
-      else if mCall = 'rev-parse --short HEAD' then
-      begin
-        AOutput := 'b1b1b1b'#10;
       end
       else if mCall.StartsWith('rev-parse --verify --quiet ') then
       begin
