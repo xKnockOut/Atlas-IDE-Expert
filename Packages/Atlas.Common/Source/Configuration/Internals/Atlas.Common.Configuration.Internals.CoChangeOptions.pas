@@ -166,6 +166,7 @@ begin
   begin
     if ReadRule(AReader, ANode[mIndex], mEntry) then
     begin
+      mEntry.Index := mIndex;
       ASettings.CoChange := ASettings.CoChange + [mEntry];
     end;
   end;

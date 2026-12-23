@@ -18,7 +18,7 @@ uses
 type
   /// <summary>Eine geänderte Datei, der Begleitänderungen fehlen.</summary>
   TCoChangeMiss = record
-    /// <summary>Index der Regel in coChange.</summary>
+    /// <summary>Index der Regel in coChange (TCoChangeRule.Index).</summary>
     RuleIndex: Integer;
     /// <summary>Geänderte Datei A, relativ zum Ordner der Konfiguration, mit "/".</summary>
     Path: string;
@@ -116,25 +116,25 @@ end;
 class function TCoChange.Misses(const ARules: TArray<TCoChangeRule>; const AChanged: TArray<string>):
   TArray<TCoChangeMiss>;
 var
-  mIndex: Integer;
+  mRule: TCoChangeRule;
   mPath: string;
   mMiss: TCoChangeMiss;
 begin
   Result := nil;
-  for mIndex := 0 to High(ARules) do
+  for mRule in ARules do
   begin
     mMiss := Default(TCoChangeMiss);
-    mMiss.RuleIndex := mIndex;
-    mMiss.MatchAll := ARules[mIndex].MatchAll;
-    mMiss.Why := ARules[mIndex].Why;
-    mMiss.Missing := MissingOf(ARules[mIndex], AChanged);
+    mMiss.RuleIndex := mRule.Index;
+    mMiss.MatchAll := mRule.MatchAll;
+    mMiss.Why := mRule.Why;
+    mMiss.Missing := MissingOf(mRule, AChanged);
     if Length(mMiss.Missing) = 0 then
     begin
       Continue;
     end;
     for mPath in AChanged do
     begin
-      if MatchesGlob(ARules[mIndex].When, mPath) then
+      if MatchesGlob(mRule.When, mPath) then
       begin
         mMiss.Path := mPath;
         Result := Result + [mMiss];
