@@ -150,17 +150,9 @@ end;
 
 /// <summary>Gibt es im Editor ungespeicherte Dateien unter ARoot? Git würde sie auf der Platte ändern.</summary>
 function UnsavedIn(const ARoot: string): Boolean;
-var
-  mFile: string;
 begin
-  Result := False;
-  if Assigned(TAtlasIdeMergeRisks.Services.UnsavedFiles) then
-  begin
-    for mFile in TAtlasIdeMergeRisks.Services.UnsavedFiles() do
-    begin
-      Result := Result or (TAtlasVcsBranchPlan.ProjectInFolder(mFile, ARoot, ARoot) <> '');
-    end;
-  end;
+  Result := Assigned(TAtlasIdeMergeRisks.Services.UnsavedFiles) and
+    TAtlasVcsBranchPlan.AnyInFolder(TAtlasIdeMergeRisks.Services.UnsavedFiles(), ARoot);
 end;
 
 { TAtlasIdeMergeRisks }

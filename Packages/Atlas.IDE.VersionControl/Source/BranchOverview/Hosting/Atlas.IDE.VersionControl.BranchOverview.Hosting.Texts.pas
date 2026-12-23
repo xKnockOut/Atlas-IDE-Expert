@@ -18,7 +18,8 @@ type
     ReasonRejected, BlockCurrent, BlockMain, BlockWorktree, BlockUnmerged, BlockUnknown, BlockName, MenuSwitch,
     MenuDelete, MenuCopy, MenuRestore, DeleteTitle, DeleteNone, DeleteOne, DeleteMany, DeleteOneServer,
     DeleteManyServer, DeleteRemote, DeleteForced, DeleteMessage, DeleteMessageDefault, DeleteMessageHint,
-    DeleteRestore, DeleteSvnNote, DeleteRun, SwitchAsk, SwitchAskUnknown, SwitchDone, SwitchFailed, Deleted,
+    DeleteRestore, DeleteSvnNote, DeleteRun, SwitchAsk, SwitchAskUnknown, SwitchUnsaved,
+    SwitchDone, SwitchFailed, Deleted,
     DeleteFailed, DeleteChanged, RestoreFailed, RestoreMissing);
 
   /// <summary>Texte des Fensters in der Sprache der Oberfläche.</summary>
@@ -111,6 +112,7 @@ const
      'Löschen',
      'Auf %s umschalten? %d geänderte Dateien der Arbeitskopie wandern mit.',
      'Auf %s umschalten? Ob die Arbeitskopie geänderte Dateien hat, ließ sich nicht feststellen.',
+     'Atlas: nicht umgeschaltet, denn im Editor gibt es ungespeicherte Dateien. Bitte zuerst speichern.',
      'Atlas: auf %s umgeschaltet.',
      'Atlas: Umschalten auf %s gescheitert: %s.',
      'Atlas: %d Branches gelöscht. Wiederherstellungsliste: %s',
@@ -190,6 +192,7 @@ const
      'Delete',
      'Switch to %s? %d changed files of the working copy move along.',
      'Switch to %s? It could not be determined whether the working copy has changed files.',
+     'Atlas: not switched because there are unsaved files in the editor. Please save first.',
      'Atlas: switched to %s.',
      'Atlas: switching to %s failed: %s.',
      'Atlas: %d branches deleted. Restore list: %s',
