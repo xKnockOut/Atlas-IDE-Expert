@@ -39,6 +39,10 @@ type
     /// compiler.trapCatalog deckt die Meldung.</summary>
     [Test]
     procedure RuleOfProjectTrapCoversMessage;
+    /// <summary>Eine Regel, die nur für einen Ordner aus ist (overrides), macht ihre Meldungen dort nicht zu Lücken;
+    /// sie werden gezählt.</summary>
+    [Test]
+    procedure RuleOffByOverridesIsNoGap;
     /// <summary>Eine Datei, die kein Speicher der Regellücken ist (anderes JSON, leer), ist ein Fehler statt der
     /// Antwort „keine Regellücken“.</summary>
     [Test]
@@ -137,6 +141,25 @@ begin
     '{"code":"H2077","message":"Value assigned to ''Other'' never used","file":"Gappy.pas","line":5}]}');
   Assert.DoesNotContain(mText, 'Covered');
   Assert.Contains(mText, 'Other', 'ohne passende Falle bleibt die Lücke');
+end;
+
+procedure TMcpBuildToolTests.RuleOffByOverridesIsNoGap;
+var
+  mText: string;
+begin
+  // Die Einstellungen liest der Arbeitsbereich beim Start: erst schreiben, dann starten.
+  FreeAndNil(FProject);
+  FProject := TTestMcpProject.Create;
+  FProject.WriteFile('Gappy.pas', cGappy);
+  FProject.WriteFile('Tests/Gappy.pas', cGappy);
+  FProject.WriteFile('atlas.json',
+    '{"overrides":[{"files":["Tests/**"],"rules":{"text-after-final-end":"off"}}]}');
+  FProject.Start;
+  mText := FProject.Text('find_rule_gaps', '{"messages":[' +
+    '{"code":"W1011","message":"Text after final ''END.''","file":"Tests/Gappy.pas","line":5},' +
+    '{"code":"W1011","message":"Text after final ''END.''","file":"Gappy.pas","line":1}]}');
+  Assert.DoesNotContain(mText, 'Gappy.pas:5', 'in Tests/ aus');
+  Assert.Contains(mText, 'Gappy.pas:1', 'sonst an: Zeile ohne Befund bleibt eine Lücke');
 end;
 
 procedure TMcpBuildToolTests.RejectsFileThatIsNoRuleGapStore;

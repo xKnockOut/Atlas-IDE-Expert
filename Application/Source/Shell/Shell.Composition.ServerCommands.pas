@@ -9,6 +9,7 @@ unit Shell.Composition.ServerCommands;
 interface
 
 uses
+  System.SysUtils,
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.Configuration.Contract,
@@ -21,6 +22,7 @@ uses
   Adapters.Lsp.Sbom,
   Lsp.ProjectOptions,
   Lsp.SbomComponents,
+  Core.Sbom,
   Core.Workspace,
   Shell.Composition.Contract;
 
@@ -76,6 +78,8 @@ type
     FServices: TShellServerCommandServices;
     /// <summary>Hintergrundrechnung der Stückliste für das Fenster „Atlas Components“ (#3618).</summary>
     FSbomJobs: TLspSbomJobs;
+    /// <summary>Host der Stückliste, einer für alle Befehle.</summary>
+    FSbomHost: TFunc<TCoreSbomHost>;
     /// <summary>Befehl Status, mit Argument anonymisiert.</summary>
     function RunStatus(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl Prozesse der Arbeitsbereiche.</summary>
@@ -165,7 +169,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Cache,
@@ -198,7 +201,6 @@ uses
   Core.CrashCases,
   Core.Commands.Build,
   Core.Commands.Index,
-  Core.Sbom,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json;
@@ -224,6 +226,7 @@ begin
   inherited Create;
   FServices := AServices;
   FSbomJobs := TLspSbomJobs.Create(nil);
+  FSbomHost := TShellPlatformAdapters.SbomSession();
 end;
 
 destructor TShellServerCommands.Destroy;
@@ -469,11 +472,6 @@ begin
   Result := TLspProjectOptionSearch.Run(AArguments, DiskReader());
 end;
 
-function SbomHost: TCoreSbomHost;
-begin
-  Result := TShellPlatformAdapters.SbomHost;
-end;
-
 function TShellServerCommands.SbomSettings: TLspSbomSettingsFunc;
 begin
   Result :=
@@ -506,7 +504,7 @@ begin
   // Stückliste eines Projekts für den Release-Build (#3617); die Einstellungen kommen vom geladenen Projekt, das
   // Programm (.dpr) wird für die Fundstellen von der Platte gelesen. Mit "background": true (Fenster „Atlas
   // Components“) im Hintergrund, sonst sofort (Build-Pipeline).
-  Result := FSbomJobs.Sbom(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+  Result := FSbomJobs.Sbom(AArguments, TLspSbomAdapter.Runner(SbomSettings(), FSbomHost), DiskReader());
 end;
 
 function TShellServerCommands.RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
@@ -514,7 +512,7 @@ begin
   // Komponenten für das Fenster „Atlas Components“ (#3618), ohne Datei zu schreiben; im Hintergrund, weil die
   // uses-Hülle großer Projektgruppen länger als das Zeitlimit einer Anfrage braucht ("pending", der Client fragt
   // wieder).
-  Result := FSbomJobs.Components(AArguments, TLspSbomAdapter.Runner(SbomSettings(), SbomHost), DiskReader());
+  Result := FSbomJobs.Components(AArguments, TLspSbomAdapter.Runner(SbomSettings(), FSbomHost), DiskReader());
 end;
 
 function TShellServerCommands.RunSbomDetails(const AArguments: TJSONArray): TJSONValue;

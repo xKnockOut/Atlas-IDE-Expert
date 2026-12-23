@@ -190,6 +190,8 @@ begin
   Result.Config := TJsonRead.Text(AOptions, 'config');
   Result.Platform := TJsonRead.Text(AOptions, 'platform');
   Result.Write := TJsonRead.Flag(AOptions, 'write');
+  // Nach dem Build liest niemand die Befunde: Die Prüfung war davor.
+  Result.CheckVulnerabilities := not Result.Write;
   mFormat := TJsonRead.Text(AOptions, 'format');
   if (mFormat <> '') and not TSbom.TryParseFormat(mFormat, Result.Format) then
   begin

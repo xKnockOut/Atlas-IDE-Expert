@@ -3,9 +3,11 @@
 /// <remarks>
 /// Zu einer Regellücke gibt es keine Regel, die anschlägt; ob der Compiler die Meldung im Fall noch bringt, weiß erst
 /// ein Bau. Der Minimalfall behält deshalb die Stelle: die innerste Routine um die Zeile der Meldung, außerhalb einer
-/// Routine die Zeile. Verglichen werden die Token ohne Kommentare; der Inhalt von Zeichenketten zählt nicht.
+/// Routine die Zeile. Verglichen werden die Token ohne Kommentare und Bereiche ({$REGION}); der Inhalt von
+/// Zeichenketten zählt nicht, auch nicht in Direktiven.
 /// Umbenannte Bezeichner (Neutralisieren) gelten als unverändert, solange sich die Zahl der Token im ganzen Text nicht
-/// ändert: Sonst hielte eine gleich gebaute andere Zeile für die der Meldung her.</remarks>
+/// ändert: Sonst hielte eine gleich gebaute andere Zeile für die der Meldung her. Ein Unit-Name mit Punkten hinter unit
+/// und uses zählt deshalb als ein Token, das Neutralisieren macht daraus einen Namen.</remarks>
 unit Atlas.Common.Findings.MinimalCase.Site;
 
 interface
@@ -55,38 +57,64 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Findings.MinimalCase.Neutralizer,
   Atlas.Common.Findings.Scopes;
 
 const
   // Platzhalter für Zeichenketten; kein Token heißt so.
   cStringPart = #1;
 
-/// <summary>Token von AText ohne Kommentare; Zeichenketten und Zeichenkonstanten hintereinander sind eines.</summary>
+/// <summary>Token des Vergleichs zu AToken; False, wenn es nicht zählt (Kommentar, Bereich).</summary>
+function ReadPart(const AToken: TPascalToken; out APart: TMinimalCaseSitePart): Boolean;
+begin
+  Result := (AToken.Kind <> TPascalTokenKind.Comment) and not TMinimalCaseNeutralizer.IsRegion(AToken.Text);
+  APart.Text := LowerCase(AToken.Text);
+  APart.IsName := AToken.Kind = TPascalTokenKind.Identifier;
+  APart.Line := AToken.StartPos.Line;
+  if AToken.Kind in [TPascalTokenKind.StringLiteral, TPascalTokenKind.CharLiteral] then
+  begin
+    APart.Text := cStringPart;
+  end
+  else if AToken.Kind = TPascalTokenKind.Directive then
+  begin
+    APart.Text := LowerCase(TMinimalCaseNeutralizer.ScrubDirective(AToken.Text));
+  end;
+end;
+
+/// <summary>Token von AText, die zählen; Zeichenketten und Zeichenkonstanten hintereinander sind eines, ebenso ein
+/// Unit-Name mit Punkten hinter unit und uses.</summary>
 function PartsOf(const AText: string): TArray<TMinimalCaseSitePart>;
 var
   mParts: TList<TMinimalCaseSitePart>;
-  mToken: TPascalToken;
+  mTokens: TArray<TPascalToken>;
   mPart: TMinimalCaseSitePart;
+  mIndex, mLast: Integer;
+  mUnitNames: Boolean;
 begin
+  mTokens := TPascalLexer.Tokenize(AText);
+  mUnitNames := False;
   mParts := TList<TMinimalCaseSitePart>.Create;
   try
-    for mToken in TPascalLexer.Tokenize(AText) do
+    mIndex := 0;
+    while mIndex < Length(mTokens) do
     begin
-      if mToken.Kind = TPascalTokenKind.Comment then
+      mUnitNames := mTokens[mIndex].IsKeyword('unit') or mTokens[mIndex].IsKeyword('uses') or
+        (mUnitNames and not mTokens[mIndex].IsSymbol(';'));
+      mLast := mIndex;
+      if ReadPart(mTokens[mIndex], mPart) then
       begin
-        Continue;
+        if mUnitNames and mPart.IsName then
+        begin
+          mLast := TMinimalCaseNeutralizer.UnitNameEnd(mTokens, mIndex);
+          mPart.Text := LowerCase(Copy(AText, mTokens[mIndex].Offset + 1,
+            mTokens[mLast].Offset + Length(mTokens[mLast].Text) - mTokens[mIndex].Offset));
+        end;
+        if (mPart.Text <> cStringPart) or (mParts.Count = 0) or (mParts.Last.Text <> cStringPart) then
+        begin
+          mParts.Add(mPart);
+        end;
       end;
-      mPart.Text := LowerCase(mToken.Text);
-      mPart.IsName := mToken.Kind = TPascalTokenKind.Identifier;
-      mPart.Line := mToken.StartPos.Line;
-      if mToken.Kind in [TPascalTokenKind.StringLiteral, TPascalTokenKind.CharLiteral] then
-      begin
-        mPart.Text := cStringPart;
-      end;
-      if (mPart.Text <> cStringPart) or (mParts.Count = 0) or (mParts.Last.Text <> cStringPart) then
-      begin
-        mParts.Add(mPart);
-      end;
+      mIndex := mLast + 1;
     end;
     Result := mParts.ToArray;
   finally

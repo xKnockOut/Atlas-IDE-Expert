@@ -165,8 +165,10 @@ type
     /// Dienste.</summary>
     constructor Create(const AOptions: TCommandLineOptions; const AConfigRoot: string; const AHost: TCoreLinterHost);
     destructor Destroy; override;
-    /// <summary>Prüft das Ziel ohne Ausgabe (--leak-gaps, #3840): AChecked sind die Dateien mit ihren Befunden,
-    /// AFiles alle Dateien des Ziels; False, wenn die Vorbereitung scheitert (Meldung auf stderr).</summary>
+    /// <summary>Prüft das Ziel ohne Ausgabe (--leak-gaps, #3840, und --rule-gaps, #3933): AChecked sind die Dateien
+    /// mit ihren Befunden, AFiles alle Dateien des Ziels; False, wenn die Vorbereitung scheitert (Meldung auf stderr).
+    /// Baseline, Mindestschweregrad und --changed-lines nehmen hier keinen Befund weg: Gefragt ist, ob eine Regel
+    /// meldet, nicht, was im Bericht steht.</summary>
     function Collect(out AChecked: TArray<TCheckedFile>; out AFiles: TArray<string>): Boolean;
     /// <summary>Prüft das Ziel und schreibt das Ergebnis; Exit-Code.</summary>
     function Execute: Integer;
@@ -180,6 +182,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.Diagnostics,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Output.Ci,
@@ -753,11 +756,14 @@ var
 begin
   AChecked := nil;
   AFiles := nil;
+  FOptions.MinSeverity := TRuleSeverity.Off;
+  FOptions.ChangedLines := False;
   Result := Prepare;
   if not Result then
   begin
     Exit;
   end;
+  FCheck.Baseline := nil;
   if NeedsIndex then
   begin
     FGroup := TLinterIndex.Load(FOptions, FConfigRoot, FTimings, FMemory, FHost);

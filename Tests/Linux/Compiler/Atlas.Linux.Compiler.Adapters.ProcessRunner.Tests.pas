@@ -236,7 +236,9 @@ begin
       on EStreamError do
         Exit(False);
     end;
-    Result := not mStatus.Text.Contains('State:'#9'Z') and not mStatus.Text.Contains('State:'#9'X');
+    // Endet der Prozess zwischen Öffnen und Lesen, bleibt der Text leer: Auch dann läuft er nicht mehr.
+    Result := mStatus.Text.Contains('State:') and not mStatus.Text.Contains('State:'#9'Z') and
+      not mStatus.Text.Contains('State:'#9'X');
   finally
     mStatus.Free;
   end;

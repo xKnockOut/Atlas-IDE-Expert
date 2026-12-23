@@ -12,7 +12,8 @@
 ///   was die Versionsverwaltung ignoriert; ignorierte Einzeldateien, die der Compiler liest (.inc, .res …), kommen
 ///   mit. Ohne Versionsverwaltung fehlen Ausgaben nach ihrer Endung.
 /// - Verknüpfungen auf Ordner werden nicht verfolgt; das Ergebnis nennt ihre Zahl.
-/// - Ein nicht lesbarer Ordner ist ein Fehler: Als leer gewertet, verschwänden seine Dateien aus der Kopie.
+/// - Ein nicht lesbarer Ordner ist ein Fehler, auch wenn die Aufzählung erst mittendrin abbricht (Netzordner fort): Als
+///   leer gewertet, verschwänden seine Dateien aus der Kopie.
 /// - OutsidePaths nennt Pfade der Projekte, die in der Kopie nicht gelten: relative, die aus der Wurzel hinausführen,
 ///   zeigten ins Leere, feste in die Wurzel zeigten auf das Original. Der Zwilling baut dann im Original.
 /// - Ausgaben eines Submoduls kommen mit, weil die Versionsverwaltung sie nicht als ignoriert nennt; das kostet nur
@@ -78,6 +79,9 @@ type
     class function TargetFolder(const ABase, ARoot: string): string; static;
     /// <summary>Steht AFolder für ein ganzes Laufwerk oder eine ganze Freigabe? Auch ''.</summary>
     class function IsWholeDrive(const AFolder: string): Boolean; static;
+    /// <summary>Steht der Fehlercode ACode von FindNext für das Ende des Ordners? Jeder andere heißt, dass Einträge
+    /// fehlen.</summary>
+    class function IsEndOfListing(ACode: Integer): Boolean; static;
     /// <summary>Gleicht die Kopie mit der Wurzel ab.</summary>
     class function Update(const AOrder: TAtlasTwinSnapshotOrder): TAtlasTwinSnapshotResult; static;
     /// <summary>AFileName unter ATo statt unter AFrom; Pfade außerhalb von AFrom unverändert.</summary>
@@ -111,6 +115,9 @@ const
   /// <summary>Versteckt und System zugleich: Ordner von Windows wie „System Volume Information“, für Benutzer nicht
   /// lesbar. Die Namen faHidden und faSysFile gäben W1002.</summary>
   cSystemEntry = $6;
+  /// <summary>ERROR_NO_MORE_FILES: Damit endet FindNext unter Windows. Selbst deklariert, die Unit kommt ohne
+  /// Winapi.Windows aus.</summary>
+  cNoMoreFiles = 18;
   /// <summary>Merkdatei in der Kopie: was zuletzt kopiert wurde.</summary>
   cManifest = '.atlas-twin';
   /// <summary>Stempel eines Puffers in der Merkdatei: Verglichen wird der Inhalt, nicht der Stempel.</summary>
@@ -185,6 +192,12 @@ type
     /// <summary>Sammelt die Dateien unter AFolder (relativ, mit Trenner am Ende oder ''); ein nicht lesbarer Ordner
     /// ist ein Fehler des Abgleichs.</summary>
     procedure Collect(const AFolder: string);
+    /// <summary>Geht zum nächsten Eintrag des Ordners AFolder; False am Ende. Bricht die Aufzählung vorher ab, ist das
+    /// ein Fehler des Abgleichs.</summary>
+    function NextEntry(var AEntry: TSearchRec; const AFolder: string): Boolean;
+    /// <summary>Meldet, dass sich der Ordner AFolder nicht bis zum Ende lesen ließ; ACode ist der Fehlercode des
+    /// Systems.</summary>
+    procedure ListingFailed(const AFolder: string; ACode: Integer);
     /// <summary>Nimmt den gefundenen Eintrag AEntry mit dem Pfad ARelative auf, einen Ordner mit Inhalt.</summary>
     procedure CollectEntry(const AEntry: TSearchRec; const ARelative: string);
     /// <summary>Nimmt übersetzte Units und Packages heraus, deren Quelltext dabei ist (ohne Versionsverwaltung).
@@ -365,6 +378,23 @@ begin
   end;
 end;
 
+procedure TSnapshotRun.ListingFailed(const AFolder: string; ACode: Integer);
+begin
+  FResult.Error := FOrder.Root + AFolder + ': ' + SysErrorMessage(ACode);
+end;
+
+function TSnapshotRun.NextEntry(var AEntry: TSearchRec; const AFolder: string): Boolean;
+var
+  mCode: Integer;
+begin
+  mCode := FindNext(AEntry);
+  Result := mCode = 0;
+  if not Result and not TAtlasTwinSnapshot.IsEndOfListing(mCode) then
+  begin
+    ListingFailed(AFolder, mCode);
+  end;
+end;
+
 procedure TSnapshotRun.Collect(const AFolder: string);
 var
   mSearch: TSearchRec;
@@ -373,13 +403,13 @@ begin
   mCode := FindFirst(FOrder.Root + AFolder + '*', TTextFiles.cAnyEntry, mSearch);
   if mCode <> 0 then
   begin
-    FResult.Error := FOrder.Root + AFolder + ': ' + SysErrorMessage(mCode);
+    ListingFailed(AFolder, mCode);
     Exit;
   end;
   try
     repeat
       CollectEntry(mSearch, AFolder + mSearch.Name);
-    until Stopped or (FResult.Error <> '') or (FindNext(mSearch) <> 0);
+    until Stopped or (FResult.Error <> '') or not NextEntry(mSearch, AFolder);
   finally
     FindClose(mSearch);
   end;
@@ -707,6 +737,12 @@ var
 begin
   mFolder := ExcludeTrailingPathDelimiter(AFolder);
   Result := (mFolder = '') or SameText(mFolder, ExtractFileDrive(AFolder));
+end;
+
+class function TAtlasTwinSnapshot.IsEndOfListing(ACode: Integer): Boolean;
+begin
+  // Unter Linux (FPC, Tests) nennt FindNext am Ende keinen Code des Systems, sondern -1.
+  Result := (ACode = cNoMoreFiles) or (ACode < 0);
 end;
 
 class function TAtlasTwinSnapshot.Update(const AOrder: TAtlasTwinSnapshotOrder): TAtlasTwinSnapshotResult;

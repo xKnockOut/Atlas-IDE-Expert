@@ -41,6 +41,13 @@ type
     /// <summary>Steht eine Schwachstelle unter zwei Kennungen in der Antwort (aliases), zählt sie einmal.</summary>
     [Test]
     procedure AliasesCountOnce;
+    /// <summary>Nennt erst der frühere Treffer den späteren als Alias, zählt trotzdem nur einer.</summary>
+    [Test]
+    procedure AliasOfTheEarlierHitCountsOnce;
+    /// <summary>pkg:github, pkg:gitlab und pkg:bitbucket führt OSV.dev nicht; Paketregister und Git-Tags schon.
+    /// </summary>
+    [Test]
+    procedure RepositoryPurlsHaveNoAnswer;
   end;
 
 implementation
@@ -188,6 +195,33 @@ begin
     '{"vulns":[{"id":"CVE-1","affected":[{"versions":["' + cTag + '"]}]},' +
     '{"id":"GHSA-a","aliases":["CVE-9","CVE-1"],"affected":[{"versions":["' + cTag + '"]}]},' +
     '{"id":"CVE-2","aliases":["GHSA-b"],"affected":[{"versions":["' + cTag + '"]}]}]}')));
+end;
+
+procedure TSbomOsvTests.AliasOfTheEarlierHitCountsOnce;
+begin
+  Assert.AreEqual('GHSA-a', Ids(Parsed(
+    '{"vulns":[{"id":"GHSA-a","aliases":["CVE-1"],"affected":[{"versions":["' + cTag + '"]}]},' +
+    '{"id":"CVE-1","affected":[{"versions":["' + cTag + '"]}]}]}')));
+end;
+
+/// <summary>Art der Package-URL APurl, die OSV.dev nicht beantwortet; '' = beantwortet.</summary>
+function UnansweredType(const APurl: string): string;
+var
+  mPackage: TSbomPackageId;
+begin
+  mPackage := Default(TSbomPackageId);
+  mPackage.Purl := APurl;
+  Result := TSbomOsv.UnansweredType(mPackage);
+end;
+
+procedure TSbomOsvTests.RepositoryPurlsHaveNoAnswer;
+begin
+  Assert.AreEqual('pkg:github', UnansweredType('pkg:github/pyscripter/synedit@2.1.6'));
+  Assert.AreEqual('pkg:gitlab', UnansweredType('PKG:GitLab/a/b@1'));
+  Assert.AreEqual('pkg:bitbucket', UnansweredType('pkg:bitbucket/a/b@1'));
+  Assert.AreEqual('', UnansweredType('pkg:npm/spring@1.2.3'));
+  Assert.AreEqual('', UnansweredType('pkg:nuget/github/x@1'));
+  Assert.AreEqual('', TSbomOsv.UnansweredType(GitPackage));
 end;
 
 end.

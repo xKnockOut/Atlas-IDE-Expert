@@ -4,7 +4,7 @@
 /// PreLinkEvent, PostBuildEvent), ausgewertet je Konfiguration und Plattform mit Vererbung, gemeldet am Projektnamen
 /// der .dpr bzw. .dpk. Fälle (Option cases):
 ///   absolute-path         Laufwerks- oder UNC-Pfad außerhalb des Projektordners; Makros, die die .dproj nicht setzt
-///                         ($(OUTPUTPATH), $(BDS)), bleiben stehen und zählen nicht.
+///                         ($(OUTPUTPATH), $(BDS)), bleiben stehen und zählen nicht, Kommentarzeilen auch nicht.
 ///   single-configuration  Das Ereignis steht je Plattform nur in einigen der Konfigurationen aus Option
 ///                         configurations (Vorgabe Debug und Release); unterschiedliche Befehle zählen nicht.
 ///   unchecked-command     copy, xcopy, del, erase, move oder robocopy ohne Auswertung: Weder die Zeile noch die
@@ -43,6 +43,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.Arrays,
   Atlas.Text.BuildEvents,
   Atlas.Text.Wildcards,
   Atlas.Common.Configuration.Contract,
@@ -58,7 +59,7 @@ uses
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TBuildEventText = (Title, AbsolutePath, SingleConfiguration, Unchecked);
+  TBuildEventText = (Title, AbsolutePath, SingleConfiguration, SingleConfigurationOnly, Unchecked);
 
 const
   cTexts: array[TBuildEventText] of TAtlasText = (
@@ -66,6 +67,7 @@ const
     (De: '%s (%s): absoluter Pfad ''%s'' außerhalb des Projekts.'; En: '%s (%s): absolute path ''%s'' outside the ' +
      'project.'),
     (De: '%s steht nur in %s, nicht in %s (%s).'; En: '%s is set only in %s, not in %s (%s).'),
+    (De: '%s steht nur in %s, nicht in %s.'; En: '%s is set only in %s, not in %s.'),
     (De: '%s (%s): Fehler von %s in Zeile %d wird nicht geprüft.';
      En: '%s (%s): the error of %s in line %d is not checked.'));
 
@@ -76,7 +78,8 @@ const
   cCaseSingleConfiguration = 'single-configuration';
   cCaseUncheckedCommand = 'unchecked-command';
 
-/// <summary>Absolute Pfade im Befehl ACommand außerhalb des Ordners AFolder.</summary>
+/// <summary>Absolute Pfade im Befehl ACommand außerhalb des Ordners AFolder; dieselbe Grenze wie im Release-Wächter
+/// des Plugins.</summary>
 function ForeignPaths(const ACommand, AFolder: string): TArray<string>;
 var
   mPath: string;
@@ -84,7 +87,7 @@ begin
   Result := nil;
   for mPath in TBuildEventScan.AbsolutePaths(ACommand) do
   begin
-    if TProjectPaths.IsAbsolute(TProjectPaths.RelativeTo(AFolder, mPath)) then
+    if not TBuildEventScan.IsBelow(mPath, AFolder) then
     begin
       Result := Result + [mPath];
     end;
@@ -128,7 +131,10 @@ type
     procedure Add(const AMessage: string);
     procedure CheckTarget(const AProject: TProjectInfo; const AEvent: string);
     procedure CheckPlatform(const APlatform, AEvent: string; AByKey: TDictionary<string, string>);
-    procedure CheckConfigurations(const AProject: TProjectInfo);
+    /// <summary>Die Plattformen der ausgewerteten Ziele, je einmal; '' bei einer .dproj ohne Plattform.</summary>
+    function Platforms: TArray<string>;
+    /// <summary>Fall single-configuration: je Ereignis und Plattform die Konfigurationen, denen es fehlt.</summary>
+    procedure CheckConfigurations;
   end;
 
 function TBuildEventCheck.Enabled(const ACase: string): Boolean;
@@ -239,17 +245,47 @@ begin
   end;
 end;
 
-procedure TBuildEventCheck.CheckConfigurations(const AProject: TProjectInfo);
+function TBuildEventCheck.Platforms: TArray<string>;
+var
+  mTarget: TProjectInfo;
+begin
+  Result := nil;
+  for mTarget in Targets do
+  begin
+    TTextArrays.AddMissingTexts(Result, TArray<string>.Create(mTarget.Platform));
+  end;
+end;
+
+/// <summary>Meldung zu AKey (Ereignis, vorhandene und fehlende Konfigurationen, durch Tab getrennt) mit den
+/// Plattformen APlatforms.</summary>
+function ConfigurationMessage(const AKey, APlatforms: string): string;
+var
+  mParts: TArray<string>;
+begin
+  mParts := AKey.Split([#9]);
+  if APlatforms = '' then
+  begin
+    Result := cTexts[TBuildEventText.SingleConfigurationOnly].Fmt([mParts[0], mParts[1], mParts[2]]);
+  end
+  else
+  begin
+    Result := cTexts[TBuildEventText.SingleConfiguration].Fmt([mParts[0], mParts[1], mParts[2], APlatforms]);
+  end;
+end;
+
+procedure TBuildEventCheck.CheckConfigurations;
 var
   mByKey: TDictionary<string, string>;
   mEvent, mPlatform, mKey: string;
-  mParts, mKeys: TArray<string>;
+  mPlatforms, mKeys: TArray<string>;
 begin
+  // Die Plattformen der Ziele, nicht die Liste der .dproj: Ohne <Platforms> gilt die Vorgabeplattform.
+  mPlatforms := Platforms;
   mByKey := TDictionary<string, string>.Create;
   try
     for mEvent in TBuildEventScan.cEvents do
     begin
-      for mPlatform in AProject.Platforms do
+      for mPlatform in mPlatforms do
       begin
         CheckPlatform(mPlatform, mEvent, mByKey);
       end;
@@ -258,8 +294,7 @@ begin
     TArray.Sort<string>(mKeys);
     for mKey in mKeys do
     begin
-      mParts := mKey.Split([#9]);
-      Add(cTexts[TBuildEventText.SingleConfiguration].Fmt([mParts[0], mParts[1], mParts[2], mByKey[mKey]]));
+      Add(ConfigurationMessage(mKey, mByKey[mKey]));
     end;
   finally
     mByKey.Free;
@@ -296,7 +331,10 @@ var
   mProject, mTarget: TProjectInfo;
   mCheck: TBuildEventCheck;
 begin
-  if not ReadProjectFiles(AContext, mSource, mProjectText, mProjectFile, mProject) then
+  // Ohne den Namen eines Ereignisses im Text gibt es nichts zu melden; die Auswertung je Konfiguration und Plattform
+  // liest die .dproj jedes Mal ganz.
+  if not ReadProjectFiles(AContext, mSource, mProjectText, mProjectFile, mProject) or
+    not TBuildEventScan.Mentions(mProjectText) then
   begin
     Exit;
   end;
@@ -320,7 +358,7 @@ begin
     end;
     if mCheck.Enabled(cCaseSingleConfiguration) and (Length(mCheck.Configurations) > 1) then
     begin
-      mCheck.CheckConfigurations(mProject);
+      mCheck.CheckConfigurations;
     end;
     for mMessage in mCheck.Messages do
     begin

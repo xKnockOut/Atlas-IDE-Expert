@@ -5,8 +5,9 @@
 /// Delphi-Programmen stecken die bekannten Lücken meist in mitgelieferten C-Bibliotheken: Die Tabelle ordnet DLLs
 /// (OpenSSL, SQLite, MySQL-Client, libpq) nach Dateiname und Dateiversion dem Git-Repository und Tag ihres Quelltexts
 /// zu (OSV.dev kennt diese Bibliotheken nur so, nicht über Package-URLs). Bibliotheken mit Package-URL aus
-/// sbom.components gehen mit ihrer Version hinaus; weitere DLLs nennt sbom.knownLibraries. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates
-/// (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.</remarks>
+/// sbom.components gehen mit ihrer Version hinaus; weitere DLLs nennt sbom.knownLibraries. Dazu das Lebensende
+/// bekannter Fassungen ohne öffentliche Updates (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.
+/// </remarks>
 unit Atlas.Common.Sbom.KnownLibraries;
 
 interface
@@ -23,8 +24,8 @@ type
     /// keine Version).</summary>
     class function TryIdentify(const AComponent: TSbomComponent; const ASettings: TArray<TSbomKnownLibrarySetting>;
       out APackage: TSbomPackageId): Boolean; static;
-    /// <summary>Lebensende der Fassung von APackage, wenn es am Tag ANow schon erreicht ist; sonst Branch = ''.
-    /// </summary>
+    /// <summary>Lebensende der Fassung von APackage, wenn es am Tag ANow schon erreicht ist; sonst Branch = ''. Eine
+    /// Fassung vor der ältesten bekannten trägt deren Tag: Spätestens seitdem gibt es keine Updates.</summary>
     class function EndOfLife(const APackage: TSbomPackageId; ANow: TDateTime): TSbomEndOfLife; static;
   end;
 
@@ -67,6 +68,9 @@ const
   /// "1.0.2u-fips", "3.0.7+quic".</summary>
   cVersionSuffixes: array[0..2] of Char = (' ', '-', '+');
   cLetters = 'abcdefghijklmnopqrstuvwxyz';
+  /// <summary>Letzte Ausgabe, die als Buchstabe zählt (zz). Größere Zahlen in der Dateiversion sind keine Ausgabe,
+  /// sondern etwa ein Datum: Die Fassung ist dann unbekannt.</summary>
+  cMaxOpenSslRelease = 2 * Length(cLetters);
   cPostgresNewScheme = 10;
   /// <summary>Stellen einer Version ohne Build (Haupt-, Neben- und Fehlerversion).</summary>
   cReleaseParts = 3;
@@ -85,8 +89,9 @@ const
     (Files: '|libpq.dll|'; Product: cPostgres; Repository: 'https://github.com/postgres/postgres';
       TagPrefix: 'REL'; Scheme: TVersionScheme.Postgres));
 
-  // Lebensende laut Hersteller; bei unsicherem Tag der Erste des Folgemonats (die Aussage bleibt wahr).
-  cEndOfLife: array[0..24] of TKnownEndOfLife = (
+  // Lebensende laut Hersteller; bei unsicherem Tag der Erste des Folgemonats (die Aussage bleibt wahr). Je Produkt
+  // steht die älteste Fassung vorn: Sie gilt auch für alle davor (OlderBranch).
+  cEndOfLife: array[0..45] of TKnownEndOfLife = (
     (Product: cOpenSsl; Branch: '0.9.8'; Since: '2016-01-01'),
     (Product: cOpenSsl; Branch: '1.0.0'; Since: '2016-01-01'),
     (Product: cOpenSsl; Branch: '1.0.1'; Since: '2017-01-01'),
@@ -99,10 +104,31 @@ const
     (Product: cOpenSsl; Branch: '3.3'; Since: '2026-04-10'),
     (Product: cOpenSsl; Branch: '3.4'; Since: '2026-10-23'),
     (Product: cOpenSsl; Branch: '3.6'; Since: '2026-12-01'),
+    (Product: cMySql; Branch: '5.0'; Since: '2012-01-01'),
+    (Product: cMySql; Branch: '5.1'; Since: '2014-01-01'),
     (Product: cMySql; Branch: '5.5'; Since: '2019-01-01'),
     (Product: cMySql; Branch: '5.6'; Since: '2021-03-01'),
     (Product: cMySql; Branch: '5.7'; Since: '2023-11-01'),
     (Product: cMySql; Branch: '8.0'; Since: '2026-05-01'),
+    (Product: cMySql; Branch: '8.1'; Since: '2023-11-01'),
+    (Product: cMySql; Branch: '8.2'; Since: '2024-02-01'),
+    (Product: cMySql; Branch: '8.3'; Since: '2024-05-01'),
+    (Product: cMySql; Branch: '9.0'; Since: '2024-11-01'),
+    (Product: cMySql; Branch: '9.1'; Since: '2025-02-01'),
+    (Product: cMySql; Branch: '9.2'; Since: '2025-05-01'),
+    (Product: cMySql; Branch: '9.3'; Since: '2025-08-01'),
+    (Product: cMySql; Branch: '9.4'; Since: '2025-11-01'),
+    (Product: cMySql; Branch: '9.5'; Since: '2026-02-01'),
+    (Product: cMySql; Branch: '9.6'; Since: '2026-05-01'),
+    (Product: cMySql; Branch: '26.7'; Since: '2026-11-01'),
+    (Product: cPostgres; Branch: '8.0'; Since: '2010-11-01'),
+    (Product: cPostgres; Branch: '8.1'; Since: '2010-12-01'),
+    (Product: cPostgres; Branch: '8.2'; Since: '2012-01-01'),
+    (Product: cPostgres; Branch: '8.3'; Since: '2013-03-01'),
+    (Product: cPostgres; Branch: '8.4'; Since: '2014-08-01'),
+    (Product: cPostgres; Branch: '9.0'; Since: '2015-11-01'),
+    (Product: cPostgres; Branch: '9.1'; Since: '2016-11-01'),
+    (Product: cPostgres; Branch: '9.2'; Since: '2017-12-01'),
     (Product: cPostgres; Branch: '9.3'; Since: '2018-12-01'),
     (Product: cPostgres; Branch: '9.4'; Since: '2020-03-01'),
     (Product: cPostgres; Branch: '9.5'; Since: '2021-03-01'),
@@ -173,6 +199,7 @@ end;
 function OpenSslVersion(const AParts: TArray<string>): string;
 var
   mDigits: string;
+  mRelease: Integer;
 begin
   if (Length(AParts) < cReleaseParts) or not AllNumbers(AParts, 2) then
   begin
@@ -190,7 +217,11 @@ begin
   Result := AParts[0] + '.' + AParts[1] + '.' + AParts[2];
   if (mDigits = AParts[2]) and (Length(AParts) > cReleaseParts) and IsNumber(AParts[cReleaseParts]) then
   begin
-    Result := Result + OpenSslLetters(StrToInt(AParts[cReleaseParts]));
+    if not TryStrToInt(AParts[cReleaseParts], mRelease) or (mRelease > cMaxOpenSslRelease) then
+    begin
+      Exit('');
+    end;
+    Result := Result + OpenSslLetters(mRelease);
   end;
 end;
 
@@ -198,13 +229,14 @@ end;
 function PostgresVersion(const AParts: TArray<string>; out AVersion, ATag: string): Boolean;
 var
   mMinor: string;
+  mMajor: Integer;
 begin
-  Result := AllNumbers(AParts, 2);
+  Result := AllNumbers(AParts, 2) and TryStrToInt(AParts[0], mMajor);
   if not Result then
   begin
     Exit;
   end;
-  if StrToInt(AParts[0]) >= cPostgresNewScheme then
+  if mMajor >= cPostgresNewScheme then
   begin
     mMinor := AParts[1];
     if (Length(AParts) > 2) and (mMinor = '0') and IsNumber(AParts[2]) then
@@ -390,6 +422,50 @@ begin
     not CharInSet(AVersion[Length(ABranch) + 1], ['0'..'9']));
 end;
 
+/// <summary>Zahl am Anfang von APart (2 zu "2u"); MaxInt, wenn sie nicht hineinpasst.</summary>
+function NumberOf(const APart: string): Integer;
+var
+  mEnd: Integer;
+begin
+  mEnd := 1;
+  while (mEnd <= Length(APart)) and CharInSet(APart[mEnd], ['0'..'9']) do
+  begin
+    Inc(mEnd);
+  end;
+  Result := StrToIntDef(Copy(APart, 1, mEnd - 1), MaxInt);
+end;
+
+/// <summary>Fassung von AVersion mit so vielen Stellen wie AOldest, wenn sie älter ist (4.1.22 vor 5.0: 4.1);
+/// sonst ''.</summary>
+function OlderBranch(const AVersion, AOldest: string): string;
+var
+  mParts, mOldest: TArray<string>;
+  mIndex, mNumber, mOrder: Integer;
+begin
+  Result := '';
+  mParts := AVersion.Split(['.']);
+  mOldest := AOldest.Split(['.']);
+  mOrder := 0;
+  for mIndex := 0 to High(mOldest) do
+  begin
+    mNumber := 0;
+    if mIndex < Length(mParts) then
+    begin
+      mNumber := NumberOf(mParts[mIndex]);
+    end;
+    if mOrder = 0 then
+    begin
+      mOrder := mNumber - NumberOf(mOldest[mIndex]);
+    end;
+    Result := Result + '.' + IntToStr(mNumber);
+  end;
+  Delete(Result, 1, 1);
+  if mOrder >= 0 then
+  begin
+    Result := '';
+  end;
+end;
+
 { TSbomKnownLibraries }
 
 class function TSbomKnownLibraries.TryIdentify(const AComponent: TSbomComponent;
@@ -419,14 +495,30 @@ end;
 class function TSbomKnownLibraries.EndOfLife(const APackage: TSbomPackageId; ANow: TDateTime): TSbomEndOfLife;
 var
   mEnd: TKnownEndOfLife;
+  mBranch: string;
+  mOldest: Boolean;
 begin
   Result := Default(TSbomEndOfLife);
+  mOldest := True;
   for mEnd in cEndOfLife do
   begin
-    if (mEnd.Product = APackage.Product) and InBranch(APackage.Version, mEnd.Branch) and
-      (ANow >= DateOf(mEnd.Since)) then
+    if mEnd.Product <> APackage.Product then
     begin
-      Result.Branch := mEnd.Product + ' ' + mEnd.Branch;
+      Continue;
+    end;
+    mBranch := '';
+    if InBranch(APackage.Version, mEnd.Branch) then
+    begin
+      mBranch := mEnd.Branch;
+    end
+    else if mOldest then
+    begin
+      mBranch := OlderBranch(APackage.Version, mEnd.Branch);
+    end;
+    mOldest := False;
+    if (mBranch <> '') and (ANow >= DateOf(mEnd.Since)) then
+    begin
+      Result.Branch := mEnd.Product + ' ' + mBranch;
       Result.Since := DateOf(mEnd.Since);
       Exit;
     end;

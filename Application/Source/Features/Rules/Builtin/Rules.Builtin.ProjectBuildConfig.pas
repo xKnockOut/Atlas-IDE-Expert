@@ -184,7 +184,8 @@ end;
 
 /// <summary>Makros $(Name) in den Werten der Eigenschaften AProperties von AText, außer Platform und Config, je
 /// als Name=$(Name) vorbelegt: Was die .dproj nicht selbst setzt (Umgebung wie $(BDSCOMMONDIR)), bleibt so stehen
-/// statt leer zu werden.</summary>
+/// statt leer zu werden. Verweise auf AProperties selbst ($(PostBuildEvent) in PostBuildEvent) meinen den geerbten Wert
+/// und fehlen; vorbelegt gälte die Eigenschaft auch dort als gesetzt, wo sie nicht steht.</summary>
 function KeptMacros(const AText: string; const AProperties: TArray<string>): TArray<TPair<string, string>>;
 var
   mProperty, mValue, mName: string;
@@ -212,7 +213,8 @@ begin
           Break;
         end;
         mName := Copy(mValue, mMacro + 2, mEnd - mMacro - 2);
-        if not SameText(mName, 'Platform') and not SameText(mName, 'Config') then
+        if not SameText(mName, 'Platform') and not SameText(mName, 'Config') and
+          (IndexText(mName, AProperties) < 0) then
         begin
           AddOnce(mNames, mName);
         end;

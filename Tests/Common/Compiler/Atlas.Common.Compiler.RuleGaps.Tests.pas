@@ -73,6 +73,10 @@ type
     /// </summary>
     [Test]
     procedure GroupsByCodeSortedByCount;
+    /// <summary>Alle Lücken eines Baus haben dasselbe Datum: Dann ordnen Datei, Zeile und Text, das Beispiel ist
+    /// das der ersten Stelle.</summary>
+    [Test]
+    procedure SameDateSitesAreSortedByPlace;
   end;
 
 implementation
@@ -290,12 +294,12 @@ var
 begin
   mGaps := [Gap('E2010', 'C:\Src\Main.pas', 12, cNow), Gap('E2010', 'C:\Src\Main.pas', 20, cNow),
     Gap('H2443', 'C:\Src\Main.pas', 12, cNow)];
-  mRest := TRuleGaps.Without(mGaps, Gap('E2010', 'C:\Src\Main.pas', 12, 0));
+  mRest := TRuleGaps.Without(mGaps, [Gap('E2010', 'C:\Src\Main.pas', 12, 0)]);
   Assert.AreEqual(2, Integer(Length(mRest)));
   Assert.AreEqual(20, mRest[0].Line);
   mCode := Default(TRuleGap);
   mCode.Code := 'e2010';
-  mRest := TRuleGaps.Without(mGaps, mCode);
+  mRest := TRuleGaps.Without(mGaps, TArray<TRuleGap>.Create(mCode));
   Assert.AreEqual(1, Integer(Length(mRest)));
   Assert.AreEqual('H2443', mRest[0].Code);
 end;
@@ -339,6 +343,37 @@ begin
   Assert.AreEqual(mLatest.Text, mGroups[0].Example);
   Assert.AreEqual('H2443', mGroups[1].Code);
   Assert.AreEqual(1, mGroups[1].Count);
+end;
+
+procedure TRuleGapsTests.SameDateSitesAreSortedByPlace;
+const
+  cLines = 20;
+var
+  mGaps: TArray<TRuleGap>;
+  mGroup: TRuleGapGroup;
+  mIndex: Integer;
+begin
+  SetLength(mGaps, 2 * cLines + 2);
+  for mIndex := 0 to cLines - 1 do
+  begin
+    // 7 ist teilerfremd zu 20: jede Zeile einmal, durcheinander.
+    mGaps[mIndex] := Gap('E2010', 'C:\Src\B.pas', (mIndex * 7) mod cLines + 1, cNow);
+    mGaps[cLines + mIndex] := Gap('E2010', 'c:\src\a.pas', (mIndex * 7) mod cLines + 1, cNow);
+  end;
+  mGaps[2 * cLines] := Gap('E2010', 'C:\Src\A.pas', 1, cNow);
+  mGaps[2 * cLines].Text := 'Anfang';
+  mGaps[2 * cLines + 1] := Gap('E2010', 'C:\Src\Z.pas', 99, cNow + 1);
+  mGroup := TRuleGaps.Groups(mGaps)[0];
+  Assert.AreEqual(99, mGroup.Gaps[0].Line, 'jüngste zuerst');
+  Assert.AreEqual('Text E2010 99', mGroup.Example);
+  Assert.AreEqual('Anfang', mGroup.Gaps[1].Text, 'gleiche Zeile nach dem Text');
+  for mIndex := 0 to cLines - 1 do
+  begin
+    Assert.AreEqual('c:\src\a.pas', mGroup.Gaps[mIndex + 2].FileName);
+    Assert.AreEqual(mIndex + 1, mGroup.Gaps[mIndex + 2].Line);
+    Assert.AreEqual('C:\Src\B.pas', mGroup.Gaps[cLines + mIndex + 2].FileName);
+    Assert.AreEqual(mIndex + 1, mGroup.Gaps[cLines + mIndex + 2].Line);
+  end;
 end;
 
 initialization

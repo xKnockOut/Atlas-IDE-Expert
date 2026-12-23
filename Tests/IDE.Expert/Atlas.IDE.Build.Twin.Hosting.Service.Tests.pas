@@ -14,6 +14,9 @@ uses
   Atlas.IDE.Build.Twin.Hosting.Service;
 
 type
+  /// <summary>Fehler, den ein Dienst in den Tests auslöst.</summary>
+  ETwinServiceTest = class(Exception);
+
   [TestFixture]
   [Category('Atlas.IDE.Build')]
   TAtlasTwinServiceTests = class
@@ -42,6 +45,12 @@ type
     FTestSetting: string;
     FTested: TList<TAtlasMatrixRow>;
     FTestDones: TList<TAtlasTwinTested>;
+    /// <summary>Dienst („Prepare“, „Run“, „Test“), der mit einer Ausnahme endet; '' = keiner.</summary>
+    FBroken: string;
+    /// <summary>Löst die Ausnahme aus, wenn AName der gestörte Dienst ist.</summary>
+    procedure FailIn(const AName: string);
+    /// <summary>Der Lauf ist mit der Meldung der Ausnahme zu Ende, und ein neuer lässt sich starten.</summary>
+    procedure CheckEndedByTheException;
     procedure Make;
     function Services: TAtlasTwinServices;
     /// <summary>Der eigene Build ist zu Ende und bleibt es für ATicks Takte.</summary>
@@ -143,6 +152,20 @@ type
     procedure RunningTestsAreShown;
     [Test]
     procedure CancelledRunKeepsFinishedProjects;
+    [Test]
+    procedure ExceptionWhilePreparingEndsTheRun;
+    [Test]
+    procedure ExceptionWhileStartingATargetEndsTheRun;
+    [Test]
+    procedure ExceptionInALaterTargetKeepsFinishedProjects;
+    [Test]
+    procedure ExceptionWhileStartingTestsEndsTheRun;
+    /// <summary>Ohne Kopie meldet die Vorbereitung ihr Ende sofort: Der Bau startet innerhalb ihres Aufrufs.
+    /// </summary>
+    [Test]
+    procedure NestedExceptionIsReportedOnce;
+    [Test]
+    procedure LateAnswerAfterAnExceptionStartsNothing;
   end;
 
 implementation
@@ -164,6 +187,7 @@ begin
   FTested := TList<TAtlasMatrixRow>.Create;
   FTestDones := TList<TAtlasTwinTested>.Create;
   FTestSetting := '';
+  FBroken := '';
   FPreparing := False;
   FProject := 'C:\G\Atlas.groupproj';
   FWay := 'auto';
@@ -188,6 +212,7 @@ begin
   FreeAndNil(FTested);
   FreeAndNil(FTestDones);
   FTestSetting := '';
+  FBroken := '';
   FProject := '';
   FWay := '';
   FScript := '';
@@ -207,6 +232,7 @@ begin
   Result.Run :=
     function(const AArguments: string; const ADone: TAtlasTwinDone; out AReason: string): Boolean
     begin
+      FailIn('Run');
       AReason := FStartRefusal;
       Result := FStartRefusal = '';
       if Result then
@@ -221,6 +247,7 @@ begin
       procedure(const AProject: string; const ADone: TAtlasTwinPreparedProc)
       begin
         FPrepares.Add(ADone);
+        FailIn('Prepare');
       end;
   end;
   Result.Changed :=
@@ -238,11 +265,30 @@ begin
   Result.Test :=
     procedure(const ABuilt: TAtlasMatrixRow; const ADone: TAtlasTwinTested)
     begin
+      FailIn('Test');
       FTested.Add(ABuilt);
       FTestDones.Add(ADone);
     end;
   Result.Stop := procedure begin Inc(FStopped); end;
   Result.Message := procedure(AText: string) begin FMessages.Add(AText); end;
+end;
+
+procedure TAtlasTwinServiceTests.FailIn(const AName: string);
+begin
+  if FBroken = AName then
+  begin
+    raise ETwinServiceTest.Create('Zugriff verweigert');
+  end;
+end;
+
+procedure TAtlasTwinServiceTests.CheckEndedByTheException;
+begin
+  Assert.IsFalse(FService.Running, 'das Ende, auf das der Ablauf sonst wartet, kommt nie');
+  Assert.Contains(FMessages.Last, 'Zugriff verweigert');
+  Assert.Contains(FService.State.Error, 'Zugriff verweigert');
+  Assert.IsFalse(FService.State.Cancelled, 'niemand hat abgebrochen');
+  FBroken := '';
+  Assert.IsTrue(FService.Start, 'der nächste Lauf startet wieder');
 end;
 
 procedure TAtlasTwinServiceTests.Make;
@@ -796,6 +842,70 @@ begin
   Assert.AreEqual(1, FFinishedCount);
   Assert.AreEqual(Ord(TAtlasMatrixState.Succeeded), Ord(FFinishedRows[0].State));
   Assert.AreEqual(Ord(TAtlasMatrixState.Cancelled), Ord(FFinishedRows[1].State));
+end;
+
+procedure TAtlasTwinServiceTests.ExceptionWhilePreparingEndsTheRun;
+begin
+  MakePreparing;
+  FBroken := 'Prepare';
+  Assert.WillRaise(procedure begin FService.Start; end, ETwinServiceTest, 'das Protokoll führt der Aufrufer');
+  CheckEndedByTheException;
+end;
+
+procedure TAtlasTwinServiceTests.ExceptionWhileStartingATargetEndsTheRun;
+begin
+  FBroken := 'Run';
+  Assert.WillRaise(procedure begin FService.Start; end, ETwinServiceTest);
+  CheckEndedByTheException;
+end;
+
+procedure TAtlasTwinServiceTests.ExceptionInALaterTargetKeepsFinishedProjects;
+begin
+  FService.Start;
+  FBroken := 'Run';
+  Assert.WillRaise(procedure begin FDones[0](cOk, 0, ''); end, ETwinServiceTest);
+  Assert.AreEqual(1, Integer(Length(FService.State.Rows)));
+  CheckEndedByTheException;
+end;
+
+procedure TAtlasTwinServiceTests.ExceptionWhileStartingTestsEndsTheRun;
+begin
+  MakeTesting('*.Tests');
+  FService.Start;
+  FBroken := 'Test';
+  Assert.WillRaise(procedure begin FDones[0](cWithTests, 0, ''); end, ETwinServiceTest);
+  Assert.AreEqual(4, Integer(Length(FFinishedRows)), 'drei Projekte und der gescheiterte Testlauf');
+  Assert.AreEqual(Ord(TAtlasMatrixState.NotBuilt), Ord(FFinishedRows[3].State));
+  CheckEndedByTheException;
+end;
+
+procedure TAtlasTwinServiceTests.NestedExceptionIsReportedOnce;
+var
+  mServices: TAtlasTwinServices;
+begin
+  mServices := Services;
+  mServices.Prepare :=
+    procedure(const AProject: string; const ADone: TAtlasTwinPreparedProc)
+    begin
+      ADone(Prepared);
+    end;
+  FreeAndNil(FService);
+  FService := TAtlasTwinService.Create(mServices);
+  FBroken := 'Run';
+  Assert.WillRaise(procedure begin FService.Start; end, ETwinServiceTest);
+  Assert.AreEqual(2, Integer(FMessages.Count), 'Beginn und einmal der Grund');
+  CheckEndedByTheException;
+end;
+
+procedure TAtlasTwinServiceTests.LateAnswerAfterAnExceptionStartsNothing;
+begin
+  MakePreparing;
+  FBroken := 'Prepare';
+  Assert.WillRaise(procedure begin FService.Start; end, ETwinServiceTest);
+  FBroken := '';
+  FPrepares[0](Prepared);
+  Assert.IsFalse(FService.Running);
+  Assert.AreEqual(0, Integer(FCalls.Count));
 end;
 
 initialization
