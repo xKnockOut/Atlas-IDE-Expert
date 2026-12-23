@@ -28,8 +28,9 @@ type
     /// <summary>Ein Lauf, der noch nicht fertig ist, hat kein Ergebnis.</summary>
     [Test]
     procedure RunningRunIsUnknown;
+    /// <summary>Kein Lauf ist kein fehlender Job: Der neue Branch hat noch keinen.</summary>
     [Test]
-    procedure NoRunIsNotFound;
+    procedure NoRunIsNoBuild;
     [Test]
     procedure RejectsInvalidAnswers;
     [Test]
@@ -44,6 +45,9 @@ type
     /// <summary>Nur Artefakte mit Testberichten im Namen, begrenzt in Zahl und Größe.</summary>
     [Test]
     procedure ChoosesReportArtifacts;
+    /// <summary>„latest“ und „attestation“ enthalten „test“, sind aber kein Testbericht.</summary>
+    [Test]
+    procedure LatestIsNoTestReport;
     /// <summary>Fetch liest die Tests aus den Artefakten des Laufs.</summary>
     [Test]
     procedure FetchReadsTestsFromArtifacts;
@@ -53,6 +57,10 @@ type
     /// <summary>Pull Request aus dem gleichnamigen Branch eines Forks: Es zählt der letzte eigene Lauf.</summary>
     [Test]
     procedure RunsOfForksDoNotCount;
+    /// <summary>Umbenanntes Repository, origin noch mit altem Namen: Die Kennung sagt, dass der Lauf ein eigener ist.
+    /// </summary>
+    [Test]
+    procedure RenamedRepositoryCounts;
     /// <summary>Wiederholter Lauf: Von Artefakten gleichen Namens zählt nur das neueste.</summary>
     [Test]
     procedure RerunCountsNewestArtifactOnly;
@@ -191,14 +199,14 @@ begin
   Assert.AreEqual<TAtlasCiOutcome>(TAtlasCiOutcome.Unknown, mBuild.Outcome);
 end;
 
-procedure TAtlasGitHubActionsProviderTests.NoRunIsNotFound;
+procedure TAtlasGitHubActionsProviderTests.NoRunIsNoBuild;
 var
   mBuild: TAtlasCiBuild;
   mError: TAtlasCiFetchError;
 begin
   Assert.IsFalse(TAtlasGitHubActionsProvider.ParseRuns('{"total_count": 0, "workflow_runs": []}', cRepository, mBuild,
     mError));
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NoBuild, mError);
 end;
 
 procedure TAtlasGitHubActionsProviderTests.RejectsInvalidAnswers;
@@ -251,6 +259,11 @@ begin
   mTransport.Answer(cRunsPrefix, 404, '{"message": "Not Found"}');
   Assert.IsFalse(mProvider.Fetch(Job, mKeep, 5000, mBuild, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
+  mTransport := TFakeTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer(cRunsPrefix, 403, '{"message": "API rate limit exceeded for 203.0.113.7."}');
+  Assert.IsFalse(mProvider.Fetch(Job, mKeep, 5000, mBuild, mError));
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.RateLimited, mError, 'Limit statt Anmeldung');
   mTransport := TFakeTransport.Create;
   mKeep := mTransport;
   mTransport.Answer(cRunsPrefix, 200, '<html/>');
@@ -308,6 +321,15 @@ begin
     mMany := mMany + [Artifact(mIndex + 1, 'junit' + IntToStr(mIndex))];
   end;
   Assert.AreEqual('', Chosen(mMany), 'zu viele');
+end;
+
+procedure TAtlasGitHubActionsProviderTests.LatestIsNoTestReport;
+begin
+  Assert.AreEqual('2;', Chosen([Artifact(1, 'latest-setup', 50 * 1024 * 1024), Artifact(2, 'tests-win64')]), 'zu groß');
+  Assert.AreEqual('2;', Chosen([Artifact(1, 'Latest-Report'), Artifact(2, 'tests-win64')]), 'wie testreport');
+  Assert.AreEqual('', Chosen([Artifact(1, 'attestation'), Artifact(2, 'LATEST')]));
+  Assert.AreEqual('1;', Chosen([Artifact(1, 'latest-test-results'), Artifact(2, 'setup')]));
+  Assert.AreEqual('1;2;', Chosen([Artifact(1, 'UnitTests'), Artifact(2, 'FormatTests')]), 'Wortteile');
 end;
 
 procedure TAtlasGitHubActionsProviderTests.FetchReadsTestsFromArtifacts;
@@ -381,7 +403,22 @@ begin
   Assert.AreEqual<TAtlasCiOutcome>(TAtlasCiOutcome.Success, mBuild.Outcome);
   Assert.IsFalse(TAtlasGitHubActionsProvider.ParseRuns('{"workflow_runs": [' + mFork + ']}', cRepository, mBuild,
     mError), 'nur Forks');
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NoBuild, mError);
+end;
+
+procedure TAtlasGitHubActionsProviderTests.RenamedRepositoryCounts;
+const
+  cRun = '{"workflow_runs": [{"id": 901, "run_number": 7, "status": "completed", "conclusion": "success", ' +
+    '"repository": {"id": 4711, "full_name": "neu/atlas"}, "head_repository": {"id": %d, "full_name": "%s"}}]}';
+var
+  mBuild: TAtlasCiBuild;
+  mError: TAtlasCiFetchError;
+begin
+  Assert.IsTrue(TAtlasGitHubActionsProvider.ParseRuns(Format(cRun, [4711, 'neu/atlas']), cRepository, mBuild, mError),
+    'umbenannt');
+  Assert.AreEqual(Int64(901), mBuild.RunId);
+  Assert.IsFalse(TAtlasGitHubActionsProvider.ParseRuns(Format(cRun, [815, 'fremd/atlas']), cRepository, mBuild,
+    mError), 'Fork');
 end;
 
 procedure TAtlasGitHubActionsProviderTests.RerunCountsNewestArtifactOnly;

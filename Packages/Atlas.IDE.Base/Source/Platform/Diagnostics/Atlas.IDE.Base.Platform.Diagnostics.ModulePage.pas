@@ -7,7 +7,9 @@
 /// auf eine Überschrift sortiert, ein zweiter kehrt um; Doppelklick auf ein
 /// Modul zeigt unten (mit Teiler) seine Einträge seit dem Start der Messung.
 /// Die Fußzeile nennt die Zeit von Atlas insgesamt. Wahl und gezeigte Einträge
-/// folgen dem Modul, nicht der Zeilennummer. Ist die Messung aus
+/// folgen dem Modul bzw. der Methode, nicht der Zeilennummer. Ist die Seite zu
+/// niedrig für beide Tabellen, wird die obere kleiner; mit Platz bekommt sie
+/// ihre Höhe (Vorgabe oder am Teiler gezogen) zurück. Ist die Messung aus
 /// (diagnostics.mainThreadByModule), steht nur ein Hinweis da.</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.ModulePage;
 
@@ -33,6 +35,9 @@ type
     FOffNote: TLabel;
     FBody: TPanel;
     FModules: TAtlasDiagnosticGrid;
+    /// <summary>Gewünschte Höhe von FModules bei 96 dpi.</summary>
+    FModulesWanted: Integer;
+    FSplitter: TSplitter;
     FEntriesCaption: TLabel;
     FEntries: TAtlasDiagnosticGrid;
     FTotal: TLabel;
@@ -47,14 +52,19 @@ type
     function PlaceLabel(ALabel: TLabel; AParent: TWinControl; AAlign: TAlign): TLabel;
     /// <summary>Baut die Tabelle der Module, den Teiler und die Tabelle der Einträge.</summary>
     procedure BuildTables;
+    /// <summary>Teiler gezogen: merkt die neue Höhe der Modultabelle.</summary>
+    procedure SplitterMoved(Sender: TObject);
     /// <summary>Füllt die Tabelle der Module und behält die Wahl.</summary>
     procedure FillModules;
-    /// <summary>Füllt die Tabelle der Einträge zum geöffneten Modul.</summary>
+    /// <summary>Füllt die Tabelle der Einträge zum geöffneten Modul und behält die Wahl.</summary>
     procedure FillEntries;
     /// <summary>Klick auf eine Überschrift: danach sortieren bzw. die Richtung umkehren.</summary>
     procedure ModulesHeader(Sender: TObject; AColumn: Integer);
     /// <summary>Doppelklick auf ein Modul: zeigt seine Einträge.</summary>
     procedure ModulesOpen(Sender: TObject);
+  protected
+    /// <summary>Teilt die Höhe auf, so dass Teiler, Einträge und Fußzeile zu sehen bleiben.</summary>
+    procedure Resize; override;
   public
     /// <summary>Legt Hinweis, Tabellen und Fußzeile an; bis zum ersten SetSnapshot steht nur der Hinweis da.</summary>
     constructor Create(AOwner: TComponent); override;
@@ -83,6 +93,7 @@ implementation
 uses
   Winapi.Windows,
   Vcl.Graphics,
+  Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Controls.SplitPane,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
@@ -93,6 +104,18 @@ uses
 const
   // Höhe der Modulliste über dem Teiler bei 96 dpi: Kopfzeile, zehn Module und die Sammelzeile.
   cModulesHeight = 250;
+  // Mindesthöhe jeder der beiden Tabellen bei 96 dpi: Kopfzeile und zwei Zeilen.
+  cLeastHeight = 60;
+
+/// <summary>Zeile von ARows mit dem Namen AName in der ersten Spalte; -1 ohne.</summary>
+function IndexOfName(const ARows: TArray<TAtlasGridRow>; const AName: string): Integer;
+begin
+  Result := High(ARows);
+  while (Result >= 0) and (ARows[Result].Cells[0] <> AName) do
+  begin
+    Dec(Result);
+  end;
+end;
 
 { TAtlasModulePage }
 
@@ -127,9 +150,8 @@ begin
 end;
 
 procedure TAtlasModulePage.BuildTables;
-var
-  mSplitter: TSplitter;
 begin
+  FModulesWanted := cModulesHeight;
   FModules := TAtlasDiagnosticGrid.Create(Self);
   FModules.Parent := FBody;
   FModules.Align := alTop;
@@ -137,14 +159,36 @@ begin
   FModules.EmptyText := TAtlasModuleLoadReport.EmptyCaption;
   FModules.OnHeader := ModulesHeader;
   FModules.OnOpen := ModulesOpen;
-  mSplitter := TAtlasSplitPane.Place(Self, FBody, FModules, alTop);
+  FSplitter := TAtlasSplitPane.Place(Self, FBody, FModules, alTop);
+  FSplitter.OnMoved := SplitterMoved;
   FEntriesCaption := TLabel.Create(Self);
-  FEntriesCaption.Top := mSplitter.Top + mSplitter.Height;
+  FEntriesCaption.Top := FSplitter.Top + FSplitter.Height;
   PlaceLabel(FEntriesCaption, FBody, alTop);
   FEntries := TAtlasDiagnosticGrid.Create(Self);
   FEntries.Parent := FBody;
   FEntries.Align := alClient;
   FEntries.SetColumns(TAtlasPluginGridRows.EntryColumns);
+end;
+
+procedure TAtlasModulePage.Resize;
+var
+  mLeast, mRest: Integer;
+begin
+  inherited Resize;
+  // Die Fußzeile entsteht zuletzt; vorher fehlen Teile.
+  if FTotal = nil then
+  begin
+    Exit;
+  end;
+  mLeast := MulDiv(cLeastHeight, CurrentPPI, 96);
+  mRest := Height - FSplitter.Height - TAtlasControls.OuterHeight(FEntriesCaption) -
+    TAtlasControls.OuterHeight(FTotal);
+  FModules.Height := TAtlasSplitPane.SideSize(mRest, MulDiv(FModulesWanted, CurrentPPI, 96), mLeast, mLeast);
+end;
+
+procedure TAtlasModulePage.SplitterMoved(Sender: TObject);
+begin
+  FModulesWanted := MulDiv(FModules.Height, 96, CurrentPPI);
 end;
 
 procedure TAtlasModulePage.FillModules;
@@ -178,6 +222,8 @@ procedure TAtlasModulePage.FillEntries;
 var
   mRow: TAtlasModuleLoadRow;
   mEntries: TArray<TAtlasEntryLoad>;
+  mRows: TArray<TAtlasGridRow>;
+  mSelected: Integer;
 begin
   mEntries := nil;
   FEntriesCaption.Caption := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagModuleHint);
@@ -189,7 +235,15 @@ begin
       FEntriesCaption.Caption := TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.DiagModuleEntries, [FOpened]);
     end;
   end;
-  FEntries.SetRows(TAtlasPluginGridRows.Entries(mEntries, FSnapshot.SlowUs));
+  mRows := TAtlasPluginGridRows.Entries(mEntries, FSnapshot.SlowUs);
+  mSelected := FEntries.Selected;
+  if mSelected >= 0 then
+  begin
+    // Die Zeilen sind nach Zeit sortiert: Ein anderer Eintrag kann den gewählten überholt haben.
+    mSelected := IndexOfName(mRows, FEntries.Rows[mSelected].Cells[0]);
+  end;
+  FEntries.SetRows(mRows);
+  FEntries.SelectRow(mSelected);
 end;
 
 procedure TAtlasModulePage.ModulesHeader(Sender: TObject; AColumn: Integer);
@@ -211,6 +265,11 @@ procedure TAtlasModulePage.ModulesOpen(Sender: TObject);
 begin
   if SelectedModule <> '' then
   begin
+    if SelectedModule <> FOpened then
+    begin
+      FEntries.SelectRow(-1);
+      TAtlasBoxWheel.ToTop(FEntries);
+    end;
     FOpened := SelectedModule;
     FillEntries;
   end;

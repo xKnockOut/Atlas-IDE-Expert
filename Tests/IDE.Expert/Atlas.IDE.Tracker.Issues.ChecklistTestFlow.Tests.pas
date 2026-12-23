@@ -496,6 +496,8 @@ begin
   mIssue.Key := '#812';
   mIssue.Description := cChecklist;
   Assert.AreEqual('', string.Join('|', FFlow.EndNotes(mIssue)));
+  Link('Ganz anderer Punkt', cPassed);
+  Assert.AreEqual('', string.Join('|', FFlow.EndNotes(mIssue)), 'nur eine verwaiste Verknüpfung');
   Link('Test wird benannt', cFailed);
   Assert.AreEqual('Punkte mit rotem Test: „Test wird benannt“|' +
     'Punkte ohne Test: „Zeitgrenze einstellbar“, „Ergebnis bleibt“', string.Join('|', FFlow.EndNotes(mIssue)));

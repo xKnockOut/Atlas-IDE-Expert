@@ -4,9 +4,11 @@
 /// Absturzadresse einer Delphi-Meldung zur Quelltextzeile (#3856): liest aus dem Text des Fehlerdialogs
 /// („Exception ERangeError in Modul X.bpl bei 0089CDC2.“, „Access violation at address … in module '…'“) oder aus
 /// einer bloßen Adresse bzw. „Modul+$Offset“ Adresse, Modul und Exception-Klasse und ordnet die Adresse über die
-/// Map-Datei (Atlas.Text.MapFile) Segment, Offset, Routine und Zeile zu. Bei ERangeError und EIntOverflow nennt die
-/// Antwort die Laufzeitprüfung, hinter deren Aufruf (System.@BoundErr bzw. @IntOver) die Adresse liegt. Gemeinsame
-/// Grundlage des MCP-Werkzeugs resolve_address (Argument message) und der Kommandozeile --resolve-address.</remarks>
+/// Map-Datei (Atlas.Text.MapFile) Segment, Offset, Routine und Zeile zu. Hinter „in Modul X bei“ steht der Offset ab
+/// der Modulbasis (die RTL zieht die Ladeadresse ab), ebenso in „(offset …)“ ab Delphi 12; nur „bei Adresse“ nennt
+/// die absolute Adresse. Bei ERangeError und EIntOverflow nennt die Antwort die Laufzeitprüfung, hinter deren Aufruf
+/// (System.@BoundErr bzw. @IntOver) die Adresse liegt. Gemeinsame Grundlage des MCP-Werkzeugs resolve_address
+/// (Argument message) und der Kommandozeile --resolve-address.</remarks>
 unit Atlas.Common.Diagnostics.CrashAddress;
 
 interface
@@ -23,7 +25,8 @@ type
   /// <summary>Adresse aus einer Meldung oder Eingabe.</summary>
   TCrashAddressQuery = record
     Address: UInt64;
-    /// <summary>Address ist ein Offset relativ zur Modulbasis („Modul+$Offset“).</summary>
+    /// <summary>Address ist ein Offset relativ zur Modulbasis („Modul+$Offset“, „in Modul X bei N“, „(offset N)“).
+    /// </summary>
     IsOffset: Boolean;
     /// <summary>Modul aus der Meldung; '' ohne.</summary>
     Module: string;
@@ -40,8 +43,8 @@ type
     /// Adresse.</summary>
     class function TryParse(const AText: string; out AQuery: TCrashAddressQuery): Boolean; static;
     /// <summary>Segment und Offset, Routine, Datei und Zeile zu AQuery; ABase ist die Ladeadresse des Moduls,
-    /// 0 = Vorzugsbasis aus der Map, sonst $400000. Außerhalb des Codesegments ein Hinweis auf Modul und
-    /// Ladeadresse, ohne Zeilennummern in der Map einer auf DCC_MapFile=3.</summary>
+    /// 0 = Vorzugsbasis aus der Map, sonst $400000, und zählt nicht bei einem Offset. Außerhalb des Codesegments ein
+    /// Hinweis auf Modul und Ladeadresse, ohne Zeilennummern in der Map einer auf DCC_MapFile=3.</summary>
     class function Describe(AMap: TMapFile; const AQuery: TCrashAddressQuery; ABase: UInt64): string; static;
   end;
 
@@ -56,7 +59,8 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TCrashAddressText = (Segment, NotFound, Location, RangeCheck, OverflowCheck, Outside, OutsideHint, NoLines);
+  TCrashAddressText = (Segment, NotFound, Location, RangeCheck, OverflowCheck, Outside, OutsideHint, OffsetOutside,
+    OffsetOutsideHint, NoLines);
 
 {$SCOPEDENUMS OFF}
 
@@ -73,6 +77,10 @@ const
      En: 'Address %s lies outside the module%s (segment 0001 ends at %s, starts at %s).'),
     (De: 'Modulname und Ladeadresse in der Meldung prüfen (Ladeadresse: %s).';
      En: 'Check module name and load address in the message (load address: %s).'),
+    (De: 'Offset %s liegt außerhalb des Moduls%s (Segment 0001 reicht bis %s, beginnt bei %s).';
+     En: 'Offset %s lies outside the module%s (segment 0001 ends at %s, starts at %s).'),
+    (De: 'Prüfen, ob die Map-Datei zum Modul der Meldung gehört.';
+     En: 'Check that the map file belongs to the module in the message.'),
     (De: 'Die Map hat keine Zeilennummern: Linker-Option „Map-Datei: Detailliert“ (DCC_MapFile=3).';
      En: 'The map has no line numbers: linker option "Map file: Detailed" (DCC_MapFile=3).'));
 
@@ -137,8 +145,45 @@ begin
   end;
 end;
 
+/// <summary>Beginnt bei AIndex „bei N“ bzw. „at N“ mit einer Hexzahl N?</summary>
+function IsOffsetAt(const AWords: TArray<string>; AIndex: Integer; out AValue: UInt64): Boolean;
+begin
+  Result := (AIndex < High(AWords)) and MatchText(AWords[AIndex], ['bei', 'at']) and
+    TryAddressWord(Cleaned(AWords[AIndex + 1]), AValue);
+end;
+
+/// <summary>Modulname ab dem Wort AIndex, auch mit Leerzeichen: in Anführungszeichen bis zum schließenden, sonst bis
+/// „bei N“ (Hexzahl) im selben Satz; ohne eins davon nur das Wort selbst.</summary>
+function ModuleAt(const AWords: TArray<string>; AIndex: Integer): string;
+var
+  mLast: Integer;
+  mQuoted, mFound, mEnd: Boolean;
+  mValue: UInt64;
+begin
+  mQuoted := CharInSet(AWords[AIndex][1], ['''', '"']);
+  mLast := AIndex - 1;
+  repeat
+    Inc(mLast);
+    mEnd := mLast >= High(AWords);
+    if mQuoted then
+    begin
+      mFound := AWords[mLast].TrimRight(['.', ',', ';', ':']).EndsWith(AWords[AIndex][1]);
+    end
+    else
+    begin
+      mFound := IsOffsetAt(AWords, mLast + 1, mValue);
+      mEnd := mEnd or AWords[mLast].EndsWith('.');
+    end;
+  until mFound or mEnd;
+  if not mFound then
+  begin
+    mLast := AIndex;
+  end;
+  Result := Cleaned(string.Join(' ', Copy(AWords, AIndex, mLast - AIndex + 1)));
+end;
+
 /// <summary>Meldung des Fehlerdialogs: Wörter nach „Exception“, „Modul“/„module“ und „bei“/„at“/„Adresse“/
-/// „address“.</summary>
+/// „address“. Hinter dem Modul nennt „bei“ den Offset ab der Modulbasis; „(offset …)“ geht allem vor.</summary>
 function TryMessage(const AText: string; var AQuery: TCrashAddressQuery): Boolean;
 var
   mWords: TArray<string>;
@@ -158,14 +203,20 @@ begin
     end
     else if (SameText(mWord, 'Modul') or SameText(mWord, 'module')) and (AQuery.Module = '') then
     begin
-      AQuery.Module := mNext;
+      AQuery.Module := ModuleAt(mWords, mIndex + 1);
     end
     else if not Result and (MatchText(mWord, ['bei', 'at', 'Adresse', 'address'])) and
       TryAddressWord(mNext, mValue) then
     begin
       AQuery.Address := mValue;
+      AQuery.IsOffset := (AQuery.Module <> '') and IsOffsetAt(mWords, mIndex, mValue);
       Result := True;
     end;
+  end;
+  if Result and TCrashReports.TryMessageOffset(AText, mValue) then
+  begin
+    AQuery.Address := mValue;
+    AQuery.IsOffset := True;
   end;
 end;
 
@@ -200,12 +251,48 @@ begin
   end;
 end;
 
+/// <summary>Antwort für eine Stelle außerhalb des Codesegments, Grenzen wie die Frage: als Offset oder als absolute
+/// Adresse mit der Ladeadresse ABase.</summary>
+function OutsideText(AMap: TMapFile; const AQuery: TCrashAddressQuery; ABase: UInt64): string;
+var
+  mStart, mEnd: UInt64;
+  mModule: string;
+begin
+  mModule := IfThen(AQuery.Module <> '', ' ' + AQuery.Module);
+  mStart := AMap.CodeStart;
+  mEnd := mStart + AMap.CodeSize;
+  if AQuery.IsOffset then
+  begin
+    Result := cTexts[TCrashAddressText.OffsetOutside].Fmt([Hex(AQuery.Address), mModule, Hex(mEnd), Hex(mStart)]) +
+      sLineBreak + cTexts[TCrashAddressText.OffsetOutsideHint].Text;
+  end
+  else
+  begin
+    Result := cTexts[TCrashAddressText.Outside].Fmt([Hex(AQuery.Address), mModule, Hex(ABase + mEnd),
+      Hex(ABase + mStart)]) + sLineBreak + cTexts[TCrashAddressText.OutsideHint].Fmt([Hex(ABase)]);
+  end;
+end;
+
+/// <summary>Stelle in der Map zu AOffset. Hinter einer Laufzeitprüfung ist der Offset die Rücksprungadresse und
+/// gehört womöglich schon zur nächsten Zeile; der Aufruf davor zählt.</summary>
+function LocationOf(AMap: TMapFile; const AQuery: TCrashAddressQuery; AOffset: UInt64): TMapLocation;
+begin
+  if (AQuery.Check <> TRuntimeCheck.None) and (AOffset > AMap.CodeStart) then
+  begin
+    Result := AMap.Resolve(AOffset - 1);
+  end
+  else
+  begin
+    Result := AMap.Resolve(AOffset);
+  end;
+end;
+
 class function TCrashAddresses.Describe(AMap: TMapFile; const AQuery: TCrashAddressQuery; ABase: UInt64): string;
 var
-  mBase, mStart, mEnd, mOffset: UInt64;
+  mBase, mOffset: UInt64;
   mLocation: TMapLocation;
   mLines: TArray<string>;
-  mModule, mCheck: string;
+  mCheck: string;
 begin
   mBase := ABase;
   if mBase = 0 then
@@ -226,17 +313,13 @@ begin
       mOffset := AQuery.Address - mBase;
     end;
   end;
-  mStart := mBase + AMap.CodeStart;
-  mEnd := mStart + AMap.CodeSize;
   if (mOffset < AMap.CodeStart) or
     ((AMap.CodeSize > 0) and (mOffset - AMap.CodeStart >= AMap.CodeSize)) then
   begin
-    mModule := IfThen(AQuery.Module <> '', ' ' + AQuery.Module);
-    Exit(cTexts[TCrashAddressText.Outside].Fmt([Hex(AQuery.Address), mModule, Hex(mEnd), Hex(mStart)]) +
-      sLineBreak + cTexts[TCrashAddressText.OutsideHint].Fmt([Hex(mBase)]));
+    Exit(OutsideText(AMap, AQuery, mBase));
   end;
   mLines := [cTexts[TCrashAddressText.Segment].Fmt([Hex(mOffset - AMap.CodeStart)])];
-  mLocation := AMap.Resolve(mOffset);
+  mLocation := LocationOf(AMap, AQuery, mOffset);
   if not mLocation.Found then
   begin
     mLines := mLines + [cTexts[TCrashAddressText.NotFound].Text];

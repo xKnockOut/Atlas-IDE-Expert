@@ -14,6 +14,7 @@ interface
 uses
   System.Generics.Collections,
   System.JSON,
+  System.RegularExpressions,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.EventSites;
 
@@ -40,8 +41,22 @@ type
     FWanted: TList<string>;
     /// <summary>Texte der laufenden Anfrage; leer ohne.</summary>
     FPending: TArray<string>;
+    /// <summary>Ganze Texte mit eigenem Sprungziel, nach denen niemand fragt: Die Liste zeigt sie bei jedem Zeichnen
+    /// wieder, durchsucht werden sie nur einmal.</summary>
+    FOwnTargets: TDictionary<string, Boolean>;
+    /// <summary>Zeitstempel am Zeilenanfang, einmal übersetzt.</summary>
+    FTimestamp: TRegEx;
+    /// <summary>Zuletzt bereinigter Eintrag; TryGet und Want fragen je Zelle nacheinander nach demselben.</summary>
+    FLastEntry: TAtlasEventEntry;
+    /// <summary>TextOf zu FLastEntry.</summary>
+    FLastText: string;
     /// <summary>Kennung der letzten Anfrage.</summary>
     FId: Integer;
+    /// <summary>ALine ohne Datum und Uhrzeit am Anfang. Gleiche Meldungen sind so derselbe Text; Ebene und Thread
+    /// bleiben, denn das Muster darf für den Server irgendwo in der Zeile stehen.</summary>
+    function WithoutTimestamp(const ALine: string): string;
+    /// <summary>Nennt der ganze Text AText eines Eintrags selbst Datei und Zeile?</summary>
+    function HasOwnTarget(const AText: string): Boolean;
     /// <summary>Übernimmt die Stellen der Antwortzeile AItem zu einem Text der laufenden Anfrage; „keine Stelle“ nur,
     /// wenn die Antwort endgültig ist (AComplete). True, wenn sich die Stellen geändert haben können.</summary>
     function AcceptLine(AItem: TJSONObject; AComplete: Boolean): Boolean;
@@ -64,7 +79,7 @@ type
     procedure Clear;
     /// <summary>Text, nach dem der Server gefragt wird: erste nicht leere Zeile ohne Leerraum am Rand, bei der Art
     /// Log ohne Zeitstempel am Anfang; '' bei Arten, die das Programm nicht selbst ausgibt.</summary>
-    class function TextOf(const AEntry: TAtlasEventEntry): string; static;
+    function TextOf(const AEntry: TAtlasEventEntry): string;
   end;
 
 implementation
@@ -73,7 +88,6 @@ uses
   System.SysUtils,
   System.Math,
   System.StrUtils,
-  System.RegularExpressions,
   Atlas.Text.Json,
   Atlas.IDE.Debugger.Debug.EventLog;
 
@@ -90,17 +104,6 @@ const
   /// nur mit Sekunden; auch in eckigen Klammern, danach Leerraum, „:“, „|“, „;“ oder „-“.</summary>
   cTimestamp = '^\[?(?:' + cDate + '(?:[T ,]+' + cTime + ')?|' + cShortDate + '[T ,]+' + cTime + '|' + cFullTime +
     ')\]?(?:\s*[:|;-])?\s+';
-
-/// <summary>ALine ohne Datum und Uhrzeit am Anfang. Gleiche Meldungen sind so derselbe Text; Ebene und Thread bleiben,
-/// denn das Muster darf für den Server irgendwo in der Zeile stehen.</summary>
-function WithoutTimestamp(const ALine: string): string;
-begin
-  Result := TRegEx.Replace(ALine, cTimestamp, '');
-  if Result = '' then
-  begin
-    Result := ALine;
-  end;
-end;
 
 /// <summary>Die Stellen in AMatches, die das Muster des ersten (besten) Treffers haben.</summary>
 function SitesOf(const AMatches: TArray<TJSONObject>): TArray<TAtlasEventSite>;
@@ -135,16 +138,28 @@ begin
   inherited Create;
   FKnown := TDictionary<string, TArray<TAtlasEventSite>>.Create;
   FWanted := TList<string>.Create;
+  FOwnTargets := TDictionary<string, Boolean>.Create;
+  FTimestamp := TRegEx.Create(cTimestamp, [roNotEmpty, roCompiled]);
 end;
 
 destructor TAtlasEventSites.Destroy;
 begin
+  FreeAndNil(FOwnTargets);
   FreeAndNil(FWanted);
   FreeAndNil(FKnown);
   inherited Destroy;
 end;
 
-class function TAtlasEventSites.TextOf(const AEntry: TAtlasEventEntry): string;
+function TAtlasEventSites.WithoutTimestamp(const ALine: string): string;
+begin
+  Result := FTimestamp.Replace(ALine, '');
+  if Result = '' then
+  begin
+    Result := ALine;
+  end;
+end;
+
+function TAtlasEventSites.TextOf(const AEntry: TAtlasEventEntry): string;
 var
   mLine: string;
 begin
@@ -152,6 +167,10 @@ begin
   if not (AEntry.Kind in cAtlasEventSiteKinds) then
   begin
     Exit;
+  end;
+  if (AEntry.Kind = FLastEntry.Kind) and (AEntry.Text = FLastEntry.Text) then
+  begin
+    Exit(FLastText);
   end;
   for mLine in AEntry.Text.Split([#13, #10]) do
   begin
@@ -165,6 +184,8 @@ begin
   begin
     Result := WithoutTimestamp(Result);
   end;
+  FLastEntry := AEntry;
+  FLastText := Result;
 end;
 
 procedure TAtlasEventSites.SetRoutines(const ARoutines: string);
@@ -192,19 +213,40 @@ begin
   Result := FKnown.TryGetValue(TextOf(AEntry), ASites);
 end;
 
+function TAtlasEventSites.HasOwnTarget(const AText: string): Boolean;
+begin
+  Result := FOwnTargets.ContainsKey(AText);
+  if Result then
+  begin
+    Exit;
+  end;
+  // „Wort.Wort“ im Text (Servername, Datei ohne Zeile, Unit.Routine) ist nur vielleicht ein Sprungziel.
+  Result := TAtlasEventJump.Find(AText).Kind = TAtlasEventJumpKind.FileLine;
+  if Result then
+  begin
+    if FOwnTargets.Count >= cMaxTexts then
+    begin
+      FOwnTargets.Clear;
+    end;
+    FOwnTargets.Add(AText, True);
+  end;
+end;
+
 function TAtlasEventSites.Want(const AEntry: TAtlasEventEntry; AForce: Boolean): Boolean;
 var
   mText: string;
 begin
   mText := TextOf(AEntry);
-  // „Wort.Wort“ im Text (Servername, Datei ohne Zeile, Unit.Routine) ist nur vielleicht ein Sprungziel.
-  Result := (mText <> '') and not FKnown.ContainsKey(mText) and not MatchStr(mText, FPending) and
-    (AForce or (TAtlasEventJump.Find(AEntry.Text).Kind <> TAtlasEventJumpKind.FileLine));
+  Result := (mText <> '') and not FKnown.ContainsKey(mText) and not MatchStr(mText, FPending);
   if not Result then
   begin
     Exit;
   end;
-  FWanted.Remove(mText);
+  // Schon vorgemerkte wandern nur nach hinten; durchsucht wird ein Text höchstens einmal, nicht bei jedem Zeichnen.
+  if (FWanted.Remove(mText) < 0) and not AForce and HasOwnTarget(AEntry.Text) then
+  begin
+    Exit(False);
+  end;
   FWanted.Add(mText);
   if FWanted.Count > cMaxWanted then
   begin
@@ -291,6 +333,7 @@ procedure TAtlasEventSites.Clear;
 begin
   FKnown.Clear;
   FWanted.Clear;
+  FOwnTargets.Clear;
   FPending := nil;
 end;
 

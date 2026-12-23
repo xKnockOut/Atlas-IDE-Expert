@@ -87,7 +87,7 @@ type
     /// <summary>So lange wartet ein Zugriff auf die Sperre einer anderen IDE-Instanz.</summary>
     cLockWaitMs = 2000;
   public
-    /// <summary>%LOCALAPPDATA%\Atlas\time.json.</summary>
+    /// <summary>%LOCALAPPDATA%\Atlas\time.json; ohne die Variable absolut wie TAppData.Local.</summary>
     class function DefaultPath: string; static;
     /// <summary>Datei lesen; eine fehlende Datei ist leer. False ohne Sperre oder bei unlesbarer Datei.</summary>
     class function Read(const APath: string; out ALog: TAtlasTimeLog): Boolean; static;
@@ -106,11 +106,11 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.Files,
+  Atlas.Text.AppData,
   Atlas.Text.Json,
   Atlas.Text.Timestamps;
 
 const
-  cLocalAppData = 'LOCALAPPDATA';
   cAtlasFolder = 'Atlas';
 
 { TAtlasTimeSpan }
@@ -524,8 +524,7 @@ end;
 
 class function TAtlasTimeFile.DefaultPath: string;
 begin
-  Result := TAtlasTrackerFiles.Join(TAtlasTrackerFiles.Join(TAtlasTrackerFiles.Files.Environment(cLocalAppData),
-    cAtlasFolder), cFileName);
+  Result := TAtlasTrackerFiles.Join(TAtlasTrackerFiles.Join(TAppData.Local, cAtlasFolder), cFileName);
 end;
 
 function TakeLock(const APath: string): IInterface;

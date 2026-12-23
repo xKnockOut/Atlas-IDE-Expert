@@ -120,7 +120,7 @@ begin
   if Length(ABookmarks) = 1 then
   begin
     ATitle := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksTipTitle);
-    AText := ABookmarks[0].Name + cDot + ABookmarks[0].Location;
+    AText := ABookmarks[0].DisplayName + cDot + ABookmarks[0].Location;
     Exit;
   end;
   ATitle := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.BookmarksTipMore, [Length(ABookmarks)]);
@@ -128,7 +128,7 @@ begin
   SetLength(mNames, Length(ABookmarks));
   for mIndex := 0 to High(ABookmarks) do
   begin
-    mNames[mIndex] := ABookmarks[mIndex].Name;
+    mNames[mIndex] := ABookmarks[mIndex].DisplayName;
   end;
   AText := string.Join(#10, mNames) + #10 + ABookmarks[0].Location;
 end;

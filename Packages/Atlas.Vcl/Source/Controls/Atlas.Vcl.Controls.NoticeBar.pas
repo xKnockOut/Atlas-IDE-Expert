@@ -90,6 +90,8 @@ begin
   begin
     FView := AView;
     PlaceParts;
+    // Auch unter der ruhenden Maus gilt der Tooltip des neuen Inhalts.
+    Hint := PartHint(Hot);
     Invalidate;
   end;
 end;

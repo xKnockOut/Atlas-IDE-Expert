@@ -71,6 +71,12 @@ type
     procedure HungCaseEndsWithOwnResultOnly;
     [Test]
     procedure HungFixtureEndsWithResultOfItsTests;
+    /// <summary>Ein Bericht ohne Unit nennt nur die Methode: Auch dann hat der Test ein Ergebnis.</summary>
+    [Test]
+    procedure ResultWithoutUnitEndsHang;
+    /// <summary>Lief die Methode ganz, gibt es den hängenden Fall nicht mehr (umbenannt).</summary>
+    [Test]
+    procedure RenamedHungCaseEndsWithWholeMethod;
     [Test]
     procedure HungRunCountsAsWrongEvenWithoutFailures;
     [Test]
@@ -524,6 +530,45 @@ begin
   Assert.AreEqual(1, Integer(Length(mList)), 'Ergebnis einer anderen Fixture');
   mList := TAtlasTestHangs.StillHung([mHung], [CaseOf('Kunden.Tests', 'TKundenTests', 'Speichert', '')]);
   Assert.AreEqual(0, Integer(Length(mList)), 'Ein Test der Fixture lief: Setup hängt nicht mehr');
+end;
+
+function RelativeCase(const AFixture, AMethod, ACase: string): TTestCaseResult;
+begin
+  Result := CaseOf('', AFixture, AMethod, ACase);
+  Result.FullName := AMethod;
+end;
+
+/// <summary>Hänger im Fall ACase des Tests TKundenTests.Laedt, mit seiner Fixture wie aus der Seitendatei.</summary>
+function HungCase(const ACase: string): TAtlasTestHung;
+begin
+  Result := HungTest(cFirst + ACase, 60);
+  Result.Running.Fixture := cFixture;
+end;
+
+procedure TAtlasTestHangTests.ResultWithoutUnitEndsHang;
+var
+  mHung: TAtlasTestHung;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasTestHangs.StillHung([HungCase('')],
+    [RelativeCase('TKundenTests', 'Laedt', '')]))));
+  Assert.AreEqual(1, Integer(Length(TAtlasTestHangs.StillHung([HungCase('')],
+    [RelativeCase('TAndere', 'Laedt', '')]))), 'gleiche Methode einer anderen Fixture');
+  Assert.AreEqual(1, Integer(Length(TAtlasTestHangs.StillHung([HungCase('.Fall2')],
+    [RelativeCase('TKundenTests', 'Laedt', 'Fall1')]))), 'anderer Fall');
+  mHung := HungTest(cFixture, 60);
+  mHung.Running.Kind := TAtlasTestRunningKind.FixtureSetup;
+  Assert.AreEqual(0, Integer(Length(TAtlasTestHangs.StillHung([mHung],
+    [RelativeCase('TKundenTests', 'Speichert', '')]))), 'Setup der Fixture');
+end;
+
+procedure TAtlasTestHangTests.RenamedHungCaseEndsWithWholeMethod;
+var
+  mCases: TArray<TTestCaseResult>;
+begin
+  mCases := [CaseOf('Kunden.Tests', 'TKundenTests', 'Laedt', 'Fall1')];
+  Assert.AreEqual(1, Integer(Length(TAtlasTestHangs.StillHung([HungCase('.Fall2')], mCases, nil))));
+  Assert.AreEqual(0, Integer(Length(TAtlasTestHangs.StillHung([HungCase('.Fall2')], mCases,
+    TArray<string>.Create('Kunden.Tests.TKundenTests.Laedt')))));
 end;
 
 end.

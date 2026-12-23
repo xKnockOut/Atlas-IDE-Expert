@@ -267,13 +267,13 @@ var
 begin
   mMap := TMapFile.Create(cMap);
   try
-    mText := TMcpReportTools.ResolveMessage('Exception ERangeError in Modul Kunden.exe bei 00401115.',
+    mText := TMcpReportTools.ResolveMessage('Exception ERangeError in Modul Kunden.exe bei 00001115.',
       Symbols(mMap, TMapImageMatch.Matches));
     Assert.IsTrue(mText.Contains('Map: Kunden.map (passt zur EXE)'), mText);
     Assert.IsTrue(mText.Contains('Segment 0001, Offset 00000115'), mText);
     Assert.IsTrue(mText.Contains('Kunden.Liste.pas:42'), mText);
     Assert.IsTrue(mText.Contains('Bereichsprüfung (R+)'), mText);
-    mText := TMcpReportTools.ResolveMessage('Exception ERangeError in Modul Andere.bpl bei 00401115.',
+    mText := TMcpReportTools.ResolveMessage('Exception ERangeError in Modul Andere.bpl bei 00001115.',
       Symbols(mMap, TMapImageMatch.Matches));
     Assert.IsTrue(mText.Contains('anderes Modul (Andere.bpl)'), mText);
   finally

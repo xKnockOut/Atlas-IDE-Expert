@@ -28,12 +28,19 @@ type
     /// <summary>AFileName relativ zur Wurzel ARoot der Arbeitskopie; False, wenn die Datei nicht darunter liegt.
     /// Für den Host, der Internals nicht importieren darf (Rollenmatrix).</summary>
     class function RelativePath(const ARoot, AFileName: string; out ARelative: string): Boolean; static;
+    /// <summary>git-Ordner der Arbeitskopie ARoot, in dem HEAD und logs liegen: .git selbst, in Worktrees und
+    /// Submodulen der Ordner, auf den die Datei .git zeigt; '' ohne.</summary>
+    class function GitDir(const ARoot: string): string; static;
   end;
 
 implementation
 
 uses
   Atlas.VersionControl.Repository.Internals.Text;
+
+const
+  /// <summary>Anfang der Datei .git in Worktrees und Submodulen.</summary>
+  cGitDirLink = 'gitdir:';
 
 { TAtlasVcsDetection }
 
@@ -91,6 +98,34 @@ end;
 class function TAtlasVcsDetection.RelativePath(const ARoot, AFileName: string; out ARelative: string): Boolean;
 begin
   Result := VcsRelativePath(ARoot, AFileName, ARelative);
+end;
+
+class function TAtlasVcsDetection.GitDir(const ARoot: string): string;
+var
+  mDotGit, mContent: string;
+begin
+  mDotGit := IncludeTrailingPathDelimiter(VcsNormalizeDir(ARoot)) + '.git';
+  if DirectoryExists(mDotGit) then
+  begin
+    Exit(mDotGit);
+  end;
+  Result := '';
+  if not FileExists(mDotGit) then
+  begin
+    Exit;
+  end;
+  mContent := VcsSmallFile(mDotGit);
+  if not mContent.StartsWith(cGitDirLink) then
+  begin
+    Exit;
+  end;
+  mContent := Trim(Copy(mContent, Length(cGitDirLink) + 1, MaxInt));
+  if mContent = '' then
+  begin
+    Exit;
+  end;
+  // Relativ zum Ordner der Datei .git, sonst absolut.
+  Result := VcsAbsolutePath(ARoot, mContent);
 end;
 
 end.

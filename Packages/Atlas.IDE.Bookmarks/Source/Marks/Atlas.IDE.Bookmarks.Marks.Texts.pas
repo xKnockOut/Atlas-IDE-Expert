@@ -25,7 +25,7 @@ type
     TourLost, TourDeleteConfirm, TourSaveFailed, TourSteps, TourEmpty, TourStepAdded, TourNoProject,
     PathUnknownVariable, NotesLineChanged, NotesConfirmLine, NotesPin, NotesMoveTo, NotesPinOtherProject,
     NotesNoChangedLine, NotesNoOrphans, NotesNoMoves, NotesTodo, NotesIssue, NotesComment, NotesOtherKey,
-    NotesTodoFailed, NotesNoTracker, NotesNoComment, NotesChangedSince);
+    NotesTodoFailed, NotesNoTracker, NotesNoComment, NotesChangedSince, NotesNotSearched);
 
   TAtlasMarksTexts = class
   public
@@ -131,7 +131,8 @@ const
      'TODO nicht eingefügt: %s',
      'Für %s ist kein Issue-Tracker eingerichtet.',
      'Atlas kann für %s keine Issue-Kommentare schreiben (Issue-Fenster oder Schreibrecht ist aus).',
-     'Die Notiz wurde seit dem Weitergeben geändert und bleibt.'),
+     'Die Notiz wurde seit dem Weitergeben geändert und bleibt.',
+     'Der Atlas-Server läuft nicht, nach umgezogenen Methoden wurde nicht gesucht.'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -220,7 +221,8 @@ const
      'TODO not inserted: %s',
      'No issue tracker is set up for %s.',
      'Atlas cannot write issue comments for %s (issue window or write access is off).',
-     'The note has changed since it was handed over and stays.'));
+     'The note has changed since it was handed over and stays.',
+     'The Atlas server is not running, moved methods were not searched for.'));
 
 { TAtlasMarksTexts }
 

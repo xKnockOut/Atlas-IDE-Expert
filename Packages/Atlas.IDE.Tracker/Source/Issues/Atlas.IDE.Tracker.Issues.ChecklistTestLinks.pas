@@ -20,7 +20,9 @@
 ///   grün → Abhaken anbieten (mit autoCheck: abhaken, wenn einer der Tests im
 ///   letzten Lauf dabei war); abgehakter Punkt mit rotem Test → Marke, abgehakt bleibt er. Abgehakt wird nur über den
 ///   sicheren Weg von #1273 (TAtlasTrackerChecklist.Toggle).
-/// - EndNotice: Punkte ohne Test und mit rotem Test für den Beenden-Dialog.
+/// - EndNotice: Punkte ohne Test und mit rotem Test für den Beenden-Dialog;
+///   Punkte ohne Text (leere Vorlagenzeilen) lassen sich nicht verknüpfen und
+///   zählen nicht.
 /// - ToJson/FromJson: Speicherform der Verknüpfungen eines Issues.
 /// Testzustände liefert das Modul Tests, gespeichert wird beim Aufrufer.</remarks>
 unit Atlas.IDE.Tracker.Issues.ChecklistTestLinks;
@@ -153,7 +155,8 @@ end;
 
 class function TAtlasChecklistTestLinks.KeyOf(const AText: string): string;
 begin
-  Result := string.Join(' ', LowerCase(Trim(AText)).Split([' ', #9, #10, #13], TStringSplitOptions.ExcludeEmpty));
+  // Mit Umlauten: LowerCase und SameText kennen nur A bis Z.
+  Result := string.Join(' ', AnsiLowerCase(Trim(AText)).Split([' ', #9, #10, #13], TStringSplitOptions.ExcludeEmpty));
 end;
 
 class function TAtlasChecklistTestLinks.KeysOf(const ATexts: TArray<string>): TArray<string>;
@@ -174,7 +177,7 @@ var
   mIndex, mStart: Integer;
 begin
   Result := nil;
-  mText := LowerCase(AText) + ' ';
+  mText := AnsiLowerCase(AText) + ' ';
   mStart := 1;
   for mIndex := 1 to Length(mText) do
   begin
@@ -215,10 +218,13 @@ begin
 end;
 
 class function TAtlasChecklistTestLinks.IndexOfText(const AList: TArray<string>; const AText: string): Integer;
+var
+  mText: string;
 begin
+  mText := AnsiLowerCase(AText);
   for Result := 0 to High(AList) do
   begin
-    if SameText(AList[Result], AText) then
+    if AnsiLowerCase(AList[Result]) = mText then
     begin
       Exit;
     end;
@@ -389,11 +395,13 @@ class function TAtlasChecklistTestLinks.StateOf(const AStates: TArray<TAtlasLink
   const AName: string): TAtlasLinkedTest;
 var
   mState: TAtlasLinkedTest;
+  mName: string;
 begin
   Result := Default(TAtlasLinkedTest);
+  mName := AnsiLowerCase(AName);
   for mState in AStates do
   begin
-    if SameText(mState.Name, AName) then
+    if AnsiLowerCase(mState.Name) = mName then
     begin
       Result := mState;
       Break;
@@ -646,7 +654,10 @@ begin
   begin
     if mItem.Coverage = TAtlasChecklistCoverage.NoTest then
     begin
-      Result.WithoutTest := Result.WithoutTest + [mItem.Item.Text];
+      if Trim(mItem.Item.Text) <> '' then
+      begin
+        Result.WithoutTest := Result.WithoutTest + [mItem.Item.Text];
+      end;
     end
     else if mItem.Coverage = TAtlasChecklistCoverage.Failed then
     begin

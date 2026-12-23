@@ -43,6 +43,18 @@ type
     /// <summary>„_No response_“ aus GitHub-Formularen und HTML-Kommentare gelten als leer.</summary>
     [Test]
     procedure FormPlaceholdersCountAsEmpty;
+    /// <summary>Ein Kommentar endet mit „--&gt;“, auch wenn dahinter in derselben Zeile Text steht.</summary>
+    [Test]
+    procedure TextBehindCommentCounts;
+    /// <summary>Ein Kommentar neben der Überschrift ist kein Schritt; „Nummerieren“ lässt ihn stehen.</summary>
+    [Test]
+    procedure CommentBesideHeadingIsEmpty;
+    /// <summary>Nummern ohne Text sind leere Listenpunkte.</summary>
+    [Test]
+    procedure EmptyNumbersCountAsEmpty;
+    /// <summary>Schritte nur im Codeblock kann „Nummerieren“ nicht ändern; dazu gibt es keinen Hinweis.</summary>
+    [Test]
+    procedure StepsInCodeBlockAreAccepted;
     [Test]
     procedure PrivatePathIsReportedWithLine;
     [Test]
@@ -70,6 +82,12 @@ type
     procedure WithSectionMakesRoomInEmptySection;
     [Test]
     procedure WithNumberedStepsNumbersLines;
+    /// <summary>Ein Schritt in der Zeile der Überschrift rückt als erster Punkt darunter.</summary>
+    [Test]
+    procedure WithNumberedStepsTakesStepBesideHeading;
+    /// <summary>Steht vor dem Schritt ein Kommentar, kommt die Nummer dahinter; der Hinweis verschwindet.</summary>
+    [Test]
+    procedure WithNumberedStepsKeepsComment;
     /// <summary>Die Knöpfe behalten CRLF bei.</summary>
     [Test]
     procedure FixesKeepLineBreaks;
@@ -251,6 +269,44 @@ begin
   Assert.IsTrue(mFindings[1].Kind = TBugCheckKind.MissingActual);
 end;
 
+procedure TBugCheckTests.TextBehindCommentCounts;
+begin
+  Assert.AreEqual(0, Integer(Length(CheckOf('<!-- Pflicht --> ' + StringReplace(GermanReport.Substring(Length(
+    'Absturz beim Speichern unter.' + cLf + cLf)), '1. Projekt', '<!-- Hinweis --> 1. Projekt', [])))));
+  Assert.AreEqual(0, Integer(Length(CheckOf(StringReplace(GermanReport, 'Dialog erscheint', '<!-- Was' + cLf +
+    'soll sein? --> <!-- kurz --> Dialog', [])))));
+  Assert.IsTrue(Has(CheckOf(StringReplace(GermanReport, 'Dialog erscheint', '<!-- a --> <!-- b' + cLf + 'c -->', [])),
+    TBugCheckKind.MissingExpected), 'nur Kommentare');
+end;
+
+procedure TBugCheckTests.CommentBesideHeadingIsEmpty;
+begin
+  Assert.IsTrue(Has(CheckOf('Schritte: <!-- Was genau? -->'), TBugCheckKind.MissingSteps));
+  Assert.IsTrue(Has(CheckOf('**Steps:** <!-- What? -->'), TBugCheckKind.MissingSteps), 'fette Überschrift');
+  Assert.AreEqual('**Steps:** <!-- What? -->' + cLf + '1. Open',
+    TBugChecks.WithNumberedSteps('**Steps:** <!-- What? -->' + cLf + 'Open'));
+end;
+
+procedure TBugCheckTests.EmptyNumbersCountAsEmpty;
+const
+  cEmpty = 'Version 5' + cLf + '## Schritte' + cLf + '1. ' + cLf + '2)' + cLf + '## Erwartet' + cLf + 'a' + cLf +
+    '## Actual' + cLf + 'b';
+var
+  mFindings: TArray<TBugCheckFinding>;
+begin
+  mFindings := CheckOf(cEmpty);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.IsTrue(mFindings[0].Kind = TBugCheckKind.MissingSteps);
+  Assert.AreEqual(2, mFindings[0].Line);
+  Assert.AreEqual(cEmpty, TBugChecks.WithNumberedSteps(cEmpty));
+end;
+
+procedure TBugCheckTests.StepsInCodeBlockAreAccepted;
+begin
+  Assert.AreEqual(0, Integer(Length(CheckOf('Version 5' + cLf + '## Schritte' + cLf + '```' + cLf + 'git clone x' +
+    cLf + '```' + cLf + '## Erwartet' + cLf + 'a' + cLf + '## Actual' + cLf + 'b'))));
+end;
+
 procedure TBugCheckTests.PrivatePathIsReportedWithLine;
 var
   mFinding: TBugCheckFinding;
@@ -341,6 +397,20 @@ begin
   Assert.AreEqual('## Steps' + cLf + '1. Open' + cLf + '2. Save' + cLf + '3. Click OK' + cLf + cLf + '## Expected' +
     cLf + '- dialog', TBugChecks.WithNumberedSteps('## Steps' + cLf + '- Open' + cLf + '* Save' + cLf + 'Click OK' +
     cLf + cLf + '## Expected' + cLf + '- dialog'));
+end;
+
+procedure TBugCheckTests.WithNumberedStepsTakesStepBesideHeading;
+begin
+  Assert.IsTrue(Has(CheckOf('Schritte: a'), TBugCheckKind.UnnumberedSteps));
+  Assert.AreEqual('Schritte:' + cLf + '1. a', TBugChecks.WithNumberedSteps('Schritte: a'));
+  Assert.AreEqual('**Steps:**' + cLf + '1. Open' + cLf + '2. Save' + cLf + 'Expected: b',
+    TBugChecks.WithNumberedSteps('**Steps:** Open' + cLf + '- Save' + cLf + 'Expected: b'));
+end;
+
+procedure TBugCheckTests.WithNumberedStepsKeepsComment;
+begin
+  Assert.AreEqual('## Steps' + cLf + '<!-- x --> 1. Open' + cLf + '2. Save',
+    TBugChecks.WithNumberedSteps('## Steps' + cLf + '<!-- x --> - Open' + cLf + '  Save'));
 end;
 
 procedure TBugCheckTests.FixesKeepLineBreaks;

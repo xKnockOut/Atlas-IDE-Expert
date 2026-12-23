@@ -35,12 +35,17 @@ type
   private
     /// <summary>Gelesene Units je Datei (Schlüssel klein).</summary>
     FScanned: TDictionary<string, TAtlasTestUnitScan>;
+    /// <summary>Dateien mit ungespeichertem Text im Editor (Schlüssel klein).</summary>
+    FUnsaved: TDictionary<string, Boolean>;
     FReadLines: TAtlasTestReadLines;
     FAgeOf: TAtlasTestAgeOf;
   public
     /// <summary>AAgeOf: Änderungszeit; nil = die der Datei auf der Platte.</summary>
     constructor Create(const AReadLines: TAtlasTestReadLines; const AAgeOf: TAtlasTestAgeOf);
     destructor Destroy; override;
+    /// <summary>AFiles sind jetzt die Dateien mit ungespeichertem Text im Editor (ersetzt die vorige Liste): Ihre
+    /// Änderungszeit sagt nichts über ihn, darum liest Scan sie jedes Mal und behält sie nicht.</summary>
+    procedure NoteUnsaved(const AFiles: TArray<string>);
     /// <summary>Stand von AFileName, aus dem Speicher, solange die Änderungszeit gleich ist.</summary>
     function Scan(const AFileName: string): TAtlasTestUnitScan;
     /// <summary>AFileName wurde gespeichert: beim nächsten Scan neu lesen. False, wenn die Datei nicht gelesen war
@@ -51,6 +56,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.Plugin.Files.DataFile;
 
 function KeyOf(const AFileName: string): string;
 begin
@@ -65,14 +73,28 @@ begin
   FReadLines := AReadLines;
   FAgeOf := AAgeOf;
   FScanned := TDictionary<string, TAtlasTestUnitScan>.Create;
+  FUnsaved := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TAtlasTestUnitScans.Destroy;
 begin
+  FUnsaved.Free;
   FScanned.Free;
   FReadLines := nil;
   FAgeOf := nil;
   inherited Destroy;
+end;
+
+procedure TAtlasTestUnitScans.NoteUnsaved(const AFiles: TArray<string>);
+var
+  mFileName: string;
+begin
+  FUnsaved.Clear;
+  for mFileName in AFiles do
+  begin
+    FUnsaved.AddOrSetValue(KeyOf(mFileName), True);
+    Forget(mFileName);
+  end;
 end;
 
 function TAtlasTestUnitScans.Scan(const AFileName: string): TAtlasTestUnitScan;
@@ -85,9 +107,9 @@ begin
   begin
     mAge := FAgeOf(AFileName);
   end
-  else if not FileAge(AFileName, mAge) then
+  else
   begin
-    mAge := 0;
+    mAge := TAtlasDataFile.ChangedOn(AFileName);
   end;
   if FScanned.TryGetValue(KeyOf(AFileName), mKnown) and (mKnown.Age = mAge) then
   begin
@@ -106,7 +128,10 @@ begin
     // Nur Testunits behalten ihren Text (veraltete Tests); andere Units merken sich nur die Zeit.
     Result.Lines := nil;
   end;
-  FScanned.AddOrSetValue(KeyOf(AFileName), Result);
+  if not FUnsaved.ContainsKey(KeyOf(AFileName)) then
+  begin
+    FScanned.AddOrSetValue(KeyOf(AFileName), Result);
+  end;
 end;
 
 function TAtlasTestUnitScans.Forget(const AFileName: string): Boolean;

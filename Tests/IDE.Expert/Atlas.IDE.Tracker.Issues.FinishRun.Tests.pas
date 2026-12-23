@@ -151,7 +151,8 @@ type
     /// <summary>Kommt die ganze Antwort bis zum Zeitlimit nicht, ist der Abschnitt nicht vollständig geprüft.</summary>
     [Test]
     procedure FailedFileMakesFindingsIncomplete;
-    /// <summary>Ungespeicherte Quelltexte der Arbeitskopie: Tests und Befunde gelten nicht als geprüft.</summary>
+    /// <summary>Ungespeicherte Quelltexte der Arbeitskopie, auch Include-Dateien und Formulare: Tests und Befunde
+    /// gelten nicht als geprüft. Unit und Formular zählen zusammen.</summary>
     [Test]
     procedure UnsavedSourcesAreNamed;
     /// <summary>Ohne Server sind Tests und Befunde nicht geprüft.</summary>
@@ -649,12 +650,12 @@ var
   mFolder: string;
 begin
   mFolder := PathDelim + 'src';
-  FUnsaved := TArray<string>.Create(mFolder + PathDelim + 'A1.pas', mFolder + PathDelim + 'Notiz.txt',
-    PathDelim + 'fremd' + PathDelim + 'B.pas');
+  FUnsaved := TArray<string>.Create(mFolder + PathDelim + 'A1.pas', mFolder + PathDelim + 'A1.dfm',
+    mFolder + PathDelim + 'Texte.inc', mFolder + PathDelim + 'Notiz.txt', PathDelim + 'fremd' + PathDelim + 'B.pas');
   StartWith(ChangedJson(1).Replace('"files"', '"root":"' + mFolder.Replace('\', '\\') + '","files"'));
   Answer(1, cNoTests);
   Answer(2, cClean);
-  Assert.AreEqual('Dateien nicht gespeichert: 1 · keine neuen', FRun.Outcome.Findings.Detail);
+  Assert.AreEqual('Dateien nicht gespeichert: 2 · keine neuen', FRun.Outcome.Findings.Detail);
   Assert.AreEqual(Integer(Ord(TAtlasFinishState.NotChecked)), Integer(Ord(FRun.Outcome.Findings.State)));
   Assert.AreEqual(Integer(Ord(TAtlasFinishState.NotChecked)), Integer(Ord(FRun.Outcome.Tests.State)));
 end;

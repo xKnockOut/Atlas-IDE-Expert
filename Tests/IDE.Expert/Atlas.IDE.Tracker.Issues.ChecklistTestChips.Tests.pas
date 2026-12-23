@@ -32,6 +32,9 @@ type
     /// <summary>Die Marke nennt Fixture und Methode mit dem Stand; andere Punkte sagen „kein Test“.</summary>
     [Test]
     procedure ChipsStandBehindTheItem;
+    /// <summary>Eine leere Vorlagenzeile bekommt keine Marke: An ihr hielte keine Verknüpfung.</summary>
+    [Test]
+    procedure ItemWithoutTextHasNoChip;
     /// <summary>Rote Tests stehen fett, damit sie auffallen.</summary>
     [Test]
     procedure FailedIsBold;
@@ -121,6 +124,14 @@ begin
     Shown(cChecklist, ReportOf(cChecklist, TAtlasChecklistTestLinks.Link(nil, RefOf('Erster'),
     'Laden.Tests.TLadenTests.Ohne'), TArray<TAtlasLinkedTest>.Create(Linked('Laden.Tests.TLadenTests.Ohne',
     TAtlasLinkedTestState.Passed)))));
+end;
+
+procedure TAtlasChecklistTestChipsTests.ItemWithoutTextHasNoChip;
+const
+  cTemplate = '- [x] Erster' + #10 + '- [ ]' + #10 + '- [ ] Dritter';
+begin
+  Assert.AreEqual('|Erster [TLadenTests.Ohne ○]||Dritter [kein Test]', Shown(cTemplate, ReportOf(cTemplate,
+    TAtlasChecklistTestLinks.Link(nil, RefOf('Erster'), 'Laden.Tests.TLadenTests.Ohne'), nil)));
 end;
 
 procedure TAtlasChecklistTestChipsTests.FailedIsBold;
