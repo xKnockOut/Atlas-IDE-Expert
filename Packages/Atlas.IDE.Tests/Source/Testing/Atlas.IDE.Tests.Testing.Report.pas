@@ -59,7 +59,7 @@ type
     /// <summary>Stand eines geteilten Laufs aller Tests (#2401).</summary>
     FSplit: TAtlasTestSplit;
     /// <summary>Gelesene Testunits, nur bei Änderung neu gelesen.</summary>
-    FScans: TAtlasTestUnitScans;
+    FScans: IAtlasTestUnitScans;
     /// <summary>Ergebnisse des letzten beendeten Laufs.</summary>
     FLastRun: TArray<TTestCaseResult>;
     FOnProblems: TAtlasTestsProblemsProc;
@@ -101,8 +101,9 @@ type
     function AdvanceSplit(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult;
       const AFailures: TArray<TAtlasTestFailure>; AFinish: TAtlasTestFinish): Boolean;
   public
-    /// <summary>AOutput gehört dem Aufrufer und lebt länger.</summary>
-    constructor Create(AOutput: TAtlasIdeTestsOutput);
+    /// <summary>AOutput gehört dem Aufrufer und lebt länger; AScans: gelesene Units, mit dem Fenster „Atlas-Tests“ und
+    /// der Testliste geteilt.</summary>
+    constructor Create(AOutput: TAtlasIdeTestsOutput; const AScans: IAtlasTestUnitScans);
     destructor Destroy; override;
     /// <summary>Ein Lauf von ATarget endete mit AOutcome des Prozessläufers und dem, was die EXE hinterließ (AExe;
     /// AExitCode für „kein Bericht“): melden. True, wenn der erste Teil einer Aufteilung (#2401) gemeldet ist: Der
@@ -141,6 +142,8 @@ type
     /// <summary>Stand des Codes (UTC), aus dem das Ergebnis des Tests von ACase stammt (#2053); 0 ohne Ergebnis.
     /// </summary>
     function BuiltUtc(const ACase: TTestCaseResult): TDateTime;
+    /// <summary>Gelesene Units der Testprojekte.</summary>
+    property Scans: IAtlasTestUnitScans read FScans;
     /// <summary>Ergebnisse nur des letzten beendeten Laufs (#2644); leer vor dem ersten.</summary>
     property LastRun: TArray<TTestCaseResult> read FLastRun;
     /// <summary>Fehlschläge als Probleme übergeben.</summary>
@@ -253,18 +256,17 @@ end;
 
 { TAtlasIdeTestReport }
 
-constructor TAtlasIdeTestReport.Create(AOutput: TAtlasIdeTestsOutput);
+constructor TAtlasIdeTestReport.Create(AOutput: TAtlasIdeTestsOutput; const AScans: IAtlasTestUnitScans);
 begin
   inherited Create;
   FOutput := AOutput;
   FBook := TAtlasTestResultBook.Create;
   FSplit := TAtlasTestSplit.Create;
-  FScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
+  FScans := AScans;
 end;
 
 destructor TAtlasIdeTestReport.Destroy;
 begin
-  FScans.Free;
   FSplit.Free;
   FBook.Free;
   inherited Destroy;

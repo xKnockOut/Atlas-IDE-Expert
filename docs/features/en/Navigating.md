@@ -223,7 +223,7 @@ Like a bookmark, a note remembers its method and follows it even when the code a
 - If the method has moved to another unit, the context menu offers **"Move to …"** with the file found, one entry per place. The running Atlas server does the search as soon as the note list is opened.
 - "Pin orphaned note to cursor line…" and "Move orphaned note…" are also in the command palette and the Atlas menu; with several orphaned notes a selection appears.
 
-Bookmarks and notes in files outside the project store their path with the matching IDE variable: `$(BDS)`, `$(BDSCOMMONDIR)`, `$(BDSUSERDIR)` or an environment variable that a folder in the library path starts with (for instance `$(DEVLIBS)/Source/Grid.pas`). If a machine does not know the variable, the bookmark stays as "not found" and names it in the tooltip. Long paths are shortened in the middle in lists, tooltips and the status line of the Bookmarks window; files with the same name show the folder that tells them apart.
+Bookmarks and notes in files outside the project store their path with the matching IDE variable: `$(BDS)`, `$(BDSCOMMONDIR)`, `$(BDSUSERDIR)` or an environment variable that a folder in the library path starts with (for instance `$(DEVLIBS)/Source/Grid.pas`). If the file is in the same repository (Git or Subversion) as the bookmarks file, a bookmark stores a relative path (`../../Source/Customer.pas`) instead of such an environment variable, so it applies in every clone. If a machine does not know the variable, the bookmark stays as "not found" and names it in the tooltip. Long paths are shortened in the middle in lists, tooltips and the status line of the Bookmarks window; files with the same name show the folder that tells them apart.
 
 ### Place stack
 

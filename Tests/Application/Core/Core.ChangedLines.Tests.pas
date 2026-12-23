@@ -4,11 +4,19 @@
 // nicht Übertragenes, letzte N Tage; SVN kennt keinen Abzweig), welcher Hauptzweig gilt, welche Arbeitskopie die
 // Anfrage meint, welche Dateien in die Antwort kommen und wie die Tage begrenzt werden. Ein nachgestelltes TVcsChanges
 // ersetzt git und svn; die Aufrufe von git bzw. svn prüft Core.VersionControlChanges.Tests.
+// Texte des Editors: Die Bereiche passen zum ungespeicherten Text jeder offenen Datei, auch umbenannt, neu, ignoriert,
+// mit anderen Zeilenenden und nach dem Speichern; der geladene Stand gilt für Anfragen, seit denen sich nur Text
+// geändert hat (mit echtem git; fehlt es, endet der Test ohne Prüfung).
 
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Common.Checks.Contract.Changes,
+  Atlas.Common.History.ChangedFiles,
+  Atlas.Common.History.ChangedLinesReport,
+  Atlas.Tests.VcsChangesFake,
+  Core.ChangedLines;
 
 type
   [TestFixture]
@@ -56,16 +64,71 @@ type
     procedure AnswerNamesRepositoryAndSystem;
   end;
 
+  /// <summary>Geänderte Zeilen im Text des Editors.</summary>
+  [TestFixture]
+  TCoreChangedEditorTests = class
+  private
+    FFolder: string;
+    FChanges: TVcsChangesFake;
+    FState: TCoreChangedState;
+    /// <summary>Voller Pfad der Datei AName des Testordners.</summary>
+    function Path(const AName: string): string;
+    /// <summary>Schreibt AText in die Datei AName.</summary>
+    procedure Save(const AName, AText: string);
+    /// <summary>Text AText der Datei AName im Editor.</summary>
+    function Open(const AName, AText: string): TChangesCheckText;
+    /// <summary>Lädt den Stand einmal und beantwortet eine Anfrage mit den offenen Texten AOpen.</summary>
+    function Answer(const AOpen: TArray<TChangesCheckText>): TChangedLinesAnswer;
+    /// <summary>Bereiche von AName in AAnswer wie "3-4 7-7"; "-" ohne Eintrag.</summary>
+    function Spans(const AAnswer: TChangedLinesAnswer; const AName: string): string;
+  public
+    [Setup]
+    procedure SetUp;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Zeilen 10 bis 12 sind übertragen; 20 ungespeicherte Zeilen darüber verschieben sie.</summary>
+    [Test]
+    procedure UnsavedLinesMoveTheSpans;
+    /// <summary>Jede offene Datei zählt, auch eine, die es ohne den ungespeicherten Text nicht in die Antwort schafft.
+    /// </summary>
+    [Test]
+    procedure EveryOpenFileCounts;
+    [Test]
+    procedure SavedTextKeepsTheAnswerOfGit;
+    /// <summary>Zeilenenden und BOM sind keine Änderung.</summary>
+    [Test]
+    procedure LineEndingsAreNoChange;
+    /// <summary>Neue Dateien sind ganz neu, ignorierte und Dateien einer anderen Arbeitskopie zählen nicht.</summary>
+    [Test]
+    procedure FilesWithoutBaseText;
+    [Test]
+    procedure RenamedFileComparesWithTheOldName;
+    /// <summary>Zwischen zwei Anfragen gespeichert: Der geladene Stand kennt die neuen Zeilen nicht.</summary>
+    [Test]
+    procedure SavedMeanwhileStaysNew;
+    [Test]
+    procedure WithoutUncommittedTheEditorDoesNotCount;
+    /// <summary>Hat sich nur Text geändert, startet git nicht noch einmal für die ganze Arbeitskopie.</summary>
+    [Test]
+    procedure OnlyTextsReuseTheLoadedState;
+    /// <summary>Wird eine überholte Anfrage später fertig, bleibt der Stand der neueren.</summary>
+    [Test]
+    procedure OlderRequestDoesNotReplaceTheState;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
   System.IOUtils,
   System.Math,
-  Atlas.Common.History.ChangedFiles,
-  Atlas.Common.History.ChangedLinesReport,
-  Atlas.Tests.VcsChangesFake,
-  Core.ChangedLines;
+  Atlas.Common.Configuration.Contract,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.Tests.TempFolder,
+  Core.ChangesCheck.Buffers,
+  Core.VersionControl.TestSupport,
+  Core.VersionControlChanges,
+  Shell.Composition.Platform;
 
 const
   cNow = 46000.5;
@@ -382,7 +445,290 @@ begin
   end;
 end;
 
+{ TCoreChangedEditorTests }
+
+/// <summary>Zeilen AFirst bis ALast eines Quelltexts, jede mit ihrer Nummer, mit LF getrennt.</summary>
+function Numbered(AFirst, ALast: Integer; const APrefix: string = 'z'): string;
+var
+  mLine: Integer;
+begin
+  Result := '';
+  for mLine := AFirst to ALast do
+  begin
+    Result := Result + APrefix + IntToStr(mLine) + #10;
+  end;
+end;
+
+procedure TCoreChangedEditorTests.SetUp;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-changed-editor-' + TGUID.NewGuid.ToString);
+  TDirectory.CreateDirectory(FFolder);
+  FChanges := TVcsChangesFake.Create(False);
+end;
+
+procedure TCoreChangedEditorTests.TearDown;
+begin
+  if FState = nil then
+  begin
+    FChanges.Free;
+  end;
+  FChanges := nil;
+  FreeAndNil(FState);
+  RemoveFolder(FFolder);
+  FFolder := '';
+end;
+
+function TCoreChangedEditorTests.Path(const AName: string): string;
+begin
+  Result := FFolder + PathDelim + StringReplace(AName, '/', PathDelim, [rfReplaceAll]);
+end;
+
+procedure TCoreChangedEditorTests.Save(const AName, AText: string);
+begin
+  ForceDirectories(ExtractFileDir(Path(AName)));
+  TFile.WriteAllText(Path(AName), AText, TEncoding.UTF8);
+end;
+
+function TCoreChangedEditorTests.Open(const AName, AText: string): TChangesCheckText;
+begin
+  Result := Default(TChangesCheckText);
+  Result.FileName := Path(AName);
+  Result.Text := AText;
+end;
+
+function TCoreChangedEditorTests.Answer(const AOpen: TArray<TChangesCheckText>): TChangedLinesAnswer;
+var
+  mBuffers: TChangesBuffers;
+  mQuery: TCoreChangedQuery;
+begin
+  if FState = nil then
+  begin
+    mQuery := Query(TChangedBase.Branch, 0, True);
+    mQuery.WorkingDir := FFolder;
+    mQuery.Provider := 'auto';
+    FState := TCoreChangedState.Create(FChanges, mQuery, cNow);
+  end;
+  mBuffers := TChangesBuffers.Create(nil, AOpen);
+  try
+    Result := FState.Answer(mBuffers);
+  finally
+    mBuffers.Free;
+  end;
+end;
+
+function TCoreChangedEditorTests.Spans(const AAnswer: TChangedLinesAnswer; const AName: string): string;
+var
+  mFile: TChangedLines;
+  mSpan: TLineSpan;
+begin
+  Result := '-';
+  for mFile in AAnswer.Files do
+  begin
+    if mFile.Path = AName then
+    begin
+      Result := '';
+      for mSpan in mFile.Spans do
+      begin
+        Result := Trim(Result + Format(' %d-%d', [mSpan.First, mSpan.Last]));
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Eintrag für die Datei APath mit den geänderten Zeilen AFirst bis ALast.</summary>
+function Changed(const APath: string; AFirst, ALast: Integer): TChangedLines;
+begin
+  Result := Default(TChangedLines);
+  Result.Path := APath;
+  Result.Spans := TArray<TLineSpan>.Create(Span(AFirst, ALast));
+end;
+
+procedure TCoreChangedEditorTests.UnsavedLinesMoveTheSpans;
+var
+  mSaved: string;
+begin
+  mSaved := Numbered(1, 10) + Numbered(11, 13, 'neu') + Numbered(14, 30);
+  Save('A.pas', mSaved);
+  FChanges.SetChanges(FFolder, nil, [Changed('A.pas', 10, 12)]);
+  FChanges.AddBase(Path('A.pas'), Numbered(1, 30));
+  Assert.AreEqual('10-12', Spans(Answer([Open('A.pas', mSaved)]), 'A.pas'), 'gespeichert');
+  Assert.AreEqual('0-19 30-32', Spans(Answer([Open('A.pas', Numbered(1, 20, 'oben') + mSaved)]), 'A.pas'));
+end;
+
+procedure TCoreChangedEditorTests.EveryOpenFileCounts;
+var
+  mAnswer: TChangedLinesAnswer;
+begin
+  Save('Src/A.pas', Numbered(1, 5));
+  Save('Src/B.pas', Numbered(1, 5));
+  FChanges.SetChanges(FFolder, nil, nil);
+  FChanges.AddBase(Path('Src/A.pas'), Numbered(1, 5));
+  FChanges.AddBase(Path('Src/B.pas'), Numbered(1, 5));
+  mAnswer := Answer([Open('Src/A.pas', Numbered(1, 5) + 'a'), Open('Src/B.pas', 'b'#10 + Numbered(1, 5)),
+    Open('Src/Lies.md', 'c')]);
+  Assert.AreEqual('5-5', Spans(mAnswer, 'Src/A.pas'));
+  Assert.AreEqual('0-0', Spans(mAnswer, 'Src/B.pas'));
+  Assert.AreEqual(2, Integer(Length(mAnswer.Files)));
+  // Zurück auf den gespeicherten Text: keine Änderung mehr.
+  Assert.AreEqual('-', Spans(Answer([Open('Src/A.pas', Numbered(1, 5))]), 'Src/A.pas'));
+end;
+
+procedure TCoreChangedEditorTests.SavedTextKeepsTheAnswerOfGit;
+var
+  mAnswer: TChangedLinesAnswer;
+begin
+  Save('A.pas', Numbered(1, 5));
+  FChanges.SetChanges(FFolder, nil, [Changed('A.pas', 2, 2), Changed('B.pas', 7, 9)]);
+  mAnswer := Answer([Open('A.pas', Numbered(1, 5))]);
+  Assert.AreEqual('2-2', Spans(mAnswer, 'A.pas'));
+  Assert.AreEqual('7-9', Spans(mAnswer, 'B.pas'), 'nicht offen');
+end;
+
+procedure TCoreChangedEditorTests.LineEndingsAreNoChange;
+var
+  mEditor: string;
+begin
+  // Auf der Platte und im Editor CRLF, in der Ablage LF.
+  mEditor := StringReplace(Numbered(1, 5, 'Größe'), #10, #13#10, [rfReplaceAll]);
+  Save('A.pas', mEditor);
+  FChanges.SetChanges(FFolder, nil, nil);
+  FChanges.AddBase(Path('A.pas'), Numbered(1, 5, 'Größe'));
+  Assert.AreEqual('5-5', Spans(Answer([Open('A.pas', mEditor + 'neu'#13#10)]), 'A.pas'));
+end;
+
+procedure TCoreChangedEditorTests.FilesWithoutBaseText;
+var
+  mAnswer: TChangedLinesAnswer;
+begin
+  Save('Neu.pas', Numbered(1, 3));
+  Save('Ignoriert.pas', Numbered(1, 3));
+  Save('Lib/C.pas', Numbered(1, 3));
+  TFile.WriteAllText(Path('Lib/.git'), 'gitdir: ../.git/modules/Lib');
+  FChanges.SetChanges(FFolder, nil, [Changed('Neu.pas', 0, 2)]);
+  FChanges.AddFile(TChangedFileKind.Added, Path('Neu.pas'));
+  FChanges.AddBase(Path('Lib/C.pas'), Numbered(1, 3));
+  mAnswer := Answer([Open('Neu.pas', Numbered(1, 9)), Open('Ignoriert.pas', Numbered(1, 9)),
+    Open('Lib/C.pas', Numbered(1, 9))]);
+  Assert.AreEqual('0-' + IntToStr(MaxInt), Spans(mAnswer, 'Neu.pas'));
+  Assert.AreEqual('-', Spans(mAnswer, 'Ignoriert.pas'));
+  Assert.AreEqual('-', Spans(mAnswer, 'Lib/C.pas'), 'eigene Arbeitskopie darunter');
+end;
+
+procedure TCoreChangedEditorTests.RenamedFileComparesWithTheOldName;
+begin
+  Save('Neu.pas', Numbered(1, 5));
+  FChanges.SetChanges(FFolder, nil, nil);
+  FChanges.AddFile(TChangedFileKind.Moved, Path('Neu.pas'), Path('Alt.pas'));
+  FChanges.AddBase(Path('Alt.pas'), Numbered(1, 5));
+  Assert.AreEqual('5-5', Spans(Answer([Open('Neu.pas', Numbered(1, 6))]), 'Neu.pas'));
+end;
+
+procedure TCoreChangedEditorTests.SavedMeanwhileStaysNew;
+var
+  mText: string;
+begin
+  mText := Numbered(1, 5) + 'neu'#10;
+  Save('A.pas', Numbered(1, 5));
+  FChanges.SetChanges(FFolder, nil, nil);
+  FChanges.AddBase(Path('A.pas'), Numbered(1, 5));
+  Assert.AreEqual('5-5', Spans(Answer([Open('A.pas', mText)]), 'A.pas'));
+  Save('A.pas', mText);
+  Assert.AreEqual('5-5', Spans(Answer([Open('A.pas', mText)]), 'A.pas'), 'offen');
+  Assert.AreEqual('5-5', Spans(Answer(nil), 'A.pas'), 'geschlossen');
+end;
+
+procedure TCoreChangedEditorTests.WithoutUncommittedTheEditorDoesNotCount;
+var
+  mBuffers: TChangesBuffers;
+begin
+  Save('A.pas', Numbered(1, 5));
+  FChanges.SetChanges(FFolder, nil, [Changed('A.pas', 2, 2)]);
+  FChanges.AddBase(Path('A.pas'), Numbered(1, 5));
+  FState := TCoreChangedState.Create(FChanges, Query(TChangedBase.Branch, 0, False), cNow);
+  mBuffers := TChangesBuffers.Create(nil, [Open('A.pas', Numbered(1, 9))]);
+  try
+    Assert.AreEqual('2-2', Spans(FState.Answer(mBuffers), 'A.pas'));
+  finally
+    mBuffers.Free;
+  end;
+end;
+
+procedure TCoreChangedEditorTests.OnlyTextsReuseTheLoadedState;
+var
+  mGit: string;
+  mRunner: IAtlasVcsRunner;
+  mMemory: ICoreChangedMemory;
+  mAccess: TCoreVcsAccess;
+  mQuery: TCoreChangedQuery;
+  mStarts, mLoaded: Integer;
+
+  function Asked(AOnlyTexts: Boolean; const AText: string): string;
+  begin
+    mQuery.OnlyTexts := AOnlyTexts;
+    Result := Spans(TCoreChangedLines.RunWithEditor(mAccess, TServerSettings.Default, mQuery, [Open('A.pas', AText)],
+      mMemory, cNow), 'A.pas');
+  end;
+
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  if mGit = '' then
+  begin
+    Exit;
+  end;
+  Save('A.pas', Numbered(1, 9));
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  InitGit(mRunner, mGit, FFolder, 'Atlas Test');
+  Exec(mRunner, mGit, ['add', '-A'], FFolder);
+  Exec(mRunner, mGit, ['commit', '-q', '-m', 'Start'], FFolder);
+  mStarts := 0;
+  mAccess := TShellPlatformAdapters.VcsAccess;
+  // Vor jedem Aufruf von git über die Kommandozeile gefragt.
+  mAccess.Cancelled :=
+    function: Boolean
+    begin
+      Inc(mStarts);
+      Result := False;
+    end;
+  mMemory := TCoreChangedMemory.Create;
+  mQuery := Query(TChangedBase.Uncommitted, 0, True);
+  mQuery.FileName := Path('A.pas');
+  Assert.AreEqual('9-9', Asked(True, Numbered(1, 10)), 'noch nichts geladen');
+  mLoaded := mStarts;
+  Assert.IsTrue(mLoaded > 0);
+  Assert.AreEqual('0-0', Asked(True, 'oben'#10 + Numbered(1, 9)));
+  Assert.AreEqual(mLoaded, mStarts, 'nur Text geändert');
+  mQuery.Base := TChangedBase.Days;
+  mQuery.Days := 1;
+  Asked(True, Numbered(1, 10));
+  Assert.IsTrue(mStarts > mLoaded, 'andere Basis');
+  mLoaded := mStarts;
+  Asked(False, Numbered(1, 10));
+  Assert.IsTrue(mStarts > mLoaded, 'neu geladen');
+end;
+
+procedure TCoreChangedEditorTests.OlderRequestDoesNotReplaceTheState;
+var
+  mMemory: ICoreChangedMemory;
+  mOlder, mNewer: Integer;
+  mKept: TCoreChangedState;
+begin
+  mMemory := TCoreChangedMemory.Create;
+  mOlder := mMemory.Start;
+  mNewer := mMemory.Start;
+  Assert.IsNull(mMemory.Take('a'));
+  mKept := TCoreChangedState.Create(StubChanges(False), Query(TChangedBase.Uncommitted, 0, True), cNow);
+  mMemory.Keep(mNewer, 'a', mKept);
+  mMemory.Keep(mOlder, 'a', TCoreChangedState.Create(StubChanges(False), Query(TChangedBase.Uncommitted, 0, True),
+    cNow));
+  Assert.IsNull(mMemory.Take('b'), 'anderer Schlüssel');
+  FState := mMemory.Take('a');
+  Assert.IsTrue(FState = mKept);
+  FChanges.Free;
+  Assert.IsNull(mMemory.Take('a'), 'herausgenommen');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TCoreChangedLinesTests);
+  TDUnitX.RegisterTestFixture(TCoreChangedEditorTests);
 
 end.

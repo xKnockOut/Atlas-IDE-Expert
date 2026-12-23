@@ -21,8 +21,8 @@ type
     /// <summary>Zeitgrenze der Anfrage; große Trackerprojekte fragen nach Tausenden Namen.</summary>
     cTimeoutMs = 30000;
   public
-    /// <summary>Argumente des Befehls für ANames als JSON.</summary>
-    class function Arguments(const ANames: TArray<string>): string; static;
+    /// <summary>Argumente des Befehls für ANames im Projekt AProject (Pfad der .dproj) als JSON.</summary>
+    class function Arguments(const AProject: string; const ANames: TArray<string>): string; static;
     /// <summary>Nimmt Units und Symbole aus der Antwort AAnswer in AIndex auf. AComplete: Der Index des Servers war
     /// fertig; sonst später noch einmal fragen. False bei unlesbarer Antwort.</summary>
     class function Read(const AAnswer: string; AIndex: TAtlasMentionIndex; out AComplete: Boolean): Boolean; static;
@@ -68,12 +68,13 @@ end;
 
 { TAtlasMentionNames }
 
-class function TAtlasMentionNames.Arguments(const ANames: TArray<string>): string;
+class function TAtlasMentionNames.Arguments(const AProject: string; const ANames: TArray<string>): string;
 var
   mArguments: TJSONArray;
   mOptions: TJSONObject;
 begin
   mOptions := TJSONObject.Create;
+  mOptions.AddPair('project', AProject);
   mOptions.AddPair('names', TJsonBuild.Strings(ANames));
   mArguments := TJSONArray.Create;
   mArguments.AddElement(mOptions);

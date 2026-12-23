@@ -4,13 +4,16 @@
 /// Das Plugin sammelt aus den offenen Issues alles, was wie ein Unit-Name, eine Klasse oder „TKlasse.Methode“ aussieht,
 /// und fragt hier einmal für alle nach. Es zählen nur Units der Projekte, keine Bibliotheken: Ein Issue, das
 /// TStringList nennt, meint keine Unit des Projekts. Argument:
-///   [{"names": [Name, …]}]
+///   [{"project": Pfad oder URI der .dproj, "names": [Name, …]}]
+/// project ist das aktive Projekt. Alle geladenen Projekte teilen sich einen Index; steht ein Name in mehreren, zählt
+/// die Unit dieses Projekts, die anderen füllen nur Lücken. Ohne project (älteres Plugin) zählt die zuerst eingelesene.
 /// Antwort:
 ///   {"complete": Boolean, "units": [{"name": Name, "file": Pfad}, …],
 ///    "symbols": [{"name": Name, "unit": Unit, "file": Pfad der Unit, "kind": "type" oder "method"}, …]}
-/// complete ist False, solange kein Projekt geladen ist oder ein Index noch aufgebaut wird; das Plugin fragt dann später
-/// noch einmal. Mit file liest das Plugin den Stand, den ein Permalink meint, und erkennt gleichnamige Units anderswo;
-/// kind trennt „TOuter.TInner“ (Typ) von „TKlasse.Methode“.
+/// complete ist False, solange kein Projekt geladen ist, ein Index noch aufgebaut wird oder das gefragte Projekt fehlt
+/// (die Projektgruppe hat gerade gewechselt) bzw. zurückgestellt ist (index.projectGroup aus, noch keine Datei offen);
+/// das Plugin fragt dann später noch einmal. Mit file liest das Plugin den Stand, den ein Permalink meint, und erkennt
+/// gleichnamige Units anderswo; kind trennt „TOuter.TInner“ (Typ) von „TKlasse.Methode“.
 /// units und symbols nennen die Schreibweise aus dem Quelltext. Ein Symbol, das in mehreren Units steht, fehlt: Es ließe
 /// sich keiner Unit zuordnen.</remarks>
 unit Lsp.MentionNames;
@@ -22,7 +25,19 @@ uses
   Atlas.Common.Index.Contract;
 
 type
-  /// <summary>Löst Namen aus Issue-Texten gegen die Indizes der Projekte auf.</summary>
+  /// <summary>Was die Suche von einem Arbeitsbereich des Servers braucht.</summary>
+  TLspMentionWorkspace = record
+    /// <summary>Projektdatei; '' = keine bzw. sie wird noch gesucht.</summary>
+    Project: string;
+    /// <summary>Quelltexte des Projekts und Units seiner Suchpfade.</summary>
+    Files: TArray<string>;
+    /// <summary>Das Projekt steht im Index oder kommt gerade hinein; False: Der Server hat es zurückgestellt.</summary>
+    Indexed: Boolean;
+    /// <summary>Hier lädt nichts mehr.</summary>
+    Ready: Boolean;
+  end;
+
+  /// <summary>Löst Namen aus Issue-Texten gegen den Index der Projekte auf.</summary>
   TLspMentionNames = class
   public const
     /// <summary>Name des Befehls.</summary>
@@ -30,10 +45,10 @@ type
     /// <summary>Höchstens so viele Namen je Anfrage; weitere bleiben unbeantwortet.</summary>
     cMaxNames = 50000;
   public
-    /// <summary>Antwort wie im Kopf beschrieben aus den Indizes AIndexes der geladenen Projekte; AComplete: Alle sind
-    /// fertig aufgebaut. Der Aufrufer übernimmt das Objekt.</summary>
-    class function Run(const AArguments: TJSONArray; const AIndexes: TArray<ISymbolIndex>;
-      AComplete: Boolean): TJSONObject; static;
+    /// <summary>Antwort wie im Kopf beschrieben aus dem gemeinsamen Index AIndex der Arbeitsbereiche AWorkspaces; nil
+    /// ohne Projekt. Der Aufrufer übernimmt das Objekt.</summary>
+    class function Run(const AArguments: TJSONArray; const AIndex: ISymbolIndex;
+      const AWorkspaces: TArray<TLspMentionWorkspace>): TJSONObject; static;
   end;
 
 implementation
@@ -41,7 +56,9 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.Projects.Paths;
 
 const
   /// <summary>Arten, die als Name ohne Punkt zählen; einzelne Routinen und Werte kämen auch in Prosa vor.</summary>
@@ -54,56 +71,184 @@ const
   cKindNames: array[Boolean] of string = ('type', 'method');
 
 type
+  /// <summary>Welche Dateien zum gefragten Projekt gehören.</summary>
+  TProjectScope = class
+  strict private
+    /// <summary>Projektdatei; '' = alle Projekte zählen gleich.</summary>
+    FProject: string;
+    /// <summary>Dateien des Projekts in Großschreibung.</summary>
+    FOwn: TDictionary<string, Boolean>;
+    /// <summary>Dateien der anderen Projekte in Großschreibung.</summary>
+    FOthers: TDictionary<string, Boolean>;
+    /// <summary>Ordner der Projektdatei mit Trenner am Ende.</summary>
+    FFolder: string;
+    /// <summary>Alle Arbeitsbereiche sind fertig, und mindestens einer hat ein Projekt.</summary>
+    FReady: Boolean;
+    /// <summary>Das gefragte Projekt ist geladen und nicht zurückgestellt.</summary>
+    FIndexed: Boolean;
+    /// <summary>Nimmt den Arbeitsbereich AWorkspace auf.</summary>
+    procedure Add(const AWorkspace: TLspMentionWorkspace);
+  public
+    /// <summary>Dateien des Projekts AProject unter AWorkspaces.</summary>
+    constructor Create(const AProject: string; const AWorkspaces: TArray<TLspMentionWorkspace>);
+    /// <summary>Gibt die Listen frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Gehört AFileName zum gefragten Projekt? Dazu zählt auch eine Unit in seinem Ordner, die es nur über
+    /// uses findet, wenn kein anderes Projekt sie einträgt.</summary>
+    function Owns(const AFileName: string): Boolean;
+    /// <summary>Ist die Antwort für das gefragte Projekt vollständig?</summary>
+    function Complete: Boolean;
+  end;
+
   /// <summary>Sammelt die Treffer einer Anfrage.</summary>
   TNameResolver = class
   strict private
-    /// <summary>Indizes der Projekte.</summary>
-    FIndexes: TArray<ISymbolIndex>;
+    /// <summary>Gemeinsamer Index der Projekte; nil ohne.</summary>
+    FIndex: ISymbolIndex;
+    /// <summary>Das gefragte Projekt; gehört dem Aufrufer.</summary>
+    FScope: TProjectScope;
+    /// <summary>Units des gefragten Projekts nach Namen in Großschreibung.</summary>
+    FOwnUnits: TDictionary<string, TUnitIndex>;
     /// <summary>Schon beantwortete Namen in Kleinschreibung.</summary>
     FSeen: TDictionary<string, Boolean>;
     /// <summary>Gefundene Units.</summary>
     FUnits: TJSONArray;
     /// <summary>Gefundene Symbole.</summary>
     FSymbols: TJSONArray;
-    /// <summary>AIndex enthält AName als Unit AUnit des Projekts (nicht als Bibliothek).</summary>
-    function IsProjectUnit(const AIndex: ISymbolIndex; const AName: string; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Füllt FOwnUnits; zwei gleichnamige des Projekts: die mit dem kleineren Pfad.</summary>
+    procedure CollectOwnUnits;
     /// <summary>ALocation ist ein Typ oder eine Methode namens AName.</summary>
     function Fits(const ALocation: TSymbolLocation; const AName: string): Boolean;
-    /// <summary>Die erste Projekt-Unit namens AName.</summary>
+    /// <summary>Die Projekt-Unit namens AName: die des gefragten Projekts, sonst die zuerst eingelesene.</summary>
     function FindUnit(const AName: string; out AUnit: TUnitIndex): Boolean;
-    /// <summary>Das Symbol AName (Typ oder „Typ.Methode“) in seiner Schreibweise und seine Unit AUnit, wenn genau
-    /// eine Projekt-Unit es enthält. Steht sie in mehreren Projekten, zählt wie bei FindUnit das erste.</summary>
+    /// <summary>Die Unit AUnit zur Fundstelle ALocation; False, wenn ihr Name für eine andere Datei steht.</summary>
+    function UnitAt(const ALocation: TSymbolLocation; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Das Symbol AName unter ALocations und seine Unit AUnit, wenn genau eine Projekt-Unit es enthält;
+    /// AOwnOnly: nur Units des gefragten Projekts.</summary>
+    function FindAmong(const ALocations: TArray<TSymbolLocation>; const AName: string; AOwnOnly: Boolean;
+      out ASymbol: TIndexSymbol; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Das Symbol AName (Typ oder „Typ.Methode“) in seiner Schreibweise und seine Unit AUnit, wenn es im
+    /// gefragten Projekt oder sonst in allen eindeutig ist.</summary>
     function FindSymbol(const AName: string; out ASymbol: TIndexSymbol; out AUnit: TUnitIndex): Boolean;
   public
-    /// <summary>Sammler über AIndexes, der in AUnits und ASymbols schreibt.</summary>
-    constructor Create(const AIndexes: TArray<ISymbolIndex>; AUnits, ASymbols: TJSONArray);
-    /// <summary>Gibt die Merkliste frei.</summary>
+    /// <summary>Sammler über AIndex für das Projekt von AScope, der in AUnits und ASymbols schreibt.</summary>
+    constructor Create(const AIndex: ISymbolIndex; AScope: TProjectScope; AUnits, ASymbols: TJSONArray);
+    /// <summary>Gibt die Merklisten frei.</summary>
     destructor Destroy; override;
     /// <summary>Löst AName auf; Wiederholungen zählen einmal.</summary>
     procedure Add(const AName: string);
   end;
 
-{ TNameResolver }
+{ TProjectScope }
 
-constructor TNameResolver.Create(const AIndexes: TArray<ISymbolIndex>; AUnits, ASymbols: TJSONArray);
+constructor TProjectScope.Create(const AProject: string; const AWorkspaces: TArray<TLspMentionWorkspace>);
+var
+  mWorkspace: TLspMentionWorkspace;
+  mAny: Boolean;
 begin
   inherited Create;
-  FIndexes := AIndexes;
+  FOwn := TDictionary<string, Boolean>.Create;
+  FOthers := TDictionary<string, Boolean>.Create;
+  if AProject <> '' then
+  begin
+    FProject := TProjectPaths.Normalize(TDocumentUris.PathOrSelf(AProject));
+    FFolder := AnsiUpperCase(Copy(FProject, 1, LastDelimiter('\/', FProject)));
+  end;
+  FReady := True;
+  mAny := False;
+  for mWorkspace in AWorkspaces do
+  begin
+    // Auch Arbeitsbereiche ohne Projektdatei zählen: Ihr Projekt wird noch gesucht oder geladen.
+    FReady := FReady and mWorkspace.Ready;
+    mAny := mAny or (mWorkspace.Project <> '');
+    Add(mWorkspace);
+  end;
+  FReady := FReady and mAny;
+end;
+
+destructor TProjectScope.Destroy;
+begin
+  FOwn.Free;
+  FOthers.Free;
+  inherited Destroy;
+end;
+
+procedure TProjectScope.Add(const AWorkspace: TLspMentionWorkspace);
+var
+  mFiles: TDictionary<string, Boolean>;
+  mFileName: string;
+begin
+  if FProject = '' then
+  begin
+    Exit;
+  end;
+  mFiles := FOthers;
+  if SameText(TProjectPaths.Normalize(AWorkspace.Project), FProject) then
+  begin
+    mFiles := FOwn;
+    FIndexed := FIndexed or AWorkspace.Indexed;
+  end;
+  for mFileName in AWorkspace.Files do
+  begin
+    mFiles.AddOrSetValue(AnsiUpperCase(mFileName), True);
+  end;
+end;
+
+function TProjectScope.Owns(const AFileName: string): Boolean;
+var
+  mKey: string;
+begin
+  mKey := AnsiUpperCase(AFileName);
+  Result := FOwn.ContainsKey(mKey) or
+    ((FFolder <> '') and mKey.StartsWith(FFolder) and not FOthers.ContainsKey(mKey));
+end;
+
+function TProjectScope.Complete: Boolean;
+begin
+  Result := FReady and (FIndexed or (FProject = ''));
+end;
+
+{ TNameResolver }
+
+constructor TNameResolver.Create(const AIndex: ISymbolIndex; AScope: TProjectScope; AUnits, ASymbols: TJSONArray);
+begin
+  inherited Create;
+  FIndex := AIndex;
+  FScope := AScope;
   FUnits := AUnits;
   FSymbols := ASymbols;
   FSeen := TDictionary<string, Boolean>.Create;
+  FOwnUnits := TDictionary<string, TUnitIndex>.Create;
+  CollectOwnUnits;
 end;
 
 destructor TNameResolver.Destroy;
 begin
+  FOwnUnits.Free;
   FSeen.Free;
   inherited Destroy;
 end;
 
-function TNameResolver.IsProjectUnit(const AIndex: ISymbolIndex; const AName: string; out AUnit: TUnitIndex): Boolean;
+procedure TNameResolver.CollectOwnUnits;
+var
+  mUnit, mKnown: TUnitIndex;
+  mKey: string;
 begin
-  // FindUnit folgt auch Aliasen (WinTypes); gemeint ist nur der genannte Name.
-  Result := AIndex.FindUnit(AName, AUnit) and not AUnit.Library_ and SameText(AUnit.UnitName, AName);
+  if FIndex = nil then
+  begin
+    Exit;
+  end;
+  for mUnit in FIndex.Units do
+  begin
+    if not mUnit.Library_ and FScope.Owns(mUnit.FileName) then
+    begin
+      mKey := AnsiUpperCase(mUnit.UnitName);
+      if not FOwnUnits.TryGetValue(mKey, mKnown) or (CompareText(mUnit.FileName, mKnown.FileName) < 0) then
+      begin
+        FOwnUnits.AddOrSetValue(mKey, mUnit);
+      end;
+    end;
+  end;
 end;
 
 function TNameResolver.Fits(const ALocation: TSymbolLocation; const AName: string): Boolean;
@@ -113,47 +258,53 @@ begin
 end;
 
 function TNameResolver.FindUnit(const AName: string; out AUnit: TUnitIndex): Boolean;
-var
-  mIndex: ISymbolIndex;
 begin
-  for mIndex in FIndexes do
-  begin
-    if IsProjectUnit(mIndex, AName, AUnit) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  // FIndex.FindUnit folgt auch Aliasen (WinTypes); gemeint ist nur der genannte Name.
+  Result := FOwnUnits.TryGetValue(AnsiUpperCase(AName), AUnit) or
+    (FIndex.FindUnit(AName, AUnit) and not AUnit.Library_ and SameText(AUnit.UnitName, AName));
 end;
 
-function TNameResolver.FindSymbol(const AName: string; out ASymbol: TIndexSymbol; out AUnit: TUnitIndex): Boolean;
+function TNameResolver.UnitAt(const ALocation: TSymbolLocation; out AUnit: TUnitIndex): Boolean;
+begin
+  // Gehört der Name zu einer gleichnamigen Unit, führte das Symbol sonst in die falsche Datei.
+  Result := FindUnit(ALocation.UnitName, AUnit) and SameText(AUnit.FileName, ALocation.FileName);
+end;
+
+function TNameResolver.FindAmong(const ALocations: TArray<TSymbolLocation>; const AName: string; AOwnOnly: Boolean;
+  out ASymbol: TIndexSymbol; out AUnit: TUnitIndex): Boolean;
 var
-  mIndex: ISymbolIndex;
   mLocation: TSymbolLocation;
   mUnit: TUnitIndex;
 begin
   ASymbol := Default(TIndexSymbol);
   AUnit := Default(TUnitIndex);
-  for mIndex in FIndexes do
+  for mLocation in ALocations do
   begin
-    for mLocation in mIndex.FindSymbols(AName.Substring(AName.LastIndexOf('.') + 1)) do
+    if (AOwnOnly and not FScope.Owns(mLocation.FileName)) or not Fits(mLocation, AName) or
+      not UnitAt(mLocation, mUnit) then
     begin
-      if not Fits(mLocation, AName) or not IsProjectUnit(mIndex, mLocation.UnitName, mUnit) then
-      begin
-        Continue;
-      end;
-      if (AUnit.UnitName <> '') and not SameText(AUnit.UnitName, mUnit.UnitName) then
-      begin
-        Exit(False);
-      end;
-      if AUnit.UnitName = '' then
-      begin
-        ASymbol := mLocation.Symbol;
-        AUnit := mUnit;
-      end;
+      Continue;
+    end;
+    if (AUnit.UnitName <> '') and not SameText(AUnit.UnitName, mUnit.UnitName) then
+    begin
+      Exit(False);
+    end;
+    if AUnit.UnitName = '' then
+    begin
+      ASymbol := mLocation.Symbol;
+      AUnit := mUnit;
     end;
   end;
   Result := AUnit.UnitName <> '';
+end;
+
+function TNameResolver.FindSymbol(const AName: string; out ASymbol: TIndexSymbol; out AUnit: TUnitIndex): Boolean;
+var
+  mLocations: TArray<TSymbolLocation>;
+begin
+  mLocations := FIndex.FindSymbols(AName.Substring(AName.LastIndexOf('.') + 1));
+  Result := FindAmong(mLocations, AName, True, ASymbol, AUnit) or
+    FindAmong(mLocations, AName, False, ASymbol, AUnit);
 end;
 
 procedure TNameResolver.Add(const AName: string);
@@ -162,7 +313,7 @@ var
   mUnit: TUnitIndex;
   mEntry: TJSONObject;
 begin
-  if (AName = '') or not FSeen.TryAdd(AnsiLowerCase(AName), True) then
+  if (FIndex = nil) or (AName = '') or not FSeen.TryAdd(AnsiLowerCase(AName), True) then
   begin
     Exit;
   end;
@@ -186,11 +337,12 @@ end;
 
 { TLspMentionNames }
 
-class function TLspMentionNames.Run(const AArguments: TJSONArray; const AIndexes: TArray<ISymbolIndex>;
-  AComplete: Boolean): TJSONObject;
+class function TLspMentionNames.Run(const AArguments: TJSONArray; const AIndex: ISymbolIndex;
+  const AWorkspaces: TArray<TLspMentionWorkspace>): TJSONObject;
 var
   mOptions: TJSONObject;
   mUnits, mSymbols: TJSONArray;
+  mScope: TProjectScope;
   mResolver: TNameResolver;
   mNames: TArray<string>;
   mIndex: Integer;
@@ -202,13 +354,15 @@ begin
   end;
   mNames := TJsonRead.TrimmedStrings(mOptions, 'names');
   Result := TJSONObject.Create;
-  Result.AddPair('complete', TJSONBool.Create(AComplete));
-  mUnits := TJSONArray.Create;
-  Result.AddPair('units', mUnits);
-  mSymbols := TJSONArray.Create;
-  Result.AddPair('symbols', mSymbols);
-  mResolver := TNameResolver.Create(AIndexes, mUnits, mSymbols);
+  mResolver := nil;
+  mScope := TProjectScope.Create(TJsonRead.TrimmedText(mOptions, 'project'), AWorkspaces);
   try
+    Result.AddPair('complete', TJSONBool.Create(mScope.Complete));
+    mUnits := TJSONArray.Create;
+    Result.AddPair('units', mUnits);
+    mSymbols := TJSONArray.Create;
+    Result.AddPair('symbols', mSymbols);
+    mResolver := TNameResolver.Create(AIndex, mScope, mUnits, mSymbols);
     for mIndex := 0 to High(mNames) do
     begin
       if mIndex >= cMaxNames then
@@ -219,6 +373,7 @@ begin
     end;
   finally
     mResolver.Free;
+    mScope.Free;
   end;
 end;
 

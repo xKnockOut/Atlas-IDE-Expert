@@ -8,7 +8,9 @@
 /// - den Dialog (TAtlasTrackerViews.Finish) und den Sprung zur Stelle,
 /// - für die Einschätzung den KI-Anbieter (Vertrag IAtlasAiText), nur mit assistants.finishCheck und wenn einer bereit
 ///   ist; die geänderten Dateien liest ein Auftrag im Hintergrund.
-/// Geprüft wird die Arbeitskopie des Issues; liegt das aktive Projekt woanders, bleiben Tests und Befunde ungeprüft.
+/// Geprüft wird die Haupt-Arbeitskopie des Issues; liegt das aktive Projekt woanders, bleiben Tests und Befunde
+/// ungeprüft. „Beginnen“ legt den Branch auch in den weiteren Arbeitskopien an; das Fenster nennt sie als nicht
+/// geprüft.
 /// Hauptthread, bis auf das Lesen. Protokoll ohne Kennung, Pfad, Punkte oder Antworten.</remarks>
 unit Atlas.IDE.Tracker.Issues.IdeFinish;
 
@@ -125,6 +127,7 @@ begin
   mBuilt := TAtlasTrackerReview.BuildProject(AProject, TAtlasIdeFiles.ActiveProjectFile);
   Result := TAtlasFinishSubject.Create(AKey, TAtlasFinishSubject.ProjectIn(mBuilt,
     TAtlasIdeTrackerWorkingCopies.FolderOf(AProject)), BasesOf(AProject));
+  Result.OtherCopies := TAtlasFinishInput.OtherCopiesOf(TAtlasIdeTrackerWorkingCopies.FoldersOf(AProject));
 end;
 
 function TAtlasIdeIssueFinish.Describer(const AProject, AKey: string): TProc<TProc<Boolean, string>>;

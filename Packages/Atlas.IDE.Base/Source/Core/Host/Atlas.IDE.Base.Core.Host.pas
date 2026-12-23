@@ -207,9 +207,9 @@ type
     /// starten soll). False = nicht gestartet.</summary>
     class function RunServerCommandAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
       const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean; static;
-    /// <summary>Anfrage im Hintergrund an den laufenden Server (startet keinen), abbrechbar über ACancelled. ADone
-    /// läuft im Hauptthread, gesichert über AFeature, und nur, solange AScope offen ist. False = nicht gestartet.
-    /// </summary>
+    /// <summary>Anfrage im Hintergrund an den laufenden Server (startet keinen), abbrechbar über
+    /// ARequest.Cancelled; schließt AScope, ist sie abgebrochen. ADone läuft im Hauptthread, gesichert über AFeature,
+    /// und nur, solange AScope offen ist. False = nicht gestartet.</summary>
     class function RunRequestAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
       const ARequest: TAtlasServerRequest; const ADone: TProc<string>): Boolean; static;
     /// <summary>Zustand des Servers; Default ohne Quelle.</summary>
@@ -598,6 +598,16 @@ begin
   end;
 end;
 
+/// <summary>Abbruch für den Faden der Anfrage: hält nur AAnswer, nie Code des Moduls.</summary>
+function CancelledOf(const AAnswer: IAtlasModuleAnswer): TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := AAnswer.Cancelled;
+    end;
+end;
+
 class function TAtlasIdeHost.RunRequestAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
   const ARequest: TAtlasServerRequest; const ADone: TProc<string>): Boolean;
 var
@@ -608,8 +618,8 @@ begin
   begin
     Exit;
   end;
-  mAnswer := TAtlasModuleAnswer.Open(AScope, ADone);
-  Result := FServices.RunRequest(ARequest.Method, ARequest.ParamsJson, ARequest.TimeoutMs, ARequest.Cancelled,
+  mAnswer := TAtlasModuleAnswer.OpenCancellable(AScope, ADone, ARequest.Cancelled);
+  Result := FServices.RunRequest(ARequest.Method, ARequest.ParamsJson, ARequest.TimeoutMs, CancelledOf(mAnswer),
     DeliverInMainThread(mAnswer, AFeature));
   if not Result then
   begin

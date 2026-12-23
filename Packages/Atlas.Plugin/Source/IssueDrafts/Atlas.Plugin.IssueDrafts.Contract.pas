@@ -38,10 +38,13 @@ type
     LeakCount: Integer;
     /// <summary>Voller Stapel, oberster Rahmen zuerst.</summary>
     Frames: TArray<TAtlasIssueDraftFrame>;
-    /// <summary>Stand des Programms, in dem der Fehler auftrat; '' unbekannt (dann gilt die Arbeitskopie).</summary>
+    /// <summary>Stand des letzten lokalen Builds; '' unbekannt (dann gilt die Arbeitskopie). Ein eingefügter Bericht
+    /// kann von einem anderen Stand stammen.</summary>
     Platform: string;
     Branch: string;
     Commit: string;
+    /// <summary>Der Build enthielt nicht eingecheckte Änderungen: Zeilen passen nicht zu Commit.</summary>
+    Dirty: Boolean;
   end;
 
 implementation

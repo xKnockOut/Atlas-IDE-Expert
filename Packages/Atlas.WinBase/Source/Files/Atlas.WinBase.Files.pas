@@ -45,6 +45,9 @@ type
     /// öffnen und umbenennen kann (Logdateien). Freigeben schließt sie; nil, wenn sie fehlt oder gesperrt ist.
     /// </summary>
     class function OpenStream(const AFileName: string): TStream; static;
+    /// <summary>Kennung der offenen Datei AStream (aus OpenStream) auf ihrem Datenträger und Zeit des letzten
+    /// Schreibens (FILETIME als Zahl, nur zum Vergleichen); beides 0, wenn Windows nichts dazu sagt.</summary>
+    class procedure Identify(AStream: TStream; out AFileId, AWritten: UInt64); static;
   end;
 
 {$SCOPEDENUMS ON}
@@ -521,6 +524,27 @@ begin
   if mHandle <> INVALID_HANDLE_VALUE then
   begin
     Result := TSharedReadStream.Create(mHandle);
+  end;
+end;
+
+/// <summary>Eine Zahl aus ihren beiden Hälften, wie Windows sie liefert.</summary>
+function Combined(AHigh, ALow: DWORD): UInt64;
+const
+  cHighShift = 32;
+begin
+  Result := (UInt64(AHigh) shl cHighShift) or ALow;
+end;
+
+class procedure TAtlasSharedRead.Identify(AStream: TStream; out AFileId, AWritten: UInt64);
+var
+  mInfo: TByHandleFileInformation;
+begin
+  AFileId := 0;
+  AWritten := 0;
+  if (AStream is THandleStream) and GetFileInformationByHandle(THandleStream(AStream).Handle, mInfo) then
+  begin
+    AFileId := Combined(mInfo.nFileIndexHigh, mInfo.nFileIndexLow);
+    AWritten := Combined(mInfo.ftLastWriteTime.dwHighDateTime, mInfo.ftLastWriteTime.dwLowDateTime);
   end;
 end;
 

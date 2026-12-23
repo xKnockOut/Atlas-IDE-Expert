@@ -4,8 +4,10 @@
 /// - Stand: die abgelegten letzten Läufe (tests.lastRun, eine Datei je Testprojekt, nur bei Änderung neu gelesen),
 ///   darüber die Ergebnisse und die hängenden Tests dieser Sitzung. Ein Lauf einzelner Tests ersetzt die Datei; was sie
 ///   vorher sagte, bleibt in dieser Sitzung bekannt.
-/// - Auswahl: die Testmethoden aller Testunits der Projektgruppe. Gelesen wird beim Öffnen des Fensters, danach nur,
-///   was sich geändert hat; Units mit ungespeichertem Text jedes Mal aus dem Editor.
+/// - Auswahl: die Testmethoden aller Testunits der Projektgruppe, aus dem Stand, den auch das Fenster „Atlas-Tests“
+///   nutzt (Atlas.IDE.Tests.Testing.UnitScans). Was fehlt oder sich geändert hat, liest ein Auftrag im Hintergrund von
+///   der Platte (Atlas.IDE.Tests.Testing.UnitReading); so lange füllt sich „Tests wählen“ noch, und TryAllMethods sagt
+///   False. Units mit ungespeichertem Text kommen jedes Mal aus dem Editor. Mit dem Modul endet der Auftrag.
 /// - Lauf: über den Läufer des Moduls; mit „Tests ausführen“ aus nennt RunTest den Grund.
 /// Rechnen und Zählen stehen in Atlas.IDE.Tests.Testing.TestCatalog. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Testing.Adapters.Catalog;
@@ -15,9 +17,12 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Base.Foundation.Tests,
+  Atlas.IDE.Tests.Testing.Contract.PickTests,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.TestCatalog,
+  Atlas.IDE.Tests.Testing.UnitReading,
   Atlas.IDE.Tests.Testing.UnitScans;
 
 type
@@ -28,7 +33,10 @@ type
     FStates: TAtlasNamedTestStates;
     /// <summary>Abgelegte letzte Läufe.</summary>
     FStored: TAtlasStoredTestRuns;
-    FScans: TAtlasTestUnitScans;
+    FScans: IAtlasTestUnitScans;
+    /// <summary>Aufträge von FReading.</summary>
+    FJobs: TAtlasBackgroundJobs;
+    FReading: TAtlasTestUnitReading;
     /// <summary>Stände auffrischen: abgelegte Läufe, danach die Ergebnisse und die hängenden Tests dieser Sitzung.
     /// </summary>
     procedure Refresh;
@@ -36,13 +44,20 @@ type
     function Locate(const AFullName: string; out AProject, AFileName: string): Boolean;
     /// <summary>Die Pascal-Units der offenen Testprojekte.</summary>
     class function Units: TArray<string>; static;
-    /// <summary>Volle Namen aller Testmethoden in den Units AFiles (AAll) und derer mit [Ignore] (AIgnored).</summary>
-    procedure Collect(const AFiles: TArray<string>; out AAll, AIgnored: TArray<string>);
+    /// <summary>Volle Namen aller Testmethoden in den Units AFiles (AAll) und derer mit [Ignore] (AIgnored); AChecked:
+    /// Ihre Änderungszeiten sind gerade geprüft, der gemerkte Stand gilt.</summary>
+    procedure Collect(const AFiles: TArray<string>; AChecked: Boolean; out AAll, AIgnored: TArray<string>);
+    /// <summary>Zeilen für „Tests wählen“ (TAtlasTestPickLoad); False, solange der Hintergrund noch liest.</summary>
+    function LoadRows(out ARows: TArray<TAtlasTestPickRow>): Boolean;
+    /// <summary>Namen wie Collect aus allen Testprojekten; False, solange der Hintergrund ihre Units noch liest.
+    /// </summary>
+    function TryRead(out AAll, AIgnored: TArray<string>): Boolean;
     /// <summary>Läufer, der jetzt Tests starten kann; sonst nil mit Grund.</summary>
     function Ready(out AReason: string): TAtlasIdeTests;
   public
-    /// <summary>ATests liefert den Läufer; nil, solange „Tests ausführen“ aus ist.</summary>
-    constructor Create(const ATests: TFunc<TAtlasIdeTests>);
+    /// <summary>ATests liefert den Läufer; nil, solange „Tests ausführen“ aus ist. AScans: gelesene Units, mit dem
+    /// Läufer und dem Fenster „Atlas-Tests“ geteilt.</summary>
+    constructor Create(const ATests: TFunc<TAtlasIdeTests>; const AScans: IAtlasTestUnitScans);
     destructor Destroy; override;
     /// <inheritdoc/>
     function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
@@ -54,6 +69,8 @@ type
     function MethodsOf(const ANames: TArray<string>): TArray<string>;
     /// <inheritdoc/>
     function AllMethods: TArray<string>;
+    /// <inheritdoc/>
+    function TryAllMethods(out ANames: TArray<string>): Boolean;
     /// <inheritdoc/>
     function AtCursor(out AFullName: string): Boolean;
     /// <inheritdoc/>
@@ -69,12 +86,13 @@ type
 implementation
 
 uses
+  System.Classes,
   Atlas.Text.DUnitX,
   Atlas.Text.Lines,
   Atlas.Text.TestResults,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Tests.Testing.Contract.PickTests,
+  Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Debugger,
   Atlas.IDE.Tests.Testing.Hang,
@@ -84,14 +102,74 @@ uses
   Atlas.IDE.Tests.Testing.TestNavigation,
   Atlas.IDE.Tests.Testing.Texts;
 
+/// <summary>Zeilen der Datei AFileName von der Platte, ohne die IDE zu fragen; False, wenn sie sich nicht lesen lässt.
+/// </summary>
+function DiskLines(const AFileName: string; out ALines: TArray<string>): Boolean;
+begin
+  ALines := nil;
+  Result := True;
+  try
+    ALines := TTextLines.SplitLines(TAtlasTextFile.LoadText(AFileName));
+  except
+    on E: Exception do
+    begin
+      if not TAtlasTextFile.IsReadError(E) then
+      begin
+        raise;
+      end;
+      Result := False;
+    end;
+  end;
+end;
+
+/// <summary>Aufträge von AJobs als Haken; AJobs lebt länger als das Lesen.</summary>
+function BackgroundOf(AJobs: TAtlasBackgroundJobs): TAtlasTestBackground;
+begin
+  Result :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      // Hat die Sicherung das Feature abgeschaltet, käme das Ergebnis nie an: Dann liest der Hauptthread.
+      Result := not TAtlasGuard.Disabled(TAtlasFeature.Build) and AJobs.Run(AWork, ADone);
+    end;
+end;
+
+/// <summary>Lesen im Hintergrund über die Aufträge AJobs: Platte, Uhr, Abbruch mit dem Thread.</summary>
+function ReadingHooks(AJobs: TAtlasBackgroundJobs): TAtlasTestReadingHooks;
+begin
+  Result := Default(TAtlasTestReadingHooks);
+  Result.Background := BackgroundOf(AJobs);
+  Result.DiskLines :=
+    function(const AFileName: string; out ALines: TArray<string>): Boolean
+    begin
+      Result := DiskLines(AFileName, ALines);
+    end;
+  Result.AgeOf :=
+    function(const AFileName: string): TDateTime
+    begin
+      Result := TAtlasDataFile.ChangedOn(AFileName);
+    end;
+  Result.Cancelled :=
+    function: Boolean
+    begin
+      Result := TThread.CheckTerminated;
+    end;
+  Result.Ticks :=
+    function: UInt64
+    begin
+      Result := TThread.GetTickCount64;
+    end;
+end;
+
 { TAtlasIdeTestCatalog }
 
-constructor TAtlasIdeTestCatalog.Create(const ATests: TFunc<TAtlasIdeTests>);
+constructor TAtlasIdeTestCatalog.Create(const ATests: TFunc<TAtlasIdeTests>; const AScans: IAtlasTestUnitScans);
 begin
   inherited Create;
   FTests := ATests;
   FStates := TAtlasNamedTestStates.Create;
-  FScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
+  FScans := AScans;
+  FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Build);
+  FReading := TAtlasTestUnitReading.Create(AScans, ReadingHooks(FJobs));
   FStored := TAtlasStoredTestRuns.Create(FStates,
     function(const AFileName: string; out AText: string): Boolean
     begin
@@ -105,8 +183,10 @@ end;
 
 destructor TAtlasIdeTestCatalog.Destroy;
 begin
+  // Zuerst die Aufträge: Danach erreicht kein Ergebnis mehr das Lesen.
+  FJobs.Free;
+  FReading.Free;
   FStored.Free;
-  FScans.Free;
   FStates.Free;
   FTests := nil;
   inherited Destroy;
@@ -178,7 +258,7 @@ var
   mAll, mIgnored: TArray<string>;
 begin
   // Nur die Units der gefragten Tests lesen: Beim ersten Mal kosten alle spürbar Zeit.
-  Collect(TAtlasTestCatalogNames.UnitFiles(Units, ANames), mAll, mIgnored);
+  Collect(TAtlasTestCatalogNames.UnitFiles(Units, ANames), False, mAll, mIgnored);
   Result := TAtlasTestCatalogNames.MethodsOf(mAll, mIgnored, ANames);
 end;
 
@@ -225,10 +305,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeTestCatalog.Collect(const AFiles: TArray<string>; out AAll, AIgnored: TArray<string>);
+procedure TAtlasIdeTestCatalog.Collect(const AFiles: TArray<string>; AChecked: Boolean;
+  out AAll, AIgnored: TArray<string>);
 var
   mFileName: string;
-  mUnit: TDUnitXUnit;
+  mScan: TAtlasTestUnitScan;
   mAll, mIgnored: TList<string>;
 begin
   mAll := TList<string>.Create;
@@ -237,10 +318,17 @@ begin
     FScans.NoteUnsaved(TAtlasTestsHost.Ide.UnsavedFiles);
     for mFileName in AFiles do
     begin
+      if AChecked then
+      begin
+        mScan := FScans.Latest(mFileName);
+      end
+      else
+      begin
+        mScan := FScans.Scan(mFileName);
+      end;
       // Units ohne Fixtures haben keine Namen.
-      mUnit := FScans.Scan(mFileName).Found;
-      mAll.AddRange(TAtlasTestCatalogNames.NamesOf(mUnit));
-      mIgnored.AddRange(TAtlasTestCatalogNames.IgnoredOf(mUnit));
+      mAll.AddRange(TAtlasTestCatalogNames.NamesOf(mScan.Found));
+      mIgnored.AddRange(TAtlasTestCatalogNames.IgnoredOf(mScan.Found));
     end;
     AAll := mAll.ToArray;
     AIgnored := mIgnored.ToArray;
@@ -254,37 +342,75 @@ function TAtlasIdeTestCatalog.AllMethods: TArray<string>;
 var
   mAll, mIgnored: TArray<string>;
 begin
-  Collect(Units, mAll, mIgnored);
+  Collect(Units, False, mAll, mIgnored);
   Result := TAtlasTestCatalogNames.MethodsOf(mAll, mIgnored, mAll);
+end;
+
+function TAtlasIdeTestCatalog.TryRead(out AAll, AIgnored: TArray<string>): Boolean;
+var
+  mFiles: TArray<string>;
+begin
+  AAll := nil;
+  AIgnored := nil;
+  // Solange eine Portion läuft, nicht erst die Projekte der IDE durchgehen: Gefragt wird im Takt.
+  Result := not FReading.Running;
+  if not Result then
+  begin
+    Exit;
+  end;
+  mFiles := Units;
+  FScans.NoteUnsaved(TAtlasTestsHost.Ide.UnsavedFiles);
+  Result := FReading.Ready(mFiles);
+  if Result then
+  begin
+    Collect(mFiles, True, AAll, AIgnored);
+  end;
+end;
+
+function TAtlasIdeTestCatalog.TryAllMethods(out ANames: TArray<string>): Boolean;
+var
+  mAll, mIgnored: TArray<string>;
+begin
+  Result := TryRead(mAll, mIgnored);
+  ANames := TAtlasTestCatalogNames.MethodsOf(mAll, mIgnored, mAll);
+end;
+
+function TAtlasIdeTestCatalog.LoadRows(out ARows: TArray<TAtlasTestPickRow>): Boolean;
+var
+  mNames, mIgnored: TArray<string>;
+  mStates: TArray<TAtlasNamedTestState>;
+  mIndex: Integer;
+begin
+  ARows := nil;
+  Result := TryRead(mNames, mIgnored);
+  mStates := StatesOf(mNames);
+  SetLength(ARows, Length(mNames));
+  for mIndex := 0 to High(mNames) do
+  begin
+    ARows[mIndex] := TAtlasTestPickRow.Make(mNames[mIndex], mStates[mIndex]);
+  end;
 end;
 
 function TAtlasIdeTestCatalog.Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
 var
   mPick: TAtlasTestPickList;
-  mNames, mIgnored: TArray<string>;
-  mStates: TArray<TAtlasNamedTestState>;
-  mIndex: Integer;
 begin
-  Collect(Units, mNames, mIgnored);
-  Result := False;
-  if Length(mNames) = 0 then
-  begin
-    TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoProject));
-    Exit;
-  end;
-  mStates := StatesOf(mNames);
   mPick := Default(TAtlasTestPickList);
   mPick.Caption := ACaption;
   mPick.Chosen := ANames;
-  SetLength(mPick.Rows, Length(mNames));
-  for mIndex := 0 to High(mNames) do
+  if not LoadRows(mPick.Rows) then
   begin
-    mPick.Rows[mIndex] := TAtlasTestPickRow.Make(mNames[mIndex], mStates[mIndex]);
+    mPick.Load := LoadRows;
   end;
-  Result := TAtlasTestsHost.Dialogs.PickTests(mPick);
+  // Ohne Tests gar nicht erst öffnen; stellt es sich erst beim Lesen heraus, schließt sich das Fenster.
+  Result := (Assigned(mPick.Load) or (mPick.Rows <> nil)) and TAtlasTestsHost.Dialogs.PickTests(mPick);
   if Result then
   begin
     ANames := mPick.Chosen;
+  end
+  else if not Assigned(mPick.Load) and (mPick.Rows = nil) then
+  begin
+    TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsNoProject));
   end;
 end;
 

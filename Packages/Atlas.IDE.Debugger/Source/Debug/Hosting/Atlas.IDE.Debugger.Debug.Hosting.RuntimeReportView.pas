@@ -231,6 +231,7 @@ begin
   mBuild.Platform := FBuild.Platform;
   mBuild.Branch := FBuild.Branch;
   mBuild.Commit := FBuild.Commit;
+  mBuild.Dirty := FBuild.Dirty;
   TAtlasDebugRuntimeReportSlot.Get.OpenIssue(TAtlasDebugHostSlot.Get.IssueDrafts(), FReport, AStack, mBuild);
 end;
 

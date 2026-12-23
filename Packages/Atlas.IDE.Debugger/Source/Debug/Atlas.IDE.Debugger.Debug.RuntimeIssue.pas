@@ -124,6 +124,7 @@ begin
   Result.Platform := ABuild.Platform;
   Result.Branch := ABuild.Branch;
   Result.Commit := ABuild.Commit;
+  Result.Dirty := ABuild.Dirty;
   Result.ExceptionClass := AReport.ExceptionClass;
   Result.ExceptionMessage := AReport.ExceptionMessage;
   if (AStack < 0) or (AStack > High(AReport.Stacks)) then

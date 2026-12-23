@@ -3,6 +3,8 @@
 /// Anfrage atlas/changedLines der Komposition (#2405): Arbeitskopie der Datei der Anfrage (textDocument.uri), ohne eine
 /// die ihres Arbeitsbereichs, Basis, Tage und Nicht-Übertragenes aus den Feldern base, days und includeUncommitted; die
 /// geänderten Zeilen ermittelt Core.ChangedLines über git bzw. svn und TChangedLinesReport schreibt die Antwort.
+/// Mit openDocuments gelten für offene Dokumente ihre Texte statt der Dateien auf der Platte; onlyTexts sagt dazu, dass
+/// sich seit der letzten Anfrage nur Text geändert hat, dann gilt der geladene Stand der Versionsverwaltung weiter.
 /// Die Ausnahme der Anfrage (kein Arbeitsbereich, keine Arbeitskopie, Fehler von git) kommt als Fehler des Protokolls.
 /// Ist die Anfrage abgebrochen, startet git bzw. svn nicht mehr.
 /// </remarks>
@@ -25,11 +27,12 @@ type
   public
     /// <summary>Meldet die Anfrage nebenläufig am Verteiler an.</summary>
     class procedure Attach(ADispatcher: TJsonRpcDispatcher; const AServices: TShellAffectedTestsServices); static;
-    /// <summary>Beantwortet atlas/changedLines mit den Parametern AParams; ACancellation bricht ab.</summary>
+    /// <summary>Beantwortet atlas/changedLines mit den Parametern AParams; ACancellation bricht ab, AMemory behält den
+    /// geladenen Stand für Anfragen mit onlyTexts (nil = nie).</summary>
     class function Handle(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
-      const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
-    /// <summary>Basis, Tage und Nicht-Übertragenes aus AParams; ohne Angabe der Abzweig, 30 Tage und mit
-    /// Nicht-Übertragenem.</summary>
+      const ACancellation: IJsonRpcCancellationToken; const AMemory: ICoreChangedMemory): TJSONValue; static;
+    /// <summary>Basis, Tage, Nicht-Übertragenes und offene Dokumente aus AParams; ohne Angabe der Abzweig, 30 Tage, mit
+    /// Nicht-Übertragenem und nur die gespeicherten Dateien.</summary>
     class function QueryOf(AParams: TJSONObject; const AWorkingDir: string): TCoreChangedQuery; static;
   end;
 
@@ -41,8 +44,10 @@ uses
   Core.Workspace,
   Atlas.Common.History.ChangedLinesReport,
   Core.VersionControlChanges,
+  Shell.Composition.ChangesCheck,
   Shell.Composition.Platform,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Text.Json;
 
 type
 {$SCOPEDENUMS ON}
@@ -80,12 +85,14 @@ class procedure TShellChangedLinesRequest.Attach(ADispatcher: TJsonRpcDispatcher
   const AServices: TShellAffectedTestsServices);
 var
   mServices: TShellAffectedTestsServices;
+  mMemory: ICoreChangedMemory;
 begin
   mServices := AServices;
+  mMemory := TCoreChangedMemory.Create;
   ADispatcher.RegisterConcurrentRequest(TChangedLinesReport.cMethod,
     function(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue
     begin
-      Result := Handle(mServices, AParams, ACancellation);
+      Result := Handle(mServices, AParams, ACancellation, mMemory);
     end);
 end;
 
@@ -112,6 +119,8 @@ begin
   begin
     Result.IncludeUncommitted := True;
   end;
+  Result.OpenDocuments := TJsonRead.Flag(AParams, 'openDocuments');
+  Result.OnlyTexts := TJsonRead.Flag(AParams, 'onlyTexts');
 end;
 
 /// <summary>Ist die Anfrage zu ACancellation abgebrochen? Ohne Token nie.</summary>
@@ -125,7 +134,8 @@ begin
 end;
 
 class function TShellChangedLinesRequest.Handle(const AServices: TShellAffectedTestsServices;
-  const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+  const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken;
+  const AMemory: ICoreChangedMemory): TJSONValue;
 var
   mUri: string;
   mAccess: TCoreVcsAccess;
@@ -142,7 +152,15 @@ begin
   mQuery := QueryOf(TJSONObject(AParams), WorkingDirOf(AServices, mUri));
   mQuery.FileName := TDocumentUris.ToPath(mUri);
   try
-    mAnswer := TCoreChangedLines.Run(mAccess, AServices.Settings.SettingsFor(mUri), mQuery, Now);
+    if mQuery.OpenDocuments then
+    begin
+      mAnswer := TCoreChangedLines.RunWithEditor(mAccess, AServices.Settings.SettingsFor(mUri), mQuery,
+        TShellChangesCheck.TextsOf(AServices.Documents), AMemory, Now);
+    end
+    else
+    begin
+      mAnswer := TCoreChangedLines.Run(mAccess, AServices.Settings.SettingsFor(mUri), mQuery, Now);
+    end;
   except
     on ECompilerCancelled do
       Exception.RaiseOuterException(EJsonRpcRequestCancelled.Create);

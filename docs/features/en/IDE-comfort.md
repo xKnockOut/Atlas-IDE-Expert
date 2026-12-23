@@ -187,6 +187,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
 - Open issues that mention a unit (`issues.mentions`, off by default; GitHub and YouTrack):
   - title and description, optionally also comments (`issues.mentions.comments`), are searched for the name of the unit, for `TClass` and `TClass.Method`, for `File.pas:120` and for permalinks to lines (with a commit; a link to a branch counts like `File.pas:120`)
   - only units of the project count, and classes the server assigns to exactly one of these units; the Atlas server has to be running for that; a file of the same name outside the project gets neither bar nor marks
+  - in a project group the active project decides when names are the same; what only another project of the group contains counts too. With `index.projectGroup` off, the units of a project are added once it is active and one of its files has been opened
   - a bar above the editor names count and keys, “Show” opens the list, “Hide for this unit” survives a restart
   - up to three marks with the key stand behind the heading of a class or method that is mentioned, with preview, Ctrl+click and menu like the keys in comments; `issues.mentions.minimumKind` (`unit`, `symbol`, `line`) sets the precision they need
   - *Open issues for this unit* shows issues and places in the results window and brings a hidden bar back
@@ -203,7 +204,7 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - as a bug issue from a crash or leak report and from the exception bar (#2643):
     - title from exception class, topmost own routine and message, without addresses, numbers and paths
     - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server and the tracker belongs to the repository of the working copy; the full stack folded
-    - Atlas and Delphi version, platform, branch and commit; the state of the program (`build.sourceInfo`) wins over the working copy
+    - Atlas and Delphi version, platform, branch and commit; the state of the last local build (`build.sourceInfo`) wins over the working copy and is named as such in the draft, because a pasted report may come from another program version; if it was built with uncommitted changes, the draft says "modified" and has no links into the repository
     - sections for steps, expected and actual; paths, user and computer names are left out
     - bug type or GitHub template preselected; the parts go into the fields of the template (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
     - line "Similar:" with up to three issues for the same exception class and routine; the search runs in the background, a click opens the issue
@@ -211,7 +212,8 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
     - only for bugs: type or label "Bug", "Defect" and similar, or a template with such a name, type or label
     - no version given: the button inserts the one of the active project from the project options, the one of Atlas only in the Atlas repository or when the template uses `{version}`
     - steps, expected and actual behavior missing or empty, steps without numbers: insert, fill in, number them
-    - paths, user and computer names: anonymize with the rules of the error reports, library paths of Delphi stay
+    - subheadings belong to their section, and so does a second heading of the same kind as in GitHub's default template
+    - paths, user and computer names: anonymize with the rules of the error reports; library paths of Delphi and links into the tracker's GitHub repository stay
     - GitHub form: empty required fields appear in the hints, their captions in the warning color
     - "Create" is always possible, Ctrl+Z undoes what a button changed
 - "End" first checks whether the issue is done (`issues.finishCheck`), in the window "End #1926":
@@ -219,9 +221,11 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - **Affected tests** of the changed units with their last result (`issues.finishCheck.tests`); "Run now" runs exactly these, with several test projects those of the next one per click
     - results from before the last change do not count as passed, not even if an old test program ran afterwards without a build (`tests.buildFirst` off); tests with `[Ignore]` do not count at all
     - the window names changed units that belong to no open project; no tests are known for them
+    - if all tests are needed, Atlas reads their units in the background the first time; until then the section is still being checked
   - **Findings in changed lines** against the branch point, a double click jumps to the place (`issues.finishCheck.findings`)
   - compared with `issues.branchBase`, or with the main branch of the project if it is not set, otherwise with main or master; if new branches start from the state on the server (`vcs.branch.git.base`), that one comes first
   - with SVN and on a branch without commits of its own only uncommitted changes count, which the window says
+  - only the first working copy of the project is checked (`issues.projects`, `paths`); the window names the others as not checked and then says "Everything checked is green" instead of "All green"
   - the window names unsaved source files of the working copy; tests and findings then do not count as checked
   - the state at the time of opening is checked; after changing more files, open the window again
   - the check runs in the background and the IDE stays usable; whatever is missing after `issues.finishCheck.timeoutSeconds` (20 s) is shown as "not checked"
@@ -847,6 +851,7 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
   - each entry has the time, the Atlas and Delphi version and the feature; compiler errors keep only their codes and the used address space
   - project, unit and file names never go into it, nothing is sent
   - switch it off with `diagnostics.stabilityLog`; `diagnostics.stabilityDays` sets how long it is kept (default 90 days); the diagnostic package takes the last 30 days along
+  - a crash is dated to the last sign of life of its session (accurate to about two minutes), not to the next start
   - crashes of sessions with `ATLAS_NO_SESSION_MARKER=1` are missing
 - Its own data files (favorites, histories, bookmarks, notes …) are replaced in one step, and a damaged one is kept next to it as `.defekt` instead of being silently overwritten
 - Bug report to attach

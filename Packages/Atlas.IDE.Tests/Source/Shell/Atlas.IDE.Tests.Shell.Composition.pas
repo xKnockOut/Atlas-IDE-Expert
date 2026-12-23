@@ -205,7 +205,8 @@ end;
 procedure StartTests;
 begin
   GOutput := TAtlasIdeTestsOutput.Create;
-  GTests := TAtlasIdeTests.Create(TAtlasTestsShellRuns.Process(MeasuringStop), GOutput);
+  GTests := TAtlasIdeTests.Create(TAtlasTestsShellRuns.Process(MeasuringStop), GOutput,
+    TAtlasTestsShellServices.Scans);
   GTests.OnBuild := BuildForTests;
   GTests.Report.OnProblems := ShowProblems;
   GTests.Report.OnFinished := AnnounceTests;
@@ -514,6 +515,7 @@ begin
   Result.MutationBusy := MutationBusy;
   Result.WarnTestsOff := WarnTestsOff;
   Result.ExplorerFileSaved := ExplorerFileSaved;
+  Result.Scans := TAtlasTestsShellServices.Scans;
 end;
 
 { Anmeldung }

@@ -7,7 +7,7 @@
 /// - Geänderte Zeilen: atlas/changedLines gegen den Abzweig vom ersten Zweig aus Bases, den es gibt. Erst mit ihnen
 ///   steht fest, womit verglichen wird; danach folgen zugleich
 ///   - betroffene Tests: atlas/affectedTests gegen denselben Abzweig, dazu die letzten Ergebnisse aus der Testliste
-///     (TAtlasFinishAffected).
+///     (TAtlasFinishAffected). Liest die noch ihre Testunits, fragt die Prüfung im Takt wieder.
 ///   - Befunde jeder geänderten Datei (TAtlasFinishFiles). Ist eine Antwort nur ein Zwischenstand, fragt die Prüfung
 ///     nach cRetryMs noch einmal.
 ///   - Einschätzung des KI-Anbieters (TAtlasFinishGuessRun), wenn es einen gibt und auch die Beschreibung da ist. Sie
@@ -40,6 +40,8 @@ type
     ProjectFile: string;
     /// <summary>Zweige, von denen abgezweigt sein kann, in der Reihenfolge der Versuche; mindestens einer.</summary>
     Bases: TArray<string>;
+    /// <summary>Namen der weiteren Arbeitskopien des Issues; sie werden genannt, nicht geprüft.</summary>
+    OtherCopies: TArray<string>;
     /// <summary>Prüfung von AKey in der Arbeitskopie von AProjectFile gegen den Abzweig vom ersten Zweig aus ABases,
     /// den es gibt.</summary>
     class function Create(const AKey, AProjectFile: string; const ABases: TArray<string>): TAtlasFinishSubject; static;
@@ -113,6 +115,8 @@ type
     FGuess: IAtlasFinishGuessRun;
     /// <summary>Takt, der unvollständig beantwortete Dateien wiederholt; nil, solange es keine gab.</summary>
     FRetryTicker: IInterface;
+    /// <summary>Takt, der die Testliste wieder fragt; nil, solange sie nie lesen musste.</summary>
+    FCountTicker: IInterface;
     /// <summary>Anfrage AMethod stellen; ADone nur, solange die Prüfung läuft. False = nicht gestellt.</summary>
     function Ask(const AMethod, AParamsJson: string; const ADone: TProc<string>): Boolean;
     /// <summary>Beschreibung verlangen.</summary>
@@ -121,6 +125,9 @@ type
     procedure AskTests(const AAnswer: TAtlasChangedAnswer);
     /// <summary>Betroffene Tests aus AJson übernehmen.</summary>
     procedure TestsAnswered(AJson: string);
+    /// <summary>Letzte Ergebnisse der betroffenen Tests übernehmen und melden; liest die Testliste noch, ruft der Takt
+    /// es wieder, und gemeldet wird erst, was sie gelesen hat.</summary>
+    procedure CountTests;
     /// <summary>Geänderte Zeilen gegen den Abzweig von FSubject.Bases[FBase] verlangen; ihre Antwort nennt auch, womit
     /// die Tests zu vergleichen sind.</summary>
     procedure AskLines;
@@ -194,6 +201,7 @@ begin
   Result.Key := AKey;
   Result.ProjectFile := AProjectFile;
   Result.Bases := ABases;
+  Result.OtherCopies := nil;
 end;
 
 class function TAtlasFinishSubject.BasesOf(const AConfigured, AMainBranch: string;
@@ -242,6 +250,7 @@ begin
   FOptions := AOptions;
   FHooks := AHooks;
   FInput := TAtlasFinishInput.Started(ASubject.Key);
+  FInput.OtherCopies := ASubject.OtherCopies;
   mGuess.Sources := AHooks.Guess;
   mGuess.StartLimit := StartLimit;
   mGuess.Changed := Changed;
@@ -340,8 +349,31 @@ end;
 procedure TAtlasFinishRun.TestsAnswered(AJson: string);
 begin
   FTests.Take(AJson);
+  CountTests;
+end;
+
+procedure TAtlasFinishRun.CountTests;
+var
+  mShown: Boolean;
+begin
+  mShown := FTests.Reading and (FInput.Tests.Progress = TAtlasFinishProgress.Running);
   FInput.Tests := FTests.Count;
-  Changed;
+  if FTests.Reading and (FCountTicker = nil) then
+  begin
+    FCountTicker := Ticker(TAtlasFinishAffected.cReadMs,
+      procedure
+      begin
+        // Gelesen, oder das Zeitlimit hat den Abschnitt schon geschlossen: nichts mehr zu fragen.
+        if FTests.Reading and (FInput.Tests.Progress = TAtlasFinishProgress.Running) then
+        begin
+          CountTests;
+        end;
+      end);
+  end;
+  if not (mShown and FTests.Reading) then
+  begin
+    Changed;
+  end;
 end;
 
 procedure TAtlasFinishRun.AskLines;
@@ -557,8 +589,7 @@ procedure TAtlasFinishRun.TestsFinished;
 begin
   if (FTests <> nil) and FTests.Known and not FStopped then
   begin
-    FInput.Tests := FTests.Count;
-    Changed;
+    CountTests;
   end;
 end;
 
@@ -574,6 +605,7 @@ begin
   FStopped := True;
   FTicker := nil;
   FRetryTicker := nil;
+  FCountTicker := nil;
   FGuess.Stop;
 end;
 
