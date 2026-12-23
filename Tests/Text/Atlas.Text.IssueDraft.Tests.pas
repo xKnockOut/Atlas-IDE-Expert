@@ -440,7 +440,7 @@ procedure TIssueDraftTests.CodeSpanKeepsText;
 begin
   Assert.AreEqual('`TListe<TKunde>`', TIssueDrafts.CodeSpan('TListe<TKunde>'));
   Assert.AreEqual('`` a`b` ``', TIssueDrafts.CodeSpan('a`b`'));
-  Assert.AreEqual('``` a``b`c ```', TIssueDrafts.CodeSpan('a``b`c'));
+  Assert.AreEqual('```a``b`c```', TIssueDrafts.CodeSpan('a``b`c'));
   Assert.AreEqual('`a b c`', TIssueDrafts.CodeSpan('a'#13#10'b'#10'c'));
   Assert.AreEqual('', TIssueDrafts.CodeSpan(''));
 end;
