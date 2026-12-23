@@ -329,7 +329,6 @@ begin
   Result := BehindComments(Result, mInside);
 end;
 
-
 { Inhalt }
 
 /// <summary>Länge eines Listenzeichens am Anfang von ALine (ohne Einrückung): „- “, „* “, „+ “ oder „1. “ bzw.
