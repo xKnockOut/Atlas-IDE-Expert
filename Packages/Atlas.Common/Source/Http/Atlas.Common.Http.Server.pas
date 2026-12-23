@@ -99,6 +99,8 @@ const
   /// <summary>Pause nach einem Fehler beim Annehmen, damit ein dauerhafter Socketfehler nicht im Kreis läuft.
   /// </summary>
   cAcceptRetryMs = 100;
+  /// <summary>Standardport von HTTP; Browser und curl lassen ihn im Host-Kopf weg.</summary>
+  cDefaultHttpPort = 80;
 
 { THttpServeOptions }
 
@@ -209,7 +211,8 @@ end;
 
 class function THttpServer.HostAllowed(const AHost: string; APort: Integer): Boolean;
 begin
-  Result := SameText(AHost, '127.0.0.1:' + IntToStr(APort)) or SameText(AHost, 'localhost:' + IntToStr(APort));
+  Result := SameText(AHost, '127.0.0.1:' + IntToStr(APort)) or SameText(AHost, 'localhost:' + IntToStr(APort)) or
+    ((APort = cDefaultHttpPort) and (SameText(AHost, '127.0.0.1') or SameText(AHost, 'localhost')));
 end;
 
 /// <summary>Liest bis zur Leerzeile; Status 0 bei Erfolg, sonst 400 (abgebrochen), 408 (Frist ADeadlineMs
