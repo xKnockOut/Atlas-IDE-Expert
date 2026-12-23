@@ -504,7 +504,7 @@ begin
   Result := FMembers.DefaultProperty(mType, AResult);
   if not Result and mType.Builtin and TResolverText.IsStringName(mType.Name) then
   begin
-    AResult := TResolvedSymbol.BuiltinOf('Char');
+    AResult := TResolvedSymbol.BuiltinOf(TResolverText.StringElement(mType.Name));
     Result := True;
   end;
   Result := Result or ElementSymbol(mType, AResult);
