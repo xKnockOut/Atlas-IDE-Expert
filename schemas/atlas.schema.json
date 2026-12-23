@@ -609,7 +609,7 @@
                 "items": {
                   "type": "string"
                 },
-                "default": ["ShowModal", "MessageDlg*", "ShowMessage*", "TTaskDialog.Execute", "Application.MessageBox", "Application.ProcessMessages", "InputQuery", "InputBox"],
+                "default": ["ShowModal", "MessageDlg", "MessageDlgPos", "MessageDlgPosHelp", "TaskMessageDlg", "TaskMessageDlgPos", "TaskMessageDlgPosHelp", "ShowMessage", "ShowMessageFmt", "ShowMessagePos", "TTaskDialog.Execute", "Application.MessageBox", "Application.ProcessMessages", "InputQuery", "InputBox"],
                 "description": "Nur modal-in-ide-callback (#4012): Aufrufe, die eine Nachrichtenschleife öffnen; mit Punkt Empfänger oder sein Typ und Name (TTaskDialog.Execute), sonst der Name; Muster mit * und ?.",
                 "x-description-en": "Only modal-in-ide-callback (#4012): calls that open a message loop; with a dot the receiver or its type and the name (TTaskDialog.Execute), otherwise the name; patterns with * and ?."
               },
