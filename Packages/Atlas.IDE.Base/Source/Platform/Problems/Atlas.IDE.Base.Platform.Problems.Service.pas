@@ -113,8 +113,9 @@ type
     /// <summary>„Atlas-Prüfung“ mit Bereich „aktuelle Datei“ zeigen (Doppelklick auf die Zähler der
     /// Atlas-Statusleiste, #1155); der Bereich bleibt wie nach einer Wahl im Fenster gespeichert.</summary>
     class procedure ShowCurrentFile; static;
-    /// <summary>„Atlas-Prüfung“ mit Bereich „aktuelle Datei“ und nur den Befunden der Art AKind (#2571, Klick auf eine
-    /// Zahl der Leiste oben im Editor); Bereich und Art bleiben wie nach einer Wahl im Fenster gespeichert.</summary>
+    /// <summary>Klick auf eine Zahl der Leiste oben im Editor (#2571): „Atlas-Prüfung“ mit Bereich „aktuelle Datei“ und
+    /// nur den Befunden der Art AKind, dazu im Editor zum ersten davon springen; Bereich und Art bleiben wie nach
+    /// einer Wahl im Fenster gespeichert.</summary>
     class procedure ShowFileKind(AKind: TAtlasFindingKind); static;
     /// <summary>Alle sicher behebbaren Befunde von AFileName beheben (#2571, „Alle behebbaren beheben“ in der Leiste
     /// oben im Editor): Vorschau des Moduls Prüfregeln; ohne laufendes Modul geschieht nichts.</summary>
@@ -1256,12 +1257,15 @@ begin
   Refresh(True);
 end;
 
-class procedure TAtlasIdeProblems.ShowFileKind(AKind: TAtlasFindingKind);
+/// <summary>Fenster „Atlas-Prüfung“ mit den Befunden der Art AKind der aktuellen Datei; ist es ausgeschaltet, sagt das
+/// eine Zeile in der Meldungsansicht.</summary>
+procedure ShowKindInWindow(AKind: TAtlasFindingKind);
 var
   mFrame: TAtlasProblemsFrame;
 begin
-  if not Enabled then
+  if not TAtlasIdeProblems.Enabled then
   begin
+    Say(TAtlasProblemsStrings.Text(TAtlasProblemsTextId.SummaryWindowOff));
     Exit;
   end;
   mFrame := TAtlasIdeProblemsWindow.Show;
@@ -1272,6 +1276,26 @@ begin
   mFrame.ShowOnly(TAtlasFindingScope.CurrentFile, AKind);
   SaveLayout(mFrame);
   Refresh(True);
+end;
+
+class procedure TAtlasIdeProblems.ShowFileKind(AKind: TAtlasFindingKind);
+var
+  mFileName: string;
+  mLine: Integer;
+  mStore: TAtlasProblemStore;
+  mTarget: TAtlasProblem;
+begin
+  // Vor dem Fenster lesen: Es kann den Fokus nehmen.
+  mFileName := TopFile(mLine);
+  ShowKindInWindow(AKind);
+  // Zuletzt springen, unabhängig vom Fenster: Steht es schon offen mit diesem Filter, bliebe der Klick sonst ohne
+  // sichtbare Wirkung. Die Markierung im Fenster folgt dem Cursor.
+  mStore := TAtlasProblemsController.Current;
+  if (mStore <> nil) and (mFileName <> '') and
+    TAtlasUnitSummaryPlan.TargetOf(mStore.ForFile(mFileName), AKind, mTarget) then
+  begin
+    TAtlasIdeNavigation.GoToLocation(mFileName, mTarget.StartLine, mTarget.StartCharacter);
+  end;
 end;
 
 class procedure TAtlasIdeProblems.FixUnit(const AFileName: string);

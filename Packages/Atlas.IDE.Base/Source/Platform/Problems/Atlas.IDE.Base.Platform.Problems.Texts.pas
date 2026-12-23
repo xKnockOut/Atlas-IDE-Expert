@@ -46,7 +46,7 @@ type
     // Leiste mit den Befundzahlen der Unit oben im Editor (#2571).
     SummaryError, SummaryErrors, SummaryWarning, SummaryWarnings, SummaryHint, SummaryHints, SummaryFixable,
     SummaryBaseline, SummaryFixAll, SummaryKindHint, SummaryFixAllHint, SummaryCloseHint, SummaryNothingFixable,
-    SummaryFixUnitLabel,
+    SummaryFixUnitLabel, SummaryWindowOff,
     // Fehlalarm melden (#2604).
     ProblemsMenuFalseAlarm,
     // Sichere Korrekturen für Compilermeldungen (#2631).
@@ -173,11 +173,12 @@ const
      '%d automatisch behebbar',
      '%d in der Baseline',
      'Alle behebbaren beheben',
-     'Befunde dieser Art im Fenster „Atlas-Prüfung“ zeigen (Bereich: aktuelle Datei)',
+     'Zum ersten Befund dieser Art springen und alle im Fenster „Atlas-Prüfung“ zeigen (Bereich: aktuelle Datei)',
      'Alle sicher behebbaren Befunde dieser Datei beheben, mit Vorschau (ein Rückgängig-Schritt)',
      'Leiste für diese Unit bis zum Ende der Sitzung ausblenden',
      'Keine sicher behebbaren Befunde in dieser Datei.',
      'alle behebbaren Befunde',
+     'Das Fenster „Atlas-Prüfung“ ist ausgeschaltet (Tools > Optionen > Drittanbieter > Atlas > Prüfregeln).',
      'Fehlalarm melden …',
      'Sichere Korrektur anwenden …'),
     ('Atlas problems',
@@ -286,11 +287,12 @@ const
      '%d fixable automatically',
      '%d in the baseline',
      'Fix all fixable',
-     'Show findings of this kind in the “Atlas Check” window (scope: current file)',
+     'Jump to the first finding of this kind and show all in the “Atlas Check” window (scope: current file)',
      'Fix all safely fixable findings of this file, with a preview (one undo step)',
      'Hide the bar for this unit until the end of the session',
      'No safely fixable findings in this file.',
      'all fixable findings',
+     'The “Atlas Check” window is switched off (Tools > Options > Third Party > Atlas > Code checks).',
      'Report false alarm …',
      'Apply safe fix …'));
 
