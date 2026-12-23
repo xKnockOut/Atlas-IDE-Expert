@@ -80,9 +80,9 @@ const
     'ase-Marken E2030). Mit vier Hexziffern (#$00E4) ist die Konstante ein WideChar, überall gleich. Auch gemeldet bei UTF8String, das dcc über die Codepage füllt. Still in Strings, Kommentaren und inaktiv' +
     'en Zweigen, mit {$HIGHCHARUNICODE ON} in der Datei, vor Delphi 2009, an Bereichsgrenzen (#$80..#$FF), in Ord(…), Byte(…) und anderen Ganzzahlumwandlungen und wo ein AnsiChar gemeint ist: in Mengen und' +
     ' Indizes (C in [#$E4], CharInSet), in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer Anweisung oder Deklaration, die AnsiChar, AnsiString, RawByteString, ShortString, PAnsiChar oder TSysCha' +
-    'rSet nennt, und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen Ansi-Typ hat. Korrektur: die vierstellige Form mit dem Zeichen der Codepage 1252 (#$E4 zu #$00E4, #$80 zu #$20A' +
-    'C); sicher (auch für --fix) nur, wenn Ziel, Selektor oder Vergleichspartner sicher string, Char oder WideChar ist, sonst Konfidenz mittel. Ein {$HIGHCHARUNICODE ON} in einer Include-Datei sieht die Re' +
-    'gel nicht."',
+    'rSet nennt, und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen Ansi-Typ hat, auch als Element (S[i] eines AnsiString, P[i] eines PAnsiChar, ein Array aus AnsiChar). Korrektur' +
+    ': die vierstellige Form mit dem Zeichen der Codepage 1252 (#$E4 zu #$00E4, #$80 zu #$20AC); sicher nur, wenn Ziel, Selektor oder Vergleichspartner sicher string, Char oder WideChar ist, sonst und imme' +
+    'r beim Argument eines Aufrufs Konfidenz mittel. Ein {$HIGHCHARUNICODE ON} in einer Include-Datei sieht die Regel nicht."',
     '    }');
 
 implementation

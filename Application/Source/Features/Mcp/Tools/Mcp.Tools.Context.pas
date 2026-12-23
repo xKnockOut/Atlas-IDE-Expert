@@ -168,6 +168,9 @@ function SchemaWith(const ASchema: string; const ADescriptions: array of string)
 /// <summary>Liest den Text von AFileName; gewöhnliche Funktion, weil sie als TReadText-Rückruf an mehrere Werkzeuge
 /// geht.</summary>
 function ReadSourceText(const AFileName: string; out AText: string): Boolean;
+/// <summary>Abbruchwunsch der laufenden Anfrage für lange Läufe: notifications/cancelled, oder der Client ist fort. Das
+/// Token gehört dem Thread der Anfrage, deshalb hier gelesen und festgehalten.</summary>
+function CancelledOfRequest: TFunc<Boolean>;
 /// <summary>Projektdatei ohne Ausnahme auswerten; False, wenn sie nicht lesbar ist.</summary>
 function LoadProject(const AFileName, AConfiguration, APlatform: string; out AInfo: TProjectInfo): Boolean;
 /// <summary>DUnitX-Testprojekt: Die Hauptdatei verwendet DUnitX.TestFramework (#69).</summary>
@@ -187,6 +190,9 @@ uses
   Atlas.Common.Configuration.Contract,
   System.IOUtils,
   System.StrUtils,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.CurrentRequest,
+  Atlas.Common.JsonRpc.PendingRequests,
   Atlas.Common.Localization.RequestTexts,
   Atlas.Common.Projects.DprojReader,
   Atlas.Text.Lines,
@@ -237,6 +243,18 @@ end;
 function ReadSourceText(const AFileName: string; out AText: string): Boolean;
 begin
   Result := TFileEncoding.TryLoadText(AFileName, AText);
+end;
+
+function CancelledOfRequest: TFunc<Boolean>;
+var
+  mToken: IJsonRpcCancellationToken;
+begin
+  mToken := TJsonRpcCurrentRequest.Token;
+  Result :=
+    function: Boolean
+    begin
+      Result := TJsonRpcCancellation.GivenUp(mToken);
+    end;
 end;
 
 /// <summary>Projektdatei ohne Ausnahme auswerten; False, wenn sie nicht lesbar ist.</summary>

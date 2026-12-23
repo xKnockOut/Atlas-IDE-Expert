@@ -44,6 +44,14 @@ type
     [Test]
     [Category('Benchmark')]
     procedure ManyUnitsStayFast;
+    /// <summary>Lange flache Textliste: Der Aufruf um einen Eintrag kostet nicht den Weg über alle davor.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure LongTextListStaysFast;
+    /// <summary>Viele Routinen mit Ausgaben: Die Routine einer Stelle kostet nicht den Weg über alle Symbole.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyRoutinesStayFast;
   end;
 
   [TestFixture]
@@ -75,9 +83,15 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Extractor,
+  Atlas.Tests.Benchmark;
 
 const
+  /// <summary>Grenze für eine Datei; mit quadratischem Aufwand dauern beide Fälle ein Vielfaches davon.</summary>
+  cFileBudgetMs = 1000;
+  /// <summary>Wenige Läufe: Wer die Grenze verfehlt, braucht je Lauf mehrere Sekunden.</summary>
+  cFileRuns = 3;
   cFile = 'C:\P\Meldungen.pas';
   cUnit =
     'unit Meldungen;'#10 +                                                       // 0
@@ -267,6 +281,73 @@ begin
   finally
     mSources.Free;
   end;
+end;
+
+procedure TOutputSourceTests.LongTextListStaysFast;
+const
+  cEntries = 8000;
+var
+  mText: TStringBuilder;
+  mUnit: string;
+  mIndex, mCount: Integer;
+  mMeasured: TTestBenchmark;
+begin
+  mText := TStringBuilder.Create;
+  try
+    mText.Append(Format('unit Liste;'#10'interface'#10'const'#10'  cTexte: array[0..%d] of string = ('#10, [cEntries]));
+    for mIndex := 1 to cEntries do
+    begin
+      mText.Append(Format('    ''Eintrag Nummer %d'','#10, [mIndex]));
+    end;
+    mText.Append('    ''Eintrag am Ende'');'#10'implementation'#10'end.');
+    mUnit := mText.ToString;
+  finally
+    mText.Free;
+  end;
+  mCount := 0;
+  mMeasured := TTestBenchmark.Measure(cFileBudgetMs, cFileRuns,
+    procedure
+    begin
+      mCount := Length(TOutputPatterns.Collect(mUnit, 'C:\P\Liste.pas'));
+    end);
+  Assert.AreEqual(cEntries + 1, mCount);
+  Assert.IsTrue(mMeasured.Within(cFileBudgetMs), mMeasured.Describe('Textliste', cFileBudgetMs));
+end;
+
+procedure TOutputSourceTests.ManyRoutinesStayFast;
+const
+  cRoutines = 4000;
+var
+  mText: TStringBuilder;
+  mUnit: string;
+  mIndex: Integer;
+  mSymbols: TArray<TIndexSymbol>;
+  mPatterns: TArray<TOutputPattern>;
+  mMeasured: TTestBenchmark;
+begin
+  mText := TStringBuilder.Create;
+  try
+    mText.Append('unit Viele;'#10'interface'#10'implementation'#10);
+    for mIndex := 1 to cRoutines do
+    begin
+      mText.Append(Format('procedure R%d;'#10'begin'#10'  Log(''Beginn der Arbeit'');'#10 +
+        '  Log(''Ende der Arbeit'');'#10'end;'#10, [mIndex]));
+    end;
+    mText.Append('end.');
+    mUnit := mText.ToString;
+  finally
+    mText.Free;
+  end;
+  mSymbols := TIndexExtractor.ExtractText(mUnit, 'C:\P\Viele.pas', nil).Symbols;
+  mMeasured := TTestBenchmark.Measure(cFileBudgetMs, cFileRuns,
+    procedure
+    begin
+      mPatterns := TOutputPatterns.Collect(mUnit, 'C:\P\Viele.pas', mSymbols);
+    end);
+  Assert.AreEqual(cRoutines * 2, Integer(Length(mPatterns)));
+  Assert.AreEqual('R1', mPatterns[1].Routine);
+  Assert.AreEqual(Format('R%d', [cRoutines]), mPatterns[High(mPatterns)].Routine);
+  Assert.IsTrue(mMeasured.Within(cFileBudgetMs), mMeasured.Describe('Viele Routinen', cFileBudgetMs));
 end;
 
 const

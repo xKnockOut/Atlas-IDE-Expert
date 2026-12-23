@@ -67,6 +67,9 @@ type
     /// <summary>Status mit den Diensten AServices; die Laufzeit zählt ab hier.</summary>
     constructor Create(const AServices: TShellStatusServices);
     destructor Destroy; override;
+    /// <summary>Beenden: bricht die Zählung der Auflösungsgüte ab und wartet auf sie. Muss laufen, bevor der Parser
+    /// seine Anbieter verliert und die Arbeitsbereiche ihre Sperre des Index-Caches.</summary>
+    procedure StopCounting;
     /// <summary>Fehlerbericht und Diagnosepaket, nebenläufig (#874).</summary>
     procedure RegisterCommands(ACommands: TLspCommands);
     /// <summary>Status als JSON und ins Log.</summary>
@@ -221,6 +224,11 @@ begin
   FreeAndNil(FIndexResolution);
   FreeAndNil(FIndexGaps);
   inherited Destroy;
+end;
+
+procedure TShellStatusReports.StopCounting;
+begin
+  FIndexResolution.Stop;
 end;
 
 function TShellStatusReports.Workspaces: TArray<TCoreWorkspace>;

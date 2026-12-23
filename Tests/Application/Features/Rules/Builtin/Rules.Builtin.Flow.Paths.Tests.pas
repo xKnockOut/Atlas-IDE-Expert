@@ -54,6 +54,13 @@ type
     /// <summary>deref-before-nil-check: Bei zwei Zuweisungen zeigt der Weg die auf dem kürzesten Weg.</summary>
     [Test]
     procedure DerefShortestOfSeveralWays;
+    /// <summary>deref-before-nil-check: Weist ein Zweig ein neues Objekt zu, führt der Weg über den anderen; nur dessen
+    /// Wert kann nil sein.</summary>
+    [Test]
+    procedure DerefSkipsTheWayThatCreates;
+    /// <summary>deref-before-nil-check: Der Weg am Zweig mit dem Konstruktor vorbei braucht keine Zuweisung.</summary>
+    [Test]
+    procedure DerefWayAroundTheConstructor;
     /// <summary>out-param-read: Parameter, der Zweig ohne Zuweisung, das Lesen (#3670).</summary>
     [Test]
     procedure OutParamWayAroundTheAssignment;
@@ -324,6 +331,36 @@ begin
   mFinding.Path := nil;
 end;
 
+procedure TFlowPathTests.DerefSkipsTheWayThatCreates;
+var
+  mFinding: TRuleFinding;
+begin
+  mFinding := OnlyFinding(TDerefBeforeNilCheckRule.Create, Routine('  if Assigned(Merke2) then'#10 +
+    '    L := TStringList.Create'#10'  else'#10'    L := Finde;'#10'  L.Clear;'#10'  if L <> nil then'#10 +
+    '    Merke(L);'));
+  Assert.AreEqual(4, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 0, TRuleStepKind.Condition, 8, 'falsch');
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Assignment, 11, 'nil');
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Access, 12);
+  CheckStep(mFinding.Path, 3, TRuleStepKind.Condition, 13);
+  mFinding.Path := nil;
+end;
+
+procedure TFlowPathTests.DerefWayAroundTheConstructor;
+var
+  mFinding: TRuleFinding;
+begin
+  // Der kürzeste Weg führte über die Zeile 9 mit dem Konstruktor; der andere behält den Parameter.
+  mFinding := OnlyFinding(TDerefBeforeNilCheckRule.Create, Routine('  if Assigned(Merke2) then'#10 +
+    '    L := TStringList.Create'#10'  else'#10'  begin'#10'    Merke(nil);'#10'    Merke(nil);'#10'  end;'#10 +
+    '  L.Clear;'#10'  if L <> nil then'#10'    Merke(L);'));
+  Assert.AreEqual(3, Integer(Length(mFinding.Path)));
+  CheckStep(mFinding.Path, 0, TRuleStepKind.Condition, 8, 'falsch');
+  CheckStep(mFinding.Path, 1, TRuleStepKind.Access, 15);
+  CheckStep(mFinding.Path, 2, TRuleStepKind.Condition, 16);
+  mFinding.Path := nil;
+end;
+
 procedure TFlowPathTests.OutParamWayAroundTheAssignment;
 var
   mFinding: TRuleFinding;
@@ -375,7 +412,7 @@ begin
   Assert.AreEqual(2, Integer(Length(mFile.Findings[1].Path)), 'out-param-read: Parameter und Lesen');
   Assert.IsTrue(Pos('"path":[{"step":1,"kind":"assignment"', mJson) > 0, mJson);
   Assert.IsTrue(Pos('"kind":"access"', mJson) > 0, mJson);
-  Assert.AreEqual(2, Length(mSarif.Split(['"codeFlows"'])) - 1, mSarif);
+  Assert.AreEqual(2, Integer(Length(mSarif.Split(['"codeFlows"']))) - 1, mSarif);
   mFile.Findings := nil;
 end;
 

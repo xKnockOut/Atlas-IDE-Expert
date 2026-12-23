@@ -240,13 +240,14 @@ var
   // Übernimmt der Handler das Objekt selbst (AcquireExceptionObject) oder weist er der Variablen neu zu?
   function OwnsObject(const AHandler: THandler): Boolean;
   var
-    mPosition: Integer;
+    mPosition, mNext: Integer;
   begin
     for mPosition := AHandler.First to AHandler.Last do
     begin
+      mNext := NextCode(mTokens, mPosition + 1);
       if SameText(mTokens[mPosition].Text, 'AcquireExceptionObject') or
-        (SameText(mTokens[mPosition].Text, AHandler.Name) and
-        mTokens[NextCode(mTokens, mPosition + 1)].IsSymbol(':=')) then
+        (SameText(mTokens[mPosition].Text, AHandler.Name) and (mNext <= High(mTokens)) and
+        mTokens[mNext].IsSymbol(':=')) then
       begin
         Exit(True);
       end;

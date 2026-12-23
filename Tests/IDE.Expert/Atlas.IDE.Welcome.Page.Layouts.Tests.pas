@@ -34,6 +34,9 @@ type
     procedure NewSectionsGoToRoomiestColumn;
     [Test]
     procedure JsonKeepsWidthAndVisibility;
+    /// <summary>Kachel „Versionen“: im Atlas-Layout direkt unter „Sprint“, vor der Hilfe.</summary>
+    [Test]
+    procedure VersionsStandBelowSprint;
   end;
 
   [TestFixture]
@@ -70,6 +73,12 @@ type
     procedure ResetRestoresAtlasLayout;
     [Test]
     procedure AdoptsNewSectionsOnlyWhenStored;
+    /// <summary>„Versionen“ steht im Katalog neben „Sprint“ und folgt welcomePage.versions.</summary>
+    [Test]
+    procedure VersionsFollowTheirSetting;
+    /// <summary>Ein gespeichertes Layout ohne „Versionen“ lädt weiter und bekommt die Kachel dazu.</summary>
+    [Test]
+    procedure SavedLayoutGetsVersions;
   end;
 
 implementation
@@ -153,13 +162,13 @@ begin
   mMoved := TAtlasWelcomeLayout.Atlas.MovedTo(TAtlasWelcomeIds.cState, 0, TAtlasWelcomeIds.cContinue);
   mColumns := mMoved.Arrange(AtlasSections, 2);
   Assert.AreEqual('atlas.state,atlas.continue,atlas.projects,atlas.history,atlas.tests', Joined(mColumns[0]));
-  Assert.AreEqual('atlas.unsaved,atlas.news,atlas.discover,atlas.setup,atlas.issues,atlas.sprint,atlas.help',
-    Joined(mColumns[1]));
+  Assert.AreEqual('atlas.unsaved,atlas.news,atlas.discover,atlas.setup,atlas.issues,atlas.sprint,atlas.versions,' +
+    'atlas.help', Joined(mColumns[1]));
   Assert.AreEqual(Integer(Length(TAtlasWelcomeLayout.Atlas.Slots)), Integer(Length(mMoved.Slots)));
   // Ans Ende einer Spalte; unbekanntes ABefore heißt ebenso ans Ende.
   mColumns := mMoved.MovedTo(TAtlasWelcomeIds.cState, 1, '').Arrange(AtlasSections, 2);
-  Assert.AreEqual('atlas.unsaved,atlas.news,atlas.discover,atlas.setup,atlas.issues,atlas.sprint,atlas.help,' +
-    'atlas.state', Joined(mColumns[1]));
+  Assert.AreEqual('atlas.unsaved,atlas.news,atlas.discover,atlas.setup,atlas.issues,atlas.sprint,atlas.versions,' +
+    'atlas.help,atlas.state', Joined(mColumns[1]));
   mColumns := mMoved.MovedTo(TAtlasWelcomeIds.cState, 1, 'gibt.es.nicht').Arrange(AtlasSections, 2);
   Assert.AreEqual('atlas.state', mColumns[1][High(mColumns[1])]);
   // Gleiche Stelle: unverändert.
@@ -205,11 +214,11 @@ begin
   Assert.IsTrue(mLayout.MovedBy(TAtlasWelcomeIds.cState, TAtlasWelcomeMove.Right, AtlasSections, mMoved));
   mColumns := mMoved.Arrange(AtlasSections, 2);
   Assert.AreEqual(TAtlasWelcomeIds.cState, mColumns[1][0]);
-  // Runter bis ans Ende der Spalte: die vorletzte Kachel (Sprint, #1277) hinter die Hilfe.
+  // Runter bis ans Ende der Spalte: die vorletzte Kachel (Versionen) hinter die Hilfe.
   mLayout := TAtlasWelcomeLayout.Atlas;
-  Assert.IsTrue(mLayout.MovedBy(TAtlasWelcomeIds.cSprint, TAtlasWelcomeMove.Down, AtlasSections, mMoved));
+  Assert.IsTrue(mLayout.MovedBy(TAtlasWelcomeIds.cVersions, TAtlasWelcomeMove.Down, AtlasSections, mMoved));
   mColumns := mMoved.Arrange(AtlasSections, 2);
-  Assert.AreEqual(TAtlasWelcomeIds.cSprint, mColumns[1][High(mColumns[1])]);
+  Assert.AreEqual(TAtlasWelcomeIds.cVersions, mColumns[1][High(mColumns[1])]);
 end;
 
 procedure TAtlasWelcomeArrangeTests.CtrlArrowsStopAtTheEdge;
@@ -298,7 +307,7 @@ var
   mAdded: TArray<string>;
   mSlot: TAtlasWelcomeSlot;
 begin
-  // Links stehen vier Plätze, rechts sieben: jeder Platz zählt 1.
+  // Links stehen weniger Plätze als rechts: jeder Platz zählt 1.
   mLayout := TAtlasWelcomeLayout.Atlas.Adopted([TAtlasWelcomeIds.cState, 'plugin.neu'], nil, mAdded);
   Assert.AreEqual('plugin.neu', Joined(mAdded));
   Assert.IsTrue(mLayout.SlotOf('plugin.neu', mSlot));
@@ -335,6 +344,18 @@ begin
   Assert.AreEqual(2, mSlot.Width);
   Assert.IsTrue(mLoaded.SlotOf(TAtlasWelcomeIds.cDiscover, mSlot));
   Assert.IsFalse(mSlot.Visible);
+end;
+
+procedure TAtlasWelcomeArrangeTests.VersionsStandBelowSprint;
+var
+  mLayout: TAtlasWelcomeLayout;
+  mSlot: TAtlasWelcomeSlot;
+begin
+  mLayout := TAtlasWelcomeLayout.Atlas;
+  Assert.IsTrue(mLayout.SlotOf(TAtlasWelcomeIds.cVersions, mSlot));
+  Assert.AreEqual(1, mSlot.Column);
+  Assert.AreEqual(mLayout.IndexOf(TAtlasWelcomeIds.cSprint) + 1, mLayout.IndexOf(TAtlasWelcomeIds.cVersions));
+  Assert.AreEqual(mLayout.IndexOf(TAtlasWelcomeIds.cHelp) - 1, mLayout.IndexOf(TAtlasWelcomeIds.cVersions));
 end;
 
 { TAtlasWelcomeLayoutsTests }
@@ -610,6 +631,85 @@ begin
   // Beim nächsten Start ist nichts mehr neu.
   TAtlasWelcomeCustomizing.Adopted(mAdopted, [TAtlasWelcomeIds.cIssues, TAtlasWelcomeIds.cHelp], nil, mAdded);
   Assert.AreEqual(0, Integer(Length(mAdded)));
+end;
+
+procedure TAtlasWelcomeCustomizingTests.VersionsFollowTheirSetting;
+var
+  mSettings: TAtlasPluginSettings;
+  mCatalog: TArray<TAtlasWelcomeCatalogItem>;
+  mSlot: TAtlasWelcomeSlot;
+  mIndex: Integer;
+begin
+  Assert.AreEqual('WelcomePageVersions', TAtlasWelcomeCustomizing.SettingOf(TAtlasWelcomeIds.cVersions));
+  mCatalog := TAtlasWelcomeCustomizing.Catalog;
+  for mIndex := 0 to High(mCatalog) do
+  begin
+    Assert.AreEqual(TAtlasWelcomeLayout.Atlas.Slots[mIndex].Id, mCatalog[mIndex].Id, 'Reihenfolge des Layouts');
+  end;
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(TAtlasWelcomeCustomizing.IsOn(mSettings, TAtlasWelcomeIds.cVersions), 'Vorgabe an');
+  // Auge an der Kachel: setzt welcomePage.versions aus, der Platz bleibt.
+  mSettings := TAtlasWelcomeCustomizing.WithSection(mSettings, TAtlasWelcomeIds.cVersions, False);
+  Assert.IsFalse(mSettings.WelcomePageVersions);
+  Assert.IsTrue(mSettings.WelcomePageSprint, 'nur diese Kachel');
+  Assert.IsTrue(TAtlasWelcomeCustomizing.Load(mSettings).Current.SlotOf(TAtlasWelcomeIds.cVersions, mSlot));
+  Assert.IsFalse(mSlot.Visible);
+  Assert.AreEqual(TAtlasWelcomeIds.cVersions, Joined(TAtlasWelcomeCustomizing.Hidden(mSettings,
+    [TAtlasWelcomeIds.cSprint, TAtlasWelcomeIds.cVersions])));
+end;
+
+/// <summary>Einstellungen mit einem eigenen Layout „Arbeit“, gespeichert von einer Version ohne die Kachel
+/// „Versionen“: Zustandskachel links oben, „Meine Issues“ zweispaltig.</summary>
+function SettingsWithoutVersions: TAtlasPluginSettings;
+begin
+  Result := TAtlasPluginSettings.Defaults;
+  Result.WelcomePageActiveLayout := 'Arbeit';
+  Result.WelcomePageLayouts := '[{"name":"Arbeit","columns":2,"slots":[' +
+    '{"id":"atlas.state","column":0,"width":1,"visible":true},' +
+    '{"id":"atlas.continue","column":0,"width":1,"visible":true},' +
+    '{"id":"atlas.projects","column":0,"width":1,"visible":true},' +
+    '{"id":"atlas.history","column":0,"width":1,"visible":true},' +
+    '{"id":"atlas.tests","column":0,"width":1,"visible":true},' +
+    '{"id":"atlas.unsaved","column":1,"width":1,"visible":true},' +
+    '{"id":"atlas.news","column":1,"width":1,"visible":true},' +
+    '{"id":"atlas.discover","column":1,"width":1,"visible":true},' +
+    '{"id":"atlas.setup","column":1,"width":1,"visible":true},' +
+    '{"id":"atlas.issues","column":0,"width":2,"visible":true},' +
+    '{"id":"atlas.sprint","column":1,"width":1,"visible":true},' +
+    '{"id":"atlas.help","column":1,"width":1,"visible":true}]}]';
+end;
+
+procedure TAtlasWelcomeCustomizingTests.SavedLayoutGetsVersions;
+const
+  cLeft = 'atlas.state,atlas.continue,atlas.projects,atlas.history,atlas.tests,atlas.issues';
+  cRight = 'atlas.unsaved,atlas.news,atlas.discover,atlas.setup,atlas.sprint,atlas.help';
+var
+  mSettings: TAtlasPluginSettings;
+  mLayout: TAtlasWelcomeLayout;
+  mColumns: TArray<TArray<string>>;
+  mAdded: TArray<string>;
+begin
+  mSettings := SettingsWithoutVersions;
+  mLayout := TAtlasWelcomeCustomizing.Load(mSettings).Current;
+  Assert.AreEqual('Arbeit', mLayout.Name);
+  Assert.AreEqual(12, Integer(Length(mLayout.Slots)), 'das Layout lädt wie gespeichert');
+  // Schon vor dem Aufnehmen zu sehen: am Ende der Vorgabespalte.
+  mColumns := mLayout.Arrange(AtlasSections, 2);
+  Assert.AreEqual(cLeft, Joined(mColumns[0]));
+  Assert.AreEqual(cRight + ',atlas.versions', Joined(mColumns[1]));
+  // Aufgenommen wie jede neue Kachel: Ende der Spalte mit dem meisten Platz, alles andere bleibt stehen.
+  mSettings := TAtlasWelcomeCustomizing.Adopted(mSettings, [TAtlasWelcomeIds.cSprint, TAtlasWelcomeIds.cVersions],
+    nil, mAdded);
+  Assert.AreEqual(TAtlasWelcomeIds.cVersions, Joined(mAdded));
+  mLayout := TAtlasWelcomeCustomizing.Load(mSettings).Current;
+  mColumns := mLayout.Arrange(AtlasSections, 2);
+  Assert.AreEqual(cLeft + ',atlas.versions', Joined(mColumns[0]));
+  Assert.AreEqual(cRight, Joined(mColumns[1]));
+  Assert.AreEqual(2, mLayout.WidthOf(TAtlasWelcomeIds.cIssues), 'Breiten bleiben');
+  Assert.IsTrue(mLayout.Slots[mLayout.IndexOf(TAtlasWelcomeIds.cVersions)].Visible);
+  // „Zurücksetzen“ stellt sie an ihren Platz im Atlas-Layout.
+  mLayout := TAtlasWelcomeCustomizing.Load(TAtlasWelcomeCustomizing.Reset(mSettings)).Current;
+  Assert.AreEqual(mLayout.IndexOf(TAtlasWelcomeIds.cSprint) + 1, mLayout.IndexOf(TAtlasWelcomeIds.cVersions));
 end;
 
 initialization

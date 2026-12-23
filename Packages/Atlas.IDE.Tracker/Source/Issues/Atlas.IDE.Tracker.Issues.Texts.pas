@@ -53,7 +53,7 @@ type
     IssueChecklistAddTitle, IssueDevDiffEmpty, IssueDevDiffFailed, IssueDevDiffTitle, IssueDevNoProject,
     IssueDevSwitchAsk, IssueDevSwitchFailed, IssueDevSwitched, IssueDevUnitMissing, PaletteIssuesGroup,
     PaletteIssuesRecent, PaletteIssuesSearching, PaletteIssuesNone, PaletteIssuesKeys, PaletteIssuesNoRecent,
-    PaletteIssuesNoTracker, PaletteIssuesTimeout, PaletteIssuesCannotStart, IssuePreviewPrompt,
+    PaletteIssuesNoTracker, PaletteIssuesTimeout, PaletteIssuesCannotStart, IssueStartNoProject, IssuePreviewPrompt,
     IssuePreviewInvalidKey, IssueChecklistStatusHint, IssuePreviewCaption, IssueChecklistStatusLine,
     IssueChecklistProgress, IssuePreviewAttachHint, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack,
     KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed,
@@ -115,8 +115,9 @@ type
     IssueNotifyAssignedOther, IssueNotifyState, IssueNotifyChanged, IssueNotifyStateOpen, IssueNotifyStateClosed,
     IssueNotifyMore, IssueNotifyErrorToken, IssueNotifyErrorNetwork, IssueNotifyErrorOther, IssueNotifyErrorText,
     IssueNotifyErrorQuery, IssueNotifyErrorUnreadable, IssueNotifyErrorStatus, IssueNotifyErrorReason,
-    TrackerLoginNoTracker, WelcomeIssuesFilterOpen, WelcomeIssuesFilterDone, IssueReopenedNotice,
-    IssueReopenedNoticePlain, WelcomeIssuesCreated, WelcomeIssuesSwitched, WelcomeIssuesRemembered,
+    TrackerLoginNoTracker, WelcomeIssuesFilterOpen, WelcomeIssuesFilterDone, WelcomeIssuesFilterVersion,
+    WelcomeIssuesFilterFirst, IssueReopenedNotice, IssueReopenedNoticePlain, WelcomeIssuesCreated,
+    WelcomeIssuesSwitched, WelcomeIssuesRemembered,
     WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
     WelcomeIssuesNotStarted, WelcomeIssuesStartLocked, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign,
     WelcomeIssuesHookFailed,
@@ -127,7 +128,7 @@ type
     IssuesProjectTogether, IssuesQueryTaken, IssuesQueryKnown,
     WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
     WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
-    WelcomeIssuesFollowFailed, IssueNotifyQuote, WelcomeIssuesRowGone, WelcomeIssuesOtherTracker);
+    WelcomeIssuesFollowFailed, IssueNotifyQuote, WelcomeIssuesRowGone);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -144,6 +145,27 @@ type
     /// <summary>Kurztext „ATL-123 · 3 offen“ (Statusfeld); ohne aktuelles Issue „3 offen“ mit dem Anbieter.
     /// </summary>
     class function TileText(const AView: TAtlasIssuesView): string; static;
+  end;
+
+  /// <summary>Befehle, Rückfragen und Meldungen der Versionen: als veröffentlicht markieren, offene Issues
+  /// verschieben.</summary>
+  TAtlasVersionMessageId = (ReleaseCaption, CloseCaption, MoveCaption, MoveCaptionOne, MenuOpen, MenuBrowse,
+    MenuCancelMove, ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly,
+    ReleaseOpenOnlyOne, CloseOpenOnly, CloseOpenOnlyOne, OpenUnknown, Released, Closed, StillOpen, StillOpenOne,
+    MoveDone, MoveDoneOne, MovePartly, MoveItemReason, MoveItemMore, MoveUnclear, MoveUnclearMany, MoveNotStarted,
+    MoveProgress, MoveNoTarget, MoveNoMilestone, MoveNoIssues, LockedBulk, LockedBusy, CountsMissing, FilterCapped,
+    MoveNoAnswer, CountsLate);
+
+  /// <summary>Zugriff auf die Texte zu TAtlasVersionMessageId.</summary>
+  TAtlasVersionMessages = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasVersionMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasVersionMessageId; const AArgs: array of const): string; static;
+    /// <summary>Grund AError als Satz, wenn der Tracker Versionen, Issues oder einen Befehl nicht lesen ließ; '' bei
+    /// None. Die Zeitgrenze ohne Zahl: Sie ist je Schritt eine andere.</summary>
+    class function ReadError(AError: TAtlasCiFetchError): string; static;
   end;
 
   TAtlasTestResultsMessageId = (WelcomeTestsTitle, CiLoginNoServer, NotificationsBuildServerRed, CiLoginSaved,
@@ -461,6 +483,7 @@ const
      'Keine Antwort innerhalb von 5 s.',
      '%s kann hier nicht begonnen werden: Es ist kein Projekt offen, „Meine Issues“ ist aus oder ein anderes '
        + 'Issue wird gerade begonnen.',
+     '%s kann hier nicht begonnen werden: Kein offenes Projekt gehört zu diesem Tracker.',
      'Kennung oder Adresse des Issues (z. B. %s):',
      '„%s“ ist keine gültige Kennung.',
      'Klick zeigt die Checkliste in „Atlas-Issue“',
@@ -525,6 +548,7 @@ const
      'No issue tracker set for this project (section tracker of .atlas).',
      'No answer within 5 s.',
      '%s cannot be started here: no project is open, “My issues” is off or another issue is being started.',
+     '%s cannot be started here: no open project belongs to this tracker.',
      'Issue key or address (e.g. %s):',
      '"%s" is not a valid key.',
      'Click shows the checklist in “Atlas issue”',
@@ -739,6 +763,8 @@ const
      'Issue-Tracker: Das aktive Projekt nennt in seiner .atlas keinen Tracker (Abschnitt „tracker“).',
      '„%s“, meine offen',
      '„%s“, meine erledigt',
+     '„%s“, offen',
+     '„%s“, erste %d offene',
      '%s ist wieder offen: „%s“ (%s)',
      '%s ist wieder offen · Zustand → %s',
      'Branch %s von %s angelegt, Projekt wird geöffnet.',
@@ -786,8 +812,7 @@ const
      'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).',
      '„%s“',
      'Meine Issues: Die Liste ist inzwischen neu, %s ist darin nicht eindeutig zu finden. Bitte in der neuen Liste '
-       + 'wählen.',
-     'Meine Issues: %s gehört zu keinem der gezeigten Tracker-Projekte und wurde nicht begonnen.'),
+       + 'wählen.'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
@@ -809,6 +834,8 @@ const
      'Issue tracker: the active project names no tracker in its .atlas (section “tracker”).',
      '“%s”, my open',
      '“%s”, my done',
+     '“%s”, open',
+     '“%s”, first %d open',
      '%s is open again: “%s” (%s)',
      '%s is open again · state → %s',
      'Branch %s created from %s, opening the project.',
@@ -856,8 +883,7 @@ const
      'Further working copy %s: branch %s not created (%s).',
      '“%s”',
      'My issues: the list has changed in the meantime and no longer identifies %s clearly. Please choose it in the new '
-       + 'list.',
-     'My issues: %s belongs to none of the tracker projects shown and was not started.'));
+       + 'list.'));
 
 { TAtlasMyIssuesMessages }
 
@@ -901,6 +927,114 @@ begin
     mHead := Text(TAtlasMyIssuesMessageId.WelcomeIssuesTitle);
   end;
   Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusTile, [mHead, AView.OpenCount]);
+end;
+
+const
+  cVersionMessages: array[TAtlasLanguage, TAtlasVersionMessageId] of string = (
+    ('%s als veröffentlicht markieren …',
+     'Meilenstein %s schließen …',
+     '%d offene Issues verschieben …',
+     '1 offenes Issue verschieben …',
+     'Offene Issues zeigen',
+     'Im Browser öffnen',
+     'Verschieben abbrechen',
+     'Version %s von %s als veröffentlicht markieren?',
+     'Nutzen andere Projekte denselben Versionssatz, gilt sie auch dort als veröffentlicht.',
+     'Meilenstein %s von %s schließen?',
+     '%d Issues sind noch offen. Danach fragt Atlas, wohin sie verschoben werden.',
+     '1 Issue ist noch offen. Danach fragt Atlas, wohin es verschoben wird.',
+     '%d Issues sind noch offen und bleiben in dieser Version.',
+     '1 Issue ist noch offen und bleibt in dieser Version.',
+     '%d Issues sind noch offen und bleiben in diesem Meilenstein.',
+     '1 Issue ist noch offen und bleibt in diesem Meilenstein.',
+     'Wie viele Issues darin noch offen sind, ist nicht bekannt.',
+     '%s ist veröffentlicht.',
+     'Meilenstein %s ist geschlossen.',
+     '%d Issues sind noch offen.',
+     '1 Issue ist noch offen.',
+     '%d Issues nach %s verschoben.',
+     '1 Issue nach %s verschoben.',
+     '%d von %d Issues nach %s verschoben.',
+     '%s: %s',
+     '… und %d weitere',
+     'Bitte im Tracker nachsehen, ob das Issue verschoben ist.',
+     'Bitte im Tracker nachsehen, ob diese %d Issues verschoben sind.',
+     'Nicht begonnen (%d): %s',
+     'Verschiebe %d von %d …',
+     'Es gibt keine andere unveröffentlichte Version. Legen Sie sie zuerst im Tracker an.',
+     'Es gibt keinen anderen offenen Meilenstein. Legen Sie ihn zuerst auf GitHub an.',
+     '%s hat keine offenen Issues.',
+     'Issues verschieben ist nicht verfügbar.',
+     'Atlas ändert gerade eine Version.',
+     'Zahlen fehlen: %s',
+     '%s, erste %d von %d',
+     'Keine Antwort.',
+     'Der Tracker hat nicht rechtzeitig gezählt.'),
+    ('Mark %s as released …',
+     'Close milestone %s …',
+     'Move %d open issues …',
+     'Move 1 open issue …',
+     'Show open issues',
+     'Open in browser',
+     'Cancel moving',
+     'Mark version %s of %s as released?',
+     'If other projects use the same set of versions, it is released there too.',
+     'Close milestone %s of %s?',
+     '%d issues are still open. Atlas then asks where to move them.',
+     '1 issue is still open. Atlas then asks where to move it.',
+     '%d issues are still open and stay in this version.',
+     '1 issue is still open and stays in this version.',
+     '%d issues are still open and stay in this milestone.',
+     '1 issue is still open and stays in this milestone.',
+     'The number of issues still open in it is unknown.',
+     '%s is released.',
+     'Milestone %s is closed.',
+     '%d issues are still open.',
+     '1 issue is still open.',
+     '%d issues moved to %s.',
+     '1 issue moved to %s.',
+     '%d of %d issues moved to %s.',
+     '%s: %s',
+     '… and %d more',
+     'Please check in the tracker whether the issue was moved.',
+     'Please check in the tracker whether these %d issues were moved.',
+     'Not started (%d): %s',
+     'Moving %d of %d …',
+     'There is no other unreleased version. Create one in the tracker first.',
+     'There is no other open milestone. Create one on GitHub first.',
+     '%s has no open issues.',
+     'Moving issues is not available.',
+     'Atlas is changing a version right now.',
+     'Counts are missing: %s',
+     '%s, first %d of %d',
+     'No answer.',
+     'The tracker did not finish counting in time.'));
+
+{ TAtlasVersionMessages }
+
+class function TAtlasVersionMessages.Text(AId: TAtlasVersionMessageId): string;
+begin
+  Result := cVersionMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasVersionMessages.Fmt(AId: TAtlasVersionMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cVersionMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasVersionMessages.ReadError(AError: TAtlasCiFetchError): string;
+begin
+  case AError of
+    TAtlasCiFetchError.None:
+      Result := '';
+    TAtlasCiFetchError.Timeout:
+      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteTimeout);
+    // Verborgene Projekte melden die Tracker als „nicht gefunden“: Es fehlt der Zugang.
+    TAtlasCiFetchError.NotFound:
+      Result := TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Unauthorized, '');
+  else
+    Result := TAtlasIssueMessages.FetchError(AError, '');
+  end;
 end;
 
 const

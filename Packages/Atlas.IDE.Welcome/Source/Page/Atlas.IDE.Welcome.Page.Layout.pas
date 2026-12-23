@@ -6,10 +6,10 @@
 /// TAtlasWelcomeLayout.Atlas ist die Standardanordnung (links
 /// Weiterarbeiten, Projekte, Projektverlauf, Testergebnisse; rechts
 /// Zustandskachel, Nicht gesichert, Neu in Atlas, Atlas entdecken, Projekt
-/// einrichten, Meine Issues, Hilfe). Arrange verteilt die eingeschalteten
-/// Bereiche auf eine gewünschte Spaltenzahl: Bereiche, die das Layout nicht
-/// kennt, kommen ans Ende ihrer Vorgabespalte; bei weniger Spalten rücken die
-/// rechten Spalten unter die linken (schmales Fenster „Atlas-Start“).
+/// einrichten, Meine Issues, Sprint, Versionen, Hilfe). Arrange verteilt die
+/// eingeschalteten Bereiche auf eine gewünschte Spaltenzahl: Bereiche, die das
+/// Layout nicht kennt, kommen ans Ende ihrer Vorgabespalte; bei weniger Spalten
+/// rücken die rechten Spalten unter die linken (schmales Fenster „Atlas-Start“).
 /// Für eigene Layouts (#767) gibt es je Platz Breite (eine oder zwei Spalten)
 /// und Sichtbarkeit sowie Bearbeitungen als reine Funktionen: Verschieben an
 /// eine Stelle (Ziehen), um einen Schritt (Strg+Pfeiltasten), Breite,
@@ -255,7 +255,7 @@ begin
   Result.Name := TAtlasWelcomeLayout.cDefaultName;
   Result.Columns := 2;
   // Testergebnisse (#763) nach dem Projektverlauf, Nicht gesichert (#762) unter der Kachel,
-  // Meine Issues (#765), Sprint (#1277) und Hilfe (#766) am Ende der rechten Spalte.
+  // Meine Issues (#765), Sprint (#1277), Versionen und Hilfe (#766) am Ende der rechten Spalte.
   Result.Slots := [
     TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cContinue, 0),
     TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cProjects, 0),
@@ -268,6 +268,7 @@ begin
     TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cSetup, 1),
     TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cIssues, 1),
     TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cSprint, 1),
+    TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cVersions, 1),
     TAtlasWelcomeSlot.Create(TAtlasWelcomeIds.cHelp, 1)];
 end;
 

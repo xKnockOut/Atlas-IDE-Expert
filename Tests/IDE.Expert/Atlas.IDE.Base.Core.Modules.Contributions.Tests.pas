@@ -35,6 +35,9 @@ type
     procedure MenuEntriesWithoutCommand;
     [Test]
     procedure SaveListenersGetTheFile;
+    /// <summary>Vor einem Umbau (#4005): Ein Hörer mit Fehler hält weder die übrigen noch den Umbau auf.</summary>
+    [Test]
+    procedure CodeEditListenersGetActionAndFiles;
 
     [Test]
     procedure NewCommandSetsFields;
@@ -44,6 +47,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Undo.Contract,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions;
@@ -62,7 +67,8 @@ type
   end;
 
   TSource = class(TInterfacedObject, IAtlasCommandSource, IAtlasMenuSource, IAtlasAppliesSettings,
-    IAtlasFollowsTheme, IAtlasHoverValueSource, IAtlasKeySource, IAtlasFollowsEditorView, IAtlasFollowsSaves)
+    IAtlasFollowsTheme, IAtlasHoverValueSource, IAtlasKeySource, IAtlasFollowsEditorView, IAtlasFollowsSaves,
+    IAtlasCodeEditsListener)
   private
     FPrefix: string;
     FFail: Boolean;
@@ -78,6 +84,7 @@ type
     function Keys: TArray<TAtlasModuleKey>;
     procedure EditorViewActivated;
     procedure FileSaved(const AFileName: string);
+    procedure BeforeCodeEdits(const AAction: string; const AFiles: TArray<TAtlasFileChange>);
   end;
 
 { TFakeModule }
@@ -218,6 +225,15 @@ begin
   end;
 end;
 
+procedure TSource.BeforeCodeEdits(const AAction: string; const AFiles: TArray<TAtlasFileChange>);
+begin
+  Log := Log + Format('%s: %d;', [AAction, Length(AFiles)]);
+  if FFail then
+  begin
+    raise EInvalidOp.Create('kaputt');
+  end;
+end;
+
 function Provide(const AScope: IAtlasModuleScope; ASource: TSource): TSource;
 var
   mRef: IInterface;
@@ -232,6 +248,7 @@ begin
   AScope.Provide(IAtlasKeySource, mRef);
   AScope.Provide(IAtlasFollowsEditorView, mRef);
   AScope.Provide(IAtlasFollowsSaves, mRef);
+  AScope.Provide(IAtlasCodeEditsListener, mRef);
 end;
 
 { TModuleContributionsTests }
@@ -535,6 +552,38 @@ begin
   Assert.AreEqual('saved C:\Src\Main.pas;', mGood.Log, 'der zweite hört trotzdem');
   Assert.AreEqual(0, Integer(Length(TAtlasModuleContributions.FileSaved(nil, 'C:\A.pas'))), 'ohne Registry');
   mFailures := nil;
+  mScope := nil;
+  mRegistry.UnregisterModule('atlas.a');
+  mRegistry := nil;
+end;
+
+procedure TModuleContributionsTests.CodeEditListenersGetActionAndFiles;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mModule: IAtlasModule;
+  mFailing, mGood: TSource;
+  mFailures: TArray<string>;
+  mFiles: TArray<TAtlasFileChange>;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mModule := TFakeModule.Create('atlas.a');
+  mScope := mRegistry.RegisterModule(mModule);
+  mFailing := Provide(mScope, TSource.Create('A', True, ''));
+  mGood := Provide(mScope, TSource.Create('B', False, ''));
+  SetLength(mFiles, 2);
+  mFailures := TAtlasModuleContributions.BeforeCodeEdits(mRegistry, 'Umbenennen', mFiles);
+  Assert.AreEqual(1, Integer(Length(mFailures)));
+  Assert.IsTrue(mFailures[0].StartsWith('IAtlasCodeEditsListener: EInvalidOp'));
+  Assert.AreEqual('Umbenennen: 2;', mFailing.Log);
+  Assert.AreEqual('Umbenennen: 2;', mGood.Log, 'der zweite hört trotzdem');
+  mModule.Stop;
+  Assert.AreEqual(0, Integer(Length(TAtlasModuleContributions.BeforeCodeEdits(mRegistry, 'Umbenennen', mFiles))));
+  Assert.AreEqual('Umbenennen: 2;', mGood.Log, 'ein gestopptes Modul hört nichts');
+  Assert.AreEqual(0, Integer(Length(TAtlasModuleContributions.BeforeCodeEdits(nil, 'Umbenennen', mFiles))),
+    'ohne Registry');
+  mFailures := nil;
+  mModule := nil;
   mScope := nil;
   mRegistry.UnregisterModule('atlas.a');
   mRegistry := nil;

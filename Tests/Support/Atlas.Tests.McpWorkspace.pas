@@ -22,6 +22,7 @@ type
     FNamespaces: TArray<string>;
     FFiles: TArray<string>;
     FProjectFiles: TArray<string>;
+    FPending: string;
   public
     constructor Create(const ASettings: TServerSettings);
     function Settings: TServerSettings;
@@ -50,6 +51,8 @@ type
     property Files: TArray<string> read FFiles write FFiles;
     /// <summary>Dateien des aktiven Projekts; ohne Angabe keine.</summary>
     property OwnFiles: TArray<string> read FProjectFiles write FProjectFiles;
+    /// <summary>Grund, aus dem der Index noch nicht fertig ist (Antwort von Ready); '' = fertig.</summary>
+    property Pending: string read FPending write FPending;
   end;
 
 implementation
@@ -103,8 +106,8 @@ end;
 
 function TFakeMcpWorkspace.Ready(out AReason: string): Boolean;
 begin
-  AReason := '';
-  Result := True;
+  AReason := FPending;
+  Result := FPending = '';
 end;
 
 function TFakeMcpWorkspace.WaitForIndex(ATimeoutMs: Cardinal): Boolean;

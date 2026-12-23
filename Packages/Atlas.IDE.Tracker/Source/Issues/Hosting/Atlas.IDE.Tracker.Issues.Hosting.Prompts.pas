@@ -15,6 +15,8 @@ type
     /// <inheritdoc/>
     function Confirm(const AText: string): Boolean;
     /// <inheritdoc/>
+    function ConfirmRisk(const AText: string): Boolean;
+    /// <inheritdoc/>
     procedure Inform(const AText: string);
     /// <inheritdoc/>
     procedure Warn(const AText: string);
@@ -43,6 +45,11 @@ uses
 function TAtlasTrackerPrompts.Confirm(const AText: string): Boolean;
 begin
   Result := MessageDlg(AText, mtConfirmation, [mbYes, mbNo], 0) = mrYes;
+end;
+
+function TAtlasTrackerPrompts.ConfirmRisk(const AText: string): Boolean;
+begin
+  Result := MessageDlg(AText, mtConfirmation, [mbYes, mbNo], 0, mbNo) = mrYes;
 end;
 
 procedure TAtlasTrackerPrompts.Inform(const AText: string);

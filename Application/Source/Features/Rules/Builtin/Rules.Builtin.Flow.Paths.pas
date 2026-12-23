@@ -15,6 +15,9 @@ uses
   Atlas.Common.Findings.Contract;
 
 type
+  /// <summary>Frage an einen Knoten des Kontrollflussgraphen.</summary>
+  TFlowNodeTest = reference to function(ANode: TFlowNode): Boolean;
+
   /// <summary>Vorgänger je Knoten einer Breitensuche; Wurzel ist der Knoten, von dem die Suche ausgeht.</summary>
   TFlowPathTrace = class
   strict private
@@ -45,6 +48,11 @@ type
     /// <summary>Kürzester Weg von AFrom zu ATarget, beide eingeschlossen (ohne Wege, die nur über eine Ausnahme
     /// führen); nil ohne Weg.</summary>
     class function ChainBetween(AGraph: TControlFlowGraph; AFrom, ATarget: TFlowNode): TArray<TFlowNode>; static;
+    /// <summary>Kürzester Weg zu ATarget von dem nächsten Knoten davor, auf den AOrigin zutrifft, oder vom Anfang der
+    /// Routine, beide eingeschlossen (ohne Wege, die nur über eine Ausnahme führen). Über Knoten, auf die AAvoid
+    /// zutrifft, führt er nicht. nil ohne Weg.</summary>
+    class function ChainFromOrigin(AGraph: TControlFlowGraph; ATarget: TFlowNode; const AOrigin,
+      AAvoid: TFlowNodeTest): TArray<TFlowNode>; static;
     /// <summary>Der Weg vom Anfang der Routine zu ATarget als Schritte: AFirst, die Bedingungen und Schleifen, ALast
     /// (#2574, #3670); AUnassigned wie bei ChainFromEntry. nil ohne Weg.</summary>
     class function FromEntry(AGraph: TControlFlowGraph; ATarget: TFlowNode; const AUnassigned: string;
@@ -346,6 +354,45 @@ end;
 class function TFlowPathSteps.ChainBetween(AGraph: TControlFlowGraph; AFrom, ATarget: TFlowNode): TArray<TFlowNode>;
 begin
   Result := ShortestChain(AGraph, AFrom, ATarget, '');
+end;
+
+class function TFlowPathSteps.ChainFromOrigin(AGraph: TControlFlowGraph; ATarget: TFlowNode; const AOrigin,
+  AAvoid: TFlowNodeTest): TArray<TFlowNode>;
+var
+  mNexts: TArray<TFlowNode>;
+  mQueue: TArray<TFlowNode>;
+  mHead: Integer;
+  mCurrent, mBefore: TFlowNode;
+begin
+  Result := nil;
+  // Breitensuche rückwärts: mNexts hält je Knoten den nächsten auf dem Weg zu ATarget.
+  SetLength(mNexts, AGraph.Nodes.Count);
+  mNexts[ATarget.Index] := ATarget;
+  mQueue := [ATarget];
+  mHead := 0;
+  while mHead < Length(mQueue) do
+  begin
+    mCurrent := mQueue[mHead];
+    Inc(mHead);
+    if (mCurrent = AGraph.Entry) or ((mCurrent <> ATarget) and AOrigin(mCurrent)) then
+    begin
+      Result := [mCurrent];
+      while mCurrent <> ATarget do
+      begin
+        mCurrent := mNexts[mCurrent.Index];
+        Result := Result + [mCurrent];
+      end;
+      Exit;
+    end;
+    for mBefore in mCurrent.Predecessors do
+    begin
+      if (mNexts[mBefore.Index] = nil) and WalksOnEdge(mBefore, '', mCurrent) and not AAvoid(mBefore) then
+      begin
+        mNexts[mBefore.Index] := mCurrent;
+        mQueue := mQueue + [mBefore];
+      end;
+    end;
+  end;
 end;
 
 class function TFlowPathSteps.FromEntry(AGraph: TControlFlowGraph; ATarget: TFlowNode; const AUnassigned: string;

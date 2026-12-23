@@ -58,6 +58,7 @@ contains
   Atlas.Text.Anonymize in 'Source\Anonymize\Atlas.Text.Anonymize.pas',
   Atlas.Text.Uris in 'Source\Uris\Atlas.Text.Uris.pas',
   Atlas.Text.PortablePaths in 'Source\PortablePaths\Atlas.Text.PortablePaths.pas',
+  Atlas.Text.Hashes in 'Source\Hashes\Atlas.Text.Hashes.pas',
   Atlas.Text.BuildEvents in 'Source\BuildEvents\Atlas.Text.BuildEvents.pas',
   Atlas.Text.AppData in 'Source\AppData\Atlas.Text.AppData.pas',
   Atlas.Text.Diff in 'Source\Diff\Atlas.Text.Diff.pas',

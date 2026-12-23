@@ -41,6 +41,7 @@ var
   mHandler: THandler;
   mIndex, mClass: Integer;
   mMessage: string;
+  mHandlersRead: Boolean;
 begin
   if (AContext.Tree = nil) or not ContainsText(AContext.Text, 'raise') then
   begin
@@ -48,15 +49,21 @@ begin
   end;
   mTokens := AContext.Tree.Tokens;
   mHandlers := nil;
+  mHandlersRead := False;
   for mIndex := 0 to High(mTokens) do
   begin
     if not mTokens[mIndex].IsKeyword('raise') then
     begin
       Continue;
     end;
-    if mHandlers = nil then
+    if not mHandlersRead then
     begin
       mHandlers := Handlers(mTokens);
+      mHandlersRead := True;
+      if mHandlers = nil then
+      begin
+        Exit;
+      end;
     end;
     if not RewrappedRaise(mTokens, mHandlers, mIndex, mHandler, mClass) then
     begin

@@ -33,6 +33,9 @@ type
     procedure MarkdownIsGermanInGermanProcess;
     [Test]
     procedure JsonHasAllNumbers;
+    /// <summary>Zähler mit dem Wert 0 stehen im JSON: Wer ein Feld direkt liest, findet es immer.</summary>
+    [Test]
+    procedure JsonHasZeroCounters;
     [Test]
     procedure ShareIsRoundedDown;
   end;
@@ -162,6 +165,36 @@ begin
     Assert.AreEqual('C:\P\UKasseDruck.pas', TJsonRead.Text(mFirst, 'file'));
     Assert.AreEqual(30, TJsonRead.Int(mFirst, 'unresolved'));
     Assert.AreEqual('with', TJsonRead.Strings(mFirst, 'topReasons')[0]);
+  finally
+    mRoot.Free;
+  end;
+end;
+
+procedure TResolutionCoverageReportTests.JsonHasZeroCounters;
+var
+  mResult: TResolutionCoverage;
+  mRoot, mCounts, mReasons: TJSONObject;
+  mReason: string;
+begin
+  mResult := Default(TResolutionCoverage);
+  mResult.Units := [UnitOf('A', 0, 0, 0)];
+  mRoot := TJsonRead.ParseObject(TResolutionCoverageReport.Json(mResult, 0));
+  try
+    Assert.IsTrue(mRoot.GetValue('generation') <> nil, 'generation');
+    Assert.IsTrue(mRoot.GetValue('unreadable') <> nil, 'unreadable');
+    for mCounts in TArray<TJSONObject>.Create(TJsonRead.Obj(mRoot, 'total'), TJsonRead.Objects(mRoot, 'units')[0]) do
+    begin
+      Assert.IsTrue(mCounts.GetValue('usages') <> nil, 'usages');
+      Assert.IsTrue(mCounts.GetValue('sure') <> nil, 'sure');
+      Assert.IsTrue(mCounts.GetValue('uncertain') <> nil, 'uncertain');
+      Assert.IsTrue(mCounts.GetValue('unresolved') <> nil, 'unresolved');
+      Assert.IsTrue(mCounts.GetValue('sharePermille') <> nil, 'sharePermille');
+      mReasons := TJsonRead.Obj(mCounts, 'reasons');
+      for mReason in TArray<string>.Create('with', 'generic', 'missingUnit', 'unknownType') do
+      begin
+        Assert.IsTrue(mReasons.GetValue(mReason) <> nil, 'reasons.' + mReason);
+      end;
+    end;
   finally
     mRoot.Free;
   end;

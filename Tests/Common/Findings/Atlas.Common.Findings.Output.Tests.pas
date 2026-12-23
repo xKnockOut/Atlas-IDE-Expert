@@ -64,6 +64,9 @@ type
     /// <summary>Der Weg ändert den Fingerabdruck nicht (Baseline, Unterdrückungen).</summary>
     [Test]
     procedure PathDoesNotChangeTheFingerprint;
+    /// <summary>In englischen Berichten steht auch die Konfidenz auf Englisch.</summary>
+    [Test]
+    procedure ConfidenceTextFollowsLanguage;
   end;
 
 implementation
@@ -74,6 +77,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Baseline,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Output;
 
 function MakeFinding(const ARuleId: string; ASeverity: TRuleSeverity; ALine: Integer): TRuleFinding; overload;
@@ -495,6 +499,24 @@ begin
   Assert.AreEqual(0, Pos('suppressions', mOutput), mOutput);
   // Text und JSON bleiben unverändert.
   Assert.AreEqual(0, Pos('partialFingerprints', TFindingsOutput.Render([mCheckedFile], TFindingsFormat.Json, nil)));
+end;
+
+procedure TFindingsOutputTests.ConfidenceTextFollowsLanguage;
+var
+  mSaved: TTextLanguage;
+begin
+  Assert.AreEqual('niedrig', TFindingsOutput.ConfidenceText(TRuleConfidence.Low));
+  Assert.AreEqual('mittel', TFindingsOutput.ConfidenceText(TRuleConfidence.Medium));
+  Assert.AreEqual('hoch', TFindingsOutput.ConfidenceText(TRuleConfidence.High));
+  mSaved := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Assert.AreEqual('low', TFindingsOutput.ConfidenceText(TRuleConfidence.Low));
+    Assert.AreEqual('medium', TFindingsOutput.ConfidenceText(TRuleConfidence.Medium));
+    Assert.AreEqual('high', TFindingsOutput.ConfidenceText(TRuleConfidence.High));
+  finally
+    TAtlasLocale.Use(mSaved);
+  end;
 end;
 
 initialization

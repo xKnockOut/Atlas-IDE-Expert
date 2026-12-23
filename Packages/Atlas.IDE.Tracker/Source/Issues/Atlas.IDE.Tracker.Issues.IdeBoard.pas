@@ -415,6 +415,10 @@ begin
   end;
   AFrame.SetOnlyMine(FOnlyMine);
   AFrame.SetEvents(BoardEvents(Self, Self));
+  if Assigned(FHooks.Versions) then
+  begin
+    AFrame.ShowVersions(FHooks.Versions());
+  end;
 end;
 
 procedure TAtlasIdeBoard.Start;

@@ -407,17 +407,17 @@ begin
   Assert.AreEqual('', FLog);
   FFrame.SetStatus('');
   FFrame.Events.Start(0);
-  Assert.AreEqual(cStart, FFrame.StatusText);
+  Assert.AreEqual(cStart, FFrame.Parts.StatusText);
   FFrame.Events.Review(0);
-  Assert.AreEqual(cReview, FFrame.StatusText);
+  Assert.AreEqual(cReview, FFrame.Parts.StatusText);
   ChangeRights(False);
-  Assert.AreEqual(cReview, FFrame.StatusText, 'nach neu gelesenen Rechten gilt der Grund weiter');
+  Assert.AreEqual(cReview, FFrame.Parts.StatusText, 'nach neu gelesenen Rechten gilt der Grund weiter');
   FFrame.SetStatus('');
   FFrame.Events.Assign(0);
-  Assert.AreEqual(cChange, FFrame.StatusText);
+  Assert.AreEqual(cChange, FFrame.Parts.StatusText);
   FFrame.SetStatus('');
   FFrame.Events.Move(0, 1);
-  Assert.AreEqual(cChange, FFrame.StatusText);
+  Assert.AreEqual(cChange, FFrame.Parts.StatusText);
 end;
 
 procedure TAtlasIdeBoardLockTests.ActionsRunWithRight;

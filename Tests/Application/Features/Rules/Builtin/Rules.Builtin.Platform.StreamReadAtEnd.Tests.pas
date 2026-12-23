@@ -16,6 +16,16 @@ type
   public
     [Test]
     procedure IssueExampleWithFix;
+    /// <summary>Liest eine Schleife den vorher geschriebenen Strom, steht die Korrektur vor der Schleife: Darin läse
+    /// jeder Durchlauf wieder vom Anfang (Endlosschleife bei repeat … until Gelesen = 0).</summary>
+    [Test]
+    procedure FixGoesBeforeTheReadingLoop;
+    /// <summary>Schreibt und liest derselbe Durchlauf, gehört die Korrektur in die Schleife.</summary>
+    [Test]
+    procedure FixStaysInTheLoopThatWrites;
+    /// <summary>Vor einer Schleife direkt hinter then ist kein Platz: Befund ohne Korrektur.</summary>
+    [Test]
+    procedure NoFixForLoopWithoutBlock;
     [Test]
     procedure WritesFollowedByReads;
     [Test]
@@ -63,6 +73,20 @@ begin
   Result := TRuleAssert.FindingCount(TStreamReadAtEndRule.Create, Probe(ADeclarations, AStatements));
 end;
 
+/// <summary>Text nach der Korrektur des einzigen Befunds; '' ohne Korrektur.</summary>
+function Fixed(const AStatements: string): string;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := TRuleAssert.Findings(TStreamReadAtEndRule.Create, Probe(cMemory, AStatements));
+  Assert.AreEqual(1, Integer(Length(mFound)), AStatements);
+  Result := '';
+  if mFound[0].Fixes <> nil then
+  begin
+    Result := TTextChanges.Apply(Probe(cMemory, AStatements), mFound[0].Fixes[0].Edits);
+  end;
+end;
+
 { TStreamReadAtEndTests }
 
 procedure TStreamReadAtEndTests.IssueExampleWithFix;
@@ -85,6 +109,46 @@ begin
     '  end;'#10), mFixed);
   TRuleAssert.Silent(TStreamReadAtEndRule.Create, mFixed);
   mFound := nil;
+end;
+
+procedure TStreamReadAtEndTests.FixGoesBeforeTheReadingLoop;
+const
+  cWrite = '  AList.SaveToStream(mStream);'#10;
+  cRewind = '  mStream.Position := 0;'#10;
+  cLoops: array[0..5] of string = (
+    '  repeat'#10'    mCount := mStream.Read(ABuffer[0], 4);'#10'  until mCount = 0;'#10,
+    '  while mCount > 0 do'#10'  begin'#10'    mCount := mStream.Read(ABuffer[0], 4);'#10'  end;'#10,
+    '  while mStream.Read(ABuffer[0], 4) > 0 do'#10'    AList.Add(AText);'#10,
+    '  for mIndex := 0 to 9 do'#10'    mStream.ReadBuffer(ABuffer[mIndex], 1);'#10,
+    '  for mText in AList do'#10'  begin'#10'    mStream.ReadBuffer(ABuffer[0], 1);'#10'  end;'#10,
+    '  for mIndex := 0 to 9 do'#10'  begin'#10'    AList.Add(AText);'#10'    repeat'#10 +
+      '      mCount := mStream.Read(ABuffer[0], 4);'#10'    until mCount = 0;'#10'  end;'#10);
+var
+  mLoop: string;
+begin
+  for mLoop in cLoops do
+  begin
+    Assert.AreEqual(Probe(cMemory, cWrite + cRewind + mLoop), Fixed(cWrite + mLoop));
+  end;
+end;
+
+procedure TStreamReadAtEndTests.FixStaysInTheLoopThatWrites;
+begin
+  Assert.AreEqual(Probe(cMemory, '  for mIndex := 0 to 9 do'#10'  begin'#10'    AList.SaveToStream(mStream);'#10 +
+    '    mStream.Position := 0;'#10'    AList.LoadFromStream(mStream);'#10'  end;'#10),
+    Fixed('  for mIndex := 0 to 9 do'#10'  begin'#10'    AList.SaveToStream(mStream);'#10 +
+    '    AList.LoadFromStream(mStream);'#10'  end;'#10));
+  Assert.AreEqual(Probe(cMemory, '  for mIndex := 0 to 9 do'#10'  begin'#10'    AList.SaveToStream(mStream);'#10 +
+    '    mStream.Position := 0;'#10'    repeat'#10'      mCount := mStream.Read(ABuffer[0], 4);'#10 +
+    '    until mCount = 0;'#10'  end;'#10),
+    Fixed('  for mIndex := 0 to 9 do'#10'  begin'#10'    AList.SaveToStream(mStream);'#10'    repeat'#10 +
+    '      mCount := mStream.Read(ABuffer[0], 4);'#10'    until mCount = 0;'#10'  end;'#10));
+end;
+
+procedure TStreamReadAtEndTests.NoFixForLoopWithoutBlock;
+begin
+  Assert.AreEqual('', Fixed('  AList.SaveToStream(mStream);'#10'  if AText <> '''' then'#10'    repeat'#10 +
+    '      mCount := mStream.Read(ABuffer[0], 4);'#10'    until mCount = 0;'#10));
 end;
 
 procedure TStreamReadAtEndTests.WritesFollowedByReads;

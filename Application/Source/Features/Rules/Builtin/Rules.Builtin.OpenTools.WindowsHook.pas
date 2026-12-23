@@ -20,7 +20,7 @@
 ///      gemerkte zurückgesetzt wird. Abbau sind Destroy, BeforeDestruction, finalization, finally-Blöcke und Routinen
 ///      aus der Option "teardown", samt der Routinen der Unit, die sie (bis vier Ebenen tief) aufrufen. Still bleibt,
 ///      was dieselbe Routine wieder löst (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen
-///      Variablen.
+///      Variablen. In Programmen und Bibliotheken (.dpr) zählt der Hauptblock mit zum Abbau: Er reicht bis zum Ende.
 /// </remarks>
 unit Rules.Builtin.OpenTools.WindowsHook;
 
@@ -108,8 +108,9 @@ const
 const
   cHookInstalls: array[0..2] of string = ('SetWindowsHookEx', 'SetWindowsHookExA', 'SetWindowsHookExW');
   cUnhook = 'UnhookWindowsHookEx';
-  cWindowLongs: array[0..7] of string = ('SetWindowLong', 'SetWindowLongA', 'SetWindowLongW', 'SetWindowLongPtr',
-    'SetWindowLongPtrA', 'SetWindowLongPtrW', 'GetWindowLong', 'GetWindowLongPtr');
+  cWindowLongs: array[0..11] of string = ('SetWindowLong', 'SetWindowLongA', 'SetWindowLongW', 'SetWindowLongPtr',
+    'SetWindowLongPtrA', 'SetWindowLongPtrW', 'GetWindowLong', 'GetWindowLongA', 'GetWindowLongW',
+    'GetWindowLongPtr', 'GetWindowLongPtrA', 'GetWindowLongPtrW');
   cWndProcIndexes: array[0..1] of string = ('GWL_WNDPROC', 'GWLP_WNDPROC');
   cWindowProc = 'WindowProc';
   /// <summary>Aufrufe, die eine Fensternachricht weitergeben.</summary>
@@ -126,7 +127,7 @@ type
   /// <summary>Eine Stelle, die eine Hook- oder Fensterprozedur einsetzt.</summary>
   TWindowsHookInstall = record
     Kind: TWindowsHookKind;
-    /// <summary>Oberste Routine mit der Stelle; nil im initialization-Abschnitt.</summary>
+    /// <summary>Oberste Routine mit der Stelle; nil im initialization-Abschnitt und im Hauptblock.</summary>
     Routine: TSyntaxNode;
     /// <summary>Aufruf von SetWindowsHookEx bzw. SetWindowLongPtr, Zuweisung an WindowProc.</summary>
     Node: TSyntaxNode;
@@ -427,7 +428,7 @@ begin
   Result := nil;
   for mRoutine in FRoutines do
   begin
-    if (mRoutine.Parent = nil) or (mRoutine.Parent.Kind <> TSyntaxKind.ImplementationSection) then
+    if not IsUnitRoutine(mRoutine) then
     begin
       Continue;
     end;
@@ -493,7 +494,7 @@ end;
 
 function TWindowsHookScan.TeardownNodes: TArray<TSyntaxNode>;
 var
-  mRoutine, mCalled: TSyntaxNode;
+  mRoutine, mCalled, mMain: TSyntaxNode;
   mLevel, mFirst, mLast, mIndex: Integer;
 begin
   if FTeardownReady then
@@ -504,10 +505,17 @@ begin
   FTeardown := nil;
   // finalization und finally-Blöcke (try … finally Stop): Was dort läuft, läuft sicher.
   FTeardown := TSyntaxNodes.OfKinds(FContext.Tree.Root, [TSyntaxKind.FinalizationSection, TSyntaxKind.FinallyBlock]);
+  if FContext.Tree.Root.Kind in [TSyntaxKind.ProgramFile, TSyntaxKind.LibraryFile] then
+  begin
+    mMain := TSyntaxNodes.BlockOf(FContext.Tree.Root);
+    if mMain <> nil then
+    begin
+      FTeardown := FTeardown + [mMain];
+    end;
+  end;
   for mRoutine in FRoutines do
   begin
-    if (mRoutine.Parent <> nil) and (mRoutine.Parent.Kind = TSyntaxKind.ImplementationSection) and
-      IsTeardownStart(mRoutine) then
+    if IsUnitRoutine(mRoutine) and IsTeardownStart(mRoutine) then
     begin
       FTeardown := FTeardown + [mRoutine];
     end;

@@ -1,0 +1,6 @@
+﻿### Neu
+- Versionen und Releases aus dem Tracker: Die Kachel „Versionen“ der Startseite (`welcomePage.versions`, Vorgabe an) und das Atlas-Board zeigen je unveröffentlichter Version eines YouTrack-Projekts bzw. je offenem Meilenstein eines GitHub-Repositorys Release-Datum, Balken erledigt/offen/blockiert und Zahlen; ein Klick zeigt die offenen Issues in „Meine Issues“ (#2453) <!-- whatsnew title="Versionen und Releases" titleEn="Versions and releases" text="Startseite und Atlas-Board zeigen je Version, was erledigt, offen und blockiert ist. Ein Klick zeigt die offenen Issues." textEn="Start page and Atlas Board show what is done, open and blocked for every version. A click shows the open issues." setting="WelcomePageVersions" -->
+- Eine Version nach Rückfrage als veröffentlicht markieren bzw. einen Meilenstein schließen und die noch offenen Issues in eine andere Version verschieben: Atlas zeigt vorher Liste und Ziel, danach die abgelehnten Issues mit Grund; ohne das nötige Recht sind die Befehle gesperrt (#2453)
+
+### Tests
+- DUnitX-Tests für Lesen, Zählen und Zwischenspeichern der Versionen, für Veröffentlichen und Verschieben mit Rückfrage sowie für Kachel, Startseiten-Layout und Schalter (#2453)

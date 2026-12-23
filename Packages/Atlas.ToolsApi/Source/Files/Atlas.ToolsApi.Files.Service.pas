@@ -25,6 +25,8 @@ type
     /// <summary>Alle Puffer mit ungespeicherten Änderungen. Für viele Dateien auf einmal: BufferOf geht je Datei alle
     /// offenen Module durch. Nur kurz halten, die IDE gibt Puffer beim Schließen frei.</summary>
     class function ModifiedBuffers: TArray<IOTAEditBuffer>; static;
+    /// <summary>Puffer aller Dateien, deren Text der Editor offen hat, auch in anderen Reitern.</summary>
+    class function OpenBuffers: TArray<IOTAEditBuffer>; static;
     /// <summary>Speichert die offene Datei AFileName samt ihren Änderungen aus dem Puffer; False, wenn sie nicht
     /// offen ist oder sich nicht speichern lässt.</summary>
     class function SaveFile(const AFileName: string): Boolean; static;
@@ -163,7 +165,8 @@ begin
   Result := nil;
 end;
 
-class function TAtlasIdeFiles.ModifiedBuffers: TArray<IOTAEditBuffer>;
+/// <summary>Puffer aller Module; AOnlyModified: nur die mit ungespeicherten Änderungen.</summary>
+function BuffersOf(AOnlyModified: Boolean): TArray<IOTAEditBuffer>;
 var
   mServices: IOTAModuleServices;
   mIndex, mFileIndex: Integer;
@@ -183,7 +186,8 @@ begin
       mModule := mServices.Modules[mIndex];
       for mFileIndex := 0 to mModule.ModuleFileCount - 1 do
       begin
-        if Supports(mModule.ModuleFileEditors[mFileIndex], IOTAEditBuffer, mBuffer) and mBuffer.IsModified then
+        if Supports(mModule.ModuleFileEditors[mFileIndex], IOTAEditBuffer, mBuffer) and
+          (not AOnlyModified or mBuffer.IsModified) then
         begin
           mBuffers.Add(mBuffer);
         end;
@@ -193,6 +197,16 @@ begin
   finally
     mBuffers.Free;
   end;
+end;
+
+class function TAtlasIdeFiles.ModifiedBuffers: TArray<IOTAEditBuffer>;
+begin
+  Result := BuffersOf(True);
+end;
+
+class function TAtlasIdeFiles.OpenBuffers: TArray<IOTAEditBuffer>;
+begin
+  Result := BuffersOf(False);
 end;
 
 class function TAtlasIdeFiles.SaveFile(const AFileName: string): Boolean;

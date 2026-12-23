@@ -221,6 +221,12 @@ begin
   // #3637: Merge-Risiken in der Gruppe „Git“ der Branches.
   Assert.AreSame(APage.NodeSheet('vcs.branches'), SheetOf(CheckOf(APage, 'VcsMergeRisks')));
   Assert.IsTrue(CheckOf(APage, 'VcsMergeRisks').Checked);
+  // #4005: Gruppe „Lokaler Verlauf“ auf der Hauptseite.
+  Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsLocalHistory')));
+  Assert.IsTrue(CheckOf(APage, 'VcsLocalHistory').Checked);
+  Assert.AreEqual('7', EditOf(APage, 'VcsLocalHistoryDays').Text);
+  Assert.AreEqual('500', EditOf(APage, 'VcsLocalHistoryMaxMB').Text);
+  Assert.AreEqual('', EditOf(APage, 'VcsLocalHistoryExclude').Text);
   // #1892: Unterpunkt „Merge-Konflikte“.
   Assert.AreSame(APage.NodeSheet('vcs.conflicts'), SheetOf(CheckOf(APage, 'VcsConflictsEnabled')));
   Assert.AreSame(APage.NodeSheet('vcs.conflicts'), SheetOf(GSection.Conflicts.MarkResolved));
@@ -314,6 +320,10 @@ begin
   CheckOf(APage, 'VcsExternalsShow').Checked := False;
   GSection.Branch.VcsExternalsUpdate.Choice := 1;
   CheckOf(APage, 'VcsMergeRisks').Checked := False;
+  CheckOf(APage, 'VcsLocalHistory').Checked := False;
+  EditOf(APage, 'VcsLocalHistoryDays').Text := '30';
+  EditOf(APage, 'VcsLocalHistoryMaxMB').Text := '1000';
+  EditOf(APage, 'VcsLocalHistoryExclude').Text := ' *.rc ';
   CheckOf(APage, 'VcsConflictsBlockBuild').Checked := False;
   GSection.Conflicts.MarkResolved.Choice := 2;
 end;
@@ -339,6 +349,10 @@ begin
   APage.SaveTo(ASaved);
   Assert.IsFalse(ASaved.VcsBranchConfirm);
   Assert.IsFalse(ASaved.VcsMergeRisks);
+  Assert.IsFalse(ASaved.VcsLocalHistory);
+  Assert.AreEqual(30, ASaved.VcsLocalHistoryDays);
+  Assert.AreEqual(1000, ASaved.VcsLocalHistoryMaxMB);
+  Assert.AreEqual('*.rc', ASaved.VcsLocalHistoryExclude);
   Assert.IsFalse(ASaved.VcsGeneratedFiles);
   Assert.IsFalse(ASaved.VcsBranchesShow);
   Assert.IsTrue(ASaved.VcsCommitMessageFillDialog);

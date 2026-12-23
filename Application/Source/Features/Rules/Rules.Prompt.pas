@@ -184,7 +184,7 @@ begin
   ABuilder.AppendLine(cTexts[TPromptText.Message].Fmt([AItem.Finding.Message]));
   if not AItem.Compiler then
   begin
-    ABuilder.AppendLine(cTexts[TPromptText.Confidence].Fmt([ConfidenceText(AItem.Finding.Confidence)]));
+    ABuilder.AppendLine(cTexts[TPromptText.Confidence].Fmt([TFindingsOutput.ConfidenceText(AItem.Finding.Confidence)]));
   end;
   AppendRelated(ABuilder, AItem.Finding);
 end;
