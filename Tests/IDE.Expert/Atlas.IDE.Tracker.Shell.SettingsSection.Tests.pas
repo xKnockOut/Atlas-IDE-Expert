@@ -935,6 +935,7 @@ begin
   ASection.Queries.View.QueryAssist.Checked := AValue;
   ASection.General.View.CountsEditor.Checked := AValue;
   ASection.General.View.Tags.Checked := AValue;
+  ASection.General.View.BulkCommands.Checked := AValue;
 end;
 
 /// <summary>Schalter der Abfragen (#2438, #2439, #2440), der Tags (#3803) und des Sammelbefehls (#3804) stehen auf
@@ -946,6 +947,7 @@ begin
   Assert.AreEqual(AExpected, ASection.Queries.View.QueryAssist.Checked, 'issues.queryAssist');
   Assert.AreEqual(AExpected, ASection.General.View.CountsEditor.Checked, 'issues.counts.editor');
   Assert.AreEqual(AExpected, ASection.General.View.Tags.Checked, 'issues.tags');
+  Assert.AreEqual(AExpected, ASection.General.View.BulkCommands.Checked, 'issues.bulkCommands');
 end;
 
 /// <summary>Abschnitt mit den Vorgaben geladen.</summary>

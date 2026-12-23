@@ -8,6 +8,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.BulkDialog,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
@@ -48,6 +49,8 @@ type
     Review: IAtlasReviewDialogs;
     /// <summary>Dialog der Prüfung beim Beenden (#2053); nil = still (kein Dialog, Beenden ohne Prüfung).</summary>
     Finish: IAtlasFinishDialogs;
+    /// <summary>Dialog „Befehl auf mehrere Issues“ (#3804); nil = still (nichts angewendet).</summary>
+    Bulk: IAtlasBulkDialogs;
     /// <summary>Dialog „Issue anlegen“ (#1268); nil = still (abgebrochen).</summary>
     NewIssue: IAtlasNewIssueDialogs;
     /// <summary>Editor für „Issue anlegen“; nil = still (kein Editor, nichts geschrieben).</summary>
@@ -100,6 +103,9 @@ type
     /// <summary>Dialog der Prüfung beim Beenden; ohne Fenster die stille Fassung (nie nil, Open liefert nil).
     /// </summary>
     class function Finish: IAtlasFinishDialogs; static;
+    /// <summary>Dialog „Befehl auf mehrere Issues“; ohne Fenster die stille Fassung (nie nil, alles bleibt
+    /// ausgewählt).</summary>
+    class function Bulk: IAtlasBulkDialogs; static;
     /// <summary>Dialog „Issue anlegen“; ohne Fenster die stille Fassung (nie nil).</summary>
     class function NewIssue: IAtlasNewIssueDialogs; static;
     /// <summary>Editor für „Issue anlegen“; ohne IDE die stille Fassung (nie nil).</summary>
@@ -227,6 +233,13 @@ type
     function Open(const AResult: TAtlasFinishResult; const AEvents: TAtlasFinishDialogEvents): IAtlasFinishDialog;
   end;
 
+  /// <summary>Ohne Fenster: kein Befehl, alles bleibt ausgewählt.</summary>
+  TSilentBulk = class(TInterfacedObject, IAtlasBulkDialogs)
+  public
+    /// <inheritdoc/>
+    function Execute(const ARequest: TAtlasBulkRequest; const ASession: IAtlasBulkSession): TAtlasBulkResult;
+  end;
+
   /// <summary>Ohne Fenster: „Issue anlegen“ abgebrochen.</summary>
   TSilentNewIssue = class(TInterfacedObject, IAtlasNewIssueDialogs)
   public
@@ -281,6 +294,13 @@ function TSilentFinish.Open(const AResult: TAtlasFinishResult;
   const AEvents: TAtlasFinishDialogEvents): IAtlasFinishDialog;
 begin
   Result := nil;
+end;
+
+{ TSilentBulk }
+
+function TSilentBulk.Execute(const ARequest: TAtlasBulkRequest; const ASession: IAtlasBulkSession): TAtlasBulkResult;
+begin
+  Result := TAtlasBulkResult.Untouched(ARequest.Issues);
 end;
 
 { TSilentIssueWindow }
@@ -620,6 +640,15 @@ begin
   if Result = nil then
   begin
     Result := TSilentFinish.Create;
+  end;
+end;
+
+class function TAtlasTrackerViews.Bulk: IAtlasBulkDialogs;
+begin
+  Result := FWindows.Bulk;
+  if Result = nil then
+  begin
+    Result := TSilentBulk.Create;
   end;
 end;
 
