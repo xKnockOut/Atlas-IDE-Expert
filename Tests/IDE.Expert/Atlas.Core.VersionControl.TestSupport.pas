@@ -81,6 +81,29 @@ type
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;
 
+  /// <summary>Reicht an echtes git weiter und zählt; mit Eingabe, wenn der innere Läufer sie kennt.</summary>
+  TVcsCountingRunner = class(TInterfacedObject, IAtlasVcsRunner, IAtlasVcsInputRunner)
+  private
+    FInner: IAtlasVcsRunner;
+    FCalls: Integer;
+    FFailPart: string;
+    /// <summary>AResult, gescheitert, wenn AArguments FailPart enthalten.</summary>
+    function Checked(const AArguments: TArray<string>; const AResult: TAtlasVcsRunResult): TAtlasVcsRunResult;
+  public
+    /// <summary>Zählt die Aufrufe an AInner.</summary>
+    constructor Create(const AInner: IAtlasVcsRunner);
+    /// <inheritdoc/>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// <inheritdoc/>
+    function RunWithInput(const AExecutable: string; const AArguments: TArray<string>; const AInput: TBytes;
+      const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// <summary>Aufrufe bisher.</summary>
+    property Calls: Integer read FCalls;
+    /// <summary>Aufrufe mit diesem Teil in der Befehlszeile scheitern; '' keiner.</summary>
+    property FailPart: string read FFailPart write FFailPart;
+  end;
+
 /// <summary>Wurzel der Arbeitskopie für die Plattform.</summary>
 function Root: string;
 
@@ -394,6 +417,38 @@ begin
       Result := TAtlasVcsRunResult.Make(FailOutcomes[mIndex], 1, nil);
     end;
   end;
+end;
+
+{ TVcsCountingRunner }
+
+constructor TVcsCountingRunner.Create(const AInner: IAtlasVcsRunner);
+begin
+  inherited Create;
+  FInner := AInner;
+end;
+
+function TVcsCountingRunner.Checked(const AArguments: TArray<string>;
+  const AResult: TAtlasVcsRunResult): TAtlasVcsRunResult;
+begin
+  Inc(FCalls);
+  Result := AResult;
+  if (FFailPart <> '') and string.Join(' ', AArguments).Contains(FFailPart) then
+  begin
+    Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, 1, nil);
+  end;
+end;
+
+function TVcsCountingRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Result := Checked(AArguments, FInner.Run(AExecutable, AArguments, AWorkingDir, ATimeoutMs));
+end;
+
+function TVcsCountingRunner.RunWithInput(const AExecutable: string; const AArguments: TArray<string>;
+  const AInput: TBytes; const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Result := Checked(AArguments, (FInner as IAtlasVcsInputRunner).RunWithInput(AExecutable, AArguments, AInput,
+    AWorkingDir, ATimeoutMs));
 end;
 
 { TVcsPartRunner }

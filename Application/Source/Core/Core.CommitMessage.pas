@@ -3,9 +3,9 @@
 /// Host-Rolle Core: Vorschlag einer Commit-Nachricht (#2587) für suggest_commit_message. Holt die nicht
 /// übertragenen Änderungen über TVcsChanges (Git oder SVN nach vcs.provider): bei Git Index, Arbeitsverzeichnis und
 /// neue Dateien gegenüber HEAD, bei SVN gegenüber BASE samt unversionierter Dateien. Je geänderter Datei liest es
-/// den Text auf der Platte und den Stand davor (git show bzw. svn cat), bei umbenannten den unter dem alten Namen; den
-/// Text baut Atlas.Common.CommitMessage.Text, für Git und SVN gleich. Gelöschte Dateien stehen mit ihrem letzten
-/// Stand darin, unlesbare fehlen und stehen im Protokoll. Vor dem ersten Commit ist alles neu.
+/// den Text auf der Platte und den Stand davor (Git gebündelt, SVN Datei für Datei), bei umbenannten den unter dem
+/// alten Namen; den Text baut Atlas.Common.CommitMessage.Text, für Git und SVN gleich. Gelöschte Dateien stehen mit
+/// ihrem letzten Stand darin, unlesbare fehlen und stehen im Protokoll. Vor dem ersten Commit ist alles neu.
 /// SuggestSplit schlägt eine Aufteilung in Commits vor (#2589, Core.CommitSplit), ohne etwas zu übernehmen.</remarks>
 unit Core.CommitMessage;
 
@@ -69,54 +69,78 @@ uses
   Core.Bootstrap,
   Core.CommitSplit;
 
-/// <summary>Stand der Datei AItem vor der Änderung, bei umbenannten unter dem alten Namen; False bei neuen und nicht
-/// lesbaren.</summary>
-function OldTextOf(AChanges: TVcsChanges; const AItem: TChangedFile; out AText: string): Boolean;
-var
-  mPath: string;
+/// <summary>Nur verschoben? Dann genügt der Name, beide Stände sind gleich.</summary>
+function IsMoveOnly(const AItem: TChangedFile): Boolean;
 begin
-  AText := '';
-  mPath := AItem.Path;
-  if AItem.Kind = TChangedFileKind.Moved then
-  begin
-    mPath := AItem.OldPath;
-  end;
-  // Neue Dateien nicht erst suchen: Zu einer Kopie (svn copy) nennt svn sonst den Stand der Vorlage.
-  Result := (AItem.Kind <> TChangedFileKind.Added) and AChanges.BaseText(mPath, AText);
+  Result := (AItem.Kind = TChangedFileKind.Moved) and AItem.Same;
 end;
 
-/// <summary>AItem aus AChanges mit beiden Ständen in AFile; False, wenn die Datei nicht lesbar ist.</summary>
-function TryCommitFile(AChanges: TVcsChanges; const AItem: TChangedFile; out AFile: TCommitFile): Boolean;
+/// <summary>Stände der Dateien AItems vor der Änderung, bei umbenannten unter dem alten Namen; nicht vorhanden bei
+/// neuen, nur verschobenen und nicht lesbaren.</summary>
+function OldTextsOf(AChanges: TVcsChanges; const AItems: TArray<TChangedFile>): TArray<TVcsBaseText>;
 var
-  mNew, mOld: string;
-  mHasOld: Boolean;
+  mPaths: TArray<string>;
+  mPlaces: TArray<Integer>;
+  mIndex: Integer;
+  mTexts: TArray<TVcsBaseText>;
+begin
+  mPaths := nil;
+  mPlaces := nil;
+  for mIndex := 0 to High(AItems) do
+  begin
+    // Neue Dateien nicht erst suchen: Zu einer Kopie (svn copy) nennt svn sonst den Stand der Vorlage.
+    if (AItems[mIndex].Kind <> TChangedFileKind.Added) and not IsMoveOnly(AItems[mIndex]) then
+    begin
+      mPlaces := mPlaces + [mIndex];
+      if AItems[mIndex].Kind = TChangedFileKind.Moved then
+      begin
+        mPaths := mPaths + [AItems[mIndex].OldPath];
+      end
+      else
+      begin
+        mPaths := mPaths + [AItems[mIndex].Path];
+      end;
+    end;
+  end;
+  mTexts := AChanges.BaseTexts(mPaths);
+  Result := nil;
+  SetLength(Result, Length(AItems));
+  for mIndex := 0 to High(mPlaces) do
+  begin
+    Result[mPlaces[mIndex]] := mTexts[mIndex];
+  end;
+end;
+
+/// <summary>AItem mit dem Stand AOld davor und dem auf der Platte in AFile; False, wenn die Datei nicht lesbar ist.
+/// </summary>
+function TryCommitFile(const AItem: TChangedFile; const AOld: TVcsBaseText; out AFile: TCommitFile): Boolean;
+var
+  mNew: string;
 begin
   AFile := Default(TCommitFile);
-  // Nur verschoben: Der Name genügt, beide Stände sind gleich.
-  if (AItem.Kind = TChangedFileKind.Moved) and AItem.Same then
+  if IsMoveOnly(AItem) then
   begin
     AFile := TCommitFile.Moved(AItem.OldPath, AItem.Path, '', '');
     Exit(True);
   end;
-  mHasOld := OldTextOf(AChanges, AItem, mOld);
   if AItem.Kind = TChangedFileKind.Removed then
   begin
-    AFile := TCommitFile.Removed(AItem.Path, mOld);
-    Exit(mHasOld);
+    AFile := TCommitFile.Removed(AItem.Path, AOld.Text);
+    Exit(AOld.Found);
   end;
   // Ohne den Stand davor stünde die ganze Datei als neu da.
-  Result := TCoreBootstrap.ReadSourceText(AItem.Path, mNew) and (mHasOld or (AItem.Kind = TChangedFileKind.Added));
-  if not mHasOld then
+  Result := TCoreBootstrap.ReadSourceText(AItem.Path, mNew) and (AOld.Found or (AItem.Kind = TChangedFileKind.Added));
+  if not AOld.Found then
   begin
     AFile := TCommitFile.Added(AItem.Path, mNew);
   end
   else if AItem.Kind = TChangedFileKind.Moved then
   begin
-    AFile := TCommitFile.Moved(AItem.OldPath, AItem.Path, mOld, mNew);
+    AFile := TCommitFile.Moved(AItem.OldPath, AItem.Path, AOld.Text, mNew);
   end
   else
   begin
-    AFile := TCommitFile.Changed(AItem.Path, mOld, mNew);
+    AFile := TCommitFile.Changed(AItem.Path, AOld.Text, mNew);
   end;
 end;
 
@@ -169,24 +193,32 @@ end;
 class function TCoreCommitMessage.Files(AChanges: TVcsChanges; const ALogger: ILogger): TArray<TCommitFile>;
 var
   mItem: TChangedFile;
+  mItems: TArray<TChangedFile>;
+  mOld: TArray<TVcsBaseText>;
   mFile: TCommitFile;
+  mIndex: Integer;
 begin
-  Result := nil;
+  mItems := nil;
   for mItem in AChanges.Items do
   begin
     // Andere Dateien (Doku, Ressourcen) trügen nichts bei: nicht lesen.
-    if not TCommitMessage.Concerns(mItem.Path) then
+    if TCommitMessage.Concerns(mItem.Path) then
     begin
-      Continue;
+      mItems := mItems + [mItem];
     end;
-    if TryCommitFile(AChanges, mItem, mFile) then
+  end;
+  mOld := OldTextsOf(AChanges, mItems);
+  Result := nil;
+  for mIndex := 0 to High(mItems) do
+  begin
+    if TryCommitFile(mItems[mIndex], mOld[mIndex], mFile) then
     begin
       Result := Result + [mFile];
     end
     else if ALogger <> nil then
     begin
       ALogger.Warning(Format('Commit-Nachricht: %s nicht lesbar, fehlt im Vorschlag', // german-ok: Protokoll
-        [TLogMarks.Path(ExtractFileName(mItem.Path))]));
+        [TLogMarks.Path(ExtractFileName(mItems[mIndex].Path))]));
     end;
   end;
 end;

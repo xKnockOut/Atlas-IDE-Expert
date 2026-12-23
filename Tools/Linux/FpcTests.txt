@@ -546,6 +546,8 @@ Atlas.VersionControl.Repository.BranchCleanup.Tests
 Atlas.VersionControl.Repository.CommitSplit.Tests
 Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.Tests
 Atlas.VersionControl.Repository.Providers.Git.CommitSplit.Tests
+Atlas.VersionControl.Repository.Contents.Tests
+Atlas.VersionControl.Repository.Providers.Git.Contents.Tests
 Atlas.VersionControl.Repository.LineOrigin.Tests
 Atlas.VersionControl.Repository.Providers.Interrupted.Tests
 Atlas.VersionControl.Repository.Providers.RealGit.Tests

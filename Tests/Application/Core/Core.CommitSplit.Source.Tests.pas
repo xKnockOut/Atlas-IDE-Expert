@@ -83,6 +83,13 @@ type
     /// <summary>Konflikt nach svn update: abgelehnt wie bei git.</summary>
     [Test]
     procedure SvnConflictIsRejected;
+    /// <summary>Viele Dateien, teils im Index, kommen mit wenigen Aufrufen von git und ihren richtigen Ständen.
+    /// </summary>
+    [Test]
+    procedure ManyFilesNeedFewCalls;
+    /// <summary>Scheitert git beim Lesen der Stände, gibt es einen Fehler statt lauter neuer Dateien.</summary>
+    [Test]
+    procedure FailedReadIsReported;
   end;
 
 implementation
@@ -98,7 +105,8 @@ uses
   Core.CommitMessage,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
-  Shell.Composition.Platform;
+  Shell.Composition.Platform,
+  Atlas.Core.VersionControl.TestSupport;
 
 const
   cUnit = 'unit Kasse;'#10'// eins'#10'// zwei'#10'// drei'#10'end.'#10;
@@ -616,6 +624,69 @@ begin
     procedure
     begin
       Load;
+    end, EVcsChanges);
+end;
+
+procedure TCommitSplitSourceTests.ManyFilesNeedFewCalls;
+const
+  cFiles = 60;
+  /// <summary>Suche der Arbeitskopie, Status, Index und je Teil zwei Aufrufe; nicht einer je Datei.</summary>
+  cMaxCalls = 20;
+var
+  mAccess: TCoreVcsAccess;
+  mRunner: TVcsCountingRunner;
+  mState: TCommitSplitState;
+  mFile: Integer;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  for mFile := 0 to cFiles - 1 do
+  begin
+    WriteFile(Format('Unit%d.pas', [mFile]), Format('unit Unit%d;'#10'// alt'#10'end.'#10, [mFile]));
+  end;
+  Git(['add', '-A']);
+  Git(['commit', '-q', '-m', 'Units']);
+  for mFile := 0 to cFiles - 1 do
+  begin
+    WriteFile(Format('Unit%d.pas', [mFile]), Format('unit Unit%d;'#10'// neu'#10'end.'#10, [mFile]));
+  end;
+  Git(['add', 'Unit0.pas', 'Unit1.pas', 'Unit2.pas']);
+  mAccess := TShellPlatformAdapters.VcsAccess;
+  mRunner := TVcsCountingRunner.Create(mAccess.Runner);
+  mAccess.Runner := mRunner;
+  mState := TCoreCommitMessage.LoadSplit(mAccess, TServerSettings.Default, FFolder);
+  Assert.AreEqual(3, mState.Input.Staged);
+  Assert.AreEqual(cFiles, Integer(Length(mState.Input.Files)));
+  Assert.IsTrue(mRunner.Calls <= cMaxCalls, mRunner.Calls.ToString);
+  for mFile := 0 to High(mState.Input.Files) do
+  begin
+    Assert.AreEqual('unit ' + ChangeFileExt(ExtractFileName(mState.Input.Files[mFile].Path), '') + ';',
+      mState.Input.Files[mFile].OldLines[0]);
+    Assert.AreEqual('// alt', mState.Input.Files[mFile].OldLines[1]);
+    Assert.AreEqual('// neu', mState.Input.Files[mFile].NewLines[1]);
+  end;
+end;
+
+procedure TCommitSplitSourceTests.FailedReadIsReported;
+var
+  mAccess: TCoreVcsAccess;
+  mRunner: TVcsCountingRunner;
+begin
+  if not CommitFiles then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
+  mAccess := TShellPlatformAdapters.VcsAccess;
+  mRunner := TVcsCountingRunner.Create(mAccess.Runner);
+  mRunner.FailPart := 'cat-file';
+  mAccess.Runner := mRunner;
+  Assert.WillRaise(
+    procedure
+    begin
+      TCoreCommitMessage.LoadSplit(mAccess, TServerSettings.Default, FFolder);
     end, EVcsChanges);
 end;
 

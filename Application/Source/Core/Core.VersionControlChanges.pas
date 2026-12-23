@@ -79,6 +79,14 @@ type
     Cancelled: TFunc<Boolean>;
   end;
 
+  /// <summary>Text einer Datei im verglichenen Stand.</summary>
+  TVcsBaseText = record
+    /// <summary>Gibt es die Datei dort, und ließ sie sich lesen?</summary>
+    Found: Boolean;
+    /// <summary>Inhalt; nur mit Found.</summary>
+    Text: string;
+  end;
+
   TVcsChanges = class
   private
     FProcess: ICompilerProcess;
@@ -86,6 +94,9 @@ type
     FWorkingDir: string;
     /// <summary>Zeitlimit je Aufruf in Millisekunden; 0 = keines.</summary>
     FTimeoutMs: Cardinal;
+    /// <summary>AFileName unter der Wurzel, die FVcs kennt: git kann RepoRoot anders schreiben als die gefundene
+    /// (Verknüpfung, subst). Unverändert außerhalb der Arbeitskopie.</summary>
+    function VcsPath(const AFileName: string): string;
   protected
     FRepoRoot: string;
     FFiles: TArray<string>;
@@ -150,6 +161,9 @@ type
     /// (#2587), dekodiert wie die Datei auf der Platte; False, wenn es sie dort nicht gibt oder git bzw. svn
     /// scheitert.</summary>
     function BaseText(const AFileName: string; out AText: string): Boolean; virtual;
+    /// <summary>Wie BaseText für viele Dateien, in der Reihenfolge von AFileNames; Git liest sie gebündelt.
+    /// EVcsChanges, wenn git bzw. svn scheitert oder zu lange braucht.</summary>
+    function BaseTexts(const AFileNames: TArray<string>): TArray<TVcsBaseText>;
     /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Wurzel der Arbeitskopie, geschrieben wie beim Aufrufer.</summary>
@@ -222,6 +236,8 @@ implementation
 uses
   System.IOUtils,
   Atlas.Common.Compiler.LimitedRun,
+  Atlas.VersionControl.Repository.Contents,
+  Atlas.VersionControl.Repository.Contract.Contents,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Common.Documents.FileEncoding,
@@ -231,7 +247,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TVcsChangesText = (Failed, NotFound, NoSvn, NoWorkingCopy, NoProviderCopy, NoGit, NoMergeBase, SvnStatus,
-    TimedOut, Cancelled);
+    TimedOut, Cancelled, BaseUnreadable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -250,7 +266,9 @@ const
     (De: 'svn status ist fehlgeschlagen (%s)'; En: 'svn status failed (%s)'),
     (De: '%s %s lief länger als %d Sekunden und wurde beendet (vcs.timeoutSeconds)';
     En: '%s %s ran for more than %d seconds and was stopped (vcs.timeoutSeconds)'),
-    (De: 'Abgebrochen'; En: 'Cancelled'));
+    (De: 'Abgebrochen'; En: 'Cancelled'),
+    (De: 'Der Stand vor den Änderungen lässt sich nicht lesen (%s)';
+    En: 'The state before the changes cannot be read (%s)'));
   /// <summary>Volle Namen der Zweige: von origin und lokal.</summary>
   cOriginRefs = 'refs/remotes/origin/';
   cLocalRefs = 'refs/heads/';
@@ -478,19 +496,64 @@ begin
   Result := '';
 end;
 
-function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+function TVcsChanges.VcsPath(const AFileName: string): string;
 var
   mRelative: string;
-  mBytes: TBytes;
+begin
+  Result := AFileName;
+  if TAtlasVcsDetection.RelativePath(FRepoRoot, AFileName, mRelative) then
+  begin
+    Result := TChangedFiles.FullPath(FVcs.WorkingCopy.Root, mRelative);
+  end;
+end;
+
+/// <summary>ABytes der Datei AFileName als Text, dekodiert wie die Datei auf der Platte.</summary>
+function DecodedText(const AFileName: string; const ABytes: TBytes): string;
+var
   mFormat: TFileFormat;
 begin
+  Result := TFileEncoding.DecodeWithCodePage(ABytes, mFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+end;
+
+function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+var
+  mBytes: TBytes;
+begin
   AText := '';
-  // Über den relativen Pfad: git kann die Wurzel anders schreiben als die gefundene (Verknüpfung, subst).
-  Result := TAtlasVcsDetection.RelativePath(FRepoRoot, AFileName, mRelative) and
-    (FVcs.FileAt(TChangedFiles.FullPath(FVcs.WorkingCopy.Root, mRelative), FBase, mBytes) = TAtlasVcsOutcome.Ok);
+  Result := FVcs.FileAt(VcsPath(AFileName), FBase, mBytes) = TAtlasVcsOutcome.Ok;
   if Result then
   begin
-    AText := TFileEncoding.DecodeWithCodePage(mBytes, mFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+    AText := DecodedText(AFileName, mBytes);
+  end;
+end;
+
+function TVcsChanges.BaseTexts(const AFileNames: TArray<string>): TArray<TVcsBaseText>;
+var
+  mAsks: TArray<TAtlasVcsContentAsk>;
+  mContents: TArray<TAtlasVcsContent>;
+  mOutcome: TAtlasVcsOutcome;
+  mIndex: Integer;
+begin
+  mAsks := nil;
+  SetLength(mAsks, Length(AFileNames));
+  for mIndex := 0 to High(AFileNames) do
+  begin
+    mAsks[mIndex] := TAtlasVcsContentAsk.InRevision(VcsPath(AFileNames[mIndex]), FBase);
+  end;
+  mOutcome := TAtlasVcsContentReader.Read(FVcs, mAsks, MaxInt, mContents);
+  if mOutcome <> TAtlasVcsOutcome.Ok then
+  begin
+    raise EVcsChanges.Create(cTexts[TVcsChangesText.BaseUnreadable].Fmt([AtlasVcsOutcomeName(mOutcome)]));
+  end;
+  Result := nil;
+  SetLength(Result, Length(AFileNames));
+  for mIndex := 0 to High(AFileNames) do
+  begin
+    Result[mIndex].Found := mContents[mIndex].Found and not mContents[mIndex].TooLarge;
+    if Result[mIndex].Found then
+    begin
+      Result[mIndex].Text := DecodedText(AFileNames[mIndex], mContents[mIndex].Bytes);
+    end;
   end;
 end;
 

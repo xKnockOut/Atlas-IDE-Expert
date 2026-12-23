@@ -22,6 +22,10 @@ type
     procedure TearDown;
     [Test]
     procedure VcsRunnerRefusesMainThreadAndHonoursTimeout;
+    /// <summary>Eine große Eingabe kommt vollständig beim Prozess an, während er schon ausgibt; ohne Eingabe bleibt sie
+    /// leer.</summary>
+    [Test]
+    procedure VcsRunnerPassesInput;
 {$IFDEF LINUX}
     /// <summary>Ein normal beendeter Lauf liefert seinen Exit-Code, auch 1 bis 127 (#4033).</summary>
     [Test]
@@ -116,6 +120,46 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome, 'gelaufen');
   Assert.AreEqual(0, mAnswer.ExitCode);
   Assert.IsTrue(Length(mAnswer.Output) > 0, 'stdout gelesen');
+end;
+
+/// <summary>Programm, das seine Eingabe Zeile für Zeile ausgibt.</summary>
+function Echo: TProbe;
+begin
+  Result := Default(TProbe);
+{$IFDEF MSWINDOWS}
+  Result.Executable := TPath.Combine(GetEnvironmentVariable('SystemRoot'), 'System32\findstr.exe');
+  Result.Quick := TArray<string>.Create('^');
+{$ELSE}
+  Result.Executable := '/bin/cat';
+{$ENDIF}
+end;
+
+procedure TShellPlatformAdaptersTests.VcsRunnerPassesInput;
+const
+  /// <summary>Mehrere Megabyte: Eine Pipe fasst 64 KB und liefe voll, solange niemand die Ausgabe liest.</summary>
+  cLines = 200000;
+var
+  mRunner: IAtlasVcsInputRunner;
+  mCommand: TProbe;
+  mLines: TArray<string>;
+  mIndex: Integer;
+  mAnswer: TAtlasVcsRunResult;
+begin
+  mCommand := Echo;
+  mLines := nil;
+  SetLength(mLines, cLines);
+  for mIndex := 0 to High(mLines) do
+  begin
+    mLines[mIndex] := 'HEAD:Quelle/Datei' + mIndex.ToString + '.pas';
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil) as IAtlasVcsInputRunner;
+  mAnswer := mRunner.RunWithInput(mCommand.Executable, mCommand.Quick,
+    TEncoding.UTF8.GetBytes(string.Join(#13#10, mLines) + #13#10), FFolder, 60000);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome);
+  Assert.AreEqual(string.Join(#13#10, mLines), TEncoding.UTF8.GetString(mAnswer.Output).TrimRight);
+  mAnswer := mRunner.RunWithInput(mCommand.Executable, mCommand.Quick, nil, FFolder, 10000);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome);
+  Assert.AreEqual(0, Integer(Length(mAnswer.Output)));
 end;
 
 {$IFDEF LINUX}

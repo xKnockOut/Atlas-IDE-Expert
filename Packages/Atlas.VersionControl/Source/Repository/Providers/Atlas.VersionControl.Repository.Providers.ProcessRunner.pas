@@ -13,7 +13,9 @@
 ///     Job-Objekt; endet der Prozess von selbst, laufen sie weiter (git gc im Hintergrund)
 ///   - im Hauptthread abgelehnt (Outcome MainThread), außer der Aufrufer erlaubt
 ///     es ausdrücklich (Server auf der Kommandozeile, Tests)
-/// stdin ist NUL: svn und git fragen nie nach. Dazu bekommt jeder Prozess die
+/// stdin ist NUL: svn und git fragen nie nach. Mit RunWithInput ist es eine
+/// temporäre Datei mit der Eingabe, die Windows mit dem Prozess löscht: Eine
+/// Pipe müsste gleichzeitig zur Ausgabe gefüllt werden. Dazu bekommt jeder Prozess die
 /// Umgebung der IDE mit GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never
 /// (#1287): Auch Git Credential Manager öffnet kein Fenster; fehlt die
 /// Anmeldung, erkennt Atlas das am Fehler (Atlas.VersionControl.Repository.ServerAccess).</remarks>
@@ -26,7 +28,7 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 type
-  TAtlasVcsProcessRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  TAtlasVcsProcessRunner = class(TInterfacedObject, IAtlasVcsRunner, IAtlasVcsInputRunner)
   public const
     /// <summary>Mehr Ausgabe gilt als Fehler (Failed); schützt vor riesigen Dateien bei FileAt.</summary>
     cMaxOutputBytes = 64 * 1024 * 1024;
@@ -45,6 +47,9 @@ type
     /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+    /// <inheritdoc/>
+    function RunWithInput(const AExecutable: string; const AArguments: TArray<string>; const AInput: TBytes;
+      const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;
 
 implementation
@@ -54,6 +59,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   System.Generics.Defaults,
+  System.IOUtils,
   Atlas.WinBase.Process,
   Atlas.Text.CommandLine,
   Atlas.VersionControl.Repository.Internals.Text,
@@ -245,12 +251,18 @@ type
     FOutWrite: THandle;
     FErrRead: THandle;
     FErrWrite: THandle;
-    FNullInput: THandle;
+    /// <summary>Eingabe des Prozesses; nil ohne.</summary>
+    FInput: TBytes;
+    /// <summary>stdin des Prozesses: Datei mit FInput, sonst NUL.</summary>
+    FInputHandle: THandle;
     /// <summary>Job mit dem Prozess und allem, was er startet; 0, wenn Windows keinen anlegt.</summary>
     FJob: THandle;
     FProcess: TProcessInformation;
     FOutput: TPipeBuffer;
     FErrors: TPipeBuffer;
+    /// <summary>Legt FInput in eine temporäre Datei, die mit ihrem letzten Handle verschwindet, und öffnet sie am
+    /// Anfang; False, wenn das nicht geht.</summary>
+    function OpenInputFile: Boolean;
     function OpenPipes: Boolean;
     function Start(const AExecutable, ACommandLine, AWorkingDir: string): Boolean;
     procedure DrainAll;
@@ -298,7 +310,7 @@ end;
 constructor TChildProcess.Create;
 begin
   inherited Create;
-  FNullInput := INVALID_HANDLE_VALUE;
+  FInputHandle := INVALID_HANDLE_VALUE;
 end;
 
 destructor TChildProcess.Destroy;
@@ -306,7 +318,7 @@ begin
   CloseHandleOf(FProcess.hThread, 0);
   CloseHandleOf(FProcess.hProcess, 0);
   CloseHandleOf(FJob, 0);
-  CloseHandleOf(FNullInput, INVALID_HANDLE_VALUE);
+  CloseHandleOf(FInputHandle, INVALID_HANDLE_VALUE);
   CloseHandleOf(FOutRead, 0);
   CloseHandleOf(FOutWrite, 0);
   CloseHandleOf(FErrRead, 0);
@@ -314,14 +326,31 @@ begin
   inherited;
 end;
 
+function TChildProcess.OpenInputFile: Boolean;
+var
+  mName: string;
+  mWritten: DWORD;
+begin
+  mName := TPath.Combine(TPath.GetTempPath, 'Atlas-' + TGUID.NewGuid.ToString.Trim(['{', '}']));
+  FInputHandle := CreateFile(PChar(mName), GENERIC_READ or GENERIC_WRITE, FILE_SHARE_READ or FILE_SHARE_DELETE, nil,
+    CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY or FILE_FLAG_DELETE_ON_CLOSE, 0);
+  Result := (FInputHandle <> INVALID_HANDLE_VALUE) and
+    WriteFile(FInputHandle, FInput[0], DWORD(Length(FInput)), mWritten, nil) and
+    (mWritten = DWORD(Length(FInput))) and (SetFilePointer(FInputHandle, 0, nil, FILE_BEGIN) = 0);
+end;
+
 function TChildProcess.OpenPipes: Boolean;
 begin
   // Nicht vererbbar: Nur die Schreibenden und NUL erbt der Kindprozess, gezielt über TAtlasProcessLauncher.
   Result := CreatePipe(FOutRead, FOutWrite, nil, cOutputPipeBytes) and
     CreatePipe(FErrRead, FErrWrite, nil, cErrorPipeBytes);
-  if Result then
+  if Result and (FInput <> nil) then
   begin
-    FNullInput := CreateFile('NUL', GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, nil, OPEN_EXISTING, 0, 0);
+    Result := OpenInputFile;
+  end
+  else if Result then
+  begin
+    FInputHandle := CreateFile('NUL', GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, nil, OPEN_EXISTING, 0, 0);
   end;
 end;
 
@@ -331,9 +360,9 @@ var
   mInput: THandle;
 begin
   mInput := 0;
-  if FNullInput <> INVALID_HANDLE_VALUE then
+  if FInputHandle <> INVALID_HANDLE_VALUE then
   begin
-    mInput := FNullInput;
+    mInput := FInputHandle;
   end;
   mLaunch := TAtlasProcessLaunch.Create(AExecutable, ACommandLine, AWorkingDir, mInput, FOutWrite, FErrWrite);
   mLaunch.Hidden := True;
@@ -440,6 +469,12 @@ end;
 
 function TAtlasVcsProcessRunner.Run(const AExecutable: string; const AArguments: TArray<string>;
   const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Result := RunWithInput(AExecutable, AArguments, nil, AWorkingDir, ATimeoutMs);
+end;
+
+function TAtlasVcsProcessRunner.RunWithInput(const AExecutable: string; const AArguments: TArray<string>;
+  const AInput: TBytes; const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
 var
   mOutcome: TAtlasVcsOutcome;
   mChild: TChildProcess;
@@ -450,6 +485,7 @@ begin
   end;
   mChild := TChildProcess.Create;
   try
+    mChild.FInput := AInput;
     Result := mChild.Execute(Self, AExecutable, CommandLineOf(AExecutable, AArguments), AWorkingDir, ATimeoutMs);
   finally
     mChild.Free;
