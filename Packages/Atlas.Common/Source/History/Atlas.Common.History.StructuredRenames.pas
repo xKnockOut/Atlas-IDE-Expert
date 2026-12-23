@@ -16,8 +16,7 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Common.History.ComparedParts,
-  Atlas.Common.History.StructuredMatching,
-  Atlas.Common.History.StructuredParts;
+  Atlas.Common.History.StructuredMatching;
 
 type
   /// <summary>Durchweg ersetzter Bezeichner.</summary>
@@ -87,6 +86,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Common.History.StructuredParts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer;
 

@@ -371,6 +371,8 @@ end;
 procedure TStructuredPartsTests.TextAfterName;
 const
   cBody = '(A: Integer);'#10'begin'#10'end;';
+var
+  mEmpty: TStructuredPart;
 begin
   Collect(UnitOf(['type', '  TLesen = class', '    FA: Integer; // Summe', '    procedure Lesen(A: Integer);', '  end;',
     '  TBon<T> = class', '    procedure Lesen(A: Integer);', '  end;', 'const', '  // cMax', '  cMax = 3;'],
@@ -382,7 +384,8 @@ begin
   Assert.AreEqual(' = 3;', Part('cMax').AfterName);
   Assert.IsTrue(Part('TBon<T>').AfterName.StartsWith('<T> = class'), Part('TBon<T>').AfterName);
   Assert.IsTrue(Part('TBon<T>').AfterName.EndsWith('end;'), 'samt Mitgliedern');
-  Assert.AreEqual('', Default(TStructuredPart).AfterName);
+  mEmpty := Default(TStructuredPart);
+  Assert.AreEqual('', mEmpty.AfterName);
 end;
 
 procedure TStructuredPartsTests.DeclaredNames;
