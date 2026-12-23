@@ -35,6 +35,14 @@ type
     procedure GenerShowsGenericsUnitsGroupedAndSkipsUsedUnit;
     [Test]
     procedure FooterNamesUsedUnits;
+    /// <summary>Der Index gibt seine Units als geteilten Stand heraus; die Liste darf ihn nicht umsortieren.
+    /// </summary>
+    [Test]
+    procedure KeepsUnitOrderOfIndex;
+    /// <summary>Der Namensindex merkt sich Stellen in diesem Stand: Die Liste im Rumpf nennt nach der im
+    /// uses-Abschnitt dieselben Namen und Units wie davor.</summary>
+    [Test]
+    procedure BodyListStaysSameAfterUsesList;
     [Test]
     procedure ShortFormBecomesFullName;
     [Test]
@@ -57,11 +65,19 @@ type
     procedure FileUnitsJoinIndexUnitsWithoutDuplicates;
     [Test]
     procedure FileUnitsSkipUsedAndOwnUnits;
+    /// <summary>System und SysInit bindet der Compiler immer ein; als Einträge in uses taugen sie nicht.</summary>
+    [Test]
+    procedure ImplicitUnitsAreNotOffered;
     [Test]
     procedure CompiledOnlyFileUnitHasNoDetail;
     [Test]
     [Category('Benchmark')]
     procedure ManyFileUnitsStayFast;
+    /// <summary>Großes Projekt mit vielen uses-Einträgen und Namespaces: Der Aufwand je Unit hängt nicht von deren
+    /// Zahl ab, ohne Treffer wie mit vielen.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyIndexUnitsWithNamespacesStayFast;
   end;
 
 implementation
@@ -212,6 +228,51 @@ begin
   Assert.AreEqual(1, Integer(Length(mItems.Items[0].UsesHidden)));
   Assert.AreEqual('System.SysUtils', mItems.Items[0].UsesHidden[0]);
   Assert.IsFalse((' ' + ItemNames(mItems) + ' ').Contains(' System.SysUtils '));
+end;
+
+procedure TCompletionUsesTests.KeepsUnitOrderOfIndex;
+var
+  mUnits: TArray<TUnitIndex>;
+  mBefore, mAfter: string;
+  mUnitInfo: TUnitIndex;
+begin
+  mUnits := FIndex.Units;
+  mBefore := '';
+  for mUnitInfo in mUnits do
+  begin
+    mBefore := mBefore + ' ' + mUnitInfo.UnitName;
+  end;
+  ItemsAt(cUnitHaupt, 'Gener');
+  mAfter := '';
+  for mUnitInfo in mUnits do
+  begin
+    mAfter := mAfter + ' ' + mUnitInfo.UnitName;
+  end;
+  Assert.AreEqual(mBefore, mAfter);
+end;
+
+procedure TCompletionUsesTests.BodyListStaysSameAfterUsesList;
+const
+  cBody = 'unit Haupt;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  Ruf'#10'end;'#10'end.';
+var
+  mBefore, mAfter: TCompletionItems;
+  mIndex: Integer;
+begin
+  // Verschieden viele Namen je Unit: Vertauschte Units zeigen sich auch als Zugriff hinter dem Ende.
+  AddUnit('unit uAlpha;'#10'interface'#10'procedure RufAlpha;'#10'implementation'#10'end.', 'C:\P\uAlpha.pas', False);
+  AddUnit('unit uOmega;'#10'interface'#10'procedure RufOmega1;'#10'procedure RufOmega2;'#10'procedure RufOmega3;'#10 +
+    'implementation'#10'end.', 'C:\P\uOmega.pas', False);
+  AddUnit('unit uKappa;'#10'interface'#10'procedure RufKappa1;'#10'procedure RufKappa2;'#10'implementation'#10'end.',
+    'C:\P\uKappa.pas', False);
+  mBefore := ItemsAt(cBody, '  Ruf');
+  ItemsAt(cUnitHaupt, 'Gener');
+  mAfter := ItemsAt(cBody, '  Ruf');
+  Assert.AreEqual(1, CountItems(mBefore, 'RufOmega3'));
+  Assert.AreEqual(ItemNames(mBefore), ItemNames(mAfter));
+  for mIndex := 0 to High(mBefore.Items) do
+  begin
+    Assert.AreEqual(mBefore.Items[mIndex].Detail, mAfter.Items[mIndex].Detail);
+  end;
 end;
 
 procedure TCompletionUsesTests.ShortFormBecomesFullName;
@@ -417,6 +478,19 @@ begin
   Assert.AreEqual('', ItemNames(mItems), 'die eigene Unit');
 end;
 
+procedure TCompletionUsesTests.ImplicitUnitsAreNotOffered;
+var
+  mItems: TCompletionItems;
+begin
+  AddFile('System', cBds + 'sys\System.pas', True);
+  AddFile('SysInit', cBds + 'sys\SysInit.pas', True);
+  AddUnit('unit System;'#10'interface'#10'implementation'#10'end.', cBds + 'sys\System.pas', True);
+  mItems := ItemsAt(StringReplace(cUnitHaupt, 'Gener', 'Sys', []), ', Sys');
+  Assert.AreEqual(0, CountItems(mItems, 'System'));
+  Assert.AreEqual(0, CountItems(mItems, 'SysInit'));
+  Assert.AreEqual(1, CountItems(mItems, 'System.Classes'));
+end;
+
 procedure TCompletionUsesTests.CompiledOnlyFileUnitHasNoDetail;
 var
   mItems: TCompletionItems;
@@ -454,6 +528,49 @@ begin
   mElapsed := mWatch.ElapsedMilliseconds;
   Assert.IsTrue(FindItem(mItems, 'System.Net.HttpClient', mItem));
   Assert.IsTrue(mElapsed < 250, Format('%d ms für %d Unit-Dateien', [mElapsed, cFiles]));
+end;
+
+/// <summary>ACount uses-Einträge ohne Namespace, durch Komma getrennt.</summary>
+function ManyUses(ACount: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := 'Classes';
+  for mIndex := 2 to ACount do
+  begin
+    Result := Result + Format(', Teil%d', [mIndex]);
+  end;
+end;
+
+procedure TCompletionUsesTests.ManyIndexUnitsWithNamespacesStayFast;
+const
+  cUnits = 5000;
+  cLimitMs = 1000;
+var
+  mIndex: Integer;
+  mText, mPrefix: string;
+  mWatch: TStopwatch;
+  mItems: TCompletionItems;
+begin
+  for mIndex := 1 to cUnits do
+  begin
+    AddUnit(Format('unit uGross%d;'#10'interface'#10'uses SysUtils, %s;'#10'implementation'#10'end.', [mIndex,
+      ManyUses(10)]), Format('C:\P\uGross%d.pas', [mIndex]), False);
+  end;
+  FResolver.Namespaces := TestNamespaces;
+  // Der Index legt seinen Stand beim ersten Lesen an.
+  Assert.IsTrue(Length(FIndex.Units) > cUnits);
+  for mPrefix in TArray<string>.Create('Zzz', 'uGro') do
+  begin
+    mText := Format('unit Haupt;'#10'interface'#10'uses %s, %s'#10'implementation'#10'uses %s;'#10'end.',
+      [ManyUses(44), mPrefix, ManyUses(44)]);
+    mWatch := TStopwatch.StartNew;
+    mItems := ItemsAt(mText, ', ' + mPrefix);
+    mWatch.Stop;
+    Assert.AreEqual<Boolean>(mPrefix = 'uGro', Length(mItems.Items) > 0);
+    Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, Format('"%s": %d ms für %d Units', [mPrefix,
+      mWatch.ElapsedMilliseconds, cUnits]));
+  end;
 end;
 
 initialization

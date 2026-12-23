@@ -29,6 +29,10 @@ type
     /// <summary>Ab implementation zählt nichts mehr.</summary>
     [Test]
     procedure StopsAtImplementation;
+    /// <summary>Eine Kommentar- oder Textzeile, die mit implementation beginnt, beendet den interface-Teil nicht.
+    /// </summary>
+    [Test]
+    procedure CommentLineIsNoImplementation;
     /// <summary>Mitglieder von Klassen, Records und Interfaces sind keine Namen der Unit.</summary>
     [Test]
     procedure SkipsMembersOfStructuredTypes;
@@ -38,6 +42,13 @@ type
     /// <summary>Enum-Werte zählen, unter {$SCOPEDENUMS ON} nicht.</summary>
     [Test]
     procedure EnumValuesUnlessScoped;
+    /// <summary>Werte einer Aufzählung ohne Typnamen (in set of, array of oder an einer Variablen) zählen ebenso.
+    /// </summary>
+    [Test]
+    procedure AnonymousEnumValuesCount;
+    /// <summary>Namen im Ausdruck eines Enum-Werts sind keine Werte.</summary>
+    [Test]
+    procedure NamesInValueExpressionsAreNoValues;
     /// <summary>Direktiven hinter einer Routine (overload, stdcall) sind keine Namen.</summary>
     [Test]
     procedure RoutineDirectivesAreNoNames;
@@ -212,6 +223,18 @@ begin
   Assert.AreEqual('Aussen', mNames[0].Name);
 end;
 
+procedure TLibraryNameScanTests.CommentLineIsNoImplementation;
+begin
+  Assert.AreEqual('class:TGrid', Listed(TLibraryNameScan.Scan('{ Unit U'#13#10'  This unit contains the'#13#10 +
+    'implementation of the grid.'#13#10'}'#13#10 + UnitText('type'#13#10'  TGrid = class'#13#10'  end;'),
+    Default(TPascalSource)).Names), 'Kopfkommentar');
+  Assert.AreEqual('routine:Vor,routine:Nach', NamesOf('procedure Vor;'#13#10'(* siehe'#13#10'implementation *)'#13#10 +
+    'procedure Nach;'), 'Kommentar im interface-Teil');
+  Assert.AreEqual('const:cText,routine:Nach', NamesOf('const cText = '''''''#13#10'implementation'#13#10''''''';'#13#10 +
+    'procedure Nach;'), 'mehrzeiliger String');
+  Assert.AreEqual('routine:Vor', NamesOf('procedure Vor;'#13#10'// Ende'), 'Zeilenkommentar davor');
+end;
+
 procedure TLibraryNameScanTests.SkipsMembersOfStructuredTypes;
 begin
   Assert.AreEqual('class:TKunde,record:TPunkt,interface:IDienst,helper:TKundeHelfer,routine:Danach',
@@ -234,6 +257,25 @@ begin
   Assert.AreEqual('enum:TFarbe,value:fbRot,value:fbBlau,enum:TArt,type:TMenge',
     NamesOf('type TFarbe = (fbRot, fbBlau = 3);'#13#10'{$SCOPEDENUMS ON}'#13#10'TArt = (Eins, Zwei);'#13#10 +
     '{$SCOPEDENUMS OFF}'#13#10'TMenge = set of TFarbe;'));
+end;
+
+procedure TLibraryNameScanTests.AnonymousEnumValuesCount;
+begin
+  Assert.AreEqual('type:TFlags,value:rfAll,value:rfCase,type:TFeld,value:feA,value:feB,routine:Danach',
+    NamesOf('type TFlags = set of (rfAll, rfCase);'#13#10 +
+    'TFeld = packed array[0..1, Boolean] of array of (feA, feB);'#13#10'procedure Danach;'), 'Typ');
+  Assert.AreEqual('type:TFlags,type:TOffen,value:ofA',
+    NamesOf('type'#13#10'{$SCOPEDENUMS ON}'#13#10'TFlags = set of (Eins, Zwei);'#13#10'{$SCOPEDENUMS OFF}'#13#10 +
+    'TOffen = set of (ofA);'), 'SCOPEDENUMS');
+  Assert.AreEqual('var:GEins,var:GZwei,value:zuAn,value:zuAus,var:GMenge,value:meA,var:GZahl',
+    NamesOf('var GEins, GZwei: (zuAn, zuAus);'#13#10'GMenge: set of (meA) = [];'#13#10'GZahl: Integer = (1 + cEins);'),
+    'Variable');
+end;
+
+procedure TLibraryNameScanTests.NamesInValueExpressionsAreNoValues;
+begin
+  Assert.AreEqual('enum:TE,value:eA,value:eB,value:eC,value:eD,const:cNach',
+    NamesOf('type TE = (eA = Ord(cX), eB = Max(cY, cZ), eC = Ord(cL[cM, cN]) + (cO), eD);'#13#10'const cNach = 1;'));
 end;
 
 procedure TLibraryNameScanTests.RoutineDirectivesAreNoNames;

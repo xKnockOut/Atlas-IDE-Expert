@@ -4,7 +4,8 @@
 /// Lesen der Unit-Dateikataloge im Hintergrund (#4019):
 /// - Files antwortet mit dem gelesenen Katalog sofort. Sonst startet das Lesen und Files wartet höchstens AWaitMs:
 ///   Lokale Ordner sind meist in dieser Zeit gelesen, bei einem Netzlaufwerk kommt die Antwort leer, und der Aufrufer
-///   zeigt bis dahin nur, was er ohne den Katalog kennt.
+///   zeigt bis dahin nur, was er ohne den Katalog kennt. Ist die Wartezeit einmal abgelaufen, antwortet Files für
+///   diesen Katalog bis zum Ende des Lesens sofort: Sonst stockte bei einem hängenden Laufwerk jeder Tastendruck.
 /// - Load liest vor und meldet die fertige Liste im Hintergrund-Thread.
 /// - Ein Arbeiter, der die Aufträge nacheinander erledigt und danach endet; jeder Katalog steht höchstens einmal für
 ///   Files in der Schlange. Freigeben bricht nach dem Ordner ab, der gerade gelesen wird, und wartet darauf.
@@ -40,6 +41,8 @@ type
     FJobs: TList<TJob>;
     /// <summary>Katalog, den der Arbeiter gerade liest; nil ohne.</summary>
     FCurrent: IUnitFileCatalog;
+    /// <summary>Anstehende Kataloge, auf die schon eine Anfrage vergeblich gewartet hat.</summary>
+    FWaitedFor: TList<IUnitFileCatalog>;
     FWorker: TThread;
     FRunning: Boolean;
     FStopped: Boolean;
@@ -49,6 +52,9 @@ type
     function PendingLocked(const ACatalog: IUnitFileCatalog): Boolean;
     /// <summary>Hängt den Auftrag an und startet den Arbeiter, wenn keiner läuft; der Aufrufer hält FLock.</summary>
     procedure AddLocked(const ACatalog: IUnitFileCatalog; const AOnReady: TUnitFilesReady);
+    /// <summary>Wartet, bis ACatalog gelesen ist, höchstens AWaitMs und nur, wenn darauf noch keine Anfrage
+    /// vergeblich gewartet hat; der Aufrufer hält FLock.</summary>
+    procedure AwaitLocked(const ACatalog: IUnitFileCatalog; AWaitMs: Cardinal);
     /// <summary>Beendet den vorigen Auftrag und holt den nächsten; False = der Arbeiter ist fertig.</summary>
     function NextJob(out AJob: TJob): Boolean;
     /// <summary>Liest den Katalog aus AJob und meldet ihn; Fehler gehen ins Protokoll.</summary>
@@ -60,7 +66,8 @@ type
     constructor Create(const ALog: TUnitFileLoaderLog);
     /// <summary>Verwirft die Aufträge, bricht den laufenden ab und wartet auf ihn.</summary>
     destructor Destroy; override;
-    /// <summary>Unit-Dateien aus ACatalog; leer, wenn er nicht binnen AWaitMs gelesen ist oder nil ist.</summary>
+    /// <summary>Unit-Dateien aus ACatalog; leer, wenn er nicht binnen AWaitMs gelesen ist oder nil ist. Lief die
+    /// Wartezeit für ihn schon einmal ab, wartet die Anfrage bis zum Ende des Lesens nicht mehr.</summary>
     function Files(const ACatalog: IUnitFileCatalog; AWaitMs: Cardinal): TArray<TUnitFileEntry>;
     /// <summary>Liest ACatalog im Hintergrund und ruft danach dort AOnReady; wartet nicht.</summary>
     procedure Load(const ACatalog: IUnitFileCatalog; const AOnReady: TUnitFilesReady);
@@ -87,6 +94,7 @@ begin
   FLog := ALog;
   FLock := TObject.Create;
   FJobs := TList<TJob>.Create;
+  FWaitedFor := TList<IUnitFileCatalog>.Create;
 end;
 
 destructor TUnitFileLoader.Destroy;
@@ -100,6 +108,7 @@ begin
   end;
   WaitIdle;
   FWorker.Free;
+  FWaitedFor.Free;
   FJobs.Free;
   FLock.Free;
   inherited Destroy;
@@ -158,6 +167,7 @@ begin
   AJob := Default(TJob);
   TMonitor.Enter(FLock);
   try
+    FWaitedFor.Remove(FCurrent);
     FCurrent := nil;
     Result := not FStopped and (FJobs.Count > 0);
     if Result then
@@ -222,29 +232,43 @@ begin
   end;
 end;
 
-function TUnitFileLoader.Files(const ACatalog: IUnitFileCatalog; AWaitMs: Cardinal): TArray<TUnitFileEntry>;
+procedure TUnitFileLoader.AwaitLocked(const ACatalog: IUnitFileCatalog; AWaitMs: Cardinal);
 var
   mWatch: TStopwatch;
   mRemaining: Int64;
+begin
+  if (AWaitMs = 0) or FWaitedFor.Contains(ACatalog) then
+  begin
+    Exit;
+  end;
+  mWatch := TStopwatch.StartNew;
+  mRemaining := AWaitMs;
+  while PendingLocked(ACatalog) and (mRemaining > 0) do
+  begin
+    TMonitor.Wait(FLock, Cardinal(Min(mRemaining, cWaitSliceMs)));
+    mRemaining := AWaitMs - mWatch.ElapsedMilliseconds;
+  end;
+  // Eine zweite Anfrage kann zugleich gewartet haben.
+  if PendingLocked(ACatalog) and not FWaitedFor.Contains(ACatalog) then
+  begin
+    FWaitedFor.Add(ACatalog);
+  end;
+end;
+
+function TUnitFileLoader.Files(const ACatalog: IUnitFileCatalog; AWaitMs: Cardinal): TArray<TUnitFileEntry>;
 begin
   Result := nil;
   if (ACatalog = nil) or ACatalog.TryUnitFiles(Result) then
   begin
     Exit;
   end;
-  mWatch := TStopwatch.StartNew;
   TMonitor.Enter(FLock);
   try
     if not PendingLocked(ACatalog) then
     begin
       AddLocked(ACatalog, nil);
     end;
-    mRemaining := AWaitMs;
-    while PendingLocked(ACatalog) and (mRemaining > 0) do
-    begin
-      TMonitor.Wait(FLock, Cardinal(Min(mRemaining, cWaitSliceMs)));
-      mRemaining := AWaitMs - mWatch.ElapsedMilliseconds;
-    end;
+    AwaitLocked(ACatalog, AWaitMs);
   finally
     TMonitor.Exit(FLock);
   end;
