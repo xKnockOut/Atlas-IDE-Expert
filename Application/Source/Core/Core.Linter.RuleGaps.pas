@@ -1,16 +1,15 @@
 ﻿/// <summary>--rule-gaps: Compilermeldungen eines Baus, an deren Stelle keine Regel anschlägt.</summary>
 /// <remarks>
 /// Host-Rolle Core: --rule-gaps &lt;Compilerausgabe&gt; (#3933). Liest die Ausgabe eines Delphi-Baus (dcc oder
-/// MSBuild),
-/// prüft das Ziel aus --check mit allen Regeln (wie --check, ohne Ausgabe) und nennt die Compilermeldungen, zu denen
-/// kein passender Atlas-Befund vorliegt (Regellücken, TRuleGaps.Compare). Die Abbildung Code → Regel ist die von
-/// explain_compiler_message: Fallen, auch die des Projekts (compiler.trapCatalog), und "compilerCodes" des
-/// Regelkatalogs. Relative Pfade der Meldungen gelten zum Ziel (Ordner) bzw. zu seinem Ordner; im Speicher stehen sie
-/// voll, damit dieselbe Datei aus jedem Aufrufordner dieselbe ist. Ausgabe als Text (Standard), JSON (--format json, Format des Speichers) oder
-/// Issue-Entwurf je Code (--format markdown) auf stdout bzw. in --output; --rule-gaps-store &lt;Datei&gt; führt die
-/// Lücken
-/// in den lokalen Speicher zusammen (90 Tage); einen unlesbaren oder fremden lässt es stehen (Exit-Code 3). Mit --fail-on-match Exit-Code 1, wenn es Lücken gibt. Nichts wird
-/// gesendet.</remarks>
+/// MSBuild), prüft das Ziel aus --check mit allen Regeln (wie --check, ohne Ausgabe) und nennt die
+/// Compilermeldungen, zu denen kein passender Atlas-Befund vorliegt (Regellücken, TRuleGaps.Compare). Die Abbildung
+/// Code → Regel ist die von explain_compiler_message: Fallen, auch die des Projekts (compiler.trapCatalog), und
+/// "compilerCodes" des Regelkatalogs. Relative Pfade der Meldungen gelten zum Ziel (Ordner) bzw. zu seinem Ordner;
+/// im Speicher stehen sie voll, damit dieselbe Datei aus jedem Aufrufordner dieselbe ist. Ausgabe als Text
+/// (Standard), JSON (--format json, Format des Speichers) oder Issue-Entwurf je Code (--format markdown) auf stdout
+/// bzw. in --output; --rule-gaps-store &lt;Datei&gt; führt die Lücken in den lokalen Speicher zusammen (90 Tage);
+/// einen unlesbaren oder fremden lässt es stehen (Exit-Code 3). Mit --fail-on-match Exit-Code 1, wenn es Lücken
+/// gibt. Nichts wird gesendet.</remarks>
 unit Core.Linter.RuleGaps;
 
 interface
