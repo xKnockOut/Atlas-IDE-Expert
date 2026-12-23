@@ -422,8 +422,8 @@ Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und ste
 <a id="window-atlasstructureview"></a>Der Betrachter „Atlas (Struktur)“ steht neben den Betrachtern der IDE zur Auswahl, wo sie Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*). Er öffnet das andockbare Fenster „Atlas-Strukturvergleich“ und sagt, was sich an Klassen und Methoden geändert hat, statt Zeile für Zeile:
 
 ```text
-~  TKasse.Buchen               geändert (+12 −4)
-→  TKasse.ParseBon             verschoben nach Kasse.Bon.pas, Rumpf gleich
+~  TKasse.Buchen(Currency)     geändert (+12 −4)
+→  TKasse.ParseBon(string)     verschoben nach Kasse.Bon.pas, Rumpf gleich
 ✎  FTimeout → FTimeoutMs       nur umbenannt, 7 Stellen
 +  TKasse.Storno               neu
 4 Änderungen · 18 unverändert, ausgeblendet
@@ -431,11 +431,13 @@ Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und ste
 
 - Unten steht der Zeilenunterschied nur des gewählten Elements, bei einem überall ersetzten Bezeichner die Stellen mit Zeilennummer.
 - Enter oder Doppelklick zeigt die Stelle im Editor, „Zeilenvergleich …“ (Strg+T) beide Stände der ganzen Datei.
-- „Nur umbenannt“ heißt: Im Element ist nur ein Bezeichner überall durch einen anderen ersetzt, und seine Deklaration heißt jetzt auch so. Steht an einer Stelle nur ein anderer Name, etwa `True` statt `False`, gilt das Element als geändert.
-- Hat sich etwas außerhalb von Klassen und Methoden geändert, etwa uses oder Direktiven, sagt das Fenster es; der Zeilenvergleich zeigt es.
+- Deklaration und Rumpf einer Methode sind eine Zeile. Methoden stehen mit ihren Parametertypen da; so sind Überladungen zu unterscheiden, und bei geänderten Parametern stehen beide Fassungen: `Buchen(Integer) → Buchen(Integer, string)`.
+- „Geändert und in der Datei verschoben“ nennt beides. Hat sich nur die Sichtbarkeit oder der Abschnitt geändert, steht dort `private → public`.
+- Auch Units in uses-Klauseln haben eigene Zeilen. Was zu keinem Element gehört, etwa Direktiven, Kopfkommentar und Name der Unit, steht zusammen unter „Übriges“.
+- „Nur umbenannt“ heißt: Im Element sind nur Bezeichner überall durch andere ersetzt, und ihre Deklarationen heißen jetzt auch so. Steht an einer Stelle nur ein anderer Name, etwa `True` statt `False`, gilt das Element als geändert.
 - „Verschoben nach …“ nennt Atlas nur beim Vergleich der Arbeitskopie mit HEAD bzw. BASE: Nur dann steht fest, welche anderen Units zur selben Änderung gehören (höchstens 50). Bei Sicherungen und älteren Fassungen steht das Element als entfernt.
-- Lässt sich ein Stand wegen eines Syntaxfehlers nicht lesen, ist es keine Unit (auch bei `.dpr` und `.dpk`) oder läuft der Atlas-Server nicht, steht der Grund im Fenster und darunter der Zeilenvergleich.
-- Der Vergleich läuft im Hintergrund auf dem Atlas-Server; die IDE wartet nicht darauf.
+- Projekte (`.dpr`) und Packages (`.dpk`) vergleicht Atlas wie Units. Lässt sich ein Stand wegen eines Syntaxfehlers nicht lesen oder läuft der Atlas-Server nicht, steht der Grund im Fenster und darunter der Zeilenvergleich.
+- Der Vergleich läuft im Hintergrund auf dem Atlas-Server; die IDE wartet nicht darauf. Es ist derselbe wie im Fenster „Atlas-Vergleich“.
 
 <a id="window-atlasbranches"></a>
 ### Branch-Übersicht und Aufräumen (#2586, `vcs.branches.show`)
@@ -506,7 +508,7 @@ Kasse: Belege lassen sich erneut drucken (#412)
 „Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich nach Methoden* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
 
 - Stand: der letzte Commit (Git HEAD, SVN BASE) gegen die Arbeitskopie, oder der Abzweigpunkt des Branchs. Beim Abzweigpunkt stehen alle geänderten Units des Branchs im Baum; ihre Texte vergleicht Atlas nacheinander.
-- Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert, neu, entfernt, verschoben mit Richtung, umbenannt?; nach einem Wechsel des Abschnitts mit altem und neuem, etwa private → public). „umbenannt?“ heißt: anderer Name, fast gleicher Rumpf. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.
+- Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert, neu, entfernt, verschoben mit Richtung, umbenannt?; nach einem Wechsel des Abschnitts mit altem und neuem, etwa private → public). „umbenannt?“ heißt: anderer Name, sonst gleich oder fast gleich. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.
 - „Nur Änderungen“ blendet gleiche Einträge aus, „Verschobene ausblenden“ die nur verschobenen (Vorgabe aus `vcs.structuredDiff.hideMoved`).
 - Rechts stehen nur die Zeilen des gewählten Eintrags, entfernte und neue farbig, darüber seine Lage vorher und nachher. Der Vergleich der ganzen Unit lässt lange gleiche Strecken weg. Strg+C kopiert die markierten Zeilen, F7 und F8 springen zur vorigen und nächsten Änderung, F5 liest neu. Enter, Doppelklick oder „Zur Stelle“ öffnet den Eintrag im Editor.
 - Lässt sich ein Stand nicht zerlegen oder läuft der Atlas-Server nicht, zeigt Atlas den Vergleich der ganzen Unit nach Zeilen und nennt den Grund.
