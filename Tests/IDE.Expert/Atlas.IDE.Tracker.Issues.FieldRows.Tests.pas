@@ -184,7 +184,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.FieldText;
+  Atlas.IDE.Tracker.Issues.FieldText,
+  Atlas.IDE.Tracker.Issues.IssueFields.TestSupport;
 
 /// <summary>Feld der Art AKind ohne Wert; darf leer sein.</summary>
 function Field(const AId, AName: string; AKind: TAtlasIssueFieldType): TAtlasIssueField;
@@ -739,19 +740,6 @@ begin
 end;
 
 { TAtlasIssueFieldRebaseTests }
-
-/// <summary>Je Buchstabe von AText ein Wert mit dieser ID.</summary>
-function Letters(const AText: string): TArray<TAtlasIssueFieldValue>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  SetLength(Result, Length(AText));
-  for mIndex := 0 to High(Result) do
-  begin
-    Result[mIndex] := TAtlasIssueFieldValue.Create(AText.Substring(mIndex, 1), AText.Substring(mIndex, 1));
-  end;
-end;
 
 /// <summary>Labels mit den Werten aus AText.</summary>
 function LabelsField(const AText: string): TAtlasIssueField;

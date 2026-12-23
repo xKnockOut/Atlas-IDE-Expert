@@ -63,8 +63,11 @@ type
     class function FooterIsAssign(const AView: TAtlasIssuesView): Boolean; static;
     /// <summary>Zeile unter der Fußzeile (#1262): „Firma · KASSE · Abfrage: …“; '' ohne Tracker.</summary>
     class function SourceText(const AView: TAtlasIssuesView): string; static;
-    /// <summary>Eintrag der Klappliste: „Name (3)“, ab MaxItems „Name (10+)“, ohne Abfrage nur der Name.</summary>
-    class function QueryCaption(const AName: string; ACount: Integer): string; static;
+    /// <summary>Eintrag der Klappliste: „Name (3)“, ohne Zahl nur der Name. Ohne AExact stammt ACount aus einer Liste
+    /// mit höchstens MaxItems Zeilen: dann ab MaxItems „Name (10+)“.</summary>
+    class function QueryCaption(const AName: string; ACount: Integer; AExact: Boolean): string; static;
+    /// <summary>„ · meine“ bzw. „ · geteilt“ hinter einer im Tracker gespeicherten Suche (#2439); '' sonst.</summary>
+    class function OwnerMark(const AQuery: TAtlasTrackerQuery): string; static;
     /// <summary>Klappliste sichtbar: eingeschaltet und Tracker mit Abfragen.</summary>
     class function ShowsQueryPicker(const AView: TAtlasIssuesView): Boolean; static;
     /// <summary>Text zum Fehler AError.</summary>
@@ -116,6 +119,7 @@ uses
   System.DateUtils,
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Hosting.QueryTexts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults;
 
@@ -328,13 +332,24 @@ begin
   end;
 end;
 
-class function TAtlasTrackerIssuesText.QueryCaption(const AName: string; ACount: Integer): string;
+class function TAtlasTrackerIssuesText.OwnerMark(const AQuery: TAtlasTrackerQuery): string;
+const
+  cMarks: array[Boolean] of TAtlasQueryMenuTextId = (TAtlasQueryMenuTextId.Shared, TAtlasQueryMenuTextId.Mine);
+begin
+  Result := '';
+  if AQuery.IsSaved then
+  begin
+    Result := cSeparator + TAtlasQueryMenuStrings.Text(cMarks[AQuery.Mine]);
+  end;
+end;
+
+class function TAtlasTrackerIssuesText.QueryCaption(const AName: string; ACount: Integer; AExact: Boolean): string;
 begin
   if ACount < 0 then
   begin
     Result := AName;
   end
-  else if ACount >= cAtlasIssuesMaxItems then
+  else if not AExact and (ACount >= cAtlasIssuesMaxItems) then
   begin
     Result := Format(cQueryCaptionMore, [AName, cAtlasIssuesMaxItems], TFormatSettings.Invariant);
   end

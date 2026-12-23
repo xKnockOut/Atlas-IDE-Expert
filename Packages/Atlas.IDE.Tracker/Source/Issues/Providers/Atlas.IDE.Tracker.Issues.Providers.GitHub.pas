@@ -85,6 +85,8 @@
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart. IAtlasTrackerFields
 ///   fehlt hier mit Absicht: Daran erkennt der Beenden-Dialog Anbieter mit
 ///   benannten Feldern.
+/// - Hilfe beim Tippen von Abfragen (#2438) und Zählen ohne Laden (#2440):
+///   erbt der Anbieter über Atlas.IDE.Tracker.Issues.GitHubParts.
 /// - Rechte (#2437, IAtlasTrackerRightsReader): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubRights.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht

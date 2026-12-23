@@ -148,18 +148,6 @@ begin
   end;
 end;
 
-/// <summary>Enthält AValues den Wert AValue?</summary>
-function Contains(const AValues: TArray<TAtlasIssueFieldValue>; const AValue: TAtlasIssueFieldValue): Boolean;
-var
-  mValue: TAtlasIssueFieldValue;
-begin
-  Result := False;
-  for mValue in AValues do
-  begin
-    Result := Result or mValue.SameAs(AValue);
-  end;
-end;
-
 /// <summary>Die Werte aus AValues, die in AOthers fehlen, in ihrer Reihenfolge.</summary>
 function Without(const AValues, AOthers: TArray<TAtlasIssueFieldValue>): TArray<TAtlasIssueFieldValue>;
 var
@@ -171,7 +159,7 @@ begin
   mCount := 0;
   for mValue in AValues do
   begin
-    if not Contains(AOthers, mValue) then
+    if not mValue.IsAmong(AOthers) then
     begin
       Result[mCount] := mValue;
       Inc(mCount);
@@ -188,7 +176,7 @@ begin
   Result := Length(AValues) = Length(AOthers);
   for mValue in AValues do
   begin
-    Result := Result and Contains(AOthers, mValue);
+    Result := Result and mValue.IsAmong(AOthers);
   end;
 end;
 

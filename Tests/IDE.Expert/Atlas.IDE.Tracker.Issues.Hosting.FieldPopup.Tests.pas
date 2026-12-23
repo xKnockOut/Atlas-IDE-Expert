@@ -153,7 +153,8 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.Plugin.Style.Palette;
+  Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Tracker.Issues.IssueFields.TestSupport;
 
 type
   /// <summary>Zugriff auf die Tasten- und Mausereignisse der Steuerelemente.</summary>
@@ -514,19 +515,8 @@ begin
 end;
 
 function TAtlasIssueFieldPopupTests.Taken: string;
-var
-  mLine: string;
 begin
-  Result := '';
-  for mLine in FLog do
-  begin
-    if Result <> '' then
-    begin
-      Result := Result + ' | ';
-    end;
-    Result := Result + mLine;
-  end;
-  FLog.Clear;
+  Result := TakeLog(FLog);
 end;
 
 procedure TAtlasIssueFieldPopupTests.EnterChoosesSelectedRow;

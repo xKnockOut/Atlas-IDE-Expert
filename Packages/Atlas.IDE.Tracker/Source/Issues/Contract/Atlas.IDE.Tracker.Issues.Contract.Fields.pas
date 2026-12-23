@@ -79,6 +79,8 @@ type
     /// <summary>Derselbe Wert: gleiche ID, ohne ID gleicher Anmeldename, sonst Gruppe und Name (ohne Groß- und
     /// Kleinschreibung).</summary>
     function SameAs(const AOther: TAtlasIssueFieldValue): Boolean;
+    /// <summary>Steht der Wert (SameAs) in AValues?</summary>
+    function IsAmong(const AValues: TArray<TAtlasIssueFieldValue>): Boolean;
   end;
 
   /// <summary>Ein Feld des Issues mit seinem Wert.</summary>
@@ -200,6 +202,17 @@ begin
   else
   begin
     Result := SameText(Group, AOther.Group) and SameText(Name, AOther.Name);
+  end;
+end;
+
+function TAtlasIssueFieldValue.IsAmong(const AValues: TArray<TAtlasIssueFieldValue>): Boolean;
+var
+  mValue: TAtlasIssueFieldValue;
+begin
+  Result := False;
+  for mValue in AValues do
+  begin
+    Result := Result or SameAs(mValue);
   end;
 end;
 

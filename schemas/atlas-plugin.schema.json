@@ -12499,6 +12499,38 @@
       "x-page": "Issue-Tracker",
       "x-issue": "#1262"
     },
+    "IssuesSavedQueries": {
+      "type": "boolean",
+      "default": true,
+      "description": "Gespeicherte Suchen aus YouTrack in der Klappliste der Abfragen (#2439), unter „Aus YouTrack“ mit „meine“ bzw. „geteilt“, nur lesend; „In Atlas übernehmen“ kopiert eine nach issues.queries. Die Wahl merkt sich Atlas je Projekt über die Kennung der Suche. Bei GitHub fehlt die Gruppe. Aus: keine Gruppe, keine Abfrage.",
+      "x-key": "issues.savedQueries",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-parent": "issues.queryPicker",
+      "x-issue": "#2439"
+    },
+    "IssuesCountsQueries": {
+      "type": "boolean",
+      "default": true,
+      "description": "Trefferzahl hinter jeder Abfrage der Klappliste (#2440), vom Tracker gezählt, ohne die Issues zu laden; höchstens alle 10 Minuten und nur, solange die IDE im Vordergrund ist. Aus: nur die Zahl schon abgefragter Abfragen, ab zehn Treffern als „10+“.",
+      "x-key": "issues.counts.queries",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-parent": "issues.queryPicker",
+      "x-issue": "#2440"
+    },
+    "IssuesQueryAssist": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hilfe beim Tippen von Abfragen (#2438) im Dialog „Abfrage bearbeiten“, in der Tabelle Abfragen, in der Filterzeile von „Meine Issues“ und in der Befehlspalette: Vorschläge des Trackers und eine Wellenlinie unter dem, was YouTrack nicht versteht. Bei GitHub feste Vorschläge ohne Prüfung. Aus: kein Vorschlag, keine Anfrage beim Tippen.",
+      "x-key": "issues.queryAssist",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2438"
+    },
     "IssuesProjectPicker": {
       "type": "boolean",
       "default": true,
@@ -13536,6 +13568,21 @@
       "x-page": "Issue-Tracker",
       "x-control": "Kontrollkästchen",
       "x-issue": "#2139"
+    },
+    "IssuesCountsEditor": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hinweis hinter der unit-Zeile „⚑ 3 offene Issues erwähnen diese Unit · ATL-2431, …“ (#2440); ein Klick zeigt die Issues. Der Tracker zählt nach dem Namen der Unit, höchstens alle 10 Minuten je Unit, nur für sichtbare Units und solange die IDE im Vordergrund ist. Ohne Treffer oder ohne Verbindung kein Hinweis; steht über dem Editor schon die Leiste aus issues.mentions, entfällt er. Aus: kein Hinweis, keine Abfrage.",
+      "x-key": "issues.counts.editor",
+      "x-area": "issues",
+      "x-feature": "IssueCounts",
+      "x-page": "Issue-Tracker",
+      "x-quickToggle": true,
+      "x-drawing": true,
+      "x-caption": "Issue-Hinweis an der unit-Zeile",
+      "x-captionEn": "Issue hint at the unit line",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2440"
     },
     "IssuesMentionsComments": {
       "type": "boolean",

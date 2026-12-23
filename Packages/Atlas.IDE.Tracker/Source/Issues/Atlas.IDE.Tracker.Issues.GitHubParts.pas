@@ -1,13 +1,16 @@
 ﻿/// <summary>Teile des Anbieters GitHub, die je eine Fähigkeit umsetzen.</summary>
 /// <remarks>
-/// Vorfahr von TAtlasGitHubTracker, wie TAtlasYouTrackParts bei YouTrack: hält die Teile und reicht ihre Verträge mit
-/// "implements" weiter. So bleibt der Anbieter klein, und Supports findet die Fähigkeit am Anbieter. Die Teile zählen
-/// über den Anbieter (TAggregatedObject).</remarks>
+/// Vorfahr von TAtlasGitHubTracker, selbst Nachfahr von TAtlasGitHubQueryParts
+/// (Abfragen), wie TAtlasYouTrackParts bei YouTrack: hält die Teile und reicht ihre
+/// Verträge mit "implements" weiter. So bleibt der Anbieter klein, und Supports
+/// findet die Fähigkeit am Anbieter. Die Teile zählen über den Anbieter
+/// (TAggregatedObject).</remarks>
 unit Atlas.IDE.Tracker.Issues.GitHubParts;
 
 interface
 
 uses
+  Atlas.IDE.Tracker.Issues.GitHubQueryParts,
   Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart,
   Atlas.IDE.Tracker.Issues.Internals.GitHubRights,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
@@ -16,7 +19,7 @@ uses
 
 type
   /// <summary>Hält die Teile des Anbieters.</summary>
-  TAtlasGitHubParts = class(TInterfacedObject, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
+  TAtlasGitHubParts = class(TAtlasGitHubQueryParts, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
     IAtlasTrackerRightsReader)
   private
     /// <summary>Teil für Feldleiste (#2434) und Verlauf (#2451).</summary>

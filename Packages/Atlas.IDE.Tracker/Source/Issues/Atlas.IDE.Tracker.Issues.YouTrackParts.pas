@@ -1,8 +1,9 @@
 ﻿/// <summary>Teile des Anbieters YouTrack, die je eine Fähigkeit umsetzen.</summary>
 /// <remarks>
-/// Vorfahr von TAtlasYouTrackTracker: hält die Teile und reicht ihre Verträge mit
-/// "implements" weiter. So bleibt der Anbieter klein, und Supports findet die
-/// Fähigkeit am Anbieter. Die Teile zählen über den Anbieter (TAggregatedObject).</remarks>
+/// Vorfahr von TAtlasYouTrackTracker, selbst Nachfahr von TAtlasYouTrackQueryParts
+/// (Abfragen): hält die Teile und reicht ihre Verträge mit "implements" weiter. So
+/// bleibt der Anbieter klein, und Supports findet die Fähigkeit am Anbieter. Die
+/// Teile zählen über den Anbieter (TAggregatedObject).</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackParts;
 
 interface
@@ -11,13 +12,14 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackFields,
   Atlas.IDE.Tracker.Issues.YouTrackHistory,
   Atlas.IDE.Tracker.Issues.YouTrackRights,
+  Atlas.IDE.Tracker.Issues.YouTrackQueryParts,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
   /// <summary>Hält die Teile des Anbieters.</summary>
-  TAtlasYouTrackParts = class(TInterfacedObject, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
+  TAtlasYouTrackParts = class(TAtlasYouTrackQueryParts, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
     IAtlasTrackerRightsReader)
   private
     /// <summary>Felder eines Issues (#2434).</summary>

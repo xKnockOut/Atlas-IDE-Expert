@@ -111,7 +111,8 @@ uses
   Winapi.Windows,
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Tracker.Issues.Hosting.FieldPopup;
+  Atlas.IDE.Tracker.Issues.Hosting.FieldPopup,
+  Atlas.IDE.Tracker.Issues.IssueFields.TestSupport;
 
 type
   /// <summary>Zugriff auf Tasten und Maus der Steuerelemente.</summary>
@@ -243,19 +244,8 @@ begin
 end;
 
 function TAtlasIssueFieldsBarTests.Taken: string;
-var
-  mLine: string;
 begin
-  Result := '';
-  for mLine in FLog do
-  begin
-    if Result <> '' then
-    begin
-      Result := Result + ' | ';
-    end;
-    Result := Result + mLine;
-  end;
-  FLog.Clear;
+  Result := TakeLog(FLog);
 end;
 
 procedure TAtlasIssueFieldsBarTests.Press(AIndex: Integer; AKey: Word);

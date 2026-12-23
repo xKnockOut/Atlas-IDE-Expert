@@ -48,6 +48,12 @@ type
     /// issues.queryPicker aus fehlt sie.</summary>
     [Test]
     procedure QueryPickerAndSourceLine;
+    /// <summary>„Zusätzlich filtern …“ öffnet eine Zeile; Enter schickt den Filter an die Quelle.</summary>
+    [Test]
+    procedure NarrowRowTakesItsHeight;
+    /// <summary>#2439: gespeicherte Suchen des Trackers wählen und übernehmen; beides erreicht die Quelle.</summary>
+    [Test]
+    procedure SavedQueriesReachSource;
     /// <summary>#1277: Filter der Sprint-Kachel als Zeile „Gefiltert: … · alle zeigen“; der Klick hebt ihn auf.
     /// </summary>
     [Test]
@@ -114,16 +120,20 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Together,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.MyIssuesRules;
 
 type
   /// <summary>Quelle des Bereichs für die Tests; merkt sich die Aufrufe.</summary>
-  TFakeIssues = class(TInterfacedObject, IAtlasIssuesSource)
+  TFakeIssues = class(TInterfacedObject, IAtlasIssuesSource, IAtlasIssuesTools)
   public
     FView: TAtlasIssuesView;
     Calls: TArray<string>;
     Login: Boolean;
+    /// <summary>Hilfe beim Tippen; nil ohne.</summary>
+    FAssist: IAtlasQueryAssist;
     function View: TAtlasIssuesView;
     function Rules: IAtlasMyIssuesRules;
     procedure Shown;
@@ -136,13 +146,19 @@ type
     function CanEnterCredentials: Boolean;
     procedure EndActive;
     procedure AssignProject;
-    procedure SelectQuery(const AName: string);
+    procedure SelectQuery(const AKey: string);
     procedure EditQueries;
     procedure ClearFilter;
     procedure SelectProject(const AKey: string);
     procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     procedure EditProjects;
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
+    function Tools: IAtlasIssuesTools;
+    procedure TakeOver(const AKey: string);
+    procedure Narrow(const AText: string);
+    function NarrowExample: string;
+    function Assist: IAtlasQueryAssist;
+    function AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
   end;
 
 function NowUtc0: TDateTime;
@@ -237,9 +253,40 @@ begin
   Calls := Calls + ['assign'];
 end;
 
-procedure TFakeIssues.SelectQuery(const AName: string);
+procedure TFakeIssues.SelectQuery(const AKey: string);
 begin
-  Calls := Calls + ['select ' + AName];
+  Calls := Calls + ['select ' + AKey];
+end;
+
+function TFakeIssues.Tools: IAtlasIssuesTools;
+begin
+  Result := Self;
+end;
+
+procedure TFakeIssues.TakeOver(const AKey: string);
+begin
+  Calls := Calls + ['take ' + AKey];
+end;
+
+procedure TFakeIssues.Narrow(const AText: string);
+begin
+  Calls := Calls + ['narrow ' + AText];
+end;
+
+function TFakeIssues.NarrowExample: string;
+begin
+  Result := 'label:bug';
+end;
+
+function TFakeIssues.Assist: IAtlasQueryAssist;
+begin
+  Result := FAssist;
+end;
+
+function TFakeIssues.AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  ATarget := TAtlasTrackerTarget.Create('github', 'https://github.com', 'beispiel/atlas', '');
+  Result := True;
 end;
 
 procedure TFakeIssues.EditQueries;
@@ -612,9 +659,9 @@ begin
     mView := QueryPickerView;
     Assert.AreEqual('GitHub · beispiel/atlas · Abfrage: assignee:@me state:open',
       TAtlasTrackerIssuesText.SourceText(mView));
-    Assert.AreEqual('Standard (2)', TAtlasTrackerIssuesText.QueryCaption('Standard', 2));
-    Assert.AreEqual('Bugs', TAtlasTrackerIssuesText.QueryCaption('Bugs', -1), 'noch nicht abgefragt');
-    Assert.AreEqual('Alle (10+)', TAtlasTrackerIssuesText.QueryCaption('Alle', 10), 'höchstens MaxItems geholt');
+    Assert.AreEqual('Standard (2)', TAtlasTrackerIssuesText.QueryCaption('Standard', 2, False));
+    Assert.AreEqual('Bugs', TAtlasTrackerIssuesText.QueryCaption('Bugs', -1, False), 'noch nicht abgefragt');
+    Assert.AreEqual('Alle (10+)', TAtlasTrackerIssuesText.QueryCaption('Alle', 10, False), 'höchstens MaxItems geholt');
     Assert.IsTrue(TAtlasTrackerIssuesText.ShowsQueryPicker(mView));
     mFake.FView := mView;
     mFrame := TAtlasTrackerIssuesView.Create(mHost);
@@ -648,6 +695,81 @@ begin
     Assert.AreEqual('Edit queries …', mFrame.Queries.QueryMenu.Items[4].Caption);
   finally
     TAtlasStrings.Language := mSaved;
+    mHost.Free;
+    mFake.Calls := nil;
+    mFake.FView := Default(TAtlasIssuesView);
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.NarrowRowTakesItsHeight;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mHeight: Integer;
+  mKey: Char;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFake.FView := QueryPickerView;
+    mFake.FView.CanNarrow := True;
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mHeight := mFrame.BodyHeight;
+    mFrame.Queries.Fill;
+    mFrame.Queries.QueryMenu.Items[4].Click;
+    Assert.IsTrue(mFrame.Queries.Narrow.Bar.Visible);
+    Assert.AreEqual(mHeight + mFrame.Queries.Narrow.Bar.Height, mFrame.BodyHeight);
+    mFake.Calls := nil;
+    mFrame.Queries.Narrow.Edit.Text := 'label:bug';
+    mKey := #13;
+    mFrame.Queries.Narrow.Edit.OnKeyPress(mFrame, mKey);
+    CheckSynchronize;
+    Assert.AreEqual('narrow label:bug', string.Join(';', mFake.Calls));
+  finally
+    mHost.Free;
+    mFake.Calls := nil;
+  end;
+end;
+
+procedure TAtlasTrackerIssuesViewTests.SavedQueriesReachSource;
+var
+  mKey: string;
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFake.FView := QueryPickerView;
+    mFake.FView.Queries := TAtlasTrackerQueries.WithSaved(Copy(mFake.FView.Queries, 0, 1),
+      TArray<TAtlasSavedQuery>.Create(TAtlasSavedQuery.Create('7-1', 'R&D', '#Unresolved', 'marie', True)),
+      YouTrackTarget);
+    mFake.FView.QueryCounts := TArray<Integer>.Create(2, 29);
+    mFake.FView.QueryCountsExact := True;
+    mFake.FView.QueryIndex := 1;
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    Assert.AreEqual('R&D (29) ' + #$25BE, mFrame.Queries.QueryLabel.Caption, 'gezählt: keine 10+');
+    mFrame.Queries.Fill;
+    mFake.Calls := nil;
+    // Atlas, Standard, Linie, Überschrift, R&D, Linie, Übernehmen, Bearbeiten.
+    mFrame.Queries.QueryMenu.Items[4].Click;
+    mFrame.Queries.QueryMenu.Items[6].Items[0].Click;
+    CheckSynchronize;
+    mKey := mFake.FView.Queries[1].Key;
+    Assert.AreEqual('select ' + mKey + '|take ' + mKey, string.Join('|', mFake.Calls));
+  finally
     mHost.Free;
     mFake.Calls := nil;
     mFake.FView := Default(TAtlasIssuesView);

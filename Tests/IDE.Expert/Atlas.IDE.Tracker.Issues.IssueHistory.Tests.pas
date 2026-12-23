@@ -241,16 +241,13 @@ type
   end;
 
   /// <summary>Zugang, der Abbrüche zählt.</summary>
-  TCancelTransport = class(TInterfacedObject, IAtlasCiTransport, IAtlasCiCancel)
+  TCancelTransport = class(TNotFoundTransport, IAtlasCiCancel)
   private
     /// <summary>Test, der zählt.</summary>
     FTests: TAtlasIdeIssueHistoryTests;
   public
     /// <summary>Fälschung, die bei ATests zählt.</summary>
     constructor Create(ATests: TAtlasIdeIssueHistoryTests);
-    /// <inheritdoc/>
-    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-      out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
     procedure Cancel;
   end;
@@ -307,15 +304,6 @@ constructor TCancelTransport.Create(ATests: TAtlasIdeIssueHistoryTests);
 begin
   inherited Create;
   FTests := ATests;
-end;
-
-function TCancelTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-  out AError: TAtlasCiFetchError): Boolean;
-begin
-  AStatus := 0;
-  AText := '';
-  AError := TAtlasCiFetchError.Network;
-  Result := False;
 end;
 
 procedure TCancelTransport.Cancel;

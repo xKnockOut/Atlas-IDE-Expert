@@ -290,18 +290,6 @@ const
   /// <summary>Befehl für „aus dem Sprint nehmen“.</summary>
   cRemoveFromBoard = 'remove ' + cAddToBoard;
 
-/// <summary>Ist AValue einer von AValues?</summary>
-function IsAmong(const AValue: TAtlasIssueFieldValue; const AValues: TArray<TAtlasIssueFieldValue>): Boolean;
-var
-  mValue: TAtlasIssueFieldValue;
-begin
-  Result := False;
-  for mValue in AValues do
-  begin
-    Result := Result or mValue.SameAs(AValue);
-  end;
-end;
-
 /// <summary>Befehl ACommand für jeden Wert von AValues, der in AWithout fehlt.</summary>
 function BoardCommands(const ACommand: string; const AValues, AWithout: TArray<TAtlasIssueFieldValue>): string;
 var
@@ -310,7 +298,7 @@ begin
   Result := '';
   for mValue in AValues do
   begin
-    if not IsAmong(mValue, AWithout) then
+    if not mValue.IsAmong(AWithout) then
     begin
       Result := Result + ' ' + ACommand + ' ';
       // Ein Board ohne Sprints steht allein im Befehl.
@@ -501,7 +489,7 @@ begin
   end
   else
   begin
-    Result := TAtlasYouTrackApi.Post(ACall, ACall.Target.Url + '/api/commands',
+    Result := TAtlasYouTrackApi.PostText(ACall, ACall.Target.Url + '/api/commands',
       TAtlasYouTrackBodies.CommandJson(AKey, mQuery, AChange.Comment), mIgnored);
   end;
 end;
@@ -521,7 +509,7 @@ begin
   Result := PostComment(ACall, AKey, AChange.Comment);
   if Result.Succeeded then
   begin
-    Result := TAtlasYouTrackApi.Post(TAtlasYouTrackApi.Later(ACall, mWatch), AUrl, mBody, mText);
+    Result := TAtlasYouTrackApi.PostText(TAtlasYouTrackApi.Later(ACall, mWatch), AUrl, mBody, mText);
     Result.CommentWritten := not Result.Succeeded and (Trim(AChange.Comment) <> '');
   end;
   mKey := TAtlasYouTrackParse.ParseCreatedKey(mText);

@@ -7,6 +7,7 @@
 interface
 
 uses
+  System.Classes,
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Localization.Strings,
@@ -245,6 +246,8 @@ type
     function Items: string;
   end;
 
+/// <summary>Zeilen von ALog, getrennt mit „ | “; ALog ist danach leer.</summary>
+function TakeLog(ALog: TStrings): string;
 /// <summary>Je Buchstabe von AText ein Wert mit dieser ID.</summary>
 function Letters(const AText: string): TArray<TAtlasIssueFieldValue>;
 
@@ -257,6 +260,22 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
+
+function TakeLog(ALog: TStrings): string;
+var
+  mLine: string;
+begin
+  Result := '';
+  for mLine in ALog do
+  begin
+    if Result <> '' then
+    begin
+      Result := Result + ' | ';
+    end;
+    Result := Result + mLine;
+  end;
+  ALog.Clear;
+end;
 
 function Letters(const AText: string): TArray<TAtlasIssueFieldValue>;
 var
