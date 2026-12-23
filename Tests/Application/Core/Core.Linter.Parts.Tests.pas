@@ -81,6 +81,9 @@ type
     /// <summary>Ohne Regeln keine Treffer; die Ausgabe schreibt UTF-8 ohne BOM.</summary>
     [Test]
     procedure FixCheckAndUtf8Output;
+    /// <summary>Anhängen an eine nicht schreibbare Datei (GITHUB_STEP_SUMMARY im Container) meldet nur.</summary>
+    [Test]
+    procedure AppendingSurvivesMissingFolder;
     [Test]
     procedure ArchitectureOverviewOfFolder;
     /// <summary>--timings nennt Units anonym (name#N), im Klartext nur mit --log-names (#1478).</summary>
@@ -596,6 +599,16 @@ begin
   TLinterOutput.SaveUtf8(Path('aus.txt'), 'Grüße');
   mBytes := TFile.ReadAllBytes(Path('aus.txt'));
   Assert.AreEqual(Integer(Length(TEncoding.UTF8.GetBytes('Grüße'))), Integer(Length(mBytes)), 'ohne BOM');
+end;
+
+procedure TLinterPartsTests.AppendingSurvivesMissingFolder;
+begin
+  TLinterOutput.AppendUtf8(Path('summary.md'), 'eins ');
+  TLinterOutput.AppendUtf8(Path('summary.md'), 'zwei');
+  Assert.AreEqual('eins zwei', TFile.ReadAllText(Path('summary.md'), TEncoding.UTF8));
+  // Darf nicht auslösen: Der Lauf endete sonst mit Exit-Code 3 statt mit dem der Treffer.
+  TLinterOutput.AppendUtf8(TPath.Combine(Path('fehlt'), 'summary.md'), 'drei');
+  Assert.IsFalse(TDirectory.Exists(Path('fehlt')));
 end;
 
 procedure TLinterPartsTests.ArchitectureOverviewOfFolder;
