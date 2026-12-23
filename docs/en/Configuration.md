@@ -108,7 +108,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 | `vcs.git` | global (settings.json) | object | – |  | Program git (#1285): path = path to git.exe, empty = search automatically. |
 | `vcs.svn` | global (settings.json) | object | – |  | Program svn (#1285): path = path to svn.exe, empty = search automatically. |
 | `vcs.projects` | global (settings.json) | array<object> | `[]` |  | Personal kind and main branch per Delphi project (#1286). The section vcs of the .atlas applies (per field), otherwise the row for exactly this .dproj, then the one of the opened .groupproj, then the longest matching folder, otherwise vcs.provider. For a folder (change markers) .dproj and .groupproj rows apply to their folder, the longest match wins. |
-| `vcs.timeoutSeconds` | global (settings.json) | integer | `15` | 1…300 | Time limit per call of git or svn in seconds (#1285); after it Atlas ends the process. Calls with their own shorter limit (welcome page 1 s) keep theirs; creating a branch and pull take the larger of this value and 30 s. |
+| `vcs.timeoutSeconds` | global (settings.json) | integer | `15` | 1…300 | Time limit per call of git or svn in seconds (#1285); after it Atlas ends the process. Calls with their own shorter limit (welcome page 1 s) keep theirs; creating a branch takes at least 30 s per step, the fetch of pull at least 2 min. Steps that write many files (switching and checking out a branch, merging, svn update) have 10 min. |
 
 ## completion
 
