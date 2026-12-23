@@ -8,6 +8,8 @@
 /// - Eine Anfrage zur Zeit im Hintergrund; eine neue Eingabe bricht die
 ///   laufende ab (IAtlasCiCancel), Zeitgrenze 5 s. Die Antwort kommt über
 ///   TAtlasMainThread zurück und zählt nur, solange keine neuere Eingabe kam.
+/// - OnDue meldet, dass die Wartezeit um ist: Die Abfrage-Hilfe (#2438) fragt im
+///   selben Takt, aber unabhängig von der Antwort der Suche.
 /// - Die letzte Antwort bleibt bis zum nächsten Öffnen: dieselbe Eingabe noch
 ///   einmal (Rücktaste und neu getippt) braucht kein Netz.
 /// - Protokoll anonym: Anbieter, Anzahl und Fehlerart, nie Suchtext, Kennung
@@ -48,6 +50,8 @@ type
   private
     FTransport: TAtlasIssuePreviewTransportHook;
     FAnswered: TAtlasIssueSearchAnswered;
+    /// <summary>Siehe OnDue.</summary>
+    FOnDue: TProc;
     FStarted: Boolean;
     FOpen: Boolean;
     FDebounce: TAtlasIssueSearchDebounce;
@@ -75,7 +79,7 @@ type
       const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError);
     /// <summary>Laufende Anfrage abbrechen; ihre Antwort zählt nicht mehr.</summary>
     procedure CancelRequest;
-    /// <summary>Millisekunden seit dem Systemstart.</summary>
+    /// <summary>Stand der Uhr in Millisekunden (TAtlasTicks).</summary>
     class function NowMs: UInt64; static;
   public
     /// <summary>ATransport: Transport mit dem Token aus dem Anmeldespeicher, ohne Dialog; AAnswered bekommt die
@@ -99,15 +103,18 @@ type
     property Provider: IAtlasTrackerProvider read FProvider;
     /// <summary>Tracker der laufenden Suche.</summary>
     property Target: TAtlasTrackerTarget read FTarget;
+    /// <summary>Läuft im Hauptthread, sobald die Suche nach der Wartezeit hinausging; nil ohne.</summary>
+    property OnDue: TProc read FOnDue write FOnDue;
   end;
 
 implementation
 
 uses
-  Winapi.Windows,
+  Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.IDE.Tracker.Issues.RequestCancel,
   Atlas.IDE.Tracker.Issues.Views;
 
 /// <summary>Issue zur Kennung bzw. Suche nach Text; False mit AError.</summary>
@@ -155,7 +162,7 @@ end;
 
 class function TAtlasIdeIssueSearchFetch.NowMs: UInt64;
 begin
-  Result := GetTickCount64;
+  Result := TAtlasTicks.Now;
 end;
 
 procedure TAtlasIdeIssueSearchFetch.Tick;
@@ -172,6 +179,10 @@ begin
       if FDebounce.Take(NowMs, mText) then
       begin
         Request(FQuery);
+        if Assigned(FOnDue) then
+        begin
+          FOnDue();
+        end;
       end;
     end);
 end;
@@ -306,11 +317,7 @@ procedure TAtlasIdeIssueSearchFetch.CancelRequest;
 begin
   // Die Antwort einer abgebrochenen Anfrage zählt nicht mehr (Generation).
   Inc(FGeneration);
-  if FCancel <> nil then
-  begin
-    FCancel.Cancel;
-  end;
-  FCancel := nil;
+  TAtlasRequestCancel.Drop(FCancel);
 end;
 
 procedure TAtlasIdeIssueSearchFetch.Open(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget);
@@ -375,6 +382,7 @@ begin
   FProvider := nil;
   FTransport := nil;
   FAnswered := nil;
+  FOnDue := nil;
 end;
 
 end.
