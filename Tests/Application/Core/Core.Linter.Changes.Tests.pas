@@ -43,6 +43,9 @@ type
     /// <summary>--format-check mit --changed-lines meldet nur Abweichungen in geänderten Zeilen.</summary>
     [Test]
     procedure FormatCheckWithChangedLinesIgnoresOldDeviations;
+    /// <summary>Treffer zählen nach ihrer ersten Zeile; ohne geänderte Zeile bleibt keiner (#2585).</summary>
+    [Test]
+    procedure FindingsAreKeptByTheirFirstLine;
     /// <summary>Mit Basis meldet coChange die fehlende Begleitänderung, ohne Basis prüft es nicht.</summary>
     [Test]
     procedure CoChangeNeedsBase;
@@ -53,9 +56,12 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.History.ChangedFiles,
   Atlas.Tests.Files,
   Atlas.VersionControl.Repository.Contract,
   Core.CommandLine,
+  Core.Linter.Changes,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
   Shell.Composition.Platform,
@@ -238,6 +244,21 @@ begin
   mText := TTestData.TextOrEmpty(FOutput);
   Assert.Contains(mText, ' 7:');
   Assert.DoesNotContain(mText, ' 6:');
+end;
+
+procedure TLinterChangesTests.FindingsAreKeptByTheirFirstLine;
+var
+  mFindings, mKept: TArray<TRuleFinding>;
+begin
+  SetLength(mFindings, 2);
+  mFindings[0].Range.StartPos.Line := 1;
+  mFindings[0].Range.EndPos.Line := 3;
+  mFindings[1].Range.StartPos.Line := 2;
+  mFindings[1].Range.EndPos.Line := 2;
+  mKept := TLinterChanges.InLines(mFindings, TChangedFiles.LinesBetween('A.pas', 'a'#10'b'#10'c', 'a'#10'b'#10'neu'));
+  Assert.AreEqual(1, Integer(Length(mKept)));
+  Assert.AreEqual(2, mKept[0].Range.StartPos.Line);
+  Assert.AreEqual(0, Integer(Length(TLinterChanges.InLines(mFindings, Default(TChangedLines)))));
 end;
 
 procedure TLinterChangesTests.CoChangeNeedsBase;

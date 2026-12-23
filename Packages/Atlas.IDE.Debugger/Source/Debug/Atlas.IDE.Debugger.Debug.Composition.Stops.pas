@@ -27,6 +27,7 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.Elapsed,
   Atlas.IDE.Debugger.Debug.Composition.Note,
   Atlas.IDE.Debugger.Debug.Composition.WhyHere,
+  Atlas.IDE.Debugger.Debug.Composition.ConditionBreakdown,
   Atlas.IDE.Debugger.Debug.Composition.AssistantControl,
   Atlas.IDE.Debugger.Debug.Composition.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Composition.EventLog,
@@ -46,6 +47,7 @@ begin
   UseElapsedLogic;
   UseNoteLogic;
   UseWhyHereLogic;
+  UseConditionBreakdownLogic;
   UseAssistantControlLogic;
   UseOpenedFilesLogic;
   UseEventLogLogic;
@@ -58,6 +60,7 @@ begin
   ReleaseEventLogLogic;
   ReleaseOpenedFilesLogic;
   ReleaseAssistantControlLogic;
+  ReleaseConditionBreakdownLogic;
   ReleaseWhyHereLogic;
   ReleaseNoteLogic;
   ReleaseElapsedLogic;

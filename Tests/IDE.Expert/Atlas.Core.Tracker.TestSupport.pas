@@ -216,11 +216,16 @@ function QueryNames(const AQueries: TArray<TAtlasTrackerQuery>): string;
 /// „Zurückstellen“ und „Abbrechen“; ACancelId ist die Kennung von „Abbrechen“.</summary>
 function NamedRules(const ACancelId: string): TAtlasTrackerStateRules;
 
+/// <summary>Anbieter zum Namen (YouTrack bzw. GitHub), wie ihn der Kontext der Issues liefert; sonst nil.</summary>
+function ProviderNamed(const AName: string): IAtlasTrackerProvider;
+
 implementation
 
 uses
   System.IOUtils,
   System.TypInfo,
+  Atlas.IDE.Tracker.Issues.Providers.GitHub,
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Rights,
   Atlas.Tests.Files;
 
@@ -593,6 +598,19 @@ begin
   for mQuery in AQueries do
   begin
     Result := Result + mQuery.Name + ';';
+  end;
+end;
+
+function ProviderNamed(const AName: string): IAtlasTrackerProvider;
+begin
+  Result := nil;
+  if AName = TAtlasTrackerTarget.cYouTrack then
+  begin
+    Result := TAtlasYouTrackTracker.Create;
+  end
+  else if AName = TAtlasTrackerTarget.cGitHub then
+  begin
+    Result := TAtlasGitHubTracker.Create;
   end;
 end;
 

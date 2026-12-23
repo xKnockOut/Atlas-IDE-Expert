@@ -17,6 +17,12 @@ type
   private
     FPlace: TResolverPlace;
     FUnits: TResolverUnits;
+    /// <summary>Geschachtelter Typ mit vollem Namen (Unit.TAussen.TInnen), wie ihn ResolveDeclared als Typargument
+    /// einsetzt; False bei anderen Namen.</summary>
+    function NestedTypeName(const ATypeName: string; AArity: Integer; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Geschachtelter Typ APath (TAussen.TInnen) in AUnit, soweit von der Stelle aus sichtbar.</summary>
+    function NestedInUnit(const AUnit: TUnitIndex; const APath: string; AArity: Integer;
+      out AResult: TResolvedSymbol): Boolean;
   public
     /// <summary>Nachschlagen über Stelle und Units des Namensauflösers; gehören dem Aufrufer.</summary>
     constructor Create(APlace: TResolverPlace; AUnits: TResolverUnits);
@@ -33,7 +39,7 @@ type
     /// <summary>Wie oben mit AArity = -1.</summary>
     function LookupGlobal(const AUnit: TUnitIndex; const AName: string; AWithImplementation, AOnlyTypes: Boolean;
       out AResult: TResolvedSymbol): Boolean; overload;
-    /// <summary>Typname (auch Unit.Typ), wie er in AFromUnit stünde.</summary>
+    /// <summary>Typname (auch Unit.Typ und Unit.TAussen.TInnen), wie er in AFromUnit stünde.</summary>
     function ResolveTypeName(const ATypeName: string; const AFromUnit: TUnitIndex;
       AWithImplementation: Boolean; out AResult: TResolvedSymbol; AArity: Integer): Boolean; overload;
     /// <summary>Wie oben mit AArity = -1.</summary>
@@ -154,6 +160,46 @@ begin
   Result := LookupGlobal(AUnit, AName, AWithImplementation, AOnlyTypes, AResult, -1);
 end;
 
+function TResolverLookup.NestedInUnit(const AUnit: TUnitIndex; const APath: string; AArity: Integer;
+  out AResult: TResolvedSymbol): Boolean;
+var
+  mDot, mPosition: Integer;
+  mContainer: string;
+begin
+  mDot := LastDelimiter('.', APath);
+  mContainer := Copy(APath, 1, mDot - 1);
+  for mPosition in AUnit.SymbolsNamed(Copy(APath, mDot + 1, MaxInt)) do
+  begin
+    if (AUnit.Symbols[mPosition].Kind in cTypeKinds) and SameText(AUnit.Symbols[mPosition].Container, mContainer) and
+      (AUnit.Symbols[mPosition].InInterface or FPlace.IsCurrentFile(AUnit.FileName)) and
+      ((AArity <= 0) or (Length(TResolverText.SplitArgs(AUnit.Symbols[mPosition].TypeParams)) = AArity)) then
+    begin
+      AResult := TResolvedSymbol.FromIndex(AUnit, AUnit.Symbols[mPosition]);
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TResolverLookup.NestedTypeName(const ATypeName: string; AArity: Integer;
+  out AResult: TResolvedSymbol): Boolean;
+var
+  mDot, mNext: Integer;
+  mUnit: TUnitIndex;
+begin
+  Result := False;
+  mDot := Pos('.', ATypeName);
+  mNext := Pos('.', ATypeName, mDot + 1);
+  // Hinter dem Namen der Unit (auch mit Punkten) stehen mindestens zwei Typen.
+  while not Result and (mDot > 0) and (mNext > 0) do
+  begin
+    Result := FUnits.FindQualifierUnit(Copy(ATypeName, 1, mDot - 1), mUnit) and
+      NestedInUnit(mUnit, Copy(ATypeName, mDot + 1, MaxInt), AArity, AResult);
+    mDot := mNext;
+    mNext := Pos('.', ATypeName, mDot + 1);
+  end;
+end;
+
 function TResolverLookup.ResolveTypeName(const ATypeName: string; const AFromUnit: TUnitIndex;
   AWithImplementation: Boolean; out AResult: TResolvedSymbol; AArity: Integer): Boolean;
 var
@@ -170,6 +216,11 @@ begin
   if mDot = 0 then
   begin
     Result := LookupGlobal(AFromUnit, ATypeName, AWithImplementation, True, AResult, AArity);
+  end
+  else if NestedTypeName(ATypeName, AArity, AResult) then
+  begin
+    // Vor der Suche nach einer Unit „Unit.TAussen“, die über alle Suchpfade liefe.
+    Result := True;
   end
   else if FUnits.FindUnit(Copy(ATypeName, 1, mDot - 1), mQualifier) then
   begin

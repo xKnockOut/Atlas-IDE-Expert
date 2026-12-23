@@ -297,6 +297,14 @@ begin
     mTile.Sprint.HasPrevious := True;
     mTile.Sprint.Previous := TArray<Double>.Create(30, 18, 0);
     Assert.AreEqual('Tag 1 (27.10.): Rest 21 · ideal 15 · Vorsprint 18', TAtlasTrackerSprintView.DayHint(mTile, 1));
+    // Ist-Linie aus dem Bericht des Trackers (#2441): Nur der Tooltip nennt die Quelle.
+    mTile.Sprint.FromReport := True;
+    Assert.AreEqual('Tag 1 (27.10.): Rest 21 · ideal 15 · Vorsprint 18 · YouTrack-Bericht',
+      TAtlasTrackerSprintView.DayHint(mTile, 1));
+    mTile.Compare := False;
+    Assert.AreEqual('Tag 1 (27.10.): Rest 21 · ideal 15 · YouTrack-Bericht', TAtlasTrackerSprintView.DayHint(mTile, 1));
+    Assert.AreEqual('Tag 2 (28.10.): Rest – · ideal 0 · YouTrack-Bericht', TAtlasTrackerSprintView.DayHint(mTile, 2),
+      'auch die Ideallinie folgt dem Bericht');
   finally
     TAtlasStrings.Language := mSaved;
   end;

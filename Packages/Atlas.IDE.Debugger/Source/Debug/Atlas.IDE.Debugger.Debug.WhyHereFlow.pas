@@ -26,6 +26,10 @@ type
     class function LineText(const AWhyText, AForecastText: string): string; static;
     /// <summary>Aufrufe gehen vor (Rückfrage), sonst das Menü der Vorhersage, wenn die Zeile eine hat.</summary>
     class function Click(ACallCount: Integer; const AForecastText: string): TAtlasWhyHereClick; static;
+    /// <summary>Hinweis AText der Vorhersage in Zeile ALine von AFileName; '', solange ACovered für sie zutrifft: Dort
+    /// steht das Ergebnis schon bei der zerlegten Bedingung (#3927). ACovered darf fehlen.</summary>
+    class function ForecastText(const AText: string; const ACovered: TAtlasWhyHereCovered; const AFileName: string;
+      ALine: Integer): string; static;
   end;
 
 implementation
@@ -65,6 +69,16 @@ begin
   else
   begin
     Result := TAtlasWhyHereClick.None;
+  end;
+end;
+
+class function TAtlasWhyHereFlow.ForecastText(const AText: string; const ACovered: TAtlasWhyHereCovered;
+  const AFileName: string; ALine: Integer): string;
+begin
+  Result := AText;
+  if (AText <> '') and Assigned(ACovered) and ACovered(AFileName, ALine) then
+  begin
+    Result := '';
   end;
 end;
 

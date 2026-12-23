@@ -27,6 +27,7 @@ interface
 uses
   System.SysUtils,
   System.Types,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Time,
@@ -112,8 +113,8 @@ type
     /// Commits von ABranch gegen ABase im Ordner AFolder); ohne AOffer (#2135, „nicht geplant“, „Duplikat“) nur die
     /// Uhr anhalten.</summary>
     procedure Ended(const AIssue: TAtlasTimeIssue; const AFolder, ABranch, ABase: string; AOffer: Boolean);
-    /// <summary>Befehl „Offene Zeitbuchungen …“.</summary>
-    procedure ShowOpen;
+    /// <summary>Befehl „Offene Zeitbuchungen …“; der Reiter „Diese Woche“ zeigt die Buchungen bei ATarget.</summary>
+    procedure ShowOpen(const ATarget: TAtlasTrackerTarget);
     /// <summary>Rechte im Tracker gelesen (#2437): offenen Buchungsdialog nachführen.</summary>
     procedure RightsChanged;
     /// <summary>Erfasste Zeit des aktuellen Issues AKey in Sekunden (#2123); 0 ohne Zeiterfassung oder wenn AKey
@@ -378,7 +379,7 @@ begin
         FBooking.Offer(FClock.Issue, '', '', '');
       end;
     TTimeMenu.Open:
-      ShowOpen;
+      ShowOpen(TAtlasIdeTimeBooking.TargetOf(FClock.Issue));
   end;
 end;
 
@@ -526,11 +527,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeTrackerTime.ShowOpen;
+procedure TAtlasIdeTrackerTime.ShowOpen(const ATarget: TAtlasTrackerTarget);
 begin
   if not FStopped then
   begin
-    FBooking.ShowOpen;
+    FBooking.ShowOpen(ATarget);
   end;
 end;
 
