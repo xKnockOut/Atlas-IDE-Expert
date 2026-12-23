@@ -54,6 +54,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.History.ChangedFiles,
+  Atlas.Common.History.Commits,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Semantics.Hierarchies,
@@ -229,8 +230,8 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if not FSources.Git(FRoot, ['diff', '-U0', '-M', '--no-color', '--no-ext-diff', '--src-prefix=a/',
-    '--dst-prefix=b/', FCommit + '^', FCommit], mDiff) then
+  if not FSources.Git(FRoot, TArray<string>.Create('diff', '-U0', '-M') + TSymbolCommits.PatchOptions +
+    TArray<string>.Create(FCommit + '^', FCommit), mDiff) then
   begin
     Exit;
   end;

@@ -248,7 +248,7 @@ procedure TBreakingCommitSymbolsTests.FindsMovedSymbolAtCurrentLine;
 begin
   FDiff := cHeader + cBuchenHunk;
   Assert.AreEqual(cBuchenFound, Found([cTestName]));
-  Assert.AreEqual('diff -U0 -M --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ c4^ c4', FCalls[0]);
+  Assert.AreEqual('diff -U0 -M --no-ext-diff --no-color --src-prefix=a/ --dst-prefix=b/ c4^ c4', FCalls[0]);
   Assert.AreEqual('show c4:Source/Kasse.pas', FCalls[1]);
 end;
 

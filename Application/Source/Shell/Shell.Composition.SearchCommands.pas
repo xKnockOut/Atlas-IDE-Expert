@@ -39,6 +39,8 @@ type
     CoChange: TLspCoChangeFunc;
     /// <summary>Versionsverwaltung zu einer Datei (#2289).</summary>
     HistorySource: TLspHistorySource;
+    /// <summary>requestTimeoutMs in ms, für die Suche im Verlauf.</summary>
+    RequestTimeout: TLspHistoryTimeout;
   end;
 
   TShellSearchCommands = class
@@ -79,7 +81,7 @@ begin
   FConstant := TLspConstantValue.Create(AServices.Index);
   FLibraries := TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles);
   FCoChange := TLspCoChange.Create(AServices.CoChange);
-  FHistory := TLspHistorySearch.Create(AServices.HistorySource);
+  FHistory := TLspHistorySearch.Create(AServices.HistorySource, AServices.RequestTimeout);
 end;
 
 destructor TShellSearchCommands.Destroy;

@@ -444,6 +444,7 @@ uses
   Atlas.Common.History.StructuredParts.Tests in 'Common\History\Atlas.Common.History.StructuredParts.Tests.pas',
   Atlas.Common.History.ComparedParts.Tests in 'Common\History\Atlas.Common.History.ComparedParts.Tests.pas',
   Atlas.Common.History.PartMatching.Tests in 'Common\History\Atlas.Common.History.PartMatching.Tests.pas',
+  Atlas.Common.History.GitRegex.Tests in 'Common\History\Atlas.Common.History.GitRegex.Tests.pas',
   Atlas.Common.History.TextSearch.Tests in 'Common\History\Atlas.Common.History.TextSearch.Tests.pas',
   Atlas.Common.History.TextScan.Tests in 'Common\History\Atlas.Common.History.TextScan.Tests.pas',
   Atlas.Common.History.TextReport.Tests in 'Common\History\Atlas.Common.History.TextReport.Tests.pas',

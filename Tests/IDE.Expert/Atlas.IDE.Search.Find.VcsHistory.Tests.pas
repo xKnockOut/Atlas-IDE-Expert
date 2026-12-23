@@ -60,6 +60,15 @@ type
     procedure FailureKeepsTheCommits(const AJson: string);
     [Test]
     procedure SliceWithoutProgressFails;
+    /// <summary>git kam nicht durch das Stück: Mit dem kleineren, das der Server nennt, geht es weiter.</summary>
+    [Test]
+    procedure SliceWithoutProgressAsksForLess;
+    /// <summary>Schon die Liste der Commits überschritt das Zeitlimit: Der Stand bleibt, die Suche endet.</summary>
+    [Test]
+    procedure EmptyListEndsTheSearch;
+    /// <summary>Grund des Fehlers und Hinweis des Servers stehen im Stand.</summary>
+    [Test]
+    procedure ReadsMessageAndHint;
     [Test]
     procedure LastRemovedIsTheNewestRemoval;
     [Test]
@@ -250,6 +259,54 @@ begin
   Assert.IsTrue(mState.Status = TAtlasVcsHistoryStatus.Failed, 'sonst liefe die Suche ewig');
 end;
 
+/// <summary>Antwort einer Zeitscheibe, die bei zwei geprüften Commits blieb und APart als nächstes Stück nennt.
+/// </summary>
+function Stuck(APart: Integer): string;
+begin
+  Result := Format('{"vcs":true,"complete":false,"stop":"timeLimit","start":"%s","checked":2,"total":6,"part":%d,' +
+    '"commits":[]}', [cStart, APart]);
+end;
+
+procedure TAtlasVcsHistoryTests.SliceWithoutProgressAsksForLess;
+var
+  mState: TAtlasVcsHistoryState;
+  mArguments: string;
+begin
+  mState := After([cFirst, Stuck(25)]);
+  Assert.IsTrue(mState.Status = TAtlasVcsHistoryStatus.Open);
+  mArguments := FHistory.Arguments(FQuery, cUri, mState, 1500);
+  Assert.IsTrue(mArguments.Contains('"part":25'), mArguments);
+  mState := FHistory.Take(mState, Stuck(1));
+  Assert.IsTrue(mState.Status = TAtlasVcsHistoryStatus.Open, 'ein einzelner Commit ist noch einen Versuch wert');
+  mState := FHistory.Take(mState, Stuck(1));
+  Assert.IsTrue(mState.Status = TAtlasVcsHistoryStatus.Failed, 'kleiner geht es nicht');
+  Assert.AreEqual(1, Integer(Length(mState.Commits)), 'was da ist, bleibt');
+end;
+
+procedure TAtlasVcsHistoryTests.EmptyListEndsTheSearch;
+var
+  mState: TAtlasVcsHistoryState;
+begin
+  mState := After([cFirst, '{"vcs":true,"complete":false,"stop":"timeLimit","checked":0,"total":0,"commits":[]}']);
+  Assert.IsTrue(mState.Status = TAtlasVcsHistoryStatus.Failed);
+  Assert.AreEqual(2, mState.Checked);
+  Assert.AreEqual(cStart, mState.Start);
+  mState := After(['{"vcs":true,"complete":true,"checked":0,"total":0,"commits":[]}']);
+  Assert.IsTrue(mState.Status = TAtlasVcsHistoryStatus.Finished, 'keine Commits sind kein Fehler');
+end;
+
+procedure TAtlasVcsHistoryTests.ReadsMessageAndHint;
+var
+  mState: TAtlasVcsHistoryState;
+begin
+  mState := After([cFirst.Replace('"vcs":true', '"vcs":true,"hint":"nur UTF-8"')]);
+  Assert.AreEqual('nur UTF-8', mState.Hint);
+  mState := FHistory.Take(mState, '{"vcs":true,"failed":true,"error":"fatal: Absicht"}');
+  Assert.AreEqual('fatal: Absicht', mState.Message);
+  mState := FHistory.Take(mState, cLast);
+  Assert.AreEqual('', mState.Message, 'nach dem Fortsetzen erledigt');
+end;
+
 procedure TAtlasVcsHistoryTests.LastRemovedIsTheNewestRemoval;
 begin
   Assert.AreEqual(-1, After([cFirst]).LastRemoved);
@@ -290,6 +347,10 @@ begin
   mCommit.Moved := True;
   Assert.AreEqual('+1 / −1 (verschoben)   a91c2f0a   2026-10-03   M. Muster   Warteschleife zurück   Src/uMain.pas',
     FHistory.CommitLine(mCommit, 'verschoben', True));
+  mCommit := FHistory.Take(Default(TAtlasVcsHistoryState), cFirst.Replace('"moved":false',
+    '"moved":false,"uncounted":true')).Commits[0];
+  Assert.IsTrue(FHistory.CommitLine(mCommit, 'verschoben', False).StartsWith('+1? / −0?   a91c2f0a'),
+    'nicht alle Vorkommen gezählt');
 end;
 
 procedure TAtlasVcsHistoryTests.ChangeArgumentsPointAtTheFile;

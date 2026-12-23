@@ -124,7 +124,7 @@ begin
   for mIndex := 0 to High(ARules) do
   begin
     mMiss := Default(TCoChangeMiss);
-    mMiss.RuleIndex := mIndex;
+    mMiss.RuleIndex := ARules[mIndex].Index;
     mMiss.MatchAll := ARules[mIndex].MatchAll;
     mMiss.Why := ARules[mIndex].Why;
     mMiss.Missing := MissingOf(ARules[mIndex], AChanged);

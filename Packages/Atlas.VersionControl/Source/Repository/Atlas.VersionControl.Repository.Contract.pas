@@ -434,7 +434,10 @@ type
     Output: TBytes;
     /// <summary>stderr, nur für die Fehlersuche; enthält Pfade und gehört deshalb nie ins Protokoll.</summary>
     ErrorText: string;
-    /// <summary>Ergebnis mit AOutcome, AExitCode und stdout AOutput; ErrorText ''.</summary>
+    /// <summary>Outcome ist Failed, weil stdout größer als die Grenze des Prozessläufers war; Output ist dann leer.
+    /// </summary>
+    OutputTooLarge: Boolean;
+    /// <summary>Ergebnis mit AOutcome, AExitCode und stdout AOutput; ErrorText '', OutputTooLarge False.</summary>
     class function Make(AOutcome: TAtlasVcsOutcome; AExitCode: Integer; const AOutput: TBytes): TAtlasVcsRunResult;
       static;
   end;
@@ -1414,6 +1417,7 @@ begin
   Result.ExitCode := AExitCode;
   Result.Output := AOutput;
   Result.ErrorText := '';
+  Result.OutputTooLarge := False;
 end;
 
 { TAtlasVcsBranchStep }

@@ -37,6 +37,15 @@ type
     /// <summary>JSON eines Teilergebnisses: Beginn, geprüfte Commits, Grund des Endes, Dauer.</summary>
     [Test]
     procedure JsonNamesPartialResult;
+    /// <summary>Umlaut im Suchtext: Die Antwort nennt, dass ANSI-Units fehlen.</summary>
+    [Test]
+    procedure UmlautGivesEncodingHint;
+    /// <summary>Nicht gezählte Vorkommen sind genannt, statt als 0 dazustehen.</summary>
+    [Test]
+    procedure UncountedCommitIsNamed;
+    /// <summary>git scheitert unterwegs: Treffer, geprüfte Commits und Meldung von git.</summary>
+    [Test]
+    procedure FailureAfterProgressKeepsHits;
   end;
 
 implementation
@@ -86,6 +95,7 @@ begin
   FQuery := AQuery;
   AResult := Default(TTextHistoryResult);
   Result := not FFails;
+  AResult.Error := FResult.Error;
   if Result then
   begin
     AResult := FResult;
@@ -110,6 +120,7 @@ begin
   Result.Start := 'f00d';
   Result.Checked := AChecked;
   Result.Total := 40;
+  Result.PartSize := 25;
   Result.ElapsedMs := 12400;
   Result.Stop := AStop;
 end;
@@ -220,12 +231,18 @@ procedure TTextHistoryReportTests.FailedGitGivesHint;
 var
   mVcs: TTextHistoryFakeVcs;
   mVcsRef: ITextHistoryVcs;
+  mFound: TTextHistoryResult;
 begin
   mVcs := TTextHistoryFakeVcs.Create;
   mVcsRef := mVcs;
   mVcs.Fails := True;
-  Assert.Contains(TTextHistoryReport.Answer(mVcsRef, Query(''), False), 'gescheitert');
+  Assert.Contains(TTextHistoryReport.Answer(mVcsRef, Query(''), False), 'git fehlt oder ist gescheitert');
   Assert.Contains(TTextHistoryReport.Answer(mVcsRef, Query(''), True), '"failed":true');
+  mFound := Default(TTextHistoryResult);
+  mFound.Error := 'fatal: bad object f00d';
+  mVcs.Found := mFound;
+  Assert.Contains(TTextHistoryReport.Answer(mVcsRef, Query(''), False), 'gescheitert: fatal: bad object f00d');
+  Assert.Contains(TTextHistoryReport.Answer(mVcsRef, Query(''), True), 'fatal: bad object f00d"');
 end;
 
 procedure TTextHistoryReportTests.JsonHasCommitsAndLastRemoved;
@@ -262,6 +279,9 @@ begin
     TTextHistoryStop.TimeLimit, 7), Query('Src/A.pas'), True)) as TJSONObject;
   try
     Assert.IsNotNull(mRoot);
+    Assert.AreEqual(25, mRoot.GetValue<Integer>('part'));
+    Assert.IsNull(mRoot.GetValue('error'));
+    Assert.IsNull(mRoot.GetValue('hint'), 'reines ASCII');
     Assert.IsFalse(mRoot.GetValue<Boolean>('complete'));
     Assert.AreEqual('timeLimit', mRoot.GetValue<string>('stop'));
     Assert.AreEqual('f00d', mRoot.GetValue<string>('start'));
@@ -273,6 +293,45 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+procedure TTextHistoryReportTests.UmlautGivesEncodingHint;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := Query('');
+  Assert.DoesNotContain(Answer(nil, mQuery, False), 'UTF-8');
+  mQuery.Text := 'Größe';
+  Assert.Contains(Answer(nil, mQuery, False), 'Umlaute werden nur in UTF-8-Units gefunden');
+  Assert.Contains(Answer([TextCommit('a1', 'A.pas', 1, 0)], mQuery, False), 'Umlaute werden nur in UTF-8-Units');
+  Assert.Contains(Answer(nil, mQuery, True), '"hint":"Umlaute');
+end;
+
+procedure TTextHistoryReportTests.UncountedCommitIsNamed;
+var
+  mCommit: TTextHistoryCommit;
+begin
+  mCommit := TextCommit('a91c2f0aa', 'Src/A.pas', 0, 0);
+  Assert.DoesNotContain(Answer([mCommit], Query(''), True), 'uncounted');
+  mCommit.Uncounted := True;
+  Assert.Contains(Answer([mCommit], Query(''), False), '(nicht alle Vorkommen gezählt)'#10'    Src/A.pas');
+  Assert.Contains(Answer([mCommit], Query(''), True), '"uncounted":true');
+end;
+
+procedure TTextHistoryReportTests.FailureAfterProgressKeepsHits;
+var
+  mResult: TTextHistoryResult;
+  mText: string;
+begin
+  mResult := Stopped([TextCommit('a1', 'A.pas', 1, 0)], TTextHistoryStop.Failed, 7);
+  mResult.Error := 'fatal: Absicht';
+  mText := AnswerOf(mResult, Query(''), False);
+  Assert.Contains(mText, 'Nachricht a1');
+  Assert.Contains(mText, 'gescheitert: fatal: Absicht 7 von 40 Commits geprüft, ältere fehlen.');
+  mText := AnswerOf(mResult, Query(''), True);
+  Assert.Contains(mText, '"stop":"failed"');
+  Assert.Contains(mText, 'fatal: Absicht"');
+  Assert.DoesNotContain(mText, '"failed":true', 'die Treffer gelten');
 end;
 
 initialization

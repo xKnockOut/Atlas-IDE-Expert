@@ -211,6 +211,8 @@ begin
   Assert.IsTrue(mIsError);
   Assert.Contains(CallToolText('search_history', '{"text":"Foo","mode":"glob"}', mIsError), 'regex');
   Assert.IsTrue(mIsError);
+  Assert.Contains(CallToolText('search_history', '{"text":"Foo(?!Bar)","mode":"regex"}', mIsError), '(?!');
+  Assert.IsTrue(mIsError, 'Muster, das git nicht kennt');
   Assert.Contains(CallToolText('search_history', '{"text":"Foo","format":"xml"}', mIsError), 'markdown');
   Assert.IsTrue(mIsError);
 end;

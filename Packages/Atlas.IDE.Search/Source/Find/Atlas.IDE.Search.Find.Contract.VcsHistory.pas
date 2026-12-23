@@ -40,6 +40,9 @@ type
     /// <summary>Nur zwischen Dateien verschoben.</summary>
     Moved: Boolean;
     Files: TArray<TAtlasVcsHistoryFile>;
+    /// <summary>Der Server hat nicht alle Vorkommen gezählt (Unterschied zu groß, Binärdatei); Added und Removed sind
+    /// zu klein.</summary>
+    Uncounted: Boolean;
     /// <summary>Nach diesem Commit gibt es den Suchtext seltener als davor.</summary>
     function Removes: Boolean;
     /// <summary>Index der Datei, in der sich die Zahl der Vorkommen am stärksten geändert hat; bei Gleichstand die
@@ -57,10 +60,14 @@ type
     /// <summary>Geprüfte Commits und alle, die zur Suche gehören.</summary>
     Checked: Integer;
     Total: Integer;
+    /// <summary>Commits im nächsten Stück laut Server; 0 vor der ersten Antwort.</summary>
+    PartSize: Integer;
     /// <summary>Flacher Klon: Ältere Commits fehlen in der Arbeitskopie.</summary>
     Shallow: Boolean;
-    /// <summary>Grund bei NoVcs in der Sprache des Servers.</summary>
+    /// <summary>Grund bei NoVcs und Failed in der Sprache des Servers; bei Failed '' ohne Antwort.</summary>
     Message: string;
+    /// <summary>Hinweis des Servers zu dem, was die Suche nicht findet; '' ohne.</summary>
+    Hint: string;
     /// <summary>Index des jüngsten Commits, der den Suchtext entfernt hat; -1 ohne.</summary>
     function LastRemoved: Integer;
   end;

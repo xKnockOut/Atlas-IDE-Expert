@@ -3,21 +3,31 @@
 /// <remarks>
 /// Suche im Verlauf (#2289): Commits, in denen ein Text dazukam oder verschwand (git „pickaxe“).
 ///
-///   git rev-list (--no-merges | --first-parent) (HEAD | &lt;Commit&gt;) [-- &lt;Pfad&gt;]
-///   git -c core.quotepath=false log --no-walk=unsorted [--first-parent -m]
-///       --format=&lt;TSymbolCommits.cLineLogFormat&gt; -p --unified=0 --no-ext-diff --no-color
+///   git rev-list (--no-merges | --first-parent) (HEAD | &lt;Commit&gt;)
+///   git -c log.showroot=true log --follow -M --name-status --format=%x1e%H (--no-merges | --first-parent -m)
+///       (HEAD | &lt;Commit&gt;) -- &lt;Pfad&gt;
+///   git -c core.quotepath=false -c log.follow=false -c log.showroot=true log --no-walk=unsorted
+///       [--first-parent -m] --format=&lt;TSymbolCommits.cLineLogFormat&gt; -M (-p --unified=0 | --name-status)
+///       &lt;TSymbolCommits.PatchOptions&gt;
 ///       (-S&lt;Text&gt; | --pickaxe-regex -S\b&lt;Text&gt;\b | -G&lt;Muster&gt;) [--regexp-ignore-case]
-///       &lt;Commits eines Stücks&gt; [-- &lt;Pfad&gt;]
+///       &lt;Commits eines Stücks&gt; [-- &lt;Pfad&gt; …]
 ///
 /// Zuerst die Liste der Commits, dann ihr Unterschied in Stücken (TTextHistoryScan): So steht fest, wie viele
 /// Commits geprüft sind, und eine Zeitgrenze lässt das bisherige Ergebnis stehen. Merges haben ohne --first-parent
 /// keinen Unterschied, sie fallen deshalb weg; mit --first-parent zählt der Unterschied zur ersten Elternlinie (-m).
+/// Zu einer Datei folgt die Liste ihren Umbenennungen; jedes Stück sucht unter allen Namen, die sie darin hatte. So
+/// sieht git die Umbenennung selbst und zeigt sie nicht als neue Datei. OfFile lässt danach nur die Datei stehen, die
+/// im jeweiligen Commit so hieß: Den alten Namen kann später eine andere Unit tragen. Feste Einstellungen (-c) gehen
+/// der .gitconfig des Benutzers vor.
 ///
 /// Suchtext und Pfad sind je ein Argument: der Text hängt an -S bzw. -G, der Pfad steht hinter "--"; beide liest
 /// git nie als Option. Gezählt wird im Unterschied jedes Commits je Datei: Vorkommen in "+"-Zeilen sind
 /// hinzugefügt, in "-"-Zeilen entfernt. Kopfzeilen ("--- a/…", "+++ b/…") gelten nur bis zum ersten "@@" einer
-/// Datei, damit eine entfernte Zeile "-- x" (im Unterschied "--- x") mitzählt. Ganzes Wort und Regex nutzen bei
-/// git POSIX-ERE (\b ist eine GNU-Erweiterung, die auch das git für Windows kennt), beim Zählen TRegEx.</remarks>
+/// Datei, damit eine entfernte Zeile "-- x" (im Unterschied "--- x") mitzählt.
+///
+/// Ganzes Wort: kein Bezeichnerzeichen neben dem Treffer, wie in der Suchleiste. git bekommt dafür POSIX-ERE mit \b
+/// bzw. neben einem Satzzeichen \B (GNU-Erweiterungen, die auch das git für Windows kennt). Regex: TRegEx beim Zählen,
+/// übersetzt für git (TGitRegex); was git nicht kennt, nennt Rejection.</remarks>
 unit Atlas.Common.History.TextSearch;
 
 interface
@@ -37,28 +47,48 @@ type
     /// <summary>Taugt AQuery für git: Text ohne Zeilenumbruch, Limit 1 bis cMaxLimit, Start leer oder eine
     /// Commit-Kennung, Skip ab 0.</summary>
     class function Valid(const AQuery: TTextHistoryQuery): Boolean; static;
-    /// <summary>Argumente für git rev-list (ohne Programm): die zu prüfenden Commits, neueste zuerst; leer bei
-    /// ungültiger Anfrage.</summary>
+    /// <summary>Warum sich der reguläre Ausdruck von AQuery nicht suchen lässt: ungültig oder für git nicht
+    /// übersetzbar; '' ohne Hindernis.</summary>
+    class function Rejection(const AQuery: TTextHistoryQuery): string; static;
+    /// <summary>Argumente für git (ohne Programm): die zu prüfenden Commits, neueste zuerst; leer bei ungültiger
+    /// Anfrage.</summary>
     class function RevisionArguments(const AQuery: TTextHistoryQuery): TArray<string>; static;
+    /// <summary>Commits aus der Ausgabe AText zu RevisionArguments, bei einem Pfad mit dem Namen der Datei in jedem
+    /// Commit.</summary>
+    class function ParseRevisions(const AQuery: TTextHistoryQuery;
+      const AText: string): TArray<TTextHistoryRevision>; static;
     /// <summary>Argumente für git log (ohne Programm) über die Commits ARevisions wie im Kopf der Unit; leer bei
-    /// ungültiger Anfrage.</summary>
-    class function LogArguments(const AQuery: TTextHistoryQuery;
-      const ARevisions: TArray<string>): TArray<string>; static;
+    /// ungültiger Anfrage. ANamesOnly: statt des Unterschieds nur die Dateien.</summary>
+    class function LogArguments(const AQuery: TTextHistoryQuery; const ARevisions: TArray<TTextHistoryRevision>;
+      ANamesOnly: Boolean): TArray<string>; static;
     /// <summary>Auswahl der Commits für AText als ganzes Wort: --pickaxe-regex und -S mit Wortgrenzen.</summary>
     class function WordArguments(const AText: string): TArray<string>; static;
     /// <summary>Auswahl der Commits, die eine Zeile mit AText als ganzem Wort ändern (-G mit Wortgrenzen), auch
     /// wenn die Zahl der Vorkommen gleich bleibt.</summary>
     class function ChangedLineArguments(const AText: string): TArray<string>; static;
-    /// <summary>Vorkommen des Suchtexts in ALine nach Modus und Groß/klein.</summary>
+    /// <summary>Vorkommen des Suchtexts in ALine nach Modus und Groß/klein; 0 bei einem ungültigen oder zu
+    /// aufwendigen Muster.</summary>
     class function Count(const ALine: string; const AQuery: TTextHistoryQuery): Integer; static;
-    /// <summary>Vorkommen je Commit und Datei aus den Unterschieden von git log -p.</summary>
+    /// <summary>Vorkommen je Commit und Datei aus den Unterschieden von git log -p. Bei einem regulären Ausdruck
+    /// fehlen Commits ohne gezähltes Vorkommen: git wählt mit dem übersetzten Muster etwas großzügiger aus.</summary>
     class function Evaluate(const ACommits: TArray<TSymbolLineCommit>;
       const AQuery: TTextHistoryQuery): TArray<TTextHistoryCommit>; static;
+    /// <summary>Commits aus git log --name-status (LogArguments mit ANamesOnly): Dateien ohne Zahlen, Uncounted.
+    /// </summary>
+    class function EvaluateNames(const ACommits: TArray<TSymbolLineCommit>): TArray<TTextHistoryCommit>; static;
+    /// <summary>ACommits nur mit der Datei, die nach ARevisions gesucht wird; Commits, die nur eine andere Datei
+    /// dieses Namens betreffen, fehlen. Ohne Pfad in ARevisions unverändert.</summary>
+    class function OfFile(const ACommits: TArray<TTextHistoryCommit>;
+      const ARevisions: TArray<TTextHistoryRevision>): TArray<TTextHistoryCommit>; static;
     /// <summary>Index des jüngsten Commits mit mehr entfernten als hinzugefügten Vorkommen; -1 ohne.</summary>
     class function LastRemoved(const ACommits: TArray<TTextHistoryCommit>): Integer; static;
     /// <summary>APath (relativ zu ABase oder absolut; '' = ganzes Repository) relativ zu AVcsRoot mit "/".
     /// False außerhalb von AVcsRoot.</summary>
     class function RepositoryPath(const AVcsRoot, ABase, APath: string; out ARelative: string): Boolean; static;
+    /// <summary>APath in der Schreibweise des Repositorys: git unterscheidet Groß und klein, Windows nicht. AListing:
+    /// Ausgabe von git ls-files zu APath ohne Rücksicht auf Groß/klein. Unverändert, wenn es ihn so gibt, gar nicht
+    /// oder in mehreren Schreibweisen.</summary>
+    class function PathInRepository(const APath, AListing: string): string; static;
   end;
 
 implementation
@@ -67,35 +97,49 @@ uses
   System.StrUtils,
   System.IOUtils,
   System.RegularExpressions,
+  System.RegularExpressionsCore,
   System.Generics.Collections,
+  Atlas.Text.Chars,
+  Atlas.Common.Hotspots.Contract,
   Atlas.Common.Metrics.Collector,
-  Atlas.Common.History.Commits;
+  Atlas.Common.History.Commits,
+  Atlas.Common.History.GitRegex,
+  Atlas.Common.Localization.Texts;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  TTextSearchText = (InvalidPattern, UnknownToGit);
+
+{$SCOPEDENUMS OFF}
 
 const
-  /// <summary>Zeichen, die in POSIX-ERE eine Bedeutung haben.</summary>
-  cPosixSpecial = '.[]{}()\*+?^$|';
+  cTexts: array[TTextSearchText] of TAtlasText = (
+    (De: 'Ungültiger regulärer Ausdruck: '; En: 'Invalid regular expression: '),
+    (De: 'Der reguläre Ausdruck geht im Verlauf nicht, git kennt diese Stelle nicht: ';
+     En: 'The regular expression does not work in the history, git does not know this part: '));
   /// <summary>Option für die erste Elternlinie, in rev-list wie in log.</summary>
   cFirstParent = '--first-parent';
+  /// <summary>--format für die Liste zu einer Datei: Satz (#$1E) und Commit, danach die geänderten Dateien.</summary>
+  cRevisionFormat = '%x1e%H';
 
-/// <summary>AText als wörtliches Muster in POSIX-ERE.</summary>
-function PosixEscape(const AText: string): string;
-var
-  mBuilder: TStringBuilder;
-  mChar: Char;
+/// <summary>AText als ganzes Wort in POSIX-ERE: \b neben einem Bezeichnerzeichen, neben einem Satzzeichen \B. Beides
+/// heißt dort, dass außen kein Bezeichnerzeichen steht.</summary>
+function WordPattern(const AText: string): string;
 begin
-  mBuilder := TStringBuilder.Create;
-  try
-    for mChar in AText do
-    begin
-      if Pos(mChar, cPosixSpecial) > 0 then
-      begin
-        mBuilder.Append('\');
-      end;
-      mBuilder.Append(mChar);
-    end;
-    Result := mBuilder.ToString;
-  finally
-    mBuilder.Free;
+  Result := IfThen(TTextChars.IsIdentChar(TTextChars.CharAt(AText, 1)), '\b', '\B') + TGitRegex.Escape(AText) +
+    IfThen(TTextChars.IsIdentChar(TTextChars.CharAt(AText, Length(AText))), '\b', '\B');
+end;
+
+/// <summary>Regulärer Ausdruck APattern für git; '' wenn er sich nicht übersetzen lässt.</summary>
+function GitPattern(const APattern: string): string;
+var
+  mRejected: string;
+begin
+  if not TGitRegex.TryTranslate(APattern, Result, mRejected) then
+  begin
+    Result := '';
   end;
 end;
 
@@ -109,7 +153,7 @@ begin
     TTextHistoryMode.Word:
       Result := TTextHistory.WordArguments(AQuery.Text);
     TTextHistoryMode.Regex:
-      Result := ['-G' + AQuery.Text];
+      Result := ['-G' + GitPattern(AQuery.Text)];
   end;
   if AQuery.IgnoreCase then
   begin
@@ -117,14 +161,30 @@ begin
   end;
 end;
 
-/// <summary>Einschränkung auf den Pfad der Anfrage, '--' davor, damit er nie als Option gilt; leer ohne Pfad.
-/// </summary>
-function PathArguments(const AQuery: TTextHistoryQuery): TArray<string>;
+/// <summary>Fügt AName an ANames an, wenn er nicht leer ist und noch fehlt.</summary>
+procedure AddName(var ANames: TArray<string>; const AName: string);
+begin
+  if (AName <> '') and not MatchStr(AName, ANames) then
+  begin
+    ANames := ANames + [AName];
+  end;
+end;
+
+/// <summary>Einschränkung auf alle Namen, die die Datei in ARevisions trägt, '--' davor, damit sie nie als Option
+/// gelten; leer ohne Pfad.</summary>
+function PathArguments(const ARevisions: TArray<TTextHistoryRevision>): TArray<string>;
+var
+  mRevision: TTextHistoryRevision;
 begin
   Result := nil;
-  if AQuery.Path <> '' then
+  for mRevision in ARevisions do
   begin
-    Result := TArray<string>.Create('--', AQuery.Path);
+    AddName(Result, mRevision.Path);
+    AddName(Result, mRevision.OldPath);
+  end;
+  if Length(Result) > 0 then
+  begin
+    Result := TArray<string>.Create('--') + Result;
   end;
 end;
 
@@ -143,17 +203,13 @@ begin
   Result := True;
 end;
 
-/// <summary>Muster für TRegEx zu AQuery.</summary>
+/// <summary>Muster für TRegEx zu AQuery; das ganze Wort prüft CountIn.</summary>
 function CountPattern(const AQuery: TTextHistoryQuery): string;
 begin
-  Result := '';
-  case AQuery.Mode of
-    TTextHistoryMode.Text:
-      Result := TRegEx.Escape(AQuery.Text);
-    TTextHistoryMode.Word:
-      Result := '\b' + TRegEx.Escape(AQuery.Text) + '\b';
-    TTextHistoryMode.Regex:
-      Result := AQuery.Text;
+  Result := AQuery.Text;
+  if AQuery.Mode <> TTextHistoryMode.Regex then
+  begin
+    Result := TRegEx.Escape(AQuery.Text);
   end;
 end;
 
@@ -169,21 +225,82 @@ begin
   end;
 end;
 
+/// <summary>Treffer von ACounter in ALine; mit AWholeWord nur die ohne Bezeichnerzeichen daneben. Nicht mit \b: Das
+/// kennt in TRegEx keine Umlaute und verlangt neben einem Satzzeichen das Gegenteil.</summary>
+function CountIn(const ACounter: TRegEx; const ALine: string; AWholeWord: Boolean): Integer;
+var
+  mMatch: TMatch;
+begin
+  if not AWholeWord then
+  begin
+    Exit(ACounter.Matches(ALine).Count);
+  end;
+  Result := 0;
+  mMatch := ACounter.Match(ALine);
+  while mMatch.Success do
+  begin
+    if not TTextChars.IsIdentChar(TTextChars.CharAt(ALine, mMatch.Index - 1)) and
+      not TTextChars.IsIdentChar(TTextChars.CharAt(ALine, mMatch.Index + mMatch.Length)) then
+    begin
+      Inc(Result);
+    end;
+    mMatch := mMatch.NextMatch;
+  end;
+end;
+
+/// <summary>Pfad aus „Binary files a/Alt.dcu and b/Neu.dcu differ“, bei einer gelöschten Datei der alte; '' bei jeder
+/// anderen Zeile.</summary>
+function BinaryPath(const ALine: string): string;
+const
+  cStart = 'Binary files ';
+  cEnd = ' differ';
+  cNew = ' and b/';
+  cDeleted = ' and /dev/null';
+  /// <summary>„a/“ vor dem alten Namen.</summary>
+  cPrefixLength = 2;
+var
+  mNames: string;
+  mPos: Integer;
+begin
+  Result := '';
+  mNames := TrimRight(ALine);
+  if not StartsStr(cStart, mNames) or not EndsStr(cEnd, mNames) then
+  begin
+    Exit;
+  end;
+  mNames := mNames.Substring(Length(cStart), Length(mNames) - Length(cStart) - Length(cEnd));
+  mPos := mNames.LastIndexOf(cNew);
+  if mPos >= 0 then
+  begin
+    Result := mNames.Substring(mPos + Length(cNew));
+  end
+  else if EndsStr(cDeleted, mNames) then
+  begin
+    Result := mNames.Substring(cPrefixLength, Length(mNames) - cPrefixLength - Length(cDeleted));
+  end;
+end;
+
 type
   /// <summary>Zählt die Vorkommen im Unterschied eines Commits je Datei.</summary>
   TPatchCounter = class
   private
     FCounter: TRegEx;
+    FWholeWord: Boolean;
     FFiles: TList<TTextHistoryFile>;
     FIndex: TDictionary<string, Integer>;
     FPath: string;
     FInHeader: Boolean;
+    FUncounted: Boolean;
     procedure HeaderLine(const ALine: string);
+    /// <summary>Platz der aktuellen Datei in FFiles; legt sie an, wenn sie fehlt.</summary>
+    function FileIndex: Integer;
     procedure Add(AAdded, ARemoved: Integer);
+    procedure TakeLine(const ALine: string);
   public
     constructor Create(const AQuery: TTextHistoryQuery);
     destructor Destroy; override;
-    /// <summary>Zählt APatch; Ergebnis in ACommit (Dateien und Summen).</summary>
+    /// <summary>Zählt APatch; Ergebnis in ACommit (Dateien und Summen). Uncounted bei Binärdateien und wenn das
+    /// Muster an einer Zeile scheitert.</summary>
     procedure Run(const APatch: TArray<string>; var ACommit: TTextHistoryCommit);
   end;
 
@@ -191,6 +308,7 @@ constructor TPatchCounter.Create(const AQuery: TTextHistoryQuery);
 begin
   inherited Create;
   FCounter := NewCounter(AQuery);
+  FWholeWord := AQuery.Mode = TTextHistoryMode.Word;
   FFiles := TList<TTextHistoryFile>.Create;
   FIndex := TDictionary<string, Integer>.Create;
 end;
@@ -212,6 +330,26 @@ begin
   else if StartsStr('@@', ALine) then
   begin
     FInHeader := False;
+  end
+  else if BinaryPath(ALine) <> '' then
+  begin
+    // Der Text steckt darin, sonst hätte git die Datei nicht genannt; wie oft, sagt der Unterschied nicht.
+    FPath := BinaryPath(ALine);
+    FUncounted := True;
+    FileIndex;
+  end;
+end;
+
+function TPatchCounter.FileIndex: Integer;
+var
+  mFile: TTextHistoryFile;
+begin
+  if not FIndex.TryGetValue(FPath, Result) then
+  begin
+    mFile := Default(TTextHistoryFile);
+    mFile.Path := FPath;
+    Result := FFiles.Add(mFile);
+    FIndex.Add(FPath, Result);
   end;
 end;
 
@@ -224,50 +362,79 @@ begin
   begin
     Exit;
   end;
-  if not FIndex.TryGetValue(FPath, mIndex) then
-  begin
-    mFile := Default(TTextHistoryFile);
-    mFile.Path := FPath;
-    mIndex := FFiles.Add(mFile);
-    FIndex.Add(FPath, mIndex);
-  end;
+  mIndex := FileIndex;
   mFile := FFiles[mIndex];
   Inc(mFile.Added, AAdded);
   Inc(mFile.Removed, ARemoved);
   FFiles[mIndex] := mFile;
 end;
 
-procedure TPatchCounter.Run(const APatch: TArray<string>; var ACommit: TTextHistoryCommit);
+procedure TPatchCounter.TakeLine(const ALine: string);
+begin
+  if StartsStr('diff --git ', ALine) then
+  begin
+    FInHeader := True;
+    FPath := '';
+  end
+  else if FInHeader then
+  begin
+    HeaderLine(ALine);
+  end
+  else if StartsStr('+', ALine) then
+  begin
+    Add(CountIn(FCounter, Copy(ALine, 2, MaxInt), FWholeWord), 0);
+  end
+  else if StartsStr('-', ALine) then
+  begin
+    Add(0, CountIn(FCounter, Copy(ALine, 2, MaxInt), FWholeWord));
+  end;
+end;
+
+/// <summary>Summen von ACommit aus seinen Dateien.</summary>
+procedure SumFiles(var ACommit: TTextHistoryCommit);
 var
-  mLine: string;
   mFile: TTextHistoryFile;
 begin
-  for mLine in APatch do
-  begin
-    if StartsStr('diff --git ', mLine) then
-    begin
-      FInHeader := True;
-      FPath := '';
-    end
-    else if FInHeader then
-    begin
-      HeaderLine(mLine);
-    end
-    else if StartsStr('+', mLine) then
-    begin
-      Add(FCounter.Matches(Copy(mLine, 2, MaxInt)).Count, 0);
-    end
-    else if StartsStr('-', mLine) then
-    begin
-      Add(0, FCounter.Matches(Copy(mLine, 2, MaxInt)).Count);
-    end;
-  end;
-  ACommit.Files := FFiles.ToArray;
+  ACommit.Added := 0;
+  ACommit.Removed := 0;
   for mFile in ACommit.Files do
   begin
     Inc(ACommit.Added, mFile.Added);
     Inc(ACommit.Removed, mFile.Removed);
   end;
+end;
+
+procedure TPatchCounter.Run(const APatch: TArray<string>; var ACommit: TTextHistoryCommit);
+var
+  mLine: string;
+begin
+  try
+    for mLine in APatch do
+    begin
+      TakeLine(mLine);
+    end;
+  except
+    // Ein Muster mit starkem Zurückverfolgen erreicht auf einer langen Zeile die Grenze der Bibliothek. Die Datei steht
+    // ohne vollständige Zahl da, die übrigen Commits bleiben.
+    on ERegularExpressionError do
+    begin
+      FileIndex;
+      FUncounted := True;
+    end;
+  end;
+  ACommit.Files := FFiles.ToArray;
+  ACommit.Uncounted := FUncounted;
+  SumFiles(ACommit);
+end;
+
+/// <summary>Kopf des Commits ACommit ohne Dateien und Zahlen.</summary>
+function CommitOf(const ACommit: TSymbolLineCommit): TTextHistoryCommit;
+begin
+  Result := Default(TTextHistoryCommit);
+  Result.Revision := ACommit.Revision;
+  Result.Author := ACommit.Author;
+  Result.Date := ACommit.Date;
+  Result.Summary := TSymbolCommits.Summary(ACommit.Message);
 end;
 
 { TTextHistory }
@@ -279,71 +446,255 @@ begin
     IsCommitIdOrEmpty(AQuery.Start);
 end;
 
+class function TTextHistory.Rejection(const AQuery: TTextHistoryQuery): string;
+var
+  mPattern, mRejected: string;
+begin
+  Result := '';
+  if AQuery.Mode <> TTextHistoryMode.Regex then
+  begin
+    Exit;
+  end;
+  try
+    NewCounter(AQuery).IsMatch('');
+  except
+    on E: ERegularExpressionError do
+    begin
+      Exit(cTexts[TTextSearchText.InvalidPattern].Text + E.Message);
+    end;
+  end;
+  if not TGitRegex.TryTranslate(AQuery.Text, mPattern, mRejected) then
+  begin
+    Result := cTexts[TTextSearchText.UnknownToGit].Text + mRejected;
+  end;
+end;
+
 class function TTextHistory.RevisionArguments(const AQuery: TTextHistoryQuery): TArray<string>;
+var
+  mStart: string;
 begin
   Result := nil;
   if not Valid(AQuery) then
   begin
     Exit;
   end;
-  Result := TArray<string>.Create('rev-list', IfThen(AQuery.FirstParent, cFirstParent, '--no-merges'),
-    IfThen(AQuery.Start = '', 'HEAD', AQuery.Start));
-  Result := Result + PathArguments(AQuery);
+  mStart := IfThen(AQuery.Start = '', 'HEAD', AQuery.Start);
+  if AQuery.Path = '' then
+  begin
+    Exit(TArray<string>.Create('rev-list', IfThen(AQuery.FirstParent, cFirstParent, '--no-merges'), mStart));
+  end;
+  Result := TArray<string>.Create('-c', 'log.showroot=true', 'log', '--follow', '-M', '--name-status',
+    '--format=' + cRevisionFormat);
+  if AQuery.FirstParent then
+  begin
+    Result := Result + TArray<string>.Create(cFirstParent, '-m');
+  end
+  else
+  begin
+    Result := Result + TArray<string>.Create('--no-merges');
+  end;
+  Result := Result + TArray<string>.Create(mStart, '--', AQuery.Path);
+end;
+
+/// <summary>Trägt in ARevision den Namen APath der Datei ein; hat der Commit sie laut AChanges umbenannt, auch den
+/// davor, und setzt APath für die älteren Commits darauf.</summary>
+procedure TakeName(var ARevision: TTextHistoryRevision; const AChanges: string; var APath: string);
+var
+  mChange: THotspotFileChange;
+begin
+  ARevision.Path := APath;
+  for mChange in TSymbolCommits.ParseNameStatus(AChanges) do
+  begin
+    if (mChange.Path = ARevision.Path) and (mChange.OldPath <> '') then
+    begin
+      ARevision.OldPath := mChange.OldPath;
+      APath := mChange.OldPath;
+    end;
+  end;
+end;
+
+class function TTextHistory.ParseRevisions(const AQuery: TTextHistoryQuery;
+  const AText: string): TArray<TTextHistoryRevision>;
+var
+  mRecords: TArray<string>;
+  mIndex: Integer;
+  mPath: string;
+begin
+  Result := nil;
+  if AQuery.Path = '' then
+  begin
+    mRecords := AText.Split([#13, #10], TStringSplitOptions.ExcludeEmpty);
+  end
+  else
+  begin
+    mRecords := AText.Split([#$1E], TStringSplitOptions.ExcludeEmpty);
+  end;
+  SetLength(Result, Length(mRecords));
+  mPath := AQuery.Path;
+  for mIndex := 0 to High(mRecords) do
+  begin
+    Result[mIndex] := Default(TTextHistoryRevision);
+    Result[mIndex].Id := mRecords[mIndex].Split([#13, #10])[0];
+    if mPath <> '' then
+    begin
+      TakeName(Result[mIndex], mRecords[mIndex], mPath);
+    end;
+  end;
+end;
+
+/// <summary>Kennungen der Commits ARevisions.</summary>
+function IdsOf(const ARevisions: TArray<TTextHistoryRevision>): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ARevisions));
+  for mIndex := 0 to High(ARevisions) do
+  begin
+    Result[mIndex] := ARevisions[mIndex].Id;
+  end;
 end;
 
 class function TTextHistory.LogArguments(const AQuery: TTextHistoryQuery;
-  const ARevisions: TArray<string>): TArray<string>;
+  const ARevisions: TArray<TTextHistoryRevision>; ANamesOnly: Boolean): TArray<string>;
 begin
   Result := nil;
-  if not Valid(AQuery) then
+  if not Valid(AQuery) or (Rejection(AQuery) <> '') then
   begin
     Exit;
   end;
-  Result := TArray<string>.Create('-c', 'core.quotepath=false', 'log', '--no-walk=unsorted');
+  Result := TArray<string>.Create('-c', 'core.quotepath=false', '-c', 'log.follow=false', '-c', 'log.showroot=true',
+    'log', '--no-walk=unsorted');
   if AQuery.FirstParent then
   begin
     Result := Result + TArray<string>.Create(cFirstParent, '-m');
   end;
-  Result := Result + TArray<string>.Create('--format=' + TSymbolCommits.cLineLogFormat, '-p', '--unified=0',
-    '--no-ext-diff', '--no-color') + PickaxeArguments(AQuery) + ARevisions + PathArguments(AQuery);
+  Result := Result + TArray<string>.Create('--format=' + TSymbolCommits.cLineLogFormat, '-M');
+  if ANamesOnly then
+  begin
+    Result := Result + TArray<string>.Create('--name-status');
+  end
+  else
+  begin
+    Result := Result + TArray<string>.Create('-p', '--unified=0');
+  end;
+  Result := Result + TSymbolCommits.PatchOptions + PickaxeArguments(AQuery) + IdsOf(ARevisions) +
+    PathArguments(ARevisions);
 end;
 
 class function TTextHistory.WordArguments(const AText: string): TArray<string>;
 begin
-  Result := ['--pickaxe-regex', '-S\b' + PosixEscape(AText) + '\b'];
+  Result := ['--pickaxe-regex', '-S' + WordPattern(AText)];
 end;
 
 class function TTextHistory.ChangedLineArguments(const AText: string): TArray<string>;
 begin
-  Result := ['-G\b' + PosixEscape(AText) + '\b'];
+  Result := ['-G' + WordPattern(AText)];
 end;
 
 class function TTextHistory.Count(const ALine: string; const AQuery: TTextHistoryQuery): Integer;
 begin
-  Result := NewCounter(AQuery).Matches(ALine).Count;
+  try
+    Result := CountIn(NewCounter(AQuery), ALine, AQuery.Mode = TTextHistoryMode.Word);
+  except
+    on ERegularExpressionError do
+      Result := 0;
+  end;
 end;
 
 class function TTextHistory.Evaluate(const ACommits: TArray<TSymbolLineCommit>;
   const AQuery: TTextHistoryQuery): TArray<TTextHistoryCommit>;
 var
-  mIndex: Integer;
+  mIndex, mCount: Integer;
   mCounter: TPatchCounter;
+begin
+  Result := nil;
+  SetLength(Result, Length(ACommits));
+  mCount := 0;
+  for mIndex := 0 to High(ACommits) do
+  begin
+    Result[mCount] := CommitOf(ACommits[mIndex]);
+    mCounter := TPatchCounter.Create(AQuery);
+    try
+      mCounter.Run(ACommits[mIndex].Patch, Result[mCount]);
+    finally
+      mCounter.Free;
+    end;
+    if (AQuery.Mode <> TTextHistoryMode.Regex) or (Length(Result[mCount].Files) > 0) then
+    begin
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
+class function TTextHistory.EvaluateNames(const ACommits: TArray<TSymbolLineCommit>): TArray<TTextHistoryCommit>;
+var
+  mIndex, mFile: Integer;
+  mFiles: TArray<THotspotFileChange>;
 begin
   Result := nil;
   SetLength(Result, Length(ACommits));
   for mIndex := 0 to High(ACommits) do
   begin
-    Result[mIndex] := Default(TTextHistoryCommit);
-    Result[mIndex].Revision := ACommits[mIndex].Revision;
-    Result[mIndex].Author := ACommits[mIndex].Author;
-    Result[mIndex].Date := ACommits[mIndex].Date;
-    Result[mIndex].Summary := TSymbolCommits.Summary(ACommits[mIndex].Message);
-    mCounter := TPatchCounter.Create(AQuery);
-    try
-      mCounter.Run(ACommits[mIndex].Patch, Result[mIndex]);
-    finally
-      mCounter.Free;
+    Result[mIndex] := CommitOf(ACommits[mIndex]);
+    Result[mIndex].Uncounted := True;
+    mFiles := TSymbolCommits.ParseNameStatus(string.Join(#10, ACommits[mIndex].Patch));
+    SetLength(Result[mIndex].Files, Length(mFiles));
+    for mFile := 0 to High(mFiles) do
+    begin
+      Result[mIndex].Files[mFile] := Default(TTextHistoryFile);
+      Result[mIndex].Files[mFile].Path := mFiles[mFile].Path;
     end;
+  end;
+end;
+
+/// <summary>Lässt in ACommit nur die Datei APath stehen, bei einem Ordner alles darunter. False, wenn nichts
+/// übrig bleibt.</summary>
+function KeepFile(var ACommit: TTextHistoryCommit; const APath: string): Boolean;
+var
+  mFiles: TArray<TTextHistoryFile>;
+  mFile: TTextHistoryFile;
+begin
+  mFiles := nil;
+  for mFile in ACommit.Files do
+  begin
+    if (mFile.Path = APath) or StartsStr(APath.TrimRight(['/']) + '/', mFile.Path) then
+    begin
+      mFiles := mFiles + [mFile];
+    end;
+  end;
+  ACommit.Files := mFiles;
+  SumFiles(ACommit);
+  Result := Length(mFiles) > 0;
+end;
+
+class function TTextHistory.OfFile(const ACommits: TArray<TTextHistoryCommit>;
+  const ARevisions: TArray<TTextHistoryRevision>): TArray<TTextHistoryCommit>;
+var
+  mNames: TDictionary<string, string>;
+  mRevision: TTextHistoryRevision;
+  mCommit, mKept: TTextHistoryCommit;
+  mPath: string;
+begin
+  Result := nil;
+  mNames := TDictionary<string, string>.Create;
+  try
+    for mRevision in ARevisions do
+    begin
+      mNames.AddOrSetValue(mRevision.Id, mRevision.Path);
+    end;
+    for mCommit in ACommits do
+    begin
+      mKept := mCommit;
+      if not mNames.TryGetValue(mCommit.Revision, mPath) or (mPath = '') or (Length(mCommit.Files) = 0) or
+        KeepFile(mKept, mPath) then
+      begin
+        Result := Result + [mKept];
+      end;
+    end;
+  finally
+    mNames.Free;
   end;
 end;
 
@@ -383,5 +734,37 @@ begin
     ARelative := '';
   end;
 end;
+
+/// <summary>APath in der Schreibweise der Zeile AEntry von git ls-files (Datei oder Ordner darüber); '' wenn sie zu
+/// keinem davon gehört.</summary>
+function SpellingOf(const APath, AEntry: string): string;
+begin
+  Result := Copy(AEntry, 1, Length(APath));
+  if not SameText(Result, APath) or
+    ((Length(AEntry) > Length(APath)) and (AEntry[Length(APath) + 1] <> '/')) then
+  begin
+    Result := '';
+  end;
+end;
+
+class function TTextHistory.PathInRepository(const APath, AListing: string): string;
+var
+  mSpellings: TArray<string>;
+  mEntry: string;
+begin
+  mSpellings := nil;
+  for mEntry in AListing.Split([#13, #10], TStringSplitOptions.ExcludeEmpty) do
+  begin
+    AddName(mSpellings, SpellingOf(APath, mEntry));
+  end;
+  Result := APath;
+  if Length(mSpellings) = 1 then
+  begin
+    Result := mSpellings[0];
+  end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Atlas.Common.History.TextSearch', cTexts);
 
 end.

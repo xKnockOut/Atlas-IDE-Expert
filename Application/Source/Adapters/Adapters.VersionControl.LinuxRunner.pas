@@ -20,7 +20,8 @@ uses
 type
   TLinuxVcsRunner = class(TInterfacedObject, IAtlasVcsRunner)
   public const
-    /// <summary>Mehr Ausgabe gilt als Fehler (Failed), wie im Windows-Läufer.</summary>
+    /// <summary>Mehr Ausgabe gilt als Fehler (Failed mit OutputTooLarge) und beendet den Prozess, wie im
+    /// Windows-Läufer.</summary>
     cMaxOutputBytes = 64 * 1024 * 1024;
   private
     FAllowMainThread: Boolean;
@@ -42,6 +43,7 @@ implementation
 
 uses
   System.Classes,
+  BaseUnix,
   Pipes,
   Process,
   Atlas.Linux.Process.ExitCodes,
@@ -94,6 +96,8 @@ type
     OutputCount: Integer;
     ErrorCount: Integer;
     procedure DrainFrom(AChild: TProcess);
+    /// <summary>Mehr stdout als erlaubt?</summary>
+    function TooLarge: Boolean;
   end;
 
 { TCapturedOutput }
@@ -102,6 +106,11 @@ procedure TCapturedOutput.DrainFrom(AChild: TProcess);
 begin
   Drain(AChild.Output, Output, OutputCount, TLinuxVcsRunner.cMaxOutputBytes + 1);
   Drain(AChild.Stderr, Errors, ErrorCount, cMaxErrorBytes);
+end;
+
+function TCapturedOutput.TooLarge: Boolean;
+begin
+  Result := OutputCount > TLinuxVcsRunner.cMaxOutputBytes;
 end;
 
 /// <summary>Programm, Argumente, Ordner und eine eigene Umgebung ohne Rückfrage nach Zugangsdaten.</summary>
@@ -135,11 +144,12 @@ end;
 
 function ResultOf(AChild: TProcess; AOutcome: TAtlasVcsOutcome; const ACaptured: TCapturedOutput): TAtlasVcsRunResult;
 begin
-  if (AOutcome = TAtlasVcsOutcome.Ok) and (ACaptured.OutputCount > TLinuxVcsRunner.cMaxOutputBytes) then
+  if (AOutcome = TAtlasVcsOutcome.Ok) and ACaptured.TooLarge then
   begin
     AOutcome := TAtlasVcsOutcome.Failed;
   end;
   Result := TAtlasVcsRunResult.Make(AOutcome, TLinuxExitCodes.WaitFor(AChild), nil);
+  Result.OutputTooLarge := (AOutcome = TAtlasVcsOutcome.Failed) and ACaptured.TooLarge;
   if AOutcome = TAtlasVcsOutcome.Ok then
   begin
     Result.Output := Copy(ACaptured.Output, 0, ACaptured.OutputCount);
@@ -181,7 +191,26 @@ begin
   TLinuxExitCodes.EndWithParent;
 end;
 
-/// <summary>Liest bis zum Ende des Prozesses; beendet ihn bei Abbruch und Zeitablauf.</summary>
+/// <summary>Wartet höchstens cSliceMs auf Ausgabe von AChild und endet, sobald welche da ist. Eine feste Pause ließe je
+/// 10 ms nur eine Pipe voll (64 KB) durch, für 64 MB also über 10 s.</summary>
+procedure AwaitOutput(AChild: TProcess);
+var
+  mPipes: array[0..1] of tpollfd;
+begin
+  mPipes[0] := Default(tpollfd);
+  mPipes[0].fd := AChild.Output.Handle;
+  mPipes[0].events := POLLIN;
+  mPipes[1] := mPipes[0];
+  mPipes[1].fd := AChild.Stderr.Handle;
+  if (fpPoll(@mPipes[0], Length(mPipes), cSliceMs) <> 0) and
+    ((mPipes[0].revents or mPipes[1].revents) and POLLIN = 0) then
+  begin
+    // Pipes schon geschlossen, der Prozess läuft noch: poll kehrt dann sofort zurück.
+    Sleep(cSliceMs);
+  end;
+end;
+
+/// <summary>Liest bis zum Ende des Prozesses; beendet ihn bei Abbruch, Zeitablauf und zu viel Ausgabe.</summary>
 function Watch(ARunner: TLinuxVcsRunner; AChild: TProcess; ATimeoutMs: Cardinal;
   var ACaptured: TCapturedOutput): TAtlasVcsOutcome;
 var
@@ -199,13 +228,17 @@ begin
     else if TThread.GetTickCount64 >= mDeadline then
     begin
       Result := TAtlasVcsOutcome.TimedOut;
+    end
+    else if ACaptured.TooLarge then
+    begin
+      Result := TAtlasVcsOutcome.Failed;
     end;
     if Result <> TAtlasVcsOutcome.Ok then
     begin
       TLinuxExitCodes.Kill(AChild);
       Break;
     end;
-    Sleep(cSliceMs);
+    AwaitOutput(AChild);
   end;
   // Abholen erst in ResultOf (TLinuxExitCodes.WaitFor), nicht über WaitOnExit: sonst wäre der Exit-Code nach Abbruch
   // und Zeitablauf falsch (#4033).
