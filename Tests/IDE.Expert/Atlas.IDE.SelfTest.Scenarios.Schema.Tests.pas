@@ -110,9 +110,31 @@ begin
   end;
 end;
 
+/// <summary>Die Störungen, die das Schema unter „fault“ aufzählt.</summary>
+function FaultNames(ASchema: TJSONObject): TArray<string>;
+var
+  mFault: TJSONObject;
+begin
+  mFault := TJsonRead.Obj(TJsonRead.Obj(Definition(ASchema, 'faultStep'), 'properties'), 'fault');
+  Assert.IsNotNull(mFault, 'Schema ohne "fault"');
+  Result := TJsonRead.Strings(TJsonRead.Value(mFault, 'enum'));
+end;
+
 const
   // Alles, was vor Stelle, Schritten und Erwartungen verlangt wird; so erreicht der Leser sie.
   cHead = '"id":"x","title":"T","area":"A","file":"f.pas"';
+
+/// <summary>Jeden Schlüssel der Definition ADefinition kennt der Leser im Schritt AStep („"waitFor":"p.x"“).</summary>
+procedure AssertStepKeysKnown(ASchema: TJSONObject; const ADefinition, AStep: string);
+var
+  mName: string;
+begin
+  for mName in PropertyNames(Definition(ASchema, ADefinition)) do
+  begin
+    Assert.IsFalse(IsUnknownKey(Reasons('{"scenarios":[{' + cHead + ',"steps":[{' + AStep + ',"' + mName +
+      '":null}]}]}')), ADefinition + ': ' + mName);
+  end;
+end;
 
 { TAtlasScenarioSchemaTests }
 
@@ -142,11 +164,17 @@ begin
       Assert.IsFalse(IsUnknownKey(Reasons('{"scenarios":[{' + cHead + ',"expect":[{"' + mName + '":null}]}]}')),
         'Erwartung: ' + mName);
     end;
-    for mName in PropertyNames(Definition(mSchema, 'waitStep')) do
+    for mName in PropertyNames(Definition(mSchema, 'forEachModule')) do
     begin
-      Assert.IsFalse(IsUnknownKey(Reasons('{"scenarios":[{' + cHead + ',"steps":[{"waitFor":"p.x","' + mName +
-        '":null}]}]}')), 'Warteschritt: ' + mName);
+      Assert.IsFalse(IsUnknownKey(Reasons('{"scenarios":[{' + cHead + ',"forEachModule":{"' + mName +
+        '":null}}]}')), 'Je Modul: ' + mName);
     end;
+    AssertStepKeysKnown(mSchema, 'waitStep', '"waitFor":"p.x"');
+    AssertStepKeysKnown(mSchema, 'holdStep', '"hold":"p.x"');
+    AssertStepKeysKnown(mSchema, 'unloadStep', '"unload":"a"');
+    AssertStepKeysKnown(mSchema, 'loadStep', '"load":"a"');
+    // module.timerStall ist die Störung mit allen Angaben (name, ms, count).
+    AssertStepKeysKnown(mSchema, 'faultStep', '"fault":"module.timerStall"');
   finally
     mSchema.Free;
   end;
@@ -155,22 +183,27 @@ end;
 procedure TAtlasScenarioSchemaTests.SchemaNamesTheComparesAndStepsOfTheReader;
 var
   mSchema: TJSONObject;
-  mWait, mExpect: TArray<string>;
+  mWait, mHold, mExpect: TArray<string>;
   mName, mDefinitions: string;
 begin
   mSchema := LoadSchema;
   try
     mExpect := PropertyNames(Definition(mSchema, 'expectation'));
     mWait := PropertyNames(Definition(mSchema, 'waitStep'));
+    mHold := PropertyNames(Definition(mSchema, 'holdStep'));
     for mName in TAtlasScenarioConditions.CompareNames do
     begin
       Assert.IsTrue(Listed(mExpect, mName), 'Erwartung ohne Vergleich ' + mName);
       Assert.IsTrue(Listed(mWait, mName), 'Warteschritt ohne Vergleich ' + mName);
+      Assert.IsTrue(Listed(mHold, mName), 'Halteschritt ohne Vergleich ' + mName);
     end;
     // probe, argument, maxMs und alle Vergleiche; nicht mehr.
     Assert.AreEqual(Integer(Length(TAtlasScenarioConditions.CompareNames) + 3), Integer(Length(mExpect)));
     // waitFor, argument, timeoutMs und alle Vergleiche; nicht mehr.
     Assert.AreEqual(Integer(Length(TAtlasScenarioConditions.CompareNames) + 3), Integer(Length(mWait)));
+    // hold, argument, forMs und alle Vergleiche; nicht mehr.
+    Assert.AreEqual(Integer(Length(TAtlasScenarioConditions.CompareNames) + 3), Integer(Length(mHold)));
+    Assert.AreEqual(string.Join(',', TAtlasScenarioReader.FaultNames), string.Join(',', FaultNames(mSchema)));
     mDefinitions := TJsonRead.Json(mSchema, 'definitions');
     for mName in TAtlasScenarioReader.StepKeys do
     begin

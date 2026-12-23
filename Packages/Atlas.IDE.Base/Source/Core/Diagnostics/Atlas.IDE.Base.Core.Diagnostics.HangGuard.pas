@@ -77,6 +77,8 @@ type
     procedure Release(AFeature: TAtlasFeature);
     /// <summary>Release für alle Funktionen (Einstellung aus, Abbau).</summary>
     procedure ReleaseAll;
+    /// <summary>Funktionen, die gerade in einem längeren Takt arbeiten.</summary>
+    function Braked: TAtlasFeatures;
   end;
 
 implementation
@@ -220,6 +222,20 @@ begin
   for mFeature := Low(TAtlasFeature) to High(TAtlasFeature) do
   begin
     Release(mFeature);
+  end;
+end;
+
+function TAtlasHangGuard.Braked: TAtlasFeatures;
+var
+  mFeature: TAtlasFeature;
+begin
+  Result := [];
+  for mFeature := Low(TAtlasFeature) to High(TAtlasFeature) do
+  begin
+    if FStates[mFeature].Level > 0 then
+    begin
+      Include(Result, mFeature);
+    end;
   end;
 end;
 

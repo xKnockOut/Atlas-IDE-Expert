@@ -116,6 +116,9 @@ type
     /// Status und Text von YouTrack, NotConfigured ohne Adresse oder ohne Anmeldung.</summary>
     class function PostText(const ACall: TAtlasTrackerCall; const AUrl, ABody: string;
       out AText: string): TAtlasTrackerWriteResult; static;
+    /// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
+    class function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>Wert für den Benutzer AMe in einer Suchabfrage: der Anmeldename, mit Sonderzeichen in geschweiften
     /// Klammern; ohne Anmeldename „me“ bzw. in Deutsch „meine“.</summary>
     class function UserValue(const AMe, ALanguage: string): string; static;
@@ -370,8 +373,8 @@ begin
   end;
 end;
 
-/// <summary>Wie PostForText, ohne die Antwort zu brauchen.</summary>
-function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+class function TAtlasYouTrackApi.PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
+  ATimeoutMs: Integer): TAtlasTrackerWriteResult;
 var
   mIgnored: string;
 begin
@@ -413,7 +416,8 @@ begin
   Result := TAtlasYouTrackApi.ApplyChange(ATarget, ATransport, AKey, mBefore, ATimeoutMs);
   if Result.Succeeded then
   begin
-    Result := PostJson(ASend, mUrl, TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
+    Result := TAtlasYouTrackApi.PostJson(ASend, mUrl,
+      TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
       TAtlasYouTrackApi.Rest(mWatch, ATimeoutMs));
   end;
 end;

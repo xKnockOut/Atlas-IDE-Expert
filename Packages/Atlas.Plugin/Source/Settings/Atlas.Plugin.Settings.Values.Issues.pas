@@ -388,6 +388,12 @@ type
     IssuesAttachMaxImageWidth: Integer;
     /// <summary>„Per Klick wählen“ holt das debuggte Programm nach vorn (issues.attach.raiseProgram).</summary>
     IssuesAttachRaiseProgram: Boolean;
+  private
+    /// <summary>Vorgaben für Meldungen, wieder geöffnete Issues, Prüfen und Anhänge.</summary>
+    procedure DefaultMessages;
+    /// <summary>Meldungen, wieder geöffnete Issues, Prüfen und Anhänge über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeMessages(const AIo: TAtlasSettingsExchange);
+  public
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginIssueWorkSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -637,6 +643,34 @@ end;
 
 { TAtlasPluginIssueWorkSettings }
 
+procedure TAtlasPluginIssueWorkSettings.DefaultMessages;
+begin
+  IssuesNotify := False;
+  IssuesNotifyIntervalMinutes := cDefaultIssuesNotifyMinutes;
+  IssuesNotifyHistoryDays := cDefaultIssuesNotifyHistoryDays;
+  IssuesNotifyScope := cIssuesNotifyAssignedOrCreated;
+  IssuesReopened := True;
+  IssuesReviewBuild := True;
+  IssuesAttach := True;
+  IssuesAttachLogFiles := '';
+  IssuesAttachMaxImageWidth := cDefaultAttachImageWidth;
+  IssuesAttachRaiseProgram := True;
+end;
+
+procedure TAtlasPluginIssueWorkSettings.ExchangeMessages(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('IssuesNotify', IssuesNotify);
+  AIo.Number('IssuesNotifyIntervalMinutes', IssuesNotifyIntervalMinutes);
+  AIo.Number('IssuesNotifyHistoryDays', IssuesNotifyHistoryDays);
+  AIo.Text('IssuesNotifyScope', IssuesNotifyScope);
+  AIo.Flag('IssuesReopened', IssuesReopened);
+  AIo.Flag('IssuesReviewBuild', IssuesReviewBuild);
+  AIo.Flag('IssuesAttach', IssuesAttach);
+  AIo.Text('IssuesAttachLogFiles', IssuesAttachLogFiles);
+  AIo.Number('IssuesAttachMaxImageWidth', IssuesAttachMaxImageWidth);
+  AIo.Flag('IssuesAttachRaiseProgram', IssuesAttachRaiseProgram);
+end;
+
 class function TAtlasPluginIssueWorkSettings.Defaults: TAtlasPluginIssueWorkSettings;
 begin
   Result.IssuesPreview := True;
@@ -687,16 +721,7 @@ begin
   Result.IssuesPreviewDevelopment := True;
   Result.IssuesAiSummary := True;
   Result.IssuesAiSummaryMinComments := cDefaultIssuesAiSummaryComments;
-  Result.IssuesNotify := False;
-  Result.IssuesNotifyIntervalMinutes := cDefaultIssuesNotifyMinutes;
-  Result.IssuesNotifyHistoryDays := cDefaultIssuesNotifyHistoryDays;
-  Result.IssuesNotifyScope := cIssuesNotifyAssignedOrCreated;
-  Result.IssuesReopened := True;
-  Result.IssuesReviewBuild := True;
-  Result.IssuesAttach := True;
-  Result.IssuesAttachLogFiles := '';
-  Result.IssuesAttachMaxImageWidth := cDefaultAttachImageWidth;
-  Result.IssuesAttachRaiseProgram := True;
+  Result.DefaultMessages;
 end;
 
 procedure TAtlasPluginIssueWorkSettings.Normalize;
@@ -779,16 +804,7 @@ begin
   AIo.Flag('IssuesPreviewDevelopment', IssuesPreviewDevelopment);
   AIo.Flag('IssuesAiSummary', IssuesAiSummary);
   AIo.Number('IssuesAiSummaryMinComments', IssuesAiSummaryMinComments);
-  AIo.Flag('IssuesNotify', IssuesNotify);
-  AIo.Number('IssuesNotifyIntervalMinutes', IssuesNotifyIntervalMinutes);
-  AIo.Number('IssuesNotifyHistoryDays', IssuesNotifyHistoryDays);
-  AIo.Text('IssuesNotifyScope', IssuesNotifyScope);
-  AIo.Flag('IssuesReopened', IssuesReopened);
-  AIo.Flag('IssuesReviewBuild', IssuesReviewBuild);
-  AIo.Flag('IssuesAttach', IssuesAttach);
-  AIo.Text('IssuesAttachLogFiles', IssuesAttachLogFiles);
-  AIo.Number('IssuesAttachMaxImageWidth', IssuesAttachMaxImageWidth);
-  AIo.Flag('IssuesAttachRaiseProgram', IssuesAttachRaiseProgram);
+  ExchangeMessages(AIo);
 end;
 
 end.

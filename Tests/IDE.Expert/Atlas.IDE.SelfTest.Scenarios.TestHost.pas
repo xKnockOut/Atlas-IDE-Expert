@@ -2,13 +2,15 @@
 
 // Attrappe der IDE für die Tests des Selbsttests (#3638): erfüllt IAtlasScenarioHost mit einer Uhr, die der Test
 // selbst weiterstellt, Prüfpunkten, die erst ab einer Zeit bereit sind, Befehlen und Tasten, die sich aufzeichnen,
-// scheitern oder eine Ausnahme auslösen, und einem Protokoll. Dazu Pump, das den Ablauf mit der Uhr antreibt.
+// scheitern oder eine Ausnahme auslösen, und einem Protokoll. Module und Störungen (#3926, #4013) zeichnet
+// TAtlasTestDisruption auf. Dazu Pump, das den Ablauf mit der Uhr antreibt.
 
 interface
 
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Runner;
@@ -20,9 +22,34 @@ type
     ReadyAtMs: Int64;
   end;
 
+  /// <summary>Module und Störungen der Attrappe: zeichnet jeden Aufruf in Calls auf.</summary>
+  TAtlasTestDisruption = class(TInterfacedObject, IAtlasScenarioDisruption)
+  public
+    /// <summary>Module der IDE, wie Modules sie nennt.</summary>
+    ModuleIds: TArray<string>;
+    /// <summary>Aufrufe in ihrer Reihenfolge: „unload x“, „unload package x“, „load x“, „fault name“, „restore“.
+    /// </summary>
+    Calls: TList<string>;
+    /// <summary>Text, mit dem Abmelden, Anmelden und Störung scheitern; '' = sie gelingen.</summary>
+    StepError: string;
+    /// <summary>Text, mit dem Restore scheitert; '' = es gelingt.</summary>
+    RestoreError: string;
+    constructor Create;
+    destructor Destroy; override;
+    function Modules: TArray<string>;
+    function UnloadModule(const AModuleId: string; AWholePackage: Boolean; out AError: string): Boolean;
+    function LoadModule(const AModuleId: string; out AError: string): Boolean;
+    function InjectFault(const AFault: TAtlasFault; out AError: string): Boolean;
+    function Restore(out AError: string): Boolean;
+    /// <summary>Alle Aufrufe mit Komma.</summary>
+    function CallText: string;
+  end;
+
   TAtlasScenarioTestHost = class(TInterfacedObject, IAtlasScenarioHost)
   private
     FProbes: TDictionary<string, TAtlasTestProbe>;
+    FDisruption: TAtlasTestDisruption;
+    FDisruptionRef: IAtlasScenarioDisruption;
   public
     /// <summary>Die Uhr in Millisekunden; der Test stellt sie weiter.</summary>
     Clock: Int64;
@@ -58,6 +85,9 @@ type
     function ReadProbe(const AId, AArgument: string): TAtlasSelfTestValue;
     function LogMark: Int64;
     function LogLinesSince(AMark: Int64): TArray<string>;
+    function Disruption: IAtlasScenarioDisruption;
+    /// <summary>Die Attrappe hinter Disruption.</summary>
+    property Fake: TAtlasTestDisruption read FDisruption;
   end;
 
   TAtlasScenarioPump = class
@@ -106,11 +136,73 @@ begin
   Result.Text := AText;
 end;
 
+{ TAtlasTestDisruption }
+
+constructor TAtlasTestDisruption.Create;
+begin
+  inherited Create;
+  Calls := TList<string>.Create;
+end;
+
+destructor TAtlasTestDisruption.Destroy;
+begin
+  Calls.Free;
+  inherited Destroy;
+end;
+
+function TAtlasTestDisruption.Modules: TArray<string>;
+begin
+  Result := ModuleIds;
+end;
+
+function TAtlasTestDisruption.UnloadModule(const AModuleId: string; AWholePackage: Boolean; out AError: string):
+  Boolean;
+begin
+  if AWholePackage then
+  begin
+    Calls.Add('unload package ' + AModuleId);
+  end
+  else
+  begin
+    Calls.Add('unload ' + AModuleId);
+  end;
+  AError := StepError;
+  Result := StepError = '';
+end;
+
+function TAtlasTestDisruption.LoadModule(const AModuleId: string; out AError: string): Boolean;
+begin
+  Calls.Add('load ' + AModuleId);
+  AError := StepError;
+  Result := StepError = '';
+end;
+
+function TAtlasTestDisruption.InjectFault(const AFault: TAtlasFault; out AError: string): Boolean;
+begin
+  Calls.Add(Format('fault %d %s %d %d', [Ord(AFault.Kind), AFault.Name, AFault.Ms, AFault.Count]));
+  AError := StepError;
+  Result := StepError = '';
+end;
+
+function TAtlasTestDisruption.Restore(out AError: string): Boolean;
+begin
+  Calls.Add('restore');
+  AError := RestoreError;
+  Result := RestoreError = '';
+end;
+
+function TAtlasTestDisruption.CallText: string;
+begin
+  Result := string.Join(', ', Calls.ToArray);
+end;
+
 { TAtlasScenarioTestHost }
 
 constructor TAtlasScenarioTestHost.Create;
 begin
   inherited Create;
+  FDisruption := TAtlasTestDisruption.Create;
+  FDisruptionRef := FDisruption;
   FProbes := TDictionary<string, TAtlasTestProbe>.Create;
   Opened := TList<string>.Create;
   Commands := TList<string>.Create;
@@ -249,6 +341,11 @@ begin
   begin
     Result[mIndex - Integer(AMark)] := Log[mIndex];
   end;
+end;
+
+function TAtlasScenarioTestHost.Disruption: IAtlasScenarioDisruption;
+begin
+  Result := FDisruptionRef;
 end;
 
 { TAtlasScenarioPump }

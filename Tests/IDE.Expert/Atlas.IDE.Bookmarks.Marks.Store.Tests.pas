@@ -854,7 +854,7 @@ begin
   mFile := TPath.Combine(BdsRoot('23.0'), TPath.Combine('source', 'Kunde.pas'));
   TAtlasMarkPaths.Use(PathVariable('BDS', BdsRoot('23.0')));
   Assert.IsTrue(TAtlasBookmarks.Parse('{"format": 2, "bookmarks": [{"id": "a1", "name": "VCL", "file": "' +
-    StringReplace(mFile, '', '/', [rfReplaceAll]) + '", "line": 3}]}', IncludeTrailingPathDelimiter(FFolder), mList));
+    StringReplace(mFile, '\', '/', [rfReplaceAll]) + '", "line": 3}]}', IncludeTrailingPathDelimiter(FFolder), mList));
   Assert.AreEqual(1, Integer(mList.Count));
   Assert.AreEqual(mFile, mList.Bookmarks[0].FileName);
   Assert.IsFalse(mList.Bookmarks[0].Lost);

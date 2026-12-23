@@ -107,6 +107,9 @@ type
     /// <summary>Neustarts des Servers in dieser Sitzung (Starts nach dem ersten; Fenster „Atlas-Server“, #1356).
     /// </summary>
     function ServerRestarts: Integer;
+    /// <summary>Beendet den laufenden Server hart mit AExitCode (Störfall des Selbsttests, #4013); False ohne.
+    /// </summary>
+    function KillServer(AExitCode: Cardinal): Boolean;
   end;
 
 implementation
@@ -121,6 +124,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.Plugin.Lsp.StallConnection,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Settings.Access,
@@ -301,7 +305,8 @@ begin
   FServer := FAdapters.NewServer(APath, AArguments,
     function(const ASend: TLspSendProc): IAtlasLspConnection
     begin
-      Result := TLspClientConnection.Open(ASend, mClient);
+      // Hält Antworten nur zurück, solange der Selbsttest das verlangt (#4013).
+      Result := TAtlasStallConnection.Create(TLspClientConnection.Open(ASend, mClient));
     end);
   AClient := mClient;
   // Ende des Prozesses (z. B. im Task-Manager beendet) färbt das Statusfeld sofort rot (#591).
@@ -748,6 +753,11 @@ end;
 function TAtlasCodeInsightSession.ServerRestarts: Integer;
 begin
   Result := TAtlasCodeInsightPlan.Restarts(AtomicCmpExchange(FStarts, 0, 0));
+end;
+
+function TAtlasCodeInsightSession.KillServer(AExitCode: Cardinal): Boolean;
+begin
+  Result := (FServer <> nil) and FServer.Kill(AExitCode);
 end;
 
 initialization

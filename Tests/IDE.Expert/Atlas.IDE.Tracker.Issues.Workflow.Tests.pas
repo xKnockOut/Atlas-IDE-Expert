@@ -78,6 +78,9 @@ type
     procedure GitHubValues;
     [Test]
     procedure LoadValuesStopsAtFirstError;
+    /// <summary>Die Klapplisten der Seite Issue-Tracker bekommen Zustände, Felder und Versionsfelder.</summary>
+    [Test]
+    procedure LoadValuesFillsEveryList;
     [Test]
     procedure WithoutSendIsNotConfigured;
     [Test]
@@ -589,7 +592,8 @@ const
   cProjects = '[{"shortName":"ATL","customFields":[' +
     '{"field":{"name":"Status","fieldType":{"id":"state[1]"}},"bundle":{"values":[{"name":"Offen","archived":false},' +
     '{"name":"In Arbeit","archived":false},{"name":"Alt","archived":true}]}},' +
-    '{"field":{"name":"Zuständig","fieldType":{"id":"user[1]"}},"bundle":{"values":[]}}]},' +
+    '{"field":{"name":"Zuständig","fieldType":{"id":"user[1]"}},"bundle":{"values":[]}},' +
+    '{"field":{"name":"Fix versions","fieldType":{"id":"version[*]"}},"bundle":{"values":[{"name":"v1"}]}}]},' +
     '{"shortName":"XYZ","customFields":[{"field":{"name":"Status","fieldType":{"id":"state[1]"}},' +
     '"bundle":{"values":[{"name":"Fremd","archived":false}]}}]}]';
 var
@@ -606,6 +610,9 @@ begin
   Assert.IsTrue(TAtlasYouTrackParse.ParseFieldValues(cProjects, 'ATL', TAtlasTrackerValueKind.UserFields, '',
     mValues));
   Assert.AreEqual('Zuständig', mValues[0]);
+  Assert.IsTrue(TAtlasYouTrackParse.ParseFieldValues(cProjects, 'ATL', TAtlasTrackerValueKind.VersionFields, '',
+    mValues));
+  Assert.AreEqual('Fix versions', string.Join(',', mValues), 'Namen der Felder, nicht die Versionen');
   Assert.IsTrue(TAtlasYouTrackParse.ParseFieldValues(cProjects, '', TAtlasTrackerValueKind.States, 'Status',
     mValues));
   Assert.AreEqual(3, Integer(Length(mValues)), 'ohne Projekt alle Projekte');
@@ -774,6 +781,9 @@ begin
   Assert.IsTrue(mWriter.Values(GitHubTarget, mKeep, TAtlasTrackerValueKind.StateFields, '', 5000,
     mValues).Succeeded);
   Assert.AreEqual(0, Integer(Length(mValues)), 'GitHub kennt keine Felder');
+  Assert.IsTrue(mWriter.Values(GitHubTarget, mKeep, TAtlasTrackerValueKind.VersionFields, '', 5000,
+    mValues).Succeeded);
+  Assert.AreEqual(0, Integer(Length(mValues)), 'Meilensteine brauchen kein Feld');
   Assert.AreEqual(2, Integer(Length(mTransport.Calls)), 'Felder ohne Netz');
 end;
 
@@ -795,6 +805,29 @@ begin
   Assert.AreEqual(1, Integer(Length(mTransport.Calls)), 'nach dem ersten Fehler keine weitere Abfrage');
   mValues := TAtlasTrackerWorkflow.LoadValues(nil, YouTrackTarget, mKeep, '', '');
   Assert.AreEqual(Ord(TAtlasCiFetchError.UnknownProvider), Ord(mValues.Outcome.Error), 'Anbieter ohne Schreiben');
+end;
+
+procedure TAtlasTrackerWriterTests.LoadValuesFillsEveryList;
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mWriter: IAtlasTrackerWriter;
+  mValues: TAtlasTrackerValueSet;
+begin
+  mWriter := TAtlasYouTrackTracker.Create;
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('GET', 'https://yt.beispiel.de/api/admin/projects', 200, '[{"shortName":"ATL","customFields":[' +
+    '{"field":{"name":"State","fieldType":{"id":"state[1]"}},"bundle":{"values":[{"name":"Open"}]}},' +
+    '{"field":{"name":"Assignee","fieldType":{"id":"user[1]"}}},' +
+    '{"field":{"name":"Fix versions","fieldType":{"id":"version[*]"}}},' +
+    '{"field":{"name":"Affected versions","fieldType":{"id":"version[*]"}}}]}]');
+  mValues := TAtlasTrackerWorkflow.LoadValues(mWriter, YouTrackTarget, mKeep, '', '');
+  Assert.IsTrue(mValues.Outcome.Succeeded);
+  Assert.AreEqual('Open', string.Join(',', mValues.States));
+  Assert.AreEqual('State', string.Join(',', mValues.StateFields));
+  Assert.AreEqual('Assignee', string.Join(',', mValues.UserFields));
+  Assert.AreEqual('Fix versions,Affected versions', string.Join(',', mValues.VersionFields));
 end;
 
 procedure TAtlasTrackerWriterTests.WithoutSendIsNotConfigured;

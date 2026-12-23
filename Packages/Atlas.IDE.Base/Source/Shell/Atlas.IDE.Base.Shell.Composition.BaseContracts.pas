@@ -9,7 +9,7 @@
 /// IAtlasNavigationWindows), das Kontextmenü (IAtlasEditorMenuState), die Änderungsmarken (IAtlasLineChangesLookup) und
 /// die Debugwerte (IAtlasDebugValueLookup), für alle Module die Dienste des Hosts (IAtlasHostServices, #3093) und den
 /// Vorschautext im Editor (IAtlasEditorPreviews) und der Verlauf von „Schnell öffnen“ (IAtlasRecentFiles, #2288),
-/// dazu der Prüfpunkt problems.forFile des Selbsttests (IAtlasSelfTestSource, #3638).
+/// dazu die Verträge des Selbsttests (Atlas.IDE.Base.Shell.Composition.SelfTestContracts).
 /// Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft ProvideBaseContracts ab der Unit-Initialisierung und
 /// RevokeBaseContracts nach dem Abbau der Editor-Funktionen.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.BaseContracts;
@@ -42,7 +42,6 @@ uses
   Atlas.IDE.Base.Foundation.EditorPreview,
   Atlas.IDE.Base.Foundation.ModuleContributions,
   Atlas.IDE.Base.Foundation.RecentFiles,
-  Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.Base.Adapters.ModuleContributions,
   Atlas.IDE.Base.Shell.Adapters.EditorPreview,
   Atlas.IDE.Base.Shell.Adapters.EditorElements,
@@ -51,8 +50,8 @@ uses
   Atlas.IDE.Base.Shell.Adapters.Workbench,
   Atlas.IDE.Base.Shell.Adapters.HostServices,
   Atlas.IDE.Base.Shell.Adapters.RecentFiles,
-  Atlas.IDE.Base.Shell.Adapters.SelfTest,
   Atlas.IDE.Base.Shell.Composition.Commands,
+  Atlas.IDE.Base.Shell.Composition.SelfTestContracts,
   Atlas.IDE.Base.Shell.Composition.SettingsSource;
 
 var
@@ -120,9 +119,8 @@ begin
       AtlasModuleRegistry.Provide(IAtlasLineChangesLookup,
         TAtlasIdeLineChangesLookup.Create as IAtlasLineChangesLookup),
       AtlasModuleRegistry.Provide(IAtlasDebugValueLookup, TAtlasIdeDebugValueLookup.Create as IAtlasDebugValueLookup),
-      AtlasModuleRegistry.Provide(IAtlasRecentFiles, TAtlasIdeRecentFiles.Create as IAtlasRecentFiles),
-      // Prüfpunkt problems.forFile des Selbsttests (#3638): Base besitzt den Problemspeicher.
-      AtlasModuleRegistry.Provide(IAtlasSelfTestSource, ProblemsSelfTestSource)];
+      AtlasModuleRegistry.Provide(IAtlasRecentFiles, TAtlasIdeRecentFiles.Create as IAtlasRecentFiles)];
+    GCommands := GCommands + ProvideSelfTestContracts;
   end;
   // Dienste der Befehle und die Verträge Tasten/F1 (#3093) brauchen IAtlasModuleContributions von oben.
   InstallCommandsServices;
