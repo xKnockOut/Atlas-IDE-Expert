@@ -33,6 +33,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
+  Atlas.IDE.Tracker.Issues.Hosting.BulkDialog,
   Atlas.IDE.Tracker.Issues.Hosting.FlowWindow,
   Atlas.IDE.Tracker.Issues.Hosting.Prompts,
   Atlas.IDE.Tracker.Issues.Hosting.Host,
@@ -109,6 +110,7 @@ begin
   Result.Attach := TAtlasAttachDialogs.Create(DebugReports(), TAtlasIdeDesignerImage.Capture);
   Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
   Result.Finish := TAtlasFinishDialogs.Create;
+  Result.Bulk := TAtlasBulkDialogs.Create;
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
   Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);

@@ -12557,6 +12557,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#3803"
     },
+    "IssuesBulkCommands": {
+      "type": "boolean",
+      "default": true,
+      "description": "Befehl auf mehrere Issues (#3804): „Auswählen“ in „Meine Issues“ schaltet Kontrollkästchen ein, „Befehl …“ wendet einen YouTrack-Befehl (etwa Sprint 42) bzw. bei GitHub label:, assignee: oder milestone: auf die Auswahl an. Vorher zeigt Atlas Wirkung, Zahl und Kennungen und fragt nach; höchstens 50 Issues je Durchlauf, jedes mit eigenem Ergebnis. Aus: keine Auswahl, kein Befehl.",
+      "x-key": "issues.bulkCommands",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3804"
+    },
     "IssuesProjectPicker": {
       "type": "boolean",
       "default": true,

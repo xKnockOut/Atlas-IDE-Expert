@@ -59,6 +59,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LineEnd.pas',
   Atlas.IDE.Tracker.Issues.Contract.Notice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Notice.pas',
   Atlas.IDE.Tracker.Issues.Hosting.Notice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Notice.pas',
+  Atlas.IDE.Tracker.Issues.Contract.BulkDialog in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BulkDialog.pas',
   Atlas.IDE.Tracker.Issues.BulkTexts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BulkTexts.pas',
   Atlas.IDE.Tracker.Issues.Contract.BulkCommands in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BulkCommands.pas',
   Atlas.IDE.Tracker.Issues.YouTrackBulkParts in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackBulkParts.pas',

@@ -67,6 +67,12 @@ Back to the [README](../../../README.md)
   - Atlas remembers the selected search per project; if it no longer exists, the first matching query applies
   - "Copy to Atlas" copies a search to your own queries, where you can edit it
 - "Filter further …" narrows the selected query until the IDE closes: Enter applies, Esc clears
+- Change several issues with one command (`issues.bulkCommands`): "Select" above the list shows a check box in each row
+  - click or Ctrl+click ticks a row, Shift+click a range; "All results (37)" also fetches issues that the tile does not show (at most 100); Esc ends the selection
+  - "Command …" opens the dialog: YouTrack commands in the language of the server with suggestions, with GitHub `label:`, `assignee:` and `milestone:`, with a leading `-` to remove
+  - before applying, Atlas checks the command, shows all affected issues and asks; without your confirmation it changes nothing
+  - at most 50 issues per run, one after the other, with "5 of 12" and "Stop"
+  - each issue shows its result: changed, rejected with the reason, or unclear; what has not been changed stays selected
 - Help while typing (`issues.queryAssist`) in the "Edit query" dialog, the "Queries" table of the settings, "Filter further" and the issue search of the command palette
   - suggests fields and values in the language of the YouTrack server; Enter or Tab accepts
   - a wavy line below what the tracker does not understand, with "Did you mean …"

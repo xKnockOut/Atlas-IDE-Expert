@@ -46,6 +46,9 @@ type
 
 /// <summary>Vorgaben als Einstellungen, issues.queryAssist auf AOn.</summary>
 procedure UseQueryAssist(AOn: Boolean);
+/// <summary>Führt die Hintergrundarbeiten AWork der Reihe nach aus; neue, die dabei dazukommen, bleiben liegen.
+/// </summary>
+procedure RunTestWork(var AWork: TArray<TProc>);
 
 implementation
 
@@ -62,6 +65,19 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.IssuesQueryAssist := AOn;
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
+end;
+
+procedure RunTestWork(var AWork: TArray<TProc>);
+var
+  mWork: TArray<TProc>;
+  mIndex: Integer;
+begin
+  mWork := AWork;
+  AWork := nil;
+  for mIndex := 0 to High(mWork) do
+  begin
+    mWork[mIndex]();
+  end;
 end;
 
 { TFakeQueryAssist }

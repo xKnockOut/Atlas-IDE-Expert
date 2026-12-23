@@ -58,6 +58,10 @@ type
     /// gezeigt und freigegeben True.</summary>
     [Test]
     procedure CanFocusNowChecksTheForm;
+    /// <summary>TakeFocus: verborgen oder am gesperrten Formular nichts, sonst der Fokus, auch ohne Formular darüber
+    /// (Kachel der Willkommensseite).</summary>
+    [Test]
+    procedure TakeFocusWorksWithoutForm;
     /// <summary>ForgetRemoved leert das Feld nur bei opRemove der gemerkten Komponente.</summary>
     [Test]
     procedure ForgetRemovedClearsOnlyTheRemovedField;
@@ -392,6 +396,41 @@ begin
     mForm.Enabled := True;
     mForm.Hide;
   finally
+    mForm.Free;
+  end;
+end;
+
+procedure TAtlasControlsTests.TakeFocusWorksWithoutForm;
+var
+  mForm: TForm;
+  mEdit, mTile: TEdit;
+begin
+  mTile := nil;
+  mForm := TForm.CreateNew(nil);
+  try
+    mForm.Position := poDesigned;
+    mForm.SetBounds(-cOffScreen, -cOffScreen, cNewHeight * 10, cNewHeight * 4);
+    mEdit := TEdit.Create(mForm);
+    mEdit.Parent := mForm;
+    TAtlasControls.TakeFocus(mEdit);
+    Assert.IsNull(mForm.ActiveControl, 'Formular nicht gezeigt');
+    mForm.Show;
+    mForm.ActiveControl := nil;
+    mForm.Enabled := False;
+    TAtlasControls.TakeFocus(mEdit);
+    Assert.IsNull(mForm.ActiveControl, 'Formular gesperrt');
+    mForm.Enabled := True;
+    TAtlasControls.TakeFocus(mEdit);
+    Assert.AreSame(mEdit, mForm.ActiveControl);
+    // Wie eine Kachel: ein Fenster, aber kein Formular darüber.
+    mTile := TEdit.Create(nil);
+    mTile.ParentWindow := mForm.Handle;
+    mTile.HandleNeeded;
+    TAtlasControls.TakeFocus(mTile);
+    Assert.IsTrue(GetFocus = mTile.Handle, 'ohne Formular');
+    mForm.Hide;
+  finally
+    mTile.Free;
     mForm.Free;
   end;
 end;

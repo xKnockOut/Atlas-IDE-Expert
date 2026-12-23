@@ -44,6 +44,12 @@ Zurück zum [README](../../../README_DE.md)
   - die gewählte Suche merkt sich Atlas je Projekt; gibt es sie nicht mehr, gilt die erste passende Abfrage
   - „In Atlas übernehmen“ kopiert eine Suche in die eigenen Abfragen, dort lässt sie sich ändern
 - „Zusätzlich filtern …“ grenzt die gewählte Abfrage ein, bis die IDE endet: Enter wendet an, Esc hebt auf
+- mehrere Issues mit einem Befehl ändern (`issues.bulkCommands`): „Auswählen“ über der Liste zeigt an jeder Zeile ein Kästchen
+  - Klick oder Strg+Klick hakt eine Zeile an, Umschalt+Klick einen Bereich; „Alle Treffer (37)“ holt auch die Issues, die die Kachel nicht zeigt (höchstens 100); Esc beendet die Auswahl
+  - „Befehl …“ öffnet den Dialog: YouTrack-Befehle in der Sprache des Servers mit Vorschlägen, bei GitHub `label:`, `assignee:` und `milestone:`, mit `-` davor zum Entfernen
+  - vor dem Anwenden prüft Atlas den Befehl, zeigt alle betroffenen Issues und fragt nach; ohne Rückfrage ändert es nichts
+  - höchstens 50 Issues je Lauf, eins nach dem anderen, mit „5 von 12“ und „Anhalten“
+  - hinter jedem Issue steht das Ergebnis: geändert, abgelehnt mit Grund oder unklar; was nicht geändert ist, bleibt ausgewählt
 - Hilfe beim Tippen (`issues.queryAssist`) im Dialog „Abfrage bearbeiten“, in der Tabelle „Abfragen“ der Einstellungen, in „Zusätzlich filtern“ und bei der Issue-Suche der Befehlspalette:
   - Vorschläge für Felder und Werte in der Sprache des YouTrack-Servers; Enter oder Tab übernimmt
   - eine Wellenlinie unter dem, was der Tracker nicht versteht, mit „Meintest du …“

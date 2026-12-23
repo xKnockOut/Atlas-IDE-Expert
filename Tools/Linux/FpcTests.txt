@@ -323,6 +323,8 @@ Atlas.IDE.Tracker.Issues.IdeMentions.Tests
 Atlas.IDE.Tracker.Issues.IdeMentions.Fetched.Tests
 Atlas.IDE.Tracker.Issues.IdeQueryInfo.Tests
 Atlas.IDE.Tracker.Issues.IdeQueryAssist.Tests
+Atlas.IDE.Tracker.Issues.IdeBulkSession.Tests
+Atlas.IDE.Tracker.Issues.IdeIssuesBulk.Tests
 Atlas.IDE.Tracker.Issues.IdeUnitCounts.Tests
 Atlas.IDE.Tracker.Issues.IdeUnitIssues.Tests
 Atlas.IDE.Tracker.Issues.IdeMentionList.Tests
@@ -2405,6 +2407,10 @@ Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests
 Atlas.IDE.Tracker.Issues.YouTrackCommands.Tests
 Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.Tests
+Atlas.IDE.Tracker.Issues.Hosting.BulkDialog.Plan.Tests
+Atlas.IDE.Tracker.Issues.Hosting.BulkDialog.Flow.Tests
+Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Selection.Tests
+Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionTexts.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests
 Atlas.IDE.Tracker.Issues.GitHubCounts.Tests
 Atlas.IDE.Tracker.Issues.Contract.Tags.Tests
@@ -2428,6 +2434,8 @@ Atlas.IDE.Tracker.Issues.GitHubReads.Tests
 Atlas.IDE.Tracker.Issues.GitHubCommandCheck.Tests
 Atlas.IDE.Tracker.Issues.GitHubCommandRun.Tests
 Atlas.IDE.Tracker.Issues.BulkRun.Tests
+Atlas.IDE.Tracker.Issues.BulkTexts.Tests
+Atlas.IDE.Tracker.Issues.BulkProgress.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests

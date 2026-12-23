@@ -29,6 +29,9 @@ type
     procedure BuildCountsSingularAndPlural;
     [Test]
     procedure GroupedNumbersFollowTheLanguage;
+    /// <summary>Einzahl nur bei genau einem, auch 0 steht in der Mehrzahl.</summary>
+    [Test]
+    procedure CountedTakesTheSingularForOne;
   end;
 
 /// <summary>Ein Text eines Moduls (#1455) in beiden Sprachen: nicht leer, gleiche Platzhalter in gleicher Folge.
@@ -326,6 +329,13 @@ begin
   finally
     TAtlasStrings.Language := mSaved;
   end;
+end;
+
+procedure TAtlasStringsTests.CountedTakesTheSingularForOne;
+begin
+  Assert.AreEqual('1 Issue', TAtlasStrings.Counted('1 Issue', '%d Issues', 1));
+  Assert.AreEqual('0 Issues', TAtlasStrings.Counted('1 Issue', '%d Issues', 0));
+  Assert.AreEqual('3 Issues', TAtlasStrings.Counted('1 Issue', '%d Issues', 3));
 end;
 
 initialization

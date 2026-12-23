@@ -201,6 +201,8 @@ type
     class function CompilerConfirmed(const ACode: string; AShowCode: Boolean): string; static;
     /// <summary>Ganze Zahl mit Tausendertrennung der aktuellen Sprache: „8.914“ bzw. „8,914“.</summary>
     class function Grouped(AValue: Int64): string; static;
+    /// <summary>AOne bei genau einem, sonst AMany mit ACount für %d: „1 Issue“ bzw. „3 Issues“.</summary>
+    class function Counted(const AOne, AMany: string; ACount: Integer): string; static;
     /// <summary>Sprache aller Plugin-Texte (TAtlasTextLanguage.Current).</summary>
     class property Language: TAtlasLanguage read GetLanguage write SetLanguage;
   end;
@@ -886,6 +888,15 @@ begin
   mSettings := TFormatSettings.Invariant;
   mSettings.ThousandSeparator := cSeparators[Language];
   Result := FormatFloat('#,##0', AValue, mSettings);
+end;
+
+class function TAtlasStrings.Counted(const AOne, AMany: string; ACount: Integer): string;
+begin
+  Result := AOne;
+  if ACount <> 1 then
+  begin
+    Result := Format(AMany, [ACount], TFormatSettings.Invariant);
+  end;
 end;
 
 initialization

@@ -1,10 +1,15 @@
 ﻿/// <summary>Meldungen zu einem Befehl auf mehrere Issues (#3804): was er ändert und warum er nicht gilt.</summary>
 /// <remarks>
-/// Für die Anbieter; was YouTrack selbst zu einem Befehl sagt, bleibt in der
-/// Sprache seiner Oberfläche. Die Texte des Fensters stehen in Hosting.</remarks>
+/// Für die Anbieter und die Steuerung; was YouTrack selbst zu einem Befehl
+/// sagt, bleibt in der Sprache seiner Oberfläche. Die Texte des Fensters stehen
+/// in Hosting.</remarks>
 unit Atlas.IDE.Tracker.Issues.BulkTexts;
 
 interface
+
+uses
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.BulkCommands;
 
 type
 {$SCOPEDENUMS ON}
@@ -47,7 +52,17 @@ type
     /// <summary>Wirkung: diesen Meilenstein entfernen.</summary>
     RemoveMilestone,
     /// <summary>Wirkung: jeden Meilenstein entfernen; ohne Platzhalter.</summary>
-    ClearMilestone);
+    ClearMilestone,
+    /// <summary>Prüfung: Der Tracker lehnt den Zugang ab.</summary>
+    CheckDenied,
+    /// <summary>Prüfung: keine brauchbare Antwort.</summary>
+    CheckFailed,
+    /// <summary>Lauf: gesendet, aber keine brauchbare Antwort.</summary>
+    NoAnswer,
+    /// <summary>Alle Treffer: keine brauchbare Antwort.</summary>
+    HitsFailed,
+    /// <summary>Alle Treffer: Die Abfrage findet nichts mehr.</summary>
+    NoHits);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Meldungen in der Sprache der Oberfläche.</summary>
@@ -57,15 +72,25 @@ type
     class function Text(AId: TAtlasBulkMessageId): string; static;
     /// <summary>Meldung mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasBulkMessageId; const AArgs: array of const): string; static;
+    /// <summary>Warum AItem abgelehnt bzw. unklar ist, möglichst in den Worten des Trackers; '' bei einem geänderten
+    /// und bei einem nicht begonnenen.</summary>
+    class function Reason(const AItem: TAtlasBulkItem): string; static;
+    /// <summary>Warum sich ein Befehl wegen AError nicht prüfen ließ und was hilft.</summary>
+    class function CheckProblem(AError: TAtlasCiFetchError): string; static;
+    /// <summary>Warum sich wegen AError nicht alle Treffer holen ließen.</summary>
+    class function HitsProblem(AError: TAtlasCiFetchError): string; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Localization.Strings;
+  Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
+  /// <summary>Ab diesem HTTP-Status ist der Server gestört; was er dann schreibt, hilft dem Benutzer nicht.</summary>
+  cServerError = 500;
   /// <summary>Meldungen je Sprache.</summary>
   cTexts: array[TAtlasLanguage, TAtlasBulkMessageId] of string = (
     ('Der Befehl ist noch unvollständig.',
@@ -86,7 +111,12 @@ const
      'Zuständig: %s weg',
      'Meilenstein „%s“',
      'Meilenstein „%s“ weg',
-     'Meilenstein weg'),
+     'Meilenstein weg',
+     'Der Tracker lehnt den Zugang ab. Token prüfen; ist das Abfragelimit erreicht, etwas warten.',
+     'Der Befehl ließ sich nicht prüfen: Der Tracker hat nicht brauchbar geantwortet. Strg+Leertaste prüft erneut.',
+     'Der Tracker hat nicht brauchbar geantwortet. Bitte am Issue nachsehen.',
+     'Die Treffer ließen sich nicht holen: Der Tracker hat nicht brauchbar geantwortet.',
+     'Die Abfrage hat keine Treffer mehr.'),
     ('The command is not complete yet.',
      'The command deletes issues. Atlas does not do that.',
      'YouTrack does not know "%s".',
@@ -105,7 +135,27 @@ const
      'Remove assignee %s',
      'Milestone "%s"',
      'Remove milestone "%s"',
-     'Remove milestone'));
+     'Remove milestone',
+     'The tracker denies access. Check the token; if the rate limit is reached, wait a moment.',
+     'The command could not be checked: no usable answer from the tracker. Ctrl+Space checks again.',
+     'No usable answer from the tracker. Please look at the issue.',
+     'The results could not be fetched: no usable answer from the tracker.',
+     'The query no longer has any results.'));
+
+/// <summary>Warum eine Anfrage an AError gescheitert ist; AOther, wenn der Zugang nicht schuld ist.</summary>
+function ProblemOf(AError: TAtlasCiFetchError; AOther: TAtlasBulkMessageId): string;
+begin
+  case AError of
+    TAtlasCiFetchError.NotConfigured, TAtlasCiFetchError.NoCredentials:
+      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteNotConfigured);
+    TAtlasCiFetchError.UnknownProvider:
+      Result := TAtlasWorkflowMessages.Text(TAtlasWorkflowMessageId.TrackerWriteUnsupported);
+    TAtlasCiFetchError.Unauthorized:
+      Result := TAtlasBulkMessages.Text(TAtlasBulkMessageId.CheckDenied);
+  else
+    Result := TAtlasBulkMessages.Text(AOther);
+  end;
+end;
 
 { TAtlasBulkMessages }
 
@@ -117,6 +167,44 @@ end;
 class function TAtlasBulkMessages.Fmt(AId: TAtlasBulkMessageId; const AArgs: array of const): string;
 begin
   Result := Format(Text(AId), AArgs);
+end;
+
+class function TAtlasBulkMessages.Reason(const AItem: TAtlasBulkItem): string;
+begin
+  case AItem.Outcome of
+    TAtlasBulkOutcome.Rejected:
+      begin
+        Result := AItem.Result.Message;
+        if Result = '' then
+        begin
+          Result := TAtlasWorkflowMessages.WriteError(AItem.Key, AItem.Result);
+        end;
+      end;
+    TAtlasBulkOutcome.Unclear:
+      begin
+        Result := '';
+        if AItem.Result.Status < cServerError then
+        begin
+          Result := AItem.Result.Message;
+        end;
+        if Result = '' then
+        begin
+          Result := Text(TAtlasBulkMessageId.NoAnswer);
+        end;
+      end;
+  else
+    Result := '';
+  end;
+end;
+
+class function TAtlasBulkMessages.CheckProblem(AError: TAtlasCiFetchError): string;
+begin
+  Result := ProblemOf(AError, TAtlasBulkMessageId.CheckFailed);
+end;
+
+class function TAtlasBulkMessages.HitsProblem(AError: TAtlasCiFetchError): string;
+begin
+  Result := ProblemOf(AError, TAtlasBulkMessageId.HitsFailed);
 end;
 
 end.
