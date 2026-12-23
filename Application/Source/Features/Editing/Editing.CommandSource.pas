@@ -94,9 +94,10 @@ type
 function SplitDeclaration(const AArguments: string; ASeparator: Char; out AName, AValue: string): Boolean;
 /// <summary>Setzt AReasonOut und liefert False.</summary>
 function Fail(const AReason: string; out AReasonOut: string): Boolean;
-/// <summary>Enthält AText Konfliktmarken, darf nichts ihn formatieren oder umsortieren: Eingerückt oder verschoben
-/// erkennt sie niemand mehr. Dann True, und AReason sagt, dass sie zuerst aufzulösen sind; sonst ''.</summary>
-function WaitsForMerge(const AText: string; out AReason: string): Boolean;
+/// <summary>Enthält AText noch Marken eines Merge-Konflikts? Dann nennt AReason den Grund: Formatieren und Umschreiben
+/// der uses rückten die Marken ein und mischten beide Fassungen, darum warten sie, bis der Konflikt gelöst ist.
+/// </summary>
+function WaitsForConflict(const AText: string; out AReason: string): Boolean;
 /// <summary>Anweisung, die den String-Ausdruck AExpression protokolliert: slashCommands.logCall (#304) vom
 /// Host, sonst OutputDebugString(PChar(…)). Ein Routinenname bekommt den Ausdruck als Argument, {text}
 /// steht für ihn.</summary>
@@ -150,8 +151,8 @@ const
      En: 'The selection for /%s must lie in the same block and contain statements'),
     (De: 'Nach /%s stehen keine Anweisungen im Block'; En: 'After /%s there are no statements in the block'),
     (De: '/%s gilt nur im Rumpf einer Routine'; En: '/%s only applies in the body of a routine'),
-    (De: 'Die Datei enthält Merge-Konflikte. Erst auflösen, dann formatieren.';
-     En: 'The file contains merge conflicts. Resolve them before formatting.'));
+    (De: 'Nichts geändert: Die Datei enthält noch ungelöste Merge-Konflikte';
+     En: 'Nothing changed: the file still has unresolved merge conflicts'));
 
 {$SCOPEDENUMS OFF}
 
@@ -462,7 +463,7 @@ begin
   Result := False;
 end;
 
-function WaitsForMerge(const AText: string; out AReason: string): Boolean;
+function WaitsForConflict(const AText: string; out AReason: string): Boolean;
 begin
   AReason := '';
   Result := TConflictMarkers.HasMarkers(AText);

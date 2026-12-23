@@ -13,6 +13,8 @@
 ///     Typ eines Interfaces ist die Umsetzung statisch unbekannt, dann die Property selbst,
 ///   - sonst die geerbte Methode eines Klassenvorfahren, wenn die Klasse das Interface selbst nennt.
 ///   Nachfahren einer umsetzenden Klasse zählen nur, wenn sie die Methode neu deklarieren.
+/// - Bei Überladungen gelten alle Fassungen des Namens; wer die aufgerufene kennt, nennt in
+///   TImplementationMethod.ParamTypes ihre Parametertypen und bekommt nur deren Umsetzungen.
 /// Dieselbe Stelle über zwei Wege zählt einmal.</remarks>
 unit Atlas.Common.Index.ImplementationSites;
 
@@ -68,6 +70,23 @@ type
     HasBody: Boolean;
   end;
 
+  /// <summary>Gesuchte Methode.</summary>
+  TImplementationMethod = record
+    Container: string;
+    Name: string;
+    /// <summary>Datei der Deklaration, in der der eigene Rumpf einer virtuellen Methode gesucht wird; '' = über den
+    /// Index.</summary>
+    OwnerFile: string;
+    /// <summary>Container ist ein Interface.</summary>
+    OfInterface: Boolean;
+    /// <summary>Überladen: Nur die Fassung mit den Parametertypen ParamTypes zählt.</summary>
+    Overloaded: Boolean;
+    ParamTypes: TArray<string>;
+    /// <summary>Methode AName von AContainer in allen Fassungen.</summary>
+    class function Create(const AContainer, AName, AOwnerFile: string; AInterface: Boolean): TImplementationMethod;
+      static;
+  end;
+
   /// <summary>Unit der Datei AFileName; für den Editor die Datei aus dem Editor statt aus dem Index.</summary>
   TImplementationUnitFunc = reference to function(const AFileName: string; out AUnit: TUnitIndex): Boolean;
 
@@ -85,6 +104,9 @@ type
     class function Find(const AIndex: ISymbolIndex; const AUnitOf: TImplementationUnitFunc;
       const AContainer, AName, AOwnerFile: string; AInterface: Boolean): TArray<TImplementationSite>; overload;
       static;
+    /// <summary>Wie oben für AMethod, bei Überladungen nur deren Fassung; alle Units aus dem Index.</summary>
+    class function Find(const AIndex: ISymbolIndex; const AMethod: TImplementationMethod):
+      TArray<TImplementationSite>; overload; static;
     /// <summary>Alle Nachfahren von ATypeName über alle Stufen, Kreise erkannt.</summary>
     class function AllDescendants(const AIndex: ISymbolIndex; const ATypeName: string): TArray<TSymbolLocation>;
       static;
@@ -96,7 +118,9 @@ implementation
 
 uses
   System.RegularExpressions,
-  System.Generics.Collections;
+  System.StrUtils,
+  System.Generics.Collections,
+  Atlas.Text.Arrays;
 
 const
   cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
@@ -121,12 +145,13 @@ type
   private
     FIndex: ISymbolIndex;
     FUnitOf: TImplementationUnitFunc;
-    FContainer: string;
-    FName: string;
-    FOwnerFile: string;
+    FMethod: TImplementationMethod;
+    /// <summary>Typparameter des Typs, der die Methode deklariert; nur bei Überladungen.</summary>
+    FTypeParams: TArray<string>;
     FSites: TList<TImplementationSite>;
     FSeen: TDictionary<string, Boolean>;
     function UnitOf(const AFileName: string; out AUnit: TUnitIndex): Boolean;
+    function IsWanted(const ASymbol: TIndexSymbol): Boolean;
     function FindMethod(const AUnit: TUnitIndex; const ATypeName, AName: string; out AFound: TFoundMethod): Boolean;
     function FindType(const ATypeName: string; out AUnit: TUnitIndex; out AType: TIndexSymbol): Boolean;
     function Extends(const AInterface: string): Boolean;
@@ -143,9 +168,9 @@ type
     procedure AddInterfaceIn(const ALocation: TSymbolLocation);
   public
     constructor Create(const AIndex: ISymbolIndex; const AUnitOf: TImplementationUnitFunc;
-      const AContainer, AName, AOwnerFile: string);
+      const AMethod: TImplementationMethod);
     destructor Destroy; override;
-    function Run(AInterface: Boolean): TArray<TImplementationSite>;
+    function Run: TArray<TImplementationSite>;
   end;
 
 /// <summary>Name ohne Typargumente und ohne Unit-Präfix: "Unit.IList&lt;T&gt;" → "IList".</summary>
@@ -184,19 +209,36 @@ begin
   end;
 end;
 
+{ TImplementationMethod }
+
+class function TImplementationMethod.Create(const AContainer, AName, AOwnerFile: string; AInterface: Boolean):
+  TImplementationMethod;
+begin
+  Result := Default(TImplementationMethod);
+  Result.Container := AContainer;
+  Result.Name := AName;
+  Result.OwnerFile := AOwnerFile;
+  Result.OfInterface := AInterface;
+end;
+
 { TSiteSearch }
 
 constructor TSiteSearch.Create(const AIndex: ISymbolIndex; const AUnitOf: TImplementationUnitFunc;
-  const AContainer, AName, AOwnerFile: string);
+  const AMethod: TImplementationMethod);
+var
+  mUnit: TUnitIndex;
+  mType: TIndexSymbol;
 begin
   inherited Create;
   FIndex := AIndex;
   FUnitOf := AUnitOf;
-  FContainer := AContainer;
-  FName := AName;
-  FOwnerFile := AOwnerFile;
+  FMethod := AMethod;
   FSites := TList<TImplementationSite>.Create;
   FSeen := TDictionary<string, Boolean>.Create;
+  if FMethod.Overloaded and FindType(FMethod.Container, mUnit, mType) and (mType.TypeParams <> '') then
+  begin
+    FTypeParams := mType.TypeParams.Split([',']);
+  end;
 end;
 
 destructor TSiteSearch.Destroy;
@@ -218,26 +260,59 @@ begin
   end;
 end;
 
+/// <summary>Kommt einer der Typparameter ANames im Typtext AType vor (T in TArray&lt;T&gt;)?</summary>
+function UsesTypeParam(const AType: string; const ANames: TArray<string>): Boolean;
+var
+  mPart: string;
+begin
+  for mPart in AType.Split(['<', '>', ',', ' ', '.']) do
+  begin
+    if MatchText(mPart, ANames) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Ist ASymbol die gesuchte Fassung? Ein Parametertyp aus einem Typparameter passt zu jedem Typ, weil die
+/// Umsetzung dort den konkreten nennt.</summary>
+function TSiteSearch.IsWanted(const ASymbol: TIndexSymbol): Boolean;
+var
+  mIndex: Integer;
+begin
+  if not FMethod.Overloaded or TTextArrays.SameTexts(ASymbol.ParamTypes, FMethod.ParamTypes) then
+  begin
+    Exit(True);
+  end;
+  Result := Length(ASymbol.ParamTypes) = Length(FMethod.ParamTypes);
+  for mIndex := 0 to High(FMethod.ParamTypes) do
+  begin
+    Result := Result and (SameText(ASymbol.ParamTypes[mIndex], FMethod.ParamTypes[mIndex]) or
+      UsesTypeParam(FMethod.ParamTypes[mIndex], FTypeParams));
+  end;
+end;
+
 function TSiteSearch.FindMethod(const AUnit: TUnitIndex; const ATypeName, AName: string;
   out AFound: TFoundMethod): Boolean;
 var
-  mSymbol: TIndexSymbol;
-  mCount: Integer;
+  mPosition, mCount: Integer;
 begin
-  // Erste Fundstelle ist die Deklaration in der Klasse, die letzte bei mehr als einer der Rumpf.
+  // Erste Fundstelle ist die Deklaration in der Klasse, die letzte bei mehr als einer der Rumpf. Nur gleichnamige
+  // Symbole: Die Suche läuft je Nachfahre, in großen Units mit vielen Klassen zählt jedes Symbol.
   AFound := Default(TFoundMethod);
   AFound.UnitIndex := AUnit;
   mCount := 0;
-  for mSymbol in AUnit.Symbols do
+  for mPosition in AUnit.SymbolsNamed(AName) do
   begin
-    if (mSymbol.Kind in cRoutineKinds) and SameText(mSymbol.Container, ATypeName) and SameText(mSymbol.Name, AName)
-    then
+    if (AUnit.Symbols[mPosition].Kind in cRoutineKinds) and SameText(AUnit.Symbols[mPosition].Container, ATypeName) and
+      IsWanted(AUnit.Symbols[mPosition]) then
     begin
       if mCount = 0 then
       begin
-        AFound.Declaration := mSymbol;
+        AFound.Declaration := AUnit.Symbols[mPosition];
       end;
-      AFound.Body := mSymbol;
+      AFound.Body := AUnit.Symbols[mPosition];
       Inc(mCount);
     end;
   end;
@@ -274,7 +349,7 @@ begin
   mCurrent := AInterface;
   for mDepth := 0 to cMaxDepth do
   begin
-    if SameText(ShortTypeName(mCurrent), ShortTypeName(FContainer)) then
+    if SameText(ShortTypeName(mCurrent), ShortTypeName(FMethod.Container)) then
     begin
       Exit(True);
     end;
@@ -314,7 +389,7 @@ begin
   begin
     mAt := Pos('=', mResolution);
     mLeft := Trim(Copy(mResolution, 1, mAt - 1));
-    if (mAt > 0) and SameText(Copy(mLeft, LastDelimiter('.', mLeft) + 1, MaxInt), FName) and
+    if (mAt > 0) and SameText(Copy(mLeft, LastDelimiter('.', mLeft) + 1, MaxInt), FMethod.Name) and
       Extends(Copy(mLeft, 1, LastDelimiter('.', mLeft) - 1)) then
     begin
       AName := Trim(Copy(mResolution, mAt + 1, MaxInt));
@@ -392,7 +467,7 @@ begin
     begin
       Exit;
     end;
-    if FindMethod(mUnit, mAncestor.QualifiedName, FName, mFound) then
+    if FindMethod(mUnit, mAncestor.QualifiedName, FMethod.Name, mFound) then
     begin
       Add(mFound, AType.QualifiedName, TImplementationKind.Inherited_, '');
       Exit(True);
@@ -440,7 +515,7 @@ begin
     begin
       // Feld vom Typ einer Klasse: deren Methode; vom Typ eines Interfaces: statisch unbekannt.
       if FindType(mSymbol.TypeName, mTypeUnit, mFieldType) and (mFieldType.Kind in cClassKinds) and
-        FindMethod(mTypeUnit, mFieldType.QualifiedName, FName, mFound) then
+        FindMethod(mTypeUnit, mFieldType.QualifiedName, FMethod.Name, mFound) then
       begin
         Add(mFound, AType.QualifiedName, TImplementationKind.Delegated, mSymbol.Name);
       end
@@ -460,14 +535,15 @@ var
   mType: TIndexSymbol;
   mFound: TFoundMethod;
 begin
-  if FOwnerFile <> '' then
+  if FMethod.OwnerFile <> '' then
   begin
-    if UnitOf(FOwnerFile, mUnit) and FindMethod(mUnit, FContainer, FName, mFound) then
+    if UnitOf(FMethod.OwnerFile, mUnit) and FindMethod(mUnit, FMethod.Container, FMethod.Name, mFound) then
     begin
-      Add(mFound, FContainer, TImplementationKind.Own, '');
+      Add(mFound, FMethod.Container, TImplementationKind.Own, '');
     end;
   end
-  else if FindType(FContainer, mUnit, mType) and FindMethod(mUnit, mType.QualifiedName, FName, mFound) then
+  else if FindType(FMethod.Container, mUnit, mType) and
+    FindMethod(mUnit, mType.QualifiedName, FMethod.Name, mFound) then
   begin
     Add(mFound, mType.QualifiedName, TImplementationKind.Own, '');
   end;
@@ -478,7 +554,7 @@ var
   mUnit: TUnitIndex;
   mFound: TFoundMethod;
 begin
-  if UnitOf(ALocation.FileName, mUnit) and FindMethod(mUnit, ALocation.Symbol.QualifiedName, FName, mFound) then
+  if UnitOf(ALocation.FileName, mUnit) and FindMethod(mUnit, ALocation.Symbol.QualifiedName, FMethod.Name, mFound) then
   begin
     Add(mFound, ALocation.Symbol.QualifiedName, RedeclarationKind(mFound.Declaration), '');
   end;
@@ -503,7 +579,7 @@ begin
     end;
     Exit;
   end;
-  if FindMethod(mUnit, ALocation.Symbol.QualifiedName, FName, mFound) then
+  if FindMethod(mUnit, ALocation.Symbol.QualifiedName, FMethod.Name, mFound) then
   begin
     // Nennt die Klasse das Interface, setzt sie es um; sonst überschreibt bzw. verdeckt sie die Umsetzung
     // eines Vorfahren.
@@ -521,21 +597,21 @@ begin
   end;
 end;
 
-function TSiteSearch.Run(AInterface: Boolean): TArray<TImplementationSite>;
+function TSiteSearch.Run: TArray<TImplementationSite>;
 var
   mLocation: TSymbolLocation;
 begin
-  if not AInterface then
+  if not FMethod.OfInterface then
   begin
     AddOwn;
   end;
-  for mLocation in TImplementationSites.AllDescendants(FIndex, FContainer) do
+  for mLocation in TImplementationSites.AllDescendants(FIndex, FMethod.Container) do
   begin
     if not (mLocation.Symbol.Kind in cClassKinds) then
     begin
       Continue;
     end;
-    if AInterface then
+    if FMethod.OfInterface then
     begin
       AddInterfaceIn(mLocation);
     end
@@ -555,22 +631,35 @@ begin
   Result := Find(AIndex, AUnitOf, AContainer, AName, '', AInterface);
 end;
 
-class function TImplementationSites.Find(const AIndex: ISymbolIndex; const AUnitOf: TImplementationUnitFunc;
-  const AContainer, AName, AOwnerFile: string; AInterface: Boolean): TArray<TImplementationSite>;
+/// <summary>Umsetzungen von AMethod; Units über AUnitOf, ohne sie aus dem Index.</summary>
+function Search(const AIndex: ISymbolIndex; const AUnitOf: TImplementationUnitFunc;
+  const AMethod: TImplementationMethod): TArray<TImplementationSite>;
 var
   mSearch: TSiteSearch;
 begin
   Result := nil;
-  if (AIndex = nil) or (AContainer = '') then
+  if (AIndex = nil) or (AMethod.Container = '') then
   begin
     Exit;
   end;
-  mSearch := TSiteSearch.Create(AIndex, AUnitOf, AContainer, AName, AOwnerFile);
+  mSearch := TSiteSearch.Create(AIndex, AUnitOf, AMethod);
   try
-    Result := mSearch.Run(AInterface);
+    Result := mSearch.Run;
   finally
     mSearch.Free;
   end;
+end;
+
+class function TImplementationSites.Find(const AIndex: ISymbolIndex; const AUnitOf: TImplementationUnitFunc;
+  const AContainer, AName, AOwnerFile: string; AInterface: Boolean): TArray<TImplementationSite>;
+begin
+  Result := Search(AIndex, AUnitOf, TImplementationMethod.Create(AContainer, AName, AOwnerFile, AInterface));
+end;
+
+class function TImplementationSites.Find(const AIndex: ISymbolIndex; const AMethod: TImplementationMethod):
+  TArray<TImplementationSite>;
+begin
+  Result := Search(AIndex, nil, AMethod);
 end;
 
 class function TImplementationSites.AllDescendants(const AIndex: ISymbolIndex;

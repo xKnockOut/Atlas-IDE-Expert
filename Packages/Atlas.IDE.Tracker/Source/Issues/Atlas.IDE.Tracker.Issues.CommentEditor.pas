@@ -29,7 +29,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.Plugin.Markdown.Contract,
   System.Generics.Collections,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -203,7 +203,7 @@ uses
   System.StrUtils,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
   Atlas.IDE.Tracker.Issues.HandoffPlan,
-  Atlas.IDE.Tracker.Issues.Markdown,
+  Atlas.Plugin.Markdown.Doc,
   Atlas.IDE.Tracker.Issues.CommentKeyPlan;
 
 const
@@ -843,7 +843,7 @@ end;
 
 function TAtlasCommentRules.Segments(const AText: string): TArray<TAtlasMarkdownSegment>;
 begin
-  Result := TAtlasTrackerMarkdown.Segments(AText);
+  Result := TAtlasMarkdown.Segments(AText);
 end;
 
 function TAtlasCommentRules.KeyAction(AKey: Word; AShift: TShiftState; AEnhanced, AListShown: Boolean):

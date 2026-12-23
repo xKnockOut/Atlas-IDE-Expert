@@ -40,6 +40,10 @@ type
   private
     /// <summary>Teil von Destroy: gibt Features, Ordner und Index frei.</summary>
     procedure FreeFeatures;
+    /// <summary>Teil von Destroy: wartet auf Projektprüfung und Zählung der Auflösungsgüte. Beide lesen Quelltext mit
+    /// den Anbietern des Parsers und merken sich das Ergebnis über den Neustart hinaus; ohne Anbieter wäre es falsch.
+    /// </summary>
+    procedure StopBackgroundChecks;
   public
     /// <summary>Logger, Transport, Mitschnitt (--trace), letzte Logzeilen (#108) und Anonymisierer (#647, #1356).
     /// Die Komposition setzt Logger und Transport; Mitschnitt, Logzeilen und Anonymisierer nur CreateForStdio,
@@ -125,7 +129,6 @@ begin
   end;
   // Vor allem anderen: Der Takt der Statusdatei fragt sonst Teile ab, die gleich freigegeben werden (#1901).
   TServerActivity.Shared.SetDetails(nil);
-  TPascalPreprocessor.SetDeclaredProvider(nil);
   // Zuerst: Eine laufende Übernahme greift auf die Ordner zu.
   if IdeArea <> nil then
   begin
@@ -159,7 +162,9 @@ begin
   begin
     Core.StopIndexThreads;
   end;
-  // Der Baum-Cache ist global; ohne Projekte gelten wieder die Vordefinitionen (#845).
+  StopBackgroundChecks;
+  // Parser und Baum-Cache sind global; ohne Projekte gelten wieder die Vordefinitionen (#845).
+  TPascalPreprocessor.SetDeclaredProvider(nil);
   TSyntaxTreeCache.SetDefinesProvider(nil);
   TSyntaxTreeCache.SetIncludeProvider(nil);
   // Erst jetzt meldet sich niemand mehr beim Diagnoselog.
@@ -185,6 +190,18 @@ begin
   TServerStatusFile.Delete(TIndexCacheDirectory.DefaultRoot, TServerPlatform.CurrentProcessId);
   Channel := Default(TShellStdioChannel);
   inherited;
+end;
+
+procedure TShellParts.StopBackgroundChecks;
+begin
+  if DiagnosticsArea <> nil then
+  begin
+    DiagnosticsArea.StopChecks;
+  end;
+  if CommandArea <> nil then
+  begin
+    CommandArea.StatusReports.StopCounting;
+  end;
 end;
 
 procedure TShellParts.FreeFeatures;

@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Packages, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnPackages: array[0..864] of string = (
+  cCatalogLinesEnPackages: array[0..871] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -586,9 +586,9 @@ const
     ' inherited, and does not pass its var message parameter to another routine; other plug-ins and the IDE miss messages. A message swallowed on purpose (Exit(1) in one branch) stays silent as long as ano' +
     'ther path forwards. 3. Not released: the handle from SetWindowsHookEx goes into a field or a unit variable and neither the destructor, BeforeDestruction, the finalization section, a finally block nor ' +
     'a routine from the teardown option calls UnhookWindowsHookEx with it; likewise a window procedure that is not set back to the saved one. Routines of the unit that these call count too (up to four leve' +
-    'ls: Destroy → Cancel → Unhook). Silent: a hook released in the same routine (try … finally UnhookWindowsHookEx), handles and controls in local variables, window procedures of own controls (WndProc ove' +
-    'rridden, WindowProc := on Self). Confidence medium. Quick fix for 1: run the body through the first guard routine or wrap it in try … except with a message via an ILogger field; no quick fix for 2 and' +
-    ' 3.",',
+    'ls: Destroy → Cancel → Unhook). Silent: a hook released in the same routine (try … finally UnhookWindowsHookEx), handles and controls in local variables, in a program or library everything the main bl' +
+    'ock or a routine it calls releases, window procedures of own controls (WndProc overridden, WindowProc := on Self). Confidence medium. Quick fix for 1: run the body through the first guard routine or w' +
+    'rap it in try … except with a message via an ILogger field; no quick fix for 2 and 3.",',
     '      "bad": "function PickMouse(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;\nbegin\n  if ACode = HC_ACTION then\n    GPicker.Pick(PMSLLHOOKSTRUCT(ALParam).pt);   // (1)\n  Re' +
     'sult := 1;                                   // (2) CallNextHookEx missing\nend;\n\nprocedure TPicker.Start;\nbegin\n  FHook := SetWindowsHookEx(WH_MOUSE_LL, @PickMouse, HInstance, 0);  // (3) never r' +
     'eleased\nend;",',
@@ -673,21 +673,21 @@ const
     '      "category": "bug",',
     '      "severity": "warning",',
     '      "group": "packages",',
-    '      "description": "A modal dialog (ShowModal, MessageDlg, ShowMessage, TTaskDialog.Execute, Application.MessageBox, InputQuery, InputBox) or Application.ProcessMessages inside an IDE event opens a ' +
-    'message loop while the IDE is in the middle of compiling, saving, loading or stopping the debugger: reentry (a second build, a second save), notifiers running in an unexpected order, crashes on closin' +
-    'g. Entry points are the public and published methods of a class that implements an interface from the callbacks option, also through ancestors; an entry is Interface.Method (patterns with * and ?), wi' +
-    'thout a method part every method counts (default BeforeCompile, AfterCompile and FileNotification of IOTAIDENotifier*, all methods of IOTACompileNotifier*, IOTADebuggerNotifier*, IOTAModuleNotifier*, ' +
-    'IOTAEditorNotifier*). The rule follows calls through the index across units up to maxDepth call levels (default 5), only where the index knows exactly one target: a call through an interface or a virt' +
-    'ual method counts only with exactly one body. Every reached call from modalCalls is reported at the call in the entry point, with the whole chain in the message; a name with a dot also matches the typ' +
-    'e of the receiver (mDialog.Execute with mDialog: TTaskDialog). Silent: everything inside the call of a routine from deferrers (default TAtlasMainThread.Queue, ForceQueue and Post, TThread.Queue, Force' +
-    'Queue and CreateAnonymousThread, TTask.Run, calls on a timer); anonymous methods and method references passed there run after the event. Routines assigned to an event (On…) or a timer do not count as ' +
-    'calls either; anonymous methods passed to other routines (guard routines such as TAtlasGuard.Run) do. The rule does not see conditions (a parameter that turns asking off), so the confidence is medium.' +
-    ' No quick fix: ask after the event (TAtlasMainThread.Queue) or before the build.",',
+    '      "description": "A modal dialog (ShowModal, MessageDlg, TaskMessageDlg, ShowMessage, TTaskDialog.Execute, Application.MessageBox, InputQuery, InputBox) or Application.ProcessMessages inside an ID' +
+    'E event opens a message loop while the IDE is in the middle of compiling, saving, loading or stopping the debugger: reentry (a second build, a second save), notifiers running in an unexpected order, c' +
+    'rashes on closing. Entry points are the public and published methods of a class that implements an interface from the callbacks option, also through ancestors; an entry is Interface.Method (patterns w' +
+    'ith * and ?), without a method part every method counts (default BeforeCompile, AfterCompile and FileNotification of IOTAIDENotifier*, all methods of IOTACompileNotifier*, IOTADebuggerNotifier*, IOTAM' +
+    'oduleNotifier*, IOTAEditorNotifier*). The rule follows calls through the index across units up to maxDepth call levels (default 5), only where the index knows exactly one target: a call through an int' +
+    'erface or a virtual method counts only with exactly one body. Every reached call from modalCalls is reported at the call in the entry point, with the whole chain in the message; a name with a dot also' +
+    ' matches the type of the receiver (mDialog.Execute with mDialog: TTaskDialog). A field, a variable or a property with such a name is not a call. Silent: everything inside the call of a routine from de' +
+    'ferrers (default TAtlasMainThread.Queue, ForceQueue and Post, TThread.Queue, ForceQueue and CreateAnonymousThread, TTask.Run, calls on a timer); anonymous methods and method references passed there ru' +
+    'n after the event. Routines assigned to an event (On…) or a timer do not count as calls either; anonymous methods passed to other routines (guard routines such as TAtlasGuard.Run) do. The rule does no' +
+    't see conditions (a parameter that turns asking off), so the confidence is medium. No quick fix: ask after the event (queue it to the main thread and remove it on unload) or before the build.",',
     '      "bad": "procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;\n  AIsCodeInsight: Boolean; var ACancel: Boolean);\nbegin\n  // TrustedBeforeBuild → TAtlasTaskTrust.Check → AskTrus' +
     't → TTaskDialog.Execute\n  if not TrustedBeforeBuild(AProject, True) then\n    ACancel := True;\nend;",',
     '      "good": "procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;\n  AIsCodeInsight: Boolean; var ACancel: Boolean);\nbegin\n  // Decide without asking; ask after the event.\n  if n' +
-    'ot TrustedBeforeBuild(AProject, False) then\n  begin\n    ACancel := True;\n    TAtlasMainThread.Queue(TAtlasFeature.Tasks,\n      procedure\n      begin\n        AskTrustLater(AProject.FileName);\n  ' +
-    '    end);\n  end;\nend;",',
+    'ot TrustedBeforeBuild(AProject, False) then\n  begin\n    ACancel := True;\n    // FWindow: own window of the plug-in (AllocateHWnd), released on unload; its handler of WM_ASK_TRUST asks.\n    // Insi' +
+    'de Atlas: TAtlasMainThread.Queue(TAtlasFeature.Tasks, ...).\n    PostMessage(FWindow, WM_ASK_TRUST, 0, 0);\n  end;\nend;",',
     '      "options": [',
     '        {',
     '          "name": "callbacks",',
@@ -708,8 +708,15 @@ const
     '          "type": "string-list",',
     '          "default": [',
     '            "ShowModal",',
-    '            "MessageDlg*",',
-    '            "ShowMessage*",',
+    '            "MessageDlg",',
+    '            "MessageDlgPos",',
+    '            "MessageDlgPosHelp",',
+    '            "TaskMessageDlg",',
+    '            "TaskMessageDlgPos",',
+    '            "TaskMessageDlgPosHelp",',
+    '            "ShowMessage",',
+    '            "ShowMessageFmt",',
+    '            "ShowMessagePos",',
     '            "TTaskDialog.Execute",',
     '            "Application.MessageBox",',
     '            "Application.ProcessMessages",',

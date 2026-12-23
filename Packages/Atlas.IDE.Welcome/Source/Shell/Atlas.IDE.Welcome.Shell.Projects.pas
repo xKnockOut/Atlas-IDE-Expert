@@ -147,6 +147,8 @@ begin
   TAtlasWelcomeSections.Default.Changed(TAtlasWelcomeIds.cTests);
   // Und „Meine Issues“ (#765): Auswahl, Branch (Branch → Ticket) und Art der Versionsverwaltung.
   TAtlasWelcomeSections.Default.Changed(TAtlasWelcomeIds.cIssues);
+  // Die Versionen gehören ebenfalls zum gewählten Projekt.
+  TAtlasWelcomeSections.Default.Changed(TAtlasWelcomeIds.cVersions);
 end;
 
 class function TAtlasIdeProjects.TrendsOn: Boolean;

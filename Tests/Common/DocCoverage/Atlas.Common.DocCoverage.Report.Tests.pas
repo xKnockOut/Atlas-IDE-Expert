@@ -21,6 +21,9 @@ type
     /// <summary>Alle Felder im JSON, Zeilen ab 1.</summary>
     [Test]
     procedure JsonHasGapDetails;
+    /// <summary>Eine Nachkommastelle, abgerundet: Mit einer Lücke steht nie 100 da.</summary>
+    [Test]
+    procedure TenthsAreRoundedDown;
   end;
 
 implementation
@@ -125,6 +128,22 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TDocCoverageReportTests.TenthsAreRoundedDown;
+var
+  mResult: TDocCoverageResult;
+begin
+  Assert.AreEqual(99.9, TDocCoverageReport.TenthsPercent(2500 * 100 / 2501), 0.001);
+  Assert.AreEqual(66.6, TDocCoverageReport.TenthsPercent(200 / 3), 0.001);
+  // Genaue Werte bleiben trotz Rundungsfehler stehen.
+  Assert.AreEqual(66.7, TDocCoverageReport.TenthsPercent(667 * 100 / 1000), 0.001);
+  Assert.AreEqual(100.0, TDocCoverageReport.TenthsPercent(100), 0.001);
+  mResult := Default(TDocCoverageResult);
+  mResult.Total := 2501;
+  mResult.Documented := 2500;
+  mResult.Units := [Count('Atlas.Index', 2501, 2500)];
+  Assert.IsFalse(TDocCoverageReport.Json(mResult, TDocCoverageVisibility.Public).Contains('"percent":100'));
 end;
 
 end.

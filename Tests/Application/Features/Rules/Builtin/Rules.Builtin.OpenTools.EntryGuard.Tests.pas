@@ -29,6 +29,9 @@ type
     procedure SafeCallsAndUnitRoutines;
     [Test]
     procedure CallAndAsCastReport;
+    /// <summary>Das Aufrufziel steht in der Meldung wie im Quelltext, ein Umbruch darin als ein Leerzeichen.</summary>
+    [Test]
+    procedure MessageKeepsBlanksOfTarget;
     [Test]
     procedure InheritedInterfaceAndOption;
     [Test]
@@ -235,6 +238,17 @@ begin
     '  if (FOwner as TOwner).Active then'#10'    Cancel := True;'#10));
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.Contains(mFindings[0].Message, 'Umwandlung mit as');
+end;
+
+procedure TOtaEntryWithoutGuardRuleTests.MessageKeepsBlanksOfTarget;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TOtaEntryWithoutGuardRule.Create, NotifierUnit('',
+    '  if FileName <> '''' then'#10'    (BorlandIDEServices as'#10'      IOTAMessageServices).ShowMessageView(nil);'#10));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message,
+    ' (BorlandIDEServices as IOTAMessageServices).ShowMessageView ');
 end;
 
 procedure TOtaEntryWithoutGuardRuleTests.InheritedInterfaceAndOption;

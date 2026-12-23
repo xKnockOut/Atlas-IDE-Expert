@@ -36,6 +36,12 @@ type
     /// <summary>Ein Satz für „Seite anpassen“ (#767), wenn TAtlasIdeWelcomeLayouts den Bereich nicht kennt
     /// (Kacheln anderer Module, #1455); '' = keiner.</summary>
     Description: string;
+    /// <summary>Titel als einzelnes Plugin auf der Willkommensseite der IDE, wenn er dort anders lautet; '' = Title.
+    /// Die IDE liest ihn nur beim Anmelden: Was sich von selbst ändert (Name des Projekts), gehört nicht hinein.
+    /// </summary>
+    IdeTitle: string;
+    /// <summary>Titel des Plugins auf der Willkommensseite der IDE.</summary>
+    function PluginTitle: string;
     /// <summary>Ist der Bereich eingeschaltet? Ohne Abfrage immer.</summary>
     function IsEnabled: Boolean;
     /// <summary>Bereich mit Kennung, Titel, Reihenfolge, Vorgabespalte und Abfrage seines Schalters.</summary>
@@ -738,6 +744,15 @@ begin
   end;
 end;
 
+function TAtlasWelcomeSection.PluginTitle: string;
+begin
+  Result := IdeTitle;
+  if Result = '' then
+  begin
+    Result := Title;
+  end;
+end;
+
 class function TAtlasWelcomeSection.Create(const AId, ATitle: string; AOrder: Integer;
   AColumn: TAtlasWelcomeColumn; const AEnabled: TFunc<Boolean>): TAtlasWelcomeSection;
 begin
@@ -747,6 +762,7 @@ begin
   Result.Column := AColumn;
   Result.Enabled := AEnabled;
   Result.Description := '';
+  Result.IdeTitle := '';
 end;
 
 { TAtlasWelcomeSlot }

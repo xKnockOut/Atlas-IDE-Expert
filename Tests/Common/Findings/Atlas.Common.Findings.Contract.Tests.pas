@@ -22,7 +22,7 @@ type
     [Test]
     procedure UnitRelationsShowsGraphOnly;
     [Test]
-    procedure ConfidenceNamesAndTexts;
+    procedure ConfidenceNames;
     [Test]
     procedure SeverityNames;
   end;
@@ -99,14 +99,11 @@ begin
   mFix := Default(TRuleFix);
 end;
 
-procedure TFindingsContractTests.ConfidenceNamesAndTexts;
+procedure TFindingsContractTests.ConfidenceNames;
 begin
   Assert.AreEqual('low', ConfidenceName(TRuleConfidence.Low));
   Assert.AreEqual('medium', ConfidenceName(TRuleConfidence.Medium));
   Assert.AreEqual('high', ConfidenceName(TRuleConfidence.High));
-  Assert.AreEqual('niedrig', ConfidenceText(TRuleConfidence.Low));
-  Assert.AreEqual('mittel', ConfidenceText(TRuleConfidence.Medium));
-  Assert.AreEqual('hoch', ConfidenceText(TRuleConfidence.High));
 end;
 
 procedure TFindingsContractTests.SeverityNames;

@@ -25,6 +25,13 @@ type
     /// <summary>Jeder Tracker und jedes Issue hat eigene Verknüpfungen.</summary>
     [Test]
     procedure KeepsTrackersAndIssuesApart;
+    /// <summary>Eine YouTrack-Kennung nennt ihr Projekt selbst: Das Projekt im Ziel hängt vom Weg ab, auf dem das
+    /// Issue geöffnet wurde, und trennt die Verknüpfungen nicht.</summary>
+    [Test]
+    procedure YouTrackIssueKeepsLinksForAnyProject;
+    /// <summary>Bei GitHub gilt "#12" nur in seinem Repository.</summary>
+    [Test]
+    procedure GitHubRepositoriesStayApart;
     /// <summary>Ohne Verknüpfungen entfällt der Eintrag.</summary>
     [Test]
     procedure PutWithoutLinksRemoves;
@@ -49,6 +56,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.MyIssues;
 
@@ -71,6 +79,39 @@ begin
   Assert.AreEqual('A.T.Z', TAtlasChecklistTestStore.LinksOf(FStore, 't1', '#1')[0].Tests[0]);
   Assert.AreEqual('A.T.Y', TAtlasChecklistTestStore.LinksOf(FStore, 't2', '#1')[0].Tests[0]);
   Assert.AreEqual(0, Integer(Length(TAtlasChecklistTestStore.LinksOf(FStore, 't1', '#2'))));
+end;
+
+procedure TAtlasChecklistTestStoreTests.YouTrackIssueKeepsLinksForAnyProject;
+const
+  cServer = 'https://youtrack.firma.local';
+var
+  mProject: string;
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, cServer, 'BEE', '');
+  TAtlasChecklistTestStore.Put(FStore, TAtlasChecklistTestStore.TrackerOf(mTarget), 'BEE-7', Links('eins', 'A.T.X'));
+  for mProject in TArray<string>.Create('BEE', 'ATL', 'ATL, BEE', '') do
+  begin
+    mTarget := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, cServer, mProject, '');
+    Assert.AreEqual(1, Integer(Length(TAtlasChecklistTestStore.LinksOf(FStore,
+      TAtlasChecklistTestStore.TrackerOf(mTarget), 'BEE-7'))), 'Projekt „' + mProject + '“');
+  end;
+  mTarget := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://anderer.firma.local', 'BEE', '');
+  Assert.AreEqual(0, Integer(Length(TAtlasChecklistTestStore.LinksOf(FStore,
+    TAtlasChecklistTestStore.TrackerOf(mTarget), 'BEE-7'))), 'anderer Server');
+end;
+
+procedure TAtlasChecklistTestStoreTests.GitHubRepositoriesStayApart;
+var
+  mFirst, mSecond: string;
+begin
+  mFirst := TAtlasChecklistTestStore.TrackerOf(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub,
+    TAtlasTrackerTarget.cGitHubUrl, 'firma/kasse', ''));
+  mSecond := TAtlasChecklistTestStore.TrackerOf(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub,
+    TAtlasTrackerTarget.cGitHubUrl, 'firma/lager', ''));
+  TAtlasChecklistTestStore.Put(FStore, mFirst, '#12', Links('eins', 'A.T.X'));
+  Assert.AreEqual(1, Integer(Length(TAtlasChecklistTestStore.LinksOf(FStore, mFirst, '#12'))));
+  Assert.AreEqual(0, Integer(Length(TAtlasChecklistTestStore.LinksOf(FStore, mSecond, '#12'))));
 end;
 
 procedure TAtlasChecklistTestStoreTests.PutWithoutLinksRemoves;

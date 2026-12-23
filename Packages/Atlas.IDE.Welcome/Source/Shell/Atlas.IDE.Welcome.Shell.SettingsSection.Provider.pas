@@ -12,7 +12,9 @@
 ///   (#757) auf und speichert sie sofort (Haken der Composition).
 /// - Schalter der Kacheln anderer Module (#1903): aus dem Kachel-Vertrag
 ///   (SwitchKey, SettingsKey), in Reihenfolge der Kacheln; die Willkommensseite
-///   kennt die Schlüssel der Module nicht.</remarks>
+///   kennt die Schlüssel der Module nicht.
+/// - Eigene Kacheln (#3807): Kacheln der .atlas und Dialog „Kachel bearbeiten“
+///   aus TAtlasIdeOwnTileEditing.</remarks>
 unit Atlas.IDE.Welcome.Shell.SettingsSection.Provider;
 
 interface
@@ -45,7 +47,9 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.IDE.Base.Commands.Hosting.Usage;
+  Atlas.IDE.Base.Commands.Hosting.Usage,
+  Atlas.IDE.Welcome.Shell.OwnTileEditing,
+  Atlas.Plugin.OwnTiles.Contract;
 
 /// <summary>Schalter der Kacheln anderer Module in Reihenfolge ihrer Kacheln.</summary>
 function TileSwitches: TArray<TAtlasWelcomeTileSwitch>;
@@ -117,6 +121,16 @@ begin
   mSection := TAtlasWelcomeSettingsSection.Create;
   Result := FWrap(mSection);
   mUnblock := FUnblockTips;
+  mSection.OwnTiles.OnReadTeam :=
+    function: string
+    begin
+      Result := TAtlasIdeOwnTileEditing.TeamTiles;
+    end;
+  mSection.OwnTiles.OnEdit :=
+    function(var ATile: TAtlasOwnTile): Boolean
+    begin
+      Result := TAtlasIdeOwnTileEditing.Edit(ATile);
+    end;
   mSection.Hooks.TileSwitches := TileSwitches;
   mSection.Hooks.OnResetUsage :=
     procedure

@@ -110,7 +110,7 @@ uses
   System.JSON,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Links,
-  Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.Text.Json;
@@ -692,7 +692,7 @@ begin
         mCard.Assignee := mDetails.Assignee;
         mCard.Author := mDetails.Author;
         mCard.Priority := mDetails.Priority;
-        mCard.Checklist := TAtlasTrackerChecklist.Progress(mDetails.Description);
+        mCard.Checklist := TAtlasChecklist.Progress(mDetails.Description);
         mCard.Locked := TAtlasTrackerLinks.Locked(mDetails);
         mCard.Page := TAtlasYouTrackApi.IssuePage(ATarget, mDetails.Key);
         mCard.Tags := mDetails.Tags;

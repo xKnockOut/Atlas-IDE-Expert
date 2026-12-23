@@ -16,7 +16,7 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Markdown;
+  Atlas.Plugin.Markdown.Contract;
 
 type
   /// <summary>Kennung im Text mit ihrem Tracker.</summary>

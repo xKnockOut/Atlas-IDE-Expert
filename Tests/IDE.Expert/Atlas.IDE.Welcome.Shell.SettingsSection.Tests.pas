@@ -45,6 +45,10 @@ type
     /// von „Meine Issues“ zur Seite Issue-Tracker; der Filter „experimentell“ blendet den Kopf aus.</summary>
     [Test]
     procedure SectionOnWelcomeSheet;
+    /// <summary>#3807: eigener Knoten; die Liste zeigt persönliche Kacheln und die der .atlas, „OK“ ohne Änderung
+    /// lässt den gespeicherten Text stehen.</summary>
+    [Test]
+    procedure OwnTilesOnPage;
   end;
 
 implementation
@@ -101,9 +105,10 @@ end;
 procedure TWelcomeSettingsSectionTests.Setup;
 begin
   FSection := TAtlasWelcomeSettingsSection.Create;
-  // Kacheln des Trackers wie aus dem Kachel-Vertrag (#1903): Meine Issues mit Weg zum Tracker, Sprint.
+  // Kacheln des Trackers wie aus dem Kachel-Vertrag (#1903): Meine Issues mit Weg zum Tracker, Sprint, Versionen.
   FSection.Hooks.TileSwitches := [TileSwitch('welcomePage.issues', 'WelcomePageIssues', 'issues.tracker'),
-    TileSwitch('welcomePage.sprint', 'WelcomePageSprint', '')];
+    TileSwitch('welcomePage.sprint', 'WelcomePageSprint', ''),
+    TileSwitch('welcomePage.versions', 'WelcomePageVersions', '')];
   FSectionRef := TAtlasIdeWelcomeSettingsSection.Create(FSection);
   FRegistration := AtlasModuleRegistry.Provide(IAtlasSettingsSectionProvider,
     TFixedProvider.Create(FSectionRef) as IAtlasSettingsSectionProvider);
@@ -154,6 +159,7 @@ begin
   Assert.IsTrue(ASection.Tiles.CiLogin.Checked);
   Assert.IsFalse(ASection.Tiles.ModuleTiles[0].Checked);
   Assert.IsTrue(ASection.Tiles.ModuleTiles[1].Checked);
+  Assert.IsTrue(ASection.Tiles.ModuleTiles[2].Checked);
 end;
 
 /// <summary>Vorgaben der Schnellaktionen und der übrigen Bereiche.</summary>
@@ -217,6 +223,7 @@ begin
   ASection.Tiles.CiLogin.Checked := False;
   ASection.Tiles.ModuleTiles[0].Checked := True;
   ASection.Tiles.ModuleTiles[1].Checked := False;
+  ASection.Tiles.ModuleTiles[2].Checked := False;
 end;
 
 procedure ChangeMore(ASection: TAtlasWelcomeSettingsSection);
@@ -277,6 +284,7 @@ begin
   Assert.IsFalse(ASaved.CiLogin);
   Assert.IsTrue(ASaved.WelcomePageIssues);
   Assert.IsFalse(ASaved.WelcomePageSprint);
+  Assert.IsFalse(ASaved.WelcomePageVersions);
 end;
 
 procedure AssertSavedMore(const ASaved: TAtlasPluginSettings);
@@ -317,6 +325,7 @@ begin
   Assert.IsFalse(ASection.Tiles.CiLogin.Checked);
   Assert.IsTrue(ASection.Tiles.ModuleTiles[0].Checked);
   Assert.IsFalse(ASection.Tiles.ModuleTiles[1].Checked);
+  Assert.IsFalse(ASection.Tiles.ModuleTiles[2].Checked);
   Assert.IsFalse(ASection.More.QuickActions.Checked);
   Assert.IsFalse(ASection.More.QuickActionsItems[TAtlasQuickAction.Console].Checked);
   Assert.IsTrue(ASection.More.QuickActionsItems[TAtlasQuickAction.Pull].Checked);
@@ -535,6 +544,8 @@ begin
     Assert.AreSame(SheetOf(FSection.Start.Columns), SheetOf(FSection.Layouts.Choice), 'Layouts stehen bei den Spalten');
     // Sprint-Kachel (#1277): eigener Knoten welcome.sprint (Schema).
     Assert.AreSame(mPage.NodeSheet('welcome.sprint'), SheetOf(FSection.Tiles.ModuleTiles[1]));
+    // Kachel „Versionen“: ebenso, Knoten welcome.versions.
+    Assert.AreSame(mPage.NodeSheet('welcome.versions'), SheetOf(FSection.Tiles.ModuleTiles[2]));
     // „Meine Issues“: nur der Schalter, daneben der Weg zur Seite Issue-Tracker; ohne Modul Tracker gibt es die
     // Seite nicht und der Knopf ist verborgen (#1456).
     Assert.AreSame(SheetOf(FSection.Tiles.ModuleTiles[0]), SheetOf(FSection.Tiles.ModuleTileLinks[0]));
@@ -553,6 +564,44 @@ begin
   finally
     mHost.Free;
     TAtlasSettingsPageTree.ForgetTreeState;
+  end;
+end;
+
+procedure TWelcomeSettingsSectionTests.OwnTilesOnPage;
+const
+  cPersonal = '[ {"id":"todo","title":"Release","type":"note","text":"- [ ] Tag","enabled":false} ]';
+var
+  mHost: TForm;
+  mPage: TAtlasSettingsPage;
+  mSettings, mSaved: TAtlasPluginSettings;
+begin
+  FSection.OwnTiles.OnReadTeam :=
+    function: string
+    begin
+      Result := '[{"id":"stand","title":"Stand","type":"numbers"}]';
+    end;
+  mHost := TForm.CreateNew(nil);
+  try
+    mPage := TAtlasSettingsPage.Create(mHost);
+    mPage.Parent := mHost;
+    mPage.HandleNeeded;
+    mSettings := TAtlasPluginSettings.Defaults;
+    mSettings.WelcomePageWidgetsItems := cPersonal;
+    mPage.LoadFrom(mSettings);
+    FSection.WindowReady;
+    Assert.AreSame(mPage.NodeSheet('welcome.ownTiles'), SheetOf(FSection.OwnTiles.List));
+    Assert.AreEqual(2, Integer(FSection.OwnTiles.List.Items.Count));
+    Assert.IsFalse(FSection.OwnTiles.List.Items[0].Checked);
+    Assert.IsTrue(FSection.OwnTiles.List.Items[1].Checked);
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual(cPersonal, mSaved.WelcomePageWidgetsItems);
+    FSection.OwnTiles.List.Items[1].Checked := False;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual('atlas.widget.team.stand', mSaved.WelcomePageWidgetsHidden);
+    Assert.IsTrue(mPage.Reveal('WelcomePageWidgetsItems'));
+  finally
+    mHost.Free;
   end;
 end;
 

@@ -442,6 +442,41 @@ begin
   mLoaded.Load(AStore);
   Assert.IsFalse(mLoaded.VcsMergeRisks);
 end;
+/// <summary>#4005: vcs.localHistory samt Tagen, Platz und Masken in der Registry; außerhalb der Grenzen gilt die
+/// Vorgabe.</summary>
+procedure VcsLocalHistoryOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsLocalHistory);
+  Assert.AreEqual(7, mSettings.VcsLocalHistoryDays);
+  Assert.AreEqual(500, mSettings.VcsLocalHistoryMaxMB);
+  Assert.AreEqual('', mSettings.VcsLocalHistoryExclude);
+  mSettings.VcsLocalHistory := False;
+  mSettings.VcsLocalHistoryDays := 14;
+  mSettings.VcsLocalHistoryMaxMB := 2000;
+  mSettings.VcsLocalHistoryExclude := ' *.rc;Generated\* ';
+  mSettings.Save(AStore);
+  Assert.AreEqual(0, ARegistry.ReadInteger('VcsLocalHistory', 1));
+  Assert.IsFalse(ARouted.Text.Contains('localHistory'), 'nicht in settings.json');
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(AStore);
+  Assert.IsFalse(mLoaded.VcsLocalHistory);
+  Assert.AreEqual(14, mLoaded.VcsLocalHistoryDays);
+  Assert.AreEqual(2000, mLoaded.VcsLocalHistoryMaxMB);
+  Assert.AreEqual('*.rc;Generated\*', mLoaded.VcsLocalHistoryExclude);
+  ARegistry.WriteInteger('VcsLocalHistoryDays', 0);
+  ARegistry.WriteInteger('VcsLocalHistoryMaxMB', 5);
+  mLoaded.Load(AStore);
+  Assert.AreEqual(7, mLoaded.VcsLocalHistoryDays, 'unter 1 Tag = Vorgabe');
+  Assert.AreEqual(500, mLoaded.VcsLocalHistoryMaxMB, 'unter 10 MB = Vorgabe');
+  ARegistry.WriteInteger('VcsLocalHistoryDays', 366);
+  ARegistry.WriteInteger('VcsLocalHistoryMaxMB', 100001);
+  mLoaded.Load(AStore);
+  Assert.AreEqual(7, mLoaded.VcsLocalHistoryDays, 'über 365 Tage = Vorgabe');
+  Assert.AreEqual(500, mLoaded.VcsLocalHistoryMaxMB, 'über 100000 MB = Vorgabe');
+end;
 /// <summary>#3954: vcs.structureView in der Registry.</summary>
 procedure VcsStructureViewOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
 var
@@ -521,6 +556,7 @@ begin
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
   VcsMergeRisksOption(mRegistry, mStore, mRouted);
+  VcsLocalHistoryOptions(mRegistry, mStore, mRouted);
   VcsStructureViewOption(mRegistry, mStore, mRouted);
   VcsSessionPerBranchOption(mRegistry, mStore, mRouted);
   VcsConflictOptions(mRegistry, mStore, mRouted);
@@ -565,7 +601,7 @@ begin
   Assert.AreEqual(AExpected, ASettings.IssuesTags, 'issues.tags');
 end;
 
-/// <summary>Vorgaben von Board, Ablauf-Karte und Sprint.</summary>
+/// <summary>Vorgaben von Board, Ablauf-Karte, Sprint und Versionen.</summary>
 procedure AssertIssuesBoardDefaults(const ASettings: TAtlasPluginSettings);
 begin
   Assert.IsTrue(ASettings.IssuesBoard, 'Board (#1272) an');
@@ -576,6 +612,7 @@ begin
   Assert.AreEqual(90, ASettings.IssuesFlowMapDays);
   Assert.AreEqual(5, ASettings.IssuesFlowMapStuckDays);
   Assert.IsTrue(ASettings.WelcomePageSprint, 'Sprint-Kachel (#1277) an');
+  Assert.IsTrue(ASettings.WelcomePageVersions, 'Versionen-Kachel (#2453) an');
   Assert.IsTrue(ASettings.IssuesSprintBurndown, 'Burndown an');
   Assert.IsTrue(ASettings.IssuesSprintReport, 'Burndown aus dem Bericht des Trackers (#2441) an');
   Assert.IsTrue(ASettings.IssuesSprintCompare, 'Vergleich mit dem Vorsprint an');
@@ -812,6 +849,7 @@ begin
   ASettings.IssuesFlowMapDays := 30;
   ASettings.IssuesFlowMapStuckDays := 3;
   ASettings.WelcomePageSprint := False;
+  ASettings.WelcomePageVersions := False;
   ASettings.IssuesSprintBurndown := False;
   ASettings.IssuesSprintReport := False;
   ASettings.IssuesSprintCompare := False;
@@ -898,6 +936,7 @@ begin
   Assert.AreEqual(30, ALoaded.IssuesFlowMapDays);
   Assert.AreEqual(3, ALoaded.IssuesFlowMapStuckDays);
   Assert.IsFalse(ALoaded.WelcomePageSprint);
+  Assert.IsFalse(ALoaded.WelcomePageVersions);
   Assert.IsFalse(ALoaded.IssuesSprintBurndown);
   Assert.IsFalse(ALoaded.IssuesSprintReport);
   Assert.IsFalse(ALoaded.IssuesSprintCompare);

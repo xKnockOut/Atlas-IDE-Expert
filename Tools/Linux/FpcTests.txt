@@ -277,7 +277,7 @@ Atlas.IDE.Tests.Testing.UnitMatch.Tests
 # Atlas.IDE.Tracker
 Atlas.IDE.Tracker.Issues.Attach.Tests
 Atlas.IDE.Tracker.Issues.Board.Tests
-Atlas.IDE.Tracker.Issues.Checklist.Tests
+Atlas.Plugin.Markdown.Checklist.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestLinks.Tests
 Atlas.IDE.Tracker.Issues.ChecklistTestFlow.Tests
 Atlas.IDE.Tracker.Issues.IssueTests.Tests
@@ -309,7 +309,7 @@ Atlas.IDE.Tracker.Issues.Internals.YouTrackJson.Tests
 Atlas.IDE.Tracker.Issues.IssueCache.Tests
 Atlas.IDE.Tracker.Issues.CommitPullCache.Tests
 Atlas.IDE.Tracker.Issues.Links.Tests
-Atlas.IDE.Tracker.Issues.Markdown.Tests
+Atlas.Plugin.Markdown.Doc.Tests
 Atlas.IDE.Tracker.Issues.Mentions.Tests
 Atlas.IDE.Tracker.Issues.MentionHeads.Tests
 Atlas.IDE.Tracker.Issues.MentionBook.Tests
@@ -371,6 +371,11 @@ Atlas.IDE.Welcome.Page.Discover.Tests
 Atlas.IDE.Welcome.Page.Hosting.Flow.Tests
 Atlas.IDE.Welcome.Page.Hosting.Scroll.Tests
 Atlas.IDE.Welcome.Page.Layouts.Tests
+Atlas.IDE.Welcome.Page.OwnTileTable.Tests
+Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts.Tests
+Atlas.IDE.Welcome.Page.Hosting.OwnTileInput.Tests
+Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.Tests
+Atlas.IDE.Welcome.Shell.OwnTileChoices.Tests
 Atlas.IDE.Welcome.Page.QuickActionRuns.Tests
 Atlas.IDE.Welcome.Page.State.Tests
 Atlas.IDE.Welcome.Page.Tests
@@ -390,6 +395,7 @@ Atlas.Plugin.Commands.Palette.Tests
 Atlas.Plugin.Commands.ShortcutTable.Tests
 Atlas.Plugin.Commands.ShortcutTips.Tests
 # Atlas.Plugin.Diagnostics
+Atlas.Plugin.Diagnostics.BackgroundJobs.Tests
 Atlas.Plugin.Diagnostics.BugReport.Tests
 Atlas.Plugin.Diagnostics.CodeOwner.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
@@ -449,6 +455,14 @@ Atlas.Plugin.Generate.Choice.Tests
 Atlas.Plugin.GenerateMenu.Entries.Tests
 Atlas.Plugin.GenerateMenu.FileTemplates.Tests
 Atlas.Plugin.GenerateMenu.Protocol.Tests
+# Atlas.Plugin.LocalHistory
+Atlas.Plugin.LocalHistory.Capture.Tests
+Atlas.Plugin.LocalHistory.Contents.Tests
+Atlas.Plugin.LocalHistory.Filter.Tests
+Atlas.Plugin.LocalHistory.Model.Tests
+Atlas.Plugin.LocalHistory.Packing.Tests
+Atlas.Plugin.LocalHistory.Providers.Store.Tests
+Atlas.Plugin.LocalHistory.Retention.Tests
 # Atlas.Plugin.Localization
 Atlas.Plugin.Localization.Language.Tests
 # Atlas.Plugin.Lsp
@@ -864,6 +878,7 @@ Atlas.Text.DUnitX.UnitNames.Tests
 Atlas.Text.DebugDisplay.Tests
 Atlas.Text.Defines.Tests
 Atlas.Text.AppData.Tests
+Atlas.Text.WebAddress.Tests
 Atlas.Text.Diff.Tests
 Atlas.Text.Diff.Slide.Tests
 Atlas.Text.Diff.Linear.Tests
@@ -881,6 +896,7 @@ Atlas.Text.Names.Tests
 Atlas.Text.Snippets.Tests
 Atlas.Text.Numbers.Tests
 Atlas.Text.Json.Tests
+Atlas.Text.Json.Merge.Tests
 Atlas.Text.Jsonc.Tests
 Atlas.Text.LogMarks.Tests
 Atlas.Text.ConflictMarkers.Tests
@@ -921,6 +937,7 @@ Atlas.Text.PascalScan.Tests
 Atlas.Text.Updates.Tests
 Atlas.Text.Uris.Tests
 Atlas.Text.PortablePaths.Tests
+Atlas.Text.Hashes.Tests
 Atlas.Text.BuildEvents.Tests
 Atlas.Text.Lines.Tests
 
@@ -2125,6 +2142,9 @@ Atlas.IDE.Tracker.Issues.MergeRisksLink.Tests
 Atlas.IDE.Tracker.Issues.BranchIssues.Tests
 Atlas.IDE.Tracker.Issues.CommitIssue.Tests
 Atlas.IDE.Tracker.Issues.HandoffPlan.Tests
+Atlas.IDE.Tracker.Issues.IssueQueryRuns.Tests
+Atlas.IDE.Tracker.Issues.IssueQueryPlan.Tests
+Atlas.IDE.Tracker.Issues.IssueQueries.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
 Atlas.IDE.Tracker.Issues.IssueLocks.Tests
 Atlas.VersionControl.GitDir.Files.Tests
@@ -2351,6 +2371,12 @@ Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.LocalHistory.Plan.Tests
+Atlas.IDE.VersionControl.LocalHistory.Restore.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.View.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.Tests
+Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.Tests
 Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests
 Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
@@ -2359,6 +2385,17 @@ Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests
 Atlas.IDE.VersionControl.FormCompare.Versions.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Units.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.News.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Queue.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Watch.Tests
+Atlas.IDE.VersionControl.LocalHistory.Marks.Tests
+Atlas.IDE.VersionControl.LocalHistory.OwnMark.Tests
+Atlas.IDE.VersionControl.LocalHistory.Recorder.Tests
+Atlas.IDE.VersionControl.LocalHistory.VcsCommands.Tests
+Atlas.IDE.VersionControl.LocalHistory.Adapters.Events.Tests
+Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner.Tests
+Atlas.IDE.VersionControl.LocalHistory.Places.Tests
+Atlas.IDE.VersionControl.LocalHistory.EndToEnd.Tests
 Atlas.IDE.VersionControl.Shelf.Patches.Tests
 Atlas.IDE.VersionControl.Shelf.Store.Tests
 Atlas.IDE.VersionControl.Shelf.Hosting.View.Tests
@@ -2414,6 +2451,7 @@ Atlas.IDE.Tracker.Issues.YouTrackQueryText.Tests
 Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.Tests
 Atlas.IDE.Tracker.Issues.YouTrackCounts.Tests
 Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests
+Atlas.IDE.Tracker.Issues.YouTrackCommands.Tests
 Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests
@@ -2434,6 +2472,11 @@ Atlas.IDE.Tracker.Issues.Rights.Tests
 Atlas.IDE.Tracker.Issues.IdeRights.Tests
 Atlas.IDE.Tracker.Issues.YouTrackDevelopment.Tests
 Atlas.IDE.Tracker.Issues.PullLinks.Tests
+Atlas.IDE.Tracker.Issues.GitHubCommandText.Tests
+Atlas.IDE.Tracker.Issues.GitHubReads.Tests
+Atlas.IDE.Tracker.Issues.GitHubCommandCheck.Tests
+Atlas.IDE.Tracker.Issues.GitHubCommandRun.Tests
+Atlas.IDE.Tracker.Issues.BulkRun.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests
@@ -2447,6 +2490,11 @@ Atlas.IDE.Tracker.Issues.SprintLoad.Tests
 Atlas.IDE.Tracker.Issues.SprintTile.Tests
 Atlas.IDE.Tracker.Issues.SprintReport.Tests
 Atlas.IDE.Tracker.Issues.VersionsPlan.Tests
+Atlas.IDE.Tracker.Issues.VersionsLoad.Tests
+Atlas.IDE.Tracker.Issues.VersionsQuery.Tests
+Atlas.IDE.Tracker.Issues.IdeVersions.Tests
+Atlas.IDE.Tracker.Issues.VersionMover.Tests
+Atlas.IDE.Tracker.Issues.VersionRelease.Tests
 Atlas.IDE.Tracker.Issues.CommentPlan.Tests
 Atlas.IDE.Tracker.Issues.CommentEditor.Tests
 Atlas.IDE.Tracker.Issues.NotifyPlan.Tests
@@ -2861,6 +2909,7 @@ Rules.Providers.MinimalCase.Tests
 Atlas.Tests.Benchmark.Tests
 Atlas.Tests.StringAsserts.Tests
 Atlas.Common.RuntimeFiles.Locations.Tests
+Atlas.Common.RuntimeFiles.Hashes.Tests
 Core.RuntimeFiles.Tests
 Lsp.RuntimeFiles.Tests
 Adapters.Lsp.RuntimeFiles.Tests
@@ -2946,6 +2995,15 @@ Atlas.Plugin.Lsp.BackgroundRequest.Tests
 Atlas.Plugin.Projects.Summary.Tests
 Atlas.Plugin.StartProfiles.Store.Tests
 Atlas.Plugin.StartProfiles.LogFiles.Tests
+Atlas.Plugin.OwnTiles.Store.Tests
+Atlas.IDE.Welcome.Shell.OwnTiles.Sources.Tests
+Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Layout.Tests
+Atlas.IDE.Welcome.Shell.OwnTiles.Tests
+Atlas.IDE.Welcome.Page.OwnTileQueries.Tests
+Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines.Tests
+Atlas.IDE.Welcome.Page.OwnTileNumbers.Tests
+Atlas.IDE.Welcome.Page.OwnTileCache.Tests
+Atlas.IDE.Welcome.Page.OwnTileSettings.Tests
 Shell.Composition.ChangedLines.Tests
 Atlas.IDE.Welcome.Page.Setup.Tests
 Atlas.IDE.Tracker.Issues.MyIssues.Tests

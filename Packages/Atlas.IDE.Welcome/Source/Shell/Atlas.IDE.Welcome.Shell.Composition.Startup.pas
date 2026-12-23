@@ -4,7 +4,8 @@
 /// TAtlasIdeWelcome mit allen eigenen Bereichen (Quellen aus
 /// Atlas.IDE.Welcome.Shell.Composition.Sources), verbindet die Schnellaktionen mit anderen Modulen
 /// (TAtlasWelcomeNeighbors), hört auf Projektaufgaben, Testläufe und die
-/// Befehlsnutzung und zeigt Kacheln anderer Module (TAtlasIdeWelcomeTiles).
+/// Befehlsnutzung und zeigt Kacheln anderer Module (TAtlasIdeWelcomeTiles) und
+/// die eigenen des Benutzers (#3807, TAtlasIdeOwnTilesHost).
 /// Alle Anmeldungen laufen über den Scope des Moduls und werden beim Stoppen
 /// rückwärts gelöst (Regel 4). „Testergebnisse“ ist eine Kachel des
 /// Moduls Tracker. Den Arbeitsstand je Issue (#2052) bietet die Seite dem
@@ -52,12 +53,15 @@ uses
   Atlas.IDE.Welcome.Shell.Composition.Sources,
   Atlas.IDE.Welcome.Shell.Composition.TileProjects,
   Atlas.IDE.Welcome.Shell.Layouts.Arrange,
+  Atlas.IDE.Welcome.Shell.OwnTileEditing,
+  Atlas.IDE.Welcome.Shell.OwnTiles.Host,
   Atlas.IDE.Welcome.Shell.Registry,
   Atlas.IDE.Welcome.Shell.ContinueIssues,
   Atlas.IDE.Welcome.Shell.Projects,
   Atlas.IDE.Welcome.Shell.Tiles,
   Atlas.IDE.Welcome.Adapters.Listener,
   Atlas.Plugin.Commands.Contract,
+  Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Registration.Contract;
 
 var
@@ -65,6 +69,8 @@ var
   // Quellen der Bereiche; leben länger als die Seite (erst nach ihr frei).
   GAreas: TAtlasIdeWelcomeSources;
   GTiles: TAtlasIdeWelcomeTiles;
+  // Eigene Kacheln; melden sich wie die anderer Module an und leben kürzer als GTiles.
+  GOwnTiles: TAtlasIdeOwnTilesHost;
   GRegistrations: TArray<IAtlasRegistration>;
   // Dauer der langsamen Schritte beim Start (der Aufbau der Willkommensseite kann 10 s dauern), für atlas.log.
   GSteps: string;
@@ -141,6 +147,12 @@ begin
     end);
 end;
 
+/// <summary>Hinweis AText zu eigenen Kacheln, wenn die Tafel keine weitere einblendet.</summary>
+procedure ShowNotice(AText: string);
+begin
+  TAtlasIdeOwnTileEditing.ShowNotice(AText);
+end;
+
 function ScopeProvide(const AScope: IAtlasModuleScope): TAtlasWelcomeProvide;
 var
   mScope: IAtlasModuleScope;
@@ -172,6 +184,52 @@ begin
   begin
     Result := GAreas.Projects;
   end;
+end;
+
+/// <summary>Testprojekt zum Projekt AProject, wie es die Schnellaktion „Tests“ findet; '' ohne oder bei mehreren
+/// gleichwertigen.</summary>
+function TestProjectOf(AProject: string): string;
+var
+  mFound: TArray<string>;
+begin
+  Result := '';
+  if (GAreas = nil) or (GAreas.QuickActions = nil) then
+  begin
+    Exit;
+  end;
+  mFound := GAreas.QuickActions.TestProjects(AProject);
+  if Length(mFound) = 1 then
+  begin
+    Result := mFound[0];
+  end;
+end;
+
+/// <summary>„Bearbeiten …“ im Menü einer eigenen Kachel: ATile im selben Dialog wie auf der Optionsseite.</summary>
+function EditOwnTile(var ATile: TAtlasOwnTile): Boolean;
+begin
+  Result := TAtlasIdeOwnTileEditing.Edit(ATile);
+end;
+
+/// <summary>Eigene Kacheln (#3807) an Seite und Einstellungen hängen; der erste Abgleich der Seite meldet sie an.
+/// </summary>
+procedure StartOwnTiles(const AScope: IAtlasModuleScope);
+begin
+  GOwnTiles := TAtlasIdeOwnTilesHost.Create(AScope, TestProjectOf);
+  GOwnTiles.UseEditor(EditOwnTile);
+  GWelcome.Layouts.OwnTiles := GOwnTiles.Menu;
+  GAreas.OnRefresh :=
+    procedure
+    begin
+      GOwnTiles.Sync;
+    end;
+end;
+
+/// <summary>Eigene Kacheln abmelden, solange Seite und Brücke noch stehen.</summary>
+procedure StopOwnTiles;
+begin
+  GAreas.OnRefresh := nil;
+  GWelcome.Layouts.OwnTiles := nil;
+  FreeAndNil(GOwnTiles);
 end;
 
 procedure Provide(const AScope: IAtlasModuleScope);
@@ -215,6 +273,7 @@ begin
   TAtlasWelcomeSourcesBuild.StartWorkSections(GAreas, Step);
   GWelcome.Layouts.OnHideSetting := HideSetting;
   GWelcome.Layouts.OnShowSetting := ShowSetting;
+  GWelcome.Layouts.OnNotice := ShowNotice;
   Step('Provide',
     procedure
     begin
@@ -225,6 +284,16 @@ begin
     begin
       GTiles := TAtlasIdeWelcomeTiles.Create(AtlasModuleRegistry, ScopeProvide(mScope), TAtlasWelcomeSections.Default);
       GTiles.Start(TAtlasWelcomeTileProjects.Access(CurrentProjects));
+    end);
+  Step('OwnTiles',
+    procedure
+    begin
+      // Ein Fehler hier kostet nur die eigenen Kacheln, nicht die Seite.
+      TAtlasGuard.Run(TAtlasFeature.WelcomePage,
+        procedure
+        begin
+          StartOwnTiles(mScope);
+        end);
     end);
   Step('Sync',
     procedure
@@ -244,7 +313,8 @@ begin
     Exit;
   end;
   GWelcome.BeginStop;
-  // Zuerst die Kacheln anderer Module: Ihre Steuerelemente gehen, solange die Seite noch steht.
+  // Zuerst die eigenen Kacheln und die anderer Module: Ihre Steuerelemente gehen, solange die Seite noch steht.
+  StopOwnTiles;
   FreeAndNil(GTiles);
   for mIndex := High(GRegistrations) downto 0 do
   begin

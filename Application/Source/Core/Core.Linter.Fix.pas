@@ -223,7 +223,7 @@ begin
   if Result then
   begin
     TLinterOutput.Error(cTexts[TLinterFixText.Header].Fmt([string.Join(', ', FOptions.FixRules),
-      ConfidenceText(FFixOptions.MinConfidence)]));
+      TFindingsOutput.ConfidenceText(FFixOptions.MinConfidence)]));
   end;
 end;
 

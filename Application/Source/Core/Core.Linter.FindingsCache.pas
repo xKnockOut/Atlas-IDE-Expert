@@ -3,7 +3,9 @@
 /// <remarks>
 /// Host-Rolle Core: Befund-Cache für --check (#3957). Laufschlüssel, Stand und Treffer in Core.FindingsCache; hier, was
 /// nur der Lauf über die Kommandozeile hat: seine Einstellungen (Text der globalen settings.json und der geltenden
-/// atlas.json, Regelprofil, installierte Delphi-Versionen) und die Stichprobe.
+/// atlas.json, Regelprofil, installierte Delphi-Versionen), sein Ziel und die Stichprobe.
+/// Das Ziel zählt, weil der Lauf die Dateien einer .dproj mit deren Defines und Suchpfaden prüft, die eines Ordners und
+/// eine einzelne Datei ohne; der Stammordner und damit die Cache-Datei sind oft dieselben.
 /// Die Baseline steht nicht im Schlüssel, weil der Cache die Befunde vor der Baseline hält.
 /// An nur ohne --no-findings-cache, mit check.cache und mit Index (der Cache liegt neben dem Index-Cache).
 /// Schreiben nur, wenn dieser Prozess die Sperre des Index-Caches hält; die anderen lesen nur.
@@ -58,9 +60,10 @@ type
     /// <summary>Stichprobe: ASample der AFileCount Dateien werden trotz Treffer im Cache geprüft und
     /// verglichen.</summary>
     procedure SetSample(ASample, AFileCount: Integer);
-    /// <summary>Stand von Server, Einstellungen, Index der Gruppe und Dateien unter ARun.Root.</summary>
-    class function StateOf(AGroup: TCoreWorkspaceGroup; const ARun: TLinterFindingsCacheRun): ICoreFindingsState;
-      static;
+    /// <summary>Stand von Server, Einstellungen, Ziel ATarget, Projekten und Index der Gruppe und Dateien unter
+    /// ARun.Root.</summary>
+    class function StateOf(const ATarget: string; AGroup: TCoreWorkspaceGroup; const ARun: TLinterFindingsCacheRun):
+      ICoreFindingsState; static;
   public
     destructor Destroy; override;
     /// <summary>Cache des Laufs oder nil, wenn er aus ist (--no-findings-cache, check.cache, ohne Index).
@@ -97,6 +100,7 @@ type
 implementation
 
 uses
+  System.IOUtils,
   System.Hash,
   System.SyncObjs,
   Atlas.Common.Index.Contract,
@@ -104,7 +108,6 @@ uses
   Atlas.Common.Checks.FindingsCache,
   Atlas.Common.Checks.FindingsJson,
   Atlas.Common.Checks.FindingsReuse,
-  Atlas.Common.Projects.Contract,
   Core.Bootstrap,
   Core.Linter.Output,
   Core.Linter.Settings,
@@ -136,6 +139,24 @@ begin
   AInputs.AddRunLine('config', THashSHA2.GetHashString(mConfigText));
 end;
 
+/// <summary>Womit der Lauf die Dateien von ATarget prüft: die Projektdatei, sonst ob es ein Ordner oder eine Datei
+/// ist. Der Name einer einzelnen Datei zählt nicht: Ihre Prüfung hängt nicht davon ab, welche es ist.</summary>
+function TargetKind(const ATarget: string): string;
+begin
+  if TDirectory.Exists(ATarget) then
+  begin
+    Result := 'folder';
+  end
+  else if SameText(ExtractFileExt(ATarget), '.dproj') then
+  begin
+    Result := 'project|' + TPath.GetFullPath(ATarget);
+  end
+  else
+  begin
+    Result := 'file';
+  end;
+end;
+
 { TLinterFindingsCache }
 
 constructor TLinterFindingsCache.Create(const AFileName: string; const AState: ICoreFindingsState; AWrites: Boolean;
@@ -165,15 +186,14 @@ begin
   end;
 end;
 
-class function TLinterFindingsCache.StateOf(AGroup: TCoreWorkspaceGroup;
+class function TLinterFindingsCache.StateOf(const ATarget: string; AGroup: TCoreWorkspaceGroup;
   const ARun: TLinterFindingsCacheRun): ICoreFindingsState;
 var
   mInputs: TCoreFindingsInputs;
   mWorkspace: TCoreWorkspace;
-  mProject: TProjectInfo;
 begin
-  // Ohne DefinesKey und Art der Units: Seit #3983 folgen beide fest aus den Projekten der Gruppe und deren Defines;
-  // Projekte und Defines stehen in .dproj/.optset/atlas.json, die der Laufschlüssel stempelt.
+  // Ohne DefinesKey und Art der Units des Index: Seit #3983 folgen beide fest aus den Projekten der Gruppe und deren
+  // Defines, und die nimmt AddWorkspace auf.
   mInputs := TCoreFindingsInputs.Create(AGroup.Index.Units, AGroup.Main.State.Namespaces,
     function(const AFileName: string; out AText: string): Boolean
     begin
@@ -181,15 +201,12 @@ begin
     end);
   try
     AddSettings(ARun, mInputs);
+    mInputs.AddRunLine('target', TargetKind(ATarget));
     mInputs.ComparesComponents := ARun.Settings.SbomVulnerabilities <> TSbomVulnerabilitySource.Off;
     mInputs.AddFolder(ARun.Root);
     for mWorkspace in AGroup.Workspaces do
     begin
-      if not mWorkspace.State.Project(mProject) then
-      begin
-        mProject := Default(TProjectInfo);
-      end;
-      mInputs.AddUnitSearch(mProject, mWorkspace.State.UnitLookup);
+      mInputs.AddWorkspace(TCoreFindingsWorkspace.OfWorkspace(mWorkspace));
     end;
     Result := mInputs.State;
   finally
@@ -212,8 +229,8 @@ begin
   begin
     Exit;
   end;
-  Result := TLinterFindingsCache.Create(TFindingsCache.FileBeside(mIndexFile), StateOf(AGroup, ARun),
-    AGroup.Main.Cache.Writes, ARun.ReachOf);
+  Result := TLinterFindingsCache.Create(TFindingsCache.FileBeside(mIndexFile), StateOf(AOptions.CheckTarget,
+    AGroup, ARun), AGroup.Main.Cache.Writes, ARun.ReachOf);
   Result.SetSample(AOptions.VerifyFindingsCache, ARun.FileCount);
 end;
 

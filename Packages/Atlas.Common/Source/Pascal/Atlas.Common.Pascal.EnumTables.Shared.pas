@@ -323,4 +323,7 @@ begin
   Result := mNames;
 end;
 
+initialization
+  TAtlasTextTables.Add('Atlas.Common.Pascal.EnumTables.Shared', cTexts);
+
 end.

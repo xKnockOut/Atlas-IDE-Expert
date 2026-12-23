@@ -376,7 +376,7 @@ var
   mText: string;
 begin
   AEdits := nil;
-  if WaitsForMerge(AContext.Text, AReason) then
+  if WaitsForConflict(AContext.Text, AReason) then
   begin
     Exit(False);
   end;

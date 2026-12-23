@@ -12,14 +12,18 @@ unit Atlas.IDE.Welcome.Shell.Areas;
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 type
   TAtlasIdeWelcomeAreas = class abstract
+  private
+    FOnRefresh: TProc;
   public
-    /// <summary>Titel, Reihenfolge und Inhalt nach den Einstellungen (bei jedem Sync der Steuerung).</summary>
-    procedure Refresh; virtual; abstract;
+    /// <summary>Titel, Reihenfolge und Inhalt nach den Einstellungen (bei jedem Sync der Steuerung). Die Ableitung
+    /// führt ihre Bereiche nach und ruft dann diese Fassung (OnRefresh).</summary>
+    procedure Refresh; virtual;
     /// <summary>Alle anhalten (Beenden der IDE oder Entladen).</summary>
     procedure Stop; virtual; abstract;
     /// <summary>Nach den Frames: alle Quellen freigeben.</summary>
@@ -34,8 +38,21 @@ type
     procedure AnnounceNews(const AItems: TArray<TAtlasWhatsNewItem>); virtual; abstract;
     /// <summary>Karte mit AView zeigen; ohne Karte nichts.</summary>
     procedure ShowNews(AView: TAtlasWhatsNewView); virtual; abstract;
+    /// <summary>Am Ende von Refresh: Kacheln, die kein Bereich hier sind, führen sich nach (eigene Kacheln, #3807).
+    /// nil = ohne.</summary>
+    property OnRefresh: TProc read FOnRefresh write FOnRefresh;
   end;
 
 implementation
+
+uses
+  Atlas.Plugin.Calls.Optional;
+
+{ TAtlasIdeWelcomeAreas }
+
+procedure TAtlasIdeWelcomeAreas.Refresh;
+begin
+  TAtlasCalls.Call(FOnRefresh);
+end;
 
 end.

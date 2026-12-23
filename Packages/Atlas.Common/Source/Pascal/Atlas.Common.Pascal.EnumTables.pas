@@ -80,18 +80,6 @@ type
     class function CreateImplementationTitle: string; static;
     /// <summary>Titel "Tabellen von %s nachziehen" in der Sprache der Oberfläche.</summary>
     class function SyncTitle: string; static;
-    /// <summary>Wie TEnumTableNames.AddTitle.</summary>
-    class function AddTitle: string; static;
-    /// <summary>Wie TEnumTableNames.AddManyTitle.</summary>
-    class function AddManyTitle: string; static;
-    /// <summary>Wie TEnumTableNames.RemoveTitle.</summary>
-    class function RemoveTitle: string; static;
-    /// <summary>Wie TEnumTableNames.RemoveManyTitle.</summary>
-    class function RemoveManyTitle: string; static;
-    /// <summary>Wie TEnumTableNames.AdjustTitle.</summary>
-    class function AdjustTitle: string; static;
-    /// <summary>Wie TEnumTableNames.UncertainSuffix.</summary>
-    class function UncertainSuffix: string; static;
     /// <summary>Hinweis, warum die Stelle geschätzt ist und wie Kommentare wie {osPaid} sie sicher machen; in der
     /// Sprache der Oberfläche.</summary>
     class function UncertainNote: string; static;
@@ -178,36 +166,6 @@ end;
 class function TEnumTables.SyncTitle: string;
 begin
   Result := cTexts[TEditingEnumTablesText.UpdateTablesOf].Text;
-end;
-
-class function TEnumTables.AddTitle: string;
-begin
-  Result := TEnumTableNames.AddTitle;
-end;
-
-class function TEnumTables.AddManyTitle: string;
-begin
-  Result := TEnumTableNames.AddManyTitle;
-end;
-
-class function TEnumTables.RemoveTitle: string;
-begin
-  Result := TEnumTableNames.RemoveTitle;
-end;
-
-class function TEnumTables.RemoveManyTitle: string;
-begin
-  Result := TEnumTableNames.RemoveManyTitle;
-end;
-
-class function TEnumTables.AdjustTitle: string;
-begin
-  Result := TEnumTableNames.AdjustTitle;
-end;
-
-class function TEnumTables.UncertainSuffix: string;
-begin
-  Result := TEnumTableNames.UncertainSuffix;
 end;
 
 class function TEnumTables.UncertainNote: string;

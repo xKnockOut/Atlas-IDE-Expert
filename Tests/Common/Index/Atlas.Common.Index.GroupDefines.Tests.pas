@@ -27,6 +27,9 @@ type
     /// <summary>Baut wie ein Projekt mit ADefines über den Dienst: App.pas als Projektdatei, Shared.pas im
     /// Suchpfad, Suchpfad-Cache ASearchCache. Liefert die Zahl neu gelesener Units.</summary>
     function ServiceParsed(const ADefines: TArray<string>; const ASearchCache: string): Integer;
+    /// <summary>Wie ServiceParsed ohne Suchpfad-Cache: App.pas und AFiles sind Projektdateien und gehören in den
+    /// Projekt-Cache; AReady läuft nach der Projektstufe (nil = nichts).</summary>
+    function ProjectParsed(const ADefines, AFiles: TArray<string>; const AReady: TProc): Integer;
     /// <summary>Defines-Schlüssel und Symbole von Shared.pas im Index, z. B. "WIN32:Nur32".</summary>
     function SharedText: string;
     /// <summary>Baut wie ein Projekt der Gruppe mit ADefines: AFiles als Projektdateien, ASearchFiles im
@@ -62,6 +65,17 @@ type
     /// WIN64 sie nicht in seinen Cache; liegt dort eine Fassung anderer Defines, ersetzt es sie.</summary>
     [Test]
     procedure WritesOnlyUnitsOfOwnDefines;
+    /// <summary>Der Projekt-Cache behält den eigenen Eintrag, wenn im gemeinsamen Index die Fassung eines anderen
+    /// Projekts steht: Der nächste Start liest nichts neu.</summary>
+    [Test]
+    procedure ProjectCacheKeepsOwnVersion;
+    /// <summary>Dasselbe, wenn das andere Projekt beim ersten Aufbau zwischen Projektstufe und Ende dazukommt.
+    /// </summary>
+    [Test]
+    procedure ProjectCacheKeepsVersionOfThisBuild;
+    /// <summary>Einen veralteten Eintrag und den einer entfernten Datei behält er nicht.</summary>
+    [Test]
+    procedure ProjectCacheDropsOutdatedVersion;
     /// <summary>Eine Unit ist in einem Projekt Projekt-Unit (Suchpfad, WIN64), ein anderes (WIN32) erreicht sie
     /// nur über uses: In beiden Reihenfolgen gilt die Fassung als Projekt-Unit, trotz größerem Schlüssel.</summary>
     [Test]
@@ -135,6 +149,12 @@ begin
   end;
 end;
 
+/// <summary>Projekt-Cache eines Projekts mit ADefines.</summary>
+function ProjectCacheOf(const ADefines: TArray<string>): string;
+begin
+  Result := 'C:\Cache3983\' + String.Join('', ADefines) + '.idx';
+end;
+
 { TIndexGroupDefinesTests }
 
 procedure TIndexGroupDefinesTests.Setup;
@@ -195,8 +215,44 @@ begin
     mRequest.Files := ['C:\G\App.pas'];
     mRequest.SearchFiles := ['C:\G\Shared.pas'];
     mRequest.Defines := ADefines;
-    mRequest.CacheFile := 'C:\Cache3983\' + String.Join('', ADefines) + '.idx';
+    mRequest.CacheFile := ProjectCacheOf(ADefines);
     mRequest.SearchCacheFile := ASearchCache;
+    mRequest.LibraryCacheFile := 'C:\Cache3983\Bibliothek' + String.Join('', ADefines) + '.idx';
+    mService.Start(mRequest);
+    mService.WaitFor;
+  finally
+    mService.Free;
+  end;
+  Result := mParsed;
+end;
+
+function TIndexGroupDefinesTests.ProjectParsed(const ADefines, AFiles: TArray<string>;
+  const AReady: TProc): Integer;
+var
+  mService: TIndexService;
+  mRequest: TIndexRequest;
+  mParsed: Integer;
+begin
+  mParsed := -1;
+  mService := TIndexService.Create(FIndex, FFileSystem);
+  try
+    mService.OnFinished :=
+      procedure(const AResult: TIndexBuildResult; AElapsedMs: Int64)
+      begin
+        mParsed := AResult.Parsed;
+      end;
+    mService.OnProjectReady :=
+      procedure(const AResult: TIndexBuildResult; AElapsedMs: Int64)
+      begin
+        if Assigned(AReady) then
+        begin
+          AReady();
+        end;
+      end;
+    mRequest := Default(TIndexRequest);
+    mRequest.Files := TArray<string>.Create('C:\G\App.pas') + AFiles;
+    mRequest.Defines := ADefines;
+    mRequest.CacheFile := ProjectCacheOf(ADefines);
     mRequest.LibraryCacheFile := 'C:\Cache3983\Bibliothek' + String.Join('', ADefines) + '.idx';
     mService.Start(mRequest);
     mService.WaitFor;
@@ -264,6 +320,48 @@ begin
   FIndex := TSymbolIndex.Create;
   ServiceParsed(['WIN64'], cSearch32);
   Assert.AreEqual('WIN64', SharedKeysIn(FFileSystem, cSearch32), 'eigene Fassung ersetzt die fremde');
+end;
+
+procedure TIndexGroupDefinesTests.ProjectCacheKeepsOwnVersion;
+begin
+  FIndex := TSymbolIndex.Create;
+  Assert.AreEqual(2, ProjectParsed(['WIN64'], ['C:\G\Shared.pas'], nil), 'erster Aufbau');
+  ProjectParsed(['WIN32'], ['C:\G\Shared.pas'], nil);
+  Assert.AreEqual('WIN32:Nur32', SharedText);
+  Assert.AreEqual(0, ProjectParsed(['WIN64'], ['C:\G\Shared.pas'], nil), 'gleicher Prozess');
+  Assert.AreEqual('WIN64', SharedKeysIn(FFileSystem, ProjectCacheOf(['WIN64'])));
+  FIndex := TSymbolIndex.Create;
+  Assert.AreEqual(0, ProjectParsed(['WIN64'], ['C:\G\Shared.pas'], nil), 'nächster Start');
+  Assert.AreEqual('WIN64:Nur64', SharedText);
+end;
+
+procedure TIndexGroupDefinesTests.ProjectCacheKeepsVersionOfThisBuild;
+begin
+  FIndex := TSymbolIndex.Create;
+  ProjectParsed(['WIN64'], ['C:\G\Shared.pas'],
+    procedure
+    begin
+      BuildInGroup(['C:\G\Shared.pas'], nil, ['WIN32']);
+    end);
+  Assert.AreEqual('WIN32:Nur32', SharedText);
+  FIndex := TSymbolIndex.Create;
+  Assert.AreEqual(0, ProjectParsed(['WIN64'], ['C:\G\Shared.pas'], nil), 'nächster Start');
+end;
+
+procedure TIndexGroupDefinesTests.ProjectCacheDropsOutdatedVersion;
+begin
+  FIndex := TSymbolIndex.Create;
+  ProjectParsed(['WIN64'], ['C:\G\Shared.pas'], nil);
+  FFiles.Put('C:\G\Shared.pas', cShared + #10, 2);
+  ProjectParsed(['WIN32'], ['C:\G\Shared.pas'], nil);
+  ProjectParsed(['WIN64'], ['C:\G\Shared.pas'], nil);
+  Assert.AreEqual('', SharedKeysIn(FFileSystem, ProjectCacheOf(['WIN64'])), 'Datei geändert');
+  FIndex := TSymbolIndex.Create;
+  ProjectParsed(['WIN64'], ['C:\G\Shared.pas'], nil);
+  Assert.AreEqual('WIN64', SharedKeysIn(FFileSystem, ProjectCacheOf(['WIN64'])));
+  ProjectParsed(['WIN32'], ['C:\G\Shared.pas'], nil);
+  ProjectParsed(['WIN64'], nil, nil);
+  Assert.AreEqual('', SharedKeysIn(FFileSystem, ProjectCacheOf(['WIN64'])), 'nicht mehr im Projekt');
 end;
 
 procedure TIndexGroupDefinesTests.BuildInGroup(const AFiles, ASearchFiles, ADefines: TArray<string>);

@@ -121,6 +121,10 @@ type
     /// Einträge in derselben Baseline.</summary>
     [Test]
     procedure StructureDuplicatesAgainstBaseline;
+    /// <summary>Der Rat zu toten Einträgen nennt den Lauf, der sie entfernt: Der wortgleiche lässt die strukturgleichen
+    /// stehen.</summary>
+    [Test]
+    procedure StaleAdviceNamesTheRunThatHelps;
     /// <summary>JSON nennt neue Kopien je Fassung und tote Einträge; eine unlesbare Baseline oder eine andere
     /// Mindestlänge gibt 3, exclude der Regel nimmt eine Fassung heraus.</summary>
     [Test]
@@ -786,6 +790,23 @@ begin
   Assert.Contains(OutputText, '"newCopies": []');
   // Die wortgleiche Prüfung lässt die strukturgleichen Einträge stehen, auch beim Neuschreiben.
   Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates', '--update-baseline', '--baseline', mBaseline]));
+  Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates=structure', '--baseline', mBaseline]));
+end;
+
+procedure TShellLinterTests.StaleAdviceNamesTheRunThatHelps;
+var
+  mBaseline, mSource: string;
+begin
+  mSource := TPath.Combine(FFolder, 'Src');
+  WriteShapeCopies;
+  mBaseline := Path('kopien.json');
+  Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates=structure', '--update-baseline', '--baseline',
+    mBaseline]));
+  TFile.Delete(Path('Src/Zaehler2.pas'));
+  Assert.AreEqual(1, Run(['--check', mSource, '--check-duplicates=structure', '--baseline', mBaseline]));
+  Assert.Contains(OutputText, '--check-duplicates=structure --update-baseline');
+  Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates=structure', '--update-baseline', '--baseline',
+    mBaseline]));
   Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates=structure', '--baseline', mBaseline]));
 end;
 
