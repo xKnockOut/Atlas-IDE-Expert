@@ -7,9 +7,10 @@
 /// Include-Pfaden des Arbeitsbereichs (Suchpfade des Projekts, Bibliothekspfade
 /// des Compilers). Alles andere ergibt einen Werkzeugfehler mit Begründung.
 /// Für Pfade, die nicht der Aufrufer, sondern eine Datei des Repositorys
-/// nennt, fragt Allows dasselbe ohne Fehler und öffnet dabei keinen Pfad, der
-/// selbst ein Netzwerkpfad ist. Einer Verknüpfung im Arbeitsordner folgt der
-/// Kanonisierer auch dann, wenn sie ins Netz zeigt.
+/// nennt, fragt Allows dasselbe ohne Fehler. Beide Wege öffnen keinen fremden
+/// Netzwerkpfad: Windows meldet den Benutzer dabei am genannten Rechner an.
+/// Einer Verknüpfung im Arbeitsordner folgt der Kanonisierer auch dann, wenn
+/// sie ins Netz zeigt.
 /// Ohne Windows-Abhängigkeit: den Kanonisierer liefert die Shell.</remarks>
 unit Mcp.Paths;
 
@@ -30,6 +31,8 @@ type
     /// <summary>Liegt APath in einem der AFolders? Ohne AFollowLinks nur als Text verglichen, ohne einen der Pfade zu
     /// öffnen.</summary>
     function LiesIn(const APath: string; const AFolders: TArray<string>; AFollowLinks: Boolean): Boolean;
+    /// <summary>Arbeitsordner und die weiteren erlaubten Ordner.</summary>
+    function Folders: TArray<string>;
   public
     /// <summary>ARoot: Arbeitsordner; AExtraRoots: weitere erlaubte Ordner (zur Laufzeit, z. B. erst nach dem
     /// Laden des Projekts bekannt); ACanonicalize: optional, löst Verknüpfungen auf.</summary>
@@ -39,7 +42,8 @@ type
     constructor Create(const ARoot: string; const AExtraRoots: TFunc<TArray<string>>); overload;
     /// <summary>Wie oben nur mit ARoot (AExtraRoots = nil, ACanonicalize = nil).</summary>
     constructor Create(const ARoot: string); overload;
-    /// <summary>Absoluter, geprüfter Pfad zu APath; EMcpToolError außerhalb der erlaubten Ordner.</summary>
+    /// <summary>Absoluter, geprüfter Pfad zu APath; EMcpToolError außerhalb der erlaubten Ordner. Ein Netzwerkpfad
+    /// außerhalb wird schon als Text abgelehnt und nicht geöffnet.</summary>
     function Resolve(const APath: string): string;
     /// <summary>Darf ein Werkzeug APath öffnen, den eine Datei nennt (etwa ein Lesezeichen)? Ja für absolute Pfade in
     /// den erlaubten Ordnern und in AMoreRoots, ohne Ausnahme. Ohne Laufwerk (Netzwerkpfad in jeder Schreibweise)
@@ -133,6 +137,21 @@ begin
     CharInSet(APath[3], ['\', '/']);
 end;
 
+/// <summary>Beginnt APath wie ein Netzwerkpfad (\\Rechner, auch \\?\UNC und \??\UNC, mit jedem Trenner)?</summary>
+function LooksLikeNetwork(const APath: string): Boolean;
+begin
+  Result := (Length(APath) > 1) and CharInSet(APath[1], ['\', '/']) and CharInSet(APath[2], ['\', '/', '?']);
+end;
+
+function TMcpPathGuard.Folders: TArray<string>;
+begin
+  Result := TArray<string>.Create(FRoot);
+  if Assigned(FExtraRoots) then
+  begin
+    Result := Result + FExtraRoots();
+  end;
+end;
+
 function TMcpPathGuard.Allows(const APath: string; const AMoreRoots: TArray<string>): Boolean;
 var
   mFolders: TArray<string>;
@@ -142,12 +161,7 @@ begin
   begin
     Exit;
   end;
-  mFolders := TArray<string>.Create(FRoot);
-  if Assigned(FExtraRoots) then
-  begin
-    mFolders := mFolders + FExtraRoots();
-  end;
-  mFolders := mFolders + AMoreRoots;
+  mFolders := Folders + AMoreRoots;
   try
     // Verknüpfungen aufzulösen öffnet den Pfad: vorher als Text prüfen, was ein Netzwerkpfad sein kann.
     Result := (HasDrive(APath) or LiesIn(APath, mFolders, False)) and LiesIn(APath, mFolders, True);
@@ -168,6 +182,11 @@ begin
   if Trim(APath) = '' then
   begin
     raise EMcpToolError.Create(cTexts[TPathsText.PathMissing].Text);
+  end;
+  // Verknüpfungen aufzulösen öffnet den Pfad: einen Netzwerkpfad vorher als Text prüfen.
+  if LooksLikeNetwork(APath) and not LiesIn(APath, Folders, False) then
+  begin
+    raise EMcpToolError.CreateFmt(cTexts[TPathsText.LiesOutsideTheWorkspaceAnd].Text, [APath, FRoot]);
   end;
   if TPath.IsRelativePath(APath) then
   begin

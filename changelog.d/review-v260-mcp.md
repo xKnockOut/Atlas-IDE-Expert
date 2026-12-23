@@ -10,3 +10,4 @@
 - MCP `find_breaking_commit`: Meldungen zur Erkennung des Kommandozeilen-Compilers stehen im Protokoll des Servers.
 - Der Dialog „Unit aufteilen“ nennt die Zahlen des Servers richtig Codezeilen.
 - Dokumentation: `get_unit_sources` und `get_conditional_symbols` stehen auch in der englischen MCP-Übersicht; „Meine Issues“ nennt die heutigen Schlüssel `issues.*`.
+- Sicherheit: MCP-Werkzeuge öffnen keinen fremden Netzwerkpfad mehr, bevor sie ihn ablehnen. Unter Windows konnte ein Aufruf mit `\\rechner\freigabe` die Anmeldedaten des Benutzers an diesen Rechner senden.
