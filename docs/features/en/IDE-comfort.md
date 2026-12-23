@@ -48,7 +48,7 @@ Back to the [README](../../../README.md)
   - for "assigned to me" Atlas asks each connection once for the login name and keeps it locally
   - a connection that cannot be reached is named below the list, the others stay
 - Permissions known in advance (`issues.rights`): controls for which you lack the permission in the tracker are greyed out right away, with a lock and the reason as a tooltip ("No permission 'Update issue' in ATL")
-  - locked are "Start" (only if it updates the tracker), comments, "Attach…", subtask and link, checklist, dragging and "Assign to me" on the board, the state in the status panel, "Review…", booking time and "New issue"; "Attach as comment" for known errors in the debugger is not shown without the permission
+  - locked are "Start" (only if it updates the tracker), comments, "Attach…", subtask and link, checklist, the fields of the field bar, dragging and "Assign to me" on the board, the state in the status panel, "Review…", booking time and "New issue"; "Attach as comment" for known errors in the debugger is not shown without the permission
   - "Finish" always stays available; its dialog only locks the sections the tracker would reject
   - YouTrack reports the permissions through its Hub, GitHub through your role in the repository (everything is locked in archived ones); in both you can usually change issues you reported even without this permission
   - they are read in the background; "Refresh" in "My issues", in the issue window or on the board and a new sign-in read them again
@@ -88,6 +88,14 @@ Back to the [README](../../../README.md)
   - if the tracker refuses, the window shows its reason and the tags stay
   - small chips also in the rows of "My issues" and on the cards of the board
   - a click on a chip narrows "My issues" to this tag (`tag: {Name}` or `label:Name`, in addition to the selected query); on the board it fills the search field
+- A field bar to change the fields (`issues.preview.fields`), to the right of the content, in a narrow window below the header:
+  - YouTrack: all custom fields in the order of the project, followed by boards and project; GitHub: assignees, labels and milestone, the fields of a GitHub project are still missing
+  - a click on the value (keyboard: Tab, then Enter) opens the choice: a list of values with a search and "Me" on top for people, check marks for several values, otherwise an input that Atlas checks before writing; Esc discards
+  - a state with fixed transitions shows only the allowed ones; "With comment…" or Ctrl+click asks for a comment first
+  - the change goes to the tracker at once; if it is rejected, the old value stays and the tracker's message appears below the field
+  - changing the project asks first, because the key of the issue changes
+  - read-only without a token, a connection or the required permission in the tracker (`issues.rights`); the tooltip of the lock gives the reason
+  - `issues.preview.hiddenFields` hides fields, e.g. "Estimation, Subsystem"
 - Issue ids in the description and comments are links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` and `ATL-12` are recognized as in code, not inside code blocks; project keys only from configured tracker projects
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
@@ -109,6 +117,10 @@ Back to the [README](../../../README.md)
   - commits (diff, jump to the change)
   - pull requests with CI light (GitHub) or with author and state from the VCS integration of YouTrack, there also the linked changes
   - the changed units grouped by project
+- A *History* tab (`issues.preview.history`):
+  - who changed what and when, newest first, with the old value (struck through) and the new one; the tooltip gives the exact time
+  - "Fields only" hides comments, links, mentions, attachments, title and description, "Everything" shows them
+  - "Older…" loads the next 50 entries on YouTrack; on GitHub the whole history comes at once, 1000 entries at most (beyond that the newest are missing, which is stated below the list)
 
 ### Issues in the code
 
@@ -434,6 +446,7 @@ Adds a single block to the staging area of Git; source and file stay as they are
 - If the staging area already has something else at the same place, Atlas leaves it as it is and names the reason in the Messages view.
 - It only works while the change marks compare with the working copy. SVN has no staging area; the command is missing there.
 
+<a id="window-atlasshelf"></a>
 #### Set a block aside (#898, `editor.shelveHunks`)
 
 Takes a changed block out of the source and keeps it, the same for Git and SVN.
@@ -494,8 +507,8 @@ If the file is listed in `Tools/CI/generated-files.json` of its repository, the 
 "Show branches" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Branches* opens the dockable window "Atlas Branches" with the branches of the active project, Git and SVN.
 
 - For each branch the list shows its state, ahead and behind against the *base* (default: main branch), last commit, author and issue. The list appears first, state and distance follow branch by branch in the background. *Show* and the search field narrow it down.
-- "Switch" (Enter, double-click) changes to the branch; with local changes Atlas asks first, and also when it cannot determine them. For a remote Git branch without a local one, the local branch is created with its upstream.
-- "Delete merged …" (Ctrl+G) and "Delete selected …" (Del) first show a dialog with every command. "Remote ones too" and `git branch -D` for equivalent branches are separate check boxes there, off by default; with SVN the dialog has the commit message.
+- "Switch" (Enter, double-click) changes to the branch; with local changes Atlas asks first, and also when it cannot determine them. With unsaved files of the working copy in the editor Atlas does not switch and asks you to save them first. For a remote Git branch without a local one, the local branch is created with its upstream.
+- "Delete merged …" (Ctrl+G) and "Delete selected …" (Del) first show a dialog with every command. "Remote ones too" and `git branch -D` for equivalent branches are separate check boxes there, off by default; with SVN the dialog has the commit message. "Delete merged …" always leaves `main`, `master`, `develop`, `trunk` and the default branch of the server alone, even if the main branch of the project is a different one; selected individually they can be deleted.
 - After the confirmation Atlas reads the state again. Branches that have new commits since they were listed, are no longer merged, have been checked out in the meantime or are gone stay as they are and are named. Remote Git branches have to be contained in the base on one of the servers (remotes), not only in the local one; if no remote has the base, they stay. If the server no longer has a branch (GitHub often deletes it after the pull request), Atlas only removes the local copy (`git branch -d -r`).
 - Before deleting, Atlas appends the last tips with the command to restore them to `Atlas\deleted-branches.txt` below `%LOCALAPPDATA%` (context menu "Open restore list"). If the file cannot be written, nothing is deleted. After `git branch -D` the commits often belong to no branch any more; `git gc` removes such commits (by default once they are older than two weeks), so restore soon.
 - SVN: the list shows the folder of the branches, trunk is not part of it; switching back to trunk happens outside the window.
@@ -507,7 +520,7 @@ The rules:
 - Git: local and remote branches with tip, current branch and deleted upstream ("gone", a hint only), worktrees from `git worktree list` with their folder.
 - State of each branch against the base: ahead/behind (`git rev-list --left-right --count`), "fully contained" (no commit ahead), "equivalent" (squash or rebase merge: `git merge-tree --write-tree` yields the base's tree, with git 2.41 or later and without merge drivers from `.gitattributes`) or "not merged".
 - SVN: branches at the location from `vcs.branch.svn.location` without the last `{name}` part (`{projektwurzel}/branches/{name}` with `^/Kasse/trunk` gives `^/Kasse/branches`), ahead/behind via `svn mergeinfo --show-revs eligible` in both directions; no eligible revisions = merged. If the branch has no revision of its own apart from its creation and the base has taken nothing from it, the state is "no commits of its own": it is not part of "Delete merged" but can be deleted individually. Branches merged without merge tracking stay "not merged".
-- Cleanup: only fully contained branches are preselected. Locked are the current branch, the main branch, the base and branches checked out in a worktree, each together with the local or remote branch of the same name, as well as unmerged and unknown ones; equivalent ones only after an explicit confirmation (`git branch -D`), remote Git branches only with "Remote too" (`git push --force-with-lease=… <remote> --delete …`): if someone has pushed new commits in the meantime, git refuses the deletion. `git branch -d` compares with the tracked branch on the server, or with the current branch if there is none; where it would refuse, `git branch -D` is offered with its own check box. SVN deletes with `svn delete <branch URL> -m "<message>"`, which changes the server.
+- Cleanup: locked are the current branch, the main branch, the base and branches checked out in a worktree, each together with the local or remote branch of the same name, as well as unmerged and unknown ones; equivalent ones only after an explicit confirmation (`git branch -D`), remote Git branches only with "Remote too" (`git push --force-with-lease=… <remote> --delete …`): if someone has pushed new commits in the meantime, git refuses the deletion. `git branch -d` compares with the tracked branch on the server, or with the current branch if there is none; where it would refuse, `git branch -D` is offered with its own check box. SVN deletes with `svn delete <branch URL> -m "<message>"`, which changes the server.
 - All commands are fixed before anything runs; a restore list names branch, last tip and command (`git branch <name> <SHA>`, `git push origin <SHA>:refs/heads/<name>`, `svn copy "^/…/<name>@<revision>" "^/…/<name>@"`). Names with special characters are quoted; for names with `"`, `“`, `”`, `„`, `%`, `$`, `!`, `\` or a backtick the command is missing because a shell evaluates them even inside quotes; name and tip are still listed.
 
 ### Suggest a commit message (#2587)

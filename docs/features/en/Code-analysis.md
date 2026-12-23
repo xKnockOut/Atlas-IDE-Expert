@@ -328,7 +328,7 @@ Compiler errors while typing, without a build.
 
 - When Git or SVN leaves a conflict block in the file (two-way or three-way), Atlas reports one error per block over the whole block (`merge-conflict-marker`) that names both versions, instead of syntax and follow-up errors.
 - Quick fixes: “Take my version”, “Take the other version”, “Take both versions” (own version first, without the base), each one undo step. None of them runs on save or as a bulk fix.
-- Atlas reads the rest of the unit with your own version: outline, hover, completion and the other rules keep working. Formatting waits until the conflict is resolved.
+- Atlas reads the rest of the unit with your own version: outline, hover, completion and the other rules keep working. Formatting, "Clean up uses" and the slash commands `/fmt`, `/sortuses` and `/cleanuses` change nothing until the conflict is resolved; formatting and the slash commands give the reason.
 - `--check` and the MCP tool `get_diagnostics` also report markers in forms (`.dfm`, `.fmx`), includes and project files (`.dproj`, `.groupproj`).
 
 #### Method headers, interfaces, units
@@ -726,7 +726,7 @@ Compiler errors while typing, without a build.
   - Groups with the same features from 10 cases appear in the dialog ("Handler with a fallback value when reading as best as it can" for `catch-all-without-raise`); the lines name rule, cases and features, the right side shows details, example places and the suggestion.
   - Suggestions: numbers into the option `allowed`, a path exception `exclude`, a new option of the rule or "Report the pattern as a false alarm".
   - "Apply" writes the numbers or patterns into `rules` of the project's `atlas.json` (comments and other keys stay), but only where the rule already has the option; otherwise "Copy as issue text" remains (features and suggestion, without paths and names of the project).
-  - "Report the pattern as a false alarm …" opens the dialog of [Report a false alarm](#report-a-false-alarm-with-a-minimal-case-2604) without a case, with the features as the reason; the button exists only with `problems.reportFalseAlarm`.
+  - "Report the pattern as a false alarm …" opens the dialog of [Report a false alarm](../../../README.md#report-a-false-alarm) without a case, with the features as the reason; the button exists only with `problems.reportFalseAlarm`.
   - Nothing is changed or sent before a click. Setting: `ruleChecks.suppressionPatterns` (default on; off = no button).
 - **Compiler check after saving** and the messages of the "Build" tab
 - **Check search paths and defines** of the active project (card on the Atlas welcome page)

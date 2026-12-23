@@ -34,6 +34,9 @@ type
     /// <summary>Collect und CheckServer über eine Umsetzung mit festen Antworten.</summary>
     [Test]
     procedure CollectAndCheckServerThroughVcs;
+    /// <summary>„Server prüfen“, bevor die Revision da ist: CheckServer lädt sie zuerst.</summary>
+    [Test]
+    procedure CheckServerLoadsMissingRevision;
     /// <summary>#3990: FillRevision/FillChanges ohne Zeile oder Umsetzung lassen die Liste stehen bzw. nennen den
     /// Grund; Änderungen zählen ohne unversionierte Dateien.</summary>
     [Test]
@@ -406,22 +409,45 @@ begin
   mFake.Commits := 3;
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, TAtlasVcsWorkingCopies.CheckServer(mList, 4, mExternals));
   Assert.AreEqual(3, mList.Rows[4].Incoming);
-  Assert.AreEqual('log Packages/Kunden/trunk 4711', mFake.Calls[1]);
+  Assert.AreEqual('svnversion Packages/Kunden', mFake.Calls[1], 'noch nicht geladen');
+  Assert.AreEqual('log Packages/Kunden/trunk 4711', mFake.Calls[2]);
   mFake.Commits := 0;
   TAtlasVcsWorkingCopies.CheckServer(mList, 1, mExternals);
-  Assert.AreEqual('log Packages/Basis/trunk 48211', mFake.Calls[2]);
+  Assert.AreEqual('log Packages/Basis/trunk 48211', mFake.Calls[3]);
   Assert.AreEqual(0, mList.Rows[1].Incoming);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, TAtlasVcsWorkingCopies.CheckServer(mList, 3, mExternals));
   Assert.AreEqual(-1, mList.Rows[3].Incoming);
   // Festschreiben: propset im definierenden Ordner, kein Commit.
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, TAtlasVcsWorkingCopies.Pin(mList, 1, mExternals));
   Assert.AreEqual('propset [] -r 48211 ^/Packages/Basis/trunk Packages/Basis'#10 +
-    '-r 4711 ^/Packages/Kunden/trunk Packages/Kunden'#10, mFake.Calls[3]);
-  Assert.AreEqual(4, Integer(Length(mFake.Calls)));
+    '-r 4711 ^/Packages/Kunden/trunk Packages/Kunden'#10, mFake.Calls[4]);
+  Assert.AreEqual(5, Integer(Length(mFake.Calls)));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.NoWorkingCopy, TAtlasVcsWorkingCopies.Collect(nil).Outcome);
   mFake.Calls := nil;
   mFake.StatusText := '';
   mFake.ExternalsText := '';
+  mList := TAtlasVcsWorkingCopyList.Empty;
+end;
+
+procedure TAtlasVcsWorkingCopiesTests.CheckServerLoadsMissingRevision;
+var
+  mFake: TFakeSvn;
+  mExternals: IAtlasVcsSvnExternals;
+  mList: TAtlasVcsWorkingCopyList;
+begin
+  mFake := TFakeSvn.Create;
+  mExternals := mFake;
+  mFake.Commits := 2;
+  mList := TAtlasVcsWorkingCopyList.Empty;
+  mList.Kind := TAtlasVcsKind.Svn;
+  mList.Rows := TAtlasVcsWorkingCopies.FromSvn(Root, 'Kasse/trunk', '48231', Externals, '');
+  Assert.IsFalse(mList.Rows[1].Loaded);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, TAtlasVcsWorkingCopies.CheckServer(mList, 1, mExternals));
+  Assert.AreEqual('svnversion Packages/Basis|log Packages/Basis/trunk 48211', string.Join('|', mFake.Calls));
+  Assert.IsTrue(mList.Rows[1].Loaded);
+  Assert.AreEqual('48211', mList.Rows[1].Revision);
+  Assert.AreEqual(2, mList.Rows[1].Incoming);
+  mFake.Calls := nil;
   mList := TAtlasVcsWorkingCopyList.Empty;
 end;
 

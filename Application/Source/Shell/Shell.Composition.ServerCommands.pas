@@ -23,7 +23,8 @@ uses
   Lsp.ProjectOptions,
   Lsp.SbomComponents,
   Core.Sbom,
-  Core.Workspace;
+  Core.Workspace,
+  Shell.Composition.Contract;
 
 type
   TShellServerStatusFunc = reference to function(AAnonymize: Boolean): TJSONObject;
@@ -54,6 +55,9 @@ type
     /// <summary>Der Arbeitsbereich der Datei hinter der URI; mit '' alle. Unter der Sperre der
     /// Arbeitsbereiche.</summary>
     Workspaces: TShellServerWorkspacesFunc;
+    /// <summary>Ruft den Besucher mit allen Arbeitsbereichen auf; die Sperre hält, bis er fertig ist. Für kurze Zugriffe
+    /// aus nebenläufigen Befehlen: Hinter Workspaces kann ein Arbeitsbereich schon freigegeben sein.</summary>
+    VisitWorkspaces: TShellVisitWorkspacesProc;
     IsSelectedProject: TShellServerSelectedFunc;
     /// <summary>Aktives Projekt der IDE.</summary>
     ActiveProject: TShellServerTextFunc;
@@ -571,22 +575,29 @@ end;
 
 function TShellServerCommands.RunMentionNames(const AArguments: TJSONArray): TJSONValue;
 var
-  mWorkspace: TCoreWorkspace;
   mIndexes: TArray<ISymbolIndex>;
   mComplete: Boolean;
-  mReason: string;
 begin
   mIndexes := nil;
   mComplete := True;
-  // Auch Arbeitsbereiche ohne Projektdatei zählen für mComplete: Ihr Projekt wird noch gesucht oder geladen.
-  for mWorkspace in FServices.Workspaces('') do
-  begin
-    mComplete := mComplete and mWorkspace.RuleReady(mReason);
-    if mWorkspace.State.ProjectFileName <> '' then
+  // Auch Arbeitsbereiche ohne Projektdatei zählen für mComplete: Ihr Projekt wird noch gesucht oder geladen. Unter der
+  // Sperre: Der Befehl läuft nebenläufig, die Nachrichtenschleife kann derweil einen Arbeitsbereich entfernen. Die
+  // Indexe leben danach über ihre Referenz weiter.
+  FServices.VisitWorkspaces(
+    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+    var
+      mWorkspace: TCoreWorkspace;
+      mReason: string;
     begin
-      mIndexes := mIndexes + [mWorkspace.Index];
-    end;
-  end;
+      for mWorkspace in AWorkspaces do
+      begin
+        mComplete := mComplete and mWorkspace.RuleReady(mReason);
+        if mWorkspace.State.ProjectFileName <> '' then
+        begin
+          mIndexes := mIndexes + [mWorkspace.Index];
+        end;
+      end;
+    end);
   Result := TLspMentionNames.Run(AArguments, mIndexes, mComplete and (mIndexes <> nil));
 end;
 

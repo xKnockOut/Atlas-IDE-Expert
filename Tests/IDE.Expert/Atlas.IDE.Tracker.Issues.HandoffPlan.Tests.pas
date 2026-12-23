@@ -54,6 +54,10 @@ type
     /// <summary>Noch nicht im Feld: Ein gesendeter Kommentar gehört nicht zu dieser Weitergabe.</summary>
     [Test]
     procedure WaitingDraftIsNotSent;
+    /// <summary>Das Issue hat nach einem Projektwechsel eine andere Kennung: Wartende und schon eingesetzte Entwürfe
+    /// gelten dort, die anderer Issues bleiben.</summary>
+    [Test]
+    procedure MovedIssueKeepsItsNotes;
     [Test]
     procedure FinishedOnlyOnSuccess;
     /// <summary>Nach dem Abmelden des Aufrufers kommt keine Rückmeldung mehr an (Regel 3); der Entwurf bleibt.
@@ -202,6 +206,20 @@ begin
   FJobs.Sent(cTracker, 'ATL-1', cDraft);
   Assert.AreEqual('', FDone);
   Assert.AreEqual(cDraft, FJobs.TakeDraft(cTracker, 'ATL-1'), 'wartet weiter');
+end;
+
+procedure TAtlasHandoffPlanTests.MovedIssueKeepsItsNotes;
+begin
+  FJobs.Add(cTracker, 'ATL-1', cDraft, Done('a'));
+  FJobs.TakeDraft(cTracker, 'ATL-1');
+  FJobs.Add(cTracker, 'ATL-1', 'Summe prüfen', Done('b'));
+  FJobs.Add(cTracker, 'ATL-2', 'Rand prüfen', Done('c'));
+  FJobs.Move(cTracker, 'atl-1', 'github.com/beispiel/neu', 'NEU-7');
+  Assert.AreEqual('', FJobs.TakeDraft(cTracker, 'ATL-1'));
+  Assert.AreEqual('Summe prüfen', FJobs.TakeDraft('github.com/beispiel/neu', 'NEU-7'), 'der wartende');
+  FJobs.Sent('github.com/beispiel/neu', 'NEU-7', cDraft);
+  Assert.AreEqual('a;', FDone, 'der eingesetzte');
+  Assert.AreEqual('Rand prüfen', FJobs.TakeDraft(cTracker, 'ATL-2'));
 end;
 
 procedure TAtlasHandoffPlanTests.FinishedOnlyOnSuccess;

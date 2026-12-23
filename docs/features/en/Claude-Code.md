@@ -4,7 +4,7 @@ Back to the [README](../../../README.md)
 
 ## MCP tools
 
-The server offers Claude Code 66 MCP tools:
+The server offers Claude Code MCP tools (all of them with their parameters in [MCP.md](../../en/MCP.md)):
 
 ### Search and understand
 

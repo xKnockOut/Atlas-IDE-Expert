@@ -300,7 +300,8 @@ type
     Tokens: TArray<TPascalToken>;
     Index: Integer;
     FileName: string;
-    Symbols: TArray<TIndexSymbol>;
+    /// <summary>Gehört Collect.</summary>
+    Calls: TOutputCalls;
     Found: TList<TOutputPattern>;
     /// <summary>Index des letzten De-Musters in Found; -1 ohne.</summary>
     LastDe: Integer;
@@ -421,10 +422,10 @@ begin
   begin
     Exit;
   end;
-  mPattern.Call := TOutputCalls.CallOf(Tokens, mStart);
+  mPattern.Call := Calls.CallOf(mStart);
   if mPattern.Call <> '' then
   begin
-    mPattern.Routine := TOutputCalls.RoutineAt(Symbols, mPattern.Position);
+    mPattern.Routine := Calls.RoutineAt(mPattern.Position);
   end;
   if FieldBefore(mStart, 'En') and (LastDe >= 0) then
   begin
@@ -490,10 +491,11 @@ begin
     end;
     mReader.Tokens := mTokens.ToArray;
     mReader.FileName := AFileName;
-    mReader.Symbols := ASymbols;
+    mReader.Calls := TOutputCalls.Create(mReader.Tokens, ASymbols);
     mReader.Run;
     Result := mReader.Found.ToArray;
   finally
+    mReader.Calls.Free;
     mReader.Found.Free;
     mTokens.Free;
   end;

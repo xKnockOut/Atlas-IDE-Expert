@@ -242,6 +242,13 @@ begin
   Result := TrimRight(Result) + sLineBreak;
 end;
 
+/// <summary>AValue als Feld AName in AObject, auch 0: Format 1 nennt jeden Zähler, damit ein Skript ihn ohne Prüfung
+/// lesen kann.</summary>
+procedure AddCounter(AObject: TJSONObject; const AName: string; AValue: Int64);
+begin
+  AObject.AddPair(AName, TJSONNumber.Create(AValue));
+end;
+
 function ReasonsJson(const AUnit: TUnitResolution): TJSONObject;
 var
   mReason: TResolutionReason;
@@ -249,7 +256,7 @@ begin
   Result := TJSONObject.Create;
   for mReason := Low(TResolutionReason) to High(TResolutionReason) do
   begin
-    TJsonBuild.AddNumber(Result, cReasonNames[mReason], AUnit.Reasons[mReason]);
+    AddCounter(Result, cReasonNames[mReason], AUnit.Reasons[mReason]);
   end;
 end;
 
@@ -261,11 +268,11 @@ begin
     TJsonBuild.AddText(Result, 'unit', AUnit.UnitName);
     TJsonBuild.AddText(Result, 'file', AUnit.FileName);
   end;
-  TJsonBuild.AddNumber(Result, 'usages', AUnit.Usages);
-  TJsonBuild.AddNumber(Result, 'sure', AUnit.Sure);
-  TJsonBuild.AddNumber(Result, 'uncertain', AUnit.Uncertain);
-  TJsonBuild.AddNumber(Result, 'unresolved', AUnit.Unresolved);
-  TJsonBuild.AddNumber(Result, 'sharePermille', TResolutionCoverageReport.SharePermille(AUnit));
+  AddCounter(Result, 'usages', AUnit.Usages);
+  AddCounter(Result, 'sure', AUnit.Sure);
+  AddCounter(Result, 'uncertain', AUnit.Uncertain);
+  AddCounter(Result, 'unresolved', AUnit.Unresolved);
+  AddCounter(Result, 'sharePermille', TResolutionCoverageReport.SharePermille(AUnit));
   Result.AddPair('reasons', ReasonsJson(AUnit));
 end;
 
@@ -300,11 +307,11 @@ var
 begin
   mRoot := TJSONObject.Create;
   try
-    TJsonBuild.AddNumber(mRoot, 'format', cFormat);
+    AddCounter(mRoot, 'format', cFormat);
     TJsonBuild.AddText(mRoot, 'section', 'resolution');
-    TJsonBuild.AddNumber(mRoot, 'generation', AResult.Generation);
-    TJsonBuild.AddNumber(mRoot, 'unitCount', Length(AResult.Units));
-    TJsonBuild.AddNumber(mRoot, 'unreadable', AResult.Unreadable);
+    AddCounter(mRoot, 'generation', AResult.Generation);
+    AddCounter(mRoot, 'unitCount', Length(AResult.Units));
+    AddCounter(mRoot, 'unreadable', AResult.Unreadable);
     mRoot.AddPair('total', CountsJson(AResult.Total));
     mRoot.AddPair('units', UnitsJson(AResult.Units, ALimit));
     Result := mRoot.ToJSON([]);

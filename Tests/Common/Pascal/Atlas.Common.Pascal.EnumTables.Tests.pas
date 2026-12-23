@@ -41,6 +41,10 @@ type
     procedure RepairAddsResourceString;
     [Test]
     procedure RepairNothingToDo;
+    /// <summary>Die Titel der Korrekturen stehen im Verzeichnis der Texttabellen; nur dort prüft AllTablesComplete
+    /// Platzhalter und fehlende Übersetzungen.</summary>
+    [Test]
+    procedure TitlesAreRegisteredTexts;
   end;
 
 implementation
@@ -51,6 +55,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.EnumTables,
   Atlas.Tests.SourceText,
   Atlas.Common.Pascal.EnumTables.Repair,
@@ -320,6 +325,19 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TEnumTablesTests.TitlesAreRegisteredTexts;
+var
+  mTable: TAtlasTextTable;
+  mFound: Boolean;
+begin
+  mFound := False;
+  for mTable in TAtlasTextTables.Tables do
+  begin
+    mFound := mFound or (mTable.Texts[0].Text = TEnumTableNames.AddTitle);
+  end;
+  Assert.IsTrue(mFound);
 end;
 
 initialization

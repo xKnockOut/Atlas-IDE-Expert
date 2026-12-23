@@ -193,9 +193,10 @@ const
   cUnusedUsesFindingId = 'unused-uses';
   /// <summary>Regel der uses, die nur die implementation braucht (#1136); wie cUnusedUsesFindingId.</summary>
   cUsesOnlyInImplementationFindingId = 'uses-only-in-implementation';
+  /// <summary>Fehler, dass eine Regel für die Unit mit einer Ausnahme gescheitert ist (#3090); ihre Befunde
+  /// fehlen dann.</summary>
+  cRuleFailedRuleId = 'rule-failed';
 
-/// <summary>Kennwort der Konfidenz: "hoch", "mittel", "niedrig".</summary>
-function ConfidenceText(AConfidence: TRuleConfidence): string;
 /// <summary>
 ///   Kennung der Konfidenz für Maschinen: "high", "medium", "low". Steht als
 ///   eigenes Feld neben der Meldung (LSP data.confidence, JSON, SARIF), nie im
@@ -216,18 +217,6 @@ begin
   Result.Finding := AFinding;
   Result.FileName := AFileName;
   Result.Text := AText;
-end;
-
-function ConfidenceText(AConfidence: TRuleConfidence): string;
-begin
-  case AConfidence of
-    TRuleConfidence.Low:
-      Result := 'niedrig';
-    TRuleConfidence.Medium:
-      Result := 'mittel';
-  else
-    Result := 'hoch';
-  end;
 end;
 
 function SeverityName(ASeverity: TRuleSeverity): string;

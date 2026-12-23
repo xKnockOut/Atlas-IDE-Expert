@@ -314,7 +314,7 @@ Compilerfehler schon beim Tippen, ohne Build.
 
 - Lässt Git oder SVN einen Konfliktblock in der Datei stehen (Zwei- oder Dreiwege), meldet Atlas je Block einen Fehler über den ganzen Block (`merge-conflict-marker`), der beide Fassungen nennt, statt Syntax- und Folgefehlern.
 - Schnellkorrekturen: „Meine Fassung nehmen“, „Andere Fassung nehmen“, „Beide Fassungen nehmen“ (eigene zuerst, ohne Basis), jede ein Rückgängig-Schritt. Keine läuft beim Speichern oder als Sammelkorrektur.
-- Den Rest der Unit liest Atlas mit der eigenen Fassung: Gliederung, Hover, Vervollständigung und die übrigen Regeln gehen weiter. Formatieren wartet, bis der Konflikt gelöst ist.
+- Den Rest der Unit liest Atlas mit der eigenen Fassung: Gliederung, Hover, Vervollständigung und die übrigen Regeln gehen weiter. Formatieren, „uses aufräumen“ und die Schnellbefehle `/fmt`, `/sortuses` und `/cleanuses` ändern nichts, bis der Konflikt gelöst ist; Formatieren und die Schnellbefehle nennen den Grund.
 - `--check` und das MCP-Werkzeug `get_diagnostics` melden Marken auch in Formularen (`.dfm`, `.fmx`), Includes und Projektdateien (`.dproj`, `.groupproj`).
 
 #### Deklarationen und Implementierung
@@ -632,7 +632,7 @@ Absichtlich Ungenutztes per `deadCode.keepAttributes` (z. B. `[Schnittstelle]`) 
   - Gruppen mit denselben Merkmalen ab 10 Fällen erscheinen im Dialog („Handler mit Vorgabewert beim Lesen nach Kräften“ bei `catch-all-without-raise`); die Zeilen nennen Regel, Fälle und Merkmale, rechts stehen Einzelheiten, Beispielstellen und der Vorschlag.
   - Vorschläge: Zahlen in die Option `allowed`, eine Pfadausnahme `exclude`, eine neue Option der Regel oder „Muster als Fehlalarm melden“.
   - „Übernehmen“ schreibt die Zahlen oder Muster in `rules` von `atlas.json` des Projekts (Kommentare und andere Schlüssel bleiben), aber nur, wo die Regel die Option schon hat; sonst bleibt „Als Issue-Text kopieren“ (Merkmale und Vorschlag, ohne Pfade und Namen des Projekts).
-  - „Muster als Fehlalarm melden …“ öffnet den Dialog aus [Fehlalarm melden](#fehlalarm-melden-mit-minimalfall-2604) ohne Fall, mit den Merkmalen als Begründung; es gibt den Knopf nur mit `problems.reportFalseAlarm`.
+  - „Muster als Fehlalarm melden …“ öffnet den Dialog aus [Fehlalarm melden](../../../README_DE.md#fehlalarm-melden) ohne Fall, mit den Merkmalen als Begründung; es gibt den Knopf nur mit `problems.reportFalseAlarm`.
   - Vor einem Klick wird nichts geändert und nichts gesendet. Einstellung: `ruleChecks.suppressionPatterns` (Vorgabe an; aus = kein Knopf).
 
 <a id="window-atlasbaseline"></a>

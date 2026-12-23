@@ -4,7 +4,7 @@ Zurück zum [README](../../../README_DE.md)
 
 ## MCP-Werkzeuge
 
-Der Server bietet Claude Code 66 MCP-Werkzeuge, jeweils mit Vorschau:
+Der Server bietet Claude Code MCP-Werkzeuge (alle mit Parametern in [MCP.md](../../MCP.md)), jeweils mit Vorschau:
 
 - **Code verstehen:**
   - Symbole suchen

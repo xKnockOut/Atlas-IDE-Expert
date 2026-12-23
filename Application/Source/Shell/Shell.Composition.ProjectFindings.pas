@@ -73,78 +73,16 @@ uses
   System.SysUtils,
   System.Classes,
   System.Hash,
-  System.Generics.Collections,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.FindingsCache,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Index.IdeProject,
-  Atlas.Common.Projects.Contract,
-  Atlas.Common.Projects.Contract.UnitLookup,
   Rules.Scopes,
   Core.FindingsCache,
   Core.Workspace;
 
-type
-  /// <summary>Was ein Arbeitsbereich zum Laufschlüssel beiträgt.</summary>
-  TWorkspacePart = record
-    Root: string;
-    ProjectFile: string;
-    Namespaces: TArray<string>;
-    /// <summary>Übrige Angaben als „Name|Wert“.</summary>
-    Lines: TArray<string>;
-    /// <summary>Projekt; Default ohne.</summary>
-    Project: TProjectInfo;
-    /// <summary>Unit-Suche des Compilers; nil ohne.</summary>
-    Lookup: IUnitLookup;
-    /// <summary>True, wenn er seine Komponenten mit OSV.dev abgleicht.</summary>
-    ComparesComponents: Boolean;
-  end;
-
-/// <summary>Paare als „Name=Wert“ mit Zeilenumbruch.</summary>
-function PairsText(const APairs: TArray<TPair<string, string>>): string;
-var
-  mPair: TPair<string, string>;
-begin
-  Result := '';
-  for mPair in APairs do
-  begin
-    Result := Result + mPair.Key + '=' + mPair.Value + #10;
-  end;
-end;
-
-/// <summary>Angaben des Arbeitsbereichs AWorkspace; Aufrufer hält die Sperre der Arbeitsbereiche.</summary>
-function PartOf(AWorkspace: TCoreWorkspace): TWorkspacePart;
-var
-  mContext: TIdeProjectContext;
-  mDefines: TArray<string>;
-begin
-  Result := Default(TWorkspacePart);
-  Result.Root := AWorkspace.Root;
-  Result.ProjectFile := AWorkspace.State.ProjectFileName;
-  Result.Namespaces := AWorkspace.State.Namespaces;
-  AWorkspace.State.Defines(mDefines);
-  Result.Lines := TArray<string>.Create('root|' + AWorkspace.Root, 'project|' + Result.ProjectFile,
-    'settings|' + AWorkspace.Configuration.SettingsKey,
-    'delphi|' + AWorkspace.State.DelphiVersion + '|' + AWorkspace.State.BdsRoot,
-    'defines|' + string.Join(';', mDefines), 'namespaces|' + string.Join(';', Result.Namespaces),
-    'includes|' + string.Join(';', AWorkspace.State.IncludePaths));
-  Result.Lookup := AWorkspace.State.UnitLookup;
-  Result.ComparesComponents := AWorkspace.Configuration.Settings.SbomVulnerabilities <> TSbomVulnerabilitySource.Off;
-  if AWorkspace.State.Project(Result.Project) then
-  begin
-    Result.Lines := Result.Lines + ['properties|' + Result.Project.MainSource + '|' + Result.Project.Config + '|' +
-      Result.Project.Platform + '|' + PairsText(Result.Project.Properties)];
-  end;
-  if AWorkspace.Setup.IdeContext(Result.ProjectFile, mContext) then
-  begin
-    Result.Lines := Result.Lines + ['ide|' + mContext.Key + '|' + mContext.NamingKey];
-  end;
-end;
-
 /// <summary>Angaben aller Arbeitsbereiche.</summary>
-function PartsOf(const ASource: TShellProjectFindingsSource): TArray<TWorkspacePart>;
+function PartsOf(const ASource: TShellProjectFindingsSource): TArray<TCoreFindingsWorkspace>;
 var
-  mParts: TArray<TWorkspacePart>;
+  mParts: TArray<TCoreFindingsWorkspace>;
 begin
   mParts := nil;
   ASource.Visit(
@@ -154,7 +92,7 @@ begin
     begin
       for mWorkspace in AItems do
       begin
-        mParts := mParts + [PartOf(mWorkspace)];
+        mParts := mParts + [TCoreFindingsWorkspace.OfWorkspace(mWorkspace)];
       end;
     end);
   Result := mParts;
@@ -259,10 +197,10 @@ begin
 end;
 
 /// <summary>Nimmt die Ordner aus AParts auf, Unterordner eines schon aufgenommenen nicht noch einmal.</summary>
-procedure AddRoots(const AParts: TArray<TWorkspacePart>; AInputs: TCoreFindingsInputs);
+procedure AddRoots(const AParts: TArray<TCoreFindingsWorkspace>; AInputs: TCoreFindingsInputs);
 var
   mRoots: TStringList;
-  mPart: TWorkspacePart;
+  mPart: TCoreFindingsWorkspace;
   mRoot, mLast: string;
 begin
   mRoots := TStringList.Create;
@@ -295,10 +233,9 @@ function StateOf(const AServices: TShellProjectFindingsServices; const ACancelle
   ICoreFindingsState;
 var
   mIndex: ISymbolIndex;
-  mParts: TArray<TWorkspacePart>;
-  mPart: TWorkspacePart;
+  mParts: TArray<TCoreFindingsWorkspace>;
+  mPart: TCoreFindingsWorkspace;
   mNamespaces: TArray<string>;
-  mLine: string;
   mCheckpoint: TProc;
   mInputs: TCoreFindingsInputs;
 begin
@@ -320,14 +257,7 @@ begin
     mInputs.Checkpoint := mCheckpoint;
     for mPart in mParts do
     begin
-      for mLine in mPart.Lines do
-      begin
-        // Mit dem Projekt davor: Der Laufschlüssel sortiert seine Zeilen.
-        mInputs.AddRunLine('workspace|' + mPart.Root + '|' + mPart.ProjectFile, mLine);
-      end;
-      mInputs.AddRunFile(mPart.ProjectFile);
-      mInputs.AddUnitSearch(mPart.Project, mPart.Lookup);
-      mInputs.ComparesComponents := mInputs.ComparesComponents or mPart.ComparesComponents;
+      mInputs.AddWorkspace(mPart);
     end;
     if Assigned(AServices.IdeTypesKey) then
     begin

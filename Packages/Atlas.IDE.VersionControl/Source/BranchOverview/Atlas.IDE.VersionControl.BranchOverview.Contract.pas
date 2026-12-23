@@ -85,8 +85,8 @@ type
     Failed: TArray<TAtlasVcsBranchStep>;
     /// <summary>Grund des ersten Fehlers; Ok ohne Fehler.</summary>
     Reason: TAtlasVcsOutcome;
-    /// <summary>Nach einem Fehler, der alle treffen würde (Anmeldung, Zeitlimit, Werkzeug), nicht mehr ausgeführte
-    /// Schritte.</summary>
+    /// <summary>Nicht ausgeführte Schritte: nach einem Fehler, der alle treffen würde (Anmeldung, Zeitlimit,
+    /// Werkzeug), und auf dem Server zu lokalen Branches, deren Löschen gescheitert ist.</summary>
     Skipped: Integer;
     /// <summary>Nicht gelöscht, weil sich der Branch seit dem Einlesen geändert hat, nicht mehr löschbar ist oder auf
     /// dem Server noch nicht in der Basis liegt.</summary>
@@ -113,30 +113,25 @@ type
     /// im Hintergrund.</summary>
     function Measure(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsBranchStatus;
-    /// <summary>Schaltet auf ABranch um; aus einem entfernten Git-Branch wird der lokale gleichen Namens. Startet
-    /// Prozesse: nur im Hintergrund.</summary>
+    /// <summary>Schaltet auf ABranch um; aus einem entfernten Git-Branch wird der lokale gleichen Namens, der dieses
+    /// Remote verfolgt; gibt es ihn schon, gilt er. Startet Prozesse: nur im Hintergrund.</summary>
     function Switch(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
-    /// <summary>Reihenfolge der Anzeige: aktueller Branch, lokale, entfernte, je nach dem letzten Commit, der neueste
-    /// zuerst.</summary>
-    function Arranged(const ABranches: TArray<TAtlasVcsBranchStatus>): TArray<TAtlasVcsBranchStatus>;
-    /// <summary>Hauptbranch unter ABranches: AConfigured (Projekt), sonst der übliche Name; Git nimmt ersatzweise den
-    /// entfernten Branch gleichen Namens. '' ohne Treffer; SVN immer ein Pfad.</summary>
-    function MainOf(AKind: TAtlasVcsKind; const AConfigured: string;
-      const ABranches: TArray<TAtlasVcsBranchStatus>): string;
     /// <summary>Auswahl „Basis“: der Hauptbranch zuerst, dann die übrigen Branches.</summary>
     function Bases(const AData: TAtlasBranchOverviewData): TArray<string>;
     /// <summary>Gezeigte Branches nach AFilter; ASearch trifft Name, Autor, Kennung und Titel des Issues.</summary>
     function Shown(const AData: TAtlasBranchOverviewData; AFilter: TAtlasBranchFilter;
       const ASearch: string): TArray<Integer>;
-    /// <summary>Rolle des Branchs AIndex, auch des entfernten Hauptbranchs.</summary>
-    function RoleOf(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasBranchRole;
+    /// <summary>Rolle jedes Branchs in der Reihenfolge von Branches, auch des entfernten Hauptbranchs. Sie hängt nur
+    /// an den Namen, nicht am gemessenen Stand.</summary>
+    function Roles(const AData: TAtlasBranchOverviewData): TArray<TAtlasBranchRole>;
     /// <summary>Zahlen der Statuszeile.</summary>
     function Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts;
     /// <summary>Warum der Branch AIndex auch mit allen Haken nicht gelöscht wird; None = löschbar.</summary>
     function Block(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsCleanupBlock;
     /// <summary>„Gemergte löschen …“: alle Branches, die mit allen Haken löschbar sind; ohne die unbenutzten von SVN,
-    /// die löscht nur „Auswahl löschen …“.</summary>
+    /// main, master, develop, trunk und den Standardbranch des Servers. Die löscht nur „Auswahl löschen …“.
+    /// </summary>
     function Merged(const AData: TAtlasBranchOverviewData): TArray<Integer>;
     /// <summary>„Auswahl löschen …“: löschbare Branches aus ASelected, zu lokalen auch die entfernten gleichen
     /// Namens (für „Entfernte auch“).</summary>
@@ -147,13 +142,14 @@ type
     function Request(const AData: TAtlasBranchOverviewData; const AIndexes: TArray<Integer>;
       const AOptions: TAtlasBranchDeleteOptions): TAtlasVcsCleanupRequest;
     /// <summary>Lässt sich auf den Branch AIndex umschalten? Nicht auf den aktuellen und nicht auf einen, der in einem
-    /// anderen Ordner ausgecheckt ist.</summary>
+    /// anderen Ordner ausgecheckt ist, auch nicht auf den entfernten dazu.</summary>
     function CanSwitch(const AData: TAtlasBranchOverviewData; AIndex: Integer): Boolean;
     /// <summary>Abschnitt der Wiederherstellungsliste für ARequest: Kopf mit Zeit AWhen und Ordner ARoot, je Branch
     /// Name, letzter Stand und Befehl; '' ohne löschbare Branches.</summary>
     function RestoreText(const ARequest: TAtlasVcsCleanupRequest; const ARoot: string; AWhen: TDateTime): string;
-    /// <summary>Führt ASteps nacheinander aus. Ein Fehler betrifft nur seinen Branch; fehlen Anmeldung oder Werkzeug
-    /// oder läuft das Zeitlimit ab, endet der Lauf. Startet Prozesse: nur im Hintergrund.</summary>
+    /// <summary>Führt ASteps nacheinander aus. Ein Fehler betrifft nur seinen Branch: Lässt sich der lokale nicht
+    /// löschen, bleibt auch der auf dem Server. Fehlen Anmeldung oder Werkzeug oder läuft das Zeitlimit ab, endet der
+    /// Lauf. Startet Prozesse: nur im Hintergrund.</summary>
     function Run(const ABranching: IAtlasVcsBranching;
       const ASteps: TArray<TAtlasVcsBranchStep>): TAtlasBranchDeleteRun;
     /// <summary>Löscht die Branches aus ARequest: liest ihren Stand neu, lässt geänderte aus, schreibt mit ASave die

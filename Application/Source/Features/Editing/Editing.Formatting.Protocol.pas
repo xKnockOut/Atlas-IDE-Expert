@@ -8,6 +8,7 @@
 /// Mit format.sortUses sortiert das Formatieren der ganzen Datei auch die uses wie
 /// /sortuses, streicht aber nichts; Formatierungen innerhalb der neu geschriebenen
 /// uses-Listen entfallen dann.
+/// Enthält die Datei noch Marken eines Merge-Konflikts, ändern beide nichts, und ein Hinweis nennt den Grund.
 ///
 /// textDocument/onTypeFormatting führt nach Enter Schnellbefehle wie "/uses Unit"
 /// über das Register aus (#293, "slashCommands"; #254 "usesCommand" bleibt Alias).
@@ -74,8 +75,10 @@ type
     /// <summary>Beantwortet textDocument/onTypeFormatting nach dem getippten Zeichen; leere Liste ohne Zeichen oder
     /// offenes Dokument, Fehler ohne textDocument.uri und position.</summary>
     function HandleOnType(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>Formatiert das Dokument, mit AWithRange nur die Zeilen des Bereichs; null ohne offenes Dokument, Fehler
-    /// ohne textDocument.uri.</summary>
+    /// <summary>Enthält ADocument noch einen Merge-Konflikt? Sagt es dann dem Benutzer über SlashHost.</summary>
+    function BlockedByConflict(const ADocument: ITextDocument; const AUri: string): Boolean;
+    /// <summary>Formatiert das Dokument, mit AWithRange nur die Zeilen des Bereichs; null ohne offenes Dokument, leere
+    /// Liste bei einem offenen Merge-Konflikt, Fehler ohne textDocument.uri.</summary>
     function Handle(const AParams: TJSONValue; AWithRange: Boolean;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     /// <summary>Beantwortet textDocument/formatting für das ganze Dokument.</summary>
@@ -92,7 +95,8 @@ type
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>documentOnTypeFormattingProvider: ausgelöst durch Enter und "/" (#88).</summary>
     class function OnTypeCapability: TJSONObject; static;
-    /// <summary>Projekt und Editor für Schnellbefehle wie /define und /dfm (#301); nil ohne.</summary>
+    /// <summary>Projekt und Editor für Schnellbefehle wie /define und /dfm (#301) und für den Hinweis bei einem
+    /// Merge-Konflikt; nil ohne.</summary>
     property SlashHost: ISlashHost read FSlashHost write FSlashHost;
     /// <summary>Sortiert die uses beim Formatieren (format.sortUses); ohne Zuweisung nie.</summary>
     property SortUses: TFormattingUsesSortFunc read FSortUses write FSortUses;
@@ -118,6 +122,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
+  Editing.CommandSource,
   Editing.Formatter,
   Atlas.Common.Pascal.DocComments,
   Atlas.Common.Localization.Texts;
@@ -365,6 +370,17 @@ begin
   Result := FSortUses(mContext, AEdits);
 end;
 
+function TFormattingProtocol.BlockedByConflict(const ADocument: ITextDocument; const AUri: string): Boolean;
+var
+  mReason: string;
+begin
+  Result := WaitsForConflict(ADocument.Text, mReason);
+  if Result and (FSlashHost <> nil) then
+  begin
+    FSlashHost.Notify(AUri, mReason);
+  end;
+end;
+
 function TFormattingProtocol.Handle(const AParams: TJSONValue; AWithRange: Boolean;
   const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
@@ -382,6 +398,11 @@ begin
   if not FStore.TryGet(mUri, mDocument) then
   begin
     Exit(TJSONNull.Create);
+  end;
+  // Eingerückt oder mit umgeschriebenen uses wären die Marken keine mehr.
+  if BlockedByConflict(mDocument, mUri) then
+  begin
+    Exit(TJSONArray.Create);
   end;
   mSettings := StyleFor(TJSONObject(AParams), mUri);
   mFirstLine := 0;

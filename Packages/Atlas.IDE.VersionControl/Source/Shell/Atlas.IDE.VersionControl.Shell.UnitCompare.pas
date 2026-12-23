@@ -76,15 +76,17 @@ var
 function Opener(const AVcs: IAtlasVcsService): TAtlasCompareOpen;
 var
   mVcs: IAtlasVcsService;
-  mTimeoutMs: Cardinal;
 begin
   mVcs := AVcs;
-  mTimeoutMs := TAtlasIdeVcsCore.AtLeast(cReadMs);
-  Result :=
-    function(AFolder: string): IAtlasVersionControl
+  Result := TAtlasUnitCompareStands.Opener(
+    function(AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl
     begin
-      Result := mVcs.ForFolder(AFolder, mTimeoutMs);
-    end;
+      Result := mVcs.ForFolder(AFolder, ATimeoutMs);
+    end,
+    function(AMinimumMs: Cardinal): Cardinal
+    begin
+      Result := TAtlasIdeVcsCore.AtLeast(AMinimumMs);
+    end, cReadMs);
 end;
 
 /// <summary>Anfrage an den Server.</summary>

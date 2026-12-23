@@ -81,6 +81,8 @@ type
     procedure LibraryUnitsOnlyWithScope;
     [Test]
     procedure UnreadableFileIsSkipped;
+    /// <summary>Nach dem Abbruch kommt keine weitere Unit dran, und die Unit, während der er kam, zählt nicht.
+    /// </summary>
     [Test]
     procedure CancelStopsBeforeNextUnit;
     /// <summary>2000 Units mit je zehn Verwendungen: ein Durchlauf, jede Unit einmal gelesen und geparst.</summary>
@@ -573,7 +575,8 @@ begin
   mResult := TResolutionCoverageAnalysis.Analyze(FIndex, mOptions);
   Assert.IsTrue(mResult.Cancelled);
   Assert.AreEqual(1, mReads, 'nach dem Abbruch keine weitere Unit gelesen');
-  Assert.AreEqual(1, Integer(Length(mResult.Units)));
+  Assert.AreEqual(0, Integer(Length(mResult.Units)));
+  Assert.AreEqual(0, mResult.Counted);
   mOptions.Cancelled := nil;
   Assert.IsFalse(TResolutionCoverageAnalysis.Analyze(FIndex, mOptions).Cancelled);
 end;

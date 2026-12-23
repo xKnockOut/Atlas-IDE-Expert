@@ -13,12 +13,15 @@
 ///     (C in [#$E4], CharInSet), in einem Index, in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer
 ///     Anweisung oder Deklaration, die einen Ansi-Typ nennt (AnsiChar, AnsiString, RawByteString, ShortString,
 ///     PAnsiChar, TSysCharSet), und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen
-///     Ansi-Typ hat. UTF8String zählt nicht dazu: dcc wandelt die Konstante dort über die Codepage nach UTF-8.
+///     Ansi-Typ hat, auch als Element (S[i] mit S: AnsiString, P[i] und (P + 1)^ mit P: PAnsiChar, array of
+///     AnsiChar). UTF8String als Ganzes zählt nicht dazu: dcc wandelt die Konstante dort über die Codepage nach
+///     UTF-8; ein Element davon ist ein AnsiChar.
 /// Korrektur: die vierstellige Form mit dem Zeichen der Codepage 1252, der Bedeutung auf deutschen und
-/// westeuropäischen Rechnern (#$E4 → #$00E4, #$80 → #$20AC). Sicher (auch für --fix) nur, wenn Ziel, Selektor
-/// oder Vergleichspartner sicher string, Char oder WideChar ist; sonst Konfidenz mittel und ohne Sammelkorrektur,
-/// weil ein unerkannter AnsiChar-Parameter durch die vierstellige Form erst von der Codepage abhinge. Schaltet
-/// eine Include-Datei {$HIGHCHARUNICODE ON} ein, sieht die Regel das nicht.
+/// westeuropäischen Rechnern (#$E4 → #$00E4, #$80 → #$20AC). Sicher nur, wenn Ziel, Selektor oder
+/// Vergleichspartner sicher string, Char oder WideChar ist; sonst Konfidenz mittel, weil ein unerkannter
+/// AnsiChar-Parameter durch die vierstellige Form erst von der Codepage abhinge. Das gilt für jedes Argument eines
+/// Aufrufs: Es nimmt den Typ des Parameters an, nicht den des Ziels. Für die Sammelkorrektur --fix ist die Regel
+/// nicht freigegeben (safeFix). Schaltet eine Include-Datei {$HIGHCHARUNICODE ON} ein, sieht die Regel das nicht.
 /// </remarks>
 unit Rules.Builtin.Migration.CodePageChar;
 
@@ -57,6 +60,8 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
+  Atlas.Common.Pascal.RoutineBody,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -105,10 +110,23 @@ const
   cStatementStarts: array[0..12] of string = ('begin', 'then', 'else', 'do', 'of', 'repeat', 'try', 'except',
     'finally', 'const', 'var', 'type', 'until');
 
-  /// <summary>So weit sucht die Regel vor einer Konstante nach dem Anfang der Anweisung (große Tabellen).</summary>
-  cMaxLookBack = 400;
+  /// <summary>Typen, deren Element ein AnsiChar ist.</summary>
+  cAnsiTexts: array[0..5] of string = ('AnsiString', 'RawByteString', 'UTF8String', 'ShortString', 'PAnsiChar',
+    'PUTF8Char');
+
+  /// <summary>Zeiger auf Zeichen, mit denen (P + 1)^ und P[1] rechnen.</summary>
+  cCharPointers: array[0..3] of string = ('PAnsiChar', 'PUTF8Char', 'PChar', 'PWideChar');
+
+  /// <summary>So viele Aliase (TKurz = string[8]) verfolgt die Regel höchstens.</summary>
+  cMaxAliases = 8;
 
 {$SCOPEDENUMS OFF}
+
+/// <summary>Nennt die Signatur ASignature (Text: string[20], TKurz = string[8]) eine Stringlänge?</summary>
+function NamesLength(const ASignature: string): Boolean;
+begin
+  Result := ContainsText(StringReplace(ASignature, ' ', '', [rfReplaceAll]), 'string[');
+end;
 
 /// <summary>Nennt die Typangabe ATypeName (AnsiChar, array[0..1] of AnsiChar, string[20] …) einen Ansi-Typ?
 /// </summary>
@@ -116,7 +134,7 @@ function NamesAnsiType(const ATypeName: string): Boolean;
 var
   mWord: string;
 begin
-  Result := ContainsText(StringReplace(ATypeName, ' ', '', [rfReplaceAll]), 'string[');
+  Result := NamesLength(ATypeName);
   for mWord in ATypeName.Split([' ', '[', ']', '(', ')', ',', ';', '.', '^']) do
   begin
     Result := Result or MatchText(mWord, cAnsiNames);
@@ -135,219 +153,356 @@ end;
 
 type
   /// <summary>Ein Durchlauf der Regel über eine Datei.</summary>
-  TCodePageCharCheck = class
+  TCodePageCharCheck = class(TTypedExpressionRun)
   private
-    FContext: TRuleContext;
     FTokens: TArray<TPascalToken>;
     FMigration: TMigrationScope;
-    FScope: TTypedScope;
-    /// <summary>Vorheriges Token vor AIndex, das kein Kommentar und keine Direktive ist; -1 ohne.</summary>
-    function Previous(AIndex: Integer): Integer;
-    /// <summary>Nächstes Token nach AIndex, das kein Kommentar und keine Direktive ist; -1 ohne.</summary>
-    function Next(AIndex: Integer): Integer;
-    /// <summary>Sucht vor dem Token AIndex bis zum Anfang der Anweisung einen Ansi-Typ, eine offene Menge oder
-    /// Indexklammer und eine offene Umwandlung in AnsiChar oder eine Zahl.</summary>
-    function AnsiBefore(AIndex: Integer): Boolean;
-    /// <summary>Zählt Klammern am Token AIndex beim Rückwärtslesen; True bei einer offenen Menge, einem offenen
-    /// Index oder einer offenen Umwandlung in eine Zahl.</summary>
-    function OpensAnsi(AIndex: Integer; var AParens, ABrackets: Integer): Boolean;
+    /// <summary>Stand vor dem aktuellen Token: Die Anweisung bzw. Deklaration hat schon einen Ansi-Typ genannt.
+    /// </summary>
+    FNamed: Boolean;
+    /// <summary>Offene runde und eckige Klammern seit dem Anfang der Anweisung.</summary>
+    FDepth: Integer;
+    /// <summary>Tiefe der äußersten offenen Klammer, in der ein AnsiChar oder eine Zahl gemeint ist (Menge, Index,
+    /// Umwandlung in eine Zahl); 0 ohne.</summary>
+    FAnsiDepth: Integer;
+    /// <summary>Zuletzt gefragter Ausdruck in TargetType und sein Typ: Alle Marken eines case fragen denselben Selektor.
+    /// </summary>
+    FAskedNode: TSyntaxNode;
+    FAskedType: string;
+    /// <summary>Führt FNamed, FDepth und FAnsiDepth über das Token AIndex fort; ABefore ist das Code-Token davor (-1
+    /// ohne).</summary>
+    procedure Track(AIndex, ABefore: Integer);
+    /// <summary>Öffnet die Klammer am Token AIndex eine Menge, einen Index oder eine Umwandlung in eine Zahl? ABefore ist
+    /// das Code-Token davor (-1 ohne).</summary>
+    function OpensAnsi(AIndex, ABefore: Integer): Boolean;
+    /// <summary>Ist ASymbol als string[N] deklariert, auch über Aliase?</summary>
+    function IsSizedString(const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>Steht hinter dem Namen an APosition in dieser Datei die Typangabe string[N]?</summary>
+    function DeclaresLength(const APosition: TTextPosition): Boolean;
+    /// <summary>Typ des Namens, Mitglieds oder Aufrufs ANode, wenn er sicher bekannt ist (ShortString bei string[N]);
+    /// sonst ''.</summary>
+    function NameType(ANode: TSyntaxNode): string;
+    /// <summary>Typ des Elements ANode (X[i]) eines Strings, Zeigers auf Zeichen oder Arrays, wenn er sicher bekannt ist;
+    /// sonst ''.</summary>
+    function ElementType(ANode: TSyntaxNode): string;
     /// <summary>Typ von ANode, wenn er sicher bekannt ist; sonst ''.</summary>
     function TypeOf(ANode: TSyntaxNode): string;
-    /// <summary>Typ, den die Konstante am Token AIndex annimmt: Ziel der Zuweisung, case-Selektor oder
-    /// Vergleichspartner; '' unbekannt.</summary>
+    /// <summary>Wie TypeOf; fragt denselben Knoten nacheinander nur einmal.</summary>
+    function AskedType(ANode: TSyntaxNode): string;
+    /// <summary>Typ, den die Konstante am Token AIndex annimmt: Ziel der Zuweisung, case-Selektor (für eine Marke) oder
+    /// Vergleichspartner; '' unbekannt, auch bei einem Argument.</summary>
     function TargetType(AIndex: Integer): string;
-    /// <summary>Steht das Token AIndex dort, wo ein AnsiChar oder eine Zahl gemeint ist (Bereich, Ord, Menge,
-    /// Umwandlung, Ansi-Typ)?</summary>
-    function Silent(AIndex: Integer): Boolean;
+    /// <summary>Steht das Token AIndex an einer Bereichsgrenze (#$80..#$FF)?</summary>
+    function AtRange(AIndex, ABefore: Integer): Boolean;
+    /// <summary>Prüft die Konstante mit dem Wert AValue am Token AIndex.</summary>
+    procedure CheckConstant(AIndex, ABefore, AValue: Integer);
     /// <summary>Meldet die Konstante AToken mit dem Wert AValue; ASafe: Ziel sicher string, Char oder WideChar.
     /// </summary>
-    procedure Report(const AReport: IRuleReport; const AToken: TPascalToken; AValue: Integer; ASafe: Boolean);
+    procedure Report(const AToken: TPascalToken; AValue: Integer; ASafe: Boolean);
   public
-    constructor Create(const AContext: TRuleContext);
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     destructor Destroy; override;
-    procedure Run(const AReport: IRuleReport);
+    procedure Run;
   end;
 
-constructor TCodePageCharCheck.Create(const AContext: TRuleContext);
+constructor TCodePageCharCheck.Create(const AContext: TRuleContext; const AReport: IRuleReport);
 begin
-  inherited Create;
-  FContext := AContext;
+  inherited Create(AContext, AReport);
   FTokens := AContext.Tree.Tokens;
   FMigration := TMigrationScope.Create(AContext);
-  FScope := TTypedScope.Create(AContext);
 end;
 
 destructor TCodePageCharCheck.Destroy;
 begin
-  FScope.Free;
   FMigration.Free;
   inherited Destroy;
 end;
 
-function TCodePageCharCheck.Previous(AIndex: Integer): Integer;
+function TCodePageCharCheck.DeclaresLength(const APosition: TTextPosition): Boolean;
+var
+  mIndex, mOpen: Integer;
 begin
-  Result := PreviousCode(FTokens, AIndex);
+  // A, B: string[20]
+  mIndex := FScope.TokenAtPosition(APosition);
+  while (mIndex <= High(FTokens)) and not (FTokens[mIndex].IsSymbol(':') or FTokens[mIndex].IsSymbol(';') or
+    FTokens[mIndex].IsSymbol('=')) do
+  begin
+    Inc(mIndex);
+  end;
+  mIndex := NextCodeAfter(FTokens, mIndex);
+  mOpen := NextCodeAfter(FTokens, mIndex);
+  Result := (mOpen <= High(FTokens)) and FTokens[mIndex].IsKeyword('string') and FTokens[mOpen].IsSymbol('[');
 end;
 
-function TCodePageCharCheck.Next(AIndex: Integer): Integer;
+function TCodePageCharCheck.IsSizedString(const ASymbol: TResolvedSymbol): Boolean;
+var
+  mSymbol, mNext: TResolvedSymbol;
+  mUnit: TUnitIndex;
+  mDepth: Integer;
 begin
-  Result := FollowingCode(FTokens, AIndex);
+  mSymbol := ASymbol;
+  mDepth := 0;
+  Result := False;
+  while not Result and (mDepth < cMaxAliases) do
+  begin
+    Inc(mDepth);
+    // Lokale Variablen tragen keine Signatur; ihre Länge steht nur im Text.
+    Result := NamesLength(mSymbol.Signature) or ((mSymbol.Kind = TResolvedKind.Local) and
+      DeclaresLength(mSymbol.SelectionRange.StartPos));
+    if Result or (mSymbol.TypeName = '') or SameText(mSymbol.TypeName, 'string') or
+      not FScope.Resolver.DeclaringUnit(mSymbol, mUnit) or
+      not FScope.Resolver.ResolveTypeTextFrom(mUnit, mSymbol.TypeName, mNext) then
+    begin
+      Break;
+    end;
+    mSymbol := mNext;
+  end;
 end;
 
-function TCodePageCharCheck.TypeOf(ANode: TSyntaxNode): string;
+function TCodePageCharCheck.NameType(ANode: TSyntaxNode): string;
 var
   mSymbol, mType: TResolvedSymbol;
-  mNode: TSyntaxNode;
 begin
-  Result := '';
-  mNode := TSyntaxNodes.Unparen(ANode);
-  if (mNode.Kind = TSyntaxKind.Dereference) and (mNode.ChildCount > 0) then
-  begin
-    // P^ mit P: PAnsiChar ist ein AnsiChar, mit PChar ein Char.
-    Result := TypeOf(mNode[0]);
-    if (Length(Result) > 1) and SameText(Result[1], 'P') then
-    begin
-      Result := Copy(Result, 2, MaxInt);
-    end;
-    Exit;
-  end;
-  if FScope.SureType(mNode, mSymbol, mType) and (mType.Builtin or SameText(mType.UnitName, 'System')) then
+  if FScope.SureType(ANode, mSymbol, mType) and (mType.Builtin or SameText(mType.UnitName, 'System')) then
   begin
     Result := mType.Name;
+    if SameText(Result, 'string') and IsSizedString(mSymbol) then
+    begin
+      Result := 'ShortString';
+    end;
   end
-  else if not TMigrationTypes.DeclaredTypeName(FScope, FContext, mNode, Result) then
+  else if not TMigrationTypes.DeclaredTypeName(FScope, FContext, ANode, Result) then
   begin
     Result := '';
   end;
 end;
 
-function TCodePageCharCheck.TargetType(AIndex: Integer): string;
+function TCodePageCharCheck.ElementType(ANode: TSyntaxNode): string;
 var
-  mNode, mChild: TSyntaxNode;
+  mBase: string;
+begin
+  mBase := TypeOf(ANode[0]);
+  if MatchText(mBase, cAnsiTexts) then
+  begin
+    Result := 'AnsiChar';
+  end
+  else if MatchText(mBase, cUnicodeNames) then
+  begin
+    Result := 'Char';
+  end
+  else
+  begin
+    // Array: Ein Ansi-Typ als Element genügt; sonst zählt nur eine Eigenschaft wie Zeilen[i] mit sicherem Typ.
+    Result := TypeNameOf(ANode);
+    if not NamesAnsiType(Result) then
+    begin
+      Result := '';
+      if mBase <> '' then
+      begin
+        Result := NameType(ANode);
+      end;
+    end;
+  end;
+end;
+
+function TCodePageCharCheck.TypeOf(ANode: TSyntaxNode): string;
+var
+  mNode: TSyntaxNode;
 begin
   Result := '';
+  mNode := TSyntaxNodes.Unparen(ANode);
+  if mNode.ChildCount = 0 then
+  begin
+    Exit(NameType(mNode));
+  end;
+  case mNode.Kind of
+    TSyntaxKind.Dereference:
+      begin
+        // P^ mit P: PAnsiChar ist ein AnsiChar, mit PChar ein Char.
+        Result := TypeOf(mNode[0]);
+        if (Length(Result) > 1) and SameText(Result[1], 'P') then
+        begin
+          Result := Copy(Result, 2, MaxInt);
+        end;
+      end;
+    TSyntaxKind.BinaryExpr:
+      if MatchStr(mNode.Name, ['+', '-']) then
+      begin
+        // P + 1 bleibt ein Zeiger auf Zeichen.
+        Result := TypeOf(mNode[0]);
+        if not MatchText(Result, cCharPointers) then
+        begin
+          Result := '';
+        end;
+      end;
+    TSyntaxKind.IndexAccess:
+      Result := ElementType(mNode);
+  else
+    Result := NameType(mNode);
+  end;
+end;
+
+function TCodePageCharCheck.AskedType(ANode: TSyntaxNode): string;
+begin
+  if ANode <> FAskedNode then
+  begin
+    FAskedType := TypeOf(ANode);
+    FAskedNode := ANode;
+  end;
+  Result := FAskedType;
+end;
+
+function TCodePageCharCheck.TargetType(AIndex: Integer): string;
+var
+  mNode, mChild, mInner: TSyntaxNode;
+begin
+  Result := '';
+  mInner := nil;
   mChild := nil;
   mNode := FContext.Tree.InnermostAt(FTokens[AIndex].Offset);
-  while (mNode <> nil) and not (mNode.Kind in [TSyntaxKind.Block, TSyntaxKind.RoutineDecl]) do
+  // An Aufruf und Index endet der Weg: Ein Argument nimmt den Typ des Parameters an.
+  while (mNode <> nil) and not (mNode.Kind in [TSyntaxKind.Block, TSyntaxKind.RoutineDecl, TSyntaxKind.Call,
+    TSyntaxKind.IndexAccess]) do
   begin
     if (mNode.Kind = TSyntaxKind.AssignStatement) and (mNode.ChildCount > 1) and (mChild <> mNode[0]) then
     begin
-      Exit(TypeOf(mNode[0]));
+      Exit(AskedType(mNode[0]));
     end;
-    if (mNode.Kind = TSyntaxKind.CaseStatement) and (mNode.ChildCount > 0) and (mChild <> mNode[0]) then
+    if mNode.Kind = TSyntaxKind.CaseStatement then
     begin
-      Exit(TypeOf(mNode[0]));
+      // Der Selektor zählt nur für die Marken, nicht für die Anweisungen der Zweige.
+      if (mInner <> nil) and (mChild.Kind = TSyntaxKind.CaseItem) and not TRoutineBody.IsStatement(mInner) then
+      begin
+        Result := AskedType(mNode[0]);
+      end;
+      Exit;
     end;
     if (mNode.Kind = TSyntaxKind.BinaryExpr) and (mNode.ChildCount = 2) and MatchStr(mNode.Name, cComparisons) then
     begin
       if mChild = mNode[0] then
       begin
-        Exit(TypeOf(mNode[1]));
+        Exit(AskedType(mNode[1]));
       end;
-      Exit(TypeOf(mNode[0]));
+      Exit(AskedType(mNode[0]));
     end;
+    mInner := mChild;
     mChild := mNode;
     mNode := mNode.Parent;
   end;
 end;
 
-function TCodePageCharCheck.OpensAnsi(AIndex: Integer; var AParens, ABrackets: Integer): Boolean;
+function TCodePageCharCheck.OpensAnsi(AIndex, ABefore: Integer): Boolean;
 var
-  mToken: TPascalToken;
-  mBefore: Integer;
+  mBefore: TPascalToken;
 begin
   Result := False;
+  if ABefore < 0 then
+  begin
+    Exit;
+  end;
+  mBefore := FTokens[ABefore];
+  // [ nach in, einem Namen oder einer Klammer: Menge bzw. Index; ein Array-Literal ([#$E4]) nicht. ( nach Ord,
+  // Byte …: Zahl.
+  if FTokens[AIndex].IsSymbol('[') then
+  begin
+    Result := mBefore.IsKeyword('in') or mBefore.IsSymbol(']') or mBefore.IsSymbol(')') or
+      (mBefore.Kind = TPascalTokenKind.Identifier);
+  end
+  else
+  begin
+    Result := MatchText(mBefore.Text, cOrdinalNames);
+  end;
+end;
+
+procedure TCodePageCharCheck.Track(AIndex, ABefore: Integer);
+var
+  mToken: TPascalToken;
+begin
   mToken := FTokens[AIndex];
-  mBefore := Previous(AIndex);
-  if mToken.IsSymbol(')') then
+  if mToken.IsSymbol(';') or ((mToken.Kind = TPascalTokenKind.Keyword) and
+    MatchText(mToken.Text, cStatementStarts)) then
   begin
-    Inc(AParens);
+    FNamed := False;
+    FDepth := 0;
+    FAnsiDepth := 0;
   end
-  else if mToken.IsSymbol(']') then
+  else if mToken.IsSymbol('(') or mToken.IsSymbol('[') then
   begin
-    Inc(ABrackets);
-  end
-  else if mToken.IsSymbol('[') and (ABrackets > 0) then
-  begin
-    Dec(ABrackets);
-  end
-  else if mToken.IsSymbol('(') and (AParens > 0) then
-  begin
-    Dec(AParens);
-  end
-  else if mBefore >= 0 then
-  begin
-    // Offenes [ nach in, einem Namen oder einer Klammer: Menge bzw. Index; ein Array-Literal ([#$E4]) nicht.
-    // Offenes ( nach Ord, Byte …: Zahl.
-    Result := (mToken.IsSymbol('[') and (FTokens[mBefore].IsKeyword('in') or FTokens[mBefore].IsSymbol(']') or
-      FTokens[mBefore].IsSymbol(')') or (FTokens[mBefore].Kind = TPascalTokenKind.Identifier))) or
-      (mToken.IsSymbol('(') and MatchText(FTokens[mBefore].Text, cOrdinalNames));
-  end;
-end;
-
-function TCodePageCharCheck.AnsiBefore(AIndex: Integer): Boolean;
-var
-  mIndex, mParens, mBrackets, mSteps: Integer;
-  mToken: TPascalToken;
-begin
-  Result := False;
-  mParens := 0;
-  mBrackets := 0;
-  mSteps := 0;
-  mIndex := Previous(AIndex);
-  while (mIndex >= 0) and (mSteps < cMaxLookBack) and not Result do
-  begin
-    Inc(mSteps);
-    mToken := FTokens[mIndex];
-    if mToken.IsSymbol(';') or ((mToken.Kind = TPascalTokenKind.Keyword) and
-      MatchText(mToken.Text, cStatementStarts)) then
+    Inc(FDepth);
+    if (FAnsiDepth = 0) and OpensAnsi(AIndex, ABefore) then
     begin
-      Break;
+      FAnsiDepth := FDepth;
     end;
-    Result := ((mToken.Kind = TPascalTokenKind.Identifier) and MatchText(mToken.Text, cAnsiNames)) or
-      OpensAnsi(mIndex, mParens, mBrackets);
-    mIndex := Previous(mIndex);
+  end
+  else if (mToken.IsSymbol(')') or mToken.IsSymbol(']')) and (FDepth > 0) then
+  begin
+    if FAnsiDepth = FDepth then
+    begin
+      FAnsiDepth := 0;
+    end;
+    Dec(FDepth);
+  end
+  else if mToken.Kind = TPascalTokenKind.Identifier then
+  begin
+    FNamed := FNamed or MatchText(mToken.Text, cAnsiNames);
   end;
 end;
 
-function TCodePageCharCheck.Silent(AIndex: Integer): Boolean;
+function TCodePageCharCheck.AtRange(AIndex, ABefore: Integer): Boolean;
 var
-  mBefore, mAfter: Integer;
+  mAfter: Integer;
 begin
-  mBefore := Previous(AIndex);
-  mAfter := Next(AIndex);
-  Result := ((mBefore >= 0) and FTokens[mBefore].IsSymbol('..')) or
-    ((mAfter >= 0) and FTokens[mAfter].IsSymbol('..')) or AnsiBefore(AIndex) or NamesAnsiType(TargetType(AIndex));
+  mAfter := NextCodeAfter(FTokens, AIndex);
+  Result := ((ABefore >= 0) and FTokens[ABefore].IsSymbol('..')) or
+    ((mAfter <= High(FTokens)) and FTokens[mAfter].IsSymbol('..'));
 end;
 
-procedure TCodePageCharCheck.Run(const AReport: IRuleReport);
+procedure TCodePageCharCheck.CheckConstant(AIndex, ABefore, AValue: Integer);
 var
-  mIndex, mValue: Integer;
+  mTarget: string;
+begin
+  if FNamed or (FAnsiDepth > 0) or AtRange(AIndex, ABefore) then
+  begin
+    Exit;
+  end;
+  mTarget := TargetType(AIndex);
+  if not NamesAnsiType(mTarget) then
+  begin
+    Report(FTokens[AIndex], AValue, MatchText(mTarget, cUnicodeNames));
+  end;
+end;
+
+procedure TCodePageCharCheck.Run;
+var
+  mIndex, mBefore, mValue: Integer;
   mHighChar, mOn: Boolean;
   mToken: TPascalToken;
 begin
   mHighChar := False;
+  mBefore := -1;
   for mIndex := 0 to High(FTokens) do
   begin
     mToken := FTokens[mIndex];
-    if FMigration.Inactive(mToken.StartPos) then
+    if IsTrivia(mToken) then
     begin
+      if (mToken.Kind = TPascalTokenKind.Directive) and HighCharSwitch(mToken.Text, mOn) and
+        not FMigration.Inactive(mToken.StartPos) then
+      begin
+        mHighChar := mOn;
+      end;
       Continue;
     end;
-    if (mToken.Kind = TPascalTokenKind.Directive) and HighCharSwitch(mToken.Text, mOn) then
+    if (mToken.Kind = TPascalTokenKind.CharLiteral) and not mHighChar and
+      TCodePageCharConstantRule.CodePageValue(mToken.Text, mValue) and not FMigration.Inactive(mToken.StartPos) then
     begin
-      mHighChar := mOn;
-    end
-    else if (mToken.Kind = TPascalTokenKind.CharLiteral) and not mHighChar and
-      TCodePageCharConstantRule.CodePageValue(mToken.Text, mValue) and not Silent(mIndex) then
-    begin
-      Report(AReport, mToken, mValue, MatchText(TargetType(mIndex), cUnicodeNames));
+      CheckConstant(mIndex, mBefore, mValue);
     end;
+    Track(mIndex, mBefore);
+    mBefore := mIndex;
   end;
 end;
 
-procedure TCodePageCharCheck.Report(const AReport: IRuleReport; const AToken: TPascalToken; AValue: Integer;
-  ASafe: Boolean);
+procedure TCodePageCharCheck.Report(const AToken: TPascalToken; AValue: Integer; ASafe: Boolean);
 var
   mNew: string;
   mRange: TTextRange;
@@ -360,7 +515,7 @@ begin
   begin
     mConfidence := TRuleConfidence.High;
   end;
-  AReport.Add(mRange, cTexts[TCodePageCharText.Depends].Fmt([AToken.Text, mNew]), mConfidence,
+  FReport.Add(mRange, cTexts[TCodePageCharText.Depends].Fmt([AToken.Text, mNew]), mConfidence,
     [TRuleFix.Create(cTexts[TCodePageCharText.Write].Fmt([mNew]), [TTextEdit.Create(mRange, mNew)], ASafe)]);
 end;
 
@@ -381,9 +536,9 @@ begin
   begin
     Exit;
   end;
-  mCheck := TCodePageCharCheck.Create(AContext);
+  mCheck := TCodePageCharCheck.Create(AContext, AReport);
   try
-    mCheck.Run(AReport);
+    mCheck.Run;
   finally
     mCheck.Free;
   end;

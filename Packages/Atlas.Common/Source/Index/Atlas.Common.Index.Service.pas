@@ -152,7 +152,12 @@ type
     FRequest: TIndexRequest;
     FCancelled: TFunc<Boolean>;
     FPause: TIndexPause;
+    /// <summary>Einträge des Projekt-Caches, wie er in der Datei steht: gelesen von Load, nach dem Schreiben nur die
+    /// Köpfe (FCachedHeads).</summary>
     FCached: TArray<TIndexCacheEntry>;
+    /// <summary>FCached enthält nur Datei, Stand und Defines-Schlüssel; Symbole hielten sonst Speicher fest, den der
+    /// Index schon verdichtet hat.</summary>
+    FCachedHeads: Boolean;
     FLibraryCached: TArray<TIndexCacheEntry>;
     FSearchCached: TArray<TIndexCacheEntry>;
     FLibraryPathCached: TArray<TIndexCacheEntry>;
@@ -176,6 +181,14 @@ type
     /// Schreibsperre mit dem aktuellen Stand der Datei zusammengeführt (andere Projekte und Prozesse).</summary>
     procedure WriteSharedCache(const AFileName: string; const AStartCached: TArray<TIndexCacheEntry>;
       AUnits: TList<TUnitIndex>);
+    /// <summary>Eigene Fassungen aus AEntries, deren Datei zum Projekt gehört, im gemeinsamen Index aber gerade in der
+    /// Fassung eines Projekts mit anderen Defines steht; veraltete (Zeitstempel, Prüfsumme) nicht.</summary>
+    function DisplacedEntries(const AEntries: TArray<TIndexCacheEntry>): TArray<TIndexCacheEntry>;
+    /// <summary>Merkt die geschriebenen Units AUnits als Köpfe in FCached.</summary>
+    procedure RememberWritten(AUnits: TList<TUnitIndex>);
+    /// <summary>Schreibt den Projekt-Cache mit AUnits und den verdrängten eigenen Fassungen (DisplacedEntries), wenn
+    /// AParsed Units neu gelesen sind oder die Zahl der Einträge sich ändert; ergänzt AUnits um sie.</summary>
+    procedure WriteProjectCache(AParsed: Integer; AUnits: TList<TUnitIndex>);
     /// <summary>Projekt-Units ins Projekt, Suchpfade und Bibliothek in die gemeinsamen Caches.</summary>
     procedure WriteSplit(AParsed: Integer);
   public
@@ -821,24 +834,19 @@ begin
   Result := AUnit.DefinesKey = mDefines.KeyOf(AUnit.FileName);
 end;
 
-/// <summary>Die Units aus AUnits, die mit den Defines von ARequest gelesen wurden (ReadWithOwnDefines).</summary>
-function OwnDefinesUnits(const ARequest: TIndexRequest; const AUnits: TArray<TUnitIndex>): TArray<TUnitIndex>;
+/// <summary>Die Units aus AUnits, die mit den Defines von ARequest gelesen wurden (ReadWithOwnDefines); gehört dem
+/// Aufrufer.</summary>
+function OwnDefinesUnits(const ARequest: TIndexRequest; const AUnits: TArray<TUnitIndex>): TList<TUnitIndex>;
 var
-  mList: TList<TUnitIndex>;
   mUnit: TUnitIndex;
 begin
-  mList := TList<TUnitIndex>.Create;
-  try
-    for mUnit in AUnits do
+  Result := TList<TUnitIndex>.Create;
+  for mUnit in AUnits do
+  begin
+    if ReadWithOwnDefines(ARequest, mUnit) then
     begin
-      if ReadWithOwnDefines(ARequest, mUnit) then
-      begin
-        mList.Add(mUnit);
-      end;
+      Result.Add(mUnit);
     end;
-    Result := mList.ToArray;
-  finally
-    mList.Free;
   end;
 end;
 
@@ -859,7 +867,8 @@ begin
     mSearched := FileKeys(ARequest.SearchFiles, mOwn);
     for mUnit in AUnits do
     begin
-      // Fassung eines anderen Projekts: ein früher geschriebener eigener Eintrag bleibt (AddOthers).
+      // Fassung eines anderen Projekts: Ein früher geschriebener eigener Eintrag bleibt (AddOthers, im Projekt-Cache
+      // DisplacedEntries).
       if not ReadWithOwnDefines(ARequest, mUnit) then
       begin
         Continue;
@@ -1011,6 +1020,76 @@ begin
   end;
 end;
 
+function TIndexCacheWriter.DisplacedEntries(const AEntries: TArray<TIndexCacheEntry>): TArray<TIndexCacheEntry>;
+var
+  mFiles: TDictionary<string, Boolean>;
+  mEntry: TIndexCacheEntry;
+  mUnit: TUnitIndex;
+  mCount: Integer;
+begin
+  Result := nil;
+  if AEntries = nil then
+  begin
+    Exit;
+  end;
+  SetLength(Result, Length(AEntries));
+  mCount := 0;
+  mFiles := FileKeys(FRequest.Files + FRequest.SearchFiles, nil);
+  try
+    for mEntry in AEntries do
+    begin
+      if FIndex.FindFile(mEntry.Header.FileName, mUnit) and (mUnit.DefinesKey <> mEntry.Header.DefinesKey) and
+        (mUnit.Stamp = mEntry.Header.Stamp) and (mUnit.Hash = mEntry.Header.Hash) and
+        ReadWithOwnDefines(FRequest, mEntry.Header) and
+        (mUnit.Library_ or mFiles.ContainsKey(AnsiUpperCase(mEntry.Header.FileName))) then
+      begin
+        Result[mCount] := mEntry;
+        Inc(mCount);
+      end;
+    end;
+  finally
+    mFiles.Free;
+  end;
+  SetLength(Result, mCount);
+end;
+
+procedure TIndexCacheWriter.RememberWritten(AUnits: TList<TUnitIndex>);
+var
+  mIndex: Integer;
+begin
+  FCached := nil;
+  SetLength(FCached, AUnits.Count);
+  for mIndex := 0 to AUnits.Count - 1 do
+  begin
+    FCached[mIndex].Header.FileName := AUnits[mIndex].FileName;
+    FCached[mIndex].Header.Stamp := AUnits[mIndex].Stamp;
+    FCached[mIndex].Header.Hash := AUnits[mIndex].Hash;
+    FCached[mIndex].Header.DefinesKey := AUnits[mIndex].DefinesKey;
+  end;
+  FCachedHeads := True;
+end;
+
+procedure TIndexCacheWriter.WriteProjectCache(AParsed: Integer; AUnits: TList<TUnitIndex>);
+var
+  mDisplaced: TArray<TIndexCacheEntry>;
+begin
+  mDisplaced := DisplacedEntries(FCached);
+  if (AParsed = 0) and (Length(FCached) = AUnits.Count + Length(mDisplaced)) then
+  begin
+    Exit;
+  end;
+  if FCachedHeads and (mDisplaced <> nil) then
+  begin
+    mDisplaced := DisplacedEntries(ReadCache(FRequest.CacheFile));
+  end;
+  AddOthers(mDisplaced, AUnits);
+  if WriteCache(False, FRequest.CacheFile, AUnits.ToArray) then
+  begin
+    // Bis zum Ende des Aufbaus kann ein anderes Projekt weitere Fassungen verdrängen.
+    RememberWritten(AUnits);
+  end;
+end;
+
 procedure TIndexCacheWriter.WriteSplit(AParsed: Integer);
 var
   mProject, mSearch, mLibrary, mLibraryPath: TList<TUnitIndex>;
@@ -1022,10 +1101,7 @@ begin
   mLibraryPath := TList<TUnitIndex>.Create;
   try
     SortUnits(FRequest, FIndex.Units, mProject, mSearch, mLibrary, mLibraryPath);
-    if (AParsed > 0) or (Length(FCached) <> mProject.Count) then
-    begin
-      WriteCache(False, FRequest.CacheFile, mProject.ToArray);
-    end;
+    WriteProjectCache(AParsed, mProject);
     if FRequest.SearchCacheFile <> '' then
     begin
       WriteSharedCache(FRequest.SearchCacheFile, FSearchCached, mSearch);
@@ -1073,7 +1149,7 @@ end;
 procedure TIndexCacheWriter.WriteCaches(AParsedTotal: Integer);
 var
   mParsed: Integer;
-  mUnits: TArray<TUnitIndex>;
+  mUnits: TList<TUnitIndex>;
 begin
   mParsed := AParsedTotal - FWrittenParsed;
   FWrittenParsed := AParsedTotal;
@@ -1093,9 +1169,10 @@ begin
     else
     begin
       mUnits := OwnDefinesUnits(FRequest, FIndex.Units);
-      if (mParsed > 0) or (Length(FCached) <> Length(mUnits)) then
-      begin
-        WriteCache(False, FRequest.CacheFile, mUnits);
+      try
+        WriteProjectCache(mParsed, mUnits);
+      finally
+        mUnits.Free;
       end;
     end;
   finally

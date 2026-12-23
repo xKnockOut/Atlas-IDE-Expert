@@ -32,6 +32,9 @@ type
     class procedure Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>); static;
     /// <summary>Speichert die Sitzung des jetzigen Branchs und hält alles an.</summary>
     class procedure Stop; static;
+    /// <summary>Geänderte Einstellungen: Der nächste Takt sucht die Arbeitskopie neu, etwa nach dem Eintragen von
+    /// git.exe oder dem Ausschalten der Versionsverwaltung.</summary>
+    class procedure ApplySettings; static;
     /// <summary>Befehl „Sitzung des Branchs speichern“.</summary>
     class procedure SaveNow; static;
     /// <summary>Befehl „Sitzung des Branchs wiederherstellen“.</summary>
@@ -102,6 +105,8 @@ type
     procedure Tick;
     /// <summary>Öffnet eine wartende Sitzung, wenn die IDE Ruhe hat; sonst versucht es der nächste Takt.</summary>
     procedure OpenWaiting;
+    /// <summary>Arbeitskopie im nächsten Takt neu suchen.</summary>
+    procedure ProviderChanged;
     /// <summary>Künftig ohne Rückfrage, und gleich jetzt wiederherstellen.</summary>
     procedure AlwaysRestore;
     /// <summary>Ablauf für die Befehle.</summary>
@@ -257,6 +262,11 @@ begin
   end;
 end;
 
+procedure TRunningSessions.ProviderChanged;
+begin
+  FWatch.Reset;
+end;
+
 function TRunningSessions.Open(ASession: TAtlasBranchSession): Integer;
 begin
   Result := FEditor.Open(ASession, TAtlasBranchSessionPlan.Obsolete(FEditor.OpenFiles, ASession));
@@ -296,6 +306,14 @@ end;
 class procedure TAtlasVcsShellSessions.Stop;
 begin
   FreeAndNil(GRunning);
+end;
+
+class procedure TAtlasVcsShellSessions.ApplySettings;
+begin
+  if GRunning <> nil then
+  begin
+    GRunning.ProviderChanged;
+  end;
 end;
 
 class procedure TAtlasVcsShellSessions.SaveNow;

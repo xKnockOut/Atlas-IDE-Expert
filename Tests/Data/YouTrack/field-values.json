@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "values": [
+      {"id": "67-1", "name": "Normal", "archived": false, "ordinal": 2, "color": {"id": "0", "background": "#fff"}},
+      {"id": "67-2", "name": "Veraltet", "archived": true, "ordinal": 1},
+      {"id": "67-3", "name": "Kritisch", "archived": false, "ordinal": 0, "color": {"id": "17", "background": "#e30000"}},
+      {"id": "67-4", "name": "Gering", "archived": false, "ordinal": 2}
+    ],
+    "$type": "EnumBundle"
+  },
+  "$type": "EnumProjectCustomField"
+}

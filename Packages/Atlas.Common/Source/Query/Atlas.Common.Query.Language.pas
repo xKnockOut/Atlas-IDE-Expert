@@ -869,11 +869,11 @@ begin
       begin
         if mToken.Is_('true') then
         begin
-          Result := TQueryValue.OfFlag(True);
+          Result := TQueryValue.OfFlag(True, '');
         end
         else if mToken.Is_('false') then
         begin
-          Result := TQueryValue.OfFlag(False);
+          Result := TQueryValue.OfFlag(False, '');
         end
         else
         begin

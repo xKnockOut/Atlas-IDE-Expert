@@ -76,12 +76,14 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TQueryEngineText = (QueryCancelled, Inferred);
+  TQueryEngineText = (QueryCancelled, Inferred, Yes, No);
 
 const
   cTexts: array[TQueryEngineText] of TAtlasText = (
     (De: 'Abfrage abgebrochen'; En: 'Query cancelled'),
-    (De: 'erschlossen: %s (%s)'; En: 'inferred: %s (%s)'));
+    (De: 'erschlossen: %s (%s)'; En: 'inferred: %s (%s)'),
+    (De: 'ja'; En: 'yes'),
+    (De: 'nein'; En: 'no'));
 
 {$SCOPEDENUMS OFF}
 
@@ -105,14 +107,18 @@ type
     /// <summary>Unit|Routine (klein) → Aufrufer in einer Testunit, die diese Unit direkt einbindet.</summary>
     FTestedNearby: TDictionary<string, Boolean>;
     FTestUnits: TDictionary<string, Boolean>;
+    /// <summary>Dateien aller Testunits im Umfang; gilt, sobald FTested einen Eintrag hat.</summary>
+    FTestFiles: TArray<string>;
     FFindings: TDictionary<string, TArray<Integer>>;
     /// <summary>Dateien, die HasNoFindings geprüft hat.</summary>
     FExampleFiles: Integer;
     function IsTestUnit(const AUnitName: string): Boolean;
     /// <summary>Dateien der Testunits im Umfang, die die Unit AUnitName direkt einbinden.</summary>
     function TestFilesUsing(const AUnitName: string): TArray<string>;
-    /// <summary>Ruft eine Testunit die Routine ARoutine (Typ.Name) der Unit AUnitName auf? Gesucht in AFiles, bei nil
-    /// im ganzen Umfang.</summary>
+    /// <summary>Dateien aller Testunits im Umfang.</summary>
+    function AllTestFiles: TArray<string>;
+    /// <summary>Ruft eine der Testunits AFiles die Routine ARoutine (Typ.Name) der Unit AUnitName auf? Ohne Dateien
+    /// False.</summary>
     function HasTestCaller(const AUnitName, ARoutine: string; const AFiles: TArray<string>): Boolean;
     function Ancestry(AUnit: TQueryUnit): TAncestry;
     function Graph: TUsesGraph;
@@ -151,7 +157,7 @@ type
     /// Ohne Aufrufhierarchie Empty, ohne Routine False.</summary>
     function TestedValue(const AUnitName, ARoutine: string): TQueryValue;
     /// <summary>Für die Wahl eines Beispiels: Ruft eine Testunit, die AUnitName direkt einbindet, die Routine ARoutine
-    /// auf? Liest nur diese Testunits; die Suche im ganzen Umfang (TestedValue) dauerte je Beispiel Sekunden. Nach
+    /// auf? Liest nur diese Testunits; die Suche in allen (TestedValue) dauerte je Beispiel Sekunden. Nach
     /// TQueryGroups.cExampleRoutines Suchen False.</summary>
     function TestedNearby(const AUnitName, ARoutine: string): Boolean;
     /// <summary>Für die Wahl eines Beispiels: Hat die Zeile ALine (ab 0) der Datei AFileName keinen Befund? Ohne
@@ -796,6 +802,19 @@ begin
   end;
 end;
 
+/// <summary>Wahrheitswert mit "ja"/"nein" in der Sprache der Ausgabe.</summary>
+function FlagValue(AValue: Boolean): TQueryValue;
+var
+  mCaption: TQueryEngineText;
+begin
+  mCaption := TQueryEngineText.No;
+  if AValue then
+  begin
+    mCaption := TQueryEngineText.Yes;
+  end;
+  Result := TQueryValue.OfFlag(AValue, cTexts[mCaption].Text);
+end;
+
 function TQueryFacts.TryPlainValue(AElement: TQueryElement; const AField: string; out AValue: TQueryValue): Boolean;
 begin
   Result := True;
@@ -818,7 +837,7 @@ begin
     7:
       AValue := TQueryValue.OfNumber(AElement.Symbol.MaxArgs);
     8:
-      AValue := TQueryValue.OfFlag(AElement.Symbol.IsVirtual);
+      AValue := FlagValue(AElement.Symbol.IsVirtual);
     9:
       AValue := AncestorValue(AElement.Symbol);
   else
@@ -1005,8 +1024,7 @@ var
   mUsage: TQueryUsage;
   mElement: TQueryElement;
 begin
-  AUnit.LoadTokens(FSource);
-  for mUsage in TQueryUsages.Find(TCodeQueryEngine.ShortName(FUsageSymbol), AUnit.Tokens, AUnit.Data.Symbols) do
+  for mUsage in AUnit.UsagesOf(FSource, TCodeQueryEngine.ShortName(FUsageSymbol)) do
   begin
     mElement := NewElement(AUnit, -1);
     mElement.IsUsage := True;
@@ -1066,6 +1084,20 @@ begin
   end;
 end;
 
+function TQueryFacts.AllTestFiles: TArray<string>;
+var
+  mUnit: TQueryUnit;
+begin
+  Result := nil;
+  for mUnit in FUnits do
+  begin
+    if IsTestUnit(mUnit.Data.UnitName) then
+    begin
+      Result := Result + [mUnit.Data.FileName];
+    end;
+  end;
+end;
+
 function TQueryFacts.HasTestCaller(const AUnitName, ARoutine: string; const AFiles: TArray<string>): Boolean;
 var
   mData: TUnitIndex;
@@ -1073,7 +1105,8 @@ var
   mCall: TQueryCall;
 begin
   Result := False;
-  if (ARoutine = '') or not FSource.Index.FindUnit(AUnitName, mData) or
+  // Die Aufrufersuche liest eine leere Dateiliste als „überall“.
+  if (AFiles = nil) or (ARoutine = '') or not FSource.Index.FindUnit(AUnitName, mData) or
     not RoutineLocation(mData, ARoutine, mLocation) then
   begin
     Exit;
@@ -1088,7 +1121,6 @@ end;
 function TQueryFacts.TestedNearby(const AUnitName, ARoutine: string): Boolean;
 var
   mKey: string;
-  mFiles: TArray<string>;
 begin
   mKey := LowerCase(AUnitName + '|' + ARoutine);
   if FTested.TryGetValue(mKey, Result) or FTestedNearby.TryGetValue(mKey, Result) then
@@ -1102,8 +1134,7 @@ begin
   end;
   if Assigned(FSource.Calls) and (FSource.Index <> nil) then
   begin
-    mFiles := TestFilesUsing(AUnitName);
-    Result := (mFiles <> nil) and HasTestCaller(AUnitName, ARoutine, mFiles);
+    Result := HasTestCaller(AUnitName, ARoutine, TestFilesUsing(AUnitName));
   end;
   FTestedNearby.Add(mKey, Result);
 end;
@@ -1120,10 +1151,14 @@ begin
   mKey := LowerCase(AUnitName + '|' + ARoutine);
   if not FTested.TryGetValue(mKey, mTested) then
   begin
-    mTested := HasTestCaller(AUnitName, ARoutine, nil);
+    if FTested.Count = 0 then
+    begin
+      FTestFiles := AllTestFiles;
+    end;
+    mTested := HasTestCaller(AUnitName, ARoutine, FTestFiles);
     FTested.Add(mKey, mTested);
   end;
-  Result := TQueryValue.OfFlag(mTested);
+  Result := FlagValue(mTested);
 end;
 
 function TQueryFacts.FindingsValue(const AFileName: string; ALine: Integer): TQueryValue;

@@ -15,6 +15,9 @@ type
     /// mit; ihre Datei zählt als geprüft.</summary>
     [Test]
     procedure ListsExtraFindings;
+    /// <summary>Nach einem Abbruch des Clients liest get_diagnostics keine weitere Datei.</summary>
+    [Test]
+    procedure DiagnosticsStopWhenCancelled;
     [Test]
     procedure HookDiagnosticsReportsWarningsAsHookOutput;
     [Test]
@@ -36,6 +39,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.CurrentRequest,
+  Atlas.Common.JsonRpc.PendingRequests,
   Atlas.Common.Semantics.References, // TReferenceReadText (E2003)
   Atlas.Common.Todos.Contract,
   Atlas.Common.Findings.Contract,
@@ -61,6 +67,35 @@ begin
     end, nil);
   Assert.Contains(mText, 'C:\P\Kaputt.pas:6:');
   Assert.Contains(mText, 'in 1 Dateien');
+end;
+
+procedure TMcpCheckToolsTests.DiagnosticsStopWhenCancelled;
+var
+  mToken: IJsonRpcCancellationSource;
+  mPrevious: Pointer;
+  mRead: Integer;
+begin
+  mRead := 0;
+  mToken := TJsonRpcCancellation.Create;
+  mPrevious := TJsonRpcCurrentRequest.Enter(mToken);
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, nil),
+          TServerSettings.Default, 'C:\P'), ['C:\P\A.pas', 'C:\P\B.pas'],
+          function(const AFileName: string; out AText: string): Boolean
+          begin
+            Inc(mRead);
+            AText := 'unit A;'#10'interface'#10'implementation'#10'end.';
+            mToken.Cancel;
+            Result := True;
+          end, nil);
+      end, EJsonRpcRequestCancelled);
+  finally
+    TJsonRpcCurrentRequest.Leave(mPrevious);
+  end;
+  Assert.AreEqual(1, mRead);
 end;
 
 procedure TMcpCheckToolsTests.ListsExtraFindings;

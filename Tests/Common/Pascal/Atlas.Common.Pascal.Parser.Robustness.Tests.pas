@@ -15,7 +15,15 @@ uses
 type
   [TestFixture]
   TPascalParserRobustnessTests = class
+  private
+    /// <summary>RandSeed vor dem Test. Der Test setzt es fest; bliebe es so, bekämen zugleich laufende Testprogramme
+    /// danach dieselben Arbeitsordner aus Random.</summary>
+    FRandSeed: Int64;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure FuzzingNeverCrashesOrHangs;
     [Test]
@@ -170,6 +178,16 @@ begin
 end;
 
 { TPascalParserRobustnessTests }
+
+procedure TPascalParserRobustnessTests.Setup;
+begin
+  FRandSeed := RandSeed;
+end;
+
+procedure TPascalParserRobustnessTests.TearDown;
+begin
+  RandSeed := FRandSeed;
+end;
 
 procedure TPascalParserRobustnessTests.FuzzingNeverCrashesOrHangs;
 var

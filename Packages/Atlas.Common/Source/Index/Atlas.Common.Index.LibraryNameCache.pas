@@ -26,7 +26,7 @@ type
   TLibraryNameCache = record
   public const
     /// <summary>Formatversion; höher bei jeder Änderung an Format oder Lesen der Namen.</summary>
-    cFormat = 2;
+    cFormat = 3;
     cHeader = 'atlas-library-names';
   public
     /// <summary>Text der Cache-Datei zu AUnits.</summary>

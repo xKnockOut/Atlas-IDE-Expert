@@ -41,6 +41,9 @@ type
     procedure UsedFieldsInOrder;
     [Test]
     procedure CatalogNamesEveryEntityAndField;
+    /// <summary>Die Kurzhilfe enthält in jeder Sprache nur deren Wörter.</summary>
+    [Test]
+    procedure HelpSpeaksOneLanguage;
     [Test]
     procedure ParsesGroupByWithCountOrder;
     [Test]
@@ -59,6 +62,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Catalog,
@@ -336,6 +340,29 @@ begin
   Assert.Contains(TQueryCatalog.Help, 'has attribute');
   Assert.Contains(TQueryCatalog.Help, 'group by');
   Assert.Contains(TQueryCatalog.Help, '@examples');
+end;
+
+procedure TQueryLanguageTests.HelpSpeaksOneLanguage;
+var
+  mLanguage: TTextLanguage;
+  mHelp: string;
+begin
+  mLanguage := TAtlasLocale.Language;
+  try
+    TAtlasLocale.Use(TTextLanguage.English);
+    mHelp := TQueryCatalog.Help;
+    Assert.Contains(mHelp, '- `units`: Units; fields name, unit');
+    Assert.Contains(mHelp, sLineBreak + 'Fields:' + sLineBreak);
+    Assert.Contains(mHelp, 'Visibility: public');
+    Assert.IsFalse(mHelp.Contains('Felder') or mHelp.Contains('Sichtbarkeit'), mHelp);
+    TAtlasLocale.Use(TTextLanguage.German);
+    mHelp := TQueryCatalog.Help;
+    Assert.Contains(mHelp, '- `units`: Units; Felder name, unit');
+    Assert.Contains(mHelp, sLineBreak + 'Felder:' + sLineBreak);
+    Assert.Contains(mHelp, 'Sichtbarkeit: public');
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
 end;
 
 procedure TQueryLanguageTests.ParsesGroupByWithCountOrder;

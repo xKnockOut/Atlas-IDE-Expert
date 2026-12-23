@@ -29,6 +29,10 @@ type
     /// </summary>
     [Test]
     procedure AllowsNeverTouchesForeignNetworkPaths;
+    /// <summary>Resolve lehnt einen fremden Netzwerkpfad ab, ohne ihn zu öffnen; einen in den erlaubten Ordnern löst es
+    /// auf.</summary>
+    [Test]
+    procedure ResolveNeverTouchesForeignNetworkPaths;
   end;
 
 implementation
@@ -182,6 +186,50 @@ begin
     Assert.IsFalse(mOpened.Contains('fremd.example'), mOpened);
     Assert.IsTrue(mGuard.Allows('//eigen.example/Lib/x.pas', TArray<string>.Create('\\eigen.example\Lib')),
       'Netzwerkpfad unter einem erlaubten Ordner');
+  finally
+    mGuard.Free;
+  end;
+end;
+
+/// <summary>Resolve lehnt jeden Pfad aus APaths ab.</summary>
+procedure RejectsAll(AGuard: TMcpPathGuard; const APaths: array of string);
+var
+  mPath: string;
+begin
+  for mPath in APaths do
+  begin
+    try
+      AGuard.Resolve(mPath);
+    except
+      on EMcpToolError do
+        Continue;
+    end;
+    Assert.Fail(mPath);
+  end;
+end;
+
+procedure TMcpPathGuardTests.ResolveNeverTouchesForeignNetworkPaths;
+var
+  mGuard: TMcpPathGuard;
+  mOpened: string;
+begin
+  mOpened := '';
+  mGuard := TMcpPathGuard.Create(Rooted('\Projekte\App'),
+    function: TArray<string>
+    begin
+      Result := TArray<string>.Create('//eigen.example/Lib');
+    end,
+    function(APath: string): string
+    begin
+      mOpened := mOpened + '|' + APath;
+      Result := APath;
+    end);
+  try
+    RejectsAll(mGuard, ['//fremd.example/Freigabe/x.pas', '\\fremd.example\Freigabe\x.pas',
+      '/??/UNC/fremd.example/Freigabe/x.pas', '\\?\UNC\fremd.example\Freigabe\x.pas',
+      '//./UNC/fremd.example/Freigabe/x.pas']);
+    Assert.IsFalse(mOpened.Contains('fremd.example'), mOpened);
+    Assert.IsTrue(mGuard.Resolve('//eigen.example/Lib/x.pas').Contains('eigen.example'), 'erlaubter Netzwerkpfad');
   finally
     mGuard.Free;
   end;

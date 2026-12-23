@@ -67,6 +67,8 @@ type
     constructor Create;
     /// <summary>Bricht eine laufende Rechnung ab und wartet auf sie.</summary>
     destructor Destroy; override;
+    /// <summary>Bricht eine laufende Rechnung ab und wartet auf sie; Take startet danach keine mehr.</summary>
+    procedure Stop;
     /// <summary>Baum zu AKey: fertig, älter oder noch keiner; startet ACompute, wenn nichts zu AKey da ist und kein
     /// Arbeiter läuft. AScope ist der Teil von AKey, ohne den ein älterer Baum nicht passt (Projekte, Dateien):
     /// Nur ein Baum desselben Umfangs kommt als Stale. EDocTreeJob, wenn die letzte Rechnung scheiterte (einmal).
@@ -92,7 +94,7 @@ begin
   FLock := TAtlasSharedLock.New;
 end;
 
-destructor TDocTreeJob.Destroy;
+procedure TDocTreeJob.Stop;
 begin
   System.TMonitor.Enter(FLock);
   try
@@ -101,6 +103,11 @@ begin
     System.TMonitor.Exit(FLock);
   end;
   WaitIdle;
+end;
+
+destructor TDocTreeJob.Destroy;
+begin
+  Stop;
   FreeAndNil(FWorker);
   FLock.Free;
   inherited Destroy;
