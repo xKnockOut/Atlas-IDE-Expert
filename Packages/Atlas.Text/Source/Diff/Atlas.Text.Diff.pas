@@ -455,11 +455,13 @@ begin
       begin
         mStep := mTable.Step(mRow, mColumn);
       end;
-      case mStep of
-        TDiffStep.OldOnly:
-          Inc(mRow);
-        TDiffStep.NewOnly:
-          Inc(mColumn);
+      if mStep = TDiffStep.OldOnly then
+      begin
+        Inc(mRow);
+      end
+      else if mStep = TDiffStep.NewOnly then
+      begin
+        Inc(mColumn);
       end;
     until mStep = TDiffStep.Same;
     mHunk.OldCount := ARange.OldStart + mRow - mHunk.OldStart;
