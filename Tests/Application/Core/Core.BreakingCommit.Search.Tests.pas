@@ -41,6 +41,9 @@ type
     /// <summary>Alle Stände zwischen gut und schlecht übersprungen: nicht eindeutig, mit Bereich.</summary>
     [Test]
     procedure OnlySkippedStatesAreAmbiguous;
+    /// <summary>Die ersten Stände bauen nicht, ein späterer ist grün: Der Verursacher ist trotzdem eindeutig.</summary>
+    [Test]
+    procedure SkippedFirstStatesKeepCulpritUnique;
     /// <summary>maxSteps begrenzt die Schritte; das Ergebnis nennt den Bereich.</summary>
     [Test]
     procedure StopsAtStepLimit;
@@ -160,6 +163,17 @@ begin
   Assert.AreEqual<TBisectEnd>(TBisectEnd.Ambiguous, mResult.EndKind);
   Assert.AreEqual(0, mResult.LastGood);
   Assert.AreEqual(4, mResult.FirstBad);
+end;
+
+procedure TBreakingCommitSearchTests.SkippedFirstStatesKeepCulpritUnique;
+var
+  mResult: TBisectResult;
+begin
+  FSkipped := [0, 1];
+  mResult := TBreakingCommitBisect.Run(5, 0, ProbeFrom(3), nil);
+  Assert.AreEqual<TBisectEnd>(TBisectEnd.Found, mResult.EndKind);
+  Assert.AreEqual(3, mResult.FirstBad);
+  Assert.AreEqual(2, mResult.LastGood);
 end;
 
 procedure TBreakingCommitSearchTests.StopsAtStepLimit;

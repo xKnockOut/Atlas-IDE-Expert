@@ -5955,6 +5955,7 @@
         <DCCReference Include="Application\Core\Core.GeneratedFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.BreakingCommit.Regressions.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingCommit.Symbols.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ProjectBuild.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ProjectInstallation.Tests.pas"/>
@@ -5963,6 +5964,7 @@
         <DCCReference Include="Application\Core\Core.BreakingChange.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.SearchDuration.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.TemporaryWorktree.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.TemporaryWorktree.Regressions.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.WorkingCopy.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Tests.pas"/>

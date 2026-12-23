@@ -5,7 +5,9 @@
 /// Weg: "git diff -U0" des Commits gegen seinen ersten Vorgänger gibt die geänderten Zeilen, TAffectedTests.MapPascal
 /// ordnet sie in der Fassung des Commits den Symbolen zu. Zeilen dieser Fassung passen nicht zum jetzigen Stand,
 /// deshalb sucht der Symbolindex dieselben Symbole nach Typ und Name wieder; was es nicht mehr gibt, entfällt. Bleibt
-/// ein Symbol, das über TImpactAnalysis einen der gesuchten Tests erreicht.
+/// ein Symbol, das über TImpactAnalysis einen der gesuchten Tests erreicht; sein Pfad ist wie seine Zeile der des
+/// jetzigen Stands. Die Vorsätze a/ und b/ stehen fest im Aufruf: Mit diff.noprefix des Benutzers fehlten sie, und
+/// keine Datei würde erkannt.
 ///
 /// Nur Pascal-Quellen; Formulare, uses und initialization nennen kein Symbol. Ein Fehler von Git (erster Commit ohne
 /// Vorgänger, Datei nicht lesbar) ergibt keine Symbole statt eines Fehlers: Die Suche selbst ist da schon fertig.
@@ -53,6 +55,7 @@ uses
   System.Generics.Defaults,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Projects.Paths,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Testing.AffectedTests,
   Atlas.Common.Testing.AffectedTests.Types,
@@ -82,14 +85,12 @@ type
     FRoot: string;
     /// <summary>Der untersuchte Commit.</summary>
     FCommit: string;
-    /// <summary>Geänderte Symbole im jetzigen Stand; FPaths ist gleich lang.</summary>
+    /// <summary>Geänderte Symbole im jetzigen Stand.</summary>
     FItems: TArray<THierarchyItem>;
-    /// <summary>Pfade in Git zu FItems.</summary>
-    FPaths: TArray<string>;
-    /// <summary>Merkt AItem mit dem Pfad APath, wenn es noch nicht in der Liste steht.</summary>
-    procedure AddItem(const AItem: THierarchyItem; const APath: string);
-    /// <summary>Sucht das Symbol der Änderung AChange im jetzigen Stand der Datei APath.</summary>
-    procedure AddCurrent(const AChange: TAffectedChange; const APath: string);
+    /// <summary>Merkt AItem, wenn es noch nicht in der Liste steht.</summary>
+    procedure AddItem(const AItem: THierarchyItem);
+    /// <summary>Sucht das Symbol der Änderung AChange im jetzigen Stand.</summary>
+    procedure AddCurrent(const AChange: TAffectedChange);
     /// <summary>Ordnet die geänderten Zeilen einer Datei in der Fassung des Commits zu.</summary>
     procedure AddFile(const ALines: TChangedLines);
   public
@@ -163,7 +164,7 @@ begin
   FCommit := ACommit;
 end;
 
-procedure TSymbolSearchRun.AddItem(const AItem: THierarchyItem; const APath: string);
+procedure TSymbolSearchRun.AddItem(const AItem: THierarchyItem);
 var
   mItem: THierarchyItem;
 begin
@@ -177,10 +178,9 @@ begin
     end;
   end;
   FItems := FItems + [AItem];
-  FPaths := FPaths + [APath];
 end;
 
-procedure TSymbolSearchRun.AddCurrent(const AChange: TAffectedChange; const APath: string);
+procedure TSymbolSearchRun.AddCurrent(const AChange: TAffectedChange);
 var
   mUnit: TUnitIndex;
   mSymbol: TIndexSymbol;
@@ -195,7 +195,7 @@ begin
   begin
     if SameText(mSymbol.Name, AChange.Item.Name) and SameText(mSymbol.Container, AChange.Item.Container) then
     begin
-      AddItem(THierarchies.ItemOf(mUnit.UnitName, mUnit.FileName, mSymbol), APath);
+      AddItem(THierarchies.ItemOf(mUnit.UnitName, mUnit.FileName, mSymbol));
     end;
   end;
 end;
@@ -214,7 +214,7 @@ begin
   begin
     if mChange.Kind = TAffectedChangeKind.Symbol then
     begin
-      AddCurrent(mChange, ALines.Path);
+      AddCurrent(mChange);
     end;
   end;
 end;
@@ -229,7 +229,8 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if not FSources.Git(FRoot, ['diff', '-U0', '-M', '--no-color', '--no-ext-diff', FCommit + '^', FCommit], mDiff) then
+  if not FSources.Git(FRoot, ['diff', '-U0', '-M', '--no-color', '--no-ext-diff', '--src-prefix=a/',
+    '--dst-prefix=b/', FCommit + '^', FCommit], mDiff) then
   begin
     Exit;
   end;
@@ -249,7 +250,7 @@ begin
     if LevelOf(mResults[mIndex], ATests, mFound.Level) then
     begin
       mFound.Symbol.Name := FItems[mIndex].QualifiedName;
-      mFound.Symbol.FileName := FPaths[mIndex];
+      mFound.Symbol.FileName := TProjectPaths.RelativeTo(FRoot, FItems[mIndex].FileName).Replace('\', '/');
       mFound.Symbol.Line := FItems[mIndex].SelectionRange.StartPos.Line + 1;
       mFound.Order := mIndex;
       mReaching := mReaching + [mFound];

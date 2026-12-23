@@ -1414,6 +1414,7 @@ Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
 Core.BreakingCommit.Search.Tests
 Core.BreakingCommit.Tests
+Core.BreakingCommit.Regressions.Tests
 Core.BreakingCommit.Symbols.Tests
 Core.ProjectBuild.Tests
 Core.ProjectInstallation.Tests
@@ -1422,6 +1423,7 @@ Core.BreakingChange.Reach.Tests
 Core.BreakingChange.Tests
 Core.SearchDuration.Tests
 Core.TemporaryWorktree.Tests
+Core.TemporaryWorktree.Regressions.Tests
 Core.BreakingChange.WorkingCopy.Tests
 Core.BreakingChange.Search.Tests
 Core.CommitSplit.Needs.Tests
