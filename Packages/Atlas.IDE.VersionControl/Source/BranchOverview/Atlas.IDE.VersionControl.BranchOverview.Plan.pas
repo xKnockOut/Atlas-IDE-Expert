@@ -402,6 +402,23 @@ begin
   end;
 end;
 
+/// <summary>Löscht AStep auf dem Server den Branch eines lokalen, dessen Löschen in AFailed gescheitert ist?</summary>
+function RemoteOfFailed(const AStep: TAtlasVcsBranchStep; const AFailed: TArray<TAtlasVcsBranchStep>): Boolean;
+var
+  mFailed: TAtlasVcsBranchStep;
+begin
+  Result := False;
+  if (Length(AStep.Arguments) = 0) or (AStep.Arguments[0] <> 'push') then
+  begin
+    Exit;
+  end;
+  for mFailed in AFailed do
+  begin
+    Result := Result or ((mFailed.Arguments[0] = 'branch') and
+      (AStep.Arguments[High(AStep.Arguments)] = 'refs/heads/' + mFailed.Arguments[High(mFailed.Arguments)]));
+  end;
+end;
+
 { TAtlasBranchOverviewPlan }
 
 class function TAtlasBranchOverviewPlan.Read(const AVcs: IAtlasVersionControl;
@@ -735,6 +752,12 @@ begin
   end;
   for mIndex := 0 to High(ASteps) do
   begin
+    if RemoteOfFailed(ASteps[mIndex], Result.Failed) then
+    begin
+      // git schützt den lokalen Branch, etwa während eines Rebase: Dann bleibt auch der auf dem Server.
+      Inc(Result.Skipped);
+      Continue;
+    end;
     mOutcome := ABranching.RunStep(ASteps[mIndex]);
     if mOutcome = TAtlasVcsOutcome.Ok then
     begin
@@ -748,7 +771,7 @@ begin
     end;
     if mOutcome in cStops then
     begin
-      Result.Skipped := High(ASteps) - mIndex;
+      Inc(Result.Skipped, High(ASteps) - mIndex);
       Break;
     end;
   end;

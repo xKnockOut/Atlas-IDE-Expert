@@ -86,7 +86,7 @@ type
     /// <summary>Fehlt der lokale Branch, entsteht er aus dem gewählten Remote, auch wenn ihn mehrere haben.</summary>
     [Test]
     procedure SwitchCreatesBranchFromChosenRemote;
-    /// <summary>Ein Fehler betrifft nur seinen Branch.</summary>
+    /// <summary>Ein Fehler betrifft nur seinen Branch, lokal und auf dem Server.</summary>
     [Test]
     procedure RunContinuesAfterFailure;
     /// <summary>Fehlende Anmeldung beendet den Lauf.</summary>
@@ -119,6 +119,9 @@ type
     /// <summary>Lässt sich die Wiederherstellungsliste nicht schreiben, wird nichts gelöscht.</summary>
     [Test]
     procedure DeleteStopsWithoutRestoreList;
+    /// <summary>Lehnt git das Löschen des lokalen Branchs ab, wird der auf dem Server nicht gelöscht.</summary>
+    [Test]
+    procedure DeleteKeepsRemoteOfFailedBranch;
     /// <summary>Ist der neue Stand nicht lesbar, wird nichts gelöscht.</summary>
     [Test]
     procedure DeleteStopsWithoutFreshList;
@@ -608,11 +611,11 @@ begin
   mRunner.Answer('push', '');
   mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe', 5000);
   mRun := TAtlasBranchOverviewPlan.Run(mVcs, StepsFor([cMerged, cSquash, cRemoteMerged]));
-  Assert.AreEqual(2, mRun.Deleted);
+  Assert.AreEqual(1, mRun.Deleted, 'fix/squash');
   Assert.AreEqual(1, Integer(Length(mRun.Failed)));
   Assert.AreEqual('branch -d feature/kasse-41', string.Join(' ', mRun.Failed[0].Arguments));
   Assert.IsTrue(mRun.Reason = TAtlasVcsOutcome.Failed);
-  Assert.AreEqual(0, mRun.Skipped);
+  Assert.AreEqual(1, mRun.Skipped, 'origin/feature/kasse-41 bleibt mit dem lokalen stehen');
   mRun := TAtlasBranchOverviewPlan.Run(nil, StepsFor([cMerged]));
   Assert.IsTrue(mRun.Reason = TAtlasVcsOutcome.NoWorkingCopy);
   Assert.AreEqual(1, mRun.Skipped);
@@ -882,6 +885,30 @@ begin
   Assert.IsTrue(mRun.SaveFailed);
   Assert.AreEqual(0, mRun.Deleted);
   Assert.AreEqual('', CallsWith(mRunner.Calls, 'branch -'));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.DeleteKeepsRemoteOfFailedBranch;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mRun: TAtlasBranchDeleteRun;
+  mSaved: TStringList;
+begin
+  mRunner := TFakeRunner.Create;
+  mVcs := CleanableGit(mRunner, '3'#9'0');
+  mRunner.Fail('branch', TAtlasVcsOutcome.Failed);
+  mSaved := TStringList.Create;
+  try
+    mRun := TAtlasBranchOverviewPlan.Delete(mVcs, TAtlasVcsSvnBranchOptions.Default,
+      CleanupOf([Local('kasse-41', TAtlasVcsBranchMergeState.Contained, 1),
+      Distant('kasse-41', TAtlasVcsBranchMergeState.Contained, 1)]), Saver(mSaved, True));
+  finally
+    mSaved.Free;
+  end;
+  Assert.AreEqual(0, mRun.Deleted);
+  Assert.AreEqual(1, Integer(Length(mRun.Failed)));
+  Assert.AreEqual(1, mRun.Skipped);
+  Assert.AreEqual('', CallsWith(mRunner.Calls, 'push '));
 end;
 
 procedure TAtlasBranchOverviewPlanTests.DeleteStopsWithoutFreshList;

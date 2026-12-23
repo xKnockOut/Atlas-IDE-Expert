@@ -85,8 +85,8 @@ type
     Failed: TArray<TAtlasVcsBranchStep>;
     /// <summary>Grund des ersten Fehlers; Ok ohne Fehler.</summary>
     Reason: TAtlasVcsOutcome;
-    /// <summary>Nach einem Fehler, der alle treffen würde (Anmeldung, Zeitlimit, Werkzeug), nicht mehr ausgeführte
-    /// Schritte.</summary>
+    /// <summary>Nicht ausgeführte Schritte: nach einem Fehler, der alle treffen würde (Anmeldung, Zeitlimit,
+    /// Werkzeug), und auf dem Server zu lokalen Branches, deren Löschen gescheitert ist.</summary>
     Skipped: Integer;
     /// <summary>Nicht gelöscht, weil sich der Branch seit dem Einlesen geändert hat, nicht mehr löschbar ist oder auf
     /// dem Server noch nicht in der Basis liegt.</summary>
@@ -153,8 +153,9 @@ type
     /// <summary>Abschnitt der Wiederherstellungsliste für ARequest: Kopf mit Zeit AWhen und Ordner ARoot, je Branch
     /// Name, letzter Stand und Befehl; '' ohne löschbare Branches.</summary>
     function RestoreText(const ARequest: TAtlasVcsCleanupRequest; const ARoot: string; AWhen: TDateTime): string;
-    /// <summary>Führt ASteps nacheinander aus. Ein Fehler betrifft nur seinen Branch; fehlen Anmeldung oder Werkzeug
-    /// oder läuft das Zeitlimit ab, endet der Lauf. Startet Prozesse: nur im Hintergrund.</summary>
+    /// <summary>Führt ASteps nacheinander aus. Ein Fehler betrifft nur seinen Branch: Lässt sich der lokale nicht
+    /// löschen, bleibt auch der auf dem Server. Fehlen Anmeldung oder Werkzeug oder läuft das Zeitlimit ab, endet der
+    /// Lauf. Startet Prozesse: nur im Hintergrund.</summary>
     function Run(const ABranching: IAtlasVcsBranching;
       const ASteps: TArray<TAtlasVcsBranchStep>): TAtlasBranchDeleteRun;
     /// <summary>Löscht die Branches aus ARequest: liest ihren Stand neu, lässt geänderte aus, schreibt mit ASave die
