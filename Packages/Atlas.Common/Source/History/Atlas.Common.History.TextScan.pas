@@ -312,30 +312,28 @@ end;
 function TScanRun.Adjust(ACount: Integer; AOutcome: TTextHistoryRunOutcome): Boolean;
 begin
   Result := False;
-  case AOutcome of
-    TTextHistoryRunOutcome.Ok:
-      begin
-        // Nach einem geteilten Stück erst wachsen, wenn der große Commit vorbei ist.
-        if ACount >= FSize then
-        begin
-          FSize := Min(ACount * 2, TTextHistoryScan.cMaxPart);
-        end;
-        Result := True;
-      end;
-    TTextHistoryRunOutcome.TooLarge:
-      begin
-        if FLargeEnd <= FResult.Checked then
-        begin
-          FSize := Max(1, ACount div 2);
-        end;
-        FLargeEnd := FResult.Checked + ACount;
-        Result := ACount > 1;
-      end;
-    TTextHistoryRunOutcome.TimedOut:
-      begin
-        FLargeEnd := 0;
-        FSize := Max(1, ACount div 2);
-      end;
+  if AOutcome = TTextHistoryRunOutcome.Ok then
+  begin
+    // Nach einem geteilten Stück erst wachsen, wenn der große Commit vorbei ist.
+    if ACount >= FSize then
+    begin
+      FSize := Min(ACount * 2, TTextHistoryScan.cMaxPart);
+    end;
+    Result := True;
+  end
+  else if AOutcome = TTextHistoryRunOutcome.TooLarge then
+  begin
+    if FLargeEnd <= FResult.Checked then
+    begin
+      FSize := Max(1, ACount div 2);
+    end;
+    FLargeEnd := FResult.Checked + ACount;
+    Result := ACount > 1;
+  end
+  else if AOutcome = TTextHistoryRunOutcome.TimedOut then
+  begin
+    FLargeEnd := 0;
+    FSize := Max(1, ACount div 2);
   end;
 end;
 
