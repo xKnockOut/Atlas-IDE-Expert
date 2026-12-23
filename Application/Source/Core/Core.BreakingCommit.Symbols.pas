@@ -54,13 +54,11 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.History.ChangedFiles,
-  Atlas.Common.History.Commits,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Testing.AffectedTests,
-  Atlas.Common.Testing.AffectedTests.Types,
-  Atlas.Text.Lines;
+  Atlas.Common.Testing.AffectedTests.Types;
 
 const
   /// <summary>Endung der Dateien, deren Symbole gesucht werden.</summary>
