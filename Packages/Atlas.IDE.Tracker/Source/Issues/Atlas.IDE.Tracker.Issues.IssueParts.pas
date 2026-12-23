@@ -3,8 +3,8 @@
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
 /// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
-/// (#2644), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht (#2437), der
-/// Reiter „Entwicklung“ (#1269) und „Zusammenfassen“ mit KI (#2462).
+/// (#2644), Tags (#3803), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht
+/// (#2437), der Reiter „Entwicklung“ (#1269) und „Zusammenfassen“ mit KI (#2462).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueParts;
@@ -19,6 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.IssueTests,
+  Atlas.IDE.Tracker.Issues.IssueTags,
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
@@ -43,6 +44,8 @@ type
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     Tests: TAtlasIssueTestHooks;
+    /// <summary>Tags des Issues (#3803); Run setzen die Teile selbst.</summary>
+    Tags: TAtlasIssueTagHooks;
     /// <summary>Issue neu laden (Checkliste nach einem abgewiesenen Abhaken).</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;
     /// <summary>Gezeigtes Issue neu laden (nach Verknüpfen bzw. Kommentieren).</summary>
@@ -57,6 +60,8 @@ type
     FTextLinks: TAtlasIdeIssueTextLinks;
     FChecklists: TAtlasIdeIssueChecklists;
     FTests: TAtlasIdeIssueTests;
+    /// <summary>Wert von Tags.</summary>
+    FTags: TAtlasIdeIssueTags;
     FLinkWrites: TAtlasIdeIssueLinkWrites;
     FMedia: TAtlasIdeIssueMedia;
     FComments: TAtlasIdeIssueComments;
@@ -67,6 +72,8 @@ type
     FDevelopmentRef: IInterface;
     /// <summary>Pull Requests zu einem Commit (#2588) anlegen; ACacheFolder wie im Konstruktor.</summary>
     procedure CreateCommitPulls(const ACacheFolder: string);
+    /// <summary>Tags (#3803) mit den Verbindungen AHooks anlegen.</summary>
+    procedure CreateTags(const AHooks: TAtlasIssuePartsHooks);
     /// <summary>Teil „Entwicklung“ anlegen; AProject liefert die Projektdatei, ATargets die Tracker, zu deren
     /// Servern ein Pull Request führen darf.</summary>
     procedure CreateDevelopment(const AProject: TFunc<string>; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
@@ -89,6 +96,8 @@ type
     property Checklists: TAtlasIdeIssueChecklists read FChecklists;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     property Tests: TAtlasIdeIssueTests read FTests;
+    /// <summary>Tags des Issues (#3803).</summary>
+    property Tags: TAtlasIdeIssueTags read FTags;
     /// <summary>Verknüpfungen schreiben.</summary>
     property LinkWrites: TAtlasIdeIssueLinkWrites read FLinkWrites;
     /// <summary>Bilder und Anhänge.</summary>
@@ -127,6 +136,7 @@ begin
   FTextLinks := TAtlasIdeIssueTextLinks.Create(FLookups, AHooks.LinkTargets);
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, AHooks.Reload);
   FTests := TAtlasIdeIssueTests.Create(FContext, FChecklists, AHooks.Tests);
+  CreateTags(AHooks);
   FLinkWrites := TAtlasIdeIssueLinkWrites.Create(FContext, AHooks.Refresh);
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
   FComments := TAtlasIdeIssueComments.Create(FContext, AHooks.Comments, AHooks.Refresh);
@@ -148,6 +158,7 @@ begin
   FComments.Free;
   FMedia.Free;
   FLinkWrites.Free;
+  FTags.Free;
   FTests.Free;
   FChecklists.Free;
   FCommitPulls := nil;
@@ -204,6 +215,23 @@ begin
       Result := TAtlasTrackerPathSuggestions.OriginOfFolder(AFolder);
     end;
   FCommitPulls := TAtlasIdeCommitPulls.Create(mHooks, ACacheFolder);
+end;
+
+procedure TAtlasIdeIssueParts.CreateTags(const AHooks: TAtlasIssuePartsHooks);
+var
+  mHooks: TAtlasIssueTagHooks;
+  mContext: TAtlasIdeIssueContext;
+begin
+  // Eigene Routine: Die anonyme Methode hält nur den Kontext; der Hintergrund hält dessen Besitzer.
+  mContext := FContext;
+  mHooks := AHooks.Tags;
+  mHooks.Reload := AHooks.Reload;
+  mHooks.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := mContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
+    end;
+  FTags := TAtlasIdeIssueTags.Create(FContext, mHooks);
 end;
 
 procedure TAtlasIdeIssueParts.CreateDevelopment(const AProject: TFunc<string>;

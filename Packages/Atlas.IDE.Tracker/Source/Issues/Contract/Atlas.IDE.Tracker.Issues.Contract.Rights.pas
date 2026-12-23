@@ -23,7 +23,7 @@ type
   TAtlasTrackerRight = (
     /// <summary>Issue anlegen.</summary>
     CreateIssue,
-    /// <summary>Issue bearbeiten: Zustand, Zuständigkeit, Felder, Beschreibung (GitHub: Labels, Zuweisen, Schließen).
+    /// <summary>Issue bearbeiten: Zustand, Zuständigkeit, Felder, Beschreibung (GitHub: Zuweisen, Schließen).
     /// </summary>
     UpdateIssue,
     /// <summary>Private Felder bearbeiten (YouTrack); GitHub wie UpdateIssue.</summary>
@@ -37,7 +37,10 @@ type
     /// <summary>Dateien anhängen.</summary>
     Attach,
     /// <summary>Projekt bearbeiten: Versionen bzw. Meilensteine.</summary>
-    UpdateProject);
+    UpdateProject,
+    /// <summary>Tags setzen und entfernen (#3803), bei GitHub Labels, dort auch am eigenen Issue nur mit Triage.
+    /// YouTrack nennt es nie: Dort hängt es am einzelnen Tag, nicht am Projekt.</summary>
+    SetTag);
 
   /// <summary>Auskunft zu einem Recht.</summary>
   TAtlasTrackerRightState = (

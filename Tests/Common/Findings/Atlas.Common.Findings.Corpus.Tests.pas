@@ -28,7 +28,8 @@ type
     /// <summary>"generate" prüft den Ordner, sonst die Projektdatei darin.</summary>
     [Test]
     procedure CheckTargetIsFolderOrProjectFile;
-    /// <summary>Befunde aus der JSON-Ausgabe von --check: Pfad relativ mit "/", Zeile ab 1, Units = Dateien.</summary>
+    /// <summary>Befunde aus der JSON-Ausgabe von --check: Pfad relativ zum Projekt mit "/", auch wenn --check ihn ab
+    /// dem Ordner der Projektdatei oder absolut nennt; Zeile ab 1, Units = Dateien.</summary>
     [Test]
     procedure FindingsOfReadsCheckJson;
     /// <summary>Keine JSON-Ausgabe: keine Befunde und ein Fehlertext.</summary>
@@ -132,18 +133,24 @@ var
   mUnits: Integer;
   mError: string;
 begin
-  mFindings := TCorpus.FindingsOf('Indy', '/k/Indy', '{"files": [' +
-    '{"path": "/k/Indy/Lib/IdTCP.pas", "findings": [{"rule": "unused-variable", "range": {"start": ' +
+  mFindings := TCorpus.FindingsOf('Indy', '/k/liste/../Indy', '/k/liste/../Indy/Lib', '{"files": [' +
+    '{"path": "IdTCP.pas", "findings": [{"rule": "unused-variable", "range": {"start": ' +
     '{"line": 11, "character": 2}}}, {"rule": "empty-except", "range": {"start": {"line": 0}}}]},' +
-    '{"path": "Lib\\IdGlobal.pas", "findings": []}], "summary": {"files": 2}}', mUnits, mError);
+    '{"path": "..\\Src\\IdGlobal.pas", "findings": [{"rule": "empty-except"}]},' +
+    '{"path": "/k/Indy/Test/T.pas", "findings": [{"rule": "empty-except"}]},' +
+    '{"path": "../../Andere/X.pas", "findings": [{"rule": "empty-except"}]},' +
+    '{"path": "IdOhne.pas", "findings": []}], "summary": {"files": 5}}', mUnits, mError);
   Assert.AreEqual('', mError);
-  Assert.AreEqual(2, mUnits);
-  Assert.AreEqual(NativeInt(2), NativeInt(Length(mFindings)));
+  Assert.AreEqual(5, mUnits);
+  Assert.AreEqual(NativeInt(5), NativeInt(Length(mFindings)));
   Assert.AreEqual('Indy', mFindings[0].Project);
   Assert.AreEqual('Lib/IdTCP.pas', mFindings[0].FileName);
   Assert.AreEqual(12, mFindings[0].Line);
   Assert.AreEqual('unused-variable', mFindings[0].RuleId);
   Assert.AreEqual(1, mFindings[1].Line);
+  Assert.AreEqual('Src/IdGlobal.pas', mFindings[2].FileName);
+  Assert.AreEqual('Test/T.pas', mFindings[3].FileName, 'absolut');
+  Assert.AreEqual('../Andere/X.pas', mFindings[4].FileName, 'außerhalb des Projekts');
 end;
 
 procedure TCorpusListTests.FindingsOfReportsUnreadableOutput;
@@ -151,8 +158,8 @@ var
   mUnits: Integer;
   mError: string;
 begin
-  Assert.AreEqual(NativeInt(0), NativeInt(Length(TCorpus.FindingsOf('x', '/k', 'Fehler: kein Projekt', mUnits,
-    mError))));
+  Assert.AreEqual(NativeInt(0), NativeInt(Length(TCorpus.FindingsOf('x', '/k', '/k', 'Fehler: kein Projekt',
+    mUnits, mError))));
   Assert.AreEqual(0, mUnits);
   Assert.IsTrue(mError.Contains('kein Projekt'), mError);
 end;

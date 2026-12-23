@@ -30,6 +30,10 @@ type
     /// der Zeilenhöhe. Ohne Teiler oder bei 100 % bleibt alles.</summary>
     [Test]
     procedure MetricsScaleWidths;
+    /// <summary>Eine Zeile mit Tags macht jede Karte um genau ihre Höhe größer; sie kommt schon skaliert (#3803).
+    /// </summary>
+    [Test]
+    procedure TagRowRaisesEveryCard;
     /// <summary>Zweimal umschalten klappt wieder aus; Spalten und Swimlanes getrennt.</summary>
     [Test]
     procedure FoldsToggle;
@@ -46,7 +50,7 @@ uses
 
 function Metrics: TAtlasBoardMetrics;
 begin
-  Result := TAtlasBoardMetrics.Create(16);
+  Result := TAtlasBoardMetrics.Create(16, 0);
 end;
 
 function AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>;
@@ -202,6 +206,21 @@ begin
   Assert.AreEqual(10, Metrics.Scaled(5, 4).Gap);
   Assert.AreEqual(180, Metrics.Scaled(2, 0).ColumnWidth, 'ohne Teiler');
   Assert.AreEqual(8, Metrics.Scaled(96, 96).Gap, '100 %');
+end;
+
+procedure TAtlasBoardLayoutTests.TagRowRaisesEveryCard;
+var
+  mSnapshot: TAtlasBoardSnapshot;
+  mPlain, mTagged: TAtlasBoardLayout;
+begin
+  mSnapshot := SampleBoard;
+  mPlain := TAtlasBoardLayout.Build(mSnapshot, AllCards(mSnapshot), 800, nil, Metrics);
+  mTagged := TAtlasBoardLayout.Build(mSnapshot, AllCards(mSnapshot), 800, nil,
+    TAtlasBoardMetrics.Create(16, 24).Scaled(2, 1));
+  Assert.AreEqual(0, mPlain.TagRow);
+  Assert.AreEqual(24, mTagged.TagRow);
+  Assert.AreEqual(mPlain.Places[0].Bounds.Height + 24, mTagged.Places[0].Bounds.Height);
+  Assert.AreEqual(mPlain.Places[3].Bounds.Height + 24, mTagged.Places[3].Bounds.Height);
 end;
 
 procedure TAtlasBoardLayoutTests.FoldsToggle;
