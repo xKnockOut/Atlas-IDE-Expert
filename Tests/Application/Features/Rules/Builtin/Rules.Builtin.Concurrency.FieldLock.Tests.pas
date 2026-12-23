@@ -649,8 +649,8 @@ end;
 /// </summary>
 function WithLocal(const AHeader, AStatement: string): string;
 begin
-  Result := AHeader + ';'#10'  procedure Step;'#10'  begin'#10'    ' + AStatement + #10'  end;'#10'begin'#10'  Step;'#10 +
-    'end;'#10;
+  Result := AHeader + ';'#10'  procedure Step;'#10'  begin'#10'    ' + AStatement + #10'  end;'#10'begin'#10 +
+    '  Step;'#10'end;'#10;
 end;
 
 procedure TFieldLockInconsistentRuleTests.CallsInLocalRoutinesCount;

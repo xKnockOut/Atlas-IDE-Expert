@@ -59,7 +59,8 @@ type
     procedure MemoryStreamsKeepTheSafeFix;
     [Test]
     procedure RuleIsRegistered;
-    /// <summary>Mit Inhalt angelegt steht ein Strom am Anfang: Schreiben überschreibt, Lesen liefert den Rest.</summary>
+    /// <summary>Mit Inhalt angelegt steht ein Strom am Anfang: Schreiben überschreibt, Lesen liefert den Rest.
+    /// </summary>
     [Test]
     procedure StreamCreatedWithContentIsSilent;
   end;

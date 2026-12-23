@@ -8,8 +8,8 @@
 /// {"enabled": false}, wenn refactoring.unitRenameFollowUp "off" ist, sonst
 /// {"enabled": true, "old", "new", "count": Zahl der Dateien, "edit":
 /// WorkspaceEdit}. Die Logik je Datei liegt in Editing.UnitRename.
-/// Enthält eine Datei, die den alten Namen als ganzen Namen nennt, noch Merge-Konflikte, lehnt der Befehl alles ab: Im Baum fehlt die
-/// andere Fassung, sie behielte den alten Namen still.</remarks>
+/// Enthält eine Datei, die den alten Namen als ganzen Namen nennt, noch Merge-Konflikte, lehnt der Befehl alles ab: Im
+/// Baum fehlt die andere Fassung, sie behielte den alten Namen still.</remarks>
 unit Editing.UnitRename.Protocol;
 
 interface

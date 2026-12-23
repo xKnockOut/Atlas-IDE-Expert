@@ -31,9 +31,10 @@
 /// WriteLocked); die Kette ist durch die Zahl dieser Methoden begrenzt. Selbstaufrufe, Aufrufe aus Konstruktor und
 /// Destruktor und solche aus lokalen Routinen (deren Sperren kennt die Regel nicht) entscheiden dabei nichts, Zyklen
 /// über mehrere Methoden erben nichts. Als Aufruf zählt jede Nennung ohne Empfänger oder über Self, auch im Ausdruck
-/// (X := M(…)); eine Nennung in einer anonymen Methode zählt als Aufruf ohne Sperre, auch im Konstruktor. Öffentliche Methoden erben nie: ihre Aufrufer außerhalb der
-/// Unit sieht die Regel nicht. Ebenso wenig sieht sie Aufrufe über andere Empfänger (X.M) und Aufrufe aus abgeleiteten
-/// Klassen anderer Units; eine geschützte Methode, die nur dort ohne Sperre aufgerufen wird, bleibt still.
+/// (X := M(…)); eine Nennung in einer anonymen Methode zählt als Aufruf ohne Sperre, auch im Konstruktor. Öffentliche
+/// Methoden erben nie: ihre Aufrufer außerhalb der Unit sieht die Regel nicht. Ebenso wenig sieht sie Aufrufe über
+/// andere Empfänger (X.M) und Aufrufe aus abgeleiteten Klassen anderer Units; eine
+/// geschützte Methode, die nur dort ohne Sperre aufgerufen wird, bleibt still.
 /// Ein Feld mit dem Kommentar "// lock-free: &lt;Grund>" an seiner Deklaration bleibt still. Zugriffe in anonymen
 /// Methoden und lokalen Routinen werden nicht betrachtet (sie laufen woanders bzw. später).
 /// </remarks>

@@ -718,7 +718,8 @@ begin
   for mType in TArray<string>.Create('DWORD', 'UINT', 'LRESULT', 'WPARAM', 'LPARAM', 'HWND', 'LONG_PTR', 'UINT_PTR',
     'Longint', 'Int64', 'UInt64', 'THandle') do
   begin
-    mProc := '  GLast := ' + mType + '(AWParam);'#10'  Result := CallNextHookEx(GPicker.FHook, ACode, AWParam, ALParam);'#10;
+    mProc := '  GLast := ' + mType + '(AWParam);'#10 +
+      '  Result := CallNextHookEx(GPicker.FHook, ACode, AWParam, ALParam);'#10;
     Assert.AreEqual('', Found(PickerUnit(mProc, cStart, cDestroyDecl, cDestroy)), mType);
   end;
 end;

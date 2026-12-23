@@ -8,9 +8,10 @@
 /// Danach vergleicht es die Deklarationen im interface vorher und nachher und sucht in den nicht geänderten Units,
 /// die eine geänderte Unit einbinden, Stellen, die nicht mehr passen: entfernte oder umbenannte Deklarationen
 /// (nicht mehr auflösbar oder nur noch privat, auch als Typ einer Deklaration), Aufrufe, deren Argumentzahl nur zur
-/// alten Signatur passt, Overrides und Umsetzungen von Interface-Methoden in der alten Form, Zuweisungen geänderter
-/// Routinen, Aufrufe entfernter Überladungen und Verwendungen von Routinen, Feldern und Eigenschaften mit geänderten
-/// Typen (zum Prüfen genannt). Es ersetzt den Compiler nicht; der Bericht nennt, wonach er gesucht hat.</remarks>
+/// alten Signatur passt, Overrides und Umsetzungen von Interface-Methoden in der alten Form, Klassen, denen eine neue
+/// Interface-Methode fehlt, Zuweisungen geänderter Routinen, Aufrufe entfernter Überladungen und Verwendungen von
+/// Routinen, Feldern und Eigenschaften mit geänderten Typen (zum Prüfen genannt). Es ersetzt den Compiler
+/// nicht; der Bericht nennt, wonach er gesucht hat.</remarks>
 unit Mcp.ChangeCheck;
 
 interface
@@ -86,17 +87,17 @@ type
   TChangeCheckText = (TooManyFiles, FileTwice, EntryInvalid, Header, NoDeclarationChanges, DeclarationChanges,
     Removed, Changed, OverloadChanged, DependentsOff, DependentsClean, DependentsFound, RemovedUse, ArityUse,
     OverrideUse, ImplementationUse, TypesUse, MoreSites, MoreDependents, TimeLimit, Cancelled, SameNames,
-    DependentsPartly, RemovedUnchecked);
+    DependentsPartly, RemovedUnchecked, Added);
 
   /// <summary>Art einer geänderten Deklaration: entfernt, andere Parameterzahl, andere Typen, eine von mehreren
-  /// Überladungen entfernt oder geändert (welche neue ihr entspricht, ist offen).</summary>
-  TChangeKind = (Removed, Arity, Types, Overload);
+  /// Überladungen entfernt oder geändert (welche neue ihr entspricht, ist offen), Methode neu im Interface.</summary>
+  TChangeKind = (Removed, Arity, Types, Overload, Added);
 {$SCOPEDENUMS OFF}
 
   TDeclarationChange = record
     Kind: TChangeKind;
     UnitName: string;
-    /// <summary>Frühere Deklaration; bei Overload die Fassung, die es so nicht mehr gibt.</summary>
+    /// <summary>Frühere Deklaration; bei Overload die Fassung, die es so nicht mehr gibt, bei Added die neue.</summary>
     Before: TIndexSymbol;
     /// <summary>Jetzige Deklarationen des Namens, bei Overload alle Fassungen; leer bei Removed.</summary>
     Versions: TArray<TIndexSymbol>;
@@ -104,6 +105,9 @@ type
     OfInterface: Boolean;
     /// <summary>Passt eine der jetzigen Fassungen zu ACount Argumenten?</summary>
     function FitsNow(ACount: Integer): Boolean;
+    /// <summary>Hat bei anderer Parameterzahl auch das Ergebnis oder einer der ersten ACount Parameter einen anderen
+    /// Typ?</summary>
+    function OtherTypes(ACount: Integer): Boolean;
     /// <summary>Köpfe der jetzigen Fassungen.</summary>
     function NowText: string;
   end;
@@ -169,6 +173,8 @@ const
   /// <summary>Regel, die Zugriffe auf Mitglieder findet, die es nur noch als private gibt; die Namensprüfung löst sie
   /// noch auf.</summary>
   cPrivateUseRule = 'inaccessible-member';
+  /// <summary>Regel, die Klassen ohne eine Methode ihrer Interfaces findet.</summary>
+  cMissingMethodRule = 'interface-not-implemented';
   /// <summary>Arten von Symbolen, die ein Typ sind.</summary>
   cTypeKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,
     TIndexSymbolKind.InterfaceType, TIndexSymbolKind.HelperType, TIndexSymbolKind.EnumType,
@@ -214,7 +220,8 @@ const
      En: 'Dependents: %d units checked, no place found; removed declarations other than types were not checked ' +
       'there: unit System is not in the index.'),
     (De: 'Entfernte Deklarationen außer Typen wurden dort nicht geprüft: Unit System ist nicht im Index.';
-     En: 'Removed declarations other than types were not checked there: unit System is not in the index.'));
+     En: 'Removed declarations other than types were not checked there: unit System is not in the index.'),
+    (De: '  %s: %s neu im Interface'; En: '  %s: %s added to the interface type'));
 
 { TMcpChangeCheckRequest }
 
@@ -433,6 +440,36 @@ begin
   end;
 end;
 
+/// <summary>ASymbol aus der Unit AUnitName als neue Methode, wenn es sie in einem Interface gibt, das ABefore schon
+/// kannte, und sie nicht nur eine frühere ersetzt; leer sonst. In einer Klasse stört eine neue Methode niemanden.
+/// </summary>
+function AddedMethod(const AUnitName: string; const ASymbol: TIndexSymbol; ABefore, AAfter: TSymbolsByName):
+  TArray<TDeclarationChange>;
+var
+  mChange: TDeclarationChange;
+  mOld: TArray<TIndexSymbol>;
+begin
+  Result := nil;
+  if not IsRoutine(ASymbol.Kind) or not InInterfaceType(ASymbol, AAfter) or not InInterfaceType(ASymbol, ABefore) then
+  begin
+    Exit;
+  end;
+  if not ABefore.TryGetValue(UpperCase(ASymbol.QualifiedName), mOld) then
+  begin
+    mOld := nil;
+  end;
+  mChange := Default(TDeclarationChange);
+  mChange.Kind := TChangeKind.Added;
+  mChange.UnitName := AUnitName;
+  mChange.Before := ASymbol;
+  mChange.OfInterface := True;
+  mChange.Versions := AAfter[UpperCase(ASymbol.QualifiedName)];
+  if (Length(mChange.Versions) > Length(mOld)) and not HasVersion(mOld, ASymbol) then
+  begin
+    Result := Result + [mChange];
+  end;
+end;
+
 /// <summary>Geänderte Deklarationen im interface von ABefore zu AAfter.</summary>
 function ChangesOf(const ABefore, AAfter: TUnitIndex): TArray<TDeclarationChange>;
 var
@@ -448,6 +485,13 @@ begin
   try
     mAfter := VisibleByName(AAfter);
     mChanges := TList<TDeclarationChange>.Create;
+    for mSymbol in AAfter.Symbols do
+    begin
+      if Visible(mSymbol) then
+      begin
+        mChanges.AddRange(AddedMethod(AAfter.UnitName, mSymbol, mBefore, mAfter));
+      end;
+    end;
     // In der Reihenfolge der Unit; jeder Name einmal, bei seiner ersten Deklaration.
     for mSymbol in ABefore.Symbols do
     begin
@@ -589,6 +633,20 @@ begin
   end;
 end;
 
+function TDeclarationChange.OtherTypes(ACount: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (Kind = TChangeKind.Arity) and not SameText(Before.TypeName, Versions[0].TypeName);
+  if Kind = TChangeKind.Arity then
+  begin
+    for mIndex := 0 to Min(ACount, Min(Length(Before.ParamTypes), Length(Versions[0].ParamTypes))) - 1 do
+    begin
+      Result := Result or not SameText(Before.ParamTypes[mIndex], Versions[0].ParamTypes[mIndex]);
+    end;
+  end;
+end;
+
 function TDeclarationChange.NowText: string;
 var
   mVersion: TIndexSymbol;
@@ -683,17 +741,41 @@ begin
   Result := False;
 end;
 
+/// <summary>Erstes Token des Namens an AIndex samt der Bezeichner davor: M in M.FMotor.Start.</summary>
+function NameStart(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
+begin
+  Result := AIndex;
+  while (Result >= 2) and ATokens[Result - 1].IsSymbol('.') and
+    (ATokens[Result - 2].Kind = TPascalTokenKind.Identifier) do
+  begin
+    Dec(Result, 2);
+  end;
+end;
+
+/// <summary>Kann der Name an AIndex ohne Klammer die Routine selbst meinen (F := M.Start, @Start, Melde(Start))? Als
+/// Anweisung ist er ein Aufruf.</summary>
+function InValuePlace(const ATokens: TArray<TPascalToken>; AIndex: Integer): Boolean;
+var
+  mBefore: Integer;
+begin
+  mBefore := NameStart(ATokens, AIndex) - 1;
+  Result := (mBefore >= 0) and (ATokens[mBefore].IsSymbol(':=') or ATokens[mBefore].IsSymbol('@') or
+    ATokens[mBefore].IsSymbol('(') or ATokens[mBefore].IsSymbol(',') or ATokens[mBefore].IsSymbol('='));
+end;
+
 /// <summary>Meldung zu einer Verwendung der geänderten Routine mit ACount Argumenten (ArgumentsAfter); '' wenn sie
-/// passt oder schon vorher nicht passte.</summary>
-function CallMessage(const AChange: TDeclarationChange; ACount: Integer): string;
+/// passt oder schon vorher nicht passte. AValuePlace: Der Name steht, wo auch ein Methodenzeiger stehen kann.</summary>
+function CallMessage(const AChange: TDeclarationChange; ACount: Integer; AValuePlace: Boolean): string;
 var
   mCount: Integer;
   mAsValue: Boolean;
 begin
   Result := '';
   mCount := Max(ACount, 0);
-  // Ohne Klammer, obwohl sie Argumente braucht: Methodenzeiger, dessen Typ zur neuen Form passen muss.
-  mAsValue := (ACount = cNoCall) and (AChange.Before.MinArgs > 0);
+  // Ohne Klammer, obwohl sie Argumente braucht: Methodenzeiger, dessen Typ zur neuen Form passen muss. Von einem
+  // Konstruktor gibt es keinen: TSport.Create meint dann einen anderen Typ.
+  mAsValue := (ACount = cNoCall) and AValuePlace and (AChange.Before.MinArgs > 0) and
+    (AChange.Before.Kind <> TIndexSymbolKind.Constructor_);
   if not mAsValue and not Fits(AChange.Before, mCount) then
   begin
     Exit;
@@ -702,7 +784,7 @@ begin
   begin
     Result := cTexts[TChangeCheckText.ArityUse].Fmt([mCount, AChange.NowText]);
   end
-  else if mAsValue or (AChange.Kind = TChangeKind.Overload) then
+  else if mAsValue or (AChange.Kind = TChangeKind.Overload) or AChange.OtherTypes(mCount) then
   begin
     Result := cTexts[TChangeCheckText.TypesUse].Fmt([AChange.NowText, HeadOf(AChange.Before)]);
   end;
@@ -725,9 +807,10 @@ begin
     Exit(cTexts[TChangeCheckText.TypesUse].Fmt([AChange.NowText, HeadOf(AChange.Before)]));
   end;
   mCount := ArgumentsAfter(ATokens, AIndex);
-  if (mCount <> cNoCall) or not ANamesValue then
+  // Hinter einem Punkt steht nie der eigene Wert.
+  if (mCount <> cNoCall) or not ANamesValue or (NameStart(ATokens, AIndex) < AIndex) then
   begin
-    Result := CallMessage(AChange, mCount);
+    Result := CallMessage(AChange, mCount, InValuePlace(ATokens, AIndex));
   end;
 end;
 
@@ -744,7 +827,7 @@ begin
   Result := nil;
   for mChange in AChanges do
   begin
-    if mChange.Kind = TChangeKind.Removed then
+    if mChange.Kind in [TChangeKind.Removed, TChangeKind.Added] then
     begin
       Continue;
     end;
@@ -767,15 +850,15 @@ begin
 end;
 
 /// <summary>Hat die Methode ASymbol die frühere Form der Deklaration in AChange und keine der jetzigen? Bei anderer
-/// Parameterzahl entscheidet nur diese: Ein neuer Vorgabewert allein stört keinen Override.</summary>
+/// Parameterzahl genügt diese; ein neuer Vorgabewert allein stört keinen Override.</summary>
 function HasOldForm(const ASymbol: TIndexSymbol; const AChange: TDeclarationChange): Boolean;
 var
   mVersion: TIndexSymbol;
 begin
-  if AChange.Kind = TChangeKind.Arity then
+  if (AChange.Kind = TChangeKind.Arity) and
+    (Length(AChange.Before.ParamTypes) <> Length(AChange.Versions[0].ParamTypes)) then
   begin
-    Exit((Length(ASymbol.ParamTypes) = Length(AChange.Before.ParamTypes)) and
-      (Length(ASymbol.ParamTypes) <> Length(AChange.Versions[0].ParamTypes)));
+    Exit(Length(ASymbol.ParamTypes) = Length(AChange.Before.ParamTypes));
   end;
   Result := SameTypes(ASymbol, AChange.Before);
   for mVersion in AChange.Versions do
@@ -1012,6 +1095,18 @@ begin
   Result := False;
 end;
 
+/// <summary>Gibt es in AChanges eine neue Methode eines Interface?</summary>
+function HasAddedMethod(const AChanges: TArray<TDeclarationChange>): Boolean;
+var
+  mChange: TDeclarationChange;
+begin
+  Result := False;
+  for mChange in AChanges do
+  begin
+    Result := Result or (mChange.Kind = TChangeKind.Added);
+  end;
+end;
+
 /// <summary>Trägt zu jeder Stelle den Quelltext ihrer Zeile ein.</summary>
 procedure AddCode(var ASites: TArray<TSite>; const AText: string);
 var
@@ -1113,6 +1208,34 @@ begin
   end;
 end;
 
+/// <summary>Klassen in AText, dem Inhalt des Verwenders ADependent, denen eine neue Interface-Methode fehlt.</summary>
+function MissingMethodSites(const ATools: TDependentTools; const AText: string; const ADependent: TDependent):
+  TArray<TSite>;
+var
+  mFinding: TRuleFinding;
+  mChange: TDeclarationChange;
+begin
+  Result := nil;
+  if not HasAddedMethod(ADependent.Changes) then
+  begin
+    Exit;
+  end;
+  for mFinding in ATools.Scope.Checks.CheckOver(ATools.Overlay, TArray<string>.Create(cMissingMethodRule),
+    ADependent.FileName, TTextNames.RelativeTo(ATools.Scope.Root, ADependent.FileName), AText,
+    ATools.Scope.Settings) do
+  begin
+    for mChange in ADependent.Changes do
+    begin
+      // Nur Fehlendes aus diesem Plan: Die Meldung nennt die Methoden.
+      if (mChange.Kind = TChangeKind.Added) and SameText(mFinding.RuleId, cMissingMethodRule) and
+        ContainsText(mFinding.Message, mChange.Before.Name) then
+      begin
+        Result := Result + [SiteOf(ADependent.FileName, mFinding.Range.StartPos.Line + 1, mFinding.Message)];
+      end;
+    end;
+  end;
+end;
+
 /// <summary>ASites eines Verwenders ohne Wiederholungen (gleiche Zeile und Meldung): Zwei geänderte Überladungen und
 /// zwei Wege zu einem entfernten Namen nennen dieselbe Stelle.</summary>
 function DistinctSites(const ASites: TArray<TSite>): TArray<TSite>;
@@ -1139,13 +1262,14 @@ begin
 end;
 
 /// <summary>Stellen eines Verwenders: Aufrufe und Verwendungen geänderter Signaturen, Overrides und Umsetzungen in der
-/// alten Form und entfernte Deklarationen.</summary>
+/// alten Form, Klassen ohne eine neue Interface-Methode und entfernte Deklarationen.</summary>
 function DependentSites(const ATools: TDependentTools; const AText: string; const ADependent: TDependent):
   TArray<TSite>;
 var
   mUnit: TUnitIndex;
 begin
-  Result := UseSites(ADependent.FileName, CodeTokens(AText), ADependent.Changes);
+  Result := UseSites(ADependent.FileName, CodeTokens(AText), ADependent.Changes) + MissingMethodSites(ATools, AText,
+    ADependent);
   if ATools.Overlay.FindFile(ADependent.FileName, mUnit) then
   begin
     Result := Result + MemberSites(mUnit, ADependent.Changes, ATools.Heirs) + RemovedTypeSites(ATools, AText,
@@ -1208,6 +1332,8 @@ begin
     case mChange.Kind of
       TChangeKind.Removed:
         ALines.Add(cTexts[TChangeCheckText.Removed].Fmt([mChange.UnitName, mChange.Before.QualifiedName]));
+      TChangeKind.Added:
+        ALines.Add(cTexts[TChangeCheckText.Added].Fmt([mChange.UnitName, HeadOf(mChange.Before)]));
       TChangeKind.Overload:
         ALines.Add(cTexts[TChangeCheckText.OverloadChanged].Fmt([mChange.UnitName, HeadOf(mChange.Before),
           mChange.NowText]));
