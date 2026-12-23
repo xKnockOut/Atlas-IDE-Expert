@@ -55,6 +55,17 @@ type
     /// <summary>Jede Kennung nur einmal, in der Reihenfolge des Texts.</summary>
     [Test]
     procedure LinksInDistinct;
+    /// <summary>Neue Kennung nach einem Projektwechsel (#2434): derselbe Tracker, wenn er das Kürzel trägt, sonst das
+    /// Tracker-Projekt dazu auf demselben Server, sonst dasselbe YouTrack mit dem neuen Kürzel.</summary>
+    [TestCase('mehrere Projekte', 'ATL NEU,ABC,ATL NEU')]
+    [TestCase('Tracker-Projekt', 'ATL,ABC NEU,ABC NEU')]
+    [TestCase('kein Tracker-Projekt', 'ATL,ABC,Neu')]
+    [TestCase('ganze Verbindung', ',ABC,')]
+    procedure MovedIssueFindsItsTracker(const AHome, AOther, AExpected: string);
+    /// <summary>Ein Tracker-Projekt mit demselben Kürzel auf einem anderen Server zählt nicht; GitHub bleibt, wie es
+    /// ist.</summary>
+    [Test]
+    procedure MovedIssueStaysOnItsServer;
   end;
 
 implementation
@@ -250,6 +261,31 @@ begin
   Assert.AreEqual('ATL-3', mLinks[1].Key);
   Assert.AreEqual('#7', mLinks[2].Key);
   mLinks := nil;
+end;
+
+procedure TAtlasIssueTextLinksTests.MovedIssueFindsItsTracker(const AHome, AOther, AExpected: string);
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  mTarget := TAtlasIssueTextLinks.MovedTo(YouTrack(AHome), 'Neu-7', [GitHub('firma/neu'), YouTrack(AOther)]);
+
+  Assert.AreEqual(AExpected, mTarget.Project);
+  Assert.AreEqual(YouTrack('').Server, mTarget.Server);
+end;
+
+procedure TAtlasIssueTextLinksTests.MovedIssueStaysOnItsServer;
+var
+  mOther, mTarget: TAtlasTrackerTarget;
+begin
+  mOther := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://andere.youtrack.cloud', 'NEU ABC', '');
+  mTarget := TAtlasIssueTextLinks.MovedTo(YouTrack('ATL'), 'NEU-7', [mOther]);
+
+  Assert.AreEqual('NEU', mTarget.Project);
+  Assert.AreEqual(YouTrack('').Server, mTarget.Server);
+
+  mTarget := TAtlasIssueTextLinks.MovedTo(GitHub(cGitHubRepo), '#7', [mOther]);
+
+  Assert.AreEqual(cGitHubRepo, mTarget.Project);
 end;
 
 initialization

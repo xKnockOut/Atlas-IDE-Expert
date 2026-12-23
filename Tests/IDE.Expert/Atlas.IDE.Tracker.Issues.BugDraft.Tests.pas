@@ -28,8 +28,18 @@ type
     procedure BuildInfoWinsOverWorkingCopy;
     [Test]
     procedure LinksOnlyForPushedGitHubCommit;
+    /// <summary>Verweise nur, wenn der Tracker zum Repository der Arbeitskopie gehört; ein eigenes
+    /// Issue-Repository kennt den Commit nicht.</summary>
+    [Test]
+    procedure NoLinksIntoOtherRepository;
+    /// <summary>Fehlt der Remote, liest ihn der Entwurf aus .git/config der Arbeitskopie.</summary>
+    [Test]
+    procedure FillReadsOriginOfWorkingCopy;
     [Test]
     procedure BugTypeAndFormAreFound;
+    /// <summary>„Bug report“ (Standardvorlage von GitHub) ist ein Fehler, vorgewählt wird sie nicht.</summary>
+    [Test]
+    procedure FormNameIsReadByWords;
     /// <summary>Vorbelegung des Dialogs: Titel, Beschreibung, Befund und Stapel für Vorlagen, Vorwahl „Fehler“.
     /// </summary>
     [Test]
@@ -47,6 +57,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
+  Atlas.Tests.TempFolder,
   Atlas.Text.IssueDraft,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.IssueDrafts.Contract,
@@ -61,6 +73,8 @@ uses
 
 const
   cCommit = '1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b';
+  /// <summary>Remote origin zum Repository von GitHubTarget.</summary>
+  cOrigin = 'https://github.com/beispiel/atlas.git';
 
 function DraftFrame(const ARoutine, AFileName: string; ALine: Integer; AOwn: Boolean): TAtlasIssueDraftFrame;
 begin
@@ -93,6 +107,7 @@ begin
   Result.Head.Branch := 'main';
   Result.Head.Commit := cCommit;
   Result.Head.Pushed := True;
+  Result.Head.Origin := cOrigin;
 end;
 
 function Form(const AName, AIssueType: string; const ALabels: TArray<string>): TAtlasIssueForm;
@@ -206,6 +221,57 @@ begin
   Assert.AreEqual('', TAtlasBugDrafts.InputOf(mSource, mFacts, GitHubTarget).LinkBase, 'ohne Commit');
 end;
 
+procedure TAtlasBugDraftsTests.NoLinksIntoOtherRepository;
+var
+  mFacts: TAtlasBugDraftFacts;
+begin
+  mFacts := Facts;
+  mFacts.Head.Origin := 'git@github.com:Beispiel/Atlas.git';
+  Assert.AreNotEqual('', TAtlasBugDrafts.InputOf(Crash, mFacts, GitHubTarget).LinkBase, 'über SSH geklont');
+  mFacts.Head.Origin := 'https://github.com/beispiel/kunden.git';
+  Assert.AreEqual('', TAtlasBugDrafts.InputOf(Crash, mFacts, GitHubTarget).LinkBase, 'eigenes Issue-Repository');
+  mFacts.Head.Origin := '';
+  Assert.AreEqual('', TAtlasBugDrafts.InputOf(Crash, mFacts, GitHubTarget).LinkBase, 'ohne Remote');
+end;
+
+procedure TAtlasBugDraftsTests.FillReadsOriginOfWorkingCopy;
+var
+  mSetup: TAtlasNewIssueSetup;
+  mFacts: TAtlasBugDraftFacts;
+  mSource: TAtlasIssueDraftSource;
+  mFolder: string;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasBugDraft-' + TGUID.NewGuid.ToString);
+  ForceDirectories(TPath.Combine(mFolder, '.git'));
+  try
+    TFile.WriteAllText(TPath.Combine(TPath.Combine(mFolder, '.git'), 'config'),
+      '[remote "origin"]'#10#9'url = ' + cOrigin + #10);
+    mSetup := TAtlasNewIssueSetup.Empty;
+    mSetup.Trackers := [TAtlasNewIssueTracker.Create('GitHub', GitHubTarget)];
+    mSetup.TrackerIndex := 0;
+    mFacts := Facts;
+    mFacts.Head.Root := mFolder;
+    mFacts.Head.Origin := '';
+    mSource := Crash;
+    mSource.Frames[1].FileName := TPath.Combine(mFolder, 'Kasse.Gewicht.pas');
+    TAtlasBugDrafts.Fill(mSetup, mSource, mFacts);
+    Assert.IsTrue(mSetup.Description.Contains('/beispiel/atlas/blob/' + cCommit + '/Kasse.Gewicht.pas#L42'),
+      mSetup.Description);
+  finally
+    TTestTempFolder.Remove(mFolder);
+  end;
+end;
+
+procedure TAtlasBugDraftsTests.FormNameIsReadByWords;
+begin
+  Assert.IsTrue(TAtlasBugDrafts.IsBug('', Form('Bug report', '', nil)));
+  Assert.IsTrue(TAtlasBugDrafts.IsBug('', Form('Fehler melden', '', nil)));
+  Assert.IsTrue(TAtlasBugDrafts.IsBug('', Form('Report a bug', '', nil)));
+  Assert.IsFalse(TAtlasBugDrafts.IsBug('', Form('Debugging', '', nil)), 'kein ganzes Wort');
+  Assert.IsFalse(TAtlasBugDrafts.IsBug('', Form('Wunsch', '', ['no bug'])), 'Labels nur ganz');
+  Assert.AreEqual(-1, TAtlasBugDrafts.BugFormOf([Form('Bug report', '', nil)]), 'keine Vorwahl');
+end;
+
 procedure TAtlasBugDraftsTests.BugTypeAndFormAreFound;
 begin
   Assert.AreEqual('Bug', TAtlasBugDrafts.BugTypeOf(['Task', 'Bug', 'Feature']));
@@ -232,6 +298,7 @@ begin
   mFacts.Head.Root := 'C:\Repo';
   mFacts.Head.Commit := cCommit;
   mFacts.Head.Pushed := True;
+  mFacts.Head.Origin := cOrigin;
   TAtlasBugDrafts.Fill(mSetup, Crash, mFacts);
   Assert.IsTrue(mSetup.Bug, 'Typ und Vorlage für Fehler');
   Assert.IsTrue(mSetup.Title.StartsWith('EConvertError in TGewicht.Parse: '), mSetup.Title);

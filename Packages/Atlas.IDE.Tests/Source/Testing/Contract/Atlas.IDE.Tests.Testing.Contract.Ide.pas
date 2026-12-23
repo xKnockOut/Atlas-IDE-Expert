@@ -38,6 +38,8 @@ type
     function ProjectContains(const AProject, AFileName: string): Boolean;
     /// <summary>Dateien des offenen Projekts AProject; nil, wenn es nicht offen ist.</summary>
     function ModuleFiles(const AProject: string): TArray<string>;
+    /// <summary>Offene Dateien mit ungespeicherten Änderungen.</summary>
+    function UnsavedFiles: TArray<string>;
     /// <summary>Konfiguration, Plattform und Zielname des offenen Projekts AProject; False, wenn es nicht offen
     /// ist.</summary>
     function ProjectInfo(const AProject: string; out AInfo: TAtlasTestProjectInfo): Boolean;

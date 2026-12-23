@@ -11,10 +11,12 @@ uses
 
 type
   /// <summary>IDE-Attrappe: aktive Datei fest, Eingaben aus einer Liste; die Palette wählt mit ChooseFirst sofort den
-  /// ersten Eintrag, sonst auf Choose.</summary>
+  /// ersten Eintrag, sonst auf Choose; der Notizdialog antwortet mit NoteChoice und NoteText.</summary>
   TTestMarksIde = class(TInterfacedObject, IAtlasMarksIde)
   private
     FOpen: TProc<string>;
+    /// <summary>Führt WhileOpen einmal aus.</summary>
+    procedure RunWhileOpen;
   public
     FileName: string;
     Line: Integer;
@@ -25,6 +27,13 @@ type
     ChooseFirst: Boolean;
     /// <summary>Einträge der zuletzt gezeigten Palette.</summary>
     Picks: TArray<TAtlasBookmarkPick>;
+    /// <summary>Knopf, mit dem der Notizdialog schließt.</summary>
+    NoteChoice: TAtlasNoteChoice;
+    /// <summary>Eingabe im Notizdialog; '' lässt den Text der Notiz stehen.</summary>
+    NoteText: string;
+    /// <summary>Läuft einmal, während Notizdialog bzw. Rückfrage offen ist, wie eine Antwort in deren
+    /// Nachrichtenschleife.</summary>
+    WhileOpen: TProc;
     /// <summary>Datei und Zeile (0-basiert) der aktiven Ansicht setzen.</summary>
     procedure Active(const AFileName: string; ALine: Integer);
     /// <summary>Eintrag AIndex der Palette wählen.</summary>
@@ -62,6 +71,18 @@ begin
   Line := ALine;
 end;
 
+procedure TTestMarksIde.RunWhileOpen;
+var
+  mRun: TProc;
+begin
+  mRun := WhileOpen;
+  WhileOpen := nil;
+  if Assigned(mRun) then
+  begin
+    mRun();
+  end;
+end;
+
 procedure TTestMarksIde.Choose(AIndex: Integer);
 begin
   FOpen(Picks[AIndex].Id);
@@ -86,11 +107,17 @@ end;
 
 function TTestMarksIde.AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
 begin
-  Result := TAtlasNoteChoice.Cancel;
+  RunWhileOpen;
+  if NoteText <> '' then
+  begin
+    AAsk.Text := NoteText;
+  end;
+  Result := NoteChoice;
 end;
 
 function TTestMarksIde.Confirm(const AQuestion: string): Boolean;
 begin
+  RunWhileOpen;
   Result := True;
 end;
 

@@ -80,10 +80,14 @@
 ///   Atlas.IDE.Tracker.Issues.GitHubCommitPulls.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
+/// - Feldleiste (#2434, IAtlasTrackerIssueFields) und Verlauf (#2451,
+///   IAtlasTrackerHistory): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart. IAtlasTrackerFields
+///   fehlt hier mit Absicht: Daran erkennt der Beenden-Dialog Anbieter mit
+///   benannten Feldern.
 /// - Hilfe beim Tippen von Abfragen (#2438) und Zählen ohne Laden (#2440):
-///   erbt der Anbieter von Atlas.IDE.Tracker.Issues.GitHubQueryParts, den
-///   Befehl auf mehrere Issues (#3804) von
-///   Atlas.IDE.Tracker.Issues.GitHubBulkParts.
+///   erbt der Anbieter über Atlas.IDE.Tracker.Issues.GitHubParts,
+///   ebenso den Befehl auf mehrere Issues (#3804).
 /// - Rechte (#2437, IAtlasTrackerRightsReader): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubRights.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
@@ -100,20 +104,17 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.GitHubBulkParts,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubRights,
+  Atlas.IDE.Tracker.Issues.GitHubParts,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.Contract.Rights;
+  Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
-  TAtlasGitHubTracker = class(TAtlasGitHubBulkParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasGitHubTracker = class(TAtlasGitHubParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards, IAtlasTrackerPeople, IAtlasTrackerAttach,
-    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerCommitPulls, IAtlasTrackerOpenIssues,
-    IAtlasTrackerRightsReader)
+    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerCommitPulls, IAtlasTrackerOpenIssues)
   public const
     cProviderName = TAtlasGitHubApi.cProviderName;
     cQuery = TAtlasGitHubApi.cDefaultQuery;
@@ -127,14 +128,7 @@ type
   private const
     /// <summary>Höchstens so viele Issues je Abfrage bekommen Kommentare und Ereignisse (#1271).</summary>
     cMaxChangedIssues = 20;
-  private
-    /// <summary>Lesen der Rechte (#2437).</summary>
-    FRights: TAtlasGitHubRightsPart;
   public
-    /// <summary>Anbieter samt seinen Teilen.</summary>
-    constructor Create;
-    /// <summary>Gibt die Teile frei.</summary>
-    destructor Destroy; override;
     { IAtlasTrackerProvider }
     /// <inheritdoc/>
     function Name: string;
@@ -240,8 +234,6 @@ type
     /// <inheritdoc/>
     function OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
       out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
-    /// <summary>IAtlasTrackerRightsReader (#2437).</summary>
-    property Rights: TAtlasGitHubRightsPart read FRights implements IAtlasTrackerRightsReader;
   end;
 
 implementation
@@ -270,18 +262,6 @@ const
   cUnprocessable = 422;
 
 { TAtlasGitHubTracker }
-
-constructor TAtlasGitHubTracker.Create;
-begin
-  inherited Create;
-  FRights := TAtlasGitHubRightsPart.Create(Self);
-end;
-
-destructor TAtlasGitHubTracker.Destroy;
-begin
-  FRights.Free;
-  inherited Destroy;
-end;
 
 function TAtlasGitHubTracker.Name: string;
 begin
@@ -882,8 +862,7 @@ begin
   end
   else
   begin
-    mUrl := mUrl + '/repos/' + TTextUris.PercentEncode(ATarget.Project) + '/labels?per_page=' +
-      IntToStr(TAtlasGitHubApi.cMaxPageSize);
+    mUrl := TAtlasGitHubApi.LabelsUrl(ATarget);
     mField := 'name';
   end;
   if not ATransport.Get(mUrl, ATimeoutMs, mStatus, mText, mError) then

@@ -25,7 +25,7 @@ type
     [Test]
     procedure MapsStatusAndState;
     [Test]
-    procedure NoBuildIsNotFound;
+    procedure NoBuildIsReported;
     [Test]
     procedure RejectsInvalidAnswers;
     [Test]
@@ -142,15 +142,15 @@ begin
   Assert.IsFalse(mBuild.TestsKnown, 'ohne testOccurrences');
 end;
 
-procedure TAtlasTeamCityProviderTests.NoBuildIsNotFound;
+procedure TAtlasTeamCityProviderTests.NoBuildIsReported;
 var
   mBuild: TAtlasCiBuild;
   mError: TAtlasCiFetchError;
 begin
   Assert.IsFalse(TAtlasTeamCityProvider.ParseBuilds('{"count": 0, "href": "/app/rest/builds"}', mBuild, mError));
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NoBuild, mError);
   Assert.IsFalse(TAtlasTeamCityProvider.ParseBuilds('{"count": 0, "build": []}', mBuild, mError));
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotFound, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NoBuild, mError);
 end;
 
 procedure TAtlasTeamCityProviderTests.RejectsInvalidAnswers;

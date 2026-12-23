@@ -1,9 +1,10 @@
 ﻿unit Atlas.IDE.Tracker.Issues.PathSuggestions.Tests;
 
-// Tests für „Arbeitskopien vorschlagen“ (#1929) ohne Dateien und Prozesse:
+// Tests für „Arbeitskopien vorschlagen“ (#1929) ohne Prozesse:
 // Projekte einer .groupproj, origin aus .git/config, owner/repo aus einer
-// GitHub-Adresse, Worktree-Datei .git, Werte der Liste „Wieder öffnen“ und
-// das Zusammenführen der Funde.
+// GitHub-Adresse, Worktree-Datei .git, Werte der Liste „Wieder öffnen“,
+// das Zusammenführen der Funde und origin eines Ordners, auch wenn
+// .git/config gesperrt oder kein UTF-8 ist.
 
 interface
 
@@ -28,12 +29,21 @@ type
     /// <summary>Jeder Ordner einmal, schon hinterlegte fallen weg; Haken nur bei sicheren Funden.</summary>
     [Test]
     procedure AddDropsKnownAndDuplicates;
+    /// <summary>Ein Umlaut in ANSI in .git/config: origin wird trotzdem gelesen.</summary>
+    [Test]
+    procedure OriginOfFolderReadsAnsiConfig;
+    /// <summary>.git/config gerade gesperrt: kein origin statt einer Ausnahme.</summary>
+    [Test]
+    procedure OriginOfFolderWithLockedConfig;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.IOUtils,
+  Atlas.Tests.TempFolder,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Contract.Paths;
 
@@ -118,6 +128,48 @@ begin
   Assert.IsFalse(mList[1].Checked);
   Assert.IsFalse(TAtlasTrackerPathSuggestions.Suggestion('C:\W', 'git', TAtlasTrackerPathReason.Worktree, '').Checked);
   mList := nil;
+end;
+
+/// <summary>Neue Arbeitskopie mit .git/config aus den Bytes AConfig; ihr Ordner.</summary>
+function FolderWithConfig(const AConfig: TBytes): string;
+begin
+  Result := TPath.Combine(TPath.GetTempPath, 'AtlasOrigin-' + TGUID.NewGuid.ToString);
+  TDirectory.CreateDirectory(TPath.Combine(Result, '.git'));
+  TFile.WriteAllBytes(TPath.Combine(TPath.Combine(Result, '.git'), 'config'), AConfig);
+end;
+
+procedure TAtlasTrackerPathSuggestionsTests.OriginOfFolderReadsAnsiConfig;
+var
+  mRoot: string;
+begin
+  // „ü“ als $FC: ungültiges UTF-8, das Delphi mit einer Ausnahme ablehnt.
+  mRoot := FolderWithConfig(TEncoding.UTF8.GetBytes('[user]'#10#9'name = M') + TBytes.Create($FC) +
+    TEncoding.UTF8.GetBytes('ller'#10'[remote "origin"]'#10#9'url = https://github.com/firma/kasse.git'#10));
+  try
+    Assert.AreEqual('https://github.com/firma/kasse.git', TAtlasTrackerPathSuggestions.OriginOfFolder(mRoot));
+  finally
+    TTestTempFolder.Remove(mRoot);
+  end;
+end;
+
+procedure TAtlasTrackerPathSuggestionsTests.OriginOfFolderWithLockedConfig;
+var
+  mRoot: string;
+  mLock: TFileStream;
+begin
+  mRoot := FolderWithConfig(TEncoding.UTF8.GetBytes('[remote "origin"]'#10#9'url = https://github.com/a/b.git'#10));
+  try
+    mLock := TFileStream.Create(TPath.Combine(TPath.Combine(mRoot, '.git'), 'config'),
+      fmOpenReadWrite or fmShareExclusive);
+    try
+      Assert.AreEqual('', TAtlasTrackerPathSuggestions.OriginOfFolder(mRoot));
+    finally
+      mLock.Free;
+    end;
+    Assert.AreEqual('https://github.com/a/b.git', TAtlasTrackerPathSuggestions.OriginOfFolder(mRoot), 'wieder frei');
+  finally
+    TTestTempFolder.Remove(mRoot);
+  end;
 end;
 
 initialization

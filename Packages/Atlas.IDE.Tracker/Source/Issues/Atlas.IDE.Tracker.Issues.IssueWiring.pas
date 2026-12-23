@@ -1,0 +1,157 @@
+﻿/// <summary>Verdrahtet Feldleiste und Reiter „Verlauf“ des Fensters „Atlas-Issue“ mit Kontext und Sperren.</summary>
+/// <remarks>
+/// Legt die Steuerungen der Feldleiste (#2434) und des Reiters „Verlauf“ (#2451) an: Anbieter und Zugang aus dem
+/// gemeinsamen Kontext, Hintergrund, Uhr, Sperren mangels Recht (#2437) und die Dialoge der Feldleiste. Besitzer ist
+/// Atlas.IDE.Tracker.Issues.IssueParts.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueWiring;
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.IssueFields,
+  Atlas.IDE.Tracker.Issues.IssueHistory,
+  Atlas.IDE.Tracker.Issues.IssueLocks;
+
+type
+  /// <summary>Legt Feldleiste und Verlauf an. Beide sind zählende Objekte: Der Aufrufer merkt sich eine
+  /// Interface-Referenz und ruft Stop, statt sie freizugeben.</summary>
+  TAtlasIssueWiring = class
+  public
+    /// <summary>Feldleiste; AHooks bringt Me, KeepMe und Reload mit, den Rest setzt die Routine. ACacheFolder: Ordner
+    /// des Zwischenspeichers ('' = nur im Speicher).</summary>
+    class function Fields(AContext: TAtlasIdeIssueContext; ALocks: TAtlasIdeIssueLocks;
+      const AHooks: TAtlasIssueFieldsHooks; const ACacheFolder: string): TAtlasIdeIssueFields; static;
+    /// <summary>Reiter „Verlauf“.</summary>
+    class function History(AContext: TAtlasIdeIssueContext): TAtlasIdeIssueHistory; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.IDE.Tracker.Issues.FieldPrompts,
+  Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.Contract.History,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+
+/// <summary>Anbieter und Zugang für die Feldleiste zu ATarget; leer, wenn der Anbieter keine Felder kann.</summary>
+function ConnectFields(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget):
+  TAtlasIssueFieldsSource;
+var
+  mProvider: IAtlasTrackerProvider;
+begin
+  Result := Default(TAtlasIssueFieldsSource);
+  mProvider := AContext.ProviderOf(ATarget);
+  if Supports(mProvider, IAtlasTrackerIssueFields, Result.Fields) then
+  begin
+    if not Supports(mProvider, IAtlasTrackerPeople, Result.People) then
+    begin
+      Result.People := nil;
+    end;
+    Result.Transport := AContext.TransportOf(mProvider, ATarget);
+    Result.LoginUrl := mProvider.ProbeUrl(ATarget);
+  end;
+end;
+
+/// <summary>Dialoge der Feldleiste; eigene Routine, damit die anonymen Methoden nichts fangen.</summary>
+procedure AddFieldDialogs(var AHooks: TAtlasIssueFieldsHooks);
+begin
+  AHooks.AskComment :=
+    function(const ACaption: string; var AText: string): Boolean
+    begin
+      Result := TAtlasTrackerViews.Workflow.AskComment(ACaption, AText);
+    end;
+  AHooks.Confirm :=
+    function(AText: string): Boolean
+    begin
+      Result := TAtlasTrackerViews.Prompts.Confirm(AText);
+    end;
+end;
+
+{ TAtlasIssueWiring }
+
+class function TAtlasIssueWiring.Fields(AContext: TAtlasIdeIssueContext; ALocks: TAtlasIdeIssueLocks;
+  const AHooks: TAtlasIssueFieldsHooks; const ACacheFolder: string): TAtlasIdeIssueFields;
+var
+  mHooks: TAtlasIssueFieldsHooks;
+begin
+  // Die anonymen Methoden halten nur Kontext und Sperren; der Hintergrund hält deren Besitzer.
+  mHooks := AHooks;
+  mHooks.View :=
+    function: IAtlasIssueView
+    begin
+      Result := AContext.View;
+    end;
+  mHooks.Connect :=
+    function(const ATarget: TAtlasTrackerTarget): TAtlasIssueFieldsSource
+    begin
+      Result := ConnectFields(AContext, ATarget);
+    end;
+  mHooks.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := AContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
+    end;
+  mHooks.Now :=
+    function: TDateTime
+    begin
+      Result := TAtlasIdeIssueContext.NowUtc;
+    end;
+  mHooks.LockReason :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string; const AField: TAtlasIssueField): string
+    begin
+      Result := ALocks.FieldLock(ATarget, AKey, AField);
+    end;
+  AddFieldDialogs(mHooks);
+  Result := TAtlasIdeIssueFields.Create(mHooks, ACacheFolder, TAtlasTrackerFiles.Files);
+end;
+
+/// <summary>Anbieter und Zugang für den Verlauf zu ATarget; leer, wenn der Anbieter keinen Verlauf kann.</summary>
+function ConnectHistory(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget):
+  TAtlasIssueHistorySource;
+var
+  mProvider: IAtlasTrackerProvider;
+begin
+  Result := Default(TAtlasIssueHistorySource);
+  mProvider := AContext.ProviderOf(ATarget);
+  if Supports(mProvider, IAtlasTrackerHistory, Result.History) then
+  begin
+    Result.Transport := AContext.TransportOf(mProvider, ATarget);
+  end;
+end;
+
+class function TAtlasIssueWiring.History(AContext: TAtlasIdeIssueContext): TAtlasIdeIssueHistory;
+var
+  mHooks: TAtlasIssueHistoryHooks;
+begin
+  // Die anonymen Methoden halten nur den Kontext; der Hintergrund hält dessen Besitzer.
+  mHooks := Default(TAtlasIssueHistoryHooks);
+  mHooks.View :=
+    function: IAtlasIssueView
+    begin
+      Result := AContext.View;
+    end;
+  mHooks.Connect :=
+    function(const ATarget: TAtlasTrackerTarget): TAtlasIssueHistorySource
+    begin
+      Result := ConnectHistory(AContext, ATarget);
+    end;
+  mHooks.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := AContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
+    end;
+  mHooks.Now :=
+    function: TDateTime
+    begin
+      Result := TAtlasIdeIssueContext.NowUtc;
+    end;
+  Result := TAtlasIdeIssueHistory.Create(mHooks);
+end;
+
+end.

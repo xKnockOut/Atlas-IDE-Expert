@@ -33,6 +33,10 @@ type
     procedure MethodResolvedOverIndex;
     [Test]
     procedure ClassAloneResolvedOverIndex;
+    /// <summary>Klasse und Methode mit ihrer Unit davor zählen wie ohne; eine andere Unit davor meint etwas anderes.
+    /// </summary>
+    [Test]
+    procedure UnitInFrontOfMethod;
     /// <summary>Codeblöcke unter einer Entwurfs-Überschrift zählen nicht, der Titel zählt.</summary>
     [Test]
     procedure MockupCodeBlocksAreIgnored;
@@ -45,6 +49,9 @@ type
     /// <summary>Namen für den Index: Units, Klassen und „TKlasse.Methode“, keine Wörter.</summary>
     [Test]
     procedure CandidatesAreNamesOnly;
+    /// <summary>Namen aus mehr als zwei Teilen: alle Anfänge ab der Klasse, auch hinter einer Unit.</summary>
+    [Test]
+    procedure CandidatesOfLongNames;
     /// <summary>Abnahme: Für Atlas.Core.Tracker.Workflow nennen #2122, #2123, #2128 die Unit.</summary>
     [Test]
     procedure IssuesForUnit;
@@ -75,11 +82,11 @@ begin
   Result.AddUnit('Kasse', '');
   Result.AddUnit('Atlas.Core.Dup.One', '');
   Result.AddUnit('Atlas.Core.Dup.Two', '');
-  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow');
-  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow.StartChange');
-  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow.EndChange');
-  Result.AddSymbol('Atlas.Core.Dup.One', 'TDup.Run');
-  Result.AddSymbol('Atlas.Core.Dup.Two', 'TDup.Run');
+  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow', TAtlasMentionKind.ClassName);
+  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow.StartChange', TAtlasMentionKind.Method);
+  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow.EndChange', TAtlasMentionKind.Method);
+  Result.AddSymbol('Atlas.Core.Dup.One', 'TDup.Run', TAtlasMentionKind.Method);
+  Result.AddSymbol('Atlas.Core.Dup.Two', 'TDup.Run', TAtlasMentionKind.Method);
 end;
 
 /// <summary>Nennungen als „Art:Unit:Symbol:Zeile-Bis:Commit|“.</summary>
@@ -167,6 +174,15 @@ begin
   Assert.AreEqual('', Found('TStringList und TDup'));
 end;
 
+procedure TAtlasIssueMentionsTests.UnitInFrontOfMethod;
+begin
+  Assert.AreEqual('method:' + cWorkflow + ':TAtlasTrackerWorkflow.StartChange:0-0:|',
+    Found('Zugriffsverletzung in ' + cWorkflow + '.TAtlasTrackerWorkflow.StartChange'));
+  Assert.AreEqual('class:' + cWorkflow + ':TAtlasTrackerWorkflow:0-0:|',
+    Found(cWorkflow + '.TAtlasTrackerWorkflow.Gibts und ' + cWorkflow + '.TAtlasTrackerWorkflow'));
+  Assert.AreEqual('', Found('Atlas.Core.Dup.One.TAtlasTrackerWorkflow.StartChange'));
+end;
+
 procedure TAtlasIssueMentionsTests.MockupCodeBlocksAreIgnored;
 var
   mIndex: TAtlasMentionIndex;
@@ -231,6 +247,16 @@ begin
     string.Join(',', TAtlasIssueMentions.Candidates([
     TAtlasIssueText.Create('#1', 'Titel Kasse.pas', 'Ein Text, TFoo.Bar.Baz und IStore'),
     TAtlasIssueText.Create('#2', 'Issue', 'kasse.pas, A.B, TFoo')])));
+end;
+
+procedure TAtlasIssueMentionsTests.CandidatesOfLongNames;
+begin
+  Assert.AreEqual('Shop.Kasse.TKasse.Buchen,TKasse.Buchen,TKasse,' +
+    'TOuter.TInner.Run,TOuter.TInner,TOuter,TInner.Run,TInner',
+    string.Join(',', TAtlasIssueMentions.Candidates([
+    TAtlasIssueText.Create('#1', '', 'Shop.Kasse.TKasse.Buchen, TOuter.TInner.Run')])));
+  Assert.AreEqual('ERP.Lager.TLager,ERP.Lager,ERP,TLager', string.Join(',', TAtlasIssueMentions.Candidates([
+    TAtlasIssueText.Create('#1', '', 'ERP.Lager.TLager')])), 'Unit, die wie ein Typ beginnt');
 end;
 
 procedure TAtlasIssueMentionsTests.IssuesForUnit;

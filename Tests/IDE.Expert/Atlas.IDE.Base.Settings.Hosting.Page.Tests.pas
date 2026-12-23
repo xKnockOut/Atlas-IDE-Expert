@@ -48,6 +48,12 @@ type
     /// </summary>
     [Test]
     procedure ProblemsWindowOpenFirstLocksItsOptions;
+    /// <summary>#2374: „Nur neuer Code“ steht auf dem Knoten „Prüffenster“ und ist ohne das Fenster gesperrt.</summary>
+    [Test]
+    procedure NewCodeOnlyIsARowOfTheProblemsWindow;
+    /// <summary>#2610: Suche nach Signatur steht unter „Schnell öffnen“ und lässt sich abschalten.</summary>
+    [Test]
+    procedure SignatureSearchIsARowOfQuickOpen;
     /// <summary>Reiter „Projektdatei“ (#486): jeder Wert mit „aus .atlas“, Hinweise, Öffnen.</summary>
     [Test]
     procedure TeamFileTabShowsValuesFromAtlas;
@@ -690,6 +696,52 @@ begin
     TAtlasSettingsPageTree.ForgetTreeState;
   end;
 end;
+
+procedure TAtlasSettingsPageTests.NewCodeOnlyIsARowOfTheProblemsWindow;
+var
+  mPage: TAtlasSettingsPage;
+  mSettings: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mSettings := TAtlasPluginSettings.Defaults;
+    mPage.LoadFrom(mSettings);
+    Assert.IsNotNull(CheckOf(mPage, 'ProblemsNewCode'), 'Kontrollkästchen');
+    Assert.IsFalse(CheckOf(mPage, 'ProblemsNewCode').Checked, 'Vorgabe aus');
+    Assert.AreSame(mPage.NodeSheet('rules.window'), SheetOf(CheckOf(mPage, 'ProblemsNewCode')));
+    CheckOf(mPage, 'ProblemsWindow').Checked := False;
+    Assert.IsFalse(CheckOf(mPage, 'ProblemsNewCode').Enabled, 'ohne Fenster gesperrt');
+    CheckOf(mPage, 'ProblemsWindow').Checked := True;
+    CheckOf(mPage, 'ProblemsNewCode').Checked := True;
+    mPage.SaveTo(mSettings);
+    Assert.IsTrue(mSettings.ProblemsNewCode, 'gespeichert');
+  finally
+    mPage.Free;
+    TAtlasSettingsPageTree.ForgetTreeState;
+  end;
+end;
+
+procedure TAtlasSettingsPageTests.SignatureSearchIsARowOfQuickOpen;
+var
+  mPage: TAtlasSettingsPage;
+  mSettings: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mSettings := TAtlasPluginSettings.Defaults;
+    mPage.LoadFrom(mSettings);
+    Assert.IsNotNull(CheckOf(mPage, 'QuickOpenSignatures'), 'Kontrollkästchen');
+    Assert.IsTrue(CheckOf(mPage, 'QuickOpenSignatures').Checked, 'Vorgabe an');
+    Assert.AreSame(SheetOf(CheckOf(mPage, 'QuickOpen')), SheetOf(CheckOf(mPage, 'QuickOpenSignatures')));
+    CheckOf(mPage, 'QuickOpenSignatures').Checked := False;
+    mPage.SaveTo(mSettings);
+    Assert.IsFalse(mSettings.QuickOpenSignatures, 'gespeichert');
+  finally
+    mPage.Free;
+    TAtlasSettingsPageTree.ForgetTreeState;
+  end;
+end;
+
 procedure TAtlasSettingsPageTests.TeamFileTabShowsValuesFromAtlas;
 var
   mPage: TAtlasSettingsPage;

@@ -1096,10 +1096,10 @@ begin
     mProgress.Fail(mPlan, TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, 403, ''));
     mPending(mProgress);
     Assert.StartsWith('🔒 ', mDialog.Parts.StateLabel.Caption);
-    Assert.IsFalse(mDialog.Parts.CommentLabel.Caption.Contains('🔒'), 'schon geschrieben');
-    Assert.IsFalse(mDialog.Parts.HandOver.Caption.Contains('🔒'), 'schon geschrieben');
+    Assert.IsTrue(Pos('🔒', mDialog.Parts.CommentLabel.Caption) = 0, 'schon geschrieben');
+    Assert.IsTrue(Pos('🔒', mDialog.Parts.HandOver.Caption) = 0, 'schon geschrieben');
     Assert.IsTrue(mDialog.Parts.HandOver.Checked);
-    Assert.IsFalse(mDialog.Parts.BookTime.Caption.Contains('🔒'), 'schon gebucht');
+    Assert.IsTrue(Pos('🔒', mDialog.Parts.BookTime.Caption) = 0, 'schon gebucht');
     Assert.IsTrue(mDialog.Parts.Comment.ReadOnly);
     mPending := nil;
     mDialog.Parts.Send.Click;
@@ -1148,7 +1148,7 @@ begin
     mPending(mProgress);
     Assert.StartsWith('🔒 ', mDialog.Parts.CommentLabel.Caption, 'nicht geschrieben');
     mDialog.SetLocks(LockAll(cReason));
-    Assert.IsFalse(mDialog.Parts.HandOver.Caption.Contains('🔒'), 'schon übergeben');
+    Assert.IsTrue(Pos('🔒', mDialog.Parts.HandOver.Caption) = 0, 'schon übergeben');
     mDialog.Parts.Send.Click;
     Assert.IsTrue(mDialog.Sent);
     mDialog.Parts.Editor.Unbind;
@@ -1191,7 +1191,7 @@ begin
     mPending(mProgress);
     Assert.StartsWith('🔒 ', mDialog.Parts.HandOver.Caption, 'nicht übergeben');
     Assert.IsFalse(mDialog.Parts.HandOver.Checked);
-    Assert.IsFalse(mDialog.Parts.CommentLabel.Caption.Contains('🔒'), 'schon geschrieben');
+    Assert.IsTrue(Pos('🔒', mDialog.Parts.CommentLabel.Caption) = 0, 'schon geschrieben');
   finally
     mDialog.Free;
   end;

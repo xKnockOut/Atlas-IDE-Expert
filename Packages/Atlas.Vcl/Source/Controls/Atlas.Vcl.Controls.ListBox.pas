@@ -31,13 +31,15 @@ uses
 type
   TAtlasListBox = class(TListBox)
   private
+    FWantReturn: Boolean;
     /// <summary>Füllt auf ADC nur die Fläche unter der letzten Zeile (FreeArea) mit dem Pinsel der Zeilen; die Zeilen
     /// selbst bleiben stehen, daher kein Flackern.</summary>
     procedure EraseOutsideRows(ADC: HDC);
     /// <summary>Pinsel der Zeilen: der des Stils bzw. ohne Stil der Liste; ohne seClient der eigene.</summary>
     function RowBrush(ADC: HDC): HBRUSH;
   protected
-    /// <summary>WM_ERASEBKGND selbst beantworten: nur die Fläche ohne Zeilen füllen.</summary>
+    /// <summary>WM_ERASEBKGND selbst beantworten: nur die Fläche ohne Zeilen füllen. Mit WantReturn auch Enter
+    /// beanspruchen.</summary>
     procedure WndProc(var Message: TMessage); override;
   public
     /// <summary>Fläche, auf die keine Zeile kommt (unter der letzten Zeile); leer, wenn die Zeilen die Liste
@@ -46,6 +48,9 @@ type
     /// <summary>Breite und Höhe eines Zeichens in der Schrift der Liste, für Listen in fester Schrift. Gemessen am
     /// Bildschirm, nicht am eigenen Fenster: Vor dessen Anlegen fehlt es.</summary>
     function FontCell: TSize;
+    /// <summary>True: Enter kommt in der Liste an (OnKeyDown), statt den Default-Knopf des Formulars zu klicken.
+    /// </summary>
+    property WantReturn: Boolean read FWantReturn write FWantReturn;
   end;
 
 implementation
@@ -127,6 +132,11 @@ begin
   if (Message.Msg = WM_ERASEBKGND) and HandleAllocated then
   begin
     EraseOutsideRows(HDC(Message.WParam));
+    Message.Result := 1;
+    Exit;
+  end;
+  if FWantReturn and (Message.Msg = CM_WANTSPECIALKEY) and (Message.WParam = VK_RETURN) then
+  begin
     Message.Result := 1;
     Exit;
   end;

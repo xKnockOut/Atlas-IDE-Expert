@@ -60,8 +60,6 @@ uses
   System.Classes,
   System.SysUtils,
   Vcl.Forms,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ActionMessage,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
@@ -215,16 +213,7 @@ begin
   Result :=
     procedure
     begin
-      // Der Dialog ist modal: erst öffnen, wenn die Meldungsansicht den Doppelklick verarbeitet hat.
-      TAtlasMainThread.Queue(TAtlasFeature.Debugger,
-        procedure
-        begin
-          TAtlasGuard.Run(TAtlasFeature.Debugger,
-            procedure
-            begin
-              AOpen(AStack);
-            end);
-        end);
+      AOpen(AStack);
     end;
 end;
 

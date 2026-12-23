@@ -21,6 +21,9 @@ type
     procedure CrashedThreadFirst;
     [Test]
     procedure FramesWithoutDebugInfoViaMap;
+    /// <summary>Die Meldung nennt den Offset im Modul: Er geht der Vorzugsbasis der EXE vor.</summary>
+    [Test]
+    procedure MessageOffsetWinsOverBase;
     [Test]
     procedure OtherTextIsNone;
     [Test]
@@ -171,6 +174,27 @@ begin
     Assert.AreEqual('', mReport.Stacks[0].Frames[2].ProjectFile);
   finally
     mMap.Free;
+  end;
+end;
+
+procedure TRuntimeReportTests.MessageOffsetWinsOverBase;
+var
+  mSymbols: TReportSymbols;
+  mReport: TRuntimeReport;
+begin
+  mSymbols := Default(TReportSymbols);
+  mSymbols.Map := TMapFile.Create(cMap);
+  try
+    mSymbols.Module := 'Kunden.exe';
+    mSymbols.Base := $400000;
+    // Die Adresse allein läge mit der Vorzugsbasis in TMainForm.FormCreate.
+    mReport := TRuntimeReports.Build('Access violation at address 00401201 in module ''Kunden.exe'' (offset 1112). ' +
+      'Read of address 00000064', mSymbols, ProjectFile);
+    Assert.AreEqual(1, Integer(Length(mReport.Stacks)));
+    Assert.AreEqual('Kunden.Liste.TKundenListe.Lade', mReport.Stacks[0].Frames[0].Routine);
+    Assert.AreEqual(42, mReport.Stacks[0].Frames[0].Line);
+  finally
+    mSymbols.Map.Free;
   end;
 end;
 

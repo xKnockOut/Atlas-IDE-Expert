@@ -21,7 +21,8 @@ type
     /// <summary>Höchstens so viele Seiten zu 100 Einträgen je Liste.</summary>
     cMaxPages = 10;
   public
-    /// <summary>GET auf AUrl: Fehler ohne Antwort oder mit anderem Status als 200, sonst Ok mit AText.</summary>
+    /// <summary>GET auf AUrl: Fehler ohne Antwort oder mit anderem Status als 200, sonst Ok mit AText; ohne
+    /// restliche Zeit Timeout.</summary>
     class function Text(const ACall: TAtlasTrackerCall; const AUrl: string; out AText: string;
       out AStatus: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>Eigener Anmeldename über /user; ohne ihn Invalid.</summary>
@@ -44,7 +45,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.NewIssue,
@@ -124,24 +124,16 @@ end;
 
 class function TAtlasGitHubReads.Text(const ACall: TAtlasTrackerCall; const AUrl: string; out AText: string;
   out AStatus: Integer): TAtlasTrackerWriteResult;
-var
-  mError: TAtlasCiFetchError;
 begin
-  Result := TAtlasTrackerWriteResult.Ok;
   AStatus := 0;
   AText := '';
   if ACall.TimeoutMs <= 0 then
   begin
     Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, '');
   end
-  else if not ACall.Transport.Get(AUrl, ACall.TimeoutMs, AStatus, AText, mError) then
+  else
   begin
-    Result := TAtlasTrackerWriteResult.Failed(mError, 0, '');
-  end
-  else if AStatus <> TAtlasHttpStatus.cOk then
-  begin
-    Result := TAtlasTrackerWriteResult.Failed(TAtlasGitHubApi.ErrorOfStatus(AStatus), AStatus,
-      TAtlasGitHubApi.ErrorMessage(AText));
+    Result := TAtlasGitHubApi.GetAnswer(ACall.Transport, AUrl, ACall.TimeoutMs, AText, AStatus);
   end;
 end;
 

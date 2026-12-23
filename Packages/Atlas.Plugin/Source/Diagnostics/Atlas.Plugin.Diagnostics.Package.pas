@@ -16,6 +16,8 @@
 /// - Einstellungen: einstellungen.json, jeder Wert, der wie ein Pfad aussieht,
 ///   wird zu "&lt;pfad&gt;", jeder andere Text außer festen Werten zu "&lt;wert&gt;"
 ///   (#1478); Benutzer- und Rechnername werden ersetzt.
+/// - Hauptthread-Zeit je Modul und Stabilitätsbuch (JSON): dieselben Regeln, aber nur für die Werte; die Schlüssel
+///   sind fest, und ein Benutzer „max“ machte sonst maxUs unlesbar.
 /// - Letzte Diagnosedaten (#479): atlas-diagnosemodus.txt, ohne Dateinamen
 ///   geschrieben; zur Sicherheit über die Pfadregeln.
 /// Die Kurzbeschreibung steht nicht in der ZIP, sondern nur in der
@@ -113,6 +115,9 @@ type
     class function DecodeString(const AJson: string; AStart: Integer; out AStop: Integer): string; static;
     /// <summary>Folgt ab AIndex nach Leerraum ein Doppelpunkt?</summary>
     class function ColonFollows(const AJson: string; AIndex: Integer): Boolean; static;
+    /// <summary>Ersetzt jeden String-Wert in AJson durch das Ergebnis von AMap; Schlüssel und der übrige Text bleiben
+    /// Zeichen für Zeichen.</summary>
+    class function MapValues(const AJson: string; const AMap: TFunc<string, string>): string; static;
     /// <summary>AEnglishText oder AGermanText nach der Sprache.</summary>
     class function Pick(AEnglish: Boolean; const AEnglishText, AGermanText: string): string; static;
     /// <summary>Abschnitt mit den Versionen anhängen.</summary>
@@ -132,6 +137,9 @@ type
     class function AnonymizeLog(const AText: string; const ARoots, AIdentity: TArray<string>): string; static;
     /// <summary>Jeder String-Wert, der wie ein Pfad aussieht, wird zu "&lt;pfad&gt;"; Schlüssel bleiben.</summary>
     class function SettingsWithoutPaths(const AJson: string): string; static;
+    /// <summary>Wie Anonymize, aber nur in den String-Werten von AJson (auch mehrere Zeilen JSON). Nur für Dateien
+    /// mit festen Schlüsseln: Diese bleiben, wie sie sind.</summary>
+    class function AnonymizeJson(const AJson: string; const ARoots, AIdentity: TArray<string>): string; static;
     /// <summary>Sieht AValue wie ein Pfad aus (Laufwerk, „\“, „/“ am Anfang, file:)?</summary>
     class function LooksLikePath(const AValue: string): Boolean; static;
     /// <summary>Atlas-Diagnose-2026-10-15.zip.</summary>
@@ -164,6 +172,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Diagnostics.BugReport,
   Atlas.Text.Anonymize,
+  Atlas.Text.Json,
   Atlas.Text.Stability.Book;
 
 { TAtlasPackageFile }
@@ -406,8 +415,9 @@ var
   mText, mError: string;
 begin
   Result := nil;
-  // Nicht lesbar: Das Paket entsteht trotzdem, nur ohne das Buch.
-  if (AInput.StabilityLog = '') or not TStabilityBook.ReadText(AInput.StabilityLog, mText, mError) then
+  // Im Hauptthread und bei jedem Häkchen des Dialogs, deshalb ohne langes Warten. Nicht lesbar: Das Paket entsteht
+  // trotzdem, nur ohne das Buch.
+  if (AInput.StabilityLog = '') or not TStabilityBook.PeekText(AInput.StabilityLog, mText, mError) then
   begin
     Exit;
   end;
@@ -415,7 +425,7 @@ begin
   if mText <> '' then
   begin
     Result := [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cPluginFolder + '/' + TStabilityBook.cFileName,
-      TAtlasPackagePart.Logs, TAtlasDiagnosticPackage.Anonymize(mText, AInput.Roots, AInput.Identity))];
+      TAtlasPackagePart.Logs, TAtlasDiagnosticPackage.AnonymizeJson(mText, AInput.Roots, AInput.Identity))];
   end;
 end;
 
@@ -438,7 +448,7 @@ begin
   if AInput.MainThreadJson <> '' then
   begin
     Result := Result + [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cMainThreadFileName, TAtlasPackagePart.Logs,
-      TAtlasDiagnosticPackage.Anonymize(AInput.MainThreadJson, AInput.Roots, AInput.Identity))];
+      TAtlasDiagnosticPackage.AnonymizeJson(AInput.MainThreadJson, AInput.Roots, AInput.Identity))];
   end;
 end;
 
@@ -505,11 +515,11 @@ begin
   Result := TAtlasBugReport.AnonymizeLogLine(AText, ARoots, AIdentity);
 end;
 
-class function TAtlasDiagnosticPackage.SettingsWithoutPaths(const AJson: string): string;
+class function TAtlasDiagnosticPackage.MapValues(const AJson: string; const AMap: TFunc<string, string>): string;
 var
   mBuilder: TStringBuilder;
   mIndex, mStop: Integer;
-  mDecoded: string;
+  mDecoded, mMapped: string;
 begin
   mBuilder := TStringBuilder.Create;
   try
@@ -523,10 +533,15 @@ begin
         Continue;
       end;
       mDecoded := DecodeString(AJson, mIndex, mStop);
+      mMapped := mDecoded;
       // Schlüssel stehen vor einem Doppelpunkt.
-      if not ColonFollows(AJson, mStop + 1) and LooksLikePath(mDecoded) then
+      if not ColonFollows(AJson, mStop + 1) then
       begin
-        mBuilder.Append('"').Append(cPathValue).Append('"');
+        mMapped := AMap(mDecoded);
+      end;
+      if mMapped <> mDecoded then
+      begin
+        mBuilder.Append(TJsonText.Quote(mMapped));
       end
       else
       begin
@@ -538,6 +553,33 @@ begin
   finally
     mBuilder.Free;
   end;
+end;
+
+class function TAtlasDiagnosticPackage.SettingsWithoutPaths(const AJson: string): string;
+begin
+  Result := MapValues(AJson,
+    function(AValue: string): string
+    begin
+      Result := AValue;
+      if LooksLikePath(AValue) then
+      begin
+        Result := cPathValue;
+      end;
+    end);
+end;
+
+class function TAtlasDiagnosticPackage.AnonymizeJson(const AJson: string; const ARoots,
+  AIdentity: TArray<string>): string;
+var
+  mRoots, mIdentity: TArray<string>;
+begin
+  mRoots := ARoots;
+  mIdentity := AIdentity;
+  Result := MapValues(AJson,
+    function(AValue: string): string
+    begin
+      Result := Anonymize(AValue, mRoots, mIdentity);
+    end);
 end;
 
 class function TAtlasDiagnosticPackage.LooksLikePath(const AValue: string): Boolean;

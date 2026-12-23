@@ -28,6 +28,10 @@ type
     /// <summary>Ein frischer Stand von der Platte wird nicht neu geholt.</summary>
     [Test]
     procedure FreshFileSkipsFetch;
+    /// <summary>Ein alter Stand von der Platte wird erst einmal zugeordnet, dann neu geholt; ohne Stand gleich
+    /// geholt.</summary>
+    [Test]
+    procedure OldFileIsShownBeforeFetch;
     /// <summary>Nach einem Fehler bleibt der alte Stand; der nächste Versuch wartet.</summary>
     [Test]
     procedure FailureKeepsIssuesAndWaits;
@@ -108,6 +112,23 @@ begin
   Expect(TAtlasMentionStep.Names, mProgress, 0, cProject);
 end;
 
+procedure TAtlasMentionProgressTests.OldFileIsShownBeforeFetch;
+var
+  mProgress, mWanted: TAtlasMentionProgress;
+begin
+  mProgress := TAtlasMentionProgress.Start;
+  mProgress.TakeStored(Fetched(-120));
+  Expect(TAtlasMentionStep.Names, mProgress, 0, cProject);
+  mWanted := mProgress;
+  mWanted.Expire;
+  Expect(TAtlasMentionStep.Names, mWanted, 0, cProject);
+  mWanted.TakeNames(cProject, True, Later(0));
+  Expect(TAtlasMentionStep.Fetch, mWanted, 0, cProject);
+  // Ohne Antwort des Servers wartet der Abruf nicht auf einen zweiten Versuch.
+  mProgress.TakeNames(cProject, False, Later(0));
+  Expect(TAtlasMentionStep.Fetch, mProgress, 0, cProject);
+end;
+
 procedure TAtlasMentionProgressTests.FailureKeepsIssuesAndWaits;
 var
   mProgress: TAtlasMentionProgress;
@@ -153,6 +174,7 @@ var
 begin
   mProgress := TAtlasMentionProgress.Start;
   mProgress.TakeStored(Fetched(0));
+  mProgress.TakeNames(cProject, True, Later(0));
   mProgress.TakeFailure(TAtlasCiFetchError.Network, Later(0));
   mProgress.Expire;
   Expect(TAtlasMentionStep.Fetch, mProgress, 0, cProject);

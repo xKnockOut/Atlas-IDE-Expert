@@ -6,6 +6,8 @@
 ///   Fehlschlag eine anklickbare Zeile in der Meldungsansicht (Gruppe Atlas), Abschnitt "tests" der Projekt-
 ///   Zusammenfassung (Haken OnFinished, #592, #763, mit den langsamsten Tests #1772) und der Stand je Test für die Code
 ///   Lens (Atlas.IDE.Tests.Testing.ResultBook).
+/// - Der Standard-Logger von DUnitX nennt keine Unit: RunOf ergänzt sie gleich nach dem Lesen aus den Testunits des
+///   Testprojekts (Atlas.IDE.Tests.Testing.CaseMatch); alles Weitere rechnet mit vollen Namen.
 /// - Nach jedem gemeldeten Lauf ruft der Bericht den Haken OnReported (Stand der Tests für veraltete Ergebnisse, #1770,
 ///   Atlas.IDE.Tests.Testing.StaleTracker).
 /// - Das Ende jedes Laufs mit Bericht, ohne Bericht oder nach der Zeitgrenze geht an die Ausgabe (Ended, #2467: Fenster
@@ -34,13 +36,15 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Projects.Contract.Summary,
+  Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Hang,
   Atlas.IDE.Tests.Testing.FailedFirst,
   Atlas.IDE.Tests.Testing.ExeRun,
   Atlas.IDE.Tests.Testing.Output,
-  Atlas.IDE.Tests.Testing.ResultBook;
+  Atlas.IDE.Tests.Testing.ResultBook,
+  Atlas.IDE.Tests.Testing.UnitScans;
 
 type
   TAtlasTestsProblemsProc = reference to procedure(const AProblems: TArray<TPair<string, TAtlasProblem>>);
@@ -54,12 +58,21 @@ type
     FBook: TAtlasTestResultBook;
     /// <summary>Stand eines geteilten Laufs aller Tests (#2401).</summary>
     FSplit: TAtlasTestSplit;
+    /// <summary>Gelesene Testunits, nur bei Änderung neu gelesen.</summary>
+    FScans: TAtlasTestUnitScans;
     /// <summary>Ergebnisse des letzten beendeten Laufs.</summary>
     FLastRun: TArray<TTestCaseResult>;
     FOnProblems: TAtlasTestsProblemsProc;
     FOnFinished: TAtlasTestsFinishedProc;
     FOnLastFailed: TFunc<string, TArray<string>>;
     FOnReported: TAtlasTestsReportedProc;
+    /// <summary>Die Testunits (DUnitX) unter den Dateien AFiles.</summary>
+    function UnitsOf(const AFiles: TArray<string>): TArray<TDUnitXUnit>;
+    /// <summary>Der Bericht AXml eines Laufs im Testprojekt AProject, jeder Test mit seiner Unit.</summary>
+    function RunOf(const AProject, AXml: string): TTestRunResult;
+    /// <summary>Die Methoden aus ARun, die der Lauf ATarget mit allen Fällen ausgeführt hat; nicht für den
+    /// unvollständigen Teilbericht nach einem Hänger.</summary>
+    function WholeMethods(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult): TArray<string>;
     /// <summary>Ende eines Laufs, in dem ein Test die Zeitgrenze je Test überschritt (#2397): Hänger merken und
     /// melden, die Ergebnisse vor dem Hänger wie einen Bericht übernehmen.</summary>
     procedure ReportHung(const ATarget: TAtlasTestTarget; const AExe: TAtlasTestsExeOutput);
@@ -122,8 +135,8 @@ type
     /// Sitzung; AStale nennt Tests mit veraltetem Ergebnis (#1770), nil = keine.</summary>
     function TallyOf(const AUnitName, AFixture: string; const AKeys: TArray<TAtlasTestKey>;
       const AStale: TAtlasTestStaleFunc): TAtlasTestTally;
-    /// <summary>Ergebnisse je Test (voller Name) aller Läufe dieser Sitzung (#2403: Ziel von „Debuggen bis zum
-    /// Fehlschlag“).</summary>
+    /// <summary>Ergebnisse je Test aller Läufe dieser Sitzung (#2403: Ziel von „Debuggen bis zum Fehlschlag“).
+    /// </summary>
     function Cases: TArray<TTestCaseResult>;
     /// <summary>Stand des Codes (UTC), aus dem das Ergebnis des Tests von ACase stammt (#2053); 0 ohne Ergebnis.
     /// </summary>
@@ -144,13 +157,13 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.Text.DUnitX,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Tests.Testing.CaseMatch,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Leaks,
   Atlas.IDE.Tests.Testing.Projects,
-  Atlas.IDE.Tests.Testing.UnitScans,
+  Atlas.IDE.Tests.Testing.TestCatalog,
   Atlas.IDE.Tests.Testing.Host;
 
 const
@@ -225,34 +238,16 @@ begin
     TAtlasIdeFiles.LineReader(), TAtlasSettings.Current.TestsFailureAtAssert);
 end;
 
-/// <summary>Die Testunits (DUnitX) des Testprojekts AProject, frisch gelesen (#2401).</summary>
-function UnitsOf(const AProject: string): TArray<TDUnitXUnit>;
+/// <summary>Dateien des Testprojekts AProject; leer, wenn es nicht offen ist.</summary>
+function FilesOf(const AProject: string): TArray<string>;
 var
-  mProject, mFileName: string;
-  mScans: TAtlasTestUnitScans;
-  mScanned: TAtlasTestUnitScan;
+  mProject: string;
 begin
   Result := nil;
   mProject := TAtlasIdeTestProjects.ProjectByFile(AProject);
-  if mProject = '' then
+  if mProject <> '' then
   begin
-    Exit;
-  end;
-  mScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
-  try
-    for mFileName in TAtlasTestsHost.Ide.ModuleFiles(mProject) do
-    begin
-      if SameText(ExtractFileExt(mFileName), '.pas') then
-      begin
-        mScanned := mScans.Scan(mFileName);
-        if mScanned.IsTest then
-        begin
-          Result := Result + [mScanned.Found];
-        end;
-      end;
-    end;
-  finally
-    mScans.Free;
+    Result := TAtlasTestsHost.Ide.ModuleFiles(mProject);
   end;
 end;
 
@@ -264,13 +259,65 @@ begin
   FOutput := AOutput;
   FBook := TAtlasTestResultBook.Create;
   FSplit := TAtlasTestSplit.Create;
+  FScans := TAtlasTestUnitScans.Create(TAtlasIdeFiles.LineReader(), nil);
 end;
 
 destructor TAtlasIdeTestReport.Destroy;
 begin
+  FScans.Free;
   FSplit.Free;
   FBook.Free;
   inherited Destroy;
+end;
+
+function TAtlasIdeTestReport.UnitsOf(const AFiles: TArray<string>): TArray<TDUnitXUnit>;
+var
+  mFileName: string;
+  mScanned: TAtlasTestUnitScan;
+begin
+  Result := nil;
+  FScans.NoteUnsaved(TAtlasTestsHost.Ide.UnsavedFiles);
+  for mFileName in AFiles do
+  begin
+    if SameText(ExtractFileExt(mFileName), '.pas') then
+    begin
+      mScanned := FScans.Scan(mFileName);
+      if mScanned.IsTest then
+      begin
+        Result := Result + [mScanned.Found];
+      end;
+    end;
+  end;
+end;
+
+function TAtlasIdeTestReport.RunOf(const AProject, AXml: string): TTestRunResult;
+begin
+  Result := TTestResults.Parse(AXml);
+  if TAtlasTestCaseMatch.LackUnits(Result.Cases) then
+  begin
+    Result.Cases := TAtlasTestCaseMatch.WithUnits(Result.Cases,
+      UnitsOf(TAtlasTestCaseMatch.UnitFiles(Result.Cases, FilesOf(AProject))));
+  end;
+end;
+
+function TAtlasIdeTestReport.WholeMethods(const ATarget: TAtlasTestTarget;
+  const ARun: TTestRunResult): TArray<string>;
+var
+  mNames: TArray<string>;
+  mUnits: TArray<TDUnitXUnit>;
+begin
+  mNames := ATarget.Tests;
+  if FSplit.IsWholeRun(ATarget.Tests, True) then
+  begin
+    // Auch der Rest einer Aufteilung: Er nennt Namen, beide Teile zusammen sind aber alle Tests.
+    mNames := nil;
+  end;
+  mUnits := nil;
+  if Length(mNames) > 0 then
+  begin
+    mUnits := UnitsOf(TAtlasTestCatalogNames.UnitFiles(FilesOf(ATarget.Project), mNames));
+  end;
+  Result := TAtlasTestCaseMatch.WholeMethods(ARun.Cases, mNames, mUnits);
 end;
 
 function TAtlasIdeTestReport.HungOf(const AProject: string): TArray<TAtlasTestHung>;
@@ -323,7 +370,7 @@ begin
   // Abgebrochen oder Zeitgrenze: kein Bericht zu lesen.
   if (AOutcome <> TAtlasVcsOutcome.Cancelled) and (AOutcome <> TAtlasVcsOutcome.TimedOut) then
   begin
-    mRun := TAtlasTestLeaks.Shown(TTestResults.Parse(AExe.Xml), TAtlasSettings.Current.TestsLeaks);
+    mRun := TAtlasTestLeaks.Shown(RunOf(ATarget.Project, AExe.Xml), TAtlasSettings.Current.TestsLeaks);
   end;
   case TAtlasTestRun.FinishOf(AOutcome, mRun.Valid) of
     TAtlasTestFinish.Cancelled:
@@ -370,7 +417,7 @@ begin
   mRun := Default(TTestRunResult);
   if not AExe.Hung and (AOutcome <> TAtlasVcsOutcome.Cancelled) and (AOutcome <> TAtlasVcsOutcome.TimedOut) then
   begin
-    mRun := TTestResults.Parse(AExe.Xml);
+    mRun := RunOf(ATarget.Project, AExe.Xml);
   end;
   if AExe.Hung then
   begin
@@ -409,7 +456,7 @@ begin
   begin
     Exit;
   end;
-  mPlan := TAtlasTestFailedFirst.Plan(True, mFailed, mTotal, UnitsOf(AProject));
+  mPlan := TAtlasTestFailedFirst.Plan(True, mFailed, mTotal, UnitsOf(FilesOf(AProject)));
   if not mPlan.Split then
   begin
     Exit;
@@ -444,6 +491,7 @@ procedure TAtlasIdeTestReport.ReportHung(const ATarget: TAtlasTestTarget; const 
 var
   mPartial: TAtlasTestPartial;
   mRun: TTestRunResult;
+  mHung: TAtlasTestHung;
 begin
   mPartial := TAtlasTestHangs.Partial(AExe.LogFile);
   mRun := Default(TTestRunResult);
@@ -451,8 +499,10 @@ begin
   begin
     mRun := TAtlasTestLeaks.Shown(mPartial.Run, TAtlasSettings.Current.TestsLeaks);
   end;
-  // Ergebnisse der Läufe davor, die Hänger waren und jetzt ein Ergebnis haben, fallen weg; der neue kommt dazu.
-  FBook.NoteHung(ATarget.Project, mRun.Cases, AExe.HungTest);
+  // Hänger der Läufe davor, die jetzt ein Ergebnis haben, fallen weg; der neue kommt dazu.
+  mHung := AExe.HungTest;
+  mHung.BuiltUtc := ATarget.BuiltUtc;
+  FBook.NoteHung(ATarget.Project, mRun.Cases, mHung);
   FOutput.Tell(HungText(ATarget.Project, AExe.HungTest));
   if mPartial.HasResults then
   begin
@@ -488,7 +538,12 @@ begin
   // Teils, damit der Verlauf der wackelnden Tests (#1773) jeden Test einmal zählt.
   mReported := ARun;
   mReported.DurationMs := mWhole.DurationMs;
-  FBook.Merge(ATarget.Project, ARun.Cases, ATarget.BuiltUtc);
+  // Die Ergebnisse vor einem Hänger hat NoteHung schon übernommen.
+  if AFinish <> TAtlasTestFinish.Hung then
+  begin
+    // Im Rest einer Aufteilung beide Teile: Die Fälle einer Methode können in verschiedenen stehen.
+    FBook.Merge(ATarget.Project, mWhole.Cases, ATarget.BuiltUtc, WholeMethods(ATarget, mWhole));
+  end;
   if Assigned(FOnReported) then
   begin
     FOnReported(ATarget, mReported);

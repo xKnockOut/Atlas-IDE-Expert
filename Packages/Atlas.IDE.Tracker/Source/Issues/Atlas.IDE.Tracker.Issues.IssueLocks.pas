@@ -2,9 +2,11 @@
 /// <remarks>
 /// Sperren mangels Recht im Tracker im Fenster „Atlas-Issue“ (#2437). Welches Recht welche Aktion braucht, steht nur
 /// hier: Beginnen und „Prüfen …“ (StartLock und ReviewLock, wie in „Meine Issues“), Checkliste (Issue bearbeiten),
-/// Kommentar, Anhang, Verknüpfen und Unteraufgabe (verknüpfen und anlegen).
+/// Kommentar, Anhang, Verknüpfen und Unteraufgabe (verknüpfen und anlegen), die Felder der Feldleiste (Issue
+/// bearbeiten, private Felder mit eigenem Recht).
 /// - Apply beim Zeigen eines Issues, auch aus dem Zwischenspeicher; Update nach jedem Lesen der Rechte, nach geänderten
 ///   Einstellungen und beim Wechsel des Issues.
+/// - Die Feldleiste (#2434) fragt je Feld (FieldLock), sooft sie ihre Zeilen zeigt.
 /// - Text und Knöpfe gehören zum gezeigten Issue (Context.Shown), Kommentar und Anhang gehen an das gewählte
 ///   (Context.Current). Scheitert das Laden, sind das zwei; wer das gewählte angelegt hat, ist dann nicht bekannt.
 /// - Fehlt das Recht zum Bearbeiten, ersetzt es gemerkte Ablehnungen der Checkliste: Kommt es zurück, ist die Liste
@@ -19,6 +21,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueChecklists,
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
@@ -57,6 +60,10 @@ type
     /// <summary>Rechte, Einstellungen oder gewähltes Issue haben sich geändert: Sperren nachziehen, ohne den Inhalt neu
     /// zu bauen. Ohne gezeigtes Issue geschieht nichts.</summary>
     procedure Update;
+    /// <summary>Grund, warum sich das Feld AField am Issue AKey bei ATarget mangels Recht nicht ändern lässt; '' =
+    /// frei. Wer das Issue angelegt hat, zählt erst, wenn das Fenster es zeigt; bei GitHub zählt es für Felder nie.
+    /// </summary>
+    function FieldLock(const ATarget: TAtlasTrackerTarget; const AKey: string; const AField: TAtlasIssueField): string;
     /// <summary>Abgemeldet: keine Hooks mehr.</summary>
     procedure Stop;
   end;
@@ -64,7 +71,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Rights;
+  Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 { TAtlasIdeIssueLocks }
 
@@ -140,6 +148,34 @@ begin
   begin
     Apply(mView, mView.State.Details);
   end;
+end;
+
+function TAtlasIdeIssueLocks.FieldLock(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  const AField: TAtlasIssueField): string;
+var
+  mView: IAtlasIssueView;
+  mAuthor: string;
+  mRight: TAtlasTrackerRight;
+begin
+  mAuthor := '';
+  mView := FContext.View;
+  if (mView <> nil) and mView.State.HasDetails and
+    FContext.Shown.SameAs(TAtlasIssueHistoryEntry.Create(ATarget, AKey)) then
+  begin
+    mAuthor := mView.State.Details.Author;
+  end;
+  mRight := TAtlasTrackerRight.UpdateIssue;
+  if SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
+  begin
+    // Das eigene Issue darf jeder bearbeiten, Labels, Zuständige und Meilenstein aber erst ab der Rolle Triage. Die
+    // verlangt GitHub auch zum Verknüpfen, dort ohne Ausnahme für eigene Issues.
+    mRight := TAtlasTrackerRight.LinkIssue;
+  end
+  else if AField.Restricted then
+  begin
+    mRight := TAtlasTrackerRight.UpdatePrivate;
+  end;
+  Result := Reason(TAtlasTrackerRightAsk.ForIssue(ATarget, AKey, mAuthor), mRight);
 end;
 
 procedure TAtlasIdeIssueLocks.Stop;
