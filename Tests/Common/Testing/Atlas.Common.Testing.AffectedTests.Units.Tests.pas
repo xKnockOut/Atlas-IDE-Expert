@@ -25,6 +25,9 @@ type
     /// <summary>Units aus den uses des Testprogramms, die nicht zum Muster passen, sind keine Testunits.</summary>
     [Test]
     procedure OnlyNamesOfThePatternAreTestUnits;
+    /// <summary>Bindet eine Unit ein Testframework ein, ist sie auch ohne passenden Namen eine Testunit.</summary>
+    [Test]
+    procedure TestFrameworkMakesATestUnit;
   end;
 
 implementation
@@ -149,6 +152,23 @@ begin
     mGraph.Free;
   end;
   Assert.AreEqual('Basis.Tests', Names(mResult));
+end;
+
+procedure TAffectedUnitsTests.TestFrameworkMakesATestUnit;
+var
+  mGraph: TUsesGraph;
+  mUnknown: TArray<string>;
+  mResult: TAffectedResult;
+begin
+  mGraph := TUsesGraph.Create([UsesUnit('Basis', nil, nil), UsesUnit('PruefeBasis', ['DUnitX.TestFramework'],
+    ['Basis']), UsesUnit('Mitte', nil, ['Basis'])], TUsesGraphOptions.Default);
+  try
+    mResult := TAffectedUnits.Determine(mGraph, ['Basis'], 0, TImpactTestScope.FromProgram('{unit}.Tests', ''),
+      mUnknown);
+  finally
+    mGraph.Free;
+  end;
+  Assert.AreEqual('PruefeBasis', Names(mResult));
 end;
 
 initialization
