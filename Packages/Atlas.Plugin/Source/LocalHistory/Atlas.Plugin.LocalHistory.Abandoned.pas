@@ -51,6 +51,10 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.LocalHistory.Retention;
 
+const
+  /// <summary>Name der fremden Ablagen im Protokoll.</summary>
+  cKind = 'Verlassene Verläufe'; // german-ok Protokoll
+
 { TAtlasLocalHistoryAbandoned }
 
 class procedure TAtlasLocalHistoryAbandoned.NoteRoot(const AStore, ARoot: string);
@@ -152,7 +156,7 @@ begin
   except
     on E: Exception do
     begin
-      TAtlasDataFile.ReportNotWritten('Verlassene Verläufe', E); // german-ok Protokoll
+      TAtlasDataFile.ReportNotWritten(cKind, E);
     end;
   end;
 end;
