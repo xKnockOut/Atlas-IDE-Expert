@@ -77,6 +77,8 @@ type
     /// <summary>Gezeigte Daten.</summary>
     TState = record
       Data: TAtlasBranchOverviewData;
+      /// <summary>Rolle je Branch aus Data; einmal je Daten gerechnet, weil jede Zelle sie braucht.</summary>
+      Roles: TArray<TAtlasBranchRole>;
       /// <summary>Name des Projekts für die Statuszeile.</summary>
       Name: string;
       /// <summary>Text statt der Liste; '' zeigt die Liste.</summary>
@@ -512,11 +514,21 @@ begin
   mBox.Enabled := not AFrame.FState.Busy and (mBox.Items.Count > 1);
 end;
 
+/// <summary>Rollen der Branches neu bestimmen (neue Daten).</summary>
+procedure ReadRoles(AFrame: TBranchFrame);
+begin
+  AFrame.FState.Roles := nil;
+  if AFrame.FPlan <> nil then
+  begin
+    AFrame.FState.Roles := AFrame.FPlan.Roles(AFrame.FState.Data);
+  end;
+end;
+
 /// <summary>Zellen des Branchs AIndex.</summary>
 function CellsOf(AFrame: TBranchFrame; AIndex: Integer): TArray<string>;
 begin
-  Result := TAtlasBranchOverviewCells.Cells(AFrame.FState.Data, AIndex,
-    AFrame.FPlan.RoleOf(AFrame.FState.Data, AIndex), AFrame.FState.Pending);
+  Result := TAtlasBranchOverviewCells.Cells(AFrame.FState.Data, AIndex, AFrame.FState.Roles[AIndex],
+    AFrame.FState.Pending);
 end;
 
 /// <summary>Zeile für den Branch AIndex anfügen.</summary>
@@ -773,7 +785,7 @@ begin
   TAtlasUiTheme.RowColors(Sender.Canvas, Sender, Item.Selected, False);
   mBranch := BranchOf(FFrame, Item);
   if (SubItem <> cStateColumn) or Item.Selected or (mBranch < 0) or (FFrame.FPlan = nil) or
-    (FFrame.FPlan.RoleOf(FFrame.FState.Data, mBranch) <> TAtlasBranchRole.Branch) then
+    (FFrame.FState.Roles[mBranch] <> TAtlasBranchRole.Branch) then
   begin
     Exit;
   end;
@@ -820,6 +832,7 @@ procedure TAtlasBranchOverviewFrame.Bind(const APlan: IAtlasBranchOverviewPlan;
 begin
   FPlan := APlan;
   FHandlers := AHandlers;
+  ReadRoles(Self);
   FillFilter(Self);
   FillBase(Self);
   FillList(Self, nil);
@@ -837,6 +850,7 @@ begin
   FState.Pending := False;
   FState.Data.Branches := nil;
   FState.Data.Issues := nil;
+  ReadRoles(Self);
   FillBase(Self);
   FillList(Self, nil);
 end;
@@ -850,6 +864,7 @@ begin
   FState.Data := AData;
   // Eigene Kopie: Der Ablauf schreibt seine Daten weiter.
   FState.Data.Branches := Copy(AData.Branches);
+  ReadRoles(Self);
   FState.Name := AName;
   FState.Notice := '';
   FState.Pending := APending;

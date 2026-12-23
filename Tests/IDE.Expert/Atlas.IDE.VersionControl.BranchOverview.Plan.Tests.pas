@@ -43,6 +43,10 @@ type
     /// <summary>Hauptbranch und Basis, lokal und entfernt, auch als aktueller Branch.</summary>
     [Test]
     procedure RolesOfMainAndBase;
+    /// <summary>Die Rollen vieler Branches kosten linear viel Zeit, nicht je Branch einen Durchlauf aller.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure RolesOfManyBranchesAreFast;
     /// <summary>Zahlen der Statuszeile.</summary>
     [Test]
     procedure CountsStates;
@@ -141,6 +145,7 @@ implementation
 
 uses
   System.Classes,
+  System.Diagnostics,
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
@@ -294,13 +299,16 @@ end;
 procedure TAtlasBranchOverviewPlanTests.RolesOfMainAndBase;
 var
   mData: TAtlasBranchOverviewData;
+  mRoles: TArray<TAtlasBranchRole>;
 begin
   mData := SampleBranches;
   mData.Base := 'origin/release/1.8';
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, cMain) = TAtlasBranchRole.Main);
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, cRemoteMain) = TAtlasBranchRole.Main);
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, cRemoteOpen) = TAtlasBranchRole.Base);
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, cMerged) = TAtlasBranchRole.Branch);
+  mRoles := TAtlasBranchOverviewPlan.Roles(mData);
+  Assert.AreEqual(8, Integer(Length(mRoles)));
+  Assert.IsTrue(mRoles[cMain] = TAtlasBranchRole.Main);
+  Assert.IsTrue(mRoles[cRemoteMain] = TAtlasBranchRole.Main);
+  Assert.IsTrue(mRoles[cRemoteOpen] = TAtlasBranchRole.Base);
+  Assert.IsTrue(mRoles[cMerged] = TAtlasBranchRole.Branch);
   mData := Default(TAtlasBranchOverviewData);
   mData.Kind := TAtlasVcsKind.Svn;
   mData.SvnFolder := 'Kasse/branches';
@@ -308,8 +316,34 @@ begin
   mData.Base := '^/Kasse/branches/release-2';
   mData.Branches := [Local('release-2', TAtlasVcsBranchMergeState.Contained, 1),
     Local('KASSE-41', TAtlasVcsBranchMergeState.Contained, 1)];
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, 0) = TAtlasBranchRole.Base);
-  Assert.IsTrue(TAtlasBranchOverviewPlan.RoleOf(mData, 1) = TAtlasBranchRole.Branch);
+  mRoles := TAtlasBranchOverviewPlan.Roles(mData);
+  Assert.IsTrue(mRoles[0] = TAtlasBranchRole.Base);
+  Assert.IsTrue(mRoles[1] = TAtlasBranchRole.Branch);
+  mData.Branches := nil;
+  Assert.AreEqual(0, Integer(Length(TAtlasBranchOverviewPlan.Roles(mData))));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.RolesOfManyBranchesAreFast;
+const
+  cCount = 20000;
+  cLimitMs = 2000;
+var
+  mData: TAtlasBranchOverviewData;
+  mRoles: TArray<TAtlasBranchRole>;
+  mIndex: Integer;
+  mWatch: TStopwatch;
+begin
+  mData := SampleBranches;
+  SetLength(mData.Branches, cCount);
+  for mIndex := Length(SampleBranches.Branches) to High(mData.Branches) do
+  begin
+    mData.Branches[mIndex] := Distant('feature/' + IntToStr(mIndex), TAtlasVcsBranchMergeState.Contained, 1);
+  end;
+  mWatch := TStopwatch.StartNew;
+  mRoles := TAtlasBranchOverviewPlan.Roles(mData);
+  mWatch.Stop;
+  Assert.AreEqual(cCount, Integer(Length(mRoles)));
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
 end;
 
 procedure TAtlasBranchOverviewPlanTests.CountsStates;

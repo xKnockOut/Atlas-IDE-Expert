@@ -26,8 +26,8 @@
 /// aktuelle Branch, der Hauptbranch, die Basis, Branches in einem Worktree
 /// (jeweils auch die entfernten gleichen Namens), nicht gemergte und
 /// unbekannte. „Gleichwertig enthalten“ braucht eine eigene
-/// Bestätigung (dann git branch -D) und wird nie vorausgewählt; entfernte
-/// Git-Branches nur mit „Entfernte auch“. Die Schritte (TAtlasVcsBranchStep)
+/// Bestätigung (dann git branch -D), entfernte Git-Branches brauchen
+/// „Entfernte auch“. Die Schritte (TAtlasVcsBranchStep)
 /// laufen über IAtlasVcsBranching.RunStep und stehen vorher in der Vorschau;
 /// die Wiederherstellungsliste nennt je Branch die letzte Spitze und den
 /// Befehl, der ihn wiederherstellt, in Anführungszeichen für cmd, PowerShell
@@ -123,9 +123,6 @@ type
     /// <summary>Warum ABranch mit den Optionen aus ARequest nicht gelöscht wird; None = löschbar.</summary>
     class function Block(const ABranch: TAtlasVcsBranchStatus; const ARequest: TAtlasVcsCleanupRequest)
       : TAtlasVcsCleanupBlock; static;
-    /// <summary>Vorauswahl für „Gemergte löschen“: nur ganz enthaltene, löschbare Branches.</summary>
-    class function Preselected(const ABranch: TAtlasVcsBranchStatus;
-      const ARequest: TAtlasVcsCleanupRequest): Boolean; static;
     /// <summary>Schritte zum Löschen der löschbaren Branches aus ARequest, in deren Reihenfolge; gesperrte
     /// fehlen.</summary>
     class function DeleteSteps(const ARequest: TAtlasVcsCleanupRequest): TArray<TAtlasVcsBranchStep>; static;
@@ -868,13 +865,6 @@ begin
   begin
     Result := StateBlock(ABranch, ARequest);
   end;
-end;
-
-class function TAtlasVcsBranchCleanup.Preselected(const ABranch: TAtlasVcsBranchStatus;
-  const ARequest: TAtlasVcsCleanupRequest): Boolean;
-begin
-  Result := (ABranch.State = TAtlasVcsBranchMergeState.Contained) and
-    (Block(ABranch, ARequest) = TAtlasVcsCleanupBlock.None);
 end;
 
 class function TAtlasVcsBranchCleanup.DeleteSteps(const ARequest: TAtlasVcsCleanupRequest)

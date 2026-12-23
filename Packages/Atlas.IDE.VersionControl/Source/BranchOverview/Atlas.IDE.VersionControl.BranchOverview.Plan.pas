@@ -24,9 +24,11 @@ type
     /// <summary>Schaltet auf ABranch um.</summary>
     class function Switch(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome; static;
-    /// <summary>Reihenfolge der Anzeige.</summary>
+    /// <summary>Reihenfolge der Anzeige: aktueller Branch, lokale, entfernte, je nach dem letzten Commit, der neueste
+    /// zuerst.</summary>
     class function Arranged(const ABranches: TArray<TAtlasVcsBranchStatus>): TArray<TAtlasVcsBranchStatus>; static;
-    /// <summary>Hauptbranch unter ABranches.</summary>
+    /// <summary>Hauptbranch unter ABranches: AConfigured (Projekt), sonst der übliche Name; Git nimmt ersatzweise den
+    /// entfernten Branch gleichen Namens. '' ohne Treffer; SVN immer ein Pfad.</summary>
     class function MainOf(AKind: TAtlasVcsKind; const AConfigured: string;
       const ABranches: TArray<TAtlasVcsBranchStatus>): string; static;
     /// <summary>Auswahl „Basis“.</summary>
@@ -34,8 +36,8 @@ type
     /// <summary>Gezeigte Branches nach Filter und Suche.</summary>
     class function Shown(const AData: TAtlasBranchOverviewData; AFilter: TAtlasBranchFilter;
       const ASearch: string): TArray<Integer>; static;
-    /// <summary>Rolle des Branchs AIndex.</summary>
-    class function RoleOf(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasBranchRole; static;
+    /// <summary>Rolle jedes Branchs.</summary>
+    class function Roles(const AData: TAtlasBranchOverviewData): TArray<TAtlasBranchRole>; static;
     /// <summary>Zahlen der Statuszeile.</summary>
     class function Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts; static;
     /// <summary>Sperre des Branchs AIndex bei gesetzten Haken.</summary>
@@ -157,7 +159,7 @@ end;
 function EmptyRequest(const AData: TAtlasBranchOverviewData; const AOptions: TAtlasBranchDeleteOptions)
   : TAtlasVcsCleanupRequest;
 var
-  mBranch: TAtlasVcsBranchStatus;
+  mIndex: Integer;
 begin
   Result := Default(TAtlasVcsCleanupRequest);
   Result.Kind := AData.Kind;
@@ -172,15 +174,15 @@ begin
     Result.Main := LastSegment(AData.Main);
     Exit;
   end;
-  for mBranch in AData.Branches do
+  for mIndex := 0 to High(AData.Branches) do
   begin
-    if mBranch.Name = AData.Main then
+    if AData.Branches[mIndex].Name = AData.Main then
     begin
-      Result.Main := mBranch.LocalName;
+      Result.Main := AData.Branches[mIndex].LocalName;
     end;
-    if mBranch.Name = AData.Base then
+    if AData.Branches[mIndex].Name = AData.Base then
     begin
-      Result.BaseLocal := mBranch.LocalName;
+      Result.BaseLocal := AData.Branches[mIndex].LocalName;
     end;
   end;
 end;
@@ -598,10 +600,18 @@ begin
   end;
 end;
 
-class function TAtlasBranchOverviewPlan.RoleOf(const AData: TAtlasBranchOverviewData;
-  AIndex: Integer): TAtlasBranchRole;
+class function TAtlasBranchOverviewPlan.Roles(const AData: TAtlasBranchOverviewData): TArray<TAtlasBranchRole>;
+var
+  mIndex: Integer;
+  mRequest: TAtlasVcsCleanupRequest;
 begin
-  Result := RoleWith(AData.Branches[AIndex], EmptyRequest(AData, FullOptions));
+  Result := nil;
+  SetLength(Result, Length(AData.Branches));
+  mRequest := EmptyRequest(AData, FullOptions);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := RoleWith(AData.Branches[mIndex], mRequest);
+  end;
 end;
 
 class function TAtlasBranchOverviewPlan.Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts;

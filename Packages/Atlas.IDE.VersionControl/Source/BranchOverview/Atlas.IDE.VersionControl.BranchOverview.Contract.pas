@@ -117,20 +117,14 @@ type
     /// Remote verfolgt; gibt es ihn schon, gilt er. Startet Prozesse: nur im Hintergrund.</summary>
     function Switch(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
-    /// <summary>Reihenfolge der Anzeige: aktueller Branch, lokale, entfernte, je nach dem letzten Commit, der neueste
-    /// zuerst.</summary>
-    function Arranged(const ABranches: TArray<TAtlasVcsBranchStatus>): TArray<TAtlasVcsBranchStatus>;
-    /// <summary>Hauptbranch unter ABranches: AConfigured (Projekt), sonst der übliche Name; Git nimmt ersatzweise den
-    /// entfernten Branch gleichen Namens. '' ohne Treffer; SVN immer ein Pfad.</summary>
-    function MainOf(AKind: TAtlasVcsKind; const AConfigured: string;
-      const ABranches: TArray<TAtlasVcsBranchStatus>): string;
     /// <summary>Auswahl „Basis“: der Hauptbranch zuerst, dann die übrigen Branches.</summary>
     function Bases(const AData: TAtlasBranchOverviewData): TArray<string>;
     /// <summary>Gezeigte Branches nach AFilter; ASearch trifft Name, Autor, Kennung und Titel des Issues.</summary>
     function Shown(const AData: TAtlasBranchOverviewData; AFilter: TAtlasBranchFilter;
       const ASearch: string): TArray<Integer>;
-    /// <summary>Rolle des Branchs AIndex, auch des entfernten Hauptbranchs.</summary>
-    function RoleOf(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasBranchRole;
+    /// <summary>Rolle jedes Branchs in der Reihenfolge von Branches, auch des entfernten Hauptbranchs. Sie hängt nur
+    /// an den Namen, nicht am gemessenen Stand.</summary>
+    function Roles(const AData: TAtlasBranchOverviewData): TArray<TAtlasBranchRole>;
     /// <summary>Zahlen der Statuszeile.</summary>
     function Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts;
     /// <summary>Warum der Branch AIndex auch mit allen Haken nicht gelöscht wird; None = löschbar.</summary>
