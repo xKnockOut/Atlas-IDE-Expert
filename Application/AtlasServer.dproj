@@ -707,6 +707,7 @@
         <DCCReference Include="Source\Core\Core.TemporaryWorktree.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.WorkingCopy.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.Search.pas"/>
+        <DCCReference Include="Source\Core\Core.BreakingChange.Format.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.Reach.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>

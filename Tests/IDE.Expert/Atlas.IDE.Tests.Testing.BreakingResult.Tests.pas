@@ -93,6 +93,7 @@ begin
   Assert.AreEqual('b := 20;|c;', string.Join('|', mResult.Blocks[0].NewLines));
   Assert.IsFalse(mResult.Blocks[0].WholeFile);
   Assert.IsTrue(mResult.Blocks[1].WholeFile);
+  Assert.IsFalse(mResult.Blocks[1].IsFormat);
   Assert.AreEqual(2, Integer(Length(mResult.Steps)));
   Assert.AreEqual(4, mResult.Steps[0].Reverted);
   Assert.AreEqual(Ord(TAtlasBreakingOutcome.Green), Ord(mResult.Steps[0].Outcome));

@@ -5,9 +5,9 @@
 /// Suche nur noch mit dieser Momentaufnahme; die Dateien des Benutzers werden nie geschrieben, und spätere Änderungen
 /// an ihnen stören nicht. Apply stellt eine Auswahl von Blöcken her und schreibt nur Dateien, deren Auswahl sich
 /// geändert hat, damit der Compiler nur diese neu übersetzt. Eine Datei ganz ohne oder ganz mit ihren Blöcken bekommt
-/// genau die alten bzw. neuen Bytes, sonst Kodierung und Zeilenenden der neuen Fassung; FormatChanged sagt, ob diese
-/// anders sind, denn dann kann auch das Format die Ursache sein. Die Freigabe entfernt den
-/// Worktree, auch nach einem Abbruch.
+/// genau die alten bzw. neuen Bytes. Sonst entscheidet der Block mit ihrem Format über Kodierung und Zeilenenden; ohne
+/// einen solchen Block gelten die der neuen Fassung (Core.BreakingChange.Format sagt, wann es einen gibt).
+/// Die Freigabe entfernt den Worktree, auch nach einem Abbruch.
 /// Submodule bleiben außen vor. Erzeugte Dateien ohne Eintrag in .gitignore (DCU, EXE …) und neue Dateien über
 /// cMaxNewFileSize, die kein Quelltext sind, zählen nicht als Änderung.</remarks>
 unit Core.BreakingChange.WorkingCopy;
@@ -16,7 +16,9 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Common.Documents.FileEncoding,
   Core.BreakingChange.Blocks,
+  Core.BreakingChange.Format,
   Core.CheckCi,
   Core.TemporaryWorktree;
 
@@ -53,6 +55,8 @@ type
     FOld: TArray<TBreakingChangeVersion>;
     /// <summary>Je Datei der Stand beim Laden.</summary>
     FNew: TArray<TBreakingChangeVersion>;
+    /// <summary>Je Datei ihr Format in beiden Ständen.</summary>
+    FFormats: TArray<TBreakingChangeFormats>;
     /// <summary>Blöcke aller Dateien.</summary>
     FBlocks: TArray<TBreakingChangeBlock>;
     /// <summary>Je Datei die zuletzt hergestellte Auswahl ihrer Blöcke, ein Zeichen je Block.</summary>
@@ -65,6 +69,8 @@ type
     function AddFiles(const APaths: TArray<string>; ANewFiles: Boolean; out AError: string): Boolean;
     /// <summary>Schreibt die Datei AFile mit den Blöcken AKept, von denen einige, aber nicht alle neu sind.</summary>
     procedure StoreMixed(AFile: Integer; const AKept: TArray<Boolean>);
+    /// <summary>Format der Datei AFile, wenn nur die Blöcke AKept neu sind.</summary>
+    function MixedFormat(AFile: Integer; const AKept: TArray<Boolean>): TFileFormat;
     /// <summary>Name der Datei AFile in der Arbeitskopie.</summary>
     function CopyName(AFile: Integer): string;
     /// <summary>Ordner der Arbeitskopie.</summary>
@@ -77,15 +83,15 @@ type
     /// <summary>Legt die Arbeitskopie auf dem Stand ABase an und liest die Änderungen seitdem; False mit der Ausgabe
     /// von git in AError. Danach steht der Ausgangsstand darin.</summary>
     function Load(const ABase: string; out AError: string): Boolean;
-    /// <summary>Hat die Datei AFile (Index in Files) neben ihrem Text eine andere Kodierung, ein anderes BOM oder
-    /// andere Zeilenenden? Nicht bei neuen und gelöschten Dateien und nicht, wenn erst Umlaute dazukamen.</summary>
-    function FormatChanged(AFile: Integer): Boolean;
     /// <summary>Stellt die Arbeitskopie so her, dass genau die Blöcke mit AKept[Block] geändert sind.</summary>
     procedure Apply(const AKept: TArray<Boolean>);
     /// <summary>Ordner der Arbeitskopie.</summary>
     property Folder: string read GetFolder;
     /// <summary>Geänderte Dateien, Pfade wie in Git.</summary>
     property Files: TArray<TBreakingChangeFile> read FFiles;
+    /// <summary>Je Datei Kodierung, BOM und Zeilenenden in beiden Ständen; ohne Unterschied bei neuen und gelöschten
+    /// Dateien und bei solchen ohne lesbaren Text.</summary>
+    property Formats: TArray<TBreakingChangeFormats> read FFormats;
     /// <summary>Änderungsblöcke aller Dateien.</summary>
     property Blocks: TArray<TBreakingChangeBlock> read FBlocks;
   end;
@@ -98,7 +104,6 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.History.ChangedFiles;
 
 const
@@ -229,6 +234,7 @@ var
   mFile: TBreakingChangeFile;
   mOld: TBreakingChangeVersion;
   mNew: TBreakingChangeVersion;
+  mFormats: TBreakingChangeFormats;
 begin
   mName := TChangedFiles.FullPath(FRoot, APath);
   // Ein Submodul nennt git mit seinem Ordner.
@@ -249,7 +255,15 @@ begin
   mFile.NewLines := LinesOf(APath, mNew);
   mFile.Whole := not MatchStr(ExtOf(APath), cTextExtensions) or
     (string.Join(#10, mFile.OldLines) = string.Join(#10, mFile.NewLines));
+  mFormats := Default(TBreakingChangeFormats);
+  if mOld.Exists and mNew.Exists and MatchStr(ExtOf(APath), cTextExtensions) then
+  begin
+    mFormats := TBreakingChangeFormats.Between(mOld.Bytes, mNew.Bytes);
+    // Bei gleichem Text ist nichts zu trennen: Die Datei ist ein Block.
+    mFile.OwnFormat := mFormats.Changed and (mFile.Whole or mFormats.Separable(mFile.OldLines, mFile.NewLines));
+  end;
   FFiles := FFiles + [mFile];
+  FFormats := FFormats + [mFormats];
   FOld := FOld + [mOld];
   FNew := FNew + [mNew];
 end;
@@ -336,47 +350,27 @@ begin
   SetLength(FApplied, Length(FFiles));
 end;
 
-/// <summary>Kodierung für reines ASCII neben einer Datei in AFormat: dieselbe, ein BOM hat ASCII aber nicht.</summary>
-function PlainOf(const AFormat: TFileFormat): TFileEncodingKind;
-begin
-  Result := TFileEncodingKind.Utf8;
-  if AFormat.Encoding = TFileEncodingKind.Ansi1252 then
-  begin
-    Result := AFormat.Encoding;
-  end;
-end;
-
-function TBreakingChangeWorkingCopy.FormatChanged(AFile: Integer): Boolean;
+function TBreakingChangeWorkingCopy.MixedFormat(AFile: Integer; const AKept: TArray<Boolean>): TFileFormat;
 var
-  mOld: TFileFormat;
-  mNew: TFileFormat;
+  mBlock: Integer;
 begin
-  Result := (FFiles[AFile].OldLines <> nil) and (FFiles[AFile].NewLines <> nil) and
-    MatchStr(ExtOf(FFiles[AFile].Path), cTextExtensions);
-  if not Result then
+  Result := FFormats[AFile].New;
+  for mBlock := 0 to High(FBlocks) do
   begin
-    Exit;
+    if (FBlocks[mBlock].FileIndex = AFile) and FBlocks[mBlock].IsFormat and not AKept[mBlock] then
+    begin
+      Result := FFormats[AFile].Old;
+    end;
   end;
-  // Reines ASCII sagt nichts über die Kodierung: Es bekommt die der anderen Fassung.
-  TFileEncoding.Decode(FOld[AFile].Bytes, mOld);
-  TFileEncoding.Decode(FNew[AFile].Bytes, mNew, PlainOf(mOld));
-  TFileEncoding.Decode(FOld[AFile].Bytes, mOld, PlainOf(mNew));
-  Result := (mOld.Encoding <> mNew.Encoding) or (mOld.LineBreak <> mNew.LineBreak) or
-    (mOld.MixedLineBreaks <> mNew.MixedLineBreaks);
 end;
 
 procedure TBreakingChangeWorkingCopy.StoreMixed(AFile: Integer; const AKept: TArray<Boolean>);
 var
-  mFormat: TFileFormat;
-  mOldFormat: TFileFormat;
   mVersion: TBreakingChangeVersion;
 begin
-  // Reines ASCII jetzt, Umlaute vorher: Zurückgenommene Zeilen behalten die Kodierung des Ausgangsstands.
-  TFileEncoding.Decode(FOld[AFile].Bytes, mOldFormat);
-  TFileEncoding.Decode(FNew[AFile].Bytes, mFormat, mOldFormat.Encoding);
   mVersion.Exists := True;
   mVersion.Bytes := TFileEncoding.Encode(string.Join(#10,
-    TBreakingChangeBlocks.Compose(FFiles[AFile], AFile, FBlocks, AKept)), mFormat);
+    TBreakingChangeBlocks.Compose(FFiles[AFile], AFile, FBlocks, AKept)), MixedFormat(AFile, AKept));
   mVersion.Store(CopyName(AFile));
 end;
 
