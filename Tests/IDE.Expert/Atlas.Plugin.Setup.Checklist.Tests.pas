@@ -939,7 +939,7 @@ begin
   mEnvironment := mFake;
   mFake.Choose := True;
   mFake.Chosen := ' C:\Atlas\AtlasServer.exe ';
-  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction);
+  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction());
   try
     mController.Refresh;
     Assert.AreEqual(Ord(TAtlasSetupFinding.ServerMissing), Ord(mController.Results[0].Finding));
@@ -964,7 +964,7 @@ begin
   mEnvironment := mFake;
   mFake.Choose := False;
   mFake.Chosen := 'C:\Atlas\AtlasServer.exe';
-  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction);
+  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction());
   try
     mController.Refresh;
     Assert.IsFalse(mController.Apply(TAtlasSetupFix.ChooseServerPath));
@@ -988,7 +988,7 @@ begin
   mFake.Path := 'D:\Paket\AtlasServer.exe';
   mFake.Bundled := 'C:\Atlas\AtlasServer.exe';
   mFake.Starts := 1;
-  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction);
+  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction());
   try
     mController.Refresh;
     Assert.AreEqual(Ord(TAtlasSetupFinding.ServerVersionCustom), Ord(mController.Results[0].Finding));
@@ -1012,7 +1012,7 @@ begin
   mEnvironment := mFake;
   mFake.Path := 'C:\Atlas\AtlasServer.exe';
   mFake.ErrorInsight := True;
-  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction);
+  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction());
   try
     mController.Refresh;
     mController.Progress(mDone, mTotal);
@@ -1051,7 +1051,7 @@ var
 begin
   mFake := TFakeEnvironment.Create;
   mEnvironment := mFake;
-  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction);
+  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction());
   try
     Assert.IsFalse(mController.Resolution.HasOpen, 'vor der ersten Prüfung');
     mController.Refresh;
@@ -1078,7 +1078,7 @@ begin
   mFake := TFakeEnvironment.Create;
   mEnvironment := mFake;
   mFake.Path := 'C:\Atlas\AtlasServer.exe';
-  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction);
+  mController := TAtlasSetupController.Create(mEnvironment, mFake.SnapshotFunction());
   try
     mController.Refresh;
     mVersion := mController.Version;

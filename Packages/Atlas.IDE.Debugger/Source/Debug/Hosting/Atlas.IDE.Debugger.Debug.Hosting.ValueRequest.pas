@@ -127,7 +127,7 @@ begin
   Result := FWaiting and (TAtlasTicks.Since(FSince) < FTimeoutMs);
   if FWaiting and not Result then
   begin
-    FEvaluator.Cancel;
+    FEvaluator.GiveUp;
     Finish('', False);
   end;
 end;

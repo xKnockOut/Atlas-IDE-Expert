@@ -55,6 +55,10 @@ type
     procedure BeginInternal;
     /// <summary>Eigene Auswertung endet.</summary>
     procedure EndInternal;
+    /// <summary>Den Halt melden, den eine eigene Auswertung zuletzt verdeckt hat: Ihr Aufruf hielt selbst an und
+    /// kommt nicht zurück. Läuft noch eine Auswertung, geschieht das mit deren Ende; ohne verdeckten Halt nichts.
+    /// </summary>
+    procedure CatchUpStop;
     /// <summary>Läuft eine Debug-Sitzung (mindestens ein Prozess)?</summary>
     function Active: Boolean;
     /// <summary>Angehalten nach dem zuletzt gezählten Halt?</summary>

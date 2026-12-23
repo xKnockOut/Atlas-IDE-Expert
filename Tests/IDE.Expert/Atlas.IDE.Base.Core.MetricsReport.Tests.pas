@@ -18,14 +18,19 @@ type
     /// <summary>Berichtsordner unter TAppData.Local\Atlas, nie relativ (#4068).</summary>
     [Test]
     procedure DefaultFolderIsUnderLocalAppData;
+    /// <summary>Der Ordner entsteht mit, Umlaute kommen unverändert zurück.</summary>
+    [Test]
+    procedure SaveCreatesTheFolder;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
   Atlas.Text.AppData,
-  Atlas.IDE.Base.Core.MetricsReport;
+  Atlas.IDE.Base.Core.MetricsReport,
+  Atlas.Tests.TempFolder;
 
 { TAtlasMetricsReportFileTests }
 
@@ -46,6 +51,21 @@ procedure TAtlasMetricsReportFileTests.DefaultFolderIsUnderLocalAppData;
 begin
   Assert.AreEqual(IncludeTrailingPathDelimiter(TAppData.Local) + 'Atlas' + PathDelim + 'Berichte',
     TAtlasMetricsReportFile.DefaultFolder);
+end;
+
+procedure TAtlasMetricsReportFileTests.SaveCreatesTheFolder;
+var
+  mFolder: string;
+  mFileName: string;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasMetricsReport' + IntToStr(Random(1000000)));
+  mFileName := TPath.Combine(TPath.Combine(mFolder, 'Berichte'), 'Metriken-Kasse.md');
+  try
+    TAtlasMetricsReportFile.Save(mFileName, '# Größe');
+    Assert.AreEqual('# Größe', TFile.ReadAllText(mFileName, TEncoding.UTF8));
+  finally
+    TTestTempFolder.Remove(mFolder);
+  end;
 end;
 
 procedure TAtlasMetricsReportFileTests.ReportMarkdownFromAnswer;

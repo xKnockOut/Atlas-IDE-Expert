@@ -18,6 +18,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Elapsed,
   Atlas.IDE.Debugger.Debug.Contract.Note,
   Atlas.IDE.Debugger.Debug.Contract.WhyHere,
+  Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown,
   Atlas.IDE.Debugger.Debug.Contract.AssistantControl,
   Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
@@ -50,6 +51,8 @@ type
   TAtlasDebugNoteSlot = TAtlasDebugLogic<TAtlasDebugNoteLogic>;
   /// <summary>Logik: WhyHere.</summary>
   TAtlasDebugWhyHereSlot = TAtlasDebugLogic<TAtlasDebugWhyHereLogic>;
+  /// <summary>Logik: Bedingung am Halt zerlegen (#3927).</summary>
+  TAtlasDebugConditionSlot = TAtlasDebugLogic<TAtlasDebugConditionLogic>;
   /// <summary>Logik: AssistantControl.</summary>
   TAtlasDebugAssistantControlSlot = TAtlasDebugLogic<TAtlasDebugAssistantControlLogic>;
   /// <summary>Logik: OpenedFiles.</summary>

@@ -31,6 +31,9 @@ type
     /// <summary>Steuerung durch den Assistenten und „Warum hier?“ wie die Root.</summary>
     [Test]
     procedure AssistantAndWhyHereFollowRoot;
+    /// <summary>Bedingung zerlegen (#3927): Argumente, Antwort und Zerlegung wie die Root.</summary>
+    [Test]
+    procedure ConditionBreakdownFollowsRoot;
     /// <summary>Zugriffsverletzung, Fortschritt des Halts und geöffnete Dateien wie die Root.</summary>
     [Test]
     procedure StopHelpersFollowRoot;
@@ -47,6 +50,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.AssistantControl,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Contract.WhyHere,
+  Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown,
   Atlas.IDE.Debugger.Debug.Contract.AccessViolation,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
@@ -62,6 +66,7 @@ uses
   Atlas.IDE.Debugger.Debug.WhyHere,
   Atlas.IDE.Debugger.Debug.WhyHereFlow,
   Atlas.IDE.Debugger.Debug.Forecast,
+  Atlas.IDE.Debugger.Debug.ConditionBreakdown,
   Atlas.IDE.Debugger.Debug.AccessViolation,
   Atlas.IDE.Debugger.Debug.StopProgress,
   Atlas.IDE.Debugger.Debug.OpenedFiles,
@@ -70,6 +75,7 @@ uses
   Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Composition.AssistantControl,
   Atlas.IDE.Debugger.Debug.Composition.WhyHere,
+  Atlas.IDE.Debugger.Debug.Composition.ConditionBreakdown,
   Atlas.IDE.Debugger.Debug.Composition.AccessViolation,
   Atlas.IDE.Debugger.Debug.Composition.StopProgress,
   Atlas.IDE.Debugger.Debug.Composition.OpenedFiles;
@@ -206,6 +212,29 @@ begin
   Assert.AreEqual(TAtlasWhyHereFlow.LineText('a', 'b'), mWhy.WhyHereLineText('a', 'b'));
   Assert.IsTrue(mWhy.WhyHereClick(2, '') = TAtlasWhyHereFlow.Click(2, ''));
   Assert.IsTrue(mWhy.WhyHereClick(0, 'x') = TAtlasWhyHereFlow.Click(0, 'x'));
+end;
+
+procedure TAtlasDebugCompositionStopsTests.ConditionBreakdownFollowsRoot;
+const
+  cAnswer = '{"format":1,"condition":{"kind":"if","line":3,"endLine":4,"character":5,"fullEval":false,"parts":[' +
+    '{"kind":"compare","operator":">","text":"mCount > 0","expression":"mCount > 0","parent":-1,"line":3,' +
+    '"character":5,"safe":true}]}}';
+var
+  mLogic: TAtlasDebugConditionLogic;
+  mCondition: TAtlasCondition;
+  mBreakdown: IAtlasConditionBreakdown;
+  mRef: TAtlasConditionRef;
+begin
+  mLogic := ConditionBreakdownLogic;
+  Assert.AreEqual(TAtlasConditionBreakdown.Arguments('file:///A.pas', 7), mLogic.Arguments('file:///A.pas', 7));
+  Assert.IsFalse(mLogic.ReadAnswer('{"format":1}', mCondition));
+  Assert.IsTrue(mLogic.ReadAnswer(cAnswer, mCondition));
+  Assert.AreEqual(4, mCondition.EndLine);
+  mBreakdown := mLogic.NewBreakdown();
+  Assert.IsFalse(mBreakdown.Active);
+  mBreakdown.Start('C:\P\Kunden.pas', mCondition, nil);
+  Assert.IsTrue(mBreakdown.NextPending(mRef));
+  Assert.AreEqual('mCount > 0', mRef.Expression);
 end;
 
 procedure TAtlasDebugCompositionStopsTests.StopHelpersFollowRoot;

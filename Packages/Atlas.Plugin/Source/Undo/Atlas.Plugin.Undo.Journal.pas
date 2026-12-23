@@ -551,6 +551,7 @@ begin
         end;
         ATarget.RemoveFile(AChange.FileName, AChange.Project, ANewFiles);
       end;
+    TAtlasUndoJournal.TPlanKind.Nothing: ;
   end;
 end;
 

@@ -322,6 +322,7 @@ begin
   Assert.IsTrue(ASettings.DebugPredictConditions, 'debug.predictConditions (#2169)');
   Assert.IsTrue(ASettings.DebugPredictDimSkipped, 'debug.predictConditions.dimSkipped (#2169)');
   Assert.AreEqual(20, ASettings.DebugPredictLines, 'debug.predictConditions.lines (#2169)');
+  Assert.IsTrue(ASettings.DebugConditionBreakdown, 'debug.conditionBreakdown (#3927)');
   Assert.IsTrue(ASettings.DebugEditValues, 'debug.editValues (#868)');
   Assert.IsTrue(ASettings.DebugHoverExpand, 'debug.hoverExpand (#895)');
   Assert.IsTrue(ASettings.DebugHoverChanges, 'debug.hoverChanges (#895)');
@@ -621,6 +622,7 @@ begin
   ASettings.DebugPredictConditions := False;
   ASettings.DebugPredictDimSkipped := False;
   ASettings.DebugPredictLines := 40;
+  ASettings.DebugConditionBreakdown := False;
   ASettings.DebugEditValues := False;
   ASettings.DebugHoverExpand := False;
   ASettings.DebugHoverChanges := False;
@@ -898,6 +900,7 @@ begin
   Assert.IsFalse(ALoaded.DebugPredictConditions, 'debug.predictConditions (#2169)');
   Assert.IsFalse(ALoaded.DebugPredictDimSkipped, 'debug.predictConditions.dimSkipped (#2169)');
   Assert.AreEqual(40, ALoaded.DebugPredictLines, 'debug.predictConditions.lines (#2169)');
+  Assert.IsFalse(ALoaded.DebugConditionBreakdown, 'debug.conditionBreakdown (#3927)');
   Assert.IsFalse(ALoaded.DebugEditValues, 'debug.editValues (#868)');
   Assert.IsFalse(ALoaded.DebugHoverExpand, 'debug.hoverExpand (#895)');
   Assert.IsFalse(ALoaded.DebugHoverChanges, 'debug.hoverChanges (#895)');

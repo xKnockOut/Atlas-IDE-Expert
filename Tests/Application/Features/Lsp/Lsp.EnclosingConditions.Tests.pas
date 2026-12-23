@@ -47,6 +47,8 @@ type
     procedure JsonShape;
     [Test]
     procedure ClampDepth;
+    [Test]
+    procedure NegatedOperatorsAreComparisons;
   end;
 
 implementation
@@ -300,6 +302,45 @@ begin
   Assert.AreEqual(3, TLspEnclosingConditions.ClampDepth(0));
   Assert.AreEqual(1, TLspEnclosingConditions.ClampDepth(1));
   Assert.AreEqual(10, TLspEnclosingConditions.ClampDepth(99));
+end;
+
+procedure TLspEnclosingConditionsTests.NegatedOperatorsAreComparisons;
+const
+  cNegated = 'program P;'#10'begin'#10'  if (N not in [1, 2]) or (S Is Not TButton) then ;'#10'end.';
+var
+  mTree: TSyntaxTree;
+  mConditions: TLspEnclosingConditions;
+  mBlock: TLspEnclosingBlock;
+  mCondition: TSyntaxNode;
+begin
+  // „not in“ und „is not“ (Delphi 13) sind Vergleiche wie in und is (#3927).
+  mTree := TSyntaxTreeCache.Parse(cNegated);
+  try
+    mConditions := TLspEnclosingConditions.Create(mTree, cNegated, nil);
+    try
+      mCondition := mTree.Root.Search(
+        function(ANode: TSyntaxNode): TSyntaxSearchStep
+        begin
+          Result := TSyntaxSearchStep.Descend;
+          if ANode.Kind = TSyntaxKind.IfStatement then
+          begin
+            Result := TSyntaxSearchStep.Found;
+          end;
+        end).Children[0];
+      mBlock := Default(TLspEnclosingBlock);
+      mBlock.Parts := mConditions.ConditionParts(mCondition);
+      Assert.AreEqual('@0[] or-1:(N not in [1, 2]) or (S Is Not TButton) | compare0:N not in [1, 2] | value1:N | ' +
+        'value1:[1, 2] | compare0:S Is Not TButton | value4:S | value4:TButton', Describe(mBlock));
+      Assert.AreEqual('is not', mBlock.Parts[4].Operator_);
+      // Der Knoten steht am Teil: ohne die Klammern.
+      Assert.IsTrue(mBlock.Parts[0].Node = mCondition);
+      Assert.IsTrue(mBlock.Parts[1].Node = mCondition[0][0]);
+    finally
+      mConditions.Free;
+    end;
+  finally
+    mTree.Free;
+  end;
 end;
 
 end.
