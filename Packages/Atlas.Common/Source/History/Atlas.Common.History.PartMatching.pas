@@ -1,7 +1,7 @@
 ﻿/// <summary>Ordnet die Teile zweier Stände einer Unit einander zu (#2055).</summary>
 /// <remarks>
-/// Gemeinsamer Kern von TStructuredDiff, TStructuredChangeList (#3954) und TStructuredTree (#2055). Match sucht zu
-/// jedem Teil des neuen Stands das Gegenstück im alten, in drei Schritten:
+/// Rechnet für TStructuredMatching (#2055, #3954). Match sucht zu jedem Teil des neuen Stands das Gegenstück im alten,
+/// in drei Schritten:
 ///
 /// - gleicher Schlüssel;
 /// - gleicher Name, wenn er unter den übrigen Teilen auf beiden Seiten genau einmal vorkommt (geänderte Signatur);

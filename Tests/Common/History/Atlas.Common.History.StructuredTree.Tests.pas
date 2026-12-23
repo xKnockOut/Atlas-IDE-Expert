@@ -95,8 +95,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.History.PartMatching,
-  Atlas.Common.History.StructuredDiff;
+  Atlas.Common.History.PartMatching;
 
 const
   cStates: array[TStructuredState] of string = ('same', 'moved', 'changed', 'added', 'removed', 'renamed');
@@ -131,12 +130,7 @@ end;
 /// <summary>Anzeigename mit Typ davor; der Rest heißt „*“.</summary>
 function FullName(const ANode: TStructuredNode): string;
 begin
-  Result := ANode.Owner;
-  if (Result <> '') and (ANode.Name <> '') then
-  begin
-    Result := Result + '.';
-  end;
-  Result := Result + ANode.Name;
+  Result := ANode.FullName;
   if Result = '' then
   begin
     Result := '*';
@@ -248,7 +242,6 @@ begin
   Assert.AreEqual('added TFoo.FB; added TFoo.B; removed TFoo.FA', Changes);
   Assert.AreEqual('alt neu 7-7 10-13', LinesOf('TFoo.B'));
   Assert.AreEqual('alt 5-5 neu', LinesOf('TFoo.FA'));
-  Assert.AreEqual(2, FTree.Count(TStructuredState.Added));
 end;
 
 procedure TStructuredTreeTests.ChangedSignature;

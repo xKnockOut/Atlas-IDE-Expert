@@ -43,9 +43,12 @@ type
     procedure UnitsAnswerAllEntriesAsTree;
     [Test]
     procedure UnitsRefuseBrokenArguments;
-    /// <summary>Eine geänderte uses-Klausel und ein Programm stehen in der Antwort.</summary>
+    /// <summary>Eine geänderte uses-Klausel, ein Kopfkommentar und ein Programm stehen in der Antwort.</summary>
     [Test]
-    procedure UnitsReportWhatTheListLeavesOut;
+    procedure UnitsReportEverythingElse;
+    /// <summary>Andere Sichtbarkeit und zugleich geändert und verschoben.</summary>
+    [Test]
+    procedure UnitsReportPlaceAndMove;
   end;
 
 implementation
@@ -220,8 +223,8 @@ end;
 
 procedure TLspVersionCompareTests.UnitsReportChangedPartWithLines;
 begin
-  Assert.AreEqual('{"parsed":true,"unchanged":2,"changes":[{"kind":"changed","name":"TKasse.Buchen","added":2,' +
-    '"removed":1,"oldFrom":10,"oldTo":13,"newFrom":10,"newTo":14}]}',
+  Assert.AreEqual('{"parsed":true,"unchanged":4,"changes":[{"kind":"changed","name":"TKasse.Buchen","added":2,' +
+    '"removed":1,"oldFrom":10,"oldTo":13,"old":[6,6,10,13],"newFrom":10,"newTo":14,"new":[6,6,10,14]}]}',
     ComparedUnits(cUnit, StringReplace(cUnit, 'FTimeout := 1;', 'FTimeout := 2;'#13#10'  Drucken;', []), '[]'));
 end;
 
@@ -231,10 +234,10 @@ var
 begin
   mAnswer := ComparedUnits(cUnit, StringReplace(cUnit, 'end.', 'procedure Neu;'#13#10'begin'#13#10'end;'#13#10'end.', []),
     '[]');
-  Assert.Contains(mAnswer, '{"kind":"added","name":"Neu","added":3,"newFrom":18,"newTo":20}');
+  Assert.Contains(mAnswer, '{"kind":"added","name":"Neu","added":3,"newFrom":18,"newTo":20,"new":[18,20]}');
   mAnswer := ComparedUnits(StringReplace(cUnit, 'end.', 'procedure Alt;'#13#10'begin'#13#10'end;'#13#10'end.', []), cUnit,
     '[]');
-  Assert.Contains(mAnswer, '{"kind":"removed","name":"Alt","removed":3,"oldFrom":18,"oldTo":20}');
+  Assert.Contains(mAnswer, '{"kind":"removed","name":"Alt","removed":3,"oldFrom":18,"oldTo":20,"old":[18,20]}');
 end;
 
 procedure TLspVersionCompareTests.UnitsReportIdentifierRename;
@@ -296,12 +299,30 @@ begin
   end;
 end;
 
-procedure TLspVersionCompareTests.UnitsReportWhatTheListLeavesOut;
+procedure TLspVersionCompareTests.UnitsReportEverythingElse;
+var
+  mAnswer: string;
 begin
-  Assert.AreEqual('{"parsed":true,"unchanged":3,"otherChanged":true,"changes":[]}',
-    ComparedUnits(cUnit, StringReplace(cUnit, 'implementation', 'implementation'#13#10'uses Bon;', []), '[]'));
-  Assert.AreEqual('{"parsed":false,"unchanged":0,"noUnit":true,"changes":[]}',
-    ComparedUnits('program P;'#13#10'begin'#13#10'end.', 'program P;'#13#10'begin'#13#10'  Run;'#13#10'end.', '[]'));
+  mAnswer := ComparedUnits(cUnit, '// Kopf'#13#10 + StringReplace(cUnit, 'implementation',
+    'implementation'#13#10'uses Bon;', []), '[]');
+  Assert.Contains(mAnswer, '{"kind":"added","name":"uses Bon","added":1,"newFrom":11,"newTo":11,"new":[11,11]}');
+  Assert.Contains(mAnswer, '{"kind":"changed","name":"\u00DCbriges (Direktiven, lose Kommentare)","added":1,');
+  mAnswer := ComparedUnits('program P;'#13#10'begin'#13#10'end.', 'program P;'#13#10'begin'#13#10'  Run;'#13#10'end.',
+    '[]');
+  Assert.Contains(mAnswer, '{"kind":"changed","name":"begin","added":1,');
+end;
+
+procedure TLspVersionCompareTests.UnitsReportPlaceAndMove;
+var
+  mNew: string;
+begin
+  mNew := StringReplace(cUnit, '    procedure Drucken;', '  protected'#13#10'    procedure Drucken;', []);
+  Assert.Contains(ComparedUnits(StringReplace(cUnit, '    procedure Drucken;',
+    '  private'#13#10'    procedure Drucken;', []), mNew, '[]'),
+    '{"kind":"changed","name":"TKasse.Drucken","place":"protected","oldPlace":"private",');
+  mNew := StringReplace(cUnit, 'implementation', 'implementation'#13#10'procedure Eins;'#13#10'begin'#13#10'end;', []);
+  Assert.Contains(ComparedUnits(mNew, StringReplace(cUnit, 'end.', 'procedure Eins;'#13#10'begin'#13#10'  Zwei;'#13#10 +
+    'end;'#13#10'end.', []), '[]'), '{"kind":"changed","name":"Eins","added":1,"relocated":true,');
 end;
 
 end.

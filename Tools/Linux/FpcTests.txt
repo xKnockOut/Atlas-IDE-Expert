@@ -1127,8 +1127,12 @@ Atlas.Common.History.Similarity.Tests
 Atlas.Common.History.StructuredTree.Tests
 Atlas.Common.History.StructuredParts.Tests
 Atlas.Common.History.ComparedParts.Tests
+Atlas.Common.History.ComparedStands.Tests
 Atlas.Common.History.PartMatching.Tests
-Atlas.Common.History.StructuredDiff.Tests
+Atlas.Common.History.StructuredMatching.Tests
+Atlas.Common.History.StructuredPairs.Tests
+Atlas.Common.History.StructuredRenames.Tests
+Atlas.Common.History.StructuredTargets.Tests
 Atlas.Common.History.StructuredChanges.Tests
 Atlas.Common.CommitMessage.Symbols.Tests
 Atlas.Common.CommitMessage.Text.Tests
