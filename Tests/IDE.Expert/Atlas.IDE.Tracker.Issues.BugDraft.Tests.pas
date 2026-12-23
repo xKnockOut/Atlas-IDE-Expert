@@ -26,6 +26,9 @@ type
     /// <summary>Branch und Commit des Programms gehen vor denen der Arbeitskopie.</summary>
     [Test]
     procedure BuildInfoWinsOverWorkingCopy;
+    /// <summary>Mit Änderungen gebaut: Der Entwurf sagt es, und die Zeilen passen nicht zum Commit.</summary>
+    [Test]
+    procedure ModifiedBuildIsNamedAndHasNoLinks;
     [Test]
     procedure LinksOnlyForPushedGitHubCommit;
     /// <summary>Verweise nur, wenn der Tracker zum Repository der Arbeitskopie gehört; ein eigenes
@@ -198,6 +201,23 @@ begin
   Assert.AreEqual('release', mInput.Branch);
   Assert.AreEqual('ffff0000', mInput.Commit);
   Assert.AreEqual('', mInput.LinkBase, 'anderer Commit als HEAD: ob er auf dem Server liegt, ist unbekannt');
+end;
+
+procedure TAtlasBugDraftsTests.ModifiedBuildIsNamedAndHasNoLinks;
+var
+  mSource: TAtlasIssueDraftSource;
+  mInput: TIssueDraftInput;
+begin
+  mSource := Crash;
+  mSource.Commit := cCommit;
+  Assert.Contains(TIssueDrafts.Environment(TAtlasBugDrafts.InputOf(mSource, Facts, GitHubTarget)),
+    '1a2b3c4d (letzter lokaler Build)');
+  mSource.Dirty := True;
+  mInput := TAtlasBugDrafts.InputOf(mSource, Facts, GitHubTarget);
+  Assert.AreEqual('', mInput.LinkBase);
+  Assert.Contains(TIssueDrafts.Environment(mInput), '1a2b3c4d (letzter lokaler Build, geändert)');
+  mInput := TAtlasBugDrafts.InputOf(Crash, Facts, GitHubTarget);
+  Assert.IsFalse(mInput.LastBuild or mInput.Dirty, 'ohne Stand des Builds gilt die Arbeitskopie');
 end;
 
 procedure TAtlasBugDraftsTests.LinksOnlyForPushedGitHubCommit;
