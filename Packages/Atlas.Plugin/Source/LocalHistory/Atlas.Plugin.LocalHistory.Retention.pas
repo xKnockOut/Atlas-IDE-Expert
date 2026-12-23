@@ -22,6 +22,9 @@ uses
 type
   /// <summary>Rechnet aus, was beim Aufräumen bleibt.</summary>
   TAtlasLocalHistoryRetention = class
+  public const
+    /// <summary>So viel länger als einfache Stände bleiben Marken.</summary>
+    cMarkFactor = 4;
   private
     /// <summary>AIndex ohne die Dateien, die eine Maske aus ARules ausschließt; ARoot: Ordner des Verlaufs.</summary>
     class function Allowed(const AIndex: TAtlasLocalHistoryIndex; const ARoot: string;
@@ -68,10 +71,6 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.LocalHistory.Filter,
   Atlas.Plugin.LocalHistory.Model;
-
-const
-  /// <summary>So viel länger als einfache Stände bleiben Marken.</summary>
-  cMarkFactor = 4;
 
 { TAtlasLocalHistoryRetention }
 

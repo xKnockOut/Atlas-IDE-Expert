@@ -577,7 +577,9 @@ Atlas records the source code on this computer over time, independent of Git and
 | `vcs.localHistory.maxMB` | Maximum size per folder in MB (default 500). Above it the oldest plain versions go first, then the oldest marks. |
 | `vcs.localHistory.exclude` | Masks to skip, separated by semicolons, e.g. `*.rc;Generated` (empty by default). Whatever a new mask matches also disappears from the history so far at the next cleanup. |
 
-The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each, and never leaves the computer. Cleanup runs in the background at startup and at most hourly.
+The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each, and never leaves the computer. Cleanup runs in the background at startup and at most hourly. If a folder no longer exists, for example a deleted worktree, its history goes as well once the retention for marks has passed since the last recording; a disconnected drive does not count as deleted.
+
+All text files of the folder that are open in the editor are recorded, including those ignored by Git. The contents are packed but not encrypted: exclude files with passwords via `vcs.localHistory.exclude`, e.g. `.env;*.pem`.
 
 <a id="window-atlaslocalhistory"></a>
 #### Window "Atlas local history"
@@ -846,7 +848,7 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
   - a unit beyond the 100000-level net gets the hint `unit-too-deep` instead of silently losing its findings
 - A feature that keeps failing is switched off on its own (with a notification to switch it back on) while the others keep running
 - Hang guard per feature (#4009, `diagnostics.hangGuard`, on by default): if the IDE keeps getting stuck in the same Atlas feature, Atlas first slows it down and then switches it off
-  - hangs from `diagnostics.hangGuardThresholdMs` (default 1000 ms) within ten minutes count; the watchdog does not see hangs shorter than `robustness.hangThresholdMs`, so the larger of the two values applies
+  - hangs from `diagnostics.hangGuardThresholdMs` (default 1000 ms) within ten minutes count; the watchdog does not see hangs shorter than `robustness.hangThresholdMs`, so the larger of the two values applies. Only the time the main thread spent in the feature itself counts; a long hang of the IDE with an Atlas feature running briefly at its end does not
   - first and second hang: the feature works at twice, then at four times its interval and shows changes accordingly later. Designer bar, Atlas structure, event map, unit relations and the problem list can do that; for all others Atlas only counts
   - third hang: the feature is switched off until the IDE is restarted, the others keep running
   - every step appears in the notification center with feature, duration and threshold, plus “Copy stack”, “Normal interval” or “Switch back on” (both start counting anew) and “Threshold …”; log and stability log record it (slowdown and switch-off are separate kinds of event)

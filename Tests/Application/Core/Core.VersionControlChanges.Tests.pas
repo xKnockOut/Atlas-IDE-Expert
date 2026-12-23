@@ -842,6 +842,9 @@ begin
     Assert.AreEqual('master', mChanges.ExistingBranch(['main', 'master']));
     mProcess.Answer(cAsk, ['refs/heads/main', 'refs/heads/master', 'refs/remotes/origin/main']);
     Assert.AreEqual('origin/main', mChanges.ExistingBranch(['main', 'master']));
+    mProcess.Answer('for-each-ref --format=%(refname) refs/remotes/origin/develop refs/heads/develop',
+      ['refs/remotes/origin/develop']);
+    Assert.AreEqual('origin/develop', mChanges.ExistingBranch(['origin/develop']), 'mit origin/ eingetragen');
     // git nennt auch Refs unter dem Namen; sie sind ein anderer Zweig.
     mProcess.Answer(cAsk, ['refs/heads/main/alt']);
     Assert.AreEqual('', mChanges.ExistingBranch(['main', 'master']));

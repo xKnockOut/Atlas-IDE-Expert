@@ -93,6 +93,7 @@ uses
   Atlas.Tests.CancelAfter,
   Atlas.VersionControl.Repository.Tools,
   Core.VersionControlChanges,
+  Core.ChangesCheck.Load,
   Shell.Composition.Platform;
 
 type
@@ -214,7 +215,7 @@ function TCoreChangesCheckTests.ServicesWith(const AProcess: ICompilerProcess;
 begin
   Result := FBench.Services;
   Result.Vcs :=
-    function: TCoreVcsAccess
+    function(const ACancelled: TFunc<Boolean>): TCoreVcsAccess
     var
       mRunner: TVcsPartRunner;
     begin
@@ -489,7 +490,7 @@ procedure TCoreChangesCheckTests.FailedStartLeavesNoRun;
 var
   mCheck: TCoreChangesCheck;
   mServices: TChangesCheckServices;
-  mVcs: TFunc<TCoreVcsAccess>;
+  mVcs: TChangesCheckVcs;
   mFail: Boolean;
   mRun: string;
   mToken: IJsonRpcCancellationToken;
@@ -503,13 +504,13 @@ begin
   mVcs := mServices.Vcs;
   mFail := False;
   mServices.Vcs :=
-    function: TCoreVcsAccess
+    function(const ACancelled: TFunc<Boolean>): TCoreVcsAccess
     begin
       if mFail then
       begin
         raise EVcsChanges.Create('git ist weg');
       end;
-      Result := mVcs();
+      Result := mVcs(ACancelled);
     end;
   mCheck := NewCheck(mServices);
   try

@@ -9,7 +9,8 @@
 ///   (ohne Unterordner und Dateiname), alle anderen
 ///   absoluten Pfade und Datei-URIs zu &lt;pfad&gt;.
 /// - Pfade mit Leerzeichen: In Anführungszeichen endet ein Pfad vor dem schließenden. Im Fließtext gehört hinter
-///   einem Leerzeichen oder einer Klammer noch dazu, was bis zum nächsten Trenner ein Ordnername sein kann, am Ende
+///   einem Leerzeichen oder einer Klammer noch dazu, was bis zum nächsten Trenner ein Ordnername sein kann (bis zu
+///   einem / nur, wenn der Pfad davor schon einen hat), am Ende
 ///   der Rest eines Dateinamens bis zur Endung und unter \Users\ der Nachname. Im Zweifel verschwindet so eher ein
 ///   Wort zu viel als ein Name zu wenig.
 /// - Benutzer- und Rechnername zu &lt;benutzer&gt;; in Protokollzeilen zusätzlich
@@ -234,22 +235,23 @@ begin
 end;
 
 /// <summary>Stelle hinter dem nächsten Trenner, wenn von AStop bis dorthin ein Ordnername reichen kann; sonst AStop.
-/// Hinter einem Komma zählt nur \, sonst wäre „a.pas, 3/4“ ein Pfad.</summary>
-function BehindFolder(const AText: string; AStop: Integer): Integer;
+/// Der Trenner / zählt nur in einem Pfad, der ihn selbst benutzt (ASlashes), sonst wäre „C:\a.pas öffnen und/oder“ ein
+/// Pfad, und nicht hinter einem Komma, sonst wäre es „C:/a.pas, 3/4“.</summary>
+function BehindFolder(const AText: string; AStop: Integer; ASlashes: Boolean): Integer;
 var
   mIndex: Integer;
-  mList: Boolean;
+  mNoSlash: Boolean;
 begin
   Result := AStop;
-  mList := False;
+  mNoSlash := not ASlashes;
   mIndex := AStop;
   while (mIndex <= Length(AText)) and IsNameChar(AText[mIndex]) and not CharInSet(AText[mIndex], cDelimiters) do
   begin
-    mList := mList or CharInSet(AText[mIndex], [',', ';']);
+    mNoSlash := mNoSlash or CharInSet(AText[mIndex], [',', ';']);
     Inc(mIndex);
   end;
   if (mIndex <= Length(AText)) and CharInSet(AText[mIndex], cDelimiters) and
-    not CharInSet(AText[mIndex - 1], cBeforeNewPath) and not (mList and (AText[mIndex] = '/')) then
+    not CharInSet(AText[mIndex - 1], cBeforeNewPath) and not (mNoSlash and (AText[mIndex] = '/')) then
   begin
     Result := mIndex + 1;
   end;
@@ -320,7 +322,7 @@ begin
   begin
     Exit(AStop);
   end;
-  Result := BehindFolder(AText, AStop);
+  Result := BehindFolder(AText, AStop, Pos('/', mPath) > 0);
   if (Result = AStop) and not HasFileExtension(mName) then
   begin
     Result := BehindFileName(AText, AStop);

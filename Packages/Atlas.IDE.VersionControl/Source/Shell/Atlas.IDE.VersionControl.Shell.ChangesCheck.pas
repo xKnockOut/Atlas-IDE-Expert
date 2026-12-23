@@ -1,8 +1,8 @@
 ﻿/// <summary>Verbindet „Änderungen prüfen“ (#2585) mit Server, Arbeitskopie, Editor, Commit-Dialog und Takt.</summary>
 /// <remarks>
-/// - Den Befehl atlas.server.checkChanges beantwortet der laufende Server nebenläufig zu anderen; die Antwort kommt nur
-///   bei offenem Scope des Moduls. Vorher bekommt er den Stand aller offenen Dateien, die er schon kennt; Texte anderer
-///   ungespeicherter Dateien gehen mit der Anfrage mit.
+/// - Den Befehl atlas.server.checkChanges beantwortet der laufende Server in kurzen Scheiben zwischen den anderen
+///   Anfragen; die Antwort kommt nur bei offenem Scope des Moduls. Vorher bekommt er den Stand aller offenen Dateien,
+///   die er schon kennt; Texte anderer ungespeicherter Dateien gehen mit der Anfrage mit.
 /// - Marke der Arbeitskopie, Größe und Zeit der geprüften Dateien liest der Hintergrund (IAtlasVcsService.Run).
 /// - Der Takt läuft nur mit vcs.checkChanges.beforeCommit und solange eine Prüfung läuft oder ihr Ergebnis gilt. Den
 ///   Commit-Dialog der IDE erkennt eine eigene TAtlasCommitDialogWatch, damit ihn die Commit-Nachricht (#2587) daneben

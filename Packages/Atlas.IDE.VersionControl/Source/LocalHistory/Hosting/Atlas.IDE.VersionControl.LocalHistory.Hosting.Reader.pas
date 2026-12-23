@@ -331,7 +331,7 @@ end;
 
 procedure TAtlasLocalHistoryReader.ShowEntries;
 begin
-  FView.Entries := FServices.Plan.Entries(FIndex, FView.Query, FView.Root, CaptionOf);
+  FView.Entries := FServices.Plan.Entries(FIndex, FView.Query, FView.Root, CaptionOf());
   if not FChosen or (FView.Entry.Id = 0) then
   begin
     FChosen := False;

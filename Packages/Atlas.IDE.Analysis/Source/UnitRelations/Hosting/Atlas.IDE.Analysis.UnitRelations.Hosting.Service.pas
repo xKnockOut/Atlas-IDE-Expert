@@ -763,8 +763,6 @@ begin
 end;
 
 procedure TUnitRelationsState.Open(const AFileName: string; ALine, ACharacter: Integer);
-var
-  mActions: IOTAActionServices;
 begin
   if AFileName = '' then
   begin
@@ -774,10 +772,10 @@ begin
   begin
     TAtlasIdeNavigation.GoToLocation(AFileName, ALine, ACharacter);
   end
-  else if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
+  else
   begin
     // Nur die Unit: Ist sie schon offen, bleibt der Cursor, wo er war.
-    mActions.OpenFile(AFileName);
+    TAtlasIdeNavigation.OpenInIde(AFileName);
   end;
 end;
 

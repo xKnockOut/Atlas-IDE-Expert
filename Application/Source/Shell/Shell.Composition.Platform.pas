@@ -65,6 +65,9 @@ type
     /// <summary>git und svn für Kommandozeile und Server: neuer Prozess, Prozessläufer der gemeinsamen Umsetzung
     /// (der Hauptthread darf warten, ohne Abbruch) und ihr Erzeuger.</summary>
     class function VcsAccess: TCoreVcsAccess; static;
+    /// <summary>Wie VcsAccess, nur endet ein laufendes git sofort und nichts Neues beginnt, sobald ACancelled True
+    /// liefert.</summary>
+    class function CancellableVcsAccess(const ACancelled: TFunc<Boolean>): TCoreVcsAccess; static;
     /// <summary>Lauschende Sockets an 127.0.0.1 für den HTTP-Server (#2429).</summary>
     class function HttpListeners: THttpListenerFactory; static;
   end;
@@ -226,6 +229,13 @@ begin
   Result.Process := TProcessRunner.Create;
   Result.Runner := CreateVcsRunner(True, nil);
   Result.Open := OpenVersionControl;
+end;
+
+class function TShellPlatformAdapters.CancellableVcsAccess(const ACancelled: TFunc<Boolean>): TCoreVcsAccess;
+begin
+  Result := VcsAccess;
+  Result.Runner := CreateVcsRunner(True, ACancelled);
+  Result.Cancelled := ACancelled;
 end;
 
 class function TShellPlatformAdapters.HttpListeners: THttpListenerFactory;

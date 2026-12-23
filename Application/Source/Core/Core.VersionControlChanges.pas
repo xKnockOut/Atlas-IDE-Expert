@@ -157,12 +157,16 @@ type
     /// <summary>Name des letzten Stands, mit dem das Arbeitsverzeichnis verglichen wird: HEAD bei Git, BASE bei SVN.
     /// </summary>
     function HeadRef: string; virtual; abstract;
+    /// <summary>Basis für Load, wenn das Arbeitsverzeichnis mit dem letzten Stand verglichen wird: HeadRef; bei Git vor
+    /// dem ersten Commit der leere Baum (dann ist alles neu), weil HEAD noch kein Ziel hat.</summary>
+    function WorkingRef: string; virtual;
     /// <summary>Gibt es einen Abzweig vom Hauptzweig (Merge-Base)? Git ja, SVN nicht.</summary>
     function HasMergeBase: Boolean; virtual; abstract;
     /// <summary>Ist der verglichene Stand nach Load der letzte übertragene (#2053)? Hier immer False.</summary>
     function BaseIsHead: Boolean; virtual;
     /// <summary>Erster Zweig aus ANames, den es gibt, als Basis für Load: je Name zuerst der von origin
-    /// ("origin/main"), dann der lokale ("main"). '' ohne; hier immer.</summary>
+    /// ("origin/main"), dann der lokale ("main"); ein Name darf selbst mit "origin/" beginnen. '' ohne; hier
+    /// immer.</summary>
     function ExistingBranch(const ANames: TArray<string>): string; virtual;
     /// <summary>Text der Datei AFileName (voller Pfad, bei umbenannten der alte) im verglichenen Stand nach Load
     /// (#2587), dekodiert wie die Datei auf der Platte; False, wenn es sie dort nicht gibt oder git bzw. svn
@@ -192,6 +196,9 @@ type
     FFoundRoot: string;
     /// <summary>git im Arbeitsordner mit dem Zeitlimit und dem Abbruch aus AAccess.</summary>
     FCall: TGitCall;
+    /// <summary>Gibt es im Repository schon einen Commit, mit dem sich vergleichen lässt? Vor dem ersten hat HEAD
+    /// kein Ziel.</summary>
+    function HasCommit: Boolean;
     /// <summary>Ausnahme, wenn AResult des Aufrufs ACommand kein Ergebnis hat (abgebrochen, git startet nicht,
     /// Zeitlimit), mit ACheck auch bei Exit-Code &lt;&gt; 0.</summary>
     procedure CheckResult(const AResult: TToolResult; const ACommand: string; ACheck: Boolean);
@@ -223,9 +230,8 @@ type
     function HasMergeBase: Boolean; override;
     /// <inheritdoc/>
     function BaseIsHead: Boolean; override;
-    /// <summary>Gibt es im Repository schon einen Commit, mit dem sich vergleichen lässt? Vor dem ersten hat HEAD
-    /// kein Ziel.</summary>
-    function HasCommit: Boolean;
+    /// <inheritdoc/>
+    function WorkingRef: string; override;
     /// <inheritdoc/>
     function ExistingBranch(const ANames: TArray<string>): string; override;
   end;
@@ -289,6 +295,8 @@ const
     En: 'The state before the changes cannot be read (%s)'));
   /// <summary>Volle Namen der Zweige: von origin und lokal.</summary>
   cOriginRefs = 'refs/remotes/origin/';
+  /// <summary>Anfang des kurzen Namens eines Zweigs von origin.</summary>
+  cOrigin = 'origin/';
   cLocalRefs = 'refs/heads/';
 
 { EVcsChanges }
@@ -509,6 +517,11 @@ begin
   Result := False;
 end;
 
+function TVcsChanges.WorkingRef: string;
+begin
+  Result := HeadRef;
+end;
+
 function TVcsChanges.ExistingBranch(const ANames: TArray<string>): string;
 begin
   Result := '';
@@ -724,6 +737,15 @@ begin
   Result := 'HEAD';
 end;
 
+function TGitChanges.WorkingRef: string;
+begin
+  Result := HeadRef;
+  if not HasCommit then
+  begin
+    Result := cEmptyTree;
+  end;
+end;
+
 function TGitChanges.HasMergeBase: Boolean;
 begin
   Result := True;
@@ -749,15 +771,26 @@ begin
   end;
 end;
 
+/// <summary>AName ohne führendes "origin/", wie der Hauptzweig auch eingetragen sein darf.</summary>
+function LocalNameOf(const AName: string): string;
+begin
+  Result := AName;
+  if Result.StartsWith(cOrigin) then
+  begin
+    Result := Result.Substring(Length(cOrigin));
+  end;
+end;
+
 function TGitChanges.ExistingBranch(const ANames: TArray<string>): string;
 var
   mRefs, mFound: TArray<string>;
-  mName: string;
+  mAsked, mName: string;
 begin
   Result := '';
   mRefs := nil;
-  for mName in ANames do
+  for mAsked in ANames do
   begin
+    mName := LocalNameOf(mAsked);
     mRefs := mRefs + [cOriginRefs + mName, cLocalRefs + mName];
   end;
   if mRefs = nil then
@@ -766,12 +799,13 @@ begin
   end;
   // Fehlende Refs sind kein Fehler: git nennt nur die vorhandenen, auch solche unter dem Namen.
   mFound := Git(['for-each-ref', '--format=%(refname)'] + mRefs);
-  for mName in ANames do
+  for mAsked in ANames do
   begin
+    mName := LocalNameOf(mAsked);
     // origin vor lokal: Ein liegen gebliebener lokaler Hauptzweig läge vor dem Abzweig.
     if HasRef(mFound, cOriginRefs + mName) then
     begin
-      Exit('origin/' + mName);
+      Exit(cOrigin + mName);
     end;
     if HasRef(mFound, cLocalRefs + mName) then
     begin

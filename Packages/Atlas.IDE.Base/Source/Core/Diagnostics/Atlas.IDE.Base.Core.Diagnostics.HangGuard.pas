@@ -1,7 +1,8 @@
 ﻿/// <summary>Hänger-Sicherung je Funktion: zählt Hänger des Hauptthreads, bremst erst und schaltet dann ab.</summary>
 /// <remarks>
 /// Hänger-Sicherung (#4009), ohne VCL und Windows. Der Einfrier-Wächter (#501) nennt je Hänger die Funktion, die für
-/// ihn einsteht (TAtlasHang.Feature); Arbeit der IDE, modale Dialoge und fremder Code zählen nicht.
+/// ihn einsteht (TAtlasHang.Feature), und ihren Anteil an seiner Dauer (FeatureMs); nur der zählt gegen die Schwelle.
+/// Arbeit der IDE, modale Dialoge und fremder Code zählen nicht.
 /// - Erster und zweiter Hänger ab der Schwelle innerhalb von zehn Minuten: Die Funktion verlängert ihren Takt
 ///   (IAtlasThrottle). Ohne diesen Vertrag wird nur gezählt.
 /// - Dritter Hänger: Die Funktion ist bis zum Neustart abgeschaltet, über dieselbe Sicherung wie nach Ausnahmen (#493).
@@ -41,6 +42,7 @@ type
     /// <summary>Ein gezählter Hänger.</summary>
     TEntry = record
       At: TDateTime;
+      /// <summary>Anteil der Funktion an der Dauer.</summary>
       DurationMs: Int64;
       Report: string;
     end;
@@ -55,7 +57,7 @@ type
   private
     FHost: TAtlasHangGuardHost;
     FStates: array[TAtlasFeature] of TState;
-    /// <summary>Zählt AHang? Einstellung, laufende Funktion und Schwelle.</summary>
+    /// <summary>Zählt AHang? Einstellung, laufende Funktion und deren Anteil ab der Schwelle.</summary>
     function Counts(const AHang: TAtlasHang): Boolean;
     /// <summary>Nimmt den Hänger zum Stand seiner Funktion; Einträge vor dem Zeitfenster fallen weg.</summary>
     procedure Add(const AHang: TAtlasHang; const AReport: string);
@@ -99,7 +101,7 @@ end;
 
 function TAtlasHangGuard.Counts(const AHang: TAtlasHang): Boolean;
 begin
-  Result := AHang.HasFeature and FHost.Enabled() and (AHang.DurationMs >= FHost.ThresholdMs());
+  Result := AHang.HasFeature and FHost.Enabled() and (AHang.FeatureMs >= FHost.ThresholdMs());
 end;
 
 procedure TAtlasHangGuard.Add(const AHang: TAtlasHang; const AReport: string);
@@ -116,7 +118,7 @@ begin
     end;
   end;
   mEntry.At := AHang.At;
-  mEntry.DurationMs := AHang.DurationMs;
+  mEntry.DurationMs := AHang.FeatureMs;
   mEntry.Report := AReport;
   FStates[AHang.Feature].Entries := mRecent + [mEntry];
 end;

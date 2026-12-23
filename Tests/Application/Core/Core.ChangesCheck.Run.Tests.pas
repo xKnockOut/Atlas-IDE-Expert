@@ -67,16 +67,27 @@ type
     procedure CancelStopsAndTheRunGoesOn;
     [Test]
     procedure WithoutChangesTheRunIsEmpty;
+    /// <summary>Vor dem ersten Commit ist jede Datei neu, statt dass git an HEAD scheitert.</summary>
+    [Test]
+    procedure WithoutCommitEveryFileIsNew;
+    /// <summary>Braucht git lange, endet die Scheibe trotzdem mit ihrer Zeitgrenze, und wer den Lauf freigibt, beendet
+    /// git.</summary>
+    [Test]
+    procedure SlowVersionControlDoesNotHoldTheSlice;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Tests.CancelAfter;
+  Atlas.Tests.CancelAfter,
+  Atlas.VersionControl.Repository.Contract,
+  Core.VersionControlChanges,
+  Shell.Composition.Platform;
 
 const
   /// <summary>Nach der Zeile "unit": unconditional-recursion (Fehler) in Zeile 4, empty-except in Zeile 8,
@@ -86,6 +97,38 @@ const
   cWithLine = '  with TObject.Create do Free;';
   cInclude = 'interface'#10'implementation'#10'{$I Teil.inc}'#10'procedure Q;'#10'begin'#10 + cWithLine + #10'end;'#10 +
     'end.'#10;
+
+type
+  /// <summary>git, das erst mit dem Abbruch endet; nach cGiveUpMs von selbst, damit ein Fehler den Test nicht
+  /// anhält.</summary>
+  TSlowRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  public const
+    cGiveUpMs = 10000;
+  public
+    /// <summary>Soll der Lauf enden?</summary>
+    Cancelled: TFunc<Boolean>;
+    /// <summary>Hat der Abbruch den Lauf beendet?</summary>
+    Stopped: Boolean;
+    /// <inheritdoc/>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
+{ TSlowRunner }
+
+function TSlowRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+var
+  mStart: UInt64;
+begin
+  mStart := TThread.GetTickCount64;
+  while not Stopped and (TThread.GetTickCount64 - mStart < cGiveUpMs) do
+  begin
+    TThread.Sleep(1);
+    Stopped := Cancelled();
+  end;
+  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Cancelled, -1, nil);
+end;
 
 /// <summary>Unit AName mit den Befunden aus cTwoFindings, die with-Zeile mit ASuffix.</summary>
 function UnitText(const AName: string; const ASuffix: string = ''): string;
@@ -412,9 +455,9 @@ begin
       begin
         mRun.Slice(0, MaxInt, mToken);
       end, EJsonRpcRequestCancelled);
-    // Der erste Schritt hat die Änderungen ermittelt.
-    Assert.AreEqual(FBench.Folder, mRun.Slice(0, 0, nil).Root);
+    // Was bis zum Abbruch lief, gilt weiter.
     mFrom := LoadedUpTo(mRun);
+    Assert.AreEqual(FBench.Folder, mRun.Slice(0, 0, nil).Root);
     mToken := TCancelAfter.Create(1);
     Assert.WillRaise(
       procedure
@@ -443,6 +486,59 @@ begin
   Assert.AreEqual(0, mAnswer.Next);
   Assert.IsTrue(mAnswer.Done);
   Assert.AreEqual(0, Integer(Length(mAnswer.Files)));
+end;
+
+procedure TChangesCheckRunTests.WithoutCommitEveryFileIsNew;
+var
+  mAnswer: TChangesCheckAnswer;
+begin
+  if not FBench.StartRepository then
+  begin
+    Exit;
+  end;
+  FBench.WriteFile('Alt.pas', UnitText('Alt'));
+  FBench.Stage('Alt.pas');
+  FBench.WriteFile('Neu.pas', UnitText('Neu'));
+  mAnswer := CheckAll(True);
+  Assert.AreEqual('neu Alt.pas*'#10'neu Neu.pas*'#10, FBench.Listing(mAnswer.Files));
+  Assert.Contains(FBench.Findings(mAnswer.Files), 'Alt.pas unconditional-recursion');
+end;
+
+procedure TChangesCheckRunTests.SlowVersionControlDoesNotHoldTheSlice;
+var
+  mServices: TChangesCheckServices;
+  mSlow: TSlowRunner;
+  mKeep: IAtlasVcsRunner;
+  mRun: TChangesCheckRun;
+  mAnswer: TChangesCheckAnswer;
+begin
+  if not FBench.StartRepository then
+  begin
+    Exit;
+  end;
+  mSlow := TSlowRunner.Create;
+  mKeep := mSlow;
+  mServices := FBench.Services;
+  mServices.Vcs :=
+    function(const ACancelled: TFunc<Boolean>): TCoreVcsAccess
+    begin
+      Result := TShellPlatformAdapters.CancellableVcsAccess(ACancelled);
+      mSlow.Cancelled := ACancelled;
+      Result.Runner := mKeep;
+    end;
+  mRun := TChangesCheckRun.Create(mServices, FBench.Request);
+  try
+    mAnswer := mRun.Slice(0, 0, nil);
+    Assert.AreEqual(0, mAnswer.Total);
+    Assert.AreEqual(1, mAnswer.Next);
+    Assert.IsFalse(mAnswer.Done);
+    Assert.AreEqual(2, mRun.Slice(1, 10, nil).Next);
+    Assert.IsFalse(mSlow.Stopped, 'git läuft noch');
+  finally
+    mRun.Free;
+  end;
+  Assert.IsTrue(mSlow.Stopped, 'git wurde beendet');
+  mSlow.Cancelled := nil;
 end;
 
 initialization

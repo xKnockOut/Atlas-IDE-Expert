@@ -518,7 +518,9 @@ Atlas hält den Quelltext auf diesem Rechner mit der Zeit fest, unabhängig von 
 | `vcs.localHistory.maxMB` | Höchstgröße je Ordner in MB (Vorgabe 500). Darüber fallen zuerst die ältesten einfachen Stände weg, dann die ältesten Marken. |
 | `vcs.localHistory.exclude` | Masken zum Auslassen, durch Semikolon getrennt, z. B. `*.rc;Generated` (Vorgabe leer). Was eine neue Maske trifft, verschwindet beim nächsten Aufräumen auch aus dem bisherigen Verlauf. |
 
-Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem eigenen, und verlässt den Rechner nicht. Aufgeräumt wird im Hintergrund beim Start und höchstens stündlich.
+Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem eigenen, und verlässt den Rechner nicht. Aufgeräumt wird im Hintergrund beim Start und höchstens stündlich. Gibt es einen Ordner nicht mehr, etwa einen gelöschten Worktree, verschwindet auch sein Verlauf, sobald die Aufbewahrung für Marken seit der letzten Aufzeichnung abgelaufen ist; ein abgezogenes Laufwerk zählt nicht als gelöscht.
+
+Festgehalten werden alle Textdateien des Ordners, die im Editor offen sind, auch von Git ignorierte. Die Inhalte sind gepackt, aber nicht verschlüsselt: Dateien mit Kennwörtern nehmen Sie mit `vcs.localHistory.exclude` aus, z. B. `.env;*.pem`.
 
 <a id="window-atlaslocalhistory"></a>
 #### Fenster „Atlas-Lokaler Verlauf“
@@ -768,7 +770,7 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
 - Prüfregeln und Editorfunktionen vertragen beliebig tief verschachtelte Ausdrücke ohne Rekursion (eine Unit jenseits des Netzes von 100000 Ebenen bekommt den Hinweis `unit-too-deep`, statt still ihre Befunde zu verlieren)
 - eine wiederholt fehlerhafte Funktion wird einzeln abgeschaltet (mit Benachrichtigung zum Wiedereinschalten), die übrigen laufen weiter
 - Hänger-Sicherung je Funktion (#4009, `diagnostics.hangGuard`, Vorgabe an): Steht die IDE wiederholt in derselben Atlas-Funktion, bremst Atlas sie erst und schaltet sie dann ab
-  - gezählt werden Hänger ab `diagnostics.hangGuardThresholdMs` (Vorgabe 1000 ms) innerhalb von zehn Minuten; kürzere als `robustness.hangThresholdMs` sieht der Wächter gar nicht, es gilt also der größere der beiden Werte
+  - gezählt werden Hänger ab `diagnostics.hangGuardThresholdMs` (Vorgabe 1000 ms) innerhalb von zehn Minuten; kürzere als `robustness.hangThresholdMs` sieht der Wächter gar nicht, es gilt also der größere der beiden Werte. Es zählt nur die Zeit, die der Hauptthread in der Funktion selbst stand; ein langer Hänger der IDE, an dessen Ende kurz eine Atlas-Funktion lief, zählt nicht
   - erster und zweiter Hänger: Die Funktion arbeitet im doppelten, danach im vierfachen Takt und zeigt Änderungen entsprechend später. Das können Designer-Leiste, Atlas-Struktur, Ereignis-Karte, Unit-Beziehungen und die Problemliste; bei allen anderen wird nur gezählt
   - dritter Hänger: Die Funktion ist bis zum Neustart der IDE abgeschaltet, die übrigen laufen weiter
   - jede Stufe steht in der Benachrichtigungszentrale mit Funktion, Dauer und Schwelle, dazu „Stapel kopieren“, „Normaler Takt“ bzw. „Wieder einschalten“ (beides beginnt die Zählung neu) und „Schwelle …“; Protokoll und Stabilitätsbuch halten sie fest (Bremsung und Abschaltung als eigene Ereignisarten)

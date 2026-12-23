@@ -62,6 +62,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.PropertyDialog,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Designer.View,
   Atlas.IDE.Designer.Forms.Hosting.Access,
@@ -403,7 +404,6 @@ class procedure TAtlasIdePropertySearch.OpenHit(const AItemId: string);
 var
   mIndex: Integer;
   mFound: TFoundHit;
-  mActions: IOTAActionServices;
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
 begin
@@ -416,10 +416,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.DesignerBar,
     procedure
     begin
-      if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
-      begin
-        mActions.OpenFile(mFound.UnitFile);
-      end;
+      TAtlasIdeNavigation.OpenInIde(mFound.UnitFile);
       mEditor := TAtlasDesignerAccess.FormEditorOf(mFound.UnitFile);
       if mEditor = nil then
       begin

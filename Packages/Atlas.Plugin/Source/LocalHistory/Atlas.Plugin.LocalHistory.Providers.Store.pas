@@ -3,7 +3,8 @@
 /// Umsetzung von IAtlasLocalHistory (#4005). Unter TAtlasLocalHistorySources.Base hat jeder Ordner einen eigenen mit
 /// - index.json: Stände und Versionen (TAtlasLocalHistoryModel),
 /// - contents: die gepackten Inhalte (TAtlasLocalHistoryContents),
-/// - index.lock: Sperrdatei, die offen ist, solange jemand schreibt.
+/// - index.lock: Sperrdatei, die offen ist, solange jemand schreibt,
+/// - root.txt: der Ordner, zu dem der Verlauf gehört (TAtlasLocalHistoryAbandoned).
 /// Zwei IDEs können denselben Ordner offen haben: Vor jeder Änderung wird die Sperrdatei geholt und der Index neu
 /// gelesen, wenn ihn die andere IDE geschrieben hat. Geschrieben wird erst der Inhalt, dann der Index; ein Abbruch
 /// dazwischen lässt nur einen Inhalt übrig, den das Aufräumen später löscht.
@@ -95,6 +96,8 @@ type
     function CleanUpIsDue(const ANowUtc: TDateTime): Boolean;
     /// <summary>Räumt auf; unter beiden Sperren.</summary>
     procedure Tidy(const ANowUtc: TDateTime);
+    /// <summary>Löscht daneben die Verläufe von Ordnern, die es nicht mehr gibt; ohne Sperre dieser Ablage.</summary>
+    procedure DropAbandoned(const ANowUtc: TDateTime);
   public
     /// <summary>Ablage nach ASources; liest und schreibt noch nichts.</summary>
     constructor Create(const ASources: TAtlasLocalHistorySources);
@@ -145,11 +148,10 @@ uses
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.LocalHistory.Filter,
   Atlas.Plugin.LocalHistory.Model,
+  Atlas.Plugin.LocalHistory.Providers.Abandoned,
   Atlas.Plugin.LocalHistory.Retention;
 
 const
-  cIndexName = 'index.json';
-  cLockName = 'index.lock';
   cContentsName = 'contents';
   /// <summary>Name der Ablage im Protokoll.</summary>
   cKind = 'Lokaler Verlauf';
@@ -246,7 +248,7 @@ end;
 
 function TAtlasLocalHistoryStore.IndexFile: string;
 begin
-  Result := FFolder + cIndexName;
+  Result := FFolder + TAtlasLocalHistoryAbandoned.cIndexName;
 end;
 
 function TAtlasLocalHistoryStore.NowUtc: TDateTime;
@@ -314,7 +316,8 @@ begin
     // Noch einmal über die RTL: Ihre Ausnahme nennt den Grund.
     TDirectory.CreateDirectory(FFolder);
   end;
-  case TTextFiles.OpenExclusive(FFolder + cLockName, True, FSources.LockWaitMs, cLockStepMs, Result, mError) of
+  case TTextFiles.OpenExclusive(FFolder + TAtlasLocalHistoryAbandoned.cLockName, True, FSources.LockWaitMs,
+    cLockStepMs, Result, mError) of
     TTextExclusiveOpen.Opened:
       Exit;
     TTextExclusiveOpen.Locked:
@@ -377,6 +380,7 @@ var
 begin
   mIndex := TAtlasLocalHistoryModel.Detached(AIndex);
   TAtlasLocalHistoryModel.CountFiles(mIndex);
+  TAtlasLocalHistoryAbandoned.NoteRoot(FFolder, FSources.Root);
   TAtlasDataFile.Write(IndexFile, TAtlasLocalHistoryModel.ToJson(mIndex, FSources.Root));
   FState.Enter;
   try
@@ -586,6 +590,19 @@ begin
   end;
 end;
 
+procedure TAtlasLocalHistoryStore.DropAbandoned(const ANowUtc: TDateTime);
+begin
+  try
+    TAtlasLocalHistoryAbandoned.DeleteOld(FSources.Base, ANowUtc, Rules.Days);
+  except
+    on E: Exception do
+    begin
+      // Betrifft nur fremde Ablagen: Der eigene Verlauf hat keinen Fehler.
+      TAtlasDataFile.ReportNotWritten(cKind, E);
+    end;
+  end;
+end;
+
 function TAtlasLocalHistoryStore.CleanUpIsDue(const ANowUtc: TDateTime): Boolean;
 begin
   FState.Enter;
@@ -615,6 +632,7 @@ begin
       // Ein gelungenes Aufräumen sagt nichts über die Aufzeichnung davor: Deren Fehler bleibt stehen.
       NoteError(Result.Error);
     end;
+    DropAbandoned(mNow);
   end;
 end;
 

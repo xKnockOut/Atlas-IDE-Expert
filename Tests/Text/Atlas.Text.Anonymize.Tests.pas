@@ -27,6 +27,12 @@ type
     /// <summary>Was sicher nicht zum Pfad gehört, bleibt: Zeilennummer, Meldung, nächste Zeile.</summary>
     [Test]
     procedure TextBehindPathStays;
+    /// <summary>Ein Schrägstrich im Satz hinter einem Pfad mit Backslash („und/oder“) ist kein Teil des Pfads.</summary>
+    [Test]
+    procedure SlashInTheSentenceIsNoPath;
+    /// <summary>Ein Pfad mit Schrägstrichen geht auch hinter einem Leerzeichen mit einem weiter.</summary>
+    [Test]
+    procedure SlashPathWithSpaces;
     /// <summary>Ordner direkt unter Users ohne weiteren Trenner: Nachname und Name aus der Identität.</summary>
     [Test]
     procedure UserFolderWithSpaceAtTheEnd;
@@ -136,6 +142,25 @@ begin
   Assert.AreEqual('<ws>: 3/4 Units', TTextAnonymizer.AnonymizePaths(cRoot + ': 3/4 Units', [cRoot], []));
   Assert.AreEqual('<pfad> dauer=3 art=a/b', TTextAnonymizer.AnonymizePaths('D:\x\y dauer=3 art=a/b', [], []));
   Assert.AreEqual('<pfad> in 12.5ms', TTextAnonymizer.AnonymizePaths('D:\x\y in 12.5ms', [], []));
+end;
+
+procedure TTextAnonymizerTests.SlashInTheSentenceIsNoPath;
+begin
+  Assert.AreEqual('<pfad> lässt sich nicht öffnen und/oder speichern', TTextAnonymizer.AnonymizePaths(
+    'C:\Kunden\A.pas lässt sich nicht öffnen und/oder speichern', [], []));
+  Assert.AreEqual('<pfad> öffnen und im Menü Datei/Speichern wählen', TTextAnonymizer.AnonymizePaths(
+    'D:\x\Main.pas öffnen und im Menü Datei/Speichern wählen', [], []));
+  Assert.AreEqual('<pfad> enthält Client/Server Teile', TTextAnonymizer.AnonymizePaths(
+    'C:\Proj enthält Client/Server Teile', [], []), 'ohne Endung');
+  Assert.AreEqual('Compile <pfad> (Win32/Debug) ok', TTextAnonymizer.AnonymizePaths(
+    'Compile C:\Proj\X.dproj (Win32/Debug) ok', [], []), 'Klammer');
+end;
+
+procedure TTextAnonymizerTests.SlashPathWithSpaces;
+begin
+  Assert.AreEqual('<pfad> fehlt', TTextAnonymizer.AnonymizePaths('C:/Kunde Nord/Main.pas fehlt', [], []));
+  Assert.AreEqual('<pfad> fehlt', TTextAnonymizer.AnonymizePaths('C:\Kunden/Kunde Nord/Main.pas fehlt', [], []),
+    'gemischt');
 end;
 
 procedure TTextAnonymizerTests.UserFolderWithSpaceAtTheEnd;

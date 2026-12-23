@@ -46,6 +46,12 @@ type
     /// <summary>Die Zeile von vcs.projects zum Ordner der Datei, sonst die zum Arbeitsordner.</summary>
     [Test]
     procedure MainBranchFollowsTheFolderOfTheFile;
+    /// <summary>vcs.mainBranch der Teamdatei .atlas geht vcs.projects vor, wie im Plugin.</summary>
+    [Test]
+    procedure MainBranchOfTheTeamFileWins;
+    /// <summary>Vor dem ersten Commit hat HEAD kein Ziel: Verglichen wird mit dem leeren Baum, alles ist neu.</summary>
+    [Test]
+    procedure WithoutCommitEverythingIsNew;
     [Test]
     procedure BranchWithoutUncommitted;
     [Test]
@@ -296,6 +302,38 @@ begin
   Assert.AreEqual('develop', TCoreChangedLines.MainBranchOf(cRows, NativePath('C:/Projekte/Allgemein/A.pas'),
     'C:\Projekte'));
   Assert.AreEqual('', TCoreChangedLines.MainBranchOf(cRows, NativePath('C:/Lager/A.pas'), 'C:\Lager'));
+end;
+
+procedure TCoreChangedLinesTests.MainBranchOfTheTeamFileWins;
+var
+  mRoot, mSource: string;
+begin
+  mRoot := TPath.Combine(TPath.GetTempPath, 'Atlas-ChangedLines-' + IntToStr(Random(MaxInt)));
+  mSource := TPath.Combine(mRoot, 'Src');
+  try
+    ForceDirectories(TPath.Combine(mRoot, '.git'));
+    ForceDirectories(mSource);
+    TFile.WriteAllText(TPath.Combine(mRoot, '.atlas'), '{"vcs": {"mainBranch": "develop"}}');
+    Assert.AreEqual('develop', TCoreChangedLines.MainBranchOf('[]', TPath.Combine(mSource, 'A.pas'), mRoot));
+    Assert.AreEqual('develop', TCoreChangedLines.MainBranchOf('[]', '', mRoot), 'ohne Datei');
+  finally
+    TDirectory.Delete(mRoot, True);
+  end;
+end;
+
+procedure TCoreChangedLinesTests.WithoutCommitEverythingIsNew;
+var
+  mChanges: TVcsChangesFake;
+begin
+  mChanges := StubChanges(False);
+  try
+    mChanges.Unborn := True;
+    Assert.AreEqual('HEAD', TCoreChangedLines.Determine(mChanges, Query(TChangedBase.Uncommitted, 0, True),
+      cNow).Ref);
+    Assert.AreEqual(TGitChanges.cEmptyTree, mChanges.LoadedRef);
+  finally
+    mChanges.Free;
+  end;
 end;
 
 procedure TCoreChangedLinesTests.BranchWithoutOwnCommitsIsNamed;

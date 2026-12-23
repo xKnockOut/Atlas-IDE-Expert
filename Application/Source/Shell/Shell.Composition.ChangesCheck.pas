@@ -4,7 +4,8 @@
 /// Verbindet den Ablauf (Core.ChangesCheck) mit den Regeln und dem Zugriff auf git und svn von --check, den offenen
 /// Dokumenten und dem Prüfkontext des Servers (Index und Projekt je Datei) und meldet den Befehl an (Lsp.ChangesCheck).
 /// Er läuft in der Reihenfolge der Nachrichten: Zwischen zwei Scheiben kommen Tippen und Anfragen des Editors dran, und
-/// ein Lauf braucht keine Sperre. Ins Log kommen nur Zahlen, keine Pfade.</remarks>
+/// ein Lauf braucht keine Sperre; auf git und svn wartet eine Scheibe höchstens bis zu ihrer Zeitgrenze. Ins Log
+/// kommen nur Zahlen, keine Pfade.</remarks>
 unit Shell.Composition.ChangesCheck;
 
 interface
@@ -131,9 +132,9 @@ function TShellChangesCheck.CheckServices: TChangesCheckServices;
 begin
   Result := Default(TChangesCheckServices);
   Result.Vcs :=
-    function: TCoreVcsAccess
+    function(const ACancelled: TFunc<Boolean>): TCoreVcsAccess
     begin
-      Result := TShellPlatformAdapters.VcsAccess;
+      Result := TShellPlatformAdapters.CancellableVcsAccess(ACancelled);
     end;
   Result.Rules := TShellLinterRules.Create.CheckAll;
   Result.InstalledVersions :=

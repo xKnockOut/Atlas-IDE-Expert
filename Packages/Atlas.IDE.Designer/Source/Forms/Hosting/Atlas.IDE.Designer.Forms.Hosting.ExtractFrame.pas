@@ -68,6 +68,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
@@ -240,11 +241,10 @@ end;
 
 procedure OpenForm(const AFileName: string);
 var
-  mActions: IOTAActionServices;
   mServices: IOTAModuleServices;
   mModule: IOTAModule;
 begin
-  if not Supports(BorlandIDEServices, IOTAActionServices, mActions) or not mActions.OpenFile(AFileName) then
+  if not TAtlasIdeNavigation.OpenInIde(AFileName) then
   begin
     Exit;
   end;

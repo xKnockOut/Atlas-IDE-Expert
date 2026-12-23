@@ -43,6 +43,12 @@ type
     procedure BatchOverwritesOtherTexts;
     [Test]
     procedure BatchClearForgetsChanges;
+    /// <summary>Was eine andere IDE gespeichert hat, bleibt; bei demselben Wert gilt der eigene.</summary>
+    [Test]
+    procedure RebasedKeepsTheOtherIde;
+    /// <summary>Zwei IDEs legen je eine Kachel an: Beide bleiben.</summary>
+    [Test]
+    procedure RebasedMergesTiles;
   end;
 
 implementation
@@ -317,6 +323,36 @@ begin
   mBatch.Clear;
   Assert.IsFalse(mBatch.HasChanges);
   Assert.AreEqual(mLoaded.VisibleRows, mBatch.ApplyTo(mLoaded).VisibleRows);
+end;
+
+procedure TAtlasSettingsNodeScopeTests.RebasedKeepsTheOtherIde;
+var
+  mBefore, mOwn, mForeign, mResult: TAtlasPluginSettings;
+begin
+  mBefore := TAtlasPluginSettings.Defaults;
+  mOwn := mBefore;
+  mOwn.VisibleRows := 14;
+  Assert.AreEqual(14, TAtlasSettingsMerge.Rebased(mBefore, mOwn, mBefore).VisibleRows, 'nichts Fremdes');
+  mForeign := mBefore;
+  mForeign.VisibleRows := 9;
+  mForeign.PanelWidth := 400;
+  mResult := TAtlasSettingsMerge.Rebased(mBefore, mOwn, mForeign);
+  Assert.AreEqual(14, mResult.VisibleRows);
+  Assert.AreEqual(400, mResult.PanelWidth);
+end;
+
+procedure TAtlasSettingsNodeScopeTests.RebasedMergesTiles;
+var
+  mBefore, mOwn, mForeign: TAtlasPluginSettings;
+begin
+  mBefore := TAtlasPluginSettings.Defaults;
+  mOwn := mBefore;
+  mOwn.WelcomePageWidgetsItems := '[{"id":"a","type":"numbers"}]';
+  mForeign := mBefore;
+  mForeign.WelcomePageWidgetsItems := '[{"id":"b","type":"note"}]';
+  mOwn := TAtlasSettingsMerge.Rebased(mBefore, mOwn, mForeign);
+  Assert.Contains(mOwn.WelcomePageWidgetsItems, '"id":"a"');
+  Assert.Contains(mOwn.WelcomePageWidgetsItems, '"id":"b"');
 end;
 
 initialization

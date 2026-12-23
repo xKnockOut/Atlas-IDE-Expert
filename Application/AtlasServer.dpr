@@ -704,6 +704,7 @@ uses
   Core.ChangesCheck in 'Source\Core\Core.ChangesCheck.pas',
   Core.ChangesCheck.Buffers in 'Source\Core\Core.ChangesCheck.Buffers.pas',
   Core.ChangesCheck.Files in 'Source\Core\Core.ChangesCheck.Files.pas',
+  Core.ChangesCheck.Load in 'Source\Core\Core.ChangesCheck.Load.pas',
   Core.ChangesCheck.Run in 'Source\Core\Core.ChangesCheck.Run.pas',
   Core.Hotspots in 'Source\Core\Core.Hotspots.pas',
   Core.SymbolHistory in 'Source\Core\Core.SymbolHistory.pas',

@@ -122,6 +122,7 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Theme.Style,
+  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.Vcl.Popup.Window,
@@ -448,16 +449,11 @@ end;
 
 class procedure TAtlasIdeOpenedFiles.ReopenFiles(const AFiles: TArray<string>);
 var
-  mActions: IOTAActionServices;
   mFile: string;
 begin
-  if not Supports(BorlandIDEServices, IOTAActionServices, mActions) then
-  begin
-    Exit;
-  end;
   for mFile in AFiles do
   begin
-    mActions.OpenFile(mFile);
+    TAtlasIdeNavigation.OpenInIde(mFile);
   end;
 end;
 

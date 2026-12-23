@@ -69,6 +69,9 @@ type
     /// <summary>Ein Rahmen außerhalb von LinkRoot, ohne Zeile oder ohne LinkBase bleibt Text.</summary>
     [Test]
     procedure FramesOutsideRepositoryStayText;
+    /// <summary>Eine geänderte Datei und alles in einem neuen Ordner bleibt Text, ihre Nachbarn nicht.</summary>
+    [Test]
+    procedure ChangedFilesStayText;
     /// <summary>Der Stapel für ein Formularfeld: Klasse, Meldung und Rahmen ohne Markdown.</summary>
     [Test]
     procedure StackTextIsPlainAndAnonymous;
@@ -412,6 +415,21 @@ begin
   mInput := LinkedInput('C:\Repo\Kunden.Liste.pas', 42);
   mInput.LinkRoot := '';
   Assert.Contains(TIssueDrafts.Build(mInput).Markdown, cPlain);
+end;
+
+procedure TIssueDraftTests.ChangedFilesStayText;
+const
+  cPlain = '- `Kunden.Liste.pas:42` TKundenListe.Lade';
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := LinkedInput('C:\Repo\Src\Kunden.Liste.pas', 42);
+  mInput.Unlinked := TArray<string>.Create('C:\Repo\Src\Kunden.pas', 'c:/repo/src/kunden.liste.pas');
+  Assert.Contains(TIssueDrafts.Build(mInput).Markdown, cPlain);
+  mInput.Unlinked := TArray<string>.Create('C:\Repo\Src\');
+  Assert.Contains(TIssueDrafts.Build(mInput).Markdown, cPlain, 'neuer Ordner');
+  mInput.Unlinked := TArray<string>.Create('C:\Repo\Src\Kunden', 'C:\Repo\Src\Kunden.Liste.dfm');
+  Assert.DoesNotContain(TIssueDrafts.Build(mInput).Markdown, cPlain);
 end;
 
 procedure TIssueDraftTests.StackTextIsPlainAndAnonymous;

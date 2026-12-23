@@ -31,9 +31,6 @@ type
     /// </summary>
     class function Loaded(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
       const AWorkingDir: string): TVcsChanges; static;
-  public const
-    /// <summary>Verglichener Stand bei Git; SVN vergleicht ohne eigene Basis immer mit BASE.</summary>
-    cHeadRef = 'HEAD';
   public
     /// <summary>Geänderte, neue, umbenannte und gelöschte Dateien aus AChanges (nach Load), die für die Nachricht
     /// zählen, mit dem Text auf der Platte und dem Stand davor; unlesbare Dateien fehlen, ALogger (nil erlaubt) nennt
@@ -173,19 +170,15 @@ end;
 
 class function TCoreCommitMessage.Loaded(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
   const AWorkingDir: string): TVcsChanges;
+var
+  mBase: string;
 begin
   Result := Detected(AAccess, ASettings, AWorkingDir);
   try
     // Wie die Tests beim Speichern (#1775): gegenüber dem letzten Commit, nicht Übertragenes und neue Dateien
     // eingeschlossen; die geänderten Zeilen bestimmen die Aufrufer aus beiden Ständen.
-    if (Result is TGitChanges) and not TGitChanges(Result).HasCommit then
-    begin
-      Result.Load(TGitChanges.cEmptyTree, False, True, True, False);
-    end
-    else
-    begin
-      Result.Load(cHeadRef, True, True, True, False);
-    end;
+    mBase := Result.WorkingRef;
+    Result.Load(mBase, mBase <> TGitChanges.cEmptyTree, True, True, False);
   except
     Result.Free;
     raise;
