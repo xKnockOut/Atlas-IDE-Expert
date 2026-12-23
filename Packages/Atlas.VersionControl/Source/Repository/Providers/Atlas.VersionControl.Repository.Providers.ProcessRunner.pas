@@ -497,8 +497,8 @@ begin
   Result := Execute(AExecutable, AArguments, AInput, AWorkingDir, ATimeoutMs, False);
 end;
 
-function TAtlasVcsProcessRunner.Execute(const AExecutable: string; const AArguments: TArray<string>; const AInput: TBytes;
-  const AWorkingDir: string; ATimeoutMs: Cardinal; ABytes: Boolean): TAtlasVcsRunResult;
+function TAtlasVcsProcessRunner.Execute(const AExecutable: string; const AArguments: TArray<string>;
+  const AInput: TBytes; const AWorkingDir: string; ATimeoutMs: Cardinal; ABytes: Boolean): TAtlasVcsRunResult;
 var
   mOutcome: TAtlasVcsOutcome;
   mChild: TChildProcess;
