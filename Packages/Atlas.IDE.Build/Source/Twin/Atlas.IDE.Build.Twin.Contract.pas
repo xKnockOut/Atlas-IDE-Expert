@@ -23,9 +23,10 @@ type
     out AReason: string): Boolean;
 
   {$SCOPEDENUMS ON}
-  /// <summary>Was der Lauf gerade tut: nichts, den Arbeitsstand kopieren, vor einem Ziel auf den eigenen Build warten,
-  /// ein Ziel beginnen, ein Projekt bauen, Tests ausführen.</summary>
-  TAtlasTwinPhase = (Idle, Copying, Waiting, Target, Project, Tests);
+  /// <summary>Was der Lauf gerade tut: nichts, den Arbeitsstand kopieren, darauf warten, dass ein anderer Lauf die
+  /// Kopie freigibt, vor einem Ziel auf den eigenen Build warten, ein Ziel beginnen, ein Projekt bauen, Tests
+  /// ausführen.</summary>
+  TAtlasTwinPhase = (Idle, Copying, CopyInUse, Waiting, Target, Project, Tests);
   {$SCOPEDENUMS OFF}
 
   /// <summary>Stand des laufenden bzw. letzten Laufs.</summary>
@@ -90,6 +91,10 @@ type
     Note: string;
     /// <summary>Warum der Lauf nicht starten kann; '' = er kann.</summary>
     Error: string;
+    /// <summary>Error steht nur da, weil ein anderer Lauf gerade dieselbe Kopie benutzt; später geht es.</summary>
+    CopyInUse: Boolean;
+    /// <summary>Sperre der Kopie; der Ablauf gibt sie am Ende des Laufs frei. nil ohne Kopie.</summary>
+    Lock: IAtlasTwinCopyLock;
   end;
 
   /// <summary>Ende der Vorbereitung.</summary>

@@ -6,8 +6,10 @@
 ///   Stubs       Deklarationen aus anderen Units des Projekts kommen als Stummel in den Fall.
 ///   Reduce      Deklarationen, Mitglieder, uses-Einträge und Anweisungen entfallen, solange die Regel anschlägt.
 ///   Comments    Kommentare und Bereiche ({$REGION}) entfallen.
-///   Strings     Zeichenketten werden zu 'x', auch in Direktiven ({$MESSAGE}); GUIDs bleiben gültig.
-///   Names       Bezeichner des Projekts werden neutral (TA, B, C1); die der RTL, VCL und Bibliotheken bleiben.
+///   Strings     Zeichenketten werden zu 'x', auch in Direktiven ({$MESSAGE}); GUIDs bleiben gültig. Freier Text hinter
+///               {$ELSE} und {$ENDIF} entfällt.
+///   Names       Bezeichner des Projekts werden neutral (TA, B, C1), ebenso eigene Bedingungssymbole (SYMBOL1) und
+///               Dateinamen in Direktiven (File1.inc); die von Compiler, RTL, VCL und Bibliotheken bleiben.
 /// Die Prüfung "schlägt die Regel noch an?" reicht der Aufrufer als Rückruf herein; die Logik kennt weder Regeln noch
 /// Index.</remarks>
 unit Atlas.Common.Findings.MinimalCase.Contract;
@@ -55,7 +57,8 @@ type
     /// <summary>Stufen, die angewendet wurden.</summary>
     Applied: TMinimalCaseSteps;
     /// <summary>Stufen, die die Regel zerstört hätten und deshalb ganz oder zum Teil unterblieben (Names bei
-    /// Namensregeln). Strings steht auch in Applied, wenn nur die Formatketten im Original stehen.</summary>
+    /// Namensregeln). Strings steht auch in Applied, wenn nur die Formatketten im Original stehen, Names, wenn nur
+    /// die Bezeichner oder nur Bedingungssymbole und Dateinamen im Original stehen.</summary>
     Kept: TMinimalCaseSteps;
     /// <summary>Zahl der Prüfungen beim Verkleinern und Neutralisieren.</summary>
     Checks: Integer;

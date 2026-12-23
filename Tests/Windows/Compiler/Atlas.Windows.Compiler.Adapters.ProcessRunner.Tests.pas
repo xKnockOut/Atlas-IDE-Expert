@@ -19,6 +19,17 @@ type
     /// weiter.</summary>
     [Test]
     procedure CancelEndsWholeTree;
+    /// <summary>WholeTree: Der Lauf endet mit dem Prozess, auch wenn ein Kind die Ausgabe offen hält; der Exit-Code ist
+    /// der des Prozesses.</summary>
+    [Test]
+    procedure WholeTreeEndsWithProcess;
+    /// <summary>WholeTree: Was der Prozess geschrieben hat, kommt vollständig an, auch wenn ein Kind zurückbleibt.
+    /// </summary>
+    [Test]
+    procedure WholeTreeKeepsAllOutput;
+    /// <summary>WholeTree: Eine Ausnahme aus AOnLine beendet den Lauf sofort, ohne auf den Prozess zu warten.</summary>
+    [Test]
+    procedure ExceptionInLineEventEndsRun;
     /// <summary>LowPriority startet den Prozess mit der Priorität „niedriger als normal“.</summary>
     [Test]
     procedure LowPriorityRunsBelowNormal;
@@ -122,6 +133,75 @@ begin
   mRequest.Arguments := ['/c', 'ping -n 30 127.0.0.1'];
   mRequest.WholeTree := True;
   CheckCancelEnds(mRequest);
+end;
+
+/// <summary>Lauf von AScript über cmd /c mit WholeTree; jede Zeile geht an AOnLine. Er muss enden, lange bevor ein
+/// zurückgelassenes ping (rund 30 s) es tut.</summary>
+function RunTree(const AScript: string; const AOnLine: TCompilerLineEvent): Integer;
+var
+  mRunner: ICompilerProcess;
+  mRequest: TCompilerRequest;
+  mWatch: TStopwatch;
+begin
+  mRunner := TProcessRunner.Create;
+  mRequest := Default(TCompilerRequest);
+  mRequest.Executable := GetEnvironmentVariable('ComSpec');
+  mRequest.Arguments := ['/c', AScript];
+  mRequest.WholeTree := True;
+  mWatch := TStopwatch.StartNew;
+  Result := mRunner.Run(mRequest, AOnLine);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 15000, IntToStr(mWatch.ElapsedMilliseconds));
+end;
+
+procedure TProcessRunnerTests.WholeTreeEndsWithProcess;
+var
+  mDone: Boolean;
+begin
+  mDone := False;
+  // start /b: ping erbt die Ausgabe, und cmd wartet nicht darauf.
+  Assert.AreEqual(3, RunTree('start /b ping -n 30 127.0.0.1&echo fertig&exit 3',
+    procedure(const ALine: string)
+    begin
+      mDone := mDone or ALine.Contains('fertig');
+    end));
+  Assert.IsTrue(mDone, 'Die Zeile des Prozesses fehlt');
+end;
+
+procedure TProcessRunnerTests.WholeTreeKeepsAllOutput;
+const
+  cLines = 5000;
+var
+  mCount: Integer;
+begin
+  mCount := 0;
+  // ping schreibt nach nul und hält die Pipe über stderr offen.
+  Assert.AreEqual(5, RunTree('start /b ping -n 30 127.0.0.1 >nul&(for /l %i in (1,1,' + IntToStr(cLines) +
+    ') do @echo zeile)&exit 5',
+    procedure(const ALine: string)
+    begin
+      if ALine = 'zeile' then
+      begin
+        Inc(mCount);
+      end;
+    end));
+  Assert.AreEqual(cLines, mCount);
+end;
+
+procedure TProcessRunnerTests.ExceptionInLineEventEndsRun;
+var
+  mWatch: TStopwatch;
+begin
+  mWatch := TStopwatch.StartNew;
+  Assert.WillRaise(
+    procedure
+    begin
+      RunTree('echo los&ping -n 30 127.0.0.1',
+        procedure(const ALine: string)
+        begin
+          raise EInvalidOpException.Create('Zeile nicht angenommen');
+        end);
+    end, EInvalidOpException);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 15000, IntToStr(mWatch.ElapsedMilliseconds));
 end;
 
 procedure TProcessRunnerTests.LowPriorityRunsBelowNormal;

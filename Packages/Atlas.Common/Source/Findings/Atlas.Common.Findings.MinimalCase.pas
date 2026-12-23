@@ -28,6 +28,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Findings.MinimalCase.Directives,
   Atlas.Common.Findings.MinimalCase.Reducer,
   Atlas.Common.Findings.MinimalCase.Neutralizer;
 
@@ -149,10 +150,13 @@ begin
   Include(FResult.Kept, TMinimalCaseStep.Strings);
 end;
 
+/// <summary>Kommentare, Zeichenketten und Namen. Bedingungssymbole und Dateinamen sind ein eigener Schritt von Names:
+/// Hängt die Regel an einem davon, werden die übrigen Namen trotzdem neutral und umgekehrt.</summary>
 procedure TCaseRun.Neutralize;
 begin
   TryStep(TMinimalCaseStep.Comments, TMinimalCaseNeutralizer.StripComments(FText));
   ScrubStrings;
+  TryStep(TMinimalCaseStep.Names, TMinimalCaseDirectives.Rename(FText));
   TryStep(TMinimalCaseStep.Names, TMinimalCaseNeutralizer.RenameNames(FText, FIsLibrary));
 end;
 

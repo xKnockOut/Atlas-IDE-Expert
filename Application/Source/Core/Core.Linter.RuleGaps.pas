@@ -2,10 +2,13 @@
 /// <remarks>
 /// Host-Rolle Core: --rule-gaps &lt;Compilerausgabe&gt; (#3933). Liest die Ausgabe eines Delphi-Baus (dcc oder
 /// MSBuild), prüft das Ziel aus --check mit allen Regeln (wie --check, ohne Ausgabe) und nennt die
-/// Compilermeldungen, zu denen kein passender Atlas-Befund vorliegt (Regellücken, TRuleGaps.Compare). Die Abbildung
-/// Code → Regel ist die von explain_compiler_message: Fallen, auch die des Projekts (compiler.trapCatalog), und
-/// "compilerCodes" des Regelkatalogs. Relative Pfade der Meldungen gelten zum Ziel (Ordner) bzw. zu seinem Ordner;
-/// im Speicher stehen sie voll, damit dieselbe Datei aus jedem Aufrufordner dieselbe ist. Ausgabe als Text
+/// Compilermeldungen, zu denen kein passender Atlas-Befund vorliegt (Regellücken). Den Abgleich macht TRuleGapScan wie
+/// in der IDE und in find_rule_gaps; anders als dort zählen Meldungen zu ausgeschalteten Regeln als Lücke
+/// (OffRulesAreGaps). Die Abbildung Code → Regel ist die von explain_compiler_message: Fallen, auch die des Projekts
+/// (compiler.trapCatalog), und "compilerCodes" des Regelkatalogs. Dateien, die der Lauf nicht geprüft hat (außerhalb
+/// des Ziels, aus "exclude", nicht lesbar), sind keine Lücken; ihre Meldungen zählt ein Hinweis auf stderr.
+/// Relative Pfade der Meldungen gelten zum Ziel (Ordner) bzw. zu seinem Ordner; im Speicher stehen sie voll, damit
+/// dieselbe Datei aus jedem Aufrufordner dieselbe ist. Ausgabe als Text
 /// (Standard), JSON (--format json, Format des Speichers) oder Issue-Entwurf je Code (--format markdown) auf stdout
 /// bzw. in --output; --rule-gaps-store &lt;Datei&gt; führt die Lücken in den lokalen Speicher zusammen (90 Tage);
 /// einen unlesbaren oder fremden lässt es stehen (Exit-Code 3). Mit --fail-on-match Exit-Code 1, wenn es Lücken
@@ -23,6 +26,9 @@ type
   public
     /// <summary>Exit-Code 0; 1 mit --fail-on-match und Lücken; 3 bei Aufruffehlern.</summary>
     class function Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer; static;
+    /// <summary>Hinweis für stderr: ASkipped von AMessages Meldungen sind nicht verglichen, weil der Lauf ihre Datei
+    /// nicht geprüft hat; '' bei 0.</summary>
+    class function SkippedNote(ASkipped, AMessages: Integer): string; static;
   end;
 
 implementation
@@ -34,28 +40,28 @@ uses
   System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Text.Lines,
+  Atlas.Text.Uris,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Explain,
   Atlas.Common.Compiler.OutputParser,
   Atlas.Common.Compiler.RuleGaps,
+  Atlas.Common.Compiler.RuleGapScan,
   Atlas.Common.Compiler.RuleGapReport,
   Atlas.Common.Compiler.TrapCatalog,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
-  Atlas.Common.Leaks.Contract,
   Atlas.Common.Localization.Texts,
   Core.Workspace.Listings,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
-  Core.Linter.Check,
-  Core.Linter.LeakGaps;
+  Core.Linter.Check;
 
 {$SCOPEDENUMS ON}
 
 type
-  TLinterRuleGapsText = (Formats, Unreadable, StoreUnusable);
+  TLinterRuleGapsText = (Formats, Unreadable, StoreUnusable, Skipped, NoMessages, NoGapsInChecked);
   TRuleGapsFormat = (Text, Json, Markdown);
 
 {$SCOPEDENUMS OFF}
@@ -66,22 +72,138 @@ const
     En: '--rule-gaps exists with --format text (default), json or markdown'),
     (De: 'Die Compilerausgabe %s lässt sich nicht lesen'; En: 'The compiler output %s cannot be read'),
     (De: 'Der Speicher der Regellücken %s lässt sich nicht lesen oder hat ein anderes Format; er bleibt unverändert';
-    En: 'The store of the rule gaps %s cannot be read or has another format; it is left unchanged'));
+    En: 'The store of the rule gaps %s cannot be read or has another format; it is left unchanged'),
+    (De: '%d von %d Compilermeldungen nicht verglichen: Ihre Dateien hat der Lauf nicht geprüft (außerhalb des ' +
+      'Ziels, exclude, --units, --changed oder nicht lesbar)';
+    En: '%d of %d compiler messages not compared: the run did not check their files (outside the target, exclude, ' +
+      '--units, --changed or unreadable)'),
+    (De: 'In %s keine Compilermeldung zu einer Datei erkannt, nichts verglichen.';
+    En: 'No compiler message for a file recognized in %s, nothing compared.'),
+    (De: 'Keine Regellücken unter den %d verglichenen Meldungen.';
+    En: 'No rule gaps among the %d compared messages.'));
   cFormatNames: array[TRuleGapsFormat] of string = ('text', 'json', 'markdown');
 
-/// <summary>Befunde der geprüften Dateien als Zeilenliste (Zeile ab 1), wie für das Leck-Rückspiel.</summary>
-function FindingsOf(const AChecked: TArray<TCheckedFile>): TArray<TRuleGapFinding>;
+type
+  /// <summary>Dateien, die der Prüflauf geprüft hat, ohne die aus "exclude"; gesucht über den Pfad einer
+  /// Compilermeldung.</summary>
+  /// <remarks>Gibt es den Pfad der Meldung auf diesem Rechner nicht (Bau auf einem anderen), zählt der Dateiname, wenn
+  /// er unter den geprüften Dateien nur einmal vorkommt.</remarks>
+  TCheckedTarget = class
+  private const
+    /// <summary>Kein Index: Den Dateinamen haben mehrere Dateien.</summary>
+    cAmbiguous = -1;
+  private
+    /// <summary>Alle Dateien des Prüflaufs mit ihren Befunden.</summary>
+    FFiles: TArray<TCheckedFile>;
+    /// <summary>Voller Pfad (klein) → Index in FFiles.</summary>
+    FByPath: TDictionary<string, Integer>;
+    /// <summary>Dateiname (klein) → Index in FFiles oder cAmbiguous.</summary>
+    FByName: TDictionary<string, Integer>;
+    /// <summary>Macht FFiles[AIndex] über Pfad und Namen auffindbar.</summary>
+    procedure Add(AIndex: Integer);
+    /// <summary>Index in FFiles zum Pfad AFileName einer Meldung; False, wenn der Lauf die Datei nicht geprüft
+    /// hat.</summary>
+    function Find(const AFileName: string; out AIndex: Integer): Boolean;
+  public
+    /// <summary>Dateien aus AChecked (Ergebnis des Prüflaufs) ohne die unter "exclude" in ASettings; AConfigRoot ist
+    /// der Ordner des Ziels.</summary>
+    constructor Create(const AChecked: TArray<TCheckedFile>; const ASettings: TServerSettings;
+      const AConfigRoot: string);
+    destructor Destroy; override;
+    /// <summary>Quelltext der Datei zur Meldung AFileName; False, wenn sie nicht geprüft oder nicht lesbar ist.
+    /// </summary>
+    function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Befunde der Datei zur Meldung AFileName, Zeile ab 1; False, wenn sie nicht geprüft ist.</summary>
+    function Findings(const AFileName: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
+  end;
+
+  /// <summary>Ergebnis des Abgleichs.</summary>
+  TGapAnalysis = record
+    /// <summary>Lücken, verglichene Codes und Zahl der nicht verglichenen Meldungen (Skipped).</summary>
+    Scan: TRuleGapScanResult;
+    /// <summary>Zahl der Meldungen mit Datei in der Compilerausgabe.</summary>
+    Messages: Integer;
+  end;
+
+{ TCheckedTarget }
+
+constructor TCheckedTarget.Create(const AChecked: TArray<TCheckedFile>; const ASettings: TServerSettings;
+  const AConfigRoot: string);
 var
-  mFindings: TArray<TLeakGapFinding>;
+  mIndex: Integer;
+  mRulesRoot: string;
+begin
+  inherited Create;
+  FFiles := AChecked;
+  FByPath := TDictionary<string, Integer>.Create;
+  FByName := TDictionary<string, Integer>.Create;
+  mRulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
+  for mIndex := 0 to High(FFiles) do
+  begin
+    if (FFiles[mIndex].Error = '') and not ASettings.IsExcluded(TLinterFiles.RulePathOf(mRulesRoot,
+      FFiles[mIndex].FullPath, FFiles[mIndex].Path)) then
+    begin
+      Add(mIndex);
+    end;
+  end;
+end;
+
+destructor TCheckedTarget.Destroy;
+begin
+  FByName.Free;
+  FByPath.Free;
+  inherited;
+end;
+
+procedure TCheckedTarget.Add(AIndex: Integer);
+var
+  mName: string;
+begin
+  FByPath.AddOrSetValue(LowerCase(FFiles[AIndex].FullPath), AIndex);
+  mName := LowerCase(TTextUris.FileNameOf(FFiles[AIndex].FullPath));
+  if FByName.ContainsKey(mName) then
+  begin
+    FByName[mName] := cAmbiguous;
+  end
+  else
+  begin
+    FByName.Add(mName, AIndex);
+  end;
+end;
+
+function TCheckedTarget.Find(const AFileName: string; out AIndex: Integer): Boolean;
+begin
+  Result := FByPath.TryGetValue(LowerCase(ExpandFileName(AFileName)), AIndex);
+  if not Result and not FileExists(AFileName) then
+  begin
+    Result := FByName.TryGetValue(LowerCase(TTextUris.FileNameOf(AFileName)), AIndex) and (AIndex <> cAmbiguous);
+  end;
+end;
+
+function TCheckedTarget.ReadText(const AFileName: string; out AText: string): Boolean;
+var
   mIndex: Integer;
 begin
-  mFindings := TLinterLeakGaps.FindingsOf(AChecked);
-  SetLength(Result, Length(mFindings));
-  for mIndex := 0 to High(mFindings) do
+  AText := '';
+  Result := Find(AFileName, mIndex) and TLinterFiles.ReadText(FFiles[mIndex].FullPath, AText);
+end;
+
+function TCheckedTarget.Findings(const AFileName: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
+var
+  mIndex, mFinding: Integer;
+begin
+  AFindings := nil;
+  Result := Find(AFileName, mIndex);
+  if not Result then
   begin
-    Result[mIndex].FileName := mFindings[mIndex].FileName;
-    Result[mIndex].Line := mFindings[mIndex].Line;
-    Result[mIndex].RuleId := mFindings[mIndex].RuleId;
+    Exit;
+  end;
+  SetLength(AFindings, Length(FFiles[mIndex].Findings));
+  for mFinding := 0 to High(AFindings) do
+  begin
+    AFindings[mFinding].FileName := AFileName;
+    AFindings[mFinding].Line := FFiles[mIndex].Findings[mFinding].Range.StartPos.Line + 1;
+    AFindings[mFinding].RuleId := FFiles[mIndex].Findings[mFinding].RuleId;
   end;
 end;
 
@@ -122,59 +244,92 @@ begin
   end;
 end;
 
-/// <summary>Erklärung je Meldung der Compilerausgabe mit den Regeln aus Fallen und Regelkatalog.</summary>
-function Explanations(const AOutputText: string; const AHost: TCoreLinterHost; const ATarget: TLinterTarget):
-  TArray<TCompilerExplanation>;
+/// <summary>Zahl der AMessages mit Datei; nur sie lassen sich vergleichen.</summary>
+function CountWithFile(const AMessages: TArray<TCompilerExplainMessage>): Integer;
 var
-  mRequest: TCompilerExplainRequest;
-  mSettings: TServerSettings;
-  mCodeRules: TDictionary<string, TArray<string>>;
+  mMessage: TCompilerExplainMessage;
 begin
-  mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
-  mRequest := TCompilerExplainRequest.Create(MessagesOf(AOutputText, ATarget.ConfigRoot), TAtlasLocale.Language);
-  mRequest.WithoutFixes := True;
-  mRequest.ReadText := TCoreFileAccess.ReadTextFunc();
-  mRequest.ProjectTraps := TProjectTrapCatalogs.LoadSetting(mSettings.Compiler.TrapCatalog,
-    TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot), mRequest.ReadText).Traps;
-  mCodeRules := CodeRulesOf(AHost.Rules.Infos(mSettings, False));
-  try
-    mRequest.Rules :=
-      function(const ACode: string): TArray<string>
-      begin
-        if not mCodeRules.TryGetValue(UpperCase(ACode), Result) then
-        begin
-          Result := nil;
-        end;
-      end;
-    Result := TCompilerExplainer.Explain(mRequest);
-  finally
-    mCodeRules.Free;
+  Result := 0;
+  for mMessage in AMessages do
+  begin
+    if mMessage.FileName <> '' then
+    begin
+      Inc(Result);
+    end;
   end;
 end;
 
-/// <summary>Lücken der Compilerausgabe gegen die Befunde des Ziels und was dafür verglichen ist; False, wenn die
-/// Prüfung nicht startet.</summary>
-function Analyze(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost; const ATarget: TLinterTarget;
-  const AOutputText: string; out AGaps: TArray<TRuleGap>; out ACompared: TArray<TRuleGapFileCode>): Boolean;
+/// <summary>Abgleich der Meldungen AMessages mit den geprüften Dateien AFiles. Ausgeschaltete Regeln melden nichts,
+/// ihre Meldungen sind hier Lücken.</summary>
+function Compared(const AMessages: TArray<TCompilerExplainMessage>; const ATarget: TLinterTarget;
+  const ASettings: TServerSettings; AFiles: TCheckedTarget; ACodeRules: TDictionary<string, TArray<string>>):
+  TRuleGapScanResult;
 var
-  mExplanations: TArray<TCompilerExplanation>;
+  mRequest: TRuleGapScanRequest;
+begin
+  mRequest := Default(TRuleGapScanRequest);
+  mRequest.Messages := AMessages;
+  mRequest.Date := TTimeZone.Local.ToUniversalTime(Now);
+  mRequest.OffRulesAreGaps := True;
+  mRequest.ProjectTraps := TProjectTrapCatalogs.LoadSetting(ASettings.Compiler.TrapCatalog,
+    TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot), TCoreFileAccess.ReadTextFunc()).Traps;
+  mRequest.Rules :=
+    function(const ACode: string): TArray<string>
+    begin
+      if not ACodeRules.TryGetValue(UpperCase(ACode), Result) then
+      begin
+        Result := nil;
+      end;
+    end;
+  mRequest.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := AFiles.ReadText(AFileName, AText);
+    end;
+  mRequest.Findings :=
+    function(const AFileName, AText: string; out ACheck: TRuleGapCheck): Boolean
+    begin
+      ACheck := Default(TRuleGapCheck);
+      Result := AFiles.Findings(AFileName, ACheck.Findings);
+    end;
+  Result := TRuleGapScan.Run(mRequest);
+end;
+
+/// <summary>Prüft das Ziel und vergleicht die Compilerausgabe AOutputText damit; False, wenn die Prüfung nicht
+/// startet.</summary>
+function Analyze(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost; const ATarget: TLinterTarget;
+  const AOutputText: string; out AAnalysis: TGapAnalysis): Boolean;
+var
   mCheck: TLinterCheck;
   mChecked: TArray<TCheckedFile>;
   mFiles: TArray<string>;
+  mSettings: TServerSettings;
+  mTarget: TCheckedTarget;
+  mCodeRules: TDictionary<string, TArray<string>>;
+  mMessages: TArray<TCompilerExplainMessage>;
 begin
-  AGaps := nil;
-  ACompared := nil;
+  AAnalysis := Default(TGapAnalysis);
   mCheck := TLinterCheck.Create(AOptions, ATarget.ConfigRoot, AHost);
   try
     Result := mCheck.Collect(mChecked, mFiles);
   finally
     mCheck.Free;
   end;
-  if Result then
+  if not Result then
   begin
-    mExplanations := Explanations(AOutputText, AHost, ATarget);
-    ACompared := TRuleGaps.Compared(mExplanations);
-    AGaps := TRuleGaps.Compare(mExplanations, FindingsOf(mChecked), '', TTimeZone.Local.ToUniversalTime(Now));
+    Exit;
+  end;
+  mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
+  mMessages := MessagesOf(AOutputText, ATarget.ConfigRoot);
+  AAnalysis.Messages := CountWithFile(mMessages);
+  mCodeRules := nil;
+  mTarget := TCheckedTarget.Create(mChecked, mSettings, ATarget.ConfigRoot);
+  try
+    mCodeRules := CodeRulesOf(AHost.Rules.Infos(mSettings, False));
+    AAnalysis.Scan := Compared(mMessages, ATarget, mSettings, mTarget, mCodeRules);
+  finally
+    mCodeRules.Free;
+    mTarget.Free;
   end;
 end;
 
@@ -253,23 +408,70 @@ begin
   end;
 end;
 
-function OutputOf(AFormat: TRuleGapsFormat; const AGaps: TArray<TRuleGap>): string;
+/// <summary>Textausgabe; ohne Lücken nur dann die Entwarnung, wenn alle Meldungen verglichen sind.</summary>
+function TextOf(const AOptions: TCommandLineOptions; const AAnalysis: TGapAnalysis): string;
+begin
+  if AAnalysis.Messages = 0 then
+  begin
+    Result := cTexts[TLinterRuleGapsText.NoMessages].Fmt([AOptions.RuleGapsFile]) + sLineBreak;
+  end
+  else if (AAnalysis.Scan.Gaps = nil) and (AAnalysis.Scan.Skipped > 0) then
+  begin
+    Result := cTexts[TLinterRuleGapsText.NoGapsInChecked].Fmt([AAnalysis.Messages - AAnalysis.Scan.Skipped]) +
+      sLineBreak;
+  end
+  else
+  begin
+    Result := TRuleGapReport.Text(TRuleGaps.Groups(AAnalysis.Scan.Gaps));
+  end;
+end;
+
+function OutputOf(const AOptions: TCommandLineOptions; AFormat: TRuleGapsFormat; const AAnalysis: TGapAnalysis):
+  string;
 var
   mGroup: TRuleGapGroup;
 begin
   Result := '';
   case AFormat of
     TRuleGapsFormat.Text:
-      Result := TRuleGapReport.Text(TRuleGaps.Groups(AGaps));
+      Result := TextOf(AOptions, AAnalysis);
     TRuleGapsFormat.Json:
-      Result := TRuleGapReport.Json(AGaps);
+      Result := TRuleGapReport.Json(AAnalysis.Scan.Gaps);
     TRuleGapsFormat.Markdown:
       begin
-        for mGroup in TRuleGaps.Groups(AGaps) do
+        for mGroup in TRuleGaps.Groups(AAnalysis.Scan.Gaps) do
         begin
           Result := Result + TRuleGapReport.IssueDraft(mGroup) + sLineBreak;
         end;
       end;
+  end;
+end;
+
+/// <summary>Hinweise auf stderr: nicht verglichene Meldungen und, wenn die Ausgabe es nicht selbst sagt, dass keine
+/// Meldung erkannt ist.</summary>
+procedure WriteNotes(const AOptions: TCommandLineOptions; AFormat: TRuleGapsFormat; const AAnalysis: TGapAnalysis);
+var
+  mNote: string;
+begin
+  mNote := TLinterRuleGaps.SkippedNote(AAnalysis.Scan.Skipped, AAnalysis.Messages);
+  if (AAnalysis.Messages = 0) and (AFormat <> TRuleGapsFormat.Text) then
+  begin
+    mNote := cTexts[TLinterRuleGapsText.NoMessages].Fmt([AOptions.RuleGapsFile]);
+  end;
+  if mNote <> '' then
+  begin
+    TLinterOutput.Error(mNote);
+  end;
+end;
+
+{ TLinterRuleGaps }
+
+class function TLinterRuleGaps.SkippedNote(ASkipped, AMessages: Integer): string;
+begin
+  Result := '';
+  if ASkipped > 0 then
+  begin
+    Result := cTexts[TLinterRuleGapsText.Skipped].Fmt([ASkipped, AMessages]);
   end;
 end;
 
@@ -278,8 +480,7 @@ var
   mFormat: TRuleGapsFormat;
   mTarget: TLinterTarget;
   mOutputText: string;
-  mGaps: TArray<TRuleGap>;
-  mCompared: TArray<TRuleGapFileCode>;
+  mAnalysis: TGapAnalysis;
 begin
   TLinterOutput.Warnings(AOptions);
   if not ReadFormat(AOptions, mFormat) or not ReadInputs(AOptions, mOutputText, mTarget) then
@@ -287,14 +488,15 @@ begin
     Exit(TFindingsOutput.cExitFailure);
   end;
   try
-    if not Analyze(AOptions, AHost, mTarget, mOutputText, mGaps, mCompared) or
-      not UpdateStore(AOptions, mGaps, mCompared) then
+    if not Analyze(AOptions, AHost, mTarget, mOutputText, mAnalysis) or
+      not UpdateStore(AOptions, mAnalysis.Scan.Gaps, mAnalysis.Scan.Compared) then
     begin
       Exit(TFindingsOutput.cExitFailure);
     end;
-    TLinterOutput.Write(AOptions, OutputOf(mFormat, mGaps));
+    TLinterOutput.Write(AOptions, OutputOf(AOptions, mFormat, mAnalysis));
+    WriteNotes(AOptions, mFormat, mAnalysis);
     Result := TFindingsOutput.cExitClean;
-    if AOptions.FailOnMatch and (mGaps <> nil) then
+    if AOptions.FailOnMatch and (mAnalysis.Scan.Gaps <> nil) then
     begin
       Result := TFindingsOutput.cExitFindings;
     end;

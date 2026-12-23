@@ -8,7 +8,8 @@
 /// ExitCode wertet beides als rohen Status aus und liefert nach WaitOnExit für jeden Code mit gesetzten unteren sieben
 /// Bits 0 (#3990); ExitStatus allein ist mehrdeutig (15 = Code 15 oder SIGTERM). Terminate mischt beide Wege. Deshalb
 /// holt WaitFor den Prozess immer über Running ab und wertet den rohen Status selbst aus, und Kill beendet ihn, ohne
-/// ihn abzuholen. EndWithParent sorgt dafür, dass kein Kindprozess den Server überlebt.</remarks>
+/// ihn abzuholen. EndWithParent sorgt dafür, dass kein direkt gestarteter Prozess den Server überlebt; dessen eigene
+/// Kinder erreicht es nicht.</remarks>
 unit Atlas.Linux.Process.ExitCodes;
 
 interface
@@ -30,7 +31,8 @@ type
     class procedure KillLeftGroup(AChild: TProcess); static;
     /// <summary>Läuft im Kind zwischen fork und exec (TProcess.OnForkEvent): Endet der Thread, der es gestartet hat,
     /// beendet der Kernel das Kind (SIGKILL), auch wenn der Server selbst abgeschossen wird. Der Thread muss deshalb
-    /// auf das Ende warten, wie es beide Läufer tun.</summary>
+    /// auf das Ende warten, wie es beide Läufer tun. Gilt nur für das Kind selbst: fork löscht die Einstellung, was es
+    /// startet, läuft also weiter.</summary>
     class procedure EndWithParent; static;
   end;
 

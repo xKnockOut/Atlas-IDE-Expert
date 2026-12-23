@@ -671,6 +671,7 @@
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ServerActivity.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Candidates.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Contract.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Directives.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Neutralizer.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Reducer.pas"/>
