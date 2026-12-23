@@ -182,6 +182,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.Diagnostics,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Output.Ci,
@@ -762,7 +763,7 @@ begin
   begin
     Exit;
   end;
-  FBaseline := nil;
+  FCheck.Baseline := nil;
   if NeedsIndex then
   begin
     FGroup := TLinterIndex.Load(FOptions, FConfigRoot, FTimings, FMemory, FHost);
