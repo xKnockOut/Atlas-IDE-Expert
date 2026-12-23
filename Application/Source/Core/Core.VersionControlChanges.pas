@@ -13,9 +13,8 @@
 /// Aufruf über dem Zeitlimit wird beendet und ist ein Fehler.
 ///
 /// Git (#157):
-///   git rev-parse --show-toplevel              Wurzel des Repositorys; git löst dabei Verknüpfungen und
-///                                              subst-Laufwerke auf, die Pfade hier folgen der gefundenen
-///                                              Arbeitskopie (Schreibweise des Aufrufers)
+///   git rev-parse --show-toplevel              Wurzel des Repositorys; über eine Verknüpfung
+///                                              geöffnet unter dem angegebenen Pfad
 ///   git merge-base &lt;Basis&gt; HEAD                bei --changed
 ///   git diff --name-status -M &lt;Ref&gt; [HEAD]     geänderte Dateien; ohne HEAD mit
 ///                                              Index und Arbeitsverzeichnis
@@ -33,7 +32,8 @@
 /// nennt (neu, verschoben, gelöscht), zerlegt Core.VersionControlFolders in ihre Dateien (#2587).
 ///
 /// Items nennt je Datei die Art der Änderung und den alten Namen, BaseText ihren Inhalt im verglichenen Stand; ihn
-/// liest die gemeinsame Umsetzung als Bytes, dekodiert wird wie beim Lesen von der Platte (#2587).</remarks>
+/// liest die gemeinsame Umsetzung als Bytes, dekodiert wird wie beim Lesen von der Platte (#2587). EVcsChanges.Reason
+/// sagt, warum es keine Änderungen gibt (#2585).</remarks>
 unit Core.VersionControlChanges;
 
 interface
@@ -45,7 +45,21 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 type
-  EVcsChanges = class(Exception);
+{$SCOPEDENUMS ON}
+  /// <summary>Warum sich keine Änderungen ermitteln lassen (#2585): NoWorkingCopy = keine Arbeitskopie nach
+  /// vcs.provider, ToolMissing = git bzw. svn fehlt oder lässt sich nicht starten, Failed = alles andere.</summary>
+  TVcsFailure = (Failed, NoWorkingCopy, ToolMissing);
+{$SCOPEDENUMS OFF}
+
+  EVcsChanges = class(Exception)
+  private
+    FReason: TVcsFailure;
+  public
+    /// <summary>Ausnahme mit der Meldung AMessage und dem Grund AReason; Create allein bedeutet Failed.</summary>
+    constructor CreateFor(AReason: TVcsFailure; const AMessage: string);
+    /// <summary>Grund für Aufrufer, die ihn unterscheiden.</summary>
+    property Reason: TVcsFailure read FReason;
+  end;
 
   /// <summary>Öffnet die gemeinsame Umsetzung der Versionsverwaltung (Atlas.Core.VersionControl) für eine
   /// Arbeitskopie.</summary>
@@ -127,7 +141,7 @@ type
     /// <summary>Text der Datei AFileName (voller Pfad, bei umbenannten der alte) im verglichenen Stand nach Load
     /// (#2587), dekodiert wie die Datei auf der Platte; False, wenn es sie dort nicht gibt oder git bzw. svn
     /// scheitert.</summary>
-    function BaseText(const AFileName: string; out AText: string): Boolean;
+    function BaseText(const AFileName: string; out AText: string): Boolean; virtual;
     /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Wurzel der Arbeitskopie.</summary>
@@ -144,12 +158,14 @@ type
   TGitChanges = class(TVcsChanges)
   private
     FGit: string;
+    /// <summary>Wurzel der gefundenen Arbeitskopie, geschrieben wie der angegebene Ordner.</summary>
+    FFoundRoot: string;
     /// <summary>Führt git mit AArguments aus; Ausgabezeilen, mit ACheck Ausnahme bei Exit-Code &lt;&gt; 0.</summary>
     function Git(const AArguments: TArray<string>; ACheck: Boolean = True): TArray<string>;
     /// <summary>Wie oben ohne Ausnahme bei einem Exit-Code ungleich 0; er steht in AExitCode.</summary>
     function TryGit(const AArguments: TArray<string>; out AExitCode: Integer): TArray<string>;
-    /// <summary>Wurzel ATopLevel laut git in der Schreibweise der gefundenen Arbeitskopie, wenn beide denselben Ordner
-    /// meinen (geöffnet über Verknüpfung, Junction oder subst); sonst ATopLevel.</summary>
+    /// <summary>Wurzel der Arbeitskopie zu ATopLevel aus "rev-parse --show-toplevel", geschrieben wie die gefundene, wenn
+    /// beide derselbe Ordner sind.</summary>
     function RootOf(const ATopLevel: string): string;
   public const
     /// <summary>Der leere Baum von Git: wer damit vergleicht, sieht jede Zeile als neu.</summary>
@@ -225,6 +241,14 @@ const
     (De: '%s %s lief länger als %d Sekunden und wurde beendet (vcs.timeoutSeconds)';
     En: '%s %s ran for more than %d seconds and was stopped (vcs.timeoutSeconds)'));
 
+{ EVcsChanges }
+
+constructor EVcsChanges.CreateFor(AReason: TVcsFailure; const AMessage: string);
+begin
+  inherited Create(AMessage);
+  FReason := AReason;
+end;
+
 { TVcsChanges }
 
 constructor TVcsChanges.Create(const AAccess: TCoreVcsAccess; const AWorkingDir: string;
@@ -256,7 +280,7 @@ begin
     // git bzw. svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
     on E: ECompilerError do
     begin
-      Exception.RaiseOuterException(EVcsChanges.Create(E.Message));
+      Exception.RaiseOuterException(EVcsChanges.CreateFor(TVcsFailure.ToolMissing, E.Message));
     end;
   end;
   if mRun.EndKind = TLimitedRunEnd.TimedOut then
@@ -315,11 +339,8 @@ end;
 
 procedure TVcsChanges.AddWholeFiles(const APaths: TArray<string>);
 var
-  mWhole: TLineSpan;
   mIndex, mItems, mFiles, mLines: Integer;
 begin
-  mWhole.First := 0;
-  mWhole.Last := MaxInt;
   // Neue Dateien können viele sein (ausgepackter Ordner): Platz einmal belegen.
   mItems := Length(FItems);
   mFiles := Length(FFiles);
@@ -331,8 +352,7 @@ begin
   begin
     FFiles[mFiles + mIndex] := TChangedFiles.FullPath(FRepoRoot, APaths[mIndex]);
     FItems[mItems + mIndex] := TChangedFile.Create(FFiles[mFiles + mIndex], TChangedFileKind.Added);
-    FLines[mLines + mIndex].Path := APaths[mIndex];
-    FLines[mLines + mIndex].Spans := [mWhole];
+    FLines[mLines + mIndex] := TChangedFiles.WholeFile(APaths[mIndex]);
   end;
 end;
 
@@ -357,7 +377,7 @@ begin
   mProvider := AtlasVcsProviderOf(AProvider);
   if mProvider = TAtlasVcsProvider.Off then
   begin
-    raise EVcsChanges.Create('Versionsverwaltung abgeschaltet (vcs.provider = off)');
+    raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy, 'Versionsverwaltung abgeschaltet (vcs.provider = off)');
   end;
   mWorkingCopy := TAtlasVcsDetection.Find(AWorkingDir, mProvider);
   case mWorkingCopy.Kind of
@@ -369,19 +389,20 @@ begin
         mSvnExe := ToolFor(TAtlasVcsKind.Svn, ASvnPath);
         if mSvnExe = '' then
         begin
-          raise EVcsChanges.Create(cTexts[TVcsChangesText.NoSvn].Fmt([AWorkingDir]));
+          raise EVcsChanges.CreateFor(TVcsFailure.ToolMissing, cTexts[TVcsChangesText.NoSvn].Fmt([AWorkingDir]));
         end;
         Result := TSvnChanges.Create(AAccess, AWorkingDir, mWorkingCopy, mSvnExe, mTimeoutMs * 4);
       end;
   else
     if mProvider = TAtlasVcsProvider.Auto then
     begin
-      raise EVcsChanges.Create(cTexts[TVcsChangesText.NoWorkingCopy].Fmt([AWorkingDir]));
+      raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy,
+        cTexts[TVcsChangesText.NoWorkingCopy].Fmt([AWorkingDir]));
     end
     else
     begin
-      raise EVcsChanges.Create(cTexts[TVcsChangesText.NoProviderCopy].Fmt([AWorkingDir,
-        AtlasVcsProviderText(mProvider)]));
+      raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy,
+        cTexts[TVcsChangesText.NoProviderCopy].Fmt([AWorkingDir, AtlasVcsProviderText(mProvider)]));
     end;
   end;
 end;
@@ -401,8 +422,8 @@ begin
   end;
   if mLocation.Source = TAtlasVcsToolSource.ConfiguredMissing then
   begin
-    raise EVcsChanges.Create(cTexts[TVcsChangesText.NotFound].Fmt([TAtlasVcsTools.ProgramName(AKind),
-      mLocation.Configured,
+    raise EVcsChanges.CreateFor(TVcsFailure.ToolMissing,
+      cTexts[TVcsChangesText.NotFound].Fmt([TAtlasVcsTools.ProgramName(AKind), mLocation.Configured,
       TAtlasVcsTools.ProgramName(AKind)]));
   end;
   Result := mLocation.Executable;
@@ -456,6 +477,7 @@ constructor TGitChanges.Create(const AAccess: TCoreVcsAccess; const AWorkingDir:
 begin
   inherited Create(AAccess, AWorkingDir, AWorkingCopy, AGit, ATimeoutMs);
   FGit := AGit;
+  FFoundRoot := ExcludeTrailingPathDelimiter(AWorkingCopy.Root);
 end;
 
 procedure TGitChanges.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
@@ -466,7 +488,7 @@ begin
   mOutput := Git(['rev-parse', '--show-toplevel']);
   if Length(mOutput) = 0 then
   begin
-    raise EVcsChanges.Create(cTexts[TVcsChangesText.NoGit].Text);
+    raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy, cTexts[TVcsChangesText.NoGit].Text);
   end;
   FRepoRoot := RootOf(Trim(mOutput[0]));
   mRef := ARef;
@@ -512,20 +534,20 @@ end;
 
 function TGitChanges.RootOf(const ATopLevel: string): string;
 var
-  mRoot: string;
   mOutput: TArray<string>;
 begin
   Result := ExcludeTrailingPathDelimiter(StringReplace(ATopLevel, '/', PathDelim, [rfReplaceAll]));
-  mRoot := ExcludeTrailingPathDelimiter(FVcs.WorkingCopy.Root);
-  if (mRoot = '') or SameFileName(mRoot, Result) then
+  if SameFileName(Result, FFoundRoot) then
   begin
     Exit;
   end;
-  // Dieselbe Wurzel, wenn git dort dieselbe Antwort gibt und keinen Unterordner nennt (leere zweite Zeile).
-  mOutput := Git(['-C', mRoot, 'rev-parse', '--show-toplevel', '--show-prefix'], False);
-  if (mOutput <> nil) and (Trim(mOutput[0]) = ATopLevel) and (Trim(string.Join('', Copy(mOutput, 1, MaxInt))) = '') then
+  // git löst Verknüpfungen auf, der Aufrufer kennt die Dateien unter dem angegebenen Pfad. Derselbe Ordner ist es, wenn git
+  // in der gefundenen Wurzel dieselbe nennt und von dort kein Weg nach oben führt (core.worktree zeigt anderswohin).
+  mOutput := Git(['-C', FFoundRoot, 'rev-parse', '--show-toplevel', '--show-cdup'], False);
+  if (Length(mOutput) > 0) and (Trim(mOutput[0]) = ATopLevel) and
+    (Trim(string.Join('', Copy(mOutput, 1, MaxInt))) = '') then
   begin
-    Result := mRoot;
+    Result := FFoundRoot;
   end;
 end;
 

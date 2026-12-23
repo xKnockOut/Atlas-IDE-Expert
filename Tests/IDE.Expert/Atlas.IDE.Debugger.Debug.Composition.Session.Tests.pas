@@ -24,6 +24,8 @@ type
     [Test]
     procedure WhyHereFactoriesStartIdle;
     [Test]
+    procedure ConditionBreakdownFactoryStartsIdle;
+    [Test]
     procedure OpenedFilesFactoryCountsStopFile;
     [Test]
     procedure EventLogFactoryKeepsEntries;
@@ -41,6 +43,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
   Atlas.IDE.Debugger.Debug.Contract.Elapsed,
   Atlas.IDE.Debugger.Debug.Contract.WhyHere,
+  Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown,
   Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.Note,
@@ -99,6 +102,17 @@ begin
   Assert.IsFalse(mWhy.Active);
   Assert.IsFalse(mForecast.Active);
   Assert.IsFalse(TAtlasDebugWhyHereSlot.Get.WhyHereNextOf(mWhy, mForecast, mRef, mIsForecast));
+end;
+
+procedure TAtlasDebugCompositionSessionTests.ConditionBreakdownFactoryStartsIdle;
+var
+  mBreakdown: IAtlasConditionBreakdown;
+  mRef: TAtlasConditionRef;
+begin
+  mBreakdown := TAtlasDebugConditionSlot.Get.NewBreakdown();
+  Assert.IsFalse(mBreakdown.Active);
+  Assert.IsFalse(mBreakdown.NextPending(mRef));
+  Assert.IsFalse(mBreakdown.Covers('', 0));
 end;
 
 procedure TAtlasDebugCompositionSessionTests.OpenedFilesFactoryCountsStopFile;
@@ -162,6 +176,7 @@ begin
   Assert.IsFalse(TAtlasDebugStopProgressSlot.Assigned);
   Assert.IsFalse(TAtlasDebugElapsedSlot.Assigned);
   Assert.IsFalse(TAtlasDebugWhyHereSlot.Assigned);
+  Assert.IsFalse(TAtlasDebugConditionSlot.Assigned);
   Assert.IsFalse(TAtlasDebugOpenedFilesSlot.Assigned);
   Assert.IsFalse(TAtlasDebugEventLogSlot.Assigned);
   Assert.IsFalse(TAtlasDebugNoteSlot.Assigned);

@@ -185,6 +185,7 @@ contains
   Atlas.Common.Findings.Contract in 'Source\Findings\Atlas.Common.Findings.Contract.pas',
   Atlas.Common.Checks.Contract in 'Source\Checks\Atlas.Common.Checks.Contract.pas',
   Atlas.Common.Checks.Contract.Refactorings in 'Source\Checks\Atlas.Common.Checks.Contract.Refactorings.pas',
+  Atlas.Common.Checks.Contract.Changes in 'Source\Checks\Atlas.Common.Checks.Contract.Changes.pas',
   Atlas.Common.Checks.Memory in 'Source\Checks\Atlas.Common.Checks.Memory.pas',
   Atlas.Common.Checks.OrderedRun in 'Source\Checks\Atlas.Common.Checks.OrderedRun.pas',
   Atlas.Common.Checks.FindingsJson in 'Source\Checks\Atlas.Common.Checks.FindingsJson.pas',

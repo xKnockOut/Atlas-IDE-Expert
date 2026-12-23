@@ -104,7 +104,7 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
-  // Commit-Nachricht (#2587) und Fenster „Atlas-Commits aufteilen“ (#2589).
+  // Commit-Nachricht (#2587), Fenster „Atlas-Commits aufteilen“ (#2589) und „Änderungen prüfen“ (#2585).
   TAtlasVcsShellCommits.Start(GScope, mVcs);
   // Fenster „Atlas-Vergleich“ (#2055) und „Atlas-Formularvergleich“ (#2583).
   TAtlasVcsShellComparisons.Start(GScope, mVcs);
@@ -228,6 +228,11 @@ begin
     begin
       TAtlasVcsMergeRisksPart.RefreshBar;
     end;
+  Result.FileSaved :=
+    procedure(AFileName: string)
+    begin
+      TAtlasVcsShellCommits.FileSaved(AFileName);
+    end;
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -258,7 +263,7 @@ begin
   GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
   // Merge-Risiken (#3637): Der Tracker meldet das Ende eines Issues.
   TAtlasVcsMergeRisksPart.Provide(GScope);
-  // Befehle des Moduls (#1905, #2583, #2586, #2587, #898, #513, #1892, #3637) mit ihren Menüeinträgen.
+  // Befehle des Moduls (#1905, #2583, #2585, #2586, #2587, #898, #513, #1892, #3637) mit ihren Menüeinträgen.
   mCommands := TAtlasVcsCommands.Create as IAtlasCommandSource;
   GScope.Provide(IAtlasCommandSource, mCommands);
   GScope.Provide(IAtlasMenuSource, mCommands);
@@ -269,6 +274,8 @@ begin
   GScope.Provide(IAtlasFollowsTheme, mRef);
   // Leiste der Merge-Risiken (#3637) nach einem anderen Reiter und in neuen Editorfenstern.
   GScope.Provide(IAtlasFollowsEditorView, mRef);
+  // Ergebnis von „Änderungen prüfen“ (#2585) nach dem Speichern verwerfen.
+  GScope.Provide(IAtlasFollowsSaves, mRef);
   Result := True;
 end;
 

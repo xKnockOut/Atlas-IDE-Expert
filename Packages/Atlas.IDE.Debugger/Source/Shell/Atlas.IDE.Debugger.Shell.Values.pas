@@ -3,9 +3,10 @@
 /// Modul Debugger (#1455), Teil der Komposition: die Teile der
 /// Feature-Tabelle rund um Werte und Ausdrücke, in dieser Reihenfolge Werte im
 /// Editor, angeheftete Werte, „kein Zugriff“ erklären, Zugriffsverletzung, Vervollständigung in
-/// Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“, Laufzeit zwischen Haltepunkten, Werte ändern,
-/// Debug-Hover aufklappen und Fenster „Variablen“. Sie fragen den Server nur, wenn er ohnehin läuft. Dazu der
-/// Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne Server), der nach dem Schrittfilter startet.
+/// Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“, Bedingung am Halt zerlegen, Laufzeit zwischen
+/// Haltepunkten, Werte ändern, Debug-Hover aufklappen und Fenster „Variablen“. Sie fragen den Server nur, wenn er
+/// ohnehin läuft. Dazu der Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne Server), der nach dem
+/// Schrittfilter startet.
 /// Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls bereit.</remarks>
 unit Atlas.IDE.Debugger.Shell.Values;
 
@@ -61,6 +62,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolation,
   Atlas.IDE.Debugger.Debug.Hosting.WhyHere,
+  Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdown,
   Atlas.IDE.Debugger.Debug.Hosting.Elapsed,
   Atlas.IDE.Debugger.Debug.Hosting.ReturnValues,
   Atlas.IDE.Debugger.Debug.Hosting.Variables,
@@ -217,6 +219,38 @@ begin
     end;
 end;
 
+/// <summary>Start der zerlegten Bedingung (#3927) mit Serverbefehlen im Hintergrund über Base und den Scope AScope; die
+/// Antwort kommt nur, solange das Modul angemeldet ist. In ihren Zeilen hält sich die Vorhersage (#2169) zurück.
+/// </summary>
+function ConditionBreakdownStarter(const AScope: IAtlasModuleScope): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      TAtlasIdeDebugConditionBreakdown.Start(
+        function: TLspSession
+        begin
+          Result := Session;
+        end,
+        function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
+        begin
+          Result := TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger, ACommand, AArgumentsJson,
+            ATimeoutMs, ADone);
+        end);
+      TAtlasIdeDebugWhyHere.OnCovered :=
+        function(const AFileName: string; ALine: Integer): Boolean
+        begin
+          Result := TAtlasIdeDebugConditionBreakdown.Covers(AFileName, ALine);
+        end;
+    end;
+end;
+
+procedure ReleaseConditionBreakdown;
+begin
+  TAtlasIdeDebugWhyHere.OnCovered := nil;
+  TAtlasIdeDebugConditionBreakdown.Release;
+end;
+
 /// <summary>Start des Fensters „Variablen“ (#853) mit Serverbefehlen im Hintergrund über Base und den Scope
 /// AScope; die Antwort kommt nur, solange das Modul angemeldet ist.</summary>
 function VariablesStarter(const AScope: IAtlasModuleScope): TProc;
@@ -256,6 +290,7 @@ begin
   TAtlasIdeDebugPins.Reevaluate;
   // Fenster „Variablen“ (#853): F2 dort ändert über denselben Weg.
   TAtlasIdeDebugVariables.Reevaluate;
+  TAtlasIdeDebugConditionBreakdown.Reevaluate;
 end;
 
 /// <summary>Start von „Werte ändern“ (#868) mit Serverbefehlen über Base und den Scope AScope.</summary>
@@ -417,6 +452,21 @@ begin
     end, WhyHereStarter(AScope), TAtlasIdeDebugWhyHere.Release);
 end;
 
+/// <summary>Bedingung am Halt zerlegen (#3927): Zuhörer der Debug-Sitzung, Zeichenereignisse und Fenster; aus = nichts
+/// angemeldet.</summary>
+function ConditionBreakdownPart(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
+begin
+  Result := TAtlasFeaturePart.When('DebugConditionBreakdown',
+    function(ALevel: TAtlasSafeLevel): Boolean
+    begin
+      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugConditionBreakdown;
+    end,
+    function: Boolean
+    begin
+      Result := TAtlasIdeDebugConditionBreakdown.Started;
+    end, ConditionBreakdownStarter(AScope), ReleaseConditionBreakdown);
+end;
+
 /// <summary>Laufzeit zwischen Haltepunkten (#579): Zuhörer der Debug-Sitzung, Zeichner und Mausklick; aus = nichts
 /// angemeldet.</summary>
 function ElapsedPart: IAtlasFeaturePart;
@@ -530,8 +580,8 @@ end;
 
 function DebugValueParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
 begin
-  Result := EditorParts + DialogParts + [WhyHerePart(AScope), ElapsedPart, ReturnValuesPart(AScope),
-    EditValuePart(AScope), HoverTreePart(AScope), VariablesPart(AScope), ObjectMarksPart];
+  Result := EditorParts + DialogParts + [WhyHerePart(AScope), ConditionBreakdownPart(AScope), ElapsedPart,
+    ReturnValuesPart(AScope), EditValuePart(AScope), HoverTreePart(AScope), VariablesPart(AScope), ObjectMarksPart];
 end;
 
 function EditValueVisible: Boolean;

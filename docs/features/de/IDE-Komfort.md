@@ -475,6 +475,18 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
 
 <a id="window-atlasunitcompare"></a>
+### Änderungen prüfen (#2585)
+
+„Änderungen prüfen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette (`Atlas.CheckChanges`) und im Kontextmenü der Projektverwaltung prüft alle nicht übertragenen Änderungen der Arbeitskopie vor dem Commit. Die Prüfung läuft im laufenden Atlas-Server, ungespeicherte Texte zählen mit. Sie meldet dieselben Befunde wie `AtlasServer --check <Ordner> --diff HEAD --include-uncommitted`.
+
+- Umfang: Git gegenüber HEAD samt Index und neuen Dateien, SVN gegenüber BASE; die ganze Arbeitskopie, nicht nur die Projekte der Gruppe. Zu einer geänderten `.dfm`/`.fmx` prüft Atlas die Unit mit, zu einer geänderten `.inc` die Units, die sie einbinden.
+- Das Ergebnis steht im Fenster „Atlas-Ergebnisse“: je Datei eine Gruppe mit „✖“ und Anzahl der Befunde, „✓“ ohne Befund oder „–“ für Dateien, die Atlas nicht prüft, und gelöschte. Dateien mit Befunden stehen vorn, Enter und Doppelklick springen an die Stelle.
+- Ist eine Projektdatei (`.dproj`, `.dpr`, `.dpk`) oder die `atlas.json` geändert, prüft die Kommandozeile alle Units, die IDE weiter nur die geänderten. Eine Hinweiszeile im Ergebnis nennt die Dateien.
+- Die Atlas-Statusleiste zeigt „Änderungen werden geprüft: 12 von 40“ (ein Klick bricht ab), danach „✓ Änderungen sauber“ (grün) oder „2 Befunde in Änderungen“ (gelb, mit Fehlern rot; ein Klick zeigt das Ergebnis). Die Zeile gilt nur für den geprüften Stand: Sie verschwindet, sobald eine Datei der Arbeitskopie gespeichert wird, sich ein ungespeicherter Text oder eine geprüfte Datei auf der Platte ändert, nach einem Commit oder Wechsel des Branchs und mit einem Projekt aus einer anderen Arbeitskopie.
+- Läuft der Server noch nicht oder lädt er Projekte und Index, wartet die Prüfung und beginnt dann von selbst; auch das lässt sich mit einem Klick auf die Statuszeile abbrechen.
+- „Beim Öffnen des Commit-Dialogs der IDE prüfen“ (`vcs.checkChanges.beforeCommit`, ab Werk aus) startet die Prüfung einmal je Dialog. Gibt es Befunde, kommt ein Hinweis mit „Anzeigen“. Der Commit wartet nie darauf und wird nie verhindert. Die Open Tools API nennt das Projekt des Dialogs nicht; geprüft wird die Arbeitskopie des aktiven Projekts.
+- „Nur Befunde in geänderten Zeilen melden“ (`vcs.checkChanges.changedLinesOnly`, ab Werk aus) lässt Befunde weg, die in einer geänderten Datei schon vorher da waren. Neue Dateien zählen ganz, fehlende Begleitänderungen (`coChange`) immer.
+
 ### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
 
 „Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich nach Methoden* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.

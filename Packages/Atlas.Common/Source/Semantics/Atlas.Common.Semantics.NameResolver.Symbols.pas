@@ -186,6 +186,9 @@ type
     class function LooksLikeException(const AName: string): Boolean; static;
     /// <summary>Name ohne Unit-Präfix und Typargumente: "Generics.IComparer&lt;T&gt;" → "IComparer".</summary>
     class function BareTypeName(const AText: string): string; static;
+    /// <summary>Gehört AC zu einer Punktkette (Unit.TAussen.TInnen)? Zeichen ab 128 wie im Lexer, auch Punkt und
+    /// Ampersand.</summary>
+    class function IsChainChar(AC: Char): Boolean; static;
     /// <summary>Name ohne Unit-Präfix: "System.TObject" → "TObject".</summary>
     class function LastPart(const AName: string): string; static;
     /// <summary>Ist AName TObject bzw. System.TObject?</summary>
@@ -715,6 +718,11 @@ begin
     Result := Copy(Result, 1, Pos('<', Result) - 1);
   end;
   Result := LastPart(Result);
+end;
+
+class function TResolverText.IsChainChar(AC: Char): Boolean;
+begin
+  Result := CharInSet(AC, ['A'..'Z', 'a'..'z', '_', '0'..'9', '.', '&']) or (Ord(AC) >= 128);
 end;
 
 class function TResolverText.LastPart(const AName: string): string;

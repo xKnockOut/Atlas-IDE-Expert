@@ -12,7 +12,9 @@
 ///                    (Gaps, für betroffene Tests #1353; ParseSvnDiff ebenso).
 ///   Select           geänderte Units, Units zu geänderten DFMs/FMXs und zu
 ///                    geänderten Include-Dateien; Projekt- und Konfigurations-
-///                    dateien wählen alles.
+///                    dateien (Widening) wählen alles, außer mit SelectAffected (#2585).
+///   LinesBetween     geänderte Zeilen zwischen zwei Texten, für Puffer, die git
+///                    bzw. svn nicht kennt (#2585).
 ///   ParseSvnStatus, ParseSvnSummarize, ParseSvnDiff  dasselbe für SVN: "svn status",
 ///                    "svn diff --summarize" und "svn diff" mit Kontextzeilen.
 /// Pfade aus Git sind relativ zur Wurzel des Repositorys und mit "/" getrennt.
@@ -91,9 +93,21 @@ type
     /// AChanged (vollständige Pfade) zu prüfen ist.</summary>
     class function Select(const AChanged, ACandidates: TArray<string>;
       const AIncludeNamesOf: TIncludeNamesOf): TArray<string>; static;
+    /// <summary>Wie Select nur mit den betroffenen Dateien: Eine geänderte Projekt- oder Konfigurationsdatei wählt nicht
+    /// alle (#2585).</summary>
+    class function SelectAffected(const AChanged, ACandidates: TArray<string>;
+      const AIncludeNamesOf: TIncludeNamesOf): TArray<string>; static;
+    /// <summary>Dateien aus AChanged, wegen derer Select alle Kandidaten wählt: .dproj, .dpk, .dpr und atlas.json.
+    /// </summary>
+    class function Widening(const AChanged: TArray<string>): TArray<string>; static;
     /// <summary>Geänderte Zeilen zu AFullPath; False, wenn die Datei keine Hunks hat.</summary>
     class function LinesOf(const AChanges: TArray<TChangedLines>; const ARepoRoot, AFullPath: string;
       out ALines: TChangedLines): Boolean; static;
+    /// <summary>Geänderte Zeilen der neuen Fassung ANew gegenüber AOld (#2585); Zeilenenden und ein Umbruch am
+    /// Dateiende zählen nicht. APath wie in TChangedLines.Path.</summary>
+    class function LinesBetween(const APath, AOld, ANew: string): TChangedLines; static;
+    /// <summary>Alle Zeilen von APath als geändert, für neue Dateien.</summary>
+    class function WholeFile(const APath: string): TChangedLines; static;
     /// <summary>Pfad aus Git ohne Anführungszeichen; "\303\244" wird zu "ä".</summary>
     class function UnquotePath(const APath: string): string; static;
     /// <summary>Vollständiger Pfad zu einem Git-Pfad unterhalb von ARepoRoot.</summary>
@@ -104,6 +118,9 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.Diff,
+  Atlas.Text.Diff.Linear,
+  Atlas.Text.Lines,
   Atlas.Text.Uris;
 
 { TChangedLines }
@@ -743,7 +760,31 @@ begin
   end;
 end;
 
+class function TChangedFiles.Widening(const AChanged: TArray<string>): TArray<string>;
+var
+  mChanged: string;
+begin
+  Result := nil;
+  for mChanged in AChanged do
+  begin
+    if ChangesAll(mChanged) then
+    begin
+      Result := Result + [mChanged];
+    end;
+  end;
+end;
+
 class function TChangedFiles.Select(const AChanged, ACandidates: TArray<string>;
+  const AIncludeNamesOf: TIncludeNamesOf): TArray<string>;
+begin
+  if Length(Widening(AChanged)) > 0 then
+  begin
+    Exit(Copy(ACandidates));
+  end;
+  Result := SelectAffected(AChanged, ACandidates, AIncludeNamesOf);
+end;
+
+class function TChangedFiles.SelectAffected(const AChanged, ACandidates: TArray<string>;
   const AIncludeNamesOf: TIncludeNamesOf): TArray<string>;
 var
   mChanged: string;
@@ -755,10 +796,6 @@ begin
   mIncludes := nil;
   for mChanged in AChanged do
   begin
-    if ChangesAll(mChanged) then
-    begin
-      Exit(Copy(ACandidates));
-    end;
     if SameText(ExtractFileExt(mChanged), '.inc') then
     begin
       mIncludes := mIncludes + [mChanged];
@@ -794,6 +831,31 @@ begin
   end;
   ALines := Default(TChangedLines);
   Result := False;
+end;
+
+class function TChangedFiles.LinesBetween(const APath, AOld, ANew: string): TChangedLines;
+var
+  mHunk: TTextLineHunk;
+begin
+  Result := Default(TChangedLines);
+  Result.Path := APath;
+  // Nicht TTextDiff.Hunks: In einer großen Datei gälte alles zwischen erster und letzter Änderung als geändert.
+  for mHunk in TTextLinearDiff.Hunks(TTextLines.SplitLikeStrings(AOld), TTextLines.SplitLikeStrings(ANew)) do
+  begin
+    // Wie im Kopf "@@ +c,d @@": ohne neue Zeilen die Zeile davor, sonst die erste neue.
+    AddHunk(Result, mHunk.NewStart + Ord(mHunk.NewCount > 0), mHunk.NewCount);
+  end;
+end;
+
+class function TChangedFiles.WholeFile(const APath: string): TChangedLines;
+var
+  mWhole: TLineSpan;
+begin
+  Result := Default(TChangedLines);
+  Result.Path := APath;
+  mWhole.First := 0;
+  mWhole.Last := MaxInt;
+  Result.Spans := [mWhole];
 end;
 
 end.

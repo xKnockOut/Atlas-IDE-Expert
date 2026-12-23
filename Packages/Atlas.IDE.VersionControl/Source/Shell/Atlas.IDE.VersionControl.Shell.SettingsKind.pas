@@ -80,6 +80,13 @@ begin
   Host.AddSwitch('vcs.commitMessage.fillDialog',
     TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitFillDialog));
   AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitHint));
+  // „Änderungen prüfen“ (#2585).
+  AddTitle(TAtlasVcsShellTextId.VcsCheckChangesCommand);
+  Host.AddSwitch('vcs.checkChanges.beforeCommit',
+    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCheckChangesBeforeCommit));
+  Host.AddSwitch('vcs.checkChanges.changedLinesOnly',
+    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCheckChangesChangedLines));
+  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCheckChangesHint));
   // Fenster „Atlas-Commits aufteilen“ (#2589, experimentell).
   AddTitle(TAtlasVcsShellTextId.SettingsVcsCommitSplitTitle);
   Host.AddSwitch('vcs.commitSplit', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitSplit));

@@ -41,6 +41,10 @@ type
     procedure SummaryNamesOnlyDeviations;
     [Test]
     procedure DebugInfoAndLocalSymbols;
+    [Test]
+    procedure BoolEvalFromDirectivesAndProject;
+    [Test]
+    procedure BoolEvalStaysOutOfTheList;
   end;
 
 implementation
@@ -307,6 +311,36 @@ begin
   mState := StateAt(TTestSource.Lines(['unit Main;', 'implementation', 'end.']), 1, TArray<string>.Create('$D-'), NoProperties);
   Assert.AreEqual('-', Find(mState, 'D').Value, 'aus dem Projekt');
   Assert.AreEqual<TSwitchOriginKind>(TSwitchOriginKind.Project, Find(mState, 'D').Origin.Kind);
+end;
+
+procedure TCompilerSwitchesTests.BoolEvalFromDirectivesAndProject;
+var
+  mText: string;
+begin
+  // Vollständige Auswertung für „Bedingung zerlegen“ (#3927): Vorgabe aus, Direktive kurz und lang, PUSHOPT.
+  mText := TTestSource.Lines(['{$PUSHOPT}', '{$B+}', 'x', '{$POPOPT}', 'y', '{$BOOLEVAL ON}', 'z']);
+  Assert.AreEqual('-', StateAt(mText, 0, nil, NoProperties).BoolEval.Value, 'Vorgabe des Compilers');
+  Assert.AreEqual('+', StateAt(mText, 2, nil, NoProperties).BoolEval.Value, '{$B+}');
+  Assert.AreEqual('-', StateAt(mText, 4, nil, NoProperties).BoolEval.Value, 'nach POPOPT');
+  Assert.AreEqual('+', StateAt(mText, 6, nil, NoProperties).BoolEval.Value, 'lange Form');
+  // Projekt: Schalterstand in den Symbolen oder Eigenschaft der .dproj; eine Direktive geht vor.
+  Assert.AreEqual('+', StateAt('x', 0, TArray<string>.Create('$B+'), NoProperties).BoolEval.Value, '$B+ im Projekt');
+  Assert.AreEqual('+', StateAt('x', 0, nil,
+    [TPair<string, string>.Create('DCC_FullBooleanEvaluations', 'true')]).BoolEval.Value, 'Eigenschaft der .dproj');
+  Assert.AreEqual('-', StateAt('x', 0, nil,
+    [TPair<string, string>.Create('DCC_FullBooleanEvaluations', 'false')]).BoolEval.Value);
+  Assert.AreEqual('-', StateAt('{$B-}'#10'x', 1, TArray<string>.Create('$B+'), NoProperties).BoolEval.Value);
+end;
+
+procedure TCompilerSwitchesTests.BoolEvalStaysOutOfTheList;
+var
+  mState: TCompilerSwitchState;
+begin
+  mState := StateAt('{$B+}'#10'x', 1, Defines, NoProperties);
+  Assert.AreEqual('', Find(mState, 'B').Name, 'nicht in der gezeigten Liste');
+  Assert.AreEqual('', mState.Summary, 'und nicht in der Kurzfassung');
+  Assert.AreEqual('BOOLEVAL', mState.BoolEval.LongName);
+  Assert.IsTrue(mState.BoolEval.Deviates);
 end;
 
 end.

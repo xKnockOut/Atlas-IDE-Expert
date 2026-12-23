@@ -49,6 +49,9 @@ type
     /// <summary>Generischer Vorfahr und generisches Interface: Vergleich mit eingesetzten Typargumenten.</summary>
     [Test]
     procedure GenericAncestorsMatchBoundTypes;
+    /// <summary>TOrdner = class(TSortierer&lt;TItem&gt;) in einer Klasse mit eigenem TItem (#3927).</summary>
+    [Test]
+    procedure NestedTypeArgumentsMatch;
     /// <summary>Unbekannter Vorfahr: kein Eintrag statt eines geratenen; Rümpfe bleiben leer.</summary>
     [Test]
     procedure UnknownAncestorAndBodiesStayEmpty;
@@ -255,6 +258,16 @@ procedure TResolverOverridesTests.GenericAncestorsMatchBoundTypes;
 begin
   Assert.AreEqual('Basis.TListe.Nimm', Overridden('Haupt', 'TZahlen.Nimm'));
   Assert.AreEqual('Basis.IFabrik.Baue', Overridden('Haupt', 'TZahlen.Baue'));
+end;
+
+procedure TResolverOverridesTests.NestedTypeArgumentsMatch;
+begin
+  AddUnit('Ordnung', 'unit Ordnung;'#10'interface'#10'type'#10'  TSortierer<T> = class'#10 +
+    '    procedure Ordne(const A: TArray<T>; B: T); virtual;'#10'  end;'#10'  TKartei = class'#10'  type'#10 +
+    '    TItem = record'#10'    end;'#10'    TOrdner = class(TSortierer<TItem>)'#10 +
+    '      procedure Ordne(const A: TArray<TItem>; B: TItem); override;'#10'    end;'#10'  end;'#10 +
+    'implementation'#10'end.');
+  Assert.AreEqual('Ordnung.TSortierer.Ordne', Overridden('Ordnung', 'TKartei.TOrdner.Ordne'));
 end;
 
 procedure TResolverOverridesTests.UnknownAncestorAndBodiesStayEmpty;
