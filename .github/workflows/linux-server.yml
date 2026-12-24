@@ -424,6 +424,22 @@ jobs:
         # Fetch-IndexCache.sh (#2995) und Coverage-Report.py; nur Python und Bash, dauert Sekunden.
         run: python3 -I -m unittest discover Tools/Linux/Tests
 
+  # Pull Request: Ist bauen rot, hält ein weiterlaufendes fpc-tests (über 20 Minuten) nur noch einen Runner besetzt; der
+  # nächste Push prüft ohnehin neu. Erst nach bauen, damit alle Teile von pruefen ihre Treffer noch melden (deshalb dort
+  # fail-fast: false). Aus einem Fork ist das Token nur zum Lesen da, dann läuft fpc-tests zu Ende.
+  abbrechen:
+    needs: bauen
+    if: failure() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Rest des Laufs abbrechen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"
+
   # Rot auf main-merging sofort sichtbar machen (wie in package-dependencies.yml).
   melden:
     needs: [bauen, fpc-tests]
