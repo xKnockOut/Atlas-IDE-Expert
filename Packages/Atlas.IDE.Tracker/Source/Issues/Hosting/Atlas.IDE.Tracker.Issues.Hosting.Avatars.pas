@@ -155,15 +155,38 @@ begin
   end;
 end;
 
+/// <summary>Bildpunkte von AImage als 32 Bit PBGRA, Zeile für Zeile; leer, wenn WIC nicht umwandelt.</summary>
+/// <remarks>Eigene Routine, damit der Konverter und der Zwischenwert von TWICImage.ImagingFactory an ihrem Ende
+/// freigegeben werden, vor dem Free des Aufrufers: TWICImage zählt die gemeinsame Factory von Hand und setzt sie nur
+/// bei Zähler 0 auf nil. Hält beim letzten Free noch ein Interface die Factory, bleibt danach ein hängender Zeiger
+/// zurück (Heap-Beschädigung beim nächsten TWICImage oder beim Beenden).</remarks>
+function PixelsOf(AImage: TWICImage): TArray<Cardinal>;
+var
+  mConverter: IWICFormatConverter;
+  mStride: Integer;
+begin
+  Result := nil;
+  if Failed(TWICImage.ImagingFactory.CreateFormatConverter(mConverter)) or
+    Failed(mConverter.Initialize(AImage.Handle, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nil, 0,
+    WICBitmapPaletteTypeCustom)) then
+  begin
+    Exit;
+  end;
+  SetLength(Result, AImage.Width * AImage.Height);
+  mStride := AImage.Width * SizeOf(Cardinal);
+  if Failed(mConverter.CopyPixels(nil, mStride, mStride * AImage.Height, PByte(@Result[0]))) then
+  begin
+    Result := nil;
+  end;
+end;
+
 /// <summary>Bilddatei AData lesen, verkleinern und rund ausschneiden; leer, wenn sie zu groß ist oder WIC sie nicht
 /// umwandelt.</summary>
 function DecodePhoto(const AData: TBytes; ASize: Integer): TArray<Cardinal>;
 var
   mStream: TBytesStream;
   mImage: TWICImage;
-  mConverter: IWICFormatConverter;
   mPixels: TArray<Cardinal>;
-  mStride: Integer;
 begin
   Result := nil;
   mImage := TWICImage.Create;
@@ -178,15 +201,8 @@ begin
     begin
       Exit;
     end;
-    if Failed(TWICImage.ImagingFactory.CreateFormatConverter(mConverter)) or
-      Failed(mConverter.Initialize(mImage.Handle, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nil, 0,
-      WICBitmapPaletteTypeCustom)) then
-    begin
-      Exit;
-    end;
-    SetLength(mPixels, mImage.Width * mImage.Height);
-    mStride := mImage.Width * SizeOf(Cardinal);
-    if not Failed(mConverter.CopyPixels(nil, mStride, mStride * mImage.Height, PByte(@mPixels[0]))) then
+    mPixels := PixelsOf(mImage);
+    if mPixels <> nil then
     begin
       Result := TAtlasAvatarPixels.Photo(mPixels, mImage.Width, mImage.Height, ASize);
     end;

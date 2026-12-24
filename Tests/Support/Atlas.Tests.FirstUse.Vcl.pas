@@ -490,6 +490,32 @@ begin
   TAtlasIdeErrorSource.IdeVersion;
 end;
 
+/// <summary>Meldung für unlesbare Bilder (Vcl.Graphics, WicCheck in TWICImage.LoadFromStream): Die RTL lädt den
+/// Ressourcentext beim ersten Mal und behält ihn bis zum Programmende (56 Byte, z. B. bei einem Kontobild, das keines
+/// ist).</summary>
+procedure WarmUpInvalidImage;
+var
+  mImage: TWICImage;
+  mStream: TBytesStream;
+begin
+  mImage := TWICImage.Create;
+  try
+    mStream := TBytesStream.Create(TBytes.Create(1, 2, 3));
+    try
+      try
+        mImage.LoadFromStream(mStream);
+      except
+        on EInvalidGraphic do
+          ;
+      end;
+    finally
+      mStream.Free;
+    end;
+  finally
+    mImage.Free;
+  end;
+end;
+
 { TFirstUseVcl }
 
 class procedure TFirstUseVcl.WarmUp;
@@ -514,6 +540,7 @@ begin
   WarmUpControlRtti;
   WelcomeWarmUpApplicationEvents;
   WelcomeWarmUpPictureFormats;
+  WarmUpInvalidImage;
   DiagnosticsWarmUpFirstModal;
   WarmUpIdeErrorVersion;
 end;

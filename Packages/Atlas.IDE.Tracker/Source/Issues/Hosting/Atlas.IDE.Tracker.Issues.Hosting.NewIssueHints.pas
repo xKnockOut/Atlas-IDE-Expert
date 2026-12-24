@@ -320,7 +320,7 @@ begin
   Result := 0;
   if Length(FHints) > 0 then
   begin
-    Result := ScaleValue(cTop + Length(FHints) * cLineHeight);
+    Result := ScaleValue(cTop + Integer(Length(FHints)) * cLineHeight);
   end;
 end;
 

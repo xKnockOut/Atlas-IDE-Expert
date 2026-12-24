@@ -12,6 +12,8 @@
 /// - AdjustBounds behält die Breite und rechnet nur die Höhe: Die VCL schrumpft
 ///   bei WordWrap die Breite auf die längste Zeile (bei leerem Text auf ein
 ///   Leerzeichen), danach bräche jeder spätere Text an dieser Breite um.
+/// - Mit alBottom bleibt die Unterkante stehen. Bliebe es die Oberkante, löste sich ein niedriger gewordenes Label vom
+///   Rand, die VCL setzte das nächste Steuerelement in die Lücke darunter, und die Reihenfolge wäre vertauscht.
 /// - Die neue Höhe ändert die Breite nicht, daher kein zweiter Durchlauf.</remarks>
 unit Atlas.Vcl.Controls.WrapLabel;
 
@@ -37,6 +39,7 @@ implementation
 uses
   Winapi.Windows,
   System.Types,
+  Vcl.Controls,
   Vcl.Graphics;
 
 { TAtlasWrapLabel }
@@ -64,6 +67,7 @@ var
   mText: string;
   mRect: TRect;
   mDC: HDC;
+  mTop: Integer;
 begin
   if not (WordWrap and AutoSize) or (Width <= 0) or (csReading in ComponentState) or
     (csLoading in ComponentState) then
@@ -91,7 +95,12 @@ begin
   finally
     ReleaseDC(0, mDC);
   end;
-  SetBounds(Left, Top, Width, mRect.Bottom);
+  mTop := Top;
+  if Align = alBottom then
+  begin
+    mTop := Top + Height - mRect.Bottom;
+  end;
+  SetBounds(Left, mTop, Width, mRect.Bottom);
 end;
 
 end.

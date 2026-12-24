@@ -39,6 +39,12 @@ type
 
 implementation
 
+{$IFNDEF FPC}
+uses
+  // ETestFailure; unter FPC deklariert sie DUnitX.TestFramework (Tools/Linux/Compat/DUnitX).
+  DUnitX.Exceptions;
+{$ENDIF}
+
 procedure TStringAssertsTests.IgnoreCaseDefaultIsOff;
 begin
   Assert.IsFalse(Assert.IgnoreCaseDefault);

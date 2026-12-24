@@ -419,9 +419,18 @@ begin
 end;
 
 class function TAtlasSvnCommitSplitPart.ListName(ACommit: Integer; const AMessage: string): string;
+var
+  mTitle: string;
+  mEnd: Integer;
 begin
-  Result := cListPrefix + (ACommit + 1).ToString + cListSeparator +
-    Trim(Copy(Trim(AMessage).Split([#10])[0], 1, cMaxTitle));
+  // Erste Zeile der Nachricht; sie darf leer sein.
+  mTitle := Trim(AMessage);
+  mEnd := mTitle.IndexOf(#10);
+  if mEnd >= 0 then
+  begin
+    mTitle := mTitle.Substring(0, mEnd);
+  end;
+  Result := cListPrefix + (ACommit + 1).ToString + cListSeparator + Trim(Copy(mTitle, 1, cMaxTitle));
 end;
 
 class function TAtlasSvnCommitSplitPart.IsOwnList(const AName: string): Boolean;

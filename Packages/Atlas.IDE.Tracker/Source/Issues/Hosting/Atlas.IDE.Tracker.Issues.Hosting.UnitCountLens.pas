@@ -182,7 +182,7 @@ begin
   mSlot := TAtlasLineEndSlot.Take(Self, AContext, ARect, FMark.Line);
   mBack := TAtlasIdeStyle.SampleBack(AContext.Canvas, mSlot.Left, ARect.Top + 1);
   FMark.Rect := mSlot.Paint(ARect, AText, TAtlasLensPillStyle.Create(TAtlasColors.ForBackground(mBack).Accent, mBack,
-    cBorder, cFill, [fsUnderline]));
+    cBorder, cFill, [TFontStyle.fsUnderline]));
   mSlot.Done(FMark.Rect.Right);
   if FElements <> nil then
   begin

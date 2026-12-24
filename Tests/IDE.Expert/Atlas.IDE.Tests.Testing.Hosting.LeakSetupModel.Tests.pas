@@ -49,7 +49,7 @@ begin
   Result.UsesManager := TAtlasLeakChoice.Simple;
 end;
 
-function Status(ALine: TAtlasLeakLine; AOk: Boolean; const AValue: string): TAtlasLeakStatus;
+function LeakStatus(ALine: TAtlasLeakLine; AOk: Boolean; const AValue: string): TAtlasLeakStatus;
 begin
   Result.Line := ALine;
   Result.Ok := AOk;
@@ -68,18 +68,18 @@ end;
 procedure TAtlasLeakSetupModelTests.FoundLineHasCheckMark;
 begin
   Assert.AreEqual(#$2713' ' + TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakSource5Found,
-    ['C:\Lib\FastMM5.pas']), TAtlasLeakSetupModel.StatusText(Status(TAtlasLeakLine.Source5, True,
+    ['C:\Lib\FastMM5.pas']), TAtlasLeakSetupModel.StatusText(LeakStatus(TAtlasLeakLine.Source5, True,
     'C:\Lib\FastMM5.pas')));
   Assert.AreEqual(#$2713' ' + TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakMonitorFound, ['FastMM5']),
-    TAtlasLeakSetupModel.StatusText(Status(TAtlasLeakLine.LeakMonitor, True, 'FastMM5')));
+    TAtlasLeakSetupModel.StatusText(LeakStatus(TAtlasLeakLine.LeakMonitor, True, 'FastMM5')));
 end;
 
 procedure TAtlasLeakSetupModelTests.MissingLineHasCrossAndOwnText;
 begin
   Assert.AreEqual(#$2717' ' + TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakDllMissing, ['FM.dll']),
-    TAtlasLeakSetupModel.StatusText(Status(TAtlasLeakLine.Dll, False, 'FM.dll')));
+    TAtlasLeakSetupModel.StatusText(LeakStatus(TAtlasLeakLine.Dll, False, 'FM.dll')));
   Assert.AreEqual(#$2717' ' + TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakFileReportOff, ['']),
-    TAtlasLeakSetupModel.StatusText(Status(TAtlasLeakLine.FileReport, False, '')));
+    TAtlasLeakSetupModel.StatusText(LeakStatus(TAtlasLeakLine.FileReport, False, '')));
 end;
 
 procedure TAtlasLeakSetupModelTests.PackageLineKeepsItsTextEitherWay;
@@ -88,9 +88,9 @@ var
 begin
   // Ein Package kann nicht eingerichtet werden: Die Zeile nennt das, mit Kreuz.
   mText := TAtlasTestsHostingTexts.Fmt(TAtlasTestsHostingTextId.LeakPackage, ['App']);
-  Assert.AreEqual(#$2717' ' + mText, TAtlasLeakSetupModel.StatusText(Status(TAtlasLeakLine.Package, False,
+  Assert.AreEqual(#$2717' ' + mText, TAtlasLeakSetupModel.StatusText(LeakStatus(TAtlasLeakLine.Package, False,
     'App')));
-  Assert.AreEqual(#$2713' ' + mText, TAtlasLeakSetupModel.StatusText(Status(TAtlasLeakLine.Package, True, 'App')));
+  Assert.AreEqual(#$2713' ' + mText, TAtlasLeakSetupModel.StatusText(LeakStatus(TAtlasLeakLine.Package, True, 'App')));
 end;
 
 procedure TAtlasLeakSetupModelTests.UnavailableChoiceSaysSo;

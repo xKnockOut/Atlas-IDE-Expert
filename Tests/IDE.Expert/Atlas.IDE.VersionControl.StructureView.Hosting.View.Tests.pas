@@ -210,7 +210,7 @@ begin
   Assert.AreEqual(Ord(High(TAtlasStructureChangeKind)), Integer(High(mAnswer.Changes)));
   for mIndex := 0 to High(mAnswer.Changes) do
   begin
-    Assert.AreEqual(mIndex, Ord(mAnswer.Changes[mIndex].Kind));
+    Assert.AreEqual(mIndex, Integer(Ord(mAnswer.Changes[mIndex].Kind)));
   end;
   Assert.AreEqual(12, mAnswer.Changes[0].AddedLines);
   Assert.AreEqual(4, mAnswer.Changes[0].RemovedLines);

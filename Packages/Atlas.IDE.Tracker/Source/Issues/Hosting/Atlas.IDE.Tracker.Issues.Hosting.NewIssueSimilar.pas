@@ -154,7 +154,7 @@ begin
   Result := 0;
   if Length(FIssues) > 0 then
   begin
-    Result := ScaleValue(2 * cEdge + 2 * cTextHeight + Length(FIssues) * cLineHeight);
+    Result := ScaleValue(2 * cEdge + 2 * cTextHeight + Integer(Length(FIssues)) * cLineHeight);
   end;
 end;
 

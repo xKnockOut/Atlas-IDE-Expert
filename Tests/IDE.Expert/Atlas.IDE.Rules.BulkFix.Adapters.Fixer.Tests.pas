@@ -459,7 +459,7 @@ end;
 procedure TAtlasBulkFixFixerTests.AnswerAppliesTheChosenFilesAndReports;
 begin
   Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
-    TArray<string>.Create('C:\Q\Eins.pas', 'C:\Q\Zwei.pas'), Done));
+    TArray<string>.Create('C:\Q\Eins.pas', 'C:\Q\Zwei.pas'), Done()));
   FAnswer(cFixAnswer);
   Assert.AreEqual(1, FDoneCalls);
   Assert.AreEqual('C:\Q\Eins.pas|C:\Q\Zwei.pas', string.Join('|', FApplied));
@@ -476,7 +476,7 @@ procedure TAtlasBulkFixFixerTests.AnswerSkipsUncheckedFiles;
 begin
   FUncheck := 0;
   Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
-    TArray<string>.Create('C:\Q\Zwei.pas'), Done));
+    TArray<string>.Create('C:\Q\Zwei.pas'), Done()));
   FAnswer(cFixAnswer);
   Assert.AreEqual('C:\Q\Zwei.pas', string.Join('|', FApplied));
   Assert.AreEqual(1, FEditFiles);
@@ -488,7 +488,7 @@ procedure TAtlasBulkFixFixerTests.AnswerAppliesNothingWhenCancelled;
 begin
   FConfirm := False;
   Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
-    TArray<string>.Create('C:\Q\Eins.pas'), Done));
+    TArray<string>.Create('C:\Q\Eins.pas'), Done()));
   FAnswer(cFixAnswer);
   Assert.AreEqual(1, FDoneCalls);
   Assert.AreEqual(0, Integer(Length(FApplied)));
@@ -500,7 +500,7 @@ procedure TAtlasBulkFixFixerTests.AnswerReportsFailedApply;
 begin
   FApplyError := 'Datei schreibgeschützt';
   Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with', 'unused-uses'),
-    TArray<string>.Create('C:\Q\Eins.pas'), Done));
+    TArray<string>.Create('C:\Q\Eins.pas'), Done()));
   FAnswer(cFixAnswer);
   Assert.AreEqual(1, FDoneCalls);
   Assert.AreEqual(0, Integer(Length(FApplied)), 'Fehler: nichts geändert');
@@ -512,7 +512,7 @@ end;
 procedure TAtlasBulkFixFixerTests.AnswerWithoutFixesNamesTheSummary;
 begin
   Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
-    TArray<string>.Create('C:\Q\Eins.pas'), Done));
+    TArray<string>.Create('C:\Q\Eins.pas'), Done()));
   FAnswer(cNoFixAnswer);
   Assert.AreEqual(1, FDoneCalls);
   Assert.AreEqual(0, Integer(Length(FApplied)));

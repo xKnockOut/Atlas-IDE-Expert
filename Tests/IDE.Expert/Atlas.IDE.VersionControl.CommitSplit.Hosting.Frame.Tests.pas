@@ -6,6 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Vcl.ComCtrls,
   Vcl.Forms,
   Vcl.Menus,
   Atlas.Plugin.Localization.Strings,
@@ -27,6 +28,9 @@ type
     function Handlers: TAtlasCommitSplitHandlers;
     /// <summary>Eintrag des Kontextmenüs mit dem Text ACaption.</summary>
     function MenuItem(AMenu: TPopupMenu; const ACaption: string): TMenuItem;
+    /// <summary>Schließt das Zielmenü gleich nach dem Aufklappen: TPopupMenu.Popup kehrt sonst erst zurück, wenn
+    /// jemand klickt, und der Test hängt.</summary>
+    procedure CloseMenu(Sender: TObject);
     /// <summary>Knoten ANode wählen.</summary>
     procedure Select(ANode: Integer);
   public
@@ -81,14 +85,27 @@ type
     procedure UnboundIsSilent;
   end;
 
+/// <summary>Wählt den Knoten ANode in ATree wie mit Maus oder Tastatur; auch für die Tests der Sitzung.</summary>
+procedure SelectNode(ATree: TTreeView; ANode: Integer);
+
 implementation
 
 uses
+  Winapi.Windows,
+  Winapi.Messages,
   System.SysUtils,
   Vcl.Controls,
   Atlas.IDE.VersionControl.CommitSplit.Contract,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.Tests;
+
+procedure SelectNode(ATree: TTreeView; ANode: Integer);
+begin
+  ATree.Select(ATree.Items[ANode]);
+  // Beim Auswählen per Code meldet die VCL OnChange, bevor die Auswahl steht; bei Maus und Tastatur danach. Deshalb
+  // wie SelectGroup noch einmal melden.
+  ATree.OnChange(ATree, ATree.Items[ANode]);
+end;
 
 const
   /// <summary>Knoten der Beispielaufteilung.</summary>
@@ -176,6 +193,7 @@ begin
   FFrame.Parent := FForm;
   FFrame.Align := alClient;
   FFrame.Bind(Handlers);
+  FFrame.TargetMenu.OnPopup := CloseMenu;
   FForm.Show;
   FView := Default(TAtlasCommitSplitView);
   FView.Name := 'Kasse';
@@ -200,7 +218,8 @@ begin
   Result := nil;
   for mIndex := 0 to AMenu.Items.Count - 1 do
   begin
-    if AMenu.Items[mIndex].Caption = ACaption then
+    // Popup setzt Kurztasten in die Texte („&Commit 1: Eins“).
+    if StripHotkey(AMenu.Items[mIndex].Caption) = ACaption then
     begin
       Result := AMenu.Items[mIndex];
     end;
@@ -208,9 +227,15 @@ begin
   Assert.IsNotNull(Result, ACaption);
 end;
 
+procedure TAtlasCommitSplitFrameTests.CloseMenu(Sender: TObject);
+begin
+  // Gepostet: Erst die Nachrichtenschleife des offenen Menüs holt die Nachricht ab und beendet es.
+  PostMessage(PopupList.Window, WM_CANCELMODE, 0, 0);
+end;
+
 procedure TAtlasCommitSplitFrameTests.Select(ANode: Integer);
 begin
-  FFrame.Tree.Select(FFrame.Tree.Items[ANode]);
+  SelectNode(FFrame.Tree, ANode);
 end;
 
 procedure TAtlasCommitSplitFrameTests.ShowsSplit;
@@ -290,6 +315,7 @@ end;
 procedure TAtlasCommitSplitFrameTests.MovesToTarget;
 begin
   FFrame.Tree.Select([FFrame.Tree.Items[cSecondBlock], FFrame.Tree.Items[cSkipped + 1]]);
+  FFrame.Tree.OnChange(FFrame.Tree, FFrame.Tree.Items[cSecondBlock]);
   MenuItem(FFrame.TreeMenu, 'Verschieben nach ▾').Click;
   MenuItem(FFrame.TargetMenu, 'Commit 1: Eins').Click;
   Assert.AreEqual('move 1,3>0|', FCalls);
@@ -322,8 +348,9 @@ begin
   Assert.IsFalse(MenuItem(FFrame.TreeMenu, 'Nach unten').Enabled);
   Assert.IsTrue(MenuItem(FFrame.TreeMenu, 'Umbenennen').Enabled);
   FFrame.Tree.Select([FFrame.Tree.Items[cFirstBlock], FFrame.Tree.Items[cSecondBlock]]);
+  FFrame.Tree.OnChange(FFrame.Tree, FFrame.Tree.Items[cFirstBlock]);
   MenuItem(FFrame.TreeMenu, 'Verschieben nach ▾').Click;
-  Assert.AreEqual('Commit 2: Zwei', FFrame.TargetMenu.Items[0].Caption);
+  Assert.AreEqual('Commit 2: Zwei', StripHotkey(FFrame.TargetMenu.Items[0].Caption));
   FFrame.TargetMenu.Items[0].Click;
   Assert.AreEqual('move 1>1|', FCalls);
 end;

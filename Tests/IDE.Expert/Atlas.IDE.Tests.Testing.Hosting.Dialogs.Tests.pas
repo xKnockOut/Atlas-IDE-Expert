@@ -364,7 +364,8 @@ begin
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(2, Integer(mDialog.List.Items.Count), 'Zeilen nach DoShow');
-    Assert.AreEqual(TAtlasTestsBenchmarkDialog.cBeforeIndent + 'letzter Commit 3fa81c2',
+    // Einrückung wie TAtlasTestsBenchmarkRows.Caption (Hosting.ResultLists): vier Leerzeichen.
+    Assert.AreEqual('    letzter Commit 3fa81c2',
       mDialog.List.Items[1].Caption, 'Zeile des früheren Stands eingerückt');
   finally
     mDialog.Free;

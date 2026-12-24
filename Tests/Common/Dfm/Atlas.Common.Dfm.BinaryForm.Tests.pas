@@ -25,6 +25,9 @@ type
     /// Währung als Zehntausendfaches.</summary>
     [Test]
     procedure WritesFloatsLikeDelphi;
+    /// <summary>Bei Werten unter 0,01 trägt auch die 18. Nachkommastelle eine Ziffer.</summary>
+    [Test]
+    procedure WritesLastDecimalOfSmallFloats;
     [Test]
     procedure RejectsDamagedData;
     [Test]
@@ -177,6 +180,18 @@ begin
     Header + S('TForm1') + S('Form1') + TBytes.Create(0, 0);
   Assert.IsTrue(TDfmBinary.IsBinary(mBytes));
   Assert.AreEqual('object Form1: TForm1'#13#10'end'#13#10, Convert(mBytes));
+end;
+
+procedure TDfmBinaryTests.WritesLastDecimalOfSmallFloats;
+var
+  mBytes: TBytes;
+begin
+  mBytes := Header + S('TForm1') + S('Form1') +
+    S('D') + TBytes.Create(21, $4E, $0E, $9E, $2D, $27, $3A, $54, $3F) +
+    TBytes.Create(0, 0);
+  Assert.AreEqual('object Form1: TForm1'#13#10 +
+    '  D = 0.001234567890123456'#13#10 +
+    'end'#13#10, Convert(mBytes));
 end;
 
 procedure TDfmBinaryTests.WritesFloatsLikeDelphi;

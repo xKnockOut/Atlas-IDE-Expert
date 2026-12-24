@@ -9,8 +9,9 @@
 ///   Include- und Formulardateien (geerbte Formulare). Die Hülle ist TUsesGraph.VisibleInterfaces, die Umkehrung von
 ///   RecompileSet: die direkt verwendeten Units und, über deren interface-uses weitergereicht, deren Units. Eine
 ///   Änderung nur im implementation-Teil einer Unit ändert also nur ihren eigenen Schlüssel; eine Änderung im
-///   interface-Teil auch die Schlüssel aller Units, die sie so erreichen. Dazu die Namen aller Routinen mit noreturn im
-///   Index: Nach ihnen richtet sich der Kontrollfluss jeder Unit, die einen solchen Namen ruft.
+///   interface-Teil auch die Schlüssel aller Units, die sie so erreichen. Dazu die Namen aller Routinen mit noreturn
+///   in den Projekt-Units und den verwendeten Bibliotheks-Units: Nach ihnen richtet sich der Kontrollfluss jeder Unit,
+///   die einen solchen Namen ruft.
 /// - Eine Datei, die der Index nicht als Projekt-Unit kennt, hat keine bekannte Hülle: Ihr Schlüssel folgt dem Stand
 ///   des ganzen Projekts.
 ///   Der Schlüssel besteht aus dem eigenen Teil (OwnPart: Text, Formulardatei und die Ressourcendateien aus {$R …},
@@ -72,6 +73,8 @@ type
     /// <summary>Stand der Bibliotheks-Units, die die Datei AFileName in den Abschnitten ASections verwendet; '' ohne.
     /// </summary>
     function UsedBy(const AFileName: string; ASections: TUsesSections): string;
+    /// <summary>True, wenn UsedBy die Bibliotheks-Unit AFileName bisher erreicht hat.</summary>
+    function Reached(const AFileName: string): Boolean;
     /// <summary>Stand aller bisher mit UsedBy erreichten Bibliotheks-Units.</summary>
     function Total: string;
   end;
@@ -119,6 +122,10 @@ type
     /// </summary>
     function HullOf(AGraph: TUsesGraph; ANode: Integer; const AUnits: TDictionary<string, TUnitIndex>;
       AVisible: TDictionary<Integer, string>): string;
+    /// <summary>Units, deren Routinen mit noreturn zählen: die des Projekts und die Bibliotheks-Units, die sie
+    /// erreichen. Die übrigen nicht: Der Server lädt sie erst während der Prüfung, danach gälte kein Schlüssel mehr.
+    /// </summary>
+    function CountedUnits(const AUnits: TArray<TUnitIndex>): TArray<TUnitIndex>;
     /// <summary>Füllt FInputs für jede Projekt-Unit aus AUnits (Bibliotheks-Units zählen nicht); ANamespaces für
     /// uses-Namen ohne Präfix.</summary>
     procedure AddInputs(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>);
@@ -213,7 +220,7 @@ end;
 type
   /// <summary>Namen der Routinen mit der Direktive noreturn. Ein Aufruf eines solchen Namens beendet für die Regeln den
   /// Ablauf, wenn keine Routine gleichen Namens sie nicht trägt (Rules.Derived, TNoReturnMemo); gefragt wird der ganze
-  /// Index, nicht nur die uses-Hülle.</summary>
+  /// Index, nicht nur die uses-Hülle. Welche Units zählen, entscheidet TLinterFindingsKeys.CountedUnits.</summary>
   TNoReturnNames = class
   private
     /// <summary>Name (klein) → True, solange jede Routine dieses Namens die Direktive trägt.</summary>
@@ -384,6 +391,14 @@ begin
       Result := Result + '|' + HashOf(mOther);
     end;
   end;
+end;
+
+function TLinterLibraryReach.Reached(const AFileName: string): Boolean;
+var
+  mNode: Integer;
+begin
+  mNode := FGraph.IndexOfFile(AFileName);
+  Result := (mNode >= 0) and FHashes.ContainsKey(mNode);
 end;
 
 function TLinterLibraryReach.Total: string;
@@ -647,6 +662,32 @@ begin
   end;
 end;
 
+function TLinterFindingsKeys.CountedUnits(const AUnits: TArray<TUnitIndex>): TArray<TUnitIndex>;
+var
+  mUnit: TUnitIndex;
+  mCount: Integer;
+begin
+  // Erst alle Projekt-Units fragen: Reached kennt nur, was UsedBy schon erreicht hat.
+  for mUnit in AUnits do
+  begin
+    if not mUnit.Library_ then
+    begin
+      FLibrary.UsedBy(mUnit.FileName, cAllUsesSections);
+    end;
+  end;
+  SetLength(Result, Length(AUnits));
+  mCount := 0;
+  for mUnit in AUnits do
+  begin
+    if not mUnit.Library_ or FLibrary.Reached(mUnit.FileName) then
+    begin
+      Result[mCount] := mUnit;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
 procedure TLinterFindingsKeys.AddInputs(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>);
 var
   mOptions: TUsesGraphOptions;
@@ -657,7 +698,7 @@ var
   mNode: Integer;
   mNoReturns: string;
 begin
-  mNoReturns := '|noreturn:' + NoReturnsOf(AUnits);
+  mNoReturns := '|noreturn:' + NoReturnsOf(CountedUnits(AUnits));
   mOptions := TUsesGraphOptions.Default;
   mOptions.Namespaces := ANamespaces;
   mGraph := TUsesGraph.Create(AUnits, mOptions);

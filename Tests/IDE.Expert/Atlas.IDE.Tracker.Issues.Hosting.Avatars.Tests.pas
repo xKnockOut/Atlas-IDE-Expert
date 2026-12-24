@@ -287,6 +287,9 @@ end;
 procedure TAtlasAvatarPainterTests.TearDown;
 begin
   TAtlasAvatarPainter.Source := nil;
+  // Eigens leeren: Source := nil steigt bei schon leerer Quelle sofort aus, und die Kreise des Tests blieben im
+  // klassenweiten Zwischenspeicher (Leckmeldung).
+  TAtlasAvatarPainter.Forget;
   FAvatars := nil;
   FAvatarsRef := nil;
   FreeAndNil(FTarget);

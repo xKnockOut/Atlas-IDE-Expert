@@ -310,7 +310,7 @@ begin
   if HandleAllocated then
   begin
     // Der Fokus bleibt am Steuerelement: Ohne die Meldung liest niemand das neue Schild vor.
-    NotifyWinEvent(EVENT_OBJECT_NAMECHANGE, Handle, Integer(OBJID_CLIENT), 0);
+    NotifyWinEvent(EVENT_OBJECT_NAMECHANGE, Handle, OBJID_CLIENT, 0);
   end;
 end;
 
