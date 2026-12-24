@@ -506,7 +506,7 @@ var
   mExpected: Integer;
 begin
   mExpected := FAnswers + 1;
-  FSync.SendComment(FProvider, YouTrackTarget, cKey, TAtlasTrackerWrite.CommentOnly(AText), Done);
+  FSync.SendComment(FProvider, YouTrackTarget, cKey, TAtlasTrackerWrite.CommentOnly(AText), Done());
   Await(mExpected);
 end;
 
@@ -515,7 +515,7 @@ var
   mExpected: Integer;
 begin
   mExpected := FAnswers + 1;
-  FSync.BookTime(FProvider, YouTrackTarget, cKey, TAtlasTrackerWorkItem.Create(25, 0, '', cComment), Done);
+  FSync.BookTime(FProvider, YouTrackTarget, cKey, TAtlasTrackerWorkItem.Create(25, 0, '', cComment), Done());
   Await(mExpected);
 end;
 
@@ -545,7 +545,7 @@ begin
   Comment(cComment);
   Assert.AreEqual(Ord(TAtlasCiFetchError.NotConfigured), Ord(FResult.Error), 'ohne Token');
   FSync.Stop;
-  FSync.Apply(FProvider, YouTrackTarget, cKey, TAtlasTrackerWrite.CommentOnly(cComment), Done);
+  FSync.Apply(FProvider, YouTrackTarget, cKey, TAtlasTrackerWrite.CommentOnly(cComment), Done());
   Assert.AreEqual(3, FAnswers, 'sofort');
   Assert.AreEqual(Ord(TAtlasCiFetchError.UnknownProvider), Ord(FResult.Error), 'angehalten');
 end;

@@ -68,6 +68,14 @@ type
     /// </summary>
     [Test]
     procedure NoReturnRoutinesCountEverywhere;
+    /// <summary>Lädt der Server während der Prüfung eine unbenutzte Bibliotheks-Unit nach, ändern deren Routinen mit
+    /// noreturn keinen Schlüssel: Sonst prüfte der nächste Lauf alles neu.</summary>
+    [Test]
+    procedure NoReturnOfUnusedLibraryDoesNotCount;
+    /// <summary>Eine verwendete Bibliotheks-Unit mit einer Routine gleichen Namens ohne noreturn zählt für alle.
+    /// </summary>
+    [Test]
+    procedure NoReturnFollowsUsedLibrary;
     [Test]
     procedure IncludeOfHullUnitCounts;
     /// <summary>Ist eine verwendete Unit auf der Platte neuer als im Index, rechnen die Regeln noch mit ihrer alten
@@ -163,6 +171,7 @@ end;
 
 procedure TLinterFindingsKeysTests.TearDown;
 begin
+  FUnits := nil;
   FStamps.Free;
   FTexts.Free;
 end;
@@ -391,6 +400,28 @@ begin
   mBefore := AllKeys;
   FStamps.AddOrSetValue('/ablage/Symbole.res', '1');
   Assert.AreEqual('Basis', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.NoReturnOfUnusedLibraryDoesNotCount;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  mBefore := AllKeys;
+  AddLibrary('RtlSpaeter', '');
+  AddRoutine(High(FUnits), 'ErrorAt', TArray<string>.Create('noreturn'));
+  Assert.AreEqual('', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.NoReturnFollowsUsedLibrary;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  AddRoutine(High(FUnits), 'Abbruch', TArray<string>.Create('noreturn'));
+  AddLibrary('RtlBenutzt', '');
+  FUnits[0].ImplementationUses := ['RtlBenutzt'];
+  mBefore := AllKeys;
+  AddRoutine(High(FUnits), 'Abbruch', nil);
+  Assert.AreEqual('Basis,Fremd,Mitte,Neben,Oben,Unten', Changed(mBefore));
 end;
 
 procedure TLinterFindingsKeysTests.IncludeOfHullUnitCounts;

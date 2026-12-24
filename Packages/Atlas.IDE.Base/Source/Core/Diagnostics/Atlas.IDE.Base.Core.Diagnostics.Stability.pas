@@ -320,7 +320,8 @@ begin
     Result := FJobs.Count > 0;
     if Result then
     begin
-      AJob := FJobs.Dequeue;
+      // Mit (): Dequeue liefert eine Methodenreferenz, ohne Klammern sieht Delphi die Methode selbst (E2010).
+      AJob := FJobs.Dequeue();
     end
     else
     begin

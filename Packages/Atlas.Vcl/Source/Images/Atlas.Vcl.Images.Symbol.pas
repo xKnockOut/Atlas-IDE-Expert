@@ -155,14 +155,53 @@ begin
   end;
 end;
 
-class function TAtlasSymbolImages.Bitmap(AVariant: TAtlasSymbolVariant; ALogicalSize,
-  APixelsPerInch: Integer): HBITMAP;
+/// <summary>DIB-Section mit den Bildpunkten von AImage als 32 Bit PBGRA, Zeilen von oben nach unten; 0, wenn WIC
+/// nicht umwandelt oder Windows keine Bitmap hergibt.</summary>
+/// <remarks>Eigene Routine, damit der Konverter und der Zwischenwert von TWICImage.ImagingFactory an ihrem Ende
+/// freigegeben werden, vor dem Free des Aufrufers: TWICImage zählt die gemeinsame Factory von Hand und setzt sie nur
+/// bei Zähler 0 auf nil. Hält beim letzten Free noch ein Interface die Factory, bleibt danach ein hängender Zeiger
+/// zurück (Heap-Beschädigung beim nächsten TWICImage oder beim Beenden).</remarks>
+function DibOf(AImage: TWICImage): HBITMAP;
 var
-  mImage: TWICImage;
   mConverter: IWICFormatConverter;
   mInfo: TBitmapInfo;
   mBits: Pointer;
   mWidth, mHeight: Integer;
+begin
+  Result := 0;
+  if Failed(TWICImage.ImagingFactory.CreateFormatConverter(mConverter)) then
+  begin
+    Exit;
+  end;
+  if Failed(mConverter.Initialize(AImage.Handle, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nil, 0,
+    WICBitmapPaletteTypeCustom)) then
+  begin
+    Exit;
+  end;
+  mWidth := AImage.Width;
+  mHeight := AImage.Height;
+  FillChar(mInfo, SizeOf(mInfo), 0);
+  mInfo.bmiHeader.biSize := SizeOf(TBitmapInfoHeader);
+  mInfo.bmiHeader.biWidth := mWidth;
+  // Negativ: Zeilen von oben nach unten wie bei WIC.
+  mInfo.bmiHeader.biHeight := -mHeight;
+  mInfo.bmiHeader.biPlanes := 1;
+  mInfo.bmiHeader.biBitCount := cBitsPerPixel;
+  mInfo.bmiHeader.biCompression := BI_RGB;
+  mBits := nil;
+  Result := CreateDIBSection(0, mInfo, DIB_RGB_COLORS, mBits, 0, 0);
+  if (Result <> 0) and Failed(mConverter.CopyPixels(nil, mWidth * cBytesPerPixel, mWidth * mHeight * cBytesPerPixel,
+    PByte(mBits))) then
+  begin
+    DeleteObject(Result);
+    Result := 0;
+  end;
+end;
+
+class function TAtlasSymbolImages.Bitmap(AVariant: TAtlasSymbolVariant; ALogicalSize,
+  APixelsPerInch: Integer): HBITMAP;
+var
+  mImage: TWICImage;
 begin
   Result := 0;
   mImage := Load(AVariant, TAtlasSymbol.SizeFor(ALogicalSize, APixelsPerInch));
@@ -171,33 +210,7 @@ begin
     Exit;
   end;
   try
-    if Failed(TWICImage.ImagingFactory.CreateFormatConverter(mConverter)) then
-    begin
-      Exit;
-    end;
-    if Failed(mConverter.Initialize(mImage.Handle, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nil, 0,
-      WICBitmapPaletteTypeCustom)) then
-    begin
-      Exit;
-    end;
-    mWidth := mImage.Width;
-    mHeight := mImage.Height;
-    FillChar(mInfo, SizeOf(mInfo), 0);
-    mInfo.bmiHeader.biSize := SizeOf(TBitmapInfoHeader);
-    mInfo.bmiHeader.biWidth := mWidth;
-    // Negativ: Zeilen von oben nach unten wie bei WIC.
-    mInfo.bmiHeader.biHeight := -mHeight;
-    mInfo.bmiHeader.biPlanes := 1;
-    mInfo.bmiHeader.biBitCount := cBitsPerPixel;
-    mInfo.bmiHeader.biCompression := BI_RGB;
-    mBits := nil;
-    Result := CreateDIBSection(0, mInfo, DIB_RGB_COLORS, mBits, 0, 0);
-    if (Result <> 0) and Failed(mConverter.CopyPixels(nil, mWidth * cBytesPerPixel, mWidth * mHeight * cBytesPerPixel,
-      PByte(mBits))) then
-    begin
-      DeleteObject(Result);
-      Result := 0;
-    end;
+    Result := DibOf(mImage);
   finally
     mImage.Free;
   end;

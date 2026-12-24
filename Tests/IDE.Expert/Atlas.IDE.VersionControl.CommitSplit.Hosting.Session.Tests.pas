@@ -66,6 +66,9 @@ type
     procedure Reply(const AJson: string);
     /// <summary>Lädt und beantwortet den Vorschlag unter Git.</summary>
     procedure LoadGit;
+    /// <summary>Schließt das Zielmenü gleich nach dem Aufklappen: TPopupMenu.Popup kehrt sonst erst zurück, wenn
+    /// jemand klickt, und der Test hängt.</summary>
+    procedure CloseMenu(Sender: TObject);
     /// <summary>Wählt den Knoten ANode.</summary>
     procedure Select(ANode: Integer);
   public
@@ -171,7 +174,10 @@ type
 implementation
 
 uses
+  Winapi.Windows,
+  Winapi.Messages,
   Vcl.Controls,
+  Vcl.Menus,
   Atlas.IDE.VersionControl.CommitSplit.Contract,
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan,
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests;
@@ -300,6 +306,7 @@ begin
   FFrame := TAtlasCommitSplitFrame.Create(FForm);
   FFrame.Parent := FForm;
   FFrame.Align := alClient;
+  FFrame.TargetMenu.OnPopup := CloseMenu;
   FForm.Show;
   FSession := TAtlasCommitSplitSession.Create(Services);
   FSession.Wire(FFrame);
@@ -338,9 +345,18 @@ begin
   Reply(GitSplitAnswer);
 end;
 
+procedure TAtlasCommitSplitSessionTests.CloseMenu(Sender: TObject);
+begin
+  // Gepostet: Erst die Nachrichtenschleife des offenen Menüs holt die Nachricht ab und beendet es.
+  PostMessage(PopupList.Window, WM_CANCELMODE, 0, 0);
+end;
+
 procedure TAtlasCommitSplitSessionTests.Select(ANode: Integer);
 begin
   FFrame.Tree.Select(FFrame.Tree.Items[ANode]);
+  // Beim Auswählen per Code meldet die VCL OnChange, bevor die Auswahl steht; bei Maus und Tastatur danach. Deshalb
+  // wie SelectGroup noch einmal melden.
+  FFrame.Tree.OnChange(FFrame.Tree, FFrame.Tree.Items[ANode]);
 end;
 
 procedure TAtlasCommitSplitSessionTests.LoadsProposal;

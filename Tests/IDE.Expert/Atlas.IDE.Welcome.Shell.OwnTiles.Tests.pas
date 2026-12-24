@@ -334,7 +334,7 @@ var
 begin
   while FLater.Count > 0 do
   begin
-    mAction := FLater.Dequeue;
+    mAction := FLater.Dequeue();
     mAction();
   end;
 end;

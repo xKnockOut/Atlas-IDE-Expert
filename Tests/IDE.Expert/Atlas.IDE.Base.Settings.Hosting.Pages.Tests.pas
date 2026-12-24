@@ -17,11 +17,14 @@ type
     procedure ServerPageRunsActions;
     [Test]
     procedure SymbolResourcesInAllSizes;
+    [Test]
+    procedure SymbolBitmapLeavesNoFactoryBehind;
   end;
 
 implementation
 
 uses
+  Winapi.Windows,
   System.Classes,
   Vcl.Forms,
   Vcl.Graphics,
@@ -143,6 +146,24 @@ begin
     mCollection.Free;
   end;
 end;
+procedure TAtlasSettingsPagesTests.SymbolBitmapLeavesNoFactoryBehind;
+var
+  mBitmap: HBITMAP;
+  mRound: Integer;
+begin
+  // TWICImage zählt die gemeinsame WIC-Factory von Hand: Bleibt sie nach dem letzten Bild gesetzt, zeigt sie auf
+  // freigegebenen Speicher, und das nächste Bild beschädigt den Heap.
+  TAtlasSymbolImages.ReleaseCache;
+  Assert.IsTrue(TWICImage.ImagingFactory = nil, 'Ausgangslage: kein anderes Bild offen');
+  for mRound := 1 to 2 do
+  begin
+    mBitmap := TAtlasSymbolImages.Bitmap(TAtlasSymbolVariant.Dark, TAtlasSymbol.cAboutSize, 96);
+    Assert.IsTrue(mBitmap <> 0, 'Bitmap');
+    DeleteObject(mBitmap);
+    Assert.IsTrue(TWICImage.ImagingFactory = nil, 'Factory übrig');
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasSettingsPagesTests);
 

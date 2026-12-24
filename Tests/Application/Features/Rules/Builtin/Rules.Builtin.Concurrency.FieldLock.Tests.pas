@@ -515,7 +515,7 @@ begin
   for mLocked := False to True do
   begin
     mSource := LargeUnit(300, 1500, mLocked);
-    Assert.AreEqual(Ord(mLocked), Count(mSource));
+    Assert.AreEqual(Integer(Ord(mLocked)), Count(mSource));
     mBenchmark := TTestBenchmark.Measure(cBudgetMs, 3,
       procedure
       begin

@@ -18,6 +18,10 @@ type
     procedure NarrowerMakesHigher;
     [Test]
     procedure AlignTopFollowsParentWidth;
+    /// <summary>Am unteren Rand (alBottom) bleibt die Unterkante stehen, wenn die Höhe der Breite folgt: Die zuletzt
+    /// gesetzte Zeile bleibt unter der davor.</summary>
+    [Test]
+    procedure AlignBottomKeepsOrder;
     [Test]
     procedure WithoutAutoSizeKeepsHeight;
   end;
@@ -113,6 +117,43 @@ begin
     end;
     Assert.AreEqual(mForm.ClientWidth, mLabel.Width);
     Assert.AreEqual(OneLine(mLabel), mLabel.Height);
+  finally
+    mForm.Free;
+  end;
+end;
+
+procedure TAtlasWrapLabelTests.AlignBottomKeepsOrder;
+var
+  mForm: TForm;
+  mLabel: TAtlasWrapLabel;
+  mAbove: TLabel;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mForm.HandleNeeded;
+    mForm.ClientWidth := mForm.ScaleValue(cWide);
+    mForm.DisableAlign;
+    try
+      mLabel := TAtlasWrapLabel.Create(mForm);
+      mLabel.Parent := mForm;
+      mLabel.Caption := cLongText;
+      mLabel.Top := 4000;
+      mLabel.Align := alBottom;
+      mAbove := TLabel.Create(mForm);
+      mAbove.Parent := mForm;
+      mAbove.Caption := 'Status';
+      mAbove.Top := 3000;
+      mAbove.Align := alBottom;
+    finally
+      mForm.EnableAlign;
+    end;
+    Assert.AreEqual(OneLine(mLabel), mLabel.Height);
+    Assert.AreEqual(mForm.ClientHeight, mLabel.Top + mLabel.Height, 'unten');
+    Assert.AreEqual(mLabel.Top, mAbove.Top + mAbove.Height, 'direkt darüber');
+    mForm.ClientWidth := mForm.ScaleValue(cWide) div 4;
+    Assert.IsTrue(mLabel.Height > OneLine(mLabel), 'umbrochen');
+    Assert.AreEqual(mForm.ClientHeight, mLabel.Top + mLabel.Height, 'unten, schmal');
+    Assert.AreEqual(mLabel.Top, mAbove.Top + mAbove.Height, 'direkt darüber, schmal');
   finally
     mForm.Free;
   end;

@@ -106,7 +106,7 @@ var
 begin
   Assert.IsTrue(TAtlasBreakingResult.TryRead(TAtlasBreakingKind.Commit, '{"status":"' + AName + '","message":"m"}',
     mResult));
-  Assert.AreEqual(AExpected, Ord(mResult.Status));
+  Assert.AreEqual(AExpected, Integer(Ord(mResult.Status)));
 end;
 
 procedure TAtlasBreakingResultTests.RefusesOtherAnswers(const AText: string);

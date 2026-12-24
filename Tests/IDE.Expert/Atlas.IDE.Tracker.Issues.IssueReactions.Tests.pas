@@ -621,7 +621,7 @@ begin
   FBench.Tracker.Outcome := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
   FBench.ClickVote(True);
   FBench.RunAll;
-  Assert.AreEqual(Ord(ARaises), FBench.Failures);
+  Assert.AreEqual(Integer(Ord(ARaises)), FBench.Failures);
   Assert.AreEqual('7*|6|', FBench.View.Shown);
   Assert.AreEqual(cNotice, FBench.Notice);
   Assert.AreEqual('ATL-1|', FBench.Reloads);

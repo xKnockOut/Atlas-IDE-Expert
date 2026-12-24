@@ -586,7 +586,7 @@ begin
   Sender.Canvas.Font.Style := [];
   if mKind = TAtlasSignalKind.Error then
   begin
-    Sender.Canvas.Font.Style := [fsBold];
+    Sender.Canvas.Font.Style := [TFontStyle.fsBold];
   end;
   if not AItem.Selected and (mKind <> TAtlasSignalKind.Info) then
   begin

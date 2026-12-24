@@ -164,7 +164,7 @@ procedure TAtlasYouTrackFieldsParseTests.KindFromFieldType(const AFieldType, ATy
 var
   mMulti: Boolean;
 begin
-  Assert.AreEqual(AKind, Ord(TAtlasYouTrackFieldsParse.KindOf(AFieldType, ATypeName, mMulti)));
+  Assert.AreEqual(AKind, Integer(Ord(TAtlasYouTrackFieldsParse.KindOf(AFieldType, ATypeName, mMulti))));
   Assert.AreEqual<Boolean>(AMulti = 1, mMulti);
 end;
 

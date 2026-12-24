@@ -235,7 +235,8 @@ begin
   mResult := AResult;
   mCommands := TLspCommands.Create;
   try
-    mCommands.ReadText := ConflictReader;
+    // Mit (): ConflictReader liefert eine Methodenreferenz, ohne Klammern sieht Delphi die Funktion selbst (E2010).
+    mCommands.ReadText := ConflictReader();
     mCommands.Register('atlas.change',
       function(const AArguments: TJSONArray): TJSONValue
       begin

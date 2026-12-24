@@ -108,7 +108,7 @@ begin
   begin
     Open(Tile(mKind, 'Titel'));
     Assert.AreEqual('Edit tile', FDialog.Caption);
-    Assert.AreEqual(Ord(mKind), FDialog.KindBox.Choice);
+    Assert.AreEqual(Integer(Ord(mKind)), FDialog.KindBox.Choice);
     for mOther := Low(TAtlasOwnTileKind) to High(TAtlasOwnTileKind) do
     begin
       Assert.AreEqual(mOther = mKind, FDialog.Page(mOther).Visible, 'nur die Felder der Art');

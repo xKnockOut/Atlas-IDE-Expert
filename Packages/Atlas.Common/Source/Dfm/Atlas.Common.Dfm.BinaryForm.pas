@@ -149,10 +149,34 @@ begin
 end;
 
 /// <summary>AValue mit 18 Nachkommastellen (24.000000000000000000), wie ObjectBinaryToText Extended und Double
-/// schreibt.</summary>
+/// in der 32-Bit-IDE schreibt. Unter Win64 gibt FloatToStrF höchstens 17 aus; die 18. kommt dann aus FloatToDecimal.
+/// </summary>
 function FixedFloatText(AValue: Double): string;
+const
+  cPrecision = 16;
+  cDecimals = 18;
+var
+  mPoint, mDigit: Integer;
+  mValue: Extended;
+  mRec: TFloatRec;
+  mLast: Char;
 begin
-  Result := FloatToStrF(AValue, ffFixed, 16, 18, TFormatSettings.Invariant);
+  Result := FloatToStrF(AValue, ffFixed, cPrecision, cDecimals, TFormatSettings.Invariant);
+  mPoint := Result.IndexOf('.');
+  if (mPoint < 0) or (Result.IndexOf('E') >= 0) or (Result.Length - mPoint - 1 <> cDecimals - 1) then
+  begin
+    Exit;
+  end;
+  mValue := AValue;
+  FloatToDecimal(mRec, mValue, fvExtended, cPrecision, cDecimals);
+  // Stelle der 18. Nachkommastelle in den Ziffern; außerhalb der cPrecision gültigen steht eine Null.
+  mDigit := mRec.Exponent + cDecimals - 1;
+  mLast := '0';
+  if (mDigit >= 0) and (mDigit < cPrecision) and (Ord(mRec.Digits[mDigit]) <> 0) then
+  begin
+    mLast := Char(Ord(mRec.Digits[mDigit]));
+  end;
+  Result := Result + mLast;
 end;
 
 { TConverter }
