@@ -15,8 +15,10 @@
 /// Befund und Werten der Prüfung (TAtlasSetupResult).
 /// Basis ist TAtlasDialog: Dialogschrift, IDE-Thema an Knöpfen und Häkchen,
 /// neue Farben bei jedem Themenwechsel. Die Breite lässt sich ziehen (Knöpfe
-/// rechts, Hinweis bricht neu um), die Höhe folgt dem Inhalt; nach einem
-/// Wechsel der Bildschirmauflösung ordnet das Fenster sich neu an.</remarks>
+/// rechts, Hinweis bricht neu um), die Höhe folgt dem Inhalt bis zur Höhe des
+/// Arbeitsbereichs; passen die Zeilen nicht (viele Projekte), rollen sie
+/// zwischen Kopf und Fuß mit Mausrad, Bildlaufleiste und Bild auf/ab. Nach
+/// einem Wechsel der Bildschirmauflösung ordnet das Fenster sich neu an.</remarks>
 unit Atlas.IDE.Base.Setup.Hosting.Window;
 
 interface
@@ -30,10 +32,12 @@ uses
   Vcl.Graphics,
   Vcl.Forms,
   Vcl.StdCtrls,
+  Vcl.ExtCtrls,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Setup.Checklist,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
 type
   /// <summary>Texte der Einrichtung in der Sprache der IDE aus Befund und Werten der Prüfung.</summary>
@@ -62,7 +66,7 @@ type
     class function ReportLines(const AResults: TArray<TAtlasSetupResult>): TArray<TAtlasSetupReportLine>; static;
   end;
 
-  /// <summary>Gezeichnete Zeile: Prüfung (Project = -1) oder Projekt darunter.</summary>
+  /// <summary>Gezeichnete Zeile: Prüfung (Project = -1) oder Projekt darunter; Top in der Rollfläche.</summary>
   TAtlasSetupLine = record
     Result_: Integer;
     Project: Integer;
@@ -73,6 +77,8 @@ type
   /// <summary>Lage nach dem Layout: Zeilen, Hinweis und Fußzeile.</summary>
   TAtlasSetupGeometry = record
     Lines: TArray<TAtlasSetupLine>;
+    /// <summary>Breite der Zeilen: Fenster ohne Bildlaufleiste.</summary>
+    RowsWidth: Integer;
     NoteTop: Integer;
     NoteHeight: Integer;
     FooterTop: Integer;
@@ -85,8 +91,10 @@ type
     ShowAtStart: TProc<Boolean>;
   end;
 
-  /// <summary>Feste Steuerelemente unten im Fenster.</summary>
+  /// <summary>Feste Steuerelemente: Rollfläche der Zeilen und die Fußzeile.</summary>
   TAtlasSetupParts = record
+    Rows: TScrollBox;
+    RowsSurface: TPaintBox;
     CopyButton: TButton;
     RecheckButton: TButton;
     CloseButton: TButton;
@@ -105,11 +113,16 @@ type
     FUpdating: Boolean;
     /// <summary>Layout läuft; die Größenänderungen darin ordnen nicht erneut an.</summary>
     FArranging: Boolean;
+    FWheel: TAtlasBoxWheel;
     FEvents: TAtlasSetupEvents;
     /// <summary>Knopf zum Beheben der Prüfung AIndex; nil ohne.</summary>
     function FixButton(AIndex: Integer): TButton;
     /// <summary>Neuer Knopf ACaption in der Fußleiste.</summary>
     function NewButton(const ACaption: string): TButton;
+    /// <summary>Legt die Rollfläche der Zeilen an.</summary>
+    procedure CreateRows;
+    /// <summary>Zeichnet die Zeilen in der Rollfläche.</summary>
+    procedure RowsPaint(Sender: TObject);
     /// <summary>Ordnet Zeilen und Knöpfe an.</summary>
     procedure Layout;
     /// <summary>Knopf zum Beheben geklickt: meldet die Prüfung.</summary>
@@ -123,6 +136,8 @@ type
   protected
     procedure Paint; override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    /// <summary>Mausrad rollt die Zeilen, auch wenn ein Knopf den Fokus hat.</summary>
+    function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
     procedure Resize; override;
     /// <summary>Farben des neuen Themas holen und neu zeichnen.</summary>
     procedure ThemeChanged; override;
@@ -171,6 +186,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Status.Signal,
   Atlas.Vcl.Controls.StatusDot,
+  Atlas.Vcl.Controls.PaintSurface,
   System.Math,
   Atlas.Vcl.Theme.Service,
   Atlas.Plugin.Setup.Extensions,
@@ -198,6 +214,8 @@ const
   /// Kopfs, Höhe des Fußes, Rand links und rechts, Mitte und Radius der Punkte, Beginn des Texts.</summary>
   cRowPadding = 12;
   cMinRowHeight = 31;
+  /// <summary>So viele Zeilen bleiben auch auf einem niedrigen Bildschirm sichtbar.</summary>
+  cMinVisibleRows = 3;
   cSubRowPadding = 4;
   cHeaderPadding = 4;
   cButtonsHeight = 44;
@@ -574,8 +592,17 @@ type
     /// <summary>Innenbreite, bei der kein Text abgeschnitten wird (#2372): Zeilen samt Knopf, Fußzeile samt Häkchen;
     /// höchstens die Breite des Arbeitsbereichs.</summary>
     function ContentWidth: Integer;
-    /// <summary>Zeilen ab ATop; liefert die Unterkante.</summary>
-    function Lines(ATop: Integer): Integer;
+    /// <summary>Höhe aller Zeilen.</summary>
+    function RowsHeight: Integer;
+    /// <summary>Höhe, die Kopf, Hinweis und Fußzeile im Arbeitsbereich für die Zeilen lassen; ordnet den Hinweis für
+    /// die jetzige Breite an.</summary>
+    function AvailableRowsHeight: Integer;
+    /// <summary>Verbreitert das Fenster auf mindestens AMinWidth.</summary>
+    procedure EnsureWidth(AMinWidth: Integer);
+    /// <summary>Rollfläche unter dem Kopf mit höchstens AMaxHeight; liefert die Unterkante.</summary>
+    function Rows(AMaxHeight: Integer): Integer;
+    /// <summary>Zeilen und ihre Knöpfe in der Rollfläche.</summary>
+    procedure Lines;
     procedure Note(ATop: Integer);
     procedure Footer;
   end;
@@ -584,6 +611,8 @@ type
   TAtlasSetupPainter = record
     Window: TAtlasSetupWindow;
     Metrics: TAtlasSetupMetrics;
+    /// <summary>Zeichenfläche der Zeilen; Kopf, Hinweis und Einstieg zeichnen aufs Fenster.</summary>
+    RowsCanvas: TCanvas;
     procedure Dot(const ACenter: TPoint; ARadius: Integer; AState: TAtlasStatusState);
     procedure Header;
     /// <summary>Breite der Namen und des Stands über alle Projekte von AItem.</summary>
@@ -626,16 +655,17 @@ var
   mButton: TButton;
   mIndex: Integer;
 begin
-  // Je Prüfung ein Knopf; überzählige ausblenden.
+  // Je Prüfung ein Knopf; überzählige ausblenden. Die übrigen behalten ihren Fokus, sonst rollte die Fläche zu dem
+  // Knopf, der ihn bekommt.
   while Length(Window.FFixButtons) < Length(Window.FResults) do
   begin
     mButton := TButton.Create(Window);
-    mButton.Parent := Window;
+    mButton.Parent := Window.FParts.Rows;
     mButton.Tag := Length(Window.FFixButtons);
     mButton.OnClick := Window.FixClick;
     Window.FFixButtons := Window.FFixButtons + [mButton];
   end;
-  for mIndex := 0 to High(Window.FFixButtons) do
+  for mIndex := Length(Window.FResults) to High(Window.FFixButtons) do
   begin
     Window.FFixButtons[mIndex].Visible := False;
   end;
@@ -674,20 +704,66 @@ begin
     Window.ClientWidth));
 end;
 
-function TAtlasSetupArranger.Lines(ATop: Integer): Integer;
+function TAtlasSetupArranger.RowsHeight: Integer;
 var
-  mIndex, mProject, mWidth: Integer;
+  mItem: TAtlasSetupResult;
+begin
+  Result := 0;
+  for mItem in Window.FResults do
+  begin
+    Inc(Result, Metrics.RowHeight + Integer(Length(mItem.Projects)) * Metrics.SubRowHeight);
+  end;
+end;
+
+function TAtlasSetupArranger.AvailableRowsHeight: Integer;
+begin
+  Note(0);
+  Result := Window.Monitor.WorkareaRect.Height - (Window.Height - Window.ClientHeight) - Metrics.HeaderHeight -
+    Window.FGeometry.FooterTop - Metrics.RowHeight - Metrics.ButtonsHeight;
+  Result := Max(Result, cMinVisibleRows * Metrics.RowHeight);
+end;
+
+procedure TAtlasSetupArranger.EnsureWidth(AMinWidth: Integer);
+begin
+  if Window.ClientWidth < AMinWidth then
+  begin
+    Window.ClientWidth := AMinWidth;
+  end;
+end;
+
+function TAtlasSetupArranger.Rows(AMaxHeight: Integer): Integer;
+var
+  mHeight, mShown: Integer;
+begin
+  mHeight := RowsHeight;
+  mShown := Min(mHeight, AMaxHeight);
+  Window.FGeometry.RowsWidth := Window.ClientWidth;
+  if mShown < mHeight then
+  begin
+    Dec(Window.FGeometry.RowsWidth, GetSystemMetrics(SM_CXVSCROLL));
+  end;
+  Window.FParts.Rows.SetBounds(0, Metrics.HeaderHeight, Window.ClientWidth, mShown);
+  Window.FParts.RowsSurface.Height := mHeight;
+  Lines;
+  Result := Metrics.HeaderHeight + mShown;
+end;
+
+procedure TAtlasSetupArranger.Lines;
+var
+  mIndex, mProject, mWidth, mTop, mScrolled: Integer;
   mLine: TAtlasSetupLine;
   mButton: TButton;
   mText: string;
 begin
   Window.FGeometry.Lines := nil;
-  Result := ATop;
+  mTop := 0;
+  // Kinder einer gerollten Fläche liegen um die Rollposition höher.
+  mScrolled := Window.FParts.Rows.VertScrollBar.Position;
   for mIndex := 0 to High(Window.FResults) do
   begin
     mLine.Result_ := mIndex;
     mLine.Project := -1;
-    mLine.Top := Result;
+    mLine.Top := mTop;
     mLine.Height := Metrics.RowHeight;
     Window.FGeometry.Lines := Window.FGeometry.Lines + [mLine];
     mButton := Window.FFixButtons[mIndex];
@@ -696,16 +772,17 @@ begin
     mButton.Visible := mText <> '';
     mWidth := Max(Window.Canvas.TextWidth(mText) + Window.ScaleValue(cFixButtonPadding),
       Window.ScaleValue(cFixButtonMinWidth));
-    mButton.SetBounds(Window.ClientWidth - mWidth - Window.ScaleValue(cEdge),
-      Result + (mLine.Height - Window.ScaleValue(cFixButtonHeight)) div 2, mWidth, Window.ScaleValue(cFixButtonHeight));
-    Inc(Result, mLine.Height);
+    mButton.SetBounds(Window.FGeometry.RowsWidth - mWidth - Window.ScaleValue(cEdge),
+      mTop - mScrolled + (mLine.Height - Window.ScaleValue(cFixButtonHeight)) div 2, mWidth,
+      Window.ScaleValue(cFixButtonHeight));
+    Inc(mTop, mLine.Height);
     for mProject := 0 to High(Window.FResults[mIndex].Projects) do
     begin
       mLine.Project := mProject;
-      mLine.Top := Result;
+      mLine.Top := mTop;
       mLine.Height := Metrics.SubRowHeight;
       Window.FGeometry.Lines := Window.FGeometry.Lines + [mLine];
-      Inc(Result, mLine.Height);
+      Inc(mTop, mLine.Height);
     end;
   end;
 end;
@@ -751,7 +828,7 @@ end;
 procedure TAtlasSetupPainter.Dot(const ACenter: TPoint; ARadius: Integer; AState: TAtlasStatusState);
 begin
   // Signalfarbe mit Rand (#1255), nicht die Textfarben Add/Warn/Error.
-  TAtlasStatusDot.Paint(Window.Canvas, TAtlasStatusDot.AroundCenter(ACenter, ARadius),
+  TAtlasStatusDot.Paint(RowsCanvas, TAtlasStatusDot.AroundCenter(ACenter, ARadius),
     TAtlasStatusSignal.ForState(Window.FColors.Signals, AState));
 end;
 
@@ -796,10 +873,10 @@ begin
   AStatusWidth := 0;
   for mProject in AItem.Projects do
   begin
-    ANameWidth := Max(ANameWidth, Window.Canvas.TextWidth(mProject.Name));
-    AStatusWidth := Max(AStatusWidth, Window.Canvas.TextWidth(TAtlasSetupTexts.ProjectStatus(mProject)));
+    ANameWidth := Max(ANameWidth, RowsCanvas.TextWidth(mProject.Name));
+    AStatusWidth := Max(AStatusWidth, RowsCanvas.TextWidth(TAtlasSetupTexts.ProjectStatus(mProject)));
   end;
-  ANameWidth := Min(ANameWidth, (Window.ClientWidth - Window.ScaleValue(cProjectLeft + cProjectRight)) div
+  ANameWidth := Min(ANameWidth, (Window.FGeometry.RowsWidth - Window.ScaleValue(cProjectLeft + cProjectRight)) div
     cNameShare);
 end;
 
@@ -808,26 +885,26 @@ var
   mFill: TRect;
 begin
   // Schmaler Balken (#2142): Spur in der Linienfarbe, fertig grün, im Aufbau in der Akzentfarbe.
-  Window.Canvas.Pen.Style := psClear;
-  Window.Canvas.Brush.Style := bsSolid;
-  Window.Canvas.Brush.Color := ToColor(Window.FColors.Line);
-  Window.Canvas.Rectangle(AArea.Left, AArea.Top, AArea.Right + 1, AArea.Bottom + 1);
+  RowsCanvas.Pen.Style := psClear;
+  RowsCanvas.Brush.Style := bsSolid;
+  RowsCanvas.Brush.Color := ToColor(Window.FColors.Line);
+  RowsCanvas.Rectangle(AArea.Left, AArea.Top, AArea.Right + 1, AArea.Bottom + 1);
   if APercent > 0 then
   begin
     mFill := AArea;
     mFill.Right := AArea.Left + MulDiv(AArea.Width, APercent, 100);
     if APercent >= 100 then
     begin
-      Window.Canvas.Brush.Color :=
+      RowsCanvas.Brush.Color :=
         ToColor(TAtlasStatusSignal.ForState(Window.FColors.Signals, TAtlasStatusState.Green).Fill);
     end
     else
     begin
-      Window.Canvas.Brush.Color := ToColor(Window.FColors.Accent);
+      RowsCanvas.Brush.Color := ToColor(Window.FColors.Accent);
     end;
-    Window.Canvas.Rectangle(mFill.Left, mFill.Top, mFill.Right + 1, mFill.Bottom + 1);
+    RowsCanvas.Rectangle(mFill.Left, mFill.Top, mFill.Right + 1, mFill.Bottom + 1);
   end;
-  Window.Canvas.Pen.Style := psSolid;
+  RowsCanvas.Pen.Style := psSolid;
 end;
 
 procedure TAtlasSetupPainter.ProjectLine(const ALine: TAtlasSetupLine; const AItem: TAtlasSetupResult);
@@ -841,17 +918,17 @@ begin
   mProject := AItem.Projects[ALine.Project];
   Dot(Point(Window.ScaleValue(cProjectDotCenter), ALine.Top + ALine.Height div 2), Window.ScaleValue(cProjectDotRadius),
     TAtlasSetupTexts.ProjectState(mProject));
-  Window.Canvas.Font.Color := ToColor(Window.FColors.Muted);
+  RowsCanvas.Font.Color := ToColor(Window.FColors.Muted);
   ProjectColumns(AItem, mNameWidth, mStatusWidth);
   mLeft := Window.ScaleValue(cProjectLeft);
-  mRight := Window.ClientWidth - Window.ScaleValue(cProjectRight);
-  Window.Canvas.Brush.Style := bsClear;
+  mRight := Window.FGeometry.RowsWidth - Window.ScaleValue(cProjectRight);
+  RowsCanvas.Brush.Style := bsClear;
   mPart := Rect(mLeft, ALine.Top, mLeft + mNameWidth, ALine.Top + ALine.Height);
-  DrawText(Window.Canvas.Handle, PChar(mProject.Name), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
+  DrawText(RowsCanvas.Handle, PChar(mProject.Name), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
     DT_END_ELLIPSIS);
   mText := TAtlasSetupTexts.ProjectStatus(mProject);
   mPart := Rect(Max(mRight - mStatusWidth, mLeft + mNameWidth), ALine.Top, mRight, ALine.Top + ALine.Height);
-  DrawText(Window.Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
+  DrawText(RowsCanvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
     DT_END_ELLIPSIS);
   mBar := TAtlasSetupTexts.ProjectBar(mProject);
   mMiddle := ALine.Top + ALine.Height div 2;
@@ -871,8 +948,8 @@ var
   mButton: TButton;
 begin
   Dot(Point(Window.ScaleValue(cDotCenter), ALine.Top + ALine.Height div 2), Window.ScaleValue(cDotRadius), AItem.State);
-  Window.Canvas.Brush.Style := bsClear;
-  mRight := Window.ClientWidth - Window.ScaleValue(cEdge);
+  RowsCanvas.Brush.Style := bsClear;
+  mRight := Window.FGeometry.RowsWidth - Window.ScaleValue(cEdge);
   mButton := Window.FixButton(ALine.Result_);
   if (mButton <> nil) and mButton.Visible then
   begin
@@ -880,15 +957,15 @@ begin
   end;
   mPart := Rect(Window.ScaleValue(cTextLeft), ALine.Top, mRight, ALine.Top + ALine.Height);
   mText := TAtlasSetupTexts.ResultText(AItem);
-  Window.Canvas.Font.Color := ToColor(Window.FColors.Text);
-  DrawText(Window.Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
+  RowsCanvas.Font.Color := ToColor(Window.FColors.Text);
+  DrawText(RowsCanvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
     DT_END_ELLIPSIS);
   mDetail := TAtlasSetupTexts.DetailText(AItem);
-  mPart.Left := mPart.Left + Window.Canvas.TextWidth(mText) + Window.ScaleValue(cDetailGap);
+  mPart.Left := mPart.Left + RowsCanvas.TextWidth(mText) + Window.ScaleValue(cDetailGap);
   if (mDetail <> '') and (mPart.Left < mPart.Right) then
   begin
-    Window.Canvas.Font.Color := ToColor(Window.FColors.Muted);
-    DrawText(Window.Canvas.Handle, PChar(mDetail), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
+    RowsCanvas.Font.Color := ToColor(Window.FColors.Muted);
+    DrawText(RowsCanvas.Handle, PChar(mDetail), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
       DT_END_ELLIPSIS);
   end;
 end;
@@ -956,6 +1033,7 @@ begin
   DoubleBuffered := True;
   Color := ToColor(FColors.Surface);
   OnClose := FormClose;
+  CreateRows;
   FParts.CopyButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupCopy));
   FParts.RecheckButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupRecheck));
   FParts.CloseButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupClose));
@@ -969,6 +1047,19 @@ begin
   Layout;
 end;
 
+procedure TAtlasSetupWindow.CreateRows;
+begin
+  FParts.Rows := TScrollBox.Create(Self);
+  FParts.Rows.Parent := Self;
+  FParts.Rows.BorderStyle := bsNone;
+  FParts.Rows.HorzScrollBar.Visible := False;
+  FParts.Rows.VertScrollBar.Tracking := True;
+  FParts.RowsSurface := TAtlasPaintSurface.Create(Self);
+  FParts.RowsSurface.Parent := FParts.Rows;
+  FParts.RowsSurface.Align := alTop;
+  FParts.RowsSurface.OnPaint := RowsPaint;
+end;
+
 function TAtlasSetupWindow.FixButton(AIndex: Integer): TButton;
 begin
   Result := nil;
@@ -978,20 +1069,27 @@ begin
   end;
 end;
 
-procedure TAtlasSetupWindow.Paint;
+procedure TAtlasSetupWindow.RowsPaint(Sender: TObject);
 var
   mPainter: TAtlasSetupPainter;
   mLine: TAtlasSetupLine;
+  mClip: TRect;
 begin
   mPainter.Window := Self;
   mPainter.Metrics.Window := Self;
-  Canvas.Font := Font;
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := ToColor(FColors.Surface);
-  Canvas.FillRect(ClientRect);
-  mPainter.Header;
+  mPainter.RowsCanvas := FParts.RowsSurface.Canvas;
+  mPainter.RowsCanvas.Font := Font;
+  mPainter.RowsCanvas.Brush.Style := bsSolid;
+  mPainter.RowsCanvas.Brush.Color := ToColor(FColors.Surface);
+  mPainter.RowsCanvas.FillRect(FParts.RowsSurface.ClientRect);
+  mClip := mPainter.RowsCanvas.ClipRect;
   for mLine in FGeometry.Lines do
   begin
+    // Beim Rollen nur die sichtbaren Zeilen zeichnen.
+    if (mLine.Top >= mClip.Bottom) or (mLine.Top + mLine.Height <= mClip.Top) then
+    begin
+      Continue;
+    end;
     if mLine.Project >= 0 then
     begin
       mPainter.ProjectLine(mLine, FResults[mLine.Result_]);
@@ -1001,6 +1099,19 @@ begin
       mPainter.ResultLine(mLine, FResults[mLine.Result_]);
     end;
   end;
+end;
+
+procedure TAtlasSetupWindow.Paint;
+var
+  mPainter: TAtlasSetupPainter;
+begin
+  mPainter.Window := Self;
+  mPainter.Metrics.Window := Self;
+  Canvas.Font := Font;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := ToColor(FColors.Surface);
+  Canvas.FillRect(ClientRect);
+  mPainter.Header;
   mPainter.Note;
   mPainter.TryIt;
   Canvas.Pen.Color := ToColor(FColors.Line);
@@ -1010,6 +1121,8 @@ begin
 end;
 
 procedure TAtlasSetupWindow.KeyDown(var Key: Word; Shift: TShiftState);
+var
+  mPage: Integer;
 begin
   if Key = VK_ESCAPE then
   begin
@@ -1017,7 +1130,27 @@ begin
     Close;
     Exit;
   end;
+  if Key in [VK_PRIOR, VK_NEXT] then
+  begin
+    mPage := FParts.Rows.ClientHeight;
+    if Key = VK_PRIOR then
+    begin
+      mPage := -mPage;
+    end;
+    FParts.Rows.VertScrollBar.Position := FParts.Rows.VertScrollBar.Position + mPage;
+    Key := 0;
+    Exit;
+  end;
   inherited;
+end;
+
+function TAtlasSetupWindow.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean;
+var
+  mMetrics: TAtlasSetupMetrics;
+begin
+  mMetrics.Window := Self;
+  Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos) or
+    FWheel.Scroll(FParts.Rows, WheelDelta, mMetrics.SubRowHeight);
 end;
 
 procedure TAtlasSetupWindow.Resize;
@@ -1047,7 +1180,7 @@ end;
 procedure TAtlasSetupWindow.Layout;
 var
   mArranger: TAtlasSetupArranger;
-  mMinWidth: Integer;
+  mMinWidth, mRowsHeight, mOldHeight: Integer;
 begin
   if FArranging then
   begin
@@ -1058,25 +1191,36 @@ begin
     mArranger.Window := Self;
     mArranger.Metrics.Window := Self;
     Canvas.Font := Font;
-    // Breite bleibt, wie der Benutzer sie gezogen hat; die Höhe folgt dem Inhalt.
+    // Breite bleibt, wie der Benutzer sie gezogen hat; die Höhe folgt dem Inhalt, soweit der Bildschirm reicht.
+    mOldHeight := Height;
     Constraints.MinWidth := 0;
     Constraints.MinHeight := 0;
     Constraints.MaxHeight := 0;
     mMinWidth := mArranger.ContentWidth;
-    if ClientWidth < mMinWidth then
-    begin
-      ClientWidth := mMinWidth;
-    end;
+    mArranger.EnsureWidth(mMinWidth);
     mArranger.EnsureFixButtons;
-    mArranger.Note(mArranger.Lines(mArranger.Metrics.HeaderHeight));
+    mRowsHeight := mArranger.AvailableRowsHeight;
+    if mArranger.RowsHeight > mRowsHeight then
+    begin
+      mMinWidth := Min(mMinWidth + GetSystemMetrics(SM_CXVSCROLL), Monitor.WorkareaRect.Width - (Width - ClientWidth));
+      mArranger.EnsureWidth(mMinWidth);
+      mRowsHeight := mArranger.AvailableRowsHeight;
+    end;
+    mArranger.Note(mArranger.Rows(mRowsHeight));
     mArranger.Footer;
     Constraints.MinWidth := Width - ClientWidth + mMinWidth;
     Constraints.MinHeight := Height;
     Constraints.MaxHeight := Height;
+    // Ein gewachsenes Fenster ragte sonst unten aus dem Bildschirm.
+    if Visible and (Height > mOldHeight) then
+    begin
+      MakeFullyVisible(Monitor);
+    end;
   finally
     FArranging := False;
   end;
   Invalidate;
+  FParts.Rows.Invalidate;
 end;
 
 procedure TAtlasSetupWindow.FixClick(Sender: TObject);
@@ -1156,6 +1300,7 @@ begin
   Color := ToColor(FColors.Surface);
   FParts.ShowAtStart.Font.Color := ToColor(FColors.Text);
   Invalidate;
+  FParts.Rows.Invalidate;
 end;
 
 procedure TAtlasSetupWindow.SetTryKey(const AKey: string);

@@ -54,12 +54,26 @@ type
     /// des Häkchens vor „Bericht kopieren“ ab, auf Englisch wie auf Deutsch.</summary>
     [Test]
     procedure NoTextCutAtMinimumWidth;
+    /// <summary>Viele Projekte: Das Fenster bleibt im Arbeitsbereich, die Fußzeile bleibt sichtbar.</summary>
+    [Test]
+    procedure ManyProjectsStayOnScreen;
+    /// <summary>Viele Projekte: Mausrad und Bild auf/ab rollen bis zur letzten Prüfung, ein neuer Stand behält die
+    /// Stelle.</summary>
+    [Test]
+    procedure ManyProjectsScroll;
+    /// <summary>Passt alles auf den Bildschirm, gibt es keine Bildlaufleiste.</summary>
+    [Test]
+    procedure FewProjectsNeedNoScrolling;
   end;
 
 implementation
 
 uses
+  Winapi.Windows,
   System.SysUtils,
+  System.Classes,
+  System.Types,
+  Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Lines,
@@ -70,6 +84,10 @@ uses
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Base.Setup.Hosting.Texts,
   Atlas.IDE.Base.Setup.Hosting.Window;
+
+type
+  /// <summary>Tasten und Mausrad ohne sichtbares Fenster.</summary>
+  TAtlasSetupWindowAccess = class(TAtlasSetupWindow);
 
 var
   Language: TAtlasLanguage;
@@ -495,6 +513,99 @@ procedure TAtlasSetupWindowTests.NoTextCutAtMinimumWidth;
 begin
   AssertTextsFit(TAtlasLanguage.English);
   AssertTextsFit(TAtlasLanguage.German);
+end;
+
+/// <summary>Eingabe mit so vielen Projekten, dass die Zeilen auf keinen Bildschirm passen.</summary>
+function ManyProjects: TAtlasSetupInput;
+const
+  cProjects = 400;
+var
+  mIndex: Integer;
+begin
+  Result := Input;
+  Result.Projects := nil;
+  for mIndex := 1 to cProjects do
+  begin
+    Result.Projects := Result.Projects + ['Projekt' + IntToStr(mIndex)];
+  end;
+end;
+
+/// <summary>Rollfläche der Zeilen; sie trägt die Knöpfe der Prüfungen.</summary>
+function RowsOf(AWindow: TAtlasSetupWindow): TScrollBox;
+begin
+  Assert.IsTrue(AWindow.FixButtons[4].Parent is TScrollBox, 'Zeilen liegen in einer Rollfläche');
+  Result := TScrollBox(AWindow.FixButtons[4].Parent);
+end;
+
+procedure TAtlasSetupWindowTests.ManyProjectsStayOnScreen;
+var
+  mWindow: TAtlasSetupWindow;
+begin
+  mWindow := TAtlasSetupWindow.CreateSetup(nil, TAtlasColors.Light);
+  try
+    mWindow.SetResults(TAtlasSetupChecklist.Evaluate(ManyProjects));
+    Assert.IsTrue(mWindow.Height <= mWindow.Monitor.WorkareaRect.Height,
+      Format('Fenster passt auf den Bildschirm (%d <= %d)', [mWindow.Height, mWindow.Monitor.WorkareaRect.Height]));
+    Assert.IsTrue(mWindow.Width <= mWindow.Monitor.WorkareaRect.Width,
+      Format('Breite passt auf den Bildschirm (%d <= %d)', [mWindow.Width, mWindow.Monitor.WorkareaRect.Width]));
+    Assert.IsTrue(mWindow.CloseButton.Top + mWindow.CloseButton.Height <= mWindow.ClientHeight,
+      'Fußzeile im Fenster');
+  finally
+    mWindow.Free;
+  end;
+end;
+
+procedure TAtlasSetupWindowTests.ManyProjectsScroll;
+var
+  mWindow: TAtlasSetupWindow;
+  mRows: TScrollBox;
+  mPosition: Integer;
+  mKey: Word;
+begin
+  mWindow := TAtlasSetupWindow.CreateSetup(nil, TAtlasColors.Light);
+  try
+    mWindow.SetResults(TAtlasSetupChecklist.Evaluate(ManyProjects));
+    mRows := RowsOf(mWindow);
+    mRows.HandleNeeded;
+    Assert.IsTrue(mRows.VertScrollBar.Range > mRows.ClientHeight, 'mehr Zeilen als Platz');
+    Assert.IsTrue(mWindow.FixButtons[4].Top >= mRows.ClientHeight, 'Error Insight liegt erst unterhalb');
+    Assert.IsTrue(mWindow.FixButtons[4].Left + mWindow.FixButtons[4].Width <= mRows.ClientWidth,
+      'Knopf neben der Bildlaufleiste');
+    mKey := VK_NEXT;
+    TAtlasSetupWindowAccess(mWindow).KeyDown(mKey, []);
+    Assert.IsTrue(mRows.VertScrollBar.Position > 0, 'Bild ab rollt');
+    mKey := VK_PRIOR;
+    TAtlasSetupWindowAccess(mWindow).KeyDown(mKey, []);
+    Assert.AreEqual(0, mRows.VertScrollBar.Position, 'Bild auf rollt zurück');
+    Assert.IsTrue(TAtlasSetupWindowAccess(mWindow).DoMouseWheel([], -WHEEL_DELTA, Point(0, 0)), 'Mausrad');
+    Assert.IsTrue(mRows.VertScrollBar.Position > 0, 'Mausrad rollt');
+    mRows.VertScrollBar.Position := mRows.VertScrollBar.Range;
+    mPosition := mRows.VertScrollBar.Position;
+    Assert.IsTrue(mWindow.FixButtons[4].Top + mWindow.FixButtons[4].Height <= mRows.ClientHeight,
+      'letzter Knopf erreichbar');
+    mWindow.SetResults(TAtlasSetupChecklist.Evaluate(ManyProjects));
+    Assert.AreEqual(mPosition, mRows.VertScrollBar.Position, 'neuer Stand behält die Stelle');
+    Assert.IsTrue(mWindow.FixButtons[4].Top + mWindow.FixButtons[4].Height <= mRows.ClientHeight,
+      'Knopf bleibt nach neuem Stand an seiner Zeile');
+  finally
+    mWindow.Free;
+  end;
+end;
+
+procedure TAtlasSetupWindowTests.FewProjectsNeedNoScrolling;
+var
+  mWindow: TAtlasSetupWindow;
+  mRows: TScrollBox;
+begin
+  mWindow := TAtlasSetupWindow.CreateSetup(nil, TAtlasColors.Light);
+  try
+    mWindow.SetResults(TAtlasSetupChecklist.Evaluate(Input));
+    mRows := RowsOf(mWindow);
+    mRows.HandleNeeded;
+    Assert.AreEqual(mRows.Width, mRows.ClientWidth, 'keine Bildlaufleiste');
+  finally
+    mWindow.Free;
+  end;
 end;
 
 initialization
