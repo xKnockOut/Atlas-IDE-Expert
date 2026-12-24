@@ -180,6 +180,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.VersionControl.CommitSplit.Contract,
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan,
+  Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame.Tests,
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests;
 
 const
@@ -353,10 +354,7 @@ end;
 
 procedure TAtlasCommitSplitSessionTests.Select(ANode: Integer);
 begin
-  FFrame.Tree.Select(FFrame.Tree.Items[ANode]);
-  // Beim Auswählen per Code meldet die VCL OnChange, bevor die Auswahl steht; bei Maus und Tastatur danach. Deshalb
-  // wie SelectGroup noch einmal melden.
-  FFrame.Tree.OnChange(FFrame.Tree, FFrame.Tree.Items[ANode]);
+  SelectNode(FFrame.Tree, ANode);
 end;
 
 procedure TAtlasCommitSplitSessionTests.LoadsProposal;

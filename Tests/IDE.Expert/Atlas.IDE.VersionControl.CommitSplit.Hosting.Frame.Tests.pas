@@ -6,6 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Vcl.ComCtrls,
   Vcl.Forms,
   Vcl.Menus,
   Atlas.Plugin.Localization.Strings,
@@ -84,6 +85,9 @@ type
     procedure UnboundIsSilent;
   end;
 
+/// <summary>Wählt den Knoten ANode in ATree wie mit Maus oder Tastatur; auch für die Tests der Sitzung.</summary>
+procedure SelectNode(ATree: TTreeView; ANode: Integer);
+
 implementation
 
 uses
@@ -94,6 +98,14 @@ uses
   Atlas.IDE.VersionControl.CommitSplit.Contract,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.Tests;
+
+procedure SelectNode(ATree: TTreeView; ANode: Integer);
+begin
+  ATree.Select(ATree.Items[ANode]);
+  // Beim Auswählen per Code meldet die VCL OnChange, bevor die Auswahl steht; bei Maus und Tastatur danach. Deshalb
+  // wie SelectGroup noch einmal melden.
+  ATree.OnChange(ATree, ATree.Items[ANode]);
+end;
 
 const
   /// <summary>Knoten der Beispielaufteilung.</summary>
@@ -223,10 +235,7 @@ end;
 
 procedure TAtlasCommitSplitFrameTests.Select(ANode: Integer);
 begin
-  FFrame.Tree.Select(FFrame.Tree.Items[ANode]);
-  // Beim Auswählen per Code meldet die VCL OnChange, bevor die Auswahl steht; bei Maus und Tastatur danach. Deshalb
-  // wie SelectGroup noch einmal melden.
-  FFrame.Tree.OnChange(FFrame.Tree, FFrame.Tree.Items[ANode]);
+  SelectNode(FFrame.Tree, ANode);
 end;
 
 procedure TAtlasCommitSplitFrameTests.ShowsSplit;

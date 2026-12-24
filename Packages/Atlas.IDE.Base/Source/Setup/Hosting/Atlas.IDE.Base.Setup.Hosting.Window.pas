@@ -36,8 +36,7 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Setup.Checklist,
-  Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Base.Platform.Diagnostics.Grid;
+  Atlas.Vcl.Forms.Dialog;
 
 type
   /// <summary>Texte der Einrichtung in der Sprache der IDE aus Befund und Werten der Prüfung.</summary>
@@ -82,6 +81,10 @@ type
     NoteTop: Integer;
     NoteHeight: Integer;
     FooterTop: Integer;
+    /// <summary>Layout läuft; die Größenänderungen darin ordnen nicht erneut an.</summary>
+    Arranging: Boolean;
+    /// <summary>Rest der Mausraddrehung unter einem Pixel.</summary>
+    WheelRest: Integer;
   end;
 
   TAtlasSetupEvents = record
@@ -111,16 +114,11 @@ type
     FTryKey: string;
     FNote: string;
     FUpdating: Boolean;
-    /// <summary>Layout läuft; die Größenänderungen darin ordnen nicht erneut an.</summary>
-    FArranging: Boolean;
-    FWheel: TAtlasBoxWheel;
     FEvents: TAtlasSetupEvents;
     /// <summary>Knopf zum Beheben der Prüfung AIndex; nil ohne.</summary>
     function FixButton(AIndex: Integer): TButton;
     /// <summary>Neuer Knopf ACaption in der Fußleiste.</summary>
     function NewButton(const ACaption: string): TButton;
-    /// <summary>Legt die Rollfläche der Zeilen an.</summary>
-    procedure CreateRows;
     /// <summary>Zeichnet die Zeilen in der Rollfläche.</summary>
     procedure RowsPaint(Sender: TObject);
     /// <summary>Ordnet Zeilen und Knöpfe an.</summary>
@@ -189,6 +187,7 @@ uses
   Atlas.Vcl.Controls.PaintSurface,
   System.Math,
   Atlas.Vcl.Theme.Service,
+  Atlas.Plugin.Diagnostics.GridLayout,
   Atlas.Plugin.Setup.Extensions,
   Atlas.IDE.Base.Setup.Hosting.Texts;
 
@@ -1033,7 +1032,15 @@ begin
   DoubleBuffered := True;
   Color := ToColor(FColors.Surface);
   OnClose := FormClose;
-  CreateRows;
+  FParts.Rows := TScrollBox.Create(Self);
+  FParts.Rows.Parent := Self;
+  FParts.Rows.BorderStyle := bsNone;
+  FParts.Rows.HorzScrollBar.Visible := False;
+  FParts.Rows.VertScrollBar.Tracking := True;
+  FParts.RowsSurface := TAtlasPaintSurface.Create(Self);
+  FParts.RowsSurface.Parent := FParts.Rows;
+  FParts.RowsSurface.Align := alTop;
+  FParts.RowsSurface.OnPaint := RowsPaint;
   FParts.CopyButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupCopy));
   FParts.RecheckButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupRecheck));
   FParts.CloseButton := NewButton(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupClose));
@@ -1045,19 +1052,6 @@ begin
   FParts.ShowAtStart.OnClick := ShowAtStartClick;
   FTryKey := 'Strg+Leertaste';
   Layout;
-end;
-
-procedure TAtlasSetupWindow.CreateRows;
-begin
-  FParts.Rows := TScrollBox.Create(Self);
-  FParts.Rows.Parent := Self;
-  FParts.Rows.BorderStyle := bsNone;
-  FParts.Rows.HorzScrollBar.Visible := False;
-  FParts.Rows.VertScrollBar.Tracking := True;
-  FParts.RowsSurface := TAtlasPaintSurface.Create(Self);
-  FParts.RowsSurface.Parent := FParts.Rows;
-  FParts.RowsSurface.Align := alTop;
-  FParts.RowsSurface.OnPaint := RowsPaint;
 end;
 
 function TAtlasSetupWindow.FixButton(AIndex: Integer): TButton;
@@ -1105,6 +1099,7 @@ procedure TAtlasSetupWindow.Paint;
 var
   mPainter: TAtlasSetupPainter;
 begin
+  inherited;
   mPainter.Window := Self;
   mPainter.Metrics.Window := Self;
   Canvas.Font := Font;
@@ -1147,10 +1142,20 @@ end;
 function TAtlasSetupWindow.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean;
 var
   mMetrics: TAtlasSetupMetrics;
+  mBar: TControlScrollBar;
+  mBefore: Integer;
 begin
+  Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos);
+  if Result then
+  begin
+    Exit;
+  end;
   mMetrics.Window := Self;
-  Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos) or
-    FWheel.Scroll(FParts.Rows, WheelDelta, mMetrics.SubRowHeight);
+  mBar := FParts.Rows.VertScrollBar;
+  mBefore := mBar.Position;
+  mBar.Position := mBefore + TAtlasGridLayout.WheelPixels(FGeometry.WheelRest, WheelDelta, Mouse.WheelScrollLines,
+    mMetrics.SubRowHeight, FParts.Rows.ClientHeight);
+  Result := mBar.Position <> mBefore;
 end;
 
 procedure TAtlasSetupWindow.Resize;
@@ -1182,11 +1187,11 @@ var
   mArranger: TAtlasSetupArranger;
   mMinWidth, mRowsHeight, mOldHeight: Integer;
 begin
-  if FArranging then
+  if FGeometry.Arranging then
   begin
     Exit;
   end;
-  FArranging := True;
+  FGeometry.Arranging := True;
   try
     mArranger.Window := Self;
     mArranger.Metrics.Window := Self;
@@ -1217,7 +1222,7 @@ begin
       MakeFullyVisible(Monitor);
     end;
   finally
-    FArranging := False;
+    FGeometry.Arranging := False;
   end;
   Invalidate;
   FParts.Rows.Invalidate;
