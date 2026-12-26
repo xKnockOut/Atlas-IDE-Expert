@@ -180,6 +180,8 @@ end;
 
 procedure TAtlasServerToolsTests.TearDown;
 begin
+  // Beendet einen noch laufenden Server; er und seine Verbindung hielten sich sonst gegenseitig fest.
+  FRegistry.UnregisterModule('Modul');
   FConnection := nil;
   FTools := nil;
   FScope := nil;

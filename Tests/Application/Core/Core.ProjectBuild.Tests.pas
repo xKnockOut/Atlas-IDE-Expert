@@ -43,6 +43,9 @@ type
     FLogged: TArray<string>;
     /// <summary>Nachgestelltes dcc.</summary>
     function Compile(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <summary>Compiler, der Compile aufruft; eigene Routine, sonst hielte sich der Rahmen von Host selbst fest.
+    /// </summary>
+    function NewCompiler: ICompilerProcess;
     /// <summary>Merkt den Protokolleintrag AText, wenn er die Sperrdatei nennt.</summary>
     procedure TakeLog(const AText: string);
     /// <summary>Zugang zu dcc, Installation und Einstellungen des Tests.</summary>
@@ -294,20 +297,23 @@ begin
   end;
 end;
 
+function TProjectBuildTests.NewCompiler: ICompilerProcess;
+begin
+  Result := TFakeCompiler.Create(Compile);
+end;
+
 function TProjectBuildTests.Host: TProjectBuildHost;
 var
-  mCompile: TCompileFunc;
   mTake: TCompilerLineEvent;
   mLogger: TLogger;
   mSink: ILogSink;
 begin
-  mCompile := Compile;
   mTake := TakeLog;
   Result := Default(TProjectBuildHost);
   Result.NewProcess :=
     function: ICompilerProcess
     begin
-      Result := TFakeCompiler.Create(mCompile);
+      Result := NewCompiler;
     end;
   Result.Factories.InstalledVersions :=
     function: TArray<string>

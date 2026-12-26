@@ -10,6 +10,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Core.Tracker.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -54,6 +55,9 @@ type
     FMoved: string;
     /// <summary>Sperre der ersten Karte, als das Laden begann.</summary>
     FLockAtLoad: string;
+    /// <summary>Tracker, der jedes Verschieben in FMoved merkt; eigene Routine, sonst hielten er und der Rahmen von
+    /// Hooks sich gegenseitig fest.</summary>
+    function NewTracker: IAtlasTrackerProvider;
     /// <summary>Zugänge der Steuerung: Board aus SampleBoard, Rechte ARights, „Beginnen“ mit cStart und „Prüfen …“ mit
     /// cReview gesperrt.</summary>
     function Hooks(const ARights: IAtlasTrackerRights): TAtlasBoardHooks;
@@ -121,7 +125,6 @@ uses
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
@@ -339,15 +342,20 @@ begin
   TAtlasStrings.Language := TAtlasLanguage(FSaved);
 end;
 
-function TAtlasIdeBoardLockTests.Hooks(const ARights: IAtlasTrackerRights): TAtlasBoardHooks;
-var
-  mTracker: IAtlasTrackerProvider;
+function TAtlasIdeBoardLockTests.NewTracker: IAtlasTrackerProvider;
 begin
-  mTracker := TBoardTestTracker.Create(
+  Result := TBoardTestTracker.Create(
     procedure(AMove: TAtlasBoardMove)
     begin
       FMoved := AMove.Card.Key + ': ' + AMove.Comment + ' für ' + AMove.Audience.Group.Name;
     end);
+end;
+
+function TAtlasIdeBoardLockTests.Hooks(const ARights: IAtlasTrackerRights): TAtlasBoardHooks;
+var
+  mTracker: IAtlasTrackerProvider;
+begin
+  mTracker := NewTracker;
   Result := Default(TAtlasBoardHooks);
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider

@@ -355,6 +355,8 @@ end;
 procedure TAtlasIdeMergeRisksTests.TearDown;
 begin
   TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
+  // Ein nicht zugestelltes Ergebnis hält die Dienste und damit FVcs selbst fest.
+  FVcs.FPending := nil;
   FVcsRef := nil;
   FPlanRef := nil;
   FBarRef := nil;

@@ -96,9 +96,15 @@ const
   cCheckKind = 'check';
 
 /// <summary>Keine Projektdateien vorab: Der volle Pfad der Arbeitskopie genügt.</summary>
-function NoCandidates: TArray<string>;
+/// <remarks>Liefert die Methodenreferenz fertig: Entstünde sie erst in IdeBuildOf in mOpen, das dessen anonyme Methode
+/// einfängt, hielte sich deren Rahmen selbst fest und käme nie frei.</remarks>
+function NoCandidates: TFunc<TArray<string>>;
 begin
-  Result := nil;
+  Result :=
+    function: TArray<string>
+    begin
+      Result := nil;
+    end;
 end;
 
 /// <summary>Baut das Projekt eines Stands in der laufenden IDE.</summary>
@@ -111,7 +117,7 @@ begin
   mIde := TMcpIde.ForWorkspace(AContext.Adapters.Process, AContext.Workspace);
   mRoot := AContext.Root;
   mOpen := IdeOpenOf(AContext);
-  mOpen.Candidates := NoCandidates;
+  mOpen.Candidates := NoCandidates();
   mOpen.MayOpen := TMcpTestStateCalls.AskOnce(mOpen.MayOpen);
   mOpen.Temporary := True;
   Result :=

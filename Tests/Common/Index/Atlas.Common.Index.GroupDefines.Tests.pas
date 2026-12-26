@@ -525,6 +525,8 @@ begin
     mSecond();
   end;
   FFiles.BeforeReadText := nil;
+  // Die anonyme Methode oben fängt mSecond ein, und mSecond hält denselben Rahmen: ohne nil käme er nie frei.
+  mSecond := nil;
   Result := SharedRank;
 end;
 

@@ -27,6 +27,9 @@ type
     FLast: TCompilerRequest;
     /// <summary>Stellt das Skript nach.</summary>
     function Answer(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <summary>Prozessläufer, der Answer aufruft; eigene Routine, sonst hielte sich der Rahmen von Host selbst fest.
+    /// </summary>
+    function NewProcess: ICompilerProcess;
     /// <summary>Host mit dem nachgestellten Skript, ohne Delphi.</summary>
     function Host: TCoreBuildHost;
     /// <summary>--build mit der zweiten IDE und AArgs; Exit-Code.</summary>
@@ -163,16 +166,18 @@ begin
   Result := FScriptExit;
 end;
 
+function TLinterBuildTests.NewProcess: ICompilerProcess;
+begin
+  Result := TAnsweringProcess.Create(Answer);
+end;
+
 function TLinterBuildTests.Host: TCoreBuildHost;
-var
-  mAnswer: TAnswer;
 begin
   Result := Default(TCoreBuildHost);
-  mAnswer := Answer;
   Result.NewProcess :=
     function: ICompilerProcess
     begin
-      Result := TAnsweringProcess.Create(mAnswer);
+      Result := NewProcess;
     end;
   Result.Logger := TLogger.Create;
   Result.PowerShell := 'pwsh';

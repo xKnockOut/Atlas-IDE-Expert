@@ -67,6 +67,9 @@ type
     FLines: TArray<string>;
     /// <summary>Hängt ALine an FLines und behält die letzten.</summary>
     procedure AddLine(const ALine: string);
+    /// <summary>AddLine als Methodenreferenz. Eigene Routine: Entstünde sie in JobProc in einer Variablen, die dessen
+    /// anonyme Methode einfängt, hielte sich deren Rahmen selbst fest und käme nie frei.</summary>
+    function LineEvent: TCompilerLineEvent;
     /// <summary>Arbeit des Hintergrund-Threads: AProcess mit ARequest ausführen und das Ende melden; AReport ist der
     /// Bericht, den der Lauf schreibt.</summary>
     function JobProc(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest; const AReport: string): TProc;
@@ -236,6 +239,11 @@ begin
   end;
 end;
 
+function TLinterCorpusJob.LineEvent: TCompilerLineEvent;
+begin
+  Result := AddLine;
+end;
+
 procedure TLinterCorpusJob.Finish(AState: TJobState);
 begin
   System.TMonitor.Enter(FLock);
@@ -274,7 +282,7 @@ begin
   mProcess := AProcess;
   mRequest := ARequest;
   mReport := AReport;
-  mOnLine := AddLine;
+  mOnLine := LineEvent();
   Result :=
     procedure
     var
