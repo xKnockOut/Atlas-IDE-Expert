@@ -749,15 +749,13 @@ end;
 
 procedure TAtlasSetupArranger.Lines;
 var
-  mIndex, mProject, mWidth, mTop, mScrolled: Integer;
+  mIndex, mProject, mWidth, mTop: Integer;
   mLine: TAtlasSetupLine;
   mButton: TButton;
   mText: string;
 begin
   Window.FGeometry.Lines := nil;
   mTop := 0;
-  // Kinder einer gerollten Fläche liegen um die Rollposition höher.
-  mScrolled := Window.FParts.Rows.VertScrollBar.Position;
   for mIndex := 0 to High(Window.FResults) do
   begin
     mLine.Result_ := mIndex;
@@ -771,9 +769,11 @@ begin
     mButton.Visible := mText <> '';
     mWidth := Max(Window.Canvas.TextWidth(mText) + Window.ScaleValue(cFixButtonPadding),
       Window.ScaleValue(cFixButtonMinWidth));
+    // Kinder einer gerollten Fläche liegen um die Rollposition höher. Je Knopf neu lesen: Rückt der bisher unterste
+    // nach oben, wird die Fläche kürzer und die VCL rollt mit.
     mButton.SetBounds(Window.FGeometry.RowsWidth - mWidth - Window.ScaleValue(cEdge),
-      mTop - mScrolled + (mLine.Height - Window.ScaleValue(cFixButtonHeight)) div 2, mWidth,
-      Window.ScaleValue(cFixButtonHeight));
+      mTop - Window.FParts.Rows.VertScrollBar.Position + (mLine.Height - Window.ScaleValue(cFixButtonHeight)) div 2,
+      mWidth, Window.ScaleValue(cFixButtonHeight));
     Inc(mTop, mLine.Height);
     for mProject := 0 to High(Window.FResults[mIndex].Projects) do
     begin

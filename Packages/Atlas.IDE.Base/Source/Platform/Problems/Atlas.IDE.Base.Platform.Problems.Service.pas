@@ -1119,6 +1119,8 @@ begin
     procedure
     begin
       SaveLayout(AFrame);
+      // Mit „Nur neu“ ausgeblendet gilt auch der Filter nicht mehr.
+      UpdateNewCode;
       // „Offene zuerst“ braucht die geöffneten Module: gleich neu füllen statt beim nächsten Takt.
       Refresh(True);
     end;

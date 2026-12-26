@@ -61,6 +61,10 @@ type
     /// Stelle.</summary>
     [Test]
     procedure ManyProjectsScroll;
+    /// <summary>Nach unten gerollt, dann wenige Projekte: Auch ein erst jetzt sichtbarer Knopf steht an seiner
+    /// Zeile.</summary>
+    [Test]
+    procedure FewerProjectsAfterScrolling;
     /// <summary>Passt alles auf den Bildschirm, gibt es keine Bildlaufleiste.</summary>
     [Test]
     procedure FewProjectsNeedNoScrolling;
@@ -588,6 +592,53 @@ begin
     Assert.IsTrue(mWindow.FixButtons[4].Top + mWindow.FixButtons[4].Height <= mRows.ClientHeight,
       'Knopf bleibt nach neuem Stand an seiner Zeile');
   finally
+    mWindow.Free;
+  end;
+end;
+
+/// <summary>Ergebnisse mit Knopf an jeder Prüfung; die letzte auf Wunsch ohne.</summary>
+function AllWithFix(const AInput: TAtlasSetupInput; ALastToo: Boolean): TArray<TAtlasSetupResult>;
+var
+  mIndex: Integer;
+begin
+  Result := TAtlasSetupChecklist.Evaluate(AInput);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex].Fix := TAtlasSetupFix.Explain;
+  end;
+  if not ALastToo then
+  begin
+    Result[High(Result)].Fix := TAtlasSetupFix.None;
+  end;
+end;
+
+procedure TAtlasSetupWindowTests.FewerProjectsAfterScrolling;
+var
+  mWindow, mFresh: TAtlasSetupWindow;
+  mRows: TScrollBox;
+  mResults: TArray<TAtlasSetupResult>;
+  mIndex: Integer;
+begin
+  mResults := AllWithFix(Input, True);
+  mFresh := nil;
+  mWindow := TAtlasSetupWindow.CreateSetup(nil, TAtlasColors.Light);
+  try
+    mFresh := TAtlasSetupWindow.CreateSetup(nil, TAtlasColors.Light);
+    mFresh.SetResults(mResults);
+    mWindow.SetResults(AllWithFix(ManyProjects, False));
+    mRows := RowsOf(mWindow);
+    mRows.HandleNeeded;
+    mRows.VertScrollBar.Position := mRows.VertScrollBar.Range;
+    Assert.IsTrue(mRows.VertScrollBar.Position > 0, 'nach unten gerollt');
+    mWindow.SetResults(mResults);
+    Assert.AreEqual(0, mRows.VertScrollBar.Position, 'alles passt, nichts mehr gerollt');
+    for mIndex := 0 to High(mResults) do
+    begin
+      Assert.AreEqual(mFresh.FixButtons[mIndex].Top, mWindow.FixButtons[mIndex].Top,
+        'Knopf an seiner Zeile: ' + IntToStr(mIndex));
+    end;
+  finally
+    mFresh.Free;
     mWindow.Free;
   end;
 end;
