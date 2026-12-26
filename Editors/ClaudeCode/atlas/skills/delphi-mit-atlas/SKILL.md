@@ -21,11 +21,18 @@ sind schneller und genauer als Textsuche und das Lesen ganzer Dateien.
    - `get_impact` vor einer Änderung an einer Methode oder einem Typ: betroffene Stellen über mehrere Ebenen und die Tests, die danach mit `run_tests` laufen sollten
    - `get_unit_outline` statt eine ganze Unit zu lesen
    - `get_dfm_info` bzw. `get_component_info` für Formulare und Komponenten
+   - `get_notes` für Notizen und Lesezeichen, die der Benutzer an einer Unit oder Routine hinterlassen hat
+   - `search_history` bei „Wann kam das dazu?“ oder „Seit wann fehlt das?“: die Commits, in denen ein Text dazukam oder
+     verschwand; `path` grenzt auf eine Datei ein und folgt Umbenennungen
 
 ## Nach dem Schreiben
 
 - Geplanten Code mit `check_code` prüfen, bevor er in die Datei geht
   (Syntax, Prüfregeln, nicht auflösbare Bezeichner).
+- `check_changes` statt mehrerer `check_code`, wenn die Änderung mehrere Dateien betrifft: prüft die geplanten Texte
+  zusammen, ohne zu schreiben, und nennt nicht geänderte Verwender, die danach nicht mehr passen.
+- `check_file_format` nach dem Anlegen oder Schreiben von Dateien ohne Atlas: BOM, Zeilenenden und ungültiges UTF-8;
+  `fix: true` korrigiert.
 - `get_diagnostics` für den Stand einer Datei oder des Projekts.
 - `get_affected_tests` nach den Änderungen: nur die DUnitX-Tests, die die geänderten Routinen erreichen (gegenüber `main` bzw. `BASE`, mit nicht eingecheckten Änderungen); `format: "json"` liefert `run` direkt für `run_tests.tests`, bei `all: true` alle Tests laufen lassen.
 - `get_mutants` bei „Sichern die Tests diese Methode wirklich ab?“: Mutanten (kleine Fehler) einer Routine oder Unit; je Mutant ändern, bauen, `run_tests`, zurücksetzen. Bleibt ein Mutant grün, fehlt dort ein Test.
@@ -57,12 +64,23 @@ sind schneller und genauer als Textsuche und das Lesen ganzer Dateien.
 - `get_ide_context` bei „diese Methode“, „die Auswahl“, „hier“: offene Datei mit Cursor und Methode, markierter
   Text, aktives Projekt mit Konfiguration und Plattform, letzter Build, Reiter. Danach mit den übrigen Werkzeugen
   lesen und prüfen.
+- `find_breaking_change`, wenn ein Test durch die eigenen, noch nicht eingecheckten Änderungen rot wurde: sucht die
+  kleinste Menge von Änderungen, die ihn rot macht. Liegt die Ursache in einem Commit, `find_breaking_commit`. Beide
+  bauen und testen mehrfach und dauern entsprechend; erst mit `dryRun: true` den Umfang ansehen.
+- `find_rule_gaps` nach einem Build mit Meldungen: welche davon keine Prüfregel von Atlas vorher gemeldet hat.
 - `build_project` baut das Projekt in der laufenden IDE (auch in der Starter Edition ohne
   Kommandozeilen-Compiler) und liefert die Compilermeldungen; das Projekt muss dort offen sein.
 - `run_tests` führt die DUnitX-Tests aus (vorhandene Test-EXE, mit `build: true` vorher in der IDE
   bauen) und liefert fehlgeschlagene Tests mit erwartetem und tatsächlichem Wert, Datei und Zeile;
   `tests` schränkt auf `Unit.Fixture` oder `Unit.Fixture.Methode` ein. Nach einer Änderung erst die
   betroffenen Tests, dann alle.
+
+## Vor Commit und Zusammenführen
+
+- `suggest_commit_message` für den Entwurf der Commit-Nachricht: je Unit die neuen, geänderten und entfernten Klassen,
+  Methoden und Routinen, für Git und SVN; `split: true` schlägt eine Aufteilung auf mehrere Commits vor. Es committet nicht.
+- `get_merge_risks` vor dem Zusammenführen zweier Branches (Git ab 2.38): Fehler, die ohne Textkonflikt entstehen, etwa
+  wenn das Ziel einen Namen ändert, den der eigene Branch neu verwendet. Arbeitskopie und Branches bleiben unberührt.
 
 ## Ändern
 

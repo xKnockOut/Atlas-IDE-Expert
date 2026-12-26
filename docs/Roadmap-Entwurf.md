@@ -43,3 +43,4 @@ unter FPC/Linux in der CI (#2072), Doku zu Installation und Grenzen (#2073). Das
 - 2.4.0: Editor, Navigation, Suche, Refactoring; Module nach Host-Rollen (Vorabversionen rc.1 und rc.2).
 - 2.4.1: Korrekturen zu 2.4.0 (Suchleiste, Hover auf VCL-Klassen, Atlas-Doku).
 - 2.4.2: Korrekturen zu 2.4.1 (Index neben einem MCP-Server, globale Einstellungen, Designer, Rinne).
+- 2.5.0: Tests und Build (Vorabversionen rc.1 bis rc.3); 2.5.1 bis 2.5.3 Korrekturen.
