@@ -433,7 +433,10 @@ begin
     Assert.AreEqual(MulDiv(26, mPpi, 96) * 2 + MulDiv(24, mPpi, 96), LayoutOf(TwoVersions, 700, mPpi).Height);
     Assert.AreEqual(MulDiv(42, mPpi, 96) * 2 + 2 * MulDiv(24, mPpi, 96), LayoutOf(TwoVersions, 300, mPpi).Height);
   end;
-  FView.ScaleForPPI(FView.CurrentPPI * 2);
+  // Ein Element mit ParentFont übernimmt die Auflösung nur von seinem Fenster.
+  FHost.ScaleForPPI(FHost.CurrentPPI * 2);
+  // Sonst fragt CurrentPPI Windows nach der Auflösung des Fensters statt nach der gesetzten.
+  FHost.Scaled := False;
   FView.SetView(TwoVersions, 5);
   Assert.AreEqual(Px(26) * 2 + Px(24), FView.HeightFor(Px(2000)));
 end;

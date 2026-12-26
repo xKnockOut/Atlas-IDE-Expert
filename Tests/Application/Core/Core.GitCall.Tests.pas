@@ -51,6 +51,7 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Tests.FakeGit,
+  Atlas.Tests.Files,
   Core.GitCall;
 
 const
@@ -83,14 +84,20 @@ begin
   Result := FAnswer;
 end;
 
-/// <summary>Ergebnis eines Laufs von /usr/bin/git mit zwei Minuten Zeitlimit und der Meldung AErrorText.</summary>
+/// <summary>Voller Name des Programms, das Finished ausgeführt hat.</summary>
+function GitName: string;
+begin
+  Result := TTestData.Native('C:\Git\git');
+end;
+
+/// <summary>Ergebnis eines Laufs von GitName mit zwei Minuten Zeitlimit und der Meldung AErrorText.</summary>
 function Finished(AOutcome: TAtlasVcsOutcome; AExitCode: Integer; const AErrorText: string = ''): TToolResult;
 var
   mRun: TAtlasVcsRunResult;
 begin
   mRun := TAtlasVcsRunResult.Make(AOutcome, AExitCode, TEncoding.UTF8.GetBytes('Ausgabe'));
   mRun.ErrorText := AErrorText;
-  Result := TToolResult.From(mRun, '/usr/bin/git', 120000);
+  Result := TToolResult.From(mRun, GitName, 120000);
 end;
 
 procedure TGitCallTests.RunsWithFixedOptions;
@@ -146,9 +153,9 @@ begin
   Assert.AreEqual('Exit-Code 137', mText);
   Assert.AreEqual('', Finished(TAtlasVcsOutcome.Ok, 0, 'warning: egal'#10).Reason, 'gelungen');
   Assert.IsFalse(Finished(TAtlasVcsOutcome.Failed, -1).Ok(mText), 'nicht gestartet, ohne Meldung');
-  Assert.AreEqual('/usr/bin/git ließ sich nicht starten', mText);
+  Assert.AreEqual(GitName + ' ließ sich nicht starten', mText);
   Assert.IsFalse(Finished(TAtlasVcsOutcome.ToolMissing, -1).Ok(mText), 'fehlt');
-  Assert.AreEqual('/usr/bin/git nicht gefunden', mText);
+  Assert.AreEqual(GitName + ' nicht gefunden', mText);
   Assert.IsFalse(Finished(TAtlasVcsOutcome.TimedOut, -1).Ok(mText), 'Zeitlimit');
   Assert.AreEqual('git lief länger als 120 Sekunden und wurde beendet', mText);
   Assert.IsFalse(Finished(TAtlasVcsOutcome.Cancelled, -1).Ok(mText), 'abgebrochen');

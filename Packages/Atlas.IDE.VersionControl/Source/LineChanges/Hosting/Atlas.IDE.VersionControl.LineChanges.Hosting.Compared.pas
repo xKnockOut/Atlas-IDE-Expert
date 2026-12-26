@@ -74,11 +74,7 @@ begin
   Result := Default(TAtlasComparedLines);
   Result.Text := AText;
   Result.Old := AOld;
-  Result.Lines := TTextLines.SplitLines(AText, Result.LineBreak);
-  if Result.LineBreak = '' then
-  begin
-    Result.LineBreak := sLineBreak;
-  end;
+  Result.Lines := TTextLines.SplitForInsert(AText, Result.LineBreak);
   Result.Changes := TAtlasLineChanges.Compute(AOld, Result.Lines);
   if AHasIndex then
   begin

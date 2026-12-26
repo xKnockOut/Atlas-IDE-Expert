@@ -180,7 +180,7 @@ end;
 
 function TCoreFindingsCacheTests.Path(const AName: string): string;
 begin
-  Result := TPath.Combine(FFolder, AName);
+  Result := TPath.Combine(FFolder, AName.Replace('/', PathDelim));
 end;
 
 procedure TCoreFindingsCacheTests.PutFile(const AName, AText: string);

@@ -162,6 +162,11 @@ begin
   Application.ProcessMessages;
   Assert.AreEqual(FGrid.Width - FGrid.ScrollBarSize, FGrid.Box.Width, 'neben dem senkrechten Rollbalken');
   Assert.IsFalse(FGrid.HorzScrollBar.IsScrollBarVisible, 'viele Zeilen rollen nur senkrecht');
+  FGrid.SetRows(Rows(3));
+  Application.ProcessMessages;
+  Assert.AreEqual(FGrid.Width, FGrid.Box.Width, 'wieder wenige Zeilen: ohne Rest');
+  Assert.IsFalse(FGrid.HorzScrollBar.IsScrollBarVisible);
+  Assert.IsFalse(FGrid.VertScrollBar.IsScrollBarVisible);
 end;
 
 procedure TAtlasKeyGridTests.LeftAndRightScrollANarrowTable;

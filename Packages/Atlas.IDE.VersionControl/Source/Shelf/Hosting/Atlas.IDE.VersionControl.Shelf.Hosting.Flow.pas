@@ -186,11 +186,7 @@ begin
   begin
     Exit(TAtlasShelfTexts.Fmt(TAtlasShelfTextId.FileMissing, [mFile]));
   end;
-  mLines := TTextLines.SplitLines(mText, mLineBreak);
-  if mLineBreak = '' then
-  begin
-    mLineBreak := sLineBreak;
-  end;
+  mLines := TTextLines.SplitForInsert(mText, mLineBreak);
   if TAtlasHunkShelf.Reapply(AEntry.Hunk, mLines, mLineBreak, mEdit) <> TAtlasShelfFit.Conflict then
   begin
     Exit(Insert(AEntry, mEdit));

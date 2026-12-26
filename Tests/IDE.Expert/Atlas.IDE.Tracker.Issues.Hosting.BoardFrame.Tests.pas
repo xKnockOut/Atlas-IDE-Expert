@@ -1061,7 +1061,9 @@ var
   mRows: TAtlasTrackerVersionRowsView;
 begin
   Host;
+  FHost.Show;
   Show(TTestVersions.Many(2));
+  FFake.TakeCalls;
   mRows := FFrame.Parts.Versions.Rows;
   mRows.ClickAt(mRows.HitTest(Px(20), Px(10), mRows.Width));
   Assert.AreEqual('open id-v1', FFake.TakeCalls);

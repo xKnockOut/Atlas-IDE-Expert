@@ -103,6 +103,10 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Platform.Problems.Texts;
 
+const
+  /// <summary>Platzhalter für die Regel in „Alle sicheren Treffer …“. Mit Typ: Ein einzelnes Zeichen ohne Typ käme
+  /// bei Fmt als AnsiChar an, aus „…“ würde ein Steuerzeichen.</summary>
+  cNoRule: string = '…';
 
 /// <summary>Text der Antwort auf atlas.server.findingsPrompt in die Zwischenablage (#2570).</summary>
 function CopyPromptAnswer(AAnswer: TJSONValue): Boolean;
@@ -237,7 +241,7 @@ begin
   end
   else
   begin
-    FFixAllItem.Caption := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, ['…']);
+    FFixAllItem.Caption := TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, [cNoRule]);
   end;
   // Regel-Aktionen liefert das Modul Prüfregeln (#1755); Syntaxfehler (#1022) lassen sich nicht per Kommentar
   // unterdrücken.
@@ -358,7 +362,7 @@ begin
   FOpenItem.Default := True;
   FFixItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuFixNone), FixClick);
   FFixItem.ShortCut := ShortCut(VK_RETURN, [ssAlt]);
-  FFixAllItem := AddMenuItem(nil, TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, ['…']),
+  FFixAllItem := AddMenuItem(nil, TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsMenuFixAll, [cNoRule]),
     FixAllClick);
   FFixAllItem.Visible := False;
   FFixSafeItem := AddMenuItem(nil, TAtlasProblemsStrings.Text(TAtlasProblemsTextId.ProblemsMenuFixSafe),

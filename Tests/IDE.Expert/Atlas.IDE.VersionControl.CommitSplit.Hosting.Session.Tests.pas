@@ -293,7 +293,7 @@ procedure TAtlasCommitSplitSessionTests.Setup;
 begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
-  FProject := '/k/Kasse.dproj';
+  FProject := 'C:\k\Kasse.dproj';
   FServer := True;
   FWorker := True;
   FAskCount := 0;
@@ -624,7 +624,7 @@ end;
 procedure TAtlasCommitSplitSessionTests.InterruptedSplitCanBeUndone;
 begin
   FSplit.UndoProblem := TAtlasVcsSplitProblem.Interrupted;
-  FSplit.UndoChanged := TArray<string>.Create('/k/A.pas');
+  FSplit.UndoChanged := TArray<string>.Create('C:\k\A.pas');
   LoadGit;
   Assert.StartsWith('Das letzte Aufteilen wurde unterbrochen.', FFrame.NoteLabel.Caption);
   Assert.IsTrue(FFrame.UndoButton.Enabled);
@@ -654,7 +654,7 @@ begin
   Assert.Contains(FAsked, '"groups"');
   Assert.Contains(FAsked, '"check":true');
   Assert.AreEqual('4 Commits anlegen', FFrame.ApplyButton.Caption);
-  FProject := '/k/Lager.dproj';
+  FProject := 'C:\k\Lager.dproj';
   FSession.Refresh;
   Assert.DoesNotContain(FAsked, '"groups"');
   Assert.AreEqual('Änderungen werden gelesen und gruppiert …', FFrame.EmptyNote.Caption);
@@ -713,7 +713,7 @@ var
 begin
   FSession.Load;
   mEarlier := FReply;
-  FProject := '/k/Lager.dproj';
+  FProject := 'C:\k\Lager.dproj';
   FSession.Load;
   mEarlier(GitSplitAnswer);
   Assert.AreEqual('Änderungen werden gelesen und gruppiert …', FFrame.EmptyNote.Caption);

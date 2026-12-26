@@ -34,10 +34,11 @@ uses
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts;
 
 const
-  /// <summary>Zeichen einer Datei mit Befunden, ohne und nicht geprüft.</summary>
-  cMarkFindings = '✖';
-  cMarkClean = '✓';
-  cMarkUnchecked = '–';
+  /// <summary>Zeichen einer Datei mit Befunden, ohne und nicht geprüft. Mit Typ: Ein einzelnes Zeichen ohne Typ
+  /// käme bei Format als AnsiChar an, aus „–“ würde ein Steuerzeichen.</summary>
+  cMarkFindings: string = '✖';
+  cMarkClean: string = '✓';
+  cMarkUnchecked: string = '–';
   /// <summary>Eintrag eines Befunds: Zeile, Schwere, Meldung, Regel.</summary>
   cFindingFormat = '%d: %s · %s (%s)';
 

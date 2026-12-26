@@ -153,7 +153,7 @@ begin
   FPick := TAtlasIssuesPickBar.Create(FHost, mHead, Actions);
   FPick.Canvas := TAtlasPickCanvas.Create(FHost);
   FPick.Canvas.Parent := FHost;
-  FHost.HandleNeeded;
+  FHost.Show;
   FPick.Update(FView);
 end;
 

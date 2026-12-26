@@ -3,9 +3,10 @@
 /// Ausgeblendete Elemente der Werkzeugleiste und der Statuszeile im Fenster „Atlas-Prüfung“ (#3541), ohne VCL und
 /// OTA. Gehört zu den Einstellungen, weil der Parser problems.window.hiddenControls damit bereinigt.
 /// - problems.window.hiddenControls ist die Liste der AUSgeblendeten Elemente, durch Komma getrennt: scope
-///   (Bereich), error, warning, info (Umschalter je Art), category, groupBy, openFirst, filter (Textfilter),
-///   source (Quelle, nur mit IDE-Fehlern), live (Anzeige „Live“), status (Statuszeile). Leer = alles sichtbar;
-///   eine Ausblendliste, damit später dazukommende Elemente von selbst sichtbar sind.
+///   (Bereich), newCode (Schalter „Nur neu“), error, warning, info (Umschalter je Art), category, groupBy,
+///   openFirst, filter (Textfilter), source (Quelle, nur mit IDE-Fehlern), live (Anzeige „Live“), status
+///   (Statuszeile). Leer = alles sichtbar; eine Ausblendliste, damit später dazukommende Elemente von selbst
+///   sichtbar sind.
 /// - Parse, Normalize und Toggle wie bei der Atlas-Statusleiste über Atlas.Plugin.Settings.ItemList: nur bekannte
 ///   Kennungen, jede einmal, immer in der Reihenfolge der Leiste.
 /// </remarks>
@@ -20,6 +21,7 @@ type
   TAtlasProblemsBar = class
   public const
     cScope = 'scope';
+    cNewCode = 'newCode';
     cError = 'error';
     cWarning = 'warning';
     cInfo = 'info';
@@ -54,8 +56,8 @@ uses
 
 class function TAtlasProblemsBar.All: TArray<string>;
 begin
-  Result := TArray<string>.Create(cScope, cError, cWarning, cInfo, cCategory, cGroupBy, cOpenFirst, cFilter,
-    cSource, cLive, cStatus);
+  Result := TArray<string>.Create(cScope, cNewCode, cError, cWarning, cInfo, cCategory, cGroupBy, cOpenFirst,
+    cFilter, cSource, cLive, cStatus);
 end;
 
 class function TAtlasProblemsBar.Parse(const AText: string): TArray<string>;

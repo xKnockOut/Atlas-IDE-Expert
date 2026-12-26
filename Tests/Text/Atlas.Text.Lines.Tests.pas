@@ -26,6 +26,9 @@ type
     procedure SplitLinesEmptyGivesOneLine;
     [Test]
     procedure SplitLinesReturnsLineBreak;
+    /// <summary>Text ohne Umbruch: eingefügte Zeilen bekommen den Umbruch des Systems.</summary>
+    [Test]
+    procedure SplitForInsertFallsBackToSystemBreak;
     [Test]
     procedure SplitKeepingBreaksKeepsEnds;
     /// <summary>Charakterisierung der RTL: TStringHelper.Split verwirft unter Delphi ein leeres letztes Element
@@ -170,6 +173,23 @@ begin
   Assert.AreEqual(#13#10, mLineBreak);
   Assert.AreEqual<Integer>(3, Length(mLines));
   Assert.AreEqual('c', mLines[2]);
+end;
+
+procedure TTextLinesTests.SplitForInsertFallsBackToSystemBreak;
+var
+  mLines: TArray<string>;
+  mLineBreak: string;
+begin
+  mLines := TTextLines.SplitForInsert('', mLineBreak);
+  Assert.AreEqual<Integer>(1, Length(mLines));
+  Assert.AreEqual(sLineBreak, mLineBreak, 'leer');
+  TTextLines.SplitForInsert('a', mLineBreak);
+  Assert.AreEqual(sLineBreak, mLineBreak, 'eine Zeile');
+  mLines := TTextLines.SplitForInsert('a'#10'b', mLineBreak);
+  Assert.AreEqual<Integer>(2, Length(mLines));
+  Assert.AreEqual(#10, mLineBreak, 'LF');
+  TTextLines.SplitForInsert('a'#13#10'b', mLineBreak);
+  Assert.AreEqual(#13#10, mLineBreak, 'CRLF');
 end;
 
 procedure TTextLinesTests.SplitKeepingBreaksKeepsEnds;

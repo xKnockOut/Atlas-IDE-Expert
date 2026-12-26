@@ -24,6 +24,9 @@ type
     procedure MenuHidesAndShowsElements;
     [Test]
     procedure HiddenFilterShowsEverything;
+    /// <summary>Der Schalter „Nur neu“ lässt sich wie jedes Element der Leiste ausblenden.</summary>
+    [Test]
+    procedure NewCodeSwitchCanBeHidden;
     [Test]
     procedure ListMenuOffersTheSameAfterColumns;
     [Test]
@@ -161,6 +164,27 @@ begin
   end;
 end;
 
+procedure TAtlasProblemsFrameBarTests.NewCodeSwitchCanBeHidden;
+var
+  mHost: TForm;
+  mFrame: TAtlasProblemsFrame;
+  mSub: TMenuItem;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost);
+    mSub := TAtlasTestMenus.ItemOf(mFrame.BarMenu.Items, 'Leiste anpassen');
+    Assert.IsNotNull(TAtlasTestMenus.ItemOf(mSub, 'Nur neu'));
+    TAtlasTestMenus.Click(mSub, 'Nur neu');
+    Assert.IsFalse(mFrame.NewCodeBar.Visible);
+    Assert.AreEqual('newCode', mFrame.HiddenControlsText);
+    TAtlasTestMenus.Click(mSub, 'Alle zeigen');
+    Assert.IsTrue(mFrame.NewCodeBar.Visible);
+  finally
+    mHost.Free;
+  end;
+end;
+
 procedure TAtlasProblemsFrameBarTests.ListMenuOffersTheSameAfterColumns;
 var
   mHost: TForm;
@@ -191,7 +215,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := NewFrame(mHost);
-    mFrame.ApplyBarSettings('scope,error,warning,info,category,groupBy,openFirst,filter,source,live');
+    mFrame.ApplyBarSettings('scope,newCode,error,warning,info,category,groupBy,openFirst,filter,source,live');
     Assert.IsFalse(mFrame.ScopeBox.Parent.Visible, 'ohne sichtbares Element keine Leiste');
     Assert.IsTrue(mFrame.StatusLabel.Visible);
     mFrame.ApplyBarSettings('status');

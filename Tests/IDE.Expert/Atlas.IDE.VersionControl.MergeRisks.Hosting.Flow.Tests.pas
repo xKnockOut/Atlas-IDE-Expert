@@ -156,7 +156,7 @@ uses
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow;
 
 const
-  cProject = 'Repo/Kasse.dproj';
+  cProject = 'Repo' + PathDelim + 'Kasse.dproj';
 
 { TMergeRisksFakeVcs }
 

@@ -678,11 +678,7 @@ var
   mNode: TSyntaxNode;
 begin
   FFileName := FContext.ResolverFileName;
-  FLines := TTextLines.SplitLines(FContext.Text, FLineBreak);
-  if FLineBreak = '' then
-  begin
-    FLineBreak := sLineBreak;
-  end;
+  FLines := TTextLines.SplitForInsert(FContext.Text, FLineBreak);
   // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.
   FCache := TRuleDerived.Open(FContext);
   FResolver := TRuleDerived.Resolver(FCache, FContext);

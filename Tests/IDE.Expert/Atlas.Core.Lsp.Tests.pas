@@ -1018,7 +1018,7 @@ begin
     mFresh.Sync('C:\P\A.pas', 'unit A; // getippt');
     mFresh.Reopen(mDocuments);
     Assert.AreEqual(2, Integer(mMessages.Count));
-    Assert.AreEqual('textDocument/didOpen file:///c%3A/p/b.pas unit B; // neu', mMessages[1]);
+    Assert.AreEqual('textDocument/didOpen file:///c%3A/P/B.pas unit B; // neu', mMessages[1]);
     Assert.AreEqual(2, Integer(Length(mFresh.SyncedFiles)));
   finally
     mFresh.Free;
@@ -1114,7 +1114,7 @@ begin
       TAtlasFileChange.Create('C:\P\Open.pas', TAtlasFileChangeKind.Deleted),
       TAtlasFileChange.Create('C:\P\N.pas', TAtlasFileChangeKind.Created)]);
     Assert.AreEqual(1, Integer(mMessages.Count));
-    Assert.AreEqual('file:///c%3A/p/b.pas=2 file:///c%3A/p/open.pas=3 file:///c%3A/p/n.pas=1 ', mMessages[0]);
+    Assert.AreEqual('file:///c%3A/P/B.pas=2 file:///c%3A/P/Open.pas=3 file:///c%3A/P/N.pas=1 ', mMessages[0]);
   finally
     mSession.Free;
     mClient.Free;

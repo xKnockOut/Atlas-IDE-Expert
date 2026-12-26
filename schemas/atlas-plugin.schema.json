@@ -5873,7 +5873,7 @@
     "ProblemsWindowHiddenControls": {
       "type": "string",
       "default": "",
-      "description": "Ausgeblendete Elemente der Werkzeugleiste und der Statuszeile des Fensters, durch Komma getrennt: scope (Bereich), error, warning, info (Umschalter je Art), category, groupBy, openFirst, filter (Textfilter), source (Quelle), live (Anzeige „Live“), status (Statuszeile); leer = alle sichtbar. Ein ausgeblendeter Filter filtert nicht. Ein- und ausblenden auch über „Leiste anpassen“ (Rechtsklick auf Leiste, Statuszeile oder Liste).",
+      "description": "Ausgeblendete Elemente der Werkzeugleiste und der Statuszeile des Fensters, durch Komma getrennt: scope (Bereich), newCode (Schalter „Nur neu“), error, warning, info (Umschalter je Art), category, groupBy, openFirst, filter (Textfilter), source (Quelle), live (Anzeige „Live“), status (Statuszeile); leer = alle sichtbar. Ein ausgeblendeter Filter filtert nicht. Ein- und ausblenden auch über „Leiste anpassen“ (Rechtsklick auf Leiste, Statuszeile oder Liste).",
       "x-key": "problems.window.hiddenControls",
       "x-area": "rules",
       "x-page": "Prüfregeln",

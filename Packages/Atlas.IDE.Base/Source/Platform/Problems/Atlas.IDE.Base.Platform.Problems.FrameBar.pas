@@ -3,7 +3,7 @@
 /// Fenster „Atlas-Prüfung“: Leiste anpassen (#3541) über den gemeinsamen Baustein TAtlasBarCustomizer (#3546).
 /// Rechtsklick auf die Leiste oder die Statuszeile öffnet das Untermenü „Leiste anpassen“; dasselbe steht im
 /// Kontextmenü der Liste neben „Spalten“, damit man auch ohne sichtbare Leiste zurückkommt. Je Element ein Häkchen
-/// (Bereich, Error, Warnung, Info, Kategorien, Gruppierung, Offene zuerst, Filter, Quelle, Live-Anzeige,
+/// (Bereich, Nur neu, Error, Warnung, Info, Kategorien, Gruppierung, Offene zuerst, Filter, Quelle, Live-Anzeige,
 /// Statuszeile), darunter „Alle zeigen“. „Quelle“ ist gesperrt, solange die IDE-Fehler aus sind (es gibt das Element
 /// dann nicht).
 /// Ein ausgeblendeter Filter wirkt neutral (TAtlasProblemsHiddenControls.Effective) und steht auf seiner Vorgabe,
@@ -20,6 +20,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Problems.Findings,
   Atlas.Vcl.Controls.BarCustomizer,
+  Atlas.IDE.Base.Platform.Problems.NewCodeBar,
   Atlas.IDE.Base.Platform.Problems.FrameList;
 
 type
@@ -41,6 +42,8 @@ type
     /// <summary>Ausblendliste des Bausteins übernehmen und den Filter danach richten.</summary>
     procedure TakeHidden;
   protected
+    /// <summary>Schalter „Nur neu“ mit Klappmenü der Basis (#2374).</summary>
+    FNewCodeBar: TAtlasProblemsNewCodeBar;
     /// <summary>Ausgeblendete Elemente (problems.window.hiddenControls).</summary>
     FHidden: TArray<string>;
     /// <summary>AFilter ohne die Einschränkungen ausgeblendeter Filter.</summary>
@@ -71,12 +74,13 @@ uses
 
 const
   /// <summary>Beschriftungen der Elemente, die keine Art sind; ohne Treffer „Statuszeile“.</summary>
-  cCaptionIds: array[0..6] of string = (TAtlasProblemsBar.cScope, TAtlasProblemsBar.cCategory,
-    TAtlasProblemsBar.cGroupBy, TAtlasProblemsBar.cOpenFirst, TAtlasProblemsBar.cFilter, TAtlasProblemsBar.cSource,
-    TAtlasProblemsBar.cLive);
-  cCaptionTexts: array[0..6] of TAtlasProblemsTextId = (TAtlasProblemsTextId.ProblemsBarScope,
-    TAtlasProblemsTextId.ProblemsBarCategory, TAtlasProblemsTextId.ProblemsBarGrouping,
-    TAtlasProblemsTextId.ProblemsOpenFirst, TAtlasProblemsTextId.ProblemsBarFilter,
+  cCaptionIds: array[0..7] of string = (TAtlasProblemsBar.cScope, TAtlasProblemsBar.cNewCode,
+    TAtlasProblemsBar.cCategory, TAtlasProblemsBar.cGroupBy, TAtlasProblemsBar.cOpenFirst, TAtlasProblemsBar.cFilter,
+    TAtlasProblemsBar.cSource, TAtlasProblemsBar.cLive);
+  cCaptionTexts: array[0..7] of TAtlasProblemsTextId = (TAtlasProblemsTextId.ProblemsBarScope,
+    TAtlasProblemsTextId.NewCodeSwitch, TAtlasProblemsTextId.ProblemsBarCategory,
+    TAtlasProblemsTextId.ProblemsBarGrouping, TAtlasProblemsTextId.ProblemsOpenFirst,
+    TAtlasProblemsTextId.ProblemsBarFilter,
     TAtlasProblemsTextId.ProblemsBarSource, TAtlasProblemsTextId.ProblemsBarLive);
 
 { TAtlasProblemsFrameBar }
@@ -150,6 +154,7 @@ var
   mKind: TAtlasFindingKind;
 begin
   AddBarItem(TAtlasProblemsBar.cScope, FScope, nil);
+  AddBarItem(TAtlasProblemsBar.cNewCode, FNewCodeBar, nil);
   for mKind := Low(TAtlasFindingKind) to High(TAtlasFindingKind) do
   begin
     AddBarItem(TAtlasProblemsHiddenControls.KindId(mKind), FKinds[mKind], KindReset(FKinds[mKind]));

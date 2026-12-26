@@ -133,7 +133,7 @@ begin
   FFrame := TAtlasUnitCompareFrame.Create(FForm);
   FFrame.Align := alClient;
   FFrame.Parent := FForm;
-  FFrame.HandleNeeded;
+  FForm.Show;
   FFrame.Bind(Handlers);
   FView := SampleCompare(1);
   FFrame.ShowView(FView);

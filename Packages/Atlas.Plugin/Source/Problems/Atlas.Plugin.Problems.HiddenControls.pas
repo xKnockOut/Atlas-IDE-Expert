@@ -4,8 +4,10 @@
 /// und die Liste (problems.window.hiddenControls) stehen in Atlas.Plugin.Settings.ProblemsBar.
 /// - KindId: Kennung des Umschalters einer Art (error, warning, info).
 /// - Effective: Ein ausgeblendeter Filter wirkt neutral, damit nichts unsichtbar weggefiltert ist: Art wieder an,
-///   alle Kategorien, Textfilter leer, Quelle „Atlas und IDE“. Bereich und Gruppierung bleiben, wie sie gespeichert
-///   sind; sie zeigen auch ausgeblendet alles, nur anders geordnet bzw. begrenzt.
+///   alle Kategorien, Textfilter leer, Quelle „Atlas und IDE“, „Nur neu“ aus. Bereich und
+///   Gruppierung bleiben, wie sie gespeichert sind; sie zeigen auch ausgeblendet alles, nur anders geordnet bzw.
+///   begrenzt.
+/// - NewCodeOn: dasselbe für die Abfrage der geänderten Zeilen, damit Fenster und Statusleisten übereinstimmen.
 /// </remarks>
 unit Atlas.Plugin.Problems.HiddenControls;
 
@@ -22,6 +24,8 @@ type
     /// <summary>AFilter ohne die Einschränkungen ausgeblendeter Elemente.</summary>
     class function Effective(const AFilter: TAtlasFindingFilter;
       const AHidden: TArray<string>): TAtlasFindingFilter; static;
+    /// <summary>Gilt „Nur neu“? ASwitched: der Schalter ist an; AHidden: problems.window.hiddenControls.</summary>
+    class function NewCodeOn(ASwitched: Boolean; const AHidden: string): Boolean; static;
   end;
 
 implementation
@@ -68,6 +72,16 @@ begin
   begin
     Result.Origin := TAtlasFindingOrigin.All;
   end;
+  if TAtlasProblemsBar.IsHidden(AHidden, TAtlasProblemsBar.cNewCode) then
+  begin
+    Result.NewCode := nil;
+  end;
+end;
+
+class function TAtlasProblemsHiddenControls.NewCodeOn(ASwitched: Boolean; const AHidden: string): Boolean;
+begin
+  Result := ASwitched and not TAtlasProblemsBar.IsHidden(TAtlasProblemsBar.Parse(AHidden),
+    TAtlasProblemsBar.cNewCode);
 end;
 
 end.

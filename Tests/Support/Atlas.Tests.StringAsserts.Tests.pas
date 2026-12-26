@@ -52,7 +52,8 @@ end;
 
 procedure TStringAssertsTests.AreEqualFailsOnOtherCase;
 begin
-  Assert.WillRaise(
+  // Delphi 13 wirft bei Texten eine Unterklasse von ETestFailure.
+  Assert.WillRaiseDescendant(
     procedure
     begin
       Assert.AreEqual('Unit1', 'unit1');

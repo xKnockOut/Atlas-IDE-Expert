@@ -109,6 +109,13 @@ begin
   Result := TDocumentUris.FromPath(IncludeTrailingPathDelimiter(RootFolder) + APath.Replace('/', PathDelim));
 end;
 
+/// <summary>Voller Name der Datei AName im Ordner Src, wie er aus ihrer Uri entsteht (Laufwerksbuchstabe klein).
+/// </summary>
+function SourceFile(const AName: string): string;
+begin
+  Result := TDocumentUris.ToPath(UriOf('Src/' + AName));
+end;
+
 { THistoryFakeVcs }
 
 function THistoryFakeVcs.Kind: THotspotVcsKind;
@@ -251,7 +258,7 @@ var
 begin
   mAnswer := Run('{"text": "ProcessMessages", "scope": "unit", "uri": "' + UriOf('Src/uMain.pas') + '"}', False);
   Assert.AreEqual('Src/uMain.pas', FFake.FQuery.Path);
-  Assert.AreEqual(IncludeTrailingPathDelimiter(RootFolder) + 'Src' + PathDelim + 'uMain.pas', FAsked);
+  Assert.AreEqual(SourceFile('uMain.pas'), FAsked);
   Assert.AreEqual('ProcessMessages', FFake.FQuery.Text);
   Assert.IsTrue(mAnswer.Contains('"vcs":true'), mAnswer);
   Assert.IsTrue(mAnswer.Contains('"checked":50'), mAnswer);
@@ -264,7 +271,7 @@ procedure TLspHistorySearchTests.ProjectScopeSearchesTheRepository;
 begin
   Run('{"text": "ProcessMessages", "scope": "project", "uri": "' + UriOf('Src/App.dproj') + '"}', False);
   Assert.AreEqual('', FFake.FQuery.Path, 'Projekt: ganzes Repository');
-  Assert.AreEqual(IncludeTrailingPathDelimiter(RootFolder) + 'Src' + PathDelim + 'App.dproj', FAsked);
+  Assert.AreEqual(SourceFile('App.dproj'), FAsked);
 end;
 
 procedure TLspHistorySearchTests.RequestCarriesOptionsAndContinuation;

@@ -179,11 +179,7 @@ begin
   FLocal := AResolver.ExtractedUnit(AContext.Tree, AFileName);
   FWriteableConsts := ContainsText(AContext.Text, '{$J+') or ContainsText(AContext.Text, '{$WRITEABLECONST ON') or
     ContainsText(AContext.Text, ',J+');
-  FLines := TTextLines.SplitLines(AContext.Text, FLineBreak);
-  if FLineBreak = '' then
-  begin
-    FLineBreak := sLineBreak;
-  end;
+  FLines := TTextLines.SplitForInsert(AContext.Text, FLineBreak);
 end;
 
 function TVarArgumentScan.Resolve(ANode: TSyntaxNode; out ASymbol: TResolvedSymbol): Boolean;

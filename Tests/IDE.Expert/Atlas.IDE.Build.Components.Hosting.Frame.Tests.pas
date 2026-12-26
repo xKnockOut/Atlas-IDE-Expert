@@ -169,7 +169,7 @@ begin
   FFrame := TAtlasComponentsFrame.Create(FForm);
   FFrame.Parent := FForm;
   FFrame.Align := alClient;
-  FForm.HandleNeeded;
+  FForm.Show;
   FFrame.HandleNeeded;
   FRefreshed := 0;
   FCompleted := 0;
@@ -181,6 +181,8 @@ begin
   FFrame.OnRefresh := DoRefresh;
   FFrame.OnSave := DoSave;
   FFrame.SetData(Sample);
+  // Ohne Application.Handle (Konsolenprogramm) prüft die VCL die Tasten des Menüs nur mit einem Fenster.
+  FFrame.List.PopupMenu.WindowHandle := FForm.Handle;
 end;
 
 procedure TAtlasComponentsFrameTests.TearDown;

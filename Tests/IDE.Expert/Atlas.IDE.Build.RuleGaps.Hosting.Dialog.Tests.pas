@@ -104,13 +104,14 @@ type
 implementation
 
 uses
+  System.DateUtils,
   Atlas.IDE.Build.RuleGaps.View,
   Atlas.Tests.DialogSmoke;
 
 const
   cList =
     '{"count":3,"builds":2,"groups":[' +
-    '{"code":"W1036","count":2,"last":"2026-12-20T10:15:00","delphi":"37.0","example":"Variable ''X''",' +
+    '{"code":"W1036","count":2,"last":"2026-12-20T10:15:00Z","delphi":"37.0","example":"Variable ''X''",' +
     '"draft":"Entwurf W1036","sites":[' +
     '{"file":"C:\\P\\A.pas","line":12,"message":"Variable ''X''","snippet":"  X := Y;"},' +
     '{"file":"C:\\P\\B.pas","line":7,"message":"Variable ''Z''","snippet":"  Z := Y;"}]},' +
@@ -225,7 +226,9 @@ begin
   Assert.AreEqual(2, Integer(FDialog.Lists.View.Groups.Items.Count));
   Assert.AreEqual('W1036', FDialog.Lists.View.Groups.Items[0].Caption);
   Assert.AreEqual('2', FDialog.Lists.View.Groups.Items[0].SubItems[0]);
-  Assert.AreEqual('2026-12-20 10:15', FDialog.Lists.View.Groups.Items[0].SubItems[1]);
+  // Der Server meldet UTC, gezeigt wird die Ortszeit.
+  Assert.AreEqual(FormatDateTime('yyyy-mm-dd hh:nn', ISO8601ToDate('2026-12-20T10:15:00Z', False)),
+    FDialog.Lists.View.Groups.Items[0].SubItems[1]);
   Assert.IsFalse(FDialog.View.Empty.Visible, 'kein Leertext bei Lücken');
   Assert.Contains(FDialog.View.Note.Caption, TAtlasRuleGapStrings.Fmt(TAtlasRuleGapTextId.Summary, [3, 2, 2]));
 end;

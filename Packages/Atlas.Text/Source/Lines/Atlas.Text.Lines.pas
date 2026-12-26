@@ -80,6 +80,9 @@ type
       const ANew: TArray<string>): TArray<string>; static;
     /// <summary>Wie oben, dazu ALineBreak = LineBreakOf(AText).</summary>
     class function SplitLines(const AText: string; out ALineBreak: string): TArray<string>; overload; static;
+    /// <summary>Wie oben für Text, in den Zeilen eingefügt werden: Hat AText keinen Umbruch, ist ALineBreak der des
+    /// Systems (sLineBreak).</summary>
+    class function SplitForInsert(const AText: string; out ALineBreak: string): TArray<string>; static;
     /// <summary>Zeilen samt Umbruch; die letzte ohne, wenn AText nicht mit einem endet; leerer Text →
     /// leeres Array.</summary>
     class function SplitKeepingBreaks(const AText: string): TArray<string>; static;
@@ -434,6 +437,15 @@ class function TTextLines.SplitLines(const AText: string; out ALineBreak: string
 begin
   ALineBreak := LineBreakOf(AText);
   Result := SplitLines(AText);
+end;
+
+class function TTextLines.SplitForInsert(const AText: string; out ALineBreak: string): TArray<string>;
+begin
+  Result := SplitLines(AText, ALineBreak);
+  if Length(Result) <= 1 then
+  begin
+    ALineBreak := sLineBreak;
+  end;
 end;
 
 class function TTextLines.SplitKeepingBreaks(const AText: string): TArray<string>;

@@ -785,11 +785,7 @@ begin
   FOptions := AOptions;
   FCache := TRuleDerived.Open(AContext);
   FLocal := TRuleDerived.UnitIndex(FCache, AContext);
-  FLines := TTextLines.SplitLines(AContext.Text, FLineBreak);
-  if FLineBreak = '' then
-  begin
-    FLineBreak := sLineBreak;
-  end;
+  FLines := TTextLines.SplitForInsert(AContext.Text, FLineBreak);
   FArea := TSearchArea.Create(AContext, AProjects);
   // Optionen der Regel und deadCode.keep* aus den Einstellungen (#64) zusammen.
   FConsidered := TConsideredUsed.Create(AContext.Index, FLocal, TRuleDerived.CodeTokens(FCache, AContext),

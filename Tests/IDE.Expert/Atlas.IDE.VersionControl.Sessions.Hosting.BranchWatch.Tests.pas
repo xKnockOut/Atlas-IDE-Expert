@@ -101,11 +101,8 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.VersionControl.Repository.Null;
-
-const
-  cGroup = '/work/shop/Shop.groupproj';
-  cOther = '/work/till/Till.groupproj';
+  Atlas.VersionControl.Repository.Null,
+  Atlas.Tests.Files;
 
 type
   /// <summary>Arbeitskopie, deren Branch der Test setzt.</summary>
@@ -162,13 +159,25 @@ begin
   end;
 end;
 
+/// <summary>Projektgruppe, die der Test geöffnet hat.</summary>
+function ShopGroup: string;
+begin
+  Result := TTestData.Native('C:\work\shop\Shop.groupproj');
+end;
+
+/// <summary>Projektgruppe einer anderen Arbeitskopie.</summary>
+function TillGroup: string;
+begin
+  Result := TTestData.Native('C:\work\till\Till.groupproj');
+end;
+
 { TAtlasBranchSessionWatchTests }
 
 procedure TAtlasBranchSessionWatchTests.SetUp;
 begin
   FVcs := TSwitchingVcs.Create;
   FVcsRef := TSwitchingVcs(FVcs);
-  FGroup := cGroup;
+  FGroup := ShopGroup;
   FLog := '';
   FFolder := '';
   FRefuse := False;
@@ -255,7 +264,7 @@ begin
   Assert.AreEqual('Look Shop.groupproj;', TakeLog, 'Stand vor der Frage');
   Answer;
   Assert.AreEqual('Found Shop.groupproj main;', TakeLog);
-  Assert.AreEqual(ExtractFileDir(cGroup), FFolder, 'Ordner der Projektgruppe');
+  Assert.AreEqual(ExtractFileDir(ShopGroup), FFolder, 'Ordner der Projektgruppe');
 end;
 
 procedure TAtlasBranchSessionWatchTests.NoSecondQuestionWhileOneIsOpen;
@@ -330,11 +339,11 @@ begin
   FWatch.Tick;
   Answer;
   TakeLog;
-  FGroup := cOther;
+  FGroup := TillGroup;
   FWatch.Tick;
   Answer;
   Assert.AreEqual('Look Till.groupproj;Found Till.groupproj main;', TakeLog);
-  Assert.AreEqual(ExtractFileDir(cOther), FFolder);
+  Assert.AreEqual(ExtractFileDir(TillGroup), FFolder);
 end;
 
 procedure TAtlasBranchSessionWatchTests.SilentToolReportsNothing;

@@ -702,6 +702,8 @@ begin
   // Nach oben wachsen: Ragte der untere Teil unter die Statuszeile, ordnete die VCL ihn darunter ein.
   FParts.Lower.SetBounds(FParts.Lower.Left, FParts.Lower.Top + FParts.Lower.Height - mHeight, FParts.Lower.Width,
     mHeight);
+  // Wächst nur der Bereich des Rollbalkens, ordnet die VCL die Teile nicht von selbst neu.
+  Realign;
 end;
 
 procedure TAtlasLocalHistoryFrame.FocusContent;

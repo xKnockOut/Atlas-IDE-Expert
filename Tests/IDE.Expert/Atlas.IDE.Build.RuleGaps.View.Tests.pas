@@ -64,6 +64,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.RuleGaps.Contract,
   Atlas.IDE.Build.RuleGaps.View;
@@ -71,7 +72,7 @@ uses
 const
   cList =
     '{"count":3,"builds":2,"groups":[' +
-    '{"code":"W1036","count":2,"last":"2026-12-20T10:15:00","delphi":"37.0","example":"Variable ''X''",' +
+    '{"code":"W1036","count":2,"last":"2026-12-20T10:15:00Z","delphi":"37.0","example":"Variable ''X''",' +
     '"draft":"## W1036","caseDraft":"## Fall","sites":[' +
     '{"file":"C:\\P\\A.pas","line":12,"message":"Variable ''X''","snippet":"  X := Y;","delphi":"37.0"},' +
     '{"file":"C:\\P\\B.pas","message":"Variable ''Z''"}]},' +
@@ -166,7 +167,9 @@ begin
   Assert.AreEqual(2, Integer(Length(mList.Groups)));
   Assert.AreEqual('W1036', mList.Groups[0].Code);
   Assert.AreEqual(2, mList.Groups[0].Count);
-  Assert.AreEqual('2026-12-20 10:15', FormatDateTime('yyyy-mm-dd hh:nn', mList.Groups[0].Last));
+  // Der Server meldet UTC, gezeigt wird die Ortszeit.
+  Assert.AreEqual(FormatDateTime('yyyy-mm-dd hh:nn', ISO8601ToDate('2026-12-20T10:15:00Z', False)),
+    FormatDateTime('yyyy-mm-dd hh:nn', mList.Groups[0].Last));
   Assert.AreEqual('37.0', mList.Groups[0].Delphi);
   Assert.AreEqual('Variable ''X''', mList.Groups[0].Example);
   Assert.AreEqual('## W1036', mList.Groups[0].Draft);

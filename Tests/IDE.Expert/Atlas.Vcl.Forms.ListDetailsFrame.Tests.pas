@@ -211,7 +211,7 @@ procedure Show(AForm: TForm; AFrame: TAtlasListDetailsProbe);
 begin
   AFrame.Parent := AForm;
   AFrame.Align := alClient;
-  AForm.HandleNeeded;
+  AForm.Show;
   AFrame.HandleNeeded;
 end;
 

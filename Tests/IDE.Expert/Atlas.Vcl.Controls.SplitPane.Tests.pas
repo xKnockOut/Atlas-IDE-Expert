@@ -18,6 +18,9 @@ type
     procedure PlaceBetweenDetailsAndRest;
     [Test]
     procedure PlaceScalesSizes;
+    /// <summary>Auch waagerecht hat der Teiler die verlangte Dicke.</summary>
+    [Test]
+    procedure PlaceKeepsTheHeight;
     /// <summary>Der Nebenbereich gibt zuerst nach, der Hauptinhalt behält seine Mindestgröße.</summary>
     [Test]
     procedure SideSizeYieldsFirst;
@@ -94,6 +97,23 @@ begin
     Assert.AreEqual(mForm.ScaleValue(5), mSplitter.Width);
     Assert.AreEqual(mForm.ScaleValue(80), Integer(mSplitter.MinSize));
     Assert.IsTrue(mSplitter.Align = alLeft);
+  finally
+    mForm.Free;
+  end;
+end;
+
+procedure TAtlasSplitPaneTests.PlaceKeepsTheHeight;
+var
+  mForm: TForm;
+  mDetails: TPanel;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mDetails := TPanel.Create(mForm);
+    mDetails.Height := 120;
+    mDetails.Align := alBottom;
+    mDetails.Parent := mForm;
+    Assert.AreEqual(mForm.ScaleValue(7), TAtlasSplitPane.Place(mForm, mForm, mDetails, alBottom, 80, 7).Height);
   finally
     mForm.Free;
   end;

@@ -105,7 +105,7 @@ begin
   FView := TAtlasOwnTileView.Create(FHost);
   FView.Parent := FHost;
   FView.SetBounds(0, 0, AWidth, 200);
-  FHost.HandleNeeded;
+  FHost.Show;
   FView.Connect(FSource,
     procedure
     begin

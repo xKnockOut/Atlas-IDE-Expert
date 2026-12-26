@@ -112,7 +112,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Contract.CommitSplit;
+  Atlas.VersionControl.Repository.Contract.CommitSplit,
+  Atlas.Tests.Files;
 
 /// <summary>Block der Datei AFile ab Zeile ANew (0-basiert) mit AAdded neuen und ARemoved entfernten Zeilen.</summary>
 function Block(AFile, ANew, AAdded, ARemoved: Integer; const ASymbol: string): TAtlasSplitBlock;
@@ -392,7 +393,7 @@ var
   mNote: TAtlasSplitNote;
 begin
   mResult := Default(TAtlasVcsSplitResult);
-  mResult.Skipped := TArray<string>.Create('/k/Neu.pas');
+  mResult.Skipped := TArray<string>.Create(TTestData.Native('C:\k\Neu.pas'));
   mNote := TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 0, mResult);
   Assert.AreEqual<TAtlasSplitNoteLevel>(TAtlasSplitNoteLevel.Warning, mNote.Level);
   Assert.AreEqual('Außen vor: 1 Datei, nicht versioniert oder schon in einer eigenen Änderungsliste.', mNote.Text);
@@ -404,7 +405,7 @@ var
   mNote: TAtlasSplitNote;
 begin
   mResult := Default(TAtlasVcsSplitResult);
-  mResult.NeedFolder := TArray<string>.Create('/k/Neu/A.pas', '/k/Neu/B.pas');
+  mResult.NeedFolder := TArray<string>.Create(TTestData.Native('C:\k\Neu\A.pas'), TTestData.Native('C:\k\Neu\B.pas'));
   mNote := TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 1, mResult);
   Assert.AreEqual<TAtlasSplitNoteLevel>(TAtlasSplitNoteLevel.Warning, mNote.Level);
   Assert.StartsWith('1 Änderungsliste angelegt.', mNote.Text);
@@ -449,10 +450,10 @@ begin
   mResult := Default(TAtlasVcsSplitResult);
   mResult.Problem := TAtlasVcsSplitProblem.Changed;
   Assert.StartsWith('Die Dateien haben sich', TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text);
-  mResult.Details := '/k/Lager.pas';
+  mResult.Details := TTestData.Native('C:\k\Lager.pas');
   Assert.StartsWith('Lager.pas hat sich', TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text);
   mResult.Problem := TAtlasVcsSplitProblem.HookChanged;
-  mResult.ChangedFiles := TArray<string>.Create('/k/A.pas', '/k/B.pas');
+  mResult.ChangedFiles := TArray<string>.Create(TTestData.Native('C:\k\A.pas'), TTestData.Native('C:\k\B.pas'));
   mResult.Backup := 'refs/atlas/x';
   Assert.AreEqual('Ein Hook hat den Inhalt von Commit 1 geändert. Commits und Index sind wieder wie vorher. ' +
     'Seitdem geändert: A.pas, B.pas. Der Stand davor liegt unter refs/atlas/x.',
@@ -471,7 +472,7 @@ begin
   mResult := Default(TAtlasVcsSplitResult);
   mResult.Problem := TAtlasVcsSplitProblem.HeadMoved;
   mResult.Backup := 'refs/atlas/x';
-  mResult.NotInBackup := TArray<string>.Create('/k/Fremd/');
+  mResult.NotInBackup := TArray<string>.Create(TTestData.Native('C:\k\Fremd\'));
   mText := TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text;
   Assert.StartsWith('Beim Anlegen kam ein fremder Commit dazu', mText);
   Assert.DoesNotContain(mText, 'wieder wie vorher');

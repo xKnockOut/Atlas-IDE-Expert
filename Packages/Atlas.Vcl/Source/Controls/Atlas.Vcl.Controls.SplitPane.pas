@@ -94,6 +94,8 @@ var
   mAt: TPoint;
 begin
   Result := TSplitter.Create(AOwner);
+  // Zuerst die Ausrichtung: Ein Wechsel von senkrecht zu waagerecht tauscht sonst Breite und Höhe.
+  Result.Align := AAlign;
   if ASize > 0 then
   begin
     if AAlign in [alTop, alBottom] then
@@ -116,7 +118,6 @@ begin
   mAt := Position(AAlign, ANeighbor.BoundsRect, mSize);
   Result.Left := mAt.X;
   Result.Top := mAt.Y;
-  Result.Align := AAlign;
   Result.Parent := AParent;
   if AMinSize > 0 then
   begin

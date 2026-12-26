@@ -173,7 +173,8 @@ var
   mContext: TRuleCheckContext;
   mFileName: string;
 begin
-  mFileName := ExpandFileName('Unit1.pas');
+  // Über die Adresse wird der Laufwerksbuchstabe klein.
+  mFileName := TDocumentUris.ToPath(TDocumentUris.FromPath(ExpandFileName('Unit1.pas')));
   Assert.IsTrue(FRuleContext.RuleContextFor(TDocumentUris.FromPath(mFileName), mContext));
   Assert.AreEqual(mFileName, mContext.FileName);
   Assert.IsTrue(Length(mContext.Rules) > 0, 'Regeln');

@@ -305,13 +305,13 @@ begin
     '  if Assigned(AList) then', 'procedure Los(AList: TStringList);'#10'begin'#10'  if Assigned(AList) then // neu',
     []));
   Assert.AreEqual(0, RunChanged(['--changed-lines', '--fix', 'redundant-assigned-free', '--fix-dry-run']));
-  mText := TTestData.TextOrEmpty(FOutput);
+  mText := TTestData.TextOrEmpty(FOutput).Replace(#13#10, #10);
   Assert.Contains(mText, '-  if Assigned(AList) then // neu');
   // Die unveränderte Stelle in Frei bleibt.
   Assert.DoesNotContain(mText, #10'-  if Assigned(AList) then'#10);
   // Ohne --changed-lines korrigiert die Sammelkorrektur beide Stellen.
   Assert.AreEqual(0, RunChanged(['--fix', 'redundant-assigned-free', '--fix-dry-run']));
-  Assert.Contains(TTestData.TextOrEmpty(FOutput), #10'-  if Assigned(AList) then'#10);
+  Assert.Contains(TTestData.TextOrEmpty(FOutput).Replace(#13#10, #10), #10'-  if Assigned(AList) then'#10);
 end;
 
 procedure TLinterChangesTests.FormatCheckWithChangedLinesIgnoresOldDeviations;

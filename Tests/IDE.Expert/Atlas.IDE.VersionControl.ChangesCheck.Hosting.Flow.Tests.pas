@@ -249,22 +249,29 @@ implementation
 uses
   System.IOUtils,
   System.DateUtils,
+  Atlas.Tests.Files,
   Atlas.Tests.TempFolder,
   Atlas.Text.Json,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan;
 
 const
-  cProject = '/Kasse/Kasse.dproj';
   /// <summary>Abstand, nach dem ein wartender Ablauf wieder fragt und ein Ergebnis neu geprüft wird.</summary>
   cLaterMs = 3000;
   /// <summary>Länger, als der Ablauf auf Server oder Index wartet.</summary>
   cTooLateMs = 3600000;
 
+/// <summary>Projekt der Tests.</summary>
+function KasseProject: string;
+begin
+  Result := TTestData.Native('C:\Kasse\Kasse.dproj');
+end;
+
 /// <summary>Datei AFile einer Antwort, geprüft, mit den Befunden AFindings (JSON, mit Komma getrennt).</summary>
 function FileJson(const AFile, AFindings: string): string;
 begin
-  Result := '{"file":' + TJsonText.Quote(AFile) + ',"kind":"modified","checked":true,"findings":[' + AFindings + ']}';
+  Result := '{"file":' + TJsonText.Quote(TTestData.Native(AFile)) + ',"kind":"modified","checked":true,"findings":[' +
+    AFindings + ']}';
 end;
 
 /// <summary>Befund der Schwere ASeverity.</summary>
@@ -276,14 +283,15 @@ end;
 /// <summary>Antwort des Laufs r1 in ARoot bis vor Datei ANext von ATotal mit den Dateien AFiles.</summary>
 function SliceJson(const ARoot: string; ANext, ATotal: Integer; const AFiles: string): string;
 begin
-  Result := '{"run":"r1","vcs":"git","root":' + TJsonText.Quote(ARoot) + ',"total":' + ATotal.ToString +
-    ',"next":' + ANext.ToString + ',"done":' + TJsonText.Bool(ANext >= ATotal) + ',"files":[' + AFiles + ']}';
+  Result := '{"run":"r1","vcs":"git","root":' + TJsonText.Quote(TTestData.Native(ARoot)) +
+    ',"total":' + ATotal.ToString + ',"next":' + ANext.ToString +
+    ',"done":' + TJsonText.Bool(ANext >= ATotal) + ',"files":[' + AFiles + ']}';
 end;
 
-/// <summary>Fertige Antwort mit genau der Datei /Kasse/A.pas und den Befunden AFindings.</summary>
+/// <summary>Fertige Antwort mit genau der Datei C:\Kasse\A.pas und den Befunden AFindings.</summary>
 function OneFileJson(const AFindings: string): string;
 begin
-  Result := SliceJson('/Kasse', 1, 1, FileJson('/Kasse/A.pas', AFindings));
+  Result := SliceJson('C:\Kasse', 1, 1, FileJson('C:\Kasse\A.pas', AFindings));
 end;
 
 /// <summary>Wert AName der Anfrage ARequest als Text.</summary>
@@ -338,7 +346,7 @@ begin
   FWindow := TChangesCheckWindow.Create;
   FWindowRef := FWindow;
   FServer := True;
-  FProject := cProject;
+  FProject := KasseProject;
   FMarker := 'HEAD 1';
   FTicks := 100000;
   FUtc := EncodeDateTime(2026, 12, 22, 10, 0, 0, 0);
@@ -520,7 +528,7 @@ end;
 
 procedure TAtlasIdeChangesCheckTests.CheckAnswered(const AJson: string);
 begin
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   FIde.Answer(AJson);
 end;
 
@@ -529,13 +537,14 @@ var
   mTexts: TArray<TAtlasChangesCheckText>;
 begin
   SetLength(mTexts, 1);
-  mTexts[0].FileName := '/Kasse/Beleg.pas';
+  mTexts[0].FileName := TTestData.Native('C:\Kasse\Beleg.pas');
   mTexts[0].Text := 'unit Beleg;';
   FIde.Texts := mTexts;
   FIde.ChangedLines := True;
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'eine Anfrage');
-  Assert.AreEqual(cProject, ValueOf(FIde.Requests[0], 'folder').Replace('\/', '/'));
+  Assert.AreEqual(TJsonText.Quote(KasseProject).Trim(['"']).Replace('\/', '/'),
+    ValueOf(FIde.Requests[0], 'folder').Replace('\/', '/'));
   Assert.AreEqual('0', ValueOf(FIde.Requests[0], 'from'), 'von vorn');
   Assert.AreEqual('true', ValueOf(FIde.Requests[0], 'changedLines'), 'nur geänderte Zeilen');
   Assert.AreEqual('unit Beleg;', ValueOf(FIde.Requests[0], 'text'), 'ungespeicherter Text');
@@ -544,13 +553,13 @@ end;
 
 procedure TAtlasIdeChangesCheckTests.SlicesFollowUntilDone;
 begin
-  CheckAnswered(SliceJson('/Kasse', 2, 3, FileJson('/Kasse/A.pas', '') + ',' + FileJson('/Kasse/B.pas', '')));
+  CheckAnswered(SliceJson('C:\Kasse', 2, 3, FileJson('C:\Kasse\A.pas', '') + ',' + FileJson('C:\Kasse\B.pas', '')));
   Assert.AreEqual('Änderungen werden geprüft: 2 von 3', FIde.Status);
   Assert.AreEqual(2, Integer(Length(FIde.Requests)), 'zweite Scheibe');
   Assert.AreEqual('2', ValueOf(FIde.Requests[1], 'from'));
   Assert.AreEqual('r1', ValueOf(FIde.Requests[1], 'run'));
   Assert.AreEqual(0, FIde.Window.Shown, 'noch kein Ergebnis');
-  FIde.Answer(SliceJson('/Kasse', 3, 3, FileJson('/Kasse/C.pas', '')));
+  FIde.Answer(SliceJson('C:\Kasse', 3, 3, FileJson('C:\Kasse\C.pas', '')));
   Assert.AreEqual(2, Integer(Length(FIde.Requests)), 'fertig');
   Assert.AreEqual(1, FIde.Window.Shown, 'Fenster');
   Assert.AreEqual(3, Integer(Length(FIde.Window.List.Groups)), 'alle Dateien');
@@ -566,16 +575,16 @@ var
   mSlice, mIndex: Integer;
   mFiles: TArray<string>;
 begin
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   for mSlice := 0 to cSlices - 1 do
   begin
     mFiles := nil;
     SetLength(mFiles, cPerSlice);
     for mIndex := 0 to cPerSlice - 1 do
     begin
-      mFiles[mIndex] := FileJson(Format('/Kasse/U%d.pas', [mSlice * cPerSlice + mIndex]), '');
+      mFiles[mIndex] := FileJson(Format('C:\Kasse\U%d.pas', [mSlice * cPerSlice + mIndex]), '');
     end;
-    FIde.Answer(SliceJson('/Kasse', (mSlice + 1) * cPerSlice, cSlices * cPerSlice, string.Join(',', mFiles)));
+    FIde.Answer(SliceJson('C:\Kasse', (mSlice + 1) * cPerSlice, cSlices * cPerSlice, string.Join(',', mFiles)));
   end;
   Assert.AreEqual(cSlices * cPerSlice, Integer(Length(FIde.Window.List.Groups)), 'Dateien');
   Assert.AreEqual('✓ U499.pas (0)', FIde.Window.List.Groups[499].Caption);
@@ -596,7 +605,7 @@ end;
 
 procedure TAtlasIdeChangesCheckTests.ClickCancelsRunningCheck;
 begin
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   FIde.ClickStatus;
   Assert.AreEqual('', FIde.Status);
   Assert.AreEqual('Atlas: Prüfung der Änderungen abgebrochen.', FIde.Report);
@@ -609,17 +618,17 @@ procedure TAtlasIdeChangesCheckTests.NewCheckReplacesRunningOne;
 var
   mFirst: TProc<string>;
 begin
-  CheckAnswered(SliceJson('/Kasse', 1, 2, FileJson('/Kasse/A.pas', '')));
+  CheckAnswered(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
   mFirst := FIde.FDone;
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   Assert.AreEqual(3, Integer(Length(FIde.Requests)), 'neue Anfrage');
   Assert.AreEqual('0', ValueOf(FIde.Requests[2], 'from'), 'von vorn');
   Assert.AreEqual('r1', ValueOf(FIde.Requests[2], 'run'), 'ersetzt den alten Lauf');
-  mFirst(SliceJson('/Kasse', 2, 2, FileJson('/Kasse/B.pas', '')));
+  mFirst(SliceJson('C:\Kasse', 2, 2, FileJson('C:\Kasse\B.pas', '')));
   Assert.AreEqual(0, FIde.Window.Shown, 'Antwort des alten Laufs');
   FIde.Answer(OneFileJson(''));
   Assert.AreEqual(1, Integer(Length(FIde.Window.List.Groups)), 'nur Dateien des neuen Laufs');
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   Assert.AreEqual('', ValueOf(FIde.Requests[3], 'run'), 'fertige Läufe hat der Server schon freigegeben');
 end;
 
@@ -637,12 +646,12 @@ var
   mTexts: TArray<TAtlasChangesCheckText>;
 begin
   FIde.Server := False;
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   Assert.AreEqual('Änderungen prüfen: wartet auf den Atlas-Server', FIde.Status);
   FIde.TickAfter(1);
   FIde.Server := True;
   SetLength(mTexts, 1);
-  mTexts[0].FileName := '/Kasse/Beleg.pas';
+  mTexts[0].FileName := TTestData.Native('C:\Kasse\Beleg.pas');
   mTexts[0].Text := 'unit Neuer;';
   FIde.Texts := mTexts;
   FIde.TickAfter(1);
@@ -653,7 +662,7 @@ begin
   FIde.Answer(OneFileJson(''));
   Assert.AreEqual('✓ Änderungen sauber', FIde.Status);
   FIde.Server := False;
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   FIde.TickAfter(cTooLateMs);
   Assert.AreEqual('', FIde.Status, 'aufgegeben');
   Assert.AreEqual('Atlas: Änderungen nicht geprüft, weil der Atlas-Server nicht läuft.', FIde.Report);
@@ -679,13 +688,13 @@ end;
 
 procedure TAtlasIdeChangesCheckTests.IndexReloadKeepsPosition;
 begin
-  CheckAnswered(SliceJson('/Kasse', 1, 2, FileJson('/Kasse/A.pas', '')));
+  CheckAnswered(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
   FIde.Answer('{"error":"indexLoading"}');
   FIde.TickAfter(cLaterMs);
   Assert.AreEqual(3, Integer(Length(FIde.Requests)), 'wieder gefragt');
   Assert.AreEqual('1', ValueOf(FIde.Requests[2], 'from'), 'dieselbe Scheibe');
   Assert.AreEqual('r1', ValueOf(FIde.Requests[2], 'run'), 'derselbe Lauf');
-  FIde.Answer(SliceJson('/Kasse', 2, 2, FileJson('/Kasse/B.pas', '')));
+  FIde.Answer(SliceJson('C:\Kasse', 2, 2, FileJson('C:\Kasse\B.pas', '')));
   Assert.AreEqual(2, Integer(Length(FIde.Window.List.Groups)), 'beide Dateien');
 end;
 
@@ -693,11 +702,11 @@ procedure TAtlasIdeChangesCheckTests.ExpiredRunStartsOverOnce;
 const
   cExpired = '{"error":"expired","message":"Der Prüflauf ist abgelaufen"}';
 begin
-  CheckAnswered(SliceJson('/Kasse', 1, 2, FileJson('/Kasse/A.pas', '')));
+  CheckAnswered(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
   FIde.Answer(cExpired);
   Assert.AreEqual('0', ValueOf(FIde.Requests[2], 'from'), 'von vorn');
   Assert.AreEqual('', ValueOf(FIde.Requests[2], 'run'), 'ohne den alten Lauf');
-  FIde.Answer(SliceJson('/Kasse', 1, 2, FileJson('/Kasse/A.pas', '')));
+  FIde.Answer(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
   FIde.Answer(cExpired);
   Assert.AreEqual(4, Integer(Length(FIde.Requests)), 'nicht noch einmal');
   Assert.AreEqual('', FIde.Status);
@@ -727,7 +736,7 @@ end;
 
 procedure TAtlasIdeChangesCheckTests.NoChangesOpenNoWindow;
 begin
-  CheckAnswered(SliceJson('/Kasse', 0, 0, ''));
+  CheckAnswered(SliceJson('C:\Kasse', 0, 0, ''));
   Assert.AreEqual('Atlas: Es gibt keine Änderungen zu prüfen.', FIde.Report);
   Assert.AreEqual(0, FIde.Window.Shown);
   Assert.AreEqual('', FIde.Status);
@@ -735,7 +744,8 @@ end;
 
 procedure TAtlasIdeChangesCheckTests.OnlyUncheckedFilesAreNotClean;
 begin
-  CheckAnswered(SliceJson('/Kasse', 1, 1, '{"file":"/Kasse/LIESMICH.md","kind":"modified","checked":false}'));
+  CheckAnswered(SliceJson('C:\Kasse', 1, 1, '{"file":' +
+    TJsonText.Quote(TTestData.Native('C:\Kasse\LIESMICH.md')) + ',"kind":"modified","checked":false}'));
   Assert.AreEqual('Atlas: Unter den Änderungen ist keine Datei, die Atlas prüft.', FIde.Report);
   Assert.AreEqual(1, FIde.Window.Shown, 'die Liste zeigt, was geändert ist');
   Assert.AreEqual('', FIde.Status);
@@ -774,7 +784,7 @@ begin
   FIde.Answer('{"error":"noWorkingCopy"}');
   FIde.Dialog := True;
   FIde.TickAfter(1);
-  FIde.Answer(SliceJson('/Kasse', 0, 0, ''));
+  FIde.Answer(SliceJson('C:\Kasse', 0, 0, ''));
   Assert.AreEqual('', FIde.Report, 'ohne Arbeitskopie und ohne Änderungen keine Meldung');
   FIde.Project := '';
   FIde.Dialog := True;
@@ -786,7 +796,7 @@ end;
 procedure TAtlasIdeChangesCheckTests.CommitDialogJoinsRunningCheck;
 begin
   FIde.BeforeCommit := True;
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   FIde.Dialog := True;
   FIde.TickAfter(1);
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'keine zweite Prüfung');
@@ -800,7 +810,7 @@ procedure TAtlasIdeChangesCheckTests.BeatRunsOnlyWhenNeeded;
 begin
   TAtlasIdeChangesCheck.ApplySettings;
   Assert.IsFalse(FIde.Beat, 'nichts zu verfolgen');
-  TAtlasIdeChangesCheck.Check(cProject);
+  TAtlasIdeChangesCheck.Check(KasseProject);
   Assert.IsTrue(FIde.Beat, 'Prüfung läuft');
   FIde.ClickStatus;
   Assert.IsFalse(FIde.Beat, 'abgebrochen');

@@ -67,8 +67,8 @@ begin
   FTree.Parent := FBody;
   FSide := TPanel.Create(FForm);
   FSide.Parent := FBody;
-  // Die VCL ordnet nur Flächen mit Fenster an.
-  FBody.HandleNeeded;
+  // Die VCL ordnet nur gezeigte Flächen an.
+  FForm.Show;
   FArrange := TAtlasUnitCompareArrange.Create(FBody, FTree, FSide);
 end;
 

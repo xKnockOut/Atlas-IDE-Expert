@@ -57,7 +57,7 @@ type
     procedure Remove(const APath, AOld: string);
     /// <summary>Schreibt die Datei APath des Benutzers, ohne sie git zu melden.</summary>
     procedure Write(const APath: string; const ABytes: TBytes);
-    /// <summary>Datei APath des Worktrees; cMissing, wenn es sie nicht gibt.</summary>
+    /// <summary>Datei APath des Worktrees, UTF-8 oder Windows-1252; cMissing, wenn es sie nicht gibt.</summary>
     function Copied(const APath: string): string;
     /// <summary>Voller Name der Datei APath im Worktree.</summary>
     function CopyName(const APath: string): string;
@@ -69,6 +69,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Text.Encoding,
   Atlas.Tests.FakeGit,
   Atlas.Tests.TempFolder;
 
@@ -160,7 +161,11 @@ begin
   end
   else if mCall.StartsWith('worktree remove') then
   begin
-    TDirectory.Delete(AArgs[High(AArgs)], True);
+    // Scheiterte „worktree add“, gibt es den Ordner nicht; git meldet das nur.
+    if DirectoryExists(AArgs[High(AArgs)]) then
+    begin
+      TDirectory.Delete(AArgs[High(AArgs)], True);
+    end;
   end
   else if mCall.StartsWith('diff') then
   begin
@@ -209,11 +214,22 @@ begin
 end;
 
 function TFakeWorktreeGit.Copied(const APath: string): string;
+var
+  mBytes: TBytes;
 begin
   Result := cMissing;
   if FileExists(CopyName(APath)) then
   begin
-    Result := TEncoding.UTF8.GetString(TFile.ReadAllBytes(CopyName(APath)));
+    mBytes := TFile.ReadAllBytes(CopyName(APath));
+    if TTextEncodingProbe.IsValidUtf8(mBytes, 0) then
+    begin
+      // GetString lässt ein BOM am Anfang stehen; Tests prüfen es mit.
+      Result := TEncoding.UTF8.GetString(mBytes);
+    end
+    else
+    begin
+      Result := TTextEncodingProbe.DecodeCp1252(mBytes, 0);
+    end;
   end;
 end;
 

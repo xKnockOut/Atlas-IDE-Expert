@@ -844,11 +844,7 @@ begin
   FCache := TRuleDerived.Open(AContext);
   FLocal := TRuleDerived.UnitIndex(FCache, AContext);
   FTokens := TRuleDerived.CodeTokens(FCache, AContext);
-  FLines := TTextLines.SplitLines(AContext.Text, FLineBreak);
-  if FLineBreak = '' then
-  begin
-    FLineBreak := sLineBreak;
-  end;
+  FLines := TTextLines.SplitForInsert(AContext.Text, FLineBreak);
   FInterfaceNames := TDictionary<string, Boolean>.Create;
   FOccurrences := TObjectDictionary<string, TList<TTextPosition>>.Create([doOwnsValues]);
   FSeen := TDictionary<string, Boolean>.Create;

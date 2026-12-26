@@ -172,7 +172,7 @@ begin
   FFrame.Parent := FForm;
   FFrame.SetBounds(0, 0, 480, 520);
   FFrame.Bind(Handlers);
-  FForm.HandleNeeded;
+  FForm.Show;
   FFrame.HandleNeeded;
   FFrame.ShowView(FView);
   FCalls := '';
@@ -333,7 +333,8 @@ begin
   Assert.IsTrue(FFrame.Parts.Entries.Top >= FFrame.Parts.Notice.Top + FFrame.Parts.Notice.Height);
   FView.Message := 'Zwei Dateien sind auf dem Stand.';
   FFrame.ShowView(FView);
-  Assert.AreEqual(Integer(clWindowText), Integer(FFrame.Parts.Notice.Font.Color));
+  Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(FFrame.Parts.Notice, clWindowText)),
+    Integer(FFrame.Parts.Notice.Font.Color));
   FView.Message := '';
   FView.LastError := '';
   FFrame.ShowView(FView);

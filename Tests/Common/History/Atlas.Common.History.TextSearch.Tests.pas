@@ -134,7 +134,8 @@ uses
   System.DateUtils,
   Atlas.Common.History.Contract,
   Atlas.Common.History.GitRegex,
-  Atlas.Common.History.TextSearch;
+  Atlas.Common.History.TextSearch,
+  Atlas.Tests.Files;
 
 function Query(const AText: string; AMode: TTextHistoryMode; const APath: string): TTextHistoryQuery;
 begin
@@ -650,7 +651,7 @@ procedure TTextHistoryTests.RepositoryPathFromBaseOrAbsolute;
 var
   mRoot, mBase, mPath: string;
 begin
-  mRoot := PathDelim + 'repo';
+  mRoot := TTestData.Native('C:\repo');
   mBase := mRoot + PathDelim + 'sub';
   Assert.IsTrue(TTextHistory.RepositoryPath(mRoot, mBase, '', mPath));
   Assert.AreEqual('', mPath, 'ganzes Repository');
@@ -658,7 +659,7 @@ begin
   Assert.AreEqual('sub/Src/A.pas', mPath);
   Assert.IsTrue(TTextHistory.RepositoryPath(mRoot, mBase, mRoot + PathDelim + 'B.pas', mPath));
   Assert.AreEqual('B.pas', mPath);
-  Assert.IsFalse(TTextHistory.RepositoryPath(mRoot, mBase, PathDelim + 'fremd' + PathDelim + 'C.pas', mPath));
+  Assert.IsFalse(TTextHistory.RepositoryPath(mRoot, mBase, TTestData.Native('C:\fremd\C.pas'), mPath));
   Assert.IsFalse(TTextHistory.RepositoryPath(mRoot, mBase, '..' + PathDelim + '..' + PathDelim + 'C.pas', mPath));
 end;
 

@@ -24,7 +24,8 @@ type
     /// <summary>Zugang mit ARequest (Server) und ASynced (Texte, die er kennt); beide dürfen fehlen.</summary>
     class function Environment(const ARequest: TAtlasNewCodeRequestFunc;
       const ASynced: TAtlasNewCodeSyncedFunc): TAtlasNewCodeEnvironment; static;
-    /// <summary>Einstellungen des Takts; AWindowOn: das Fenster ist eingeschaltet (problems.window).</summary>
+    /// <summary>Einstellungen des Takts; AWindowOn: das Fenster ist eingeschaltet (problems.window). Ist der Schalter
+    /// ausgeblendet, gilt „Nur neu“ nicht.</summary>
     class function CurrentSettings(AWindowOn: Boolean): TAtlasNewCodeSettings; static;
   public
     /// <summary>Quelle anlegen (ersetzt eine frühere); ARequest und ASynced dürfen fehlen.</summary>
@@ -59,6 +60,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Problems.Findings,
+  Atlas.Plugin.Problems.HiddenControls,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Plugin.Lsp.Session.Json,
@@ -124,7 +126,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result.Enabled := AWindowOn and mSettings.ProblemsNewCode;
+  Result.Enabled := AWindowOn and TAtlasProblemsHiddenControls.NewCodeOn(mSettings.ProblemsNewCode,
+    mSettings.ProblemsWindowHiddenControls);
   Result.Base := mSettings.ProblemsNewCodeBase;
   Result.Days := mSettings.ProblemsNewCodeDays;
   Result.Provider := mSettings.VcsProvider;

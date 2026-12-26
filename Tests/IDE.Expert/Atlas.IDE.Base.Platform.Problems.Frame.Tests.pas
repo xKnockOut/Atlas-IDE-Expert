@@ -465,6 +465,7 @@ begin
     mFrame.List.ItemIndex := 4;
     mFrame.Menu.OnPopup(mFrame.Menu);
     Assert.IsFalse(Item.Enabled);
+    Assert.AreEqual('Alle sicheren Treffer von … korrigieren …', StripHotkey(Item.Caption));
   finally
     mHost.Free;
   end;

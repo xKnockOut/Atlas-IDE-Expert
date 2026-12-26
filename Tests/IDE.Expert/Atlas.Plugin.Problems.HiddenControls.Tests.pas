@@ -18,6 +18,9 @@ type
     procedure HiddenFiltersAreNeutral;
     [Test]
     procedure VisibleFiltersStay;
+    /// <summary>Ausgeblendet gilt „Nur neu“ nicht, auch wenn der Schalter an ist.</summary>
+    [Test]
+    procedure NewCodeNeedsItsSwitch;
   end;
 
 implementation
@@ -25,6 +28,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Problems.Findings,
+  Atlas.Plugin.Problems.NewCode,
   Atlas.Plugin.Settings.ProblemsBar,
   Atlas.Plugin.Problems.HiddenControls;
 
@@ -37,6 +41,7 @@ begin
   Result.Text := 'except';
   Result.Origin := TAtlasFindingOrigin.IdeOnly;
   Result.Scope := TAtlasFindingScope.CurrentFile;
+  Result.NewCode := TAtlasNewCodeLines.Create(Default(TAtlasChangedAnswer));
 end;
 
 /// <summary>Arten der Menge in Aufzählungsreihenfolge, durch Leerzeichen getrennt.</summary>
@@ -70,11 +75,12 @@ var
   mFilter: TAtlasFindingFilter;
 begin
   mFilter := TAtlasProblemsHiddenControls.Effective(Narrow,
-    TAtlasProblemsBar.Parse('scope,warning,info,category,filter,source'));
+    TAtlasProblemsBar.Parse('scope,newCode,warning,info,category,filter,source'));
   Assert.AreEqual('Error Warning Info', KindsText(mFilter.Kinds));
   Assert.IsFalse(mFilter.OneCategory);
   Assert.AreEqual('', mFilter.Text);
   Assert.AreEqual(Ord(TAtlasFindingOrigin.All), Ord(mFilter.Origin));
+  Assert.IsTrue(mFilter.NewCode = nil, '„Nur neu“ filtert nicht');
   Assert.AreEqual(Ord(TAtlasFindingScope.CurrentFile), Ord(mFilter.Scope), 'ausgeblendeter Bereich bleibt, wie er ist');
 end;
 
@@ -87,6 +93,15 @@ begin
   Assert.IsTrue(mFilter.OneCategory);
   Assert.AreEqual('except', mFilter.Text);
   Assert.AreEqual(Ord(TAtlasFindingOrigin.IdeOnly), Ord(mFilter.Origin));
+  Assert.IsTrue(mFilter.NewCode <> nil);
+end;
+
+procedure TAtlasProblemsHiddenControlsTests.NewCodeNeedsItsSwitch;
+begin
+  Assert.IsTrue(TAtlasProblemsHiddenControls.NewCodeOn(True, ''));
+  Assert.IsTrue(TAtlasProblemsHiddenControls.NewCodeOn(True, 'scope,status'));
+  Assert.IsFalse(TAtlasProblemsHiddenControls.NewCodeOn(True, 'scope,newCode'));
+  Assert.IsFalse(TAtlasProblemsHiddenControls.NewCodeOn(False, ''));
 end;
 
 end.

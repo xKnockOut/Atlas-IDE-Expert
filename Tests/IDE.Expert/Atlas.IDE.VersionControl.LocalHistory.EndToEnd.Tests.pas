@@ -50,6 +50,8 @@ type
     procedure Rebuild(const ANewA, ANewB: string; AMinute: Integer);
     /// <summary>Kennung des ersten gezeigten Stands, dessen Text APart enthält.</summary>
     function EntryWith(const APart: string): Integer;
+    /// <summary>Wie EntryWith; 0, solange das Fenster keinen solchen Stand zeigt.</summary>
+    function FindEntry(const APart: string): Integer;
     /// <summary>Gezeigte Stände, der neueste zuerst, mit Zeilenumbruch getrennt.</summary>
     function Timeline: string;
     /// <summary>Zahl der Stände der Art AKind im Verlauf.</summary>
@@ -297,7 +299,7 @@ begin
   Rebuild('a3', 'b2'#13#10'b3', 20);
 end;
 
-function TAtlasLocalHistoryEndToEndTests.EntryWith(const APart: string): Integer;
+function TAtlasLocalHistoryEndToEndTests.FindEntry(const APart: string): Integer;
 var
   mEntry: TAtlasLocalHistoryEntry;
 begin
@@ -309,6 +311,11 @@ begin
       Result := mEntry.Id;
     end;
   end;
+end;
+
+function TAtlasLocalHistoryEndToEndTests.EntryWith(const APart: string): Integer;
+begin
+  Result := FindEntry(APart);
   Assert.AreNotEqual(0, Result, APart);
 end;
 
@@ -338,14 +345,18 @@ begin
 end;
 
 procedure TAtlasLocalHistoryEndToEndTests.RestoreAll(const APart: string; AMinute: Integer);
+var
+  mPart: string;
 begin
   FFolder.Minute := AMinute;
+  mPart := APart;
   FReader.SetVisible(True);
   Assert.IsTrue(TTestWait.Synchronized(
     function: Boolean
     begin
-      Result := FReader.View.Entries <> nil;
-    end, cPatienceMs), 'Stände gelesen');
+      // Nach einer Rücknahme zeigt das Fenster kurz noch die alten Stände.
+      Result := FindEntry(mPart) <> 0;
+    end, cPatienceMs), 'Stand gelesen: ' + APart);
   FReader.Select(EntryWith(APart));
   FActions.Restore('');
   Assert.IsTrue(TTestWait.Synchronized(

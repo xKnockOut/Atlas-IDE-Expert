@@ -30,7 +30,7 @@ uses
 
 procedure TAtlasProblemsBarTests.AllFollowsTheBar;
 begin
-  Assert.AreEqual('scope,error,warning,info,category,groupBy,openFirst,filter,source,live,status',
+  Assert.AreEqual('scope,newCode,error,warning,info,category,groupBy,openFirst,filter,source,live,status',
     TAtlasProblemsBar.Format(TAtlasProblemsBar.All));
 end;
 

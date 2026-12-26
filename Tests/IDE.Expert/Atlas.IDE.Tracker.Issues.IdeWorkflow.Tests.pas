@@ -386,7 +386,8 @@ begin
   Assert.IsTrue(TTestWait.Synchronized(
     function: Boolean
     begin
-      Result := Length(FSaid.Split(['|'])) > AMessages;
+      // Split liefert für einen leeren Text je nach Compiler keinen oder einen Eintrag.
+      Result := (AMessages = 0) or (Length(FSaid.Split(['|'])) > AMessages);
     end), 'Meldung');
 end;
 

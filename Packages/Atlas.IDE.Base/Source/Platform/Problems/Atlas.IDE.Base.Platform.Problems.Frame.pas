@@ -71,8 +71,6 @@ uses
 type
   TAtlasProblemsFrame = class(TAtlasProblemsFrameMenu)
   private
-    /// <summary>Schalter „Nur neu“ mit Klappmenü der Basis (#2374).</summary>
-    FNewCodeBar: TAtlasProblemsNewCodeBar;
     /// <summary>Leiste mit Bereich, Arten, Kategorie, Gruppierung, „Offene zuerst“ und Filter.</summary>
     procedure BuildBar;
     /// <summary>Rechter Teil der Leiste: „Offene zuerst“, Filter und „Live“.</summary>

@@ -103,10 +103,17 @@ end;
 
 procedure TAtlasKeyGrid.ArrangeBox;
 begin
-  inherited ArrangeBox;
-  // Aus den Maßen gerechnet, nicht aus ClientWidth: Das legte das Fenster an und hinge davon ab, ob der senkrechte
-  // Rollbalken schon da ist. Die Lage bleibt, sie gehört dem Bildlauf.
-  Box.Width := TAtlasGridLayout.BoxWidth(Width, Height, Box.Height, LeastWidth, ScrollBarSize);
+  // Höhe und Breite wirken zusammen: Rechnete die VCL die Rollbalken schon nach der Höhe, bliebe der waagerechte
+  // stehen, obwohl er nach der Breite nicht mehr nötig ist.
+  DisableAutoRange;
+  try
+    inherited ArrangeBox;
+    // Aus den Maßen gerechnet, nicht aus ClientWidth: Das legte das Fenster an und hinge davon ab, ob der senkrechte
+    // Rollbalken schon da ist. Die Lage bleibt, sie gehört dem Bildlauf.
+    Box.Width := TAtlasGridLayout.BoxWidth(Width, Height, Box.Height, LeastWidth, ScrollBarSize);
+  finally
+    EnableAutoRange;
+  end;
 end;
 
 procedure TAtlasKeyGrid.Resize;

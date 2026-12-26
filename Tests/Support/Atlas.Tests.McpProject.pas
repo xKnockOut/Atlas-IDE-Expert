@@ -157,7 +157,7 @@ end;
 
 function TTestMcpProject.PathOf(const AName: string): string;
 begin
-  Result := TPath.Combine(FFolder, AName);
+  Result := TPath.Combine(FFolder, AName.Replace('/', PathDelim));
 end;
 
 procedure TTestMcpProject.WriteFile(const AName, AText: string);

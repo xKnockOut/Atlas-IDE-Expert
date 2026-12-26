@@ -86,6 +86,7 @@ uses
   Atlas.Text.Arrays,
   Atlas.Tests.TempFolder,
   Atlas.Tests.LocalHistory,
+  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.LocalHistory.Model,
   Atlas.Plugin.LocalHistory.Providers.Store;
 
@@ -172,7 +173,8 @@ var
 begin
   mPath := PathOf(AName);
   TDirectory.CreateDirectory(ExtractFileDir(mPath));
-  TFile.WriteAllBytes(mPath, ABytes);
+  // Wie Atlas in einem Schritt ersetzen: Der Leser im Hintergrund kann die Datei gerade offen haben.
+  TAtlasTextFile.Replace(mPath, ABytes);
   TFile.SetLastWriteTime(mPath, TTimeZone.Local.ToLocalTime(TimeAt(AMinute)));
 end;
 

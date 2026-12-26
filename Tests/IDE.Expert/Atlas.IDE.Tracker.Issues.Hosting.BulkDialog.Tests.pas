@@ -111,6 +111,8 @@ begin
   FSessionRef := FSession;
   FDialog := nil;
   Open(BulkRequest(3));
+  // Lage und Fokus stehen erst im gezeigten Fenster fest.
+  FDialog.Show;
 end;
 
 procedure TAtlasBulkCommandDialogTests.TearDown;

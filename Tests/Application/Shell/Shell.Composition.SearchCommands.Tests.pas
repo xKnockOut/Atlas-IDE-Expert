@@ -40,6 +40,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Findings.Output,
+  Atlas.Text.Json,
+  Atlas.Tests.Files,
   Lsp.Commands,
   Lsp.ValueSearch,
   Lsp.MeaningSearch,
@@ -201,7 +203,8 @@ begin
     mCommands := TLspCommands.Create;
     mArguments := TJSONArray.Create;
     mSearch.RegisterCommands(mCommands);
-    mArguments.AddElement(TJSONObject.ParseJSONValue('{"project": "/tmp/k.dproj"}'));
+    mArguments.AddElement(TJSONObject.ParseJSONValue('{"project": ' +
+      TJsonText.Quote(TTestData.Native('C:\tmp\k.dproj')) + '}'));
     mResult := mCommands.Execute(TLspCoChange.cCommand, mArguments);
     try
       Assert.AreEqual('{"files":[],"note":"gefragt: k.dproj"}', mResult.ToJSON);

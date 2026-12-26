@@ -66,6 +66,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.Contract,
+  Atlas.Tests.Files,
   Mcp.CodeTools,
   Mcp.Contract,
   Mcp.Contract.TextChecks,
@@ -190,15 +191,15 @@ const
 function NewIndex: ISymbolIndex;
 begin
   Result := TSymbolIndex.Create;
-  Result.AddUnit(TIndexExtractor.ExtractText(cSystem, '/lib/System.pas', nil));
-  Result.AddUnit(TIndexExtractor.ExtractText(cBasis, '/repo/Basis.pas', nil));
+  Result.AddUnit(TIndexExtractor.ExtractText(cSystem, TTestData.Native('C:\lib\System.pas'), nil));
+  Result.AddUnit(TIndexExtractor.ExtractText(cBasis, TTestData.Native('C:\repo\Basis.pas'), nil));
 end;
 
 function UnitOf(const APath, AText: string): TMcpMergeRiskUnit;
 begin
   Result := Default(TMcpMergeRiskUnit);
   Result.Path := APath;
-  Result.FileName := '/repo/' + APath;
+  Result.FileName := TTestData.Native('C:\repo\') + APath;
   Result.Text := AText;
 end;
 
@@ -210,7 +211,7 @@ begin
   mCode := TMcpCodeTools.Create(AIndex, nil, nil);
   try
     Result := TMcpMergeRiskChecks.CheckOf(mCode, AIndex, TMcpRuleScope.Checking(AChecks, TServerSettings.Default,
-      '/repo'))(AUnits, AFindings);
+      TTestData.Native('C:\repo')))(AUnits, AFindings);
   finally
     mCode.Free;
   end;
@@ -271,8 +272,9 @@ var
   mFindings: TArray<TMcpMergeRiskFinding>;
 begin
   mIndex := TSymbolIndex.Create;
-  mIndex.AddUnit(TIndexExtractor.ExtractText(cSystem, '/lib/System.pas', nil));
-  mIndex.AddUnit(TIndexExtractor.ExtractText(cBasis.Replace('Melde', 'Alt'), '/repo/Basis.pas', nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cSystem, TTestData.Native('C:\lib\System.pas'), nil));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cBasis.Replace('Melde', 'Alt'),
+    TTestData.Native('C:\repo\Basis.pas'), nil));
   Assert.IsTrue(Check(mIndex, [UnitOf('Basis.pas', cBasis), UnitOf('Nutzer.pas', cNutzer)], mFindings));
   Assert.AreEqual(0, Integer(Length(mFindings)));
 end;
@@ -294,7 +296,7 @@ begin
   Result := TPascalSource.Create(AFileName, nil,
     function(const AName, AFromFile: string; out AIncludeFile, AText: string): Boolean
     begin
-      AIncludeFile := '/repo/' + AName;
+      AIncludeFile := TTestData.Native('C:\repo\') + AName;
       AText := '{$DEFINE BUNT}'#10;
       Result := True;
     end);
@@ -310,7 +312,8 @@ begin
   mCode := TMcpCodeTools.Create(mIndex, nil, nil);
   try
     mCode.CheckSource := ColourfulSource;
-    TMcpMergeRiskChecks.CheckOf(mCode, mIndex, TMcpRuleScope.Checking(nil, TServerSettings.Default, '/repo'))(
+    TMcpMergeRiskChecks.CheckOf(mCode, mIndex, TMcpRuleScope.Checking(nil, TServerSettings.Default,
+      TTestData.Native('C:\repo')))(
       [UnitOf('Basis.pas', cBasis.Replace('procedure Melde(A: Integer);'#10'implementation',
       '{$I Defs.inc}'#10'{$IFDEF BUNT}'#10'procedure Melde(A: Integer);'#10'{$ENDIF}'#10'implementation')),
       UnitOf('Nutzer.pas', cNutzer)], mFindings);
@@ -328,8 +331,8 @@ var
 begin
   mIndex := NewIndex;
   Check(mIndex, [UnitOf('Basis.pas', cBasis.Replace('Melde', 'Melden')), UnitOf('Nutzer.pas', cNutzer)], mFindings);
-  Assert.IsTrue(mIndex.FindFile('/repo/Basis.pas', mUnit));
-  Assert.IsFalse(mIndex.FindFile('/repo/Nutzer.pas', mUnit));
+  Assert.IsTrue(mIndex.FindFile(TTestData.Native('C:\repo\Basis.pas'), mUnit));
+  Assert.IsFalse(mIndex.FindFile(TTestData.Native('C:\repo\Nutzer.pas'), mUnit));
   Assert.AreEqual(2, Integer(Length(mIndex.Units)));
 end;
 
@@ -393,7 +396,7 @@ begin
   Assert.AreEqual('Nutzer.pas', mFake.RelativePath);
   Assert.Contains(string.Join(',', mFake.Rules), 'type-mismatch');
   Assert.IsNotNull(mFake.Index);
-  Assert.IsTrue(mFake.Index.FindFile('/repo/Nutzer.pas', mUnit));
+  Assert.IsTrue(mFake.Index.FindFile(TTestData.Native('C:\repo\Nutzer.pas'), mUnit));
 end;
 
 initialization

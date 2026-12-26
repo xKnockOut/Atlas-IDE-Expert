@@ -103,7 +103,8 @@ end;
 procedure TAtlasTwinTestRunTests.SelectsByNameOrMask;
 begin
   Assert.IsTrue(TAtlasTwinTestRun.Selected('Atlas.Tests', 'C:\G\Tests\Atlas.Tests.dproj'));
-  Assert.IsTrue(TAtlasTwinTestRun.Selected('X; atlas.tests', '/g/Tests/Atlas.Tests.dproj'), 'Schreibweise egal');
+  Assert.IsTrue(TAtlasTwinTestRun.Selected('X; atlas.tests', TTestData.Native('C:\g\Tests\Atlas.Tests.dproj')),
+    'Schreibweise egal');
   Assert.IsTrue(TAtlasTwinTestRun.Selected('X, *.Tests', 'C:\G\Atlas.Plugin.Tests.dproj'));
   Assert.IsFalse(TAtlasTwinTestRun.Selected('Atlas.Tests', 'C:\G\Atlas.Plugin.Tests.dproj'));
 end;

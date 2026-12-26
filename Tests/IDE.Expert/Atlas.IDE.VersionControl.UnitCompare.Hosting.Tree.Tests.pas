@@ -285,13 +285,31 @@ begin
 end;
 
 procedure TAtlasUnitCompareTreeTests.ClosedAndTopRowStay;
+const
+  cUnits = 20;
+  cTopUnit = 5;
+var
+  mUnit: TTreeNode;
+  mIndex: Integer;
+  mTop: string;
 begin
-  FTree.Selected := FTree.Items[cGone];
-  FTree.TopItem := FTree.Items[cGone];
-  FTree.Items[cClass].Expanded := False;
-  FRows.Fill(SampleCompare(1));
-  Assert.StartsWith('+TFoo|', Shape);
-  Assert.AreEqual('Los · entfernt', FTree.TopItem.Text, 'Bildlauf bleibt');
+  // Rollen kann nur ein gezeigter Baum mit mehr Zeilen, als hineinpassen.
+  FForm.Height := FForm.ScaleValue(130);
+  FForm.Show;
+  FRows.Fill(SampleCompare(cUnits));
+  mUnit := FTree.Items.GetFirstNode;
+  mUnit.Expanded := False;
+  for mIndex := 1 to cTopUnit do
+  begin
+    mUnit := mUnit.GetNextSibling;
+  end;
+  mTop := mUnit.Text;
+  FTree.Selected := mUnit;
+  FTree.TopItem := mUnit;
+  Assert.AreEqual(mTop, FTree.TopItem.Text, 'Ausgangslage');
+  FRows.Fill(SampleCompare(cUnits));
+  Assert.StartsWith('+U0.pas', Shape);
+  Assert.AreEqual(mTop, FTree.TopItem.Text, 'Bildlauf bleibt');
 end;
 
 procedure TAtlasUnitCompareTreeTests.StepsToChanges;
