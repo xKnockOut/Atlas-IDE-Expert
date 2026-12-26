@@ -35,6 +35,8 @@ type
     procedure SafeUrls;
     [Test]
     procedure TrustedHostsOnly;
+    [Test]
+    procedure RedirectsOnlyToTrustedHosts;
   end;
 
 implementation
@@ -182,6 +184,29 @@ begin
   Assert.IsFalse(TUpdateHosts.IsTrusted('https://github.com/x y'));
   Assert.AreEqual('example.org', TUpdateHosts.HostOf('https://Example.org:8443/a'));
   Assert.AreEqual('', TUpdateHosts.HostOf('ftp://github.com/a'));
+end;
+
+procedure TTextUpdatesTests.RedirectsOnlyToTrustedHosts;
+const
+  cStorage = 'https://release-assets.githubusercontent.com/a.zip?x=1';
+var
+  mError: string;
+begin
+  Assert.IsTrue(TUpdateRedirects.IsRedirect(302));
+  Assert.IsTrue(TUpdateRedirects.IsRedirect(308));
+  Assert.IsFalse(TUpdateRedirects.IsRedirect(200));
+  Assert.IsFalse(TUpdateRedirects.IsRedirect(304));
+  Assert.IsTrue(TUpdateRedirects.Accepts(1, cStorage, mError));
+  Assert.AreEqual('', mError);
+  Assert.IsTrue(TUpdateRedirects.Accepts(TUpdateRedirects.cMaxRedirects, cStorage, mError));
+  Assert.IsFalse(TUpdateRedirects.Accepts(TUpdateRedirects.cMaxRedirects + 1, cStorage, mError));
+  Assert.AreEqual('too many redirects', mError);
+  // Der Fehlertext nennt nur den Host, nie die Adresse.
+  Assert.IsFalse(TUpdateRedirects.Accepts(1, 'https://example.org/a.zip?token=1', mError));
+  Assert.AreEqual('host not allowed: example.org', mError);
+  Assert.IsFalse(TUpdateRedirects.Accepts(1, 'http://github.com/a.zip', mError)); // lsp-ignore: security-insecure-http
+  Assert.IsFalse(TUpdateRedirects.Accepts(1, '//example.org/a.zip', mError));
+  Assert.IsFalse(TUpdateRedirects.Accepts(1, '', mError));
 end;
 
 end.

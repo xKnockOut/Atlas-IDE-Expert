@@ -98,6 +98,20 @@ type
     class function HostOf(const AUrl: string): string; static;
     /// <summary>Sichere https-Adresse (IsSafeUrl) auf einem der erlaubten Hosts.</summary>
     class function IsTrusted(const AUrl: string): Boolean; static;
+    /// <summary>Wie IsTrusted; AError nennt sonst nur den Host, nie die Adresse.</summary>
+    class function Accepts(const AUrl: string; out AError: string): Boolean; static;
+  end;
+
+  /// <summary>Weiterleitungen beim Laden: GitHub leitet Release-Dateien auf seinen Dateispeicher um.</summary>
+  TUpdateRedirects = class
+  public const
+    cMaxRedirects = 5;
+  public
+    /// <summary>Weiterleitung mit neuer Adresse (301, 302, 303, 307, 308)?</summary>
+    class function IsRedirect(AStatus: Integer): Boolean; static;
+    /// <summary>Darf der ANumber-ten Weiterleitung (ab 1) nach ALocation gefolgt werden? Höchstens cMaxRedirects und
+    /// nur zu vollständigen Adressen auf den Hosts aus TUpdateHosts.</summary>
+    class function Accepts(ANumber: Integer; const ALocation: string; out AError: string): Boolean; static;
   end;
 
   TUpdateManifests = class
@@ -404,6 +418,40 @@ begin
     begin
       Exit(True);
     end;
+  end;
+end;
+
+class function TUpdateHosts.Accepts(const AUrl: string; out AError: string): Boolean;
+begin
+  AError := '';
+  Result := IsTrusted(AUrl);
+  if not Result then
+  begin
+    AError := 'host not allowed: ' + HostOf(AUrl);
+  end;
+end;
+
+{ TUpdateRedirects }
+
+class function TUpdateRedirects.IsRedirect(AStatus: Integer): Boolean;
+begin
+  case AStatus of
+    301, 302, 303, 307, 308: Result := True;
+  else
+    Result := False;
+  end;
+end;
+
+class function TUpdateRedirects.Accepts(ANumber: Integer; const ALocation: string; out AError: string): Boolean;
+begin
+  Result := ANumber <= cMaxRedirects;
+  if Result then
+  begin
+    Result := TUpdateHosts.Accepts(ALocation, AError);
+  end
+  else
+  begin
+    AError := 'too many redirects';
   end;
 end;
 

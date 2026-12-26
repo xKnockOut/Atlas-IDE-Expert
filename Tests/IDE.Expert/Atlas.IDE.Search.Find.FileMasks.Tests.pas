@@ -31,6 +31,14 @@ type
     [Test]
     procedure QuestionMark;
     [Test]
+    procedure CharacterSets;
+    [Test]
+    procedure NegatedSetNeedsACharacter;
+    [Test]
+    procedure StarBeforeEmoji;
+    [Test]
+    procedure StarsBacktrack;
+    [Test]
     procedure ExcludeOnlyHasNoIncludes;
     [Test]
     procedure InvalidMasks;
@@ -122,6 +130,45 @@ procedure TAtlasFileMasksTests.QuestionMark;
 begin
   Assert.IsTrue(Accepts('Unit?.pas', 'Src\Unit1.pas'));
   Assert.IsFalse(Accepts('Unit?.pas', 'Src\Unit12.pas'));
+end;
+
+procedure TAtlasFileMasksTests.CharacterSets;
+begin
+  Assert.IsTrue(Accepts('Unit[1-3].pas', 'Unit2.pas'));
+  Assert.IsFalse(Accepts('Unit[1-3].pas', 'Unit4.pas'));
+  Assert.IsTrue(Accepts('[A-C]*.pas', 'src\beta.pas'));
+  Assert.IsTrue(Accepts('Unit[13x].pas', 'UnitX.pas'));
+  Assert.IsFalse(Accepts('Unit[13x].pas', 'Unit2.pas'));
+  Assert.IsTrue(Accepts('Unit[!1-3].pas', 'Unit4.pas'));
+  Assert.IsFalse(Accepts('Unit[!1-3].pas', 'Unit2.pas'));
+end;
+
+procedure TAtlasFileMasksTests.NegatedSetNeedsACharacter;
+begin
+  // MatchesMask liest hier über das Ende des Namens hinaus, das Ergebnis hängt dann vom Speicher dahinter ab.
+  Assert.IsFalse(Accepts('foo[!a]', 'foo'));
+  Assert.IsFalse(Accepts('*.pa[!s]', 'A.pa'));
+  Assert.IsTrue(Accepts('foo[!a]', 'foob'));
+end;
+
+procedure TAtlasFileMasksTests.StarBeforeEmoji;
+const
+  cEmoji = #$D83D#$DE00;
+begin
+  // MatchesMask findet nach * nie ein Emoji.
+  Assert.IsTrue(Accepts('*' + cEmoji + '.pas', 'a' + cEmoji + '.pas'));
+  Assert.IsTrue(Accepts('*' + cEmoji + '.pas', 'ab' + cEmoji + '.pas'));
+  Assert.IsFalse(Accepts('*' + cEmoji + '.pas', 'abc.pas'));
+end;
+
+procedure TAtlasFileMasksTests.StarsBacktrack;
+begin
+  Assert.IsTrue(Accepts('*ab*.pas', 'aab.pas'));
+  Assert.IsTrue(Accepts('*.Tests.pas', 'Src\A.Tests.B.Tests.pas'));
+  Assert.IsFalse(Accepts('*.Tests.pas', 'A.Tests.dfm'));
+  Assert.IsTrue(Accepts('A*', 'a'));
+  Assert.IsFalse(Accepts('A?', 'a'));
+  Assert.IsTrue(Accepts('*?.pas', '.pas'), 'ein ? direkt hinter * zählt wie bisher nicht');
 end;
 
 procedure TAtlasFileMasksTests.ExcludeOnlyHasNoIncludes;

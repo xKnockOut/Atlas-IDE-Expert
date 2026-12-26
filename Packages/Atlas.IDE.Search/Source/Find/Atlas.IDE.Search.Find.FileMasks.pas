@@ -13,6 +13,9 @@
 /// - Liegt die Datei außerhalb des Basisordners (Laufwerk "X:" oder "\\" am
 ///   Anfang), trifft keine Pfadmaske.
 /// Plattformunabhängig: Pfade werden hier selbst zerlegt, nicht mit ExtractFileName.
+/// - Verglichen wird hier selbst: MatchesMask findet nach „*“ kein Emoji und liest bei
+///   „[!a]“ über das Ende des Namens hinaus (Delphi 13). Es prüft nur noch, ob
+///   eine Maske gültig ist.
 /// Masken nie mit TPath.Combine/TPath.IsPathRooted prüfen (lehnen * und ? ab).</remarks>
 unit Atlas.IDE.Search.Find.FileMasks;
 
@@ -126,6 +129,103 @@ begin
   AList[High(AList)] := AMask;
 end;
 
+/// <summary>Passt AChar zur Zeichenmenge ab AStart (hinter "[")? ANext: Stelle hinter "]". Wie bei MatchesMask kehrt
+/// "!" am Anfang die Menge um, "a-c" ist ein Bereich, und Emojis zählen in Mengen nicht.</summary>
+function MatchesSet(const AMask: string; AStart: Integer; AChar: Char; out ANext: Integer): Boolean;
+var
+  mFirst: Char;
+  mNegate: Boolean;
+begin
+  Result := False;
+  ANext := AStart;
+  mNegate := (ANext <= Length(AMask)) and (AMask[ANext] = '!');
+  if mNegate then
+  begin
+    Inc(ANext);
+  end;
+  mFirst := #0;
+  while (ANext <= Length(AMask)) and (AMask[ANext] <> ']') do
+  begin
+    if (AMask[ANext] = '-') and (ANext < Length(AMask)) then
+    begin
+      Inc(ANext);
+      Result := Result or ((AChar >= mFirst) and (AChar <= AMask[ANext]));
+    end
+    else if (AMask[ANext] < #$D800) or (AMask[ANext] > #$DFFF) then
+    begin
+      mFirst := AMask[ANext];
+      Result := Result or (AChar = mFirst);
+    end;
+    Inc(ANext);
+  end;
+  Inc(ANext);
+  Result := Result <> mNegate;
+end;
+
+/// <summary>Passt AChar zum Maskenzeichen an AIndex? ANext: Stelle des nächsten Maskenzeichens.</summary>
+function MatchesChar(const AMask: string; AIndex: Integer; AChar: Char; out ANext: Integer): Boolean;
+begin
+  ANext := AIndex + 1;
+  case AMask[AIndex] of
+    '?': Result := True;
+    '[': Result := MatchesSet(AMask, AIndex + 1, AChar, ANext);
+  else
+    Result := AMask[AIndex] = AChar;
+  end;
+end;
+
+/// <summary>Stelle hinter dem "*" an AIndex; weitere "*" und "?" direkt dahinter zählen nicht (wie MatchesMask).
+/// </summary>
+function BehindStar(const AMask: string; AIndex: Integer): Integer;
+begin
+  Result := AIndex;
+  while (Result <= Length(AMask)) and ((AMask[Result] = '*') or (AMask[Result] = '?')) do
+  begin
+    Inc(Result);
+  end;
+end;
+
+/// <summary>Passt AText ganz zu AMask? Beide in Kleinschreibung (Normalize), AMask gültig (MaskError).</summary>
+function MatchesPattern(const AText, AMask: string): Boolean;
+var
+  mText, mMask, mNext, mStarText, mStarMask: Integer;
+begin
+  mText := 1;
+  mMask := 1;
+  mStarText := 0;
+  mStarMask := 0;
+  while mText <= Length(AText) do
+  begin
+    if (mMask <= Length(AMask)) and (AMask[mMask] = '*') then
+    begin
+      mMask := BehindStar(AMask, mMask);
+      mStarMask := mMask;
+      mStarText := mText;
+    end
+    else if (mMask <= Length(AMask)) and MatchesChar(AMask, mMask, AText[mText], mNext) then
+    begin
+      Inc(mText);
+      mMask := mNext;
+    end
+    else if mStarMask > 0 then
+    begin
+      // Der letzte "*" nimmt ein Zeichen mehr.
+      Inc(mStarText);
+      mText := mStarText;
+      mMask := mStarMask;
+    end
+    else
+    begin
+      Exit(False);
+    end;
+  end;
+  if (mMask <= Length(AMask)) and (AMask[mMask] = '*') then
+  begin
+    mMask := BehindStar(AMask, mMask);
+  end;
+  Result := mMask > Length(AMask);
+end;
+
 function MatchesAny(const AMasks: TArray<string>; const ARelative, AName: string; AOutside: Boolean): Boolean;
 var
   mMask: string;
@@ -135,13 +235,13 @@ begin
   begin
     if Pos('\', mMask) > 0 then
     begin
-      if (not AOutside) and MatchesMask(ARelative, mMask) then
+      if (not AOutside) and MatchesPattern(ARelative, mMask) then
       begin
         Result := True;
         Exit;
       end;
     end
-    else if MatchesMask(AName, mMask) then
+    else if MatchesPattern(AName, mMask) then
     begin
       Result := True;
       Exit;

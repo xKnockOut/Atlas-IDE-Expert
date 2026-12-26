@@ -3,8 +3,10 @@
 /// <remarks>
 /// Platform-Feature "Updates" (#1519), Adapter: Laden über THTTPClient mit
 /// dem Proxy des Systems. Nur https und nur die Hosts aus TUpdateHosts
-/// (GitHub und seine Dateispeicher); Weiterleitungen (GitHub leitet Downloads
-/// auf seinen Dateispeicher um) folgt der Client. Fehlertexte nennen den
+/// (GitHub und seine Dateispeicher). Weiterleitungen (GitHub leitet Downloads
+/// auf seinen Dateispeicher um) folgt Atlas selbst und prüft jede Adresse
+/// (TUpdateRedirects); Cookies sind aus, denn THTTPClient gibt sie bei einer
+/// Weiterleitung an den neuen Host weiter (Delphi 13). Fehlertexte nennen den
 /// HTTP-Status, die Art des Fehlers oder den abgelehnten Host, nie die
 /// Adresse.</remarks>
 unit Atlas.Windows.Updates.Adapters.Network;
@@ -83,17 +85,34 @@ begin
   Result.UserAgent := cAgent;
   Result.ConnectionTimeout := cTimeoutMs;
   Result.ResponseTimeout := cTimeoutMs;
+  Result.HandleRedirects := False;
+  Result.AllowCookies := False;
 end;
 
-/// <summary>https auf einem erlaubten Host (TUpdateHosts); sonst False mit AError.</summary>
-function IsAllowedUrl(const AUrl: string; out AError: string): Boolean;
+/// <summary>Holt AUrl (nach AStream, wenn angegeben) und folgt erlaubten Weiterleitungen. AError nennt den Status oder
+/// die abgelehnte Weiterleitung; die Antwort behält dann deren Status, ein weiterer Versuch lohnt also nicht.</summary>
+function GetFollowing(AClient: THTTPClient; const AUrl: string; AStream: TStream; out AError: string): IHTTPResponse;
+var
+  mUrl: string;
+  mRedirects: Integer;
 begin
-  Result := TUpdateHosts.IsTrusted(AUrl);
-  AError := '';
-  if not Result then
-  begin
-    AError := 'host not allowed: ' + TUpdateHosts.HostOf(AUrl);
-  end;
+  mUrl := AUrl;
+  mRedirects := 0;
+  repeat
+    if AStream <> nil then
+    begin
+      // Ein abgebrochener Versuch und die Antwort einer Weiterleitung hinterlassen Teile der Datei.
+      AStream.Size := 0;
+    end;
+    Result := AClient.Get(mUrl, AStream);
+    AError := 'HTTP ' + IntToStr(Result.StatusCode);
+    if not TUpdateRedirects.IsRedirect(Result.StatusCode) then
+    begin
+      Exit;
+    end;
+    Inc(mRedirects);
+    mUrl := Result.HeaderValue['Location'];
+  until not TUpdateRedirects.Accepts(mRedirects, mUrl, AError);
 end;
 
 /// <summary>Lohnt ein weiterer Versuch nach Status AStatus (0 = Verbindungsfehler)?</summary>
@@ -130,7 +149,7 @@ var
   mText, mError: string;
 begin
   AText := '';
-  if not IsAllowedUrl(AUrl, AError) then
+  if not TUpdateHosts.Accepts(AUrl, AError) then
   begin
     Exit(False);
   end;
@@ -143,9 +162,8 @@ begin
       begin
         Result := 0;
         try
-          mResponse := mClient.Get(AUrl);
+          mResponse := GetFollowing(mClient, AUrl, nil, mError);
           Result := mResponse.StatusCode;
-          mError := 'HTTP ' + IntToStr(Result);
           if Result = 200 then
           begin
             mText := mResponse.ContentAsString(TEncoding.UTF8);
@@ -175,7 +193,7 @@ var
   mProgress: TUpdateDownloadProgress;
   mError: string;
 begin
-  if not IsAllowedUrl(AUrl, AError) then
+  if not TUpdateHosts.Accepts(AUrl, AError) then
   begin
     Exit(False);
   end;
@@ -192,11 +210,8 @@ begin
       function: Integer
       begin
         Result := 0;
-        // Ein abgebrochener Versuch hinterlässt Teile der Datei.
-        mStream.Size := 0;
         try
-          Result := mClient.Get(AUrl, mStream).StatusCode;
-          mError := 'HTTP ' + IntToStr(Result);
+          Result := GetFollowing(mClient, AUrl, mStream, mError).StatusCode;
         except
           on mFailure: ENetException do
           begin
