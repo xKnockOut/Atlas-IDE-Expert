@@ -267,10 +267,21 @@ begin
   Result := TTestData.Native('C:\Kasse\Kasse.dproj');
 end;
 
+/// <summary>Erfundener Windows-Pfad in der Form des Systems; ein Pfad ohne Laufwerk C: (unter Linux der echte
+/// Testordner) bleibt, wie er ist.</summary>
+function SystemPath(const APath: string): string;
+begin
+  Result := APath;
+  if APath.StartsWith('C:\') then
+  begin
+    Result := TTestData.Native(APath);
+  end;
+end;
+
 /// <summary>Datei AFile einer Antwort, geprüft, mit den Befunden AFindings (JSON, mit Komma getrennt).</summary>
 function FileJson(const AFile, AFindings: string): string;
 begin
-  Result := '{"file":' + TJsonText.Quote(TTestData.Native(AFile)) + ',"kind":"modified","checked":true,"findings":[' +
+  Result := '{"file":' + TJsonText.Quote(SystemPath(AFile)) + ',"kind":"modified","checked":true,"findings":[' +
     AFindings + ']}';
 end;
 
@@ -283,7 +294,7 @@ end;
 /// <summary>Antwort des Laufs r1 in ARoot bis vor Datei ANext von ATotal mit den Dateien AFiles.</summary>
 function SliceJson(const ARoot: string; ANext, ATotal: Integer; const AFiles: string): string;
 begin
-  Result := '{"run":"r1","vcs":"git","root":' + TJsonText.Quote(TTestData.Native(ARoot)) +
+  Result := '{"run":"r1","vcs":"git","root":' + TJsonText.Quote(SystemPath(ARoot)) +
     ',"total":' + ATotal.ToString + ',"next":' + ANext.ToString +
     ',"done":' + TJsonText.Bool(ANext >= ATotal) + ',"files":[' + AFiles + ']}';
 end;

@@ -12,7 +12,7 @@ Funktionsumfang und Ausbaustufen stehen in den [Issues](https://github.com/xKnoc
 
 ## Schnellstart
 
-Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), kurze zweisprachige Fassungen stehen in [docs/Release-Notizen](docs/Release-Notizen/), die jüngste zu [2.4.2](docs/Release-Notizen/2.4.2.md).
+Voraussetzung ist RAD Studio bzw. Delphi ab Version 12. Fertige Pakete stehen unter [Releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases); die Releases 1.0.0 bis 1.2.0 enthalten das Plugin nur für Delphi 13. Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md), kurze zweisprachige Fassungen stehen in [docs/Release-Notizen](docs/Release-Notizen/), die jüngste zu [2.5.2](docs/Release-Notizen/2.5.2.md).
 
 **Weg A – Release-Paket von Hand einbinden:**
 
@@ -46,7 +46,7 @@ Das Plugin besteht aus dem Kern `Atlas.IDE.Base` und 15 Modulen. Man installiert
 | `Atlas.IDE.Debugger` | Debuggen: Werte in Hover und Editor, Fenster „Auswerten“, Exceptions, Schrittfilter, gezielt hineinspringen, eigene Wertdarstellung je Typ, Zugriffsverletzungen erklären samt Modul der Fehleradresse, worauf Threads warten, Haltepunkte vor dem Start prüfen, Haltepunkte auf Methoden nach Muster, parallele Aufrufstapel, Haltepunkt-Sätze, Threads im Quelltext, bis hier ausführen per Klick im Rand, „Warum bin ich hier?“, Bedingung beim Halt zerlegen, Bedingungen vorausschauen, Ereignisprotokoll, Herkunft eingereihter Methoden, Logpunkte, Fenster „Kein Quelltext“, Neu starten, erneut an Prozess anhängen, Startverbünde, Leckbericht am Programmende (Fenster „Atlas-Lecks“), Haltepunktfenster mit Suche, Etiketten und Trefferzahlen, angeheftete Werte, Werte beim Debuggen ändern, Debug-Hover aufklappen mit geänderten Werten, Haltepunkte nur für ein Objekt, Haltepunkte wandern mit dem Code, Haltepunkt-Regeln, anhalten, wenn sich ein Feld ändert | 454 | `debug.enabled` |
 | `Atlas.IDE.Search` | Atlas-Suche mit Ersetzen, Regex und Projektbereich, Units suchen, Code-Abfragen | 80 | `search.enabled` |
 | `Atlas.IDE.Analysis` | Architektur, Hotspots, Unit-Beziehungen, Weg zwischen Symbolen, Code Lens mit Code-Metriken, „Unit-Beziehungen“ und „Abhängige Units“ auch aus der Projektverwaltung | 72 | `analysis.enabled` |
-| `Atlas.IDE.VersionControl` | Versionsverwaltung: Git und SVN, Änderungsmarken mit Inline-Diff, Zeilenhistorie, Branch beim Beginnen, Arbeitskopien, Projektzustand | 36 | `vcs.enabled` |
+| `Atlas.IDE.VersionControl` | Versionsverwaltung: Git und SVN, Änderungsmarken mit Inline-Diff, Beiseitelegen, Merge-Konflikte, Lokaler Verlauf, Zeilenhistorie, Branch beim Beginnen, Arbeitskopien, Projektzustand | 36 | `vcs.enabled` |
 | `Atlas.IDE.Bookmarks` | Notizen, benannte und schnelle Lesezeichen, TODO-Liste | 54 | `bookmarks.enabled` |
 | `Atlas.IDE.Build` | Build-Werkzeuge: Bauen beim Öffnen, Projektaufgaben (auch nach dem Speichern und um den Programmstart), Startprofile, Compiler-Schalter, Compilermeldungen gruppieren und vergleichen, Projektoptionen vergleichen und suchen, Pfad-Editor, Versionsinfo, Suchpfad-Doktor, Größe der exe, Laufzeitdateien, veraltete DCUs, alle Kombinationen und betroffene Projekte bauen, Bau-Zwilling, Ladezeit der Packages | 233 | `buildTools.enabled` |
 | `Atlas.IDE.Rules` | Prüfregeln: Regel-Editor, Baseline und Unterdrückungen, Compilermeldungen in die Baseline, Eigenschaftsregeln für Formulare, Sammelkorrektur, Fehler der IDE (Error Insight) neben den Befunden; Regel am Befund unterdrücken, einstellen, abschalten, Fehlalarm mit Minimalfall melden, Muster in Unterdrückungen und Baseline (ohne das Modul bleiben nur die Befunde und „Regel erklären“) | 87 | `ruleChecks.enabled` |
@@ -510,7 +510,9 @@ Selbsttest in der laufenden IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md)
 
 ## Branches
 
-- `main`: nächste Version. Hierher gehen alle neuen Änderungen.
+- `main-merging`: Integrationsbranch. Hierher gehen Pull Requests ([Pull Requests zusammenführen](docs/Zusammenfuehren.md)).
+- `Prepare/vX.Y.Z`: Vorbereitung einer kommenden Version, bis sie nach `main-merging` geht.
+- `main`: veröffentlichter Stand.
 - `release/X.Y`: Fehlerkorrekturen der veröffentlichten Version, ab ihrem Tag. Jede Korrektur wird danach vorwärts nach `main` gemergt.
 
 ## CI

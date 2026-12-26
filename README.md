@@ -12,7 +12,7 @@ Features and roadmap are tracked in the [issues](https://github.com/xKnockOut/At
 
 ## Quick start
 
-You need RAD Studio or Delphi 12 or later. Ready-made downloads are on the [releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases) page; releases 1.0.0 to 1.2.0 contain the plugin for Delphi 13 only. What is new in each version is listed in the [changelog](CHANGELOG.md) (German); short bilingual summaries are in [docs/Release-Notizen](docs/Release-Notizen/), the latest for [2.4.2](docs/Release-Notizen/2.4.2.md).
+You need RAD Studio or Delphi 12 or later. Ready-made downloads are on the [releases](https://github.com/xKnockOut/Atlas-IDE-Expert/releases) page; releases 1.0.0 to 1.2.0 contain the plugin for Delphi 13 only. What is new in each version is listed in the [changelog](CHANGELOG.md) (German); short bilingual summaries are in [docs/Release-Notizen](docs/Release-Notizen/), the latest for [2.5.2](docs/Release-Notizen/2.5.2.md).
 
 **Option A – add the release package by hand:**
 
@@ -46,7 +46,7 @@ The plugin consists of the core `Atlas.IDE.Base` and 15 modules. Install Base pl
 | `Atlas.IDE.Debugger` | Debugging: values in hover and editor, evaluate window, exceptions, step filters, step into a chosen call, custom value display per type, explain access violations including the module of the fault address, what threads wait for, check breakpoints before starting, breakpoints on methods by pattern, parallel stacks, breakpoint sets, threads in source, run to here by clicking the margin, “Why am I here?”, break down the condition at a stop, predict upcoming conditions, event log, origin of queued methods, logpoints, “no source” window, restart, reattach to process, launch groups, leak report at program end (“Atlas leaks” window), breakpoints window with search, tags and hit counts, pinned values, change values while debugging, expandable debug hover with changed values, breakpoints only for one object, breakpoints move with the code, breakpoint rules, break when a field changes | 454 | `debug.enabled` |
 | `Atlas.IDE.Search` | Atlas search with replace, regex and project scope, unit search, code queries | 80 | `search.enabled` |
 | `Atlas.IDE.Analysis` | Architecture, hotspots, unit relations, path between symbols, code lens with code metrics, “Unit relations” and “Dependent units” also from the project manager | 72 | `analysis.enabled` |
-| `Atlas.IDE.VersionControl` | Version control: Git and SVN, change marks with inline diff, line history, branch when starting an issue, working copies, project state | 36 | `vcs.enabled` |
+| `Atlas.IDE.VersionControl` | Version control: Git and SVN, change marks with inline diff, setting blocks aside, merge conflicts, local history, line history, branch when starting an issue, working copies, project state | 36 | `vcs.enabled` |
 | `Atlas.IDE.Bookmarks` | Notes, named and quick bookmarks, TODO list | 54 | `bookmarks.enabled` |
 | `Atlas.IDE.Build` | Build tools: build on open, project tasks (also after saving and around the program start), start profiles, compiler switches, group and compare compiler messages, compare and search project options, path editor, version info, search path doctor, exe size, runtime files, stale DCUs, build all combinations and affected projects, build twin, package load times | 233 | `buildTools.enabled` |
 | `Atlas.IDE.Rules` | Rule checks: rule editor, baseline and suppressions, compiler messages into the baseline, form property rules, bulk fix, IDE errors (Error Insight) next to the findings; suppress, configure and disable a rule from a finding, report a false alarm with a minimal case, patterns in suppressions and baseline (without the module only the findings and “Explain rule” remain) | 87 | `ruleChecks.enabled` |
@@ -512,7 +512,9 @@ Self-test in the running IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md), G
 
 ## Branches
 
-- `main`: next version. All new work lands here.
+- `main-merging`: integration branch. Pull requests go here ([rules, German](docs/Zusammenfuehren.md)).
+- `Prepare/vX.Y.Z`: preparation of an upcoming version until it goes to `main-merging`.
+- `main`: released state.
 - `release/X.Y`: bug fixes for the released version, started from its tag. Each fix is merged forward into `main`.
 
 ## CI
