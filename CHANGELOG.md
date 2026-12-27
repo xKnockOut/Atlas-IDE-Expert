@@ -354,6 +354,7 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 - `--check` endet mit Exit-Code 3, wenn eine Datei nicht lesbar war, auch ohne Treffer oder mit `--metrics` und `--todos`. Bisher stand sie nur auf stderr, und der Lauf galt mit 0 als vollständig. `--format json` nennt sie mit `error`.
 
 ### Behoben
+- Einblendungen von Atlas (Issue geändert, Unit umbenannt, wartende Meldungen und andere) erscheinen auf dem Monitor des Hauptfensters; stand rechts daneben ein zweiter Monitor, landeten sie bei maximierter IDE dort, und die Schriftgröße richtete sich nach dessen Auflösung.
 - Update: AtlasUpdate prüft beim Laden auch die Adresse jeder Weiterleitung (nur https, nur GitHub und sein Dateispeicher, höchstens fünf) und nimmt keine Cookies mehr an; bisher galt die Prüfung nur für die erste Adresse.
 - Suche über Dateien: Dateimasken mit einem Emoji hinter `*` finden ihre Dateien, und umgekehrte Zeichenmengen (`foo[!a]`) lesen nicht mehr über das Ende des Namens hinaus.
 - AtlasServer: Ein Korpuslauf (`run_corpus`) und die Suche nach dem auslösenden Commit oder der auslösenden Änderung (`find_breaking_commit`, `find_breaking_change`) geben ihren Speicher danach vollständig frei; bisher blieb je Aufruf unter 1 KB liegen.
