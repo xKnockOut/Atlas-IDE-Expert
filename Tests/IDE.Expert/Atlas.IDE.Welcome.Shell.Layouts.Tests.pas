@@ -372,7 +372,6 @@ begin
   Assert.AreEqual('edit ' + cNote, mSpy.FLast);
   mMenu.RefreshTile(cNote);
   Assert.AreEqual('refresh ' + cNote, mSpy.FLast);
-  mSpy := nil;
   FLayouts.OwnTiles := nil;
   Assert.IsTrue(mMenu.ActionsOf(cNote) = [], 'nach dem Ende');
 end;

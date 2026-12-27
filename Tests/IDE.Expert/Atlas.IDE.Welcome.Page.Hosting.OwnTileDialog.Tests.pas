@@ -137,7 +137,7 @@ begin
   FFake.AnswerPreview(12);
   Assert.AreEqual('12 issues · first: ATL-412 Crash', mPage.PreviewLabel.Caption);
   Assert.IsTrue(FDialog.OkButton.Enabled);
-  Assert.IsTrue(FDialog.Tile.SameAs(mTile), 'ohne Eingabe unverändert');
+  Assert.IsTrue(FDialog.OwnTile.SameAs(mTile), 'ohne Eingabe unverändert');
 end;
 
 procedure TAtlasOwnTileDialogTests.QueryNeedsAChoiceForOk;
@@ -153,7 +153,7 @@ begin
   Assert.IsTrue(FDialog.OkButton.Enabled);
   Assert.AreEqual('', FDialog.NoteLabel.Caption);
   Assert.AreEqual('Offen', FDialog.TitleEdit.TextHint, 'ohne Titel heißt sie wie die Abfrage');
-  Assert.AreEqual('Offen', FDialog.Tile.Title);
+  Assert.AreEqual('Offen', FDialog.OwnTile.Title);
 end;
 
 procedure TAtlasOwnTileDialogTests.RowsOutOfRangeBlockOk;
@@ -173,8 +173,8 @@ begin
   mPage.RowsEdit.Text := '8';
   mPage.RefreshBox.Choice := 0;
   Assert.IsTrue(FDialog.OkButton.Enabled);
-  Assert.AreEqual(8, FDialog.Tile.Rows);
-  Assert.AreEqual(5, FDialog.Tile.RefreshMinutes);
+  Assert.AreEqual(8, FDialog.OwnTile.Rows);
+  Assert.AreEqual(5, FDialog.OwnTile.RefreshMinutes);
 end;
 
 procedure TAtlasOwnTileDialogTests.SavedSearchesArriveLater;
@@ -217,9 +217,9 @@ begin
   mTile.Text := 'eins'#10'- [ ] zwei';
   Open(mTile);
   mPage := FDialog.Page(TAtlasOwnTileKind.Note) as TAtlasOwnTileNotePage;
-  Assert.AreEqual(mTile.Text, FDialog.Tile.Text);
+  Assert.AreEqual(mTile.Text, FDialog.OwnTile.Text);
   mPage.Memo.Text := 'eins'#13#10'drei';
-  Assert.AreEqual('eins'#10'drei', FDialog.Tile.Text);
+  Assert.AreEqual('eins'#10'drei', FDialog.OwnTile.Text);
   mPage.Memo.Text := '';
   Assert.IsFalse(FDialog.OkButton.Enabled);
 end;

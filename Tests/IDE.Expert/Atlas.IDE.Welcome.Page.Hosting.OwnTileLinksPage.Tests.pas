@@ -119,7 +119,7 @@ begin
   Assert.AreEqual('Alle Projekte bauen|Board öffnen', mOffered);
   Assert.AreEqual('Board öffnen', FPage.List.Items[0].Caption);
   Assert.AreEqual('Atlas command: Board öffnen', FPage.List.Items[0].SubItems[0]);
-  Assert.AreEqual('Atlas.Board.Open', FDialog.Tile.Links[0].Target);
+  Assert.AreEqual('Atlas.Board.Open', FDialog.OwnTile.Links[0].Target);
 end;
 
 procedure TAtlasOwnTileLinksPageTests.KeysChangeAndRemove;

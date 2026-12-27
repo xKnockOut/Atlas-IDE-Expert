@@ -98,6 +98,7 @@ implementation
 
 uses
   System.IOUtils,
+  System.Generics.Collections,
   Atlas.Tests.TempFolder,
   Platform.Server;
 

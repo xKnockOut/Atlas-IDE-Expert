@@ -15,6 +15,10 @@ type
   public
     [Test]
     procedure SitsInLowerRightCornerInsideWorkArea;
+    /// <summary>Füllt das Hauptfenster einen Monitor, bleibt der Hinweis dort, auch wenn rechts daneben noch einer
+    /// steht; maximierte Fenster ragen dabei um ihren Rahmen hinaus.</summary>
+    [Test]
+    procedure StaysOnMonitorOfItsArea;
     [Test]
     procedure ActionsReportIndexAndHide;
     /// <summary>Das Bild steht oben links, der Text rückt um seine Breite; ohne Bild ist alles wieder wie zuvor.
@@ -38,6 +42,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Vcl.Forms,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Notifications.Notice;
@@ -87,6 +92,34 @@ begin
   mBounds := TAtlasNoticeWindow.PlaceCorner(Rect(1000, 500, 2500, 1500), 300, 80, 16, Rect(0, 0, 1920, 1040));
   Assert.AreEqual(1604, mBounds.Left);
   Assert.AreEqual(944, mBounds.Top);
+end;
+
+procedure TAtlasNoticeWindowTests.StaysOnMonitorOfItsArea;
+const
+  /// <summary>Rahmen eines maximierten Fensters.</summary>
+  cFrame = 8;
+var
+  mWindow: TNoticeAccess;
+  mIndex, mFrame: Integer;
+  mWork, mArea: TRect;
+begin
+  mWindow := NewNotice(96);
+  try
+    for mIndex := 0 to Screen.MonitorCount - 1 do
+    begin
+      mWork := Screen.Monitors[mIndex].WorkareaRect;
+      for mFrame := 0 to 1 do
+      begin
+        mArea := mWork;
+        mArea.Inflate(mFrame * cFrame, mFrame * cFrame);
+        mWindow.ShowNotice('Titel', 'Text', TArray<string>.Create('Öffnen'), mArea);
+        Assert.IsTrue(mWork.Contains(mWindow.BoundsRect),
+          Format('Monitor %d: %s in %s', [mIndex, RectText(mWindow.BoundsRect), RectText(mWork)]));
+      end;
+    end;
+  finally
+    mWindow.Free;
+  end;
 end;
 
 procedure TAtlasNoticeWindowTests.ActionsReportIndexAndHide;

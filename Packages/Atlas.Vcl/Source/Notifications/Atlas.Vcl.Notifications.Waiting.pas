@@ -93,7 +93,7 @@ begin
   end;
   mArea := TAtlasPopupArea.Area;
   FToast.Colors := FColors();
-  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', cFontSize);
+  FToast.SetScaling(TAtlasAreaMonitor.PPI(mArea), 1, '', cFontSize);
   FToast.ShowNotice(FTitle, FText, FActions, mArea);
   FText := '';
 end;

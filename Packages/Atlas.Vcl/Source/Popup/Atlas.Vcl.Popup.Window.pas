@@ -149,6 +149,16 @@ type
     property Font;
   end;
 
+  /// <summary>Monitor, auf dem ein Bereich überwiegend liegt. Nicht über eine Ecke fragen: Die rechte untere liegt
+  /// schon außerhalb, bei einem maximierten Fenster auf dem Monitor daneben.</summary>
+  TAtlasAreaMonitor = class
+  public
+    /// <summary>Arbeitsbereich des Monitors von AArea.</summary>
+    class function WorkArea(const AArea: TRect): TRect; static;
+    /// <summary>Pixel je Zoll des Monitors von AArea.</summary>
+    class function PPI(const AArea: TRect): Integer; static;
+  end;
+
   /// <summary>Popup, das seinen Inhalt in Layout misst und zeichnet: Paint füllt die Fläche in Colors.Surface,
   /// zeichnet Layout und den Rahmen.</summary>
   TAtlasLayoutPopupWindow = class(TAtlasPopupWindow)
@@ -514,19 +524,22 @@ begin
   Result := HandleAllocated and IsWindowVisible(Handle);
 end;
 
-class function TAtlasPopupWindow.WorkAreaAt(const APoint: TPoint): TRect;
-var
-  mMonitor: TMonitor;
+/// <summary>Arbeitsbereich von AMonitor; nil: der des Hauptmonitors.</summary>
+function WorkAreaOf(AMonitor: TMonitor): TRect;
 begin
-  mMonitor := Screen.MonitorFromPoint(APoint, mdNearest);
-  if mMonitor <> nil then
+  if AMonitor <> nil then
   begin
-    Result := mMonitor.WorkareaRect;
+    Result := AMonitor.WorkareaRect;
   end
   else
   begin
     Result := Screen.WorkAreaRect;
   end;
+end;
+
+class function TAtlasPopupWindow.WorkAreaAt(const APoint: TPoint): TRect;
+begin
+  Result := WorkAreaOf(Screen.MonitorFromPoint(APoint, mdNearest));
 end;
 
 procedure TAtlasPopupWindow.SetScaling(AMonitorPPI: Integer; AZoom: Double; const AFontName: string;
@@ -543,19 +556,34 @@ begin
   UpdateCorners;
 end;
 
-class function TAtlasPopupWindow.MonitorPPI(const APoint: TPoint): Integer;
-var
-  mMonitor: TMonitor;
+/// <summary>Pixel je Zoll von AMonitor; nil: die des Bildschirms.</summary>
+function PixelsOf(AMonitor: TMonitor): Integer;
 begin
-  mMonitor := Screen.MonitorFromPoint(APoint, mdNearest);
-  if mMonitor <> nil then
+  if AMonitor <> nil then
   begin
-    Result := mMonitor.PixelsPerInch;
+    Result := AMonitor.PixelsPerInch;
   end
   else
   begin
     Result := Screen.PixelsPerInch;
   end;
+end;
+
+class function TAtlasPopupWindow.MonitorPPI(const APoint: TPoint): Integer;
+begin
+  Result := PixelsOf(Screen.MonitorFromPoint(APoint, mdNearest));
+end;
+
+{ TAtlasAreaMonitor }
+
+class function TAtlasAreaMonitor.WorkArea(const AArea: TRect): TRect;
+begin
+  Result := WorkAreaOf(Screen.MonitorFromRect(AArea, mdNearest));
+end;
+
+class function TAtlasAreaMonitor.PPI(const AArea: TRect): Integer;
+begin
+  Result := PixelsOf(Screen.MonitorFromRect(AArea, mdNearest));
 end;
 
 { TAtlasLayoutPopupWindow }

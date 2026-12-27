@@ -198,7 +198,7 @@ begin
   FToastId := AEdit.Id;
   mArea := FServices.NoticeArea();
   FToast.Colors := TAtlasIdeStyle.Colors;
-  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', 10);
+  FToast.SetScaling(TAtlasAreaMonitor.PPI(mArea), 1, '', 10);
   FToast.ShowNotice(TitleOf(AEdit), TextOf(AEdit), TArray<string>.Create(
     TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.HeldSaveApply),
     TAtlasAssistantsStrings.Text(TAtlasAssistantsTextId.HeldCompare),

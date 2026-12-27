@@ -384,7 +384,9 @@ begin
       TFile.WriteAllText(mFile, '');
       TFile.WriteAllText(mObject, '');
       {$IFDEF MSWINDOWS}
+      {$WARN SYMBOL_PLATFORM OFF}
       TFile.SetAttributes(mObject, [TFileAttribute.faReadOnly]);
+      {$WARN SYMBOL_PLATFORM DEFAULT}
       {$ENDIF}
       raise EAbort.Create('Prozess beendet');
     end);

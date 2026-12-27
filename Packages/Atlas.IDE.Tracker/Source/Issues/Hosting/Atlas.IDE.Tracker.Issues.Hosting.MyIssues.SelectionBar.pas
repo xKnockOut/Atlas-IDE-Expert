@@ -165,6 +165,7 @@ implementation
 
 uses
   Winapi.Windows,
+  System.UITypes,
   Atlas.IDE.Tracker.Issues.Contract.BulkDialog,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Theme.Scaling,
