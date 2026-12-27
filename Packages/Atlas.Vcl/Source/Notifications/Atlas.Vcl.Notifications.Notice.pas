@@ -346,7 +346,7 @@ begin
   FHot := cHitNone;
   HandleNeeded;
   mSize := Layout(False);
-  ShowAt(PlaceCorner(FArea, mSize.cx, mSize.cy, Scale(cMargin), WorkAreaAt(FArea)));
+  ShowAt(PlaceCorner(FArea, mSize.cx, mSize.cy, Scale(cMargin), TAtlasAreaMonitor.WorkArea(FArea)));
 end;
 
 procedure TAtlasNoticeWindow.ReplacePicture(const APicture: TAtlasNotificationPicture);

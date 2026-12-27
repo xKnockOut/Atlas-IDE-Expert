@@ -661,7 +661,7 @@ begin
     mArea := Application.MainForm.BoundsRect;
   end;
   FNotice.Colors := TAtlasIdeStyle.Colors;
-  FNotice.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea), 1, '', 10);
+  FNotice.SetScaling(TAtlasAreaMonitor.PPI(mArea), 1, '', 10);
   FNotice.ShowNotice(ATitle, AText, mCaptions, mArea);
 end;
 
