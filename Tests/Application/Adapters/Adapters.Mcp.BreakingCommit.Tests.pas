@@ -131,7 +131,7 @@ end;
 procedure TMcpBreakingCommitAdapterTests.GitHostGivesFreshWorktreeFolders;
 var
   mHost: TBreakingCommitHost;
-  mFirst, mSecond, mOutput: string;
+  mFirst, mSecond: string;
 begin
   mHost := TMcpBreakingCommitAdapter.GitHost(Git(
     function(ACall: string): Boolean

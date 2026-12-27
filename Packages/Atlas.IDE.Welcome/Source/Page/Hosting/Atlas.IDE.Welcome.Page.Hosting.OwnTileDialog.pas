@@ -54,8 +54,8 @@ type
     procedure FieldChange(Sender: TObject);
     /// <summary>Wie „OK“, wenn es frei ist (Strg+Enter in der Notiz).</summary>
     procedure Accept;
-    /// <summary>Lesezugriff von Tile: Angaben der Felder, für die Ablage aufbereitet.</summary>
-    function GetTile: TAtlasOwnTile;
+    /// <summary>Lesezugriff von OwnTile: Angaben der Felder, für die Ablage aufbereitet.</summary>
+    function GetOwnTile: TAtlasOwnTile;
   protected
     procedure DoShow; override;
   public
@@ -67,7 +67,7 @@ type
     /// <summary>Felder der Art AKind.</summary>
     function Page(AKind: TAtlasOwnTileKind): TAtlasOwnTilePage;
     /// <summary>Angaben der Felder für die Ablage.</summary>
-    property Tile: TAtlasOwnTile read GetTile;
+    property OwnTile: TAtlasOwnTile read GetOwnTile;
     /// <summary>Feld „Titel“.</summary>
     property TitleEdit: TEdit read FTitle;
     /// <summary>Auswahlliste „Art“.</summary>
@@ -123,7 +123,7 @@ begin
     Result := mDialog.ShowModal = mrOk;
     if Result then
     begin
-      ATile := mDialog.Tile;
+      ATile := mDialog.OwnTile;
     end;
   finally
     mDialog.Free;
@@ -243,7 +243,7 @@ begin
   FPages[FTile.Kind].ApplyTo(Result);
 end;
 
-function TAtlasOwnTileDialog.GetTile: TAtlasOwnTile;
+function TAtlasOwnTileDialog.GetOwnTile: TAtlasOwnTile;
 begin
   Result := TAtlasOwnTileInput.Clean(Entered);
 end;

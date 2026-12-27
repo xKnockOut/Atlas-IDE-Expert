@@ -595,7 +595,7 @@ end;
 
 procedure TAtlasUnitCompareFrame.TEvents.CopyClick(Sender: TObject);
 begin
-  FFrame.FParts.Lines.CopySelection;
+  FFrame.FParts.Lines.CopySelectedLines;
 end;
 
 { TAtlasUnitCompareFrame }

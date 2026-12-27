@@ -112,7 +112,7 @@ type
     /// <summary>Ergebnisfenster.</summary>
     property Window: TChangesCheckWindow read FWindow;
     /// <summary>Text der Statuszeile; '' ohne sie.</summary>
-    property Status: string read StatusText;
+    property StatusLine: string read StatusText;
   end;
 
   /// <summary>Lauf der Prüfung: Anfrage, Scheiben, Warten, Fehler, Abbruch und Commit-Dialog.</summary>
@@ -559,13 +559,13 @@ begin
   Assert.AreEqual('0', ValueOf(FIde.Requests[0], 'from'), 'von vorn');
   Assert.AreEqual('true', ValueOf(FIde.Requests[0], 'changedLines'), 'nur geänderte Zeilen');
   Assert.AreEqual('unit Beleg;', ValueOf(FIde.Requests[0], 'text'), 'ungespeicherter Text');
-  Assert.AreEqual('Änderungen werden geprüft …', FIde.Status);
+  Assert.AreEqual('Änderungen werden geprüft …', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckTests.SlicesFollowUntilDone;
 begin
   CheckAnswered(SliceJson('C:\Kasse', 2, 3, FileJson('C:\Kasse\A.pas', '') + ',' + FileJson('C:\Kasse\B.pas', '')));
-  Assert.AreEqual('Änderungen werden geprüft: 2 von 3', FIde.Status);
+  Assert.AreEqual('Änderungen werden geprüft: 2 von 3', FIde.StatusLine);
   Assert.AreEqual(2, Integer(Length(FIde.Requests)), 'zweite Scheibe');
   Assert.AreEqual('2', ValueOf(FIde.Requests[1], 'from'));
   Assert.AreEqual('r1', ValueOf(FIde.Requests[1], 'run'));
@@ -574,7 +574,7 @@ begin
   Assert.AreEqual(2, Integer(Length(FIde.Requests)), 'fertig');
   Assert.AreEqual(1, FIde.Window.Shown, 'Fenster');
   Assert.AreEqual(3, Integer(Length(FIde.Window.List.Groups)), 'alle Dateien');
-  Assert.AreEqual('✓ Änderungen sauber', FIde.Status);
+  Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine);
   Assert.AreEqual('', FIde.Notice, 'kein Hinweis nach dem Befehl');
 end;
 
@@ -605,12 +605,12 @@ end;
 procedure TAtlasIdeChangesCheckTests.ClickShowsFindingsAgain;
 begin
   CheckAnswered(OneFileJson(FindingJson('error') + ',' + FindingJson('hint')));
-  Assert.AreEqual('2 Befunde in Änderungen', FIde.Status);
+  Assert.AreEqual('2 Befunde in Änderungen', FIde.StatusLine);
   Assert.AreEqual(1, FIde.Window.Shown, 'nach dem Befehl');
   FIde.ClickStatus;
   Assert.AreEqual(2, FIde.Window.Shown, 'nach dem Klick');
   Assert.AreEqual('✖ A.pas (2)', FIde.Window.List.Groups[0].Caption);
-  Assert.AreEqual('2 Befunde in Änderungen', FIde.Status, 'gilt weiter');
+  Assert.AreEqual('2 Befunde in Änderungen', FIde.StatusLine, 'gilt weiter');
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'keine neue Prüfung');
 end;
 
@@ -618,10 +618,10 @@ procedure TAtlasIdeChangesCheckTests.ClickCancelsRunningCheck;
 begin
   TAtlasIdeChangesCheck.Check(KasseProject);
   FIde.ClickStatus;
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
   Assert.AreEqual('Atlas: Prüfung der Änderungen abgebrochen.', FIde.Report);
   FIde.Answer(OneFileJson(''));
-  Assert.AreEqual('', FIde.Status, 'späte Antwort');
+  Assert.AreEqual('', FIde.StatusLine, 'späte Antwort');
   Assert.AreEqual(0, FIde.Window.Shown, 'kein Fenster');
 end;
 
@@ -649,7 +649,7 @@ begin
   Assert.AreEqual(0, Integer(Length(FIde.Requests)));
   Assert.AreEqual('Atlas: Änderungen nicht geprüft, weil das Projekt in keiner Arbeitskopie von Git oder SVN liegt.',
     FIde.Report);
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckTests.WaitsForServer;
@@ -658,7 +658,7 @@ var
 begin
   FIde.Server := False;
   TAtlasIdeChangesCheck.Check(KasseProject);
-  Assert.AreEqual('Änderungen prüfen: wartet auf den Atlas-Server', FIde.Status);
+  Assert.AreEqual('Änderungen prüfen: wartet auf den Atlas-Server', FIde.StatusLine);
   FIde.TickAfter(1);
   FIde.Server := True;
   SetLength(mTexts, 1);
@@ -671,11 +671,11 @@ begin
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'wieder gefragt');
   Assert.AreEqual('unit Neuer;', ValueOf(FIde.Requests[0], 'text'), 'jetziger Text');
   FIde.Answer(OneFileJson(''));
-  Assert.AreEqual('✓ Änderungen sauber', FIde.Status);
+  Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine);
   FIde.Server := False;
   TAtlasIdeChangesCheck.Check(KasseProject);
   FIde.TickAfter(cTooLateMs);
-  Assert.AreEqual('', FIde.Status, 'aufgegeben');
+  Assert.AreEqual('', FIde.StatusLine, 'aufgegeben');
   Assert.AreEqual('Atlas: Änderungen nicht geprüft, weil der Atlas-Server nicht läuft.', FIde.Report);
 end;
 
@@ -684,16 +684,16 @@ const
   cLoading = '{"error":"indexLoading","message":"lädt"}';
 begin
   CheckAnswered(cLoading);
-  Assert.AreEqual('Änderungen prüfen: wartet auf den Index', FIde.Status);
+  Assert.AreEqual('Änderungen prüfen: wartet auf den Index', FIde.StatusLine);
   FIde.TickAfter(cLaterMs);
   Assert.AreEqual(2, Integer(Length(FIde.Requests)), 'wieder gefragt');
-  Assert.AreEqual('Änderungen prüfen: wartet auf den Index', FIde.Status, 'bis zur Antwort');
+  Assert.AreEqual('Änderungen prüfen: wartet auf den Index', FIde.StatusLine, 'bis zur Antwort');
   FIde.TickAfter(cLaterMs);
   Assert.AreEqual(2, Integer(Length(FIde.Requests)), 'nicht vor der Antwort');
   FIde.Answer(cLoading);
   FIde.TickAfter(cTooLateMs);
   FIde.Answer(cLoading);
-  Assert.AreEqual('', FIde.Status, 'aufgegeben');
+  Assert.AreEqual('', FIde.StatusLine, 'aufgegeben');
   Assert.AreEqual('Atlas: Änderungen nicht geprüft, weil der Index noch lädt.', FIde.Report);
 end;
 
@@ -720,7 +720,7 @@ begin
   FIde.Answer(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
   FIde.Answer(cExpired);
   Assert.AreEqual(4, Integer(Length(FIde.Requests)), 'nicht noch einmal');
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
   Assert.AreEqual('Atlas: Änderungen nicht geprüft: Der Prüflauf ist abgelaufen', FIde.Report);
 end;
 
@@ -740,7 +740,7 @@ begin
     FIde.Report := '';
     CheckAnswered(cAnswers[mIndex]);
     Assert.AreEqual(cReports[mIndex], FIde.Report);
-    Assert.AreEqual('', FIde.Status, cAnswers[mIndex]);
+    Assert.AreEqual('', FIde.StatusLine, cAnswers[mIndex]);
   end;
   Assert.AreEqual(0, FIde.Window.Shown, 'kein Fenster');
 end;
@@ -750,7 +750,7 @@ begin
   CheckAnswered(SliceJson('C:\Kasse', 0, 0, ''));
   Assert.AreEqual('Atlas: Es gibt keine Änderungen zu prüfen.', FIde.Report);
   Assert.AreEqual(0, FIde.Window.Shown);
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckTests.OnlyUncheckedFilesAreNotClean;
@@ -759,7 +759,7 @@ begin
     TJsonText.Quote(TTestData.Native('C:\Kasse\LIESMICH.md')) + ',"kind":"modified","checked":false}'));
   Assert.AreEqual('Atlas: Unter den Änderungen ist keine Datei, die Atlas prüft.', FIde.Report);
   Assert.AreEqual(1, FIde.Window.Shown, 'die Liste zeigt, was geändert ist');
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckTests.CommitDialogStartsCheck;
@@ -775,7 +775,7 @@ begin
   FIde.Answer(OneFileJson(FindingJson('warning')));
   Assert.AreEqual('Atlas meldet 1 Befund in 1 Datei.', FIde.Notice);
   Assert.IsFalse(FIde.Alarm, 'nur eine Warnung');
-  Assert.AreEqual('1 Befund in Änderungen', FIde.Status);
+  Assert.AreEqual('1 Befund in Änderungen', FIde.StatusLine);
   Assert.AreEqual(0, FIde.Window.Shown, 'kein Fenster über dem Dialog');
   Assert.AreEqual(1, FIde.Window.Refreshed, 'eine schon gezeigte Liste folgt');
   TAtlasIdeChangesCheck.ShowResults;
@@ -865,7 +865,7 @@ begin
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, '')));
   FIde.TickAfter(1);
   FIde.RunWork;
-  Assert.AreEqual('✓ Änderungen sauber', FIde.Status, 'geprüft');
+  Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine, 'geprüft');
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.ResultStaysWithoutChange;
@@ -878,7 +878,7 @@ begin
     FIde.TickAfter(cLaterMs);
     FIde.RunWork;
   end;
-  Assert.AreEqual('✓ Änderungen sauber', FIde.Status);
+  Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.EditedBufferResets;
@@ -886,7 +886,7 @@ begin
   CheckClean;
   FIde.Edits := 'Beleg.pas#2';
   FIde.TickAfter(cLaterMs);
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.SavedFileResets;
@@ -897,20 +897,20 @@ begin
   mOther := TPath.GetTempFileName;
   try
     TAtlasIdeChangesCheck.FileSaved(mOther);
-    Assert.AreEqual('✓ Änderungen sauber', FIde.Status, 'andere Arbeitskopie');
+    Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine, 'andere Arbeitskopie');
   finally
     TFile.Delete(mOther);
   end;
   TouchFile(IncSecond(FIde.Utc, 5));
   TAtlasIdeChangesCheck.FileSaved(FFile);
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.LateSaveNoticeKeepsResult;
 begin
   CheckClean;
   TAtlasIdeChangesCheck.FileSaved(FFile);
-  Assert.AreEqual('✓ Änderungen sauber', FIde.Status);
+  Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.CommitResets;
@@ -919,7 +919,7 @@ begin
   FIde.Marker := 'HEAD 2';
   FIde.TickAfter(cLaterMs);
   FIde.RunWork;
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.FileChangedOutsideResets;
@@ -928,7 +928,7 @@ begin
   TouchFile(IncMinute(FIde.Utc, -10));
   FIde.TickAfter(cLaterMs);
   FIde.RunWork;
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.FileWrittenDuringCheckResets;
@@ -939,7 +939,7 @@ begin
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, '')));
   FIde.TickAfter(1);
   FIde.RunWork;
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.EditDuringCheckIsReported;
@@ -950,7 +950,7 @@ begin
   Assert.AreEqual(1, FIde.Window.Shown, 'Ergebnis');
   Assert.AreEqual('Atlas: Während der Prüfung haben sich Dateien geändert; das Ergebnis gilt nicht für den ' +
     'jetzigen Stand.', FIde.Report);
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.CommitDuringCheckResets;
@@ -961,7 +961,7 @@ begin
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, '')));
   FIde.TickAfter(1);
   FIde.RunWork;
-  Assert.AreEqual('', FIde.Status);
+  Assert.AreEqual('', FIde.StatusLine);
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.OtherWorkingCopyEndsCheck;
@@ -969,31 +969,31 @@ begin
   CheckClean;
   FIde.Project := TPath.Combine(TPath.Combine(FFolder, 'Druck'), 'Druck.dproj');
   FIde.TickAfter(cLaterMs);
-  Assert.AreEqual('✓ Änderungen sauber', FIde.Status, 'dieselbe Arbeitskopie');
+  Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine, 'dieselbe Arbeitskopie');
   FIde.Project := '/Lager/Lager.dproj';
   FIde.TickAfter(cLaterMs);
-  Assert.AreEqual('', FIde.Status, 'andere Arbeitskopie');
+  Assert.AreEqual('', FIde.StatusLine, 'andere Arbeitskopie');
   TAtlasIdeChangesCheck.Check(FIde.Project);
   FIde.TickAfter(cLaterMs);
-  Assert.AreEqual('Änderungen werden geprüft …', FIde.Status, 'neue Prüfung');
+  Assert.AreEqual('Änderungen werden geprüft …', FIde.StatusLine, 'neue Prüfung');
   FIde.Project := '';
   FIde.TickAfter(cLaterMs);
-  Assert.AreEqual('', FIde.Status, 'Projekt geschlossen');
+  Assert.AreEqual('', FIde.StatusLine, 'Projekt geschlossen');
   FIde.Answer(SliceJson('/Lager', 1, 1, FileJson('/Lager/A.pas', '')));
-  Assert.AreEqual('', FIde.Status, 'späte Antwort');
+  Assert.AreEqual('', FIde.StatusLine, 'späte Antwort');
 end;
 
 procedure TAtlasIdeChangesCheckResetTests.UninstallDropsAnswers;
 begin
   TAtlasIdeChangesCheck.Check(FIde.Project);
   TAtlasIdeChangesCheck.Uninstall;
-  Assert.AreEqual('', FIde.Status, 'Statuszeile');
+  Assert.AreEqual('', FIde.StatusLine, 'Statuszeile');
   FIde.RunWork;
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, FindingJson('error'))));
   FIde.TickAfter(cLaterMs);
   TAtlasIdeChangesCheck.FileSaved(FFile);
   TAtlasIdeChangesCheck.ShowResults;
-  Assert.AreEqual('', FIde.Status, 'nach der Antwort');
+  Assert.AreEqual('', FIde.StatusLine, 'nach der Antwort');
   Assert.AreEqual('', FIde.Notice, 'Hinweis');
   Assert.AreEqual(0, FIde.Window.Shown, 'Fenster');
 end;

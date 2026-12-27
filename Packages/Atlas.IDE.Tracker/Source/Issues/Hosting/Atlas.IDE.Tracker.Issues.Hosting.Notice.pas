@@ -136,7 +136,7 @@ begin
     mArea := Application.MainForm.BoundsRect;
   end;
   FToast.Colors := TAtlasIdeStyle.Colors;
-  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', 10);
+  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea), 1, '', 10);
   // Nicht PictureOf: Das hielte die Ansicht, und die Ansicht hält die Einblendung.
   FToast.Picture := PersonPicture(APerson);
   FToast.ShowNotice(ATitle, AText, [AAction], mArea);
