@@ -125,6 +125,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.JsonRpc.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
+  Core.Workspace.Listings,
   Core.Workspace.Setup,
   Shell.Composition.Platform,
   Shell.Composition.ProjectFindings,
@@ -338,7 +339,10 @@ end;
 
 procedure TShellProjectFindingsTests.TearDown;
 begin
+  // Die Ordnerlisten teilen alle Arbeitsbereiche des Prozesses.
+  TSharedUnitListings.Clear;
   TTestTempFolder.Remove(FFolder);
+  FFolder := '';
   FRechecked := '';
 end;
 

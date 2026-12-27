@@ -191,6 +191,7 @@ uses
   System.DateUtils,
   Atlas.Tests.Files,
   Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Metrics.DuplicateCatalog,
   Atlas.Common.Projects.ConditionalSymbols,
   Core.CommandLine,
   Core.VersionControl.TestSupport,
@@ -261,6 +262,7 @@ begin
   TFileEncodingDefaults.Clear;
   TSharedUnitListings.Clear;
   TProjectConditionals.Forget;
+  TDuplicateBodyCatalog.Shared.Clear;
   FFolder := '';
   FOutput := '';
 end;

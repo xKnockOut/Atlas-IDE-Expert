@@ -19,6 +19,8 @@ type
   public
     [Setup]
     procedure Setup;
+    [TearDown]
+    procedure TearDown;
     /// <summary>Halt ohne Quelltext: Ort, Grund, Wege, Suche und Ablauf wie TAtlasNoSource.</summary>
     [Test]
     procedure NoSourceFollowsRoot;
@@ -85,6 +87,11 @@ begin
   FFrames := [TAtlasDebugFrame.Create(':7714C3E2 KERNELBASE.RaiseException', '', 0),
     TAtlasDebugFrame.Create('Kunden.TImport.Lies', 'C:\P\Kunden.pas', 41)];
   FFrames[1].Own := True;
+end;
+
+procedure TAtlasDebugCompositionStopsTests.TearDown;
+begin
+  FFrames := nil;
 end;
 
 procedure TAtlasDebugCompositionStopsTests.NoSourceFollowsRoot;

@@ -24,6 +24,8 @@ type
     FPath: string;
     FRunning: Integer;
     FMaxRunning: Integer;
+    /// <summary>Sperre der Attrappen, je Test eine: Der Monitor-Datensatz am Testobjekt überlebte den Test.</summary>
+    FLock: TObject;
     function Host: TCorpusHost;
     /// <summary>Host, dessen Prüfung bei Zielen mit der Endung AEnding eine Ausnahme auslöst.</summary>
     function HostFailingAt(const AEnding: string): TCorpusHost;
@@ -194,12 +196,20 @@ begin
   FPath := 'A.pas';
   FRunning := 0;
   FMaxRunning := 0;
+  FLock := TObject.Create;
 end;
 
 procedure TLinterCorpusTests.TearDown;
 begin
   TTestData.DeleteFolder(FFolder);
   FFolder := '';
+  FList := '';
+  FOutput := '';
+  FRule := '';
+  FPath := '';
+  FGitCalls := nil;
+  FChecked := nil;
+  FreeAndNil(FLock);
 end;
 
 function TLinterCorpusTests.Host: TCorpusHost;
@@ -215,7 +225,7 @@ begin
   Result.Check :=
     function(const ATarget: string; out AJson, AError: string): Boolean
     begin
-      TMonitor.Enter(Self);
+      TMonitor.Enter(FLock);
       try
         Inc(FRunning);
         if FRunning > FMaxRunning then
@@ -224,17 +234,17 @@ begin
         end;
         FChecked := FChecked + [ATarget];
       finally
-        TMonitor.Exit(Self);
+        TMonitor.Exit(FLock);
       end;
       Sleep(50);
       AJson := '{"files": [{"path": "' + FPath + '", "findings": [{"rule": "' + FRule +
         '", "range": {"start": {"line": 4}}}]}, {"path": "B.pas", "findings": []}]}';
       AError := '';
-      TMonitor.Enter(Self);
+      TMonitor.Enter(FLock);
       try
         Dec(FRunning);
       finally
-        TMonitor.Exit(Self);
+        TMonitor.Exit(FLock);
       end;
       Result := True;
     end;

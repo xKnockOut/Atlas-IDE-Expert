@@ -854,6 +854,8 @@ end;
 
 procedure TAtlasBoardVersionsTests.TearDown;
 begin
+  // Der Abschnitt meldet sein Erscheinen über die Warteschlange des Hauptthreads; sie hält sonst die Quelle fest.
+  CheckSynchronize;
   FreeAndNil(FFrame);
   FreeAndNil(FHost);
   FBars := nil;

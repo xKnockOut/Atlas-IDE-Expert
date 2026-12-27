@@ -56,6 +56,7 @@ uses
   System.IOUtils,
   DUnitX.TestFramework,
   Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.Projects.ConditionalSymbols,
   Core.Workspace.Listings,
   Shell.Mcp.ServerSetup,
   Atlas.Tests.McpToolBench,
@@ -150,6 +151,8 @@ begin
   FLogger := nil;
   // Die Ordnerlisten teilen alle Arbeitsbereiche des Prozesses; je Testordner bliebe sonst ein Eintrag stehen.
   TSharedUnitListings.Clear;
+  // Ebenso die gemerkten Symbole der Projektdatei (Regel undefined-conditional).
+  TProjectConditionals.Forget;
   TTestTempFolder.Remove(FFolder);
   TAtlasLocale.Use(FLanguage);
   inherited Destroy;

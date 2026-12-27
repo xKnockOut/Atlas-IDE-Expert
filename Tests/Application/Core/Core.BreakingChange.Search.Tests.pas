@@ -28,6 +28,9 @@ type
     /// <summary>Leert FProbed.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Gibt die gemerkten Mengen frei.</summary>
+    [TearDown]
+    procedure TearDown;
     /// <summary>Machbarkeitsprobe: zehn Gruppen, eine macht den Test rot; gefunden in acht Läufen.</summary>
     [Test]
     procedure FindsSingleCulpritAmongTen;
@@ -101,6 +104,11 @@ begin
 end;
 
 procedure TBreakingChangeSearchTests.Setup;
+begin
+  FProbed := nil;
+end;
+
+procedure TBreakingChangeSearchTests.TearDown;
 begin
   FProbed := nil;
 end;

@@ -339,6 +339,9 @@ begin
   FLockAtLoad := '';
   TAtlasTrackerFiles.Uninstall;
   TTestTempFolder.Remove(FFolder);
+  FFolder := '';
+  // Abgemeldete Aufträge lassen die leere Warteschlange des Hauptthreads stehen; erst das Abarbeiten gibt sie frei.
+  CheckSynchronize;
   TAtlasStrings.Language := TAtlasLanguage(FSaved);
 end;
 

@@ -160,6 +160,7 @@ begin
   FArguments := '';
   FMessages := nil;
   FAnswer := nil;
+  FApplyError := '';
   FActions := nil;
   FApplied := nil;
 end;

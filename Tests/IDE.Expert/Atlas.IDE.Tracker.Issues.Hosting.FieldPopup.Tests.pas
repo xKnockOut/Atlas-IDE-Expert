@@ -488,6 +488,8 @@ begin
     Expect(mSurface, 'ohne Durchmesser kein Kreis');
   finally
     mBitmap.Free;
+    // Den gezeichneten Kreis hält der gemeinsame Bildspeicher.
+    TAtlasAvatarPainter.Forget;
   end;
 end;
 

@@ -93,6 +93,7 @@ procedure TAtlasBranchSessionNoticeTests.TearDown;
 begin
   FreeAndNil(FNotice);
   FAnswers := '';
+  TAtlasNotificationCenter.ReleaseDefault;
 end;
 
 procedure TAtlasBranchSessionNoticeTests.Offer(const ABranch: string);

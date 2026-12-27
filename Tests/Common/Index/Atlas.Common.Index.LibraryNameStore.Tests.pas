@@ -118,6 +118,7 @@ end;
 procedure TLibraryNameStoreTests.TearDown;
 begin
   FFiles.Free;
+  FLog := '';
 end;
 
 function TLibraryNameStoreTests.SetupOf: TLibraryNameStoreSetup;

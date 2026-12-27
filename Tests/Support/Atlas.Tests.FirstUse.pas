@@ -58,6 +58,7 @@ uses
   Atlas.VersionControl.Repository.Tools,
   Atlas.Text.IndexCache,
   Atlas.Common.Index.Meaning.Terms,
+  Atlas.IDE.Base.Core.Modules.Entries,
   Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.Tests.FirstUse.Vcl;
 
@@ -301,8 +302,13 @@ end;
 /// <summary>Lokale Zeitzone der RTL (ISO-8601-Zeitstempel) und Pfadauswertung von System.JSON legen beim ersten
 /// Gebrauch Daten an, die bis zum Programmende bleiben.</summary>
 procedure WarmUpTimeZoneAndJsonPath;
+const
+  /// <summary>Jahre, für die die Zeitzone vorgewärmt wird: ab cFirstYear bis cYearsAhead nach heute.</summary>
+  cFirstYear = 1980;
+  cYearsAhead = 10;
 var
   mJson: TJSONValue;
+  mYear: Integer;
 begin
   if DateToISO8601(Now, False) = '' then
   begin
@@ -315,11 +321,15 @@ begin
   begin
     raise EInvalidOperation.Create('Zeitzone 1899');
   end;
-  // Ebenso die Nachbarjahre: Um den Jahreswechsel rechnen Tests mit Tagen vor oder nach heute (216 Byte im Test der
+  // Ebenso jedes andere Jahr: Tests rechnen mit festen Daten (NewestReadableReportOfSet mit 2001,
+  // CompareShowsThenAndNow mit 2031) und um den Jahreswechsel mit Tagen vor oder nach heute (216 Byte im Test der
   // Sprint-Kachel ab dem 22. Dezember).
-  if (DateToISO8601(IncYear(Now, -1), False) = '') or (DateToISO8601(IncYear(Now, 1), False) = '') then
+  for mYear := cFirstYear to YearOf(Now) + cYearsAhead do
   begin
-    raise EInvalidOperation.Create('Zeitzone der Nachbarjahre');
+    if DateToISO8601(EncodeDate(mYear, 7, 1), False) = '' then
+    begin
+      raise EInvalidOperation.Create('Zeitzone ' + IntToStr(mYear));
+    end;
   end;
   mJson := TJSONObject.ParseJSONValue('{"a":{"b":true}}');
   try
@@ -463,6 +473,36 @@ end;
 procedure WarmUpStackTraceMap;
 begin
   TStackTrace.Current;
+end;
+
+/// <summary>Zwischenspeicher der Ressourcentexte von System.SysUtils (ResStringLoad) aus: Jeder resourcestring, den
+/// ein Test als Erster lädt (Meldung einer Ausnahme, Fehlschlag in DUnitX), blieb dort bis zum Programmende und
+/// zählte als Leck dieses Tests. Ohne den Haken lädt System.LoadResString denselben Text jedes Mal aus der
+/// Ressource. Schon geladene Texte gibt die Finalisierung von System.SysUtils frei. Schritte, die
+/// nur Ressourcentexte vorwärmen, sind damit bloß noch Absicherung.</summary>
+procedure SwitchOffResourceStringCache;
+begin
+  LoadResStringFunc := nil;
+end;
+
+/// <summary>Liste der eingetretenen Module (TAtlasModuleEntries, freigegeben im Klassendestruktor): Ihre Kapazität
+/// wächst beim ersten Modul und bleibt nach dem Austragen.</summary>
+procedure WarmUpModuleEntries;
+const
+  cId = 'Atlas.Tests.Erstgebrauch';
+begin
+  TAtlasModuleEntries.Load(cId,
+    function: Boolean
+    begin
+      Result := True;
+    end,
+    procedure
+    begin
+    end);
+  TAtlasModuleEntries.Unload(cId, 0,
+    procedure
+    begin
+    end);
 end;
 
 procedure SwitchOffComponentFieldCache;
@@ -623,6 +663,7 @@ end;
 class procedure TFirstUse.WarmUp;
 begin
   SwitchOffComponentFieldCache;
+  SwitchOffResourceStringCache;
   WarmUpSlashCommands;
   WarmUpRuleCatalogs;
   WarmUpTimeZoneAndJsonPath;
@@ -647,6 +688,7 @@ begin
   WarmUpRtlSingletons;
   WarmUpMeaningSynonyms;
   WarmUpMarkPaths;
+  WarmUpModuleEntries;
   ShellWarmUpPlatformId;
   TFirstUseVcl.WarmUp;
 end;

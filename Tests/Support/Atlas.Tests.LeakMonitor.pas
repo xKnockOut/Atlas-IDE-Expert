@@ -41,6 +41,11 @@
 //   Pfad und Text und behält die Nummern bis Programmende (höchstens MaxLabels). Jeder Wert zählte so als Leck
 //   des Tests, der ihn zuerst schreibt (z. B. FailingProviderTripsOnlyItself, GuardErrorLineHidesMessage).
 //   PostTest und PostTearDown vergessen die Nummern vor ihrer Messung; jeder Test beginnt mit leerer Tabelle.
+// - Gemerkte Fehler: Die Sicherung (TAtlasGuard.Fuse) zählt Fehler je Funktion und Anbieter, TAtlasDataFile merkt sich
+//   jede gemeldete Datendatei. Beides gilt für die ganze Sitzung und wird an denselben Stellen vergessen.
+// - Ende des Setups: Hat das Setup Threads gestartet (Server mit Index), geben sie nach ihrem Signal noch Speicher
+//   frei. Fiel das hinter PostSetUp, zählte es als Leck des Setups (TTestMcpProject, rund 2600 Byte); PostSetUp
+//   wartet deshalb kurz, bis sich der Speicher nicht mehr ändert.
 // - Fixtures ohne Setup oder TearDown: DUnitX ruft PreSetup/PostSetUp und PreTearDown/PostTearDown nur, wenn die
 //   Fixture die Methode hat. Was für jeden Test gelten muss (Sprache, Aufzeichnung, Vergessen der Nummern,
 //   Festhalten des Stapelberichts), steht deshalb auch in PreTest und PostTest.
@@ -80,6 +85,11 @@ type
     FTraceReport: string;
     procedure Start;
     procedure CaptureTrace;
+    /// <summary>Vergisst, was sich Protokoll, Sicherung und Datendateien für die ganze Sitzung merken.</summary>
+    procedure ForgetSession;
+    /// <summary>Wartet, bis Threads des Setups keinen Speicher mehr belegen oder freigeben; ohne solche Threads
+    /// sofort zurück.</summary>
+    procedure AwaitQuietSetUp;
     function RawTotal: Int64;
     function Reported(AValue: Int64): Int64;
     procedure Settle(ABefore: Int64; var AAllocated: Int64; AOthers: Int64);
@@ -134,12 +144,16 @@ uses
   Atlas.Tests.FirstUse,
   Atlas.Common.Localization.Texts,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.TimeLimit;
+  Atlas.Plugin.Diagnostics.TimeLimit,
+  Atlas.Plugin.Files.DataFile;
 
 const
   /// <summary>Höchstens so lange wartet der Monitor auf Freigaben anderer Threads.</summary>
   cSettleTimeoutMs: UInt64 = 250;
   cSettleStepMs = 2;
+  /// <summary>Höchstens so lange wartet der Monitor nach dem Setup auf dessen Threads; sie laufen oft weiter.
+  /// </summary>
+  cSetUpQuietMs: UInt64 = 50;
   /// <summary>So viele gleiche Messungen hintereinander gelten als ruhig.</summary>
   cStableSamples = 3;
   /// <summary>Mindestzahl gleichzeitig wartender Threads beim Vorwärmen.</summary>
@@ -475,6 +489,39 @@ begin
   end;
 end;
 
+procedure TLeakMonitor.ForgetSession;
+begin
+  TAtlasGuard.RotatingLog.Redactor.Forget;
+  TAtlasGuard.Fuse.ResetAll;
+  TAtlasDataFile.ForgetReports;
+end;
+
+procedure TLeakMonitor.AwaitQuietSetUp;
+var
+  mStarted: UInt64;
+  mLast, mNow: Int64;
+  mStable: Integer;
+begin
+  mStarted := TThread.GetTickCount64;
+  mLast := AllocatedBytes;
+  mStable := 0;
+  while (mStable < cStableSamples) and ThreadsRunningSince(FFirstThread) and
+    (TThread.GetTickCount64 - mStarted < cSetUpQuietMs) do
+  begin
+    TThread.Sleep(cSettleStepMs);
+    mNow := AllocatedBytes;
+    if mNow = mLast then
+    begin
+      Inc(mStable);
+    end
+    else
+    begin
+      mStable := 0;
+      mLast := mNow;
+    end;
+  end;
+end;
+
 function TLeakMonitor.RawTotal: Int64;
 begin
   Result := FSetUpAllocated + FTestAllocated + FTearDownAllocated;
@@ -534,6 +581,7 @@ end;
 
 procedure TLeakMonitor.PostSetUp;
 begin
+  AwaitQuietSetUp;
   FSetUpEnd := AllocatedBytes;
   FSetUpAllocated := FSetUpEnd - FSetUpBefore;
 end;
@@ -562,8 +610,8 @@ begin
   // Arbeiter des Zeitlimits (#493) bleiben für den nächsten Aufruf stehen; ihr Speicher gehört zu keinem
   // Test. Vor dem Messen beenden, der nächste Aufruf legt neue an.
   TAtlasTimeLimit.StopAll(1000);
-  // Nummern des anonymen Protokolls (siehe Kopf); ohne TearDown gibt es keinen späteren Haken dafür.
-  TAtlasGuard.RotatingLog.Redactor.Forget;
+  // Siehe Kopf; ohne TearDown gibt es keinen späteren Haken dafür.
+  ForgetSession;
   FTestAllocated := AllocatedBytes - FTestBefore;
   // Nur der Test selbst: Was das Setup belegt, gibt meist erst das TearDown frei.
   if FTestAllocated > 0 then
@@ -584,8 +632,8 @@ end;
 
 procedure TLeakMonitor.PostTearDown;
 begin
-  // Nummern des anonymen Protokolls gehören keinem Test (siehe Kopf); vor der Messung vergessen.
-  TAtlasGuard.RotatingLog.Redactor.Forget;
+  // Gehört keinem Test (siehe Kopf); vor der Messung vergessen.
+  ForgetSession;
   FTearDownAllocated := AllocatedBytes - FTearDownBefore;
   if RawTotal > 0 then
   begin

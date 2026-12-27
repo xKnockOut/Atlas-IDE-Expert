@@ -45,6 +45,7 @@ uses
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Diagnostics.CrashCase,
+  Shell.Composition.StatusPage,
   Shell.ReplayServer;
 
 { TCrashReplayFile }
@@ -120,6 +121,8 @@ begin
   Assert.IsFalse(string.Join(#10, TCrashReplayTest.LastLog).Contains('liefen noch Anfragen'),
     string.Join(#10, TCrashReplayTest.LastLog));
   TCrashReplayTest.LastLog := nil;
+  // Die Komposition legt die gemeinsame Statusseite an; im Programm gibt sie TApplicationShell.Run frei.
+  TShellStatusPage.ReleaseShared;
 end;
 
 initialization

@@ -95,6 +95,7 @@ procedure TAtlasTaskShortcutsTests.TearDown;
 begin
   FActions := nil;
   FBound := nil;
+  FRuns := '';
 end;
 
 function TAtlasTaskShortcutsTests.Tasks: TAtlasTaskDefinitions;

@@ -21,6 +21,8 @@ type
   public
     [Setup]
     procedure Setup;
+    [TearDown]
+    procedure TearDown;
     /// <summary>Verlauf, eigener Code und Rahmenwahl rechnen wie TAtlasDebugOwnCode.</summary>
     [Test]
     procedure OwnCodeFollowsRoot;
@@ -58,6 +60,13 @@ begin
   FFrames[2].Own := True;
   FFrames[3].Own := True;
   FStack := TAtlasDebugStackView.FromFrames(FFrames);
+end;
+
+procedure TAtlasDebugCompositionCallStackTests.TearDown;
+begin
+  FStack := Default(TAtlasDebugStackView);
+  FFrames := nil;
+  FLogic := Default(TAtlasDebugCallStackLogic);
 end;
 
 procedure TAtlasDebugCompositionCallStackTests.OwnCodeFollowsRoot;

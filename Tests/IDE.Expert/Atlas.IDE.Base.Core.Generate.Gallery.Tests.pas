@@ -226,6 +226,8 @@ begin
   begin
     GRegistered := False;
     AtlasModuleRegistry.UnregisterModule(cModuleId);
+    // Die Registry merkt sich abgemeldete Module sonst für die ganze Sitzung.
+    AtlasModuleRegistry.ForgetModule(cModuleId);
   end;
 end;
 

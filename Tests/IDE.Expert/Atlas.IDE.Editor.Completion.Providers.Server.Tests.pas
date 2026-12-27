@@ -421,6 +421,8 @@ begin
   begin
     TDirectory.Delete(FFolder, True);
   end;
+  FFolder := '';
+  FOldFolder := '';
 end;
 
 procedure TAtlasCompositeServerTests.PassesIncompleteAndSyntaxNotice;

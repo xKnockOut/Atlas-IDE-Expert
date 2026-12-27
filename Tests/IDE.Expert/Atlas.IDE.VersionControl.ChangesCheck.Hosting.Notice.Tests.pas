@@ -85,6 +85,7 @@ end;
 procedure TAtlasChangesCheckNoticeTests.TearDown;
 begin
   FreeAndNil(FNotice);
+  TAtlasNotificationCenter.ReleaseDefault;
 end;
 
 function TAtlasChangesCheckNoticeTests.Shown: Boolean;

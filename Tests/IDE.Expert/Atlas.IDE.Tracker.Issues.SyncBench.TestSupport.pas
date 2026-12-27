@@ -87,6 +87,7 @@ type
 implementation
 
 uses
+  System.Classes,
   DUnitX.TestFramework,
   Atlas.Core.Tracker.TestSupport,
   Atlas.Tests.FixedSettings,
@@ -193,6 +194,8 @@ begin
   FTransport := nil;
   FSaid := '';
   FResult := TAtlasTrackerWriteResult.Ok;
+  // Abgemeldete Aufträge lassen die leere Warteschlange des Hauptthreads stehen; erst das Abarbeiten gibt sie frei.
+  CheckSynchronize;
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
   TAtlasStrings.Language := FLanguage;

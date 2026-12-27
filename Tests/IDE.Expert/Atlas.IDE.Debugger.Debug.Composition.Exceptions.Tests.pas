@@ -81,6 +81,8 @@ end;
 procedure TAtlasDebugCompositionExceptionsTests.TearDown;
 begin
   TTestTempFolder.Remove(FFolder);
+  FFolder := '';
+  FException := Default(TAtlasDebugException);
 end;
 
 procedure TAtlasDebugCompositionExceptionsTests.RulesFollowRoot;

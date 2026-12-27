@@ -73,7 +73,9 @@ end;
 
 procedure TIdeExperimentalTests.TearDown;
 begin
-  TAtlasIdeExperimental.Stop;
+  // Ohne aktive Schalter vergisst ApplySettings den gemerkten Text und entfernt die Zeile.
+  FActive := nil;
+  TAtlasIdeExperimental.ApplySettings;
   TAtlasSettingsHost.Use(FBefore);
   FBefore := Default(TAtlasSettingsServices);
   TAtlasStrings.Language := FLanguage;

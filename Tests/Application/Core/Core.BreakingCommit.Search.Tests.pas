@@ -21,6 +21,8 @@ type
   public
     [Setup]
     procedure Setup;
+    [TearDown]
+    procedure TearDown;
     /// <summary>Verursacher in der Mitte: wenige Schritte, Ergebnis mit letztem guten und erstem schlechten Stand.
     /// </summary>
     [Test]
@@ -61,6 +63,12 @@ uses
   System.SysUtils;
 
 procedure TBreakingCommitSearchTests.Setup;
+begin
+  FProbed := nil;
+  FSkipped := nil;
+end;
+
+procedure TBreakingCommitSearchTests.TearDown;
 begin
   FProbed := nil;
   FSkipped := nil;

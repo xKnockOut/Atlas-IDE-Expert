@@ -199,6 +199,7 @@ procedure TCompletionUsesTests.TearDown;
 begin
   FResolver.Free;
   FIndex := nil;
+  FUnitFiles := nil;
 end;
 
 procedure TCompletionUsesTests.GenerShowsGenericsUnitsGroupedAndSkipsUsedUnit;
