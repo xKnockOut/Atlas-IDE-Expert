@@ -6,9 +6,11 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
-## [2.6.0-rc.1] - 2026-12-26
+## [2.6.0-rc.1] - 2026-12-27
 
 ### Neu
+- Issue-Vorschau: Textfelder aus YouTrack stehen als eigene Abschnitte unter der Beschreibung. Akzeptanzkriterien lassen sich dort abhaken und ergänzen, der Kopf zeigt den Fortschritt, und „Beenden …“ weist auf offene hin, ohne zu sperren (#3640, `issues.preview.textFields`, `issues.preview.hiddenTextFields`, `issues.acceptanceFields`).
+- Das begonnene Issue für KI-Assistenten (`get_current_issue`) enthält auch die Textfelder (#3640).
 - Action `atlas-review`: prüft im Pull Request die geänderten Zeilen und legt neue Befunde (gegen die Baseline) als Review-Kommentare an diese Zeilen, über die REST-API und ohne Code Scanning (kein GitHub Advanced Security nötig); bereits kommentierte Befunde kommen nicht doppelt, ohne Schreibrecht nur eine Warnung, Zusammenfassung im Job. Beispiel `docs/Beispiele/github-action-review.yml` (#107)
 - Linter: `--format github` schreibt je Befund einen Workflow-Befehl (`::error`, `::warning`, `::notice`) als Anmerkung an der Zeile im Pull Request; mit gesetztem `GITHUB_STEP_SUMMARY` hängt der Lauf eine Zusammenfassung an (Anzahl je Regel und Schweregrad, die ersten 100 Befunde mit Link). Beispiel `docs/Beispiele/github-action-annotations.yml` (#1432)
 - Linter: `--format gitlab` (GitLab Code Quality mit stabilem Fingerabdruck wie `atlasBaseline/v1`), `--format checkstyle` (Checkstyle-XML) und `--format junit` (JUnit-XML, je Regel eine Testsuite); Beispiele für GitLab, Jenkins (SARIF mit Warnings NG) und Azure Pipelines unter `docs/Beispiele` (#1433)
@@ -352,6 +354,10 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 - `--check` endet mit Exit-Code 3, wenn eine Datei nicht lesbar war, auch ohne Treffer oder mit `--metrics` und `--todos`. Bisher stand sie nur auf stderr, und der Lauf galt mit 0 als vollständig. `--format json` nennt sie mit `error`.
 
 ### Behoben
+- Einblendungen von Atlas (Issue geändert, Unit umbenannt, wartende Meldungen und andere) erscheinen auf dem Monitor des Hauptfensters; stand rechts daneben ein zweiter Monitor, landeten sie bei maximierter IDE dort, und die Schriftgröße richtete sich nach dessen Auflösung.
+- Update: AtlasUpdate prüft beim Laden auch die Adresse jeder Weiterleitung (nur https, nur GitHub und sein Dateispeicher, höchstens fünf) und nimmt keine Cookies mehr an; bisher galt die Prüfung nur für die erste Adresse.
+- Suche über Dateien: Dateimasken mit einem Emoji hinter `*` finden ihre Dateien, und umgekehrte Zeichenmengen (`foo[!a]`) lesen nicht mehr über das Ende des Namens hinaus.
+- AtlasServer: Ein Korpuslauf (`run_corpus`) und die Suche nach dem auslösenden Commit oder der auslösenden Änderung (`find_breaking_commit`, `find_breaking_change`) geben ihren Speicher danach vollständig frei; bisher blieb je Aufruf unter 1 KB liegen.
 - Issue-Fenster, Entwicklung zum Issue: *Vergleichen* zeigt bei einem geänderten Submodul den alten und den neuen Commit („Subproject commit …“ wie `git diff`), statt den Vergleich mit einer Fehlermeldung abzubrechen (#1269)
 - Linter: Die Links der GitHub-Zusammenfassung (`--format github`, `$GITHUB_STEP_SUMMARY`) kodieren den Pfad (Leerzeichen, Klammern) und fehlen bei Dateien außerhalb von `--source-root`, statt ins Leere zu zeigen (#1432)
 - `get_diagnostics`, `hook_check` und `--check` mit einer einzelnen Formular-, Include- oder Projektdatei lasen sie als Unit und meldeten Syntaxfehler; dort gilt jetzt nur `merge-conflict-marker` (#1892)
@@ -638,6 +644,8 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 - Hotspots mit SVN: Der Ordner der Arbeitskopie darf ein „@“ enthalten.
 
 ### Tests
+- Sechs Testklassen lassen beim Beenden keinen Speicher mehr liegen: Referenzkreise über anonyme Methoden und nicht beendete Abläufe.
+- Der Leckmonitor meldet keinen Speicher mehr, der keinem Test gehört: Ressourcentexte der RTL bleiben nicht mehr im Zwischenspeicher, gemerkte Fehler (Sicherung, Datendateien) werden nach jedem Test vergessen, und nach dem Setup wartet er kurz auf dessen Threads. Dazu geben gut 20 Testklassen und zwei Testhilfen ihre Felder und gemeinsamen Zwischenspeicher im TearDown frei.
 - Python-Tests für Diff-Zeilen, neue Treffer gegen die Baseline, Auswahl der Kommentare, Fehlerfälle der API und Exit-Code der Action `atlas-review`; Selbsttest-Workflow `atlas-review-test.yml` (#107)
 - DUnitX-Tests für Kodierung, Schweregrade, Pfade und Zusammenfassung von `--format github` (#1432) sowie für `gitlab`, `checkstyle` und `junit` (#1433)
 - DUnitX-Test: Die GitHub-Zusammenfassung entsteht nur mit gesetztem `GITHUB_STEP_SUMMARY`, Links nur mit `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` und `GITHUB_SHA` (#1432)
