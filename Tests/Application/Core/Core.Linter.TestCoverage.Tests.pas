@@ -51,6 +51,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Common.Findings.Output,
   Atlas.Common.Compiler.Contract,
   Core.CommandLine,

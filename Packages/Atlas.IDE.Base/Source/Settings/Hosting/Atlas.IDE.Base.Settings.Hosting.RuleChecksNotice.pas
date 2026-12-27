@@ -217,7 +217,7 @@ begin
     mArea := Application.MainForm.BoundsRect;
   end;
   FToast.Colors := TAtlasIdeStyle.Colors;
-  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea.BottomRight), 1, '', 10);
+  FToast.SetScaling(TAtlasPopupWindow.MonitorPPI(mArea), 1, '', 10);
   FToast.ShowNotice(mTitle, mText, [mCaption], mArea);
 end;
 

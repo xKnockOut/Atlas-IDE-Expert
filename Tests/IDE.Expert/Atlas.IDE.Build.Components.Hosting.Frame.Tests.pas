@@ -107,17 +107,27 @@ end;
 procedure SendCtrl(AControl: TWinControl; AKey: Char);
 const
   cPressed = $80;
+  cTries = 5;
 var
   mBefore, mState: TKeyboardState;
+  mTry: Integer;
 begin
-  Win32Check(GetKeyboardState(mBefore));
+  Assert.IsTrue(GetKeyboardState(mBefore), 'Tastaturzustand lesbar');
   mState := mBefore;
   mState[VK_SHIFT] := 0;
   mState[VK_MENU] := 0;
   mState[VK_CONTROL] := cPressed;
-  Win32Check(SetKeyboardState(mState));
   try
-    AControl.Perform(CN_KEYDOWN, Ord(AKey), 0);
+    // Windows gleicht den Zustand des Threads mit der echten Tastatur ab; tippt jemand währenddessen, ist Strg wieder
+    // los. Nur dann noch einmal: Eine angenommene Taste (Ergebnis nicht 0) geht nie zweimal hinaus.
+    for mTry := 1 to cTries do
+    begin
+      Assert.IsTrue(SetKeyboardState(mState), 'Tastaturzustand gesetzt');
+      if (AControl.Perform(CN_KEYDOWN, Ord(AKey), 0) <> 0) or (GetKeyState(VK_CONTROL) < 0) then
+      begin
+        Break;
+      end;
+    end;
   finally
     SetKeyboardState(mBefore);
   end;

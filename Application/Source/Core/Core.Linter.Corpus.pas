@@ -218,7 +218,10 @@ begin
     begin
       for mFile in TDirectory.GetFiles(mObjects, '*', TSearchOption.soAllDirectories) do
       begin
+        // Nur unter Windows übersetzt: Der Hinweis auf die Plattform (W1002) sagt hier nichts.
+        {$WARN SYMBOL_PLATFORM OFF}
         TFile.SetAttributes(mFile, [TFileAttribute.faNormal]);
+        {$WARN SYMBOL_PLATFORM DEFAULT}
       end;
     end;
   except

@@ -54,6 +54,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Testing.Coverage,
   Atlas.Common.Testing.Coverage.Report;

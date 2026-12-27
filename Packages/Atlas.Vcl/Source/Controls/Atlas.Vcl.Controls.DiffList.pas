@@ -78,7 +78,7 @@ type
     /// <summary>Gewählte Zeilen als Text mit „-“ und „+“, ohne Nummern.</summary>
     function SelectedText: string;
     /// <summary>Kopiert SelectedText in die Zwischenablage.</summary>
-    procedure CopySelection;
+    procedure CopySelectedLines;
     /// <summary>Gezeigte Zeilen.</summary>
     property Lines: TArray<TAtlasDiffLine> read FLines;
     /// <summary>Enter oder Doppelklick: Zeile im neuen Stand (NewLine).</summary>
@@ -340,7 +340,7 @@ begin
   end;
 end;
 
-procedure TAtlasDiffList.CopySelection;
+procedure TAtlasDiffList.CopySelectedLines;
 begin
   TAtlasControls.CopyText(SelectedText);
 end;
@@ -367,7 +367,7 @@ begin
     end,
     procedure
     begin
-      CopySelection;
+      CopySelectedLines;
     end);
 end;
 

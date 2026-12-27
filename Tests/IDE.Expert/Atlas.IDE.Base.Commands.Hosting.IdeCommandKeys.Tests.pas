@@ -58,6 +58,7 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  System.Actions,
   Vcl.Menus,
   Atlas.Plugin.Commands.CustomKeys;
 

@@ -81,6 +81,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
+  System.Classes,
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Development,
   Atlas.VersionControl.Repository.Contract,

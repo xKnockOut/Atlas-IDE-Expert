@@ -40,6 +40,9 @@ type
 implementation
 
 uses
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  {$ENDIF}
   System.Generics.Collections,
   System.SysUtils,
   System.IOUtils,

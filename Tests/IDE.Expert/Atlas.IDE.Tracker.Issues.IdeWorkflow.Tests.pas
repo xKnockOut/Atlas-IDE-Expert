@@ -68,7 +68,7 @@ type
     /// <inheritdoc/>
     procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
     /// <summary>Nachgeladene Werte, je mit „|“ abgeschlossen.</summary>
-    property Log: string read FLog;
+    property LogText: string read FLog;
     /// <summary>Anfrage des letzten Aufrufs.</summary>
     property Request: TAtlasTrackerEndRequest read FRequest;
     /// <summary>Zuletzt gesetzte Sperren.</summary>
@@ -744,7 +744,7 @@ begin
   FTracker.Rules := NamedRules('stop');
   Finish;
   Assert.AreEqual('Benutzer anna,ben|Zustände Offen,Fertig|Regeln In Bearbeitung|Version 1.0,2.0|' +
-    'Felder Version,Kunde|Arbeitstypen Test|', FDialog.Log);
+    'Felder Version,Kunde|Arbeitstypen Test|', FDialog.LogText);
   Assert.AreEqual('-', FEnded, 'abgebrochen');
   Assert.AreEqual('', FSaid);
 end;
@@ -754,7 +754,7 @@ begin
   FDialog.AwaitsValues := True;
   FTracker.Time.Enabled := False;
   Finish;
-  Assert.IsTrue(FDialog.Log.EndsWith('Zeit aus|'), FDialog.Log);
+  Assert.IsTrue(FDialog.LogText.EndsWith('Zeit aus|'), FDialog.LogText);
 end;
 
 procedure TAtlasTrackerEndTests.RequestCarriesCommitsTimeAndNotes;
@@ -807,7 +807,7 @@ begin
   Assert.AreEqual('ATL-7: Parser', FDialog.Request.Time.Text);
   Assert.AreEqual('Punkt ohne Test in ATL-7', string.Join('|', FDialog.Request.Notes));
   Assert.AreEqual('Kriterien offen in ATL-7', FDialog.Request.Acceptance.Text);
-  Assert.IsTrue(FDialog.Log.StartsWith('Auswahl|'), FDialog.Log);
+  Assert.IsTrue(FDialog.LogText.StartsWith('Auswahl|'), FDialog.LogText);
   Assert.AreEqual('Editor ATL-7 end|', FSaid);
 end;
 
