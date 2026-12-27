@@ -168,9 +168,7 @@ end;
 
 procedure TAtlasIssueFrameTextFieldsTests.TearDown;
 begin
-  FFrame.SetEvents(Default(TAtlasIssueViewEvents));
-  FFrame := nil;
-  FreeAndNil(FHost);
+  ReleaseFrame(FHost, FFrame);
   FLog := '';
   TAtlasStrings.Language := FLanguage;
 end;

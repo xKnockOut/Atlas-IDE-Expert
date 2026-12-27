@@ -190,15 +190,15 @@ begin
   mTransport.Answer('GET', 'https://beispiel.youtrack.cloud/api/issues/ATL-7', 200, cIssue);
   mTransport.Answer('POST', 'https://beispiel.youtrack.cloud/api/issues/ATL-7', 403, '{}');
   Assert.IsFalse(TAtlasYouTrackTextFields.Read(mCall, 'ATL-7', 'Fremd', mText, mError), 'Feld fehlt');
-  Assert.AreEqual(TAtlasCiFetchError.Invalid, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, mError);
   Assert.IsFalse(TAtlasYouTrackTextFields.Write(mCall, 'ATL-7', 'Akzeptanzkriterien', 'x', mError), 'kein Recht');
-  Assert.AreEqual(TAtlasCiFetchError.Unauthorized, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mError);
   Assert.IsFalse(TAtlasYouTrackTextFields.Read(mCall, 'ATL 7', 'Akzeptanzkriterien', mText, mError), 'Kennung');
-  Assert.AreEqual(TAtlasCiFetchError.NotConfigured, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured, mError);
   mReader := TFakeTransport.Create;
   mCall := TAtlasTrackerCall.Create(YouTrackTarget, mReader, 5000);
   Assert.IsFalse(TAtlasYouTrackTextFields.Write(mCall, 'ATL-7', 'Akzeptanzkriterien', 'x', mError), 'nur lesen');
-  Assert.AreEqual(TAtlasCiFetchError.NotConfigured, mError);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured, mError);
 end;
 
 initialization
