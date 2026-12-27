@@ -112,6 +112,14 @@ type
   TAtlasIdeTrackerEndAcceptance = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string):
     TAtlasTrackerEndNotice;
 
+  /// <summary>Hinweise im Beenden-Dialog; jeder darf nil sein.</summary>
+  TAtlasIdeTrackerEndHints = record
+    /// <summary>Hinweise über den Schritten, etwa Punkte der Checkliste ohne Test (#2644).</summary>
+    Notes: TAtlasIdeTrackerEndNotes;
+    /// <summary>Offene Akzeptanzkriterien (#3640).</summary>
+    Acceptance: TAtlasIdeTrackerEndAcceptance;
+  end;
+
   /// <summary>Was „Beenden“ über das Issue weiß.</summary>
   TAtlasIdeTrackerEnd = record
     Key: string;
@@ -157,8 +165,7 @@ type
     FMessage: TAtlasMessageSink;
     FTime: TAtlasIdeTrackerTimeHooks;
     FComments: TAtlasIdeTrackerComments;
-    FEndNotes: TAtlasIdeTrackerEndNotes;
-    FEndAcceptance: TAtlasIdeTrackerEndAcceptance;
+    FEndHints: TAtlasIdeTrackerEndHints;
     /// <summary>Sperren ohne Recht (#2437); folgt dem offenen Beenden-Dialog.</summary>
     FWriteRights: TAtlasTrackerWriteRights;
     FStopped: Boolean;
@@ -251,10 +258,8 @@ type
     property Time: TAtlasIdeTrackerTimeHooks read FTime write FTime;
     /// <summary>Kommentar-Editor (#1278) und Sichtbarkeit (#2436) beim Beenden und Prüfen.</summary>
     property Comments: TAtlasIdeTrackerComments read FComments write FComments;
-    /// <summary>Hinweise im Beenden-Dialog, etwa Punkte der Checkliste ohne Test (#2644).</summary>
-    property EndNotes: TAtlasIdeTrackerEndNotes read FEndNotes write FEndNotes;
-    /// <summary>Offene Akzeptanzkriterien im Beenden-Dialog (#3640); nil ohne.</summary>
-    property EndAcceptance: TAtlasIdeTrackerEndAcceptance read FEndAcceptance write FEndAcceptance;
+    /// <summary>Hinweise im Beenden-Dialog (#2644, #3640).</summary>
+    property EndHints: TAtlasIdeTrackerEndHints read FEndHints write FEndHints;
     /// <summary>Sperren ohne Recht (#2437): Auskunft setzen und nach neuen Rechten Update rufen.</summary>
     property WriteRights: TAtlasTrackerWriteRights read FWriteRights;
   end;
@@ -468,13 +473,13 @@ begin
   Result.Rules := TAtlasEndRules.Create;
   Result.Locks := FWriteRights.Locks(TAtlasTrackerRightAsk.ForIssue(ATarget, AInput.Key, AInput.Author), AOptions,
     AProvider);
-  if Assigned(FEndNotes) then
+  if Assigned(FEndHints.Notes) then
   begin
-    Result.Notes := FEndNotes(ATarget, AInput.Key);
+    Result.Notes := FEndHints.Notes(ATarget, AInput.Key);
   end;
-  if Assigned(FEndAcceptance) then
+  if Assigned(FEndHints.Acceptance) then
   begin
-    Result.Acceptance := FEndAcceptance(ATarget, AInput.Key);
+    Result.Acceptance := FEndHints.Acceptance(ATarget, AInput.Key);
   end;
   Result.CloseReasons := (AProvider <> nil) and TAtlasTrackerWorkflow.ClosesWithReason(AProvider.Name);
   Result.Pull := TAtlasIdeEndPull.Offer(AProvider, ATarget, AOptions, AInput.Title, mValues);
@@ -736,8 +741,7 @@ begin
   FMessage.Clear;
   FTime := Default(TAtlasIdeTrackerTimeHooks);
   FComments := Default(TAtlasIdeTrackerComments);
-  FEndNotes := nil;
-  FEndAcceptance := nil;
+  FEndHints := Default(TAtlasIdeTrackerEndHints);
   FWriteRights.Rights := nil;
 end;
 

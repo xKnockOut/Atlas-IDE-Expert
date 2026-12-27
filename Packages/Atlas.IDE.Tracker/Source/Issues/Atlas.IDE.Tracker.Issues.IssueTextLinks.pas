@@ -73,7 +73,7 @@ begin
   mView := TAtlasIdeIssueContext.View;
   if (mView <> nil) and mView.State.HasDetails then
   begin
-    mView.ReplaceDescription(mView.State.Details.Description);
+    mView.ReplaceText('', mView.State.Details.Description);
   end;
 end;
 

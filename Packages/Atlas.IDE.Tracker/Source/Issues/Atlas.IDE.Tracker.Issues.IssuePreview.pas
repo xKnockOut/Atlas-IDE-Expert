@@ -146,9 +146,11 @@ type
     procedure AddIssueEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Verknüpftes Issue, Beheben, Anhang, Adresse und Bilder öffnen bzw. laden.</summary>
     procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
-    /// <summary>Kommentar (auch das Ende seiner Wahl beim Schließen, #2436), Checkliste (#1273) und Verknüpfungen
-    /// (#1279) schreiben.</summary>
+    /// <summary>Kommentar (auch das Ende seiner Wahl beim Schließen, #2436) und Verknüpfungen (#1279) schreiben.
+    /// </summary>
     procedure AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+    /// <summary>Checkliste (#1273) und Akzeptanzkriterien (#3640) abhaken und ergänzen.</summary>
+    procedure AddTaskEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Link im Text öffnen: Issue-Kennung (#2645) im Fenster, ohne Zugang zu ihrem Tracker im Browser;
     /// andere Adressen im Browser.</summary>
     procedure OpenUrl(const AUrl: string);
@@ -601,6 +603,31 @@ begin
         mOwner.FParts.Comments.WindowClosed;
       end;
     end;
+  AEvents.CreateSubtask :=
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.FParts.LinkWrites.CreateSubtask;
+      end;
+    end;
+  AEvents.AddLink :=
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.FParts.LinkWrites.AddLink;
+      end;
+    end;
+end;
+
+procedure TAtlasIdeIssuePreview.AddTaskEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+var
+  mKeep: IInterface;
+  mOwner: TAtlasIdeIssuePreview;
+begin
+  mKeep := AKeep;
+  mOwner := Self;
   AEvents.ToggleTask :=
     procedure(AIndex: Integer)
     begin
@@ -633,22 +660,6 @@ begin
         mOwner.FParts.Checklists.AddFieldTask(AName);
       end;
     end;
-  AEvents.CreateSubtask :=
-    procedure
-    begin
-      if mKeep <> nil then
-      begin
-        mOwner.FParts.LinkWrites.CreateSubtask;
-      end;
-    end;
-  AEvents.AddLink :=
-    procedure
-    begin
-      if mKeep <> nil then
-      begin
-        mOwner.FParts.LinkWrites.AddLink;
-      end;
-    end;
 end;
 
 procedure TAtlasIdeIssuePreview.Wire(AView: IAtlasIssueView);
@@ -665,6 +676,7 @@ begin
   AddHeadEvents(mKeep, mEvents);
   AddOpenEvents(mKeep, mEvents);
   AddWriteEvents(mKeep, mEvents);
+  AddTaskEvents(mKeep, mEvents);
   FParts.Tests.AddEvents(mKeep, mEvents);
   FParts.Tags.AddEvents(mKeep, mEvents);
   FParts.Summary.AddEvents(mKeep, mEvents);

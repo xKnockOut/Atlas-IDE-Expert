@@ -100,7 +100,9 @@
 /// - Vom Vorfahren TAtlasYouTrackReads: der Bericht zum Sprint (#2441,
 ///   IAtlasTrackerSprintReports), siehe Atlas.IDE.Tracker.Issues.YouTrackReports,
 ///   die eigenen Zeitbuchungen (IAtlasTrackerTimeReader), siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackWorkItems, und von dessen Vorfahren die
+///   Atlas.IDE.Tracker.Issues.YouTrackWorkItems, die Textfelder (#3640,
+///   IAtlasTrackerTextFields), siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackTextFields, und von dessen Vorfahren die
 ///   Rechte (#2437, IAtlasTrackerRightsReader) aus dem Hub, siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackRights.
 /// - Bilder von Personen (#2455, avatarUrl): siehe
@@ -137,7 +139,7 @@ type
   TAtlasYouTrackTracker = class(TAtlasYouTrackReads, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
-    IAtlasTrackerFlow, IAtlasTrackerOpenIssues, IAtlasTrackerTextFields)
+    IAtlasTrackerFlow, IAtlasTrackerOpenIssues)
   public const
     cProviderName = TAtlasYouTrackApi.cProviderName;
     cQuery = TAtlasYouTrackApi.cDefaultQuery;
@@ -211,13 +213,6 @@ type
     /// <inheritdoc/>
     function UpdateDescription(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AKey, AText: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
-    { IAtlasTrackerTextFields (#3640): über TAtlasYouTrackTextFields }
-    /// <inheritdoc/>
-    function TextField(const ACall: TAtlasTrackerCall; const AKey, AName: string; out AText: string;
-      out AError: TAtlasCiFetchError): Boolean;
-    /// <inheritdoc/>
-    function UpdateTextField(const ACall: TAtlasTrackerCall; const AKey, AName, AText: string;
-      out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerLinkWriter }
     /// <inheritdoc/>
     function CreateSubtask(const ACall: TAtlasTrackerCall; const AParentKey, ATitle,
@@ -288,7 +283,6 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues,
-  Atlas.IDE.Tracker.Issues.YouTrackTextFields,
   Atlas.IDE.Tracker.Issues.YouTrackDevelopment;
 
 { TAtlasYouTrackTracker }
@@ -647,18 +641,6 @@ begin
     Exit;
   end;
   Result := True;
-end;
-
-function TAtlasYouTrackTracker.TextField(const ACall: TAtlasTrackerCall; const AKey, AName: string;
-  out AText: string; out AError: TAtlasCiFetchError): Boolean;
-begin
-  Result := TAtlasYouTrackTextFields.Read(ACall, AKey, AName, AText, AError);
-end;
-
-function TAtlasYouTrackTracker.UpdateTextField(const ACall: TAtlasTrackerCall; const AKey, AName, AText: string;
-  out AError: TAtlasCiFetchError): Boolean;
-begin
-  Result := TAtlasYouTrackTextFields.Write(ACall, AKey, AName, AText, AError);
 end;
 
 function TAtlasYouTrackTracker.UpdateDescription(const ATarget: TAtlasTrackerTarget;

@@ -153,8 +153,26 @@ type
     AcceptanceBox: TAtlasIssueDocBox;
     /// <summary>„Punkt hinzufügen …“ je Textfeld mit Akzeptanzkriterien; verborgen mit ChecklistReadOnly.</summary>
     FieldTasks: TArray<TAtlasIssueFieldTaskLink>;
+    /// <summary>Textfeld zur Zeile „Punkt hinzufügen …“ ASender; '' ohne.</summary>
+    function FieldOf(ASender: TObject): string;
   end;
 
 implementation
+
+{ TAtlasIssueFrameContent }
+
+function TAtlasIssueFrameContent.FieldOf(ASender: TObject): string;
+var
+  mLine: TAtlasIssueFieldTaskLink;
+begin
+  Result := '';
+  for mLine in FieldTasks do
+  begin
+    if mLine.Link = ASender then
+    begin
+      Result := mLine.Field;
+    end;
+  end;
+end;
 
 end.

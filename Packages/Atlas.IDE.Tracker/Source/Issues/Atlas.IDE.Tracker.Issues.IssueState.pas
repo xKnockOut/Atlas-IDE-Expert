@@ -55,10 +55,8 @@ type
     Assist: TAtlasIdeTrackerAssist;
     /// <summary>Neue Auswahl, wer den Kommentar sieht (#2436), hier und in den Dialogen; nil ohne.</summary>
     Audience: TAtlasAudienceHook;
-    /// <summary>Hinweise im Beenden-Dialog (#2644).</summary>
-    EndNotes: TAtlasIdeTrackerEndNotes;
-    /// <summary>Offene Akzeptanzkriterien im Beenden-Dialog (#3640).</summary>
-    EndAcceptance: TAtlasIdeTrackerEndAcceptance;
+    /// <summary>Hinweise im Beenden-Dialog (#2644, #3640).</summary>
+    EndHints: TAtlasIdeTrackerEndHints;
     /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
     Rights: IAtlasTrackerRights;
   end;

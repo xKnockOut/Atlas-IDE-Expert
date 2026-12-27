@@ -561,10 +561,10 @@ begin
       Assert.IsTrue(mDialog.ClientHeight > mPlain.ClientHeight, 'Platz für die Zeile');
       Assert.IsTrue(mDialog.Parts.Send.Enabled, 'sperrt nichts');
       Assert.IsTrue(mDialog.Plan(mPlan));
-      Assert.IsFalse(mDialog.ShowsAcceptance);
+      Assert.IsFalse(mDialog.Parts.Hints.ShowsAcceptance);
       Assert.AreEqual('Anzeigen', string(mDialog.Parts.AcceptanceShow.Caption));
       mDialog.Parts.AcceptanceShow.OnClick(mDialog.Parts.AcceptanceShow);
-      Assert.IsTrue(mDialog.ShowsAcceptance);
+      Assert.IsTrue(mDialog.Parts.Hints.ShowsAcceptance);
       Assert.AreEqual(Integer(mrCancel), Integer(mDialog.ModalResult), 'schließt ohne zu senden');
     finally
       mDialog.Free;

@@ -773,7 +773,7 @@ begin
     Assert.IsNotNull(mFrame.Content.AddTask);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistAdd), mFrame.Content.AddTask.Caption);
     // Geschrieben: neuer Text ohne Neuladen.
-    mFrame.ReplaceDescription('- [x] a' + #10 + '- [x] b' + #10 + '1. [x] c');
+    mFrame.ReplaceText('', '- [x] a' + #10 + '- [x] b' + #10 + '1. [x] c');
     Assert.AreEqual('3/3', mFrame.Content.ProgressText);
     Assert.AreEqual('- [x] a' + #10 + '- [x] b' + #10 + '1. [x] c', mFrame.GetState.Details.Description);
     // Während des Schreibens die Meldung „Wird gespeichert …“.
@@ -1546,9 +1546,10 @@ begin
     mDetails.Description := '- [ ] a' + #10 + '- [x] b';
     mFrame.ShowDetails(mDetails, cNow, '', False);
     mTests := TaskTestsOf(mFrame);
-    Assert.IsFalse(mTests.Box.OnTaskMenu(0, Point(1, 1)), 'ohne Modul Tests bleibt das Menü des Fensters');
+    Assert.IsFalse(mTests.Targets.Description.Box.OnTaskMenu(0, Point(1, 1)),
+      'ohne Modul Tests bleibt das Menü des Fensters');
     ShowTests(mFrame, SampleTests);
-    Assert.IsTrue(mTests.Box.OnTaskMenu(0, Point(1, 1)));
+    Assert.IsTrue(mTests.Targets.Description.Box.OnTaskMenu(0, Point(1, 1)));
     Assert.AreEqual(Integer(0), mTests.Menu.Items.Count, 'noch nicht offen');
   finally
     mHost.Free;
@@ -1701,7 +1702,7 @@ begin
     mHost.Width := cNarrowWindow;
     AssertFieldsUnderHead(mFrame, 'wieder schmal');
     // Neuaufbau ohne neues Issue, etwa nach dem Abhaken.
-    mFrame.ReplaceDescription('Neuer Text');
+    mFrame.ReplaceText('', 'Neuer Text');
     AssertFieldsUnderHead(mFrame, 'nach dem Neuaufbau');
   finally
     mHost.Free;
@@ -2427,32 +2428,32 @@ begin
   Assert.AreEqual(cImageUrl + ';', FRequested);
   Assert.IsTrue(FFrame.SetImage(cImageUrl, ImageBytes));
   AssertLoaded(0, 'geladen');
-  FFrame.ReplaceDescription(FFrame.GetState.Details.Description);
+  FFrame.ReplaceText('', FFrame.GetState.Details.Description);
   AssertLoaded(0, 'neu aufgebaut');
   Assert.AreEqual(cImageUrl + ';', FRequested, 'nicht noch einmal laden');
-  FFrame.ReplaceDescription('![a](skizze.png)' + #10#10 + 'Text' + #10#10 + '![b](skizze.png)');
+  FFrame.ReplaceText('', '![a](skizze.png)' + #10#10 + 'Text' + #10#10 + '![b](skizze.png)');
   Assert.AreEqual(2, Integer(FFrame.Content.Images.Count));
   AssertLoaded(0, 'erstes von zweien');
   AssertLoaded(1, 'zweites von zweien');
   Assert.IsFalse(Image(0).Graphic = Image(1).Graphic, 'jede Fläche gibt ihre Grafik selbst frei');
-  FFrame.ReplaceDescription('![b](skizze.png)');
+  FFrame.ReplaceText('', '![b](skizze.png)');
   AssertLoaded(0, 'wieder eines');
-  FFrame.ReplaceDescription('ohne Bild');
+  FFrame.ReplaceText('', 'ohne Bild');
   Assert.AreEqual(0, Integer(FFrame.Content.Images.Count));
   Assert.AreEqual(cImageUrl + ';', FRequested);
 end;
 
 procedure TAtlasIssueFrameImageTests.OnlyNewImagesAreRequested;
 begin
-  FFrame.ReplaceDescription(FFrame.GetState.Details.Description);
+  FFrame.ReplaceText('', FFrame.GetState.Details.Description);
   Assert.AreEqual(cImageUrl + ';', FRequested, 'lädt noch: nicht neu anfordern');
   Assert.IsTrue(FFrame.SetImage(cImageUrl, ImageBytes));
   FRequested := '';
-  FFrame.ReplaceDescription('![a](skizze.png)' + #10#10 + '![b](' + cNewImageUrl + ')');
+  FFrame.ReplaceText('', '![a](skizze.png)' + #10#10 + '![b](' + cNewImageUrl + ')');
   Assert.AreEqual(cNewImageUrl + ';', FRequested, 'nur das neue');
   AssertLoaded(0, 'das geladene');
   Assert.IsNull(Image(1).Graphic, 'das neue');
-  FFrame.ReplaceDescription('![b](' + cNewImageUrl + ')' + #10#10 + '![a](skizze.png)');
+  FFrame.ReplaceText('', '![b](' + cNewImageUrl + ')' + #10#10 + '![a](skizze.png)');
   Assert.AreEqual(cNewImageUrl + ';', FRequested, 'lädt noch');
   AssertLoaded(1, 'umgestellt');
   Assert.IsTrue(FFrame.SetImage(cNewImageUrl, ImageBytes));

@@ -290,7 +290,7 @@ end;
 procedure TAtlasIssueFrameTextFieldsTests.ReplacedFieldIsShown;
 begin
   Show(Sample);
-  FFrame.ReplaceTextField(cAcceptance, '- [x] eins' + #10 + '- [x] zwei' + #10 + '- [ ] drei');
+  FFrame.ReplaceText(cAcceptance, '- [x] eins' + #10 + '- [x] zwei' + #10 + '- [ ] drei');
   Assert.AreEqual('2/3', FFrame.Content.AcceptanceText);
   Assert.AreEqual('1/2', FFrame.Content.ProgressText, 'die Beschreibung bleibt');
   Assert.AreEqual('- [ ] Programm starten', FFrame.GetState.Details.TextFields[0].Text);

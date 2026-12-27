@@ -322,11 +322,9 @@ type
     procedure AddCommentDraft(const ADraft: string);
     /// <summary>Im Kommentarfeld steht noch Text.</summary>
     function HasCommentText: Boolean;
-    /// <summary>Beschreibung des gezeigten Issues durch AText ersetzen; die Bildlaufposition bleibt.</summary>
-    procedure ReplaceDescription(const AText: string);
-    /// <summary>Text des Textfelds AName (#3640) am gezeigten Issue durch AText ersetzen; die Bildlaufposition
-    /// bleibt.</summary>
-    procedure ReplaceTextField(const AName, AText: string);
+    /// <summary>Am gezeigten Issue den Text des Textfelds AField (#3640), mit '' den der Beschreibung, durch AText
+    /// ersetzen; die Bildlaufposition bleibt.</summary>
+    procedure ReplaceText(const AField, AText: string);
     /// <summary>Teilansichten; sie gehören dem Fenster und gelten, solange es den Inhalt gibt.</summary>
     function Parts: TAtlasIssueViewParts;
     /// <summary>Schalter AFlag setzen bzw. löschen.</summary>

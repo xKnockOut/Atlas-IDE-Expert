@@ -761,6 +761,7 @@ procedure TAtlasTrackerEndTests.RequestCarriesCommitsTimeAndNotes;
 var
   mTime: TAtlasIdeTrackerTimeHooks;
   mComments: TAtlasIdeTrackerComments;
+  mHints: TAtlasIdeTrackerEndHints;
 begin
   UseWindows(True);
   mTime := Default(TAtlasIdeTrackerTimeHooks);
@@ -775,17 +776,18 @@ begin
       Result := 5100;
     end;
   FSync.Time := mTime;
-  FSync.EndNotes :=
+  mHints.Notes :=
     function(const ATarget: TAtlasTrackerTarget; const AKey: string): TArray<string>
     begin
       Result := TArray<string>.Create('Punkt ohne Test in ' + AKey);
     end;
-  FSync.EndAcceptance :=
+  mHints.Acceptance :=
     function(const ATarget: TAtlasTrackerTarget; const AKey: string): TAtlasTrackerEndNotice
     begin
       Result := Default(TAtlasTrackerEndNotice);
       Result.Text := 'Kriterien offen in ' + AKey;
     end;
+  FSync.EndHints := mHints;
   mComments := Default(TAtlasIdeTrackerComments);
   mComments.Assist :=
     function(const ATarget: TAtlasTrackerTarget; const AKey, AField: string): IAtlasCommentAssist

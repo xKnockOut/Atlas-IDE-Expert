@@ -145,6 +145,11 @@ const
   /// <summary>Erlaubte Hosts der Update-Dateien (TUpdateHosts).</summary>
   cUpdateHosts: array[0..2] of string = ('github.com', 'objects.githubusercontent.com',
     'release-assets.githubusercontent.com');
+  /// <summary>Statuscodes der Weiterleitungen: 301, 302, 303, 307, 308.</summary>
+  cRedirectCodes: array[0..4] of Integer = (301, 302, 303, 307, 308);
+  // Gründe fürs Protokoll (nie übersetzt).
+  cHostNotAllowed = 'host not allowed: ';
+  cTooManyRedirects = 'too many redirects';
 
 { TUpdateFile }
 
@@ -427,18 +432,23 @@ begin
   Result := IsTrusted(AUrl);
   if not Result then
   begin
-    AError := 'host not allowed: ' + HostOf(AUrl);
+    AError := cHostNotAllowed + HostOf(AUrl);
   end;
 end;
 
 { TUpdateRedirects }
 
 class function TUpdateRedirects.IsRedirect(AStatus: Integer): Boolean;
+var
+  mCode: Integer;
 begin
-  case AStatus of
-    301, 302, 303, 307, 308: Result := True;
-  else
-    Result := False;
+  Result := False;
+  for mCode in cRedirectCodes do
+  begin
+    if AStatus = mCode then
+    begin
+      Exit(True);
+    end;
   end;
 end;
 
@@ -451,7 +461,7 @@ begin
   end
   else
   begin
-    AError := 'too many redirects';
+    AError := cTooManyRedirects;
   end;
 end;
 

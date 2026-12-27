@@ -66,9 +66,7 @@ type
     /// <inheritdoc/>
     function HasCommentText: Boolean;
     /// <inheritdoc/>
-    procedure ReplaceDescription(const AText: string);
-    /// <inheritdoc/>
-    procedure ReplaceTextField(const AName, AText: string);
+    procedure ReplaceText(const AField, AText: string);
     /// <inheritdoc/>
     function Parts: TAtlasIssueViewParts; virtual;
     /// <inheritdoc/>
@@ -238,14 +236,16 @@ begin
   FMemo := FMemo + ADraft;
 end;
 
-procedure TFakeIssueView.ReplaceDescription(const AText: string);
+procedure TFakeIssueView.ReplaceText(const AField, AText: string);
 begin
-  State.Details.Description := AText;
-end;
-
-procedure TFakeIssueView.ReplaceTextField(const AName, AText: string);
-begin
-  State.Details.TextFields := TAtlasTrackerTextField.Replaced(State.Details.TextFields, AName, AText);
+  if AField = '' then
+  begin
+    State.Details.Description := AText;
+  end
+  else
+  begin
+    State.Details.TextFields := TAtlasTrackerTextField.Replaced(State.Details.TextFields, AField, AText);
+  end;
 end;
 
 function TFakeIssueView.Parts: TAtlasIssueViewParts;

@@ -26,22 +26,35 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout;
 
 type
+  /// <summary>Ziel zum Blättern: Fläche mit dem ersten Kästchen und ein noch offener Wunsch.</summary>
+  TAtlasIssueTaskTarget = record
+    /// <summary>nil ohne Kästchen.</summary>
+    Box: TAtlasIssueDocBox;
+    /// <summary>Hierher blättern, sobald Box zu sehen ist.</summary>
+    Wanted: Boolean;
+    /// <summary>ADoc merken, wenn es das erste mit Kästchen ist.</summary>
+    procedure Take(ADoc: TAtlasIssueDocBox);
+    /// <summary>Einen offenen Wunsch in ALayout erfüllen.</summary>
+    procedure Fulfil(ALayout: TAtlasIssueLayout);
+  end;
+
+  /// <summary>Ziele im Inhalt des Issues.</summary>
+  TAtlasIssueTaskTargets = record
+    /// <summary>Checkliste der Beschreibung.</summary>
+    Description: TAtlasIssueTaskTarget;
+    /// <summary>Akzeptanzkriterien (#3640).</summary>
+    Acceptance: TAtlasIssueTaskTarget;
+  end;
+
   /// <summary>Checkliste der Beschreibung; übersetzt Klicks auf Marken und das Menü eines Punkts in Wünsche. Gehört
   /// den Abschnitten des Fensters.</summary>
   TAtlasIssueTaskTests = class(TComponent, IAtlasIssueChecklistView)
   private
     FLayout: TAtlasIssueLayout;
     FShown: TAtlasChecklistTestsShown;
-    /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
-    FBox: TAtlasIssueDocBox;
-    /// <summary>Doku-Fläche mit dem ersten Kästchen der Akzeptanzkriterien (#3640); nil ohne.</summary>
-    FAcceptanceBox: TAtlasIssueDocBox;
+    FTargets: TAtlasIssueTaskTargets;
     /// <summary>Vorbereitete Doku-Flächen der Beschreibung und der Akzeptanzkriterien.</summary>
     FDocs: TArray<TAtlasIssueDocBox>;
-    /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
-    FReveal: Boolean;
-    /// <summary>Wie FReveal für die Akzeptanzkriterien.</summary>
-    FRevealAcceptance: Boolean;
     FOnSend: TProc<TAtlasChecklistTestRequest>;
     FOnRebuild: TProc;
     FOnDefer: TProc<TProc>;
@@ -110,10 +123,8 @@ type
     property Menu: TPopupMenu read FMenu;
     /// <summary>Gezeigter Stand der Tests.</summary>
     property Shown: TAtlasChecklistTestsShown read FShown;
-    /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
-    property Box: TAtlasIssueDocBox read FBox;
-    /// <summary>Doku-Fläche mit dem ersten Kästchen der Akzeptanzkriterien; nil ohne.</summary>
-    property AcceptanceBox: TAtlasIssueDocBox read FAcceptanceBox;
+    /// <summary>Checkliste und Akzeptanzkriterien als Ziele zum Blättern.</summary>
+    property Targets: TAtlasIssueTaskTargets read FTargets;
     /// <summary>Bekommt die Wünsche.</summary>
     property OnSend: TProc<TAtlasChecklistTestRequest> read FOnSend write FOnSend;
     /// <summary>Den Inhalt an derselben Stelle neu aufbauen.</summary>
@@ -188,6 +199,25 @@ begin
   end;
 end;
 
+{ TAtlasIssueTaskTarget }
+
+procedure TAtlasIssueTaskTarget.Take(ADoc: TAtlasIssueDocBox);
+begin
+  if (Box = nil) and ADoc.HasTasks then
+  begin
+    Box := ADoc;
+  end;
+end;
+
+procedure TAtlasIssueTaskTarget.Fulfil(ALayout: TAtlasIssueLayout);
+begin
+  if Wanted and (Box <> nil) then
+  begin
+    Wanted := False;
+    ALayout.ScrollToControl(Box);
+  end;
+end;
+
 { TAtlasIssueTaskTests }
 
 constructor TAtlasIssueTaskTests.Create(AOwner: TComponent; ALayout: TAtlasIssueLayout);
@@ -230,34 +260,26 @@ end;
 
 procedure TAtlasIssueTaskTests.Reveal;
 begin
-  FReveal := True;
+  FTargets.Description.Wanted := True;
   ContentShown;
 end;
 
 procedure TAtlasIssueTaskTests.RevealAcceptance;
 begin
-  FRevealAcceptance := True;
+  FTargets.Acceptance.Wanted := True;
   ContentShown;
 end;
 
 procedure TAtlasIssueTaskTests.ContentShown;
 begin
-  if FReveal and (FBox <> nil) then
-  begin
-    FReveal := False;
-    FLayout.ScrollToControl(FBox);
-  end;
-  if FRevealAcceptance and (FAcceptanceBox <> nil) then
-  begin
-    FRevealAcceptance := False;
-    FLayout.ScrollToControl(FAcceptanceBox);
-  end;
+  FTargets.Description.Fulfil(FLayout);
+  FTargets.Acceptance.Fulfil(FLayout);
 end;
 
 procedure TAtlasIssueTaskTests.Clear;
 begin
-  FBox := nil;
-  FAcceptanceBox := nil;
+  FTargets.Description.Box := nil;
+  FTargets.Acceptance.Box := nil;
   FDocs := nil;
   FUnlinks := nil;
 end;
@@ -300,19 +322,13 @@ begin
     begin
       Result := PopupLater(ATask, APoint);
     end;
-  if (FBox = nil) and ADoc.HasTasks then
-  begin
-    FBox := ADoc;
-  end;
+  FTargets.Description.Take(ADoc);
 end;
 
 procedure TAtlasIssueTaskTests.PrepareField(ADoc: TAtlasIssueDocBox);
 begin
   FDocs := FDocs + [ADoc];
-  if (FAcceptanceBox = nil) and ADoc.HasTasks then
-  begin
-    FAcceptanceBox := ADoc;
-  end;
+  FTargets.Acceptance.Take(ADoc);
 end;
 
 function TAtlasIssueTaskTests.AddLines: TLabel;

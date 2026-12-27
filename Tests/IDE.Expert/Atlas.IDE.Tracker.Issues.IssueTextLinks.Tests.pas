@@ -110,7 +110,7 @@ type
     /// <summary>Inhalt für ATests.</summary>
     constructor Create(ATests: TAtlasIdeIssueTextLinksTests);
     /// <inheritdoc/>
-    procedure ReplaceDescription(const AText: string);
+    procedure ReplaceText(const AField, AText: string);
   end;
 
 { TCountingView }
@@ -121,9 +121,9 @@ begin
   FTests := ATests;
 end;
 
-procedure TCountingView.ReplaceDescription(const AText: string);
+procedure TCountingView.ReplaceText(const AField, AText: string);
 begin
-  inherited ReplaceDescription(AText);
+  inherited ReplaceText(AField, AText);
   Inc(FTests.FRebuilds);
 end;
 

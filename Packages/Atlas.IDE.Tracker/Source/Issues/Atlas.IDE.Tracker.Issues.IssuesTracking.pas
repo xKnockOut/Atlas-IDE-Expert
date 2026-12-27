@@ -150,8 +150,7 @@ begin
   mComments.Assist := AHooks.Assist;
   mComments.Audience := AHooks.Audience;
   FSync.Comments := mComments;
-  FSync.EndNotes := AHooks.EndNotes;
-  FSync.EndAcceptance := AHooks.EndAcceptance;
+  FSync.EndHints := AHooks.EndHints;
   FSync.WriteRights.Rights := AHooks.Rights;
   FreeAndNil(FIssueState);
   FIssueState := TAtlasIdeIssueState.Create(FSync, AHooks);

@@ -23,7 +23,6 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Vcl.StdCtrls,
   Vcl.Graphics,
   Vcl.Controls,
   Vcl.ComCtrls,
@@ -38,13 +37,20 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
-  /// <summary>Baut den Inhalt eines Issues in den Bildlauf; Links aus Beschreibung und Kommentaren gehen an
-  /// AOnLink. Gehört AOwner; der Inhalt entsteht später und wird deshalb vor ihr freigegeben.</summary>
+  /// <summary>Wohin Klicks in den Texten des Issues gehen.</summary>
+  TAtlasIssueTextClicks = record
+    /// <summary>Link bzw. Kästchen der Beschreibung (Adresse).</summary>
+    Link: TProc<string>;
+    /// <summary>Kästchen N im Textfeld mit diesem Namen (#3640).</summary>
+    FieldTask: TProc<string, Integer>;
+  end;
+
+  /// <summary>Baut den Inhalt eines Issues in den Bildlauf; Klicks in den Texten gehen an
+  /// AClicks. Gehört AOwner; der Inhalt entsteht später und wird deshalb vor ihr freigegeben.</summary>
   TAtlasIssueSections = class(TComponent)
   private
     FLayout: TAtlasIssueLayout;
-    FOnLink: TProc<string>;
-    FOnFieldTask: TProc<string, Integer>;
+    FClicks: TAtlasIssueTextClicks;
     FContent: TAtlasIssueFrameContent;
     /// <summary>Zustand und Schalter des laufenden bzw. letzten Build.</summary>
     FState: TAtlasIssueViewState;
@@ -59,14 +65,10 @@ type
     procedure AddImage(const ASegment: TAtlasMarkdownSegment);
     /// <summary>Markdown AText als Doku und Bilder anlegen; anklickbare Kästchen gehören zum Textfeld AField, '' =
     /// zur Beschreibung.</summary>
-    procedure AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks; const AField: string = '');
-    /// <summary>Klick in einer Fläche des Textfelds AField: Kästchen an FOnFieldTask, sonst wie jeder Link.</summary>
-    function FieldLink(const AField: string): TProc<string>;
+    procedure AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks; const AField: string);
     /// <summary>Kopf als Karte mit Fortschritt AProgress der Checkliste und AAcceptance der Akzeptanzkriterien
     /// anlegen.</summary>
     procedure AddHeader(const AProgress, AAcceptance: TAtlasChecklistProgress);
-    /// <summary>Kennung im Kopf mit beiden Fortschritten und ihrem Tooltip.</summary>
-    function AddKey(const AProgress, AAcceptance: TAtlasChecklistProgress): TLabel;
     /// <summary>Textfelder AFields (#3640), je ein Abschnitt.</summary>
     procedure AddTextFields(const AFields: TArray<TAtlasIssueTextSection>);
     /// <summary>Karte der Zusammenfassung (#2462), wenn sie zum gezeigten Issue gehört.</summary>
@@ -100,7 +102,7 @@ type
   public
     /// <summary>Teile gehören AOwner und liegen in ABox; Klicks gehen an AOnClick.</summary>
     constructor Create(AOwner: TComponent; ABox: TScrollBox; AOnClick: TNotifyEvent;
-      const AOnLink: TProc<string>); reintroduce;
+      const AClicks: TAtlasIssueTextClicks); reintroduce;
     destructor Destroy; override;
     /// <summary>Bisherigen Inhalt freigeben und zu AState neu bauen (ohne Details leer). Liegt der Anker bei den
     /// eingeklappten Kommentaren, klappen sie auf (AState.CommentsExpanded). Ergebnis: Adressen der Bilder, die
@@ -119,10 +121,6 @@ type
     /// <summary>Kopf des hervorgehobenen Kommentars oben ins Bild; True, wenn er der gesuchte ist (nicht nur der
     /// letzte als Ersatz): Dann hat der Anker seinen Zweck erfüllt.</summary>
     function RevealAnchor: Boolean;
-    /// <summary>Textfeld zur Zeile „Punkt hinzufügen …“ ASender (#3640); '' ohne.</summary>
-    function FieldOf(ASender: TObject): string;
-    /// <summary>Kästchen N im Textfeld mit diesem Namen angeklickt (#3640).</summary>
-    property OnFieldTask: TProc<string, Integer> read FOnFieldTask write FOnFieldTask;
     /// <summary>Inhalt des gezeigten Issues.</summary>
     property Content: TAtlasIssueFrameContent read FContent;
     /// <summary>Ablage.</summary>
@@ -142,6 +140,7 @@ uses
   System.UITypes,
   Atlas.Vcl.Controls.ListView.Rows,
   Winapi.Windows,
+  Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
@@ -188,13 +187,13 @@ end;
 { TAtlasIssueSections }
 
 constructor TAtlasIssueSections.Create(AOwner: TComponent; ABox: TScrollBox; AOnClick: TNotifyEvent;
-  const AOnLink: TProc<string>);
+  const AClicks: TAtlasIssueTextClicks);
 begin
   inherited Create(AOwner);
   FLayout := TAtlasIssueLayout.Create(AOwner, ABox, AOnClick);
   FTaskTests := TAtlasIssueTaskTests.Create(Self, FLayout);
   FReactions := TAtlasIssueReactionsPart.Create(Self, FLayout);
-  FOnLink := AOnLink;
+  FClicks := AClicks;
   FContent.Images := TList<TAtlasIssueImageBox>.Create;
   FContent.Docs := TList<TAtlasIssueDocBox>.Create;
   FContent.AnchorComment := -1;
@@ -206,8 +205,7 @@ begin
   FContent.Images.Free;
   FContent.Docs.Free;
   FLayout.Free;
-  FOnLink := nil;
-  FOnFieldTask := nil;
+  FClicks := Default(TAtlasIssueTextClicks);
   FRules := nil;
   inherited;
 end;
@@ -231,13 +229,13 @@ begin
   FContent.AnchorComment := -1;
 end;
 
-/// <summary>Doku-Fläche; Klick auf einen Link geht an FOnLink.</summary>
+/// <summary>Doku-Fläche; Klick auf einen Link geht an FClicks.Link.</summary>
 function TAtlasIssueSections.AddDocBox(const ASegment: TAtlasMarkdownSegment): TAtlasIssueDocBox;
 begin
   Result := TAtlasIssueDocBox.Create(FLayout.Owner);
   FLayout.Place(Result);
   Result.SetDoc(ASegment.Doc, FLayout.ContentColors, FLayout.Mono);
-  Result.OnLink := FOnLink;
+  Result.OnLink := FClicks.Link;
   Result.Rules := FRules;
   FContent.Docs.Add(Result);
 end;
@@ -261,26 +259,32 @@ begin
   FContent.Images.Add(mImage);
 end;
 
-function TAtlasIssueSections.FieldLink(const AField: string): TProc<string>;
+/// <summary>Klick in einer Fläche des Textfelds AField: Kästchen an AClicks.FieldTask, sonst wie jeder Link.</summary>
+function FieldLink(const ARules: IAtlasIssueViewRules; const AClicks: TAtlasIssueTextClicks; const AField: string):
+  TProc<string>;
 var
+  mRules: IAtlasIssueViewRules;
+  mClicks: TAtlasIssueTextClicks;
   mField: string;
 begin
+  mRules := ARules;
+  mClicks := AClicks;
   mField := AField;
   Result :=
     procedure(AUrl: string)
     var
       mTask: Integer;
     begin
-      if FRules.TaskIndexOf(AUrl, mTask) then
+      if mRules.TaskIndexOf(AUrl, mTask) then
       begin
-        if Assigned(FOnFieldTask) then
+        if Assigned(mClicks.FieldTask) then
         begin
-          FOnFieldTask(mField, mTask);
+          mClicks.FieldTask(mField, mTask);
         end;
       end
-      else if Assigned(FOnLink) then
+      else if Assigned(mClicks.Link) then
       begin
-        FOnLink(AUrl);
+        mClicks.Link(AUrl);
       end;
     end;
 end;
@@ -308,7 +312,7 @@ begin
       mDoc := AddDocBox(mSegment);
       if AField <> '' then
       begin
-        mDoc.OnLink := FieldLink(AField);
+        mDoc.OnLink := FieldLink(FRules, FClicks, AField);
         FTaskTests.PrepareField(mDoc);
       end
       else if ATasks = TAtlasMarkdownTasks.Clickable then
@@ -339,11 +343,13 @@ begin
   Result.ShowTags(ADetails.Tags, mReadOnly, ALayout.ContentColors);
 end;
 
-function TAtlasIssueSections.AddKey(const AProgress, AAcceptance: TAtlasChecklistProgress): TLabel;
+/// <summary>Kennung AKey im Kopf mit beiden Fortschritten und ihrem Tooltip.</summary>
+function NewKey(ALayout: TAtlasIssueLayout; const AKey: string; const AProgress, AAcceptance: TAtlasChecklistProgress):
+  TLabel;
 var
   mText, mHint: string;
 begin
-  mText := FState.Details.Key;
+  mText := AKey;
   mHint := '';
   if AProgress.Text <> '' then
   begin
@@ -361,11 +367,11 @@ begin
     mHint := mHint + TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueAcceptanceProgress,
       [AAcceptance.Done, AAcceptance.Total]);
   end;
-  Result := FLayout.AddText(mText, False);
+  Result := ALayout.AddText(mText, False);
   Result.Hint := mHint;
   Result.ShowHint := mHint <> '';
-  Result.Font.Name := FLayout.Mono.Name;
-  Result.Font.Color := TColor(FLayout.Colors.Muted);
+  Result.Font.Name := ALayout.Mono.Name;
+  Result.Font.Color := TColor(ALayout.Colors.Muted);
 end;
 
 /// <summary>Kennung (mit Fortschritt der Checkliste, #1273, und der Akzeptanzkriterien, #3640), Titel und
@@ -375,7 +381,7 @@ begin
   FContent.Head := FLayout.BeginCard(cHeadFill);
   FContent.ProgressText := AProgress.Text;
   FContent.AcceptanceText := AAcceptance.Text;
-  FContent.KeyLabel := AddKey(AProgress, AAcceptance);
+  FContent.KeyLabel := NewKey(FLayout, FState.Details.Key, AProgress, AAcceptance);
   FContent.TitleLabel := FLayout.AddLinkText(FState.Details.Title, TAtlasIssuePart.Title);
   FContent.TitleLabel.Font.Style := [fsBold];
   FContent.TitleLabel.Font.Color := TColor(FLayout.Colors.Text);
@@ -484,11 +490,11 @@ begin
   end
   else
   begin
-    AddMarkdown(FState.Details.Description, mTasks);
+    AddMarkdown(FState.Details.Description, mTasks, '');
   end;
   if TAtlasIssueFlag.Checklists in FFlags then
   begin
-    FContent.TaskBox := FTaskTests.Box;
+    FContent.TaskBox := FTaskTests.Targets.Description.Box;
     FContent.Covered := FTaskTests.AddLines;
   end;
   if AProgress.Any then
@@ -509,11 +515,11 @@ begin
     FLayout.AddSection(mField.Name);
     if not (TAtlasIssueFlag.Checklists in FFlags) then
     begin
-      AddMarkdown(mField.Text, TAtlasMarkdownTasks.Plain);
+      AddMarkdown(mField.Text, TAtlasMarkdownTasks.Plain, '');
     end
     else if not mField.Acceptance then
     begin
-      AddMarkdown(mField.Text, TAtlasMarkdownTasks.Boxes);
+      AddMarkdown(mField.Text, TAtlasMarkdownTasks.Boxes, '');
     end
     else
     begin
@@ -527,21 +533,7 @@ begin
       end;
     end;
   end;
-  FContent.AcceptanceBox := FTaskTests.AcceptanceBox;
-end;
-
-function TAtlasIssueSections.FieldOf(ASender: TObject): string;
-var
-  mLine: TAtlasIssueFieldTaskLink;
-begin
-  Result := '';
-  for mLine in FContent.FieldTasks do
-  begin
-    if mLine.Link = ASender then
-    begin
-      Result := mLine.Field;
-    end;
-  end;
+  FContent.AcceptanceBox := FTaskTests.Targets.Acceptance.Box;
 end;
 
 /// <summary>„n ältere Kommentare“, wenn welche eingeklappt sind.</summary>
@@ -611,7 +603,7 @@ begin
       FContent.AnchorHead := mHead;
       FContent.AnchorComment := mIndex;
     end;
-    AddMarkdown(mComments[mIndex].Text, mTasks);
+    AddMarkdown(mComments[mIndex].Text, mTasks, '');
     FReactions.AddReactions(mComments[mIndex]);
     FLayout.EndCard;
   end;

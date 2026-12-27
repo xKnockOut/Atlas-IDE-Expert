@@ -94,6 +94,7 @@ type
   TAtlasEndCloseRows = class;
 
   TAtlasEndLocks = class;
+  TAtlasEndHintRows = class;
 
   /// <summary>Die Steuerelemente des Dialogs (für Tests und APrepare). Comment ist das Memo des Editors.</summary>
   TAtlasEndDialogParts = record
@@ -127,6 +128,8 @@ type
     AcceptanceShow: TLabel;
     /// <summary>Hinweise aus Request.Notes; leer ohne.</summary>
     Notes: TArray<TAtlasWrapLabel>;
+    /// <summary>Zeilen für Acceptance und Notes.</summary>
+    Hints: TAtlasEndHintRows;
     /// <summary>Schritte mit ✓/✗ nach dem ersten Senden.</summary>
     Steps: TLabel;
     /// <summary>„Feld „…“ hinzufügen“; sichtbar, wenn eine Ablehnung ein nicht gezeigtes Feld nennt.</summary>
@@ -138,6 +141,25 @@ type
   end;
 
   TAtlasTrackerEndDialog = class;
+
+  /// <summary>Hinweise des Beenden-Dialogs: offene Akzeptanzkriterien (#3640) ganz oben, die übrigen (#2644) über den
+  /// Schritten. Sie sperren nichts. Gehört dem Dialog.</summary>
+  TAtlasEndHintRows = class(TComponent)
+  private
+    FDialog: TAtlasTrackerEndDialog;
+    FShowsAcceptance: Boolean;
+    /// <summary>„Anzeigen“: schließen, ohne zu senden.</summary>
+    procedure ShowClick(Sender: TObject);
+  public
+    /// <summary>Zeile mit den offenen Akzeptanzkriterien ANotice und „Anzeigen“; ohne Text nichts.</summary>
+    constructor CreateRows(ADialog: TAtlasTrackerEndDialog; const ANotice: TAtlasTrackerEndNotice);
+    /// <summary>Je Hinweis aus ANotes eine umbrechende Zeile.</summary>
+    procedure AddNotes(const ANotes: TArray<string>);
+    /// <summary>Farben aus dem Thema übernehmen.</summary>
+    procedure ApplyColors;
+    /// <summary>„Anzeigen“ wurde geklickt: Nach dem Schließen Request.Acceptance.Show rufen.</summary>
+    property ShowsAcceptance: Boolean read FShowsAcceptance;
+  end;
 
   /// <summary>Abschnitte „Zeit“ und Felder des Beenden-Dialogs (#2123): Werte vom Tracker, Sperren nach dem
   /// Schreiben, Markieren des abgelehnten Feldes und „Feld hinzufügen“. Gehört dem Dialog.</summary>
@@ -304,13 +326,6 @@ type
     FOnSend: TAtlasTrackerEndSendEvent;
     FInput: TAtlasEndDialogInput;
     FRun: TAtlasEndDialogRun;
-    FShowsAcceptance: Boolean;
-    /// <summary>Zeile mit den offenen Akzeptanzkriterien und „Anzeigen“; ohne Text nichts.</summary>
-    procedure AddAcceptance(const ANotice: TAtlasTrackerEndNotice);
-    /// <summary>„Anzeigen“: schließen, ohne zu senden.</summary>
-    procedure AcceptanceShowClick(Sender: TObject);
-    /// <summary>Farben der Zeile aus dem Thema.</summary>
-    procedure ColorAcceptance;
     /// <summary>Zeile für den Zielzustand anlegen.</summary>
     procedure AddState;
     /// <summary>Kommentarfeld mit AComment anlegen.</summary>
@@ -319,9 +334,8 @@ type
     function AddHandOver: TPanel;
     /// <summary>Schalter bei ATop anlegen.</summary>
     procedure AddButtons(ATop: Integer);
-    /// <summary>Je Hinweis aus ANotes eine umbrechende Zeile.</summary>
-    procedure AddNotes(const ANotes: TArray<string>);
     /// <summary>Senden.</summary>
+
     procedure SendClick(Sender: TObject);
     /// <summary>Name eingetragen: übergeben.</summary>
     procedure AssigneeChange(Sender: TObject);
@@ -382,9 +396,8 @@ type
     property Rows: TAtlasEndStepRows read FRows;
     /// <summary>Senden war erfolgreich.</summary>
     property Sent: Boolean read FRun.Sent;
-    /// <summary>„Anzeigen“ wurde geklickt: Nach dem Schließen Request.Acceptance.Show rufen.</summary>
-    property ShowsAcceptance: Boolean read FShowsAcceptance;
     /// <summary>Wird gesendet?</summary>
+
     property Sending: Boolean read FRun.Sending;
     /// <summary>Gesendete Änderung (gilt mit Sent).</summary>
     property SentChange: TAtlasTrackerWrite read FRun.Plan.Change;
@@ -1179,6 +1192,89 @@ begin
   end;
 end;
 
+{ TAtlasEndHintRows }
+
+constructor TAtlasEndHintRows.CreateRows(ADialog: TAtlasTrackerEndDialog; const ANotice: TAtlasTrackerEndNotice);
+var
+  mRow: TPanel;
+  mLink: TLabel;
+  mText: TAtlasWrapLabel;
+  mWidth: Integer;
+begin
+  inherited Create(ADialog);
+  FDialog := ADialog;
+  if ANotice.Text = '' then
+  begin
+    Exit;
+  end;
+  mRow := ADialog.AddRow(cTextRowHeight);
+  mWidth := ADialog.ClientWidth - ADialog.ScaleValue(2 * cGap);
+  if Assigned(ANotice.Show) then
+  begin
+    mLink := TLabel.Create(ADialog);
+    mLink.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndShowAcceptance);
+    mLink.Font.Style := [fsUnderline];
+    mLink.Cursor := crHandPoint;
+    mLink.Align := alRight;
+    mLink.Parent := mRow;
+    mLink.OnClick := ShowClick;
+    Dec(mWidth, mLink.Width + ADialog.ScaleValue(cGap));
+    ADialog.FParts.AcceptanceShow := mLink;
+  end;
+  mText := TAtlasWrapLabel.Create(ADialog);
+  // Breite vor dem Text: Die Höhe zählt für die Zeile.
+  mText.Width := mWidth;
+  mText.Caption := ANotice.Text;
+  mText.Align := alTop;
+  mText.Parent := mRow;
+  mRow.Height := Max(mRow.Height, mText.Height);
+  ADialog.FParts.Acceptance := mText;
+  ApplyColors;
+end;
+
+procedure TAtlasEndHintRows.AddNotes(const ANotes: TArray<string>);
+var
+  mLabel: TAtlasWrapLabel;
+  mIndex: Integer;
+begin
+  SetLength(FDialog.FParts.Notes, Length(ANotes));
+  for mIndex := 0 to High(ANotes) do
+  begin
+    mLabel := TAtlasWrapLabel.Create(FDialog);
+    // Lage vor Align und Parent, damit die Zeile unter den bisherigen einsortiert wird.
+    mLabel.Top := FDialog.NextTop;
+    mLabel.AlignWithMargins := True;
+    TAtlasControlScaling.SetMargins(mLabel, cGap, cGap div 2, cGap, 0);
+    // Breite vor dem Text: Die Höhe zählt für die Zeilen darunter.
+    mLabel.Width := FDialog.ClientWidth - FDialog.ScaleValue(2 * cGap);
+    mLabel.Caption := ANotes[mIndex];
+    mLabel.Align := alTop;
+    mLabel.Parent := FDialog;
+    FDialog.FParts.Notes[mIndex] := mLabel;
+  end;
+end;
+
+procedure TAtlasEndHintRows.ApplyColors;
+begin
+  if FDialog.FParts.Acceptance <> nil then
+  begin
+    TAtlasUiTheme.UseFontColor(FDialog.FParts.Acceptance, TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn));
+  end;
+  if FDialog.FParts.AcceptanceShow <> nil then
+  begin
+    TAtlasUiTheme.UseFontColor(FDialog.FParts.AcceptanceShow, TColor(TAtlasUiTheme.Colors.Accent));
+  end;
+end;
+
+procedure TAtlasEndHintRows.ShowClick(Sender: TObject);
+begin
+  if not FDialog.FRun.Sending then
+  begin
+    FShowsAcceptance := True;
+    FDialog.ModalResult := mrCancel;
+  end;
+end;
+
 { TAtlasTrackerEndDialog }
 
 constructor TAtlasTrackerEndDialog.CreateDialog(AOwner: TComponent; const ARequest: TAtlasTrackerEndRequest);
@@ -1197,7 +1293,7 @@ begin
   KeyPreview := True;
   OnKeyDown := DialogKeyDown;
   OnCloseQuery := DialogCloseQuery;
-  AddAcceptance(ARequest.Acceptance);
+  FParts.Hints := TAtlasEndHintRows.CreateRows(Self, ARequest.Acceptance);
   // Reihenfolge wie beim Schreiben: Zeit, Felder, Übergang; Kommentar darunter.
   FRows := TAtlasEndStepRows.CreateRows(Self, ARequest.Time, FInput.Options.EndFields);
   AddState;
@@ -1206,7 +1302,7 @@ begin
   FParts.Pull.OnToggle := FParts.Close.PullChanged;
   AddComment(ARequest.Comment);
   AddHandOver;
-  AddNotes(ARequest.Notes);
+  FParts.Hints.AddNotes(ARequest.Notes);
   mSteps := AddRow(cTextRowHeight);
   FParts.Steps := TLabel.Create(Self);
   FParts.Steps.Parent := mSteps;
@@ -1230,88 +1326,12 @@ begin
   SetBusy(False);
 end;
 
-procedure TAtlasTrackerEndDialog.AddAcceptance(const ANotice: TAtlasTrackerEndNotice);
-var
-  mRow: TPanel;
-  mLink: TLabel;
-  mText: TAtlasWrapLabel;
-  mWidth: Integer;
-begin
-  if ANotice.Text = '' then
-  begin
-    Exit;
-  end;
-  mRow := AddRow(cTextRowHeight);
-  mWidth := ClientWidth - ScaleValue(2 * cGap);
-  if Assigned(ANotice.Show) then
-  begin
-    mLink := TLabel.Create(Self);
-    mLink.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndShowAcceptance);
-    mLink.Font.Style := [fsUnderline];
-    mLink.Cursor := crHandPoint;
-    mLink.Align := alRight;
-    mLink.Parent := mRow;
-    mLink.OnClick := AcceptanceShowClick;
-    Dec(mWidth, mLink.Width + ScaleValue(cGap));
-    FParts.AcceptanceShow := mLink;
-  end;
-  mText := TAtlasWrapLabel.Create(Self);
-  // Breite vor dem Text: Die Höhe zählt für die Zeile.
-  mText.Width := mWidth;
-  mText.Caption := ANotice.Text;
-  mText.Align := alTop;
-  mText.Parent := mRow;
-  mRow.Height := Max(mRow.Height, mText.Height);
-  FParts.Acceptance := mText;
-  ColorAcceptance;
-end;
-
-procedure TAtlasTrackerEndDialog.ColorAcceptance;
-begin
-  if FParts.Acceptance <> nil then
-  begin
-    TAtlasUiTheme.UseFontColor(FParts.Acceptance, TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn));
-  end;
-  if FParts.AcceptanceShow <> nil then
-  begin
-    TAtlasUiTheme.UseFontColor(FParts.AcceptanceShow, TColor(TAtlasUiTheme.Colors.Accent));
-  end;
-end;
-
 procedure TAtlasTrackerEndDialog.ThemeChanged;
 begin
   inherited ThemeChanged;
-  ColorAcceptance;
-end;
-
-procedure TAtlasTrackerEndDialog.AcceptanceShowClick(Sender: TObject);
-begin
-  if not FRun.Sending then
+  if FParts.Hints <> nil then
   begin
-    FShowsAcceptance := True;
-    ModalResult := mrCancel;
-  end;
-end;
-
-procedure TAtlasTrackerEndDialog.AddNotes(const ANotes: TArray<string>);
-var
-  mLabel: TAtlasWrapLabel;
-  mIndex: Integer;
-begin
-  SetLength(FParts.Notes, Length(ANotes));
-  for mIndex := 0 to High(ANotes) do
-  begin
-    mLabel := TAtlasWrapLabel.Create(Self);
-    // Lage vor Align und Parent, damit die Zeile unter den bisherigen einsortiert wird.
-    mLabel.Top := NextTop;
-    mLabel.AlignWithMargins := True;
-    TAtlasControlScaling.SetMargins(mLabel, cGap, cGap div 2, cGap, 0);
-    // Breite vor dem Text: Die Höhe zählt für die Zeilen darunter.
-    mLabel.Width := ClientWidth - ScaleValue(2 * cGap);
-    mLabel.Caption := ANotes[mIndex];
-    mLabel.Align := alTop;
-    mLabel.Parent := Self;
-    FParts.Notes[mIndex] := mLabel;
+    FParts.Hints.ApplyColors;
   end;
 end;
 
@@ -1783,7 +1803,7 @@ begin
     AOutcome.TimeSeconds := ARequest.Time.Seconds;
     // Entwurf sichern, solange das Fenster noch lebt (nach Senden ist er schon gelöscht).
     mDialog.FParts.Editor.Unbind;
-    mShow := mDialog.ShowsAcceptance;
+    mShow := mDialog.FParts.Hints.ShowsAcceptance;
   finally
     mDialog.Free;
   end;

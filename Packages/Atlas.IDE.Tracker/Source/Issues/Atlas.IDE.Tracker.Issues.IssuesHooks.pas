@@ -256,7 +256,7 @@ begin
     begin
       Result := mLink.Assist(ATarget, AKey, AField);
     end;
-  Result.EndNotes :=
+  Result.EndHints.Notes :=
     function(const ATarget: TAtlasTrackerTarget; const AKey: string): TArray<string>
     begin
       Result := nil;
@@ -265,7 +265,7 @@ begin
         Result := mLink.Services.Preview.Parts.Tests.EndNotes(ATarget, AKey);
       end;
     end;
-  Result.EndAcceptance :=
+  Result.EndHints.Acceptance :=
     function(const ATarget: TAtlasTrackerTarget; const AKey: string): TAtlasTrackerEndNotice
     begin
       Result := AcceptanceNotice(mLink, ATarget, AKey);

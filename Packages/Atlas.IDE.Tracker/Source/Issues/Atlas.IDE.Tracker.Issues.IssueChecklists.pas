@@ -263,13 +263,9 @@ end;
 procedure ShowWritten(AOwner: TAtlasIdeIssueChecklists; AView: IAtlasIssueView;
   const AEntry: TAtlasIssueHistoryEntry; const AResult: TChecklistResult);
 begin
-  if AResult.Applied and (AResult.Field <> '') then
+  if AResult.Applied then
   begin
-    AView.ReplaceTextField(AResult.Field, AResult.Text);
-  end
-  else if AResult.Applied then
-  begin
-    AView.ReplaceDescription(AResult.Text);
+    AView.ReplaceText(AResult.Field, AResult.Text);
   end
   else if AResult.Changed then
   begin

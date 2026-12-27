@@ -11,7 +11,6 @@ interface
 uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract;
 
 type
@@ -42,6 +41,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.TextFields,
   Atlas.IDE.Tracker.Issues.YouTrackApi;
 

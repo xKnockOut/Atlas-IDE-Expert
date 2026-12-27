@@ -192,7 +192,10 @@ const
 var
   mError: string;
 begin
+  Assert.IsTrue(TUpdateRedirects.IsRedirect(301));
   Assert.IsTrue(TUpdateRedirects.IsRedirect(302));
+  Assert.IsTrue(TUpdateRedirects.IsRedirect(303));
+  Assert.IsTrue(TUpdateRedirects.IsRedirect(307));
   Assert.IsTrue(TUpdateRedirects.IsRedirect(308));
   Assert.IsFalse(TUpdateRedirects.IsRedirect(200));
   Assert.IsFalse(TUpdateRedirects.IsRedirect(304));

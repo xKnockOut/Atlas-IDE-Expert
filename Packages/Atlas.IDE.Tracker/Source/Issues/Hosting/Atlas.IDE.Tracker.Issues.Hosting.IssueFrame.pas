@@ -194,10 +194,9 @@ type
     procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
     /// <summary>Ergebnis des Sendens: AError '' = gesendet (Feld leer), sonst der Grund unter dem Feld.</summary>
     procedure CommentDone(const AError: string);
-    /// <summary>Beschreibung nach dem Zurückschreiben (#1273): neu setzen, Bildlauf bleibt.</summary>
-    procedure ReplaceDescription(const AText: string);
-    /// <summary>Text des Textfelds AName (#3640) ersetzen (nach dem Zurückschreiben) und neu zeichnen.</summary>
-    procedure ReplaceTextField(const AName, AText: string);
+    /// <summary>Beschreibung (AField = '', #1273) bzw. Textfeld AField (#3640) nach dem Zurückschreiben: neu setzen,
+    /// Bildlauf bleibt.</summary>
+    procedure ReplaceText(const AField, AText: string);
     /// <summary>Teilansichten für die Steuerung (IAtlasIssueView.Parts). Blättern zur Checkliste (Klick im Statusfeld,
     /// #1273) gilt auch für den nächsten Inhalt.</summary>
     function ViewParts: TAtlasIssueViewParts;
@@ -486,7 +485,7 @@ begin
     end
     else if APart = TAtlasIssuePart.AddFieldTask then
     begin
-      FDeferred.AddFieldTask(FSections.FieldOf(ASender));
+      FDeferred.AddFieldTask(FSections.Content.FieldOf(ASender));
     end
     else
     begin
@@ -604,6 +603,8 @@ end;
 { TAtlasIssueFrame }
 
 constructor TAtlasIssueFrame.Create(AOwner: TComponent);
+var
+  mClicks: TAtlasIssueTextClicks;
 begin
   inherited Create(AOwner);
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
@@ -612,8 +613,9 @@ begin
   FView.Flags := [TAtlasIssueFlag.Checklists, TAtlasIssueFlag.Development];
   FClicks := TAtlasIssueFrameClicks.Create(@FView);
   FChrome := TAtlasIssueChrome.Create(Self, FClicks.ControlClick);
-  FSections := TAtlasIssueSections.Create(Self, FChrome.Parts.Scroll, FClicks.ControlClick, LinkHandler(FClicks));
-  FSections.OnFieldTask := FieldTaskHandler(FClicks);
+  mClicks.Link := LinkHandler(FClicks);
+  mClicks.FieldTask := FieldTaskHandler(FClicks);
+  FSections := TAtlasIssueSections.Create(Self, FChrome.Parts.Scroll, FClicks.ControlClick, mClicks);
   FChrome.AddFields(FSections.Layout.Stack);
   FChrome.Parts.Fields.OnChanged :=
     procedure
@@ -817,22 +819,21 @@ begin
   FChrome.CommentDone(AError);
 end;
 
-procedure TAtlasIssueFrame.ReplaceDescription(const AText: string);
+procedure TAtlasIssueFrame.ReplaceText(const AField, AText: string);
 begin
-  if FView.State.HasDetails then
+  if not FView.State.HasDetails then
+  begin
+    Exit;
+  end;
+  if AField = '' then
   begin
     FView.State.Details.Description := AText;
-    Rebuild(True);
-  end;
-end;
-
-procedure TAtlasIssueFrame.ReplaceTextField(const AName, AText: string);
-begin
-  if FView.State.HasDetails then
+  end
+  else
   begin
-    FView.State.Details.TextFields := TAtlasTrackerTextField.Replaced(FView.State.Details.TextFields, AName, AText);
-    Rebuild(True);
+    FView.State.Details.TextFields := TAtlasTrackerTextField.Replaced(FView.State.Details.TextFields, AField, AText);
   end;
+  Rebuild(True);
 end;
 
 function TAtlasIssueFrame.ViewParts: TAtlasIssueViewParts;
