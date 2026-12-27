@@ -22,6 +22,8 @@ const
   /// <summary>Vorgabe für issues.commitPattern (#765); wie TAtlasTrackerNaming.cCommitPattern.
   /// </summary>
   cDefaultIssuesCommitPattern = '{kennung} ';
+  /// <summary>Vorgabe von issues.acceptanceFields (#3640): übliche Namen in YouTrack.</summary>
+  cDefaultIssuesAcceptanceFields = 'Akzeptanzkriterien, Acceptance criteria'; // german-ok: Name eines Feldes
   /// <summary>Grenzen und Vorgabe von issues.blameLinks.maxRevisions (#1275).</summary>
   cMinIssuesBlameMaxRevisions = 1;
   cMaxIssuesBlameMaxRevisions = 5000;
@@ -368,6 +370,15 @@ type
     /// <summary>Reiter „Verlauf“ in der Vorschau (#2451, issues.preview.history): wer wann welches Feld geändert
     /// hat; aus = Reiter fehlt, der Verlauf wird nicht abgefragt.</summary>
     IssuesPreviewHistory: Boolean;
+    /// <summary>Textfelder des Issues (#3640, issues.preview.textFields) als eigene Abschnitte unter der
+    /// Beschreibung; aus = nur die Beschreibung, auch ohne Akzeptanzkriterien.</summary>
+    IssuesPreviewTextFields: Boolean;
+    /// <summary>Textfelder, die in der Vorschau fehlen (#3640, issues.preview.hiddenTextFields): Namen, mit Komma
+    /// getrennt, ohne Groß-/Kleinschreibung verglichen; '' = alle zeigen.</summary>
+    IssuesPreviewHiddenTextFields: string;
+    /// <summary>Textfelder mit Akzeptanzkriterien (#3640, issues.acceptanceFields): Namen, mit Komma getrennt, ohne
+    /// Groß-/Kleinschreibung verglichen; '' = keines.</summary>
+    IssuesAcceptanceFields: string;
     /// <summary>Bilder der Personen (#2455, issues.avatars) in Vorschau, Board, „Meine Issues“, Personensuche und
     /// Meldungen, ohne Bild ein Kreis mit Initialen; aus = nur Namen, kein Bild wird geladen.</summary>
     IssuesAvatars: Boolean;
@@ -751,6 +762,9 @@ begin
   IssuesPreviewFields := True;
   IssuesPreviewHiddenFields := '';
   IssuesPreviewHistory := True;
+  IssuesPreviewTextFields := True;
+  IssuesPreviewHiddenTextFields := '';
+  IssuesAcceptanceFields := cDefaultIssuesAcceptanceFields;
   IssuesAvatars := True;
   IssuesReactions := True;
 end;
@@ -758,6 +772,8 @@ end;
 procedure TAtlasPluginIssueWorkSettings.Normalize;
 begin
   IssuesPreviewHiddenFields := NormalizedIssuesTemplate(IssuesPreviewHiddenFields);
+  IssuesPreviewHiddenTextFields := NormalizedIssuesTemplate(Trim(IssuesPreviewHiddenTextFields));
+  IssuesAcceptanceFields := NormalizedIssuesTemplate(Trim(IssuesAcceptanceFields));
   IssuesAttachLogFiles := Trim(IssuesAttachLogFiles);
   IssuesAttachMaxImageWidth := EnsureRange(IssuesAttachMaxImageWidth, cMinAttachImageWidth, cMaxAttachImageWidth);
   IssuesBlameMaxRevisions := EnsureRange(IssuesBlameMaxRevisions, cMinIssuesBlameMaxRevisions,
@@ -845,6 +861,9 @@ begin
   AIo.Flag('IssuesPreviewFields', IssuesPreviewFields);
   AIo.Text('IssuesPreviewHiddenFields', IssuesPreviewHiddenFields);
   AIo.Flag('IssuesPreviewHistory', IssuesPreviewHistory);
+  AIo.Flag('IssuesPreviewTextFields', IssuesPreviewTextFields);
+  AIo.Text('IssuesPreviewHiddenTextFields', IssuesPreviewHiddenTextFields);
+  AIo.Text('IssuesAcceptanceFields', IssuesAcceptanceFields);
   AIo.Flag('IssuesAvatars', IssuesAvatars);
   AIo.Flag('IssuesReactions', IssuesReactions);
 end;

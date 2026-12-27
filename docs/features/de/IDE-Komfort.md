@@ -107,6 +107,9 @@ Einstellungen: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welc
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
   - dahinter der Zustand aus dem Zwischenspeicher, z. B. „#42 (offen)“; unbekannte lädt Atlas nach dem Issue nacheinander nach, höchstens 20
 - Checklisten (`- [ ]`) zum Abhaken direkt in der Vorschau mit Fortschritt „3/5“ in Kopfzeile und Statusfeld (`issues.preview.checklists`, `issues.checklistStatus`)
+- Textfelder aus YouTrack als eigene Abschnitte unter der Beschreibung (`issues.preview.textFields`, einzelne ausblenden mit `issues.preview.hiddenTextFields`):
+  - Akzeptanzkriterien (`issues.acceptanceFields`) lassen sich abhaken und ergänzen, der Kopf zeigt „Akzeptanz 1/3“
+  - „Beenden …“ nennt offene Akzeptanzkriterien ganz oben, sperrt aber nichts; „Anzeigen“ springt in der Vorschau dorthin
 - Punkte der Checkliste mit Tests verknüpfen (`issues.checklistTests`, mit dem Modul Tests):
   - Rechtsklick auf den Punkt: „Mit Test verknüpfen …“ (Fenster „Tests wählen“ mit Suche) oder „Test am Cursor verknüpfen“
   - hinter dem Punkt eine Marke je Test mit dem letzten Stand (grün, rot, nicht gelaufen); Klick springt zum Test, Doppelklick führt ihn aus

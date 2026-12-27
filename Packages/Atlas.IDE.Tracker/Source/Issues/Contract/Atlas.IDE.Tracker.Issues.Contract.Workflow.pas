@@ -253,6 +253,14 @@ type
     function PullProblem(const APull: TAtlasTrackerPullResult; const AHead, ARepository: string): string;
   end;
 
+  /// <summary>Hinweis ganz oben im Beenden-Dialog: offene Akzeptanzkriterien (#3640). Sperrt nichts.</summary>
+  TAtlasTrackerEndNotice = record
+    /// <summary>Zeile; '' = kein Hinweis.</summary>
+    Text: string;
+    /// <summary>„Anzeigen“: läuft, nachdem der Dialog ohne Senden geschlossen ist; nil ohne.</summary>
+    Show: TProc;
+  end;
+
   /// <summary>Was der Dialog zeigt: Kennung, Einstellungen, ausgefüllte Kommentarvorlage (Zeilen mit #10) und Zeit.
   /// </summary>
   TAtlasTrackerEndRequest = record
@@ -268,6 +276,8 @@ type
     Rules: IAtlasEndRules;
     /// <summary>Hinweiszeilen, die nicht am Senden hindern (Punkte der Checkliste ohne Test, #2644).</summary>
     Notes: TArray<string>;
+    /// <summary>Offene Akzeptanzkriterien (#3640).</summary>
+    Acceptance: TAtlasTrackerEndNotice;
     /// <summary>Beim Öffnen gesperrte Abschnitte (#2437); Änderungen kommen über IAtlasEndView.SetLocks.</summary>
     Locks: TAtlasTrackerWriteLocks;
     /// <summary>Anfrage zum Beenden von AKey mit Optionen und Kommentar.</summary>

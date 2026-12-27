@@ -131,6 +131,9 @@ Settings: `welcomePage.widgets.enabled`, `welcomePage.widgets.items`, `welcomePa
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
   - the state from the cache follows the link, e.g. "#42 (open)"; Atlas loads unknown ones after the issue itself, one after another, 20 at most
 - Checklists (`- [ ]`) can be ticked right in the preview, with progress "3/5" in the header and the status field (`issues.preview.checklists`, `issues.checklistStatus`)
+- Text fields from YouTrack as sections of their own below the description (`issues.preview.textFields`, hide single ones with `issues.preview.hiddenTextFields`):
+  - acceptance criteria (`issues.acceptanceFields`) can be ticked and extended, the header shows "Acceptance 1/3"
+  - "End…" names open acceptance criteria at the very top but blocks nothing; "Show" jumps to them in the preview
 - Link checklist items to tests (`issues.checklistTests`, with the Tests module):
   - right-click an item: "Link to test…" (window "Choose tests" with a search) or "Link test at cursor"
   - a chip per test behind the item shows its last result (green, red, not run); a click goes to the test, a double-click runs it

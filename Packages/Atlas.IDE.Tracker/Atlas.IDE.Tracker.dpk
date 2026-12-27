@@ -162,6 +162,8 @@ contains
   Atlas.IDE.Tracker.Issues.Internals.StarJson in 'Source\Issues\Atlas.IDE.Tracker.Issues.Internals.StarJson.pas',
   Atlas.IDE.Tracker.Issues.YouTrackComments in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackComments.pas',
   Atlas.IDE.Tracker.Issues.YouTrackStars in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackStars.pas',
+  Atlas.IDE.Tracker.Issues.TextFields in 'Source\Issues\Atlas.IDE.Tracker.Issues.TextFields.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackTextFields in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackTextFields.pas',
   Atlas.IDE.Tracker.Issues.CommentDefaults in 'Source\Issues\Atlas.IDE.Tracker.Issues.CommentDefaults.pas',
   Atlas.IDE.Tracker.Issues.AudienceChoice in 'Source\Issues\Atlas.IDE.Tracker.Issues.AudienceChoice.pas',
   Atlas.IDE.Tracker.Issues.YouTrackParts in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParts.pas',

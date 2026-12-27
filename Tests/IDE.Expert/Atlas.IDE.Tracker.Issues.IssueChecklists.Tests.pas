@@ -8,6 +8,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueChecklists,
@@ -38,8 +39,15 @@ type
     FTransport: IAtlasCiTransport;
     /// <summary>Meldungen von OnWriteEnded, je mit Semikolon.</summary>
     FEnded: string;
+    /// <summary>Neu geladene Issues, je mit Semikolon.</summary>
+    FReloaded: string;
     /// <summary>Netz, das die Beschreibung von „#812“ liest und beim Schreiben mit AStatus antwortet.</summary>
     procedure UseTransport(AStatus: Integer);
+    /// <summary>Netz, in dem das Feld „Akzeptanzkriterien“ von „ATL-7“ den Text AText hat (JSON) und das Schreiben mit
+    /// AStatus antwortet.</summary>
+    function UseFieldTransport(const AText: string; AStatus: Integer): TFakeMethodTransport;
+    /// <summary>Zeigt „ATL-7“ mit dem Feld „Akzeptanzkriterien“, wie nach dem Laden.</summary>
+    procedure ShowFieldIssue(const ATarget: TAtlasTrackerTarget);
     /// <summary>Wartet, bis ein Schreiben zu Ende gemeldet ist; liefert die Meldung.</summary>
     function WaitForEnd: string;
     /// <summary>Wählt AKey und zeigt es im Fenster, wie nach dem Laden.</summary>
@@ -65,20 +73,40 @@ type
     /// die Tests zur Checkliste. Gescheitert am gezeigten Issue: False.</summary>
     [Test]
     procedure EveryWriteReportsItsEnd;
+    /// <summary>Kästchen eines Textfelds (#3640): geschrieben wird genau dieses Feld, die Beschreibung bleibt.
+    /// </summary>
+    [Test]
+    procedure FieldItemIsWritten;
+    /// <summary>„Punkt hinzufügen …“ unter einem Textfeld hängt dort an.</summary>
+    [Test]
+    procedure FieldGetsNewItem;
+    /// <summary>Wurde das Feld inzwischen geändert, schreibt Atlas nichts und lädt neu.</summary>
+    [Test]
+    procedure ChangedFieldIsNotOverwritten;
+    /// <summary>Ohne Schreibrecht wird die Liste nur lesend; ein Anbieter ohne Textfelder schreibt nichts.</summary>
+    [Test]
+    procedure FieldWithoutRight;
+    /// <summary>Hinweis beim Beenden: nur offene Akzeptanzkriterien, nur mit Stand und nicht abgeschaltet.</summary>
+    [Test]
+    procedure OpenAcceptanceText;
   end;
 
 implementation
 
 uses
   System.Classes,
-  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Tests.FixedSettings,
   Atlas.Plugin.Markdown.Checklist,
   Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Views;
 
 const
@@ -175,6 +203,7 @@ var
 begin
   FWrites := '';
   FEnded := '';
+  FReloaded := '';
   FAsked := 0;
   FView := TFakeIssueView.Create;
   mWindows := Default(TAtlasTrackerWindows);
@@ -186,7 +215,14 @@ begin
   FContext := TAtlasIdeIssueContext.Create(mOwner,
     function(const AProvider: string): IAtlasTrackerProvider
     begin
-      Result := TAtlasGitHubTracker.Create;
+      if AProvider = TAtlasTrackerTarget.cYouTrack then
+      begin
+        Result := TAtlasYouTrackTracker.Create;
+      end
+      else
+      begin
+        Result := TAtlasGitHubTracker.Create;
+      end;
     end,
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
     begin
@@ -194,7 +230,11 @@ begin
       Result := FTransport;
     end, '');
   FContext.Start;
-  FChecklists := TAtlasIdeIssueChecklists.Create(FContext, nil);
+  FChecklists := TAtlasIdeIssueChecklists.Create(FContext,
+    procedure(AEntry: TAtlasIssueHistoryEntry)
+    begin
+      FReloaded := FReloaded + AEntry.Key + ';';
+    end);
   FChecklists.OnWriteEnded :=
     procedure(ARetry: Boolean)
     begin
@@ -211,6 +251,7 @@ begin
   FTransport := nil;
   FOwner := nil;
   FEnded := '';
+  FReloaded := '';
   FWrites := '';
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
 end;
@@ -324,6 +365,141 @@ begin
   FChecklists.Toggle(0);
   ShowIssue('#813');
   Assert.AreEqual('True;', WaitForEnd, 'gescheitert an einem anderen Issue: hier ist die Liste frei');
+end;
+
+function TAtlasIdeIssueChecklistsTests.UseFieldTransport(const AText: string; AStatus: Integer):
+  TFakeMethodTransport;
+const
+  cIssue = 'https://beispiel.youtrack.cloud/api/issues/ATL-7';
+  cBody = '{"idReadable":"ATL-7","customFields":[{"$type":"TextIssueCustomField","name":"Akzeptanzkriterien",' +
+    '"value":{"text":"%s"}}]}';
+begin
+  Result := TFakeMethodTransport.Create;
+  FTransport := Result;
+  Result.Answer('GET', cIssue, 200, Format(cBody, [AText]));
+  Result.Answer('POST', cIssue, AStatus, '{}');
+end;
+
+procedure TAtlasIdeIssueChecklistsTests.ShowFieldIssue(const ATarget: TAtlasTrackerTarget);
+var
+  mDetails: TAtlasTrackerDetails;
+begin
+  FContext.Select(TAtlasIssueHistoryEntry.Create(ATarget, 'ATL-7'));
+  FContext.Shown := FContext.Current;
+  mDetails := TAtlasTrackerDetails.Empty;
+  mDetails.Key := 'ATL-7';
+  mDetails.Description := cDescription;
+  mDetails.TextFields := TArray<TAtlasTrackerTextField>.Create(
+    TAtlasTrackerTextField.Create('Akzeptanzkriterien', cDescription));
+  FContext.Cache.Put(ATarget, mDetails);
+  FView.ShowDetails(mDetails, 0, '', False);
+end;
+
+procedure TAtlasIdeIssueChecklistsTests.FieldItemIsWritten;
+var
+  mTransport: TFakeMethodTransport;
+  mDetails: TAtlasTrackerDetails;
+begin
+  mTransport := UseFieldTransport('- [ ] a\n- [ ] b', 200);
+  ShowFieldIssue(YouTrackTarget);
+  FChecklists.ToggleField('Akzeptanzkriterien', 1);
+  Assert.AreEqual('True;', WaitForEnd);
+  Assert.AreEqual('{"customFields":[{"name":"Akzeptanzkriterien","$type":"TextIssueCustomField",' +
+    '"value":{"text":"- [ ] a\n- [x] b"}}]}', string.Join('|', mTransport.Bodies));
+  Assert.AreEqual('- [ ] a'#10'- [x] b', FView.State.Details.TextFields[0].Text, 'im Fenster');
+  Assert.AreEqual(cDescription, FView.State.Details.Description, 'die Beschreibung bleibt');
+  Assert.IsTrue(FContext.Cache.Get(YouTrackTarget, 'ATL-7', TAtlasIdeIssueContext.NowUtc, mDetails));
+  Assert.AreEqual('- [ ] a'#10'- [x] b', mDetails.TextFields[0].Text, 'im Zwischenspeicher');
+  Assert.AreEqual(cDescription, mDetails.Description);
+  FChecklists.ToggleField('Fremd', 0);
+  FChecklists.ToggleField('Akzeptanzkriterien', 2);
+  Assert.AreEqual(1, Integer(Length(mTransport.Bodies)), 'unbekanntes Feld, unbekannter Punkt');
+end;
+
+procedure TAtlasIdeIssueChecklistsTests.FieldGetsNewItem;
+var
+  mTransport: TFakeMethodTransport;
+begin
+  mTransport := UseFieldTransport('- [ ] a\n- [ ] b', 200);
+  ShowFieldIssue(YouTrackTarget);
+  FChecklists.AddFieldTask('Akzeptanzkriterien');
+  Assert.AreEqual('True;', WaitForEnd);
+  Assert.AreEqual(1, FAsked);
+  Assert.AreEqual(1, Integer(Length(mTransport.Bodies)));
+  Assert.AreEqual('- [ ] a'#10'- [ ] b'#10'- [ ] neu', FView.State.Details.TextFields[0].Text);
+end;
+
+procedure TAtlasIdeIssueChecklistsTests.ChangedFieldIsNotOverwritten;
+var
+  mTransport: TFakeMethodTransport;
+begin
+  mTransport := UseFieldTransport('- [ ] anders', 200);
+  ShowFieldIssue(YouTrackTarget);
+  FChecklists.ToggleField('Akzeptanzkriterien', 0);
+  Assert.AreEqual('False;', WaitForEnd);
+  Assert.AreEqual(0, Integer(Length(mTransport.Bodies)));
+  Assert.AreEqual('ATL-7;', FReloaded);
+  Assert.AreNotEqual('', FChecklists.TakeNotice);
+end;
+
+procedure TAtlasIdeIssueChecklistsTests.FieldWithoutRight;
+begin
+  UseFieldTransport('- [ ] a\n- [ ] b', 403);
+  ShowFieldIssue(YouTrackTarget);
+  FChecklists.ToggleField('Akzeptanzkriterien', 0);
+  Assert.AreEqual('False;', WaitForEnd);
+  Assert.IsTrue(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags);
+  Assert.AreEqual(cDescription, FView.State.Details.TextFields[0].Text);
+  FView.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
+  ShowFieldIssue(GitHubTarget);
+  FWrites := '';
+  FChecklists.ToggleField('Akzeptanzkriterien', 0);
+  Assert.AreEqual('', FWrites, 'GitHub kennt keine Textfelder');
+  Assert.IsTrue(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags);
+end;
+
+procedure TAtlasIdeIssueChecklistsTests.OpenAcceptanceText;
+var
+  mDetails: TAtlasTrackerDetails;
+  mSource: TAtlasSettingsSource;
+  mSettings: TAtlasPluginSettings;
+  mLanguage: TAtlasLanguage;
+
+  function TextOf(const AText: string): string;
+  begin
+    mDetails.TextFields := TArray<TAtlasTrackerTextField>.Create(
+      TAtlasTrackerTextField.Create('Testanleitung', '- [ ] offen'),
+      TAtlasTrackerTextField.Create('Akzeptanzkriterien', AText));
+    FContext.Cache.Put(YouTrackTarget, mDetails);
+    Result := FChecklists.OpenAcceptance(YouTrackTarget, 'ATL-7');
+  end;
+
+begin
+  mSource := TAtlasSettings.Source;
+  mSettings := TAtlasPluginSettings.Defaults;
+  mLanguage := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
+    Assert.AreEqual('', FChecklists.OpenAcceptance(YouTrackTarget, 'ATL-7'), 'nie geladen');
+    mDetails := TAtlasTrackerDetails.Empty;
+    mDetails.Key := 'ATL-7';
+    mDetails.Description := cDescription;
+    Assert.AreEqual('2 von 3 Akzeptanzkriterien sind noch offen.', TextOf('- [x] a'#10'- [ ] b'#10'- [ ] c'));
+    Assert.AreEqual('1 von 2 Akzeptanzkriterien ist noch offen.', TextOf('- [x] a'#10'- [ ] b'));
+    Assert.AreEqual('', TextOf('- [x] a'), 'alles erledigt');
+    Assert.AreEqual('', TextOf('Nur Text'), 'keine Punkte');
+    mSettings.IssuesPreviewChecklists := False;
+    TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
+    Assert.AreEqual('', TextOf('- [ ] a'), 'Checklisten aus');
+    mSettings.IssuesPreviewChecklists := True;
+    mSettings.IssuesPreviewTextFields := False;
+    TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
+    Assert.AreEqual('', TextOf('- [ ] a'), 'Textfelder aus');
+  finally
+    TAtlasStrings.Language := mLanguage;
+    TAtlasSettings.Use(mSource);
+  end;
 end;
 
 initialization

@@ -61,6 +61,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Plugin.Markdown.Checklist,
+  Atlas.IDE.Tracker.Issues.TextFields,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.Text.Chars,
@@ -320,6 +321,21 @@ begin
   end;
 end;
 
+/// <summary>Textfelder mit Text (#3640).</summary>
+function TextFieldsOf(const ADetails: TAtlasTrackerDetails): TArray<TAtlasCurrentIssueTextField>;
+var
+  mField: TAtlasTrackerTextField;
+  mItem: TAtlasCurrentIssueTextField;
+begin
+  Result := nil;
+  for mField in TAtlasIssueTextFields.Visible(ADetails.TextFields, nil) do
+  begin
+    mItem.Name := mField.Name;
+    mItem.Text := mField.Text;
+    Result := Result + [mItem];
+  end;
+end;
+
 procedure TakeDetails(const ADetails: TAtlasTrackerDetails; var AIssue: TAtlasCurrentIssue);
 begin
   if ADetails.Title <> '' then
@@ -330,6 +346,7 @@ begin
   AIssue.Milestone := ADetails.Sprint;
   AIssue.Page := ADetails.Page;
   AIssue.Description := ADetails.Description;
+  AIssue.TextFields := TextFieldsOf(ADetails);
   AIssue.Checklist := TasksOf(ADetails.Description);
   AIssue.CodeRefs := TAtlasCurrentIssuePlan.CodeRefs(ADetails.Description);
   AIssue.Fetched := ADetails.Fetched;

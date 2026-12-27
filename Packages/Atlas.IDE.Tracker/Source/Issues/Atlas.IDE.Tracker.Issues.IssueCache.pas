@@ -206,6 +206,35 @@ begin
   end;
 end;
 
+/// <summary>Textfelder (#3640) mit Namen und Text.</summary>
+function TextFieldsJson(const AFields: TArray<TAtlasTrackerTextField>): TJSONArray;
+var
+  mField: TAtlasTrackerTextField;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mField in AFields do
+  begin
+    mItem := TJSONObject.Create;
+    Result.AddElement(mItem);
+    mItem.AddPair('name', mField.Name);
+    mItem.AddPair('text', mField.Text);
+  end;
+end;
+
+/// <summary>Textfelder aus TextFieldsJson; leer in Dateien älterer Fassungen.</summary>
+function TextFieldsOf(ARoot: TJSONObject): TArray<TAtlasTrackerTextField>;
+var
+  mItem: TJSONObject;
+begin
+  Result := nil;
+  for mItem in TJsonRead.Objects(ARoot, 'textFields') do
+  begin
+    Result := Result + [TAtlasTrackerTextField.Create(TJsonRead.Text(mItem, 'name'),
+      TJsonRead.Text(mItem, 'text'))];
+  end;
+end;
+
 function LinksJson(const ALinks: TArray<TAtlasTrackerLink>): TJSONArray;
 var
   mItem: TJSONObject;
@@ -558,6 +587,10 @@ begin
     mRoot.AddPair('created', TJsonBuild.IsoTime(ADetails.Created));
     mRoot.AddPair('updated', TJsonBuild.IsoTime(ADetails.Updated));
     mRoot.AddPair('description', ADetails.Description);
+    if ADetails.TextFields <> nil then
+    begin
+      mRoot.AddPair('textFields', TextFieldsJson(ADetails.TextFields));
+    end;
     mRoot.AddPair('commentsLoaded', TJSONBool.Create(ADetails.CommentsLoaded));
     mRoot.AddPair('comments', CommentsJson(ADetails.Comments));
     mRoot.AddPair('attachments', AttachmentsJson(ADetails.Attachments));
@@ -632,6 +665,7 @@ begin
     ReadFields(mRoot, ADetails);
     ADetails.Labels := TJsonRead.Strings(mRoot.Values['labels']);
     ADetails.Tags := TAtlasTagJson.Load(mRoot);
+    ADetails.TextFields := TextFieldsOf(mRoot);
     ADetails.Comments := CommentsOf(mRoot.Values['comments']);
     ADetails.Attachments := AttachmentsOf(mRoot.Values['attachments']);
     ADetails.Links := LinksOf(mRoot.Values['links']);

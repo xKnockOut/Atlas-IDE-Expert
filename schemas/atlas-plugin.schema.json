@@ -14002,6 +14002,44 @@
       "x-captionEn": "“History” tab in the issue preview",
       "x-issue": "#2451"
     },
+    "IssuesPreviewTextFields": {
+      "type": "boolean",
+      "default": true,
+      "description": "Textfelder des YouTrack-Projekts (z. B. „Akzeptanzkriterien“, „Testanleitung“) in der Issue-Vorschau: jedes nicht leere als eigener Abschnitt unter der Beschreibung, in der Reihenfolge des Projekts. Aus: nur die Beschreibung, auch keine Akzeptanzkriterien.",
+      "x-key": "issues.preview.textFields",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Textfelder in der Issue-Vorschau",
+      "x-captionEn": "Text fields in the issue preview",
+      "x-issue": "#3640"
+    },
+    "IssuesPreviewHiddenTextFields": {
+      "type": "string",
+      "default": "",
+      "description": "Textfelder, die in der Issue-Vorschau fehlen, mit Komma getrennt: Namen wie in YouTrack, ohne Groß-/Kleinschreibung verglichen. Ein ausgeblendetes Feld zählt auch nicht als Akzeptanzkriterien. Leer = alle Textfelder zeigen.",
+      "x-key": "issues.preview.hiddenTextFields",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-parent": "issues.preview.textFields",
+      "x-control": "Textfeld",
+      "x-caption": "Ausgeblendete Textfelder",
+      "x-captionEn": "Hidden text fields",
+      "x-issue": "#3640"
+    },
+    "IssuesAcceptanceFields": {
+      "type": "string",
+      "default": "Akzeptanzkriterien, Acceptance criteria",
+      "description": "Textfelder mit Akzeptanzkriterien, mit Komma getrennt: Namen wie in YouTrack, ohne Groß-/Kleinschreibung verglichen. Ihre Aufgabenlisten lassen sich in der Issue-Vorschau abhaken und ergänzen (Atlas schreibt das Feld zurück), der Kopf zeigt den Fortschritt, und „Beenden …“ nennt offene Punkte, ohne zu sperren. Braucht issues.preview.checklists. Leer = kein Feld.",
+      "x-key": "issues.acceptanceFields",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-parent": "issues.preview.textFields",
+      "x-control": "Textfeld",
+      "x-caption": "Felder mit Akzeptanzkriterien",
+      "x-captionEn": "Fields with acceptance criteria",
+      "x-issue": "#3640"
+    },
     "IssuesAvatars": {
       "type": "boolean",
       "default": true,

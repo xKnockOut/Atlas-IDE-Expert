@@ -69,6 +69,10 @@ type
     /// <summary>Hinweise (#2644) stehen über den Schritten, der Dialog wird höher und sendet trotzdem.</summary>
     [Test]
     procedure NotesAboveSteps;
+    /// <summary>Offene Akzeptanzkriterien (#3640) stehen ganz oben und sperren nichts; „Anzeigen“ schließt, ohne zu
+    /// senden.</summary>
+    [Test]
+    procedure AcceptanceOnTop;
     /// <summary>„Beginnen“ ohne Recht (#2437): Die Zeile nennt den Grund und ob ein Teil doch hinausging.</summary>
     [Test]
     procedure StartLineNamesLock;
@@ -148,6 +152,8 @@ uses
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Texts,
@@ -517,6 +523,49 @@ begin
       Assert.IsTrue(mDialog.ClientHeight > mPlain.ClientHeight, 'Platz für die Hinweise');
       Assert.IsTrue(mDialog.Parts.Send.Enabled, 'hält nichts auf');
       Assert.IsTrue(mDialog.Plan(mPlan));
+    finally
+      mDialog.Free;
+    end;
+  finally
+    mPlain.Free;
+  end;
+end;
+
+procedure TAtlasTrackerEndDialogTests.AcceptanceOnTop;
+var
+  mPlain, mDialog: TAtlasTrackerEndDialog;
+  mRequest: TAtlasTrackerEndRequest;
+  mPlan: TAtlasTrackerEndPlan;
+begin
+  mPlain := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(5100));
+  try
+    Assert.IsNull(mPlain.Parts.Acceptance, 'ohne offene Punkte keine Zeile');
+    mRequest := EndRequest(5100);
+    mRequest.Acceptance.Text := '2 von 3 Akzeptanzkriterien sind noch offen.';
+    mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, mRequest);
+    try
+      Assert.IsNull(mDialog.Parts.AcceptanceShow, 'ohne Vorschau nichts anzuzeigen');
+    finally
+      mDialog.Free;
+    end;
+    mRequest.Acceptance.Show :=
+      procedure
+      begin
+        // Zeigt erst Execute nach dem Schließen.
+      end;
+    mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, mRequest);
+    try
+      Assert.AreEqual(mRequest.Acceptance.Text, string(mDialog.Parts.Acceptance.Caption));
+      Assert.AreEqual(TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn), mDialog.Parts.Acceptance.Font.Color);
+      Assert.IsTrue(mDialog.Parts.Acceptance.Parent.Top < mDialog.Parts.BookTime.Parent.Top, 'ganz oben');
+      Assert.IsTrue(mDialog.ClientHeight > mPlain.ClientHeight, 'Platz für die Zeile');
+      Assert.IsTrue(mDialog.Parts.Send.Enabled, 'sperrt nichts');
+      Assert.IsTrue(mDialog.Plan(mPlan));
+      Assert.IsFalse(mDialog.ShowsAcceptance);
+      Assert.AreEqual('Anzeigen', string(mDialog.Parts.AcceptanceShow.Caption));
+      mDialog.Parts.AcceptanceShow.OnClick(mDialog.Parts.AcceptanceShow);
+      Assert.IsTrue(mDialog.ShowsAcceptance);
+      Assert.AreEqual(Integer(mrCancel), Integer(mDialog.ModalResult), 'schließt ohne zu senden');
     finally
       mDialog.Free;
     end;

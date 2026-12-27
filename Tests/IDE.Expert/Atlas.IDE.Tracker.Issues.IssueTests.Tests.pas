@@ -128,6 +128,8 @@ type
     procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
     /// <inheritdoc/>
     procedure Reveal;
+    /// <inheritdoc/>
+    procedure RevealAcceptance;
   end;
 
 { TFakeCatalog }
@@ -225,6 +227,10 @@ end;
 procedure TFakeView.ShowTests(const AShown: TAtlasChecklistTestsShown);
 begin
   FTests.FShown := FTests.FShown + [AShown];
+end;
+
+procedure TFakeView.RevealAcceptance;
+begin
 end;
 
 procedure TFakeView.Reveal;

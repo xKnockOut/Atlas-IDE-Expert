@@ -189,6 +189,10 @@ type
     ToggleTask: TProc<Integer>;
     /// <summary>„Punkt hinzufügen …“ angeklickt (#1273); nach dem Klick gemeldet.</summary>
     AddTask: TProc;
+    /// <summary>Wie ToggleTask im Textfeld mit diesem Namen (#3640).</summary>
+    ToggleFieldTask: TProc<string, Integer>;
+    /// <summary>Wie AddTask im Textfeld mit diesem Namen (#3640).</summary>
+    AddFieldTask: TProc<string>;
     /// <summary>Wunsch zu den Tests der Checkliste (#2644): verknüpfen, lösen, springen, ausführen, abhaken; nach
     /// dem Klick gemeldet.</summary>
     TaskTest: TProc<TAtlasChecklistTestRequest>;
@@ -206,6 +210,17 @@ type
     OpenUnit: TProc<string>;
     /// <summary>Klick in der Tag-Zeile (#3803); nach dem Klick gemeldet.</summary>
     Tag: TProc<TAtlasIssueTagRequest>;
+  end;
+
+  /// <summary>Gezeigtes Textfeld des Issues (#3640).</summary>
+  TAtlasIssueTextSection = record
+    /// <summary>Name des Felds, zugleich die Überschrift.</summary>
+    Name: string;
+    /// <summary>Text (Markdown), nie leer.</summary>
+    Text: string;
+    /// <summary>Akzeptanzkriterien (issues.acceptanceFields): zählen im Kopf, die Kästchen lassen sich abhaken.
+    /// </summary>
+    Acceptance: Boolean;
   end;
 
   /// <summary>Entscheidungen der Ansicht „Atlas-Issue“ (Root); die Steuerung setzt sie mit SetRules.</summary>
@@ -235,6 +250,9 @@ type
     function IsIssueLink(const ATarget: string): Boolean;
     /// <summary>Fortschritt der Checklisten in AText.</summary>
     function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
+    /// <summary>Textfelder von ADetails (#3640), die als eigene Abschnitte erscheinen, in der Reihenfolge des
+    /// Trackers; ohne leere und ausgeblendete, mit issues.preview.textFields aus keine.</summary>
+    function TextFields(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueTextSection>;
     /// <summary>Verknüpfungen nach Art gruppiert, in der Reihenfolge der Ansicht.</summary>
     function LinkGroups(const ALinks: TArray<TAtlasTrackerLink>): TArray<TAtlasTrackerLinkGroup>;
     /// <summary>Symbol der Zeile einer Verknüpfung.</summary>
@@ -258,6 +276,8 @@ type
     procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
     /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
     procedure Reveal;
+    /// <summary>Zu den Akzeptanzkriterien (#3640) blättern, sobald sie zu sehen sind.</summary>
+    procedure RevealAcceptance;
   end;
 
   /// <summary>Teilansichten des Fensters; nil = gibt es (noch) nicht.</summary>
@@ -304,6 +324,9 @@ type
     function HasCommentText: Boolean;
     /// <summary>Beschreibung des gezeigten Issues durch AText ersetzen; die Bildlaufposition bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
+    /// <summary>Text des Textfelds AName (#3640) am gezeigten Issue durch AText ersetzen; die Bildlaufposition
+    /// bleibt.</summary>
+    procedure ReplaceTextField(const AName, AText: string);
     /// <summary>Teilansichten; sie gehören dem Fenster und gelten, solange es den Inhalt gibt.</summary>
     function Parts: TAtlasIssueViewParts;
     /// <summary>Schalter AFlag setzen bzw. löschen.</summary>

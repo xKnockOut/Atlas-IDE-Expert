@@ -178,7 +178,9 @@ begin
   mValue := TTextUris.PercentEncode('value(name,presentation,login,fullName,avatarUrl)');
   mAuthor := TTextUris.PercentEncode('author(login,fullName,avatarUrl)');
   Assert.IsTrue(TAtlasYouTrackApi.IssuesUrl(YouTrackTarget, 20).Contains(mValue), 'Liste');
-  Assert.IsTrue(TAtlasYouTrackApi.DetailsUrl(YouTrackTarget, 'ATL-7', False).Contains(mValue), 'Einzelheiten');
+  // Die Einzelheiten fragen zusätzlich den Text der Textfelder ab (#3640).
+  Assert.IsTrue(TAtlasYouTrackApi.DetailsUrl(YouTrackTarget, 'ATL-7', False).Contains(
+    TTextUris.PercentEncode('value(text,name,presentation,login,fullName,avatarUrl)')), 'Einzelheiten');
   Assert.IsTrue(TAtlasYouTrackApi.DetailsUrl(YouTrackTarget, 'ATL-7', True).Contains(mAuthor), 'Kommentare');
   Assert.IsTrue(TAtlasYouTrackApi.UsersUrl(YouTrackTarget, 'an', 8).Contains('avatarUrl'), 'Personensuche');
   Assert.IsTrue(TAtlasYouTrackApi.ActivitiesUrl(YouTrackTarget, 'ATL-7', 0).Contains(mAuthor), 'Änderungen');

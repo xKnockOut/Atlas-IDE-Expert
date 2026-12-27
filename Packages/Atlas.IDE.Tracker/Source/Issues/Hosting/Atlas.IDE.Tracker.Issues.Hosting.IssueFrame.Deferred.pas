@@ -33,6 +33,11 @@ type
     FUrl: string;
     FTask: Integer;
     FAddTask: Boolean;
+    /// <summary>Kästchen FFieldTask im Textfeld FTaskField (#3640); -1 ohne.</summary>
+    FTaskField: string;
+    FFieldTask: Integer;
+    /// <summary>Textfeld für „Punkt hinzufügen …“ (#3640); '' ohne.</summary>
+    FAddField: string;
     FCreateSubtask: Boolean;
     FAddLink: Boolean;
     FSummarize: Boolean;
@@ -50,6 +55,8 @@ type
     procedure RunOpen(const AEvents: TAtlasIssueViewEvents);
     /// <summary>Gemerkte Wünsche zur Checkliste an AEvents melden und vergessen.</summary>
     procedure RunTasks(const AEvents: TAtlasIssueViewEvents);
+    /// <summary>Gemerkte Wünsche zu Textfeldern (#3640) an AEvents melden und vergessen.</summary>
+    procedure RunFieldTasks(const AEvents: TAtlasIssueViewEvents);
     /// <summary>Gemerkten Klick der Tag-Zeile an AEvents melden und vergessen.</summary>
     procedure RunTag(const AEvents: TAtlasIssueViewEvents);
   public
@@ -65,6 +72,10 @@ type
     procedure ToggleTask(AIndex: Integer);
     /// <summary>„Punkt hinzufügen …“ melden (Events.AddTask).</summary>
     procedure AddTask;
+    /// <summary>Kästchen AIndex im Textfeld AField melden (Events.ToggleFieldTask, #3640).</summary>
+    procedure ToggleFieldTask(const AField: string; AIndex: Integer);
+    /// <summary>„Punkt hinzufügen …“ im Textfeld AField melden (Events.AddFieldTask, #3640).</summary>
+    procedure AddFieldTask(const AField: string);
     /// <summary>„Unteraufgabe anlegen …“ melden (Events.CreateSubtask, #1279).</summary>
     procedure CreateSubtask;
     /// <summary>„Verknüpfen …“ melden (Events.AddLink, #1279).</summary>
@@ -110,6 +121,7 @@ begin
   FWindow := AWindow;
   FMessage := AMessage;
   FTask := -1;
+  FFieldTask := -1;
 end;
 
 procedure TAtlasIssueDeferred.Post;
@@ -148,6 +160,19 @@ end;
 procedure TAtlasIssueDeferred.AddTask;
 begin
   FAddTask := True;
+  Post;
+end;
+
+procedure TAtlasIssueDeferred.ToggleFieldTask(const AField: string; AIndex: Integer);
+begin
+  FTaskField := AField;
+  FFieldTask := AIndex;
+  Post;
+end;
+
+procedure TAtlasIssueDeferred.AddFieldTask(const AField: string);
+begin
+  FAddField := AField;
   Post;
 end;
 
@@ -232,6 +257,26 @@ begin
   end;
 end;
 
+procedure TAtlasIssueDeferred.RunFieldTasks(const AEvents: TAtlasIssueViewEvents);
+var
+  mTask: Integer;
+  mField: string;
+begin
+  mTask := FFieldTask;
+  FFieldTask := -1;
+  if (mTask >= 0) and Assigned(AEvents.ToggleFieldTask) then
+  begin
+    AEvents.ToggleFieldTask(FTaskField, mTask);
+  end;
+  // Vor dem Aufruf vergessen: Die Frage nach dem Text ist modal und lässt Nachrichten zu.
+  mField := FAddField;
+  FAddField := '';
+  if (mField <> '') and Assigned(AEvents.AddFieldTask) then
+  begin
+    AEvents.AddFieldTask(mField);
+  end;
+end;
+
 procedure TAtlasIssueDeferred.RunTag(const AEvents: TAtlasIssueViewEvents);
 var
   mHas: Boolean;
@@ -256,6 +301,7 @@ begin
   end;
   RunOpen(AEvents);
   RunTasks(AEvents);
+  RunFieldTasks(AEvents);
   RunTag(AEvents);
   RunWish(FCreateSubtask, AEvents.CreateSubtask);
   RunWish(FAddLink, AEvents.AddLink);

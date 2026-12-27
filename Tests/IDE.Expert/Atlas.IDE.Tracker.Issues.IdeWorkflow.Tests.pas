@@ -780,6 +780,12 @@ begin
     begin
       Result := TArray<string>.Create('Punkt ohne Test in ' + AKey);
     end;
+  FSync.EndAcceptance :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): TAtlasTrackerEndNotice
+    begin
+      Result := Default(TAtlasTrackerEndNotice);
+      Result.Text := 'Kriterien offen in ' + AKey;
+    end;
   mComments := Default(TAtlasIdeTrackerComments);
   mComments.Assist :=
     function(const ATarget: TAtlasTrackerTarget; const AKey, AField: string): IAtlasCommentAssist
@@ -798,6 +804,7 @@ begin
   Assert.AreEqual(Int64(5100), FDialog.Request.Time.Seconds);
   Assert.AreEqual('ATL-7: Parser', FDialog.Request.Time.Text);
   Assert.AreEqual('Punkt ohne Test in ATL-7', string.Join('|', FDialog.Request.Notes));
+  Assert.AreEqual('Kriterien offen in ATL-7', FDialog.Request.Acceptance.Text);
   Assert.IsTrue(FDialog.Log.StartsWith('Auswahl|'), FDialog.Log);
   Assert.AreEqual('Editor ATL-7 end|', FSaid);
 end;

@@ -10,7 +10,8 @@
 ///   Stand hat. Ohne aktives Issue oder mit issues.shareWithAssistants aus
 ///   fehlt die Datei.
 /// - Inhalt: Kennung, Titel, Tracker und Projekt, Zustand, Meilenstein, Seite,
-///   Branch, begonnen am, Beschreibung (Markdown), Checkliste mit Erledigt-Stand,
+///   Branch, begonnen am, Beschreibung (Markdown), Textfelder (#3640, nur
+///   YouTrack, z. B. Akzeptanzkriterien), Checkliste mit Erledigt-Stand,
 ///   Codeverweise (Datei, Zeile, Symbol), die letzten cMaxComments Kommentare
 ///   und der Stand der Abfrage. Nie ein Token: Die Daten kommen aus den Details
 ///   des Trackers, die keins haben; Anhänge und ihre (signierten) Adressen
@@ -45,6 +46,13 @@ type
     FileName: string;
     Line: Integer;
     Symbol: string;
+  end;
+
+  /// <summary>Textfeld des Issues (#3640), z. B. „Akzeptanzkriterien“.</summary>
+  TAtlasCurrentIssueTextField = record
+    Name: string;
+    /// <summary>Markdown, nicht leer.</summary>
+    Text: string;
   end;
 
   TAtlasCurrentIssueComment = record
@@ -83,6 +91,8 @@ type
     Started: TDateTime;
     /// <summary>Markdown; '' ohne Stand aus dem Tracker.</summary>
     Description: string;
+    /// <summary>Textfelder mit Text (#3640, nur YouTrack), in der Reihenfolge des Trackers.</summary>
+    TextFields: TArray<TAtlasCurrentIssueTextField>;
     Checklist: TArray<TAtlasCurrentIssueTask>;
     CodeRefs: TArray<TAtlasCurrentIssueCodeRef>;
     /// <summary>Die letzten Kommentare, älteste zuerst.</summary>
@@ -127,6 +137,29 @@ begin
     mItem.AddPair('text', mTask.Text);
     mItem.AddPair('done', TJSONBool.Create(mTask.Done));
     mItem.AddPair('level', TJSONNumber.Create(mTask.Level));
+    Result.AddElement(mItem);
+  end;
+end;
+
+/// <summary>Textfelder mit Text, ohne AFull nur mit seiner Länge.</summary>
+function TextFieldsJson(const AFields: TArray<TAtlasCurrentIssueTextField>; AFull: Boolean): TJSONArray;
+var
+  mField: TAtlasCurrentIssueTextField;
+  mItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for mField in AFields do
+  begin
+    mItem := TJSONObject.Create;
+    mItem.AddPair('name', mField.Name);
+    if AFull then
+    begin
+      mItem.AddPair('text', mField.Text);
+    end
+    else
+    begin
+      mItem.AddPair('length', TJSONNumber.Create(Length(mField.Text)));
+    end;
     Result.AddElement(mItem);
   end;
 end;
@@ -201,6 +234,20 @@ begin
       mTask.Level := TJSONObject(mValue).GetValue<Integer>('level', 1);
       Result := Result + [mTask];
     end;
+  end;
+end;
+
+function TextFieldsOf(AObject: TJSONObject): TArray<TAtlasCurrentIssueTextField>;
+var
+  mItem: TJSONObject;
+  mField: TAtlasCurrentIssueTextField;
+begin
+  Result := nil;
+  for mItem in TJsonRead.Objects(AObject, 'textFields') do
+  begin
+    mField.Name := TJsonRead.Text(mItem, 'name');
+    mField.Text := TJsonRead.Text(mItem, 'text');
+    Result := Result + [mField];
   end;
 end;
 
@@ -296,6 +343,11 @@ begin
   begin
     Result.AddPair('description', Description);
   end;
+  if (TextFields <> nil) and (ASection in [TAtlasCurrentIssueSection.Summary, TAtlasCurrentIssueSection.Body,
+    TAtlasCurrentIssueSection.All]) then
+  begin
+    Result.AddPair('textFields', TextFieldsJson(TextFields, ASection <> TAtlasCurrentIssueSection.Summary));
+  end;
   if ASection in [TAtlasCurrentIssueSection.Summary, TAtlasCurrentIssueSection.Checklist,
     TAtlasCurrentIssueSection.All] then
   begin
@@ -340,6 +392,7 @@ begin
     mObject := TJSONObject(mValue);
     ReadHead(mObject, AIssue);
     AIssue.Description := mObject.GetValue<string>('description', '');
+    AIssue.TextFields := TextFieldsOf(mObject);
     AIssue.Checklist := TasksOf(TJsonRead.Items(mObject, 'checklist'));
     AIssue.CodeRefs := CodeRefsOf(TJsonRead.Items(mObject, 'codeRefs'));
     AIssue.Comments := CommentsOf(TJsonRead.Items(mObject, 'comments'));

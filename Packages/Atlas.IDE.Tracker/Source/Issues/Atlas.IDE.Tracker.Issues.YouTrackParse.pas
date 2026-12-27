@@ -91,6 +91,7 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackPeople,
   Atlas.IDE.Tracker.Issues.YouTrackReactions,
   Atlas.IDE.Tracker.Issues.YouTrackTags,
+  Atlas.IDE.Tracker.Issues.YouTrackTextFields,
   Atlas.Text.Json;
 
 /// <summary>Setzt ASlot auf AText, wenn er noch leer ist (der erste Wert gilt).</summary>
@@ -553,6 +554,7 @@ begin
   mDetails.Votes := TAtlasYouTrackReactions.VotesOf(ARoot, AMe);
   mDetails.Labels := TagsOf(ARoot.Values['tags']);
   mDetails.Tags := TAtlasYouTrackTags.OfIssue(ARoot);
+  mDetails.TextFields := TAtlasYouTrackTextFields.OfIssue(ARoot, TAtlasTrackerDetails.cMaxText);
   mDetails.Attachments := AttachmentsOf(ARoot.Values['attachments'], AServer);
   mDetails.Links := LinksOf(ARoot.Values['links']);
   mDetails.CommentsLoaded := AComments;

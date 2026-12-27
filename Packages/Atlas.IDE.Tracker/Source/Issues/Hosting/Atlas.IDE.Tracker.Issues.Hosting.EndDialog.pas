@@ -48,6 +48,8 @@
 ///   „Offen lassen“ „Schließt der Merge“ und ist vorbelegt (das Issue schließt
 ///   „Closes #n“ beim Merge), „Senden“ heißt „Pushen und PR anlegen“. Bei
 ///   „Nicht geplant“ und „Duplikat“ entfällt der Pull Request.
+/// - Offene Akzeptanzkriterien (#3640, Request.Acceptance): Zeile ganz oben in der Warnfarbe, sie sperrt nichts;
+///   „Anzeigen“ schließt den Dialog ohne zu senden (der Entwurf bleibt) und zeigt sie in der Issue-Vorschau.
 /// - Hinweise (#2644, Request.Notes): je Hinweis eine umbrechende Zeile über den Schritten, etwa Punkte der
 ///   Checkliste ohne Test; sie halten nichts auf.
 /// - Ohne Recht (#2437, Request.Locks bzw. SetLocks; TAtlasEndLocks): Der Abschnitt ist grau mit Schloss und Grund und
@@ -120,6 +122,9 @@ type
     HandOver: TCheckBox;
     Assignee: TAtlasValueBox;
     Note: TLabel;
+    /// <summary>Offene Akzeptanzkriterien (Request.Acceptance, #3640) mit „Anzeigen“; nil ohne.</summary>
+    Acceptance: TAtlasWrapLabel;
+    AcceptanceShow: TLabel;
     /// <summary>Hinweise aus Request.Notes; leer ohne.</summary>
     Notes: TArray<TAtlasWrapLabel>;
     /// <summary>Schritte mit ✓/✗ nach dem ersten Senden.</summary>
@@ -299,6 +304,13 @@ type
     FOnSend: TAtlasTrackerEndSendEvent;
     FInput: TAtlasEndDialogInput;
     FRun: TAtlasEndDialogRun;
+    FShowsAcceptance: Boolean;
+    /// <summary>Zeile mit den offenen Akzeptanzkriterien und „Anzeigen“; ohne Text nichts.</summary>
+    procedure AddAcceptance(const ANotice: TAtlasTrackerEndNotice);
+    /// <summary>„Anzeigen“: schließen, ohne zu senden.</summary>
+    procedure AcceptanceShowClick(Sender: TObject);
+    /// <summary>Farben der Zeile aus dem Thema.</summary>
+    procedure ColorAcceptance;
     /// <summary>Zeile für den Zielzustand anlegen.</summary>
     procedure AddState;
     /// <summary>Kommentarfeld mit AComment anlegen.</summary>
@@ -327,6 +339,8 @@ type
     function ChosenTransition: Integer;
     /// <summary>Schritte erledigt mit Fortschritt AProgress.</summary>
     procedure StepsDone(const AProgress: TAtlasTrackerEndProgress);
+  protected
+    procedure ThemeChanged; override;
   public
     /// <summary>Dialog für die Anfrage ARequest.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARequest: TAtlasTrackerEndRequest);
@@ -368,6 +382,8 @@ type
     property Rows: TAtlasEndStepRows read FRows;
     /// <summary>Senden war erfolgreich.</summary>
     property Sent: Boolean read FRun.Sent;
+    /// <summary>„Anzeigen“ wurde geklickt: Nach dem Schließen Request.Acceptance.Show rufen.</summary>
+    property ShowsAcceptance: Boolean read FShowsAcceptance;
     /// <summary>Wird gesendet?</summary>
     property Sending: Boolean read FRun.Sending;
     /// <summary>Gesendete Änderung (gilt mit Sent).</summary>
@@ -421,6 +437,7 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Theme.Scaling,
@@ -1180,6 +1197,7 @@ begin
   KeyPreview := True;
   OnKeyDown := DialogKeyDown;
   OnCloseQuery := DialogCloseQuery;
+  AddAcceptance(ARequest.Acceptance);
   // Reihenfolge wie beim Schreiben: Zeit, Felder, Übergang; Kommentar darunter.
   FRows := TAtlasEndStepRows.CreateRows(Self, ARequest.Time, FInput.Options.EndFields);
   AddState;
@@ -1210,6 +1228,69 @@ begin
   ActiveControl := FParts.Comment;
   FParts.Close.Start;
   SetBusy(False);
+end;
+
+procedure TAtlasTrackerEndDialog.AddAcceptance(const ANotice: TAtlasTrackerEndNotice);
+var
+  mRow: TPanel;
+  mLink: TLabel;
+  mText: TAtlasWrapLabel;
+  mWidth: Integer;
+begin
+  if ANotice.Text = '' then
+  begin
+    Exit;
+  end;
+  mRow := AddRow(cTextRowHeight);
+  mWidth := ClientWidth - ScaleValue(2 * cGap);
+  if Assigned(ANotice.Show) then
+  begin
+    mLink := TLabel.Create(Self);
+    mLink.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndShowAcceptance);
+    mLink.Font.Style := [fsUnderline];
+    mLink.Cursor := crHandPoint;
+    mLink.Align := alRight;
+    mLink.Parent := mRow;
+    mLink.OnClick := AcceptanceShowClick;
+    Dec(mWidth, mLink.Width + ScaleValue(cGap));
+    FParts.AcceptanceShow := mLink;
+  end;
+  mText := TAtlasWrapLabel.Create(Self);
+  // Breite vor dem Text: Die Höhe zählt für die Zeile.
+  mText.Width := mWidth;
+  mText.Caption := ANotice.Text;
+  mText.Align := alTop;
+  mText.Parent := mRow;
+  mRow.Height := Max(mRow.Height, mText.Height);
+  FParts.Acceptance := mText;
+  ColorAcceptance;
+end;
+
+procedure TAtlasTrackerEndDialog.ColorAcceptance;
+begin
+  if FParts.Acceptance <> nil then
+  begin
+    TAtlasUiTheme.UseFontColor(FParts.Acceptance, TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn));
+  end;
+  if FParts.AcceptanceShow <> nil then
+  begin
+    TAtlasUiTheme.UseFontColor(FParts.AcceptanceShow, TColor(TAtlasUiTheme.Colors.Accent));
+  end;
+end;
+
+procedure TAtlasTrackerEndDialog.ThemeChanged;
+begin
+  inherited ThemeChanged;
+  ColorAcceptance;
+end;
+
+procedure TAtlasTrackerEndDialog.AcceptanceShowClick(Sender: TObject);
+begin
+  if not FRun.Sending then
+  begin
+    FShowsAcceptance := True;
+    ModalResult := mrCancel;
+  end;
 end;
 
 procedure TAtlasTrackerEndDialog.AddNotes(const ANotes: TArray<string>);
@@ -1686,6 +1767,7 @@ class function TAtlasTrackerEndDialog.Execute(const ARequest: TAtlasTrackerEndRe
   out AOutcome: TAtlasTrackerEndOutcome): Boolean;
 var
   mDialog: TAtlasTrackerEndDialog;
+  mShow: Boolean;
 begin
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, ARequest);
   try
@@ -1701,8 +1783,13 @@ begin
     AOutcome.TimeSeconds := ARequest.Time.Seconds;
     // Entwurf sichern, solange das Fenster noch lebt (nach Senden ist er schon gelöscht).
     mDialog.FParts.Editor.Unbind;
+    mShow := mDialog.ShowsAcceptance;
   finally
     mDialog.Free;
+  end;
+  if mShow then
+  begin
+    TAtlasCalls.Call(ARequest.Acceptance.Show);
   end;
 end;
 

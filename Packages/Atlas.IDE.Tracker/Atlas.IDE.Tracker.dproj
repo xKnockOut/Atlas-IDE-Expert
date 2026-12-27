@@ -339,6 +339,8 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.StarJson.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackComments.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackStars.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.TextFields.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackTextFields.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.CommentDefaults.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.AudienceChoice.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParts.pas"/>

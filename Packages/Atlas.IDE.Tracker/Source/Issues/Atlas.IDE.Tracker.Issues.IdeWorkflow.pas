@@ -108,6 +108,10 @@ type
   TAtlasIdeTrackerEndNotes = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string):
     TArray<string>;
 
+  /// <summary>Hinweis auf offene Akzeptanzkriterien beim Beenden von AKey (#3640); Text '' ohne.</summary>
+  TAtlasIdeTrackerEndAcceptance = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string):
+    TAtlasTrackerEndNotice;
+
   /// <summary>Was „Beenden“ über das Issue weiß.</summary>
   TAtlasIdeTrackerEnd = record
     Key: string;
@@ -154,6 +158,7 @@ type
     FTime: TAtlasIdeTrackerTimeHooks;
     FComments: TAtlasIdeTrackerComments;
     FEndNotes: TAtlasIdeTrackerEndNotes;
+    FEndAcceptance: TAtlasIdeTrackerEndAcceptance;
     /// <summary>Sperren ohne Recht (#2437); folgt dem offenen Beenden-Dialog.</summary>
     FWriteRights: TAtlasTrackerWriteRights;
     FStopped: Boolean;
@@ -248,6 +253,8 @@ type
     property Comments: TAtlasIdeTrackerComments read FComments write FComments;
     /// <summary>Hinweise im Beenden-Dialog, etwa Punkte der Checkliste ohne Test (#2644).</summary>
     property EndNotes: TAtlasIdeTrackerEndNotes read FEndNotes write FEndNotes;
+    /// <summary>Offene Akzeptanzkriterien im Beenden-Dialog (#3640); nil ohne.</summary>
+    property EndAcceptance: TAtlasIdeTrackerEndAcceptance read FEndAcceptance write FEndAcceptance;
     /// <summary>Sperren ohne Recht (#2437): Auskunft setzen und nach neuen Rechten Update rufen.</summary>
     property WriteRights: TAtlasTrackerWriteRights read FWriteRights;
   end;
@@ -464,6 +471,10 @@ begin
   if Assigned(FEndNotes) then
   begin
     Result.Notes := FEndNotes(ATarget, AInput.Key);
+  end;
+  if Assigned(FEndAcceptance) then
+  begin
+    Result.Acceptance := FEndAcceptance(ATarget, AInput.Key);
   end;
   Result.CloseReasons := (AProvider <> nil) and TAtlasTrackerWorkflow.ClosesWithReason(AProvider.Name);
   Result.Pull := TAtlasIdeEndPull.Offer(AProvider, ATarget, AOptions, AInput.Title, mValues);
@@ -726,6 +737,7 @@ begin
   FTime := Default(TAtlasIdeTrackerTimeHooks);
   FComments := Default(TAtlasIdeTrackerComments);
   FEndNotes := nil;
+  FEndAcceptance := nil;
   FWriteRights.Rights := nil;
 end;
 

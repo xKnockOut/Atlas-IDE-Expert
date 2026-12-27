@@ -137,7 +137,7 @@ type
   TAtlasYouTrackTracker = class(TAtlasYouTrackReads, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
-    IAtlasTrackerFlow, IAtlasTrackerOpenIssues)
+    IAtlasTrackerFlow, IAtlasTrackerOpenIssues, IAtlasTrackerTextFields)
   public const
     cProviderName = TAtlasYouTrackApi.cProviderName;
     cQuery = TAtlasYouTrackApi.cDefaultQuery;
@@ -211,6 +211,13 @@ type
     /// <inheritdoc/>
     function UpdateDescription(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AKey, AText: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    { IAtlasTrackerTextFields (#3640): über TAtlasYouTrackTextFields }
+    /// <inheritdoc/>
+    function TextField(const ACall: TAtlasTrackerCall; const AKey, AName: string; out AText: string;
+      out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function UpdateTextField(const ACall: TAtlasTrackerCall; const AKey, AName, AText: string;
+      out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerLinkWriter }
     /// <inheritdoc/>
     function CreateSubtask(const ACall: TAtlasTrackerCall; const AParentKey, ATitle,
@@ -281,6 +288,7 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues,
+  Atlas.IDE.Tracker.Issues.YouTrackTextFields,
   Atlas.IDE.Tracker.Issues.YouTrackDevelopment;
 
 { TAtlasYouTrackTracker }
@@ -639,6 +647,18 @@ begin
     Exit;
   end;
   Result := True;
+end;
+
+function TAtlasYouTrackTracker.TextField(const ACall: TAtlasTrackerCall; const AKey, AName: string;
+  out AText: string; out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := TAtlasYouTrackTextFields.Read(ACall, AKey, AName, AText, AError);
+end;
+
+function TAtlasYouTrackTracker.UpdateTextField(const ACall: TAtlasTrackerCall; const AKey, AName, AText: string;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := TAtlasYouTrackTextFields.Write(ACall, AKey, AName, AText, AError);
 end;
 
 function TAtlasYouTrackTracker.UpdateDescription(const ATarget: TAtlasTrackerTarget;

@@ -203,6 +203,8 @@ type
     procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
     /// <inheritdoc/>
     procedure Reveal;
+    /// <inheritdoc/>
+    procedure RevealAcceptance;
   end;
 
   /// <summary>Offenes Fenster, das seinen Inhalt gleich bei der Anmeldung anbindet.</summary>
@@ -330,6 +332,11 @@ end;
 { TNoChecklistView }
 
 procedure TNoChecklistView.ShowTests(const AShown: TAtlasChecklistTestsShown);
+begin
+  // zeigt nichts
+end;
+
+procedure TNoChecklistView.RevealAcceptance;
 begin
   // zeigt nichts
 end;

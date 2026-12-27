@@ -126,6 +126,8 @@ type
     procedure RunLinkPart(APart: TAtlasIssuePart);
     /// <summary>Kästchen ATask melden, wenn die Checkliste geschrieben werden darf.</summary>
     procedure ToggleTask(ATask: Integer);
+    /// <summary>Wie ToggleTask im Textfeld AField (#3640).</summary>
+    procedure ToggleFieldTask(const AField: string; ATask: Integer);
     /// <summary>Darf die Checkliste gerade geschrieben werden (Schreibrecht, Recht im Tracker, nicht schon beim
     /// Speichern)?</summary>
     function CanWriteTasks: Boolean;
@@ -194,6 +196,8 @@ type
     procedure CommentDone(const AError: string);
     /// <summary>Beschreibung nach dem Zurückschreiben (#1273): neu setzen, Bildlauf bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
+    /// <summary>Text des Textfelds AName (#3640) ersetzen (nach dem Zurückschreiben) und neu zeichnen.</summary>
+    procedure ReplaceTextField(const AName, AText: string);
     /// <summary>Teilansichten für die Steuerung (IAtlasIssueView.Parts). Blättern zur Checkliste (Klick im Statusfeld,
     /// #1273) gilt auch für den nächsten Inhalt.</summary>
     function ViewParts: TAtlasIssueViewParts;
@@ -437,7 +441,8 @@ begin
         FModel^.State.CommentsExpanded := True;
         FDeferred.Rebuild;
       end;
-    TAtlasIssuePart.AddTask, TAtlasIssuePart.CheckCovered, TAtlasIssuePart.UnlinkOrphan:
+    TAtlasIssuePart.AddTask, TAtlasIssuePart.CheckCovered, TAtlasIssuePart.UnlinkOrphan,
+    TAtlasIssuePart.AddFieldTask:
       RunTaskPart(APart, ASender);
     TAtlasIssuePart.Image:
       TAtlasIssueImageWindow.Enlarge(ASender as TAtlasIssueImageBox);
@@ -479,6 +484,10 @@ begin
     begin
       FDeferred.AddTask;
     end
+    else if APart = TAtlasIssuePart.AddFieldTask then
+    begin
+      FDeferred.AddFieldTask(FSections.FieldOf(ASender));
+    end
     else
     begin
       FDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.CheckCovered,
@@ -515,6 +524,14 @@ begin
   begin
     // Das Zurückschreiben baut den Inhalt neu: nicht im Klick.
     FDeferred.ToggleTask(ATask);
+  end;
+end;
+
+procedure TAtlasIssueFrameClicks.ToggleFieldTask(const AField: string; ATask: Integer);
+begin
+  if (TAtlasIssueFlag.Checklists in FModel^.Flags) and CanWriteTasks then
+  begin
+    FDeferred.ToggleFieldTask(AField, ATask);
   end;
 end;
 
@@ -574,6 +591,16 @@ begin
     end;
 end;
 
+/// <summary>Kästchen der Textfelder (#3640) an AClicks.</summary>
+function FieldTaskHandler(AClicks: TAtlasIssueFrameClicks): TProc<string, Integer>;
+begin
+  Result :=
+    procedure(AField: string; ATask: Integer)
+    begin
+      AClicks.ToggleFieldTask(AField, ATask);
+    end;
+end;
+
 { TAtlasIssueFrame }
 
 constructor TAtlasIssueFrame.Create(AOwner: TComponent);
@@ -586,6 +613,7 @@ begin
   FClicks := TAtlasIssueFrameClicks.Create(@FView);
   FChrome := TAtlasIssueChrome.Create(Self, FClicks.ControlClick);
   FSections := TAtlasIssueSections.Create(Self, FChrome.Parts.Scroll, FClicks.ControlClick, LinkHandler(FClicks));
+  FSections.OnFieldTask := FieldTaskHandler(FClicks);
   FChrome.AddFields(FSections.Layout.Stack);
   FChrome.Parts.Fields.OnChanged :=
     procedure
@@ -794,6 +822,15 @@ begin
   if FView.State.HasDetails then
   begin
     FView.State.Details.Description := AText;
+    Rebuild(True);
+  end;
+end;
+
+procedure TAtlasIssueFrame.ReplaceTextField(const AName, AText: string);
+begin
+  if FView.State.HasDetails then
+  begin
+    FView.State.Details.TextFields := TAtlasTrackerTextField.Replaced(FView.State.Details.TextFields, AName, AText);
     Rebuild(True);
   end;
 end;

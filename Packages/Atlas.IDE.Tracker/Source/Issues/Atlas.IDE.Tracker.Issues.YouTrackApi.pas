@@ -42,7 +42,7 @@ type
     /// <summary>Felder der Vorschau (#1264) ohne Kommentare; Stimmen und Urheber für #2457.</summary>
     cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,votes,' +
       'voters(hasVote,original(login),duplicate(user(login))),reporter(login),watchers(hasStar),' +
-      'customFields(name,value(name,presentation,' + cUserFields + ')),' + cTagFields + ',' +
+      'customFields($type,name,value(text,name,presentation,' + cUserFields + ')),' + cTagFields + ',' +
       'attachments(name,size,url,mimeType,removed),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation),issues(idReadable,summary,resolved,customFields(name,value(name))))';

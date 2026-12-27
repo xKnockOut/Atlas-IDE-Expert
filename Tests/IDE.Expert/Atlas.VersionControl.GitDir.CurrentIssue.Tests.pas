@@ -44,6 +44,7 @@ end;
 function Sample: TAtlasCurrentIssue;
 var
   mRef: TAtlasCurrentIssueCodeRef;
+  mField: TAtlasCurrentIssueTextField;
   mComment: TAtlasCurrentIssueComment;
 begin
   Result := TAtlasCurrentIssue.Empty;
@@ -59,6 +60,9 @@ begin
   Result.Fetched := cNow - 5 / MinsPerDay;
   Result.Description := 'Größere Änderung' + #10 + '- [x] Spalte' + #10 + '- [ ] Handtest';
   Result.Checklist := TArray<TAtlasCurrentIssueTask>.Create(Task('Spalte', True), Task('Handtest', False));
+  mField.Name := 'Akzeptanzkriterien';
+  mField.Text := '- [ ] a';
+  Result.TextFields := [mField];
   mRef.FileName := 'Atlas.IDE.Tracker.Issues.IssueStart.pas';
   mRef.Line := 212;
   mRef.Symbol := 'TAtlasIdeIssueStart.Branch';
@@ -91,6 +95,9 @@ begin
   Assert.AreEqual(2, Integer(Length(mIssue.Checklist)));
   Assert.IsTrue(mIssue.Checklist[0].Done);
   Assert.AreEqual('Handtest', mIssue.Checklist[1].Text);
+  Assert.AreEqual(1, Integer(Length(mIssue.TextFields)), 'Textfelder (#3640)');
+  Assert.AreEqual('Akzeptanzkriterien', mIssue.TextFields[0].Name);
+  Assert.AreEqual('- [ ] a', mIssue.TextFields[0].Text);
   Assert.AreEqual(212, mIssue.CodeRefs[0].Line);
   Assert.AreEqual('TAtlasIdeIssueStart.Branch', mIssue.CodeRefs[0].Symbol);
   Assert.AreEqual('Anna', mIssue.Comments[0].Author);
@@ -124,6 +131,7 @@ begin
     Assert.IsNull(mObject.GetValue('description'), 'summary nennt nur die Länge');
     Assert.AreEqual(Integer(Length(Sample.Description)), mObject.GetValue<Integer>('descriptionLength'));
     Assert.IsNull(mObject.GetValue('comments'));
+    Assert.Contains(mObject.ToJSON, '"textFields":[{"name":"Akzeptanzkriterien","length":7}]');
   finally
     mObject.Free;
   end;
@@ -132,6 +140,13 @@ begin
     Assert.IsNotNull(mObject.GetValue('comments'));
     Assert.IsNull(mObject.GetValue('checklist'));
     Assert.AreEqual('#1926', mObject.GetValue<string>('key'), 'Kopf immer dabei');
+    Assert.IsNull(mObject.GetValue('textFields'));
+  finally
+    mObject.Free;
+  end;
+  mObject := Sample.ToJsonObject(TAtlasCurrentIssueSection.Body);
+  try
+    Assert.Contains(mObject.ToJSON, '"textFields":[{"name":"Akzeptanzkriterien","text":"- [ ] a"}]');
   finally
     mObject.Free;
   end;

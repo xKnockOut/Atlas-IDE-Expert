@@ -54,8 +54,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.Plugin.Commands.Palette;
 
@@ -149,6 +151,37 @@ begin
     end;
 end;
 
+/// <summary>Offene Akzeptanzkriterien (#3640) von AKey; „Anzeigen“ blättert in der Vorschau dorthin, ohne Vorschau
+/// steht nur der Text da.</summary>
+function AcceptanceNotice(const ALink: TAtlasIssuesLink; const ATarget: TAtlasTrackerTarget;
+  const AKey: string): TAtlasTrackerEndNotice;
+var
+  mLink: TAtlasIssuesLink;
+  mTarget: TAtlasTrackerTarget;
+  mKey: string;
+begin
+  Result := Default(TAtlasTrackerEndNotice);
+  if (ALink.Keep = nil) or (ALink.Services.Preview = nil) then
+  begin
+    Exit;
+  end;
+  mLink := ALink;
+  mTarget := ATarget;
+  mKey := AKey;
+  Result.Text := ALink.Services.Preview.Parts.Checklists.OpenAcceptance(ATarget, AKey);
+  if TAtlasIdeIssuePreview.Active then
+  begin
+    Result.Show :=
+      procedure
+      begin
+        if (mLink.Keep <> nil) and (mLink.Services.Preview <> nil) then
+        begin
+          mLink.Services.Preview.ShowAcceptance(mTarget, mKey);
+        end;
+      end;
+  end;
+end;
+
 { TAtlasIssuesHooks }
 
 class function TAtlasIssuesHooks.Comments(const ALink: TAtlasIssuesLink): TAtlasCommentAssistHooks;
@@ -231,6 +264,11 @@ begin
       begin
         Result := mLink.Services.Preview.Parts.Tests.EndNotes(ATarget, AKey);
       end;
+    end;
+  Result.EndAcceptance :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): TAtlasTrackerEndNotice
+    begin
+      Result := AcceptanceNotice(mLink, ATarget, AKey);
     end;
 end;
 

@@ -68,6 +68,8 @@ type
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
     /// <inheritdoc/>
+    procedure ReplaceTextField(const AName, AText: string);
+    /// <inheritdoc/>
     function Parts: TAtlasIssueViewParts; virtual;
     /// <inheritdoc/>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
@@ -239,6 +241,11 @@ end;
 procedure TFakeIssueView.ReplaceDescription(const AText: string);
 begin
   State.Details.Description := AText;
+end;
+
+procedure TFakeIssueView.ReplaceTextField(const AName, AText: string);
+begin
+  State.Details.TextFields := TAtlasTrackerTextField.Replaced(State.Details.TextFields, AName, AText);
 end;
 
 function TFakeIssueView.Parts: TAtlasIssueViewParts;

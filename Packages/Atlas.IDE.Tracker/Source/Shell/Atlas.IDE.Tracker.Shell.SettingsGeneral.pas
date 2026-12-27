@@ -84,6 +84,12 @@ type
     PreviewHiddenFields: TEdit;
     /// <summary>issues.preview.history (#2451).</summary>
     PreviewHistory: TCheckBox;
+    /// <summary>issues.preview.textFields (#3640).</summary>
+    PreviewTextFields: TCheckBox;
+    /// <summary>issues.preview.hiddenTextFields (#3640).</summary>
+    PreviewHiddenTextFields: TEdit;
+    /// <summary>issues.acceptanceFields (#3640).</summary>
+    AcceptanceFields: TEdit;
     /// <summary>issues.avatars (#2455).</summary>
     Avatars: TCheckBox;
     /// <summary>issues.reactions (#2457).</summary>
@@ -117,7 +123,8 @@ type
     procedure BuildFinishCheck;
     /// <summary>Schalter des Boards anlegen.</summary>
     procedure BuildBoard;
-    /// <summary>Schalter der Feldleiste (#2434) und des Reiters „Verlauf“ (#2451) anlegen.</summary>
+    /// <summary>Schalter der Feldleiste (#2434), des Reiters „Verlauf“ (#2451) und der Textfelder (#3640) anlegen.
+    /// </summary>
     procedure BuildPreviewFields;
     /// <summary>Schalter der Bilder (#2455) und der Stimmen und Reaktionen (#2457) anlegen.</summary>
     procedure BuildPeople;
@@ -292,6 +299,12 @@ begin
   FView.PreviewHiddenFields := Line('issues.preview.hiddenFields',
     TAtlasOptionsTextId.SettingsIssuesPreviewHiddenFields);
   FView.PreviewHistory := Check('issues.preview.history', TAtlasOptionsTextId.SettingsIssuesPreviewHistory);
+  // Textfelder (#3640): Hauptschalter, darunter die ausgeblendeten und die mit Akzeptanzkriterien.
+  FView.PreviewTextFields := Check('issues.preview.textFields',
+    TAtlasOptionsTextId.SettingsIssuesPreviewTextFields);
+  FView.PreviewHiddenTextFields := Line('issues.preview.hiddenTextFields',
+    TAtlasOptionsTextId.SettingsIssuesPreviewHiddenTextFields);
+  FView.AcceptanceFields := Line('issues.acceptanceFields', TAtlasOptionsTextId.SettingsIssuesAcceptanceFields);
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildPeople;

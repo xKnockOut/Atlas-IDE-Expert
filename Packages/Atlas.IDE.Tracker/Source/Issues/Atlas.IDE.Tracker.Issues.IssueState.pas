@@ -57,6 +57,8 @@ type
     Audience: TAtlasAudienceHook;
     /// <summary>Hinweise im Beenden-Dialog (#2644).</summary>
     EndNotes: TAtlasIdeTrackerEndNotes;
+    /// <summary>Offene Akzeptanzkriterien im Beenden-Dialog (#3640).</summary>
+    EndAcceptance: TAtlasIdeTrackerEndAcceptance;
     /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
     Rights: IAtlasTrackerRights;
   end;

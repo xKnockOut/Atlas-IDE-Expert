@@ -56,6 +56,10 @@ type
     /// <inheritdoc/>
     function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
     /// <inheritdoc/>
+    function TextFields(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueTextSection>;
+    /// <summary>Fortschritt der gezeigten Akzeptanzkriterien (#3640) von ADetails nach den Einstellungen.</summary>
+    class function Acceptance(const ADetails: TAtlasTrackerDetails): TAtlasChecklistProgress; static;
+    /// <inheritdoc/>
     function LinkGroups(const ALinks: TArray<TAtlasTrackerLink>): TArray<TAtlasTrackerLinkGroup>;
     /// <inheritdoc/>
     function LinkMark(const ALink: TAtlasTrackerLink): TAtlasTrackerLinkMark;
@@ -75,7 +79,11 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.TextFields,
   Atlas.Plugin.Markdown.Doc,
   Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.ChecklistTestChips,
@@ -129,6 +137,43 @@ begin
   if Assigned(FLinker) then
   begin
     Result := FLinker(Result);
+  end;
+end;
+
+class function TAtlasIssueViewRules.Acceptance(const ADetails: TAtlasTrackerDetails): TAtlasChecklistProgress;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  Result := TAtlasChecklistProgress.Create(0, 0);
+  mSettings := TAtlasSettings.Current;
+  if mSettings.IssuesPreviewTextFields then
+  begin
+    Result := TAtlasIssueTextFields.Progress(TAtlasIssueTextFields.Acceptance(
+      TAtlasIssueTextFields.Visible(ADetails.TextFields,
+      TAtlasTrackerSyncOptions.ParseList(mSettings.IssuesPreviewHiddenTextFields)),
+      TAtlasTrackerSyncOptions.ParseList(mSettings.IssuesAcceptanceFields)));
+  end;
+end;
+
+function TAtlasIssueViewRules.TextFields(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueTextSection>;
+var
+  mField: TAtlasTrackerTextField;
+  mSection: TAtlasIssueTextSection;
+  mAcceptance: TArray<string>;
+begin
+  Result := nil;
+  if not TAtlasSettings.Current.IssuesPreviewTextFields then
+  begin
+    Exit;
+  end;
+  mAcceptance := TAtlasTrackerSyncOptions.ParseList(TAtlasSettings.Current.IssuesAcceptanceFields);
+  for mField in TAtlasIssueTextFields.Visible(ADetails.TextFields,
+    TAtlasTrackerSyncOptions.ParseList(TAtlasSettings.Current.IssuesPreviewHiddenTextFields)) do
+  begin
+    mSection.Name := mField.Name;
+    mSection.Text := mField.Text;
+    mSection.Acceptance := TAtlasIssueTextFields.IsNamed(mField.Name, mAcceptance);
+    Result := Result + [mSection];
   end;
 end;
 

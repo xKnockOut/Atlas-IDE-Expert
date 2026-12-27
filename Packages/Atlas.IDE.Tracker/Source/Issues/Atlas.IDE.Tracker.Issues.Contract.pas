@@ -359,6 +359,20 @@ type
     function Blocking: Boolean;
   end;
 
+  /// <summary>Eigenes Feld vom Typ Text (#3640), z. B. „Akzeptanzkriterien“.</summary>
+  TAtlasTrackerTextField = record
+    /// <summary>Name wie im Tracker.</summary>
+    Name: string;
+    /// <summary>Markdown; '' = leer.</summary>
+    Text: string;
+    /// <summary>Feld AName mit dem Inhalt AText.</summary>
+    class function Create(const AName, AText: string): TAtlasTrackerTextField; static;
+    /// <summary>AFields mit AText im Feld AName (ohne Groß-/Kleinschreibung); ein fehlendes Feld bleibt weg.
+    /// </summary>
+    class function Replaced(const AFields: TArray<TAtlasTrackerTextField>; const AName, AText: string):
+      TArray<TAtlasTrackerTextField>; static;
+  end;
+
   /// <summary>Ein Issue mit allem, was das Fenster „Atlas-Issue“ zeigt (#1264).</summary>
   TAtlasTrackerDetails = record
   public const
@@ -398,6 +412,8 @@ type
     Updated: TDateTime;
     /// <summary>Markdown.</summary>
     Description: string;
+    /// <summary>Eigene Textfelder (#3640) in der Reihenfolge des Trackers, auch leere; GitHub hat keine.</summary>
+    TextFields: TArray<TAtlasTrackerTextField>;
     /// <summary>Kommentare wurden abgefragt (issues.preview.comments).</summary>
     CommentsLoaded: Boolean;
     /// <summary>Älteste zuerst.</summary>
@@ -1088,6 +1104,20 @@ type
       const AKey, AText: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
   end;
 
+  /// <summary>Ein Textfeld eines Issues lesen und schreiben (#3640, Akzeptanzkriterien); nur Anbieter mit eigenen
+  /// Textfeldern (YouTrack). Im Hintergrund; der Transport muss zum Schreiben IAtlasCiSend unterstützen.</summary>
+  IAtlasTrackerTextFields = interface
+    ['{3D0B7C51-6E0A-4B7E-9C0F-2A5E1D8F7B36}']
+    /// <summary>Aktueller Text des Felds AName von AKey (Markdown, ungekürzt, '' leer). False mit AError, wenn er
+    /// nicht gelesen werden konnte, das Feld fehlt oder länger als TAtlasTrackerDetails.cMaxDescription ist.</summary>
+    function TextField(const ACall: TAtlasTrackerCall; const AKey, AName: string; out AText: string;
+      out AError: TAtlasCiFetchError): Boolean;
+    /// <summary>Feld AName von AKey durch AText ersetzen; alles andere bleibt. False mit AError; ohne Schreibrecht
+    /// Unauthorized.</summary>
+    function UpdateTextField(const ACall: TAtlasTrackerCall; const AKey, AName, AText: string;
+      out AError: TAtlasCiFetchError): Boolean;
+  end;
+
   /// <summary>Benutzer für @-Erwähnungen suchen (#1278); Anbieter, die das können, setzen es zusätzlich um.
   /// </summary>
   IAtlasTrackerPeople = interface
@@ -1410,6 +1440,14 @@ begin
   Result := (mExt = '.png') or (mExt = '.jpg') or (mExt = '.jpeg') or (mExt = '.gif') or (mExt = '.bmp');
 end;
 
+{ TAtlasTrackerTextField }
+
+class function TAtlasTrackerTextField.Create(const AName, AText: string): TAtlasTrackerTextField;
+begin
+  Result.Name := AName;
+  Result.Text := AText;
+end;
+
 { TAtlasTrackerDetails }
 
 class function TAtlasTrackerDetails.Empty: TAtlasTrackerDetails;
@@ -1453,6 +1491,21 @@ begin
   if Result <= 0 then
   begin
     Result := Fetched;
+  end;
+end;
+
+class function TAtlasTrackerTextField.Replaced(const AFields: TArray<TAtlasTrackerTextField>; const AName,
+  AText: string): TArray<TAtlasTrackerTextField>;
+var
+  mIndex: Integer;
+begin
+  Result := Copy(AFields);
+  for mIndex := 0 to High(Result) do
+  begin
+    if AnsiSameText(Result[mIndex].Name, AName) then
+    begin
+      Result[mIndex].Text := AText;
+    end;
   end;
 end;
 

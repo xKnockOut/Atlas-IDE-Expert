@@ -93,6 +93,9 @@ begin
   Result.Created := cNow - 2;
   Result.Updated := cNow - 1;
   Result.Description := 'Zeile 1'#10'**fett** "Zitat"';
+  Result.TextFields := TArray<TAtlasTrackerTextField>.Create(
+    TAtlasTrackerTextField.Create('Akzeptanzkriterien', '- [x] a'#10'- [ ] b'),
+    TAtlasTrackerTextField.Create('Notiz', ''));
   Result.CommentsLoaded := True;
   mComment := Default(TAtlasTrackerComment);
   mComment.Author := 'kollege';
@@ -155,6 +158,9 @@ begin
   Assert.AreEqual('anna', mDetails.Author);
   Assert.AreEqual(Integer(2), Integer(Length(mDetails.Labels)));
   Assert.AreEqual('Zeile 1'#10'**fett** "Zitat"', mDetails.Description);
+  Assert.AreEqual(Integer(2), Integer(Length(mDetails.TextFields)), 'Textfelder (#3640)');
+  Assert.AreEqual('Akzeptanzkriterien', mDetails.TextFields[0].Name);
+  Assert.AreEqual('- [x] a'#10'- [ ] b', mDetails.TextFields[0].Text);
   Assert.IsTrue(mDetails.CommentsLoaded);
   Assert.AreEqual(Integer(2), Integer(Length(mDetails.Comments)));
   Assert.AreEqual('kollege', mDetails.Comments[0].Author);

@@ -202,6 +202,26 @@ begin
   end;
 end;
 
+/// <summary>Textfelder (#3640) wie die Beschreibung, der Name als Überschrift.</summary>
+function TextFieldsText(const AIssue: TAtlasCurrentIssue; AFull: Boolean): string;
+var
+  mField: TAtlasCurrentIssueTextField;
+begin
+  Result := '';
+  for mField in AIssue.TextFields do
+  begin
+    Result := Result + cLf + mField.Name + cLf;
+    if AFull then
+    begin
+      Result := Result + Indented(TrimRight(mField.Text));
+    end
+    else
+    begin
+      Result := Result + cIndent + cTexts[TCurrentIssueText.DescriptionLength].Fmt([Length(mField.Text)]) + cLf;
+    end;
+  end;
+end;
+
 function CommentsText(const AIssue: TAtlasCurrentIssue; ANow: TDateTime): string;
 var
   mComment: TAtlasCurrentIssueComment;
@@ -248,16 +268,17 @@ begin
   Result := HeadText(AIssue, ANow);
   case ASection of
     TAtlasCurrentIssueSection.Summary:
-      Result := Result + ChecklistText(AIssue) + CodeRefsText(AIssue) + DescriptionText(AIssue, False);
+      Result := Result + ChecklistText(AIssue) + CodeRefsText(AIssue) + DescriptionText(AIssue, False) +
+        TextFieldsText(AIssue, False);
     TAtlasCurrentIssueSection.Checklist:
       Result := Result + ChecklistText(AIssue);
     TAtlasCurrentIssueSection.Body:
-      Result := Result + DescriptionText(AIssue, True);
+      Result := Result + DescriptionText(AIssue, True) + TextFieldsText(AIssue, True);
     TAtlasCurrentIssueSection.Comments:
       Result := Result + CommentsText(AIssue, ANow);
     TAtlasCurrentIssueSection.All:
       Result := Result + ChecklistText(AIssue) + CodeRefsText(AIssue) + DescriptionText(AIssue, True) +
-        CommentsText(AIssue, ANow);
+        TextFieldsText(AIssue, True) + CommentsText(AIssue, ANow);
   end;
   Result := TrimRight(Result);
 end;

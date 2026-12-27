@@ -63,7 +63,7 @@ type
     IssueQueryNoToken, IssueQueryTokenRejected, IssueQueryProjectUnknown, IssueQueryRejected,
     IssueQueryRejectedReason, IssueQueryUnreadable, IssueQueryServerError, IssueQueryUnreachable,
     IssueQueryTokenRefused, IssueQuerySavedUnreadable, IssueQueryMine, IssueTagNotSet,
-    IssueTagNotRemoved, IssueTagForeign);
+    IssueTagNotRemoved, IssueTagForeign, IssueFieldChanged, IssueAcceptanceOpen, IssueAcceptanceOpenOne);
 
   TAtlasIssueMessages = class
   public
@@ -546,7 +546,10 @@ const
      'meine',
      'Tag „%s“ nicht gesetzt: %s',
      'Tag „%s“ nicht entfernt: %s',
-     '„Meine Issues“ zeigt diesen Tracker nicht.'),
+     '„Meine Issues“ zeigt diesen Tracker nicht.',
+     '„%s“ wurde geändert, bitte erneut.',
+     '%d von %d Akzeptanzkriterien sind noch offen.',
+     '1 von %d Akzeptanzkriterien ist noch offen.'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -627,7 +630,10 @@ const
      'mine',
      'Tag “%s” not set: %s',
      'Tag “%s” not removed: %s',
-     '“My issues” does not show this tracker.'));
+     '“My issues” does not show this tracker.',
+     '“%s” has changed, please try again.',
+     '%d of %d acceptance criteria are still open.',
+     '1 of %d acceptance criteria is still open.'));
 
 { TAtlasIssueMessages }
 

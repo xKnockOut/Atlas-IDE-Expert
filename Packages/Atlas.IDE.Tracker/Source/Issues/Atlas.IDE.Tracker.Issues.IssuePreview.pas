@@ -185,6 +185,8 @@ type
     procedure UpdateStar;
     /// <summary>Wie Show und dann zur Checkliste blättern (Klick im Statusfeld, #1273).</summary>
     procedure ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <summary>Issue AKey zeigen und zu seinen Akzeptanzkriterien (#3640) blättern.</summary>
+    procedure ShowAcceptance(const ATarget: TAtlasTrackerTarget; const AKey: string);
     /// <summary>Wie Show, mit ADraft als Entwurf im Kommentarfeld (#3336); ASent, wenn der Kommentar gesendet ist.
     /// </summary>
     procedure ShowComment(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string; const ASent: TProc);
@@ -615,6 +617,22 @@ begin
         mOwner.FParts.Checklists.AddTask;
       end;
     end;
+  AEvents.ToggleFieldTask :=
+    procedure(AName: string; AIndex: Integer)
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.FParts.Checklists.ToggleField(AName, AIndex);
+      end;
+    end;
+  AEvents.AddFieldTask :=
+    procedure(AName: string)
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.FParts.Checklists.AddFieldTask(AName);
+      end;
+    end;
   AEvents.CreateSubtask :=
     procedure
     begin
@@ -847,6 +865,18 @@ begin
   if mView <> nil then
   begin
     mView.Parts.Checklist.Reveal;
+  end;
+end;
+
+procedure TAtlasIdeIssuePreview.ShowAcceptance(const ATarget: TAtlasTrackerTarget; const AKey: string);
+var
+  mView: IAtlasIssueView;
+begin
+  Show(ATarget, AKey);
+  mView := FParts.Context.View;
+  if mView <> nil then
+  begin
+    mView.Parts.Checklist.RevealAcceptance;
   end;
 end;
 

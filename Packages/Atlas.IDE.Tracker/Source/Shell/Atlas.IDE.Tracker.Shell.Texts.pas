@@ -73,6 +73,7 @@ type
     SettingsIssuesFinishCheck, SettingsIssuesFinishCheckTests, SettingsIssuesFinishCheckFindings,
     SettingsIssuesFinishCheckTimeout,
     SettingsIssuesPreviewFields, SettingsIssuesPreviewHiddenFields, SettingsIssuesPreviewHistory,
+    SettingsIssuesPreviewTextFields, SettingsIssuesPreviewHiddenTextFields, SettingsIssuesAcceptanceFields,
     SettingsIssuesAvatars, SettingsIssuesReactions, SettingsIssuesProjectComments, SettingsIssuesProjectCommentsHint);
 
   TAtlasOptionsStrings = class
@@ -308,6 +309,9 @@ const
      'Feldleiste in der Vorschau (Felder des Issues zeigen und per Klick ändern)',
      'Ausgeblendete Felder (mit Komma getrennt):',
      'Reiter „Verlauf“ in der Vorschau (wer wann was geändert hat)',
+     'Textfelder in der Vorschau (YouTrack, als Abschnitte unter der Beschreibung)',
+     'Ausgeblendete Textfelder (mit Komma getrennt):',
+     'Felder mit Akzeptanzkriterien (mit Komma getrennt):',
      'Bilder der Personen zeigen (ohne Bild ein Kreis mit Initialen)',
      'Stimmen und Reaktionen in der Vorschau zeigen und per Klick setzen',
      'Kommentare für',
@@ -519,6 +523,9 @@ const
      'Field bar in the preview (show the fields of the issue and change them with a click)',
      'Hidden fields (comma-separated):',
      '“History” tab in the preview (who changed what and when)',
+     'Text fields in the preview (YouTrack, as sections below the description)',
+     'Hidden text fields (comma-separated):',
+     'Fields with acceptance criteria (comma-separated):',
      'Show pictures of people (a circle with initials without a picture)',
      'Show votes and reactions in the preview and set them with a click',
      'Comments for',

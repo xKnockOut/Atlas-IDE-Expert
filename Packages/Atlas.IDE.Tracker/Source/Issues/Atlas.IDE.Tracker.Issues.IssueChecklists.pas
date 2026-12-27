@@ -7,7 +7,9 @@
 /// (TAtlasChecklist), schreibt zurück und zeigt den neuen Text; ein
 /// Schreiben zur Zeit. Durch Tests belegte Punkte (#2644) hakt CheckItems auf
 /// demselben Weg in einem Zug ab. Wurde die Beschreibung inzwischen geändert, schreibt
-/// Atlas nichts, lädt neu und meldet es. Lehnt der Tracker ab (401/403) oder
+/// Atlas nichts, lädt neu und meldet es. Akzeptanzkriterien in einem Textfeld
+/// (#3640) gehen denselben Weg über IAtlasTrackerTextFields; geschrieben wird
+/// nur dieses Feld. Lehnt der Tracker ab (401/403) oder
 /// kann der Anbieter nicht schreiben, bleibt die Liste für dieses Issue in der
 /// Sitzung nur lesbar. Fehlt das Recht (#2437), sperrt es die Liste mit Grund und
 /// ersetzt die gemerkte Ablehnung (ForgetDenied, TAtlasIdeIssueLocks).
@@ -64,11 +66,18 @@ type
     function CheckItems(const AItems: TArray<TAtlasChecklistItem>): Boolean;
     /// <summary>„Punkt hinzufügen …“: Text erfragen und anhängen.</summary>
     procedure AddTask;
+    /// <summary>Kästchen AIndex im Textfeld AName (#3640) umschalten.</summary>
+    procedure ToggleField(const AName: string; AIndex: Integer);
+    /// <summary>„Punkt hinzufügen …“ im Textfeld AName (#3640): Text erfragen und dort anhängen.</summary>
+    procedure AddFieldTask(const AName: string);
     /// <summary>Hinweis für den nächsten frisch geladenen Stand ('' ohne); danach leer.</summary>
     function TakeNotice: string;
     /// <summary>Fortschritt der Checkliste von AKey aus dem Zwischenspeicher (ohne Netz); False ohne Stand.</summary>
     function Progress(const ATarget: TAtlasTrackerTarget; const AKey: string;
       out AProgress: TAtlasChecklistProgress): Boolean;
+    /// <summary>Hinweis beim Beenden von AKey: „2 von 3 Akzeptanzkriterien sind noch offen.“ (#3640) aus dem
+    /// Zwischenspeicher; '' ohne offene Punkte, ohne Stand oder abgeschaltet.</summary>
+    function OpenAcceptance(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
     /// <summary>Stand von AKey im Hintergrund auffrischen, wenn er fehlt oder älter als PrefetchMinutes ist; je
     /// Kennung höchstens einmal in PrefetchMinutes (auch nach einem Fehler). Ohne Fenster.</summary>
     procedure Prefetch(const ATarget: TAtlasTrackerTarget; const AKey: string);
@@ -88,6 +97,8 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.IssueCache,
+  Atlas.IDE.Tracker.Issues.IssueViewRules,
+  Atlas.IDE.Tracker.Issues.TextFields,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
@@ -99,10 +110,14 @@ type
   TChecklistChange = (Toggle, Append);
   {$SCOPEDENUMS OFF}
 
-  /// <summary>Ein Schreibauftrag an die Beschreibung.</summary>
+  /// <summary>Ein Schreibauftrag an die Beschreibung oder ein Textfeld.</summary>
   TChecklistJob = record
     Entry: TAtlasIssueHistoryEntry;
     Editor: IAtlasTrackerDescriptions;
+    /// <summary>Textfeld (#3640), das geändert wird; '' = die Beschreibung.</summary>
+    Field: string;
+    /// <summary>Schreibt das Textfeld; nil bei der Beschreibung.</summary>
+    Fields: IAtlasTrackerTextFields;
     Transport: IAtlasCiTransport;
     Change: TChecklistChange;
     /// <summary>Bei Toggle: Punkte, wie sie angezeigt wurden; alle werden umgeschaltet oder keiner.</summary>
@@ -120,6 +135,8 @@ type
     Error: TAtlasCiFetchError;
     /// <summary>Der geschriebene Text.</summary>
     Text: string;
+    /// <summary>Textfeld des Auftrags; '' = die Beschreibung.</summary>
+    Field: string;
   end;
 
 /// <summary>Anfang aller Schlüssel aus ReadOnlyKey zum Tracker ATarget.</summary>
@@ -145,6 +162,36 @@ begin
   end;
 end;
 
+/// <summary>Im Hintergrund: aktuellen Text der Beschreibung bzw. des Textfelds lesen.</summary>
+function ReadCurrent(const AJob: TChecklistJob; out AText: string; out AError: TAtlasCiFetchError): Boolean;
+begin
+  if AJob.Field <> '' then
+  begin
+    Result := AJob.Fields.TextField(TAtlasTrackerCall.Create(AJob.Entry.Target, AJob.Transport,
+      TAtlasIssuePreview.cTimeoutMs), AJob.Entry.Key, AJob.Field, AText, AError);
+  end
+  else
+  begin
+    Result := AJob.Editor.Description(AJob.Entry.Target, AJob.Transport, AJob.Entry.Key,
+      TAtlasIssuePreview.cTimeoutMs, AText, AError);
+  end;
+end;
+
+/// <summary>Im Hintergrund: Beschreibung bzw. Textfeld durch AText ersetzen.</summary>
+function WriteCurrent(const AJob: TChecklistJob; const AText: string; out AError: TAtlasCiFetchError): Boolean;
+begin
+  if AJob.Field <> '' then
+  begin
+    Result := AJob.Fields.UpdateTextField(TAtlasTrackerCall.Create(AJob.Entry.Target, AJob.Transport,
+      TAtlasIssuePreview.cTimeoutMs), AJob.Entry.Key, AJob.Field, AText, AError);
+  end
+  else
+  begin
+    Result := AJob.Editor.UpdateDescription(AJob.Entry.Target, AJob.Transport, AJob.Entry.Key, AText,
+      TAtlasIssuePreview.cTimeoutMs, AError);
+  end;
+end;
+
 /// <summary>Im Hintergrund: aktuellen Stand lesen und nur schreiben, wenn der Punkt dort unverändert steht.</summary>
 function WriteChecklist(const AJob: TChecklistJob): TChecklistResult;
 var
@@ -153,8 +200,7 @@ var
 begin
   Result := Default(TChecklistResult);
   Result.Error := TAtlasCiFetchError.Network;
-  if not AJob.Editor.Description(AJob.Entry.Target, AJob.Transport, AJob.Entry.Key, TAtlasIssuePreview.cTimeoutMs,
-    mCurrent, Result.Error) then
+  if not ReadCurrent(AJob, mCurrent, Result.Error) then
   begin
     Exit;
   end;
@@ -173,8 +219,7 @@ begin
   end
   else
   begin
-    Result.Applied := AJob.Editor.UpdateDescription(AJob.Entry.Target, AJob.Transport, AJob.Entry.Key, Result.Text,
-      TAtlasIssuePreview.cTimeoutMs, Result.Error);
+    Result.Applied := WriteCurrent(AJob, Result.Text, Result.Error);
     // Nur eine Ablehnung beim Schreiben heißt „keine Schreibrechte“; Lesefehler nicht.
     Result.Denied := not Result.Applied and (Result.Error = TAtlasCiFetchError.Unauthorized);
   end;
@@ -185,7 +230,7 @@ procedure LogWritten(const AProvider: IAtlasTrackerProvider; const AResult: TChe
 const
   cNotWritten = 'nicht geschrieben (%s)';
   cWritten = 'geschrieben';
-  cDescriptionChanged = 'Beschreibung geändert';
+  cDescriptionChanged = 'Text geändert';
 var
   mText: string;
 begin
@@ -218,7 +263,11 @@ end;
 procedure ShowWritten(AOwner: TAtlasIdeIssueChecklists; AView: IAtlasIssueView;
   const AEntry: TAtlasIssueHistoryEntry; const AResult: TChecklistResult);
 begin
-  if AResult.Applied then
+  if AResult.Applied and (AResult.Field <> '') then
+  begin
+    AView.ReplaceTextField(AResult.Field, AResult.Text);
+  end
+  else if AResult.Applied then
   begin
     AView.ReplaceDescription(AResult.Text);
   end
@@ -226,6 +275,10 @@ begin
   begin
     // Nichts angewendet: neu laden, danach der Hinweis.
     AOwner.FPendingNotice := TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistChanged);
+    if AResult.Field <> '' then
+    begin
+      AOwner.FPendingNotice := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueFieldChanged, [AResult.Field]);
+    end;
     AOwner.FReload(AEntry);
   end
   else if AResult.Denied then
@@ -260,7 +313,14 @@ begin
   if AResult.Applied and mContext.Cache.Get(AEntry.Target, AEntry.Key, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
     // Der geschriebene Text ist der neue Stand, auch fürs Statusfeld; der Stern stammt weiter aus der Abfrage (#2435).
-    mDetails.Description := AResult.Text;
+    if AResult.Field <> '' then
+    begin
+      mDetails.TextFields := TAtlasTrackerTextField.Replaced(mDetails.TextFields, AResult.Field, AResult.Text);
+    end
+    else
+    begin
+      mDetails.Description := AResult.Text;
+    end;
     mDetails.Edited(TAtlasIdeIssueContext.NowUtc);
     mContext.Cache.Put(AEntry.Target, mDetails);
   end;
@@ -304,8 +364,10 @@ begin
           TAtlasGuard.Log('Issue-Vorschau: Checkliste mit ' + E.ClassName + ' abgebrochen');
         end;
       end;
+      mResult.Field := mJob.Field;
       mJob.Transport := nil;
       mJob.Editor := nil;
+      mJob.Fields := nil;
       if TAtlasShutdown.Signalled then
       begin
         Exit;
@@ -329,21 +391,32 @@ begin
   Result.Error := TAtlasCiFetchError.Unauthorized;
 end;
 
-/// <summary>Schreibauftrag für das gezeigte Issue: Punkte AItems umschalten oder AText anhängen.</summary>
-procedure ChangeChecklist(AOwner: TAtlasIdeIssueChecklists; AChange: TChecklistChange;
+/// <summary>Schreibauftrag für das gezeigte Issue: Punkte AItems umschalten oder AText anhängen, im Textfeld AField
+/// bzw. ('') in der Beschreibung.</summary>
+procedure ChangeChecklist(AOwner: TAtlasIdeIssueChecklists; const AField: string; AChange: TChecklistChange;
   const AItems: TArray<TAtlasChecklistItem>; const AText: string);
 var
   mJob: TChecklistJob;
   mProvider: IAtlasTrackerProvider;
   mView: IAtlasIssueView;
+  mCanWrite: Boolean;
 begin
   mJob := Default(TChecklistJob);
   mJob.Entry := AOwner.FContext.Current;
+  mJob.Field := AField;
   mJob.Change := AChange;
   mJob.Items := AItems;
   mJob.Text := AText;
   mProvider := AOwner.FContext.ProviderOf(mJob.Entry.Target);
-  if Supports(mProvider, IAtlasTrackerDescriptions, mJob.Editor) then
+  if AField <> '' then
+  begin
+    mCanWrite := Supports(mProvider, IAtlasTrackerTextFields, mJob.Fields);
+  end
+  else
+  begin
+    mCanWrite := Supports(mProvider, IAtlasTrackerDescriptions, mJob.Editor);
+  end;
+  if mCanWrite then
   begin
     mJob.Transport := AOwner.FContext.TransportOf(mProvider, mJob.Entry.Target);
   end;
@@ -361,6 +434,31 @@ begin
   end;
   AOwner.FContext.ReleaseThreads(False);
   StartWrite(AOwner, mJob);
+end;
+
+/// <summary>„Punkt hinzufügen …“: Text erfragen und im Textfeld AField bzw. ('') in der Beschreibung anhängen.
+/// </summary>
+procedure AppendItem(AOwner: TAtlasIdeIssueChecklists; const AField: string);
+var
+  mText: string;
+  mEntry: TAtlasIssueHistoryEntry;
+begin
+  if not Writable(AOwner, AOwner.FContext.View) then
+  begin
+    Exit;
+  end;
+  mEntry := AOwner.FContext.Current;
+  mText := '';
+  if not TAtlasTrackerViews.Prompts.AskText(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddTitle),
+    TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddPrompt), mText) or (Trim(mText) = '') then
+  begin
+    Exit;
+  end;
+  // Während des Dialogs kann das Fenster gewechselt haben: Der Punkt gehört zum Issue des Klicks.
+  if Writable(AOwner, AOwner.FContext.View) and AOwner.FContext.Current.SameAs(mEntry) then
+  begin
+    ChangeChecklist(AOwner, AField, TChecklistChange.Append, nil, mText);
+  end;
 end;
 
 /// <summary>Frischer Stand im Zwischenspeicher, oder diese Kennung wurde eben erst versucht.</summary>
@@ -514,7 +612,7 @@ begin
   // Der Punkt, wie er angezeigt wurde; ChangeChecklist vergleicht ihn mit dem aktuellen Text.
   if Writable(Self, mView) and TAtlasChecklist.Find(mView.State.Details.Description, AIndex, mItem) then
   begin
-    ChangeChecklist(Self, TChecklistChange.Toggle, TArray<TAtlasChecklistItem>.Create(mItem), '');
+    ChangeChecklist(Self, '', TChecklistChange.Toggle, TArray<TAtlasChecklistItem>.Create(mItem), '');
   end;
 end;
 
@@ -523,31 +621,56 @@ begin
   Result := Writable(Self, FContext.View);
   if Result and (Length(AItems) > 0) then
   begin
-    ChangeChecklist(Self, TChecklistChange.Toggle, AItems, '');
+    ChangeChecklist(Self, '', TChecklistChange.Toggle, AItems, '');
   end;
 end;
 
 procedure TAtlasIdeIssueChecklists.AddTask;
-var
-  mText: string;
-  mEntry: TAtlasIssueHistoryEntry;
 begin
-  if not Writable(Self, FContext.View) then
+  AppendItem(Self, '');
+end;
+
+procedure TAtlasIdeIssueChecklists.ToggleField(const AName: string; AIndex: Integer);
+var
+  mView: IAtlasIssueView;
+  mText: string;
+  mItem: TAtlasChecklistItem;
+begin
+  mView := FContext.View;
+  if Writable(Self, mView) and TAtlasIssueTextFields.Find(mView.State.Details.TextFields, AName, mText) and
+    TAtlasChecklist.Find(mText, AIndex, mItem) then
+  begin
+    ChangeChecklist(Self, AName, TChecklistChange.Toggle, TArray<TAtlasChecklistItem>.Create(mItem), '');
+  end;
+end;
+
+function TAtlasIdeIssueChecklists.OpenAcceptance(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+var
+  mDetails: TAtlasTrackerDetails;
+  mProgress: TAtlasChecklistProgress;
+  mOpen: Integer;
+begin
+  Result := '';
+  if not TAtlasSettings.Current.IssuesPreviewChecklists or
+    not FContext.Cache.Get(ATarget, AKey, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
     Exit;
   end;
-  mEntry := FContext.Current;
-  mText := '';
-  if not TAtlasTrackerViews.Prompts.AskText(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddTitle),
-    TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddPrompt), mText) or (Trim(mText) = '') then
+  mProgress := TAtlasIssueViewRules.Acceptance(mDetails);
+  mOpen := mProgress.Total - mProgress.Done;
+  if mOpen = 1 then
   begin
-    Exit;
-  end;
-  // Während des Dialogs kann das Fenster gewechselt haben: Der Punkt gehört zum Issue des Klicks.
-  if Writable(Self, FContext.View) and FContext.Current.SameAs(mEntry) then
+    Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueAcceptanceOpenOne, [mProgress.Total]);
+  end
+  else if mOpen > 1 then
   begin
-    ChangeChecklist(Self, TChecklistChange.Append, nil, mText);
+    Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueAcceptanceOpen, [mOpen, mProgress.Total]);
   end;
+end;
+
+procedure TAtlasIdeIssueChecklists.AddFieldTask(const AName: string);
+begin
+  AppendItem(Self, AName);
 end;
 
 function TAtlasIdeIssueChecklists.TakeNotice: string;

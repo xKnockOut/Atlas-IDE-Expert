@@ -3741,6 +3741,18 @@ type
     /// <summary>Reiter „Verlauf“ in der Vorschau (#2451, issues.preview.history): wer wann welches Feld geändert
     /// hat; aus = Reiter fehlt, der Verlauf wird nicht abgefragt.</summary>
     property IssuesPreviewHistory: Boolean read FIssueWork.IssuesPreviewHistory write FIssueWork.IssuesPreviewHistory;
+    /// <summary>Textfelder des Issues (#3640, issues.preview.textFields) als eigene Abschnitte unter der
+    /// Beschreibung; aus = nur die Beschreibung, auch ohne Akzeptanzkriterien.</summary>
+    property IssuesPreviewTextFields: Boolean read FIssueWork.IssuesPreviewTextFields
+      write FIssueWork.IssuesPreviewTextFields;
+    /// <summary>Textfelder, die in der Vorschau fehlen (#3640, issues.preview.hiddenTextFields): Namen, mit Komma
+    /// getrennt, ohne Groß-/Kleinschreibung verglichen; '' = alle zeigen.</summary>
+    property IssuesPreviewHiddenTextFields: string read FIssueWork.IssuesPreviewHiddenTextFields
+      write FIssueWork.IssuesPreviewHiddenTextFields;
+    /// <summary>Textfelder mit Akzeptanzkriterien (#3640, issues.acceptanceFields): Namen, mit Komma getrennt, ohne
+    /// Groß-/Kleinschreibung verglichen; '' = keines.</summary>
+    property IssuesAcceptanceFields: string read FIssueWork.IssuesAcceptanceFields
+      write FIssueWork.IssuesAcceptanceFields;
     /// <summary>Bilder der Personen (#2455, issues.avatars) in Vorschau, Board, „Meine Issues“, Personensuche und
     /// Meldungen, ohne Bild ein Kreis mit Initialen; aus = nur Namen, kein Bild wird geladen.</summary>
     property IssuesAvatars: Boolean read FIssueWork.IssuesAvatars write FIssueWork.IssuesAvatars;

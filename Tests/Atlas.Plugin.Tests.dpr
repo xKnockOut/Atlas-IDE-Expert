@@ -98,6 +98,8 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackComments in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackComments.pas',
   Atlas.IDE.Tracker.Issues.YouTrackMentions in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackMentions.pas',
   Atlas.IDE.Tracker.Issues.YouTrackStars in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackStars.pas',
+  Atlas.IDE.Tracker.Issues.TextFields in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.TextFields.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackTextFields in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackTextFields.pas',
   Atlas.IDE.Tracker.Issues.Contract.BulkDialog in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.BulkDialog.pas',
   Atlas.IDE.Tracker.Issues.GitHubTags in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.GitHubTags.pas',
   Atlas.IDE.Tracker.Issues.IssueTags in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueTags.pas',

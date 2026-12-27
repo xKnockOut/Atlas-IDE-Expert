@@ -42,6 +42,8 @@ type
     /// <summary>Tests der Checkliste (#2644): belegte Punkte abhaken, verwaiste Verknüpfung lösen (Hint = Punkt).
     /// </summary>
     CheckCovered, UnlinkOrphan,
+    /// <summary>„Punkt hinzufügen …“ unter einem Textfeld (#3640); das Feld nennt FieldTasks.</summary>
+    AddFieldTask,
     /// <summary>Tag-Zeile (#3803); was geschehen soll, steht in ihrem Request.</summary>
     Tags);
   {$SCOPEDENUMS OFF}
@@ -103,6 +105,12 @@ type
     ForwardAction: TAction;
   end;
 
+  /// <summary>„Punkt hinzufügen …“ unter dem Textfeld Field (#3640).</summary>
+  TAtlasIssueFieldTaskLink = record
+    Field: string;
+    Link: TLabel;
+  end;
+
   /// <summary>Inhalt des gezeigten Issues; entsteht bei jedem Neuaufbau, nil ohne den Teil.</summary>
   TAtlasIssueFrameContent = record
     Images: TList<TAtlasIssueImageBox>;
@@ -139,6 +147,12 @@ type
     AnchorComment: Integer;
     /// <summary>Fortschritt in der Kopfzeile ("3/5"; '' ohne Checkliste oder ohne Checklists).</summary>
     ProgressText: string;
+    /// <summary>Fortschritt der Akzeptanzkriterien (#3640) in der Kopfzeile ("1/3"; '' ohne).</summary>
+    AcceptanceText: string;
+    /// <summary>Doku-Fläche mit dem ersten Kästchen der Akzeptanzkriterien; nil ohne.</summary>
+    AcceptanceBox: TAtlasIssueDocBox;
+    /// <summary>„Punkt hinzufügen …“ je Textfeld mit Akzeptanzkriterien; verborgen mit ChecklistReadOnly.</summary>
+    FieldTasks: TArray<TAtlasIssueFieldTaskLink>;
   end;
 
 implementation

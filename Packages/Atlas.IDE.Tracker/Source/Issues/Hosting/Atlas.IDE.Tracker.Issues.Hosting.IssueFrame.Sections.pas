@@ -5,6 +5,8 @@
 ///   Zusammenfassung mit KI als Karte (#2462): Stand, offene Fragen, nächster Schritt, Units als Links;
 ///   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, dahinter ihre Tests (#2644),
 ///   „Punkt hinzufügen …“);
+///   Textfelder des Projekts (#3640) je als eigener Abschnitt; Akzeptanzkriterien zum Abhaken und Ergänzen, ihr
+///   Fortschritt steht im Kopf („Akzeptanz 1/3“), Kästchen anderer Felder sind nur Anzeige;
 ///   Kommentare als Karten mit Person (#2455) und Reaktionen (#2457), ältere eingeklappt, der Anker einer Meldung
 ///   (#1271) hervorgehoben; beschränkte (#2436) mit Schloss, Gruppen und farbigem Rand;
 ///   Anhänge als Liste; Verknüpfungen als Liste oder als Baum mit Knöpfen zum Anlegen und Verknüpfen (#1279).
@@ -21,6 +23,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Vcl.StdCtrls,
   Vcl.Graphics,
   Vcl.Controls,
   Vcl.ComCtrls,
@@ -41,6 +44,7 @@ type
   private
     FLayout: TAtlasIssueLayout;
     FOnLink: TProc<string>;
+    FOnFieldTask: TProc<string, Integer>;
     FContent: TAtlasIssueFrameContent;
     /// <summary>Zustand und Schalter des laufenden bzw. letzten Build.</summary>
     FState: TAtlasIssueViewState;
@@ -53,10 +57,18 @@ type
     function AddDocBox(const ASegment: TAtlasMarkdownSegment): TAtlasIssueDocBox;
     /// <summary>Bild für ASegment anlegen.</summary>
     procedure AddImage(const ASegment: TAtlasMarkdownSegment);
-    /// <summary>Markdown AText als Doku und Bilder anlegen.</summary>
-    procedure AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks);
-    /// <summary>Kopf als Karte mit Fortschritt AProgress der Checkliste anlegen.</summary>
-    procedure AddHeader(const AProgress: TAtlasChecklistProgress);
+    /// <summary>Markdown AText als Doku und Bilder anlegen; anklickbare Kästchen gehören zum Textfeld AField, '' =
+    /// zur Beschreibung.</summary>
+    procedure AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks; const AField: string = '');
+    /// <summary>Klick in einer Fläche des Textfelds AField: Kästchen an FOnFieldTask, sonst wie jeder Link.</summary>
+    function FieldLink(const AField: string): TProc<string>;
+    /// <summary>Kopf als Karte mit Fortschritt AProgress der Checkliste und AAcceptance der Akzeptanzkriterien
+    /// anlegen.</summary>
+    procedure AddHeader(const AProgress, AAcceptance: TAtlasChecklistProgress);
+    /// <summary>Kennung im Kopf mit beiden Fortschritten und ihrem Tooltip.</summary>
+    function AddKey(const AProgress, AAcceptance: TAtlasChecklistProgress): TLabel;
+    /// <summary>Textfelder AFields (#3640), je ein Abschnitt.</summary>
+    procedure AddTextFields(const AFields: TArray<TAtlasIssueTextSection>);
     /// <summary>Karte der Zusammenfassung (#2462), wenn sie zum gezeigten Issue gehört.</summary>
     procedure AddSummary;
     /// <summary>Text der Zusammenfassung AShown anlegen; veraltet mit Hinweis.</summary>
@@ -107,6 +119,10 @@ type
     /// <summary>Kopf des hervorgehobenen Kommentars oben ins Bild; True, wenn er der gesuchte ist (nicht nur der
     /// letzte als Ersatz): Dann hat der Anker seinen Zweck erfüllt.</summary>
     function RevealAnchor: Boolean;
+    /// <summary>Textfeld zur Zeile „Punkt hinzufügen …“ ASender (#3640); '' ohne.</summary>
+    function FieldOf(ASender: TObject): string;
+    /// <summary>Kästchen N im Textfeld mit diesem Namen angeklickt (#3640).</summary>
+    property OnFieldTask: TProc<string, Integer> read FOnFieldTask write FOnFieldTask;
     /// <summary>Inhalt des gezeigten Issues.</summary>
     property Content: TAtlasIssueFrameContent read FContent;
     /// <summary>Ablage.</summary>
@@ -126,7 +142,6 @@ uses
   System.UITypes,
   Atlas.Vcl.Controls.ListView.Rows,
   Winapi.Windows,
-  Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Tags,
@@ -192,6 +207,7 @@ begin
   FContent.Docs.Free;
   FLayout.Free;
   FOnLink := nil;
+  FOnFieldTask := nil;
   FRules := nil;
   inherited;
 end;
@@ -245,14 +261,38 @@ begin
   FContent.Images.Add(mImage);
 end;
 
-procedure TAtlasIssueSections.AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks);
+function TAtlasIssueSections.FieldLink(const AField: string): TProc<string>;
+var
+  mField: string;
+begin
+  mField := AField;
+  Result :=
+    procedure(AUrl: string)
+    var
+      mTask: Integer;
+    begin
+      if FRules.TaskIndexOf(AUrl, mTask) then
+      begin
+        if Assigned(FOnFieldTask) then
+        begin
+          FOnFieldTask(mField, mTask);
+        end;
+      end
+      else if Assigned(FOnLink) then
+      begin
+        FOnLink(AUrl);
+      end;
+    end;
+end;
+
+procedure TAtlasIssueSections.AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks; const AField: string);
 var
   mSegment: TAtlasMarkdownSegment;
   mSegments: TArray<TAtlasMarkdownSegment>;
   mDoc: TAtlasIssueDocBox;
 begin
   mSegments := FRules.Segments(AText, ATasks);
-  if ATasks = TAtlasMarkdownTasks.Clickable then
+  if (ATasks = TAtlasMarkdownTasks.Clickable) and (AField = '') then
   begin
     mSegments := FRules.TaskTests(mSegments, FTaskTests.Shown.Report,
       TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsNone));
@@ -266,7 +306,12 @@ begin
     else
     begin
       mDoc := AddDocBox(mSegment);
-      if ATasks = TAtlasMarkdownTasks.Clickable then
+      if AField <> '' then
+      begin
+        mDoc.OnLink := FieldLink(AField);
+        FTaskTests.PrepareField(mDoc);
+      end
+      else if ATasks = TAtlasMarkdownTasks.Clickable then
       begin
         FTaskTests.Prepare(mDoc);
       end;
@@ -294,27 +339,43 @@ begin
   Result.ShowTags(ADetails.Tags, mReadOnly, ALayout.ContentColors);
 end;
 
-/// <summary>Kennung (mit Fortschritt der Checkliste, #1273), Titel und Abzeichen.</summary>
-procedure TAtlasIssueSections.AddHeader(const AProgress: TAtlasChecklistProgress);
+function TAtlasIssueSections.AddKey(const AProgress, AAcceptance: TAtlasChecklistProgress): TLabel;
 var
-  mKey: TLabel;
+  mText, mHint: string;
+begin
+  mText := FState.Details.Key;
+  mHint := '';
+  if AProgress.Text <> '' then
+  begin
+    mText := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueChecklistStatusLine, [mText, AProgress.Text]);
+    mHint := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueChecklistProgress, [AProgress.Done, AProgress.Total]);
+  end;
+  if AAcceptance.Text <> '' then
+  begin
+    mText := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueChecklistStatusLine, [mText,
+      TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueAcceptanceShort, [AAcceptance.Text])]);
+    if mHint <> '' then
+    begin
+      mHint := mHint + sLineBreak;
+    end;
+    mHint := mHint + TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueAcceptanceProgress,
+      [AAcceptance.Done, AAcceptance.Total]);
+  end;
+  Result := FLayout.AddText(mText, False);
+  Result.Hint := mHint;
+  Result.ShowHint := mHint <> '';
+  Result.Font.Name := FLayout.Mono.Name;
+  Result.Font.Color := TColor(FLayout.Colors.Muted);
+end;
+
+/// <summary>Kennung (mit Fortschritt der Checkliste, #1273, und der Akzeptanzkriterien, #3640), Titel und
+/// Abzeichen.</summary>
+procedure TAtlasIssueSections.AddHeader(const AProgress, AAcceptance: TAtlasChecklistProgress);
 begin
   FContent.Head := FLayout.BeginCard(cHeadFill);
   FContent.ProgressText := AProgress.Text;
-  if FContent.ProgressText <> '' then
-  begin
-    mKey := FLayout.AddText(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueChecklistStatusLine, [FState.Details.Key,
-      FContent.ProgressText]), False);
-    mKey.Hint := TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueChecklistProgress, [AProgress.Done, AProgress.Total]);
-    mKey.ShowHint := True;
-  end
-  else
-  begin
-    mKey := FLayout.AddText(FState.Details.Key, False);
-  end;
-  mKey.Font.Name := FLayout.Mono.Name;
-  mKey.Font.Color := TColor(FLayout.Colors.Muted);
-  FContent.KeyLabel := mKey;
+  FContent.AcceptanceText := AAcceptance.Text;
+  FContent.KeyLabel := AddKey(AProgress, AAcceptance);
   FContent.TitleLabel := FLayout.AddLinkText(FState.Details.Title, TAtlasIssuePart.Title);
   FContent.TitleLabel.Font.Style := [fsBold];
   FContent.TitleLabel.Font.Color := TColor(FLayout.Colors.Text);
@@ -434,6 +495,52 @@ begin
   begin
     FContent.AddTask := FLayout.AddLinkText(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistAdd),
       TAtlasIssuePart.AddTask);
+  end;
+end;
+
+/// <summary>Textfelder; ohne issues.preview.checklists stehen ihre Listen da wie geschrieben.</summary>
+procedure TAtlasIssueSections.AddTextFields(const AFields: TArray<TAtlasIssueTextSection>);
+var
+  mField: TAtlasIssueTextSection;
+  mLine: TAtlasIssueFieldTaskLink;
+begin
+  for mField in AFields do
+  begin
+    FLayout.AddSection(mField.Name);
+    if not (TAtlasIssueFlag.Checklists in FFlags) then
+    begin
+      AddMarkdown(mField.Text, TAtlasMarkdownTasks.Plain);
+    end
+    else if not mField.Acceptance then
+    begin
+      AddMarkdown(mField.Text, TAtlasMarkdownTasks.Boxes);
+    end
+    else
+    begin
+      AddMarkdown(mField.Text, TAtlasMarkdownTasks.Clickable, mField.Name);
+      if FRules.ChecklistProgress(mField.Text).Any then
+      begin
+        mLine.Field := mField.Name;
+        mLine.Link := FLayout.AddLinkText(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistAdd),
+          TAtlasIssuePart.AddFieldTask);
+        FContent.FieldTasks := FContent.FieldTasks + [mLine];
+      end;
+    end;
+  end;
+  FContent.AcceptanceBox := FTaskTests.AcceptanceBox;
+end;
+
+function TAtlasIssueSections.FieldOf(ASender: TObject): string;
+var
+  mLine: TAtlasIssueFieldTaskLink;
+begin
+  Result := '';
+  for mLine in FContent.FieldTasks do
+  begin
+    if mLine.Link = ASender then
+    begin
+      Result := mLine.Field;
+    end;
   end;
 end;
 
@@ -685,6 +792,7 @@ var
   mContent: TAtlasIssueFrameContent;
   mLayout: TAtlasIssueLayout;
   mDenied: Boolean;
+  mLine: TAtlasIssueFieldTaskLink;
 begin
   mContent := ASections.Content;
   mLayout := ASections.Layout;
@@ -696,6 +804,11 @@ begin
   ShowLabel(mContent.Covered, not mDenied);
   mLayout.LockLink(mContent.AddTask, ALocks.Edit);
   mLayout.LockLink(mContent.Covered, ALocks.Edit);
+  for mLine in mContent.FieldTasks do
+  begin
+    ShowLabel(mLine.Link, not mDenied);
+    mLayout.LockLink(mLine.Link, ALocks.Edit);
+  end;
   mLayout.LockLink(mContent.SummaryComment, ALocks.Comment);
   mLayout.LockButton(mContent.CreateSubtask, cSubtaskWidth, ALocks.Subtask);
   mLayout.LockButton(mContent.AddLink, cLinkWidth, ALocks.Links);
@@ -794,19 +907,42 @@ begin
   end;
 end;
 
+/// <summary>Fortschritt aller Akzeptanzkriterien in AFields zusammen (#3640).</summary>
+function AcceptanceOf(const ARules: IAtlasIssueViewRules; const AFields: TArray<TAtlasIssueTextSection>):
+  TAtlasChecklistProgress;
+var
+  mField: TAtlasIssueTextSection;
+  mPart: TAtlasChecklistProgress;
+begin
+  Result := TAtlasChecklistProgress.Create(0, 0);
+  for mField in AFields do
+  begin
+    if mField.Acceptance then
+    begin
+      mPart := ARules.ChecklistProgress(mField.Text);
+      Result := TAtlasChecklistProgress.Create(Result.Done + mPart.Done, Result.Total + mPart.Total);
+    end;
+  end;
+end;
+
 procedure TAtlasIssueSections.BuildDetails;
 var
-  mProgress: TAtlasChecklistProgress;
+  mProgress, mAcceptance: TAtlasChecklistProgress;
+  mFields: TArray<TAtlasIssueTextSection>;
 begin
-  // Checklisten (#1273): Fortschritt in der Kopfzeile, Kästchen in der Beschreibung.
+  // Checklisten (#1273): Fortschritt in der Kopfzeile, Kästchen in der Beschreibung und den Akzeptanzkriterien.
   mProgress := TAtlasChecklistProgress.Create(0, 0);
+  mAcceptance := mProgress;
+  mFields := FRules.TextFields(FState.Details);
   if TAtlasIssueFlag.Checklists in FFlags then
   begin
     mProgress := FRules.ChecklistProgress(FState.Details.Description);
+    mAcceptance := AcceptanceOf(FRules, mFields);
   end;
-  AddHeader(mProgress);
+  AddHeader(mProgress, mAcceptance);
   AddSummary;
   AddDescription(mProgress);
+  AddTextFields(mFields);
   AddComments;
   AddAttachments;
   if TAtlasIssueFlag.LinksAsTree in FFlags then

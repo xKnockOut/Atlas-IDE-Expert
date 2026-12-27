@@ -132,6 +132,9 @@ begin
   Assert.AreSame(ATracker, SheetOf(AView.PreviewFields), 'Feldleiste (#2434)');
   Assert.AreSame(ATracker, SheetOf(AView.PreviewHiddenFields));
   Assert.AreSame(ATracker, SheetOf(AView.PreviewHistory), 'Reiter „Verlauf“ (#2451)');
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewTextFields), 'Textfelder (#3640)');
+  Assert.AreSame(ATracker, SheetOf(AView.PreviewHiddenTextFields));
+  Assert.AreSame(ATracker, SheetOf(AView.AcceptanceFields));
 end;
 
 procedure TTrackerSettingsSectionTests.IssuesTrackerOwnPage;
@@ -1005,6 +1008,9 @@ begin
   Assert.IsTrue(ASection.General.View.PreviewDevelopment.Checked);
   Assert.IsTrue(ASection.General.View.PreviewFields.Checked);
   Assert.AreEqual('', ASection.General.View.PreviewHiddenFields.Text);
+  Assert.IsTrue(ASection.General.View.PreviewTextFields.Checked);
+  Assert.AreEqual('', ASection.General.View.PreviewHiddenTextFields.Text);
+  Assert.AreEqual('Akzeptanzkriterien, Acceptance criteria', ASection.General.View.AcceptanceFields.Text);
   Assert.IsTrue(ASection.General.View.PreviewHistory.Checked);
   Assert.IsTrue(ASection.General.View.Avatars.Checked);
   Assert.IsTrue(ASection.General.View.Reactions.Checked);
@@ -1061,6 +1067,9 @@ begin
   ASection.General.View.PreviewDevelopment.Checked := False;
   ASection.General.View.PreviewFields.Checked := False;
   ASection.General.View.PreviewHiddenFields.Text := ' Geschätzter Aufwand, Behoben in ';
+  ASection.General.View.PreviewTextFields.Checked := False;
+  ASection.General.View.PreviewHiddenTextFields.Text := ' Notiz ';
+  ASection.General.View.AcceptanceFields.Text := ' Fertig ';
   ASection.General.View.PreviewHistory.Checked := False;
   ASection.General.View.Avatars.Checked := False;
   ASection.General.View.Reactions.Checked := False;
@@ -1114,6 +1123,9 @@ begin
   Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
   Assert.IsFalse(ASaved.IssuesPreviewFields);
   Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASaved.IssuesPreviewHiddenFields);
+  Assert.IsFalse(ASaved.IssuesPreviewTextFields);
+  Assert.AreEqual('Notiz', ASaved.IssuesPreviewHiddenTextFields);
+  Assert.AreEqual('Fertig', ASaved.IssuesAcceptanceFields);
   Assert.IsFalse(ASaved.IssuesPreviewHistory);
   Assert.IsFalse(ASaved.IssuesAvatars);
   Assert.IsFalse(ASaved.IssuesReactions);
@@ -1158,6 +1170,9 @@ begin
   Assert.IsFalse(ASection.General.View.PreviewDevelopment.Checked);
   Assert.IsFalse(ASection.General.View.PreviewFields.Checked);
   Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASection.General.View.PreviewHiddenFields.Text);
+  Assert.IsFalse(ASection.General.View.PreviewTextFields.Checked);
+  Assert.AreEqual('Notiz', ASection.General.View.PreviewHiddenTextFields.Text);
+  Assert.AreEqual('Fertig', ASection.General.View.AcceptanceFields.Text);
   Assert.IsFalse(ASection.General.View.PreviewHistory.Checked);
   Assert.IsFalse(ASection.General.View.Avatars.Checked);
   Assert.IsFalse(ASection.General.View.Reactions.Checked);

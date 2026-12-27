@@ -5,6 +5,7 @@
 /// Doppelklickzeit ab. „kein Test“ öffnet die Auswahl. Rechtsklick auf einen Punkt zeigt sein Menü: je verknüpftem
 /// Test ein Untermenü (Zum Test, Ausführen, Verknüpfung lösen), darunter „Mit Test verknüpfen …“ und „Test am Cursor
 /// verknüpfen“. Unter der Beschreibung stehen belegte Punkte zum Abhaken und verwaiste Verknüpfungen.
+/// Kästchen in Textfeldern mit Akzeptanzkriterien (#3640) bereitet PrepareField vor: ohne Marken und Menü.
 /// SetLock macht die Kästchen nur lesend, weil der Tracker abgelehnt hat oder das Recht fehlt (#2437), und gibt sie
 /// wieder frei, ohne neu zu bauen.
 /// Alles wird nur als Wunsch gemeldet; der Ablauf liegt in Atlas.IDE.Tracker.Issues.ChecklistTestFlow.</remarks>
@@ -33,10 +34,14 @@ type
     FShown: TAtlasChecklistTestsShown;
     /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
     FBox: TAtlasIssueDocBox;
-    /// <summary>Vorbereitete Doku-Flächen der Beschreibung.</summary>
+    /// <summary>Doku-Fläche mit dem ersten Kästchen der Akzeptanzkriterien (#3640); nil ohne.</summary>
+    FAcceptanceBox: TAtlasIssueDocBox;
+    /// <summary>Vorbereitete Doku-Flächen der Beschreibung und der Akzeptanzkriterien.</summary>
     FDocs: TArray<TAtlasIssueDocBox>;
     /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
     FReveal: Boolean;
+    /// <summary>Wie FReveal für die Akzeptanzkriterien.</summary>
+    FRevealAcceptance: Boolean;
     FOnSend: TProc<TAtlasChecklistTestRequest>;
     FOnRebuild: TProc;
     FOnDefer: TProc<TProc>;
@@ -73,12 +78,16 @@ type
     procedure Reset;
     /// <inheritdoc/>
     procedure Reveal;
-    /// <summary>Der Inhalt steht: einen offenen Wunsch aus Reveal erfüllen.</summary>
+    /// <inheritdoc/>
+    procedure RevealAcceptance;
+    /// <summary>Der Inhalt steht: einen offenen Wunsch aus Reveal bzw. RevealAcceptance erfüllen.</summary>
     procedure ContentShown;
     /// <summary>Der Inhalt wird abgeräumt.</summary>
     procedure Clear;
     /// <summary>Marken und Menü in ADoc vorbereiten; ob die Kästchen anklickbar sind, sagt SetLock.</summary>
     procedure Prepare(ADoc: TAtlasIssueDocBox);
+    /// <summary>Kästchen eines Textfelds mit Akzeptanzkriterien in ADoc vorbereiten (#3640).</summary>
+    procedure PrepareField(ADoc: TAtlasIssueDocBox);
     /// <summary>Kästchen der vorbereiteten Flächen mit AReadOnly nur lesend; AReason: Grund im Tooltip, '' = der
     /// Tracker hat das Schreiben abgelehnt.</summary>
     procedure SetLock(AReadOnly: Boolean; const AReason: string);
@@ -103,6 +112,8 @@ type
     property Shown: TAtlasChecklistTestsShown read FShown;
     /// <summary>Doku-Fläche mit dem ersten Kästchen; nil ohne.</summary>
     property Box: TAtlasIssueDocBox read FBox;
+    /// <summary>Doku-Fläche mit dem ersten Kästchen der Akzeptanzkriterien; nil ohne.</summary>
+    property AcceptanceBox: TAtlasIssueDocBox read FAcceptanceBox;
     /// <summary>Bekommt die Wünsche.</summary>
     property OnSend: TProc<TAtlasChecklistTestRequest> read FOnSend write FOnSend;
     /// <summary>Den Inhalt an derselben Stelle neu aufbauen.</summary>
@@ -223,6 +234,12 @@ begin
   ContentShown;
 end;
 
+procedure TAtlasIssueTaskTests.RevealAcceptance;
+begin
+  FRevealAcceptance := True;
+  ContentShown;
+end;
+
 procedure TAtlasIssueTaskTests.ContentShown;
 begin
   if FReveal and (FBox <> nil) then
@@ -230,11 +247,17 @@ begin
     FReveal := False;
     FLayout.ScrollToControl(FBox);
   end;
+  if FRevealAcceptance and (FAcceptanceBox <> nil) then
+  begin
+    FRevealAcceptance := False;
+    FLayout.ScrollToControl(FAcceptanceBox);
+  end;
 end;
 
 procedure TAtlasIssueTaskTests.Clear;
 begin
   FBox := nil;
+  FAcceptanceBox := nil;
   FDocs := nil;
   FUnlinks := nil;
 end;
@@ -280,6 +303,15 @@ begin
   if (FBox = nil) and ADoc.HasTasks then
   begin
     FBox := ADoc;
+  end;
+end;
+
+procedure TAtlasIssueTaskTests.PrepareField(ADoc: TAtlasIssueDocBox);
+begin
+  FDocs := FDocs + [ADoc];
+  if (FAcceptanceBox = nil) and ADoc.HasTasks then
+  begin
+    FAcceptanceBox := ADoc;
   end;
 end;
 

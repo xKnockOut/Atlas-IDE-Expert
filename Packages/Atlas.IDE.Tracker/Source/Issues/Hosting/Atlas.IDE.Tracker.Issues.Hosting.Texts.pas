@@ -48,7 +48,7 @@ type
     IssuePreviewErrorInvalid, IssueTestsNone, IssueTestsNoneHint, IssueTestsHint, IssueTestsCoveredOne,
     IssueTestsCovered, IssueTestsOrphan, IssueTestsUnlink, IssueTestsPick, IssueTestsAtCursor, IssueTestsGoTo,
     IssueTestsRun, IssuePreviewStar, IssuePreviewStarHint, IssuePreviewStarred, IssuePreviewStarredHint,
-    IssueCommentLimited, IssueCommentVisibleTo);
+    IssueCommentLimited, IssueCommentVisibleTo, IssueAcceptanceShort, IssueAcceptanceProgress);
 
   TAtlasIssueStrings = class
   public
@@ -114,7 +114,7 @@ type
     TrackerReviewSwitchFailed, TrackerReviewResult, TrackerReviewComment, TrackerReviewBack, TrackerReviewLater,
     TrackerReviewSend, TrackerReviewSendBack, StatusDialogTitle, StatusDialogChoice, StatusDialogKeep,
     TrackerFinishRunTests, TrackerFinishSkip, TrackerFinishAnyway, TrackerFinishNow, TrackerFinishJump,
-    CommentAudienceEveryone, CommentAudienceHint, CommentAudienceNoGroups);
+    CommentAudienceEveryone, CommentAudienceHint, CommentAudienceNoGroups, TrackerEndShowAcceptance);
 
   TAtlasWorkflowStrings = class
   public
@@ -508,7 +508,9 @@ const
      '★ Beobachtet',
      'Stern im Tracker entfernen',
      'eingeschränkt sichtbar',
-     'Nur sichtbar für: %s'),
+     'Nur sichtbar für: %s',
+     'Akzeptanz %s',
+     'Akzeptanzkriterien: %d von %d erledigt'),
     ('No issue selected. Click an issue in “My issues” or use “Show issue…”.',
      'Back (Alt+Left)',
      'Forward (Alt+Right)',
@@ -669,7 +671,9 @@ const
      '★ Watching',
      'Remove the star in the tracker',
      'limited visibility',
-     'Only visible to: %s'));
+     'Only visible to: %s',
+     'Acceptance %s',
+     'Acceptance criteria: %d of %d done'));
 
 { TAtlasIssueStrings }
 
@@ -981,7 +985,8 @@ const
      'Doppelklick oder Enter springt zur Stelle.',
      'Für alle',
      'Wer den Kommentar sieht. Vorbelegt mit der Einstellung des Tracker-Projekts.',
-     'YouTrack nennt dir keine Gruppen, dir fehlt das Recht, sie zu lesen.'),
+     'YouTrack nennt dir keine Gruppen, dir fehlt das Recht, sie zu lesen.',
+     'Anzeigen'),
     ('End %s',
      'Target state:',
      'Keep state',
@@ -1042,7 +1047,8 @@ const
      'Double-click or Enter jumps to the place.',
      'Everyone',
      'Who sees the comment. Preset from the settings of the tracker project.',
-     'YouTrack does not name any groups to you, you lack the permission to read them.'));
+     'YouTrack does not name any groups to you, you lack the permission to read them.',
+     'Show'));
 
 { TAtlasWorkflowStrings }
 

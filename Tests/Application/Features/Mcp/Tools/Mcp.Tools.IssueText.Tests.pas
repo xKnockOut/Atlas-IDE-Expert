@@ -42,6 +42,7 @@ function Started: TAtlasCurrentIssue;
 var
   mTask: TAtlasCurrentIssueTask;
   mRef: TAtlasCurrentIssueCodeRef;
+  mField: TAtlasCurrentIssueTextField;
   mComment: TAtlasCurrentIssueComment;
 begin
   Result := TAtlasCurrentIssue.Empty;
@@ -66,6 +67,9 @@ begin
   mRef.Line := 12;
   mRef.Symbol := 'TFoo.Bar';
   Result.CodeRefs := [mRef];
+  mField.Name := 'Akzeptanzkriterien';
+  mField.Text := '- [ ] fertig' + #10;
+  Result.TextFields := [mField];
   mComment.Author := 'Bea';
   mComment.Created := cAt - 3 / HoursPerDay;
   mComment.Text := 'Passt so.';
@@ -86,6 +90,7 @@ begin
   Assert.IsTrue(Pos('Checkliste 1/2' + #10 + '  [x] Entwurf' + #10 + '  [ ] Test', mText) > 0, mText);
   Assert.IsTrue(Pos('  Unit1.pas:12  TFoo.Bar', mText) > 0, mText);
   Assert.IsTrue(Pos('24 Zeichen (section "body")', mText) > 0, 'nur die Länge der Beschreibung');
+  Assert.IsTrue(Pos('Akzeptanzkriterien' + #10 + '  13 Zeichen (section "body")', mText) > 0, mText);
   Assert.AreEqual(0, Pos('Passt so', mText), 'Kommentare nur mit comments oder all');
 end;
 
@@ -96,11 +101,13 @@ begin
   TAtlasLocale.Use(TTextLanguage.English);
   try
     mText := TMcpCurrentIssueText.Text(Started, TAtlasCurrentIssueSection.Body, cAt);
-    Assert.IsTrue(Pos('Description' + #10 + '  Erste Zeile' + #10 + '  Zweite Zeile', mText) > 0, mText);
+    Assert.IsTrue(Pos('Description' + #10 + '  Erste Zeile' + #10 + '  Zweite Zeile' + #10#10 +
+      'Akzeptanzkriterien' + #10 + '  - [ ] fertig', mText) > 0, mText);
     mText := TMcpCurrentIssueText.Text(Started, TAtlasCurrentIssueSection.Comments, cAt);
     Assert.IsTrue(Pos('Comments (the last 1 of 4)', mText) > 0, mText);
     Assert.IsTrue(Pos('Bea, 3 h ago:', mText) > 0, mText);
     Assert.IsTrue(Pos('Passt so.', mText) > 0, mText);
+    Assert.AreEqual(0, Pos('Akzeptanzkriterien', mText), mText);
   finally
     TAtlasLocale.Use(TTextLanguage.German);
   end;

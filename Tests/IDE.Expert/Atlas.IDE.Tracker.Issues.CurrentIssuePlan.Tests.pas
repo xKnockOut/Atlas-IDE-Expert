@@ -80,6 +80,9 @@ begin
   Result.Details.Sprint := 'Sprint 4';
   Result.Details.Page := 'https://firma.youtrack.cloud/issue/ATL-12';
   Result.Details.Description := 'Fehler in `Unit1.pas`, Zeile 12' + #10 + '- [x] Test' + #10 + '- [ ] Bau';
+  Result.Details.TextFields := TArray<TAtlasTrackerTextField>.Create(
+    TAtlasTrackerTextField.Create('Akzeptanzkriterien', '- [ ] a'),
+    TAtlasTrackerTextField.Create('Notiz', ' '));
   Result.Details.Fetched := cNow;
 end;
 
@@ -116,6 +119,9 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssue.CodeRefs)));
   Assert.AreEqual('Unit1.pas', mIssue.CodeRefs[0].FileName);
   Assert.AreEqual(-1, mIssue.CommentCount, 'Kommentare nicht abgefragt');
+  Assert.AreEqual(1, Integer(Length(mIssue.TextFields)), 'nur Textfelder mit Text (#3640)');
+  Assert.AreEqual('Akzeptanzkriterien', mIssue.TextFields[0].Name);
+  Assert.AreEqual('- [ ] a', mIssue.TextFields[0].Text);
 end;
 
 procedure TAtlasCurrentIssuePlanTests.BuildKeepsLastCommentsOnly;

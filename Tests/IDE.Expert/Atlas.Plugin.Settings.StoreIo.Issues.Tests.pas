@@ -57,6 +57,9 @@ type
     /// mit Vorgaben, Normalisieren und Speichern.</summary>
     [Test]
     procedure IssuesPreviewFieldOptions;
+    /// <summary>Textfelder und Akzeptanzkriterien (#3640).</summary>
+    [Test]
+    procedure IssuesTextFieldOptions;
     /// <summary>issues.avatars (#2455) und issues.reactions (#2457): ab Werk an, beide einzeln abschaltbar.</summary>
     [Test]
     procedure IssuesAvatarAndReactionOptions;
@@ -1262,6 +1265,39 @@ begin
   Assert.IsFalse(mLoaded.IssuesPreviewFields);
   Assert.AreEqual('Geschätzter Aufwand, Behoben in', mLoaded.IssuesPreviewHiddenFields);
   Assert.IsFalse(mLoaded.IssuesPreviewHistory);
+end;
+
+procedure TAtlasIssueSettingsTests.IssuesTextFieldOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.IssuesPreviewTextFields, 'Textfelder zeigen');
+  Assert.AreEqual('', mSettings.IssuesPreviewHiddenTextFields, 'ab Werk alle zeigen');
+  Assert.AreEqual('Akzeptanzkriterien, Acceptance criteria', mSettings.IssuesAcceptanceFields);
+  mSettings.IssuesPreviewTextFields := False;
+  mSettings.IssuesPreviewHiddenTextFields := '  Notiz,'#9'Intern  ';
+  mSettings.IssuesAcceptanceFields := ' Fertig wenn'#13#10;
+  mSettings.Normalize;
+  Assert.AreEqual('Notiz, Intern', mSettings.IssuesPreviewHiddenTextFields);
+  Assert.AreEqual('Fertig wenn', mSettings.IssuesAcceptanceFields, 'kein Zeilenende im Namen');
+  mStore := TMemoryStore.Create;
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.IssuesPreviewTextFields);
+  Assert.AreEqual('Akzeptanzkriterien, Acceptance criteria', mLoaded.IssuesAcceptanceFields);
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.IssuesPreviewTextFields);
+  Assert.AreEqual('Notiz, Intern', mLoaded.IssuesPreviewHiddenTextFields);
+  Assert.AreEqual('Fertig wenn', mLoaded.IssuesAcceptanceFields);
+  // Leer heißt: kein Feld ist ein Akzeptanzfeld.
+  mSettings.IssuesAcceptanceFields := '';
+  mSettings.Save(mStore);
+  mLoaded.Load(mStore);
+  Assert.AreEqual('', mLoaded.IssuesAcceptanceFields);
 end;
 
 procedure TAtlasIssueSettingsTests.IssuesAvatarAndReactionOptions;

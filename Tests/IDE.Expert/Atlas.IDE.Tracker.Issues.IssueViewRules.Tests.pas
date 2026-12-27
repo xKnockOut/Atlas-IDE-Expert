@@ -32,6 +32,10 @@ type
     /// <summary>Zeichen und Personen einer Reaktion (#2457).</summary>
     [Test]
     procedure NamesReactions;
+    /// <summary>Textfelder (#3640): leere und ausgeblendete fehlen, die Namen aus issues.acceptanceFields sind
+    /// Akzeptanzkriterien, der Schalter nimmt alle weg.</summary>
+    [Test]
+    procedure SectionsOfTextFields;
   end;
 
 implementation
@@ -39,6 +43,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Links,
@@ -67,6 +74,52 @@ begin
   Assert.IsFalse(mRules.IsNew(mComments[0], mAnchor));
   Assert.AreEqual(0, mRules.CollapsedComments(20, True));
   mComments := nil;
+end;
+
+/// <summary>Gezeigte Textfelder mit ASettings: Namen, Akzeptanzkriterien mit „*“, mit „|“ getrennt.</summary>
+function SectionNames(const ASettings: TAtlasPluginSettings; const ADetails: TAtlasTrackerDetails): string;
+var
+  mSource: TAtlasSettingsSource;
+  mRules: IAtlasIssueViewRules;
+  mSection: TAtlasIssueTextSection;
+begin
+  Result := '';
+  mSource := TAtlasSettings.Source;
+  try
+    TAtlasSettings.Use(TTestSettings.Fixed(ASettings));
+    mRules := TAtlasIssueViewRules.Create;
+    for mSection in mRules.TextFields(ADetails) do
+    begin
+      Result := Result + mSection.Name;
+      if mSection.Acceptance then
+      begin
+        Result := Result + '*';
+      end;
+      Result := Result + '|';
+    end;
+  finally
+    TAtlasSettings.Use(mSource);
+  end;
+end;
+
+procedure TAtlasIssueViewRulesTests.SectionsOfTextFields;
+var
+  mSettings: TAtlasPluginSettings;
+  mDetails: TAtlasTrackerDetails;
+begin
+  mDetails := TAtlasTrackerDetails.Empty;
+  mDetails.TextFields := TArray<TAtlasTrackerTextField>.Create(
+    TAtlasTrackerTextField.Create('Notiz', 'Text'),
+    TAtlasTrackerTextField.Create('Leer', ''),
+    TAtlasTrackerTextField.Create('akzeptanzkriterien', '- [ ] a'));
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual('Notiz|akzeptanzkriterien*|', SectionNames(mSettings, mDetails));
+  mSettings.IssuesAcceptanceFields := 'Notiz';
+  Assert.AreEqual('Notiz*|akzeptanzkriterien|', SectionNames(mSettings, mDetails));
+  mSettings.IssuesPreviewHiddenTextFields := 'notiz';
+  Assert.AreEqual('akzeptanzkriterien|', SectionNames(mSettings, mDetails), 'ausgeblendet');
+  mSettings.IssuesPreviewTextFields := False;
+  Assert.AreEqual('', SectionNames(mSettings, mDetails), 'abgeschaltet');
 end;
 
 procedure TAtlasIssueViewRulesTests.NamesReactions;
