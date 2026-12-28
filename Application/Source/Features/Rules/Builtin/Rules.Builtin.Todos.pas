@@ -136,187 +136,215 @@ type
     Range: TTextRange;
   end;
 
-{ TCommentedOutCodeRule }
+type
+  /// <summary>Eine Prüfung einer Datei auf auskommentierten Code.</summary>
+  TCommentedOutCodeScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Token der Datei.</summary>
+    FTokens: TArray<TPascalToken>;
+    /// <summary>So viele Codezeilen muss ein Block mindestens haben.</summary>
+    FMinLines: Integer;
+    /// <summary>Laufender Block aufeinanderfolgender Zeilenkommentare.</summary>
+    FRun: TArray<TCommentLine>;
+    /// <summary>Sind die Zeilen nach Abzug der Prosa am Anfang und Ende Code? AFirst/ALast: der Codeteil.</summary>
+    function IsCode(const ALines: TArray<TCommentLine>; out AFirst, ALast: Integer): Boolean;
+    /// <summary>Meldet ACount Zeilen Code im Bereich ARange; die Korrektur entfernt die Zeilen AFirstLine bis
+    /// ALastLine.</summary>
+    procedure Report(const ARange: TTextRange; ACount, AFirstLine, ALastLine: Integer);
+    /// <summary>Aufeinanderfolgende //-Zeilen: nur der Codeteil wird gemeldet und entfernt.</summary>
+    procedure Flush;
+    /// <summary>Steht das Token als Erstes in seiner Zeile?</summary>
+    function FirstInLine(AIndex: Integer): Boolean;
+    /// <summary>Mehrzeiliger { }- bzw. (* *)-Kommentar: jede Zeile des Inhalts für sich; entfernt wird der ganze
+    /// Kommentar.</summary>
+    procedure JudgeBlock(AIndex: Integer);
+    /// <summary>Zeilenkommentar: an den laufenden Block anhängen bzw. einen neuen beginnen.</summary>
+    procedure AddLineComment(const AToken: TPascalToken);
+    /// <summary>Index des ersten Tokens nach dem Dateikopf. Kommentare davor sind Lizenz und Beschreibung.</summary>
+    function FirstCodeToken: Integer;
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft alle Kommentare hinter dem Dateikopf.</summary>
+    procedure Run;
+  end;
 
-function TCommentedOutCodeRule.Descriptor: TRuleDescriptor;
+{ TCommentedOutCodeScan }
+
+constructor TCommentedOutCodeScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
 begin
-  Result := TRuleDescriptor.Create(cCommentedOutCodeRuleId, TRuleSeverity.Hint, cTexts[TTodosText.CommentedTitle].Text);
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
 end;
 
-procedure TCommentedOutCodeRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+function TCommentedOutCodeScan.IsCode(const ALines: TArray<TCommentLine>; out AFirst, ALast: Integer): Boolean;
 var
-  mTokens: TArray<TPascalToken>;
-  mMinLines: Integer;
-  mRun: TArray<TCommentLine>;
-
-  // Sind die Zeilen nach Abzug der Prosa am Anfang und Ende Code? AFirst/ALast: der Codeteil.
-  function IsCode(const ALines: TArray<TCommentLine>; out AFirst, ALast: Integer): Boolean;
-  var
-    mIndex, mSignals, mPrevious: Integer;
-    mTexts: TArray<string>;
+  mIndex, mSignals, mPrevious: Integer;
+  mTexts: TArray<string>;
+begin
+  Result := False;
+  AFirst := 0;
+  ALast := High(ALines);
+  while (AFirst <= ALast) and not TCommentedOutCodeRule.LooksLikeCode(ALines[AFirst].Text) do
   begin
-    Result := False;
-    AFirst := 0;
-    ALast := High(ALines);
-    while (AFirst <= ALast) and not LooksLikeCode(ALines[AFirst].Text) do
-    begin
-      Inc(AFirst);
-    end;
-    while (ALast >= AFirst) and not LooksLikeCode(ALines[ALast].Text) do
-    begin
-      Dec(ALast);
-    end;
-    if ALast - AFirst + 1 < mMinLines then
+    Inc(AFirst);
+  end;
+  while (ALast >= AFirst) and not TCommentedOutCodeRule.LooksLikeCode(ALines[ALast].Text) do
+  begin
+    Dec(ALast);
+  end;
+  if ALast - AFirst + 1 < FMinLines then
+  begin
+    Exit;
+  end;
+  // Beispiel in der Dokumentation: <code> im Kommentar oder eingeleitet von „…:“.
+  for mIndex := 0 to High(ALines) do
+  begin
+    if ContainsText(ALines[mIndex].Text, '<code') then
     begin
       Exit;
     end;
-    // Beispiel in der Dokumentation: <code> im Kommentar oder eingeleitet von „…:“.
-    for mIndex := 0 to High(ALines) do
-    begin
-      if ContainsText(ALines[mIndex].Text, '<code') then
-      begin
-        Exit;
-      end;
-    end;
-    mPrevious := AFirst - 1;
-    while (mPrevious >= 0) and (Trim(ALines[mPrevious].Text) = '') do
-    begin
-      Dec(mPrevious);
-    end;
-    if (mPrevious >= 0) and EndsStr(':', Trim(ALines[mPrevious].Text)) then
-    begin
-      Exit;
-    end;
-    mTexts := nil;
-    mSignals := 0;
-    for mIndex := AFirst to ALast do
-    begin
-      mTexts := mTexts + [ALines[mIndex].Text];
-      if LooksLikeCode(ALines[mIndex].Text) then
-      begin
-        Inc(mSignals);
-      end;
-    end;
-    Result := (mSignals * 2 >= Length(mTexts)) and ParsesAsCode(mTexts);
   end;
-
-  procedure Report(const ARange: TTextRange; ACount, AFirstLine, ALastLine: Integer);
+  mPrevious := AFirst - 1;
+  while (mPrevious >= 0) and (Trim(ALines[mPrevious].Text) = '') do
   begin
-    AReport.Add(ARange, cTexts[TTodosText.Commented].Fmt(
-      [ACount]), TRuleConfidence.Medium, [TRuleFix.Create(cTexts[TTodosText.RemoveCommented].Text,
-      [TTextEdit.Create(TTextRange.Create(AFirstLine, 0, ALastLine + 1, 0), '')])]);
+    Dec(mPrevious);
   end;
-
-  // Aufeinanderfolgende //-Zeilen: nur der Codeteil wird gemeldet und entfernt.
-  procedure Flush;
-  var
-    mFirst, mLast: Integer;
+  if (mPrevious >= 0) and EndsStr(':', Trim(ALines[mPrevious].Text)) then
   begin
-    if (Length(mRun) >= mMinLines) and IsCode(mRun, mFirst, mLast) then
-    begin
-      Report(TTextRange.Create(mRun[mFirst].Range.StartPos, mRun[mLast].Range.EndPos), mLast - mFirst + 1,
-        mRun[mFirst].Line, mRun[mLast].Line);
-    end;
-    mRun := nil;
+    Exit;
   end;
-
-  // Steht das Token als Erstes in seiner Zeile?
-  function FirstInLine(AIndex: Integer): Boolean;
+  mTexts := nil;
+  mSignals := 0;
+  for mIndex := AFirst to ALast do
   begin
-    Result := (AIndex = 0) or (mTokens[AIndex - 1].EndPos.Line < mTokens[AIndex].StartPos.Line);
+    mTexts := mTexts + [ALines[mIndex].Text];
+    if TCommentedOutCodeRule.LooksLikeCode(ALines[mIndex].Text) then
+    begin
+      Inc(mSignals);
+    end;
   end;
+  Result := (mSignals * 2 >= Length(mTexts)) and TCommentedOutCodeRule.ParsesAsCode(mTexts);
+end;
 
-  // Mehrzeiliger { }- bzw. (* *)-Kommentar: jede Zeile des Inhalts für sich; entfernt wird der ganze Kommentar.
-  procedure JudgeBlock(AIndex: Integer);
-  var
-    mToken: TPascalToken;
-    mInner: string;
-    mParts: TArray<string>;
-    mLines: TArray<TCommentLine>;
-    mIndex, mFirst, mLast: Integer;
-    mItem: TCommentLine;
+procedure TCommentedOutCodeScan.Report(const ARange: TTextRange; ACount, AFirstLine, ALastLine: Integer);
+begin
+  FReport.Add(ARange, cTexts[TTodosText.Commented].Fmt(
+    [ACount]), TRuleConfidence.Medium, [TRuleFix.Create(cTexts[TTodosText.RemoveCommented].Text,
+    [TTextEdit.Create(TTextRange.Create(AFirstLine, 0, ALastLine + 1, 0), '')])]);
+end;
+
+procedure TCommentedOutCodeScan.Flush;
+var
+  mFirst, mLast: Integer;
+begin
+  if (Length(FRun) >= FMinLines) and IsCode(FRun, mFirst, mLast) then
   begin
-    mToken := mTokens[AIndex];
-    if StartsStr('(*', mToken.Text) then
-    begin
-      mInner := Copy(mToken.Text, 3, Length(mToken.Text) - 4);
-    end
-    else
-    begin
-      mInner := Copy(mToken.Text, 2, Length(mToken.Text) - 2);
-    end;
-    mParts := TTextLines.SplitLines(mInner);
-    mLines := nil;
-    for mIndex := 0 to High(mParts) do
-    begin
-      mItem.Line := mToken.StartPos.Line + mIndex;
-      mItem.Text := mParts[mIndex];
-      mItem.Range := TTextRange.Create(mToken.StartPos, mToken.EndPos);
-      mLines := mLines + [mItem];
-    end;
-    // Nur wenn der Kommentar allein in seinen Zeilen steht, lässt er sich zeilenweise entfernen.
-    if not FirstInLine(AIndex) or ((AIndex < High(mTokens)) and
-      (mTokens[AIndex + 1].StartPos.Line = mToken.EndPos.Line)) then
-    begin
-      Exit;
-    end;
-    if IsCode(mLines, mFirst, mLast) then
-    begin
-      Report(TTextRange.Create(mToken.StartPos, mToken.EndPos), mLast - mFirst + 1, mToken.StartPos.Line,
-        mToken.EndPos.Line);
-    end;
+    Report(TTextRange.Create(FRun[mFirst].Range.StartPos, FRun[mLast].Range.EndPos), mLast - mFirst + 1,
+      FRun[mFirst].Line, FRun[mLast].Line);
   end;
+  FRun := nil;
+end;
 
-  // Zeilenkommentar: an den laufenden Block anhängen bzw. einen neuen beginnen.
-  procedure AddLineComment(const AToken: TPascalToken);
-  var
-    mItem: TCommentLine;
+function TCommentedOutCodeScan.FirstInLine(AIndex: Integer): Boolean;
+begin
+  Result := (AIndex = 0) or (FTokens[AIndex - 1].EndPos.Line < FTokens[AIndex].StartPos.Line);
+end;
+
+procedure TCommentedOutCodeScan.JudgeBlock(AIndex: Integer);
+var
+  mToken: TPascalToken;
+  mInner: string;
+  mParts: TArray<string>;
+  mLines: TArray<TCommentLine>;
+  mIndex, mFirst, mLast: Integer;
+  mItem: TCommentLine;
+begin
+  mToken := FTokens[AIndex];
+  if StartsStr('(*', mToken.Text) then
   begin
-    // XMLDoc bleibt stumm.
-    if StartsStr('///', AToken.Text) then
-    begin
-      Flush;
-      Exit;
-    end;
-    if (mRun <> nil) and (mRun[High(mRun)].Line + 1 <> AToken.StartPos.Line) then
-    begin
-      Flush;
-    end;
-    mItem.Line := AToken.StartPos.Line;
-    mItem.Text := Copy(AToken.Text, 3, MaxInt);
-    mItem.Range := TTextRange.Create(AToken.StartPos, AToken.EndPos);
-    mRun := mRun + [mItem];
-  end;
-
-  // Kommentare vor dem ersten Token sind der Dateikopf (Lizenz, Beschreibung).
-  function FirstCodeToken: Integer;
+    mInner := Copy(mToken.Text, 3, Length(mToken.Text) - 4);
+  end
+  else
   begin
-    Result := 0;
-    while (Result <= High(mTokens)) and (mTokens[Result].Kind in [TPascalTokenKind.Comment,
-      TPascalTokenKind.Directive]) do
-    begin
-      Inc(Result);
-    end;
+    mInner := Copy(mToken.Text, 2, Length(mToken.Text) - 2);
   end;
+  mParts := TTextLines.SplitLines(mInner);
+  mLines := nil;
+  for mIndex := 0 to High(mParts) do
+  begin
+    mItem.Line := mToken.StartPos.Line + mIndex;
+    mItem.Text := mParts[mIndex];
+    mItem.Range := TTextRange.Create(mToken.StartPos, mToken.EndPos);
+    mLines := mLines + [mItem];
+  end;
+  // Nur wenn der Kommentar allein in seinen Zeilen steht, lässt er sich zeilenweise entfernen.
+  if not FirstInLine(AIndex) or ((AIndex < High(FTokens)) and
+    (FTokens[AIndex + 1].StartPos.Line = mToken.EndPos.Line)) then
+  begin
+    Exit;
+  end;
+  if IsCode(mLines, mFirst, mLast) then
+  begin
+    Report(TTextRange.Create(mToken.StartPos, mToken.EndPos), mLast - mFirst + 1, mToken.StartPos.Line,
+      mToken.EndPos.Line);
+  end;
+end;
 
+procedure TCommentedOutCodeScan.AddLineComment(const AToken: TPascalToken);
+var
+  mItem: TCommentLine;
+begin
+  // XMLDoc bleibt stumm.
+  if StartsStr('///', AToken.Text) then
+  begin
+    Flush;
+    Exit;
+  end;
+  if (FRun <> nil) and (FRun[High(FRun)].Line + 1 <> AToken.StartPos.Line) then
+  begin
+    Flush;
+  end;
+  mItem.Line := AToken.StartPos.Line;
+  mItem.Text := Copy(AToken.Text, 3, MaxInt);
+  mItem.Range := TTextRange.Create(AToken.StartPos, AToken.EndPos);
+  FRun := FRun + [mItem];
+end;
+
+function TCommentedOutCodeScan.FirstCodeToken: Integer;
+begin
+  Result := 0;
+  while (Result <= High(FTokens)) and (FTokens[Result].Kind in [TPascalTokenKind.Comment,
+    TPascalTokenKind.Directive]) do
+  begin
+    Inc(Result);
+  end;
+end;
+
+procedure TCommentedOutCodeScan.Run;
 var
   mIndex: Integer;
   mToken: TPascalToken;
 begin
-  if AContext.Tree = nil then
+  if FContext.Tree = nil then
   begin
     Exit;
   end;
-  mTokens := AContext.Tree.Tokens;
-  mMinLines := TRuleOptions.Int(AContext.Options, 'minLines', cDefaultMinLines);
-  if mMinLines < 1 then
+  FTokens := FContext.Tree.Tokens;
+  FMinLines := TRuleOptions.Int(FContext.Options, 'minLines', TCommentedOutCodeRule.cDefaultMinLines);
+  if FMinLines < 1 then
   begin
-    mMinLines := cDefaultMinLines;
+    FMinLines := TCommentedOutCodeRule.cDefaultMinLines;
   end;
-  mRun := nil;
-  for mIndex := FirstCodeToken to High(mTokens) do
+  FRun := nil;
+  for mIndex := FirstCodeToken to High(FTokens) do
   begin
-    mToken := mTokens[mIndex];
+    mToken := FTokens[mIndex];
     if (mToken.Kind <> TPascalTokenKind.Comment) or not FirstInLine(mIndex) then
     begin
       Flush;
@@ -335,6 +363,25 @@ begin
     end;
   end;
   Flush;
+end;
+
+{ TCommentedOutCodeRule }
+
+function TCommentedOutCodeRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(cCommentedOutCodeRuleId, TRuleSeverity.Hint, cTexts[TTodosText.CommentedTitle].Text);
+end;
+
+procedure TCommentedOutCodeRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mScan: TCommentedOutCodeScan;
+begin
+  mScan := TCommentedOutCodeScan.Create(AContext, AReport);
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
+  end;
 end;
 
 class function TCommentedOutCodeRule.ParsesAsCode(const ALines: TArray<string>): Boolean;

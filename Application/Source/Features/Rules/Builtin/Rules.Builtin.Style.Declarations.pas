@@ -420,6 +420,175 @@ begin
   mScan.Run;
 end;
 
+const
+  cFormRoots: array[0..7] of string = ('TForm', 'TCustomForm', 'TFrame', 'TCustomFrame', 'TDataModule',
+    'TService', 'TWebModule', 'TCustomDataModule');
+
+type
+  /// <summary>Eine Prüfung einer Unit auf Variablen im Interface-Teil.</summary>
+  TGlobalVariableScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Token der Datei.</summary>
+    FTokens: TArray<TPascalToken>;
+    /// <summary>Klassen der Unit, die ein Formular, Frame oder Datenmodul sind.</summary>
+    FFormClasses: TArray<string>;
+    /// <summary>Auch die Variablen von Formularen melden (Option includeFormVariables).</summary>
+    FIncludeForms: Boolean;
+    /// <summary>Quelltext des Knotens ANode ohne Leerraum am Rand.</summary>
+    function NodeText(ANode: TSyntaxNode): string;
+    /// <summary>Klasse mit Vorfahren in einer Unit mit Formulardatei bzw. direkter Nachfahre einer bekannten
+    /// Designerklasse?</summary>
+    function IsFormClass(ATypeDecl: TSyntaxNode): Boolean;
+    /// <summary>Klassen der Unit, die ein Formular, Frame oder Datenmodul sind: mit Formulardatei jede Klasse mit
+    /// Vorfahren, sonst die direkten Nachfahren bekannter Designerklassen.</summary>
+    procedure CollectForms(ANode: TSyntaxNode);
+    /// <summary>Bereich des Namens AName in der Deklaration ADecl; ohne Fund die ganze Deklaration.</summary>
+    function NameRange(ADecl: TSyntaxNode; const AName: string): TTextRange;
+    /// <summary>Meldet die Variablen des var-Abschnitts ASection.</summary>
+    procedure CheckSection(ASection: TSyntaxNode);
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die var-Abschnitte des Interface-Teils.</summary>
+    procedure Run;
+  end;
+
+{ TGlobalVariableScan }
+
+constructor TGlobalVariableScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TGlobalVariableScan.NodeText(ANode: TSyntaxNode): string;
+begin
+  Result := Trim(Copy(FContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
+end;
+
+function TGlobalVariableScan.IsFormClass(ATypeDecl: TSyntaxNode): Boolean;
+var
+  mBody, mAncestor: TSyntaxNode;
+begin
+  Result := False;
+  mBody := ATypeDecl.FindChild(TSyntaxKind.ClassType);
+  if mBody = nil then
+  begin
+    Exit;
+  end;
+  mAncestor := mBody.FindChild(TSyntaxKind.TypeReference);
+  Result := (mAncestor <> nil) and ((FContext.FormText <> '') or MatchText(NodeText(mAncestor), cFormRoots));
+end;
+
+procedure TGlobalVariableScan.CollectForms(ANode: TSyntaxNode);
+var
+  mPending: TStack<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mIndex: Integer;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ANode);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      if mNode.Kind = TSyntaxKind.TypeDecl then
+      begin
+        if IsFormClass(mNode) then
+        begin
+          FFormClasses := FFormClasses + [mNode.Name];
+        end;
+        Continue;
+      end;
+      if mNode.Kind in [TSyntaxKind.Block, TSyntaxKind.AsmBlock, TSyntaxKind.RoutineDecl] then
+      begin
+        Continue;
+      end;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+function TGlobalVariableScan.NameRange(ADecl: TSyntaxNode; const AName: string): TTextRange;
+var
+  mIndex: Integer;
+begin
+  Result := TTextRange.Create(ADecl.StartPos, ADecl.EndPos);
+  // Nur die Token der Deklaration, binär angesprungen statt die ganze Datei (#1342).
+  mIndex := TSyntaxTree.FirstTokenOf(FTokens, ADecl.StartOffset);
+  while (mIndex <= High(FTokens)) and (FTokens[mIndex].Offset < ADecl.EndOffset) do
+  begin
+    if (FTokens[mIndex].Kind = TPascalTokenKind.Identifier) and SameText(FTokens[mIndex].Text, AName) then
+    begin
+      Exit(TTextRange.Create(FTokens[mIndex].StartPos, FTokens[mIndex].EndPos));
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+procedure TGlobalVariableScan.CheckSection(ASection: TSyntaxNode);
+var
+  mIndex: Integer;
+  mDecl, mTypeRef: TSyntaxNode;
+  mName: string;
+begin
+  for mIndex := 0 to ASection.ChildCount - 1 do
+  begin
+    mDecl := ASection[mIndex];
+    if mDecl.Kind <> TSyntaxKind.VarDecl then
+    begin
+      Continue;
+    end;
+    mTypeRef := mDecl.FindChild(TSyntaxKind.TypeReference);
+    if not FIncludeForms and (mTypeRef <> nil) and MatchText(NodeText(mTypeRef), FFormClasses) then
+    begin
+      Continue;
+    end;
+    for mName in mDecl.Name.Split([',']) do
+    begin
+      FReport.Add(NameRange(mDecl, Trim(mName)), cTexts[TStyleDeclarationsText.Global].Fmt([Trim(mName)]));
+    end;
+  end;
+end;
+
+procedure TGlobalVariableScan.Run;
+var
+  mInterfacePart: TSyntaxNode;
+  mIndex: Integer;
+begin
+  if (FContext.Tree = nil) or (FContext.Tree.Root = nil) then
+  begin
+    Exit;
+  end;
+  mInterfacePart := FContext.Tree.Root.FindChild(TSyntaxKind.InterfaceSection);
+  if mInterfacePart = nil then
+  begin
+    Exit;
+  end;
+  FTokens := FContext.Tree.Tokens;
+  FIncludeForms := TRuleOptions.Bool(FContext.Options, 'includeFormVariables', False);
+  FFormClasses := nil;
+  CollectForms(mInterfacePart);
+  for mIndex := 0 to mInterfacePart.ChildCount - 1 do
+  begin
+    if mInterfacePart[mIndex].Kind = TSyntaxKind.VarSection then
+    begin
+      CheckSection(mInterfacePart[mIndex]);
+    end;
+  end;
+end;
+
 { TGlobalVariableRule }
 
 function TGlobalVariableRule.Descriptor: TRuleDescriptor;
@@ -429,136 +598,14 @@ begin
 end;
 
 procedure TGlobalVariableRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
-const
-  cFormRoots: array[0..7] of string = ('TForm', 'TCustomForm', 'TFrame', 'TCustomFrame', 'TDataModule',
-    'TService', 'TWebModule', 'TCustomDataModule');
 var
-  mTokens: TArray<TPascalToken>;
-  mFormClasses: TArray<string>;
-  mIncludeForms: Boolean;
-
-  function NodeText(ANode: TSyntaxNode): string;
-  begin
-    Result := Trim(Copy(AContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
-  end;
-
-  // Klasse mit Vorfahren in einer Unit mit Formulardatei bzw. direkter Nachfahre einer bekannten Designerklasse?
-  function IsFormClass(ATypeDecl: TSyntaxNode): Boolean;
-  var
-    mBody, mAncestor: TSyntaxNode;
-  begin
-    Result := False;
-    mBody := ATypeDecl.FindChild(TSyntaxKind.ClassType);
-    if mBody = nil then
-    begin
-      Exit;
-    end;
-    mAncestor := mBody.FindChild(TSyntaxKind.TypeReference);
-    Result := (mAncestor <> nil) and ((AContext.FormText <> '') or MatchText(NodeText(mAncestor), cFormRoots));
-  end;
-
-  // Klassen der Unit, die ein Formular, Frame oder Datenmodul sind: mit Formulardatei jede Klasse mit
-  // Vorfahren, sonst die direkten Nachfahren bekannter Designerklassen.
-  procedure CollectForms(ANode: TSyntaxNode);
-  var
-    mPending: TStack<TSyntaxNode>;
-    mNode: TSyntaxNode;
-    mIndex: Integer;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ANode);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        if mNode.Kind = TSyntaxKind.TypeDecl then
-        begin
-          if IsFormClass(mNode) then
-          begin
-            mFormClasses := mFormClasses + [mNode.Name];
-          end;
-          Continue;
-        end;
-        if mNode.Kind in [TSyntaxKind.Block, TSyntaxKind.AsmBlock, TSyntaxKind.RoutineDecl] then
-        begin
-          Continue;
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
-  function NameRange(ADecl: TSyntaxNode; const AName: string): TTextRange;
-  var
-    mIndex: Integer;
-  begin
-    Result := TTextRange.Create(ADecl.StartPos, ADecl.EndPos);
-    // Nur die Token der Deklaration, binär angesprungen statt die ganze Datei (#1342).
-    mIndex := TSyntaxTree.FirstTokenOf(mTokens, ADecl.StartOffset);
-    while (mIndex <= High(mTokens)) and (mTokens[mIndex].Offset < ADecl.EndOffset) do
-    begin
-      if (mTokens[mIndex].Kind = TPascalTokenKind.Identifier) and SameText(mTokens[mIndex].Text, AName) then
-      begin
-        Exit(TTextRange.Create(mTokens[mIndex].StartPos, mTokens[mIndex].EndPos));
-      end;
-      Inc(mIndex);
-    end;
-  end;
-
-  procedure CheckSection(ASection: TSyntaxNode);
-  var
-    mIndex: Integer;
-    mDecl, mTypeRef: TSyntaxNode;
-    mName: string;
-  begin
-    for mIndex := 0 to ASection.ChildCount - 1 do
-    begin
-      mDecl := ASection[mIndex];
-      if mDecl.Kind <> TSyntaxKind.VarDecl then
-      begin
-        Continue;
-      end;
-      mTypeRef := mDecl.FindChild(TSyntaxKind.TypeReference);
-      if not mIncludeForms and (mTypeRef <> nil) and MatchText(NodeText(mTypeRef), mFormClasses) then
-      begin
-        Continue;
-      end;
-      for mName in mDecl.Name.Split([',']) do
-      begin
-        AReport.Add(NameRange(mDecl, Trim(mName)), cTexts[TStyleDeclarationsText.Global].Fmt([Trim(mName)]));
-      end;
-    end;
-  end;
-
-var
-  mInterfacePart: TSyntaxNode;
-  mIndex: Integer;
+  mScan: TGlobalVariableScan;
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
-  begin
-    Exit;
-  end;
-  mInterfacePart := AContext.Tree.Root.FindChild(TSyntaxKind.InterfaceSection);
-  if mInterfacePart = nil then
-  begin
-    Exit;
-  end;
-  mTokens := AContext.Tree.Tokens;
-  mIncludeForms := TRuleOptions.Bool(AContext.Options, 'includeFormVariables', False);
-  mFormClasses := nil;
-  CollectForms(mInterfacePart);
-  for mIndex := 0 to mInterfacePart.ChildCount - 1 do
-  begin
-    if mInterfacePart[mIndex].Kind = TSyntaxKind.VarSection then
-    begin
-      CheckSection(mInterfacePart[mIndex]);
-    end;
+  mScan := TGlobalVariableScan.Create(AContext, AReport);
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
   end;
 end;
 
