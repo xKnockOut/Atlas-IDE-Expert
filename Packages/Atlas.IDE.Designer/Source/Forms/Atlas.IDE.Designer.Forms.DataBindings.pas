@@ -30,22 +30,12 @@ uses
   Atlas.IDE.Designer.Forms.Contract.DataBindings;
 
 type
-  TAtlasDataBindings = class
+  TAtlasDataBindings = class(TInterfacedObject, IAtlasDataBindings)
   public
     /// <summary>Objekte des Formulartexts AObjects im Modul AModule (Persistente Felder an ihrer Datenmenge).
     /// </summary>
     class function ObjectsOf(const AModule: string; const AObjects: TArray<TAtlasFormObject>)
       : TArray<TAtlasBindingObject>; static;
-    /// <summary>Glieder zur Auswahl ASelected (Name im Modul AModule) über alle Objekte AAll.</summary>
-    class function Trail(const AAll: TArray<TAtlasBindingObject>; const AModule, ASelected: string)
-      : TAtlasBindingTrail; static;
-    /// <summary>Kennung der Objekte und ihrer Verweise, um Änderungen zu erkennen.</summary>
-    class function Signature(const AAll: TArray<TAtlasBindingObject>): string; static;
-  end;
-
-  /// <summary>IAtlasDataBindings über die Klassenmethoden von TAtlasDataBindings (für das Hosting).</summary>
-  TAtlasDataBindingsService = class(TInterfacedObject, IAtlasDataBindings)
-  public
     /// <inheritdoc/>
     function Trail(const AAll: TArray<TAtlasBindingObject>; const AModule, ASelected: string)
       : TAtlasBindingTrail;
@@ -479,7 +469,7 @@ begin
   end;
 end;
 
-class function TAtlasDataBindings.Trail(const AAll: TArray<TAtlasBindingObject>; const AModule, ASelected: string)
+function TAtlasDataBindings.Trail(const AAll: TArray<TAtlasBindingObject>; const AModule, ASelected: string)
   : TAtlasBindingTrail;
 var
   mGraph: TBindingGraph;
@@ -498,7 +488,7 @@ begin
   end;
 end;
 
-class function TAtlasDataBindings.Signature(const AAll: TArray<TAtlasBindingObject>): string;
+function TAtlasDataBindings.Signature(const AAll: TArray<TAtlasBindingObject>): string;
 var
   mObject: TAtlasBindingObject;
   mBuilder: TStringBuilder;
@@ -518,19 +508,6 @@ begin
   finally
     mBuilder.Free;
   end;
-end;
-
-{ TAtlasDataBindingsService }
-
-function TAtlasDataBindingsService.Trail(const AAll: TArray<TAtlasBindingObject>; const AModule,
-    ASelected: string) : TAtlasBindingTrail;
-begin
-  Result := TAtlasDataBindings.Trail(AAll, AModule, ASelected);
-end;
-
-function TAtlasDataBindingsService.Signature(const AAll: TArray<TAtlasBindingObject>): string;
-begin
-  Result := TAtlasDataBindings.Signature(AAll);
 end;
 
 end.

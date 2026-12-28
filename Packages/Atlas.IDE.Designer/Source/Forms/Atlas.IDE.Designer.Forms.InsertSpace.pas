@@ -22,21 +22,20 @@ uses
   Atlas.IDE.Designer.Forms.Contract.InsertSpace;
 
 type
-  TAtlasInsertSpace = class
+  TAtlasInsertSpace = class(TInterfacedObject, IAtlasInsertSpace)
+  private
+    /// <summary>Ende der nutzbaren Fläche: Rand oder Beginn des ersten am Ende ausgerichteten.</summary>
+    function Limit(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; const AClient: TRect): Integer;
+    /// <summary>Ende des Inhalts ohne Align; -1 ohne solche Steuerelemente.</summary>
+    function Extent(const AItems: TArray<TAtlasSpaceItem>; const ABounds: TArray<TRect>; AAxis: TAtlasSpaceAxis):
+      Integer;
+    /// <summary>Wachstum des Parents nach den Regeln oben.</summary>
+    function GrowOf(const AItems: TArray<TAtlasSpaceItem>; const ABounds: TArray<TRect>; AAxis: TAtlasSpaceAxis;
+      AAmount: Integer; const AClient: TRect): Integer;
   public
     /// <summary>Betrag begrenzt: Entfernen (AAmount &lt; 0) höchstens bis zum nächsten Steuerelement davor.</summary>
-    class function Clamp(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; ALine, AAmount: Integer;
-      const AClient: TRect): Integer; static;
-    /// <summary>Platz AAmount (negativ: entfernen) an der Linie ALine einfügen.</summary>
-    class function Apply(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; ALine, AAmount: Integer;
-      const AClient: TRect; AGrowParent: Boolean): TAtlasSpaceResult; static;
-    /// <summary>Hintere Kante von ARect entlang der Achse: unten bei Zeilen, rechts bei Spalten.</summary>
-    class function EndOf(const ARect: TRect; AAxis: TAtlasSpaceAxis): Integer; static;
-  end;
-
-  /// <summary>IAtlasInsertSpace über die Klassenmethoden von TAtlasInsertSpace (für das Hosting).</summary>
-  TAtlasInsertSpaceService = class(TInterfacedObject, IAtlasInsertSpace)
-  public
+    function Clamp(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; ALine, AAmount: Integer;
+      const AClient: TRect): Integer;
     /// <inheritdoc/>
     function Apply(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; ALine, AAmount: Integer;
       const AClient: TRect; AGrowParent: Boolean): TAtlasSpaceResult;
@@ -88,12 +87,14 @@ begin
   end;
 end;
 
-/// <summary>Ende der nutzbaren Fläche: Rand oder Beginn des ersten am Ende ausgerichteten.</summary>
-function Limit(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; const AClient: TRect): Integer;
+{ TAtlasInsertSpace }
+
+function TAtlasInsertSpace.Limit(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis;
+  const AClient: TRect): Integer;
 var
   mItem: TAtlasSpaceItem;
 begin
-  Result := TAtlasInsertSpace.EndOf(AClient, AAxis);
+  Result := EndOf(AClient, AAxis);
   for mItem in AItems do
   begin
     if mItem.Align = TAtlasSpaceAlign.Far then
@@ -103,8 +104,8 @@ begin
   end;
 end;
 
-/// <summary>Ende des Inhalts ohne Align; -1 ohne solche Steuerelemente.</summary>
-function Extent(const AItems: TArray<TAtlasSpaceItem>; const ABounds: TArray<TRect>; AAxis: TAtlasSpaceAxis): Integer;
+function TAtlasInsertSpace.Extent(const AItems: TArray<TAtlasSpaceItem>; const ABounds: TArray<TRect>;
+  AAxis: TAtlasSpaceAxis): Integer;
 var
   mIndex: Integer;
 begin
@@ -113,14 +114,12 @@ begin
   begin
     if AItems[mIndex].Align = TAtlasSpaceAlign.None then
     begin
-      Result := Max(Result, TAtlasInsertSpace.EndOf(ABounds[mIndex], AAxis));
+      Result := Max(Result, EndOf(ABounds[mIndex], AAxis));
     end;
   end;
 end;
 
-{ TAtlasInsertSpace }
-
-class function TAtlasInsertSpace.Clamp(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis;
+function TAtlasInsertSpace.Clamp(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis;
   ALine, AAmount: Integer; const AClient: TRect): Integer;
 var
   mItem: TAtlasSpaceItem;
@@ -134,17 +133,16 @@ begin
   mFree := ALine - Lo(AClient, AAxis);
   for mItem in AItems do
   begin
-    if (mItem.Align = TAtlasSpaceAlign.None) and (TAtlasInsertSpace.EndOf(mItem.Bounds, AAxis) <= ALine) then
+    if (mItem.Align = TAtlasSpaceAlign.None) and (EndOf(mItem.Bounds, AAxis) <= ALine) then
     begin
-      mFree := Min(mFree, ALine - TAtlasInsertSpace.EndOf(mItem.Bounds, AAxis));
+      mFree := Min(mFree, ALine - EndOf(mItem.Bounds, AAxis));
     end;
   end;
   Result := Max(AAmount, -Max(mFree, 0));
 end;
 
-/// <summary>Wachstum des Parents nach den Regeln oben.</summary>
-function GrowOf(const AItems: TArray<TAtlasSpaceItem>; const ABounds: TArray<TRect>; AAxis: TAtlasSpaceAxis;
-  AAmount: Integer; const AClient: TRect): Integer;
+function TAtlasInsertSpace.GrowOf(const AItems: TArray<TAtlasSpaceItem>; const ABounds: TArray<TRect>;
+  AAxis: TAtlasSpaceAxis; AAmount: Integer; const AClient: TRect): Integer;
 var
   mLimit, mOld, mNew, mIndex: Integer;
   mOldRects: TArray<TRect>;
@@ -172,7 +170,7 @@ begin
   end;
 end;
 
-class function TAtlasInsertSpace.Apply(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis;
+function TAtlasInsertSpace.Apply(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis;
   ALine, AAmount: Integer; const AClient: TRect; AGrowParent: Boolean): TAtlasSpaceResult;
 var
   mIndex: Integer;
@@ -193,7 +191,7 @@ begin
     begin
       Result.Bounds[mIndex] := Shifted(mItem.Bounds, AAxis, Result.Amount);
     end
-    else if TAtlasInsertSpace.EndOf(mItem.Bounds, AAxis) <= ALine then
+    else if EndOf(mItem.Bounds, AAxis) <= ALine then
     begin
       Continue;
     end
@@ -213,26 +211,13 @@ begin
   end;
 end;
 
-class function TAtlasInsertSpace.EndOf(const ARect: TRect; AAxis: TAtlasSpaceAxis): Integer;
+function TAtlasInsertSpace.EndOf(const ARect: TRect; AAxis: TAtlasSpaceAxis): Integer;
 begin
   Result := ARect.Bottom;
   if AAxis = TAtlasSpaceAxis.Columns then
   begin
     Result := ARect.Right;
   end;
-end;
-
-{ TAtlasInsertSpaceService }
-
-function TAtlasInsertSpaceService.Apply(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; ALine,
-    AAmount: Integer; const AClient: TRect; AGrowParent: Boolean): TAtlasSpaceResult;
-begin
-  Result := TAtlasInsertSpace.Apply(AItems, AAxis, ALine, AAmount, AClient, AGrowParent);
-end;
-
-function TAtlasInsertSpaceService.EndOf(const ARect: TRect; AAxis: TAtlasSpaceAxis): Integer;
-begin
-  Result := TAtlasInsertSpace.EndOf(ARect, AAxis);
 end;
 
 end.

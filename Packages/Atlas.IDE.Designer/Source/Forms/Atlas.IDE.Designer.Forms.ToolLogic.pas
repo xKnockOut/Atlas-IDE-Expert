@@ -35,25 +35,25 @@ uses
 class function TAtlasDesignerToolLogics.New: TAtlasDesignerToolLogic;
 begin
   Result := Default(TAtlasDesignerToolLogic);
-  Result.BarItems := TAtlasBarItemsService.Create;
-  Result.SelectionBar := TAtlasSelectionBarService.Create;
-  Result.CaptionLayout := TAtlasCaptionLayoutService.Create;
-  Result.InlineCaption := TAtlasInlineCaptionService.Create;
-  Result.ContainerWrap := TAtlasContainerWrapService.Create;
-  Result.WrapOrder := TAtlasWrapOrderService.Create;
-  Result.DuplicateRow := TAtlasDuplicateRowService.Create;
-  Result.LabelPairs := TAtlasLabelPairsService.Create;
-  Result.NearAlign := TAtlasNearAlignService.Create;
-  Result.NearExceptionStores := TAtlasNearExceptionStoresService.Create;
-  Result.Magnifier := TAtlasMagnifierService.Create;
-  Result.Measure := TAtlasMeasureService.Create;
-  Result.Layers := TAtlasLayersService.Create;
-  Result.TabMarks := TAtlasTabMarksService.Create;
-  Result.TabOrder := TAtlasTabOrderService.Create;
-  Result.TabClickStates := TAtlasTabClickStatesService.Create;
-  Result.IconAlpha := TAtlasIconAlphaService.Create;
-  Result.PropertyPainter := TAtlasPropertyPainterService.Create;
-  Result.PaintMemories := TAtlasPaintMemoriesService.Create;
+  Result.BarItems := TAtlasBarItems.Create;
+  Result.SelectionBar := TAtlasSelectionBar.Create;
+  Result.CaptionLayout := TAtlasCaptionLayout.Create;
+  Result.InlineCaption := TAtlasInlineCaption.Create;
+  Result.ContainerWrap := TAtlasContainerWrap.Create;
+  Result.WrapOrder := TAtlasWrapOrder.Create;
+  Result.DuplicateRow := TAtlasDuplicateRow.Create;
+  Result.LabelPairs := TAtlasLabelPairs.Create;
+  Result.NearAlign := TAtlasNearAlign.Create;
+  Result.NearExceptionStores := TAtlasNearExceptionStores.Create;
+  Result.Magnifier := TAtlasMagnifier.Create;
+  Result.Measure := TAtlasMeasure.Create;
+  Result.Layers := TAtlasLayers.Create;
+  Result.TabMarks := TAtlasTabMarks.Create;
+  Result.TabOrder := TAtlasTabOrder.Create;
+  Result.TabClickStates := TAtlasTabClickStates.Create;
+  Result.IconAlpha := TAtlasIconAlpha.Create;
+  Result.PropertyPainter := TAtlasPropertyPainter.Create;
+  Result.PaintMemories := TAtlasPaintMemories.Create;
 end;
 
 end.

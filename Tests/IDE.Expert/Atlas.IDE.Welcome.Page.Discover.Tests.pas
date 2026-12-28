@@ -80,7 +80,8 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Commands.Usage,
   Atlas.Plugin.Commands.Tips,
-  Atlas.IDE.Welcome.Page.Discover;
+  Atlas.IDE.Welcome.Page.Discover,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cCatalog =
@@ -377,9 +378,9 @@ begin
   Assert.IsTrue(TAtlasDiscover.SettingOn(mSettings, 'undomultifile'), 'ohne Groß/klein');
   Assert.IsFalse(TAtlasDiscover.SettingOn(mSettings, 'KeyOverview'));
   // Auswahl: alles außer „off“ heißt an.
-  mSettings.WelcomePageWhatsNew := 'afterUpdate';
+  PutSetting(mSettings, 'WelcomePageWhatsNew', 'afterUpdate');
   Assert.IsTrue(TAtlasDiscover.SettingOn(mSettings, 'WelcomePageWhatsNew'));
-  mSettings.WelcomePageWhatsNew := 'off';
+  PutSetting(mSettings, 'WelcomePageWhatsNew', 'off');
   Assert.IsFalse(TAtlasDiscover.SettingOn(mSettings, 'WelcomePageWhatsNew'));
   Assert.IsFalse(TAtlasDiscover.SettingOn(mSettings, 'GibtEsNicht'), 'unbekannt: aus');
   Assert.IsFalse(TAtlasDiscover.SettingOn(mSettings, ''));

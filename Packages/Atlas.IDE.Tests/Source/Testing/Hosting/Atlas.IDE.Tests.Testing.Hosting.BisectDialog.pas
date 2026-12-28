@@ -18,6 +18,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.Bisect,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
@@ -49,10 +50,13 @@ type
     /// <summary>Wahl zum ModalResult des Fensters.</summary>
     class function ChoiceOf(AModalResult: TModalResult): TAtlasBisectChoice; static;
     /// <summary>Liste der Verursacher (für Tests).</summary>
+    [TestSeam]
     property List: TAtlasListView read FList;
     /// <summary>Knopf „Zum Verursacher“ (für Tests).</summary>
+    [TestSeam]
     property JumpButton: TButton read FJump;
     /// <summary>Knopf „Beide Tests im Debugger“ (für Tests).</summary>
+    [TestSeam]
     property DebugButton: TButton read FDebug;
   end;
 

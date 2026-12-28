@@ -34,6 +34,13 @@
       "default": 5000,
       "description": "Zeitgrenze der Szenarien dieses Satzes in Millisekunden."
     },
+    "readyTimeoutMs": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 1800000,
+      "default": 180000,
+      "description": "So lange wartet ein Szenario dieses Satzes höchstens, bis Atlas bereit ist (Server läuft, Index fertig); für große Projektgruppen höher setzen."
+    },
     "scenarios": {
       "type": "array",
       "items": {
@@ -193,6 +200,21 @@
         },
         {
           "$ref": "#/definitions/faultStep"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "restart"
+          ],
+          "properties": {
+            "restart": {
+              "enum": [
+                "hang.max"
+              ],
+              "description": "Messung neu beginnen: hang.max zählt erst ab hier, etwa nach dem Wechsel in den Designer."
+            }
+          }
         }
       ]
     },
@@ -263,6 +285,11 @@
           "type": "integer",
           "minimum": 0,
           "description": "Der Wert ist eine Zahl kleiner als diese (bei einer Liste: die Anzahl der Einträge), z. B. hang.max unter 500."
+        },
+        "atLeast": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Der Wert ist eine Zahl ab dieser (bei einer Liste: die Anzahl der Einträge), z. B. window.rows ab 1500."
         }
       },
       "oneOf": [
@@ -304,6 +331,11 @@
         {
           "required": [
             "below"
+          ]
+        },
+        {
+          "required": [
+            "atLeast"
           ]
         }
       ]
@@ -376,6 +408,11 @@
           "type": "integer",
           "minimum": 0,
           "description": "Der Wert ist eine Zahl kleiner als diese (bei einer Liste: die Anzahl der Einträge), z. B. hang.max unter 500."
+        },
+        "atLeast": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Der Wert ist eine Zahl ab dieser (bei einer Liste: die Anzahl der Einträge), z. B. window.rows ab 1500."
         }
       },
       "oneOf": [
@@ -417,6 +454,11 @@
         {
           "required": [
             "below"
+          ]
+        },
+        {
+          "required": [
+            "atLeast"
           ]
         }
       ]
@@ -684,6 +726,11 @@
           "type": "integer",
           "minimum": 0,
           "description": "Der Wert ist eine Zahl kleiner als diese (bei einer Liste: die Anzahl der Einträge), z. B. hang.max unter 500."
+        },
+        "atLeast": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Der Wert ist eine Zahl ab dieser (bei einer Liste: die Anzahl der Einträge), z. B. window.rows ab 1500."
         }
       },
       "oneOf": [
@@ -725,6 +772,11 @@
         {
           "required": [
             "below"
+          ]
+        },
+        {
+          "required": [
+            "atLeast"
           ]
         }
       ]

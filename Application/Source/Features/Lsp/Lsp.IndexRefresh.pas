@@ -35,7 +35,7 @@ type
     /// <summary>Setzt die Fehlerbehandlung des zugrunde liegenden Debouncers.</summary>
     procedure SetOnError(const AValue: TProc<Exception>);
   public
-    /// <summary>Bei ADelayMs = 0 läuft AApply sofort im aufrufenden Thread (Tests).</summary>
+    /// <summary>Bei ADelayMs = 0 läuft AApply sofort im aufrufenden Thread (in Tests).</summary>
     constructor Create(ADelayMs: Cardinal; const AApply: TIndexTextApply);
     /// <summary>Verwirft Geplantes und wartet auf eine laufende Übernahme.</summary>
     destructor Destroy; override;

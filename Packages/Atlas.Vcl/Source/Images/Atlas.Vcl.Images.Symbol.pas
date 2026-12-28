@@ -18,6 +18,7 @@ uses
   Vcl.Graphics,
   Vcl.Controls,
   Vcl.ImageCollection,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Style.Symbol;
 
 type
@@ -65,9 +66,11 @@ type
     /// DPI.</summary>
     property LogicalSize: Integer read FLogicalSize write SetLogicalSize;
     /// <summary>Zuletzt gezeichnete Variante und Bildgröße (für Tests).</summary>
+    [TestSeam]
     property ShownVariant: TAtlasSymbolVariant read FShownVariant;
     /// <summary>Breite des zuletzt gezeichneten Bildes in Gerätepixeln (für Tests); 0, solange nichts gezeichnet
     /// wurde.</summary>
+    [TestSeam]
     property ShownSize: Integer read FShownSize;
   end;
 

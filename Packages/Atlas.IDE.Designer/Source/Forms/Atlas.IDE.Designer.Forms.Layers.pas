@@ -17,22 +17,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Layers;
 
 type
-  TAtlasLayers = class
-  public
-    /// <summary>Indizes aller, die ARect schneiden, oberstes zuerst.</summary>
-    class function Stack(const AItems: TArray<TAtlasLayerItem>; const ARect: TRect): TArray<Integer>; static;
-    /// <summary>Neue Reihenfolge, wenn AIndex eine Ebene nach vorn (AForward) bzw. hinten geht; nil ohne
-    /// überlappendes Steuerelement derselben Art in dieser Richtung.</summary>
-    class function Step(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
-      AForward: Boolean): TArray<Integer>; static;
-    /// <summary>Neue Reihenfolge, wenn AIndex ganz nach vorn (AFront) bzw. hinten geht; nil, wenn es schon
-    /// dort liegt.</summary>
-    class function Extreme(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
-      AFront: Boolean): TArray<Integer>; static;
-  end;
-
-  /// <summary>IAtlasLayers über die Klassenmethoden von TAtlasLayers (für das Hosting).</summary>
-  TAtlasLayersService = class(TInterfacedObject, IAtlasLayers)
+  TAtlasLayers = class(TInterfacedObject, IAtlasLayers)
   public
     /// <inheritdoc/>
     function Stack(const AItems: TArray<TAtlasLayerItem>; const ARect: TRect): TArray<Integer>;
@@ -55,7 +40,7 @@ end;
 
 { TAtlasLayers }
 
-class function TAtlasLayers.Stack(const AItems: TArray<TAtlasLayerItem>; const ARect: TRect): TArray<Integer>;
+function TAtlasLayers.Stack(const AItems: TArray<TAtlasLayerItem>; const ARect: TRect): TArray<Integer>;
 var
   mIndex: Integer;
 begin
@@ -99,7 +84,7 @@ begin
     Overlap(AItems[AOther].Bounds, AItems[AIndex].Bounds);
 end;
 
-class function TAtlasLayers.Step(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
+function TAtlasLayers.Step(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
   AForward: Boolean): TArray<Integer>;
 var
   mOther: Integer;
@@ -127,7 +112,7 @@ begin
   end;
 end;
 
-class function TAtlasLayers.Extreme(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
+function TAtlasLayers.Extreme(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
   AFront: Boolean): TArray<Integer>;
 var
   mEdge, mOther: Integer;
@@ -158,25 +143,6 @@ begin
   begin
     Result := Moved(Length(AItems), AIndex, mEdge);
   end;
-end;
-
-{ TAtlasLayersService }
-
-function TAtlasLayersService.Stack(const AItems: TArray<TAtlasLayerItem>; const ARect: TRect): TArray<Integer>;
-begin
-  Result := TAtlasLayers.Stack(AItems, ARect);
-end;
-
-function TAtlasLayersService.Step(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
-    AForward: Boolean): TArray<Integer>;
-begin
-  Result := TAtlasLayers.Step(AItems, AIndex, AForward);
-end;
-
-function TAtlasLayersService.Extreme(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
-    AFront: Boolean): TArray<Integer>;
-begin
-  Result := TAtlasLayers.Extreme(AItems, AIndex, AFront);
 end;
 
 end.

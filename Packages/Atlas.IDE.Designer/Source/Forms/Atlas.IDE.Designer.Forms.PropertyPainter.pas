@@ -18,50 +18,15 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.IDE.Designer.Forms.Contract.PropertyPainter,
-  Atlas.IDE.Designer.Forms.Instances;
+  Atlas.IDE.Designer.Forms.Contract.PropertyPainter;
 
 type
-  TAtlasPropertyPainter = class
+  TAtlasPropertyPainter = class(TInterfacedObject, IAtlasPropertyPainter)
   public
     /// <summary>Gruppe der Eigenschaft AProperty (Schrift, Farben, Größe, …, Ereignisse, Übrige).</summary>
     class function GroupOf(const AProperty: TAtlasPaintProperty): TAtlasPaintGroup; static;
     /// <summary>Name der Gruppe AGroup.</summary>
     class function GroupName(AGroup: TAtlasPaintGroup): string; static;
-    /// <summary>Gruppen aus „font, colors, …“; unbekannte Namen fallen weg.</summary>
-    class function ParseGroups(const AText: string): TAtlasPaintGroups; static;
-    /// <summary>Zeilen für den Dialog in Gruppenreihenfolge.</summary>
-    class function Rows(const AProperties: TArray<TAtlasPaintProperty>): TArray<TAtlasPaintRow>; static;
-    /// <summary>Häkchen je Zeile: gemerkte Pfade (AHasRemembered) oder die Gruppen AGroups.</summary>
-    class function Preselect(const ARows: TArray<TAtlasPaintRow>; AGroups: TAtlasPaintGroups;
-      const ARemembered: TArray<string>; AHasRemembered: Boolean): TArray<Boolean>; static;
-    /// <summary>Gewählte Eigenschaften: Blätter mit Häkchen oder unter einem Knoten mit Häkchen.</summary>
-    class function Chosen(const ARows: TArray<TAtlasPaintRow>; const AChecked: TArray<Boolean>): TArray<string>; static;
-    /// <summary>Pfade aus AChosen, die AQuelle und das Ziel mit gleichem Typ haben; ASkipped: die übrigen.</summary>
-    class function Match(const ASource: TArray<TAtlasPaintProperty>; const AChosen: TArray<string>;
-      const ATarget: TArray<TAtlasPaintProperty>; out ASkipped: TArray<string>): TArray<string>; static;
-  end;
-
-  TAtlasPaintMemory = class
-  private
-    FClasses: TDictionary<string, TArray<string>>;
-  public
-    /// <summary>Legt einen leeren Speicher an.</summary>
-    constructor Create;
-    destructor Destroy; override;
-    /// <summary>Gemerkte Pfade für AClass; False ohne Eintrag.</summary>
-    function TryGet(const AClass: string; out APaths: TArray<string>): Boolean;
-    /// <summary>Merkt die gewählten Pfade APaths für die Klasse AClass.</summary>
-    procedure Put(const AClass: string; const APaths: TArray<string>);
-    /// <summary>Gemerkte Pfade als JSON.</summary>
-    function ToJson: string;
-    /// <summary>Ersetzt den Inhalt; False bei unbrauchbarem Text (Inhalt dann leer).</summary>
-    function LoadJson(const AText: string): Boolean;
-  end;
-
-  /// <summary>IAtlasPropertyPainter über die Klassenmethoden von TAtlasPropertyPainter (für das Hosting).</summary>
-  TAtlasPropertyPainterService = class(TInterfacedObject, IAtlasPropertyPainter)
-  public
     /// <inheritdoc/>
     function ParseGroups(const AText: string): TAtlasPaintGroups;
     /// <inheritdoc/>
@@ -76,9 +41,13 @@ type
       const ATarget: TArray<TAtlasPaintProperty>; out ASkipped: TArray<string>): TArray<string>;
   end;
 
-  /// <summary>TAtlasPaintMemory als IAtlasPaintMemory für das Hosting.</summary>
-  TAtlasPaintMemoryInstance = class(TAtlasHeldInstance<TAtlasPaintMemory>, IAtlasPaintMemory)
+  TAtlasPaintMemory = class(TInterfacedObject, IAtlasPaintMemory)
+  private
+    FClasses: TDictionary<string, TArray<string>>;
   public
+    /// <summary>Legt einen leeren Speicher an.</summary>
+    constructor Create;
+    destructor Destroy; override;
     /// <inheritdoc/>
     function TryGet(const AClass: string; out APaths: TArray<string>): Boolean;
     /// <inheritdoc/>
@@ -90,7 +59,7 @@ type
   end;
 
   /// <summary>IAtlasPaintMemories über die Klassen dieser Unit.</summary>
-  TAtlasPaintMemoriesService = class(TInterfacedObject, IAtlasPaintMemories)
+  TAtlasPaintMemories = class(TInterfacedObject, IAtlasPaintMemories)
   public
     /// <inheritdoc/>
     function New: IAtlasPaintMemory;
@@ -186,7 +155,7 @@ begin
   Result := cGroupNames[AGroup];
 end;
 
-class function TAtlasPropertyPainter.ParseGroups(const AText: string): TAtlasPaintGroups;
+function TAtlasPropertyPainter.ParseGroups(const AText: string): TAtlasPaintGroups;
 var
   mPart: string;
   mGroup: TAtlasPaintGroup;
@@ -292,7 +261,7 @@ begin
   end;
 end;
 
-class function TAtlasPropertyPainter.Rows(const AProperties: TArray<TAtlasPaintProperty>): TArray<TAtlasPaintRow>;
+function TAtlasPropertyPainter.Rows(const AProperties: TArray<TAtlasPaintProperty>): TArray<TAtlasPaintRow>;
 var
   mGroup: TAtlasPaintGroup;
 begin
@@ -304,7 +273,7 @@ begin
   FixParents(Result);
 end;
 
-class function TAtlasPropertyPainter.Preselect(const ARows: TArray<TAtlasPaintRow>; AGroups: TAtlasPaintGroups;
+function TAtlasPropertyPainter.Preselect(const ARows: TArray<TAtlasPaintRow>; AGroups: TAtlasPaintGroups;
   const ARemembered: TArray<string>; AHasRemembered: Boolean): TArray<Boolean>;
 var
   mIndex, mChild: Integer;
@@ -337,7 +306,7 @@ begin
   end;
 end;
 
-class function TAtlasPropertyPainter.Chosen(const ARows: TArray<TAtlasPaintRow>;
+function TAtlasPropertyPainter.Chosen(const ARows: TArray<TAtlasPaintRow>;
   const AChecked: TArray<Boolean>): TArray<string>;
 var
   mIndex: Integer;
@@ -369,7 +338,7 @@ begin
   Result := False;
 end;
 
-class function TAtlasPropertyPainter.Match(const ASource: TArray<TAtlasPaintProperty>;
+function TAtlasPropertyPainter.Match(const ASource: TArray<TAtlasPaintProperty>;
   const AChosen: TArray<string>; const ATarget: TArray<TAtlasPaintProperty>;
   out ASkipped: TArray<string>): TArray<string>;
 var
@@ -479,64 +448,11 @@ begin
   end;
 end;
 
-{ TAtlasPropertyPainterService }
+{ TAtlasPaintMemories }
 
-function TAtlasPropertyPainterService.ParseGroups(const AText: string): TAtlasPaintGroups;
+function TAtlasPaintMemories.New: IAtlasPaintMemory;
 begin
-  Result := TAtlasPropertyPainter.ParseGroups(AText);
-end;
-
-function TAtlasPropertyPainterService.Rows(const AProperties: TArray<TAtlasPaintProperty>): TArray<TAtlasPaintRow>;
-begin
-  Result := TAtlasPropertyPainter.Rows(AProperties);
-end;
-
-function TAtlasPropertyPainterService.Preselect(const ARows: TArray<TAtlasPaintRow>; AGroups: TAtlasPaintGroups;
-    const ARemembered: TArray<string>; AHasRemembered: Boolean): TArray<Boolean>;
-begin
-  Result := TAtlasPropertyPainter.Preselect(ARows, AGroups, ARemembered, AHasRemembered);
-end;
-
-function TAtlasPropertyPainterService.Chosen(const ARows: TArray<TAtlasPaintRow>;
-    const AChecked: TArray<Boolean>): TArray<string>;
-begin
-  Result := TAtlasPropertyPainter.Chosen(ARows, AChecked);
-end;
-
-function TAtlasPropertyPainterService.Match(const ASource: TArray<TAtlasPaintProperty>;
-    const AChosen: TArray<string>; const ATarget: TArray<TAtlasPaintProperty>;
-    out ASkipped: TArray<string>): TArray<string>;
-begin
-  Result := TAtlasPropertyPainter.Match(ASource, AChosen, ATarget, ASkipped);
-end;
-
-{ TAtlasPaintMemoryInstance }
-
-function TAtlasPaintMemoryInstance.TryGet(const AClass: string; out APaths: TArray<string>): Boolean;
-begin
-  Result := FImpl.TryGet(AClass, APaths);
-end;
-
-procedure TAtlasPaintMemoryInstance.Put(const AClass: string; const APaths: TArray<string>);
-begin
-  FImpl.Put(AClass, APaths);
-end;
-
-function TAtlasPaintMemoryInstance.ToJson: string;
-begin
-  Result := FImpl.ToJson;
-end;
-
-function TAtlasPaintMemoryInstance.LoadJson(const AText: string): Boolean;
-begin
-  Result := FImpl.LoadJson(AText);
-end;
-
-{ TAtlasPaintMemoriesService }
-
-function TAtlasPaintMemoriesService.New: IAtlasPaintMemory;
-begin
-  Result := TAtlasPaintMemoryInstance.Create(TAtlasPaintMemory.Create, True);
+  Result := TAtlasPaintMemory.Create;
 end;
 
 end.

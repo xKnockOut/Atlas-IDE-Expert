@@ -110,9 +110,9 @@ type
     function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
     /// <summary>Abgleich der Zeilen AOld nach ANew für den Baum.</summary>
     function PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
-    /// <summary>Zeilen mit Kindern, aufsteigend (TAtlasStructure.RowsWithChildren).</summary>
+    /// <summary>Zeilen, die Kinder haben (die folgende Zeile liegt eine Ebene tiefer), aufsteigend.</summary>
     function RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
-    /// <summary>Erste Zeile der Komponente AName (TAtlasStructure.IndexOfName); -1 ohne.</summary>
+    /// <summary>Erste Zeile der Komponente AName (keine Verknüpfung, Groß-/Kleinschreibung egal); -1 ohne.</summary>
     function IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
   end;
 

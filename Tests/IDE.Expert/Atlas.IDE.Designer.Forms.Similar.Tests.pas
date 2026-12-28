@@ -35,7 +35,7 @@ type
     [Test]
     procedure NoReference;
     [Test]
-    procedure ServiceFindsForHosting;
+    procedure FindsForHosting;
   end;
 
 implementation
@@ -43,6 +43,12 @@ implementation
 uses
   Atlas.IDE.Designer.Forms.Similar,
   Atlas.IDE.Designer.Forms.Contract.Similar;
+
+/// <summary>Prüfling als IAtlasSimilar.</summary>
+function SimilarLogic: IAtlasSimilar;
+begin
+  Result := TAtlasSimilar.Create;
+end;
 
 function Item(const AName: string; const AClasses: TArray<string>; const AParent: string;
   AVisual: Boolean): TAtlasSimilarItem; overload;
@@ -99,7 +105,7 @@ end;
 function Find(const AItems: TArray<TAtlasSimilarItem>; AKind: TAtlasSimilarKind; AReference: Integer;
   const AArgument: string; AScope: TAtlasSimilarScope): string; overload;
 begin
-  Result := Names(AItems, TAtlasSimilar.Find(AItems, TAtlasSimilarQuery.Create(AKind, AReference, AScope,
+  Result := Names(AItems, SimilarLogic.Find(AItems, TAtlasSimilarQuery.Create(AKind, AReference, AScope,
     AArgument)));
 end;
 
@@ -131,12 +137,12 @@ var
 begin
   mItems := Form;
   mItems[1].Selected := True;
-  Assert.AreEqual('TEdit', TAtlasSimilar.CommonBase(mItems, 1), 'allein: die eigene Klasse');
+  Assert.AreEqual('TEdit', SimilarLogic.CommonBase(mItems, 1), 'allein: die eigene Klasse');
   mItems[3].Selected := True;
-  Assert.AreEqual('TCustomEdit', TAtlasSimilar.CommonBase(mItems, 1));
+  Assert.AreEqual('TCustomEdit', SimilarLogic.CommonBase(mItems, 1));
   Assert.AreEqual('edtName,edtOrt,mskPlz,edtSuche', Find(mItems, TAtlasSimilarKind.ClassAndDescendants, 1));
   mItems[5].Selected := True;
-  Assert.AreEqual('TWinControl', TAtlasSimilar.CommonBase(mItems, 1));
+  Assert.AreEqual('TWinControl', SimilarLogic.CommonBase(mItems, 1));
 end;
 
 procedure TAtlasSimilarTests.SameParentAndChildren;
@@ -194,7 +200,7 @@ begin
   Assert.AreEqual('pnlAdresse,edtName,edtOrt,mskPlz,pnlKnoepfe,cmbLand,btnOk,edtSuche,qryKunden',
     Find(mItems, TAtlasSimilarKind.Invert, 8));
   mItems[9].Selected := True;
-  Assert.AreEqual('TComponent', TAtlasSimilar.CommonBase(mItems, 8));
+  Assert.AreEqual('TComponent', SimilarLogic.CommonBase(mItems, 8));
   Assert.AreEqual('pnlAdresse,edtName,edtOrt,mskPlz,pnlKnoepfe,cmbLand,btnOk,edtSuche,dsKunden,qryKunden',
     Find(mItems, TAtlasSimilarKind.ClassAndDescendants, 8), 'nichtvisueller Bezug: auch Steuerelemente');
 end;
@@ -207,7 +213,7 @@ begin
   mItems[6].Selected := True;
   Assert.AreEqual('edtName,edtOrt', Names(mItems, TAtlasSimilar.Merge(mItems, [2, 1], False)));
   Assert.AreEqual('edtName,edtOrt,btnOk', Names(mItems, TAtlasSimilar.Merge(mItems, [2, 1, 99], True)));
-  Assert.AreEqual(6, TAtlasSimilar.Reference(mItems));
+  Assert.AreEqual(6, SimilarLogic.Reference(mItems));
 end;
 
 procedure TAtlasSimilarTests.OfferedValuesSkipLayout;
@@ -217,7 +223,7 @@ var
 begin
   mItem := Item('edtName', ['TEdit'], '');
   mItem.Values := ['Left = 8', 'Font.Name = ''Tahoma''', 'TabOrder = 0', 'Color = clInfoBk', 'Width = 121'];
-  mValues := TAtlasSimilar.OfferedValues(mItem);
+  mValues := SimilarLogic.OfferedValues(mItem);
   Assert.AreEqual(2, Integer(Length(mValues)));
   Assert.AreEqual('Font.Name = ''Tahoma''', mValues[0]);
   Assert.AreEqual('Color = clInfoBk', mValues[1]);
@@ -228,18 +234,18 @@ var
   mItems: TArray<TAtlasSimilarItem>;
 begin
   mItems := Form;
-  Assert.AreEqual(-1, TAtlasSimilar.Reference(mItems));
+  Assert.AreEqual(-1, SimilarLogic.Reference(mItems));
   Assert.AreEqual('', Find(mItems, TAtlasSimilarKind.SameClass, -1));
-  Assert.AreEqual('', TAtlasSimilar.CommonBase(mItems, 42));
+  Assert.AreEqual('', SimilarLogic.CommonBase(mItems, 42));
 end;
 
-procedure TAtlasSimilarTests.ServiceFindsForHosting;
+procedure TAtlasSimilarTests.FindsForHosting;
 var
   mSimilar: IAtlasSimilar;
   mItems: TArray<TAtlasSimilarItem>;
   mValues: TArray<string>;
 begin
-  mSimilar := TAtlasSimilarService.Create;
+  mSimilar := TAtlasSimilar.Create;
   mItems := Form;
   Assert.AreEqual(-1, mSimilar.Reference(mItems));
   mItems[1].Selected := True;

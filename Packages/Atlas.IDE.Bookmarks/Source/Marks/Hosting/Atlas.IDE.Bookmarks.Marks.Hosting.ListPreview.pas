@@ -25,6 +25,7 @@ uses
   Vcl.Controls,
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Editor.Contract,
   Atlas.Vcl.Popup.TitledTip;
 
@@ -98,6 +99,7 @@ type
     /// <summary>Überfahrene Zeile; -1 ohne.</summary>
     property HoveredIndex: Integer read FIndex;
     /// <summary>Lage der Maus (Bildschirm); Vorgabe Mouse.CursorPos, für Tests ersetzbar.</summary>
+    [TestSeam]
     property CursorAt: TFunc<TPoint> read FCursorAt write FCursorAt;
     /// <summary>Stil des Tooltips vor dem Zeigen (in der IDE ihr Thema); nil = Vorgabe des Tooltips.</summary>
     property Style: TAtlasListPreviewStyle read FStyle write FStyle;

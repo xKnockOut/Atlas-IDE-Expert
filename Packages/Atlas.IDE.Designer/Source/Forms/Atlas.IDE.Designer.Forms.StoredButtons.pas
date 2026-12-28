@@ -10,17 +10,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.StoredButtons;
 
 type
-  TAtlasIdeDesignerButtonStates = class
-  public
-    /// <summary>Zustand des Knopfs AId beim Anlegen des Werkzeugs; ADefault ohne gemerkten Zustand.</summary>
-    class function Pressed(const AId: string; ADefault: Boolean): Boolean; static;
-    /// <summary>Neuen Zustand des Knopfs AId nach einem Klick merken.</summary>
-    class procedure Remember(const AId: string; APressed: Boolean); static;
-  end;
-
-  /// <summary>IAtlasIdeDesignerButtonStates über die Klassenmethoden von TAtlasIdeDesignerButtonStates (für das
-  /// Hosting).</summary>
-  TAtlasIdeDesignerButtonStatesService = class(TInterfacedObject, IAtlasIdeDesignerButtonStates)
+  TAtlasIdeDesignerButtonStates = class(TInterfacedObject, IAtlasIdeDesignerButtonStates)
   public
     /// <inheritdoc/>
     function Pressed(const AId: string; ADefault: Boolean): Boolean;
@@ -35,7 +25,7 @@ uses
   Atlas.IDE.Designer.Forms.ButtonStates,
   Atlas.Plugin.Settings.Access;
 
-class function TAtlasIdeDesignerButtonStates.Pressed(const AId: string; ADefault: Boolean): Boolean;
+function TAtlasIdeDesignerButtonStates.Pressed(const AId: string; ADefault: Boolean): Boolean;
 begin
   Result := ADefault;
   if TAtlasSettings.Current.DesignerRememberButtons then
@@ -44,7 +34,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDesignerButtonStates.Remember(const AId: string; APressed: Boolean);
+procedure TAtlasIdeDesignerButtonStates.Remember(const AId: string; APressed: Boolean);
 var
   mNext: TAtlasPluginSettings;
   mText: string;
@@ -61,18 +51,6 @@ begin
   end;
   mNext.DesignerBarButtons := mText;
   TAtlasSettings.Update(mNext);
-end;
-
-{ TAtlasIdeDesignerButtonStatesService }
-
-function TAtlasIdeDesignerButtonStatesService.Pressed(const AId: string; ADefault: Boolean): Boolean;
-begin
-  Result := TAtlasIdeDesignerButtonStates.Pressed(AId, ADefault);
-end;
-
-procedure TAtlasIdeDesignerButtonStatesService.Remember(const AId: string; APressed: Boolean);
-begin
-  TAtlasIdeDesignerButtonStates.Remember(AId, APressed);
 end;
 
 end.

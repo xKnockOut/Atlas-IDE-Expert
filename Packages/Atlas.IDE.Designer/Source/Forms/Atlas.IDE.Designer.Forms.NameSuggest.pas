@@ -26,7 +26,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.NameSuggest;
 
 type
-  TAtlasNameSuggest = class
+  TAtlasNameSuggest = class(TInterfacedObject, IAtlasNameSuggest)
   public const
     cMaxWords = 3;
     /// <summary>Größter Abstand eines Labels links von der Komponente.</summary>
@@ -36,8 +36,8 @@ type
     /// <summary>Größter Versatz der linken Kanten bei einem Label darüber.</summary>
     cAboveShift = 16;
   public
-    /// <summary>Button1 bei TButton, Edit3 bei TEdit.</summary>
-    class function IsDefaultName(const AName, AClassName: string): Boolean; static;
+    /// <inheritdoc/>
+    function IsDefaultName(const AName, AClassName: string): Boolean;
     /// <summary>Präfix zur Klasse oder einem Vorfahren.</summary>
     class function Prefix(const AClassChain: TArray<string>; const ACustom: string): string; static;
     /// <summary>Wort in PascalCase aus AText; leer, wenn nichts übrig bleibt.</summary>
@@ -45,25 +45,6 @@ type
     /// <summary>Wort aus einem sprechenden Handler („DoExport“ → „Export“); leer bei einem Standardnamen, der mit
     /// AComponent beginnt.</summary>
     class function HandlerWord(const AHandler, AComponent: string): string; static;
-    /// <summary>Quellen aus „caption, label, handler, dataField“; Unbekanntes entfällt.</summary>
-    class function ParseSources(const AText: string): TArray<TAtlasNameSource>; static;
-    /// <summary>Beschriftung des Labels für die Komponente AName mit ABounds im Parent AParent; leer ohne.</summary>
-    class function LabelFor(const AName, AParent: string; const ABounds: TRect;
-      const ALabels: TArray<TAtlasNameLabel>): string; static;
-    /// <summary>Vorschläge für alle AInputs; ATaken sind die vorhandenen Namen des Formulars.</summary>
-    class function Propose(const AInputs: TArray<TAtlasNameInput>; const AOptions: TAtlasNameOptions;
-      const ATaken: TArray<string>): TArray<TAtlasNameProposal>; static;
-    /// <summary>Neuer Name eines Handlers, wenn er mit AOldName beginnt (Standardname); sonst leer.</summary>
-    class function HandlerName(const AHandler, AOldName, ANewName: string): string; static;
-    /// <summary>Stellen des Bezeichners AName in AText außerhalb von Zeichenketten und Kommentaren.</summary>
-    class function Places(const AText, AName: string): TArray<TAtlasNamePlace>; static;
-  end;
-
-  /// <summary>IAtlasNameSuggest über die Klassenmethoden von TAtlasNameSuggest (für das Hosting).</summary>
-  TAtlasNameSuggestService = class(TInterfacedObject, IAtlasNameSuggest)
-  public
-    /// <inheritdoc/>
-    function IsDefaultName(const AName, AClassName: string): Boolean;
     /// <inheritdoc/>
     function ParseSources(const AText: string): TArray<TAtlasNameSource>;
     /// <inheritdoc/>
@@ -139,7 +120,7 @@ end;
 
 { TAtlasNameSuggest }
 
-class function TAtlasNameSuggest.IsDefaultName(const AName, AClassName: string): Boolean;
+function TAtlasNameSuggest.IsDefaultName(const AName, AClassName: string): Boolean;
 var
   mBase: string;
   mIndex: Integer;
@@ -307,7 +288,7 @@ begin
   end;
 end;
 
-class function TAtlasNameSuggest.ParseSources(const AText: string): TArray<TAtlasNameSource>;
+function TAtlasNameSuggest.ParseSources(const AText: string): TArray<TAtlasNameSource>;
 var
   mPart: string;
   mSource: TAtlasNameSource;
@@ -345,7 +326,7 @@ begin
   Result := -1;
 end;
 
-class function TAtlasNameSuggest.LabelFor(const AName, AParent: string; const ABounds: TRect;
+function TAtlasNameSuggest.LabelFor(const AName, AParent: string; const ABounds: TRect;
   const ALabels: TArray<TAtlasNameLabel>): string;
 var
   mLabel: TAtlasNameLabel;
@@ -401,7 +382,7 @@ begin
   end;
 end;
 
-class function TAtlasNameSuggest.Propose(const AInputs: TArray<TAtlasNameInput>; const AOptions: TAtlasNameOptions;
+function TAtlasNameSuggest.Propose(const AInputs: TArray<TAtlasNameInput>; const AOptions: TAtlasNameOptions;
   const ATaken: TArray<string>): TArray<TAtlasNameProposal>;
 var
   mTaken: TArray<string>;
@@ -432,7 +413,7 @@ begin
     mBase := Prefix(AInputs[mIndex].ClassChain, AOptions.Prefixes) + mWord;
     Result[mIndex].NewName := mBase;
     mNumber := 1;
-    while TAtlasDesignerNames.Contains(mTaken, Result[mIndex].NewName) and
+    while (TAtlasDesignerNames.IndexOf(mTaken, Result[mIndex].NewName) >= 0) and
       not SameText(Result[mIndex].NewName, AInputs[mIndex].Name) do
     begin
       Inc(mNumber);
@@ -443,7 +424,7 @@ begin
   end;
 end;
 
-class function TAtlasNameSuggest.HandlerName(const AHandler, AOldName, ANewName: string): string;
+function TAtlasNameSuggest.HandlerName(const AHandler, AOldName, ANewName: string): string;
 begin
   Result := '';
   if (AOldName <> '') and StartsText(AOldName, AHandler) and (Length(AHandler) > Length(AOldName)) then
@@ -549,7 +530,7 @@ begin
     ((mEnd > Length(AText)) or not TTextChars.IsAsciiIdentChar(AText[mEnd]));
 end;
 
-class function TAtlasNameSuggest.Places(const AText, AName: string): TArray<TAtlasNamePlace>;
+function TAtlasNameSuggest.Places(const AText, AName: string): TArray<TAtlasNamePlace>;
 var
   mIndex, mLine, mLineStart: Integer;
   mPlace: TAtlasNamePlace;
@@ -584,40 +565,6 @@ begin
       mIndex := TTextChars.AsciiIdentEnd(AText, mIndex);
     end;
   end;
-end;
-
-{ TAtlasNameSuggestService }
-
-function TAtlasNameSuggestService.IsDefaultName(const AName, AClassName: string): Boolean;
-begin
-  Result := TAtlasNameSuggest.IsDefaultName(AName, AClassName);
-end;
-
-function TAtlasNameSuggestService.ParseSources(const AText: string): TArray<TAtlasNameSource>;
-begin
-  Result := TAtlasNameSuggest.ParseSources(AText);
-end;
-
-function TAtlasNameSuggestService.LabelFor(const AName, AParent: string; const ABounds: TRect;
-    const ALabels: TArray<TAtlasNameLabel>): string;
-begin
-  Result := TAtlasNameSuggest.LabelFor(AName, AParent, ABounds, ALabels);
-end;
-
-function TAtlasNameSuggestService.Propose(const AInputs: TArray<TAtlasNameInput>; const AOptions: TAtlasNameOptions;
-    const ATaken: TArray<string>): TArray<TAtlasNameProposal>;
-begin
-  Result := TAtlasNameSuggest.Propose(AInputs, AOptions, ATaken);
-end;
-
-function TAtlasNameSuggestService.HandlerName(const AHandler, AOldName, ANewName: string): string;
-begin
-  Result := TAtlasNameSuggest.HandlerName(AHandler, AOldName, ANewName);
-end;
-
-function TAtlasNameSuggestService.Places(const AText, AName: string): TArray<TAtlasNamePlace>;
-begin
-  Result := TAtlasNameSuggest.Places(AText, AName);
 end;
 
 end.

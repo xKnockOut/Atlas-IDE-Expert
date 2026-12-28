@@ -59,9 +59,9 @@ type
     [Test]
     procedure SortPlanUnchanged;
     [Test]
-    procedure ServiceMarksForHosting;
+    procedure MarksForHosting;
     [Test]
-    procedure ServiceGroupsForHosting;
+    procedure GroupsForHosting;
   end;
 
   [TestFixture]
@@ -85,7 +85,26 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.FormModel,
   Atlas.IDE.Designer.Forms.TabOrder,
-  Atlas.IDE.Designer.Forms.Contract.TabOrder;
+  Atlas.IDE.Designer.Forms.Contract.TabOrder,
+  Atlas.IDE.Designer.Forms.Contract.FormModel;
+
+/// <summary>Prüfling als IAtlasTabOrder.</summary>
+function TabOrderLogic: IAtlasTabOrder;
+begin
+  Result := TAtlasTabOrder.Create;
+end;
+
+/// <summary>Prüfling als IAtlasTabMarks.</summary>
+function TabMarksLogic: IAtlasTabMarks;
+begin
+  Result := TAtlasTabMarks.Create;
+end;
+
+/// <summary>Prüfling als IAtlasFormModel.</summary>
+function FormModelLogic: IAtlasFormModel;
+begin
+  Result := TAtlasFormModel.Create;
+end;
 
 const
   cCrLf = #13#10;
@@ -292,7 +311,7 @@ var
   mIndex, mParent: Integer;
 begin
   mStops := NestedStops;
-  mGroups := TAtlasTabOrder.Groups(mStops, 3);
+  mGroups := TabOrderLogic.Groups(mStops, 3);
   for mIndex := 0 to High(mStops) do
   begin
     mParent := TAtlasTabOrder.IndexOf(mStops, mStops[mIndex].ParentName);
@@ -316,13 +335,13 @@ var
   mIndex: Integer;
 begin
   mStops := NestedStops;
-  mGroups := TAtlasTabOrder.Groups(mStops, 6);
+  mGroups := TabOrderLogic.Groups(mStops, 6);
   Assert.AreEqual(-1, mGroups[0], 'edSuche hat keine Kinder');
   Assert.AreEqual(-1, mGroups[7], 'edPlz hat keine Kinder');
   Assert.AreEqual(0, mGroups[1], 'erster Container in Tab-Reihenfolge');
   Assert.IsTrue(mGroups[3] >= 0, 'verborgene Registerseite behält ihre Farbe');
   // Gleiche Eingabe in anderer Reihenfolge der Liste: gleiche Farben je Name.
-  mAgain := TAtlasTabOrder.Groups(TArray<TAtlasTabStop>.Create(mStops[10], mStops[9], mStops[8], mStops[7],
+  mAgain := TabOrderLogic.Groups(TArray<TAtlasTabStop>.Create(mStops[10], mStops[9], mStops[8], mStops[7],
     mStops[6], mStops[5], mStops[4], mStops[3], mStops[2], mStops[1], mStops[0]), 6);
   for mIndex := 0 to High(mStops) do
   begin
@@ -334,7 +353,7 @@ procedure TAtlasTabOrderTests.GroupsWithoutCount;
 var
   mGroups: TArray<Integer>;
 begin
-  mGroups := TAtlasTabOrder.Groups(NestedStops, 0);
+  mGroups := TabOrderLogic.Groups(NestedStops, 0);
   Assert.AreEqual(11, Integer(Length(mGroups)));
   Assert.AreEqual(-1, mGroups[1], 'ohne Farben keine Gruppe');
 end;
@@ -397,7 +416,7 @@ var
   mIndex: Integer;
   mPaths: TArray<string>;
 begin
-  mStops := TAtlasTabOrder.FromForm(TAtlasFormModel.Parse(cAdresse));
+  mStops := TAtlasTabOrder.FromForm(FormModelLogic.Parse(cAdresse));
   Assert.AreEqual(8, Integer(Length(mStops)));
   mIndex := TAtlasTabOrder.IndexOf(mStops, 'edtPlz');
   Assert.AreEqual('pnlPlz', mStops[mIndex].ParentName);
@@ -416,7 +435,7 @@ var
   mIssues: TArray<TAtlasTabIssue>;
   mOrders: TArray<Integer>;
 begin
-  mStops := TAtlasTabOrder.FromForm(TAtlasFormModel.Parse(cAdresse));
+  mStops := TAtlasTabOrder.FromForm(FormModelLogic.Parse(cAdresse));
   mIssues := TAtlasTabOrder.Issues(mStops, False);
   // Das Panel mit edtPlz (4) liegt oben rechts, vor dem OK-Button (3).
   Assert.AreEqual(Ord(TAtlasTabIssue.Jump), Ord(mIssues[TAtlasTabOrder.IndexOf(mStops, 'pnlPlz')]));
@@ -504,7 +523,7 @@ var
 begin
   mStops := [Stop('Edit1', 'Form1', 0, Rect(10, 10, 100, 30)), Stop('Edit2', 'Form1', 1, Rect(10, 40, 100, 60))];
   mStops[1].Shown := False;
-  mMarks := TAtlasTabMarks.Marks(mStops, False, False, nil, Point(5, 7), NotPicked);
+  mMarks := TabMarksLogic.Marks(mStops, False, False, nil, Point(5, 7), NotPicked);
   Assert.AreEqual(1, Integer(Length(mMarks)));
   Assert.AreEqual('Edit1', mMarks[0].Name);
   Assert.AreEqual('0', mMarks[0].Text);
@@ -525,7 +544,7 @@ begin
   mStops := [Stop('Edit1', 'Form1', 0, Rect(10, 10, 100, 30)), Stop('Edit2', 'Form1', 2, Rect(10, 40, 100, 60)),
     Stop('Edit3', 'Form1', 1, Rect(10, 70, 100, 90)), Stop('Static1', 'Form1', 3, Rect(10, 100, 100, 120))];
   mStops[3].Focusable := False;
-  mMarks := TAtlasTabMarks.Marks(mStops, False, False, nil, Point(0, 0),
+  mMarks := TabMarksLogic.Marks(mStops, False, False, nil, Point(0, 0),
     function(AName: string): Boolean
     begin
       Result := AName = 'Edit1';
@@ -559,8 +578,8 @@ var
 begin
   mStops := [Stop('Panel1', 'Form1', 2, Rect(0, 0, 200, 100)), Stop('Edit1', 'Panel1', 1, Rect(10, 10, 100, 30))];
   mStops[0].Container := True;
-  mGroups := TAtlasTabOrder.Groups(mStops, 3);
-  mMarks := TAtlasTabMarks.Marks(mStops, False, True, mGroups, Point(0, 0), NotPicked);
+  mGroups := TabOrderLogic.Groups(mStops, 3);
+  mMarks := TabMarksLogic.Marks(mStops, False, True, mGroups, Point(0, 0), NotPicked);
   Assert.AreEqual('2.1', mMarks[1].Text);
   Assert.IsTrue(mMarks[1].Nested);
   Assert.AreEqual(TAtlasTabOrder.NamedPath(mStops, 1), mMarks[1].Path);
@@ -576,10 +595,10 @@ begin
   mStops := [Stop('Panel1', 'Form1', 0, Rect(0, 0, 200, 100)), Stop('Edit1', 'Panel1', 0, Rect(10, 10, 100, 30)),
     Stop('Panel2', 'Form1', 1, Rect(0, 100, 200, 200))];
   mStops[2].Shown := False;
-  mFrames := TAtlasTabMarks.Frames(mStops, TArray<Integer>.Create(0, -1, 1));
+  mFrames := TabMarksLogic.Frames(mStops, TArray<Integer>.Create(0, -1, 1));
   Assert.AreEqual(1, Integer(Length(mFrames)));
   Assert.AreEqual(0, mFrames[0]);
-  Assert.AreEqual(0, Integer(Length(TAtlasTabMarks.Frames(mStops, nil))));
+  Assert.AreEqual(0, Integer(Length(TabMarksLogic.Frames(mStops, nil))));
 end;
 
 procedure TAtlasTabOrderTests.SortPlanWithUndo;
@@ -588,7 +607,7 @@ var
   mPlan: TAtlasTabSortPlan;
 begin
   mStops := [Stop('Edit1', 'Form1', 1, Rect(10, 10, 100, 30)), Stop('Edit2', 'Form1', 0, Rect(10, 40, 100, 60))];
-  mPlan := TAtlasTabMarks.SortPlan(mStops, False);
+  mPlan := TabMarksLogic.SortPlan(mStops, False);
   Assert.AreEqual(2, mPlan.Changed);
   Assert.IsTrue(Length(mPlan.Apply) > 0);
   Assert.AreEqual('Edit1', mPlan.Apply[0].Name);
@@ -606,12 +625,12 @@ var
   mPlan: TAtlasTabSortPlan;
 begin
   mStops := [Stop('Edit1', 'Form1', 0, Rect(10, 10, 100, 30)), Stop('Edit2', 'Form1', 1, Rect(10, 40, 100, 60))];
-  mPlan := TAtlasTabMarks.SortPlan(mStops, False);
+  mPlan := TabMarksLogic.SortPlan(mStops, False);
   Assert.AreEqual(0, mPlan.Changed);
   Assert.AreEqual(0, Integer(Length(mPlan.Apply)));
 end;
 
-procedure TAtlasTabOrderTests.ServiceMarksForHosting;
+procedure TAtlasTabOrderTests.MarksForHosting;
 var
   mMarks: IAtlasTabMarks;
   mStops: TArray<TAtlasTabStop>;
@@ -619,7 +638,7 @@ var
   mFrames: TArray<Integer>;
   mPlan: TAtlasTabSortPlan;
 begin
-  mMarks := TAtlasTabMarksService.Create;
+  mMarks := TAtlasTabMarks.Create;
   mStops := [Stop('Edit1', 'Form1', 1, Rect(10, 10, 100, 30)), Stop('Edit2', 'Form1', 0, Rect(10, 40, 100, 60))];
   mStops[1].Shown := False;
   mShown := mMarks.Marks(mStops, False, False, nil, Point(5, 7), NotPicked);
@@ -638,13 +657,13 @@ begin
   Assert.AreEqual(0, mFrames[0]);
 end;
 
-procedure TAtlasTabOrderTests.ServiceGroupsForHosting;
+procedure TAtlasTabOrderTests.GroupsForHosting;
 var
   mOrder: IAtlasTabOrder;
   mStops: TArray<TAtlasTabStop>;
   mGroups: TArray<Integer>;
 begin
-  mOrder := TAtlasTabOrderService.Create;
+  mOrder := TAtlasTabOrder.Create;
   mStops := NestedStops;
   mGroups := mOrder.Groups(mStops, 3);
   Assert.AreEqual(Integer(Length(mStops)), Integer(Length(mGroups)));
@@ -659,7 +678,7 @@ var
   mClicks: IAtlasTabClicks;
   mList: TArray<TAtlasTabAssignment>;
 begin
-  mStates := TAtlasTabClickStatesService.Create;
+  mStates := TAtlasTabClickStates.Create;
   mClicks := mStates.New;
   Assert.IsFalse(mClicks.Active);
   mClicks.Start(TArray<TAtlasTabStop>.Create(

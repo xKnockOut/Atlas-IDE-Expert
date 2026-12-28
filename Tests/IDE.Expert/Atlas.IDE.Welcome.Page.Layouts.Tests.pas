@@ -113,7 +113,9 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Layout,
-  Atlas.IDE.Welcome.Page.Layouts;
+  Atlas.IDE.Welcome.Page.Layouts,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.Plugin.Settings.TestSupport;
 
 function Section(const AId: string; AColumn: TAtlasWelcomeColumn): TAtlasWelcomeSection;
 begin
@@ -504,12 +506,12 @@ begin
   Assert.AreEqual('', Joined(TAtlasWelcomeCustomizing.Hidden(mSettings, [TAtlasWelcomeIds.cTests])));
   // „Neu in Atlas“ ist eine Auswahl: aus = off, an = afterUpdate.
   mSettings := TAtlasWelcomeCustomizing.WithSection(mSettings, TAtlasWelcomeIds.cNews, False);
-  Assert.AreEqual('off', mSettings.WelcomePageWhatsNew);
+  Assert.AreEqual('off', TAtlasWelcomeSettings.From(mSettings).WelcomePageWhatsNew);
   mSettings := TAtlasWelcomeCustomizing.WithSection(mSettings, TAtlasWelcomeIds.cNews, True);
-  Assert.AreEqual('afterUpdate', mSettings.WelcomePageWhatsNew);
-  mSettings.WelcomePageWhatsNew := 'always';
+  Assert.AreEqual('afterUpdate', TAtlasWelcomeSettings.From(mSettings).WelcomePageWhatsNew);
+  PutSetting(mSettings, 'WelcomePageWhatsNew', 'always');
   mSettings := TAtlasWelcomeCustomizing.WithSection(mSettings, TAtlasWelcomeIds.cNews, True);
-  Assert.AreEqual('always', mSettings.WelcomePageWhatsNew, 'schon an: unverändert');
+  Assert.AreEqual('always', TAtlasWelcomeSettings.From(mSettings).WelcomePageWhatsNew, 'schon an: unverändert');
 end;
 
 procedure TAtlasWelcomeCustomizingTests.LoadReadsVisibilityAndColumns;
@@ -520,7 +522,7 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.WelcomePageTests := False;
-  mSettings.WelcomePageColumns := 3;
+  PutSetting(mSettings, 'WelcomePageColumns', 3);
   mLayouts := TAtlasWelcomeCustomizing.Load(mSettings);
   Assert.AreEqual(3, mLayouts.Current.Columns);
   Assert.IsTrue(mLayouts.Current.SlotOf(TAtlasWelcomeIds.cTests, mSlot));
@@ -537,12 +539,13 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.WelcomePageTests := False;
   mSettings := TAtlasWelcomeCustomizing.Stored(mSettings, TAtlasWelcomeCustomizing.Load(mSettings));
-  Assert.AreEqual('', mSettings.WelcomePageLayouts, 'Ausblenden allein ist kein eigenes Layout');
-  Assert.AreEqual('Standard', mSettings.WelcomePageActiveLayout);
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts,
+    'Ausblenden allein ist kein eigenes Layout');
+  Assert.AreEqual('Standard', TAtlasWelcomeSettings.From(mSettings).WelcomePageActiveLayout);
   mLayouts := TAtlasWelcomeCustomizing.Load(mSettings);
   mLayouts := mLayouts.WithCurrent(mLayouts.Current.MovedTo(TAtlasWelcomeIds.cState, 0, TAtlasWelcomeIds.cContinue));
   mSettings := TAtlasWelcomeCustomizing.Stored(mSettings, mLayouts);
-  Assert.AreNotEqual('', mSettings.WelcomePageLayouts);
+  Assert.AreNotEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts);
   // Nach dem Neustart: die Kachel steht links oben.
   Assert.AreEqual(TAtlasWelcomeIds.cState,
     TAtlasWelcomeCustomizing.Load(mSettings).Current.Arrange(AtlasSections, 2)[0][0]);
@@ -560,21 +563,22 @@ begin
   mLayouts := mLayouts.WithCurrent(mLayouts.Current.WithVisible(TAtlasWelcomeIds.cTests, False).WithColumns(1));
   mSettings := TAtlasWelcomeCustomizing.Applied(mSettings, mLayouts);
   Assert.IsFalse(mSettings.WelcomePageTests);
-  Assert.AreEqual('Präsentation', mSettings.WelcomePageActiveLayout);
-  Assert.AreEqual(1, mSettings.WelcomePageColumns);
+  Assert.AreEqual('Präsentation', TAtlasWelcomeSettings.From(mSettings).WelcomePageActiveLayout);
+  Assert.AreEqual(1, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
   mSettings := TAtlasWelcomeCustomizing.Switched(mSettings, 'Arbeit');
-  Assert.AreEqual('Arbeit', mSettings.WelcomePageActiveLayout);
+  Assert.AreEqual('Arbeit', TAtlasWelcomeSettings.From(mSettings).WelcomePageActiveLayout);
   Assert.IsTrue(mSettings.WelcomePageTests);
-  Assert.AreEqual(2, mSettings.WelcomePageColumns);
+  Assert.AreEqual(2, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
   // In „Arbeit“ ausgeblendet: gilt nur dort.
-  mSettings.WelcomePageHelp := False;
+  PutSetting(mSettings, 'WelcomePageHelp', False);
   mSettings := TAtlasWelcomeCustomizing.Switched(mSettings, 'Präsentation');
   Assert.IsFalse(mSettings.WelcomePageTests);
-  Assert.IsTrue(mSettings.WelcomePageHelp);
-  Assert.AreEqual(1, mSettings.WelcomePageColumns);
+  Assert.IsTrue(TAtlasWelcomeSettings.From(mSettings).WelcomePageHelp);
+  Assert.AreEqual(1, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
   mSettings := TAtlasWelcomeCustomizing.Switched(mSettings, 'Arbeit');
-  Assert.IsFalse(mSettings.WelcomePageHelp);
-  Assert.AreEqual('Arbeit', TAtlasWelcomeCustomizing.Switched(mSettings, 'Fehlt').WelcomePageActiveLayout);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(mSettings).WelcomePageHelp);
+  Assert.AreEqual('Arbeit',
+    TAtlasWelcomeSettings.From(TAtlasWelcomeCustomizing.Switched(mSettings, 'Fehlt')).WelcomePageActiveLayout);
 end;
 
 procedure TAtlasWelcomeCustomizingTests.ResetRestoresAtlasLayout;
@@ -590,10 +594,10 @@ begin
   mLayouts := mLayouts.WithCurrent(mLayouts.Current.MovedTo(TAtlasWelcomeIds.cState, 0, '').WithWidth(
     TAtlasWelcomeIds.cNews, 2).WithColumns(3));
   mSettings := TAtlasWelcomeCustomizing.Stored(mSettings, mLayouts);
-  Assert.AreEqual(3, mSettings.WelcomePageColumns);
+  Assert.AreEqual(3, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
   mSettings := TAtlasWelcomeCustomizing.Reset(mSettings);
-  Assert.AreEqual('', mSettings.WelcomePageLayouts, 'ein Layout wie Atlas: Vorgabe');
-  Assert.AreEqual(2, mSettings.WelcomePageColumns);
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts, 'ein Layout wie Atlas: Vorgabe');
+  Assert.AreEqual(2, TAtlasWelcomeSettings.From(mSettings).WelcomePageColumns);
   Assert.IsFalse(mSettings.WelcomePageTests);
   // Gleich der Vorgabe mit denselben Einstellungen (Sichtbarkeit aus den Schaltern).
   mExpected := TAtlasWelcomeCustomizing.Load(mSettings).Current;
@@ -622,7 +626,7 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   mAdopted := TAtlasWelcomeCustomizing.Adopted(mSettings, [TAtlasWelcomeIds.cIssues, 'plugin.neu'], nil, mAdded);
   Assert.AreEqual(0, Integer(Length(mAdded)));
-  Assert.AreEqual('', mAdopted.WelcomePageLayouts);
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mAdopted).WelcomePageLayouts);
   // Ein gespeichertes Layout einer früheren Version ohne „Meine Issues“ und „Hilfe“.
   mLayout := TAtlasWelcomeLayout.Atlas.MovedTo(TAtlasWelcomeIds.cState, 0, '');
   for mIndex := High(mLayout.Slots) downto 0 do
@@ -676,8 +680,8 @@ end;
 function SettingsWithoutVersions: TAtlasPluginSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
-  Result.WelcomePageActiveLayout := 'Arbeit';
-  Result.WelcomePageLayouts := '[{"name":"Arbeit","columns":2,"slots":[' +
+  PutSetting(Result, 'WelcomePageActiveLayout', 'Arbeit');
+  PutSetting(Result, 'WelcomePageLayouts', '[{"name":"Arbeit","columns":2,"slots":[' +
     '{"id":"atlas.state","column":0,"width":1,"visible":true},' +
     '{"id":"atlas.continue","column":0,"width":1,"visible":true},' +
     '{"id":"atlas.projects","column":0,"width":1,"visible":true},' +
@@ -689,7 +693,7 @@ begin
     '{"id":"atlas.setup","column":1,"width":1,"visible":true},' +
     '{"id":"atlas.issues","column":0,"width":2,"visible":true},' +
     '{"id":"atlas.sprint","column":1,"width":1,"visible":true},' +
-    '{"id":"atlas.help","column":1,"width":1,"visible":true}]}]';
+    '{"id":"atlas.help","column":1,"width":1,"visible":true}]}]');
 end;
 
 procedure TAtlasWelcomeCustomizingTests.SavedLayoutGetsVersions;
@@ -735,8 +739,8 @@ const
 function TAtlasWelcomeOwnTilePlacesTests.Settings: TAtlasPluginSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
-  Result.WelcomePageWidgets := True;
-  Result.WelcomePageWidgetsItems := '[{"id":"a","type":"numbers"},{"id":"b","type":"numbers"}]';
+  PutSetting(Result, 'WelcomePageWidgets', True);
+  PutSetting(Result, 'WelcomePageWidgetsItems', '[{"id":"a","type":"numbers"},{"id":"b","type":"numbers"}]');
 end;
 
 procedure TAtlasWelcomeOwnTilePlacesTests.EyeWorksOnOwnTiles;
@@ -835,9 +839,11 @@ begin
   mLayouts := TAtlasWelcomeCustomizing.Load(mSettings);
   mLayouts := mLayouts.WithCurrent(mLayouts.Current.MovedTo(cTileA, 0, TAtlasWelcomeIds.cContinue));
   mSettings := TAtlasWelcomeCustomizing.Reset(TAtlasWelcomeCustomizing.Stored(mSettings, mLayouts));
-  Assert.AreEqual(Settings.WelcomePageWidgetsItems, mSettings.WelcomePageWidgetsItems);
+  Assert.AreEqual(TAtlasWelcomeSettings.From(Settings).WelcomePageWidgetsItems,
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageWidgetsItems);
   Assert.IsTrue(TAtlasWelcomeCustomizing.IsOn(mSettings, cTileA));
-  Assert.AreEqual('', mSettings.WelcomePageLayouts, 'wieder die Vorgabe; die Kachel rückt nach unten');
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts,
+    'wieder die Vorgabe; die Kachel rückt nach unten');
 end;
 
 procedure TAtlasWelcomeOwnTilePlacesTests.DeletedTileLeavesEveryLayout;
@@ -851,11 +857,12 @@ begin
   Assert.IsTrue(Step(mLayouts.Added('Arbeit', mNext), mLayouts, mNext));
   mSettings := TAtlasWelcomeCustomizing.Stored(mSettings, mLayouts);
   mSettings := TAtlasWelcomeCustomizing.Forgotten(mSettings, [cTileA]);
-  Assert.DoesNotContain(mSettings.WelcomePageLayouts, cTileA);
-  Assert.Contains(mSettings.WelcomePageLayouts, cTileB);
-  Assert.AreEqual('Arbeit', mSettings.WelcomePageActiveLayout);
-  Assert.AreEqual(mSettings.WelcomePageLayouts,
-    TAtlasWelcomeCustomizing.Forgotten(mSettings, ['atlas.widget.fremd']).WelcomePageLayouts);
+  Assert.DoesNotContain(TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts, cTileA);
+  Assert.Contains(TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts, cTileB);
+  Assert.AreEqual('Arbeit', TAtlasWelcomeSettings.From(mSettings).WelcomePageActiveLayout);
+  Assert.AreEqual(TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts,
+    TAtlasWelcomeSettings.From(TAtlasWelcomeCustomizing.Forgotten(mSettings,
+    ['atlas.widget.fremd'])).WelcomePageLayouts);
 end;
 
 initialization

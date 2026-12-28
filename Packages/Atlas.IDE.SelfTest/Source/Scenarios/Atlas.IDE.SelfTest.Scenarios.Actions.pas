@@ -84,6 +84,11 @@ begin
       Result := FHost.Disruption.LoadModule(AStep.Command, AError);
     TAtlasScenarioStepKind.Fault:
       Result := FHost.Disruption.InjectFault(AStep.Fault, AError);
+    TAtlasScenarioStepKind.Restart:
+      begin
+        StartClock;
+        Result := True;
+      end;
   else
     Result := TAtlasScenarioKeys.Parse(AStep.Command, mKey);
     if Result then

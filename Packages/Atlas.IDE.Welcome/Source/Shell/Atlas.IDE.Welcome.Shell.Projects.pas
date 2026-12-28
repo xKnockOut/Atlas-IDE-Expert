@@ -112,6 +112,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
@@ -213,7 +214,7 @@ begin
     TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeProjectsTitle), cOrder, TAtlasWelcomeColumn.Left,
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.WelcomePageProjectStatus;
+      Result := TAtlasWelcomeSettings.Current.WelcomePageProjectStatus;
     end);
 end;
 
@@ -266,7 +267,7 @@ begin
     begin
       Result := TAtlasProjectSummaries.Load(mRoot, AProject, ASummary);
     end,
-    TAtlasSettings.Current.WelcomePageMaxProjects);
+    TAtlasWelcomeSettings.Current.WelcomePageMaxProjects);
   mSummaries := Summaries;
   if mSummaries = nil then
   begin

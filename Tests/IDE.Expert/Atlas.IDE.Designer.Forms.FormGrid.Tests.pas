@@ -34,7 +34,7 @@ type
     [Test]
     procedure ReversedOrderGivesSameGrid;
     [Test]
-    procedure ServiceArrangesForHosting;
+    procedure ArrangesForHosting;
   end;
 
 implementation
@@ -43,6 +43,12 @@ uses
   System.Types,
   Atlas.IDE.Designer.Forms.FormGrid,
   Atlas.IDE.Designer.Forms.Contract.FormGrid;
+
+/// <summary>Prüfling als IAtlasFormGrid.</summary>
+function FormGridLogic: IAtlasFormGrid;
+begin
+  Result := TAtlasFormGrid.Create;
+end;
 
 const
   cLabelAscent = 12;
@@ -124,7 +130,7 @@ procedure TAtlasFormGridTests.ScatteredPairsBecomeGrid;
 var
   mResult: TAtlasGridResult;
 begin
-  mResult := TAtlasFormGrid.Arrange(Address, Options(TAtlasGridLabelAlign.Left));
+  mResult := FormGridLogic.Arrange(Address, Options(TAtlasGridLabelAlign.Left));
   // Labelspalte: breitestes Label 70 + 8 → Felder ab 8 + 78 = 86; Zeilen 23 + 8.
   Assert.AreEqual(86, mResult.Bounds[1].Left);
   Assert.AreEqual(86, mResult.Bounds[3].Left);
@@ -149,7 +155,7 @@ procedure TAtlasFormGridTests.RightAligned;
 var
   mResult: TAtlasGridResult;
 begin
-  mResult := TAtlasFormGrid.Arrange(Address, Options(TAtlasGridLabelAlign.Right));
+  mResult := FormGridLogic.Arrange(Address, Options(TAtlasGridLabelAlign.Right));
   Assert.AreEqual(8 + 70 - 40, mResult.Bounds[0].Left, 'rechte Kante bei 78');
   Assert.AreEqual(78, mResult.Bounds[7].Right);
   Assert.AreEqual(86, mResult.Bounds[1].Left);
@@ -159,7 +165,7 @@ procedure TAtlasFormGridTests.LabelsAbove;
 var
   mResult: TAtlasGridResult;
 begin
-  mResult := TAtlasFormGrid.Arrange(Address, Options(TAtlasGridLabelAlign.Above));
+  mResult := FormGridLogic.Arrange(Address, Options(TAtlasGridLabelAlign.Above));
   Assert.AreEqual(8, mResult.Bounds[0].Left);
   Assert.AreEqual(8, mResult.Bounds[0].Top);
   Assert.AreEqual(8, mResult.Bounds[1].Left, 'einspaltig');
@@ -171,7 +177,7 @@ procedure TAtlasFormGridTests.SingleControlAndMemo;
 var
   mResult: TAtlasGridResult;
 begin
-  mResult := TAtlasFormGrid.Arrange([Lbl('lblName', 8, 12, 40), Fld('edtName', 60, 8, 150),
+  mResult := FormGridLogic.Arrange([Lbl('lblName', 8, 12, 40), Fld('edtName', 60, 8, 150),
     Fld('chkAktiv', 70, 40, 100, 17), Lbl('lblNotiz', 8, 70, 40), Fld('memNotiz', 60, 66, 200, 80)], Options(TAtlasGridLabelAlign.Left));
   Assert.AreEqual(56, mResult.Bounds[2].Left, 'Checkbox in der Feldspalte');
   Assert.AreEqual(39, mResult.Bounds[2].Top);
@@ -187,7 +193,7 @@ var
 begin
   mOptions := Options(TAtlasGridLabelAlign.Left);
   mOptions.TwoPerRow := True;
-  mResult := TAtlasFormGrid.Arrange(Address, mOptions);
+  mResult := FormGridLogic.Arrange(Address, mOptions);
   // Spalte: 78 Labels + 158 (PLZ 50 + 8 + Ort 100) = 236; zweite Spalte ab 8 + 236 + 16 = 260.
   Assert.AreEqual(8, mResult.Bounds[1].Top);
   Assert.AreEqual(8, mResult.Bounds[3].Top, 'Straße neben Name');
@@ -204,7 +210,7 @@ var
 begin
   mOptions := Options(TAtlasGridLabelAlign.Left);
   mOptions.EqualWidth := True;
-  mResult := TAtlasFormGrid.Arrange(Address, mOptions);
+  mResult := FormGridLogic.Arrange(Address, mOptions);
   Assert.AreEqual(150, mResult.Bounds[1].Width);
   Assert.AreEqual(150, mResult.Bounds[8].Width, 'Telefon so breit wie Name');
   Assert.AreEqual(50, mResult.Bounds[5].Width, 'PLZ/Ort bleiben');
@@ -223,7 +229,7 @@ begin
   begin
     mReversed[High(mItems) - mIndex] := mItems[mIndex];
   end;
-  mResult := TAtlasFormGrid.Arrange(mReversed, Options(TAtlasGridLabelAlign.Left));
+  mResult := FormGridLogic.Arrange(mReversed, Options(TAtlasGridLabelAlign.Left));
   Assert.AreEqual(86, mResult.Bounds[7].Left, 'edtName');
   Assert.AreEqual(8, mResult.Bounds[7].Top);
   Assert.AreEqual(86, mResult.Bounds[3].Left, 'edtPlz');
@@ -236,12 +242,12 @@ begin
   Assert.AreEqual(0, mResult.TabOrder[4]);
 end;
 
-procedure TAtlasFormGridTests.ServiceArrangesForHosting;
+procedure TAtlasFormGridTests.ArrangesForHosting;
 var
   mGrid: IAtlasFormGrid;
   mResult: TAtlasGridResult;
 begin
-  mGrid := TAtlasFormGridService.Create;
+  mGrid := TAtlasFormGrid.Create;
   mResult := mGrid.Arrange(Address, Options(TAtlasGridLabelAlign.Right));
   Assert.AreEqual(8 + 70 - 40, mResult.Bounds[0].Left, 'rechte Kante bei 78');
   Assert.AreEqual(78, mResult.Bounds[7].Right);

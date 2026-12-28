@@ -47,6 +47,9 @@ type
     /// <summary>Projekt AFileName, bei Bedarf zur offenen Projektgruppe hinzu geöffnet (#2895); nil, wenn die Datei
     /// fehlt oder die IDE sie nicht öffnet.</summary>
     class function OpenProject(const AFileName: string): IOTAProject; static;
+    /// <summary>Öffnet das Projekt oder die Projektgruppe AFileName, wenn sie nicht schon offen ist; eine
+    /// Projektgruppe ersetzt die offene (#4381). False, wenn die Datei fehlt oder die IDE sie nicht öffnet.</summary>
+    class function OpenProjectFile(const AFileName: string): Boolean; static;
     /// <summary>Aktives Projekt, nur gespeicherte .dproj (die lokale Datei hängt am Pfad); sonst nil.</summary>
     class function ActiveProject: IOTAProject; static;
     /// <summary>AProject zum aktiven Projekt der Gruppe machen („Start“ startet das aktive Projekt).</summary>
@@ -331,6 +334,37 @@ begin
       mActions.OpenProject(AFileName, False);
     end);
   Result := FindProject(AFileName);
+end;
+
+/// <summary>Ist AFileName die offene Projektgruppe?</summary>
+function IsOpenGroup(const AFileName: string): Boolean;
+var
+  mServices: IOTAModuleServices;
+begin
+  Result := Supports(BorlandIDEServices, IOTAModuleServices, mServices) and (mServices.MainProjectGroup <> nil) and
+    SameText(mServices.MainProjectGroup.FileName, AFileName);
+end;
+
+class function TAtlasIdeStartOptions.OpenProjectFile(const AFileName: string): Boolean;
+var
+  mActions: IOTAActionServices;
+begin
+  if not SameText(ExtractFileExt(AFileName), '.groupproj') then
+  begin
+    Exit(OpenProject(AFileName) <> nil);
+  end;
+  Result := IsOpenGroup(AFileName);
+  if Result or not FileExists(AFileName) or not Supports(BorlandIDEServices, IOTAActionServices, mActions) then
+  begin
+    Exit;
+  end;
+  // Arbeit der IDE (Projektgruppe laden), zählt nicht als Zeit von Atlas.
+  TAtlasGuard.RunIde(
+    procedure
+    begin
+      mActions.OpenProject(AFileName, True);
+    end);
+  Result := IsOpenGroup(AFileName);
 end;
 
 /// <summary>Projekt für den Lauf: offen, aktiv, ein abgebrochener Lauf zurückgestellt; False mit AReason.</summary>

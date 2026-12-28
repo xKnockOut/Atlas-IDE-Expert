@@ -23,33 +23,29 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Scale;
 
 type
-  TAtlasFormScale = class
+  TAtlasFormScale = class(TInterfacedObject, IAtlasFormScale)
   public const
     cBasePpi = TAtlasFormScaleConsts.cBasePpi;
     /// <summary>Höhe der Taskleiste bei 100 %.</summary>
     cTaskbar = 48;
     cMinPercent = 50;
     cMaxPercent = 400;
-  public
-    /// <summary>AValue von ADesignPpi auf APpi, gerundet wie MulDiv.</summary>
-    class function Value(AValue, ADesignPpi, APpi: Integer): Integer; static;
-    /// <summary>Alle Knoten auf APpi skaliert (Lage, Margins, Padding, Rand, Constraints).</summary>
-    class function Nodes(const ANodes: TArray<TAtlasLayoutNode>; ADesignPpi, APpi: Integer): TArray<TAtlasLayoutNode>;
-      static;
-    /// <summary>AText um AFactor Prozent verlängert (aufgerundet), aufgefüllt mit den eigenen Zeichen.</summary>
-    class function LongText(const AText: string; AFactor: Integer): string; static;
-    /// <summary>Prozentwerte aus „100, 125, 150“ (50 bis 400); Unbrauchbares entfällt, leer ergibt [100].</summary>
-    class function ParseLevels(const AText: string): TArray<Integer>; static;
-    /// <summary>Formular nach ASetup: skalierte Lagen, gezeigte Texte und Befunde.</summary>
-    class function View(const ANodes: TArray<TAtlasLayoutNode>; const ATexts: TArray<TAtlasScaleText>;
-      const ASetup: TAtlasScaleSetup; const AWidth: TAtlasTextWidth): TAtlasScaleView; static;
-  end;
-
-  /// <summary>IAtlasFormScale über die Klassenmethoden von TAtlasFormScale (für das Hosting).</summary>
-  TAtlasFormScaleService = class(TInterfacedObject, IAtlasFormScale)
+  private
+    /// <summary>ARect von ADesignPpi auf APpi umgerechnet, je Kante.</summary>
+    function ScaleRect(const ARect: TRect; ADesignPpi, APpi: Integer): TRect;
+    /// <summary>Breite der Texte prüfen; AutoSize-Labels wachsen in AView.Bounds mit.</summary>
+    function TextFindings(var AView: TAtlasScaleView; const ATexts: TArray<TAtlasScaleText>; APpi, ADesignPpi: Integer;
+      const AWidth: TAtlasTextWidth): TArray<TAtlasLayoutFinding>;
+    /// <summary>Befunde, wenn das skalierte Fenster nicht auf die Auflösung passt.</summary>
+    function ScreenFindings(const ASetup: TAtlasScaleSetup; const AClient: TSize; out AUsable: TSize):
+      TArray<TAtlasLayoutFinding>;
   public
     /// <inheritdoc/>
     function Value(AValue, ADesignPpi, APpi: Integer): Integer;
+    /// <summary>Alle Knoten auf APpi skaliert (Lage, Margins, Padding, Rand, Constraints).</summary>
+    function Nodes(const ANodes: TArray<TAtlasLayoutNode>; ADesignPpi, APpi: Integer): TArray<TAtlasLayoutNode>;
+    /// <summary>AText um AFactor Prozent verlängert (aufgerundet), aufgefüllt mit den eigenen Zeichen.</summary>
+    class function LongText(const AText: string; AFactor: Integer): string; static;
     /// <inheritdoc/>
     function ParseLevels(const AText: string): TArray<Integer>;
     /// <inheritdoc/>
@@ -61,6 +57,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Designer.Forms.Contract.FitText,
   Atlas.IDE.Designer.Forms.FitText,
   Atlas.IDE.Designer.Forms.Layout;
 
@@ -70,7 +67,7 @@ const
 
 { TAtlasFormScale }
 
-class function TAtlasFormScale.Value(AValue, ADesignPpi, APpi: Integer): Integer;
+function TAtlasFormScale.Value(AValue, ADesignPpi, APpi: Integer): Integer;
 var
   mProduct: Int64;
 begin
@@ -90,14 +87,13 @@ begin
   end;
 end;
 
-function ScaleRect(const ARect: TRect; ADesignPpi, APpi: Integer): TRect;
+function TAtlasFormScale.ScaleRect(const ARect: TRect; ADesignPpi, APpi: Integer): TRect;
 begin
-  Result := Rect(TAtlasFormScale.Value(ARect.Left, ADesignPpi, APpi), TAtlasFormScale.Value(ARect.Top, ADesignPpi,
-    APpi), TAtlasFormScale.Value(ARect.Right, ADesignPpi, APpi), TAtlasFormScale.Value(ARect.Bottom, ADesignPpi,
-    APpi));
+  Result := Rect(Value(ARect.Left, ADesignPpi, APpi), Value(ARect.Top, ADesignPpi, APpi),
+    Value(ARect.Right, ADesignPpi, APpi), Value(ARect.Bottom, ADesignPpi, APpi));
 end;
 
-class function TAtlasFormScale.Nodes(const ANodes: TArray<TAtlasLayoutNode>; ADesignPpi,
+function TAtlasFormScale.Nodes(const ANodes: TArray<TAtlasLayoutNode>; ADesignPpi,
   APpi: Integer): TArray<TAtlasLayoutNode>;
 var
   mIndex: Integer;
@@ -142,7 +138,7 @@ begin
   end;
 end;
 
-class function TAtlasFormScale.ParseLevels(const AText: string): TArray<Integer>;
+function TAtlasFormScale.ParseLevels(const AText: string): TArray<Integer>;
 var
   mPart: string;
   mValue: Integer;
@@ -164,10 +160,12 @@ end;
 /// <summary>Zeilen des Texts, jede verlängert, wieder mit LF verbunden.</summary>
 function ShownText(const AText: string; AFactor: Integer): string;
 var
+  mFit: IAtlasFitText;
   mLine: string;
 begin
+  mFit := TAtlasFitText.Create;
   Result := '';
-  for mLine in TAtlasFitText.Lines(AText) do
+  for mLine in mFit.Lines(AText) do
   begin
     if Result <> '' then
     begin
@@ -202,9 +200,8 @@ begin
   Result.Amount := AAmount;
 end;
 
-/// <summary>Breite der Texte prüfen; AutoSize-Labels wachsen in AView.Bounds mit.</summary>
-function TextFindings(var AView: TAtlasScaleView; const ATexts: TArray<TAtlasScaleText>; APpi, ADesignPpi: Integer;
-  const AWidth: TAtlasTextWidth): TArray<TAtlasLayoutFinding>;
+function TAtlasFormScale.TextFindings(var AView: TAtlasScaleView; const ATexts: TArray<TAtlasScaleText>; APpi,
+  ADesignPpi: Integer; const AWidth: TAtlasTextWidth): TArray<TAtlasLayoutFinding>;
 var
   mIndex, mNeed: Integer;
 begin
@@ -217,7 +214,7 @@ begin
       Continue;
     end;
     mNeed := WidestLine(ATexts[mIndex], AView.Texts[mIndex], APpi, AWidth) +
-      TAtlasFormScale.Value(ATexts[mIndex].Extra, ADesignPpi, APpi);
+      Value(ATexts[mIndex].Extra, ADesignPpi, APpi);
     if ATexts[mIndex].AutoSize then
     begin
       if AView.Nodes[mIndex].Align = TAtlasLayoutAlign.None then
@@ -232,7 +229,7 @@ begin
   end;
 end;
 
-function ScreenFindings(const ASetup: TAtlasScaleSetup; const AClient: TSize; out AUsable: TSize):
+function TAtlasFormScale.ScreenFindings(const ASetup: TAtlasScaleSetup; const AClient: TSize; out AUsable: TSize):
   TArray<TAtlasLayoutFinding>;
 var
   mFrame: TSize;
@@ -245,9 +242,9 @@ begin
     Exit;
   end;
   // Rahmen und Taskleiste zeichnet Windows in seiner Skalierung, auch bei Scaled = False.
-  mFrame := TSize.Create(TAtlasFormScale.Value(ASetup.Frame.cx, ASetup.DesignPpi, ASetup.Ppi),
-    TAtlasFormScale.Value(ASetup.Frame.cy, ASetup.DesignPpi, ASetup.Ppi));
-  mTaskbar := TAtlasFormScale.Value(TAtlasFormScale.cTaskbar, TAtlasFormScale.cBasePpi, ASetup.Ppi);
+  mFrame := TSize.Create(Value(ASetup.Frame.cx, ASetup.DesignPpi, ASetup.Ppi),
+    Value(ASetup.Frame.cy, ASetup.DesignPpi, ASetup.Ppi));
+  mTaskbar := Value(TAtlasFormScale.cTaskbar, TAtlasFormScale.cBasePpi, ASetup.Ppi);
   AUsable := TSize.Create(ASetup.Screen.cx - mFrame.cx, ASetup.Screen.cy - mFrame.cy - mTaskbar);
   if AClient.cx > AUsable.cx then
   begin
@@ -259,12 +256,14 @@ begin
   end;
 end;
 
-class function TAtlasFormScale.View(const ANodes: TArray<TAtlasLayoutNode>; const ATexts: TArray<TAtlasScaleText>;
+function TAtlasFormScale.View(const ANodes: TArray<TAtlasLayoutNode>; const ATexts: TArray<TAtlasScaleText>;
   const ASetup: TAtlasScaleSetup; const AWidth: TAtlasTextWidth): TAtlasScaleView;
 var
+  mLayout: IAtlasFormLayout;
   mPpi, mIndex: Integer;
   mUsable: TSize;
 begin
+  mLayout := TAtlasFormLayout.Create;
   Result := Default(TAtlasScaleView);
   // Scaled = False: die VCL skaliert weder Lage noch Schrift.
   mPpi := ASetup.DesignPpi;
@@ -275,7 +274,7 @@ begin
   Result.Nodes := Nodes(ANodes, ASetup.DesignPpi, mPpi);
   Result.Client := TSize.Create(Value(ASetup.Client.cx, ASetup.DesignPpi, mPpi), Value(ASetup.Client.cy,
     ASetup.DesignPpi, mPpi));
-  Result.Bounds := TAtlasFormLayout.Arrange(Result.Nodes, Result.Client, Result.Client);
+  Result.Bounds := mLayout.Arrange(Result.Nodes, Result.Client, Result.Client);
   SetLength(Result.Texts, Length(ANodes));
   for mIndex := 0 to High(ANodes) do
   begin
@@ -285,27 +284,9 @@ begin
     end;
   end;
   Result.Findings := TextFindings(Result, ATexts, mPpi, ASetup.DesignPpi, AWidth);
-  Result.Findings := TAtlasFormLayout.Problems(Result.Nodes, Result.Bounds, Result.Client) + Result.Findings +
+  Result.Findings := mLayout.Problems(Result.Nodes, Result.Bounds, Result.Client) + Result.Findings +
     ScreenFindings(ASetup, Result.Client, mUsable);
   Result.Usable := mUsable;
-end;
-
-{ TAtlasFormScaleService }
-
-function TAtlasFormScaleService.Value(AValue, ADesignPpi, APpi: Integer): Integer;
-begin
-  Result := TAtlasFormScale.Value(AValue, ADesignPpi, APpi);
-end;
-
-function TAtlasFormScaleService.ParseLevels(const AText: string): TArray<Integer>;
-begin
-  Result := TAtlasFormScale.ParseLevels(AText);
-end;
-
-function TAtlasFormScaleService.View(const ANodes: TArray<TAtlasLayoutNode>; const ATexts: TArray<TAtlasScaleText>;
-    const ASetup: TAtlasScaleSetup; const AWidth: TAtlasTextWidth): TAtlasScaleView;
-begin
-  Result := TAtlasFormScale.View(ANodes, ATexts, ASetup, AWidth);
 end;
 
 end.

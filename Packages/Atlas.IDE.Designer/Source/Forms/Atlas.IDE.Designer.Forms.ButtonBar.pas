@@ -22,7 +22,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.ButtonBar;
 
 type
-  TAtlasButtonBar = class
+  TAtlasButtonBar = class(TInterfacedObject, IAtlasButtonBar)
   public const
     /// <summary>ModalResult-Werte der VCL.</summary>
     cMrOk = 1;
@@ -31,34 +31,10 @@ type
     cMrNo = 7;
     cDefaultOrder = 'ok,cancel,apply,help';
   public
-    /// <summary>Rolle nach ModalResult, dann nach ATerms („ok=OK|Speichern; cancel=Abbrechen“, eigene zuerst,
-    /// dann die Beschriftungen beider Sprachen) und den eingebauten Komponentennamen.</summary>
-    class function RoleOf(const AName, ACaption: string; AModalResult: Integer; const ATerms: string): TAtlasButtonRole;
-      static;
-    /// <summary>Rolle aus ihrem Namen (ok, cancel, apply, help, other); False bei unbekanntem.</summary>
-    class function TryParseRole(const AText: string; out ARole: TAtlasButtonRole): Boolean; static;
-    /// <summary>Name der Rolle ARole (ok, cancel, apply, help, other).</summary>
-    class function RoleName(ARole: TAtlasButtonRole): string; static;
-    /// <summary>Position aus bottomRight, bottomLeft, rightTop, rightBottom; sonst BottomRight.</summary>
-    class function PositionOf(const AText: string): TAtlasButtonBarPosition; static;
-    /// <summary>Indizes in der neuen Reihenfolge; gleiche Rollen und „other“ behalten ihre bisherige Folge.</summary>
-    class function Order(const ARoles: TArray<TAtlasButtonRole>; const AOrder: string): TArray<Integer>; static;
-    /// <summary>Lage von ACount Knöpfen der Größe ASize im Rechteck AClient.</summary>
-    class function Layout(ACount: Integer; const ASize: TSize; APosition: TAtlasButtonBarPosition; const AClient: TRect;
-      AMargin, AGap: Integer): TArray<TRect>; static;
-    /// <summary>Anchors der Knöpfe für die Position APosition.</summary>
-    class function AnchorsOf(APosition: TAtlasButtonBarPosition): TAtlasButtonAnchors; static;
-    /// <summary>Häufigste Höhe; bei Gleichstand die zuerst genannte, ohne Höhen 0.</summary>
-    class function CommonHeight(const AHeights: TArray<Integer>): Integer; static;
-    /// <summary>Setzt der Handler AMethod in ASource ModalResult selbst oder ruft er Close auf?</summary>
-    class function HandlerCloses(const ASource, AMethod: string): Boolean; static;
-  end;
-
-  /// <summary>IAtlasButtonBar über die Klassenmethoden von TAtlasButtonBar (für das Hosting).</summary>
-  TAtlasButtonBarService = class(TInterfacedObject, IAtlasButtonBar)
-  public
     /// <inheritdoc/>
     function RoleOf(const AName, ACaption: string; AModalResult: Integer; const ATerms: string): TAtlasButtonRole;
+    /// <summary>Rolle aus ihrem Namen (ok, cancel, apply, help, other); False bei unbekanntem.</summary>
+    class function TryParseRole(const AText: string; out ARole: TAtlasButtonRole): Boolean; static;
     /// <inheritdoc/>
     function RoleName(ARole: TAtlasButtonRole): string;
     /// <inheritdoc/>
@@ -148,7 +124,7 @@ end;
 
 { TAtlasButtonBar }
 
-class function TAtlasButtonBar.RoleOf(const AName, ACaption: string; AModalResult: Integer;
+function TAtlasButtonBar.RoleOf(const AName, ACaption: string; AModalResult: Integer;
   const ATerms: string): TAtlasButtonRole;
 var
   mCaption: string;
@@ -183,12 +159,12 @@ begin
   Result := False;
 end;
 
-class function TAtlasButtonBar.RoleName(ARole: TAtlasButtonRole): string;
+function TAtlasButtonBar.RoleName(ARole: TAtlasButtonRole): string;
 begin
   Result := cRoleNames[ARole];
 end;
 
-class function TAtlasButtonBar.PositionOf(const AText: string): TAtlasButtonBarPosition;
+function TAtlasButtonBar.PositionOf(const AText: string): TAtlasButtonBarPosition;
 var
   mPosition: TAtlasButtonBarPosition;
 begin
@@ -227,7 +203,7 @@ begin
   Result := Length(AOrder) * 2 + 1;
 end;
 
-class function TAtlasButtonBar.Order(const ARoles: TArray<TAtlasButtonRole>; const AOrder: string): TArray<Integer>;
+function TAtlasButtonBar.Order(const ARoles: TArray<TAtlasButtonRole>; const AOrder: string): TArray<Integer>;
 var
   mOrder: TArray<string>;
   mIndex, mPos, mValue: Integer;
@@ -252,7 +228,7 @@ begin
   end;
 end;
 
-class function TAtlasButtonBar.Layout(ACount: Integer; const ASize: TSize; APosition: TAtlasButtonBarPosition;
+function TAtlasButtonBar.Layout(ACount: Integer; const ASize: TSize; APosition: TAtlasButtonBarPosition;
   const AClient: TRect; AMargin, AGap: Integer): TArray<TRect>;
 var
   mIndex, mLeft, mTop, mWidth, mHeight: Integer;
@@ -286,7 +262,7 @@ begin
   end;
 end;
 
-class function TAtlasButtonBar.AnchorsOf(APosition: TAtlasButtonBarPosition): TAtlasButtonAnchors;
+function TAtlasButtonBar.AnchorsOf(APosition: TAtlasButtonBarPosition): TAtlasButtonAnchors;
 begin
   case APosition of
     TAtlasButtonBarPosition.BottomLeft:
@@ -298,7 +274,7 @@ begin
   end;
 end;
 
-class function TAtlasButtonBar.CommonHeight(const AHeights: TArray<Integer>): Integer;
+function TAtlasButtonBar.CommonHeight(const AHeights: TArray<Integer>): Integer;
 var
   mIndex, mOther, mCount, mBest: Integer;
 begin
@@ -322,7 +298,7 @@ begin
   end;
 end;
 
-class function TAtlasButtonBar.HandlerCloses(const ASource, AMethod: string): Boolean;
+function TAtlasButtonBar.HandlerCloses(const ASource, AMethod: string): Boolean;
 var
   mHead: TMatch;
   mBody: string;
@@ -348,50 +324,6 @@ begin
   end;
   Result := TRegEx.IsMatch(mBody, '\bModalResult\s*:=', [roIgnoreCase]) or
     TRegEx.IsMatch(mBody, '\bClose\s*(;|\(|$|end\b)', [roIgnoreCase, roMultiLine]);
-end;
-
-{ TAtlasButtonBarService }
-
-function TAtlasButtonBarService.RoleOf(const AName, ACaption: string; AModalResult: Integer;
-    const ATerms: string): TAtlasButtonRole;
-begin
-  Result := TAtlasButtonBar.RoleOf(AName, ACaption, AModalResult, ATerms);
-end;
-
-function TAtlasButtonBarService.RoleName(ARole: TAtlasButtonRole): string;
-begin
-  Result := TAtlasButtonBar.RoleName(ARole);
-end;
-
-function TAtlasButtonBarService.PositionOf(const AText: string): TAtlasButtonBarPosition;
-begin
-  Result := TAtlasButtonBar.PositionOf(AText);
-end;
-
-function TAtlasButtonBarService.Order(const ARoles: TArray<TAtlasButtonRole>; const AOrder: string): TArray<Integer>;
-begin
-  Result := TAtlasButtonBar.Order(ARoles, AOrder);
-end;
-
-function TAtlasButtonBarService.Layout(ACount: Integer; const ASize: TSize; APosition: TAtlasButtonBarPosition;
-    const AClient: TRect; AMargin, AGap: Integer): TArray<TRect>;
-begin
-  Result := TAtlasButtonBar.Layout(ACount, ASize, APosition, AClient, AMargin, AGap);
-end;
-
-function TAtlasButtonBarService.AnchorsOf(APosition: TAtlasButtonBarPosition): TAtlasButtonAnchors;
-begin
-  Result := TAtlasButtonBar.AnchorsOf(APosition);
-end;
-
-function TAtlasButtonBarService.CommonHeight(const AHeights: TArray<Integer>): Integer;
-begin
-  Result := TAtlasButtonBar.CommonHeight(AHeights);
-end;
-
-function TAtlasButtonBarService.HandlerCloses(const ASource, AMethod: string): Boolean;
-begin
-  Result := TAtlasButtonBar.HandlerCloses(ASource, AMethod);
 end;
 
 end.

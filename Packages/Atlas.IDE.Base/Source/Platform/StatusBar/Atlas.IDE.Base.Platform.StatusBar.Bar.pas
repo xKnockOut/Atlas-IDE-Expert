@@ -46,6 +46,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Menus,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Problems.Findings,
   Atlas.Plugin.StatusBar.Content,
@@ -208,8 +209,10 @@ type
     /// <summary>Tooltip über dem Punkt (Client); '' = keiner.</summary>
     function HintAt(AX, AY: Integer): string;
     /// <summary>Klick wie mit der Maus (für Tests).</summary>
+    [TestSeam]
     procedure ClickAt(AX, AY: Integer);
     /// <summary>Doppelklick wie mit der Maus (für Tests).</summary>
+    [TestSeam]
     procedure DoubleClickAt(AX, AY: Integer);
     /// <summary>Menü „Leiste anpassen“ aufbauen, ohne es zu zeigen (für Tests und Popup).</summary>
     function BuildMenu: TPopupMenu;

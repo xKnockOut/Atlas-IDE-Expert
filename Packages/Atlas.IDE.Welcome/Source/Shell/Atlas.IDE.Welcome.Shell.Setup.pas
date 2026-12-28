@@ -155,11 +155,11 @@ uses
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Projects.Baseline,
   Atlas.Plugin.Settings.SchemaData,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,
   Atlas.Plugin.Diagnostics.Strings,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Base.Core.Projects.Summaries,
@@ -721,7 +721,7 @@ end;
 
 class function TAtlasIdeSetup.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.WelcomePage and TAtlasSettings.Current.WelcomePageProjectSetup;
+  Result := TAtlasWelcomeSettings.PageEnabled and TAtlasWelcomeSettings.Current.WelcomePageProjectSetup;
 end;
 
 function TAtlasIdeSetup.Card: TAtlasSetupCard;
@@ -735,7 +735,7 @@ begin
   begin
     Exit;
   end;
-  Result.ShowNew := TAtlasWelcomeSetup.ShowNew(True, TAtlasSettings.Current.WelcomePageNewFromTemplate,
+  Result.ShowNew := TAtlasWelcomeSetup.ShowNew(True, TAtlasWelcomeSettings.Current.WelcomePageNewFromTemplate,
     GetActiveProject <> nil);
   Result.Project := Target(mOpen);
   if Result.Project = '' then
@@ -970,7 +970,7 @@ begin
     procedure
     begin
       // Abnahme: newFromTemplate aus schaltet nur die Knöpfe ab, projectSetup aus alles.
-      if not Active or not TAtlasSettings.Current.WelcomePageNewFromTemplate or not Assigned(FHooks.NewFile) then
+      if not Active or not TAtlasWelcomeSettings.Current.WelcomePageNewFromTemplate or not Assigned(FHooks.NewFile) then
       begin
         Exit;
       end;

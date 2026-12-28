@@ -33,11 +33,10 @@ uses
   System.Types,
   System.Generics.Collections,
   Atlas.IDE.Designer.Forms.Contract.FormModel,
-  Atlas.IDE.Designer.Forms.Contract.TabOrder,
-  Atlas.IDE.Designer.Forms.Instances;
+  Atlas.IDE.Designer.Forms.Contract.TabOrder;
 
 type
-  TAtlasTabOrder = class
+  TAtlasTabOrder = class(TInterfacedObject, IAtlasTabOrder)
   public
     /// <summary>Lesereihenfolge: A vor B? Gleiche Zeile, wenn sich die Höhen zur Hälfte überdecken; in der Zeile
     /// links zuerst, mit ARightToLeft rechts zuerst.</summary>
@@ -54,11 +53,8 @@ type
     /// <summary>Weg zum Stop AIndex über die umschließenden Container mit Namen: „Seiten 1 › tsAdresse 0 ›
     /// edOrt 2“.</summary>
     class function NamedPath(const AStops: TArray<TAtlasTabStop>; AIndex: Integer): string; static;
-    /// <summary>Je Stop die Farbgruppe (0 .. ACount - 1), die er als Container mit Kindern seinen Kindern gibt;
-    /// -1 ohne Kinder. Sie unterscheidet sich von der seines Elternelements und der des vorigen Containers unter
-    /// demselben Elternelement (ab ACount = 3). Vergeben in Tab-Reihenfolge, damit sie beim Umschalten der
-    /// Registerseiten gleich bleibt.</summary>
-    class function Groups(const AStops: TArray<TAtlasTabStop>; ACount: Integer): TArray<Integer>; static;
+    /// <inheritdoc/>
+    function Groups(const AStops: TArray<TAtlasTabStop>; ACount: Integer): TArray<Integer>;
     /// <summary>Farbgruppe der Marke AIndex: die ihres Elternelements aus AGroups; -1 auf oberster Ebene.</summary>
     class function GroupOf(const AStops: TArray<TAtlasTabStop>; const AGroups: TArray<Integer>;
       AIndex: Integer): Integer; static;
@@ -77,49 +73,36 @@ type
 
   /// <summary>Modus „Reihenfolge klicken“: je Elternelement 0, 1, 2 …; der Stand vor dem ersten Klick bleibt für
   /// Esc.</summary>
-  TAtlasTabClicks = class
+  TAtlasTabClicks = class(TInterfacedObject, IAtlasTabClicks)
   private
     FNext: TDictionary<string, Integer>;
     FClicked: TDictionary<string, Boolean>;
     FOriginal: TArray<TAtlasTabStop>;
     FActive: Boolean;
+    /// <inheritdoc/>
+    function GetActive: Boolean;
   public
     /// <summary>Legt den Modus inaktiv an.</summary>
     constructor Create;
     destructor Destroy; override;
-    /// <summary>Modus beginnen; AStops ist der Stand für Esc.</summary>
+    /// <inheritdoc/>
     procedure Start(const AStops: TArray<TAtlasTabStop>);
-    /// <summary>TabOrder für den Klick auf AName unter AParentName; -1, wenn AName schon geklickt ist.</summary>
+    /// <inheritdoc/>
     function Next(const AName, AParentName: string): Integer;
-    /// <summary>Ist AName seit Start geklickt?</summary>
+    /// <inheritdoc/>
     function Clicked(const AName: string): Boolean;
-    /// <summary>Zahl der Klicks seit Start.</summary>
+    /// <inheritdoc/>
     function Count: Integer;
-    /// <summary>Zuweisungen, die den Stand vor dem ersten Klick wiederherstellen.</summary>
+    /// <inheritdoc/>
     function Restore: TArray<TAtlasTabAssignment>;
-    /// <summary>Modus beenden (Enter bzw. nach Esc).</summary>
+    /// <inheritdoc/>
     procedure Reset;
-    /// <summary>Läuft der Modus „Reihenfolge klicken“?</summary>
-    property Active: Boolean read FActive;
+    /// <inheritdoc/>
+    property Active: Boolean read GetActive;
   end;
 
   /// <summary>Anzeige und Sortieren der Tab-Reihenfolge aus den Stops.</summary>
-  TAtlasTabMarks = class
-  public
-    /// <summary>Marken der sichtbaren Stops. APaths: Pfad statt Nummer; AGroups aus TAtlasTabOrder.Groups, nil =
-    /// ohne Farben; APicked: im Modus „Reihenfolge klicken“ schon geklickt.</summary>
-    class function Marks(const AStops: TArray<TAtlasTabStop>; ARightToLeft, APaths: Boolean;
-      const AGroups: TArray<Integer>; const AOffset: TPoint; const APicked: TFunc<string, Boolean>):
-      TArray<TAtlasTabMark>; static;
-    /// <summary>Indizes der sichtbaren Container mit Farbgruppe (gestrichelter Rahmen).</summary>
-    class function Frames(const AStops: TArray<TAtlasTabStop>; const AGroups: TArray<Integer>): TArray<Integer>;
-      static;
-    /// <summary>Sortieren nach Lesereihenfolge mit dem Stand zum Rückgängigmachen.</summary>
-    class function SortPlan(const AStops: TArray<TAtlasTabStop>; ARightToLeft: Boolean): TAtlasTabSortPlan; static;
-  end;
-
-  /// <summary>IAtlasTabMarks über die Klassenmethoden von TAtlasTabMarks (für das Hosting).</summary>
-  TAtlasTabMarksService = class(TInterfacedObject, IAtlasTabMarks)
+  TAtlasTabMarks = class(TInterfacedObject, IAtlasTabMarks)
   public
     /// <inheritdoc/>
     function Marks(const AStops: TArray<TAtlasTabStop>; ARightToLeft, APaths: Boolean;
@@ -131,34 +114,8 @@ type
     function SortPlan(const AStops: TArray<TAtlasTabStop>; ARightToLeft: Boolean): TAtlasTabSortPlan;
   end;
 
-  /// <summary>IAtlasTabOrder über die Klassenmethoden von TAtlasTabOrder (für das Hosting).</summary>
-  TAtlasTabOrderService = class(TInterfacedObject, IAtlasTabOrder)
-  public
-    /// <inheritdoc/>
-    function Groups(const AStops: TArray<TAtlasTabStop>; ACount: Integer): TArray<Integer>;
-  end;
-
-  /// <summary>TAtlasTabClicks als IAtlasTabClicks für das Hosting.</summary>
-  TAtlasTabClicksInstance = class(TAtlasHeldInstance<TAtlasTabClicks>, IAtlasTabClicks)
-  public
-    /// <inheritdoc/>
-    procedure Start(const AStops: TArray<TAtlasTabStop>);
-    /// <inheritdoc/>
-    function Next(const AName, AParentName: string): Integer;
-    /// <inheritdoc/>
-    function Clicked(const AName: string): Boolean;
-    /// <inheritdoc/>
-    function Count: Integer;
-    /// <inheritdoc/>
-    function Restore: TArray<TAtlasTabAssignment>;
-    /// <inheritdoc/>
-    procedure Reset;
-    /// <inheritdoc/>
-    function GetActive: Boolean;
-  end;
-
   /// <summary>IAtlasTabClickStates über die Klassen dieser Unit.</summary>
-  TAtlasTabClickStatesService = class(TInterfacedObject, IAtlasTabClickStates)
+  TAtlasTabClickStates = class(TInterfacedObject, IAtlasTabClickStates)
   public
     /// <inheritdoc/>
     function New: IAtlasTabClicks;
@@ -420,7 +377,7 @@ begin
   end;
 end;
 
-class function TAtlasTabOrder.Groups(const AStops: TArray<TAtlasTabStop>; ACount: Integer): TArray<Integer>;
+function TAtlasTabOrder.Groups(const AStops: TArray<TAtlasTabStop>; ACount: Integer): TArray<Integer>;
 var
   mWalk: TAtlasTabGroupWalk;
   mIndex: Integer;
@@ -554,15 +511,17 @@ end;
 /// <summary>Oben links des Objekts AIndex im Client der Wurzel.</summary>
 function OriginOf(const AObjects: TArray<TAtlasFormObject>; AIndex: Integer): TPoint;
 var
+  mModel: IAtlasFormModel;
   mIndex, mGuard: Integer;
 begin
+  mModel := TAtlasFormModel.Create;
   Result := Point(0, 0);
   mIndex := AIndex;
   mGuard := Length(AObjects);
   while (mIndex > 0) and (mGuard > 0) do
   begin
     Result.Offset(NumberOf(AObjects[mIndex], 'Left'), NumberOf(AObjects[mIndex], 'Top'));
-    mIndex := TAtlasFormModel.IndexOf(AObjects, AObjects[mIndex].OwnerName);
+    mIndex := mModel.IndexOf(AObjects, AObjects[mIndex].OwnerName);
     Dec(mGuard);
   end;
 end;
@@ -583,11 +542,13 @@ end;
 
 class function TAtlasTabOrder.FromForm(const AObjects: TArray<TAtlasFormObject>): TArray<TAtlasTabStop>;
 var
+  mModel: IAtlasFormModel;
   mIndex, mOrder: Integer;
   mText, mParent: string;
   mOrigin: TPoint;
   mStop: TAtlasTabStop;
 begin
+  mModel := TAtlasFormModel.Create;
   Result := nil;
   for mIndex := 1 to High(AObjects) do
   begin
@@ -597,7 +558,7 @@ begin
     end;
     mParent := AObjects[mIndex].OwnerName;
     // Direkt auf dem Formular: Elternelement '' wie im Designer.
-    if TAtlasFormModel.IndexOf(AObjects, mParent) = 0 then
+    if mModel.IndexOf(AObjects, mParent) = 0 then
     begin
       mParent := '';
     end;
@@ -682,6 +643,11 @@ begin
   FActive := False;
 end;
 
+function TAtlasTabClicks.GetActive: Boolean;
+begin
+  Result := FActive;
+end;
+
 { TAtlasTabMarks }
 
 /// <summary>Stil der Marke nach Zustand: ohne TabStop, geklickt, auffällig.</summary>
@@ -704,7 +670,7 @@ begin
   end;
 end;
 
-class function TAtlasTabMarks.Marks(const AStops: TArray<TAtlasTabStop>; ARightToLeft, APaths: Boolean;
+function TAtlasTabMarks.Marks(const AStops: TArray<TAtlasTabStop>; ARightToLeft, APaths: Boolean;
   const AGroups: TArray<Integer>; const AOffset: TPoint; const APicked: TFunc<string, Boolean>):
   TArray<TAtlasTabMark>;
 var
@@ -745,7 +711,7 @@ begin
   end;
 end;
 
-class function TAtlasTabMarks.Frames(const AStops: TArray<TAtlasTabStop>;
+function TAtlasTabMarks.Frames(const AStops: TArray<TAtlasTabStop>;
   const AGroups: TArray<Integer>): TArray<Integer>;
 var
   mIndex: Integer;
@@ -760,7 +726,7 @@ begin
   end;
 end;
 
-class function TAtlasTabMarks.SortPlan(const AStops: TArray<TAtlasTabStop>;
+function TAtlasTabMarks.SortPlan(const AStops: TArray<TAtlasTabStop>;
   ARightToLeft: Boolean): TAtlasTabSortPlan;
 var
   mStops: TArray<TAtlasTabStop>;
@@ -784,75 +750,11 @@ begin
   Result.Undo := TAtlasTabOrder.Assignments(mStops, mOrders);
 end;
 
-{ TAtlasTabMarksService }
+{ TAtlasTabClickStates }
 
-function TAtlasTabMarksService.Marks(const AStops: TArray<TAtlasTabStop>; ARightToLeft, APaths: Boolean;
-    const AGroups: TArray<Integer>; const AOffset: TPoint; const APicked: TFunc<string,
-    Boolean>): TArray<TAtlasTabMark>;
+function TAtlasTabClickStates.New: IAtlasTabClicks;
 begin
-  Result := TAtlasTabMarks.Marks(AStops, ARightToLeft, APaths, AGroups, AOffset, APicked);
-end;
-
-function TAtlasTabMarksService.Frames(const AStops: TArray<TAtlasTabStop>;
-    const AGroups: TArray<Integer>): TArray<Integer>;
-begin
-  Result := TAtlasTabMarks.Frames(AStops, AGroups);
-end;
-
-function TAtlasTabMarksService.SortPlan(const AStops: TArray<TAtlasTabStop>; ARightToLeft: Boolean): TAtlasTabSortPlan;
-begin
-  Result := TAtlasTabMarks.SortPlan(AStops, ARightToLeft);
-end;
-
-{ TAtlasTabOrderService }
-
-function TAtlasTabOrderService.Groups(const AStops: TArray<TAtlasTabStop>; ACount: Integer): TArray<Integer>;
-begin
-  Result := TAtlasTabOrder.Groups(AStops, ACount);
-end;
-
-{ TAtlasTabClicksInstance }
-
-procedure TAtlasTabClicksInstance.Start(const AStops: TArray<TAtlasTabStop>);
-begin
-  FImpl.Start(AStops);
-end;
-
-function TAtlasTabClicksInstance.Next(const AName, AParentName: string): Integer;
-begin
-  Result := FImpl.Next(AName, AParentName);
-end;
-
-function TAtlasTabClicksInstance.Clicked(const AName: string): Boolean;
-begin
-  Result := FImpl.Clicked(AName);
-end;
-
-function TAtlasTabClicksInstance.Count: Integer;
-begin
-  Result := FImpl.Count;
-end;
-
-function TAtlasTabClicksInstance.Restore: TArray<TAtlasTabAssignment>;
-begin
-  Result := FImpl.Restore;
-end;
-
-procedure TAtlasTabClicksInstance.Reset;
-begin
-  FImpl.Reset;
-end;
-
-function TAtlasTabClicksInstance.GetActive: Boolean;
-begin
-  Result := FImpl.Active;
-end;
-
-{ TAtlasTabClickStatesService }
-
-function TAtlasTabClickStatesService.New: IAtlasTabClicks;
-begin
-  Result := TAtlasTabClicksInstance.Create(TAtlasTabClicks.Create, True);
+  Result := TAtlasTabClicks.Create;
 end;
 
 end.

@@ -11,6 +11,7 @@ uses
   System.Classes,
   System.SyncObjs,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Problems.Findings;
 
@@ -125,6 +126,7 @@ type
     /// <summary>Dateien, deren Zeilen seit dem letzten Aufruf neu gelesen wurden.</summary>
     function TakeLoaded: TArray<string>;
     /// <summary>Wartet, bis die Schlange leer ist; False nach ATimeoutMs (Tests).</summary>
+    [TestSeam]
     function WaitIdle(ATimeoutMs: Cardinal): Boolean;
     /// <summary>Fehler beim Lesen, im Thread des Laders gemeldet (Protokoll); die Datei bleibt ohne Zeilen, bis sich
     /// ihr Zeitstempel ändert. Vor der ersten Frage setzen.</summary>

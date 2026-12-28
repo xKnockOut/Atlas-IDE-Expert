@@ -16,6 +16,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Build.ProjectOptions.Hosting.Values,
   Atlas.Vcl.Forms.Dialog;
 
@@ -56,6 +57,7 @@ type
     /// <summary>Eingabe; bei Listen die Zeilen mit ';' verbunden.</summary>
     property Value: string read GetValue write SetValue;
     /// <summary>Das Eingabe-Steuerelement (Auswahl, Feld oder Liste); für Tests.</summary>
+    [TestSeam]
     function ValueControl: TWinControl;
   end;
 

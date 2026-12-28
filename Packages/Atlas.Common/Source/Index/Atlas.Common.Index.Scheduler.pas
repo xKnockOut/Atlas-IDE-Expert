@@ -26,6 +26,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   System.SyncObjs,
+  Atlas.Text.TestSeam,
   Atlas.Common.Index.Contract;
 
 type
@@ -105,6 +106,7 @@ type
     /// APriority: kleiner = früher innerhalb einer Stufe.</summary>
     function Register(APriority: Integer): IIndexTurn;
     /// <summary>Zahl der angemeldeten Aufbauten (für Tests).</summary>
+    [TestSeam]
     function Count: Integer;
     /// <summary>Wartende und laufende Aufbauten, älteste Wartezeit.</summary>
     function Queue: TIndexSchedulerQueue;

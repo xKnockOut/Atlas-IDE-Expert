@@ -31,6 +31,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Contract.Kept,
   Atlas.Plugin.Notifications.Entries,
@@ -68,6 +69,7 @@ type
     /// <summary>Zentrale mit der Uhr Now.</summary>
     constructor Create; overload;
     /// <summary>AClock liefert die Zeit (Tests); nil = Now.</summary>
+    [TestSeam]
     constructor Create(const AClock: TAtlasNotificationClock); overload;
     /// <summary>Gibt Einträge, Beobachter und Verlauf frei.</summary>
     destructor Destroy; override;

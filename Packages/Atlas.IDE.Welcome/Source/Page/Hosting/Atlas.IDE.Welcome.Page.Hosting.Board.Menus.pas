@@ -13,6 +13,7 @@ interface
 uses
   System.Classes,
   Vcl.Menus,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Board.Shared;
@@ -79,8 +80,10 @@ type
     /// <summary>Menü der Leiste (Layout bzw. Bereich hinzufügen).</summary>
     property BarMenu: TPopupMenu read FBarMenu;
     /// <summary>Fragt einen Namen ab (für Tests ohne Dialog).</summary>
+    [TestSeam]
     property OnAskName: TAtlasWelcomeAskName read FOnAskName write FOnAskName;
     /// <summary>Fragt nach oder zeigt einen Hinweis (für Tests ohne Dialog).</summary>
+    [TestSeam]
     property OnConfirm: TAtlasWelcomeConfirm read FOnConfirm write FOnConfirm;
   end;
 

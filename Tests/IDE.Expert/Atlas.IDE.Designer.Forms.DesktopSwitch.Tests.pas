@@ -66,13 +66,19 @@ type
     [Test]
     procedure StoredSwitchServesHosting;
     [Test]
-    procedure LayoutsServiceForHosting;
+    procedure LayoutsForHosting;
   end;
 
 implementation
 
 uses
   System.SysUtils;
+
+/// <summary>Prüfling als IAtlasDesktopLayouts.</summary>
+function DesktopLayoutsLogic: IAtlasDesktopLayouts;
+begin
+  Result := TAtlasDesktopLayouts.Create;
+end;
 
 const
   cDefault = 'Default Layout';
@@ -349,7 +355,7 @@ procedure TAtlasDesktopSwitchTests.UsableSkipsNone;
 var
   mLayouts: TArray<string>;
 begin
-  mLayouts := TAtlasDesktopLayouts.Usable(TArray<string>.Create('<kein>', 'Debug-Layout', '', 'Standard-Layout'));
+  mLayouts := DesktopLayoutsLogic.Usable(TArray<string>.Create('<kein>', 'Debug-Layout', '', 'Standard-Layout'));
   Assert.AreEqual(2, Integer(Length(mLayouts)));
   Assert.AreEqual('Debug-Layout', mLayouts[0]);
   Assert.AreEqual('Standard-Layout', mLayouts[1]);
@@ -362,13 +368,13 @@ var
 begin
   mGerman := TArray<string>.Create('Debug-Layout', 'Designer', 'Standard-Layout', 'Start-Layout');
   mEnglish := TArray<string>.Create('Debug Layout', 'Default Layout', 'Startup Layout');
-  Assert.AreEqual('Standard-Layout', TAtlasDesktopLayouts.DisplayName(mGerman, 'Default Layout'));
-  Assert.AreEqual('Start-Layout', TAtlasDesktopLayouts.DisplayName(mGerman, 'Startup Layout'));
-  Assert.AreEqual('Debug-Layout', TAtlasDesktopLayouts.DisplayName(mGerman, 'Debug Layout'));
-  Assert.AreEqual('Designer', TAtlasDesktopLayouts.DisplayName(mGerman, 'designer'));
-  Assert.AreEqual('Default Layout', TAtlasDesktopLayouts.DisplayName(mEnglish, 'Default Layout'));
-  Assert.AreEqual('', TAtlasDesktopLayouts.DisplayName(mEnglish, 'Fehlt'));
-  Assert.AreEqual('', TAtlasDesktopLayouts.DisplayName(mGerman, ''));
+  Assert.AreEqual('Standard-Layout', DesktopLayoutsLogic.DisplayName(mGerman, 'Default Layout'));
+  Assert.AreEqual('Start-Layout', DesktopLayoutsLogic.DisplayName(mGerman, 'Startup Layout'));
+  Assert.AreEqual('Debug-Layout', DesktopLayoutsLogic.DisplayName(mGerman, 'Debug Layout'));
+  Assert.AreEqual('Designer', DesktopLayoutsLogic.DisplayName(mGerman, 'designer'));
+  Assert.AreEqual('Default Layout', DesktopLayoutsLogic.DisplayName(mEnglish, 'Default Layout'));
+  Assert.AreEqual('', DesktopLayoutsLogic.DisplayName(mEnglish, 'Fehlt'));
+  Assert.AreEqual('', DesktopLayoutsLogic.DisplayName(mGerman, ''));
 end;
 
 procedure TAtlasDesktopSwitchTests.IndexOfStoredName;
@@ -389,7 +395,7 @@ var
   mSwitch: IAtlasDesktopSwitch;
   mCheap: TAtlasDesktopState;
 begin
-  mSwitches := TAtlasDesktopSwitchesService.Create;
+  mSwitches := TAtlasDesktopSwitches.Create;
   mSwitch := mSwitches.New;
   Assert.AreEqual('-', ActionText(mSwitch.Step(Options, State(TAtlasDesktopView.Designer, 0, cClassic))));
   Assert.AreEqual('laden Designer (Designer)',
@@ -408,12 +414,12 @@ begin
   Assert.AreEqual(cDefault, mSwitch.Remembered);
 end;
 
-procedure TAtlasDesktopSwitchTests.LayoutsServiceForHosting;
+procedure TAtlasDesktopSwitchTests.LayoutsForHosting;
 var
   mLayouts: IAtlasDesktopLayouts;
   mUsable: TArray<string>;
 begin
-  mLayouts := TAtlasDesktopLayoutsService.Create;
+  mLayouts := TAtlasDesktopLayouts.Create;
   mUsable := mLayouts.Usable(TArray<string>.Create('<kein>', 'Debug-Layout', ''));
   Assert.AreEqual(1, Integer(Length(mUsable)));
   Assert.AreEqual('Debug-Layout', mUsable[0]);

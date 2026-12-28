@@ -34,6 +34,9 @@ type
     /// <summary>„unter“ liest den Text als ganze Zahl, bei einer Liste zählt die Anzahl.</summary>
     [Test]
     procedure BelowReadsTheNumber;
+    /// <summary>„atLeast“ liest den Text als Zahl, bei einer Liste die Anzahl; die Grenze selbst gilt.</summary>
+    [Test]
+    procedure AtLeastReadsTheNumber;
     /// <summary>Vorgabe als Text: Text, Liste, Zahl oder leer.</summary>
     [Test]
     procedure ExpectedTextPerCompare;
@@ -157,6 +160,20 @@ begin
   mCondition.Number := 2;
   Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TestList(['a'])));
   Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestList(['a', 'b'])));
+  Assert.AreEqual('2', TAtlasScenarioConditions.ExpectedText(mCondition));
+end;
+
+procedure TAtlasScenarioConditionsTests.AtLeastReadsTheNumber;
+var
+  mCondition: TAtlasScenarioCondition;
+begin
+  mCondition := Condition(TAtlasScenarioCompare.AtLeast, '', 500);
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TestText('500')), 'die Grenze selbst gilt');
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestText('499')));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestText('viele')), 'keine Zahl');
+  mCondition.Number := 2;
+  Assert.IsTrue(TAtlasScenarioConditions.Holds(mCondition, TestList(['a', 'b'])));
+  Assert.IsFalse(TAtlasScenarioConditions.Holds(mCondition, TestList(['a'])));
   Assert.AreEqual('2', TAtlasScenarioConditions.ExpectedText(mCondition));
 end;
 

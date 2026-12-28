@@ -29,6 +29,7 @@ uses
   Vcl.Graphics,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tracker.Issues.Hosting.AttachSources,
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Forms.Dialog,
@@ -153,8 +154,10 @@ type
     /// <summary>„1,5 KB“ wie in der Issue-Vorschau.</summary>
     class function SizeText(ABytes: Int64): string; static;
     /// <summary>Steuerelemente (für Tests).</summary>
+    [TestSeam]
     property Parts: TAtlasAttachDialogParts read FParts;
     /// <summary>Gruppe „Was anhängen?“ (für Tests).</summary>
+    [TestSeam]
     property Sources: TAtlasAttachSources read FSources;
   end;
 

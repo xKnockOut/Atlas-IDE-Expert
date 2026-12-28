@@ -51,6 +51,8 @@ type
     FResult: TAtlasScenarioResult;
     FPhase: TPhase;
     FGate: TGate;
+    /// <summary>Wartezeit auf „bereit“ für Szenarien ohne eigene.</summary>
+    FReadyTimeoutMs: Integer;
     /// <summary>Beginn der Wartezeit der Phase Gate, WaitStep bzw. HoldStep (sie schließen einander aus).</summary>
     FPhaseStartMs: Int64;
     FStartMs: Int64;
@@ -103,7 +105,8 @@ type
     /// <summary>Lesefunktion von Done: Ist die Phase Done erreicht?</summary>
     function GetDone: Boolean;
   public
-    /// <summary>AReadyTimeoutMs: So lange wartet das Szenario auf „Atlas ist bereit“.</summary>
+    /// <summary>AReadyTimeoutMs: So lange wartet ein Szenario auf „Atlas ist bereit“, wenn es keine eigene Zeit
+    /// nennt.</summary>
     constructor Create(const AHost: IAtlasScenarioHost; AReadyTimeoutMs: Integer);
     /// <summary>AScenario beginnt (die Phase „bereit“ läuft zuerst); vorher gelaufene Ergebnisse gehen verloren.
     /// </summary>
@@ -146,7 +149,7 @@ constructor TAtlasScenarioStepper.Create(const AHost: IAtlasScenarioHost; AReady
 begin
   inherited Create;
   FHost := AHost;
-  FGate.TimeoutMs := AReadyTimeoutMs;
+  FReadyTimeoutMs := AReadyTimeoutMs;
   FPhase := TPhase.Done;
   FStartMs := -1;
 end;
@@ -164,6 +167,11 @@ begin
   FResult.StepCount := Length(AScenario.Steps);
   FResult.Outcome := TAtlasScenarioOutcome.Running;
   FGate.Waiting := False;
+  FGate.TimeoutMs := FReadyTimeoutMs;
+  if AScenario.ReadyTimeoutMs > 0 then
+  begin
+    FGate.TimeoutMs := AScenario.ReadyTimeoutMs;
+  end;
   FActions := TAtlasScenarioActions.Create(FHost);
   FStartMs := -1;
   FStepIndex := 0;

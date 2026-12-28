@@ -18,21 +18,19 @@ interface
 
 uses
   System.Types,
-  Atlas.IDE.Designer.Forms.SelectionSets,
   Atlas.IDE.Designer.Forms.Contract.SelectionSets,
-  Atlas.IDE.Designer.Forms.Contract.Groups,
-  Atlas.IDE.Designer.Forms.Instances;
+  Atlas.IDE.Designer.Forms.Contract.Groups;
 
 type
-  TAtlasDesignerGroups = class
+  TAtlasDesignerGroups = class(TInterfacedObject, IAtlasDesignerGroups)
   public const
     cMinMembers = TAtlasDesignerGroupsConsts.cMinMembers;
   private
-    FSets: TAtlasSelectionSets;
-    /// <summary>Lesezugriff auf Changed.</summary>
+    FSets: IAtlasSelectionSets;
+    /// <inheritdoc/>
     function GetChanged: Boolean;
-    /// <summary>Schreibzugriff auf Changed.</summary>
-    procedure SetChanged(AValue: Boolean);
+    /// <inheritdoc/>
+    procedure SetChanged(const AValue: Boolean);
     /// <summary>Löst die Gruppen des Formulars AForm mit zu wenigen Mitgliedern auf.</summary>
     procedure Prune(const AForm: string);
     /// <summary>AName, bei Bedarf mit Nummer, sodass keine Gruppe des Formulars AForm so heißt.</summary>
@@ -40,67 +38,38 @@ type
   public
     /// <summary>Legt die Ablage der Gruppen an.</summary>
     constructor Create;
-    destructor Destroy; override;
-    /// <summary>Gruppen des Formulars AForm.</summary>
+    /// <inheritdoc/>
     function GroupsOf(const AForm: string): TArray<TAtlasSelectionSet>;
-    /// <summary>Neue Gruppe aus AMembers (mindestens zwei); Ergebnis: Index oder -1.</summary>
+    /// <inheritdoc/>
     function Add(const AForm, AName: string; const AMembers: TArray<string>): Integer;
-    /// <summary>Gruppe von AMember auflösen; False, wenn AMember in keiner ist.</summary>
+    /// <inheritdoc/>
     function Ungroup(const AForm, AMember: string): Boolean;
-    /// <summary>Index der Gruppe von AMember oder -1.</summary>
+    /// <inheritdoc/>
     function IndexOf(const AForm, AMember: string): Integer;
-    /// <summary>ASelection plus alle Mitglieder der berührten Gruppen, ohne Doppelte.</summary>
+    /// <inheritdoc/>
     function Expand(const AForm: string; const ASelection: TArray<string>): TArray<string>;
-    /// <summary>Das Mitglied AOldName heißt jetzt ANewName.</summary>
+    /// <inheritdoc/>
     procedure ComponentRenamed(const AForm, AOldName, ANewName: string);
-    /// <summary>Das Mitglied AName ist gelöscht; Gruppen mit zu wenigen Mitgliedern fallen weg.</summary>
+    /// <inheritdoc/>
     procedure ComponentDeleted(const AForm, AName: string);
-    /// <summary>Alle Gruppen des Formulars ersetzen (Rückgängig).</summary>
+    /// <inheritdoc/>
     procedure Restore(const AForm: string; const AGroups: TArray<TAtlasSelectionSet>);
-    /// <summary>Ist ANew eine Kopie einer Gruppe? Dann neue Gruppe; Ergebnis: Index oder -1.</summary>
+    /// <inheritdoc/>
     function AddCopy(const AForm: string; const AGroupShapes: TArray<TArray<TAtlasGroupShape>>;
       const ANew: TArray<TAtlasGroupShape>): Integer;
-    /// <summary>Gruppen als JSON.</summary>
+    /// <inheritdoc/>
     function ToJson: string;
-    /// <summary>Ersetzt die Gruppen aus JSON; False bei unbrauchbarem Text.</summary>
+    /// <inheritdoc/>
     function LoadJson(const AText: string): Boolean;
-    /// <summary>Wurden die Gruppen seit dem letzten Speichern geändert?</summary>
+    /// <inheritdoc/>
     property Changed: Boolean read GetChanged write SetChanged;
-    /// <summary>Alle Parents gleich (mindestens ein Eintrag)?</summary>
-    class function SameParent(const AParents: TArray<string>): Boolean; static;
-    /// <summary>Text des ersten Labels ohne &amp; und Doppelpunkt, sonst gemeinsamer Wortteil der Namen.</summary>
-    class function SuggestName(const AMembers: TArray<string>; const AFirstLabel: string): string; static;
-    /// <summary>Gleiche Klassen und gleiche Lage zueinander (nach Lage geordnet)?</summary>
-    class function IsCopy(const AGroup, ANew: TArray<TAtlasGroupShape>): Boolean; static;
   end;
 
   /// <summary>Ablage, Klicks und Rahmen der Gruppen.</summary>
-  TAtlasGroupRules = class
+  TAtlasGroupRules = class(TInterfacedObject, IAtlasGroupRules)
   public const
     cLocalFile = 'designer-groups.json';
     cSharedFile = '.atlas-groups.json';
-  public
-    /// <summary>Schlüssel des Formulars in der Ablage: geteilt nur der Dateiname (die Datei liegt daneben),
-    /// lokal der ganze Pfad.</summary>
-    class function FormKey(const AFormFile: string; AShared: Boolean): string; static;
-    /// <summary>Datei der Ablage: geteilt neben dem Formular, lokal in ALocalData\Atlas (leer: ATemp\Atlas).
-    /// </summary>
-    class function StorePath(const AFormFile: string; AShared: Boolean; const ALocalData, ATemp: string): string;
-      static;
-    /// <summary>Gehört ein Name aus ASelected zu AMembers (ohne Groß-/Kleinschreibung)?</summary>
-    class function Touches(const AMembers, ASelected: TArray<string>): Boolean; static;
-    /// <summary>designer.groups.memberClick = doubleClick: Wird das zuletzt zur Gruppe ergänzte Mitglied ASingle
-    /// innerhalb der Doppelklickzeit noch einmal allein angeklickt, wählt der Klick es allein.</summary>
-    class function SecondClick(ADoubleClickMode: Boolean; const ANames: TArray<string>; const ASingle: string;
-      AElapsedMs, ADoubleClickMs: UInt64): Boolean; static;
-    /// <summary>Rahmen um die Mitglieder: Vereinigung der nicht leeren Lagen, um AGap größer; leer ohne.</summary>
-    class function Frame(const ABounds: TArray<TRect>; AGap: Integer): TRect; static;
-    /// <summary>Index der Lage oben links (oberste, bei Gleichstand linke); -1 ohne.</summary>
-    class function TopLeft(const ABounds: TArray<TRect>): Integer; static;
-  end;
-
-  /// <summary>IAtlasGroupRules über die Klassenmethoden von TAtlasGroupRules (für das Hosting).</summary>
-  TAtlasGroupRulesService = class(TInterfacedObject, IAtlasGroupRules)
   public
     /// <inheritdoc/>
     function FormKey(const AFormFile: string; AShared: Boolean): string;
@@ -117,40 +86,8 @@ type
     function TopLeft(const ABounds: TArray<TRect>): Integer;
   end;
 
-  /// <summary>TAtlasDesignerGroups als IAtlasDesignerGroups für das Hosting.</summary>
-  TAtlasDesignerGroupsInstance = class(TAtlasHeldInstance<TAtlasDesignerGroups>, IAtlasDesignerGroups)
-  public
-    /// <inheritdoc/>
-    function GroupsOf(const AForm: string): TArray<TAtlasSelectionSet>;
-    /// <inheritdoc/>
-    function Add(const AForm, AName: string; const AMembers: TArray<string>): Integer;
-    /// <inheritdoc/>
-    function Ungroup(const AForm, AMember: string): Boolean;
-    /// <inheritdoc/>
-    function IndexOf(const AForm, AMember: string): Integer;
-    /// <inheritdoc/>
-    function Expand(const AForm: string; const ASelection: TArray<string>): TArray<string>;
-    /// <inheritdoc/>
-    procedure ComponentRenamed(const AForm, AOldName, ANewName: string);
-    /// <inheritdoc/>
-    procedure ComponentDeleted(const AForm, AName: string);
-    /// <inheritdoc/>
-    procedure Restore(const AForm: string; const AGroups: TArray<TAtlasSelectionSet>);
-    /// <inheritdoc/>
-    function AddCopy(const AForm: string; const AGroupShapes: TArray<TArray<TAtlasGroupShape>>;
-      const ANew: TArray<TAtlasGroupShape>): Integer;
-    /// <inheritdoc/>
-    function ToJson: string;
-    /// <inheritdoc/>
-    function LoadJson(const AText: string): Boolean;
-    /// <inheritdoc/>
-    function GetChanged: Boolean;
-    /// <inheritdoc/>
-    procedure SetChanged(const AValue: Boolean);
-  end;
-
   /// <summary>IAtlasGroupStores über die Klassen dieser Unit.</summary>
-  TAtlasGroupStoresService = class(TInterfacedObject, IAtlasGroupStores)
+  TAtlasGroupStores = class(TInterfacedObject, IAtlasGroupStores)
   public
     /// <inheritdoc/>
     function New: IAtlasDesignerGroups;
@@ -168,6 +105,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.Math,
+  Atlas.IDE.Designer.Forms.SelectionSets,
   Atlas.IDE.Designer.Forms.Names,
   Atlas.IDE.Designer.Forms.FormStore;
 
@@ -178,7 +116,7 @@ begin
   Result := nil;
   for mName in ANames do
   begin
-    if (Trim(mName) <> '') and not TAtlasDesignerNames.Contains(Result, mName) then
+    if (Trim(mName) <> '') and (TAtlasDesignerNames.IndexOf(Result, mName) < 0) then
     begin
       Result := Result + [mName];
     end;
@@ -219,18 +157,12 @@ begin
   FSets := TAtlasSelectionSets.Create;
 end;
 
-destructor TAtlasDesignerGroups.Destroy;
-begin
-  FSets.Free;
-  inherited Destroy;
-end;
-
 function TAtlasDesignerGroups.GetChanged: Boolean;
 begin
   Result := FSets.Changed;
 end;
 
-procedure TAtlasDesignerGroups.SetChanged(AValue: Boolean);
+procedure TAtlasDesignerGroups.SetChanged(const AValue: Boolean);
 begin
   FSets.Changed := AValue;
 end;
@@ -296,7 +228,7 @@ begin
     mRest := nil;
     for mMember in mGroups[mIndex].Members do
     begin
-      if not TAtlasDesignerNames.Contains(mMembers, mMember) then
+      if TAtlasDesignerNames.IndexOf(mMembers, mMember) < 0 then
       begin
         mRest := mRest + [mMember];
       end;
@@ -330,7 +262,7 @@ begin
   mGroups := GroupsOf(AForm);
   for mIndex := 0 to High(mGroups) do
   begin
-    if TAtlasDesignerNames.Contains(mGroups[mIndex].Members, AMember) then
+    if TAtlasDesignerNames.IndexOf(mGroups[mIndex].Members, AMember) >= 0 then
     begin
       Exit(mIndex);
     end;
@@ -355,7 +287,7 @@ begin
     end;
     for mMember in mGroups[mIndex].Members do
     begin
-      if not TAtlasDesignerNames.Contains(Result, mMember) then
+      if TAtlasDesignerNames.IndexOf(Result, mMember) < 0 then
       begin
         Result := Result + [mMember];
       end;
@@ -393,16 +325,18 @@ end;
 function TAtlasDesignerGroups.AddCopy(const AForm: string; const AGroupShapes: TArray<TArray<TAtlasGroupShape>>;
   const ANew: TArray<TAtlasGroupShape>): Integer;
 var
+  mStores: IAtlasGroupStores;
   mIndex: Integer;
   mNames: TArray<string>;
   mShape: TAtlasGroupShape;
   mGroups: TArray<TAtlasSelectionSet>;
 begin
   Result := -1;
+  mStores := TAtlasGroupStores.Create;
   mGroups := GroupsOf(AForm);
   for mIndex := 0 to Min(High(AGroupShapes), High(mGroups)) do
   begin
-    if IsCopy(AGroupShapes[mIndex], ANew) then
+    if mStores.IsCopy(AGroupShapes[mIndex], ANew) then
     begin
       mNames := nil;
       for mShape in ANew do
@@ -424,68 +358,20 @@ begin
   Result := FSets.LoadJson(AText);
 end;
 
-class function TAtlasDesignerGroups.SameParent(const AParents: TArray<string>): Boolean;
-var
-  mParent: string;
-begin
-  Result := Length(AParents) > 0;
-  for mParent in AParents do
-  begin
-    Result := Result and SameText(mParent, AParents[0]);
-  end;
-end;
-
-class function TAtlasDesignerGroups.SuggestName(const AMembers: TArray<string>; const AFirstLabel: string): string;
-begin
-  Result := Trim(StringReplace(AFirstLabel, '&', '', [rfReplaceAll]));
-  while (Result <> '') and CharInSet(Result[Length(Result)], [':', '.', ' ']) do
-  begin
-    Result := Copy(Result, 1, Length(Result) - 1);
-  end;
-  if Result = '' then
-  begin
-    Result := TAtlasSelectionSets.SuggestName(AMembers);
-  end;
-end;
-
-class function TAtlasDesignerGroups.IsCopy(const AGroup, ANew: TArray<TAtlasGroupShape>): Boolean;
-var
-  mGroup, mNew: TArray<TAtlasGroupShape>;
-  mIndex: Integer;
-  mOffset: TPoint;
-begin
-  Result := (Length(AGroup) >= cMinMembers) and (Length(AGroup) = Length(ANew));
-  if not Result then
-  begin
-    Exit;
-  end;
-  mGroup := Sorted(AGroup);
-  mNew := Sorted(ANew);
-  mOffset := Point(mNew[0].Bounds.Left - mGroup[0].Bounds.Left, mNew[0].Bounds.Top - mGroup[0].Bounds.Top);
-  for mIndex := 0 to High(mGroup) do
-  begin
-    Result := Result and SameText(mGroup[mIndex].ClassName, mNew[mIndex].ClassName) and
-      (mNew[mIndex].Bounds.Left - mGroup[mIndex].Bounds.Left = mOffset.X) and
-      (mNew[mIndex].Bounds.Top - mGroup[mIndex].Bounds.Top = mOffset.Y) and
-      (mNew[mIndex].Bounds.Width = mGroup[mIndex].Bounds.Width) and
-      (mNew[mIndex].Bounds.Height = mGroup[mIndex].Bounds.Height);
-  end;
-end;
-
 { TAtlasGroupRules }
 
-class function TAtlasGroupRules.FormKey(const AFormFile: string; AShared: Boolean): string;
+function TAtlasGroupRules.FormKey(const AFormFile: string; AShared: Boolean): string;
 begin
   Result := TAtlasDesignerFormStore.FormKey(AFormFile, AShared);
 end;
 
-class function TAtlasGroupRules.StorePath(const AFormFile: string; AShared: Boolean;
+function TAtlasGroupRules.StorePath(const AFormFile: string; AShared: Boolean;
   const ALocalData, ATemp: string): string;
 begin
   Result := TAtlasDesignerFormStore.StorePath(AFormFile, AShared, ALocalData, ATemp, cSharedFile, cLocalFile);
 end;
 
-class function TAtlasGroupRules.Touches(const AMembers, ASelected: TArray<string>): Boolean;
+function TAtlasGroupRules.Touches(const AMembers, ASelected: TArray<string>): Boolean;
 var
   mName, mMember: string;
 begin
@@ -502,14 +388,14 @@ begin
   Result := False;
 end;
 
-class function TAtlasGroupRules.SecondClick(ADoubleClickMode: Boolean; const ANames: TArray<string>;
+function TAtlasGroupRules.SecondClick(ADoubleClickMode: Boolean; const ANames: TArray<string>;
   const ASingle: string; AElapsedMs, ADoubleClickMs: UInt64): Boolean;
 begin
   Result := ADoubleClickMode and (Length(ANames) = 1) and SameText(ANames[0], ASingle) and
     (AElapsedMs <= ADoubleClickMs);
 end;
 
-class function TAtlasGroupRules.Frame(const ABounds: TArray<TRect>; AGap: Integer): TRect;
+function TAtlasGroupRules.Frame(const ABounds: TArray<TRect>; AGap: Integer): TRect;
 var
   mBounds: TRect;
 begin
@@ -532,7 +418,7 @@ begin
   end;
 end;
 
-class function TAtlasGroupRules.TopLeft(const ABounds: TArray<TRect>): Integer;
+function TAtlasGroupRules.TopLeft(const ABounds: TArray<TRect>): Integer;
 var
   mIndex: Integer;
 begin
@@ -547,128 +433,62 @@ begin
   end;
 end;
 
-{ TAtlasGroupRulesService }
+{ TAtlasGroupStores }
 
-function TAtlasGroupRulesService.FormKey(const AFormFile: string; AShared: Boolean): string;
+function TAtlasGroupStores.New: IAtlasDesignerGroups;
 begin
-  Result := TAtlasGroupRules.FormKey(AFormFile, AShared);
+  Result := TAtlasDesignerGroups.Create;
 end;
 
-function TAtlasGroupRulesService.StorePath(const AFormFile: string; AShared: Boolean; const ALocalData,
-    ATemp: string): string;
+function TAtlasGroupStores.SameParent(const AParents: TArray<string>): Boolean;
+var
+  mParent: string;
 begin
-  Result := TAtlasGroupRules.StorePath(AFormFile, AShared, ALocalData, ATemp);
+  Result := Length(AParents) > 0;
+  for mParent in AParents do
+  begin
+    Result := Result and SameText(mParent, AParents[0]);
+  end;
 end;
 
-function TAtlasGroupRulesService.Touches(const AMembers, ASelected: TArray<string>): Boolean;
+function TAtlasGroupStores.SuggestName(const AMembers: TArray<string>; const AFirstLabel: string): string;
+var
+  mStores: IAtlasSelectionSetStores;
 begin
-  Result := TAtlasGroupRules.Touches(AMembers, ASelected);
+  Result := Trim(StringReplace(AFirstLabel, '&', '', [rfReplaceAll]));
+  while (Result <> '') and CharInSet(Result[Length(Result)], [':', '.', ' ']) do
+  begin
+    Result := Copy(Result, 1, Length(Result) - 1);
+  end;
+  if Result = '' then
+  begin
+    mStores := TAtlasSelectionSetStores.Create;
+    Result := mStores.SuggestName(AMembers);
+  end;
 end;
 
-function TAtlasGroupRulesService.SecondClick(ADoubleClickMode: Boolean; const ANames: TArray<string>;
-    const ASingle: string; AElapsedMs, ADoubleClickMs: UInt64): Boolean;
+function TAtlasGroupStores.IsCopy(const AGroup, ANew: TArray<TAtlasGroupShape>): Boolean;
+var
+  mGroup, mNew: TArray<TAtlasGroupShape>;
+  mIndex: Integer;
+  mOffset: TPoint;
 begin
-  Result := TAtlasGroupRules.SecondClick(ADoubleClickMode, ANames, ASingle, AElapsedMs, ADoubleClickMs);
-end;
-
-function TAtlasGroupRulesService.Frame(const ABounds: TArray<TRect>; AGap: Integer): TRect;
-begin
-  Result := TAtlasGroupRules.Frame(ABounds, AGap);
-end;
-
-function TAtlasGroupRulesService.TopLeft(const ABounds: TArray<TRect>): Integer;
-begin
-  Result := TAtlasGroupRules.TopLeft(ABounds);
-end;
-
-{ TAtlasDesignerGroupsInstance }
-
-function TAtlasDesignerGroupsInstance.GroupsOf(const AForm: string): TArray<TAtlasSelectionSet>;
-begin
-  Result := FImpl.GroupsOf(AForm);
-end;
-
-function TAtlasDesignerGroupsInstance.Add(const AForm, AName: string; const AMembers: TArray<string>): Integer;
-begin
-  Result := FImpl.Add(AForm, AName, AMembers);
-end;
-
-function TAtlasDesignerGroupsInstance.Ungroup(const AForm, AMember: string): Boolean;
-begin
-  Result := FImpl.Ungroup(AForm, AMember);
-end;
-
-function TAtlasDesignerGroupsInstance.IndexOf(const AForm, AMember: string): Integer;
-begin
-  Result := FImpl.IndexOf(AForm, AMember);
-end;
-
-function TAtlasDesignerGroupsInstance.Expand(const AForm: string; const ASelection: TArray<string>): TArray<string>;
-begin
-  Result := FImpl.Expand(AForm, ASelection);
-end;
-
-procedure TAtlasDesignerGroupsInstance.ComponentRenamed(const AForm, AOldName, ANewName: string);
-begin
-  FImpl.ComponentRenamed(AForm, AOldName, ANewName);
-end;
-
-procedure TAtlasDesignerGroupsInstance.ComponentDeleted(const AForm, AName: string);
-begin
-  FImpl.ComponentDeleted(AForm, AName);
-end;
-
-procedure TAtlasDesignerGroupsInstance.Restore(const AForm: string; const AGroups: TArray<TAtlasSelectionSet>);
-begin
-  FImpl.Restore(AForm, AGroups);
-end;
-
-function TAtlasDesignerGroupsInstance.AddCopy(const AForm: string;
-  const AGroupShapes: TArray<TArray<TAtlasGroupShape>>; const ANew: TArray<TAtlasGroupShape>): Integer;
-begin
-  Result := FImpl.AddCopy(AForm, AGroupShapes, ANew);
-end;
-
-function TAtlasDesignerGroupsInstance.ToJson: string;
-begin
-  Result := FImpl.ToJson;
-end;
-
-function TAtlasDesignerGroupsInstance.LoadJson(const AText: string): Boolean;
-begin
-  Result := FImpl.LoadJson(AText);
-end;
-
-function TAtlasDesignerGroupsInstance.GetChanged: Boolean;
-begin
-  Result := FImpl.Changed;
-end;
-
-procedure TAtlasDesignerGroupsInstance.SetChanged(const AValue: Boolean);
-begin
-  FImpl.Changed := AValue;
-end;
-
-{ TAtlasGroupStoresService }
-
-function TAtlasGroupStoresService.New: IAtlasDesignerGroups;
-begin
-  Result := TAtlasDesignerGroupsInstance.Create(TAtlasDesignerGroups.Create, True);
-end;
-
-function TAtlasGroupStoresService.SameParent(const AParents: TArray<string>): Boolean;
-begin
-  Result := TAtlasDesignerGroups.SameParent(AParents);
-end;
-
-function TAtlasGroupStoresService.SuggestName(const AMembers: TArray<string>; const AFirstLabel: string): string;
-begin
-  Result := TAtlasDesignerGroups.SuggestName(AMembers, AFirstLabel);
-end;
-
-function TAtlasGroupStoresService.IsCopy(const AGroup, ANew: TArray<TAtlasGroupShape>): Boolean;
-begin
-  Result := TAtlasDesignerGroups.IsCopy(AGroup, ANew);
+  Result := (Length(AGroup) >= TAtlasDesignerGroups.cMinMembers) and (Length(AGroup) = Length(ANew));
+  if not Result then
+  begin
+    Exit;
+  end;
+  mGroup := Sorted(AGroup);
+  mNew := Sorted(ANew);
+  mOffset := Point(mNew[0].Bounds.Left - mGroup[0].Bounds.Left, mNew[0].Bounds.Top - mGroup[0].Bounds.Top);
+  for mIndex := 0 to High(mGroup) do
+  begin
+    Result := Result and SameText(mGroup[mIndex].ClassName, mNew[mIndex].ClassName) and
+      (mNew[mIndex].Bounds.Left - mGroup[mIndex].Bounds.Left = mOffset.X) and
+      (mNew[mIndex].Bounds.Top - mGroup[mIndex].Bounds.Top = mOffset.Y) and
+      (mNew[mIndex].Bounds.Width = mGroup[mIndex].Bounds.Width) and
+      (mNew[mIndex].Bounds.Height = mGroup[mIndex].Bounds.Height);
+  end;
 end;
 
 end.

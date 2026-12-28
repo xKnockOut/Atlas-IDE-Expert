@@ -25,7 +25,7 @@ type
     [Test]
     procedure EventAssignmentNeedsOnAndIdentifiers;
     [Test]
-    procedure ServiceComparesForHosting;
+    procedure ComparesForHosting;
   end;
 
 implementation
@@ -35,6 +35,12 @@ uses
   System.Classes,
   Atlas.IDE.Designer.Forms.Names,
   Atlas.IDE.Designer.Forms.Contract.Names;
+
+/// <summary>Prüfling als IAtlasDesignerNames.</summary>
+function DesignerNamesLogic: IAtlasDesignerNames;
+begin
+  Result := TAtlasDesignerNames.Create;
+end;
 
 type
   TNamed = record
@@ -62,13 +68,13 @@ begin
   mNames := TArray<string>.Create('edtName', 'btnOk', 'BTNOK');
   Assert.AreEqual(1, TAtlasDesignerNames.IndexOf(mNames, 'btnok'), 'erster Treffer');
   Assert.AreEqual(-1, TAtlasDesignerNames.IndexOf(mNames, 'btnCancel'));
-  Assert.IsTrue(TAtlasDesignerNames.Contains(mNames, 'EDTNAME'));
-  Assert.IsFalse(TAtlasDesignerNames.Contains(mNames, 'edt'), 'nur ganze Namen');
+  Assert.IsTrue(DesignerNamesLogic.Contains(mNames, 'EDTNAME'));
+  Assert.IsFalse(DesignerNamesLogic.Contains(mNames, 'edt'), 'nur ganze Namen');
 end;
 
 procedure TAtlasDesignerNamesTests.ContainsOnEmptyList;
 begin
-  Assert.IsFalse(TAtlasDesignerNames.Contains(nil, ''));
+  Assert.IsFalse(DesignerNamesLogic.Contains(nil, ''));
   Assert.AreEqual(-1, TAtlasDesignerNames.IndexOf(nil, 'edtName'));
 end;
 
@@ -96,14 +102,14 @@ begin
     mSecond.Name := 'btnOk';
     mOther := TComponent.Create(mOwner);
     mList := TArray<TComponent>.Create(mFirst, mSecond);
-    Assert.IsTrue(TAtlasDesignerNames.ContainsComponent(mList, mSecond));
-    Assert.IsFalse(TAtlasDesignerNames.ContainsComponent(mList, mOther));
-    Assert.IsFalse(TAtlasDesignerNames.ContainsComponent(mList, nil));
-    mNames := TAtlasDesignerNames.NamesOf(mList);
+    Assert.IsTrue(DesignerNamesLogic.ContainsComponent(mList, mSecond));
+    Assert.IsFalse(DesignerNamesLogic.ContainsComponent(mList, mOther));
+    Assert.IsFalse(DesignerNamesLogic.ContainsComponent(mList, nil));
+    mNames := DesignerNamesLogic.NamesOf(mList);
     Assert.AreEqual(Integer(2), Integer(Length(mNames)));
     Assert.AreEqual('edtName', mNames[0]);
     Assert.AreEqual('btnOk', mNames[1]);
-    Assert.AreEqual(Integer(0), Integer(Length(TAtlasDesignerNames.NamesOf(nil))), 'leere Liste');
+    Assert.AreEqual(Integer(0), Integer(Length(DesignerNamesLogic.NamesOf(nil))), 'leere Liste');
   finally
     mOwner.Free;
   end;
@@ -119,13 +125,13 @@ begin
   Assert.IsFalse(TAtlasDesignerNames.IsEventAssignment('OnClick.X', 'btnOkClick'), 'Pfad mit Punkt');
 end;
 
-procedure TAtlasDesignerNamesTests.ServiceComparesForHosting;
+procedure TAtlasDesignerNamesTests.ComparesForHosting;
 var
   mNames: IAtlasDesignerNames;
   mOwner, mFirst, mOther: TComponent;
   mList: TArray<TComponent>;
 begin
-  mNames := TAtlasDesignerNamesService.Create;
+  mNames := TAtlasDesignerNames.Create;
   Assert.IsTrue(mNames.Contains(TArray<string>.Create('pnlTop', 'edtName'), 'EDTNAME'));
   Assert.IsFalse(mNames.Contains(TArray<string>.Create('pnlTop', 'edtName'), 'edt'));
   mOwner := TComponent.Create(nil);

@@ -33,6 +33,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.UsesGraph;
 
@@ -162,6 +163,7 @@ type
     function WorkerError: string;
     /// <summary>Wartet höchstens ATimeoutMs, bis der Hintergrund nichts mehr zu tun hat (für Tests); False, wenn er
     /// dann noch arbeitet.</summary>
+    [TestSeam]
     function WaitIdle(ATimeoutMs: Cardinal): Boolean;
   end;
 

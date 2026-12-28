@@ -56,7 +56,8 @@ uses
   Atlas.Plugin.Settings.HiddenPlaces,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TeamFile,
-  Atlas.Plugin.Settings.TeamFile.Reader;
+  Atlas.Plugin.Settings.TeamFile.Reader,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cFolder = 'C:\Repo\App';
@@ -249,9 +250,9 @@ begin
   // Textauswahl (Willkommensseite, „Neu in Atlas“): aus = "off", zurück auf den alten Wert.
   Assert.IsTrue(TAtlasHide.SwitchOff(mSettings, 'WelcomePageWhatsNew', mOld));
   Assert.AreEqual('afterUpdate', mOld);
-  Assert.AreEqual('off', mSettings.WelcomePageWhatsNew);
+  Assert.AreEqual('off', TextSetting(mSettings, 'WelcomePageWhatsNew'));
   Assert.IsTrue(TAtlasHide.Restore(mSettings, 'WelcomePageWhatsNew', mOld));
-  Assert.AreEqual('afterUpdate', mSettings.WelcomePageWhatsNew);
+  Assert.AreEqual('afterUpdate', TextSetting(mSettings, 'WelcomePageWhatsNew'));
   // Fehlertext am Zeilenende (#509): „Überall“ stellt den Modus auf aus, Rückgängig auf den alten.
   Assert.IsTrue(TAtlasHide.Plan(TAtlasHideTarget.Create(TAtlasDrawnElement.InlineDiagnostics, cUnit1, 8, 'X := 1;'),
     TAtlasHideScope.Everywhere, cCode, '', mPlan, mRefusal));

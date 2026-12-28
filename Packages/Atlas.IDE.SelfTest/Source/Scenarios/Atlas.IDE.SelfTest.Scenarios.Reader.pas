@@ -22,6 +22,8 @@ type
     cDefaultTimeoutMs = 5000;
     cMinTimeoutMs = 100;
     cMaxTimeoutMs = 600000;
+    /// <summary>Höchste Wartezeit auf „Atlas ist bereit“ (große Projektgruppen indizieren lange).</summary>
+    cMaxReadyTimeoutMs = 1800000;
     /// <summary>Kennung des ungültigen Szenarios, das eine unlesbare Datei vertritt: Bereich der Meldung.</summary>
     cFileArea = 'Scenario files';
   public
@@ -33,7 +35,8 @@ type
     class function ReadFile(const AFileName: string): TAtlasScenarioSet; static;
     /// <summary>Alle Sätze (*.json) im Ordner AFolder, nach Dateiname geordnet; ohne Ordner leer.</summary>
     class function ReadFolder(const AFolder: string): TArray<TAtlasScenarioSet>; static;
-    /// <summary>Namen der Schritte in der Szenariodatei: command, key, waitFor, hold, unload, load, fault.</summary>
+    /// <summary>Namen der Schritte in der Szenariodatei: command, key, waitFor, hold, unload, load, fault,
+    /// restart.</summary>
     class function StepKeys: TArray<string>; static;
     /// <summary>Namen der Störungen in der Szenariodatei (server.kill …), in der Reihenfolge von TAtlasFaultKind.
     /// </summary>
@@ -56,6 +59,7 @@ uses
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.SelfTest.Scenarios.Conditions,
+  Atlas.IDE.SelfTest.Scenarios.HangMeter,
   Atlas.IDE.SelfTest.Scenarios.Keys;
 
 type
@@ -80,6 +84,7 @@ const
   cExcludeList = '"exclude" must be a list of strings';
   cWhereModules = '"forEachModule"';
   cWhereFault = 'a %s fault';
+  cBadRestart = '"restart" only knows "%s", not "%s"';
   cStepsList = '"steps" must be a list of objects';
   cExpectList = '"expect" must be a list of objects';
   cPlaceObject = '"place" must be an object';
@@ -98,10 +103,12 @@ const
   cNotObject = 'the file is not a JSON object';
   cCannotRead = 'cannot read the file: ';
   cWhereStep = 'a %s step';
-  cStepKeys: array[TAtlasScenarioStepKind] of string = ('command', 'key', 'waitFor', 'hold', 'unload', 'load', 'fault');
+  cStepKeys: array[TAtlasScenarioStepKind] of string = ('command', 'key', 'waitFor', 'hold', 'unload', 'load', 'fault',
+    'restart');
   cFaultNames: array[TAtlasFaultKind] of string = ('server.kill', 'server.stall', 'provider.throw',
     'module.timerThrow', 'module.timerStall');
-  cSetKeys: array[0..5] of string = ('$schema', 'set', 'title', 'project', 'timeoutMs', 'scenarios');
+  cSetKeys: array[0..6] of string = ('$schema', 'set', 'title', 'project', 'timeoutMs', 'readyTimeoutMs',
+    'scenarios');
   cScenarioKeys: array[0..12] of string = ('id', 'title', 'area', 'project', 'file', 'place', 'steps', 'expect',
     'noLogException', 'timeoutMs', 'manual', 'manualText', 'forEachModule');
   cPlaceKeys: array[0..3] of string = ('line', 'column', 'afterText', 'occurrence');
@@ -299,7 +306,8 @@ begin
       Result.Text := FieldText(AObject, mName, True);
     TAtlasScenarioCompare.Same:
       ReadSame(AObject, Result);
-    TAtlasScenarioCompare.CountIs, TAtlasScenarioCompare.CountAtLeast, TAtlasScenarioCompare.Below:
+    TAtlasScenarioCompare.CountIs, TAtlasScenarioCompare.CountAtLeast, TAtlasScenarioCompare.Below,
+      TAtlasScenarioCompare.AtLeast:
       Result.Number := FieldNumber(AObject, mName, 0, 0, MaxInt);
     TAtlasScenarioCompare.IsEmpty, TAtlasScenarioCompare.NotEmpty:
       if not FieldFlag(AObject, mName, False) then
@@ -403,7 +411,7 @@ begin
   end;
 end;
 
-/// <summary>Ein Schritt mit einem Namen: Befehl, Taste, Modul oder Störung.</summary>
+/// <summary>Ein Schritt mit einem Namen: Befehl, Taste, Modul, Störung oder Neubeginn der Messung.</summary>
 procedure ReadNamedStep(AObject: TJSONObject; var AStep: TAtlasScenarioStep);
 var
   mKey: TAtlasScenarioKey;
@@ -423,6 +431,10 @@ begin
   if (AStep.Kind = TAtlasScenarioStepKind.Key) and not TAtlasScenarioKeys.Parse(AStep.Command, mKey) then
   begin
     raise EScenarioInvalid.CreateFmt(cBadKey, [AStep.Command]);
+  end;
+  if (AStep.Kind = TAtlasScenarioStepKind.Restart) and (AStep.Command <> TAtlasScenarioHangMeter.cProbe) then
+  begin
+    raise EScenarioInvalid.CreateFmt(cBadRestart, [TAtlasScenarioHangMeter.cProbe, AStep.Command]);
   end;
 end;
 
@@ -684,6 +696,7 @@ begin
   Result := Default(TAtlasScenario);
   Result.Project := ASet.Project;
   Result.TimeoutMs := ASet.TimeoutMs;
+  Result.ReadyTimeoutMs := ASet.ReadyTimeoutMs;
   Result.SourceFile := ASet.SourceFile;
   try
     ReadScenarioHead(AObject, Result);
@@ -722,7 +735,7 @@ begin
   Result.TimeoutMs := TAtlasScenarioReader.cDefaultTimeoutMs;
 end;
 
-/// <summary>Kopf des Satzes aus AObject (Kennung, Titel, Projekt, Zeitgrenze); Fehler als EScenarioInvalid.
+/// <summary>Kopf des Satzes aus AObject (Kennung, Titel, Projekt, Zeitgrenzen); Fehler als EScenarioInvalid.
 /// </summary>
 procedure ReadSetHead(AObject: TJSONObject; var ASet: TAtlasScenarioSet);
 begin
@@ -738,6 +751,8 @@ begin
   ASet.Project := FieldText(AObject, 'project', False);
   ASet.TimeoutMs := FieldNumber(AObject, 'timeoutMs', TAtlasScenarioReader.cDefaultTimeoutMs,
     TAtlasScenarioReader.cMinTimeoutMs, TAtlasScenarioReader.cMaxTimeoutMs);
+  ASet.ReadyTimeoutMs := FieldNumber(AObject, 'readyTimeoutMs', 0, TAtlasScenarioReader.cMinTimeoutMs,
+    TAtlasScenarioReader.cMaxReadyTimeoutMs);
 end;
 
 /// <summary>Zweites und weitere Vorkommen einer Kennung im Satz ungültig machen.</summary>

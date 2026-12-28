@@ -20,31 +20,10 @@ uses
   Atlas.IDE.Designer.Forms.Contract.FormTexts;
 
 type
-  TAtlasFormTexts = class
+  TAtlasFormTexts = class(TInterfacedObject, IAtlasFormTexts)
   public const
     cDefaultChecks = 'accelerators, variants, truncated, whitespace';
     cDefaultExcluded = 'SQL, CommandText';
-  public
-    /// <summary>„accelerators, variants, truncated, whitespace, labelColon“; Unbekanntes wird übergangen.</summary>
-    class function ParseChecks(const AText: string): TAtlasTextChecks; static;
-    /// <summary>Gruppen durch „;“, Begriffe durch „,“ getrennt; Gruppen mit weniger als zwei Begriffen
-    /// entfallen.</summary>
-    class function ParseSynonyms(const AText: string): TArray<TArray<string>>; static;
-    /// <summary>Steht der erste Teil des Pfads (ohne Index) in AExcluded (durch Komma getrennt)?</summary>
-    class function Excluded(const APath, AExcluded: string): Boolean; static;
-    /// <summary>Großbuchstabe nach „&amp;“ (nicht „&amp;&amp;“); #0 ohne.</summary>
-    class function AcceleratorOf(const AText: string): Char; static;
-    /// <summary>Kopie von AEntries mit den Hinweisen der eingeschalteten Prüfungen.</summary>
-    class function Check(const AEntries: TArray<TAtlasTextEntry>; AChecks: TAtlasTextChecks;
-      const ASynonyms: TArray<TArray<string>>): TArray<TAtlasTextEntry>; static;
-    /// <summary>Freitext in Komponente, Klasse, Eigenschaft oder Text; mit AOnlyFindings nur Einträge mit
-    /// Hinweis.</summary>
-    class function Matches(const AEntry: TAtlasTextEntry; const AFilter: string;
-      AOnlyFindings: Boolean): Boolean; static;
-  end;
-
-  /// <summary>IAtlasFormTexts über die Klassenmethoden von TAtlasFormTexts (für das Hosting).</summary>
-  TAtlasFormTextsService = class(TInterfacedObject, IAtlasFormTexts)
   public
     /// <inheritdoc/>
     function ParseChecks(const AText: string): TAtlasTextChecks;
@@ -52,6 +31,8 @@ type
     function ParseSynonyms(const AText: string): TArray<TArray<string>>;
     /// <inheritdoc/>
     function Excluded(const APath, AExcluded: string): Boolean;
+    /// <summary>Großbuchstabe nach „&amp;“ (nicht „&amp;&amp;“); #0 ohne.</summary>
+    class function AcceleratorOf(const AText: string): Char; static;
     /// <inheritdoc/>
     function Check(const AEntries: TArray<TAtlasTextEntry>; AChecks: TAtlasTextChecks;
       const ASynonyms: TArray<TArray<string>>): TArray<TAtlasTextEntry>;
@@ -85,7 +66,7 @@ end;
 
 { TAtlasFormTexts }
 
-class function TAtlasFormTexts.ParseChecks(const AText: string): TAtlasTextChecks;
+function TAtlasFormTexts.ParseChecks(const AText: string): TAtlasTextChecks;
 var
   mPart: string;
   mCheck: TAtlasTextCheck;
@@ -103,7 +84,7 @@ begin
   end;
 end;
 
-class function TAtlasFormTexts.ParseSynonyms(const AText: string): TArray<TArray<string>>;
+function TAtlasFormTexts.ParseSynonyms(const AText: string): TArray<TArray<string>>;
 var
   mGroup, mTerm: string;
   mTerms: TArray<string>;
@@ -126,7 +107,7 @@ begin
   end;
 end;
 
-class function TAtlasFormTexts.Excluded(const APath, AExcluded: string): Boolean;
+function TAtlasFormTexts.Excluded(const APath, AExcluded: string): Boolean;
 var
   mHead, mName: string;
   mCut: Integer;
@@ -334,7 +315,7 @@ begin
   end;
 end;
 
-class function TAtlasFormTexts.Check(const AEntries: TArray<TAtlasTextEntry>; AChecks: TAtlasTextChecks;
+function TAtlasFormTexts.Check(const AEntries: TArray<TAtlasTextEntry>; AChecks: TAtlasTextChecks;
   const ASynonyms: TArray<TArray<string>>): TArray<TAtlasTextEntry>;
 var
   mIndex: Integer;
@@ -360,7 +341,7 @@ begin
   end;
 end;
 
-class function TAtlasFormTexts.Matches(const AEntry: TAtlasTextEntry; const AFilter: string;
+function TAtlasFormTexts.Matches(const AEntry: TAtlasTextEntry; const AFilter: string;
   AOnlyFindings: Boolean): Boolean;
 var
   mFilter: string;
@@ -369,35 +350,6 @@ begin
   Result := (not AOnlyFindings or AEntry.HasFindings) and ((mFilter = '') or ContainsText(AEntry.Component, mFilter) or
     ContainsText(AEntry.ClassName, mFilter) or ContainsText(AEntry.Path, mFilter) or
     ContainsText(AEntry.Text, mFilter));
-end;
-
-{ TAtlasFormTextsService }
-
-function TAtlasFormTextsService.ParseChecks(const AText: string): TAtlasTextChecks;
-begin
-  Result := TAtlasFormTexts.ParseChecks(AText);
-end;
-
-function TAtlasFormTextsService.ParseSynonyms(const AText: string): TArray<TArray<string>>;
-begin
-  Result := TAtlasFormTexts.ParseSynonyms(AText);
-end;
-
-function TAtlasFormTextsService.Excluded(const APath, AExcluded: string): Boolean;
-begin
-  Result := TAtlasFormTexts.Excluded(APath, AExcluded);
-end;
-
-function TAtlasFormTextsService.Check(const AEntries: TArray<TAtlasTextEntry>; AChecks: TAtlasTextChecks;
-    const ASynonyms: TArray<TArray<string>>): TArray<TAtlasTextEntry>;
-begin
-  Result := TAtlasFormTexts.Check(AEntries, AChecks, ASynonyms);
-end;
-
-function TAtlasFormTextsService.Matches(const AEntry: TAtlasTextEntry; const AFilter: string;
-    AOnlyFindings: Boolean): Boolean;
-begin
-  Result := TAtlasFormTexts.Matches(AEntry, AFilter, AOnlyFindings);
 end;
 
 end.

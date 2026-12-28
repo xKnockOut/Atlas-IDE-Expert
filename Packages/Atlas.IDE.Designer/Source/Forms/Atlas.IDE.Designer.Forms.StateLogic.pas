@@ -28,14 +28,14 @@ uses
 class function TAtlasDesignerStateLogics.New: TAtlasDesignerStateLogic;
 begin
   Result := Default(TAtlasDesignerStateLogic);
-  Result.StoredButtons := TAtlasIdeDesignerButtonStatesService.Create;
-  Result.DesktopLayouts := TAtlasDesktopLayoutsService.Create;
-  Result.DesktopSwitches := TAtlasDesktopSwitchesService.Create;
-  Result.GroupRules := TAtlasGroupRulesService.Create;
-  Result.GroupStores := TAtlasGroupStoresService.Create;
-  Result.SetMenu := TAtlasSetMenuService.Create;
-  Result.SelectionSetStores := TAtlasSelectionSetStoresService.Create;
-  Result.UndoFlows := TAtlasUndoFlowsService.Create;
+  Result.StoredButtons := TAtlasIdeDesignerButtonStates.Create;
+  Result.DesktopLayouts := TAtlasDesktopLayouts.Create;
+  Result.DesktopSwitches := TAtlasDesktopSwitches.Create;
+  Result.GroupRules := TAtlasGroupRules.Create;
+  Result.GroupStores := TAtlasGroupStores.Create;
+  Result.SetMenu := TAtlasSetMenu.Create;
+  Result.SelectionSetStores := TAtlasSelectionSetStores.Create;
+  Result.UndoFlows := TAtlasUndoFlows.Create;
 end;
 
 end.

@@ -525,7 +525,7 @@ Atlas.Plugin.Settings.JsonText.Tests
 Atlas.Plugin.Settings.ModuleSwitches.Tests
 Atlas.Plugin.Settings.OverviewKinds.Tests
 Atlas.Plugin.Settings.PageNames.Tests
-Atlas.Plugin.Settings.Parts.Tests
+Atlas.Plugin.Settings.ModuleValues.Tests
 Atlas.Plugin.Settings.ProblemsUpdate.Tests
 Atlas.Plugin.Settings.QueryMigration.Tests
 Atlas.Plugin.Settings.QuickToggles.Tests
@@ -2957,6 +2957,7 @@ Atlas.IDE.SelfTest.Shell.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
 Atlas.IDE.SelfTest.Scenarios.Smoke.Tests
 Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests
+Atlas.IDE.SelfTest.Scenarios.ScaleSet.Tests
 Atlas.IDE.SelfTest.Scenarios.Runner.Tests
 Atlas.IDE.SelfTest.Scenarios.Paths.Tests
 Atlas.IDE.SelfTest.Scenarios.Failures.Tests
@@ -3002,6 +3003,7 @@ Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests
 Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests
 Atlas.IDE.Editor.Signature.Hosting.ProbeView.Tests
 Atlas.IDE.Base.Adapters.SelfTestProblems.Tests
+Atlas.IDE.Base.Adapters.SelfTestWindows.Tests
 Atlas.IDE.Base.Adapters.SelfTestRecovery.Tests
 Lsp.UnitSearch.Tests
 Atlas.IDE.Welcome.Page.Providers.Rules.Tests
@@ -3078,6 +3080,7 @@ Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines.Tests
 Atlas.IDE.Welcome.Page.OwnTileNumbers.Tests
 Atlas.IDE.Welcome.Page.OwnTileCache.Tests
 Atlas.IDE.Welcome.Page.OwnTileSettings.Tests
+Atlas.IDE.Welcome.Page.Settings.Tests
 Shell.Composition.ChangedLines.Tests
 Atlas.IDE.Welcome.Page.Setup.Tests
 Atlas.IDE.Tracker.Issues.MyIssues.Tests

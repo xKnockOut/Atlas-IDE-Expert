@@ -17,7 +17,8 @@
     .github/workflows/release.yml.
 
     Vor einer stabilen Version (ohne Suffix) prüft Tools/Check-ReleaseCandidate.ps1, dass seit dem
-    letzten Kandidaten nur Korrekturen kamen (docs/Release.md, Abschnitt „Kandidaten“); sonst bricht
+    letzten Kandidaten nur Korrekturen kamen und er Frist, Selbsttest und Fehlerberichte besteht
+    (docs/Release.md, Abschnitt „Kandidaten“); sonst bricht
     das Skript ab, bevor es etwas ändert. Mit -Reason geht es weiter, und die Begründung gehört als
     Zeile „Ohne neuen Kandidaten: <Grund>“ in den Commit-Text; der Release-Workflow prüft das Tag
     noch einmal und liest sie dort.
@@ -42,9 +43,11 @@ $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
     Write-Error "'$Version' ist keine SemVer-Version"
 }
+$CandidateLines = @()
 if (-not $Version.Contains('-')) {
-    & (Join-Path $PSScriptRoot 'Check-ReleaseCandidate.ps1') -Version $Version -Reason $Reason -Root $Root
-    if ($LASTEXITCODE -ne 0) { Write-Error "Seit dem letzten Kandidaten von $Version kamen nicht nur Korrekturen" }
+    & (Join-Path $PSScriptRoot 'Check-ReleaseCandidate.ps1') -Version $Version -Reason $Reason -Root $Root 6>&1 |
+        Tee-Object -Variable CandidateLines | Out-Host
+    if ($LASTEXITCODE -ne 0) { Write-Error "$Version erfüllt die Bedingungen einer stabilen Version nicht (docs/Release.md, Kandidaten)" }
 }
 $Utf8Bom = New-Object System.Text.UTF8Encoding($true)
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -103,6 +106,8 @@ foreach ($Readme in @('README.md', 'README_DE.md')) {
 }
 
 & (Join-Path $PSScriptRoot 'Check-Version.ps1') -Root $Root -Expected $Version
+# Noch einmal am Ende: Ohne die Zeile zum Selbsttest scheitert der Release-Workflow erst nach dem Tag.
+$CandidateLines | Where-Object { "$_" -match '^In den Commit-Text' } | ForEach-Object { Write-Host "$_" }
 if ($Reason.Trim()) {
     Write-Host "In den Commit-Text der Version: Ohne neuen Kandidaten: $($Reason.Trim())"
 }

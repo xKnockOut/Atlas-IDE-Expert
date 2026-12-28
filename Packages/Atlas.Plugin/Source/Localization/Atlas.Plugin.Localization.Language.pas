@@ -14,6 +14,9 @@ interface
 
 {$SCOPEDENUMS ON}
 
+uses
+  Atlas.Text.TestSeam;
+
 type
   TAtlasLanguage = (German, English);
 
@@ -43,6 +46,7 @@ type
     /// <summary>Setzt das Verzeichnis auf einen vorher mit Tables gemerkten Stand zurück. Nur für Tests: Eine
     /// probeweise angemeldete Tabelle bliebe sonst bis Programmende stehen (Leckmonitor, Übersetzungsprüfung).
     /// </summary>
+    [TestSeam]
     class procedure RestoreTables(const ATables: TArray<TAtlasTextTableEntry>); static;
     /// <summary>Kennung der aktuellen Sprache für den Server (#1458): "de" oder "en" (initialize.locale,
     /// --locale).</summary>

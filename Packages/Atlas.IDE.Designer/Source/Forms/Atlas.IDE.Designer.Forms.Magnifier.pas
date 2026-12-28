@@ -21,7 +21,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Magnifier;
 
 type
-  TAtlasMagnifier = class
+  TAtlasMagnifier = class(TInterfacedObject, IAtlasMagnifier)
   public const
     cMinZoom = 2;
     cMaxZoom = 8;
@@ -29,37 +29,6 @@ type
     cGridZoom = TAtlasMagnifierConsts.cGridZoom;
     /// <summary>Spätestens so oft neu holen, auch ohne Mausbewegung (Designer geändert).</summary>
     cRefreshMs = 300;
-  public
-    /// <summary>Bildschirmpixel in Pixel der DFM: AValue × ADesignPpi / ACurrentPpi, gerundet.</summary>
-    class function ToDesign(AValue, ACurrentPpi, ADesignPpi: Integer): Integer; static;
-    /// <summary>Stufe 2, 4 oder 8; anderes wird auf die nächste gültige gesetzt.</summary>
-    class function NormalizeZoom(AZoom: Integer): Integer; static;
-    /// <summary>Nächste Stufe: ADelta positiv größer, negativ kleiner, an den Enden bleibt sie.</summary>
-    class function NextZoom(AZoom, ADelta: Integer): Integer; static;
-    /// <summary>Bildschirmausschnitt, den eine Ansicht der Größe AView in Stufe AZoom um ACenter zeigt;
-    /// ACenter liegt im Pixel in der Mitte der Ansicht.</summary>
-    class function SourceRect(const ACenter: TPoint; const AView: TSize; AZoom: Integer): TRect; static;
-    /// <summary>Bildschirmkoordinate in die Ansicht (linke bzw. obere Kante des Pixels).</summary>
-    class function ToView(AValue, ASourceOrigin, AZoom: Integer): Integer; static;
-    /// <summary>Farbe ARgb als „#RRGGBB“.</summary>
-    class function HexOf(ARgb: Cardinal): string; static;
-    /// <summary>VCL-Name einer festen Farbe (clWhite, clMoneyGreen …); leer ohne.</summary>
-    class function StandardName(ARgb: Cardinal): string; static;
-    /// <summary>Namen aller Einträge mit diesem Wert, in der Reihenfolge der Liste.</summary>
-    class function NamesOf(ARgb: Cardinal; const AColors: TArray<TAtlasNamedColor>): TArray<string>; static;
-    /// <summary>$RRGGBB aus den Anteilen.</summary>
-    class function RgbOf(ARed, AGreen, ABlue: Byte): Cardinal; static;
-    /// <summary>Ausschnitt neu holen? AForce, Maus bewegt oder seit ALast cRefreshMs vergangen.</summary>
-    class function RefreshDue(AForce, AMoved: Boolean; ANow, ALast: UInt64): Boolean; static;
-    /// <summary>Schneidet der Umriss ARect (Bildschirm) den Ausschnitt ASource? Rechte und untere Kante liegen
-    /// hinter dem letzten Pixel.</summary>
-    class function Crosses(const ARect, ASource: TRect): Boolean; static;
-    /// <summary>Alle Stufen von cMinZoom bis cMaxZoom.</summary>
-    class function Zooms: TArray<Integer>; static;
-  end;
-
-  /// <summary>IAtlasMagnifier über die Klassenmethoden von TAtlasMagnifier (für das Hosting).</summary>
-  TAtlasMagnifierService = class(TInterfacedObject, IAtlasMagnifier)
   public
     /// <inheritdoc/>
     function ToDesign(AValue, ACurrentPpi, ADesignPpi: Integer): Integer;
@@ -112,7 +81,7 @@ const
 
 { TAtlasMagnifier }
 
-class function TAtlasMagnifier.ToDesign(AValue, ACurrentPpi, ADesignPpi: Integer): Integer;
+function TAtlasMagnifier.ToDesign(AValue, ACurrentPpi, ADesignPpi: Integer): Integer;
 var
   mScaled: Int64;
 begin
@@ -129,7 +98,7 @@ begin
   end;
 end;
 
-class function TAtlasMagnifier.NormalizeZoom(AZoom: Integer): Integer;
+function TAtlasMagnifier.NormalizeZoom(AZoom: Integer): Integer;
 begin
   if AZoom <= cZoomSmall then
   begin
@@ -145,7 +114,7 @@ begin
   end;
 end;
 
-class function TAtlasMagnifier.NextZoom(AZoom, ADelta: Integer): Integer;
+function TAtlasMagnifier.NextZoom(AZoom, ADelta: Integer): Integer;
 begin
   Result := NormalizeZoom(AZoom);
   if ADelta > 0 then
@@ -158,7 +127,7 @@ begin
   end;
 end;
 
-class function TAtlasMagnifier.SourceRect(const ACenter: TPoint; const AView: TSize; AZoom: Integer): TRect;
+function TAtlasMagnifier.SourceRect(const ACenter: TPoint; const AView: TSize; AZoom: Integer): TRect;
 var
   mZoom, mWidth, mHeight: Integer;
 begin
@@ -171,17 +140,17 @@ begin
   Result.Bottom := Result.Top + mHeight;
 end;
 
-class function TAtlasMagnifier.ToView(AValue, ASourceOrigin, AZoom: Integer): Integer;
+function TAtlasMagnifier.ToView(AValue, ASourceOrigin, AZoom: Integer): Integer;
 begin
   Result := (AValue - ASourceOrigin) * AZoom;
 end;
 
-class function TAtlasMagnifier.HexOf(ARgb: Cardinal): string;
+function TAtlasMagnifier.HexOf(ARgb: Cardinal): string;
 begin
   Result := '#' + IntToHex(ARgb and cRgbMask, cRgbHexDigits);
 end;
 
-class function TAtlasMagnifier.StandardName(ARgb: Cardinal): string;
+function TAtlasMagnifier.StandardName(ARgb: Cardinal): string;
 var
   mIndex: Integer;
 begin
@@ -195,7 +164,7 @@ begin
   Result := '';
 end;
 
-class function TAtlasMagnifier.NamesOf(ARgb: Cardinal; const AColors: TArray<TAtlasNamedColor>): TArray<string>;
+function TAtlasMagnifier.NamesOf(ARgb: Cardinal; const AColors: TArray<TAtlasNamedColor>): TArray<string>;
 var
   mColor: TAtlasNamedColor;
 begin
@@ -209,23 +178,23 @@ begin
   end;
 end;
 
-class function TAtlasMagnifier.RgbOf(ARed, AGreen, ABlue: Byte): Cardinal;
+function TAtlasMagnifier.RgbOf(ARed, AGreen, ABlue: Byte): Cardinal;
 begin
   Result := (Cardinal(ARed) shl cRedShift) or (Cardinal(AGreen) shl cGreenShift) or ABlue;
 end;
 
-class function TAtlasMagnifier.RefreshDue(AForce, AMoved: Boolean; ANow, ALast: UInt64): Boolean;
+function TAtlasMagnifier.RefreshDue(AForce, AMoved: Boolean; ANow, ALast: UInt64): Boolean;
 begin
   Result := AForce or AMoved or (ANow - ALast >= cRefreshMs);
 end;
 
-class function TAtlasMagnifier.Crosses(const ARect, ASource: TRect): Boolean;
+function TAtlasMagnifier.Crosses(const ARect, ASource: TRect): Boolean;
 begin
   Result := not ((ARect.Bottom < ASource.Top) or (ARect.Top > ASource.Bottom) or (ARect.Right < ASource.Left) or
     (ARect.Left > ASource.Right));
 end;
 
-class function TAtlasMagnifier.Zooms: TArray<Integer>;
+function TAtlasMagnifier.Zooms: TArray<Integer>;
 var
   mZoom: Integer;
 begin
@@ -236,68 +205,6 @@ begin
     Result := Result + [mZoom];
     mZoom := mZoom * 2;
   end;
-end;
-
-{ TAtlasMagnifierService }
-
-function TAtlasMagnifierService.ToDesign(AValue, ACurrentPpi, ADesignPpi: Integer): Integer;
-begin
-  Result := TAtlasMagnifier.ToDesign(AValue, ACurrentPpi, ADesignPpi);
-end;
-
-function TAtlasMagnifierService.NormalizeZoom(AZoom: Integer): Integer;
-begin
-  Result := TAtlasMagnifier.NormalizeZoom(AZoom);
-end;
-
-function TAtlasMagnifierService.NextZoom(AZoom, ADelta: Integer): Integer;
-begin
-  Result := TAtlasMagnifier.NextZoom(AZoom, ADelta);
-end;
-
-function TAtlasMagnifierService.SourceRect(const ACenter: TPoint; const AView: TSize; AZoom: Integer): TRect;
-begin
-  Result := TAtlasMagnifier.SourceRect(ACenter, AView, AZoom);
-end;
-
-function TAtlasMagnifierService.ToView(AValue, ASourceOrigin, AZoom: Integer): Integer;
-begin
-  Result := TAtlasMagnifier.ToView(AValue, ASourceOrigin, AZoom);
-end;
-
-function TAtlasMagnifierService.HexOf(ARgb: Cardinal): string;
-begin
-  Result := TAtlasMagnifier.HexOf(ARgb);
-end;
-
-function TAtlasMagnifierService.StandardName(ARgb: Cardinal): string;
-begin
-  Result := TAtlasMagnifier.StandardName(ARgb);
-end;
-
-function TAtlasMagnifierService.NamesOf(ARgb: Cardinal; const AColors: TArray<TAtlasNamedColor>): TArray<string>;
-begin
-  Result := TAtlasMagnifier.NamesOf(ARgb, AColors);
-end;
-
-function TAtlasMagnifierService.RgbOf(ARed, AGreen, ABlue: Byte): Cardinal;
-begin
-  Result := TAtlasMagnifier.RgbOf(ARed, AGreen, ABlue);
-end;
-
-function TAtlasMagnifierService.RefreshDue(AForce, AMoved: Boolean; ANow, ALast: UInt64): Boolean;
-begin
-  Result := TAtlasMagnifier.RefreshDue(AForce, AMoved, ANow, ALast);
-end;
-
-function TAtlasMagnifierService.Crosses(const ARect, ASource: TRect): Boolean;
-begin
-  Result := TAtlasMagnifier.Crosses(ARect, ASource);
-end;
-
-function TAtlasMagnifierService.Zooms: TArray<Integer>;
-begin
-  Result := TAtlasMagnifier.Zooms;
 end;
 
 end.

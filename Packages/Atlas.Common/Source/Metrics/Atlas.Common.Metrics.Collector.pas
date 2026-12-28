@@ -10,6 +10,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Documents.Contract;
 
@@ -41,6 +42,7 @@ type
     function Collect(const AFiles: TArray<string>; const ARoot: string;
       const AReadText: TMetricsReadText): TArray<TFileMetrics>;
     /// <summary>Gemerkte Dateien (für Tests).</summary>
+    [TestSeam]
     function CachedCount: Integer;
     /// <summary>Pfad relativ zu ARoot mit „/“; außerhalb von ARoot der Pfad selbst.</summary>
     class function RelativePath(const ARoot, AFileName: string): string; static;

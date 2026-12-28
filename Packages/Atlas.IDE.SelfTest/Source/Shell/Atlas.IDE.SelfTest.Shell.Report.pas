@@ -41,7 +41,7 @@ const
   cKinds: array[TAtlasScenarioFailureKind] of string = ('', 'mismatch', 'notReady', 'tooSlow', 'logException',
     'stepFailed', 'aborted');
   cCompares: array[TAtlasScenarioCompare] of string = ('contains', 'same', 'hasItem', 'countIs', 'countAtLeast',
-    'isEmpty', 'notEmpty', 'below');
+    'isEmpty', 'notEmpty', 'below', 'atLeast');
 
 class function TAtlasSelfTestReport.OutcomeText(AOutcome: TAtlasScenarioOutcome): string;
 begin

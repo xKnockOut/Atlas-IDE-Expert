@@ -40,7 +40,7 @@ type
     [Test]
     procedure AnchorBottomTooHigh;
     [Test]
-    procedure ServicePlansForHosting;
+    procedure PlansForHosting;
   end;
 
 implementation
@@ -50,6 +50,12 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Anchors,
   Atlas.IDE.Designer.Forms.Contract.Reparent,
   Atlas.IDE.Designer.Forms.Reparent;
+
+/// <summary>Prüfling als IAtlasReparent.</summary>
+function ReparentLogic: IAtlasReparent;
+begin
+  Result := TAtlasReparent.Create;
+end;
 
 function Item(const AName: string; const ABounds: TRect; ATab: Integer): TAtlasReparentItem;
 begin
@@ -61,15 +67,15 @@ end;
 
 procedure TAtlasReparentTests.TargetMustDiffer;
 begin
-  Assert.IsFalse(TAtlasReparent.CanTarget(['btnLeeren'], ['pnlKopf', 'frmKunden'], 'pnlKopf'), 'bisheriges Parent');
-  Assert.IsTrue(TAtlasReparent.CanTarget(['btnLeeren'], ['pnlWerkzeuge', 'frmKunden'], 'pnlKopf'));
-  Assert.IsFalse(TAtlasReparent.CanTarget(nil, ['pnlWerkzeuge'], 'pnlKopf'), 'nichts zu verschieben');
+  Assert.IsFalse(ReparentLogic.CanTarget(['btnLeeren'], ['pnlKopf', 'frmKunden'], 'pnlKopf'), 'bisheriges Parent');
+  Assert.IsTrue(ReparentLogic.CanTarget(['btnLeeren'], ['pnlWerkzeuge', 'frmKunden'], 'pnlKopf'));
+  Assert.IsFalse(ReparentLogic.CanTarget(nil, ['pnlWerkzeuge'], 'pnlKopf'), 'nichts zu verschieben');
 end;
 
 procedure TAtlasReparentTests.TargetNotInsideMoving;
 begin
-  Assert.IsFalse(TAtlasReparent.CanTarget(['pnlKopf'], ['pnlKopf', 'frmKunden'], 'frmKunden'), 'sich selbst');
-  Assert.IsFalse(TAtlasReparent.CanTarget(['pnlKopf'], ['gbxInnen', 'PNLKOPF', 'frmKunden'], 'frmKunden'),
+  Assert.IsFalse(ReparentLogic.CanTarget(['pnlKopf'], ['pnlKopf', 'frmKunden'], 'frmKunden'), 'sich selbst');
+  Assert.IsFalse(ReparentLogic.CanTarget(['pnlKopf'], ['gbxInnen', 'PNLKOPF', 'frmKunden'], 'frmKunden'),
     'eigenes Kind');
 end;
 
@@ -124,13 +130,13 @@ var
 begin
   mItem := TAtlasReparentItem.Create('edtSuche', Bounds(500, 300, 150, 20), [TAtlasAnchorSide.Left,
     TAtlasAnchorSide.Top, TAtlasAnchorSide.Right], TAtlasReparentAlign.None, 0);
-  mPlan := TAtlasReparent.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
+  mPlan := ReparentLogic.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
   Assert.IsFalse(mPlan.Blocked);
   Assert.AreEqual(1, Integer(Length(mPlan.Notes)));
   Assert.AreEqual('edtSuche', mPlan.Notes[0].Name);
   Assert.IsTrue(mPlan.Notes[0].Kind = TAtlasReparentNoteKind.AnchorRight);
   mItem.Anchors := [TAtlasAnchorSide.Left, TAtlasAnchorSide.Top];
-  mPlan := TAtlasReparent.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
+  mPlan := ReparentLogic.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
   Assert.AreEqual(0, Integer(Length(mPlan.Notes)), 'links verankert: kein Befund');
 end;
 
@@ -143,7 +149,7 @@ begin
   mMoving.Align := TAtlasReparentAlign.Client;
   mExisting := Item('grdDaten', Bounds(0, 0, 100, 100), 0);
   mExisting.Align := TAtlasReparentAlign.Client;
-  mPlan := TAtlasReparent.Plan([mMoving], [mExisting], Rect(0, 0, 100, 100), 8, False);
+  mPlan := ReparentLogic.Plan([mMoving], [mExisting], Rect(0, 0, 100, 100), 8, False);
   Assert.IsTrue(mPlan.Blocked);
   Assert.AreEqual(1, Integer(Length(mPlan.Notes)));
   Assert.IsTrue(mPlan.Notes[0].Kind = TAtlasReparentNoteKind.SecondClient);
@@ -157,7 +163,7 @@ var
 begin
   mMoving := Item('memNotiz', Bounds(0, 0, 50, 50), 0);
   mMoving.Align := TAtlasReparentAlign.Client;
-  mPlan := TAtlasReparent.Plan([mMoving], [Item('btnOk', Bounds(0, 0, 20, 20), 0)], Rect(0, 0, 100, 100), 8,
+  mPlan := ReparentLogic.Plan([mMoving], [Item('btnOk', Bounds(0, 0, 20, 20), 0)], Rect(0, 0, 100, 100), 8,
     False);
   Assert.IsFalse(mPlan.Blocked);
   Assert.AreEqual(1, Integer(Length(mPlan.Bounds)));
@@ -168,7 +174,7 @@ var
   mPlan: TAtlasReparentPlan;
 begin
   // Im Ziel (Client 100,100 – 400,300): btnUebernehmen oben, btnSchliessen unten; btnLeeren landet dazwischen.
-  mPlan := TAtlasReparent.Plan([Item('btnLeeren', Bounds(120, 160, 75, 25), 3)],
+  mPlan := ReparentLogic.Plan([Item('btnLeeren', Bounds(120, 160, 75, 25), 3)],
     [Item('btnUebernehmen', Bounds(120, 110, 75, 25), 0), Item('btnSchliessen', Bounds(120, 220, 75, 25), 1)],
     Rect(100, 100, 400, 300), 8, False);
   Assert.AreEqual(3, Integer(Length(mPlan.TabOrders)));
@@ -184,7 +190,7 @@ var
   mPlan: TAtlasReparentPlan;
 begin
   // Die Kinder des Ziels stehen gegen die Lesereihenfolge (unteres zuerst); das bleibt so.
-  mPlan := TAtlasReparent.Plan([Item('edtNeu', Bounds(0, 0, 50, 20), 0)],
+  mPlan := ReparentLogic.Plan([Item('edtNeu', Bounds(0, 0, 50, 20), 0)],
     [Item('edtUnten', Bounds(0, 80, 50, 20), 0), Item('edtOben', Bounds(0, 40, 50, 20), 1)],
     Rect(0, 0, 200, 200), 8, False);
   Assert.AreEqual('edtNeu', mPlan.TabOrders[0].Name);
@@ -196,7 +202,7 @@ procedure TAtlasReparentTests.UntabbedStaysOut;
 var
   mPlan: TAtlasReparentPlan;
 begin
-  mPlan := TAtlasReparent.Plan([Item('lblName', Bounds(0, 0, 50, 20), -1), Item('edtName', Bounds(60, 0, 50, 20),
+  mPlan := ReparentLogic.Plan([Item('lblName', Bounds(0, 0, 50, 20), -1), Item('edtName', Bounds(60, 0, 50, 20),
     5)], [Item('shpRahmen', Bounds(0, 40, 50, 20), -1)], Rect(0, 0, 200, 200), 8, False);
   Assert.AreEqual(1, Integer(Length(mPlan.TabOrders)));
   Assert.AreEqual('edtName', mPlan.TabOrders[0].Name);
@@ -211,21 +217,21 @@ begin
   // Unten verankert und höher als das Ziel: der Abstand nach unten würde negativ.
   mItem := TAtlasReparentItem.Create('memNotiz', Bounds(10, 10, 60, 150), [TAtlasAnchorSide.Left,
     TAtlasAnchorSide.Top, TAtlasAnchorSide.Bottom], TAtlasReparentAlign.None, 0);
-  mPlan := TAtlasReparent.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
+  mPlan := ReparentLogic.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
   Assert.AreEqual(1, Integer(Length(mPlan.Notes)));
   Assert.AreEqual('memNotiz', mPlan.Notes[0].Name);
   Assert.IsTrue(mPlan.Notes[0].Kind = TAtlasReparentNoteKind.AnchorBottom);
   mItem.Align := TAtlasReparentAlign.Client;
-  mPlan := TAtlasReparent.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
+  mPlan := ReparentLogic.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
   Assert.AreEqual(0, Integer(Length(mPlan.Notes)), 'ausgerichtet: Anchors wirken nicht');
 end;
 
-procedure TAtlasReparentTests.ServicePlansForHosting;
+procedure TAtlasReparentTests.PlansForHosting;
 var
   mReparent: IAtlasReparent;
   mPlan: TAtlasReparentPlan;
 begin
-  mReparent := TAtlasReparentService.Create;
+  mReparent := TAtlasReparent.Create;
   Assert.IsFalse(mReparent.CanTarget(['btnLeeren'], ['pnlKopf', 'frmKunden'], 'pnlKopf'), 'bisheriges Parent');
   Assert.IsTrue(mReparent.CanTarget(['btnLeeren'], ['pnlWerkzeuge', 'frmKunden'], 'pnlKopf'));
   Assert.IsFalse(mReparent.CanTarget(['pnlKopf'], ['gbxInnen', 'pnlKopf'], 'frmKunden'), 'eigenes Kind');

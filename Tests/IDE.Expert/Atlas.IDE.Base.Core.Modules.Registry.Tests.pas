@@ -77,7 +77,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.Plugin.Settings.Parts,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -718,20 +718,20 @@ begin
 end;
 
 /// <summary>Liste bekannter Module in AStorage.</summary>
-function KnownStore(const AStorage: IAtlasSettingsStorage): TAtlasKnownModulesStore;
+function KnownStore(const AStorage: IAtlasSettingsStore): TAtlasKnownModulesStore;
 var
-  mStorage: IAtlasSettingsStorage;
+  mStorage: IAtlasSettingsStore;
 begin
   mStorage := AStorage;
   Result.ReadText :=
     function: string
     begin
-      Result := mStorage.ReadText(cAtlasKnownModulesName);
+      Result := mStorage.ReadString(cAtlasKnownModulesName, '');
     end;
   Result.WriteText :=
     procedure(AText: string)
     begin
-      mStorage.WriteText(cAtlasKnownModulesName, AText);
+      mStorage.WriteString(cAtlasKnownModulesName, AText);
     end;
 end;
 
@@ -740,13 +740,13 @@ var
   mLog: TLog;
   mRegistry: TAtlasModuleRegistry;
   mRegistryRef: IAtlasModuleRegistry;
-  mStorage: IAtlasSettingsStorage;
+  mStorage: IAtlasSettingsStore;
   mKnown: TArray<TAtlasKnownModule>;
 begin
   mLog := TLog.Create;
   try
-    mStorage := TAtlasMemorySettingsStorage.Create;
-    mStorage.WriteText(cAtlasKnownModulesName, 'atlas.alt'#9'Alt'#9'2.0.0'#10'atlas.b'#9'B alt'#9'1.9');
+    mStorage := TTextStore.Create;
+    mStorage.WriteString(cAtlasKnownModulesName, 'atlas.alt'#9'Alt'#9'2.0.0'#10'atlas.b'#9'B alt'#9'1.9');
     mRegistry := TAtlasModuleRegistry.Create;
     mRegistryRef := mRegistry;
     mRegistryRef.RegisterModule(TFakeModule.Create(mLog, 'atlas.b', 'B', '2.0.0', 0) as IAtlasModule);
@@ -756,9 +756,10 @@ begin
     Assert.AreEqual('atlas.alt', mKnown[0].Info.Id);
     Assert.IsFalse(mKnown[0].Installed);
     Assert.AreEqual('B', mKnown[1].Info.Name);
-    Assert.AreEqual('atlas.alt'#9'Alt'#9'2.0.0'#10'atlas.b'#9'B'#9'2.0.0', mStorage.ReadText(cAtlasKnownModulesName));
+    Assert.AreEqual('atlas.alt'#9'Alt'#9'2.0.0'#10'atlas.b'#9'B'#9'2.0.0',
+      mStorage.ReadString(cAtlasKnownModulesName, ''));
     mRegistryRef.RegisterModule(TFakeModule.Create(mLog, 'atlas.c', 'C', '2.0.0', 0) as IAtlasModule);
-    Assert.IsTrue(mStorage.ReadText(cAtlasKnownModulesName).EndsWith(#10'atlas.c'#9'C'#9'2.0.0'));
+    Assert.IsTrue(mStorage.ReadString(cAtlasKnownModulesName, '').EndsWith(#10'atlas.c'#9'C'#9'2.0.0'));
   finally
     mLog.Free;
   end;

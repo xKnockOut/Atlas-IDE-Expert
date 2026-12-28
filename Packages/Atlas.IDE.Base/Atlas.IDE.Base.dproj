@@ -125,6 +125,7 @@
         <DCCReference Include="..\Atlas.Text\Source\DocFolders\Atlas.Text.DocFolders.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Files\Atlas.Text.Files.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Locked\Atlas.Text.Locked.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\TestSeam\Atlas.Text.TestSeam.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Reporting\Atlas.Text.Reporting.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Csv\Atlas.Text.Csv.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\FormatSpecifiers\Atlas.Text.FormatSpecifiers.pas"/>
@@ -248,6 +249,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusLine.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.DiffList.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.EmptyNote.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.RowCount.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusDot.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ZoomView.pas"/>
@@ -519,6 +521,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.PluginSchemaData.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProfileData.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Catalog.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleValues.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Shared.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Import.pas"/>
@@ -755,6 +758,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ModuleContributions.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ModuleContributions.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestWindows.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestRecovery.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas"/>
@@ -825,7 +829,6 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.KnownPackages.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHosting.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.Store.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Parts.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StoreValues.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.SettingsSections.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Teardown.pas"/>

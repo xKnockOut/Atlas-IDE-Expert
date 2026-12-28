@@ -30,6 +30,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   System.JSON,
+  Atlas.Text.TestSeam,
   Atlas.Common.Sbom.Contract,
   Lsp.Contract.Sbom,
   Lsp.ProjectOptions;
@@ -105,8 +106,10 @@ type
     function Sbom(const AArguments: TJSONArray; const ARunner: TLspSbomRunner;
       const AReadText: TLspProjectTextReader): TJSONObject;
     /// <summary>Wie oft ein Lauf gestartet wurde (Tests).</summary>
+    [TestSeam]
     function Jobs: Integer;
     /// <summary>Wartet, bis kein Lauf mehr läuft (Tests).</summary>
+    [TestSeam]
     procedure WaitIdle;
   end;
 

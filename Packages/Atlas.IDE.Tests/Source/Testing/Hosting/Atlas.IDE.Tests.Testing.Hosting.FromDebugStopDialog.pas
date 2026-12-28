@@ -23,6 +23,7 @@ uses
   System.Classes,
   Vcl.StdCtrls,
   Vcl.CheckLst,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.Vcl.Forms.Dialog;
 
@@ -62,16 +63,22 @@ type
     class function Execute(var ADescription: TAtlasStopDescription; var AChoice: TAtlasStopChoice;
       const ALocation: string): Boolean; static;
     /// <summary>Liste der Werte (für Tests).</summary>
+    [TestSeam]
     property ValueList: TCheckListBox read FValues;
     /// <summary>Auswahl „Soll funktionieren“ (für Tests).</summary>
+    [TestSeam]
     property WorksButton: TRadioButton read FWorks;
     /// <summary>Auswahl „Soll … werfen“ (für Tests).</summary>
+    [TestSeam]
     property RaisesButton: TRadioButton read FRaises;
     /// <summary>Feld für das erwartete Ergebnis (für Tests).</summary>
+    [TestSeam]
     property ExpectedEdit: TEdit read FExpected;
     /// <summary>Feld für den Namen des Tests (für Tests).</summary>
+    [TestSeam]
     property NameEdit: TEdit read FName;
     /// <summary>Knopf „Test anlegen“ (für Tests).</summary>
+    [TestSeam]
     property CreateButton: TButton read FCreate;
   end;
 

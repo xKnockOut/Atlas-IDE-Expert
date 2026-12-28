@@ -38,6 +38,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.JSON,
+  Atlas.Text.TestSeam,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Hotspots.Contract,
@@ -115,6 +116,7 @@ type
     /// <summary>Wartet auf eine laufende Hintergrundrechnung.</summary>
     destructor Destroy; override;
     /// <summary>Wie oft eine Hintergrundrechnung gestartet wurde (Tests).</summary>
+    [TestSeam]
     function Jobs: Integer;
     /// <summary>Wartet, bis keine Hintergrundrechnung mehr läuft (Tests, Kommandozeile).</summary>
     procedure WaitIdle;

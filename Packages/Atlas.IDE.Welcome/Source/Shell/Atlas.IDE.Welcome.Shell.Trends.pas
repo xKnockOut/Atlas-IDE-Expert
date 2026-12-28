@@ -56,7 +56,8 @@ uses
   Atlas.IDE.Welcome.Page.Projects,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Welcome.Page.Hosting.Trends;
+  Atlas.IDE.Welcome.Page.Hosting.Trends,
+  Atlas.IDE.Welcome.Page.Settings;
 
 { TAtlasIdeTrends }
 
@@ -162,7 +163,7 @@ begin
   begin
     if mEntries[mIndex].Project = mChosen then
     begin
-      mSeries := TAtlasWelcomeTrends.ParseSeries(TAtlasSettings.Current.WelcomePageTrendsSeries);
+      mSeries := TAtlasWelcomeTrends.ParseSeries(TAtlasWelcomeSettings.Current.WelcomePageTrendsSeries);
       Exit(TAtlasWelcomeTrends.View(mEntries[mIndex].Summary, mSeries,
         TAtlasSettings.Current.WelcomePageTrendsPoints));
     end;

@@ -23,6 +23,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
@@ -76,8 +77,10 @@ type
     /// AList.Rows), sonst -1.</summary>
     class function Execute(const AList: TAtlasTestSlowList): Integer; static;
     /// <summary>Liste der Tests (für Tests).</summary>
+    [TestSeam]
     property List: TAtlasListView read FList;
     /// <summary>Kästchen „Nur langsamer gewordene“ (für Tests).</summary>
+    [TestSeam]
     property OnlySlower: TCheckBox read FOnlySlower;
     /// <summary>Index der gewählten Zeile in der Liste der Tests; -1 ohne Wahl.</summary>
     property Chosen: Integer read FChosen;

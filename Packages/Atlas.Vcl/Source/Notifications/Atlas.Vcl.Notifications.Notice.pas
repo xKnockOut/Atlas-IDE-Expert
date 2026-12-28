@@ -24,6 +24,7 @@ uses
   Vcl.Graphics,
   Vcl.Controls,
   Vcl.ExtCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Vcl.Popup.Window;
 
@@ -95,6 +96,7 @@ type
     /// ReplacePicture.</summary>
     property Picture: TAtlasNotificationPicture read FPicture write FPicture;
     /// <summary>Zeitgeber, der den Hinweis nach cVisibleMs schließt; gehört dem Fenster (für Tests sichtbar).</summary>
+    [TestSeam]
     property Timer: TTimer read FTimer;
     /// <summary>Gerufen mit dem Index der geklickten Aktion, nachdem der Hinweis geschlossen ist; nil = keine
     /// Reaktion.</summary>

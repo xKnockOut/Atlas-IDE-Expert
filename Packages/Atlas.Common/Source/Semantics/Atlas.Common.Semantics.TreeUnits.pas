@@ -11,6 +11,7 @@ interface
 
 uses
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -78,8 +79,10 @@ type
     /// <inheritdoc/>
     procedure Clear;
     /// <summary>Zahl der Auswertungen mit TIndexExtractor.Extract seit dem Anlegen (für Tests).</summary>
+    [TestSeam]
     property Extractions: Integer read FExtractions;
     /// <summary>Zahl der Zusammenführungen mit dem Index seit dem Anlegen (für Tests).</summary>
+    [TestSeam]
     property Merges: Integer read FMerges;
   end;
 

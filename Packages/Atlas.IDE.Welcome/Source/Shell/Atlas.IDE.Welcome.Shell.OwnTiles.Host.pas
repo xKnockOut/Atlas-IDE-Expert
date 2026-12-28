@@ -107,6 +107,7 @@ uses
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.View,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Discover,
   Atlas.IDE.Welcome.Shell.OwnTiles.Services,
   Atlas.Plugin.Commands.Contract,
@@ -272,7 +273,7 @@ begin
     begin
       Result := '';
       // Ausgeschaltet wird auch die .atlas nicht gelesen.
-      if TAtlasSettings.Current.WelcomePageWidgets then
+      if TAtlasWelcomeSettings.Current.WelcomePageWidgets then
       begin
         Result := FTeam.TextOf(TAtlasIdeFiles.ActiveProjectFile);
       end;
@@ -382,7 +383,7 @@ end;
 procedure TAtlasIdeOwnTilesHost.UpdateTimer;
 begin
   FTimer.Enabled := FTicking or
-    (TAtlasSettings.Current.WelcomePageWidgets and (TAtlasIdeFiles.ActiveProjectFile <> ''));
+    (TAtlasWelcomeSettings.Current.WelcomePageWidgets and (TAtlasIdeFiles.ActiveProjectFile <> ''));
 end;
 
 procedure TAtlasIdeOwnTilesHost.Beat(Sender: TObject);

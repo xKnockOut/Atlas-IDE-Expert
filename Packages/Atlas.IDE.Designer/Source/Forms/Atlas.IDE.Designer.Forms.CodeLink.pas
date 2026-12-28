@@ -20,20 +20,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.CodeLink;
 
 type
-  TAtlasDesignerLink = class
-  public
-    /// <summary>Teile der Bezeichnerkette um ACharacter (0-basiert) bis einschließlich des Teils unter dem Cursor;
-    /// leer ohne Bezeichner.</summary>
-    class function ChainAt(const ALine: string; ACharacter: Integer): TArray<string>; static;
-    /// <summary>Methode (ohne Klasse), in deren Kopf oder Rumpf die Zeile ALine (0-basiert) liegt; '' sonst.</summary>
-    class function MethodAt(const ALines: TArray<string>; ALine: Integer): string; static;
-    /// <summary>Ziele im Formular zu AChain und AMethod; AItems sind die Komponenten samt Formular.</summary>
-    class function Targets(const AItems: TArray<TAtlasDesignerItem>; const AChain: TArray<string>;
-      const AMethod: string): TArray<TAtlasDesignerTarget>; static;
-  end;
-
-  /// <summary>IAtlasDesignerLink über die Klassenmethoden von TAtlasDesignerLink (für das Hosting).</summary>
-  TAtlasDesignerLinkService = class(TInterfacedObject, IAtlasDesignerLink)
+  TAtlasDesignerLink = class(TInterfacedObject, IAtlasDesignerLink)
   public
     /// <inheritdoc/>
     function ChainAt(const ALine: string; ACharacter: Integer): TArray<string>;
@@ -80,7 +67,7 @@ end;
 
 { TAtlasDesignerLink }
 
-class function TAtlasDesignerLink.ChainAt(const ALine: string; ACharacter: Integer): TArray<string>;
+function TAtlasDesignerLink.ChainAt(const ALine: string; ACharacter: Integer): TArray<string>;
 var
   mStart, mStop, mPos: Integer;
 begin
@@ -173,7 +160,7 @@ begin
     mText.StartsWith('finalization') or (mText = 'end.');
 end;
 
-class function TAtlasDesignerLink.MethodAt(const ALines: TArray<string>; ALine: Integer): string;
+function TAtlasDesignerLink.MethodAt(const ALines: TArray<string>; ALine: Integer): string;
 var
   mIndex: Integer;
 begin
@@ -236,7 +223,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerLink.Targets(const AItems: TArray<TAtlasDesignerItem>; const AChain: TArray<string>;
+function TAtlasDesignerLink.Targets(const AItems: TArray<TAtlasDesignerItem>; const AChain: TArray<string>;
   const AMethod: string): TArray<TAtlasDesignerTarget>;
 var
   mPart: string;
@@ -264,24 +251,6 @@ begin
   begin
     Result := HandlerTargets(AItems, AMethod);
   end;
-end;
-
-{ TAtlasDesignerLinkService }
-
-function TAtlasDesignerLinkService.ChainAt(const ALine: string; ACharacter: Integer): TArray<string>;
-begin
-  Result := TAtlasDesignerLink.ChainAt(ALine, ACharacter);
-end;
-
-function TAtlasDesignerLinkService.MethodAt(const ALines: TArray<string>; ALine: Integer): string;
-begin
-  Result := TAtlasDesignerLink.MethodAt(ALines, ALine);
-end;
-
-function TAtlasDesignerLinkService.Targets(const AItems: TArray<TAtlasDesignerItem>; const AChain: TArray<string>;
-    const AMethod: string): TArray<TAtlasDesignerTarget>;
-begin
-  Result := TAtlasDesignerLink.Targets(AItems, AChain, AMethod);
 end;
 
 end.

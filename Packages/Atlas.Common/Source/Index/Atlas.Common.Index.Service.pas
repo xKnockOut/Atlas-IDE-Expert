@@ -58,6 +58,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
   Atlas.Common.Index.Cache,
@@ -257,6 +258,7 @@ type
     /// <summary>Bricht ab und wartet auf das Ende.</summary>
     procedure Stop;
     /// <summary>Wartet auf das Ende des Aufbaus (für Tests).</summary>
+    [TestSeam]
     procedure WaitFor;
     /// <summary>Indiziert eine Unit nachträglich (z. B. für die Namensauflösung).</summary>
     function EnsureUnit(const AUnitName: string): Boolean;

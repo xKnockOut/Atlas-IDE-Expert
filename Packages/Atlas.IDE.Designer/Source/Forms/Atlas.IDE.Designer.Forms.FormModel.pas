@@ -16,23 +16,14 @@ uses
   Atlas.IDE.Designer.Forms.Contract.FormModel;
 
 type
-  TAtlasFormModel = class
-  public
-    /// <summary>Objekte des Formulartexts in Textreihenfolge, das Formular zuerst.</summary>
-    class function Parse(const AText: string): TArray<TAtlasFormObject>; static;
-    /// <summary>Index des Objekts AName ohne Groß-/Kleinschreibung; -1 ohne es.</summary>
-    class function IndexOf(const AObjects: TArray<TAtlasFormObject>; const AName: string): Integer; static;
-    /// <summary>String-Wert der DFM ('a', 'a'#13'b', mit + verkettet) als Text; False bei anderem.</summary>
-    class function StringValue(const AValue: string; out AText: string): Boolean; static;
-  end;
-
-  /// <summary>IAtlasFormModel über die Klassenmethoden von TAtlasFormModel (für das Hosting).</summary>
-  TAtlasFormModelService = class(TInterfacedObject, IAtlasFormModel)
+  TAtlasFormModel = class(TInterfacedObject, IAtlasFormModel)
   public
     /// <inheritdoc/>
     function Parse(const AText: string): TArray<TAtlasFormObject>;
     /// <inheritdoc/>
     function IndexOf(const AObjects: TArray<TAtlasFormObject>; const AName: string): Integer;
+    /// <summary>String-Wert der DFM ('a', 'a'#13'b', mit + verkettet) als Text; False bei anderem.</summary>
+    class function StringValue(const AValue: string; out AText: string): Boolean; static;
   end;
 
 implementation
@@ -308,7 +299,7 @@ end;
 
 { TAtlasFormModel }
 
-class function TAtlasFormModel.Parse(const AText: string): TArray<TAtlasFormObject>;
+function TAtlasFormModel.Parse(const AText: string): TArray<TAtlasFormObject>;
 var
   mReader: TFormReader;
   mLine: string;
@@ -321,7 +312,7 @@ begin
   Result := mReader.Objects;
 end;
 
-class function TAtlasFormModel.IndexOf(const AObjects: TArray<TAtlasFormObject>; const AName: string): Integer;
+function TAtlasFormModel.IndexOf(const AObjects: TArray<TAtlasFormObject>; const AName: string): Integer;
 var
   mIndex: Integer;
 begin
@@ -406,18 +397,6 @@ begin
   finally
     mText.Free;
   end;
-end;
-
-{ TAtlasFormModelService }
-
-function TAtlasFormModelService.Parse(const AText: string): TArray<TAtlasFormObject>;
-begin
-  Result := TAtlasFormModel.Parse(AText);
-end;
-
-function TAtlasFormModelService.IndexOf(const AObjects: TArray<TAtlasFormObject>; const AName: string): Integer;
-begin
-  Result := TAtlasFormModel.IndexOf(AObjects, AName);
 end;
 
 end.

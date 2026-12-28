@@ -42,7 +42,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
-  Atlas.IDE.Designer.Forms.Undo,
+  Atlas.IDE.Designer.Forms.Contract.Undo,
   Atlas.IDE.Designer.Forms.UndoFlow.Tests;
 
 { TAtlasDesignerUndoFlowVclTests }
@@ -75,7 +75,7 @@ procedure TAtlasDesignerUndoFlowVclTests.MovedButtonAndDeletedPanelComeBack;
 var
   mPanel: TComponent;
   mButton: TButton;
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
   mOutcome: TAtlasUndoOutcome;
 begin
   mPanel := FFake.Insert(TPanel, nil, 'Panel1');

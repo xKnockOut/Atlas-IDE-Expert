@@ -13,6 +13,7 @@ interface
 
 uses
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Vcl.Options.ChoiceBox,
@@ -37,8 +38,10 @@ type
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Close; override;
     /// <summary>Eingabe der Warnungen, die als Fehler gelten (für Tests).</summary>
+    [TestSeam]
     property WarningsAsErrorsEdit: TEdit read FWarningsAsErrors;
     /// <summary>Eingabe der Stufe je Branch (für Tests).</summary>
+    [TestSeam]
     property GateByBranchEdit: TEdit read FGateByBranch;
   end;
 
@@ -68,10 +71,13 @@ type
     /// sonst nil.</summary>
     function CheckChoice(ACheck: TAtlasReleaseCheck): TAtlasChoiceBox;
     /// <summary>Eingabe der Release-Konfigurationen (für Tests).</summary>
+    [TestSeam]
     property ConfigsEdit: TEdit read FConfigs;
     /// <summary>Eingabe der Debug-Units (für Tests).</summary>
+    [TestSeam]
     property DebugUnitsEdit: TEdit read FDebugUnits;
     /// <summary>Eingabe der Versionsquelle (für Tests).</summary>
+    [TestSeam]
     property VersionSourceEdit: TEdit read FVersionSource;
   end;
 

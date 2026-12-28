@@ -12,6 +12,9 @@ unit Atlas.Plugin.Commands.KeyStroke;
 
 interface
 
+uses
+  Atlas.Text.TestSeam;
+
 type
   TAtlasKeyStroke = class
   private class var
@@ -24,6 +27,7 @@ type
     /// frei.</summary>
     class function Claim(AKey: Integer; ATime: Cardinal): Boolean; static;
     /// <summary>Vergisst den letzten Tastendruck (Tests).</summary>
+    [TestSeam]
     class procedure Reset; static;
   end;
 

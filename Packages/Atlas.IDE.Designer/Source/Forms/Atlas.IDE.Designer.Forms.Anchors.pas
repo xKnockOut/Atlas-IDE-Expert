@@ -21,23 +21,12 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Anchors;
 
 type
-  TAtlasAnchorSuggest = class
+  TAtlasAnchorSuggest = class(TInterfacedObject, IAtlasAnchorSuggest)
   public const
     cDefault = [TAtlasAnchorSide.Left, TAtlasAnchorSide.Top];
     cAll = [TAtlasAnchorSide.Left, TAtlasAnchorSide.Top, TAtlasAnchorSide.Right,
       TAtlasAnchorSide.Bottom];
     cRowTolerance = 4;
-  public
-    /// <summary>Vorschlag je Komponente AItems im Client AClient; „am Rand“ heißt höchstens AEdge Pixel Abstand. Mit
-    /// AKeepExisting bleiben gesetzte Anchors.</summary>
-    class function Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize; AEdge: Integer;
-      AKeepExisting: Boolean): TArray<TAtlasAnchorSuggestion>; static;
-    /// <summary>„L T R B“ mit „-“ für fehlende Seiten.</summary>
-    class function Text(AAnchors: TAtlasAnchorSet): string; static;
-  end;
-
-  /// <summary>IAtlasAnchorSuggest über die Klassenmethoden von TAtlasAnchorSuggest (für das Hosting).</summary>
-  TAtlasAnchorSuggestService = class(TInterfacedObject, IAtlasAnchorSuggest)
   public
     /// <inheritdoc/>
     function Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize; AEdge: Integer;
@@ -230,7 +219,7 @@ end;
 
 { TAtlasAnchorSuggest }
 
-class function TAtlasAnchorSuggest.Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize;
+function TAtlasAnchorSuggest.Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize;
   AEdge: Integer; AKeepExisting: Boolean): TArray<TAtlasAnchorSuggestion>;
 var
   mIndex: Integer;
@@ -260,7 +249,7 @@ begin
   end;
 end;
 
-class function TAtlasAnchorSuggest.Text(AAnchors: TAtlasAnchorSet): string;
+function TAtlasAnchorSuggest.Text(AAnchors: TAtlasAnchorSet): string;
 const
   cLetters: array [TAtlasAnchorSide] of Char = ('L', 'T', 'R', 'B');
 var
@@ -282,19 +271,6 @@ begin
       Result := Result + '-';
     end;
   end;
-end;
-
-{ TAtlasAnchorSuggestService }
-
-function TAtlasAnchorSuggestService.Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize;
-    AEdge: Integer; AKeepExisting: Boolean): TArray<TAtlasAnchorSuggestion>;
-begin
-  Result := TAtlasAnchorSuggest.Suggest(AItems, AClient, AEdge, AKeepExisting);
-end;
-
-function TAtlasAnchorSuggestService.Text(AAnchors: TAtlasAnchorSet): string;
-begin
-  Result := TAtlasAnchorSuggest.Text(AAnchors);
 end;
 
 end.

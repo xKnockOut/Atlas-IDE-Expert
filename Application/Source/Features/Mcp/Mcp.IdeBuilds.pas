@@ -32,6 +32,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Text.AssistantOrigin,
+  Atlas.Text.TestSeam,
   Mcp.Confirm,
   Mcp.IdeInbox;
 
@@ -121,6 +122,7 @@ type
     class function Send(const AInbox: string; const ARequest: TMcpIdeBuildRequest; const AWait: TProc;
       const AClock: TFunc<Int64>; out ABuildText, AReason: string): TMcpIdeBuildOutcome; overload; static;
     /// <summary>Wie oben mit eigenen Fristen (Tests).</summary>
+    [TestSeam]
     class function Send(const AInbox: string; const ARequest: TMcpIdeBuildRequest;
       const AWaiting: TMcpIdeWaiting; out ABuildText, AReason: string): TMcpIdeBuildOutcome; overload; static;
   end;

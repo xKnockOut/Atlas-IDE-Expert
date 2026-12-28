@@ -23,7 +23,7 @@ type
     [Test]
     procedure NoiseIsClampedToChannelRange;
     [Test]
-    procedure ServiceCombinesForHosting;
+    procedure CombinesForHosting;
   end;
 
 implementation
@@ -31,6 +31,12 @@ implementation
 uses
   Atlas.IDE.Designer.Forms.IconAlpha,
   Atlas.IDE.Designer.Forms.Contract.IconAlpha;
+
+/// <summary>Prüfling als IAtlasIconAlpha.</summary>
+function IconAlphaLogic: IAtlasIconAlpha;
+begin
+  Result := TAtlasIconAlpha.Create;
+end;
 
 function Pixel(ARed, AGreen, ABlue: Byte): Cardinal;
 begin
@@ -43,7 +49,7 @@ procedure TAtlasIconAlphaTests.OpaquePixelKeepsColor;
 var
   mResult: TArray<Cardinal>;
 begin
-  mResult := TAtlasIconAlpha.Combine(TArray<Cardinal>.Create(Pixel(30, 90, 200)),
+  mResult := IconAlphaLogic.Combine(TArray<Cardinal>.Create(Pixel(30, 90, 200)),
     TArray<Cardinal>.Create(Pixel(30, 90, 200)));
   Assert.AreEqual(Integer(1), Integer(Length(mResult)));
   Assert.AreEqual(Cardinal($FF000000) or Pixel(30, 90, 200), mResult[0]);
@@ -53,7 +59,7 @@ procedure TAtlasIconAlphaTests.BackgroundBecomesTransparent;
 var
   mResult: TArray<Cardinal>;
 begin
-  mResult := TAtlasIconAlpha.Combine(TArray<Cardinal>.Create(Pixel(0, 0, 0)),
+  mResult := IconAlphaLogic.Combine(TArray<Cardinal>.Create(Pixel(0, 0, 0)),
     TArray<Cardinal>.Create(Pixel(255, 255, 255)));
   Assert.AreEqual(Cardinal(0), mResult[0]);
 end;
@@ -63,7 +69,7 @@ var
   mResult: TArray<Cardinal>;
 begin
   // Blau (0, 0, 200) zu 50 % deckend: auf Schwarz (0, 0, 100), auf Weiß (128, 128, 228).
-  mResult := TAtlasIconAlpha.Combine(TArray<Cardinal>.Create(Pixel(0, 0, 100)),
+  mResult := IconAlphaLogic.Combine(TArray<Cardinal>.Create(Pixel(0, 0, 100)),
     TArray<Cardinal>.Create(Pixel(128, 128, 228)));
   Assert.AreEqual(Integer(127), Integer(mResult[0] shr 24));
   Assert.AreEqual(Integer(0), Integer((mResult[0] shr 16) and $FF));
@@ -73,7 +79,7 @@ end;
 
 procedure TAtlasIconAlphaTests.DifferentLengthsGiveEmpty;
 begin
-  Assert.AreEqual(Integer(0), Integer(Length(TAtlasIconAlpha.Combine(TArray<Cardinal>.Create(0),
+  Assert.AreEqual(Integer(0), Integer(Length(IconAlphaLogic.Combine(TArray<Cardinal>.Create(0),
     TArray<Cardinal>.Create(0, 0)))));
 end;
 
@@ -82,7 +88,7 @@ var
   mResult: TArray<Cardinal>;
 begin
   // Weiß dunkler als Schwarz (Rauschen): voll deckend statt Überlauf.
-  mResult := TAtlasIconAlpha.Combine(TArray<Cardinal>.Create(Pixel(0, 0, 100), Pixel(200, 0, 0)),
+  mResult := IconAlphaLogic.Combine(TArray<Cardinal>.Create(Pixel(0, 0, 100), Pixel(200, 0, 0)),
     TArray<Cardinal>.Create(Pixel(0, 0, 40), Pixel(255, 255, 255)));
   Assert.AreEqual(Cardinal($FF000000) or Pixel(0, 0, 100), mResult[0]);
   // Fast durchsichtig, aber kräftiges Rot auf Schwarz: der Kanal bleibt bei 255.
@@ -91,12 +97,12 @@ begin
   Assert.AreEqual(Integer(0), Integer(mResult[1] and $FF));
 end;
 
-procedure TAtlasIconAlphaTests.ServiceCombinesForHosting;
+procedure TAtlasIconAlphaTests.CombinesForHosting;
 var
   mAlpha: IAtlasIconAlpha;
   mResult: TArray<Cardinal>;
 begin
-  mAlpha := TAtlasIconAlphaService.Create;
+  mAlpha := TAtlasIconAlpha.Create;
   mResult := mAlpha.Combine(TArray<Cardinal>.Create(Pixel(0, 0, 100)), TArray<Cardinal>.Create(Pixel(128, 128, 228)));
   Assert.AreEqual(Integer(127), Integer(mResult[0] shr 24));
   Assert.AreEqual(Integer(201), Integer(mResult[0] and $FF));

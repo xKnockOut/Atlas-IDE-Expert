@@ -20,25 +20,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Neighbours;
 
 type
-  TAtlasNeighbours = class
-  public
-    /// <summary>Index der Komponente AName; -1 ohne sie.</summary>
-    class function IndexOf(const AItems: TArray<TAtlasNeighbourItem>; const AName: string): Integer; static;
-    /// <summary>Nächste Komponente in ADirection von AFrom aus; -1 ohne.</summary>
-    class function Find(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
-      ADirection: TAtlasNeighbourDirection; ACross: Boolean): Integer; static;
-    /// <summary>Elternelement von AFrom; -1 direkt auf dem Formular.</summary>
-    class function ParentOf(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer): Integer; static;
-    /// <summary>Kind oben links von AContainer; -1 ohne Kinder.</summary>
-    class function FirstChild(const AItems: TArray<TAtlasNeighbourItem>; AContainer: Integer): Integer; static;
-    /// <summary>Nächster (AForward) bzw. vorheriger Container auf der Ebene des Containers um AFrom, dort das
-    /// erste Kind oder ohne Kinder der Container selbst; -1 ohne.</summary>
-    class function NextContainer(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
-      AForward: Boolean): Integer; static;
-  end;
-
-  /// <summary>IAtlasNeighbours über die Klassenmethoden von TAtlasNeighbours (für das Hosting).</summary>
-  TAtlasNeighboursService = class(TInterfacedObject, IAtlasNeighbours)
+  TAtlasNeighbours = class(TInterfacedObject, IAtlasNeighbours)
   public
     /// <inheritdoc/>
     function IndexOf(const AItems: TArray<TAtlasNeighbourItem>; const AName: string): Integer;
@@ -209,7 +191,7 @@ end;
 
 { TAtlasNeighbours }
 
-class function TAtlasNeighbours.IndexOf(const AItems: TArray<TAtlasNeighbourItem>; const AName: string): Integer;
+function TAtlasNeighbours.IndexOf(const AItems: TArray<TAtlasNeighbourItem>; const AName: string): Integer;
 begin
   Result := TAtlasDesignerNames.IndexOfName<TAtlasNeighbourItem>(AItems, AName,
     function(AItem: TAtlasNeighbourItem): string
@@ -218,7 +200,7 @@ begin
     end);
 end;
 
-class function TAtlasNeighbours.Find(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
+function TAtlasNeighbours.Find(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
   ADirection: TAtlasNeighbourDirection; ACross: Boolean): Integer;
 var
   mCandidates: TArray<Integer>;
@@ -255,7 +237,7 @@ begin
   end;
 end;
 
-class function TAtlasNeighbours.ParentOf(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer): Integer;
+function TAtlasNeighbours.ParentOf(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer): Integer;
 begin
   Result := -1;
   if (AFrom >= 0) and (AFrom <= High(AItems)) and (AItems[AFrom].ParentName <> '') then
@@ -264,7 +246,7 @@ begin
   end;
 end;
 
-class function TAtlasNeighbours.FirstChild(const AItems: TArray<TAtlasNeighbourItem>; AContainer: Integer): Integer;
+function TAtlasNeighbours.FirstChild(const AItems: TArray<TAtlasNeighbourItem>; AContainer: Integer): Integer;
 var
   mIndex: Integer;
 begin
@@ -282,7 +264,7 @@ begin
   end;
 end;
 
-class function TAtlasNeighbours.NextContainer(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
+function TAtlasNeighbours.NextContainer(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
   AForward: Boolean): Integer;
 var
   mHome, mIndex: Integer;
@@ -314,35 +296,6 @@ begin
   begin
     Result := FirstChild(AItems, Result);
   end;
-end;
-
-{ TAtlasNeighboursService }
-
-function TAtlasNeighboursService.IndexOf(const AItems: TArray<TAtlasNeighbourItem>; const AName: string): Integer;
-begin
-  Result := TAtlasNeighbours.IndexOf(AItems, AName);
-end;
-
-function TAtlasNeighboursService.Find(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
-    ADirection: TAtlasNeighbourDirection; ACross: Boolean): Integer;
-begin
-  Result := TAtlasNeighbours.Find(AItems, AFrom, ADirection, ACross);
-end;
-
-function TAtlasNeighboursService.ParentOf(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer): Integer;
-begin
-  Result := TAtlasNeighbours.ParentOf(AItems, AFrom);
-end;
-
-function TAtlasNeighboursService.FirstChild(const AItems: TArray<TAtlasNeighbourItem>; AContainer: Integer): Integer;
-begin
-  Result := TAtlasNeighbours.FirstChild(AItems, AContainer);
-end;
-
-function TAtlasNeighboursService.NextContainer(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
-    AForward: Boolean): Integer;
-begin
-  Result := TAtlasNeighbours.NextContainer(AItems, AFrom, AForward);
 end;
 
 end.

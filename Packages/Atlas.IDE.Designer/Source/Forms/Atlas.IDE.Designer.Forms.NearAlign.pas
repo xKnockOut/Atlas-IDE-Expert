@@ -19,58 +19,19 @@ interface
 uses
   System.Types,
   System.Generics.Collections,
-  Atlas.IDE.Designer.Forms.Contract.NearAlign,
-  Atlas.IDE.Designer.Forms.Instances;
+  Atlas.IDE.Designer.Forms.Contract.NearAlign;
 
 type
-  TAtlasNearAlign = class
+  TAtlasNearAlign = class(TInterfacedObject, IAtlasNearAlign)
   public const
     cProximity = 200;
-  public
-    /// <summary>Name der Kante AEdge.</summary>
-    class function EdgeName(AEdge: TAtlasEdge): string; static;
-    /// <summary>Schlüssel der Ausnahme: „Name.kante“.</summary>
-    class function KeyOf(const AName: string; AEdge: TAtlasEdge): string; static;
-    /// <summary>Kante AEdge von AItem; -1 ohne (Grundlinie ohne Text).</summary>
-    class function EdgeOf(const AItem: TAtlasAlignItem; AEdge: TAtlasEdge): Integer; static;
-    /// <summary>Fast bündige Kanten; ABaseline: auch Grundlinien.</summary>
-    class function Find(const AItems: TArray<TAtlasAlignItem>; ATolerance: Integer; ABaseline: Boolean;
-      const AExceptions: TArray<string>): TArray<TAtlasNearFinding>; static;
-    /// <summary>Neue Lage aller Steuerelemente nach AFindings.</summary>
-    class function FixAll(const AItems: TArray<TAtlasAlignItem>;
-      const AFindings: TArray<TAtlasNearFinding>): TArray<TRect>; static;
-  end;
-
-  /// <summary>Ausnahmen je Formulardatei, als JSON {"version":1,"forms":{"Form1.dfm":["edtFax.left"]}}.</summary>
-  TAtlasNearExceptions = class
-  private
-    FForms: TDictionary<string, TArray<string>>;
-    FChanged: Boolean;
-  public
-    /// <summary>Legt eine leere Liste der Ausnahmen an.</summary>
-    constructor Create;
-    destructor Destroy; override;
-    /// <summary>Schlüssel der Ausnahmen des Formulars AForm.</summary>
-    function Keys(const AForm: string): TArray<string>;
-    /// <summary>Schlüssel hinzufügen; doppelte zählen einmal.</summary>
-    procedure Add(const AForm: string; const AKeys: TArray<string>);
-    /// <summary>Alle Schlüssel, die mit einem der Namen beginnen („Name.“), entfernen; Anzahl entfernter.</summary>
-    function RemoveNames(const AForm: string; const ANames: TArray<string>): Integer;
-    /// <summary>Ausnahmen als JSON.</summary>
-    function ToJson: string;
-    /// <summary>Ersetzt den Inhalt; False bei unbrauchbarem Text (Inhalt dann leer).</summary>
-    function LoadJson(const AText: string): Boolean;
-    /// <summary>Wurden die Ausnahmen seit dem letzten Speichern geändert?</summary>
-    property Changed: Boolean read FChanged write FChanged;
-  end;
-
-  /// <summary>IAtlasNearAlign über die Klassenmethoden von TAtlasNearAlign (für das Hosting).</summary>
-  TAtlasNearAlignService = class(TInterfacedObject, IAtlasNearAlign)
   public
     /// <inheritdoc/>
     function EdgeName(AEdge: TAtlasEdge): string;
     /// <inheritdoc/>
     function KeyOf(const AName: string; AEdge: TAtlasEdge): string;
+    /// <summary>Kante AEdge von AItem; -1 ohne (Grundlinie ohne Text).</summary>
+    class function EdgeOf(const AItem: TAtlasAlignItem; AEdge: TAtlasEdge): Integer; static;
     /// <inheritdoc/>
     function Find(const AItems: TArray<TAtlasAlignItem>; ATolerance: Integer; ABaseline: Boolean;
       const AExceptions: TArray<string>): TArray<TAtlasNearFinding>;
@@ -79,9 +40,19 @@ type
       const AFindings: TArray<TAtlasNearFinding>): TArray<TRect>;
   end;
 
-  /// <summary>TAtlasNearExceptions als IAtlasNearExceptions für das Hosting.</summary>
-  TAtlasNearExceptionsInstance = class(TAtlasHeldInstance<TAtlasNearExceptions>, IAtlasNearExceptions)
+  /// <summary>Ausnahmen je Formulardatei, als JSON {"version":1,"forms":{"Form1.dfm":["edtFax.left"]}}.</summary>
+  TAtlasNearExceptions = class(TInterfacedObject, IAtlasNearExceptions)
+  private
+    FForms: TDictionary<string, TArray<string>>;
+    FChanged: Boolean;
+    /// <inheritdoc/>
+    function GetChanged: Boolean;
+    /// <inheritdoc/>
+    procedure SetChanged(const AValue: Boolean);
   public
+    /// <summary>Legt eine leere Liste der Ausnahmen an.</summary>
+    constructor Create;
+    destructor Destroy; override;
     /// <inheritdoc/>
     function Keys(const AForm: string): TArray<string>;
     /// <inheritdoc/>
@@ -93,13 +64,11 @@ type
     /// <inheritdoc/>
     function LoadJson(const AText: string): Boolean;
     /// <inheritdoc/>
-    function GetChanged: Boolean;
-    /// <inheritdoc/>
-    procedure SetChanged(const AValue: Boolean);
+    property Changed: Boolean read GetChanged write SetChanged;
   end;
 
   /// <summary>IAtlasNearExceptionStores über die Klassen dieser Unit.</summary>
-  TAtlasNearExceptionStoresService = class(TInterfacedObject, IAtlasNearExceptionStores)
+  TAtlasNearExceptionStores = class(TInterfacedObject, IAtlasNearExceptionStores)
   public
     /// <inheritdoc/>
     function New: IAtlasNearExceptions;
@@ -119,12 +88,12 @@ const
 
 { TAtlasNearAlign }
 
-class function TAtlasNearAlign.EdgeName(AEdge: TAtlasEdge): string;
+function TAtlasNearAlign.EdgeName(AEdge: TAtlasEdge): string;
 begin
   Result := cEdgeNames[AEdge];
 end;
 
-class function TAtlasNearAlign.KeyOf(const AName: string; AEdge: TAtlasEdge): string;
+function TAtlasNearAlign.KeyOf(const AName: string; AEdge: TAtlasEdge): string;
 begin
   Result := AName + '.' + cEdgeNames[AEdge];
 end;
@@ -244,7 +213,7 @@ begin
   Result := False;
 end;
 
-class function TAtlasNearAlign.Find(const AItems: TArray<TAtlasAlignItem>; ATolerance: Integer; ABaseline: Boolean;
+function TAtlasNearAlign.Find(const AItems: TArray<TAtlasAlignItem>; ATolerance: Integer; ABaseline: Boolean;
   const AExceptions: TArray<string>): TArray<TAtlasNearFinding>;
 var
   mIndex: Integer;
@@ -304,7 +273,7 @@ begin
   end;
 end;
 
-class function TAtlasNearAlign.FixAll(const AItems: TArray<TAtlasAlignItem>;
+function TAtlasNearAlign.FixAll(const AItems: TArray<TAtlasAlignItem>;
   const AFindings: TArray<TAtlasNearFinding>): TArray<TRect>;
 var
   mIndex: Integer;
@@ -470,72 +439,21 @@ begin
   end;
 end;
 
-{ TAtlasNearAlignService }
-
-function TAtlasNearAlignService.EdgeName(AEdge: TAtlasEdge): string;
+function TAtlasNearExceptions.GetChanged: Boolean;
 begin
-  Result := TAtlasNearAlign.EdgeName(AEdge);
+  Result := FChanged;
 end;
 
-function TAtlasNearAlignService.KeyOf(const AName: string; AEdge: TAtlasEdge): string;
+procedure TAtlasNearExceptions.SetChanged(const AValue: Boolean);
 begin
-  Result := TAtlasNearAlign.KeyOf(AName, AEdge);
+  FChanged := AValue;
 end;
 
-function TAtlasNearAlignService.Find(const AItems: TArray<TAtlasAlignItem>; ATolerance: Integer; ABaseline: Boolean;
-    const AExceptions: TArray<string>): TArray<TAtlasNearFinding>;
+{ TAtlasNearExceptionStores }
+
+function TAtlasNearExceptionStores.New: IAtlasNearExceptions;
 begin
-  Result := TAtlasNearAlign.Find(AItems, ATolerance, ABaseline, AExceptions);
-end;
-
-function TAtlasNearAlignService.FixAll(const AItems: TArray<TAtlasAlignItem>;
-    const AFindings: TArray<TAtlasNearFinding>): TArray<TRect>;
-begin
-  Result := TAtlasNearAlign.FixAll(AItems, AFindings);
-end;
-
-{ TAtlasNearExceptionsInstance }
-
-function TAtlasNearExceptionsInstance.Keys(const AForm: string): TArray<string>;
-begin
-  Result := FImpl.Keys(AForm);
-end;
-
-procedure TAtlasNearExceptionsInstance.Add(const AForm: string; const AKeys: TArray<string>);
-begin
-  FImpl.Add(AForm, AKeys);
-end;
-
-function TAtlasNearExceptionsInstance.RemoveNames(const AForm: string; const ANames: TArray<string>): Integer;
-begin
-  Result := FImpl.RemoveNames(AForm, ANames);
-end;
-
-function TAtlasNearExceptionsInstance.ToJson: string;
-begin
-  Result := FImpl.ToJson;
-end;
-
-function TAtlasNearExceptionsInstance.LoadJson(const AText: string): Boolean;
-begin
-  Result := FImpl.LoadJson(AText);
-end;
-
-function TAtlasNearExceptionsInstance.GetChanged: Boolean;
-begin
-  Result := FImpl.Changed;
-end;
-
-procedure TAtlasNearExceptionsInstance.SetChanged(const AValue: Boolean);
-begin
-  FImpl.Changed := AValue;
-end;
-
-{ TAtlasNearExceptionStoresService }
-
-function TAtlasNearExceptionStoresService.New: IAtlasNearExceptions;
-begin
-  Result := TAtlasNearExceptionsInstance.Create(TAtlasNearExceptions.Create, True);
+  Result := TAtlasNearExceptions.Create;
 end;
 
 end.

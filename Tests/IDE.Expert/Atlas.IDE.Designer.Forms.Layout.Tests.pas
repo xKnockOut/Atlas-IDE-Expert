@@ -44,7 +44,7 @@ type
     [Test]
     procedure AlignLeftAndRightFromOutside;
     [Test]
-    procedure ServiceArrangesForHosting;
+    procedure ArrangesForHosting;
   end;
 
 implementation
@@ -55,6 +55,12 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Layout,
   Atlas.Tests.RecordText,
   Atlas.IDE.Designer.Forms.TestSupport;
+
+/// <summary>Prüfling als IAtlasFormLayout.</summary>
+function FormLayoutLogic: IAtlasFormLayout;
+begin
+  Result := TAtlasFormLayout.Create;
+end;
 
 function Node(const AName: string; AParent, ALeft, ATop, AWidth, AHeight: Integer): TAtlasLayoutNode;
 begin
@@ -84,7 +90,7 @@ procedure TAtlasFormLayoutTests.AnchorsLeftTopStay;
 var
   mNew: TArray<TRect>;
 begin
-  mNew := TAtlasFormLayout.Arrange([Node('btn', -1, 500, 300, 75, 25)], TSize.Create(800, 600),
+  mNew := FormLayoutLogic.Arrange([Node('btn', -1, 500, 300, 75, 25)], TSize.Create(800, 600),
     TSize.Create(600, 400));
   Assert.AreEqual(500, mNew[0].Left);
   Assert.AreEqual(300, mNew[0].Top);
@@ -97,7 +103,7 @@ var
 begin
   mNodes := [Node('btnOk', -1, 700, 560, 75, 25)];
   mNodes[0].Anchors := [TAtlasLayoutAnchor.Right, TAtlasLayoutAnchor.Bottom];
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(600, 400));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(600, 400));
   Assert.AreEqual(500, mNew[0].Left);
   Assert.AreEqual(360, mNew[0].Top);
   Assert.AreEqual(75, mNew[0].Width);
@@ -110,7 +116,7 @@ var
 begin
   mNodes := [Node('edt', -1, 10, 10, 780, 21)];
   mNodes[0].Anchors := [TAtlasLayoutAnchor.Left, TAtlasLayoutAnchor.Top, TAtlasLayoutAnchor.Right];
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(1000, 600));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(1000, 600));
   Assert.AreEqual(10, mNew[0].Left);
   Assert.AreEqual(980, mNew[0].Width);
 end;
@@ -122,7 +128,7 @@ var
 begin
   mNodes := [Node('lbl', -1, 350, 290, 100, 20)];
   mNodes[0].Anchors := [];
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(1000, 800));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(1000, 800));
   Assert.AreEqual(450, mNew[0].Left);
   Assert.AreEqual(390, mNew[0].Top);
 end;
@@ -132,7 +138,7 @@ var
   mNew: TArray<TRect>;
 begin
   // Zwei alTop untereinander, ein alBottom, ein alLeft, ein alClient im Rest.
-  mNew := TAtlasFormLayout.Arrange([Aligned('pnlTop2', -1, TAtlasLayoutAlign.Top, Bounds(0, 40, 800, 30)),
+  mNew := FormLayoutLogic.Arrange([Aligned('pnlTop2', -1, TAtlasLayoutAlign.Top, Bounds(0, 40, 800, 30)),
     Aligned('pnlTop1', -1, TAtlasLayoutAlign.Top, Bounds(0, 0, 800, 40)),
     Aligned('pnlBottom', -1, TAtlasLayoutAlign.Bottom, Bounds(0, 560, 800, 40)),
     Aligned('tree', -1, TAtlasLayoutAlign.Left, Bounds(0, 70, 200, 490)),
@@ -156,7 +162,7 @@ begin
   mNodes[0].Padding := Rect(4, 4, 4, 4);
   mNodes[1].AlignWithMargins := True;
   mNodes[1].Margins := Rect(3, 3, 3, 3);
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(800, 600));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(800, 600));
   AssertRect(Rect(7, 7, 393, 293), mNew[1]);
 end;
 
@@ -169,11 +175,11 @@ begin
   mNodes := [Aligned('pnl', -1, TAtlasLayoutAlign.Client, Bounds(0, 0, 800, 600)), Node('btn', 0, 700, 560, 75, 25)];
   mNodes[0].Inset := Rect(1, 1, 1, 1);
   mNodes[1].Anchors := [TAtlasLayoutAnchor.Right, TAtlasLayoutAnchor.Bottom];
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(1000, 700));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(1000, 700));
   Assert.AreEqual(1000, mNew[0].Width);
   Assert.AreEqual(900, mNew[1].Left);
   Assert.AreEqual(660, mNew[1].Top);
-  AssertRect(Rect(901, 661, 976, 686), TAtlasFormLayout.InForm(mNodes, mNew, 1));
+  AssertRect(Rect(901, 661, 976, 686), FormLayoutLogic.InForm(mNodes, mNew, 1));
 end;
 
 procedure TAtlasFormLayoutTests.ConstraintsLimit;
@@ -186,11 +192,11 @@ begin
   mNodes[0].Anchors := [TAtlasLayoutAnchor.Left, TAtlasLayoutAnchor.Top, TAtlasLayoutAnchor.Right];
   mNodes[0].MinWidth := 200;
   mNodes[0].MaxWidth := 400;
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(400, 300), TSize.Create(200, 300));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(400, 300), TSize.Create(200, 300));
   Assert.AreEqual(200, mNew[0].Width, 'MinWidth');
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(400, 300), TSize.Create(900, 300));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(400, 300), TSize.Create(900, 300));
   Assert.AreEqual(400, mNew[0].Width, 'MaxWidth');
-  mSize := TAtlasFormLayout.Constrain(TSize.Create(300, 100), 400, 200, 0, 0);
+  mSize := FormLayoutLogic.Constrain(TSize.Create(300, 100), 400, 200, 0, 0);
   Assert.AreEqual(400, mSize.cx);
   Assert.AreEqual(200, mSize.cy);
 end;
@@ -203,8 +209,8 @@ var
 begin
   // Akzeptanzkriterium: 600 × 400, Knopf am rechten Rand nur links oben verankert.
   mNodes := [Node('btnRight', -1, 700, 10, 75, 25)];
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(600, 400));
-  Assert.IsTrue(Has(TAtlasFormLayout.Problems(mNodes, mNew, TSize.Create(600, 400)), 0,
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(600, 400));
+  Assert.IsTrue(Has(FormLayoutLogic.Problems(mNodes, mNew, TSize.Create(600, 400)), 0,
     TAtlasLayoutProblem.OutRight, mFinding));
   Assert.AreEqual(175, mFinding.Amount);
 end;
@@ -219,12 +225,12 @@ begin
   mNodes := [Node('memo', -1, 10, 10, 300, 200), Node('btn', -1, 320, 10, 75, 25)];
   mNodes[0].Anchors := [TAtlasLayoutAnchor.Left, TAtlasLayoutAnchor.Top, TAtlasLayoutAnchor.Right,
     TAtlasLayoutAnchor.Bottom];
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(400, 300), TSize.Create(500, 300));
-  mFindings := TAtlasFormLayout.Problems(mNodes, mNew, TSize.Create(500, 300));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(400, 300), TSize.Create(500, 300));
+  mFindings := FormLayoutLogic.Problems(mNodes, mNew, TSize.Create(500, 300));
   Assert.IsTrue(Has(mFindings, 1, TAtlasLayoutProblem.Overlap, mFinding), 'Memo wächst über den Knopf');
   Assert.AreEqual('memo', mFinding.Other);
-  mNew := TAtlasFormLayout.Arrange(mNodes, TSize.Create(400, 300), TSize.Create(80, 300));
-  mFindings := TAtlasFormLayout.Problems(mNodes, mNew, TSize.Create(80, 300));
+  mNew := FormLayoutLogic.Arrange(mNodes, TSize.Create(400, 300), TSize.Create(80, 300));
+  mFindings := FormLayoutLogic.Problems(mNodes, mNew, TSize.Create(80, 300));
   Assert.IsTrue(Has(mFindings, 0, TAtlasLayoutProblem.TooSmall, mFinding), 'Breite ≤ 0');
 end;
 
@@ -239,7 +245,7 @@ begin
     Aligned('pnlTop', -1, TAtlasLayoutAlign.Top, Bounds(0, 0, 400, 30))];
   mNodes[3].Anchors := [TAtlasLayoutAnchor.Left, TAtlasLayoutAnchor.Top, TAtlasLayoutAnchor.Right,
     TAtlasLayoutAnchor.Bottom];
-  mFindings := TAtlasFormLayout.Problems(mNodes, TAtlasFormLayout.Arrange(mNodes, TSize.Create(400, 300),
+  mFindings := FormLayoutLogic.Problems(mNodes, FormLayoutLogic.Arrange(mNodes, TSize.Create(400, 300),
     TSize.Create(400, 300)), TSize.Create(400, 300));
   Assert.IsTrue(Has(mFindings, 2, TAtlasLayoutProblem.TwoClient, mFinding));
   Assert.AreEqual('memoA', mFinding.Other);
@@ -253,19 +259,19 @@ var
 begin
   mNodes := [Node('grp', -1, 10, 20, 200, 100), Node('edt', 0, 8, 18, 100, 21)];
   mNodes[0].Inset := Rect(2, 15, 2, 2);
-  AssertRect(Rect(20, 53, 120, 74), TAtlasFormLayout.InForm(mNodes, [mNodes[0].Bounds, mNodes[1].Bounds], 1));
+  AssertRect(Rect(20, 53, 120, 74), FormLayoutLogic.InForm(mNodes, [mNodes[0].Bounds, mNodes[1].Bounds], 1));
 end;
 
 procedure TAtlasFormLayoutTests.ParseSizes;
 var
   mSizes: TArray<TSize>;
 begin
-  mSizes := TAtlasFormLayout.ParseSizes('1366x768, 1920 × 1080; kaputt, 0x5, 800X600');
+  mSizes := FormLayoutLogic.ParseSizes('1366x768, 1920 × 1080; kaputt, 0x5, 800X600');
   Assert.AreEqual(3, Integer(Length(mSizes)));
   Assert.AreEqual(1366, mSizes[0].cx);
   Assert.AreEqual(1080, mSizes[1].cy);
   Assert.AreEqual(800, mSizes[2].cx);
-  Assert.AreEqual(0, Integer(Length(TAtlasFormLayout.ParseSizes(''))));
+  Assert.AreEqual(0, Integer(Length(FormLayoutLogic.ParseSizes(''))));
 end;
 
 procedure TAtlasFormLayoutTests.AlignLeftAndRightFromOutside;
@@ -273,7 +279,7 @@ var
   mNew: TArray<TRect>;
 begin
   // Zwei alLeft von links nach innen, zwei alRight von rechts nach innen, alClient im Rest.
-  mNew := TAtlasFormLayout.Arrange([Aligned('tree2', -1, TAtlasLayoutAlign.Left, Bounds(100, 0, 80, 600)),
+  mNew := FormLayoutLogic.Arrange([Aligned('tree2', -1, TAtlasLayoutAlign.Left, Bounds(100, 0, 80, 600)),
     Aligned('tree1', -1, TAtlasLayoutAlign.Left, Bounds(0, 0, 100, 600)),
     Aligned('props2', -1, TAtlasLayoutAlign.Right, Bounds(620, 0, 80, 600)),
     Aligned('props1', -1, TAtlasLayoutAlign.Right, Bounds(700, 0, 100, 600)),
@@ -286,7 +292,7 @@ begin
   AssertRect(Rect(180, 0, 820, 500), mNew[4], 'alClient dazwischen');
 end;
 
-procedure TAtlasFormLayoutTests.ServiceArrangesForHosting;
+procedure TAtlasFormLayoutTests.ArrangesForHosting;
 var
   mLayout: IAtlasFormLayout;
   mNodes: TArray<TAtlasLayoutNode>;
@@ -295,7 +301,7 @@ var
   mSize: TSize;
   mSizes: TArray<TSize>;
 begin
-  mLayout := TAtlasFormLayoutService.Create;
+  mLayout := TAtlasFormLayout.Create;
   mNodes := [Node('btnRight', -1, 700, 10, 75, 25)];
   mNew := mLayout.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(600, 400));
   AssertRect(Rect(700, 10, 775, 35), mNew[0], 'links oben verankert');

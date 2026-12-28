@@ -38,22 +38,22 @@ uses
 class function TAtlasDesignerLayoutLogics.New: TAtlasDesignerLayoutLogic;
 begin
   Result := Default(TAtlasDesignerLayoutLogic);
-  Result.AnchorSuggest := TAtlasAnchorSuggestService.Create;
-  Result.ButtonBar := TAtlasButtonBarService.Create;
-  Result.DefaultSizes := TAtlasDefaultSizesService.Create;
-  Result.DesignerAlign := TAtlasDesignerAlignService.Create;
-  Result.DesignerRowGroups := TAtlasDesignerRowGroupsService.Create;
-  Result.FitContainer := TAtlasFitContainerService.Create;
-  Result.FitText := TAtlasFitTextService.Create;
-  Result.FormGrid := TAtlasFormGridService.Create;
-  Result.FormLayout := TAtlasFormLayoutService.Create;
-  Result.FormScale := TAtlasFormScaleService.Create;
-  Result.Gaps := TAtlasGapsService.Create;
-  Result.GridSnap := TAtlasGridSnapService.Create;
-  Result.InsertSpace := TAtlasInsertSpaceService.Create;
-  Result.MultiResize := TAtlasMultiResizeService.Create;
-  Result.Neighbours := TAtlasNeighboursService.Create;
-  Result.Reparent := TAtlasReparentService.Create;
+  Result.AnchorSuggest := TAtlasAnchorSuggest.Create;
+  Result.ButtonBar := TAtlasButtonBar.Create;
+  Result.DefaultSizes := TAtlasDefaultSizes.Create;
+  Result.DesignerAlign := TAtlasDesignerAlign.Create;
+  Result.DesignerRowGroups := TAtlasDesignerRowGroups.Create;
+  Result.FitContainer := TAtlasFitContainer.Create;
+  Result.FitText := TAtlasFitText.Create;
+  Result.FormGrid := TAtlasFormGrid.Create;
+  Result.FormLayout := TAtlasFormLayout.Create;
+  Result.FormScale := TAtlasFormScale.Create;
+  Result.Gaps := TAtlasGaps.Create;
+  Result.GridSnap := TAtlasGridSnap.Create;
+  Result.InsertSpace := TAtlasInsertSpace.Create;
+  Result.MultiResize := TAtlasMultiResize.Create;
+  Result.Neighbours := TAtlasNeighbours.Create;
+  Result.Reparent := TAtlasReparent.Create;
 end;
 
 end.

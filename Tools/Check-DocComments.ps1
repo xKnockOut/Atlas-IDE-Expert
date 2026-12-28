@@ -21,6 +21,9 @@
     Rückmeldungen und Entscheidungen ("Diagnoselog 15.10.2026") und Chronik alter Namen ("bis #918 hieß").
     An ihre Stelle gehört die Messung oder der Grund (docs/Architektur.md, Abschnitt "Kommentare").
 
+    Nennt die Doku eine Methode oder Eigenschaft in Packages/ oder Application/ als Testnaht ("(für Tests)",
+    "(Tests)", "Nur für Tests"), verlangt es das Attribut [TestSeam] (Atlas.Text.TestSeam) davor.
+
     Dasselbe gilt in allen diesen Dateien für nummerierte Unterlagen außerhalb des Repositorys: Entscheidungen
     (vierstellige Nummer hinter "ADR"), Befunde des ersten Reviews ("ARG-" mit Nummer) und Abschnitte des
     Rollenkonzepts (#4372). Ausgenommen sind docs/changelog und docs/Release-Notizen, sie halten den Stand von damals fest.
@@ -85,6 +88,18 @@ function Find-Lines([regex] $Pattern, [string] $Text) {
         $Lines.Add($Text.Substring(0, $Match.Index).Split("`n").Count)
     }
     return , $Lines.ToArray()
+}
+
+# Doku, die ein Mitglied als Testnaht ausweist. "auch für Tests" und "(in Tests)" zählen nicht: Dort nutzt
+# Produktivcode das Mitglied ebenso.
+$TestSeamRegex = [regex]::new(
+    '\((?:nur )?für Tests(?: sichtbar| ohne Dialog)?\)|\(Tests\)|\bNur für Tests\b|[,;] für Tests(?: ersetzbar)?[.;]',
+    'Compiled')
+$MemberRegex = [regex]::new('^\s{4,}(?:class )?(?:property|procedure|function|constructor)\b', 'Compiled')
+
+# $Doc: Text des ///-Blocks, $Next: die Zeile danach (Attribut oder Deklaration).
+function Test-MissingTestSeam([string] $Doc, [string] $Next) {
+    return $MemberRegex.IsMatch($Next) -and $TestSeamRegex.IsMatch($Doc)
 }
 
 function Find-ReviewIds([string] $Text) { return , (Find-Lines $ReviewIdRegex $Text) }
@@ -205,12 +220,24 @@ if ($SelfTest) {
     foreach ($Sample in $RepeatMisses) {
         if (Test-RepeatedSummary $Sample) { $Failed += "falsch erkannt: $Sample" }
     }
+    $Member = '    function Rows: Integer;'
+    $SeamHits = @('Zeilen (für Tests).', 'Wartet, bis nichts mehr läuft (Tests).', 'Nur für Tests: Zähler ersetzen.',
+        'Größe der Karte, für Tests.')
+    $SeamMisses = @('Klick wie mit der Maus (auch für Tests).', 'Text der Zeile (für Tests und Bildschirmleser).',
+        'Ohne Zuweisung (in Tests) sofort.')
+    foreach ($Sample in $SeamHits) {
+        if (-not (Test-MissingTestSeam $Sample $Member)) { $Failed += "nicht erkannt: $Sample" }
+        if (Test-MissingTestSeam $Sample '    [TestSeam]') { $Failed += "trotz Attribut gemeldet: $Sample" }
+    }
+    foreach ($Sample in $SeamMisses) {
+        if (Test-MissingTestSeam $Sample $Member) { $Failed += "falsch erkannt: $Sample" }
+    }
     if ($Failed.Count -gt 0) {
-        Write-Host 'Selbsttest der Review-Kennungen, Quellenverweise und Wiederholungen fehlgeschlagen:' -ForegroundColor Red
+        Write-Host 'Selbsttest der Review-Kennungen, Quellenverweise, Wiederholungen und Testnähte fehlgeschlagen:' -ForegroundColor Red
         $Failed | ForEach-Object { Write-Host "  $_" }
         exit 1
     }
-    Write-Host 'Selbsttest der Review-Kennungen, Quellenverweise und Wiederholungen bestanden.' -ForegroundColor Green
+    Write-Host 'Selbsttest der Review-Kennungen, Quellenverweise, Wiederholungen und Testnähte bestanden.' -ForegroundColor Green
     exit 0
 }
 
@@ -274,6 +301,10 @@ foreach ($dir in $SourceDirs) {
                 if ($count -gt 1) {
                     $problems += "${relative}:$($start + 1): $count <summary> hintereinander"
                 }
+                if (($i + 1 -lt $lines.Count) -and
+                    (Test-MissingTestSeam (($lines[$start..$i] -replace '^\s*///\s?', '') -join ' ') $lines[$i + 1])) {
+                    $problems += "${relative}:$($i + 2): Testnaht ohne [TestSeam] (Atlas.Text.TestSeam)"
+                }
             }
             $i++
         }
@@ -282,11 +313,12 @@ foreach ($dir in $SourceDirs) {
 
 if ($problems.Count -gt 0) {
     Write-Host 'Doppelte XML-Doku-Kommentare (der Text gehört vermutlich zu einer anderen Deklaration),' `
-        'Kennungen aus Code-Reviews oder Verweise auf Quellen außerhalb des Repositorys:' -ForegroundColor Red
+        'Kennungen aus Code-Reviews, Verweise auf Quellen außerhalb des Repositorys oder Testnähte ohne Attribut:' -ForegroundColor Red
     $problems | ForEach-Object { Write-Host "  $_" }
     exit 1
 }
 
-Write-Host 'Keine doppelten XML-Doku-Kommentare, Review-Kennungen, Quellenverweise und wiederholten Zusammenfassungen.' `
+Write-Host ('Keine doppelten XML-Doku-Kommentare, keine Review-Kennungen, Quellenverweise, wiederholten ' +
+    'Zusammenfassungen und Testnähte ohne Attribut.') `
     -ForegroundColor Green
 exit 0

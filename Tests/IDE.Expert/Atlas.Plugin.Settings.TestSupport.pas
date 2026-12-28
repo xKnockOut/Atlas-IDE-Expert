@@ -7,7 +7,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Settings.Contract.Store;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.Values;
 
 type
   /// <summary>Einstellungsspeicher im Speicher statt in der Registry.</summary>
@@ -40,7 +41,97 @@ type
     procedure WriteString(const AName, AValue: string);
   end;
 
+/// <summary>Einstellung AName in ASettings setzen; für Einstellungen, die einem Modul gehören und in
+/// TAtlasPluginSettings kein Feld haben.</summary>
+procedure PutSetting(var ASettings: TAtlasPluginSettings; const AName: string; AValue: Boolean); overload;
+procedure PutSetting(var ASettings: TAtlasPluginSettings; const AName: string; AValue: Integer); overload;
+procedure PutSetting(var ASettings: TAtlasPluginSettings; const AName, AValue: string); overload;
+/// <summary>Schalter AName aus ASettings.</summary>
+function FlagSetting(const ASettings: TAtlasPluginSettings; const AName: string): Boolean;
+/// <summary>Zahl AName aus ASettings.</summary>
+function NumberSetting(const ASettings: TAtlasPluginSettings; const AName: string): Integer;
+/// <summary>Text AName aus ASettings.</summary>
+function TextSetting(const ASettings: TAtlasPluginSettings; const AName: string): string;
+
 implementation
+
+uses
+  Atlas.Plugin.Settings.Exchange,
+  Atlas.Plugin.Settings.ModuleValues;
+
+/// <summary>ACall schreibt in die Modulwerte von ASettings.</summary>
+procedure WriteModuleValue(var ASettings: TAtlasPluginSettings; const ACall: TProc<TAtlasSettingsExchange>);
+var
+  mValues: TAtlasModuleValues;
+begin
+  mValues := ASettings.ModuleValues;
+  mValues.Write(ACall);
+  ASettings.ModuleValues := mValues;
+end;
+
+procedure PutSetting(var ASettings: TAtlasPluginSettings; const AName: string; AValue: Boolean);
+var
+  mName: string;
+begin
+  mName := AName;
+  WriteModuleValue(ASettings,
+    procedure(AIo: TAtlasSettingsExchange)
+    var
+      mValue: Boolean;
+    begin
+      mValue := AValue;
+      AIo.Flag(mName, mValue);
+    end);
+end;
+
+procedure PutSetting(var ASettings: TAtlasPluginSettings; const AName: string; AValue: Integer);
+var
+  mName: string;
+begin
+  mName := AName;
+  WriteModuleValue(ASettings,
+    procedure(AIo: TAtlasSettingsExchange)
+    var
+      mValue: Integer;
+    begin
+      mValue := AValue;
+      AIo.Number(mName, mValue);
+    end);
+end;
+
+procedure PutSetting(var ASettings: TAtlasPluginSettings; const AName, AValue: string);
+var
+  mName, mText: string;
+begin
+  mName := AName;
+  mText := AValue;
+  WriteModuleValue(ASettings,
+    procedure(AIo: TAtlasSettingsExchange)
+    var
+      mValue: string;
+    begin
+      mValue := mText;
+      AIo.Text(mName, mValue);
+    end);
+end;
+
+function FlagSetting(const ASettings: TAtlasPluginSettings; const AName: string): Boolean;
+begin
+  Result := False;
+  ASettings.ModuleValues.Reader.Flag(AName, Result);
+end;
+
+function NumberSetting(const ASettings: TAtlasPluginSettings; const AName: string): Integer;
+begin
+  Result := 0;
+  ASettings.ModuleValues.Reader.Number(AName, Result);
+end;
+
+function TextSetting(const ASettings: TAtlasPluginSettings; const AName: string): string;
+begin
+  Result := '';
+  ASettings.ModuleValues.Reader.Text(AName, Result);
+end;
 
 { TMemoryStore }
 

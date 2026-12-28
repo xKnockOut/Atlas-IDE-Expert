@@ -21,6 +21,7 @@ uses
   Vcl.StdCtrls,
   Vcl.Forms,
   Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.TestSeam,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.VersionControl.Conflicts.Contract;
 
@@ -106,10 +107,13 @@ type
     /// <summary>Wahl zum ModalResult des Fensters; False beim Schließen.</summary>
     class function ButtonOf(AModalResult: TModalResult; out AButton: TAtlasConflictButton): Boolean; static;
     /// <summary>Ansicht der Spalten (für Tests).</summary>
+    [TestSeam]
     property View: TAtlasConflictCompareView read FView;
     /// <summary>Zusammenfassung über den Spalten (für Tests).</summary>
+    [TestSeam]
     property SummaryLabel: TLabel read FSummary;
     /// <summary>Spaltenköpfe (für Tests).</summary>
+    [TestSeam]
     property Heads: TArray<TLabel> read FHeads;
   end;
 

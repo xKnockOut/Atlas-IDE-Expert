@@ -19,6 +19,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
@@ -91,6 +92,7 @@ type
     /// </summary>
     property OnQueryAssist: TFunc<IAtlasQueryAssist> read FOnQueryAssist write FOnQueryAssist;
     /// <summary>Statt des Dialogs (Tests); nil = TAtlasTrackerQueryDialog.</summary>
+    [TestSeam]
     property OnQueryEdit: TAtlasTrackerQueryEditEvent read FOnQueryEdit write FOnQueryEdit;
     /// <summary>Tabelle Projekte (#1261): aktives Projekt, geöffnete .groupproj und Zeile aus der .atlas.</summary>
     property OnContext: TFunc<TAtlasTrackerProjectContext> read FOnContext write FOnContext;

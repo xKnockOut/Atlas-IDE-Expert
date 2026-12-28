@@ -33,7 +33,7 @@ type
   TAtlasDesignerMatch = (Exact, Prefix, WordStart, Contains, Fuzzy, None);
 {$SCOPEDENUMS OFF}
 
-  TAtlasDesignerSearch = class
+  TAtlasDesignerSearch = class(TInterfacedObject, IAtlasDesignerSearch)
   public
     /// <summary>Wie gut passt AText zu APattern (ohne Groß-/Kleinschreibung)? Leeres Suchwort: None. Fuzzy nur
     /// mit AFuzzy und ab zwei Zeichen.</summary>
@@ -42,42 +42,26 @@ type
     class function MatchOf(const AText, APattern: string): TAtlasDesignerMatch; overload; static;
     /// <summary>Gehört AItem zur Art AKind?</summary>
     class function OfKind(const AItem: TAtlasDesignerItem; AKind: TAtlasDesignerKind): Boolean; static;
-    /// <summary>Indizes der Treffer in AItems, beste zuerst. Ohne Suchwort alle der Art nach Namen. AFuzzy
-    /// nimmt unscharfe Treffer in Name und Caption dazu.</summary>
-    class function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>; overload; static;
-    /// <summary>Find ohne unscharfe Treffer.</summary>
-    class function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>; overload; static;
+    /// <inheritdoc/>
+    function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
+      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>; overload;
+    /// <inheritdoc/>
+    function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
+      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>; overload;
     /// <summary>Nächster Index von AIndex aus um ADelta, am Rand stehen bleiben; -1 ohne Zeilen.</summary>
     class function Step(AIndex, ACount, ADelta: Integer): Integer; static;
-    /// <summary>Methode zum Ereignis OnClick, sonst zum ersten belegten Ereignis („OnX = Methode“); '' ohne.</summary>
-    class function EventMethod(const AEvents: TArray<string>): string; static;
+    /// <inheritdoc/>
+    function EventMethod(const AEvents: TArray<string>): string;
   end;
 
-  TAtlasDesignerRowGroups = class
+  TAtlasDesignerRowGroups = class(TInterfacedObject, IAtlasDesignerRowGroups)
   public
-    /// <summary>Zeilen für die Treffer AHits (beste zuerst); flach ohne Köpfe. ARootName heißt die Gruppe ohne
-    /// Elternelement.</summary>
-    class function Rows(const AItems: TArray<TAtlasDesignerItem>; const AHits: TArray<Integer>;
-      AGrouping: TAtlasDesignerGrouping; const ARootName: string): TArray<TAtlasDesignerRow>; static;
+    /// <inheritdoc/>
+    function Rows(const AItems: TArray<TAtlasDesignerItem>; const AHits: TArray<Integer>;
+      AGrouping: TAtlasDesignerGrouping; const ARootName: string): TArray<TAtlasDesignerRow>;
   end;
 
-  TAtlasDesignerAlign = class
-  public
-    /// <summary>Neue Lage der Auswahl ARects (ARects[0] = Bezug); AParent = Client des gemeinsamen Elternelements.
-    /// Abstände verteilen braucht mindestens drei.</summary>
-    class function Apply(AKind: TAtlasAlignKind; const ARects: TArray<TRect>; const AParent: TRect): TArray<TRect>;
-      static;
-    /// <summary>Wirkt AKind auf ACount gewählte Steuerelemente?</summary>
-    class function Applicable(AKind: TAtlasAlignKind; ACount: Integer): Boolean; static;
-    /// <summary>Beginnt mit AKind eine neue Gruppe im Menü (Kanten, Mitten, im Elternelement, Größe,
-    /// Abstände)? Davor steht ein Trennstrich.</summary>
-    class function StartsGroup(AKind: TAtlasAlignKind): Boolean; static;
-  end;
-
-  /// <summary>IAtlasDesignerAlign über die Klassenmethoden von TAtlasDesignerAlign (für das Hosting).</summary>
-  TAtlasDesignerAlignService = class(TInterfacedObject, IAtlasDesignerAlign)
+  TAtlasDesignerAlign = class(TInterfacedObject, IAtlasDesignerAlign)
   public
     /// <inheritdoc/>
     function Apply(AKind: TAtlasAlignKind; const ARects: TArray<TRect>; const AParent: TRect): TArray<TRect>;
@@ -85,27 +69,6 @@ type
     function Applicable(AKind: TAtlasAlignKind; ACount: Integer): Boolean;
     /// <inheritdoc/>
     function StartsGroup(AKind: TAtlasAlignKind): Boolean;
-  end;
-
-  /// <summary>IAtlasDesignerRowGroups über die Klassenmethoden von TAtlasDesignerRowGroups (für das Hosting).</summary>
-  TAtlasDesignerRowGroupsService = class(TInterfacedObject, IAtlasDesignerRowGroups)
-  public
-    /// <inheritdoc/>
-    function Rows(const AItems: TArray<TAtlasDesignerItem>; const AHits: TArray<Integer>;
-      AGrouping: TAtlasDesignerGrouping; const ARootName: string): TArray<TAtlasDesignerRow>;
-  end;
-
-  /// <summary>IAtlasDesignerSearch über die Klassenmethoden von TAtlasDesignerSearch (für das Hosting).</summary>
-  TAtlasDesignerSearchService = class(TInterfacedObject, IAtlasDesignerSearch)
-  public
-    /// <inheritdoc/>
-    function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>; overload;
-    /// <inheritdoc/>
-    function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>; overload;
-    /// <inheritdoc/>
-    function EventMethod(const AEvents: TArray<string>): string;
   end;
 
 implementation
@@ -293,7 +256,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerSearch.Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
+function TAtlasDesignerSearch.Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
   AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>;
 var
   mHits: TList<Integer>;
@@ -347,7 +310,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerSearch.Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
+function TAtlasDesignerSearch.Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
   AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>;
 begin
   Result := Find(AItems, APattern, AFields, AKind, False);
@@ -362,7 +325,7 @@ begin
   Result := EnsureRange(AIndex + ADelta, 0, ACount - 1);
 end;
 
-class function TAtlasDesignerSearch.EventMethod(const AEvents: TArray<string>): string;
+function TAtlasDesignerSearch.EventMethod(const AEvents: TArray<string>): string;
 const
   cAssign = ' = ';
 var
@@ -464,7 +427,7 @@ end;
 
 { TAtlasDesignerRowGroups }
 
-class function TAtlasDesignerRowGroups.Rows(const AItems: TArray<TAtlasDesignerItem>; const AHits: TArray<Integer>;
+function TAtlasDesignerRowGroups.Rows(const AItems: TArray<TAtlasDesignerItem>; const AHits: TArray<Integer>;
   AGrouping: TAtlasDesignerGrouping; const ARootName: string): TArray<TAtlasDesignerRow>;
 var
   mHit: Integer;
@@ -491,13 +454,13 @@ end;
 
 { TAtlasDesignerAlign }
 
-class function TAtlasDesignerAlign.StartsGroup(AKind: TAtlasAlignKind): Boolean;
+function TAtlasDesignerAlign.StartsGroup(AKind: TAtlasAlignKind): Boolean;
 begin
   Result := AKind in [TAtlasAlignKind.CentersH, TAtlasAlignKind.CenterInParentH, TAtlasAlignKind.SameWidth,
     TAtlasAlignKind.SpaceH];
 end;
 
-class function TAtlasDesignerAlign.Applicable(AKind: TAtlasAlignKind; ACount: Integer): Boolean;
+function TAtlasDesignerAlign.Applicable(AKind: TAtlasAlignKind; ACount: Integer): Boolean;
 const
   /// <summary>Verteilen braucht zwei äußere Steuerelemente, die bleiben, und eins dazwischen.</summary>
   cMinForSpacing = 3;
@@ -679,7 +642,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerAlign.Apply(AKind: TAtlasAlignKind; const ARects: TArray<TRect>;
+function TAtlasDesignerAlign.Apply(AKind: TAtlasAlignKind; const ARects: TArray<TRect>;
   const AParent: TRect): TArray<TRect>;
 var
   mIndex: Integer;
@@ -706,51 +669,6 @@ begin
         end;
       end;
   end;
-end;
-
-{ TAtlasDesignerAlignService }
-
-function TAtlasDesignerAlignService.Apply(AKind: TAtlasAlignKind; const ARects: TArray<TRect>;
-    const AParent: TRect): TArray<TRect>;
-begin
-  Result := TAtlasDesignerAlign.Apply(AKind, ARects, AParent);
-end;
-
-function TAtlasDesignerAlignService.Applicable(AKind: TAtlasAlignKind; ACount: Integer): Boolean;
-begin
-  Result := TAtlasDesignerAlign.Applicable(AKind, ACount);
-end;
-
-function TAtlasDesignerAlignService.StartsGroup(AKind: TAtlasAlignKind): Boolean;
-begin
-  Result := TAtlasDesignerAlign.StartsGroup(AKind);
-end;
-
-{ TAtlasDesignerRowGroupsService }
-
-function TAtlasDesignerRowGroupsService.Rows(const AItems: TArray<TAtlasDesignerItem>; const AHits: TArray<Integer>;
-    AGrouping: TAtlasDesignerGrouping; const ARootName: string): TArray<TAtlasDesignerRow>;
-begin
-  Result := TAtlasDesignerRowGroups.Rows(AItems, AHits, AGrouping, ARootName);
-end;
-
-{ TAtlasDesignerSearchService }
-
-function TAtlasDesignerSearchService.Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-    AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>;
-begin
-  Result := TAtlasDesignerSearch.Find(AItems, APattern, AFields, AKind, AFuzzy);
-end;
-
-function TAtlasDesignerSearchService.Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-    AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>;
-begin
-  Result := TAtlasDesignerSearch.Find(AItems, APattern, AFields, AKind);
-end;
-
-function TAtlasDesignerSearchService.EventMethod(const AEvents: TArray<string>): string;
-begin
-  Result := TAtlasDesignerSearch.EventMethod(AEvents);
 end;
 
 end.

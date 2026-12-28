@@ -39,6 +39,7 @@ uses
   Vcl.ComCtrls,
   Vcl.ImgList,
   Vcl.Forms,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.Lists,
   Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Explorer,
@@ -118,6 +119,7 @@ type
     /// <summary>Handler der Knöpfe, Filter und Projektwahl.</summary>
     property Handlers: TAtlasTestsExplorerHandlers read FHandlers write FHandlers;
     /// <summary>Statuszeile (für Tests).</summary>
+    [TestSeam]
     property StatusLabel: TLabel read FStatus;
     /// <summary>Baustein „Leiste anpassen“.</summary>
     property Bars: TAtlasBarCustomizer read FBars;
@@ -219,10 +221,13 @@ type
     /// <inheritdoc/>
     procedure SetListHeader(const AList: TAtlasTestList; AInList, ATotal: Integer);
     /// <summary>Obere Leisten (für Tests).</summary>
+    [TestSeam]
     property Bar: TAtlasTestsExplorerBar read FBar;
     /// <summary>Baum der Tests (für Tests).</summary>
+    [TestSeam]
     property Tree: TTreeView read FTree;
     /// <summary>Einzelheiten unter dem Baum (für Tests).</summary>
+    [TestSeam]
     property Details: TAtlasTestsExplorerDetails read FDetails;
   end;
 

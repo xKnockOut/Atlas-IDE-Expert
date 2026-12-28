@@ -15,9 +15,9 @@ uses
   Atlas.IDE.Designer.Forms.Contract;
 
 type
-  /// <summary>Empfänger der Benachrichtigungen des Designers. Ohne Referenzzählung: Wer sich anmeldet, meldet
-  /// sich vor seiner Freigabe wieder ab.</summary>
-  TAtlasDesignSurfaceListener = class
+  /// <summary>Empfänger der Benachrichtigungen des Designers. Der Sender hält ihn ohne Referenzzählung: Wer sich
+  /// anmeldet, meldet sich vor seiner Freigabe wieder ab.</summary>
+  TAtlasDesignSurfaceListener = class(TInterfacedObject)
   public
     /// <summary>Komponente eingefügt, gelöscht oder Werte geändert.</summary>
     procedure ItemsChanged(const ASurface: IAtlasDesignSurface); virtual;
