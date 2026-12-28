@@ -1,7 +1,10 @@
 ﻿/// <summary>Regel setlength-in-loop: SetLength um eins in einer Schleife.</summary>
 /// <remarks>
-/// setlength-in-loop (#974, standardmäßig an): SetLength(A, Length(A) + 1) in einer Schleife kopiert das
-/// dynamische Array bei jedem Durchlauf; gemeldet wird nur, wenn A sicher ein dynamisches Array ist (Typ in der
+/// setlength-in-loop (#974, standardmäßig an): SetLength(A, Length(A) + 1) in einer Schleife fordert bei
+/// jedem Durchlauf Speicher an, den eine vorab gesetzte Länge einmal anfordert. Das Array wird dabei nur kopiert, wenn
+/// der Block nicht an Ort und Stelle wachsen kann; der Aufwand je Element bleibt gleich (gemessen unter Free Pascal,
+/// #4389, TArrayGrowthBenchmarks). A := A + [X] meldet die Regel darum nicht: Es kostet dasselbe wie SetLength, und nur
+/// die vorab bekannte Länge spart etwas. Gemeldet wird nur, wenn A sicher ein dynamisches Array ist (Typ in der
 /// Datei bzw. bekannter RTL-Typ, nie Strings). Bei einer for-Schleife ist die Anzahl bekannt; dann setzt die
 /// Korrektur die Länge vor der Schleife, wenn A eine lokale Variable ist, die vorher nicht benutzt wird, und A in
 /// der Schleife nur über A[High(A)] bzw. A[Length(A) - 1] beschrieben wird. Angemeldet wird die Regel mit den
@@ -52,11 +55,11 @@ type
 const
   cTexts: array[TSetLengthText] of TAtlasText = (
     (De: 'Länge von %s vor der Schleife setzen'; En: 'Set the length of %s before the loop'),
-    (De: 'SetLength in der Schleife kopiert %s bei jedem Durchlauf; die Anzahl %s ist vorher bekannt.';
-     En: 'SetLength in the loop copies %s on every iteration; the count %s is known beforehand.'),
-    (De: 'SetLength in der Schleife kopiert %s bei jedem Durchlauf; die Länge vor der Schleife setzen oder die Werte ' +
-      'in einer TList<T> sammeln.';
-     En: 'SetLength in the loop copies %s on every iteration; set the length before the loop or collect the values ' +
+    (De: 'SetLength in der Schleife vergrößert %s bei jedem Durchlauf; die Anzahl %s ist vorher bekannt.';
+     En: 'SetLength in the loop grows %s on every iteration; the count %s is known beforehand.'),
+    (De: 'SetLength in der Schleife vergrößert %s bei jedem Durchlauf; die Länge vor der Schleife setzen oder die ' +
+      'Werte in einer TList<T> sammeln.';
+     En: 'SetLength in the loop grows %s on every iteration; set the length before the loop or collect the values ' +
       'in a TList<T>.'),
     (De: 'Dynamisches Array wächst in einer Schleife um je ein Element';
      En: 'Dynamic array grows by one element per loop iteration'));

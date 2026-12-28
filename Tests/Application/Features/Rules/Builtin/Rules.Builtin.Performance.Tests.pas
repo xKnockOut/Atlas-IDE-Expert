@@ -99,6 +99,19 @@ type
     procedure ManagedParamSwitchedOff;
   end;
 
+  /// <summary>Messung zu setlength-in-loop (#4389): Die Regel meldet A := A + [X] nicht, weil das Anhängen nicht
+  /// quadratisch wächst. Schlägt eine Messung unter einem Compiler fehl, ist diese Entscheidung dort falsch.</summary>
+  [TestFixture]
+  TArrayGrowthBenchmarks = class
+  public
+    [Test]
+    [Category('Benchmark')]
+    procedure ConcatenationGrowsLinearly;
+    [Test]
+    [Category('Benchmark')]
+    procedure SetLengthGrowsLinearly;
+  end;
+
 implementation
 
 uses
@@ -115,6 +128,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
+  Atlas.Tests.Benchmark,
   Atlas.Tests.RuleAssert,
   Rules.Profiles,
   Atlas.Common.Projects.Contract.Group,
@@ -428,7 +442,7 @@ begin
   Assert.IsFalse(TRuleProfiles.IsExperimental((TSetLengthInLoopRule.Create as IRule).Descriptor.Id), 'Standard an');
   mFindings := SetLengthFindings('  Namen: TArray<string>;'#10'  I: Integer;', cIssueBody);
   Assert.AreEqual(1, Integer(Length(mFindings)));
-  Assert.AreEqual('SetLength in der Schleife kopiert Namen bei jedem Durchlauf; die Anzahl Liste.Count ist ' +
+  Assert.AreEqual('SetLength in der Schleife vergrößert Namen bei jedem Durchlauf; die Anzahl Liste.Count ist ' +
     'vorher bekannt.', mFindings[0].Message);
   Assert.AreEqual(10, mFindings[0].Range.StartPos.Line);
   // Andere Grenzen: 1 bis N und A bis B.
@@ -489,8 +503,8 @@ begin
     '  while not Eof(F) do'#10'  begin'#10'    SetLength(Zeilen, Length(Zeilen) + 1);'#10 +
     '    Readln(F, Zeilen[High(Zeilen)]);'#10'  end;');
   Assert.AreEqual(1, Integer(Length(mFindings)));
-  Assert.AreEqual('SetLength in der Schleife kopiert Zeilen bei jedem Durchlauf; die Länge vor der Schleife setzen ' +
-    'oder die Werte in einer TList<T> sammeln.', mFindings[0].Message);
+  Assert.AreEqual('SetLength in der Schleife vergrößert Zeilen bei jedem Durchlauf; die Länge vor der Schleife ' +
+    'setzen oder die Werte in einer TList<T> sammeln.', mFindings[0].Message);
   Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
   Assert.AreEqual(1, Integer(Length(SetLengthFindings('  A: TArray<Integer>;',
     '  repeat'#10'    SetLength(A, Succ(Length(A)));'#10'  until Fertig;'))));
@@ -853,7 +867,90 @@ begin
     '{"rules": {"managed-param-without-const": {"severity": "hint", "exclude": ["Alt/**"]}}}', 'Neu/U.pas'))));
 end;
 
+{ TArrayGrowthBenchmarks }
+
+type
+  /// <summary>Element mit verwalteten Feldern, wie es Index und Befunde sammeln.</summary>
+  TGrowthItem = record
+    Name: string;
+    Path: string;
+    Line: Integer;
+  end;
+
+  /// <summary>Baut ein Array aus ACount Elementen auf und liefert dessen Länge.</summary>
+  TGrowthRun = reference to function(ACount: Integer): Integer;
+
+/// <summary>Element AIndex mit eigenem Text: Seine Belegung liegt zwischen zwei Verlängerungen des Arrays.</summary>
+function GrowthItem(AIndex: Integer): TGrowthItem;
+begin
+  Result.Name := IntToStr(AIndex);
+  Result.Path := 'C:\Projekt\Quelle.pas';
+  Result.Line := AIndex;
+end;
+
+/// <summary>Prüft, dass das Vierfache an Elementen höchstens das Achtfache dauert: linear wäre das Vierfache,
+/// quadratisch das Sechzehnfache.</summary>
+procedure AssertLinear(const AWhat: string; const ARun: TGrowthRun);
+const
+  cSmall = 10000;
+  cFactor = 4;
+  cTolerance = 8;
+  cRuns = 5;
+var
+  mSmall, mLarge: TTestBenchmark;
+  mBudgetMs: Double;
+begin
+  mSmall := TTestBenchmark.Measure(0, cRuns,
+    procedure
+    begin
+      Assert.AreEqual(cSmall, ARun(cSmall));
+    end);
+  mBudgetMs := mSmall.BestMs * cTolerance;
+  mLarge := TTestBenchmark.Measure(mBudgetMs, cRuns,
+    procedure
+    begin
+      Assert.AreEqual(cSmall * cFactor, ARun(cSmall * cFactor));
+    end);
+  Assert.IsTrue(mLarge.Within(mBudgetMs), mLarge.Describe(AWhat, mBudgetMs));
+end;
+
+procedure TArrayGrowthBenchmarks.ConcatenationGrowsLinearly;
+begin
+  AssertLinear('A := A + [X]',
+    function(ACount: Integer): Integer
+    var
+      mItems: TArray<TGrowthItem>;
+      mIndex: Integer;
+    begin
+      mItems := nil;
+      for mIndex := 1 to ACount do
+      begin
+        mItems := mItems + [GrowthItem(mIndex)];
+      end;
+      Result := Length(mItems);
+    end);
+end;
+
+procedure TArrayGrowthBenchmarks.SetLengthGrowsLinearly;
+begin
+  AssertLinear('SetLength(A, Length(A) + 1)',
+    function(ACount: Integer): Integer
+    var
+      mItems: TArray<TGrowthItem>;
+      mIndex: Integer;
+    begin
+      mItems := nil;
+      for mIndex := 1 to ACount do
+      begin
+        SetLength(mItems, Length(mItems) + 1);
+        mItems[High(mItems)] := GrowthItem(mIndex);
+      end;
+      Result := Length(mItems);
+    end);
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TPerformanceRulesTests);
+  TDUnitX.RegisterTestFixture(TArrayGrowthBenchmarks);
 
 end.

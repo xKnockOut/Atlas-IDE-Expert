@@ -681,7 +681,7 @@
     {
       "id": "setlength-in-loop",
       "name": "Array wächst in der Schleife um je ein Element",
-      "description": "SetLength(A, Length(A) + 1) in einer Schleife kopiert das dynamische Array bei jedem Durchlauf. Die Regel meldet nur, wenn A sicher ein dynamisches Array ist (array of, TArray<T>, ein Array-Typ der Datei oder ein bekannter RTL-Typ wie TBytes), nie bei Strings. In einer for-Schleife ist die Anzahl bekannt: Die Meldung nennt sie, und ist A eine lokale Variable, die vor der Schleife nicht benutzt und darin nur als A[High(A)] bzw. A[Length(A) - 1] beschrieben wird, setzt die Schnellkorrektur die Länge einmal vor der Schleife und indiziert mit der Schleifenvariable. Sonst die Werte in einer TList<T> sammeln."
+      "description": "SetLength(A, Length(A) + 1) in einer Schleife fordert bei jedem Durchlauf Speicher an, eine vorab gesetzte Länge nur einmal; kann der Block nicht an Ort und Stelle wachsen, wird das Array dabei auch kopiert. Anhängen mit A := A + [X] kostet etwa dasselbe und wird nicht gemeldet. Die Regel meldet nur, wenn A sicher ein dynamisches Array ist (array of, TArray<T>, ein Array-Typ der Datei oder ein bekannter RTL-Typ wie TBytes), nie bei Strings. In einer for-Schleife ist die Anzahl bekannt: Die Meldung nennt sie, und ist A eine lokale Variable, die vor der Schleife nicht benutzt und darin nur als A[High(A)] bzw. A[Length(A) - 1] beschrieben wird, setzt die Schnellkorrektur die Länge einmal vor der Schleife und indiziert mit der Schleifenvariable. Sonst die Werte in einer TList<T> sammeln."
     },
     {
       "id": "linear-lookup-in-loop",
@@ -752,6 +752,17 @@
         {
           "name": "max",
           "description": "Höchstens so viele Anweisungszeilen."
+        }
+      ]
+    },
+    {
+      "id": "metric-routine-span",
+      "name": "Routine samt lokalen Routinen zu lang",
+      "description": "Die Routine hat einschließlich ihrer lokalen Routinen mehr Codezeilen als der Grenzwert (Vorgabe 120). metric-method-length zählt lokale Routinen nicht mit; eine Methode kann darin also beliebig wachsen. Lokale Routinen teilen sich ihren Zustand über die Variablen der äußeren Routine, ohne dass eine Signatur das zeigt, und lassen sich weder einzeln testen noch wiederverwenden. Sie gehören in Methoden einer kleinen Klasse, deren Felder die gemeinsamen Variablen halten. Gezählt wird vom Kopf bis zum end ohne Leerzeilen, Kommentare und Compiler-Direktiven; gemeldet wird nur die äußere Routine, und nur, wenn sie lokale Routinen hat (sonst gilt metric-method-length). Experimentell: nur im Profil strict oder in atlas.json eingeschaltet. Den Grenzwert setzt die Option max, z. B. \"rules\": {\"metric-routine-span\": {\"max\": 150}}.",
+      "options": [
+        {
+          "name": "max",
+          "description": "Höchstens so viele Codezeilen samt lokalen Routinen."
         }
       ]
     },

@@ -8,6 +8,7 @@
   },
   "rules": {
     "metric-method-length": "hint",
+    "metric-routine-span": "hint",
     "metric-nesting-depth": "off",
     "metric-cyclomatic-complexity": "hint",
     "metric-cognitive-complexity": "off",

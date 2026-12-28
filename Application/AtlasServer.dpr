@@ -186,6 +186,7 @@ uses
   Rules.Builtin.MethodDirectives in 'Source\Features\Rules\Builtin\Rules.Builtin.MethodDirectives.pas',
   Rules.Builtin.MethodWithoutSelf in 'Source\Features\Rules\Builtin\Rules.Builtin.MethodWithoutSelf.pas',
   Rules.Builtin.Metrics in 'Source\Features\Rules\Builtin\Rules.Builtin.Metrics.pas',
+  Rules.Builtin.Metrics.RoutineSpan in 'Source\Features\Rules\Builtin\Rules.Builtin.Metrics.RoutineSpan.pas',
   Rules.Builtin.Migration in 'Source\Features\Rules\Builtin\Rules.Builtin.Migration.pas',
   Rules.Builtin.Migration.Shared in 'Source\Features\Rules\Builtin\Rules.Builtin.Migration.Shared.pas',
   Rules.Builtin.Migration.Unicode in 'Source\Features\Rules\Builtin\Rules.Builtin.Migration.Unicode.pas',

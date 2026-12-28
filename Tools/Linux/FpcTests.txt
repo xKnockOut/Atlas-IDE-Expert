@@ -771,6 +771,7 @@ Rules.Builtin.Jumps.Tests
 Rules.Builtin.Loops.Tests
 Rules.Builtin.MemberHiding.Tests
 Rules.Builtin.MethodWithoutSelf.Tests
+Rules.Builtin.Metrics.RoutineSpan.Tests
 Rules.Builtin.Metrics.Tests
 Rules.Builtin.Ownership.Tests
 Rules.Builtin.Ownership.ContainerItems.Tests

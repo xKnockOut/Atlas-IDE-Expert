@@ -26,6 +26,7 @@ uses
   Rules.Builtin.Style,
   Rules.Builtin.Unresolved,
   Rules.Builtin.Metrics,
+  Rules.Builtin.Metrics.RoutineSpan,
   Rules.Builtin.Todos,
   Rules.Builtin.DebugDisplay,
   Rules.Builtin.Deprecated,
@@ -59,6 +60,7 @@ begin
   RegisterStyleRules(ARegistry);
   RegisterUnresolvedRules(ARegistry);
   RegisterMetricRules(ARegistry);
+  RegisterRoutineSpanRules(ARegistry);
   RegisterTodoRules(ARegistry);
   RegisterDebugDisplayRules(ARegistry);
   RegisterDeprecatedRules(ARegistry);
