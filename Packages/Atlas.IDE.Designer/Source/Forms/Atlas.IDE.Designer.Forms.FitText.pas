@@ -24,31 +24,20 @@ uses
   Atlas.IDE.Designer.Forms.Contract.FitText;
 
 type
-  TAtlasFitText = class
+  TAtlasFitText = class(TInterfacedObject, IAtlasFitText)
   public const
     cRowTolerance = 4;
     /// <summary>Abstand zum rechten Rand, der noch als „am Rand“ gilt.</summary>
     cEdgeTolerance = 16;
   public
-    /// <summary>Gemeinsame Breite: das Maximum von Text + APadding + Anteil, mindestens AMinWidth.</summary>
-    class function Width(const AItems: TArray<TAtlasFitItem>; APadding, AMinWidth: Integer): Integer; static;
-    /// <summary>Neue Lage aller Komponenten bei der Breite AWidth im Elternelement der Breite AParentWidth.</summary>
-    class function Apply(const AItems: TArray<TAtlasFitItem>; AWidth, AParentWidth: Integer): TArray<TRect>; static;
-    /// <summary>Liegen alle in einer Reihe (gleiche Oberkante ± cRowTolerance)?</summary>
-    class function IsRow(const AItems: TArray<TAtlasFitItem>): Boolean; static;
-    /// <summary>Text ohne „&amp;“ der Tastenkürzel.</summary>
-    class function StripAccel(const AText: string): string; static;
-    /// <summary>Zeilen des Texts (CR LF, LF oder CR), „&amp;“ entfernt.</summary>
-    class function Lines(const AText: string): TArray<string>; static;
-  end;
-
-  /// <summary>IAtlasFitText über die Klassenmethoden von TAtlasFitText (für das Hosting).</summary>
-  TAtlasFitTextService = class(TInterfacedObject, IAtlasFitText)
-  public
     /// <inheritdoc/>
     function Width(const AItems: TArray<TAtlasFitItem>; APadding, AMinWidth: Integer): Integer;
     /// <inheritdoc/>
     function Apply(const AItems: TArray<TAtlasFitItem>; AWidth, AParentWidth: Integer): TArray<TRect>;
+    /// <summary>Liegen alle in einer Reihe (gleiche Oberkante ± cRowTolerance)?</summary>
+    class function IsRow(const AItems: TArray<TAtlasFitItem>): Boolean; static;
+    /// <summary>Text ohne „&amp;“ der Tastenkürzel.</summary>
+    class function StripAccel(const AText: string): string; static;
     /// <inheritdoc/>
     function Lines(const AText: string): TArray<string>;
   end;
@@ -60,7 +49,7 @@ uses
 
 { TAtlasFitText }
 
-class function TAtlasFitText.Width(const AItems: TArray<TAtlasFitItem>; APadding, AMinWidth: Integer): Integer;
+function TAtlasFitText.Width(const AItems: TArray<TAtlasFitItem>; APadding, AMinWidth: Integer): Integer;
 var
   mItem: TAtlasFitItem;
 begin
@@ -161,7 +150,7 @@ begin
   end;
 end;
 
-class function TAtlasFitText.Apply(const AItems: TArray<TAtlasFitItem>; AWidth, AParentWidth: Integer): TArray<TRect>;
+function TAtlasFitText.Apply(const AItems: TArray<TAtlasFitItem>; AWidth, AParentWidth: Integer): TArray<TRect>;
 var
   mIndex, mWidth: Integer;
   mBounds: TRect;
@@ -209,7 +198,7 @@ begin
   end;
 end;
 
-class function TAtlasFitText.Lines(const AText: string): TArray<string>;
+function TAtlasFitText.Lines(const AText: string): TArray<string>;
 var
   mText, mLine: string;
 begin
@@ -223,23 +212,6 @@ begin
   begin
     Result := [''];
   end;
-end;
-
-{ TAtlasFitTextService }
-
-function TAtlasFitTextService.Width(const AItems: TArray<TAtlasFitItem>; APadding, AMinWidth: Integer): Integer;
-begin
-  Result := TAtlasFitText.Width(AItems, APadding, AMinWidth);
-end;
-
-function TAtlasFitTextService.Apply(const AItems: TArray<TAtlasFitItem>; AWidth, AParentWidth: Integer): TArray<TRect>;
-begin
-  Result := TAtlasFitText.Apply(AItems, AWidth, AParentWidth);
-end;
-
-function TAtlasFitTextService.Lines(const AText: string): TArray<string>;
-begin
-  Result := TAtlasFitText.Lines(AText);
 end;
 
 end.

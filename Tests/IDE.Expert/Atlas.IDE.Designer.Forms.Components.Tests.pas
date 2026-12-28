@@ -31,7 +31,7 @@ type
     [Test]
     procedure SameRankAndNameKeepsOrder;
     [Test]
-    procedure ServiceFindsForHosting;
+    procedure FindsForHosting;
   end;
 
   [TestFixture]
@@ -43,7 +43,7 @@ type
     [Test]
     procedure ClassAndFlat;
     [Test]
-    procedure ServiceGroupsRowsForHosting;
+    procedure GroupsRowsForHosting;
   end;
 
   [TestFixture]
@@ -65,7 +65,7 @@ type
     [Test]
     procedure TopsAndEqualStarts;
     [Test]
-    procedure ServiceAlignsForHosting;
+    procedure AlignsForHosting;
   end;
 
 implementation
@@ -74,6 +74,24 @@ uses
   System.Types,
   Atlas.IDE.Designer.Forms.Components,
   Atlas.IDE.Designer.Forms.Contract.Components;
+
+/// <summary>Prüfling als IAtlasDesignerSearch.</summary>
+function DesignerSearchLogic: IAtlasDesignerSearch;
+begin
+  Result := TAtlasDesignerSearch.Create;
+end;
+
+/// <summary>Prüfling als IAtlasDesignerRowGroups.</summary>
+function DesignerRowGroupsLogic: IAtlasDesignerRowGroups;
+begin
+  Result := TAtlasDesignerRowGroups.Create;
+end;
+
+/// <summary>Prüfling als IAtlasDesignerAlign.</summary>
+function DesignerAlignLogic: IAtlasDesignerAlign;
+begin
+  Result := TAtlasDesignerAlign.Create;
+end;
 
 function Item(const AName, AClassName: string; AVisual: Boolean; const ACaption, AParent: string): TAtlasDesignerItem;
 begin
@@ -117,7 +135,7 @@ procedure TAtlasDesignerSearchTests.FindOrdersBestFirst;
 var
   mHits: TArray<Integer>;
 begin
-  mHits := TAtlasDesignerSearch.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
+  mHits := DesignerSearchLogic.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
   // ok (gleich), OKAction (Anfang), btnOK und pnl_ok (Wortanfang, nach Namen), Lookup (irgendwo).
   Assert.AreEqual(5, Integer(Length(mHits)));
   Assert.AreEqual(2, mHits[0]);
@@ -125,10 +143,10 @@ begin
   Assert.AreEqual(0, mHits[2]);
   Assert.AreEqual(5, mHits[3]);
   Assert.AreEqual(3, mHits[4]);
-  mHits := TAtlasDesignerSearch.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.NonVisual, False);
+  mHits := DesignerSearchLogic.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.NonVisual, False);
   Assert.AreEqual(1, Integer(Length(mHits)), 'nur nichtvisuelle');
   Assert.AreEqual(1, mHits[0]);
-  mHits := TAtlasDesignerSearch.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.Containers, False);
+  mHits := DesignerSearchLogic.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.Containers, False);
   Assert.AreEqual(1, Integer(Length(mHits)), 'nur Container');
   Assert.AreEqual(5, mHits[0]);
 end;
@@ -137,19 +155,19 @@ procedure TAtlasDesignerSearchTests.CaptionAndClassRankAfterName;
 var
   mHits: TArray<Integer>;
 begin
-  mHits := TAtlasDesignerSearch.Find(Items, 'speichern', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
+  mHits := DesignerSearchLogic.Find(Items, 'speichern', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
   Assert.AreEqual(0, Integer(Length(mHits)), 'ohne Caption nichts');
-  mHits := TAtlasDesignerSearch.Find(Items, 'speichern', [TAtlasDesignerField.Name, TAtlasDesignerField.Caption],
+  mHits := DesignerSearchLogic.Find(Items, 'speichern', [TAtlasDesignerField.Name, TAtlasDesignerField.Caption],
     TAtlasDesignerKind.All, False);
   // OKAction (Caption gleich) vor lblHinweis (Caption Wortanfang).
   Assert.AreEqual(2, Integer(Length(mHits)));
   Assert.AreEqual(1, mHits[0]);
   Assert.AreEqual(6, mHits[1]);
-  mHits := TAtlasDesignerSearch.Find(Items, 'ok', [TAtlasDesignerField.Name, TAtlasDesignerField.Caption],
+  mHits := DesignerSearchLogic.Find(Items, 'ok', [TAtlasDesignerField.Name, TAtlasDesignerField.Caption],
     TAtlasDesignerKind.All, False);
   Assert.AreEqual(6, Integer(Length(mHits)), 'lblHinweis über die Caption dazu');
   Assert.AreEqual(6, mHits[5], 'Caption-Treffer nach allen Namenstreffern');
-  mHits := TAtlasDesignerSearch.Find(Items, 'tlabel', [TAtlasDesignerField.ClassName], TAtlasDesignerKind.All, False);
+  mHits := DesignerSearchLogic.Find(Items, 'tlabel', [TAtlasDesignerField.ClassName], TAtlasDesignerKind.All, False);
   Assert.AreEqual(2, Integer(Length(mHits)));
   Assert.AreEqual(6, mHits[0], 'gleicher Rang: nach Namen (lblHinweis vor ok)');
   Assert.AreEqual(2, mHits[1]);
@@ -159,14 +177,14 @@ procedure TAtlasDesignerSearchTests.EmptyPatternListsKind;
 var
   mHits: TArray<Integer>;
 begin
-  mHits := TAtlasDesignerSearch.Find(Items, '  ', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
+  mHits := DesignerSearchLogic.Find(Items, '  ', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
   Assert.AreEqual(7, Integer(Length(mHits)), 'ohne Suchwort alle');
   Assert.AreEqual(0, mHits[0], 'nach Namen: btnOK zuerst');
-  mHits := TAtlasDesignerSearch.Find(Items, '', [TAtlasDesignerField.Name], TAtlasDesignerKind.NonVisual, False);
+  mHits := DesignerSearchLogic.Find(Items, '', [TAtlasDesignerField.Name], TAtlasDesignerKind.NonVisual, False);
   Assert.AreEqual(2, Integer(Length(mHits)));
   Assert.AreEqual(1, mHits[0]);
   Assert.AreEqual(4, mHits[1]);
-  Assert.AreEqual(0, Integer(Length(TAtlasDesignerSearch.Find(nil, 'ok', [TAtlasDesignerField.Name],
+  Assert.AreEqual(0, Integer(Length(DesignerSearchLogic.Find(nil, 'ok', [TAtlasDesignerField.Name],
     TAtlasDesignerKind.All, False))));
 end;
 
@@ -186,18 +204,18 @@ begin
     'Reihenfolge zählt');
   Assert.AreEqual(Ord(TAtlasDesignerMatch.None), Ord(TAtlasDesignerSearch.MatchOf('btnSpeichern', 'x', True)));
   mItems := Items + [Item('btnSpeichern', 'TButton', True, '', 'pnlButtons')];
-  mHits := TAtlasDesignerSearch.Find(mItems, 'bspei', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, True);
+  mHits := DesignerSearchLogic.Find(mItems, 'bspei', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, True);
   Assert.AreEqual(1, Integer(Length(mHits)));
   Assert.AreEqual(7, mHits[0]);
-  mHits := TAtlasDesignerSearch.Find(mItems, 'ok', [TAtlasDesignerField.Name, TAtlasDesignerField.Caption],
+  mHits := DesignerSearchLogic.Find(mItems, 'ok', [TAtlasDesignerField.Name, TAtlasDesignerField.Caption],
     TAtlasDesignerKind.All, True);
   // Dieselben sechs wie ohne AFuzzy: qryKunden und btnSpeichern haben kein „o“.
   Assert.AreEqual(6, Integer(Length(mHits)), 'unscharf kommt nichts vor die scharfen');
-  mHits := TAtlasDesignerSearch.Find(mItems, 'lhw', [TAtlasDesignerField.Name, TAtlasDesignerField.Caption,
+  mHits := DesignerSearchLogic.Find(mItems, 'lhw', [TAtlasDesignerField.Name, TAtlasDesignerField.Caption,
     TAtlasDesignerField.ClassName], TAtlasDesignerKind.All, True);
   Assert.AreEqual(1, Integer(Length(mHits)), 'lblHinweis unscharf im Namen');
   Assert.AreEqual(6, mHits[0]);
-  mHits := TAtlasDesignerSearch.Find(mItems, 'tbtn', [TAtlasDesignerField.ClassName], TAtlasDesignerKind.All, True);
+  mHits := DesignerSearchLogic.Find(mItems, 'tbtn', [TAtlasDesignerField.ClassName], TAtlasDesignerKind.All, True);
   Assert.AreEqual(0, Integer(Length(mHits)), 'Klasse nie unscharf');
 end;
 
@@ -218,8 +236,8 @@ var
   mHits: TArray<Integer>;
   mRows: TArray<TAtlasDesignerRow>;
 begin
-  mHits := TAtlasDesignerSearch.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
-  mRows := TAtlasDesignerRowGroups.Rows(Items, mHits, TAtlasDesignerGrouping.Hierarchy, 'MainForm');
+  mHits := DesignerSearchLogic.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
+  mRows := DesignerRowGroupsLogic.Rows(Items, mHits, TAtlasDesignerGrouping.Hierarchy, 'MainForm');
   // MainForm (ok, OKAction), pnlButtons (btnOK), pnlTop (pnl_ok, Lookup).
   Assert.AreEqual(8, Integer(Length(mRows)));
   Assert.IsTrue(mRows[0].Header);
@@ -240,11 +258,11 @@ var
   mHits: TArray<Integer>;
   mRows: TArray<TAtlasDesignerRow>;
 begin
-  mHits := TAtlasDesignerSearch.Find(Items, '', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
-  mRows := TAtlasDesignerRowGroups.Rows(Items, mHits, TAtlasDesignerGrouping.ClassName, 'MainForm');
+  mHits := DesignerSearchLogic.Find(Items, '', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, False);
+  mRows := DesignerRowGroupsLogic.Rows(Items, mHits, TAtlasDesignerGrouping.ClassName, 'MainForm');
   // Sechs Klassen, TLabel mit zwei.
   Assert.AreEqual(13, Integer(Length(mRows)));
-  mRows := TAtlasDesignerRowGroups.Rows(Items, mHits, TAtlasDesignerGrouping.Flat, 'MainForm');
+  mRows := DesignerRowGroupsLogic.Rows(Items, mHits, TAtlasDesignerGrouping.Flat, 'MainForm');
   Assert.AreEqual(7, Integer(Length(mRows)));
   Assert.IsFalse(mRows[0].Header);
   Assert.AreEqual(mHits[6], mRows[6].Item);
@@ -263,19 +281,19 @@ procedure TAtlasDesignerAlignTests.EdgesAndCenters;
 var
   mOut: TArray<TRect>;
 begin
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.Lefts, Rects, Rect(0, 0, 200, 200));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.Lefts, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(10, mOut[1].Left);
   Assert.AreEqual(80, mOut[1].Width, 'Größe bleibt');
   Assert.AreEqual(10, mOut[2].Left);
   Assert.AreEqual(10, mOut[0].Left, 'Bezug bleibt');
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.Rights, Rects, Rect(0, 0, 200, 200));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.Rights, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(60, mOut[1].Right);
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.Bottoms, Rects, Rect(0, 0, 200, 200));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.Bottoms, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(30, mOut[2].Bottom);
   Assert.AreEqual(30, mOut[1].Left, 'nur senkrecht verschoben: Left bleibt');
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.CentersH, Rects, Rect(0, 0, 200, 200));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.CentersH, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(35, (mOut[1].Left + mOut[1].Right) div 2, 'Mitte des Bezugs');
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.CentersV, Rects, Rect(0, 0, 200, 200));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.CentersV, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(20, (mOut[2].Top + mOut[2].Bottom) div 2);
 end;
 
@@ -283,10 +301,10 @@ procedure TAtlasDesignerAlignTests.SameSize;
 var
   mOut: TArray<TRect>;
 begin
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.SameWidth, Rects, Rect(0, 0, 200, 200));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.SameWidth, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(50, mOut[1].Width);
   Assert.AreEqual(30, mOut[1].Left, 'Lage bleibt');
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.SameHeight, Rects, Rect(0, 0, 200, 200));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.SameHeight, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(20, mOut[2].Height);
 end;
 
@@ -294,12 +312,12 @@ procedure TAtlasDesignerAlignTests.CenterInParentKeepsGaps;
 var
   mOut: TArray<TRect>;
 begin
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.CenterInParentH,
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.CenterInParentH,
     TArray<TRect>.Create(Rect(0, 0, 20, 10), Rect(30, 0, 50, 10)), Rect(0, 0, 150, 100));
   // Box 0..50 → 50..100.
   Assert.AreEqual(50, mOut[0].Left);
   Assert.AreEqual(80, mOut[1].Left, 'Abstand bleibt');
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.CenterInParentV, TArray<TRect>.Create(Rect(0, 0, 20, 10)),
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.CenterInParentV, TArray<TRect>.Create(Rect(0, 0, 20, 10)),
     Rect(0, 0, 150, 100));
   Assert.AreEqual(45, mOut[0].Top, 'eine Komponente reicht');
 end;
@@ -309,13 +327,13 @@ var
   mOut: TArray<TRect>;
 begin
   // Breiten 10, 20, 10 zwischen 0 und 100: Lücken (100 - 40) / 2 = 30.
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.SpaceH,
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.SpaceH,
     TArray<TRect>.Create(Rect(90, 0, 100, 10), Rect(15, 5, 35, 15), Rect(0, 0, 10, 10)), Rect(0, 0, 200, 200));
   Assert.AreEqual(0, mOut[2].Left, 'erstes bleibt');
   Assert.AreEqual(40, mOut[1].Left);
   Assert.AreEqual(5, mOut[1].Top, 'nur waagerecht');
   Assert.AreEqual(90, mOut[0].Left, 'letztes bleibt');
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.SpaceV,
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.SpaceV,
     TArray<TRect>.Create(Rect(0, 0, 10, 10), Rect(0, 11, 10, 21), Rect(0, 31, 10, 41)), Rect(0, 0, 200, 200));
   // Lücken (41 - 30) / 2 = 5 Rest 1: die erste Lücke bekommt 6.
   Assert.AreEqual(16, mOut[1].Top);
@@ -326,22 +344,22 @@ procedure TAtlasDesignerAlignTests.NeedsEnoughControls;
 var
   mOut: TArray<TRect>;
 begin
-  Assert.IsFalse(TAtlasDesignerAlign.Applicable(TAtlasAlignKind.Lefts, 1));
-  Assert.IsTrue(TAtlasDesignerAlign.Applicable(TAtlasAlignKind.Lefts, 2));
-  Assert.IsFalse(TAtlasDesignerAlign.Applicable(TAtlasAlignKind.SpaceH, 2));
-  Assert.IsTrue(TAtlasDesignerAlign.Applicable(TAtlasAlignKind.CenterInParentH, 1));
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.SpaceH, TArray<TRect>.Create(Rect(0, 0, 10, 10),
+  Assert.IsFalse(DesignerAlignLogic.Applicable(TAtlasAlignKind.Lefts, 1));
+  Assert.IsTrue(DesignerAlignLogic.Applicable(TAtlasAlignKind.Lefts, 2));
+  Assert.IsFalse(DesignerAlignLogic.Applicable(TAtlasAlignKind.SpaceH, 2));
+  Assert.IsTrue(DesignerAlignLogic.Applicable(TAtlasAlignKind.CenterInParentH, 1));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.SpaceH, TArray<TRect>.Create(Rect(0, 0, 10, 10),
     Rect(50, 0, 60, 10)), Rect(0, 0, 200, 200));
   Assert.AreEqual(50, mOut[1].Left, 'zu wenige: unverändert');
 end;
 
 procedure TAtlasDesignerSearchTests.EventMethodPrefersOnClick;
 begin
-  Assert.AreEqual('ButtonClick', TAtlasDesignerSearch.EventMethod(TArray<string>.Create('OnEnter = ButtonEnter',
+  Assert.AreEqual('ButtonClick', DesignerSearchLogic.EventMethod(TArray<string>.Create('OnEnter = ButtonEnter',
     'OnClick = ButtonClick')));
-  Assert.AreEqual('ButtonEnter', TAtlasDesignerSearch.EventMethod(TArray<string>.Create('OnEnter = ButtonEnter')));
-  Assert.AreEqual('', TAtlasDesignerSearch.EventMethod(nil));
-  Assert.AreEqual('', TAtlasDesignerSearch.EventMethod(TArray<string>.Create('OnEnter')));
+  Assert.AreEqual('ButtonEnter', DesignerSearchLogic.EventMethod(TArray<string>.Create('OnEnter = ButtonEnter')));
+  Assert.AreEqual('', DesignerSearchLogic.EventMethod(nil));
+  Assert.AreEqual('', DesignerSearchLogic.EventMethod(TArray<string>.Create('OnEnter')));
 end;
 
 procedure TAtlasDesignerAlignTests.MenuGroups;
@@ -352,14 +370,14 @@ begin
   mGroups := 0;
   for mKind := Low(TAtlasAlignKind) to High(TAtlasAlignKind) do
   begin
-    if TAtlasDesignerAlign.StartsGroup(mKind) then
+    if DesignerAlignLogic.StartsGroup(mKind) then
     begin
       Inc(mGroups);
     end;
   end;
   Assert.AreEqual(4, mGroups);
-  Assert.IsFalse(TAtlasDesignerAlign.StartsGroup(TAtlasAlignKind.Lefts));
-  Assert.IsTrue(TAtlasDesignerAlign.StartsGroup(TAtlasAlignKind.SameWidth));
+  Assert.IsFalse(DesignerAlignLogic.StartsGroup(TAtlasAlignKind.Lefts));
+  Assert.IsTrue(DesignerAlignLogic.StartsGroup(TAtlasAlignKind.SameWidth));
 end;
 
 procedure TAtlasDesignerSearchTests.SameRankAndNameKeepsOrder;
@@ -367,7 +385,7 @@ var
   mHits: TArray<Integer>;
 begin
   // Zwei gleichnamige Komponenten (z. B. aus zwei Frames): die Folge der Liste entscheidet.
-  mHits := TAtlasDesignerSearch.Find([Item('edtName', 'TEdit', True, '', 'fra2'),
+  mHits := DesignerSearchLogic.Find([Item('edtName', 'TEdit', True, '', 'fra2'),
     Item('edtName', 'TEdit', True, '', 'fra1')], 'edtname', [TAtlasDesignerField.Name], TAtlasDesignerKind.All);
   Assert.AreEqual(2, Integer(Length(mHits)));
   Assert.AreEqual(0, mHits[0]);
@@ -375,12 +393,12 @@ begin
   Assert.AreEqual(Ord(TAtlasDesignerMatch.Contains), Ord(TAtlasDesignerSearch.MatchOf('Lookup', 'ok')));
 end;
 
-procedure TAtlasDesignerSearchTests.ServiceFindsForHosting;
+procedure TAtlasDesignerSearchTests.FindsForHosting;
 var
   mSearch: IAtlasDesignerSearch;
   mHits: TArray<Integer>;
 begin
-  mSearch := TAtlasDesignerSearchService.Create;
+  mSearch := TAtlasDesignerSearch.Create;
   mHits := mSearch.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.NonVisual);
   Assert.AreEqual(1, Integer(Length(mHits)));
   Assert.AreEqual(1, mHits[0]);
@@ -392,11 +410,11 @@ begin
   Assert.AreEqual('Klick', mSearch.EventMethod(TArray<string>.Create('OnClick = Klick')));
 end;
 
-procedure TAtlasDesignerGroupsTests.ServiceGroupsRowsForHosting;
+procedure TAtlasDesignerGroupsTests.GroupsRowsForHosting;
 var
   mRows: TArray<TAtlasDesignerRow>;
 begin
-  mRows := (TAtlasDesignerRowGroupsService.Create as IAtlasDesignerRowGroups).Rows(Items, [0, 3],
+  mRows := (TAtlasDesignerRowGroups.Create as IAtlasDesignerRowGroups).Rows(Items, [0, 3],
     TAtlasDesignerGrouping.Hierarchy, 'MainForm');
   Assert.AreEqual(4, Integer(Length(mRows)));
   Assert.AreEqual('pnlButtons', mRows[0].Caption);
@@ -409,23 +427,23 @@ procedure TAtlasDesignerAlignTests.TopsAndEqualStarts;
 var
   mOut: TArray<TRect>;
 begin
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.Tops, Rects, Rect(0, 0, 200, 200));
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.Tops, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(10, mOut[2].Top);
   Assert.AreEqual(5, mOut[2].Left, 'nur senkrecht');
   // Zwei beginnen an derselben Stelle: die Folge der Auswahl entscheidet, Außenkanten bleiben.
-  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.SpaceH, TArray<TRect>.Create(Rect(0, 0, 10, 10),
+  mOut := DesignerAlignLogic.Apply(TAtlasAlignKind.SpaceH, TArray<TRect>.Create(Rect(0, 0, 10, 10),
     Rect(0, 20, 10, 30), Rect(90, 0, 100, 10)), Rect(0, 0, 200, 200));
   Assert.AreEqual(0, mOut[0].Left);
   Assert.AreEqual(45, mOut[1].Left);
   Assert.AreEqual(90, mOut[2].Left);
 end;
 
-procedure TAtlasDesignerAlignTests.ServiceAlignsForHosting;
+procedure TAtlasDesignerAlignTests.AlignsForHosting;
 var
   mAlign: IAtlasDesignerAlign;
   mOut: TArray<TRect>;
 begin
-  mAlign := TAtlasDesignerAlignService.Create;
+  mAlign := TAtlasDesignerAlign.Create;
   mOut := mAlign.Apply(TAtlasAlignKind.Rights, Rects, Rect(0, 0, 200, 200));
   Assert.AreEqual(60, mOut[2].Right);
   Assert.IsFalse(mAlign.Applicable(TAtlasAlignKind.SpaceV, 2));

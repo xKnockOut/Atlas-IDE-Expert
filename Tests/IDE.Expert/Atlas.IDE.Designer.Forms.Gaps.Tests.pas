@@ -50,10 +50,16 @@ type
     [Test]
     procedure ParsesValuesAndAnchor;
     [Test]
-    procedure ServiceRespacesForHosting;
+    procedure RespacesForHosting;
   end;
 
 implementation
+
+/// <summary>Prüfling als IAtlasGaps.</summary>
+function GapsLogic: IAtlasGaps;
+begin
+  Result := TAtlasGaps.Create;
+end;
 
 { TAtlasGapsTests }
 
@@ -72,7 +78,7 @@ procedure TAtlasGapsTests.DetectsRowInAnyOrder;
 var
   mLayout: TAtlasGapLayout;
 begin
-  mLayout := TAtlasGaps.Detect(FRow);
+  mLayout := GapsLogic.Detect(FRow);
   Assert.AreEqual(Ord(TAtlasGapAxis.Row), Ord(mLayout.Axis));
   Assert.AreEqual(4, Integer(Length(mLayout.Order)));
   Assert.AreEqual(1, mLayout.Order[0]);
@@ -88,7 +94,7 @@ procedure TAtlasGapsTests.DetectsColumn;
 var
   mLayout: TAtlasGapLayout;
 begin
-  mLayout := TAtlasGaps.Detect([Rect(10, 50, 90, 70), Rect(10, 10, 120, 31), Rect(20, 80, 100, 100)]);
+  mLayout := GapsLogic.Detect([Rect(10, 50, 90, 70), Rect(10, 10, 120, 31), Rect(20, 80, 100, 100)]);
   Assert.AreEqual(Ord(TAtlasGapAxis.Column), Ord(mLayout.Axis));
   Assert.AreEqual(1, mLayout.Order[0]);
   Assert.AreEqual(19, mLayout.Gaps[0]);
@@ -99,17 +105,17 @@ procedure TAtlasGapsTests.MixedHasNoAxis;
 begin
   // Zwei nebeneinander, eins darunter: weder Reihe noch Spalte.
   Assert.AreEqual(Ord(TAtlasGapAxis.None),
-    Ord(TAtlasGaps.Detect([Rect(10, 10, 50, 30), Rect(60, 10, 100, 30), Rect(10, 40, 50, 60)]).Axis));
+    Ord(GapsLogic.Detect([Rect(10, 10, 50, 30), Rect(60, 10, 100, 30), Rect(10, 40, 50, 60)]).Axis));
 end;
 
 procedure TAtlasGapsTests.OverlappingHasNoAxis;
 begin
-  Assert.AreEqual(Ord(TAtlasGapAxis.None), Ord(TAtlasGaps.Detect([Rect(10, 10, 50, 30), Rect(40, 12, 90, 28)]).Axis));
+  Assert.AreEqual(Ord(TAtlasGapAxis.None), Ord(GapsLogic.Detect([Rect(10, 10, 50, 30), Rect(40, 12, 90, 28)]).Axis));
 end;
 
 procedure TAtlasGapsTests.SingleHasNoAxis;
 begin
-  Assert.AreEqual(Ord(TAtlasGapAxis.None), Ord(TAtlasGaps.Detect([Rect(10, 10, 50, 30)]).Axis));
+  Assert.AreEqual(Ord(TAtlasGapAxis.None), Ord(GapsLogic.Detect([Rect(10, 10, 50, 30)]).Axis));
 end;
 
 procedure TAtlasGapsTests.CenterKeepsMiddle;
@@ -117,7 +123,7 @@ var
   mNew: TArray<TRect>;
 begin
   // Akzeptanzkriterium: dreimal 12 px, die Mitte der Gruppe (10 + 230) / 2 bleibt.
-  mNew := TAtlasGaps.Respace(FRow, TAtlasGaps.Detect(FRow), 12, TAtlasGapAnchor.Center);
+  mNew := GapsLogic.Respace(FRow, GapsLogic.Detect(FRow), 12, TAtlasGapAnchor.Center);
   Assert.AreEqual(8, mNew[1].Left);
   Assert.AreEqual(mNew[1].Right + 12, mNew[2].Left);
   Assert.AreEqual(mNew[2].Right + 12, mNew[0].Left);
@@ -133,7 +139,7 @@ procedure TAtlasGapsTests.FirstStays;
 var
   mNew: TArray<TRect>;
 begin
-  mNew := TAtlasGaps.Respace(FRow, TAtlasGaps.Detect(FRow), 12, TAtlasGapAnchor.First);
+  mNew := GapsLogic.Respace(FRow, GapsLogic.Detect(FRow), 12, TAtlasGapAnchor.First);
   Assert.AreEqual(10, mNew[1].Left);
   Assert.AreEqual(234, mNew[3].Right);
 end;
@@ -142,7 +148,7 @@ procedure TAtlasGapsTests.LastStays;
 var
   mNew: TArray<TRect>;
 begin
-  mNew := TAtlasGaps.Respace(FRow, TAtlasGaps.Detect(FRow), 12, TAtlasGapAnchor.Last);
+  mNew := GapsLogic.Respace(FRow, GapsLogic.Detect(FRow), 12, TAtlasGapAnchor.Last);
   Assert.AreEqual(230, mNew[3].Right);
   Assert.AreEqual(6, mNew[1].Left);
 end;
@@ -152,7 +158,7 @@ var
   mRects, mNew: TArray<TRect>;
 begin
   mRects := [Rect(10, 10, 90, 30), Rect(10, 35, 90, 55), Rect(30, 75, 90, 95)];
-  mNew := TAtlasGaps.Respace(mRects, TAtlasGaps.Detect(mRects), 8, TAtlasGapAnchor.First);
+  mNew := GapsLogic.Respace(mRects, GapsLogic.Detect(mRects), 8, TAtlasGapAnchor.First);
   Assert.AreEqual(10, mNew[0].Top);
   Assert.AreEqual(38, mNew[1].Top);
   Assert.AreEqual(66, mNew[2].Top);
@@ -165,20 +171,20 @@ var
   mValues: TArray<Integer>;
 begin
   mValues := [4, 8, 12, 16];
-  Assert.AreEqual(8, TAtlasGaps.Snap(9, mValues, TAtlasGaps.cSnapRange));
-  Assert.AreEqual(8, TAtlasGaps.Snap(7, mValues, TAtlasGaps.cSnapRange));
-  Assert.AreEqual(25, TAtlasGaps.Snap(25, mValues, TAtlasGaps.cSnapRange), 'zu weit weg');
-  Assert.AreEqual(9, TAtlasGaps.Snap(9, nil, TAtlasGaps.cSnapRange), 'ohne Rastwerte');
+  Assert.AreEqual(8, GapsLogic.Snap(9, mValues, TAtlasGaps.cSnapRange));
+  Assert.AreEqual(8, GapsLogic.Snap(7, mValues, TAtlasGaps.cSnapRange));
+  Assert.AreEqual(25, GapsLogic.Snap(25, mValues, TAtlasGaps.cSnapRange), 'zu weit weg');
+  Assert.AreEqual(9, GapsLogic.Snap(9, nil, TAtlasGaps.cSnapRange), 'ohne Rastwerte');
 end;
 
 procedure TAtlasGapsTests.DeviatingGaps;
 var
   mFlags: TArray<Boolean>;
 begin
-  mFlags := TAtlasGaps.Deviating([8, 8, 12, 8]);
+  mFlags := GapsLogic.Deviating([8, 8, 12, 8]);
   Assert.IsFalse(mFlags[0]);
   Assert.IsTrue(mFlags[2]);
-  mFlags := TAtlasGaps.Deviating([6, 6]);
+  mFlags := GapsLogic.Deviating([6, 6]);
   Assert.IsFalse(mFlags[1], 'alle gleich');
 end;
 
@@ -188,11 +194,11 @@ var
   mNew: TArray<TRect>;
 begin
   // Großer Abstand mit festem erstem Element schiebt das letzte aus dem Parent (Breite 300).
-  mNew := TAtlasGaps.Respace(FRow, TAtlasGaps.Detect(FRow), 40, TAtlasGapAnchor.First);
-  mFlags := TAtlasGaps.Outside(mNew, Rect(0, 0, 300, 200));
+  mNew := GapsLogic.Respace(FRow, GapsLogic.Detect(FRow), 40, TAtlasGapAnchor.First);
+  mFlags := GapsLogic.Outside(mNew, Rect(0, 0, 300, 200));
   Assert.IsFalse(mFlags[1]);
   Assert.IsTrue(mFlags[3]);
-  mFlags := TAtlasGaps.Outside([Rect(-1, 0, 10, 10)], Rect(0, 0, 300, 200));
+  mFlags := GapsLogic.Outside([Rect(-1, 0, 10, 10)], Rect(0, 0, 300, 200));
   Assert.IsTrue(mFlags[0], 'links heraus');
 end;
 
@@ -200,16 +206,16 @@ procedure TAtlasGapsTests.ParsesValuesAndAnchor;
 var
   mValues: TArray<Integer>;
 begin
-  mValues := TAtlasGaps.ParseValues('16, 4,8;x, 8 ,-2');
+  mValues := GapsLogic.ParseValues('16, 4,8;x, 8 ,-2');
   Assert.AreEqual(3, Integer(Length(mValues)));
   Assert.AreEqual(4, mValues[0]);
   Assert.AreEqual(16, mValues[2]);
-  Assert.AreEqual(Ord(TAtlasGapAnchor.First), Ord(TAtlasGaps.AnchorOf('First')));
-  Assert.AreEqual(Ord(TAtlasGapAnchor.Last), Ord(TAtlasGaps.AnchorOf('last')));
-  Assert.AreEqual(Ord(TAtlasGapAnchor.Center), Ord(TAtlasGaps.AnchorOf('egal')));
+  Assert.AreEqual(Ord(TAtlasGapAnchor.First), Ord(GapsLogic.AnchorOf('First')));
+  Assert.AreEqual(Ord(TAtlasGapAnchor.Last), Ord(GapsLogic.AnchorOf('last')));
+  Assert.AreEqual(Ord(TAtlasGapAnchor.Center), Ord(GapsLogic.AnchorOf('egal')));
 end;
 
-procedure TAtlasGapsTests.ServiceRespacesForHosting;
+procedure TAtlasGapsTests.RespacesForHosting;
 var
   mGaps: IAtlasGaps;
   mLayout: TAtlasGapLayout;
@@ -217,7 +223,7 @@ var
   mFlags: TArray<Boolean>;
   mValues: TArray<Integer>;
 begin
-  mGaps := TAtlasGapsService.Create;
+  mGaps := TAtlasGaps.Create;
   mLayout := mGaps.Detect(FRow);
   Assert.AreEqual(Ord(TAtlasGapAxis.Row), Ord(mLayout.Axis));
   Assert.AreEqual(1, mLayout.Order[0]);

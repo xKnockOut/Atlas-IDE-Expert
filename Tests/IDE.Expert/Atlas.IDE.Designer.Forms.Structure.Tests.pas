@@ -83,13 +83,13 @@ type
     [Category('Benchmark')]
     procedure PatchOfManyComponentsStaysSmall;
     [Test]
-    procedure ServiceBuildsTreeForHosting;
+    procedure BuildsTreeForHosting;
     [Test]
-    procedure ServiceHidesAndModelsForHosting;
+    procedure HidesAndModelsForHosting;
     /// <summary>Der Dienst für das Hosting liefert Zeilen mit Kindern und Zeilen nach Namen wie TAtlasStructure.
     /// </summary>
     [Test]
-    procedure ServiceFindsRowsForHosting;
+    procedure FindsRowsForHosting;
   end;
 
 implementation
@@ -103,6 +103,30 @@ uses
   Atlas.Tests.RecordText,
   Atlas.IDE.Designer.Forms.Structure,
   Atlas.IDE.Designer.Forms.Contract.Structure;
+
+/// <summary>Prüfling als IAtlasStructureHide.</summary>
+function StructureHideLogic: IAtlasStructureHide;
+begin
+  Result := TAtlasStructureHide.Create;
+end;
+
+/// <summary>Prüfling als IAtlasStructure.</summary>
+function StructureLogic: IAtlasStructure;
+begin
+  Result := TAtlasStructure.Create;
+end;
+
+/// <summary>Prüfling als IAtlasStructureModel.</summary>
+function StructureModelLogic: IAtlasStructureModel;
+begin
+  Result := TAtlasStructureModel.Create;
+end;
+
+/// <summary>Prüfling als IAtlasFormModel.</summary>
+function FormModelLogic: IAtlasFormModel;
+begin
+  Result := TAtlasFormModel.Create;
+end;
 
 const
   cFixture =
@@ -158,7 +182,7 @@ var
   mDummy: string;
 begin
   Result := nil;
-  mObjects := TAtlasFormModel.Parse(cFixture);
+  mObjects := FormModelLogic.Parse(cFixture);
   for mObject in mObjects do
   begin
     mItem := Default(TAtlasStructureItem);
@@ -176,7 +200,7 @@ begin
     mItem.Parent := mObject.OwnerName;
     for mValue in mObject.Values do
     begin
-      if TAtlasFormModel.IndexOf(mObjects, mValue.Value) >= 0 then
+      if FormModelLogic.IndexOf(mObjects, mValue.Value) >= 0 then
       begin
         mItem.Refs := mItem.Refs + [TAtlasStructureRef.Create(mValue.Path, mValue.Value)];
       end;
@@ -205,7 +229,7 @@ end;
 
 function Fixture(AByKind: Boolean; const AFilter: string): TArray<TAtlasStructureNode>; overload;
 begin
-  Result := TAtlasStructure.Nodes(FixtureItems, 'MainForm', AByKind, AFilter);
+  Result := StructureLogic.Nodes(FixtureItems, 'MainForm', AByKind, AFilter);
 end;
 
 function Fixture(AByKind: Boolean): TArray<TAtlasStructureNode>; overload;
@@ -373,7 +397,7 @@ procedure TAtlasStructureTests.FreePositionBottomEdge;
 var
   mPoint: TPoint;
 begin
-  mPoint := TAtlasStructure.FreePosition(nil, TSize.Create(400, 300));
+  mPoint := StructureLogic.FreePosition(nil, TSize.Create(400, 300));
   Assert.AreEqual(8, mPoint.X);
   Assert.AreEqual(300 - 28 - 8, mPoint.Y);
 end;
@@ -382,7 +406,7 @@ procedure TAtlasStructureTests.FreePositionNextToOthers;
 var
   mPoint: TPoint;
 begin
-  mPoint := TAtlasStructure.FreePosition([Point(8, 264), Point(44, 264), Point(80, 264), Point(200, 120)],
+  mPoint := StructureLogic.FreePosition([Point(8, 264), Point(44, 264), Point(80, 264), Point(200, 120)],
     TSize.Create(400, 300));
   Assert.AreEqual(116, mPoint.X, 'nächste freie Stelle rechts daneben');
   Assert.AreEqual(264, mPoint.Y);
@@ -393,11 +417,11 @@ var
   mPoint: TPoint;
 begin
   // Untere Reihe voll (Platz für zwei Symbole): eine Reihe darüber.
-  mPoint := TAtlasStructure.FreePosition([Point(8, 64), Point(44, 64)], TSize.Create(90, 100));
+  mPoint := StructureLogic.FreePosition([Point(8, 64), Point(44, 64)], TSize.Create(90, 100));
   Assert.AreEqual(8, mPoint.X);
   Assert.AreEqual(64 - 36, mPoint.Y);
   // Kein Platz: links oben.
-  mPoint := TAtlasStructure.FreePosition(nil, TSize.Create(20, 20));
+  mPoint := StructureLogic.FreePosition(nil, TSize.Create(20, 20));
   Assert.AreEqual(8, mPoint.X);
   Assert.AreEqual(8, mPoint.Y);
 end;
@@ -408,19 +432,19 @@ var
   mBefore: string;
 begin
   mItems := FixtureItems;
-  mBefore := TAtlasStructureModel.Signature(mItems, 'Form1');
-  Assert.AreEqual(mBefore, TAtlasStructureModel.Signature(FixtureItems, 'Form1'));
-  Assert.AreNotEqual(mBefore, TAtlasStructureModel.Signature(mItems, 'Form2'));
+  mBefore := StructureModelLogic.Signature(mItems, 'Form1');
+  Assert.AreEqual(mBefore, StructureModelLogic.Signature(FixtureItems, 'Form1'));
+  Assert.AreNotEqual(mBefore, StructureModelLogic.Signature(mItems, 'Form2'));
   mItems[High(mItems)].Refs := mItems[High(mItems)].Refs + [TAtlasStructureRef.Create('Images', 'ImageList9')];
-  Assert.AreNotEqual(mBefore, TAtlasStructureModel.Signature(mItems, 'Form1'));
+  Assert.AreNotEqual(mBefore, StructureModelLogic.Signature(mItems, 'Form1'));
   Assert.IsTrue(mBefore.StartsWith('Form1|'));
 end;
 
 procedure TAtlasStructureTests.QualifiedNameForFrames;
 begin
-  Assert.AreEqual('Frame1.Button1', TAtlasStructureModel.QualifiedName('Button1', 'Frame1', True));
-  Assert.AreEqual('Button1', TAtlasStructureModel.QualifiedName('Button1', '', True));
-  Assert.AreEqual('Button1', TAtlasStructureModel.QualifiedName('Button1', 'Form1', False));
+  Assert.AreEqual('Frame1.Button1', StructureModelLogic.QualifiedName('Button1', 'Frame1', True));
+  Assert.AreEqual('Button1', StructureModelLogic.QualifiedName('Button1', '', True));
+  Assert.AreEqual('Button1', StructureModelLogic.QualifiedName('Button1', 'Form1', False));
 end;
 
 procedure TAtlasStructureTests.OccupiedOnlyNonVisual;
@@ -438,22 +462,22 @@ begin
       Inc(mCount);
     end;
   end;
-  Assert.AreEqual(mCount, Integer(Length(TAtlasStructureModel.Occupied(mItems))));
-  Assert.AreEqual(0, Integer(Length(TAtlasStructureModel.Occupied(nil))));
+  Assert.AreEqual(mCount, Integer(Length(StructureModelLogic.Occupied(mItems))));
+  Assert.AreEqual(0, Integer(Length(StructureModelLogic.Occupied(nil))));
 end;
 
 procedure TAtlasStructureTests.DesignInfoRoundTrip;
 var
   mPoint: TPoint;
 begin
-  mPoint := TAtlasStructureModel.PositionOf(TAtlasStructureModel.DesignInfoOf(Point(120, 48)));
+  mPoint := StructureModelLogic.PositionOf(StructureModelLogic.DesignInfoOf(Point(120, 48)));
   Assert.AreEqual(120, mPoint.X);
   Assert.AreEqual(48, mPoint.Y);
   // Links oder oberhalb des Formulars: negative Werte bleiben erhalten.
-  mPoint := TAtlasStructureModel.PositionOf(TAtlasStructureModel.DesignInfoOf(Point(-16, -3)));
+  mPoint := StructureModelLogic.PositionOf(StructureModelLogic.DesignInfoOf(Point(-16, -3)));
   Assert.AreEqual(-16, mPoint.X);
   Assert.AreEqual(-3, mPoint.Y);
-  Assert.AreEqual($00300078, TAtlasStructureModel.DesignInfoOf(Point(120, 48)));
+  Assert.AreEqual($00300078, StructureModelLogic.DesignInfoOf(Point(120, 48)));
 end;
 
 function HideState(AWanted, AHid, ASettled, AChecked, AEnabled: Boolean): TAtlasStructureHideState;
@@ -470,46 +494,46 @@ procedure TAtlasStructureTests.HideWaitsForSettledDesigner;
 begin
   // Kein fertiges visuelles Formular (Datenmodul, Formularwechsel, Bauen): die Umgebungsoption nicht umschalten.
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Wait,
-    TAtlasStructureHide.Step(HideState(True, False, False, False, True)));
+    StructureHideLogic.Step(HideState(True, False, False, False, True)));
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Wait,
-    TAtlasStructureHide.Step(HideState(False, True, False, True, True)));
+    StructureHideLogic.Step(HideState(False, True, False, True, True)));
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Execute,
-    TAtlasStructureHide.Step(HideState(True, False, True, False, True)));
+    StructureHideLogic.Step(HideState(True, False, True, False, True)));
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Execute,
-    TAtlasStructureHide.Step(HideState(False, True, True, True, True)));
+    StructureHideLogic.Step(HideState(False, True, True, True, True)));
 end;
 
 procedure TAtlasStructureTests.HideExecutesOnlyWhenEnabled;
 begin
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Wait,
-    TAtlasStructureHide.Step(HideState(True, False, True, False, False)));
+    StructureHideLogic.Step(HideState(True, False, True, False, False)));
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Wait,
-    TAtlasStructureHide.Step(HideState(False, True, True, True, False)));
+    StructureHideLogic.Step(HideState(False, True, True, True, False)));
 end;
 
 procedure TAtlasStructureTests.HideKeepsUserChoice;
 begin
   // Vom Benutzer schon ausgeblendet: nichts tun (und später nichts zurückstellen).
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.None,
-    TAtlasStructureHide.Step(HideState(True, False, True, True, True)));
+    StructureHideLogic.Step(HideState(True, False, True, True, True)));
   // Vom Benutzer selbst wieder eingeblendet: eigenes Ausblenden vergessen, nicht erneut umschalten.
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Forget,
-    TAtlasStructureHide.Step(HideState(False, True, True, False, True)));
+    StructureHideLogic.Step(HideState(False, True, True, False, True)));
 end;
 
 procedure TAtlasStructureTests.HideNothingWhenReached;
 begin
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.None,
-    TAtlasStructureHide.Step(HideState(False, False, False, False, False)));
+    StructureHideLogic.Step(HideState(False, False, False, False, False)));
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.None,
-    TAtlasStructureHide.Step(HideState(True, True, False, True, False)));
+    StructureHideLogic.Step(HideState(True, True, False, True, False)));
 end;
 
 procedure TAtlasStructureTests.PatchReplacesMiddleOnly;
 var
   mPatch: TAtlasStructurePatch;
 begin
-  mPatch := TAtlasStructure.PatchOf(Rows('A0 B1 C1 D1 E0'), Rows('A0 B1 X1 D1 E0'));
+  mPatch := StructureLogic.PatchOf(Rows('A0 B1 C1 D1 E0'), Rows('A0 B1 X1 D1 E0'));
   Assert.IsFalse(mPatch.Rebuild);
   Assert.AreEqual('0,1,-1,3,4', TRecordText.Ints(mPatch.OldIndex));
   Assert.AreEqual('2', TRecordText.Ints(mPatch.Deletes), 'C wird gelöscht');
@@ -519,9 +543,9 @@ end;
 
 procedure TAtlasStructureTests.RowsWithChildrenFromLevels;
 begin
-  Assert.AreEqual('0,1,5', TRecordText.Ints(TAtlasStructure.RowsWithChildren(Rows('A0 B1 C2 D1 E0 F0 G1'))));
-  Assert.AreEqual('', TRecordText.Ints(TAtlasStructure.RowsWithChildren(Rows('A0 B0'))), 'keine Kinder');
-  Assert.AreEqual('', TRecordText.Ints(TAtlasStructure.RowsWithChildren(nil)), 'leer');
+  Assert.AreEqual('0,1,5', TRecordText.Ints(StructureLogic.RowsWithChildren(Rows('A0 B1 C2 D1 E0 F0 G1'))));
+  Assert.AreEqual('', TRecordText.Ints(StructureLogic.RowsWithChildren(Rows('A0 B0'))), 'keine Kinder');
+  Assert.AreEqual('', TRecordText.Ints(StructureLogic.RowsWithChildren(nil)), 'leer');
 end;
 
 procedure TAtlasStructureTests.IndexOfNameSkipsLinks;
@@ -530,10 +554,10 @@ var
 begin
   mRows := Rows('A0 B1 C2 B0');
   mRows[1].Kind := TAtlasStructureNodeKind.Link;
-  Assert.AreEqual(3, TAtlasStructure.IndexOfName(mRows, 'b'), 'B als Verknüpfung zählt nicht');
-  Assert.AreEqual(2, TAtlasStructure.IndexOfName(mRows, 'C'));
-  Assert.AreEqual(-1, TAtlasStructure.IndexOfName(mRows, 'X'));
-  Assert.AreEqual(-1, TAtlasStructure.IndexOfName(nil, 'A'));
+  Assert.AreEqual(3, StructureLogic.IndexOfName(mRows, 'b'), 'B als Verknüpfung zählt nicht');
+  Assert.AreEqual(2, StructureLogic.IndexOfName(mRows, 'C'));
+  Assert.AreEqual(-1, StructureLogic.IndexOfName(mRows, 'X'));
+  Assert.AreEqual(-1, StructureLogic.IndexOfName(nil, 'A'));
   mRows := nil;
 end;
 
@@ -541,7 +565,7 @@ procedure TAtlasStructureTests.PatchAppendsChild;
 var
   mPatch: TAtlasStructurePatch;
 begin
-  mPatch := TAtlasStructure.PatchOf(Rows('A0 B1 C0'), Rows('A0 B1 X1 C0'));
+  mPatch := StructureLogic.PatchOf(Rows('A0 B1 C0'), Rows('A0 B1 X1 C0'));
   Assert.IsFalse(mPatch.Rebuild);
   Assert.AreEqual('0,1,-1,2', TRecordText.Ints(mPatch.OldIndex));
   Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
@@ -554,7 +578,7 @@ var
   mPatch: TAtlasStructurePatch;
 begin
   // Zwei neue Geschwister hintereinander: beide vor C, das erste nicht vor dem zweiten (das gibt es noch nicht).
-  mPatch := TAtlasStructure.PatchOf(Rows('A0 B1 C1 D1'), Rows('A0 B1 M1 N1 C1 D1'));
+  mPatch := StructureLogic.PatchOf(Rows('A0 B1 C1 D1'), Rows('A0 B1 M1 N1 C1 D1'));
   Assert.IsFalse(mPatch.Rebuild);
   Assert.AreEqual('0,1,-1,-1,2,3', TRecordText.Ints(mPatch.OldIndex));
   Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
@@ -567,7 +591,7 @@ var
   mPatch: TAtlasStructurePatch;
 begin
   // P heißt jetzt Q: c und d gab es schon, aber unter P; sie verschwinden mit P und kommen unter Q neu.
-  mPatch := TAtlasStructure.PatchOf(Rows('R0 a1 b1 e1 f1 A0 P1 c2 d2 B0'), Rows('R0 a1 b1 e1 f1 A0 Q1 c2 d2 B0'));
+  mPatch := StructureLogic.PatchOf(Rows('R0 a1 b1 e1 f1 A0 P1 c2 d2 B0'), Rows('R0 a1 b1 e1 f1 A0 Q1 c2 d2 B0'));
   Assert.IsFalse(mPatch.Rebuild);
   Assert.AreEqual('0,1,2,3,4,5,-1,-1,-1,9', TRecordText.Ints(mPatch.OldIndex));
   Assert.AreEqual('6', TRecordText.Ints(mPatch.Deletes), 'nur P, c und d gehen mit');
@@ -582,7 +606,7 @@ var
   mPatch: TAtlasStructurePatch;
 begin
   // Ein Steuerelement oben weg und seine Verknüpfung unten weg: der Rest bleibt.
-  mPatch := TAtlasStructure.PatchOf(Rows('S0 e1 x1 f1 g1 N0 p1 l2 k2 q1'), Rows('S0 e1 f1 g1 N0 p1 l2 q1'));
+  mPatch := StructureLogic.PatchOf(Rows('S0 e1 x1 f1 g1 N0 p1 l2 k2 q1'), Rows('S0 e1 f1 g1 N0 p1 l2 q1'));
   Assert.IsFalse(mPatch.Rebuild);
   Assert.AreEqual('0,1,3,4,5,6,7,9', TRecordText.Ints(mPatch.OldIndex));
   Assert.AreEqual('2,8', TRecordText.Ints(mPatch.Deletes));
@@ -593,7 +617,7 @@ var
   mPatch: TAtlasStructurePatch;
 begin
   // D springt vor B: D wird gelöscht und vor B neu eingefügt, B und C bleiben.
-  mPatch := TAtlasStructure.PatchOf(Rows('A0 B1 C1 D1'), Rows('A0 D1 B1 C1'));
+  mPatch := StructureLogic.PatchOf(Rows('A0 B1 C1 D1'), Rows('A0 D1 B1 C1'));
   Assert.IsFalse(mPatch.Rebuild);
   Assert.AreEqual('0,-1,1,2', TRecordText.Ints(mPatch.OldIndex));
   Assert.AreEqual('3', TRecordText.Ints(mPatch.Deletes));
@@ -604,7 +628,7 @@ procedure TAtlasStructureTests.PatchKeepsIdenticalRows;
 var
   mPatch: TAtlasStructurePatch;
 begin
-  mPatch := TAtlasStructure.PatchOf(Rows('A0 B1 C1'), Rows('A0 B1 C1'));
+  mPatch := StructureLogic.PatchOf(Rows('A0 B1 C1'), Rows('A0 B1 C1'));
   Assert.IsFalse(mPatch.Rebuild);
   Assert.AreEqual('0,1,2', TRecordText.Ints(mPatch.OldIndex));
   Assert.AreEqual('', TRecordText.Ints(mPatch.Deletes));
@@ -612,18 +636,18 @@ end;
 
 procedure TAtlasStructureTests.PatchRebuildsWhenMostlyNew;
 begin
-  Assert.IsTrue(TAtlasStructure.PatchOf(nil, Rows('A0 B1')).Rebuild, 'vorher leer');
-  Assert.IsTrue(TAtlasStructure.PatchOf(Rows('A0 B1'), nil).Rebuild, 'nachher leer');
-  Assert.IsTrue(TAtlasStructure.PatchOf(Rows('A0 B1 C1 D0'), Rows('X0 Y1 Z1 D0')).Rebuild, 'fast alles neu');
+  Assert.IsTrue(StructureLogic.PatchOf(nil, Rows('A0 B1')).Rebuild, 'vorher leer');
+  Assert.IsTrue(StructureLogic.PatchOf(Rows('A0 B1'), nil).Rebuild, 'nachher leer');
+  Assert.IsTrue(StructureLogic.PatchOf(Rows('A0 B1 C1 D0'), Rows('X0 Y1 Z1 D0')).Rebuild, 'fast alles neu');
 end;
 
 procedure TAtlasStructureTests.PatchSeesKindAndLevel;
 var
   mPatch: TAtlasStructurePatch;
 begin
-  mPatch := TAtlasStructure.PatchOf(Rows('A0 B1 C1 D0 E0'), Rows('A0 B1 C2 D0 E0'));
+  mPatch := StructureLogic.PatchOf(Rows('A0 B1 C1 D0 E0'), Rows('A0 B1 C2 D0 E0'));
   Assert.AreEqual(-1, mPatch.OldIndex[2], 'andere Ebene');
-  mPatch := TAtlasStructure.PatchOf(Rows('A0 B1 C1 D0 E0'), Rows('A0 B1 g:C1 D0 E0'));
+  mPatch := StructureLogic.PatchOf(Rows('A0 B1 C1 D0 E0'), Rows('A0 B1 g:C1 D0 E0'));
   Assert.AreEqual(-1, mPatch.OldIndex[2], 'andere Art');
   Assert.AreEqual('2', TRecordText.Ints(mPatch.Deletes));
 end;
@@ -683,7 +707,7 @@ var
 begin
   mItems := ManyItems;
   mWatch := TStopwatch.StartNew;
-  mNodes := TAtlasStructure.Nodes(mItems, 'MainForm', False, '');
+  mNodes := StructureLogic.Nodes(mItems, 'MainForm', False, '');
   mWatch.Stop;
   Assert.AreEqual(40 * 61, mNodes[0].Count, 'alle Steuerelemente ohne das Formular');
   Assert.AreEqual(300, mNodes[40 * 61 + 2].Count, 'alle nichtvisuellen Komponenten');
@@ -701,12 +725,12 @@ var
   mWatch: TStopwatch;
 begin
   mItems := ManyItems;
-  mOld := TAtlasStructure.Nodes(mItems, 'MainForm', False, '');
+  mOld := StructureLogic.Nodes(mItems, 'MainForm', False, '');
   // Ein Edit in der Mitte gelöscht.
   Delete(mItems, 20 * 61 + 5, 1);
-  mNew := TAtlasStructure.Nodes(mItems, 'MainForm', False, '');
+  mNew := StructureLogic.Nodes(mItems, 'MainForm', False, '');
   mWatch := TStopwatch.StartNew;
-  mPatch := TAtlasStructure.PatchOf(mOld, mNew);
+  mPatch := StructureLogic.PatchOf(mOld, mNew);
   mWatch.Stop;
   Assert.IsFalse(mPatch.Rebuild);
   Assert.AreEqual(2, Integer(Length(mPatch.Deletes)), 'das Edit und seine Verknüpfung unter dem Popup-Menü');
@@ -717,14 +741,14 @@ begin
   mPatch := Default(TAtlasStructurePatch);
 end;
 
-procedure TAtlasStructureTests.ServiceBuildsTreeForHosting;
+procedure TAtlasStructureTests.BuildsTreeForHosting;
 var
   mStructure: IAtlasStructure;
   mNodes: TArray<TAtlasStructureNode>;
   mPoint: TPoint;
   mPatch: TAtlasStructurePatch;
 begin
-  mStructure := TAtlasStructureService.Create;
+  mStructure := TAtlasStructure.Create;
   mNodes := mStructure.Nodes(FixtureItems, 'MainForm', False, 'combo');
   Assert.AreEqual(1, mNodes[0].Count);
   Assert.AreEqual('SchemaCombo', mNodes[1].Name);
@@ -738,37 +762,37 @@ begin
   Assert.AreEqual('0,1,-1,2', TRecordText.Ints(mPatch.OldIndex));
 end;
 
-procedure TAtlasStructureTests.ServiceHidesAndModelsForHosting;
+procedure TAtlasStructureTests.HidesAndModelsForHosting;
 var
   mHide: IAtlasStructureHide;
   mModel: IAtlasStructureModel;
   mItems: TArray<TAtlasStructureItem>;
   mPoint: TPoint;
 begin
-  mHide := TAtlasStructureHideService.Create;
+  mHide := TAtlasStructureHide.Create;
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Forget,
     mHide.Step(HideState(False, True, True, False, True)));
   Assert.AreEqual<TAtlasStructureHideStep>(TAtlasStructureHideStep.Execute,
     mHide.Step(HideState(True, False, True, False, True)));
-  mModel := TAtlasStructureModelService.Create;
+  mModel := TAtlasStructureModel.Create;
   mItems := FixtureItems;
-  Assert.AreEqual(TAtlasStructureModel.Signature(mItems, 'Form1'), mModel.Signature(mItems, 'Form1'));
+  Assert.AreEqual(StructureModelLogic.Signature(mItems, 'Form1'), mModel.Signature(mItems, 'Form1'));
   Assert.AreNotEqual(mModel.Signature(mItems, 'Form1'), mModel.Signature(mItems, 'Form2'));
   Assert.AreEqual('Frame1.Button1', mModel.QualifiedName('Button1', 'Frame1', True));
   Assert.AreEqual('Button1', mModel.QualifiedName('Button1', 'Frame1', False));
-  Assert.AreEqual(Integer(Length(TAtlasStructureModel.Occupied(mItems))), Integer(Length(mModel.Occupied(mItems))));
+  Assert.AreEqual(Integer(Length(StructureModelLogic.Occupied(mItems))), Integer(Length(mModel.Occupied(mItems))));
   Assert.AreEqual($00300078, mModel.DesignInfoOf(Point(120, 48)));
   mPoint := mModel.PositionOf($00300078);
   Assert.AreEqual(120, mPoint.X);
   Assert.AreEqual(48, mPoint.Y);
 end;
 
-procedure TAtlasStructureTests.ServiceFindsRowsForHosting;
+procedure TAtlasStructureTests.FindsRowsForHosting;
 var
   mStructure: IAtlasStructure;
   mRows: TArray<TAtlasStructureNode>;
 begin
-  mStructure := TAtlasStructureService.Create;
+  mStructure := TAtlasStructure.Create;
   mRows := Rows('A0 B1 C2 B0');
   mRows[1].Kind := TAtlasStructureNodeKind.Link;
   Assert.AreEqual('0,1', TRecordText.Ints(mStructure.RowsWithChildren(mRows)));

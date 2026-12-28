@@ -24,26 +24,25 @@ uses
   Atlas.IDE.Designer.Forms.Contract.MultiResize;
 
 type
-  TAtlasMultiResize = class
+  TAtlasMultiResize = class(TInterfacedObject, IAtlasMultiResize)
   public const
     cMinSize = 8;
     cModeAlign = 'align';
-  public
-    /// <summary>Neue Lagen nach dem Zug ADrag.</summary>
-    class function Apply(const AItems: TArray<TAtlasResizeItem>; const ANeighbours: TArray<TAtlasResizeNeighbour>;
-      const ADrag: TAtlasResizeDrag): TAtlasResizeResult; static;
-    /// <summary>Wirkt die Kante waagerecht (Breite) bzw. senkrecht (Höhe)?</summary>
-    class function Horizontal(AEdge: TAtlasResizeEdge): Boolean; static;
-    /// <summary>Ändert die Kante AEdge die Höhe?</summary>
-    class function Vertical(AEdge: TAtlasResizeEdge): Boolean; static;
-    /// <summary>Gegenkante bei Alt: Right → Left, Bottom → Top, Corner bleibt.</summary>
-    class function Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge; static;
-    /// <summary>Modus aus dem Text AText (align, sonst delta).</summary>
-    class function ModeOf(const AText: string): TAtlasResizeMode; static;
-  end;
-
-  /// <summary>IAtlasMultiResize über die Klassenmethoden von TAtlasMultiResize (für das Hosting).</summary>
-  TAtlasMultiResizeService = class(TInterfacedObject, IAtlasMultiResize)
+  private
+    /// <summary>Versatz der gezogenen Kante nach dem Raster: (dx, dy) und Zielkanten (tx, ty) für Align.</summary>
+    procedure DraggedEdge(const ARect: TRect; AEdge: TAtlasResizeEdge; const ADelta: TPoint; AGrid: Integer;
+      out AMove, ATarget: TPoint);
+    /// <summary>Neue Lage von AItem; feste Steuerelemente bleiben.</summary>
+    function ResizeOne(const AItem: TAtlasResizeItem; AEdge: TAtlasResizeEdge; AMode: TAtlasResizeMode;
+      const AMove, ATarget: TPoint): TRect;
+    /// <summary>Waagerechte Änderung für den Nachbarn AN des Steuerelements AOld → ANew: rechts hinter der rechten
+    /// Kante (bzw. links vor der linken bei AEdge Left), senkrecht überlappend; sonst 0.</summary>
+    function ShiftX(const AN, AOld, ANew: TRect; AEdge: TAtlasResizeEdge): Integer;
+    /// <summary>Wie ShiftX für die senkrechte Achse (Kante Top statt Left).</summary>
+    function ShiftY(const AN, AOld, ANew: TRect; AEdge: TAtlasResizeEdge): Integer;
+    /// <summary>Versatz eines Nachbarn: größte Änderung der Kante eines Steuerelements, hinter dem er liegt.</summary>
+    function NeighbourShift(const ANeighbour: TAtlasResizeNeighbour; const AItems: TArray<TAtlasResizeItem>;
+      const ANew: TArray<TRect>; AEdge: TAtlasResizeEdge): TPoint;
   public
     /// <inheritdoc/>
     function Apply(const AItems: TArray<TAtlasResizeItem>; const ANeighbours: TArray<TAtlasResizeNeighbour>;
@@ -63,6 +62,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
+  Atlas.IDE.Designer.Forms.Contract.GridSnap,
   Atlas.IDE.Designer.Forms.GridSnap;
 
 { TAtlasResizeNeighbour }
@@ -103,41 +103,45 @@ begin
   end;
 end;
 
-/// <summary>Versatz der gezogenen Kante nach dem Raster: (dx, dy) und Zielkanten (tx, ty) für Align.</summary>
-procedure DraggedEdge(const ARect: TRect; AEdge: TAtlasResizeEdge; const ADelta: TPoint; AGrid: Integer;
-  out AMove, ATarget: TPoint);
+{ TAtlasMultiResize }
+
+procedure TAtlasMultiResize.DraggedEdge(const ARect: TRect; AEdge: TAtlasResizeEdge; const ADelta: TPoint;
+  AGrid: Integer; out AMove, ATarget: TPoint);
+var
+  mSnap: IAtlasGridSnap;
 begin
+  mSnap := TAtlasGridSnap.Create;
   AMove := Point(0, 0);
   ATarget := Point(0, 0);
-  if TAtlasMultiResize.Horizontal(AEdge) then
+  if Horizontal(AEdge) then
   begin
     if AEdge = TAtlasResizeEdge.Left then
     begin
-      ATarget.X := TAtlasGridSnap.Snap(ARect.Left + ADelta.X, AGrid);
+      ATarget.X := mSnap.Snap(ARect.Left + ADelta.X, AGrid);
       AMove.X := ATarget.X - ARect.Left;
     end
     else
     begin
-      ATarget.X := TAtlasGridSnap.Snap(ARect.Right + ADelta.X, AGrid);
+      ATarget.X := mSnap.Snap(ARect.Right + ADelta.X, AGrid);
       AMove.X := ATarget.X - ARect.Right;
     end;
   end;
-  if TAtlasMultiResize.Vertical(AEdge) then
+  if Vertical(AEdge) then
   begin
     if AEdge = TAtlasResizeEdge.Top then
     begin
-      ATarget.Y := TAtlasGridSnap.Snap(ARect.Top + ADelta.Y, AGrid);
+      ATarget.Y := mSnap.Snap(ARect.Top + ADelta.Y, AGrid);
       AMove.Y := ATarget.Y - ARect.Top;
     end
     else
     begin
-      ATarget.Y := TAtlasGridSnap.Snap(ARect.Bottom + ADelta.Y, AGrid);
+      ATarget.Y := mSnap.Snap(ARect.Bottom + ADelta.Y, AGrid);
       AMove.Y := ATarget.Y - ARect.Bottom;
     end;
   end;
 end;
 
-function ResizeOne(const AItem: TAtlasResizeItem; AEdge: TAtlasResizeEdge; AMode: TAtlasResizeMode;
+function TAtlasMultiResize.ResizeOne(const AItem: TAtlasResizeItem; AEdge: TAtlasResizeEdge; AMode: TAtlasResizeMode;
   const AMove, ATarget: TPoint): TRect;
 var
   mNear, mFar, mTo: Integer;
@@ -148,7 +152,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasMultiResize.Horizontal(AEdge) then
+  if Horizontal(AEdge) then
   begin
     mNear := Result.Left;
     mFar := Result.Right;
@@ -165,7 +169,7 @@ begin
     Result.Left := mNear;
     Result.Right := mFar;
   end;
-  if TAtlasMultiResize.Vertical(AEdge) then
+  if Vertical(AEdge) then
   begin
     mNear := Result.Top;
     mFar := Result.Bottom;
@@ -184,12 +188,10 @@ begin
   end;
 end;
 
-/// <summary>Waagerechte Änderung für den Nachbarn AN des Steuerelements AOld → ANew: rechts hinter der rechten
-/// Kante (bzw. links vor der linken bei AEdge Left), senkrecht überlappend; sonst 0.</summary>
-function ShiftX(const AN, AOld, ANew: TRect; AEdge: TAtlasResizeEdge): Integer;
+function TAtlasMultiResize.ShiftX(const AN, AOld, ANew: TRect; AEdge: TAtlasResizeEdge): Integer;
 begin
   Result := 0;
-  if not TAtlasMultiResize.Horizontal(AEdge) or (AN.Top >= AOld.Bottom) or (AN.Bottom <= AOld.Top) then
+  if not Horizontal(AEdge) or (AN.Top >= AOld.Bottom) or (AN.Bottom <= AOld.Top) then
   begin
     Exit;
   end;
@@ -203,11 +205,10 @@ begin
   end;
 end;
 
-/// <summary>Wie ShiftX für die senkrechte Achse (Kante Top statt Left).</summary>
-function ShiftY(const AN, AOld, ANew: TRect; AEdge: TAtlasResizeEdge): Integer;
+function TAtlasMultiResize.ShiftY(const AN, AOld, ANew: TRect; AEdge: TAtlasResizeEdge): Integer;
 begin
   Result := 0;
-  if not TAtlasMultiResize.Vertical(AEdge) or (AN.Left >= AOld.Right) or (AN.Right <= AOld.Left) then
+  if not Vertical(AEdge) or (AN.Left >= AOld.Right) or (AN.Right <= AOld.Left) then
   begin
     Exit;
   end;
@@ -230,9 +231,8 @@ begin
   end;
 end;
 
-/// <summary>Versatz eines Nachbarn: größte Änderung der Kante eines Steuerelements, hinter dem er liegt.</summary>
-function NeighbourShift(const ANeighbour: TAtlasResizeNeighbour; const AItems: TArray<TAtlasResizeItem>;
-  const ANew: TArray<TRect>; AEdge: TAtlasResizeEdge): TPoint;
+function TAtlasMultiResize.NeighbourShift(const ANeighbour: TAtlasResizeNeighbour;
+  const AItems: TArray<TAtlasResizeItem>; const ANew: TArray<TRect>; AEdge: TAtlasResizeEdge): TPoint;
 var
   mIndex: Integer;
 begin
@@ -247,9 +247,7 @@ begin
   end;
 end;
 
-{ TAtlasMultiResize }
-
-class function TAtlasMultiResize.Apply(const AItems: TArray<TAtlasResizeItem>;
+function TAtlasMultiResize.Apply(const AItems: TArray<TAtlasResizeItem>;
   const ANeighbours: TArray<TAtlasResizeNeighbour>; const ADrag: TAtlasResizeDrag): TAtlasResizeResult;
 var
   mIndex: Integer;
@@ -290,17 +288,17 @@ begin
   end;
 end;
 
-class function TAtlasMultiResize.Horizontal(AEdge: TAtlasResizeEdge): Boolean;
+function TAtlasMultiResize.Horizontal(AEdge: TAtlasResizeEdge): Boolean;
 begin
   Result := AEdge in [TAtlasResizeEdge.Right, TAtlasResizeEdge.Corner, TAtlasResizeEdge.Left];
 end;
 
-class function TAtlasMultiResize.Vertical(AEdge: TAtlasResizeEdge): Boolean;
+function TAtlasMultiResize.Vertical(AEdge: TAtlasResizeEdge): Boolean;
 begin
   Result := AEdge in [TAtlasResizeEdge.Bottom, TAtlasResizeEdge.Corner, TAtlasResizeEdge.Top];
 end;
 
-class function TAtlasMultiResize.Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge;
+function TAtlasMultiResize.Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge;
 begin
   case AEdge of
     TAtlasResizeEdge.Right:
@@ -312,7 +310,7 @@ begin
   end;
 end;
 
-class function TAtlasMultiResize.ModeOf(const AText: string): TAtlasResizeMode;
+function TAtlasMultiResize.ModeOf(const AText: string): TAtlasResizeMode;
 begin
   if SameText(AText, cModeAlign) then
   begin
@@ -322,34 +320,6 @@ begin
   begin
     Result := TAtlasResizeMode.Delta;
   end;
-end;
-
-{ TAtlasMultiResizeService }
-
-function TAtlasMultiResizeService.Apply(const AItems: TArray<TAtlasResizeItem>;
-    const ANeighbours: TArray<TAtlasResizeNeighbour>; const ADrag: TAtlasResizeDrag): TAtlasResizeResult;
-begin
-  Result := TAtlasMultiResize.Apply(AItems, ANeighbours, ADrag);
-end;
-
-function TAtlasMultiResizeService.Horizontal(AEdge: TAtlasResizeEdge): Boolean;
-begin
-  Result := TAtlasMultiResize.Horizontal(AEdge);
-end;
-
-function TAtlasMultiResizeService.Vertical(AEdge: TAtlasResizeEdge): Boolean;
-begin
-  Result := TAtlasMultiResize.Vertical(AEdge);
-end;
-
-function TAtlasMultiResizeService.Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge;
-begin
-  Result := TAtlasMultiResize.Opposite(AEdge);
-end;
-
-function TAtlasMultiResizeService.ModeOf(const AText: string): TAtlasResizeMode;
-begin
-  Result := TAtlasMultiResize.ModeOf(AText);
 end;
 
 end.

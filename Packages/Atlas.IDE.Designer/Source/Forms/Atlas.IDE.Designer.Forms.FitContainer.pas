@@ -27,17 +27,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.FitContainer;
 
 type
-  TAtlasFitContainer = class
-  public
-    /// <summary>Neue Lage des Containers ABox und seiner Kinder AChildren nach den Optionen.</summary>
-    class function Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
-      const AOptions: TAtlasFitOptions): TAtlasFitResult; static;
-    /// <summary>Größte Außenbreite der Ergebnisse.</summary>
-    class function MaxOuterWidth(const AResults: TArray<TAtlasFitResult>): Integer; static;
-  end;
-
-  /// <summary>IAtlasFitContainer über die Klassenmethoden von TAtlasFitContainer (für das Hosting).</summary>
-  TAtlasFitContainerService = class(TInterfacedObject, IAtlasFitContainer)
+  TAtlasFitContainer = class(TInterfacedObject, IAtlasFitContainer)
   public
     /// <inheritdoc/>
     function Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
@@ -296,7 +286,7 @@ end;
 
 { TAtlasFitContainer }
 
-class function TAtlasFitContainer.Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
+function TAtlasFitContainer.Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
   const AOptions: TAtlasFitOptions): TAtlasFitResult;
 var
   mIndex: Integer;
@@ -332,7 +322,7 @@ begin
     ABox.Outer.cy - ABox.Client.cy + mClient[False]);
 end;
 
-class function TAtlasFitContainer.MaxOuterWidth(const AResults: TArray<TAtlasFitResult>): Integer;
+function TAtlasFitContainer.MaxOuterWidth(const AResults: TArray<TAtlasFitResult>): Integer;
 var
   mResult: TAtlasFitResult;
 begin
@@ -341,19 +331,6 @@ begin
   begin
     Result := Max(Result, mResult.Outer.cx);
   end;
-end;
-
-{ TAtlasFitContainerService }
-
-function TAtlasFitContainerService.Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
-    const AOptions: TAtlasFitOptions): TAtlasFitResult;
-begin
-  Result := TAtlasFitContainer.Fit(ABox, AChildren, AOptions);
-end;
-
-function TAtlasFitContainerService.MaxOuterWidth(const AResults: TArray<TAtlasFitResult>): Integer;
-begin
-  Result := TAtlasFitContainer.MaxOuterWidth(AResults);
 end;
 
 end.

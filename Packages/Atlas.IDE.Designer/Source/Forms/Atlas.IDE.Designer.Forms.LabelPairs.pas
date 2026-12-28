@@ -22,7 +22,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.LabelPairs;
 
 type
-  TAtlasLabelPairs = class
+  TAtlasLabelPairs = class(TInterfacedObject, IAtlasLabelPairs)
   public const
     cDefaultAbbreviations = 'PLZ, IBAN, BIC, USt, ID';
     cLabelPrefix = 'lbl';
@@ -32,46 +32,16 @@ type
     cLeftGap = 8;
     cAboveGap = 3;
   public
-    /// <summary>Feld zu einem Label in ALabel; Field -1 ohne.</summary>
-    class function FindField(const ALabel: TRect; const AFields: TArray<TRect>;
-      ADistance: Integer): TAtlasPairMatch; static;
-    /// <summary>Top des Labels, damit seine Grundlinie (ALabelAscent unter Top) auf AFieldBaseline liegt.</summary>
-    class function BaselineTop(AFieldBaseline, ALabelAscent: Integer): Integer; static;
-    /// <summary>Lage eines neuen Labels der Größe ASize links oder über dem Feld, AGap Abstand.</summary>
-    class function Place(const AField: TRect; const ASize: TSize; ASide: TAtlasPairSide;
-      AGap, AFieldBaseline, ALabelAscent: Integer): TPoint; static;
-    /// <summary>Feldname ohne Präfix: edtPlz → Plz; ohne kleinen Anfang unverändert.</summary>
-    class function StripPrefix(const AName: string): string; static;
-    /// <summary>Caption für ein neues Label mit Doppelpunkt.</summary>
-    class function CaptionFor(const AFieldName, AAbbreviations: string): string; static;
-    /// <summary>Name für ein neues Label: lbl + Feldname ohne Präfix.</summary>
-    class function NameFor(const AFieldName: string): string; static;
-    /// <summary>Caption mit „&amp;“ vor dem ersten freien Buchstaben; leer, wenn schon eins da ist oder keiner
-    /// frei.</summary>
-    class function FreeAccelerator(const ACaption, AUsed: string): string; static;
-    /// <summary>Tastenkürzel einer Caption (Zeichen nach dem ersten „&amp;“) als Großbuchstabe; leer ohne.</summary>
-    class function AcceleratorOf(const ACaption: string): string; static;
-    /// <summary>Lage des Labels ALabel an seinem Feld: darüber auf die Textkante, links auf die Grundlinie
-    /// (ALabelAscent: Grundlinie unter Top; ohne Grundlinien, Werte unter 0, bleibt Top).</summary>
-    class function Snapped(const ALabel, AField: TRect; ASide: TAtlasPairSide;
-      ALabelAscent, AFieldBaseline: Integer): TPoint; static;
-    /// <summary>Lage des Labels, wenn sein Feld von AOldField nach ANewField wandert: um denselben Weg.</summary>
-    class function Follow(const ALabel, AOldField, ANewField: TRect): TPoint; static;
-    /// <summary>Seite neuer Labels: darüber oder links (designer.labelPairs.newLabelPosition).</summary>
-    class function NewSide(AAbove: Boolean): TAtlasPairSide; static;
-    /// <summary>Abstand eines neuen Labels zur Seite ASide.</summary>
-    class function GapOf(ASide: TAtlasPairSide): Integer; static;
-  end;
-
-  /// <summary>IAtlasLabelPairs über die Klassenmethoden von TAtlasLabelPairs (für das Hosting).</summary>
-  TAtlasLabelPairsService = class(TInterfacedObject, IAtlasLabelPairs)
-  public
     /// <inheritdoc/>
     function FindField(const ALabel: TRect; const AFields: TArray<TRect>;
       ADistance: Integer): TAtlasPairMatch;
+    /// <summary>Top des Labels, damit seine Grundlinie (ALabelAscent unter Top) auf AFieldBaseline liegt.</summary>
+    class function BaselineTop(AFieldBaseline, ALabelAscent: Integer): Integer; static;
     /// <inheritdoc/>
     function Place(const AField: TRect; const ASize: TSize; ASide: TAtlasPairSide;
       AGap, AFieldBaseline, ALabelAscent: Integer): TPoint;
+    /// <summary>Feldname ohne Präfix: edtPlz → Plz; ohne kleinen Anfang unverändert.</summary>
+    class function StripPrefix(const AName: string): string; static;
     /// <inheritdoc/>
     function CaptionFor(const AFieldName, AAbbreviations: string): string;
     /// <inheritdoc/>
@@ -119,7 +89,7 @@ end;
 
 { TAtlasLabelPairs }
 
-class function TAtlasLabelPairs.FindField(const ALabel: TRect; const AFields: TArray<TRect>;
+function TAtlasLabelPairs.FindField(const ALabel: TRect; const AFields: TArray<TRect>;
   ADistance: Integer): TAtlasPairMatch;
 var
   mIndex, mGap, mBest: Integer;
@@ -152,7 +122,7 @@ begin
   Result := AFieldBaseline - ALabelAscent;
 end;
 
-class function TAtlasLabelPairs.Place(const AField: TRect; const ASize: TSize; ASide: TAtlasPairSide;
+function TAtlasLabelPairs.Place(const AField: TRect; const ASize: TSize; ASide: TAtlasPairSide;
   AGap, AFieldBaseline, ALabelAscent: Integer): TPoint;
 begin
   if ASide = TAtlasPairSide.Above then
@@ -219,7 +189,7 @@ begin
   Result := AWord;
 end;
 
-class function TAtlasLabelPairs.CaptionFor(const AFieldName, AAbbreviations: string): string;
+function TAtlasLabelPairs.CaptionFor(const AFieldName, AAbbreviations: string): string;
 var
   mWord: string;
 begin
@@ -243,12 +213,12 @@ begin
   Result := Result + ':';
 end;
 
-class function TAtlasLabelPairs.NameFor(const AFieldName: string): string;
+function TAtlasLabelPairs.NameFor(const AFieldName: string): string;
 begin
   Result := cLabelPrefix + StripPrefix(AFieldName);
 end;
 
-class function TAtlasLabelPairs.FreeAccelerator(const ACaption, AUsed: string): string;
+function TAtlasLabelPairs.FreeAccelerator(const ACaption, AUsed: string): string;
 var
   mIndex: Integer;
 begin
@@ -266,7 +236,7 @@ begin
   end;
 end;
 
-class function TAtlasLabelPairs.AcceleratorOf(const ACaption: string): string;
+function TAtlasLabelPairs.AcceleratorOf(const ACaption: string): string;
 var
   mPos: Integer;
 begin
@@ -278,7 +248,7 @@ begin
   end;
 end;
 
-class function TAtlasLabelPairs.Snapped(const ALabel, AField: TRect; ASide: TAtlasPairSide;
+function TAtlasLabelPairs.Snapped(const ALabel, AField: TRect; ASide: TAtlasPairSide;
   ALabelAscent, AFieldBaseline: Integer): TPoint;
 begin
   Result := ALabel.TopLeft;
@@ -292,12 +262,12 @@ begin
   end;
 end;
 
-class function TAtlasLabelPairs.Follow(const ALabel, AOldField, ANewField: TRect): TPoint;
+function TAtlasLabelPairs.Follow(const ALabel, AOldField, ANewField: TRect): TPoint;
 begin
   Result := Point(ALabel.Left + ANewField.Left - AOldField.Left, ALabel.Top + ANewField.Top - AOldField.Top);
 end;
 
-class function TAtlasLabelPairs.NewSide(AAbove: Boolean): TAtlasPairSide;
+function TAtlasLabelPairs.NewSide(AAbove: Boolean): TAtlasPairSide;
 begin
   Result := TAtlasPairSide.Left;
   if AAbove then
@@ -306,68 +276,13 @@ begin
   end;
 end;
 
-class function TAtlasLabelPairs.GapOf(ASide: TAtlasPairSide): Integer;
+function TAtlasLabelPairs.GapOf(ASide: TAtlasPairSide): Integer;
 begin
   Result := cLeftGap;
   if ASide = TAtlasPairSide.Above then
   begin
     Result := cAboveGap;
   end;
-end;
-
-{ TAtlasLabelPairsService }
-
-function TAtlasLabelPairsService.FindField(const ALabel: TRect; const AFields: TArray<TRect>;
-    ADistance: Integer): TAtlasPairMatch;
-begin
-  Result := TAtlasLabelPairs.FindField(ALabel, AFields, ADistance);
-end;
-
-function TAtlasLabelPairsService.Place(const AField: TRect; const ASize: TSize; ASide: TAtlasPairSide; AGap,
-    AFieldBaseline, ALabelAscent: Integer): TPoint;
-begin
-  Result := TAtlasLabelPairs.Place(AField, ASize, ASide, AGap, AFieldBaseline, ALabelAscent);
-end;
-
-function TAtlasLabelPairsService.CaptionFor(const AFieldName, AAbbreviations: string): string;
-begin
-  Result := TAtlasLabelPairs.CaptionFor(AFieldName, AAbbreviations);
-end;
-
-function TAtlasLabelPairsService.NameFor(const AFieldName: string): string;
-begin
-  Result := TAtlasLabelPairs.NameFor(AFieldName);
-end;
-
-function TAtlasLabelPairsService.FreeAccelerator(const ACaption, AUsed: string): string;
-begin
-  Result := TAtlasLabelPairs.FreeAccelerator(ACaption, AUsed);
-end;
-
-function TAtlasLabelPairsService.AcceleratorOf(const ACaption: string): string;
-begin
-  Result := TAtlasLabelPairs.AcceleratorOf(ACaption);
-end;
-
-function TAtlasLabelPairsService.Snapped(const ALabel, AField: TRect; ASide: TAtlasPairSide; ALabelAscent,
-    AFieldBaseline: Integer): TPoint;
-begin
-  Result := TAtlasLabelPairs.Snapped(ALabel, AField, ASide, ALabelAscent, AFieldBaseline);
-end;
-
-function TAtlasLabelPairsService.Follow(const ALabel, AOldField, ANewField: TRect): TPoint;
-begin
-  Result := TAtlasLabelPairs.Follow(ALabel, AOldField, ANewField);
-end;
-
-function TAtlasLabelPairsService.NewSide(AAbove: Boolean): TAtlasPairSide;
-begin
-  Result := TAtlasLabelPairs.NewSide(AAbove);
-end;
-
-function TAtlasLabelPairsService.GapOf(ASide: TAtlasPairSide): Integer;
-begin
-  Result := TAtlasLabelPairs.GapOf(ASide);
 end;
 
 end.

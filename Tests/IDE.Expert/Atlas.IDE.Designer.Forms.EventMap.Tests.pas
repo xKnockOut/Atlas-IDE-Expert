@@ -46,7 +46,7 @@ type
     [Test]
     procedure HandlerRangeWithBlankLine;
     [Test]
-    procedure ServiceMapsEventsForHosting;
+    procedure MapsEventsForHosting;
   end;
 
 implementation
@@ -57,6 +57,18 @@ uses
   System.Diagnostics,
   Atlas.IDE.Designer.Forms.Contract.FormModel,
   Atlas.IDE.Designer.Forms.FormModel;
+
+/// <summary>Prüfling als IAtlasEventMap.</summary>
+function EventMapLogic: IAtlasEventMap;
+begin
+  Result := TAtlasEventMap.Create;
+end;
+
+/// <summary>Prüfling als IAtlasFormModel.</summary>
+function FormModelLogic: IAtlasFormModel;
+begin
+  Result := TAtlasFormModel.Create;
+end;
 
 const
   cDfm =
@@ -146,7 +158,7 @@ end;
 
 procedure TAtlasEventMapTests.Setup;
 begin
-  FRows := TAtlasEventMap.Rows(TAtlasFormModel.Parse(cDfm), TAtlasEventMap.Handlers(cUnit, 'TfrmKunden'));
+  FRows := EventMapLogic.Rows(FormModelLogic.Parse(cDfm), EventMapLogic.Handlers(cUnit, 'TfrmKunden'));
 end;
 
 procedure TAtlasEventMapTests.TearDown;
@@ -184,7 +196,7 @@ var
   mSorted: TArray<TAtlasEventRow>;
   mIndex: Integer;
 begin
-  mSorted := TAtlasEventMap.Sorted(FRows, TAtlasEventGroup.Handler);
+  mSorted := EventMapLogic.Sorted(FRows, TAtlasEventGroup.Handler);
   // btnOkClick vorn, beide Zuweisungen nebeneinander, in der Reihenfolge des Formulars.
   Assert.AreEqual('btnOk', mSorted[0].Component);
   Assert.AreEqual('actOk', mSorted[1].Component);
@@ -192,21 +204,21 @@ begin
   begin
     Assert.IsTrue(CompareText(mSorted[mIndex - 1].Handler, mSorted[mIndex].Handler) <= 0);
   end;
-  mSorted := TAtlasEventMap.Sorted(FRows, TAtlasEventGroup.Event);
+  mSorted := EventMapLogic.Sorted(FRows, TAtlasEventGroup.Event);
   Assert.AreEqual('', mSorted[0].Event);
   Assert.AreEqual('OnChange', mSorted[1].Event);
-  Assert.AreEqual('frmKunden', TAtlasEventMap.GroupKey(Row('frmKunden', 'OnDestroy'), TAtlasEventGroup.Component));
+  Assert.AreEqual('frmKunden', EventMapLogic.GroupKey(Row('frmKunden', 'OnDestroy'), TAtlasEventGroup.Component));
 end;
 
 procedure TAtlasEventMapTests.FilterRows;
 var
   mEvents: TArray<string>;
 begin
-  Assert.AreEqual(1, Integer(Length(TAtlasEventMap.Filter(FRows, '', 'OnClick', False))));
-  Assert.AreEqual(2, Integer(Length(TAtlasEventMap.Filter(FRows, 'edtName', '', False))));
-  Assert.AreEqual(3, Integer(Length(TAtlasEventMap.Filter(FRows, '', '', True))));
-  Assert.AreEqual(1, Integer(Length(TAtlasEventMap.Filter(FRows, 'edt', 'OnExit', True))));
-  mEvents := TAtlasEventMap.Events(FRows);
+  Assert.AreEqual(1, Integer(Length(EventMapLogic.Filter(FRows, '', 'OnClick', False))));
+  Assert.AreEqual(2, Integer(Length(EventMapLogic.Filter(FRows, 'edtName', '', False))));
+  Assert.AreEqual(3, Integer(Length(EventMapLogic.Filter(FRows, '', '', True))));
+  Assert.AreEqual(1, Integer(Length(EventMapLogic.Filter(FRows, 'edt', 'OnExit', True))));
+  mEvents := EventMapLogic.Events(FRows);
   Assert.AreEqual(5, Integer(Length(mEvents)));
   Assert.AreEqual('OnChange', mEvents[0]);
   Assert.AreEqual('OnExit', mEvents[4]);
@@ -215,12 +227,18 @@ end;
 procedure TAtlasEventMapTests.RemoveEmptyHandler;
 var
   mText: string;
+  mMap: TAtlasEventMap;
 begin
-  mText := TAtlasEventMap.RemoveHandler(cUnit, 'TfrmKunden', 'FormDestroy');
-  Assert.IsFalse(mText.Contains('FormDestroy'));
-  Assert.IsTrue(mText.Contains('    edtName: TEdit;' + #13#10 + '    procedure btnOkClick(Sender: TObject);'));
-  Assert.IsTrue(mText.Contains('{$R *.dfm}' + #13#10 + #13#10 + 'procedure TfrmKunden.btnOkClick'));
-  Assert.AreEqual(cUnit, TAtlasEventMap.RemoveHandler(cUnit, 'TfrmKunden', 'GibtEsNicht'));
+  mMap := TAtlasEventMap.Create;
+  try
+    mText := mMap.RemoveHandler(cUnit, 'TfrmKunden', 'FormDestroy');
+    Assert.IsFalse(mText.Contains('FormDestroy'));
+    Assert.IsTrue(mText.Contains('    edtName: TEdit;' + #13#10 + '    procedure btnOkClick(Sender: TObject);'));
+    Assert.IsTrue(mText.Contains('{$R *.dfm}' + #13#10 + #13#10 + 'procedure TfrmKunden.btnOkClick'));
+    Assert.AreEqual(cUnit, mMap.RemoveHandler(cUnit, 'TfrmKunden', 'GibtEsNicht'));
+  finally
+    mMap.Free;
+  end;
 end;
 
 procedure TAtlasEventMapTests.SkeletonIgnoresComments;
@@ -257,7 +275,7 @@ begin
     end;
     mText.Append('end.'#13#10);
     mWatch := TStopwatch.StartNew;
-    mHandlers := TAtlasEventMap.Handlers(mText.ToString, 'TfrmGross');
+    mHandlers := EventMapLogic.Handlers(mText.ToString, 'TfrmGross');
     mWatch.Stop;
   finally
     mText.Free;
@@ -274,8 +292,8 @@ var
   mItems: TArray<Integer>;
 begin
   // Nach Handler: btnOkClick zweimal zugewiesen (Zahl in Klammern), beide Zeilen unter einer Überschrift.
-  FRows := TAtlasEventMap.Sorted(FRows, TAtlasEventGroup.Handler);
-  mItems := TAtlasEventMap.Layout(FRows, TAtlasEventGroup.Handler, '-', mHeaders);
+  FRows := EventMapLogic.Sorted(FRows, TAtlasEventGroup.Handler);
+  mItems := EventMapLogic.Layout(FRows, TAtlasEventGroup.Handler, '-', mHeaders);
   Assert.AreEqual('btnOkClick (2)', mHeaders[0]);
   Assert.AreEqual(-1, mItems[0]);
   Assert.AreEqual(0, mItems[1]);
@@ -283,7 +301,7 @@ begin
   Assert.AreEqual(-1, mItems[3]);
   Assert.AreEqual(Integer(Length(FRows) + Length(mHeaders)), Integer(Length(mItems)));
   // Nach Komponente: der Handler ohne Zuweisung steht unter der Überschrift ohne Gruppe.
-  mItems := TAtlasEventMap.Layout(FRows, TAtlasEventGroup.Component, '-', mHeaders);
+  mItems := EventMapLogic.Layout(FRows, TAtlasEventGroup.Component, '-', mHeaders);
   Assert.AreEqual('btnOk|actOk|edtName|-|frmKunden', string.Join('|', mHeaders));
   mHeaders := nil;
   mItems := nil;
@@ -318,10 +336,10 @@ begin
     mHandlers[mIndex].IsEvent := True;
   end;
   mWatch := TStopwatch.StartNew;
-  mRows := TAtlasEventMap.Rows(mObjects, mHandlers);
-  mRows := TAtlasEventMap.Sorted(TAtlasEventMap.Filter(mRows, '', '', False), TAtlasEventGroup.Component);
-  mItems := TAtlasEventMap.Layout(mRows, TAtlasEventGroup.Component, '-', mHeaders);
-  mItems := TAtlasEventMap.Layout(TAtlasEventMap.Sorted(mRows, TAtlasEventGroup.Handler), TAtlasEventGroup.Handler,
+  mRows := EventMapLogic.Rows(mObjects, mHandlers);
+  mRows := EventMapLogic.Sorted(EventMapLogic.Filter(mRows, '', '', False), TAtlasEventGroup.Component);
+  mItems := EventMapLogic.Layout(mRows, TAtlasEventGroup.Component, '-', mHeaders);
+  mItems := EventMapLogic.Layout(EventMapLogic.Sorted(mRows, TAtlasEventGroup.Handler), TAtlasEventGroup.Handler,
     '-', mHeaders);
   mWatch.Stop;
   Assert.AreEqual(cButtons, Integer(Length(mRows)));
@@ -341,15 +359,15 @@ var
   mDecl, mFirst, mLast: Integer;
 begin
   // Zeilen ab 0: Deklaration in der Klasse, Rumpf samt der folgenden Leerzeile (davor steht schon eine).
-  Assert.IsTrue(TAtlasEventMap.HandlerRange(cUnit, 'TfrmKunden', 'btnOkClick', mDecl, mFirst, mLast));
+  Assert.IsTrue(EventMapLogic.HandlerRange(cUnit, 'TfrmKunden', 'btnOkClick', mDecl, mFirst, mLast));
   Assert.AreEqual(9, mDecl);
   Assert.AreEqual(25, mFirst);
   Assert.AreEqual(30, mLast);
-  Assert.IsFalse(TAtlasEventMap.HandlerRange(cUnit, 'TfrmKunden', 'GibtEsNicht', mDecl, mFirst, mLast));
+  Assert.IsFalse(EventMapLogic.HandlerRange(cUnit, 'TfrmKunden', 'GibtEsNicht', mDecl, mFirst, mLast));
   Assert.AreEqual(-1, mDecl);
 end;
 
-procedure TAtlasEventMapTests.ServiceMapsEventsForHosting;
+procedure TAtlasEventMapTests.MapsEventsForHosting;
 var
   mMap: IAtlasEventMap;
   mRows, mSorted: TArray<TAtlasEventRow>;
@@ -357,8 +375,8 @@ var
   mItems: TArray<Integer>;
   mDecl, mFirst, mLast: Integer;
 begin
-  mMap := TAtlasEventMapService.Create;
-  mRows := mMap.Rows(TAtlasFormModel.Parse(cDfm), mMap.Handlers(cUnit, 'TfrmKunden'));
+  mMap := TAtlasEventMap.Create;
+  mRows := mMap.Rows(FormModelLogic.Parse(cDfm), mMap.Handlers(cUnit, 'TfrmKunden'));
   Assert.AreEqual(6, Integer(Length(mRows)));
   Assert.AreEqual(1, Integer(Length(mMap.Filter(mRows, '', 'OnClick', False))));
   Assert.AreEqual(1, Integer(Length(mMap.Filter(mRows, 'edt', 'OnExit', True))));

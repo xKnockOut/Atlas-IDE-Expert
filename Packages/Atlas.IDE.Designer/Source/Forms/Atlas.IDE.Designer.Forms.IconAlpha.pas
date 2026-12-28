@@ -13,15 +13,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.IconAlpha;
 
 type
-  TAtlasIconAlpha = class
-  public
-    /// <summary>Pixel mit Alpha aus ABlack (auf Schwarz gemalt) und AWhite (auf Weiß gemalt), gleich lang; Farbe
-    /// nicht vormultipliziert. Bei ungleicher Länge leer.</summary>
-    class function Combine(const ABlack, AWhite: TArray<Cardinal>): TArray<Cardinal>; static;
-  end;
-
-  /// <summary>IAtlasIconAlpha über die Klassenmethoden von TAtlasIconAlpha (für das Hosting).</summary>
-  TAtlasIconAlphaService = class(TInterfacedObject, IAtlasIconAlpha)
+  TAtlasIconAlpha = class(TInterfacedObject, IAtlasIconAlpha)
   public
     /// <inheritdoc/>
     function Combine(const ABlack, AWhite: TArray<Cardinal>): TArray<Cardinal>;
@@ -57,7 +49,7 @@ end;
 
 { TAtlasIconAlpha }
 
-class function TAtlasIconAlpha.Combine(const ABlack, AWhite: TArray<Cardinal>): TArray<Cardinal>;
+function TAtlasIconAlpha.Combine(const ABlack, AWhite: TArray<Cardinal>): TArray<Cardinal>;
 var
   i, mShift, mAlpha, mSpread: Integer;
   mPixel: Cardinal;
@@ -88,13 +80,6 @@ begin
     end;
     Result[i] := mPixel;
   end;
-end;
-
-{ TAtlasIconAlphaService }
-
-function TAtlasIconAlphaService.Combine(const ABlack, AWhite: TArray<Cardinal>): TArray<Cardinal>;
-begin
-  Result := TAtlasIconAlpha.Combine(ABlack, AWhite);
 end;
 
 end.

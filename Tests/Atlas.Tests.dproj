@@ -7243,7 +7243,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StateLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StoredButtons.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.StoredButtons.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.Instances.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.LayoutLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.ToolLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.ModelLogic.pas"/>

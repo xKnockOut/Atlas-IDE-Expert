@@ -19,40 +19,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.EventMap;
 
 type
-  TAtlasEventMap = class
-  public
-    /// <summary>Veröffentlichte Methoden der Klasse AFormClass in AUnit mit ihrem Rumpf.</summary>
-    class function Handlers(const AUnit, AFormClass: string): TArray<TAtlasEventHandler>; static;
-    /// <summary>Eine Zeile je Zuweisung, danach je Ereignis-Handler ohne Zuweisung.</summary>
-    class function Rows(const AObjects: TArray<TAtlasFormObject>;
-      const AHandlers: TArray<TAtlasEventHandler>): TArray<TAtlasEventRow>; static;
-    /// <summary>AText in Komponente oder Handler; AEvent leer = alle Ereignisse.</summary>
-    class function Filter(const ARows: TArray<TAtlasEventRow>; const AText, AEvent: string;
-      AOnlyFindings: Boolean): TArray<TAtlasEventRow>; static;
-    /// <summary>Schlüssel der Zeile ARow für die Gruppierung AGroup (Ereignis, Handler oder Komponente).</summary>
-    class function GroupKey(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string; static;
-    /// <summary>Nach dem Schlüssel von AGroup sortiert, sonst in der Reihenfolge von ARows.</summary>
-    class function Sorted(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup): TArray<TAtlasEventRow>;
-      static;
-    /// <summary>Vorkommende Ereignisse, sortiert, ohne Doppelte.</summary>
-    class function Events(const ARows: TArray<TAtlasEventRow>): TArray<string>; static;
-    /// <summary>Listenaufbau nach AGroup: Zeilennummern in ARows, -1 für eine Überschrift; AHeaders in der Reihenfolge
-    /// ihres ersten Auftretens (k-te -1 = AHeaders[k]). Leerer Schlüssel unter ANoGroup, beim Handler die Zahl der
-    /// Zuweisungen in Klammern.</summary>
-    class function Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup; const ANoGroup: string;
-      out AHeaders: TArray<string>): TArray<Integer>; static;
-    /// <summary>Zeilen von AHandler: Deklaration ADecl, Rumpf AFirst..ALast (samt einer Leerzeile, die sonst doppelt
-    /// stünde); False ohne Deklaration oder Rumpf.</summary>
-    class function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
-      static;
-    /// <summary>AUnit ohne Deklaration und Rumpf von AHandler; AUnit unverändert, wenn es ihn nicht gibt.</summary>
-    class function RemoveHandler(const AUnit, AFormClass, AHandler: string): string; static;
-    /// <summary>Text ohne Kommentare, Leerraum und Großschreibung (für „leer“).</summary>
-    class function Skeleton(const AText: string): string; static;
-  end;
-
-  /// <summary>IAtlasEventMap über die Klassenmethoden von TAtlasEventMap (für das Hosting).</summary>
-  TAtlasEventMapService = class(TInterfacedObject, IAtlasEventMap)
+  TAtlasEventMap = class(TInterfacedObject, IAtlasEventMap)
   public
     /// <inheritdoc/>
     function Handlers(const AUnit, AFormClass: string): TArray<TAtlasEventHandler>;
@@ -73,6 +40,10 @@ type
       out AHeaders: TArray<string>): TArray<Integer>;
     /// <inheritdoc/>
     function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
+    /// <summary>AUnit ohne Deklaration und Rumpf von AHandler; AUnit unverändert, wenn es ihn nicht gibt.</summary>
+    function RemoveHandler(const AUnit, AFormClass, AHandler: string): string;
+    /// <summary>Text ohne Kommentare, Leerraum und Großschreibung (für „leer“).</summary>
+    class function Skeleton(const AText: string): string; static;
   end;
 
 implementation
@@ -90,7 +61,7 @@ const
 
 { TAtlasEventMap }
 
-class function TAtlasEventMap.GroupKey(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string;
+function TAtlasEventMap.GroupKey(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string;
 begin
   case AGroup of
     TAtlasEventGroup.Event:
@@ -109,7 +80,7 @@ begin
     SameText(AText, 'strict private') or SameText(AText, 'strict protected');
 end;
 
-class function TAtlasEventMap.Handlers(const AUnit, AFormClass: string): TArray<TAtlasEventHandler>;
+function TAtlasEventMap.Handlers(const AUnit, AFormClass: string): TArray<TAtlasEventHandler>;
 var
   mUnit: TAtlasFormUnit;
   mFirst, mLast, mIndex: Integer;
@@ -258,7 +229,7 @@ begin
   end;
 end;
 
-class function TAtlasEventMap.Rows(const AObjects: TArray<TAtlasFormObject>;
+function TAtlasEventMap.Rows(const AObjects: TArray<TAtlasFormObject>;
   const AHandlers: TArray<TAtlasEventHandler>): TArray<TAtlasEventRow>;
 var
   mObject: TAtlasFormObject;
@@ -302,7 +273,7 @@ begin
   Result := Result and (not AOnlyFindings or (ARow.Finding <> TAtlasEventFinding.None));
 end;
 
-class function TAtlasEventMap.Filter(const ARows: TArray<TAtlasEventRow>; const AText, AEvent: string;
+function TAtlasEventMap.Filter(const ARows: TArray<TAtlasEventRow>; const AText, AEvent: string;
   AOnlyFindings: Boolean): TArray<TAtlasEventRow>;
 var
   mRow: TAtlasEventRow;
@@ -322,7 +293,7 @@ begin
   SetLength(Result, mCount);
 end;
 
-class function TAtlasEventMap.Sorted(const ARows: TArray<TAtlasEventRow>;
+function TAtlasEventMap.Sorted(const ARows: TArray<TAtlasEventRow>;
   AGroup: TAtlasEventGroup): TArray<TAtlasEventRow>;
 var
   mIndex: Integer;
@@ -355,7 +326,7 @@ begin
   end;
 end;
 
-class function TAtlasEventMap.Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup;
+function TAtlasEventMap.Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup;
   const ANoGroup: string; out AHeaders: TArray<string>): TArray<Integer>;
 var
   mIndex, mGroup, mCount: Integer;
@@ -411,7 +382,7 @@ begin
   end;
 end;
 
-class function TAtlasEventMap.Events(const ARows: TArray<TAtlasEventRow>): TArray<string>;
+function TAtlasEventMap.Events(const ARows: TArray<TAtlasEventRow>): TArray<string>;
 var
   mRow: TAtlasEventRow;
   mIndex, mPlace: Integer;
@@ -444,7 +415,7 @@ begin
   end;
 end;
 
-class function TAtlasEventMap.HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst,
+function TAtlasEventMap.HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst,
   ALast: Integer): Boolean;
 var
   mUnit: TAtlasFormUnit;
@@ -476,7 +447,7 @@ begin
   Result := ADecl >= 0;
 end;
 
-class function TAtlasEventMap.RemoveHandler(const AUnit, AFormClass, AHandler: string): string;
+function TAtlasEventMap.RemoveHandler(const AUnit, AFormClass, AHandler: string): string;
 var
   mUnit: TAtlasFormUnit;
   mDecl, mFirst, mLast: Integer;
@@ -538,53 +509,6 @@ begin
   finally
     mBuilder.Free;
   end;
-end;
-
-{ TAtlasEventMapService }
-
-function TAtlasEventMapService.Handlers(const AUnit, AFormClass: string): TArray<TAtlasEventHandler>;
-begin
-  Result := TAtlasEventMap.Handlers(AUnit, AFormClass);
-end;
-
-function TAtlasEventMapService.Rows(const AObjects: TArray<TAtlasFormObject>;
-    const AHandlers: TArray<TAtlasEventHandler>): TArray<TAtlasEventRow>;
-begin
-  Result := TAtlasEventMap.Rows(AObjects, AHandlers);
-end;
-
-function TAtlasEventMapService.Filter(const ARows: TArray<TAtlasEventRow>; const AText, AEvent: string;
-    AOnlyFindings: Boolean): TArray<TAtlasEventRow>;
-begin
-  Result := TAtlasEventMap.Filter(ARows, AText, AEvent, AOnlyFindings);
-end;
-
-function TAtlasEventMapService.GroupKey(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string;
-begin
-  Result := TAtlasEventMap.GroupKey(ARow, AGroup);
-end;
-
-function TAtlasEventMapService.Sorted(const ARows: TArray<TAtlasEventRow>;
-    AGroup: TAtlasEventGroup): TArray<TAtlasEventRow>;
-begin
-  Result := TAtlasEventMap.Sorted(ARows, AGroup);
-end;
-
-function TAtlasEventMapService.Events(const ARows: TArray<TAtlasEventRow>): TArray<string>;
-begin
-  Result := TAtlasEventMap.Events(ARows);
-end;
-
-function TAtlasEventMapService.Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup;
-  const ANoGroup: string; out AHeaders: TArray<string>): TArray<Integer>;
-begin
-  Result := TAtlasEventMap.Layout(ARows, AGroup, ANoGroup, AHeaders);
-end;
-
-function TAtlasEventMapService.HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst,
-    ALast: Integer): Boolean;
-begin
-  Result := TAtlasEventMap.HandlerRange(AUnit, AFormClass, AHandler, ADecl, AFirst, ALast);
 end;
 
 end.

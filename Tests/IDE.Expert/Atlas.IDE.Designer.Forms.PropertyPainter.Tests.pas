@@ -33,7 +33,7 @@ type
     [Test]
     procedure MemoryJson;
     [Test]
-    procedure ServicePaintsForHosting;
+    procedure PaintsForHosting;
     [Test]
     procedure StoredMemoryServesHosting;
   end;
@@ -44,6 +44,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.PropertyPainter,
   Atlas.IDE.Designer.Forms.Contract.PropertyPainter;
+
+/// <summary>Prüfling als IAtlasPropertyPainter.</summary>
+function PropertyPainterLogic: IAtlasPropertyPainter;
+begin
+  Result := TAtlasPropertyPainter.Create;
+end;
 
 function P(const APath, AType: string): TAtlasPaintProperty;
 begin
@@ -100,15 +106,15 @@ procedure TAtlasPropertyPainterTests.ParseGroupList;
 begin
   Assert.AreEqual<TAtlasPaintGroups>([TAtlasPaintGroup.Font, TAtlasPaintGroup.Colors, TAtlasPaintGroup.Size,
     TAtlasPaintGroup.Layout],
-    TAtlasPropertyPainter.ParseGroups('font, colors,size ;layout, unknown'));
-  Assert.AreEqual<TAtlasPaintGroups>([], TAtlasPropertyPainter.ParseGroups(''));
+    PropertyPainterLogic.ParseGroups('font, colors,size ;layout, unknown'));
+  Assert.AreEqual<TAtlasPaintGroups>([], PropertyPainterLogic.ParseGroups(''));
 end;
 
 procedure TAtlasPropertyPainterTests.RowsNestUnderNode;
 begin
   Assert.AreEqual('[font] Font> Font.Name(1) Font.Style(1) Font.Size(1) [size] Width Height [position] Left Top ' +
     '[layout] Anchors [text] Caption [events] OnClick [other] BevelKind',
-    RowsText(TAtlasPropertyPainter.Rows(ButtonProps)).Replace('(-1)', ''));
+    RowsText(PropertyPainterLogic.Rows(ButtonProps)).Replace('(-1)', ''));
 end;
 
 procedure TAtlasPropertyPainterTests.PreselectByGroups;
@@ -116,9 +122,9 @@ var
   mRows: TArray<TAtlasPaintRow>;
   mChosen: TArray<string>;
 begin
-  mRows := TAtlasPropertyPainter.Rows(ButtonProps);
-  mChosen := TAtlasPropertyPainter.Chosen(mRows, TAtlasPropertyPainter.Preselect(mRows,
-    TAtlasPropertyPainter.ParseGroups('font, colors, size, layout'), nil, False));
+  mRows := PropertyPainterLogic.Rows(ButtonProps);
+  mChosen := PropertyPainterLogic.Chosen(mRows, PropertyPainterLogic.Preselect(mRows,
+    PropertyPainterLogic.ParseGroups('font, colors, size, layout'), nil, False));
   Assert.AreEqual('Font.Name,Font.Style,Font.Size,Width,Height,Anchors', string.Join(',', mChosen));
 end;
 
@@ -127,9 +133,9 @@ var
   mRows: TArray<TAtlasPaintRow>;
   mChecked: TArray<Boolean>;
 begin
-  mRows := TAtlasPropertyPainter.Rows(ButtonProps);
-  mChecked := TAtlasPropertyPainter.Preselect(mRows, [TAtlasPaintGroup.Font], ['font.style', 'Caption'], True);
-  Assert.AreEqual('Font.Style,Caption', string.Join(',', TAtlasPropertyPainter.Chosen(mRows, mChecked)));
+  mRows := PropertyPainterLogic.Rows(ButtonProps);
+  mChecked := PropertyPainterLogic.Preselect(mRows, [TAtlasPaintGroup.Font], ['font.style', 'Caption'], True);
+  Assert.AreEqual('Font.Style,Caption', string.Join(',', PropertyPainterLogic.Chosen(mRows, mChecked)));
   Assert.IsFalse(mChecked[1], 'Knoten Font nur mit allen Kindern');
 end;
 
@@ -138,10 +144,10 @@ var
   mRows: TArray<TAtlasPaintRow>;
   mChecked: TArray<Boolean>;
 begin
-  mRows := TAtlasPropertyPainter.Rows(ButtonProps);
+  mRows := PropertyPainterLogic.Rows(ButtonProps);
   SetLength(mChecked, Length(mRows));
   mChecked[1] := True;
-  Assert.AreEqual('Font.Name,Font.Style,Font.Size', string.Join(',', TAtlasPropertyPainter.Chosen(mRows, mChecked)));
+  Assert.AreEqual('Font.Name,Font.Style,Font.Size', string.Join(',', PropertyPainterLogic.Chosen(mRows, mChecked)));
 end;
 
 procedure TAtlasPropertyPainterTests.MatchTypes;
@@ -150,7 +156,7 @@ var
   mApply: TArray<string>;
 begin
   // Vom TButton auf ein TLabel: Schrift passt, BevelKind fehlt, Width hat anderen Typ (konstruiert).
-  mApply := TAtlasPropertyPainter.Match(ButtonProps, ['Font.Name', 'Font.Style', 'BevelKind', 'Width'],
+  mApply := PropertyPainterLogic.Match(ButtonProps, ['Font.Name', 'Font.Style', 'BevelKind', 'Width'],
     [P('Font.Name', 'TFontName'), P('Font.Style', 'TFontStyles'), P('Width', 'Int64')], mSkipped);
   Assert.AreEqual('Font.Name,Font.Style', string.Join(',', mApply));
   Assert.AreEqual('BevelKind,Width', string.Join(',', mSkipped));
@@ -160,9 +166,9 @@ procedure TAtlasPropertyPainterTests.EventHandlerTypes;
 var
   mSkipped: TArray<string>;
 begin
-  Assert.AreEqual(1, Integer(Length(TAtlasPropertyPainter.Match(ButtonProps, ['OnClick'],
+  Assert.AreEqual(1, Integer(Length(PropertyPainterLogic.Match(ButtonProps, ['OnClick'],
     [TAtlasPaintProperty.Create('OnClick', 'TNotifyEvent', True)], mSkipped))));
-  Assert.AreEqual(0, Integer(Length(TAtlasPropertyPainter.Match(ButtonProps, ['OnClick'],
+  Assert.AreEqual(0, Integer(Length(PropertyPainterLogic.Match(ButtonProps, ['OnClick'],
     [TAtlasPaintProperty.Create('OnClick', 'TMouseEvent', True)], mSkipped))), 'anderer Handler-Typ');
   Assert.AreEqual('OnClick', mSkipped[0]);
 end;
@@ -190,16 +196,16 @@ begin
   end;
 end;
 
-procedure TAtlasPropertyPainterTests.ServicePaintsForHosting;
+procedure TAtlasPropertyPainterTests.PaintsForHosting;
 var
   mPainter: IAtlasPropertyPainter;
   mRows: TArray<TAtlasPaintRow>;
   mSkipped: TArray<string>;
 begin
-  mPainter := TAtlasPropertyPainterService.Create;
+  mPainter := TAtlasPropertyPainter.Create;
   Assert.AreEqual<TAtlasPaintGroups>([TAtlasPaintGroup.Font, TAtlasPaintGroup.Size], mPainter.ParseGroups('size,font'));
   mRows := mPainter.Rows(ButtonProps);
-  Assert.AreEqual(RowsText(TAtlasPropertyPainter.Rows(ButtonProps)), RowsText(mRows));
+  Assert.AreEqual(RowsText(PropertyPainterLogic.Rows(ButtonProps)), RowsText(mRows));
   Assert.AreEqual('Font.Style,Caption', string.Join(',', mPainter.Chosen(mRows,
     mPainter.Preselect(mRows, [TAtlasPaintGroup.Font], ['font.style', 'Caption'], True))));
   Assert.AreEqual('Font.Name,Font.Style,Font.Size', string.Join(',', mPainter.Chosen(mRows,
@@ -215,7 +221,7 @@ var
   mMemories: IAtlasPaintMemories;
   mPaths: TArray<string>;
 begin
-  mMemories := TAtlasPaintMemoriesService.Create;
+  mMemories := TAtlasPaintMemories.Create;
   mMemory := mMemories.New;
   mLoaded := mMemories.New;
   mMemory.Put('TButton', ['Font.Style', 'Width']);

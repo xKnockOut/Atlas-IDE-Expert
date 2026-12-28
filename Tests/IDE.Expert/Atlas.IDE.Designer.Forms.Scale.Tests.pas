@@ -40,7 +40,7 @@ type
     [Test]
     procedure MultiLineTextKeepsLines;
     [Test]
-    procedure ServiceScalesForHosting;
+    procedure ScalesForHosting;
   end;
 
 implementation
@@ -52,6 +52,12 @@ uses
   Atlas.IDE.Designer.Forms.Scale,
   Atlas.IDE.Designer.Forms.Contract.Scale,
   Atlas.IDE.Designer.Forms.TestSupport;
+
+/// <summary>Prüfling als IAtlasFormScale.</summary>
+function FormScaleLogic: IAtlasFormScale;
+begin
+  Result := TAtlasFormScale.Create;
+end;
 
 const
   cCharWidth = 6;
@@ -107,26 +113,32 @@ end;
 
 procedure TAtlasFormScaleTests.ValueRoundsLikeMulDiv;
 begin
-  Assert.AreEqual(113, TAtlasFormScale.Value(75, 96, 144));
-  Assert.AreEqual(-18, TAtlasFormScale.Value(-12, 96, 144));
-  Assert.AreEqual(-17, TAtlasFormScale.Value(-11, 96, 144), 'halbe Pixel von der Null weg');
-  Assert.AreEqual(1, TAtlasFormScale.Value(1, 96, 120));
-  Assert.AreEqual(5, TAtlasFormScale.Value(5, 96, 96));
-  Assert.AreEqual(5, TAtlasFormScale.Value(5, 0, 144), 'ohne PixelsPerInch bleibt der Wert');
+  Assert.AreEqual(113, FormScaleLogic.Value(75, 96, 144));
+  Assert.AreEqual(-18, FormScaleLogic.Value(-12, 96, 144));
+  Assert.AreEqual(-17, FormScaleLogic.Value(-11, 96, 144), 'halbe Pixel von der Null weg');
+  Assert.AreEqual(1, FormScaleLogic.Value(1, 96, 120));
+  Assert.AreEqual(5, FormScaleLogic.Value(5, 96, 96));
+  Assert.AreEqual(5, FormScaleLogic.Value(5, 0, 144), 'ohne PixelsPerInch bleibt der Wert');
 end;
 
 procedure TAtlasFormScaleTests.NodesScaleSeparately;
 var
   mNodes: TArray<TAtlasLayoutNode>;
+  mScale: TAtlasFormScale;
 begin
-  mNodes := [Node('btn', -1, 10, 10, 75, 25)];
-  mNodes[0].Margins := Rect(3, 3, 3, 3);
-  mNodes[0].MinWidth := 50;
-  mNodes := TAtlasFormScale.Nodes(mNodes, 96, 144);
-  // Breite 112,5 → 113 und Höhe 37,5 → 38 einzeln gerundet.
-  AssertRect(Rect(15, 15, 128, 53), mNodes[0].Bounds);
-  AssertRect(Rect(5, 5, 5, 5), mNodes[0].Margins);
-  Assert.AreEqual(75, mNodes[0].MinWidth);
+  mScale := TAtlasFormScale.Create;
+  try
+    mNodes := [Node('btn', -1, 10, 10, 75, 25)];
+    mNodes[0].Margins := Rect(3, 3, 3, 3);
+    mNodes[0].MinWidth := 50;
+    mNodes := mScale.Nodes(mNodes, 96, 144);
+    // Breite 112,5 → 113 und Höhe 37,5 → 38 einzeln gerundet.
+    AssertRect(Rect(15, 15, 128, 53), mNodes[0].Bounds);
+    AssertRect(Rect(5, 5, 5, 5), mNodes[0].Margins);
+    Assert.AreEqual(75, mNodes[0].MinWidth);
+  finally
+    mScale.Free;
+  end;
 end;
 
 procedure TAtlasFormScaleTests.LongText;
@@ -141,11 +153,11 @@ procedure TAtlasFormScaleTests.ParseLevels;
 var
   mLevels: TArray<Integer>;
 begin
-  mLevels := TAtlasFormScale.ParseLevels('100, 125 %; 30, kaputt, 200');
+  mLevels := FormScaleLogic.ParseLevels('100, 125 %; 30, kaputt, 200');
   Assert.AreEqual(3, Integer(Length(mLevels)));
   Assert.AreEqual(125, mLevels[1]);
   Assert.AreEqual(200, mLevels[2]);
-  mLevels := TAtlasFormScale.ParseLevels('');
+  mLevels := FormScaleLogic.ParseLevels('');
   Assert.AreEqual(1, Integer(Length(mLevels)));
   Assert.AreEqual(100, mLevels[0]);
 end;
@@ -156,10 +168,10 @@ var
   mFinding: TAtlasLayoutFinding;
 begin
   // 9 Zeichen: bei 100 % 54 px in 56 px, bei 150 % 90 px in 84 px.
-  mView := TAtlasFormScale.View([Node('lbl', -1, 8, 8, 56, 13)], [Text('Speichern', 0)], Setup(96, 300, 200),
+  mView := FormScaleLogic.View([Node('lbl', -1, 8, 8, 56, 13)], [Text('Speichern', 0)], Setup(96, 300, 200),
     FixedWidth());
   Assert.IsFalse(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding), '100 %');
-  mView := TAtlasFormScale.View([Node('lbl', -1, 8, 8, 56, 13)], [Text('Speichern', 0)], Setup(144, 300, 200),
+  mView := FormScaleLogic.View([Node('lbl', -1, 8, 8, 56, 13)], [Text('Speichern', 0)], Setup(144, 300, 200),
     FixedWidth());
   Assert.IsTrue(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding), '150 %');
   Assert.AreEqual(6, mFinding.Amount);
@@ -173,11 +185,11 @@ var
   mFinding: TAtlasLayoutFinding;
 begin
   mSetup := Setup(96, 300, 200);
-  mView := TAtlasFormScale.View([Node('btn', -1, 8, 8, 75, 25)], [Text('&Speichern', 16)], mSetup, FixedWidth());
+  mView := FormScaleLogic.View([Node('btn', -1, 8, 8, 75, 25)], [Text('&Speichern', 16)], mSetup, FixedWidth());
   Assert.AreEqual('Speichern', mView.Texts[0], '„&“ zählt nicht');
   Assert.IsFalse(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding), 'Original passt');
   mSetup.LongFactor := 30;
-  mView := TAtlasFormScale.View([Node('btn', -1, 8, 8, 75, 25)], [Text('&Speichern', 16)], mSetup, FixedWidth());
+  mView := FormScaleLogic.View([Node('btn', -1, 8, 8, 75, 25)], [Text('&Speichern', 16)], mSetup, FixedWidth());
   Assert.AreEqual('SpeichernSpe', mView.Texts[0]);
   Assert.IsTrue(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding), 'lang');
   Assert.AreEqual(13, mFinding.Amount);
@@ -191,7 +203,7 @@ var
 begin
   mTexts := [Default(TAtlasScaleText), Text('Sehr langer Text', 0)];
   mTexts[1].AutoSize := True;
-  mView := TAtlasFormScale.View([Node('pnl', -1, 0, 0, 150, 50), Node('lbl', 0, 100, 10, 30, 13)], mTexts,
+  mView := FormScaleLogic.View([Node('pnl', -1, 0, 0, 150, 50), Node('lbl', 0, 100, 10, 30, 13)], mTexts,
     Setup(96, 300, 200), FixedWidth());
   Assert.AreEqual(196, mView.Bounds[1].Right, 'wächst mit dem Text');
   Assert.IsFalse(Has(mView.Findings, 1, TAtlasLayoutProblem.Clipped, mFinding), 'AutoSize schneidet nicht ab');
@@ -208,13 +220,13 @@ begin
   mSetup := Setup(96, 600, 800);
   mSetup.Frame := TSize.Create(16, 39);
   mSetup.Screen := TSize.Create(1366, 768);
-  mView := TAtlasFormScale.View([], [], mSetup, FixedWidth());
+  mView := FormScaleLogic.View([], [], mSetup, FixedWidth());
   Assert.AreEqual(681, mView.Usable.cy, 'ohne Rahmen und Taskleiste');
   Assert.IsTrue(Has(mView.Findings, -1, TAtlasLayoutProblem.ScreenHeight, mFinding));
   Assert.AreEqual(119, mFinding.Amount);
   Assert.IsFalse(Has(mView.Findings, -1, TAtlasLayoutProblem.ScreenWidth, mFinding));
   mSetup.Screen := TSize.Create(0, 0);
-  mView := TAtlasFormScale.View([], [], mSetup, FixedWidth());
+  mView := FormScaleLogic.View([], [], mSetup, FixedWidth());
   Assert.AreEqual(0, Integer(Length(mView.Findings)), 'kein Limit');
 end;
 
@@ -228,7 +240,7 @@ begin
   mSetup.Scaled := False;
   mSetup.Frame := TSize.Create(16, 40);
   mSetup.Screen := TSize.Create(1366, 768);
-  mView := TAtlasFormScale.View([Node('btn', -1, 10, 10, 75, 25)], [Default(TAtlasScaleText)], mSetup,
+  mView := FormScaleLogic.View([Node('btn', -1, 10, 10, 75, 25)], [Default(TAtlasScaleText)], mSetup,
     FixedWidth());
   AssertRect(Rect(10, 10, 85, 35), mView.Bounds[0]);
   Assert.AreEqual(600, mView.Client.cy);
@@ -245,7 +257,7 @@ var
 begin
   mTexts := [Text('Ein sehr langer Hinweistext', 0)];
   mTexts[0].WordWrap := True;
-  mView := TAtlasFormScale.View([Node('lbl', -1, 8, 8, 50, 40)], mTexts, Setup(96, 300, 200), FixedWidth());
+  mView := FormScaleLogic.View([Node('lbl', -1, 8, 8, 50, 40)], mTexts, Setup(96, 300, 200), FixedWidth());
   Assert.IsFalse(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding));
 end;
 
@@ -258,7 +270,7 @@ begin
   mSetup := Setup(96, 1400, 400);
   mSetup.Frame := TSize.Create(16, 39);
   mSetup.Screen := TSize.Create(1366, 768);
-  mView := TAtlasFormScale.View([], [], mSetup, FixedWidth());
+  mView := FormScaleLogic.View([], [], mSetup, FixedWidth());
   Assert.AreEqual(1350, mView.Usable.cx, 'ohne Rahmen');
   Assert.IsTrue(Has(mView.Findings, -1, TAtlasLayoutProblem.ScreenWidth, mFinding));
   Assert.AreEqual(50, mFinding.Amount);
@@ -271,20 +283,20 @@ var
   mFinding: TAtlasLayoutFinding;
 begin
   // Die breiteste Zeile zählt: „Nummer“ (36 px) passt in 40 px, der ganze Text in einer Zeile nicht.
-  mView := TAtlasFormScale.View([Node('lbl', -1, 8, 8, 40, 30)], [Text('Kunde'#10'Nummer', 0)], Setup(96, 300, 200),
+  mView := FormScaleLogic.View([Node('lbl', -1, 8, 8, 40, 30)], [Text('Kunde'#10'Nummer', 0)], Setup(96, 300, 200),
     FixedWidth());
   Assert.AreEqual('Kunde'#10'Nummer', mView.Texts[0]);
   Assert.IsFalse(Has(mView.Findings, 0, TAtlasLayoutProblem.Clipped, mFinding));
 end;
 
-procedure TAtlasFormScaleTests.ServiceScalesForHosting;
+procedure TAtlasFormScaleTests.ScalesForHosting;
 var
   mScale: IAtlasFormScale;
   mView: TAtlasScaleView;
   mFinding: TAtlasLayoutFinding;
   mLevels: TArray<Integer>;
 begin
-  mScale := TAtlasFormScaleService.Create;
+  mScale := TAtlasFormScale.Create;
   Assert.AreEqual(113, mScale.Value(75, 96, 144));
   Assert.AreEqual(94, mScale.Value(75, 120, 150));
   mLevels := mScale.ParseLevels('100, 125 %; 30');

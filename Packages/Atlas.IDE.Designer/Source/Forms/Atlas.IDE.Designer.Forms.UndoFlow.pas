@@ -26,19 +26,17 @@ uses
   System.SysUtils,
   System.Classes,
   System.Generics.Collections,
-  Atlas.IDE.Designer.Forms.Undo,
   Atlas.IDE.Designer.Forms.Contract.Undo,
   Atlas.IDE.Designer.Forms.Contract.UndoApply,
   Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Forms.Surface,
-  Atlas.IDE.Designer.Forms.Contract.UndoFlow,
-  Atlas.IDE.Designer.Forms.Instances;
+  Atlas.IDE.Designer.Forms.Contract.UndoFlow;
 
 type
-  TAtlasDesignerUndoFlow = class(TAtlasDesignSurfaceListener)
+  TAtlasDesignerUndoFlow = class(TAtlasDesignSurfaceListener, IAtlasDesignerUndoFlow)
   private
     /// <summary>Verlauf je Formular (Wurzelkomponente im Designer).</summary>
-    FHistories: TObjectDictionary<TComponent, TAtlasFormUndoHistory>;
+    FHistories: TDictionary<TComponent, IAtlasFormUndoHistory>;
     /// <summary>Designer, dessen Stand nach dem laufenden Ereignis zu erfassen ist.</summary>
     FPending: IAtlasDesignSurface;
     FQueued: Boolean;
@@ -52,50 +50,31 @@ type
     /// <summary>Merkt ASurface zum Erfassen nach dem laufenden Ereignis vor.</summary>
     procedure Queue(const ASurface: IAtlasDesignSurface);
     /// <summary>Verlauf des Formulars ARoot; legt ihn bei Bedarf an.</summary>
-    function HistoryOf(ARoot: TComponent): TAtlasFormUndoHistory;
-    /// <summary>Schreibzugriff auf Enabled; aus vergisst alle Verläufe.</summary>
-    procedure SetEnabled(AValue: Boolean);
+    function HistoryOf(ARoot: TComponent): IAtlasFormUndoHistory;
+    /// <inheritdoc/>
+    procedure SetEnabled(const AValue: Boolean);
+    /// <inheritdoc/>
+    function GetEnabled: Boolean;
+    /// <inheritdoc/>
+    function GetMaxSteps: Integer;
+    /// <inheritdoc/>
+    procedure SetMaxSteps(const AValue: Integer);
+    /// <inheritdoc/>
+    function GetOnQueue: TProc;
+    /// <inheritdoc/>
+    procedure SetOnQueue(const AValue: TProc);
   public
     /// <summary>AWords: Texte der Schritte, AReasons: Gründe beim Zurückladen.</summary>
     constructor Create(const AWords: TAtlasUndoWords; const AReasons: TAtlasUndoReasons);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure ItemsChanged(const ASurface: IAtlasDesignSurface); override;
+    /// <inheritdoc/>
     procedure SelectionChanged(const ASurface: IAtlasDesignSurface); override;
+    /// <inheritdoc/>
     procedure Opened(const ASurface: IAtlasDesignSurface); override;
+    /// <inheritdoc/>
     procedure Closed(const ASurface: IAtlasDesignSurface); override;
-    /// <summary>Erfasst den Stand des zuletzt gemeldeten Designers; die IDE ruft es nach OnQueue.</summary>
-    procedure Capture;
-    /// <summary>Verlauf des Formulars in ASurface; False ohne Designer, ohne Formular oder ohne Verlauf.</summary>
-    function Active(const ASurface: IAtlasDesignSurface; out AHistory: TAtlasFormUndoHistory): Boolean;
-    /// <summary>Gibt es einen Stand vor dem aktuellen?</summary>
-    function CanUndo(const ASurface: IAtlasDesignSurface): Boolean;
-    /// <summary>Gibt es einen Stand nach dem aktuellen?</summary>
-    function CanRedo(const ASurface: IAtlasDesignSurface): Boolean;
-    /// <summary>Lädt den Stand AIndex des Verlaufs in den Designer; False, wenn es ihn nicht gibt.</summary>
-    function Restore(const ASurface: IAtlasDesignSurface; AIndex: Integer; out AOutcome: TAtlasUndoOutcome): Boolean;
-    /// <summary>Der aktuelle Stand wird neuer Ausgangsstand.</summary>
-    procedure Reset(const ASurface: IAtlasDesignSurface);
-    /// <summary>Anzahl der Formulare mit Verlauf.</summary>
-    function FormCount: Integer;
-    /// <summary>Aus: Verläufe weg, nichts wird erfasst.</summary>
-    property Enabled: Boolean read FEnabled write SetEnabled;
-    /// <summary>Höchstzahl der Schritte je Formular (designer.undoSteps).</summary>
-    property MaxSteps: Integer read FMaxSteps write FMaxSteps;
-    /// <summary>Ein Erfassen ist einzureihen: nach dem laufenden Ereignis Capture rufen.</summary>
-    property OnQueue: TProc read FOnQueue write FOnQueue;
-  end;
-
-  /// <summary>TAtlasDesignerUndoFlow als IAtlasDesignerUndoFlow für das Hosting.</summary>
-  TAtlasDesignerUndoFlowInstance = class(TAtlasHeldInstance<TAtlasDesignerUndoFlow>, IAtlasDesignerUndoFlow)
-  public
-    /// <inheritdoc/>
-    procedure ItemsChanged(const ASurface: IAtlasDesignSurface);
-    /// <inheritdoc/>
-    procedure SelectionChanged(const ASurface: IAtlasDesignSurface);
-    /// <inheritdoc/>
-    procedure Opened(const ASurface: IAtlasDesignSurface);
-    /// <inheritdoc/>
-    procedure Closed(const ASurface: IAtlasDesignSurface);
     /// <inheritdoc/>
     procedure Capture;
     /// <inheritdoc/>
@@ -111,21 +90,15 @@ type
     /// <inheritdoc/>
     function FormCount: Integer;
     /// <inheritdoc/>
-    function GetEnabled: Boolean;
+    property Enabled: Boolean read GetEnabled write SetEnabled;
     /// <inheritdoc/>
-    procedure SetEnabled(const AValue: Boolean);
+    property MaxSteps: Integer read GetMaxSteps write SetMaxSteps;
     /// <inheritdoc/>
-    function GetMaxSteps: Integer;
-    /// <inheritdoc/>
-    procedure SetMaxSteps(const AValue: Integer);
-    /// <inheritdoc/>
-    function GetOnQueue: TProc;
-    /// <inheritdoc/>
-    procedure SetOnQueue(const AValue: TProc);
+    property OnQueue: TProc read GetOnQueue write SetOnQueue;
   end;
 
   /// <summary>IAtlasUndoFlows über die Klassen dieser Unit.</summary>
-  TAtlasUndoFlowsService = class(TInterfacedObject, IAtlasUndoFlows)
+  TAtlasUndoFlows = class(TInterfacedObject, IAtlasUndoFlows)
   public
     /// <inheritdoc/>
     function New(const AWords: TAtlasUndoWords; const AReasons: TAtlasUndoReasons): IAtlasDesignerUndoFlow;
@@ -134,6 +107,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Designer.Forms.Undo,
   Atlas.IDE.Designer.Forms.UndoApply;
 
 const
@@ -144,7 +118,7 @@ const
 constructor TAtlasDesignerUndoFlow.Create(const AWords: TAtlasUndoWords; const AReasons: TAtlasUndoReasons);
 begin
   inherited Create;
-  FHistories := TObjectDictionary<TComponent, TAtlasFormUndoHistory>.Create([doOwnsValues]);
+  FHistories := TDictionary<TComponent, IAtlasFormUndoHistory>.Create;
   FWords := AWords;
   FReasons := AReasons;
   FEnabled := True;
@@ -159,7 +133,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasDesignerUndoFlow.SetEnabled(AValue: Boolean);
+procedure TAtlasDesignerUndoFlow.SetEnabled(const AValue: Boolean);
 begin
   FEnabled := AValue;
   if not AValue then
@@ -223,7 +197,7 @@ procedure TAtlasDesignerUndoFlow.Capture;
 var
   mSurface: IAtlasDesignSurface;
   mRoot: TComponent;
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
   mText: string;
 begin
   FQueued := False;
@@ -251,7 +225,7 @@ begin
   end;
 end;
 
-function TAtlasDesignerUndoFlow.HistoryOf(ARoot: TComponent): TAtlasFormUndoHistory;
+function TAtlasDesignerUndoFlow.HistoryOf(ARoot: TComponent): IAtlasFormUndoHistory;
 begin
   if not FHistories.TryGetValue(ARoot, Result) then
   begin
@@ -261,9 +235,9 @@ begin
 end;
 
 function TAtlasDesignerUndoFlow.Active(const ASurface: IAtlasDesignSurface;
-  out AHistory: TAtlasFormUndoHistory): Boolean;
+  out AHistory: IAtlasFormUndoHistory): Boolean;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   AHistory := nil;
   Result := FEnabled and (ASurface <> nil) and (ASurface.Root <> nil) and
@@ -276,14 +250,14 @@ end;
 
 function TAtlasDesignerUndoFlow.CanUndo(const ASurface: IAtlasDesignSurface): Boolean;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   Result := Active(ASurface, mHistory) and mHistory.CanUndo;
 end;
 
 function TAtlasDesignerUndoFlow.CanRedo(const ASurface: IAtlasDesignSurface): Boolean;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   Result := Active(ASurface, mHistory) and mHistory.CanRedo;
 end;
@@ -291,7 +265,7 @@ end;
 function TAtlasDesignerUndoFlow.Restore(const ASurface: IAtlasDesignSurface; AIndex: Integer;
   out AOutcome: TAtlasUndoOutcome): Boolean;
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
   mTarget: string;
   mApply: TAtlasDesignerUndoApply;
 begin
@@ -326,7 +300,7 @@ end;
 
 procedure TAtlasDesignerUndoFlow.Reset(const ASurface: IAtlasDesignSurface);
 var
-  mHistory: TAtlasFormUndoHistory;
+  mHistory: IAtlasFormUndoHistory;
 begin
   if Active(ASurface, mHistory) then
   begin
@@ -340,108 +314,37 @@ begin
   Result := FHistories.Count;
 end;
 
-{ TAtlasDesignerUndoFlowInstance }
-
-procedure TAtlasDesignerUndoFlowInstance.ItemsChanged(const ASurface: IAtlasDesignSurface);
+function TAtlasDesignerUndoFlow.GetEnabled: Boolean;
 begin
-  FImpl.ItemsChanged(ASurface);
+  Result := FEnabled;
 end;
 
-procedure TAtlasDesignerUndoFlowInstance.SelectionChanged(const ASurface: IAtlasDesignSurface);
+function TAtlasDesignerUndoFlow.GetMaxSteps: Integer;
 begin
-  FImpl.SelectionChanged(ASurface);
+  Result := FMaxSteps;
 end;
 
-procedure TAtlasDesignerUndoFlowInstance.Opened(const ASurface: IAtlasDesignSurface);
+procedure TAtlasDesignerUndoFlow.SetMaxSteps(const AValue: Integer);
 begin
-  FImpl.Opened(ASurface);
+  FMaxSteps := AValue;
 end;
 
-procedure TAtlasDesignerUndoFlowInstance.Closed(const ASurface: IAtlasDesignSurface);
+function TAtlasDesignerUndoFlow.GetOnQueue: TProc;
 begin
-  FImpl.Closed(ASurface);
+  Result := FOnQueue;
 end;
 
-procedure TAtlasDesignerUndoFlowInstance.Capture;
+procedure TAtlasDesignerUndoFlow.SetOnQueue(const AValue: TProc);
 begin
-  FImpl.Capture;
+  FOnQueue := AValue;
 end;
 
-function TAtlasDesignerUndoFlowInstance.Active(const ASurface: IAtlasDesignSurface;
-  out AHistory: IAtlasFormUndoHistory): Boolean;
-var
-  mHistory: TAtlasFormUndoHistory;
-begin
-  Result := FImpl.Active(ASurface, mHistory);
-  AHistory := nil;
-  if Result then
-  begin
-    AHistory := TAtlasFormUndoHistoryInstance.Create(mHistory, False);
-  end;
-end;
+{ TAtlasUndoFlows }
 
-function TAtlasDesignerUndoFlowInstance.CanUndo(const ASurface: IAtlasDesignSurface): Boolean;
-begin
-  Result := FImpl.CanUndo(ASurface);
-end;
-
-function TAtlasDesignerUndoFlowInstance.CanRedo(const ASurface: IAtlasDesignSurface): Boolean;
-begin
-  Result := FImpl.CanRedo(ASurface);
-end;
-
-function TAtlasDesignerUndoFlowInstance.Restore(const ASurface: IAtlasDesignSurface; AIndex: Integer;
-  out AOutcome: TAtlasUndoOutcome): Boolean;
-begin
-  Result := FImpl.Restore(ASurface, AIndex, AOutcome);
-end;
-
-procedure TAtlasDesignerUndoFlowInstance.Reset(const ASurface: IAtlasDesignSurface);
-begin
-  FImpl.Reset(ASurface);
-end;
-
-function TAtlasDesignerUndoFlowInstance.FormCount: Integer;
-begin
-  Result := FImpl.FormCount;
-end;
-
-function TAtlasDesignerUndoFlowInstance.GetEnabled: Boolean;
-begin
-  Result := FImpl.Enabled;
-end;
-
-procedure TAtlasDesignerUndoFlowInstance.SetEnabled(const AValue: Boolean);
-begin
-  FImpl.Enabled := AValue;
-end;
-
-function TAtlasDesignerUndoFlowInstance.GetMaxSteps: Integer;
-begin
-  Result := FImpl.MaxSteps;
-end;
-
-procedure TAtlasDesignerUndoFlowInstance.SetMaxSteps(const AValue: Integer);
-begin
-  FImpl.MaxSteps := AValue;
-end;
-
-function TAtlasDesignerUndoFlowInstance.GetOnQueue: TProc;
-begin
-  Result := FImpl.OnQueue;
-end;
-
-procedure TAtlasDesignerUndoFlowInstance.SetOnQueue(const AValue: TProc);
-begin
-  FImpl.OnQueue := AValue;
-end;
-
-{ TAtlasUndoFlowsService }
-
-function TAtlasUndoFlowsService.New(const AWords: TAtlasUndoWords;
+function TAtlasUndoFlows.New(const AWords: TAtlasUndoWords;
   const AReasons: TAtlasUndoReasons): IAtlasDesignerUndoFlow;
 begin
-  Result := TAtlasDesignerUndoFlowInstance.Create(TAtlasDesignerUndoFlow.Create(AWords, AReasons), True);
+  Result := TAtlasDesignerUndoFlow.Create(AWords, AReasons);
 end;
 
 end.

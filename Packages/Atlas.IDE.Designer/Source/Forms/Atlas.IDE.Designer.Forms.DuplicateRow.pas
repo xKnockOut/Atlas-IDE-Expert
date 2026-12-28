@@ -31,66 +31,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow;
 
 type
-  TAtlasDuplicateRow = class
-  public
-    /// <summary>Einträge der Liste, getrimmt, leere fallen weg.</summary>
-    class function ParseList(const AText: string): TArray<string>; static;
-    /// <summary>Anzahl der Kopien: Länge der Liste, sonst ACount (mindestens 1).</summary>
-    class function CopyCount(const AList: TArray<string>; ACount: Integer): Integer; static;
-    /// <summary>Umriss aller Rechtecke.</summary>
-    class function UnionOf(const ARects: TArray<TRect>): TRect; static;
-    /// <summary>Kleinster Abstand zu einem Nachbarn in Richtung ADirection (davor oder dahinter); -1 =
-    /// keiner.</summary>
-    class function DetectGap(const AGroup: TRect; const AOthers: TArray<TRect>;
-      ADirection: TAtlasDuplicateDirection): Integer; static;
-    /// <summary>Verschiebung der Kopie AIndex (ab 0) gegenüber dem Original.</summary>
-    class function Offset(const AGroup: TRect; ADirection: TAtlasDuplicateDirection; AGap, AIndex: Integer): TPoint;
-      static;
-    /// <summary>Lage der Kopien und der verschobenen übrigen Steuerelemente zur Anfrage ARequest; Bad markiert Kopien
-    /// außerhalb des Clients.</summary>
-    class function Layout(const ARequest: TAtlasDuplicateRequest): TAtlasDuplicateLayout; static;
-    /// <summary>Indizes der Steuerelemente hinter dem Block (darunter bzw. rechts davon).</summary>
-    class function Followers(const AGroup: TRect; const AOthers: TArray<TRect>;
-      ADirection: TAtlasDuplicateDirection): TArray<Integer>; static;
-    /// <summary>Kleinbuchstaben vor dem ersten Großbuchstaben („lbl“ in lblTelefon); '' = keins.</summary>
-    class function PrefixOf(const AName: string): string; static;
-    /// <summary>Listeneintrag als Bezeichner: Wörter groß beginnend zusammen, Umlaute umschrieben.</summary>
-    class function Identifier(const AEntry: string): string; static;
-    /// <summary>Name der Kopie AIndex (ab 0); AEntry = '' zählt hoch.</summary>
-    class function NameFor(const AName, AEntry: string; AIndex: Integer): string; static;
-    /// <summary>AName oder mit höherer Zahl am Ende, bis er nicht in ATaken steht (Groß/klein egal).</summary>
-    class function UniqueName(const AName: string; const ATaken: TArray<string>): string; static;
-    /// <summary>Namen [Kopie][Steuerelement], eindeutig gegen ATaken und untereinander.</summary>
-    class function Names(const ANames, AEntries: TArray<string>; ACount: Integer;
-      const ATaken: TArray<string>): TArray<TArray<string>>; static;
-    /// <summary>Caption der Kopie: AEntry (mit Doppelpunkt wie im Original); AEntry = '' lässt ACaption.</summary>
-    class function CaptionFor(const ACaption, AEntry: string): string; static;
-    /// <summary>TabOrder je Kopie und fokussierbarem Steuerelement, hinter AAfter.</summary>
-    class function TabOrders(AAfter, AWinCount, ACount: Integer): TArray<TArray<Integer>>; static;
-    /// <summary>Verweis in der Kopie: zeigt ein Original auf ein anderes der Auswahl (FocusControl), dann auf
-    /// dessen Kopie; sonst bleibt der Verweis.</summary>
-    class function MapReference(const ATarget: string; const AOriginals, ACopies: TArray<string>): string; static;
-    /// <summary>Eigenschaft, die die Kopie nicht übernimmt: Name, Lage, TabOrder und ControlCollection (verweist
-    /// auf die Kinder des Originals; die Kopie füllt sie selbst).</summary>
-    class function SkippedProperty(const AName: string): Boolean; static;
-    /// <summary>Indizes in ATabOrders, aufsteigend nach TabOrder; bei Gleichstand in der alten Folge.</summary>
-    class function TabSequence(const ATabOrders: TArray<Integer>): TArray<Integer>; static;
-    /// <summary>Vorgabe-Abstand AGap (bei 96 dpi) für APpi, wie MulDiv gerundet; APpi &lt;= 0 gilt als 96.</summary>
-    class function ScaledGap(AGap, APpi: Integer): Integer; static;
-    /// <summary>Verschiebung der Kopie ACopy gegenüber dem Umriss der Auswahl.</summary>
-    class function ShiftOf(const AGroup: TRect; const ALayout: TAtlasDuplicateLayout; ACopy: Integer): TPoint;
-      static;
-    /// <summary>Listeneintrag der Kopie AIndex; '' hinter dem Ende der Liste.</summary>
-    class function EntryOf(const AEntries: TArray<string>; AIndex: Integer): string; static;
-    /// <summary>Text der Vorschau: „lblFax, edtFax; lblMobil, edtMobil“.</summary>
-    class function PreviewText(const ANames: TArray<TArray<string>>): string; static;
-    /// <summary>Hängt AComponent in AParent, wenn der Designer sie anderswo (z. B. auf dem Formular) angelegt hat.
-    /// Nur Komponenten mit Elternelement (Steuerelemente); AParent = nil und nil bleiben unberührt.</summary>
-    class procedure PlaceIn(AComponent, AParent: TComponent); static;
-  end;
-
-  /// <summary>IAtlasDuplicateRow über die Klassenmethoden von TAtlasDuplicateRow (für das Hosting).</summary>
-  TAtlasDuplicateRowService = class(TInterfacedObject, IAtlasDuplicateRow)
+  TAtlasDuplicateRow = class(TInterfacedObject, IAtlasDuplicateRow)
   public
     /// <inheritdoc/>
     function ParseList(const AText: string): TArray<string>;
@@ -101,10 +42,20 @@ type
     /// <inheritdoc/>
     function DetectGap(const AGroup: TRect; const AOthers: TArray<TRect>;
       ADirection: TAtlasDuplicateDirection): Integer;
+    /// <summary>Verschiebung der Kopie AIndex (ab 0) gegenüber dem Original.</summary>
+    class function Offset(const AGroup: TRect; ADirection: TAtlasDuplicateDirection; AGap, AIndex: Integer): TPoint;
+      static;
     /// <inheritdoc/>
     function Layout(const ARequest: TAtlasDuplicateRequest): TAtlasDuplicateLayout;
+    /// <summary>Indizes der Steuerelemente hinter dem Block (darunter bzw. rechts davon).</summary>
+    class function Followers(const AGroup: TRect; const AOthers: TArray<TRect>;
+      ADirection: TAtlasDuplicateDirection): TArray<Integer>; static;
+    /// <summary>Kleinbuchstaben vor dem ersten Großbuchstaben („lbl“ in lblTelefon); '' = keins.</summary>
+    class function PrefixOf(const AName: string): string; static;
     /// <inheritdoc/>
     function Identifier(const AEntry: string): string;
+    /// <summary>Name der Kopie AIndex (ab 0); AEntry = '' zählt hoch.</summary>
+    function NameFor(const AName, AEntry: string; AIndex: Integer): string;
     /// <inheritdoc/>
     function UniqueName(const AName: string; const ATaken: TArray<string>): string;
     /// <inheritdoc/>
@@ -128,6 +79,9 @@ type
     function EntryOf(const AEntries: TArray<string>; AIndex: Integer): string;
     /// <inheritdoc/>
     function PreviewText(const ANames: TArray<TArray<string>>): string;
+    /// <summary>Hängt AComponent in AParent, wenn der Designer sie anderswo (z. B. auf dem Formular) angelegt hat.
+    /// Nur Komponenten mit Elternelement (Steuerelemente); AParent = nil und nil bleiben unberührt.</summary>
+    class procedure PlaceIn(AComponent, AParent: TComponent); static;
   end;
 
 implementation
@@ -146,7 +100,7 @@ const
 
 { TAtlasDuplicateRow }
 
-class function TAtlasDuplicateRow.ParseList(const AText: string): TArray<string>;
+function TAtlasDuplicateRow.ParseList(const AText: string): TArray<string>;
 var
   mPart: string;
 begin
@@ -160,7 +114,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.CopyCount(const AList: TArray<string>; ACount: Integer): Integer;
+function TAtlasDuplicateRow.CopyCount(const AList: TArray<string>; ACount: Integer): Integer;
 begin
   Result := Length(AList);
   if Result = 0 then
@@ -173,7 +127,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.UnionOf(const ARects: TArray<TRect>): TRect;
+function TAtlasDuplicateRow.UnionOf(const ARects: TArray<TRect>): TRect;
 var
   mIndex: Integer;
 begin
@@ -232,7 +186,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.DetectGap(const AGroup: TRect; const AOthers: TArray<TRect>;
+function TAtlasDuplicateRow.DetectGap(const AGroup: TRect; const AOthers: TArray<TRect>;
   ADirection: TAtlasDuplicateDirection): Integer;
 var
   mOther: TRect;
@@ -311,7 +265,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.Layout(const ARequest: TAtlasDuplicateRequest): TAtlasDuplicateLayout;
+function TAtlasDuplicateRow.Layout(const ARequest: TAtlasDuplicateRequest): TAtlasDuplicateLayout;
 var
   mIndex: Integer;
   mRect, mOther: TRect;
@@ -392,7 +346,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.Identifier(const AEntry: string): string;
+function TAtlasDuplicateRow.Identifier(const AEntry: string): string;
 var
   mChar: Char;
   mPart: string;
@@ -438,7 +392,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.NameFor(const AName, AEntry: string; AIndex: Integer): string;
+function TAtlasDuplicateRow.NameFor(const AName, AEntry: string; AIndex: Integer): string;
 var
   mStem, mPrefix: string;
   mNumber: Integer;
@@ -460,13 +414,13 @@ begin
   Result := mStem + IntToStr(mNumber + AIndex + 1);
 end;
 
-class function TAtlasDuplicateRow.UniqueName(const AName: string; const ATaken: TArray<string>): string;
+function TAtlasDuplicateRow.UniqueName(const AName: string; const ATaken: TArray<string>): string;
 var
   mStem: string;
   mNumber: Integer;
 begin
   Result := AName;
-  if not TAtlasDesignerNames.Contains(ATaken, Result) then
+  if TAtlasDesignerNames.IndexOf(ATaken, Result) < 0 then
   begin
     Exit;
   end;
@@ -478,10 +432,10 @@ begin
   repeat
     Inc(mNumber);
     Result := mStem + IntToStr(mNumber);
-  until not TAtlasDesignerNames.Contains(ATaken, Result);
+  until TAtlasDesignerNames.IndexOf(ATaken, Result) < 0;
 end;
 
-class function TAtlasDuplicateRow.Names(const ANames, AEntries: TArray<string>; ACount: Integer;
+function TAtlasDuplicateRow.Names(const ANames, AEntries: TArray<string>; ACount: Integer;
   const ATaken: TArray<string>): TArray<TArray<string>>;
 var
   mCopy, mControl: Integer;
@@ -507,7 +461,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.CaptionFor(const ACaption, AEntry: string): string;
+function TAtlasDuplicateRow.CaptionFor(const ACaption, AEntry: string): string;
 begin
   Result := ACaption;
   if AEntry = '' then
@@ -521,7 +475,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.TabOrders(AAfter, AWinCount, ACount: Integer): TArray<TArray<Integer>>;
+function TAtlasDuplicateRow.TabOrders(AAfter, AWinCount, ACount: Integer): TArray<TArray<Integer>>;
 var
   mCopy, mControl: Integer;
 begin
@@ -536,7 +490,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.MapReference(const ATarget: string; const AOriginals,
+function TAtlasDuplicateRow.MapReference(const ATarget: string; const AOriginals,
   ACopies: TArray<string>): string;
 var
   mIndex: Integer;
@@ -551,13 +505,13 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.SkippedProperty(const AName: string): Boolean;
+function TAtlasDuplicateRow.SkippedProperty(const AName: string): Boolean;
 begin
   Result := SameText(AName, 'Name') or SameText(AName, 'Left') or SameText(AName, 'Top') or
     SameText(AName, 'TabOrder') or SameText(AName, 'ControlCollection');
 end;
 
-class function TAtlasDuplicateRow.TabSequence(const ATabOrders: TArray<Integer>): TArray<Integer>;
+function TAtlasDuplicateRow.TabSequence(const ATabOrders: TArray<Integer>): TArray<Integer>;
 var
   mIndex, mPos, mValue: Integer;
 begin
@@ -581,7 +535,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.ScaledGap(AGap, APpi: Integer): Integer;
+function TAtlasDuplicateRow.ScaledGap(AGap, APpi: Integer): Integer;
 var
   mPpi: Int64;
   mProduct: Int64;
@@ -603,13 +557,13 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.ShiftOf(const AGroup: TRect; const ALayout: TAtlasDuplicateLayout;
+function TAtlasDuplicateRow.ShiftOf(const AGroup: TRect; const ALayout: TAtlasDuplicateLayout;
   ACopy: Integer): TPoint;
 begin
   Result := Point(ALayout.Copies[ACopy].Left - AGroup.Left, ALayout.Copies[ACopy].Top - AGroup.Top);
 end;
 
-class function TAtlasDuplicateRow.EntryOf(const AEntries: TArray<string>; AIndex: Integer): string;
+function TAtlasDuplicateRow.EntryOf(const AEntries: TArray<string>; AIndex: Integer): string;
 begin
   Result := '';
   if (AIndex >= 0) and (AIndex < Length(AEntries)) then
@@ -618,7 +572,7 @@ begin
   end;
 end;
 
-class function TAtlasDuplicateRow.PreviewText(const ANames: TArray<TArray<string>>): string;
+function TAtlasDuplicateRow.PreviewText(const ANames: TArray<TArray<string>>): string;
 var
   mCopy: TArray<string>;
 begin
@@ -640,97 +594,6 @@ begin
   begin
     TComponentAccess(AComponent).SetParentComponent(AParent);
   end;
-end;
-
-{ TAtlasDuplicateRowService }
-
-function TAtlasDuplicateRowService.ParseList(const AText: string): TArray<string>;
-begin
-  Result := TAtlasDuplicateRow.ParseList(AText);
-end;
-
-function TAtlasDuplicateRowService.CopyCount(const AList: TArray<string>; ACount: Integer): Integer;
-begin
-  Result := TAtlasDuplicateRow.CopyCount(AList, ACount);
-end;
-
-function TAtlasDuplicateRowService.UnionOf(const ARects: TArray<TRect>): TRect;
-begin
-  Result := TAtlasDuplicateRow.UnionOf(ARects);
-end;
-
-function TAtlasDuplicateRowService.DetectGap(const AGroup: TRect; const AOthers: TArray<TRect>;
-    ADirection: TAtlasDuplicateDirection): Integer;
-begin
-  Result := TAtlasDuplicateRow.DetectGap(AGroup, AOthers, ADirection);
-end;
-
-function TAtlasDuplicateRowService.Layout(const ARequest: TAtlasDuplicateRequest): TAtlasDuplicateLayout;
-begin
-  Result := TAtlasDuplicateRow.Layout(ARequest);
-end;
-
-function TAtlasDuplicateRowService.Identifier(const AEntry: string): string;
-begin
-  Result := TAtlasDuplicateRow.Identifier(AEntry);
-end;
-
-function TAtlasDuplicateRowService.UniqueName(const AName: string; const ATaken: TArray<string>): string;
-begin
-  Result := TAtlasDuplicateRow.UniqueName(AName, ATaken);
-end;
-
-function TAtlasDuplicateRowService.Names(const ANames, AEntries: TArray<string>; ACount: Integer;
-    const ATaken: TArray<string>): TArray<TArray<string>>;
-begin
-  Result := TAtlasDuplicateRow.Names(ANames, AEntries, ACount, ATaken);
-end;
-
-function TAtlasDuplicateRowService.CaptionFor(const ACaption, AEntry: string): string;
-begin
-  Result := TAtlasDuplicateRow.CaptionFor(ACaption, AEntry);
-end;
-
-function TAtlasDuplicateRowService.TabOrders(AAfter, AWinCount, ACount: Integer): TArray<TArray<Integer>>;
-begin
-  Result := TAtlasDuplicateRow.TabOrders(AAfter, AWinCount, ACount);
-end;
-
-function TAtlasDuplicateRowService.MapReference(const ATarget: string; const AOriginals,
-    ACopies: TArray<string>): string;
-begin
-  Result := TAtlasDuplicateRow.MapReference(ATarget, AOriginals, ACopies);
-end;
-
-function TAtlasDuplicateRowService.SkippedProperty(const AName: string): Boolean;
-begin
-  Result := TAtlasDuplicateRow.SkippedProperty(AName);
-end;
-
-function TAtlasDuplicateRowService.TabSequence(const ATabOrders: TArray<Integer>): TArray<Integer>;
-begin
-  Result := TAtlasDuplicateRow.TabSequence(ATabOrders);
-end;
-
-function TAtlasDuplicateRowService.ScaledGap(AGap, APpi: Integer): Integer;
-begin
-  Result := TAtlasDuplicateRow.ScaledGap(AGap, APpi);
-end;
-
-function TAtlasDuplicateRowService.ShiftOf(const AGroup: TRect; const ALayout: TAtlasDuplicateLayout;
-    ACopy: Integer): TPoint;
-begin
-  Result := TAtlasDuplicateRow.ShiftOf(AGroup, ALayout, ACopy);
-end;
-
-function TAtlasDuplicateRowService.EntryOf(const AEntries: TArray<string>; AIndex: Integer): string;
-begin
-  Result := TAtlasDuplicateRow.EntryOf(AEntries, AIndex);
-end;
-
-function TAtlasDuplicateRowService.PreviewText(const ANames: TArray<TArray<string>>): string;
-begin
-  Result := TAtlasDuplicateRow.PreviewText(ANames);
 end;
 
 end.

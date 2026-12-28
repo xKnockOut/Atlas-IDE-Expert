@@ -37,9 +37,9 @@ type
     [Test]
     procedure SortsTiesByLineAndCharacter;
     [Test]
-    procedure ServiceFindsCodeForHosting;
+    procedure FindsCodeForHosting;
     [Test]
-    procedure ServiceNamesPartsForHosting;
+    procedure NamesPartsForHosting;
   end;
 
 implementation
@@ -49,6 +49,12 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.Usages,
   Atlas.IDE.Designer.Forms.Contract.Usages;
+
+/// <summary>Prüfling als IAtlasDesignerUsages.</summary>
+function DesignerUsagesLogic: IAtlasDesignerUsages;
+begin
+  Result := TAtlasDesignerUsages.Create;
+end;
 
 type
   /// <summary>Unterobjekt ohne Namen mit einem Verweis (wie TDBGrid.Columns-Optionen).</summary>
@@ -125,7 +131,7 @@ end;
 
 function KindOf(const ALine: string): TAtlasUsageKind;
 begin
-  Result := TAtlasDesignerUsages.KindAt(ALine, Pos('edtRabatt', ALine) - 1);
+  Result := DesignerUsagesLogic.KindAt(ALine, Pos('edtRabatt', ALine) - 1);
 end;
 
 function UnitLines: TArray<string>;
@@ -178,23 +184,23 @@ procedure TAtlasDesignerUsagesTests.FindsFieldDeclaration;
 var
   mCharacter: Integer;
 begin
-  Assert.AreEqual(6, TAtlasDesignerUsages.FieldLine(UnitLines, 'TfrmAuftrag', 'edtRabatt', mCharacter),
+  Assert.AreEqual(6, DesignerUsagesLogic.FieldLine(UnitLines, 'TfrmAuftrag', 'edtRabatt', mCharacter),
     'nicht in TfrmAuftragAlt, nicht in der Vorwärtsdeklaration');
   Assert.AreEqual(15, mCharacter, 'hinter „lblRabatt, “');
-  Assert.AreEqual(6, TAtlasDesignerUsages.FieldLine(UnitLines, 'tfrmauftrag', 'LBLRABATT', mCharacter));
+  Assert.AreEqual(6, DesignerUsagesLogic.FieldLine(UnitLines, 'tfrmauftrag', 'LBLRABATT', mCharacter));
   Assert.AreEqual(4, mCharacter);
-  Assert.AreEqual(2, TAtlasDesignerUsages.FieldLine(UnitLines, 'TfrmAuftragAlt', 'edtRabatt', mCharacter));
-  Assert.AreEqual(-1, TAtlasDesignerUsages.FieldLine(UnitLines, 'TfrmAuftrag', 'FRabatt2', mCharacter));
+  Assert.AreEqual(2, DesignerUsagesLogic.FieldLine(UnitLines, 'TfrmAuftragAlt', 'edtRabatt', mCharacter));
+  Assert.AreEqual(-1, DesignerUsagesLogic.FieldLine(UnitLines, 'TfrmAuftrag', 'FRabatt2', mCharacter));
   Assert.AreEqual(-1, mCharacter);
-  Assert.AreEqual(-1, TAtlasDesignerUsages.FieldLine(UnitLines, 'TfrmFehlt', 'edtRabatt', mCharacter));
+  Assert.AreEqual(-1, DesignerUsagesLogic.FieldLine(UnitLines, 'TfrmFehlt', 'edtRabatt', mCharacter));
 end;
 
 procedure TAtlasDesignerUsagesTests.FindsHandler;
 begin
-  Assert.AreEqual(16, TAtlasDesignerUsages.HandlerLine(UnitLines, 'TfrmAuftrag', 'edtRabattChange'),
+  Assert.AreEqual(16, DesignerUsagesLogic.HandlerLine(UnitLines, 'TfrmAuftrag', 'edtRabattChange'),
     'nicht edtRabattChangeAlt');
-  Assert.AreEqual(14, TAtlasDesignerUsages.HandlerLine(UnitLines, 'tfrmauftrag', 'EDTRABATTCHANGEALT'));
-  Assert.AreEqual(-1, TAtlasDesignerUsages.HandlerLine(UnitLines, 'TfrmAuftrag', 'FormShow'));
+  Assert.AreEqual(14, DesignerUsagesLogic.HandlerLine(UnitLines, 'tfrmauftrag', 'EDTRABATTCHANGEALT'));
+  Assert.AreEqual(-1, DesignerUsagesLogic.HandlerLine(UnitLines, 'TfrmAuftrag', 'FormShow'));
 end;
 
 procedure TAtlasDesignerUsagesTests.ScopeFilters;
@@ -206,12 +212,12 @@ var
   mProject: TArray<string>;
 begin
   mProject := [cForm, cOther];
-  Assert.IsTrue(TAtlasDesignerUsages.InScope(TAtlasUsageScope.UnitOnly, 'c:\p\auftrag.pas', cForm, mProject));
-  Assert.IsFalse(TAtlasDesignerUsages.InScope(TAtlasUsageScope.UnitOnly, cOther, cForm, mProject),
+  Assert.IsTrue(DesignerUsagesLogic.InScope(TAtlasUsageScope.UnitOnly, 'c:\p\auftrag.pas', cForm, mProject));
+  Assert.IsFalse(DesignerUsagesLogic.InScope(TAtlasUsageScope.UnitOnly, cOther, cForm, mProject),
     'frmAuftrag.edtRabatt aus einer anderen Unit nur ab „project“');
-  Assert.IsTrue(TAtlasDesignerUsages.InScope(TAtlasUsageScope.Project, cOther, cForm, mProject));
-  Assert.IsFalse(TAtlasDesignerUsages.InScope(TAtlasUsageScope.Project, cForeign, cForm, mProject));
-  Assert.IsTrue(TAtlasDesignerUsages.InScope(TAtlasUsageScope.ProjectGroup, cForeign, cForm, mProject));
+  Assert.IsTrue(DesignerUsagesLogic.InScope(TAtlasUsageScope.Project, cOther, cForm, mProject));
+  Assert.IsFalse(DesignerUsagesLogic.InScope(TAtlasUsageScope.Project, cForeign, cForm, mProject));
+  Assert.IsTrue(DesignerUsagesLogic.InScope(TAtlasUsageScope.ProjectGroup, cForeign, cForm, mProject));
 end;
 
 procedure TAtlasDesignerUsagesTests.SortsByComponentFileLine;
@@ -228,7 +234,7 @@ begin
   mUsages[2].Component := 'edtRabatt';
   mUsages[2].FileName := 'a.pas';
   mUsages[2].Line := 5;
-  mUsages := TAtlasDesignerUsages.Sorted(mUsages);
+  mUsages := DesignerUsagesLogic.Sorted(mUsages);
   Assert.AreEqual('edtNr', mUsages[0].Component);
   Assert.AreEqual('a.pas', mUsages[1].FileName);
   Assert.AreEqual(1, mUsages[2].Line);
@@ -255,11 +261,11 @@ begin
     mGrid.Options.Link := mPopup;
     mGrid.Computed := mPopup;
     mRoot.Menu := mPopup;
-    mBindings := TAtlasDesignerUsages.Bindings(mRoot, mPopup);
+    mBindings := DesignerUsagesLogic.Bindings(mRoot, mPopup);
     Assert.AreEqual(2, Integer(Length(mBindings)));
     Assert.AreEqual('Form1.Menu', mBindings[0]);
     Assert.AreEqual('Panel1.Menu', mBindings[1]);
-    Assert.AreEqual(0, Integer(Length(TAtlasDesignerUsages.Bindings(mRoot, mPanel))));
+    Assert.AreEqual(0, Integer(Length(DesignerUsagesLogic.Bindings(mRoot, mPanel))));
   finally
     mRoot.Free;
   end;
@@ -267,11 +273,11 @@ end;
 
 procedure TAtlasDesignerUsagesTests.ScopeFromSetting;
 begin
-  Assert.AreEqual(Ord(TAtlasUsageScope.UnitOnly), Ord(TAtlasDesignerUsages.ScopeOf('Unit', 'unit', 'projectGroup')));
+  Assert.AreEqual(Ord(TAtlasUsageScope.UnitOnly), Ord(DesignerUsagesLogic.ScopeOf('Unit', 'unit', 'projectGroup')));
   Assert.AreEqual(Ord(TAtlasUsageScope.ProjectGroup),
-    Ord(TAtlasDesignerUsages.ScopeOf('projectGroup', 'unit', 'projectGroup')));
-  Assert.AreEqual(Ord(TAtlasUsageScope.Project), Ord(TAtlasDesignerUsages.ScopeOf('project', 'unit', 'projectGroup')));
-  Assert.AreEqual(Ord(TAtlasUsageScope.Project), Ord(TAtlasDesignerUsages.ScopeOf('', 'unit', 'projectGroup')),
+    Ord(DesignerUsagesLogic.ScopeOf('projectGroup', 'unit', 'projectGroup')));
+  Assert.AreEqual(Ord(TAtlasUsageScope.Project), Ord(DesignerUsagesLogic.ScopeOf('project', 'unit', 'projectGroup')));
+  Assert.AreEqual(Ord(TAtlasUsageScope.Project), Ord(DesignerUsagesLogic.ScopeOf('', 'unit', 'projectGroup')),
     'unbekannt ist Projekt');
 end;
 
@@ -281,9 +287,9 @@ var
 begin
   mFiles := TArray<string>.Create('C:\P\Main.pas', 'C:\P\main.pas', 'C:\P\Hilfe.pas', 'C:\Fremd\X.pas');
   mProject := TArray<string>.Create('C:\P\Main.pas', 'C:\P\Hilfe.pas');
-  Assert.AreEqual(2, TAtlasDesignerUsages.CountInScope(TAtlasUsageScope.UnitOnly, mFiles, 'C:\P\Main.pas', mProject));
-  Assert.AreEqual(3, TAtlasDesignerUsages.CountInScope(TAtlasUsageScope.Project, mFiles, 'C:\P\Main.pas', mProject));
-  Assert.AreEqual(4, TAtlasDesignerUsages.CountInScope(TAtlasUsageScope.ProjectGroup, mFiles, 'C:\P\Main.pas',
+  Assert.AreEqual(2, DesignerUsagesLogic.CountInScope(TAtlasUsageScope.UnitOnly, mFiles, 'C:\P\Main.pas', mProject));
+  Assert.AreEqual(3, DesignerUsagesLogic.CountInScope(TAtlasUsageScope.Project, mFiles, 'C:\P\Main.pas', mProject));
+  Assert.AreEqual(4, DesignerUsagesLogic.CountInScope(TAtlasUsageScope.ProjectGroup, mFiles, 'C:\P\Main.pas',
     mProject));
 end;
 
@@ -295,15 +301,15 @@ begin
   mUsage.Component := 'edtRabatt';
   mUsage.FileName := 'Main.pas';
   mUsage.Method := 'TfrmAuftrag.FormShow';
-  Assert.AreEqual('edtRabatt · Main.pas · TfrmAuftrag.FormShow', TAtlasDesignerUsages.GroupCaption(mUsage, '-'));
+  Assert.AreEqual('edtRabatt · Main.pas · TfrmAuftrag.FormShow', DesignerUsagesLogic.GroupCaption(mUsage, '-'));
   mUsage.Method := '';
-  Assert.AreEqual('edtRabatt · Main.pas · außerhalb', TAtlasDesignerUsages.GroupCaption(mUsage, 'außerhalb'));
-  Assert.AreEqual('RabattGeaendert', TAtlasDesignerUsages.HandlerOf('OnChange = RabattGeaendert'));
-  Assert.AreEqual('Panel1', TAtlasDesignerUsages.BindingOwner('Panel1.PopupMenu'));
-  Assert.AreEqual('', TAtlasDesignerUsages.BindingOwner('PopupMenu'));
-  Assert.AreEqual(Ord(TAtlasUsageForm.None), Ord(TAtlasDesignerUsages.FormOf(0)));
-  Assert.AreEqual(Ord(TAtlasUsageForm.One), Ord(TAtlasDesignerUsages.FormOf(1)));
-  Assert.AreEqual(Ord(TAtlasUsageForm.Many), Ord(TAtlasDesignerUsages.FormOf(2)));
+  Assert.AreEqual('edtRabatt · Main.pas · außerhalb', DesignerUsagesLogic.GroupCaption(mUsage, 'außerhalb'));
+  Assert.AreEqual('RabattGeaendert', DesignerUsagesLogic.HandlerOf('OnChange = RabattGeaendert'));
+  Assert.AreEqual('Panel1', DesignerUsagesLogic.BindingOwner('Panel1.PopupMenu'));
+  Assert.AreEqual('', DesignerUsagesLogic.BindingOwner('PopupMenu'));
+  Assert.AreEqual(Ord(TAtlasUsageForm.None), Ord(DesignerUsagesLogic.FormOf(0)));
+  Assert.AreEqual(Ord(TAtlasUsageForm.One), Ord(DesignerUsagesLogic.FormOf(1)));
+  Assert.AreEqual(Ord(TAtlasUsageForm.Many), Ord(DesignerUsagesLogic.FormOf(2)));
 end;
 
 procedure TAtlasDesignerUsagesTests.WatchDebouncesOnce;
@@ -338,19 +344,19 @@ procedure TAtlasDesignerUsagesTests.SortsTiesByLineAndCharacter;
 var
   mUsages: TArray<TAtlasUsage>;
 begin
-  mUsages := TAtlasDesignerUsages.Sorted([UsageAt(7, 9), UsageAt(3, 4), UsageAt(7, 2)]);
+  mUsages := DesignerUsagesLogic.Sorted([UsageAt(7, 9), UsageAt(3, 4), UsageAt(7, 2)]);
   Assert.AreEqual(3, mUsages[0].Line);
   Assert.AreEqual(2, mUsages[1].Character, 'gleiche Zeile: weiter links zuerst');
   Assert.AreEqual(9, mUsages[2].Character);
 end;
 
-procedure TAtlasDesignerUsagesTests.ServiceFindsCodeForHosting;
+procedure TAtlasDesignerUsagesTests.FindsCodeForHosting;
 var
   mUsages: IAtlasDesignerUsages;
   mCharacter: Integer;
   mSorted: TArray<TAtlasUsage>;
 begin
-  mUsages := TAtlasDesignerUsagesService.Create;
+  mUsages := TAtlasDesignerUsages.Create;
   Assert.AreEqual(Ord(TAtlasUsageKind.Reads), Ord(mUsages.KindAt('  edtRabatt.SetFocus;', 2)));
   Assert.AreEqual(2, mUsages.FieldLine(UnitLines, 'TfrmAuftragAlt', 'edtRabatt', mCharacter));
   Assert.AreEqual(4, mCharacter);
@@ -362,12 +368,12 @@ begin
     'C:\P\Main.pas', nil));
 end;
 
-procedure TAtlasDesignerUsagesTests.ServiceNamesPartsForHosting;
+procedure TAtlasDesignerUsagesTests.NamesPartsForHosting;
 var
   mUsages: IAtlasDesignerUsages;
   mRoot, mPopup: TComponent;
 begin
-  mUsages := TAtlasDesignerUsagesService.Create;
+  mUsages := TAtlasDesignerUsages.Create;
   mRoot := TBindingHost.Create(nil);
   try
     mRoot.Name := 'Form1';

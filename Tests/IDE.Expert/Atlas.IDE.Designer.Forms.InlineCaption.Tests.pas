@@ -47,9 +47,9 @@ type
     [Test]
     procedure OrphanLabelGoesLast;
     [Test]
-    procedure LayoutServiceForHosting;
+    procedure LayoutForHosting;
     [Test]
-    procedure CaptionServiceForHosting;
+    procedure CaptionForHosting;
   end;
 
 implementation
@@ -58,6 +58,18 @@ uses
   System.Types,
   Atlas.IDE.Designer.Forms.InlineCaption,
   Atlas.IDE.Designer.Forms.Contract.InlineCaption;
+
+/// <summary>Prüfling als IAtlasInlineCaption.</summary>
+function InlineCaptionLogic: IAtlasInlineCaption;
+begin
+  Result := TAtlasInlineCaption.Create;
+end;
+
+/// <summary>Prüfling als IAtlasCaptionLayout.</summary>
+function CaptionLayoutLogic: IAtlasCaptionLayout;
+begin
+  Result := TAtlasCaptionLayout.Create;
+end;
 
 function Joined(const ANames: TArray<string>): string;
 var
@@ -78,32 +90,32 @@ end;
 
 procedure TAtlasInlineCaptionTests.PropertyByClass;
 begin
-  Assert.AreEqual('Caption', TAtlasInlineCaption.PropertyFor(['TLabel', 'TCustomLabel', 'TGraphicControl'], True, ''));
-  Assert.AreEqual('Caption', TAtlasInlineCaption.PropertyFor(['TButton', 'TButtonControl'], True, ''));
-  Assert.AreEqual('Text', TAtlasInlineCaption.PropertyFor(['TEdit', 'TCustomEdit', 'TWinControl'], False, ''));
-  Assert.AreEqual('EditLabel.Caption', TAtlasInlineCaption.PropertyFor(['TLabeledEdit', 'TCustomLabeledEdit',
+  Assert.AreEqual('Caption', InlineCaptionLogic.PropertyFor(['TLabel', 'TCustomLabel', 'TGraphicControl'], True, ''));
+  Assert.AreEqual('Caption', InlineCaptionLogic.PropertyFor(['TButton', 'TButtonControl'], True, ''));
+  Assert.AreEqual('Text', InlineCaptionLogic.PropertyFor(['TEdit', 'TCustomEdit', 'TWinControl'], False, ''));
+  Assert.AreEqual('EditLabel.Caption', InlineCaptionLogic.PropertyFor(['TLabeledEdit', 'TCustomLabeledEdit',
     'TCustomEdit'], False, ''), 'spezieller vor allgemeiner');
-  Assert.AreEqual('', TAtlasInlineCaption.PropertyFor(['TMemo', 'TCustomMemo', 'TCustomEdit'], False, ''), 'Memo nicht');
-  Assert.AreEqual('', TAtlasInlineCaption.PropertyFor(['TTimer', 'TComponent'], False, ''), 'ohne Text');
-  Assert.AreEqual(TAtlasInlineCaption.cColumnTitle, TAtlasInlineCaption.PropertyFor(['TDBGrid', 'TCustomDBGrid'],
+  Assert.AreEqual('', InlineCaptionLogic.PropertyFor(['TMemo', 'TCustomMemo', 'TCustomEdit'], False, ''), 'Memo nicht');
+  Assert.AreEqual('', InlineCaptionLogic.PropertyFor(['TTimer', 'TComponent'], False, ''), 'ohne Text');
+  Assert.AreEqual(TAtlasInlineCaption.cColumnTitle, InlineCaptionLogic.PropertyFor(['TDBGrid', 'TCustomDBGrid'],
     False, ''));
-  Assert.AreEqual('Columns[2].Title.Caption', TAtlasInlineCaption.ColumnPath(2));
+  Assert.AreEqual('Columns[2].Title.Caption', InlineCaptionLogic.ColumnPath(2));
 end;
 
 procedure TAtlasInlineCaptionTests.OwnMapping;
 begin
-  Assert.AreEqual('Title', TAtlasInlineCaption.PropertyFor(['TMyHeader', 'TCustomPanel'], True, 'TMyHeader=Title'));
-  Assert.AreEqual('', TAtlasInlineCaption.PropertyFor(['TMyButton', 'TButton'], True, 'TButton = -; TFoo=Bar'),
+  Assert.AreEqual('Title', InlineCaptionLogic.PropertyFor(['TMyHeader', 'TCustomPanel'], True, 'TMyHeader=Title'));
+  Assert.AreEqual('', InlineCaptionLogic.PropertyFor(['TMyButton', 'TButton'], True, 'TButton = -; TFoo=Bar'),
     'abschaltbar');
-  Assert.AreEqual('Lines', TAtlasInlineCaption.PropertyFor(['TMemo', 'TCustomMemo'], False, 'TMemo=Lines'),
+  Assert.AreEqual('Lines', InlineCaptionLogic.PropertyFor(['TMemo', 'TCustomMemo'], False, 'TMemo=Lines'),
     'eigene Zuordnung vor der eingebauten');
 end;
 
 procedure TAtlasInlineCaptionTests.TextHintToggle;
 begin
-  Assert.AreEqual('TextHint', TAtlasInlineCaption.Toggled('Text'));
-  Assert.AreEqual('Text', TAtlasInlineCaption.Toggled('TextHint'));
-  Assert.AreEqual('Caption', TAtlasInlineCaption.Toggled('Caption'));
+  Assert.AreEqual('TextHint', InlineCaptionLogic.Toggled('Text'));
+  Assert.AreEqual('Text', InlineCaptionLogic.Toggled('TextHint'));
+  Assert.AreEqual('Caption', InlineCaptionLogic.Toggled('Caption'));
 end;
 
 procedure TAtlasInlineCaptionTests.TabOrderWithFocusControl;
@@ -111,7 +123,7 @@ var
   mOrder: TArray<string>;
 begin
   // lblName „Name:“ gehört zu edtName (TabOrder 1), lblOrt zu edtOrt (0); grp ist ein Container mit TabOrder 2.
-  mOrder := TAtlasInlineCaption.Order([
+  mOrder := InlineCaptionLogic.Order([
     TAtlasCaptionStop.Create('lblName', 'Form', nil, 'edtName', 10, 10),
     TAtlasCaptionStop.Create('edtName', 'Form', [1], '', 10, 80),
     TAtlasCaptionStop.Create('lblOrt', 'Form', nil, 'edtOrt', 40, 10),
@@ -125,7 +137,7 @@ procedure TAtlasInlineCaptionTests.LabelsWithoutFocusControl;
 var
   mOrder: TArray<string>;
 begin
-  mOrder := TAtlasInlineCaption.Order([
+  mOrder := InlineCaptionLogic.Order([
     TAtlasCaptionStop.Create('btnOk', 'Form', [0], '', 100, 10),
     TAtlasCaptionStop.Create('lblHinweis', 'Form', nil, '', 50, 10),
     TAtlasCaptionStop.Create('lblFuss', 'Form', nil, '', 200, 10),
@@ -136,74 +148,74 @@ end;
 
 procedure TAtlasInlineCaptionTests.NextWraps;
 begin
-  Assert.AreEqual('b', TAtlasInlineCaption.Next(['a', 'b', 'c'], 'a', False));
-  Assert.AreEqual('a', TAtlasInlineCaption.Next(['a', 'b', 'c'], 'c', False), 'am Ende wieder vorn');
-  Assert.AreEqual('c', TAtlasInlineCaption.Next(['a', 'b', 'c'], 'a', True), 'Umschalt+Tab');
-  Assert.AreEqual('', TAtlasInlineCaption.Next(['a'], 'a', False));
-  Assert.AreEqual('', TAtlasInlineCaption.Next(['a', 'b'], 'x', False));
+  Assert.AreEqual('b', InlineCaptionLogic.Next(['a', 'b', 'c'], 'a', False));
+  Assert.AreEqual('a', InlineCaptionLogic.Next(['a', 'b', 'c'], 'c', False), 'am Ende wieder vorn');
+  Assert.AreEqual('c', InlineCaptionLogic.Next(['a', 'b', 'c'], 'a', True), 'Umschalt+Tab');
+  Assert.AreEqual('', InlineCaptionLogic.Next(['a'], 'a', False));
+  Assert.AreEqual('', InlineCaptionLogic.Next(['a', 'b'], 'x', False));
 end;
 
 procedure TAtlasInlineCaptionTests.GridColumn;
 begin
-  Assert.AreEqual(-1, TAtlasInlineCaption.ColumnAt(5, [64, 100], 11, 1), 'Indikator');
-  Assert.AreEqual(0, TAtlasInlineCaption.ColumnAt(11, [64, 100], 11, 1));
-  Assert.AreEqual(1, TAtlasInlineCaption.ColumnAt(76, [64, 100], 11, 1));
-  Assert.AreEqual(-1, TAtlasInlineCaption.ColumnAt(300, [64, 100], 11, 1));
+  Assert.AreEqual(-1, InlineCaptionLogic.ColumnAt(5, [64, 100], 11, 1), 'Indikator');
+  Assert.AreEqual(0, InlineCaptionLogic.ColumnAt(11, [64, 100], 11, 1));
+  Assert.AreEqual(1, InlineCaptionLogic.ColumnAt(76, [64, 100], 11, 1));
+  Assert.AreEqual(-1, InlineCaptionLogic.ColumnAt(300, [64, 100], 11, 1));
 end;
 
 procedure TAtlasInlineCaptionTests.MultiLine;
 begin
-  Assert.IsTrue(TAtlasInlineCaption.CanBreak(True, 'Text'));
-  Assert.IsTrue(TAtlasInlineCaption.CanBreak(False, 'Zeile 1' + #13#10 + 'Zeile 2'));
-  Assert.IsFalse(TAtlasInlineCaption.CanBreak(False, 'Eine Zeile'));
-  Assert.AreEqual(120, TAtlasInlineCaption.EditorWidth(120, 50, 16), 'mindestens so breit wie die Komponente');
-  Assert.AreEqual(216, TAtlasInlineCaption.EditorWidth(120, 200, 16), 'wächst mit dem Text');
+  Assert.IsTrue(InlineCaptionLogic.CanBreak(True, 'Text'));
+  Assert.IsTrue(InlineCaptionLogic.CanBreak(False, 'Zeile 1' + #13#10 + 'Zeile 2'));
+  Assert.IsFalse(InlineCaptionLogic.CanBreak(False, 'Eine Zeile'));
+  Assert.AreEqual(120, InlineCaptionLogic.EditorWidth(120, 50, 16), 'mindestens so breit wie die Komponente');
+  Assert.AreEqual(216, InlineCaptionLogic.EditorWidth(120, 200, 16), 'wächst mit dem Text');
 end;
 
 procedure TAtlasInlineCaptionTests.DuplicateAccelerators;
 var
   mDuplicates: TArray<Integer>;
 begin
-  mDuplicates := TAtlasInlineCaption.Duplicates(['&Name:', '&Nummer', 'O&rt', 'Speichern && &nächster'], 0);
+  mDuplicates := InlineCaptionLogic.Duplicates(['&Name:', '&Nummer', 'O&rt', 'Speichern && &nächster'], 0);
   Assert.AreEqual(2, Integer(Length(mDuplicates)));
   Assert.AreEqual(1, mDuplicates[0]);
   Assert.AreEqual(3, mDuplicates[1], '&& ist kein Kürzel');
-  Assert.AreEqual(0, Integer(Length(TAtlasInlineCaption.Duplicates(['O&rt', '&Name'], 0))));
-  Assert.AreEqual(0, Integer(Length(TAtlasInlineCaption.Duplicates(['Ohne'], 0))));
+  Assert.AreEqual(0, Integer(Length(InlineCaptionLogic.Duplicates(['O&rt', '&Name'], 0))));
+  Assert.AreEqual(0, Integer(Length(InlineCaptionLogic.Duplicates(['Ohne'], 0))));
 end;
 
 procedure TAtlasInlineCaptionTests.ColumnPathDetected;
 begin
-  Assert.IsTrue(TAtlasCaptionLayout.IsColumn(TAtlasInlineCaption.ColumnPath(2)));
-  Assert.IsFalse(TAtlasCaptionLayout.IsColumn('Caption'));
-  Assert.IsFalse(TAtlasCaptionLayout.IsColumn('EditLabel.Caption'));
+  Assert.IsTrue(CaptionLayoutLogic.IsColumn(InlineCaptionLogic.ColumnPath(2)));
+  Assert.IsFalse(CaptionLayoutLogic.IsColumn('Caption'));
+  Assert.IsFalse(CaptionLayoutLogic.IsColumn('EditLabel.Caption'));
 end;
 
 procedure TAtlasInlineCaptionTests.ColumnLeftSumsWidths;
 begin
-  Assert.AreEqual(11, TAtlasCaptionLayout.ColumnLeft(TArray<Integer>.Create(50, 60, 70), 11, 1, 0));
-  Assert.AreEqual(11 + 51 + 61, TAtlasCaptionLayout.ColumnLeft(TArray<Integer>.Create(50, 60, 70), 11, 1, 2));
+  Assert.AreEqual(11, CaptionLayoutLogic.ColumnLeft(TArray<Integer>.Create(50, 60, 70), 11, 1, 0));
+  Assert.AreEqual(11 + 51 + 61, CaptionLayoutLogic.ColumnLeft(TArray<Integer>.Create(50, 60, 70), 11, 1, 2));
 end;
 
 procedure TAtlasInlineCaptionTests.EditorBandByHolder;
 var
   mRect: TRect;
 begin
-  mRect := TAtlasCaptionLayout.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.GroupBox, 20, 8);
+  mRect := CaptionLayoutLogic.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.GroupBox, 20, 8);
   Assert.AreEqual(108, mRect.Left);
   Assert.AreEqual(292, mRect.Right);
   Assert.AreEqual(120, mRect.Bottom);
-  mRect := TAtlasCaptionLayout.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.TabSheet, 20, 8);
+  mRect := CaptionLayoutLogic.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.TabSheet, 20, 8);
   Assert.AreEqual(80, mRect.Top);
   Assert.AreEqual(100, mRect.Bottom);
-  mRect := TAtlasCaptionLayout.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.Other, 20, 8);
+  mRect := CaptionLayoutLogic.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.Other, 20, 8);
   Assert.AreEqual(140, mRect.Top);
   Assert.AreEqual(160, mRect.Bottom);
-  mRect := TAtlasCaptionLayout.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.TextControl, 20, 8);
+  mRect := CaptionLayoutLogic.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.TextControl, 20, 8);
   Assert.AreEqual(100, mRect.Top);
   Assert.AreEqual(200, mRect.Bottom);
   // Niedriger als eine Zeile: bleibt.
-  mRect := TAtlasCaptionLayout.EditorBand(Rect(100, 100, 300, 110), TAtlasCaptionHolder.Other, 20, 8);
+  mRect := CaptionLayoutLogic.EditorBand(Rect(100, 100, 300, 110), TAtlasCaptionHolder.Other, 20, 8);
   Assert.AreEqual(110, mRect.Bottom);
 end;
 
@@ -211,10 +223,10 @@ procedure TAtlasInlineCaptionTests.FittedGrowsAwayFromAnchor;
 var
   mRect: TRect;
 begin
-  mRect := TAtlasCaptionLayout.Fitted(Rect(100, 10, 175, 35), 120, False);
+  mRect := CaptionLayoutLogic.Fitted(Rect(100, 10, 175, 35), 120, False);
   Assert.AreEqual(100, mRect.Left);
   Assert.AreEqual(220, mRect.Right);
-  mRect := TAtlasCaptionLayout.Fitted(Rect(100, 10, 175, 35), 120, True);
+  mRect := CaptionLayoutLogic.Fitted(Rect(100, 10, 175, 35), 120, True);
   Assert.AreEqual(55, mRect.Left);
   Assert.AreEqual(175, mRect.Right);
   Assert.AreEqual(35, mRect.Bottom);
@@ -222,9 +234,9 @@ end;
 
 procedure TAtlasInlineCaptionTests.WithinDragDistance;
 begin
-  Assert.IsTrue(TAtlasCaptionLayout.WithinDrag(Point(10, 10), Point(14, 6), 4, 4));
-  Assert.IsFalse(TAtlasCaptionLayout.WithinDrag(Point(10, 10), Point(15, 10), 4, 4));
-  Assert.IsFalse(TAtlasCaptionLayout.WithinDrag(Point(10, 10), Point(10, 15), 4, 4));
+  Assert.IsTrue(CaptionLayoutLogic.WithinDrag(Point(10, 10), Point(14, 6), 4, 4));
+  Assert.IsFalse(CaptionLayoutLogic.WithinDrag(Point(10, 10), Point(15, 10), 4, 4));
+  Assert.IsFalse(CaptionLayoutLogic.WithinDrag(Point(10, 10), Point(10, 15), 4, 4));
 end;
 
 procedure TAtlasInlineCaptionTests.HistoryPerFormFile;
@@ -255,19 +267,19 @@ var
   mOrder: TArray<string>;
 begin
   // FocusControl zeigt auf eine gelöschte Komponente, der Parent ist nicht in der Liste: ans Ende.
-  mOrder := TAtlasInlineCaption.Order([
+  mOrder := InlineCaptionLogic.Order([
     TAtlasCaptionStop.Create('lblVerwaist', 'pnlWeg', nil, 'edtFehlt', 1, 1),
     TAtlasCaptionStop.Create('btnOk', 'Form', [0], '', 100, 10),
     TAtlasCaptionStop.Create('btnAbbrechen', 'Form', [1], '', 100, 90)]);
   Assert.AreEqual('btnOk,btnAbbrechen,lblVerwaist', Joined(mOrder));
 end;
 
-procedure TAtlasInlineCaptionTests.LayoutServiceForHosting;
+procedure TAtlasInlineCaptionTests.LayoutForHosting;
 var
   mLayout: IAtlasCaptionLayout;
   mRect: TRect;
 begin
-  mLayout := TAtlasCaptionLayoutService.Create;
+  mLayout := TAtlasCaptionLayout.Create;
   Assert.IsTrue(mLayout.IsColumn('Columns[0].Title.Caption'));
   Assert.IsFalse(mLayout.IsColumn('Text'));
   Assert.AreEqual(11 + 51, mLayout.ColumnLeft(TArray<Integer>.Create(50, 60), 11, 1, 1));
@@ -279,12 +291,12 @@ begin
   Assert.IsFalse(mLayout.WithinDrag(Point(10, 10), Point(10, 20), 4, 4));
 end;
 
-procedure TAtlasInlineCaptionTests.CaptionServiceForHosting;
+procedure TAtlasInlineCaptionTests.CaptionForHosting;
 var
   mCaption: IAtlasInlineCaption;
   mOrder: TArray<string>;
 begin
-  mCaption := TAtlasInlineCaptionService.Create;
+  mCaption := TAtlasInlineCaption.Create;
   Assert.AreEqual('Text', mCaption.PropertyFor(['TEdit', 'TCustomEdit'], False, ''));
   Assert.AreEqual('Title', mCaption.PropertyFor(['TMyHeader'], True, 'TMyHeader=Title'));
   Assert.AreEqual('Columns[1].Title.Caption', mCaption.ColumnPath(1));

@@ -20,32 +20,12 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Gaps;
 
 type
-  TAtlasGaps = class
+  TAtlasGaps = class(TInterfacedObject, IAtlasGaps)
   public const
     cAnchorFirst = 'first';
     cAnchorLast = 'last';
     cSnapRange = TAtlasGapsConsts.cSnapRange;
     cMaxGap = TAtlasGapsConsts.cMaxGap;
-  public
-    /// <summary>Erkennt, ob ARects eine Reihe oder Spalte bilden, und misst die Abstände; sonst Achse None.</summary>
-    class function Detect(const ARects: TArray<TRect>): TAtlasGapLayout; static;
-    /// <summary>Alle Abstände der Gruppe auf AGap; Ergebnis in der Reihenfolge von ARects.</summary>
-    class function Respace(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout; AGap: Integer;
-      AAnchor: TAtlasGapAnchor): TArray<TRect>; static;
-    /// <summary>AValue an den nächsten Wert aus AValues, wenn er höchstens ARange entfernt ist.</summary>
-    class function Snap(AValue: Integer; const AValues: TArray<Integer>; ARange: Integer): Integer; static;
-    /// <summary>Abstände, die vom häufigsten Abstand abweichen (gedämpft gezeichnet).</summary>
-    class function Deviating(const AGaps: TArray<Integer>): TArray<Boolean>; static;
-    /// <summary>Ragt das Rechteck aus AClient (Client des Parents)?</summary>
-    class function Outside(const ARects: TArray<TRect>; const AClient: TRect): TArray<Boolean>; static;
-    /// <summary>Rastwerte aus „4, 8, 12, 16“: Zahlen von 0 bis cMaxGap, sortiert, ohne Doppelte.</summary>
-    class function ParseValues(const AText: string): TArray<Integer>; static;
-    /// <summary>Anker aus center/first/last; Unbekanntes = Center.</summary>
-    class function AnchorOf(const AText: string): TAtlasGapAnchor; static;
-  end;
-
-  /// <summary>IAtlasGaps über die Klassenmethoden von TAtlasGaps (für das Hosting).</summary>
-  TAtlasGapsService = class(TInterfacedObject, IAtlasGaps)
   public
     /// <inheritdoc/>
     function Detect(const ARects: TArray<TRect>): TAtlasGapLayout;
@@ -175,7 +155,7 @@ end;
 
 { TAtlasGaps }
 
-class function TAtlasGaps.Detect(const ARects: TArray<TRect>): TAtlasGapLayout;
+function TAtlasGaps.Detect(const ARects: TArray<TRect>): TAtlasGapLayout;
 begin
   Result := Default(TAtlasGapLayout);
   if Length(ARects) < 2 then
@@ -189,7 +169,7 @@ begin
   end;
 end;
 
-class function TAtlasGaps.Respace(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout; AGap: Integer;
+function TAtlasGaps.Respace(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout; AGap: Integer;
   AAnchor: TAtlasGapAnchor): TArray<TRect>;
 var
   mIndex, mPos, mOldStart, mOldEnd, mNewSpan, mCount: Integer;
@@ -234,7 +214,7 @@ begin
   end;
 end;
 
-class function TAtlasGaps.Snap(AValue: Integer; const AValues: TArray<Integer>; ARange: Integer): Integer;
+function TAtlasGaps.Snap(AValue: Integer; const AValues: TArray<Integer>; ARange: Integer): Integer;
 var
   mValue, mBest: Integer;
 begin
@@ -250,7 +230,7 @@ begin
   end;
 end;
 
-class function TAtlasGaps.Deviating(const AGaps: TArray<Integer>): TArray<Boolean>;
+function TAtlasGaps.Deviating(const AGaps: TArray<Integer>): TArray<Boolean>;
 var
   mCounts: TDictionary<Integer, Integer>;
   mGap, mMode, mBest, mCount, mIndex: Integer;
@@ -282,7 +262,7 @@ begin
   end;
 end;
 
-class function TAtlasGaps.Outside(const ARects: TArray<TRect>; const AClient: TRect): TArray<Boolean>;
+function TAtlasGaps.Outside(const ARects: TArray<TRect>; const AClient: TRect): TArray<Boolean>;
 var
   mIndex: Integer;
 begin
@@ -294,7 +274,7 @@ begin
   end;
 end;
 
-class function TAtlasGaps.ParseValues(const AText: string): TArray<Integer>;
+function TAtlasGaps.ParseValues(const AText: string): TArray<Integer>;
 var
   mPart: string;
   mValue: Integer;
@@ -311,7 +291,7 @@ begin
   TArray.Sort<Integer>(Result);
 end;
 
-class function TAtlasGaps.AnchorOf(const AText: string): TAtlasGapAnchor;
+function TAtlasGaps.AnchorOf(const AText: string): TAtlasGapAnchor;
 begin
   if SameText(AText, cAnchorFirst) then
   begin
@@ -325,44 +305,6 @@ begin
   begin
     Result := TAtlasGapAnchor.Center;
   end;
-end;
-
-{ TAtlasGapsService }
-
-function TAtlasGapsService.Detect(const ARects: TArray<TRect>): TAtlasGapLayout;
-begin
-  Result := TAtlasGaps.Detect(ARects);
-end;
-
-function TAtlasGapsService.Respace(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout; AGap: Integer;
-    AAnchor: TAtlasGapAnchor): TArray<TRect>;
-begin
-  Result := TAtlasGaps.Respace(ARects, ALayout, AGap, AAnchor);
-end;
-
-function TAtlasGapsService.Snap(AValue: Integer; const AValues: TArray<Integer>; ARange: Integer): Integer;
-begin
-  Result := TAtlasGaps.Snap(AValue, AValues, ARange);
-end;
-
-function TAtlasGapsService.Deviating(const AGaps: TArray<Integer>): TArray<Boolean>;
-begin
-  Result := TAtlasGaps.Deviating(AGaps);
-end;
-
-function TAtlasGapsService.Outside(const ARects: TArray<TRect>; const AClient: TRect): TArray<Boolean>;
-begin
-  Result := TAtlasGaps.Outside(ARects, AClient);
-end;
-
-function TAtlasGapsService.ParseValues(const AText: string): TArray<Integer>;
-begin
-  Result := TAtlasGaps.ParseValues(AText);
-end;
-
-function TAtlasGapsService.AnchorOf(const AText: string): TAtlasGapAnchor;
-begin
-  Result := TAtlasGaps.AnchorOf(AText);
 end;
 
 end.

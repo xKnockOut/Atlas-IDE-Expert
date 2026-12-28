@@ -37,22 +37,22 @@ uses
 class function TAtlasDesignerModelLogics.New: TAtlasDesignerModelLogic;
 begin
   Result := Default(TAtlasDesignerModelLogic);
-  Result.DataBindings := TAtlasDataBindingsService.Create;
-  Result.DesignerLink := TAtlasDesignerLinkService.Create;
-  Result.DesignerNames := TAtlasDesignerNamesService.Create;
-  Result.NameSuggest := TAtlasNameSuggestService.Create;
-  Result.DesignerSearch := TAtlasDesignerSearchService.Create;
-  Result.DesignerUsages := TAtlasDesignerUsagesService.Create;
-  Result.EventMap := TAtlasEventMapService.Create;
-  Result.ExtractFrame := TAtlasExtractFrameService.Create;
-  Result.FontsColors := TAtlasFontsColorsService.Create;
-  Result.FormModel := TAtlasFormModelService.Create;
-  Result.FormTexts := TAtlasFormTextsService.Create;
-  Result.PropertySearch := TAtlasPropertySearchService.Create;
-  Result.Similar := TAtlasSimilarService.Create;
-  Result.Structure := TAtlasStructureService.Create;
-  Result.StructureHide := TAtlasStructureHideService.Create;
-  Result.StructureModel := TAtlasStructureModelService.Create;
+  Result.DataBindings := TAtlasDataBindings.Create;
+  Result.DesignerLink := TAtlasDesignerLink.Create;
+  Result.DesignerNames := TAtlasDesignerNames.Create;
+  Result.NameSuggest := TAtlasNameSuggest.Create;
+  Result.DesignerSearch := TAtlasDesignerSearch.Create;
+  Result.DesignerUsages := TAtlasDesignerUsages.Create;
+  Result.EventMap := TAtlasEventMap.Create;
+  Result.ExtractFrame := TAtlasExtractFrame.Create;
+  Result.FontsColors := TAtlasFontsColors.Create;
+  Result.FormModel := TAtlasFormModel.Create;
+  Result.FormTexts := TAtlasFormTexts.Create;
+  Result.PropertySearch := TAtlasPropertySearch.Create;
+  Result.Similar := TAtlasSimilar.Create;
+  Result.Structure := TAtlasStructure.Create;
+  Result.StructureHide := TAtlasStructureHide.Create;
+  Result.StructureModel := TAtlasStructureModel.Create;
 end;
 
 end.

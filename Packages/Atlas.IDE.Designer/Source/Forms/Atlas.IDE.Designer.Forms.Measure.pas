@@ -25,27 +25,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Measure;
 
 type
-  TAtlasMeasure = class
-  public
-    /// <summary>Bis zu vier Linien von ASubject zu den nächsten Nachbarn in ASiblings (ohne den Bezug selbst) bzw.
-    /// zum Innenrand AInner. Linien mit negativem Abstand (Überlappung) entfallen.</summary>
-    class function Lines(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
-      const AInner: TRect): TArray<TAtlasMeasureLine>; static;
-    /// <summary>Breite, Höhe und Geschwister gleicher Größe.</summary>
-    class function Size(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>): TAtlasMeasureSize;
-      static;
-    /// <summary>Abstände zwischen AFrom und ATarget (Alt-Taste): waagrecht und senkrecht von Kante zu Kante,
-    /// enthält ATarget AFrom, die vier Abstände zu seinem Rand.</summary>
-    class function Between(const AFrom, ATarget: TRect; const ATargetName: string): TArray<TAtlasMeasureLine>;
-      static;
-    /// <summary>Innenrand: AClient um das Padding verkleinert.</summary>
-    class function Inner(const AClient: TRect; APadLeft, APadTop, APadRight, APadBottom: Integer): TRect; static;
-    /// <summary>Text an der Linie: „8 px“, gleich „8 px wie oben“; APlaceTexts je Ort (None ungenutzt).</summary>
-    class function Caption(const ALine: TAtlasMeasureLine; const APlaceTexts: array of string): string; static;
-  end;
-
-  /// <summary>IAtlasMeasure über die Klassenmethoden von TAtlasMeasure (für das Hosting).</summary>
-  TAtlasMeasureService = class(TInterfacedObject, IAtlasMeasure)
+  TAtlasMeasure = class(TInterfacedObject, IAtlasMeasure)
   public
     /// <inheritdoc/>
     function Lines(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
@@ -260,7 +240,7 @@ end;
 
 { TAtlasMeasure }
 
-class function TAtlasMeasure.Lines(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
+function TAtlasMeasure.Lines(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
   const AInner: TRect): TArray<TAtlasMeasureLine>;
 var
   mSide: TAtlasMeasureSide;
@@ -292,7 +272,7 @@ begin
   end;
 end;
 
-class function TAtlasMeasure.Size(const ASubject: TRect;
+function TAtlasMeasure.Size(const ASubject: TRect;
   const ASiblings: TArray<TAtlasMeasureItem>): TAtlasMeasureSize;
 var
   mItem: TAtlasMeasureItem;
@@ -313,7 +293,7 @@ begin
   end;
 end;
 
-class function TAtlasMeasure.Between(const AFrom, ATarget: TRect;
+function TAtlasMeasure.Between(const AFrom, ATarget: TRect;
   const ATargetName: string): TArray<TAtlasMeasureLine>;
 var
   mSide: TAtlasMeasureSide;
@@ -348,13 +328,13 @@ begin
   end;
 end;
 
-class function TAtlasMeasure.Inner(const AClient: TRect; APadLeft, APadTop, APadRight, APadBottom: Integer): TRect;
+function TAtlasMeasure.Inner(const AClient: TRect; APadLeft, APadTop, APadRight, APadBottom: Integer): TRect;
 begin
   Result := Rect(AClient.Left + APadLeft, AClient.Top + APadTop, AClient.Right - APadRight,
     AClient.Bottom - APadBottom);
 end;
 
-class function TAtlasMeasure.Caption(const ALine: TAtlasMeasureLine; const APlaceTexts: array of string): string;
+function TAtlasMeasure.Caption(const ALine: TAtlasMeasureLine; const APlaceTexts: array of string): string;
 var
   mPlace: Integer;
 begin
@@ -364,36 +344,6 @@ begin
   begin
     Result := Result + ' ' + APlaceTexts[mPlace];
   end;
-end;
-
-{ TAtlasMeasureService }
-
-function TAtlasMeasureService.Lines(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
-    const AInner: TRect): TArray<TAtlasMeasureLine>;
-begin
-  Result := TAtlasMeasure.Lines(ASubject, ASiblings, AInner);
-end;
-
-function TAtlasMeasureService.Size(const ASubject: TRect;
-    const ASiblings: TArray<TAtlasMeasureItem>): TAtlasMeasureSize;
-begin
-  Result := TAtlasMeasure.Size(ASubject, ASiblings);
-end;
-
-function TAtlasMeasureService.Between(const AFrom, ATarget: TRect;
-    const ATargetName: string): TArray<TAtlasMeasureLine>;
-begin
-  Result := TAtlasMeasure.Between(AFrom, ATarget, ATargetName);
-end;
-
-function TAtlasMeasureService.Inner(const AClient: TRect; APadLeft, APadTop, APadRight, APadBottom: Integer): TRect;
-begin
-  Result := TAtlasMeasure.Inner(AClient, APadLeft, APadTop, APadRight, APadBottom);
-end;
-
-function TAtlasMeasureService.Caption(const ALine: TAtlasMeasureLine; const APlaceTexts: array of string): string;
-begin
-  Result := TAtlasMeasure.Caption(ALine, APlaceTexts);
 end;
 
 end.

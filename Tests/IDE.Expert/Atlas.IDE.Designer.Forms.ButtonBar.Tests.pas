@@ -37,7 +37,7 @@ type
     [Test]
     procedure UnnamedButtonIsOther;
     [Test]
-    procedure ServiceArrangesForHosting;
+    procedure ArrangesForHosting;
   end;
 
 implementation
@@ -46,6 +46,12 @@ uses
   System.Types,
   Atlas.IDE.Designer.Forms.ButtonBar,
   Atlas.IDE.Designer.Forms.Contract.ButtonBar;
+
+/// <summary>Prüfling als IAtlasButtonBar.</summary>
+function ButtonBarLogic: IAtlasButtonBar;
+begin
+  Result := TAtlasButtonBar.Create;
+end;
 
 const
   /// <summary>Beschriftungen wie in der Sprachtabelle des Moduls.</summary>
@@ -56,23 +62,23 @@ const
 
 procedure TAtlasButtonBarTests.RolesFromCaptionAndName;
 begin
-  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Ok, TAtlasButtonBar.RoleOf('Button1', '&OK', 0, cTerms));
+  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Ok, ButtonBarLogic.RoleOf('Button1', '&OK', 0, cTerms));
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Cancel,
-    TAtlasButtonBar.RoleOf('Button2', '&Abbrechen', 0, cTerms));
-  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Apply, TAtlasButtonBar.RoleOf('Button3', 'Übernehmen', 0, cTerms));
+    ButtonBarLogic.RoleOf('Button2', '&Abbrechen', 0, cTerms));
+  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Apply, ButtonBarLogic.RoleOf('Button3', 'Übernehmen', 0, cTerms));
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Ok,
-    TAtlasButtonBar.RoleOf('Button4', 'ÜBERNEHMEN UND SCHLIEßEN', 0, cTerms));
+    ButtonBarLogic.RoleOf('Button4', 'ÜBERNEHMEN UND SCHLIEßEN', 0, cTerms));
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Help,
-    TAtlasButtonBar.RoleOf('btnHilfe', 'Mehr …', 0, cTerms), 'Name');
-  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Other, TAtlasButtonBar.RoleOf('btnDrucken', 'Drucken', 0, cTerms));
+    ButtonBarLogic.RoleOf('btnHilfe', 'Mehr …', 0, cTerms), 'Name');
+  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Other, ButtonBarLogic.RoleOf('btnDrucken', 'Drucken', 0, cTerms));
 end;
 
 procedure TAtlasButtonBarTests.ModalResultDecides;
 begin
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Ok,
-    TAtlasButtonBar.RoleOf('btnCancel', 'Abbrechen', TAtlasButtonBar.cMrYes, ''));
+    ButtonBarLogic.RoleOf('btnCancel', 'Abbrechen', TAtlasButtonBar.cMrYes, ''));
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Cancel,
-    TAtlasButtonBar.RoleOf('btnOk', 'OK', TAtlasButtonBar.cMrNo, ''));
+    ButtonBarLogic.RoleOf('btnOk', 'OK', TAtlasButtonBar.cMrNo, ''));
 end;
 
 procedure TAtlasButtonBarTests.CustomTerms;
@@ -80,9 +86,9 @@ var
   mRole: TAtlasButtonRole;
 begin
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Ok,
-    TAtlasButtonBar.RoleOf('Button1', 'Weiter', 0, 'ok=Weiter|Los; cancel=Zurück'));
+    ButtonBarLogic.RoleOf('Button1', 'Weiter', 0, 'ok=Weiter|Los; cancel=Zurück'));
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Cancel,
-    TAtlasButtonBar.RoleOf('Button1', 'OK', 0, 'cancel=ok;' + cTerms),
+    ButtonBarLogic.RoleOf('Button1', 'OK', 0, 'cancel=ok;' + cTerms),
     'eigene Begriffe gehen vor');
   Assert.IsFalse(TAtlasButtonBar.TryParseRole('quatsch', mRole));
 end;
@@ -91,7 +97,7 @@ procedure TAtlasButtonBarTests.OrderPutsOtherBeforeHelp;
 var
   mOrder: TArray<Integer>;
 begin
-  mOrder := TAtlasButtonBar.Order([TAtlasButtonRole.Help, TAtlasButtonRole.Other, TAtlasButtonRole.Cancel,
+  mOrder := ButtonBarLogic.Order([TAtlasButtonRole.Help, TAtlasButtonRole.Other, TAtlasButtonRole.Cancel,
     TAtlasButtonRole.Ok, TAtlasButtonRole.Other], TAtlasButtonBar.cDefaultOrder);
   Assert.AreEqual(3, mOrder[0], 'OK zuerst');
   Assert.AreEqual(2, mOrder[1]);
@@ -104,7 +110,7 @@ procedure TAtlasButtonBarTests.BottomRight;
 var
   mRects: TArray<TRect>;
 begin
-  mRects := TAtlasButtonBar.Layout(3, TSize.Create(75, 25), TAtlasButtonBarPosition.BottomRight, Rect(0, 0, 400, 300),
+  mRects := ButtonBarLogic.Layout(3, TSize.Create(75, 25), TAtlasButtonBarPosition.BottomRight, Rect(0, 0, 400, 300),
     8, 6);
   Assert.AreEqual(392, mRects[2].Right);
   Assert.AreEqual(317, mRects[2].Left);
@@ -117,38 +123,38 @@ procedure TAtlasButtonBarTests.OtherPositions;
 var
   mRects: TArray<TRect>;
 begin
-  mRects := TAtlasButtonBar.Layout(2, TSize.Create(75, 25), TAtlasButtonBarPosition.BottomLeft, Rect(0, 0, 400, 300), 8,
+  mRects := ButtonBarLogic.Layout(2, TSize.Create(75, 25), TAtlasButtonBarPosition.BottomLeft, Rect(0, 0, 400, 300), 8,
     8);
   Assert.AreEqual(8, mRects[0].Left);
   Assert.AreEqual(91, mRects[1].Left);
-  mRects := TAtlasButtonBar.Layout(2, TSize.Create(75, 25), TAtlasButtonBarPosition.RightTop, Rect(0, 0, 400, 300), 8,
+  mRects := ButtonBarLogic.Layout(2, TSize.Create(75, 25), TAtlasButtonBarPosition.RightTop, Rect(0, 0, 400, 300), 8,
     8);
   Assert.AreEqual(317, mRects[0].Left);
   Assert.AreEqual(8, mRects[0].Top);
   Assert.AreEqual(41, mRects[1].Top, 'darunter');
-  mRects := TAtlasButtonBar.Layout(2, TSize.Create(75, 25), TAtlasButtonBarPosition.RightBottom, Rect(0, 0, 400, 300),
+  mRects := ButtonBarLogic.Layout(2, TSize.Create(75, 25), TAtlasButtonBarPosition.RightBottom, Rect(0, 0, 400, 300),
     8, 8);
   Assert.AreEqual(267, mRects[1].Top, 'letzter unten');
   Assert.AreEqual(234, mRects[0].Top);
-  Assert.AreEqual<TAtlasButtonBarPosition>(TAtlasButtonBarPosition.RightTop, TAtlasButtonBar.PositionOf('RIGHTTOP'));
-  Assert.AreEqual<TAtlasButtonBarPosition>(TAtlasButtonBarPosition.BottomRight, TAtlasButtonBar.PositionOf(''));
+  Assert.AreEqual<TAtlasButtonBarPosition>(TAtlasButtonBarPosition.RightTop, ButtonBarLogic.PositionOf('RIGHTTOP'));
+  Assert.AreEqual<TAtlasButtonBarPosition>(TAtlasButtonBarPosition.BottomRight, ButtonBarLogic.PositionOf(''));
 end;
 
 procedure TAtlasButtonBarTests.Anchors;
 begin
   Assert.AreEqual<TAtlasButtonAnchors>([TAtlasButtonAnchor.Right,
-    TAtlasButtonAnchor.Bottom], TAtlasButtonBar.AnchorsOf(TAtlasButtonBarPosition.BottomRight));
+    TAtlasButtonAnchor.Bottom], ButtonBarLogic.AnchorsOf(TAtlasButtonBarPosition.BottomRight));
   Assert.AreEqual<TAtlasButtonAnchors>([TAtlasButtonAnchor.Left,
-    TAtlasButtonAnchor.Bottom], TAtlasButtonBar.AnchorsOf(TAtlasButtonBarPosition.BottomLeft));
+    TAtlasButtonAnchor.Bottom], ButtonBarLogic.AnchorsOf(TAtlasButtonBarPosition.BottomLeft));
   Assert.AreEqual<TAtlasButtonAnchors>([TAtlasButtonAnchor.Top,
-    TAtlasButtonAnchor.Right], TAtlasButtonBar.AnchorsOf(TAtlasButtonBarPosition.RightTop));
+    TAtlasButtonAnchor.Right], ButtonBarLogic.AnchorsOf(TAtlasButtonBarPosition.RightTop));
 end;
 
 procedure TAtlasButtonBarTests.CommonHeight;
 begin
-  Assert.AreEqual(25, TAtlasButtonBar.CommonHeight([25, 31, 25, 0]));
-  Assert.AreEqual(31, TAtlasButtonBar.CommonHeight([31, 25]), 'Gleichstand: der erste');
-  Assert.AreEqual(0, TAtlasButtonBar.CommonHeight([]));
+  Assert.AreEqual(25, ButtonBarLogic.CommonHeight([25, 31, 25, 0]));
+  Assert.AreEqual(31, ButtonBarLogic.CommonHeight([31, 25]), 'Gleichstand: der erste');
+  Assert.AreEqual(0, ButtonBarLogic.CommonHeight([]));
 end;
 
 procedure TAtlasButtonBarTests.HandlerCloses;
@@ -170,11 +176,11 @@ const
     'end;' + #13#10 +
     'end.';
 begin
-  Assert.IsTrue(TAtlasButtonBar.HandlerCloses(cSource, 'btnOkClick'));
-  Assert.IsFalse(TAtlasButtonBar.HandlerCloses(cSource, 'btnCancelClick'));
-  Assert.IsTrue(TAtlasButtonBar.HandlerCloses(cSource, 'BTNAPPLYCLICK'));
-  Assert.IsFalse(TAtlasButtonBar.HandlerCloses(cSource, 'Fehlt'));
-  Assert.IsFalse(TAtlasButtonBar.HandlerCloses(cSource, ''));
+  Assert.IsTrue(ButtonBarLogic.HandlerCloses(cSource, 'btnOkClick'));
+  Assert.IsFalse(ButtonBarLogic.HandlerCloses(cSource, 'btnCancelClick'));
+  Assert.IsTrue(ButtonBarLogic.HandlerCloses(cSource, 'BTNAPPLYCLICK'));
+  Assert.IsFalse(ButtonBarLogic.HandlerCloses(cSource, 'Fehlt'));
+  Assert.IsFalse(ButtonBarLogic.HandlerCloses(cSource, ''));
 end;
 
 procedure TAtlasButtonBarTests.OtherLastWhenHelpLeads;
@@ -182,7 +188,7 @@ var
   mOrder: TArray<Integer>;
 begin
   // Steht Hilfe vorn, kommen weitere Knöpfe ans Ende statt vor die Hilfe.
-  mOrder := TAtlasButtonBar.Order([TAtlasButtonRole.Other, TAtlasButtonRole.Ok, TAtlasButtonRole.Help], 'help,ok');
+  mOrder := ButtonBarLogic.Order([TAtlasButtonRole.Other, TAtlasButtonRole.Ok, TAtlasButtonRole.Help], 'help,ok');
   Assert.AreEqual(2, mOrder[0]);
   Assert.AreEqual(1, mOrder[1]);
   Assert.AreEqual(0, mOrder[2]);
@@ -190,19 +196,19 @@ end;
 
 procedure TAtlasButtonBarTests.UnnamedButtonIsOther;
 begin
-  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Other, TAtlasButtonBar.RoleOf('', '', 0, cTerms));
+  Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Other, ButtonBarLogic.RoleOf('', '', 0, cTerms));
 end;
 
-procedure TAtlasButtonBarTests.ServiceArrangesForHosting;
+procedure TAtlasButtonBarTests.ArrangesForHosting;
 var
   mBar: IAtlasButtonBar;
   mRects: TArray<TRect>;
 begin
-  mBar := TAtlasButtonBarService.Create;
+  mBar := TAtlasButtonBar.Create;
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Cancel, mBar.RoleOf('Button2', '&Abbrechen', 0, cTerms));
   Assert.AreEqual<TAtlasButtonRole>(TAtlasButtonRole.Ok, mBar.RoleOf('btnX', 'X', TAtlasButtonBar.cMrOk, ''));
   Assert.AreEqual('cancel', mBar.RoleName(TAtlasButtonRole.Cancel));
-  Assert.AreEqual('other', TAtlasButtonBar.RoleName(TAtlasButtonRole.Other));
+  Assert.AreEqual('other', ButtonBarLogic.RoleName(TAtlasButtonRole.Other));
   Assert.AreEqual<TAtlasButtonBarPosition>(TAtlasButtonBarPosition.BottomLeft, mBar.PositionOf('bottomleft'));
   Assert.AreEqual(1, mBar.Order([TAtlasButtonRole.Cancel, TAtlasButtonRole.Ok], TAtlasButtonBar.cDefaultOrder)[0]);
   mRects := mBar.Layout(2, TSize.Create(75, 25), TAtlasButtonBarPosition.BottomLeft, Rect(0, 0, 400, 300), 8, 8);

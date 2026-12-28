@@ -27,7 +27,7 @@ type
     [Test]
     procedure InlineFrameIsAnObject;
     [Test]
-    procedure ServiceParsesForHosting;
+    procedure ParsesForHosting;
   end;
 
 implementation
@@ -35,6 +35,12 @@ implementation
 uses
   Atlas.IDE.Designer.Forms.FormModel,
   Atlas.IDE.Designer.Forms.Contract.FormModel;
+
+/// <summary>Prüfling als IAtlasFormModel.</summary>
+function FormModelLogic: IAtlasFormModel;
+begin
+  Result := TAtlasFormModel.Create;
+end;
 
 const
   cForm =
@@ -74,7 +80,7 @@ procedure TAtlasFormModelTests.ObjectsWithOwnerAndDepth;
 var
   mObjects: TArray<TAtlasFormObject>;
 begin
-  mObjects := TAtlasFormModel.Parse(cForm);
+  mObjects := FormModelLogic.Parse(cForm);
   Assert.AreEqual(5, Integer(Length(mObjects)));
   Assert.AreEqual('Form1', mObjects[0].Name);
   Assert.AreEqual('TForm1', mObjects[0].TypeName);
@@ -85,8 +91,8 @@ begin
   Assert.AreEqual(2, mObjects[2].Depth);
   Assert.AreEqual('dsKunden', mObjects[4].Name, 'inherited mit [n]');
   Assert.AreEqual('TDataSource', mObjects[4].TypeName);
-  Assert.AreEqual(3, TAtlasFormModel.IndexOf(mObjects, 'LSTORTE'));
-  Assert.AreEqual(-1, TAtlasFormModel.IndexOf(mObjects, 'Fehlt'));
+  Assert.AreEqual(3, FormModelLogic.IndexOf(mObjects, 'LSTORTE'));
+  Assert.AreEqual(-1, FormModelLogic.IndexOf(mObjects, 'Fehlt'));
 end;
 
 procedure TAtlasFormModelTests.ValuesAndEvents;
@@ -94,7 +100,7 @@ var
   mObjects: TArray<TAtlasFormObject>;
   mValue: string;
 begin
-  mObjects := TAtlasFormModel.Parse(cForm);
+  mObjects := FormModelLogic.Parse(cForm);
   Assert.AreEqual(2, Integer(Length(mObjects[0].Values)));
   Assert.AreEqual('Font.Name = ''Tahoma''', mObjects[0].Values[1].Text);
   Assert.AreEqual(1, Integer(Length(mObjects[0].Events)));
@@ -111,7 +117,7 @@ procedure TAtlasFormModelTests.SkipsListsCollectionsAndBinary;
 var
   mObjects: TArray<TAtlasFormObject>;
 begin
-  mObjects := TAtlasFormModel.Parse(cForm);
+  mObjects := FormModelLogic.Parse(cForm);
   Assert.AreEqual(1, Integer(Length(mObjects[3].Values)), 'nur TabOrder');
   Assert.AreEqual('TabOrder', mObjects[3].Values[0].Path);
 end;
@@ -121,7 +127,7 @@ var
   mObjects: TArray<TAtlasFormObject>;
   mText: string;
 begin
-  mObjects := TAtlasFormModel.Parse(cForm);
+  mObjects := FormModelLogic.Parse(cForm);
   Assert.AreEqual(1, Integer(Length(mObjects[4].Values)));
   Assert.AreEqual('Hint', mObjects[4].Values[0].Path);
   Assert.IsTrue(TAtlasFormModel.StringValue(mObjects[4].Values[0].Value, mText));
@@ -147,7 +153,7 @@ var
   mObjects: TArray<TAtlasFormObject>;
   mValue: string;
 begin
-  mObjects := TAtlasFormModel.Parse(
+  mObjects := FormModelLogic.Parse(
     'object Form1: TForm1' + #13#10 +
     '  inline fraAdresse: TfraAdresse [1]' + #13#10 +
     '    Left = 4' + #13#10 +
@@ -162,12 +168,12 @@ begin
   Assert.AreEqual('4', mValue);
 end;
 
-procedure TAtlasFormModelTests.ServiceParsesForHosting;
+procedure TAtlasFormModelTests.ParsesForHosting;
 var
   mModel: IAtlasFormModel;
   mObjects: TArray<TAtlasFormObject>;
 begin
-  mModel := TAtlasFormModelService.Create;
+  mModel := TAtlasFormModel.Create;
   mObjects := mModel.Parse(cForm);
   Assert.AreEqual(5, Integer(Length(mObjects)));
   Assert.AreEqual(2, mModel.IndexOf(mObjects, 'edtName'));

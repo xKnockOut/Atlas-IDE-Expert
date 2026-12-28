@@ -21,37 +21,17 @@ uses
   Atlas.IDE.Designer.Forms.Contract.FontsColors;
 
 type
-  TAtlasFontsColors = class
+  TAtlasFontsColors = class(TInterfacedObject, IAtlasFontsColors)
   public const
     cOutlierMax = 2;
     cDefaultIgnore = 'clWindow, clBtnFace, clWindowText, clDefault';
-  public
-    /// <summary>Je Schrift eine Zeile mit den Komponenten, die sie setzen oder erben; die Schrift des Formulars
-    /// AFormName ist markiert.</summary>
-    class function FontRows(const AUses: TArray<TAtlasFontUse>; const AFormName: string): TArray<TAtlasFontRow>; static;
-    /// <summary>Je Farbe eine Zeile mit den Komponenten, die sie verwenden; Farben in AIgnore fallen weg.</summary>
-    class function ColorRows(const AUses: TArray<TAtlasFontUse>; const AIgnore: string): TArray<TAtlasColorRow>; static;
-    /// <summary>AFont mit den Teilen AParts aus ATarget.</summary>
-    class function Merge(const AFont, ATarget: TAtlasFontKey; AParts: TAtlasFontParts): TAtlasFontKey; static;
-    /// <summary>Schriften nach ARule ersetzen; AOnly leer = alle.</summary>
-    class function FontPlan(const AUses: TArray<TAtlasFontUse>; const ARule: TAtlasFontRule; ARestoreParent: Boolean;
-      const AOnly: TArray<string>): TArray<TAtlasFontChange>; static;
-    /// <summary>Color = AFrom durch ATarget ersetzen; AOnly leer = alle.</summary>
-    class function ColorPlan(const AUses: TArray<TAtlasFontUse>; const AFrom, ATarget: string;
-      ARestoreParent: Boolean; const AOnly: TArray<string>): TArray<TAtlasColorChange>; static;
-    /// <summary>Font.Height zur Größe in Punkt bei APixelsPerInch.</summary>
-    class function HeightOf(ASize, APixelsPerInch: Integer): Integer; static;
-    /// <summary>Zeilentext einer Schrift, z. B. „Segoe UI 9 fett“; AStyleNames in Bitreihenfolge.</summary>
-    class function FontText(const AFont: TAtlasFontKey; const AStyleNames: array of string): string; static;
-  end;
-
-  /// <summary>IAtlasFontsColors über die Klassenmethoden von TAtlasFontsColors (für das Hosting).</summary>
-  TAtlasFontsColorsService = class(TInterfacedObject, IAtlasFontsColors)
   public
     /// <inheritdoc/>
     function FontRows(const AUses: TArray<TAtlasFontUse>; const AFormName: string): TArray<TAtlasFontRow>;
     /// <inheritdoc/>
     function ColorRows(const AUses: TArray<TAtlasFontUse>; const AIgnore: string): TArray<TAtlasColorRow>;
+    /// <summary>AFont mit den Teilen AParts aus ATarget.</summary>
+    class function Merge(const AFont, ATarget: TAtlasFontKey; AParts: TAtlasFontParts): TAtlasFontKey; static;
     /// <inheritdoc/>
     function FontPlan(const AUses: TArray<TAtlasFontUse>; const ARule: TAtlasFontRule; ARestoreParent: Boolean;
       const AOnly: TArray<string>): TArray<TAtlasFontChange>;
@@ -150,7 +130,7 @@ end;
 
 { TAtlasFontsColors }
 
-class function TAtlasFontsColors.FontRows(const AUses: TArray<TAtlasFontUse>;
+function TAtlasFontsColors.FontRows(const AUses: TArray<TAtlasFontUse>;
   const AFormName: string): TArray<TAtlasFontRow>;
 var
   mIndex, mRow: Integer;
@@ -194,7 +174,7 @@ begin
   end;
 end;
 
-class function TAtlasFontsColors.ColorRows(const AUses: TArray<TAtlasFontUse>;
+function TAtlasFontsColors.ColorRows(const AUses: TArray<TAtlasFontUse>;
   const AIgnore: string): TArray<TAtlasColorRow>;
 var
   mIgnore: TArray<string>;
@@ -269,7 +249,7 @@ begin
   end;
 end;
 
-class function TAtlasFontsColors.FontPlan(const AUses: TArray<TAtlasFontUse>; const ARule: TAtlasFontRule;
+function TAtlasFontsColors.FontPlan(const AUses: TArray<TAtlasFontUse>; const ARule: TAtlasFontRule;
   ARestoreParent: Boolean; const AOnly: TArray<string>): TArray<TAtlasFontChange>;
 var
   mAfter: TArray<TAtlasFontUse>;
@@ -302,7 +282,7 @@ begin
   end;
 end;
 
-class function TAtlasFontsColors.ColorPlan(const AUses: TArray<TAtlasFontUse>; const AFrom, ATarget: string;
+function TAtlasFontsColors.ColorPlan(const AUses: TArray<TAtlasFontUse>; const AFrom, ATarget: string;
   ARestoreParent: Boolean; const AOnly: TArray<string>): TArray<TAtlasColorChange>;
 var
   mAfter: TArray<TAtlasFontUse>;
@@ -331,7 +311,7 @@ begin
   end;
 end;
 
-class function TAtlasFontsColors.HeightOf(ASize, APixelsPerInch: Integer): Integer;
+function TAtlasFontsColors.HeightOf(ASize, APixelsPerInch: Integer): Integer;
 const
   /// <summary>Schriftgrößen stehen in Punkt, 72 je Zoll.</summary>
   cPointsPerInch = 72;
@@ -340,7 +320,7 @@ begin
   Result := -((ASize * APixelsPerInch + cPointsPerInch div 2) div cPointsPerInch);
 end;
 
-class function TAtlasFontsColors.FontText(const AFont: TAtlasFontKey; const AStyleNames: array of string): string;
+function TAtlasFontsColors.FontText(const AFont: TAtlasFontKey; const AStyleNames: array of string): string;
 var
   mBit: Integer;
 begin
@@ -352,42 +332,6 @@ begin
       Result := Result + ' ' + AStyleNames[mBit];
     end;
   end;
-end;
-
-{ TAtlasFontsColorsService }
-
-function TAtlasFontsColorsService.FontRows(const AUses: TArray<TAtlasFontUse>;
-    const AFormName: string): TArray<TAtlasFontRow>;
-begin
-  Result := TAtlasFontsColors.FontRows(AUses, AFormName);
-end;
-
-function TAtlasFontsColorsService.ColorRows(const AUses: TArray<TAtlasFontUse>;
-    const AIgnore: string): TArray<TAtlasColorRow>;
-begin
-  Result := TAtlasFontsColors.ColorRows(AUses, AIgnore);
-end;
-
-function TAtlasFontsColorsService.FontPlan(const AUses: TArray<TAtlasFontUse>; const ARule: TAtlasFontRule;
-    ARestoreParent: Boolean; const AOnly: TArray<string>): TArray<TAtlasFontChange>;
-begin
-  Result := TAtlasFontsColors.FontPlan(AUses, ARule, ARestoreParent, AOnly);
-end;
-
-function TAtlasFontsColorsService.ColorPlan(const AUses: TArray<TAtlasFontUse>; const AFrom, ATarget: string;
-    ARestoreParent: Boolean; const AOnly: TArray<string>): TArray<TAtlasColorChange>;
-begin
-  Result := TAtlasFontsColors.ColorPlan(AUses, AFrom, ATarget, ARestoreParent, AOnly);
-end;
-
-function TAtlasFontsColorsService.HeightOf(ASize, APixelsPerInch: Integer): Integer;
-begin
-  Result := TAtlasFontsColors.HeightOf(ASize, APixelsPerInch);
-end;
-
-function TAtlasFontsColorsService.FontText(const AFont: TAtlasFontKey; const AStyleNames: array of string): string;
-begin
-  Result := TAtlasFontsColors.FontText(AFont, AStyleNames);
 end;
 
 end.

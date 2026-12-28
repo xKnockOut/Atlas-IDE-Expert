@@ -27,8 +27,6 @@ type
     procedure DesktopSwitchStartsEmpty;
     [Test]
     procedure UndoFlowWithoutSurfaceHasNoHistory;
-    [Test]
-    procedure UndoHistoryInstanceLeavesForeignHistory;
   end;
 
 implementation
@@ -41,7 +39,6 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Undo,
   Atlas.IDE.Designer.Forms.Contract.UndoApply,
   Atlas.IDE.Designer.Forms.Contract.UndoFlow,
-  Atlas.IDE.Designer.Forms.Undo,
   Atlas.IDE.Designer.Forms.StateLogic;
 
 procedure TAtlasDesignerStateLogicsTests.NewFillsEveryArea;
@@ -120,25 +117,6 @@ begin
   Assert.IsFalse(mFlow.Active(nil, mHistory));
   Assert.IsTrue(mHistory = nil);
   Assert.AreEqual(0, mFlow.FormCount);
-end;
-
-procedure TAtlasDesignerStateLogicsTests.UndoHistoryInstanceLeavesForeignHistory;
-var
-  mHistory: TAtlasFormUndoHistory;
-  mInstance: IAtlasFormUndoHistory;
-begin
-  mHistory := TAtlasFormUndoHistory.Create(TAtlasFormUndoHistory.cMinSteps);
-  try
-    mHistory.Add('object Form1 end', '');
-    mHistory.Add('object Form1 Left = 1 end', 'Left');
-    mInstance := TAtlasFormUndoHistoryInstance.Create(mHistory, False);
-    Assert.IsTrue(mInstance.CanUndo);
-    Assert.AreEqual('Left', mInstance.State(mInstance.Index).Caption);
-    mInstance := nil;
-    Assert.AreEqual(2, Integer(mHistory.Count));
-  finally
-    mHistory.Free;
-  end;
 end;
 
 end.

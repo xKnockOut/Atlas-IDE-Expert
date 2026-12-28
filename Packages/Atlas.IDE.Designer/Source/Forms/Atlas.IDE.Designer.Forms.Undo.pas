@@ -22,8 +22,7 @@ unit Atlas.IDE.Designer.Forms.Undo;
 interface
 
 uses
-  Atlas.IDE.Designer.Forms.Contract.Undo,
-  Atlas.IDE.Designer.Forms.Instances;
+  Atlas.IDE.Designer.Forms.Contract.Undo;
 
 type
   /// <summary>Gespeicherter Wert eines Objekts im Formulartext.</summary>
@@ -111,8 +110,8 @@ type
     class function Shown(const AValue, ADefault: string): string; static;
   end;
 
-  /// <summary>Stände eines Formulars; Index zeigt auf den aktuellen.</summary>
-  TAtlasFormUndoHistory = class
+  /// <inheritdoc/>
+  TAtlasFormUndoHistory = class(TInterfacedObject, IAtlasFormUndoHistory)
   public const
     cMinSteps = 5;
     cMaxSteps = 200;
@@ -122,56 +121,33 @@ type
     FMaxSteps: Integer;
     /// <summary>Wirft die ältesten Stände über der Höchstzahl weg.</summary>
     procedure Shrink;
-    /// <summary>Schreibzugriff auf MaxSteps; begrenzt auf cMinSteps bis cMaxSteps.</summary>
-    procedure SetMaxSteps(AValue: Integer);
-  public
-    /// <summary>Leerer Verlauf mit höchstens AMaxSteps Schritten.</summary>
-    constructor Create(AMaxSteps: Integer);
-    /// <summary>Neuen Stand anhängen (der erste ist der Ausgangsstand); Schritte nach dem aktuellen fallen weg.
-    /// False, wenn sich der Text nicht vom aktuellen unterscheidet.</summary>
-    function Add(const AText, ACaption: string): Boolean;
-    /// <summary>Gibt es einen Stand vor dem aktuellen?</summary>
-    function CanUndo: Boolean;
-    /// <summary>Gibt es einen Stand nach dem aktuellen?</summary>
-    function CanRedo: Boolean;
-    /// <summary>Zahl der Stände.</summary>
-    function Count: Integer;
-    /// <summary>Stand AIndex.</summary>
-    function State(AIndex: Integer): TAtlasUndoState;
-    /// <summary>Nach dem Zurückladen: AIndex ist aktuell; weicht AActualText ab (nicht alles herstellbar),
-    /// gilt er als Text dieses Stands.</summary>
-    procedure MoveTo(AIndex: Integer; const AActualText: string);
-    /// <summary>Vergisst alle Stände.</summary>
-    procedure Clear;
-    /// <summary>Index des aktuellen Stands; -1 ohne.</summary>
-    property Index: Integer read FIndex;
-    /// <summary>Höchstzahl der Schritte ohne den Ausgangsstand (cMinSteps bis cMaxSteps).</summary>
-    property MaxSteps: Integer read FMaxSteps write SetMaxSteps;
-  end;
-
-  /// <summary>TAtlasFormUndoHistory als IAtlasFormUndoHistory für das Hosting.</summary>
-  TAtlasFormUndoHistoryInstance = class(TAtlasHeldInstance<TAtlasFormUndoHistory>, IAtlasFormUndoHistory)
-  public
     /// <inheritdoc/>
-    function Add(const AText, ACaption: string): Boolean;
-    /// <inheritdoc/>
-    function CanUndo: Boolean;
-    /// <inheritdoc/>
-    function CanRedo: Boolean;
-    /// <inheritdoc/>
-    function Count: Integer;
-    /// <inheritdoc/>
-    function State(AIndex: Integer): TAtlasUndoState;
-    /// <inheritdoc/>
-    procedure MoveTo(AIndex: Integer; const AActualText: string);
-    /// <inheritdoc/>
-    procedure Clear;
+    procedure SetMaxSteps(const AValue: Integer);
     /// <inheritdoc/>
     function GetIndex: Integer;
     /// <inheritdoc/>
     function GetMaxSteps: Integer;
+  public
+    /// <summary>Leerer Verlauf mit höchstens AMaxSteps Schritten.</summary>
+    constructor Create(AMaxSteps: Integer);
     /// <inheritdoc/>
-    procedure SetMaxSteps(const AValue: Integer);
+    function Add(const AText, ACaption: string): Boolean;
+    /// <inheritdoc/>
+    function CanUndo: Boolean;
+    /// <inheritdoc/>
+    function CanRedo: Boolean;
+    /// <inheritdoc/>
+    function Count: Integer;
+    /// <inheritdoc/>
+    function State(AIndex: Integer): TAtlasUndoState;
+    /// <inheritdoc/>
+    procedure MoveTo(AIndex: Integer; const AActualText: string);
+    /// <inheritdoc/>
+    procedure Clear;
+    /// <inheritdoc/>
+    property Index: Integer read GetIndex;
+    /// <inheritdoc/>
+    property MaxSteps: Integer read GetMaxSteps write SetMaxSteps;
   end;
 
 implementation
@@ -974,7 +950,7 @@ begin
   SetMaxSteps(AMaxSteps);
 end;
 
-procedure TAtlasFormUndoHistory.SetMaxSteps(AValue: Integer);
+procedure TAtlasFormUndoHistory.SetMaxSteps(const AValue: Integer);
 begin
   FMaxSteps := EnsureRange(AValue, cMinSteps, cMaxSteps);
   Shrink;
@@ -1054,56 +1030,14 @@ begin
   FIndex := -1;
 end;
 
-{ TAtlasFormUndoHistoryInstance }
-
-function TAtlasFormUndoHistoryInstance.Add(const AText, ACaption: string): Boolean;
+function TAtlasFormUndoHistory.GetIndex: Integer;
 begin
-  Result := FImpl.Add(AText, ACaption);
+  Result := FIndex;
 end;
 
-function TAtlasFormUndoHistoryInstance.CanUndo: Boolean;
+function TAtlasFormUndoHistory.GetMaxSteps: Integer;
 begin
-  Result := FImpl.CanUndo;
-end;
-
-function TAtlasFormUndoHistoryInstance.CanRedo: Boolean;
-begin
-  Result := FImpl.CanRedo;
-end;
-
-function TAtlasFormUndoHistoryInstance.Count: Integer;
-begin
-  Result := FImpl.Count;
-end;
-
-function TAtlasFormUndoHistoryInstance.State(AIndex: Integer): TAtlasUndoState;
-begin
-  Result := FImpl.State(AIndex);
-end;
-
-procedure TAtlasFormUndoHistoryInstance.MoveTo(AIndex: Integer; const AActualText: string);
-begin
-  FImpl.MoveTo(AIndex, AActualText);
-end;
-
-procedure TAtlasFormUndoHistoryInstance.Clear;
-begin
-  FImpl.Clear;
-end;
-
-function TAtlasFormUndoHistoryInstance.GetIndex: Integer;
-begin
-  Result := FImpl.Index;
-end;
-
-function TAtlasFormUndoHistoryInstance.GetMaxSteps: Integer;
-begin
-  Result := FImpl.MaxSteps;
-end;
-
-procedure TAtlasFormUndoHistoryInstance.SetMaxSteps(const AValue: Integer);
-begin
-  FImpl.MaxSteps := AValue;
+  Result := FMaxSteps;
 end;
 
 end.

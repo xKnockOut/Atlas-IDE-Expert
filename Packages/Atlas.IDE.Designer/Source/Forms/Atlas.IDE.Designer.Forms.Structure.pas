@@ -52,14 +52,14 @@ uses
 
 type
   /// <summary>Wann Atlas die Symbole auf der Formularfläche ausblendet oder wieder einblendet.</summary>
-  TAtlasStructureHide = class
+  TAtlasStructureHide = class(TInterfacedObject, IAtlasStructureHide)
   public
-    /// <summary>Schritt für den Stand AState; ohne Settled nie Execute.</summary>
-    class function Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep; static;
+    /// <inheritdoc/>
+    function Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
   end;
 
   /// <summary>Zeilen, Verknüpfungen, Befunde und freie Stellen des Fensters „Atlas-Struktur“.</summary>
-  TAtlasStructure = class
+  TAtlasStructure = class(TInterfacedObject, IAtlasStructure)
   public const
     /// <summary>Kantenlänge eines Symbols im Designer in Pixeln der DFM.</summary>
     cIconSize = 28;
@@ -70,10 +70,9 @@ type
     class function KindOf(const AClassChain: TArray<string>): TAtlasStructureKind; static;
     /// <summary>Kurzer Schlüssel der Art (data, actions, dialogs, images, other).</summary>
     class function KindKey(AKind: TAtlasStructureKind): string; static;
-    /// <summary>Zeilen des Fensters. ARoot: Name des Formulars in AItems; AByKind: Gruppen nach Art statt Klasse.
-    /// </summary>
-    class function Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string; AByKind: Boolean;
-      const AFilter: string): TArray<TAtlasStructureNode>; static;
+    /// <inheritdoc/>
+    function Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string; AByKind: Boolean;
+      const AFilter: string): TArray<TAtlasStructureNode>;
     /// <summary>Verknüpfungen der Komponente AName (Ebene ALevel).</summary>
     class function Links(const AItems: TArray<TAtlasStructureItem>; const AName: string;
       ALevel: Integer): TArray<TAtlasStructureNode>; static;
@@ -81,39 +80,6 @@ type
     /// niemandem verwendet wird.</summary>
     class function FindingOf(const AItems: TArray<TAtlasStructureItem>; const AName: string): TAtlasStructureFinding;
       static;
-    /// <summary>Freie Stelle für ein neues Symbol im Client AClient neben den Symbolen AOccupied.</summary>
-    class function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint; static;
-    /// <summary>Abgleich der Zeilen AOld nach ANew für den Baum.</summary>
-    class function PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch; static;
-    /// <summary>Zeilen, die Kinder haben (die folgende Zeile liegt eine Ebene tiefer), aufsteigend.</summary>
-    class function RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>; static;
-    /// <summary>Erste Zeile der Komponente AName (keine Verknüpfung, Groß-/Kleinschreibung egal); -1 ohne.</summary>
-    class function IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer; static;
-  end;
-
-  /// <summary>Stand des Formulars für das Fenster: Signatur, Namen und Lage der Symbole.</summary>
-  TAtlasStructureModel = class
-  public
-    /// <summary>Signatur von Namen, Klassen, Elternelementen und Verweisen: Neu füllen nur bei Änderung.</summary>
-    class function Signature(const AItems: TArray<TAtlasStructureItem>; const ARootName: string): string; static;
-    /// <summary>Name als Ziel eines Verweises: aus einem eingebetteten Frame (AForeign, AOwnerName nicht leer)
-    /// mit dem Frame davor („Frame1.Button1“).</summary>
-    class function QualifiedName(const AName, AOwnerName: string; AForeign: Boolean): string; static;
-    /// <summary>Lagen der Symbole aller nichtvisuellen Komponenten.</summary>
-    class function Occupied(const AItems: TArray<TAtlasStructureItem>): TArray<TPoint>; static;
-    /// <summary>Lage des Symbols aus TComponent.DesignInfo (Left im unteren, Top im oberen Wort, mit
-    /// Vorzeichen).</summary>
-    class function PositionOf(ADesignInfo: Integer): TPoint; static;
-    /// <summary>DesignInfo für die Lage APoint (Gegenstück zu PositionOf).</summary>
-    class function DesignInfoOf(const APoint: TPoint): Integer; static;
-  end;
-
-  /// <summary>IAtlasStructure über die Klassenmethoden von TAtlasStructure (für das Hosting).</summary>
-  TAtlasStructureService = class(TInterfacedObject, IAtlasStructure)
-  public
-    /// <inheritdoc/>
-    function Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string; AByKind: Boolean;
-      const AFilter: string): TArray<TAtlasStructureNode>;
     /// <inheritdoc/>
     function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
     /// <inheritdoc/>
@@ -124,15 +90,8 @@ type
     function IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
   end;
 
-  /// <summary>IAtlasStructureHide über die Klassenmethoden von TAtlasStructureHide (für das Hosting).</summary>
-  TAtlasStructureHideService = class(TInterfacedObject, IAtlasStructureHide)
-  public
-    /// <inheritdoc/>
-    function Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
-  end;
-
-  /// <summary>IAtlasStructureModel über die Klassenmethoden von TAtlasStructureModel (für das Hosting).</summary>
-  TAtlasStructureModelService = class(TInterfacedObject, IAtlasStructureModel)
+  /// <summary>Stand des Formulars für das Fenster: Signatur, Namen und Lage der Symbole.</summary>
+  TAtlasStructureModel = class(TInterfacedObject, IAtlasStructureModel)
   public
     /// <inheritdoc/>
     function Signature(const AItems: TArray<TAtlasStructureItem>; const ARootName: string): string;
@@ -893,7 +852,7 @@ begin
   end;
 end;
 
-class function TAtlasStructure.PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
+function TAtlasStructure.PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
 var
   mOldParents: TArray<Integer>;
   mCount: Integer;
@@ -938,7 +897,7 @@ begin
   Result := cKindKeys[AKind];
 end;
 
-class function TAtlasStructure.Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string;
+function TAtlasStructure.Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string;
   AByKind: Boolean; const AFilter: string): TArray<TAtlasStructureNode>;
 var
   mFilter: string;
@@ -1014,7 +973,7 @@ begin
   Result := False;
 end;
 
-class function TAtlasStructure.FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
+function TAtlasStructure.FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
 var
   mX, mY, mStep: Integer;
 begin
@@ -1038,7 +997,7 @@ begin
   Result := TPoint.Create(cMargin, cMargin);
 end;
 
-class function TAtlasStructure.RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
+function TAtlasStructure.RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
 var
   mIndex, mCount: Integer;
 begin
@@ -1056,7 +1015,7 @@ begin
   SetLength(Result, mCount);
 end;
 
-class function TAtlasStructure.IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
+function TAtlasStructure.IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
 var
   mIndex: Integer;
 begin
@@ -1074,7 +1033,7 @@ end;
 
 { TAtlasStructureHide }
 
-class function TAtlasStructureHide.Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
+function TAtlasStructureHide.Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
 begin
   if AState.Wanted = AState.Hid then
   begin
@@ -1106,7 +1065,7 @@ end;
 
 { TAtlasStructureModel }
 
-class function TAtlasStructureModel.Signature(const AItems: TArray<TAtlasStructureItem>;
+function TAtlasStructureModel.Signature(const AItems: TArray<TAtlasStructureItem>;
   const ARootName: string): string;
 var
   mItem: TAtlasStructureItem;
@@ -1130,7 +1089,7 @@ begin
   end;
 end;
 
-class function TAtlasStructureModel.QualifiedName(const AName, AOwnerName: string; AForeign: Boolean): string;
+function TAtlasStructureModel.QualifiedName(const AName, AOwnerName: string; AForeign: Boolean): string;
 begin
   Result := AName;
   if AForeign and (AOwnerName <> '') then
@@ -1139,7 +1098,7 @@ begin
   end;
 end;
 
-class function TAtlasStructureModel.Occupied(const AItems: TArray<TAtlasStructureItem>): TArray<TPoint>;
+function TAtlasStructureModel.Occupied(const AItems: TArray<TAtlasStructureItem>): TArray<TPoint>;
 var
   mItem: TAtlasStructureItem;
   mCount: Integer;
@@ -1158,81 +1117,18 @@ begin
   SetLength(Result, mCount);
 end;
 
-class function TAtlasStructureModel.PositionOf(ADesignInfo: Integer): TPoint;
+function TAtlasStructureModel.PositionOf(ADesignInfo: Integer): TPoint;
 begin
   Result := TPoint.Create(SmallInt(LongRec(ADesignInfo).Lo), SmallInt(LongRec(ADesignInfo).Hi));
 end;
 
-class function TAtlasStructureModel.DesignInfoOf(const APoint: TPoint): Integer;
+function TAtlasStructureModel.DesignInfoOf(const APoint: TPoint): Integer;
 var
   mValue: LongRec;
 begin
   mValue.Lo := Word(APoint.X);
   mValue.Hi := Word(APoint.Y);
   Result := Integer(mValue);
-end;
-
-{ TAtlasStructureService }
-
-function TAtlasStructureService.Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string;
-    AByKind: Boolean; const AFilter: string): TArray<TAtlasStructureNode>;
-begin
-  Result := TAtlasStructure.Nodes(AItems, ARoot, AByKind, AFilter);
-end;
-
-function TAtlasStructureService.FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
-begin
-  Result := TAtlasStructure.FreePosition(AOccupied, AClient);
-end;
-
-function TAtlasStructureService.PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
-begin
-  Result := TAtlasStructure.PatchOf(AOld, ANew);
-end;
-
-function TAtlasStructureService.RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
-begin
-  Result := TAtlasStructure.RowsWithChildren(ANodes);
-end;
-
-function TAtlasStructureService.IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
-begin
-  Result := TAtlasStructure.IndexOfName(ANodes, AName);
-end;
-
-{ TAtlasStructureHideService }
-
-function TAtlasStructureHideService.Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
-begin
-  Result := TAtlasStructureHide.Step(AState);
-end;
-
-{ TAtlasStructureModelService }
-
-function TAtlasStructureModelService.Signature(const AItems: TArray<TAtlasStructureItem>;
-    const ARootName: string): string;
-begin
-  Result := TAtlasStructureModel.Signature(AItems, ARootName);
-end;
-
-function TAtlasStructureModelService.QualifiedName(const AName, AOwnerName: string; AForeign: Boolean): string;
-begin
-  Result := TAtlasStructureModel.QualifiedName(AName, AOwnerName, AForeign);
-end;
-
-function TAtlasStructureModelService.Occupied(const AItems: TArray<TAtlasStructureItem>): TArray<TPoint>;
-begin
-  Result := TAtlasStructureModel.Occupied(AItems);
-end;
-
-function TAtlasStructureModelService.PositionOf(ADesignInfo: Integer): TPoint;
-begin
-  Result := TAtlasStructureModel.PositionOf(ADesignInfo);
-end;
-
-function TAtlasStructureModelService.DesignInfoOf(const APoint: TPoint): Integer;
-begin
-  Result := TAtlasStructureModel.DesignInfoOf(APoint);
 end;
 
 end.

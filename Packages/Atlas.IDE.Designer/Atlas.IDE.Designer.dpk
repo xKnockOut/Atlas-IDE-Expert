@@ -81,7 +81,6 @@ contains
   Atlas.IDE.Designer.Forms.Contract.ToolLogic in 'Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.ToolLogic.pas',
   Atlas.IDE.Designer.Forms.Contract.ModelLogic in 'Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.ModelLogic.pas',
   Atlas.IDE.Designer.Forms.Contract.StateLogic in 'Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StateLogic.pas',
-  Atlas.IDE.Designer.Forms.Instances in 'Source\Forms\Atlas.IDE.Designer.Forms.Instances.pas',
   Atlas.IDE.Designer.Forms.LayoutLogic in 'Source\Forms\Atlas.IDE.Designer.Forms.LayoutLogic.pas',
   Atlas.IDE.Designer.Forms.ToolLogic in 'Source\Forms\Atlas.IDE.Designer.Forms.ToolLogic.pas',
   Atlas.IDE.Designer.Forms.ModelLogic in 'Source\Forms\Atlas.IDE.Designer.Forms.ModelLogic.pas',

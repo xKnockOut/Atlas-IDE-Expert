@@ -42,7 +42,7 @@ type
     [Test]
     procedure SignatureFollowsModel;
     [Test]
-    procedure ServiceTrailsForHosting;
+    procedure TrailsForHosting;
   end;
 
 implementation
@@ -51,7 +51,20 @@ uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.FormModel,
   Atlas.IDE.Designer.Forms.DataBindings,
-  Atlas.IDE.Designer.Forms.Contract.DataBindings;
+  Atlas.IDE.Designer.Forms.Contract.DataBindings,
+  Atlas.IDE.Designer.Forms.Contract.FormModel;
+
+/// <summary>Prüfling als IAtlasFormModel.</summary>
+function FormModelLogic: IAtlasFormModel;
+begin
+  Result := TAtlasFormModel.Create;
+end;
+
+/// <summary>Prüfling als IAtlasDataBindings.</summary>
+function DataBindingsLogic: IAtlasDataBindings;
+begin
+  Result := TAtlasDataBindings.Create;
+end;
 
 const
   cForm =
@@ -121,8 +134,8 @@ const
 
 function All: TArray<TAtlasBindingObject>;
 begin
-  Result := TAtlasDataBindings.ObjectsOf('frmKunden', TAtlasFormModel.Parse(cForm)) +
-    TAtlasDataBindings.ObjectsOf('dmDaten', TAtlasFormModel.Parse(cModule));
+  Result := TAtlasDataBindings.ObjectsOf('frmKunden', FormModelLogic.Parse(cForm)) +
+    TAtlasDataBindings.ObjectsOf('dmDaten', FormModelLogic.Parse(cModule));
 end;
 
 function Heads(const ATrail: TAtlasBindingTrail): string;
@@ -167,7 +180,7 @@ var
   mObject: TAtlasBindingObject;
   mFound: Boolean;
 begin
-  mObjects := TAtlasDataBindings.ObjectsOf('frmKunden', TAtlasFormModel.Parse(cForm));
+  mObjects := TAtlasDataBindings.ObjectsOf('frmKunden', FormModelLogic.Parse(cForm));
   mFound := False;
   for mObject in mObjects do
   begin
@@ -187,7 +200,7 @@ var
   mTrail: TAtlasBindingTrail;
   mLast: TAtlasBindingCrumb;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'edtName');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'edtName');
   Assert.AreEqual('SQLConnection1 > qryKunden > dspKunden > cdsKunden > dsKunden > edtName', Heads(mTrail));
   mLast := mTrail.Crumbs[High(mTrail.Crumbs)];
   Assert.IsTrue(mLast.Selected);
@@ -202,7 +215,7 @@ procedure TAtlasDataBindingsTests.TrailOfDataSource;
 var
   mTrail: TAtlasBindingTrail;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'dsKunden');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'dsKunden');
   Assert.AreEqual('SQLConnection1 > qryKunden > dspKunden > cdsKunden > dsKunden > 4* > dsAuftraege > grdAuftraege',
     Heads(mTrail));
   Assert.IsTrue(mTrail.Crumbs[4].Selected);
@@ -215,7 +228,7 @@ procedure TAtlasDataBindingsTests.TrailOfConnection;
 var
   mTrail: TAtlasBindingTrail;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'SQLConnection1');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'SQLConnection1');
   Assert.AreEqual('SQLConnection1', mTrail.Crumbs[0].Head.Caption);
   Assert.IsTrue(mTrail.Crumbs[0].Selected);
   Assert.AreEqual(8, Integer(Length(mTrail.Crumbs)), 'alle Nachfolger bis grdAuftraege');
@@ -225,7 +238,7 @@ procedure TAtlasDataBindingsTests.DetailOverMasterSource;
 var
   mTrail: TAtlasBindingTrail;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'grdAuftraege');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'grdAuftraege');
   Assert.AreEqual(
     'SQLConnection1 > qryKunden > dspKunden > cdsKunden > dsKunden > cdsAuftraege > dsAuftraege > grdAuftraege',
     Heads(mTrail));
@@ -235,7 +248,7 @@ procedure TAtlasDataBindingsTests.AcrossDataModule;
 var
   mTrail: TAtlasBindingTrail;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'SchemaCombo');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'SchemaCombo');
   Assert.AreEqual('dmDaten.Connection > dmDaten.qrySchema > dmDaten.dsSchema > SchemaCombo', Heads(mTrail));
   Assert.AreEqual('dmDaten', mTrail.Crumbs[2].Head.Module);
   Assert.AreEqual('dsSchema', mTrail.Crumbs[2].Head.Name);
@@ -246,12 +259,12 @@ procedure TAtlasDataBindingsTests.FieldMissing;
 var
   mTrail: TAtlasBindingTrail;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'edtOrt');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'edtOrt');
   Assert.AreEqual<TAtlasBindingFinding>(TAtlasBindingFinding.FieldMissing, mTrail.Selected.Finding);
   Assert.AreEqual('KUNDE_ORTX', mTrail.Selected.MissingField);
   Assert.AreEqual('cdsKunden', mTrail.Selected.DataSet);
   // Ohne persistente Felder (qrySchema) ist nichts bekannt.
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'SchemaCombo');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'SchemaCombo');
   Assert.AreEqual<TAtlasBindingFinding>(TAtlasBindingFinding.None, mTrail.Selected.Finding);
 end;
 
@@ -259,7 +272,7 @@ procedure TAtlasDataBindingsTests.NoDataSource;
 var
   mTrail: TAtlasBindingTrail;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'edtFrei');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'edtFrei');
   Assert.AreEqual<TAtlasBindingFinding>(TAtlasBindingFinding.NoDataSource, mTrail.Selected.Finding);
   Assert.AreEqual('FREI', mTrail.Selected.MissingField);
   Assert.AreEqual(1, mTrail.Size);
@@ -269,7 +282,7 @@ procedure TAtlasDataBindingsTests.WithoutConnections;
 var
   mTrail: TAtlasBindingTrail;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'btnOk');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'btnOk');
   Assert.AreEqual(1, mTrail.Size);
   Assert.AreEqual(1, Integer(Length(mTrail.Crumbs)));
   Assert.IsTrue(mTrail.Crumbs[0].Selected);
@@ -279,10 +292,10 @@ procedure TAtlasDataBindingsTests.UnknownSelection;
 var
   mTrail: TAtlasBindingTrail;
 begin
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', '');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', '');
   Assert.AreEqual(0, mTrail.Size);
   Assert.AreEqual(0, Integer(Length(mTrail.Crumbs)));
-  mTrail := TAtlasDataBindings.Trail(All, 'frmKunden', 'frmKunden');
+  mTrail := DataBindingsLogic.Trail(All, 'frmKunden', 'frmKunden');
   Assert.AreEqual(0, mTrail.Size);
 end;
 
@@ -292,7 +305,7 @@ var
   mTrail: TAtlasBindingTrail;
 begin
   // Query mit Parametern aus der eigenen DataSource: Kreis qryA → dsA → qryA.
-  mObjects := TAtlasDataBindings.ObjectsOf('frmA', TAtlasFormModel.Parse(
+  mObjects := TAtlasDataBindings.ObjectsOf('frmA', FormModelLogic.Parse(
     'object frmA: TfrmA' + #13#10 +
     '  object qryA: TSQLQuery' + #13#10 +
     '    DataSource = dsA' + #13#10 +
@@ -304,7 +317,7 @@ begin
     '    DataSource = dsA' + #13#10 +
     '  end' + #13#10 +
     'end'));
-  mTrail := TAtlasDataBindings.Trail(mObjects, 'frmA', 'edtA');
+  mTrail := DataBindingsLogic.Trail(mObjects, 'frmA', 'edtA');
   Assert.AreEqual(3, mTrail.Size);
   Assert.IsTrue(mTrail.Crumbs[High(mTrail.Crumbs)].Selected);
 end;
@@ -330,8 +343,8 @@ begin
   mObject.Fields := ['ID', 'NAME'];
   // Jede Verknüpfung steht an ihrer Stelle: ändert sich eine, ändert sich die Signatur.
   Assert.AreEqual('|frmKunden.cdsKunden:TClientDataSet=con,sql,qry,dsp,dsMaster,ds,dsList,NAME,TEXT,ID,ID;NAME',
-    TAtlasDataBindings.Signature([mObject]));
-  Assert.AreEqual('', TAtlasDataBindings.Signature(nil));
+    DataBindingsLogic.Signature([mObject]));
+  Assert.AreEqual('', DataBindingsLogic.Signature(nil));
 end;
 
 procedure TAtlasDataBindingsTests.SignatureFollowsModel;
@@ -339,23 +352,23 @@ var
   mBefore: string;
   mObjects: TArray<TAtlasBindingObject>;
 begin
-  mBefore := TAtlasDataBindings.Signature(All);
-  Assert.AreEqual(mBefore, TAtlasDataBindings.Signature(All), 'gleiches Modell, gleiche Signatur');
+  mBefore := DataBindingsLogic.Signature(All);
+  Assert.AreEqual(mBefore, DataBindingsLogic.Signature(All), 'gleiches Modell, gleiche Signatur');
   mObjects := All;
   mObjects[0].DataField := 'KUNDE_VORNAME';
-  Assert.AreNotEqual(mBefore, TAtlasDataBindings.Signature(mObjects));
+  Assert.AreNotEqual(mBefore, DataBindingsLogic.Signature(mObjects));
 end;
 
-procedure TAtlasDataBindingsTests.ServiceTrailsForHosting;
+procedure TAtlasDataBindingsTests.TrailsForHosting;
 var
   mBindings: IAtlasDataBindings;
   mTrail: TAtlasBindingTrail;
 begin
-  mBindings := TAtlasDataBindingsService.Create;
+  mBindings := TAtlasDataBindings.Create;
   mTrail := mBindings.Trail(All, 'frmKunden', 'edtName');
   Assert.AreEqual('SQLConnection1 > qryKunden > dspKunden > cdsKunden > dsKunden > edtName', Heads(mTrail));
   Assert.AreEqual(11, mTrail.Size);
-  Assert.AreEqual(TAtlasDataBindings.Signature(All), mBindings.Signature(All));
+  Assert.AreEqual(DataBindingsLogic.Signature(All), mBindings.Signature(All));
 end;
 
 initialization

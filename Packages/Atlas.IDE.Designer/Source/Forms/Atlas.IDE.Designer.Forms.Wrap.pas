@@ -29,63 +29,10 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Wrap;
 
 type
-  TAtlasContainerWrap = class
+  TAtlasContainerWrap = class(TInterfacedObject, IAtlasContainerWrap)
   public
     /// <summary>Umschließendes Rechteck von ABounds; leer ohne.</summary>
     class function Enclosing(const ABounds: TArray<TRect>): TRect; static;
-    /// <summary>Lage des neuen Containers im Parent.</summary>
-    class function ContainerBounds(const ABounds: TArray<TRect>; APadding, ACaptionHeight: Integer): TRect; static;
-    /// <summary>Lage im Container: AClientOffset ist der Abstand des Clients zur Außenkante.</summary>
-    class function IntoContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect; static;
-    /// <summary>Lage im Parent des Containers (Auflösen).</summary>
-    class function OutOfContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect; static;
-    /// <summary>Indizes nach TabOrder.</summary>
-    class function ByTabOrder(const ATabOrders: TArray<Integer>): TArray<Integer>; static;
-    /// <summary>Neue TabOrder der Kinder beim Auflösen: ab der des Containers, in ihrer Reihenfolge.</summary>
-    class function UnwrapTabOrders(AContainerTabOrder: Integer;
-      const AChildOrders: TArray<Integer>): TArray<Integer>; static;
-    /// <summary>Anchors des Containers: was alle Kinder gemeinsam haben, mindestens links oder rechts und oben oder
-    /// unten.</summary>
-    class function ContainerAnchors(const AChildAnchors: TArray<TAtlasAnchorSet>): TAtlasAnchorSet; static;
-    /// <summary>Zeilen, Spalten und Reihenfolge der Rechtecke ABounds als Raster.</summary>
-    class function GridCells(const ABounds: TArray<TRect>): TAtlasGridCells; static;
-    /// <summary>Zeilen (ab 1) im Quelltext, die AName als Wort nennen, ohne Deklaration und Kommentar.</summary>
-    class function References(const ASource, AName: string): TArray<Integer>; static;
-    /// <summary>Namenspräfix für einen Container der Klasse AClassName.</summary>
-    class function PrefixFor(const AClassName: string): string; static;
-  end;
-
-  /// <summary>Namen, Reihenfolgen und Texte rund um Einpacken und Auflösen.</summary>
-  TAtlasWrapOrder = class
-  public
-    /// <summary>AName, sonst AName2, AName3, … bis AExists den Namen nicht kennt.</summary>
-    class function UniqueName(const AName: string; const AExists: TFunc<string, Boolean>): string; static;
-    /// <summary>Vorschlag für die Seite eines neuen PageControls: Präfix der Seite und, was im Namen des
-    /// Containers nach dessen Präfix steht (pgcDaten → tshDaten).</summary>
-    class function SheetName(const AContainerName, AContainerClass: string): string; static;
-    /// <summary>Menü: eingebaute Klassen, dann die aus AExtra (Komma oder Semikolon) ohne Doppelte.</summary>
-    class function ClassNames(const ABuiltIn: array of string; const AExtra: string): TArray<string>; static;
-    /// <summary>Z-Reihenfolge nach dem Einpacken: der Container an der Stelle des obersten Kinds, die Kinder
-    /// nicht mehr im Parent.</summary>
-    class function WrapStack(const AStack, AChildren: TArray<string>; const AContainer: string): TArray<string>;
-      static;
-    /// <summary>Z-Reihenfolge nach dem Auflösen: an der Stelle des Containers seine Kinder.</summary>
-    class function UnwrapStack(const AStack, AChildren: TArray<string>; const AContainer: string): TArray<string>;
-      static;
-    /// <summary>TabOrder des neuen Containers: die kleinste der Kinder (-1 ohne).</summary>
-    class function ContainerTabOrder(const AChildTabs: TArray<Integer>): Integer; static;
-    /// <summary>Kinder mit TabOrder (ATabs[i] >= 0): Namen und TabOrder in ihrer Reihenfolge.</summary>
-    class procedure TabbedChildren(const ANames: TArray<string>; const ATabs: TArray<Integer>;
-      out ATabbedNames: TArray<string>; out ATabbedTabs: TArray<Integer>); static;
-    /// <summary>Zeilen ALines (ab 1) aus ASource als „Zeile: Text“, je in einer neuen Zeile, höchstens
-    /// AMax.</summary>
-    class function ReferenceText(const ASource: string; const ALines: TArray<Integer>; AMax: Integer): string;
-      static;
-  end;
-
-  /// <summary>IAtlasContainerWrap über die Klassenmethoden von TAtlasContainerWrap (für das Hosting).</summary>
-  TAtlasContainerWrapService = class(TInterfacedObject, IAtlasContainerWrap)
-  public
     /// <inheritdoc/>
     function ContainerBounds(const ABounds: TArray<TRect>; APadding, ACaptionHeight: Integer): TRect;
     /// <inheritdoc/>
@@ -107,8 +54,8 @@ type
     function PrefixFor(const AClassName: string): string;
   end;
 
-  /// <summary>IAtlasWrapOrder über die Klassenmethoden von TAtlasWrapOrder (für das Hosting).</summary>
-  TAtlasWrapOrderService = class(TInterfacedObject, IAtlasWrapOrder)
+  /// <summary>Namen, Reihenfolgen und Texte rund um Einpacken und Auflösen.</summary>
+  TAtlasWrapOrder = class(TInterfacedObject, IAtlasWrapOrder)
   public
     /// <inheritdoc/>
     function UniqueName(const AName: string; const AExists: TFunc<string, Boolean>): string;
@@ -153,7 +100,7 @@ begin
   end;
 end;
 
-class function TAtlasContainerWrap.ContainerBounds(const ABounds: TArray<TRect>;
+function TAtlasContainerWrap.ContainerBounds(const ABounds: TArray<TRect>;
   APadding, ACaptionHeight: Integer): TRect;
 begin
   Result := Enclosing(ABounds);
@@ -161,19 +108,19 @@ begin
     Result.Bottom + APadding);
 end;
 
-class function TAtlasContainerWrap.IntoContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect;
+function TAtlasContainerWrap.IntoContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect;
 begin
   Result := ABounds;
   Result.Offset(-AContainer.Left - AClientOffset.X, -AContainer.Top - AClientOffset.Y);
 end;
 
-class function TAtlasContainerWrap.OutOfContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect;
+function TAtlasContainerWrap.OutOfContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect;
 begin
   Result := ABounds;
   Result.Offset(AContainer.Left + AClientOffset.X, AContainer.Top + AClientOffset.Y);
 end;
 
-class function TAtlasContainerWrap.ByTabOrder(const ATabOrders: TArray<Integer>): TArray<Integer>;
+function TAtlasContainerWrap.ByTabOrder(const ATabOrders: TArray<Integer>): TArray<Integer>;
 var
   mOuter, mInner, mSwap: Integer;
 begin
@@ -196,7 +143,7 @@ begin
   end;
 end;
 
-class function TAtlasContainerWrap.UnwrapTabOrders(AContainerTabOrder: Integer;
+function TAtlasContainerWrap.UnwrapTabOrders(AContainerTabOrder: Integer;
   const AChildOrders: TArray<Integer>): TArray<Integer>;
 var
   mOrder: TArray<Integer>;
@@ -211,7 +158,7 @@ begin
   end;
 end;
 
-class function TAtlasContainerWrap.ContainerAnchors(const AChildAnchors: TArray<TAtlasAnchorSet>): TAtlasAnchorSet;
+function TAtlasContainerWrap.ContainerAnchors(const AChildAnchors: TArray<TAtlasAnchorSet>): TAtlasAnchorSet;
 var
   mAnchors: TAtlasAnchorSet;
 begin
@@ -266,7 +213,7 @@ begin
   end;
 end;
 
-class function TAtlasContainerWrap.GridCells(const ABounds: TArray<TRect>): TAtlasGridCells;
+function TAtlasContainerWrap.GridCells(const ABounds: TArray<TRect>): TAtlasGridCells;
 var
   mAll, mRow: TArray<Integer>;
   mIndex, mRowTop, mRowHalf: Integer;
@@ -354,7 +301,7 @@ begin
   Result := mText.StartsWith('//') or mText.StartsWith('{') or mText.StartsWith('(*');
 end;
 
-class function TAtlasContainerWrap.References(const ASource, AName: string): TArray<Integer>;
+function TAtlasContainerWrap.References(const ASource, AName: string): TArray<Integer>;
 var
   mLines: TArray<string>;
   mIndex: Integer;
@@ -371,7 +318,7 @@ begin
   end;
 end;
 
-class function TAtlasContainerWrap.PrefixFor(const AClassName: string): string;
+function TAtlasContainerWrap.PrefixFor(const AClassName: string): string;
 const
   cClasses: array[0..6] of string = ('TPanel', 'TGroupBox', 'TFlowPanel', 'TGridPanel', 'TScrollBox', 'TPageControl',
     'TTabSheet');
@@ -398,7 +345,7 @@ end;
 
 { TAtlasWrapOrder }
 
-class function TAtlasWrapOrder.UniqueName(const AName: string; const AExists: TFunc<string, Boolean>): string;
+function TAtlasWrapOrder.UniqueName(const AName: string; const AExists: TFunc<string, Boolean>): string;
 var
   mNumber: Integer;
 begin
@@ -411,13 +358,16 @@ begin
   end;
 end;
 
-class function TAtlasWrapOrder.SheetName(const AContainerName, AContainerClass: string): string;
+function TAtlasWrapOrder.SheetName(const AContainerName, AContainerClass: string): string;
+var
+  mWrap: IAtlasContainerWrap;
 begin
-  Result := TAtlasContainerWrap.PrefixFor('TTabSheet') +
-    Copy(AContainerName, Length(TAtlasContainerWrap.PrefixFor(AContainerClass)) + 1, MaxInt);
+  mWrap := TAtlasContainerWrap.Create;
+  Result := mWrap.PrefixFor('TTabSheet') +
+    Copy(AContainerName, Length(mWrap.PrefixFor(AContainerClass)) + 1, MaxInt);
 end;
 
-class function TAtlasWrapOrder.ClassNames(const ABuiltIn: array of string; const AExtra: string): TArray<string>;
+function TAtlasWrapOrder.ClassNames(const ABuiltIn: array of string; const AExtra: string): TArray<string>;
 var
   mName: string;
 begin
@@ -428,14 +378,14 @@ begin
   end;
   for mName in AExtra.Split([',', ';']) do
   begin
-    if (Trim(mName) <> '') and not TAtlasDesignerNames.Contains(Result, Trim(mName)) then
+    if (Trim(mName) <> '') and (TAtlasDesignerNames.IndexOf(Result, Trim(mName)) < 0) then
     begin
       Result := Result + [Trim(mName)];
     end;
   end;
 end;
 
-class function TAtlasWrapOrder.WrapStack(const AStack, AChildren: TArray<string>;
+function TAtlasWrapOrder.WrapStack(const AStack, AChildren: TArray<string>;
   const AContainer: string): TArray<string>;
 var
   mTop, mIndex: Integer;
@@ -443,7 +393,7 @@ begin
   mTop := -1;
   for mIndex := 0 to High(AStack) do
   begin
-    if TAtlasDesignerNames.Contains(AChildren, AStack[mIndex]) then
+    if TAtlasDesignerNames.IndexOf(AChildren, AStack[mIndex]) >= 0 then
     begin
       mTop := mIndex;
     end;
@@ -455,14 +405,14 @@ begin
     begin
       Result := Result + [AContainer];
     end
-    else if not TAtlasDesignerNames.Contains(AChildren, AStack[mIndex]) then
+    else if TAtlasDesignerNames.IndexOf(AChildren, AStack[mIndex]) < 0 then
     begin
       Result := Result + [AStack[mIndex]];
     end;
   end;
 end;
 
-class function TAtlasWrapOrder.UnwrapStack(const AStack, AChildren: TArray<string>;
+function TAtlasWrapOrder.UnwrapStack(const AStack, AChildren: TArray<string>;
   const AContainer: string): TArray<string>;
 var
   mName: string;
@@ -481,12 +431,14 @@ begin
   end;
 end;
 
-class function TAtlasWrapOrder.ContainerTabOrder(const AChildTabs: TArray<Integer>): Integer;
+function TAtlasWrapOrder.ContainerTabOrder(const AChildTabs: TArray<Integer>): Integer;
 var
+  mWrap: IAtlasContainerWrap;
   mIndex: Integer;
 begin
+  mWrap := TAtlasContainerWrap.Create;
   Result := -1;
-  for mIndex in TAtlasContainerWrap.ByTabOrder(AChildTabs) do
+  for mIndex in mWrap.ByTabOrder(AChildTabs) do
   begin
     if (Result < 0) and (AChildTabs[mIndex] >= 0) then
     begin
@@ -495,7 +447,7 @@ begin
   end;
 end;
 
-class procedure TAtlasWrapOrder.TabbedChildren(const ANames: TArray<string>; const ATabs: TArray<Integer>;
+procedure TAtlasWrapOrder.TabbedChildren(const ANames: TArray<string>; const ATabs: TArray<Integer>;
   out ATabbedNames: TArray<string>; out ATabbedTabs: TArray<Integer>);
 var
   mIndex: Integer;
@@ -512,7 +464,7 @@ begin
   end;
 end;
 
-class function TAtlasWrapOrder.ReferenceText(const ASource: string; const ALines: TArray<Integer>;
+function TAtlasWrapOrder.ReferenceText(const ASource: string; const ALines: TArray<Integer>;
   AMax: Integer): string;
 var
   mLines: TArray<string>;
@@ -527,102 +479,6 @@ begin
       Result := Result + sLineBreak + IntToStr(ALines[mIndex]) + ': ' + Trim(mLines[ALines[mIndex] - 1]);
     end;
   end;
-end;
-
-{ TAtlasContainerWrapService }
-
-function TAtlasContainerWrapService.ContainerBounds(const ABounds: TArray<TRect>; APadding,
-    ACaptionHeight: Integer): TRect;
-begin
-  Result := TAtlasContainerWrap.ContainerBounds(ABounds, APadding, ACaptionHeight);
-end;
-
-function TAtlasContainerWrapService.IntoContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect;
-begin
-  Result := TAtlasContainerWrap.IntoContainer(ABounds, AContainer, AClientOffset);
-end;
-
-function TAtlasContainerWrapService.OutOfContainer(const ABounds, AContainer: TRect;
-    const AClientOffset: TPoint): TRect;
-begin
-  Result := TAtlasContainerWrap.OutOfContainer(ABounds, AContainer, AClientOffset);
-end;
-
-function TAtlasContainerWrapService.ByTabOrder(const ATabOrders: TArray<Integer>): TArray<Integer>;
-begin
-  Result := TAtlasContainerWrap.ByTabOrder(ATabOrders);
-end;
-
-function TAtlasContainerWrapService.UnwrapTabOrders(AContainerTabOrder: Integer;
-    const AChildOrders: TArray<Integer>): TArray<Integer>;
-begin
-  Result := TAtlasContainerWrap.UnwrapTabOrders(AContainerTabOrder, AChildOrders);
-end;
-
-function TAtlasContainerWrapService.ContainerAnchors(const AChildAnchors: TArray<TAtlasAnchorSet>): TAtlasAnchorSet;
-begin
-  Result := TAtlasContainerWrap.ContainerAnchors(AChildAnchors);
-end;
-
-function TAtlasContainerWrapService.GridCells(const ABounds: TArray<TRect>): TAtlasGridCells;
-begin
-  Result := TAtlasContainerWrap.GridCells(ABounds);
-end;
-
-function TAtlasContainerWrapService.References(const ASource, AName: string): TArray<Integer>;
-begin
-  Result := TAtlasContainerWrap.References(ASource, AName);
-end;
-
-function TAtlasContainerWrapService.PrefixFor(const AClassName: string): string;
-begin
-  Result := TAtlasContainerWrap.PrefixFor(AClassName);
-end;
-
-{ TAtlasWrapOrderService }
-
-function TAtlasWrapOrderService.UniqueName(const AName: string; const AExists: TFunc<string, Boolean>): string;
-begin
-  Result := TAtlasWrapOrder.UniqueName(AName, AExists);
-end;
-
-function TAtlasWrapOrderService.SheetName(const AContainerName, AContainerClass: string): string;
-begin
-  Result := TAtlasWrapOrder.SheetName(AContainerName, AContainerClass);
-end;
-
-function TAtlasWrapOrderService.ClassNames(const ABuiltIn: array of string; const AExtra: string): TArray<string>;
-begin
-  Result := TAtlasWrapOrder.ClassNames(ABuiltIn, AExtra);
-end;
-
-function TAtlasWrapOrderService.WrapStack(const AStack, AChildren: TArray<string>;
-    const AContainer: string): TArray<string>;
-begin
-  Result := TAtlasWrapOrder.WrapStack(AStack, AChildren, AContainer);
-end;
-
-function TAtlasWrapOrderService.UnwrapStack(const AStack, AChildren: TArray<string>;
-    const AContainer: string): TArray<string>;
-begin
-  Result := TAtlasWrapOrder.UnwrapStack(AStack, AChildren, AContainer);
-end;
-
-function TAtlasWrapOrderService.ContainerTabOrder(const AChildTabs: TArray<Integer>): Integer;
-begin
-  Result := TAtlasWrapOrder.ContainerTabOrder(AChildTabs);
-end;
-
-procedure TAtlasWrapOrderService.TabbedChildren(const ANames: TArray<string>; const ATabs: TArray<Integer>;
-    out ATabbedNames: TArray<string>; out ATabbedTabs: TArray<Integer>);
-begin
-  TAtlasWrapOrder.TabbedChildren(ANames, ATabs, ATabbedNames, ATabbedTabs);
-end;
-
-function TAtlasWrapOrderService.ReferenceText(const ASource: string; const ALines: TArray<Integer>;
-    AMax: Integer): string;
-begin
-  Result := TAtlasWrapOrder.ReferenceText(ASource, ALines, AMax);
 end;
 
 end.

@@ -143,7 +143,6 @@
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.ToolLogic.pas"/>
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.ModelLogic.pas"/>
         <DCCReference Include="Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StateLogic.pas"/>
-        <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.Instances.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.LayoutLogic.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.ToolLogic.pas"/>
         <DCCReference Include="Source\Forms\Atlas.IDE.Designer.Forms.ModelLogic.pas"/>

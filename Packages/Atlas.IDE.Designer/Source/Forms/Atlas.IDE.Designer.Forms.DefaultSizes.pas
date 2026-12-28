@@ -24,29 +24,11 @@ uses
   Atlas.IDE.Designer.Forms.Contract.DefaultSizes;
 
 type
-  TAtlasDefaultSizes = class
+  TAtlasDefaultSizes = class(TInterfacedObject, IAtlasDefaultSizes)
   public const
     cRowTolerance = 4;
     cEdgeTolerance = 16;
     cTextValue = TAtlasDefaultSizesConsts.cTextValue;
-  public
-    /// <summary>Tabelle aus dem Text; unbrauchbare Einträge fallen weg.</summary>
-    class function Parse(const AText: string): TArray<TAtlasSizeEntry>; static;
-    /// <summary>Tabelle AEntries als Text „Klasse=Breite,Höhe; …“.</summary>
-    class function ToText(const AEntries: TArray<TAtlasSizeEntry>): string; static;
-    /// <summary>Eintrag für die Ahnenreihe AClassChain (die Klasse zuerst); False ohne.</summary>
-    class function Resolve(const AEntries: TArray<TAtlasSizeEntry>; const AClassChain: TArray<string>;
-      out AEntry: TAtlasSizeEntry): Boolean; static;
-    /// <summary>Sollwert: -1 bleibt; ATextSize für „text“ (-1 ohne Text).</summary>
-    class function Target(const AValue: TAtlasSizeValue; ATextSize: Integer): Integer; static;
-    /// <summary>Neue Lage aller Komponenten eines Parents der Breite AParentWidth.</summary>
-    class function Layout(const AItems: TArray<TAtlasSizeItem>; AParentWidth: Integer): TArray<TRect>; static;
-    /// <summary>Häufigste Größe je Klasse, Klassen in der Reihenfolge des ersten Auftretens.</summary>
-    class function Learn(const ASamples: TArray<TAtlasSizeSample>): TArray<TAtlasSizeEntry>; static;
-  end;
-
-  /// <summary>IAtlasDefaultSizes über die Klassenmethoden von TAtlasDefaultSizes (für das Hosting).</summary>
-  TAtlasDefaultSizesService = class(TInterfacedObject, IAtlasDefaultSizes)
   public
     /// <inheritdoc/>
     function Parse(const AText: string): TArray<TAtlasSizeEntry>;
@@ -98,7 +80,7 @@ end;
 
 { TAtlasDefaultSizes }
 
-class function TAtlasDefaultSizes.Parse(const AText: string): TArray<TAtlasSizeEntry>;
+function TAtlasDefaultSizes.Parse(const AText: string): TArray<TAtlasSizeEntry>;
 var
   mPart: string;
   mPair, mSize: TArray<string>;
@@ -122,7 +104,7 @@ begin
   end;
 end;
 
-class function TAtlasDefaultSizes.ToText(const AEntries: TArray<TAtlasSizeEntry>): string;
+function TAtlasDefaultSizes.ToText(const AEntries: TArray<TAtlasSizeEntry>): string;
 var
   mEntry: TAtlasSizeEntry;
 begin
@@ -137,7 +119,7 @@ begin
   end;
 end;
 
-class function TAtlasDefaultSizes.Resolve(const AEntries: TArray<TAtlasSizeEntry>;
+function TAtlasDefaultSizes.Resolve(const AEntries: TArray<TAtlasSizeEntry>;
   const AClassChain: TArray<string>; out AEntry: TAtlasSizeEntry): Boolean;
 var
   mClass: string;
@@ -157,7 +139,7 @@ begin
   Result := False;
 end;
 
-class function TAtlasDefaultSizes.Target(const AValue: TAtlasSizeValue; ATextSize: Integer): Integer;
+function TAtlasDefaultSizes.Target(const AValue: TAtlasSizeValue; ATextSize: Integer): Integer;
 begin
   case AValue.Kind of
     TAtlasSizeKind.Fixed:
@@ -284,7 +266,7 @@ begin
   end;
 end;
 
-class function TAtlasDefaultSizes.Layout(const AItems: TArray<TAtlasSizeItem>; AParentWidth: Integer): TArray<TRect>;
+function TAtlasDefaultSizes.Layout(const AItems: TArray<TAtlasSizeItem>; AParentWidth: Integer): TArray<TRect>;
 var
   mDone: TArray<Boolean>;
   mIndex, mMember: Integer;
@@ -371,7 +353,7 @@ begin
   end;
 end;
 
-class function TAtlasDefaultSizes.Learn(const ASamples: TArray<TAtlasSizeSample>): TArray<TAtlasSizeEntry>;
+function TAtlasDefaultSizes.Learn(const ASamples: TArray<TAtlasSizeSample>): TArray<TAtlasSizeEntry>;
 var
   mCounts: TArray<TSizeCount>;
   mIndex, mBest: Integer;
@@ -403,39 +385,6 @@ begin
     Result := Result + [TAtlasSizeEntry.Create(mClass, TAtlasSizeValue.Fixed(mCounts[mBest].Size.cx),
       TAtlasSizeValue.Fixed(mCounts[mBest].Size.cy))];
   end;
-end;
-
-{ TAtlasDefaultSizesService }
-
-function TAtlasDefaultSizesService.Parse(const AText: string): TArray<TAtlasSizeEntry>;
-begin
-  Result := TAtlasDefaultSizes.Parse(AText);
-end;
-
-function TAtlasDefaultSizesService.ToText(const AEntries: TArray<TAtlasSizeEntry>): string;
-begin
-  Result := TAtlasDefaultSizes.ToText(AEntries);
-end;
-
-function TAtlasDefaultSizesService.Resolve(const AEntries: TArray<TAtlasSizeEntry>;
-    const AClassChain: TArray<string>; out AEntry: TAtlasSizeEntry): Boolean;
-begin
-  Result := TAtlasDefaultSizes.Resolve(AEntries, AClassChain, AEntry);
-end;
-
-function TAtlasDefaultSizesService.Target(const AValue: TAtlasSizeValue; ATextSize: Integer): Integer;
-begin
-  Result := TAtlasDefaultSizes.Target(AValue, ATextSize);
-end;
-
-function TAtlasDefaultSizesService.Layout(const AItems: TArray<TAtlasSizeItem>; AParentWidth: Integer): TArray<TRect>;
-begin
-  Result := TAtlasDefaultSizes.Layout(AItems, AParentWidth);
-end;
-
-function TAtlasDefaultSizesService.Learn(const ASamples: TArray<TAtlasSizeSample>): TArray<TAtlasSizeEntry>;
-begin
-  Result := TAtlasDefaultSizes.Learn(ASamples);
 end;
 
 end.

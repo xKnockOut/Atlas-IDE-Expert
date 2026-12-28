@@ -26,43 +26,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Usages;
 
 type
-  TAtlasDesignerUsages = class
-  public
-    /// <summary>Art des Zugriffs auf den Namen, der in ALine an ACharacter (0-basiert) beginnt.</summary>
-    class function KindAt(const ALine: string; ACharacter: Integer): TAtlasUsageKind; static;
-    /// <summary>Zeile (0-basiert) der Felddeklaration AName in der Klasse AClassName; -1 ohne. ACharacter: Beginn
-    /// des Namens (0-basiert).</summary>
-    class function FieldLine(const ALines: TArray<string>; const AClassName, AName: string;
-      out ACharacter: Integer): Integer; static;
-    /// <summary>Zeile (0-basiert) von „procedure AClassName.AMethod“ im Implementierungsteil; -1 ohne.</summary>
-    class function HandlerLine(const ALines: TArray<string>; const AClassName, AMethod: string): Integer; static;
-    /// <summary>Gehört AFileName zum Bereich? AProjectFiles: Dateien des aktiven Projekts.</summary>
-    class function InScope(AScope: TAtlasUsageScope; const AFileName, AFormUnit: string;
-      const AProjectFiles: TArray<string>): Boolean; static;
-    /// <summary>Nach Komponente, Datei und Zeile geordnet.</summary>
-    class function Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>; static;
-    /// <summary>Bindungen aus der DFM: Eigenschaften von ARoot und seinen Komponenten, die auf ATarget zeigen
-    /// („Panel1.PopupMenu“, „Form1.Menu“); nur Eigenschaften, die direkt ein Feld lesen.</summary>
-    class function Bindings(ARoot, ATarget: TComponent): TArray<string>; static;
-    /// <summary>Suchbereich aus dem Wert der Einstellung; AUnitKey und AGroupKey: Werte für Unit bzw.
-    /// Projektgruppe, alles andere ist Projekt.</summary>
-    class function ScopeOf(const AValue, AUnitKey, AGroupKey: string): TAtlasUsageScope; static;
-    /// <summary>Zahl der Dateien aus AFiles im Bereich (je Fundort ein Eintrag).</summary>
-    class function CountInScope(AScope: TAtlasUsageScope; const AFiles: TArray<string>; const AFormUnit: string;
-      const AProjectFiles: TArray<string>): Integer; static;
-    /// <summary>Überschrift der Gruppe „Komponente · Datei · Methode“; AOutside für Fundorte außerhalb einer
-    /// Methode.</summary>
-    class function GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string; static;
-    /// <summary>Methode aus „OnClick = Klick“.</summary>
-    class function HandlerOf(const AEvent: string): string; static;
-    /// <summary>Bindende Komponente aus „Panel1.PopupMenu“.</summary>
-    class function BindingOwner(const ABinding: string): string; static;
-    /// <summary>Form der Zahl ACount (keine, eine, mehrere).</summary>
-    class function FormOf(ACount: Integer): TAtlasUsageForm; static;
-  end;
-
-  /// <summary>IAtlasDesignerUsages über die Klassenmethoden von TAtlasDesignerUsages (für das Hosting).</summary>
-  TAtlasDesignerUsagesService = class(TInterfacedObject, IAtlasDesignerUsages)
+  TAtlasDesignerUsages = class(TInterfacedObject, IAtlasDesignerUsages)
   public
     /// <inheritdoc/>
     function KindAt(const ALine: string; ACharacter: Integer): TAtlasUsageKind;
@@ -202,7 +166,7 @@ end;
 
 { TAtlasDesignerUsages }
 
-class function TAtlasDesignerUsages.KindAt(const ALine: string; ACharacter: Integer): TAtlasUsageKind;
+function TAtlasDesignerUsages.KindAt(const ALine: string; ACharacter: Integer): TAtlasUsageKind;
 var
   mPos, mMembers: Integer;
   mLast: string;
@@ -277,7 +241,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerUsages.FieldLine(const ALines: TArray<string>; const AClassName, AName: string;
+function TAtlasDesignerUsages.FieldLine(const ALines: TArray<string>; const AClassName, AName: string;
   out ACharacter: Integer): Integer;
 var
   mLine, mPos: Integer;
@@ -306,7 +270,7 @@ begin
   Result := -1;
 end;
 
-class function TAtlasDesignerUsages.HandlerLine(const ALines: TArray<string>; const AClassName,
+function TAtlasDesignerUsages.HandlerLine(const ALines: TArray<string>; const AClassName,
   AMethod: string): Integer;
 var
   mLine: Integer;
@@ -329,7 +293,7 @@ begin
   Result := -1;
 end;
 
-class function TAtlasDesignerUsages.InScope(AScope: TAtlasUsageScope; const AFileName, AFormUnit: string;
+function TAtlasDesignerUsages.InScope(AScope: TAtlasUsageScope; const AFileName, AFormUnit: string;
   const AProjectFiles: TArray<string>): Boolean;
 var
   mFile: string;
@@ -352,7 +316,7 @@ begin
   Result := False;
 end;
 
-class function TAtlasDesignerUsages.Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
+function TAtlasDesignerUsages.Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
 begin
   Result := Copy(AUsages);
   TArray.Sort<TAtlasUsage>(Result, TComparer<TAtlasUsage>.Construct(
@@ -419,7 +383,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerUsages.Bindings(ARoot, ATarget: TComponent): TArray<string>;
+function TAtlasDesignerUsages.Bindings(ARoot, ATarget: TComponent): TArray<string>;
 var
   i: Integer;
 begin
@@ -441,7 +405,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerUsages.ScopeOf(const AValue, AUnitKey, AGroupKey: string): TAtlasUsageScope;
+function TAtlasDesignerUsages.ScopeOf(const AValue, AUnitKey, AGroupKey: string): TAtlasUsageScope;
 begin
   if SameText(AValue, AUnitKey) then
   begin
@@ -457,7 +421,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerUsages.CountInScope(AScope: TAtlasUsageScope; const AFiles: TArray<string>;
+function TAtlasDesignerUsages.CountInScope(AScope: TAtlasUsageScope; const AFiles: TArray<string>;
   const AFormUnit: string; const AProjectFiles: TArray<string>): Integer;
 var
   mFile: string;
@@ -472,7 +436,7 @@ begin
   end;
 end;
 
-class function TAtlasDesignerUsages.GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
+function TAtlasDesignerUsages.GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
 var
   mMethod: string;
 begin
@@ -484,17 +448,17 @@ begin
   Result := AUsage.Component + cCaptionSeparator + ExtractFileName(AUsage.FileName) + cCaptionSeparator + mMethod;
 end;
 
-class function TAtlasDesignerUsages.HandlerOf(const AEvent: string): string;
+function TAtlasDesignerUsages.HandlerOf(const AEvent: string): string;
 begin
   Result := Copy(AEvent, Pos(cEventAssign, AEvent) + Length(cEventAssign), MaxInt);
 end;
 
-class function TAtlasDesignerUsages.BindingOwner(const ABinding: string): string;
+function TAtlasDesignerUsages.BindingOwner(const ABinding: string): string;
 begin
   Result := Copy(ABinding, 1, Pos('.', ABinding) - 1);
 end;
 
-class function TAtlasDesignerUsages.FormOf(ACount: Integer): TAtlasUsageForm;
+function TAtlasDesignerUsages.FormOf(ACount: Integer): TAtlasUsageForm;
 begin
   if ACount = 1 then
   begin
@@ -508,72 +472,6 @@ begin
   begin
     Result := TAtlasUsageForm.None;
   end;
-end;
-
-{ TAtlasDesignerUsagesService }
-
-function TAtlasDesignerUsagesService.KindAt(const ALine: string; ACharacter: Integer): TAtlasUsageKind;
-begin
-  Result := TAtlasDesignerUsages.KindAt(ALine, ACharacter);
-end;
-
-function TAtlasDesignerUsagesService.FieldLine(const ALines: TArray<string>; const AClassName, AName: string;
-    out ACharacter: Integer): Integer;
-begin
-  Result := TAtlasDesignerUsages.FieldLine(ALines, AClassName, AName, ACharacter);
-end;
-
-function TAtlasDesignerUsagesService.HandlerLine(const ALines: TArray<string>; const AClassName,
-    AMethod: string): Integer;
-begin
-  Result := TAtlasDesignerUsages.HandlerLine(ALines, AClassName, AMethod);
-end;
-
-function TAtlasDesignerUsagesService.InScope(AScope: TAtlasUsageScope; const AFileName, AFormUnit: string;
-    const AProjectFiles: TArray<string>): Boolean;
-begin
-  Result := TAtlasDesignerUsages.InScope(AScope, AFileName, AFormUnit, AProjectFiles);
-end;
-
-function TAtlasDesignerUsagesService.Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
-begin
-  Result := TAtlasDesignerUsages.Sorted(AUsages);
-end;
-
-function TAtlasDesignerUsagesService.Bindings(ARoot, ATarget: TComponent): TArray<string>;
-begin
-  Result := TAtlasDesignerUsages.Bindings(ARoot, ATarget);
-end;
-
-function TAtlasDesignerUsagesService.ScopeOf(const AValue, AUnitKey, AGroupKey: string): TAtlasUsageScope;
-begin
-  Result := TAtlasDesignerUsages.ScopeOf(AValue, AUnitKey, AGroupKey);
-end;
-
-function TAtlasDesignerUsagesService.CountInScope(AScope: TAtlasUsageScope; const AFiles: TArray<string>;
-    const AFormUnit: string; const AProjectFiles: TArray<string>): Integer;
-begin
-  Result := TAtlasDesignerUsages.CountInScope(AScope, AFiles, AFormUnit, AProjectFiles);
-end;
-
-function TAtlasDesignerUsagesService.GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
-begin
-  Result := TAtlasDesignerUsages.GroupCaption(AUsage, AOutside);
-end;
-
-function TAtlasDesignerUsagesService.HandlerOf(const AEvent: string): string;
-begin
-  Result := TAtlasDesignerUsages.HandlerOf(AEvent);
-end;
-
-function TAtlasDesignerUsagesService.BindingOwner(const ABinding: string): string;
-begin
-  Result := TAtlasDesignerUsages.BindingOwner(ABinding);
-end;
-
-function TAtlasDesignerUsagesService.FormOf(ACount: Integer): TAtlasUsageForm;
-begin
-  Result := TAtlasDesignerUsages.FormOf(ACount);
 end;
 
 end.

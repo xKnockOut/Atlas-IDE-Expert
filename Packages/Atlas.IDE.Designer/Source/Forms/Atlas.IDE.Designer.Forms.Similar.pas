@@ -19,26 +19,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Similar;
 
 type
-  TAtlasSimilar = class
-  public
-    /// <summary>Erste gewählte Komponente; -1 ohne Auswahl.</summary>
-    class function Reference(const AItems: TArray<TAtlasSimilarItem>): Integer; static;
-    /// <summary>Nächste gemeinsame Basisklasse der gewählten Komponenten (bzw. die Klasse des Bezugs allein);
-    /// '' ohne gemeinsame.</summary>
-    class function CommonBase(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer): string; static;
-    /// <summary>Indizes der passenden Komponenten in Formularreihenfolge.</summary>
-    class function Find(const AItems: TArray<TAtlasSimilarItem>; const AQuery: TAtlasSimilarQuery): TArray<Integer>;
-      static;
-    /// <summary>Werte von AItem für „Gleicher Eigenschaftswert“: ohne Lage, Größe und TabOrder, die bei jeder
-    /// Komponente anders sind.</summary>
-    class function OfferedValues(const AItem: TAtlasSimilarItem): TArray<string>; static;
-    /// <summary>Neue Auswahl: AHits allein oder, mit AExtend, die bisherige Auswahl samt AHits.</summary>
-    class function Merge(const AItems: TArray<TAtlasSimilarItem>; const AHits: TArray<Integer>;
-      AExtend: Boolean): TArray<Integer>; static;
-  end;
-
-  /// <summary>IAtlasSimilar über die Klassenmethoden von TAtlasSimilar (für das Hosting).</summary>
-  TAtlasSimilarService = class(TInterfacedObject, IAtlasSimilar)
+  TAtlasSimilar = class(TInterfacedObject, IAtlasSimilar)
   public
     /// <inheritdoc/>
     function Reference(const AItems: TArray<TAtlasSimilarItem>): Integer;
@@ -48,6 +29,9 @@ type
     function Find(const AItems: TArray<TAtlasSimilarItem>; const AQuery: TAtlasSimilarQuery): TArray<Integer>;
     /// <inheritdoc/>
     function OfferedValues(const AItem: TAtlasSimilarItem): TArray<string>;
+    /// <summary>Neue Auswahl: AHits allein oder, mit AExtend, die bisherige Auswahl samt AHits.</summary>
+    class function Merge(const AItems: TArray<TAtlasSimilarItem>; const AHits: TArray<Integer>;
+      AExtend: Boolean): TArray<Integer>; static;
   end;
 
 implementation
@@ -69,7 +53,7 @@ end;
 
 { TAtlasSimilar }
 
-class function TAtlasSimilar.Reference(const AItems: TArray<TAtlasSimilarItem>): Integer;
+function TAtlasSimilar.Reference(const AItems: TArray<TAtlasSimilarItem>): Integer;
 var
   mIndex: Integer;
 begin
@@ -83,7 +67,7 @@ begin
   Result := -1;
 end;
 
-class function TAtlasSimilar.CommonBase(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer): string;
+function TAtlasSimilar.CommonBase(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer): string;
 var
   mBase: string;
   mItem: TAtlasSimilarItem;
@@ -100,7 +84,7 @@ begin
     mCommon := True;
     for mItem in AItems do
     begin
-      if mItem.Selected and not TAtlasDesignerNames.Contains(mItem.Classes, mBase) then
+      if mItem.Selected and (TAtlasDesignerNames.IndexOf(mItem.Classes, mBase) < 0) then
       begin
         mCommon := False;
         Break;
@@ -162,7 +146,7 @@ begin
     TAtlasSimilarKind.SameClass:
       Result := SameText(ClassOf(mItem), ClassOf(mReference));
     TAtlasSimilarKind.ClassAndDescendants:
-      Result := (ABase <> '') and TAtlasDesignerNames.Contains(mItem.Classes, ABase);
+      Result := (ABase <> '') and (TAtlasDesignerNames.IndexOf(mItem.Classes, ABase) >= 0);
     TAtlasSimilarKind.SameParent:
       Result := mItem.Visual and SameText(mItem.ParentName, mReference.ParentName);
     TAtlasSimilarKind.Children:
@@ -170,9 +154,9 @@ begin
     TAtlasSimilarKind.AllChildren:
       Result := mItem.Visual and HasAncestor(AItems, AIndex, mReference.Name);
     TAtlasSimilarKind.SameValue:
-      Result := TAtlasDesignerNames.Contains(mItem.Values, AQuery.Argument);
+      Result := TAtlasDesignerNames.IndexOf(mItem.Values, AQuery.Argument) >= 0;
     TAtlasSimilarKind.SameHandler:
-      Result := TAtlasDesignerNames.Contains(mItem.Handlers, AQuery.Argument);
+      Result := TAtlasDesignerNames.IndexOf(mItem.Handlers, AQuery.Argument) >= 0;
     TAtlasSimilarKind.Invert:
       Result := not mItem.Selected;
   else
@@ -180,7 +164,7 @@ begin
   end;
 end;
 
-class function TAtlasSimilar.Find(const AItems: TArray<TAtlasSimilarItem>;
+function TAtlasSimilar.Find(const AItems: TArray<TAtlasSimilarItem>;
   const AQuery: TAtlasSimilarQuery): TArray<Integer>;
 var
   mIndex: Integer;
@@ -217,7 +201,7 @@ begin
   end;
 end;
 
-class function TAtlasSimilar.OfferedValues(const AItem: TAtlasSimilarItem): TArray<string>;
+function TAtlasSimilar.OfferedValues(const AItem: TAtlasSimilarItem): TArray<string>;
 const
   cLayout: array[0..9] of string = ('Left', 'Top', 'Width', 'Height', 'TabOrder', 'ExplicitLeft', 'ExplicitTop',
     'ExplicitWidth', 'ExplicitHeight', 'DesignSize');
@@ -273,29 +257,6 @@ begin
       Result := Result + [mIndex];
     end;
   end;
-end;
-
-{ TAtlasSimilarService }
-
-function TAtlasSimilarService.Reference(const AItems: TArray<TAtlasSimilarItem>): Integer;
-begin
-  Result := TAtlasSimilar.Reference(AItems);
-end;
-
-function TAtlasSimilarService.CommonBase(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer): string;
-begin
-  Result := TAtlasSimilar.CommonBase(AItems, AReference);
-end;
-
-function TAtlasSimilarService.Find(const AItems: TArray<TAtlasSimilarItem>;
-    const AQuery: TAtlasSimilarQuery): TArray<Integer>;
-begin
-  Result := TAtlasSimilar.Find(AItems, AQuery);
-end;
-
-function TAtlasSimilarService.OfferedValues(const AItem: TAtlasSimilarItem): TArray<string>;
-begin
-  Result := TAtlasSimilar.OfferedValues(AItem);
 end;
 
 end.
