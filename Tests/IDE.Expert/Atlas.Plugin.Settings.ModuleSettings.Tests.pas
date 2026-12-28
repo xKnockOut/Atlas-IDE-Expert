@@ -38,6 +38,9 @@ type
     /// <summary>Shared liefert die Einstellungen des Plugins aus derselben Quelle.</summary>
     [Test]
     procedure SharedReadsPluginSettings;
+    /// <summary>From liest die wirksamen Einstellungen nur einmal je Revision, andere jedes Mal.</summary>
+    [Test]
+    procedure FromReusesCurrentValues;
   end;
 
 implementation
@@ -76,6 +79,8 @@ var
   /// <summary>Stand der Testquelle.</summary>
   GStored: TAtlasPluginSettings;
   GRevision: Cardinal;
+  /// <summary>Aufrufe von TSampleSettings.Normalize.</summary>
+  GNormalized: Integer;
 
 /// <summary>Quelle, die GStored liest und schreibt.</summary>
 function TestSource: TAtlasSettingsSource;
@@ -109,6 +114,7 @@ end;
 
 class procedure TSampleSettings.Normalize(var AValues: TSampleValues);
 begin
+  Inc(GNormalized);
   AValues.Columns := EnsureRange(AValues.Columns, 1, cMaxColumns);
 end;
 
@@ -215,6 +221,20 @@ begin
   Assert.IsFalse(TSampleSettings.Shared.Outline);
   GStored.Outline := True;
   Assert.IsTrue(TSampleSettings.Shared.Outline);
+end;
+
+procedure TModuleSettingsTests.FromReusesCurrentValues;
+var
+  mOther: TAtlasPluginSettings;
+begin
+  Assert.AreEqual(2, TSampleSettings.Current.Columns);
+  GNormalized := 0;
+  Assert.AreEqual(2, TSampleSettings.From(TAtlasSettings.Current).Columns);
+  Assert.AreEqual(0, GNormalized, 'wirksame Einstellungen: Kopie genügt');
+  mOther := TAtlasSettings.Current;
+  PutSetting(mOther, cColumns, 3);
+  Assert.AreEqual(3, TSampleSettings.From(mOther).Columns, 'geänderte Einstellungen neu gelesen');
+  Assert.AreEqual(2, TSampleSettings.Current.Columns, 'Kopie unberührt');
 end;
 
 initialization

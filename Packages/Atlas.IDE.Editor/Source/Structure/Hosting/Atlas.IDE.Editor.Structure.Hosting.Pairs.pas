@@ -63,7 +63,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp;
+  Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp,
+  Atlas.IDE.Editor.Structure.Hosting.Settings;
 
 type
   TAtlasEditorPairs = class
@@ -132,6 +133,8 @@ type
     /// Bereiche aus dem Problemspeicher.</summary>
     TPaintState = record
       Settings: TAtlasPluginSettings;
+      // Werte des Moduls dazu.
+      Structure: TAtlasStructureValues;
       // Tabweite für inaktive Bereiche; -1 = noch nicht gelesen.
       TabWidth: Integer;
       // Dienste von Base aus dem Konstruktor: gezeichnete Elemente (#628), Befunde und geprüfter Text.
@@ -733,6 +736,7 @@ begin
     FCheck := True;
     // Die einzige Kopie des Einstellungsrecords je Zeichnen; Läufe und Zeilen lesen FPaint.
     FPaint.Settings := TAtlasEditorSettings.Current;
+    FPaint.Structure := TAtlasStructureSettings.Current;
     FPaint.TabWidth := -1;
     FBaseTextHeight := 0;
   except
@@ -1170,8 +1174,8 @@ begin
   mPaint.Rect := ARect;
   mPaint.Code := ACode;
   mPaint.Context := AContext;
-  mPaint.Opacity := FPaint.Settings.PairGuideOpacity;
-  mPaint.Width := TAtlasGuides.PenWidth(FPaint.Settings.PairGuideWidth, AContext.CellSize.cy,
+  mPaint.Opacity := FPaint.Structure.PairGuideOpacity;
+  mPaint.Width := TAtlasGuides.PenWidth(FPaint.Structure.PairGuideWidth, AContext.CellSize.cy,
     FBaseTextHeight);
   mPaint.Covered := TAtlasIdeStickyScroll.CoverRows(AContext);
   mPaint.Back := TAtlasColor(ColorToRGB(FBackdrop.Color));

@@ -31,6 +31,9 @@ type
     FGeneration: Cardinal;
     FCopied: Boolean;
   private
+    /// <summary>Darf die Kopie benutzt werden? Ohne Revision ist eine Änderung nicht zu erkennen, und die Kopie
+    /// gehört dem Hauptthread.</summary>
+    class function CanUseCopy: Boolean; static;
     /// <summary>Werte aus AValues, in ihre Grenzen gebracht.</summary>
     class function ReadFrom(const AValues: TAtlasModuleValues): T;
     /// <summary>ASettings, in ihre Grenzen gebracht, in AValues ablegen; die übrigen Werte bleiben.</summary>
@@ -44,7 +47,8 @@ type
     class procedure Normalize(var AValues: T); virtual;
     /// <summary>Vorgaben aus dem Schema.</summary>
     class function Defaults: T;
-    /// <summary>Werte aus ASettings, in ihre Grenzen gebracht.</summary>
+    /// <summary>Werte aus ASettings, in ihre Grenzen gebracht. Für die wirksamen Einstellungen so billig wie Current.
+    /// </summary>
     class function From(const ASettings: TAtlasPluginSettings): T;
     /// <summary>Wirksame Werte (TAtlasSettings.Current). Im Hauptthread ohne erneutes Lesen, solange sich die
     /// Revision der Quelle nicht ändert.</summary>
@@ -71,6 +75,11 @@ uses
   Atlas.Plugin.Settings.Access;
 
 { TAtlasModuleSettings<T> }
+
+class function TAtlasModuleSettings<T>.CanUseCopy: Boolean;
+begin
+  Result := Assigned(TAtlasSettings.Source.Revision) and (TThread.CurrentThread.ThreadID = MainThreadID);
+end;
 
 class function TAtlasModuleSettings<T>.ReadFrom(const AValues: TAtlasModuleValues): T;
 begin
@@ -109,23 +118,29 @@ end;
 
 class function TAtlasModuleSettings<T>.From(const ASettings: TAtlasPluginSettings): T;
 begin
-  Result := ReadFrom(ASettings.ModuleValues);
+  if CanUseCopy and ASettings.ModuleValues.SharesWith(TAtlasSettings.CurrentRef.ModuleValues) then
+  begin
+    Result := Current;
+  end
+  else
+  begin
+    Result := ReadFrom(ASettings.ModuleValues);
+  end;
 end;
 
 class function TAtlasModuleSettings<T>.Current: T;
 var
   mRevision: Cardinal;
 begin
-  // Ohne Revision ist eine Änderung nicht zu erkennen, die Kopie gehört dem Hauptthread.
-  if not Assigned(TAtlasSettings.Source.Revision) or (TThread.CurrentThread.ThreadID <> MainThreadID) then
+  if not CanUseCopy then
   begin
-    Result := From(TAtlasSettings.Current);
+    Result := ReadFrom(TAtlasSettings.Current.ModuleValues);
     Exit;
   end;
   mRevision := TAtlasSettings.Revision;
   if not FCopied or (mRevision <> FRevision) or (TAtlasSettings.Generation <> FGeneration) then
   begin
-    FCopy := From(TAtlasSettings.CurrentRef^);
+    FCopy := ReadFrom(TAtlasSettings.CurrentRef.ModuleValues);
     FRevision := mRevision;
     FGeneration := TAtlasSettings.Generation;
     FCopied := True;
