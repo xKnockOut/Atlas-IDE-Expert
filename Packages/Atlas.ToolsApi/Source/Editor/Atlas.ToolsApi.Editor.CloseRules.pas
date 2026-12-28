@@ -1,7 +1,7 @@
 ﻿/// <summary>Schließregeln der Atlas-Fenster (Popup, Parameter-Hint, Tooltip) je Ereignis, ohne IDE und VCL
 /// (#414).</summary>
 /// <remarks>
-/// Schließlogik der Atlas-Fenster (#414, ARG-009) ohne IDE und ohne VCL:
+/// Schließlogik der Atlas-Fenster (#414) ohne IDE und ohne VCL:
 ///
 /// | Ereignis                          | Popup    | Parameter-Hint                     | Tooltip           |
 /// |-----------------------------------|----------|------------------------------------|-------------------|
@@ -83,7 +83,7 @@ type
     /// </summary>
     class function PopupWord(ALineSame: Boolean; const ALineText: string; AWordStart, ACharacter: Integer;
       out AIndex: Integer): TAtlasCloseReason; static;
-    /// <summary>Verzögertes Öffnen der Liste (ARG-046): Nach der Wartezeit öffnet sie nur, wenn das Fenster
+    /// <summary>Verzögertes Öffnen der Liste (#227): Nach der Wartezeit öffnet sie nur, wenn das Fenster
     /// unverändert ist und seit dem Auslösen an ACharacterAtStart nur Bezeichnerzeichen getippt wurden.</summary>
     class function DelayedOpen(const AOpened, ANow: TAtlasEditorWindowState; ALineSame: Boolean;
       const ALineText: string; ACharacterAtStart, ACharacter: Integer): Boolean; static;

@@ -312,7 +312,7 @@ type
     property ParameterValues: Boolean read FCompletion.ParameterValues write FCompletion.ParameterValues;
     /// <summary>Nach "%" im Formatstring Platzhalter vorschlagen (completion.formatSpecifiers, #2579).</summary>
     property FormatSpecifiers: Boolean read FCompletion.FormatSpecifiers write FCompletion.FormatSpecifiers;
-    /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (ARG-046).</summary>
+    /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (#227).</summary>
     property OpenDelayMs: Integer read FCompletion.OpenDelayMs write FCompletion.OpenDelayMs;
     /// <summary>Tastenkürzel der Befehlspalette und der Syntaxprüfung (TShortCut, 0 = keins, #494).</summary>
     property PaletteKey: Integer read FEditingKeys.PaletteKey write FEditingKeys.PaletteKey;

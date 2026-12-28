@@ -4,7 +4,8 @@
 /// Bildet die Stückliste des Projekts im Speicher (TCoreSbom mit DryRun: uses-Hülle, DLL-Deklarationen,
 /// Laufzeit-Packages), ergänzt die Begleitdateien bekannter Units (Tabelle und atlas-runtimefiles.json) und sucht
 /// jede Datei wie Windows auf diesem Rechner (Programmordner, System, PATH, Delphi-Installation). Der Host liefert
-/// den Dateizugriff und die Suchordner (System, PATH); Core erzeugt sie nicht selbst (Konzept 8.1).</remarks>
+/// den Dateizugriff und die Suchordner (System, PATH); Core erzeugt sie nicht selbst (docs/Architektur.md,
+/// „Importregeln“).</remarks>
 unit Core.RuntimeFiles;
 
 interface

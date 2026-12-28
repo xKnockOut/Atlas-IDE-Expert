@@ -47,9 +47,9 @@ type
   TCoreConfigurationPublisherFactory = reference to function(const ATransport: IJsonRpcTransport):
     TConfigurationIssuesPublisher;
 
-  /// <summary>Adapter, die ein Arbeitsbereich braucht, als Host-Core aber nicht selbst erzeugt (Konzept 8.1):
-  /// Die Shell setzt sie zusammen (TShellPlatformAdapters.WorkspaceFactories). Ohne Erzeuger gibt es keine
-  /// Installation und keine Unit-Suche, wie auf einem Rechner ohne Delphi.</summary>
+  /// <summary>Adapter, die ein Arbeitsbereich braucht, als Host-Core aber nicht selbst erzeugt (docs/Architektur.md,
+  /// „Importregeln“): Die Shell setzt sie zusammen (TShellPlatformAdapters.WorkspaceFactories). Ohne Erzeuger gibt es
+  /// keine Installation und keine Unit-Suche, wie auf einem Rechner ohne Delphi.</summary>
   TCoreWorkspaceFactories = record
     /// <summary>Installierte Delphi-Versionen (BDS-Nummern).</summary>
     InstalledVersions: TFunc<TArray<string>>;

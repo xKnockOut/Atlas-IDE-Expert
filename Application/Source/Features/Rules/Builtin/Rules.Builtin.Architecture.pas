@@ -28,11 +28,11 @@
 /// Verschachtelung mit dem Fragment davor als Träger. Units ohne
 /// Präfix, deren erstes Segment in "hostRoles" steht, gehören zum Host der
 /// Anwendung, die mit einem Namen aus "hostedFeatures" zu dessen Hosted-Features
-/// (Feature.Rolle.Sache ohne Präfix, Konzept 8.1 und 8.2); alle anderen (RTL,
+/// (Feature.Rolle.Sache ohne Präfix, docs/Architektur.md, „Importregeln“); alle anderen (RTL,
 /// VCL, Drittanbieter) prüft die Regel nicht.
-/// Fachcode-Packages (Konzept 6.2): "domainPackages" nennt Präfixe, deren Units wie eine
-/// Anwendung gegliedert sind: &lt;Package>.&lt;Host-Rolle>.Sache (Host-Rollen im Package, 8.1) und
-/// &lt;Package>.&lt;Feature>.&lt;Rolle>.Sache (Hosted-Features, 8.2). "basePackage" ist das Package, das die
+/// Fachcode-Packages (docs/Architektur.md, „Fachcode-Packages des Plugins“): "domainPackages" nennt Präfixe, deren
+/// Units wie eine Anwendung gegliedert sind: &lt;Package>.&lt;Host-Rolle>.Sache (Host-Rollen im Package) und
+/// &lt;Package>.&lt;Feature>.&lt;Rolle>.Sache (Hosted-Features). "basePackage" ist das Package, das die
 /// anderen aufnimmt: Beim Import aus einem anderen Fachcode-Package gilt es als Teil des Hosts, sonst
 /// importieren sich Fachcode-Packages nie.
 /// "frameworks" nennt host-spezifische Frameworks (Name oder Namensanfang vor einem Punkt, z. B.
@@ -112,7 +112,8 @@ type
     function SameFeature(const AOther: TArchitectureUnit): Boolean;
     /// <summary>True für einen Contract oder Sub-Contract: der letzte Rollenbezeichner ist Contract.</summary>
     function IsContract: Boolean;
-    /// <summary>True für die Host-Rolle Foundation der Anwendung oder eines Fachcode-Packages (Konzept 8.1).
+    /// <summary>True für die Host-Rolle Foundation der Anwendung oder eines Fachcode-Packages (docs/Architektur.md,
+    /// „Importregeln“).
     /// </summary>
     function IsFoundation: Boolean;
   end;
@@ -122,7 +123,8 @@ type
   /// SubContract = Contract eines Trägers, Nested = andere Teile einer Struktur (nur Composition und Shell),
   /// NestedInternals = Internals einer Struktur (nie von außen).</summary>
   TArchitectureViewKind = (Plain, SubContract, Nested, NestedInternals);
-  /// <summary>Host-Rollen nach Konzept 8.1; unbekannte Namen aus "hostRoles" gelten als Shell.</summary>
+  /// <summary>Host-Rollen nach docs/Architektur.md, „Importregeln“; unbekannte Namen aus "hostRoles" gelten als
+  /// Shell.</summary>
   TArchitectureHostRole = (Foundation, Core, Shell, Adapters, Platform);
   {$SCOPEDENUMS OFF}
   TArchitectureHostRoles = set of TArchitectureHostRole;
@@ -142,7 +144,7 @@ type
     HostedFeatures: TArray<string>;
     /// <summary>Genehmigte Ausnahmen; Form je Regel siehe Kopfkommentar.</summary>
     Allow: TArray<string>;
-    /// <summary>Präfixe der Fachcode-Packages (Konzept 6.2).</summary>
+    /// <summary>Präfixe der Fachcode-Packages (docs/Architektur.md, „Fachcode-Packages des Plugins“).</summary>
     DomainPackages: TArray<string>;
     /// <summary>Fachcode-Package, das die anderen aufnimmt; gilt beim Import aus ihnen als Teil des Hosts.</summary>
     BasePackage: string;
@@ -300,8 +302,8 @@ const
   cFeatureRoles = [TArchitectureRole.Contract, TArchitectureRole.Internals, TArchitectureRole.Providers,
     TArchitectureRole.Adapters, TArchitectureRole.Composition, TArchitectureRole.Hosting];
   // Eigenes Feature (in einer Struktur relativ zum Träger), Rolle der Quelle -> erlaubte Rollen des Ziels.
-  // Hosting nach Konzept 8.2: nur eigener Contract und eigenes Hosting; Composition auch eigenes Hosting.
-  // Muss $OwnAllowed in Tools/Check-PackageDependencies.ps1 entsprechen.
+  // Hosting nach docs/Architektur.md, „Importregeln“: nur eigener Contract und eigenes Hosting; Composition auch
+  // eigenes Hosting. Muss $OwnAllowed in Tools/Check-PackageDependencies.ps1 entsprechen.
   cOwnAllowed: array[TArchitectureRole] of TArchitectureRoles = (
     [],
     [TArchitectureRole.Contract],
@@ -313,8 +315,8 @@ const
      TArchitectureRole.Root, TArchitectureRole.Composition, TArchitectureRole.Hosting],
     [TArchitectureRole.Contract, TArchitectureRole.Hosting],
     []);
-  // Host-Rollen nach Konzept 8.1: erlaubte Rollen der Features (ohne Verschachtelung) und erlaubte Host-Rollen.
-  // Muss $HostAllowed und $HostHostAllowed in Tools/Check-PackageDependencies.ps1 entsprechen.
+  // Host-Rollen nach docs/Architektur.md, „Importregeln“: erlaubte Rollen der Features (ohne Verschachtelung) und
+  // erlaubte Host-Rollen. Muss $HostAllowed und $HostHostAllowed in Tools/Check-PackageDependencies.ps1 entsprechen.
   cHostAllowed: array[TArchitectureHostRole] of TArchitectureRoles = (
     [TArchitectureRole.Contract],
     [TArchitectureRole.Contract, TArchitectureRole.Root],
@@ -596,7 +598,7 @@ begin
   begin
     Exit;
   end;
-  // Host-Rollen im Package (Konzept 8.1), sonst ein Hosted-Feature des Packages (8.2).
+  // Host-Rollen im Package (docs/Architektur.md, „Importregeln“), sonst ein Hosted-Feature des Packages.
   for mRole in AOptions.HostRoles do
   begin
     if SameText(mRole, mRest[0]) then
@@ -808,7 +810,7 @@ begin
   case AView.Kind of
     TArchitectureViewKind.Plain:
       Result := AView.Role in cHostAllowed[mRole];
-    // Host-Adapters implementieren Sub-Contracts (Konzept 7.4).
+    // Host-Adapters implementieren Sub-Contracts (docs/Architektur.md, „Verschachtelung“).
     TArchitectureViewKind.SubContract:
       Result := mRole in [TArchitectureHostRole.Shell, TArchitectureHostRole.Adapters];
     TArchitectureViewKind.Nested:
@@ -821,8 +823,8 @@ end;
 class function TArchitectureMatrix.HostToHostedAllows(const ASource: TArchitectureUnit;
   const AView: TArchitectureView): Boolean;
 begin
-  // Konzept 8.1, Zeilen Hosted-Feature: die Shell alles außer Internals, Host-Adapters nur den Contract (und
-  // Sub-Contracts zum Implementieren, 7.4); Foundation, Core und Platform nichts.
+  // docs/Architektur.md, „Importregeln“: die Shell alles außer Internals, Host-Adapters nur den Contract (und
+  // Sub-Contracts zum Implementieren); Foundation, Core und Platform nichts.
   case HostRole(ASource) of
     TArchitectureHostRole.Shell:
       Result := HostAllows(ASource, AView);
@@ -858,7 +860,7 @@ begin
   mRights := SourceRights(ASource, mLength);
   mView := TargetView(ATarget, mLength);
   case mView.Kind of
-    // Sub-Contract: Geschwister der äußeren Rolle und die Composition (Konzept 7.4, Zugriff von außen).
+    // Sub-Contract: Geschwister der äußeren Rolle und die Composition (docs/Architektur.md, „Verschachtelung“).
     TArchitectureViewKind.SubContract:
       Result := (mRights = TArchitectureRole.Composition) or (TargetView(ASource, mLength).Role = mView.Role);
     TArchitectureViewKind.Nested:
@@ -874,7 +876,8 @@ class function TArchitectureMatrix.FrameworkAllowed(const ASource: TArchitecture
 var
   mRole: TArchitectureRole;
 begin
-  // Konzept 6.1: In einem Fachcode-Package binden nur Hosting und die Host-Rollen ein Framework des Hosts ein.
+  // docs/Architektur.md, „Fachcode-Packages des Plugins“: In einem Fachcode-Package binden nur Hosting und die
+  // Host-Rollen ein Framework des Hosts ein.
   Result := (ASource.Package = '') or (ASource.Role = TArchitectureRole.Host);
   for mRole in ASource.Roles do
   begin
@@ -884,7 +887,8 @@ end;
 
 class function TArchitectureMatrix.SameHost(const ASource, ATarget: TArchitectureUnit): Boolean;
 begin
-  // Konzept 8.1: Der Inhalt eines Packages zählt zum Host, der es aufnimmt; Base also zum Host jedes Moduls.
+  // docs/Architektur.md, „Importregeln“: Der Inhalt eines Packages zählt zum Host, der es aufnimmt; Base also zum Host
+  // jedes Moduls.
   Result := (ATarget.Package <> '') and (SameText(ATarget.Package, ASource.Package) or
     SameText(ATarget.Package, ASource.BasePackage));
 end;
@@ -921,7 +925,7 @@ begin
   begin
     Exit(HostToHostedAllows(ASource, TargetView(ATarget, 1)));
   end;
-  // Hosted-Features importieren einander nie (8.2), innen gilt die Matrix des Features.
+  // Hosted-Features importieren einander nie, innen gilt die Matrix des Features.
   Result := ASource.SameFeature(ATarget) and OwnAllows(ASource, ATarget);
 end;
 
@@ -939,8 +943,8 @@ begin
   begin
     Exit(DomainAllows(ASource, ATarget));
   end;
-  // Platform-Features importieren nie den Host (8.3), Hosted-Features nur die Foundation (8.2); Host-Rollen
-  // untereinander nach 8.1.
+  // Platform-Features importieren nie den Host, Hosted-Features nur die Foundation; Host-Rollen
+  // untereinander nach der Host-Matrix.
   if ATarget.Role = TArchitectureRole.Host then
   begin
     if ASource.Hosted then
@@ -957,7 +961,7 @@ begin
     end;
     Exit(HostAllows(ASource, TargetView(ATarget, 1)));
   end;
-  // Platform-Features importieren keine Hosted-Features (8.3), Hosted-Features einander nie (8.2).
+  // Platform-Features importieren keine Hosted-Features, Hosted-Features einander nie.
   if ATarget.Hosted and not ASource.SameFeature(ATarget) then
   begin
     Exit(False);
@@ -1195,7 +1199,8 @@ begin
 end;
 
 /// <summary>True, wenn die Unit von AContext eine Contract-Unit ist, die die Regel prüft. Die Foundation der
-/// Anwendung und der Fachcode-Packages ist vertragsförmig wie ein Contract (Konzept 8.1).</summary>
+/// Anwendung und der Fachcode-Packages ist vertragsförmig wie ein Contract (docs/Architektur.md,
+/// „Importregeln“).</summary>
 function IsCheckedContract(const AContext: TRuleContext; const AOptions: TRoleImportOptions;
   const AOwnName: string): Boolean;
 var

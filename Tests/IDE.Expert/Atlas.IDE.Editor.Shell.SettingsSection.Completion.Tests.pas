@@ -27,7 +27,7 @@ type
     /// <summary>Zeilen, Vorschau und gezogene Breite der Liste im Rundweg.</summary>
     [Test]
     procedure ListRoundTrip;
-    /// <summary>Verzögerung und automatische Breite (ARG-046, #227).</summary>
+    /// <summary>Verzögerung und automatische Breite (#227).</summary>
     [Test]
     procedure OpenDelayAndAutoWidth;
     [Test]
