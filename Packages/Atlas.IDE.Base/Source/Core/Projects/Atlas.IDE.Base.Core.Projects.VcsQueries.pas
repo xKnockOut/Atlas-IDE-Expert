@@ -1,9 +1,7 @@
-﻿/// <summary>Buchführung der Abfragen der Versionsverwaltung für die Projekt-Zusammenfassungen, ohne Open Tools
-/// API.</summary>
+﻿/// <summary>Buchführung der Abfragen der Versionsverwaltung für die Projekt-Zusammenfassungen (#571, #1967), ohne Open
+/// Tools API.</summary>
 /// <remarks>
-/// Buchführung der Abfragen der Versionsverwaltung für die Projekt-Zusammenfassungen (#571, #1967), ohne Open
-/// Tools API. Atlas.IDE.Base.Core.Projects.Summaries startet die Abfrage im Hintergrund und meldet ihr Ende; hier
-/// fällt:
+/// Atlas.IDE.Base.Core.Projects.Summaries startet die Abfrage im Hintergrund und meldet ihr Ende; hier fällt:
 /// - Je Projekt läuft höchstens eine Abfrage. Eine, die nicht binnen TAtlasProjectRecording.cVcsQueryLimitMs
 ///   zurückkommt, gilt als beendet („wird abgefragt …“ endet).
 /// - Am Ende beendet nur die eigene Abfrage ihren Eintrag, nicht eine neuere, die nach Ablauf des Zeitlimits

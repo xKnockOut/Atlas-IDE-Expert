@@ -44,6 +44,14 @@ type
     procedure CodeLinesSkipCommentsAndBlankLines;
     [Test]
     procedure CodeLinesSkipLocalRoutines;
+    /// <summary>#4390: Die Länge samt lokalen Routinen zählt nur die äußere Routine, Verschachteltes eingeschlossen.
+    /// </summary>
+    [Test]
+    procedure RoutineSpansIncludeLocalRoutines;
+    /// <summary>#4390: Ohne lokale Routinen ist die Spanne die Methodenlänge; forward zählt nicht als Routine.
+    /// </summary>
+    [Test]
+    procedure RoutineSpansWithoutLocalsAndForward;
     [Test]
     procedure ParametersCountNames;
     [Test]
@@ -273,6 +281,40 @@ begin
   Assert.AreEqual(4, Value(mFound[0], TMetricKind.MethodLength));
   Assert.AreEqual('P.Inner', mFound[1].Name);
   Assert.AreEqual(4, Value(mFound[1], TMetricKind.MethodLength));
+end;
+
+/// <summary>Längen samt lokalen Routinen aus ASource als "Name Zeilen/lokale Routinen", je Zeile eine.</summary>
+function SpansOf(const ASource: string): string;
+var
+  mTree: TSyntaxTree;
+  mSpan: TRoutineSpan;
+begin
+  Result := '';
+  mTree := TPascalParser.Parse(InUnit(ASource));
+  try
+    for mSpan in TMetricsCalculator.RoutineSpans(mTree) do
+    begin
+      Result := Result + Format('%s %d/%d;', [mSpan.Name, mSpan.Lines, mSpan.LocalRoutines]);
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TMetricsCalculatorTests.RoutineSpansIncludeLocalRoutines;
+begin
+  // Äußere Routine: Kopf, begin, Aufruf, end = 4; Inner 5 Zeilen, darin Deep 3. Leerzeile und Kommentar zählen nicht.
+  Assert.AreEqual('TFoo.Run 12/2;Danach 3/0;', SpansOf('procedure TFoo.Run;'#10#10 +
+    '  // Kommentar'#10'  procedure Inner;'#10'    procedure Deep;'#10'    begin'#10'    end;'#10 +
+    '  var'#10'    X: Integer;'#10'  begin'#10'  end;'#10#10'begin'#10'  Inner;'#10'end;'#10#10 +
+    'procedure Danach;'#10'begin'#10'end;'));
+end;
+
+procedure TMetricsCalculatorTests.RoutineSpansWithoutLocalsAndForward;
+begin
+  Assert.AreEqual('', SpansOf(''));
+  Assert.AreEqual('Run 7/1;', SpansOf('procedure Run;'#10'  procedure Inner; forward;'#10 +
+    '  procedure Inner;'#10'  begin'#10'  end;'#10'begin'#10'end;'));
 end;
 
 procedure TMetricsCalculatorTests.ParametersCountNames;

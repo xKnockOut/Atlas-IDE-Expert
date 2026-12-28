@@ -1,6 +1,5 @@
-﻿/// <summary>Beschriftung direkt im Designer bearbeiten in der IDE.</summary>
+﻿/// <summary>Beschriftung direkt im Designer bearbeiten (#748) in der IDE.</summary>
 /// <remarks>
-/// Beschriftung direkt im Designer bearbeiten (#748) in der IDE:
 /// - F2 (designer.inlineCaption.key) auf der markierten Komponente oder ein
 ///   langsamer Doppelklick (designer.inlineCaption.slowDoubleClick: ein Klick
 ///   auf die schon markierte Komponente, ohne Ziehen, nach dem kein

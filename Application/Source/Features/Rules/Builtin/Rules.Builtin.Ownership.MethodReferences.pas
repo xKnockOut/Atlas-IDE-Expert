@@ -1,6 +1,5 @@
-﻿/// <summary>Leckregeln für Methodenreferenzen und Ereignisse.</summary>
+﻿/// <summary>Leckregeln für Methodenreferenzen und Ereignisse (#1876).</summary>
 /// <remarks>
-/// Leckregeln für Methodenreferenzen und Ereignisse (#1876):
 ///   anonymous-method-self-cycle  Eine lokale Variable erhält eine anonyme Methode der Routine, und eine anonyme
 ///                                Methode derselben Routine fängt die Variable ein: Alle anonymen Methoden einer
 ///                                Routine teilen einen Rahmen, der dann über die Variable sich selbst festhält und nie
@@ -12,8 +11,7 @@
 ///                                (Abmelden einer Klasse mit Klassenmethoden) der Klasse setzen dieses Ereignis zurück.
 ///                                Lebt das fremde Objekt länger, ruft es nach dem Freigeben die Methode eines toten
 ///                                Objekts auf. Korrektur bei Feldern: im Destruktor der Datei "if Assigned(FFeld) then
-///                                FFeld.OnXyz := nil;" einfügen.
-/// </remarks>
+///                                FFeld.OnXyz := nil;" einfügen.</remarks>
 unit Rules.Builtin.Ownership.MethodReferences;
 
 interface

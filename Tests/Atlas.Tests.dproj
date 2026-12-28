@@ -85,6 +85,7 @@
         <DCCReference Include="Text\Atlas.Text.Csv.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.IndexCache.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Names.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.PathKeys.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Snippets.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Numbers.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Json.Tests.pas"/>
@@ -492,6 +493,7 @@
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.DuplicateShapes.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.DuplicateBaseline.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Metrics.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Metrics.RoutineSpan.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Metrics.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Scanner.Tests.pas"/>
         <DCCReference Include="Common\Todos\Atlas.Common.Todos.Report.Tests.pas"/>
@@ -5383,6 +5385,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.MethodDirectives.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.MethodWithoutSelf.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Metrics.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Metrics.RoutineSpan.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Migration.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Migration.Shared.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Migration.Unicode.pas"/>

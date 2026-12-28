@@ -16,9 +16,12 @@ type
     /// Einstellungen (Base kennt das Modul nicht).</summary>
     [Test]
     procedure ModesMatchSettings;
-    /// <summary>Gleicher Pfad unabhängig von Schreibweise und Trennzeichen; leerer Pfad passt nie.</summary>
+    /// <summary>Ein Prozess ohne bekannten Pfad passt nie, auch nicht zu einem Projekt ohne Ausgabe.</summary>
     [Test]
-    procedure ComparesFullPaths;
+    procedure IgnoresProcessesWithoutPath;
+    /// <summary>Package an der Endung, ohne Groß-/Kleinschreibung.</summary>
+    [Test]
+    procedure RecognizesPackages;
     /// <summary>ask fragt, always beendet, never tut nichts.</summary>
     [Test]
     procedure FollowsMode;
@@ -91,11 +94,19 @@ begin
   end;
 end;
 
-procedure TAtlasRunningProgramTests.ComparesFullPaths;
+procedure TAtlasRunningProgramTests.IgnoresProcessesWithoutPath;
+var
+  mPlan: TAtlasRunningProgramPlan;
 begin
-  Assert.IsTrue(TAtlasRunningProgram.SamePath(cExe, ' c:/PROJEKTE/demo/Win32/Debug/atlasdemo.exe '));
-  Assert.IsFalse(TAtlasRunningProgram.SamePath(cExe, 'C:\Projekte\Demo\Win64\Debug\AtlasDemo.exe'));
-  Assert.IsFalse(TAtlasRunningProgram.SamePath('', ''), 'leerer Pfad');
+  mPlan := TAtlasRunningProgram.Plan(Project(''), TAtlasStopRunningMode.Always,
+    [TAtlasRunningProcess.Create(300, '', 'dienst.exe'), TAtlasRunningProcess.Create(301, ' ', 'dienst.exe')], nil,
+    cOwnPid);
+  Assert.AreEqual(Integer(0), Integer(Length(mPlan.Processes)));
+  Assert.AreEqual(Ord(TAtlasRunningProgramAction.None), Ord(mPlan.Action));
+end;
+
+procedure TAtlasRunningProgramTests.RecognizesPackages;
+begin
   Assert.IsTrue(TAtlasRunningProgram.IsPackage('C:\Bpl\Atlas.IDE.Base.BPL'));
   Assert.IsFalse(TAtlasRunningProgram.IsPackage(cExe));
 end;

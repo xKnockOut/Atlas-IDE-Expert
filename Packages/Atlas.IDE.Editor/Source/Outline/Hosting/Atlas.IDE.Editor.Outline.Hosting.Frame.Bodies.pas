@@ -1,7 +1,5 @@
-﻿/// <summary>Stelle der Schreibmarke und Anlegen fehlender Rümpfe im Seitenfenster „Gliederung“.</summary>
-/// <remarks>
-/// Stelle der Schreibmarke und Anlegen fehlender Rümpfe in der Gliederung
-/// (#2577, #3096).</remarks>
+﻿/// <summary>Stelle der Schreibmarke und Anlegen fehlender Rümpfe im Seitenfenster „Gliederung“ (#2577,
+/// #3096).</summary>
 unit Atlas.IDE.Editor.Outline.Hosting.Frame.Bodies;
 
 interface

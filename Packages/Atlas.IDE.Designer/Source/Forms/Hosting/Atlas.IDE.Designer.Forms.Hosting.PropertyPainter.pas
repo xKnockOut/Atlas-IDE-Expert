@@ -1,7 +1,6 @@
-﻿/// <summary>Format-Pinsel in der IDE.</summary>
+﻿/// <summary>Format-Pinsel (#726) in der IDE.</summary>
 /// <remarks>
-/// Format-Pinsel (#726) in der IDE: Untermenü „Eigenschaften übertragen“ im
-/// Menü „Anordnen“ und Strg+Umschalt+C/V, solange der Designer den Fokus hat.
+/// Untermenü „Eigenschaften übertragen“ im Menü „Anordnen“ und Strg+Umschalt+C/V, solange der Designer den Fokus hat.
 /// - Aufnehmen: genau eine markierte Komponente ist die Quelle. Der Dialog
 ///   (TAtlasPaintDialog) zeigt ihre gesetzten Eigenschaften (gespeichert und
 ///   nicht auf dem Standardwert) nach Gruppen; verschachtelte (Font, Margins)

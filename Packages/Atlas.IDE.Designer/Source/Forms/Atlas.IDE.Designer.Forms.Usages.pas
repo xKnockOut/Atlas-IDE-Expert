@@ -1,6 +1,5 @@
-﻿/// <summary>Verwendungen einer Komponente im Code, ohne IDE.</summary>
+﻿/// <summary>Verwendungen einer Komponente im Code (#750), ohne IDE.</summary>
 /// <remarks>
-/// Verwendungen einer Komponente im Code (#750), ohne IDE:
 /// - KindAt ordnet einen Fundort der Referenzsuche ein: „schreibt“ bei einer
 ///   Zuweisung an die Komponente oder eine Eigenschaft, „Ereignis“ bei einer
 ///   Zuweisung an eine On…-Eigenschaft, „übergibt“, wenn die Komponente selbst

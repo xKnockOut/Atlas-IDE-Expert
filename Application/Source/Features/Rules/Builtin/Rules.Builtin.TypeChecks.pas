@@ -176,149 +176,211 @@ begin
     cTexts[TTypeChecksText.DynArrayTitle].Text);
 end;
 
+type
+  /// <summary>Ein Lauf von TDynamicArrayMisuseRule über eine Unit: Kontext, Bericht und der gemeinsame Zustand der
+  /// Prüfschritte.</summary>
+  TDynamicArrayMisuseScan = class
+  private
+    /// <summary>Geprüfte Datei mit Baum, Text und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde entgegen.</summary>
+    FReport: IRuleReport;
+    /// <summary>Resolver des Laufs; gehört dem Cache.</summary>
+    FResolver: TNameResolver;
+    /// <summary>Hält den Cache, dem der Resolver gehört, während des Laufs.</summary>
+    FCache: IRuleDerivedCache;
+    /// <summary>Name der Datei für den Resolver.</summary>
+    FFileName: string;
+    /// <summary>Index der geprüften Unit aus ihrem Baum.</summary>
+    FLocal: TUnitIndex;
+    /// <summary>Variable, Feld oder Parameter mit dynamischem Array als Typ? Offene Array-Parameter (array of T als
+    /// Parametertyp) sind keine dynamischen Arrays.</summary>
+    function IsArrayVariable(ANode: TSyntaxNode): Boolean;
+    /// <summary>Ist ANode ein Typbezeichner? ADynamic: ein dynamisches Array; AOther: sicher keins (Klasse, Record,
+    /// Aufzählung, Interface oder eingebauter Wert-Typ).</summary>
+    function TypeIdentifier(ANode: TSyntaxNode; out ADynamic, AOther: Boolean): Boolean;
+    /// <summary>Korrektur für einen Aufruf, der allein als Anweisung steht: durch ANewText ersetzen; sonst
+    /// keine.</summary>
+    function StatementFixes(ACall: TSyntaxNode; const ANewText: string): TArray<TRuleFix>;
+    /// <summary>Meldet New mit dem falschen Ziel: Typ eines dynamischen Arrays ohne Länge, anderer Typ mit Länge oder
+    /// eine Array-Variable.</summary>
+    procedure CheckNew(ACall: TSyntaxNode; AArgCount: Integer; const ATargetText: string);
+    /// <summary>Prüft einen Aufruf von New, Dispose oder SetLength.</summary>
+    procedure CheckCall(ACall: TSyntaxNode);
+  public
+    /// <summary>Übernimmt die Eingaben des Laufs.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die ganze Datei und meldet die Treffer.</summary>
+    procedure Run;
+  end;
+
+{ TDynamicArrayMisuseScan }
+
+constructor TDynamicArrayMisuseScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TDynamicArrayMisuseScan.IsArrayVariable(ANode: TSyntaxNode): Boolean;
+var
+  mSymbol, mTypeInfo: TResolvedSymbol;
+  mTypeFound: Boolean;
+  mFromUnit: TUnitIndex;
+  mTypeText: string;
+begin
+  Result := False;
+  if not (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.IndexAccess]) or
+    not FResolver.NodeType(FContext.Tree, FFileName, ANode, mSymbol, mTypeInfo, mTypeFound) or
+    not (mSymbol.SymbolKind in [TIndexSymbolKind.Variable, TIndexSymbolKind.Field]) then
+  begin
+    Exit;
+  end;
+  mTypeText := DeclaredTypeText(FContext, mSymbol);
+  if (mSymbol.IsParameter and StartsText('array of', mTypeText)) or
+    not SymbolUnit(FResolver, FLocal, mSymbol, mFromUnit) then
+  begin
+    Exit;
+  end;
+  Result := IsDynamicArrayType(FResolver, FContext, mFromUnit, mTypeText);
+end;
+
+function TDynamicArrayMisuseScan.TypeIdentifier(ANode: TSyntaxNode; out ADynamic, AOther: Boolean): Boolean;
+var
+  mSymbol, mTypeInfo: TResolvedSymbol;
+  mTypeFound: Boolean;
+  mFromUnit: TUnitIndex;
+begin
+  ADynamic := False;
+  AOther := False;
+  Result := (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
+    FResolver.NodeType(FContext.Tree, FFileName, ANode, mSymbol, mTypeInfo, mTypeFound) and mSymbol.IsType;
+  // Eingebaute Typen wie Integer stehen ohne System nicht im Index (#1369, Fall Cm.E2307).
+  if not Result and (ANode.Kind = TSyntaxKind.Identifier) and TResolverText.IsBuiltinTypeName(ANode.Name) and
+    (Length(FResolver.CallCandidates(FContext.Tree, FFileName, ANode)) = 0) then
+  begin
+    AOther := not MatchText(ANode.Name, ['Pointer', 'PChar', 'PWideChar', 'PAnsiChar']);
+    Exit(True);
+  end;
+  if not Result then
+  begin
+    Exit;
+  end;
+  if mSymbol.Builtin then
+  begin
+    AOther := not MatchText(mSymbol.Name, ['Pointer', 'PChar', 'PWideChar', 'PAnsiChar']);
+    Exit;
+  end;
+  if mSymbol.SymbolKind = TIndexSymbolKind.TypeAlias then
+  begin
+    ADynamic := SymbolUnit(FResolver, FLocal, mSymbol, mFromUnit) and
+      IsDynamicArrayType(FResolver, FContext, mFromUnit, mSymbol.Name);
+    Exit;
+  end;
+  AOther := mSymbol.SymbolKind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.RecordType,
+    TIndexSymbolKind.EnumType, TIndexSymbolKind.InterfaceType];
+end;
+
+function TDynamicArrayMisuseScan.StatementFixes(ACall: TSyntaxNode; const ANewText: string): TArray<TRuleFix>;
+begin
+  Result := nil;
+  if (ACall.Parent <> nil) and (ACall.Parent.Kind = TSyntaxKind.CallStatement) and (ACall.Parent.ChildCount = 1) then
+  begin
+    Result := [TRuleFix.Create(ANewText, [TTextEdit.Create(TTextRange.Create(ACall.StartPos, ACall.EndPos),
+      ANewText)])];
+  end;
+end;
+
+procedure TDynamicArrayMisuseScan.CheckNew(ACall: TSyntaxNode; AArgCount: Integer; const ATargetText: string);
+var
+  mDynamic, mOther: Boolean;
+begin
+  if TypeIdentifier(ACall[1], mDynamic, mOther) then
+  begin
+    if (AArgCount = 1) and mDynamic then
+    begin
+      FReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
+        cTexts[TTypeChecksText.NewNeedsLength].Fmt([ATargetText]),
+        TRuleConfidence.High);
+    end
+    else if (AArgCount > 1) and mOther then
+    begin
+      FReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
+        cTexts[TTypeChecksText.NewNotDynArray].Fmt([ATargetText]), TRuleConfidence.High);
+    end;
+  end
+  else if (AArgCount = 1) and IsArrayVariable(ACall[1]) then
+  begin
+    FReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
+      cTexts[TTypeChecksText.NewNotAllowed].Text,
+      TRuleConfidence.High, StatementFixes(ACall, Format('SetLength(%s, 1)', [ATargetText])));
+  end;
+end;
+
+procedure TDynamicArrayMisuseScan.CheckCall(ACall: TSyntaxNode);
+var
+  mCallee: TSyntaxNode;
+  mArgCount: Integer;
+  mTargetText: string;
+  mSingleArray: Boolean;
+begin
+  if ACall.ChildCount < 2 then
+  begin
+    Exit;
+  end;
+  mCallee := ACall[0];
+  mArgCount := ACall.ChildCount - 1;
+  mTargetText := NodeText(FContext, ACall[1]);
+  if IsIntrinsicCall(FResolver, FContext, FFileName, mCallee, 'New') then
+  begin
+    CheckNew(ACall, mArgCount, mTargetText);
+    Exit;
+  end;
+  mSingleArray := (mArgCount = 1) and IsArrayVariable(ACall[1]);
+  if mSingleArray and IsIntrinsicCall(FResolver, FContext, FFileName, mCallee, 'Dispose') then
+  begin
+    FReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
+      cTexts[TTypeChecksText.DisposeNotAllowed].Text, TRuleConfidence.High,
+      StatementFixes(ACall, mTargetText + ' := nil'));
+  end
+  else if mSingleArray and IsIntrinsicCall(FResolver, FContext, FFileName, mCallee, 'SetLength') then
+  begin
+    FReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
+      cTexts[TTypeChecksText.SetLengthNeedsLength].Fmt([mTargetText]),
+      TRuleConfidence.High);
+  end;
+end;
+
+procedure TDynamicArrayMisuseScan.Run;
+var
+  mNode: TSyntaxNode;
+begin
+  FFileName := FContext.ResolverFileName;
+  // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.
+  FCache := TRuleDerived.Open(FContext);
+  FResolver := TRuleDerived.Resolver(FCache, FContext);
+  FResolver.PinTree(FContext.Tree, FFileName);
+  try
+    FLocal := FResolver.ExtractedUnit(FContext.Tree, FFileName);
+    for mNode in TSyntaxNode.PreOrder(FContext.Tree.Root) do
+    begin
+      if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) and
+        MatchText(mNode[0].Name, ['New', 'Dispose', 'SetLength']) then
+      begin
+        CheckCall(mNode);
+      end;
+    end;
+  finally
+    FResolver.UnpinTree;
+  end;
+end;
+
+{ TDynamicArrayMisuseRule }
+
 procedure TDynamicArrayMisuseRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mResolver: TNameResolver;
-  mCache: IRuleDerivedCache;
-  mFileName: string;
-  mLocal: TUnitIndex;
-  mNode: TSyntaxNode;
-
-  /// <summary>Variable, Feld oder Parameter mit dynamischem Array als Typ? Offene Array-Parameter (array of
-  /// T als Parametertyp) sind keine dynamischen Arrays.</summary>
-  function IsArrayVariable(ANode: TSyntaxNode): Boolean;
-  var
-    mSymbol, mTypeInfo: TResolvedSymbol;
-    mTypeFound: Boolean;
-    mFromUnit: TUnitIndex;
-    mTypeText: string;
-  begin
-    Result := False;
-    if not (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.IndexAccess]) or
-      not mResolver.NodeType(AContext.Tree, mFileName, ANode, mSymbol, mTypeInfo, mTypeFound) or
-      not (mSymbol.SymbolKind in [TIndexSymbolKind.Variable, TIndexSymbolKind.Field]) then
-    begin
-      Exit;
-    end;
-    mTypeText := DeclaredTypeText(AContext, mSymbol);
-    if (mSymbol.IsParameter and StartsText('array of', mTypeText)) or
-      not SymbolUnit(mResolver, mLocal, mSymbol, mFromUnit) then
-    begin
-      Exit;
-    end;
-    Result := IsDynamicArrayType(mResolver, AContext, mFromUnit, mTypeText);
-  end;
-
-  /// <summary>Ist ANode ein Typbezeichner? ADynamic: ein dynamisches Array; AOther: sicher keins (Klasse,
-  /// Record, Aufzählung, Interface oder eingebauter Wert-Typ).</summary>
-  function TypeIdentifier(ANode: TSyntaxNode; out ADynamic, AOther: Boolean): Boolean;
-  var
-    mSymbol, mTypeInfo: TResolvedSymbol;
-    mTypeFound: Boolean;
-    mFromUnit: TUnitIndex;
-  begin
-    ADynamic := False;
-    AOther := False;
-    Result := (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
-      mResolver.NodeType(AContext.Tree, mFileName, ANode, mSymbol, mTypeInfo, mTypeFound) and mSymbol.IsType;
-    // Eingebaute Typen wie Integer stehen ohne System nicht im Index (#1369, Fall Cm.E2307).
-    if not Result and (ANode.Kind = TSyntaxKind.Identifier) and TResolverText.IsBuiltinTypeName(ANode.Name) and
-      (Length(mResolver.CallCandidates(AContext.Tree, mFileName, ANode)) = 0) then
-    begin
-      AOther := not MatchText(ANode.Name, ['Pointer', 'PChar', 'PWideChar', 'PAnsiChar']);
-      Exit(True);
-    end;
-    if not Result then
-    begin
-      Exit;
-    end;
-    if mSymbol.Builtin then
-    begin
-      AOther := not MatchText(mSymbol.Name, ['Pointer', 'PChar', 'PWideChar', 'PAnsiChar']);
-      Exit;
-    end;
-    if mSymbol.SymbolKind = TIndexSymbolKind.TypeAlias then
-    begin
-      ADynamic := SymbolUnit(mResolver, mLocal, mSymbol, mFromUnit) and
-        IsDynamicArrayType(mResolver, AContext, mFromUnit, mSymbol.Name);
-      Exit;
-    end;
-    AOther := mSymbol.SymbolKind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.RecordType,
-      TIndexSymbolKind.EnumType, TIndexSymbolKind.InterfaceType];
-  end;
-
-  /// <summary>Korrektur für einen Aufruf, der allein als Anweisung steht: durch ANewText ersetzen; sonst keine.
-  /// </summary>
-  function StatementFixes(ACall: TSyntaxNode; const ANewText: string): TArray<TRuleFix>;
-  begin
-    Result := nil;
-    if (ACall.Parent <> nil) and (ACall.Parent.Kind = TSyntaxKind.CallStatement) and (ACall.Parent.ChildCount = 1) then
-    begin
-      Result := [TRuleFix.Create(ANewText, [TTextEdit.Create(TTextRange.Create(ACall.StartPos, ACall.EndPos),
-        ANewText)])];
-    end;
-  end;
-
-  procedure CheckNew(ACall: TSyntaxNode; AArgCount: Integer; const ATargetText: string);
-  var
-    mDynamic, mOther: Boolean;
-  begin
-    if TypeIdentifier(ACall[1], mDynamic, mOther) then
-    begin
-      if (AArgCount = 1) and mDynamic then
-      begin
-        AReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
-          cTexts[TTypeChecksText.NewNeedsLength].Fmt([ATargetText]),
-          TRuleConfidence.High);
-      end
-      else if (AArgCount > 1) and mOther then
-      begin
-        AReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
-          cTexts[TTypeChecksText.NewNotDynArray].Fmt([ATargetText]), TRuleConfidence.High);
-      end;
-    end
-    else if (AArgCount = 1) and IsArrayVariable(ACall[1]) then
-    begin
-      AReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
-        cTexts[TTypeChecksText.NewNotAllowed].Text,
-        TRuleConfidence.High, StatementFixes(ACall, Format('SetLength(%s, 1)', [ATargetText])));
-    end;
-  end;
-
-  procedure CheckCall(ACall: TSyntaxNode);
-  var
-    mCallee: TSyntaxNode;
-    mArgCount: Integer;
-    mTargetText: string;
-    mSingleArray: Boolean;
-  begin
-    if ACall.ChildCount < 2 then
-    begin
-      Exit;
-    end;
-    mCallee := ACall[0];
-    mArgCount := ACall.ChildCount - 1;
-    mTargetText := NodeText(AContext, ACall[1]);
-    if IsIntrinsicCall(mResolver, AContext, mFileName, mCallee, 'New') then
-    begin
-      CheckNew(ACall, mArgCount, mTargetText);
-      Exit;
-    end;
-    mSingleArray := (mArgCount = 1) and IsArrayVariable(ACall[1]);
-    if mSingleArray and IsIntrinsicCall(mResolver, AContext, mFileName, mCallee, 'Dispose') then
-    begin
-      AReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
-        cTexts[TTypeChecksText.DisposeNotAllowed].Text, TRuleConfidence.High,
-        StatementFixes(ACall, mTargetText + ' := nil'));
-    end
-    else if mSingleArray and IsIntrinsicCall(mResolver, AContext, mFileName, mCallee, 'SetLength') then
-    begin
-      AReport.Add(TTextRange.Create(ACall.StartPos, ACall.EndPos),
-        cTexts[TTypeChecksText.SetLengthNeedsLength].Fmt([mTargetText]),
-        TRuleConfidence.High);
-    end;
-  end;
-
+  mScan: TDynamicArrayMisuseScan;
 begin
   if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
   begin
@@ -330,23 +392,11 @@ begin
   begin
     Exit;
   end;
-  mFileName := AContext.ResolverFileName;
-  // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.
-  mCache := TRuleDerived.Open(AContext);
-  mResolver := TRuleDerived.Resolver(mCache, AContext);
-  mResolver.PinTree(AContext.Tree, mFileName);
+  mScan := TDynamicArrayMisuseScan.Create(AContext, AReport);
   try
-    mLocal := mResolver.ExtractedUnit(AContext.Tree, mFileName);
-    for mNode in TSyntaxNode.PreOrder(AContext.Tree.Root) do
-    begin
-      if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) and
-        MatchText(mNode[0].Name, ['New', 'Dispose', 'SetLength']) then
-      begin
-        CheckCall(mNode);
-      end;
-    end;
+    mScan.Run;
   finally
-    mResolver.UnpinTree;
+    mScan.Free;
   end;
 end;
 
@@ -883,194 +933,232 @@ begin
     cTexts[TTypeChecksText.EnumeratorTitle].Text);
 end;
 
-procedure TForInNotEnumerableRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
-var
-  mResolver: TNameResolver;
-  mCache: IRuleDerivedCache;
-  mFileName: string;
-  mNode: TSyntaxNode;
-
-  /// <summary>Sind alle Vorfahren von AType bekannt (bis TObject bzw. IInterface)? Nur dann steht fest, dass
-  /// ein Mitglied fehlt.</summary>
-  function AncestorsKnown(const AType: TResolvedSymbol): Boolean;
-  var
-    mCurrent, mAncestor: TResolvedSymbol;
-    mDepth: Integer;
-  begin
-    mCurrent := AType;
-    for mDepth := 0 to cMaxAncestorDepth do
-    begin
-      if (mCurrent.SymbolKind = TIndexSymbolKind.RecordType) or SameText(mCurrent.Name, 'TObject') or
-        SameText(mCurrent.Name, 'IInterface') then
-      begin
-        Exit(True);
-      end;
-      if not mResolver.AncestorOf(mCurrent, mAncestor) then
-      begin
-        // Ohne eigene Angabe ist der Vorfahr TObject bzw. IInterface, auch wenn sie nicht im Index stehen.
-        Exit(Length(mCurrent.Ancestors) = 0);
-      end;
-      mCurrent := mAncestor;
-    end;
-    Result := False;
+type
+  /// <summary>Ein Lauf von TForInNotEnumerableRule über eine Unit: Kontext, Bericht und der gemeinsame Zustand der
+  /// Prüfschritte.</summary>
+  TForInNotEnumerableScan = class
+  private
+    /// <summary>Geprüfte Datei mit Baum, Text und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde entgegen.</summary>
+    FReport: IRuleReport;
+    /// <summary>Resolver des Laufs; gehört dem Cache.</summary>
+    FResolver: TNameResolver;
+    /// <summary>Hält den Cache, dem der Resolver gehört, während des Laufs.</summary>
+    FCache: IRuleDerivedCache;
+    /// <summary>Name der Datei für den Resolver.</summary>
+    FFileName: string;
+    /// <summary>Sind alle Vorfahren von AType bekannt (bis TObject bzw. IInterface)? Nur dann steht fest, dass ein
+    /// Mitglied fehlt.</summary>
+    function AncestorsKnown(const AType: TResolvedSymbol): Boolean;
+    /// <summary>Eingebauter Typ ohne for-in: Zahl, Zeiger, Zeichen, Boolean. Strings, Arrays und Mengen kann
+    /// for-in.</summary>
+    function IsScalarName(const AName: string): Boolean;
+    /// <summary>Klasse, Record oder Interface, also ein Typ, der GetEnumerator haben kann?</summary>
+    function IsStructured(const AType: TResolvedSymbol): Boolean;
+    /// <summary>Klasse, Record bzw. Interface ohne GetEnumerator bei bekannten Vorfahren (wie E2430).</summary>
+    function NoEnumeratorMessage(const AType: TResolvedSymbol; out AMessage: string): Boolean;
+    /// <summary>Typ des Enumerators, den AMethod (GetEnumerator) liefert, wenn er sicher bekannt und nicht generisch
+    /// ist.</summary>
+    function EnumeratorOf(const AMethod: TResolvedSymbol; out AEnumerator: TResolvedSymbol): Boolean;
+    /// <summary>Fehlt dem Enumerator MoveNext oder Current (wie E2431)?</summary>
+    function IncompleteEnumerator(const AType, AMethod: TResolvedSymbol; out AMessage: string): Boolean;
+    /// <summary>Kann der Typ sicher kein for-in? AMessage nennt den Grund.</summary>
+    function NotEnumerable(const AType: TResolvedSymbol; out AMessage: string): Boolean;
+    /// <summary>Durchlaufener Ausdruck der Schleife (das erste Kind, das kein Typverweis ist); nil ohne.</summary>
+    function CollectionOf(ALoop: TSyntaxNode): TSyntaxNode;
+    /// <summary>Sicherer, nicht generischer Typ des Ausdrucks ACollection außerhalb bedingter Zweige.</summary>
+    function CollectionType(ACollection: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Meldet die Schleife ALoop, wenn der Typ ihres durchlaufenen Ausdrucks sicher kein for-in
+    /// kann.</summary>
+    procedure CheckLoop(ALoop: TSyntaxNode);
+  public
+    /// <summary>Übernimmt die Eingaben des Laufs.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die ganze Datei und meldet die Treffer.</summary>
+    procedure Run;
   end;
 
-  /// <summary>Eingebauter Typ ohne for-in: Zahl, Zeiger, Zeichen, Boolean. Strings, Arrays und Mengen kann for-in.
-  /// </summary>
-  function IsScalarName(const AName: string): Boolean;
-  begin
-    Result := MatchText(AName, cConditionIntegerTypes) or MatchText(AName, cConditionFloatTypes);
-    Result := Result or MatchText(AName, cConditionPointerTypes) or
-      MatchText(AName, ['Boolean', 'Char', 'AnsiChar', 'WideChar']);
-  end;
+{ TForInNotEnumerableScan }
 
-  function IsStructured(const AType: TResolvedSymbol): Boolean;
-  begin
-    Result := AType.SymbolKind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.RecordType,
-      TIndexSymbolKind.InterfaceType];
-  end;
-
-  /// <summary>Klasse, Record bzw. Interface ohne GetEnumerator bei bekannten Vorfahren (wie E2430).</summary>
-  function NoEnumeratorMessage(const AType: TResolvedSymbol; out AMessage: string): Boolean;
-  var
-    mMember: TResolvedSymbol;
-    mHint: string;
-  begin
-    AMessage := '';
-    Result := AncestorsKnown(AType);
-    if not Result then
-    begin
-      Exit;
-    end;
-    mHint := '';
-    if mResolver.FindMember(AType, 'Count', mMember) then
-    begin
-      mHint := cTexts[TTypeChecksText.UseCount].Text;
-    end;
-    AMessage := cTexts[TTypeChecksText.NoEnumerator].Fmt([AType.Name, mHint]);
-  end;
-
-  /// <summary>Typ des Enumerators, den AMethod (GetEnumerator) liefert, wenn er sicher bekannt und nicht generisch
-  /// ist.</summary>
-  function EnumeratorOf(const AMethod: TResolvedSymbol; out AEnumerator: TResolvedSymbol): Boolean;
-  var
-    mMethodUnit: TUnitIndex;
-  begin
-    Result := (AMethod.TypeName <> '') and (AMethod.TypeArgs = '') and mResolver.DeclaringUnit(AMethod, mMethodUnit);
-    Result := Result and mResolver.ResolveTypeFrom(mMethodUnit, AMethod.TypeName, AEnumerator);
-    Result := Result and not AEnumerator.Builtin and IsStructured(AEnumerator) and (AEnumerator.TypeParams = '');
-  end;
-
-  /// <summary>Fehlt dem Enumerator MoveNext oder Current (wie E2431)?</summary>
-  function IncompleteEnumerator(const AType, AMethod: TResolvedSymbol; out AMessage: string): Boolean;
-  var
-    mEnumerator, mMember: TResolvedSymbol;
-    mMissing: string;
-  begin
-    AMessage := '';
-    Result := False;
-    if not EnumeratorOf(AMethod, mEnumerator) then
-    begin
-      Exit;
-    end;
-    mMissing := '';
-    if not mResolver.FindMember(mEnumerator, 'MoveNext', mMember) then
-    begin
-      mMissing := 'MoveNext';
-    end
-    else if not mResolver.FindMember(mEnumerator, 'Current', mMember) then
-    begin
-      mMissing := 'Current';
-    end;
-    Result := (mMissing <> '') and AncestorsKnown(mEnumerator);
-    if Result then
-    begin
-      AMessage := cTexts[TTypeChecksText.NoCurrent].Fmt([mEnumerator.Name, AType.Name, mMissing]);
-    end;
-  end;
-
-  /// <summary>Kann der Typ sicher kein for-in? AMessage nennt den Grund.</summary>
-  function NotEnumerable(const AType: TResolvedSymbol; out AMessage: string): Boolean;
-  var
-    mMethod: TResolvedSymbol;
-  begin
-    AMessage := '';
-    if AType.Builtin then
-    begin
-      Result := IsScalarName(AType.Name);
-      if Result then
-      begin
-        AMessage := cTexts[TTypeChecksText.NoEnumeratorPlain].Fmt([AType.Name]);
-      end;
-    end
-    else if not IsStructured(AType) then
-    begin
-      Result := False;
-    end
-    else if not mResolver.FindMember(AType, 'GetEnumerator', mMethod) then
-    begin
-      Result := NoEnumeratorMessage(AType, AMessage);
-    end
-    else
-    begin
-      // GetEnumerator gibt es: Der Enumerator braucht MoveNext und Current (wie E2431).
-      Result := IncompleteEnumerator(AType, mMethod, AMessage);
-    end;
-  end;
-
-  /// <summary>Durchlaufener Ausdruck der Schleife (das erste Kind, das kein Typverweis ist); nil ohne.</summary>
-  function CollectionOf(ALoop: TSyntaxNode): TSyntaxNode;
-  var
-    mIndex: Integer;
-  begin
-    for mIndex := 0 to ALoop.ChildCount - 1 do
-    begin
-      if ALoop[mIndex].Kind <> TSyntaxKind.TypeReference then
-      begin
-        Exit(ALoop[mIndex]);
-      end;
-    end;
-    Result := nil;
-  end;
-
-  /// <summary>Sicherer, nicht generischer Typ des Ausdrucks ACollection außerhalb bedingter Zweige.</summary>
-  function CollectionType(ACollection: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
-  var
-    mSymbol: TResolvedSymbol;
-    mTypeFound: Boolean;
-  begin
-    Result := (ACollection.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.Call,
-      TSyntaxKind.IndexAccess, TSyntaxKind.Dereference]) and
-      mResolver.NodeType(AContext.Tree, mFileName, ACollection, mSymbol, AType, mTypeFound) and mTypeFound;
-    Result := Result and not mSymbol.IsType and (mSymbol.Condition = '') and (mSymbol.VariantBranch = '');
-    Result := Result and (AType.TypeParams = '');
-  end;
-
-  procedure CheckLoop(ALoop: TSyntaxNode);
-  var
-    mCollection: TSyntaxNode;
-    mTypeInfo: TResolvedSymbol;
-    mMessage: string;
-  begin
-    mCollection := CollectionOf(ALoop);
-    if (mCollection <> nil) and CollectionType(mCollection, mTypeInfo) and NotEnumerable(mTypeInfo, mMessage) then
-    begin
-      AReport.Add(TTextRange.Create(mCollection.StartPos, mCollection.EndPos), mMessage, TRuleConfidence.High);
-    end;
-  end;
-
+constructor TForInNotEnumerableScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or not ContainsText(AContext.Text, ' in') then
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TForInNotEnumerableScan.AncestorsKnown(const AType: TResolvedSymbol): Boolean;
+var
+  mCurrent, mAncestor: TResolvedSymbol;
+  mDepth: Integer;
+begin
+  mCurrent := AType;
+  for mDepth := 0 to cMaxAncestorDepth do
+  begin
+    if (mCurrent.SymbolKind = TIndexSymbolKind.RecordType) or SameText(mCurrent.Name, 'TObject') or
+      SameText(mCurrent.Name, 'IInterface') then
+    begin
+      Exit(True);
+    end;
+    if not FResolver.AncestorOf(mCurrent, mAncestor) then
+    begin
+      // Ohne eigene Angabe ist der Vorfahr TObject bzw. IInterface, auch wenn sie nicht im Index stehen.
+      Exit(Length(mCurrent.Ancestors) = 0);
+    end;
+    mCurrent := mAncestor;
+  end;
+  Result := False;
+end;
+
+function TForInNotEnumerableScan.IsScalarName(const AName: string): Boolean;
+begin
+  Result := MatchText(AName, cConditionIntegerTypes) or MatchText(AName, cConditionFloatTypes);
+  Result := Result or MatchText(AName, cConditionPointerTypes) or
+    MatchText(AName, ['Boolean', 'Char', 'AnsiChar', 'WideChar']);
+end;
+
+function TForInNotEnumerableScan.IsStructured(const AType: TResolvedSymbol): Boolean;
+begin
+  Result := AType.SymbolKind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.RecordType,
+    TIndexSymbolKind.InterfaceType];
+end;
+
+function TForInNotEnumerableScan.NoEnumeratorMessage(const AType: TResolvedSymbol; out AMessage: string): Boolean;
+var
+  mMember: TResolvedSymbol;
+  mHint: string;
+begin
+  AMessage := '';
+  Result := AncestorsKnown(AType);
+  if not Result then
   begin
     Exit;
   end;
-  mFileName := AContext.ResolverFileName;
+  mHint := '';
+  if FResolver.FindMember(AType, 'Count', mMember) then
+  begin
+    mHint := cTexts[TTypeChecksText.UseCount].Text;
+  end;
+  AMessage := cTexts[TTypeChecksText.NoEnumerator].Fmt([AType.Name, mHint]);
+end;
+
+function TForInNotEnumerableScan.EnumeratorOf(const AMethod: TResolvedSymbol;
+  out AEnumerator: TResolvedSymbol): Boolean;
+var
+  mMethodUnit: TUnitIndex;
+begin
+  Result := (AMethod.TypeName <> '') and (AMethod.TypeArgs = '') and FResolver.DeclaringUnit(AMethod, mMethodUnit);
+  Result := Result and FResolver.ResolveTypeFrom(mMethodUnit, AMethod.TypeName, AEnumerator);
+  Result := Result and not AEnumerator.Builtin and IsStructured(AEnumerator) and (AEnumerator.TypeParams = '');
+end;
+
+function TForInNotEnumerableScan.IncompleteEnumerator(const AType, AMethod: TResolvedSymbol;
+  out AMessage: string): Boolean;
+var
+  mEnumerator, mMember: TResolvedSymbol;
+  mMissing: string;
+begin
+  AMessage := '';
+  Result := False;
+  if not EnumeratorOf(AMethod, mEnumerator) then
+  begin
+    Exit;
+  end;
+  mMissing := '';
+  if not FResolver.FindMember(mEnumerator, 'MoveNext', mMember) then
+  begin
+    mMissing := 'MoveNext';
+  end
+  else if not FResolver.FindMember(mEnumerator, 'Current', mMember) then
+  begin
+    mMissing := 'Current';
+  end;
+  Result := (mMissing <> '') and AncestorsKnown(mEnumerator);
+  if Result then
+  begin
+    AMessage := cTexts[TTypeChecksText.NoCurrent].Fmt([mEnumerator.Name, AType.Name, mMissing]);
+  end;
+end;
+
+function TForInNotEnumerableScan.NotEnumerable(const AType: TResolvedSymbol; out AMessage: string): Boolean;
+var
+  mMethod: TResolvedSymbol;
+begin
+  AMessage := '';
+  if AType.Builtin then
+  begin
+    Result := IsScalarName(AType.Name);
+    if Result then
+    begin
+      AMessage := cTexts[TTypeChecksText.NoEnumeratorPlain].Fmt([AType.Name]);
+    end;
+  end
+  else if not IsStructured(AType) then
+  begin
+    Result := False;
+  end
+  else if not FResolver.FindMember(AType, 'GetEnumerator', mMethod) then
+  begin
+    Result := NoEnumeratorMessage(AType, AMessage);
+  end
+  else
+  begin
+    // GetEnumerator gibt es: Der Enumerator braucht MoveNext und Current (wie E2431).
+    Result := IncompleteEnumerator(AType, mMethod, AMessage);
+  end;
+end;
+
+function TForInNotEnumerableScan.CollectionOf(ALoop: TSyntaxNode): TSyntaxNode;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to ALoop.ChildCount - 1 do
+  begin
+    if ALoop[mIndex].Kind <> TSyntaxKind.TypeReference then
+    begin
+      Exit(ALoop[mIndex]);
+    end;
+  end;
+  Result := nil;
+end;
+
+function TForInNotEnumerableScan.CollectionType(ACollection: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
+var
+  mSymbol: TResolvedSymbol;
+  mTypeFound: Boolean;
+begin
+  Result := (ACollection.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.Call,
+    TSyntaxKind.IndexAccess, TSyntaxKind.Dereference]) and
+    FResolver.NodeType(FContext.Tree, FFileName, ACollection, mSymbol, AType, mTypeFound) and mTypeFound;
+  Result := Result and not mSymbol.IsType and (mSymbol.Condition = '') and (mSymbol.VariantBranch = '');
+  Result := Result and (AType.TypeParams = '');
+end;
+
+procedure TForInNotEnumerableScan.CheckLoop(ALoop: TSyntaxNode);
+var
+  mCollection: TSyntaxNode;
+  mTypeInfo: TResolvedSymbol;
+  mMessage: string;
+begin
+  mCollection := CollectionOf(ALoop);
+  if (mCollection <> nil) and CollectionType(mCollection, mTypeInfo) and NotEnumerable(mTypeInfo, mMessage) then
+  begin
+    FReport.Add(TTextRange.Create(mCollection.StartPos, mCollection.EndPos), mMessage, TRuleConfidence.High);
+  end;
+end;
+
+procedure TForInNotEnumerableScan.Run;
+var
+  mNode: TSyntaxNode;
+begin
+  FFileName := FContext.ResolverFileName;
   // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.
-  mCache := TRuleDerived.Open(AContext);
-  mResolver := TRuleDerived.Resolver(mCache, AContext);
-  mResolver.PinTree(AContext.Tree, mFileName);
+  FCache := TRuleDerived.Open(FContext);
+  FResolver := TRuleDerived.Resolver(FCache, FContext);
+  FResolver.PinTree(FContext.Tree, FFileName);
   try
-    for mNode in TSyntaxNode.PreOrder(AContext.Tree.Root) do
+    for mNode in TSyntaxNode.PreOrder(FContext.Tree.Root) do
     begin
       if mNode.Kind = TSyntaxKind.ForInStatement then
       begin
@@ -1078,7 +1166,25 @@ begin
       end;
     end;
   finally
-    mResolver.UnpinTree;
+    FResolver.UnpinTree;
+  end;
+end;
+
+{ TForInNotEnumerableRule }
+
+procedure TForInNotEnumerableRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mScan: TForInNotEnumerableScan;
+begin
+  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or not ContainsText(AContext.Text, ' in') then
+  begin
+    Exit;
+  end;
+  mScan := TForInNotEnumerableScan.Create(AContext, AReport);
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
   end;
 end;
 

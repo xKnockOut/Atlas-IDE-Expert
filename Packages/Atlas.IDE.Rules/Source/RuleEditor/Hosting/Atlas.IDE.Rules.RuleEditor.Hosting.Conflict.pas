@@ -1,12 +1,10 @@
-﻿/// <summary>Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor, reine VCL.</summary>
+﻿/// <summary>Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor (#2612), reine VCL.</summary>
 /// <remarks>
-/// Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor (#2612), reine VCL: ein Rahmen unter der Beschreibung
-/// der Regel mit dem Widerspruch (Option der Regel, Einstellung des Editors, was daraus folgt) und zwei Knöpfen:
-/// „&lt;Option&gt; = &lt;Wert&gt; setzen“ gleicht die Option an (OnSetValue), „Ignorieren“ merkt sich die Entscheidung
-/// (OnIgnore,
-/// je Einstellungsdatei). PresentRule fragt den Finder nach dem Widerspruch einer Regel und zeigt ihn bzw. blendet den
-/// Hinweis aus. Der Editor kennt weder die Tabelle der Widersprüche noch die Einstellungen: Er bekommt den
-/// Widerspruch von seinem Besitzer.</remarks>
+/// Ein Rahmen unter der Beschreibung der Regel mit dem Widerspruch (Option der Regel, Einstellung des Editors, was
+/// daraus folgt) und zwei Knöpfen: „&lt;Option&gt; = &lt;Wert&gt; setzen“ gleicht die Option an (OnSetValue),
+/// „Ignorieren“ merkt sich die Entscheidung (OnIgnore, je Einstellungsdatei). PresentRule fragt den Finder nach dem
+/// Widerspruch einer Regel und zeigt ihn bzw. blendet den Hinweis aus. Der Editor kennt weder die Tabelle der
+/// Widersprüche noch die Einstellungen: Er bekommt den Widerspruch von seinem Besitzer.</remarks>
 unit Atlas.IDE.Rules.RuleEditor.Hosting.Conflict;
 
 interface

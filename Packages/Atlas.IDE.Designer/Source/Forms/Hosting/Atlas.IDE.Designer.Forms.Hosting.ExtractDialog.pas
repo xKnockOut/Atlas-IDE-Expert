@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „In Frame auslagern“, reine VCL.</summary>
+﻿/// <summary>Dialog „In Frame auslagern“ (#611), reine VCL.</summary>
 /// <remarks>
-/// Dialog „In Frame auslagern“ (#611), reine VCL:
 ///   Frame-Klasse [TfrmAdresse ]  Unit [uAdresseFrame ]
 ///   Ordner       [C:\Projekt\ ]  Name im Formular [frmAdresse]
 ///   ☑ Handler mitnehmen  ☑ Container selbst zum Frame machen

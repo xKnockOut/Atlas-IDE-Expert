@@ -39,6 +39,9 @@ type
     /// <summary>Codezeilen von ARoutine (RoutineDecl) ohne Leerzeilen, Kommentare, Direktiven und lokale
     /// Routinen.</summary>
     class function CodeLines(ATree: TSyntaxTree; ARoutine: TSyntaxNode): Integer; static;
+    /// <summary>Länge jeder Routine der Unit samt ihren lokalen Routinen (#4390), nach Position; lokale Routinen
+    /// stehen nicht für sich darin.</summary>
+    class function RoutineSpans(ATree: TSyntaxTree): TArray<TRoutineSpan>; static;
     /// <summary>Zyklomatische Komplexität von ARoutine (RoutineDecl); mindestens 1.</summary>
     class function Cyclomatic(ATree: TSyntaxTree; ARoutine: TSyntaxNode): Integer; static;
     /// <summary>Kognitive Komplexität von ARoutine (RoutineDecl).</summary>
@@ -868,6 +871,40 @@ begin
   if ARoutine <> nil then
   begin
     Result := ATree.CodeLines(ARoutine.StartOffset, ARoutine.EndOffset, LocalRoutinesOf(ARoutine));
+  end;
+end;
+
+class function TMetricsCalculator.RoutineSpans(ATree: TSyntaxTree): TArray<TRoutineSpan>;
+var
+  mNode: TSyntaxNode;
+  mHeader: TSyntaxNode;
+  mSpan: TRoutineSpan;
+begin
+  Result := nil;
+  if (ATree = nil) or (ATree.Root = nil) then
+  begin
+    Exit;
+  end;
+  // FindRoutines liefert eine äußere Routine immer vor ihren lokalen.
+  for mNode in FindRoutines(ATree) do
+  begin
+    if TSyntaxNodes.OutermostRoutine(mNode) = mNode then
+    begin
+      mHeader := mNode.FindChild(TSyntaxKind.RoutineHeader);
+      mSpan := Default(TRoutineSpan);
+      mSpan.Name := mNode.Name;
+      mSpan.NameRange := TTextRange.Create(mNode.StartPos, mNode.StartPos);
+      if mHeader <> nil then
+      begin
+        mSpan.NameRange := NameRangeOf(ATree.Tokens, mHeader);
+      end;
+      mSpan.Lines := ATree.CodeLines(mNode.StartOffset, mNode.EndOffset, nil);
+      Result := Result + [mSpan];
+    end
+    else if Result <> nil then
+    begin
+      Inc(Result[High(Result)].LocalRoutines);
+    end;
   end;
 end;
 

@@ -1,7 +1,6 @@
-﻿/// <summary>Oberflächentexte der Atlas-Spalte und der Rekursionssymbole auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte der Atlas-Spalte (#768) und der Rekursionssymbole (#623) auf Deutsch und Englisch. Die Sprache
-/// bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
+﻿/// <summary>Oberflächentexte der Atlas-Spalte (#768) und der Rekursionssymbole (#623) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Editor.Gutter.Hosting.Texts;
 

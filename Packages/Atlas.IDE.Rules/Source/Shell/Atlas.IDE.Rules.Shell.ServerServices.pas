@@ -1,8 +1,8 @@
-﻿/// <summary>Dienste von Base mit Befehlen an den Server für die Features des Moduls Prüfregeln.</summary>
+﻿/// <summary>Dienste von Base mit Befehlen an den Server für die Features des Moduls Prüfregeln (#3093).</summary>
 /// <remarks>
-/// Dienste von Base mit Befehlen an den Server für die Features des Moduls Prüfregeln (#3093): Marke „Wer gibt das
-/// frei?“ (#1877), Sammelkorrektur (#1352) und „Fehlalarm melden …“ (#2604). Befehle sind an den Scope des Moduls
-/// gebunden: Antworten kommen im Hauptthread und nur, solange das Modul angemeldet ist (Regel 3).</remarks>
+/// Marke „Wer gibt das frei?“ (#1877), Sammelkorrektur (#1352) und „Fehlalarm melden …“ (#2604). Befehle sind an den
+/// Scope des Moduls gebunden: Antworten kommen im Hauptthread und nur, solange das Modul angemeldet ist (Regel 3).
+/// </remarks>
 unit Atlas.IDE.Rules.Shell.ServerServices;
 
 interface

@@ -1,8 +1,7 @@
-﻿/// <summary>Maus und Rahmen der Mehrfachmarken im Editor: Klick mit Zusatztaste setzt Marken, Ziehen einen
-/// Rahmen.</summary>
+﻿/// <summary>Maus und Rahmen der Mehrfachmarken im Editor: Klick mit Zusatztaste setzt Marken, Ziehen einen Rahmen
+/// (#589, #2290).</summary>
 /// <remarks>
-/// Maus und Rahmen der Mehrfachmarken im Editor (#589, #2290). Der Klick mit der Taste aus
-/// editor.multiCursorModifier (Alt bzw. Strg) gehört Atlas, bevor der Editor ihn sieht:
+/// Der Klick mit der Taste aus editor.multiCursorModifier (Alt bzw. Strg) gehört Atlas, bevor der Editor ihn sieht:
 /// - Ohne Ziehen setzt bzw. entfernt er beim Loslassen eine Marke (#589).
 /// - Ab SM_CXDRAG/SM_CYDRAG Bewegung zieht er einen Rahmen (editor.multiCursor.box). Solange gezogen wird, zeichnet
 ///   PaintLine den Rahmen und die künftigen Marken; außerhalb des Editors oben bzw. unten läuft der Editor im Takt

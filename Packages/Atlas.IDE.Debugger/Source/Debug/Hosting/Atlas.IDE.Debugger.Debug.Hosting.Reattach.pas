@@ -1,7 +1,5 @@
 ﻿/// <summary>Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten (#2171) in der IDE.</summary>
 /// <remarks>
-/// Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten
-/// (#2171) in der IDE:
 /// - Merken: Startet eine Sitzung, ohne dass die IDE das Programm gestartet
 ///   hat (angehängt über den Dialog der IDE oder über Atlas), merkt Atlas den
 ///   Pfad der EXE je Projektgruppe (%LOCALAPPDATA%\Atlas\debug-reattach.json).

@@ -1,18 +1,12 @@
-﻿/// <summary>Liest neue Zeilen aus dem Fenster „Ereignisprotokoll“ der IDE mit.</summary>
+﻿/// <summary>Liest neue Zeilen aus dem Fenster „Ereignisprotokoll“ der IDE mit (#580).</summary>
 /// <remarks>
-/// Ereignisprotokoll (#580): liest neue Zeilen aus dem Fenster
-/// „Ereignisprotokoll“ der IDE mit. Die Open Tools API meldet Ausgaben von
-/// OutputDebugString und Haltepunkt-Meldungen nicht; das Fenster der IDE hat
-/// sie. Gesucht wird ein Formular, dessen Name oder Klasse „EventLog“ enthält,
-/// darin die erste Liste (TCustomListBox bzw. TCustomListView). Atlas-eigene
-/// Dockfenster zählen nicht: Das Atlas-Fenster „Ereignisprotokoll“ heißt nach
-/// seiner Kennung AtlasDebugEventLog; mitgelesen schrieb es jede eigene Zeile
-/// als neuen Eintrag zurück (Rückkopplung, der Text wuchs um die Zeitstempel der
-/// Vorgänger). StartSession
-/// merkt die Zeilenzahl, NewLines liefert nur Zeilen danach; wird die Liste
-/// kürzer (geleert), beginnt es vorn. Was gefunden wurde, steht einmal je
-/// Sitzung im Diagnoseprotokoll, damit sich eine abweichende IDE erkennen
-/// lässt. Nur im Hauptthread verwenden.</remarks>
+/// Die Open Tools API meldet Ausgaben von OutputDebugString und Haltepunkt-Meldungen nicht; das Fenster der IDE hat
+/// sie. Gesucht wird ein Formular, dessen Name oder Klasse „EventLog“ enthält, darin die erste Liste (TCustomListBox
+/// bzw. TCustomListView). Atlas-eigene Dockfenster zählen nicht: Das Atlas-Fenster „Ereignisprotokoll“ heißt nach
+/// seiner Kennung AtlasDebugEventLog; mitgelesen schrieb es jede eigene Zeile als neuen Eintrag zurück (Rückkopplung,
+/// der Text wuchs um die Zeitstempel der Vorgänger). StartSession merkt die Zeilenzahl, NewLines liefert nur Zeilen
+/// danach; wird die Liste kürzer (geleert), beginnt es vorn. Was gefunden wurde, steht einmal je Sitzung im
+/// Diagnoseprotokoll, damit sich eine abweichende IDE erkennen lässt. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror;
 
 interface

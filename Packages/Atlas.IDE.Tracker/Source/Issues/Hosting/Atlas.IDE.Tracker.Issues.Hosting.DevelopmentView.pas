@@ -1,7 +1,5 @@
-﻿/// <summary>Reiter „Entwicklung“ im Fenster „Atlas-Issue“, reine VCL ohne Open Tools API.</summary>
+﻿/// <summary>Reiter „Entwicklung“ im Fenster „Atlas-Issue“ (#1269), reine VCL ohne Open Tools API.</summary>
 /// <remarks>
-/// Reiter „Entwicklung“ im Fenster „Atlas-Issue“ (#1269), reine VCL ohne Open
-/// Tools API:
 ///   BRANCHES (n)          Branch · Ort · Stand          [Wechseln]
 ///                         Ort nennt „mit dem Issue verknüpft (GitHub)“ (#2138)
 ///   COMMITS (n)           Commit · Betreff · Autor · Zeit

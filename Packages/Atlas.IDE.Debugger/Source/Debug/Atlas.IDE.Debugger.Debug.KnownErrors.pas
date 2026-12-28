@@ -1,7 +1,5 @@
-﻿/// <summary>Bekannte Fehler beim Exception-Halt, Seite des Debuggers ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Bekannte Fehler beim Exception-Halt (#2460), Seite des Debuggers ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Bekannte Fehler beim Exception-Halt (#2460), Seite des Debuggers ohne VCL
-/// und Open Tools API:
 ///   - ReportOf: der Halt für den Vertrag IAtlasKnownErrors: Klasse, Meldung,
 ///     die Rahmen in eigenem Code (oberste zuerst, höchstens cMaxFrames) und
 ///     der Ort. Ohne eigene Rahmen zählt die Routine der Exception. Dazu der

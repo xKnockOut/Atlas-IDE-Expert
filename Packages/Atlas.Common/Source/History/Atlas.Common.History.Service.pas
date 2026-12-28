@@ -1,8 +1,6 @@
 ﻿/// <summary>Symbolgeschichte (#2641) für get_symbol_history: Zeilengeschichte über die Versionsverwaltung, dann
 /// Vorgänger über Umbenennen und Verschieben.</summary>
 /// <remarks>
-/// Symbolgeschichte (#2641) für get_symbol_history.
-///
 /// - Stufe 1, Zeilengeschichte: ISymbolHistoryVcs.LineLog über den Bereich des Symbols (git log -L bzw. svn log
 ///   --diff), je Commit Zeilen, erste Zeile der Nachricht, Issue-Kennungen (TSymbolCommits) und Pull Request aus der
 ///   Nachricht (TCommitLinks, #2588).

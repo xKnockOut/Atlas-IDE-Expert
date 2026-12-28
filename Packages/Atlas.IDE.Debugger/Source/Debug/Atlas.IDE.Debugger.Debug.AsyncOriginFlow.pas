@@ -1,10 +1,9 @@
-﻿/// <summary>Entscheidungen der Herkunft eingereihter Methoden außerhalb von Aufrufstellen und Ablage, ohne IDE
-/// prüfbar.</summary>
+﻿/// <summary>Entscheidungen der Herkunft eingereihter Methoden (#859) außerhalb von Aufrufstellen und Ablage, ohne IDE
+/// prüfbar (#1967).</summary>
 /// <remarks>
-/// Entscheidungen der Herkunft eingereihter Methoden (#859) außerhalb von Aufrufstellen und Ablage, ohne IDE prüfbar
-/// (#1967): welche Dateien Atlas nach Aufrufstellen durchsucht, wann ein Halt neu zugeordnet wird, wie die Herkunft
-/// gemeldet wird und welcher Rahmen sich öffnen lässt. Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin fragt Debugger,
-/// Projekt und Fenster.</remarks>
+/// Welche Dateien Atlas nach Aufrufstellen durchsucht, wann ein Halt neu zugeordnet wird, wie die Herkunft gemeldet
+/// wird und welcher Rahmen sich öffnen lässt. Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin fragt Debugger, Projekt und
+/// Fenster.</remarks>
 unit Atlas.IDE.Debugger.Debug.AsyncOriginFlow;
 
 interface

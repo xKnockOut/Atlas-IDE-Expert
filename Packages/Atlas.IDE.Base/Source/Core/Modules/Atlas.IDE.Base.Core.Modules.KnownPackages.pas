@@ -55,9 +55,6 @@ type
 
   TAtlasKnownPackages = class
   private
-    /// <summary>True, wenn A und B denselben Pfad nennen; Schrägstriche und Groß-/Kleinschreibung zählen
-    /// nicht.</summary>
-    class function SamePath(const A, B: string): Boolean; static;
     /// <summary>Dateiname von APath, getrennt an \ und /.</summary>
     class function FileNameOf(const APath: string): string; static;
     /// <summary>Ordner von APath, getrennt an \ und /.</summary>
@@ -96,6 +93,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Text.Updates;
 
 const
@@ -117,11 +115,6 @@ end;
 
 { TAtlasKnownPackages }
 
-class function TAtlasKnownPackages.SamePath(const A, B: string): Boolean;
-begin
-  Result := SameText(A.Replace('/', '\').Trim, B.Replace('/', '\').Trim);
-end;
-
 class function TAtlasKnownPackages.FileNameOf(const APath: string): string;
 begin
   Result := APath.Substring(APath.LastDelimiter('\/') + 1);
@@ -139,7 +132,7 @@ var
 begin
   for mItem in AList do
   begin
-    if SamePath(mItem, AFile) then
+    if TPathKeys.Same(mItem, AFile) then
     begin
       Exit(True);
     end;
@@ -154,7 +147,7 @@ begin
   for mItem in AList do
   begin
     if IsAtlasPackage(mItem) and SameText(TUpdateVersions.PackageName(mItem), TUpdateVersions.PackageName(AFile))
-      and not SamePath(mItem, AFile) then
+      and not TPathKeys.Same(mItem, AFile) then
     begin
       Exit(True);
     end;
@@ -223,7 +216,7 @@ class function TAtlasKnownPackages.IsModuleFile(const AFile, ABaseFile: string):
 var
   mName: string;
 begin
-  if not IsAtlasPackage(AFile) or not SamePath(FolderOf(AFile), FolderOf(ABaseFile)) or
+  if not IsAtlasPackage(AFile) or not TPathKeys.Same(FolderOf(AFile), FolderOf(ABaseFile)) or
     not SameText(Suffix(AFile), Suffix(ABaseFile)) then
   begin
     Exit(False);

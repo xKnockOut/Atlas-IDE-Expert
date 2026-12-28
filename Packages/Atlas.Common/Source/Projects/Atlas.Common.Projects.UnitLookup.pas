@@ -1,9 +1,7 @@
 ﻿/// <summary>Unit-Suche wie beim Compiler für uses-unit-not-found (#1016), auch mit übersetzten Units (.dcu).</summary>
 /// <remarks>
-/// Unit-Suche wie beim Compiler für uses-unit-not-found (#1016). Anders als
-/// TUnitResolver, der Quelltexte für den Index sucht, zählt hier auch die
-/// übersetzte Unit (.dcu): Viele Units der Installation und fremder Bibliotheken
-/// gibt es nur so.
+/// Anders als TUnitResolver, der Quelltexte für den Index sucht, zählt hier auch die übersetzte Unit (.dcu): Viele
+/// Units der Installation und fremder Bibliotheken gibt es nur so.
 ///
 /// Quelle Project (Vorgabe, so sucht dcc):
 ///   1. mit "in 'Pfad'" nur diese Datei, relativ zur verwendenden Datei (F1026)
@@ -129,14 +127,7 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.UnitFileCatalog,
   Atlas.Text.Arrays,
-  Atlas.Text.Names;
-
-/// <summary>Ordner als Vergleichsschlüssel: "\" als Trenner, ohne Trenner am Ende, klein.</summary>
-
-function SameFolder(const A, B: string): Boolean;
-begin
-  Result := TTextNames.FolderKey(A) = TTextNames.FolderKey(B);
-end;
+  Atlas.Text.PathKeys;
 
 /// <summary>Ordner aus DCC_IncludePath und DCC_ResourcePath, absolut (#1379).</summary>
 function FileSearchPaths(const AProject: TProjectInfo): TArray<string>;
@@ -185,7 +176,7 @@ begin
   Result := False;
   for mFolder in AFolders do
   begin
-    if SameFolder(mFolder, AFolder) then
+    if TPathKeys.Same(mFolder, AFolder) then
     begin
       Exit(True);
     end;

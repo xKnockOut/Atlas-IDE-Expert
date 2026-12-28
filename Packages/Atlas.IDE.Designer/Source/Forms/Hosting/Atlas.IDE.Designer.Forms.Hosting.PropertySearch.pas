@@ -1,6 +1,5 @@
-﻿/// <summary>Formularweite Eigenschaftssuche in der IDE.</summary>
+﻿/// <summary>Formularweite Eigenschaftssuche (#524) in der IDE.</summary>
 /// <remarks>
-/// Formularweite Eigenschaftssuche (#524) in der IDE:
 /// - Dialog mit Bedingung und Bereich (aktuelles Formular, Projekt,
 ///   Projektgruppe); Knopf in der Designer-Leiste und Befehl im Atlas-Menü
 ///   (designer.propertySearch).

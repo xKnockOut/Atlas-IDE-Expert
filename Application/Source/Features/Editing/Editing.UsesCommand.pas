@@ -1,9 +1,6 @@
-﻿/// <summary>Schnellbefehl /uses ohne Protokollbezug: trägt die Units der Befehlszeile in die passende uses-Liste
-/// ein.</summary>
-/// <remarks>
-/// Schnellbefehl /uses (#254), ohne Protokollbezug.
-///
-/// Eine Zeile "/uses System.SysUtils, Vcl.Forms" (Semikolon erlaubt) wird nach
+﻿/// <summary>Schnellbefehl /uses ohne Protokollbezug: trägt die Units der Befehlszeile in die passende uses-Liste ein
+/// (#254).</summary>
+/// <remarks>Eine Zeile "/uses System.SysUtils, Vcl.Forms" (Semikolon erlaubt) wird nach
 /// Enter gelöscht und die Units kommen über TPascalUsesEdits ins uses des
 /// Abschnitts, in dem die Zeile stand. Schon eingebundene Units entfallen.
 /// Die Befehlszeile wird vor dem Zerlegen durch Leerzeichen ersetzt, damit ihr

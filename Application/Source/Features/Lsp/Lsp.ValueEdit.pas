@@ -1,11 +1,8 @@
-﻿/// <summary>Befehl atlas.server.valueEdit (#868): Typ eines Werts, den das Plugin beim Debuggen ändern will, und daraus
-/// die Art der Eingabe (Zahl, Text, Aufzählung …).</summary>
+﻿/// <summary>Befehl atlas.server.valueEdit (#868): Typ eines Werts, den das Plugin beim Debuggen ändern will, und
+/// daraus die Art der Eingabe (Zahl, Text, Aufzählung …).</summary>
 /// <remarks>
-/// Befehl atlas.server.valueEdit (#868): Typ eines Werts, den das Plugin beim
-/// Debuggen ändern will, und daraus die Art der Eingabe.
-/// Argumente: [uri, line, expression] (Zeile ab 0). Atlas sucht den Ausdruck in
-/// der Zeile (als ganzes Wort), bestimmt seinen Typ wie
-/// atlas.server.expressionType und daraus die Art:
+/// Argumente: [uri, line, expression] (Zeile ab 0). Atlas sucht den Ausdruck in der Zeile (als ganzes Wort), bestimmt
+/// seinen Typ wie atlas.server.expressionType und daraus die Art:
 ///   integer (mit low/high der Breite), float (auch Currency), boolean, char,
 ///   string, enum und set (mit den Werten in Deklarationsreihenfolge, prefix
 ///   „TModus.“ bei {$SCOPEDENUMS ON}), color (TColor, TAlphaColor), other.

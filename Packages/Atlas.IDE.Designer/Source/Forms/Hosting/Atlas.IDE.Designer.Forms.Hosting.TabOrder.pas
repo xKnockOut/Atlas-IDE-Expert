@@ -1,6 +1,5 @@
-﻿/// <summary>Knopf „Tab-Reihenfolge“ der Designer-Leiste in der IDE.</summary>
+﻿/// <summary>Knopf „Tab-Reihenfolge“ der Designer-Leiste (#1442, #603) in der IDE.</summary>
 /// <remarks>
-/// Knopf „Tab-Reihenfolge“ der Designer-Leiste (#1442, #603) in der IDE:
 /// - Klick auf das Symbol blendet die Marken ein und aus
 ///   (TAtlasTabOrderOverlay); mit designer.tabOrderOverlay gehen sie für jedes
 ///   Formular beim ersten Zeigen von selbst an. Auffällige Marken (Rücksprung

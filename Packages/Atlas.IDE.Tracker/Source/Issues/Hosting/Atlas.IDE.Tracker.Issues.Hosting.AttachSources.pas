@@ -1,6 +1,5 @@
-﻿/// <summary>Gruppe „Was anhängen?“ im Dialog „An Issue anhängen“, reine VCL ohne Open Tools API.</summary>
+﻿/// <summary>Gruppe „Was anhängen?“ im Dialog „An Issue anhängen“ (#1276), reine VCL ohne Open Tools API.</summary>
 /// <remarks>
-/// Gruppe „Was anhängen?“ im Dialog „An Issue anhängen“ (#1276), reine VCL ohne Open Tools API:
 ///   [x] Bildschirmfoto des laufenden Programms: [Fenster ▼] [Per Klick wählen] [Markieren …]
 ///   [ ] Formular im Designer: Form1                                           [Markieren …]
 ///   [ ] Logdatei: [C:\…\app.log ▼] […]   [x] nur die letzten Zeilen: [200]

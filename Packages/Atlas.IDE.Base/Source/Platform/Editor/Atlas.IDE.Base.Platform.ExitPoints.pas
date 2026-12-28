@@ -1,9 +1,9 @@
-﻿/// <summary>Austrittspunkte im Editor hervorheben: fragen, zeichnen und zwischen den Stellen springen.</summary>
+﻿/// <summary>Austrittspunkte im Editor hervorheben: fragen, zeichnen und zwischen den Stellen springen
+/// (#698).</summary>
 /// <remarks>
-/// Austrittspunkte hervorheben (#698) im Editor. Welche Stellen zählen, rechnet
-/// der Server (atlas.server.exitPoints, Atlas.Common.Semantics.ExitPoints);
-/// Antwort lesen, Auslöser und Sprünge rechnet Atlas.IDE.Base.Platform.ExitPointPlan.
-/// Hier bleiben Zeitgeber, Anfrage, Zeichnen und F3.
+/// Welche Stellen zählen, rechnet der Server (atlas.server.exitPoints, Atlas.Common.Semantics.ExitPoints); Antwort
+/// lesen, Auslöser und Sprünge rechnet Atlas.IDE.Base.Platform.ExitPointPlan. Hier bleiben Zeitgeber, Anfrage,
+/// Zeichnen und F3.
 /// - Ein Zeitgeber (100 ms) liest den Cursor der Ansicht vorn. Steht er auf
 ///   einem Auslöser (TAtlasExitPoints.Triggers) und ruht zwei Takte, fragt Atlas
 ///   den laufenden Server im Hintergrund; nur die jüngste Antwort zählt, und

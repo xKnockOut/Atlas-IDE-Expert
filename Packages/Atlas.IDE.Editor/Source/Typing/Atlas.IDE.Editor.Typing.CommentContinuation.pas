@@ -1,9 +1,7 @@
-﻿/// <summary>Kommentar beim Enter fortsetzen, ohne Open Tools API.</summary>
+﻿/// <summary>Kommentar beim Enter fortsetzen (#696), ohne Open Tools API.</summary>
 /// <remarks>
-/// Kommentar beim Enter fortsetzen (#696), ohne Open Tools API. Die IDE hat
-/// den Zeilenumbruch schon eingefügt; OnEnter bekommt den Text danach und die
-/// Cursorposition in der neuen Zeile (davor nur Leerraum) und sagt, was sich
-/// an den beiden Zeilen ändert:
+/// Die IDE hat den Zeilenumbruch schon eingefügt; OnEnter bekommt den Text danach und die Cursorposition in der neuen
+/// Zeile (davor nur Leerraum) und sagt, was sich an den beiden Zeilen ändert:
 /// - "//"-Zeile darüber (nur Kommentar, kein Code davor): Die neue Zeile
 ///   bekommt Einrückung, "//" bzw. "///" und den Abstand dahinter wie die
 ///   Zeile darüber. "//" nur mit LineComments, "///" (XMLDoc) immer.

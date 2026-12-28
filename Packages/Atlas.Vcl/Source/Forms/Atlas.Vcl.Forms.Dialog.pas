@@ -1,10 +1,8 @@
 ﻿/// <summary>Gemeinsame Basis der im Code gebauten Atlas-Dialoge (#2062): Rahmen, Position, Schrift, Breite, Knöpfe und
 /// Thema an einer Stelle.</summary>
 /// <remarks>
-/// Gemeinsame Basis der im Code gebauten Atlas-Dialoge (#2062). Vorher setzte
-/// jeder der 61 Dialoge Rahmen, Position, Schrift und Breite selbst, baute
-/// eigene Knopf-Helfer (46 Units) und färbte Fehlertexte mit clRed; 36 Dialoge
-/// bekamen nie das Thema der IDE. TAtlasDialog bringt mit:
+/// Vorher setzte jeder der 61 Dialoge Rahmen, Position, Schrift und Breite selbst, baute eigene Knopf-Helfer (46
+/// Units) und färbte Fehlertexte mit clRed; 36 Dialoge bekamen nie das Thema der IDE. TAtlasDialog bringt mit:
 /// - CreateDialog: CreateNew, bsDialog, poMainFormCenter, Dialogschrift aus
 ///   TAtlasUiTheme, Breite in logischen Pixeln (96 dpi), Abo beim Themendienst.
 ///   Das Fenster entsteht nur, wenn eine Breite übergeben wird (ClientWidth

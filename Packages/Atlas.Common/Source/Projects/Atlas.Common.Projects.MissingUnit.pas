@@ -92,9 +92,9 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Localization.Texts,
-  Atlas.Text.Names;
+  Atlas.Common.Localization.Texts;
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
@@ -237,7 +237,7 @@ begin
   begin
     Exit;
   end;
-  mKey := TTextNames.FolderKey(AFolder);
+  mKey := TPathKeys.KeyOf(AFolder);
   if IndexStr(mKey, FSeen) >= 0 then
   begin
     Exit;
@@ -273,7 +273,7 @@ begin
   end;
   FSearched := FSearched + [cTexts[TProjectsMissingUnitText.ProjectFolderAndSubfolders].Fmt([mRoot])];
   // Der Projektordner selbst steht immer im Suchweg des Compilers.
-  FSeen := FSeen + [TTextNames.FolderKey(mRoot)];
+  FSeen := FSeen + [TPathKeys.KeyOf(mRoot)];
   mQueue := [mRoot];
   mDepths := [0];
   mPosition := 0;
@@ -359,7 +359,7 @@ begin
   // Was der Compiler schon durchsucht hat, zählt nicht als Fund.
   for mFolder in FSetup.Project.SearchPaths + FSetup.ActiveLibraryPaths do
   begin
-    FSeen := FSeen + [TTextNames.FolderKey(mFolder)];
+    FSeen := FSeen + [TPathKeys.KeyOf(mFolder)];
   end;
   // 1. Projektordner und Unterordner, Breitensuche.
   LookInProjectFolder;
@@ -407,15 +407,17 @@ var
   mBase, mTarget: TArray<string>;
   mCommon, mIndex: Integer;
 begin
-  mBase := TTextNames.FolderKey(TProjectPaths.DirectoryOf(AProjectFile)).Split(['\']);
+  mBase := StringReplace(WithoutSeparator(TProjectPaths.DirectoryOf(AProjectFile)), '/', '\',
+    [rfReplaceAll]).Split(['\']);
   mTarget := StringReplace(WithoutSeparator(AFolder), '/', '\', [rfReplaceAll]).Split(['\']);
   // Anderes Laufwerk bzw. andere Wurzel: absolut lassen.
-  if (Length(mBase) = 0) or (Length(mTarget) = 0) or not SameText(mBase[0], mTarget[0]) then
+  if (Length(mBase) = 0) or (Length(mTarget) = 0) or not TPathKeys.Same(mBase[0], mTarget[0]) then
   begin
     Exit(StringReplace(WithoutSeparator(AFolder), '/', '\', [rfReplaceAll]));
   end;
   mCommon := 0;
-  while (mCommon < Length(mBase)) and (mCommon < Length(mTarget)) and SameText(mBase[mCommon], mTarget[mCommon]) do
+  while (mCommon < Length(mBase)) and (mCommon < Length(mTarget)) and
+    TPathKeys.Same(mBase[mCommon], mTarget[mCommon]) do
   begin
     Inc(mCommon);
   end;

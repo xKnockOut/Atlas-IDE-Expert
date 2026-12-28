@@ -1,8 +1,6 @@
 ﻿/// <summary>Nur eigener Code beim Debuggen (#578) in der IDE: Schritte und Sprünge in fremden Code laufen bis zur
 /// Rückkehr in eigenen Code weiter.</summary>
-/// <remarks>
-/// Nur eigener Code beim Debuggen (#578) in der IDE. Was die Open Tools API
-/// dafür hergibt (Prüfung aus dem Issue):
+/// <remarks>Was die Open Tools API dafür hergibt (Prüfung aus dem Issue):
 ///   - Aufrufstapel: IOTAThread.GetCallCount/GetCallHeader/GetCallPos (über
 ///     TAtlasIdeDebugSession.ReadStack, mit csWait unter LLDB).
 ///   - Schritte: IOTAProcess.Run(ormRunUntilReturn) setzt bis zur Rückkehr fort.

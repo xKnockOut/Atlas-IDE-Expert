@@ -1,7 +1,5 @@
-﻿/// <summary>Dialoge zu Abhängigkeiten und Unteraufgaben, reine VCL ohne Open Tools API.</summary>
+﻿/// <summary>Dialoge zu Abhängigkeiten und Unteraufgaben (#1279), reine VCL ohne Open Tools API.</summary>
 /// <remarks>
-/// Dialoge zu Abhängigkeiten und Unteraufgaben (#1279), reine VCL ohne Open
-/// Tools API:
 /// - TAtlasSubtaskDialog „Unteraufgabe zu ATL-12 anlegen“: Projekt
 ///   (vorbelegt, das des übergeordneten Issues), Titel, Beschreibung als
 ///   Markdown; „Anlegen“ erst mit Titel. Gesendet wird vom Aufrufer.

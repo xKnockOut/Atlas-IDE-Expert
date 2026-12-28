@@ -1,8 +1,6 @@
-﻿/// <summary>Suchtreffer in Formulardateien im Designer zeigen.</summary>
-/// <remarks>
-/// Suchtreffer in Formulardateien im Designer zeigen (#2291): Die Suche meldet über IAtlasFormLocate
-/// (Atlas.IDE.Base.Foundation.FormLocate, Adapter Atlas.IDE.Designer.Adapters.FormLocate) Datei, Komponente und
-/// Eigenschaft eines Treffers in einer .dfm/.fmx.
+﻿/// <summary>Suchtreffer in Formulardateien im Designer zeigen (#2291).</summary>
+/// <remarks>Die Suche meldet über IAtlasFormLocate (Atlas.IDE.Base.Foundation.FormLocate, Adapter
+/// Atlas.IDE.Designer.Adapters.FormLocate) Datei, Komponente und Eigenschaft eines Treffers in einer .dfm/.fmx.
 /// - Öffnet die Unit neben der Formulardatei (.pas, sonst .cpp) und wechselt auf das Register „Design“.
 /// - Sucht die Komponente Glied für Glied (pnlKopf.btnSpeichern, fraAdresse.edtOrt): Eingebettete Frames besitzen
 ///   ihre Komponenten selbst; aktiviert Registerseiten auf dem Weg und wählt sie aus (TAtlasIdeShowComponent).

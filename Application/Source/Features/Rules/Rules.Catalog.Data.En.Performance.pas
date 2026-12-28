@@ -65,9 +65,10 @@ const
     '      "category": "code-smell",',
     '      "severity": "hint",',
     '      "group": "performance",',
-    '      "description": "SetLength(A, Length(A) + 1) inside a loop copies the dynamic array on every iteration. The rule only reports when A is surely a dynamic array (array of, TArray<T>, an array type ' +
-    'of the file or a known RTL type such as TBytes), never for strings. In a for loop the count is known: the message names it, and when A is a local variable not used before the loop and only written as ' +
-    'A[High(A)] or A[Length(A) - 1] inside it, the quick fix sets the length once before the loop and indexes with the loop variable. Otherwise collect the values in a TList<T>.",',
+    '      "description": "SetLength(A, Length(A) + 1) inside a loop requests memory on every iteration, where a length set beforehand does it once; if the block cannot grow in place, the array is copied a' +
+    's well. Appending with A := A + [X] costs about the same and is not reported. The rule only reports when A is surely a dynamic array (array of, TArray<T>, an array type of the file or a known RTL type' +
+    ' such as TBytes), never for strings. In a for loop the count is known: the message names it, and when A is a local variable not used before the loop and only written as A[High(A)] or A[Length(A) - 1] ' +
+    'inside it, the quick fix sets the length once before the loop and indexes with the loop variable. Otherwise collect the values in a TList<T>.",',
     '      "bad": "for I := 0 to Liste.Count - 1 do\nbegin\n  SetLength(Namen, Length(Namen) + 1);\n  Namen[High(Namen)] := Liste[I].Name;\nend;",',
     '      "good": "SetLength(Namen, Liste.Count);\nfor I := 0 to Liste.Count - 1 do\n  Namen[I] := Liste[I].Name;",',
     '      "safeFix": false',

@@ -1,9 +1,7 @@
-﻿/// <summary>Regeln, die bei einer fehlenden Unit aus uses schweigen oder nur teilweise prüfen.</summary>
+﻿/// <summary>Regeln, die bei einer fehlenden Unit aus uses schweigen oder nur teilweise prüfen (#2993).</summary>
 /// <remarks>
-/// Regeln, die bei einer fehlenden Unit aus uses schweigen oder nur teilweise prüfen (#2993). Jede Regel meldet es über
-/// IRuleIndexDependency (Rules.Contract); get_index_coverage und --index-coverage nennen sie als Folge der Lücken im
-/// Index (Atlas.Common.Index.Coverage).
-/// </remarks>
+/// Jede Regel meldet es über IRuleIndexDependency (Rules.Contract); get_index_coverage und --index-coverage nennen sie
+/// als Folge der Lücken im Index (Atlas.Common.Index.Coverage).</remarks>
 unit Rules.IndexDependency;
 
 interface

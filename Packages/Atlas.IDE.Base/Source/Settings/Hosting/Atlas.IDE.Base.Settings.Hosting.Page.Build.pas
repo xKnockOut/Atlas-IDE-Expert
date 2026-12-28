@@ -1,7 +1,5 @@
-﻿/// <summary>Reiter „Compiler“: Probleme im Editor und Aktion nach dem Speichern.</summary>
-/// <remarks>
-/// Reiter „Compiler“: Probleme im Editor und Aktion nach dem Speichern (#398, #548). Module bauen ihre Einstellungen
-/// zum Compiler als Abschnitte in diesen Reiter (#1455).</remarks>
+﻿/// <summary>Reiter „Compiler“: Probleme im Editor und Aktion nach dem Speichern (#398, #548).</summary>
+/// <remarks>Module bauen ihre Einstellungen zum Compiler als Abschnitte in diesen Reiter (#1455).</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Page.Build;
 
 interface

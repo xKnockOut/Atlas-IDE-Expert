@@ -1,6 +1,5 @@
-﻿/// <summary>Arbeitskopien je Tracker-Projekt in der IDE.</summary>
+﻿/// <summary>Arbeitskopien je Tracker-Projekt (#1926) in der IDE.</summary>
 /// <remarks>
-/// Arbeitskopien je Tracker-Projekt (#1926) in der IDE.
 /// - FolderOf: Haupt-Arbeitskopie eines Projekts (bzw. des „Gilt für“ eines
 ///   gewählten Tracker-Projekts, #1927) aus issues.projects über
 ///   TAtlasTrackerProjects.WorkingFolder; ohne "paths" der Ordner der Datei.

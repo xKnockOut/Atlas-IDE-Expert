@@ -1,7 +1,6 @@
-﻿/// <summary>Nur eigener Code beim Debuggen ohne VCL und Open Tools API: eigene Dateien, Sprungziele und
-/// Zeilen.</summary>
+﻿/// <summary>Nur eigener Code beim Debuggen ohne VCL und Open Tools API: eigene Dateien, Sprungziele und Zeilen
+/// (#578).</summary>
 /// <remarks>
-/// Nur eigener Code beim Debuggen (#578), ohne VCL und Open Tools API.
 ///   - Eigener Code: Dateien unter den Projektordnern der Projektgruppe und
 ///     unter debug.ownCodeFolders; alles andere (RTL, VCL, Komponenten, Rahmen
 ///     ohne Quelltext) gilt als Bibliothek.

@@ -1,14 +1,11 @@
-﻿/// <summary>Befehl „Als Formularraster anordnen …“ im Menü „Anordnen“ in der IDE.</summary>
+﻿/// <summary>Befehl „Als Formularraster anordnen …“ (#731) im Menü „Anordnen“ in der IDE.</summary>
 /// <remarks>
-/// Befehl „Als Formularraster anordnen …“ (#731) im Menü „Anordnen“ in der
-/// IDE: die markierten Steuerelemente im Parent des ersten markierten.
-/// Paare, Zeilen und Raster rechnet TAtlasFormGrid; Partner kommen aus
-/// FocusControl, Grundlinien aus der Schrift (TAtlasIdeNearAlign.Baseline).
-/// Die neue Lage erscheint als Umriss; Enter (OK) übernimmt, Esc verwirft.
-/// Mit designer.arrangeForm.setTabOrder bekommen die Felder ihre bisherigen
-/// TabOrder-Werte in der neuen Reihenfolge. „Raster rückgängig“ stellt Lage
-/// (TAtlasDesignerSnapshot) und TabOrder wieder her, soweit sie seitdem niemand
-/// geändert hat. Nur im Hauptthread.</remarks>
+/// Angeordnet werden die markierten Steuerelemente im Parent des ersten markierten. Paare, Zeilen und Raster rechnet
+/// TAtlasFormGrid; Partner kommen aus FocusControl, Grundlinien aus der Schrift (TAtlasIdeNearAlign.Baseline). Die neue
+/// Lage erscheint als Umriss; Enter (OK) übernimmt, Esc verwirft. Mit designer.arrangeForm.setTabOrder bekommen die
+/// Felder ihre bisherigen TabOrder-Werte in der neuen Reihenfolge. „Raster rückgängig“ stellt Lage
+/// (TAtlasDesignerSnapshot) und TabOrder wieder her, soweit sie seitdem niemand geändert hat. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.FormGrid;
 
 interface

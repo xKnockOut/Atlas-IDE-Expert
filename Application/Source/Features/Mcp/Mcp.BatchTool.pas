@@ -1,13 +1,13 @@
-﻿/// <summary>MCP-Werkzeug batch: mehrere lesende Werkzeugaufrufe in einem Aufruf auf einem Indexstand.</summary>
+﻿/// <summary>MCP-Werkzeug batch: mehrere lesende Werkzeugaufrufe in einem Aufruf auf einem Indexstand
+/// (#2638).</summary>
 /// <remarks>
-/// MCP-Werkzeug batch (#2638): mehrere lesende Werkzeugaufrufe in einem Aufruf, auf einem Indexstand. Den
-/// Abgleich der Dateien mit dem Index (OnBeforeToolCall) macht tools/call einmal für batch; die Teilaufrufe
-/// laufen über TMcpServer.InvokeTool ohne weiteren Abgleich, nacheinander (nicht alle lesenden Werkzeuge sind
-/// sicher nebenläufig), mit den Regeln eines einzelnen Aufrufs (mcp.disabledTools, eingeschränkter Modus,
-/// Protokoll). Schreibende und Prozess-Werkzeuge sowie batch selbst werden je Abschnitt abgelehnt; ein Fehler
-/// betrifft nur seinen Abschnitt. Zeitlimit (requestTimeoutMs) und Abbruch (notifications/cancelled) gelten für
-/// das Ganze: Fertige Abschnitte bleiben, der Rest ist gekennzeichnet. Über cMaxTotal Zeichen wird jeder zu lange
-/// Abschnitt gekürzt und gekennzeichnet.</remarks>
+/// Den Abgleich der Dateien mit dem Index (OnBeforeToolCall) macht tools/call einmal für batch; die Teilaufrufe laufen
+/// über TMcpServer.InvokeTool ohne weiteren Abgleich, nacheinander (nicht alle lesenden Werkzeuge sind sicher
+/// nebenläufig), mit den Regeln eines einzelnen Aufrufs (mcp.disabledTools, eingeschränkter Modus, Protokoll).
+/// Schreibende und Prozess-Werkzeuge sowie batch selbst werden je Abschnitt abgelehnt; ein Fehler betrifft nur seinen
+/// Abschnitt. Zeitlimit (requestTimeoutMs) und Abbruch (notifications/cancelled) gelten für das Ganze: Fertige
+/// Abschnitte bleiben, der Rest ist gekennzeichnet. Über cMaxTotal Zeichen wird jeder zu lange Abschnitt gekürzt und
+/// gekennzeichnet.</remarks>
 unit Mcp.BatchTool;
 
 interface

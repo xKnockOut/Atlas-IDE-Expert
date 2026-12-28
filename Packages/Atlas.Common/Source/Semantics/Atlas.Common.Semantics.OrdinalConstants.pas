@@ -1,23 +1,17 @@
-﻿/// <summary>Werte ordinaler Konstantenausdrücke aus Token.</summary>
+﻿/// <summary>Werte ordinaler Konstantenausdrücke aus Token (#983).</summary>
 /// <remarks>
-/// Werte ordinaler Konstantenausdrücke aus Token (#983): Ganzzahlen (dezimal,
-/// $hex, %binär, &amp;oktal), Zeichen ('a', #13, #$0D), True und False, Klammern,
-/// die Operatoren + - * div mod and or xor not shl shr sowie Ord, Chr, Succ,
-/// Pred und Umwandlungen in ganzzahlige und Zeichentypen (mit Abschneiden wie
-/// Delphi: Cardinal(-1) = 4294967295, Integer($80000000) = -2147483648, #1324;
-/// bei Typen, deren Größe von der Plattform abhängt, nur Werte, die überall
-/// passen), dazu SizeOf, High und
-/// Low für Typen fester Größe (#992, #1083), MaxInt und MaxLongint. Namen (Konstanten, Aufzählungswerte) löst
-/// der Aufrufer über ALookup auf. Alles andere, auch Gleitkomma, Strings und
-/// Überläufe, gilt als nicht auswertbar. Check sagt zusätzlich, ob der Ausdruck
-/// sicher durch null teilt oder sicher überläuft (#992, wie E2098 und E2099):
-/// Überlauf heißt, das Ergebnis liegt auch außerhalb von UInt64, denn mit einem
-/// UInt64-Operanden rechnet Delphi Konstanten bis High(UInt64). Sind alle
-/// Operanden sicher vorzeichenbehaftet (Literale bis High(Int64), High/Low von
-/// Typen mit Vorzeichen), rechnet dcc in Int64: High(Int64) + 1 ist dann schon
-/// ein Überlauf (#1372, im Testprojekt Compilermeldungen mit Delphi 13 belegt).
-/// Namen und Umwandlungen in vorzeichenlose 64-Bit-Typen machen den Typ des
-/// Ausdrucks unsicher; ein Überlauf nur über High(Int64) bleibt dann unbekannt.</remarks>
+/// Ganzzahlen (dezimal, $hex, %binär, &amp;oktal), Zeichen ('a', #13, #$0D), True und False, Klammern, die Operatoren
+/// + - * div mod and or xor not shl shr sowie Ord, Chr, Succ, Pred und Umwandlungen in ganzzahlige und Zeichentypen
+/// (mit Abschneiden wie Delphi: Cardinal(-1) = 4294967295, Integer($80000000) = -2147483648, #1324; bei Typen, deren
+/// Größe von der Plattform abhängt, nur Werte, die überall passen), dazu SizeOf, High und Low für Typen fester Größe
+/// (#992, #1083), MaxInt und MaxLongint. Namen (Konstanten, Aufzählungswerte) löst der Aufrufer über ALookup auf.
+/// Alles andere, auch Gleitkomma, Strings und Überläufe, gilt als nicht auswertbar. Check sagt zusätzlich, ob der
+/// Ausdruck sicher durch null teilt oder sicher überläuft (#992, wie E2098 und E2099): Überlauf heißt, das Ergebnis
+/// liegt auch außerhalb von UInt64, denn mit einem UInt64-Operanden rechnet Delphi Konstanten bis High(UInt64). Sind
+/// alle Operanden sicher vorzeichenbehaftet (Literale bis High(Int64), High/Low von Typen mit Vorzeichen), rechnet dcc
+/// in Int64: High(Int64) + 1 ist dann schon ein Überlauf (#1372, im Testprojekt Compilermeldungen mit Delphi 13
+/// belegt). Namen und Umwandlungen in vorzeichenlose 64-Bit-Typen machen den Typ des Ausdrucks unsicher; ein Überlauf
+/// nur über High(Int64) bleibt dann unbekannt.</remarks>
 unit Atlas.Common.Semantics.OrdinalConstants;
 
 interface

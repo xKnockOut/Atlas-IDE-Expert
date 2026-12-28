@@ -1,7 +1,5 @@
-﻿/// <summary>Einrückung beim Tippen über das Protokoll: Befehl atlas.server.smartIndent.</summary>
-/// <remarks>
-/// Einrückung beim Tippen (#1827) über das Protokoll: Befehl
-/// atlas.server.smartIndent. Das Plugin schickt vorher den Puffer.
+﻿/// <summary>Einrückung beim Tippen (#1827) über das Protokoll: Befehl atlas.server.smartIndent.</summary>
+/// <remarks>Das Plugin schickt vorher den Puffer.
 ///   - [uri, line, options]: nach Enter in der neuen Zeile line (0-basiert).
 ///     options sind die FormattingOptions des Editors ({tabSize,
 ///     insertSpaces}); darüber gelten .editorconfig und "format". Antwort

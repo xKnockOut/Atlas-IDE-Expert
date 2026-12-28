@@ -1,8 +1,7 @@
-﻿/// <summary>Texte der Shell des Moduls Willkommensseite auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte der Shell des Moduls Willkommensseite auf Deutsch und Englisch (#1455): Befehle und Menüs, Meldungen der
-/// IDE-Anbindung und die Einstellungsseite. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
-/// sie neu. Texte der Ansichten stehen in Atlas.IDE.Welcome.Page.Hosting.Texts.</remarks>
+﻿/// <summary>Texte der Shell des Moduls Willkommensseite auf Deutsch und Englisch (#1455).</summary>
+/// <remarks>Befehle und Menüs, Meldungen der IDE-Anbindung und die Einstellungsseite. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Texte der Ansichten stehen in
+/// Atlas.IDE.Welcome.Page.Hosting.Texts.</remarks>
 unit Atlas.IDE.Welcome.Shell.Texts;
 
 interface

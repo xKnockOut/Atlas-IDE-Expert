@@ -250,6 +250,8 @@ end;
 
 procedure TMissingUnitTests.RelativePaths;
 begin
+  Assert.AreEqual('Lib', TMissingUnitSearch.RelativePath('C:\Übung\Kasse.dproj', 'c:\übung\Lib'), 'Umlaut');
+  Assert.AreEqual('Lib', TMissingUnitSearch.RelativePath('C:\Kasse.dproj', 'C:\Lib'), 'Laufwerk');
   Assert.AreEqual('Source\Common', TMissingUnitSearch.RelativePath('C:\Projekt\Kasse.dproj',
     'C:\Projekt\Source\Common\'));
   Assert.AreEqual('..\Gemeinsam\Lib', TMissingUnitSearch.RelativePath('C:\Projekt\Kasse.dproj',

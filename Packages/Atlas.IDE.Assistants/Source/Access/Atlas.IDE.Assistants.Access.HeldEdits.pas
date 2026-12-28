@@ -1,7 +1,6 @@
-﻿/// <summary>Zurückgehaltene Änderungen von KI-Assistenten an ungespeichert geänderten Dateien, ohne Windows und
-/// VCL.</summary>
+﻿/// <summary>Zurückgehaltene Änderungen von KI-Assistenten an ungespeichert geänderten Dateien (#2605), ohne Windows
+/// und VCL.</summary>
 /// <remarks>
-/// Zurückgehaltene Änderungen von KI-Assistenten an ungespeichert geänderten Dateien (#2605), ohne Windows und VCL.
 /// Statt eine solche Änderung abzulehnen, legt der Bearbeitungseingang sie hier ab (Datei, erwarteter Text, neuer
 /// Text, Client, Zeit) und antwortet dem MCP-Server sofort „wartet“. Der Mensch entscheidet in der IDE:
 /// - Speichern und übernehmen: Plan sagt, welcher Text danach im Puffer stehen soll. Steht dort noch der erwartete

@@ -1,6 +1,5 @@
-﻿/// <summary>Mausrad im Editor, Teil mit Fenstern und Open Tools API.</summary>
+﻿/// <summary>Mausrad im Editor (#3412), Teil mit Fenstern und Open Tools API.</summary>
 /// <remarks>
-/// Mausrad im Editor (#3412), Teil mit Fenstern und Open Tools API:
 /// - Umschalt+Mausrad (editor.shiftWheelHScroll): Atlas verschiebt die erste sichtbare Spalte statt der Zeilen, um so
 ///   viele Zeichen je Raste, wie Windows vorgibt (SPI_GETWHEELSCROLLCHARS); nach unten = nach rechts.
 /// - Mausrad bei gedrückter linker Maustaste (editor.selectWhileWheel): Atlas scrollt die Zeilen (Windows-Einstellung

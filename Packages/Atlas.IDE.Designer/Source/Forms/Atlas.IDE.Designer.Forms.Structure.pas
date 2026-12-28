@@ -1,7 +1,6 @@
 ﻿/// <summary>Inhalt des Fensters „Atlas-Struktur“ ohne VCL und Windows: Zeilen, Gruppen, Verknüpfungen, Befunde, freie
-/// Stellen, Ausblenden der Symbole und Abgleich des Baums.</summary>
+/// Stellen, Ausblenden der Symbole und Abgleich des Baums (#609).</summary>
 /// <remarks>
-/// Inhalt des Fensters „Atlas-Struktur“ (#609), ohne VCL und Windows.
 /// - Zeilen als flache Liste mit Ebene (Level), die Oberfläche baut daraus
 ///   den Baum:
 ///     Steuerelemente (n)               Ebene 0

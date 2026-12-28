@@ -1,12 +1,9 @@
-﻿/// <summary>Gemeinsames Abbruchsignal aller Hintergrund-Threads des Plugins.</summary>
+﻿/// <summary>Gemeinsames Abbruchsignal aller Hintergrund-Threads des Plugins (#493).</summary>
 /// <remarks>
-/// Gemeinsames Abbruchsignal aller Hintergrund-Threads des Plugins (#493).
-/// Beim Schließen der IDE und beim Entladen des Packages setzt die Komposition
-/// das Signal als Erstes; jedes Warten in einem Hintergrund-Thread (Antwort
-/// des Servers, Takt eines Wächters, Zeitlimit-Arbeiter) wartet über WaitFor
-/// bzw. Wait und kehrt dann sofort zurück. So enden alle Threads innerhalb von
-/// StopMs, auch wenn eine Anfrage an den Server noch Sekunden Zeitlimit hätte.
-/// </remarks>
+/// Beim Schließen der IDE und beim Entladen des Packages setzt die Komposition das Signal als Erstes; jedes Warten in
+/// einem Hintergrund-Thread (Antwort des Servers, Takt eines Wächters, Zeitlimit-Arbeiter) wartet über WaitFor bzw.
+/// Wait und kehrt dann sofort zurück. So enden alle Threads innerhalb von StopMs, auch wenn eine Anfrage an den Server
+/// noch Sekunden Zeitlimit hätte.</remarks>
 unit Atlas.Plugin.Diagnostics.Shutdown;
 
 interface

@@ -1,6 +1,5 @@
-﻿/// <summary>Modaler Dialog „Versionsinfo“, reine VCL, im Code gebaut.</summary>
+﻿/// <summary>Modaler Dialog „Versionsinfo“ (#790), reine VCL, im Code gebaut.</summary>
 /// <remarks>
-/// Modaler Dialog „Versionsinfo“ (#790), reine VCL, im Code gebaut:
 /// - Eine Tabelle: eine Zeile je Versionsoption und je Eintrag von VerInfo_Keys, eine Spalte je Basis, Konfiguration
 ///   und Plattform. Geerbte Werte stehen grau, Zellen, die von der Basis abweichen, fett in der Warnfarbe.
 /// - Bearbeiten in der Zelle (Doppelklick, F2, Enter); „Für alle setzen“ schreibt den Wert der Zelle in die Basis und

@@ -1,11 +1,8 @@
-﻿/// <summary>Typ des markierten Ausdrucks im Editor: Anfrage an den Server, Tasten, Hervorhebung und Sprung zum
-/// Typ.</summary>
-/// <remarks>
-/// Typ des markierten Ausdrucks (#689) im Editor. Den Typ rechnet der Server
-/// (atlas.server.expressionType), Antwort, Zeilen und das Erweitern regelt
-/// Atlas.IDE.Editor.ExpressionType.Answer, den Tooltip zeichnet
-/// Atlas.IDE.Editor.ExpressionType.Hosting.Tip; hier bleiben Anfrage, Tasten, Hervorhebung
-/// und der Sprung.
+﻿/// <summary>Typ des markierten Ausdrucks im Editor: Anfrage an den Server, Tasten, Hervorhebung und Sprung zum Typ
+/// (#689).</summary>
+/// <remarks>Den Typ rechnet der Server (atlas.server.expressionType), Antwort, Zeilen und das Erweitern regelt
+/// Atlas.IDE.Editor.ExpressionType.Answer, den Tooltip zeichnet Atlas.IDE.Editor.ExpressionType.Hosting.Tip; hier
+/// bleiben Anfrage, Tasten, Hervorhebung und der Sprung.
 /// - Strg+Umschalt+T (keys.expressionType) schickt den Puffer und die
 ///   Markierung (ohne Markierung die Schreibmarke) an den Server und zeigt den
 ///   Tooltip unter der Schreibmarke. Der beschriebene Ausdruck ist im Editor

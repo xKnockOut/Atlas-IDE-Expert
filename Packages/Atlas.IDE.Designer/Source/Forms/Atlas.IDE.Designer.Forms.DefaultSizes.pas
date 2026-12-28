@@ -1,7 +1,5 @@
-﻿/// <summary>Standardgrößen je Komponentenklasse im Designer, ohne VCL und Windows.</summary>
+﻿/// <summary>Standardgrößen je Komponentenklasse im Designer (#747), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Standardgrößen je Komponentenklasse im Designer (#747), ohne VCL und
-/// Windows:
 /// - Tabelle als Text „Klasse=Breite,Höhe; …“ (designer.defaultSizes.table).
 ///   Ein leerer Wert bleibt unverändert, „text“ als Breite heißt Breite nach
 ///   Text (#730; die Breite misst das Plugin).

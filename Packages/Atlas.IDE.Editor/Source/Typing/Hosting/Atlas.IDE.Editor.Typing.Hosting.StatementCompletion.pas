@@ -1,8 +1,6 @@
-﻿/// <summary>Anweisung vervollständigen im Editor (Strg+Umschalt+Enter): Puffer, Server und Cursor.</summary>
+﻿/// <summary>Anweisung vervollständigen im Editor (Strg+Umschalt+Enter): Puffer, Server und Cursor (#697).</summary>
 /// <remarks>
-/// Anweisung vervollständigen (#697) im Editor: Strg+Umschalt+Enter. Was
-/// fehlt, rechnet Atlas.IDE.Editor.Typing.StatementCompletion aus; hier bleiben
-/// Puffer, Server und Cursor.
+/// Was fehlt, rechnet Atlas.IDE.Editor.Typing.StatementCompletion aus; hier bleiben Puffer, Server und Cursor.
 /// - Methodenrumpf und case-Zweige kommen vom Server (Code-Aktionen mit den
 ///   Kennungen class.bodies bzw. case.complete). Atlas schickt ihm dafür den
 ///   ergänzten Text, holt die Aktion, wendet ihre Änderungen auf diesen Text an

@@ -1,11 +1,9 @@
 ﻿/// <summary>Befehl atlas.server.dcuCheck (#552): sucht veraltete, doppelte und fremde .dcu-Dateien im Suchpfad eines
 /// Projekts.</summary>
 /// <remarks>
-/// Befehl atlas.server.dcuCheck (#552): sucht veraltete, doppelte und fremde .dcu-Dateien im Suchpfad eines
-/// Projekts. Das Plugin liefert die Ordner (aus den Projektoptionen und den Bibliotheksoptionen der IDE, Makros
-/// aufgelöst), der Server liest die Ordner und die Köpfe der Dateien. Argument: [{"outputFolder": Pfad,
-/// "searchPaths": [Pfad], "libraryPaths": [Pfad], "installFolder": Pfad, "units": [Name]}]; units leer = alle.
-/// Antwort:
+/// Das Plugin liefert die Ordner (aus den Projektoptionen und den Bibliotheksoptionen der IDE, Makros aufgelöst), der
+/// Server liest die Ordner und die Köpfe der Dateien. Argument: [{"outputFolder": Pfad, "searchPaths": [Pfad],
+/// "libraryPaths": [Pfad], "installFolder": Pfad, "units": [Name]}]; units leer = alle. Antwort:
 ///   { folders, files, foreignChecked,
 ///     findings: [{ kind: "duplicate" | "stale" | "foreign", unit,
 ///                  files: [{ file, name, date, role: "output" | "search" | "library" | "install", removable }],

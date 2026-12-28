@@ -1,10 +1,8 @@
 ﻿/// <summary>textDocument/codeAction (#42): Korrekturen und Unterdrückungen zu Regeltreffern, try/finally um
 /// Create-Zuweisungen, fehlende Methodenrümpfe und die Quellaktionen aus Editing.</summary>
 /// <remarks>
-/// textDocument/codeAction (#42): Korrekturen und Unterdrückungen zu
-/// Regeltreffern, try/finally um Create-Zuweisungen und fehlende
-/// Methodenrümpfe. Die Aktionen an Klasse, Anweisung, uses und Deklarationen
-/// steuert der Host über ILspSourceActions bei (aus Editing); hier nur Protokoll und Regelaufruf.
+/// Die Aktionen an Klasse, Anweisung, uses und Deklarationen steuert der Host über ILspSourceActions bei (aus
+/// Editing); hier nur Protokoll und Regelaufruf.
 ///
 /// Für editor.codeActionsOnSave (#182) gibt es source.organizeImports (uses
 /// aufräumen, sortieren über "sortUses") und source.fixAll (alle als sicher

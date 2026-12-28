@@ -1,7 +1,6 @@
-﻿/// <summary>Meldungen der Versionsverwaltung in der IDE auf Deutsch und Englisch: fehlendes git bzw. svn.</summary>
-/// <remarks>
-/// Meldungen der Versionsverwaltung in der IDE (#1285, #1905) auf Deutsch und Englisch: fehlendes git bzw. svn.
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Meldungen der Versionsverwaltung in der IDE (#1285, #1905) auf Deutsch und Englisch: fehlendes git bzw.
+/// svn.</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.VersionControl.Repository.Texts;
 
 interface

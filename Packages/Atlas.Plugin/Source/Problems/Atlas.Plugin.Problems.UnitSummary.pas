@@ -1,7 +1,6 @@
-﻿/// <summary>Leiste mit den Befundzahlen einer Unit oben im Editor, die Entscheidung ohne VCL und Open Tools
+﻿/// <summary>Leiste mit den Befundzahlen einer Unit oben im Editor (#2571), die Entscheidung ohne VCL und Open Tools
 /// API.</summary>
 /// <remarks>
-/// Leiste mit den Befundzahlen einer Unit oben im Editor (#2571), die Entscheidung ohne VCL und Open Tools API.
 /// - Wann sie erscheint (TAtlasUnitSummaryPlan.Shown): mit problems.unitSummary, erst nach der ersten vollständigen
 ///   Prüfung der Unit (ein Teilergebnis des Servers zählt nicht), nur wenn es etwas zu sagen gibt (Zahl der Befunde,
 ///   Hinweise mitgezählt, mindestens problems.unitSummaryMin) und nicht, nachdem der Benutzer sie für diese Unit

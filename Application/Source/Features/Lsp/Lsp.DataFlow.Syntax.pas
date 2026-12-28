@@ -1,8 +1,5 @@
 ﻿/// <summary>Datenfluss (#690): Hilfen am Syntaxbaum und an den Tokens ohne Zustand, gemeinsam für die Teile des
 /// Laufs.</summary>
-/// <remarks>
-/// Datenfluss (#690): Hilfen am Syntaxbaum und an den Tokens, ohne Zustand. Gemeinsam für die Teile des Laufs.
-/// </remarks>
 unit Lsp.DataFlow.Syntax;
 
 interface

@@ -1,11 +1,7 @@
-﻿/// <summary>Befehl „Texte des Formulars …“ im Menü „Anordnen“ in der IDE.</summary>
-/// <remarks>
-/// Befehl „Texte des Formulars …“ (#728) im Menü „Anordnen“ in der IDE: liest
-/// alle Texte des aktiven Formulars (TAtlasFormTextProps), prüft sie
-/// (TAtlasFormTexts mit designer.textTable.checks und .synonyms) und zeigt sie
-/// im Dialog. Ein Klick wählt die Komponente im Designer, jede Änderung setzt
-/// den Text sofort und ist ein Schritt für „Text rückgängig“. Nur im
-/// Hauptthread.</remarks>
+﻿/// <summary>Befehl „Texte des Formulars …“ (#728) im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>Liest alle Texte des aktiven Formulars (TAtlasFormTextProps), prüft sie (TAtlasFormTexts mit
+/// designer.textTable.checks und .synonyms) und zeigt sie im Dialog. Ein Klick wählt die Komponente im Designer, jede
+/// Änderung setzt den Text sofort und ist ein Schritt für „Text rückgängig“. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.FormTexts;
 
 interface

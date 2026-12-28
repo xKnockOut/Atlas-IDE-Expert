@@ -1,8 +1,7 @@
-﻿/// <summary>Editorbefehle des Hauptmenüs als IAtlasEditorMenu für das Menü in Base.</summary>
+﻿/// <summary>Editorbefehle des Hauptmenüs als IAtlasEditorMenu für das Menü in Base (#227, #2935).</summary>
 /// <remarks>
-/// Editorbefehle des Hauptmenüs als IAtlasEditorMenu für das Menü in Base (#227, #2935). Die Shell reicht die
-/// Befehle (TAtlasEditorMenuActions) als Methodenreferenzen herein und meldet den Adapter mit den Bearbeitungshilfen
-/// an und ab. Nur im Hauptthread.</remarks>
+/// Die Shell reicht die Befehle (TAtlasEditorMenuActions) als Methodenreferenzen herein und meldet den Adapter mit den
+/// Bearbeitungshilfen an und ab. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Adapters.EditorMenu;
 
 interface

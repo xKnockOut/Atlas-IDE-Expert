@@ -1,11 +1,7 @@
 ﻿/// <summary>Gemerkter Zustand der Umschaltknöpfe der Designer-Leiste in der IDE.</summary>
-/// <remarks>
-/// Gemerkter Zustand der Umschaltknöpfe der Designer-Leiste in der IDE:
-/// Die Werkzeuge fragen beim Anlegen Pressed und melden jeden Klick über
-/// Remember. Gespeichert wird in der Zustandseinstellung designer.barButtons
-/// (TAtlasDesignerButtonStates); mit designer.rememberButtons aus gilt die
-/// Vorgabe des Werkzeugs, und nichts wird geschrieben.
-/// Nur im Hauptthread.</remarks>
+/// <remarks>Die Werkzeuge fragen beim Anlegen Pressed und melden jeden Klick über Remember. Gespeichert wird in der
+/// Zustandseinstellung designer.barButtons (TAtlasDesignerButtonStates); mit designer.rememberButtons aus gilt die
+/// Vorgabe des Werkzeugs, und nichts wird geschrieben. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.StoredButtons;
 
 interface

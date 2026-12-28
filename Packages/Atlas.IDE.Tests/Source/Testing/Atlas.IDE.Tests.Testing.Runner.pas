@@ -1,6 +1,6 @@
-﻿/// <summary>DUnitX-Tests aus der IDE ausführen: Testprojekt wählen, bauen, ausführen und das Ergebnis melden.</summary>
+﻿/// <summary>DUnitX-Tests aus der IDE ausführen: Testprojekt wählen, bauen, ausführen und das Ergebnis melden
+/// (#69).</summary>
 /// <remarks>
-/// DUnitX-Tests aus der IDE ausführen (#69).
 /// - Testprojekt: das Projekt einer Testunit (Code Lens), sonst das aktive,
 ///   wenn seine Hauptdatei DUnitX.TestFramework verwendet, sonst das einzige
 ///   solche Projekt der Projektgruppe. Gibt es mehrere Kandidaten (die

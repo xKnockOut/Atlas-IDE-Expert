@@ -1,9 +1,7 @@
-﻿/// <summary>Zugriff auf HKCU für die Sicherung des Willkommensseiten-Layouts.</summary>
+﻿/// <summary>Zugriff auf HKCU für die Sicherung des Willkommensseiten-Layouts (#753).</summary>
 /// <remarks>
-/// Zugriff auf HKCU für die Sicherung des Willkommensseiten-Layouts (#753):
-/// liest einen Schlüssel samt Unterschlüsseln mit allen Werten und Typen
-/// (über TAtlasRegKey) und schreibt ihn exakt zurück (vorher wird der Schlüssel
-/// gelöscht, damit keine Reste bleiben). Den Basisschlüssel der IDE liefert
+/// Liest einen Schlüssel samt Unterschlüsseln mit allen Werten und Typen (über TAtlasRegKey) und schreibt ihn exakt
+/// zurück (vorher wird der Schlüssel gelöscht, damit keine Reste bleiben). Den Basisschlüssel der IDE liefert
 /// TAtlasIdeWelcomeIdeLayout.IdeBaseKey.</remarks>
 unit Atlas.IDE.Welcome.Shell.Registry;
 

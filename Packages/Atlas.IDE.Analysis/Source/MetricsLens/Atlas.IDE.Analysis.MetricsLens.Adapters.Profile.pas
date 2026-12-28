@@ -1,10 +1,9 @@
 ﻿/// <summary>Abschnitte „Kopf“ und „Metriken“ des Reiters „Atlas“ als IAtlasUnitProfileSection mit einer Anfrage je
-/// Unit.</summary>
+/// Unit (#2654).</summary>
 /// <remarks>
-/// Abschnitte „Kopf“ und „Metriken“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection. Beide teilen sich eine
-/// Anfrage atlas.server.metrics je Unit (kommen beide zugleich, fragt nur der erste). Die Anfrage geht über Run (die
-/// Composition reicht TAtlasIdeHost.RunServerCommandAsync herein: Antwort im Hauptthread, nach dem Abmelden des
-/// Moduls keine mehr). Läuft kein Server, antworten die Abschnitte sofort mit Hinweis.</remarks>
+/// Beide teilen sich eine Anfrage atlas.server.metrics je Unit (kommen beide zugleich, fragt nur der erste). Die
+/// Anfrage geht über Run (die Composition reicht TAtlasIdeHost.RunServerCommandAsync herein: Antwort im Hauptthread,
+/// nach dem Abmelden des Moduls keine mehr). Läuft kein Server, antworten die Abschnitte sofort mit Hinweis.</remarks>
 unit Atlas.IDE.Analysis.MetricsLens.Adapters.Profile;
 
 interface

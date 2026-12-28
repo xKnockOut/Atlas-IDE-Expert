@@ -39,6 +39,9 @@ type
   public
     [Test]
     procedure CombinesAndNormalizesWindowsPaths;
+    /// <summary>Vor dem Vergleich sind „.“ und „..“ aufgelöst (#4378).</summary>
+    [Test]
+    procedure KeyResolvesDotsFirst;
     [Test]
     procedure CombinesPosixFolderWithProjectPaths;
     [Test]
@@ -64,6 +67,10 @@ type
     procedure AppliesConfigAndPlatform;
     [Test]
     procedure ResolvesSearchPathsRelativeToProject;
+    /// <summary>Derselbe Ordner in anderer Schreibweise steht nur einmal in der Liste, auch mit Umlauten
+    /// (#4378).</summary>
+    [Test]
+    procedure SearchPathsListEachFolderOnce;
     [Test]
     procedure ListsProjectUnits;
     [Test]
@@ -345,6 +352,13 @@ begin
   Assert.AreEqual('C:\a\b', TProjectPaths.Normalize('C:/a//b/'));
 end;
 
+procedure TProjectPathsTests.KeyResolvesDotsFirst;
+begin
+  Assert.AreEqual('C:\WORK\ÜBERSICHT.PAS', TProjectPaths.KeyOf('C:/Work/App/../Übersicht.pas'));
+  Assert.IsTrue(TProjectPaths.Same('C:\Work\.\Übersicht.pas', 'c:/work/App/../übersicht.PAS'));
+  Assert.IsFalse(TProjectPaths.Same('C:\Work\A.pas', 'C:\Work\B.pas'));
+end;
+
 procedure TProjectPathsTests.CombinesPosixFolderWithProjectPaths;
 begin
   // Linux-Bau (#1109): Projektordner mit "/", Pfade aus dem .dproj mit "\".
@@ -456,6 +470,17 @@ begin
   mProject := ReadSample('Debug', 'Win32');
   Assert.AreEqual('C:\Studio\37.0\source\Debug;C:\Work\App\Source;C:\Work\Shared\Source',
     Joined(mProject.SearchPaths));
+end;
+
+procedure TDprojReaderTests.SearchPathsListEachFolderOnce;
+const
+  cProject = '<Project><PropertyGroup><MainSource>App.dpr</MainSource>' +
+    '<DCC_UnitSearchPath>Prüfung;PRÜFUNG\;Lib/Kern;lib\kern</DCC_UnitSearchPath></PropertyGroup></Project>';
+var
+  mProject: TProjectInfo;
+begin
+  mProject := TDprojReader.Read('C:\Work\App\App.dproj', cProject, Default(TDprojOptions));
+  Assert.AreEqual('C:\Work\App\Prüfung;C:\Work\App\Lib\Kern', Joined(mProject.SearchPaths));
 end;
 
 procedure TDprojReaderTests.ListsProjectUnits;

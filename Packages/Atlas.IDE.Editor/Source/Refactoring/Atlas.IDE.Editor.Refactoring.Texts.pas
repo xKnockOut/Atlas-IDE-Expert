@@ -1,7 +1,5 @@
-﻿/// <summary>Texte der Refactorings im Editor, die die Abläufe melden, auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte der Refactorings im Editor (#3093), die die Abläufe melden, auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Texte der Fenster stehen in
+﻿/// <summary>Texte der Refactorings im Editor (#3093), die die Abläufe melden, auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Texte der Fenster stehen in
 /// Atlas.IDE.Editor.Refactoring.Hosting.Texts, gemeinsame in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Texts;
 

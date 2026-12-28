@@ -1,8 +1,7 @@
-﻿/// <summary>Zusammengesetzte Texte der Merge-Konflikte ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Zusammengesetzte Texte der Merge-Konflikte (#1892) ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Zusammengesetzte Texte der Merge-Konflikte (#1892) ohne VCL und Open Tools API: Statusfeld, Zeilen der Liste, Grund
-/// der Build-Sperre und die Köpfe des Vergleichs. Statusfeld, Build-Sperre und Vergleich zeigen nur, was hier
-/// entsteht.</remarks>
+/// Statusfeld, Zeilen der Liste, Grund der Build-Sperre und die Köpfe des Vergleichs. Statusfeld, Build-Sperre und
+/// Vergleich zeigen nur, was hier entsteht.</remarks>
 unit Atlas.IDE.VersionControl.Conflicts.Hosting.Captions;
 
 interface

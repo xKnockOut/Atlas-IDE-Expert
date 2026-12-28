@@ -189,7 +189,8 @@ begin
   end;
   Assert.AreEqual('metric-method-length metric-nesting-depth metric-cyclomatic-complexity ' +
     'metric-cognitive-complexity metric-parameter-count metric-boolean-operands metric-local-count ' +
-    'metric-exit-points metric-class-size metric-unit-length metric-uses-count metric-inheritance-depth ', mFound);
+    'metric-exit-points metric-class-size metric-unit-length metric-uses-count metric-inheritance-depth ' +
+    'metric-routine-span ', mFound);
 end;
 
 /// <summary>Unit mit einer Formularklasse aus ACount Feldern.</summary>

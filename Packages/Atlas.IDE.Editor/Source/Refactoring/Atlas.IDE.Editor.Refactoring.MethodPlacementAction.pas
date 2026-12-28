@@ -1,10 +1,9 @@
-﻿/// <summary>Methodenrümpfe in Deklarationsreihenfolge im Editor: neue Rümpfe einordnen und die Unit ordnen.</summary>
+﻿/// <summary>Methodenrümpfe in Deklarationsreihenfolge im Editor: neue Rümpfe einordnen und die Unit ordnen
+/// (#660).</summary>
 /// <remarks>
-/// Methodenrümpfe in Deklarationsreihenfolge (#660) im Editor. Ordnen und
-/// Einfügestelle rechnet der Server (atlas.server.methodOrder), Argumente,
-/// Antwort und die eine Änderung Atlas.IDE.Editor.Refactoring.MethodPlacement; hier
-/// bleiben Ablauf von Zeitgeber, Vorschau und Schreiben; Puffer, Zeitgeber und
-/// Vorschau selbst kommen über TAtlasRefactoringHost.Services.
+/// Ordnen und Einfügestelle rechnet der Server (atlas.server.methodOrder), Argumente, Antwort und die eine Änderung
+/// Atlas.IDE.Editor.Refactoring.MethodPlacement; hier bleiben Ablauf von Zeitgeber, Vorschau und Schreiben; Puffer,
+/// Zeitgeber und Vorschau selbst kommen über TAtlasRefactoringHost.Services.
 /// - Neue Rümpfe: Nach jeder Änderung wartet ein Zeitgeber, bis der Editor
 ///   400 ms ruht, und vergleicht den Puffer mit dem letzten Stand. Ist ein
 ///   Methodenkopf dazugekommen (Strg+Umschalt+C der IDE, Atlas-Aktionen wie

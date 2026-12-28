@@ -1,9 +1,8 @@
 ﻿/// <summary>Stichproben-Profiler (#2057) in der IDE: Der Server misst, das Plugin startet und beendet die Messung und
 /// zeigt die Läufe.</summary>
 /// <remarks>
-/// Stichproben-Profiler (#2057) in der IDE. Gemessen wird im Server (Win64,
-/// sieht auch 64-Bit-Programme); das Plugin startet und beendet die Messung
-/// und zeigt die Läufe:
+/// Gemessen wird im Server (Win64, sieht auch 64-Bit-Programme); das Plugin startet und beendet die Messung und zeigt
+/// die Läufe:
 ///   - „Mit Profil ausführen“ (RunWithProfile): aktives Projekt bei Bedarf
 ///     übersetzen, ohne Debugger mit seinen Startoptionen starten
 ///     (TAtlasIdeLaunchProcesses) und atlas.server.profilerStart mit der Kennung.

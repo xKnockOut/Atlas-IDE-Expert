@@ -1,8 +1,7 @@
-﻿/// <summary>Oberflächentexte der Hilfe bei internen Compilerfehlern auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte der Hilfe bei internen Compilerfehlern (#566) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte der Hilfe bei internen Compilerfehlern (#566) auf Deutsch und Englisch: Dialog, Schritte und
-/// Meldungen in der Meldungsansicht. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
-/// </remarks>
+/// Dialog, Schritte und Meldungen in der Meldungsansicht. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.InternalErrors.Hosting.Texts;
 
 interface

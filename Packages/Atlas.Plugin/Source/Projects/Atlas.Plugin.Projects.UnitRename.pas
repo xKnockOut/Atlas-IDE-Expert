@@ -1,7 +1,5 @@
-﻿/// <summary>uses nachziehen nach dem Umbenennen einer Unit, Plugin-Kern ohne VCL und Open Tools API.</summary>
+﻿/// <summary>uses nachziehen nach dem Umbenennen einer Unit (#512), Plugin-Kern ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// uses nachziehen nach dem Umbenennen einer Unit (#512), Plugin-Kern ohne VCL
-/// und Open Tools API:
 /// - Ob ein gemeldetes Umbenennen eine Unit betrifft (.pas, anderer Name).
 /// - Warteschlange: Liegt die Unit in mehreren Projekten der Gruppe, meldet
 ///   jedes Projekt dasselbe Umbenennen; nachgefragt wird einmal.
@@ -9,8 +7,7 @@
 ///   Quelltexte (.pas, .dpr, .dpk, .inc).
 /// - Argumente für atlas.server.unitRenamed und das Lesen der Antwort
 ///   ({"enabled", "old", "new", "count", "edit"}); betroffene Dateien eines
-///   Bereichs zählen, damit der Hinweis beide Zahlen nennen kann.
-/// </remarks>
+///   Bereichs zählen, damit der Hinweis beide Zahlen nennen kann.</remarks>
 unit Atlas.Plugin.Projects.UnitRename;
 
 interface

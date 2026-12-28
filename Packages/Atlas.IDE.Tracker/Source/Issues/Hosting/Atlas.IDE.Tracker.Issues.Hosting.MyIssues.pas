@@ -1,7 +1,5 @@
-﻿/// <summary>Bereich „Meine Issues“ der Willkommensseite, selbst gezeichnet, ohne Open Tools API.</summary>
-/// <remarks>
-/// Bereich „Meine Issues“ der Willkommensseite (#765), ohne
-/// Open Tools API. Selbst gezeichnet, je Issue zwei Zeilen im Raster:
+﻿/// <summary>Bereich „Meine Issues“ der Willkommensseite, selbst gezeichnet, ohne Open Tools API (#765).</summary>
+/// <remarks>Selbst gezeichnet, je Issue zwei Zeilen im Raster:
 ///   #753     Atlas-Bereiche und Layout der Willkommens…   [Beginnen]
 ///            (plugin) (welcome) (PR #760 · CI grün)
 ///   ─────────────────────────────────────────────────────────────────

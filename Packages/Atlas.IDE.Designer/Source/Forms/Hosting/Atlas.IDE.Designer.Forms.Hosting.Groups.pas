@@ -1,6 +1,5 @@
-﻿/// <summary>Gruppen ohne Container im Designer in der IDE.</summary>
+﻿/// <summary>Gruppen ohne Container im Designer (#744) in der IDE.</summary>
 /// <remarks>
-/// Gruppen ohne Container im Designer (#744) in der IDE:
 /// - Gruppieren (Strg+G, Menü „Anordnen“) für mindestens zwei markierte
 ///   Steuerelemente im selben Parent; Name mit Vorschlag aus dem ersten Label
 ///   oder dem gemeinsamen Wortteil. Gruppe auflösen (Strg+Umschalt+G).

@@ -1,12 +1,9 @@
 ﻿/// <summary>Contract des Platform-Features Logging: Stufen, Logeintrag, Logger (API) und Senke (SPI); keine Diagnose
 /// über stdout.</summary>
 /// <remarks>
-/// Contract des Platform-Features Logging: Stufen, Logeintrag, Logger (API)
-/// und Senke (SPI). Alle Diagnoseausgaben laufen über ILogger, nie über stdout.
-/// Namen, Pfade und fremder Text sind im Text eines Eintrags gekennzeichnet
-/// (Atlas.Text.LogMarks, #1478). Senken, die Klartext schreiben, nehmen
-/// TLogEntryText (Atlas.Common.Logging.EntryText); anonym schreibende ersetzen
-/// die Kennzeichen selbst.</remarks>
+/// Alle Diagnoseausgaben laufen über ILogger, nie über stdout. Namen, Pfade und fremder Text sind im Text eines
+/// Eintrags gekennzeichnet (Atlas.Text.LogMarks, #1478). Senken, die Klartext schreiben, nehmen TLogEntryText
+/// (Atlas.Common.Logging.EntryText); anonym schreibende ersetzen die Kennzeichen selbst.</remarks>
 unit Atlas.Common.Logging.Contract;
 
 interface

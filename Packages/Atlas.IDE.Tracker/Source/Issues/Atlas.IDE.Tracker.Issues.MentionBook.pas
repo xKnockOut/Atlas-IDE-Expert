@@ -65,6 +65,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tracker.Issues.MentionHeads;
 
 const
@@ -72,12 +73,6 @@ const
   cSeparator = ' · ';
   /// <summary>Zeichen für weitere Issues in der Leiste.</summary>
   cMore = '…';
-
-/// <summary>AFileName zum Vergleichen: klein, mit „/“.</summary>
-function FileKey(const AFileName: string): string;
-begin
-  Result := AnsiLowerCase(AFileName.Replace('\', '/'));
-end;
 
 { TAtlasMentionBook }
 
@@ -107,7 +102,7 @@ begin
       FUnits.Add(mKey, mList);
       if AIndex <> nil then
       begin
-        FFiles.Add(mKey, FileKey(AIndex.FileOf(mMention.UnitName)));
+        FFiles.Add(mKey, TPathKeys.KeyOf(AIndex.FileOf(mMention.UnitName)));
       end;
     end;
     mList.Add(mMention);
@@ -128,7 +123,7 @@ begin
   if SameText(ExtractFileExt(AFileName), '.pas') then
   begin
     // Nicht ExtractFileName: Unter Windows trennt es nicht an „/“.
-    Result := ChangeFileExt(AFileName.Substring(FileKey(AFileName).LastIndexOf('/') + 1), '');
+    Result := ChangeFileExt(AFileName.Substring(AFileName.LastIndexOfAny(['\', '/']) + 1), '');
   end;
 end;
 
@@ -142,7 +137,8 @@ var
   mKnown: string;
 begin
   Result := NameOf(AFileName);
-  if FFiles.TryGetValue(AnsiLowerCase(Result), mKnown) and (mKnown <> '') and (mKnown <> FileKey(AFileName)) then
+  if FFiles.TryGetValue(AnsiLowerCase(Result), mKnown) and (mKnown <> '') and
+    (mKnown <> TPathKeys.KeyOf(AFileName)) then
   begin
     Result := '';
   end;

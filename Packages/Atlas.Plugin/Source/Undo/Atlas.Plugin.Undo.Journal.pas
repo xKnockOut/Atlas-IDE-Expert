@@ -1,8 +1,6 @@
 ﻿/// <summary>Dateiübergreifendes Änderungsprotokoll von Atlas (#721): Aktionen als Sätze merken, zurücknehmen und
 /// wiederherstellen, ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Dateiübergreifendes Änderungsprotokoll von Atlas (#721), ohne VCL und Open
-/// Tools API.
 /// - Add protokolliert eine Aktion als Satz, wenn sie mehr als eine Datei
 ///   ändert oder Dateien anlegt bzw. löscht; unveränderte Dateien fallen weg.
 ///   Gemerkt werden höchstens Depth Sätze (undo.multiFile.depth).
@@ -19,8 +17,7 @@
 /// - Mit Store wird jeder geänderte Satz sofort gesichert (undo.multiFile.persist).
 /// - Das Protokoll (OnLog) enthält nur Kennung, Anzahlen und Art, nie Dateinamen
 ///   oder Quelltext (#647).
-/// Nur aus einem Thread verwenden (in der IDE der Hauptthread).
-/// </remarks>
+/// Nur aus einem Thread verwenden (in der IDE der Hauptthread).</remarks>
 unit Atlas.Plugin.Undo.Journal;
 
 interface

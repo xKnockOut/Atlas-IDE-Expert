@@ -1,14 +1,12 @@
-﻿/// <summary>Befehle des Ergebnisfensters, Entscheidungen ohne IDE.</summary>
+﻿/// <summary>Befehle des Ergebnisfensters (#400), Entscheidungen ohne IDE (#1967).</summary>
 /// <remarks>
-/// Befehle des Ergebnisfensters (#400), Entscheidungen ohne IDE (#1967):
 /// - Spot: Stelle und Bezeichner am Cursor aus dem Editortext (Cursor 1-basiert,
 ///   Spalte mit Tabs wie im Editor); False, wenn die Zeile fehlt.
 /// - Found: Was nach „Implementierungen suchen“ geschieht: nichts gefunden
 ///   (Meldung), genau eine (gleich hinspringen) oder eine Liste.
 /// - SymbolCommands: Zeilen der Symbolsuche, Kennung ist der Index.
 /// - SymbolPlace: Ort eines Treffers der Symbolsuche; Namen aus Units, die nirgends eingebunden sind, tragen einen
-///   Zusatz.
-/// </remarks>
+///   Zusatz.</remarks>
 unit Atlas.Plugin.Results.Plan;
 
 interface

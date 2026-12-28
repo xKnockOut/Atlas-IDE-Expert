@@ -1,8 +1,5 @@
-﻿/// <summary>Kommentare über dem Abschnitt eines Typs beim Ordnen der Rümpfe und der neue Text mit Herkunft je
+﻿/// <summary>Kommentare über dem Abschnitt eines Typs beim Ordnen der Rümpfe (#1835) und der neue Text mit Herkunft je
 /// Zeile.</summary>
-/// <remarks>
-/// Kommentare über dem Abschnitt eines Typs beim Ordnen der Rümpfe (#1835) und der neue Text mit Herkunft je Zeile.
-/// </remarks>
 unit Editing.MethodOrder.Headers;
 
 interface

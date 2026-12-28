@@ -1,7 +1,5 @@
-﻿/// <summary>Texte des Parameter-Hints im Editor auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte des Parameter-Hints im Editor (#2584) auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Texte des Parameter-Hints im Editor (#2584) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Editor.Signature.Hosting.Texts;
 
 interface

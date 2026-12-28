@@ -1,8 +1,6 @@
-﻿/// <summary>Methodenrümpfe in Deklarationsreihenfolge: alle Rümpfe ordnen oder neue an ihre Stelle setzen.</summary>
-/// <remarks>
-/// Methodenrümpfe in Deklarationsreihenfolge (#660).
-///
-/// Arrange ordnet alle Rümpfe der Unit: nach ihrem Typ (Reihenfolge der Typen
+﻿/// <summary>Methodenrümpfe in Deklarationsreihenfolge: alle Rümpfe ordnen oder neue an ihre Stelle setzen
+/// (#660).</summary>
+/// <remarks>Arrange ordnet alle Rümpfe der Unit: nach ihrem Typ (Reihenfolge der Typen
 /// in der Datei) und dort nach der Deklarationsreihenfolge, alternativ
 /// alphabetisch. Die Rümpfe tauschen nur untereinander die Plätze; freie
 /// Routinen, Rümpfe ohne Deklaration, {$REGION}-Klammern und alles zwischen

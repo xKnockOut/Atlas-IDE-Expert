@@ -1,8 +1,6 @@
-﻿/// <summary>Beschreibung und Prüfung einer Testliste für das Fenster „Atlas-Tests“, ohne VCL und Open Tools
+﻿/// <summary>Beschreibung und Prüfung einer Testliste (#2167) für das Fenster „Atlas-Tests“, ohne VCL und Open Tools
 /// API.</summary>
 /// <remarks>
-/// Beschreibung und Prüfung einer Testliste (#2167) für das Fenster
-/// „Atlas-Tests“, ohne VCL und Open Tools API:
 /// - Describe: Kopfzeile des Reiters, die Regeln einer dynamischen Liste mit
 ///   „und“ verbunden („Kategorie ist nicht Benchmark und Stand ist
 ///   fehlgeschlagen“), bzw. die Zahl der Einträge einer festen. Die Texte in

@@ -1,9 +1,8 @@
-﻿/// <summary>Einzelnen DUnitX-Test im Debugger starten bzw. ohne Debugger ausführen: Ablauf in der IDE.</summary>
+﻿/// <summary>Einzelnen DUnitX-Test im Debugger starten bzw. ohne Debugger ausführen: Ablauf in der IDE
+/// (#585).</summary>
 /// <remarks>
-/// Einzelnen DUnitX-Test im Debugger starten bzw. ohne Debugger ausführen
-/// (#585). Auswahl, Filter und Startparameter in Atlas.IDE.Tests.Testing.Debug.
-/// Ablauf von „Test debuggen“ (Code Lens, Befehl „Test am Cursor debuggen“,
-/// Kontextmenü, Willkommensseite #763):
+/// Auswahl, Filter und Startparameter in Atlas.IDE.Tests.Testing.Debug. Ablauf von „Test debuggen“ (Code Lens, Befehl
+/// „Test am Cursor debuggen“, Kontextmenü, Willkommensseite #763):
 /// 1. Testprojekt über den Läufer (#69): das Projekt der Testunit, sonst das
 ///    aktive bzw. das der Gruppe; bei mehreren fragt Atlas einmal und merkt
 ///    sich die Wahl.

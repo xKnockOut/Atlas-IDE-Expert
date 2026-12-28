@@ -1,9 +1,8 @@
 ﻿/// <summary>Rückgabewerte nach dem Verlassen eigener Funktionen (#844) im Debugger der IDE.</summary>
 /// <remarks>
-/// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) im Debugger der IDE. Betroffene Funktionen,
-/// end-Zeilen, Ablauf und Verlauf stehen ohne IDE in Atlas.IDE.Debugger.Debug.ReturnValues und
-/// Atlas.IDE.Debugger.Debug.ReturnFlow;
-/// Zeichnen und Klick in der Basis TAtlasIdeDebugLineNote. Hier bleiben Debugger, Server und Editor:
+/// Betroffene Funktionen, end-Zeilen, Ablauf und Verlauf stehen ohne IDE in Atlas.IDE.Debugger.Debug.ReturnValues und
+/// Atlas.IDE.Debugger.Debug.ReturnFlow; Zeichnen und Klick in der Basis TAtlasIdeDebugLineNote. Hier bleiben Debugger,
+/// Server und Editor:
 /// - Bei jedem Halt im eigenen Code: Ort, Stapeltiefe (LLDB liefert sie verzögert, dann erneut über den Takt) und
 ///   die Funktion um den Ausführungspunkt (für Umschalt+F8); die Aufrufe der Zeile fragt Atlas im Hintergrund beim
 ///   Server (atlas.server.stepTargets) und behält die eigenen Funktionen darunter (für F8).

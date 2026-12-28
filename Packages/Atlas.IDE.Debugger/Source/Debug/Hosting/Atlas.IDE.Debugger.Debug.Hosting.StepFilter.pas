@@ -1,12 +1,10 @@
-﻿/// <summary>Schrittfilter beim Hineinspringen (#850) im Debugger der IDE: überspringt Getter, Setter, triviale Routinen
-/// und Muster.</summary>
+﻿/// <summary>Schrittfilter beim Hineinspringen (#850) im Debugger der IDE: überspringt Getter, Setter, triviale
+/// Routinen und Muster.</summary>
 /// <remarks>
-/// Schrittfilter beim Hineinspringen (#850) im Debugger der IDE. Welche Routine
-/// an einer Zeile beginnt und zu welchen Arten sie gehört (Getter, Setter,
-/// trivial, Operator, leerer Konstruktor), rechnet der Server
-/// (atlas.server.stepFilter); Urteil, Ablauf und Zwischenspeicher stehen in
-/// Atlas.IDE.Debugger.Debug.StepFilter, das Fenster in Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame.
-/// Hier bleiben Debugger, Editor und Einstellungen:
+/// Welche Routine an einer Zeile beginnt und zu welchen Arten sie gehört (Getter, Setter, trivial, Operator, leerer
+/// Konstruktor), rechnet der Server (atlas.server.stepFilter); Urteil, Ablauf und Zwischenspeicher stehen in
+/// Atlas.IDE.Debugger.Debug.StepFilter, das Fenster in Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame. Hier bleiben
+/// Debugger, Editor und Einstellungen:
 /// - F7 des Benutzers (TAtlasIdeDebugTrace): Stapeltiefe merken. Hält der
 ///   Schritt tiefer (neue Routine) an einer Zeile mit Quelltext ohne
 ///   Haltepunkt des Benutzers, fragt Atlas die Routine (je Datei und Zeile

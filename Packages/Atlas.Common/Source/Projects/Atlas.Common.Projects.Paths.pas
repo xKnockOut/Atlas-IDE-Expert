@@ -1,9 +1,7 @@
 ﻿/// <summary>Pfadhilfen für Projektdateien, die \ und / gleich behandeln und ohne Dateisystem arbeiten.</summary>
 /// <remarks>
-/// Pfadhilfen für Projektdateien. Delphi-Projekte enthalten Windows-Pfade mit
-/// "\"; die Funktionen behandeln "\" und "/" gleich und arbeiten rein auf
-/// Zeichenketten, ohne Dateisystem. So verhalten sie sich auf jedem System
-/// gleich.</remarks>
+/// Delphi-Projekte enthalten Windows-Pfade mit "\"; die Funktionen behandeln "\" und "/" gleich und arbeiten rein auf
+/// Zeichenketten, ohne Dateisystem. So verhalten sie sich auf jedem System gleich.</remarks>
 unit Atlas.Common.Projects.Paths;
 
 interface
@@ -23,6 +21,10 @@ type
     class function Combine(const ABase, APath: string): string; static;
     /// <summary>Löst "." und ".." auf und vereinheitlicht die Trenner; ohne abschließenden Trenner.</summary>
     class function Normalize(const APath: string): string; static;
+    /// <summary>Schlüssel von APath zum Vergleichen (TPathKeys.KeyOf), "." und ".." vorher aufgelöst.</summary>
+    class function KeyOf(const APath: string): string; static;
+    /// <summary>Nennen ALeft und ARight denselben Pfad (gleiches KeyOf)?</summary>
+    class function Same(const ALeft, ARight: string): Boolean; static;
     /// <summary>Ordner der Datei ohne abschließenden Trenner.</summary>
     class function DirectoryOf(const AFileName: string): string; static;
     /// <summary>Tiefster Ordner, der A und B enthält (ganze Ordnernamen, Groß-/Kleinschreibung egal), in der
@@ -61,6 +63,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Text.PortablePaths;
 
 /// <summary>Trenner für APath: Ein Windows-Anfang (Laufwerk, "\\server", "\") gibt "\", ein POSIX-Anfang ("/")
@@ -194,6 +197,16 @@ begin
   finally
     mParts.Free;
   end;
+end;
+
+class function TProjectPaths.KeyOf(const APath: string): string;
+begin
+  Result := TPathKeys.KeyOf(Normalize(APath));
+end;
+
+class function TProjectPaths.Same(const ALeft, ARight: string): Boolean;
+begin
+  Result := KeyOf(ALeft) = KeyOf(ARight);
 end;
 
 class function TProjectPaths.DirectoryOf(const AFileName: string): string;

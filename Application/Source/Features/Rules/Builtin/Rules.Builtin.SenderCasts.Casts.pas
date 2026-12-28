@@ -1,11 +1,10 @@
-﻿/// <summary>Umwandlungen des Sender-Parameters eines Ereignis-Handlers für die Regel sender-cast-mismatch.</summary>
+﻿/// <summary>Umwandlungen des Sender-Parameters eines Ereignis-Handlers für die Regel sender-cast-mismatch
+/// (#3401).</summary>
 /// <remarks>
-/// Umwandlungen des Sender-Parameters eines Ereignis-Handlers für die Regel sender-cast-mismatch (#3401): Sender as T
-/// und T(Sender) mit einem bekannten Klassentyp T. Eine Umwandlung gilt als geprüft, wenn davor oder darum eine
-/// Bedingung den Sender nennt (if Sender is T, Sender = Komponente, if not (Sender is T) then Exit, while, case,
+/// Sender as T und T(Sender) mit einem bekannten Klassentyp T. Eine Umwandlung gilt als geprüft, wenn davor oder darum
+/// eine Bedingung den Sender nennt (if Sender is T, Sender = Komponente, if not (Sender is T) then Exit, while, case,
 /// Assert); die Regel schweigt dann. Ein Aufruf Foo(Sender) mit einem Namen, der keine bekannte Klasse ist, ist keine
-/// Umwandlung.
-/// </remarks>
+/// Umwandlung.</remarks>
 unit Rules.Builtin.SenderCasts.Casts;
 
 interface

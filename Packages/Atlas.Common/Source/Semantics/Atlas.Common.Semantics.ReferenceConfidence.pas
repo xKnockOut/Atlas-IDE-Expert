@@ -1,8 +1,6 @@
 ﻿/// <summary>Treffersicherheit der Verwendungen: sicher aufgelöst oder mit Grund erschlossen (Interface, virtual,
-/// mehrdeutig, unaufgelöst, inaktiver Zweig).</summary>
-/// <remarks>
-/// Treffersicherheit der Verwendungen (#1119). Eine Stelle, deren Name passt,
-/// ist
+/// mehrdeutig, unaufgelöst, inaktiver Zweig) (#1119).</summary>
+/// <remarks>Eine Stelle, deren Name passt, ist
 /// - sicher, wenn der Namensauflöser sie eindeutig dem gesuchten Symbol
 ///   zuordnet (wie bisher),
 /// - erschlossen mit Grund, wenn sie das Symbol meinen kann:

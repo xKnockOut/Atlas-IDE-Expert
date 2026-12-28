@@ -1,7 +1,5 @@
 ﻿/// <summary>Bericht zum Vergleich Index gegen dcc (#2996) als Markdown und JSON für --index-verify.</summary>
 /// <remarks>
-/// Bericht zum Vergleich Index gegen dcc (#2996) für --index-verify.
-///
 /// Markdown: Kopfzeile mit Units und Symbolen, je Art der Abweichung Zahl und ein Beispiel, darunter die Abweichungen
 /// als Tabelle (Unit, Symbol, Zeile, Art, dcc, Index).
 ///

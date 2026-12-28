@@ -1,6 +1,6 @@
-﻿/// <summary>Liste „Atlas-Änderungen“ im Ergebnisfenster: Sätze des Änderungsprotokolls mit ihren Dateien.</summary>
+﻿/// <summary>Liste „Atlas-Änderungen“ im Ergebnisfenster: Sätze des Änderungsprotokolls mit ihren Dateien
+/// (#721).</summary>
 /// <remarks>
-/// Liste „Atlas-Änderungen“ (#721) im Ergebnisfenster: die Sätze des Änderungsprotokolls mit ihren Dateien.
 /// Doppelklick oder Enter zeigt den Unterschied (OnDiff), das Kontextmenü nimmt einen Satz zurück oder stellt ihn
 /// wieder her.</remarks>
 unit Atlas.IDE.Base.Platform.Results.Changes;

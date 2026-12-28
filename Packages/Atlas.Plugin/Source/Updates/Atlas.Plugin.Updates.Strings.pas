@@ -1,11 +1,8 @@
 ﻿/// <summary>Oberflächentexte der Update-Installation (#1519) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte der Update-Installation (#1519) auf Deutsch und Englisch:
-/// Optionsseite, Angebot, Auswahl der Module, Stand, Ergebnis und Fehlercodes
-/// von AtlasUpdate.exe sowie die Meldung einer gescheiterten Update-Prüfung.
-/// Die Sprache bestimmt TAtlasStrings.Language; die Texte der Update-Prüfung
-/// (#495) bleiben in Atlas.Plugin.Localization.Strings.
-/// </remarks>
+/// Optionsseite, Angebot, Auswahl der Module, Stand, Ergebnis und Fehlercodes von AtlasUpdate.exe sowie die Meldung
+/// einer gescheiterten Update-Prüfung. Die Sprache bestimmt TAtlasStrings.Language; die Texte der Update-Prüfung
+/// (#495) bleiben in Atlas.Plugin.Localization.Strings.</remarks>
 unit Atlas.Plugin.Updates.Strings;
 
 interface

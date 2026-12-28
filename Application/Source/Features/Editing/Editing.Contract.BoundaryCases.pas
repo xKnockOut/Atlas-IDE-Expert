@@ -1,7 +1,6 @@
-﻿/// <summary>Grenzfälle einer Routine als Bericht für andere Teile des Servers.</summary>
-/// <remarks>
-/// Grenzfälle einer Routine als Bericht (#2173) für andere Teile des Servers. Ein Host-Adapter reicht ihn an die
-/// MCP-Werkzeuge weiter (Adapters.Mcp.BoundaryCases). Erzeugt in Editing.Composition.</remarks>
+﻿/// <summary>Grenzfälle einer Routine als Bericht (#2173) für andere Teile des Servers.</summary>
+/// <remarks>Ein Host-Adapter reicht ihn an die MCP-Werkzeuge weiter (Adapters.Mcp.BoundaryCases). Erzeugt in
+/// Editing.Composition.</remarks>
 unit Editing.Contract.BoundaryCases;
 
 interface

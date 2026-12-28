@@ -1,6 +1,6 @@
-﻿/// <summary>Baseline des Projekts im Plugin ohne VCL und Open Tools API: Aktualisieren und Zustand der Datei.</summary>
+﻿/// <summary>Baseline des Projekts im Plugin ohne VCL und Open Tools API: Aktualisieren und Zustand der Datei
+/// (#97).</summary>
 /// <remarks>
-/// Baseline des Projekts im Plugin (#97), ohne VCL und Open Tools API.
 /// - Befehl „Baseline des Projekts aktualisieren“ (Atlas.UpdateBaseline):
 ///   Argumente für den Serverbefehl atlas.updateBaseline und dessen Antwort
 ///   mit den Zählern (TAtlasBaselineUpdate).
@@ -31,8 +31,7 @@
 ///    "invalid": die unbrauchbare bisherige Datei),
 ///    "skipped": 0, "total": 120, "files": 40,
 ///    "added": 3, "removed": 5, "unchanged": 117, "completed": 0,
-///    "orphaned": {"count": 2, "entries": [{"path": "Alt/U.pas", "count": 2}]}}
-/// </remarks>
+///    "orphaned": {"count": 2, "entries": [{"path": "Alt/U.pas", "count": 2}]}}</remarks>
 unit Atlas.Plugin.Projects.Baseline;
 
 interface
@@ -136,20 +135,14 @@ uses
   System.Generics.Defaults,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.PathKeys;
 
-/// <summary>Ordner von AFileName, normiert (Großbuchstaben, „\“, ohne Trenner am Ende); '' ohne Ordner.</summary>
-function FolderKey(const AFileName: string): string;
-var
-  mIndex: Integer;
+/// <summary>Ordner von AFileName, als Schlüssel (TPathKeys.KeyOf); '' ohne Ordner.</summary>
+function FolderOf(const AFileName: string): string;
 begin
-  Result := TAtlasProjectSummaries.NormalizedPath(AFileName);
-  mIndex := Length(Result);
-  while (mIndex > 0) and (Result[mIndex] <> '\') do
-  begin
-    Dec(mIndex);
-  end;
-  Result := Copy(Result, 1, mIndex - 1);
+  Result := TPathKeys.KeyOf(AFileName);
+  Result := Result.Substring(0, Result.LastIndexOf('\') + 1);
 end;
 
 { TAtlasBaselineState }
@@ -377,7 +370,7 @@ end;
 
 class function TAtlasProjectBaselines.WrittenElsewhere(const AProject, AWrittenFile: string): Boolean;
 begin
-  Result := (Trim(AProject) <> '') and (Trim(AWrittenFile) <> '') and (FolderKey(AProject) <> FolderKey(AWrittenFile));
+  Result := (Trim(AProject) <> '') and (Trim(AWrittenFile) <> '') and (FolderOf(AProject) <> FolderOf(AWrittenFile));
 end;
 
 function FileOnDisk(const AFileName: string): Boolean;

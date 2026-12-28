@@ -1,8 +1,7 @@
-﻿/// <summary>Knopf „Größe ausprobieren“ der Designer-Leiste in der IDE.</summary>
+﻿/// <summary>Knopf „Größe ausprobieren“ der Designer-Leiste (#606) in der IDE.</summary>
 /// <remarks>
-/// Knopf „Größe ausprobieren“ der Designer-Leiste (#606) in der IDE: zeigt das
-/// Formular des aktiven Designers im Fenster TAtlasFormPreviewWindow bei einer
-/// Probegröße (Grundlage TAtlasIdePreviewTool).
+/// Zeigt das Formular des aktiven Designers im Fenster TAtlasFormPreviewWindow bei einer Probegröße (Grundlage
+/// TAtlasIdePreviewTool).
 /// - Minimum aus Constraints.MinWidth/MinHeight des Formulars (auf den Client
 ///   umgerechnet), Schnellwerte aus designer.resizePreviewSizes, Nadeln und
 ///   Align-Flächen nach designer.resizePreviewShowAnchors.

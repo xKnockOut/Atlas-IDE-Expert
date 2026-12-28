@@ -151,7 +151,8 @@ uses
   System.Math,
   Atlas.Text.Diff,
   Atlas.Text.Diff.Linear,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 const
   cVcsNames: array[TAtlasVcsKind] of string = ('', 'Git', 'SVN');
@@ -315,12 +316,6 @@ begin
 end;
 
 { TAtlasNewCodeTexts }
-
-/// <summary>Gleiche Datei, ohne Rücksicht auf Schreibung und Trenner.</summary>
-function SameFile(const ALeft, ARight: string): Boolean;
-begin
-  Result := SameText(StringReplace(ALeft, '/', '\', [rfReplaceAll]), StringReplace(ARight, '/', '\', [rfReplaceAll]));
-end;
 
 /// <summary>Dieselben Dateien mit denselben Texten?</summary>
 function SameTexts(const ALeft, ARight: TArray<TAtlasNewCodeText>): Boolean;
@@ -496,7 +491,7 @@ begin
   mFile.FileName := AFileName;
   for mIndex := 0 to High(FFiles) do
   begin
-    if SameFile(FFiles[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(FFiles[mIndex].FileName, AFileName) then
     begin
       mFound := mIndex;
       mFile := FFiles[mIndex];

@@ -1,7 +1,7 @@
-﻿/// <summary>Texte des Steckbriefs eines Tests auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte des Steckbriefs eines Tests (#2627) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Texte des Steckbriefs eines Tests (#2627) auf Deutsch und Englisch: Befehl, Zeilen der Meldungsansicht und
-/// Hinweise. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+/// Befehl, Zeilen der Meldungsansicht und Hinweise. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+/// liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.TestProfileTexts;
 
 interface

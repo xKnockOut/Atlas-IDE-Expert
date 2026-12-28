@@ -1,12 +1,8 @@
-﻿/// <summary>Komponenten des Formulars für das Fenster „Komponenten suchen“.</summary>
-/// <remarks>
-/// Komponenten des Formulars für das Fenster „Komponenten suchen“ (#1442):
-/// Name, Klasse, Art, Elternelement, Lage, Caption/Text, gesetzte Eigenschaften
-/// für die Vorschau und belegte Ereignisse mit den Handlernamen des Designers.
-/// Eingebettete Frames bringen ihre eigenen Komponenten mit (#539); geerbte
-/// gehören ohnehin dem Formular. RootItem liefert das Formular selbst für
-/// „Im Designer zeigen“ (#511).
-/// Nur im Hauptthread.</remarks>
+﻿/// <summary>Komponenten des Formulars für das Fenster „Komponenten suchen“ (#1442).</summary>
+/// <remarks>Name, Klasse, Art, Elternelement, Lage, Caption/Text, gesetzte Eigenschaften für die Vorschau und belegte
+/// Ereignisse mit den Handlernamen des Designers. Eingebettete Frames bringen ihre eigenen Komponenten mit (#539);
+/// geerbte gehören ohnehin dem Formular. RootItem liefert das Formular selbst für „Im Designer zeigen“ (#511). Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.SearchItems;
 
 interface

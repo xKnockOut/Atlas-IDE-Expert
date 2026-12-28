@@ -1,7 +1,5 @@
-﻿/// <summary>„Sichtbarkeit anheben“ und „Eigenschaft anlegen“ für ein Mitglied einer Klasse.</summary>
+﻿/// <summary>„Sichtbarkeit anheben“ und „Eigenschaft anlegen“ für ein Mitglied einer Klasse (#2108).</summary>
 /// <remarks>
-/// „Sichtbarkeit anheben“ und „Eigenschaft anlegen“ für ein Mitglied einer
-/// Klasse (#2108):
 ///   - Sichtbarkeit anheben: verschiebt die Deklaration samt Doku-Kommentar
 ///     und Attributen in den Abschnitt protected bzw. public, legt ihn bei
 ///     Bedarf an und entfernt einen Abschnitt, der dadurch leer wird. Die

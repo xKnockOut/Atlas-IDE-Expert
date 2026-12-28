@@ -1,9 +1,6 @@
 ﻿/// <summary>Projektweite Symbolsuche (workspace/symbol) über den Symbolindex, sortiert nach TFuzzyMatch, dazu benannte
 /// Stellen außerhalb des Index wie Lesezeichen.</summary>
-/// <remarks>
-/// Projektweite Symbolsuche (workspace/symbol) über den Symbolindex.
-///
-/// Treffer und Reihenfolge nach TFuzzyMatch: exakter Name, Namensanfang,
+/// <remarks>Treffer und Reihenfolge nach TFuzzyMatch: exakter Name, Namensanfang,
 /// Teilstring, dann Teilfolge mit Kürzeln wie "TBB" für TBButton (#39);
 /// innerhalb gleicher Güte Typen vor Mitgliedern und danach alphabetisch. Höchstens MaxResults Treffer.
 /// Implementierungen von

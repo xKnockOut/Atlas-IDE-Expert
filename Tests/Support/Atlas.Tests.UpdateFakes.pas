@@ -190,12 +190,12 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Common.Updates.ManifestSignature,
-  Atlas.Text.Names;
+  Atlas.Text.PathKeys,
+  Atlas.Common.Updates.ManifestSignature;
 
 function Under(const APath, ADirectory: string): Boolean;
 begin
-  Result := TTextNames.FolderKey(APath).StartsWith(TTextNames.FolderKey(ADirectory) + '\');
+  Result := TPathKeys.IsInside(APath, ADirectory);
 end;
 
 { TFakeRegistry }
@@ -222,7 +222,7 @@ var
   mIndex: Integer;
   mPath: string;
 begin
-  if FKeys.TryGetValue(TTextNames.FolderKey(AKey), Result) or not ACreate then
+  if FKeys.TryGetValue(TPathKeys.KeyOf(AKey), Result) or not ACreate then
   begin
     Exit;
   end;
@@ -236,10 +236,10 @@ begin
       mPath := mPath + '\';
     end;
     mPath := mPath + mParts[mIndex];
-    FNames.AddOrSetValue(TTextNames.FolderKey(mPath), mPath);
+    FNames.AddOrSetValue(TPathKeys.KeyOf(mPath), mPath);
   end;
   Result := TList<TUpdateRegistryValue>.Create;
-  FKeys.Add(TTextNames.FolderKey(AKey), Result);
+  FKeys.Add(TPathKeys.KeyOf(AKey), Result);
 end;
 
 function TFakeRegistry.SubKeys(const AKey: string): TArray<string>;
@@ -253,7 +253,7 @@ begin
     begin
       if Under(mPath, AKey) then
       begin
-        mRest := mPath.Substring(Length(TTextNames.FolderKey(AKey)) + 1);
+        mRest := mPath.Substring(Length(TPathKeys.KeyOf(AKey)) + 1);
         if (Pos('\', mRest) = 0) and (mList.IndexOf(mRest) < 0) then
         begin
           mList.Add(mRest);
@@ -383,7 +383,7 @@ end;
 
 procedure TFakeFiles.CheckLocked(const AFileName: string);
 begin
-  if FLocked.Contains(TTextNames.FolderKey(AFileName)) or FBroken.Contains(TTextNames.FolderKey(AFileName)) then
+  if FLocked.Contains(TPathKeys.KeyOf(AFileName)) or FBroken.Contains(TPathKeys.KeyOf(AFileName)) then
   begin
     raise EInOutError.Create('gesperrt: ' + AFileName);
   end;
@@ -391,7 +391,7 @@ end;
 
 function TFakeFiles.FileExists(const AFileName: string): Boolean;
 begin
-  Result := FContent.ContainsKey(TTextNames.FolderKey(AFileName));
+  Result := FContent.ContainsKey(TPathKeys.KeyOf(AFileName));
 end;
 
 function TFakeFiles.DirectoryExists(const ADirectory: string): Boolean;
@@ -419,7 +419,7 @@ begin
     begin
       if Under(mName, ADirectory) then
       begin
-        mList.Add(mName.Replace('/', '\').Substring(Length(TTextNames.FolderKey(ADirectory)) + 1));
+        mList.Add(mName.Replace('/', '\').Substring(Length(TPathKeys.KeyOf(ADirectory)) + 1));
       end;
     end;
     mList.Sort;
@@ -436,7 +436,7 @@ begin
     raise EInOutError.Create('fehlt: ' + ASource);
   end;
   CheckLocked(ATarget);
-  WriteText(ATarget, FContent[TTextNames.FolderKey(ASource)]);
+  WriteText(ATarget, FContent[TPathKeys.KeyOf(ASource)]);
 end;
 
 procedure TFakeFiles.MoveFile(const ASource, ATarget: string);
@@ -444,28 +444,28 @@ var
   mText: string;
   mLocked: Boolean;
 begin
-  if FBroken.Contains(TTextNames.FolderKey(ASource)) then
+  if FBroken.Contains(TPathKeys.KeyOf(ASource)) then
   begin
     raise EInOutError.Create('defekt: ' + ASource);
   end;
   // Wie MoveFileEx mit MOVEFILE_REPLACE_EXISTING: Ein gesperrtes Ziel (laufende EXE) lässt sich nicht ersetzen.
   CheckLocked(ATarget);
   mText := ReadText(ASource);
-  mLocked := FLocked.Contains(TTextNames.FolderKey(ASource));
-  FLocked.Remove(TTextNames.FolderKey(ASource));
+  mLocked := FLocked.Contains(TPathKeys.KeyOf(ASource));
+  FLocked.Remove(TPathKeys.KeyOf(ASource));
   DeleteFile(ASource);
   WriteText(ATarget, mText);
   if mLocked then
   begin
-    FLocked.Add(TTextNames.FolderKey(ATarget));
+    FLocked.Add(TPathKeys.KeyOf(ATarget));
   end;
 end;
 
 procedure TFakeFiles.DeleteFile(const AFileName: string);
 begin
   CheckLocked(AFileName);
-  FContent.Remove(TTextNames.FolderKey(AFileName));
-  FNames.Remove(TTextNames.FolderKey(AFileName));
+  FContent.Remove(TPathKeys.KeyOf(AFileName));
+  FNames.Remove(TPathKeys.KeyOf(AFileName));
 end;
 
 procedure TFakeFiles.DeleteDirectory(const ADirectory: string);
@@ -488,7 +488,7 @@ end;
 
 function TFakeFiles.ReadText(const AFileName: string): string;
 begin
-  if not FContent.TryGetValue(TTextNames.FolderKey(AFileName), Result) then
+  if not FContent.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Result := '';
   end;
@@ -496,8 +496,8 @@ end;
 
 procedure TFakeFiles.WriteText(const AFileName, AText: string);
 begin
-  FContent.AddOrSetValue(TTextNames.FolderKey(AFileName), AText);
-  FNames.AddOrSetValue(TTextNames.FolderKey(AFileName), AFileName.Replace('/', '\'));
+  FContent.AddOrSetValue(TPathKeys.KeyOf(AFileName), AText);
+  FNames.AddOrSetValue(TPathKeys.KeyOf(AFileName), AFileName.Replace('/', '\'));
 end;
 
 procedure TFakeFiles.AppendText(const AFileName, AText: string);
@@ -507,27 +507,27 @@ end;
 
 function TFakeFiles.CanWrite(const ADirectory: string): Boolean;
 begin
-  Result := not FReadOnly.Contains(TTextNames.FolderKey(ADirectory));
+  Result := not FReadOnly.Contains(TPathKeys.KeyOf(ADirectory));
 end;
 
 procedure TFakeFiles.Lock(const AFileName: string);
 begin
-  FLocked.Add(TTextNames.FolderKey(AFileName));
+  FLocked.Add(TPathKeys.KeyOf(AFileName));
 end;
 
 procedure TFakeFiles.Unlock(const AFileName: string);
 begin
-  FLocked.Remove(TTextNames.FolderKey(AFileName));
+  FLocked.Remove(TPathKeys.KeyOf(AFileName));
 end;
 
 procedure TFakeFiles.DenyWrite(const ADirectory: string);
 begin
-  FReadOnly.Add(TTextNames.FolderKey(ADirectory));
+  FReadOnly.Add(TPathKeys.KeyOf(ADirectory));
 end;
 
 procedure TFakeFiles.Damage(const AFileName: string);
 begin
-  FBroken.Add(TTextNames.FolderKey(AFileName));
+  FBroken.Add(TPathKeys.KeyOf(AFileName));
 end;
 
 function TFakeFiles.Count: Integer;
@@ -616,7 +616,7 @@ var
   mSignature: TUpdateSignature;
 begin
   Result := Default(TUpdateSignature);
-  if FSigners.TryGetValue(TTextNames.FolderKey(AFileName), mSignature) then
+  if FSigners.TryGetValue(TPathKeys.KeyOf(AFileName), mSignature) then
   begin
     Result := mSignature;
   end;
@@ -649,7 +649,7 @@ procedure TFakeTrust.Sign(const AFileName, ASubject: string);
 begin
   if ASubject = '' then
   begin
-    FSigners.AddOrSetValue(TTextNames.FolderKey(AFileName), Default(TUpdateSignature));
+    FSigners.AddOrSetValue(TPathKeys.KeyOf(AFileName), Default(TUpdateSignature));
     Exit;
   end;
   SignAs(AFileName, ASubject, ThumbprintOf(ASubject));
@@ -663,7 +663,7 @@ begin
   mSignature.Valid := True;
   mSignature.Subject := ASubject;
   mSignature.Thumbprint := AThumbprint;
-  FSigners.AddOrSetValue(TTextNames.FolderKey(AFileName), mSignature);
+  FSigners.AddOrSetValue(TPathKeys.KeyOf(AFileName), mSignature);
 end;
 
 class function TFakeTrust.ThumbprintOf(const ASubject: string): string;

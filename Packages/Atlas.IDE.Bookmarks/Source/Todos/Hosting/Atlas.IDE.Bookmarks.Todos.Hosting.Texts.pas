@@ -1,6 +1,5 @@
-﻿/// <summary>Texte des Filterdialogs der TODO-Liste auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte des Filterdialogs der TODO-Liste (#68) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Texte des Filterdialogs der TODO-Liste (#68) auf Deutsch und Englisch.
 /// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
 /// keine eigene Meldung.</remarks>
 unit Atlas.IDE.Bookmarks.Todos.Hosting.Texts;

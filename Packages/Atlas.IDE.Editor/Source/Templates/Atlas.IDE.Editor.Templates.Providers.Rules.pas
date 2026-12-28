@@ -1,8 +1,8 @@
-﻿/// <summary>Stellt die Rechnungen der Code-Vorlagen als IAtlasTemplateRules für den Editorteil bereit.</summary>
+﻿/// <summary>Stellt die Rechnungen der Code-Vorlagen (#2656) als IAtlasTemplateRules für den Editorteil
+/// bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen der Code-Vorlagen (#2656) als IAtlasTemplateRules für den Editorteil bereit: Ausdrücke
-/// (Atlas.IDE.Editor.Templates.Expressions), Abfrage beim Server (.Answer) und mitgelieferte Vorlagen (.Builtins).
-/// Die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Templates.Hosting.Scripts.</remarks>
+/// Ausdrücke (Atlas.IDE.Editor.Templates.Expressions), Abfrage beim Server (.Answer) und mitgelieferte Vorlagen
+/// (.Builtins). Die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Templates.Hosting.Scripts.</remarks>
 unit Atlas.IDE.Editor.Templates.Providers.Rules;
 
 interface

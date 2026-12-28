@@ -208,7 +208,6 @@ end;
 
 procedure TAtlasSetupChecklistTests.ServerSourceComparesPaths;
 begin
-  Assert.IsTrue(TAtlasSetupServerSource.SamePath('C:\Atlas\AtlasServer.exe', 'c:/atlas/ATLASSERVER.EXE'));
   Assert.IsTrue(TAtlasSetupServerSource.BundledElsewhere('D:\Paket\AtlasServer.exe', 'D:\Paket\AtlasServer.exe',
     'C:\Atlas\AtlasServer.exe', True), 'Eingestellt, anderer Ort, mitgelieferter vorhanden');
   Assert.IsFalse(TAtlasSetupServerSource.BundledElsewhere('', 'C:\Atlas\AtlasServer.exe', 'C:\Atlas\AtlasServer.exe',

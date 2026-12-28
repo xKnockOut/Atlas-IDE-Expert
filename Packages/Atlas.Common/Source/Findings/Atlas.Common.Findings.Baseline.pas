@@ -182,8 +182,6 @@ type
     /// <summary>Nimmt einen Eintrag aus der Datei auf und trägt ihn in die Nachschlagetabellen ein (mit Routine exakt,
     /// ohne als älteres Format); gleiche Einträge mit gleichem Kontext werden zusammengezählt.</summary>
     procedure AddEntry(const AEntry: TEntry);
-    /// <summary>Vergleichsschlüssel eines Pfads: normalisiert und klein geschrieben.</summary>
-    class function PathKey(const APath: string): string; static;
     /// <summary>Schlüssel aus Pfad, Regel, Routine (Regel und Routine klein) und Fingerabdruck der Zeile für Einträge
     /// mit Routine.</summary>
     class function ExactKey(const APath, ARuleId, ARoutine, AFingerprint: string): string; static;
@@ -277,6 +275,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Json,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -493,7 +492,7 @@ begin
     Inc(FLegacyTotal, AEntry.Count);
   end;
   Inc(FTotal, AEntry.Count);
-  mKey := PathKey(AEntry.Path);
+  mKey := TPathKeys.KeyOf(AEntry.Path);
   mIndices := nil;
   FByPath.TryGetValue(mKey, mIndices);
   FByPath.AddOrSetValue(mKey, mIndices + [mIndex]);
@@ -504,19 +503,14 @@ begin
   Result := Fnv1a(AText);
 end;
 
-class function TRuleBaseline.PathKey(const APath: string): string;
-begin
-  Result := LowerCase(NormalizePath(APath));
-end;
-
 class function TRuleBaseline.ExactKey(const APath, ARuleId, ARoutine, AFingerprint: string): string;
 begin
-  Result := PathKey(APath) + #0 + LowerCase(ARuleId) + #0 + LowerCase(ARoutine) + #0 + AFingerprint;
+  Result := TPathKeys.KeyOf(APath) + #0 + LowerCase(ARuleId) + #0 + LowerCase(ARoutine) + #0 + AFingerprint;
 end;
 
 class function TRuleBaseline.LegacyKey(const APath, ARuleId, AFingerprint: string): string;
 begin
-  Result := PathKey(APath) + #0 + LowerCase(ARuleId) + #0 + AFingerprint;
+  Result := TPathKeys.KeyOf(APath) + #0 + LowerCase(ARuleId) + #0 + AFingerprint;
 end;
 
 class function TRuleBaseline.MarksOf(const ALines: TArray<string>; const AScopes: TFindingScopes;
@@ -542,7 +536,7 @@ function TRuleBaseline.Filter(const ARelativePath, AText: string;
 var
   mScopes: TFindingScopes;
 begin
-  if (FTotal = 0) or (Length(AFindings) = 0) or not FByPath.ContainsKey(PathKey(ARelativePath)) then
+  if (FTotal = 0) or (Length(AFindings) = 0) or not FByPath.ContainsKey(TPathKeys.KeyOf(ARelativePath)) then
   begin
     Exit(AFindings);
   end;
@@ -563,7 +557,7 @@ function TRuleBaseline.Filter(const ARelativePath, AText: string; const AScopes:
 var
   mMark: TBaselineMark;
 begin
-  if (FTotal = 0) or (Length(AFindings) = 0) or not FByPath.ContainsKey(PathKey(ARelativePath)) then
+  if (FTotal = 0) or (Length(AFindings) = 0) or not FByPath.ContainsKey(TPathKeys.KeyOf(ARelativePath)) then
   begin
     Exit(AFindings);
   end;
@@ -588,7 +582,7 @@ var
   mIndex: Integer;
 begin
   Result := 0;
-  if FByPath.TryGetValue(PathKey(ARelativePath), mIndices) then
+  if FByPath.TryGetValue(TPathKeys.KeyOf(ARelativePath), mIndices) then
   begin
     for mIndex in mIndices do
     begin
@@ -845,7 +839,7 @@ begin
   begin
     mMarks[mIndex].State := TBaselineState.New;
   end;
-  if not FByPath.TryGetValue(PathKey(ARelativePath), mPathEntries) then
+  if not FByPath.TryGetValue(TPathKeys.KeyOf(ARelativePath), mPathEntries) then
   begin
     Exit(mMarks);
   end;
@@ -878,7 +872,7 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if FByPath.TryGetValue(PathKey(ARelativePath), mIndices) then
+  if FByPath.TryGetValue(TPathKeys.KeyOf(ARelativePath), mIndices) then
   begin
     for mIndex in mIndices do
     begin
@@ -1153,7 +1147,7 @@ begin
   Result := TList<string>.Create;
   for mSource in ASources do
   begin
-    Result.Add(TRuleBaseline.PathKey(mSource.Path));
+    Result.Add(TPathKeys.KeyOf(mSource.Path));
   end;
 end;
 
@@ -1172,7 +1166,7 @@ end;
 /// <summary>Gibt es die Datei APath noch: geprüft (AChecked) oder laut AExists vorhanden?</summary>
 function StillExists(AChecked: TList<string>; const AExists: TBaselineFileExists; const APath: string): Boolean;
 begin
-  Result := AChecked.Contains(TRuleBaseline.PathKey(APath)) or (Assigned(AExists) and AExists(APath));
+  Result := AChecked.Contains(TPathKeys.KeyOf(APath)) or (Assigned(AExists) and AExists(APath));
 end;
 
 /// <summary>Compilermeldungen (#530) aus AOld, deren Datei noch existiert; sie entstehen nicht aus den Regeln und
@@ -1285,7 +1279,7 @@ begin
   for mEntry in AOld.Entries do
   begin
     mCompiler := TRuleBaseline.IsCompilerCode(mEntry.RuleId);
-    if mCompiler and AReplaced.Contains(TRuleBaseline.PathKey(mEntry.Path)) then
+    if mCompiler and AReplaced.Contains(TPathKeys.KeyOf(mEntry.Path)) then
     begin
       Inc(ABefore, mEntry.Count);
       Continue;
@@ -1498,7 +1492,7 @@ begin
   try
     for mEntry in AEntries do
     begin
-      mPaths.AddOrSetValue(TRuleBaseline.PathKey(mEntry.Path), True);
+      mPaths.AddOrSetValue(TPathKeys.KeyOf(mEntry.Path), True);
     end;
     Result := mPaths.Count;
   finally

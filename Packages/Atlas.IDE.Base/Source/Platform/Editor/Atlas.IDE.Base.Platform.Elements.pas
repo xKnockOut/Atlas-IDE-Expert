@@ -94,8 +94,6 @@ type
     FPendingTargets: TArray<TAtlasHideTarget>;
     /// <summary>Schlüssel für Zeile ALine der Datei AFileName.</summary>
     class function KeyOf(const AFileName: string; ALine: Integer): string; static;
-    /// <summary>True, wenn A und B dieselbe Datei nennen.</summary>
-    class function SameFile(const A, B: string): Boolean; static;
     /// <summary>Ausgeblendete Elemente aus der Projektdatei .atlas, neu gebaut, wenn sie sich geändert hat.</summary>
     function Index: TAtlasHiddenIndex;
     /// <summary>Beginn des Zeichnens: neue Runde für die gemerkten Treffer.</summary>
@@ -147,6 +145,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Editor.Elements,
@@ -214,11 +213,6 @@ end;
 class function TAtlasIdeElements.KeyOf(const AFileName: string; ALine: Integer): string;
 begin
   Result := AnsiLowerCase(AFileName) + '|' + IntToStr(ALine);
-end;
-
-class function TAtlasIdeElements.SameFile(const A, B: string): Boolean;
-begin
-  Result := AnsiSameText(A, B);
 end;
 
 function TAtlasIdeElements.Index: TAtlasHiddenIndex;
@@ -404,7 +398,7 @@ begin
   begin
     for mHit in mPair.Value do
     begin
-      if not SameFile(mHit.Target.FileName, AFileName) then
+      if not TPathKeys.Same(mHit.Target.FileName, AFileName) then
       begin
         Break;
       end;
@@ -542,7 +536,7 @@ begin
   begin
     Exit;
   end;
-  Result := (Length(FInstance.FClickTargets) > 0) and SameFile(FInstance.FClickFile, AFileName) and
+  Result := (Length(FInstance.FClickTargets) > 0) and TPathKeys.Same(FInstance.FClickFile, AFileName) and
     (TThread.GetTickCount64 - FInstance.FClickAt <= cClickMs);
   if Result then
   begin

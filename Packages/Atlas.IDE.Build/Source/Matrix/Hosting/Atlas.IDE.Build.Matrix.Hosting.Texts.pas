@@ -1,7 +1,5 @@
-﻿/// <summary>Oberflächentexte von „Alle Kombinationen bauen“ auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte von „Alle Kombinationen bauen“ (#553), auf Deutsch und Englisch. Die Sprache bestimmt Base
-/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Oberflächentexte von „Alle Kombinationen bauen“ auf Deutsch und Englisch (#553).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.Matrix.Hosting.Texts;
 
 interface

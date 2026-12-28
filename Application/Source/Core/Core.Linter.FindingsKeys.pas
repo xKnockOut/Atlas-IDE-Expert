@@ -83,19 +83,17 @@ type
   private
     FReader: TLinterTextReader;
     FFiles: TLinterFileStates;
-    /// <summary>Datei (PathKey) → Teile des Schlüssels außer Text und eigener Formulardatei: Include-Dateien,
+    /// <summary>Datei (TPathKeys) → Teile des Schlüssels außer Text und eigener Formulardatei: Include-Dateien,
     /// Routinen mit noreturn und Hülle.</summary>
     FInputs: TDictionary<string, string>;
-    /// <summary>Datei (PathKey) → Hash ihres Inhalts im Index (Projekt-Units).</summary>
+    /// <summary>Datei (TPathKeys) → Hash ihres Inhalts im Index (Projekt-Units).</summary>
     FHashes: TDictionary<string, string>;
-    /// <summary>Datei (PathKey) → Schlüssel ihres sichtbaren Teils; nur während des Konstruktors gefüllt.</summary>
+    /// <summary>Datei (TPathKeys) → Schlüssel ihres sichtbaren Teils; nur während des Konstruktors gefüllt.</summary>
     FInterfaces: TDictionary<string, TInterfaceKeys>;
     /// <summary>Erreichte Bibliotheks-Units; nur während des Konstruktors.</summary>
     FLibrary: TLinterLibraryReach;
     FProjectKey: string;
     FDeclarationsKey: string;
-    /// <summary>Schlüssel eines Pfads: Kleinbuchstaben, „\“ als „/“.</summary>
-    class function PathKey(const AFileName: string): string; static;
     /// <summary>Stand der Formulardateien (.dfm, .fmx) neben AFileName.</summary>
     function FormStamps(const AFileName: string): string;
     /// <summary>Stand der Ressourcendateien, die AText per {$R Datei} einbindet, relativ zu AFileName oder mit vollem
@@ -167,6 +165,7 @@ uses
   System.IOUtils,
   System.Hash,
   System.RegularExpressions,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Cache,
   Atlas.Common.Projects.Paths;
 
@@ -483,11 +482,6 @@ begin
     end;
 end;
 
-class function TLinterFindingsKeys.PathKey(const AFileName: string): string;
-begin
-  Result := LowerCase(StringReplace(AFileName, '\', '/', [rfReplaceAll]));
-end;
-
 function TLinterFindingsKeys.FormStamps(const AFileName: string): string;
 var
   mExtension: string;
@@ -556,7 +550,7 @@ function TLinterFindingsKeys.InterfaceOf(const AFileName, AHash: string): TInter
 var
   mText: string;
 begin
-  if FInterfaces.TryGetValue(PathKey(AFileName), Result) then
+  if FInterfaces.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -569,7 +563,7 @@ begin
     Result.Visible := 'hash:' + AHash;
     Result.Declarations := Result.Visible;
   end;
-  FInterfaces.Add(PathKey(AFileName), Result);
+  FInterfaces.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 function TLinterFindingsKeys.DeclarationsOf(const AUnit: TUnitIndex): string;
@@ -631,7 +625,7 @@ begin
   mNode := AGraph.Node(ANode);
   Result := mNode.UnitName + '|' + InterfaceOf(mNode.FileName, mNode.Hash).Visible + FormStamps(mNode.FileName) +
     '|library:' + FLibrary.UsedBy(mNode.FileName, cInterfaceUsesOnly);
-  if AUnits.TryGetValue(PathKey(mNode.FileName), mUnit) then
+  if AUnits.TryGetValue(TPathKeys.KeyOf(mNode.FileName), mUnit) then
   begin
     Result := Result + IncludeStamps(mUnit);
   end;
@@ -709,8 +703,8 @@ begin
     begin
       if not mUnit.Library_ then
       begin
-        mUnits.AddOrSetValue(PathKey(mUnit.FileName), mUnit);
-        FHashes.AddOrSetValue(PathKey(mUnit.FileName), mUnit.Hash);
+        mUnits.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), mUnit);
+        FHashes.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), mUnit.Hash);
       end;
     end;
     for mUnit in mUnits.Values do
@@ -718,7 +712,7 @@ begin
       mNode := mGraph.IndexOfFile(mUnit.FileName);
       if mNode >= 0 then
       begin
-        FInputs.AddOrSetValue(PathKey(mUnit.FileName), IncludeStamps(mUnit) + mNoReturns + '|library:' +
+        FInputs.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), IncludeStamps(mUnit) + mNoReturns + '|library:' +
           FLibrary.UsedBy(mUnit.FileName, cAllUsesSections) + '|hull:' + HullOf(mGraph, mNode, mUnits, mVisible));
       end;
     end;
@@ -733,7 +727,7 @@ function TLinterFindingsKeys.UnitKey(const AFileName, AText: string): string;
 var
   mInputs: string;
 begin
-  if not FInputs.TryGetValue(PathKey(AFileName), mInputs) then
+  if not FInputs.TryGetValue(TPathKeys.KeyOf(AFileName), mInputs) then
   begin
     mInputs := 'project:' + FProjectKey;
   end;
@@ -743,14 +737,14 @@ end;
 
 function TLinterFindingsKeys.Knows(const AFileName: string): Boolean;
 begin
-  Result := FInputs.ContainsKey(PathKey(AFileName));
+  Result := FInputs.ContainsKey(TPathKeys.KeyOf(AFileName));
 end;
 
 function TLinterFindingsKeys.Covers(const AFileName, AText: string): Boolean;
 var
   mHash: string;
 begin
-  Result := not FHashes.TryGetValue(PathKey(AFileName), mHash) or (mHash = TIndexCache.HashOf(AText));
+  Result := not FHashes.TryGetValue(TPathKeys.KeyOf(AFileName), mHash) or (mHash = TIndexCache.HashOf(AText));
 end;
 
 class function TLinterFindingsKeys.OwnPart(const AUnitKey: string): string;

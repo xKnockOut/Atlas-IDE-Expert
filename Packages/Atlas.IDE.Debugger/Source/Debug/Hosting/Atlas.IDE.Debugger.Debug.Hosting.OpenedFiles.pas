@@ -1,8 +1,6 @@
 ﻿/// <summary>Vom Debugger geöffnete Dateien schließen (#842) in der IDE; die Buchführung liegt in TAtlasOpenedFiles
 /// (Core).</summary>
 /// <remarks>
-/// Vom Debugger geöffnete Dateien schließen (#842) in der IDE; die Buchführung
-/// liegt in TAtlasOpenedFiles (Core).
 /// - Beginn der Sitzung: offene Dateien gelten als „schon vorher offen“.
 /// - ofnFileOpened während der Sitzung: Ist das Programm angehalten und ist
 ///   die Datei die Stelle des Halts, hat der Debugger sie geöffnet (F7 in eine

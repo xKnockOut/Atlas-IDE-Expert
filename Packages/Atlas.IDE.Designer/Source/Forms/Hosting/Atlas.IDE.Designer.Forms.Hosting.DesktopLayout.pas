@@ -1,9 +1,8 @@
-﻿/// <summary>Eigenes Desktop-Layout im Formular-Designer in der IDE.</summary>
+﻿/// <summary>Eigenes Desktop-Layout im Formular-Designer (#2079) in der IDE.</summary>
 /// <remarks>
-/// Eigenes Desktop-Layout im Formular-Designer (#2079) in der IDE: Ein Takt
-/// (100 ms, nur bei offenem Formular-Designer) erhebt was die IDE zeigt, und gibt es an TAtlasDesktopSwitch;
-/// verlangt der ein anderes Layout, lädt die Unit es über das
-/// Desktop-Auswahlfeld der Titelleiste (AppBuilder.cbDesktop).
+/// Ein Takt (100 ms, nur bei offenem Formular-Designer) erhebt was die IDE zeigt, und gibt es an TAtlasDesktopSwitch;
+/// verlangt der ein anderes Layout, lädt die Unit es über das Desktop-Auswahlfeld der Titelleiste
+/// (AppBuilder.cbDesktop).
 /// - Laden: ItemIndex setzen und Click wie bei einer Auswahl mit der Maus.
 ///   Eine CBN_SELCHANGE-Nachricht ändert nur den Text, lädt aber nichts. Die
 ///   ToolsAPI kennt kein Laden eines Layouts.

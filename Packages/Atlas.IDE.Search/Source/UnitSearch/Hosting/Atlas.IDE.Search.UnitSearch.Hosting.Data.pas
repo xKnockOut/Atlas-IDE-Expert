@@ -1,9 +1,7 @@
-﻿/// <summary>Zustand des Fensters „Units suchen“ ohne Zeichnen.</summary>
+﻿/// <summary>Zustand des Fensters „Units suchen“ (#777) ohne Zeichnen.</summary>
 /// <remarks>
-/// Zustand des Fensters „Units suchen“ (#777) ohne Zeichnen: Optionen,
-/// Einträge, Filter (getippte Chips, Herkunft, Art), Zeilen mit Gruppen,
-/// Auswahl, Bildlauf, Markierungen, „Unit verwenden“ (#786) und Vorschau.
-/// TAtlasUnitSearchWindow verarbeitet die Eingaben, TAtlasUnitSearchPainter
+/// Optionen, Einträge, Filter (getippte Chips, Herkunft, Art), Zeilen mit Gruppen, Auswahl, Bildlauf, Markierungen,
+/// „Unit verwenden“ (#786) und Vorschau. TAtlasUnitSearchWindow verarbeitet die Eingaben, TAtlasUnitSearchPainter
 /// zeichnet aus diesem Zustand.</remarks>
 unit Atlas.IDE.Search.UnitSearch.Hosting.Data;
 

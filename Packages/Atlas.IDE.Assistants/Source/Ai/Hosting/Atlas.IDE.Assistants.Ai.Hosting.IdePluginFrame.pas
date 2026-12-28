@@ -1,8 +1,7 @@
-﻿/// <summary>Kurze Seite des Eintrags „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight.</summary>
+﻿/// <summary>Kurze Seite des Eintrags „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight (#2745).</summary>
 /// <remarks>
-/// Kurze Seite des Eintrags „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight (#2745): Anbieter und Modell,
-/// Anfragen heute und „In Atlas einrichten …“. Die Einstellungen selbst stehen nur auf der Seite Atlas ›
-/// KI-Assistenten (eine Stelle); die IDE bekommt den Rahmen über den Adapter
+/// Anbieter und Modell, Anfragen heute und „In Atlas einrichten …“. Die Einstellungen selbst stehen nur auf der Seite
+/// Atlas › KI-Assistenten (eine Stelle); die IDE bekommt den Rahmen über den Adapter
 /// Atlas.IDE.Assistants.Ai.Hosting.IdePlugin, der ihn um die Schnittstelle der IDE ergänzt. Was die Seite zeigt und
 /// ihre Zeilen stehen in Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.</remarks>
 unit Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame;

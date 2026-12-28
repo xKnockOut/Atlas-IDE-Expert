@@ -1,10 +1,7 @@
-﻿/// <summary>Knopf „In Frame auslagern“ der Designer-Leiste in der IDE.</summary>
+﻿/// <summary>Knopf „In Frame auslagern“ der Designer-Leiste (#611) in der IDE.</summary>
 /// <remarks>
-/// Knopf „In Frame auslagern“ der Designer-Leiste (#611) in der IDE: nimmt
-/// die Auswahl im aktiven Formular, zeigt den Dialog mit Vorschau je Datei
-/// (TAtlasExtractFrame auf dem aktuellen Text von Unit und DFM) und setzt die
-/// Änderung als Textänderung mit Neuladen um, nicht über zwei offene
-/// Designer:
+/// Nimmt die Auswahl im aktiven Formular, zeigt den Dialog mit Vorschau je Datei (TAtlasExtractFrame auf dem aktuellen
+/// Text von Unit und DFM) und setzt die Änderung als Textänderung mit Neuladen um, nicht über zwei offene Designer:
 /// - schließt das Formular ohne Rückfrage (sein Stand steckt in den Texten),
 ///   schreibt Frame-Unit und -DFM, Formular-Unit und -DFM in der Kodierung der
 ///   Dateien, trägt die Frame-Unit ins Projekt ein, öffnet den Frame und

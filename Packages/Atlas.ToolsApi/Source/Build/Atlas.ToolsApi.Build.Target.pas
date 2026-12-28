@@ -1,14 +1,11 @@
 ﻿/// <summary>Meldet Build-Konfiguration, Zielplattform und Defines des aktiven Projekts an den Server (#615).</summary>
 /// <remarks>
-/// Build-Konfiguration, Zielplattform und Defines des aktiven Projekts an den
-/// Server (#615). Der Problem-Controller ruft Tick etwa einmal je Sekunde im
-/// Hauptthread auf; gelesen wird über die Open Tools API (CurrentConfiguration,
-/// CurrentPlatform, DCC_Define der aktiven Konfiguration samt geerbter Werte,
-/// also auch ungespeicherte Projektoptionen). Was zu tun ist, entscheidet
-/// TAtlasBuildTargetTracker; die Anfrage atlas.server.selectBuild läuft in
-/// einem eigenen Thread, die Antwort kommt über TThread.Queue zurück. Der Server
-/// lädt danach das Projekt neu und bittet um neues Holen der Diagnosen; so
-/// stimmen die abgeblendeten {$IFDEF}-Zweige wieder.</remarks>
+/// Der Problem-Controller ruft Tick etwa einmal je Sekunde im Hauptthread auf; gelesen wird über die Open Tools API
+/// (CurrentConfiguration, CurrentPlatform, DCC_Define der aktiven Konfiguration samt geerbter Werte, also auch
+/// ungespeicherte Projektoptionen). Was zu tun ist, entscheidet TAtlasBuildTargetTracker; die Anfrage
+/// atlas.server.selectBuild läuft in einem eigenen Thread, die Antwort kommt über TThread.Queue zurück. Der Server
+/// lädt danach das Projekt neu und bittet um neues Holen der Diagnosen; so stimmen die abgeblendeten {$IFDEF}-Zweige
+/// wieder.</remarks>
 unit Atlas.ToolsApi.Build.Target;
 
 interface

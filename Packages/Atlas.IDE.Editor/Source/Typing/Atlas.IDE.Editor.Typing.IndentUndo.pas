@@ -1,6 +1,5 @@
-﻿/// <summary>„Strg+Z nimmt zuerst nur die Einrückung zurück“, ohne Fenster und ohne Open Tools API.</summary>
+﻿/// <summary>„Strg+Z nimmt zuerst nur die Einrückung zurück“ (#3325), ohne Fenster und ohne Open Tools API.</summary>
 /// <remarks>
-/// „Strg+Z nimmt zuerst nur die Einrückung zurück“ (#3325), ohne Fenster und ohne Open Tools API.
 /// - Remember: Atlas hat nach Enter den Text ABefore (mit dem Zeilenumbruch der IDE) zu AAfter geändert.
 /// - Das erste Strg+Z danach (Text noch AAfter) nimmt Schritte der IDE zurück, bis sich der Text ändert; reine
 ///   Cursorsprünge davor überspringt es. Steht danach ABefore da, ist es fertig.

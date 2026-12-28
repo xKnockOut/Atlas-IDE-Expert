@@ -1,6 +1,4 @@
 ﻿/// <summary>Filter des Kommandozeilen-Linters nach Regeln, Units und Mindest-Schweregrad.</summary>
-/// <remarks>
-/// Filter des Kommandozeilen-Linters nach Regeln, Units und Mindest-Schweregrad.</remarks>
 unit Atlas.Common.Findings.Filter;
 
 interface

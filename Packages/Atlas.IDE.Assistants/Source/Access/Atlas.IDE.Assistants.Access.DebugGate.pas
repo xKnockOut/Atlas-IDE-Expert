@@ -1,7 +1,6 @@
-﻿/// <summary>Debuggen für KI-Assistenten: wer was darf (Pause, eigene Sitzung, Rechte), ohne Open Tools API.</summary>
-/// <remarks>
-/// Debuggen für KI-Assistenten (#1874): Wer darf was, ohne Open Tools API. TAtlasDebugGate führt die Sitzung des
-/// KI-Assistenten im Eingang des Plugins:
+﻿/// <summary>Debuggen für KI-Assistenten: wer was darf (Pause, eigene Sitzung, Rechte), ohne Open Tools API
+/// (#1874).</summary>
+/// <remarks>TAtlasDebugGate führt die Sitzung des KI-Assistenten im Eingang des Plugins:
 ///   - Pause für KI: Solange sie gilt, lehnt der Eingang jeden Auftrag ab; „Fortsetzen“ hebt sie auf.
 ///   - Eigene Sitzung: Startet der Assistent ein Programm (debug_start), gehört die Sitzung ihm, bis der Debugger
 ///     endet oder der Benutzer sie mit „Übernehmen“ an sich nimmt. Debuggt der Benutzer selbst, lehnt der Eingang

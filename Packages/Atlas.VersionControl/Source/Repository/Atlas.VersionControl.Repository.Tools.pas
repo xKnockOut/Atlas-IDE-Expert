@@ -1,20 +1,13 @@
 ﻿/// <summary>Findet git und svn auf dem Rechner und startet sie über IAtlasVcsRunner mit Arbeitsverzeichnis und
-/// Zeitlimit.</summary>
-/// <remarks>
-/// Findet git und svn auf dem Rechner (#571) und startet sie über
-/// IAtlasVcsRunner. Gesucht wird in PATH und in den üblichen
-/// Installationsordnern (Git für Windows, TortoiseSVN mit
-/// Kommandozeilenwerkzeugen, SlikSVN, CollabNet, VisualSVN); das Ergebnis
-/// merkt sich Find für die Sitzung. Fehlt das Programm, liefert jeder Aufruf
-/// Outcome ToolMissing.
-/// Ein eigener Pfad aus vcs.git.path bzw. vcs.svn.path (#1285, Configure) gilt
-/// vor PATH und den bekannten Ordnern; fehlt die Datei dort, gilt das Programm
-/// als fehlend, ohne ersatzweise woanders zu suchen (Source ConfiguredMissing).
-/// Where nennt außer dem Pfad auch den Fundort für die Optionsseite.
-/// TAtlasVcsCommand bündelt Programm, Arbeitsverzeichnis und Zeitlimit einer
-/// Umsetzung; die Ausgabe des Programms geht nie ins Protokoll (Pfade).
-/// TAtlasVcsCancellation sagt den Prozessläufern beider Systeme, ob ein Aufruf
-/// abzubrechen ist.</remarks>
+/// Zeitlimit (#571).</summary>
+/// <remarks>Gesucht wird in PATH und in den üblichen Installationsordnern (Git für Windows, TortoiseSVN mit
+/// Kommandozeilenwerkzeugen, SlikSVN, CollabNet, VisualSVN); das Ergebnis merkt sich Find für die Sitzung. Fehlt das
+/// Programm, liefert jeder Aufruf Outcome ToolMissing. Ein eigener Pfad aus vcs.git.path bzw. vcs.svn.path (#1285,
+/// Configure) gilt vor PATH und den bekannten Ordnern; fehlt die Datei dort, gilt das Programm als fehlend, ohne
+/// ersatzweise woanders zu suchen (Source ConfiguredMissing). Where nennt außer dem Pfad auch den Fundort für die
+/// Optionsseite. TAtlasVcsCommand bündelt Programm, Arbeitsverzeichnis und Zeitlimit einer Umsetzung; die Ausgabe des
+/// Programms geht nie ins Protokoll (Pfade). TAtlasVcsCancellation sagt den Prozessläufern beider Systeme, ob ein
+/// Aufruf abzubrechen ist.</remarks>
 unit Atlas.VersionControl.Repository.Tools;
 
 interface

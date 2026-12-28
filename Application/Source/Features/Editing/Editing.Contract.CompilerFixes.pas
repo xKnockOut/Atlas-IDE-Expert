@@ -1,7 +1,6 @@
-﻿/// <summary>Schnellkorrekturen für Compilermeldungen als Schnittstelle für andere Teile des Servers.</summary>
+﻿/// <summary>Schnellkorrekturen für Compilermeldungen (#549) als Schnittstelle für andere Teile des Servers.</summary>
 /// <remarks>
-/// Schnellkorrekturen für Compilermeldungen (#549) als Schnittstelle für andere Teile des Servers: Ein Host-Adapter
-/// reicht sie an Konsumenten wie die MCP-Werkzeuge weiter (Adapters.Mcp.CompilerFixes). Erzeugt in
+/// Ein Host-Adapter reicht sie an Konsumenten wie die MCP-Werkzeuge weiter (Adapters.Mcp.CompilerFixes). Erzeugt in
 /// Editing.Composition; umgesetzt mit TCompilerFixes (Editing.CompilerFixes).</remarks>
 unit Editing.Contract.CompilerFixes;
 

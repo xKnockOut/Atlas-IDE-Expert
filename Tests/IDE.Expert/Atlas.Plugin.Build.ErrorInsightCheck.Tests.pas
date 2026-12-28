@@ -40,8 +40,6 @@ type
     procedure NoInsightErrorsMeansNothingUnconfirmed;
     [Test]
     procedure PlaceNamesFileAndLine;
-    [Test]
-    procedure SameFileNeedsAName;
   end;
 
 implementation
@@ -186,13 +184,6 @@ begin
   Assert.AreEqual('Main.pas (12)', TAtlasErrorInsightCheck.Place(Insight(cUnitA, 12, 5, '')));
   Assert.AreEqual('Util.pas (3)', TAtlasErrorInsightCheck.Place(Insight('/home/x/Util.pas', 3, 1, '')));
   Assert.AreEqual('Solo.pas (1)', TAtlasErrorInsightCheck.Place(Insight('Solo.pas', 1, 1, '')));
-end;
-
-procedure TAtlasErrorInsightCheckTests.SameFileNeedsAName;
-begin
-  Assert.IsFalse(TAtlasErrorInsightCheck.SameFile('', ''));
-  Assert.IsTrue(TAtlasErrorInsightCheck.SameFile(cUnitA, LowerCase(cUnitA)));
-  Assert.IsFalse(TAtlasErrorInsightCheck.SameFile(cUnitA, cUnitB));
 end;
 
 initialization

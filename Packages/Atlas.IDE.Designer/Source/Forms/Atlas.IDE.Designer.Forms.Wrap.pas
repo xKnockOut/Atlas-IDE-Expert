@@ -1,7 +1,5 @@
-﻿/// <summary>Controls in einen Container einpacken und Container auflösen, ohne VCL und Windows.</summary>
+﻿/// <summary>Controls in einen Container einpacken und Container auflösen (#733), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Controls in einen Container einpacken und Container auflösen (#733), ohne
-/// VCL und Windows.
 /// - Rechteck: umschließendes Rechteck der Auswahl plus Innenrand, oben dazu
 ///   die Höhe der Beschriftung (GroupBox).
 /// - Koordinaten: im Container = im Parent minus Lage des Containers und

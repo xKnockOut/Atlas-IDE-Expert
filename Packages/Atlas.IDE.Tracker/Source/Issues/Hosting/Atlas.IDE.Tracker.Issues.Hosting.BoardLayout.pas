@@ -1,6 +1,5 @@
-﻿/// <summary>Anordnung des Boards ohne Fenster, VCL und Open Tools API.</summary>
+﻿/// <summary>Anordnung des Boards (#1272) ohne Fenster, VCL und Open Tools API.</summary>
 /// <remarks>
-/// Anordnung des Boards (#1272) ohne Fenster, VCL und Open Tools API:
 /// - Breit stehen die Spalten nebeneinander, gleichmäßig breit und mindestens
 ///   ColumnWidth; schmaler als NarrowWidth untereinander als einklappbare
 ///   Gruppen. Leere Spalten behalten Platz zum Ablegen.

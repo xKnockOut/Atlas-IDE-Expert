@@ -1,8 +1,7 @@
-﻿/// <summary>Ablauf beim Abholen der Rückgabewerte ohne IDE: Aktion je Halt während eines Schritts.</summary>
+﻿/// <summary>Ablauf beim Abholen der Rückgabewerte ohne IDE: Aktion je Halt während eines Schritts (#844).</summary>
 /// <remarks>
-/// Ablauf beim Abholen der Rückgabewerte (#844) ohne IDE. Vor dem Schritt des Benutzers stehen vorübergehende
-/// Haltepunkte auf den end-Zeilen der beobachteten Funktionen (TAtlasReturnWatch); dann läuft der Schritt der IDE.
-/// Jeder Halt kommt hier an und bekommt eine Aktion:
+/// Vor dem Schritt des Benutzers stehen vorübergehende Haltepunkte auf den end-Zeilen der beobachteten Funktionen
+/// (TAtlasReturnWatch); dann läuft der Schritt der IDE. Jeder Halt kommt hier an und bekommt eine Aktion:
 /// - StepOver (F8 über eine Zeile, Tiefe D): Halt an einer beobachteten end-Zeile auf Tiefe D+1: Result auswerten
 ///   (Evaluate), danach „Bis zur Rückkehr“ (Return) zurück in die Aufrufzeile; dort den Schritt mit „Gesamte Routine“
 ///   fortsetzen (StepOver), denn die Zeile kann weitere Funktionen aufrufen. Tiefer (Rekursion): weiterlaufen

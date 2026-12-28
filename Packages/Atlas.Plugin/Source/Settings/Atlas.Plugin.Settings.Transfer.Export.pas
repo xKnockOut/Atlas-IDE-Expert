@@ -1,7 +1,4 @@
-﻿/// <summary>Export der Einstellungen: Bereiche, Zeilen und Text von atlas-settings.json.</summary>
-/// <remarks>
-/// Export der Einstellungen (#723): Bereiche, Zeilen und Text von atlas-settings.json.
-/// </remarks>
+﻿/// <summary>Export der Einstellungen (#723): Bereiche, Zeilen und Text von atlas-settings.json.</summary>
 unit Atlas.Plugin.Settings.Transfer.Export;
 
 interface

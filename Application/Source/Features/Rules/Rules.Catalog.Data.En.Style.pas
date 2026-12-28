@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Style, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnStyle: array[0..1190] of string = (
+  cCatalogLinesEnStyle: array[0..1212] of string = (
     '{',
     '      "id": "unused-local",',
     '      "name": "Unused local variable",',
@@ -233,6 +233,33 @@ const
     '        }',
     '      ],',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "metric-routine-span",',
+    '      "name": "Routine with its local routines too long",',
+    '      "category": "code-smell",',
+    '      "severity": "hint",',
+    '      "group": "style",',
+    '      "description": "The routine including its local routines has more code lines than the limit (default 120). metric-method-length does not count local routines, so a method can grow without bound ' +
+    'inside them. Local routines share their state through the variables of the outer routine without any signature showing it, and they can neither be tested nor reused on their own. Move them into method' +
+    's of a small class whose fields hold the shared variables. Counted from the header to the final end, without blank lines, comments and compiler directives; only the outer routine is reported, and only' +
+    ' when it has local routines (without them metric-method-length applies). Experimental: only active in the strict profile or when switched on in atlas.json. Set the limit with the option max, e.g. \"ru' +
+    'les\": {\"metric-routine-span\": {\"max\": 150}}.",',
+    '      "bad": "procedure TPruefung.Run;\nvar\n  mZeilen: TArray<string>;\n\n  procedure Lesen;    // 50 lines, writes mZeilen\n  procedure Pruefen;  // 60 lines, reads mZeilen\n  procedure Melden;   //' +
+    ' 30 lines, reads mZeilen\n\nbegin\n  Lesen;\n  Pruefen;\n  Melden;\nend;",',
+    '      "good": "type\n  TPruefungLauf = class\n  private\n    FZeilen: TArray<string>;\n    procedure Lesen;\n    procedure Pruefen;\n    procedure Melden;\n  public\n    procedure Run;\n  end;",',
+    '      "options": [',
+    '        {',
+    '          "name": "max",',
+    '          "type": "integer",',
+    '          "default": 120,',
+    '          "description": "Highest allowed number of code lines including local routines."',
+    '        }',
+    '      ],',
+    '      "safeFix": false,',
+    '      "profiles": [',
+    '        "strict"',
+    '      ]',
     '    },',
     '{',
     '      "id": "metric-nesting-depth",',

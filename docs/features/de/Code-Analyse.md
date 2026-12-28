@@ -189,7 +189,7 @@ Zwei Dinge können einander widersprechen, ohne dass es auffällt: eine Regelopt
 
 ## Prüfregeln
 
-**422 Prüfregeln** in vier Kategorien: 277 Fehler, 133 Code-Smells, 7 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**423 Prüfregeln** in vier Kategorien: 277 Fehler, 134 Code-Smells, 7 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 

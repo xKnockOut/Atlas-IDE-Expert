@@ -1,10 +1,8 @@
 ﻿/// <summary>Kennzahlen mehrerer Dateien für Bericht, MCP und Projekt-Zusammenfassung (#66), mit Zwischenspeicher je
 /// Datei; threadsicher.</summary>
 /// <remarks>
-/// Kennzahlen mehrerer Dateien für Bericht, MCP und Projekt-Zusammenfassung
-/// (#66). Ein Zwischenspeicher je Datei (Prüfsumme und Länge des Textes)
-/// erspart nach einem Build das erneute Parsen unveränderter Units.
-/// Threadsicher: Server-Befehl und MCP können gleichzeitig fragen.</remarks>
+/// Ein Zwischenspeicher je Datei (Prüfsumme und Länge des Textes) erspart nach einem Build das erneute Parsen
+/// unveränderter Units. Threadsicher: Server-Befehl und MCP können gleichzeitig fragen.</remarks>
 unit Atlas.Common.Metrics.Collector;
 
 interface

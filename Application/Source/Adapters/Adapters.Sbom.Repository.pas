@@ -39,25 +39,12 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.Tools,
   Core.GitCall;
 
 const
   cFirstLine = #10;
-
-/// <summary>Pfad ohne Unterschied in Schreibweise, Trennern und letztem Trenner.</summary>
-function SamePath(const ALeft, ARight: string): Boolean;
-  function Key(const APath: string): string;
-  begin
-    Result := LowerCase(Trim(APath)).Replace('\', '/');
-    while Result.EndsWith('/') do
-    begin
-      Delete(Result, Length(Result), 1);
-    end;
-  end;
-begin
-  Result := Key(ALeft) = Key(ARight);
-end;
 
 function FirstLineOf(const AText: string): string;
 var
@@ -129,7 +116,7 @@ begin
     Exit;
   end;
   // Nur die Wurzel einer eigenen Arbeitskopie: --show-toplevel nennt sie mit "/" auch unter Windows.
-  if not Run(AFolder, ['rev-parse', '--show-toplevel'], mTop) or not SamePath(mTop, AFolder) then
+  if not Run(AFolder, ['rev-parse', '--show-toplevel'], mTop) or not TPathKeys.Same(mTop, AFolder) then
   begin
     Exit;
   end;

@@ -1,6 +1,5 @@
-﻿/// <summary>„Triviale Zugriffsmethode durch Feld ersetzen“ über das Protokoll.</summary>
+﻿/// <summary>„Triviale Zugriffsmethode durch Feld ersetzen“ über das Protokoll (#717).</summary>
 /// <remarks>
-/// „Triviale Zugriffsmethode durch Feld ersetzen“ über das Protokoll (#717):
 ///   - Code-Aktionen auf einer Property, auf der Deklaration und im Rumpf einer
 ///     trivialen Zugriffsmethode („Zugriffsmethode GetName durch Feld FName
 ///     ersetzen“), nur mit refactoring.inlineAccessor. Mit

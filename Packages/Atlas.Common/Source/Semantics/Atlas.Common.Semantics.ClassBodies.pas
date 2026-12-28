@@ -1,7 +1,5 @@
-﻿/// <summary>Rümpfe der Klassenvervollständigung, gemeinsam für TClassCompletion und TMethodOrder.</summary>
+﻿/// <summary>Rümpfe der Klassenvervollständigung (#1834), gemeinsam für TClassCompletion und TMethodOrder.</summary>
 /// <remarks>
-/// Rümpfe der Klassenvervollständigung (#1834), gemeinsam für TClassCompletion
-/// und TMethodOrder:
 /// - TTypeShape liest aus dem Typ, was die Rümpfe brauchen: Vorfahr, Felder,
 ///   Properties mit read/write und die Kurzbeschreibung der Summary (Form summary).
 /// - RankOf ordnet eine Methode in eine Gruppe (#1836): Lebenszyklus

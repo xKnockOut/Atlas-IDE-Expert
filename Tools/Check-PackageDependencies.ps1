@@ -39,7 +39,8 @@
     Kopien-Sperre: Außerhalb von Packages/Atlas.Text darf im
     implementation-Teil keine Routine wie LineBreakOf, SplitLines, IndentOf,
     IsWordChar, IsIdentChar, IsUtf8, PercentDecode, QuoteArgument (Befehlszeilen:
-    TTextCommandLine) usw. neu entstehen. Erlaubt
+    TTextCommandLine), FileKey, SamePath, SameFolder (Pfade vergleichen:
+    TPathKeys, #4378) usw. neu entstehen. Erlaubt
     sind nur die Fassaden und Sonderfälle in $AllowedLocal, jeweils mit Grund.
     Ebenso für die Token-Helfer (#1979): Innerhalb von Packages/Atlas.Common
     definiert nur Atlas.Common.Pascal.TokenCursor Routinen wie TokenFrom,
@@ -314,7 +315,8 @@ function Get-ClauseEntries([string] $Text, [string] $Keyword) {
 # Kopien-Sperre: Namen, die nur Atlas.Text definieren soll.
 $CopyLockNames = @('LineBreakOf', 'LineBreakIn', 'DetectLineBreak', 'SplitLines', 'StripCr', 'IndentOf', 'IsWordChar',
     'IsIdentChar', 'IsIdentStart', 'DecodeEntities', 'PercentDecode', 'PercentEncode', 'IsUtf8', 'CheckUtf8',
-    'HasPrefix', 'QuoteArgument', 'Collapse', 'CollapseSpace')
+    'HasPrefix', 'QuoteArgument', 'Collapse', 'CollapseSpace', 'FileKey', 'PathKey', 'FolderKey', 'SameFile', 'SamePath',
+    'SameFolder')
 
 # Erlaubte lokale Definitionen ("Unit:Routine") mit Grund. Die Liste soll nur schrumpfen.
 $AllowedLocal = @{
@@ -333,6 +335,7 @@ $AllowedLocal = @{
     'Atlas.Plugin.Completion.SnippetFormat:TAtlasSnippets.IndentOf'    = 'öffentliche Weiterleitung an TTextLines.IndentOf'
     'Atlas.IDE.Editor.MultiCursor.Carets:TAtlasMultiCursor.LineBreakOf'      = 'öffentliche Weiterleitung an TTextLines.LineBreakOf'
     'Atlas.Plugin.Outline.Overloads:Collapse'                          = 'TTextLines.CollapseSpace und dazu kein Leerraum innen an Klammern'
+    'Atlas.Common.Documents.Uris:TDocumentUris.SameFile'               = 'vergleicht file-URIs: Pfade ohne Laufwerk behalten die Schreibweise'
     'Atlas.Common.Testing.AffectedTests:TAffectedTests.Collapse'       = 'fasst Tests zusammen, kein Leerraum'
 }
 
@@ -403,7 +406,6 @@ $TokenAllowedLocal = @{
     'Editing.Unwrap:IsCode'                                  = 'Methodendeklaration von TBuilder'
     'Editing.Unwrap:TBuilder.IsCode'                         = 'Token-Index statt Token, außerhalb des Arrays False'
     'Rules.Builtin.Capture:NextToken'                        = 'sucht ab einem Offset über den Regelkontext und liefert das Token mit out-Parameter'
-    'Rules.Builtin.Todos:IsCode'                             = 'prüft Kommentarzeilen auf auskommentierten Code, keine Token'
     'Editing.SafeDelete:PreviousSolid'                       = 'schließt AIndex ein'
     'Editing.Unwrap:PrevCode'                                = 'Offset im Text statt Token-Index'
     'Editing.Unwrap:TBuilder.PrevCode'                       = 'Offset im Text statt Token-Index'
@@ -1247,7 +1249,7 @@ if (Test-Path $PluginSource) {
 
 # Kopien-Sperre
 $lockPattern = '(?im)^\s*(?:class\s+)?function\s+((?:\w+\.)?(?:' + ($CopyLockNames -join '|') + '))\b'
-foreach ($file in Get-ChildItem -Path (Join-Path $Root 'Packages'), (Join-Path $Root 'Application/Source/Features') -Recurse -File -Include '*.pas') {
+foreach ($file in Get-ChildItem -Path (Join-Path $Root 'Packages'), (Join-Path $Root 'Application/Source') -Recurse -File -Include '*.pas') {
     $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1) -replace '\\', '/'
     if ($relative.StartsWith('Packages/Atlas.Text/')) { continue }
     $text = Remove-PascalNoise ([IO.File]::ReadAllText($file.FullName))

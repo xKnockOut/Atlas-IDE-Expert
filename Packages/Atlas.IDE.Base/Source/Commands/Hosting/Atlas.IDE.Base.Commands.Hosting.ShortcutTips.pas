@@ -1,10 +1,8 @@
-﻿/// <summary>Tastenkürzel-Tipps in der IDE: wer eine Aktion mit Kürzel per Maus aufruft, sieht kurz einen
-/// Tipp.</summary>
+﻿/// <summary>Tastenkürzel-Tipps in der IDE: wer eine Aktion mit Kürzel per Maus aufruft, sieht kurz einen Tipp
+/// (#600).</summary>
 /// <remarks>
-/// Tastenkürzel-Tipps (#600) in der IDE. Wer eine Aktion, für die es ein
-/// Kürzel gibt, per Maus aufruft, sieht kurz unten rechts im Editorfenster einen
-/// Tipp mit dem Kürzel (TAtlasShortcutTipWindow).
-/// Erkennen, wie ein Befehl aufgerufen wurde (vorher geprüft, siehe
+/// Wer eine Aktion, für die es ein Kürzel gibt, per Maus aufruft, sieht kurz unten rechts im Editorfenster einen Tipp
+/// mit dem Kürzel (TAtlasShortcutTipWindow). Erkennen, wie ein Befehl aufgerufen wurde (vorher geprüft, siehe
 /// docs/architektur/Plugin-Dienste.md):
 /// - Aktionen der IDE und anderer Erweiterungen: Application.OnActionExecute
 ///   über TApplicationEvents (mehrere Abonnenten möglich, ändert keine Aktion).

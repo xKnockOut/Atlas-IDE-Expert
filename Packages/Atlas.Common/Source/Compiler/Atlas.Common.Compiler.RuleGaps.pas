@@ -103,6 +103,7 @@ uses
   System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris,
   Atlas.Common.Projects.DelphiVersions;
 
@@ -125,15 +126,15 @@ begin
 end;
 
 /// <summary>Schlüssel für Code und Datei (voller Pfad).</summary>
-function FileKey(const ACode, AFileName: string): string;
+function CodeFileKey(const ACode, AFileName: string): string;
 begin
-  Result := LowerCase(ACode + '|' + AFileName);
+  Result := LowerCase(ACode) + '|' + TPathKeys.KeyOf(AFileName);
 end;
 
 /// <summary>Schlüssel für die Stelle: Code, Datei, Zeile und Text.</summary>
 function SiteKey(const AGap: TRuleGap): string;
 begin
-  Result := Format('%s|%d|%s', [FileKey(AGap.Code, AGap.FileName), AGap.Line, AGap.Text]);
+  Result := Format('%s|%d|%s', [CodeFileKey(AGap.Code, AGap.FileName), AGap.Line, AGap.Text]);
 end;
 
 /// <summary>Schlüssel für den Code allein.</summary>
@@ -330,7 +331,7 @@ begin
     begin
       mFileCode.Code := mExplanation.Message.Code;
       mFileCode.FileName := mExplanation.Message.FileName;
-      if IsCandidate(mExplanation) and mKeys.TryAdd(FileKey(mFileCode.Code, mFileCode.FileName), True) then
+      if IsCandidate(mExplanation) and mKeys.TryAdd(CodeFileKey(mFileCode.Code, mFileCode.FileName), True) then
       begin
         Result[mCount] := mFileCode;
         Inc(mCount);
@@ -357,15 +358,15 @@ begin
   try
     for mFileCode in ACompared do
     begin
-      mReplaced.AddOrSetValue(FileKey(mFileCode.Code, mFileCode.FileName), True);
+      mReplaced.AddOrSetValue(CodeFileKey(mFileCode.Code, mFileCode.FileName), True);
     end;
     for mGap in ANew do
     begin
-      mReplaced.AddOrSetValue(FileKey(mGap.Code, mGap.FileName), True);
+      mReplaced.AddOrSetValue(CodeFileKey(mGap.Code, mGap.FileName), True);
     end;
     for mGap in AStored do
     begin
-      if (mGap.Date >= ANow - cKeepDays) and not mReplaced.ContainsKey(FileKey(mGap.Code, mGap.FileName)) then
+      if (mGap.Date >= ANow - cKeepDays) and not mReplaced.ContainsKey(CodeFileKey(mGap.Code, mGap.FileName)) then
       begin
         Result[mCount] := mGap;
         Inc(mCount);

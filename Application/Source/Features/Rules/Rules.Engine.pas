@@ -1,9 +1,8 @@
 ﻿/// <summary>Führt die Prüfregeln auf einer Datei aus und beachtet Schweregrad, Ausschlüsse und Ausnahmen aus
 /// atlas.json.</summary>
 /// <remarks>
-/// Führt Prüfregeln auf einer Datei aus. Beachtet aus atlas.json den
-/// Schweregrad je Regel ("off" schaltet ab), den globalen Ausschluss und die
-/// Ausnahmen je Regel in den Optionen:
+/// Beachtet aus atlas.json den Schweregrad je Regel ("off" schaltet ab), den globalen Ausschluss und die Ausnahmen je
+/// Regel in den Optionen:
 ///   "rules": { "empty-except": { "severity": "hint", "exclude": ["Legacy/**", "Alt.Unit"] } }
 /// Muster in "exclude" gelten für den relativen Pfad (Glob) oder den Unit-Namen.
 /// Danach filtert sie Treffer, die per Kommentar unterdrückt sind.
@@ -63,8 +62,7 @@
 /// Unit. rule-failed lässt sich nicht per Kommentar unterdrücken; eine
 /// gescheiterte Regel gilt nicht als gelaufen, ihr lsp-ignore also nicht als
 /// unnötig. Nur der Abbruch beendet den Lauf, auch wenn er während des Fehlers
-/// einer Regel eintritt: dann als ERuleCheckCancelled, nicht als deren Ausnahme.
-/// </remarks>
+/// einer Regel eintritt: dann als ERuleCheckCancelled, nicht als deren Ausnahme.</remarks>
 unit Rules.Engine;
 
 interface

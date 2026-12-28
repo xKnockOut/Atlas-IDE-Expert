@@ -1,15 +1,12 @@
 ﻿/// <summary>Tastatur-Hook des Hauptthreads für die Atlas-Fenster, nur installiert, solange ein Fenster Tasten braucht
 /// (#410, #436).</summary>
 /// <remarks>
-/// Tastatur-Hook des Hauptthreads für die Fenster von Atlas (#410, #436). Er ist
-/// nur installiert, solange mindestens ein Fenster offen ist und Tasten braucht;
-/// sonst berührt Atlas keine Taste. Keine Tastaturbindung der IDE: Eine Bindung für
-/// Pfeile, Enter, Tab, Pos1, Ende oder Esc nimmt sie dem Editor auch bei
-/// geschlossenem Fenster weg, weil er sie ohne eigenen Handler verarbeitet.
-/// Die Clients werden nach Priorität gefragt (kleiner zuerst): Esc schließt zuerst
-/// die Vervollständigung, dann den Parameter-Hint. Gewollte Tasten erreichen den
-/// Editor nicht (Drücken und Loslassen) und werden per ForceQueue nach der
-/// Nachrichtenverarbeitung ausgeführt, nicht im Hook.</remarks>
+/// Er ist nur installiert, solange mindestens ein Fenster offen ist und Tasten braucht; sonst berührt Atlas keine
+/// Taste. Keine Tastaturbindung der IDE: Eine Bindung für Pfeile, Enter, Tab, Pos1, Ende oder Esc nimmt sie dem Editor
+/// auch bei geschlossenem Fenster weg, weil er sie ohne eigenen Handler verarbeitet. Die Clients werden nach Priorität
+/// gefragt (kleiner zuerst): Esc schließt zuerst die Vervollständigung, dann den Parameter-Hint. Gewollte Tasten
+/// erreichen den Editor nicht (Drücken und Loslassen) und werden per ForceQueue nach der Nachrichtenverarbeitung
+/// ausgeführt, nicht im Hook.</remarks>
 unit Atlas.ToolsApi.Keys.Hook;
 
 interface

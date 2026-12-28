@@ -1,8 +1,6 @@
-﻿/// <summary>Haltepunkte auf Methoden als Datentypen, Verträge und Logik für das Hosting.</summary>
-/// <remarks>
-/// Methoden-Haltepunkte (#580) als Datentypen und Verträge für Logik und Hosting (#3093). Anfrage und Antwort rechnet
-/// Atlas.IDE.Debugger.Debug.MethodBreakpoints; das Hosting erreicht sie über TAtlasMethodBreakpointsLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+﻿/// <summary>Haltepunkte auf Methoden als Datentypen, Verträge und Logik für das Hosting (#580, #3093).</summary>
+/// <remarks>Anfrage und Antwort rechnet Atlas.IDE.Debugger.Debug.MethodBreakpoints; das Hosting erreicht sie über
+/// TAtlasMethodBreakpointsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints;
 
 interface

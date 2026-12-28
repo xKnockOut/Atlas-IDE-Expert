@@ -112,6 +112,7 @@ uses
   Atlas.Common.History.ChangedFiles,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Core.Bootstrap;
 
@@ -171,12 +172,6 @@ begin
   end;
 end;
 
-/// <summary>Pfad zum Vergleichen: Trenner vereinheitlicht.</summary>
-function SamePath(const AFileName: string): string;
-begin
-  Result := StringReplace(AFileName, '/', '\', [rfReplaceAll]);
-end;
-
 class function TCoreAffectedTests.OnlyFiles(const AInputs: TArray<TAffectedInput>;
   const AFiles: TArray<string>): TArray<TAffectedInput>;
 var
@@ -193,7 +188,7 @@ begin
   begin
     for mFile in AFiles do
     begin
-      if SameText(SamePath(mInput.FileName), SamePath(mFile)) then
+      if TPathKeys.Same(mInput.FileName, mFile) then
       begin
         Result := Result + [mInput];
         Break;

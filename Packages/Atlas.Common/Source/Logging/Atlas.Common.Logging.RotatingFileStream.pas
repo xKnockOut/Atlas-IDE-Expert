@@ -1,8 +1,6 @@
 ﻿/// <summary>Schreibstrom für Logdatei und Mitschnitt (#283) mit geteiltem Lesen, Ausweichdatei bei Belegung und
 /// Rotation nach Größe; nicht threadsicher.</summary>
 /// <remarks>
-/// Schreibstrom für Logdatei und Mitschnitt (#283).
-///
 /// - Andere Prozesse dürfen die Datei lesen, aber nicht gleichzeitig hinein-
 ///   schreiben, damit sich Zeilen nicht mischen. Ist die Datei schon von einem
 ///   zweiten Server belegt, weicht der Strom auf "&lt;Name&gt;.&lt;Kennung&gt;.&lt;Endung&gt;"

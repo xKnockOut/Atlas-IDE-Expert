@@ -1,9 +1,7 @@
-﻿/// <summary>Knopf „Sprechende Namen“ der Designer-Leiste in der IDE.</summary>
+﻿/// <summary>Knopf „Sprechende Namen“ der Designer-Leiste (#608) in der IDE.</summary>
 /// <remarks>
-/// Knopf „Sprechende Namen“ der Designer-Leiste (#608) in der IDE: sammelt die
-/// Komponenten des aktiven Formulars mit Standardnamen (Button1, Edit3),
-/// schlägt mit TAtlasNameSuggest Namen vor und benennt die im Dialog
-/// markierten um.
+/// Sammelt die Komponenten des aktiven Formulars mit Standardnamen (Button1, Edit3), schlägt mit TAtlasNameSuggest
+/// Namen vor und benennt die im Dialog markierten um.
 /// - Eingaben: Caption bzw. Text, Label (FocusControl oder Lage im selben
 ///   Parent, in Pixeln der DFM), Namen der zugewiesenen Handler, DataField.
 /// - Umbenennen über den Designer: Name setzen benennt das Feld in der Unit um,

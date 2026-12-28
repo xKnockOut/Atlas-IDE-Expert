@@ -1,10 +1,8 @@
-﻿/// <summary>Gemeinsame Typen des Features Editing.</summary>
+﻿/// <summary>Gemeinsame Typen des Features Editing (#1450).</summary>
 /// <remarks>
-/// Gemeinsame Typen des Features Editing (#1450): Umgebung der uses-Aktionen
-/// (#284) und alles, was die Schnellbefehle mit "/" (#293) untereinander
-/// austauschen. Die Befehls-Units (*Commands) binden nur diese Unit ein, das
-/// Register in Editing.SlashCommands bindet die Befehls-Units ein;
-/// so entsteht kein Unit-Zyklus.</remarks>
+/// Umgebung der uses-Aktionen (#284) und alles, was die Schnellbefehle mit "/" (#293) untereinander austauschen. Die
+/// Befehls-Units (*Commands) binden nur diese Unit ein, das Register in Editing.SlashCommands bindet die Befehls-Units
+/// ein; so entsteht kein Unit-Zyklus.</remarks>
 unit Editing.Contract;
 
 interface

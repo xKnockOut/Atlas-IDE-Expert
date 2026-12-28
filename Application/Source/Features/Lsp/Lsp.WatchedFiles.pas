@@ -1,9 +1,6 @@
 ﻿/// <summary>Dateiänderungen außerhalb des Editors (workspace/didChangeWatchedFiles): meldet nach initialized die
 /// Beobachter an und reicht Änderungen weiter.</summary>
-/// <remarks>
-/// Dateiänderungen außerhalb des Editors (workspace/didChangeWatchedFiles).
-///
-/// Nach initialized meldet RegisterWatchers per client/registerCapability
+/// <remarks>Nach initialized meldet RegisterWatchers per client/registerCapability
 /// Dateibeobachter für Quelltexte und Projektdateien an, sofern der Client
 /// das dynamisch unterstützt. Eingehende Änderungen werden in Pfade
 /// übersetzt und über OnChanged weitergegeben; die Komposition aktualisiert

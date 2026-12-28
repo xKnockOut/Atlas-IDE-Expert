@@ -1,7 +1,5 @@
-﻿/// <summary>Tracker-Zustand und Kommentar beim Beginnen und Beenden, ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Tracker-Zustand und Kommentar beim Beginnen und Beenden (#1266), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Tracker-Zustand und Kommentar beim Beginnen und Beenden (#1266), ohne VCL
-/// und Open Tools API.
 /// - TAtlasTrackerSyncOptions: Einstellungen issues.syncState, .stateField,
 ///   .assigneeField, .startState, .assignOnStart, .startComment, .endStates
 ///   und .endComment; ForConnection setzt die Werte der Verbindung mit

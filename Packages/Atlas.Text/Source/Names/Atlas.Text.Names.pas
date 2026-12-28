@@ -5,7 +5,7 @@
 /// Plugin): letzter Teil eines qualifizierten Namens, Name mit Container,
 /// Unit-Name einer .pas-Datei, Quelltextdateien (.pas, .dpr, .dpk), Namen ohne
 /// Typparameter, &amp;-Präfix oder T-Präfix, Namenslisten mit Kommas, Kennungen ohne
-/// führendes "#", Ordnerschlüssel und Pfade relativ zu einem Wurzelordner.</remarks>
+/// führendes "#" und Pfade relativ zu einem Wurzelordner.</remarks>
 unit Atlas.Text.Names;
 
 interface
@@ -54,8 +54,6 @@ type
     /// <summary>Gleich viele Typnamen und paarweise gleich ohne Leerraum und Groß-/Kleinschreibung
     /// (TList&lt;Integer&gt; = tlist&lt; integer &gt;)?</summary>
     class function SameTypes(const A, B: TArray<string>): Boolean; static;
-    /// <summary>Schlüssel eines Ordners: klein, mit "\" und ohne Trenner am Ende.</summary>
-    class function FolderKey(const AFolder: string): string; static;
     /// <summary>AFileName relativ zu ARoot, wenn es darunter liegt; sonst unverändert.</summary>
     class function RelativeTo(const ARoot, AFileName: string): string; static;
   end;
@@ -278,15 +276,6 @@ begin
   if AInterface then
   begin
     Result := 'interface';
-  end;
-end;
-
-class function TTextNames.FolderKey(const AFolder: string): string;
-begin
-  Result := LowerCase(StringReplace(AFolder, '/', '\', [rfReplaceAll]));
-  while (Length(Result) > 1) and (Result[Length(Result)] = '\') do
-  begin
-    Delete(Result, Length(Result), 1);
   end;
 end;
 

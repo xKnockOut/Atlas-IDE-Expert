@@ -1,9 +1,6 @@
 ﻿/// <summary>Mehrere Projektordner in einem Editorfenster (Multi-Root-Workspaces): Ordner aus initialize und
 /// didChangeWorkspaceFolders, dazu das Projekt je Ordner.</summary>
-/// <remarks>
-/// Mehrere Projektordner in einem Editorfenster (Multi-Root-Workspaces).
-///
-/// Die Ordner kommen aus workspaceFolders in initialize (sonst rootUri bzw.
+/// <remarks>Die Ordner kommen aus workspaceFolders in initialize (sonst rootUri bzw.
 /// rootPath als einziger Ordner) und ändern sich über
 /// workspace/didChangeWorkspaceFolders. FolderOf ordnet einer Datei den
 /// innersten Ordner zu, der sie enthält.

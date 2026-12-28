@@ -138,8 +138,6 @@ type
     class function Number(const AAnswer: TJSONObject; const AName: string): Integer; static;
     /// <summary>Länge der Liste im Feld AName der Antwort; 0, wenn das Feld fehlt oder keine Liste ist.</summary>
     class function Count(const AAnswer: TJSONObject; const AName: string): Integer; static;
-    /// <summary>Zeilenumbruch des Textes: CRLF, wenn er eins enthält, sonst LF.</summary>
-    class function LineBreakOf(const AText: string): string; static;
     /// <summary>Lesen einer Datei (offenes Dokument vor der Platte) für die Kontexte der Refactorings.</summary>
     property Reader: TReferenceReadText read FServices.ReadText;
     /// <summary>uses-Umfeld einer Datei; als Wert für Kontexte (geerbte Methoden als Methodenreferenz bringen Free
@@ -370,15 +368,6 @@ begin
   if mValue is TJSONArray then
   begin
     Result := TJSONArray(mValue).Count;
-  end;
-end;
-
-class function TShellRefactoringPart.LineBreakOf(const AText: string): string;
-begin
-  Result := #10;
-  if Pos(#13#10, AText) > 0 then
-  begin
-    Result := #13#10;
   end;
 end;
 

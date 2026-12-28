@@ -1,7 +1,6 @@
 ﻿/// <summary>„Branch anlegen“ in der IDE: Dialog zeigen, Werte vom Server holen und die Schritte im Hintergrund
-/// ausführen.</summary>
+/// ausführen (#1288).</summary>
 /// <remarks>
-/// „Branch anlegen“ in der IDE (#1288).
 /// - Ask: Dialog „Branch anlegen“ (TAtlasBranchDialog, modal, Thema der IDE).
 ///   Braucht der Plan Werte vom Server (SVN: HEAD-Revision des Hauptbranchs),
 ///   holt sie IAtlasVcsService.Run im Hintergrund mit dem Zeitlimit aus #1285;

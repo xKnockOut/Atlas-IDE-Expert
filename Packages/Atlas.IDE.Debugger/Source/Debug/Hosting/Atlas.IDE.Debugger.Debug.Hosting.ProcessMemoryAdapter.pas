@@ -1,12 +1,9 @@
 ﻿/// <summary>Speicher des debuggten Programms für die Objektzählung (#858, experimentell), dünner Adapter auf
 /// Windows.</summary>
-/// <remarks>
-/// Speicher des debuggten Programms für die Objektzählung (#858, experimentell), dünner Adapter auf Windows:
-/// Bereiche über VirtualQueryEx, Inhalt über ReadProcessMemory, geöffnet mit PROCESS_QUERY_INFORMATION und
-/// PROCESS_VM_READ. Gelesen wird nur, nichts geschrieben.
-/// Eine 32-Bit-IDE erreicht den Speicher eines 64-Bit-Programms oberhalb von 4 GB nicht über diese Aufrufe; dann
-/// nimmt der Adapter die 64-Bit-Fassungen NtWow64QueryVirtualMemory64 und NtWow64ReadVirtualMemory64 aus der
-/// ntdll der WOW64-Schicht. Fehlen sie, meldet Open den Grund.</remarks>
+/// <remarks>Bereiche über VirtualQueryEx, Inhalt über ReadProcessMemory, geöffnet mit PROCESS_QUERY_INFORMATION und
+/// PROCESS_VM_READ. Gelesen wird nur, nichts geschrieben. Eine 32-Bit-IDE erreicht den Speicher eines 64-Bit-Programms
+/// oberhalb von 4 GB nicht über diese Aufrufe; dann nimmt der Adapter die 64-Bit-Fassungen NtWow64QueryVirtualMemory64
+/// und NtWow64ReadVirtualMemory64 aus der ntdll der WOW64-Schicht. Fehlen sie, meldet Open den Grund.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter;
 
 interface

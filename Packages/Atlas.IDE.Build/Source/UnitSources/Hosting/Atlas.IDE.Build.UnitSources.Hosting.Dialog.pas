@@ -1,6 +1,5 @@
-﻿/// <summary>Modaler Dialog „Suchpfad-Doktor“, reine VCL, im Code gebaut.</summary>
+﻿/// <summary>Modaler Dialog „Suchpfad-Doktor“ (#2624), reine VCL, im Code gebaut.</summary>
 /// <remarks>
-/// Modaler Dialog „Suchpfad-Doktor“ (#2624), reine VCL, im Code gebaut:
 /// - Oben die Zusammenfassung (Zahl der Auffälligkeiten, Hinweis „unsicher“), darunter je Fundort einer Unit eine Zeile
 ///   in der Reihenfolge des Compilers: Unit, Rolle (gewinnt, sonst außerdem), Ordner, .pas und .dcu mit Datum und
 ///   Größe, bei der ersten Zeile der Unit die Auffälligkeiten.

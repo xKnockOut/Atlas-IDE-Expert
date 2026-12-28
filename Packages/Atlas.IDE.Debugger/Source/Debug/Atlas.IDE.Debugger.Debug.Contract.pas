@@ -1,7 +1,5 @@
 ﻿/// <summary>Verträge des Debuggers ohne Open Tools API, die die IDE-Schicht erfüllt und die Tests fälschen.</summary>
 /// <remarks>
-/// Verträge des Debuggers ohne Open Tools API, die die IDE-Schicht erfüllt und
-/// die Tests fälschen:
 ///   - IAtlasDebugListener: Zuhörer der Debug-Sitzung (Atlas.IDE.Debugger.Debug.Phases).
 ///   - IAtlasDebugTarget: der Debugger, wie ihn die Phasen der Sitzung sehen
 ///     (Atlas.IDE.Debugger.Debug.Phases).

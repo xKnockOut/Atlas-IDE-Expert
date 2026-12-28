@@ -1,6 +1,5 @@
-﻿/// <summary>Einfügen als Delphi-Typen über das Protokoll: Befehl atlas.server.pasteAs.</summary>
+﻿/// <summary>Einfügen als Delphi-Typen (#2558) über das Protokoll: Befehl atlas.server.pasteAs.</summary>
 /// <remarks>
-/// Einfügen als Delphi-Typen (#2558) über das Protokoll: Befehl atlas.server.pasteAs.
 ///   [uri, line, text, {"rootName": "TRoot", "objectKind": "record"|"class"}, options?]
 ///   line (0-basiert) ist die Zeile der Einfügestelle in uri (Dokument vorher geschickt); text der Inhalt der
 ///   Zwischenablage; options die FormattingOptions des Editors ({tabSize, insertSpaces}), darüber gelten

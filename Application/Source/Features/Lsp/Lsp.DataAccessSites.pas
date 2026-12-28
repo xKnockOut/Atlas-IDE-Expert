@@ -1,9 +1,6 @@
 ﻿/// <summary>Befehl atlas.server.dataAccessSites (#870): eigene Aufrufstellen von Datenbank- und HTTP-Klassen für
 /// „Anhalten bei Datenzugriff“ im IDE-Plugin.</summary>
-/// <remarks>
-/// Befehl atlas.server.dataAccessSites (#870): eigene Aufrufstellen von
-/// Datenbank- und HTTP-Klassen für „Anhalten bei Datenzugriff“ im IDE-Plugin.
-/// Argumente: [uri, classes]
+/// <remarks>Argumente: [uri, classes]
 ///   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
 ///     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
 ///     wie bei atlas.server.eventHandlers.

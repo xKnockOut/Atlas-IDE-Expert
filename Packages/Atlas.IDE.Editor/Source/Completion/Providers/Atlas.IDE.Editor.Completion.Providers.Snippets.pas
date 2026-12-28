@@ -1,11 +1,8 @@
-﻿/// <summary>Code-Vorlagen als Datenquelle der Vervollständigung, lokal ohne Server.</summary>
+﻿/// <summary>Code-Vorlagen als Datenquelle der Vervollständigung, lokal ohne Server (#51, #408).</summary>
 /// <remarks>
-/// Code-Vorlagen als Datenquelle der Vervollständigung (#51, #408): lokal,
-/// ohne Server. Vorlagen stehen nur am Anfang einer Anweisung bzw. Deklaration
-/// (vor dem getippten Wort nur Einrückung), nicht hinter einem Punkt, nicht in
-/// Kommentaren oder Strings und nicht in Listen mit Auslösezeichen ("[", ";").
-/// Die Liste filtert über das Kürzel; Detail ist der Name, das Detailpanel
-/// zeigt Beschreibung und Text.</remarks>
+/// Vorlagen stehen nur am Anfang einer Anweisung bzw. Deklaration (vor dem getippten Wort nur Einrückung), nicht
+/// hinter einem Punkt, nicht in Kommentaren oder Strings und nicht in Listen mit Auslösezeichen ("[", ";"). Die Liste
+/// filtert über das Kürzel; Detail ist der Name, das Detailpanel zeigt Beschreibung und Text.</remarks>
 unit Atlas.IDE.Editor.Completion.Providers.Snippets;
 
 interface
