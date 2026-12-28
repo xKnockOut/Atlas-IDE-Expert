@@ -25,6 +25,10 @@ type
     procedure FixWithoutSysUtils;
     [Test]
     procedure SetupFixture;
+    /// <summary>Felder mit ausgeschriebenem Typ haben keinen Typnamen; die übrigen prüft die Regel trotzdem (#4407).
+    /// </summary>
+    [Test]
+    procedure FieldsWithoutTypeName;
     [Test]
     procedure SilentOutsideTests;
     [Test]
@@ -187,6 +191,20 @@ begin
   mSource := StringReplace(TestUnit('    FFake: TFake;'#10, '  FFake := TFake.Create;'#10, '  FFake.Free;'#10),
     '[TearDown]', '[TearDownFixture]', []);
   Assert.AreEqual(1, Integer(Length(Findings(mSource))));
+end;
+
+procedure TDUnitXSetupNotTornDownTests.FieldsWithoutTypeName;
+const
+  cTypes: array[0..5] of string = ('array[Boolean] of string', 'array[0..3] of Integer', 'array of string',
+    'set of Byte', '^Integer', 'procedure of object');
+var
+  mType: string;
+begin
+  for mType in cTypes do
+  begin
+    Assert.AreEqual('28: FFake wird in Setup erzeugt, aber in TearDown nicht freigegeben: Jeder Test leckt ein TFake.',
+      Messages(TestUnit('    FOther: ' + mType + ';'#10'    FFake: TFake;'#10, '  FFake := TFake.Create;'#10, '')), mType);
+  end;
 end;
 
 procedure TDUnitXSetupNotTornDownTests.SilentOutsideTests;
