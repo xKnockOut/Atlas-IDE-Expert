@@ -28,6 +28,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesLocator,
@@ -100,7 +101,7 @@ type
     procedure FillHashes(var AFiles: TArray<TFingerprintFile>);
     function DependentsTable(const AOptions: TUsesGraphOptions; const ANames: TArray<string>;
       ATable: TDictionary<string, TArray<string>>): Boolean;
-    /// <summary>Zeitstempel von AFileName in Millisekunden: über den gesetzten Rückruf FStampOf (Tests), sonst von
+    /// <summary>Zeitstempel von AFileName in Millisekunden: über den gesetzten Rückruf FStampOf (in Tests), sonst von
     /// der Platte; False, wenn die Datei fehlt.</summary>
     function FileStamp(const AFileName: string; out AStamp: Int64): Boolean;
     function AnyDcuFound(const AOutput: string; const AFiles: TArray<TFingerprintFile>): Boolean;
@@ -143,6 +144,7 @@ type
     function CurrentFiles(const AProject, AConfig, APlatform: string; out AFiles: TArray<TFingerprintFile>;
       out APending: Boolean): Boolean;
     /// <summary>Zeitstempel der Dateien (Tests); nil = von der Platte.</summary>
+    [TestSeam]
     property StampOf: TLspFingerprintStamp read FStampOf write FStampOf;
   end;
 

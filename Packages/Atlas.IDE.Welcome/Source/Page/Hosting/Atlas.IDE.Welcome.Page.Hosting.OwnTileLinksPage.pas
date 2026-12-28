@@ -16,6 +16,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileInput,
   Atlas.IDE.Welcome.Page.Hosting.OwnTilePages,
@@ -82,8 +83,10 @@ type
     /// <summary>„Entfernen“.</summary>
     property RemoveButton: TButton read FRemove;
     /// <summary>Statt TAtlasOwnTileLinkDialog (Tests).</summary>
+    [TestSeam]
     property OnEditLink: TAtlasOwnTileLinkEdit read FOnEditLink write FOnEditLink;
     /// <summary>Statt der Suchliste der Befehle (Tests).</summary>
+    [TestSeam]
     property OnPickCommand: TAtlasOwnTileCommandPick read FOnPickCommand write FOnPickCommand;
   end;
 

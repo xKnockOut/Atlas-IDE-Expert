@@ -32,6 +32,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Metrics.Contract,
@@ -125,9 +126,11 @@ type
       overload;
     /// <summary>Wie oft wirklich gerechnet, der Verlauf gelesen bzw. ein Methodenverlauf gelesen wurde (Tests).
     /// </summary>
+    [TestSeam]
     function Computations: Integer;
     /// <summary>Wie oft der Verlauf wirklich aus der Versionsverwaltung gelesen wurde (Tests); liest unter der
     /// Sperre.</summary>
+    [TestSeam]
     function HistoryReads: Integer;
   end;
 

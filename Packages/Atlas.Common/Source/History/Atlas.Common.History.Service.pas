@@ -21,6 +21,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.Contract;
 
@@ -93,6 +94,7 @@ type
     /// </summary>
     class function FindRoutine(const AText, AName: string; out AFirstLine, ALastLine: Integer): Boolean; static;
     /// <summary>Gemerkte Ergebnisse (für Tests).</summary>
+    [TestSeam]
     function CachedCount: Integer;
   end;
 

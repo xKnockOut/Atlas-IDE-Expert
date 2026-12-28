@@ -35,6 +35,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Vcl.Menus,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Analysis.Hotspots.Contract,
   Atlas.IDE.Analysis.Hotspots.Hosting.Chart;
 
@@ -153,8 +154,10 @@ type
     /// <summary>Zeile für Zeile der Text einer Liste (für Tests und Bildschirmleser).</summary>
     function HotspotText: TArray<string>;
     /// <summary>Zeilen der Liste „Änderungskopplung“ als Text (für Tests).</summary>
+    [TestSeam]
     function CouplingText: TArray<string>;
     /// <summary>Zeilen der Liste „Verlauf“ als Text (für Tests).</summary>
+    [TestSeam]
     function HistoryText: TArray<string>;
     /// <summary>Gezeigte Daten der letzten Antwort.</summary>
     property Model: TAtlasHotspotModel read FState.Model;

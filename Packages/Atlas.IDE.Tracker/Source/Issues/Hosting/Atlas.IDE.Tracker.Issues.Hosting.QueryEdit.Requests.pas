@@ -91,7 +91,7 @@ type
     property Answer: TAtlasQueryAnswer read FAnswer;
     /// <summary>Hilfe beim Tippen; nil = keine Fragen.</summary>
     property Assist: IAtlasQueryAssist read FAssist write FAssist;
-    /// <summary>Wartezeit in Millisekunden; 0 = sofort fragen (Tests).</summary>
+    /// <summary>Wartezeit in Millisekunden; 0 = sofort fragen, so in Tests.</summary>
     property DelayMs: Integer read FDelayMs write FDelayMs;
     /// <summary>Steht eine Antwort noch aus?</summary>
     property Waiting: Boolean read GetWaiting;

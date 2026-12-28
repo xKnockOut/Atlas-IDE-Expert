@@ -27,6 +27,7 @@ uses
   System.SysUtils,
   System.Diagnostics,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.ServerStatus,
@@ -107,10 +108,13 @@ type
     /// Zählung im Hintergrund und wartet nie auf sie.</summary>
     function Report(const AIndex: ISymbolIndex; const AScope: TIndexResolutionScope): TIndexResolutionReport;
     /// <summary>Wartet, bis keine Zählung mehr läuft (Tests).</summary>
+    [TestSeam]
     procedure WaitIdle;
     /// <summary>Wie oft gezählt wurde (Tests).</summary>
+    [TestSeam]
     function Counts: Integer;
     /// <summary>Wie viele Units die letzte vollständige Zählung neu gezählt hat (Tests).</summary>
+    [TestSeam]
     function LastCounted: Integer;
   end;
 

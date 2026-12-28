@@ -14,6 +14,7 @@ interface
 uses
   System.Classes,
   System.Types,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Base.Outline.Hosting.CrumbCardPlan,
   Atlas.Vcl.Popup.Window;
 
@@ -42,6 +43,7 @@ type
     /// <summary>Karte mit der linken oberen Ecke an APoint (Bildschirmkoordinaten).</summary>
     procedure ShowCard(const ACard: TAtlasCrumbCard; const APoint: TPoint);
     /// <summary>Größe der Karte (ohne zu zeigen), für Tests.</summary>
+    [TestSeam]
     function Measure(const ACard: TAtlasCrumbCard): TSize;
     /// <summary>Text der Zeile ARow, wie er in der Karte steht.</summary>
     class function RowCaption(const ARow: TAtlasCardRow): string; static;

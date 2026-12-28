@@ -17,7 +17,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  Atlas.Text.TestSeam;
 
 type
 {$SCOPEDENUMS ON}
@@ -78,8 +79,10 @@ type
     /// Aufrufer, die gerade nicht rechnen lassen wollen (Pause, Indexaufbau).</summary>
     function Peek(const AScope, AKey: string): TDocTreeOutcome;
     /// <summary>Wartet, bis kein Arbeiter mehr rechnet (Tests).</summary>
+    [TestSeam]
     procedure WaitIdle;
     /// <summary>Wie oft gerechnet wurde (Tests).</summary>
+    [TestSeam]
     function Jobs: Integer;
   end;
 

@@ -21,6 +21,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.ExtCtrls,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Forms.Dialog;
@@ -54,6 +55,7 @@ type
     /// <summary>Modal zeigen.</summary>
     class procedure Execute(const AView: TAtlasBenchmarkView); static;
     /// <summary>Liste der Messungen (für Tests).</summary>
+    [TestSeam]
     property List: TAtlasListView read FList;
   end;
 

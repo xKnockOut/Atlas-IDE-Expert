@@ -26,6 +26,7 @@ uses
   System.SyncObjs,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.Common.CommitMessage.Progress;
 
 type
@@ -79,6 +80,7 @@ type
     /// oder bricht ihn ab. EJsonRpcError, wenn die Rechnung gescheitert ist. Die Antwort gehört dem Aufrufer.</summary>
     function Execute(const AArguments: TJSONArray; const AStart: TCommitJobStart): TJSONValue;
     /// <summary>Zahl der Aufträge, deren Thread noch läuft (Tests).</summary>
+    [TestSeam]
     function Running: Integer;
   end;
 

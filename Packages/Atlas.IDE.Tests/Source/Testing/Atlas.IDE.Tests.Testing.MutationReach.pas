@@ -85,7 +85,7 @@ type
     /// <summary>Entscheidung je Job von AJobs, in derselben Reihenfolge.</summary>
     class function ForJobs(const AJobs: TArray<TAtlasMutationJob>; const ACovered: TAtlasCoveredUnit;
       const AHits: TAtlasMutationHits): TArray<TAtlasMutationReach>; static;
-    /// <summary>Wie viele der Entscheidungen AReaches Tests auswählen (Tests) bzw. keinen finden (None).</summary>
+    /// <summary>Wie viele der Entscheidungen AReaches Tests auswählen (Art Tests) bzw. keinen finden (None).</summary>
     class function CountOf(const AReaches: TArray<TAtlasMutationReach>; AKind: TAtlasMutationReachKind): Integer;
       static;
     /// <summary>Namen für --run des Jobs AIndex; nil = alle Tests (auch jenseits der Entscheidungen).</summary>

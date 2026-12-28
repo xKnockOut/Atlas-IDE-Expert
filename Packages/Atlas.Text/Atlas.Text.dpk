@@ -71,6 +71,7 @@ contains
   Atlas.Text.DocFolders in 'Source\DocFolders\Atlas.Text.DocFolders.pas',
   Atlas.Text.Files in 'Source\Files\Atlas.Text.Files.pas',
   Atlas.Text.Locked in 'Source\Locked\Atlas.Text.Locked.pas',
+  Atlas.Text.TestSeam in 'Source\TestSeam\Atlas.Text.TestSeam.pas',
   Atlas.Text.Reporting in 'Source\Reporting\Atlas.Text.Reporting.pas',
   Atlas.Text.Csv in 'Source\Csv\Atlas.Text.Csv.pas',
   Atlas.Text.FormatSpecifiers in 'Source\FormatSpecifiers\Atlas.Text.FormatSpecifiers.pas',

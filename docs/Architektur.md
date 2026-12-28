@@ -297,6 +297,10 @@ Jedes Mitglied im interface-Teil, gleich welcher Sichtbarkeit, und jede Unit sel
 
 Verweise zeigen nur auf Quellen, die im Repository liegen oder öffentlich sind (Issues, Dateien, Dokumentation). Steht eine Entscheidung woanders, gehört ihr Grund in einem Halbsatz an die Stelle. Das gilt auch für Mockups, Entwurfsrunden und Varianten aus Gesprächen und für datierte Quellen wie „Diagnoselog vom …“ oder „Rückmeldung vom …“: An ihre Stelle tritt die Messung oder der Grund selbst („gemessen 3 GB bei acht Projekten“, „sonst …“).
 
+### Testnähte (#4368)
+
+Eine Methode oder Eigenschaft, die nur wegen der Tests öffentlich ist oder nur von ihnen benutzt wird, trägt `[TestSeam]` (`Atlas.Text.TestSeam`) und in der Doku „(für Tests)“. `Tools/Check-DocComments.ps1` meldet die Doku ohne Attribut. Für `unused-public-member` gilt ein Mitglied mit Attribut als verwendet; mit `testsCountAsUse = false` meldet die Regel so nur Mitglieder, die ungekennzeichnet allein in Tests vorkommen. Nutzt auch Produktivcode das Mitglied, ist es keine Testnaht („auch für Tests“). Besser als eine Naht ist ein Test über die gewöhnliche Schnittstelle.
+
 ## Tests
 
 - Unit-Tests mit DUnitX je Unit in `Tests/<Ausgabeartefakt>/<Feature>/`.

@@ -20,6 +20,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Groups,
@@ -68,6 +69,7 @@ type
     /// <summary>Zum Testen: Zeile mit dem Stand der Packages.</summary>
     function PackagesText: string;
     /// <summary>Text der Suche setzen (Tests) und Treffer zeigen.</summary>
+    [TestSeam]
     procedure SearchFor(const AText: string);
     /// <summary>Zum Testen: Zeilen der Treffer.</summary>
     function HitTexts: TArray<string>;

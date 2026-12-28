@@ -272,7 +272,7 @@ type
     property OpenJobs: TPullOpenJobs read FOpenJobs;
     /// <summary>Ohne Provider gilt der Index als fertig.</summary>
     property Busy: TPullBusy read FBusy write SetBusy;
-    /// <summary>Zeitlimit des Watchdogs; ohne Provider (Tests) gilt WaitMs unverändert.</summary>
+    /// <summary>Zeitlimit des Watchdogs; ohne Provider (in Tests) gilt WaitMs unverändert.</summary>
     property RequestTimeout: TPullTimeout read FRequestTimeout write FRequestTimeout;
     /// <summary>Anzahl berechneter Dateibefunde, Vordergrund und Projektprüfung (für Tests und das Diagnoselog).
     /// </summary>

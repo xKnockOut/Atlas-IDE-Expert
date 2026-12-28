@@ -41,6 +41,7 @@ uses
   Vcl.ComCtrls,
   Atlas.Plugin.Style.Palette,
   Atlas.Text.McpStatistics,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Status.Server;
 
 type
@@ -156,6 +157,7 @@ type
     /// <summary>Übernimmt die Farben AColors.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Zellen der Zeile AIndex (für Tests); nil bei ungültigem Index.</summary>
+    [TestSeam]
     function Cells(AIndex: Integer): TArray<string>;
     /// <summary>Zeile AIndex ist auffällig (Fehlerfarbe).</summary>
     function Conspicuous(AIndex: Integer): Boolean;

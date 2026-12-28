@@ -29,6 +29,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Graphics,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
@@ -92,6 +93,7 @@ type
     /// <summary>Text des Knopfs AButton.</summary>
     class function ButtonCaption(AButton: TAtlasStateButton): string; static;
     /// <summary>Knopf (für Tests).</summary>
+    [TestSeam]
     function Button(AButton: TAtlasStateButton): TButton;
     /// <summary>Quelle der Zeilen.</summary>
     property Source: IAtlasStateSource read FSource write SetSource;

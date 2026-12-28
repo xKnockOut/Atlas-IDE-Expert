@@ -39,6 +39,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Forms,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Designer.Forms.Contract.Components,
@@ -235,6 +236,7 @@ type
     /// <summary>Zeigen: gemerkte Lage oder über AArea (Arbeitsfläche des Monitors).</summary>
     procedure ShowOver(const AArea: TRect);
     /// <summary>Suchwort setzen wie getippt (Tests).</summary>
+    [TestSeam]
     procedure SetPattern(const APattern: string);
     /// <summary>Setzt die Art AKind und sucht neu.</summary>
     procedure SetKind(AKind: TAtlasDesignerKind);

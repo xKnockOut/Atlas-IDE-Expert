@@ -13,6 +13,7 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.Menus,
+  Atlas.Text.TestSeam,
   Atlas.ToolsApi.Windows.CommitDialog,
   Atlas.IDE.Tracker.Issues.Contract.Host;
 
@@ -41,6 +42,7 @@ type
     /// <inheritdoc/>
     function EditCommitMessage(const AEdit: TFunc<string, string>): Boolean;
     /// <summary>Das zuletzt gezeigte Menü (für Tests); nil vor dem ersten.</summary>
+    [TestSeam]
     property Menu: TPopupMenu read FMenu;
   end;
 
