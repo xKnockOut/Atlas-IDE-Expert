@@ -41,12 +41,12 @@ Der Selbsttest wartet nie auf feste Pausen, sondern auf Bedingungen: Ein Schritt
 
 | Ebene | Schlüssel |
 |---|---|
-| Datei | `set` (Kennung für `ATLAS_SELFTEST`, sonst der Dateiname), `title`, `project` (relativ zum Ordner der Datei), `timeoutMs` (Vorgabe 5000), `scenarios` |
+| Datei | `set` (Kennung für `ATLAS_SELFTEST`, sonst der Dateiname), `title`, `project` (relativ zum Ordner der Datei), `timeoutMs` (Vorgabe 5000), `readyTimeoutMs` (Wartezeit auf Server und Index, Vorgabe 180000), `scenarios` |
 | Szenario | `id`, `title`, `area` (Gruppe im Baum), `file` (relativ zum Projektordner), `place`, `steps`, `expect`, `project`, `timeoutMs`, `noLogException` (Vorgabe `true`), `forEachModule`, `manual`, `manualText` |
 | `place` | entweder `line` mit `column` (ab 1) oder `afterText` mit `occurrence` (ab 1) |
 | Schritt | genau einer von `command` (Atlas-Befehl), `key` (Tastenkürzel als Text), `waitFor` (Prüfpunkt; dazu `argument`, `timeoutMs` und ein Vergleich), `hold` (Prüfpunkt; dazu `argument`, `forMs` und ein Vergleich), `unload` (Kennung eines Moduls; dazu `package`), `load` (Kennung eines Moduls), `fault` (Störung; dazu `name`, `ms`, `count`) |
 | Erwartung | `probe`, `argument`, `maxMs` und genau ein Vergleich |
-| Vergleich | `contains` (Teiltext, bei Listen je Eintrag), `equals` (Text oder Liste), `item` (ganzer Eintrag), `count`, `countAtLeast`, `empty`, `notEmpty`, `below` (Zahl kleiner als; bei Listen die Anzahl der Einträge) |
+| Vergleich | `contains` (Teiltext, bei Listen je Eintrag), `equals` (Text oder Liste), `item` (ganzer Eintrag), `count`, `countAtLeast`, `empty`, `notEmpty`, `below` (Zahl kleiner als; bei Listen die Anzahl der Einträge), `atLeast` (Zahl ab; bei Listen die Anzahl der Einträge) |
 
 `waitFor` wartet, **bis** eine Bedingung gilt; `hold` verlangt, dass sie **die ganze Zeit** gilt: Sobald sie es nicht tut, scheitert das Szenario mit dem Wert, der sie verletzt hat. Damit prüft ein Szenario, dass etwas ausbleibt.
 
@@ -106,6 +106,7 @@ Prüfpunkte sind lesend und ändern nichts. Das Fenster fragt sie über die Regi
 | `signature.text` | Editor | Text | die ganze Signatur des offenen Parameter-Hints; ohne Hint „nicht bereit“ |
 | `signature.parameter` | Editor | Text | der aktive Parameter des offenen Hints, wie er in der Signatur steht |
 | `problems.forFile` | Base | Liste | die Befunde der Datei, je Eintrag `Zeile:Spalte Schweregrad Regel: Meldung` (ab 1, Schweregrad `error`, `warning`, `information`, `hint`) |
+| `window.rows` | Base | Text | die Zeilen der größten Liste bzw. des größten Baums im andockbaren Atlas-Fenster, dessen Kennung das Argument nennt (`AtlasDocBrowser`, `AtlasStructure` …), auch in eingeklappten Zweigen; „nicht bereit“, solange das Fenster nicht zu sehen ist. Gilt für jedes Atlas-Dockfenster, ohne dass ein Modul etwas anmeldet |
 
 `problems.forFile` nimmt als Argument den Pfad der Datei; ohne Argument gilt die Datei des oberen Editors, so dass ein Szenario sie nicht mit vollem Pfad nennen muss. Der Wert ist erst bereit, wenn Atlas die Datei geprüft hat: Eine Datei ohne Befunde ist eine bereite, leere Liste, eine noch ungeprüfte Datei „nicht bereit“. Ein Szenario kann so `empty` erwarten, ohne dass ein zu früher Blick es besteht.
 
@@ -135,6 +136,16 @@ Funktionen und Module stehen mit ihrer Kennung aus dem Quelltext, damit ein Szen
 - Ein Szenario mit `"forEachModule": {}` gilt für jedes Modul der laufenden IDE: Der Lauf macht daraus eins je Modul, mit der Kennung hinter der eigenen (`module.atlas.bookmarks`). `{module}` in Titel, Schritten und Erwartungen steht für die Kennung; `"exclude": ["atlas.help"]` nimmt Module aus. Kein Name steht im Code, ein neues Modul ist von selbst dabei.
 - Der Selbsttest selbst lässt sich nicht abmelden.
 - `{ "unload": "{module}", "package": true }` entlädt das Package wirklich (`UnloadPackage`), `load` lädt es wieder. Hält noch jemand einen Verweis auf den Code, stürzt die IDE dabei ab; dann gibt es keinen Bericht und das Skript endet mit 2. Das gehört darum nur in eigene Sätze (`unload-packages`), und nach so einem Lauf ist die IDE neu zu starten: Sie kennt das Package noch unter seinem alten Platz im Speicher. Die Liste der bekannten Packages bleibt unberührt. Hängt an einem Package noch ein anderes geladenes, meldet der Schritt „noch geladen“ und scheitert.
+
+## Große Projekte (`scale`)
+
+Der Satz `scale` (#4381) sucht Hänger, die mit der Projektgröße wachsen und am Demo-Projekt nicht auffallen. Er öffnet `Atlas.groupproj` und ein Formular mit rund 1.700 Komponenten (`Tests/Ide/Scale/Scale.BigForm`, erzeugt von `Tools/New-ScaleForm.ps1`), öffnet je Szenario ein Fenster, wartet mit `window.rows`, bis es gefüllt ist, und lässt es dann einige Sekunden offen, damit auch der Takt des Fensters zählt. `hang.max` hat dabei eine Grenze: 1000 ms beim ersten Öffnen (darin steckt das Anlegen des Fensters), 500 ms danach. Reihenfolge der Fenster: die, die in früheren Versionen hingen (Unit-Beziehungen, Atlas-Doku, Atlas-Struktur, Ereignis-Karte). Die Optionen öffnet ein Handschritt, weil ihr Dialog den Ablauf anhielte.
+
+- Aufruf: `pwsh Tools/Invoke-IdeSelfTest.ps1 -Set scale -LimitMinutes 60`. Der Index der Projektgruppe entsteht beim ersten Lauf und braucht einige Minuten.
+- Voraussetzung im Testprofil: `designer.structure` und `designer.eventMap` sind eingeschaltet, sonst kennt die IDE die beiden Befehle nicht und die Szenarien scheitern mit „unbekannter Befehl“.
+- Scheitert ein Szenario an `hang.max`, nennt der Bericht den längsten Hänger; welche Funktion es war, steht in *Atlas › Diagnose* und im Hänger-Protokoll.
+- Eine Projektgruppe als `project` ersetzt die offene Projektgruppe der IDE.
+- Neues Fenster mit Liste: ein Szenario dazu, Befehl und Kennung in `Atlas.IDE.SelfTest.Scenarios.ScaleSet.Tests` eintragen.
 
 ## Störfälle (`fault`)
 

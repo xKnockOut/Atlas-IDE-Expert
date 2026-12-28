@@ -64,6 +64,8 @@ type
     /// <summary>Formen aller Atlas-Dockfenster: Nur sie bekommen das Thema auch an der Form (schwebend).
     /// </summary>
     class var FDockForms: TArray<TCustomForm>;
+    /// <summary>Alle Dockfenster von Atlas, auch die noch nie gezeigten (ShownFrame).</summary>
+    class var FWindows: TArray<TAtlasIdeDockWindow>;
     class var FOnFrameCreated: TProc<string, TCustomFrame>;
     /// <summary>Thema der IDE an der Form: Grund per ApplyTheme, bei dunklem Thema eine dunkle Titelleiste von
     /// Windows. Kein VCL-Stil an der Form: Der zeichnete die Titelleiste selbst und verlor beim Ziehen die
@@ -87,6 +89,8 @@ type
     procedure SetForm(AForm: TCustomForm);
     /// <summary>Form nach der Kennung benennen, damit der Desktop sie beim nächsten Start wiederfindet.</summary>
     procedure NameForm;
+    /// <summary>Nimmt das Fenster aus FWindows.</summary>
+    procedure Forget;
     /// <summary>Löst Frame und Form vom Fenster und gibt die Form frei, falls sie noch lebt; hat die IDE sie schon
     /// zerstört, geschieht nichts.</summary>
     procedure FreeForm;
@@ -131,6 +135,9 @@ type
     procedure Hide;
     /// <summary>Shown von AHost; False ohne AHost (Fenster nie angelegt).</summary>
     class function IsShown(AHost: TAtlasIdeDockWindow): Boolean; static;
+    /// <summary>Frame des Dockfensters mit der Kennung AIdentifier (GetIdentifier), wenn es zu sehen ist; sonst nil.
+    /// Legt nichts an und zeigt nichts (Prüfpunkt window.rows des Selbsttests, #4381).</summary>
+    class function ShownFrame(const AIdentifier: string): TCustomFrame; static;
     /// <summary>AHost verstecken; nichts ohne AHost.</summary>
     class procedure HideIfAny(AHost: TAtlasIdeDockWindow); static;
     /// <summary>Fenster von AHost auf der Seite ASide einer Aktivitätsleiste andocken, wenn es noch nicht dort liegt
@@ -177,6 +184,7 @@ var
 begin
   inherited Create(nil);
   FDock := ADock;
+  FWindows := FWindows + [Self];
   if APersistent and Supports(BorlandIDEServices, INTAServices, mServices) then
   begin
     mServices.RegisterDockableForm(FDock);
@@ -193,6 +201,7 @@ begin
     mServices.UnregisterDockableForm(FDock);
   end;
   FRegistered := False;
+  Forget;
   FreeForm;
   FDock := nil;
   inherited;
@@ -416,6 +425,19 @@ begin
     end;
   end;
   FForm.Caption := mCaption;
+end;
+
+procedure TAtlasIdeDockWindow.Forget;
+var
+  mIndex: Integer;
+begin
+  for mIndex := High(FWindows) downto 0 do
+  begin
+    if FWindows[mIndex] = Self then
+    begin
+      Delete(FWindows, mIndex, 1);
+    end;
+  end;
 end;
 
 procedure TAtlasIdeDockWindow.FreeForm;
@@ -655,6 +677,20 @@ class function TAtlasIdeDockWindow.IsShown(AHost: TAtlasIdeDockWindow): Boolean;
 begin
   // Angedockt in verstecktem Gastgeber zählt nicht als sichtbar.
   Result := (AHost <> nil) and AHost.Shown;
+end;
+
+class function TAtlasIdeDockWindow.ShownFrame(const AIdentifier: string): TCustomFrame;
+var
+  mWindow: TAtlasIdeDockWindow;
+begin
+  Result := nil;
+  for mWindow in FWindows do
+  begin
+    if (mWindow.FDock <> nil) and SameText(mWindow.FDock.GetIdentifier, AIdentifier) and mWindow.Shown then
+    begin
+      Exit(mWindow.Frame);
+    end;
+  end;
 end;
 
 class procedure TAtlasIdeDockWindow.HideIfAny(AHost: TAtlasIdeDockWindow);

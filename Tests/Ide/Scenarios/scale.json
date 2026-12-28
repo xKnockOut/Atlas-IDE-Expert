@@ -1,0 +1,269 @@
+{
+  "$schema": "https://raw.githubusercontent.com/xKnockOut/Atlas-IDE-Expert/main/schemas/selftest-scenario.schema.json",
+  "set": "scale",
+  "title": "Windows with a large project group",
+  "project": "..\\..\\..\\Atlas.groupproj",
+  "timeoutMs": 60000,
+  "readyTimeoutMs": 1200000,
+  "scenarios": [
+    {
+      "id": "relations.open",
+      "title": "Unit relations of a unit with hundreds of users",
+      "area": "Unit relations",
+      "file": "Packages\\Atlas.Plugin\\Source\\Diagnostics\\Atlas.Plugin.Diagnostics.Guard.pas",
+      "steps": [
+        {
+          "command": "Atlas.UnitRelations"
+        },
+        {
+          "waitFor": "window.rows",
+          "argument": "AtlasUnitRelations",
+          "atLeast": 300,
+          "timeoutMs": 60000
+        },
+        {
+          "hold": "hang.max",
+          "below": 1000,
+          "forMs": 5000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "hang.max",
+          "below": 1000
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "relations.switch",
+      "title": "Unit relations stay smooth when the unit changes",
+      "area": "Unit relations",
+      "file": "Packages\\Atlas.Plugin\\Source\\Localization\\Atlas.Plugin.Localization.Strings.pas",
+      "steps": [
+        {
+          "command": "Atlas.UnitRelations"
+        },
+        {
+          "key": "Down"
+        },
+        {
+          "waitFor": "window.rows",
+          "argument": "AtlasUnitRelations",
+          "atLeast": 100,
+          "timeoutMs": 60000
+        },
+        {
+          "hold": "hang.max",
+          "below": 500,
+          "forMs": 5000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "hang.max",
+          "below": 500
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "docs.open",
+      "title": "The documentation window lists the units of the project group",
+      "area": "Documentation",
+      "file": "Packages\\Atlas.Plugin\\Source\\Diagnostics\\Atlas.Plugin.Diagnostics.Guard.pas",
+      "steps": [
+        {
+          "command": "Atlas.DocBrowser"
+        },
+        {
+          "waitFor": "window.rows",
+          "argument": "AtlasDocBrowser",
+          "atLeast": 500,
+          "timeoutMs": 120000
+        },
+        {
+          "hold": "hang.max",
+          "below": 1000,
+          "forMs": 5000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "hang.max",
+          "below": 1000
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "docs.switch",
+      "title": "The documentation window stays smooth when the unit changes",
+      "area": "Documentation",
+      "file": "Packages\\Atlas.Plugin\\Source\\Localization\\Atlas.Plugin.Localization.Strings.pas",
+      "steps": [
+        {
+          "command": "Atlas.DocBrowser"
+        },
+        {
+          "key": "Down"
+        },
+        {
+          "waitFor": "window.rows",
+          "argument": "AtlasDocBrowser",
+          "atLeast": 500,
+          "timeoutMs": 60000
+        },
+        {
+          "hold": "hang.max",
+          "below": 500,
+          "forMs": 5000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "hang.max",
+          "below": 500
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "form.designer",
+      "title": "The designer shows the large form (time of the IDE, not measured)",
+      "area": "Designer",
+      "file": "Tests\\Ide\\Scale\\Scale.BigForm.pas",
+      "steps": [
+        {
+          "key": "F12"
+        },
+        {
+          "hold": "guard.tripped",
+          "empty": true,
+          "forMs": 5000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "structure.open",
+      "title": "The structure window lists a form with 1700 components",
+      "area": "Designer",
+      "file": "Tests\\Ide\\Scale\\Scale.BigForm.pas",
+      "steps": [
+        {
+          "key": "F12"
+        },
+        {
+          "command": "Atlas.DesignerStructure"
+        },
+        {
+          "waitFor": "window.rows",
+          "argument": "AtlasStructure",
+          "atLeast": 1500,
+          "timeoutMs": 60000
+        },
+        {
+          "hold": "hang.max",
+          "below": 1000,
+          "forMs": 5000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "hang.max",
+          "below": 1000
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "events.open",
+      "title": "The event map lists a form with 660 assigned events",
+      "area": "Designer",
+      "file": "Tests\\Ide\\Scale\\Scale.BigForm.pas",
+      "steps": [
+        {
+          "key": "F12"
+        },
+        {
+          "command": "Atlas.DesignerEventMap"
+        },
+        {
+          "waitFor": "window.rows",
+          "argument": "AtlasEventMap",
+          "atLeast": 600,
+          "timeoutMs": 60000
+        },
+        {
+          "hold": "hang.max",
+          "below": 1000,
+          "forMs": 5000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "hang.max",
+          "below": 1000
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "form.idle",
+      "title": "Both windows stay smooth while the designer is open",
+      "area": "Designer",
+      "file": "Tests\\Ide\\Scale\\Scale.BigForm.pas",
+      "steps": [
+        {
+          "key": "F12"
+        },
+        {
+          "hold": "hang.max",
+          "below": 500,
+          "forMs": 10000
+        }
+      ],
+      "expect": [
+        {
+          "probe": "hang.max",
+          "below": 500
+        },
+        {
+          "probe": "guard.tripped",
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "options.open",
+      "title": "The Atlas options open without a delay",
+      "area": "Options",
+      "manual": true,
+      "manualText": "With the project group open: Tools, Options, Third Party, Atlas IDE Expert. The page appears within a second, and switching to another Atlas page takes no noticeable time."
+    }
+  ]
+}

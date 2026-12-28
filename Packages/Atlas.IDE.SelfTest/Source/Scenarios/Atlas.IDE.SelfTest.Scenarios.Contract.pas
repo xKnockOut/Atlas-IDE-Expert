@@ -24,8 +24,9 @@ type
 
   /// <summary>Vergleich eines Prüfpunkts mit der Vorgabe: Text enthalten (bei einer Liste in einem Eintrag),
   /// gleich (Text oder ganze Liste), Eintrag der Liste gleich, Anzahl (Einträge, bei Text 0 oder 1) gleich,
-  /// mindestens, leer, nicht leer, Zahl kleiner als (ein Text als Zahl, bei einer Liste die Anzahl).</summary>
-  TAtlasScenarioCompare = (Contains, Same, HasItem, CountIs, CountAtLeast, IsEmpty, NotEmpty, Below);
+  /// mindestens, leer, nicht leer, Zahl kleiner als bzw. mindestens (ein Text als Zahl, bei einer Liste die
+  /// Anzahl).</summary>
+  TAtlasScenarioCompare = (Contains, Same, HasItem, CountIs, CountAtLeast, IsEmpty, NotEmpty, Below, AtLeast);
 
   /// <summary>Wie ein Szenario seine Stelle in der Datei angibt: gar nicht (Schreibmarke bleibt), Zeile und
   /// Spalte oder „hinter Text“.</summary>
@@ -43,7 +44,7 @@ type
 
   /// <summary>Bedingung an einen Prüfpunkt: Probe (Kennung, z. B. completion.items), Argument ('' ohne), die Art
   /// des Vergleichs und die Vorgabe. Text gilt für Contains, Same (als Text) und HasItem; Same mit Liste
-  /// (SameList) vergleicht Texts; Number gilt für CountIs, CountAtLeast und Below.</summary>
+  /// (SameList) vergleicht Texts; Number gilt für CountIs, CountAtLeast, Below und AtLeast.</summary>
   TAtlasScenarioCondition = record
     Probe: string;
     Argument: string;
@@ -90,7 +91,8 @@ type
   /// Ordner der Szenariodatei, FileName relativ zum Ordner des Projekts). Ein Invalid ungleich '' nennt den Grund eines
   /// Fehlers in der Datei; die übrigen Felder sind dann so weit gefüllt, wie die Datei es hergab. SourceFile und
   /// SourceLine zeigen auf die Szenariodatei (Zeile der Kennung, ab 1; 0 = unbekannt). ForEachModule: Aus dem Szenario
-  /// wird je angemeldetem Modul eins (TAtlasScenarioModules), ohne die in ExcludedModules.</summary>
+  /// wird je angemeldetem Modul eins (TAtlasScenarioModules), ohne die in ExcludedModules. ReadyTimeoutMs: So lange
+  /// wartet das Szenario höchstens auf „Atlas ist bereit“; 0 = Vorgabe des Ablaufs.</summary>
   TAtlasScenario = record
     Id: string;
     Title: string;
@@ -102,6 +104,7 @@ type
     Expectations: TArray<TAtlasScenarioExpectation>;
     NoLogException: Boolean;
     TimeoutMs: Integer;
+    ReadyTimeoutMs: Integer;
     Manual: Boolean;
     ManualText: string;
     ForEachModule: Boolean;
@@ -112,13 +115,15 @@ type
   end;
 
   /// <summary>Ein Satz von Szenarien aus einer Datei (z. B. Rauchtests). Id wählt ATLAS_SELFTEST. Project und
-  /// TimeoutMs sind die Vorgaben der Szenarien des Satzes.</summary>
+  /// TimeoutMs sind die Vorgaben der Szenarien des Satzes, ReadyTimeoutMs gilt für alle (0 = Vorgabe des
+  /// Ablaufs).</summary>
   TAtlasScenarioSet = record
     Id: string;
     Title: string;
     SourceFile: string;
     Project: string;
     TimeoutMs: Integer;
+    ReadyTimeoutMs: Integer;
     Scenarios: TArray<TAtlasScenario>;
   end;
 

@@ -1,8 +1,8 @@
 ﻿/// <summary>Teil der Kompositionswurzel, der die Verträge von Base für den Selbsttest anmeldet.</summary>
 /// <remarks>
 /// Was das Modul Atlas.IDE.SelfTest von Base braucht:
-/// - den Prüfpunkt problems.forFile (IAtlasSelfTestSource, #3638), weil Base den Problemspeicher besitzt, und die
-///   Prüfpunkte der Notfallpfade (#4013)
+/// - den Prüfpunkt problems.forFile (IAtlasSelfTestSource, #3638), weil Base den Problemspeicher besitzt, window.rows
+///   (#4381), weil Base die Dockfenster aller Module sieht, und die Prüfpunkte der Notfallpfade (#4013)
 /// - das Ab- und Anmelden von Modulen in der laufenden IDE (IAtlasModuleCycle, #3926)
 /// - das harte Beenden des Servers (IAtlasServerFault, #4013)
 /// Dazu hört Base auf den Störvorrat des Selbsttests (TAtlasFaultFeed). Ohne das Modul bleibt es bei den Einträgen in
@@ -116,6 +116,7 @@ begin
   mServer := NewServerFault;
   Result := TArray<IAtlasRegistration>.Create(
     AtlasModuleRegistry.Provide(IAtlasSelfTestSource, ProblemsSelfTestSource),
+    AtlasModuleRegistry.Provide(IAtlasSelfTestSource, WindowsSelfTestSource),
     AtlasModuleRegistry.Provide(IAtlasSelfTestSource,
       TAtlasSelfTestRecovery.Create(RecoveryHost(mCycle, mServer)) as IAtlasSelfTestSource),
     AtlasModuleRegistry.Provide(IAtlasModuleCycle, mCycle),

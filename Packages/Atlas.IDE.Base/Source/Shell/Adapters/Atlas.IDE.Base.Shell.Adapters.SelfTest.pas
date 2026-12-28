@@ -1,8 +1,10 @@
-﻿/// <summary>Prüfpunkt problems.forFile für den Selbsttest mit den Teilen der laufenden IDE.</summary>
+﻿/// <summary>Prüfpunkte problems.forFile und window.rows für den Selbsttest mit den Teilen der laufenden
+/// IDE.</summary>
 /// <remarks>
 /// Prüfpunkt problems.forFile für den Selbsttest (#3638) mit den Teilen der laufenden IDE: dem Problemspeicher des
 /// Controllers und der Datei des oberen Editors. Die Quelle selbst (Atlas.IDE.Base.Adapters.SelfTestProblems) kennt
-/// beide nur über Schnittstellen; ProvideBaseContracts meldet sie an.</remarks>
+/// beide nur über Schnittstellen; ProvideBaseContracts meldet sie an. Ebenso window.rows (#4381): Die Zeilen zählt
+/// TAtlasRowCount im sichtbaren Dockfenster (TAtlasIdeDockWindow.ShownFrame).</remarks>
 unit Atlas.IDE.Base.Shell.Adapters.SelfTest;
 
 interface
@@ -12,13 +14,18 @@ uses
 
 /// <summary>Neue Quelle des Prüfpunkts problems.forFile.</summary>
 function ProblemsSelfTestSource: IAtlasSelfTestSource;
+/// <summary>Neue Quelle des Prüfpunkts window.rows.</summary>
+function WindowsSelfTestSource: IAtlasSelfTestSource;
 
 implementation
 
 uses
   Atlas.Plugin.Files.Contract,
+  Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.Vcl.Controls.RowCount,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Base.Adapters.SelfTestProblems,
+  Atlas.IDE.Base.Adapters.SelfTestWindows,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Shell.Adapters.Workbench;
 
@@ -41,6 +48,15 @@ var
 begin
   mStore := TAtlasIdeProblemStore.Create;
   Result := TAtlasSelfTestProblems.Create(mStore, TopEditorFile);
+end;
+
+function WindowsSelfTestSource: IAtlasSelfTestSource;
+begin
+  Result := TAtlasSelfTestWindows.Create(
+    function(const AWindow: string; out ARows: Integer): Boolean
+    begin
+      Result := TAtlasRowCount.Largest(TAtlasIdeDockWindow.ShownFrame(AWindow), ARows);
+    end);
 end;
 
 end.

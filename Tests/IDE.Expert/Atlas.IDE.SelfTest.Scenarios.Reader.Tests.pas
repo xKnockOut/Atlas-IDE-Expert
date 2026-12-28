@@ -26,6 +26,10 @@ type
     /// <summary>Project und Zeitgrenze erben die Szenarien vom Satz, wenn sie nichts nennen.</summary>
     [Test]
     procedure ScenariosInheritSetDefaults;
+    /// <summary>„readyTimeoutMs“ des Satzes gilt für jedes Szenario; ohne Angabe 0 (Vorgabe des Ablaufs), außerhalb
+    /// der Grenzen ist die Datei ungültig.</summary>
+    [Test]
+    procedure ReadyTimeoutComesFromTheSet;
     /// <summary>Befehl, Taste und Warten mit Bedingung und eigener Zeitgrenze.</summary>
     [Test]
     procedure ReadsAllStepKinds;
@@ -188,6 +192,20 @@ begin
   Assert.AreEqual(TAtlasScenarioReader.cDefaultTimeoutMs, mSet.Scenarios[0].TimeoutMs);
 end;
 
+procedure TAtlasScenarioReaderTests.ReadyTimeoutComesFromTheSet;
+var
+  mSet: TAtlasScenarioSet;
+begin
+  mSet := TAtlasScenarioReader.ReadText('{"readyTimeoutMs":900000,"scenarios":[' + cGood + ']}', 'scale.json');
+  Assert.AreEqual(900000, mSet.ReadyTimeoutMs);
+  Assert.AreEqual(900000, mSet.Scenarios[0].ReadyTimeoutMs);
+  mSet := TAtlasScenarioReader.ReadText('{"scenarios":[' + cGood + ']}', 'plain.json');
+  Assert.AreEqual(0, mSet.Scenarios[0].ReadyTimeoutMs);
+  mSet := TAtlasScenarioReader.ReadText('{"readyTimeoutMs":5,"scenarios":[' + cGood + ']}', 'short.json');
+  Assert.AreEqual(1, Integer(Length(mSet.Scenarios)));
+  Assert.IsTrue(Pos('readyTimeoutMs', mSet.Scenarios[0].Invalid) > 0, mSet.Scenarios[0].Invalid);
+end;
+
 procedure TAtlasScenarioReaderTests.ReadsAllStepKinds;
 var
   mScenario: TAtlasScenario;
@@ -314,10 +332,11 @@ begin
     '{"probe":"p.f","countAtLeast":3},' +
     '{"probe":"p.g","empty":true},' +
     '{"probe":"p.h","notEmpty":true,"argument":"File.pas","maxMs":250},' +
-    '{"probe":"p.i","below":500}]'));
+    '{"probe":"p.i","below":500},' +
+    '{"probe":"p.j","atLeast":1500}]'));
   Assert.AreEqual('', mScenario.Invalid);
   mExpect := mScenario.Expectations;
-  Assert.AreEqual(9, Integer(Length(mExpect)));
+  Assert.AreEqual(10, Integer(Length(mExpect)));
   Assert.IsTrue(mExpect[0].Condition.Compare = TAtlasScenarioCompare.Contains);
   Assert.IsTrue(mExpect[1].Condition.Compare = TAtlasScenarioCompare.Same);
   Assert.AreEqual('b', mExpect[1].Condition.Text);
@@ -337,6 +356,8 @@ begin
   Assert.AreEqual(250, mExpect[7].MaxMs);
   Assert.IsTrue(mExpect[8].Condition.Compare = TAtlasScenarioCompare.Below);
   Assert.AreEqual(500, mExpect[8].Condition.Number);
+  Assert.IsTrue(mExpect[9].Condition.Compare = TAtlasScenarioCompare.AtLeast);
+  Assert.AreEqual(1500, mExpect[9].Condition.Number);
 end;
 
 procedure TAtlasScenarioReaderTests.ReadsPlaces;
