@@ -13,6 +13,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Instructions;
@@ -50,11 +51,12 @@ type
     /// <summary>Liest Dateien über ARead und schreibt sie über AWrite.</summary>
     constructor Create(const ARead: TRuleInstructionsRead; const AWrite: TRuleInstructionsWrite);
     /// <summary>Stand jeder Datei aus ASettings.AssistantsInstructionFiles unter ARoot; mit AWrite werden
-    /// veraltete und fehlende Abschnitte geschrieben.</summary>
+    /// veraltete und fehlende Abschnitte geschrieben. ALanguage ist die Sprache des Abschnitts.</summary>
     function Run(const ARoot: string; const ASettings: TServerSettings; const ARules: TArray<IRule>;
-      AWrite: Boolean): TArray<TInstructionsFile>;
-    /// <summary>Abschnitt in der Sprache aus mcp.promptLanguage mit dem Katalog dieser Sprache.</summary>
-    class function SectionFor(const ASettings: TServerSettings; const ARules: TArray<IRule>): string; static;
+      ALanguage: TTextLanguage; AWrite: Boolean): TArray<TInstructionsFile>;
+    /// <summary>Abschnitt in der Sprache ALanguage mit dem Katalog dieser Sprache.</summary>
+    class function SectionFor(const ASettings: TServerSettings; const ARules: TArray<IRule>;
+      ALanguage: TTextLanguage): string; static;
     /// <summary>Soll der Befehl schreiben? [{"write": true}]; sonst nur der Stand.</summary>
     class function WriteRequested(const AArguments: TJSONArray): Boolean; static;
     /// <summary>URI aus [{"uri": …}]; '' ohne.</summary>
@@ -73,7 +75,6 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Localization.Texts,
   Rules.Catalog,
   Rules.Catalog.Data;
 
@@ -130,32 +131,31 @@ begin
 end;
 
 function TRuleInstructionFiles.Run(const ARoot: string; const ASettings: TServerSettings; const ARules: TArray<IRule>;
-  AWrite: Boolean): TArray<TInstructionsFile>;
+  ALanguage: TTextLanguage; AWrite: Boolean): TArray<TInstructionsFile>;
 var
   mSection, mFileName: string;
 begin
   Result := nil;
-  mSection := SectionFor(ASettings, ARules);
+  mSection := SectionFor(ASettings, ARules, ALanguage);
   for mFileName in ASettings.AssistantsInstructionFiles do
   begin
     Result := Result + [Inspect(ARoot, mFileName, mSection, AWrite)];
   end;
 end;
 
-class function TRuleInstructionFiles.SectionFor(const ASettings: TServerSettings; const ARules: TArray<IRule>): string;
+class function TRuleInstructionFiles.SectionFor(const ASettings: TServerSettings; const ARules: TArray<IRule>;
+  ALanguage: TTextLanguage): string;
 var
-  mLanguage: TTextLanguage;
   mCatalog: TRuleCatalog;
 begin
-  mLanguage := TRuleInstructions.LanguageOf(ASettings);
-  if mLanguage = TTextLanguage.English then
+  if ALanguage = TTextLanguage.English then
   begin
-    Exit(TRuleInstructions.Section(ARules, ASettings, TRuleCatalog.Shared, mLanguage));
+    Exit(TRuleInstructions.Section(ARules, ASettings, TRuleCatalog.Shared, ALanguage));
   end;
   // Der deutsche Katalog unabhängig von der Sprache der Oberfläche (TRuleCatalog.Localized folgt ihr).
   mCatalog := TRuleCatalog.Create(RuleCatalogBaseJson, RuleCatalogOverlayJson('de'));
   try
-    Result := TRuleInstructions.Section(ARules, ASettings, mCatalog, mLanguage);
+    Result := TRuleInstructions.Section(ARules, ASettings, mCatalog, ALanguage);
   finally
     mCatalog.Free;
   end;

@@ -5,12 +5,12 @@
 /// (RefactoringFlags), Glieder mit festen Werten (RefactoringChoices; gespeichert
 /// in der Schreibweise der Tabelle) und Glieder mit eigener Prüfung (Präfixe,
 /// Gegenteile, Bezeichner).</remarks>
-unit Atlas.Common.Configuration.Internals.RefactoringOptions;
+unit Atlas.Common.Configuration.Sections.Refactoring;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function RefactoringSections: TArray<TConfigurationSection>;
@@ -20,7 +20,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -283,6 +283,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.RefactoringOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Refactoring', cTexts);
 
 end.

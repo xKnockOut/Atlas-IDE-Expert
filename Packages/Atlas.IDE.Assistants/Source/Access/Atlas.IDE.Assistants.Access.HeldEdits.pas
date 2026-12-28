@@ -9,7 +9,7 @@
 ///   sich die geänderten Bereiche nicht berühren. Berühren sie sich, bleibt nur der Vergleich.
 /// - Als Vergleich öffnen, Verwerfen: entfernt den Eintrag bzw. lässt ihn stehen.
 /// Mehrere Änderungen an derselben Datei werden nacheinander angeboten (NextFor: die älteste zuerst). Die Liste lebt
-/// nur im Speicher und geht mit dem Eingang (ADR 0017, Regel 3).</remarks>
+/// nur im Speicher und geht mit dem Eingang (Modulregel 3 in docs/Architektur.md).</remarks>
 unit Atlas.IDE.Assistants.Access.HeldEdits;
 
 interface

@@ -46,6 +46,7 @@ type
 implementation
 
 uses
+  Mcp.Settings,
   System.SysUtils,
   System.IOUtils,
   System.JSON,
@@ -67,12 +68,15 @@ const
 procedure TMcpToolsQuestionTests.Prepare(AConfirm: Boolean; const AOpenProjects: string);
 var
   mSettings: TServerSettings;
+  mMcp: TMcpSettings;
   mContext: TMcpToolContext;
 begin
   TearDown;
   mSettings := TServerSettings.Default;
-  mSettings.McpConfirm := AConfirm;
-  mSettings.McpOpenProjects := AOpenProjects;
+  mMcp := TMcpSettings.Defaults;
+  mMcp.Confirm := AConfirm;
+  mMcp.OpenProjects := AOpenProjects;
+  mMcp.StoreIn(mSettings);
   FBench := TMcpToolBench.Create(mSettings);
   FEdit := TMcpEditTools.Create(TSymbolIndex.Create, nil, nil, nil, nil);
   mContext := FBench.NewContext;

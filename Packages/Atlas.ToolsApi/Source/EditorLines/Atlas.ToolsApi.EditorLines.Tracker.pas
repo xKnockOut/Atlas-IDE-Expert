@@ -14,21 +14,12 @@
 ///   jede Zeile als sie selbst, wie ohne Verfolgung. Dasselbe gilt nach einem
 ///   Fehler beim Anmelden (GiveUp): Bis zum nächsten Stand versucht es niemand neu.
 /// - Zeilen anderer Kanäle und anderer Experten im selben Tracker bleiben unberührt.
-/// - Beim Anmelden meldete die IDE einmal eine Zugriffsverletzung in boreditu.dll
-///   (Stapel: Zeichnen → Follow → AddLine → Vergrößern der Zeilentabelle). Drei
-///   Vorkehrungen kamen zugleich; welche davon die Ursache trifft, ist nicht
-///   eingegrenzt, jede gilt vorsorglich:
-///   1. Angemeldet werden nur Zeilen, die der Puffer hat, aufsteigend und jede
-///      einmal (TAtlasLineTracking.Trackable).
-///   2. Follow verändert die Tabelle der IDE und läuft nicht beim Zeichnen (das
-///      Zeichnen kommt auch aus WM_PRINTCLIENT, etwa beim Hover). Der Zeichner
-///      fragt nur Current und meldet über einen Zeitgeber danach an.
-///   3. Ein gemerkter Tracker wird nur angefasst, solange er der des geöffneten
-///      Puffers ist (EnsureBuffer, Uninstall); veraltete werden nur losgelassen.
-/// - Schließt die IDE den Puffer, meldet der Tracker Destroyed: Die Anmeldung
-///   dieses Beobachters und die Zuordnung entfallen, die eines späteren Puffers
-///   gleichen Namens bleibt (Seriennummer, TAtlasLineBuffers). Uninstall meldet
-///   alle Beobachter ab und entfernt die Zeilen von Atlas.
+/// - Den Ablauf (Umbenennen, Regeln für die Zeilentabelle der IDE, Abmelden) hält
+///   TAtlasLineFollower (Atlas.ToolsApi.EditorLines.Follower); diese Unit übersetzt
+///   nur auf IOTAEditLineTracker und IOTAEditLineNotifier.
+/// - Schließt die IDE den Puffer, meldet der Tracker Destroyed. Bleibt bei
+///   Uninstall ein Beobachter übrig, hält TAtlasUnloadSafety das Package im
+///   Speicher, denn die IDE könnte ihn noch rufen.
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.ToolsApi.EditorLines.Tracker;
 
@@ -44,7 +35,8 @@ type
   public
     /// <summary>Quellzeilen ALines des Kanals AChannel für den Puffer von AView zum Stand AStamp verfolgen.
     /// ASourceText liefert den Text des Stands; nur wenn er dem Puffer entspricht, wird neu angemeldet. Liefert die
-    /// Zuordnung oder nil (ausgeschaltet, kein Puffer, Stand passt nicht).</summary>
+    /// Zuordnung, eine ohne Verfolgung, wenn der Stand nicht zum Puffer passt, oder nil (kein Puffer, oder Atlas
+    /// zeichnet gerade: Dann bleibt die Zeilentabelle unverändert).</summary>
     class function Follow(const AView: IOTAEditView; AChannel, AStamp: Integer; const ALines: TFunc<TArray<Integer>>;
       const ASourceText: TFunc<string>): TAtlasTrackedLines; static;
     /// <summary>Follow für die Datei AFileName im obersten Editorfenster ihres Puffers, auch wenn sie nicht vorn
@@ -60,14 +52,18 @@ type
     /// <summary>Welche Quellzeile des Kanals steht jetzt in Zeile AEditorLine (0-basiert)? Ohne Zuordnung:
     /// AEditorLine selbst.</summary>
     class function SourceAt(ALines: TAtlasTrackedLines; AEditorLine: Integer; out ASource: Integer): Boolean; static;
-    /// <summary>Alle Beobachter abmelden, Zeilen von Atlas entfernen, Zuordnungen vergessen.</summary>
+    /// <summary>Beobachter an allen geöffneten Puffern abmelden, Zeilen von Atlas entfernen, Zuordnungen vergessen.
+    /// Bleibt ein Beobachter angemeldet, bleibt das Package bis zum Ende der IDE im Speicher.</summary>
     class procedure Uninstall; static;
   end;
 
 implementation
 
 uses
+  System.Generics.Collections,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.UnloadSafety,
+  Atlas.ToolsApi.EditorLines.Follower,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Files.Service;
 
@@ -75,52 +71,53 @@ type
   /// <summary>Beobachter eines Trackers; gehört zu einer Anmeldung (Seriennummer).</summary>
   TLineNotifier = class(TNotifierObject, IOTANotifier, IOTAEditLineNotifier)
   private
-    FFileName: string;
     FSerial: Integer;
   public
-    constructor Create(const AFileName: string; ASerial: Integer);
+    constructor Create(ASerial: Integer);
     procedure LineChanged(OldLine, NewLine: Integer; Data: NativeInt);
     procedure Destroyed;
   end;
 
-  // Die Tracker stehen als gezählte Referenz in den Anmeldungen: So verlangt es die Open Tools API für jedes
-  // Interface der IDE. Hält die IDE sich daran, bleibt ein veralteter Tracker gültig, bis seine Anmeldung ersetzt
-  // oder gelöscht wird, und seine Adresse geht nicht an einen neuen Tracker. Eine ungezählte Referenz ließe einen
-  // neuen Tracker an der Adresse eines freigegebenen als „derselbe“ erscheinen; Uninstall riefe dann RemoveNotifier
-  // mit der Nummer eines fremden Beobachters. Angefasst wird ein gemerkter Tracker trotzdem nur, solange er der des
-  // geöffneten Puffers ist; ob die IDE einen veralteten Tracker freigibt, obwohl er noch gezählt wird, ist in der
-  // IDE nicht geprüft.
-  TBufferEntry = TAtlasLineBuffer<IOTAEditLineTracker>;
-  TBuffers = TAtlasLineBuffers<IOTAEditLineTracker>;
+  /// <summary>Tracker der IDE als Zeilentabelle des Kerns. Er hält ihn als gezählte Referenz: So verlangt es die Open
+  /// Tools API für jedes Interface der IDE. Hält sie sich daran, geht die Adresse (Key) nicht an einen neuen Tracker,
+  /// solange die Anmeldung besteht.</summary>
+  TLineTable = class(TInterfacedObject, IAtlasLineTable)
+  private
+    FTracker: IOTAEditLineTracker;
+    FNotifierIndex: Integer;
+  public
+    constructor Create(const ATracker: IOTAEditLineTracker);
+    function Key: Pointer;
+    function FileName: string;
+    procedure AddObserver(ASerial: Integer);
+    procedure RemoveObserver;
+    procedure AddLine(ALine: Integer; AData: NativeInt);
+    procedure DeleteLine(AIndex: Integer);
+    function Count: Integer;
+    function Data(AIndex: Integer): NativeInt;
+  end;
+
+const
+  /// <summary>Grund für TAtlasUnloadSafety: Ein Beobachter ist noch an einem Tracker der IDE angemeldet.</summary>
+  cObserverLeftReason = 'editor line tracking';
 
 var
-  GTracking: TAtlasLineTracking;
-  GBuffers: TBuffers;
+  GFollower: TAtlasLineFollower;
 
-function Tracking: TAtlasLineTracking;
+function Follower: TAtlasLineFollower;
 begin
-  if GTracking = nil then
+  if GFollower = nil then
   begin
-    GTracking := TAtlasLineTracking.Create;
+    GFollower := TAtlasLineFollower.Create;
   end;
-  Result := GTracking;
-end;
-
-function Buffers: TBuffers;
-begin
-  if GBuffers = nil then
-  begin
-    GBuffers := TBuffers.Create;
-  end;
-  Result := GBuffers;
+  Result := GFollower;
 end;
 
 { TLineNotifier }
 
-constructor TLineNotifier.Create(const AFileName: string; ASerial: Integer);
+constructor TLineNotifier.Create(ASerial: Integer);
 begin
   inherited Create;
-  FFileName := AFileName;
   FSerial := ASerial;
 end;
 
@@ -128,9 +125,9 @@ procedure TLineNotifier.LineChanged(OldLine, NewLine: Integer; Data: NativeInt);
 begin
   try
     // Die IDE zählt ab 1; eine gelöschte Zeile meldet sie mit einer Zeile unter 1.
-    if GTracking <> nil then
+    if GFollower <> nil then
     begin
-      GTracking.Changed(FFileName, Data, NewLine - 1);
+      GFollower.Changed(FSerial, Data, NewLine - 1);
     end;
   except
     on E: Exception do
@@ -141,11 +138,9 @@ end;
 procedure TLineNotifier.Destroyed;
 begin
   try
-    // Nur die eigene Anmeldung: Unter demselben Dateinamen kann längst ein neuer Puffer angemeldet sein, dessen
-    // Anmeldung und Zuordnung bleiben.
-    if (GBuffers <> nil) and GBuffers.Forget(FFileName, FSerial) and (GTracking <> nil) then
+    if GFollower <> nil then
     begin
-      GTracking.Remove(FFileName);
+      GFollower.Ended(FSerial);
     end;
   except
     on E: Exception do
@@ -153,55 +148,100 @@ begin
   end;
 end;
 
-/// <summary>Anmeldung des Puffers, bei Bedarf mit neuem Beobachter; False, wenn die IDE keinen Tracker liefert.
-/// </summary>
-function EnsureBuffer(const ABuffer: IOTAEditBuffer; out AEntry: TBufferEntry): Boolean;
-var
-  mTracker: IOTAEditLineTracker;
+{ TLineTable }
+
+constructor TLineTable.Create(const ATracker: IOTAEditLineTracker);
 begin
-  AEntry := Default(TBufferEntry);
-  mTracker := ABuffer.GetEditLineTracker;
-  if mTracker = nil then
-  begin
-    Exit(False);
-  end;
-  // Eine Anmeldung mit anderem Tracker gehört zu einem früheren Puffer gleichen Namens, dessen Ende nicht gemeldet
-  // wurde: nicht mehr anfassen, nur ersetzen.
-  if Buffers.TryGet(ABuffer.FileName, AEntry) and (AEntry.Tracker = mTracker) then
-  begin
-    Exit(True);
-  end;
-  AEntry := Default(TBufferEntry);
-  AEntry.FileName := ABuffer.FileName;
-  AEntry.Tracker := mTracker;
-  AEntry.Serial := Buffers.NextSerial;
-  AEntry.NotifierIndex := mTracker.AddNotifier(TLineNotifier.Create(AEntry.FileName, AEntry.Serial));
-  Buffers.Put(AEntry);
-  Result := True;
+  inherited Create;
+  FTracker := ATracker;
 end;
 
-/// <summary>Zeilen des Kanals AChannel (bzw. aller Kanäle bei 0) aus dem Tracker entfernen.</summary>
-procedure DropLines(const ATracker: IOTAEditLineTracker; AChannel: Integer);
-var
-  mIndex, mChannel, mLine: Integer;
+function TLineTable.Key: Pointer;
 begin
-  for mIndex := ATracker.GetCount - 1 downto 0 do
-  begin
-    if TAtlasLineTracking.Decode(ATracker.GetData(mIndex), mChannel, mLine) and
-      ((AChannel = 0) or (mChannel = AChannel)) then
-    begin
-      ATracker.Delete(mIndex);
-    end;
-  end;
+  Result := Pointer(FTracker);
 end;
 
-/// <summary>Ist der Tracker der Anmeldung noch der des geöffneten Puffers gleichen Namens?</summary>
-function StillOpen(const AEntry: TBufferEntry): Boolean;
+function TLineTable.FileName: string;
 var
   mBuffer: IOTAEditBuffer;
 begin
-  mBuffer := TAtlasIdeFiles.BufferOf(AEntry.FileName);
-  Result := (mBuffer <> nil) and (mBuffer.GetEditLineTracker = AEntry.Tracker);
+  Result := '';
+  mBuffer := FTracker.GetEditBuffer;
+  if mBuffer <> nil then
+  begin
+    Result := mBuffer.FileName;
+  end;
+end;
+
+procedure TLineTable.AddObserver(ASerial: Integer);
+begin
+  FNotifierIndex := FTracker.AddNotifier(TLineNotifier.Create(ASerial));
+end;
+
+procedure TLineTable.RemoveObserver;
+begin
+  FTracker.RemoveNotifier(FNotifierIndex);
+end;
+
+procedure TLineTable.AddLine(ALine: Integer; AData: NativeInt);
+begin
+  FTracker.AddLine(ALine, AData);
+end;
+
+procedure TLineTable.DeleteLine(AIndex: Integer);
+begin
+  FTracker.Delete(AIndex);
+end;
+
+function TLineTable.Count: Integer;
+begin
+  Result := FTracker.GetCount;
+end;
+
+function TLineTable.Data(AIndex: Integer): NativeInt;
+begin
+  Result := FTracker.GetData(AIndex);
+end;
+
+/// <summary>Zeilentabelle des Puffers; nil, wenn die IDE keinen Tracker liefert.</summary>
+function TableOf(const ABuffer: IOTAEditBuffer): IAtlasLineTable;
+var
+  mTracker: IOTAEditLineTracker;
+begin
+  Result := nil;
+  mTracker := ABuffer.GetEditLineTracker;
+  if mTracker <> nil then
+  begin
+    Result := TLineTable.Create(mTracker);
+  end;
+end;
+
+/// <summary>Zeilentabellen aller geöffneten Puffer; eine, die sich nicht lesen lässt, fehlt.</summary>
+function OpenTables: TArray<IAtlasLineTable>;
+var
+  mBuffer: IOTAEditBuffer;
+  mTable: IAtlasLineTable;
+  mTables: TList<IAtlasLineTable>;
+begin
+  mTables := TList<IAtlasLineTable>.Create;
+  try
+    try
+      for mBuffer in TAtlasIdeFiles.OpenBuffers do
+      begin
+        mTable := TableOf(mBuffer);
+        if mTable <> nil then
+        begin
+          mTables.Add(mTable);
+        end;
+      end;
+    except
+      on E: Exception do
+        TAtlasGuard.Report(TAtlasFeature.Problems, E);
+    end;
+    Result := mTables.ToArray;
+  finally
+    mTables.Free;
+  end;
 end;
 
 { TAtlasIdeLineTracker }
@@ -209,37 +249,26 @@ end;
 class function TAtlasIdeLineTracker.Follow(const AView: IOTAEditView; AChannel, AStamp: Integer;
   const ALines: TFunc<TArray<Integer>>; const ASourceText: TFunc<string>): TAtlasTrackedLines;
 var
-  mEntry: TBufferEntry;
-  mLines: TArray<Integer>;
-  mLine: Integer;
+  mRequest: TAtlasFollowRequest;
 begin
   Result := nil;
   if (AView = nil) or (AView.Buffer = nil) then
   begin
     Exit;
   end;
-  Result := Tracking.Current(AView.Buffer.FileName, AChannel, AStamp);
+  mRequest := Default(TAtlasFollowRequest);
+  mRequest.FileName := AView.Buffer.FileName;
+  Result := Current(mRequest.FileName, AChannel, AStamp);
   if Result <> nil then
   begin
     Exit;
   end;
-  // Neuer Stand: nur anmelden, wenn seine Zeilen zum Puffer passen. Sonst bis zum nächsten Stand ohne Verfolgung
-  // (jede Zeile ist sie selbst), ohne den Text bei jeder Zeile erneut zu vergleichen.
-  if (ASourceText() <> TAtlasEditorSnapshots.Get(AView).Text) or not EnsureBuffer(AView.Buffer, mEntry) then
-  begin
-    Exit(Tracking.Untracked(AView.Buffer.FileName, AChannel, AStamp));
-  end;
-  DropLines(mEntry.Tracker, AChannel);
-  mLines := TAtlasLineTracking.Trackable(ALines(), AView.Buffer.GetLinesInBuffer);
-  for mLine in mLines do
-  begin
-    if TAtlasLineTracking.Encode(AChannel, mLine) <> 0 then
-    begin
-      mEntry.Tracker.AddLine(mLine + 1, TAtlasLineTracking.Encode(AChannel, mLine));
-    end;
-  end;
-  Result := Tracking.Ensure(AView.Buffer.FileName, AChannel);
-  Result.Reset(AStamp, mLines);
+  mRequest.Channel := AChannel;
+  mRequest.Stamp := AStamp;
+  mRequest.LineCount := AView.Buffer.GetLinesInBuffer;
+  mRequest.Matches := ASourceText() = TAtlasEditorSnapshots.Get(AView).Text;
+  mRequest.Lines := ALines();
+  Result := Follower.Follow(TableOf(AView.Buffer), mRequest);
 end;
 
 class function TAtlasIdeLineTracker.FollowFile(const AFileName: string; AChannel, AStamp: Integer;
@@ -257,15 +286,15 @@ end;
 
 class procedure TAtlasIdeLineTracker.GiveUp(const AFileName: string; AChannel, AStamp: Integer);
 begin
-  Tracking.Untracked(AFileName, AChannel, AStamp);
+  Follower.Tracking.Untracked(AFileName, AChannel, AStamp);
 end;
 
 class function TAtlasIdeLineTracker.Current(const AFileName: string; AChannel, AStamp: Integer): TAtlasTrackedLines;
 begin
   Result := nil;
-  if GTracking <> nil then
+  if GFollower <> nil then
   begin
-    Result := GTracking.Current(AFileName, AChannel, AStamp);
+    Result := GFollower.Tracking.Current(AFileName, AChannel, AStamp);
   end;
 end;
 
@@ -282,34 +311,19 @@ end;
 
 class procedure TAtlasIdeLineTracker.Uninstall;
 var
-  mBuffers: TBuffers;
-  mEntry: TBufferEntry;
+  mLeft: Integer;
 begin
-  // Erst aus den globalen Variablen lösen: Meldet die IDE beim Abmelden Destroyed, findet der Beobachter nichts mehr.
-  mBuffers := GBuffers;
-  GBuffers := nil;
-  FreeAndNil(GTracking);
-  if mBuffers = nil then
+  if GFollower = nil then
   begin
     Exit;
   end;
-  try
-    for mEntry in mBuffers.Entries do
-    begin
-      try
-        // Nur Tracker geöffneter Puffer: Einen veralteten fasst Atlas nicht an, er wird nur losgelassen.
-        if StillOpen(mEntry) then
-        begin
-          DropLines(mEntry.Tracker, 0);
-          mEntry.Tracker.RemoveNotifier(mEntry.NotifierIndex);
-        end;
-      except
-        on E: Exception do
-          TAtlasGuard.Report(TAtlasFeature.Problems, E);
-      end;
-    end;
-  finally
-    mBuffers.Free;
+  // GFollower bleibt bis zum Schluss gesetzt: Ein Tracker, den nur noch Atlas hielt, meldet beim Loslassen Destroyed.
+  mLeft := GFollower.Stop(OpenTables);
+  FreeAndNil(GFollower);
+  TAtlasGuard.Log(Format('Line tracking stopped: %d observers left', [mLeft]));
+  if mLeft > 0 then
+  begin
+    TAtlasUnloadSafety.MarkUnsafe(HInstance, cObserverLeftReason);
   end;
 end;
 

@@ -83,9 +83,9 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Parser,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Configuration.Internals.ScopeData,
-  Atlas.Common.Configuration.Internals.Forbidden,
+  Atlas.Common.Configuration.Forbidden,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json;

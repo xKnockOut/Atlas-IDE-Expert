@@ -4,6 +4,9 @@
 /// Prozess einer Projektaufgabe (#900), ohne VCL und Open Tools API:
 /// - Programm über TAtlasTaskCommands.FindProgram; ohne Treffer endet der Lauf
 ///   mit ProgramMissing (Error = Befehl).
+/// - Eine Batchdatei, auch als „cmd /c Batchdatei“, läuft über cmd.exe. Lässt
+///   sich ein Argument nicht sicher übergeben, endet der Lauf mit StartFailed
+///   und nennt es (#4364).
 /// - Run startet unsichtbar (CREATE_NO_WINDOW), stdin ist NUL, stdout und
 ///   stderr gehen in eine gemeinsame Pipe (Reihenfolge wie in der Konsole).
 ///   Gelesen wird im Takt von 10 ms; jede fertige Zeile geht sofort an
@@ -41,7 +44,8 @@ uses
   Atlas.WinBase.Process,
   Atlas.IDE.Build.Tasks.Matchers,
   Atlas.Plugin.Processes.OutputLines,
-  Atlas.IDE.Build.Tasks.Commands;
+  Atlas.IDE.Build.Tasks.Commands,
+  Atlas.IDE.Build.Tasks.Texts;
 
 type
   TJobBasicLimits = record
@@ -133,6 +137,50 @@ type
     Process: TProcessInformation;
   end;
 
+/// <summary>Sucht Programme der Aufgabe im Arbeitsordner ACwd und in den Ordnern APath (wie PATH).</summary>
+function ProgramFinder(const ACwd, APath: string): TAtlasTaskFindProgram;
+begin
+  Result :=
+    function(const ACommand: string): string
+    begin
+      Result := TAtlasTaskCommands.FindProgram(ACommand, ACwd, APath, GetEnvironmentVariable('PATHEXT'),
+        TAtlasTaskPaths.OnDisk());
+    end;
+end;
+
+/// <summary>Setzt Programm und Befehlszeile in ALaunch; False mit AResult.Error, wenn sich ein Argument nicht an
+/// cmd.exe übergeben lässt.</summary>
+function PrepareCommandLine(const ATask: TAtlasTaskDefinition; var ALaunch: TLaunch;
+  var AResult: TAtlasTaskProcessResult): Boolean;
+var
+  mWritten, mArgs: TArray<string>;
+  mLine: TAtlasTaskCommandLine;
+begin
+  mArgs := ATask.Args;
+  mWritten := ATask.WrittenArgs;
+  if Length(mWritten) = 0 then
+  begin
+    mWritten := mArgs;
+  end;
+  // Ohne PATH: Dort sucht cmd.exe mit dem PATH aus env der Aufgabe und fände womöglich eine andere Batchdatei.
+  TAtlasTaskCommands.UnwrapShell(ProgramFinder(ATask.Cwd, ''), mWritten, ALaunch.ProgramPath, mArgs);
+  Result := TAtlasTaskCommands.TryBuildCommandLine(ALaunch.ProgramPath, mArgs, mWritten, mLine);
+  if not Result then
+  begin
+    AResult.Error := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.BatchArgument, [mLine.Refused]);
+    Exit;
+  end;
+  ALaunch.CommandLine := mLine.Text;
+  if mLine.ThroughShell then
+  begin
+    ALaunch.ProgramPath := GetEnvironmentVariable('ComSpec');
+    if ALaunch.ProgramPath = '' then
+    begin
+      ALaunch.ProgramPath := 'cmd.exe';
+    end;
+  end;
+end;
+
 /// <summary>Programm, Befehlszeile und Umgebung; False mit Result.Error (und Outcome), wenn nicht startbar.</summary>
 function PrepareLaunch(const ATask: TAtlasTaskDefinition; out ALaunch: TLaunch;
   var AResult: TAtlasTaskProcessResult): Boolean;
@@ -140,7 +188,7 @@ const
   /// <summary>Kennung für den Aufruf aus dem Hauptthread (Programmierfehler, landet im Protokoll).</summary>
   cMainThread = 'main thread';
 var
-  mBatch: Boolean;
+  mFind: TAtlasTaskFindProgram;
 begin
   ALaunch := Default(TLaunch);
   Result := False;
@@ -149,8 +197,8 @@ begin
     AResult.Error := cMainThread;
     Exit;
   end;
-  ALaunch.ProgramPath := TAtlasTaskCommands.FindProgram(ATask.Command, ATask.Cwd, GetEnvironmentVariable('PATH'),
-    GetEnvironmentVariable('PATHEXT'), TAtlasTaskPaths.OnDisk());
+  mFind := ProgramFinder(ATask.Cwd, GetEnvironmentVariable('PATH'));
+  ALaunch.ProgramPath := mFind(ATask.Command);
   if ALaunch.ProgramPath = '' then
   begin
     AResult.Outcome := TAtlasTaskOutcome.ProgramMissing;
@@ -162,15 +210,9 @@ begin
     AResult.Error := ATask.Cwd;
     Exit;
   end;
-  mBatch := TAtlasTaskCommands.IsBatch(ALaunch.ProgramPath);
-  ALaunch.CommandLine := TAtlasTaskCommands.BuildCommandLine(ALaunch.ProgramPath, ATask.Args, mBatch);
-  if mBatch then
+  if not PrepareCommandLine(ATask, ALaunch, AResult) then
   begin
-    ALaunch.ProgramPath := GetEnvironmentVariable('ComSpec');
-    if ALaunch.ProgramPath = '' then
-    begin
-      ALaunch.ProgramPath := 'cmd.exe';
-    end;
+    Exit;
   end;
   ALaunch.Environment := string.Join(#0, TAtlasTaskCommands.MergeEnvironment(CurrentEnvironment, ATask.EnvNames,
     ATask.EnvValues)) + #0#0;

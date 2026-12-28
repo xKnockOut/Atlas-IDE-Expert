@@ -2021,7 +2021,7 @@ var
   mStore: IAtlasSettingsStore;
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
-  // ARG-046 (#227): Commit-Zeichen, uses, Parameter-Hint, Verzögerung bis zum Öffnen.
+  // #227: Commit-Zeichen, uses, Parameter-Hint, Verzögerung bis zum Öffnen.
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.CommitCharacters);
   Assert.IsTrue(mSettings.AutoUses);

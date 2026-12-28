@@ -1,7 +1,7 @@
 ﻿unit Atlas.Text.CommandLine.Tests;
 
-// Tests für TTextCommandLine: Anführungszeichen nach CommandLineToArgvW und
-// für Delphi-Programme (ParamStr).
+// Tests für TTextCommandLine: Anführungszeichen nach CommandLineToArgvW,
+// für Delphi-Programme (ParamStr) und für cmd.exe.
 
 interface
 
@@ -24,6 +24,31 @@ type
     procedure JoinArgumentsWithoutProgram;
     [Test]
     procedure ParamStrQuotingDropsQuotes;
+    /// <summary>Steuerzeichen von cmd.exe stehen in Anführungszeichen, einfache Wörter bleiben ohne (#4364).</summary>
+    [Test]
+    [TestCase('&', 'a&b,"a&b"')]
+    [TestCase('|', 'a|b,"a|b"')]
+    [TestCase('<', 'a<b,"a<b"')]
+    [TestCase('>', 'a>b,"a>b"')]
+    [TestCase('^', 'a^b,"a^b"')]
+    [TestCase('Klammern', '(x86),"(x86)"')]
+    [TestCase('Ausrufezeichen', 'a!b!,"a!b!"')]
+    [TestCase('Gleichheitszeichen', 'a=b,"a=b"')]
+    [TestCase('Semikolon', 'a;b,"a;b"')]
+    [TestCase('Leerzeichen und &', 'a & b,"a & b"')]
+    [TestCase('leer', ',""')]
+    [TestCase('Backslash am Ende', 'C:\R&D\,"C:\R&D\\"')]
+    [TestCase('einfaches Wort', 'release,release')]
+    [TestCase('Schalter', '/t:Build,/t:Build')]
+    [TestCase('einfacher Pfad', 'C:\a_b\c-1.pas,C:\a_b\c-1.pas')]
+    procedure CmdArgumentsAreShielded(const AArgument, AExpected: string);
+    /// <summary>Das Programm steht immer in Anführungszeichen; Komma und Zeichen außerhalb von ASCII ebenso (#4364).
+    /// </summary>
+    [Test]
+    procedure CmdProgramAndUnusualCharactersAreQuoted;
+    /// <summary>", % und Steuerzeichen lassen sich für cmd.exe nicht schützen (#4364).</summary>
+    [Test]
+    procedure CmdRefusesWhatCannotBeShielded;
   end;
 
 implementation
@@ -78,6 +103,41 @@ begin
   Assert.AreEqual('--run:A.B', TTextCommandLine.QuoteForParamStr('--run:A.B'));
   Assert.AreEqual('"a bc"', TTextCommandLine.QuoteForParamStr('a "b"c'), 'Anführungszeichen fallen weg');
   Assert.AreEqual('"C:\x y\"', TTextCommandLine.QuoteForParamStr('C:\x y\'), 'Backslash ohne Sonderrolle');
+end;
+
+procedure TTextCommandLineTests.CmdArgumentsAreShielded(const AArgument, AExpected: string);
+var
+  mLine, mRefused: string;
+begin
+  Assert.IsTrue(TTextCommandLine.TryJoinForCmd('b.cmd', TArray<string>.Create(AArgument), mLine, mRefused));
+  Assert.AreEqual('"b.cmd" ' + AExpected, mLine);
+  Assert.AreEqual('', mRefused);
+end;
+
+procedure TTextCommandLineTests.CmdProgramAndUnusualCharactersAreQuoted;
+var
+  mLine, mRefused: string;
+begin
+  Assert.IsTrue(TTextCommandLine.TryJoinForCmd('C:\Dev\R&D\build.cmd', nil, mLine, mRefused));
+  Assert.AreEqual('"C:\Dev\R&D\build.cmd"', mLine);
+  Assert.IsTrue(TTextCommandLine.TryJoinForCmd('Tools/build.cmd', TArray<string>.Create('a,b', 'c'), mLine, mRefused));
+  Assert.AreEqual('"Tools/build.cmd" "a,b" c', mLine);
+  Assert.IsTrue(TTextCommandLine.TryJoinForCmd('b.cmd', TArray<string>.Create('Größe', '日本'), mLine, mRefused));
+  Assert.AreEqual('"b.cmd" "Größe" "日本"', mLine, 'Zeichen außerhalb von ASCII');
+end;
+
+procedure TTextCommandLineTests.CmdRefusesWhatCannotBeShielded;
+var
+  mBad, mLine, mRefused: string;
+begin
+  for mBad in TArray<string>.Create('a"b', '%TEMP%', '50%', 'a'#13#10'b', 'a'#10'b', 'a'#0'b') do
+  begin
+    Assert.IsFalse(TTextCommandLine.TryJoinForCmd('b.cmd', TArray<string>.Create('x', mBad), mLine, mRefused), mBad);
+    Assert.AreEqual(mBad, mRefused);
+    Assert.AreEqual('', mLine, 'keine halbe Befehlszeile');
+  end;
+  Assert.IsFalse(TTextCommandLine.TryJoinForCmd('C:\100%\b.cmd', nil, mLine, mRefused), 'auch im Programmpfad');
+  Assert.AreEqual('C:\100%\b.cmd', mRefused);
 end;
 
 initialization

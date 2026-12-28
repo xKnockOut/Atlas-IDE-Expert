@@ -9,7 +9,8 @@
 /// - Neuere Delphi-Versionen nennen die Meldungsnummer doppelt ("error E2003: E2003 …"), ältere setzen den
 ///   Schweregrad ohne Doppelpunkt vor die Nummer ("hint: H2164 …"); beides ergibt dieselbe Meldung.
 /// - Eine Meldung an einer .targets-Datei gehört zum Projekt: Dort steht nur, welche Aufgabe den Compiler rief.
-/// - Rein, ohne Dateizugriff: Der Ablauf (Core.BackgroundBuild) legt die Dateien an und liest das Protokoll.
+/// - Rein, ohne Dateizugriff: Der Ablauf (Core.BackgroundBuild, im Updater Atlas.Windows.Updates.Adapters.Builder)
+///   legt die Dateien an und liest das Protokoll.
 /// </remarks>
 unit Atlas.Common.Compiler.MsBuild;
 
@@ -21,7 +22,7 @@ uses
 type
   /// <summary>Ein Projekt, das MSBuild bauen soll.</summary>
   TMsBuildCall = record
-    /// <summary>Voller Pfad der .dproj.</summary>
+    /// <summary>Voller Pfad der .dproj; der Name genügt, wenn der Lauf in ihrem Ordner stattfindet.</summary>
     ProjectFile: string;
     /// <summary>Konfiguration; leer: die eingestellte des Projekts.</summary>
     Config: string;

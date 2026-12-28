@@ -16,7 +16,8 @@ uses
   Core.Workspace.Setup;
 
 type
-  /// <summary>Was die Stückliste vom Host braucht, als Core aber nicht selbst erzeugt (Konzept 8.1).</summary>
+  /// <summary>Was die Stückliste vom Host braucht, als Core aber nicht selbst erzeugt (docs/Architektur.md,
+  /// „Importregeln“).</summary>
   TCoreSbomHost = record
     /// <summary>Installierte Delphi-Versionen und ihre Pfade.</summary>
     Factories: TCoreWorkspaceFactories;

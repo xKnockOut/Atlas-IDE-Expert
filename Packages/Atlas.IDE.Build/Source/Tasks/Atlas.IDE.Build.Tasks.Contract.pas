@@ -59,6 +59,9 @@ type
     Name: string;
     Command: string;
     Args: TArray<string>;
+    /// <summary>Args, wie sie in der atlas.json stehen, sobald in Args Variablen eingesetzt sind (TAtlasTasks.Expand);
+    /// sonst leer. So ist erkennbar, welche Zeichen aus Datei- und Ordnernamen kommen (#4364).</summary>
+    WrittenArgs: TArray<string>;
     /// <summary>Arbeitsordner; '' = Projektordner.</summary>
     Cwd: string;
     EnvNames: TArray<string>;

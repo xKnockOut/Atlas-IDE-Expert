@@ -3,7 +3,7 @@
 /// Für Meldungen, die kommen, während der Benutzer in einem anderen Programm sein kann (Branch-Wechsel #513, Prüfung
 /// vor dem Commit #2585): TAtlasNoticeWindow blendet sich nach einer Weile selbst aus, sonst sähe er sie nicht. Es
 /// wartet höchstens ein Hinweis; ein neuer ersetzt ihn. Das Fenster gehört diesem Objekt und geht mit ihm, danach kommt
-/// keine Antwort mehr (ADR 0017, Regel 3). Nur im Hauptthread.</remarks>
+/// keine Antwort mehr (Modulregel 3 in docs/Architektur.md). Nur im Hauptthread.</remarks>
 unit Atlas.Vcl.Notifications.Waiting;
 
 interface

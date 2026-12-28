@@ -20,6 +20,7 @@ procedure RegisterNotesTool(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Mcp.Settings,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
@@ -188,7 +189,7 @@ begin
   mNotes := nil;
   mVariables := TCodeMarkFiles.IdeVariables;
   ASources := Default(TCodeMarkSources);
-  ASources.NotesEnabled := AContext.Workspace.Settings.McpNotes;
+  ASources.NotesEnabled := TMcpSettings.From(AContext.Workspace.Settings).Notes;
   if TCodeMarkKind.Bookmark in AKinds then
   begin
     Result := TCodeMarkFiles.ReadBookmarks(BookmarkFolders(AContext.Root), mVariables, ASources.BookmarkFileFound);

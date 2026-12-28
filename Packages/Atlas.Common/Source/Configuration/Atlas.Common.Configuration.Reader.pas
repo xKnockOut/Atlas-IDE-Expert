@@ -5,12 +5,13 @@
 /// rechnet Positionen und sammelt die Meldungen. Jeder Schlüssel der obersten
 /// Ebene ist ein Abschnitt (TConfigurationSection) mit einem Leser (Read) und
 /// der Übernahme bei der Schichtung (Take, TConfigurationParser.ParseLayered).
-/// Die Abschnitte stehen in den Units Internals.*Options nach Themen; der
-/// Parser sucht den Abschnitt eines Schlüssels in ihren Tabellen.
+/// Die eigenen Abschnitte stehen nach Themen in den Units Sections.*, die eines
+/// Features meldet dieses an (TConfigurationSections); der Parser sucht den
+/// Abschnitt eines Schlüssels in ihren Tabellen.
 /// Objekte mit Schaltern und Gliedern liest ReadObject: Schalter (true/false)
 /// binden an ein Feld der Einstellungen (TFlagOption), alle anderen Glieder an
 /// eine Leseroutine (TMemberOption); Unbekanntes meldet ReadObject als Warnung.</remarks>
-unit Atlas.Common.Configuration.Internals.Reader;
+unit Atlas.Common.Configuration.Reader;
 
 interface
 
@@ -19,7 +20,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree;
+  Atlas.Common.Configuration.JsonTree;
 
 type
   TConfigurationReader = class;
@@ -590,6 +591,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.Reader', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Reader', cTexts);
 
 end.

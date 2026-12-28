@@ -9,8 +9,8 @@
 /// „KI-Assistent fragt“. Weitere Fragen warten in der Reihenfolge ihres Eingangs; „Später“ stellt eine zurück. Das
 /// Statusfeld zeigt „KI: n Fragen offen“, ein Klick holt alle zurückgestellten wieder nach vorn. Läuft die Frist ab,
 /// antwortet der Eingang „timeout“; bei „Pause für KI“ (#1906) lehnt er neue Fragen gleich ab. Beim Stoppen beantwortet
-/// er alle offenen mit „declined“; Fenster und Statusfeld gehen mit ihm (ADR 0017, Regel 3). Jede Frage landet im
-/// KI-Protokoll (#2049).</remarks>
+/// er alle offenen mit „declined“; Fenster und Statusfeld gehen mit ihm (Modulregel 3 in docs/Architektur.md). Jede
+/// Frage landet im KI-Protokoll (#2049).</remarks>
 unit Atlas.IDE.Assistants.Access.QuestionIntake;
 
 interface

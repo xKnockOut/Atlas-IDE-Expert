@@ -294,6 +294,7 @@ begin
   mVariables.Platform := 'Win64';
   mVariables.Bds := 'C:\RAD\23.0';
   mTask := TAtlasTasks.Expand(mTasks[0], mVariables);
+  Assert.AreEqual(string.Join('|', mTasks[0].Args), string.Join('|', mTask.WrittenArgs), 'wie geschrieben (#4364)');
   Assert.AreEqual('C:\RAD\23.0\bin\dcc32.exe', mTask.Command);
   Assert.AreEqual('C:\Projekt\Source\Kunde.pas|-EC:\Projekt\Source|Debug/Win64|C:\Gruppe|${unbekannt}',
     string.Join('|', mTask.Args));

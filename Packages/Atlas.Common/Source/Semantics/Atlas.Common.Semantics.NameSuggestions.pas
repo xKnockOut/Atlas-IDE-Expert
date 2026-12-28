@@ -1,6 +1,6 @@
 ﻿/// <summary>Namensvorschläge für Variablen aus ihrem Typ.</summary>
 /// <remarks>
-/// Namensvorschläge für Variablen (#452, ARG-054), Teil ohne Namensauflösung:
+/// Namensvorschläge für Variablen (#452), Teil ohne Namensauflösung:
 ///   - Site: Namensposition einer Deklaration, deren Typ rechts vom Caret
 ///     schon dasteht ("|: TCustomerList;", auch mit angefangenem Namen):
 ///     var-Abschnitt (lokal oder global), Inline-var, Feld in Klasse oder
