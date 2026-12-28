@@ -137,15 +137,23 @@ begin
 end;
 
 function TAtlasIdeScenarioHost.OpenFile(const AProjectPath, AFilePath: string; out AText, AError: string): Boolean;
+var
+  mProject: string;
 begin
   AText := '';
   AError := '';
-  if (AProjectPath <> '') and (TAtlasIdeStartOptions.OpenProject(AProjectPath) = nil) then
+  // Ohne „..“: Die IDE findet offene Module nur unter ihrem vollen Pfad.
+  mProject := '';
+  if AProjectPath <> '' then
+  begin
+    mProject := ExpandFileName(AProjectPath);
+  end;
+  if (mProject <> '') and not TAtlasIdeStartOptions.OpenProjectFile(mProject) then
   begin
     AError := TAtlasSelfTestAdapterTexts.Fmt(TId.ProjectNotOpened, [AProjectPath]);
     Exit(False);
   end;
-  Result := ShowInEditor(AFilePath, AText, AError);
+  Result := ShowInEditor(ExpandFileName(AFilePath), AText, AError);
 end;
 
 function TAtlasIdeScenarioHost.MoveCaret(ALine, ACharacter: Integer; out AError: string): Boolean;

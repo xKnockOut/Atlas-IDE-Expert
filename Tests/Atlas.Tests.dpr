@@ -1317,6 +1317,8 @@ uses
   Atlas.Vcl.Controls.DiffList.Tests in 'IDE.Expert\Atlas.Vcl.Controls.DiffList.Tests.pas',
   Atlas.Vcl.Controls.EmptyNote in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.EmptyNote.pas',
   Atlas.Vcl.Controls.EmptyNote.Tests in 'IDE.Expert\Atlas.Vcl.Controls.EmptyNote.Tests.pas',
+  Atlas.Vcl.Controls.RowCount in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.RowCount.pas',
+  Atlas.Vcl.Controls.RowCount.Tests in 'IDE.Expert\Atlas.Vcl.Controls.RowCount.Tests.pas',
   Atlas.Vcl.Controls.StatusDot in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusDot.pas',
   Atlas.Vcl.Controls.StatusDot.Tests in 'IDE.Expert\Atlas.Vcl.Controls.StatusDot.Tests.pas',
   Atlas.Vcl.Controls.WrapLabel in '..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas',
@@ -7564,6 +7566,7 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Schema.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Schema.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.Smoke.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.Smoke.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests.pas',
+  Atlas.IDE.SelfTest.Scenarios.ScaleSet.Tests in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.ScaleSet.Tests.pas',
   Atlas.IDE.SelfTest.Scenarios.Runner in '..\Packages\Atlas.IDE.SelfTest\Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Runner.pas',
   Atlas.IDE.SelfTest.Scenarios.TestHost in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestHost.pas',
   Atlas.IDE.SelfTest.Scenarios.TestSets in 'IDE.Expert\Atlas.IDE.SelfTest.Scenarios.TestSets.pas',
@@ -7633,8 +7636,10 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.ProbeValue in '..\Packages\Atlas.IDE.Editor\Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas',
   Atlas.IDE.Editor.Signature.Hosting.ProbeView in '..\Packages\Atlas.IDE.Editor\Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.ProbeView.pas',
   Atlas.IDE.Base.Adapters.SelfTestProblems.Tests in 'IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestProblems.Tests.pas',
+  Atlas.IDE.Base.Adapters.SelfTestWindows.Tests in 'IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestWindows.Tests.pas',
   Atlas.IDE.Base.Adapters.SelfTestRecovery.Tests in 'IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestRecovery.Tests.pas',
   Atlas.IDE.Base.Adapters.SelfTestProblems in '..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas',
+  Atlas.IDE.Base.Adapters.SelfTestWindows in '..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestWindows.pas',
   Atlas.IDE.Base.Adapters.SelfTestRecovery in '..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestRecovery.pas';
 
 // Atlas-Symbol (#751) für die UI-Tests.
