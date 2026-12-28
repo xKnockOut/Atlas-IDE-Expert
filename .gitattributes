@@ -15,7 +15,7 @@ EULA.txt   text eol=crlf
 # UTF-32 mit BOM: Fall F2438, darf nicht umkodiert werden
 Tests/Compilermeldungen/Faelle/Cm.F2438.pas binary
 
-# Erzeugte Dateien (Tools/Update-ConfigDoc.ps1, Tools/Update-RuleCatalog.ps1): nie von Hand mergen,
+# Erzeugte Dateien (Tools/Update-ConfigDoc.ps1, Update-RuleCatalog.ps1, Update-TestProjects.ps1): nie von Hand mergen,
 # Tools/Merge-Integration.py erzeugt sie nach einem Merge neu (docs/Zusammenfuehren.md).
 docs/Konfiguration.md linguist-generated=true
 docs/en/Configuration.md linguist-generated=true
@@ -23,6 +23,10 @@ docs/Einstellungen.md linguist-generated=true
 docs/en/Settings.md linguist-generated=true
 docs/Regeln.md linguist-generated=true
 docs/en/Rules.md linguist-generated=true
+Tests/Atlas.Tests.dpr linguist-generated=true
+Tests/Atlas.Tests.dproj linguist-generated=true
+Tests/Atlas.Plugin.Tests.dpr linguist-generated=true
+Tests/Atlas.Plugin.Tests.dproj linguist-generated=true
 Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.SchemaData.pas linguist-generated=true
 Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.PluginSchemaData.pas linguist-generated=true
 Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.ProfileData.pas linguist-generated=true

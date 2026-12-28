@@ -77,7 +77,6 @@ uses
   System.RegularExpressions,
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Dfm.Contract,

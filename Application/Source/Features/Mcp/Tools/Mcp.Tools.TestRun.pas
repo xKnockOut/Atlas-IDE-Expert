@@ -40,7 +40,6 @@ uses
   Mcp.CompilerMessageTools,
   Mcp.IndexTools,
   Mcp.Paths,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.RequestTexts,
   Mcp.Tools.Ide,
   Atlas.Common.Localization.Texts;

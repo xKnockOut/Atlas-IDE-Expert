@@ -32,7 +32,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Pascal.TypeConversions;

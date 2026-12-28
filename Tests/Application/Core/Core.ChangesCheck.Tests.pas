@@ -92,7 +92,7 @@ uses
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Core.VersionControl.TestSupport,
+  Atlas.VersionControl.Repository.TestSupport,
   Atlas.Tests.CancelAfter,
   Atlas.VersionControl.Repository.Tools,
   Core.VersionControlChanges,

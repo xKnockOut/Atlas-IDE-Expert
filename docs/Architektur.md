@@ -143,7 +143,9 @@ Setup/                             Daten des Release-Pakets: Tipps, Vorlagen, Pr
 Tests/
   Atlas.Tests.dpr/.dproj
   Atlas.Plugin.Tests.dpr/.dproj    zweites Testprojekt für Units mit ToolsAPI (#3536)
-  Text/  Common/  Windows/  Application/  IDE.Expert/  (Tests je Ausgabeartefakt)
+  Text/  Common/  Windows/  WinBase/  Application/  (Tests je Ausgabeartefakt)
+  <Package>/<Ordner>/              Tests der übrigen Packages im Ordner der geprüften Unit unter Source
+                                   (Atlas.IDE.Tracker/Issues/Hosting, Atlas.Plugin/Settings)
   Plugin/                          Tests für Atlas.Plugin.Tests (Units mit ToolsAPI)
   Data/Protocol/                   aufgezeichnete Nachrichtenfolgen für Protokolltests (JSON)
 Editors/ClaudeCode/                Plugin für Claude Code (LSP und MCP)
@@ -314,7 +316,7 @@ Eine Methode oder Eigenschaft, die nur wegen der Tests öffentlich ist oder nur 
 
 ## Tests
 
-- Unit-Tests mit DUnitX je Unit in `Tests/<Ausgabeartefakt>/<Feature>/`.
+- Unit-Tests mit DUnitX je Unit in `Tests/<Ausgabeartefakt>/<Feature>/`. Die Unit-Listen der Testprojekte schreibt `Tools/Update-TestProjects.ps1` aus dem Verzeichnisbaum, auf `Prepare/**` die CI (#4385).
 - Testunits ohne Windows- und VCL-Bezug laufen zusätzlich unter FPC (`Tools/Linux/Test-Fpc.sh`, Liste `Tools/Linux/FpcTests.txt`) in jedem Pull Request; neue gehören in die Liste, sobald sie dort grün sind; die übrigen stehen mit Grund in `Tools/Linux/FpcTestsOffen.txt`. Die nächtliche Messung (`coverage.yml`) hält je Bereich eine Untergrenze der Zeilenabdeckung (`Tools/Linux/CoverageBaseline.json`). Ob die Tests eine Stelle wirklich prüfen, zeigt ein Mutationslauf von Hand: `Tools/Linux/Mutate-Fpc.py <Unit.pas> [<Testunits>]` baut je Mutant (aus `AtlasServer --mutate`) die genannten FPC-Testunits neu (ohne Liste die, die die Unit direkt einbinden) und listet die Mutanten, die kein Test bemerkt (#3990). Welche Testunits Units oder einen Abdeckungsbereich einbinden, nennt `Tools/Linux/Tests-For.py <Unit|Bereich|Pfad> … [--direct] [--out <Liste>]` im Format von `FpcTests.txt`, Einträge aus `FpcTestsOffen.txt` gesondert (#4053); ohne Bereich dasselbe im Server mit `get_affected_tests` und `units` bzw. `--affected-tests --units`.
 - Protokolltests: `Tests/Data/Protocol/*.json` enthalten Schritte `send` und `expect`; die Testunit `Tests/Application/Features/Lsp/Lsp.ProtocolReplay.pas` spielt sie gegen den Server ohne Threads ab und vergleicht die Antworten feldweise. Neue Aufzeichnung = neue JSON-Datei, kein Code nötig.
 - Fuzzing: zufällig beschädigter Code (fester Startwert) darf den Parser weder abstürzen noch hängen lassen.

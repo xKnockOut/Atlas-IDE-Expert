@@ -35,7 +35,6 @@ uses
   System.RegularExpressions,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.EnclosingTypes,
   Atlas.Common.Pascal.TypeConversions,

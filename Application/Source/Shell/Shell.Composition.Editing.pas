@@ -12,7 +12,6 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Editing.Contract,
   Atlas.Common.Semantics.TypeInfoClasses,
   Lsp.Commands,

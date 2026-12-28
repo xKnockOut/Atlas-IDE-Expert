@@ -13,6 +13,7 @@
     { "script": "Tools/Check-FeatureCycles.ps1", "when": ["uses", "newUnit"] },
     { "script": "Tools/Check-TestCoverage.ps1", "when": ["uses", "newUnit", "test"] },
     { "script": "Tools/Check-HostingBaseline.ps1", "when": ["uses", "newUnit", "test"] },
+    { "script": "Tools/Update-TestProjects.ps1", "when": ["uses", "newUnit", "test"] },
     { "script": "Tools/Check-ProjectFiles.ps1", "when": ["unit", "project"] },
     { "script": "Tools/Check-RuntimeChecks.ps1", "when": ["project"] },
     { "script": "Tools/Update-PackageConfigs.ps1", "when": ["project"] },

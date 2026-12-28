@@ -110,7 +110,7 @@ uses
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
   Shell.Composition.Platform,
-  Atlas.Core.VersionControl.TestSupport;
+  Atlas.VersionControl.Repository.TestSupport;
 
 const
   cUnit = 'unit Kasse;'#10'// eins'#10'// zwei'#10'// drei'#10'end.'#10;
