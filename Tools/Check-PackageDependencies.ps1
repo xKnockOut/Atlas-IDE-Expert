@@ -636,7 +636,8 @@ $RolePrefixes = @('Atlas.Text', 'Atlas.WinBase', 'Atlas.Common', 'Atlas.Windows'
     'Atlas.IDE.Rules', 'Atlas.IDE.Search', 'Atlas.IDE.SelfTest', 'Atlas.IDE.Tests', 'Atlas.IDE.Tracker', 'Atlas.IDE.VersionControl',
     'Atlas.IDE.Welcome')
 $HostRoles    = @('Foundation', 'Core', 'Shell', 'Adapters', 'Platform')
-# Hosted-Features der Anwendung (Konzept 8.2): erstes Segment eines Namens ohne Präfix; wie "hostedFeatures" in atlas.json.
+# Hosted-Features der Anwendung (docs/Architektur.md, „Importregeln“): erstes Segment eines Namens ohne Präfix; wie
+# "hostedFeatures" in atlas.json.
 $HostedFeatures = @('Replay', 'Monitor', 'Update', 'Rules', 'Mcp', 'Editing', 'Lsp')
 $FeatureRoles = @('Contract', 'Internals', 'Providers', 'Adapters', 'Composition', 'Hosting')
 # Eigenes Feature (bzw. innerhalb einer Struktur relativ zum Träger): Rolle der Quelle -> erlaubte Rollen des Ziels
@@ -650,8 +651,8 @@ $OwnAllowed = @{
     Hosting     = @('Contract', 'Hosting')
 }
 # Fremdes Feature: Contract nur Contract, alle anderen Rollen Contract und Root.
-# Host-Rollen (Konzept 8.1): erlaubte Rollen fremder Features und erlaubte Host-Rollen. Die Shell setzt
-# zusammen und sieht alles außer Internals; Host-Adapters implementieren Sub-Contracts.
+# Host-Rollen (docs/Architektur.md, „Importregeln“): erlaubte Rollen fremder Features und erlaubte Host-Rollen. Die
+# Shell setzt zusammen und sieht alles außer Internals; Host-Adapters implementieren Sub-Contracts.
 $HostAllowed = @{
     Foundation = @('Contract')
     Core       = @('Contract', 'Root')
@@ -688,8 +689,9 @@ function New-RoleScheme([string[]] $Prefixes, [string[]] $Hosts, [string[]] $Hos
 
 function New-RoleUnit([string] $Artefact, [string[]] $Rest, [bool] $Hosted) {
     # Feature-Unit aus den Segmenten nach dem Präfix: Rolle ist der erste Rollenbezeichner nach dem Feature; jeder
-    # weitere eröffnet eine Verschachtelung (Konzept 7.4). Positions nennt die Stellen der Rollenbezeichner in
-    # Segments (Segments[0] = Feature), ein Bezeichner gleich dem vorigen zählt als Sache ("Keine Wiederholung").
+    # weitere eröffnet eine Verschachtelung (docs/Architektur.md, „Verschachtelung“). Positions nennt die Stellen der
+    # Rollenbezeichner in Segments (Segments[0] = Feature), ein Bezeichner gleich dem vorigen zählt als Sache ("Keine
+    # Wiederholung").
     $positions = @()
     $roles = @()
     for ($index = 1; $index -lt $Rest.Count; $index++) {
@@ -740,7 +742,8 @@ function Get-UnitRole([string] $Name, $Scheme) {
             return $unit
         }
         if ($rest[0] -eq '') { return $null }
-        # Fachcode-Package (Konzept 6.2): Host-Rollen im Package (8.1), sonst Hosted-Features des Packages (8.2).
+        # Fachcode-Package (docs/Architektur.md, „Fachcode-Packages des Plugins“): Host-Rollen im Package, sonst
+        # Hosted-Features des Packages.
         $hostRole = $Scheme.HostRoles | Where-Object { $_ -ieq $rest[0] } | Select-Object -First 1
         if ($hostRole) {
             $unit = [pscustomobject]@{ Artefact = $artefact; Feature = $hostRole.ToLowerInvariant(); Role = 'Host'
@@ -838,7 +841,7 @@ function Test-OwnImport($Source, $Target) {
 }
 
 function Test-HostToHosted($Source, $Target) {
-    # 8.1, Zeilen Hosted-Feature: Shell alles außer Internals, Host-Adapters nur Contract und Sub-Contract.
+    # Zeilen Hosted-Feature der Host-Matrix: Shell alles außer Internals, Host-Adapters nur Contract und Sub-Contract.
     $kind = (Get-TargetView $Target 1).Kind
     switch ($Source.HostRole) {
         'Shell'    { return $HostAllowed.Shell -contains $kind }
@@ -855,12 +858,14 @@ function Test-ForeignImport($Source, $Target) {
 }
 
 function Test-SameHost($Source, $Target) {
-    # Konzept 8.1: Der Inhalt eines Packages zählt zum Host, der es aufnimmt; Base also zum Host jedes Moduls.
+    # docs/Architektur.md, „Importregeln“: Der Inhalt eines Packages zählt zum Host, der es aufnimmt; Base also zum Host
+    # jedes Moduls.
     return $Target.Package -ne '' -and ($Target.Package -eq $Source.Package -or $Target.Package -eq $Source.BasePackage)
 }
 
 function Test-FrameworkAllowed($Source) {
-    # Konzept 6.1: In einem Fachcode-Package binden nur Hosting und die Host-Rollen ein Framework des Hosts ein.
+    # docs/Architektur.md, „Fachcode-Packages des Plugins“: In einem Fachcode-Package binden nur Hosting und die
+    # Host-Rollen ein Framework des Hosts ein.
     return $null -eq $Source -or $Source.Package -eq '' -or $Source.Role -eq 'Host' -or $Source.Roles -contains 'Hosting'
 }
 
@@ -878,7 +883,7 @@ function Test-DomainImport($Source, $Target) {
         return $HostHostAllowed[$Source.HostRole] -contains $Target.HostRole
     }
     if ($Source.Role -eq 'Host') { return Test-HostToHosted $Source $Target }
-    # Hosted-Features importieren einander nie (8.2), innen gilt die Matrix des Features.
+    # Hosted-Features importieren einander nie, innen gilt die Matrix des Features.
     if ($Source.Artefact -ne $Target.Artefact -or $Source.Feature -ne $Target.Feature) { return $false }
     return Test-OwnImport $Source $Target
 }
@@ -887,7 +892,7 @@ function Test-RoleImport($Source, $Target) {
     if ($null -ne $Target -and $Target.Framework) { return Test-FrameworkAllowed $Source }
     if ($null -eq $Source -or $null -eq $Target) { return $true }
     if ($Source.Package -ne '' -or $Target.Package -ne '') { return Test-DomainImport $Source $Target }
-    # Platform-Features importieren nie den Host (8.3), Hosted-Features nur die Foundation (8.2).
+    # Platform-Features importieren nie den Host, Hosted-Features nur die Foundation.
     if ($Target.Role -eq 'Host') {
         if ($Source.Hosted) { return $Target.HostRole -eq 'Foundation' }
         return $Source.Role -eq 'Host' -and $HostHostAllowed[$Source.HostRole] -contains $Target.HostRole
@@ -897,7 +902,7 @@ function Test-RoleImport($Source, $Target) {
         return $HostAllowed[$Source.HostRole] -contains (Get-TargetView $Target 1).Kind
     }
     $same = $Source.Artefact -eq $Target.Artefact -and $Source.Feature -eq $Target.Feature
-    # Platform-Features importieren keine Hosted-Features (8.3), Hosted-Features einander nie (8.2).
+    # Platform-Features importieren keine Hosted-Features, Hosted-Features einander nie.
     if ($Target.Hosted -and -not $same) { return $false }
     if (-not $same) { return Test-ForeignImport $Source $Target }
     return Test-OwnImport $Source $Target
@@ -945,7 +950,8 @@ function Test-ContractRole($Unit) {
 }
 
 function Test-FoundationRole($Unit) {
-    # Host-Rolle Foundation der Anwendung oder eines Fachcode-Packages (Konzept 8.1): vertragsförmig wie ein Contract.
+    # Host-Rolle Foundation der Anwendung oder eines Fachcode-Packages (docs/Architektur.md, „Importregeln“):
+    # vertragsförmig wie ein Contract.
     return $null -ne $Unit -and $Unit.Role -eq 'Host' -and $Unit.HostRole -ieq 'Foundation'
 }
 
@@ -1012,9 +1018,9 @@ if ($RoleScheme.BasePackage -ne $PluginBaseFolder.ToLowerInvariant()) {
     $SchemeProblems += "atlas.json: ""basePackage"" muss $PluginBaseFolder sein"
 }
 
-# Frameworks im Contract (Konzept 7.1): Ein Vertrag legt seine Konsumenten nicht auf VCL, FMX, Windows-API oder
-# Open Tools API fest. Genehmigte Ausnahmen (docs/Architektur.md, „Genehmigte Ausnahmen“) stehen mit Grund in
-# $ContractFrameworkAllow (je Eintrag Unit und Uses); derzeit keine.
+# Frameworks im Contract (docs/Architektur.md, „Automatische Prüfung“): Ein Vertrag legt seine Konsumenten nicht auf
+# VCL, FMX, Windows-API oder Open Tools API fest. Genehmigte Ausnahmen (docs/Architektur.md, „Genehmigte Ausnahmen“)
+# stehen mit Grund in $ContractFrameworkAllow (je Eintrag Unit und Uses); derzeit keine.
 $ContractFrameworks = '^(?i)(Vcl|FMX|Winapi|System\.Win|ToolsAPI|DesignIntf|DesignEditors|PaletteAPI)(\.|$)'
 $ContractFrameworkAllow = @()
 

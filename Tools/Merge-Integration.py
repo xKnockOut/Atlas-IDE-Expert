@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Integrationsbranch (Vorgabe main-merging) in den aktuellen Branch mergen und die
-wiederkehrenden Konflikte selbst lösen.
+"""Stand der Entwicklung (höchster Branch Prepare/v*, ohne einen solchen main-merging) in den aktuellen
+Branch mergen und die wiederkehrenden Konflikte selbst lösen.
 
 Parallele Pull Requests ändern immer dieselben Stellen. Dieses Skript löst davon, was
 sich ohne Urteil lösen lässt, und lässt alles andere als Konflikt stehen:
@@ -8,6 +8,7 @@ sich ohne Urteil lösen lässt, und lässt alles andere als Konflikt stehen:
 - Erzeugte Dateien (Einstellungsdoku, Regeldoku, Schema- und Katalog-Units): Stand des
   Integrationsbranches übernehmen und danach mit Update-ConfigDoc.ps1 und
   Update-RuleCatalog.ps1 neu erzeugen. Von Hand gelöst wären sie sofort wieder veraltet.
+  Auf Prepare/** bleibt es beim übernommenen Stand: Dort erzeugt sie die CI, ein Pull Request ändert sie nicht.
 - Reine Ergänzungen beider Seiten an derselben Stelle (Listen in .dpr/.dpk/.dproj,
   Tools/Linux/FpcTests.txt, Tabellenzeilen und Aufzählungen in Markdown): beide behalten, erst
   die eigenen Zeilen, dann die fremden; doppelte Zeilen nur einmal.
@@ -26,14 +27,13 @@ Skript; der Merge bleibt dann offen.
 
 Aufruf aus dem Wurzelordner des Repositorys:
 
-    python3 Tools/Merge-Integration.py              # main-merging einmergen
+    python3 Tools/Merge-Integration.py              # Stand der Entwicklung einmergen
     python3 Tools/Merge-Integration.py --ziel main  # anderer Branch
     python3 Tools/Merge-Integration.py --kein-commit
     python3 Tools/Merge-Integration.py --selbsttest
 
-Hat der automatische Abgleich (Tools/CI/Abgleich-PRs.py) den eigenen Branch auf origin schon
-weitergeschoben, mergt das Skript zuerst origin/<eigener Branch> ein; der nächste Push geht dann
-ohne „non-fast-forward“ durch.
+Liegen auf origin/<eigener Branch> neue Commits, die hier fehlen, mergt das Skript sie zuerst ein; der
+nächste Push geht dann ohne „non-fast-forward“ durch.
 
 Exit-Code 0: gemergt (oder nichts zu tun), 1: Konflikte bleiben, 2: Dateien müssen noch
 neu erzeugt werden (pwsh fehlt), 3: Vorbedingung verletzt.
@@ -73,6 +73,9 @@ WERKZEUGE = {
     # Liste der Aufwärm-Routinen: aus dem Quelltext neu geschrieben, darf nur sinken.
     'warmups': ['Tools/Check-TestWarmUps.ps1', '-Update'],
 }
+
+# Diese Dateien erzeugt auf Prepare/** die CI (Tools/Update-Generated.ps1).
+CI_ERZEUGT = {'config', 'rules'}
 
 # Baseline wortgleicher Rümpfe: schreibt AtlasServer, nicht pwsh.
 DUPLIKATE_AUFRUF = ['--check', '.', '--check-duplicates', '--update-baseline']
@@ -239,6 +242,23 @@ def schreib(pfad, text, bom):
         datei.write((b'\xef\xbb\xbf' if bom else b'') + text.encode('utf-8'))
 
 
+def branches_auf_origin():
+    """Namen der Branches Prepare/v* auf origin."""
+    zeilen = git('ls-remote', '--heads', 'origin', 'Prepare/v*').stdout.splitlines()
+    return [zeile.split('refs/heads/', 1)[1] for zeile in zeilen if 'refs/heads/' in zeile]
+
+
+def stand_der_entwicklung(branches):
+    """Branch, auf dem gearbeitet wird; dieselbe Regel wie Tools/CI/Get-DevelopmentBranch.py (dort über die API)."""
+    prepare = [name for name in branches if name.startswith('Prepare/v')]
+    return max(prepare, key=lambda name: [int(zahl) for zahl in re.findall(r'\d+', name)], default='main-merging')
+
+
+def hier_erzeugen(werkzeuge, ziel):
+    """Werkzeuge, die nach dem Merge laufen: auf Prepare/** ohne die, deren Dateien die CI dort erzeugt."""
+    return werkzeuge - CI_ERZEUGT if ziel.startswith('Prepare/') else set(werkzeuge)
+
+
 def hole(ziel):
     git('fetch', 'origin', f'+refs/heads/{ziel}:refs/remotes/origin/{ziel}')
     ref = f'refs/remotes/origin/{ziel}'
@@ -318,6 +338,18 @@ def selbsttest():
         if werkzeug_fuer(pfad) != soll:
             print(f'{pfad}: Werkzeug {werkzeug_fuer(pfad)} statt {soll}')
             fehler += 1
+    for branches, soll in [(['Prepare/v2.9.0', 'Prepare/v2.10.0', 'Prepare/v2.6.0'], 'Prepare/v2.10.0'),
+                           (['Prepare/alt'], 'main-merging'),
+                           ([], 'main-merging')]:
+        if stand_der_entwicklung(branches) != soll:
+            print(f'{branches}: Stand {stand_der_entwicklung(branches)} statt {soll}')
+            fehler += 1
+    # Auf Prepare/** erzeugt die CI; ein Pull Request mit neu erzeugten Dateien scheitert dort.
+    for ziel, soll in [('Prepare/v2.6.0', {'duplicates', 'warmups'}),
+                       ('main-merging', {'config', 'rules', 'duplicates', 'warmups'})]:
+        if hier_erzeugen({'config', 'rules', 'duplicates', 'warmups'}, ziel) != soll:
+            print(f'{ziel}: erzeugt {hier_erzeugen({"config", "rules", "duplicates", "warmups"}, ziel)} statt {soll}')
+            fehler += 1
     print('Selbsttest ' + ('fehlgeschlagen' if fehler else 'in Ordnung'))
     return 1 if fehler else 0
 
@@ -326,7 +358,8 @@ def main():
     if '--selbsttest' in sys.argv[1:]:
         return selbsttest()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--ziel', default='main-merging', help='Branch auf origin, der eingemergt wird')
+    parser.add_argument('--ziel', default='', help='Branch auf origin, der eingemergt wird; '
+                        'Vorgabe: höchster Branch Prepare/v*, ohne einen solchen main-merging')
     parser.add_argument('--kein-commit', action='store_true', help='Merge vorbereiten, nicht committen')
     parser.add_argument('--ohne-fetch', action='store_true', help='origin/<ziel> nicht neu holen (Tests)')
     args = parser.parse_args()
@@ -336,8 +369,9 @@ def main():
         print('Arbeitskopie hat ungesicherte Änderungen; erst committen.')
         return 3
 
+    args.ziel = args.ziel or stand_der_entwicklung(branches_auf_origin())
     if not args.ohne_fetch:
-        code = eigenen_stand_einholen()
+        code = eigenen_stand_einholen(args.ziel)
         if code:
             return code
 
@@ -345,7 +379,7 @@ def main():
     if git('merge-base', '--is-ancestor', ref, 'HEAD', check=False).returncode == 0:
         print(f'{args.ziel} ist schon enthalten.')
         return 0
-    return einmergen(ref, args.ziel, args.kein_commit)
+    return einmergen(ref, args.ziel, args.kein_commit, args.ziel)
 
 
 def kopien_melden(ref, name):
@@ -362,9 +396,9 @@ def kopien_melden(ref, name):
             print(f'  {befund}')
 
 
-def eigenen_stand_einholen():
-    """Holt Commits, die der automatische Abgleich (Tools/CI/Abgleich-PRs.py) auf den eigenen Branch
-    gepusht hat. Ohne das scheiterte der nächste Push als „non-fast-forward“."""
+def eigenen_stand_einholen(ziel):
+    """Holt Commits, die inzwischen auf dem eigenen Branch auf origin liegen (etwa aus einer anderen
+    Arbeitskopie). Ohne das scheiterte der nächste Push als „non-fast-forward“."""
     branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
     if branch == 'HEAD':
         return 0
@@ -373,11 +407,11 @@ def eigenen_stand_einholen():
     ref = f'refs/remotes/origin/{branch}'
     if git('merge-base', '--is-ancestor', ref, 'HEAD', check=False).returncode == 0:
         return 0
-    print(f'origin/{branch} hat neue Commits (automatischer Abgleich), werden zuerst eingemergt.')
-    return einmergen(ref, f'origin/{branch}', False)
+    print(f'origin/{branch} hat neue Commits, sie werden zuerst eingemergt.')
+    return einmergen(ref, f'origin/{branch}', False, ziel)
 
 
-def einmergen(ref, name, kein_commit):
+def einmergen(ref, name, kein_commit, ziel):
     merge = git('-c', 'merge.conflictStyle=diff3', 'merge', '--no-ff', '--no-commit', '-m',
                 f'{name} eingemergt', ref, check=False)
     print(merge.stdout.strip())
@@ -427,6 +461,8 @@ def einmergen(ref, name, kein_commit):
         neu_erzeugen.add('config')
     if beide('Packages/Atlas.Common/Katalog/'):
         neu_erzeugen.add('rules')
+
+    neu_erzeugen = hier_erzeugen(neu_erzeugen, ziel)
 
     for zeile in geloest:
         print(f'gelöst: {zeile}')

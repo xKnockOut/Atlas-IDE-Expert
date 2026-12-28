@@ -1,7 +1,7 @@
 ﻿/// <summary>Typargumente nach "&lt;" eines generischen Typs (#450): erkennt die Stelle an den Tokens vor dem Cursor,
 /// zählt die Typparameter und schlägt passende Typen vor.</summary>
 /// <remarks>
-/// Typargumente nach "&lt;" eines generischen Typs (#450, ARG-051):
+/// Typargumente nach "&lt;" eines generischen Typs (#450):
 /// - SiteAt erkennt an den Tokens vor dem Cursor "TObjectList&lt;", "TDictionary&lt;string, " usw. und zählt die
 ///   Kommas für den aktiven Typparameter (wie #436). Ob der Name davor wirklich ein generischer Typ ist, klärt
 ///   die Namensauflösung (Owner); "if A &lt; B" bleibt so ein Vergleich.

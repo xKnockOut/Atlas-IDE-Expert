@@ -1,7 +1,7 @@
 ﻿/// <summary>Vollständiger inherited-Aufruf (#482): nach "inherited " in einer Methode zuerst die gleichnamige
 /// Vorfahrmethode mit den eigenen Parametern als Argumente.</summary>
 /// <remarks>
-/// Vollständiger inherited-Aufruf (#482, ARG-084), mit completion.inheritedCall:
+/// Vollständiger inherited-Aufruf (#482), mit completion.inheritedCall:
 /// - Nach "inherited " in einer Methode steht zuerst die gleichnamige Vorfahrmethode mit den Argumenten aus den
 ///   Parametern der eigenen Methode ("Create(AOwner)", Marke „gleiche Parameter“), dann ihre übrigen
 ///   Überladungen, in Konstruktoren und Destruktoren danach die übrigen Konstruktoren bzw. Destruktoren der

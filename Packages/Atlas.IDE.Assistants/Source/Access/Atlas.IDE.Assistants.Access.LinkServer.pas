@@ -5,7 +5,7 @@
 /// ein Thread Handschlag und Rahmen (Atlas.IDE.Assistants.Access.LinkFrames). Ohne gültiges Token, mit Origin eines
 /// Browsers oder ohne Upgrade lehnt er ab. Ping beantwortet der Lesethread selbst; Textnachrichten, Verbinden und
 /// Trennen legt er in eine Liste, die der Hauptthread mit TakeEvents abholt (über einen Zeitgeber der Kopplung,
-/// nicht über TAtlasMainThread: Nach Destroy erreicht so nichts mehr das Modul, ADR 0017 Regel 3).
+/// nicht über TAtlasMainThread: Nach Destroy erreicht so nichts mehr das Modul, Modulregel 3 in docs/Architektur.md).
 /// Gesendet wird aus dem Hauptthread (Send) unter einer Sperre je Verbindung, damit kein Pong mitten in einen
 /// Rahmen gerät. Destroy schließt den Port, trennt alle Verbindungen und wartet auf alle Threads.
 /// Die Funktionen von ws2_32.dll sind hier selbst deklariert (feste Signaturen für Delphi 12 und 13).</remarks>

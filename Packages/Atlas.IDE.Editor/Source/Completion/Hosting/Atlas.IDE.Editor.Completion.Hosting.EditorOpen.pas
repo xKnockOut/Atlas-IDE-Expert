@@ -2,7 +2,7 @@
 /// Öffnen.</summary>
 /// <remarks>
 /// Vervollständigung im Editor (#410), Stufe Öffnen: Wort vor dem Cursor als Präfix, Caret-Rechteck als Anker des
-/// Popups, Einstellungen ins Popup, verzögertes automatisches Öffnen (ARG-046). Kette:
+/// Popups, Einstellungen ins Popup, verzögertes automatisches Öffnen (#227). Kette:
 /// Atlas.IDE.Editor.Completion.Hosting.EditorState.</remarks>
 unit Atlas.IDE.Editor.Completion.Hosting.EditorOpen;
 
@@ -32,7 +32,7 @@ type
     /// <summary>Popup am Wortanfang verankern (ACaret: Caret-Rechteck) und die offene Stelle merken.</summary>
     procedure Anchor(const AView: IOTAEditView; AWindow: HWND; ACaret: TRect; ALine, AWordStart: Integer;
       const APrefix: string);
-    /// <summary>Verzögertes Öffnen vormerken (ARG-046); DelayTimerTick ruft Invoke wieder auf.</summary>
+    /// <summary>Verzögertes Öffnen vormerken (#227); DelayTimerTick ruft Invoke wieder auf.</summary>
     procedure StartDelay(const AView: IOTAEditView; ALine, ACharacter: Integer; AWindow: HWND);
     /// <summary>Zeichen, nach dem die IDE automatisch geöffnet hat ('' ohne besonderes).</summary>
     function AutomaticTrigger(const AView: IOTAEditView; const ALineText: string; ACharacter: Integer): string;
@@ -287,7 +287,7 @@ begin
     Exit;
   end;
   CancelDelay;
-  // Verzögerung bis zum Öffnen (ARG-046): nur beim automatischen Auslösen; DelayTimerTick ruft wieder auf.
+  // Verzögerung bis zum Öffnen (#227): nur beim automatischen Auslösen; DelayTimerTick ruft wieder auf.
   if AAutomatic and not FDelay.Running and (TAtlasEditorSettings.Current.OpenDelayMs > 0) then
   begin
     StartDelay(AView, mCursor.Line, mCharacter, mWindow);

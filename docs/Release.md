@@ -14,7 +14,7 @@ Eine stabile Version `x.y.0` enthält nur Code, der schon in einem Kandidaten (`
 
 Vor jedem Kandidaten erzeugt `pwsh Tools/New-CandidateChecklist.ps1` die Liste zum Abhaken (`Output/Kandidat-Abhaken.md`): jeder Eintrag unter „Neu“, „Experimentell“ und „Geändert“ seit der letzten stabilen Version, mit Befehl, Einstellung und Tastenkürzel aus den Markierungen `<!-- whatsnew … -->`. Jeden Punkt einmal in der IDE aufrufen; was nicht geht, wird im Kandidaten behoben. `-Since x.y.0-rc.1` beschränkt die Liste auf das Neue seit einem Kandidaten, `-IncludeFixes` nimmt die Korrekturen dazu.
 
-Der Integrationszweig `main-merging` wird auf dem Delphi-Runner nach jedem Push gebaut (`server.yml`), damit Übersetzungsfehler nicht erst vor dem Release auffallen. Ohne Runner gilt dasselbe von Hand: nach jedem Schwung zusammengeführter Pull Requests einmal mit Delphi bauen und die Tests laufen lassen, bevor der nächste Schwung kommt.
+`Prepare/**` und `main-merging` werden auf dem Delphi-Runner nach jedem Push gebaut (`server.yml`), damit Übersetzungsfehler nicht erst vor dem Release auffallen. Ohne Runner gilt dasselbe von Hand: nach jedem Schwung zusammengeführter Pull Requests einmal mit Delphi bauen und die Tests laufen lassen, bevor der nächste Schwung kommt.
 
 ## Ablauf
 

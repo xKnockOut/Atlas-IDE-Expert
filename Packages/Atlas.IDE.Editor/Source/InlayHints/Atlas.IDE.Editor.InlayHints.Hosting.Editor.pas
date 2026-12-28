@@ -1,7 +1,7 @@
 ﻿/// <summary>Inlay-Hints im Editor: holt die Marken im Hintergrund und zeichnet sie als Pillen hinter die
 /// Zeilen.</summary>
 /// <remarks>
-/// Inlay-Hints im Editor (#401, ARG-040): Parameternamen vor Literal-Argumenten,
+/// Inlay-Hints im Editor (#401): Parameternamen vor Literal-Argumenten,
 /// standardmäßig aus (Einstellung „Inlay-Hints“).
 /// - Abruf: Ein Zeitgeber prüft den oberen Editor. 300 ms nach der letzten
 ///   Änderung gilt der neue Text; dann holt er textDocument/inlayHint nur für

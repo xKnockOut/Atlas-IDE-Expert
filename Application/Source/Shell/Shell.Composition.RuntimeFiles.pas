@@ -1,9 +1,9 @@
 ﻿/// <summary>Komposition der Laufzeitdateien: was Core.RuntimeFiles von außen braucht.</summary>
 /// <remarks>
 /// Komposition der Laufzeitdateien (#573): setzt zusammen, was Core.RuntimeFiles von außen braucht, aber nicht selbst
-/// erzeugt (Konzept 8.1): die Host-Teile der Stückliste (Delphi-Installation, Dateizugriff) und die Suchordner des
-/// Rechners (System, PATH). Meldet den Befehl atlas.server.runtimeFiles an; die Einstellungen kommen vom
-/// Arbeitsbereich zur Projektdatei.</remarks>
+/// erzeugt (docs/Architektur.md, „Importregeln“): die Host-Teile der Stückliste (Delphi-Installation, Dateizugriff) und
+/// die Suchordner des Rechners (System, PATH). Meldet den Befehl atlas.server.runtimeFiles an; die Einstellungen kommen
+/// vom Arbeitsbereich zur Projektdatei.</remarks>
 unit Shell.Composition.RuntimeFiles;
 
 interface

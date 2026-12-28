@@ -2,7 +2,8 @@
 /// <remarks>
 /// Takt für die Teile des Moduls KI-Assistenten (#3093): Eingänge, Anzeige, IDE-Zustand und Kopplung haben keinen
 /// eigenen Zeitgeber, sondern eine Methode Tick; die Shell ruft sie über einen TAtlasAssistantsTick im Hauptthread
-/// auf. Freigeben hält den Zeitgeber an; danach erreicht er das Modul nicht mehr (ADR 0017, Regel 3).</remarks>
+/// auf. Freigeben hält den Zeitgeber an; danach erreicht er das Modul nicht mehr (Modulregel 3 in
+/// docs/Architektur.md).</remarks>
 unit Atlas.IDE.Assistants.Shell.Ticks;
 
 interface

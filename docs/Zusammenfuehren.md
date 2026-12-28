@@ -1,6 +1,8 @@
 # Pull Requests zusammenführen
 
-Viele Pull Requests laufen gleichzeitig gegen den Integrationsbranch `main-merging`. Damit ein Merge die übrigen nicht jedes Mal konfliktbehaftet macht, ändert ein Pull Request die Stellen nicht mehr, die alle gemeinsam haben, und die übrigen Konflikte löst ein Skript.
+Gearbeitet wird auf `Prepare/v<Version>`, auch für Patch-Versionen; dorthin gehen die Pull Requests, viele gleichzeitig. Ist die Version fertig, bringt ein Abschluss-Pull-Request `Prepare/v<Version>` nach `main-merging`. Der nächste Branch `Prepare/v<Version>` zweigt danach von `main-merging` ab. „Stand der Entwicklung“ heißt unten der höchste Branch `Prepare/v*`, ohne einen solchen `main-merging`.
+
+Damit ein Merge die übrigen nicht jedes Mal konfliktbehaftet macht, ändert ein Pull Request die Stellen nicht mehr, die alle gemeinsam haben, und die übrigen Konflikte löst ein Skript.
 
 ## Was ein Pull Request nicht anfasst
 
@@ -15,26 +17,26 @@ Erzeugte Dateien tragen in `.gitattributes` die Markierung `linguist-generated`;
 
 ## Erzeugte Dateien auf Prepare/**
 
-Auf `Prepare/**` (derzeit `Prepare/v2.5.0`) ändern Pull Requests erzeugte Dateien nicht, denn parallele Pull Requests kollidierten sonst bei fast jedem Merge (GitHub wendet keine Merge-Treiber aus `.gitattributes` an):
+Auf `Prepare/**` ändern Pull Requests erzeugte Dateien nicht, denn parallele Pull Requests kollidierten sonst bei fast jedem Merge (GitHub wendet keine Merge-Treiber aus `.gitattributes` an):
 
 - `Tools/Check-GeneratedUntouched.ps1 -Base <Ziel>` lässt die CI scheitern, wenn ein Pull Request sie ändert (`Tools/Check-GeneratedUntouched.ps1 -ListFiles` nennt sie; in README.md, README_DE.md und den Seiten Code-Analyse zählen nur die Regelzahlen, Abschnitt `mixed` in `Tools/CI/generated-files.json`).
 - Vor Bau und Prüfungen erzeugt die CI sie im Lauf neu (`Tools/Update-Generated.ps1`), die Schritte „aktuell“ gelten also für den Stand mit dem Pull Request.
 - Der Workflow `erzeugte-dateien.yml` schreibt sie nach jedem Push auf `Prepare/**` zurück (Commit „Erzeugte Dateien aktualisiert (automatisch)“), damit der Branch mit Delphi baut.
-- Lokal: nach Quelländerungen `pwsh Tools/Update-Generated.ps1`, bauen und testen, vor dem Commit zurücksetzen: `git checkout origin/Prepare/v2.5.0 -- $(pwsh Tools/Check-GeneratedUntouched.ps1 -ListFiles)`, in den vier gemischten Dateien nur die Regelzahlen.
+- Lokal: nach Quelländerungen `pwsh Tools/Update-Generated.ps1`, bauen und testen, vor dem Commit zurücksetzen: `git checkout origin/Prepare/v<Version> -- $(pwsh Tools/Check-GeneratedUntouched.ps1 -ListFiles)`, in den vier gemischten Dateien nur die Regelzahlen.
 - Abgleich von `main-merging` nach `Prepare/**`: Der Merge bringt erzeugte Dateien mit; Label `erzeugte-dateien-ok` am Pull Request setzen (gilt auch für die Changelog-Prüfung: Der Merge bringt Einträge in `CHANGELOG.md` mit).
-- Nach `main-merging` (geschützt, kein Zurückschreiben) gilt weiter der Ablauf unten; der Abschluss-Pull-Request von `Prepare/**` erzeugt sie neu.
+- `main-merging` ist geschützt, dort schreibt die CI nichts zurück. Der Abschluss-Pull-Request bringt die erzeugten Dateien von `Prepare/**` aktuell mit. Geht ausnahmsweise ein Pull Request direkt nach `main-merging`, enthält er sie neu erzeugt (`pwsh Tools/Update-Generated.ps1`); veraltete Dateien meldet `check`.
 
 ## Ablauf vor dem Push
 
 1. Arbeit committen.
-2. `python3 Tools/Merge-Integration.py` mergt `origin/main-merging` ein (flache Klone vertieft es selbst) und löst:
-   - erzeugte Dateien: Stand von `main-merging`, danach neu erzeugt mit den beiden Werkzeugen oben (braucht `pwsh`; fehlt es, nennt das Skript die Befehle und endet mit Code 2),
+2. `python3 Tools/Merge-Integration.py` mergt den Stand der Entwicklung ein, mit `--ziel <Branch>` einen anderen (flache Klone vertieft es selbst), und löst:
+   - erzeugte Dateien: Stand des Ziels. Auf `Prepare/**` bleibt es dabei, sonst erzeugt es sie danach mit den Werkzeugen oben neu (braucht `pwsh`; fehlt es, nennt das Skript die Befehle und endet mit Code 2),
    - reine Ergänzungen beider Seiten an derselben Stelle in `.dpr`, `.dpk`, `.dproj`, `Tools/Linux/FpcTests.txt` und Markdown (Unit-Listen, Tabellenzeilen, Aufzählungen): beide behalten,
-   - Markdown-Zeilen, die sich nur in Zahlen unterscheiden: Stand von `main-merging`, die Regelzahlen erzeugt `Update-RuleCatalog.ps1` neu,
-   - die Baseline wortgleicher Rümpfe `atlas-duplicates.json`: Stand von `main-merging`, danach neu geschrieben mit `AtlasServer --check . --check-duplicates --update-baseline` (gebauter Server unter `Output/` oder im PATH; fehlt er, nennt das Skript den Befehl und endet mit Code 2).
-   - die Liste der Aufwärm-Routinen `Tools/TestWarmUps.baseline.json`: Stand von `main-merging`, danach neu geschrieben mit `pwsh Tools/Check-TestWarmUps.ps1 -Update`.
+   - Markdown-Zeilen, die sich nur in Zahlen unterscheiden: Stand des Ziels, die Regelzahlen erzeugt `Update-RuleCatalog.ps1` neu,
+   - die Baseline wortgleicher Rümpfe `atlas-duplicates.json`: Stand des Ziels, danach neu geschrieben mit `AtlasServer --check . --check-duplicates --update-baseline` (gebauter Server unter `Output/` oder im PATH; fehlt er, nennt das Skript den Befehl und endet mit Code 2).
+   - die Liste der Aufwärm-Routinen `Tools/TestWarmUps.baseline.json`: Stand des Ziels, danach neu geschrieben mit `pwsh Tools/Check-TestWarmUps.ps1 -Update`.
 
-   Wer Kopien zusammenlegt, schreibt die Baseline mit demselben Befehl neu und checkt sie mit ein; sonst scheitert der Schritt „Wortgleiche Rümpfe“ der CI an den toten Einträgen. Neue Kopien gehören nicht in die Baseline: `Tools/Check-Baselines.ps1` vergleicht sie je Gruppe mit `main-merging` und meldet jede neue Gruppe und jede Gruppe mit mehr Fassungen, auch wenn die Summe sinkt. Das Merge-Skript nennt solche Gruppen schon beim Neuschreiben. Gibt es einen Grund, eine Kopie zu behalten, steht er in der Beschreibung des Pull Requests in einer Zeile `Neue Kopien: <Grund>`; danach den Lauf der Prüfung neu starten, die Befunde werden dann zu Warnungen.
+   Wer Kopien zusammenlegt, schreibt die Baseline mit demselben Befehl neu und checkt sie mit ein; sonst scheitert der Schritt „Wortgleiche Rümpfe“ der CI an den toten Einträgen. Neue Kopien gehören nicht in die Baseline: `Tools/Check-Baselines.ps1` vergleicht sie je Gruppe mit dem Ziel des Pull Requests und meldet jede neue Gruppe und jede Gruppe mit mehr Fassungen, auch wenn die Summe sinkt. Das Merge-Skript nennt solche Gruppen schon beim Neuschreiben. Gibt es einen Grund, eine Kopie zu behalten, steht er in der Beschreibung des Pull Requests in einer Zeile `Neue Kopien: <Grund>`; danach den Lauf der Prüfung neu starten, die Befunde werden dann zu Warnungen.
 
    Dasselbe gilt für die Klassengröße (`metric-class-size`, Grenzwert 40). Muss eine Korrektur einer vollen Klasse ein Mitglied hinzufügen, etwa kurz vor einem Release, ist ein Umbau an Ort und Stelle der falsche Zeitpunkt. Dann darf der Pull Request die Klasse in die Baseline ihres Packages aufnehmen (`AtlasServer --check Packages/<Package>/<Package>.dproj --update-baseline`, im Diff nur diesen Eintrag behalten) und trägt je Klasse eine Zeile in der Beschreibung:
 
@@ -46,24 +48,14 @@ Auf `Prepare/**` (derzeit `Prepare/v2.5.0`) ändern Pull Requests erzeugte Datei
 
    Was übrig bleibt, sind echte Konflikte (beide Seiten ändern dieselbe Zeile, Quelltext, JSON). Das Skript nennt sie und lässt den Merge offen; von Hand lösen, `git add`, `git commit --no-edit`.
 3. Prüfungen wie gewohnt (`pwsh Tools/Check-*.ps1`, FPC-Bau und -Tests), dann pushen.
-4. Pull Request nach `main-merging` öffnen und das automatische Zusammenführen einschalten (Merge-Methode „Merge commit“). GitHub führt ihn zusammen, sobald die Pflichtprüfung grün ist. Ein Pull Request muss dafür nicht auf dem neuesten Stand von `main-merging` sein; GitHub prüft in der CI ohnehin den Stand nach dem Merge.
+4. Pull Request nach `Prepare/v<Version>` öffnen und mergen, sobald er grün ist (Abschnitt [Mergen, wenn grün](#mergen-wenn-grün)). Er muss dafür nicht auf dem neuesten Stand des Ziels sein; GitHub prüft in der CI ohnehin den Stand nach dem Merge.
 5. Meldet GitHub danach doch einen Konflikt, Schritt 2 wiederholen und pushen. Ein neuer CI-Lauf ist dann nur für den eigenen Pull Request nötig.
 
-Nach jedem Merge laufen die Prüfungen und der FPC-Bau auch auf `main-merging`. Bricht dort etwas, das in beiden Pull Requests einzeln grün war (zwei Änderungen passen inhaltlich nicht zusammen), behebt das der Pull Request, der zuletzt gemergt wurde.
+Nach jedem Merge laufen die Prüfungen und der FPC-Bau auch auf dem Ziel. Bricht dort etwas, das in beiden Pull Requests einzeln grün war (zwei Änderungen passen inhaltlich nicht zusammen), behebt das der Pull Request, der zuletzt gemergt wurde.
 
-## Automatischer Abgleich
+## Roter Stand
 
-Der Workflow „PRs abgleichen“ (`.github/workflows/pr-abgleich.yml`, Skript `Tools/CI/Abgleich-PRs.py`) läuft nach jedem Push auf `main-merging` und alle 30 Minuten. Er sieht sich jeden offenen Pull Request nach `main-merging` von einem Branch `claude/…` an (keine Entwürfe):
-
-- Ohne Konflikt bleibt der Pull Request unangetastet. Auto-Merge braucht keinen aktuellen Stand, und ein Push würde nur die CI neu starten.
-- Hat er einen Konflikt mit `main-merging`, oder ändern beide Seiten Quellen erzeugter Dateien (`schemas/`, `Setup/Profile/`, `Packages/Atlas.Common/Katalog/`), mergt der Workflow `main-merging` mit `Tools/Merge-Integration.py` ein und pusht das Ergebnis auf den Branch (nur mit dem Secret `ABGLEICH_TOKEN`, siehe unten). Danach laufen die Prüfungen des Pull Requests neu. Ohne das Secret bekommt der Pull Request stattdessen Label und Kommentar, und der Thread gleicht selbst ab.
-- Bleibt ein echter Konflikt, bekommt der Pull Request das Label „Konflikt mit main-merging“ und einen Kommentar mit den offenen Dateien. Den Konflikt löst der Thread wie in Schritt 2 oben. Das Label verschwindet beim nächsten Lauf ohne Konflikt.
-
-Der Workflow pusht nie mit `--force`. Hat der Thread inzwischen selbst gepusht, versucht es der nächste Lauf erneut. Umgekehrt holt `Tools/Merge-Integration.py` vom Abgleich gepushte Commits (`origin/<eigener Branch>`) vor dem Merge von `main-merging` selbst ein, damit der nächste Push des Threads nicht als „non-fast-forward“ scheitert. Wer ohne das Skript pusht, holt den Branch vorher mit `git pull --no-rebase` ein.
-
-## Rotes main-merging
-
-Scheitert „Package-Abhängigkeiten“ oder „AtlasServer für Linux“ nach einem Push auf `main-merging` oder `Prepare/**`, legt der Job `melden` (`Tools/CI/Melde-Integrationsstand.py`) je Branch ein Issue mit Label „<Branch> rot“ an (z. B. „main-merging rot“, „Prepare/v2.5.0 rot“) und kommentiert den Pull Request, dessen Merge den Stand erzeugt hat. Weitere rote Läufe kommentieren das Issue; der erste grüne Lauf danach schließt es. Dasselbe melden die Nachtläufe „Modulgrenzen (nachts)“ und „Testabdeckung (Linux)“ für den Stand der Entwicklung: den höchsten Branch `Prepare/v*`, ohne einen solchen `main-merging` (`Tools/CI/Get-DevelopmentBranch.py`).
+Scheitert „Package-Abhängigkeiten“ oder „AtlasServer für Linux“ nach einem Push auf `main-merging` oder `Prepare/**`, legt der Job `melden` (`Tools/CI/Melde-Integrationsstand.py`) je Branch ein Issue mit Label „<Branch> rot“ an (z. B. „main-merging rot“, „Prepare/v2.6.0 rot“) und kommentiert den Pull Request, dessen Merge den Stand erzeugt hat. Weitere rote Läufe kommentieren das Issue; der erste grüne Lauf danach schließt es. Dasselbe melden die Nachtläufe „Modulgrenzen (nachts)“ und „Testabdeckung (Linux)“ für den Stand der Entwicklung: den höchsten Branch `Prepare/v*`, ohne einen solchen `main-merging` (`Tools/CI/Get-DevelopmentBranch.py`).
 
 ## CI-Läufe auswerten
 
@@ -110,6 +102,5 @@ Die drei Pflichtprüfungen `check`, `bauen` und `fpc-tests` sammeln nur Ergebnis
 ## Einstellungen des Repositorys
 
 - Branch-Schutz für `main-merging`: Pflichtprüfungen `check` (Workflow „Package-Abhängigkeiten“) sowie `bauen` und `fpc-tests` (Workflow „AtlasServer für Linux“), „Require branches to be up to date before merging“ aus. Nur `bauen` und `fpc-tests` übersetzen den Quelltext; ohne sie als Pflicht führt Auto-Merge auch Pull Requests zusammen, die unter FPC nicht übersetzen, und `main-merging` wird rot. Mit dieser Einstellung an verlangte GitHub nach jedem Merge von allen anderen Pull Requests einen neuen Merge und einen neuen CI-Lauf.
-- „Allow auto-merge“ an (Settings › General › Pull Requests), damit Schritt 4 möglich ist.
+- „Allow auto-merge“ an (Settings › General › Pull Requests) für den Abschluss-Pull-Request nach `main-merging`.
 - Eine Merge Queue gibt es auf GitHub nur für Repositorys von Organisationen; für dieses Repository übernimmt das automatische Zusammenführen ihre Rolle. Beide Pflicht-Workflows hören schon auf `merge_group` und prüfen dort wie nach einem Merge alles. Liegt das Repository einmal in einer Organisation, genügt die Einstellung „Require merge queue“ im Branch-Schutz von `main-merging` (Merge-Methode „Merge commit“, Pflichtprüfungen wie oben); `Tools/Merge-Integration.py` bleibt für Konflikte nötig, denn die Queue löst keine.
-- Secret `ABGLEICH_TOKEN` (Settings › Secrets and variables › Actions): fein granuliertes Personal Access Token nur für dieses Repository mit den Rechten Contents, Pull requests und Workflows, jeweils „Read and write“. Nur damit pusht der Abgleich. Pushes mit `GITHUB_TOKEN` taugen nicht: Die Pull-Request-Läufe danach warten auf Freigabe, per `workflow_dispatch` nachgestartete Prüfungen zählen für Auto-Merge nicht (der Pull Request bleibt „blocked“, obwohl alle Pflichtprüfungen grün sind), und Änderungen an `.github/workflows` darf `GITHUB_TOKEN` nicht pushen.

@@ -511,8 +511,8 @@ Selbsttest in der laufenden IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md)
 
 ## Branches
 
-- `main-merging`: Integrationsbranch. Hierher gehen Pull Requests ([Pull Requests zusammenführen](docs/Zusammenfuehren.md)).
-- `Prepare/vX.Y.Z`: Vorbereitung einer kommenden Version, bis sie nach `main-merging` geht.
+- `Prepare/vX.Y.Z`: Arbeit an der nächsten Version, auch an Patch-Versionen. Hierher gehen Pull Requests ([Pull Requests zusammenführen](docs/Zusammenfuehren.md)).
+- `main-merging`: Integrationsbranch. Bekommt die fertige Version aus ihrem Branch `Prepare/vX.Y.Z`.
 - `main`: veröffentlichter Stand.
 - `release/X.Y`: Fehlerkorrekturen der veröffentlichten Version, ab ihrem Tag. Jede Korrektur wird danach vorwärts nach `main` gemergt.
 

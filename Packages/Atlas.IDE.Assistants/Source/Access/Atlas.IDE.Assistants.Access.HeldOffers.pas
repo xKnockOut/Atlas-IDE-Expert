@@ -13,8 +13,8 @@
 /// Überschneiden sie sich, bleibt nur der Vergleich. Hinweis und Protokoll nennen den Assistenten (Client und Sitzung,
 /// #2616); eine übernommene Änderung geht an OnEdited (Randmarken).
 /// Die Aktionen liegen nur im Hinweis und im Statusfeld, die dem
-/// Modul gehören, nicht in der Zentrale: Nach dem Abmelden erreicht so nichts mehr das Modul (ADR 0017, Regel
-/// 3).</remarks>
+/// Modul gehören, nicht in der Zentrale: Nach dem Abmelden erreicht so nichts mehr das Modul (Modulregel 3 in
+/// docs/Architektur.md).</remarks>
 unit Atlas.IDE.Assistants.Access.HeldOffers;
 
 interface
