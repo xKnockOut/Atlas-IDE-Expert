@@ -2,9 +2,8 @@
 /// Reihenfolge.</summary>
 /// <remarks>
 /// CompletionItem des LSP aus TCompletionItem: die Felder unter
-/// data stehen als Tabelle von Schreibern in fester Reihenfolge statt als 30 if-Zweige. Das Gate NeedsData
-/// entscheidet wie bisher, ob data überhaupt geschrieben wird; Felder wie container oder depth allein reichen
-/// dafür nicht (heutiges Verhalten, siehe ToJsonOmitsDataBelowGate).</remarks>
+/// data stehen als Tabelle von Schreibern in fester Reihenfolge statt als 30 if-Zweige. data entsteht, sobald ein
+/// Schreiber etwas beiträgt (#4365); ein neues Feld braucht nur seinen Schreiber, keine zweite Bedingung.</remarks>
 unit Lsp.CompletionJson;
 
 interface
@@ -20,9 +19,6 @@ function CompletionItemsToJson(const AItems: TArray<TCompletionItem>; AFirstSort
 /// </summary>
 function CompletionListToJson(const AItems: TArray<TCompletionItem>; AIncomplete: Boolean;
   AFirstSort: Integer): TJSONObject;
-/// <summary>Bekommt der Eintrag ein data-Objekt? Nur mit Quelle, erwartetem Typ, Aktion, Bedingung, Bereich,
-/// Ordinal, pinned, hint, Formular, Sender, Datenmenge, Freigabe oder uses-Gruppe (#469).</summary>
-function NeedsData(const AItem: TCompletionItem): Boolean;
 
 implementation
 
@@ -617,22 +613,6 @@ const
     WriteBindings, WriteUses, WriteInherited, WriteSameName, WriteAttribute,
     WriteMethodRef, WriteWith, WriteException);
 
-function NeedsData(const AItem: TCompletionItem): Boolean;
-begin
-  Result := (AItem.SourceFile <> '') or (AItem.Expected <> '') or (AItem.ContainsVia <> '') or AItem.AbstractType or
-    AItem.Released or (AItem.RecentUse > 0) or AItem.CreatedHere or AItem.PreferredOwner or
-    (AItem.Action <> '') or (AItem.Condition <> '') or
-    (AItem.VariantBranch <> '') or (AItem.Scope > 0) or (AItem.Ordinal > 0) or AItem.Pinned or AItem.LinkedEdits or
-    AItem.Hint or (AItem.Form <> '') or (AItem.Narrowed <> '') or (AItem.DescendantOf <> '') or
-    (AItem.ProjectUses > 0) or (AItem.Sender <> '') or (AItem.DataSet <> '') or (AItem.Guard <> '') or
-    (AItem.TypeParam <> '') or
-    (Length(AItem.Bindings) > 0) or (AItem.Conversion <> '') or (AItem.Lossy <> '') or
-    (Length(AItem.Assignments) > 0) or (AItem.UsesGroup <> '') or (AItem.InheritedMatch <> '') or
-    (Length(AItem.InheritedAbstract) > 0) or (Length(AItem.SameNameUnits) > 0) or AItem.Attribute or
-    (AItem.MethodRef <> '') or (AItem.ExceptionGroup <> '') or (AItem.Unreachable <> '') or
-    (AItem.AccessorOf <> '') or AItem.Restricted or AItem.Deprecated;
-end;
-
 function EditToJson(const AEdit: TTextEdit): TJSONObject;
 begin
   Result := TJSONObject.Create;
@@ -688,14 +668,15 @@ var
   mData: TJSONObject;
   mWriter: TItemDataWriter;
 begin
-  if not NeedsData(AItem) then
-  begin
-    Exit;
-  end;
   mData := TJSONObject.Create;
   for mWriter in cDataWriters do
   begin
     mWriter(AItem, mData);
+  end;
+  if mData.Count = 0 then
+  begin
+    mData.Free;
+    Exit;
   end;
   AResult.AddPair('data', mData);
 end;
