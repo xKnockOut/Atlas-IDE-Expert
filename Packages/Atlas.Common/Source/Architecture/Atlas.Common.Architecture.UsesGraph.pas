@@ -216,12 +216,8 @@ uses
   System.StrUtils,
   System.Generics.Defaults,
   Atlas.Common.Configuration.Contract,
-  Atlas.Text.Arrays;
-
-function NormalizedPath(const APath: string): string;
-begin
-  Result := LowerCase(StringReplace(APath, '\', '/', [rfReplaceAll]));
-end;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 function RelativeTo(const ARoot, AFileName: string): string;
 var
@@ -554,7 +550,7 @@ begin
     Exit(False);
   end;
   Result := True;
-  if FByFile.TryGetValue(NormalizedPath(AUnit.FileName), mIndex_) then
+  if FByFile.TryGetValue(TPathKeys.KeyOf(AUnit.FileName), mIndex_) then
   begin
     mItem := FNodes[mIndex_];
     if (mItem.Hash = AUnit.Hash) and (mItem.Stamp = AUnit.Stamp) and SameText(mItem.UnitName, AUnit.UnitName) then
@@ -576,7 +572,7 @@ begin
     FNodes.Add(mItem);
     FInterfaceNames.Add(nil);
     FImplementationNames.Add(nil);
-    FByFile.Add(NormalizedPath(AUnit.FileName), mIndex_);
+    FByFile.Add(TPathKeys.KeyOf(AUnit.FileName), mIndex_);
     FByName.AddOrSetValue(LowerCase(AUnit.UnitName), mIndex_);
   end;
   mItem := FNodes[mIndex_];
@@ -612,7 +608,7 @@ var
   mRef: TUsesEdgeRef;
   mKey, mNamespace: string;
 begin
-  if not FByFile.TryGetValue(NormalizedPath(AFileName), mIndex_) then
+  if not FByFile.TryGetValue(TPathKeys.KeyOf(AFileName), mIndex_) then
   begin
     Exit;
   end;
@@ -630,7 +626,7 @@ begin
   mItem.Active := False;
   mItem.Incoming := nil;
   FNodes[mIndex_] := mItem;
-  FByFile.Remove(NormalizedPath(AFileName));
+  FByFile.Remove(TPathKeys.KeyOf(AFileName));
   mKey := LowerCase(mItem.UnitName);
   if FByName.TryGetValue(mKey, mName_) and (mName_ = mIndex_) then
   begin
@@ -659,7 +655,7 @@ var
   mIndex_: Integer;
   mKey: string;
 begin
-  mKey := NormalizedPath(AUnit.FileName);
+  mKey := TPathKeys.KeyOf(AUnit.FileName);
   // Dieselbe Datei doppelt in der Liste: der spätere Eintrag gilt, wie bei Update.
   if not FByFile.TryGetValue(mKey, mIndex_) then
   begin
@@ -771,8 +767,8 @@ begin
       begin
         Continue;
       end;
-      mSeen.AddOrSetValue(NormalizedPath(mUnit_.FileName), True);
-      if FByFile.TryGetValue(NormalizedPath(mUnit_.FileName), mIndex_) then
+      mSeen.AddOrSetValue(TPathKeys.KeyOf(mUnit_.FileName), True);
+      if FByFile.TryGetValue(TPathKeys.KeyOf(mUnit_.FileName), mIndex_) then
       begin
         mItem := FNodes[mIndex_];
         if (mItem.Hash = mUnit_.Hash) and (mItem.Stamp = mUnit_.Stamp) and
@@ -787,7 +783,7 @@ begin
     mGone := nil;
     for mIndex_ := 0 to FNodes.Count - 1 do
     begin
-      if FNodes[mIndex_].Active and not mSeen.ContainsKey(NormalizedPath(FNodes[mIndex_].FileName)) then
+      if FNodes[mIndex_].Active and not mSeen.ContainsKey(TPathKeys.KeyOf(FNodes[mIndex_].FileName)) then
       begin
         mGone := mGone + [FNodes[mIndex_].FileName];
       end;
@@ -847,7 +843,7 @@ end;
 
 function TUsesGraph.IndexOfFile(const AFileName: string): Integer;
 begin
-  if not FByFile.TryGetValue(NormalizedPath(AFileName), Result) then
+  if not FByFile.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Result := -1;
   end;

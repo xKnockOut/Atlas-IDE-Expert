@@ -82,7 +82,8 @@ uses
   System.Math,
   Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Pascal.EnumSlots,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Höchstens so viele Zeilen liest RangeText (lange Aufzählungen stehen über viele Zeilen).</summary>
@@ -131,7 +132,7 @@ class function TEnumTypes.SourceOf(const ALookup: TEnumLookup; const ASymbol: TR
   out ASource: string): Boolean;
 begin
   ASource := '';
-  if SameText(ASymbol.FileName, ALookup.FileName) then
+  if TPathKeys.Same(ASymbol.FileName, ALookup.FileName) then
   begin
     ASource := ALookup.Text;
     Exit(True);
@@ -142,7 +143,7 @@ end;
 /// <summary>Index-Eintrag der Unit von ASymbol; für das offene Dokument aus dessen Baum.</summary>
 function OwnerUnit(const ALookup: TEnumLookup; const ASymbol: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
 begin
-  if SameText(ASymbol.FileName, ALookup.FileName) then
+  if TPathKeys.Same(ASymbol.FileName, ALookup.FileName) then
   begin
     AUnit := ALookup.Resolver.ExtractedUnit(ALookup.Tree, ALookup.FileName);
     Exit(True);

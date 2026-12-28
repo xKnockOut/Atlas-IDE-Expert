@@ -91,6 +91,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TokenCursor,
@@ -119,7 +120,7 @@ begin
   Result := '';
   if ASymbol.Found and (ASymbol.FileName <> '') then
   begin
-    Result := UpperCase(ASymbol.FileName) + '|' + IntToStr(ASymbol.SelectionRange.StartPos.Line) + ':' +
+    Result := TPathKeys.KeyOf(ASymbol.FileName) + '|' + IntToStr(ASymbol.SelectionRange.StartPos.Line) + ':' +
       IntToStr(ASymbol.SelectionRange.StartPos.Character);
   end;
 end;

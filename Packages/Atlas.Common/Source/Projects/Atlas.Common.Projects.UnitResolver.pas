@@ -73,6 +73,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths;
 
 { TUnitResolver }
@@ -128,7 +129,7 @@ begin
     APath := TProjectPaths.Combine(ADirectory, AName + '.pas');
     Exit(FFileExists(APath));
   end;
-  mKey := LowerCase(ExcludeTrailingPathDelimiter(ADirectory));
+  mKey := TPathKeys.KeyOf(ADirectory);
   TMonitor.Enter(FLock);
   try
     if not FListings.TryGetValue(mKey, mListing) then
@@ -225,7 +226,7 @@ begin
   begin
     Exit('');
   end;
-  mKey := LowerCase(AUnitName) + '|' + LowerCase(AFromDirectory);
+  mKey := LowerCase(AUnitName) + '|' + TPathKeys.KeyOf(AFromDirectory);
   TMonitor.Enter(FLock);
   try
     if FCache.TryGetValue(mKey, Result) then

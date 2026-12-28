@@ -358,7 +358,7 @@ var
       begin
         mKey := TProjectPaths.DirectoryOf(AUnit.FileName);
       end;
-      Count('l|' + LowerCase(TProjectPaths.Normalize(mKey)), TSbomComponentKind.Library_, mKey, 1);
+      Count('l|' + TProjectPaths.KeyOf(mKey), TSbomComponentKind.Library_, mKey, 1);
     end
     else if AUnit.Origin = TSbomUnitOrigin.GroupProject then
     begin

@@ -106,6 +106,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Lines,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Metrics.Calculator,
   Atlas.Common.Metrics.Collector,
@@ -324,7 +325,7 @@ begin
     begin
       // Steht die Routine nach dem Commit noch in ihrer Datei, ist sie nicht der Vorgänger; außer es ist das
       // Symbol selbst in seiner Datei (innerhalb der Unit an eine andere Stelle gerückt).
-      if mAfter.ContainsKey(NameKey(mRoutine.Name)) and not (SameText(AFile.Path, ASearch.Path) and
+      if mAfter.ContainsKey(NameKey(mRoutine.Name)) and not (TPathKeys.Same(AFile.Path, ASearch.Path) and
         (NameKey(mRoutine.Name) = NameKey(ASearch.Symbol))) then
       begin
         Continue;
@@ -412,13 +413,13 @@ end;
 procedure MarkPredecessor(var AEvent: TSymbolEvent; const ASymbol, APath: string; ASimilarity: Double);
 begin
   // Dasselbe Symbol in derselben Datei: nur an eine andere Stelle gerückt, also geändert.
-  if SameText(ASymbol, AEvent.Symbol) and SameText(APath, AEvent.Path) then
+  if SameText(ASymbol, AEvent.Symbol) and TPathKeys.Same(APath, AEvent.Path) then
   begin
     AEvent.Kind := TSymbolEventKind.Changed;
     Exit;
   end;
   AEvent.Kind := TSymbolEventKind.Renamed;
-  if not SameText(APath, AEvent.Path) then
+  if not TPathKeys.Same(APath, AEvent.Path) then
   begin
     AEvent.Kind := TSymbolEventKind.Moved;
   end;
@@ -526,13 +527,20 @@ begin
     not FollowPredecessor(AVcs, ARequest, mStopped, mSegment, Result);
 end;
 
+/// <summary>Schlüssel von ARequest im Zwischenspeicher, ohne den Stand.</summary>
+function CacheKey(const ARequest: TSymbolHistoryRequest): string;
+begin
+  Result := LowerCase(ARequest.Symbol) + #1 + TPathKeys.KeyOf(ARequest.Path) + #1 + IntToStr(ARequest.FirstLine) + #1 +
+    IntToStr(ARequest.LastLine) + #1 + IntToStr(ARequest.Limit) + #1 + BoolToStr(ARequest.FollowMoves, True);
+end;
+
 function TSymbolHistoryService.Run(const AVcs: ISymbolHistoryVcs;
   const ARequest: TSymbolHistoryRequest): TSymbolHistoryResult;
 var
   mHead, mKey: string;
 begin
   mHead := AVcs.Head;
-  mKey := ARequest.Key;
+  mKey := CacheKey(ARequest);
   System.TMonitor.Enter(FLock);
   try
     if FHead <> mHead then

@@ -82,6 +82,7 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Editing.FormMentions,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -245,7 +246,7 @@ var
 begin
   for mUseFile in FFiles do
   begin
-    if SameText(mUseFile.Source.FileName, AFileName) then
+    if TPathKeys.Same(mUseFile.Source.FileName, AFileName) then
     begin
       AUseFile := mUseFile;
       Exit(True);
@@ -264,7 +265,7 @@ begin
     raise Fail(cTexts[TMethodWithoutSelfProtocolText.ConversionNotPossibleIsIn].Fmt([FTarget.Name,
       ExtractFileName(ALocation.FileName)]));
   end;
-  if SameText(ALocation.FileName, FFileName) then
+  if TPathKeys.Same(ALocation.FileName, FFileName) then
   begin
     FDeclaring.Offsets := FDeclaring.Offsets + [FLines.OffsetAt(ALocation.Range.StartPos)];
   end

@@ -65,6 +65,7 @@ uses
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.CaseCompletion,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Statements.Tokens,
   Atlas.Common.Localization.Texts,
@@ -172,7 +173,7 @@ var
 
   function OwnerUnit(const AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
   begin
-    if SameText(AType.FileName, mFileName) then
+    if TPathKeys.Same(AType.FileName, mFileName) then
     begin
       AUnit := mResolver.ExtractedUnit(AContext.Tree, mFileName);
       Exit(True);

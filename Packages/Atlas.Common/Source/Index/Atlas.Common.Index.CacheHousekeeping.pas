@@ -59,7 +59,8 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.PathKeys;
 
 function CompareOldestFirst(const ALeft, ARight: TCacheFileInfo): Integer;
 begin
@@ -92,7 +93,7 @@ begin
   Result := False;
   for mKeep in AKeep do
   begin
-    if SameText(AFileName, mKeep) then
+    if TPathKeys.Same(AFileName, mKeep) then
     begin
       Exit(True);
     end;

@@ -116,6 +116,7 @@ uses
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.CodeActions.Json,
   Atlas.Common.Semantics.Contract;
 
@@ -166,7 +167,7 @@ begin
   Result := False;
   for mFile in TCodeActionsJson.FileEdits(TJsonRead.Obj(AAction, 'edit')) do
   begin
-    if SameText(mFile.FileName, FFileName) then
+    if TPathKeys.Same(mFile.FileName, FFileName) then
     begin
       Result := TConflictGuard.Touches(FAreas, mFile.Edits);
     end

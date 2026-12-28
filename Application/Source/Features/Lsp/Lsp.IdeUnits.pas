@@ -67,6 +67,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Lsp.IdeUnits.Source;
@@ -173,7 +174,7 @@ begin
     mIndexed.Library_ := True;
     System.TMonitor.Enter(FLock);
     try
-      FTexts.AddOrSetValue(UpperCase(mPath), mText);
+      FTexts.AddOrSetValue(TPathKeys.KeyOf(mPath), mText);
     finally
       System.TMonitor.Exit(FLock);
     end;
@@ -191,7 +192,7 @@ begin
   end;
   System.TMonitor.Enter(FLock);
   try
-    Result := FTexts.TryGetValue(UpperCase(AFileName), AText);
+    Result := FTexts.TryGetValue(TPathKeys.KeyOf(AFileName), AText);
   finally
     System.TMonitor.Exit(FLock);
   end;

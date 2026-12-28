@@ -48,12 +48,13 @@ function UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex; cons
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 function UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex; const AFileName: string;
   out AUnit: TUnitIndex): Boolean;
 begin
-  if SameText(AFileName, ACurrent.FileName) then
+  if TPathKeys.Same(AFileName, ACurrent.FileName) then
   begin
     AUnit := ACurrent;
     Exit(True);

@@ -63,6 +63,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Checks.OrderedRun,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
@@ -178,7 +179,7 @@ begin
   while not FileExists(ConfigFileIn(mFolder)) and not IsRepositoryRoot(mFolder) do
   begin
     mParent := ExtractFilePath(ExcludeTrailingPathDelimiter(mFolder));
-    if (mParent = '') or SameText(mParent, mFolder) then
+    if (mParent = '') or TPathKeys.Same(mParent, mFolder) then
     begin
       Break;
     end;

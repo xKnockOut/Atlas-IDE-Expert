@@ -138,6 +138,7 @@ uses
   System.Generics.Defaults,
   System.Math,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.NameResolver.Symbols;
 
@@ -963,7 +964,8 @@ begin
       for mSymbol in mUnit.Symbols do
       begin
         // Deklaration und Rumpf derselben Routine nur einmal (Überladungen unterscheiden die Parametertypen).
-        mKey := LowerCase(mUnit.FileName + '|' + mSymbol.QualifiedName + '|' + string.Join(',', mSymbol.ParamTypes));
+        mKey := TPathKeys.KeyOf(mUnit.FileName) + LowerCase('|' + mSymbol.QualifiedName + '|' +
+          string.Join(',', mSymbol.ParamTypes));
         if not mSeen.ContainsKey(mKey) and mMatcher.Matches(mUnit, mSymbol, mHit) then
         begin
           mSeen.Add(mKey, True);

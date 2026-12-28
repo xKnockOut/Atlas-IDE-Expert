@@ -31,7 +31,8 @@ uses
   System.Classes,
   System.IOUtils,
   System.StrUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.PathKeys;
 
 const
   cExtensions: array[0..5] of string = ('.dpr', '.dpk', '.dproj', '.txt', '.tsv', '.md');
@@ -65,7 +66,7 @@ begin
       Exit(FolderPath(mFolder));
     end;
     mParent := ExcludeTrailingPathDelimiter(ExtractFilePath(mFolder));
-    if (mParent = '') or SameText(mParent, mFolder) then
+    if (mParent = '') or TPathKeys.Same(mParent, mFolder) then
     begin
       Break;
     end;

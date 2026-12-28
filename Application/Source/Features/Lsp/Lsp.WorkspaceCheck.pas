@@ -442,6 +442,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Diagnostics.StackGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.TextDocument,
@@ -523,12 +524,6 @@ begin
     (Paused <> AOther.Paused);
 end;
 
-/// <summary>Schlüssel einer Datei in Schlange und Projekt.</summary>
-function KeyOf(const AFileName: string): string;
-begin
-  Result := AnsiLowerCase(AFileName);
-end;
-
 /// <summary>True, wenn AUnit die Datei AFileName mit $I einbindet.</summary>
 function IncludesFile(const AUnit: TUnitIndex; const AFileName: string): Boolean;
 var
@@ -536,7 +531,7 @@ var
 begin
   for mInclude in AUnit.Includes do
   begin
-    if SameFileName(mInclude, AFileName) then
+    if TPathKeys.Same(mInclude, AFileName) then
     begin
       Exit(True);
     end;
@@ -587,7 +582,7 @@ begin
   FQueued[AKey] := True;
   for mIndex := 0 to FQueue.Count - 1 do
   begin
-    if KeyOf(FQueue[mIndex].FileName) = AKey then
+    if TPathKeys.KeyOf(FQueue[mIndex].FileName) = AKey then
     begin
       mEntry := FQueue[mIndex];
       mEntry.Forced := True;
@@ -626,7 +621,7 @@ function TLspWorkspaceCheck.TSchedule.AddToProject(const AFileName: string): Boo
 var
   mKey: string;
 begin
-  mKey := KeyOf(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   Result := not FProject.ContainsKey(mKey);
   if Result then
   begin
@@ -636,7 +631,7 @@ end;
 
 function TLspWorkspaceCheck.TSchedule.InProject(const AFileName: string): Boolean;
 begin
-  Result := FProject.ContainsKey(KeyOf(AFileName));
+  Result := FProject.ContainsKey(TPathKeys.KeyOf(AFileName));
 end;
 
 function TLspWorkspaceCheck.TSchedule.Add(const AFileName: string; AForced: Boolean; ANow: Int64): Boolean;
@@ -645,7 +640,7 @@ var
   mEntry: TEntry;
   mForced: Boolean;
 begin
-  mKey := KeyOf(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FQueued.TryGetValue(mKey, mForced) then
   begin
     if AForced and not mForced then
@@ -671,12 +666,12 @@ begin
   AEntry := Default(TEntry);
   for mIndex := 0 to FQueue.Count - 1 do
   begin
-    if not FRunning.ContainsKey(KeyOf(FQueue[mIndex].FileName)) then
+    if not FRunning.ContainsKey(TPathKeys.KeyOf(FQueue[mIndex].FileName)) then
     begin
       AEntry := FQueue[mIndex];
       FQueue.Delete(mIndex);
-      FQueued.Remove(KeyOf(AEntry.FileName));
-      FRunning.Add(KeyOf(AEntry.FileName), True);
+      FQueued.Remove(TPathKeys.KeyOf(AEntry.FileName));
+      FRunning.Add(TPathKeys.KeyOf(AEntry.FileName), True);
       AEntry.Epoch := FEpoch;
       Result := True;
       Break;
@@ -686,12 +681,12 @@ end;
 
 procedure TLspWorkspaceCheck.TSchedule.Release(const AFileName: string);
 begin
-  FRunning.Remove(KeyOf(AFileName));
+  FRunning.Remove(TPathKeys.KeyOf(AFileName));
 end;
 
 function TLspWorkspaceCheck.TSchedule.IsQueued(const AFileName: string): Boolean;
 begin
-  Result := FQueued.ContainsKey(KeyOf(AFileName));
+  Result := FQueued.ContainsKey(TPathKeys.KeyOf(AFileName));
 end;
 
 procedure TLspWorkspaceCheck.TSchedule.Put(const AEntry: TEntry; AFront: Boolean);
@@ -704,7 +699,7 @@ begin
   begin
     FQueue.Add(AEntry);
   end;
-  FQueued.Add(KeyOf(AEntry.FileName), AEntry.Forced);
+  FQueued.Add(TPathKeys.KeyOf(AEntry.FileName), AEntry.Forced);
 end;
 
 function TLspWorkspaceCheck.TSchedule.Count: Integer;
@@ -1722,7 +1717,7 @@ begin
   mName := ChangeFileExt(ExtractFileName(AFileName), '');
   for mUnit in AUnits do
   begin
-    if mUnit.Library_ or (mUnit.FileName = '') or SameFileName(mUnit.FileName, AFileName) then
+    if mUnit.Library_ or (mUnit.FileName = '') or TPathKeys.Same(mUnit.FileName, AFileName) then
     begin
       Continue;
     end;

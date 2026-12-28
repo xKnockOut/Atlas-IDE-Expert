@@ -99,6 +99,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.Findings.Corpus,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
@@ -397,7 +398,7 @@ begin
     begin
       StartJob(ARequest);
     end
-    else if mStart and (ARequest.ListFile <> '') and not SameFileName(ARequest.ListFile, FListFile) then
+    else if mStart and (ARequest.ListFile <> '') and not TPathKeys.Same(ARequest.ListFile, FListFile) then
     begin
       mNote := cTexts[TCorpusJobText.NotStarted].Fmt([ARequest.ListFile]) + sLineBreak + sLineBreak;
     end;

@@ -53,6 +53,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   System.StrUtils,
@@ -252,7 +253,7 @@ var
   mFound: TArray<TInvertWarning>;
   mWarning: TInvertWarning;
 begin
-  if FForms.ContainsKey(UpperCase(AForm)) or not Assigned(FContext.ReadText) or
+  if FForms.ContainsKey(TPathKeys.KeyOf(AForm)) or not Assigned(FContext.ReadText) or
     not FContext.ReadText(AForm, mText) or not ContainsText(mText, AOld) then
   begin
     Exit;
@@ -269,7 +270,7 @@ begin
   end;
   if mEdits <> nil then
   begin
-    FForms.Add(UpperCase(AForm), mEdits);
+    FForms.Add(TPathKeys.KeyOf(AForm), mEdits);
     FormOrder.Add(AForm);
   end;
 end;

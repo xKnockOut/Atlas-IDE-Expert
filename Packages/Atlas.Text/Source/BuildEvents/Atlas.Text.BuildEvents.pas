@@ -54,7 +54,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Befehle, deren Fehler sonst unbemerkt bleibt (Datei fehlt, Bau trotzdem grün).</summary>
@@ -249,7 +250,7 @@ var
 begin
   mPath := Folded(APath);
   mFolder := Folded(AFolder);
-  Result := (mFolder <> '') and (SameText(mPath, mFolder) or StartsText(mFolder + '\', mPath));
+  Result := (mFolder <> '') and (TPathKeys.Same(mPath, mFolder) or TPathKeys.IsInside(mPath, mFolder));
 end;
 
 class function TBuildEventScan.UncheckedCommands(const ACommand: string;

@@ -248,6 +248,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.UnitAliases,
   Atlas.Common.Index.NameIndex;
 
@@ -714,7 +715,7 @@ var
   mPooled, mOld: TUnitIndex;
   mRemap: Boolean;
 begin
-  mKey := AnsiUpperCase(AUnit.FileName);
+  mKey := TPathKeys.KeyOf(AUnit.FileName);
   mPooled := AUnit;
   // Eigene Kopie der Arrays, damit der Pool die Einträge des Aufrufers nicht ändert. Kopieren und Einordnen
   // in den Pool außerhalb von FLock: Leser warten sonst auf jede große Unit. Zwei
@@ -755,9 +756,9 @@ procedure TSymbolIndex.RemoveFile(const AFileName: string);
 begin
   FLock.Enter;
   try
-    RemoveFileLocked(AnsiUpperCase(AFileName), True);
-    FArrival.Remove(AnsiUpperCase(AFileName));
-    FUsageCounts.Remove(AnsiUpperCase(AFileName));
+    RemoveFileLocked(TPathKeys.KeyOf(AFileName), True);
+    FArrival.Remove(TPathKeys.KeyOf(AFileName));
+    FUsageCounts.Remove(TPathKeys.KeyOf(AFileName));
     CleanRefsLocked;
   finally
     FLock.Leave;
@@ -796,7 +797,7 @@ function TSymbolIndex.FindFile(const AFileName: string; out AUnit: TUnitIndex): 
 begin
   FLock.Enter;
   try
-    Result := FFiles.TryGetValue(AnsiUpperCase(AFileName), AUnit);
+    Result := FFiles.TryGetValue(TPathKeys.KeyOf(AFileName), AUnit);
   finally
     FLock.Leave;
   end;
@@ -998,7 +999,7 @@ function TSymbolIndex.UsagesCounted(const AFileName: string): Boolean;
 begin
   FLock.Enter;
   try
-    Result := FUsageCounts.Counted(AnsiUpperCase(AFileName));
+    Result := FUsageCounts.Counted(TPathKeys.KeyOf(AFileName));
   finally
     FLock.Leave;
   end;

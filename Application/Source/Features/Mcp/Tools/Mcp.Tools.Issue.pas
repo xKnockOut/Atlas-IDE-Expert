@@ -28,6 +28,7 @@ implementation
 
 uses
   System.DateUtils,
+  Atlas.Text.PathKeys,
   Mcp.Server,
   Atlas.Common.Localization.Texts,
   Atlas.VersionControl.GitDir.Files,
@@ -86,7 +87,7 @@ begin
       Exit;
     end;
     mParent := ExcludeTrailingPathDelimiter(ExtractFileDir(mFolder));
-    if SameText(mParent, mFolder) then
+    if TPathKeys.Same(mParent, mFolder) then
     begin
       Exit;
     end;

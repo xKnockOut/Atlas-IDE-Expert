@@ -111,6 +111,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Arrays,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths;
 
 const
@@ -150,7 +151,7 @@ begin
   Result := TFileMap.Create;
   for mFile in AFiles do
   begin
-    Result.AddOrSetValue(LowerCase(mFile.Path), mFile);
+    Result.AddOrSetValue(TPathKeys.KeyOf(mFile.Path), mFile);
   end;
 end;
 
@@ -210,7 +211,7 @@ begin
   try
     for mFile in AAfter.Files do
     begin
-      if not mOld.TryGetValue(LowerCase(mFile.Path), mOther) then
+      if not mOld.TryGetValue(TPathKeys.KeyOf(mFile.Path), mOther) then
       begin
         AChanges := AChanges + [Change(TFingerprintChangeKind.FileAdded, mFile.Path, '', mFile.Hash)];
       end
@@ -221,7 +222,7 @@ begin
     end;
     for mFile in ABefore.Files do
     begin
-      if not mNew.ContainsKey(LowerCase(mFile.Path)) then
+      if not mNew.ContainsKey(TPathKeys.KeyOf(mFile.Path)) then
       begin
         AChanges := AChanges + [Change(TFingerprintChangeKind.FileRemoved, mFile.Path, mFile.Hash, '')];
       end;
@@ -269,7 +270,7 @@ var
 begin
   for mFile in AFiles do
   begin
-    if SameText(mFile.Path, APath) then
+    if TPathKeys.Same(mFile.Path, APath) then
     begin
       AFile := mFile;
       Exit(True);

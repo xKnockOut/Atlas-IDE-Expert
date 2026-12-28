@@ -70,7 +70,8 @@ uses
   Atlas.Common.Index.Processes,
   Core.Bootstrap,
   Core.Workspace.Listings,
-  Atlas.Text.LogMarks;
+  Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys;
 
 { TCoreIndexFiles }
 
@@ -129,9 +130,9 @@ begin
   Result := 0;
   for mFileName in ACandidates do
   begin
-    if not AKnown.ContainsKey(AnsiUpperCase(mFileName)) and FileExists(mFileName) then
+    if not AKnown.ContainsKey(TPathKeys.KeyOf(mFileName)) and FileExists(mFileName) then
     begin
-      AKnown.Add(AnsiUpperCase(mFileName), True);
+      AKnown.Add(TPathKeys.KeyOf(mFileName), True);
       ATarget := ATarget + [mFileName];
       Inc(Result);
     end;
@@ -168,7 +169,7 @@ begin
   try
     for mFileName in AFiles.Files + AFiles.SearchFiles do
     begin
-      mKnown.AddOrSetValue(AnsiUpperCase(mFileName), True);
+      mKnown.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
     mAdded := AddNew(TPackageLocator.ContainedFiles(AProject.MainSource, mSource), mKnown, AFiles.Files);
     mRequired := AddNew(ALocator.RequiredFiles(mSource), mKnown, AFiles.SearchFiles);

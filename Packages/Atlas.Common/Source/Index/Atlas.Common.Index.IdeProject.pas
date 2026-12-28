@@ -123,7 +123,8 @@ implementation
 uses
   System.StrUtils,
   Atlas.Common.Projects.Paths,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cNamingKeys: array[TNamingKind] of string = ('field', 'parameter', 'local');
@@ -146,11 +147,11 @@ end;
 function UniquePaths(const ABase: string; const AItems: TArray<string>;
   const AVariables: TArray<TPair<string, string>>): TArray<string>;
 var
-  mKnown: TList<string>;
-  mItem, mPath: string;
+  mKnown: TDictionary<string, Boolean>;
+  mItem, mPath, mKey: string;
 begin
   Result := nil;
-  mKnown := TList<string>.Create;
+  mKnown := TDictionary<string, Boolean>.Create;
   try
     for mItem in AItems do
     begin
@@ -161,11 +162,12 @@ begin
         Continue;
       end;
       mPath := TProjectPaths.Combine(ABase, mPath);
-      if mKnown.Contains(LowerCase(mPath)) then
+      mKey := TPathKeys.KeyOf(mPath);
+      if mKnown.ContainsKey(mKey) then
       begin
         Continue;
       end;
-      mKnown.Add(LowerCase(mPath));
+      mKnown.Add(mKey, True);
       Result := Result + [mPath];
     end;
   finally
@@ -262,7 +264,7 @@ end;
 
 function TIdeProjectContext.Key: string;
 begin
-  Result := AnsiUpperCase(Project) + '|' + Configuration + '|' + Platform + '|' + BdsVersion + '|' +
+  Result := TPathKeys.KeyOf(Project) + '|' + Configuration + '|' + Platform + '|' + BdsVersion + '|' +
     BoolToStr(HasOptions, True) + '|' + string.Join(';', Defines) + '|' + string.Join(';', SearchPaths) + '|' +
     string.Join(';', Namespaces) + '|' + string.Join(';', LibraryPaths);
 end;
@@ -409,7 +411,7 @@ var
   mKey: string;
   mFound: Boolean;
 begin
-  mKey := AnsiUpperCase(AContext.Project);
+  mKey := TPathKeys.KeyOf(AContext.Project);
   TMonitor.Enter(FLock);
   try
     mFound := FContexts.TryGetValue(mKey, mKnown);
@@ -423,7 +425,7 @@ begin
     begin
       FActive := AContext.Project;
     end
-    else if AContext.HasActive and SameText(FActive, AContext.Project) then
+    else if AContext.HasActive and TPathKeys.Same(FActive, AContext.Project) then
     begin
       FActive := '';
     end;
@@ -436,7 +438,7 @@ function TIdeProjects.Find(const AProjectFile: string; out AContext: TIdeProject
 begin
   TMonitor.Enter(FLock);
   try
-    Result := FContexts.TryGetValue(AnsiUpperCase(AProjectFile), AContext);
+    Result := FContexts.TryGetValue(TPathKeys.KeyOf(AProjectFile), AContext);
   finally
     TMonitor.Exit(FLock);
   end;

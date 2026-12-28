@@ -89,6 +89,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.FileEncoding;
 
 { TPackageCompiledFiles }
@@ -113,7 +114,7 @@ begin
     on Exception do
       Exit(False);
   end;
-  mKey := AnsiUpperCase(ExpandFileName(AFileName));
+  mKey := TPathKeys.KeyOf(ExpandFileName(AFileName));
   TMonitor.Enter(FLock);
   try
     if FFiles.TryGetValue(mKey, mEntry) and (mEntry.Stamp = mStamp) and (mEntry.Size = mSize) then
@@ -366,9 +367,9 @@ var
 begin
   for mItem in AItems do
   begin
-    if not ASeen.ContainsKey(UpperCase(mItem)) then
+    if not ASeen.ContainsKey(TPathKeys.KeyOf(mItem)) then
     begin
-      ASeen.Add(UpperCase(mItem), True);
+      ASeen.Add(TPathKeys.KeyOf(mItem), True);
       AFiles.Add(mItem);
     end;
   end;

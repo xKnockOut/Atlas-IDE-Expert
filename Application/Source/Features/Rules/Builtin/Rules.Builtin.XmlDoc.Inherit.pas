@@ -55,6 +55,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Rules.Builtin.XmlDoc.Blocks,
   Rules.Builtin.XmlDoc.Scanner,
   Rules.Derived,
@@ -267,7 +268,7 @@ var
   mData: TBytes;
 begin
   AText := '';
-  if SameText(AFileName, FContext.ResolverFileName) then
+  if TPathKeys.Same(AFileName, FContext.ResolverFileName) then
   begin
     AText := FContext.Text;
     Exit(True);

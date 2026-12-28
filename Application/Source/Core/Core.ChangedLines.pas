@@ -167,6 +167,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Core.VcsProjects;
 
 /// <summary>Zweig, mit dem AQuery bei branch vergleicht: der verlangte, sonst der erste vorhandene Hauptzweig. Gibt es
@@ -224,7 +225,7 @@ var
 begin
   for mIndex := 0 to High(AFiles) do
   begin
-    if SameFileName(AFiles[mIndex].Path, ARelative) then
+    if TPathKeys.Same(AFiles[mIndex].Path, ARelative) then
     begin
       Exit(mIndex);
     end;
@@ -252,7 +253,7 @@ function TCoreChangedState.Covers(const AFileName: string; out ARelative: string
 begin
   Result := TChangedLinesReport.IsSource(AFileName) and
     TAtlasVcsDetection.RelativePath(FChanges.RepoRoot, AFileName, ARelative) and
-    SameFileName(TCoreChangedLines.WorkingDirOf(AFileName, FQuery.WorkingDir, FQuery.Provider), FQuery.WorkingDir);
+    TPathKeys.Same(TCoreChangedLines.WorkingDirOf(AFileName, FQuery.WorkingDir, FQuery.Provider), FQuery.WorkingDir);
 end;
 
 function TCoreChangedState.BaseOf(const AFileName, ARelative: string): TCoreChangedBase;
@@ -262,7 +263,7 @@ begin
   mFound := Default(TChangedFile);
   for mItem in FChanges.Items do
   begin
-    if SameFileName(mItem.Path, AFileName) then
+    if TPathKeys.Same(mItem.Path, AFileName) then
     begin
       mFound := mItem;
     end;
@@ -287,7 +288,7 @@ begin
   end;
   for mBase in FBases do
   begin
-    if SameFileName(mBase.Relative, mRelative) then
+    if TPathKeys.Same(mBase.Relative, mRelative) then
     begin
       Exit;
     end;

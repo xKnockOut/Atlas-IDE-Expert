@@ -92,7 +92,8 @@ uses
   Editing.MoveClass.Protocol,
   Editing.WorkspaceChanges,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -201,7 +202,7 @@ begin
   for mLocation in AIndex.FindSymbols(AName) do
   begin
     if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and (mLocation.Symbol.Container = '') and
-      not SameText(mLocation.FileName, AFileName) and not IsLibrary(AIndex, mLocation.FileName) then
+      not TPathKeys.Same(mLocation.FileName, AFileName) and not IsLibrary(AIndex, mLocation.FileName) then
     begin
       AHit.Ref := TMemberClassRef.Create(mLocation.FileName, mLocation.Symbol.Name);
       AHit.UnitName := mLocation.UnitName;
@@ -275,7 +276,7 @@ begin
   end;
   for mLocation in AIndex.Descendants(AClassName) do
   begin
-    if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and not SameText(mLocation.FileName, AFileName) and
+    if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and not TPathKeys.Same(mLocation.FileName, AFileName) and
       not IsLibrary(AIndex, mLocation.FileName) and (mLocation.Symbol.Ancestors <> nil) and
       SameText(TTextNames.WithoutGenerics(mLocation.Symbol.Ancestors[0]), AClassName) then
     begin
@@ -495,7 +496,7 @@ var
 begin
   for mRange in ARanges do
   begin
-    if SameText(mRange.FileName, AFileName) and (ALine >= mRange.First) and (ALine <= mRange.Last) then
+    if TPathKeys.Same(mRange.FileName, AFileName) and (ALine >= mRange.First) and (ALine <= mRange.Last) then
     begin
       Exit(True);
     end;
@@ -661,7 +662,7 @@ begin
     Exit;
   end;
   // Mitglieder der Klasse selbst (sie wandern mit oder sind geerbt).
-  if SameText(mMeaning.FileName, FFileName) and InRanges(FRanges, FFileName, mMeaning.Position.Line) then
+  if TPathKeys.Same(mMeaning.FileName, FFileName) and InRanges(FRanges, FFileName, mMeaning.Position.Line) then
   begin
     Exit;
   end;
@@ -1017,7 +1018,7 @@ var
 begin
   for mRef in FTargets do
   begin
-    if SameText(mRef.FileName, FFileName) then
+    if TPathKeys.Same(mRef.FileName, FFileName) then
     begin
       Continue;
     end;

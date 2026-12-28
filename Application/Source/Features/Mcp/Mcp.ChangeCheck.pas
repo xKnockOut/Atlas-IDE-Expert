@@ -79,6 +79,7 @@ uses
   Mcp.Server,
   Atlas.Text.Names,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts;
 
@@ -259,7 +260,7 @@ begin
   begin
     for mOther := 0 to mIndex - 1 do
     begin
-      if SameText(AFiles[mIndex].FileName, AFiles[mOther].FileName) then
+      if TPathKeys.Same(AFiles[mIndex].FileName, AFiles[mOther].FileName) then
       begin
         raise EMcpToolError.Create(cTexts[TChangeCheckText.FileTwice].Fmt([AFiles[mIndex].FileName]));
       end;
@@ -1011,7 +1012,7 @@ var
 begin
   for mPlanned in APlanned do
   begin
-    if SameText(mPlanned.FileName, AFileName) then
+    if TPathKeys.Same(mPlanned.FileName, AFileName) then
     begin
       Exit(True);
     end;
@@ -1128,7 +1129,7 @@ var
 begin
   for mFound in AOverlay.FindSymbols(AName) do
   begin
-    if (mFound.Symbol.Kind in cTypeKinds) and (SameText(mFound.FileName, AUnit.FileName) or
+    if (mFound.Symbol.Kind in cTypeKinds) and (TPathKeys.Same(mFound.FileName, AUnit.FileName) or
       (mFound.Symbol.InInterface and UsesUnit(AUnit, mFound.UnitName))) then
     begin
       Exit(True);

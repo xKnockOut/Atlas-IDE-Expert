@@ -156,6 +156,7 @@ uses
   Lsp.StepFilter,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.Implementations;
 
 {$SCOPEDENUMS ON}
@@ -635,7 +636,7 @@ function TMethodSearch.BodiesOf(const AFileName: string): TArray<TMethodBody>;
 var
   mKey: string;
 begin
-  mKey := LowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FBodies.TryGetValue(mKey, Result) then
   begin
     Exit;
@@ -697,8 +698,8 @@ begin
           Continue;
         end;
         // Deklaration und Implementierung mit gleicher Parameterliste nur einmal.
-        mKey := LowerCase(mUnit.FileName + '|' + TLspStepFilter.PlainName(mSymbol.Container) + '|' + mSymbol.Name +
-          '|') + ParamKey(mSymbol.ParamTypes);
+        mKey := TPathKeys.KeyOf(mUnit.FileName) + LowerCase('|' + TLspStepFilter.PlainName(mSymbol.Container) + '|' +
+          mSymbol.Name + '|') + ParamKey(mSymbol.ParamTypes);
         if mKeys.ContainsKey(mKey) then
         begin
           Continue;
@@ -719,7 +720,7 @@ end;
 
 function SameRoutine(const A, B: TCandidate): Boolean;
 begin
-  Result := SameText(A.FileName, B.FileName) and SameText(TLspStepFilter.PlainName(A.Symbol.Container),
+  Result := TPathKeys.Same(A.FileName, B.FileName) and SameText(TLspStepFilter.PlainName(A.Symbol.Container),
     TLspStepFilter.PlainName(B.Symbol.Container)) and SameText(A.Symbol.Name, B.Symbol.Name);
 end;
 
@@ -864,7 +865,8 @@ begin
     Exit;
   end;
   mHit := HitOf(ACandidate);
-  mKey := LowerCase(mHit.FileName + '|' + mHit.Container + '|' + mHit.Name + '|') + ParamKey(mHit.ParamTypes);
+  mKey := TPathKeys.KeyOf(mHit.FileName) + LowerCase('|' + mHit.Container + '|' + mHit.Name + '|') +
+    ParamKey(mHit.ParamTypes);
   if FSeen.ContainsKey(mKey) then
   begin
     Exit;

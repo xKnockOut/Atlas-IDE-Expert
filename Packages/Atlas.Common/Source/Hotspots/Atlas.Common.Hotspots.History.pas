@@ -69,6 +69,7 @@ uses
   System.DateUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Text.Timestamps;
 
 { THotspotHistory }
@@ -609,7 +610,7 @@ var
   mCurrent: string;
 begin
   AFollowed := Default(THotspotFileChange);
-  if not ANames.TryGetValue(LowerCase(AFile.Path), mCurrent) then
+  if not ANames.TryGetValue(TPathKeys.KeyOf(AFile.Path), mCurrent) then
   begin
     mCurrent := AFile.Path;
   end;
@@ -622,10 +623,10 @@ begin
     THotspotChangeKind.Renamed:
       if AFile.OldPath <> '' then
       begin
-        ANames.AddOrSetValue(LowerCase(AFile.OldPath), mCurrent);
+        ANames.AddOrSetValue(TPathKeys.KeyOf(AFile.OldPath), mCurrent);
       end;
     THotspotChangeKind.Added:
-      ANames.AddOrSetValue(LowerCase(AFile.Path), cGonePath);
+      ANames.AddOrSetValue(TPathKeys.KeyOf(AFile.Path), cGonePath);
     THotspotChangeKind.Modified, THotspotChangeKind.Deleted: ;
   end;
   AFollowed := THotspotFileChange.Make(mCurrent, AFile.OldPath, AFile.Kind, AFile.Added, AFile.Deleted);

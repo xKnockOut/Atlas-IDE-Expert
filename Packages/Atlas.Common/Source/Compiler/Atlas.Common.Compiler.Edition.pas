@@ -88,6 +88,7 @@ implementation
 
 uses
   System.JSON,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Localization.Texts;
 
@@ -222,7 +223,8 @@ begin
   mRoot := TProjectPaths.Normalize(ARoot);
   for Result := 0 to FEntries.Count - 1 do
   begin
-    if SameText(TProjectPaths.Normalize(FEntries[Result].Root), mRoot) and (FEntries[Result].Version = AVersion) then
+    if TPathKeys.Same(TProjectPaths.Normalize(FEntries[Result].Root), mRoot) and
+      (FEntries[Result].Version = AVersion) then
     begin
       Exit;
     end;

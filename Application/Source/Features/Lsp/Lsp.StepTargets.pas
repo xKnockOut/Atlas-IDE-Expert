@@ -183,6 +183,7 @@ uses
   Atlas.Common.Semantics.Definitions,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Semantics.Implementations;
 
@@ -240,7 +241,7 @@ end;
 
 function TLspStepTargets.UnitOf(const AFileName: string; out AUnit: TUnitIndex): Boolean;
 begin
-  if SameText(AFileName, FFileName) then
+  if TPathKeys.Same(AFileName, FFileName) then
   begin
     AUnit := OwnUnit;
     Exit(True);
@@ -252,11 +253,11 @@ function TLspStepTargets.TreeOf(const AFileName: string): TSyntaxTree;
 var
   mText: string;
 begin
-  if SameText(AFileName, FFileName) then
+  if TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit(FTree);
   end;
-  if FTrees.TryGetValue(LowerCase(AFileName), Result) then
+  if FTrees.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -265,7 +266,7 @@ begin
   begin
     Result := TSyntaxTreeCache.ParseFile(AFileName, mText);
   end;
-  FTrees.Add(LowerCase(AFileName), Result);
+  FTrees.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 function TLspStepTargets.BeginLine(const AFileName: string; ANameLine: Integer; out ALine: Integer): Boolean;

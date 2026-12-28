@@ -66,6 +66,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
@@ -167,7 +168,7 @@ var
 begin
   // Nur in der eigenen Datei: Den Aufbau eines Arrays kennt der Index nicht (TypeName bleibt leer).
   Result := nil;
-  if not ASymbol.Found or not SameText(ASymbol.FileName, FFileName) then
+  if not ASymbol.Found or not TPathKeys.Same(ASymbol.FileName, FFileName) then
   begin
     Exit;
   end;

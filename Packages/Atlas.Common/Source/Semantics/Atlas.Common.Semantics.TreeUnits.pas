@@ -93,6 +93,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Extractor;
 
 { TTreeExtracts }
@@ -116,7 +117,7 @@ function TTreeExtracts.Extracted(const AFileName: string): TUnitIndex;
 var
   mKey: string;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   System.TMonitor.Enter(FLock);
   try
     if not FEntries.TryGetValue(mKey, Result) then
@@ -168,7 +169,7 @@ var
 begin
   for mIndex := 0 to FEntries.Count - 1 do
   begin
-    if SameText(FEntries[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(FEntries[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;

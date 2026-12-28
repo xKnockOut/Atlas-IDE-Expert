@@ -199,7 +199,7 @@ end;
 /// <summary>Liegt APath unter AFolder, oder ist es AFolder selbst?</summary>
 function Inside(const AFolder, APath: string): Boolean;
 begin
-  Result := SameText(TProjectPaths.Normalize(Native(AFolder)), TProjectPaths.Normalize(Native(APath))) or
+  Result := TProjectPaths.Same(Native(AFolder), Native(APath)) or
     not TProjectPaths.IsAbsolute(TProjectPaths.RelativeTo(Native(AFolder), Native(APath)));
 end;
 

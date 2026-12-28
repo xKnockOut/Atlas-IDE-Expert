@@ -103,6 +103,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Completion.FuzzyMatch,
@@ -188,7 +189,7 @@ begin
   begin
     Exit;
   end;
-  mKey := LowerCase(AFileName + '|' + ASymbol.Container + '|' + ASymbol.Name + '|' +
+  mKey := TPathKeys.KeyOf(AFileName) + LowerCase('|' + ASymbol.Container + '|' + ASymbol.Name + '|' +
     IntToStr(Ord(ASymbol.Kind)));
   Result := ASeen.ContainsKey(mKey);
   if not Result then

@@ -66,6 +66,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TFileWatchThread<TSignal> }
 
 constructor TFileWatchThread<TSignal>.Create(ATracker: TFileChangeTracker; AStop, AReconfigure: TSignal;
@@ -111,7 +114,7 @@ begin
       FFiles.Clear;
       for mFileName in AFiles do
       begin
-        mKey := LowerCase(mFileName);
+        mKey := TPathKeys.KeyOf(mFileName);
         if (mFileName = '') or mKeep.ContainsKey(mKey) then
         begin
           Continue;
@@ -148,7 +151,7 @@ begin
   try
     for mFileName in FFiles do
     begin
-      mKey := LowerCase(mFileName);
+      mKey := TPathKeys.KeyOf(mFileName);
       mStamp := FStamp(mFileName);
       if mStamp <> FStamps[mKey] then
       begin
@@ -187,7 +190,7 @@ begin
     mFound := False;
     for mKnown in Result do
     begin
-      if SameText(mKnown, mDir) then
+      if TPathKeys.Same(mKnown, mDir) then
       begin
         mFound := True;
       end;

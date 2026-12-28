@@ -167,7 +167,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.DocComments,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -291,7 +292,7 @@ var
   mList: TArray<TFileEdit>;
   mExisting: TFileEdit;
 begin
-  if not AEdits.TryGetValue(UpperCase(AFileName), mList) then
+  if not AEdits.TryGetValue(TPathKeys.KeyOf(AFileName), mList) then
   begin
     mList := nil;
   end;
@@ -303,7 +304,7 @@ begin
       Exit;
     end;
   end;
-  AEdits.AddOrSetValue(UpperCase(AFileName), mList + [AEdit]);
+  AEdits.AddOrSetValue(TPathKeys.KeyOf(AFileName), mList + [AEdit]);
 end;
 
 function MakeEdit(AKind: TEditKind; const ARange: TTextRange; const ANewText: string): TFileEdit;
@@ -967,14 +968,14 @@ begin
   Result := '';
   for mMember in FCollector.Members do
   begin
-    if SameText(UpperCase(mMember.FileName), AKey) then
+    if TPathKeys.Same(mMember.FileName, AKey) then
     begin
       Result := mMember.FileName;
     end;
   end;
   for mSite in FCollector.Calls do
   begin
-    if (Result = '') and SameText(UpperCase(mSite.FileName), AKey) then
+    if (Result = '') and TPathKeys.Same(mSite.FileName, AKey) then
     begin
       Result := mSite.FileName;
     end;

@@ -76,7 +76,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Chars,
-  Atlas.Text.PascalScan;
+  Atlas.Text.PascalScan,
+  Atlas.Text.PathKeys;
 
 const
   cEllipsis = #$2026;
@@ -295,7 +296,7 @@ begin
   mFile := Slashed(AInput.FileName);
   for mRoot in AInput.Roots do
   begin
-    if (mRoot <> '') and mFile.ToLower.StartsWith(Slashed(mRoot).TrimRight(['/']).ToLower + '/') then
+    if TPathKeys.IsInside(mFile, mRoot) then
     begin
       Exit(Copy(mFile, Length(Slashed(mRoot).TrimRight(['/'])) + 2, MaxInt));
     end;

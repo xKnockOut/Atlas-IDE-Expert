@@ -138,6 +138,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -481,11 +482,11 @@ end;
 
 function TCollector.FileText(const AFileName: string): string;
 begin
-  if (AFileName = '') or SameText(AFileName, FFileName) then
+  if (AFileName = '') or TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit(FText);
   end;
-  if FTexts.TryGetValue(AnsiUpperCase(AFileName), Result) then
+  if FTexts.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -493,7 +494,7 @@ begin
   begin
     Result := '';
   end;
-  FTexts.Add(AnsiUpperCase(AFileName), Result);
+  FTexts.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 function TCollector.AliasText(const AType: TResolvedSymbol): string;
@@ -576,7 +577,7 @@ end;
 function TCollector.UnitFor(const AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
 begin
   AUnit := Default(TUnitIndex);
-  if (AType.FileName = '') or SameText(AType.FileName, FFileName) then
+  if (AType.FileName = '') or TPathKeys.Same(AType.FileName, FFileName) then
   begin
     AUnit := FResolver.ExtractedUnit(FTree, FFileName);
     Exit(True);

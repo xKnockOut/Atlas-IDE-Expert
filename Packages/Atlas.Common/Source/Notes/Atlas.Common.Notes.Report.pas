@@ -44,6 +44,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Notes.Files;
 
@@ -85,7 +86,7 @@ function Matches(const AMark: TCodeMark; const AFilter: TCodeMarkFilter): Boolea
 begin
   Result := (AMark.Kind in AFilter.Kinds) and (AFilter.IncludeOrphaned or not AMark.Orphaned) and
     ((AFilter.UnitName = '') or SameText(ChangeFileExt(ExtractFileName(AMark.FileName), ''), AFilter.UnitName)) and
-    ((AFilter.FileName = '') or SameFileName(AMark.FileName, AFilter.FileName)) and
+    ((AFilter.FileName = '') or TPathKeys.Same(AMark.FileName, AFilter.FileName)) and
     ((AFilter.Symbol = '') or SymbolMatches(AMark.Symbol, AFilter.Symbol));
 end;
 

@@ -42,6 +42,9 @@ begin
   Assert.AreEqual('Main.pas', TMetricsCollector.RelativePath('C:\Projekt\', 'c:\projekt\Main.pas'));
   Assert.AreEqual('D:\Lib\X.pas', TMetricsCollector.RelativePath('C:\Projekt', 'D:\Lib\X.pas'));
   Assert.AreEqual('D:\Lib\X.pas', TMetricsCollector.RelativePath('', 'D:\Lib\X.pas'));
+  Assert.AreEqual('C:\Projekt Alt\X.pas', TMetricsCollector.RelativePath('C:\Projekt', 'C:\Projekt Alt\X.pas'),
+    'Nachbarordner mit Leerzeichen');
+  Assert.AreEqual('C:\Projekt', TMetricsCollector.RelativePath('C:\Projekt', 'C:\Projekt'), 'die Wurzel selbst');
 end;
 
 procedure TMetricsCollectorTests.CollectsSourcesOnceAndSkipsMissing;

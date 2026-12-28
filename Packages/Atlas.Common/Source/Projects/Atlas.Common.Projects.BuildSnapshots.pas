@@ -73,11 +73,6 @@ uses
 const
   cFormat = 1;
 
-function Key(const APath: string): string;
-begin
-  Result := LowerCase(TProjectPaths.Normalize(APath));
-end;
-
 function ByPath(const ALeft, ARight: TSnapshotChange): Integer;
 begin
   Result := CompareText(ALeft.Path, ARight.Path);
@@ -99,13 +94,13 @@ begin
   try
     for mFile in ASnapshot.Files do
     begin
-      mStored.AddOrSetValue(Key(mFile.Path), mFile.Hash);
+      mStored.AddOrSetValue(TProjectPaths.KeyOf(mFile.Path), mFile.Hash);
     end;
     for mFile in ACurrent do
     begin
-      mSeen.AddOrSetValue(Key(mFile.Path), True);
+      mSeen.AddOrSetValue(TProjectPaths.KeyOf(mFile.Path), True);
       mChange.Path := mFile.Path;
-      if not mStored.TryGetValue(Key(mFile.Path), mHash) then
+      if not mStored.TryGetValue(TProjectPaths.KeyOf(mFile.Path), mHash) then
       begin
         mChange.Kind := TSnapshotChangeKind.Added;
         mList.Add(mChange);
@@ -118,7 +113,7 @@ begin
     end;
     for mFile in ASnapshot.Files do
     begin
-      if not mSeen.ContainsKey(Key(mFile.Path)) then
+      if not mSeen.ContainsKey(TProjectPaths.KeyOf(mFile.Path)) then
       begin
         mChange.Kind := TSnapshotChangeKind.Removed;
         mChange.Path := mFile.Path;

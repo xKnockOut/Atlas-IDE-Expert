@@ -72,6 +72,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.UsesClauses;
 
@@ -109,7 +110,7 @@ begin
     Exit;
   end;
   mApply := FApply;
-  FDebouncer.Schedule(AnsiUpperCase(AFileName),
+  FDebouncer.Schedule(TPathKeys.KeyOf(AFileName),
     procedure
     begin
       mApply(AFileName, AText);
@@ -118,7 +119,7 @@ end;
 
 procedure TLspIndexRefresh.Closed(const AFileName: string);
 begin
-  FDebouncer.Cancel(AnsiUpperCase(AFileName));
+  FDebouncer.Cancel(TPathKeys.KeyOf(AFileName));
 end;
 
 class function TLspIndexRefresh.Applies(const AFileName: string): Boolean;
@@ -152,8 +153,8 @@ begin
   mCurrent := Signature(AText);
   System.TMonitor.Enter(FLock);
   try
-    Result := not FSignatures.TryGetValue(UpperCase(AFileName), mPrevious) or (mPrevious <> mCurrent);
-    FSignatures.AddOrSetValue(UpperCase(AFileName), mCurrent);
+    Result := not FSignatures.TryGetValue(TPathKeys.KeyOf(AFileName), mPrevious) or (mPrevious <> mCurrent);
+    FSignatures.AddOrSetValue(TPathKeys.KeyOf(AFileName), mCurrent);
   finally
     System.TMonitor.Exit(FLock);
   end;
@@ -163,7 +164,7 @@ procedure TLspUsesChanges.Forget(const AFileName: string);
 begin
   System.TMonitor.Enter(FLock);
   try
-    FSignatures.Remove(UpperCase(AFileName));
+    FSignatures.Remove(TPathKeys.KeyOf(AFileName));
   finally
     System.TMonitor.Exit(FLock);
   end;

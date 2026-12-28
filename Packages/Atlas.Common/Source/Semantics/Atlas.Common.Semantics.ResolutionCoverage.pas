@@ -165,6 +165,7 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.TreeCache,
@@ -396,7 +397,7 @@ begin
   // Token des deklarierten Typs der Variablen, des Felds oder Parameters in derselben Datei (A: T); -1 ohne.
   mReceiver := FResolver.Resolve(FSource.Tree, FSource.FileName, Tokens[AReceiverIndex].StartPos);
   mIndex := -1;
-  if (mReceiver.Kind <> TResolvedKind.None) and SameText(mReceiver.FileName, FSource.FileName) then
+  if (mReceiver.Kind <> TResolvedKind.None) and TPathKeys.Same(mReceiver.FileName, FSource.FileName) then
   begin
     mIndex := FSource.Tree.IdentifierAt(mReceiver.SelectionRange.StartPos);
   end;

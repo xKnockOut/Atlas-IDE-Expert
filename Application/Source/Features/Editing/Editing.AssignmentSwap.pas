@@ -69,6 +69,7 @@ uses
   System.StrUtils,
   Atlas.Text.Chars,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.FileEncoding;
 
 function IsBlank(AC: Char): Boolean;
@@ -470,7 +471,7 @@ begin
   ADeclaration := '';
   Result := True;
   mText := AText;
-  if not SameText(ALocation.FileName, AFileName) then
+  if not TPathKeys.Same(ALocation.FileName, AFileName) then
   begin
     try
       mText := TFileEncoding.LoadText(ALocation.FileName);

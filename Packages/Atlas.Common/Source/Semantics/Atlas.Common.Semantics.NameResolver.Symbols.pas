@@ -244,7 +244,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
@@ -413,7 +414,7 @@ begin
   else
   begin
     Result := (Kind <> AOuter.Kind) or not SameText(Container, AOuter.Container) or
-      not SameText(FileName, AOuter.FileName);
+      not TPathKeys.Same(FileName, AOuter.FileName);
   end;
 end;
 

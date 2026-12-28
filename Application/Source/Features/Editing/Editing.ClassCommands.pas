@@ -74,6 +74,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.TypeTexts;
 
 {$SCOPEDENUMS ON}
@@ -1184,7 +1185,7 @@ var
   mText: string;
 begin
   ALines := nil;
-  Result := (AMember.FileName = '') or SameText(AMember.FileName, ATarget.FileName);
+  Result := (AMember.FileName = '') or TPathKeys.Same(AMember.FileName, ATarget.FileName);
   if Result then
   begin
     ALines := ATarget.Source.Lines;

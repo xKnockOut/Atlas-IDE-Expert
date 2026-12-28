@@ -305,6 +305,7 @@ uses
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   System.Generics.Collections;
 
 {$SCOPEDENUMS ON}
@@ -491,10 +492,10 @@ begin
   try
     for mEdit in AEdits do
     begin
-      if not mPositions.TryGetValue(AnsiLowerCase(mEdit.FileName), mPosition) then
+      if not mPositions.TryGetValue(TPathKeys.KeyOf(mEdit.FileName), mPosition) then
       begin
         mPosition := Length(ANames);
-        mPositions.Add(AnsiLowerCase(mEdit.FileName), mPosition);
+        mPositions.Add(TPathKeys.KeyOf(mEdit.FileName), mPosition);
         ANames := ANames + [mEdit.FileName];
         SetLength(Result, mPosition + 1);
       end;
@@ -527,7 +528,7 @@ begin
   Result := nil;
   for mEdit in AEdits do
   begin
-    if SameText(mEdit.FileName, AFileName) then
+    if TPathKeys.Same(mEdit.FileName, AFileName) then
     begin
       Result := Result + [mEdit];
     end;

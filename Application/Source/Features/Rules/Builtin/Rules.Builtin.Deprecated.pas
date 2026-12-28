@@ -63,6 +63,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   System.RegularExpressions,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
@@ -377,7 +378,7 @@ begin
     Exit;
   end;
   // Symbole der eigenen Datei stehen in ihrem Index, nicht im (womöglich älteren) Projektindex.
-  if SameText(AResolved.FileName, FContext.RelativePath) or SameText(AResolved.UnitName, FOwn.UnitName) then
+  if TPathKeys.Same(AResolved.FileName, FContext.RelativePath) or SameText(AResolved.UnitName, FOwn.UnitName) then
   begin
     AOwner := FOwn;
   end
@@ -626,7 +627,7 @@ begin
   end;
   // Die Deklaration selbst ist keine Verwendung.
   Result := mResolved.Found and not ((mResolved.SelectionRange.StartPos = mToken.StartPos) and
-    SameText(mResolved.FileName, FContext.RelativePath));
+    TPathKeys.Same(mResolved.FileName, FContext.RelativePath));
 end;
 
 function TDeprecatedCheck.IsQualified(ATokenIndex: Integer): Boolean;

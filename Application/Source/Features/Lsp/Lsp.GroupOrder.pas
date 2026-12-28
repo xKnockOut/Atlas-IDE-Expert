@@ -70,7 +70,7 @@ begin
   Result := Default(TGroupMember);
   for mMember in AMembers do
   begin
-    if SameText(TProjectPaths.Normalize(mMember.FileName), TProjectPaths.Normalize(AFileName)) then
+    if TProjectPaths.Same(mMember.FileName, AFileName) then
     begin
       Result := mMember;
     end;

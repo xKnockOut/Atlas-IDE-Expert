@@ -31,6 +31,9 @@ type
     procedure KeyOfKeyIsKey;
     [Test]
     procedure RelativePartsStay;
+    /// <summary>ASCII-Pfade haben einen eigenen, schnellen Weg: Er rechnet wie der für Umlaute.</summary>
+    [Test]
+    procedure AsciiPathsFollowTheSameRules;
     [Test]
     procedure SpaceAroundPathDoesNotCount;
     [Test]
@@ -48,6 +51,12 @@ implementation
 
 uses
   Atlas.Text.PathKeys;
+
+const
+  /// <summary>Pfade mit Leerraum, Trennern, Laufwerken und Umlauten am Rand und in der Mitte.</summary>
+  cPaths: array[0..27] of string = ('', ' ', '\', '/', 'a', 'A', ' a', #9' a', '  a', 'a ', 'a\', 'a/ ', 'a \',
+    'a / /', 'ba', 'b a', 'C:',
+    'C:\', 'c:/', 'C:\a', 'c:/A\', 'C:\ä', 'C:\Ä', 'C:\a.pas', 'C:/Ä.pas', 'c:\ä.PAS', '\a.pas', '{a}[');
 
 { TPathKeysTests }
 
@@ -115,6 +124,16 @@ begin
   Assert.AreEqual(TPathKeys.KeyOf('C:/Größe/ß.pas'), TPathKeys.KeyOf(TPathKeys.KeyOf('C:/Größe/ß.pas')));
 end;
 
+procedure TPathKeysTests.AsciiPathsFollowTheSameRules;
+var
+  mPath: string;
+begin
+  for mPath in cPaths do
+  begin
+    Assert.AreEqual('Ä' + TPathKeys.KeyOf('x' + mPath), TPathKeys.KeyOf('äx' + mPath), '[' + mPath + ']');
+  end;
+end;
+
 procedure TPathKeysTests.RelativePartsStay;
 begin
   // Auflösen ist Sache des Aufrufers (TTextUris.NormalizePath).
@@ -150,10 +169,6 @@ begin
 end;
 
 procedure TPathKeysTests.SameAgreesWithKeyOf;
-const
-  cPaths: array[0..27] of string = ('', ' ', '\', '/', 'a', 'A', ' a', #9' a', '  a', 'a ', 'a\', 'a/ ', 'a \',
-    'a / /', 'ba', 'b a', 'C:',
-    'C:\', 'c:/', 'C:\a', 'c:/A\', 'C:\ä', 'C:\Ä', 'C:\a.pas', 'C:/Ä.pas', 'c:\ä.PAS', '\a.pas', '{a}[');
 var
   mLeft, mRight: string;
 begin

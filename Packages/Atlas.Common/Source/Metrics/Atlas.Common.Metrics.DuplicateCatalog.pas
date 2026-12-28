@@ -75,7 +75,8 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
-  Atlas.Text.Locked;
+  Atlas.Text.Locked,
+  Atlas.Text.PathKeys;
 
 type
   TDuplicateBodyIndex = class(TInterfacedObject, IDuplicateBodyIndex)
@@ -176,7 +177,7 @@ var
   mEntry: TEntry;
   mSum: Cardinal;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   mSum := TMetricsCollector.Checksum(AText);
   if FFiles.TryGetValue(mKey, mEntry) and (mEntry.Size = Length(AText)) and (mEntry.Checksum = mSum) then
   begin

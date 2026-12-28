@@ -74,7 +74,8 @@ uses
   Atlas.Text.PortablePaths,
   Atlas.Text.Anchors.Contract,
   Atlas.Text.Anchors.Line,
-  Atlas.Text.Anchors.Method;
+  Atlas.Text.Anchors.Method,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Anfang eines Pfads mit Variable, etwa $(BDS)/source.</summary>
@@ -214,12 +215,8 @@ begin
 end;
 
 class function TCodeMarkFiles.IsUnder(const APath, AFolder: string): Boolean;
-var
-  mFolder: string;
 begin
-  mFolder := IncludeTrailingPathDelimiter(AFolder.Replace('\', PathDelim).Replace('/', PathDelim));
-  Result := (AFolder <> '') and SameText(Copy(APath.Replace('\', PathDelim).Replace('/', PathDelim), 1,
-    Length(mFolder)), mFolder);
+  Result := (AFolder <> '') and TPathKeys.IsInside(APath, AFolder);
 end;
 
 class function TCodeMarkFiles.ReadNoteBooks(const AFolder, ARoot: string;
@@ -361,7 +358,7 @@ begin
     end;
     for mOther := mIndex to High(AMarks) do
     begin
-      if not mDone[mOther] and SameFileName(AMarks[mOther].FileName, AMarks[mIndex].FileName) then
+      if not mDone[mOther] and TPathKeys.Same(AMarks[mOther].FileName, AMarks[mIndex].FileName) then
       begin
         mDone[mOther] := True;
         Place(AMarks[mOther], mHasText, mText);

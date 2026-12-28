@@ -384,6 +384,8 @@ begin
   Assert.IsTrue(mRelative);
   TFindingsOutput.SarifUri('C:\Repository\U.pas', 'C:\Repo', mRelative);
   Assert.IsFalse(mRelative, 'Präfix ohne Trennzeichen ist kein Unterordner');
+  TFindingsOutput.SarifUri('C:\Repo Alt\U.pas', 'C:\Repo', mRelative);
+  Assert.IsFalse(mRelative, 'Nachbarordner mit Leerzeichen');
 end;
 
 procedure TFindingsOutputTests.FindGitRootWalksUp;

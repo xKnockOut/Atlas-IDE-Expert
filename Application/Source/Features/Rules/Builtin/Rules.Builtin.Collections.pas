@@ -137,6 +137,7 @@ procedure RegisterCollectionRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Rules.Derived,
   System.SysUtils,
   System.StrUtils,
@@ -207,7 +208,8 @@ end;
 
 function TLegacyCollectionRead.Key: string;
 begin
-  Result := LowerCase(Symbol.UnitName + '|' + Symbol.FileName + '|' + Symbol.Container + '|' + Symbol.Name) + '|' +
+  Result := LowerCase(Symbol.UnitName + '|') + TPathKeys.KeyOf(Symbol.FileName) + LowerCase('|' + Symbol.Container +
+    '|' + Symbol.Name) + '|' +
     IntToStr(Symbol.SelectionRange.StartPos.Line) + ':' + IntToStr(Symbol.SelectionRange.StartPos.Character);
 end;
 
@@ -410,7 +412,7 @@ end;
 class function TLegacyCollections.DeclaredIn(const ASymbol: TResolvedSymbol; const AFileName: string): Boolean;
 begin
   Result := (ASymbol.Kind = TResolvedKind.Local) or
-    ((ASymbol.Kind = TResolvedKind.Symbol) and SameText(ASymbol.FileName, AFileName));
+    ((ASymbol.Kind = TResolvedKind.Symbol) and TPathKeys.Same(ASymbol.FileName, AFileName));
 end;
 
 /// <summary>Kommt einer der Namen in AFileName vor? Unknown, sobald eine Datei nicht lesbar ist.</summary>
@@ -440,7 +442,7 @@ begin
   begin
     for mSource in mProject.Sources do
     begin
-      if SameText(mSource, AFileName) then
+      if TPathKeys.Same(mSource, AFileName) then
       begin
         Exit(True);
       end;
@@ -485,7 +487,7 @@ begin
       Result := False;
   else
     // Die geprüfte Unit mit dem Text des Editors, alle anderen über die Projektdateien.
-    if SameText(ASource, AFileName) then
+    if TPathKeys.Same(ASource, AFileName) then
     begin
       mText := AContext.Text;
     end
@@ -510,27 +512,28 @@ procedure AddOtherUnits(const AContext: TRuleContext; const AFileName, ADeclarat
   AConversion: TGenericListConversion);
 var
   mNames: TArray<string>;
-  mSeen: TList<string>;
+  mSeen: TDictionary<string, Boolean>;
   mProject: TGroupProject;
-  mSource: string;
+  mSource, mKey: string;
 begin
   mNames := AConversion.ExternalNames;
   if (mNames = nil) or not OtherUnitsCheckable(AContext, mNames, AConversion) then
   begin
     Exit;
   end;
-  mSeen := TList<string>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
   try
-    mSeen.Add(LowerCase(ADeclarationFile));
+    mSeen.Add(TPathKeys.KeyOf(ADeclarationFile), True);
     for mProject in AContext.ProjectFiles.ProjectsOf(ADeclarationFile, True) do
     begin
       for mSource in mProject.Sources do
       begin
-        if mSeen.Contains(LowerCase(mSource)) then
+        mKey := TPathKeys.KeyOf(mSource);
+        if mSeen.ContainsKey(mKey) then
         begin
           Continue;
         end;
-        mSeen.Add(LowerCase(mSource));
+        mSeen.Add(mKey, True);
         if not AddOtherUnit(AContext, AFileName, mSource, mNames, AConversion) then
         begin
           Exit;
@@ -550,7 +553,7 @@ var
   mFileEdits: TFileTextEdits;
   mOther: TRuleFileEdits;
 begin
-  if SameText(ADeclarationFile, AFileName) then
+  if TPathKeys.Same(ADeclarationFile, AFileName) then
   begin
     Result := TRuleFix.Create(APlan.Title, APlan.Edits, APlan.Safe);
     mOthers := APlan.FileEdits;
@@ -563,7 +566,7 @@ begin
     mOthers := [mFileEdits];
     for mFileEdits in APlan.FileEdits do
     begin
-      if SameText(mFileEdits.FileName, AFileName) then
+      if TPathKeys.Same(mFileEdits.FileName, AFileName) then
       begin
         Result.Edits := mFileEdits.Edits;
       end

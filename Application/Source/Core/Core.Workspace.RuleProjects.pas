@@ -79,6 +79,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Core.Workspace.Packages,
   Atlas.Common.Projects.Facts,
   Atlas.Common.Projects.Paths;
@@ -105,7 +106,7 @@ var
 begin
   TMonitor.Enter(FEntries);
   try
-    mFound := FEntries.TryGetValue(UpperCase(AMainSource), mEntry) and (mEntry.Text = AText) and
+    mFound := FEntries.TryGetValue(TPathKeys.KeyOf(AMainSource), mEntry) and (mEntry.Text = AText) and
       (mEntry.ConsoleTarget = AConsoleTarget);
   finally
     TMonitor.Exit(FEntries);
@@ -119,7 +120,7 @@ begin
     mEntry.Forms := TProjectFacts.AutoCreatedForms(AText);
     TMonitor.Enter(FEntries);
     try
-      FEntries.AddOrSetValue(UpperCase(AMainSource), mEntry);
+      FEntries.AddOrSetValue(TPathKeys.KeyOf(AMainSource), mEntry);
     finally
       TMonitor.Exit(FEntries);
     end;
@@ -206,10 +207,10 @@ class function TCoreRuleProjects.IsMember(const AProject: TProjectInfo; const AF
 var
   mUnit: TProjectUnit;
 begin
-  Result := SameText(AProject.MainSource, AFileName);
+  Result := TPathKeys.Same(AProject.MainSource, AFileName);
   for mUnit in AProject.Units do
   begin
-    Result := Result or SameText(mUnit.FileName, AFileName);
+    Result := Result or TPathKeys.Same(mUnit.FileName, AFileName);
   end;
 end;
 

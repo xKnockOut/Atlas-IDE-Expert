@@ -78,7 +78,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Index.Files,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 const
   cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
@@ -120,7 +121,7 @@ begin
   for mIndex := 0 to High(mOwnerUnit.Symbols) do
   begin
     if mOwnerUnit.Symbols[mIndex].SelectionRange.Encloses(AQuery.Position) and
-      SameText(mOwnerUnit.SymbolFile(mOwnerUnit.Symbols[mIndex]), AQuery.FileName) then
+      TPathKeys.Same(mOwnerUnit.SymbolFile(mOwnerUnit.Symbols[mIndex]), AQuery.FileName) then
     begin
       mSymbol := mOwnerUnit.Symbols[mIndex];
       Result.Kind := TResolvedKind.Symbol;
@@ -210,7 +211,7 @@ begin
   Result := [Target(AResolved.FileName, AResolved.Range, AResolved.SelectionRange, AResolved.UnitName)];
   mHere := AResolver.ExtractedUnit(AQuery.Tree, AQuery.FileName);
   mOwnerUnit := mHere;
-  mFound := SameText(AResolved.FileName, AQuery.FileName) or TIndexFiles.UnitOf(AIndex, AResolved.FileName,
+  mFound := TPathKeys.Same(AResolved.FileName, AQuery.FileName) or TIndexFiles.UnitOf(AIndex, AResolved.FileName,
     mOwnerUnit);
   if not mFound or not RoutinePair(mOwnerUnit, AResolved, VariantParams(mHere, AResolved, AQuery.Position),
     mVariant) then
@@ -221,7 +222,7 @@ begin
   mLast := mVariant[High(mVariant)];
   // Mit Include-Dateien (#500) kann jede Fundstelle in einer anderen Datei stehen.
   mChosen := mLast;
-  if AQuery.Declaration or (SameText(mOwnerUnit.SymbolFile(mLast), AQuery.FileName) and
+  if AQuery.Declaration or (TPathKeys.Same(mOwnerUnit.SymbolFile(mLast), AQuery.FileName) and
     mLast.SelectionRange.Encloses(AQuery.Position)) then
   begin
     mChosen := mFirst;

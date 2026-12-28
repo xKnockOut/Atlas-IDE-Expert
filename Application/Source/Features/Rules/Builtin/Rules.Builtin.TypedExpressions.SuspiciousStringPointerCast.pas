@@ -29,6 +29,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Rules.Registry,
   System.SysUtils,
   System.StrUtils,
@@ -121,7 +122,7 @@ var
   begin
     Result := False;
     if ASymbol.IsParameter or (ASymbol.SymbolKind <> TIndexSymbolKind.Variable) or ((ASymbol.Kind <>
-      TResolvedKind.Local) and not SameText(ASymbol.FileName, mScope.FileName)) then
+      TResolvedKind.Local) and not TPathKeys.Same(ASymbol.FileName, mScope.FileName)) then
     begin
       Exit;
     end;

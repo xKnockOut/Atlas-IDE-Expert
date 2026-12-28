@@ -62,6 +62,7 @@ uses
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Contents,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
@@ -389,7 +390,7 @@ begin
   Result := TDictionary<string, Boolean>.Create;
   for mPath in APaths do
   begin
-    Result.AddOrSetValue(AnsiLowerCase(mPath), True);
+    Result.AddOrSetValue(TPathKeys.KeyOf(mPath), True);
   end;
 end;
 
@@ -409,7 +410,7 @@ begin
     for mChange in AChanges do
     begin
       if mChange.Unstaged and not mChange.DirtySubmodule and (mAll or
-        (mChange.Kind = TAtlasVcsChangeKind.Untracked) or mDifferent.ContainsKey(AnsiLowerCase(mChange.Path))) then
+        (mChange.Kind = TAtlasVcsChangeKind.Untracked) or mDifferent.ContainsKey(TPathKeys.KeyOf(mChange.Path))) then
       begin
         Result := Result + [mChange];
       end;
@@ -504,16 +505,16 @@ begin
   try
     for mItem in AItems do
     begin
-      mFolder := AnsiLowerCase(ExtractFileDir(mItem.Path));
-      while (mFolder <> ExtractFileDir(mFolder)) and not mFolders.ContainsKey(mFolder) do
+      mFolder := ExtractFileDir(mItem.Path);
+      while (mFolder <> ExtractFileDir(mFolder)) and not mFolders.ContainsKey(TPathKeys.KeyOf(mFolder)) do
       begin
-        mFolders.Add(mFolder, True);
+        mFolders.Add(TPathKeys.KeyOf(mFolder), True);
         mFolder := ExtractFileDir(mFolder);
       end;
     end;
     for mItem in AItems do
     begin
-      if not DirectoryExists(mItem.Path) and not mFolders.ContainsKey(AnsiLowerCase(mItem.Path)) then
+      if not DirectoryExists(mItem.Path) and not mFolders.ContainsKey(TPathKeys.KeyOf(mItem.Path)) then
       begin
         Result := Result + [mItem];
       end;

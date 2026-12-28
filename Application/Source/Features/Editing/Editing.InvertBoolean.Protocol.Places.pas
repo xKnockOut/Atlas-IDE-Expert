@@ -117,6 +117,7 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Names,
   Atlas.Text.Arrays,
+  Atlas.Text.PathKeys,
   Editing.InvertBoolean.Protocol.Target;
 
 /// <summary>Ansatz für TChangeSignatureProtocol.Family an APosition, ohne Abbruch.</summary>
@@ -209,12 +210,12 @@ var
   mText: string;
   mCreated: TSourceFile;
 begin
-  if FSources.TryGetValue(UpperCase(AFileName), Result) then
+  if FSources.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
   Result := nil;
-  if SameText(AFileName, FFileName) then
+  if TPathKeys.Same(AFileName, FFileName) then
   begin
     Result := TSourceFile.Create;
     Result.Text := FText;
@@ -237,7 +238,7 @@ begin
   // Methodenzeiger über eine lokale Variable: Result lässt sich nicht erfassen (E2555).
   mCreated := Result;
   Result.Targets.VarArgument := mCreated.IsVarArgument;
-  FSources.Add(UpperCase(AFileName), Result);
+  FSources.Add(TPathKeys.KeyOf(AFileName), Result);
   Order.Add(AFileName);
 end;
 
@@ -700,7 +701,7 @@ var
 begin
   // Ohne Eintrag (kein Formular zur Datei) keine Änderungen statt EListError.
   Result := nil;
-  if FForms.TryGetValue(UpperCase(AFileName), mEdits) then
+  if FForms.TryGetValue(TPathKeys.KeyOf(AFileName), mEdits) then
   begin
     Result := mEdits;
   end;
@@ -823,7 +824,8 @@ begin
   begin
     for mIndex := 0 to High(mItem.ParameterPos) do
     begin
-      if SameText(mItem.FileName, ASymbol.FileName) and (mItem.ParameterPos[mIndex] = ASymbol.SelectionRange.StartPos)
+      if TPathKeys.Same(mItem.FileName, ASymbol.FileName) and
+        (mItem.ParameterPos[mIndex] = ASymbol.SelectionRange.StartPos)
       then
       begin
         Result := mIndex;

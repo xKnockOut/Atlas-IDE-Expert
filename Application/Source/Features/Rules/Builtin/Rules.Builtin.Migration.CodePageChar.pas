@@ -54,6 +54,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -424,7 +425,7 @@ begin
   // set of AnsiChar ohne eigenen Namen kennt die Namensauflösung nicht als Typ; er steht an der Deklaration.
   Result := False;
   if FScope.Resolver.NodeType(FContext.Tree, FScope.FileName, ANode, mSymbol, mType, mTypeFound) and
-    (mSymbol.TypeName = '') and SameText(mSymbol.FileName, FScope.FileName) then
+    (mSymbol.TypeName = '') and TPathKeys.Same(mSymbol.FileName, FScope.FileName) then
   begin
     mToken := FContext.Tree.IdentifierAt(mSymbol.SelectionRange.StartPos);
     Result := (mToken >= 0) and

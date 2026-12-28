@@ -377,7 +377,7 @@ var
   mKept: Integer;
 begin
   mPrefix := FamilyOf(AFileName) + IntToStr(cFormatVersion) + '-';
-  if not SameText(Copy(AFileName, 1, Length(mPrefix)), mPrefix) or not TFile.Exists(AFileName) then
+  if not TPathKeys.Same(Copy(AFileName, 1, Length(mPrefix)), mPrefix) or not TFile.Exists(AFileName) then
   begin
     Exit;
   end;
@@ -388,7 +388,7 @@ begin
   mKept := 1;
   for mFile in ByUse(FilesWith(mPrefix)) do
   begin
-    if SameText(mFile.FileName, AFileName) then
+    if TPathKeys.Same(mFile.FileName, AFileName) then
     begin
       Continue;
     end;

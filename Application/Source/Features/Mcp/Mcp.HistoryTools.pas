@@ -73,6 +73,7 @@ uses
   System.Math,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Metrics.Collector,
@@ -148,7 +149,7 @@ begin
     mLookup := TMcpIndexTools.Create(FIndex, nil);
     for mLocation in mLookup.Matches(AName) do
     begin
-      mKey := UpperCase(mLocation.FileName + '|' + mLocation.Symbol.QualifiedName);
+      mKey := TPathKeys.KeyOf(mLocation.FileName) + UpperCase('|' + mLocation.Symbol.QualifiedName);
       if ((mLocation.Symbol.Kind in cRoutineKinds) or (mLocation.Symbol.Kind in cTypeKinds)) and
         not mSeen.ContainsKey(mKey) then
       begin

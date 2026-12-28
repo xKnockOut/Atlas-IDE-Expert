@@ -177,6 +177,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
   Rules.Trees;
@@ -477,10 +478,10 @@ var
   mFound: TArray<TUsesReference>;
   mEntry: TUsesReference;
 begin
-  if not FEntries.TryGetValue(UpperCase(AFileName), mFound) then
+  if not FEntries.TryGetValue(TPathKeys.KeyOf(AFileName), mFound) then
   begin
     mFound := nil;
-    if SameText(AFileName, FContext.FileName) then
+    if TPathKeys.Same(AFileName, FContext.FileName) then
     begin
       mFound := TPascalUses.References(FContext.Tree.Tokens);
     end
@@ -488,7 +489,7 @@ begin
     begin
       mFound := TPascalUses.References(TPascalLexer.Tokenize(mText));
     end;
-    FEntries.Add(UpperCase(AFileName), mFound);
+    FEntries.Add(TPathKeys.KeyOf(AFileName), mFound);
   end;
   for mEntry in mFound do
   begin
@@ -1416,7 +1417,8 @@ function DeclaredInOwnUnit(const ASymbol: TResolvedSymbol; const AFileName: stri
 begin
   Result := (ASymbol.Kind = TResolvedKind.Local) or
     // Ohne Dateiname (Builtins, Compiler-Symbole) nie als eigene Deklaration werten.
-    ((ASymbol.Kind = TResolvedKind.Symbol) and (ASymbol.FileName <> '') and SameText(ASymbol.FileName, AFileName));
+    ((ASymbol.Kind = TResolvedKind.Symbol) and (ASymbol.FileName <> '') and
+      TPathKeys.Same(ASymbol.FileName, AFileName));
 end;
 
 /// <summary>Ist ATokens[AIndex] ein Bezeichner aus AShared, der nicht hinter einem Punkt steht (APrevious: Index

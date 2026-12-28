@@ -58,7 +58,8 @@ implementation
 
 uses
   Atlas.Common.Metrics.Calculator,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 { TMetricsCollector }
 
@@ -82,7 +83,7 @@ var
   mEntry: TEntry;
   mSum: Cardinal;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   mSum := Checksum(AText);
   TMonitor.Enter(FLock);
   try
@@ -121,11 +122,11 @@ begin
   try
     for mFileName in AFiles do
     begin
-      if not IsSource(mFileName) or mSeen.ContainsKey(UpperCase(mFileName)) then
+      if not IsSource(mFileName) or mSeen.ContainsKey(TPathKeys.KeyOf(mFileName)) then
       begin
         Continue;
       end;
-      mSeen.Add(UpperCase(mFileName), True);
+      mSeen.Add(TPathKeys.KeyOf(mFileName), True);
       if not Assigned(AReadText) or not AReadText(mFileName, mText) then
       begin
         Continue;
@@ -159,7 +160,7 @@ begin
   begin
     mRoot := mRoot + '/';
   end;
-  if (mRoot <> '/') and (mRoot <> '') and SameText(Copy(mPath, 1, Length(mRoot)), mRoot) then
+  if (mRoot <> '/') and TPathKeys.IsInside(mPath, mRoot) then
   begin
     Result := Copy(mPath, Length(mRoot) + 1, MaxInt);
   end

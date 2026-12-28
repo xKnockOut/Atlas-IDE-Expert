@@ -34,7 +34,7 @@ type
   TPublicMemberFiles = class
   private
     FFiles: TArray<string>;
-    // AnsiUpperCase(Datei) → Platz in FFiles; nil, bis die erste Anfrage kommt.
+    // TPathKeys.KeyOf(Datei) → Platz in FFiles; nil, bis die erste Anfrage kommt.
     FByKey: TDictionary<string, Integer>;
     // Plätze der Dateien, über die der Wortindex nichts sagt.
     FUncertain: TArray<Integer>;
@@ -149,6 +149,7 @@ implementation
 uses
   System.Hash,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Dfm.FormModel,
@@ -304,12 +305,12 @@ end;
 
 function TPublicMemberNames.Literals(const AFile, AText: string): IPublicMemberNames;
 begin
-  Result := Shared('L|' + AnsiUpperCase(AFile), AText, BuildLiterals);
+  Result := Shared('L|' + TPathKeys.KeyOf(AFile), AText, BuildLiterals);
 end;
 
 function TPublicMemberNames.FormNames(const AFile, AText: string): IPublicMemberNames;
 begin
-  Result := Shared('F|' + AnsiUpperCase(AFile), AText, BuildFormNames);
+  Result := Shared('F|' + TPathKeys.KeyOf(AFile), AText, BuildFormNames);
 end;
 
 function TPublicMemberNames.Count: Integer;
@@ -421,7 +422,7 @@ var
 begin
   for mPlace := 0 to High(FFiles) do
   begin
-    mKey := AnsiUpperCase(FFiles[mPlace]);
+    mKey := TPathKeys.KeyOf(FFiles[mPlace]);
     if not AByKey.ContainsKey(mKey) then
     begin
       AByKey.Add(mKey, mPlace);
@@ -514,7 +515,7 @@ function TPublicMemberTrees.Get(const AFile, AText: string): TSyntaxTree;
 var
   mKey: string;
 begin
-  mKey := AnsiUpperCase(AFile);
+  mKey := TPathKeys.KeyOf(AFile);
   if FTrees.TryGetValue(mKey, Result) then
   begin
     FOrder.Remove(mKey);

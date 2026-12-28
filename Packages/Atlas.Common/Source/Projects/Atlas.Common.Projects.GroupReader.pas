@@ -40,6 +40,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Contract,
   System.StrUtils,
   System.Generics.Collections,
@@ -96,9 +97,9 @@ begin
       Continue;
     end;
     mFileName := TProjectPaths.Combine(ADirectory, mInclude);
-    if not ASeen.ContainsKey(AnsiUpperCase(mFileName)) then
+    if not ASeen.ContainsKey(TPathKeys.KeyOf(mFileName)) then
     begin
-      ASeen.Add(AnsiUpperCase(mFileName), True);
+      ASeen.Add(TPathKeys.KeyOf(mFileName), True);
       mMember.Include := mInclude;
       mMember.FileName := mFileName;
       mMember.Dependencies := DependenciesOf(mItem, ADirectory);

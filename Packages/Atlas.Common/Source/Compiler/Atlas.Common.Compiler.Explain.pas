@@ -143,6 +143,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Chars,
   Atlas.Text.Diff,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.MethodText,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
@@ -619,7 +620,7 @@ begin
   try
     for mIndex := 0 to High(ARequest.Messages) do
     begin
-      mKey := LowerCase(ARequest.Messages[mIndex].FileName);
+      mKey := TPathKeys.KeyOf(ARequest.Messages[mIndex].FileName);
       if not mFiles.TryGetValue(mKey, mFile) then
       begin
         mFile := Default(TExplainFile);

@@ -95,7 +95,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Methoden, die überschreiben können.</summary>
@@ -133,7 +134,7 @@ end;
 function DeclaredIn(const AType: TResolvedSymbol; const AOwnerUnit: TUnitIndex; const AMember: TIndexSymbol): Boolean;
 begin
   Result := SameText(AMember.Container, AType.QualifiedName) and
-    (not SameText(AType.FileName, AOwnerUnit.SymbolFile(AMember)) or
+    (not TPathKeys.Same(AType.FileName, AOwnerUnit.SymbolFile(AMember)) or
     AType.Range.Encloses(AMember.SelectionRange.StartPos));
 end;
 
@@ -189,7 +190,7 @@ begin
   mPosition := FMethods[AMethod].Position;
   for mIndex := 0 to High(FResult[mPosition]) do
   begin
-    if SameText(FResult[mPosition][mIndex].FileName, AFound.FileName) and
+    if TPathKeys.Same(FResult[mPosition][mIndex].FileName, AFound.FileName) and
       SameText(FResult[mPosition][mIndex].UnitName, AFound.UnitName) and
       (FResult[mPosition][mIndex].SelectionRange.StartPos = AFound.SelectionRange.StartPos) then
     begin

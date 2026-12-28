@@ -53,7 +53,7 @@ type
     end;
   private
     FLock: TObject;
-    // Schlüssel AnsiUpperCase(Formulardatei).
+    // Schlüssel TPathKeys.KeyOf(Formulardatei).
     FEntries: TDictionary<string, TEntry>;
     // Schlüssel, zuletzt benutzter am Ende; für die Obergrenze.
     FOrder: TList<string>;
@@ -78,7 +78,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Locked;
+  Atlas.Text.Locked,
+  Atlas.Text.PathKeys;
 
 /// <summary>Benannte Komponenten unter AObject; in Frames (inline) nur der Frame selbst, seine Komponenten
 /// sind keine Felder des Formulars.</summary>
@@ -166,7 +167,7 @@ var
   mEntry: TEntry;
 begin
   ASnapshot := Default(TFormSnapshot);
-  mKey := AnsiUpperCase(AFormFile);
+  mKey := TPathKeys.KeyOf(AFormFile);
   TMonitor.Enter(FLock);
   try
     Result := FEntries.TryGetValue(mKey, mEntry) and (mEntry.Stamp = AStamp);
@@ -185,7 +186,7 @@ var
   mKey: string;
   mEntry: TEntry;
 begin
-  mKey := AnsiUpperCase(AFormFile);
+  mKey := TPathKeys.KeyOf(AFormFile);
   mEntry.Stamp := AStamp;
   mEntry.Snapshot := ASnapshot;
   TMonitor.Enter(FLock);

@@ -144,6 +144,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.ExpressionText,
@@ -774,7 +775,7 @@ function TLspConditionSafety.UnknownUnitBefore(const ASymbol: TResolvedSymbol): 
 var
   mUsed: TUsedUnit;
 begin
-  if (ASymbol.Kind <> TResolvedKind.Symbol) or SameText(ASymbol.FileName, FFileName) or
+  if (ASymbol.Kind <> TResolvedKind.Symbol) or TPathKeys.Same(ASymbol.FileName, FFileName) or
     ((ASymbol.Container <> '') and (ASymbol.SymbolKind <> TIndexSymbolKind.EnumMember)) then
   begin
     Exit(False);

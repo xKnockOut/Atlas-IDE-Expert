@@ -213,6 +213,7 @@ uses
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.Implementations;
 
 type
@@ -268,7 +269,7 @@ end;
 
 function ItemKey(const AItem: THierarchyItem): string;
 begin
-  Result := UpperCase(AItem.FileName) + '|' + IntToStr(AItem.SelectionRange.StartPos.Line) + ':' +
+  Result := TPathKeys.KeyOf(AItem.FileName) + '|' + IntToStr(AItem.SelectionRange.StartPos.Line) + ':' +
     IntToStr(AItem.SelectionRange.StartPos.Character);
 end;
 
@@ -552,11 +553,11 @@ function TTreeSet.TryGet(const AFileName: string; out ATree: TSyntaxTree): Boole
 var
   mText: string;
 begin
-  Result := FTrees.TryGetValue(UpperCase(AFileName), ATree);
+  Result := FTrees.TryGetValue(TPathKeys.KeyOf(AFileName), ATree);
   if not Result and Assigned(FReadText) and FReadText(AFileName, mText) then
   begin
     ATree := TSyntaxTreeCache.Parse(mText);
-    FTrees.Add(UpperCase(AFileName), ATree);
+    FTrees.Add(TPathKeys.KeyOf(AFileName), ATree);
     Result := True;
   end;
 end;

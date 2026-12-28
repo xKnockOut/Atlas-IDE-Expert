@@ -56,6 +56,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Rules.Catalog.Data,
   Atlas.Common.Findings.Output,
@@ -365,7 +366,7 @@ begin
     mFound := -1;
     for mIndex := 0 to mCount - 1 do
     begin
-      if SameFileName(Result[mIndex].FileName, mItem.FileName) then
+      if TPathKeys.Same(Result[mIndex].FileName, mItem.FileName) then
       begin
         mFound := mIndex;
         Break;

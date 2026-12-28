@@ -49,6 +49,7 @@ implementation
 uses
   System.Generics.Collections,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract,
@@ -100,7 +101,7 @@ begin
   Result := Default(TTarget);
   for mTarget in ATargets do
   begin
-    if SameText(mTarget.FileName, TProjectPaths.Normalize(AFileName)) then
+    if TPathKeys.Same(mTarget.FileName, TProjectPaths.Normalize(AFileName)) then
     begin
       Result := mTarget;
     end;

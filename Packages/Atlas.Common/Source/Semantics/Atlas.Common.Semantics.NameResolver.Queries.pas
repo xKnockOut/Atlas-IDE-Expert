@@ -124,6 +124,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.NameResolver.InterfaceMembers,
   Atlas.Common.Semantics.NameResolver.SignatureKeys;
 
@@ -492,7 +493,7 @@ begin
         begin
           for mInherited in AUnit.Symbols do
           begin
-            if IsAccessor(mInherited, AAncestor.QualifiedName, SameText(AUnit.FileName, mFileName)) then
+            if IsAccessor(mInherited, AAncestor.QualifiedName, TPathKeys.Same(AUnit.FileName, mFileName)) then
             begin
               AddUnseen(mSeen, mList, TResolvedSymbol.FromIndex(AUnit, mInherited).AsMember(ADepth, False));
             end;
@@ -597,7 +598,7 @@ begin
       begin
         for mInherited in AUnit.Symbols do
         begin
-          if IsInheritedMethod(mInherited, AAncestor.QualifiedName, SameText(AUnit.FileName, mFileName)) then
+          if IsInheritedMethod(mInherited, AAncestor.QualifiedName, TPathKeys.Same(AUnit.FileName, mFileName)) then
           begin
             mSymbols.Add(mInherited);
             mDepths.Add(ADepth);

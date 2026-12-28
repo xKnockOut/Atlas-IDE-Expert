@@ -170,13 +170,14 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Lsp.DataFlow.Syntax;
 
 { TDataFlowSymbol }
 
 function TDataFlowSymbol.Key: string;
 begin
-  Result := UpperCase(FileName) + '|' + IntToStr(Position.Line) + ':' + IntToStr(Position.Character);
+  Result := TPathKeys.KeyOf(FileName) + '|' + IntToStr(Position.Line) + ':' + IntToStr(Position.Character);
 end;
 
 { TDataFlowParam }

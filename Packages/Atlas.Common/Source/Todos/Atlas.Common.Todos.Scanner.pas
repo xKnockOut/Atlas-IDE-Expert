@@ -53,7 +53,8 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Metrics.Collector,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 function IsSpace(ACh: Char): Boolean;
 begin
@@ -322,11 +323,11 @@ begin
   try
     for mFileName in AFiles do
     begin
-      if not TMetricsCollector.IsSource(mFileName) or mSeen.ContainsKey(UpperCase(mFileName)) then
+      if not TMetricsCollector.IsSource(mFileName) or mSeen.ContainsKey(TPathKeys.KeyOf(mFileName)) then
       begin
         Continue;
       end;
-      mSeen.Add(UpperCase(mFileName), True);
+      mSeen.Add(TPathKeys.KeyOf(mFileName), True);
       if not Assigned(AReadText) or not AReadText(mFileName, mText) then
       begin
         Continue;
@@ -344,6 +345,27 @@ begin
   end;
 end;
 
+/// <summary>AFilterValue ist leer oder gleich AValue (ohne Groß-/Kleinschreibung).</summary>
+function MatchesValue(const AFilterValue, AValue: string): Boolean;
+begin
+  Result := (AFilterValue = '') or SameText(AFilterValue, AValue);
+end;
+
+/// <summary>AUnitName ist leer oder nennt die Unit bzw. den Pfad von AFile.</summary>
+function MatchesUnit(const AUnitName: string; const AFile: TFileTodos): Boolean;
+begin
+  Result := MatchesValue(AUnitName, AFile.UnitName) or TPathKeys.Same(AUnitName, AFile.Path);
+end;
+
+/// <summary>True, wenn AEntry aus AFile alle Bedingungen von AFilter erfüllt: DONE nur mit IncludeDone, Kategorie,
+/// Person, Marke und Unit, wo gesetzt.</summary>
+function Matches(const AFilter: TTodoFilter; const AFile: TFileTodos; const AEntry: TTodoEntry): Boolean;
+begin
+  Result := (AFilter.IncludeDone or not AEntry.Done) and MatchesValue(AFilter.Category, AEntry.Category) and
+    MatchesValue(AFilter.Owner, AEntry.Owner) and MatchesValue(AFilter.Keyword, AEntry.Keyword) and
+    MatchesUnit(AFilter.UnitName, AFile);
+end;
+
 class function TTodoScanner.Filter(const AFiles: TArray<TFileTodos>;
   const AFilter: TTodoFilter): TArray<TFileTodos>;
 var
@@ -357,7 +379,7 @@ begin
     mKept.Entries := nil;
     for mEntry in mFileItem.Entries do
     begin
-      if AFilter.Matches(mFileItem, mEntry) then
+      if Matches(AFilter, mFileItem, mEntry) then
       begin
         mKept.Entries := mKept.Entries + [mEntry];
       end;

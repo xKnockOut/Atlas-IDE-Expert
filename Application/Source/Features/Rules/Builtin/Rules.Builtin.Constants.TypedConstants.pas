@@ -44,6 +44,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Rules.Builtin.Constants.Types,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -606,7 +607,7 @@ var
 
 begin
   mFound := nil;
-  if (ASymbol.FileName = '') or SameText(ASymbol.FileName, FFileName) or
+  if (ASymbol.FileName = '') or TPathKeys.Same(ASymbol.FileName, FFileName) or
     SameText(ExtractFileName(ASymbol.FileName), ExtractFileName(FFileName)) then
   begin
     Search(FContext.Tree.Root);

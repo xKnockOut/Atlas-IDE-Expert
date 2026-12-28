@@ -93,6 +93,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.ClassActions.Contract,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Rules.Builtin.Statements.Tokens,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
@@ -541,7 +542,7 @@ var
 begin
   Result := -1;
   AMarked := False;
-  if (ASymbol.SymbolKind = TIndexSymbolKind.Field) and SameText(ASymbol.FileName, FFileName) then
+  if (ASymbol.SymbolKind = TIndexSymbolKind.Field) and TPathKeys.Same(ASymbol.FileName, FFileName) then
   begin
     Result := DeclarationToken(ASymbol);
   end;

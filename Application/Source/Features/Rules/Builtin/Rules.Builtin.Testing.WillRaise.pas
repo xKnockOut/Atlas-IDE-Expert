@@ -35,6 +35,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
@@ -106,7 +107,7 @@ var
   mFormat: TFileFormat;
 begin
   Result := True;
-  if SameText(AFileName, FContext.FileName) or SameText(AFileName, FContext.ResolverFileName) then
+  if TPathKeys.Same(AFileName, FContext.FileName) or TPathKeys.Same(AFileName, FContext.ResolverFileName) then
   begin
     AText := FContext.Text;
   end

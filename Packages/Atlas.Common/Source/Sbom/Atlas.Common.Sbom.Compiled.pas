@@ -77,7 +77,7 @@ begin
   try
     for mFolder in FFolders do
     begin
-      mKey := LowerCase(TProjectPaths.Normalize(mFolder));
+      mKey := TProjectPaths.KeyOf(mFolder);
       if (mKey = '') or mFolders.ContainsKey(mKey) then
       begin
         Continue;

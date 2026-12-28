@@ -70,6 +70,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
@@ -374,7 +375,7 @@ function TAssertsInOtherUnits.IsCandidate(const ALocation: TSymbolLocation): Boo
 begin
   Result := (ALocation.Symbol.Kind = TIndexSymbolKind.Routine) and (ALocation.Symbol.Container = '') and
     ALocation.Symbol.InInterface and not SameText(ALocation.UnitName, FUnitName) and
-    not SameText(ALocation.FileName, FFileName);
+    not TPathKeys.Same(ALocation.FileName, FFileName);
 end;
 
 function TAssertsInOtherUnits.Asserts(const AName: string): Boolean;

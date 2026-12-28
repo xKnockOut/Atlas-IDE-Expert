@@ -114,6 +114,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.TreeUnits,
   Atlas.Common.Semantics.NameResolver.Symbols;
 
@@ -142,7 +143,7 @@ var
 begin
   for mIndex := FPins.Count - 1 downto 0 do
   begin
-    if (FPins[mIndex].Tree = ATree) and SameText(FPins[mIndex].FileName, AFileName) then
+    if (FPins[mIndex].Tree = ATree) and TPathKeys.Same(FPins[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;
@@ -420,7 +421,7 @@ end;
 
 function TResolverPlace.IsCurrentFile(const AFileName: string): Boolean;
 begin
-  Result := SameText(AFileName, FCurrent.FileName);
+  Result := TPathKeys.Same(AFileName, FCurrent.FileName);
 end;
 
 end.

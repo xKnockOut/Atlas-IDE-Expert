@@ -162,6 +162,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Adapters.Lsp.CompanionFiles,
   Core.LibraryNames,
   Atlas.Common.Documents.Uris,
@@ -622,7 +623,7 @@ begin
   for mOther in FCore.Workspaces.Items do
   begin
     if (mOther <> AWorkspace) and mOther.State.Project(mOtherProject) and
-      not SameFileName(mOtherProject.FileName, AWorkspace.State.ProjectFileName) then
+      not TPathKeys.Same(mOtherProject.FileName, AWorkspace.State.ProjectFileName) then
     begin
       mMember := Default(TMissingUnitProject);
       mMember.FileName := mOtherProject.FileName;

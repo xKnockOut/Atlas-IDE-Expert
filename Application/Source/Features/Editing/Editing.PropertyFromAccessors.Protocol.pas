@@ -67,6 +67,7 @@ uses
   System.StrUtils,
   System.RegularExpressions,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
@@ -496,7 +497,7 @@ var
   mText: string;
 begin
   Result := nil;
-  if SameText(AName, FFileName) then
+  if TPathKeys.Same(AName, FFileName) then
   begin
     Result := TSourceFile.Create;
     Result.Text := FText;
@@ -546,7 +547,7 @@ begin
   begin
     // In der eigenen Klasse (Deklaration oder Methoden) bleibt eine Verwendung „innen“.
     mRoutine := RoutineAt(AHit.Unit_.Tree, ALocation.Range.StartPos);
-    AHit.Internal := SameText(ALocation.FileName, FFileName) and (InClassDecl(AHit.Unit_.Tree, AItem,
+    AHit.Internal := TPathKeys.Same(ALocation.FileName, FFileName) and (InClassDecl(AHit.Unit_.Tree, AItem,
       ALocation.Range.StartPos) or ((mRoutine <> nil) and StartsText(AItem.ClassName + '.', mRoutine.Name)));
     AHit.OwnBody := AHit.Internal and (mRoutine <> nil) and
       (SameText(mRoutine.Name, AItem.ClassName + '.' + AItem.Getter.Name) or

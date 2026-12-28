@@ -155,6 +155,7 @@ uses
   System.IOUtils,
   Atlas.Text.Json,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.Uris,
@@ -200,7 +201,7 @@ end;
 
 function KeyOf(const AInfo: TProjectInfo): string;
 begin
-  Result := LowerCase(AInfo.FileName) + '|' + LowerCase(AInfo.Config) + '|' + LowerCase(AInfo.Platform);
+  Result := TPathKeys.KeyOf(AInfo.FileName) + '|' + LowerCase(AInfo.Config) + '|' + LowerCase(AInfo.Platform);
 end;
 
 procedure AddFile(AFiles: TList<TFingerprintFile>; AKnown: TDictionary<string, Integer>;
@@ -210,9 +211,9 @@ var
   mFile: TFingerprintFile;
   mUser: string;
 begin
-  if not AKnown.TryGetValue(LowerCase(AFile.Path), mIndex) then
+  if not AKnown.TryGetValue(TPathKeys.KeyOf(AFile.Path), mIndex) then
   begin
-    AKnown.Add(LowerCase(AFile.Path), AFiles.Count);
+    AKnown.Add(TPathKeys.KeyOf(AFile.Path), AFiles.Count);
     AFiles.Add(AFile);
     Exit;
   end;
@@ -299,7 +300,8 @@ begin
   end;
   System.TMonitor.Enter(FLock);
   try
-    if FHashes.TryGetValue(LowerCase(AFileName), mEntry) and (mEntry.Stamp = mStamp) and (mEntry.Size = mSize) then
+    if FHashes.TryGetValue(TPathKeys.KeyOf(AFileName), mEntry) and (mEntry.Stamp = mStamp) and
+      (mEntry.Size = mSize) then
     begin
       Exit(mEntry.Hash);
     end;
@@ -312,7 +314,7 @@ begin
   mEntry.Hash := Result;
   System.TMonitor.Enter(FLock);
   try
-    FHashes.AddOrSetValue(LowerCase(AFileName), mEntry);
+    FHashes.AddOrSetValue(TPathKeys.KeyOf(AFileName), mEntry);
   finally
     System.TMonitor.Exit(FLock);
   end;
@@ -553,7 +555,7 @@ begin
   AFile := Default(TFingerprintFile);
   for mFile in AFiles do
   begin
-    if SameText(mFile.Path, APath) then
+    if TPathKeys.Same(mFile.Path, APath) then
     begin
       AFile := mFile;
       Result := True;
