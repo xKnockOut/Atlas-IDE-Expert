@@ -19,6 +19,9 @@
 
     Aktionen der IDE heißen ebenfalls Atlas.<Name>; sie gelten, wenn der Quelltext sie als Zeichenkette enthält.
 
+    Nicht geprüft: ob die genannte Unit zum Inhalt der Zeile passt, Typen hinter einem Unit-Namen und Namen ohne
+    Punkt außerhalb der Spalte Units.
+
     Exit-Code 0: keine Verstöße, 1: mindestens ein Verstoß.
 
 .EXAMPLE
@@ -38,7 +41,7 @@ $ErrorActionPreference = 'Stop'
 
 $Pascal = '[A-Z]\w*'
 # Typ (TName, IName, EName), Mitglied oder Dateiendung hinter einem Unit-Namen.
-$Member = '^(?:[TIE][A-Z][a-z][\w*]*|[a-z]\w*)$'
+$Member = '^(?:(?:[TIE][A-Z][a-z]|T[A-Z]{2})[\w*]*|[a-z]\w*)$'
 
 function New-UnitIndex([string[]] $Units) {
     # Alle Unit-Namen samt ihren Namensräumen und die ersten Segmente.
@@ -125,6 +128,8 @@ function Get-UnknownNames([string] $Text, $Index, [scriptblock] $Literals) {
                 if ($name -cnotmatch $dotted) {
                     if (-not $short -or ($name -cnotmatch "^$Pascal`$") -or ($name -cmatch $Member) -or ($name -clike 'IOTA*')) { continue }
                 }
+                # Abgekürzte Schicht des früheren Aufbaus, gleich ob mit oder ohne Package davor.
+                if ($name -cmatch '^(?:UI|IDE)\.[A-Z]') { "$number $name"; continue }
                 $unit = Get-UnitPart $name
                 $known = (Test-InNames $unit $spaces)
                 if ($known -and $isRow -and ($cell -eq 0)) {
@@ -167,6 +172,9 @@ function Test-Samples {
         @(($table + '| `Atlas.IDE.Tracker.Issues` | `Contract`, `Hosting.Window`, `Shell.Texts`, `IAtlasIssue` | `Shell.Texts` |'), ''),
         @(($table + '| `Atlas.IDE.Tracker.Issues.Contract` / `Hosting` | `Contract`, `Hosting.*` | |'), ''),
         @(($table + '| `Atlas.IDE.Tracker.Issues` | `Window`, `Frame`, `Lines` | `Shell.Titles` |'), '3 Frame|3 Lines|3 Shell.Titles'),
+        @(($table + '| `Atlas.IDE.Tracker.Issues` | `IDE.Tracker.Issues` | `UI.Tracker.Window` |'),
+            '3 IDE.Tracker.Issues|3 UI.Tracker.Window'),
+        @('`Atlas.Text.Lines.TDUnitXClass`', ''),
         @(($table + '| `Atlas.UI.Tracker` | `Contract` | |'), '3 Atlas.UI.Tracker|3 Contract'),
         @("``````text`nAtlas.IDE.<Modul>/`nAtlas.UI.*  Fenster, Shell.Weg`n``````", '3 Atlas.UI.*')
     )
@@ -221,7 +229,8 @@ foreach ($page in $pages) {
     }
 }
 if ($count -gt 0) {
-    Write-Host "$count Namen in der Architekturdoku passen nicht zum Quelltext: heutigen Namen eintragen oder ausschreiben."
+    Write-Host "$count Namen in der Architekturdoku passen nicht zum Quelltext: heutigen Namen eintragen" `
+        'oder ausschreiben; ist keine Unit gemeint, ohne Codeschrift schreiben.'
     exit 1
 }
 Write-Host "Alle Unit-Namen in $($pages.Count) Seiten der Architekturdoku stehen im Quelltext." -ForegroundColor Green
