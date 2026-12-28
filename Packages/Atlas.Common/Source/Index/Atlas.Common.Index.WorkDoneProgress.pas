@@ -1,11 +1,9 @@
 ﻿/// <summary>Fortschrittsanzeige über window/workDoneProgress/create und $/progress, gedrosselt auf fünf Meldungen je
 /// Sekunde.</summary>
 /// <remarks>
-/// Fortschrittsanzeige über window/workDoneProgress/create und $/progress.
-/// Die Antwort des Clients auf create wird nicht ausgewertet; Clients ohne
-/// Unterstützung ignorieren die Nachrichten. Zwischenstände werden auf
-/// höchstens fünf je Sekunde gedrosselt. Threadsicher, solange der
-/// Transport es ist.</remarks>
+/// Die Antwort des Clients auf create wird nicht ausgewertet; Clients ohne Unterstützung ignorieren die Nachrichten.
+/// Zwischenstände werden auf höchstens fünf je Sekunde gedrosselt. Threadsicher, solange der Transport es ist.
+/// </remarks>
 unit Atlas.Common.Index.WorkDoneProgress;
 
 interface

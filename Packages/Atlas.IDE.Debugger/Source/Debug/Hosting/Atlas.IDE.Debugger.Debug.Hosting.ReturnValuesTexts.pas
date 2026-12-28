@@ -1,8 +1,6 @@
 ﻿/// <summary>Texte zu den Rückgabewerten nach dem Verlassen eigener Funktionen (#844), auf Deutsch und
 /// Englisch.</summary>
-/// <remarks>
-/// Texte zu den Rückgabewerten nach dem Verlassen eigener Funktionen (#844), auf Deutsch und Englisch. Die Sprache
-/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts;
 
 interface

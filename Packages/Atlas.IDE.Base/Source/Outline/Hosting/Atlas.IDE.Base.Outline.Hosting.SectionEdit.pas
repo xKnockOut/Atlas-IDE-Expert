@@ -1,8 +1,7 @@
-﻿/// <summary>„Neue Zeile am Ende von …“ und „Abschnitt anlegen“ im Editor.</summary>
+﻿/// <summary>„Neue Zeile am Ende von …“ und „Abschnitt anlegen“ im Editor (#1768).</summary>
 /// <remarks>
-/// „Neue Zeile am Ende von …“ und „Abschnitt anlegen“ im Editor (#1768). Was
-/// eingefügt wird, rechnet TAtlasSectionEditor aus der Gliederung
-/// (TAtlasIdeOutlineCache); hier bleiben Puffer und Cursor.
+/// Was eingefügt wird, rechnet TAtlasSectionEditor aus der Gliederung (TAtlasIdeOutlineCache); hier bleiben Puffer und
+/// Cursor.
 /// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
 ///   Rückgängig-Schritt; Einrückungsebene ist der Blockeinzug der IDE.
 /// - Geändert wird nur, wenn der Puffer noch genau den Text hat, zu dem die

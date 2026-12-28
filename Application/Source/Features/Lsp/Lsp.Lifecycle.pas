@@ -1,9 +1,8 @@
 ﻿/// <summary>Lebenszyklus eines Language Servers (initialize, initialized, shutdown, exit): Guard am Dispatcher, der
 /// Anfragen im falschen Zustand ablehnt, und Exitcode.</summary>
 /// <remarks>
-/// Lebenszyklus eines Language Servers: initialize, initialized, shutdown, exit.
-/// Hängt sich als Guard und mit eigenen Handlern an einen JSON-RPC-Dispatcher
-/// und weist Nachrichten ab, die im aktuellen Zustand nicht erlaubt sind.</remarks>
+/// Hängt sich als Guard und mit eigenen Handlern an einen JSON-RPC-Dispatcher und weist Nachrichten ab, die im
+/// aktuellen Zustand nicht erlaubt sind.</remarks>
 unit Lsp.Lifecycle;
 
 interface

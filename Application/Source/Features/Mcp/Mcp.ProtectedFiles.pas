@@ -1,12 +1,10 @@
-﻿/// <summary>Geschützte Dateien: Dateien aus assistants.protected dürfen KI-Assistenten nicht ändern.</summary>
+﻿/// <summary>Geschützte Dateien (#2608): Dateien aus assistants.protected dürfen KI-Assistenten nicht ändern.</summary>
 /// <remarks>
-/// Geschützte Dateien (#2608): Dateien aus assistants.protected dürfen KI-Assistenten nicht ändern. Die schreibenden
-/// MCP-Werkzeuge (TMcpEditTools.ProtectedReport) lehnen eine Änderung daran ab, bevor sie etwas schreiben, und nennen
-/// in der Vorschau
-/// (dryRun) die betroffenen Dateien; hook_check meldet eine Bearbeitung mit den eigenen Werkzeugen des Assistenten
-/// (nach dem Schreiben) bzw. lehnt sie ab (vor dem Schreiben). atlas://conventions listet die Dateien.
-/// Muster wie architecture.exclude (MatchesGlob): relativ zum Ordner der Konfiguration, "/" und "\" gleich, ohne
-/// Groß-/Kleinschreibung.</remarks>
+/// Die schreibenden MCP-Werkzeuge (TMcpEditTools.ProtectedReport) lehnen eine Änderung daran ab, bevor sie etwas
+/// schreiben, und nennen in der Vorschau (dryRun) die betroffenen Dateien; hook_check meldet eine Bearbeitung mit den
+/// eigenen Werkzeugen des Assistenten (nach dem Schreiben) bzw. lehnt sie ab (vor dem Schreiben). atlas://conventions
+/// listet die Dateien. Muster wie architecture.exclude (MatchesGlob): relativ zum Ordner der Konfiguration, "/" und
+/// "\" gleich, ohne Groß-/Kleinschreibung.</remarks>
 unit Mcp.ProtectedFiles;
 
 interface

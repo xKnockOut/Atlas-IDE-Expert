@@ -1,7 +1,8 @@
-﻿/// <summary>Bereich „Prüfregeln“: Fenster „Atlas-Prüfung“, laufende Prüfung und Compiler vorab.</summary>
+﻿/// <summary>Bereich „Prüfregeln“ (#909): Fenster „Atlas-Prüfung“, laufende Prüfung und Compiler vorab
+/// (#1024).</summary>
 /// <remarks>
-/// Bereich „Prüfregeln“ (#909): Fenster „Atlas-Prüfung“, laufende Prüfung und Compiler vorab (#1024). Wege zu den
-/// Regeln, Profile, Baseline und Unterdrückungen trägt der Abschnitt des Moduls Prüfregeln bei (#1755).</remarks>
+/// Wege zu den Regeln, Profile, Baseline und Unterdrückungen trägt der Abschnitt des Moduls Prüfregeln bei (#1755).
+/// </remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Page.Rules;
 
 interface

@@ -1,6 +1,4 @@
-﻿/// <summary>Datentypen von „Test daraus anlegen …“, die Ablauf und Dialog teilen.</summary>
-/// <remarks>
-/// Datentypen von „Test daraus anlegen …“ (#1873), die Ablauf und Dialog teilen.</remarks>
+﻿/// <summary>Datentypen von „Test daraus anlegen …“ (#1873), die Ablauf und Dialog teilen.</summary>
 unit Atlas.IDE.Tests.Testing.Contract.FromDebugStop;
 
 interface

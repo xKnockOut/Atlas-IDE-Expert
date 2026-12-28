@@ -1,8 +1,7 @@
-﻿/// <summary>Oberflächentexte des Dialogs „Startprofile bearbeiten“ auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des Dialogs „Startprofile bearbeiten“ auf Deutsch und Englisch (#2300, #1455).</summary>
 /// <remarks>
-/// Oberflächentexte des Dialogs „Startprofile bearbeiten“ (#2300), auf Deutsch und Englisch (#1455). Die Sprache
-/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. ForDialog legt alle Texte des Dialogs in einen
-/// Record, weil Hosting nur Contract kennt (Atlas.IDE.Build.StartProfiles.Edit.Contract).</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. ForDialog legt alle Texte des
+/// Dialogs in einen Record, weil Hosting nur Contract kennt (Atlas.IDE.Build.StartProfiles.Edit.Contract).</remarks>
 unit Atlas.IDE.Build.StartProfiles.Edit.Texts;
 
 interface

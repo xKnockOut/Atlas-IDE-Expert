@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „Sprechende Namen“, reine VCL.</summary>
+﻿/// <summary>Dialog „Sprechende Namen“ (#608), reine VCL.</summary>
 /// <remarks>
-/// Dialog „Sprechende Namen“ (#608), reine VCL:
 ///   ☑ Button1   TButton   Beschriftung   btnSpeichern
 ///   ☑ Edit3     TEdit     Label          edtPlz
 ///   ☐ Button2   TButton                  –              kein Vorschlag

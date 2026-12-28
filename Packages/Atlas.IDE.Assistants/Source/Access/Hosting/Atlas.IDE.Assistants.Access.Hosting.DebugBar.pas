@@ -1,9 +1,7 @@
-﻿/// <summary>Leiste „KI-Assistent debuggt“ im Editorfenster über TAtlasEditorBarHost.</summary>
-/// <remarks>
-/// Leiste „KI-Assistent debuggt“ im Editorfenster (#1874) über TAtlasEditorBarHost: oben neben dem Code-Editor,
-/// solange ein KI-Assistent eine Sitzung steuert oder „Pause für KI“ gilt und debug.mcp.banner an ist
-/// (IAtlasDebugBarSource.Shown). Stand und Knöpfe gehen über die Quelle an den Eingang. Refresh ruft der Eingang bei
-/// jeder Änderung, das Modul nach Einstellungen und Thema.</remarks>
+﻿/// <summary>Leiste „KI-Assistent debuggt“ im Editorfenster (#1874) über TAtlasEditorBarHost.</summary>
+/// <remarks>Oben neben dem Code-Editor, solange ein KI-Assistent eine Sitzung steuert oder „Pause für KI“ gilt und
+/// debug.mcp.banner an ist (IAtlasDebugBarSource.Shown). Stand und Knöpfe gehen über die Quelle an den Eingang.
+/// Refresh ruft der Eingang bei jeder Änderung, das Modul nach Einstellungen und Thema.</remarks>
 unit Atlas.IDE.Assistants.Access.Hosting.DebugBar;
 
 interface

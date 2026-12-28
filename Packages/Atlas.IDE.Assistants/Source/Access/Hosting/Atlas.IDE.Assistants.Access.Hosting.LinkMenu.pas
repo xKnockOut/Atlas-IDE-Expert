@@ -1,7 +1,6 @@
-﻿/// <summary>Assistenten-Kopplung: Menü des Statusfelds „Assistent verbunden“ mit „Trennen“.</summary>
-/// <remarks>
-/// Assistenten-Kopplung (#2377): Menü des Statusfelds „Assistent verbunden“ mit „Trennen“. Das Menü lebt so lange
-/// wie die Kopplung, die es hält; die Wahl kommt erst nach Popup an (über die Nachrichtenschleife).</remarks>
+﻿/// <summary>Assistenten-Kopplung (#2377): Menü des Statusfelds „Assistent verbunden“ mit „Trennen“.</summary>
+/// <remarks>Das Menü lebt so lange wie die Kopplung, die es hält; die Wahl kommt erst nach Popup an (über die
+/// Nachrichtenschleife).</remarks>
 unit Atlas.IDE.Assistants.Access.Hosting.LinkMenu;
 
 interface

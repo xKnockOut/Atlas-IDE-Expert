@@ -1,9 +1,8 @@
 ﻿/// <summary>Welche KI-Anbieter es gibt: aus den Einstellungen den Anbieter bauen, dazu die Probe für „Verbindung
-/// testen“.</summary>
+/// testen“ (#1922, #2056).</summary>
 /// <remarks>
-/// Welche Anbieter es gibt (#1922, #2056): aus den Einstellungen den Anbieter
-/// bauen. "none" und unbekannte Werte ergeben nil. Dazu die kleine Probe für
-/// „Verbindung testen“ auf der Optionsseite.</remarks>
+/// "none" und unbekannte Werte ergeben nil. Dazu die kleine Probe für „Verbindung testen“ auf der Optionsseite.
+/// </remarks>
 unit Atlas.IDE.Assistants.Ai.Catalog;
 
 interface

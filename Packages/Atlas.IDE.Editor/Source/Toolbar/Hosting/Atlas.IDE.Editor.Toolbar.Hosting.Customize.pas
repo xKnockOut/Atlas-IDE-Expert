@@ -1,15 +1,12 @@
-﻿/// <summary>Atlas-Editorleiste: Dialog „Leiste anpassen“ mit verfügbaren Befehlen, Belegung, Beschriftungen und
-/// Lage.</summary>
+﻿/// <summary>Atlas-Editorleiste: Dialog „Leiste anpassen“ mit verfügbaren Befehlen, Belegung, Beschriftungen und Lage
+/// (#1101).</summary>
 /// <remarks>
-/// Atlas-Editorleiste (#1101): Dialog „Leiste anpassen“. Links die verfügbaren
-/// Befehle der Befehlspalette (#600) samt „— Trennstrich —“, rechts die Knöpfe
-/// der Leiste mit Symbol in ihrer Reihenfolge. Dazwischen →/← (hinzufügen,
-/// entfernen), daneben ↑/↓ (verschieben); Doppelklick fügt hinzu bzw. entfernt.
-/// Darunter „Text neben den Symbolen“, die Position und „Standard
-/// wiederherstellen“. Der Dialog arbeitet auf einer Kopie (TAtlasToolbarConfig);
-/// erst OK übernimmt sie. Die Listenschritte selbst stecken in
-/// TAtlasToolbarItems (ohne VCL getestet). Die Listen werden erst mit Fenster
-/// gefüllt (TListBox.Items braucht eins), Änderungen ohne Fenster nur gemerkt.</remarks>
+/// Links die verfügbaren Befehle der Befehlspalette (#600) samt „— Trennstrich —“, rechts die Knöpfe der Leiste mit
+/// Symbol in ihrer Reihenfolge. Dazwischen →/← (hinzufügen, entfernen), daneben ↑/↓ (verschieben); Doppelklick fügt
+/// hinzu bzw. entfernt. Darunter „Text neben den Symbolen“, die Position und „Standard wiederherstellen“. Der Dialog
+/// arbeitet auf einer Kopie (TAtlasToolbarConfig); erst OK übernimmt sie. Die Listenschritte selbst stecken in
+/// TAtlasToolbarItems (ohne VCL getestet). Die Listen werden erst mit Fenster gefüllt (TListBox.Items braucht eins),
+/// Änderungen ohne Fenster nur gemerkt.</remarks>
 unit Atlas.IDE.Editor.Toolbar.Hosting.Customize;
 
 interface

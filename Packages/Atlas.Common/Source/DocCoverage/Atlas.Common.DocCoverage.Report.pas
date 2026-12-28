@@ -1,8 +1,6 @@
 ﻿/// <summary>Gibt das Ergebnis der Doku-Abdeckung als Markdown-Bericht oder als JSON für get_doc_coverage und
-/// --doc-coverage aus.</summary>
+/// --doc-coverage aus (#2428).</summary>
 /// <remarks>
-/// Bericht zur Doku-Abdeckung (#2428) für get_doc_coverage und --doc-coverage.
-///
 /// Markdown: Überschrift mit Abdeckung gesamt, Tabelle je Ordner (bei nur einem Ordner je Unit), darunter die
 /// Lücken nach Verwendungen mit Ort Datei:Zeile und „… N weitere“ über das Limit hinaus.
 ///

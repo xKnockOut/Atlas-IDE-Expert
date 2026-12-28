@@ -1,7 +1,5 @@
 ﻿/// <summary>Einrasten am Raster des Designers, ohne VCL und Windows.</summary>
-/// <remarks>
-/// Einrasten am Raster des Designers, ohne VCL und Windows. Gemeinsam für
-/// „Platz einfügen“ und das Ziehen mehrerer Steuerelemente.</remarks>
+/// <remarks>Gemeinsam für „Platz einfügen“ und das Ziehen mehrerer Steuerelemente.</remarks>
 unit Atlas.IDE.Designer.Forms.GridSnap;
 
 interface

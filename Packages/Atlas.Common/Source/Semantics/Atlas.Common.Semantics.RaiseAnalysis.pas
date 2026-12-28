@@ -1,6 +1,6 @@
-﻿/// <summary>„Kann auslösen“: welche Exceptions eine Routine auslösen kann, auch über mehrere Aufrufebenen.</summary>
+﻿/// <summary>„Kann auslösen“ (#2598): welche Exceptions eine Routine auslösen kann, auch über mehrere
+/// Aufrufebenen.</summary>
 /// <remarks>
-/// „Kann auslösen“ (#2598): welche Exceptions eine Routine auslösen kann, auch über mehrere Aufrufebenen.
 /// - Je Rumpf: raise EFoo.Create… (Klasse über TExitPoints.RaisedClassOf) und jeder Aufruf, genau aufgelöst über
 ///   TNameResolver (eine Namenssuche fände für „Create“ über 2000 Routinen); dazu die except-Teile um jede Stelle.
 ///   Ein except fängt, was seine Handler nennen (Vorfahren über den Index), ein bloßes except bzw. ein else-Teil

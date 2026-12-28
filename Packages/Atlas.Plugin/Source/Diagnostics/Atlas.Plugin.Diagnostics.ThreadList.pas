@@ -1,17 +1,12 @@
-﻿/// <summary>Hintergrund-Threads, die bis zu ihrem Ende verfolgt und erst dann freigegeben werden.</summary>
+﻿/// <summary>Hintergrund-Threads, die bis zu ihrem Ende verfolgt und erst dann freigegeben werden (#886).</summary>
 /// <remarks>
-/// Hintergrund-Threads, die bis zum Ende verfolgt werden (#886). Ein Thread mit
-/// FreeOnTerminate gibt sich nach seinem Ende selbst frei und gibt dabei die
-/// anonyme Methode frei, deren Klassenzeiger im Code des Plugins liegt. Lief
-/// das nach dem Entladen (die IDE entlädt Atlas mitten im Gruppen-Build), las
-/// rtl370.bpl aus nicht mehr geladenem bzw. neu geladenem Speicher. Hier
-/// gestartete Threads geben sich nicht selbst frei: Start räumt beendete auf,
-/// StopAll wartet beim Abbau auf alle und gibt sie frei. Enter/Leave klammern
-/// eine Prüfung mit dem Start, damit ein StopAll aus einem anderen Thread
-/// keinen danach gestarteten Thread übersieht.
-/// Gewartet wird auf Finished wie in TAtlasShutdown.WaitForThreads: Danach
-/// läuft im Thread nur noch Code der RTL (Ende des Threads).
-/// </remarks>
+/// Ein Thread mit FreeOnTerminate gibt sich nach seinem Ende selbst frei und gibt dabei die anonyme Methode frei,
+/// deren Klassenzeiger im Code des Plugins liegt. Lief das nach dem Entladen (die IDE entlädt Atlas mitten im
+/// Gruppen-Build), las rtl370.bpl aus nicht mehr geladenem bzw. neu geladenem Speicher. Hier gestartete Threads geben
+/// sich nicht selbst frei: Start räumt beendete auf, StopAll wartet beim Abbau auf alle und gibt sie frei. Enter/Leave
+/// klammern eine Prüfung mit dem Start, damit ein StopAll aus einem anderen Thread keinen danach gestarteten Thread
+/// übersieht. Gewartet wird auf Finished wie in TAtlasShutdown.WaitForThreads: Danach läuft im Thread nur noch Code
+/// der RTL (Ende des Threads).</remarks>
 unit Atlas.Plugin.Diagnostics.ThreadList;
 
 interface

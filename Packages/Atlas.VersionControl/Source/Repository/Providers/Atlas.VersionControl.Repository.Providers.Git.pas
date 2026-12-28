@@ -1,7 +1,5 @@
-﻿/// <summary>Umsetzung der Versionsverwaltung für Git über die Kommandozeile.</summary>
-/// <remarks>
-/// Git über die Kommandozeile (#571). Jeder Aufruf läuft in der Wurzel des
-/// Repositorys mit
+﻿/// <summary>Umsetzung der Versionsverwaltung für Git über die Kommandozeile (#571).</summary>
+/// <remarks>Jeder Aufruf läuft in der Wurzel des Repositorys mit
 ///   --no-optional-locks   status schreibt den Index nicht zurück und stört so
 ///                         nie ein gleichzeitiges git im Terminal oder Client
 ///   -c core.quotepath=off Pfade als UTF-8 statt Oktalfolgen

@@ -1,10 +1,8 @@
-﻿/// <summary>Farbvorschau und Farbwähler (textDocument/documentColor und textDocument/colorPresentation, #26); die Suche
-/// nach Farben liegt in Editing.Colors.</summary>
+﻿/// <summary>Farbvorschau und Farbwähler (textDocument/documentColor und textDocument/colorPresentation, #26); die
+/// Suche nach Farben liegt in Editing.Colors.</summary>
 /// <remarks>
-/// Farbvorschau und Farbwähler (textDocument/documentColor und
-/// textDocument/colorPresentation, #26). Die Suche liegt in Editing.Colors.
-/// colorPresentation sucht die Fundstelle im aktuellen Text erneut, damit die
-/// neue Farbe im Ausgangsformat zurückgeschrieben wird.</remarks>
+/// Die Suche liegt in Editing.Colors. colorPresentation sucht die Fundstelle im aktuellen Text erneut, damit die neue
+/// Farbe im Ausgangsformat zurückgeschrieben wird.</remarks>
 unit Lsp.Colors;
 
 interface

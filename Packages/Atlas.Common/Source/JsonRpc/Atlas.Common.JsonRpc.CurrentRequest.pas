@@ -1,9 +1,8 @@
-﻿/// <summary>Abbruchsignal der Anfrage, die im aktuellen Thread läuft, für tiefe Aufrufe ohne Token-Parameter.</summary>
+﻿/// <summary>Abbruchsignal der Anfrage, die im aktuellen Thread läuft, für tiefe Aufrufe ohne
+/// Token-Parameter.</summary>
 /// <remarks>
-/// Abbruchsignal der Anfrage, die im aktuellen Thread läuft.
-/// Für tiefe Aufrufe ohne Token-Parameter, z. B. EnsureUnit über TEnsureUnitFunc
-/// (rund 50 Verwendungen, die Signatur bleibt). Der Dispatcher setzt es für die
-/// Dauer jedes Handlers.</remarks>
+/// Für tiefe Aufrufe ohne Token-Parameter, z. B. EnsureUnit über TEnsureUnitFunc (rund 50 Verwendungen, die Signatur
+/// bleibt). Der Dispatcher setzt es für die Dauer jedes Handlers.</remarks>
 unit Atlas.Common.JsonRpc.CurrentRequest;
 
 interface

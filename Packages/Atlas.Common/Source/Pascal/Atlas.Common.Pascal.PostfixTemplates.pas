@@ -1,6 +1,5 @@
-﻿/// <summary>Postfix-Vorlagen: ein Kürzel hinter einem Ausdruck formt ihn in eine Anweisung um.</summary>
+﻿/// <summary>Postfix-Vorlagen: ein Kürzel hinter einem Ausdruck formt ihn in eine Anweisung um (#188).</summary>
 /// <remarks>
-/// Postfix-Vorlagen (#188): Ein Kürzel hinter einem Ausdruck formt ihn um.
 ///   Liste.for, Liste.forin   for var Item in Liste do        aufzählbar
 ///   Obj.tryf                 try … finally Obj.Free; end;    Klasse
 ///   X.ifa, X.notnil          if Assigned(X) then             Klasse, Interface, Zeiger

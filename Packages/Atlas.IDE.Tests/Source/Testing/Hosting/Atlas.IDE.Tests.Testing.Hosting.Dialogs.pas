@@ -1,8 +1,7 @@
-﻿/// <summary>Fenster hinter IAtlasTestsDialogs: reicht jeden Dialog an sein Fenster weiter.</summary>
+﻿/// <summary>Fenster hinter IAtlasTestsDialogs (#3093): reicht jeden Dialog an sein Fenster weiter.</summary>
 /// <remarks>
-/// Fenster hinter IAtlasTestsDialogs (#3093): reicht jeden Dialog an sein Fenster weiter. Die Fall-Tabelle lebt als
-/// IAtlasTestCaseTableView, solange der Ablauf sie hält; das Fenster gehört der Ansicht. Die Shell erzeugt die
-/// Fenster und gibt sie über TAtlasTestsHost an die Abläufe. Nur im Hauptthread verwenden.</remarks>
+/// Die Fall-Tabelle lebt als IAtlasTestCaseTableView, solange der Ablauf sie hält; das Fenster gehört der Ansicht. Die
+/// Shell erzeugt die Fenster und gibt sie über TAtlasTestsHost an die Abläufe. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Tests.Testing.Hosting.Dialogs;
 
 interface

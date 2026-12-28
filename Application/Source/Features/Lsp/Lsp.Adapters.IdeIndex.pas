@@ -1,9 +1,8 @@
 ﻿/// <summary>Index für Hover, Vervollständigung und Parameterhilfe: der gemeinsame Symbolindex, ergänzt um die
 /// Ersatz-Units der IDE (Lsp.IdeUnits) als Rückfall.</summary>
 /// <remarks>
-/// Index für Hover, Vervollständigung und Parameterhilfe: der gemeinsame Index, ergänzt um die Ersatz-Units der
-/// IDE (Lsp.IdeUnits). Gefragt wird immer zuerst der gemeinsame Index; eine Ersatz-Unit zählt nur,
-/// wenn er die Unit nicht kennt. Ändern (AddUnit, RemoveFile, Budget) geht nur an den gemeinsamen Index.</remarks>
+/// Gefragt wird immer zuerst der gemeinsame Index; eine Ersatz-Unit zählt nur, wenn er die Unit nicht kennt. Ändern
+/// (AddUnit, RemoveFile, Budget) geht nur an den gemeinsamen Index.</remarks>
 unit Lsp.Adapters.IdeIndex;
 
 interface

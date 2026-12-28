@@ -1,9 +1,6 @@
 ﻿/// <summary>Befehl atlas.server.expressionType (#689): Typ des markierten Ausdrucks für das Tastenkürzel „Typ des
 /// Ausdrucks“ im IDE-Plugin.</summary>
-/// <remarks>
-/// Befehl atlas.server.expressionType (#689): Typ des markierten Ausdrucks für
-/// das Tastenkürzel „Typ des Ausdrucks“ im IDE-Plugin.
-/// Argumente: [uri, {start: {line, character}, end: {line, character}},
+/// <remarks>Argumente: [uri, {start: {line, character}, end: {line, character}},
 ///             {expand, conversions, constValue}]
 ///   - Ohne Markierung sind start und end gleich (Cursor); dann gilt der
 ///     kleinste vollständige Ausdruck dort.

@@ -1,10 +1,9 @@
 ﻿/// <summary>Ergänzungen des Debuggers zum Wert im Hover für die Editor-Funktionen (IAtlasDebugValueDetails,
 /// #2929).</summary>
 /// <remarks>
-/// Ergänzungen des Debuggers zum Wert im Hover für die Editor-Funktionen (IAtlasDebugValueDetails, #2929):
-/// Erklärung bei „kein Zugriff“ (#840), Aktionen „Kopieren“, „Anheften“ und „Ändern …“ (#895, #526, #868), Baum
-/// und Etiketten markierter Objekte (#895, #839) und Auswertung mit Aufrufen (#3110). Jeder Teil prüft selbst, ob
-/// er läuft; was nicht läuft, liefert den Wert unverändert bzw. nichts. Nur im Hauptthread.</remarks>
+/// Erklärung bei „kein Zugriff“ (#840), Aktionen „Kopieren“, „Anheften“ und „Ändern …“ (#895, #526, #868), Baum und
+/// Etiketten markierter Objekte (#895, #839) und Auswertung mit Aufrufen (#3110). Jeder Teil prüft selbst, ob er
+/// läuft; was nicht läuft, liefert den Wert unverändert bzw. nichts. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ValueDetailsAdapter;
 
 interface

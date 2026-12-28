@@ -1,9 +1,8 @@
-﻿/// <summary>Der mitlaufende Kopf als IAtlasStickyHeader für den CodeInsight-Manager.</summary>
+﻿/// <summary>Der mitlaufende Kopf als IAtlasStickyHeader für den CodeInsight-Manager (#2935).</summary>
 /// <remarks>
-/// Der mitlaufende Kopf als IAtlasStickyHeader für den CodeInsight-Manager (#2935): Tooltip und Gehe zu Definition
-/// der IDE fragen ihn in der Ansicht, in der Code Insight läuft. Den Kopf reicht die Composition des Features Struktur
-/// als TAtlasStickyHeaderSource; Composition.Sources legt den Adapter an und meldet ihn an und ab. Nur im Hauptthread.
-/// </remarks>
+/// Tooltip und Gehe zu Definition der IDE fragen ihn in der Ansicht, in der Code Insight läuft. Den Kopf reicht die
+/// Composition des Features Struktur als TAtlasStickyHeaderSource; Composition.Sources legt den Adapter an und meldet
+/// ihn an und ab. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Adapters.StickyHeader;
 
 interface

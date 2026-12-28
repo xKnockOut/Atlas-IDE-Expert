@@ -1,8 +1,6 @@
-﻿/// <summary>Syntaxprüfungen am fertigen Baum wie beim Compiler, für Fälle, die der fehlertolerante Parser
+﻿/// <summary>Syntaxprüfungen am fertigen Baum wie beim Compiler (#1022), für Fälle, die der fehlertolerante Parser
 /// durchlässt.</summary>
 /// <remarks>
-/// Syntaxprüfungen am fertigen Baum wie beim Compiler (#1022), für Fälle, die
-/// der fehlertolerante Parser durchlässt:
 ///   E2023  function ohne Ergebnistyp an einer Deklaration
 ///   E2025  procedure mit Ergebnistyp
 ///   E2031  goto auf eine nicht deklarierte Marke

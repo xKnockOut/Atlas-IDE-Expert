@@ -1,6 +1,5 @@
-﻿/// <summary>Rückfrage beim Ziehen einer Karte im „Atlas-Board“, reine VCL.</summary>
+﻿/// <summary>Rückfrage beim Ziehen einer Karte im „Atlas-Board“ (#1272), reine VCL.</summary>
 /// <remarks>
-/// Rückfrage beim Ziehen einer Karte im „Atlas-Board“ (#1272), reine VCL:
 ///   ATL-123 → Zur Prüfung?
 ///   Kommentar (optional, Markdown):
 ///   [                                   ]

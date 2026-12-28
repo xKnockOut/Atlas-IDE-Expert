@@ -1,7 +1,6 @@
-﻿/// <summary>Argumente der Client-Befehle zu „Unit nicht gefunden“ und die neue Suchpfadliste, ohne IDE.</summary>
+﻿/// <summary>Argumente der Client-Befehle zu „Unit nicht gefunden“ (#550) und die neue Suchpfadliste, ohne
+/// IDE.</summary>
 /// <remarks>
-/// Argumente der Client-Befehle zu „Unit nicht gefunden“ (#550) und die neue
-/// Suchpfadliste, ohne IDE:
 ///   - atlas.addSearchPath [dproj, Ordner, Konfiguration]: Ordner relativ zur
 ///     .dproj in DCC_UnitSearchPath der Konfiguration; Konfiguration '' = Basis,
 ///     dann gilt er für alle Konfigurationen.

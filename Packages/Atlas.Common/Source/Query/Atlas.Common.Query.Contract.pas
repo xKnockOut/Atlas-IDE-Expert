@@ -1,8 +1,6 @@
 ﻿/// <summary>Contract des Platform-Features Query (#1351): Werte der Code-Abfragen über den Index (Abfrage, Zeilen,
 /// Ergebnis, Fehler).</summary>
 /// <remarks>
-/// Contract des Platform-Features Query (#1351): Code-Abfragen über den Index.
-///
 ///   &lt;Menge&gt; [where &lt;Bedingung&gt;] [order by &lt;Feld&gt; [asc|desc]] [limit n]
 ///
 /// Eine Abfrage liefert Zeilen je Element der Menge (Unit, Klasse, Methode …)

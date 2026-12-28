@@ -1,6 +1,5 @@
-﻿/// <summary>Argumente der Client-Befehle „Warnung abschalten“, ohne IDE.</summary>
+﻿/// <summary>Argumente der Client-Befehle „Warnung abschalten“ (#531), ohne IDE.</summary>
 /// <remarks>
-/// Argumente der Client-Befehle „Warnung abschalten“ (#531), ohne IDE:
 ///   - atlas.disableWarning [uri, Zeile, Nummer, Bereich, fragen]: Das Plugin
 ///     fragt bei „fragen“ nach einer Begründung und ruft
 ///     atlas.server.disableWarning [uri, Zeile, Nummer, Bereich, Begründung].

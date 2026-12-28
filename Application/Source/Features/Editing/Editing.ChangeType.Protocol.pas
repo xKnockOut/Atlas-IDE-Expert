@@ -1,6 +1,5 @@
-﻿/// <summary>„Typ ändern …“ über das Protokoll.</summary>
+﻿/// <summary>„Typ ändern …“ über das Protokoll (#2153).</summary>
 /// <remarks>
-/// „Typ ändern …“ über das Protokoll (#2153):
 ///   - Code-Aktion auf einer Deklaration mit benanntem Typ (Feld, Variable, Inline-Variable, Parameter,
 ///     Rückgabetyp, Property), nur mit refactoring.changeType. Sie trägt den Client-Befehl atlas.changeType mit
 ///     [uri, position]; das Plugin fragt den neuen Typ, zeigt die Vorschau mit Haken und schickt das Ergebnis.

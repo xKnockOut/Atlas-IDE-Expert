@@ -1,6 +1,5 @@
-﻿/// <summary>„Anonyme Methode und Methode umwandeln“ über das Protokoll.</summary>
+﻿/// <summary>„Anonyme Methode und Methode umwandeln“ über das Protokoll (#680).</summary>
 /// <remarks>
-/// „Anonyme Methode und Methode umwandeln“ über das Protokoll (#680):
 ///   - Code-Aktion „In Methode umwandeln (Name)“ bzw. „In Routine umwandeln
 ///     (Name)“ auf dem Kopf einer anonymen Methode, nur mit
 ///     refactoring.anonymousMethod. Sie trägt den Client-Befehl

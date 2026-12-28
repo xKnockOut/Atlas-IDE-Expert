@@ -1,8 +1,7 @@
-﻿/// <summary>Texte der Abdeckung des geänderten Codes auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte der Abdeckung des geänderten Codes (#2405) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Texte der Abdeckung des geänderten Codes (#2405) auf Deutsch und Englisch: Befehl, Zeilen der Meldungsansicht,
-/// Hinweise und Beschriftungen der Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
-/// liest sie neu.</remarks>
+/// Befehl, Zeilen der Meldungsansicht, Hinweise und Beschriftungen der Einstellungen. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.PatchTexts;
 
 interface

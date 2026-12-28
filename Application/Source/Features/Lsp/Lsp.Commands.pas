@@ -1,22 +1,16 @@
 ﻿/// <summary>Befehle des Servers über workspace/executeCommand (#28): Features melden ihre Befehle vor Attach an, die
 /// Capability nennt alle Namen.</summary>
 /// <remarks>
-/// Befehle des Servers über workspace/executeCommand (#28). Features melden
-/// ihre Befehle vor Attach an; die Capability nennt alle Namen.
-/// Befehle aus RegisterConcurrent (#874) lesen nur und sind threadsicher: Sie
-/// laufen nebenläufig und warten nicht hinter einem Neuladen oder Indexstart
-/// in der Nachrichtenschleife. Alle anderen laufen weiter in der Reihenfolge
-/// der Nachrichten.
-/// Abbruch: Läuft eine Anfrage in ihr Zeitlimit oder bricht der Client sie mit
-/// $/cancelRequest ab, signalisiert der Dispatcher ihr Token. Befehle, die lange
-/// rechnen (etwa ganze Dateien), melden sich mit RegisterCancellable bzw.
-/// RegisterConcurrentCancellable an und bekommen das Token als Parameter; sie
-/// prüfen es regelmäßig und enden mit RequestCancelled, statt nach der Antwort
-/// des Watchdogs weiter CPU zu belegen. Ohne laufende Anfrage (Execute direkt)
-/// ist das Token nil.
-/// Merge-Konflikte: Liefert ein Befehl Änderungen als WorkspaceEdit (das Ergebnis selbst oder sein Feld "edit") und
-/// enthält eine betroffene Datei noch Konfliktmarken, lehnt Execute ihn mit dem Grund ab. So warten alle Umbauten mit
-/// Befehl an einer Stelle, statt dass jeder daran denken muss.</remarks>
+/// Befehle aus RegisterConcurrent (#874) lesen nur und sind threadsicher: Sie laufen nebenläufig und warten nicht
+/// hinter einem Neuladen oder Indexstart in der Nachrichtenschleife. Alle anderen laufen weiter in der Reihenfolge der
+/// Nachrichten. Abbruch: Läuft eine Anfrage in ihr Zeitlimit oder bricht der Client sie mit $/cancelRequest ab,
+/// signalisiert der Dispatcher ihr Token. Befehle, die lange rechnen (etwa ganze Dateien), melden sich mit
+/// RegisterCancellable bzw. RegisterConcurrentCancellable an und bekommen das Token als Parameter; sie prüfen es
+/// regelmäßig und enden mit RequestCancelled, statt nach der Antwort des Watchdogs weiter CPU zu belegen. Ohne
+/// laufende Anfrage (Execute direkt) ist das Token nil. Merge-Konflikte: Liefert ein Befehl Änderungen als
+/// WorkspaceEdit (das Ergebnis selbst oder sein Feld "edit") und enthält eine betroffene Datei noch Konfliktmarken,
+/// lehnt Execute ihn mit dem Grund ab. So warten alle Umbauten mit Befehl an einer Stelle, statt dass jeder daran
+/// denken muss.</remarks>
 unit Lsp.Commands;
 
 interface

@@ -1,6 +1,5 @@
-﻿/// <summary>„Mitglied in Vorfahr oder Nachfahr verschieben“ über das Protokoll.</summary>
+﻿/// <summary>„Mitglied in Vorfahr oder Nachfahr verschieben“ über das Protokoll (#675).</summary>
 /// <remarks>
-/// „Mitglied in Vorfahr oder Nachfahr verschieben“ über das Protokoll (#675):
 ///   - Code-Aktionen „„Run“ in Vorfahr verschieben …“ (der Vorfahr liegt im
 ///     Projekt, nicht in RTL/VCL) und „„Run“ in Nachfahren verschieben …“ (es
 ///     gibt direkte Nachfahren im Projekt) auf einem Feld, einer Methode oder

@@ -1,8 +1,5 @@
 ﻿/// <summary>Fehlertoleranter, rekursiv absteigender Parser für Object Pascal mit Anweisungen und Einstieg.</summary>
-/// <remarks>
-/// Fehlertoleranter, rekursiv absteigender Parser für Object Pascal.
-///
-/// Entscheidung (#7): eigener Parser statt DelphiAST. DelphiAST bricht bei
+/// <remarks>Entscheidung (#7): eigener Parser statt DelphiAST. DelphiAST bricht bei
 /// Syntaxfehlern ab, bringt einen eigenen Lexer mit und hängt nicht am
 /// Rollenkonzept. Ein eigener Parser auf dem vorhandenen Lexer liefert auch für
 /// halb getippten Code einen Baum und lässt sich gezielt erweitern.

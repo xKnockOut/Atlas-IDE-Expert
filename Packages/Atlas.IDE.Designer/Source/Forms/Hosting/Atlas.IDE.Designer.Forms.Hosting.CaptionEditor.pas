@@ -1,8 +1,7 @@
-﻿/// <summary>Eingabefeld für die Beschriftung direkt im Designer.</summary>
+﻿/// <summary>Eingabefeld für die Beschriftung direkt im Designer (#748).</summary>
 /// <remarks>
-/// Eingabefeld für die Beschriftung direkt im Designer (#748): randloses
-/// Fenster genau über dem Text der Komponente, in deren Schrift, mit
-/// Akzentrahmen; mindestens so breit wie die Komponente, wächst beim Tippen.
+/// Randloses Fenster genau über dem Text der Komponente, in deren Schrift, mit Akzentrahmen; mindestens so breit wie
+/// die Komponente, wächst beim Tippen.
 ///   ┌──────────────┐
 ///   │Name:|        │   Enter übernimmt, Esc verwirft, Tab/Umschalt+Tab
 ///   └──────────────┘   übernimmt und geht weiter, Strg+H: Text/TextHint.

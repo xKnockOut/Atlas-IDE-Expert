@@ -1,16 +1,14 @@
 ﻿/// <summary>Code Insight-Manager für Delphi in RAD Studio, der Atlas über eine eigene LSP-Sitzung fragt.</summary>
 /// <remarks>
-/// Code Insight-Manager für Delphi in RAD Studio. Die IDE ruft ihn direkt auf; er fragt Atlas über eine
-/// eigene LSP-Sitzung. Umgesetzt: Symbolhinweis (Hover, GetHintText), Browse (Strg+Klick, GotoDefinition), Help
-/// Insight (leer, solange der Atlas-Tooltip an ist) und Vervollständigung im eigenen Popup (#410): Strg+Leer und "."
-/// lösen sie aus, InvokeCodeCompletion öffnet das Popup und meldet der IDE False, damit sie keine eigene Liste zeigt
-/// (#407). Parameterhilfe ebenso im eigenen Hint (#436): "(", "," und Strg+Umschalt+Leer, InvokeParameterCodeInsight
-/// meldet False.
-/// Oberste Stufe der Klassenkette State (Zustand, Protokoll) → Session (Start, Stopp, Projekte) → Commands (Befehle
-/// im Hintergrund) → Crashes (Abstürze, #1355) → Manager (Open Tools API). Serverprozess,
-/// Ordnerbeobachter und die Anmeldung der Editor-Features setzt die Kompositionswurzel ein
-/// (TAtlasCodeInsightAdapters). Den mitlaufenden Kopf erreicht er über IAtlasStickyHeader und bietet ihm den Sprung zur
-/// Definition als IAtlasDefinitionJump an (#2935).</remarks>
+/// Die IDE ruft ihn direkt auf; er fragt Atlas über eine eigene LSP-Sitzung. Umgesetzt: Symbolhinweis (Hover,
+/// GetHintText), Browse (Strg+Klick, GotoDefinition), Help Insight (leer, solange der Atlas-Tooltip an ist) und
+/// Vervollständigung im eigenen Popup (#410): Strg+Leer und "." lösen sie aus, InvokeCodeCompletion öffnet das Popup
+/// und meldet der IDE False, damit sie keine eigene Liste zeigt (#407). Parameterhilfe ebenso im eigenen Hint (#436):
+/// "(", "," und Strg+Umschalt+Leer, InvokeParameterCodeInsight meldet False. Oberste Stufe der Klassenkette State
+/// (Zustand, Protokoll) → Session (Start, Stopp, Projekte) → Commands (Befehle im Hintergrund) → Crashes (Abstürze,
+/// #1355) → Manager (Open Tools API). Serverprozess, Ordnerbeobachter und die Anmeldung der Editor-Features setzt die
+/// Kompositionswurzel ein (TAtlasCodeInsightAdapters). Den mitlaufenden Kopf erreicht er über IAtlasStickyHeader und
+/// bietet ihm den Sprung zur Definition als IAtlasDefinitionJump an (#2935).</remarks>
 unit Atlas.IDE.Base.Shell.Session.Manager;
 
 interface

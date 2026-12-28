@@ -1,9 +1,7 @@
-﻿/// <summary>Befehl „An Inhalt anpassen“ im Menü „Anordnen“ in der IDE.</summary>
+﻿/// <summary>Befehl „An Inhalt anpassen“ (#742) im Menü „Anordnen“ in der IDE.</summary>
 /// <remarks>
-/// Befehl „An Inhalt anpassen“ (#742) im Menü „Anordnen“ in der IDE: jeder
-/// markierte Container (csAcceptsControls, TPageControl über seine aktive
-/// Seite), ohne Auswahl das Formular, wird an seine Kinder angepasst. Die
-/// Rechnung macht TAtlasFitContainer:
+/// Jeder markierte Container (csAcceptsControls, TPageControl über seine aktive Seite), ohne Auswahl das Formular,
+/// wird an seine Kinder angepasst. Die Rechnung macht TAtlasFitContainer:
 /// - Clientgröße gegen Außengröße deckt Rahmen und BorderWidth ab; die Fläche
 ///   für ausgerichtete Kinder (Padding, Beschriftung der TGroupBox) liefert
 ///   AdjustClientRect des Containers.

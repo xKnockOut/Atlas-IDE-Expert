@@ -1,9 +1,8 @@
 ﻿/// <summary>Entscheidungen der Startprofile in der IDE ohne VCL und Open Tools API: Kennungen der Auswahl, was ein
-/// Eintrag tut, Stempel.</summary>
+/// Eintrag tut, Stempel (#575).</summary>
 /// <remarks>
-/// Entscheidungen der Startprofile in der IDE (#575), ohne VCL und Open Tools
-/// API. Atlas.IDE.Build.StartProfiles.Hosting.Service liest und schreibt die Startoptionen
-/// des Projekts; hier steht, was es dabei entscheidet:
+/// Atlas.IDE.Build.StartProfiles.Hosting.Service liest und schreibt die Startoptionen des Projekts; hier steht, was es
+/// dabei entscheidet:
 /// - Kennungen der Einträge der Auswahl und was ein gewählter Eintrag tut
 ///   (Profil setzen, kein Profil, Dialog „Startprofile bearbeiten“, aktuelle
 ///   Startoptionen speichern, Dateien bearbeiten).

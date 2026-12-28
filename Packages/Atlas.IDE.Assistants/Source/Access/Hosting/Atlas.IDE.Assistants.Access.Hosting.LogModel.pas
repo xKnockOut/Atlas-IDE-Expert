@@ -1,7 +1,7 @@
-﻿/// <summary>Ansichtsmodell des Fensters „Atlas-KI-Protokoll“ und der Randmarken, ohne Framework.</summary>
+﻿/// <summary>Ansichtsmodell des Fensters „Atlas-KI-Protokoll“ (#2049) und der Randmarken (#2616), ohne
+/// Framework.</summary>
 /// <remarks>
-/// Ansichtsmodell des Fensters „Atlas-KI-Protokoll“ (#2049) und der Randmarken (#2616), ohne Framework: Texte der
-/// Zellen, der Kopfzeile und der Gründe gegen das Zurücknehmen, der Filter je Assistent und die Farbe eines
+/// Texte der Zellen, der Kopfzeile und der Gründe gegen das Zurücknehmen, der Filter je Assistent und die Farbe eines
 /// Assistenten (Nummer modulo Zahl der Platzhalterfarben, unbekannte Herkunft gedämpft). Dazu die Auswahl „Alle
 /// Assistenten“ ohne Steuerelement und wann die Knöpfe über der Liste frei sind (#3990): Das Fenster
 /// (Atlas.IDE.Assistants.Access.Hosting.LogFrame) liest beides nur ab.</remarks>

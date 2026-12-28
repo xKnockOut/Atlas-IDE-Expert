@@ -1,10 +1,8 @@
-﻿/// <summary>Zeilenbereich rückwärts durch Revisionen verfolgen, für SVN über die Unterschiede aus svn log
-/// --diff.</summary>
+﻿/// <summary>Zeilenbereich rückwärts durch Revisionen verfolgen, für SVN über die Unterschiede aus svn log --diff
+/// (#1275).</summary>
 /// <remarks>
-/// Zeilenbereich rückwärts durch Revisionen verfolgen (#1275). Git kann das
-/// selbst (log -L); SVN nicht. Für SVN liest Atlas einmal „svn log --diff“
-/// (je Revision der Unterschied der Datei, neueste zuerst) und geht damit
-/// zurück:
+/// Git kann das selbst (log -L); SVN nicht. Für SVN liest Atlas einmal „svn log --diff“ (je Revision der Unterschied
+/// der Datei, neueste zuerst) und geht damit zurück:
 /// - Touches: Ändert eine Revision den Bereich? Ja, wenn sie eine Zeile im
 ///   Bereich hinzufügt (auch geänderte Zeilen sind „-“ und „+“) oder zwischen
 ///   zwei Zeilen des Bereichs etwas löscht.

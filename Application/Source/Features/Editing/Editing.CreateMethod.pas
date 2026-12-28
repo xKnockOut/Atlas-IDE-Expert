@@ -1,6 +1,5 @@
-﻿/// <summary>Methode aus Aufruf anlegen, Teil ohne Namensauflösung.</summary>
+﻿/// <summary>Methode aus Aufruf anlegen (#472), Teil ohne Namensauflösung.</summary>
 /// <remarks>
-/// Methode aus Aufruf anlegen (#472), Teil ohne Namensauflösung:
 ///   - Site: Aufruf eines Namens am Cursor (auf dem Namen oder direkt hinter
 ///     seiner "("), mit Qualifizierer, Argumenten und Umgebung: eigene
 ///     Anweisung (Prozedur), rechte Seite einer Zuweisung, Bedingung (Boolean)

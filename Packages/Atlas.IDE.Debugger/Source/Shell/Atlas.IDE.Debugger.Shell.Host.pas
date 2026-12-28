@@ -1,9 +1,9 @@
-﻿/// <summary>Dienste von Base für das Hosting des Debuggers.</summary>
+﻿/// <summary>Dienste von Base für das Hosting des Debuggers (#3093).</summary>
 /// <remarks>
-/// Dienste von Base für das Hosting des Debuggers (#3093): füllt TAtlasDebugHost
-/// (Atlas.IDE.Debugger.Debug.Hosting.Host) mit TAtlasIdeHost, der Registry, der Rinne, dem Ergebnisfenster, den
-/// Startoptionen, dem Projektkontext, der Teamdatei, der Versionsverwaltung und den Arbeitsbereichsänderungen von Base.
-/// Atlas.IDE.Debugger.Shell.Composition legt die Dienste beim Anmelden ab und nimmt sie beim Abmelden zurück.</remarks>
+/// Füllt TAtlasDebugHost (Atlas.IDE.Debugger.Debug.Hosting.Host) mit TAtlasIdeHost, der Registry, der Rinne, dem
+/// Ergebnisfenster, den Startoptionen, dem Projektkontext, der Teamdatei, der Versionsverwaltung und den
+/// Arbeitsbereichsänderungen von Base. Atlas.IDE.Debugger.Shell.Composition legt die Dienste beim Anmelden ab und
+/// nimmt sie beim Abmelden zurück.</remarks>
 unit Atlas.IDE.Debugger.Shell.Host;
 
 interface

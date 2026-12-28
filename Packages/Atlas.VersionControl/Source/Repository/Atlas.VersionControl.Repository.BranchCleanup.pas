@@ -1,10 +1,8 @@
 ﻿/// <summary>Branch-Übersicht mit Aufräumen gemergter Branches (Git und SVN) ohne Prozesse und ohne VCL: Stand je
-/// Branch, sichere Auswahl, Löschplan und Wiederherstellungsliste.</summary>
+/// Branch, sichere Auswahl, Löschplan und Wiederherstellungsliste (#2586).</summary>
 /// <remarks>
-/// Branch-Übersicht (#2586), ohne Prozesse und ohne VCL. Die Aufrufe zum Lesen
-/// baut diese Unit als Argumente, ausgeführt werden sie vom Aufrufer im
-/// Hintergrund; die Ausgaben liest sie wieder ein.
-/// Git (lokal, ohne Server):
+/// Die Aufrufe zum Lesen baut diese Unit als Argumente, ausgeführt werden sie vom Aufrufer im Hintergrund; die
+/// Ausgaben liest sie wieder ein. Git (lokal, ohne Server):
 ///   for-each-ref --format=&lt;cGitRefFormat&gt; refs/heads refs/remotes
 ///     Branch, Spitze, Zeit, aktueller Branch, Upstream samt Stand, Autor
 ///   worktree list --porcelain           Worktrees (nie still gelöscht)

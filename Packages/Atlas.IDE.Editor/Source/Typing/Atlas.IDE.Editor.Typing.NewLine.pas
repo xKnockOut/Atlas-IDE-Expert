@@ -1,9 +1,6 @@
-﻿/// <summary>Neue Zeile ober- oder unterhalb, ohne VCL und Open Tools API.</summary>
-/// <remarks>
-/// Neue Zeile ober- oder unterhalb (#700), ohne VCL und Open Tools API.
-/// Umschalt+Enter fügt unter der Cursorzeile eine Zeile ein, Strg+Alt+Enter
-/// darüber; die Cursorzeile bleibt unverändert, der Cursor steht am Ende der
-/// neuen Zeile.
+﻿/// <summary>Neue Zeile ober- oder unterhalb (#700), ohne VCL und Open Tools API.</summary>
+/// <remarks>Umschalt+Enter fügt unter der Cursorzeile eine Zeile ein, Strg+Alt+Enter darüber; die Cursorzeile bleibt
+/// unverändert, der Cursor steht am Ende der neuen Zeile.
 /// - Einzug unterhalb: wie die Bezugszeile, eine Ebene tiefer nach then, do,
 ///   begin, try, else, repeat, except, finally, asm, record, var, const,
 ///   type, uses, label, nach "case … of", nach private/protected/public/

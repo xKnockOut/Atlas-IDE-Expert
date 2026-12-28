@@ -1,9 +1,7 @@
-﻿/// <summary>Hört beim Start der IDE auf das Laden von Packages, ohne Open Tools API.</summary>
-/// <remarks>
-/// Hört beim Start der IDE auf das Laden von Packages (#516), ohne Open Tools API: Windows ruft die Funktion, die
-/// LdrRegisterDllNotification anmeldet, nach jedem geladenen Modul auf (die Initialisierung des Moduls ist dann schon
-/// gelaufen). Atlas merkt sich nur Dateiname und Zeitpunkt der .bpl-Dateien; ausgewertet wird später im Hauptthread
-/// (Atlas.Plugin.Diagnostics.PackageLoads).
+﻿/// <summary>Hört beim Start der IDE auf das Laden von Packages (#516), ohne Open Tools API.</summary>
+/// <remarks>Windows ruft die Funktion, die LdrRegisterDllNotification anmeldet, nach jedem geladenen Modul auf (die
+/// Initialisierung des Moduls ist dann schon gelaufen). Atlas merkt sich nur Dateiname und Zeitpunkt der .bpl-Dateien;
+/// ausgewertet wird später im Hauptthread (Atlas.Plugin.Diagnostics.PackageLoads).
 /// - Der Aufruf kommt unter der Sperre des Laders und aus jedem Thread: Er legt nur in einen festen Speicher ab, ohne
 ///   Zuweisungen, Sperren oder Protokoll.
 /// - Fehlt die Funktion (andere Windows-Version) oder lehnt sie die Anmeldung ab, bleibt die Liste leer.

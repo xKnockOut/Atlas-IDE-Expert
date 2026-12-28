@@ -1,19 +1,13 @@
 ﻿/// <summary>Kennzeichen „Entladen ohne Neustart nicht sicher“ je Package.</summary>
 /// <remarks>
-/// Kennzeichen „Entladen ohne Neustart nicht sicher“ je Package. Läuft nach
-/// dem Abmelden eines Moduls noch Code aus seinem Package (ein Arbeiter-Thread
-/// über seiner Zeitgrenze, ein Haken in fremder Kette), würde Windows den Code
-/// beim Entladen aus dem Speicher nehmen und der nächste Sprung dorthin wäre
-/// eine Zugriffsverletzung in der IDE. MarkUnsafe hält das Package deshalb bis
-/// zum Ende des Prozesses im Speicher (GetModuleHandleEx mit PIN): Die IDE
-/// entlädt es scheinbar, sein Code bleibt aber erreichbar. Das kostet nur
-/// Speicher; die Warnung bittet um einen Neustart der IDE, bevor das Package
-/// erneut geladen wird.
-/// Wirksam ist das nur vor FreeLibrary (beim Aushängen, beim Abmelden des
-/// Moduls): Aus DLL_PROCESS_DETACH heraus, etwa in einem Rückruf von
-/// AddModuleUnloadProc, entlädt Windows das Modul schon, und die Warnung riefe
-/// Oberflächencode unter der Ladersperre.
-/// </remarks>
+/// Läuft nach dem Abmelden eines Moduls noch Code aus seinem Package (ein Arbeiter-Thread über seiner Zeitgrenze, ein
+/// Haken in fremder Kette), würde Windows den Code beim Entladen aus dem Speicher nehmen und der nächste Sprung
+/// dorthin wäre eine Zugriffsverletzung in der IDE. MarkUnsafe hält das Package deshalb bis zum Ende des Prozesses im
+/// Speicher (GetModuleHandleEx mit PIN): Die IDE entlädt es scheinbar, sein Code bleibt aber erreichbar. Das kostet
+/// nur Speicher; die Warnung bittet um einen Neustart der IDE, bevor das Package erneut geladen wird. Wirksam ist das
+/// nur vor FreeLibrary (beim Aushängen, beim Abmelden des Moduls): Aus DLL_PROCESS_DETACH heraus, etwa in einem
+/// Rückruf von AddModuleUnloadProc, entlädt Windows das Modul schon, und die Warnung riefe Oberflächencode unter der
+/// Ladersperre.</remarks>
 unit Atlas.Plugin.Diagnostics.UnloadSafety;
 
 interface

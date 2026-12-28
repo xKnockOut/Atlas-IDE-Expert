@@ -1,8 +1,6 @@
-﻿/// <summary>Oberflächentexte des Moduls Prüfregeln (Befehle, Abschnitte im Optionsdialog) auf Deutsch und
-/// Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Befehle und Abschnitte im Optionsdialog.
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+﻿/// <summary>Oberflächentexte des Moduls Prüfregeln (Befehle, Abschnitte im Optionsdialog) auf Deutsch und Englisch
+/// (#1455).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Rules.Shell.Texts;
 

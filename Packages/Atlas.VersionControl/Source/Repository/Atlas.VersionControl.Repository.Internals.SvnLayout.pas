@@ -1,8 +1,7 @@
-﻿/// <summary>Ort von SVN-Branches neben dem Trunk des Projekts, ohne Prozesse und ohne VCL.</summary>
+﻿/// <summary>Ort von SVN-Branches neben dem Trunk des Projekts, ohne Prozesse und ohne VCL (#1290).</summary>
 /// <remarks>
-/// Ort von SVN-Branches (#1290), ohne Prozesse und ohne VCL. Liegen mehrere
-/// Projekte in einem Repository (^/Kasse/trunk, ^/Packages/Drucken/trunk),
-/// gehört der Branch neben den Trunk des Projekts, nicht an die Wurzel:
+/// Liegen mehrere Projekte in einem Repository (^/Kasse/trunk, ^/Packages/Drucken/trunk), gehört der Branch neben den
+/// Trunk des Projekts, nicht an die Wurzel:
 ///   {projektwurzel} = das Stück vor /trunk, /branches/&lt;x&gt; bzw. /tags/&lt;x&gt; im
 ///   Pfad der Arbeitskopie (svn info: relative-url); ^/Kasse/trunk → ^/Kasse,
 ///   ^/trunk → ^. Ohne erkennbares Layout gibt es keine Projektwurzel.

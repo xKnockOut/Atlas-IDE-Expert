@@ -1,9 +1,7 @@
-﻿/// <summary>Knopf „Skalierung und Texte“ der Designer-Leiste in der IDE.</summary>
+﻿/// <summary>Knopf „Skalierung und Texte“ der Designer-Leiste (#607) in der IDE.</summary>
 /// <remarks>
-/// Knopf „Skalierung und Texte“ der Designer-Leiste (#607) in der IDE: zeigt
-/// das Formular des aktiven Designers im Fenster TAtlasScalePreviewWindow in
-/// einer anderen Skalierung, auf einem kleineren Bildschirm und mit langen
-/// Texten (Grundlage TAtlasIdePreviewTool). Ein Klick in der Liste der Befunde
+/// Zeigt das Formular des aktiven Designers im Fenster TAtlasScalePreviewWindow in einer anderen Skalierung, auf einem
+/// kleineren Bildschirm und mit langen Texten (Grundlage TAtlasIdePreviewTool). Ein Klick in der Liste der Befunde
 /// wählt die Komponente im Designer.
 /// - Texte: Caption von Labels, Knöpfen, Checkboxen und RadioButtons, Items von
 ///   ComboBoxen und ListBoxen; Schrift der Komponente (ParentFont schon

@@ -1,7 +1,5 @@
-﻿/// <summary>Benennt Namen in ///-Blöcken beim Umbenennen mit, nur an sicheren Stellen.</summary>
-/// <remarks>
-/// Namen in ///-Blöcken beim Umbenennen (#2424). Sichere Stellen sind nur
-/// Attributwerte, nie freier Text:
+﻿/// <summary>Benennt Namen in ///-Blöcken beim Umbenennen mit, nur an sicheren Stellen (#2424).</summary>
+/// <remarks>Sichere Stellen sind nur Attributwerte, nie freier Text:
 /// - Parameter: &lt;param name&gt; und &lt;paramref name&gt; im Block über jedem Kopf, in
 ///   dem das Umbenennen den Parameter ändert (Deklaration und Rumpf, #2425);
 ///   gleichnamige Parameter anderer Routinen und Überladungen bleiben.

@@ -1,8 +1,7 @@
-﻿/// <summary>Gemeinsame Typen der Umwandlung „Methode ohne Self“: Ziel, Quellen, Anfrage und Ergebnis.</summary>
+﻿/// <summary>Gemeinsame Typen der Umwandlung „Methode ohne Self“ (#686): Ziel, Quellen, Anfrage und Ergebnis.</summary>
 /// <remarks>
-/// Gemeinsame Typen der Umwandlung „Methode ohne Self“ (#686): Ziel, Quellen, Anfrage und Ergebnis. Die Analyse
-/// (Editing.MethodWithoutSelf.Analysis) und die Umwandlung (Editing.MethodWithoutSelf)
-/// nutzen sie.</remarks>
+/// Die Analyse (Editing.MethodWithoutSelf.Analysis) und die Umwandlung (Editing.MethodWithoutSelf) nutzen sie.
+/// </remarks>
 unit Editing.MethodWithoutSelf.Types;
 
 interface

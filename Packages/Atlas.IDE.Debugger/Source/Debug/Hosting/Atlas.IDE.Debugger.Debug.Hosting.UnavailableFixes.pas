@@ -1,9 +1,6 @@
 ﻿/// <summary>Korrekturen zu „kein Zugriff auf Wert“ (#840) in der IDE, jede erst nach einer Vorschau mit
 /// Bestätigung.</summary>
-/// <remarks>
-/// Korrekturen zu „kein Zugriff auf Wert“ (#840) in der IDE, jede erst nach
-/// einer Vorschau mit Bestätigung. TAtlasIdeDebugUnavailable wählt die Korrektur
-/// zur letzten Erklärung und reicht deren Tatsachen herein:
+/// <remarks>TAtlasIdeDebugUnavailable wählt die Korrektur zur letzten Erklärung und reicht deren Tatsachen herein:
 ///   - ApplyEdit: Einfügungen des Servers über TAtlasDebugHost.ApplyEdit.
 ///   - PrepareRestart: Konfiguration mit Debug-Informationen wählen („Debug“
 ///     zuerst); Zurücksetzen (Reset) und Start (Run) über die Aktionen der IDE.

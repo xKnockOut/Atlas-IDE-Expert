@@ -1,9 +1,6 @@
 ﻿/// <summary>Befehl atlas.server.eventHandlers (#856): alle Ereignis-Handler eines Projekts mit Rumpfposition für „Beim
 /// nächsten Ereignis anhalten“ im IDE-Plugin.</summary>
-/// <remarks>
-/// Befehl atlas.server.eventHandlers (#856): alle Ereignis-Handler eines
-/// Projekts für „Beim nächsten Ereignis anhalten“ im IDE-Plugin.
-/// Argumente: [uri]
+/// <remarks>Argumente: [uri]
 ///   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
 ///     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
 ///     wie bei atlas.server.debugDisplayRules.

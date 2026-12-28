@@ -1,6 +1,6 @@
-﻿/// <summary>Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“, abgelegt über TAtlasIssueLayout.</summary>
+﻿/// <summary>Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“ (#1264), abgelegt über
+/// TAtlasIssueLayout.</summary>
 /// <remarks>
-/// Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“ (#1264), abgelegt über TAtlasIssueLayout:
 ///   Kopf als Karte: Kennung (mit Fortschritt der Checkliste, #1273), Titel, Abzeichen mit den Stimmen (#2457);
 ///   Zusammenfassung mit KI als Karte (#2462): Stand, offene Fragen, nächster Schritt, Units als Links;
 ///   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, dahinter ihre Tests (#2644),
@@ -14,8 +14,7 @@
 /// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zum Anker; die Checkliste führt TAtlasIssueTaskTests,
 /// Abzeichen, Personen und Reaktionen TAtlasIssueReactionsPart.
 /// Sperren mangels Recht (#2437) und „Schreiben abgelehnt“ gelten sofort an den stehenden Steuerelementen (SetLocks):
-/// Ein Neubau verlöre den Bildlauf und gäbe einen Knopf frei, dessen Klick noch läuft (Dialog offen).
-/// </remarks>
+/// Ein Neubau verlöre den Bildlauf und gäbe einen Knopf frei, dessen Klick noch läuft (Dialog offen).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections;
 
 interface

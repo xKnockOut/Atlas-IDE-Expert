@@ -1,10 +1,8 @@
 ﻿/// <summary>Dokumentsynchronisation des LSP: didOpen, didChange (inkrementell und vollständig), didSave und didClose
 /// landen in Reihenfolge im Dokumentspeicher.</summary>
 /// <remarks>
-/// Dokumentsynchronisation des LSP: didOpen, didChange (inkrementell und
-/// vollständig), didSave und didClose landen im Dokumentspeicher.
-/// Die Benachrichtigungen laufen in der Nachrichtenschleife nacheinander, die
-/// Reihenfolge der Änderungen bleibt also erhalten.</remarks>
+/// Die Benachrichtigungen laufen in der Nachrichtenschleife nacheinander, die Reihenfolge der Änderungen bleibt also
+/// erhalten.</remarks>
 unit Lsp.TextDocumentSync;
 
 interface

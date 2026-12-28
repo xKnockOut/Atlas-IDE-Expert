@@ -1,9 +1,6 @@
 ﻿/// <summary>Befehl atlas.server.reassigned (#712): neu zugewiesene Variablen, Parameter und Felder einer Datei für die
 /// Unterstreichung im IDE-Plugin.</summary>
-/// <remarks>
-/// Befehl atlas.server.reassigned (#712): neu zugewiesene Variablen einer Datei
-/// für die Unterstreichung im IDE-Plugin.
-/// Argumente: [uri, {targets: ["locals", "valueParams", …],
+/// <remarks>Argumente: [uri, {targets: ["locals", "valueParams", …],
 ///                   range: {"start": 120, "end": 220}}]
 ///   - targets wie highlight.reassigned.targets im Plugin (locals, loopVars,
 ///     valueParams, varParams, fields); fehlt die Angabe, gelten locals und

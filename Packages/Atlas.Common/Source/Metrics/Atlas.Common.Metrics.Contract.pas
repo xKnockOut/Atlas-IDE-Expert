@@ -1,6 +1,5 @@
 ﻿/// <summary>Contract des Platform-Features Metrics (#66): Kennzahlen je Routine und ihre Zählweise.</summary>
 /// <remarks>
-/// Contract des Platform-Features Metrics (#66): Kennzahlen je Routine.
 ///   - Methodenlänge: Codezeilen vom Kopf bis zum end, ohne Leerzeilen,
 ///     Kommentare, Direktiven und lokale Routinen (die zählen für sich).
 ///   - Verschachtelungstiefe: tiefste Schachtelung von if, case, for, while,

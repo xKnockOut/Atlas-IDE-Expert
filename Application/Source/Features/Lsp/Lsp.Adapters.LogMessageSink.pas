@@ -1,8 +1,5 @@
 ﻿/// <summary>Log-Senke, die Einträge als Benachrichtigung window/logMessage an den Editor schickt (in VS Code im
 /// Ausgabefenster der Erweiterung).</summary>
-/// <remarks>
-/// Log-Senke, die Einträge als Benachrichtigung window/logMessage an den Editor
-/// schickt. VS Code zeigt sie im Ausgabefenster der Erweiterung an.</remarks>
 unit Lsp.Adapters.LogMessageSink;
 
 interface

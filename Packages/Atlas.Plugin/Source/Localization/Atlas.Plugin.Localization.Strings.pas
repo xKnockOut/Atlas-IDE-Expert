@@ -1,10 +1,8 @@
-﻿/// <summary>Oberflächentexte von Atlas auf Deutsch und Englisch als Tabelle statt resourcestring.</summary>
+﻿/// <summary>Oberflächentexte von Atlas auf Deutsch und Englisch als Tabelle statt resourcestring (#446).</summary>
 /// <remarks>
-/// Oberflächentexte von Atlas auf Deutsch und Englisch (#446). Die Sprache
-/// setzt die IDE-Schicht beim Laden nach der Sprache der IDE (Rückfall
-/// Englisch). Bezeichner, Signaturen und XMLDoc-Inhalte werden nie übersetzt.
-/// Statt resourcestring eine Tabelle: Die Sprache wechselt ohne Ressourcen-DLL.
-/// </remarks>
+/// Die Sprache setzt die IDE-Schicht beim Laden nach der Sprache der IDE (Rückfall Englisch). Bezeichner, Signaturen
+/// und XMLDoc-Inhalte werden nie übersetzt. Statt resourcestring eine Tabelle: Die Sprache wechselt ohne
+/// Ressourcen-DLL.</remarks>
 unit Atlas.Plugin.Localization.Strings;
 
 interface

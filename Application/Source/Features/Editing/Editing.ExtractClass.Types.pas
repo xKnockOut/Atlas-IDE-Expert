@@ -1,7 +1,7 @@
-﻿/// <summary>„Klasse herauslösen“: Records für Vorauswahl, Anfrage und Plan.</summary>
+﻿/// <summary>„Klasse herauslösen“ (#2151): Records für Vorauswahl, Anfrage und Plan.</summary>
 /// <remarks>
-/// „Klasse herauslösen“ (#2151): Records für Vorauswahl, Anfrage und Plan. Eigene Unit, damit Candidates,
-/// Checks und Builder ohne Zirkelbezug zu Editing.ExtractClass auskommen (#3096).</remarks>
+/// Eigene Unit, damit Candidates, Checks und Builder ohne Zirkelbezug zu Editing.ExtractClass auskommen (#3096).
+/// </remarks>
 unit Editing.ExtractClass.Types;
 
 interface

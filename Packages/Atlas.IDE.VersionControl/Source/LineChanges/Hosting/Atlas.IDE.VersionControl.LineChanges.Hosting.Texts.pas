@@ -1,7 +1,5 @@
-﻿/// <summary>Ansichtstexte der Änderungsmarken und der Zeilenhistorie auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Ansichtstexte der Änderungsmarken und Zeilenhistorie (#507, #1905) auf Deutsch und Englisch. Die Sprache
-/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Ansichtstexte der Änderungsmarken und der Zeilenhistorie auf Deutsch und Englisch (#507, #1905).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
 
 interface

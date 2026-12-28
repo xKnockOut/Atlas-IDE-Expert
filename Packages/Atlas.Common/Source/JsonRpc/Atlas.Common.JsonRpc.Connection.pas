@@ -1,8 +1,6 @@
 ﻿/// <summary>Nachrichtenschleife einer JSON-RPC-Verbindung mit Lese-Thread, Posteingang und Verteilung an den
 /// Dispatcher.</summary>
 /// <remarks>
-/// Nachrichtenschleife einer Verbindung.
-///
 ///   Lese-Thread      liest Nachrichten vom Transport, führt $/cancelRequest sofort
 ///                    aus, gibt Antworten auf eigene wartende Anfragen an Outgoing
 ///                    (#2620) und stellt alle übrigen Nachrichten in den Posteingang.

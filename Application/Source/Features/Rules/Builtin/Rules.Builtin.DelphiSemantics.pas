@@ -1,7 +1,5 @@
-﻿/// <summary>Stellen, an denen Delphi zur Laufzeit anders arbeitet als Free Pascal.</summary>
-/// <remarks>
-/// Stellen, an denen Delphi zur Laufzeit anders arbeitet als Free Pascal (#2309). Beide übersetzen den Code, die
-/// Tests unter FPC sind grün, erst unter Delphi stimmt das Ergebnis nicht:
+﻿/// <summary>Stellen, an denen Delphi zur Laufzeit anders arbeitet als Free Pascal (#2309).</summary>
+/// <remarks>Beide übersetzen den Code, die Tests unter FPC sind grün, erst unter Delphi stimmt das Ergebnis nicht:
 ///   managed-result-read-before-set  Result vom Typ dynamisches Array oder String wird gelesen, bevor die Funktion
 ///                                   es setzt. Delphi übergibt Result als Variable des Aufrufers (A := F(...)):
 ///                                   SetLength(Result, N) behält dann dessen alte Werte, Result := Result + ...
@@ -21,8 +19,7 @@
 ///                                   an einer Stelle mit Überlaufprüfung (kein {$Q-}/{$OVERFLOWCHECKS OFF} davor). Im
 ///                                   Debug-Build bricht der gewollte Überlauf mit EIntOverflow ab; typisch ist eine
 ///                                   {$Q-}-Klammer um die falsche Routine. Ein 32-Bit-Produkt mit UInt64(...) bzw.
-///                                   Int64(...) läuft nicht über und bleibt still.
-/// </remarks>
+///                                   Int64(...) läuft nicht über und bleibt still.</remarks>
 unit Rules.Builtin.DelphiSemantics;
 
 interface

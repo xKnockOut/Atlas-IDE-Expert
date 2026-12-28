@@ -1,9 +1,9 @@
-﻿/// <summary>Entscheidungen des Schrittfilters außerhalb von Urteil und Ablauf, ohne IDE prüfbar.</summary>
+﻿/// <summary>Entscheidungen des Schrittfilters (#850) außerhalb von Urteil und Ablauf, ohne IDE prüfbar
+/// (#1967).</summary>
 /// <remarks>
-/// Entscheidungen des Schrittfilters (#850) außerhalb von Urteil und Ablauf, ohne IDE prüfbar (#1967): was ein F7
-/// für den Lauf bedeutet, ob ein Haltepunkt des Benutzers an der neuen Routine steht und wie „Routine überspringen“
-/// bzw. „nicht mehr überspringen“ die Muster ändern, und welche Eingabe im Fenster „Schrittfilter“ ein Muster
-/// anfügen oder ersetzen darf. Atlas.IDE.Debugger.Debug.Hosting.StepFilter fragt Debugger, Editor und Server
+/// Was ein F7 für den Lauf bedeutet, ob ein Haltepunkt des Benutzers an der neuen Routine steht und wie „Routine
+/// überspringen“ bzw. „nicht mehr überspringen“ die Muster ändern, und welche Eingabe im Fenster „Schrittfilter“ ein
+/// Muster anfügen oder ersetzen darf. Atlas.IDE.Debugger.Debug.Hosting.StepFilter fragt Debugger, Editor und Server
 /// und meldet die Texte.</remarks>
 unit Atlas.IDE.Debugger.Debug.StepFilterEdit;
 

@@ -1,6 +1,6 @@
-﻿/// <summary>Gewähltes Issue im Fenster „Atlas-Issue“ laden und zeigen: erst der letzte Stand, dann frisch.</summary>
+﻿/// <summary>Gewähltes Issue im Fenster „Atlas-Issue“ laden und zeigen: erst der letzte Stand, dann frisch
+/// (#1264).</summary>
 /// <remarks>
-/// Gewähltes Issue im Fenster „Atlas-Issue“ laden und zeigen (#1264).
 /// - Sofort der letzte Stand aus dem Zwischenspeicher, dann die Abfrage im
 ///   Hintergrund; frisch geladen ersetzt ihn, ohne Netz bleibt er mit Grund
 ///   stehen.

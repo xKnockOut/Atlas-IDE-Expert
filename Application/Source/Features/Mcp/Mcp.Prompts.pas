@@ -1,10 +1,8 @@
-﻿/// <summary>MCP-Prompts und Ressourcen mit Vorlage.</summary>
+﻿/// <summary>MCP-Prompts und Ressourcen mit Vorlage (#1357).</summary>
 /// <remarks>
-/// MCP-Prompts und Ressourcen mit Vorlage (#1357). Prompts sind fertige
-/// Arbeitsabläufe, die MCP-Clients als Befehle anbieten (Claude Code als Schrägstrich-Befehle)
-/// (/mcp__atlas__unit_review UI.Auftrag). prompts/get liefert eine Nachricht
-/// mit Anleitung und den Ergebnissen der nötigen Werkzeuge, damit der KI-Assistent nicht
-/// erst einzeln nachfragen muss:
+/// Prompts sind fertige Arbeitsabläufe, die MCP-Clients als Befehle anbieten (Claude Code als Schrägstrich-Befehle)
+/// (/mcp__atlas__unit_review UI.Auftrag). prompts/get liefert eine Nachricht mit Anleitung und den Ergebnissen der
+/// nötigen Werkzeuge, damit der KI-Assistent nicht erst einzeln nachfragen muss:
 ///
 ///   unit_review (unit)          Gliederung, Befunde, Metriken über Grenzwert, ungenutzter Code, Konventionen
 ///   explain_form (file)         Komponentenbaum, Ereignis-Handler mit Rümpfen, Datenbindungen

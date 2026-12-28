@@ -1,7 +1,5 @@
-﻿/// <summary>Texte von „Bezeichner mitziehen“ im Editor auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte von „Bezeichner mitziehen“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Texte von „Bezeichner mitziehen“ im Editor (#3093) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Editor.LinkedEditing.Hosting.Texts;
 
 interface

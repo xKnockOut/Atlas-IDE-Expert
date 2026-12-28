@@ -1,18 +1,13 @@
 ﻿/// <summary>Startet den Compiler unter Windows unsichtbar und liest stdout und stderr zeilenweise über eine Pipe
 /// (#40).</summary>
 /// <remarks>
-/// Startet den Compiler unsichtbar und liest stdout und stderr über eine Pipe
-/// (#40). Der Server spricht über die eigenen Standardkanäle mit dem Editor;
-/// der Kindprozess bekommt deshalb keine Eingabe und schreibt nur in die Pipe.
-/// Die Ausgabe von dcc32/dcc64 ist im ANSI-Zeichensatz des Systems kodiert, die
-/// des eigenen Servers in UTF-8 (Utf8Output).
-/// Cancel beendet laufende Prozesse per TerminateProcess:
-/// Damit schließt sich das Schreibende der Pipe, ReadFile endet, und Run löst
-/// ECompilerCancelled aus. Startet der Prozess selbst weitere, hielten diese die
-/// Pipe offen und liefen weiter: Mit WholeTree läuft er deshalb in einem Job,
-/// und Cancel beendet den ganzen Job. Endet der Prozess von selbst, beendet ein
-/// Wächter (TProcessEndWatch) den Job: Was er zurückließ, hält das Lesen dann
-/// nicht mehr auf, und was er schrieb, steht noch in der Pipe.</remarks>
+/// Der Server spricht über die eigenen Standardkanäle mit dem Editor; der Kindprozess bekommt deshalb keine Eingabe
+/// und schreibt nur in die Pipe. Die Ausgabe von dcc32/dcc64 ist im ANSI-Zeichensatz des Systems kodiert, die des
+/// eigenen Servers in UTF-8 (Utf8Output). Cancel beendet laufende Prozesse per TerminateProcess: Damit schließt sich
+/// das Schreibende der Pipe, ReadFile endet, und Run löst ECompilerCancelled aus. Startet der Prozess selbst weitere,
+/// hielten diese die Pipe offen und liefen weiter: Mit WholeTree läuft er deshalb in einem Job, und Cancel beendet den
+/// ganzen Job. Endet der Prozess von selbst, beendet ein Wächter (TProcessEndWatch) den Job: Was er zurückließ, hält
+/// das Lesen dann nicht mehr auf, und was er schrieb, steht noch in der Pipe.</remarks>
 unit Atlas.Windows.Compiler.Adapters.ProcessRunner;
 
 interface

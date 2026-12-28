@@ -1,7 +1,5 @@
-﻿/// <summary>Grenzfälle als [TestCase] in die Testunit übernehmen.</summary>
-/// <remarks>
-/// Grenzfälle als [TestCase] in die Testunit übernehmen (#2173). Befehl atlas.server.boundaryTests
-/// [uri, zeile, fälle, kommentar?, platzhalter?]:
+﻿/// <summary>Grenzfälle als [TestCase] in die Testunit übernehmen (#2173).</summary>
+/// <remarks>Befehl atlas.server.boundaryTests [uri, zeile, fälle, kommentar?, platzhalter?]:
 ///   uri, zeile: die Routine in der Unit (zeile 0-basiert, irgendwo in der Routine);
 ///   fälle: [{name, values: [..Werte aller Parameter..], expected}], expected '' bei Prozeduren;
 ///   kommentar (optional): Zeile über den Fällen ohne //, etwa „heutiges Verhalten, nicht geprüft“;

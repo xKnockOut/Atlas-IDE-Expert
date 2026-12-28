@@ -1,7 +1,6 @@
-﻿/// <summary>Tasten beim Mitziehen eines Bezeichners, ohne Open Tools API und VCL.</summary>
-/// <remarks>
-/// Tasten beim Mitziehen eines Bezeichners (#658), ohne Open Tools API und VCL: was eine Taste bzw. ein Zeichen in
-/// der Sitzung auslöst. Was die Taste aus dem Namen macht, rechnet Atlas.IDE.Editor.LinkedEditing.Ranges.
+﻿/// <summary>Tasten beim Mitziehen eines Bezeichners (#658), ohne Open Tools API und VCL.</summary>
+/// <remarks>Was eine Taste bzw. ein Zeichen in der Sitzung auslöst. Was die Taste aus dem Namen macht, rechnet
+/// Atlas.IDE.Editor.LinkedEditing.Ranges.
 /// - Mit Strg, Alt oder Umschalt (Wort löschen, Rückgängig …) arbeitet die IDE; Follow bzw. der Takt ziehen nach.
 /// - Esc beendet eine laufende Sitzung und stellt bei einem Konflikt den alten Namen wieder her; Enter beendet sie
 ///   ohne Zeilenumbruch. Rücktaste und Entf bearbeiten den Namen.

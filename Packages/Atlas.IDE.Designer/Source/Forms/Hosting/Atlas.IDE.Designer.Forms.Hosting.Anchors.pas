@@ -1,13 +1,9 @@
-﻿/// <summary>Befehl „Anchors vorschlagen …“ im Menü „Anordnen“ in der IDE.</summary>
+﻿/// <summary>Befehl „Anchors vorschlagen …“ (#727) im Menü „Anordnen“ in der IDE.</summary>
 /// <remarks>
-/// Befehl „Anchors vorschlagen …“ (#727) im Menü „Anordnen“ in der IDE: für
-/// die markierten Steuerelemente, ohne Auswahl für alle des Formulars. Je
-/// Parent rechnet TAtlasAnchorSuggest mit allen Geschwistern (für Reihen und
-/// Labels mit FocusControl); der Dialog (TAtlasAnchorDialog) zeigt die
-/// Vorschläge, solange er offen ist, auch als Umrisse mit „L T R B“ im
-/// Designer. „Übernehmen“ setzt die angehakten, „Anchors rückgängig“ stellt
-/// die alten Werte her.
-/// Füllend sind Steuerelemente, deren Klasse oder eine Vorfahrklasse in
+/// Für die markierten Steuerelemente, ohne Auswahl für alle des Formulars. Je Parent rechnet TAtlasAnchorSuggest mit
+/// allen Geschwistern (für Reihen und Labels mit FocusControl); der Dialog (TAtlasAnchorDialog) zeigt die Vorschläge,
+/// solange er offen ist, auch als Umrisse mit „L T R B“ im Designer. „Übernehmen“ setzt die angehakten, „Anchors
+/// rückgängig“ stellt die alten Werte her. Füllend sind Steuerelemente, deren Klasse oder eine Vorfahrklasse in
 /// designer.suggestAnchors.fillClasses steht. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.Anchors;
 

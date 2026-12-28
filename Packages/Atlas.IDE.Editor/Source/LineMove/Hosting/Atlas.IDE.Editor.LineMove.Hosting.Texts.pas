@@ -1,7 +1,5 @@
-﻿/// <summary>Texte von „Zeilen verschieben und duplizieren“ auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte von „Zeilen verschieben und duplizieren“ (#634) auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Texte von „Zeilen verschieben und duplizieren“ (#634) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Editor.LineMove.Hosting.Texts;
 
 interface

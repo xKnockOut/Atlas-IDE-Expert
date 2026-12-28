@@ -1,9 +1,8 @@
 ﻿/// <summary>Stacktraces für die Sicherung im IDE-Prozess, damit sich ein Fehler bis zur Codezeile zurückverfolgen
-/// lässt.</summary>
+/// lässt (#493).</summary>
 /// <remarks>
-/// Stacktraces für die Sicherung (#493) im IDE-Prozess. Ohne sie nannte jede
-/// Fehlerzeile nur Klasse und Meldung, und eine ausgelöste Sicherung ließ sich
-/// nicht bis zur Codezeile zurückverfolgen.
+/// Ohne sie nannte jede Fehlerzeile nur Klasse und Meldung, und eine ausgelöste Sicherung ließ sich nicht bis zur
+/// Codezeile zurückverfolgen.
 /// - Install meldet einen Vectored Exception Handler an. Er läuft bei jeder
 ///   Ausnahme im Prozess, bevor der Stapel abgebaut wird, nimmt die
 ///   Rücksprungadressen auf (RtlCaptureStackBackTrace, ohne Speicher) und legt

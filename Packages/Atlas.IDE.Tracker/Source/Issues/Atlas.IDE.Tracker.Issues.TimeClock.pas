@@ -1,6 +1,5 @@
-﻿/// <summary>Uhr für die Zeit des aktuellen Issues, ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Uhr für die Zeit des aktuellen Issues (#1267), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Uhr für die Zeit des aktuellen Issues (#1267), ohne VCL und Open Tools API.
 /// - Activity meldet aktive Arbeit (Eingabe in der IDE, Debugger-Lauf) zum
 ///   Zeitpunkt AAt. Zwischen zwei Meldungen mit höchstens IdleMinutes Abstand
 ///   läuft die Uhr; ein längerer Abstand ist Leerlauf: Die Spanne endet bei der

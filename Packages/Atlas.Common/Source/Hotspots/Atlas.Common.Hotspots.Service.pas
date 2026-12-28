@@ -1,9 +1,6 @@
 ﻿/// <summary>Hotspots je Projekt (#1354) für Fenster, Bericht, Kommandozeile und get_hotspots: ein Dienst, dieselben
 /// Zahlen.</summary>
 /// <remarks>
-/// Hotspots je Projekt (#1354) für Fenster, Bericht, Kommandozeile und
-/// get_hotspots: ein Dienst, dieselben Zahlen.
-///
 /// - Umfang wie die Architekturübersicht (#1118): Units des Index, deren Datei
 ///   in ARequest.Files steht (leer = alle), nie Bibliotheks-Units, nie
 ///   Packages (.dpk), Ausschlüsse aus architecture.exclude; nur Dateien unter

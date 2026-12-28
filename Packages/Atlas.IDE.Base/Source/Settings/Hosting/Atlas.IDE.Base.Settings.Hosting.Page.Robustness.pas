@@ -1,6 +1,4 @@
-﻿/// <summary>Reiter „Robustheit“: Einfrier-Wächter, Blockierschutz und Sicherung.</summary>
-/// <remarks>
-/// Reiter „Robustheit“: Einfrier-Wächter (#501), Blockierschutz und Sicherung (#493).</remarks>
+﻿/// <summary>Reiter „Robustheit“: Einfrier-Wächter (#501), Blockierschutz und Sicherung (#493).</summary>
 unit Atlas.IDE.Base.Settings.Hosting.Page.Robustness;
 
 interface

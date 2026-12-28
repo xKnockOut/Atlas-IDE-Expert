@@ -1,9 +1,8 @@
 ﻿/// <summary>Befehl atlas.server.enclosingConditions (#1878): „Warum bin ich hier?“ beim Debug-Halt; die umgebenden
 /// Steueranweisungen von innen nach außen mit ihren Bedingungen.</summary>
 /// <remarks>
-/// Befehl atlas.server.enclosingConditions (#1878): „Warum bin ich hier?“ beim
-/// Debug-Halt. Die Steueranweisungen, die die Zeile des Halts umgeben, von innen
-/// nach außen bis zur Routine, höchstens ADepth Stück:
+/// Die Steueranweisungen, die die Zeile des Halts umgeben, von innen nach außen bis zur Routine, höchstens ADepth
+/// Stück:
 ///   if (Zweig then oder else), while, repeat … until, for (Variable, Grenzen),
 ///   for … in (Variable, Sammlung), case (Selektor und gewählter Zweig) und with
 ///   (nur als Hinweis).

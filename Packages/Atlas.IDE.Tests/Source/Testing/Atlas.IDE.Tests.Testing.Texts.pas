@@ -1,8 +1,7 @@
-﻿/// <summary>Texte der Root des Moduls Tests (Meldungen, Linsen, Listen) auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte der Root des Moduls Tests (Meldungen, Linsen, Listen) auf Deutsch und Englisch (#1455).</summary>
 /// <remarks>
-/// Texte der Root des Moduls Tests (Meldungen, Linsen, Listen) auf Deutsch und Englisch (#1455). Die Sprache
-/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Tests.Testing.Texts;
 
 interface

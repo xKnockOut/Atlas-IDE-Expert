@@ -1,7 +1,7 @@
-﻿/// <summary>Typ ändern über den Datenfluss.</summary>
+﻿/// <summary>Typ ändern über den Datenfluss (#2153).</summary>
 /// <remarks>
-/// Typ ändern über den Datenfluss (#2153): Ein Feld, eine Variable, eine Inline-Variable, ein Parameter, ein
-/// Rückgabetyp oder eine Property bekommt einen neuen Typ, und jede Deklaration, die denselben Wert hält, zieht mit.
+/// Ein Feld, eine Variable, eine Inline-Variable, ein Parameter, ein Rückgabetyp oder eine Property bekommt einen
+/// neuen Typ, und jede Deklaration, die denselben Wert hält, zieht mit.
 ///   - Ausbreitung: Von der Deklaration aus folgt der Lauf dem Datenfluss in beide Richtungen (Woher und Wohin,
 ///     TChangeTypeFlow). Eine verbundene Deklaration des Projekts mit genau dem alten Typ wird geändert und breitet
 ///     sich weiter aus; jede Deklaration nur einmal, damit Zyklen enden. Parameter und Rückgabetypen ziehen alle

@@ -1,7 +1,6 @@
-﻿/// <summary>Datenkonstrukt der Auswahl für die Brotkrumenleiste der Datenbindung, ohne VCL und Windows.</summary>
+﻿/// <summary>Datenkonstrukt der Auswahl für die Brotkrumenleiste der Datenbindung (#610), ohne VCL und
+/// Windows.</summary>
 /// <remarks>
-/// Datenkonstrukt der Auswahl für die Brotkrumenleiste der Datenbindung
-/// (#610), ohne VCL und Windows.
 /// - Eingabe: Objekte des Formulars und der geöffneten Datenmodule mit ihren
 ///   Verweisen (Connection, SQLConnection, DataSet, ProviderName,
 ///   MasterSource, DataSource, ListSource), Feldern (DataField, ListField,

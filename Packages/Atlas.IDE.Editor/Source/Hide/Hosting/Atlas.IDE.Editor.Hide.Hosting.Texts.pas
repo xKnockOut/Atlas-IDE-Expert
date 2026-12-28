@@ -1,7 +1,5 @@
-﻿/// <summary>Oberflächentexte des Features Ausblenden auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte des Features Ausblenden (#628) auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
+﻿/// <summary>Oberflächentexte des Features Ausblenden (#628) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Editor.Hide.Hosting.Texts;
 

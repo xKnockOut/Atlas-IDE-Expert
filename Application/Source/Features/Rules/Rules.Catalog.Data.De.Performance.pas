@@ -35,10 +35,11 @@ const
     '{',
     '      "id": "setlength-in-loop",',
     '      "name": "Array wächst in der Schleife um je ein Element",',
-    '      "description": "SetLength(A, Length(A) + 1) in einer Schleife kopiert das dynamische Array bei jedem Durchlauf. Die Regel meldet nur, wenn A sicher ein dynamisches Array ist (array of, TArray<T>' +
-    ', ein Array-Typ der Datei oder ein bekannter RTL-Typ wie TBytes), nie bei Strings. In einer for-Schleife ist die Anzahl bekannt: Die Meldung nennt sie, und ist A eine lokale Variable, die vor der Schl' +
-    'eife nicht benutzt und darin nur als A[High(A)] bzw. A[Length(A) - 1] beschrieben wird, setzt die Schnellkorrektur die Länge einmal vor der Schleife und indiziert mit der Schleifenvariable. Sonst die ' +
-    'Werte in einer TList<T> sammeln."',
+    '      "description": "SetLength(A, Length(A) + 1) in einer Schleife fordert bei jedem Durchlauf Speicher an, eine vorab gesetzte Länge nur einmal; kann der Block nicht an Ort und Stelle wachsen, wird ' +
+    'das Array dabei auch kopiert. Anhängen mit A := A + [X] kostet etwa dasselbe und wird nicht gemeldet. Die Regel meldet nur, wenn A sicher ein dynamisches Array ist (array of, TArray<T>, ein Array-Typ ' +
+    'der Datei oder ein bekannter RTL-Typ wie TBytes), nie bei Strings. In einer for-Schleife ist die Anzahl bekannt: Die Meldung nennt sie, und ist A eine lokale Variable, die vor der Schleife nicht benut' +
+    'zt und darin nur als A[High(A)] bzw. A[Length(A) - 1] beschrieben wird, setzt die Schnellkorrektur die Länge einmal vor der Schleife und indiziert mit der Schleifenvariable. Sonst die Werte in einer T' +
+    'List<T> sammeln."',
     '    },',
     '{',
     '      "id": "linear-lookup-in-loop",',

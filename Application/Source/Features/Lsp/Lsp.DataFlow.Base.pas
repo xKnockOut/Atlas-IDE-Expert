@@ -1,9 +1,6 @@
 ﻿/// <summary>Datenfluss (#690), Grundstufe eines Laufs: löst Symbole auf, findet Vorkommen und Parameter, sammelt die
 /// Quellen eines Werts und fasst gleiche Stellen zu einem Knoten zusammen.</summary>
-/// <remarks>
-/// Datenfluss (#690): Grundstufe eines Laufs. Löst Symbole auf, findet Vorkommen und Parameter, sammelt die
-/// Quellen eines Werts und fasst gleiche Stellen zu einem Knoten zusammen. Woher steht in .Sources, Wohin in
-/// .Targets.</remarks>
+/// <remarks>Woher steht in .Sources, Wohin in .Targets.</remarks>
 unit Lsp.DataFlow.Base;
 
 interface

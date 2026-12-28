@@ -1,6 +1,5 @@
-﻿/// <summary>Formularweite Eigenschaftssuche, ohne VCL und Windows.</summary>
+﻿/// <summary>Formularweite Eigenschaftssuche (#524), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Formularweite Eigenschaftssuche (#524), ohne VCL und Windows:
 /// - Bedingungen als Text: „Font.Name = 'Tahoma'“, „Visible = False“,
 ///   „Klasse = TDBGrid“, „Caption enthält 'Kunde'“, „Hint gesetzt“,
 ///   „Hint nicht gesetzt“, „Tag &lt;&gt; 0“; mehrere mit „und“. Englisch ebenso

@@ -1,9 +1,6 @@
-﻿/// <summary>Fenster der Schnellleiste über einer Mehrfachauswahl im Designer.</summary>
-/// <remarks>
-/// Fenster der Schnellleiste über einer Mehrfachauswahl im Designer (#735):
-/// schmale Leiste mit Knöpfen, gehört dem Hauptfenster der IDE und nimmt nie
-/// den Fokus (wie die Griffe TAtlasDesignerHandles), damit der Designer die
-/// Auswahl behält.
+﻿/// <summary>Fenster der Schnellleiste über einer Mehrfachauswahl im Designer (#735).</summary>
+/// <remarks>Schmale Leiste mit Knöpfen, gehört dem Hauptfenster der IDE und nimmt nie den Fokus (wie die Griffe
+/// TAtlasDesignerHandles), damit der Designer die Auswahl behält.
 /// - Knopf: Text (fett, kursiv), Zustand aus TAtlasBarState (an = gefüllt,
 ///   gemischt = halb gefüllt, None = grau und ohne Wirkung), optional ein
 ///   Farbstreifen unter dem Text und ein Trennstrich davor.

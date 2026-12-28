@@ -1,17 +1,12 @@
-﻿/// <summary>Knopf „Gleiche auswählen“ der Designer-Leiste in der IDE.</summary>
+﻿/// <summary>Knopf „Gleiche auswählen“ der Designer-Leiste (#738) in der IDE.</summary>
 /// <remarks>
-/// Knopf „Gleiche auswählen“ der Designer-Leiste (#738) in der IDE: Menü mit
-/// gleicher Klasse, Klasse und Nachfahren, gleichem Elternelement, Kindern,
-/// allen Nachkommen, gleichem Eigenschaftswert und Handler (Untermenüs mit den
-/// Werten des Bezugs) und „Auswahl umkehren“; jeder Eintrag nennt die
-/// Trefferzahl. Bezug ist die zuerst gewählte Komponente. Die Komponenten
-/// kommen aus dem Designer (Klassenkette über RTTI, Elternelement), Werte und
-/// Handler aus dem Formulartext (nur gespeicherte, also keine Vorgaben). Die
-/// Treffer merkt sich das Menü als Namen: Beim Klick sucht Atlas die
-/// Komponenten neu, mit Umschalt ergänzt das Ergebnis die Auswahl. Darunter
-/// die Auswahlsätze des Formulars (#739, TAtlasIdeSelectionSets); sie stehen
-/// auch ohne Auswahl und ohne designer.selectSimilar im Menü.
-/// Nur im Hauptthread.</remarks>
+/// Menü mit gleicher Klasse, Klasse und Nachfahren, gleichem Elternelement, Kindern, allen Nachkommen, gleichem
+/// Eigenschaftswert und Handler (Untermenüs mit den Werten des Bezugs) und „Auswahl umkehren“; jeder Eintrag nennt die
+/// Trefferzahl. Bezug ist die zuerst gewählte Komponente. Die Komponenten kommen aus dem Designer (Klassenkette über
+/// RTTI, Elternelement), Werte und Handler aus dem Formulartext (nur gespeicherte, also keine Vorgaben). Die Treffer
+/// merkt sich das Menü als Namen: Beim Klick sucht Atlas die Komponenten neu, mit Umschalt ergänzt das Ergebnis die
+/// Auswahl. Darunter die Auswahlsätze des Formulars (#739, TAtlasIdeSelectionSets); sie stehen auch ohne Auswahl und
+/// ohne designer.selectSimilar im Menü. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.Select;
 
 interface

@@ -1,8 +1,6 @@
-﻿/// <summary>Texte von Blockkommentar, Einfügen mit uses und Einfügen als Delphi-Typen im Editor, deutsch und
-/// englisch.</summary>
-/// <remarks>
-/// Texte von „Blockkommentar, Einfügen mit uses und Einfügen als Delphi-Typen“ im Editor (#3093, #2558) auf Deutsch
-/// und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Texte von Blockkommentar, Einfügen mit uses und Einfügen als Delphi-Typen im Editor, deutsch und englisch
+/// (#3093, #2558).</summary>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Editor.Typing.Hosting.Texts;
 
 interface

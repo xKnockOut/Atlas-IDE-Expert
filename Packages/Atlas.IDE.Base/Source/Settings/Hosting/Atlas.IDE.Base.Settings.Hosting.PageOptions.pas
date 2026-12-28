@@ -1,8 +1,8 @@
 ﻿/// <summary>Haken der Optionsseite „Atlas“ zu anderen Teilen der IDE-Schicht.</summary>
 /// <remarks>
-/// Haken der Optionsseite „Atlas“ zu anderen Teilen der IDE-Schicht: Version des Servers (#227), Projektdatei .atlas
-/// (#486), Export, Import und „Alles zurücksetzen“ (#723), F1 zur Einstellung unter dem Fokus (#1886), Symbolindex
-/// (#492). Ohne Zustand; die Seite hält die Methodenreferenzen.</remarks>
+/// Version des Servers (#227), Projektdatei .atlas (#486), Export, Import und „Alles zurücksetzen“ (#723), F1 zur
+/// Einstellung unter dem Fokus (#1886), Symbolindex (#492). Ohne Zustand; die Seite hält die Methodenreferenzen.
+/// </remarks>
 unit Atlas.IDE.Base.Settings.Hosting.PageOptions;
 
 interface

@@ -20,7 +20,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Komponenten](#gruppe-components) | 9 |
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
-| [Stil und Metriken](#gruppe-style) | 58 |
+| [Stil und Metriken](#gruppe-style) | 59 |
 | [Packages und Tests](#gruppe-packages) | 40 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
@@ -432,6 +432,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`redundant-begin-end`](#redundant-begin-end) | begin … end um eine einzelne Anweisung | Code Smell | Hinweis |
 | [`with-statement`](#with-statement) | with-Anweisung | Code Smell | Hinweis |
 | [`metric-method-length`](#metric-method-length) | Methode zu lang | Code Smell | Hinweis |
+| [`metric-routine-span`](#metric-routine-span) | Routine samt lokalen Routinen zu lang | Code Smell | Hinweis |
 | [`metric-nesting-depth`](#metric-nesting-depth) | Zu tief verschachtelt | Code Smell | Hinweis |
 | [`metric-cyclomatic-complexity`](#metric-cyclomatic-complexity) | Zyklomatische Komplexität zu hoch | Code Smell | Hinweis |
 | [`metric-cognitive-complexity`](#metric-cognitive-complexity) | Kognitive Komplexität zu hoch | Code Smell | Hinweis |
@@ -2997,7 +2998,7 @@ end;
 
 **Array wächst in der Schleife um je ein Element** · Code Smell · Hinweis · Gruppe Performance
 
-SetLength(A, Length(A) + 1) in einer Schleife kopiert das dynamische Array bei jedem Durchlauf. Die Regel meldet nur, wenn A sicher ein dynamisches Array ist (array of, TArray<T>, ein Array-Typ der Datei oder ein bekannter RTL-Typ wie TBytes), nie bei Strings. In einer for-Schleife ist die Anzahl bekannt: Die Meldung nennt sie, und ist A eine lokale Variable, die vor der Schleife nicht benutzt und darin nur als A[High(A)] bzw. A[Length(A) - 1] beschrieben wird, setzt die Schnellkorrektur die Länge einmal vor der Schleife und indiziert mit der Schleifenvariable. Sonst die Werte in einer TList<T> sammeln.
+SetLength(A, Length(A) + 1) in einer Schleife fordert bei jedem Durchlauf Speicher an, eine vorab gesetzte Länge nur einmal; kann der Block nicht an Ort und Stelle wachsen, wird das Array dabei auch kopiert. Anhängen mit A := A + [X] kostet etwa dasselbe und wird nicht gemeldet. Die Regel meldet nur, wenn A sicher ein dynamisches Array ist (array of, TArray<T>, ein Array-Typ der Datei oder ein bekannter RTL-Typ wie TBytes), nie bei Strings. In einer for-Schleife ist die Anzahl bekannt: Die Meldung nennt sie, und ist A eine lokale Variable, die vor der Schleife nicht benutzt und darin nur als A[High(A)] bzw. A[Length(A) - 1] beschrieben wird, setzt die Schnellkorrektur die Länge einmal vor der Schleife und indiziert mit der Schleifenvariable. Sonst die Werte in einer TList<T> sammeln.
 
 Mit Treffer:
 
@@ -3252,6 +3253,52 @@ begin
   Convert;
   Save;
 end;
+```
+
+<a id="metric-routine-span"></a>
+### metric-routine-span
+
+**Routine samt lokalen Routinen zu lang** · Code Smell · Hinweis · Gruppe Stil und Metriken
+
+Die Routine hat einschließlich ihrer lokalen Routinen mehr Codezeilen als der Grenzwert (Vorgabe 120). metric-method-length zählt lokale Routinen nicht mit; eine Methode kann darin also beliebig wachsen. Lokale Routinen teilen sich ihren Zustand über die Variablen der äußeren Routine, ohne dass eine Signatur das zeigt, und lassen sich weder einzeln testen noch wiederverwenden. Sie gehören in Methoden einer kleinen Klasse, deren Felder die gemeinsamen Variablen halten. Gezählt wird vom Kopf bis zum end ohne Leerzeilen, Kommentare und Compiler-Direktiven; gemeldet wird nur die äußere Routine, und nur, wenn sie lokale Routinen hat (sonst gilt metric-method-length). Experimentell: nur im Profil strict oder in atlas.json eingeschaltet. Den Grenzwert setzt die Option max, z. B. "rules": {"metric-routine-span": {"max": 150}}.
+
+Experimentell: Die Regel läuft nur im Profil `strict` oder wenn sie unter `rules` einen Schweregrad bekommt.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `max` | integer | `120` | Höchstens so viele Codezeilen samt lokalen Routinen. |
+
+Mit Treffer:
+
+```pascal
+procedure TPruefung.Run;
+var
+  mZeilen: TArray<string>;
+
+  procedure Lesen;    // 50 lines, writes mZeilen
+  procedure Pruefen;  // 60 lines, reads mZeilen
+  procedure Melden;   // 30 lines, reads mZeilen
+
+begin
+  Lesen;
+  Pruefen;
+  Melden;
+end;
+```
+
+Richtig:
+
+```pascal
+type
+  TPruefungLauf = class
+  private
+    FZeilen: TArray<string>;
+    procedure Lesen;
+    procedure Pruefen;
+    procedure Melden;
+  public
+    procedure Run;
+  end;
 ```
 
 <a id="metric-nesting-depth"></a>

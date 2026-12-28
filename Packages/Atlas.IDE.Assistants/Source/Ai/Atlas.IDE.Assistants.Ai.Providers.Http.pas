@@ -1,14 +1,11 @@
-﻿/// <summary>HTTPS für die KI-Anbieter über THTTPClient, aus einem Hintergrund-Thread, mit Abbruch und
-/// Zeitgrenze.</summary>
+﻿/// <summary>HTTPS für die KI-Anbieter über THTTPClient, aus einem Hintergrund-Thread, mit Abbruch und Zeitgrenze
+/// (#1922).</summary>
 /// <remarks>
-/// HTTPS für die KI-Anbieter (#1922) über THTTPClient, aus einem
-/// Hintergrund-Thread. Wie die Abfragen des Build-Servers: asynchron, beendet
-/// beim Abbruchsignal des Plugins (TAtlasShutdown), bei Cancel oder nach der
-/// Zeitgrenze; Client und Streams werden erst nach dem Ende einer abgebrochenen
-/// Anfrage freigegeben (TAtlasAsyncWait.AwaitSettled). Die Antwort liest ein
-/// Stream mit Größengrenze.
-/// Keine Cookies und keine Weiterleitungen: Der Schlüssel geht nur an die
-/// eingetragene Adresse. Weder Adresse noch Köpfe kommen ins Protokoll.</remarks>
+/// Wie die Abfragen des Build-Servers: asynchron, beendet beim Abbruchsignal des Plugins (TAtlasShutdown), bei Cancel
+/// oder nach der Zeitgrenze; Client und Streams werden erst nach dem Ende einer abgebrochenen Anfrage freigegeben
+/// (TAtlasAsyncWait.AwaitSettled). Die Antwort liest ein Stream mit Größengrenze. Keine Cookies und keine
+/// Weiterleitungen: Der Schlüssel geht nur an die eingetragene Adresse. Weder Adresse noch Köpfe kommen ins Protokoll.
+/// </remarks>
 unit Atlas.IDE.Assistants.Ai.Providers.Http;
 
 interface

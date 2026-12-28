@@ -1,9 +1,8 @@
 ﻿/// <summary>Warteschlange von Aufträgen der KI-Assistenten mit Kennung, ohne Windows und VCL.</summary>
 /// <remarks>
-/// Warteschlange von Aufträgen der KI-Assistenten mit Kennung, ohne Windows und VCL: wartende Änderungen (#2605) und
-/// offene Fragen (#2620). Die Einträge stehen in der Reihenfolge ihres Eingangs; die Ableitung sagt mit KeyOf, welche
-/// Kennung ein Eintrag hat, und ergänzt, was nur sie braucht (nächste Frage, Änderungen je Datei). Nicht threadsicher:
-/// Beide Besitzer leben im Hauptthread des Plugins.</remarks>
+/// Wartende Änderungen (#2605) und offene Fragen (#2620). Die Einträge stehen in der Reihenfolge ihres Eingangs; die
+/// Ableitung sagt mit KeyOf, welche Kennung ein Eintrag hat, und ergänzt, was nur sie braucht (nächste Frage,
+/// Änderungen je Datei). Nicht threadsicher: Beide Besitzer leben im Hauptthread des Plugins.</remarks>
 unit Atlas.IDE.Assistants.Access.Queue;
 
 interface

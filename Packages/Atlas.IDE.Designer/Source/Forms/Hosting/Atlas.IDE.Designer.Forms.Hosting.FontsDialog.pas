@@ -1,7 +1,5 @@
-﻿/// <summary>Dialoge „Schriften und Farben“, reine VCL.</summary>
-/// <remarks>
-/// Dialoge „Schriften und Farben“ (#741), reine VCL.
-/// Übersicht mit zwei Seiten:
+﻿/// <summary>Dialoge „Schriften und Farben“ (#741), reine VCL.</summary>
+/// <remarks>Übersicht mit zwei Seiten:
 ///   Schriften (3) | Farben (2)
 ///   Schrift            Selbst gesetzt  Geerbt  Hinweis
 ///   Segoe UI 9         1               2       Schrift des Formulars

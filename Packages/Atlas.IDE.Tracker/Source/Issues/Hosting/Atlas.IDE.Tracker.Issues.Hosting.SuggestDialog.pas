@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „Arbeitskopien vorschlagen“, reine VCL.</summary>
+﻿/// <summary>Dialog „Arbeitskopien vorschlagen“ (#1929), reine VCL.</summary>
 /// <remarks>
-/// Dialog „Arbeitskopien vorschlagen“ (#1929), reine VCL:
 ///   Arbeitskopien vorschlagen – YouTrack · KASSE
 ///   Gefunden in … Häkchen setzen, dann „Übernehmen“.
 ///   [x] D:\SVN\Kasse\trunk          svn  Arbeitskopie von Kasse.groupproj

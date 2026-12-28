@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „1 h 25 min auf ATL-123 buchen?“, ohne Open Tools API.</summary>
+﻿/// <summary>Dialog „1 h 25 min auf ATL-123 buchen?“ (#1267), ohne Open Tools API.</summary>
 /// <remarks>
-/// Dialog „1 h 25 min auf ATL-123 buchen?“ (#1267), ohne Open Tools API.
 /// - Dauer (gerundet auf issues.timeRounding, als "1:25"; Eingabe auch "85",
 ///   "1 h 25 min"), Beschreibung (Vorlage: Commit-Betreffe) und je nach
 ///   Tracker der Arbeitstyp (YouTrack, Liste vom Tracker nachgeladen, Eingabe

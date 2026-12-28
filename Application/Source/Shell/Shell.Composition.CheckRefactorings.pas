@@ -1,7 +1,7 @@
 ﻿/// <summary>Verdrahtung der Korrekturen aus Refactorings für die Prüfregeln.</summary>
 /// <remarks>
-/// Verdrahtung der Korrekturen aus Refactorings für die Prüfregeln: Editing bietet die Refactorings über seinen
-/// Contract an, der Host-Adapter Adapters.Checks.Refactorings übersetzt sie in die SPI von Rules.</remarks>
+/// Editing bietet die Refactorings über seinen Contract an, der Host-Adapter Adapters.Checks.Refactorings übersetzt
+/// sie in die SPI von Rules.</remarks>
 unit Shell.Composition.CheckRefactorings;
 
 interface

@@ -1,11 +1,11 @@
-﻿/// <summary>Befunde in Dateien mit ungelösten Merge-Konflikten: ohne Folgefehler im Block und ohne Korrekturen, die ihn
-/// anfassen.</summary>
+﻿/// <summary>Befunde in Dateien mit ungelösten Merge-Konflikten: ohne Folgefehler im Block und ohne Korrekturen, die
+/// ihn anfassen (#1892).</summary>
 /// <remarks>
-/// Befunde in Dateien mit ungelösten Merge-Konflikten (#1892). Die Regeln sehen je Block nur die eigene Fassung; was sie
-/// dort melden, ist erst nach dem Auflösen von Belang. Im Block bleiben deshalb nur merge-conflict-marker und die
-/// Meldungen der Engine selbst. Befunde außerhalb bleiben, verlieren aber Korrekturen, die in den Block greifen: Sie
-/// kennen die andere Fassung nicht. unused-uses und uses-only-in-implementation laufen in solchen Dateien gar nicht
-/// (TRuleContext mit Meldung des Parsers): Eine Unit braucht vielleicht nur die andere Fassung.</remarks>
+/// Die Regeln sehen je Block nur die eigene Fassung; was sie dort melden, ist erst nach dem Auflösen von Belang. Im
+/// Block bleiben deshalb nur merge-conflict-marker und die Meldungen der Engine selbst. Befunde außerhalb bleiben,
+/// verlieren aber Korrekturen, die in den Block greifen: Sie kennen die andere Fassung nicht. unused-uses und
+/// uses-only-in-implementation laufen in solchen Dateien gar nicht (TRuleContext mit Meldung des Parsers): Eine Unit
+/// braucht vielleicht nur die andere Fassung.</remarks>
 unit Rules.Conflicts;
 
 interface

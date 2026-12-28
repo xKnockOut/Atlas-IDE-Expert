@@ -1,6 +1,6 @@
-﻿/// <summary>Teil „Branches“ der Seite Versionsverwaltung: Vorgaben für SVN, Externals und Git.</summary>
+﻿/// <summary>Teil „Branches“ der Seite Versionsverwaltung: Vorgaben für SVN, Externals und Git (#1288, #1290, #1291,
+/// #1292, #1289).</summary>
 /// <remarks>
-/// Versionsverwaltung: Branches (#1288), SVN (#1290), Externals (#1291, #1292) und Git (#1289).
 /// Schalter, Texte und Auswahlen sind gebundene Felder der Seite (Werte wie im Schema); die Regeln für Externals
 /// (vcs.externals.rules) liest und schreibt der Teil selbst.</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsBranch;

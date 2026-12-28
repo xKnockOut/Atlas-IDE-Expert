@@ -1,7 +1,5 @@
-﻿/// <summary>Oberflächentexte des Fensters „Veraltete Aufrufe“ auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte des Fensters „Veraltete Aufrufe“ (#568) auf Deutsch und Englisch. Die Sprache bestimmt Base
-/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Oberflächentexte des Fensters „Veraltete Aufrufe“ (#568) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts;
 
 interface

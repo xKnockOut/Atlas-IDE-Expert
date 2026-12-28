@@ -1,10 +1,8 @@
-﻿/// <summary>Vergleich eines Builds mit dem letzten erfolgreichen derselben Konfiguration und Plattform, ohne IDE und
-/// Dateisystem.</summary>
-/// <remarks>
-/// Vergleich eines Builds mit dem letzten erfolgreichen derselben Konfiguration und Plattform (#2637), ohne IDE und
-/// Dateisystem: Die Shell liest den gemerkten Stand aus der Projektzusammenfassung und die Größe der Ausgabe, hier wird
-/// entschieden, was neu ist, was wegfiel und was ab der Schwelle auffällt (Contract.Compare). Formuliert und ausgegeben
-/// wird in Hosting.Compare und Hosting.Summary.
+﻿/// <summary>Vergleich eines Builds mit dem letzten erfolgreichen derselben Konfiguration und Plattform (#2637), ohne
+/// IDE und Dateisystem.</summary>
+/// <remarks>Die Shell liest den gemerkten Stand aus der Projektzusammenfassung und die Größe der Ausgabe, hier wird
+/// entschieden, was neu ist, was wegfiel und was ab der Schwelle auffällt (Contract.Compare). Formuliert und
+/// ausgegeben wird in Hosting.Compare und Hosting.Summary.
 /// - Meldungen: nur build gegen build (make meldet nur die neu übersetzten Units); verglichen werden Warnungen und
 ///   Hinweise über einen Schlüssel aus Art, Code, Dateiname und Text, nicht über die Zeile.
 /// - Dauer: gegen den letzten Stand gleicher Art (make oder build).

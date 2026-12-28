@@ -1,9 +1,9 @@
-﻿/// <summary>Projektaufgaben einrichten, Teil ohne VCL: der Stand des Dialogs.</summary>
+﻿/// <summary>Projektaufgaben einrichten (#2298), Teil ohne VCL: der Stand des Dialogs.</summary>
 /// <remarks>
-/// Projektaufgaben einrichten (#2298), Teil ohne VCL: der Stand des Dialogs. Welche Kandidaten angehakt sind, welche
-/// Gruppe und welches Muster sie bekommen, welches Ziel gilt und ob „vor dem Build: warn“ gesetzt ist. Der Dialog
-/// (Atlas.IDE.Build.Tasks.Hosting.SetupDialog) zeigt ihn nur an; Auswahl, Vorschau und Knopf-Aufschrift ergeben sich
-/// hier. Kandidaten, deren Name es schon gibt, sind nicht wählbar.</remarks>
+/// Welche Kandidaten angehakt sind, welche Gruppe und welches Muster sie bekommen, welches Ziel gilt und ob „vor dem
+/// Build: warn“ gesetzt ist. Der Dialog (Atlas.IDE.Build.Tasks.Hosting.SetupDialog) zeigt ihn nur an; Auswahl,
+/// Vorschau und Knopf-Aufschrift ergeben sich hier. Kandidaten, deren Name es schon gibt, sind nicht wählbar.
+/// </remarks>
 unit Atlas.IDE.Build.Tasks.Setup.Model;
 
 interface

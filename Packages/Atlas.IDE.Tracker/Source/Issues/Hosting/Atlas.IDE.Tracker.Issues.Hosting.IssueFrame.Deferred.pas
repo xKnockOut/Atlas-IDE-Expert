@@ -1,12 +1,12 @@
-﻿/// <summary>Wünsche im Fenster „Atlas-Issue“, die erst nach dem auslösenden Klick laufen dürfen.</summary>
+﻿/// <summary>Wünsche im Fenster „Atlas-Issue“ (#1264), die erst nach dem auslösenden Klick laufen dürfen.</summary>
 /// <remarks>
-/// Wünsche im Fenster „Atlas-Issue“ (#1264), die erst nach dem auslösenden Klick laufen dürfen: Neuaufbau (ältere
-/// Kommentare aufklappen), verknüpftes oder im Text genanntes (#2645) Issue öffnen, Kästchen der Checkliste melden
-/// und „Punkt hinzufügen …“ melden (#1273), „Unteraufgabe anlegen …“ und „Verknüpfen …“ melden (#1279), Wünsche zu
-/// Tests der Checkliste (#2644) und „Neu zusammenfassen“ melden (#2462), Klicks in der Tag-Zeile (#3803). Auch das
-/// Menü eines Punkts (#2644) und die Auswahl der Reaktionen (#2457) öffnen erst danach. Sie ersetzen den Inhalt samt
-/// dem Steuerelement des Klicks, oder ein anderer tut es, solange ihr Dialog offen ist; deshalb merken, eine Nachricht
-/// an das Fenster schicken und in deren Handler mit Run ausführen. Mit dem Fenster verfällt die Nachricht.</remarks>
+/// Neuaufbau (ältere Kommentare aufklappen), verknüpftes oder im Text genanntes (#2645) Issue öffnen, Kästchen der
+/// Checkliste melden und „Punkt hinzufügen …“ melden (#1273), „Unteraufgabe anlegen …“ und „Verknüpfen …“ melden
+/// (#1279), Wünsche zu Tests der Checkliste (#2644) und „Neu zusammenfassen“ melden (#2462), Klicks in der Tag-Zeile
+/// (#3803). Auch das Menü eines Punkts (#2644) und die Auswahl der Reaktionen (#2457) öffnen erst danach. Sie ersetzen
+/// den Inhalt samt dem Steuerelement des Klicks, oder ein anderer tut es, solange ihr Dialog offen ist; deshalb
+/// merken, eine Nachricht an das Fenster schicken und in deren Handler mit Run ausführen. Mit dem Fenster verfällt die
+/// Nachricht.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
 
 interface

@@ -1,7 +1,6 @@
-﻿/// <summary>Texte der Zweigabdeckung auf Deutsch und Englisch: Überschrift und Zeilen des Tooltips an den
+﻿/// <summary>Texte der Zweigabdeckung (#2617) auf Deutsch und Englisch: Überschrift und Zeilen des Tooltips an den
 /// Zweigmarken.</summary>
 /// <remarks>
-/// Texte der Zweigabdeckung (#2617) auf Deutsch und Englisch: Überschrift und Zeilen des Tooltips an den Zweigmarken.
 /// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Die Hinweise zum Bericht
 /// (veraltet, Pfad) teilt die Zweigmarke mit der Zeilenabdeckung (Atlas.IDE.Tests.Testing.Texts).</remarks>
 unit Atlas.IDE.Tests.Testing.BranchTexts;

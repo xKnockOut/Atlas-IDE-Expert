@@ -1,7 +1,6 @@
-﻿/// <summary>Oberflächentexte der Marken an den Editor-Reitern auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte der Marken an den Editor-Reitern (#563) auf Deutsch und Englisch: der Hinweis am Reiter.
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Oberflächentexte der Marken an den Editor-Reitern (#563) auf Deutsch und Englisch.</summary>
+/// <remarks>Einziger Text ist der Hinweis am Reiter. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+/// liest sie neu.</remarks>
 unit Atlas.IDE.Build.TabMarkers.Hosting.Texts;
 
 interface

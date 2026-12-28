@@ -1,15 +1,13 @@
-﻿/// <summary>Statistik der MCP-Aufrufe je Sitzung, Zählung im Server.</summary>
+﻿/// <summary>Statistik der MCP-Aufrufe je Sitzung (#2611), Zählung im Server.</summary>
 /// <remarks>
-/// Statistik der MCP-Aufrufe je Sitzung (#2611), Zählung im Server. Die Zahlen selbst (TMcpSessionStatistics) liegen
-/// in Atlas.Text.McpStatistics, weil AtlasMonitor und das Plugin sie aus der Statusdatei lesen. TMcpServer meldet
-/// jeden Aufruf eines Werkzeugs, einer Ressource oder eines Prompts mit Erfolg bzw. Fehler, Dauer und Antwortgröße.
-/// Gezählt wird je Name: Aufrufe, Fehler, Median
-/// und Höchstwert von Dauer und Antwortgröße (Median über die letzten cMaxSamples Aufrufe) und der letzte
-/// fehlgeschlagene Aufruf mit seinen Argumenten. Die Argumente stehen gekennzeichnet wie im Protokoll
-/// (Atlas.Text.LogMarks): Werte unter Schlüsseln für Dateien und Ordner als Pfad, alle anderen als fremder Text, je
-/// Wert höchstens cMaxArgumentChars Zeichen (Argumente wie text bei check_code tragen Quelltext). Anzeigen nehmen
-/// TLogMarks.Plain, das anonyme Diagnosepaket ersetzt die Werte.
-/// Bekannte Werkzeuge (Know) stehen auch ohne Aufruf in der Liste, damit sichtbar wird, was nie vorkommt.
+/// Die Zahlen selbst (TMcpSessionStatistics) liegen in Atlas.Text.McpStatistics, weil AtlasMonitor und das Plugin sie
+/// aus der Statusdatei lesen. TMcpServer meldet jeden Aufruf eines Werkzeugs, einer Ressource oder eines Prompts mit
+/// Erfolg bzw. Fehler, Dauer und Antwortgröße. Gezählt wird je Name: Aufrufe, Fehler, Median und Höchstwert von Dauer
+/// und Antwortgröße (Median über die letzten cMaxSamples Aufrufe) und der letzte fehlgeschlagene Aufruf mit seinen
+/// Argumenten. Die Argumente stehen gekennzeichnet wie im Protokoll (Atlas.Text.LogMarks): Werte unter Schlüsseln für
+/// Dateien und Ordner als Pfad, alle anderen als fremder Text, je Wert höchstens cMaxArgumentChars Zeichen (Argumente
+/// wie text bei check_code tragen Quelltext). Anzeigen nehmen TLogMarks.Plain, das anonyme Diagnosepaket ersetzt die
+/// Werte. Bekannte Werkzeuge (Know) stehen auch ohne Aufruf in der Liste, damit sichtbar wird, was nie vorkommt.
 /// Threadsicher: Der Takt der Statusdatei liest den Stand, während Aufrufe laufen.</remarks>
 unit Mcp.Statistics;
 

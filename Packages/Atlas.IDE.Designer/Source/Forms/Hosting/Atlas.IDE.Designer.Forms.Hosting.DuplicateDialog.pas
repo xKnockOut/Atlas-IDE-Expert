@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „In Reihe duplizieren“, reine VCL.</summary>
+﻿/// <summary>Dialog „In Reihe duplizieren“ (#736), reine VCL.</summary>
 /// <remarks>
-/// Dialog „In Reihe duplizieren“ (#736), reine VCL:
 ///   Richtung:  [Nach unten  v]    Abstand (px): [8 ]    Anzahl: [3 ]
 ///   Namensliste, ergibt die Anzahl (z. B. Fax, Mobil, Privat):
 ///   [Fax, Mobil, Privat                         ]

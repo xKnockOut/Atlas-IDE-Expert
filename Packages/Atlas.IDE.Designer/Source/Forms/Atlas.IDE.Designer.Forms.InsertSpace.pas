@@ -1,8 +1,5 @@
-﻿/// <summary>Platz im Designer einfügen und entfernen, ohne VCL und Windows.</summary>
-/// <remarks>
-/// Platz im Designer einfügen und entfernen (#740), ohne VCL und Windows. Am
-/// Beispiel einer waagerechten Linie bei y (Rows; Columns entsprechend mit
-/// links und rechts):
+﻿/// <summary>Platz im Designer einfügen und entfernen (#740), ohne VCL und Windows.</summary>
+/// <remarks>Am Beispiel einer waagerechten Linie bei y (Rows; Columns entsprechend mit links und rechts):
 /// - Steuerelemente ohne Align mit Oberkante ≥ y rücken um den Betrag.
 /// - Wer die Linie schneidet (Oberkante &lt; y &lt; Unterkante), wird nur mit
 ///   [akTop, akBottom] länger; sonst bleibt er und steht in Untouched.

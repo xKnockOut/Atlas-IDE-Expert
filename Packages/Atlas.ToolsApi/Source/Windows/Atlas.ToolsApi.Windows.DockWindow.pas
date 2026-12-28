@@ -1,8 +1,5 @@
-﻿/// <summary>Gemeinsame Verwaltung der Atlas-Dockfenster über INTAServices.CreateDockableForm (#879).</summary>
-/// <remarks>
-/// Gemeinsame Verwaltung der Atlas-Dockfenster (#879) über
-/// INTAServices.CreateDockableForm: Ergebnisfenster, Atlas-Diagnose,
-/// Lesezeichen, Atlas-Start.
+﻿/// <summary>Gemeinsame Verwaltung der Atlas-Dockfenster (#879) über INTAServices.CreateDockableForm.</summary>
+/// <remarks>Ergebnisfenster, Atlas-Diagnose, Lesezeichen, Atlas-Start.
 /// - Die IDE gibt Dockfenster auch selbst frei (Entladen des Packages,
 ///   Desktop-Wechsel, Beenden). FreeNotification auf Form UND Frame setzt die
 ///   Zeiger zurück; Show legt dann neu an statt einen toten Frame zu benutzen.

@@ -1,8 +1,7 @@
-﻿/// <summary>Eigenschaften im Designer übertragen (Format-Pinsel), ohne VCL und Windows.</summary>
+﻿/// <summary>Eigenschaften im Designer übertragen (Format-Pinsel), ohne VCL und Windows (#726).</summary>
 /// <remarks>
-/// Eigenschaften im Designer übertragen, Format-Pinsel (#726), ohne VCL und
-/// Windows. Das Plugin liest die gesetzten Eigenschaften der Quelle als Pfade
-/// („Font.Style“) mit Typnamen; hier stehen die Regeln:
+/// Das Plugin liest die gesetzten Eigenschaften der Quelle als Pfade („Font.Style“) mit Typnamen; hier stehen die
+/// Regeln:
 /// - Gruppen: Schrift, Farben, Größe, Position, Layout, Text, Verhalten,
 ///   Ereignisse, Übrige. Vorausgewählt sind die Gruppen aus
 ///   designer.propertyPainter.defaultGroups, sonst die für die Quellklasse

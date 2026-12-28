@@ -1,7 +1,7 @@
-﻿/// <summary>Oberflächentexte des Reiters „Atlas“ unter dem Editor auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des Reiters „Atlas“ unter dem Editor (#2654) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Reiters „Atlas“ unter dem Editor (#2654) auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Die Texte der Abschnitte liefern die Module.</remarks>
+/// Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Die Texte der Abschnitte liefern die
+/// Module.</remarks>
 unit Atlas.IDE.Base.UnitProfile.Hosting.Texts;
 
 interface

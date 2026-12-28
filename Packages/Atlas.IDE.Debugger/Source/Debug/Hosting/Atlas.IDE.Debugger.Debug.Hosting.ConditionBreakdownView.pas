@@ -1,8 +1,8 @@
-﻿/// <summary>Fenster mit der zerlegten Bedingung am Halt: Kopfzeile mit dem Ergebnis, darunter der Baum der Teile.
-/// </summary>
+﻿/// <summary>Fenster mit der zerlegten Bedingung am Halt: Kopfzeile mit dem Ergebnis, darunter der Baum der Teile
+/// (#3927).</summary>
 /// <remarks>
-/// Fenster zur Bedingung am Halt (#3927). Es steht im Editor unter der Bedingung, ohne ihm den Fokus zu nehmen
-/// (TAtlasPopupWindow), und zeichnet nur fertige Zeilen:
+/// Es steht im Editor unter der Bedingung, ohne ihm den Fokus zu nehmen (TAtlasPopupWindow), und zeichnet nur fertige
+/// Zeilen:
 ///   ▾ Ergebnis: True                                      ✕
 ///   ├ mItem.Visible and (mItem.Count &gt; 0)  = False
 ///   │ ├ mItem.Visible  = True

@@ -1,8 +1,6 @@
-﻿/// <summary>Texte der Shell des Moduls Versionsverwaltung auf Deutsch und Englisch: Seite Versionsverwaltung und
-/// Befehlsnamen.</summary>
-/// <remarks>
-/// Texte der Shell des Moduls Versionsverwaltung auf Deutsch und Englisch (#1905): Seite Versionsverwaltung und
-/// Befehlsnamen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Texte der Shell des Moduls Versionsverwaltung auf Deutsch und Englisch (#1905): Seite Versionsverwaltung
+/// und Befehlsnamen.</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.VersionControl.Shell.Texts;
 
 interface

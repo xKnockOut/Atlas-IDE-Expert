@@ -1,15 +1,11 @@
-﻿/// <summary>Speicherwerte eines fremden Prozesses für den Speicherverlauf, dünner Adapter auf Windows.</summary>
+﻿/// <summary>Speicherwerte eines fremden Prozesses für den Speicherverlauf (#858), dünner Adapter auf
+/// Windows.</summary>
 /// <remarks>
-/// Speicherwerte eines fremden Prozesses für den Speicherverlauf (#858), dünner
-/// Adapter auf Windows: privater Speicher und Arbeitssatz
-/// (GetProcessMemoryInfo), Handles (GetProcessHandleCount), GDI- und
-/// USER-Objekte (GetGuiResources). Geöffnet wird mit
-/// PROCESS_QUERY_INFORMATION und PROCESS_VM_READ (verlangt GetProcessMemoryInfo
-/// vor Windows 8.1), sonst mit PROCESS_QUERY_LIMITED_INFORMATION; Atlas liest
-/// nichts aus dem Speicher des Prozesses. Jeder Aufruf dauert wenige Mikrosekunden,
-/// deshalb misst der Zeitgeber im Hauptthread.
-/// Grenze: Die IDE ist ein 32-Bit-Prozess. Werte über 4 GB eines 64-Bit-Programms
-/// liefert Windows ihr gekappt.</remarks>
+/// Privater Speicher und Arbeitssatz (GetProcessMemoryInfo), Handles (GetProcessHandleCount), GDI- und USER-Objekte
+/// (GetGuiResources). Geöffnet wird mit PROCESS_QUERY_INFORMATION und PROCESS_VM_READ (verlangt GetProcessMemoryInfo
+/// vor Windows 8.1), sonst mit PROCESS_QUERY_LIMITED_INFORMATION; Atlas liest nichts aus dem Speicher des Prozesses.
+/// Jeder Aufruf dauert wenige Mikrosekunden, deshalb misst der Zeitgeber im Hauptthread. Grenze: Die IDE ist ein
+/// 32-Bit-Prozess. Werte über 4 GB eines 64-Bit-Programms liefert Windows ihr gekappt.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters;
 
 interface

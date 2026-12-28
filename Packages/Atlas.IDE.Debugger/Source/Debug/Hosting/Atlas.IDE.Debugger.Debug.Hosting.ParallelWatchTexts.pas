@@ -1,8 +1,6 @@
 ﻿/// <summary>Oberflächentexte für „Parallel auswerten“ (#866) im Modul Debugger, auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte für „Parallel auswerten“ (#866) im Modul Debugger, auf Deutsch und Englisch: Befehl, Fenster,
-/// Spalten, Leiste, Kontextmenü, Zustandszeile und Einstellung. Die Sprache bestimmt Base (`TAtlasStrings.Language`);
-/// jeder Aufruf liest sie neu.</remarks>
+/// <remarks>Befehl, Fenster, Spalten, Leiste, Kontextmenü, Zustandszeile und Einstellung. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts;
 
 interface

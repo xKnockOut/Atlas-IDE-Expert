@@ -1,7 +1,5 @@
-﻿/// <summary>Texte der Ansichten des Moduls Tests (Fenster, Dialoge) auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte der Ansichten des Moduls Tests (Fenster, Dialoge) auf Deutsch und Englisch (#1455). Die Sprache bestimmt
-/// Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Texte der Ansichten des Moduls Tests (Fenster, Dialoge) auf Deutsch und Englisch (#1455).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 interface

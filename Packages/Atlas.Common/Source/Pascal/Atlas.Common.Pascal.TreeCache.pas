@@ -1,7 +1,6 @@
-﻿/// <summary>Gemeinsamer, unveränderlicher Syntaxbaum je Dokumentversion, einmal geparst für alle Features.</summary>
-/// <remarks>
-/// Gemeinsamer Syntaxbaum je Dokumentversion (#262). Alle Features holen den
-/// Baum eines geöffneten Dokuments hier ab, statt selbst zu parsen:
+﻿/// <summary>Gemeinsamer, unveränderlicher Syntaxbaum je Dokumentversion, einmal geparst für alle Features
+/// (#262).</summary>
+/// <remarks>Alle Features holen den Baum eines geöffneten Dokuments hier ab, statt selbst zu parsen:
 /// - Der Baum hängt an der unveränderlichen Momentaufnahme (ITextDocument.Derived).
 ///   Der erste Zugriff parst, gleichzeitige Zugriffe warten auf dasselbe Ergebnis.
 /// - Der Baum ist unveränderlich und referenzgezählt (ISharedSyntaxTree). Ältere

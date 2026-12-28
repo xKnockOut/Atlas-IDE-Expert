@@ -1,10 +1,8 @@
 ﻿/// <summary>Ablage von Formulardaten der Designer-Werkzeuge (Auswahlsätze, Gruppen), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Ablage von Formulardaten der Designer-Werkzeuge (Auswahlsätze, Gruppen),
-/// ohne VCL und Windows: geteilt liegt die Datei neben dem Formular und der
-/// Schlüssel ist nur der Dateiname (die Datei wandert mit dem Projekt);
-/// lokal liegt sie unter &lt;LOCALAPPDATA&gt;\Atlas (ohne LOCALAPPDATA im
-/// Temp-Ordner) und der Schlüssel ist der volle Pfad des Formulars.</remarks>
+/// Geteilt liegt die Datei neben dem Formular und der Schlüssel ist nur der Dateiname (die Datei wandert mit dem
+/// Projekt); lokal liegt sie unter &lt;LOCALAPPDATA&gt;\Atlas (ohne LOCALAPPDATA im Temp-Ordner) und der Schlüssel ist
+/// der volle Pfad des Formulars.</remarks>
 unit Atlas.IDE.Designer.Forms.FormStore;
 
 interface

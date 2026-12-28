@@ -1,7 +1,5 @@
-﻿/// <summary>Texte der Komponenten eines Formulars über RTTI lesen und schreiben.</summary>
-/// <remarks>
-/// Texte der Komponenten eines Formulars für „Texte des Formulars“ (#728)
-/// über RTTI lesen und schreiben. Ein Text hat einen Pfad ab der Komponente:
+﻿/// <summary>Texte der Komponenten eines Formulars über RTTI lesen und schreiben (#728).</summary>
+/// <remarks>Ein Text hat einen Pfad ab der Komponente:
 ///   Caption, Text, Hint, TextHint, Title          String-Eigenschaften
 ///   Items[3], Lines[0]                            Zeilen von TStrings
 ///   EditLabel.Caption                             Unterobjekt

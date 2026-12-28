@@ -1,8 +1,6 @@
 ﻿/// <summary>Oberflächentexte des Profilers (#2057) im Modul Debugger, auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte des Profilers (#2057) im Modul Debugger, auf Deutsch und Englisch: Fenster „Atlas: Profil“,
-/// Befehle, Meldungen und Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
-/// sie neu.</remarks>
+/// <remarks>Fenster „Atlas: Profil“, Befehle, Meldungen und Einstellungen. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts;
 
 interface

@@ -1,7 +1,6 @@
-﻿/// <summary>Anhalten bei Datenzugriff als Datentypen, Verträge und Logik für das Hosting.</summary>
+﻿/// <summary>Anhalten bei Datenzugriff als Datentypen, Verträge und Logik für das Hosting (#870, #3093).</summary>
 /// <remarks>
-/// Anhalten bei Datenzugriff (#870) als Datentypen und Verträge für Logik und Hosting (#3093). Stellen lesen, Klassen
-/// wählen, Werte auswerten und entscheiden rechnen Atlas.IDE.Debugger.Debug.DataBreak und
+/// Stellen lesen, Klassen wählen, Werte auswerten und entscheiden rechnen Atlas.IDE.Debugger.Debug.DataBreak und
 /// Atlas.IDE.Debugger.Debug.DataBreakWatch; das Hosting erreicht das über TAtlasDataBreakLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.DataBreak;

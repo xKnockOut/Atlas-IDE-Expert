@@ -1,7 +1,5 @@
-﻿/// <summary>Ansichtstexte des Fensters „Arbeitskopien“ auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Ansichtstexte des Fensters Arbeitskopien (#1905) auf Deutsch und Englisch. Die Sprache bestimmt Base
-/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Ansichtstexte des Fensters „Arbeitskopien“ auf Deutsch und Englisch (#1905).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts;
 
 interface

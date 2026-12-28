@@ -1,8 +1,5 @@
-﻿/// <summary>Gemeinsame Größengriffe im Designer, ohne VCL und Windows.</summary>
-/// <remarks>
-/// Gemeinsame Größengriffe im Designer (#737), ohne VCL und Windows: neue
-/// Lage aller markierten Steuerelemente, wenn eins an einer Kante gezogen
-/// wird.
+﻿/// <summary>Gemeinsame Größengriffe im Designer (#737), ohne VCL und Windows.</summary>
+/// <remarks>Neue Lage aller markierten Steuerelemente, wenn eins an einer Kante gezogen wird.
 /// - Kante Right/Bottom/Corner: rechte bzw. untere Kante bewegt sich;
 ///   Left/Top: die linke bzw. obere, die gegenüberliegende bleibt.
 /// - Modus Delta: alle ändern sich um denselben Betrag; Align: alle bekommen

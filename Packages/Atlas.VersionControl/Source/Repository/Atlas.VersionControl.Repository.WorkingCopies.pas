@@ -1,10 +1,8 @@
 ﻿/// <summary>Arbeitskopien eines Projekts samt Externals bzw. Submodulen als Zeilen der Tabelle „Arbeitskopien“, ohne
-/// VCL.</summary>
+/// VCL (#1292).</summary>
 /// <remarks>
-/// Arbeitskopien eines Projekts samt Externals bzw. Submodulen (#1292), ohne
-/// VCL. Kommen die Packages einer Gruppe über svn:externals, ist jeder
-/// External-Ordner eine eigene Arbeitskopie mit eigenem Pfad und eigener
-/// Revision; die Tabelle „Arbeitskopien“ zeigt sie zusammen:
+/// Kommen die Packages einer Gruppe über svn:externals, ist jeder External-Ordner eine eigene Arbeitskopie mit eigenem
+/// Pfad und eigener Revision; die Tabelle „Arbeitskopien“ zeigt sie zusammen:
 ///   Kasse              ^/Kasse/branches/KASSE-42   r48231          2
 ///   └ Packages\Basis   ^/Packages/Basis/trunk      r48190 · fest   0
 /// Collect liest ohne Server: Kopf der Wurzel, svn:externals (Parser aus

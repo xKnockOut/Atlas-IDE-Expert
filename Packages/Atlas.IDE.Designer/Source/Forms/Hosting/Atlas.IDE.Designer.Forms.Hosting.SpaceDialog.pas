@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „Platz einfügen“ bzw. „Platz entfernen“, reine VCL.</summary>
+﻿/// <summary>Dialog „Platz einfügen“ bzw. „Platz entfernen“ (#740), reine VCL.</summary>
 /// <remarks>
-/// Dialog „Platz einfügen“ bzw. „Platz entfernen“ (#740), reine VCL:
 ///   (o) Zeilen: an der Oberkante der Auswahl
 ///   ( ) Spalten: an der linken Kante der Auswahl
 ///   Betrag (px): [30 ]

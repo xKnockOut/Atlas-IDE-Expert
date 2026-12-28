@@ -1,9 +1,8 @@
 ﻿/// <summary>Befehl atlas.server.projectChanges (#561): was sich an einer Projektdatei (.dproj) zwischen zwei Ständen
 /// geändert hat, als Zeilen in Klartext.</summary>
 /// <remarks>
-/// Befehl atlas.server.projectChanges (#561): was sich an einer Projektdatei (.dproj) zwischen zwei Ständen geändert
-/// hat, als Zeilen in Klartext. Das Plugin zeigt sie im Fenster „Projektänderungen“; den alten Stand holt es aus der
-/// Versionsverwaltung, es wertet die Dateien nicht selbst aus. Argument:
+/// Das Plugin zeigt sie im Fenster „Projektänderungen“; den alten Stand holt es aus der Versionsverwaltung, es wertet
+/// die Dateien nicht selbst aus. Argument:
 ///   [{ "file": Pfad oder URI, "oldText": Text der Datei davor, "newText": Text danach (ohne: von der Platte) }]
 /// Antwort:
 ///   { changes: [{ kind, option, item, oldValue, newValue, scope, text, list, undo,

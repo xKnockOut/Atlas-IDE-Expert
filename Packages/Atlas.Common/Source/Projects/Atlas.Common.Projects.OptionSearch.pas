@@ -1,9 +1,9 @@
 ﻿/// <summary>Suche über alle Projektoptionen (#792) in Tabelle und Katalog.</summary>
 /// <remarks>
-/// Suche über alle Projektoptionen (#792). Gesucht wird in der Tabelle der Optionen (Atlas.Common.Projects.Options,
-/// eine Zeile je Option, eine Zelle je Konfiguration und Plattform) und im Katalog (OptionCatalog): Ein Treffer ist
-/// eine Option des Katalogs, auch wenn das Projekt sie nicht setzt (dann ohne Werte; es gilt die Vorgabe des
-/// Compilers), oder eine Zeile der Tabelle, die der Katalog nicht kennt (nur über Namen und Wert auffindbar).
+/// Gesucht wird in der Tabelle der Optionen (Atlas.Common.Projects.Options, eine Zeile je Option, eine Zelle je
+/// Konfiguration und Plattform) und im Katalog (OptionCatalog): Ein Treffer ist eine Option des Katalogs, auch wenn
+/// das Projekt sie nicht setzt (dann ohne Werte; es gilt die Vorgabe des Compilers), oder eine Zeile der Tabelle, die
+/// der Katalog nicht kennt (nur über Namen und Wert auffindbar).
 ///   - Compilerschalter: „$R“, „-$Q“, „{$R+}“ und die langen Namen („$RANGECHECKS“) finden genau die Option mit diesem
 ///     Schalter.
 ///   - Sonst zerfällt die Eingabe an Leerzeichen in Wörter; jedes muss treffen: im Anzeigenamen (deutsch und englisch),

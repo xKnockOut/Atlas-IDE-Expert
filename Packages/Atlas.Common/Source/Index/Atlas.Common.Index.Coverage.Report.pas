@@ -1,8 +1,6 @@
 ﻿/// <summary>Bericht zu den Index-Lücken (#2993) als Markdown und JSON für get_index_coverage und
 /// --index-coverage.</summary>
 /// <remarks>
-/// Bericht zu den Index-Lücken (#2993) für get_index_coverage und --index-coverage.
-///
 /// Markdown: Überschrift mit der Zahl der Lücken, die Regeln, die deshalb schweigen, die Lücken als Tabelle (nach
 /// Zahl der einbindenden Units), darunter die Units, die nur in inaktiven {$IFDEF}-Zweigen stehen, Hinweise zur
 /// wahrscheinlichen Ursache und der Stand des Namensindex der Bibliothek (#4020).

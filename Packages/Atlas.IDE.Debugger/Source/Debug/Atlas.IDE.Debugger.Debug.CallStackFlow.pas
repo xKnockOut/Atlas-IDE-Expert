@@ -1,9 +1,8 @@
-﻿/// <summary>Entscheidungen des Fensters „Atlas-Aufrufstapel“ außerhalb von Inhalt und Parametern, ohne IDE
-/// prüfbar.</summary>
+﻿/// <summary>Entscheidungen des Fensters „Atlas-Aufrufstapel“ (#843) außerhalb von Inhalt und Parametern, ohne IDE
+/// prüfbar (#1967).</summary>
 /// <remarks>
-/// Entscheidungen des Fensters „Atlas-Aufrufstapel“ (#843) außerhalb von Inhalt und Parametern, ohne IDE prüfbar
-/// (#1967): Nachfragen beim verzögerten Stapel, ob eine Antwort des Servers noch zählt, welcher Parameter als
-/// nächster ausgewertet wird, wann das Namensfeld eines Objekts gefragt wird und welcher Rahmen sich öffnen lässt.
+/// Nachfragen beim verzögerten Stapel, ob eine Antwort des Servers noch zählt, welcher Parameter als nächster
+/// ausgewertet wird, wann das Namensfeld eines Objekts gefragt wird und welcher Rahmen sich öffnen lässt.
 /// Atlas.IDE.Debugger.Debug.Hosting.CallStack fragt Debugger, Server und Fenster.</remarks>
 unit Atlas.IDE.Debugger.Debug.CallStackFlow;
 

@@ -1,10 +1,9 @@
-﻿/// <summary>Abgeleiteter Typ von Inline-Variablen, -Konstanten und for-in-Laufvariablen ohne Typangabe.</summary>
+﻿/// <summary>Abgeleiteter Typ von Inline-Variablen, -Konstanten und for-in-Laufvariablen ohne Typangabe
+/// (#453).</summary>
 /// <remarks>
-/// Abgeleiteter Typ von Inline-Variablen, -Konstanten und for-in-Laufvariablen
-/// ohne Typangabe (#453): aus einem Literal, über die Namensauflösung (auch
-/// generisch, TList&lt;TKunde&gt;.Create), aus dem Ausdruck hinter := oder aus dem
-/// Elementtyp (Array, String, GetEnumerator.Current). Grundlage für Inlay Hints,
-/// „Typ ausschreiben“, „Variable befördern“ und Refactorings.</remarks>
+/// Der Typ folgt aus einem Literal, über die Namensauflösung (auch generisch, TList&lt;TKunde&gt;.Create), aus dem
+/// Ausdruck hinter := oder aus dem Elementtyp (Array, String, GetEnumerator.Current). Grundlage für Inlay Hints, „Typ
+/// ausschreiben“, „Variable befördern“ und Refactorings.</remarks>
 unit Atlas.Common.Semantics.InferredTypes;
 
 interface

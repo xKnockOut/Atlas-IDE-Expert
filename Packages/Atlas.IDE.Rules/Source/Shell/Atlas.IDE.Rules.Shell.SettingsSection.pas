@@ -1,7 +1,6 @@
-﻿/// <summary>Abschnitte des Moduls Prüfregeln im Optionsdialog auf den Seiten „Prüfregeln“ und „Editor“.</summary>
-/// <remarks>
-/// Abschnitte des Moduls Prüfregeln im Optionsdialog (#1456) auf den Seiten „Prüfregeln“ und
-/// „Editor“. Fenster „Atlas-Prüfung“, Prüfen beim Speichern und deren Einstellungen bleiben in Base.
+﻿/// <summary>Abschnitte des Moduls Prüfregeln im Optionsdialog (#1456) auf den Seiten „Prüfregeln“ und
+/// „Editor“.</summary>
+/// <remarks>Fenster „Atlas-Prüfung“, Prüfen beim Speichern und deren Einstellungen bleiben in Base.
 /// - „Prüfregeln“: Modulschalter, „Folgen prüfen“ im Regel-Editor (#2602), „Regel daraus …“ im Kontextmenü des
 ///   Editors (#2609), Sammelkorrektur im Kontextmenü des Fensters (#1352), der Weg zu den Regeln (sie stehen in den
 ///   Dialogen der Einstellungsdateien, Projekt und global), Profile, Stand der Baseline mit „neu erzeugen“ und

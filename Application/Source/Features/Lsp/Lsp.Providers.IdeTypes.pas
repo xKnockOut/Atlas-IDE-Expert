@@ -1,10 +1,10 @@
 ﻿/// <summary>Typen aus der laufenden IDE: die Units der installierten Packages, die das Plugin über die RTTI meldet
 /// (atlas/ideTypes), für Vorschläge ohne Quelltext.</summary>
 /// <remarks>
-/// Typen aus der laufenden IDE. Die Delphi-IDE lädt jedes installierte Package als BPL in ihren Prozess; deren
-/// Typen samt Unit kennt sie über die RTTI, Komponenten zusätzlich über RegisterComponents. Das gilt auch für
-/// Packages, die nur als BPL/DCP/DCU ausgeliefert sind und deren .pas fehlt oder nicht zur installierten Fassung
-/// passt. Das IDE-Plugin meldet diese Typen nach initialize als atlas/ideTypes:
+/// Die Delphi-IDE lädt jedes installierte Package als BPL in ihren Prozess; deren Typen samt Unit kennt sie über die
+/// RTTI, Komponenten zusätzlich über RegisterComponents. Das gilt auch für Packages, die nur als BPL/DCP/DCU
+/// ausgeliefert sind und deren .pas fehlt oder nicht zur installierten Fassung passt. Das IDE-Plugin meldet diese
+/// Typen nach initialize als atlas/ideTypes:
 ///   {"units": [{"unit": "Vendor.Grid", "types": [{"name": "TVendorGrid", "parent": "Vcl.Controls.TCustomControl"},
 ///     "TVendorKind", ...]}, ...]}
 /// Ein Typ ist ein Name oder ein Objekt mit Namen und, bei Klassen, dem direkten Vorfahren samt Unit (parent).

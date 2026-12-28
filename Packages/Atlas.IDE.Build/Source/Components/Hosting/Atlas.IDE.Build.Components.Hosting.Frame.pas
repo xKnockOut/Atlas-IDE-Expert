@@ -1,18 +1,16 @@
 ﻿/// <summary>Inhalt des Fensters „Atlas Components“ (VCL, im Code gebaut): Befehle, Filter, Liste mit Gruppen, Details
-/// und Statuszeile.</summary>
-/// <remarks>
-/// Inhalt des Fensters „Atlas Components“ (#3618), im Code gebaut. Von oben nach unten: die Befehlszeile (Stückliste
-/// speichern …, CSV exportieren …, Angaben ergänzen …, Aktualisieren), die Filterzeile (Herkunft, nur fehlende
-/// Angaben) mit der Suche, die Liste mit Gruppen (Embarcadero, Bibliotheken, Projektgruppe, Laufzeitdateien), der
-/// Detailbereich der gewählten Zeile, die Statuszeile und die Tastenzeile. Der Detailbereich gibt bei wenig Platz
-/// zuerst nach (nie unter 60, die Liste nie unter 100 logische Pixel); darunter scrollt sein Inhalt.
-/// Der Frame zeigt, was die IDE-Schicht mit SetData liefert; Filter und Suche wendet er selbst an (View). Die Befehle
-/// gehen als Ereignisse an die IDE-Schicht (Atlas.IDE.Build.Components.Hosting.Service).
-/// Tasten in der Liste: Enter öffnet den Ordner, F2 ergänzt die Angaben, Strg+S speichert die Stückliste, Strg+E
-/// exportiert die gezeigten Zeilen als CSV (#3886), F5 aktualisiert. Strg+S und Strg+E stehen im Kontextmenü der
-/// Liste: Dessen Kürzel prüft die VCL vor denen des Fensters, sonst nähme die IDE Strg+S als „Datei speichern“.
-/// Nach dem Export steht ein Hinweis (ShowNotice) hinter der Statuszeile, bis neue Daten oder ein anderer Zustand
-/// kommen.</remarks>
+/// und Statuszeile (#3618).</summary>
+/// <remarks>Von oben nach unten: die Befehlszeile (Stückliste speichern …, CSV exportieren …, Angaben ergänzen …,
+/// Aktualisieren), die Filterzeile (Herkunft, nur fehlende Angaben) mit der Suche, die Liste mit Gruppen (Embarcadero,
+/// Bibliotheken, Projektgruppe, Laufzeitdateien), der Detailbereich der gewählten Zeile, die Statuszeile und die
+/// Tastenzeile. Der Detailbereich gibt bei wenig Platz zuerst nach (nie unter 60, die Liste nie unter 100 logische
+/// Pixel); darunter scrollt sein Inhalt. Der Frame zeigt, was die IDE-Schicht mit SetData liefert; Filter und Suche
+/// wendet er selbst an (View). Die Befehle gehen als Ereignisse an die IDE-Schicht
+/// (Atlas.IDE.Build.Components.Hosting.Service). Tasten in der Liste: Enter öffnet den Ordner, F2 ergänzt die Angaben,
+/// Strg+S speichert die Stückliste, Strg+E exportiert die gezeigten Zeilen als CSV (#3886), F5 aktualisiert. Strg+S
+/// und Strg+E stehen im Kontextmenü der Liste: Dessen Kürzel prüft die VCL vor denen des Fensters, sonst nähme die IDE
+/// Strg+S als „Datei speichern“. Nach dem Export steht ein Hinweis (ShowNotice) hinter der Statuszeile, bis neue Daten
+/// oder ein anderer Zustand kommen.</remarks>
 unit Atlas.IDE.Build.Components.Hosting.Frame;
 
 interface

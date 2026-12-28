@@ -1,9 +1,7 @@
-﻿/// <summary>Werttypen eines WorkspaceEdit als Contract, damit Contracts anderer Features sie führen dürfen.</summary>
-/// <remarks>
-/// Werttypen eines WorkspaceEdit (#397, #721, #1119) als Contract, damit Contracts anderer Features sie führen dürfen
-/// (#3093). Lesen aus JSON und Anwenden auf Texte bleiben in Atlas.Plugin.Lsp.WorkspaceEdits, das die Typen als
-/// Alias weiterführt.
-/// </remarks>
+﻿/// <summary>Werttypen eines WorkspaceEdit (#397, #721, #1119) als Contract, damit Contracts anderer Features sie
+/// führen dürfen (#3093).</summary>
+/// <remarks>Lesen aus JSON und Anwenden auf Texte bleiben in Atlas.Plugin.Lsp.WorkspaceEdits, das die Typen als Alias
+/// weiterführt.</remarks>
 unit Atlas.Plugin.Lsp.Contract.WorkspaceEdits;
 
 interface

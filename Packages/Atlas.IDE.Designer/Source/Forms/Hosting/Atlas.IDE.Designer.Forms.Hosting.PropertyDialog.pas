@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „Eigenschaften suchen“, reine VCL.</summary>
+﻿/// <summary>Dialog „Eigenschaften suchen“ (#524), reine VCL.</summary>
 /// <remarks>
-/// Dialog „Eigenschaften suchen“ (#524), reine VCL:
 ///   Bedingung: [Font.Name = 'Tahoma'                 v]
 ///   Beispiele: Font.Name = 'Tahoma' · Visible = False · …
 ///   (o) Aktuelles Formular  ( ) Projekt  ( ) Projektgruppe
