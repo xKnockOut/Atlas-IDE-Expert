@@ -550,8 +550,7 @@ begin
   end;
   for mWorkspace in ProjectWorkspaces do
   begin
-    if (mProject = '') or SameText(TProjectPaths.Normalize(mWorkspace.State.ProjectFileName),
-      TProjectPaths.Normalize(mProject)) then
+    if (mProject = '') or TProjectPaths.Same(mWorkspace.State.ProjectFileName, mProject) then
     begin
       ALookup := mWorkspace.State.UnitLookup;
       AIndex := mWorkspace.Index;
@@ -612,7 +611,7 @@ begin
   Result := TServerSettings.Default;
   for mWorkspace in ProjectWorkspaces do
   begin
-    if SameText(TProjectPaths.Normalize(mWorkspace.State.ProjectFileName), TProjectPaths.Normalize(AProject)) then
+    if TProjectPaths.Same(mWorkspace.State.ProjectFileName, AProject) then
     begin
       Result := mWorkspace.Configuration.Settings;
       Exit;

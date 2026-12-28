@@ -83,6 +83,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.Roots;
 
@@ -117,7 +118,7 @@ end;
 function ParentOf(const AFolder: string): string;
 begin
   Result := TProjectPaths.DirectoryOf(AFolder);
-  if SameText(Result, AFolder) then
+  if TPathKeys.Same(Result, AFolder) then
   begin
     Result := '';
   end;
@@ -237,7 +238,7 @@ var
 begin
   mInside := TSbomRoots.IsInside(AOwnRoot, AFolder);
   mFolder := AFolder;
-  while (mFolder <> '') and not ASeen.ContainsKey(mFolder) and not (mInside and SameText(mFolder, AOwnRoot)) do
+  while (mFolder <> '') and not ASeen.ContainsKey(mFolder) and not (mInside and TPathKeys.Same(mFolder, AOwnRoot)) do
   begin
     ASeen.Add(mFolder, True);
     mMarks := MarksOf(mFolder);

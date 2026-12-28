@@ -52,6 +52,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -194,21 +195,21 @@ function TCompilerHintsCheck.FileTokens(const AFileName: string; out ATokens: TA
 var
   mText: string;
 begin
-  if not FFiles.TryGetValue(LowerCase(AFileName), ATokens) then
+  if not FFiles.TryGetValue(TPathKeys.KeyOf(AFileName), ATokens) then
   begin
     ATokens := nil;
     if ReadNeighbour(FContext, AFileName, mText) and (mText <> '') then
     begin
       ATokens := TTypeInfoClasses.ActiveTokens(mText);
     end;
-    FFiles.Add(LowerCase(AFileName), ATokens);
+    FFiles.Add(TPathKeys.KeyOf(AFileName), ATokens);
   end;
   Result := ATokens <> nil;
 end;
 
 function TCompilerHintsCheck.IsLocal(const ALocation: TSymbolLocation): Boolean;
 begin
-  Result := (ALocation.FileName = '') or SameText(ALocation.FileName, FContext.FileName) or
+  Result := (ALocation.FileName = '') or TPathKeys.Same(ALocation.FileName, FContext.FileName) or
     SameText(ALocation.UnitName, FLocal.UnitName);
 end;
 

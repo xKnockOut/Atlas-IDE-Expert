@@ -96,7 +96,8 @@ uses
   Atlas.Common.Index.Accesses,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -113,14 +114,15 @@ const
 
 function SameTarget(const A, B: TDefinitionTarget): Boolean;
 begin
-  Result := SameText(A.FileName, B.FileName) and (A.SelectionRange.StartPos = B.SelectionRange.StartPos);
+  Result := TPathKeys.Same(A.FileName, B.FileName) and (A.SelectionRange.StartPos = B.SelectionRange.StartPos);
 end;
 
 /// <summary>Art des Vorkommens ATree.Tokens[AIndex] von AWanted: Deklaration, Schreiben oder Lesen.</summary>
 function KindAt(ATree: TSyntaxTree; AIndex: Integer; const AWanted: TDefinitionTarget; const AFileName: string;
   const ALookup: TFlowSignatureLookup): THighlightKind;
 begin
-  if SameText(AWanted.FileName, AFileName) and (AWanted.SelectionRange.StartPos = ATree.Tokens[AIndex].StartPos) then
+  if TPathKeys.Same(AWanted.FileName, AFileName) and
+    (AWanted.SelectionRange.StartPos = ATree.Tokens[AIndex].StartPos) then
   begin
     Exit(THighlightKind.Text);
   end;

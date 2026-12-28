@@ -62,6 +62,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Numbers,
+  Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.TypedExpressions.Shared;
@@ -263,8 +264,8 @@ var
 
 begin
   mFound := nil;
-  if (ASymbol.Kind = TResolvedKind.Local) or (ASymbol.FileName = '') or SameText(ASymbol.FileName,
-    FScope.FileName) then
+  if (ASymbol.Kind = TResolvedKind.Local) or (ASymbol.FileName = '') or
+    TPathKeys.Same(ASymbol.FileName, FScope.FileName) then
   begin
     Search(FContext.Tree.Root);
   end;
@@ -316,8 +317,8 @@ end;
 /// <summary>Ist ASymbol in dieser Datei deklariert?</summary>
 function TConstantInitializerMismatchScan.InThisFile(const ASymbol: TResolvedSymbol): Boolean;
 begin
-  Result := (ASymbol.Kind = TResolvedKind.Local) or (ASymbol.FileName = '') or SameText(ASymbol.FileName,
-    FScope.FileName);
+  Result := (ASymbol.Kind = TResolvedKind.Local) or (ASymbol.FileName = '') or
+    TPathKeys.Same(ASymbol.FileName, FScope.FileName);
 end;
 
 /// <summary>Anzahl und Text eines Teilbereichs mit konstanten Grenzen.</summary>

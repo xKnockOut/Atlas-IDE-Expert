@@ -65,6 +65,7 @@ uses
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -161,7 +162,7 @@ begin
   for mExtension in TArray<string>.Create('.dfm', '.fmx') do
   begin
     AFormFile := ChangeFileExt(AUnitFile, mExtension);
-    if SameText(AFormFile, AOpenFile) then
+    if TPathKeys.Same(AFormFile, AOpenFile) then
     begin
       Result := AOpenText;
     end
@@ -218,14 +219,14 @@ begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := ACache.TryGetValue(UpperCase(AFileName), AText);
+      Result := ACache.TryGetValue(TPathKeys.KeyOf(AFileName), AText);
       if not Result then
       begin
         AText := '';
         Result := Assigned(AInner) and AInner(AFileName, AText);
         if Result then
         begin
-          ACache.AddOrSetValue(UpperCase(AFileName), AText);
+          ACache.AddOrSetValue(TPathKeys.KeyOf(AFileName), AText);
         end;
       end;
     end;
@@ -238,7 +239,7 @@ begin
   Result :=
     function(const AName: string; out AText: string): Boolean
     begin
-      Result := SameText(AName, AFileName);
+      Result := TPathKeys.Same(AName, AFileName);
       if Result then
       begin
         AText := ATreeText;
@@ -256,7 +257,7 @@ begin
   Result :=
     function(const AName: string; out AText: string): Boolean
     begin
-      Result := SameText(AName, AFileName);
+      Result := TPathKeys.Same(AName, AFileName);
       if Result then
       begin
         AText := ATreeText;
@@ -425,7 +426,7 @@ var
 begin
   // Unit-Namen: Ziel ist der Dateianfang. Vor dem Lesen der Datei prüfen, denn dafür wird ihr Text nicht gebraucht.
   Result := (FTarget.Range.StartPos = TTextPosition.Create(0, 0)) and (FTarget.Range.EndPos = FTarget.Range.StartPos)
-    and not SameText(FTarget.FileName, FFileName);
+    and not TPathKeys.Same(FTarget.FileName, FFileName);
   if not Result then
   begin
     Exit;
@@ -472,7 +473,7 @@ var
   mStart: TTextPosition;
   mOwn, mSpanned: string;
 begin
-  if SameText(FTarget.FileName, FFileName) then
+  if TPathKeys.Same(FTarget.FileName, FFileName) then
   begin
     FText := FTreeText;
   end
@@ -514,7 +515,7 @@ begin
   // Aus einer Include-Datei (#500): die einbindende Unit, die Datei dahinter. Die eigene Datei
   // auch ohne Index (noch nicht gespeichert bzw. nicht im Projekt) aus dem Baum.
   Result := TIndexFiles.UnitOf(FSource.Index, FTarget.FileName, FOwner);
-  if not Result and SameText(FTarget.FileName, FFileName) then
+  if not Result and TPathKeys.Same(FTarget.FileName, FFileName) then
   begin
     FOwner := TIndexExtractor.Extract(FTree, FFileName);
     Result := True;
@@ -523,11 +524,11 @@ begin
   begin
     TRequestDiagnostics.Reason('unitNotIndexed');
   end
-  else if not SameText(FTarget.FileName, FOwner.FileName) then
+  else if not TPathKeys.Same(FTarget.FileName, FOwner.FileName) then
   begin
     FInfo.UnitName := FOwner.UnitName + ' (' + ExtractFileName(FTarget.FileName) + ')';
   end
-  else if not SameText(FTarget.FileName, FFileName) then
+  else if not TPathKeys.Same(FTarget.FileName, FFileName) then
   begin
     FInfo.UnitName := FOwner.UnitName;
   end;
@@ -536,7 +537,7 @@ end;
 function THoverLookupRun.IsTargetSymbol(const ASymbol: TIndexSymbol): Boolean;
 begin
   Result := (ASymbol.SelectionRange.StartPos = FTarget.SelectionRange.StartPos) and
-    SameText(FOwner.SymbolFile(ASymbol), FTarget.FileName);
+    TPathKeys.Same(FOwner.SymbolFile(ASymbol), FTarget.FileName);
 end;
 
 function THoverLookupRun.ValueOf(const ASymbol: TIndexSymbol): string;
@@ -655,7 +656,7 @@ var
 begin
   Result := nil;
   mReader := TLspDocumentation.Reader(FFileName, FTreeText, FSource.ReadText);
-  mKey := UpperCase(ASymbol.FileName);
+  mKey := TPathKeys.KeyOf(ASymbol.FileName);
   if not FDocLines.TryGetValue(mKey, mLines) then
   begin
     mLines := nil;
@@ -807,7 +808,7 @@ begin
   mStart := FTarget.Range.StartPos;
   Result := (ASymbol.Kind = TIndexSymbolKind.ClassType) and (ASymbol.Container = '') and
     ((ASymbol.Range.StartPos = mStart) or (ASymbol.SelectionRange.StartPos = mStart)) and
-    SameText(FOwner.SymbolFile(ASymbol), FTarget.FileName);
+    TPathKeys.Same(FOwner.SymbolFile(ASymbol), FTarget.FileName);
 end;
 
 function THoverLookupRun.MessagesOf(const AClassName: string): string;
@@ -815,7 +816,7 @@ var
   mReader: TMessageReadText;
 begin
   mReader := MessageReader(FFileName, FTreeText, FSource.ReadText);
-  if SameText(FTarget.FileName, FFileName) then
+  if TPathKeys.Same(FTarget.FileName, FFileName) then
   begin
     Result := TMessageHandlers.Overview(FSource.Resolver, FTree, FFileName, AClassName, mReader).ToMarkdown;
     Exit;

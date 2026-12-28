@@ -138,6 +138,7 @@ uses
   Atlas.Text.Defines,
   Atlas.Text.Fuzzy,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Options;
@@ -220,7 +221,7 @@ var
   mKey: string;
   mEntry: TProjectEntry;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   TMonitor.Enter(TProjectCache.FLock);
   try
     if TProjectCache.FFiles.TryGetValue(mKey, mEntry) and (mEntry.Text = AText) then
@@ -348,7 +349,8 @@ var
 begin
   for mPlace in APlaces do
   begin
-    if SameText(mPlace.FileName, APlace.FileName) and (mPlace.Range.StartPos.Line = APlace.Range.StartPos.Line) and
+    if TPathKeys.Same(mPlace.FileName, APlace.FileName) and
+      (mPlace.Range.StartPos.Line = APlace.Range.StartPos.Line) and
       (mPlace.Range.StartPos.Character = APlace.Range.StartPos.Character) then
     begin
       Exit(APlaces);

@@ -66,11 +66,6 @@ type
     class function Default: TTodoFilter; static;
     /// <summary>Keine Einschränkung, DONE eingeschlossen (für die Zusammenfassung).</summary>
     class function All: TTodoFilter; static;
-    /// <summary>True, wenn AEntry aus AFile alle Bedingungen erfüllt: DONE nur mit IncludeDone, Kategorie, Person,
-    /// Marke und Unit, wo gesetzt.</summary>
-    function Matches(const AFile: TFileTodos; const AEntry: TTodoEntry): Boolean;
-    /// <summary>UnitName ist leer oder nennt die Unit bzw. den Pfad von AFile.</summary>
-    function MatchesUnit(const AFile: TFileTodos): Boolean;
   end;
 
   // Record statt Klasse: ein Contract enthält nur Werttypen und Interfaces.
@@ -114,24 +109,6 @@ class function TTodoFilter.All: TTodoFilter;
 begin
   Result := Default;
   Result.IncludeDone := True;
-end;
-
-/// <summary>AFilterValue ist leer oder gleich AValue (ohne Groß-/Kleinschreibung).</summary>
-function MatchesValue(const AFilterValue, AValue: string): Boolean;
-begin
-  Result := (AFilterValue = '') or SameText(AFilterValue, AValue);
-end;
-
-function TTodoFilter.Matches(const AFile: TFileTodos; const AEntry: TTodoEntry): Boolean;
-begin
-  Result := (IncludeDone or not AEntry.Done) and MatchesValue(Category, AEntry.Category) and
-    MatchesValue(Owner, AEntry.Owner) and MatchesValue(Keyword, AEntry.Keyword) and MatchesUnit(AFile);
-end;
-
-function TTodoFilter.MatchesUnit(const AFile: TFileTodos): Boolean;
-begin
-  Result := (UnitName = '') or SameText(UnitName, AFile.UnitName) or SameText(UnitName, AFile.Path) or
-    SameText(StringReplace(UnitName, '\', '/', [rfReplaceAll]), AFile.Path);
 end;
 
 { TTodos }

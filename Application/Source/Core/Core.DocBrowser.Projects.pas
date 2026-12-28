@@ -44,6 +44,7 @@ uses
   System.Generics.Defaults,
   System.Generics.Collections,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.DocBrowser.Model;
 
 type
@@ -62,7 +63,7 @@ begin
   Result := (AExpected = '') or (Length(AProjects) = 0);
   for mProject in AProjects do
   begin
-    if SameText(mProject.FileName, AExpected) then
+    if TPathKeys.Same(mProject.FileName, AExpected) then
     begin
       Result := True;
     end;
@@ -76,7 +77,7 @@ begin
   Result := '';
   for mProject in AProjects do
   begin
-    Result := Result + UpperCase(mProject.FileName) + #10 + UpperCase(string.Join(#10, mProject.Files)) + #10#10;
+    Result := Result + TPathKeys.KeyOf(mProject.FileName) + #10 + UpperCase(string.Join(#10, mProject.Files)) + #10#10;
   end;
 end;
 

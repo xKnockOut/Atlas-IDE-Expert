@@ -89,6 +89,7 @@ implementation
 
 uses
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts;
 
@@ -111,7 +112,7 @@ const
 
 function GroupKey(const ARule, APath, ARoutine: string; AAbsent: Boolean): string;
 begin
-  Result := LowerCase(ARule) + #0 + LowerCase(APath) + #0 + LowerCase(ARoutine) + #0 + IntToStr(Ord(AAbsent));
+  Result := LowerCase(ARule) + #0 + TPathKeys.KeyOf(APath) + #0 + LowerCase(ARoutine) + #0 + IntToStr(Ord(AAbsent));
 end;
 
 { TBaselineReport }
@@ -224,7 +225,7 @@ end;
 /// <summary>Gruppen vor Ordnung: eine Regel nach Pfad, Routine, Zustand und Zeile.</summary>
 function CompareGroups(const ALeft, ARight: TBaselineReportGroup): Integer;
 begin
-  Result := CompareStr(LowerCase(ALeft.Path), LowerCase(ARight.Path));
+  Result := CompareStr(TPathKeys.KeyOf(ALeft.Path), TPathKeys.KeyOf(ARight.Path));
   if Result = 0 then
   begin
     Result := CompareStr(LowerCase(ALeft.Routine), LowerCase(ARight.Routine));
@@ -269,7 +270,7 @@ begin
       begin
         Inc(Result.Absent, mGroup.Count);
       end;
-      mFiles.AddOrSetValue(LowerCase(mGroup.Path), True);
+      mFiles.AddOrSetValue(TPathKeys.KeyOf(mGroup.Path), True);
     end;
     Result.Files := mFiles.Count;
   finally
@@ -370,7 +371,7 @@ begin
       Inc(Result.Absent, mRule.Absent);
       for mGroup in mRule.Groups do
       begin
-        mFiles.AddOrSetValue(LowerCase(mGroup.Path), True);
+        mFiles.AddOrSetValue(TPathKeys.KeyOf(mGroup.Path), True);
       end;
     end;
     Result.Files := mFiles.Count;

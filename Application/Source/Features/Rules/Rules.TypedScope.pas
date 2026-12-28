@@ -97,6 +97,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.SyntaxNodes,
@@ -195,8 +196,8 @@ begin
   begin
     Exit(False);
   end;
-  if (ASymbol.Kind <> TResolvedKind.Local) and (ASymbol.FileName <> '') and not SameText(ASymbol.FileName,
-    FFileName) then
+  if (ASymbol.Kind <> TResolvedKind.Local) and (ASymbol.FileName <> '') and
+    not TPathKeys.Same(ASymbol.FileName, FFileName) then
   begin
     Exit(True);
   end;

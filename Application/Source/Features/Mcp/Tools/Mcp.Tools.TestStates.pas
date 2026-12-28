@@ -66,6 +66,7 @@ uses
   System.StrUtils,
   System.Diagnostics,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.RequestTexts,
   Atlas.Common.Localization.Texts,
   Mcp.BuildTools,
@@ -167,7 +168,7 @@ end;
 class function TMcpTestStateCalls.StepSecondsOf(const ABuild: TIdeBuild; const AProject: string): Integer;
 begin
   Result := 0;
-  if ABuild.Success and not SameText(ABuild.Kind, cCheckKind) and SameFileName(ABuild.Project, AProject) then
+  if ABuild.Success and not SameText(ABuild.Kind, cCheckKind) and TPathKeys.Same(ABuild.Project, AProject) then
   begin
     Result := (ABuild.DurationMs + cMsPerSecond - 1) div cMsPerSecond;
   end;

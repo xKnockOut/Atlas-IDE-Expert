@@ -60,7 +60,8 @@ implementation
 uses
   Atlas.Common.Query.Engine,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Locked;
+  Atlas.Text.Locked,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -178,7 +179,8 @@ var
 begin
   mFiles := Copy(ASource.Files);
   TArray.Sort<string>(mFiles);
-  Result := LowerCase(ASource.Root + #1 + string.Join(#2, mFiles) + #1 + string.Join(#2, ASource.Namespaces));
+  Result := TPathKeys.KeyOf(ASource.Root) + LowerCase(#1 + string.Join(#2, mFiles) + #1 +
+    string.Join(#2, ASource.Namespaces));
 end;
 
 initialization

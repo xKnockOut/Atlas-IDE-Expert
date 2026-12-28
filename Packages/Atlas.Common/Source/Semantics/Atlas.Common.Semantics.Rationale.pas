@@ -81,7 +81,8 @@ uses
   Atlas.Common.Todos.Contract,
   Atlas.Common.Todos.Keywords,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -129,7 +130,7 @@ begin
   Result := (AOther.Kind = ASymbol.Kind) and SameText(AOther.Name, ASymbol.Name) and
     SameText(AOther.Container, ASymbol.Container) and
     not (AOther.SelectionRange.StartPos = ASymbol.SelectionRange.StartPos) and
-    SameText(AUnit.SymbolFile(AOther), AFile);
+    TPathKeys.Same(AUnit.SymbolFile(AOther), AFile);
 end;
 
 /// <summary>ASymbol und das Gegenstück derselben Routine in derselben Datei; bei Überladungen das mit gleichen

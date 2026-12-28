@@ -121,17 +121,8 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Timestamps,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile;
-
-/// <summary>Ordner zum Vergleichen: klein, beide Trenner als „/“, mit „/“ am Ende.</summary>
-function NormalFolder(const AFolder: string): string;
-begin
-  Result := AnsiLowerCase(StringReplace(Trim(AFolder), '\', '/', [rfReplaceAll]));
-  if not Result.EndsWith('/') then
-  begin
-    Result := Result + '/';
-  end;
-end;
 
 { TServerStatusEntry }
 
@@ -308,7 +299,7 @@ var
 begin
   for mOther in TDirectory.GetFiles(AFolder, 'server-*.json') do
   begin
-    if SameText(mOther, AOwn) then
+    if TPathKeys.Same(mOther, AOwn) then
     begin
       Continue;
     end;
@@ -359,22 +350,21 @@ end;
 
 class function TServerStatusFile.Matches(const AWorkspaceRoots: TArray<string>; const AFolder: string): Boolean;
 var
-  mRoot, mFolder, mWanted: string;
+  mRoot: string;
 begin
-  mWanted := NormalFolder(AFolder);
+  Result := False;
+  if Trim(AFolder) = '' then
+  begin
+    Exit;
+  end;
   for mRoot in AWorkspaceRoots do
   begin
-    mFolder := NormalFolder(mRoot);
-    if (mFolder = '/') or (mWanted = '/') then
-    begin
-      Continue;
-    end;
-    if mWanted.StartsWith(mFolder) or mFolder.StartsWith(mWanted) then
+    if (Trim(mRoot) <> '') and (TPathKeys.Same(mRoot, AFolder) or TPathKeys.IsInside(AFolder, mRoot) or
+      TPathKeys.IsInside(mRoot, AFolder)) then
     begin
       Exit(True);
     end;
   end;
-  Result := False;
 end;
 
 class function TServerStatusFile.Find(const ARoot, AFolder: string; ANow: TDateTime; out AStatus: string;

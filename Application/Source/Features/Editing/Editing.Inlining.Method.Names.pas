@@ -54,6 +54,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.RoutineBody,
@@ -311,9 +312,9 @@ begin
   // Private Mitglieder nur in der eigenen Klasse, auch wenn Delphi sie in der ganzen Unit zuließe.
   case AMeaning.Visibility of
     TInlineVisibility.StrictPrivate, TInlineVisibility.StrictProtected, TInlineVisibility.Private:
-      Result := SameText(CallerClass, AMeaning.Container) and SameText(Caller.FileName, Callee.FileName);
+      Result := SameText(CallerClass, AMeaning.Container) and TPathKeys.Same(Caller.FileName, Callee.FileName);
     TInlineVisibility.Protected:
-      Result := SameText(Caller.FileName, Callee.FileName);
+      Result := TPathKeys.Same(Caller.FileName, Callee.FileName);
   else
     Result := True;
   end;

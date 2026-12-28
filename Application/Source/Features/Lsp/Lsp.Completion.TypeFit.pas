@@ -120,6 +120,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
@@ -292,7 +293,7 @@ begin
     end;
   end;
   Result := (FOwnRoutineState = 2) and (ASymbol.SymbolKind in [TIndexSymbolKind.Method, TIndexSymbolKind.Routine])
-    and SameText(ASymbol.Name, FOwnRoutine) and SameText(ASymbol.FileName, FRequest.FileName);
+    and SameText(ASymbol.Name, FOwnRoutine) and TPathKeys.Same(ASymbol.FileName, FRequest.FileName);
 end;
 
 function TCompletionTypeFit.IsObjectMember(const ASymbol: TResolvedSymbol): Boolean;

@@ -38,6 +38,7 @@ implementation
 uses
   System.Generics.Collections,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.ConditionalScanner,
   Atlas.Common.Pascal.Preprocessor,
@@ -62,9 +63,9 @@ const
 procedure AddSource(const AList: TList<string>; const ASeen: TDictionary<string, Boolean>; const AFileName: string);
 begin
   if (AFileName <> '') and MatchText(ExtractFileExt(AFileName), cSourceExtensions) and
-    not ASeen.ContainsKey(UpperCase(AFileName)) then
+    not ASeen.ContainsKey(TPathKeys.KeyOf(AFileName)) then
   begin
-    ASeen.Add(UpperCase(AFileName), True);
+    ASeen.Add(TPathKeys.KeyOf(AFileName), True);
     AList.Add(AFileName);
   end;
 end;

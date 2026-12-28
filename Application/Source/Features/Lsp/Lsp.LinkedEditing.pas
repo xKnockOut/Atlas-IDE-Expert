@@ -89,6 +89,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Extractor,
   Lsp.DocumentHighlights,
@@ -269,7 +270,7 @@ function IsLinkableLocal(const ASymbol: TResolvedSymbol; const AFileName: string
 begin
   Result := (ASymbol.Kind = TResolvedKind.Local) and
     (ASymbol.SymbolKind in [TIndexSymbolKind.Variable, TIndexSymbolKind.Constant]) and
-    not SameText(ASymbol.Name, 'Result') and SameText(ASymbol.FileName, AFileName);
+    not SameText(ASymbol.Name, 'Result') and TPathKeys.Same(ASymbol.FileName, AFileName);
 end;
 
 /// <summary>Token der Deklaration von ASymbol und die innerste Routine darum; False ohne eine.</summary>

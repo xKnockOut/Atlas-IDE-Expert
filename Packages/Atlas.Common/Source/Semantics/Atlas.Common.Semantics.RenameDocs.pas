@@ -56,7 +56,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SourceFiles,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Attribut eines Tags in einer ///-Zeile; ValueStart ist die Spalte (0-basiert) des Werts.</summary>
@@ -366,7 +367,7 @@ begin
       Continue;
     end;
     // Jeder Kopf nur einmal.
-    mKey := UpperCase(mLocation.FileName) + '|' + IntToStr(mHeader.StartOffset);
+    mKey := TPathKeys.KeyOf(mLocation.FileName) + '|' + IntToStr(mHeader.StartOffset);
     if FSeen.ContainsKey(mKey) then
     begin
       Continue;
@@ -509,7 +510,7 @@ end;
 class function TRenameDocs.SameSymbol(const A, B: TResolvedSymbol): Boolean;
 begin
   Result := (A.Kind = B.Kind) and (A.Kind <> TResolvedKind.None) and SameText(A.Name, B.Name) and
-    SameText(A.Container, B.Container) and SameText(A.FileName, B.FileName) and (A.SymbolKind = B.SymbolKind);
+    SameText(A.Container, B.Container) and TPathKeys.Same(A.FileName, B.FileName) and (A.SymbolKind = B.SymbolKind);
   // Routinen haben Deklaration und Rumpf; sonst entscheidet die Stelle.
   if Result and not (A.SymbolKind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_,
     TIndexSymbolKind.Routine]) then

@@ -260,6 +260,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Compiler.LimitedRun,
   Atlas.VersionControl.Repository.Contents,
   Atlas.VersionControl.Repository.Tools,
@@ -712,7 +713,7 @@ var
   mOutput: TArray<string>;
 begin
   Result := ExcludeTrailingPathDelimiter(StringReplace(ATopLevel, '/', PathDelim, [rfReplaceAll]));
-  if SameFileName(Result, FFoundRoot) then
+  if TPathKeys.Same(Result, FFoundRoot) then
   begin
     Exit;
   end;

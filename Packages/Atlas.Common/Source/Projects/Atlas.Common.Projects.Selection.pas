@@ -69,7 +69,8 @@ uses
   System.IOUtils,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 { TProjectSelection }
 
@@ -142,8 +143,8 @@ begin
     mChoice.Platform := mItem.GetValue<string>('platform', '');
     if (mChoice.Config <> '') or (mChoice.Platform <> '') then
     begin
-      FBuilds.AddOrSetValue(AnsiUpperCase(mPair.JsonString.Value), mChoice);
-      FBuildKeys.AddOrSetValue(AnsiUpperCase(mPair.JsonString.Value), mPair.JsonString.Value);
+      FBuilds.AddOrSetValue(TPathKeys.KeyOf(mPair.JsonString.Value), mChoice);
+      FBuildKeys.AddOrSetValue(TPathKeys.KeyOf(mPair.JsonString.Value), mPair.JsonString.Value);
     end;
   end;
 end;
@@ -158,8 +159,8 @@ begin
     if (mPair.JsonValue is TJSONString) and not (mPair.JsonValue is TJSONNumber) and
       (mPair.JsonValue.Value <> '') then
     begin
-      FProjects.AddOrSetValue(AnsiUpperCase(mPair.JsonString.Value), mPair.JsonValue.Value);
-      FScopeKeys.AddOrSetValue(AnsiUpperCase(mPair.JsonString.Value), mPair.JsonString.Value);
+      FProjects.AddOrSetValue(TPathKeys.KeyOf(mPair.JsonString.Value), mPair.JsonValue.Value);
+      FScopeKeys.AddOrSetValue(TPathKeys.KeyOf(mPair.JsonString.Value), mPair.JsonString.Value);
     end;
   end;
 end;
@@ -245,7 +246,7 @@ function TProjectSelection.Build(const AProject: string; out AChoice: TProjectBu
 begin
   TMonitor.Enter(FLock);
   try
-    Result := FBuilds.TryGetValue(AnsiUpperCase(AProject), AChoice);
+    Result := FBuilds.TryGetValue(TPathKeys.KeyOf(AProject), AChoice);
   finally
     TMonitor.Exit(FLock);
   end;
@@ -260,7 +261,7 @@ begin
   begin
     Exit;
   end;
-  mKey := AnsiUpperCase(AProject);
+  mKey := TPathKeys.KeyOf(AProject);
   TMonitor.Enter(FLock);
   try
     if not FBuilds.TryGetValue(mKey, mChoice) then
@@ -295,7 +296,7 @@ function TProjectSelection.Project(const AScope: string): string;
 begin
   TMonitor.Enter(FLock);
   try
-    if not FProjects.TryGetValue(AnsiUpperCase(AScope), Result) then
+    if not FProjects.TryGetValue(TPathKeys.KeyOf(AScope), Result) then
     begin
       Result := '';
     end;
@@ -308,7 +309,7 @@ procedure TProjectSelection.SetProject(const AScope, AProject: string);
 var
   mKey: string;
 begin
-  mKey := AnsiUpperCase(AScope);
+  mKey := TPathKeys.KeyOf(AScope);
   TMonitor.Enter(FLock);
   try
     if AProject = '' then

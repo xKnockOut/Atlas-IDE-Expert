@@ -52,6 +52,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -178,7 +179,7 @@ var
 begin
   Result := False;
   if not ASymbol.IsParameter or ((ASymbol.Kind <> TResolvedKind.Local) and
-    not SameText(ASymbol.FileName, FScope.FileName)) then
+    not TPathKeys.Same(ASymbol.FileName, FScope.FileName)) then
   begin
     Exit;
   end;
@@ -237,7 +238,7 @@ var
   mIndex: Integer;
 begin
   Result := False;
-  if (ASymbol.Kind <> TResolvedKind.Local) and not SameText(ASymbol.FileName, FScope.FileName) then
+  if (ASymbol.Kind <> TResolvedKind.Local) and not TPathKeys.Same(ASymbol.FileName, FScope.FileName) then
   begin
     Exit;
   end;

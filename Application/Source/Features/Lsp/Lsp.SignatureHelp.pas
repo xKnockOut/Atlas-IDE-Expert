@@ -177,6 +177,7 @@ uses
   Atlas.Common.Semantics.EnumTypes,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TypeTexts;
 
@@ -991,7 +992,7 @@ function THelpRun.ReadLines: Boolean;
 var
   mText: string;
 begin
-  if SameText(FResolved.FileName, FRequest.FileName) then
+  if TPathKeys.Same(FResolved.FileName, FRequest.FileName) then
   begin
     mText := FRequest.TreeText;
   end
@@ -1017,7 +1018,7 @@ end;
 
 function THelpRun.IsResolvedStart(AIndex: Integer): Boolean;
 begin
-  Result := SameText(FStartSymbols[AIndex].FileName, FResolved.FileName) and
+  Result := TPathKeys.Same(FStartSymbols[AIndex].FileName, FResolved.FileName) and
     (FStarts[AIndex].Line = FResolved.Range.StartPos.Line) and
     (FStarts[AIndex].Character = FResolved.Range.StartPos.Character);
 end;
@@ -1042,7 +1043,7 @@ end;
 function THelpRun.OwnerUnit(out AOwner: TUnitIndex): Boolean;
 begin
   Result := True;
-  if SameText(FResolved.FileName, FRequest.FileName) then
+  if TPathKeys.Same(FResolved.FileName, FRequest.FileName) then
   begin
     AOwner := TIndexExtractor.Extract(FRequest.Tree, FRequest.FileName);
   end
@@ -1072,7 +1073,7 @@ begin
   for mSymbol in mOwner.Symbols do
   begin
     if IsOverload(mSymbol) and (mSymbol.InInterface or not mHasInterface) and
-      SameText(mOwner.SymbolFile(mSymbol), FResolved.FileName) then
+      TPathKeys.Same(mOwner.SymbolFile(mSymbol), FResolved.FileName) then
     begin
       AddStart(mSymbol.Range.StartPos, TResolvedSymbol.FromIndex(mOwner, mSymbol));
     end;

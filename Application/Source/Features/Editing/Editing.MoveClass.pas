@@ -99,6 +99,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Editing.MoveClass.Pieces,
   Editing.MoveClass.Needs,
   Editing.MoveClass.UsesLists;
@@ -456,7 +457,7 @@ end;
 function TMovePlanning.IsOrigin(const AMeaning: TMoveClassMeaning): Boolean;
 begin
   Result := SameText(AMeaning.UnitName, Plan.OriginUnit) or
-    ((AMeaning.FileName <> '') and SameText(AMeaning.FileName, Source.FileName));
+    ((AMeaning.FileName <> '') and TPathKeys.Same(AMeaning.FileName, Source.FileName));
 end;
 
 /// <summary>Name aus der Ursprungs-Unit: verschoben, aus deren interface oder (nicht erreichbar) aus deren

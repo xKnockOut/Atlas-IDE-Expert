@@ -103,6 +103,7 @@ uses
   System.IOUtils,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.History.ChangedFiles;
 
@@ -310,7 +311,7 @@ begin
     mFound := False;
     for mKnown in AKnown do
     begin
-      mFound := mFound or SameFileName(mPath, mKnown);
+      mFound := mFound or TPathKeys.Same(mPath, mKnown);
     end;
     if not mFound then
     begin

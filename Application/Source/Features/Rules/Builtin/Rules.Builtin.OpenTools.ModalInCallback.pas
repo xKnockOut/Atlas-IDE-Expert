@@ -61,6 +61,7 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Rules.Derived,
   Rules.Trees,
   Rules.Builtin.Concurrency.Syntax,
@@ -338,13 +339,13 @@ function TModalScan.TreeOf(const AFileName: string; out ATree: TSyntaxTree; out 
 var
   mKey: string;
 begin
-  if SameText(AFileName, FContext.FileName) then
+  if TPathKeys.Same(AFileName, FContext.FileName) then
   begin
     ATree := FContext.Tree;
     AText := FContext.Text;
     Exit(True);
   end;
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FTrees.TryGetValue(mKey, ATree) then
   begin
     AText := FTexts[mKey];
@@ -479,7 +480,8 @@ end;
 
 function TModalScan.KeyOf(const AItem: THierarchyItem): string;
 begin
-  Result := UpperCase(AItem.FileName + '|' + AItem.QualifiedName) + '|' + IntToStr(AItem.SelectionRange.StartPos.Line);
+  Result := TPathKeys.KeyOf(AItem.FileName) + UpperCase('|' + AItem.QualifiedName) + '|' +
+    IntToStr(AItem.SelectionRange.StartPos.Line);
 end;
 
 function TModalScan.LinkOf(const AItem: THierarchyItem; AParent: Integer): string;

@@ -72,6 +72,7 @@ implementation
 
 uses
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Lsp.IdeUnits;
 
 { TLspDocumentation }
@@ -123,7 +124,7 @@ begin
   Result :=
     function(const AName: string; out AText: string): Boolean
     begin
-      if SameText(AName, AOwnFile) then
+      if TPathKeys.Same(AName, AOwnFile) then
       begin
         AText := AOwnText;
         Exit(True);

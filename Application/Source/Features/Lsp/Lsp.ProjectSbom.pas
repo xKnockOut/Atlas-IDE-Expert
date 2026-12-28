@@ -49,6 +49,7 @@ uses
   System.Generics.Collections,
   System.Classes,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
@@ -112,7 +113,7 @@ begin
   mFolder := ExcludeTrailingPathDelimiter(AFolder);
   for mUnit in ADocument.Units do
   begin
-    if (mUnit.Origin = TSbomUnitOrigin.Library_) and SameText(ExcludeTrailingPathDelimiter(mUnit.Root), mFolder) then
+    if (mUnit.Origin = TSbomUnitOrigin.Library_) and TPathKeys.Same(mUnit.Root, mFolder) then
     begin
       Result := Result + [mUnit.Name];
     end;

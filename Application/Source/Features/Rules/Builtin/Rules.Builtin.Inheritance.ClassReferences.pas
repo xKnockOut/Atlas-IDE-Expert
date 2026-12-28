@@ -31,6 +31,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
@@ -216,7 +217,7 @@ end;
 
 function TClassRefCheck.IsLocal(const AFileName: string): Boolean;
 begin
-  Result := (AFileName = '') or SameText(AFileName, FFileName);
+  Result := (AFileName = '') or TPathKeys.Same(AFileName, FFileName);
 end;
 
 /// <summary>Unit, in der ein Symbol aus AFileName steht: die geprüfte Datei oder der Index.</summary>

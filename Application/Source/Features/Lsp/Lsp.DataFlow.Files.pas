@@ -52,6 +52,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
   Lsp.DataFlow.Syntax;
@@ -70,9 +71,9 @@ begin
   FProject := TDictionary<string, Boolean>.Create;
   for mFileName in FFiles do
   begin
-    FProject.AddOrSetValue(AnsiUpperCase(mFileName), True);
+    FProject.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
   end;
-  FProject.AddOrSetValue(AnsiUpperCase(FOwnFile), True);
+  FProject.AddOrSetValue(TPathKeys.KeyOf(FOwnFile), True);
   FTrees := TObjectDictionary<string, TSyntaxTree>.Create([doOwnsValues]);
   FTexts := TDictionary<string, string>.Create;
   FLines := TDictionary<string, TArray<string>>.Create;
@@ -93,11 +94,11 @@ function TDataFlowFiles.TreeOf(const AFileName: string): TSyntaxTree;
 var
   mText: string;
 begin
-  if SameText(AFileName, FOwnFile) then
+  if TPathKeys.Same(AFileName, FOwnFile) then
   begin
     Exit(FOwnTree);
   end;
-  if FTrees.TryGetValue(AnsiUpperCase(AFileName), Result) then
+  if FTrees.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -110,13 +111,13 @@ begin
   if mText <> '' then
   begin
     Result := TSyntaxTreeCache.ParseFile(AFileName, mText);
-    FTrees.Add(AnsiUpperCase(AFileName), Result);
+    FTrees.Add(TPathKeys.KeyOf(AFileName), Result);
   end;
 end;
 
 function TDataFlowFiles.TextOf(const AFileName: string): string;
 begin
-  if FTexts.TryGetValue(AnsiUpperCase(AFileName), Result) then
+  if FTexts.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
@@ -124,17 +125,17 @@ begin
   begin
     Result := '';
   end;
-  FTexts.Add(AnsiUpperCase(AFileName), Result);
+  FTexts.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 function TDataFlowFiles.LineText(const AFileName: string; ALine: Integer): string;
 var
   mLines: TArray<string>;
 begin
-  if not FLines.TryGetValue(AnsiUpperCase(AFileName), mLines) then
+  if not FLines.TryGetValue(TPathKeys.KeyOf(AFileName), mLines) then
   begin
     mLines := TTextLines.SplitLines(TextOf(AFileName));
-    FLines.Add(AnsiUpperCase(AFileName), mLines);
+    FLines.Add(TPathKeys.KeyOf(AFileName), mLines);
   end;
   Result := '';
   if (ALine >= 0) and (ALine < Length(mLines)) then
@@ -156,20 +157,20 @@ end;
 function TDataFlowFiles.InProject(const AFileName: string): Boolean;
 begin
   // Ohne Projekt zählt jede lesbare Datei dazu.
-  Result := FProject.ContainsKey(AnsiUpperCase(AFileName)) or ((Length(FFiles) = 0) and (TextOf(AFileName) <> ''));
+  Result := FProject.ContainsKey(TPathKeys.KeyOf(AFileName)) or ((Length(FFiles) = 0) and (TextOf(AFileName) <> ''));
 end;
 
 function TDataFlowFiles.IsTestFile(const AFileName: string): Boolean;
 var
   mTree: TSyntaxTree;
 begin
-  if FTests.TryGetValue(AnsiUpperCase(AFileName), Result) then
+  if FTests.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Exit;
   end;
   mTree := TreeOf(AFileName);
   Result := (mTree <> nil) and TPascalUses.IsTestUnit(mTree.Tokens);
-  FTests.Add(AnsiUpperCase(AFileName), Result);
+  FTests.Add(TPathKeys.KeyOf(AFileName), Result);
 end;
 
 function TDataFlowFiles.Place(const AFileName: string; const APosition: TTextPosition): TDataFlowPlace;

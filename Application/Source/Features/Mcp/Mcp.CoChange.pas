@@ -37,6 +37,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.History.CoChange,
   Atlas.Common.Localization.Texts;
 
@@ -95,7 +96,7 @@ begin
   begin
     for mName in AFileNames do
     begin
-      if SameFileName(mFile.FullPath, mName) then
+      if TPathKeys.Same(mFile.FullPath, mName) then
       begin
         Result := Result + [mFile];
         Break;
@@ -117,7 +118,7 @@ begin
   begin
     mPath := ExtractRelativePath(IncludeTrailingPathDelimiter(ARoot), mFile.FullPath);
     mIndex := High(Result);
-    while (mIndex >= 0) and not SameFileName(Result[mIndex].Path, mPath) do
+    while (mIndex >= 0) and not TPathKeys.Same(Result[mIndex].Path, mPath) do
     begin
       Dec(mIndex);
     end;

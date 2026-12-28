@@ -88,11 +88,6 @@ type
     Files: TArray<string>;
   end;
 
-function KeyOf(const APath: string): string;
-begin
-  Result := LowerCase(TProjectPaths.Normalize(APath));
-end;
-
 function SideOf(const AInfo: TProjectInfo): TOutputDirSide;
 begin
   Result.Project := AInfo.FileName;
@@ -257,7 +252,7 @@ end;
 
 function SameProject(const A, B: TProjectInfo): Boolean;
 begin
-  Result := KeyOf(A.FileName) = KeyOf(B.FileName);
+  Result := TProjectPaths.Same(A.FileName, B.FileName);
 end;
 
 function PairKey(const AKind: TOutputDirKind; const A, B: TProjectInfo; const ATarget: string): string;
@@ -265,14 +260,14 @@ var
   mFirst: string;
   mSecond: string;
 begin
-  mFirst := KeyOf(A.FileName);
-  mSecond := KeyOf(B.FileName);
+  mFirst := TProjectPaths.KeyOf(A.FileName);
+  mSecond := TProjectPaths.KeyOf(B.FileName);
   if mFirst > mSecond then
   begin
-    mFirst := KeyOf(B.FileName);
-    mSecond := KeyOf(A.FileName);
+    mFirst := TProjectPaths.KeyOf(B.FileName);
+    mSecond := TProjectPaths.KeyOf(A.FileName);
   end;
-  Result := IntToStr(Ord(AKind)) + '|' + mFirst + '|' + mSecond + '|' + KeyOf(ATarget);
+  Result := IntToStr(Ord(AKind)) + '|' + mFirst + '|' + mSecond + '|' + TProjectPaths.KeyOf(ATarget);
 end;
 
 procedure AddDcuFindings(const ACombos: TArray<TCombo>; ASameConfig: Boolean; ASeen: TDictionary<string,
@@ -286,7 +281,7 @@ begin
   begin
     for J := I + 1 to High(ACombos) do
     begin
-      if (ACombos[I].DcuDir = '') or (KeyOf(ACombos[I].DcuDir) <> KeyOf(ACombos[J].DcuDir)) or
+      if (ACombos[I].DcuDir = '') or not TProjectPaths.Same(ACombos[I].DcuDir, ACombos[J].DcuDir) or
         (SameText(ACombos[I].Info.Config, ACombos[J].Info.Config) <> ASameConfig) then
       begin
         Continue;
@@ -331,7 +326,7 @@ begin
       begin
         for mFileB in ACombos[J].Files do
         begin
-          if (mFileA = '') or (KeyOf(mFileA) <> KeyOf(mFileB)) or
+          if (mFileA = '') or not TProjectPaths.Same(mFileA, mFileB) or
             ASeen.ContainsKey(PairKey(TOutputDirKind.SharedFile, ACombos[I].Info, ACombos[J].Info, mFileA)) then
           begin
             Continue;

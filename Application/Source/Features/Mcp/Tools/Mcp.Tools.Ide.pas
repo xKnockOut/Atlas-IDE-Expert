@@ -119,7 +119,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Text.Files,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 type
 {$SCOPEDENUMS ON}
@@ -238,7 +239,7 @@ begin
       end;
       for mItem in TJSONArray(TJSONObject(mJson).GetValue('open')) do
       begin
-        if SameText(mItem.Value, AFileName) then
+        if TPathKeys.Same(mItem.Value, AFileName) then
         begin
           Exit(Cardinal(mPid));
         end;

@@ -83,6 +83,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.TokenCursor;
@@ -133,7 +134,7 @@ end;
 
 function TConstantValues.OwnerUnit(const ASymbol: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
 begin
-  if (ASymbol.Kind = TResolvedKind.Local) or (ASymbol.FileName = '') or SameText(ASymbol.FileName, FFileName) then
+  if (ASymbol.Kind = TResolvedKind.Local) or (ASymbol.FileName = '') or TPathKeys.Same(ASymbol.FileName, FFileName) then
   begin
     AUnit := FResolver.ExtractedUnit(FTree, FFileName);
     Exit(True);
@@ -374,7 +375,8 @@ begin
   end;
   Inc(FDepth);
   try
-    if (ASymbol.Kind = TResolvedKind.Local) or (ASymbol.FileName = '') or SameText(ASymbol.FileName, FFileName) then
+    if (ASymbol.Kind = TResolvedKind.Local) or (ASymbol.FileName = '') or
+      TPathKeys.Same(ASymbol.FileName, FFileName) then
     begin
       // Deklaration im eigenen Baum.
       Result := OwnValue(ASymbol, AValue);

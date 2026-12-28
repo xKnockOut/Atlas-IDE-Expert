@@ -218,6 +218,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxNodes,
@@ -862,8 +863,8 @@ var
   mName: string;
 begin
   Result := False;
-  if (ASymbol.Kind <> TResolvedKind.Local) and (ASymbol.FileName <> '') and not SameText(ASymbol.FileName,
-    FScope.FileName) then
+  if (ASymbol.Kind <> TResolvedKind.Local) and (ASymbol.FileName <> '') and
+    not TPathKeys.Same(ASymbol.FileName, FScope.FileName) then
   begin
     Exit;
   end;

@@ -106,6 +106,7 @@ procedure RegisterCallRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Semantics.ExpressionTypes,
   Rules.Derived,
   System.SysUtils,
@@ -394,7 +395,7 @@ begin
   for mCandidate in ACandidates do
   begin
     mStart := mCandidate.Range.StartPos;
-    if not SameText(mCandidate.FileName, AFileName) or (mCandidate.Container <> '') or mCandidate.InInterface or
+    if not TPathKeys.Same(mCandidate.FileName, AFileName) or (mCandidate.Container <> '') or mCandidate.InInterface or
       (mStart.Line < ACallee.StartPos.Line) or
       ((mStart.Line = ACallee.StartPos.Line) and (mStart.Character <= ACallee.StartPos.Character)) then
     begin
@@ -525,7 +526,7 @@ begin
     Exit;
   end;
   // Deklaration dieser Datei in einem Zweig, der ohne den Aufruf wegfallen kann.
-  if ((ACandidate.Kind = TResolvedKind.Local) or SameText(ACandidate.FileName, FFileName)) and
+  if ((ACandidate.Kind = TResolvedKind.Local) or TPathKeys.Same(ACandidate.FileName, FFileName)) and
     not TConditionalBranches.Implies(ACallPath, PathOf(ACandidate.SelectionRange.StartPos)) then
   begin
     Exit;
@@ -962,7 +963,7 @@ begin
   for mLocation in FContext.Index.FindSymbols(AName) do
   begin
     if (mLocation.Symbol.Kind in cRoutineKinds) and (mLocation.Symbol.Container = '') and
-      not SameText(mLocation.UnitName, FContext.UnitName) and not SameText(mLocation.FileName, FFileName) and
+      not SameText(mLocation.UnitName, FContext.UnitName) and not TPathKeys.Same(mLocation.FileName, FFileName) and
       InScope(mLocation.UnitName) then
     begin
       Result := True;
@@ -1076,7 +1077,7 @@ function TOverloadResolutionScan.UsableOverload(const ASymbol: TResolvedSymbol; 
 begin
   Result := PlainRoutine(ASymbol) and HasWord(ASymbol.Signature, 'overload') and
     not HasWord(ASymbol.Signature, 'varargs');
-  Result := Result and (not SameText(ASymbol.FileName, FFileName) or
+  Result := Result and (not TPathKeys.Same(ASymbol.FileName, FFileName) or
     TConditionalBranches.Implies(ACallPath, PathOf(ASymbol.SelectionRange.StartPos)));
   if Result and (ASymbol.Container = '') then
   begin
@@ -1319,7 +1320,7 @@ function TOverloadResolutionScan.DeclaredBefore(const ACandidate: TOverloadCandi
 var
   mStart: TTextPosition;
 begin
-  if not SameText(ACandidate.Symbol.FileName, FFileName) or ACandidate.Symbol.InInterface then
+  if not TPathKeys.Same(ACandidate.Symbol.FileName, FFileName) or ACandidate.Symbol.InInterface then
   begin
     Exit(True);
   end;
@@ -1392,7 +1393,7 @@ function TOverloadResolutionScan.Indistinguishable(const AFirst, ACandidate: TOv
 begin
   Result := SamePrefix(AFirst, ACandidate, ACount) and
     SameText(ACandidate.Symbol.Container, AFirst.Symbol.Container) and
-    SameText(ACandidate.Symbol.FileName, AFirst.Symbol.FileName) and
+    TPathKeys.Same(ACandidate.Symbol.FileName, AFirst.Symbol.FileName) and
     (ACandidate.Symbol.Depth = AFirst.Symbol.Depth);
 end;
 

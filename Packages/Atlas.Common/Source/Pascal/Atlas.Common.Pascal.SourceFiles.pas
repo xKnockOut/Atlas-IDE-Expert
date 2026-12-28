@@ -36,6 +36,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.TreeCache;
 
 constructor TSourceFileCache.Create(const AReadText: TDocumentReadText);
@@ -59,7 +60,7 @@ function TSourceFileCache.Text(const AFileName: string; out AText: string): Bool
 var
   mKey: string;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FTexts.TryGetValue(mKey, AText) then
   begin
     Exit(True);
@@ -79,7 +80,7 @@ function TSourceFileCache.Lines(const AFileName: string): TArray<string>;
 var
   mKey, mText: string;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FLines.TryGetValue(mKey, Result) then
   begin
     Exit;
@@ -96,7 +97,7 @@ function TSourceFileCache.Tree(const AFileName: string): TSyntaxTree;
 var
   mKey, mText: string;
 begin
-  mKey := UpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FTrees.TryGetValue(mKey, Result) then
   begin
     Exit;

@@ -61,6 +61,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.PropertyAccessors;
 
@@ -122,7 +123,7 @@ function IsBodyOf(const AOwnerUnit: TUnitIndex; const AMember: TIndexSymbol; con
 var
   mEnd, mStart: TTextPosition;
 begin
-  if not SameText(AOwnerUnit.SymbolFile(AMember), AType.FileName) or
+  if not TPathKeys.Same(AOwnerUnit.SymbolFile(AMember), AType.FileName) or
     ((AType.Range.EndPos.Line = 0) and (AType.Range.EndPos.Character = 0)) then
   begin
     Exit(not AMember.InInterface);

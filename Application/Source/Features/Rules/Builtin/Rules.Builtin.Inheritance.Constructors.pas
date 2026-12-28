@@ -30,6 +30,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
@@ -552,7 +553,7 @@ var
   mFormat: TFileFormat;
   mKey: string;
 begin
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FUnits.TryGetValue(mKey, Result) then
   begin
     Exit;
@@ -592,7 +593,7 @@ end;
 function TConstructorScan.InCheckedUnit(const ALocation: TSymbolLocation): Boolean;
 begin
   Result := SameText(ALocation.UnitName, FAncestry.Local.UnitName) or ((FContext.FileName <> '') and
-    SameText(ALocation.FileName, FContext.FileName));
+    TPathKeys.Same(ALocation.FileName, FContext.FileName));
 end;
 
 // Nachfahr aus einer anderen Unit anhängen, wenn sie sich lesen lässt.

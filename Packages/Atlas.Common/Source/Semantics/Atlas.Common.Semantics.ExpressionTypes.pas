@@ -142,6 +142,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.ConstantTexts,
@@ -1135,7 +1136,7 @@ end;
 function TExpressionTypes.ArrayText(const ASymbol, ATypeInfo: TResolvedSymbol; ATypeFound: Boolean): string;
 begin
   Result := Substitute(ASymbol.TypeName, FResolver.Queries.UnqualifyBindings(ASymbol.Bindings));
-  if (Result = '') and SameText(ASymbol.FileName, FFileName) then
+  if (Result = '') and TPathKeys.Same(ASymbol.FileName, FFileName) then
   begin
     Result := LocalArrayText(FTree, FText, ASymbol);
   end;

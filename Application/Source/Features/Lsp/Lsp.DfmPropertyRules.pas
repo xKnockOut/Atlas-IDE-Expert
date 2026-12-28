@@ -43,6 +43,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
@@ -166,7 +167,7 @@ procedure TDfmEditCollector.AddFix(const AFix: TRuleFix);
 var
   mExisting: TArray<TTextEdit>;
 begin
-  if not FEdits.TryGetValue(UpperCase(AFix.FileName), mExisting) then
+  if not FEdits.TryGetValue(TPathKeys.KeyOf(AFix.FileName), mExisting) then
   begin
     mExisting := nil;
     FOrder.Add(AFix.FileName);
@@ -175,7 +176,7 @@ begin
   begin
     mExisting := mExisting + AFix.Edits;
   end;
-  FEdits.AddOrSetValue(UpperCase(AFix.FileName), mExisting);
+  FEdits.AddOrSetValue(TPathKeys.KeyOf(AFix.FileName), mExisting);
 end;
 
 procedure TDfmEditCollector.AddFinding(const AFinding: TRuleFinding);
@@ -198,11 +199,11 @@ var
   mFindings: TArray<TRuleFinding>;
   mFinding: TRuleFinding;
 begin
-  if FSeen.ContainsKey(UpperCase(AUnitFile)) then
+  if FSeen.ContainsKey(TPathKeys.KeyOf(AUnitFile)) then
   begin
     Exit;
   end;
-  FSeen.Add(UpperCase(AUnitFile), True);
+  FSeen.Add(TPathKeys.KeyOf(AUnitFile), True);
   if not ACheck(AUnitFile, mFindings) then
   begin
     Exit;
@@ -226,7 +227,7 @@ begin
   Result := TJSONArray.Create;
   for mFileName in FOrder do
   begin
-    mExisting := FEdits[UpperCase(mFileName)];
+    mExisting := FEdits[TPathKeys.KeyOf(mFileName)];
     if Length(mExisting) = 0 then
     begin
       Continue;

@@ -136,6 +136,7 @@ uses
   Lsp.WorkspaceFolders,
   Rules.LibrarySources,
   Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys,
   Core.Bootstrap;
 
 const
@@ -210,7 +211,7 @@ begin
   begin
     for mWorkspace in ACandidates do
     begin
-      if SameText(mWorkspace.State.ProjectFileName, mActive) then
+      if TPathKeys.Same(mWorkspace.State.ProjectFileName, mActive) then
       begin
         AReason := 'aktiv in der IDE';
         Exit(mWorkspace);
@@ -227,9 +228,9 @@ var
   mKnown: string;
 begin
   // Nur Wechsel ins Log, nicht jede Anfrage.
-  if not FChoices.TryGetValue(AnsiUpperCase(AFileName), mKnown) or not SameText(mKnown, AChosen.Name) then
+  if not FChoices.TryGetValue(TPathKeys.KeyOf(AFileName), mKnown) or not SameText(mKnown, AChosen.Name) then
   begin
-    FChoices.AddOrSetValue(AnsiUpperCase(AFileName), AChosen.Name);
+    FChoices.AddOrSetValue(TPathKeys.KeyOf(AFileName), AChosen.Name);
     FServices.Logger.Info(Format('%s gehört zu %d Projekten; es gilt %s (%s)',
       [TLogMarks.Path(ExtractFileName(AFileName)), ACount,
       TLogMarks.Name(AChosen.Name), TLogMarks.Text(AReason)]));
@@ -307,7 +308,7 @@ begin
   Result := nil;
   for mWorkspace in AItems do
   begin
-    if SameText(mWorkspace.State.ProjectFileName, AFileName) then
+    if TPathKeys.Same(mWorkspace.State.ProjectFileName, AFileName) then
     begin
       Exit(mWorkspace);
     end;
@@ -345,7 +346,7 @@ begin
   try
     for mExisting in FItems do
     begin
-      if SameText(mExisting.Setup.ProjectFile, AProjectFile) then
+      if TPathKeys.Same(mExisting.Setup.ProjectFile, AProjectFile) then
       begin
         Exit(True);
       end;
@@ -493,7 +494,7 @@ var
   mSelected: string;
 begin
   mSelected := FServices.SelectedProject(AWorkspace.Setup.Origin);
-  Result := (mSelected <> '') and SameText(mSelected, AWorkspace.State.ProjectFileName);
+  Result := (mSelected <> '') and TPathKeys.Same(mSelected, AWorkspace.State.ProjectFileName);
 end;
 
 function TShellWorkspaceRegistry.IsLibrarySource(const AFileName: string): Boolean;

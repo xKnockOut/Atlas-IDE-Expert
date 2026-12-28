@@ -71,6 +71,7 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
@@ -170,7 +171,7 @@ end;
 function TInterfaceScan.UnitOf(const AResolved: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
 begin
   // Die eigene Datei aus dem Editor, nicht aus dem Index.
-  if SameText(AResolved.FileName, FCurrent.FileName) then
+  if TPathKeys.Same(AResolved.FileName, FCurrent.FileName) then
   begin
     AUnit := FCurrent;
     Exit(True);

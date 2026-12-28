@@ -75,6 +75,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Uris;
 
 function ReadFolders(const AValue: TJSONValue): TArray<TWorkspaceFolder>;
@@ -146,11 +147,11 @@ function TWorkspaceFolder.Key: string;
 begin
   if ProjectFile <> '' then
   begin
-    Result := AnsiUpperCase(ProjectFile);
+    Result := TPathKeys.KeyOf(ProjectFile);
   end
   else
   begin
-    Result := AnsiUpperCase(ExcludeTrailingPathDelimiter(StringReplace(Path, '/', '\', [rfReplaceAll])));
+    Result := TPathKeys.KeyOf(Path);
   end;
 end;
 
@@ -240,7 +241,7 @@ begin
   for mIndex := 0 to High(AFolders) do
   begin
     mFolder := WithSeparator(AFolders[mIndex].Path);
-    if (Length(mFolder) > mBestLength) and SameText(Copy(mFileName, 1, Length(mFolder)), mFolder) then
+    if (Length(mFolder) > mBestLength) and TPathKeys.IsInside(mFileName, mFolder) then
     begin
       Result := mIndex;
       mBestLength := Length(mFolder);
@@ -280,7 +281,7 @@ begin
       Exit(mFolder);
     end;
     mParent := ExcludeTrailingPathDelimiter(ExtractFileDir(mFolder));
-    if SameText(mParent, mFolder) then
+    if TPathKeys.Same(mParent, mFolder) then
     begin
       Break;
     end;

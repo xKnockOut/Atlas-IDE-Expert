@@ -61,7 +61,8 @@ implementation
 
 uses
   System.IOUtils,
-  System.DateUtils;
+  System.DateUtils,
+  Atlas.Text.PathKeys;
 
 { TDiagnosticLogFolder }
 
@@ -153,7 +154,8 @@ begin
     // Marken anderer, noch laufender Server sind offen und bleiben liegen.
     for mFileName in TDirectory.GetFiles(FFolder, cMarkerPattern) do
     begin
-      if not SameText(mFileName, mOwn) and not MarkerInUse(mFileName) and System.SysUtils.DeleteFile(mFileName) then
+      if not TPathKeys.Same(mFileName, mOwn) and not MarkerInUse(mFileName) and
+        System.SysUtils.DeleteFile(mFileName) then
       begin
         Inc(Result);
       end;

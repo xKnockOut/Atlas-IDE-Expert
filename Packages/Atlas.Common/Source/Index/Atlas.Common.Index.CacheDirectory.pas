@@ -147,6 +147,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Cache,
   Atlas.Common.Index.CacheHousekeeping;
@@ -231,7 +232,7 @@ class function TIndexCacheDirectory.BuildFileFor(const ARoot, AWorkspace: string
 var
   mKey: string;
 begin
-  mKey := AnsiUpperCase(ExcludeTrailingPathDelimiter(AWorkspace.Replace('/', '\')));
+  mKey := TPathKeys.KeyOf(AWorkspace);
   Result := TPath.Combine(ARoot, Format('build-%.8x.json', [Cardinal(mKey.GetHashCode)]));
 end;
 
@@ -300,7 +301,7 @@ end;
 
 class function TIndexCacheHeldLocks.KeyOf(const ACacheFile: string): string;
 begin
-  Result := AnsiUpperCase(ExpandFileName(ACacheFile));
+  Result := TPathKeys.KeyOf(ExpandFileName(ACacheFile));
 end;
 
 class function TIndexCacheHeldLocks.Held(const ACacheFile: string): Boolean;
@@ -491,7 +492,7 @@ end;
 
 function IsLegacyCache(const ARoot, AFileName: string): Boolean;
 begin
-  Result := SameText(ExcludeTrailingPathDelimiter(ExtractFileDir(AFileName)), ExcludeTrailingPathDelimiter(ARoot));
+  Result := TPathKeys.Same(ExtractFileDir(AFileName), ARoot);
 end;
 
 function IsLibraryCache(const AFileName: string): Boolean;

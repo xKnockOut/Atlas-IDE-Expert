@@ -91,6 +91,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.LibraryNameCache,
   Atlas.Common.Index.LibraryNameScan,
@@ -140,9 +141,9 @@ begin
     for mFile in AFiles do
     begin
       mFolder := ExtractFileDir(mFile.FileName);
-      if not mKnown.ContainsKey(LowerCase(mFolder)) then
+      if not mKnown.ContainsKey(TPathKeys.KeyOf(mFolder)) then
       begin
-        mKnown.Add(LowerCase(mFolder), True);
+        mKnown.Add(TPathKeys.KeyOf(mFolder), True);
         FFolders := FFolders + [mFolder];
       end;
     end;
@@ -163,22 +164,22 @@ var
   mStamp: TDateTime;
   mSize: Int64;
 begin
-  if not FFound.TryGetValue(LowerCase(AFileName), Result) then
+  if not FFound.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Result := FIo.FileStat(AFileName, mStamp, mSize);
-    FFound.Add(LowerCase(AFileName), Result);
+    FFound.Add(TPathKeys.KeyOf(AFileName), Result);
   end;
 end;
 
 function TLibraryIncludes.ReadText(const AFileName: string; out AText: string): Boolean;
 begin
-  Result := FTexts.TryGetValue(LowerCase(AFileName), AText);
+  Result := FTexts.TryGetValue(TPathKeys.KeyOf(AFileName), AText);
   if not Result then
   begin
     Result := FIo.ReadText(AFileName, AText);
     if Result then
     begin
-      FTexts.Add(LowerCase(AFileName), AText);
+      FTexts.Add(TPathKeys.KeyOf(AFileName), AText);
     end;
   end;
 end;
@@ -196,7 +197,7 @@ begin
   Result := TDictionary<string, Integer>.Create;
   for mPos := 0 to High(AKnown) do
   begin
-    Result.AddOrSetValue(LowerCase(AKnown[mPos].FileName), mPos);
+    Result.AddOrSetValue(TPathKeys.KeyOf(AKnown[mPos].FileName), mPos);
   end;
 end;
 
@@ -310,7 +311,7 @@ begin
       begin
         Inc(AStats.Missing);
       end
-      else if mKnown.TryGetValue(LowerCase(mFile.FileName), mPos) and (AKnown[mPos].Size = mSize) and
+      else if mKnown.TryGetValue(TPathKeys.KeyOf(mFile.FileName), mPos) and (AKnown[mPos].Size = mSize) and
         TLibraryNameCache.SameStamp(AKnown[mPos].Stamp, mStamp) then
       begin
         mResult.Add(AKnown[mPos]);

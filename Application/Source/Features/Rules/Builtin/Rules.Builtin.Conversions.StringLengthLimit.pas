@@ -35,6 +35,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Rules.Registry,
   Atlas.Common.Index.NameFacts,
   System.StrUtils,
@@ -748,7 +749,7 @@ var
 begin
   Result := nil;
   AFixable := False;
-  if not ((ASymbol.FileName = '') or SameText(ASymbol.FileName, FFileName) or
+  if not ((ASymbol.FileName = '') or TPathKeys.Same(ASymbol.FileName, FFileName) or
     SameText(ExtractFileName(ASymbol.FileName), ExtractFileName(FFileName))) then
   begin
     Exit;

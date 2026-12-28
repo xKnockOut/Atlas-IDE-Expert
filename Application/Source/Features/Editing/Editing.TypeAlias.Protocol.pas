@@ -77,6 +77,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -429,7 +430,7 @@ function NamesOwnUnit(const AFileName, AOwnFile, AOwnName: string; const AContex
   out AText: string): Boolean;
 begin
   AText := '';
-  Result := not SameText(AFileName, AOwnFile) and SameText(ExtractFileExt(AFileName), '.pas') and
+  Result := not TPathKeys.Same(AFileName, AOwnFile) and SameText(ExtractFileExt(AFileName), '.pas') and
     (AOwnName <> '') and Assigned(AContext.ReadText);
   Result := Result and AContext.ReadText(AFileName, AText) and ContainsText(AText, AOwnName);
 end;
@@ -510,7 +511,7 @@ var
 begin
   for mAliasFile in AFiles do
   begin
-    if SameText(mAliasFile.Source.FileName, AFileName) then
+    if TPathKeys.Same(mAliasFile.Source.FileName, AFileName) then
     begin
       Exit(mAliasFile);
     end;
@@ -545,7 +546,7 @@ begin
     mLines := TLineTable.Build(AText);
     for mLocation in mLocations do
     begin
-      if SameText(mLocation.FileName, AFileName) then
+      if TPathKeys.Same(mLocation.FileName, AFileName) then
       begin
         mDeclaring.Offsets := mDeclaring.Offsets + [mLines.OffsetAt(mLocation.Range.StartPos)];
       end

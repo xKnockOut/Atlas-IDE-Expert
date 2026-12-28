@@ -93,6 +93,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.Usages,
   Atlas.Common.Pascal.Contract,
@@ -120,7 +121,7 @@ function TProjectFileNames.NamesOf(const AFileName: string;
 var
   mKey, mText: string;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   System.TMonitor.Enter(FLock);
   try
     if FNames.TryGetValue(mKey, Result) then
@@ -264,7 +265,7 @@ begin
     mMember := False;
     for mSource in mProject.Sources do
     begin
-      if SameText(mSource, AFileName) then
+      if TPathKeys.Same(mSource, AFileName) then
       begin
         mMember := True;
         Break;

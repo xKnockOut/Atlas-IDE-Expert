@@ -177,7 +177,8 @@ uses
   Lsp.Completion.HiddenMembers,
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Texte der Vervollständigung in beiden Sprachen (#1458).</summary>
@@ -291,7 +292,7 @@ begin
   end;
   System.TMonitor.Enter(FCacheLock);
   try
-    if SameText(FCacheFile, AFileName) and (FCacheStamp = mStamp) then
+    if TPathKeys.Same(FCacheFile, AFileName) and (FCacheStamp = mStamp) then
     begin
       AText := FCacheText;
       Exit(True);

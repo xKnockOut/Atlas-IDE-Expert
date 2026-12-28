@@ -120,6 +120,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Completion.FuzzyMatch,
   Atlas.Text.Fuzzy,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.TokenCursor;
 
 /// <summary>A liegt vor B.</summary>
@@ -156,8 +157,8 @@ begin
   begin
     Exit(TUsesGroup.Project);
   end;
-  mPath := LowerCase(AUnit.FileName.Replace('/', '\'));
-  if Pos('\embarcadero\studio\', mPath) > 0 then
+  mPath := TPathKeys.KeyOf(AUnit.FileName);
+  if Pos('\EMBARCADERO\STUDIO\', mPath) > 0 then
   begin
     Exit(TUsesGroup.Rtl);
   end;
@@ -406,14 +407,14 @@ end;
 
 class function TCompletionUses.ShortPath(const AFileName: string): string;
 const
-  cMarker = '\embarcadero\studio\';
+  cMarker = '\EMBARCADERO\STUDIO\';
 var
   mPath: string;
   mStart, mStop: Integer;
 begin
   Result := AFileName;
   mPath := AFileName.Replace('/', '\');
-  mStart := Pos(cMarker, LowerCase(mPath));
+  mStart := Pos(cMarker, TPathKeys.KeyOf(mPath));
   if mStart = 0 then
   begin
     Exit;

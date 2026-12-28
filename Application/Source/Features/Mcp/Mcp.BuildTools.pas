@@ -36,6 +36,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Common.Compiler.Contract,
   System.Generics.Collections,
   System.DateUtils,
@@ -268,7 +269,7 @@ begin
   begin
     Exit(NoBuild(ARoot));
   end;
-  if (AProject <> '') and not SameText(AProject, ABuild.Project) and
+  if (AProject <> '') and not TPathKeys.Same(AProject, ABuild.Project) and
     not SameText(AProject, ExtractFileName(ABuild.Project)) and
     not SameText(ChangeFileExt(AProject, ''), ChangeFileExt(ExtractFileName(ABuild.Project), '')) then
   begin

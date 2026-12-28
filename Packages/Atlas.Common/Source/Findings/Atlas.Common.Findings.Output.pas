@@ -119,6 +119,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Product.Version,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts;
 
@@ -340,7 +341,7 @@ begin
     mRoot := mRoot + '/';
   end;
   // Windows-Pfade unterscheiden keine Groß- und Kleinschreibung.
-  ARelative := (mRoot <> '') and (Length(mPath) > Length(mRoot)) and SameText(Copy(mPath, 1, Length(mRoot)), mRoot);
+  ARelative := TPathKeys.IsInside(mPath, mRoot);
   if ARelative then
   begin
     Result := EncodeUri(Copy(mPath, Length(mRoot) + 1, MaxInt));

@@ -98,6 +98,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
@@ -321,7 +322,7 @@ var
   mKey: string;
 begin
   AKnown := True;
-  mKey := UpperCase(AType.FileName + '|' + AType.QualifiedName);
+  mKey := TPathKeys.KeyOf(AType.FileName) + UpperCase('|' + AType.QualifiedName);
   if FOperators.TryGetValue(mKey, Result) then
   begin
     Exit;
@@ -383,7 +384,7 @@ var
 begin
   Result := nil;
   mToken := FTree.IdentifierAt(ASymbol.SelectionRange.StartPos);
-  if (mToken < 0) or not SameText(ASymbol.FileName, FFileName) then
+  if (mToken < 0) or not TPathKeys.Same(ASymbol.FileName, FFileName) then
   begin
     Exit;
   end;

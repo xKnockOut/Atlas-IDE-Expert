@@ -94,7 +94,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TIndexFileDefines }
 
@@ -147,7 +148,7 @@ begin
   Files := TDictionary<string, Boolean>.Create(Length(AFiles));
   for mFileName in AFiles do
   begin
-    Files.AddOrSetValue(AnsiUpperCase(mFileName), True);
+    Files.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
   end;
   ProjectKey := TIndexFileDefines.KeyFrom(ADefines.Project);
   LibraryKey := TIndexFileDefines.KeyFrom(ADefines.LibraryDefines);
@@ -216,7 +217,7 @@ var
 begin
   TMonitor.Enter(FLock);
   try
-    Result := FProjects.TryGetValue(AOwner, mProject) and mProject.Files.ContainsKey(AnsiUpperCase(AFileName));
+    Result := FProjects.TryGetValue(AOwner, mProject) and mProject.Files.ContainsKey(TPathKeys.KeyOf(AFileName));
   finally
     TMonitor.Exit(FLock);
   end;
@@ -227,7 +228,7 @@ var
   mProject: TProject;
   mKey: string;
 begin
-  mKey := AnsiUpperCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   Result := False;
   TMonitor.Enter(FLock);
   try
@@ -245,7 +246,7 @@ var
   mProject: TProject;
   mFileKey: string;
 begin
-  mFileKey := AnsiUpperCase(AFileName);
+  mFileKey := TPathKeys.KeyOf(AFileName);
   Result := False;
   TMonitor.Enter(FLock);
   try

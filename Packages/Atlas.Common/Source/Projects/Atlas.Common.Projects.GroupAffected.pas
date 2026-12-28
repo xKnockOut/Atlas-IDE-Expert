@@ -93,13 +93,13 @@ function NeedsPackage(const AUser, APackage: TGroupMember): Boolean;
 var
   mDependency: string;
 begin
-  Result := not SameText(TProjectPaths.Normalize(AUser.FileName), TProjectPaths.Normalize(APackage.FileName));
+  Result := not TProjectPaths.Same(AUser.FileName, APackage.FileName);
   if Result then
   begin
     Result := (APackage.PackageName <> '') and Listed(AUser.UsedPackages, APackage.PackageName);
     for mDependency in AUser.Dependencies do
     begin
-      Result := Result or SameText(TProjectPaths.Normalize(mDependency), TProjectPaths.Normalize(APackage.FileName));
+      Result := Result or TProjectPaths.Same(mDependency, APackage.FileName);
     end;
   end;
 end;

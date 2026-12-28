@@ -93,6 +93,7 @@ uses
   System.Math,
   System.Diagnostics,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 type
@@ -119,7 +120,7 @@ begin
       begin
         Continue;
       end;
-      mKey := LowerCase(mMessage.FileName);
+      mKey := TPathKeys.KeyOf(mMessage.FileName);
       if not mIndexes.TryGetValue(mKey, mIndex) then
       begin
         mIndex := Length(Result);

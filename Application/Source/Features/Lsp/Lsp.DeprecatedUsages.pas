@@ -47,6 +47,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Json,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.ApplyEdit,
   Atlas.Common.Documents.Contract,
@@ -209,12 +210,12 @@ end;
 
 class function TDeprecatedCollector.Key(const AFileName: string; ALine, AColumn: Integer): string;
 begin
-  Result := LowerCase(AFileName) + '|' + IntToStr(ALine) + '|' + IntToStr(AColumn);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine) + '|' + IntToStr(AColumn);
 end;
 
 class function TDeprecatedCollector.LineKey(const AFileName: string; ALine: Integer): string;
 begin
-  Result := LowerCase(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
 end;
 
 function TDeprecatedCollector.GroupFor(const ASymbol, ACode, AMessage: string): TDeprecatedGroup;

@@ -153,7 +153,8 @@ uses
   Atlas.Common.Metrics.Calculator,
   Atlas.Common.Metrics.Report,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Numbers;
+  Atlas.Text.Numbers,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
@@ -567,7 +568,7 @@ begin
       TReferenceSearch.Create(ASource.FileName, AEntry.Range.StartPos, False, AFiles, ASource.ReadText),
       ACancellation) do
     begin
-      if not (SameText(mFound.FileName, ASource.FileName) and
+      if not (TPathKeys.Same(mFound.FileName, ASource.FileName) and
         mHeaders.ContainsKey(PositionKey(mFound.Range.StartPos))) then
       begin
         Result.Targets := Result.Targets + [Location(mFound.FileName, mFound.Range)];

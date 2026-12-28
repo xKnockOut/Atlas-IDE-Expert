@@ -44,6 +44,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Core.Linter.Files;
 
 /// <summary>Haben AOne und AOther dieselben Zeilen? Zeilenenden und ein Umbruch am Dateiende zählen nicht.</summary>
@@ -78,7 +79,7 @@ end;
 
 class function TChangesBuffers.KeyOf(const AFileName: string): string;
 begin
-  Result := LowerCase(ExpandFileName(AFileName));
+  Result := TPathKeys.KeyOf(ExpandFileName(AFileName));
 end;
 
 procedure TChangesBuffers.Take(const AItems: TArray<TChangesCheckText>; ASeen: TDictionary<string, Boolean>);

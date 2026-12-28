@@ -79,7 +79,8 @@ uses
   Atlas.Common.Projects.GroupReader,
   Atlas.Text.LogMarks,
   Atlas.Text.Files,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 { TCoreBootstrap }
 
@@ -147,7 +148,7 @@ begin
     mKnown := mFolder = '';
     for mIndex := 0 to High(Result) do
     begin
-      mKnown := mKnown or SameText(Result[mIndex], mFolder);
+      mKnown := mKnown or TPathKeys.Same(Result[mIndex], mFolder);
     end;
     if not mKnown then
     begin
@@ -164,7 +165,7 @@ begin
   Result := False;
   for mProject in AProjects do
   begin
-    Result := Result or SameFileName(ExpandFileName(mProject), AProjectFile);
+    Result := Result or TPathKeys.Same(ExpandFileName(mProject), AProjectFile);
   end;
 end;
 
@@ -192,7 +193,7 @@ begin
       Exit;
     end;
     mParent := ExtractFileDir(mFolder);
-    if (mParent = '') or SameFileName(mParent, mFolder) then
+    if (mParent = '') or TPathKeys.Same(mParent, mFolder) then
     begin
       Break;
     end;

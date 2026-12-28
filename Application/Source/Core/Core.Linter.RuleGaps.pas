@@ -40,6 +40,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Explain,
@@ -159,7 +160,7 @@ procedure TCheckedTarget.Add(AIndex: Integer);
 var
   mName: string;
 begin
-  FByPath.AddOrSetValue(LowerCase(FFiles[AIndex].FullPath), AIndex);
+  FByPath.AddOrSetValue(TPathKeys.KeyOf(FFiles[AIndex].FullPath), AIndex);
   mName := LowerCase(TTextUris.FileNameOf(FFiles[AIndex].FullPath));
   if FByName.ContainsKey(mName) then
   begin
@@ -173,7 +174,7 @@ end;
 
 function TCheckedTarget.Find(const AFileName: string; out AIndex: Integer): Boolean;
 begin
-  Result := FByPath.TryGetValue(LowerCase(ExpandFileName(AFileName)), AIndex);
+  Result := FByPath.TryGetValue(TPathKeys.KeyOf(ExpandFileName(AFileName)), AIndex);
   if not Result and not FileExists(AFileName) then
   begin
     Result := FByName.TryGetValue(LowerCase(TTextUris.FileNameOf(AFileName)), AIndex) and (AIndex <> cAmbiguous);

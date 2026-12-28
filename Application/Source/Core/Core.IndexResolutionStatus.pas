@@ -394,7 +394,7 @@ begin
     Exit;
   end;
   mFile := TResolutionStore.FileBeside(AScope.CacheFile);
-  if not SameFileName(mFile, FStoreFile) then
+  if not TPathKeys.Same(mFile, FStoreFile) then
   begin
     FStore.Load(mFile);
     FStoreFile := mFile;

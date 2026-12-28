@@ -299,6 +299,7 @@ begin
   Assert.AreEqual('', TFeatureCycleRule.RootOf('C:\Repo\Source\A.pas', ''));
   Assert.AreEqual('Tests/X.pas', TFeatureCycleRule.RelativeTo('C:/Repo/', 'c:\repo\Tests\X.pas'));
   Assert.AreEqual('', TFeatureCycleRule.RelativeTo('C:/Repo/', 'D:\Other\X.pas'));
+  Assert.AreEqual('', TFeatureCycleRule.RelativeTo('C:/Repo/', 'C:\Repo Alt\X.pas'), 'Nachbarordner mit Leerzeichen');
   Assert.AreEqual('', TFeatureCycleRule.RelativeTo('', 'D:\Other\X.pas'));
 end;
 

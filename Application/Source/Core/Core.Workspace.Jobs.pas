@@ -62,6 +62,7 @@ uses
   Atlas.Common.Projects.DprojReader,
   Core.Workspace.Listings,
   Atlas.Text.LogMarks,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 type
@@ -90,7 +91,7 @@ begin
   end;
   // Eigener Ausgabeordner je Projekt, Plattform und Konfiguration; der Build des Entwicklers bleibt unberührt.
   mOutputDir := TPath.Combine(TPath.GetTempPath, Format('Atlas\dcc-%.8x\%s-%s',
-    [Cardinal(LowerCase(AProject.FileName).GetHashCode), AProject.Platform, AProject.Config]));
+    [Cardinal(TPathKeys.KeyOf(AProject.FileName).GetHashCode), AProject.Platform, AProject.Config]));
   try
     AJob.Request := TCompilerCommandLine.Build(AProject, AInstall.LibraryPaths, AInstall.BdsRoot, mOutputDir);
     AJob.Project := AProject.FileName;

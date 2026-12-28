@@ -143,6 +143,7 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Pascal.ClassLayout.Edits;
 
 {$SCOPEDENUMS ON}
@@ -259,7 +260,7 @@ var
 begin
   for mIndex := 0 to High(FNames) do
   begin
-    if SameText(FNames[mIndex], AFileName) then
+    if TPathKeys.Same(FNames[mIndex], AFileName) then
     begin
       Exit(mIndex);
     end;
@@ -576,7 +577,7 @@ begin
   Virtualize := nil;
   for mRef in Request.Siblings do
   begin
-    if SameText(mRef.ClassName, Source.Name) and SameText(mRef.FileName, SourceRef.FileName) then
+    if SameText(mRef.ClassName, Source.Name) and TPathKeys.Same(mRef.FileName, SourceRef.FileName) then
     begin
       Continue;
     end;
@@ -655,7 +656,7 @@ var
   mSameUnit: Boolean;
   mId: Integer;
 begin
-  mSameUnit := SameText(SourceRef.FileName, TargetRef.FileName);
+  mSameUnit := TPathKeys.Same(SourceRef.FileName, TargetRef.FileName);
   Raised := nil;
   for mId in Picked do
   begin
@@ -924,7 +925,7 @@ begin
   Result := False;
   for mRef in Targets do
   begin
-    if not SameText(mRef.FileName, SourceRef.FileName) then
+    if not TPathKeys.Same(mRef.FileName, SourceRef.FileName) then
     begin
       Result := True;
     end;
