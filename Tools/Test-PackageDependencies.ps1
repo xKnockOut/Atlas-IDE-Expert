@@ -185,6 +185,11 @@ try {
             "function TextOf(AObject: TJSONObject; const AName: string): string;`r`nbegin`r`n  Result := '';`r`nend;`r`n`r`nend.`r`n")
     }
 
+    Test-Fails 'Pfadvergleich als lokale Kopie im Kern der Anwendung' 'SamePath – gibt es in Atlas.Text (Kopien-Sperre)' {
+        Set-CopyText 'Application/Source/Core/Core.Probe.pas' ("unit Core.Probe;`r`n`r`ninterface`r`n`r`n" +
+            "implementation`r`n`r`nfunction SamePath(const A, B: string): Boolean;`r`nbegin`r`n  Result := A = B;`r`nend;`r`n`r`nend.`r`n")
+    }
+
     Test-Passes 'Adapter implementiert einen fremden Contract' {
         Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
         Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe' 'Atlas.IDE.Base.Foundation.Probe' 'IAtlasProbeTarget'

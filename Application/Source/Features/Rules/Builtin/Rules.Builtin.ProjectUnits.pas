@@ -85,6 +85,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
@@ -204,9 +205,9 @@ type
     property Source: TPackageSource read FSource;
   end;
 
-/// <summary>Pfad vollständig und normalisiert in Großschreibung als Schlüssel; Prüfen einzelner Dateien gibt
+/// <summary>Schlüssel (TProjectPaths.KeyOf) des vollständigen Pfads; Prüfen einzelner Dateien gibt
 /// Pfade relativ zum aktuellen Ordner.</summary>
-function FileKey(const AFileName: string): string;
+function AbsoluteKey(const AFileName: string): string;
 var
   mFileName: string;
 begin
@@ -215,17 +216,12 @@ begin
   begin
     mFileName := ExpandFileName(mFileName);
   end;
-  Result := UpperCase(TProjectPaths.Normalize(mFileName));
+  Result := TProjectPaths.KeyOf(mFileName);
 end;
 
 function FileInFolder(const AFileName, AFolder: string): Boolean;
-var
-  mFolder, mKey: string;
 begin
-  mFolder := FileKey(AFolder);
-  mKey := FileKey(AFileName);
-  Result := (Length(mKey) > Length(mFolder) + 1) and (Copy(mKey, 1, Length(mFolder)) = mFolder) and
-    CharInSet(mKey[Length(mFolder) + 1], ['\', '/']);
+  Result := TPathKeys.IsInside(AbsoluteKey(AFileName), AbsoluteKey(AFolder));
 end;
 
 { TProjectUsesMap }
@@ -242,7 +238,7 @@ begin
   FKnown := TDictionary<string, Boolean>.Create;
   for mEdge in AEdges do
   begin
-    mKey := FileKey(mEdge.SourceFileName);
+    mKey := AbsoluteKey(mEdge.SourceFileName);
     mList := nil;
     if FOutgoing.ContainsKey(mKey) then
     begin
@@ -271,7 +267,7 @@ begin
   begin
     Exit;
   end;
-  FKnown.AddOrSetValue(FileKey(AFileName), True);
+  FKnown.AddOrSetValue(AbsoluteKey(AFileName), True);
   mName := UpperCase(AUnitName);
   mFiles := nil;
   if FFiles.ContainsKey(mName) then
@@ -376,7 +372,7 @@ end;
 
 function TProjectUnitsCheck.AtPlace(const AFileName, APlace: string): Boolean;
 begin
-  Result := (APlace <> '') and (FileInFolder(AFileName, APlace) or (FileKey(AFileName) = FileKey(APlace)));
+  Result := (APlace <> '') and (FileInFolder(AFileName, APlace) or (AbsoluteKey(AFileName) = AbsoluteKey(APlace)));
 end;
 
 function TProjectUnitsCheck.Listed(const AReached: TReachedUnit): Boolean;
@@ -393,14 +389,14 @@ begin
   for mEntry in FSource.Uses_ do
   begin
     if SameText(mEntry.Name, AUnitName) or ((mEntry.Path <> '') and
-      (FileKey(TProjectPaths.Combine(FDirectory, mEntry.Path)) = FileKey(AFileName))) then
+      (AbsoluteKey(TProjectPaths.Combine(FDirectory, mEntry.Path)) = AbsoluteKey(AFileName))) then
     begin
       Exit(True);
     end;
   end;
   for mUnit in FProject.Units do
   begin
-    if SameText(mUnit.Name, AUnitName) or (FileKey(mUnit.FileName) = FileKey(AFileName)) then
+    if SameText(mUnit.Name, AUnitName) or (AbsoluteKey(mUnit.FileName) = AbsoluteKey(AFileName)) then
     begin
       Exit(True);
     end;
@@ -433,11 +429,11 @@ procedure TProjectUnitsCheck.Visit(const AFileName, AUnitName: string; AParent, 
 var
   mReached: TReachedUnit;
 begin
-  if (AFileName = '') or FSeen.ContainsKey(FileKey(AFileName)) then
+  if (AFileName = '') or FSeen.ContainsKey(AbsoluteKey(AFileName)) then
   begin
     Exit;
   end;
-  FSeen.Add(FileKey(AFileName), True);
+  FSeen.Add(AbsoluteKey(AFileName), True);
   mReached.FileName := AFileName;
   mReached.UnitName := AUnitName;
   mReached.Parent := AParent;
@@ -485,7 +481,7 @@ begin
   begin
     Exit;
   end;
-  mKnownSource := FMap.Knows(FileKey(FReached[AIndex].FileName));
+  mKnownSource := FMap.Knows(AbsoluteKey(FReached[AIndex].FileName));
   for mReference in TPascalUses.References(TPascalLexer.Tokenize(mText)) do
   begin
     if mReference.List <> TUsesListKind.UsesList then
@@ -513,7 +509,7 @@ var
 begin
   while FNext < FReached.Count do
   begin
-    mEdges := FMap.Outgoing(FileKey(FReached[FNext].FileName));
+    mEdges := FMap.Outgoing(AbsoluteKey(FReached[FNext].FileName));
     for mEdge in mEdges do
     begin
       Visit(mEdge.TargetFileName, mEdge.TargetUnit, FNext, FReached[FNext].Entry);
@@ -586,7 +582,7 @@ var
 begin
   for mFile in FContext.ListUnits(FDirectory) do
   begin
-    if FSeen.ContainsKey(FileKey(mFile)) or ListedFile(mFile, TProjectPaths.BaseName(mFile)) then
+    if FSeen.ContainsKey(AbsoluteKey(mFile)) or ListedFile(mFile, TProjectPaths.BaseName(mFile)) then
     begin
       Continue;
     end;
@@ -790,10 +786,10 @@ begin
     Exit;
   end;
   mMap := UsesMap(AContext);
-  Result := (mMap <> nil) and mMap.Knows(FileKey(AFileName));
+  Result := (mMap <> nil) and mMap.Knows(AbsoluteKey(AFileName));
   if Result then
   begin
-    AEdges := mMap.Outgoing(FileKey(AFileName));
+    AEdges := mMap.Outgoing(AbsoluteKey(AFileName));
   end;
 end;
 

@@ -102,6 +102,7 @@ uses
   Atlas.Text.DUnitX.CommandLine,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris;
 
 {$SCOPEDENUMS ON}
@@ -514,18 +515,13 @@ begin
   end;
 end;
 
-function SameFile(const A, B: string): Boolean;
-begin
-  Result := SameText(StringReplace(A, '/', '\', [rfReplaceAll]), StringReplace(B, '/', '\', [rfReplaceAll]));
-end;
-
 function ContainsFile(const AFiles: TArray<string>; const AFileName: string): Boolean;
 var
   mFile: string;
 begin
   for mFile in AFiles do
   begin
-    if SameFile(mFile, AFileName) then
+    if TPathKeys.Same(mFile, AFileName) then
     begin
       Exit(True);
     end;
@@ -809,7 +805,7 @@ var
 begin
   for mProgram in FRequest.TestPrograms do
   begin
-    if SameFile(ChangeFileExt(mProgram, AExt), AInput.FileName) then
+    if TPathKeys.Same(ChangeFileExt(mProgram, AExt), AInput.FileName) then
     begin
       NeedAll(cTexts[TAffectedTestsText.TestProgramChanged].Fmt([ExtractFileName(AInput.FileName)]));
       Exit;

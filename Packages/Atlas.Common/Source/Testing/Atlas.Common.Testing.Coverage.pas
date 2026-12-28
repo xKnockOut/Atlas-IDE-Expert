@@ -114,6 +114,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -361,13 +362,13 @@ begin
 end;
 
 /// <summary>Endet der Pfad AName (beliebige Trenner) auf AFileName, an einer Ordnergrenze?</summary>
-function SameFile(const AName, AFileName: string): Boolean;
+function EndsWithFile(const AName, AFileName: string): Boolean;
 var
   mName, mFile: string;
 begin
-  mName := LowerCase(AName.Replace('\', '/'));
-  mFile := LowerCase(AFileName);
-  Result := (mFile <> '') and ((mName = mFile) or mName.EndsWith('/' + mFile));
+  mName := TPathKeys.KeyOf(AName);
+  mFile := TPathKeys.KeyOf(AFileName);
+  Result := (mFile <> '') and ((mName = mFile) or mName.EndsWith('\' + mFile));
 end;
 
 class function TTestCoverage.FindUnit(const AUnits: TArray<TTestCoverageUnit>; const AName: string;
@@ -377,7 +378,7 @@ var
 begin
   for mUnit in AUnits do
   begin
-    if SameText(mUnit.UnitName, Trim(AName)) or SameFile(Trim(AName), mUnit.FileName) then
+    if SameText(mUnit.UnitName, Trim(AName)) or EndsWithFile(Trim(AName), mUnit.FileName) then
     begin
       AUnit := mUnit;
       Exit(True);

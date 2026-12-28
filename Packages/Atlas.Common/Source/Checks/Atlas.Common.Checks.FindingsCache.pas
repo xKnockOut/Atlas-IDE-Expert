@@ -64,12 +64,9 @@ type
   private
     FRunKey: string;
     FEntries: TDictionary<string, TFindingsCacheEntry>;
-    /// <summary>Pfade (PathKey), nach denen seit dem Laden gefragt wurde oder deren Ergebnis dazukam.</summary>
+    /// <summary>Pfade (TPathKeys), nach denen seit dem Laden gefragt wurde oder deren Ergebnis dazukam.</summary>
     FUsed: TDictionary<string, Boolean>;
     FChanged: Boolean;
-    /// <summary>Schlüssel eines Pfads: Kleinbuchstaben, „\“ als „/“, damit Schreibweise und Trenner nicht
-    /// zählen.</summary>
-    class function PathKey(const APath: string): string; static;
     /// <summary>Übernimmt die Einträge aus AJson; False (ohne Einträge), wenn das JSON unlesbar ist oder Format bzw.
     /// Laufschlüssel nicht passen.</summary>
     function ReadUnits(const AJson: string): Boolean;
@@ -126,6 +123,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Files,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Checks.FindingsJson;
 
@@ -184,11 +182,6 @@ begin
   Result := THashSHA2.GetHashString(AText);
 end;
 
-class function TFindingsCache.PathKey(const APath: string): string;
-begin
-  Result := LowerCase(StringReplace(APath, '\', '/', [rfReplaceAll]));
-end;
-
 function TFindingsCache.ReadUnits(const AJson: string): Boolean;
 var
   mRoot, mItem: TJSONObject;
@@ -217,7 +210,7 @@ begin
       mEntry.State.Declarations := TJsonRead.Text(mItem, 'declarations');
       mEntry.Findings := TFindingsJson.FindingsOf(TJsonRead.Items(mItem, 'findings'), mTexts);
       mEntry.Scopes := TFindingsJson.ScopesOf(TJsonRead.Obj(mItem, 'scopes'));
-      FEntries.AddOrSetValue(PathKey(TJsonRead.Text(mItem, 'path')), mEntry);
+      FEntries.AddOrSetValue(TPathKeys.KeyOf(TJsonRead.Text(mItem, 'path')), mEntry);
     end;
   finally
     mRoot.Free;
@@ -438,8 +431,8 @@ function TFindingsCache.TryGet(const APath: string; out AEntry: TFindingsCacheEn
 begin
   TMonitor.Enter(FEntries);
   try
-    Result := FEntries.TryGetValue(PathKey(APath), AEntry);
-    FUsed.AddOrSetValue(PathKey(APath), True);
+    Result := FEntries.TryGetValue(TPathKeys.KeyOf(APath), AEntry);
+    FUsed.AddOrSetValue(TPathKeys.KeyOf(APath), True);
   finally
     TMonitor.Exit(FEntries);
   end;
@@ -454,8 +447,8 @@ procedure TFindingsCache.Put(const APath: string; const AEntry: TFindingsCacheEn
 begin
   TMonitor.Enter(FEntries);
   try
-    FEntries.AddOrSetValue(PathKey(APath), AEntry);
-    FUsed.AddOrSetValue(PathKey(APath), True);
+    FEntries.AddOrSetValue(TPathKeys.KeyOf(APath), AEntry);
+    FUsed.AddOrSetValue(TPathKeys.KeyOf(APath), True);
     FChanged := True;
   finally
     TMonitor.Exit(FEntries);

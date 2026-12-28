@@ -44,6 +44,10 @@ type
     procedure PruneWithoutAbsentEntriesLeavesTheFile;
     [Test]
     procedure PruneRemovesEntriesOfMissingFiles;
+    /// <summary>Eine geprüfte Datei gilt auch in anderer Schreibweise des Umlauts als geprüft: Ihre Einträge
+    /// bleiben (#4378).</summary>
+    [Test]
+    procedure PruneKeepsEntriesOfCheckedUmlautPaths;
     [Test]
     procedure PruneAnswersWithCountersAsJson;
   end;
@@ -344,6 +348,24 @@ begin
   mNew := TRuleBaseline.FromJson(TFile.ReadAllText(FBaselineFile));
   Assert.AreEqual(1, Integer(mNew.Count));
   Assert.AreEqual(0, Integer(mNew.CountOf('Src/Gone.pas')));
+end;
+
+procedure TLinterBaselineRunTests.PruneKeepsEntriesOfCheckedUmlautPaths;
+var
+  mRun: TLinterBaselineRun;
+begin
+  // Keine der beiden Dateien liegt auf der Platte: Nur der Vergleich mit den geprüften Pfaden schützt die Einträge.
+  TFile.WriteAllText(FBaselineFile, 'unverändert');
+  Assert.IsTrue(TLinterBaselineRun.Start(ReportOptions(FOutput, True),
+    TRuleBaseline.FromJson(TRuleBaseline.Build([Source('Src/GRÖSSE.pas', FindingsOf(['magic-number'], [5]))])),
+    FBaselineFile, Default(TFindingFilter), FixOptions, mRun));
+  try
+    mRun.Add('Src/Grösse.pas', cText, TFindingScopes.FromText(cText), FindingsOf(['magic-number'], [5]));
+    mRun.Finish(FFolder);
+  finally
+    mRun.Free;
+  end;
+  Assert.AreEqual('unverändert', TFile.ReadAllText(FBaselineFile));
 end;
 
 procedure TLinterBaselineRunTests.PruneAnswersWithCountersAsJson;

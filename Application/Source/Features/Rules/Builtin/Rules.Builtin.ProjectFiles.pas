@@ -57,6 +57,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Configuration.Contract,
@@ -119,13 +120,13 @@ type
     FProjectText: string;
     FProjectFile: string;
     FDirectory: string;
-    /// <summary>Units der .dproj nach Pfad (PathKey), die erste je Pfad; FindUnit ohne Suche über alle Units.
+    /// <summary>Units der .dproj nach Pfad (TProjectPaths.KeyOf), die erste je Pfad;
+    /// FindUnit ohne Suche über alle Units.
     /// </summary>
     FUnitsByPath: TDictionary<string, TProjectUnit>;
-    /// <summary>Pfade (PathKey) der Einträge der .dpr mit Pfad und Namen (groß) der Einträge ohne Pfad.</summary>
+    /// <summary>Pfade (TProjectPaths.KeyOf) der Einträge der .dpr mit Pfad und Namen (groß)
+    /// der Einträge ohne Pfad.</summary>
     FEntryKeys: TDictionary<string, Boolean>;
-    /// <summary>Schlüssel eines Pfads wie SamePath: normalisiert, Groß-/Kleinschreibung egal.</summary>
-    class function PathKey(const APath: string): string; static;
     /// <summary>Füllt FUnitsByPath und FEntryKeys: Mit 800 Units kostete die Suche je Eintrag über alle Units
     /// Sekunden (#3957).</summary>
     procedure IndexEntries;
@@ -151,11 +152,6 @@ type
     destructor Destroy; override;
     procedure Run;
   end;
-
-function SamePath(const A, B: string): Boolean;
-begin
-  Result := SameText(TProjectPaths.Normalize(A), TProjectPaths.Normalize(B));
-end;
 
 function ReadNeighbour(const AContext: TRuleContext; const AFileName: string; out AText: string): Boolean;
 var
@@ -196,11 +192,6 @@ begin
   inherited Destroy;
 end;
 
-class function TProjectFilesCompare.PathKey(const APath: string): string;
-begin
-  Result := UpperCase(TProjectPaths.Normalize(APath));
-end;
-
 procedure TProjectFilesCompare.IndexEntries;
 var
   mUnit: TProjectUnit;
@@ -208,14 +199,14 @@ var
 begin
   for mUnit in FProject.Units do
   begin
-    FUnitsByPath.TryAdd(PathKey(mUnit.FileName), mUnit);
+    FUnitsByPath.TryAdd(TProjectPaths.KeyOf(mUnit.FileName), mUnit);
   end;
   for mEntry in FEntries do
   begin
     // Ohne Pfad sucht der Compiler die Unit über die Suchpfade; der Name genügt dann (Präfix trennt beide Arten).
     if mEntry.Path <> '' then
     begin
-      FEntryKeys.AddOrSetValue('P|' + PathKey(EntryFile(mEntry)), True);
+      FEntryKeys.AddOrSetValue('P|' + TProjectPaths.KeyOf(EntryFile(mEntry)), True);
     end
     else
     begin
@@ -241,7 +232,7 @@ end;
 
 function TProjectFilesCompare.FindUnit(const AEntry: TPackageEntry; out AUnit: TProjectUnit): Boolean;
 begin
-  Result := FUnitsByPath.TryGetValue(PathKey(EntryFile(AEntry)), AUnit);
+  Result := FUnitsByPath.TryGetValue(TProjectPaths.KeyOf(EntryFile(AEntry)), AUnit);
   if not Result then
   begin
     AUnit := Default(TProjectUnit);
@@ -250,7 +241,7 @@ end;
 
 function TProjectFilesCompare.FindEntry(const AUnit: TProjectUnit): Boolean;
 begin
-  Result := FEntryKeys.ContainsKey('P|' + PathKey(AUnit.FileName)) or
+  Result := FEntryKeys.ContainsKey('P|' + TProjectPaths.KeyOf(AUnit.FileName)) or
     FEntryKeys.ContainsKey('N|' + UpperCase(AUnit.Name));
 end;
 
@@ -373,7 +364,7 @@ end;
 
 procedure TProjectFilesCompare.CheckMainSource;
 begin
-  if (FProject.MainSource <> '') and not SamePath(FProject.MainSource, FContext.FileName) then
+  if (FProject.MainSource <> '') and not TProjectPaths.Same(FProject.MainSource, FContext.FileName) then
   begin
     FReport.Add(FSource.NameRange, cTexts[TProjectFilesText.MainSource].Fmt([ProjectName,
       TProjectPaths.BaseName(FProject.MainSource) + TProjectPaths.Extension(FProject.MainSource)]));
@@ -511,7 +502,7 @@ begin
   mParts := Copy(mOutput, Length(mCommon) + 1, MaxInt).Split(['\', '/'], TStringSplitOptions.ExcludeEmpty);
   if mParts <> nil then
   begin
-    Result := UpperCase(TProjectPaths.Combine(mCommon, mParts[0]));
+    Result := TPathKeys.KeyOf(TProjectPaths.Combine(mCommon, mParts[0]));
   end;
 end;
 
@@ -586,7 +577,7 @@ begin
     begin
       Continue;
     end;
-    mNormalized := UpperCase(TProjectPaths.Normalize(TProjectPaths.Combine(FDirectory, mPath)));
+    mNormalized := TProjectPaths.KeyOf(TProjectPaths.Combine(FDirectory, mPath));
     if IndexStr(mNormalized, mSeen) >= 0 then
     begin
       Note(True, AList, mPath, mNormalized, ATarget);
@@ -609,8 +600,7 @@ var
 begin
   for mRoot in FOutputRoots do
   begin
-    if SameText(ANormalized, mRoot) or ANormalized.StartsWith(mRoot + '\') or
-      ANormalized.StartsWith(mRoot + '/') then
+    if (ANormalized = mRoot) or TPathKeys.IsInside(ANormalized, mRoot) then
     begin
       Exit(True);
     end;
@@ -659,7 +649,7 @@ begin
     function(AItem: string): Boolean
     begin
       Result := (Pos('$(', AItem) = 0) and (Trim(AItem) <> '') and
-        SameText(TProjectPaths.Normalize(TProjectPaths.Combine(mDirectory, Trim(AItem))), mNormalized);
+        (TProjectPaths.KeyOf(TProjectPaths.Combine(mDirectory, Trim(AItem))) = mNormalized);
     end, AFinding.Duplicate);
   if mEdits <> nil then
   begin

@@ -50,6 +50,7 @@ uses
   Atlas.Text.Csv.Tests in 'Text\Atlas.Text.Csv.Tests.pas',
   Atlas.Text.IndexCache.Tests in 'Text\Atlas.Text.IndexCache.Tests.pas',
   Atlas.Text.Names.Tests in 'Text\Atlas.Text.Names.Tests.pas',
+  Atlas.Text.PathKeys.Tests in 'Text\Atlas.Text.PathKeys.Tests.pas',
   Atlas.Text.Snippets.Tests in 'Text\Atlas.Text.Snippets.Tests.pas',
   Atlas.Text.Numbers.Tests in 'Text\Atlas.Text.Numbers.Tests.pas',
   Atlas.Text.Json.Tests in 'Text\Atlas.Text.Json.Tests.pas',

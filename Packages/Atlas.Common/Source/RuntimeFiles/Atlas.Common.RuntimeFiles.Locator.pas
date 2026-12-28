@@ -27,19 +27,9 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Common.Projects.Paths,
   Atlas.Common.RuntimeFiles.Finder;
-
-function Folded(const AFolder: string): string;
-begin
-  Result := LowerCase(ExcludeTrailingPathDelimiter(TProjectPaths.Normalize(AFolder)));
-  Result := ReplaceStr(Result, '/', '\');
-end;
-
-function SameFolder(const AFolder, AOther: string): Boolean;
-begin
-  Result := (AFolder <> '') and (AOther <> '') and (Folded(AFolder) = Folded(AOther));
-end;
 
 function InFolders(const AFolder: string; const AFolders: TArray<string>): Boolean;
 var
@@ -48,14 +38,14 @@ begin
   Result := False;
   for mFolder in AFolders do
   begin
-    Result := Result or SameFolder(AFolder, mFolder);
+    Result := Result or ((AFolder <> '') and (mFolder <> '') and TProjectPaths.Same(AFolder, mFolder));
   end;
 end;
 
 function UnderRoot(const AFolder, ARoot: string): Boolean;
 begin
-  Result := (ARoot <> '') and (AFolder <> '') and
-    (SameFolder(AFolder, ARoot) or StartsText(Folded(ARoot) + '\', Folded(AFolder) + '\'));
+  Result := InFolders(AFolder, [ARoot]) or ((ARoot <> '') and (AFolder <> '') and
+    TPathKeys.IsInside(TProjectPaths.Normalize(AFolder), TProjectPaths.Normalize(ARoot)));
 end;
 
 /// <summary>Datei in AFolder: bei einem Package mit der Versionsnummer im Namen.</summary>
@@ -88,7 +78,7 @@ begin
     Exit;
   end;
   mFolder := TProjectPaths.DirectoryOf(AFileName);
-  if SameFolder(mFolder, ASearch.ProgramFolder) then
+  if InFolders(mFolder, [ASearch.ProgramFolder]) then
   begin
     Result := TRuntimeLocation.ProgramFolder;
   end

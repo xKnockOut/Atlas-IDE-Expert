@@ -25,8 +25,6 @@ type
     /// Compilers; ASucceeded: Ergebnis des Compilers.</summary>
     class function Compare(const AErrors: TArray<TAtlasInsightError>; const AMessages: TArray<TAtlasCompilerMessage>;
       ASucceeded: Boolean): TAtlasInsightVerdict; static;
-    /// <summary>Gleiche Datei? Ohne Beachtung der Groß-/Kleinschreibung, / und \ gelten gleich.</summary>
-    class function SameFile(const ALeft, ARight: string): Boolean; static;
     /// <summary>Datei mit Zeile als Name für Liste und Protokoll („Unit1.pas (12)“), ohne Ordner.</summary>
     class function Place(const AError: TAtlasInsightError): string; static;
   end;
@@ -35,12 +33,8 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults;
-
-function Normalize(const AFileName: string): string;
-begin
-  Result := AnsiLowerCase(AFileName).Replace('/', '\');
-end;
+  System.Generics.Defaults,
+  Atlas.Text.PathKeys;
 
 function IsError(const AMessage: TAtlasCompilerMessage): Boolean;
 begin
@@ -56,7 +50,7 @@ begin
   for mMessage in AMessages do
   begin
     if IsError(mMessage) and (mMessage.Line = AError.Line) and
-      TAtlasErrorInsightCheck.SameFile(mMessage.FileName, AError.FileName) then
+      (mMessage.FileName <> '') and TPathKeys.Same(mMessage.FileName, AError.FileName) then
     begin
       Result := True;
       Exit;
@@ -71,7 +65,7 @@ begin
   mCompare :=
     function(const ALeft, ARight: TAtlasInsightError): Integer
     begin
-      Result := CompareStr(Normalize(ALeft.FileName), Normalize(ARight.FileName));
+      Result := CompareStr(TPathKeys.KeyOf(ALeft.FileName), TPathKeys.KeyOf(ARight.FileName));
       if Result = 0 then
       begin
         Result := ALeft.Line - ARight.Line;
@@ -89,11 +83,6 @@ begin
 end;
 
 { TAtlasErrorInsightCheck }
-
-class function TAtlasErrorInsightCheck.SameFile(const ALeft, ARight: string): Boolean;
-begin
-  Result := (ALeft <> '') and (Normalize(ALeft) = Normalize(ARight));
-end;
 
 class function TAtlasErrorInsightCheck.Place(const AError: TAtlasInsightError): string;
 var

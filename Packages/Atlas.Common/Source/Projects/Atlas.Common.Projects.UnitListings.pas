@@ -56,8 +56,8 @@ function HasOpenMacro(const APath: string): Boolean;
 implementation
 
 uses
-  Atlas.Common.Projects.Paths,
-  Atlas.Text.Names;
+  Atlas.Text.PathKeys,
+  Atlas.Common.Projects.Paths;
 
 function HasOpenMacro(const APath: string): Boolean;
 begin
@@ -133,7 +133,7 @@ var
   mKey: string;
   mRead: TDictionary<string, TUnitListedFiles>;
 begin
-  mKey := TTextNames.FolderKey(AFolder);
+  mKey := TPathKeys.KeyOf(AFolder);
   TMonitor.Enter(FLock);
   try
     if FListings.TryGetValue(mKey, Result) then

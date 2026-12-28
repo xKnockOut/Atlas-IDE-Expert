@@ -26,6 +26,9 @@ type
     procedure ReportsAdditionalIdenticalFinding;
     [Test]
     procedure MatchesPathsWithEitherSeparator;
+    /// <summary>Die .dpr und die .dproj schreiben dieselbe Datei verschieden, auch mit Umlauten (#4378).</summary>
+    [Test]
+    procedure MatchesUmlautPathsOfTwoSources;
     [Test]
     procedure IgnoresIndentation;
     [Test]
@@ -261,6 +264,15 @@ var
 begin
   mBaseline := BaselineOf([Source('Src\Sub\U.pas', cOriginal, [Finding('a', 2)])]);
   Assert.AreEqual<NativeInt>(0, Length(mBaseline.Filter('src/sub/u.pas', cOriginal, [Finding('A', 2)])));
+end;
+
+procedure TRuleBaselineTests.MatchesUmlautPathsOfTwoSources;
+var
+  mBaseline: IRuleBaseline;
+begin
+  mBaseline := BaselineOf([Source('Prüfung\Größe.pas', cOriginal, [Finding('a', 2)])]);
+  Assert.AreEqual<NativeInt>(0, Length(mBaseline.Filter('PRÜFUNG/GRÖßE.PAS', cOriginal, [Finding('a', 2)])));
+  Assert.AreEqual<NativeInt>(1, Length(mBaseline.Filter('PRUFUNG/GRÖßE.PAS', cOriginal, [Finding('a', 2)])));
 end;
 
 procedure TRuleBaselineTests.IgnoresIndentation;

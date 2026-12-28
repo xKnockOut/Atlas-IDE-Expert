@@ -41,8 +41,9 @@ type
   private
     FBaselines: TDictionary<string, string>;
     FLatest: TDictionary<string, string>;
-    /// <summary>Schlüssel (klein) → Dateiname wie gemeldet.</summary>
+    /// <summary>Schlüssel (TPathKeys.KeyOf) → Dateiname wie gemeldet.</summary>
     FNames: TDictionary<string, string>;
+    /// <summary>Schlüssel der Dateien mit geändertem interface-Teil.</summary>
     FPending: TList<string>;
     FMeasures: TList<TMeasure>;
     FHint: TAtlasChangeHint;
@@ -52,8 +53,6 @@ type
     /// <summary>Liest die Antwort von atlas.interfaceChange in den Hinweis (Zahl der Dateien, Kosten, „wird
     /// ermittelt“).</summary>
     procedure ApplyCost(AAnswer: TJSONObject);
-    /// <summary>Schlüssel einer Datei in den Wörterbüchern: der Pfad in Kleinbuchstaben.</summary>
-    function PathKey(const AFileName: string): string;
   public
     /// <summary>Legt die leeren Wörterbücher für Baselines, jüngste Fingerabdrücke, Namen und Messwerte an.</summary>
     constructor Create;
@@ -81,7 +80,8 @@ type
 implementation
 
 uses
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 { TAtlasChangeCostTracker }
 
@@ -105,14 +105,9 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasChangeCostTracker.PathKey(const AFileName: string): string;
-begin
-  Result := LowerCase(AFileName);
-end;
-
 function TAtlasChangeCostTracker.BaselineOf(const AFileName: string): string;
 begin
-  if not FBaselines.TryGetValue(PathKey(AFileName), Result) then
+  if not FBaselines.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
   begin
     Result := '';
   end;
@@ -122,7 +117,8 @@ function TAtlasChangeCostTracker.Request(const AFileName: string): string;
 var
   mRoot, mFile, mMeasure: TJSONObject;
   mFiles, mMeasures: TJSONArray;
-  mName: string;
+  mNames: TArray<string>;
+  mKey, mName: string;
   mItem: TMeasure;
   mSent: THashSet<string>;
 begin
@@ -132,10 +128,15 @@ begin
     mFiles := TJSONArray.Create;
     mRoot.AddPair('files', mFiles);
     // Erst die gespeicherte Datei, dann die offenen; jede einmal.
-    for mName in TArray<string>.Create(AFileName) + FPending.ToArray do
+    mNames := TArray<string>.Create(AFileName);
+    for mKey in FPending do
+    begin
+      mNames := mNames + [FNames[mKey]];
+    end;
+    for mName in mNames do
     begin
       // Add meldet False, wenn die Datei schon dabei ist.
-      if not mSent.Add(PathKey(mName)) then
+      if not mSent.Add(TPathKeys.KeyOf(mName)) then
       begin
         Continue;
       end;
@@ -165,7 +166,7 @@ procedure TAtlasChangeCostTracker.ApplyFile(const AFileName, ASignature, AKind: 
 var
   mKey: string;
 begin
-  mKey := PathKey(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   FNames.AddOrSetValue(mKey, AFileName);
   if ASignature = '' then
   begin

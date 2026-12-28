@@ -129,14 +129,7 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.UnitFileCatalog,
   Atlas.Text.Arrays,
-  Atlas.Text.Names;
-
-/// <summary>Ordner als Vergleichsschlüssel: "\" als Trenner, ohne Trenner am Ende, klein.</summary>
-
-function SameFolder(const A, B: string): Boolean;
-begin
-  Result := TTextNames.FolderKey(A) = TTextNames.FolderKey(B);
-end;
+  Atlas.Text.PathKeys;
 
 /// <summary>Ordner aus DCC_IncludePath und DCC_ResourcePath, absolut (#1379).</summary>
 function FileSearchPaths(const AProject: TProjectInfo): TArray<string>;
@@ -185,7 +178,7 @@ begin
   Result := False;
   for mFolder in AFolders do
   begin
-    if SameFolder(mFolder, AFolder) then
+    if TPathKeys.Same(mFolder, AFolder) then
     begin
       Exit(True);
     end;

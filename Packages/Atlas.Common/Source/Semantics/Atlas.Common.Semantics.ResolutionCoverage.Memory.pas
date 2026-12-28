@@ -38,8 +38,6 @@ type
   private
     FEntries: TDictionary<string, TEntry>;
     FChanged: Boolean;
-    /// <summary>Schlüssel eines Pfads: Kleinbuchstaben, „\“ als „/“.</summary>
-    class function PathKey(const AFileName: string): string; static;
     /// <summary>Übernimmt die Einträge aus AJson; False bei unlesbarem JSON oder anderem Format.</summary>
     function ReadUnits(const AJson: string): Boolean;
     /// <summary>Alle Einträge als JSON, wie ReadUnits sie liest.</summary>
@@ -75,6 +73,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile;
 
 const
@@ -175,11 +174,6 @@ begin
   Result := TPath.Combine(ExtractFileDir(AIndexCacheFile), Format(cFileName, [cFormatVersion]));
 end;
 
-class function TResolutionStore.PathKey(const AFileName: string): string;
-begin
-  Result := LowerCase(StringReplace(AFileName, '\', '/', [rfReplaceAll]));
-end;
-
 function TResolutionStore.ReadUnits(const AJson: string): Boolean;
 var
   mRoot, mItem: TJSONObject;
@@ -200,7 +194,7 @@ begin
       mEntry.Count.FileName := TJsonRead.Text(mItem, 'file');
       if ReadCounts(TJsonRead.Ints(mItem, cCounts), mEntry.Count) then
       begin
-        FEntries.AddOrSetValue(PathKey(mEntry.Count.FileName), mEntry);
+        FEntries.AddOrSetValue(TPathKeys.KeyOf(mEntry.Count.FileName), mEntry);
       end;
     end;
   finally
@@ -281,7 +275,7 @@ begin
   ACount := Default(TUnitResolution);
   System.TMonitor.Enter(FEntries);
   try
-    Result := FEntries.TryGetValue(PathKey(AFileName), mEntry) and (mEntry.Key = AKey);
+    Result := FEntries.TryGetValue(TPathKeys.KeyOf(AFileName), mEntry) and (mEntry.Key = AKey);
   finally
     System.TMonitor.Exit(FEntries);
   end;
@@ -299,7 +293,7 @@ begin
   mEntry.Count := ACount;
   System.TMonitor.Enter(FEntries);
   try
-    FEntries.AddOrSetValue(PathKey(ACount.FileName), mEntry);
+    FEntries.AddOrSetValue(TPathKeys.KeyOf(ACount.FileName), mEntry);
     FChanged := True;
   finally
     System.TMonitor.Exit(FEntries);
@@ -317,7 +311,7 @@ begin
   try
     for mUnit in AUnits do
     begin
-      mKept.Add(PathKey(mUnit.FileName));
+      mKept.Add(TPathKeys.KeyOf(mUnit.FileName));
     end;
     for mKey in FEntries.Keys.ToArray do
     begin

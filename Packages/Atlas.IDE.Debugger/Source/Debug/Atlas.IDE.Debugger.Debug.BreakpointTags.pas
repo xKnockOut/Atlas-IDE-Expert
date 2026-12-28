@@ -110,7 +110,8 @@ uses
   System.Generics.Defaults,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cKind = 'Breakpoint tags';
@@ -121,11 +122,6 @@ const
   cKeyLine = 'line';
   cKeyTags = 'tags';
   cJsonIndent = 2;
-
-function SamePath(const ALeft, ARight: string): Boolean;
-begin
-  Result := SameText(ALeft.Replace('/', '\'), ARight.Replace('/', '\'));
-end;
 
 function IndexOfTag(const ATags: TArray<string>; const ATag: string): Integer;
 begin
@@ -154,7 +150,7 @@ end;
 
 function TAtlasBreakpointTagEntry.Matches(const AProject, AFileName: string; ALine: Integer): Boolean;
 begin
-  Result := (Line = ALine) and SamePath(FileName, AFileName) and SamePath(Project, AProject);
+  Result := (Line = ALine) and TPathKeys.Same(FileName, AFileName) and TPathKeys.Same(Project, AProject);
 end;
 
 { TAtlasBreakpointTags }
@@ -274,7 +270,7 @@ function TAtlasBreakpointTags.Move(const AProject, AFromFile: string; AFromLine:
 var
   mTags: TArray<string>;
 begin
-  if SamePath(AFromFile, AToFile) and (AFromLine = AToLine) then
+  if TPathKeys.Same(AFromFile, AToFile) and (AFromLine = AToLine) then
   begin
     Exit(False);
   end;
@@ -295,7 +291,7 @@ begin
   Result := nil;
   for mEntry in Entries do
   begin
-    if SamePath(mEntry.Project, AProject) then
+    if TPathKeys.Same(mEntry.Project, AProject) then
     begin
       for mTag in mEntry.Tags do
       begin

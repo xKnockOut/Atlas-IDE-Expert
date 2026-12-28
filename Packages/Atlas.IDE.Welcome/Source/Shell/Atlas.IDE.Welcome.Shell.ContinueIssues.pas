@@ -141,6 +141,7 @@ uses
   System.UITypes,
   System.DateUtils,
   Vcl.Dialogs,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Settings.Values,
@@ -479,7 +480,7 @@ begin
   end;
   // Nur das offene Projekt (bzw. seine Gruppe) hat Reiter, die zu AIssue gehören.
   mTarget := TAtlasIdeContinueEditor.CurrentTarget;
-  if (mTarget = '') or not TAtlasWelcomeContinue.SameFile(mTarget, TAtlasIdeContinueEditor.TargetOf(AProject)) then
+  if (mTarget = '') or not TPathKeys.Same(mTarget, TAtlasIdeContinueEditor.TargetOf(AProject)) then
   begin
     Exit;
   end;

@@ -81,23 +81,19 @@ uses
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.ExceptionRules;
 
 const
   /// <summary>Name der Ablage im Protokoll (TAtlasDataFile).</summary>
   cKind = 'Exceptions ignorieren';
 
-function SamePath(const ALeft, ARight: string): Boolean;
-begin
-  Result := SameText(ExcludeTrailingPathDelimiter(ALeft), ExcludeTrailingPathDelimiter(ARight));
-end;
-
 { TAtlasDebugIgnoredLocationHelper }
 
 function TAtlasDebugIgnoredLocationHelper.Matches(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
 begin
-  Result := (Line = ALine) and SameText(ExceptionClass, AClass) and SamePath(FileName, AFileName) and
-    SamePath(Project, AProject);
+  Result := (Line = ALine) and SameText(ExceptionClass, AClass) and TPathKeys.Same(FileName, AFileName) and
+    TPathKeys.Same(Project, AProject);
 end;
 
 { TAtlasDebugIgnoreListHelper }
@@ -233,7 +229,7 @@ begin
   Result := nil;
   for mLocation in Locations do
   begin
-    if SamePath(mLocation.Project, AProject) then
+    if TPathKeys.Same(mLocation.Project, AProject) then
     begin
       Result := Result + [mLocation];
     end;
