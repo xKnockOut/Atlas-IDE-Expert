@@ -16,7 +16,7 @@ Vor jedem Kandidaten erzeugt `pwsh Tools/New-CandidateChecklist.ps1` die Liste z
 
 Mit jedem Kandidaten läuft außerdem der Selbsttest in echter Größe, in Delphi 12 und 13: `pwsh Tools/Invoke-IdeSelfTest.ps1 -Set scale -LimitMinutes 60` ([Selbsttest.md](Selbsttest.md), „Große Projekte“); vorher im Testprofil `designer.structure` einschalten, die Einstellung ist von Haus aus aus. Er findet Hänger, die erst mit einer großen Projektgruppe oder einem großen Formular auftreten. Ein gescheitertes Szenario wird im Kandidaten behoben, nicht nach der stabilen Version.
 
-Der Integrationszweig `main-merging` wird auf dem Delphi-Runner nach jedem Push gebaut (`server.yml`), damit Übersetzungsfehler nicht erst vor dem Release auffallen. Ohne Runner gilt dasselbe von Hand: nach jedem Schwung zusammengeführter Pull Requests einmal mit Delphi bauen und die Tests laufen lassen, bevor der nächste Schwung kommt.
+`Prepare/**` und `main-merging` werden auf dem Delphi-Runner nach jedem Push gebaut (`server.yml`), damit Übersetzungsfehler nicht erst vor dem Release auffallen. Ohne Runner gilt dasselbe von Hand: nach jedem Schwung zusammengeführter Pull Requests einmal mit Delphi bauen und die Tests laufen lassen, bevor der nächste Schwung kommt.
 
 ## Ablauf
 

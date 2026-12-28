@@ -513,8 +513,8 @@ Self-test in the running IDE (#3638, [docs/Selbsttest.md](docs/Selbsttest.md), G
 
 ## Branches
 
-- `main-merging`: integration branch. Pull requests go here ([rules, German](docs/Zusammenfuehren.md)).
-- `Prepare/vX.Y.Z`: preparation of an upcoming version until it goes to `main-merging`.
+- `Prepare/vX.Y.Z`: work on the next version, patch versions included. Pull requests go here ([rules, German](docs/Zusammenfuehren.md)).
+- `main-merging`: integration branch. Receives a finished version from its `Prepare/vX.Y.Z` branch.
 - `main`: released state.
 - `release/X.Y`: bug fixes for the released version, started from its tag. Each fix is merged forward into `main`.
 

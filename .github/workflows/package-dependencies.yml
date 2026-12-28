@@ -13,8 +13,7 @@ on:
   pull_request:
   # Merge Queue (nur in Repositorys einer Organisation): prüft den Stand aller PRs davor wie nach einem Merge.
   merge_group:
-  # Nach einem Push des automatischen Abgleichs mit GITHUB_TOKEN (pr-abgleich.yml) startet die Prüfung so; der Lauf
-  # prüft den Branch gegen seine Basis mit main-merging wie ein Pull Request.
+  # Von Hand für einen Branch ohne Pull Request: Der Lauf prüft ihn gegen seine Basis mit main-merging.
   workflow_dispatch:
 
 concurrency:
@@ -122,7 +121,7 @@ jobs:
           # Pull Request durch, neue Einträge zu metric-class-size nur je Klasse eine Zeile
           # „Größere Klasse: <Name> – <Grund>“. Der Text wird hier gelesen, nicht aus dem Ereignis: Nach dem
           # Ergänzen der Beschreibung genügt es, den Lauf neu zu starten. Ohne Pull Request im Ereignis (Push nach dem
-          # Merge, Abgleich) gilt der Pull Request, zu dem der geprüfte Commit gehört.
+          # Merge) gilt der Pull Request, zu dem der geprüfte Commit gehört.
           $text = ''
           if ($env:PR_NUMMER) {
             $text = gh api "repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMMER" --jq '.body // ""'
