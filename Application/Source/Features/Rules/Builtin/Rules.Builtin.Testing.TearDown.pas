@@ -304,7 +304,12 @@ begin
     end;
     mType := mChild.FindChild(TSyntaxKind.TypeReference);
     mField.Kind := KindOf(mChild, mType);
-    mField.TypeName := FScope.Text(mChild.FindChild(TSyntaxKind.TypeReference));
+    // array[…] of, set of und ^T haben keinen Typnamen (#4407).
+    mField.TypeName := '';
+    if mType <> nil then
+    begin
+      mField.TypeName := FScope.Text(mType);
+    end;
     for mName in SplitString(StringReplace(mChild.Name, ' ', '', [rfReplaceAll]), ',') do
     begin
       mField.Name := mName;

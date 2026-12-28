@@ -3,12 +3,12 @@
 /// <remarks>
 /// Abschnitte von atlas.json zur Analyse: index, architecture (mit grouping),
 /// query, ruleChecks, queries (gespeicherte Abfragen) und hotspots.</remarks>
-unit Atlas.Common.Configuration.Internals.AnalysisOptions;
+unit Atlas.Common.Configuration.Sections.Analysis;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function AnalysisSections: TArray<TConfigurationSection>;
@@ -20,7 +20,7 @@ uses
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -568,6 +568,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.AnalysisOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Analysis', cTexts);
 
 end.

@@ -17,6 +17,7 @@ procedure RegisterEditingTools(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Mcp.Settings,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
@@ -510,7 +511,7 @@ begin
   Result :=
     function: Boolean
     begin
-      Result := (AWorkspace <> nil) and AWorkspace.Settings.McpReportFindingsAfterEdit;
+      Result := (AWorkspace <> nil) and TMcpSettings.From(AWorkspace.Settings).ReportFindingsAfterEdit;
     end;
 end;
 

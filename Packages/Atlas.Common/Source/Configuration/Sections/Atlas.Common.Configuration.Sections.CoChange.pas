@@ -6,12 +6,12 @@
 /// müssen; "match" "any" (Vorgabe: eine genügt) oder "all" (zu jedem Muster eine), "why" Grund oder nächster Schritt.
 /// Eine Regel ohne "when" oder ohne "then" ist ein Fehler und entfällt; unbekannte Angaben sind Warnungen. Geprüft wird
 /// gegen die geänderten Dateien laut Versionsverwaltung (Atlas.Common.History.CoChange).</remarks>
-unit Atlas.Common.Configuration.Internals.CoChangeOptions;
+unit Atlas.Common.Configuration.Sections.CoChange;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function CoChangeSections: TArray<TConfigurationSection>;
@@ -21,7 +21,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -188,6 +188,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.CoChangeOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.CoChange', cTexts);
 
 end.

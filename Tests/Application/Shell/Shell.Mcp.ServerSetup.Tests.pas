@@ -47,6 +47,7 @@ type
 implementation
 
 uses
+  Mcp.Settings,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
@@ -71,10 +72,13 @@ end;
 
 procedure TMcpServerSetupTests.DisabledFeaturesDisableTheirTools;
 var
+  mMcp: TMcpSettings;
   mSettings: TServerSettings;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.McpDisabledTools := TArray<string>.Create('format_code');
+  mMcp := TMcpSettings.Defaults;
+  mMcp.DisabledTools := TArray<string>.Create('format_code');
+  mMcp.StoreIn(mSettings);
   mSettings.ArchitectureEnabled := False;
   mSettings.HotspotsEnabled := False;
   mSettings.Navigation.SymbolPath := False;

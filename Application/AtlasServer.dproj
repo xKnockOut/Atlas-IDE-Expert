@@ -485,7 +485,6 @@
         <DCCReference Include="Source\Features\Rules\Rules.Derived.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Trees.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Engine.pas"/>
-        <DCCReference Include="Source\Features\Rules\Rules.GoldenCorpus.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.InstructionFiles.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Instructions.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.OwnershipTree.pas"/>
@@ -1251,6 +1250,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.ReportTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Server.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Statistics.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Settings.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.StatisticsHistory.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.StatisticsText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.StatusTools.pas"/>

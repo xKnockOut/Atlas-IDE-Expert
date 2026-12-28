@@ -1,6 +1,6 @@
 ﻿unit Atlas.Common.Configuration.CoChange.Tests;
 
-// Tests des Abschnitts "coChange" von atlas.json (#3921): Atlas.Common.Configuration.Internals.CoChangeOptions liest
+// Tests des Abschnitts "coChange" von atlas.json (#3921): Atlas.Common.Configuration.Sections.CoChange liest
 // die Regeln "when" ⇒ "then" mit "match" (any, all) und "why"; "then" als Text oder Liste, "when" und "then" sind
 // Pflicht, unbekannte Angaben sind Warnungen.
 
@@ -40,7 +40,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.TestSupport,
   Atlas.Common.History.CoChange,
-  Atlas.Common.Configuration.Internals.CoChangeOptions;
+  Atlas.Common.Configuration.Sections.CoChange;
 
 procedure TConfigurationCoChangeTests.ReadsRuleWithAllMembers;
 var

@@ -91,8 +91,9 @@ type
   TUpdateSignature = record
     /// <summary>Authenticode-Signatur vorhanden, Kette gültig und nicht widerrufen.</summary>
     Valid: Boolean;
-    /// <summary>Name des Herausgebers aus dem Zertifikat; '' ohne Signatur. Nur zur Anzeige: Gleiche Namen
-    /// kann jedes Zertifikat tragen.</summary>
+    /// <summary>Name des Herausgebers aus dem Zertifikat; '' ohne Signatur. Zur Anzeige: Gleiche Namen kann jedes
+    /// Zertifikat tragen. Einzige Prüfung über den Namen sind die mitgelieferten Dateien anderer Hersteller
+    /// (cForeignFiles in Atlas.Common.Updates.Prepare).</summary>
     Subject: string;
     /// <summary>SHA-256 des öffentlichen Schlüssels des Herausgebers (64 kleine Hexziffern); '' ohne Signatur.
     /// Daran wird der Herausgeber erkannt; ein erneuertes Zertifikat mit demselben Schlüssel bleibt gleich.

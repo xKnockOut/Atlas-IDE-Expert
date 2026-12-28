@@ -897,8 +897,9 @@
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.CoChange.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.SbomEdits.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.JsonTree.Tests.pas"/>
-        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Internals.Forbidden.Tests.pas"/>
-        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Internals.Reader.Tests.pas"/>
+        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Forbidden.Tests.pas"/>
+        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Reader.Tests.pas"/>
+        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Sections.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Workspace.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.ConfigurationProtocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.SettingsCommands.Tests.pas"/>
@@ -1165,7 +1166,6 @@
         <DCCReference Include="Application\Features\Editing\Editing.MemberOrder.Tests.pas"/>
         <DCCReference Include="Application\Features\Editing\Editing.ProjectCommands.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas"/>
-        <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.Conflicts.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.FormValues.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.FormCompare.Tests.pas"/>
         <DCCReference Include="Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas"/>
@@ -1422,7 +1422,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Snippets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Atlas.IDE.Editor.Completion.Internals.Async.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Atlas.IDE.Editor.Completion.Composite.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Fixed.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.FixedCompletion.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Server.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Completion.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Completion.Budget.Tests.pas"/>
@@ -3099,6 +3099,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CodeSnippet.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.CodeSnippet.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Anchors.Method.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.Follower.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.ToolsApi.EditorLines.Follower.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Editor.LineTracking.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Bookmarks\Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas"/>
@@ -5526,7 +5528,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Derived.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Trees.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Engine.pas"/>
-        <DCCReference Include="..\Application\Source\Features\Rules\Rules.GoldenCorpus.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.GoldenCorpus.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.InstructionFiles.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Instructions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Internals\Rules.Internals.OwnershipTree.pas"/>
@@ -6029,6 +6031,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ReportTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Server.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Statistics.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Settings.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.StatisticsHistory.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.StatisticsText.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.StatusTools.pas"/>
@@ -6104,6 +6107,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.DeadCodeTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.StatusTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.Statistics.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Mcp.Settings.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.StatisticsHistory.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.StatisticsText.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.Prompts.Tests.pas"/>
@@ -7424,6 +7428,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.KeptComponents.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Created.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Snapshot.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Created.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.MultiResize.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.MultiResize.pas"/>
@@ -7450,6 +7455,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.EventFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Search.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Search.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Snapshot.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Overlay.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Overlay.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.TabOverlay.pas"/>
@@ -7469,6 +7475,7 @@
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.Tests.pas"/>
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.ManifestSignature.Tests.pas"/>
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.Prepare.Tests.pas"/>
+        <DCCReference Include="Windows\Updates\Atlas.Windows.Updates.Adapters.Builder.Tests.pas"/>
         <DCCReference Include="Windows\Updates\Atlas.Windows.Updates.Adapters.Trust.Tests.pas"/>
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.Apply.Tests.pas"/>
         <DCCReference Include="Common\Monitor\Atlas.Common.Monitor.Servers.Tests.pas"/>

@@ -32,6 +32,7 @@ procedure FollowStatusSettings(const AServices: TMcpServices; const ALogger: ILo
 implementation
 
 uses
+  Mcp.Settings,
   System.Generics.Collections,
   System.StrUtils,
   Shell.Composition.StatusPage,
@@ -68,7 +69,7 @@ var
 begin
   mOff := TList<string>.Create;
   try
-    mOff.AddRange(ASettings.McpDisabledTools);
+    mOff.AddRange(TMcpSettings.From(ASettings).DisabledTools);
     if not ASettings.ArchitectureEnabled then
     begin
       mOff.Add('get_architecture');

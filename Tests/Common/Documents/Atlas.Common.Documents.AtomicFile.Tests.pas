@@ -118,7 +118,7 @@ end;
 const
   /// <summary>Units, die noch direkt schreiben dürfen (#111), je mit Grund. Alle übrigen schreiben über
   /// TAtomicFile (Server) bzw. TAtlasTextFile/TAtlasDataFile (Plugin).</summary>
-  cDirectWriters: array[0..32] of string = (
+  cDirectWriters: array[0..31] of string = (
     // Sicherungskopie unter neuem Namen neben dem Formular.
     'Atlas.Common.Dfm.BinaryForm.pas',
     // Dateien in einem eben angelegten Fallordner.
@@ -180,8 +180,6 @@ const
     'Atlas.VersionControl.Repository.Providers.Git.CommitSplit.pas',
     // Eingabedatei für einen svn-Aufruf.
     'Atlas.VersionControl.Repository.Providers.Svn.pas',
-    // Skript des Updaters.
-    'Atlas.Windows.Updates.Adapters.Builder.pas',
     // Bestand: Updater-Prozess (Atlas.Windows ohne Plugin-Units); MoveFile ersetzt in einem Schritt.
     'Atlas.Windows.Updates.Adapters.Files.pas');
 

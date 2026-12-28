@@ -734,13 +734,6 @@ type
     class function Default: TRefactoringSettings; static;
   end;
 
-  /// <summary>Argument eines eigenen MCP-Prompts (mcp.customPrompts, #1357).</summary>
-  TMcpCustomPromptArgument = record
-    Name: string;
-    Description: string;
-    Required: Boolean;
-  end;
-
   /// <summary>Geschützte Datei aus assistants.protected (#2608): KI-Assistenten dürfen Dateien, auf die Path passt,
   /// nicht ändern.</summary>
   TProtectedPath = record
@@ -815,23 +808,18 @@ type
     function HasValidTag: Boolean;
   end;
 
-  /// <summary>Eigener MCP-Prompt aus mcp.customPrompts (#1357): Text mit Platzhaltern {argument} und
-  /// eingebettete Inhalte aus Include.</summary>
-  TMcpCustomPrompt = record
-    Name: string;
-    Description: string;
-    Arguments: TArray<TMcpCustomPromptArgument>;
-    Text: string;
-    /// <summary>Kennungen aus KnownIncludes, z. B. diagnostics oder metrics.</summary>
-    Include: TArray<string>;
-    /// <summary>Erlaubte Werte für include: outline, diagnostics, metrics, unused, todos, form, impact,
-    /// dependencies, conventions, lastBuild.</summary>
-    class function KnownIncludes: TArray<string>; static;
-    /// <summary>True, wenn AName genau (mit Groß-/Kleinschreibung) einer der Werte aus KnownIncludes ist.</summary>
-    class function IsKnownInclude(const AName: string): Boolean; static;
+  /// <summary>Gelesener Abschnitt eines Features. Die Konfiguration trägt ihn nur mit; Typ, Vorgaben und Leser kennt
+  /// das Feature, das ihn auswertet (TConfigurationSections, TConfigurationPart).</summary>
+  IConfigurationPart = interface
+    ['{6E0B7C52-6B7D-4C0B-9C5E-0D7B1F6A43A1}']
+    /// <summary>Schlüssel der obersten Ebene von atlas.json, z. B. "mcp".</summary>
+    function Section: string;
   end;
 
   TServerSettings = record
+    /// <summary>Gelesene Abschnitte der Features; Zugriff über TConfigurationPart. Ein Abschnitt fehlt, solange ihn
+    /// keine Ebene nennt; dann gelten die Vorgaben des Features.</summary>
+    Parts: TArray<IConfigurationPart>;
     /// <summary>Delphi-Version als BDS-Version der Registry, z. B. "37.0" (Produktnummern wie "12" werden
     /// beim Lesen umgerechnet, siehe BdsVersionOf); '' = passend zur ProjectVersion der .dproj, sonst neueste
     /// installierte (#47).</summary>
@@ -874,30 +862,6 @@ type
     FixMinConfidence: TRuleConfidence;
     /// <summary>Glob-Muster relativ zum Ordner der Konfiguration (*, **, ?).</summary>
     Exclude: TArray<string>;
-    /// <summary>MCP-Werkzeuge, die der Server nicht anbietet (mcp.disabledTools, #99).</summary>
-    McpDisabledTools: TArray<string>;
-    /// <summary>MCP-Modus liest die globale settings.json (mcp.globalSettings); Vorgabe True.</summary>
-    McpGlobalSettings: Boolean;
-    /// <summary>Prompts und Ressourcenvorlagen anbieten (mcp.prompts, #1357); Vorgabe True.</summary>
-    McpPrompts: Boolean;
-    /// <summary>Werkzeugaufrufe je Sitzung zählen und lokal ablegen (mcp.statistics, #2611); Vorgabe True.</summary>
-    McpStatistics: Boolean;
-    /// <summary>Schreibende MCP-Werkzeuge melden neue und behobene Befunde der geänderten Dateien
-    /// (mcp.reportFindingsAfterEdit, #2603); Vorgabe True.</summary>
-    McpReportFindingsAfterEdit: Boolean;
-    /// <summary>Schreibende MCP-Werkzeuge fragen vor riskanten Schritten über den Client (elicitation) oder die IDE
-    /// nach (mcp.confirm, #2620); Vorgabe True.</summary>
-    McpConfirm: Boolean;
-    /// <summary>get_notes liefert persönliche Notizen an den Assistenten (mcp.notes, #3335); Vorgabe False,
-    /// Lesezeichen gibt es immer.</summary>
-    McpNotes: Boolean;
-    /// <summary>Sprache der Anleitungen in den Prompts (mcp.promptLanguage): de (Vorgabe) oder en.</summary>
-    McpPromptLanguage: string;
-    /// <summary>Projekt, das in keiner IDE offen ist, für debug_start und build_project öffnen
-    /// (mcp.openProjects, #2895): ask (Vorgabe, Rückfrage), always oder never.</summary>
-    McpOpenProjects: string;
-    /// <summary>Eigene Prompts des Projekts (mcp.customPrompts).</summary>
-    McpCustomPrompts: TArray<TMcpCustomPrompt>;
     /// <summary>Anweisungsdateien für KI-Assistenten relativ zu atlas.json (assistants.instructions.file, #2615);
     /// Vorgabe AGENTS.md.</summary>
     AssistantsInstructionFiles: TArray<string>;
@@ -1325,28 +1289,6 @@ begin
   Result := (mRest <> Tag) and (Pos('{', mRest) = 0) and (Pos('}', mRest) = 0);
 end;
 
-{ TMcpCustomPrompt }
-
-class function TMcpCustomPrompt.KnownIncludes: TArray<string>;
-begin
-  Result := TArray<string>.Create('outline', 'diagnostics', 'metrics', 'unused', 'todos', 'form', 'impact',
-    'dependencies', 'conventions', 'lastBuild');
-end;
-
-class function TMcpCustomPrompt.IsKnownInclude(const AName: string): Boolean;
-var
-  mName: string;
-begin
-  for mName in KnownIncludes do
-  begin
-    if mName = AName then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 { TInlayHintSettings }
 
 class function TInlayHintSettings.Default: TInlayHintSettings;
@@ -1746,9 +1688,10 @@ begin
   ASettings.DfmPropertyRules := nil;
 end;
 
-/// <summary>Vorgaben von Server, Diagnose, MCP und Index.</summary>
+/// <summary>Vorgaben von Server, Diagnose, KI-Assistenten und Index.</summary>
 procedure SetServerDefaults(var ASettings: TServerSettings);
 begin
+  ASettings.Parts := nil;
   // Wie die Vorgabe des Plugins (#492): darüber zuerst Verwendungen auslagern.
   ASettings.MemoryBudgetMb := 768;
   ASettings.CheckThreads := 1;
@@ -1764,14 +1707,6 @@ begin
   ASettings.DiagnosticsUsesCycleImplementation := False;
   ASettings.DiagnosticsLibrarySources := False;
   ASettings.IndexProjectGroup := True;
-  ASettings.McpGlobalSettings := True;
-  ASettings.McpPrompts := True;
-  ASettings.McpStatistics := True;
-  ASettings.McpReportFindingsAfterEdit := True;
-  ASettings.McpConfirm := True;
-  ASettings.McpPromptLanguage := 'de';
-  ASettings.McpOpenProjects := 'ask';
-  ASettings.McpCustomPrompts := nil;
   ASettings.AssistantsInstructionFiles := TArray<string>.Create('AGENTS.md');
   ASettings.AssistantsInstructionChecks := nil;
   ASettings.AssistantProtected := nil;

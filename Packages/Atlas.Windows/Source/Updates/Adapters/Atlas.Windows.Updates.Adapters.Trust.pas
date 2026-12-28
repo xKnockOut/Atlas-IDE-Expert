@@ -4,7 +4,7 @@
 /// - SHA-256 über System.Hash.
 /// - Authenticode über WinVerifyTrust (WINTRUST_ACTION_GENERIC_VERIFY_V2,
 ///   Widerruf über die ganze Kette, ohne Oberfläche). Herausgeber ist das
-///   Zertifikat des ersten Unterzeichners: Anzeigename (nur zur Anzeige) und
+///   Zertifikat des ersten Unterzeichners: Anzeigename und
 ///   Fingerabdruck = SHA-256 der Bits seines öffentlichen Schlüssels. Der
 ///   Schlüssel statt des ganzen Zertifikats, damit ein erneuertes Zertifikat
 ///   mit demselben Schlüssel derselbe Herausgeber bleibt. Die Typen von

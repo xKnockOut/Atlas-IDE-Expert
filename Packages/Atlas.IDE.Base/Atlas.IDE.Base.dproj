@@ -507,7 +507,6 @@
         </DCCReference>
         <DCCReference Include="Source\Core\Settings\Atlas.IDE.Base.Core.Settings.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.RegistryStore.pas"/>
-        <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.EditorSettings.pas"/>
         <DCCReference Include="Source\Core\Host\Atlas.IDE.Base.Core.Host.pas"/>
         <DCCReference Include="Source\Platform\Atlas.IDE.Base.Platform.StartOptions.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Options.pas"/>
@@ -1100,6 +1099,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Line.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CodeSnippet.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Method.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.Follower.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings.pas"/>

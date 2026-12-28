@@ -22,8 +22,8 @@
 /// Befunde verfolgt die IDE (TAtlasIdeLineTracker, Kanal Befunde); gezeichnet
 /// wird in Editorzeile X, was zur Quellzeile gehört, die jetzt dort steht. Eine
 /// gelöschte Zeile trägt keine Marke mehr. Der nächste Stand des Speichers
-/// (Tipp-Pause, Serverantwort) meldet die Zeilen neu an, vorsorglich nicht beim
-/// Zeichnen (eine von drei Vorkehrungen, siehe Atlas.ToolsApi.EditorLines.Tracker):
+/// (Tipp-Pause, Serverantwort) meldet die Zeilen neu an, nie beim Zeichnen
+/// (TAtlasLinePainting, geprüft in Atlas.ToolsApi.EditorLines.Follower):
 /// Das Anmelden ändert die Zeilentabelle des Editors, und das Zeichnen kommt
 /// auch mitten aus anderen Vorgängen (WM_PRINTCLIENT beim Hover). Der Zeichner
 /// merkt sich die Dateien (auch aus weiteren Editorfenstern) und meldet über
@@ -334,14 +334,18 @@ begin
     Exit;
   end;
   try
-    mLine := Context.LogicalLineNum - 1;
-    // Was jetzt in dieser Zeile steht (#1818); weggerückte oder gelöschte Zeilen tragen keine Marke.
-    if not TAtlasIdeLineTracker.SourceAt(Tracked(Context), mLine, mSource) then
-    begin
-      Exit;
+    TAtlasLinePainting.Started;
+    try
+      mLine := Context.LogicalLineNum - 1;
+      // Was jetzt in dieser Zeile steht (#1818); weggerückte oder gelöschte Zeilen tragen keine Marke.
+      if TAtlasIdeLineTracker.SourceAt(Tracked(Context), mLine, mSource) then
+      begin
+        PaintStored(Rect, Context, mSource, FStore.OnLine(Context.FileName, mSource),
+          TAtlasIdePathTrace.MarksOnLine(Context.FileName, mSource));
+      end;
+    finally
+      TAtlasLinePainting.Finished;
     end;
-    PaintStored(Rect, Context, mSource, FStore.OnLine(Context.FileName, mSource),
-      TAtlasIdePathTrace.MarksOnLine(Context.FileName, mSource));
   except
     // Zeichnen darf die IDE nie stören.
     on E: Exception do

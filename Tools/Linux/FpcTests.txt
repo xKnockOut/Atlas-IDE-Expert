@@ -978,8 +978,9 @@ Atlas.Common.Architecture.UsesGraph.Tests
 Atlas.Common.Architecture.UsesLocator.Tests
 Atlas.Common.Architecture.UsesService.Tests
 Atlas.Common.Configuration.Features.Tests
-Atlas.Common.Configuration.Internals.Forbidden.Tests
-Atlas.Common.Configuration.Internals.Reader.Tests
+Atlas.Common.Configuration.Forbidden.Tests
+Atlas.Common.Configuration.Reader.Tests
+Atlas.Common.Configuration.Sections.Tests
 Atlas.Common.Configuration.JsonTree.Tests
 Atlas.Common.Configuration.Scopes.Tests
 Atlas.Common.Configuration.Sbom.Tests
@@ -1123,7 +1124,6 @@ Editing.SafeDelete.Protocol.Tests
 Editing.SmartIndent.Tests
 Editing.SmartPaste.Tests
 Atlas.Common.Dfm.SqlText.Tests
-Atlas.Common.Dfm.Conflicts.Tests
 Atlas.Common.Dfm.FormValues.Tests
 Atlas.Common.Dfm.FormCompare.Tests
 Atlas.Common.Pascal.StatementText.Tests
@@ -1430,6 +1430,7 @@ Mcp.ImplementationTools.Tests
 Mcp.BatchTool.Tests
 Mcp.Prompts.Tests
 Mcp.Server.Tests
+Mcp.Settings.Tests
 Mcp.Statistics.Tests
 Mcp.StatisticsHistory.Tests
 Mcp.StatisticsText.Tests
@@ -1932,6 +1933,7 @@ Atlas.Common.Updates.Apply.Tests
 Atlas.Common.Updates.ManifestSignature.Tests
 Atlas.Common.Updates.Prepare.Tests
 Atlas.Common.Updates.Tests
+Atlas.Windows.Updates.Adapters.Builder.Tests
 
 # Plugin-Kern
 Atlas.Plugin.Calls.Optional.Tests
@@ -1997,6 +1999,7 @@ Atlas.Plugin.Problems.Flow.Tests
 Atlas.Plugin.Problems.TypingHold.Tests
 Atlas.Plugin.Outline.HoldRoutine.Tests
 Atlas.Plugin.Problems.Marks.Tests
+Atlas.ToolsApi.EditorLines.Follower.Tests
 Atlas.Plugin.Editor.LineTracking.Tests
 Atlas.Plugin.Editor.CodeSnippet.Tests
 Atlas.Core.Status.Tests

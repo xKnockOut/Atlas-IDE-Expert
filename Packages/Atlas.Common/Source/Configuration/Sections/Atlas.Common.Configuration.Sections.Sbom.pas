@@ -12,12 +12,12 @@
 /// vulnerabilities (#3616) schaltet den Abgleich mit OSV.dev ein, vulnerabilityCacheHours sagt, wie lange eine Antwort
 /// gilt, und knownLibraries nennt zu weiteren DLLs Git-Repository und Tag; ein Eintrag ohne die drei Angaben, eine
 /// Adresse ohne https:// und ein Tag ohne oder mit unbekanntem Platzhalter sind Fehler.</remarks>
-unit Atlas.Common.Configuration.Internals.SbomOptions;
+unit Atlas.Common.Configuration.Sections.Sbom;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function SbomSections: TArray<TConfigurationSection>;
@@ -27,7 +27,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Licenses.Policy,
   Atlas.Common.Licenses.SpdxExpression,
   Atlas.Common.Localization.Texts;
@@ -415,6 +415,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.SbomOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Sbom', cTexts);
 
 end.

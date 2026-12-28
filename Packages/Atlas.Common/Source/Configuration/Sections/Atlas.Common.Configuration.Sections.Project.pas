@@ -4,12 +4,12 @@
 /// Abschnitte von atlas.json zum Projekt: format (Formatierung), compiler
 /// (Übersetzen beim Speichern), tests (betroffene Tests, Ordner der Vergleichsdateien), testUnits (Lage der
 /// Testunits) und dfmPropertyRules (Regeln für Eigenschaften in Formularen).</remarks>
-unit Atlas.Common.Configuration.Internals.ProjectOptions;
+unit Atlas.Common.Configuration.Sections.Project;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function ProjectSections: TArray<TConfigurationSection>;
@@ -21,7 +21,7 @@ uses
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -683,6 +683,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.ProjectOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Project', cTexts);
 
 end.
