@@ -713,6 +713,7 @@ begin
   Result := ATask;
   Result.Command := AVariables.Expand(ATask.Command);
   Result.Args := Copy(ATask.Args);
+  Result.WrittenArgs := Copy(ATask.Args);
   for mIndex := 0 to High(Result.Args) do
   begin
     Result.Args[mIndex] := AVariables.Expand(Result.Args[mIndex]);
