@@ -530,7 +530,6 @@ begin
   inherited Create;
   FContext := AContext;
   FReport := AReport;
-  FTokens := AContext.Tree.Tokens;
 end;
 
 function TComparisonStatementScan.IsComparison(const AOperator: string): Boolean;
@@ -685,6 +684,7 @@ end;
 
 procedure TComparisonStatementScan.Run;
 begin
+  FTokens := FContext.Tree.Tokens;
   Visit(FContext.Tree.Root);
 end;
 
