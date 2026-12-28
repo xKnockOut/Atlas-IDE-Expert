@@ -346,7 +346,7 @@ begin
   mFile := NewestCacheFile;
   Assert.IsTrue(mFile <> '', 'Der erste Lauf schreibt den Befund-Cache');
   mText := TFile.ReadAllText(mFile, TEncoding.UTF8);
-  Assert.Contains(mText, 'gut.pas');
+  Assert.Contains(mText, 'GUT.PAS');
   // Vor die Befunde jeder Datei, ob die Liste leer ist oder nicht.
   mText := StringReplace(mText, '"findings":[]', '"findings":[' + AFinding + ']', [rfReplaceAll]);
   mText := StringReplace(mText, '"findings":[{"rule":"', '"findings":[' + AFinding + ',{"rule":"', [rfReplaceAll]);
