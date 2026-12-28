@@ -7428,6 +7428,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.KeptComponents.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Created.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Snapshot.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Created.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.MultiResize.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.MultiResize.pas"/>
@@ -7454,6 +7455,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.EventFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Search.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Search.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Snapshot.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Overlay.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.Overlay.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.TabOverlay.pas"/>
