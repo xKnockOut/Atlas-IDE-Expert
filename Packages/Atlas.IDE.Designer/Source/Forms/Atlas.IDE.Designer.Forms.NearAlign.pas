@@ -1,6 +1,5 @@
-﻿/// <summary>Fast bündige Kanten im Designer, ohne VCL und Windows.</summary>
+﻿/// <summary>Fast bündige Kanten im Designer (#746), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Fast bündige Kanten im Designer (#746), ohne VCL und Windows:
 /// - Verglichen werden je Parent linke, rechte, obere und untere Kanten und
 ///   die Textgrundlinie der Steuerelemente (ohne Align und ohne Klassen der
 ///   Ausnahmeliste; das markiert der Aufrufer mit Skip).

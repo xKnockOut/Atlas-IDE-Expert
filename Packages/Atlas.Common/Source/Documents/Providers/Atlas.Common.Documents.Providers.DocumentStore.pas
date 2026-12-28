@@ -1,7 +1,6 @@
 ﻿/// <summary>Threadsicherer Speicher der geöffneten Dokumente mit Benachrichtigung bei Änderungen.</summary>
 /// <remarks>
-/// Speicher der geöffneten Dokumente. Ändern ist für den Thread der
-/// Nachrichtenschleife gedacht, Lesen (TryGet, Documents) geht aus jedem Thread.
+/// Ändern ist für den Thread der Nachrichtenschleife gedacht, Lesen (TryGet, Documents) geht aus jedem Thread.
 /// Listener werden außerhalb der Sperre aufgerufen.
 ///
 /// Schlüssel ist TDocumentUris.Key: verschiedene Schreibweisen derselben Datei

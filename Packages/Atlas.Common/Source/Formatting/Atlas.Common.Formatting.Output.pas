@@ -1,8 +1,6 @@
 ﻿/// <summary>Ausgabe von --format-check und --format-write (#1358) als Text, JSON oder vereinigter Diff samt
 /// Exit-Code.</summary>
-/// <remarks>
-/// Ausgabe von --format-check und --format-write (#1358) als Text, JSON oder
-/// vereinigter Diff, dazu der Exit-Code. Zeilen beginnen überall bei 1.
+/// <remarks>Zeilen beginnen überall bei 1.
 ///   Text  je betroffene Datei die ersten Abweichungen mit Zeile und Art,
 ///         Syntaxfehler (nicht formatiert) und instabile Formatierung
 ///   Json  alle Abweichungen; nur Dateien mit Abweichung oder Problem, dazu

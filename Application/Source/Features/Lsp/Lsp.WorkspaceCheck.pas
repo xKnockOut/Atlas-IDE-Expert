@@ -1,10 +1,8 @@
 ﻿/// <summary>Projektprüfung als begrenzter Lauf (#1247): prüft die Projektdateien in Hintergrundthreads, pausiert für
 /// Tippen, Kompilieren und Index und hält die Befunde für workspace/diagnostic.</summary>
 /// <remarks>
-/// Projektprüfung als begrenzter Lauf (#1247). Rechnet jede Anfrage
-/// workspace/diagnostic selbst, mit Budget und Long-Polling, hört sie nie
-/// richtig auf: Jede Index- oder Compileränderung hebt die Generation, und alle
-/// Units veralten. Deshalb:
+/// Rechnet jede Anfrage workspace/diagnostic selbst, mit Budget und Long-Polling, hört sie nie richtig auf: Jede
+/// Index- oder Compileränderung hebt die Generation, und alle Units veralten. Deshalb:
 ///
 /// - Ein eigener Thread mit niedriger Priorität prüft eine Warteschlange von
 ///   Dateien. Ein Lauf hat Anfang und Ende: Start (Projekt geöffnet, Index

@@ -1,7 +1,6 @@
-﻿/// <summary>Formularinhalt aus dem Designer an den Server: Offene Formulare gehen als eigene Dokumente hin.</summary>
-/// <remarks>
-/// Formularinhalt aus dem Designer an den Server (#402). Bei offenem Formular
-/// liegt der aktuelle Stand im Designer, nicht in der .dfm auf der Platte.
+﻿/// <summary>Formularinhalt aus dem Designer an den Server: Offene Formulare gehen als eigene Dokumente hin
+/// (#402).</summary>
+/// <remarks>Bei offenem Formular liegt der aktuelle Stand im Designer, nicht in der .dfm auf der Platte.
 /// - Senden: Jedes offene Formular geht als eigenes Dokument (uri der .dfm,
 ///   didOpen/didChange) an den Server; der liest offene Dokumente vor der
 ///   Platte. Der Text entsteht wie beim Speichern (TAtlasFormText), die Namen

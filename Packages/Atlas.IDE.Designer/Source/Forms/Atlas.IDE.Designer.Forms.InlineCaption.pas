@@ -1,6 +1,5 @@
-﻿/// <summary>Beschriftung direkt im Designer bearbeiten, reine Rechnung ohne IDE.</summary>
+﻿/// <summary>Beschriftung direkt im Designer bearbeiten (#748), reine Rechnung ohne IDE.</summary>
 /// <remarks>
-/// Beschriftung direkt im Designer bearbeiten (#748), reine Rechnung ohne IDE:
 /// - PropertyFor: welche Eigenschaft eine Klasse bearbeitet (Caption, Text,
 ///   EditLabel.Caption, Titel der Spalte bei DB-Grids); eigene Zuordnung aus
 ///   designer.inlineCaption.properties („TMyEdit=Text, TMyGrid=-“).

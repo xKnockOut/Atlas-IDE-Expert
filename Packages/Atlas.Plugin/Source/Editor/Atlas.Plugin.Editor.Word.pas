@@ -1,10 +1,7 @@
 ﻿/// <summary>Wortgrenzen in einer Editorzeile für die Vervollständigung.</summary>
 /// <remarks>
-/// Wortgrenzen in einer Editorzeile für die Vervollständigung: Anfang des
-/// Bezeichners vor dem Cursor (Präfix) und sein Ende hinter dem Cursor. Beim
-/// Übernehmen mitten im Wort wird das ganze Wort ersetzt, sonst bliebe der Rest
-/// stehen ("TStringL|ist" + TStringList → "TStringListist").
-/// </remarks>
+/// Anfang des Bezeichners vor dem Cursor (Präfix) und sein Ende hinter dem Cursor. Beim Übernehmen mitten im Wort wird
+/// das ganze Wort ersetzt, sonst bliebe der Rest stehen ("TStringL|ist" + TStringList → "TStringListist").</remarks>
 unit Atlas.Plugin.Editor.Word;
 
 interface

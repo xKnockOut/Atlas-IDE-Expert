@@ -1,7 +1,5 @@
-﻿/// <summary>Gelernte Vorschläge über das Protokoll.</summary>
-/// <remarks>
-/// Gelernte Vorschläge (#1890) über das Protokoll. Das Plugin schickt vorher
-/// den Puffer.
+﻿/// <summary>Gelernte Vorschläge (#1890) über das Protokoll.</summary>
+/// <remarks>Das Plugin schickt vorher den Puffer.
 ///   - atlas.server.suggestNext [uri, line, editorOptions, options]: Vorschlag
 ///     für die leere Zeile line (0-basiert) nach einem Auslöser. editorOptions
 ///     sind die FormattingOptions des Editors ({tabSize, insertSpaces}) oder

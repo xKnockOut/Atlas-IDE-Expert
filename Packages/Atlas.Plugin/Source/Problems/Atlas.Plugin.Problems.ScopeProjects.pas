@@ -1,14 +1,11 @@
-﻿/// <summary>Bereichsliste des Fensters „Atlas-Prüfung“ mit einzelnen Projekten, ohne Open Tools API und VCL.</summary>
+﻿/// <summary>Bereichsliste des Fensters „Atlas-Prüfung“ mit einzelnen Projekten, ohne Open Tools API und VCL
+/// (#1843).</summary>
 /// <remarks>
-/// Bereichsliste des Fensters „Atlas-Prüfung“ mit einzelnen Projekten (#1843),
-/// ohne Open Tools API und ohne VCL. Die Liste hat immer die drei festen
-/// Einträge „Aktuelle Datei“, „Aktuelles Projekt“ und „Projektgruppe“ (in der
-/// Reihenfolge von TAtlasFindingScope). Ist problems.window.scopeProjects an und
-/// hat die offene Gruppe mehr als ein Projekt, folgen ein Trennstrich (nicht
-/// wählbar) und je Projekt der Gruppe ein Eintrag in der Reihenfolge der Gruppe.
-/// Eine Wahl ist ein Bereich und bei „Projekt“ der Name eines Projekts
-/// ('' = das jeweils aktive). Ein gewähltes Projekt bleibt, auch wenn ein
-/// anderes aktiv wird; fehlt es in der Gruppe, gilt wieder das aktive.
+/// Die Liste hat immer die drei festen Einträge „Aktuelle Datei“, „Aktuelles Projekt“ und „Projektgruppe“ (in der
+/// Reihenfolge von TAtlasFindingScope). Ist problems.window.scopeProjects an und hat die offene Gruppe mehr als ein
+/// Projekt, folgen ein Trennstrich (nicht wählbar) und je Projekt der Gruppe ein Eintrag in der Reihenfolge der
+/// Gruppe. Eine Wahl ist ein Bereich und bei „Projekt“ der Name eines Projekts ('' = das jeweils aktive). Ein
+/// gewähltes Projekt bleibt, auch wenn ein anderes aktiv wird; fehlt es in der Gruppe, gilt wieder das aktive.
 /// </remarks>
 unit Atlas.Plugin.Problems.ScopeProjects;
 

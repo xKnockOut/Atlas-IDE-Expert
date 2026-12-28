@@ -1,7 +1,5 @@
-﻿/// <summary>Schnellleiste über einer Mehrfachauswahl im Designer, ohne VCL und Windows.</summary>
+﻿/// <summary>Schnellleiste über einer Mehrfachauswahl im Designer (#735), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Schnellleiste über einer Mehrfachauswahl im Designer (#735), ohne VCL und
-/// Windows:
 /// - Knöpfe (TAtlasBarItem) mit Schlüsseln für designer.selectionBar.items;
 ///   ParseItems liest Auswahl und Reihenfolge, Unbekanntes fällt weg.
 /// - Combine fasst die Werte einer Eigenschaft über alle markierten

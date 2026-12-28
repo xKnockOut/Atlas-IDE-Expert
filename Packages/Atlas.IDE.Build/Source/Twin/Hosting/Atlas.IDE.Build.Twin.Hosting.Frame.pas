@@ -1,17 +1,16 @@
 ﻿/// <summary>Inhalt des Fensters „Bau-Zwilling“ (VCL, im Code gebaut): Befehle, Filter, Projekte, Meldungen und
-/// Statuszeile.</summary>
+/// Statuszeile (#2303).</summary>
 /// <remarks>
-/// Inhalt des Fensters „Bau-Zwilling“ (#2303), im Code gebaut. Von oben nach unten: Befehle (Jetzt bauen, Abbrechen,
-/// Optionen …), Filterzeile (Nur Auffälliges, Suche), gebauter Stand, Grund eines gescheiterten Laufs, laufender
-/// Schritt mit Fortschritt, Liste der Projekte, Ziehleiste, Meldungen der gewählten Zeile mit ihren Knöpfen,
-/// Statuszeile und Tastenzeile. Die Meldungen geben bei wenig Platz zuerst nach (nie unter 60, die Liste nie unter 100
-/// logische Pixel); darunter rollt der ganze Inhalt.
-/// Der Frame zeigt den Stand, den die IDE-Schicht mit ShowState liefert; Texte und Auswahl rechnen
+/// Von oben nach unten: Befehle (Jetzt bauen, Abbrechen, Optionen …), Filterzeile (Nur Auffälliges, Suche), gebauter
+/// Stand, Grund eines gescheiterten Laufs, laufender Schritt mit Fortschritt, Liste der Projekte, Ziehleiste,
+/// Meldungen der gewählten Zeile mit ihren Knöpfen, Statuszeile und Tastenzeile. Die Meldungen geben bei wenig Platz
+/// zuerst nach (nie unter 60, die Liste nie unter 100 logische Pixel); darunter rollt der ganze Inhalt. Der Frame
+/// zeigt den Stand, den die IDE-Schicht mit ShowState liefert; Texte und Auswahl rechnen
 /// Atlas.IDE.Build.Twin.Hosting.Format und .View. Während eines Laufs kommt jede Sekunde ein neuer Stand: Die Listen
 /// behalten ihre Zeilen und ändern nur Zellen, damit Auswahl und Bildlauf stehen bleiben. Nach dem Lauf ist die erste
-/// Zeile mit Fehlern gewählt, wenn nicht schon eine gewählt ist.
-/// Tasten der Listen: Enter öffnet die Meldung in der eigenen IDE; Strg+C kopiert die Meldungen und F5 baut, beide als
-/// Kürzel des Kontextmenüs, weil die IDE sie sonst vor der Liste bekommt (#1243).</remarks>
+/// Zeile mit Fehlern gewählt, wenn nicht schon eine gewählt ist. Tasten der Listen: Enter öffnet die Meldung in der
+/// eigenen IDE; Strg+C kopiert die Meldungen und F5 baut, beide als Kürzel des Kontextmenüs, weil die IDE sie sonst
+/// vor der Liste bekommt (#1243).</remarks>
 unit Atlas.IDE.Build.Twin.Hosting.Frame;
 
 interface

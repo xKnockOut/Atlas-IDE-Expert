@@ -1,9 +1,8 @@
 ﻿/// <summary>Kontrollkästchen, dessen Text umbricht und dessen Höhe der Breite folgt (#3554).</summary>
 /// <remarks>
-/// Kontrollkästchen, dessen Text umbricht und dessen Höhe der Breite folgt (#3554).
 /// Ein TCheckBox fester Höhe schneidet einen Text, der breiter ist als das Kästchen, rechts ab (Optionsseite,
-/// angedockt oder in einem schmalen Optionsdialog). Mit WordWrap bricht Windows (und der Stil der IDE) den Text
-/// zwar um, die Höhe bleibt aber bei einer Zeile. Wie TAtlasWrapLabel:
+/// angedockt oder in einem schmalen Optionsdialog). Mit WordWrap bricht Windows (und der Stil der IDE) den Text zwar
+/// um, die Höhe bleibt aber bei einer Zeile. Wie TAtlasWrapLabel:
 /// - Resize rechnet die Höhe neu, sobald sich die Breite geändert hat. Das geschieht im selben Durchgang des
 ///   Ausrichtens (alTop liest die Höhe nach dem SetBounds), daher keine verworfene Nachforderung.
 /// - Neuer Text oder neue Schrift rechnen ebenfalls neu.

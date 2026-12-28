@@ -1,6 +1,5 @@
 ﻿/// <summary>Regeln für DUnitX-Tests.</summary>
 /// <remarks>
-/// Regeln für DUnitX-Tests:
 ///   dunitx-test-without-assert  [Test]- bzw. [TestCase]-Methode, die weder selbst noch über Methoden derselben
 ///                               Klasse oder Routinen der Unit eine Prüfung aufruft (#945): Sie ist immer grün.
 ///                               Freie Routinen anderer Units (AssertTextPair aus einer gemeinsamen Testunit) löst
@@ -37,8 +36,7 @@
 ///   dunitx-fixture-without-test  [TestFixture] ohne einen einzigen Test (#154), ebenda.
 ///   dunitx-duplicate-attribute  Dasselbe DUnitX-Attribut doppelt an einer Methode (#154), ebenda.
 ///   dunitx-leak-monitor         Testprogramm ohne Leckmonitor von DUnitX (#1774), in
-///                               Rules.Builtin.Testing.LeakMonitor.
-/// </remarks>
+///                               Rules.Builtin.Testing.LeakMonitor.</remarks>
 unit Rules.Builtin.Testing;
 
 interface

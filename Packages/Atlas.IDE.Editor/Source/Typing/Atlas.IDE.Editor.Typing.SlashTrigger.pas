@@ -1,8 +1,6 @@
-﻿/// <summary>Auslöser für Schnellbefehle und ///-Gerüste, Teil ohne Open Tools API.</summary>
+﻿/// <summary>Auslöser für Schnellbefehle (#293, #399) und ///-Gerüste (#88), Teil ohne Open Tools API.</summary>
 /// <remarks>
-/// Auslöser für Schnellbefehle (#293, #399) und ///-Gerüste (#88), Teil ohne
-/// Open Tools API. Der Code Insight-Manager der IDE kennt kein
-/// onTypeFormatting; Atlas erkennt die Lage nach jeder Änderung im Editor:
+/// Der Code Insight-Manager der IDE kennt kein onTypeFormatting; Atlas erkennt die Lage nach jeder Änderung im Editor:
 /// - Befehl: Die Zeile über dem Cursor beginnt mit „/Wort“ (nicht „//“) und
 ///   vor dem Cursor steht nur Leerraum, also wurde gerade Enter gedrückt.
 ///   Der Server bekommt ch = #10 an der Cursorposition.

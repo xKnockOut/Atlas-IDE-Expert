@@ -1,9 +1,8 @@
-﻿/// <summary>Entscheidungen der Werte im Editor ohne IDE, prüfbar.</summary>
+﻿/// <summary>Entscheidungen der Werte im Editor (#508) ohne IDE, prüfbar (#1967).</summary>
 /// <remarks>
-/// Entscheidungen der Werte im Editor (#508) ohne IDE, prüfbar (#1967): Schritt nach einem ausgewerteten Wert,
-/// Frist für verzögerte Werte, Ende einer Zeitscheibe und ob eine Zeile im Editor der abgeglichenen entspricht.
-/// Den Ablauf je Halt führt Atlas.IDE.Debugger.Debug.StopProgress; Atlas.IDE.Debugger.Debug.Hosting.InlineValues
-/// fragt Debugger, Server und Editor.</remarks>
+/// Schritt nach einem ausgewerteten Wert, Frist für verzögerte Werte, Ende einer Zeitscheibe und ob eine Zeile im
+/// Editor der abgeglichenen entspricht. Den Ablauf je Halt führt Atlas.IDE.Debugger.Debug.StopProgress;
+/// Atlas.IDE.Debugger.Debug.Hosting.InlineValues fragt Debugger, Server und Editor.</remarks>
 unit Atlas.IDE.Debugger.Debug.InlineValuesFlow;
 
 interface

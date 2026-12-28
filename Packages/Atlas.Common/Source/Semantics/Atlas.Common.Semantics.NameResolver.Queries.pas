@@ -1,9 +1,7 @@
 ﻿/// <summary>Abfragen der Namensauflösung für Prüfregeln, Codeaktionen und Navigation.</summary>
-/// <remarks>
-/// Abfragen der Namensauflösung für Prüfregeln, Codeaktionen und Navigation: Typen und Namen aus Sicht einer
-/// Unit, Verweise in Doku-Kommentaren (cref), Mitglieder für Accessoren, Überschreibungen und inherited, fehlende
-/// Interface-Methoden, Attribut- und Exception-Klassen, Mitglieder von with-Ausdrücken und Helfer an einer
-/// Stelle.</remarks>
+/// <remarks>Typen und Namen aus Sicht einer Unit, Verweise in Doku-Kommentaren (cref), Mitglieder für Accessoren,
+/// Überschreibungen und inherited, fehlende Interface-Methoden, Attribut- und Exception-Klassen, Mitglieder von
+/// with-Ausdrücken und Helfer an einer Stelle.</remarks>
 unit Atlas.Common.Semantics.NameResolver.Queries;
 
 interface

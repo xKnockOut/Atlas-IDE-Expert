@@ -1,9 +1,6 @@
-﻿/// <summary>Ebenen im Designer schrittweise ordnen, ohne VCL und Windows.</summary>
-/// <remarks>
-/// Ebenen im Designer schrittweise ordnen (#749), ohne VCL und Windows. Die
-/// Steuerelemente eines Parents kommen in der Reihenfolge seiner Controls, von
-/// unten nach oben: erst die fensterlosen (TGraphicControl), dann die
-/// fensterbehafteten. Fensterlose liegen immer unter fensterbehafteten; jede
+﻿/// <summary>Ebenen im Designer schrittweise ordnen (#749), ohne VCL und Windows.</summary>
+/// <remarks>Die Steuerelemente eines Parents kommen in der Reihenfolge seiner Controls, von unten nach oben: erst die
+/// fensterlosen (TGraphicControl), dann die fensterbehafteten. Fensterlose liegen immer unter fensterbehafteten; jede
 /// Verschiebung bleibt deshalb unter den Steuerelementen derselben Art.
 /// - Stapel: alle, die ein Rechteck schneiden, oberstes zuerst.
 /// - Eine Ebene nach vorn: über das nächsthöhere überlappende Steuerelement

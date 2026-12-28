@@ -1,9 +1,7 @@
-﻿/// <summary>Ansicht des Parameter-Hints, die den Stand für den Selbsttest meldet.</summary>
-/// <remarks>
-/// Ansicht des Parameter-Hints, die den Stand für den Selbsttest meldet (#3638): reicht ShowSignature und
-/// HideSignature an die eigentliche Ansicht weiter und meldet danach die Prüfpunkte signature.text (ganze Signatur)
-/// und signature.parameter (aktiver Parameter). Ohne VCL; die Kompositionswurzel setzt sie in TAtlasSignatureViews
-/// vor die Ansicht des Hints.</remarks>
+﻿/// <summary>Ansicht des Parameter-Hints, die den Stand für den Selbsttest meldet (#3638).</summary>
+/// <remarks>Reicht ShowSignature und HideSignature an die eigentliche Ansicht weiter und meldet danach die Prüfpunkte
+/// signature.text (ganze Signatur) und signature.parameter (aktiver Parameter). Ohne VCL; die Kompositionswurzel setzt
+/// sie in TAtlasSignatureViews vor die Ansicht des Hints.</remarks>
 unit Atlas.IDE.Editor.Signature.Hosting.ProbeView;
 
 interface

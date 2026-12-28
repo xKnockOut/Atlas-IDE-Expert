@@ -1,8 +1,6 @@
-﻿/// <summary>Zugang des Moduls Tracker zum Issue-Tracker und zum Build-Server: Anbieter, Token, Transport und
-/// Dialog.</summary>
+﻿/// <summary>Zugang des Moduls Tracker zum Issue-Tracker und zum Build-Server: Anbieter, Token, Transport und Dialog
+/// (#765, #1260, #763).</summary>
 /// <remarks>
-/// Zugang des Moduls Tracker zum Issue-Tracker (#765, #1260) und zum
-/// Build-Server (#763).
 /// - TAtlasTrackerAccess (IAtlasTrackerAccess): Anbieter, Token und Transport
 ///   des Issue-Trackers für „Meine Issues“ und den Abschnitt Issue-Tracker.
 ///   Token im Anmeldespeicher (Ziel "Atlas:tracker:&amp;lt;Server&amp;gt;", Benutzer =

@@ -1,8 +1,6 @@
 ﻿/// <summary>Erneut anhängen (#2171), Adapter zu Windows: laufende Prozesse eines Programms mit Pfad, Startzeit und
 /// Befehlszeile.</summary>
 /// <remarks>
-/// Erneut anhängen (#2171), Adapter zu Windows: laufende Prozesse eines
-/// Programms mit Pfad, Startzeit und Befehlszeile.
 /// - Named: Prozesse mit dem Namen der EXE (Toolhelp), Pfad über
 ///   QueryFullProcessImageName; Prozesse ohne Zugriff (anderer Benutzer,
 ///   Dienst ohne Administratorrechte der IDE) haben keinen Pfad.

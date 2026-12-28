@@ -1,8 +1,6 @@
 ﻿/// <summary>Ersatz-Unit aus den Mitgliedern, die die IDE über die RTTI ihrer Packages kennt (atlas/ideMembers):
 /// Quelltext aus den gemeldeten Typen einer Unit ohne Quelle.</summary>
-/// <remarks>
-/// Ersatz-Unit aus den Mitgliedern, die die IDE über die RTTI ihrer Packages kennt (atlas/ideMembers). Das
-/// Plugin meldet je Unit ohne Quelltext ihre Typen:
+/// <remarks>Das Plugin meldet je Unit ohne Quelltext ihre Typen:
 ///   {"unit": "Vendor.Grid", "types": [
 ///     {"name": "TVendorGrid", "kind": "class", "parent": "Vcl.Controls.TCustomControl",
 ///      "interfaces": ["Vendor.Base.IVendor"], "members": [

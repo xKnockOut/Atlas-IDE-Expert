@@ -1,9 +1,7 @@
 ﻿/// <summary>Misst den Speicher eines Laufs von --check --timings (#1480) zu vier festen Zeitpunkten.</summary>
 /// <remarks>
-/// Speicher eines Laufs von --check --timings (#1480). Ein einzelner Wert
-/// taugt nicht zum Vergleich zweier Fassungen: Wann er genommen wird, hängt
-/// davon ab, wie weit die übrigen Projekte der Gruppe mit ihrem Index sind.
-/// Darum vier Werte mit festem Zeitpunkt:
+/// Ein einzelner Wert taugt nicht zum Vergleich zweier Fassungen: Wann er genommen wird, hängt davon ab, wie weit die
+/// übrigen Projekte der Gruppe mit ihrem Index sind. Darum vier Werte mit festem Zeitpunkt:
 ///
 /// - bereit: wenn der Index des Zielprojekts fertig ist (MarkReady, beim
 ///   ersten Mal),

@@ -1,8 +1,8 @@
-﻿/// <summary>Marken im Editor: Code Lens „Test ausführen“, „getestet von“ und „n von m Methoden getestet“.</summary>
+﻿/// <summary>Marken im Editor (#3093): Code Lens „Test ausführen“ (#69, #585), „getestet von“ (#1778) und „n von m
+/// Methoden getestet“ (#1783).</summary>
 /// <remarks>
-/// Marken im Editor (#3093): Code Lens „Test ausführen“ (#69, #585), „getestet von“ (#1778) und „n von m Methoden
-/// getestet“ (#1783). Die Shell legt je Art den Ablauf (Root) und seine Ansicht (Hosting) an und reicht der Ansicht
-/// die gezeichneten Elemente von Base (IAtlasEditorElements) und den Neuzeichner des Editors.</remarks>
+/// Die Shell legt je Art den Ablauf (Root) und seine Ansicht (Hosting) an und reicht der Ansicht die gezeichneten
+/// Elemente von Base (IAtlasEditorElements) und den Neuzeichner des Editors.</remarks>
 unit Atlas.IDE.Tests.Shell.Lenses;
 
 interface

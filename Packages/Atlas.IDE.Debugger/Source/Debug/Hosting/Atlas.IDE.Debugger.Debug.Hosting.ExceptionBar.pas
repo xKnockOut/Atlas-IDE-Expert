@@ -1,10 +1,8 @@
 ﻿/// <summary>Exception-Leiste beim Debuggen in der IDE: ersetzt oder ergänzt den Exception-Dialog durch eine Leiste im
-/// Editor.</summary>
+/// Editor (#783).</summary>
 /// <remarks>
-/// Exception-Leiste beim Debuggen (#783) in der IDE. Baut auf dem
-/// Exception-Verlauf auf (#517: Klasse und Meldung aus dem Dialog der IDE,
-/// Aufrufstapel, Ignorier-Liste) und meldet sich dort als Empfänger jedes
-/// aufgenommenen Halts an.
+/// Baut auf dem Exception-Verlauf auf (#517: Klasse und Meldung aus dem Dialog der IDE, Aufrufstapel, Ignorier-Liste)
+/// und meldet sich dort als Empfänger jedes aufgenommenen Halts an.
 ///   - Ersetzen: In Delphi 12 und 13 (TAtlasDebugExceptionBarSlot.Get.KnownIdeVersion)
 ///     schließt Atlas den erkannten Exception-Dialog über seinen Knopf
 ///     „Anhalten“; der Prozess bleibt stehen, und statt des Dialogs steht die

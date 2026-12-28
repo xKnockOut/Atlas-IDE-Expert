@@ -1,9 +1,6 @@
-﻿/// <summary>Zwischen Deklaration und Implementierung einer Methode wechseln, ohne Open Tools API und ohne
+﻿/// <summary>Zwischen Deklaration und Implementierung einer Methode wechseln (#775), ohne Open Tools API und ohne
 /// Server.</summary>
-/// <remarks>
-/// Zwischen Deklaration und Implementierung einer Methode wechseln (#775), ohne
-/// Open Tools API und ohne Server: Ein kleiner Lexer überspringt Strings,
-/// Kommentare und Direktiven; ein Parser sammelt
+/// <remarks>Ein kleiner Lexer überspringt Strings, Kommentare und Direktiven; ein Parser sammelt
 /// - Deklarationen: Methodenköpfe in class, record, object und interface
 ///   (auch verschachtelte und generische Typen), Routinenköpfe im
 ///   interface-Teil und forward-Deklarationen,
@@ -16,8 +13,7 @@
 /// Bedingte Übersetzung wie beim Compiler (Atlas.Text.PascalScan.Conditionals): Nur
 /// aktive Zweige werden zu Token; alternative Rümpfe in $IFDEF-Zweigen brachten
 /// den Aufbau sonst durcheinander, ab dort fand sich keine Routine mehr.
-/// Zeilen und Zeichen sind 0-basiert, #13 zählt nicht.
-/// </remarks>
+/// Zeilen und Zeichen sind 0-basiert, #13 zählt nicht.</remarks>
 unit Atlas.Text.PascalScan.MethodToggle;
 
 interface

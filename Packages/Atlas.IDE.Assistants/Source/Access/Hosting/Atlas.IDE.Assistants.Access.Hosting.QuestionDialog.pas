@@ -1,13 +1,13 @@
-﻿/// <summary>Fenster „KI-Assistent fragt“, reine VCL und nicht modal.</summary>
+﻿/// <summary>Fenster „KI-Assistent fragt“ (#2620), reine VCL und nicht modal.</summary>
 /// <remarks>
-/// Fenster „KI-Assistent fragt“ (#2620), reine VCL und nicht modal: Frage, Antworten zur Auswahl als
-/// Optionsfelder, bei erlaubter freier Antwort „Eigene Antwort:“ mit Eingabefeld (ohne Optionen nur das Feld),
-/// darunter, wie viele Fragen danach noch warten, und „Antworten“, „Später“, „Abbrechen“. Das Fenster zeigt immer eine
-/// Frage; ShowQuestion baut den Inhalt für die nächste neu, die Knöpfe bleiben. Schließen über das Kreuz zählt wie
-/// „Später“. Was mit der Antwort geschieht, entscheidet der Eingang (OnAnswer, OnLater, OnCancel); welche Antwort
-/// gewählt ist, sagt TAtlasQuestionChoice (Atlas.IDE.Assistants.Access.Hosting.QuestionModel) über
-/// TAtlasQuestion.Chosen. Den Titel bildet der Eingang. TAtlasQuestionWindow stellt das Fenster
-/// dem Eingang als IAtlasQuestionView bereit und gibt es mit der letzten Referenz frei.</remarks>
+/// Frage, Antworten zur Auswahl als Optionsfelder, bei erlaubter freier Antwort „Eigene Antwort:“ mit Eingabefeld
+/// (ohne Optionen nur das Feld), darunter, wie viele Fragen danach noch warten, und „Antworten“, „Später“,
+/// „Abbrechen“. Das Fenster zeigt immer eine Frage; ShowQuestion baut den Inhalt für die nächste neu, die Knöpfe
+/// bleiben. Schließen über das Kreuz zählt wie „Später“. Was mit der Antwort geschieht, entscheidet der Eingang
+/// (OnAnswer, OnLater, OnCancel); welche Antwort gewählt ist, sagt TAtlasQuestionChoice
+/// (Atlas.IDE.Assistants.Access.Hosting.QuestionModel) über TAtlasQuestion.Chosen. Den Titel bildet der Eingang.
+/// TAtlasQuestionWindow stellt das Fenster dem Eingang als IAtlasQuestionView bereit und gibt es mit der letzten
+/// Referenz frei.</remarks>
 unit Atlas.IDE.Assistants.Access.Hosting.QuestionDialog;
 
 interface

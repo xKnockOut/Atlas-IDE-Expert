@@ -1,9 +1,8 @@
 ﻿/// <summary>Oberflächentexte des Features Hover auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Features Hover auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
-/// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
-/// TAtlasHoverTexts trägt die Texte zum Satz: Das Fenster (Hover.Hosting.Tip) füllt sie, der Satz
+/// Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des
+/// Features nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben
+/// gemeinsame Texte. TAtlasHoverTexts trägt die Texte zum Satz: Das Fenster (Hover.Hosting.Tip) füllt sie, der Satz
 /// (Hover.Hosting.Layout) liest sie nur.</remarks>
 unit Atlas.IDE.Editor.Hover.Hosting.Texts;
 

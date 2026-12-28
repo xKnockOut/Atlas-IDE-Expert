@@ -1,6 +1,5 @@
-﻿/// <summary>Blockkommentar umschalten, ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Blockkommentar umschalten (#703), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Blockkommentar umschalten (#703), ohne VCL und Open Tools API.
 /// - Kommentare, Direktiven und Strings liefert TAtlasCommentLexer (Atlas.Plugin.Editor.CommentLexer).
 /// - Toggle mit Markierung: Liegt sie in einem Blockkommentar, verschwindet er
 ///   samt dem Leerzeichen hinter dem Anfang und vor dem Ende. Sonst kommt der

@@ -1,8 +1,6 @@
-﻿/// <summary>Issue mit KI zusammenfassen: Eingabe, Anweisung, Antwort und Zwischenspeicher, ohne Netz und
-/// Oberfläche.</summary>
+﻿/// <summary>Issue mit KI zusammenfassen: Eingabe, Anweisung, Antwort und Zwischenspeicher, ohne Netz und Oberfläche
+/// (#2462).</summary>
 /// <remarks>
-/// Issue mit KI zusammenfassen (#2462): Eingabe, Anweisung, Antwort und
-/// Zwischenspeicher, ohne Netz und ohne Oberfläche.
 /// - Eingabe: Kennung, Titel, Felder, Beschreibung, Kommentare und verknüpfte
 ///   Issues, soweit das Fenster „Atlas-Issue“ sie ohnehin geladen hat. Lange
 ///   Texte werden je Teil gekürzt; reicht der Platz nicht, bleiben der erste

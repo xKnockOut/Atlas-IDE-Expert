@@ -1,6 +1,5 @@
-﻿/// <summary>Gruppen ohne Container im Designer, ohne VCL und Windows.</summary>
+﻿/// <summary>Gruppen ohne Container im Designer (#744), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Gruppen ohne Container im Designer (#744), ohne VCL und Windows.
 /// - Je Formular (Schlüssel vom Aufrufer) benannte Gruppen mit mindestens
 ///   zwei Mitgliedern; ein Mitglied gehört höchstens zu einer Gruppe, keine
 ///   Verschachtelung. Wer neu gruppiert wird, verlässt seine alte Gruppe.

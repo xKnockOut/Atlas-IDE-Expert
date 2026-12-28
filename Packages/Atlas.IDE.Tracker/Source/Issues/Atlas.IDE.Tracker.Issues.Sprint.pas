@@ -1,6 +1,6 @@
-﻿/// <summary>Sprint-Kachel der Atlas-Startseite ohne VCL und Open Tools API: Kalender, Verlauf und Ansicht.</summary>
+﻿/// <summary>Sprint-Kachel der Atlas-Startseite ohne VCL und Open Tools API: Kalender, Verlauf und Ansicht
+/// (#1277).</summary>
 /// <remarks>
-/// Sprint-Kachel der Atlas-Startseite (#1277), ohne VCL und Open Tools API.
 /// - Quelle ist das Board aus #1272 (TAtlasBoardSnapshot des aktuellen
 ///   Sprints): YouTrack-Agile-Board bzw. GitHub-Projekt mit Iterationen.
 /// - Arbeitstage (TAtlasSprintCalendar): Vorgabe Montag bis Freitag; YouTrack

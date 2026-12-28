@@ -1,7 +1,5 @@
-﻿/// <summary>Gliederung im Seitenfenster: Knoten, Filter, Zugeklapptes, die gezeigten Zeilen und ihr Zeichnen.</summary>
-/// <remarks>
-/// Gliederung im Seitenfenster (#537, #3096): Knoten, Filter, Zugeklapptes,
-/// die gezeigten Zeilen und ihr Zeichnen.</remarks>
+﻿/// <summary>Gliederung im Seitenfenster (#537, #3096): Knoten, Filter, Zugeklapptes, die gezeigten Zeilen und ihr
+/// Zeichnen.</summary>
 unit Atlas.IDE.Editor.Outline.Hosting.Frame.Rows;
 
 interface

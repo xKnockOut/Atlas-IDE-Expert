@@ -1,8 +1,6 @@
 ﻿/// <summary>Gezielt hineinspringen (#836), Fensterteil (nur VCL): Liste der Aufrufe an der Ausführungszeile im
 /// Atlas-Stil (#410, #411).</summary>
 /// <remarks>
-/// Gezielt hineinspringen (#836), Fensterteil (nur VCL): Liste der Aufrufe an
-/// der Ausführungszeile im Atlas-Stil (#410, #411).
 ///   Gezielt hineinspringen
 ///   › 1  TKunde.GetName  Getter   Kunden.pas:27
 ///     2  Format                   ohne Quelltext

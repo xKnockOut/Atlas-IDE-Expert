@@ -1,11 +1,9 @@
 ﻿/// <summary>Namen und Komponentenlisten der Designer-Werkzeuge, ohne VCL und Windows.</summary>
 /// <remarks>
-/// Namen und Komponentenlisten der Designer-Werkzeuge, ohne VCL und Windows:
-/// Suche in Namenslisten (ohne Groß-/Kleinschreibung, wie Delphi Bezeichner
-/// vergleicht), Suche nach Namen in Listen beliebiger Einträge, Namen einer
-/// Komponentenliste, Ereignis-Zuweisungen im Formulartext prüfen (Bezeichner
-/// aus ASCII-Zeichen: TTextNames.IsAsciiIdentifier). Die Werkzeuge brauchen
-/// das alle und nutzen diese eine Fassung.</remarks>
+/// Suche in Namenslisten (ohne Groß-/Kleinschreibung, wie Delphi Bezeichner vergleicht), Suche nach Namen in Listen
+/// beliebiger Einträge, Namen einer Komponentenliste, Ereignis-Zuweisungen im Formulartext prüfen (Bezeichner aus
+/// ASCII-Zeichen: TTextNames.IsAsciiIdentifier). Die Werkzeuge brauchen das alle und nutzen diese eine Fassung.
+/// </remarks>
 unit Atlas.IDE.Designer.Forms.Names;
 
 interface

@@ -1,7 +1,6 @@
-﻿/// <summary>Knopf „Abstände messen“ der Designer-Leiste in der IDE.</summary>
-/// <remarks>
-/// Knopf „Abstände messen“ der Designer-Leiste (#605) in der IDE. Ein eigener
-/// Takt (40 ms, nur bei offenem Formular-Designer) beobachtet den Designer; gerechnet wird mit TAtlasMeasure:
+﻿/// <summary>Knopf „Abstände messen“ der Designer-Leiste (#605) in der IDE.</summary>
+/// <remarks>Ein eigener Takt (40 ms, nur bei offenem Formular-Designer) beobachtet den Designer; gerechnet wird mit
+/// TAtlasMeasure:
 /// - Ziehen (designer.measureDistances): Solange die linke Maustaste über dem
 ///   Formular gedrückt ist und sich Lage oder Größe der Auswahl ändern,
 ///   stehen Maßlinien zu den Nachbarn im selben Parent bzw. zum Innenrand des

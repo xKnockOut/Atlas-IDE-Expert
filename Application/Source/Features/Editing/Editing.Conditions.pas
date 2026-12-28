@@ -1,6 +1,5 @@
-﻿/// <summary>Bedingungen umformen, ohne die Bedeutung zu ändern.</summary>
+﻿/// <summary>Bedingungen umformen (#656), ohne die Bedeutung zu ändern.</summary>
 /// <remarks>
-/// Bedingungen umformen (#656), ohne die Bedeutung zu ändern:
 ///   Bedingung umkehren: if mit else; then- und else-Zweig tauschen, die
 ///     Bedingung lesbar verneinen (TExpressionText.Negate). Ist der then-Zweig
 ///     leer, entfällt das else.

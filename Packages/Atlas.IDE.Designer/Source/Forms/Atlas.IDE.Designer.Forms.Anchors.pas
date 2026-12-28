@@ -1,7 +1,5 @@
-﻿/// <summary>Anchors im Designer vorschlagen, ohne VCL und Windows.</summary>
-/// <remarks>
-/// Anchors im Designer vorschlagen (#727), ohne VCL und Windows. Je Parent
-/// mit seiner Clientgröße; „am Rand“ heißt höchstens AEdge Pixel Abstand.
+﻿/// <summary>Anchors im Designer vorschlagen (#727), ohne VCL und Windows.</summary>
+/// <remarks>Je Parent mit seiner Clientgröße; „am Rand“ heißt höchstens AEdge Pixel Abstand.
 /// - Füllende Klassen (designer.suggestAnchors.fillClasses): alle vier.
 /// - Links, rechts und unten am Rand: links, rechts, unten.
 /// - Links und rechts am Rand: links, oben, rechts.

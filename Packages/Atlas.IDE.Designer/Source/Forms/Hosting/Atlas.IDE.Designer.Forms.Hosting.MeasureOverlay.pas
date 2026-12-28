@@ -1,10 +1,8 @@
-﻿/// <summary>Maßlinien über dem Designer.</summary>
+﻿/// <summary>Maßlinien über dem Designer (#605).</summary>
 /// <remarks>
-/// Maßlinien über dem Designer (#605): Linien mit Endstrichen und einer Marke
-/// mit dem Abstand in Pixeln; gleiche Abstände in der Akzentfarbe, die übrigen
-/// in der Fehlerfarbe (rot wie die Maßlinien gängiger Entwurfswerkzeuge), dazu
-/// freie Marken (Breite × Höhe). Durchsichtiges Fenster wie die Umrisse
-/// (TAtlasDesignerOutlines): gehört dem Hauptfenster der IDE, nimmt nie den
+/// Linien mit Endstrichen und einer Marke mit dem Abstand in Pixeln; gleiche Abstände in der Akzentfarbe, die übrigen
+/// in der Fehlerfarbe (rot wie die Maßlinien gängiger Entwurfswerkzeuge), dazu freie Marken (Breite × Höhe).
+/// Durchsichtiges Fenster wie die Umrisse (TAtlasDesignerOutlines): gehört dem Hauptfenster der IDE, nimmt nie den
 /// Fokus, alle Klicks gehen durch (WS_EX_TRANSPARENT).</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.MeasureOverlay;
 

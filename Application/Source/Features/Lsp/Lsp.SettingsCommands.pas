@@ -1,9 +1,6 @@
 ﻿/// <summary>Befehle für den Einstellungsdialog des IDE-Plugins (#227): prüft Einstellungen mit derselben Logik wie der
 /// Server, weil das Plugin Atlas.Common nicht einbindet.</summary>
-/// <remarks>
-/// Befehle für den Einstellungsdialog des IDE-Plugins (#227). Das Plugin bindet
-/// Atlas.Common nicht ein; damit es dieselbe Prüfung wie der Server nutzt,
-/// fragt es ihn:
+/// <remarks>Das Plugin bindet Atlas.Common nicht ein; damit es dieselbe Prüfung wie der Server nutzt, fragt es ihn:
 ///   atlas.server.checkSettings [Text, Ort] Meldungen des Parsers zu einem
 ///                                           Text im Format von atlas.json;
 ///                                           Ort "global" (settings.json)

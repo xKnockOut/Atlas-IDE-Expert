@@ -1,8 +1,5 @@
-﻿/// <summary>Breite im Designer nach dem längsten Text angleichen, ohne VCL und Windows.</summary>
-/// <remarks>
-/// Breite im Designer nach dem längsten Text angleichen (#730), ohne VCL und
-/// Windows. Die Textbreiten misst das Plugin in der Schrift der Komponente
-/// und übergibt sie; hier stehen die Regeln:
+﻿/// <summary>Breite im Designer nach dem längsten Text angleichen (#730), ohne VCL und Windows.</summary>
+/// <remarks>Die Textbreiten misst das Plugin in der Schrift der Komponente und übergibt sie; hier stehen die Regeln:
 /// - Breite = Textbreite + Innenabstand (links und rechts zusammen) + Anteil
 ///   des Steuerelements (Kästchen, Pfeil, Glyph); das Maximum über alle
 ///   markierten, mindestens die Mindestbreite.

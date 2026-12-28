@@ -1,8 +1,7 @@
-﻿/// <summary>Prüfpunkt problems.forFile für den Selbsttest mit den Teilen der laufenden IDE.</summary>
-/// <remarks>
-/// Prüfpunkt problems.forFile für den Selbsttest (#3638) mit den Teilen der laufenden IDE: dem Problemspeicher des
-/// Controllers und der Datei des oberen Editors. Die Quelle selbst (Atlas.IDE.Base.Adapters.SelfTestProblems) kennt
-/// beide nur über Schnittstellen; ProvideBaseContracts meldet sie an.</remarks>
+﻿/// <summary>Prüfpunkt problems.forFile für den Selbsttest (#3638) mit den Teilen der laufenden IDE.</summary>
+/// <remarks>Die Teile sind der Problemspeicher des Controllers und die Datei des oberen Editors. Die Quelle selbst
+/// (Atlas.IDE.Base.Adapters.SelfTestProblems) kennt beide nur über Schnittstellen; ProvideBaseContracts meldet sie an.
+/// </remarks>
 unit Atlas.IDE.Base.Shell.Adapters.SelfTest;
 
 interface

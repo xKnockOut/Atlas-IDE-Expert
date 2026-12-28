@@ -1,9 +1,6 @@
 ﻿/// <summary>Eigene Arbeitsthreads für nebenläufige Anfragen des Servers statt des Standard-Threadpools der
 /// RTL.</summary>
-/// <remarks>
-/// Eigene Arbeitsthreads für nebenläufige Anfragen des Servers.
-///
-/// Vorher liefen sie über TTask.Run im Standard-Threadpool der RTL. Der hält
+/// <remarks>Vorher liefen sie über TTask.Run im Standard-Threadpool der RTL. Der hält
 /// sofort nur etwa so viele Threads bereit, wie der Rechner Kerne hat; weitere
 /// legt sein Wächter höchstens alle 500 ms an und gar nicht, solange die
 /// CPU-Last hoch ist. Anfragen, die warten statt rechnen (workspace/diagnostic

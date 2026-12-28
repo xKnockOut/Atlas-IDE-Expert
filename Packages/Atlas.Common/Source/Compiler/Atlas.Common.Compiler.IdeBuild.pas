@@ -1,20 +1,14 @@
 ﻿/// <summary>Nimmt Build-Ergebnisse und Meldungen aus der IDE entgegen (#527, #528) und ersetzt damit die
 /// Compilermeldungen der Dateien.</summary>
-/// <remarks>
-/// Build-Ergebnisse aus der IDE (#527, #528). Das IDE-Plugin meldet
-/// atlas/compileStarted, atlas/compileFinished (Ereignisse) und
-/// atlas/compilerMessages (Meldungen aus dem Meldungsfenster der IDE). Die
-/// Meldungen ersetzen die Compilermeldungen (source "dcc") für alle Dateien,
-/// wie ein eigener Compilerlauf (#40); der letzte Build bleibt für Abfragen
-/// (z. B. MCP, #556) stehen. Zeilen und Spalten kommen 1-basiert aus der IDE.
-/// Hintergrundprüfungen nach dem Speichern (#548, "background") ersetzen die
-/// Meldungen, zählen aber nicht als letzter Build des Benutzers.
-/// Laufende Compiles (#1247): Beginn und Ende je Projekt bzw. Gruppenlauf
-/// ("group") ergeben Compiling; OnCompiling meldet den Wechsel, damit die
-/// Projektprüfung solange pausiert. Das Ende eines Gruppenlaufs beendet alle.
-/// Schritte (#2302): atlas/compileFinished trägt den Ablauf des Builds als steps (Teilnehmer vor dem Compile, dann der
-/// Compile); ein Abbruch vor dem Compile kommt als atlas/compileFinished mit cancelled und reason und ersetzt den
-/// letzten Build samt Meldungen.</remarks>
+/// <remarks>Das IDE-Plugin meldet atlas/compileStarted, atlas/compileFinished (Ereignisse) und atlas/compilerMessages
+/// (Meldungen aus dem Meldungsfenster der IDE). Die Meldungen ersetzen die Compilermeldungen (source "dcc") für alle
+/// Dateien, wie ein eigener Compilerlauf (#40); der letzte Build bleibt für Abfragen (z. B. MCP, #556) stehen. Zeilen
+/// und Spalten kommen 1-basiert aus der IDE. Hintergrundprüfungen nach dem Speichern (#548, "background") ersetzen die
+/// Meldungen, zählen aber nicht als letzter Build des Benutzers. Laufende Compiles (#1247): Beginn und Ende je Projekt
+/// bzw. Gruppenlauf ("group") ergeben Compiling; OnCompiling meldet den Wechsel, damit die Projektprüfung solange
+/// pausiert. Das Ende eines Gruppenlaufs beendet alle. Schritte (#2302): atlas/compileFinished trägt den Ablauf des
+/// Builds als steps (Teilnehmer vor dem Compile, dann der Compile); ein Abbruch vor dem Compile kommt als
+/// atlas/compileFinished mit cancelled und reason und ersetzt den letzten Build samt Meldungen.</remarks>
 unit Atlas.Common.Compiler.IdeBuild;
 
 interface

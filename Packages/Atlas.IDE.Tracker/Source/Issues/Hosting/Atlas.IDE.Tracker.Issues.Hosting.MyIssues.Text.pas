@@ -1,9 +1,8 @@
-﻿/// <summary>Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement.</summary>
+﻿/// <summary>Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement (#765).</summary>
 /// <remarks>
-/// Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement (#765): Stand, Filter, Fußzeile, Abfragen,
-/// Gruppen, Pull Request, Zustandskachel, Hinweise, wieder geöffnete Issues (#2127) und Sperren einer Zeile ohne
-/// Recht im Tracker (#2437: Schloss und Grund, fertig berechnet in TAtlasIssuesView.Locks), dazu Reihenfolge und Text
-/// der Chips einer Zeile samt Stimmen (#2457). Gezeichnet wird in
+/// Stand, Filter, Fußzeile, Abfragen, Gruppen, Pull Request, Zustandskachel, Hinweise, wieder geöffnete Issues (#2127)
+/// und Sperren einer Zeile ohne Recht im Tracker (#2437: Schloss und Grund, fertig berechnet in
+/// TAtlasIssuesView.Locks), dazu Reihenfolge und Text der Chips einer Zeile samt Stimmen (#2457). Gezeichnet wird in
 /// Atlas.IDE.Tracker.Issues.Hosting.MyIssues; die Zustandskachel und die Tests lesen die Texte hier.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text;
 

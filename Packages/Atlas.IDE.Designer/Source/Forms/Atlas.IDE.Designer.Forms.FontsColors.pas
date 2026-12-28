@@ -1,6 +1,5 @@
-﻿/// <summary>Schriften und Farben eines Formulars, ohne VCL und Windows.</summary>
+﻿/// <summary>Schriften und Farben eines Formulars (#741), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Schriften und Farben eines Formulars (#741), ohne VCL und Windows.
 /// - Eingabe: je Komponente ihre Schrift (Name, Größe in Punkt, Stil als
 ///   Bitmaske, Farbe als Text wie „clRed“ oder „$00102030“), ParentFont,
 ///   Color, ParentColor und der Name des Parents ('' beim Formular).

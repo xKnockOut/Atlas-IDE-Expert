@@ -1,11 +1,9 @@
 ﻿/// <summary>IIndexFileSystem auf der echten Platte: Lesen mit Kodierungserkennung, atomares Schreiben des
 /// Caches.</summary>
 /// <remarks>
-/// IIndexFileSystem auf der echten Platte. Lesen erkennt die Kodierung wie
-/// beim Öffnen im Editor; der binäre Index-Cache (#617) geht über ReadBytes und
-/// WriteBytes. Schreiben (Cache) geht über TAtomicFile: eine Nachbardatei,
-/// die die alte in einem Schritt ersetzt. So sieht ein Leser nie einen halben
-/// Cache, auch nicht nach einem Abbruch (#184).
+/// Lesen erkennt die Kodierung wie beim Öffnen im Editor; der binäre Index-Cache (#617) geht über ReadBytes und
+/// WriteBytes. Schreiben (Cache) geht über TAtomicFile: eine Nachbardatei, die die alte in einem Schritt ersetzt. So
+/// sieht ein Leser nie einen halben Cache, auch nicht nach einem Abbruch (#184).
 ///
 /// Ein Schreiber je Cache: Den Projekt-Cache schreibt nur die
 /// Instanz, die seine Sperre hält (TCoreWorkspace.LockCache), den gemeinsamen

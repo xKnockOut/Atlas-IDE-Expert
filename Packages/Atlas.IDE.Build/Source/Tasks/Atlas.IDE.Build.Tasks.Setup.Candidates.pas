@@ -1,7 +1,6 @@
 ﻿/// <summary>Projektaufgaben einrichten, Teil ohne VCL: Kandidaten aus Skripten und Schritten der CI suchen und
-/// ableiten.</summary>
+/// ableiten (#2298).</summary>
 /// <remarks>
-/// Projektaufgaben einrichten (#2298), Teil ohne VCL: Kandidaten für Projektaufgaben suchen und ableiten.
 /// - Skripte (*.ps1, *.cmd, *.bat, *.py) in Tools/, Scripts/, Build/ und in der Wurzel des Projekt- bzw.
 ///   Gruppenordners.
 /// - Schritte der CI (.github/workflows/*.yml, *.yaml, .gitlab-ci.yml), die eins dieser Skripte oder einen Compiler

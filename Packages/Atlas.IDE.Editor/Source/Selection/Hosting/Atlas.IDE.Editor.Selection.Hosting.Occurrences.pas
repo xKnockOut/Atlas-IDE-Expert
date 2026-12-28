@@ -1,8 +1,7 @@
-﻿/// <summary>Gleichen Text wie die Markierung im Editor hervorheben und die Treffer zählen.</summary>
+﻿/// <summary>Gleichen Text wie die Markierung im Editor hervorheben und die Treffer zählen (#709).</summary>
 /// <remarks>
-/// Gleichen Text wie die Markierung hervorheben (#709) im Editor. Was zählt und
-/// wo die Treffer liegen, rechnet Atlas.Plugin.Editor.SelectionMatches aus; hier
-/// bleiben Zeitgeber und Zeichnen.
+/// Was zählt und wo die Treffer liegen, rechnet Atlas.Plugin.Editor.SelectionMatches aus; hier bleiben Zeitgeber und
+/// Zeichnen.
 /// - Ein Zeitgeber (100 ms) liest die Markierung der Ansicht vorn. Zählt sie
 ///   (einzeilig, Mindestlänge, nicht nur Leerraum), sucht er die Treffer im
 ///   Stand des Puffers (TAtlasEditorSnapshots, liest nur bei Änderungen neu),

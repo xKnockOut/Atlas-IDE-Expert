@@ -1,8 +1,7 @@
-﻿/// <summary>Schnittstelle von „Methode extrahieren“ für andere Teile des Servers.</summary>
+﻿/// <summary>Schnittstelle von „Methode extrahieren“ (#2054) für andere Teile des Servers.</summary>
 /// <remarks>
-/// Schnittstelle von „Methode extrahieren“ (#2054) für andere Teile des Servers: Ein Host-Adapter reicht sie an
-/// Konsumenten wie die MCP-Werkzeuge (Adapters.Mcp.Extract) und die Korrekturen der Prüfregeln
-/// (Adapters.Checks.Refactorings) weiter. Erzeugt in Editing.Composition.</remarks>
+/// Ein Host-Adapter reicht sie an Konsumenten wie die MCP-Werkzeuge (Adapters.Mcp.Extract) und die Korrekturen der
+/// Prüfregeln (Adapters.Checks.Refactorings) weiter. Erzeugt in Editing.Composition.</remarks>
 unit Editing.Contract.Extract;
 
 interface

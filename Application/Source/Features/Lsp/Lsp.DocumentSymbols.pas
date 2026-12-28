@@ -1,9 +1,7 @@
-﻿/// <summary>Gliederung einer Datei (textDocument/documentSymbol): hierarchische DocumentSymbol-Liste aus dem Syntaxbaum
-/// mit der Unit als Wurzel.</summary>
+﻿/// <summary>Gliederung einer Datei (textDocument/documentSymbol): hierarchische DocumentSymbol-Liste aus dem
+/// Syntaxbaum mit der Unit als Wurzel.</summary>
 /// <remarks>
-/// Gliederung einer Datei für textDocument/documentSymbol: hierarchische
-/// DocumentSymbol-Liste aus dem Syntaxbaum. Die Wurzel ist die Unit (bzw. das
-/// Programm), darunter interface und implementation, darunter Typen mit ihren
+/// Die Wurzel ist die Unit (bzw. das Programm), darunter interface und implementation, darunter Typen mit ihren
 /// Mitgliedern, Konstanten, Variablen und Routinen.
 ///
 /// Für das Gliederungsfenster des Plugins (#537) tragen Symbole zusätzlich ein

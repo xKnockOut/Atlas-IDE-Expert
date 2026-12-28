@@ -1,9 +1,7 @@
 ﻿/// <summary>Ausgabe des Kommandozeilen-Linters als Text, JSON oder SARIF 2.1.0 und Exit-Code nach --fail-on.</summary>
 /// <remarks>
-/// Ausgabe des Kommandozeilen-Linters als Text, JSON oder SARIF 2.1.0 und
-/// Exit-Code nach --fail-on. Die CI-Formate github, gitlab, checkstyle und junit
-/// (#1432, #1433) stehen in Atlas.Common.Findings.Output.Ci. Positionen in Text und SARIF beginnen bei 1, im
-/// JSON wie im LSP bei 0.
+/// Die CI-Formate github, gitlab, checkstyle und junit (#1432, #1433) stehen in Atlas.Common.Findings.Output.Ci.
+/// Positionen in Text und SARIF beginnen bei 1, im JSON wie im LSP bei 0.
 ///
 /// SARIF für GitHub Code Scanning: Pfade relativ zur Quellwurzel mit
 /// uriBaseId "%SRCROOT%" (die Wurzel steht in run.originalUriBaseIds),

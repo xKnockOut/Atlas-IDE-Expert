@@ -1,8 +1,7 @@
-﻿/// <summary>„Nächste Anweisung hier“ als Datentypen, Verträge und Logik für das Hosting.</summary>
+﻿/// <summary>„Nächste Anweisung hier“ als Datentypen, Verträge und Logik für das Hosting (#871, #3093).</summary>
 /// <remarks>
-/// „Nächste Anweisung hier“ (#871) als Datentypen und Verträge für Logik und Hosting (#3093). Prüfen, Folge und
-/// Zieladresse rechnet Atlas.IDE.Debugger.Debug.NextStatement; das Hosting erreicht das über TAtlasNextStatementLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Prüfen, Folge und Zieladresse rechnet Atlas.IDE.Debugger.Debug.NextStatement; das Hosting erreicht das über
+/// TAtlasNextStatementLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.NextStatement;
 
 interface

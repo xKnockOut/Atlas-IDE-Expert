@@ -1,6 +1,5 @@
-﻿/// <summary>Label und Eingabefeld als Paar im Designer, ohne VCL und Windows.</summary>
+﻿/// <summary>Label und Eingabefeld als Paar im Designer (#729), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Label und Eingabefeld als Paar im Designer (#729), ohne VCL und Windows.
 /// - Paar: Label links neben dem Feld (Lücke 0 bis ADistance, senkrecht
 ///   überlappend) oder darüber (Lücke 0 bis ADistance, linke Kanten höchstens
 ///   ADistance auseinander); bei mehreren das nächste, links vor darüber.

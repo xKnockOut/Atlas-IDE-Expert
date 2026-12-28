@@ -1,8 +1,8 @@
-﻿/// <summary>Dialog „Projektaufgaben einrichten“, reine VCL.</summary>
+﻿/// <summary>Dialog „Projektaufgaben einrichten“ (#2298), reine VCL.</summary>
 /// <remarks>
-/// Dialog „Projektaufgaben einrichten“ (#2298), reine VCL: ein Haken je Kandidat mit Befehl, Gruppe, Muster und
-/// Hinweis, darunter Gruppe und Muster des markierten Kandidaten zum Ändern, das Ziel (atlas.json der Gruppe oder des
-/// Projekts) und „vor dem Build: warn“; „Vorschau JSON“ klappt unten das JSON auf, das geschrieben würde.
+/// Ein Haken je Kandidat mit Befehl, Gruppe, Muster und Hinweis, darunter Gruppe und Muster des markierten Kandidaten
+/// zum Ändern, das Ziel (atlas.json der Gruppe oder des Projekts) und „vor dem Build: warn“; „Vorschau JSON“ klappt
+/// unten das JSON auf, das geschrieben würde.
 ///   Projektaufgaben einrichten · Atlas.groupproj
 ///   Gefunden in Tools/ (15) und .github/workflows/package-dependencies.yml
 ///   [x] pwsh Tools/Check-Delphi12.ps1        check   pwsh

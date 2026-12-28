@@ -1,8 +1,5 @@
 ﻿/// <summary>Gemeinsame Schritte der Umbauten, die Mitglieder zwischen Klassen einer Vererbungslinie bewegen.</summary>
-/// <remarks>
-/// Gemeinsame Schritte der Umbauten, die Mitglieder zwischen Klassen einer
-/// Vererbungslinie bewegen: „Basisklasse herauslösen“ (#713) und „Mitglied in
-/// Vorfahr oder Nachfahr verschieben“ (#675).
+/// <remarks>„Basisklasse herauslösen“ (#713) und „Mitglied in Vorfahr oder Nachfahr verschieben“ (#675).
 ///
 ///   - Kandidaten: Felder, Klassenvariablen, Methoden und Properties einer
 ///     Klasse samt Abhängigkeiten (welche Mitglieder ein Mitglied benutzt) und

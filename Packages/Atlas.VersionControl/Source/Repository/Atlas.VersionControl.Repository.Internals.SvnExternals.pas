@@ -1,8 +1,6 @@
-﻿/// <summary>svn:externals lesen und einzelne Zeilen umschreiben, ohne Prozesse und ohne VCL.</summary>
+﻿/// <summary>svn:externals lesen und einzelne Zeilen umschreiben (#1291), ohne Prozesse und ohne VCL.</summary>
 /// <remarks>
-/// svn:externals lesen und einzelne Zeilen umschreiben (#1291), ohne Prozesse
-/// und ohne VCL. Quelle ist svn propget svn:externals --xml -R . (ein
-/// &lt;target path="…"&gt; je Ordner mit der Eigenschaft).
+/// Quelle ist svn propget svn:externals --xml -R . (ein &lt;target path="…"&gt; je Ordner mit der Eigenschaft).
 /// Formate einer Zeile:
 ///   neu (ab svn 1.5): [-r N] URL[@Peg] Ordner
 ///   alt:              Ordner [-r N] URL         (URL immer vollständig)

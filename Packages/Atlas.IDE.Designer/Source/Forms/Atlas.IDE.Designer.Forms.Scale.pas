@@ -1,9 +1,6 @@
-﻿/// <summary>Formular in einer anderen Skalierung, auf einem kleineren Bildschirm und mit längeren Texten, ohne VCL und
-/// Windows.</summary>
-/// <remarks>
-/// Formular in einer anderen Skalierung, auf einem kleineren Bildschirm und
-/// mit längeren Texten (#607), ohne VCL und Windows. Die echten Komponenten im
-/// Designer werden nicht angefasst, die DFM bleibt unverändert.
+﻿/// <summary>Formular in einer anderen Skalierung, auf einem kleineren Bildschirm und mit längeren Texten (#607), ohne
+/// VCL und Windows.</summary>
+/// <remarks>Die echten Komponenten im Designer werden nicht angefasst, die DFM bleibt unverändert.
 /// - Skalierung nach den Regeln der VCL (ChangeScale): Left, Top, Width,
 ///   Height, Margins, Padding, Constraints und Schrifthöhe werden einzeln mit
 ///   PPI / PixelsPerInch gerundet; bei Scaled = False bleibt alles, nur Rahmen

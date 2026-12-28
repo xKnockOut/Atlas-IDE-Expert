@@ -1,7 +1,4 @@
-﻿/// <summary>Import der Einstellungen: Datei lesen, Migration, Vorschau und Prüfung.</summary>
-/// <remarks>
-/// Import der Einstellungen (#723): Datei lesen, Migration, Vorschau und Prüfung.
-/// </remarks>
+﻿/// <summary>Import der Einstellungen (#723): Datei lesen, Migration, Vorschau und Prüfung.</summary>
 unit Atlas.Plugin.Settings.Transfer.Import;
 
 interface

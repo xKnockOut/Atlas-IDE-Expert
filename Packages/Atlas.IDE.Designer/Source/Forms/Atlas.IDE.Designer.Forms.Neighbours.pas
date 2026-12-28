@@ -1,8 +1,7 @@
-﻿/// <summary>Räumliche Navigation im Designer, ohne VCL und Windows.</summary>
+﻿/// <summary>Räumliche Navigation im Designer (#745), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Räumliche Navigation im Designer (#745), ohne VCL und Windows: Nachbar
-/// einer Komponente in einer Richtung, Elternelement, erstes Kind und nächster
-/// Container derselben Ebene, alles auf Rechtecken im Client des Formulars.
+/// Nachbar einer Komponente in einer Richtung, Elternelement, erstes Kind und nächster Container derselben Ebene,
+/// alles auf Rechtecken im Client des Formulars.
 /// - Kandidaten: Geschwister (gleiches Elternelement), deren Mittelpunkt in
 ///   der Richtung jenseits der Kante des Bezugs liegt (kleine Toleranz für
 ///   Überlappung).

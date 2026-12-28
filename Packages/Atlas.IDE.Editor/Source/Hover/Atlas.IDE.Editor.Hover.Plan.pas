@@ -1,8 +1,7 @@
-﻿/// <summary>Entscheidungen des Hover-Tooltips im Editor, ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Entscheidungen des Hover-Tooltips im Editor (#442), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Entscheidungen des Hover-Tooltips im Editor (#442), ohne VCL und Open Tools API. Die IDE-Schicht
-/// (Atlas.IDE.Editor.Hover.Hosting.Editor, Atlas.IDE.Editor.Hover.Hosting.EditorContent) liest Editor, Maus und
-/// Einstellungen und ruft nur noch diese Funktionen:
+/// Die IDE-Schicht (Atlas.IDE.Editor.Hover.Hosting.Editor, Atlas.IDE.Editor.Hover.Hosting.EditorContent) liest Editor,
+/// Maus und Einstellungen und ruft nur noch diese Funktionen:
 ///   - TAtlasHoverPlan: Wort unter der Maus und seine Schlüssel, ob der Tooltip etwas zu zeigen hat, neu
 ///     zugewiesene Variablen (#712), Typkette für die Visualisierer (#835), Erklärung „kein Zugriff“ (#840),
 ///     Zeile des aufgeklappten Werts als Ziel der Aktionen (#895), Beispiel aus dem Katalog (#145), Kopieren,

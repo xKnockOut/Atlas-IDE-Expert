@@ -1,23 +1,15 @@
-﻿/// <summary>Verteilung der Einträge der Module auf die festen Plätze im Untermenü „Atlas“ des
-/// Editor-Kontextmenüs.</summary>
+﻿/// <summary>Verteilung der Einträge der Module auf die festen Plätze im Untermenü „Atlas“ des Editor-Kontextmenüs
+/// (#1455).</summary>
 /// <remarks>
-/// Verteilung der Einträge der Module auf die festen Plätze im Untermenü
-/// „Atlas“ des Editor-Kontextmenüs (#1455). Die IDE kennt nur die einmal
-/// registrierte Aktionsliste; Module kommen und gehen. Deshalb hält das
-/// Kontextmenü einen Vorrat ausgeblendeter Aktionen: Plätze direkt im
-/// Untermenü (Top) und eine feste Zahl von Untermenüs mit je fester Zahl von
-/// Plätzen (Groups). Einträge mit Section landen im Untermenü dieses Namens
-/// (Reihenfolge des ersten Auftretens), die übrigen direkt im Untermenü Atlas.
-/// Ein flaches Menü mit allen Einträgen war höher als der Bildschirm und oben
-/// abgeschnitten.
-/// Trennlinien (Id „-“) erscheinen nur zwischen sichtbaren Befehlen derselben
-/// Liste; ein Untermenü ohne sichtbaren Befehl bleibt aus.
-/// MenuName bildet Namen für Einträge, die die IDE als Komponentennamen
-/// übernimmt (Kontextmenü der Projektverwaltung: IOTALocalMenu.Name wird zu
-/// TMenuItem.Name). Ein Punkt darin ließ jeden Rechtsklick in der
-/// Projektverwaltung im Menüaufbau der IDE scheitern.
-/// Ohne VCL und Open Tools API.
-/// </remarks>
+/// Die IDE kennt nur die einmal registrierte Aktionsliste; Module kommen und gehen. Deshalb hält das Kontextmenü einen
+/// Vorrat ausgeblendeter Aktionen: Plätze direkt im Untermenü (Top) und eine feste Zahl von Untermenüs mit je fester
+/// Zahl von Plätzen (Groups). Einträge mit Section landen im Untermenü dieses Namens (Reihenfolge des ersten
+/// Auftretens), die übrigen direkt im Untermenü Atlas. Ein flaches Menü mit allen Einträgen war höher als der
+/// Bildschirm und oben abgeschnitten. Trennlinien (Id „-“) erscheinen nur zwischen sichtbaren Befehlen derselben
+/// Liste; ein Untermenü ohne sichtbaren Befehl bleibt aus. MenuName bildet Namen für Einträge, die die IDE als
+/// Komponentennamen übernimmt (Kontextmenü der Projektverwaltung: IOTALocalMenu.Name wird zu TMenuItem.Name). Ein
+/// Punkt darin ließ jeden Rechtsklick in der Projektverwaltung im Menüaufbau der IDE scheitern. Ohne VCL und Open
+/// Tools API.</remarks>
 unit Atlas.Plugin.Commands.MenuSlots;
 
 interface

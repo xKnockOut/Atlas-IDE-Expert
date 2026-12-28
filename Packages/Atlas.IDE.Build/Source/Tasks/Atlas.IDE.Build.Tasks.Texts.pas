@@ -1,7 +1,5 @@
-﻿/// <summary>Texte der Projektaufgaben in der Sprache der Oberfläche, ohne Fenster prüfbar.</summary>
+﻿/// <summary>Texte der Projektaufgaben (#900) in der Sprache der Oberfläche, ohne Fenster prüfbar.</summary>
 /// <remarks>
-/// Texte der Projektaufgaben (#900) in der Sprache der Oberfläche, ohne
-/// Fenster prüfbar:
 /// - Kopfzeile je Lauf im Register „Atlas-Aufgaben“: Name, Exit-Code, Dauer,
 ///   Zahl der Befunde; bei Zeitlimit, Abbruch, fehlendem Programm (mit dem
 ///   Ordner, in dem gesucht wurde) und Startfehler ein eigener Text.

@@ -1,7 +1,4 @@
 ﻿/// <summary>Verzeichnis der Prüfregeln; jede Kennung kommt nur einmal vor.</summary>
-/// <remarks>
-/// Verzeichnis der Prüfregeln. Jede Kennung darf nur einmal vorkommen.
-/// </remarks>
 unit Rules.Registry;
 
 interface

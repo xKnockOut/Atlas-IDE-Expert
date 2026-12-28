@@ -1,7 +1,6 @@
-﻿/// <summary>Texte der Arbeitssitzung je Branch auf Deutsch und Englisch: Hinweis, Knöpfe und Meldungen.</summary>
-/// <remarks>
-/// Texte der Arbeitssitzung je Branch (#513). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
-/// sie neu.</remarks>
+﻿/// <summary>Texte der Arbeitssitzung je Branch auf Deutsch und Englisch: Hinweis, Knöpfe und Meldungen
+/// (#513).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Hosting.Texts;
 
 interface

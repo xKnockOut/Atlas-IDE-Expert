@@ -1,7 +1,5 @@
-﻿/// <summary>Compilermeldungen aus dem Meldungsfenster der IDE lesen.</summary>
-/// <remarks>
-/// Compilermeldungen aus dem Meldungsfenster der IDE lesen (#528). Die Open
-/// Tools API kann Meldungen nur hinzufügen, nicht lesen.
+﻿/// <summary>Compilermeldungen aus dem Meldungsfenster der IDE lesen (#528).</summary>
+/// <remarks>Die Open Tools API kann Meldungen nur hinzufügen, nicht lesen.
 ///
 /// Weg (in RAD Studio 13 erprobt): Der Reiter „Build“ ist
 /// ein selbst gezeichneter Virtual Tree (TMessageViewForm › MessageTreeView0,

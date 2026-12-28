@@ -1,10 +1,8 @@
-﻿/// <summary>Formulartext im Designer als Liste der Komponenten, ohne VCL und Windows.</summary>
+﻿/// <summary>Formulartext im Designer als Liste der Komponenten (#738), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Formulartext im Designer als Liste der Komponenten (#738), ohne VCL und
-/// Windows. Der Text kommt von TAtlasFormText (wie beim Speichern der .dfm),
-/// darum stehen darin nur gespeicherte Werte, also keine Vorgaben: genau die
-/// Eigenschaften, die „gleicher Eigenschaftswert“, die Textliste und die
-/// Vereinheitlichung brauchen.
+/// Der Text kommt von TAtlasFormText (wie beim Speichern der .dfm), darum stehen darin nur gespeicherte Werte, also
+/// keine Vorgaben: genau die Eigenschaften, die „gleicher Eigenschaftswert“, die Textliste und die Vereinheitlichung
+/// brauchen.
 /// - Einzeilige Werte mit Pfad („Font.Name = 'Tahoma'“), mit + fortgesetzte
 ///   Strings als ein Wert ('a' + 'b').
 /// - Ereignisse: Eigenschaft On… mit einem Bezeichner als Wert.

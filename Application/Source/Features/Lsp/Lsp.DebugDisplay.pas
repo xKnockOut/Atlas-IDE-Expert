@@ -1,9 +1,6 @@
 ﻿/// <summary>Befehl atlas.server.debugDisplayRules (#854): eigene Wertdarstellungen beim Debuggen
 /// (atlas-debug-Kommentare, AtlasDebugDisplay-Attribute) für das IDE-Plugin.</summary>
-/// <remarks>
-/// Befehl atlas.server.debugDisplayRules (#854): eigene Wertdarstellungen beim
-/// Debuggen für das IDE-Plugin.
-/// Argumente: [uri, external]
+/// <remarks>Argumente: [uri, external]
 ///   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
 ///     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
 ///     wie bei atlas.server.todos.

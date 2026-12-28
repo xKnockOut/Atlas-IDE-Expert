@@ -1,8 +1,6 @@
 ﻿/// <summary>Befehl atlas.server.debugVariables (#853): Ausdrücke für das Fenster „Variablen“ beim Debug-Halt aus dem
 /// Syntaxbaum (Autos und lokale Variablen).</summary>
 /// <remarks>
-/// Befehl atlas.server.debugVariables (#853): Ausdrücke für das Fenster
-/// „Variablen“ beim Debug-Halt, aus dem Syntaxbaum.
 ///   - autos: Variablen, Felder und einfache Ausdrücke (Bezeichner, Punktketten,
 ///     Indizes, ^) der Anweisung in der Zeile des Halts, danach die der zuletzt
 ///     ausgeführten Anweisung (APreviousLine, nur in derselben Routine). Von

@@ -1,9 +1,7 @@
-﻿/// <summary>Anker von Codezeilen und Methoden als Contract, damit Contracts anderer Features sie führen
-/// dürfen.</summary>
+﻿/// <summary>Anker von Codezeilen (#1104) und Methoden als Contract, damit Contracts anderer Features sie führen dürfen
+/// (#3093).</summary>
 /// <remarks>
-/// Anker von Codezeilen (#1104) und Methoden als Contract, damit Contracts anderer Features sie führen dürfen
-/// (#3093): Atlas.Text.Anchors.Line (Suchen) und Atlas.Text.Anchors.Method (Erfassen) führen
-/// die Typen als Alias weiter.
+/// Atlas.Text.Anchors.Line (Suchen) und Atlas.Text.Anchors.Method (Erfassen) führen die Typen als Alias weiter.
 /// </remarks>
 unit Atlas.Text.Anchors.Contract;
 

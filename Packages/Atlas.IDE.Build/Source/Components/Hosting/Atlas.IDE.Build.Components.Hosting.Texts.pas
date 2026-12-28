@@ -1,8 +1,7 @@
-﻿/// <summary>Oberflächentexte des Fensters „Atlas Components“ auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des Fensters „Atlas Components“ (#3618) auf Deutsch und Englisch (#1455).</summary>
 /// <remarks>
-/// Oberflächentexte des Fensters „Atlas Components“ (#3618) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
-/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Build.Components.Hosting.Texts;
 
 interface

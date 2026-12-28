@@ -1,7 +1,6 @@
-﻿/// <summary>Baut ein offenes Projekt auf Auftrag über IOTAProjectBuilder und meldet Ergebnis und
+﻿/// <summary>Baut ein offenes Projekt auf Auftrag über IOTAProjectBuilder (#261) und meldet Ergebnis und
 /// Compilermeldungen.</summary>
 /// <remarks>
-/// Baut ein offenes Projekt auf Auftrag über IOTAProjectBuilder (#261) und meldet Ergebnis und Compilermeldungen.
 /// Genutzt vom Eingang für KI-Assistenten (MCP) (Modul KI-Assistenten, MCP-Werkzeug build_project); gedacht auch für
 /// „Öffnen und bauen“ der Willkommensseite (#764).
 /// - Abgelehnt wird mit Grund, wenn der Debugger läuft, schon ein Build oder die Compilerprüfung (#548) läuft, ein

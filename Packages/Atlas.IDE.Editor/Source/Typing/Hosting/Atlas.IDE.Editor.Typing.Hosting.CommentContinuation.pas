@@ -1,7 +1,5 @@
-﻿/// <summary>Kommentar beim Enter fortsetzen im Editor: Puffer und Cursor.</summary>
-/// <remarks>
-/// Kommentar beim Enter fortsetzen (#696) im Editor. Was sich ändert, rechnet
-/// Atlas.IDE.Editor.Typing.CommentContinuation aus; hier bleiben Puffer und Cursor.
+﻿/// <summary>Kommentar beim Enter fortsetzen im Editor: Puffer und Cursor (#696).</summary>
+/// <remarks>Was sich ändert, rechnet Atlas.IDE.Editor.Typing.CommentContinuation aus; hier bleiben Puffer und Cursor.
 /// - Den Zeilenumbruch erkennt Atlas.IDE.Editor.Typing.Hosting.EnterWatch, ohne Enter zu
 ///   binden; dieser Handler läuft dort als erster.
 /// - Atlas schreibt das Präfix als eigenen Schreiber (CreateUndoableWriter):

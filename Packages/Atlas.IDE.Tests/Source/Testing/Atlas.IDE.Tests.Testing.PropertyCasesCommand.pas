@@ -1,6 +1,5 @@
-﻿/// <summary>Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen.</summary>
+﻿/// <summary>Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen (#2629).</summary>
 /// <remarks>
-/// Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen (#2629):
 /// - Schlägt ein Test mit der Vorlage Atlas.Testing.Properties fehl, endet seine Meldung mit der Zeile
 ///   „##atlas-property …“ (Atlas.IDE.Tests.Testing.PropertyCases). Wählt der Benutzer im Fenster „Atlas-Tests“ einen
 ///   solchen Test, bietet das Fenster „Als [TestCase] übernehmen“ an (Offer); ein Fall, den TProperty.Pin schon

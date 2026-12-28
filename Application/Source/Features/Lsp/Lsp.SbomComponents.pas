@@ -1,8 +1,6 @@
 ﻿/// <summary>Befehl atlas.server.sbomComponents (#3618): Stückliste des aktiven Projekts für das Fenster „Atlas
 /// Components“ der IDE, ohne Datei zu schreiben.</summary>
-/// <remarks>
-/// Befehl atlas.server.sbomComponents (#3618): Die Stückliste des aktiven Projekts für das Fenster „Atlas Components“
-/// der IDE, ohne Datei zu schreiben. Argument:
+/// <remarks>Argument:
 ///   [{ "project": Pfad oder URI der .dproj, "config": "Release", "platform": "Win32" }]
 /// Antwort:
 ///   { project, config, platform, root: Name des Programms, units: Zahl der Units der Hülle,

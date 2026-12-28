@@ -1,6 +1,5 @@
-﻿/// <summary>Entscheidungen der Inlay-Hints im Editor, ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Entscheidungen der Inlay-Hints im Editor (#401), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Entscheidungen der Inlay-Hints im Editor (#401), ohne VCL und Open Tools API.
 /// Atlas.IDE.Editor.InlayHints.Hosting.Editor liest Editor, Einstellungen und Zeitgeber und zeichnet mit GDI; was
 /// gezeichnet wird, steht hier:
 ///   - TAtlasInlayPlan: welche Dateien Marken bekommen, wann neu geholt wird (Tipp-Pause, Wartezeit nach einem

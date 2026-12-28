@@ -1,7 +1,7 @@
-﻿/// <summary>IAtlasBulkFixPreview über TAtlasBulkFixPreview.</summary>
+﻿/// <summary>IAtlasBulkFixPreview über TAtlasBulkFixPreview (#1352).</summary>
 /// <remarks>
-/// IAtlasBulkFixPreview über TAtlasBulkFixPreview (#1352): Der Dialog der Sammelkorrektur erreicht die Vorschau nur
-/// über den Vertrag. Die Vorschau gehört dem Aufrufer und lebt länger als der Provider.</remarks>
+/// Der Dialog der Sammelkorrektur erreicht die Vorschau nur über den Vertrag. Die Vorschau gehört dem Aufrufer und
+/// lebt länger als der Provider.</remarks>
 unit Atlas.IDE.Rules.BulkFix.Providers.Preview;
 
 interface

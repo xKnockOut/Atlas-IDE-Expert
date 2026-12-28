@@ -1,8 +1,5 @@
-﻿/// <summary>Mehrfachauswahl von Mitgliedern, ihre Umbauten und Umordnen durch Ziehen im Seitenfenster
-/// „Gliederung“.</summary>
-/// <remarks>
-/// Mehrfachauswahl von Mitgliedern und ihre Umbauten (#2578) sowie Umordnen
-/// durch Ziehen (#2373) in der Gliederung (#3096).</remarks>
+﻿/// <summary>Mehrfachauswahl von Mitgliedern, ihre Umbauten und Umordnen durch Ziehen im Seitenfenster „Gliederung“
+/// (#2578, #2373, #3096).</summary>
 unit Atlas.IDE.Editor.Outline.Hosting.Frame.Members;
 
 interface

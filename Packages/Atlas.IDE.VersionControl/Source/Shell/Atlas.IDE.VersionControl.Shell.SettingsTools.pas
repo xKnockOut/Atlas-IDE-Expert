@@ -1,7 +1,6 @@
-﻿/// <summary>Teil „Programme“ der Seite Versionsverwaltung: git und svn mit eigenem Pfad, „…“ und „Prüfen“.</summary>
-/// <remarks>
-/// Versionsverwaltung: Programme git und svn mit eigenem Pfad, „…“ und „Prüfen“ (#1285). Die
-/// Pfade (vcs.git.path, vcs.svn.path) sind gebundene Felder der Seite.</remarks>
+﻿/// <summary>Teil „Programme“ der Seite Versionsverwaltung: git und svn mit eigenem Pfad, „…“ und „Prüfen“
+/// (#1285).</summary>
+/// <remarks>Die Pfade (vcs.git.path, vcs.svn.path) sind gebundene Felder der Seite.</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsTools;
 
 interface

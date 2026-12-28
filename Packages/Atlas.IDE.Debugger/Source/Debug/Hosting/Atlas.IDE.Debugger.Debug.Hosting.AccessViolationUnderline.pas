@@ -1,6 +1,5 @@
-﻿/// <summary>Unterstreichung des schuldigen Glieds einer Zugriffsverletzung im Editor.</summary>
+﻿/// <summary>Unterstreichung des schuldigen Glieds einer Zugriffsverletzung (#865) im Editor.</summary>
 /// <remarks>
-/// Unterstreichung des schuldigen Glieds einer Zugriffsverletzung (#865) im Editor:
 ///   - Show merkt Datei, Zeile, Spalten und den abgeglichenen Text der Zeile; gezeichnet wird nur, wenn die Zeile
 ///     im Editor noch diesem Text entspricht.
 ///   - Fehlerfarbe zum Hintergrund, doppelt so dick wie eine Wellenlinie der Diagnosen.

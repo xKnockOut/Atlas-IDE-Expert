@@ -1,8 +1,7 @@
-﻿/// <summary>Blockkommentar umschalten im Editor (Umschalt+Alt+A): Puffer, Cursor und Markierung.</summary>
+﻿/// <summary>Blockkommentar umschalten im Editor (Umschalt+Alt+A): Puffer, Cursor und Markierung (#703).</summary>
 /// <remarks>
-/// Blockkommentar umschalten (#703) im Editor, Umschalt+Alt+A. Was sich
-/// ändert, berechnet Atlas.IDE.Editor.Typing.BlockComment (über IAtlasBlockCommentRules); hier bleiben Puffer,
-/// Cursor und Markierung.
+/// Was sich ändert, berechnet Atlas.IDE.Editor.Typing.BlockComment (über IAtlasBlockCommentRules); hier bleiben
+/// Puffer, Cursor und Markierung.
 /// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
 ///   Rückgängig-Schritt; geschrieben wird nur der geänderte Ausschnitt.
 /// - Die Markierung bleibt auf demselben Text, ohne Markierung wandert der

@@ -1,7 +1,5 @@
-﻿/// <summary>Ansichtstexte von „Branch anlegen“ auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Ansichtstexte von „Branch anlegen“ (#1288, #1905) auf Deutsch und Englisch. Die Sprache bestimmt Base
-/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Ansichtstexte von „Branch anlegen“ (#1288, #1905) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.VersionControl.Branching.Hosting.Texts;
 
 interface

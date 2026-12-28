@@ -1,11 +1,9 @@
 ﻿/// <summary>Gezielt hineinspringen (#836) im Debugger der IDE: Liste der Aufrufe an der Ausführungszeile und Sprung in
 /// den gewählten.</summary>
 /// <remarks>
-/// Gezielt hineinspringen (#836) im Debugger der IDE. Welche Aufrufe die
-/// Anweisung am Ausführungspunkt hat, rechnet der Server
-/// (atlas.server.stepTargets); die Zeilen baut Atlas.IDE.Debugger.Debug.StepInto, die
-/// Liste zeichnet Atlas.IDE.Debugger.Debug.Hosting.StepIntoView. Hier bleiben Anfrage, Tasten und
-/// der Sprung:
+/// Welche Aufrufe die Anweisung am Ausführungspunkt hat, rechnet der Server (atlas.server.stepTargets); die Zeilen
+/// baut Atlas.IDE.Debugger.Debug.StepInto, die Liste zeichnet Atlas.IDE.Debugger.Debug.Hosting.StepIntoView. Hier
+/// bleiben Anfrage, Tasten und der Sprung:
 /// - Strg+Alt+F7 (debug.stepIntoTarget.key), Kontextmenü und Befehlspalette,
 ///   nur im angehaltenen Zustand; sonst geht die Taste an die IDE.
 /// - Ausführungspunkt aus dem angehaltenen Thread (CurrentFile/CurrentLine).

@@ -1,7 +1,5 @@
-﻿/// <summary>Untermenü „Fast bündige Kanten“ im Menü „Anordnen“ in der IDE.</summary>
-/// <remarks>
-/// Untermenü „Fast bündige Kanten“ (#746) im Menü „Anordnen“ in der IDE. Die
-/// Rechnung macht TAtlasNearAlign je Parent mit seinen Kindern:
+﻿/// <summary>Untermenü „Fast bündige Kanten“ (#746) im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>Die Rechnung macht TAtlasNearAlign je Parent mit seinen Kindern:
 /// - Übergangen werden Steuerelemente mit Align und Klassen aus
 ///   designer.nearAlignment.ignoreClasses (samt Nachfahren).
 /// - Die Grundlinie ist aus der Schrift genähert: Beschriftung oben plus

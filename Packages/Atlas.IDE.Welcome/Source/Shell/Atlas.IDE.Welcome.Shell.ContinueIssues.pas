@@ -1,8 +1,6 @@
-﻿/// <summary>Reiter „Issues“ von „Weiterarbeiten“ in der IDE: Arbeitsstand je Issue mitschreiben, auflisten und
+﻿/// <summary>Reiter „Issues“ von „Weiterarbeiten“ in der IDE (#2052): Arbeitsstand je Issue mitschreiben, auflisten und
 /// fortsetzen.</summary>
 /// <remarks>
-/// Reiter „Issues“ von „Weiterarbeiten“ in der IDE (#2052): Arbeitsstand je
-/// Issue mitschreiben, auflisten und fortsetzen.
 /// - Speichern (nur mit welcomePage.continue.issues): beim Schließen eines
 ///   Projekts und beim Beenden der IDE derselbe Stand wie „Zuletzt“ zusätzlich
 ///   unter dem aktiven Issue; beim Wechsel des aktiven Issues („Beginnen“,

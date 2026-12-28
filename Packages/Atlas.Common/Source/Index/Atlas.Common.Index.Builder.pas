@@ -1,8 +1,6 @@
 ﻿/// <summary>Baut den Symbolindex auf: Projektdateien, Cache-Einträge und bedarfsweise die Units aus den
 /// uses-Listen.</summary>
 /// <remarks>
-/// Baut den Symbolindex auf.
-///
 /// - Build: indiziert die Projektdateien. Einträge aus dem Cache gelten
 ///   weiter, wenn der Zeitstempel gleich ist (Datei wird nicht gelesen) oder
 ///   der Hash des Inhalts gleich ist (nur der Zeitstempel wird erneuert).

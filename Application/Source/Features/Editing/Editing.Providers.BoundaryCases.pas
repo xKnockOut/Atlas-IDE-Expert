@@ -1,6 +1,4 @@
 ﻿/// <summary>Umsetzung von IEditingBoundaryCases über TBoundaryCaseReports.Report.</summary>
-/// <remarks>
-/// IEditingBoundaryCases über TBoundaryCaseReports.Report.</remarks>
 unit Editing.Providers.BoundaryCases;
 
 interface

@@ -1,9 +1,7 @@
-﻿/// <summary>Befehle „Platz einfügen …“ und „Platz entfernen …“ im Menü „Anordnen“ in der IDE.</summary>
+﻿/// <summary>Befehle „Platz einfügen …“ und „Platz entfernen …“ (#740) im Menü „Anordnen“ in der IDE.</summary>
 /// <remarks>
-/// Befehle „Platz einfügen …“ und „Platz entfernen …“ (#740) im Menü
-/// „Anordnen“ in der IDE. Die Linie liegt an der Ober- (Zeilen) bzw. linken
-/// Kante (Spalten) der Auswahl im Elternelement der ersten Auswahl; die neue
-/// Lage rechnet TAtlasInsertSpace Ebene für Ebene:
+/// Die Linie liegt an der Ober- (Zeilen) bzw. linken Kante (Spalten) der Auswahl im Elternelement der ersten Auswahl;
+/// die neue Lage rechnet TAtlasInsertSpace Ebene für Ebene:
 /// - Wächst bzw. schrumpft der Parent, geht es eine Ebene höher weiter: Linie
 ///   an seiner alten Unterkante, Betrag = sein Wachstum, bis zum Formular
 ///   (ClientHeight bzw. ClientWidth). Füllt der Parent seinen Parent entlang

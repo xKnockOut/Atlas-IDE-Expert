@@ -1,6 +1,5 @@
-﻿/// <summary>Tab-Reihenfolge im Designer, ohne VCL und Windows.</summary>
+﻿/// <summary>Tab-Reihenfolge im Designer (#1442, #603), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Tab-Reihenfolge im Designer (#1442, #603), ohne VCL und Windows:
 /// - TAtlasTabStop: Steuerelement mit TabOrder (TWinControl), Lage im Client
 ///   der Wurzel, ob es den Fokus bekommt (TabStop) und ob es Kinder hat.
 /// - TAtlasTabOrder.Issues: je Steuerelement die Auffälligkeit seiner Marke,

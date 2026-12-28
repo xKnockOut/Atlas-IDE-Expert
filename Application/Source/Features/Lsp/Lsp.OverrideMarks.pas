@@ -1,11 +1,7 @@
 ﻿/// <summary>Befehl atlas.server.overrideMarks (#768): Überschreibungen je Zeile (überschrieben und überschreibend) für
 /// die Atlas-Spalte in der Zeilenleiste des IDE-Plugins.</summary>
-/// <remarks>
-/// Befehl atlas.server.overrideMarks (#768): Überschreibungen für die
-/// Atlas-Spalte in der Zeilenleiste des IDE-Plugins.
-/// Argumente: [uri]
-/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll), je Zeile mit dem Namen
-/// einer Methode (Deklaration und Rumpf):
+/// <remarks>Argumente: [uri] Antwort (Zeilen und Zeichen ab 0 wie im Protokoll), je Zeile mit dem Namen einer Methode
+/// (Deklaration und Rumpf):
 ///   {"lines": [{"line": 12,
 ///               "overrides":  [{"name": "TControl.Paint", "uri": "file:///…", "line": 30, "character": 14}],
 ///               "overridden": [{"name": "TKnopf.Paint", "uri": "file:///…", "line": 8, "character": 14}]}]}

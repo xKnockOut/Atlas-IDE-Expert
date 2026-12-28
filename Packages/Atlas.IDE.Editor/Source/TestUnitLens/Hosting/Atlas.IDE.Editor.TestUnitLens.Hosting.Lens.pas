@@ -1,6 +1,5 @@
-﻿/// <summary>Code Lens „→ Testunit …“ über der Zeile „unit …;“.</summary>
+﻿/// <summary>Code Lens „→ Testunit …“ über der Zeile „unit …;“ (#189).</summary>
 /// <remarks>
-/// Code Lens „→ Testunit …“ über der Zeile „unit …;“ (#189).
 /// - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt
 ///   er atlas.server.testUnit für die Datei (nur, wenn der Server ohnehin
 ///   läuft) und merkt sich die Antwort je Datei und Textstand. Ohne Änderung

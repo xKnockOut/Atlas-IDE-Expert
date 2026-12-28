@@ -1,8 +1,7 @@
-﻿/// <summary>Entscheidungen von „Threads im Quelltext“ außerhalb der Marken, ohne IDE prüfbar.</summary>
+﻿/// <summary>Entscheidungen von „Threads im Quelltext“ (#852) außerhalb der Marken, ohne IDE prüfbar (#1967).</summary>
 /// <remarks>
-/// Entscheidungen von „Threads im Quelltext“ (#852) außerhalb der Marken, ohne IDE prüfbar (#1967): wann die Stapel
-/// gelesen sind, für welche Threads ein Befehl gilt, ob eine Auswahlliste nötig ist und was ein Eintrag darin trifft.
-/// Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource fragt Debugger, Editor und Rinne.</remarks>
+/// Wann die Stapel gelesen sind, für welche Threads ein Befehl gilt, ob eine Auswahlliste nötig ist und was ein
+/// Eintrag darin trifft. Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource fragt Debugger, Editor und Rinne.</remarks>
 unit Atlas.IDE.Debugger.Debug.ThreadsInSourceFlow;
 
 interface

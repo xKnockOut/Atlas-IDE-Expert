@@ -1,10 +1,8 @@
 ﻿/// <summary>Befehl atlas.server.inheritedMembers (#2581): geerbte Mitglieder einer Klasse bzw. eines Interfaces je
 /// Vorfahr für „Geerbte zeigen“ in der Gliederung.</summary>
 /// <remarks>
-/// Befehl atlas.server.inheritedMembers (#2581): geerbte Mitglieder einer Klasse bzw. eines Interfaces je
-/// Vorfahr für die Gliederung („Geerbte zeigen“). Das Plugin fragt erst, wenn der Schalter an ist.
-/// Argumente: [uri, typeName]
-/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
+/// Das Plugin fragt erst, wenn der Schalter an ist. Argumente: [uri, typeName] Antwort (Zeilen und Zeichen ab 0 wie im
+/// Protokoll):
 ///   {"found": true, "missing": "",
 ///    "ancestors": [{"name": "TAtlasFrame", "unit": "Atlas.Frames", "uri": "file:///…", "depth": 1,
 ///                   "library": false,

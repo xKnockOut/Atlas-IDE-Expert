@@ -1,6 +1,5 @@
-﻿/// <summary>Anonyme Methode und Methode ineinander umwandeln.</summary>
+﻿/// <summary>Anonyme Methode und Methode ineinander umwandeln (#680).</summary>
 /// <remarks>
-/// Anonyme Methode und Methode ineinander umwandeln (#680):
 ///   In Methode umwandeln (auf dem Kopf einer anonymen Methode in einer
 ///     Methode): Der Rumpf wird private Methode der Klasse, die Deklaration
 ///     steht im private-Abschnitt (legt ihn an, wenn er fehlt), der Rumpf

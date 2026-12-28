@@ -1,9 +1,6 @@
 ﻿/// <summary>Befehl atlas.server.exitPoints (#698): Austrittspunkte am Cursor für die Hervorhebung im IDE-Plugin,
 /// wahlweise mit auslösenden Aufrufen (except) und Schleifen (Break/Continue).</summary>
-/// <remarks>
-/// Befehl atlas.server.exitPoints (#698): Austrittspunkte am Cursor für die
-/// Hervorhebung im IDE-Plugin.
-/// Argumente: [uri, {line, character}, {exceptions, loops}]
+/// <remarks>Argumente: [uri, {line, character}, {exceptions, loops}]
 ///   - exceptions: auf except bzw. on die auslösenden Aufrufe zeigen
 ///     (highlight.exitPoints.exceptions), loops: auf Break/Continue die Schleife
 ///     (highlight.exitPoints.loops); fehlen sie, gilt true.

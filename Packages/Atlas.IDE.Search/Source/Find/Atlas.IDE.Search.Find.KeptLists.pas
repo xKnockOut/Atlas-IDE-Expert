@@ -1,10 +1,10 @@
-﻿/// <summary>Festgehaltene Trefferlisten der Atlas-Suche.</summary>
+﻿/// <summary>Festgehaltene Trefferlisten der Atlas-Suche (#2292).</summary>
 /// <remarks>
-/// Festgehaltene Trefferlisten der Atlas-Suche (#2292): Die Liste im Reiter „Atlas-Suche“ wird mitgeschrieben
-/// (BeginCurrent, AddCurrent). „Festhalten“ legt sie unter einem freien Namen als eigene Meldungsgruppe ab; neue
-/// Suchen ersetzen nur die aktuelle Liste. Höchstens AMax Listen, die älteste fällt weg; AMax 0 schaltet das
-/// Festhalten aus. Namen vergleichen ohne Groß-/Kleinschreibung wie die Meldungsgruppen der IDE. Ohne VCL und
-/// ToolsAPI; das Meldungsfenster beschreibt Atlas.IDE.Search.Find.Hosting.Keep.</remarks>
+/// Die Liste im Reiter „Atlas-Suche“ wird mitgeschrieben (BeginCurrent, AddCurrent). „Festhalten“ legt sie unter einem
+/// freien Namen als eigene Meldungsgruppe ab; neue Suchen ersetzen nur die aktuelle Liste. Höchstens AMax Listen, die
+/// älteste fällt weg; AMax 0 schaltet das Festhalten aus. Namen vergleichen ohne Groß-/Kleinschreibung wie die
+/// Meldungsgruppen der IDE. Ohne VCL und ToolsAPI; das Meldungsfenster beschreibt Atlas.IDE.Search.Find.Hosting.Keep.
+/// </remarks>
 unit Atlas.IDE.Search.Find.KeptLists;
 
 interface

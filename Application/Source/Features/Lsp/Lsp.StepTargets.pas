@@ -1,10 +1,8 @@
 ﻿/// <summary>Befehl atlas.server.stepTargets (#836): Aufrufe der Anweisung am Ausführungspunkt mit ihren möglichen
 /// Zielen für „Gezielt hineinspringen“ im IDE-Plugin.</summary>
 /// <remarks>
-/// Befehl atlas.server.stepTargets (#836): Aufrufe der Anweisung am
-/// Ausführungspunkt für „Gezielt hineinspringen“ im IDE-Plugin.
-/// Argumente: [uri, line] (Zeile ab 0, wie der Debugger sie meldet minus 1).
-/// Antwort: {"format": 1, "line": 12, "followLine": 13,
+/// Argumente: [uri, line] (Zeile ab 0, wie der Debugger sie meldet minus 1). Antwort: {"format": 1, "line": 12,
+/// "followLine": 13,
 ///   "calls": [{"name": "GetName", "container": "TKunde", "kind": "getter",
 ///              "text": "Kunde.Name", "line": 12, "character": 12,
 ///              "receiver": "Kunde", "receiverSimple": true, "receiverInterface": false,

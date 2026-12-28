@@ -1,9 +1,7 @@
 ﻿/// <summary>Pfadhilfen für Projektdateien, die \ und / gleich behandeln und ohne Dateisystem arbeiten.</summary>
 /// <remarks>
-/// Pfadhilfen für Projektdateien. Delphi-Projekte enthalten Windows-Pfade mit
-/// "\"; die Funktionen behandeln "\" und "/" gleich und arbeiten rein auf
-/// Zeichenketten, ohne Dateisystem. So verhalten sie sich auf jedem System
-/// gleich.</remarks>
+/// Delphi-Projekte enthalten Windows-Pfade mit "\"; die Funktionen behandeln "\" und "/" gleich und arbeiten rein auf
+/// Zeichenketten, ohne Dateisystem. So verhalten sie sich auf jedem System gleich.</remarks>
 unit Atlas.Common.Projects.Paths;
 
 interface

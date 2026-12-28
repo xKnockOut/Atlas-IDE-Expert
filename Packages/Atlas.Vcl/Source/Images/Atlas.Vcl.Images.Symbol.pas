@@ -1,17 +1,13 @@
-﻿/// <summary>Atlas-Symbol G1a in der VCL (#751): liest die PNG-Ressourcen über WIC und liefert sie als Bild, Bitmap oder
-/// Symbol.</summary>
+﻿/// <summary>Atlas-Symbol G1a in der VCL (#751): liest die PNG-Ressourcen über WIC und liefert sie als Bild, Bitmap
+/// oder Symbol.</summary>
 /// <remarks>
-/// Atlas-Symbol G1a in der VCL (#751). Die PNG-Ressourcen aus
-/// Resources\Symbol\Atlas.Symbol.rc werden mit WIC gelesen (TWICImage, ohne
-/// zusätzliches Package). TAtlasSymbolImages liefert sie als Bild, als
-/// HBITMAP mit vormultipliziertem Alphakanal (Startbildschirm und Info-Dialog
-/// der IDE), als TImageCollection für eine TVirtualImageList (Menü) und als
-/// Symbol für Fenster. TAtlasSymbolImage zeigt das Symbol in Seitenkopf,
-/// Ergebnisfenster und Update-Hinweis: Größe nach der Pixeldichte des
-/// Steuerelements, Variante nach der Hintergrundfarbe des aktiven Stils, beides
-/// bei jedem Zeichnen neu bestimmt, sodass Monitorwechsel und Themenwechsel ohne
-/// Neustart wirken. Bilder werden je Name einmal geladen und beim Entladen
-/// freigegeben.</remarks>
+/// Die PNG-Ressourcen aus Resources\Symbol\Atlas.Symbol.rc werden mit WIC gelesen (TWICImage, ohne zusätzliches
+/// Package). TAtlasSymbolImages liefert sie als Bild, als HBITMAP mit vormultipliziertem Alphakanal (Startbildschirm
+/// und Info-Dialog der IDE), als TImageCollection für eine TVirtualImageList (Menü) und als Symbol für Fenster.
+/// TAtlasSymbolImage zeigt das Symbol in Seitenkopf, Ergebnisfenster und Update-Hinweis: Größe nach der Pixeldichte
+/// des Steuerelements, Variante nach der Hintergrundfarbe des aktiven Stils, beides bei jedem Zeichnen neu bestimmt,
+/// sodass Monitorwechsel und Themenwechsel ohne Neustart wirken. Bilder werden je Name einmal geladen und beim
+/// Entladen freigegeben.</remarks>
 unit Atlas.Vcl.Images.Symbol;
 
 interface

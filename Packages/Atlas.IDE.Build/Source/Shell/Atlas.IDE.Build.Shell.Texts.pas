@@ -1,11 +1,8 @@
-﻿/// <summary>Oberflächentexte des Moduls Build-Werkzeuge auf Deutsch und Englisch: Optionsseite, Befehle und
-/// Menü.</summary>
+﻿/// <summary>Oberflächentexte des Moduls Build-Werkzeuge auf Deutsch und Englisch: Optionsseite, Befehle und Menü
+/// (#1455).</summary>
 /// <remarks>
-/// Oberflächentexte des Moduls Build-Werkzeuge: Optionsseite, Befehle und Menü,
-/// auf Deutsch und Englisch (#1455).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-/// daher keine eigene Meldung.
-/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Build.Shell.Texts;
 
 interface

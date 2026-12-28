@@ -1,32 +1,23 @@
 ﻿/// <summary>Schlanker LSP-Client für das IDE-Plugin: JSON-RPC, Zuordnung der Antworten zu Anfragen und Warten mit
 /// Zeitlimit.</summary>
 /// <remarks>
-/// Schlanker LSP-Client für das IDE-Plugin: JSON-RPC, Zuordnung der Antworten
-/// zu Anfragen und Warten mit Zeitlimit. Die Content-Length-Rahmung liegt in
-/// Atlas.Plugin.Lsp.Framing (TLspFrameReader). Der Transport ist ausgelagert: Gesendet wird über ASend (fertig
-/// gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in
-/// beliebigen Stücken und aus einem anderen Thread.
-/// Anfragen des Servers (z. B. window/workDoneProgress/create) beantwortet der
-/// Client mit null; Anfragen und Benachrichtigungen gehen außerdem an
-/// OnServerMessage (im Lese-Thread, z. B. workspace/diagnostic/refresh, #398).
-/// Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit, #397),
-/// beantwortet der Empfänger später selbst mit Respond.
-/// Teilergebnisse (#616): Request mit AOnPartial schickt einen partialResultToken mit; $/progress zu diesem
-/// Token geht an AOnPartial (im Lese-Thread, vor der Antwort), nicht an OnServerMessage.
-/// Das Warten auf eine Antwort endet auch beim gemeinsamen Abbruchsignal
-/// (TAtlasShutdown, #493), damit beim Entladen kein Thread im Zeitlimit hängt.
-/// Für das Statusfeld (#591) merkt sich der Client die Antwortzeiten der
-/// letzten 50 Anfragen (AverageMs) und meldet das Ende der Verbindung über
-/// OnClosed (etwa wenn der Serverprozess beendet wurde). workspace/diagnostic
-/// zählt nicht mit: Der Server hält es absichtlich bis zu 10 s offen
-/// (Long-Polling), das Statusfeld meldete sonst dauerhaft "langsam".
-/// Ende der Verbindung: CloseInfo nennt die zuletzt gesendete
-/// Anfrage, die beim Ende noch offenen und, wenn der Transport sie über
-/// CloseWith mitgibt, Exit-Code, Laufzeit und Zeilen auf stderr des Servers.
-/// Fehlerantworten: Abbruch, veralteter Stand und abgelehnte Anfrage (-32800 bis -32803) sind Antworten wie andere
-/// und kommen als ELspCancelledError bzw. ELspRefusedError; jede andere ist ein Fehler im Server und kommt als
-/// ELspResponseError mit Code. Eine beendete Verbindung bleibt ELspClientError.
-/// </remarks>
+/// Die Content-Length-Rahmung liegt in Atlas.Plugin.Lsp.Framing (TLspFrameReader). Der Transport ist ausgelagert:
+/// Gesendet wird über ASend (fertig gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in beliebigen
+/// Stücken und aus einem anderen Thread. Anfragen des Servers (z. B. window/workDoneProgress/create) beantwortet der
+/// Client mit null; Anfragen und Benachrichtigungen gehen außerdem an OnServerMessage (im Lese-Thread, z. B.
+/// workspace/diagnostic/refresh, #398). Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit, #397),
+/// beantwortet der Empfänger später selbst mit Respond. Teilergebnisse (#616): Request mit AOnPartial schickt einen
+/// partialResultToken mit; $/progress zu diesem Token geht an AOnPartial (im Lese-Thread, vor der Antwort), nicht an
+/// OnServerMessage. Das Warten auf eine Antwort endet auch beim gemeinsamen Abbruchsignal (TAtlasShutdown, #493),
+/// damit beim Entladen kein Thread im Zeitlimit hängt. Für das Statusfeld (#591) merkt sich der Client die
+/// Antwortzeiten der letzten 50 Anfragen (AverageMs) und meldet das Ende der Verbindung über OnClosed (etwa wenn der
+/// Serverprozess beendet wurde). workspace/diagnostic zählt nicht mit: Der Server hält es absichtlich bis zu 10 s
+/// offen (Long-Polling), das Statusfeld meldete sonst dauerhaft "langsam". Ende der Verbindung: CloseInfo nennt die
+/// zuletzt gesendete Anfrage, die beim Ende noch offenen und, wenn der Transport sie über CloseWith mitgibt,
+/// Exit-Code, Laufzeit und Zeilen auf stderr des Servers. Fehlerantworten: Abbruch, veralteter Stand und abgelehnte
+/// Anfrage (-32800 bis -32803) sind Antworten wie andere und kommen als ELspCancelledError bzw. ELspRefusedError; jede
+/// andere ist ein Fehler im Server und kommt als ELspResponseError mit Code. Eine beendete Verbindung bleibt
+/// ELspClientError.</remarks>
 unit Atlas.Plugin.Lsp.Client;
 
 interface

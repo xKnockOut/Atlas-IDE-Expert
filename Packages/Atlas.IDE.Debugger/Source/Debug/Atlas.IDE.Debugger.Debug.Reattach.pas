@@ -1,8 +1,6 @@
-﻿/// <summary>Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten, ohne IDE und ohne
+﻿/// <summary>Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten (#2171), ohne IDE und ohne
 /// Windows.</summary>
 /// <remarks>
-/// Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten
-/// (#2171), ohne IDE und ohne Windows:
 /// - TAtlasReattach.Decide wählt aus der Prozessliste: genau ein Prozess mit
 ///   dem gemerkten Pfad wird ohne Rückfrage angehängt; mehrere mit dem Pfad
 ///   oder nur gleiche Namen (etwa eine andere Version an anderem Ort) gehen in

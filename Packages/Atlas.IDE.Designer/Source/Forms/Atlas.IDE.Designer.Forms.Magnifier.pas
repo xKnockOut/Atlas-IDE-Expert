@@ -1,6 +1,5 @@
-﻿/// <summary>Lupe für den Designer, ohne VCL und Windows.</summary>
+﻿/// <summary>Lupe für den Designer (#743), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Lupe für den Designer (#743), ohne VCL und Windows:
 /// - ToDesign rechnet Bildschirmpixel über die aktuelle Skalierung in Pixel
 ///   der DFM um (PixelsPerInch des Formulars).
 /// - Stufen 2×, 4× und 8×: NormalizeZoom, NextZoom (Mausrad).

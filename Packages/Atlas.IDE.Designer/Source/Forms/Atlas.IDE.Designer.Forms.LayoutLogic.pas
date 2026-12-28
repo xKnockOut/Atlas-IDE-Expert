@@ -1,7 +1,7 @@
-﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe Layout.</summary>
+﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe Layout (#3093).</summary>
 /// <remarks>
-/// Logik des Features Forms für das Hosting, Gruppe Layout (#3093): erzeugt je Bereich die Schnittstelle über die
-/// Root-Units. Die Shell übergibt das Ergebnis an TAtlasLayoutLogic.</remarks>
+/// Erzeugt je Bereich die Schnittstelle über die Root-Units. Die Shell übergibt das Ergebnis an TAtlasLayoutLogic.
+/// </remarks>
 unit Atlas.IDE.Designer.Forms.LayoutLogic;
 
 interface

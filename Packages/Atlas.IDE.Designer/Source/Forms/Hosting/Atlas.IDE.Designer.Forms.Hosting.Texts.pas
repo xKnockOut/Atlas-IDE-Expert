@@ -1,8 +1,7 @@
-﻿/// <summary>Oberflächentexte des Moduls Formulardesigner auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des Moduls Formulardesigner auf Deutsch und Englisch (#1455).</summary>
 /// <remarks>
-/// Oberflächentexte des Moduls Formulardesigner auf Deutsch und Englisch (#1455). Die Sprache
-/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 interface

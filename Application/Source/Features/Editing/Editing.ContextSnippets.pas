@@ -1,7 +1,5 @@
-﻿/// <summary>Kontextabhängige Code-Vorlagen der Vervollständigung.</summary>
-/// <remarks>
-/// Kontextabhängige Code-Vorlagen der Vervollständigung (#51). Anders als die
-/// festen Vorlagen des Plugins kennen sie Klasse, Felder und Sichtbarkeit:
+﻿/// <summary>Kontextabhängige Code-Vorlagen der Vervollständigung (#51).</summary>
+/// <remarks>Anders als die festen Vorlagen des Plugins kennen sie Klasse, Felder und Sichtbarkeit:
 ///
 ///   prop     in einer Klassendeklaration je Feld FName ohne Property: Property Name
 ///            an der Stelle, Setter-Deklaration im private-Abschnitt und Setter-Rumpf

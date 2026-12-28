@@ -1,8 +1,7 @@
-﻿/// <summary>Label und Eingabefeld als Paar in der IDE.</summary>
+﻿/// <summary>Label und Eingabefeld als Paar (#729) in der IDE.</summary>
 /// <remarks>
-/// Label und Eingabefeld als Paar (#729) in der IDE. Paar, Grundlinie und
-/// Text für neue Labels rechnet TAtlasLabelPairs; die Grundlinie kommt aus der
-/// Schrift wie bei „Fast bündige Kanten“ (TAtlasIdeNearAlign.Baseline).
+/// Paar, Grundlinie und Text für neue Labels rechnet TAtlasLabelPairs; die Grundlinie kommt aus der Schrift wie bei
+/// „Fast bündige Kanten“ (TAtlasIdeNearAlign.Baseline).
 /// - Untermenü „Label und Feld“ im Menü „Anordnen“:
 ///   „Labels an Feldern ausrichten“: Labels der Auswahl (ohne Auswahl alle)
 ///   rücken auf die Grundlinie bzw. die Textkante ihres Felds, FocusControl

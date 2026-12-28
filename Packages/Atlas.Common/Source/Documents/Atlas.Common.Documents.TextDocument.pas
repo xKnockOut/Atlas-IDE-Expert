@@ -1,9 +1,7 @@
 ﻿/// <summary>Unveränderliche Momentaufnahme eines Dokuments mit Zeilenindex und Umrechnung von Positionen.</summary>
 /// <remarks>
-/// Unveränderliche Momentaufnahme eines Dokuments mit Zeilenindex.
-/// Zeilenumbrüche sind CRLF, LF oder CR (LSP-Spezifikation); sie gehören zur
-/// vorangehenden Zeile, zählen aber nicht zu ihrem Text. Der Zeilenindex ist
-/// TLineTable aus Atlas.Text.Lines (gemeinsam mit dem Plugin).</remarks>
+/// Zeilenumbrüche sind CRLF, LF oder CR (LSP-Spezifikation); sie gehören zur vorangehenden Zeile, zählen aber nicht zu
+/// ihrem Text. Der Zeilenindex ist TLineTable aus Atlas.Text.Lines (gemeinsam mit dem Plugin).</remarks>
 unit Atlas.Common.Documents.TextDocument;
 
 interface

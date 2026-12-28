@@ -1,7 +1,7 @@
-﻿/// <summary>Oberflächentexte des Vergleichs mit der Error Insight auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des Vergleichs mit der Error Insight (#567) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Vergleichs mit der Error Insight (#567) auf Deutsch und Englisch: Statusfeld, Liste, Angebot.
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+/// Statusfeld, Liste, Angebot. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+/// </remarks>
 unit Atlas.IDE.Build.ErrorInsight.Hosting.Texts;
 
 interface

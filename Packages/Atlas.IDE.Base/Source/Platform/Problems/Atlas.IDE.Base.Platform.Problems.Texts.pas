@@ -1,9 +1,8 @@
 ﻿/// <summary>Oberflächentexte des Features Problemliste auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Features Problemliste auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
-/// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
-/// </remarks>
+/// Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des
+/// Features nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben
+/// gemeinsame Texte.</remarks>
 unit Atlas.IDE.Base.Platform.Problems.Texts;
 
 interface

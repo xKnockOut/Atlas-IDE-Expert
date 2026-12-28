@@ -1,8 +1,7 @@
-﻿/// <summary>Fenster „Skalierung und Texte“, reine VCL.</summary>
+﻿/// <summary>Fenster „Skalierung und Texte“ (#607), reine VCL.</summary>
 /// <remarks>
-/// Fenster „Skalierung und Texte“ (#607), reine VCL. Zeigt das Formular als
-/// Abbild in einer anderen Skalierung, auf einem kleineren Bildschirm und mit
-/// längeren Texten; die DFM bleibt unverändert.
+/// Zeigt das Formular als Abbild in einer anderen Skalierung, auf einem kleineren Bildschirm und mit längeren Texten;
+/// die DFM bleibt unverändert.
 ///   Skalierung: [150 % ▾]  Bildschirm: [1366 × 768 ▾]  Texte: [Lange Texte ▾]
 ///   ┌──────────── Abbild 1:1 in Bildschirmpixeln ────────────┐
 ///   │ Texte der Komponenten, rot = Befund                    │

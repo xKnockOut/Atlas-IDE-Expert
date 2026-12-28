@@ -1,6 +1,5 @@
-﻿/// <summary>Auswahlsätze im Designer in der IDE.</summary>
+﻿/// <summary>Auswahlsätze im Designer (#739) in der IDE.</summary>
 /// <remarks>
-/// Auswahlsätze im Designer (#739) in der IDE:
 /// - Ablage: lokal in %LOCALAPPDATA%\Atlas\designer-selection-sets.json je
 ///   Formulardatei (Pfad) oder, mit designer.selectionSets.storage = shared,
 ///   in .atlas-selection-sets.json im Ordner des Formulars je Dateiname (für

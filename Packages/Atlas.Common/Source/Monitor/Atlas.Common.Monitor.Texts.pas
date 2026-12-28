@@ -1,8 +1,7 @@
 ﻿/// <summary>Texte der Oberfläche von AtlasMonitor (#1900, #1901) in Deutsch und Englisch.</summary>
 /// <remarks>
-/// Texte der Oberfläche von AtlasMonitor (#1900, #1901) in Deutsch und Englisch: Fenster, Reiter „Server“,
-/// Kontextmenü des Symbols im Infobereich, Reiter „Prüfen“ und „Bericht“, Rückfragen und Meldungen. Die Sprache
-/// wählt TMonitorSettings.LanguageOf beim Start.</remarks>
+/// Fenster, Reiter „Server“, Kontextmenü des Symbols im Infobereich, Reiter „Prüfen“ und „Bericht“, Rückfragen und
+/// Meldungen. Die Sprache wählt TMonitorSettings.LanguageOf beim Start.</remarks>
 unit Atlas.Common.Monitor.Texts;
 
 interface

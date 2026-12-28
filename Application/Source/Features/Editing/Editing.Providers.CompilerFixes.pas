@@ -1,6 +1,4 @@
 ﻿/// <summary>Umsetzung von IEditingCompilerFixes über TCompilerFixes.Fixes.</summary>
-/// <remarks>
-/// IEditingCompilerFixes über TCompilerFixes.Fixes.</remarks>
 unit Editing.Providers.CompilerFixes;
 
 interface

@@ -1,12 +1,9 @@
 ﻿/// <summary>Gespeicherte Befunde für textDocument/diagnostic (#82, #1237): je Datei die letzte Ergebnis-Id mit den
 /// Befunden kompakt als JSON-Text.</summary>
 /// <remarks>
-/// Gespeicherte Befunde für textDocument/diagnostic (#82, #1237): je Datei die
-/// letzte Ergebnis-Id mit den Befunden kompakt als JSON-Text. Fragt der Client
-/// dieselbe Datei im selben Stand erneut an, wird nicht neu geprüft. Fragen
-/// mehrere Anfragen dieselbe Datei im selben Stand an, rechnet nur die erste;
-/// die übrigen warten auf ihr Ergebnis (TMonitor.Wait auf der Sperre, das Ende
-/// der Berechnung weckt sofort). Threadsicher.</remarks>
+/// Fragt der Client dieselbe Datei im selben Stand erneut an, wird nicht neu geprüft. Fragen mehrere Anfragen dieselbe
+/// Datei im selben Stand an, rechnet nur die erste; die übrigen warten auf ihr Ergebnis (TMonitor.Wait auf der Sperre,
+/// das Ende der Berechnung weckt sofort). Threadsicher.</remarks>
 unit Lsp.PullDiagnostics.Cache;
 
 interface

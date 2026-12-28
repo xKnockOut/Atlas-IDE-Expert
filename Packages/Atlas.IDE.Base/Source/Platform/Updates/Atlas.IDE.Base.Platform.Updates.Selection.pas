@@ -1,9 +1,8 @@
-﻿/// <summary>Auswahl der Module eines Updates: Liste mit Häkchen; Kern und Verträge sind fest gewählt.</summary>
+﻿/// <summary>Auswahl der Module eines Updates: Liste mit Häkchen; Kern und Verträge sind fest gewählt
+/// (#1519).</summary>
 /// <remarks>
-/// Auswahl der Module eines Updates (#1519): eine Liste mit
-/// Häkchen. Kern und Verträge sind gewählt und nicht abwählbar, neue Module
-/// tragen „(neu)“. Vorgewählt ist der Vorschlag von AtlasUpdate.exe
-/// (bisherige Module ja, neue nach updates.newModules).</remarks>
+/// Kern und Verträge sind gewählt und nicht abwählbar, neue Module tragen „(neu)“. Vorgewählt ist der Vorschlag von
+/// AtlasUpdate.exe (bisherige Module ja, neue nach updates.newModules).</remarks>
 unit Atlas.IDE.Base.Platform.Updates.Selection;
 
 interface

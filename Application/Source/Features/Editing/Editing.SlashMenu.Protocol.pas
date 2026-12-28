@@ -1,9 +1,7 @@
-﻿/// <summary>Erzeugen-Menü für workspace/executeCommand: Befehle atlas.server.slashMenu, slashChoices und
-/// slashRun.</summary>
+﻿/// <summary>Erzeugen-Menü für workspace/executeCommand: Befehle atlas.server.slashMenu, slashChoices und slashRun
+/// (#719).</summary>
 /// <remarks>
-/// Erzeugen-Menü (#719) für workspace/executeCommand. Die Logik liegt in
-/// Editing.SlashMenu; Position und Markierung kommen vom Plugin,
-/// der Text aus dem Dokumentspeicher.
+/// Die Logik liegt in Editing.SlashMenu; Position und Markierung kommen vom Plugin, der Text aus dem Dokumentspeicher.
 ///   atlas.server.slashMenu [uri, position, endLine]: Orte an der Stelle und die
 ///     dort passenden Schnellbefehle, je mit Kurzbeschreibung, Beispiel,
 ///     Gruppe (generate/surround), Art des Arguments und ob es eine Auswahl

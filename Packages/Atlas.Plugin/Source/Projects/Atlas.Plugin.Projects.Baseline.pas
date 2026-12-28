@@ -1,6 +1,6 @@
-﻿/// <summary>Baseline des Projekts im Plugin ohne VCL und Open Tools API: Aktualisieren und Zustand der Datei.</summary>
+﻿/// <summary>Baseline des Projekts im Plugin ohne VCL und Open Tools API: Aktualisieren und Zustand der Datei
+/// (#97).</summary>
 /// <remarks>
-/// Baseline des Projekts im Plugin (#97), ohne VCL und Open Tools API.
 /// - Befehl „Baseline des Projekts aktualisieren“ (Atlas.UpdateBaseline):
 ///   Argumente für den Serverbefehl atlas.updateBaseline und dessen Antwort
 ///   mit den Zählern (TAtlasBaselineUpdate).
@@ -31,8 +31,7 @@
 ///    "invalid": die unbrauchbare bisherige Datei),
 ///    "skipped": 0, "total": 120, "files": 40,
 ///    "added": 3, "removed": 5, "unchanged": 117, "completed": 0,
-///    "orphaned": {"count": 2, "entries": [{"path": "Alt/U.pas", "count": 2}]}}
-/// </remarks>
+///    "orphaned": {"count": 2, "entries": [{"path": "Alt/U.pas", "count": 2}]}}</remarks>
 unit Atlas.Plugin.Projects.Baseline;
 
 interface

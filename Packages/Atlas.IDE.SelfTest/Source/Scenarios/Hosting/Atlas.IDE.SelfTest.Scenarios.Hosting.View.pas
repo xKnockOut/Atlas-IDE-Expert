@@ -1,8 +1,7 @@
-﻿/// <summary>Was die Sitzung des Selbsttests vom Fenster „Atlas-Selbsttest“ braucht, ohne VCL.</summary>
+﻿/// <summary>Was die Sitzung des Selbsttests vom Fenster „Atlas-Selbsttest“ braucht (#3638), ohne VCL.</summary>
 /// <remarks>
-/// Was die Sitzung des Selbsttests vom Fenster „Atlas-Selbsttest“ braucht (#3638), ohne VCL: Der Frame setzt die
-/// Schnittstelle um, die Sitzung bedient sie (und ein Test mit einer Attrappe). Das Fenster meldet seine Ereignisse
-/// über die Methodenreferenzen von TAtlasSelfTestHandlers.</remarks>
+/// Der Frame setzt die Schnittstelle um, die Sitzung bedient sie (und ein Test mit einer Attrappe). Das Fenster meldet
+/// seine Ereignisse über die Methodenreferenzen von TAtlasSelfTestHandlers.</remarks>
 unit Atlas.IDE.SelfTest.Scenarios.Hosting.View;
 
 interface

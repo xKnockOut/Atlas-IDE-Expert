@@ -1,14 +1,11 @@
 ﻿/// <summary>Entwurf eines Testfalls für eine Methode oder Routine: Werte vorbereiten, aufrufen, Platzhalter-Prüfungen
-/// passend zum Typ.</summary>
+/// passend zum Typ (#1226).</summary>
 /// <remarks>
-/// Entwurf eines Testfalls für eine Methode oder Routine (#1226): Werte
-/// vorbereiten, die Methode aufrufen, Platzhalter-Prüfungen passend zum Typ.
-/// Ein Entwurf endet mit Assert.Fail, damit er nicht unbemerkt grün läuft.
-/// Mit Werten aus dem Debugger (#1873) entsteht daraus ein nachgestellter Fall:
-/// Literale statt Platzhalter, optional Assert.WillRaise statt Ergebnisprüfung.
-/// Dazu das Eintragen in eine vorhandene Testunit: Deklaration vor dem "end"
-/// der Testklasse, Rumpf vor initialization bzw. "end.", getestete Unit im uses.
-/// Reine Textfunktionen; Index, Dateien und Testunit liefert der Aufrufer.</remarks>
+/// Ein Entwurf endet mit Assert.Fail, damit er nicht unbemerkt grün läuft. Mit Werten aus dem Debugger (#1873)
+/// entsteht daraus ein nachgestellter Fall: Literale statt Platzhalter, optional Assert.WillRaise statt
+/// Ergebnisprüfung. Dazu das Eintragen in eine vorhandene Testunit: Deklaration vor dem "end" der Testklasse, Rumpf
+/// vor initialization bzw. "end.", getestete Unit im uses. Reine Textfunktionen; Index, Dateien und Testunit liefert
+/// der Aufrufer.</remarks>
 unit Editing.TestDrafts;
 
 interface

@@ -1,9 +1,9 @@
-﻿/// <summary>Entscheidungen des Fensters „Atlas-Lecks“ außerhalb von Bericht und Zeilen, ohne IDE prüfbar.</summary>
+﻿/// <summary>Entscheidungen des Fensters „Atlas-Lecks“ (#1875) außerhalb von Bericht und Zeilen, ohne IDE prüfbar
+/// (#1967).</summary>
 /// <remarks>
-/// Entscheidungen des Fensters „Atlas-Lecks“ (#1875) außerhalb von Bericht und Zeilen, ohne IDE prüfbar (#1967):
-/// wohin ein Doppelklick führt, welche Datei des Projekts eine Stelle meint, welche Vorgeschichte verglichen wird,
-/// Statuszeile und Ablage der Vorgeschichte. Atlas.IDE.Debugger.Debug.Hosting.Leaks fragt Debugger, Fenster und Server.
-/// </remarks>
+/// Wohin ein Doppelklick führt, welche Datei des Projekts eine Stelle meint, welche Vorgeschichte verglichen wird,
+/// Statuszeile und Ablage der Vorgeschichte. Atlas.IDE.Debugger.Debug.Hosting.Leaks fragt Debugger, Fenster und
+/// Server.</remarks>
 unit Atlas.IDE.Debugger.Debug.LeakFlow;
 
 interface

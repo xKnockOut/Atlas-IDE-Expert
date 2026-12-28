@@ -1,7 +1,5 @@
-﻿/// <summary>Texte des Features Instructions (Anweisungsdateien) auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte des Features Instructions (Anweisungsdateien) auf Deutsch und Englisch (#1888, #3093).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+﻿/// <summary>Texte des Features Instructions (Anweisungsdateien) auf Deutsch und Englisch (#1888, #3093).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Assistants.Instructions.Texts;
 

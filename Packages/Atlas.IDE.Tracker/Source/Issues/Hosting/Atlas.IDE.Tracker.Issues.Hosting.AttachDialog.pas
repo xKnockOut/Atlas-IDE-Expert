@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „An Issue anhängen“, reine VCL ohne Open Tools API.</summary>
+﻿/// <summary>Dialog „An Issue anhängen“ (#1276), reine VCL ohne Open Tools API.</summary>
 /// <remarks>
-/// Dialog „An Issue anhängen“ (#1276), reine VCL ohne Open Tools API:
 ///   Issue: [ATL-123 Titel            ▼]
 ///   (Hinweis: hochladen bzw. GitHub-Rückfall über Zwischenablage und Kommentar)
 ///   Was anhängen?   (TAtlasAttachSources: Bildschirmfoto, Formular, Logdatei, Notizen)

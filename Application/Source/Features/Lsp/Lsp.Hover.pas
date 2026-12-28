@@ -1,10 +1,6 @@
 ﻿/// <summary>Hover (textDocument/hover): Deklaration und XML-Dokumentation des Symbols unter dem Cursor als Markdown
 /// bzw. Klartext, dazu Direktiven und bedingte Symbole.</summary>
-/// <remarks>
-/// Hover (textDocument/hover): Deklaration und XML-Dokumentation (///) des
-/// Symbols unter dem Cursor als Markdown.
-///
-/// Den Inhalt sammelt TLspHoverLookup (Lsp.Hover.Lookup), die
+/// <remarks>Den Inhalt sammelt TLspHoverLookup (Lsp.Hover.Lookup), die
 /// Darstellungen liefert THoverInfo (Lsp.Hover.Info): als Markdown
 /// in contents, als Klartext für Clients ohne Markdown und strukturiert mit den
 /// Fundorten der cref-Verweise in atlas.documentation.
