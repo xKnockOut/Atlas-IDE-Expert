@@ -39,7 +39,8 @@ uses
   Rules.CheckContext,
   Atlas.Tests.LspRules,
   Lsp.Contract,
-  Lsp.UnitSummary;
+  Lsp.UnitSummary,
+  Atlas.Common.Severity.Contract;
 
 const
   cUri = 'file:///C:/P/A.pas';

@@ -126,7 +126,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Semantics.NameResolver,
@@ -134,7 +133,8 @@ uses
   Atlas.Common.Completion.Contract,
   Lsp.Completion.Lists,
   Lsp.Completion.Postfix,
-  Lsp.CompletionJson;
+  Lsp.CompletionJson,
+  Atlas.Common.Completion.Settings;
 
 const
   cTypeFitBasis =

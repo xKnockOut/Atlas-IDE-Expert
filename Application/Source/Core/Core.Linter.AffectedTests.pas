@@ -49,7 +49,10 @@ uses
   Core.Linter.Files,
   Core.Linter.Index,
   Atlas.Common.Localization.Texts,
-  Core.VersionControlChanges;
+  Core.VersionControlChanges,
+  Atlas.Common.Semantics.References.Settings,
+  Atlas.Common.Testing.Settings,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -89,10 +92,10 @@ begin
   begin
     Result := TCoreAffectedTests.TestPrograms(GroupPrograms(ATarget, ASettings), AReadText);
   end
-  else if ASettings.TestUnits.Project <> '' then
+  else if TTestUnitSettings.From(ASettings).Project <> '' then
   begin
     Result := TArray<string>.Create(ChangeFileExt(TPath.GetFullPath(TPath.Combine(AConfigRoot,
-      ASettings.TestUnits.Project)), '.dpr'));
+      TTestUnitSettings.From(ASettings).Project)), '.dpr'));
   end
   else
   begin
@@ -108,8 +111,8 @@ begin
   Result.Files := AGroup.AllFiles;
   Result.TestPrograms := APrograms;
   Result.Options := TImpactOptions.Default;
-  Result.Options.References := ASettings.References;
-  Result.Options.Tests := TCoreAffectedTests.TestScope(ASettings.TestUnits.Pattern, APrograms, AReadText);
+  Result.Options.References := TReferenceSettings.From(ASettings);
+  Result.Options.Tests := TCoreAffectedTests.TestScope(TTestUnitSettings.From(ASettings).Pattern, APrograms, AReadText);
 end;
 
 /// <summary>Testunits zu --units über den Uses-Graphen von AGroup, über alle Ebenen (#4053); Exception mit dem
@@ -207,7 +210,7 @@ var
   mFound: TAffectedResult;
 begin
   mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
-  if not mSettings.Tests.Affected then
+  if not TTestsSettings.From(mSettings).Affected then
   begin
     TLinterOutput.Error(cTexts[TLinterAffectedText.TurnOn].Fmt([TCoreAffectedTests.OffMessage]));
     Exit(TFindingsOutput.cExitFailure);

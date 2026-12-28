@@ -39,7 +39,8 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Configuration.Contract,
   Editing.SmartIndent,
-  Editing.SmartIndent.Protocol;
+  Editing.SmartIndent.Protocol,
+  Editing.SmartIndent.Settings;
 
 const
   cUri = 'file:///C:/P/U.pas';

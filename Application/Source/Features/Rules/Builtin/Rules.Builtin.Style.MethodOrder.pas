@@ -29,13 +29,14 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Checks.Contract.Refactorings,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Semantics.Contract;
 
 {$SCOPEDENUMS ON}
 

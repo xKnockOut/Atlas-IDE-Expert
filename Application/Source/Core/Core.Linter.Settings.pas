@@ -74,7 +74,8 @@ uses
   Core.Linter.Output,
   Core.Linter.Patterns,
   Core.Linter.BaselineRun,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -205,7 +206,7 @@ var
 begin
   TConfigurationParser.Parse(AText, mIssues);
   TConfigurationScopes.Filter(AText, TConfigurationScope.Project, mScoped);
-  mIssues := mIssues + mScoped + TQueryParser.ConfigurationIssues(ASettings.Queries);
+  mIssues := mIssues + mScoped + TQueryParser.ConfigurationIssues(TSavedQuerySettings.From(ASettings).Items);
   for mIssue in mIssues do
   begin
     TLinterOutput.Error(Format('%s(%d,%d): %s', [AFileName, mIssue.Range.StartPos.Line + 1,

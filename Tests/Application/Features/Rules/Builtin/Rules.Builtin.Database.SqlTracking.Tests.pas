@@ -60,13 +60,13 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Contract,
   Rules.TypedScope,
   Rules.Trees,
   Rules.Builtin.Database.SqlTracking,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 type
   TTrackingProbeRun = class(TTypedExpressionRun)

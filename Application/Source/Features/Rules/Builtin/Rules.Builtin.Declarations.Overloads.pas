@@ -31,7 +31,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ConditionalBranches,
@@ -42,7 +41,8 @@ uses
   Rules.Builtin.Constants.Types,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

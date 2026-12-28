@@ -70,14 +70,14 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Rules.WarnSwitches,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

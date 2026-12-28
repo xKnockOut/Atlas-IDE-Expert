@@ -31,8 +31,8 @@ implementation
 
 uses
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 { TFindingsContractTests }
 

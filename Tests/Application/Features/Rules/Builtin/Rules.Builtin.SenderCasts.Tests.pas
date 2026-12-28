@@ -50,10 +50,10 @@ uses
   Rules.Contract,
   Rules.Builtin,
   Rules.Builtin.SenderCasts,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cAsCast = '%s ist an %s (%s) gebunden: Sender ist dort kein %s, Sender as %s löst EInvalidCast aus.';

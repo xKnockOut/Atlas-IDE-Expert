@@ -52,10 +52,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Security,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cLowConfidence = '{"minConfidence": "low"}';

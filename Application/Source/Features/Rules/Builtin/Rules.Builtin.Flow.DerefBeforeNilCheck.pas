@@ -33,7 +33,6 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.ControlFlow,
   Rules.Derived,
   Rules.Builtin.Flow.Shared,
@@ -42,7 +41,8 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Related,
   Rules.Trees,
-  Rules.Builtin.Flow.Paths;
+  Rules.Builtin.Flow.Paths,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

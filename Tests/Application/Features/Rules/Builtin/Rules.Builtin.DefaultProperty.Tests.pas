@@ -40,14 +40,14 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Builtin.Properties,
   Rules.Builtin.Properties.DefaultPropertyInvalid,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit der Klasse TListe (AMembers) und den Rümpfen ABodies.</summary>
 function Listen(const AMembers, ABodies: string): string;

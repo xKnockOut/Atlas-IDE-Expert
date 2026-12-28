@@ -56,7 +56,6 @@ uses
   System.StrUtils,
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor,
@@ -71,7 +70,8 @@ uses
   Rules.TypedScope,
   Rules.Builtin.Migration.Shared,
   Rules.Builtin.TypeChecks.Types,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

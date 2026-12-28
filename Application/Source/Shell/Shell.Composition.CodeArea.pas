@@ -173,7 +173,14 @@ uses
   Rules.Builtin.DeadCode,
   Atlas.Common.Pascal.UsesGroups,
   Shell.Composition.Workspaces,
-  Core.Workspace.Jobs;
+  Core.Workspace.Jobs,
+  Lsp.Highlight.Settings,
+  Editing.Contract.CodeActions,
+  Editing.MemberOrder.Settings,
+  Atlas.Common.Completion.Settings,
+  Atlas.Common.Semantics.ClassCompletion.Settings,
+  Atlas.Common.Semantics.References.Settings,
+  Atlas.Common.Semantics.Hints.Settings;
 
 /// <summary>Fundort einer Unit-Datei aus Sicht von AUri (#2794): eigenes Projekt samt Suchpfad, ein anderes
 /// Projekt der Gruppe, die Delphi-Installation oder sonst der Bibliothekspfad.</summary>
@@ -333,7 +340,7 @@ begin
   Result.RenameTypeCommentsFor :=
     function(const AUri: string): Boolean
     begin
-      Result := not SameText(mCore.Settings.SettingsFor(AUri).ClassCompletion.TypeComment, 'off');
+      Result := not SameText(TClassCompletionSection.From(mCore.Settings.SettingsFor(AUri)).TypeComment, 'off');
     end;
 end;
 
@@ -375,7 +382,7 @@ begin
   Result.TypeCommentFor :=
     function(const AUri: string): string
     begin
-      Result := mCore.Settings.SettingsFor(AUri).ClassCompletion.TypeComment;
+      Result := TClassCompletionSection.From(mCore.Settings.SettingsFor(AUri)).TypeComment;
     end;
   Result.LanguageLevelFor :=
     function(const AUri: string): string
@@ -534,7 +541,7 @@ begin
     if mWorkspace <> nil then
     begin
       Result.Found := True;
-      Result.MemberOrder := mWorkspace.Configuration.Settings.MemberOrder;
+      Result.MemberOrder := TMemberOrderSection.From(mWorkspace.Configuration.Settings);
       Result.SortUses := mWorkspace.Configuration.Settings.SortUses;
       Result.SortUsesByNamespace := mWorkspace.Configuration.Settings.SortUsesByNamespace;
       Result.SortUsesByOrigin := mWorkspace.Configuration.Settings.SortUsesByOrigin;

@@ -37,13 +37,13 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.TypedScope,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

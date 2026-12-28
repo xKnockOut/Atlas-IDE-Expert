@@ -22,6 +22,24 @@ uses
   Atlas.Common.Documents.Contract;
 
 type
+  /// <summary>"stringLiteral.style" (#312).</summary>
+  TStringLiteralStyle = (Auto, Multiline, Concat);
+  /// <summary>"stringLiteral.lineBreak": Trenner zwischen verketteten Zeilen (#312).</summary>
+  TStringLiteralBreak = (SLineBreak, CrLf, Lf, Space, None);
+
+  /// <summary>Klartext als String-Literal (#312).</summary>
+  TStringLiteralSettings = record
+    Style: TStringLiteralStyle;
+    LineBreak: TStringLiteralBreak;
+    /// <summary>Bei Verkettung lange Zeilen zusätzlich umbrechen; 0 = nicht umbrechen.</summary>
+    MaxLineLength: Integer;
+    /// <summary>Vorgaben: Stil Auto, Umbruch mit sLineBreak, keine Zeilengrenze (0).</summary>
+    class function Default: TStringLiteralSettings; static;
+  end;
+
+  /// <summary>Freigabe im finally von „Freigabe absichern“ (#489): "List.Free" oder "FreeAndNil(List)".</summary>
+  TCompletionFreeStyle = (Free, FreeAndNil);
+
   TPascalTokenKind = (
     /// <summary>Bezeichner, auch mit &amp;-Escape (&amp;begin).</summary>
     Identifier,
@@ -199,6 +217,15 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils;
+
+{ TStringLiteralSettings }
+
+class function TStringLiteralSettings.Default: TStringLiteralSettings;
+begin
+  Result.Style := TStringLiteralStyle.Auto;
+  Result.LineBreak := TStringLiteralBreak.SLineBreak;
+  Result.MaxLineLength := 0;
+end;
 
 { TPascalSource }
 

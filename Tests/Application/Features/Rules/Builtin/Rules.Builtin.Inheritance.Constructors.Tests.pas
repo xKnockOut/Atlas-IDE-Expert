@@ -29,7 +29,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
@@ -38,7 +37,8 @@ uses
   Atlas.Common.Index.Extractor,
   Rules.Builtin.Inheritance,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cLowConfidence = '{"minConfidence": "low"}';

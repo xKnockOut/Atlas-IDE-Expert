@@ -45,13 +45,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.ConditionalSymbols,
   Atlas.Common.Projects.Contract.Group,
   Rules.Contract,
   Rules.Builtin.UndefinedConditional,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 const
   cCrLf = #13#10;

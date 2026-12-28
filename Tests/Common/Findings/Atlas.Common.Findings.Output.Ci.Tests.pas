@@ -67,11 +67,11 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.Output,
-  Atlas.Common.Findings.Output.Ci;
+  Atlas.Common.Findings.Output.Ci,
+  Atlas.Common.Severity.Contract;
 
 const
   cRoot = '/repo';

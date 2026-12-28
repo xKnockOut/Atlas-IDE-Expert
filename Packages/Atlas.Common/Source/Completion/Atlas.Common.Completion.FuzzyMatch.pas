@@ -20,7 +20,7 @@ unit Atlas.Common.Completion.FuzzyMatch;
 interface
 
 uses
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Completion.Contract;
 
 type
   TFuzzyMatch = class

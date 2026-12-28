@@ -306,7 +306,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Common.Semantics.References.Settings;
 
 {$SCOPEDENUMS ON}
 

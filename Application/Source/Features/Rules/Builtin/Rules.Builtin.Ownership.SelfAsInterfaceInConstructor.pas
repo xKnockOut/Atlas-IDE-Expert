@@ -28,7 +28,6 @@ uses
   Rules.Registry,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -41,7 +40,8 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Fixes.Shared,
-  Rules.Builtin.Ownership.Shared;
+  Rules.Builtin.Ownership.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   cSelfAsInterfaceInConstructorRuleId = 'self-as-interface-in-constructor';

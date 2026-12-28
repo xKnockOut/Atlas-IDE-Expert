@@ -27,7 +27,6 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
   Lsp.Commands,
@@ -49,7 +48,8 @@ uses
   Shell.Composition.Refactorings.Editing,
   Shell.Composition.Stepping,
   Shell.Composition.MethodBreakpoints,
-  Shell.Composition.Refactorings.TestSupport;
+  Shell.Composition.Refactorings.TestSupport,
+  Atlas.Common.Semantics.Contract;
 
 /// <summary>Einstellungen der Refactorings: alles aus.</summary>
 function NoSettings(const AUri: string): TRefactoringSettings;

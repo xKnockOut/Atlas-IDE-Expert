@@ -40,7 +40,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract,
   Rules.Builtin.ProjectUnits.Tests,
@@ -49,7 +48,10 @@ uses
   Atlas.Tests.FixedLibraries,
   Atlas.Common.Configuration.TestSupport,
   Atlas.Tests.RuleAssert,
-  Atlas.Tests.TextEdits;
+  Atlas.Tests.TextEdits,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Sbom.Contract,
+  Atlas.Common.Sbom.Settings;
 
 function LibraryOf(const AName, AFolder, AVersion, ALicense, ALicenseFile: string): TCheckLibrary;
 begin
@@ -168,7 +170,7 @@ begin
   Assert.AreEqual('C:\P\atlas.json', mFindings[0].Fixes[0].FileName);
   Assert.IsFalse(mFindings[0].Fixes[0].Safe, 'ergänzt eine Datei, die der Nutzer ausfüllt');
   mText := TTestEdits.Apply(cSettings, mFindings[0].Fixes[0].Edits);
-  mEntries := SettingsOf(mText).SbomComponents;
+  mEntries := TSbomSettings.From(SettingsOf(mText)).Components;
   Assert.AreEqual(1, Integer(Length(mEntries)), mText);
   Assert.AreEqual('C:\Lib', mEntries[0].Match);
   Assert.AreEqual('ZeosLib', mEntries[0].Name);

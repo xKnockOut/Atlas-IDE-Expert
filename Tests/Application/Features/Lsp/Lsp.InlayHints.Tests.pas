@@ -64,12 +64,12 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Semantics.InferredTypes.TestSupport;
+  Atlas.Common.Semantics.InferredTypes.TestSupport,
+  Lsp.InlayHints.Settings;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

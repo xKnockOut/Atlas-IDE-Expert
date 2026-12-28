@@ -36,16 +36,26 @@ type
 implementation
 
 uses
-  Editing.Contract;
+  Editing.Contract,
+  Editing.SlashCommands.Settings,
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Completion.Settings;
 
 { TShellSlashTests }
 
 function TShellSlashTests.SettingsFor(const AUri: string): TServerSettings;
+var
+  mCompletion: TCompletionSettings;
+  mSlash: TSlashCommandSettings;
 begin
   Result := Default(TServerSettings);
-  Result.SlashLogCall := 'Log.Info';
-  Result.SlashEnumHelper := True;
-  Result.Completion.InterfaceSection := TCompletionInterfaceSection.Protected;
+  mSlash := TSlashCommandSettings.From(Result);
+  mSlash.LogCall := 'Log.Info';
+  mSlash.EnumHelper := True;
+  mSlash.StoreIn(Result);
+  mCompletion := TCompletionSettings.From(Result);
+  mCompletion.InterfaceSection := TCompletionInterfaceSection.Protected;
+  mCompletion.StoreIn(Result);
 end;
 
 function TShellSlashTests.NoWorkspaceSettings(const AUri: string; out ASettings: TServerSettings): Boolean;

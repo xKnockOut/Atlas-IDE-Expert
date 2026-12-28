@@ -29,14 +29,14 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Builtin.Style.Tokens,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Style.Shared;
+  Rules.Builtin.Style.Shared,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Text der Tokens AFirst..ALast ohne Kommentare, mit einem Leerzeichen wo im Quelltext Abstand war.</summary>
 function TokenText(const ATokens: TTokens; AFirst, ALast: Integer): string;

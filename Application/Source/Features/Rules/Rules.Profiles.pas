@@ -23,7 +23,8 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.Contract;
+  Rules.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   TRuleProfiles = class

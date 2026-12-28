@@ -39,8 +39,8 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Severity.Contract,
   Atlas.Text.PathKeys,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Metrics.DuplicateBodies,
   Atlas.Common.Metrics.DuplicateCatalog,
   Atlas.Common.Configuration.RuleOptions,

@@ -38,10 +38,11 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.TestSupport,
   Atlas.Text.Json,
-  Lsp.SbomDetails;
+  Lsp.SbomDetails,
+  Atlas.Common.Sbom.Contract,
+  Atlas.Common.Sbom.Settings;
 
 function Ask(const AText, AMatch, AVersion, ALicense: string): TJSONObject;
 var
@@ -67,7 +68,7 @@ end;
 function Entries(const AAnswer: TJSONObject): TArray<TSbomComponentSetting>;
 begin
   Assert.IsTrue(TJsonRead.Flag(AAnswer, 'ok'), 'ok');
-  Result := SettingsOf(TJsonRead.Text(AAnswer, 'text')).SbomComponents;
+  Result := TSbomSettings.From(SettingsOf(TJsonRead.Text(AAnswer, 'text'))).Components;
 end;
 
 { TLspSbomDetailsTests }

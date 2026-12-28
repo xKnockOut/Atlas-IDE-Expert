@@ -49,7 +49,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Rules.ResourceNames,
   Atlas.Common.Localization.Texts,
   Rules.Trees;

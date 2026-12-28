@@ -50,7 +50,8 @@ uses
   Atlas.Common.Architecture.Service,
   Lsp.Architecture,
   Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Architecture.Settings;
 
 const
   /// <summary>Projektordner der Anfrage, solange ein Test keinen eigenen setzt.</summary>
@@ -89,15 +90,19 @@ begin
 end;
 
 function NewLsp(AService: TArchitectureService): TLspArchitecture;
+var
+  mArchitecture: TArchitectureSettings;
 begin
   Result := TLspArchitecture.Create(AService,
     function(const AFileName, AScope: string; out ARequest: TArchitectureRequest;
       out ASettings: TServerSettings): Boolean
     begin
       ASettings := TServerSettings.Default;
-      ASettings.ArchitectureEnabled := Enabled;
-      ASettings.ArchitectureBaseline := BaselineSetting;
-      ASettings.ArchitectureGroupingResolution := ResolutionSetting;
+      mArchitecture := TArchitectureSettings.From(ASettings);
+      mArchitecture.Enabled := Enabled;
+      mArchitecture.Baseline := BaselineSetting;
+      mArchitecture.GroupingResolution := ResolutionSetting;
+      mArchitecture.StoreIn(ASettings);
       ARequest := TArchitectureRequest.FromSettings(ASettings);
       ARequest.Title := 'Beispiel';
       if ProjectRoot = '' then

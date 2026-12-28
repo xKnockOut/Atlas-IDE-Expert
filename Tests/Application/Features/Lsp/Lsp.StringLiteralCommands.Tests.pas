@@ -37,10 +37,10 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.StringLiterals,
-  Lsp.StringLiteralCommands;
+  Lsp.StringLiteralCommands,
+  Atlas.Common.Pascal.Contract;
 
 const
   cMainFile = 'C:\P\Haupt.pas';

@@ -30,10 +30,10 @@ unit Rules.Builtin.ForbiddenSymbols;
 interface
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Contract,
-  Rules.Registry;
+  Rules.Registry,
+  Atlas.Common.Severity.Contract;
 
 const
   cForbiddenSymbolRuleId = 'forbidden-symbol';
@@ -107,6 +107,7 @@ procedure RegisterForbiddenSymbolRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   System.SysUtils,
   System.StrUtils,
   System.Math,
@@ -122,8 +123,8 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Names,
-  Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Findings.Contract;
 
 {$SCOPEDENUMS ON}
 

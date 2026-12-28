@@ -142,7 +142,8 @@ uses
   Core.Workspace.RuleProjects,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Localization.RequestTexts;
+  Atlas.Common.Localization.RequestTexts,
+  Atlas.Common.Compiler.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -370,11 +371,12 @@ begin
   if not Result then
   begin
     AJob := Default(TCoreCompileJob);
-    AJob.Settings := FConfiguration.Settings.Compiler;
+    AJob.Settings := TCompilerSettings.From(FConfiguration.Settings);
     AError := TRequestTexts.NoProject;
     Exit;
   end;
-  Result := TCoreWorkspaceJobs.CompileJobOf(mProject, FState.Install, FConfiguration.Settings.Compiler, AJob,
+  Result :=
+    TCoreWorkspaceJobs.CompileJobOf(mProject, FState.Install, TCompilerSettings.From(FConfiguration.Settings), AJob,
     AError);
 end;
 

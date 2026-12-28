@@ -121,7 +121,8 @@ uses
   Atlas.Tests.SourceText,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.Contract,
-  Rules.Builtin.Style.Shared;
+  Rules.Builtin.Style.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   cParensOn = '{ "rules": { "redundant-parens": "hint" } }';

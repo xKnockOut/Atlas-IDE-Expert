@@ -35,12 +35,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Ownership.LocalObjects,
   Rules.Builtin.Ownership.CreateOrder,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function Routine(const AVars, ABody: string): string;
 begin

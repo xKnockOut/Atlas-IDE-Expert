@@ -46,7 +46,8 @@ uses
   Atlas.Common.Findings.Output,
   Rules.Contract,
   Rules.Engine,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Beispielregel: ein Treffer je Datei mit fester Konfidenz. AId wählt die Kennung; ob die Regel

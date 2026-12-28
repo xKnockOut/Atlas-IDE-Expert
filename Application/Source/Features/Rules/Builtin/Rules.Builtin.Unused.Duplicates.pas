@@ -33,7 +33,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Configuration.RuleOptions,
@@ -41,7 +40,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

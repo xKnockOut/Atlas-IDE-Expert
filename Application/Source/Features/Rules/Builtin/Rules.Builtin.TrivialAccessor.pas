@@ -37,7 +37,7 @@ procedure RegisterTrivialAccessorRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
   Atlas.Common.Semantics.InlineAccessor,

@@ -40,8 +40,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cAdd = 'begin'#10'  FAuftraege.Add(TAuftrag.Create(ANummer));'#10;

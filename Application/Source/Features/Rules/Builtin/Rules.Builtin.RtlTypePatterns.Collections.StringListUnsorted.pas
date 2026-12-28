@@ -26,7 +26,6 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.FormatStrings,
@@ -36,7 +35,8 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.RtlTypePatterns.Collections.Shared;
+  Rules.Builtin.RtlTypePatterns.Collections.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   cStringListClasses: array[0..1] of string = ('TStringList', 'THashedStringList');

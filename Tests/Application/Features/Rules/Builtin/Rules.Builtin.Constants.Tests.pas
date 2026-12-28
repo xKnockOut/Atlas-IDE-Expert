@@ -203,7 +203,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Conversions.Shared;
+  Rules.Builtin.Conversions.Shared,
+  Atlas.Common.Severity.Contract;
 
 function ConstantFindings(const ASource: string): TArray<TRuleFinding>; overload;
 begin

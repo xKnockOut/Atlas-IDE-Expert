@@ -32,7 +32,6 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Text.Lines,
@@ -40,7 +39,8 @@ uses
   Rules.Builtin.TypeDeclarations.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.TypeDeclarations.Shared;
+  Rules.Builtin.TypeDeclarations.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   // Direktiven, die an Methoden eines dispinterface sicher nicht erlaubt sind (E2230). Erlaubt sind dispid und die

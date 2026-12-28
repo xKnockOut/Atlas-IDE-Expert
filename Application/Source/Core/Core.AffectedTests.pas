@@ -114,7 +114,8 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
-  Core.Bootstrap;
+  Core.Bootstrap,
+  Atlas.Common.Testing.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -267,7 +268,7 @@ var
   mRequest: TAffectedRequest;
   mRef: string;
 begin
-  if not ASettings.Tests.Affected then
+  if not TTestsSettings.From(ASettings).Affected then
   begin
     raise EAffectedTestsOff.Create(OffMessage);
   end;
@@ -278,7 +279,7 @@ begin
   end
   else
   begin
-    mRequest.Options.Depth := TImpactAnalysis.ClampDepth(ASettings.Tests.AffectedDepth);
+    mRequest.Options.Depth := TImpactAnalysis.ClampDepth(TTestsSettings.From(ASettings).AffectedDepth);
   end;
   mChanges := TVcsChanges.Detect(AAccess, AQuery.WorkingDir, ASettings.VcsProvider, ASettings.VcsGitPath,
     ASettings.VcsSvnPath, ASettings.VcsTimeoutSeconds);

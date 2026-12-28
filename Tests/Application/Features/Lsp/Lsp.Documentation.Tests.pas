@@ -86,10 +86,10 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.Documentation;
+  Lsp.Documentation,
+  Atlas.Common.Semantics.Hints.Settings;
 
 const
   cBaseFile = 'C:\P\Basis.pas';

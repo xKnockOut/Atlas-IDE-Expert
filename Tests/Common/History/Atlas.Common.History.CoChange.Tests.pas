@@ -46,7 +46,9 @@ uses
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Output,
-  Atlas.Common.History.CoChange;
+  Atlas.Common.History.CoChange,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.History.CoChange.Settings;
 
 function Rule(const AWhen: string; const APartners: array of string; AMatchAll: Boolean = False;
   const AWhy: string = ''): TCoChangeRule;
@@ -79,10 +81,13 @@ end;
 /// <summary>Einstellungen mit ARules und dem Schweregrad ASeverity für co-change-missing ('' = Vorgabe).</summary>
 function SettingsWith(const ARules: TArray<TCoChangeRule>; const ASeverity: string): TServerSettings;
 var
+  mCoChange: TCoChangeSettings;
   mRule: TRuleSetting;
 begin
   Result := TServerSettings.Default;
-  Result.CoChange := Numbered(ARules);
+  mCoChange := TCoChangeSettings.From(Result);
+  mCoChange.Rules := Numbered(ARules);
+  mCoChange.StoreIn(Result);
   if ASeverity <> '' then
   begin
     mRule := Default(TRuleSetting);

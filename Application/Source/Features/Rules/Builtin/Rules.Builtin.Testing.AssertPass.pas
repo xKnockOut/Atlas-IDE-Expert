@@ -34,7 +34,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.UsesClauses,

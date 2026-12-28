@@ -113,7 +113,6 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Builtin.Inheritance,
   Rules.Builtin.RtlTypePatterns,
@@ -133,7 +132,8 @@ uses
   Rules.Builtin.Concurrency.MainThread,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

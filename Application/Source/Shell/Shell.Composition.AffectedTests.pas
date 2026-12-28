@@ -81,7 +81,8 @@ uses
   Core.VersionControlChanges,
   Core.Workspace,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -221,7 +222,7 @@ begin
   end;
   // Treffersicherheit und Zeitlimit wie atlas/impact; Testunits aus allen Testprogrammen.
   Result.Options := AServices.ImpactOptions(AUri);
-  Result.Options.Tests := TCoreAffectedTests.TestScope(ASettings.TestUnits.Pattern, Result.TestPrograms,
+  Result.Options.Tests := TCoreAffectedTests.TestScope(TTestUnitSettings.From(ASettings).Pattern, Result.TestPrograms,
     AServices.ReadText);
 end;
 

@@ -126,7 +126,6 @@ uses
   System.StrUtils,
   System.RegularExpressions,
   Atlas.Text.PathKeys,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ExpressionTypes.Contract,
   Atlas.Common.Semantics.TypeIdentity,
@@ -138,7 +137,8 @@ uses
   Rules.Builtin.TypeMismatch.Texts,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cMaxDepth = 64;

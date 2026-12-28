@@ -45,7 +45,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
@@ -53,7 +52,8 @@ uses
   Rules.Contract,
   Rules.Builtin.ProjectFormComment,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cKunden = 'unit Kunden;'#13#10'interface'#13#10'uses Vcl.Forms;'#13#10'type'#13#10 +

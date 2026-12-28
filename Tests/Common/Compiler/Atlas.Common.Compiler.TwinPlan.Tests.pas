@@ -78,7 +78,7 @@ uses
   System.SysUtils,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Compiler.Edition,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Compiler.Settings;
 
 function Targets(const AEntries: array of string): TArray<TTwinTarget>;
 var

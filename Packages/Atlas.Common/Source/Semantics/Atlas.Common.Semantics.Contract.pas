@@ -22,6 +22,187 @@ uses
   Atlas.Common.Configuration.Contract;
 
 type
+  /// <summary>Gemeinsame Einstellungen für Code, den Atlas erzeugt (#50, #188).</summary>
+  TRefactoringSettings = record
+    /// <summary>Inline-Variablen (var X := …) erzeugen, wenn die Sprachversion sie kennt; sonst Eintrag im
+    /// var-Abschnitt.</summary>
+    InlineVar: Boolean;
+    /// <summary>Code-Aktion „Signatur ändern …“ (#100).</summary>
+    ChangeSignature: Boolean;
+    /// <summary>Neue Parameter: alte Signatur als Überladung behalten (True) oder alle Aufrufer anpassen.</summary>
+    NewParameterOverload: Boolean;
+    /// <summary>Die Überladung bei virtuellen Methoden ebenfalls virtual machen.</summary>
+    VirtualOverload: Boolean;
+    /// <summary>Aktionen, die Deklaration und Implementierung angleichen.</summary>
+    SyncSignatures: Boolean;
+    /// <summary>Forward-Deklarationen prüfen und ergänzen (#685).</summary>
+    ForwardDeclaration: Boolean;
+    /// <summary>Code-Aktion „try/finally ergänzen“ nach einer Create-Zuweisung (#42).</summary>
+    TryFinally: Boolean;
+    /// <summary>Klassen-Aktionen: Getter/Setter/Feld, Interface-Methoden, Überschreiben (#42).</summary>
+    ClassActions: Boolean;
+    /// <summary>Code-Aktion „Typ ausschreiben“ für var X := … ohne Typangabe (#453).</summary>
+    ExplicitType: Boolean;
+    /// <summary>Schnellkorrekturen an Compilermeldungen, Teil 2 (#549).</summary>
+    CompilerFixes: Boolean;
+    /// <summary>Code-Aktionen zu „Unit nicht gefunden“ (F2613, F1026): Suchpfad ergänzen (#550).</summary>
+    MissingUnit: Boolean;
+    /// <summary>Code-Aktionen „Warnung hier abschalten“ auf Compilermeldungen (#531).</summary>
+    DisableWarning: Boolean;
+    /// <summary>Beim Abschalten einer Warnung nach einer Begründung fragen (#531).</summary>
+    DisableWarningReason: Boolean;
+    /// <summary>Code-Aktionen „Methode extrahieren“, „Variable einführen“ und „Konstante extrahieren“ (#50).</summary>
+    Extract: Boolean;
+    /// <summary>Zu „Methode extrahieren“ eine zweite Aktion, die auch gleiche Stellen der Unit ersetzt (#2054).
+    /// </summary>
+    ExtractMethodDuplicates: Boolean;
+    /// <summary>Code-Aktion „case vervollständigen“ (#50).</summary>
+    CompleteCase: Boolean;
+    /// <summary>Code-Aktion „with auflösen“ (#50).</summary>
+    ResolveWith: Boolean;
+    /// <summary>Code-Aktionen „Variable einbetten“ und „Methode einbetten“ (#103, experimentell).</summary>
+    InlineCode: Boolean;
+    /// <summary>Code-Aktion „Klasse in eigene Unit verschieben“ (#103, experimentell).</summary>
+    MoveClass: Boolean;
+    /// <summary>Unit aufteilen nach Zusammenhang (#2154): Code-Aktion auf zu langen Units und Fenster im Plugin.
+    /// </summary>
+    SplitUnit: Boolean;
+    /// <summary>Zielgröße beim Aufteilen: Grenze von metric-unit-length (gesetzt von der Shell, nicht gelesen).
+    /// </summary>
+    SplitUnitMaxLines: Integer;
+    /// <summary>Nach dem Umbenennen einer Unit anbieten, uses und qualifizierte Bezeichner nachzuziehen (#512,
+    /// experimentell); "ask" = True, "off" = False.</summary>
+    UnitRenameFollowUp: Boolean;
+    /// <summary>Methode aus Aufruf anlegen (#472).</summary>
+    CreateMethod: Boolean;
+    /// <summary>Abschnitt der neuen Methode in der eigenen Unit: private, protected oder public (#472).</summary>
+    CreateMethodSection: string;
+    /// <summary>Nach dem Anlegen steht der Cursor im Rumpf statt an der Aufrufstelle (#472).</summary>
+    CreateMethodCaretInBody: Boolean;
+    /// <summary>Erzeugte Parameter für Strings, Records und Interfaces mit const (#472).</summary>
+    ConstParameters: Boolean;
+    /// <summary>Code-Aktionen „Property X anlegen“ und „Fehlende Properties anlegen“ (#682).</summary>
+    PropertyFromAccessors: Boolean;
+    /// <summary>Präfixe der Zugriffsmethoden (#682).</summary>
+    PropertyFromAccessorsPrefixes: TArray<string>;
+    /// <summary>Aufrufe umstellen: ask, always oder never (#682).</summary>
+    PropertyFromAccessorsReplaceCalls: string;
+    /// <summary>Abschnitt der Property: accessor, public oder published (#682).</summary>
+    PropertyFromAccessorsSection: string;
+    /// <summary>Zugriffsmethoden verbergen: off, private oder protected (#682).</summary>
+    PropertyFromAccessorsHideAccessors: string;
+    /// <summary>Im Konstruktor erzeugte, nicht freigegebene Felder melden und im Destruktor freigeben (#666).</summary>
+    FreeFields: Boolean;
+    /// <summary>Form der Freigabe: free (FFeld.Free) oder freeAndNil (#666).</summary>
+    FreeFieldsStyle: string;
+    /// <summary>Glühbirne „Als Konstante deklarieren“ für Variablen, die genau einmal zugewiesen und nie geändert
+    /// werden (#712); nur, wenn die Sprachversion Inline-Konstanten kennt.</summary>
+    SuggestConst: Boolean;
+    /// <summary>Code-Aktion „Bedeutung umkehren“ für Boolean-Symbole (#715).</summary>
+    InvertBoolean: Boolean;
+    /// <summary>Eigene Gegensatzpaare als "A=B", vor den eingebauten (#715).</summary>
+    InvertBooleanAntonyms: TArray<string>;
+    /// <summary>Präfix, wenn kein Gegensatzpaar passt (#715).</summary>
+    InvertBooleanFallbackPrefix: string;
+    /// <summary>Published Properties auch in den Formularen umkehren (#715).</summary>
+    InvertBooleanIncludeDfm: Boolean;
+    /// <summary>Code-Aktionen „In case umwandeln“ und „In if-Kette umwandeln“ (#646).</summary>
+    IfCase: Boolean;
+    /// <summary>Code-Aktionen zum Umformen von Bedingungen (#656).</summary>
+    Conditions: Boolean;
+    /// <summary>Code-Aktionen zwischen if-Anweisung und Bedingungsausdruck, IfThen ersetzen (#684).</summary>
+    ConditionalExpression: Boolean;
+    /// <summary>Code-Aktionen zwischen lokaler Routine und Methode bzw. Routine der Unit (#663).</summary>
+    NestedRoutine: Boolean;
+    /// <summary>Code-Aktionen zwischen lokaler Variable und Feld (#668).</summary>
+    PromoteVariable: Boolean;
+    /// <summary>Code-Aktionen zwischen anonymer Methode und Methode (#680).</summary>
+    AnonymousMethod: Boolean;
+    /// <summary>Später laufende anonyme Methode mit erfassten Variablen: forward (Weiterleitung bleibt) oder fields
+    /// (Werte als Felder) (#680).</summary>
+    AnonymousMethodDeferredCapture: string;
+    /// <summary>Erkennung und Code-Aktionen für Methoden ohne Self (#686): class-Methode, freie Routine,
+    /// Record-Helper.</summary>
+    MethodKind: Boolean;
+    /// <summary>Marke „braucht kein Self“ am Kopf solcher Methoden (#686); aus = nur über Strg+.</summary>
+    MethodKindMarker: Boolean;
+    /// <summary>class-Methoden mit static erzeugen (#686).</summary>
+    MethodKindStatic: Boolean;
+    /// <summary>Code-Aktionen „out-Parameter zum Rückgabewert machen“ und zurück (#2152).</summary>
+    OutToResult: Boolean;
+    /// <summary>Code-Aktionen „Typ-Alias einführen“ und „Alias auflösen“ (#681).</summary>
+    TypeAlias: Boolean;
+    /// <summary>Reichweite der ersten Aktion „Typ-Alias einführen“: here, unit oder project (#681).</summary>
+    TypeAliasScope: string;
+    /// <summary>Namenstabelle anlegen und Tabellen über Aufzählungen nachziehen (#667).</summary>
+    EnumTables: Boolean;
+    /// <summary>Texte der Namenstabelle als resourcestring je Element (#667).</summary>
+    EnumTablesResourceStrings: Boolean;
+    /// <summary>Code-Aktionen „Überladung anlegen“ als Kopie und als Weiterleitung (#674).</summary>
+    Overloads: Boolean;
+    /// <summary>Code-Aktionen „In Inline-Variable umwandeln“, „In var-Block verschieben“ und „var-Block
+    /// aufräumen“ (#644).</summary>
+    VarBlock: Boolean;
+    /// <summary>Beim Aufräumen gleiche Typen zusammenfassen; False trennt sie (#644).</summary>
+    VarBlockMerge: Boolean;
+    /// <summary>Reihenfolge beim Aufräumen: usage, alpha oder none (#644).</summary>
+    VarBlockSort: string;
+    /// <summary>Code-Aktion „Interface aus Klasse herauslösen“ (#664).</summary>
+    ExtractInterface: Boolean;
+    /// <summary>Code-Aktion „Basisklasse herauslösen“ (#713).</summary>
+    ExtractSuperclass: Boolean;
+    /// <summary>Vorgabe für das Ziel: sameUnit oder newUnit (#713).</summary>
+    ExtractSuperclassTarget: string;
+    /// <summary>Endung des vorgeschlagenen Namens; Custom als Präfix TCustom… (#713).</summary>
+    ExtractSuperclassNameSuffix: string;
+    /// <summary>Vorgabe je Methode: move oder abstract (#713).</summary>
+    ExtractSuperclassMethodMode: string;
+    /// <summary>Sichtbarkeit gehobener private-Mitglieder: protected oder strictProtected (#713).</summary>
+    ExtractSuperclassRaiseVisibility: string;
+    /// <summary>Code-Aktion „Klasse herauslösen“ (#2151).</summary>
+    ExtractClass: Boolean;
+    /// <summary>Code-Aktion „Typ ändern“ über den Datenfluss (#2153).</summary>
+    ChangeType: Boolean;
+    /// <summary>Code-Aktionen „In Vorfahr/Nachfahren verschieben“ (#675).</summary>
+    MoveMember: Boolean;
+    /// <summary>Code-Aktion „Zugriffsmethode durch Feld ersetzen“ (#717).</summary>
+    InlineAccessor: Boolean;
+    /// <summary>Setter mit Gleichheitsprüfung als trivial behandeln (#717).</summary>
+    InlineAccessorEqualityCheck: Boolean;
+    /// <summary>Sammelaktionen für Unit und Projekt (#717).</summary>
+    InlineAccessorBulk: Boolean;
+    /// <summary>Hinweis-Diagnose trivial-accessor an trivialen Zugriffsmethoden (#717).</summary>
+    InlineAccessorDiagnostic: Boolean;
+    /// <summary>Code-Aktion „Sichtbarkeit anheben“ auf der Deklaration eines Mitglieds (#2108).</summary>
+    RaiseVisibility: Boolean;
+    /// <summary>„Sicher löschen“ (#716).</summary>
+    SafeDelete: Boolean;
+    /// <summary>Auch ohne Verwendungen erst die Vorschau zeigen (#716).</summary>
+    SafeDeletePreviewWhenUnused: Boolean;
+    /// <summary>Freigewordenes mitlöschen: ask, always oder never (#716).</summary>
+    SafeDeleteCascade: string;
+    /// <summary>Überschreibungen einer virtuellen Methode mitlöschen: ask, always oder never (#716).</summary>
+    SafeDeleteIncludeOverrides: string;
+    /// <summary>Vorgaben aller Refactorings, wie das Schema sie nennt (Schalter und feste Werte).</summary>
+    class function Default: TRefactoringSettings; static;
+  end;
+
+  /// <summary>Klassenvervollständigung ("classCompletion", #1834).</summary>
+  TClassCompletionSettings = record
+    /// <summary>Kommentar über dem Klassenabschnitt (#1835): brace, line, summary, region oder off.</summary>
+    TypeComment: string;
+    /// <summary>Neue Rümpfe vorbefüllen: inherited, Getter und Setter mit Feld (#1837).</summary>
+    BodyStubs: Boolean;
+    /// <summary>Konstruktoren und Destruktoren beim Ordnen zuerst, auch bei declaration und alphabetical
+    /// (#1836).</summary>
+    LifecycleFirst: Boolean;
+    /// <summary>Leerzeilen um angelegte und geordnete Rümpfe angleichen (#1839).</summary>
+    BlankLines: Boolean;
+    /// <summary>Vorgaben: Typkommentar in geschweiften Klammern ("brace"), Rümpfe anlegen, Konstruktor und Destruktor
+    /// zuerst, Leerzeilen zwischen Methoden.</summary>
+    class function Default: TClassCompletionSettings; static;
+  end;
+
   /// <summary>Was der Index über eine Unit weiß.</summary>
   TUsesUnitInfo = record
     Known: Boolean;
@@ -188,6 +369,109 @@ implementation
 
 uses
   System.StrUtils;
+
+{ TRefactoringSettings }
+
+/// <summary>Vorgaben der Refactorings von InlineVar bis SuggestConst.</summary>
+procedure SetRefactoringBasics(var ASettings: TRefactoringSettings);
+begin
+  ASettings.InlineVar := True;
+  ASettings.ChangeSignature := True;
+  ASettings.NewParameterOverload := True;
+  ASettings.VirtualOverload := False;
+  ASettings.SyncSignatures := True;
+  ASettings.ForwardDeclaration := True;
+  ASettings.TryFinally := True;
+  ASettings.ClassActions := True;
+  ASettings.ExplicitType := True;
+  ASettings.CompilerFixes := True;
+  ASettings.MissingUnit := True;
+  ASettings.DisableWarning := True;
+  ASettings.DisableWarningReason := True;
+  ASettings.Extract := True;
+  ASettings.ExtractMethodDuplicates := True;
+  ASettings.CompleteCase := True;
+  ASettings.ResolveWith := True;
+  ASettings.InlineCode := False;
+  ASettings.MoveClass := False;
+  ASettings.SplitUnit := True;
+  ASettings.SplitUnitMaxLines := 0;
+  ASettings.UnitRenameFollowUp := False;
+  ASettings.CreateMethod := True;
+  ASettings.CreateMethodSection := 'private';
+  ASettings.CreateMethodCaretInBody := False;
+  ASettings.ConstParameters := True;
+  ASettings.PropertyFromAccessors := True;
+  ASettings.PropertyFromAccessorsPrefixes := ['Get', 'Set', 'Is', 'Has'];
+  ASettings.PropertyFromAccessorsReplaceCalls := 'ask';
+  ASettings.PropertyFromAccessorsSection := 'accessor';
+  ASettings.PropertyFromAccessorsHideAccessors := 'off';
+  ASettings.FreeFields := True;
+  ASettings.FreeFieldsStyle := 'free';
+  ASettings.SuggestConst := False;
+end;
+
+/// <summary>Vorgaben der Refactorings ab InvertBoolean.</summary>
+procedure SetRefactoringExtras(var ASettings: TRefactoringSettings);
+begin
+  ASettings.InvertBoolean := True;
+  ASettings.InvertBooleanAntonyms := nil;
+  ASettings.InvertBooleanFallbackPrefix := 'Not';
+  ASettings.InvertBooleanIncludeDfm := True;
+  ASettings.IfCase := True;
+  ASettings.Conditions := True;
+  ASettings.ConditionalExpression := True;
+  ASettings.NestedRoutine := True;
+  ASettings.PromoteVariable := True;
+  ASettings.AnonymousMethod := True;
+  ASettings.AnonymousMethodDeferredCapture := 'forward';
+  ASettings.MethodKind := True;
+  ASettings.MethodKindMarker := True;
+  ASettings.MethodKindStatic := True;
+  ASettings.OutToResult := True;
+  ASettings.TypeAlias := True;
+  ASettings.TypeAliasScope := 'unit';
+  ASettings.EnumTables := True;
+  ASettings.EnumTablesResourceStrings := False;
+  ASettings.Overloads := True;
+  ASettings.VarBlock := True;
+  ASettings.VarBlockMerge := True;
+  ASettings.VarBlockSort := 'usage';
+  ASettings.ExtractInterface := True;
+  ASettings.ExtractSuperclass := True;
+  ASettings.ExtractSuperclassTarget := 'sameUnit';
+  ASettings.ExtractSuperclassNameSuffix := 'Base';
+  ASettings.ExtractSuperclassMethodMode := 'move';
+  ASettings.ExtractSuperclassRaiseVisibility := 'protected';
+  ASettings.ExtractClass := True;
+  ASettings.ChangeType := True;
+  ASettings.MoveMember := True;
+  ASettings.InlineAccessor := True;
+  ASettings.InlineAccessorEqualityCheck := True;
+  ASettings.InlineAccessorBulk := True;
+  ASettings.InlineAccessorDiagnostic := False;
+  ASettings.RaiseVisibility := True;
+  ASettings.SafeDelete := True;
+  ASettings.SafeDeletePreviewWhenUnused := False;
+  ASettings.SafeDeleteCascade := 'ask';
+  ASettings.SafeDeleteIncludeOverrides := 'ask';
+end;
+
+class function TRefactoringSettings.Default: TRefactoringSettings;
+begin
+  SetRefactoringBasics(Result);
+  SetRefactoringExtras(Result);
+end;
+
+{ TClassCompletionSettings }
+
+class function TClassCompletionSettings.Default: TClassCompletionSettings;
+begin
+  Result.TypeComment := 'brace';
+  Result.BodyStubs := True;
+  Result.LifecycleFirst := True;
+  Result.BlankLines := True;
+end;
 
 { TUsesContext }
 

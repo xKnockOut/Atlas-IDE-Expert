@@ -42,10 +42,10 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
-  Atlas.Common.Checks.FindingsJson;
+  Atlas.Common.Checks.FindingsJson,
+  Atlas.Common.Severity.Contract;
 
 const
   cUnit = 'unit U;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10'end;'#13#10 +

@@ -24,9 +24,9 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Filter;
+  Atlas.Common.Findings.Filter,
+  Atlas.Common.Severity.Contract;
 
 function MakeFinding(const ARuleId: string; ASeverity: TRuleSeverity): TRuleFinding;
 begin

@@ -31,13 +31,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Concurrency.MainThread,
   Rules.Builtin.Concurrency.Threads,
   Rules.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated,
   Rules.Builtin.Concurrency.Polling,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function InboxUnit(const ABody: string): string;
 begin

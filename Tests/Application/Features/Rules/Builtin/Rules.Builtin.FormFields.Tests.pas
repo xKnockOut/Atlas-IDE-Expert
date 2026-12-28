@@ -42,11 +42,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.FormFields,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function FormUnit(const AMembers: string): string;
 begin

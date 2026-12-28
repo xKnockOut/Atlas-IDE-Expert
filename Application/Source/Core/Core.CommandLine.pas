@@ -254,8 +254,8 @@ interface
 
 uses
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Output;
+  Atlas.Common.Findings.Output,
+  Atlas.Common.Severity.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -511,6 +511,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   System.SysUtils,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Findings.Filter,

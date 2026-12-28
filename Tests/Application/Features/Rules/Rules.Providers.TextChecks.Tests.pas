@@ -58,7 +58,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Projects.Contract.UnitLookup;
+  Atlas.Common.Projects.Contract.UnitLookup,
+  Atlas.Common.Severity.Contract;
 
 const
   cAssignedFree = 'unit U;'#10#10'interface'#10#10'uses'#10'  System.Classes;'#10#10'implementation'#10#10 +

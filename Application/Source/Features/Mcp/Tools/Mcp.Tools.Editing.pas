@@ -38,7 +38,9 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
   Mcp.Contract.Workspace,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Common.Semantics.Contract,
+  Atlas.Common.Semantics.Refactoring.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -356,7 +358,7 @@ begin
   begin
     mRequest.EndLine := mRequest.StartLine;
   end;
-  mRefactoring := AContext.Workspace.SettingsOf(mRequest.FileName).Refactoring;
+  mRefactoring := TRefactoringSection.From(AContext.Workspace.SettingsOf(mRequest.FileName));
   mRequest.Name := TMcpArgs.OptionalString(AArguments, 'name');
   if not AArguments.TryGetValue<Boolean>('replaceDuplicates', mRequest.ReplaceDuplicates) then
   begin

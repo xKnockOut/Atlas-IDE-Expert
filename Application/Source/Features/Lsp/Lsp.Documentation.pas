@@ -22,12 +22,12 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.DocLoader,
   Atlas.Common.Semantics.DocJson,
   Atlas.Common.Pascal.XmlDoc,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Semantics.Hints.Settings;
 
 type
   /// <summary>Liefert den Text einer Datei; False, wenn sie nicht lesbar ist.</summary>

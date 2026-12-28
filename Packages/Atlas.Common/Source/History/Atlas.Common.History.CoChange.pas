@@ -13,7 +13,8 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Output;
+  Atlas.Common.Findings.Output,
+  Atlas.Common.History.CoChange.Settings;
 
 type
   /// <summary>Eine geänderte Datei, der Begleitänderungen fehlen.</summary>
@@ -40,8 +41,8 @@ type
   public const
     cRuleId = 'co-change-missing';
   public
-    /// <summary>Gibt es Regeln in ASettings.CoChange, und ist co-change-missing nicht abgeschaltet? Sonst braucht der
-    /// Aufrufer die Versionsverwaltung nicht zu fragen.</summary>
+    /// <summary>Gibt es Regeln im Abschnitt coChange, und ist co-change-missing nicht abgeschaltet? Sonst braucht
+    /// der Aufrufer die Versionsverwaltung nicht zu fragen.</summary>
     class function HasRules(const ASettings: TServerSettings): Boolean; static;
     /// <summary>Fehlende Begleitänderungen in der Reihenfolge der Regeln, je Regel in der Reihenfolge von AChanged.
     /// AChanged: geänderte Dateien relativ zum Ordner der Konfiguration.</summary>
@@ -49,9 +50,9 @@ type
       TArray<TCoChangeMiss>; static;
     /// <summary>Meldung des Befunds: A geändert, die fehlenden Muster nicht, Grund und Index der Regel.</summary>
     class function MessageOf(const AMiss: TCoChangeMiss): string; static;
-    /// <summary>Befunde co-change-missing je geänderter Datei A nach ASettings.CoChange, mit dem Schweregrad aus
-    /// ASettings.Rules (Vorgabe Warnung, off: keine); AChanged sind volle Pfade, ARoot der Ordner der Konfiguration.
-    /// </summary>
+    /// <summary>Befunde co-change-missing je geänderter Datei A nach dem Abschnitt coChange, mit dem Schweregrad
+    /// aus ASettings.Rules (Vorgabe Warnung, off: keine); AChanged sind volle Pfade, ARoot der Ordner der
+    /// Konfiguration.</summary>
     class function CheckedFiles(const ASettings: TServerSettings; const ARoot: string;
       const AChanged: TArray<string>): TArray<TCheckedFile>; static;
     /// <summary>Hinweis, wenn coChange Regeln hat, die Prüfung aber keine Basis zum Vergleich.</summary>
@@ -64,7 +65,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -86,7 +88,7 @@ const
 
 class function TCoChange.HasRules(const ASettings: TServerSettings): Boolean;
 begin
-  Result := (Length(ASettings.CoChange) > 0) and
+  Result := (Length(TCoChangeSettings.From(ASettings).Rules) > 0) and
     (ASettings.RuleSeverity(cRuleId, TRuleSeverity.Warning) <> TRuleSeverity.Off);
 end;
 
@@ -206,7 +208,7 @@ begin
   end;
   mSlots := TDictionary<string, Integer>.Create;
   try
-    for mMiss in Misses(ASettings.CoChange, RelativePaths(ARoot, AChanged)) do
+    for mMiss in Misses(TCoChangeSettings.From(ASettings).Rules, RelativePaths(ARoot, AChanged)) do
     begin
       if not mSlots.TryGetValue(mMiss.Path, mSlot) then
       begin

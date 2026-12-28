@@ -63,7 +63,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Compiler.Backend;
+  Atlas.Common.Compiler.Backend,
+  Atlas.Common.Compiler.Settings;
 
 { TShellDocumentEvents }
 
@@ -114,7 +115,7 @@ begin
   System.TMonitor.Enter(mCore.Workspaces.Lock);
   try
     mWorkspace := mCore.Workspaces.WorkspaceOf(AFileName);
-    mOnSave := (mWorkspace <> nil) and mWorkspace.Configuration.Settings.Compiler.OnSave;
+    mOnSave := (mWorkspace <> nil) and TCompilerSettings.From(mWorkspace.Configuration.Settings).OnSave;
   finally
     System.TMonitor.Exit(mCore.Workspaces.Lock);
   end;

@@ -13,7 +13,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   TConfigurationParser = class
@@ -46,14 +47,9 @@ uses
   Atlas.Common.Configuration.Sections.General,
   Atlas.Common.Configuration.Sections.Rules,
   Atlas.Common.Configuration.Sections.Assistants,
-  Atlas.Common.Configuration.Sections.Editor,
-  Atlas.Common.Configuration.Sections.Refactoring,
   Atlas.Common.Configuration.Sections.Workflow,
-  Atlas.Common.Configuration.Sections.Sbom,
-  Atlas.Common.Configuration.Sections.CoChange,
   Atlas.Common.Configuration.Sections.Analysis,
   Atlas.Common.Configuration.Sections.Project,
-  Atlas.Common.Configuration.Sections.Suggestion,
   Atlas.Common.Configuration.Sections.TestList,
   Atlas.Common.Configuration.Internals.ScopeData,
   Atlas.Common.Localization.Texts,
@@ -81,9 +77,8 @@ const
 /// <summary>Alle Abschnitte der obersten Ebene: eigene je Thema in einer Unit, dazu die der Features.</summary>
 function AllSections: TArray<TConfigurationSection>;
 begin
-  Result := GeneralSections + RuleSections + AssistantSections + EditorSections + RefactoringSections +
-    WorkflowSections + AnalysisSections + ProjectSections + SuggestionSections + TestListSections + SbomSections +
-    CoChangeSections + TConfigurationSections.All;
+  Result := GeneralSections + RuleSections + AssistantSections + WorkflowSections + AnalysisSections +
+    ProjectSections + TestListSections + TConfigurationSections.All;
 end;
 
 /// <summary>Abschnitt zum Schlüssel AKey; False, wenn es keinen gibt.</summary>

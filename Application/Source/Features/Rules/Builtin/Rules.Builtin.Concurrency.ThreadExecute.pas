@@ -58,7 +58,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.UsesEdits,
@@ -69,7 +68,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

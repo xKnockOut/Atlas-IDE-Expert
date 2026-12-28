@@ -26,7 +26,6 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -38,7 +37,8 @@ uses
   Rules.Builtin.RtlTypePatterns.Tokens,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.RtlTypePatterns.Collections.Shared;
+  Rules.Builtin.RtlTypePatterns.Collections.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TDelimitedTextWithoutStrictRule }
 function TDelimitedTextWithoutStrictRule.Descriptor: TRuleDescriptor;

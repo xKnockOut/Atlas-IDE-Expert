@@ -150,7 +150,8 @@ uses
   Atlas.Tests.RuleAssert,
   Rules.Profiles,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Severity.Contract;
 
 function Routine(const ABody: string; const AHeader: string;
   const AVars: string): string; overload;

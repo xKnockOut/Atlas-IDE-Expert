@@ -53,7 +53,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -63,7 +62,8 @@ uses
   Rules.Builtin.Generics.GenericConstraintViolated,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function Findings(const ASource: string): TArray<TRuleFinding>; overload;
 begin

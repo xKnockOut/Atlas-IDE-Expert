@@ -29,7 +29,6 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
@@ -38,7 +37,8 @@ uses
   Rules.Builtin.Conditions.Jumps,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Conditions.Shared;
+  Rules.Builtin.Conditions.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TInfiniteLoopRule }
 function TInfiniteLoopRule.Descriptor: TRuleDescriptor;

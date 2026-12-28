@@ -91,7 +91,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Common.Checks.Contract,
   Rules.BulkFixRules,
-  Atlas.Common.Pascal.Contract;
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cHelper = 'unit Hilfe;'#13#10#13#10'interface'#13#10#13#10'procedure Tu;'#13#10#13#10'implementation'#13#10#13#10 +

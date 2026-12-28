@@ -131,7 +131,10 @@ uses
   Core.WorkspaceGroup,
   Shell.Composition.Platform,
   Shell.Linter,
-  Atlas.Common.Checks.Contract;
+  Atlas.Common.Checks.Contract,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Testing.TestUnits.Settings,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 { TLinterPartsTests }
 
@@ -400,13 +403,16 @@ var
   mSettings: TServerSettings;
   mSaved: TSavedQuery;
   mQuery: TLinterQueryText;
+  mSavedQuery: TSavedQuerySettings;
 begin
   mSaved := Default(TSavedQuery);
   mSaved.Name := 'Leer';
   mSaved.Query := 'classes where methods = 0';
   mSaved.FailIfAny := True;
   mSettings := TServerSettings.Default;
-  mSettings.Queries := TArray<TSavedQuery>.Create(mSaved);
+  mSavedQuery := TSavedQuerySettings.From(mSettings);
+  mSavedQuery.Items := TArray<TSavedQuery>.Create(mSaved);
+  mSavedQuery.StoreIn(mSettings);
   Assert.IsTrue(TLinterQuery.Resolve('  units  ', False, mSettings, mQuery));
   Assert.AreEqual('units', mQuery.Text);
   Assert.IsFalse(mQuery.FailOnMatch);
@@ -463,12 +469,15 @@ var
   mProject: TCheckProject;
   mSettings: TServerSettings;
   mPrograms: TArray<string>;
+  mTestUnit: TTestUnitSettings;
 begin
   mProject := TLinterIndex.ProjectOf(Path('A.pas'), nil, nil, nil);
   Assert.AreEqual(TPath.GetFullPath(Path('A.pas')), mProject.FileName);
   Assert.AreEqual('', mProject.Name);
   mSettings := TServerSettings.Default;
-  mSettings.TestUnits.Project := TPath.Combine('Tests', 'Alle.dproj');
+  mTestUnit := TTestUnitSettings.From(mSettings);
+  mTestUnit.Project := TPath.Combine('Tests', 'Alle.dproj');
+  mTestUnit.StoreIn(mSettings);
   mPrograms := TLinterAffectedTests.ProgramsOf(FFolder, FFolder, mSettings, nil, nil);
   Assert.AreEqual(1, Integer(Length(mPrograms)));
   Assert.AreEqual(TPath.GetFullPath(Path('Tests\Alle.dpr')), mPrograms[0]);

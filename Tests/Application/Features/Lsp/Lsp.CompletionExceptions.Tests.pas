@@ -9,10 +9,10 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Completion,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Completion.Settings;
 
 type
   [TestFixture]

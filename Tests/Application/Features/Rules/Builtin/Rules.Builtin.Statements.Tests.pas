@@ -242,7 +242,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Statements.Datasets.Shared;
+  Rules.Builtin.Statements.Datasets.Shared,
+  Atlas.Common.Severity.Contract;
 
 function Body(const AStatements: string): string;
 begin

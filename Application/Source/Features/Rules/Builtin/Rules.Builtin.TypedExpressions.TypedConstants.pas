@@ -47,7 +47,6 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -66,7 +65,8 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.TypedExpressions.Shared;
+  Rules.Builtin.TypedExpressions.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TConstantInitializerMismatchRule }
 function TConstantInitializerMismatchRule.Descriptor: TRuleDescriptor;

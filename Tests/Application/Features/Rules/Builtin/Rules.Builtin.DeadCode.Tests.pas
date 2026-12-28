@@ -100,7 +100,9 @@ uses
   Atlas.Common.Configuration.TestSupport,
   Atlas.Tests.Files,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Projects.Contract.Group;
+  Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Severity.Contract,
+  Rules.DeadCode.Settings;
 
 const
   cAppFile = 'C:\P\App.dpr';
@@ -798,10 +800,10 @@ begin
   mSettings := TConfigurationParser.Parse('{"deadCode": {"keepAttributes": ["JsonName"], ' +
     '"keepPatterns": ["*Handler", "T*Plugin"]}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
-  Assert.AreEqual('JsonName', string.Join(',', mSettings.DeadCodeKeepAttributes));
-  Assert.AreEqual('*Handler,T*Plugin', string.Join(',', mSettings.DeadCodeKeepPatterns));
+  Assert.AreEqual('JsonName', string.Join(',', TDeadCodeSettings.From(mSettings).KeepAttributes));
+  Assert.AreEqual('*Handler,T*Plugin', string.Join(',', TDeadCodeSettings.From(mSettings).KeepPatterns));
   mSettings := TServerSettings.Default;
-  Assert.AreEqual(0, Integer(Length(mSettings.DeadCodeKeepAttributes)));
+  Assert.AreEqual(0, Integer(Length(TDeadCodeSettings.From(mSettings).KeepAttributes)));
   TConfigurationParser.Parse('{"deadCode": {"keepAttributes": "JsonName", "keepPatterns": [1], "x": 1}}', mIssues);
   Assert.AreEqual(3, Integer(Length(mIssues)));
   TConfigurationParser.Parse('{"deadCode": [], "rules": {"uses-cycle": {"implementation": "ja"}, ' +

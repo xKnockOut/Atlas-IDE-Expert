@@ -172,7 +172,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Semantics.ControlFlow,
   Atlas.Common.Pascal.FlowSignatures,

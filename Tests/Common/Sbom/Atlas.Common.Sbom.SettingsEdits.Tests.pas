@@ -1,6 +1,6 @@
-﻿unit Atlas.Common.Configuration.SbomEdits.Tests;
+﻿unit Atlas.Common.Sbom.SettingsEdits.Tests;
 
-// Tests von Atlas.Common.Configuration.SbomEdits (#3614): ein Eintrag in sbom.components einer atlas.json in allen
+// Tests von Atlas.Common.Sbom.SettingsEdits (#3614): ein Eintrag in sbom.components einer atlas.json in allen
 // Lagen (ohne sbom, ohne components, mit Liste, leeres Objekt, Komma am Ende, Kommentare, CRLF); jedes Ergebnis wird
 // mit dem Parser der Einstellungen zurückgelesen. SetComponent (#3618) ersetzt den Eintrag mit demselben match.
 
@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Sbom.Contract;
 
 type
   [TestFixture]
@@ -58,8 +58,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.SbomEdits,
-  Atlas.Common.Configuration.TestSupport;
+  Atlas.Common.Sbom.SettingsEdits,
+  Atlas.Common.Configuration.TestSupport,
+  Atlas.Common.Sbom.Settings;
 
 function TConfigurationSbomEditsTests.EntryOf(const AMatch, AVersion, ALicense: string): TSbomComponentSetting;
 begin
@@ -88,7 +89,7 @@ end;
 
 function TConfigurationSbomEditsTests.Components(const AText: string): TArray<TSbomComponentSetting>;
 begin
-  Result := SettingsOf(AText).SbomComponents;
+  Result := TSbomSettings.From(SettingsOf(AText)).Components;
 end;
 
 procedure TConfigurationSbomEditsTests.AddsSectionWhenSbomIsMissing;

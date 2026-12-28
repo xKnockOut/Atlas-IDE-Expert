@@ -31,12 +31,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract,
   Rules.Related,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Regel, die einen Treffer mit ACount weiteren Stellen und der Konfidenz AConfidence meldet.</summary>

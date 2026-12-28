@@ -53,7 +53,8 @@ uses
   Atlas.Common.Sbom.Contract,
   Adapters.Sbom.Files,
   Atlas.Tests.PeFile,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.Common.Sbom.Settings;
 
 const
   cProgram =
@@ -209,6 +210,7 @@ end;
 
 function TSbomDiskProject.SpringSettings(const AVersion, ALicense: string): TServerSettings;
 var
+  mSbom: TSbomSettings;
   mEntry: TSbomComponentSetting;
 begin
   mEntry := Default(TSbomComponentSetting);
@@ -216,7 +218,9 @@ begin
   mEntry.Version := AVersion;
   mEntry.License := ALicense;
   Result := TServerSettings.Default;
-  Result.SbomComponents := [mEntry];
+  mSbom := TSbomSettings.From(Result);
+  mSbom.Components := [mEntry];
+  mSbom.StoreIn(Result);
 end;
 
 class function TSbomDiskProject.DiskHost: TCoreSbomHost;

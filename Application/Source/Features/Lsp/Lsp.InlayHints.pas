@@ -26,12 +26,12 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Hover;
+  Lsp.Hover,
+  Lsp.InlayHints.Settings;
 
 type
   TInlayHint = record

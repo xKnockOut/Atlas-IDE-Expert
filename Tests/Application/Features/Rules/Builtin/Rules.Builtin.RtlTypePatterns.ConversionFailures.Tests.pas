@@ -63,11 +63,11 @@ uses
   System.SysUtils,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.TextChanges,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Builtin.RtlTypePatterns.Conversions,
   Rules.Builtin.RtlTypePatterns.ConversionFailures,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit der Routine Run, deren Rumpf ABody ist; AExtra steht vor Run (Konstanten, eigene Routinen).</summary>
 function Source(const ABody: string; const AExtra: string = ''): string;

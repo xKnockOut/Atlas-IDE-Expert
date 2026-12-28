@@ -25,7 +25,6 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Rules.Registry,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
@@ -35,7 +34,8 @@ uses
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Unicode.Runs;
+  Rules.Builtin.Unicode.Runs,
+  Atlas.Common.Severity.Contract;
 
 type
   {$SCOPEDENUMS ON}

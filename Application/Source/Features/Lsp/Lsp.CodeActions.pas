@@ -24,7 +24,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Configuration.Contract,
-  Lsp.Contract;
+  Lsp.Contract,
+  Atlas.Common.Semantics.Contract;
 
 type
   /// <summary>Aktionen in Formulardateien, z. B. binär gespeicherte in Text umwandeln (#122).</summary>
@@ -115,8 +116,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Text.PathKeys,
-  Atlas.Common.CodeActions.Json,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.CodeActions.Json;
 
 {$SCOPEDENUMS ON}
 

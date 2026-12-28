@@ -31,13 +31,13 @@ uses
   System.Math,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Style.Shared;
+  Rules.Builtin.Style.Shared,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Eine Seite des Vergleichs: UpperCase(X), X.ToLower …</summary>

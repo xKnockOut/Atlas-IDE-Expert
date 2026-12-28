@@ -39,11 +39,11 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.CodeActions.Contract,
   Editing.CodeActions,
-  Atlas.Common.Pascal.StringLiterals;
+  Atlas.Common.Pascal.StringLiterals,
+  Atlas.Common.Pascal.Contract;
 
 /// <summary>StringLiteralActions mit den Token von AText.</summary>
 function LiteralActions(const AText: string; const ARange: TTextRange): TArray<TCodeAction>;

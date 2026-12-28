@@ -30,7 +30,6 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclaredTypes,
@@ -38,7 +37,8 @@ uses
   Rules.Builtin.Style.Tokens,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Style.Shared;
+  Rules.Builtin.Style.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TBoolCompareRule }
 function TBoolCompareRule.Descriptor: TRuleDescriptor;

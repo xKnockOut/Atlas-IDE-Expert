@@ -50,7 +50,8 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
-  Core.Sbom.Vulnerabilities;
+  Core.Sbom.Vulnerabilities,
+  Atlas.Common.Sbom.Settings;
 
 procedure TCoreSbomVulnerabilitiesTests.Setup;
 begin
@@ -82,10 +83,13 @@ end;
 procedure TCoreSbomVulnerabilitiesTests.OffTouchesNothing;
 var
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mEntries: TArray<TCoreSbomEntry>;
 begin
   mSettings := TFakeOsv.SpringSettings(FProject);
-  mSettings.SbomVulnerabilities := TServerSettings.Default.SbomVulnerabilities;
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.Vulnerabilities := TSbomSettings.Default.Vulnerabilities;
+  mSbom.StoreIn(mSettings);
   mEntries := EntriesOf(mSettings, TFakeOsv.Host(FHold));
   Assert.IsFalse(mEntries[0].Vulnerabilities.Done);
   Assert.AreEqual(0, Integer(FHttp.Bodies.Count));
@@ -122,11 +126,14 @@ end;
 procedure TCoreSbomVulnerabilitiesTests.CacheHoursComeFromTheSettings;
 var
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mHost: TCoreSbomHost;
   mDay: TDateTime;
 begin
   mSettings := TFakeOsv.SpringSettings(FProject);
-  mSettings.SbomVulnerabilityCacheHours := 2;
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.VulnerabilityCacheHours := 2;
+  mSbom.StoreIn(mSettings);
   mHost := TFakeOsv.Host(FHold, TMemoryVulnerabilityCache.Create);
   mDay := EncodeDate(2026, 12, 15);
   EntriesOf(mSettings, HostAt(mHost, mDay));

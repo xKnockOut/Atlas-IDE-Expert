@@ -40,7 +40,8 @@ uses
   Core.Linter.Files,
   Atlas.Common.Localization.Texts,
   Core.Workspace.Listings,
-  Atlas.Common.Documents.AtomicFile;
+  Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.Hotspots.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -102,7 +103,7 @@ var
   mError: string;
 begin
   mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
-  if not mSettings.HotspotsEnabled then
+  if not THotspotSettings.From(mSettings).Enabled then
   begin
     TLinterOutput.Error(cTexts[TLinterHotspotsText.Off].Text);
     Exit(TFindingsOutput.cExitFailure);

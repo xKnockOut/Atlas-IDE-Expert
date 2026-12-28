@@ -101,10 +101,10 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Coverage,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Semantics.References,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Common.Semantics.References.Settings;
 
 const
   cBasisFile = 'C:\P\Basis.pas';

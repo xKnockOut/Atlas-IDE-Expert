@@ -66,7 +66,9 @@ uses
   Mcp.Tools.Changes,
   Shell.Composition.Platform,
   Shell.Mcp.Services,
-  Core.Workspace.Listings;
+  Core.Workspace.Listings,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.History.CoChange.Settings;
 
 type
   /// <summary>Versionsverwaltung mit festen geänderten Dateien; mit AError ohne Arbeitskopie.</summary>
@@ -174,13 +176,16 @@ end;
 /// <summary>Einstellungen mit der Regel README.md ⇒ README_DE.md.</summary>
 function ReadmeSettings: TServerSettings;
 var
+  mCoChange: TCoChangeSettings;
   mRule: TCoChangeRule;
 begin
   mRule := Default(TCoChangeRule);
   mRule.When := 'README.md';
   mRule.Partners := ['README_DE.md'];
   Result := TServerSettings.Default;
-  Result.CoChange := [mRule];
+  mCoChange := TCoChangeSettings.From(Result);
+  mCoChange.Rules := [mRule];
+  mCoChange.StoreIn(Result);
 end;
 
 { TMcpCoChangeTests }

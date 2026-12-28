@@ -49,13 +49,13 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Hotspots.Contract,
   Atlas.Tests.CancelAfter,
   Atlas.Text.Json,
-  Lsp.ChangesCheck;
+  Lsp.ChangesCheck,
+  Atlas.Common.Severity.Contract;
 
 { TLspChangesCheckTests }
 

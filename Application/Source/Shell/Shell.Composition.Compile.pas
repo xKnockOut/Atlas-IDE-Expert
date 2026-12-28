@@ -113,11 +113,11 @@ uses
   System.Math,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.OutputParser,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Text.LogMarks,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Compiler.Settings;
 
 type
 {$SCOPEDENUMS ON}

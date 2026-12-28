@@ -37,7 +37,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
@@ -52,7 +51,8 @@ uses
   Rules.Builtin.SenderCasts.Casts,
   Rules.Builtin.VclClasses,
   Rules.Derived,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

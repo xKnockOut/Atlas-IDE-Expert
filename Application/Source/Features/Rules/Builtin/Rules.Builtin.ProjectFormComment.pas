@@ -44,7 +44,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
@@ -57,7 +56,8 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectFileEdits,
   Rules.Builtin.Forms,
-  Rules.Builtin.ProjectFiles;
+  Rules.Builtin.ProjectFiles,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

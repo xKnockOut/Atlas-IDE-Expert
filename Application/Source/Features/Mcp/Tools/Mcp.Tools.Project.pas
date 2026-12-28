@@ -53,7 +53,10 @@ uses
   Atlas.Common.Findings.Contract,
   Mcp.Contract.TextChecks,
   Atlas.Text.Names,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Semantics.Hints.Settings,
+  Atlas.Common.Query.Settings,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -240,7 +243,7 @@ end;
 /// Kurzformen wie "@examples TFoo" (#3924) schreibt die Auswertung aus.</summary>
 function QueryTextOf(const ASettings: TServerSettings; const AText: string): string;
 begin
-  if not TQueryParser.TryResolve(ASettings.Queries, AText, Result) then
+  if not TQueryParser.TryResolve(TSavedQuerySettings.From(ASettings).Items, AText, Result) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpProjectText.NoSavedQuery].Fmt([Copy(AText, 2, MaxInt)]));
   end;
@@ -309,7 +312,7 @@ var
   mResult: TQueryResult;
 begin
   mSettings := AContext.Workspace.Settings;
-  if not mSettings.QueryEnabled then
+  if not TQuerySettings.From(mSettings).Enabled then
   begin
     raise EMcpToolError.Create(cTexts[TMcpProjectText.QueriesOff].Text);
   end;
@@ -493,7 +496,7 @@ begin
   begin
     raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageNumber].Fmt(['limit', 1]));
   end;
-  Result.BodyDocs := AContext.Workspace.Settings.Hints.XmlDocAtBody;
+  Result.BodyDocs := THintSettings.From(AContext.Workspace.Settings).XmlDocAtBody;
 end;
 
 function DocCoverageFiles(const AContext: TMcpToolContext; const AArguments: TJSONObject;

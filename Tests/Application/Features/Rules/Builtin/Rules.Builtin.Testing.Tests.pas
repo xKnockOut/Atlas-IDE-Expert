@@ -45,7 +45,8 @@ uses
   Rules.Contract,
   Rules.Builtin.Testing,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function TestUnit(const ABody: string): string;
 begin

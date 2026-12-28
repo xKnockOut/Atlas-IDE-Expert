@@ -25,7 +25,7 @@ uses
   System.StrUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,

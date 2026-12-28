@@ -40,7 +40,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Sbom.Vulnerabilities;
+  Atlas.Common.Sbom.Vulnerabilities,
+  Atlas.Common.Sbom.Settings;
 
 { TCoreSbomVulnerabilities }
 
@@ -50,7 +51,7 @@ var
   mOptions: TSbomCheckOptions;
 begin
   Result := Default(TSbomVulnerabilityReport);
-  if ASettings.SbomVulnerabilities = TSbomVulnerabilitySource.Off then
+  if TSbomSettings.From(ASettings).Vulnerabilities = TSbomVulnerabilitySource.Off then
   begin
     Exit;
   end;
@@ -61,9 +62,9 @@ begin
     mOptions.Cache := AHost.Cache();
   end;
   mOptions.LimitMs := ATimeoutSeconds * MSecsPerSec;
-  mOptions.CacheHours := ASettings.SbomVulnerabilityCacheHours;
+  mOptions.CacheHours := TSbomSettings.From(ASettings).VulnerabilityCacheHours;
   mOptions.Now := AHost.UtcNow;
-  mOptions.KnownLibraries := ASettings.SbomKnownLibraries;
+  mOptions.KnownLibraries := TSbomSettings.From(ASettings).KnownLibraries;
   Result := TSbomVulnerabilities.Check(ADocument, mOptions);
 end;
 

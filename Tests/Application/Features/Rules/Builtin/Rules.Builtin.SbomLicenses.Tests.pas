@@ -47,7 +47,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Licenses.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract,
@@ -55,7 +54,8 @@ uses
   Rules.Builtin.ProjectFiles.Tests,
   Rules.Builtin.SbomLicenses,
   Atlas.Tests.FixedLibraries,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 const
   /// <summary>Eine Unit mit Einträgen aus C:\Lib (Zeilen ab 0: 3 und 6).</summary>

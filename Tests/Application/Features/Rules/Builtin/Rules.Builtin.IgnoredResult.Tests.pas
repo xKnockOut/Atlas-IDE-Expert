@@ -44,14 +44,14 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.PureRoutines,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Catalog,
   Rules.Builtin.IgnoredResult,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.SourceText,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit der Routine Lauf, deren Rumpf ABody ist; S und Pfad: string, Zahl: Integer.</summary>
 function Source(const ABody: string): string;

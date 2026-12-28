@@ -136,7 +136,8 @@ uses
   Atlas.Tests.LspRules,
   Lsp.DiagnosticItems,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Atlas.Common.Severity.Contract;
 
 function CompilerMessage(ALine, AColumn: Integer; ASeverity: TCompilerSeverity): TCompilerMessage;
 begin

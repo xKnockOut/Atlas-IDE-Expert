@@ -115,7 +115,8 @@ uses
   Atlas.Common.Sbom.Root,
   Atlas.Common.Sbom.Vulnerabilities,
   Core.Bootstrap,
-  Core.ProjectInstallation;
+  Core.ProjectInstallation,
+  Atlas.Common.Sbom.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -464,7 +465,7 @@ end;
 /// in der Maske.</summary>
 function TSbomJob.SettingsFor: TArray<TSbomComponentSetting>;
 begin
-  Result := TCoreSbom.ExpandedSettings(FSettings.SbomComponents, MacroVariables);
+  Result := TCoreSbom.ExpandedSettings(TSbomSettings.From(FSettings).Components, MacroVariables);
 end;
 
 /// <summary>Zieldatei: bei einer Gruppe oder einem Ordner als Ziel der Vorgabename dort, sonst die genannte Datei;

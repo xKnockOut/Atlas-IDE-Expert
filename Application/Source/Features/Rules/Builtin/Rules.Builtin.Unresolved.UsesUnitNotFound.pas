@@ -56,7 +56,6 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Fuzzy,
   Atlas.Common.Projects.DprojEditor,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Semantics.UnresolvedNames,
@@ -66,7 +65,8 @@ uses
   Rules.Trees,
   Rules.Builtin.Unresolved.Shared,
   System.Generics.Collections,
-  Atlas.Common.Pascal.UsesClauses;
+  Atlas.Common.Pascal.UsesClauses,
+  Atlas.Common.Severity.Contract;
 
 { TUsesUnitNotFoundRule }
 function TUsesUnitNotFoundRule.Descriptor: TRuleDescriptor;

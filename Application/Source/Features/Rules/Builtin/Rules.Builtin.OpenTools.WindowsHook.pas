@@ -63,7 +63,7 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Projects.Contract.Group,
   Rules.Derived,
   Rules.Trees,

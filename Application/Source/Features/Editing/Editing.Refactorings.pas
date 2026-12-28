@@ -44,7 +44,8 @@ uses
   Atlas.Common.CodeActions.Contract,
   Editing.Extract,
   Editing.WithResolution,
-  Editing.Inlining;
+  Editing.Inlining,
+  Atlas.Common.Semantics.Contract;
 
 type
   TRefactoringContext = record

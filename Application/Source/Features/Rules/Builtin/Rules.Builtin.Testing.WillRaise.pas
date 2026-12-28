@@ -38,7 +38,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.NameResolver,
@@ -48,7 +47,8 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Derived,
   Rules.TypedScope,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

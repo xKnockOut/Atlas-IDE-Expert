@@ -24,7 +24,6 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Rules.Registry,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
@@ -34,7 +33,8 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Unicode.FileEncodingUnsupported,
-  Rules.Builtin.Unicode.Runs;
+  Rules.Builtin.Unicode.Runs,
+  Atlas.Common.Severity.Contract;
 
 function HasIllegalChar(const AText: string): Boolean;
 var

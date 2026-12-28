@@ -37,7 +37,6 @@ uses
   System.Generics.Collections,
   System.RegularExpressions,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.FlowSignatures,
@@ -51,7 +50,8 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

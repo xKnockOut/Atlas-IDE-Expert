@@ -21,14 +21,14 @@ uses
   System.Classes,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.UnresolvedNames,
   Mcp.Contract,
   Mcp.ReferenceReport,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Semantics.References.Settings;
 
 {$SCOPEDENUMS ON}
 

@@ -7,8 +7,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Configuration.Contract,
-  Shell.Composition.EditorCommands;
+  Shell.Composition.EditorCommands,
+  Atlas.Common.Pascal.Contract;
 
 type
   [TestFixture]

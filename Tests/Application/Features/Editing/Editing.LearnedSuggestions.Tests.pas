@@ -57,13 +57,13 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.Diagnostics,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Extractor.Patterns,
   Editing.LearnedSuggestions,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Editing.LearnedSuggestions.Settings;
 
 function UnitWith(const AName, ABody: string): string;
 begin

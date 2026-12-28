@@ -35,12 +35,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.InactiveRegions,
   Rules.Contract,
   Rules.Builtin.ProjectDefineScope,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cHaupt = 'unit Haupt;'#13#10'interface'#13#10'implementation'#13#10'{$IFDEF KASSE_DEMO}'#13#10 +

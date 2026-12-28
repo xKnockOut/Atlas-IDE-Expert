@@ -63,7 +63,8 @@ uses
   Rules.Engine,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.TreeUnits;
+  Atlas.Common.Semantics.TreeUnits,
+  Atlas.Common.Severity.Contract;
 
 const
   cFileName = 'C:\P\Haupt.pas';

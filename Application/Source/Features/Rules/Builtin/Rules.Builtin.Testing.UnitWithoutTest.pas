@@ -46,7 +46,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,

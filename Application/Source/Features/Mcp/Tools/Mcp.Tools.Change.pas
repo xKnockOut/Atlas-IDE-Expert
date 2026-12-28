@@ -35,7 +35,9 @@ uses
   Atlas.Common.Hotspots.Report,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Architecture.Settings,
+  Atlas.Common.Hotspots.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -240,7 +242,7 @@ begin
   Result.Title := ExtractFileName(AContext.Root);
   Result.Root := AContext.Root;
   Result.Namespaces := AContext.Workspace.Namespaces;
-  if ASettings.ArchitectureScope = 'project' then
+  if TArchitectureSettings.From(ASettings).Scope = 'project' then
   begin
     Result.Files := AContext.Workspace.ProjectFiles;
   end
@@ -283,7 +285,7 @@ var
   mLimit: Integer;
 begin
   mSettings := AContext.Workspace.Settings;
-  if not mSettings.HotspotsEnabled then
+  if not THotspotSettings.From(mSettings).Enabled then
   begin
     raise EMcpToolError.Create(cTexts[TMcpChangeText.HotspotsOff].Text);
   end;

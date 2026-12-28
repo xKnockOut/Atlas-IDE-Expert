@@ -97,7 +97,9 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Hotspots.Analysis,
   Atlas.Common.Hotspots.Service,
-  Atlas.Common.Architecture.UsesGraph.Tests;
+  Atlas.Common.Architecture.UsesGraph.Tests,
+  Atlas.Common.Architecture.Settings,
+  Atlas.Common.Hotspots.Settings;
 
 function HotspotNow: TDateTime;
 begin
@@ -712,14 +714,20 @@ procedure THotspotServiceTests.RequestFromSettings;
 var
   mSettings: TServerSettings;
   mRequest, mOther: THotspotRequest;
+  mHotspot: THotspotSettings;
+  mArchitecture: TArchitectureSettings;
 begin
   mSettings := TServerSettings.Default;
-  Assert.IsTrue(mSettings.HotspotsEnabled);
-  Assert.AreEqual(12, mSettings.HotspotsMonths);
-  Assert.AreEqual(5, mSettings.HotspotsCouplingMinCommits);
-  mSettings.HotspotsMonths := 6;
-  mSettings.HotspotsCouplingMinCommits := 9;
-  mSettings.ArchitectureExclude := ['Tests/**'];
+  Assert.IsTrue(THotspotSettings.From(mSettings).Enabled);
+  Assert.AreEqual(12, THotspotSettings.From(mSettings).Months);
+  Assert.AreEqual(5, THotspotSettings.From(mSettings).CouplingMinCommits);
+  mHotspot := THotspotSettings.From(mSettings);
+  mHotspot.Months := 6;
+  mHotspot.CouplingMinCommits := 9;
+  mHotspot.StoreIn(mSettings);
+  mArchitecture := TArchitectureSettings.From(mSettings);
+  mArchitecture.Exclude := ['Tests/**'];
+  mArchitecture.StoreIn(mSettings);
   mRequest := THotspotRequest.FromSettings(mSettings);
   Assert.AreEqual(6, mRequest.Options.Months);
   Assert.AreEqual(9, mRequest.Options.MinSharedCommits);

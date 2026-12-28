@@ -25,10 +25,10 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Editing.TestUnits,
-  Editing.TestDrafts;
+  Editing.TestDrafts,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 type
   /// <summary>Datei zu einem Unit-Namen (Index, Suchpfad); '' wenn unbekannt.</summary>

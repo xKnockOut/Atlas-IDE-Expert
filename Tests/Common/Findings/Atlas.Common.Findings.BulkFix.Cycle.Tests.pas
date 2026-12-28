@@ -34,10 +34,10 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.BulkFix,
-  Atlas.Common.Findings.BulkFix.TestSupport;
+  Atlas.Common.Findings.BulkFix.TestSupport,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Korrektur einer Regel: ist der ganze Text AFrom, wird er ATo.</summary>

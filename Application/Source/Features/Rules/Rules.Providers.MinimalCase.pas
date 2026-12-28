@@ -44,7 +44,6 @@ uses
   Atlas.Text.Anchors.Line,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Findings.MinimalCase,
   Atlas.Common.Findings.MinimalCase.Contract,
@@ -61,7 +60,8 @@ uses
   Atlas.Common.Localization.Texts,
   Rules.Contract,
   Rules.Catalog,
-  Rules.Engine;
+  Rules.Engine,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

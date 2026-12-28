@@ -37,7 +37,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts,
   Rules.Trees;

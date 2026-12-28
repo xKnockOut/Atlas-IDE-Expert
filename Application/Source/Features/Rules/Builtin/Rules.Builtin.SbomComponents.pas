@@ -36,15 +36,16 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.SbomEdits,
+  Atlas.Common.Sbom.SettingsEdits,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Projects.Paths,
   Atlas.Text.Lines,
-  Rules.Builtin.ProjectUnits;
+  Rules.Builtin.ProjectUnits,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Sbom.Contract;
 
 {$SCOPEDENUMS ON}
 

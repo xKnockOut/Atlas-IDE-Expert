@@ -40,7 +40,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Contract,
   Editing.SlashCommands,
@@ -48,7 +47,8 @@ uses
   Editing.MaintenanceCommands,
   Rules.Builtin.SlashCommands,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Meldet "probe-line" in jeder Zeile mit "X := 1".</summary>

@@ -22,10 +22,10 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Completion.Settings;
 
 type
   /// <summary>Alles, was die Fälle der Vervollständigung je Anfrage brauchen (4.2 Schritt 4).

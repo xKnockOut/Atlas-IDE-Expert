@@ -122,7 +122,11 @@ uses
   Core.Linter.CorpusJob,
   Core.TemporaryWorktree,
   Shell.Linter,
-  Atlas.Common.Checks.Contract;
+  Atlas.Common.Checks.Contract,
+  Atlas.Common.Semantics.References.Settings,
+  Atlas.Common.Semantics.Navigation.Settings,
+  Atlas.Common.Semantics.Hints.Settings,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 function NewProcess: ICompilerProcess;
 begin
@@ -232,13 +236,13 @@ begin
   Result.XmlDocAtBodyFunc :=
     function: Boolean
     begin
-      Result := AWorkspace.Configuration.Settings.Hints.XmlDocAtBody;
+      Result := THintSettings.From(AWorkspace.Configuration.Settings).XmlDocAtBody;
     end;
   // Wirkungen unter Routinen (#3928): hints.effects des Arbeitsbereichs.
   Result.EffectsFunc :=
     function: Boolean
     begin
-      Result := AWorkspace.Configuration.Settings.Hints.Effects;
+      Result := THintSettings.From(AWorkspace.Configuration.Settings).Effects;
     end;
   Result.PackageOf :=
     function(const AUnitName: string): string
@@ -255,7 +259,7 @@ var
   mInfo: TProjectInfo;
 begin
   Result := '';
-  mProject := ASettings.TestUnits.Project;
+  mProject := TTestUnitSettings.From(ASettings).Project;
   if (mProject <> '') and not TPath.IsPathRooted(mProject) then
   begin
     mProject := TPath.Combine(ARoot, mProject);
@@ -304,11 +308,12 @@ begin
     begin
       mSettings := AWorkspace.Configuration.Settings;
       Result := TImpactOptions.Default;
-      Result.Depth := mSettings.Navigation.ImpactDepth;
-      Result.References := mSettings.References;
+      Result.Depth := TNavigationSettings.From(mSettings).ImpactDepth;
+      Result.References := TReferenceSettings.From(mSettings);
       // Kein Watchdog wie im LSP: großzügig, die Antwort meldet das erreichte Limit.
       Result.TimeoutMs := 60000;
-      Result.Tests := TImpactTestScope.FromProgram(mSettings.TestUnits.Pattern, TestProgramText(mSettings, mRoot));
+      Result.Tests :=
+        TImpactTestScope.FromProgram(TTestUnitSettings.From(mSettings).Pattern, TestProgramText(mSettings, mRoot));
     end;
 end;
 
@@ -318,7 +323,7 @@ begin
   Result :=
     function(const AUri: string): TReferenceSettings
     begin
-      Result := AWorkspace.Configuration.Settings.References;
+      Result := TReferenceSettings.From(AWorkspace.Configuration.Settings);
     end;
 end;
 

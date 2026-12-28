@@ -126,7 +126,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.TypedExpressions,
   Rules.Builtin.TypedExpressions.TypedConstants,
   Rules.Builtin.TypedExpressions.SuspiciousStringPointerCast,
@@ -137,7 +136,8 @@ uses
   Atlas.Tests.RuleAssert,
   System.Diagnostics,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Routine Pruefen mit den Deklarationen ADecls (var-Abschnitt) und den Anweisungen ABody.</summary>
 function Routine(const ADecls, ABody: string): string;

@@ -19,7 +19,8 @@ uses
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Rationale.Contract;
+  Atlas.Common.Rationale.Contract,
+  Atlas.Common.Semantics.Hints.Settings;
 
 type
   /// <summary>Einstellungen für Begründungen in Hover und MCP.</summary>
@@ -110,11 +111,14 @@ end;
 
 class function TRationaleOptions.FromSettings(const ASettings: TServerSettings;
   const ARoot: string): TRationaleOptions;
+var
+  mHint: THintSettings;
 begin
-  Result.Enabled := ASettings.Hints.Rationale;
-  Result.Markers := TRationaleSelection.Markers(ASettings.Hints);
+  mHint := THintSettings.From(ASettings);
+  Result.Enabled := mHint.Rationale;
+  Result.Markers := TRationaleSelection.Markers(mHint);
   Result.Excluded := TTodoKeywords.FromSettings(ASettings);
-  Result.AdrFolder := TRationaleSelection.AdrFolder(ASettings.Hints.AdrFolder, ARoot);
+  Result.AdrFolder := TRationaleSelection.AdrFolder(mHint.AdrFolder, ARoot);
 end;
 
 { TRationaleSelection }

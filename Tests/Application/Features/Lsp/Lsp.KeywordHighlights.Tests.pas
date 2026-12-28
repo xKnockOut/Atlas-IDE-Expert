@@ -34,10 +34,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Lsp.KeywordHighlights;
+  Lsp.KeywordHighlights,
+  Lsp.Highlight.Settings;
 
 /// <summary>Bereiche als "Zeile:Spalte" (0-basiert), durch Leerzeichen getrennt.</summary>
 function Run(const ASource: string; ALine, ACharacter: Integer; const ASettings: THighlightSettings;

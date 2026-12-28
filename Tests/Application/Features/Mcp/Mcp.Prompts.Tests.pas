@@ -78,7 +78,9 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 const
   cFormText =
@@ -372,8 +374,11 @@ end;
 procedure TMcpPromptsTests.WriteTestsEmbedsDeclarationCallersAndImpact;
 var
   mText: string;
+  mTestUnit: TTestUnitSettings;
 begin
-  FSettings.TestUnits.Pattern := 'Test.{unit}';
+  mTestUnit := TTestUnitSettings.From(FSettings);
+  mTestUnit.Pattern := 'Test.{unit}';
+  mTestUnit.StoreIn(FSettings);
   mText := Get('write_tests', '{"name":"TAuftrag.Speichern"}');
   Assert.Contains(mText, 'Ergebnis get_declaration');
   Assert.Contains(mText, '"direction":"incoming"');

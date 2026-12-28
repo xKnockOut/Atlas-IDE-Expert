@@ -71,7 +71,8 @@ uses
   Atlas.Common.Semantics.OwnedFields,
   Rules.Builtin.FreeFields,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cText = 'unit U;'#10'interface'#10'type'#10'  TFoo = class'#10'  private'#10'    FList: TStringList;'#10 +

@@ -39,13 +39,13 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.CommandLines,
   Atlas.Common.Checks.Contract.Refactorings,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -30,14 +30,14 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Lines,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Text.ConflictMarkers.Contract,
   Atlas.Text.ConflictMarkers,
   Atlas.Common.Documents.ConflictRanges,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
-  Rules.Conflicts;
+  Rules.Conflicts,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

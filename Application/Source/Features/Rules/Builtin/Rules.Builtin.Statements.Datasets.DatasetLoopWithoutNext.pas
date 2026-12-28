@@ -28,13 +28,13 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Text.Lines,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Statements.Datasets.Shared;
+  Rules.Builtin.Statements.Datasets.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   // Methoden, die den Datensatzzeiger weiterbewegen oder die Schleife über Eof beenden.

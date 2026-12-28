@@ -31,7 +31,6 @@ uses
   System.Generics.Collections,
   Rules.Derived,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.RoutineSignatures,
@@ -40,7 +39,8 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Constants.Shared;
+  Rules.Builtin.Constants.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TDefaultParameterInvalidRule }
 function TDefaultParameterInvalidRule.Descriptor: TRuleDescriptor;

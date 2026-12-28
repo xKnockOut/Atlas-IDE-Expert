@@ -143,7 +143,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin,
   Rules.Builtin.TypeChecks,
   Rules.Builtin.TypeChecks.Types,
@@ -154,7 +153,8 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Index mit System (TObject, TArray&lt;T&gt;).</summary>
 function SystemIndex: ISymbolIndex;

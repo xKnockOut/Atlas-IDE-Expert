@@ -61,7 +61,12 @@ uses
   Shell.Composition.Platform,
   Shell.Composition.StatusPage,
   Shell.Mcp.Services,
-  Shell.Mcp.ServerSetup;
+  Shell.Mcp.ServerSetup,
+  Atlas.Common.Semantics.Navigation.Settings,
+  Atlas.Common.Testing.Settings,
+  Atlas.Common.Architecture.Settings,
+  Atlas.Common.Hotspots.Settings,
+  Atlas.Common.Query.Settings;
 
 { TMcpServerSetupTests }
 
@@ -74,16 +79,31 @@ procedure TMcpServerSetupTests.DisabledFeaturesDisableTheirTools;
 var
   mMcp: TMcpSettings;
   mSettings: TServerSettings;
+  mArchitecture: TArchitectureSettings;
+  mHotspot: THotspotSettings;
+  mNavigation: TNavigationSettings;
+  mTests: TTestsSettings;
+  mQuery: TQuerySettings;
 begin
   mSettings := TServerSettings.Default;
   mMcp := TMcpSettings.Defaults;
   mMcp.DisabledTools := TArray<string>.Create('format_code');
   mMcp.StoreIn(mSettings);
-  mSettings.ArchitectureEnabled := False;
-  mSettings.HotspotsEnabled := False;
-  mSettings.Navigation.SymbolPath := False;
-  mSettings.Tests.Affected := False;
-  mSettings.QueryEnabled := False;
+  mArchitecture := TArchitectureSettings.From(mSettings);
+  mArchitecture.Enabled := False;
+  mArchitecture.StoreIn(mSettings);
+  mHotspot := THotspotSettings.From(mSettings);
+  mHotspot.Enabled := False;
+  mHotspot.StoreIn(mSettings);
+  mNavigation := TNavigationSettings.From(mSettings);
+  mNavigation.SymbolPath := False;
+  mNavigation.StoreIn(mSettings);
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := False;
+  mTests.StoreIn(mSettings);
+  mQuery := TQuerySettings.From(mSettings);
+  mQuery.Enabled := False;
+  mQuery.StoreIn(mSettings);
   Assert.AreEqual('format_code,get_architecture,get_hotspots,find_path,get_affected_tests,query_code',
     string.Join(',', DisabledTools(mSettings)));
 end;

@@ -9,11 +9,11 @@ interface
 uses
   System.JSON,
   DUnitX.TestFramework,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Lsp.Commands,
   Shell.Composition.Refactorings.Services,
-  Shell.Composition.Refactorings;
+  Shell.Composition.Refactorings,
+  Atlas.Common.Semantics.Contract;
 
 type
   [TestFixture]

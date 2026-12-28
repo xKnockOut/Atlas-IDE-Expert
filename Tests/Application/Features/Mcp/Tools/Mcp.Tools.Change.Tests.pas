@@ -76,7 +76,9 @@ uses
   Mcp.Contract.CommitMessage,
   Mcp.Contract.Vcs,
   Mcp.Tools.Context,
-  Mcp.Tools.Change;
+  Mcp.Tools.Change,
+  Atlas.Common.Architecture.Settings,
+  Atlas.Common.Hotspots.Settings;
 
 type
   /// <summary>Merkt sich die letzte Anfrage.</summary>
@@ -318,9 +320,12 @@ procedure TMcpHotspotsToolTests.ScopeProjectSkipsOtherProjects;
 var
   mSettings: TServerSettings;
   mText: string;
+  mArchitecture: TArchitectureSettings;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.ArchitectureScope := 'project';
+  mArchitecture := TArchitectureSettings.From(mSettings);
+  mArchitecture.Scope := 'project';
+  mArchitecture.StoreIn(mSettings);
   Prepare(mSettings, True);
   FBench.Workspace.OwnFiles := [UsesUnit('Klein', nil, nil).FileName];
   mText := FBench.Text('get_hotspots', '{}');
@@ -333,12 +338,15 @@ end;
 procedure TMcpHotspotsToolTests.FailuresAreToolErrors;
 var
   mSettings: TServerSettings;
+  mHotspot: THotspotSettings;
 begin
   Prepare(TServerSettings.Default, True);
   FHistory.LogError := 'fatal: kaputtes Repository';
   Assert.Contains(FBench.Error('get_hotspots', '{}'), 'kaputtes Repository');
   mSettings := TServerSettings.Default;
-  mSettings.HotspotsEnabled := False;
+  mHotspot := THotspotSettings.From(mSettings);
+  mHotspot.Enabled := False;
+  mHotspot.StoreIn(mSettings);
   Prepare(mSettings, True);
   Assert.Contains(FBench.Error('get_hotspots', '{}'), 'hotspots.enabled');
 end;

@@ -36,9 +36,9 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.Definitions,
-  Atlas.Common.Pascal.InactiveRegions;
+  Atlas.Common.Pascal.InactiveRegions,
+  Atlas.Common.Semantics.References.Settings;
 
 type
 {$SCOPEDENUMS ON}

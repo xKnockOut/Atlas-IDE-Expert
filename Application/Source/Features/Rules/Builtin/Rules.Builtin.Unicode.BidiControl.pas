@@ -22,7 +22,7 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Rules.Registry,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,

@@ -1,5 +1,5 @@
-﻿/// <summary>Leser des Abschnitts sbom von atlas.json (#3614): Angaben zu Bibliotheken der Stückliste und
-/// Lizenzregeln.</summary>
+﻿/// <summary>Einstellungen der Stückliste: Abschnitt sbom von atlas.json mit Angaben zu Bibliotheken und Lizenzregeln.
+/// </summary>
 /// <remarks>
 /// Abschnitt "sbom" von atlas.json (#3614): Angaben zu Bibliotheken für die Stückliste (components). Ein Eintrag
 /// nennt mit "match" den Ordner der Bibliothek (Glob, auch mit Makros wie $(BDSCatalogRepository)) und gibt
@@ -11,38 +11,71 @@
 /// Kennung der SPDX-Liste passt (vermutlich ein Tippfehler), eine Warnung.
 /// vulnerabilities (#3616) schaltet den Abgleich mit OSV.dev ein, vulnerabilityCacheHours sagt, wie lange eine Antwort
 /// gilt, und knownLibraries nennt zu weiteren DLLs Git-Repository und Tag; ein Eintrag ohne die drei Angaben, eine
-/// Adresse ohne https:// und ein Tag ohne oder mit unbekanntem Platzhalter sind Fehler.</remarks>
-unit Atlas.Common.Configuration.Sections.Sbom;
+/// Adresse ohne https:// und ein Tag ohne oder mit unbekanntem Platzhalter sind Fehler. Die Unit meldet den
+/// Abschnitt bei TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.</remarks>
+unit Atlas.Common.Sbom.Settings;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Reader;
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Sbom.Contract;
 
-/// <summary>Abschnitte dieser Unit.</summary>
-function SbomSections: TArray<TConfigurationSection>;
+type
+  /// <summary>Abschnitt sbom (#3614, #3615, #3616).</summary>
+  TSbomSettings = record
+    /// <summary>Angaben je Bibliothek für die Stückliste (sbom.components, #3614); Einträge des Projekts stehen vor
+    /// denen der globalen Einstellungen (die Listen werden beim Zusammensetzen der Ebenen verbunden).</summary>
+    Components: TArray<TSbomComponentSetting>;
+    /// <summary>Lizenzen, die das Projekt nicht einbinden darf (sbom.licenses.deny, #3615): SPDX-Kennungen, am Ende
+    /// mit * für "beginnt mit" (GPL-*); die Listen des Projekts und der globalen Einstellungen werden verbunden.
+    /// </summary>
+    LicenseDeny: TArray<string>;
+    /// <summary>Lizenzen, die vor dem Ausliefern zu prüfen sind (sbom.licenses.review, #3615), Muster wie bei
+    /// LicenseDeny.</summary>
+    LicenseReview: TArray<string>;
+    /// <summary>Abgleich der Komponenten mit einer Schwachstellen-Datenbank (sbom.vulnerabilities, #3616).</summary>
+    Vulnerabilities: TSbomVulnerabilitySource;
+    /// <summary>So lange gilt eine Antwort der Datenbank, in Stunden (sbom.vulnerabilityCacheHours, #3616).</summary>
+    VulnerabilityCacheHours: Integer;
+    /// <summary>Weitere DLLs mit Git-Repository und Tag (sbom.knownLibraries, #3616); Einträge des Projekts vor denen
+    /// der globalen Einstellungen, alle vor der mitgelieferten Tabelle.</summary>
+    KnownLibraries: TArray<TSbomKnownLibrarySetting>;
+    /// <summary>Vorgaben: keine Angaben und Lizenzregeln, kein Abgleich mit Schwachstellen, Antworten gelten
+    /// cDefaultVulnerabilityCacheHours Stunden.</summary>
+    class function Default: TSbomSettings; static;
+    /// <summary>Gelesene Werte aus ASettings; die Vorgaben, wenn keine Ebene den Abschnitt nennt.</summary>
+    class function From(const ASettings: TServerSettings): TSbomSettings; static;
+    /// <summary>Legt die Werte in ASettings ab; Kopien von ASettings behalten ihre.</summary>
+    procedure StoreIn(var ASettings: TServerSettings);
+  end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.JsonTree,
+  Atlas.Common.Configuration.Reader,
+  Atlas.Common.Configuration.Sections,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Licenses.Policy,
-  Atlas.Common.Licenses.SpdxExpression,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Licenses.SpdxExpression;
+
+const
+  /// <summary>Schlüssel des Abschnitts in atlas.json.</summary>
+  cSection = 'sbom';
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TSbomOptionsText = (ComponentsMustBeAList, AComponentIsAnObject, UnknownEntryInAComponent,
-    ComponentWithoutMatch, InvalidPurl, InvalidLicense, PatternsMustBeAList, InvalidPattern, UnknownPattern, UnknownDatabase,
-    CacheHoursRange, KnownLibrariesMustBeAList, AKnownLibraryIsAnObject, KnownLibraryIncomplete, RepositoryAddress,
-    TagWithoutVersion);
+  TSbomSettingsText =
+    (ComponentsMustBeAList, AComponentIsAnObject, UnknownEntryInAComponent, ComponentWithoutMatch, InvalidPurl,
+    InvalidLicense, PatternsMustBeAList, InvalidPattern, UnknownPattern, UnknownDatabase, CacheHoursRange,
+    KnownLibrariesMustBeAList, AKnownLibraryIsAnObject, KnownLibraryIncomplete, RepositoryAddress, TagWithoutVersion);
 
 const
-  cTexts: array[TSbomOptionsText] of TAtlasText = (
+  cTexts: array[TSbomSettingsText] of TAtlasText = (
     (De: '"sbom.components" muss eine Liste von Bibliotheken sein';
      En: '"sbom.components" must be a list of libraries'),
     (De: 'Eine Bibliothek ist ein Objekt mit "match", "name", "version", "license", "supplier" und "purl"';
@@ -72,6 +105,25 @@ const
 
 {$SCOPEDENUMS OFF}
 
+{ TSbomSettings }
+
+class function TSbomSettings.Default: TSbomSettings;
+begin
+  Result := System.Default(TSbomSettings);
+  Result.Vulnerabilities := TSbomVulnerabilitySource.Off;
+  Result.VulnerabilityCacheHours := cDefaultVulnerabilityCacheHours;
+end;
+
+class function TSbomSettings.From(const ASettings: TServerSettings): TSbomSettings;
+begin
+  Result := TConfigurationPart<TSbomSettings>.Get(ASettings, cSection, TSbomSettings.Default);
+end;
+
+procedure TSbomSettings.StoreIn(var ASettings: TServerSettings);
+begin
+  TConfigurationPart<TSbomSettings>.Put(ASettings, cSection, Self);
+end;
+
 const
   /// <summary>Höchstwert von vulnerabilityCacheHours: ein Jahr.</summary>
   cMaxCacheHours = 8760;
@@ -97,7 +149,7 @@ begin
     Exit;
   end;
   AEntry.License := '';
-  AReader.ReportNode(AValue, cTexts[TSbomOptionsText.InvalidLicense].Fmt([mError]));
+  AReader.ReportNode(AValue, cTexts[TSbomSettingsText.InvalidLicense].Fmt([mError]));
 end;
 
 /// <summary>"purl": Package-URL; eine Angabe ohne pkg: ist ein Fehler und fällt weg, OSV.dev lehnte sie ab.</summary>
@@ -113,7 +165,7 @@ begin
   AEntry.Purl := Trim(mText);
   if (AEntry.Purl <> '') and not AEntry.Purl.StartsWith(cPurlScheme, True) then
   begin
-    AReader.ReportNode(AValue, cTexts[TSbomOptionsText.InvalidPurl].Fmt([AEntry.Purl]));
+    AReader.ReportNode(AValue, cTexts[TSbomSettingsText.InvalidPurl].Fmt([AEntry.Purl]));
     AEntry.Purl := '';
   end;
 end;
@@ -152,7 +204,7 @@ begin
   else
   begin
     AReader.Report(ANode.KeyStarts[AIndex], ANode.KeyStarts[AIndex] + Length(mKey) + 2,
-      cTexts[TSbomOptionsText.UnknownEntryInAComponent].Fmt([mKey]), False);
+      cTexts[TSbomSettingsText.UnknownEntryInAComponent].Fmt([mKey]), False);
   end;
 end;
 
@@ -164,7 +216,7 @@ begin
   AEntry := Default(TSbomComponentSetting);
   if ANode.Kind <> TJsonKind.Object_ then
   begin
-    AReader.ReportNode(ANode, cTexts[TSbomOptionsText.AComponentIsAnObject].Text);
+    AReader.ReportNode(ANode, cTexts[TSbomSettingsText.AComponentIsAnObject].Text);
     Exit(False);
   end;
   for mIndex := 0 to ANode.Count - 1 do
@@ -178,27 +230,28 @@ begin
   Result := AEntry.Match <> '';
   if not Result then
   begin
-    AReader.ReportNode(ANode, cTexts[TSbomOptionsText.ComponentWithoutMatch].Text);
+    AReader.ReportNode(ANode, cTexts[TSbomSettingsText.ComponentWithoutMatch].Text);
   end;
 end;
 
+/// <summary>Glied "components": Angaben zu Bibliotheken; unbrauchbare fallen mit einem Fehler weg.</summary>
 procedure ReadComponents(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
-  var ASettings: TServerSettings);
+  var AValues: TSbomSettings);
 var
   mIndex: Integer;
   mEntry: TSbomComponentSetting;
 begin
   if AValue.Kind <> TJsonKind.Array_ then
   begin
-    AReader.ReportNode(AValue, cTexts[TSbomOptionsText.ComponentsMustBeAList].Text);
+    AReader.ReportNode(AValue, cTexts[TSbomSettingsText.ComponentsMustBeAList].Text);
     Exit;
   end;
-  ASettings.SbomComponents := nil;
+  AValues.Components := nil;
   for mIndex := 0 to AValue.Count - 1 do
   begin
     if ReadComponent(AReader, AValue[mIndex], mEntry) then
     begin
-      ASettings.SbomComponents := ASettings.SbomComponents + [mEntry];
+      AValues.Components := AValues.Components + [mEntry];
     end;
   end;
 end;
@@ -214,7 +267,7 @@ begin
   APatterns := nil;
   if AValue.Kind <> TJsonKind.Array_ then
   begin
-    AReader.ReportNode(AValue, cTexts[TSbomOptionsText.PatternsMustBeAList].Fmt([AKey]));
+    AReader.ReportNode(AValue, cTexts[TSbomSettingsText.PatternsMustBeAList].Fmt([AKey]));
     Exit;
   end;
   for mIndex := 0 to AValue.Count - 1 do
@@ -226,64 +279,68 @@ begin
     mText := Trim(mText);
     if not TLicensePolicy.IsPattern(mText) then
     begin
-      AReader.ReportNode(AValue[mIndex], cTexts[TSbomOptionsText.InvalidPattern].Fmt([mText]));
+      AReader.ReportNode(AValue[mIndex], cTexts[TSbomSettingsText.InvalidPattern].Fmt([mText]));
       Continue;
     end;
     if not TLicensePolicy.IsKnown(mText) then
     begin
-      AReader.Report(AValue[mIndex].Start, AValue[mIndex].Stop, cTexts[TSbomOptionsText.UnknownPattern].Fmt([mText]),
+      AReader.Report(AValue[mIndex].Start, AValue[mIndex].Stop, cTexts[TSbomSettingsText.UnknownPattern].Fmt([mText]),
         False);
     end;
     APatterns := APatterns + [mText];
   end;
 end;
 
+/// <summary>Glied "deny" von licenses.</summary>
 procedure ReadDeny(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
-  var ASettings: TServerSettings);
+  var AValues: TSbomSettings);
 begin
-  ReadPatterns(AReader, AValue, 'sbom.licenses.' + AKey, ASettings.SbomLicenseDeny);
+  ReadPatterns(AReader, AValue, 'sbom.licenses.' + AKey, AValues.LicenseDeny);
 end;
 
+/// <summary>Glied "review" von licenses.</summary>
 procedure ReadReview(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
-  var ASettings: TServerSettings);
+  var AValues: TSbomSettings);
 begin
-  ReadPatterns(AReader, AValue, 'sbom.licenses.' + AKey, ASettings.SbomLicenseReview);
+  ReadPatterns(AReader, AValue, 'sbom.licenses.' + AKey, AValues.LicenseReview);
 end;
 
 const
-  cLicenseMembers: array[0..1] of TMemberOption = ((Key: 'deny'; Read: ReadDeny), (Key: 'review'; Read: ReadReview));
+  cLicenseMembers: array[0..1] of TConfigurationMember<TSbomSettings> = ((Key: 'deny'; Read: ReadDeny),
+    (Key: 'review'; Read: ReadReview));
 
+/// <summary>Glied "licenses": deny und review.</summary>
 procedure ReadLicenses(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
-  var ASettings: TServerSettings);
+  var AValues: TSbomSettings);
 begin
-  ASettings.SbomLicenseDeny := nil;
-  ASettings.SbomLicenseReview := nil;
-  AReader.ReadObject(AValue, 'sbom.' + AKey, [], cLicenseMembers, ASettings);
+  AValues.LicenseDeny := nil;
+  AValues.LicenseReview := nil;
+  TConfigurationPart<TSbomSettings>.Read(AReader, AValue, 'sbom.' + AKey, [], [], cLicenseMembers, AValues);
 end;
 
 /// <summary>"vulnerabilities": off oder osv.</summary>
 procedure ReadVulnerabilities(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
-  var ASettings: TServerSettings);
+  var AValues: TSbomSettings);
 const
   cSources: array[0..1] of string = ('off', 'osv');
 var
   mIndex: Integer;
 begin
-  if AReader.ExpectOneOf(AValue, cSources, cTexts[TSbomOptionsText.UnknownDatabase].Text, mIndex) then
+  if AReader.ExpectOneOf(AValue, cSources, cTexts[TSbomSettingsText.UnknownDatabase].Text, mIndex) then
   begin
-    ASettings.SbomVulnerabilities := TSbomVulnerabilitySource(mIndex);
+    AValues.Vulnerabilities := TSbomVulnerabilitySource(mIndex);
   end;
 end;
 
 /// <summary>"vulnerabilityCacheHours": ganze Stunden von 1 bis cMaxCacheHours.</summary>
 procedure ReadCacheHours(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
-  var ASettings: TServerSettings);
+  var AValues: TSbomSettings);
 var
   mHours: Integer;
 begin
-  if AReader.ExpectInteger(AValue, 1, cMaxCacheHours, cTexts[TSbomOptionsText.CacheHoursRange].Text, mHours) then
+  if AReader.ExpectInteger(AValue, 1, cMaxCacheHours, cTexts[TSbomSettingsText.CacheHoursRange].Text, mHours) then
   begin
-    ASettings.SbomVulnerabilityCacheHours := mHours;
+    AValues.VulnerabilityCacheHours := mHours;
   end;
 end;
 
@@ -327,7 +384,7 @@ begin
   Result := ANode.Kind = TJsonKind.Object_;
   if not Result then
   begin
-    AReader.ReportNode(ANode, cTexts[TSbomOptionsText.AKnownLibraryIsAnObject].Text);
+    AReader.ReportNode(ANode, cTexts[TSbomSettingsText.AKnownLibraryIsAnObject].Text);
     Exit;
   end;
   for mIndex := 0 to ANode.Count - 1 do
@@ -345,15 +402,15 @@ begin
   Result := False;
   if (AEntry.FileMask = '') or (AEntry.Repository = '') or (AEntry.Tag = '') then
   begin
-    AReader.ReportNode(ANode, cTexts[TSbomOptionsText.KnownLibraryIncomplete].Text);
+    AReader.ReportNode(ANode, cTexts[TSbomSettingsText.KnownLibraryIncomplete].Text);
   end
   else if not AEntry.Repository.StartsWith(cHttps, True) then
   begin
-    AReader.ReportNode(ANode, cTexts[TSbomOptionsText.RepositoryAddress].Text);
+    AReader.ReportNode(ANode, cTexts[TSbomSettingsText.RepositoryAddress].Text);
   end
   else if not AEntry.HasValidTag then
   begin
-    AReader.ReportNode(ANode, cTexts[TSbomOptionsText.TagWithoutVersion].Text);
+    AReader.ReportNode(ANode, cTexts[TSbomSettingsText.TagWithoutVersion].Text);
   end
   else
   begin
@@ -363,58 +420,55 @@ end;
 
 /// <summary>"knownLibraries": Liste der DLLs; unbrauchbare Einträge fallen mit einem Fehler weg.</summary>
 procedure ReadKnownLibraries(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
-  var ASettings: TServerSettings);
+  var AValues: TSbomSettings);
 var
   mIndex: Integer;
   mEntry: TSbomKnownLibrarySetting;
 begin
-  ASettings.SbomKnownLibraries := nil;
+  AValues.KnownLibraries := nil;
   if AValue.Kind <> TJsonKind.Array_ then
   begin
-    AReader.ReportNode(AValue, cTexts[TSbomOptionsText.KnownLibrariesMustBeAList].Text);
+    AReader.ReportNode(AValue, cTexts[TSbomSettingsText.KnownLibrariesMustBeAList].Text);
     Exit;
   end;
   for mIndex := 0 to AValue.Count - 1 do
   begin
     if ReadKnownLibrary(AReader, AValue[mIndex], mEntry) then
     begin
-      ASettings.SbomKnownLibraries := ASettings.SbomKnownLibraries + [mEntry];
+      AValues.KnownLibraries := AValues.KnownLibraries + [mEntry];
     end;
   end;
 end;
 
 const
-  cSbomMembers: array[0..4] of TMemberOption = (
-    (Key: 'components'; Read: ReadComponents), (Key: 'licenses'; Read: ReadLicenses),
-    (Key: 'vulnerabilities'; Read: ReadVulnerabilities), (Key: 'vulnerabilityCacheHours'; Read: ReadCacheHours),
+  cMembers: array[0..4] of TConfigurationMember<TSbomSettings> = (
+    (Key: 'components'; Read: ReadComponents),
+    (Key: 'licenses'; Read: ReadLicenses),
+    (Key: 'vulnerabilities'; Read: ReadVulnerabilities),
+    (Key: 'vulnerabilityCacheHours'; Read: ReadCacheHours),
     (Key: 'knownLibraries'; Read: ReadKnownLibraries));
 
+/// <summary>Leser des Abschnitts.</summary>
 procedure ReadSbom(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
+var
+  mValues: TSbomSettings;
 begin
-  AReader.ReadObject(ANode, 'sbom', [], cSbomMembers, ASettings);
+  mValues := TSbomSettings.From(ASettings);
+  TConfigurationPart<TSbomSettings>.Read(AReader, ANode, cSection, [], [], cMembers, mValues);
+  mValues.StoreIn(ASettings);
 end;
 
+/// <summary>Übernahme des Abschnitts bei der Schichtung: Die Datei ersetzt ihn ganz.</summary>
 procedure TakeSbom(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
 begin
-  ATarget.SbomComponents := ASource.SbomComponents;
-  ATarget.SbomLicenseDeny := ASource.SbomLicenseDeny;
-  ATarget.SbomLicenseReview := ASource.SbomLicenseReview;
-  ATarget.SbomVulnerabilities := ASource.SbomVulnerabilities;
-  ATarget.SbomVulnerabilityCacheHours := ASource.SbomVulnerabilityCacheHours;
-  ATarget.SbomKnownLibraries := ASource.SbomKnownLibraries;
+  TSbomSettings.From(ASource).StoreIn(ATarget);
 end;
 
 const
-  cSections: array[0..0] of TConfigurationSection = (
-    (Section: 'sbom'; Read: ReadSbom; Take: TakeSbom)
-  );
-
-function SbomSections: TArray<TConfigurationSection>;
-begin
-  Result := SectionList(cSections);
-end;
+  cRegistration: TConfigurationSection = (Section: 'sbom'; Read: ReadSbom; Take: TakeSbom);
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Sbom', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Sbom.Settings', cTexts);
+  TConfigurationSections.Add(cRegistration);
 
 end.

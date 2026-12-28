@@ -33,7 +33,7 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Rules.Builtin.Database.Sql;

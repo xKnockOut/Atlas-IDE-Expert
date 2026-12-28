@@ -76,7 +76,10 @@ uses
   Atlas.Common.Index.Extractor,
   Rules.Builtin.DfmProperties,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract,
+  Rules.Contract.DfmProperties,
+  Rules.DfmProperties.Settings;
 
 const
   cVclFile = 'C:\V\Vcl.StdCtrls.pas';
@@ -523,7 +526,7 @@ begin
   Assert.AreEqual(0, Integer(Length(mIssues)));
   mIndex := TSymbolIndex.Create;
   mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitVcl, cVclFile, nil));
-  mIssues := TDfmPropertyCheckRule.ConfigurationIssues(mSettings.DfmPropertyRules, mIndex,
+  mIssues := TDfmPropertyCheckRule.ConfigurationIssues(TDfmPropertySettings.From(mSettings).Rules, mIndex,
     function(const AFileName: string; out AData: TBytes): Boolean
     begin
       Result := SameText(AFileName, cVclFile);
@@ -541,7 +544,8 @@ begin
   Assert.AreEqual(34, mIssues[1].Range.StartPos.Character, 'am Wert von "property"');
   Assert.AreEqual('TLabel hat keine Property "Nme"; die Eigenschaftsregel greift nie', mIssues[2].Message);
   Assert.IsFalse(mIssues[0].IsError, 'Warnung');
-  Assert.AreEqual(0, Integer(Length(TDfmPropertyCheckRule.ConfigurationIssues(mSettings.DfmPropertyRules, nil, nil))),
+  Assert.AreEqual(0,
+    Integer(Length(TDfmPropertyCheckRule.ConfigurationIssues(TDfmPropertySettings.From(mSettings).Rules, nil, nil))),
     'ohne Index keine Aussage');
 end;
 

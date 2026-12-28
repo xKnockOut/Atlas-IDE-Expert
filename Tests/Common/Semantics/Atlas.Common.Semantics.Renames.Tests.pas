@@ -79,10 +79,10 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Configuration.Contract,
   Atlas.Tests.SourceText,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Semantics.References.Settings;
 
 const
   cWerkzeugFile = 'C:\P\Werkzeug.pas';

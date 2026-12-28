@@ -72,7 +72,6 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Statements.Tokens,
@@ -84,7 +83,8 @@ uses
   Rules.Builtin.Statements.Properties,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

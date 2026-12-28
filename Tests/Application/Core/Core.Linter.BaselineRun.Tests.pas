@@ -57,7 +57,6 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.BulkFix,
@@ -66,7 +65,8 @@ uses
   Atlas.Common.Findings.Output,
   Atlas.Common.Findings.Scopes,
   Core.CommandLine,
-  Core.Linter.BaselineRun;
+  Core.Linter.BaselineRun,
+  Atlas.Common.Severity.Contract;
 
 const
   cText =

@@ -50,9 +50,9 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.Edition,
-  Atlas.Common.Compiler.Backend;
+  Atlas.Common.Compiler.Backend,
+  Atlas.Common.Compiler.Settings;
 
 /// <summary>Datei aus Tests\Data\Compiler, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
 function DataLines(const AName: string): TArray<string>;

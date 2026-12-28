@@ -72,7 +72,8 @@ uses
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Semantics.SymbolPath.Request,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Semantics.Navigation.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -201,8 +202,8 @@ begin
   end;
   mAnswer := TJSONObject.Create;
   try
-    mAnswer.AddPair('enabled', TJSONBool.Create(mSettings.Navigation.SymbolPath));
-    if mSettings.Navigation.SymbolPath then
+    mAnswer.AddPair('enabled', TJSONBool.Create(TNavigationSettings.From(mSettings).SymbolPath));
+    if TNavigationSettings.From(mSettings).SymbolPath then
     begin
       mSearch := TSymbolPathRequests.Read(mParams);
       mSearch.TimeoutMs := mSettings.RequestTimeoutMs div 5 * 4;

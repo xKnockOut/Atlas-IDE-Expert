@@ -90,7 +90,8 @@ uses
   Atlas.Common.Metrics.Report,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Lsp.CodeLens.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -202,7 +203,8 @@ begin
   end;
   // {"file": …, "methods": […]} um "enabled" und "limits" ergänzt.
   mMethods := TMetricsReport.FileJson(mFileItem, mLimits);
-  Result := '{"enabled": ' + LowerCase(BoolToStr(ASource.Settings.Metrics and ASource.Settings.CodeLens.Metrics, True)) + ', "limits": ' +
+  Result := '{"enabled": ' + LowerCase(BoolToStr(ASource.Settings.Metrics and
+    TCodeLensSettings.From(ASource.Settings).Metrics, True)) + ', "limits": ' +
     TMetricsReport.LimitsJson(mLimits) + ', "structure": ' + mStructure + ', ' + Copy(mMethods, 2, MaxInt);
 end;
 

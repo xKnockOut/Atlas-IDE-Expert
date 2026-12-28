@@ -25,13 +25,13 @@ uses
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Dfm.SqlText,
   Editing.CommandSource,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.Contract;
 
 {$SCOPEDENUMS ON}
 

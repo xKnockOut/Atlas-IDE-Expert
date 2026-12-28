@@ -27,7 +27,7 @@ implementation
 uses
   Rules.Registry,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,

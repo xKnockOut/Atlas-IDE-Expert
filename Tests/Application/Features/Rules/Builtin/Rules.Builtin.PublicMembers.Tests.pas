@@ -104,7 +104,8 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.Memory,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cRoot = 'C:\P\';

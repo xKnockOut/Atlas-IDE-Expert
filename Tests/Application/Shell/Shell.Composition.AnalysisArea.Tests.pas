@@ -69,6 +69,7 @@ uses
   Atlas.Common.JsonRpc.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Semantics.Impact,
+  Atlas.Common.Semantics.Navigation.Settings,
   Editing.TestUnits.Protocol,
   Atlas.Common.Testing.AffectedTests,
   Atlas.Tests.TempFolder,
@@ -214,7 +215,8 @@ var
   mOptions: TImpactOptions;
 begin
   mOptions := FArea.ImpactOptionsFor('file:///C:/Projekt/Offen.pas');
-  Assert.AreEqual(FCore.Settings.SettingsFor('file:///C:/Projekt/Offen.pas').Navigation.ImpactDepth, mOptions.Depth);
+  Assert.AreEqual(TNavigationSettings.From(FCore.Settings.SettingsFor('file:///C:/Projekt/Offen.pas')).ImpactDepth,
+    mOptions.Depth);
   Assert.AreEqual(cTimeout div 5 * 4, mOptions.TimeoutMs);
   Assert.AreEqual(0, Integer(Length(mOptions.Tests.Units)));
 end;

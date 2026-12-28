@@ -148,7 +148,8 @@ uses
   Rules.Engine,
   Atlas.Common.Localization.Texts,
   Rules.Trees,
-  Atlas.Common.Pascal.Preprocessor;
+  Atlas.Common.Pascal.Preprocessor,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

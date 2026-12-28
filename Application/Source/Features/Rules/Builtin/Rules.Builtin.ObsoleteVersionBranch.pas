@@ -36,13 +36,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.DelphiVersions.Supported,
-  Atlas.Common.Pascal.VersionBranches;
+  Atlas.Common.Pascal.VersionBranches,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

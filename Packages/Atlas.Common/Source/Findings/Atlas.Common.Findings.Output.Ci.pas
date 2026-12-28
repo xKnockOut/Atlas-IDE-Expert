@@ -83,11 +83,11 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Product.Version,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Chars,
+  Atlas.Common.Severity.Contract,
   Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}

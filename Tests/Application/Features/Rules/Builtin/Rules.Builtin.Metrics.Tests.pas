@@ -79,7 +79,8 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function InUnit(const ABody: string): string;
 begin

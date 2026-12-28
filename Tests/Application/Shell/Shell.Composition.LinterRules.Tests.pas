@@ -42,7 +42,8 @@ uses
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Checks.Contract,
   Core.Linter.Host,
-  Shell.Composition.LinterRules;
+  Shell.Composition.LinterRules,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 const
   /// <summary>Unit mit Befunden unit-lokaler (empty-except) und projektweiter Regeln (self-assignment, unused-local).
@@ -89,6 +90,7 @@ var
   mSettings: TServerSettings;
   mSaved: TSavedQuery;
   mWithout, mWith: TArray<TFindingRuleInfo>;
+  mSavedQuery: TSavedQuerySettings;
 begin
   mRules := TShellLinterRules.Create;
   mSaved := Default(TSavedQuery);
@@ -96,7 +98,9 @@ begin
   mSaved.Query := 'classes where methods = 0';
   mSaved.FailIfAny := True;
   mSettings := TServerSettings.Default;
-  mSettings.Queries := TArray<TSavedQuery>.Create(mSaved);
+  mSavedQuery := TSavedQuerySettings.From(mSettings);
+  mSavedQuery.Items := TArray<TSavedQuery>.Create(mSaved);
+  mSavedQuery.StoreIn(mSettings);
   mWithout := mRules.Infos(mSettings, False);
   Assert.IsTrue(Length(mWithout) > 2);
   Assert.AreEqual('syntax', mWithout[0].Id);

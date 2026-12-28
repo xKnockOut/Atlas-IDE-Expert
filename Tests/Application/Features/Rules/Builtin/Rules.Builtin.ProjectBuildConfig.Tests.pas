@@ -39,12 +39,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract,
   Rules.Builtin.ProjectBuildConfig,
   Atlas.Tests.RuleAssert,
-  Atlas.Tests.TextEdits;
+  Atlas.Tests.TextEdits,
+  Atlas.Common.Severity.Contract;
 
 const
   cProgram = 'program Kasse;'#13#10'begin'#13#10'end.';

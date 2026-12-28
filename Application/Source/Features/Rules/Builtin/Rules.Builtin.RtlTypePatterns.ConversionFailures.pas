@@ -63,7 +63,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Extractor.Tokens,
   Atlas.Common.Localization.Texts,

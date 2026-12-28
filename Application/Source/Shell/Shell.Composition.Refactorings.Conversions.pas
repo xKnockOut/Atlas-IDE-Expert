@@ -47,7 +47,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
@@ -58,7 +57,8 @@ uses
   Editing.AnonymousMethods.Protocol,
   Editing.MethodWithoutSelf.Protocol,
   Editing.OutToResult.Protocol,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Semantics.Contract;
 
 type
 {$SCOPEDENUMS ON}

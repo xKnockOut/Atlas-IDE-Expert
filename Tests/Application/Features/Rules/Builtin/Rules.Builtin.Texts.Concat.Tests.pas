@@ -38,13 +38,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Contract,
   Rules.Builtin,
   Rules.Builtin.Texts.Concat,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cExpressions = '{"minConfidence": "low", "rules": {"text-concat-without-space": {"expressions": true}}}';

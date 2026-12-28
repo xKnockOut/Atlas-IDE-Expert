@@ -182,8 +182,8 @@ uses
   Atlas.Common.Dfm.DataFieldNames,
   Lsp.Reassigned,
   Lsp.Hover.UnitContents,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}
 

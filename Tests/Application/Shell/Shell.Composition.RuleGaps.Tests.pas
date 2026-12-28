@@ -68,7 +68,7 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Compiler.RuleGapScan,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Index.SymbolIndex,
   Rules.Builtin,
   Lsp.Commands,

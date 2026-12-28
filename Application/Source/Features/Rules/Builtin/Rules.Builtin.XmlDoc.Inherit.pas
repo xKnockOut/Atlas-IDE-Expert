@@ -44,7 +44,6 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
@@ -59,7 +58,8 @@ uses
   Rules.Builtin.XmlDoc.Blocks,
   Rules.Builtin.XmlDoc.Scanner,
   Rules.Derived,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

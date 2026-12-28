@@ -36,7 +36,7 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Rules.Builtin,
   Rules.IndexDependency;
 

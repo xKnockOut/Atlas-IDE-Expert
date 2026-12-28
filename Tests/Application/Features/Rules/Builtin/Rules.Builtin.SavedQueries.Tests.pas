@@ -44,7 +44,10 @@ uses
   Atlas.Common.Query.Language,
   Atlas.Common.Query.Engine.Tests,
   Atlas.Common.Configuration.TestSupport,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Query.Settings,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 const
   cFile = 'C:\P\Data.Kunden.pas';
@@ -134,11 +137,14 @@ end;
 procedure TSavedQueryRuleTests.NeedsFailIfAnyEnabledAndService;
 var
   mSettings: TServerSettings;
+  mQuery: TQuerySettings;
 begin
   mSettings := SettingsOf(cSettings);
   Assert.AreEqual(1, Integer(Length(TSavedQueryRule.RulesOf(mSettings))));
   Assert.AreEqual(0, Integer(Length(QueryFindings(Check(mSettings, TextOf(cFile), nil, cFile)))));
-  mSettings.QueryEnabled := False;
+  mQuery := TQuerySettings.From(mSettings);
+  mQuery.Enabled := False;
+  mQuery.StoreIn(mSettings);
   Assert.AreEqual(0, Integer(Length(TSavedQueryRule.RulesOf(mSettings))));
   Assert.AreEqual(0, Integer(Length(QueryFindings(Check(mSettings, TextOf(cFile), Services, cFile)))));
 end;
@@ -189,7 +195,7 @@ var
   mIssues: TArray<TConfigurationIssue>;
 begin
   mSettings := SettingsOf(cJson);
-  mIssues := TQueryParser.ConfigurationIssues(mSettings.Queries);
+  mIssues := TQueryParser.ConfigurationIssues(TSavedQuerySettings.From(mSettings).Items);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.IsTrue(mIssues[0].IsError);
   Assert.IsTrue(mIssues[0].Message.StartsWith('Abfrage "b", Spalte 15: '), mIssues[0].Message);

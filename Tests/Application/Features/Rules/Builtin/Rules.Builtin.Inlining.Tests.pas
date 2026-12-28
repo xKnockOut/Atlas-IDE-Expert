@@ -112,7 +112,6 @@ uses
   System.StrUtils,
   System.Diagnostics,
   System.IOUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -124,7 +123,8 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   // Count über einen inline-Getter mit Verweis (wie TList<T>.GetCount bis Delphi 12): Ein Feld einer Instanz

@@ -28,14 +28,14 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Concurrency.Syntax,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Concurrency.Threads.Shared;
+  Rules.Builtin.Concurrency.Threads.Shared,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Ist AParent.Ziel einer Zuweisung (AGrand: AParent := …)?</summary>
 function IsAssignTarget(AGrand, AParent: TSyntaxNode): Boolean;

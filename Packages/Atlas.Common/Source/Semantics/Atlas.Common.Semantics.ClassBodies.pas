@@ -20,7 +20,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.TypeComments;
+  Atlas.Common.Pascal.TypeComments,
+  Atlas.Common.Semantics.Contract;
 
 type
   /// <summary>Einstellungen der Klassenvervollständigung, wie die Erzeuger sie brauchen.</summary>

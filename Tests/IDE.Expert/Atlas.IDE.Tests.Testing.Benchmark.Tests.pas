@@ -89,7 +89,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Tests.TempFolder,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Testing.Settings,
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.IDE.Tests.Testing.Benchmark;

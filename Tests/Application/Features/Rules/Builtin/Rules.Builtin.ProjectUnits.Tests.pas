@@ -107,7 +107,8 @@ uses
   Rules.Builtin.ProjectUnits,
   Rules.Builtin.ProjectFiles.Tests,
   Atlas.Tests.RuleAssert,
-  Atlas.Tests.TextEdits;
+  Atlas.Tests.TextEdits,
+  Atlas.Common.Severity.Contract;
 
 function UnitFile(const AUnit: string): string;
 begin

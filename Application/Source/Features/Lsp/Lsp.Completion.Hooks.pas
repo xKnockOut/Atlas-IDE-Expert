@@ -13,7 +13,6 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Pascal.PostfixTemplates,
@@ -23,7 +22,8 @@ uses
   Atlas.Common.Completion.Request,
   Lsp.Completion.Names,
   Lsp.Completion.Postfix,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Completion.Settings;
 
 type
   TPostfixOptionsFunc = reference to function(const AUri: string): TPostfixOptions;

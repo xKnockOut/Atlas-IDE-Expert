@@ -146,7 +146,9 @@ uses
   Atlas.Common.Hotspots.History,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Locked,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.Common.Architecture.Settings,
+  Atlas.Common.Hotspots.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -263,9 +265,9 @@ begin
   Result := Default(THotspotRequest);
   Result.Level := THotspotLevel.Units;
   Result.Options := THotspotOptions.Default;
-  Result.Options.Months := ASettings.HotspotsMonths;
-  Result.Options.MinSharedCommits := ASettings.HotspotsCouplingMinCommits;
-  Result.Exclude := ASettings.ArchitectureExclude;
+  Result.Options.Months := THotspotSettings.From(ASettings).Months;
+  Result.Options.MinSharedCommits := THotspotSettings.From(ASettings).CouplingMinCommits;
+  Result.Exclude := TArchitectureSettings.From(ASettings).Exclude;
 end;
 
 function THotspotRequest.Key: string;

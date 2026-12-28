@@ -60,7 +60,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit Rechnen mit der Routine Summieren: AVar als lokale Variablen, ABody als Rumpf von TParallel.For.
 /// </summary>

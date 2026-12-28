@@ -62,13 +62,13 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Builtin.ProjectUnits.Tests,
   Rules.Builtin.ProjectFiles.Tests,
   Rules.Builtin.SbomVulnerabilities,
   Atlas.Tests.FixedLibraries,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Schwachstelle AId mit ASeverity.</summary>
 function VulnOf(const AId: string; ASeverity: TSbomSeverity): TSbomVulnerability;

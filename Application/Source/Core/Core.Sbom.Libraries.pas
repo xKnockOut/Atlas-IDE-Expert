@@ -62,7 +62,8 @@ uses
   Atlas.Common.Licenses.Policy,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Sbom.Vulnerabilities,
-  Core.Sbom.Vulnerabilities;
+  Core.Sbom.Vulnerabilities,
+  Atlas.Common.Sbom.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -145,7 +146,8 @@ begin
   begin
     if mComponent.Kind = TSbomComponentKind.Library_ then
     begin
-      Result := Result + [LibraryOf(mComponent, FSettings.SbomLicenseDeny, FSettings.SbomLicenseReview)];
+      Result := Result +
+        [LibraryOf(mComponent, TSbomSettings.From(FSettings).LicenseDeny, TSbomSettings.From(FSettings).LicenseReview)];
     end;
   end;
 end;
@@ -190,7 +192,8 @@ var
   mReport: TSbomVulnerabilityReport;
 begin
   Result := nil;
-  if (FSettings.SbomVulnerabilities = TSbomVulnerabilitySource.Off) or not TryEntry(AMainSource, mEntry) then
+  if (TSbomSettings.From(FSettings).Vulnerabilities = TSbomVulnerabilitySource.Off) or
+    not TryEntry(AMainSource, mEntry) then
   begin
     Exit;
   end;
@@ -207,12 +210,13 @@ var
   mComponent: TSbomComponentSetting;
 begin
   Result := '';
-  for mComponent in FSettings.SbomComponents do
+  for mComponent in TSbomSettings.From(FSettings).Components do
   begin
     Result := Result + string.Join('|', TArray<string>.Create(mComponent.Match, mComponent.Name, mComponent.Version,
       mComponent.License, mComponent.Supplier, mComponent.Purl)) + #10;
   end;
-  Result := Result + string.Join(',', FSettings.SbomLicenseDeny) + #10 + string.Join(',', FSettings.SbomLicenseReview);
+  Result := Result + string.Join(',', TSbomSettings.From(FSettings).LicenseDeny) + #10 +
+    string.Join(',', TSbomSettings.From(FSettings).LicenseReview);
 end;
 
 initialization

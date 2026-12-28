@@ -31,7 +31,6 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
@@ -40,7 +39,8 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Conditions.Shared;
+  Rules.Builtin.Conditions.Shared,
+  Atlas.Common.Severity.Contract;
 
 function IsBoolLiteral(ANode: TSyntaxNode; AValue: Boolean): Boolean;
 begin

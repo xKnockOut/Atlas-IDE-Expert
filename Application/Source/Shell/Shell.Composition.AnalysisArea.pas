@@ -125,7 +125,11 @@ uses
   Editing.TestUnits.Protocol,
   Shell.Composition.Platform,
   Shell.Composition.CoveredBy,
-  Shell.Composition.ChangedLines;
+  Shell.Composition.ChangedLines,
+  Lsp.InlayHints.Settings,
+  Atlas.Common.Semantics.References.Settings,
+  Atlas.Common.Semantics.Navigation.Settings,
+  Atlas.Common.Semantics.Hints.Settings;
 
 { TShellAnalysisArea }
 
@@ -287,7 +291,7 @@ end;
 
 function TShellAnalysisArea.MeaningSynonyms(AUri: string): TArray<string>;
 begin
-  Result := FCore.Settings.SettingsFor(AUri).Navigation.MeaningSynonyms;
+  Result := TNavigationSettings.From(FCore.Settings.SettingsFor(AUri)).MeaningSynonyms;
 end;
 
 function TShellAnalysisArea.BaselineServices: TShellBaselineServices;
@@ -355,7 +359,7 @@ var
   mText: string;
 begin
   Result := TImpactOptions.Default;
-  Result.Depth := FCore.Settings.SettingsFor(AUri).Navigation.ImpactDepth;
+  Result.Depth := TNavigationSettings.From(FCore.Settings.SettingsFor(AUri)).ImpactDepth;
   Result.References := FCore.Settings.References(AUri);
   // Vier Fünftel des Zeitlimits der Anfrage: Danach bräche der Watchdog sie ohne Ergebnis ab.
   Result.TimeoutMs := Integer(FServices.RequestTimeout() div 5 * 4);

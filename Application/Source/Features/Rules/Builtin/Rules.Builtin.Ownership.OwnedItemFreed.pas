@@ -29,7 +29,6 @@ implementation
 uses
   System.StrUtils,
   System.RegularExpressions,
-  Atlas.Common.Configuration.Contract,
   Rules.Trees,
   Rules.Builtin.Ownership.Shared,
   System.Generics.Collections,
@@ -38,7 +37,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Ownership.TokenScan,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cOwnedItemFreedRuleId = 'owned-item-freed';

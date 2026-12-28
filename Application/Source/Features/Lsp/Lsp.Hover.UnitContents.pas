@@ -85,10 +85,10 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.UsesActions,
   Lsp.IdeUnits,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}
 

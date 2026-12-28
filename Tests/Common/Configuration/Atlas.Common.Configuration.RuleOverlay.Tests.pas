@@ -37,7 +37,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Configuration.RuleOverlay,
-  Atlas.Common.Configuration.TestSupport;
+  Atlas.Common.Configuration.TestSupport,
+  Atlas.Common.Severity.Contract;
 
 procedure TRuleOverlayTests.SeverityEntryTurnsRuleOn;
 var

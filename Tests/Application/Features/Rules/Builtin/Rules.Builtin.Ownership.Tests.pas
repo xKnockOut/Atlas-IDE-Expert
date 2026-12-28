@@ -120,7 +120,8 @@ uses
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Ownership.Shared;
+  Rules.Builtin.Ownership.Shared,
+  Atlas.Common.Severity.Contract;
 
 function Routine(const ACreate, ABody: string): string;
 begin

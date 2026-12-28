@@ -126,7 +126,11 @@ uses
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Metrics.Limits,
   Core.Hotspots,
-  Shell.Composition.Platform;
+  Shell.Composition.Platform,
+  Lsp.CodeLens.Settings,
+  Atlas.Common.Semantics.References.Settings,
+  Atlas.Common.Architecture.Settings,
+  Atlas.Common.Hotspots.Settings;
 
 { TShellSources }
 
@@ -231,7 +235,7 @@ begin
   ARequest.Scope := AScope;
   if ARequest.Scope = '' then
   begin
-    ARequest.Scope := ASettings.ArchitectureScope;
+    ARequest.Scope := TArchitectureSettings.From(ASettings).Scope;
   end;
   ARequest.Root := mSource.Root;
   ARequest.Title := mSource.Title;
@@ -334,7 +338,7 @@ begin
   ARequest.Namespaces := mArchitecture.Namespaces;
   ARequest.Files := mArchitecture.Files;
   // Ohne Hotspots kein Prozess; ohne Arbeitskopie meldet die Antwort den Grund statt einer leeren Liste.
-  if ASettings.HotspotsEnabled then
+  if THotspotSettings.From(ASettings).Enabled then
   begin
     TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mArchitecture.Root, ASettings, AVcs, AError);
   end;
@@ -415,7 +419,7 @@ begin
     mSource.Settings := TServerSettings.Default;
   end;
   ALimits := TMetricSettings.Limits(mSource.Settings);
-  Result := mSource.Settings.Metrics and mSource.Settings.CodeLens.Metrics;
+  Result := mSource.Settings.Metrics and TCodeLensSettings.From(mSource.Settings).Metrics;
 end;
 
 function TShellSources.MetricsSource: TLspMetricsSourceFunc;
@@ -473,7 +477,7 @@ begin
     begin
       mRoot := TProjectPaths.CommonFolder(mRoot, mCandidate.Root);
     end;
-    mReferences := mWorkspace.Configuration.Settings.References;
+    mReferences := TReferenceSettings.From(mWorkspace.Configuration.Settings);
     // Projektgruppe (#648): die Dateien aller geladenen Projekte.
     mFiles := AllProjectFiles;
   finally

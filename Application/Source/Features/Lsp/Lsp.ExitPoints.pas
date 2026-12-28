@@ -70,14 +70,15 @@ implementation
 uses
   System.Generics.Collections,
   Atlas.Text.Lines,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Lsp.Highlight.Settings,
+  Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}
 

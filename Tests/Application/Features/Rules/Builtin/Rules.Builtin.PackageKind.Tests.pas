@@ -35,13 +35,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.InactiveRegions,
   Rules.Contract,
   Rules.Builtin.PackageKind,
   Atlas.Tests.RuleAssert,
-  Atlas.Tests.TextEdits;
+  Atlas.Tests.TextEdits,
+  Atlas.Common.Severity.Contract;
 
 const
   cNames: array[0..4] of string = ('Ctl.pas', 'CtlReg.pas', 'CtlEd.pas', 'CtlDesign.dpk', '..\Basis\Basis.dpk');

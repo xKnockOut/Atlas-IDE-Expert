@@ -46,7 +46,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Index.UnitFrameworks,

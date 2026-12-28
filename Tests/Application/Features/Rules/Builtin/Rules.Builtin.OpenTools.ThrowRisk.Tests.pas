@@ -29,7 +29,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.Ancestry,
@@ -37,7 +36,8 @@ uses
   Rules.Contract,
   Rules.Derived,
   Rules.Builtin.Flow.Shared,
-  Rules.Builtin.OpenTools.ThrowRisk;
+  Rules.Builtin.OpenTools.ThrowRisk,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Testregel: meldet für jede Routine der Unit "Name=Risiko:Ziel" aus TThrowRiskScan.</summary>

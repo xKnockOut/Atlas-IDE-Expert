@@ -99,8 +99,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit der Klasse TBericht (Feld FZeilen: TStringList, FRest: TObject, FSchnitt: IFoo; Methoden
 /// Neuladen, Schnitt und Rest) und dem Implementierungsteil AImplementation.</summary>

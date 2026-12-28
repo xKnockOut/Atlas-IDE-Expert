@@ -32,7 +32,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Trees,
   Rules.Builtin.Exceptions.Shared;

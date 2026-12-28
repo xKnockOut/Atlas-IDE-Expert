@@ -103,7 +103,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -112,7 +111,8 @@ uses
   Rules.Builtin.Calls,
   Atlas.Common.Semantics.ExpressionTypes.Contract,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cKopf = 'unit Post;'#10'interface'#10'type'#10'  TKunde = class'#10'    Mail: string;'#10 +

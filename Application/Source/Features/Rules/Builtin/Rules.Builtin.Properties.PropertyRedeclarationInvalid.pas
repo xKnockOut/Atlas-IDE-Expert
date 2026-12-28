@@ -27,7 +27,6 @@ implementation
 uses
   Rules.Registry,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Rules.Builtin.Properties.Shapes,
   Rules.Derived,
@@ -36,7 +35,8 @@ uses
   Atlas.Text.Fuzzy,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Properties.Shared;
+  Rules.Builtin.Properties.Shared,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Ein Lauf von property-redeclaration-invalid über eine Datei.</summary>

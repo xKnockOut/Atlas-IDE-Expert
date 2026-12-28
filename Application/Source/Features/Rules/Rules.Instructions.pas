@@ -55,7 +55,8 @@ uses
   Atlas.Common.Metrics.Limits,
   Rules.Builtin.Naming,
   Rules.Builtin.ForbiddenSymbols,
-  Atlas.Common.Projects.Contract.Group;
+  Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -19,7 +19,7 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Completion.Contract;
 
 type
   TCompletionSameNames = class

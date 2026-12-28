@@ -38,7 +38,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Rules.Builtin.DllExports,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function Library_(const AUses, ADecls, AExports: string): string;
 begin

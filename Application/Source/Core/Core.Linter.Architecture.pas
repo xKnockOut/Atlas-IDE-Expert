@@ -51,7 +51,8 @@ uses
   Core.Linter.Files,
   Atlas.Common.Localization.Texts,
   Core.Workspace.Listings,
-  Atlas.Common.Documents.AtomicFile;
+  Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.Architecture.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -96,7 +97,8 @@ begin
     mRequest.Title := ATarget.Title;
     // Angleichung (#1367) nur an architecture.baseline; ohne PreviousFile liest und schreibt der Lauf keinen
     // zuletzt berechneten Stand, damit CI-Läufe reproduzierbar bleiben.
-    mRequest.Baseline := TArchitectureComparer.ResolvePath(ATarget.ConfigRoot, ASettings.ArchitectureBaseline);
+    mRequest.Baseline :=
+      TArchitectureComparer.ResolvePath(ATarget.ConfigRoot, TArchitectureSettings.From(ASettings).Baseline);
     mRequest.PreviousFile := '';
     Result := mService.Overview(mRequest);
   finally
@@ -115,7 +117,7 @@ begin
   begin
     Exit;
   end;
-  if not TArchitectureComparer.ParseKinds(ASettings.ArchitectureFailOn, AFailOn, mError) then
+  if not TArchitectureComparer.ParseKinds(TArchitectureSettings.From(ASettings).FailOn, AFailOn, mError) then
   begin
     AFailOn := TArchitectureComparer.DefaultFailOn;
   end;
@@ -136,7 +138,7 @@ begin
   end
   else
   begin
-    mBaseline := TArchitectureComparer.ResolvePath(ATarget.ConfigRoot, ASettings.ArchitectureBaseline);
+    mBaseline := TArchitectureComparer.ResolvePath(ATarget.ConfigRoot, TArchitectureSettings.From(ASettings).Baseline);
   end;
   ApplyFailOn(AOptions, ASettings, AResult.FailOn);
   if mBaseline = '' then
@@ -223,7 +225,7 @@ var
   mOverview: TArchitectureOverview;
 begin
   mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
-  if not mSettings.ArchitectureEnabled then
+  if not TArchitectureSettings.From(mSettings).Enabled then
   begin
     TLinterOutput.Error(cTexts[TLinterArchitectureText.Off].Text);
     Exit(TFindingsOutput.cExitFailure);

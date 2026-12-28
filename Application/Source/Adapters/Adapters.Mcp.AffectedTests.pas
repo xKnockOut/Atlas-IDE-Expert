@@ -51,12 +51,13 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Testing.AffectedTests.Report,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
-  Core.AffectedTests;
+  Core.AffectedTests,
+  Atlas.Common.Testing.Settings,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -123,7 +124,8 @@ begin
   Result.Files := AWorkspace.AllFiles;
   Result.TestPrograms := TCoreAffectedTests.TestPrograms(Result.Files, AReadText);
   Result.Options := AImpactOptions('');
-  Result.Options.Tests := TCoreAffectedTests.TestScope(AWorkspace.Settings.TestUnits.Pattern, Result.TestPrograms,
+  Result.Options.Tests :=
+    TCoreAffectedTests.TestScope(TTestUnitSettings.From(AWorkspace.Settings).Pattern, Result.TestPrograms,
     AReadText);
 end;
 
@@ -162,7 +164,7 @@ var
 begin
   AText := '';
   AError := '';
-  if not FWorkspace.Settings.Tests.Affected then
+  if not TTestsSettings.From(FWorkspace.Settings).Affected then
   begin
     AError := TCoreAffectedTests.OffMessage;
     Exit(False);

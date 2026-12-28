@@ -60,7 +60,8 @@ uses
   Atlas.Tests.McpWorkspace,
   Mcp.Contract.TestStates,
   Mcp.Contract.Workspace,
-  Adapters.Mcp.BreakingChange;
+  Adapters.Mcp.BreakingChange,
+  Atlas.Common.Testing.Settings;
 
 const
   /// <summary>Geänderte Datei.</summary>
@@ -199,6 +200,7 @@ var
   mOptions: TImpactOptionsProvider;
   mWorkspace: IMcpWorkspace;
   mHost: TBreakingChangeHost;
+  mTests: TTestsSettings;
 begin
   mOptions :=
     function(const AUri: string): TImpactOptions
@@ -206,7 +208,9 @@ begin
       Result := TImpactOptions.Default;
     end;
   mSettings := TServerSettings.Default;
-  mSettings.Tests.Affected := False;
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := False;
+  mTests.StoreIn(mSettings);
   mWorkspace := TFakeMcpWorkspace.Create(mSettings);
   mWorkspace.Index.AddUnit(TIndexExtractor.ExtractText(cKasse, 'Kasse.pas', nil, nil, True));
   mHost := TMcpBreakingChangeAdapter.WorkspaceHost(FGit.Git(), mWorkspace, mOptions);

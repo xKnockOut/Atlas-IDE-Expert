@@ -20,7 +20,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.JsonTree;
+  Atlas.Common.Configuration.JsonTree,
+  Atlas.Common.Severity.Contract;
 
 type
   TConfigurationReader = class;

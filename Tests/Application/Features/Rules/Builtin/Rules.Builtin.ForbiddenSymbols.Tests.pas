@@ -66,7 +66,6 @@ uses
   System.IOUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.ForbiddenSymbols,
   Rules.Contract,
   Rules.Trees,
@@ -78,7 +77,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Tests.Files,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cWerkzeug = 'unit Werkzeug;'#10'interface'#10'type'#10'  TFarbe = (fbRot, fbGruen);'#10 +

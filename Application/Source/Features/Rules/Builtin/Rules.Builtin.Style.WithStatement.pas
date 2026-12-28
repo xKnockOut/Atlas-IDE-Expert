@@ -28,7 +28,7 @@ uses
   Rules.Registry,
   System.SysUtils,
   System.Math,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Style.Tokens,

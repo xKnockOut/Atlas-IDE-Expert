@@ -43,7 +43,6 @@ uses
   System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
@@ -51,7 +50,8 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Pascal.UsesClauses,
-  Atlas.Common.Projects.PackageReader;
+  Atlas.Common.Projects.PackageReader,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

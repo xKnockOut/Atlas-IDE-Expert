@@ -61,7 +61,8 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.History.ChangedFiles,
   Core.Linter.Output,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Contract;
 
 type
 {$SCOPEDENUMS ON}

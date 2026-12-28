@@ -68,7 +68,8 @@ uses
   Mcp.Contract,
   Mcp.Contract.RuleDocs,
   Mcp.Contract.TextChecks,
-  Mcp.Server;
+  Mcp.Server,
+  Atlas.Common.Severity.Contract;
 
 const
   cRoot = 'Projekt';

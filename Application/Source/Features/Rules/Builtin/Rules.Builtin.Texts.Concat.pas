@@ -57,13 +57,13 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Atlas.Text.Lines,
   Rules.Builtin.Texts.Shared,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

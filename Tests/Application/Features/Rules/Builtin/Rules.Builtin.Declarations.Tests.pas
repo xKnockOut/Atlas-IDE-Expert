@@ -246,7 +246,8 @@ uses
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function ClassUnit(const AMembers, AImplementation: string; const AHead: string): string; overload;
 begin

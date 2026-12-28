@@ -32,7 +32,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -40,7 +39,8 @@ uses
   Rules.Builtin.Properties.PropertyRedeclarationInvalid,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit TCustomPanel (ABase) und TMeinPanel = class(TCustomPanel) (AOwn).</summary>
 function Panels(const ABase, AOwn: string): string;

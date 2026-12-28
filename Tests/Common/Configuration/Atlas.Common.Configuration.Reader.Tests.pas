@@ -52,16 +52,15 @@ uses
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Configuration.Reader,
+  Atlas.Common.Configuration.Sections,
   Atlas.Common.Configuration.Sections.General,
   Atlas.Common.Configuration.Sections.Rules,
   Atlas.Common.Configuration.Sections.Assistants,
-  Atlas.Common.Configuration.Sections.Editor,
-  Atlas.Common.Configuration.Sections.Refactoring,
   Atlas.Common.Configuration.Sections.Workflow,
   Atlas.Common.Configuration.Sections.Analysis,
   Atlas.Common.Configuration.Sections.Project,
-  Atlas.Common.Configuration.Sections.Suggestion,
-  Atlas.Common.Configuration.Sections.TestList;
+  Atlas.Common.Configuration.Sections.TestList,
+  Atlas.Common.Testing.Settings;
 
 /// <summary>Liest das Objekt unter "x" in AText mit einem Wahrheitswert "on" und einer Auswahl "mode"
 /// (ask, always); liefert die Meldungen.</summary>
@@ -86,10 +85,11 @@ begin
   end;
 end;
 
+/// <summary>Feste Abschnitte der Konfiguration und alle, die Features angemeldet haben.</summary>
 function AllSections: TArray<TConfigurationSection>;
 begin
-  Result := GeneralSections + RuleSections + AssistantSections + EditorSections + RefactoringSections +
-    WorkflowSections + AnalysisSections + ProjectSections + SuggestionSections + TestListSections;
+  Result := GeneralSections + RuleSections + AssistantSections + WorkflowSections + AnalysisSections +
+    ProjectSections + TestListSections + TConfigurationSections.All;
 end;
 
 { TConfigurationReaderTests }
@@ -202,7 +202,7 @@ var
   mIndex, mOther: Integer;
 begin
   mSections := AllSections;
-  Assert.IsTrue(Length(mSections) > 50);
+  Assert.IsTrue(Length(mSections) > 40);
   for mIndex := 0 to High(mSections) do
   begin
     for mOther := mIndex + 1 to High(mSections) do
@@ -236,7 +236,7 @@ begin
   mSettings := TConfigurationParser.ParseLayered('{"format": {"indentSize": 4}, "tests": {"affectedDepth": 3}}',
     '{"format": {"indentSize": 2}}', mIssues);
   Assert.AreEqual(2, mSettings.Formatting.IndentSize, 'atlas.json gilt vor dem Editor');
-  Assert.AreEqual(3, mSettings.Tests.AffectedDepth, 'was die Datei nicht setzt, bleibt aus dem Editor');
+  Assert.AreEqual(3, TTestsSettings.From(mSettings).AffectedDepth, 'was die Datei nicht setzt, bleibt aus dem Editor');
   Assert.AreEqual(0, Integer(Length(mIssues)));
 end;
 

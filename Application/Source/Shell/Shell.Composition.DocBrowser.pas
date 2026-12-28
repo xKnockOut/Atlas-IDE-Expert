@@ -103,7 +103,8 @@ uses
   Core.DocBrowser.Projects,
   Core.Workspace,
   Atlas.Text.LogMarks,
-  Atlas.Common.DocBrowser.Model;
+  Atlas.Common.DocBrowser.Model,
+  Atlas.Common.Semantics.Hints.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -214,7 +215,7 @@ begin
   mInput.Index := AServices.Index;
   mInput.Files := AServices.ProjectFiles();
   mInput.ReadText := AServices.ReadText;
-  mInput.BodyDocs := AServices.Settings.SettingsFor(mUri).Hints.XmlDocAtBody;
+  mInput.BodyDocs := THintSettings.From(AServices.Settings.SettingsFor(mUri)).XmlDocAtBody;
   mInput.ShowPrivate := SameText(Optional(AParams, 'visibility'), 'all');
   mInput.Cancelled := ACancelled;
   Result := TDocBrowser.Create(mInput);
@@ -382,7 +383,7 @@ function TreeScope(const AServices: TShellAffectedTestsServices; const AParams: 
 var
   mBodyDocs: Boolean;
 begin
-  mBodyDocs := AServices.Settings.SettingsFor(Optional(AParams, 'textDocument.uri')).Hints.XmlDocAtBody;
+  mBodyDocs := THintSettings.From(AServices.Settings.SettingsFor(Optional(AParams, 'textDocument.uri'))).XmlDocAtBody;
   Result := BoolToStr(mBodyDocs, True) + '|' + string.Join(#10, AServices.ProjectFiles()) + '|' +
     TDocTreeProjects.Scope(AProjects);
 end;

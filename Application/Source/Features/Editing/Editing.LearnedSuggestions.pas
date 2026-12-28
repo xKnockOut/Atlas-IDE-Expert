@@ -25,7 +25,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor.Patterns,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Configuration.Contract;
+  Editing.LearnedSuggestions.Settings;
 
 type
   /// <summary>Fundstelle eines Musters.</summary>

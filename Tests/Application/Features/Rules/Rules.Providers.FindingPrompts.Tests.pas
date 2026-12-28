@@ -24,12 +24,12 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract.Api,
   Rules.Prompt,
-  Rules.Providers.FindingPrompts;
+  Rules.Providers.FindingPrompts,
+  Atlas.Common.Severity.Contract;
 
 const
   cText = 'unit U;' + #10 + 'interface' + #10 + 'implementation' + #10 + 'end.';

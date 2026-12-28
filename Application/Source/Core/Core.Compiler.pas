@@ -16,10 +16,10 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Edition,
-  Atlas.Common.Compiler.Backend;
+  Atlas.Common.Compiler.Backend,
+  Atlas.Common.Compiler.Settings;
 
 type
   /// <summary>Ein Compilerlauf mit dcc und fertigem Aufruf.</summary>

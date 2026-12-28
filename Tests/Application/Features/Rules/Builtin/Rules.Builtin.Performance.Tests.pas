@@ -116,7 +116,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -132,7 +131,8 @@ uses
   Atlas.Tests.RuleAssert,
   Rules.Profiles,
   Atlas.Common.Projects.Contract.Group,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   // Niedrige Konfidenz wird erst ab minConfidence "low" gemeldet.

@@ -50,10 +50,10 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.Renames,
   Atlas.Common.Semantics.ParameterHeaders,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Semantics.References.Settings;
 
 const
   cProbeFile = 'C:\P\Probe.pas';

@@ -76,7 +76,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Documents.Providers.DocumentStore;
+  Atlas.Common.Documents.Providers.DocumentStore,
+  Rules.DfmProperties.Settings;
 
 const
   cRoot = 'c:\Projekt';
@@ -372,8 +373,8 @@ begin
         Exit;
       end;
       Issue := Default(TConfigurationIssue);
-      Issue.Range := ASettings.DfmPropertyRules[0].ClassRange;
-      Issue.Message := 'unbekannt: ' + ASettings.DfmPropertyRules[0].ClassName;
+      Issue.Range := TDfmPropertySettings.From(ASettings).Rules[0].ClassRange;
+      Issue.Message := 'unbekannt: ' + TDfmPropertySettings.From(ASettings).Rules[0].ClassName;
       Result := [Issue];
     end;
   FDiskText := '{"dfmPropertyRules": [{"class": "TLabelX", "property": "Transparent", "value": "True"}]}';

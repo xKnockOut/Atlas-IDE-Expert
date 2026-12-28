@@ -82,7 +82,8 @@ uses
   Atlas.Tests.LspRules,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Documents.TextChanges,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cUnitWerkzeug =

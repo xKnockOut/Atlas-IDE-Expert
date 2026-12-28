@@ -47,9 +47,9 @@ uses
   Rules.Builtin.Ownership.CreatedObjects,
   Rules.Builtin.Ownership.StringListObjects,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

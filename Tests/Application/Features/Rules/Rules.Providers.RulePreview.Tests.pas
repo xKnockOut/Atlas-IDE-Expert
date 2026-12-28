@@ -58,7 +58,8 @@ uses
   Rules.Builtin,
   Rules.CheckContext,
   Rules.Contract.Api,
-  Rules.Providers.RulePreview;
+  Rules.Providers.RulePreview,
+  Atlas.Common.Severity.Contract;
 
 const
   cAssignedFree = 'unit U;'#10#10'interface'#10#10'uses'#10'  System.Classes;'#10#10'implementation'#10#10 +

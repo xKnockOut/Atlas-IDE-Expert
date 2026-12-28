@@ -118,7 +118,8 @@ uses
   Rules.Builtin.Concurrency.FieldLock,
   Atlas.Tests.Benchmark,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   // Experimentell (nur Profil strict): eingeschaltet über die Konfiguration.

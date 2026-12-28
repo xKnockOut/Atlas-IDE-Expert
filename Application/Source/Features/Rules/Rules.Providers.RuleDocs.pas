@@ -33,7 +33,8 @@ uses
   Rules.Contract,
   Rules.Catalog,
   Rules.Engine,
-  Rules.Profiles;
+  Rules.Profiles,
+  Atlas.Common.Severity.Contract;
 
 { TRuleDocsProvider }
 

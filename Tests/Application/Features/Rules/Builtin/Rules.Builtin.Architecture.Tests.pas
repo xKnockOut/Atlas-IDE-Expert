@@ -114,11 +114,11 @@ uses
   System.IOUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Architecture,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.Common.Severity.Contract;
 
 const
   cLayerConfig =

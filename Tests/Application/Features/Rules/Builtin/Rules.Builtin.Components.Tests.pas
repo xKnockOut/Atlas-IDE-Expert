@@ -168,7 +168,8 @@ uses
   Rules.Builtin.Components.Members,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cLowConfidence = '{"minConfidence": "low"}';

@@ -38,12 +38,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Catalog,
   Rules.Builtin.Ownership.Interfaces,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit TZaehler (TInterfacedObject, IZaehler) und der Routine Lauf.</summary>
 function Source(const AVars, ABody: string): string;

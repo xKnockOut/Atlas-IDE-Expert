@@ -8,7 +8,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Rules.Contract,
   Atlas.Common.Projects.Contract.Group,
@@ -135,6 +134,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Documents.Contract,
@@ -146,7 +146,8 @@ uses
   Rules.Builtin,
   Atlas.Common.Pascal.Contract,
   Shell.Composition.CheckRefactorings,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Leerer Regelkontext mit den Refactorings des Hosts, damit Korrekturen wie im Betrieb entstehen.</summary>
 function NewContext: TRuleContext;

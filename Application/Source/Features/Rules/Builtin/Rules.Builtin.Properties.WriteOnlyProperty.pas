@@ -27,7 +27,6 @@ implementation
 uses
   Rules.Registry,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
@@ -38,7 +37,8 @@ uses
   Atlas.Common.Semantics.Attributes,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Properties.Shared;
+  Rules.Builtin.Properties.Shared,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Ein Lauf von write-only-property über eine Datei.</summary>

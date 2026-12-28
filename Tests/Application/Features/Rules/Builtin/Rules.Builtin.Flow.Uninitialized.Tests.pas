@@ -36,13 +36,13 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Builtin.Flow.Uninitialized,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit "procedure P(B: Boolean)", den Variablen AVars und dem Rumpf ABody.</summary>
 function Routine(const AVars, ABody: string): string;

@@ -48,12 +48,13 @@ uses
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Baseline,
-  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Findings.Filter,
   Atlas.Common.Findings.Output,
   Atlas.Tests.VcsChangesFake,
   Core.CoChange,
-  Core.VersionControlChanges;
+  Core.VersionControlChanges,
+  Atlas.Common.History.CoChange.Settings;
 
 function Root: string;
 begin
@@ -68,6 +69,7 @@ end;
 /// <summary>Einstellungen mit der Regel README.md ⇒ README_DE.md und dem Schweregrad ASeverity der Regel.</summary>
 function ReadmeSettings(ASeverity: TRuleSeverity): TServerSettings;
 var
+  mCoChange: TCoChangeSettings;
   mRule: TCoChangeRule;
   mSetting: TRuleSetting;
 begin
@@ -75,7 +77,9 @@ begin
   mRule.When := 'README.md';
   mRule.Partners := ['README_DE.md'];
   Result := TServerSettings.Default;
-  Result.CoChange := [mRule];
+  mCoChange := TCoChangeSettings.From(Result);
+  mCoChange.Rules := [mRule];
+  mCoChange.StoreIn(Result);
   mSetting := Default(TRuleSetting);
   mSetting.Id := 'co-change-missing';
   mSetting.Severity := ASeverity;

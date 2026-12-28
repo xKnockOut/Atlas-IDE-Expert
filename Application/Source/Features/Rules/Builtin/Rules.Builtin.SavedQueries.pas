@@ -15,7 +15,8 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
-  Rules.Contract;
+  Rules.Contract,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 type
   TSavedQueryRule = class(TInterfacedObject, IRule)
@@ -43,7 +44,8 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Output,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Query.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -115,11 +117,11 @@ var
   mQuery: TSavedQuery;
 begin
   Result := nil;
-  if not ASettings.QueryEnabled then
+  if not TQuerySettings.From(ASettings).Enabled then
   begin
     Exit;
   end;
-  for mQuery in ASettings.Queries do
+  for mQuery in TSavedQuerySettings.From(ASettings).Items do
   begin
     if mQuery.FailIfAny then
     begin

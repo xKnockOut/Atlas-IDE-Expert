@@ -52,10 +52,10 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Atlas.Common.Configuration.Contract,
   Editing.MemberOrder,
   Atlas.Tests.SourceText,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Editing.Contract.CodeActions;
 
 function Wrap(const ABody: string): string;
 begin

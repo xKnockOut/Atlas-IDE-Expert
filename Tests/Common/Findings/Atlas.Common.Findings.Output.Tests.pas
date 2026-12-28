@@ -77,11 +77,11 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Output;
+  Atlas.Common.Findings.Output,
+  Atlas.Common.Severity.Contract;
 
 function MakeFinding(const ARuleId: string; ASeverity: TRuleSeverity; ALine: Integer): TRuleFinding; overload;
 begin

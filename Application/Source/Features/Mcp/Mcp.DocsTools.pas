@@ -57,7 +57,8 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Findings.Contract,
   Mcp.Server,
-  Mcp.DocsIndexData;
+  Mcp.DocsIndexData,
+  Atlas.Common.Severity.Contract;
 
 type
 {$SCOPEDENUMS ON}
