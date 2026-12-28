@@ -1,7 +1,5 @@
-﻿/// <summary>Oberflächentexte von „Betroffene bauen“ auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte von „Betroffene bauen“ (#565), auf Deutsch und Englisch (#1455).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Oberflächentexte von „Betroffene bauen“ auf Deutsch und Englisch (#565, #1455).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.Affected.Hosting.Texts;
 
 interface

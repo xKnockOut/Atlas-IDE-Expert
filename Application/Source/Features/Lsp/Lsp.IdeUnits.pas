@@ -1,7 +1,6 @@
 ﻿/// <summary>Ersatz-Units für Units, die die IDE als Package geladen hat, deren Quelltext Atlas aber nicht findet;
 /// gefragt, gemeldet und in einem eigenen Index gehalten.</summary>
-/// <remarks>
-/// Ersatz-Units für Units, die die IDE als Package geladen hat, deren Quelltext Atlas aber nicht findet. Ablauf:
+/// <remarks>Ablauf:
 /// - Ist der Index aufgebaut (oder kommen neue Typen über atlas/ideTypes), fragt der Server mit
 ///   atlas/ideMembersWanted {"units": [...]} nach den Units des Typkatalogs, die nicht im Index stehen.
 /// - Das Plugin antwortet mit atlas/ideMembers {"units": [{"unit": ..., "types": [...]}]} (Format in

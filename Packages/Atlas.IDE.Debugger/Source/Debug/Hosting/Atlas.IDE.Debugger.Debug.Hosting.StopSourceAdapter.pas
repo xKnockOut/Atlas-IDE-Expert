@@ -1,8 +1,6 @@
 ﻿/// <summary>Halt der Debug-Sitzung für andere Module (#1873): stellt IAtlasDebugStopSource bereit.</summary>
 /// <remarks>
-/// Halt der Debug-Sitzung für andere Module (#1873): stellt
-/// IAtlasDebugStopSource bereit. Das Modul Tests („Test daraus anlegen …“)
-/// fragt den Vertrag über die Registry und kennt den Debugger nicht.
+/// Das Modul Tests („Test daraus anlegen …“) fragt den Vertrag über die Registry und kennt den Debugger nicht.
 ///   - StopFrame: Rahmen des Halts. Steht der oberste Rahmen in eigenem Code
 ///     (#578), ist er es und wird ausgewertet; sonst der erste eigene Rahmen
 ///     (Exception in RTL oder VCL), dessen Werte nur aus der Kopfzeile kommen.

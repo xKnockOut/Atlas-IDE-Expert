@@ -1,9 +1,6 @@
 ﻿/// <summary>Befehlsrahmen für Schnellbefehle mit „/“ ohne Protokollbezug: Register, Erkennung der Befehlszeile und
-/// Ausführung.</summary>
-/// <remarks>
-/// Befehlsrahmen für Schnellbefehle mit "/" (#293), ohne Protokollbezug.
-///
-/// Eine Zeile, die nach der Einrückung mit "/name" beginnt, ist ein
+/// Ausführung (#293).</summary>
+/// <remarks>Eine Zeile, die nach der Einrückung mit "/name" beginnt, ist ein
 /// Schnellbefehl. Nach Enter fragt der Enter-Handler das Register: Der Befehl
 /// liefert genau eine Liste von Änderungen (ein Rückgängig-Schritt), die
 /// Befehlszeile verschwindet. Unbekannte, abgeschaltete oder am falschen Ort

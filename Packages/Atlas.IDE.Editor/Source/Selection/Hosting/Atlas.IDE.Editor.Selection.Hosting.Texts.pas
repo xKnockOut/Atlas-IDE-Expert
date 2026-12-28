@@ -1,7 +1,5 @@
-﻿/// <summary>Texte von „Gleiche Markierungen“ im Editor auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Texte von „Gleiche Markierungen“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Texte von „Gleiche Markierungen“ im Editor (#3093) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Editor.Selection.Hosting.Texts;
 
 interface

@@ -1,11 +1,8 @@
-﻿/// <summary>Dialog „Issue anlegen“ mit Vorschau des Textes, bevor etwas an den Tracker geht.</summary>
+﻿/// <summary>Dialog „Issue anlegen“ (#1268) mit Vorschau des Textes, bevor etwas an den Tracker geht.</summary>
 /// <remarks>
-/// Dialog „Issue anlegen“ (#1268) mit Vorschau des Textes, bevor etwas an den
-/// Tracker geht: Tracker (Klappliste bei mehreren Verbindungen), Projekt,
-/// Titel, Beschreibung (Markdown, bearbeitbar), Häkchen „Codeausschnitt
-/// mitsenden“ mit dem Ausschnitt darunter (Vorgabe aus
-/// issues.create.includeCode), Typ, Priorität und Zuständig (Listen vom
-/// Tracker, frei eintippbar), „mir zuweisen“ und „gleich beginnen“.
+/// Tracker (Klappliste bei mehreren Verbindungen), Projekt, Titel, Beschreibung (Markdown, bearbeitbar), Häkchen
+/// „Codeausschnitt mitsenden“ mit dem Ausschnitt darunter (Vorgabe aus issues.create.includeCode), Typ, Priorität und
+/// Zuständig (Listen vom Tracker, frei eintippbar), „mir zuweisen“ und „gleich beginnen“.
 /// - GitHub (#2137): Klappliste „Vorlage“ mit den Issue-Vorlagen des
 ///   Repositorys (dazu „Leeres Issue“, wenn config.yml es erlaubt). Ein
 ///   Formular ersetzt Beschreibung und Codeausschnitt durch seine Felder

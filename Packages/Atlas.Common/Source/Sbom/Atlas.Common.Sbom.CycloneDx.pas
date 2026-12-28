@@ -1,11 +1,10 @@
 ﻿/// <summary>Schreibt eine Stückliste als CycloneDX 1.6 JSON (#3613) mit festen Feldern und fester
 /// Reihenfolge.</summary>
 /// <remarks>
-/// Stückliste als CycloneDX 1.6 JSON (#3613). Das Programm steht als metadata.component, die Komponenten als
-/// components, die Abhängigkeiten als dependencies. Je Komponente erscheinen die Zahl der Units (atlas:units), bei
-/// Dateien der Grund (atlas:reason) und Hinweise auf Fehlendes (atlas:note); die Quelle der Unit-Liste und der
-/// Stand des Map-Abgleichs stehen in metadata.properties. Felder und Reihenfolge sind fest; der Zeitstempel steht
-/// nur in metadata.timestamp.</remarks>
+/// Das Programm steht als metadata.component, die Komponenten als components, die Abhängigkeiten als dependencies. Je
+/// Komponente erscheinen die Zahl der Units (atlas:units), bei Dateien der Grund (atlas:reason) und Hinweise auf
+/// Fehlendes (atlas:note); die Quelle der Unit-Liste und der Stand des Map-Abgleichs stehen in metadata.properties.
+/// Felder und Reihenfolge sind fest; der Zeitstempel steht nur in metadata.timestamp.</remarks>
 unit Atlas.Common.Sbom.CycloneDx;
 
 interface

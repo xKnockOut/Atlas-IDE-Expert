@@ -1,9 +1,8 @@
-﻿/// <summary>Auswertung der Zeilen von „Auswerten“ und „Variablen“ in Zeitscheiben, ohne Open Tools API.</summary>
+﻿/// <summary>Auswertung der Zeilen von „Auswerten“ (#784) und „Variablen“ (#853) in Zeitscheiben, ohne Open Tools
+/// API.</summary>
 /// <remarks>
-/// Auswertung der Zeilen von „Auswerten“ (#784) und „Variablen“ (#853) in
-/// Zeitscheiben, ohne Open Tools API. Den angehaltenen Thread vertritt der
-/// schmale Vertrag IAtlasDebugEvaluator (Atlas.IDE.Debugger.Debug.Contract: Auswerten,
-/// Verwerfen, Ändern); in der IDE steht IOTAThread dahinter
+/// Den angehaltenen Thread vertritt der schmale Vertrag IAtlasDebugEvaluator (Atlas.IDE.Debugger.Debug.Contract:
+/// Auswerten, Verwerfen, Ändern); in der IDE steht IOTAThread dahinter
 /// (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter), in den Tests eine Fälschung.
 ///   - Slice wertet die offenen Knoten der Listen der Reihe nach aus,
 ///     höchstens SliceMs lang, Ausdrücke mit ",r" (Records mit Feldnamen).

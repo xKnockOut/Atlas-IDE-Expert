@@ -1,7 +1,7 @@
-﻿/// <summary>Was get_affected_tests vom Host braucht: den Bericht über die betroffenen Tests einer Änderung.</summary>
+﻿/// <summary>Was get_affected_tests (#1353) vom Host braucht: den Bericht über die betroffenen Tests einer
+/// Änderung.</summary>
 /// <remarks>
-/// Was get_affected_tests (#1353) vom Host braucht: den Bericht über die betroffenen Tests einer Änderung. Der Host
-/// bestimmt sie aus dem Unterschied laut Git oder SVN, dem Index der Gruppe und der Auswirkungsanalyse
+/// Der Host bestimmt sie aus dem Unterschied laut Git oder SVN, dem Index der Gruppe und der Auswirkungsanalyse
 /// (Adapters.Mcp.AffectedTests); die MCP-Werkzeuge kennen nur diese Unit.</remarks>
 unit Mcp.Contract.AffectedTests;
 

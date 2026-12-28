@@ -1,7 +1,6 @@
-﻿/// <summary>Grenzfälle als Testfälle aus den Bedingungen einer Routine, statisch und ohne Namensauflösung.</summary>
+﻿/// <summary>Grenzfälle als Testfälle aus den Bedingungen einer Routine (#2173), statisch und ohne
+/// Namensauflösung.</summary>
 /// <remarks>
-/// Grenzfälle als Testfälle aus den Bedingungen einer Routine (#2173), statisch
-/// und ohne Namensauflösung:
 ///   - Vergleiche, deren eine Seite ein Parameter (oder eine lokale Kopie
 ///     m := AParam ohne weitere Zuweisung) und deren andere Seite eine
 ///     Konstante ist: =, &lt;&gt;, &lt;, &lt;=, &gt;, &gt;= bei Zahl (Wert davor, darauf,

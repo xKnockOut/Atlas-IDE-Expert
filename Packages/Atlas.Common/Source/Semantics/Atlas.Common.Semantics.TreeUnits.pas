@@ -1,8 +1,5 @@
-﻿/// <summary>Geteilte Auswertung eines Syntaxbaums für die Namensauflösung je Prüflauf.</summary>
-/// <remarks>
-/// Geteilte Auswertung eines Syntaxbaums für die Namensauflösung (#1322).
-///
-/// Die Regel-Engine legt je Prüflauf eine TTreeUnits für den geprüften Baum an
+﻿/// <summary>Geteilte Auswertung eines Syntaxbaums für die Namensauflösung je Prüflauf (#1322).</summary>
+/// <remarks>Die Regel-Engine legt je Prüflauf eine TTreeUnits für den geprüften Baum an
 /// und gibt sie über TRuleContext.TreeUnits an jeden TNameResolver weiter. So
 /// extrahiert ein Lauf die Unit je Dateiname genau einmal, statt bei jedem
 /// NodeType-Aufruf eines nicht gepinnten Resolvers. Die Regeln rufen den Baum

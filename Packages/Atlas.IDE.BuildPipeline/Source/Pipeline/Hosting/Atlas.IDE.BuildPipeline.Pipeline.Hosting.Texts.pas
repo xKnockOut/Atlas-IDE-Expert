@@ -1,8 +1,8 @@
-﻿/// <summary>Texte des Features Pipeline im Modul Build-Pipeline auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte des Features Pipeline im Modul Build-Pipeline auf Deutsch und Englisch (#1455).</summary>
 /// <remarks>
-/// Texte des Features Pipeline im Modul Build-Pipeline auf Deutsch und Englisch (#1455): Meldungen von Läufer, Prüfung
-/// vor dem Kompilieren, Release-Wächter und Zusammenfassung. Die Sprache bestimmt Base (`TAtlasStrings.Language`);
-/// jeder Aufruf liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// Meldungen von Läufer, Prüfung vor dem Kompilieren, Release-Wächter und Zusammenfassung. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+/// </remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
 interface

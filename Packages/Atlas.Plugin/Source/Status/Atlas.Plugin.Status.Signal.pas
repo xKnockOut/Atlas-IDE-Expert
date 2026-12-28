@@ -1,8 +1,7 @@
 ﻿/// <summary>Signalfarbe zum Zustand einer Statuszeile (#1255).</summary>
 /// <remarks>
-/// Signalfarbe zum Zustand einer Statuszeile (#1255): Grün ist in Ordnung, Gelb Warnung bzw. läuft, Rot Fehler,
-/// alles andere ohne Aussage. Die Zuordnung gehört zum Status; die Signalfarben selbst kennen keine Statuszeilen.
-/// </remarks>
+/// Grün ist in Ordnung, Gelb Warnung bzw. läuft, Rot Fehler, alles andere ohne Aussage. Die Zuordnung gehört zum
+/// Status; die Signalfarben selbst kennen keine Statuszeilen.</remarks>
 unit Atlas.Plugin.Status.Signal;
 
 interface

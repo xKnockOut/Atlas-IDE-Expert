@@ -1,12 +1,9 @@
-﻿/// <summary>Den Exception-Dialog der IDE an seinen Texten erkennen, ohne VCL und Open Tools API.</summary>
-/// <remarks>
-/// Den Exception-Dialog der IDE erkennen (#517, #783), ohne VCL und Open Tools
-/// API. Die Open Tools API meldet beim Halt wegen einer Exception weder Klasse
-/// noch Meldung (IOTAThreadNotifier.ThreadNotify nur nrException). Der Dialog
-/// der IDE („Project X.exe raised exception class … with message '…'.“) hat
-/// beides. Die IDE-Schicht sammelt die Texte und Knöpfe eines sichtbaren
-/// Dialogs, solange der Prozess wegen einer Exception steht; hier fällt die
-/// Entscheidung:
+﻿/// <summary>Den Exception-Dialog der IDE an seinen Texten erkennen, ohne VCL und Open Tools API (#517,
+/// #783).</summary>
+/// <remarks>Die Open Tools API meldet beim Halt wegen einer Exception weder Klasse noch Meldung
+/// (IOTAThreadNotifier.ThreadNotify nur nrException). Der Dialog der IDE („Project X.exe raised exception class … with
+/// message '…'.“) hat beides. Die IDE-Schicht sammelt die Texte und Knöpfe eines sichtbaren Dialogs, solange der
+/// Prozess wegen einer Exception steht; hier fällt die Entscheidung:
 ///   - Recognize: Ist es der Exception-Dialog (ein Text mit Klasse), und welche
 ///     Knöpfe sind „Anhalten“ und „Fortsetzen“?
 ///   - Captions ohne „&amp;“ vergleichen; Deutsch und Englisch.

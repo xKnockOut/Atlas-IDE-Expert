@@ -1,6 +1,5 @@
-﻿/// <summary>„Property aus Getter und Setter“ über das Protokoll.</summary>
+﻿/// <summary>„Property aus Getter und Setter“ über das Protokoll (#682).</summary>
 /// <remarks>
-/// „Property aus Getter und Setter“ über das Protokoll (#682):
 ///   - Code-Aktionen auf der Deklaration einer Zugriffsmethode („Property X
 ///     anlegen“) und auf der Kopfzeile einer Klasse („Fehlende Properties
 ///     anlegen (n)“), nur mit refactoring.propertyFromAccessors. Nach

@@ -1,9 +1,8 @@
 ﻿/// <summary>Threadsicherer Symbolindex im Speicher mit Nachschlagetabellen für Units, Dateien, Symbolnamen und
 /// Vorfahren.</summary>
 /// <remarks>
-/// Threadsicherer Symbolindex im Speicher. Schlüssel sind Unit-Namen und
-/// Dateinamen ohne Groß-/Kleinschreibung; Symbolnamen und Vorfahren werden
-/// beim Hinzufügen einer Unit in Nachschlagetabellen eingetragen.
+/// Schlüssel sind Unit-Namen und Dateinamen ohne Groß-/Kleinschreibung; Symbolnamen und Vorfahren werden beim
+/// Hinzufügen einer Unit in Nachschlagetabellen eingetragen.
 ///
 /// Nachschlagetabellen: FindSymbols und Descendants
 /// liefen sonst über alle Symbole aller Units. Mit eingelesener Bibliothek

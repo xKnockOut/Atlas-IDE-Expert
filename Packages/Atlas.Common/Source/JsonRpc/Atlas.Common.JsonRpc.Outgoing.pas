@@ -1,12 +1,11 @@
 ﻿/// <summary>Eigene Anfragen an die Gegenseite, auf deren Antwort der Aufrufer wartet (#2620, MCP
 /// elicitation/create).</summary>
 /// <remarks>
-/// Eigene Anfragen an die Gegenseite, auf deren Antwort der Aufrufer wartet (#2620, MCP elicitation/create):
 /// Request schreibt die Anfrage mit eigener id und blockiert, bis die Antwort da ist, die Zeit abläuft oder die
-/// Verbindung endet. Die Antwort fängt der Lese-Thread der Verbindung ab (Observe), bevor sie in den Posteingang
-/// käme: Ein Werkzeug, das in der Nachrichtenschleife läuft und auf die Antwort wartet, hielte die Schleife sonst
-/// selbst an. Anfragen ohne Wartenden (ExpectResponse des Dispatchers) bleiben beim Dispatcher.
-/// Das Objekt ist referenzgezählt und threadsicher; Lese-Thread und Aufrufer halten je eine Referenz.</remarks>
+/// Verbindung endet. Die Antwort fängt der Lese-Thread der Verbindung ab (Observe), bevor sie in den Posteingang käme:
+/// Ein Werkzeug, das in der Nachrichtenschleife läuft und auf die Antwort wartet, hielte die Schleife sonst selbst an.
+/// Anfragen ohne Wartenden (ExpectResponse des Dispatchers) bleiben beim Dispatcher. Das Objekt ist referenzgezählt
+/// und threadsicher; Lese-Thread und Aufrufer halten je eine Referenz.</remarks>
 unit Atlas.Common.JsonRpc.Outgoing;
 
 interface

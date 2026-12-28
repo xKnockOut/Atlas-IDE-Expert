@@ -1,10 +1,9 @@
-﻿/// <summary>Tasten und Statuszeilen der Projektaufgaben.</summary>
+﻿/// <summary>Tasten und Statuszeilen der Projektaufgaben (#900).</summary>
 /// <remarks>
-/// Tasten und Statuszeilen der Projektaufgaben (#900): je Aufgabe mit key eine
-/// Tastenbindung (belegt die Shell über TAtlasTaskBindKey, Konflikte meldet die IDE-Seite) und je Aufgabe eine
-/// Statuszeile mit dem letzten Lauf; ein Klick darauf startet sie. Der Läufer
-/// (Atlas.IDE.Build.Tasks.Runner) legt beide nach jedem Neuladen neu an und meldet
-/// den Text der Zeilen. Nur im Hauptthread.</remarks>
+/// Je Aufgabe mit key eine Tastenbindung (belegt die Shell über TAtlasTaskBindKey, Konflikte meldet die IDE-Seite) und
+/// je Aufgabe eine Statuszeile mit dem letzten Lauf; ein Klick darauf startet sie. Der Läufer
+/// (Atlas.IDE.Build.Tasks.Runner) legt beide nach jedem Neuladen neu an und meldet den Text der Zeilen. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Build.Tasks.Shortcuts;
 
 interface

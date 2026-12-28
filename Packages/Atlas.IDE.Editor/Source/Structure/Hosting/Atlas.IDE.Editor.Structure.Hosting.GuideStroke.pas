@@ -1,6 +1,6 @@
-﻿/// <summary>Blocklinien in einer Zeile ohne VCL und Open Tools API: wo der Strich steht und wie er endet.</summary>
+﻿/// <summary>Blocklinien in einer Zeile ohne VCL und Open Tools API: wo der Strich steht und wie er endet (#514,
+/// #653).</summary>
 /// <remarks>
-/// Blocklinien in einer Zeile (#514, #653), ohne VCL und Open Tools API: wo der Strich steht und wie er endet.
 /// - Erste Zeile unter dem mitlaufenden Kopf: Ist das Element der Linie dahinter verschwunden, beginnt die Linie
 ///   hier spitz (TaperTop).
 /// - Letzte sichtbare Zeile: Läuft die Linie darunter weiter, endet sie spitz (TaperBottom). Genau eine Zeile

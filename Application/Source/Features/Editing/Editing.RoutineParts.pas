@@ -1,7 +1,5 @@
 ﻿/// <summary>Bausteine für Umformungen, die Routinen verschieben oder umbauen.</summary>
-/// <remarks>
-/// Bausteine für Umformungen, die Routinen verschieben oder umbauen: lokale
-/// Routine und Methode (#663), anonyme Methode und Methode (#680).
+/// <remarks>Lokale Routine und Methode (#663), anonyme Methode und Methode (#680).
 ///   - Änderungen in Offsets eines Ausschnitts (TOffsetEdit, ApplyEdits),
 ///   - Parameter eines Kopfs einzeln und der Kopf als Text,
 ///   - freie Namen in der Klasse bzw. auf Unit-Ebene,

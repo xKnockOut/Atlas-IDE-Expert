@@ -1,8 +1,6 @@
-﻿/// <summary>uses nachziehen nach dem Umbenennen einer Unit: Änderungen an einer Datei, die den alten Namen noch
+﻿/// <summary>uses nachziehen nach dem Umbenennen einer Unit (#512): Änderungen an einer Datei, die den alten Namen noch
 /// verwendet.</summary>
 /// <remarks>
-/// uses nachziehen nach dem Umbenennen einer Unit (#512): Änderungen an einer
-/// Datei, die den alten Namen noch verwendet.
 ///   - Einträge im uses (nicht contains/requires): alter Name → neuer Name.
 ///     Steht der neue Name schon im uses, entfällt der alte Eintrag. Einträge
 ///     mit Pfad ("Alt in 'Alt.pas'") pflegt die IDE selbst und bleiben.

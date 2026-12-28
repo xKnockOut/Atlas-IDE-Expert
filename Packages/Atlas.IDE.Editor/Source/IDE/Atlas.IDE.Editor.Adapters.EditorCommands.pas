@@ -1,7 +1,7 @@
-﻿/// <summary>Befehle am oberen Editor als IAtlasEditorCommands für andere Module.</summary>
+﻿/// <summary>Befehle am oberen Editor als IAtlasEditorCommands für andere Module (#2929).</summary>
 /// <remarks>
-/// Befehle am oberen Editor als IAtlasEditorCommands für andere Module (#2929). Die Shell reicht die Befehle
-/// (TAtlasIdeEditorCommands) als Methodenreferenzen herein und meldet den Adapter an. Nur im Hauptthread.</remarks>
+/// Die Shell reicht die Befehle (TAtlasIdeEditorCommands) als Methodenreferenzen herein und meldet den Adapter an. Nur
+/// im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Adapters.EditorCommands;
 
 interface

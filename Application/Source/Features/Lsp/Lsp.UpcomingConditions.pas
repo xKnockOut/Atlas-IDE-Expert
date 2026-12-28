@@ -1,10 +1,8 @@
-﻿/// <summary>Befehl atlas.server.upcomingConditions (#2169): Bedingungen vorausschauen; welche Zweige ab dem Halt in den
-/// nächsten Zeilen genommen werden, soweit vorhersagbar.</summary>
+﻿/// <summary>Befehl atlas.server.upcomingConditions (#2169): Bedingungen vorausschauen; welche Zweige ab dem Halt in
+/// den nächsten Zeilen genommen werden, soweit vorhersagbar.</summary>
 /// <remarks>
-/// Befehl atlas.server.upcomingConditions (#2169): Bedingungen vorausschauen.
-/// Ab der Zeile des Halts bis ALines Zeilen voraus die Anweisungen derselben
-/// Anweisungsliste (Geschwister der Anweisung am Halt): if, while und case.
-/// Eine Bedingung zählt nur, wenn sie sich aus dem jetzigen Zustand ergibt:
+/// Ab der Zeile des Halts bis ALines Zeilen voraus die Anweisungen derselben Anweisungsliste (Geschwister der
+/// Anweisung am Halt): if, while und case. Eine Bedingung zählt nur, wenn sie sich aus dem jetzigen Zustand ergibt:
 ///   - keine Zuweisung an einen ihrer Namen dazwischen (auch Argumente von
 ///     Aufrufen, var/out, Inc/Dec, Laufvariablen),
 ///   - kein Aufruf dazwischen, wenn sie Namen außerhalb der lokalen Variablen

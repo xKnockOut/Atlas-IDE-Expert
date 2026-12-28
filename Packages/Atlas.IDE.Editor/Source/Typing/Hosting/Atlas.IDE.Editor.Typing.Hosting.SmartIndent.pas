@@ -1,9 +1,7 @@
-﻿/// <summary>Einrückung beim Tippen im Editor: Puffer, Schreibmarke und die Anfrage an den Server.</summary>
+﻿/// <summary>Einrückung beim Tippen im Editor: Puffer, Schreibmarke und die Anfrage an den Server (#1827).</summary>
 /// <remarks>
-/// Einrückung beim Tippen (#1827) im Editor. Was sich ändert, rechnet der
-/// Server (atlas.server.smartIndent, Editing.SmartIndent); ob die
-/// Antwort noch passt, Atlas.IDE.Editor.Typing.SmartIndent; hier bleiben Puffer,
-/// Schreibmarke und die Anfrage.
+/// Was sich ändert, rechnet der Server (atlas.server.smartIndent, Editing.SmartIndent); ob die Antwort noch passt,
+/// Atlas.IDE.Editor.Typing.SmartIndent; hier bleiben Puffer, Schreibmarke und die Anfrage.
 /// - Den Zeilenumbruch erkennt Atlas.IDE.Editor.Typing.Hosting.EnterWatch, ohne Enter zu
 ///   binden; dieser Handler läuft nach dem Kommentar fortsetzen (#696) und
 ///   übernimmt die Zeile nie, damit das Muster fortsetzen (#671) danach läuft.

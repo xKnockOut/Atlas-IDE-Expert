@@ -1,8 +1,6 @@
 ﻿/// <summary>Präprozessor für Object Pascal: bedingte Kompilierung und Include-Dateien auf den Token des
 /// Lexers.</summary>
 /// <remarks>
-/// Präprozessor für Object Pascal: bedingte Kompilierung und Include-Dateien.
-///
 /// - Arbeitet auf den Token des Lexers. Ergebnis sind die aktiven Token in
 ///   Reihenfolge; Token aus Include-Dateien behalten ihre Positionen in ihrer
 ///   eigenen Datei, FileIndexes sagt, aus welcher Datei jedes Token stammt.

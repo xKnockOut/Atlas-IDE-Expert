@@ -1,12 +1,11 @@
 ﻿/// <summary>Fenster „Atlas-Prüfung“: Kontextmenü der Liste und Aktionen auf den markierten Befunden.</summary>
 /// <remarks>
-/// Fenster „Atlas-Prüfung“: Kontextmenü der Liste und Aktionen auf markierten Befunden. Gehe zu, Schnellkorrektur,
-/// „Alle sicheren Treffer von &lt;Regel&gt; korrigieren …“ (#1352, OnFixAll; nur mit CanFixAll, fix.bulk; bei einer
-/// Compilermeldung mit sicherer Korrektur auch ohne, #2631) und „Sichere Korrektur anwenden …“ (#2631, OnFixSafe),
-/// „Für diese Zeile unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Fehlalarm melden …“ (#2604), „Regel
-/// erklären“, Kopieren, „Als Auftrag für KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom
-/// Server in die Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in
-/// Atlas.IDE.Base.Platform.Problems.Frame.</remarks>
+/// Gehe zu, Schnellkorrektur, „Alle sicheren Treffer von &lt;Regel&gt; korrigieren …“ (#1352, OnFixAll; nur mit
+/// CanFixAll, fix.bulk; bei einer Compilermeldung mit sicherer Korrektur auch ohne, #2631) und „Sichere Korrektur
+/// anwenden …“ (#2631, OnFixSafe), „Für diese Zeile unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Fehlalarm
+/// melden …“ (#2604), „Regel erklären“, Kopieren, „Als Auftrag für KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch
+/// mehrere; Text vom Server in die Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen
+/// in Atlas.IDE.Base.Platform.Problems.Frame.</remarks>
 unit Atlas.IDE.Base.Platform.Problems.FrameMenu;
 
 interface

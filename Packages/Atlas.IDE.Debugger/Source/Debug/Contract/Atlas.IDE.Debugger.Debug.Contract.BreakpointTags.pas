@@ -1,7 +1,7 @@
-﻿/// <summary>Etiketten der Haltepunkte als Vertrag für das Hosting; Zeilen ab 1, nur im Hauptthread.</summary>
+﻿/// <summary>Etiketten der Haltepunkte als Vertrag für das Hosting; Zeilen ab 1, nur im Hauptthread (#863,
+/// #3093).</summary>
 /// <remarks>
-/// Etiketten der Haltepunkte (#863) als Vertrag für das Hosting (#3093). Die Ablage führt
-/// Atlas.IDE.Debugger.Debug.BreakpointTags; das Hosting erreicht sie über TAtlasBreakpointTagsLogic
+/// Die Ablage führt Atlas.IDE.Debugger.Debug.BreakpointTags; das Hosting erreicht sie über TAtlasBreakpointTagsLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 1, nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointTags;
 

@@ -1,10 +1,9 @@
 ﻿/// <summary>Antwortzeiten je Methode für den Status-Befehl (#28) und ein Ringpuffer der letzten Anfragen für den
 /// Fehlerbericht.</summary>
 /// <remarks>
-/// Antwortzeiten je Methode für den Status-Befehl (#28). Der Dispatcher misst
-/// jede Anfrage, auch nebenläufige aus Worker-Threads; daher threadsicher.
-/// Dazu ein Ringpuffer der letzten Anfragen für den Fehlerbericht (#108): nur
-/// Methode, Zeit, Dauer und Ergebnisstatus, nie Parameter oder Ergebnisse.</remarks>
+/// Der Dispatcher misst jede Anfrage, auch nebenläufige aus Worker-Threads; daher threadsicher. Dazu ein Ringpuffer
+/// der letzten Anfragen für den Fehlerbericht (#108): nur Methode, Zeit, Dauer und Ergebnisstatus, nie Parameter oder
+/// Ergebnisse.</remarks>
 unit Atlas.Common.JsonRpc.Statistics;
 
 interface

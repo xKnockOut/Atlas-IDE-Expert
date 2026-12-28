@@ -1,7 +1,6 @@
 ﻿/// <summary>Sammelt die Typen der geladenen Packages für atlas/ideTypes (Hauptthread, beim Start der
 /// Sitzung).</summary>
-/// <remarks>
-/// Sammelt die Typen der geladenen Packages für atlas/ideTypes (Hauptthread, beim Start der Sitzung). Zwei Quellen:
+/// <remarks>Zwei Quellen:
 /// - die RTTI jedes geladenen Packages (TRttiContext.GetPackages): alle öffentlichen Typen samt Unit, bei Klassen
 ///   mit Vorfahr; so kennt die IDE auch Typen aus Packages, die nur als BPL/DCP/DCU installiert sind;
 /// - die Komponenten der Palette (IOTAPackageServices, über RegisterComponents angemeldet) über GetClass.

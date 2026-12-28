@@ -1,10 +1,8 @@
-﻿/// <summary>Gemeinsame Grundlage der Vorschaufenster in der Designer-Leiste.</summary>
+﻿/// <summary>Gemeinsame Grundlage der Vorschaufenster in der Designer-Leiste (#606, #607).</summary>
 /// <remarks>
-/// Gemeinsame Grundlage der Vorschaufenster in der Designer-Leiste (#606,
-/// #607): ein Knopf, der gedrückt ist, solange das Fenster offen ist; ein
-/// zweiter Klick oder Esc schließt es. Gelesen wird das Formular des aktiven
-/// Designers; die Komponenten werden nicht verschoben, die DFM bleibt
-/// unverändert, das Formular wird nicht als geändert markiert.
+/// Ein Knopf, der gedrückt ist, solange das Fenster offen ist; ein zweiter Klick oder Esc schließt es. Gelesen wird
+/// das Formular des aktiven Designers; die Komponenten werden nicht verschoben, die DFM bleibt unverändert, das
+/// Formular wird nicht als geändert markiert.
 /// - FormData: Knoten, Client, Constraints (auf den Client umgerechnet) und
 ///   die Einstellungen der Probegröße, alles in Pixeln der DFM.
 /// Nur im Hauptthread.</remarks>

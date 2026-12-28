@@ -1,7 +1,5 @@
-﻿/// <summary>Oberflächentexte für das Neuladen von Design-Packages auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte für das Neuladen von Design-Packages (#534) auf Deutsch und Englisch. Die Sprache bestimmt Base
-/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Oberflächentexte für das Neuladen von Design-Packages (#534) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.PackageReload.Hosting.Texts;
 
 interface

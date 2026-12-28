@@ -1,11 +1,9 @@
-﻿/// <summary>Modul Debugger, Teil der Komposition: Stichproben-Profiler.</summary>
+﻿/// <summary>Modul Debugger, Teil der Komposition: Stichproben-Profiler (#2057).</summary>
 /// <remarks>
-/// Modul Debugger, Teil der Komposition: Stichproben-Profiler (#2057). Liefert
-/// das Teil der Feature-Tabelle (nur mit debug.profiler), die Befehle
-/// „Profil“ (Fenster), „Mit Profil ausführen“ und „Profil starten/beenden“
-/// (im Atlas-Menü über Atlas.IDE.Debugger.Shell.Composition) und das Weiterreichen von Einstellungen und
-/// Thema; Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls
-/// bereit.</remarks>
+/// Liefert das Teil der Feature-Tabelle (nur mit debug.profiler), die Befehle „Profil“ (Fenster), „Mit Profil
+/// ausführen“ und „Profil starten/beenden“ (im Atlas-Menü über Atlas.IDE.Debugger.Shell.Composition) und das
+/// Weiterreichen von Einstellungen und Thema; Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des
+/// Moduls bereit.</remarks>
 unit Atlas.IDE.Debugger.Shell.Profiler;
 
 interface

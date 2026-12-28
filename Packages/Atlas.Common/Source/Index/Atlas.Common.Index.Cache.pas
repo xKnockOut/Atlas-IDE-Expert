@@ -1,10 +1,8 @@
 ﻿/// <summary>Festplatten-Cache des Symbolindex: liest und schreibt die Units mit Zeitstempel und Hash im
 /// Binärformat.</summary>
 /// <remarks>
-/// Festplatten-Cache des Symbolindex. Je Unit stehen Zeitstempel und Hash
-/// darin; beim Start werden nur geänderte Dateien neu eingelesen. Ein Cache
-/// mit anderer Formatversion (auch die früheren Text- und JSON-Formate) wird
-/// verworfen.
+/// Je Unit stehen Zeitstempel und Hash darin; beim Start werden nur geänderte Dateien neu eingelesen. Ein Cache mit
+/// anderer Formatversion (auch die früheren Text- und JSON-Formate) wird verworfen.
 ///
 /// Format 12 (#492): Prüfsumme über die ganze Datei; je Symbol Signatur,
 /// Direktiven und XMLDoc-Kurztext; je Unit die Verwendungen der Bezeichner in

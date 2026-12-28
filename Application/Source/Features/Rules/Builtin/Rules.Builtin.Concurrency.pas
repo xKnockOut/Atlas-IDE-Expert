@@ -478,184 +478,231 @@ begin
   end;
 end;
 
-procedure TLockWithoutFinallyRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+type
+  /// <summary>Ein Lauf von lock-without-finally über eine Unit.</summary>
+  TLockWithoutFinallyScan = class
+  private
+    /// <summary>Datei, Baum und Optionen der geprüften Unit.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Paare aus Sperre und Freigabe, eingebaut und aus den Optionen.</summary>
+    FPairs: TArray<TLockPair>;
+    /// <summary>Namen der Routinen dieser Unit ohne Klassenpräfix.</summary>
+    FRoutines: TArray<string>;
+    /// <summary>Korrektur: Anweisungen zwischen Sperre und Freigabe in try/finally einschließen.</summary>
+    function WrapFix(AList: TSyntaxNode; ALockIndex, AReleaseIndex: Integer): TArray<TRuleFix>;
+    /// <summary>Namen der Routinen dieser Unit (Methoden, lokale Routinen) ohne Klassenpräfix.</summary>
+    function UnitRoutines: TArray<string>;
+    /// <summary>Name der Routine, in der ANode steht; '' außerhalb (initialization).</summary>
+    function EnclosingRoutine(ANode: TSyntaxNode): string;
+    /// <summary>Enter(…) ohne Empfänger ruft eine Routine dieser Unit (lokale Routine, eigene Methode), keine Sperre;
+    /// eine gleichnamige Hülle (procedure TX.Enter; begin TMonitor.Enter(FLock); end) gibt die Sperre an den Aufrufer
+    /// weiter, der dort geprüft wird (#1109).</summary>
+    function IsOwnRoutine(AList: TSyntaxNode; const ACall: TMethodCall): Boolean;
+    /// <summary>Paare zur Sperre ACall an AIndex: True, wenn sicher freigegeben; ARelease die Freigabe ('' ohne
+    /// Paar), AReleaseIndex die erste spätere Freigabe (-1 ohne).</summary>
+    function PairOf(AList: TSyntaxNode; AIndex: Integer; const ACall: TMethodCall; out ARelease: string;
+      out AReleaseIndex: Integer): Boolean;
+    /// <summary>Eine Routine, die nur sperrt (procedure TX.LockCatalog; begin FLock.Acquire; end), gibt die Sperre an
+    /// den Aufrufer weiter; das Gegenstück (UnlockCatalog) gibt frei.</summary>
+    function OnlyLocks(AList: TSyntaxNode): Boolean;
+    /// <summary>Wieder sperren im finally nach freigegebenem Abschnitt: Lock.Leave; try … finally Lock.Enter; end. Die
+    /// Sperre gehört dem Abschnitt um das try und wird dort geprüft.</summary>
+    function ReacquiresAfterRelease(AList: TSyntaxNode; const ACall: TMethodCall; const ARelease: string): Boolean;
+    /// <summary>Meldet in der Anweisungsliste AList jede Sperre ohne sichere Freigabe.</summary>
+    procedure CheckList(AList: TSyntaxNode);
+  public
+    /// <summary>Übernimmt, was die Prüfschritte gemeinsam brauchen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft die Unit und meldet die Befunde.</summary>
+    procedure Run;
+  end;
+
+{ TLockWithoutFinallyScan }
+
+constructor TLockWithoutFinallyScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+  FPairs := TLockWithoutFinallyRule.LockPairs(AContext.Options);
+  FRoutines := UnitRoutines;
+end;
+
+function TLockWithoutFinallyScan.WrapFix(AList: TSyntaxNode; ALockIndex, AReleaseIndex: Integer): TArray<TRuleFix>;
 var
-  mPairs: TArray<TLockPair>;
-
-  // Korrektur: Anweisungen zwischen Sperre und Freigabe in try/finally einschließen.
-  function WrapFix(AList: TSyntaxNode; ALockIndex, AReleaseIndex: Integer): TArray<TRuleFix>;
-  var
-    mIndent, mMiddle, mNewText: string;
-    mFirst, mRelease: TSyntaxNode;
+  mIndent, mMiddle, mNewText: string;
+  mFirst, mRelease: TSyntaxNode;
+begin
+  Result := nil;
+  if AReleaseIndex <= ALockIndex + 1 then
   begin
-    Result := nil;
-    if AReleaseIndex <= ALockIndex + 1 then
-    begin
-      Exit;
-    end;
-    mFirst := AList[ALockIndex + 1];
-    mRelease := AList[AReleaseIndex];
-    mIndent := StringOfChar(' ', AList[ALockIndex].StartPos.Character);
-    mMiddle := TrimRight(Copy(AContext.Text, mFirst.StartOffset + 1, mRelease.StartOffset - mFirst.StartOffset));
-    mMiddle := StringReplace(mMiddle, #10, #10'  ', [rfReplaceAll]);
-    mNewText := 'try' + sLineBreak + mIndent + '  ' + mMiddle + sLineBreak + mIndent + 'finally' + sLineBreak +
-      mIndent + '  ' + SourceText(AContext.Text, mRelease) + ';' + sLineBreak + mIndent + 'end';
-    Result := [TRuleFix.Create(cTexts[TConcurrencyText.WrapTryFinally].Text, [TTextEdit.Create(
-      TTextRange.Create(mFirst.StartPos, mRelease.EndPos), mNewText)])];
+    Exit;
   end;
+  mFirst := AList[ALockIndex + 1];
+  mRelease := AList[AReleaseIndex];
+  mIndent := StringOfChar(' ', AList[ALockIndex].StartPos.Character);
+  mMiddle := TrimRight(Copy(FContext.Text, mFirst.StartOffset + 1, mRelease.StartOffset - mFirst.StartOffset));
+  mMiddle := StringReplace(mMiddle, #10, #10'  ', [rfReplaceAll]);
+  mNewText := 'try' + sLineBreak + mIndent + '  ' + mMiddle + sLineBreak + mIndent + 'finally' + sLineBreak +
+    mIndent + '  ' + SourceText(FContext.Text, mRelease) + ';' + sLineBreak + mIndent + 'end';
+  Result := [TRuleFix.Create(cTexts[TConcurrencyText.WrapTryFinally].Text, [TTextEdit.Create(
+    TTextRange.Create(mFirst.StartPos, mRelease.EndPos), mNewText)])];
+end;
 
-  // Namen der Routinen dieser Unit (Methoden, lokale Routinen) ohne Klassenpräfix.
-  function UnitRoutines: TArray<string>;
-  var
-    mNames: TArray<string>;
-  begin
-    mNames := nil;
-    AContext.Tree.Root.Search(
-      function(ANode: TSyntaxNode): TSyntaxSearchStep
-      begin
-        if (ANode.Kind = TSyntaxKind.RoutineDecl) and (ANode.Name <> '') then
-        begin
-          mNames := mNames + [ShortName(ANode.Name)];
-        end;
-        Result := TSyntaxSearchStep.Descend;
-      end);
-    Result := mNames;
-  end;
-
-  // Name der Routine, in der ANode steht; '' außerhalb (initialization).
-  function EnclosingRoutine(ANode: TSyntaxNode): string;
-  begin
-    Result := '';
-    while ANode <> nil do
-    begin
-      if ANode.Kind = TSyntaxKind.RoutineDecl then
-      begin
-        Exit(ShortName(ANode.Name));
-      end;
-      ANode := ANode.Parent;
-    end;
-  end;
-
+function TLockWithoutFinallyScan.UnitRoutines: TArray<string>;
 var
-  mRoutines: TArray<string>;
-
-  // Enter(…) ohne Empfänger ruft eine Routine dieser Unit (lokale Routine, eigene Methode), keine Sperre; eine
-  // gleichnamige Hülle (procedure TX.Enter; begin TMonitor.Enter(FLock); end) gibt die Sperre an den Aufrufer
-  // weiter, der dort geprüft wird (#1109).
-  function IsOwnRoutine(AList: TSyntaxNode; const ACall: TMethodCall): Boolean;
-  begin
-    Result := ((ACall.Receiver = nil) and MatchText(ACall.Method, mRoutines)) or
-      SameText(EnclosingRoutine(AList), ACall.Method);
-  end;
-
-  // Paare zur Sperre ACall an AIndex: AReleased, wenn sicher freigegeben; ARelease die Freigabe ('' ohne Paar),
-  // AReleaseIndex die erste spätere Freigabe (-1 ohne).
-  function PairOf(AList: TSyntaxNode; AIndex: Integer; const ACall: TMethodCall; out ARelease: string;
-    out AReleaseIndex: Integer): Boolean;
-  var
-    mPair: TLockPair;
-    mKey: string;
-    mLater: Integer;
-  begin
-    Result := False;
-    ARelease := '';
-    AReleaseIndex := -1;
-    mKey := LockKey(AContext.Text, ACall);
-    for mPair in mPairs do
+  mNames: TArray<string>;
+begin
+  mNames := nil;
+  FContext.Tree.Root.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
     begin
-      if not SameText(mPair.Lock, ACall.Method) then
+      if (ANode.Kind = TSyntaxKind.RoutineDecl) and (ANode.Name <> '') then
       begin
-        Continue;
+        mNames := mNames + [ShortName(ANode.Name)];
       end;
-      if ARelease = '' then
-      begin
-        ARelease := mPair.Release;
-      end;
-      Result := Result or ReleasedSafely(AContext.Text, AList, AIndex, mPair.Release, mKey);
-      mLater := ReleaseIndexOf(AContext.Text, AList, AIndex, mPair.Release, mKey);
-      if (AReleaseIndex < 0) and (mLater >= 0) then
-      begin
-        AReleaseIndex := mLater;
-        ARelease := mPair.Release;
-      end;
+      Result := TSyntaxSearchStep.Descend;
+    end);
+  Result := mNames;
+end;
+
+function TLockWithoutFinallyScan.EnclosingRoutine(ANode: TSyntaxNode): string;
+begin
+  Result := '';
+  while ANode <> nil do
+  begin
+    if ANode.Kind = TSyntaxKind.RoutineDecl then
+    begin
+      Exit(ShortName(ANode.Name));
+    end;
+    ANode := ANode.Parent;
+  end;
+end;
+
+function TLockWithoutFinallyScan.IsOwnRoutine(AList: TSyntaxNode; const ACall: TMethodCall): Boolean;
+begin
+  Result := ((ACall.Receiver = nil) and MatchText(ACall.Method, FRoutines)) or
+    SameText(EnclosingRoutine(AList), ACall.Method);
+end;
+
+function TLockWithoutFinallyScan.PairOf(AList: TSyntaxNode; AIndex: Integer; const ACall: TMethodCall;
+  out ARelease: string; out AReleaseIndex: Integer): Boolean;
+var
+  mPair: TLockPair;
+  mKey: string;
+  mLater: Integer;
+begin
+  Result := False;
+  ARelease := '';
+  AReleaseIndex := -1;
+  mKey := LockKey(FContext.Text, ACall);
+  for mPair in FPairs do
+  begin
+    if not SameText(mPair.Lock, ACall.Method) then
+    begin
+      Continue;
+    end;
+    if ARelease = '' then
+    begin
+      ARelease := mPair.Release;
+    end;
+    Result := Result or ReleasedSafely(FContext.Text, AList, AIndex, mPair.Release, mKey);
+    mLater := ReleaseIndexOf(FContext.Text, AList, AIndex, mPair.Release, mKey);
+    if (AReleaseIndex < 0) and (mLater >= 0) then
+    begin
+      AReleaseIndex := mLater;
+      ARelease := mPair.Release;
     end;
   end;
+end;
 
-  // Eine Routine, die nur sperrt (procedure TX.LockCatalog; begin FLock.Acquire; end), gibt die Sperre an den
-  // Aufrufer weiter; das Gegenstück (UnlockCatalog) gibt frei.
-  function OnlyLocks(AList: TSyntaxNode): Boolean;
-  begin
-    Result := (AList.Kind = TSyntaxKind.Block) and (AList.ChildCount = 1) and (AList.Parent <> nil) and
-      (AList.Parent.Kind = TSyntaxKind.RoutineDecl);
-  end;
+function TLockWithoutFinallyScan.OnlyLocks(AList: TSyntaxNode): Boolean;
+begin
+  Result := (AList.Kind = TSyntaxKind.Block) and (AList.ChildCount = 1) and (AList.Parent <> nil) and
+    (AList.Parent.Kind = TSyntaxKind.RoutineDecl);
+end;
 
-  // Wieder sperren im finally nach freigegebenem Abschnitt: Lock.Leave; try … finally Lock.Enter; end. Die Sperre
-  // gehört dem Abschnitt um das try und wird dort geprüft.
-  function ReacquiresAfterRelease(AList: TSyntaxNode; const ACall: TMethodCall; const ARelease: string): Boolean;
-  var
-    mTry, mOuter: TSyntaxNode;
-    mIndex: Integer;
+function TLockWithoutFinallyScan.ReacquiresAfterRelease(AList: TSyntaxNode; const ACall: TMethodCall;
+  const ARelease: string): Boolean;
+var
+  mTry, mOuter: TSyntaxNode;
+  mIndex: Integer;
+begin
+  Result := False;
+  mTry := AList;
+  if (mTry.Kind = TSyntaxKind.Block) and (mTry.Parent <> nil) then
   begin
-    Result := False;
-    mTry := AList;
-    if (mTry.Kind = TSyntaxKind.Block) and (mTry.Parent <> nil) then
-    begin
-      mTry := mTry.Parent;
-    end;
-    if (ARelease = '') or (mTry.Kind <> TSyntaxKind.FinallyBlock) or (mTry.Parent = nil) then
-    begin
-      Exit;
-    end;
     mTry := mTry.Parent;
-    mOuter := mTry.Parent;
-    if (mTry.Kind <> TSyntaxKind.TryStatement) or (mOuter = nil) then
-    begin
-      Exit;
-    end;
-    for mIndex := 1 to mOuter.ChildCount - 1 do
-    begin
-      if mOuter[mIndex] = mTry then
-      begin
-        Exit(IsRelease(AContext.Text, mOuter[mIndex - 1], ARelease, LockKey(AContext.Text, ACall)));
-      end;
-    end;
   end;
-
-  procedure CheckList(AList: TSyntaxNode);
-  var
-    mIndex, mReleaseIndex: Integer;
-    mCall: TMethodCall;
-    mRelease: string;
+  if (ARelease = '') or (mTry.Kind <> TSyntaxKind.FinallyBlock) or (mTry.Parent = nil) then
   begin
-    for mIndex := 0 to AList.ChildCount - 1 do
+    Exit;
+  end;
+  mTry := mTry.Parent;
+  mOuter := mTry.Parent;
+  if (mTry.Kind <> TSyntaxKind.TryStatement) or (mOuter = nil) then
+  begin
+    Exit;
+  end;
+  for mIndex := 1 to mOuter.ChildCount - 1 do
+  begin
+    if mOuter[mIndex] = mTry then
     begin
-      if not TryMethodCall(AList[mIndex], mCall) then
-      begin
-        Continue;
-      end;
-      if IsOwnRoutine(AList, mCall) or PairOf(AList, mIndex, mCall, mRelease, mReleaseIndex) or (mRelease = '') or
-        OnlyLocks(AList) or ReacquiresAfterRelease(AList, mCall, mRelease) then
-      begin
-        Continue;
-      end;
-      AReport.Add(NameRange(mCall.Member),
-        cTexts[TConcurrencyText.LockNoFinally].Fmt([mCall.Method, mRelease]),
-        TRuleConfidence.High, WrapFix(AList, mIndex, mReleaseIndex));
+      Exit(IsRelease(FContext.Text, mOuter[mIndex - 1], ARelease, LockKey(FContext.Text, ACall)));
     end;
   end;
+end;
 
+procedure TLockWithoutFinallyScan.CheckList(AList: TSyntaxNode);
+var
+  mIndex, mReleaseIndex: Integer;
+  mCall: TMethodCall;
+  mRelease: string;
+begin
+  for mIndex := 0 to AList.ChildCount - 1 do
+  begin
+    if not TryMethodCall(AList[mIndex], mCall) then
+    begin
+      Continue;
+    end;
+    if IsOwnRoutine(AList, mCall) or PairOf(AList, mIndex, mCall, mRelease, mReleaseIndex) or (mRelease = '') or
+      OnlyLocks(AList) or ReacquiresAfterRelease(AList, mCall, mRelease) then
+    begin
+      Continue;
+    end;
+    FReport.Add(NameRange(mCall.Member),
+      cTexts[TConcurrencyText.LockNoFinally].Fmt([mCall.Method, mRelease]),
+      TRuleConfidence.High, WrapFix(AList, mIndex, mReleaseIndex));
+  end;
+end;
+
+procedure TLockWithoutFinallyScan.Run;
 var
   mList: TSyntaxNode;
+begin
+  for mList in StatementLists(FContext.Tree.Root) do
+  begin
+    CheckList(mList);
+  end;
+end;
+
+{ TLockWithoutFinallyRule }
+
+procedure TLockWithoutFinallyRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mScan: TLockWithoutFinallyScan;
 begin
   if AContext.Tree = nil then
   begin
     Exit;
   end;
-  mPairs := LockPairs(AContext.Options);
-  mRoutines := UnitRoutines;
-  for mList in StatementLists(AContext.Tree.Root) do
-  begin
-    CheckList(mList);
+  mScan := TLockWithoutFinallyScan.Create(AContext, AReport);
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
   end;
 end;
 

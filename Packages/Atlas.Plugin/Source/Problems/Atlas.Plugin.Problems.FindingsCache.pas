@@ -1,9 +1,7 @@
-﻿/// <summary>Befunde je Datei mit dem Stand des Speichers: nur geänderte Dateien werden neu gebaut.</summary>
+﻿/// <summary>Befunde je Datei mit dem Stand des Speichers (#909): nur geänderte Dateien werden neu gebaut.</summary>
 /// <remarks>
-/// Befunde je Datei mit dem Stand des Speichers (#909): nur geänderte Dateien
-/// werden neu gebaut. Die Zeilen ungeöffneter Dateien liest TAtlasFindingLines
-/// in einem eigenen Thread, nie der Hauptthread. Ohne VCL und Open Tools API.
-/// </remarks>
+/// Die Zeilen ungeöffneter Dateien liest TAtlasFindingLines in einem eigenen Thread, nie der Hauptthread. Ohne VCL und
+/// Open Tools API.</remarks>
 unit Atlas.Plugin.Problems.FindingsCache;
 
 interface

@@ -1,8 +1,8 @@
 ﻿/// <summary>Teile der Komposition: alle Teilwurzeln, Verbindung und Kanal an einer Stelle.</summary>
 /// <remarks>
-/// Teile der Komposition: alle Teilwurzeln, Verbindung und Kanal an einer Stelle. Die Verdrahtung
-/// (Shell.Composition.ProtocolWiring, CoreWiring, FeatureWiring, CommandWiring) füllt die Felder nacheinander;
-/// ihre Closures fragen die Teile deshalb erst beim Aufruf. Destroy hält die Reihenfolge des Beendens.</remarks>
+/// Die Verdrahtung (Shell.Composition.ProtocolWiring, CoreWiring, FeatureWiring, CommandWiring) füllt die Felder
+/// nacheinander; ihre Closures fragen die Teile deshalb erst beim Aufruf. Destroy hält die Reihenfolge des Beendens.
+/// </remarks>
 unit Shell.Composition.Parts;
 
 interface

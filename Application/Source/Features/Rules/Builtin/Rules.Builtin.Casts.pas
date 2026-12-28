@@ -173,150 +173,205 @@ begin
     cTexts[TCastsText.UnrelatedTitle].Text);
 end;
 
-procedure TUnrelatedClassCastRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
-var
-  mCall: TSyntaxNode;
-  mScope: TTypedScope;
-  mAllowTypes: TArray<string>;
-
-  function Contains(const AChain: TArray<TResolvedSymbol>; const AType: TResolvedSymbol): Boolean;
-  var
-    mItem: TResolvedSymbol;
-  begin
-    for mItem in AChain do
-    begin
-      if SameType(mItem, AType) then
-      begin
-        Exit(True);
-      end;
-    end;
-    Result := False;
+type
+  /// <summary>Ein Lauf von TUnrelatedClassCastRule über eine Unit: Kontext, Bericht und der gemeinsame Zustand der
+  /// Prüfschritte.</summary>
+  TUnrelatedClassCastScan = class
+  private
+    /// <summary>Geprüfte Datei mit Baum, Text und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde entgegen.</summary>
+    FReport: IRuleReport;
+    /// <summary>Auflösung der Typen in der geprüften Datei.</summary>
+    FScope: TTypedScope;
+    /// <summary>Erlaubte Typen und Paare aus der Option allowTypes.</summary>
+    FAllowTypes: TArray<string>;
+    /// <summary>Steht AType in der Vererbungskette AChain?</summary>
+    function Contains(const AChain: TArray<TResolvedSymbol>; const AType: TResolvedSymbol): Boolean;
+    /// <summary>Deklariert AType Felder oder neue virtuelle Methoden (ändert also den Aufbau des Objekts)? True auch,
+    /// wenn die Mitglieder nicht lesbar sind.</summary>
+    function ChangesLayout(const AType: TResolvedSymbol): Boolean;
+    /// <summary>Zugriffsklassen-Trick: Das Ziel und seine Vorfahren bis zu einem Vorfahren der Quelle ändern den Aufbau
+    /// nicht.</summary>
+    function SameLayout(const ATargetChain, ASourceChain: TArray<TResolvedSymbol>): Boolean;
+    /// <summary>Braucht der Ersatz "(X as T)" Klammern? Nur, wenn danach ein Zugriff folgt.</summary>
+    function NeedsParens(ANode: TSyntaxNode): Boolean;
+    /// <summary>T(X) mit den Klassen T (ATargetType) und X (ASourceType, nicht TObject, nicht T): Bezeichner bzw.
+    /// qualifizierter Name ohne Typargumente und genau ein Argument.</summary>
+    function ClassCast(ANode: TSyntaxNode; out AArgument: TSyntaxNode; out ATargetType,
+      ASourceType: TResolvedSymbol): Boolean;
+    /// <summary>Sind Ziel und Quelle nicht verwandt und haben einen anderen Aufbau?</summary>
+    function Unrelated(const ATargetType, ASourceType: TResolvedSymbol): Boolean;
+    /// <summary>Meldet die Umwandlung ANode zwischen nicht verwandten Klassen, wenn allowTypes sie nicht
+    /// erlaubt.</summary>
+    procedure CheckCast(ANode: TSyntaxNode);
+  public
+    /// <summary>Übernimmt die Eingaben und legt die Hilfsobjekte an.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Gibt die eigenen Hilfsobjekte frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Prüft die ganze Datei und meldet die Treffer.</summary>
+    procedure Run;
   end;
 
-  /// <summary>Deklariert AType Felder oder neue virtuelle Methoden (ändert also den Aufbau des Objekts)?
-  /// True auch, wenn die Mitglieder nicht lesbar sind.</summary>
-  function ChangesLayout(const AType: TResolvedSymbol): Boolean;
-  var
-    mUnit: TUnitIndex;
-    mSymbol: TIndexSymbol;
+{ TUnrelatedClassCastScan }
+
+constructor TUnrelatedClassCastScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+  FAllowTypes := TRuleOptions.Strings(AContext.Options, 'allowTypes', nil);
+  FScope := TTypedScope.Create(AContext);
+end;
+
+destructor TUnrelatedClassCastScan.Destroy;
+begin
+  FScope.Free;
+  inherited;
+end;
+
+function TUnrelatedClassCastScan.Contains(const AChain: TArray<TResolvedSymbol>; const AType: TResolvedSymbol): Boolean;
+var
+  mItem: TResolvedSymbol;
+begin
+  for mItem in AChain do
   begin
-    if not mScope.Resolver.DeclaringUnit(AType, mUnit) then
+    if SameType(mItem, AType) then
     begin
       Exit(True);
     end;
-    for mSymbol in mUnit.Symbols do
-    begin
-      if SameText(mSymbol.Container, AType.QualifiedName) and ((mSymbol.Kind = TIndexSymbolKind.Field) or
-        ((mSymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_]) and
-        (mSymbol.HasDirective('virtual') or mSymbol.HasDirective('dynamic')))) then
-      begin
-        Exit(True);
-      end;
-    end;
-    Result := False;
   end;
+  Result := False;
+end;
 
-  /// <summary>Zugriffsklassen-Trick: Das Ziel und seine Vorfahren bis zu einem Vorfahren der Quelle ändern den
-  /// Aufbau nicht.</summary>
-  function SameLayout(const ATargetChain, ASourceChain: TArray<TResolvedSymbol>): Boolean;
-  var
-    mItem: TResolvedSymbol;
+function TUnrelatedClassCastScan.ChangesLayout(const AType: TResolvedSymbol): Boolean;
+var
+  mUnit: TUnitIndex;
+  mSymbol: TIndexSymbol;
+begin
+  if not FScope.Resolver.DeclaringUnit(AType, mUnit) then
   begin
-    for mItem in ATargetChain do
-    begin
-      if Contains(ASourceChain, mItem) then
-      begin
-        Exit(True);
-      end;
-      if ChangesLayout(mItem) then
-      begin
-        Exit(False);
-      end;
-    end;
-    Result := False;
+    Exit(True);
   end;
-
-  /// <summary>Braucht der Ersatz "(X as T)" Klammern? Nur, wenn danach ein Zugriff folgt.</summary>
-  function NeedsParens(ANode: TSyntaxNode): Boolean;
-  var
-    mParent: TSyntaxNode;
+  for mSymbol in mUnit.Symbols do
   begin
-    mParent := ANode.Parent;
-    Result := (mParent <> nil) and (mParent.ChildCount > 0) and (mParent[0] = ANode) and
-      (mParent.Kind in [TSyntaxKind.MemberAccess, TSyntaxKind.IndexAccess, TSyntaxKind.Call,
-      TSyntaxKind.Dereference]);
-  end;
-
-  /// <summary>T(X) mit den Klassen T (ATargetType) und X (ASourceType, nicht TObject, nicht T): Bezeichner bzw.
-  /// qualifizierter Name ohne Typargumente und genau ein Argument.</summary>
-  function ClassCast(ANode: TSyntaxNode; out AArgument: TSyntaxNode; out ATargetType,
-    ASourceType: TResolvedSymbol): Boolean;
-  var
-    mTargetSymbol, mSourceSymbol: TResolvedSymbol;
-  begin
-    AArgument := nil;
-    ATargetType := Default(TResolvedSymbol);
-    ASourceType := Default(TResolvedSymbol);
-    Result := (ANode.ChildCount = 2) and (ANode[0].Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
-      (ANode[0].FindChild(TSyntaxKind.GenericArgs) = nil);
-    Result := Result and mScope.SureType(ANode, mTargetSymbol, ATargetType) and mTargetSymbol.IsType and
-      IsPlainClass(ATargetType);
-    if Result then
+    if SameText(mSymbol.Container, AType.QualifiedName) and ((mSymbol.Kind = TIndexSymbolKind.Field) or
+      ((mSymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_]) and
+      (mSymbol.HasDirective('virtual') or mSymbol.HasDirective('dynamic')))) then
     begin
-      AArgument := TSyntaxNodes.Unparen(ANode[1]);
-      Result := mScope.SureType(AArgument, mSourceSymbol, ASourceType) and not mSourceSymbol.IsType and
-        IsPlainClass(ASourceType);
-      Result := Result and not IsTObject(ASourceType) and not SameType(ASourceType, ATargetType);
+      Exit(True);
     end;
   end;
+  Result := False;
+end;
 
-  /// <summary>Sind Ziel und Quelle nicht verwandt und haben einen anderen Aufbau?</summary>
-  function Unrelated(const ATargetType, ASourceType: TResolvedSymbol): Boolean;
-  var
-    mTargetChain, mSourceChain: TArray<TResolvedSymbol>;
+function TUnrelatedClassCastScan.SameLayout(const ATargetChain, ASourceChain: TArray<TResolvedSymbol>): Boolean;
+var
+  mItem: TResolvedSymbol;
+begin
+  for mItem in ATargetChain do
   begin
-    Result := ClassChain(mScope.Resolver, ATargetType, mTargetChain) and
-      ClassChain(mScope.Resolver, ASourceType, mSourceChain);
-    Result := Result and not Contains(mTargetChain, ASourceType) and not Contains(mSourceChain, ATargetType) and
-      not SameLayout(mTargetChain, mSourceChain);
+    if Contains(ASourceChain, mItem) then
+    begin
+      Exit(True);
+    end;
+    if ChangesLayout(mItem) then
+    begin
+      Exit(False);
+    end;
   end;
+  Result := False;
+end;
 
-  procedure CheckCast(ANode: TSyntaxNode);
-  var
-    mArgument: TSyntaxNode;
-    mTargetType, mSourceType: TResolvedSymbol;
-    mReplacement: string;
+function TUnrelatedClassCastScan.NeedsParens(ANode: TSyntaxNode): Boolean;
+var
+  mParent: TSyntaxNode;
+begin
+  mParent := ANode.Parent;
+  Result := (mParent <> nil) and (mParent.ChildCount > 0) and (mParent[0] = ANode) and
+    (mParent.Kind in [TSyntaxKind.MemberAccess, TSyntaxKind.IndexAccess, TSyntaxKind.Call,
+    TSyntaxKind.Dereference]);
+end;
+
+function TUnrelatedClassCastScan.ClassCast(ANode: TSyntaxNode; out AArgument: TSyntaxNode; out ATargetType,
+  ASourceType: TResolvedSymbol): Boolean;
+var
+  mTargetSymbol, mSourceSymbol: TResolvedSymbol;
+begin
+  AArgument := nil;
+  ATargetType := Default(TResolvedSymbol);
+  ASourceType := Default(TResolvedSymbol);
+  Result := (ANode.ChildCount = 2) and (ANode[0].Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
+    (ANode[0].FindChild(TSyntaxKind.GenericArgs) = nil);
+  Result := Result and FScope.SureType(ANode, mTargetSymbol, ATargetType) and mTargetSymbol.IsType and
+    IsPlainClass(ATargetType);
+  if Result then
   begin
-    if not ClassCast(ANode, mArgument, mTargetType, mSourceType) or not Unrelated(mTargetType, mSourceType) or
-      Allowed(mAllowTypes, mSourceType.QualifiedName, mTargetType.QualifiedName) then
-    begin
-      Exit;
-    end;
-    mReplacement := Format('%s as %s', [mScope.Text(mArgument), mScope.Text(ANode[0])]);
-    if NeedsParens(ANode) then
-    begin
-      mReplacement := '(' + mReplacement + ')';
-    end;
-    AReport.Add(TTextRange.Create(ANode.StartPos, ANode.EndPos),
-      cTexts[TCastsText.Unrelated].Fmt([mSourceType.Name, mTargetType.Name]), TRuleConfidence.High,
-      [TRuleFix.Create(cTexts[TCastsText.CastTo].Fmt([mReplacement]),
-      [TTextEdit.Create(TTextRange.Create(ANode.StartPos, ANode.EndPos), mReplacement)])]);
+    AArgument := TSyntaxNodes.Unparen(ANode[1]);
+    Result := FScope.SureType(AArgument, mSourceSymbol, ASourceType) and not mSourceSymbol.IsType and
+      IsPlainClass(ASourceType);
+    Result := Result and not IsTObject(ASourceType) and not SameType(ASourceType, ATargetType);
   end;
+end;
 
+function TUnrelatedClassCastScan.Unrelated(const ATargetType, ASourceType: TResolvedSymbol): Boolean;
+var
+  mTargetChain, mSourceChain: TArray<TResolvedSymbol>;
+begin
+  Result := ClassChain(FScope.Resolver, ATargetType, mTargetChain) and
+    ClassChain(FScope.Resolver, ASourceType, mSourceChain);
+  Result := Result and not Contains(mTargetChain, ASourceType) and not Contains(mSourceChain, ATargetType) and
+    not SameLayout(mTargetChain, mSourceChain);
+end;
+
+procedure TUnrelatedClassCastScan.CheckCast(ANode: TSyntaxNode);
+var
+  mArgument: TSyntaxNode;
+  mTargetType, mSourceType: TResolvedSymbol;
+  mReplacement: string;
+begin
+  if not ClassCast(ANode, mArgument, mTargetType, mSourceType) or not Unrelated(mTargetType, mSourceType) or
+    TUnrelatedClassCastRule.Allowed(FAllowTypes, mSourceType.QualifiedName, mTargetType.QualifiedName) then
+  begin
+    Exit;
+  end;
+  mReplacement := Format('%s as %s', [FScope.Text(mArgument), FScope.Text(ANode[0])]);
+  if NeedsParens(ANode) then
+  begin
+    mReplacement := '(' + mReplacement + ')';
+  end;
+  FReport.Add(TTextRange.Create(ANode.StartPos, ANode.EndPos),
+    cTexts[TCastsText.Unrelated].Fmt([mSourceType.Name, mTargetType.Name]), TRuleConfidence.High,
+    [TRuleFix.Create(cTexts[TCastsText.CastTo].Fmt([mReplacement]),
+    [TTextEdit.Create(TTextRange.Create(ANode.StartPos, ANode.EndPos), mReplacement)])]);
+end;
+
+procedure TUnrelatedClassCastScan.Run;
+var
+  mCall: TSyntaxNode;
+begin
+  for mCall in TSyntaxNodes.OfKind(FContext.Tree.Root, TSyntaxKind.Call) do
+  begin
+    CheckCast(mCall);
+  end;
+end;
+
+{ TUnrelatedClassCastRule }
+
+procedure TUnrelatedClassCastRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mScan: TUnrelatedClassCastScan;
 begin
   if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
   begin
     Exit;
   end;
-  mAllowTypes := TRuleOptions.Strings(AContext.Options, 'allowTypes', nil);
-  mScope := TTypedScope.Create(AContext);
+  mScan := TUnrelatedClassCastScan.Create(AContext, AReport);
   try
-    for mCall in TSyntaxNodes.OfKind(AContext.Tree.Root, TSyntaxKind.Call) do
-    begin
-      CheckCast(mCall);
-    end;
+    mScan.Run;
   finally
-    mScope.Free;
+    mScan.Free;
   end;
 end;
 

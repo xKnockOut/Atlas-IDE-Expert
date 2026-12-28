@@ -1,8 +1,8 @@
-﻿/// <summary>Abschnitt „Doku“ des Reiters „Atlas“ als IAtlasUnitProfileSection.</summary>
+﻿/// <summary>Abschnitt „Doku“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection.</summary>
 /// <remarks>
-/// Abschnitt „Doku“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas/docPage über Run (die Shell
-/// reicht TAtlasIdeHost.RunRequestAsync mit dem Scope des Moduls herein: Antwort im Hauptthread, nach dem Abmelden
-/// keine mehr). Ohne Server antwortet der Abschnitt sofort mit Hinweis.</remarks>
+/// Fragt atlas/docPage über Run (die Shell reicht TAtlasIdeHost.RunRequestAsync mit dem Scope des Moduls herein:
+/// Antwort im Hauptthread, nach dem Abmelden keine mehr). Ohne Server antwortet der Abschnitt sofort mit Hinweis.
+/// </remarks>
 unit Atlas.IDE.Help.UnitDocs.Adapters.Profile;
 
 interface

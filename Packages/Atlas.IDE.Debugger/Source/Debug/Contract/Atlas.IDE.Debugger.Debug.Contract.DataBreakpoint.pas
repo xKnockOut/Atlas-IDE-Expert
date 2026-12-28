@@ -1,8 +1,7 @@
-﻿/// <summary>Datenhaltepunkte als Datentypen, Verträge und Logik für das Hosting.</summary>
+﻿/// <summary>Datenhaltepunkte als Datentypen, Verträge und Logik für das Hosting (#850, #3093).</summary>
 /// <remarks>
-/// Datenhaltepunkte (#850) als Datentypen und Verträge für Logik und Hosting (#3093). Ausdrücke, Plan und Anzeige der
-/// Werte rechnet Atlas.IDE.Debugger.Debug.DataBreakpoint; das Hosting erreicht das über TAtlasDataBreakpointLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Ausdrücke, Plan und Anzeige der Werte rechnet Atlas.IDE.Debugger.Debug.DataBreakpoint; das Hosting erreicht das
+/// über TAtlasDataBreakpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint;
 
 interface

@@ -1,6 +1,5 @@
-﻿/// <summary>Dialog „Muster in Unterdrückungen und Baseline“, reine VCL und modal.</summary>
+﻿/// <summary>Dialog „Muster in Unterdrückungen und Baseline“ (#2614), reine VCL und modal.</summary>
 /// <remarks>
-/// Dialog „Muster in Unterdrückungen und Baseline“ (#2614), reine VCL und modal:
 ///   Hinweis: Nichts wird geändert oder gesendet, bevor Sie eine Schaltfläche drücken.
 ///   Zeile: wie viele Regeln mit Mustern in wie vielen Dateien
 ///   Gruppen (Regel · Fälle · Merkmale)      | Einzelheiten und Vorschlag [Memo, schreibgeschützt]

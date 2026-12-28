@@ -1,10 +1,8 @@
 ﻿/// <summary>Contract des Platform-Features Todos (#68): TODO-Einträge aus Kommentaren mit Marke, Text und
 /// Stelle.</summary>
 /// <remarks>
-/// Contract des Platform-Features Todos (#68): TODO-Einträge aus Kommentaren.
-/// Erkannt wird ein Kommentar, dessen erstes Wort eine Marke ist (als
-/// Vorgabe TODO und FIXME, Groß-/Kleinschreibung egal) oder DONE, in jeder
-/// Kommentarform (//, { }, (* *)):
+/// Erkannt wird ein Kommentar, dessen erstes Wort eine Marke ist (als Vorgabe TODO und FIXME, Groß-/Kleinschreibung
+/// egal) oder DONE, in jeder Kommentarform (//, { }, (* *)):
 ///   // TODO Text
 ///   // FIXME: Text
 ///   { TODO 1 -oName -cKategorie : Text }     Format der To-Do-Liste der IDE

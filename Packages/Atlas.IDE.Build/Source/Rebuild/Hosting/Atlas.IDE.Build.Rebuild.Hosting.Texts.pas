@@ -1,8 +1,7 @@
-﻿/// <summary>Oberflächentexte des sauberen Neubaus auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des sauberen Neubaus auf Deutsch und Englisch (#569, #1455).</summary>
 /// <remarks>
-/// Oberflächentexte des sauberen Neubaus (#569), auf Deutsch und Englisch (#1455).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-/// daher keine eigene Meldung.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung.</remarks>
 unit Atlas.IDE.Build.Rebuild.Hosting.Texts;
 
 interface

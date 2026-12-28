@@ -1,13 +1,10 @@
-﻿/// <summary>Antworten der YouTrack-REST-API lesen, ohne Netz und daher testbar.</summary>
+﻿/// <summary>Antworten der YouTrack-REST-API lesen (#765, #1264, #1266, #1267, #1271, #1278, #1279), ohne Netz und
+/// daher testbar.</summary>
 /// <remarks>
-/// Antworten der YouTrack-REST-API lesen (#765, #1264, #1266, #1267, #1271,
-/// #1278, #1279), ohne Netz und daher testbar: Issues, Einzelheiten der
-/// Vorschau, Werte der Klapplisten, Zeiterfassung, Linktypen, Benutzer
-/// und Aktivitäten. Personen mit Bild liest YouTrackPeople (#2455), Stimmen
-/// und Reaktionen YouTrackReactions (#2457), die Entwicklung eines Issues
-/// YouTrackDevelopment. Den Ablauf der Abfragen hat der Anbieter
-/// (Providers.YouTrack). AServer ist überall TAtlasTrackerTarget.Server; ohne
-/// ihn fehlen nur Bilder.</remarks>
+/// Issues, Einzelheiten der Vorschau, Werte der Klapplisten, Zeiterfassung, Linktypen, Benutzer und Aktivitäten.
+/// Personen mit Bild liest YouTrackPeople (#2455), Stimmen und Reaktionen YouTrackReactions (#2457), die Entwicklung
+/// eines Issues YouTrackDevelopment. Den Ablauf der Abfragen hat der Anbieter (Providers.YouTrack). AServer ist
+/// überall TAtlasTrackerTarget.Server; ohne ihn fehlen nur Bilder.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackParse;
 
 interface

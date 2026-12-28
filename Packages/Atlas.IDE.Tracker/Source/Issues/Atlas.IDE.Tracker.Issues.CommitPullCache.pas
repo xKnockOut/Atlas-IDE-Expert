@@ -1,7 +1,6 @@
-﻿/// <summary>Zwischenspeicher der Pull Requests je Commit, im Speicher und im Atlas-Datenordner.</summary>
+﻿/// <summary>Zwischenspeicher der Pull Requests je Commit, im Speicher und im Atlas-Datenordner (#2588).</summary>
 /// <remarks>
-/// Zwischenspeicher der Pull Requests je Commit (#2588). Je Commit eine Datei
-/// &lt;Ordner&gt;\&lt;TrackerId&gt;\commits\&lt;sha&gt;.json neben den Issues der Vorschau.
+/// Je Commit eine Datei &lt;Ordner&gt;\&lt;TrackerId&gt;\commits\&lt;sha&gt;.json neben den Issues der Vorschau.
 /// - Fertig ist ein Commit, wenn er in einem Pull Request steckt, keiner davon
 ///   mehr offen ist und die verknüpften Issues bekannt sind. Fertige fragt
 ///   Atlas nie wieder.

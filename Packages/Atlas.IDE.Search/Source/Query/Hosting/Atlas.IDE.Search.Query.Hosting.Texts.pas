@@ -1,8 +1,7 @@
-﻿/// <summary>Texte des Fensters „Atlas-Abfrage“ auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte des Fensters „Atlas-Abfrage“ auf Deutsch und Englisch (#1351, #1455).</summary>
 /// <remarks>
-/// Texte des Fensters „Atlas-Abfrage“ (#1351), auf Deutsch und Englisch (#1455).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Search.Query.Hosting.Texts;
 
 interface

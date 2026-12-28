@@ -1,19 +1,13 @@
-﻿/// <summary>Modul Prüfregeln: einzige Unit, die die Werkzeuge der Prüfregeln in der IDE einbindet.</summary>
-/// <remarks>
-/// Modul Prüfregeln (#1455): einzige Unit, die die Werkzeuge der
-/// Prüfregeln in der IDE einbindet: Baseline des Projekts aktualisieren (#97)
-/// und Compilermeldungen in die Baseline (#530) (Atlas.IDE.Rules.Shell.BaselineUpdate),
-/// Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply) und
-/// die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und
-/// „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und
-/// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Runner) und
-/// die Ansicht „Baseline“ (#2606, Atlas.IDE.Rules.Shell.BaselineViewServices).
-/// Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die
-/// Befehle in Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die
-/// Features in Atlas.IDE.Rules.Shell.Services.
-/// Sie meldet in ihrer Initialisierung das Modul „atlas.rules“
-/// (Modulschalter ruleChecks, #1454) bei der Registry von Base an und stellt
-/// über dessen Scope bereit:
+﻿/// <summary>Modul Prüfregeln (#1455): einzige Unit, die die Werkzeuge der Prüfregeln in der IDE einbindet.</summary>
+/// <remarks>Baseline des Projekts aktualisieren (#97) und Compilermeldungen in die Baseline (#530)
+/// (Atlas.IDE.Rules.Shell.BaselineUpdate), Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply)
+/// und die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und „Fehlalarm melden …“
+/// (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und „Muster erkennen …“ auf der Seite Prüfregeln (#2614,
+/// Atlas.IDE.Rules.Patterns.Runner) und die Ansicht „Baseline“ (#2606, Atlas.IDE.Rules.Shell.BaselineViewServices).
+/// Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die Befehle in
+/// Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die Features in Atlas.IDE.Rules.Shell.Services. Sie meldet
+/// in ihrer Initialisierung das Modul „atlas.rules“ (Modulschalter ruleChecks, #1454) bei der Registry von Base an und
+/// stellt über dessen Scope bereit:
 /// - Befehle (Palette),
 /// - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“ und die sichere Korrektur einer
 ///   Compilermeldung (IAtlasCompilerFixer, #2618) für den Dialog „Erklären“,

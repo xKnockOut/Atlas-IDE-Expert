@@ -1,7 +1,6 @@
-﻿/// <summary>Regeln abhängiger Haltepunkte und Trefferbedingungen als Datentypen und Logik für das Hosting.</summary>
-/// <remarks>
-/// Regeln abhängiger Haltepunkte und Trefferbedingungen (#864) als Datentypen für Logik und Hosting (#3093). Die
-/// Entscheidungen rechnet Atlas.IDE.Debugger.Debug.BreakpointRules; das Hosting erreicht sie über
+﻿/// <summary>Regeln abhängiger Haltepunkte und Trefferbedingungen als Datentypen und Logik für das Hosting (#864,
+/// #3093).</summary>
+/// <remarks>Die Entscheidungen rechnet Atlas.IDE.Debugger.Debug.BreakpointRules; das Hosting erreicht sie über
 /// TAtlasBreakpointRulesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointRules;
 

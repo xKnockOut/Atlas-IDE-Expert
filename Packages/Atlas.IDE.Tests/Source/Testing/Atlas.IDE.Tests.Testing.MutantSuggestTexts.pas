@@ -1,8 +1,7 @@
-﻿/// <summary>Texte von „Test für überlebende Mutante vorschlagen“ auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte von „Test für überlebende Mutante vorschlagen“ (#2406) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Texte von „Test für überlebende Mutante vorschlagen“ (#2406) auf Deutsch und Englisch: Befehl, Einstellung,
-/// Meldungen und Titel des Fensters. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie
-/// neu.</remarks>
+/// Befehl, Einstellung, Meldungen und Titel des Fensters. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.MutantSuggestTexts;
 
 interface

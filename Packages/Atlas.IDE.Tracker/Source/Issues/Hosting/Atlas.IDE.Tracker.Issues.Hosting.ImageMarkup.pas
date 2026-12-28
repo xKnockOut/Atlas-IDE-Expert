@@ -1,6 +1,5 @@
-﻿/// <summary>Einfaches Markierwerkzeug für Bilder vor dem Anhängen, reine VCL.</summary>
+﻿/// <summary>Einfaches Markierwerkzeug für Bilder vor dem Anhängen (#1276), reine VCL.</summary>
 /// <remarks>
-/// Einfaches Markierwerkzeug für Bilder vor dem Anhängen (#1276), reine VCL:
 ///   [Rechteck] [Pfeil] [Schwärzen] [Rückgängig]            [Übernehmen] [Abbrechen]
 ///   Bild, auf Fenstergröße verkleinert; Ziehen mit der Maus legt eine Form an.
 /// - Rechteck und Pfeil in Rot (LineWidth Pixel), Schwärzen füllt deckend

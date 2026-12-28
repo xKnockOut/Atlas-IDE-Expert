@@ -1,12 +1,11 @@
-﻿/// <summary>Zugriff auf das Steuerelement der Reiter im Editorfenster, geprüft über die
-/// Laufzeit-Typinformation.</summary>
+﻿/// <summary>Zugriff auf das Steuerelement der Reiter im Editorfenster, geprüft über die Laufzeit-Typinformation
+/// (#563).</summary>
 /// <remarks>
-/// Zugriff auf das Steuerelement der Reiter im Editorfenster (#563). Die Open Tools API kennt es nicht; die IDE führt
-/// es als „TabControl“ (TTabSet-Abkömmling) mit der veröffentlichten Eigenschaft „Tabs“ (siehe
-/// Atlas.ToolsApi.Editor.Tabs). Wo ein Reiter liegt, sagt seine Methode ItemRect(Index). Weil weder diese Methode noch
-/// die Klasse zugesichert sind, prüft Probe sie über die Laufzeit-Typinformation, bevor Atlas etwas zeichnet: Fehlt
-/// etwas, nennt Probe den Grund und Atlas zeichnet nichts (die Marken schalten sich selbst ab, die Reiter bleiben
-/// unberührt). Nur im Hauptthread.</remarks>
+/// Die Open Tools API kennt es nicht; die IDE führt es als „TabControl“ (TTabSet-Abkömmling) mit der veröffentlichten
+/// Eigenschaft „Tabs“ (siehe Atlas.ToolsApi.Editor.Tabs). Wo ein Reiter liegt, sagt seine Methode ItemRect(Index).
+/// Weil weder diese Methode noch die Klasse zugesichert sind, prüft Probe sie über die Laufzeit-Typinformation, bevor
+/// Atlas etwas zeichnet: Fehlt etwas, nennt Probe den Grund und Atlas zeichnet nichts (die Marken schalten sich selbst
+/// ab, die Reiter bleiben unberührt). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.TabMarkers.Hosting.Strip;
 
 interface

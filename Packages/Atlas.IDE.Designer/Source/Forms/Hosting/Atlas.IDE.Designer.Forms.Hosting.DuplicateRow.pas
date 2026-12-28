@@ -1,9 +1,7 @@
-﻿/// <summary>Befehl „In Reihe duplizieren …“ im Menü „Anordnen“ in der IDE.</summary>
+﻿/// <summary>Befehl „In Reihe duplizieren …“ (#736) im Menü „Anordnen“ in der IDE.</summary>
 /// <remarks>
-/// Befehl „In Reihe duplizieren …“ (#736) im Menü „Anordnen“ in der IDE: die
-/// markierten Steuerelemente (Geschwister der ersten Auswahl) werden mehrmals
-/// nach unten oder rechts kopiert. Lage, Namen, Captions, TabOrder und
-/// Verweise rechnet TAtlasDuplicateRow; hier entstehen die Kopien über
+/// Die markierten Steuerelemente (Geschwister der ersten Auswahl) werden mehrmals nach unten oder rechts kopiert.
+/// Lage, Namen, Captions, TabOrder und Verweise rechnet TAtlasDuplicateRow; hier entstehen die Kopien über
 /// IAtlasDesignSurface.CreateComponent (der Designer legt die Felder an).
 /// - Eigenschaften: alle gespeicherten veröffentlichten außer Name, Lage und
 ///   TabOrder; Ereignis-Handler nur mit „Ereignis-Handler teilen“. Kinder von

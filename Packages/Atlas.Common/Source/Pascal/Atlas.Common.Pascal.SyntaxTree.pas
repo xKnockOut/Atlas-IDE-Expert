@@ -1,16 +1,12 @@
 ﻿/// <summary>Syntaxbaum des Parsers: Knoten mit Art, Namen, Bereich und Kindern, auch für fehlerhaften Code
 /// vollständig.</summary>
 /// <remarks>
-/// Syntaxbaum des Parsers. Jeder Knoten kennt Art, Namen (bei Deklarationen,
-/// Bezeichnern und Literalen), Bereich im Quelltext und seine Kinder.
-/// Der Baum ist auch für fehlerhaften Code vollständig; übersprungene Token
-/// stehen in Knoten der Art Error, Fehler in Diagnostics.
-/// Parameter tragen ihren Modifizierer (const, var, out, constref) in
-/// Modifier; die Datenflussanalyse braucht ihn für Aufrufe (#143).
-/// Depth liefert die größte Tiefe des Baums; rekursive Auswertungen wie die
-/// Prüfregeln prüfen damit, ob der Stapel reicht (#1094). Walk, Depth und das
-/// Freigeben laufen iterativ und brauchen auch bei tiefen Bäumen keinen Stapel
-/// ; Läufer sollen Walk nutzen statt eigener Rekursion.</remarks>
+/// Jeder Knoten kennt Art, Namen (bei Deklarationen, Bezeichnern und Literalen), Bereich im Quelltext und seine
+/// Kinder. Der Baum ist auch für fehlerhaften Code vollständig; übersprungene Token stehen in Knoten der Art Error,
+/// Fehler in Diagnostics. Parameter tragen ihren Modifizierer (const, var, out, constref) in Modifier; die
+/// Datenflussanalyse braucht ihn für Aufrufe (#143). Depth liefert die größte Tiefe des Baums; rekursive Auswertungen
+/// wie die Prüfregeln prüfen damit, ob der Stapel reicht (#1094). Walk, Depth und das Freigeben laufen iterativ und
+/// brauchen auch bei tiefen Bäumen keinen Stapel ; Läufer sollen Walk nutzen statt eigener Rekursion.</remarks>
 unit Atlas.Common.Pascal.SyntaxTree;
 
 interface

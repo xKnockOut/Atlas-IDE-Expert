@@ -229,183 +229,243 @@ begin
   end;
 end;
 
+type
+  /// <summary>Eine Suche in einer Datei nach umgewandelten Elementen alter Sammlungen.</summary>
+  TLegacyCollectionScan = class
+  private
+    /// <summary>Baum der Datei.</summary>
+    FTree: TSyntaxTree;
+    /// <summary>Name der Datei.</summary>
+    FFileName: string;
+    /// <summary>Löst Namen und Typen auf.</summary>
+    FResolver: TNameResolver;
+    /// <summary>Gesuchte Sammlungstypen.</summary>
+    FTypes: TArray<TLegacyCollectionType>;
+    /// <summary>Mitglieder, die ein Element liefern (First, Pop …).</summary>
+    FMembers: TArray<string>;
+    /// <summary>Auch Zugriffe über den Index zählen.</summary>
+    FIndexed: Boolean;
+    /// <summary>Bisher gefundene Zugriffe.</summary>
+    FFound: TList<TLegacyCollectionRead>;
+    /// <summary>Ist ANode sicher eine Sammlung der gesuchten Typen? Dann Deklaration und Typ.</summary>
+    function IsLegacyCollection(ANode: TSyntaxNode; out ASymbol, AType: TResolvedSymbol): Boolean;
+    /// <summary>Liste[I], Liste.Items[I], Objekt.Liste[I].</summary>
+    function IndexedRead(AValue: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol,
+      AType: TResolvedSymbol): Boolean;
+    /// <summary>Liest der Zugriff AAccess (Liste.First, Stapel.Pop) über ein gesuchtes Mitglied ein Element?</summary>
+    function MemberRead(AAccess: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol,
+      AType: TResolvedSymbol): Boolean;
+    /// <summary>Liest AValue ein Element einer gesuchten Sammlung? Dann deren Ausdruck, Deklaration und Typ.</summary>
+    function ElementRead(AValue: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol,
+      AType: TResolvedSymbol): Boolean;
+    /// <summary>Bezeichnet ANode sicher einen Typ, der als Element taugt?</summary>
+    function IsCastType(ANode: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Merkt sich die Umwandlung ACast des Werts AValue in den Typ ATypeNode, wenn AValue ein Element
+    /// liest.</summary>
+    procedure Add(ACast, AValue, ATypeNode: TSyntaxNode);
+    /// <summary>Prüft jede Umwandlung unter ARoot. Iterativ, denn tiefe Bäume sprengen sonst den Stapel.</summary>
+    procedure Visit(ARoot: TSyntaxNode);
+  public
+    /// <summary>Merkt sich, worin gesucht wird.</summary>
+    constructor Create(ATree: TSyntaxTree; const AFileName: string; AResolver: TNameResolver;
+      const ATypes: TArray<TLegacyCollectionType>; const AMembers: TArray<string>; AIndexed: Boolean);
+    /// <summary>Alle Zugriffe in Quelltextreihenfolge; leer ohne Baum.</summary>
+    function Run: TArray<TLegacyCollectionRead>;
+  end;
+
+{ TLegacyCollectionScan }
+
+constructor TLegacyCollectionScan.Create(ATree: TSyntaxTree; const AFileName: string; AResolver: TNameResolver;
+  const ATypes: TArray<TLegacyCollectionType>; const AMembers: TArray<string>; AIndexed: Boolean);
+begin
+  inherited Create;
+  FTree := ATree;
+  FFileName := AFileName;
+  FResolver := AResolver;
+  FTypes := ATypes;
+  FMembers := AMembers;
+  FIndexed := AIndexed;
+end;
+
+function TLegacyCollectionScan.IsLegacyCollection(ANode: TSyntaxNode; out ASymbol, AType: TResolvedSymbol): Boolean;
+var
+  mTypeFound: Boolean;
+  mWanted: TLegacyCollectionType;
+begin
+  Result := False;
+  if (ANode = nil) or not (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess,
+    TSyntaxKind.IndexAccess, TSyntaxKind.Call]) then
+  begin
+    Exit;
+  end;
+  if not FResolver.NodeType(FTree, FFileName, ANode, ASymbol, AType, mTypeFound) or not mTypeFound or
+    ASymbol.IsType or not AType.IsType then
+  begin
+    Exit;
+  end;
+  if (AType.TypeParams <> '') or (Pos('<', ASymbol.TypeName) > 0) then
+  begin
+    Exit;
+  end;
+  for mWanted in FTypes do
+  begin
+    Result := Result or SameText(AType.Name, mWanted.TypeName) and (SameText(AType.UnitName, mWanted.UnitName) or
+      SameText(AType.UnitName, mWanted.ShortUnitName));
+  end;
+end;
+
+function TLegacyCollectionScan.IndexedRead(AValue: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol,
+  AType: TResolvedSymbol): Boolean;
+var
+  mBase: TSyntaxNode;
+begin
+  Result := False;
+  ACollection := nil;
+  if not FIndexed or (AValue.ChildCount <> 2) then
+  begin
+    Exit;
+  end;
+  mBase := AValue[0];
+  if (mBase.Kind = TSyntaxKind.MemberAccess) and SameText(mBase.Name, 'Items') and (mBase.ChildCount = 1) and
+    IsLegacyCollection(mBase[0], ASymbol, AType) then
+  begin
+    ACollection := mBase[0];
+  end
+  else if IsLegacyCollection(mBase, ASymbol, AType) then
+  begin
+    ACollection := mBase;
+  end;
+  Result := ACollection <> nil;
+end;
+
+function TLegacyCollectionScan.MemberRead(AAccess: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol,
+  AType: TResolvedSymbol): Boolean;
+begin
+  ACollection := nil;
+  Result := (AAccess.Kind = TSyntaxKind.MemberAccess) and (AAccess.ChildCount = 1) and
+    IsMember(AAccess.Name, FMembers) and IsLegacyCollection(AAccess[0], ASymbol, AType);
+  if Result then
+  begin
+    ACollection := AAccess[0];
+  end;
+end;
+
+function TLegacyCollectionScan.ElementRead(AValue: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol,
+  AType: TResolvedSymbol): Boolean;
+begin
+  Result := False;
+  ACollection := nil;
+  AValue := TSyntaxNodes.Unparen(AValue);
+  if AValue = nil then
+  begin
+    Exit;
+  end;
+  case AValue.Kind of
+    TSyntaxKind.IndexAccess:
+      Result := IndexedRead(AValue, ACollection, ASymbol, AType);
+    TSyntaxKind.MemberAccess:
+      // Liste.First, Stapel.Pop
+      Result := MemberRead(AValue, ACollection, ASymbol, AType);
+    TSyntaxKind.Call:
+      // Liste.First(), Liste.Extract(Element)
+      Result := (AValue.ChildCount >= 1) and MemberRead(AValue[0], ACollection, ASymbol, AType);
+  else
+    // Übrige Werte bewusst ohne Wirkung.
+  end;
+end;
+
+function TLegacyCollectionScan.IsCastType(ANode: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
+var
+  mSymbol: TResolvedSymbol;
+  mTypeFound: Boolean;
+begin
+  Result := False;
+  if (ANode = nil) or (ANode.Kind <> TSyntaxKind.Identifier) or SameText(ANode.Name, 'Pointer') then
+  begin
+    Exit;
+  end;
+  if not FResolver.NodeType(FTree, FFileName, ANode, mSymbol, AType, mTypeFound) or not mSymbol.IsType then
+  begin
+    Exit;
+  end;
+  AType := mSymbol;
+  Result := not SameText(mSymbol.Name, 'Pointer');
+end;
+
+procedure TLegacyCollectionScan.Add(ACast, AValue, ATypeNode: TSyntaxNode);
+var
+  mRead: TLegacyCollectionRead;
+begin
+  if not ElementRead(AValue, mRead.Collection, mRead.Symbol, mRead.CollectionType) or
+    not IsCastType(ATypeNode, mRead.CastType) then
+  begin
+    Exit;
+  end;
+  mRead.Cast := ACast;
+  FFound.Add(mRead);
+end;
+
+procedure TLegacyCollectionScan.Visit(ARoot: TSyntaxNode);
+var
+  mPending: TStack<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mIndex: Integer;
+begin
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      // T(Wert): Aufruf mit einem Argument, dessen Name ein Typ ist.
+      if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and (mNode[0].Kind = TSyntaxKind.Identifier) then
+      begin
+        Add(mNode, mNode[1], mNode[0]);
+      end
+      // Wert as T
+      else if (mNode.Kind = TSyntaxKind.BinaryExpr) and SameText(mNode.Name, 'as') and (mNode.ChildCount = 2) then
+      begin
+        Add(mNode, mNode[0], TSyntaxNodes.Unparen(mNode[1]));
+      end;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+function TLegacyCollectionScan.Run: TArray<TLegacyCollectionRead>;
+begin
+  Result := nil;
+  if (FTree = nil) or (FTree.Root = nil) then
+  begin
+    Exit;
+  end;
+  FFound := TList<TLegacyCollectionRead>.Create;
+  try
+    Visit(FTree.Root);
+    Result := FFound.ToArray;
+  finally
+    FFound.Free;
+  end;
+end;
+
 { TLegacyCollections }
 
 class function TLegacyCollections.Reads(ATree: TSyntaxTree; const AFileName: string; AResolver: TNameResolver;
   const ATypes: TArray<TLegacyCollectionType>; const AMembers: TArray<string>;
   AIndexed: Boolean): TArray<TLegacyCollectionRead>;
 var
-  mFound: TList<TLegacyCollectionRead>;
-
-  /// <summary>Ist ANode sicher eine Sammlung der gesuchten Typen? Dann Deklaration und Typ.</summary>
-  function IsLegacyCollection(ANode: TSyntaxNode; out ASymbol, AType: TResolvedSymbol): Boolean;
-  var
-    mTypeFound: Boolean;
-    mWanted: TLegacyCollectionType;
-  begin
-    Result := False;
-    if (ANode = nil) or not (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess,
-      TSyntaxKind.IndexAccess, TSyntaxKind.Call]) then
-    begin
-      Exit;
-    end;
-    if not AResolver.NodeType(ATree, AFileName, ANode, ASymbol, AType, mTypeFound) or not mTypeFound or
-      ASymbol.IsType or not AType.IsType then
-    begin
-      Exit;
-    end;
-    if (AType.TypeParams <> '') or (Pos('<', ASymbol.TypeName) > 0) then
-    begin
-      Exit;
-    end;
-    for mWanted in ATypes do
-    begin
-      Result := Result or SameText(AType.Name, mWanted.TypeName) and (SameText(AType.UnitName, mWanted.UnitName) or
-        SameText(AType.UnitName, mWanted.ShortUnitName));
-    end;
-  end;
-
-  /// <summary>Liste[I], Liste.Items[I], Objekt.Liste[I].</summary>
-  function IndexedRead(AValue: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol,
-    AType: TResolvedSymbol): Boolean;
-  var
-    mBase: TSyntaxNode;
-  begin
-    Result := False;
-    ACollection := nil;
-    if not AIndexed or (AValue.ChildCount <> 2) then
-    begin
-      Exit;
-    end;
-    mBase := AValue[0];
-    if (mBase.Kind = TSyntaxKind.MemberAccess) and SameText(mBase.Name, 'Items') and (mBase.ChildCount = 1) and
-      IsLegacyCollection(mBase[0], ASymbol, AType) then
-    begin
-      ACollection := mBase[0];
-    end
-    else if IsLegacyCollection(mBase, ASymbol, AType) then
-    begin
-      ACollection := mBase;
-    end;
-    Result := ACollection <> nil;
-  end;
-
-  /// <summary>Liest der Zugriff AAccess (Liste.First, Stapel.Pop) über ein gesuchtes Mitglied ein Element?
-  /// </summary>
-  function MemberRead(AAccess: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol,
-    AType: TResolvedSymbol): Boolean;
-  begin
-    ACollection := nil;
-    Result := (AAccess.Kind = TSyntaxKind.MemberAccess) and (AAccess.ChildCount = 1) and
-      IsMember(AAccess.Name, AMembers) and IsLegacyCollection(AAccess[0], ASymbol, AType);
-    if Result then
-    begin
-      ACollection := AAccess[0];
-    end;
-  end;
-
-  /// <summary>Liest AValue ein Element einer gesuchten Sammlung? Dann deren Ausdruck, Deklaration und Typ.
-  /// </summary>
-  function ElementRead(AValue: TSyntaxNode; out ACollection: TSyntaxNode; out ASymbol, AType: TResolvedSymbol): Boolean;
-  begin
-    Result := False;
-    ACollection := nil;
-    AValue := TSyntaxNodes.Unparen(AValue);
-    if AValue = nil then
-    begin
-      Exit;
-    end;
-    case AValue.Kind of
-      TSyntaxKind.IndexAccess:
-        Result := IndexedRead(AValue, ACollection, ASymbol, AType);
-      TSyntaxKind.MemberAccess:
-        // Liste.First, Stapel.Pop
-        Result := MemberRead(AValue, ACollection, ASymbol, AType);
-      TSyntaxKind.Call:
-        // Liste.First(), Liste.Extract(Element)
-        Result := (AValue.ChildCount >= 1) and MemberRead(AValue[0], ACollection, ASymbol, AType);
-    else
-      // Übrige Werte bewusst ohne Wirkung.
-    end;
-  end;
-
-  /// <summary>Bezeichnet ANode sicher einen Typ, der als Element taugt?</summary>
-  function IsCastType(ANode: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
-  var
-    mSymbol: TResolvedSymbol;
-    mTypeFound: Boolean;
-  begin
-    Result := False;
-    if (ANode = nil) or (ANode.Kind <> TSyntaxKind.Identifier) or SameText(ANode.Name, 'Pointer') then
-    begin
-      Exit;
-    end;
-    if not AResolver.NodeType(ATree, AFileName, ANode, mSymbol, AType, mTypeFound) or not mSymbol.IsType then
-    begin
-      Exit;
-    end;
-    AType := mSymbol;
-    Result := not SameText(mSymbol.Name, 'Pointer');
-  end;
-
-  procedure Add(ACast, AValue, ATypeNode: TSyntaxNode);
-  var
-    mRead: TLegacyCollectionRead;
-  begin
-    if not ElementRead(AValue, mRead.Collection, mRead.Symbol, mRead.CollectionType) or
-      not IsCastType(ATypeNode, mRead.CastType) then
-    begin
-      Exit;
-    end;
-    mRead.Cast := ACast;
-    mFound.Add(mRead);
-  end;
-
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mPending: TStack<TSyntaxNode>;
-    mNode: TSyntaxNode;
-    mIndex: Integer;
-  begin
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        // T(Wert): Aufruf mit einem Argument, dessen Name ein Typ ist.
-        if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and (mNode[0].Kind = TSyntaxKind.Identifier) then
-        begin
-          Add(mNode, mNode[1], mNode[0]);
-        end
-        // Wert as T
-        else if (mNode.Kind = TSyntaxKind.BinaryExpr) and SameText(mNode.Name, 'as') and (mNode.ChildCount = 2) then
-        begin
-          Add(mNode, mNode[0], TSyntaxNodes.Unparen(mNode[1]));
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
+  mScan: TLegacyCollectionScan;
 begin
-  Result := nil;
-  if (ATree = nil) or (ATree.Root = nil) then
-  begin
-    Exit;
-  end;
-  mFound := TList<TLegacyCollectionRead>.Create;
+  mScan := TLegacyCollectionScan.Create(ATree, AFileName, AResolver, ATypes, AMembers, AIndexed);
   try
-    Visit(ATree.Root);
-    Result := mFound.ToArray;
+    Result := mScan.Run;
   finally
-    mFound.Free;
+    mScan.Free;
   end;
 end;
 

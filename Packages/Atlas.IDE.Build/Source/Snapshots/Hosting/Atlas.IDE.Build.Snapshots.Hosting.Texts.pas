@@ -1,7 +1,5 @@
-﻿/// <summary>Oberflächentexte von „Was hat den Build kaputt gemacht?“ auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte von „Was hat den Build kaputt gemacht?“ (#555), auf Deutsch und Englisch (#1455).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Oberflächentexte von „Was hat den Build kaputt gemacht?“ auf Deutsch und Englisch (#555, #1455).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.Snapshots.Hosting.Texts;
 
 interface

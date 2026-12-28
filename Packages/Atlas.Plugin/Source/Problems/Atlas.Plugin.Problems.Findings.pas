@@ -1,9 +1,8 @@
-﻿/// <summary>Modell des Fensters „Atlas-Prüfung“ ohne VCL und Open Tools API: Befunde, Filter, Zähler und
-/// Spalten.</summary>
+﻿/// <summary>Modell des Fensters „Atlas-Prüfung“ ohne VCL und Open Tools API: Befunde, Filter, Zähler und Spalten
+/// (#909).</summary>
 /// <remarks>
-/// Modell des Fensters „Atlas-Prüfung“ (#909), ohne VCL und Open Tools API.
-/// Die Befunde kommen aus demselben Speicher wie Wellenlinien und Hover
-/// (TAtlasProblemStore, #398); es gibt keine zweite Prüfung.
+/// Die Befunde kommen aus demselben Speicher wie Wellenlinien und Hover (TAtlasProblemStore, #398); es gibt keine
+/// zweite Prüfung.
 /// - TAtlasFindings: Befunde aus dem Speicher (ohne inaktive Zweige, uses-
 ///   Hinweise und Testmeldungen), Art aus dem Schweregrad (error → Error,
 ///   warning → Warnung, information/hint → Info), Kategorie aus dem Katalog
@@ -39,8 +38,7 @@
 /// - Nur neuer Code (#2374): Filter NewCode lässt nur Befunde in geänderten Zeilen durch
 ///   (Atlas.Plugin.Problems.NewCode); die Zähler je Art folgen ihm, AllAges zählt ohne ihn („12 neu · 1 846 gesamt“).
 /// - IAtlasBulkFixer (Atlas.Plugin.Problems.Contract): Vertrag der Sammelkorrektur
-///   (#1352) für das Modul Prüfregeln (#1455).
-/// </remarks>
+///   (#1352) für das Modul Prüfregeln (#1455).</remarks>
 unit Atlas.Plugin.Problems.Findings;
 
 interface

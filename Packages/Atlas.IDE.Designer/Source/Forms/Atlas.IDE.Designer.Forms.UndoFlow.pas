@@ -1,10 +1,8 @@
-﻿/// <summary>Ablauf von Rückgängig im Formular-Designer, ohne VCL und Open Tools API: Erfassen, Verlauf,
-/// Zurückladen.</summary>
+﻿/// <summary>Ablauf von Rückgängig im Formular-Designer, ohne VCL und Open Tools API: Erfassen, Verlauf, Zurückladen
+/// (#1887).</summary>
 /// <remarks>
-/// Ablauf von Rückgängig im Formular-Designer (#1887), ohne VCL und Open
-/// Tools API: Erfassen, Verlauf je Formular, Zurückladen. Die IDE-Schicht
-/// (TAtlasIdeDesignerUndo) reicht die Benachrichtigungen des Designers als
-/// TAtlasDesignSurfaceListener herein und reiht das Erfassen ein.
+/// Die IDE-Schicht (TAtlasIdeDesignerUndo) reicht die Benachrichtigungen des Designers als TAtlasDesignSurfaceListener
+/// herein und reiht das Erfassen ein.
 /// - Eingefügt, gelöscht, geändert, geöffnet: Erfassen nach dem laufenden
 ///   Ereignis (OnQueue; dann stehen Lage, Größe und Werte fest). Mehrere
 ///   Ereignisse vor dem Erfassen ergeben einen Schritt; es gilt der zuletzt

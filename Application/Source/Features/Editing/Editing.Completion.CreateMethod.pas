@@ -1,9 +1,8 @@
-﻿/// <summary>Quelle der Vervollständigung für „Methode aus Aufruf anlegen“.</summary>
+﻿/// <summary>Quelle der Vervollständigung für „Methode aus Aufruf anlegen“ (#472).</summary>
 /// <remarks>
-/// Quelle der Vervollständigung für „Methode aus Aufruf anlegen“ (#472): Nach "(" (Auslöser des Plugins) gibt es nur
-/// dieses Angebot oder nichts, mit Strg+Leer auf dem Namen eines Aufrufs steht es oben in der Liste. Die Stelle des
-/// Aufrufs erkennt Editing.CreateMethod; Kopf und Änderungen liefert die Komposition (sie kennt den
-/// Kontext der Refactorings). Läuft an TCompletionSlot.CreateMethod.</remarks>
+/// Nach "(" (Auslöser des Plugins) gibt es nur dieses Angebot oder nichts, mit Strg+Leer auf dem Namen eines Aufrufs
+/// steht es oben in der Liste. Die Stelle des Aufrufs erkennt Editing.CreateMethod; Kopf und Änderungen liefert die
+/// Komposition (sie kennt den Kontext der Refactorings). Läuft an TCompletionSlot.CreateMethod.</remarks>
 unit Editing.Completion.CreateMethod;
 
 interface

@@ -1,6 +1,4 @@
-﻿/// <summary>Testlisten: Datentypen einer Liste und ihrer Regeln, die Ablauf und Fenster teilen.</summary>
-/// <remarks>
-/// Testlisten (#1641): Datentypen einer Liste und ihrer Regeln, die Ablauf und Fenster teilen.</remarks>
+﻿/// <summary>Testlisten (#1641): Datentypen einer Liste und ihrer Regeln, die Ablauf und Fenster teilen.</summary>
 unit Atlas.IDE.Tests.Testing.Contract.Lists;
 
 interface

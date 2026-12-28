@@ -1,6 +1,5 @@
-﻿/// <summary>Tafel und Klick der Atlas-Spalte in der Zeilenleiste, ohne Open Tools API und VCL.</summary>
+﻿/// <summary>Tafel und Klick der Atlas-Spalte in der Zeilenleiste (#768), ohne Open Tools API und VCL.</summary>
 /// <remarks>
-/// Tafel und Klick der Atlas-Spalte in der Zeilenleiste (#768), ohne Open Tools API und VCL.
 /// - Ein Klick auf ◆ öffnet die Code-Aktionen der Zeile, auf ↑/↓ springt er bei einem Ziel gleich hin und listet
 ///   sonst die Ziele; auf ✕/▲/● zeigt er die Tafel samt Korrekturen des Servers.
 /// - Die Tafel eines Problems zeigt bei mehreren Meldungen in der Zeile den Code vor jeder.

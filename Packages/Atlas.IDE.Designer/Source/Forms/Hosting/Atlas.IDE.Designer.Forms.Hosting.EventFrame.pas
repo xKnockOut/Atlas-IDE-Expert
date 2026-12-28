@@ -1,6 +1,5 @@
-﻿/// <summary>Ereignis-Karte, Inhalt des andockbaren Fensters, reine VCL.</summary>
+﻿/// <summary>Ereignis-Karte (#612), Inhalt des andockbaren Fensters, reine VCL.</summary>
 /// <remarks>
-/// Ereignis-Karte (#612), Inhalt des andockbaren Fensters, reine VCL:
 ///   [Filter          ] [Alle Ereignisse ▾] [☐ Nur Befunde] [Gruppe: Handler ▾]
 ///   ▾ btnOkClick (2)
 ///     btnOk   TButton   OnClick    btnOkClick   5

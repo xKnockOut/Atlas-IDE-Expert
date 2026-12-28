@@ -1,7 +1,7 @@
-﻿/// <summary>Entscheidungen der Methodenhaltepunkte außerhalb von Suche und Speicher, ohne IDE prüfbar.</summary>
+﻿/// <summary>Entscheidungen der Methodenhaltepunkte (#855) außerhalb von Suche und Speicher, ohne IDE prüfbar
+/// (#1967).</summary>
 /// <remarks>
-/// Entscheidungen der Methodenhaltepunkte (#855) außerhalb von Suche und Speicher, ohne IDE prüfbar (#1967): mit
-/// welcher Gruppe der Dialog beginnt, welche schon gesehenen Treffer eine Gruppe behält, ob „Umschalten“ ein- oder
+/// Mit welcher Gruppe der Dialog beginnt, welche schon gesehenen Treffer eine Gruppe behält, ob „Umschalten“ ein- oder
 /// ausschaltet und wie die neuen Treffer in der Meldung heißen. Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints
 /// fragt Debugger, Editor und Server und erreicht diese Entscheidungen über TAtlasMethodBreakpointsLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.MethodGroupFlow;

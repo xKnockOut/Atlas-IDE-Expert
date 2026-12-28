@@ -1,6 +1,5 @@
-﻿/// <summary>Auswahl im Designer in Reihe duplizieren, ohne VCL und Windows.</summary>
+﻿/// <summary>Auswahl im Designer in Reihe duplizieren (#736), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Auswahl im Designer in Reihe duplizieren (#736), ohne VCL und Windows:
 /// - Liste „Fax, Mobil, Privat“ (Komma oder Semikolon) ergibt die Anzahl der
 ///   Kopien, sonst die angegebene Anzahl.
 /// - Lage: die Auswahl als Block, je Kopie um Höhe (nach unten) bzw. Breite

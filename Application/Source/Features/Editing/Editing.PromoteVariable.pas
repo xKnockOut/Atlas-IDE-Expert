@@ -1,6 +1,5 @@
-﻿/// <summary>Lokale Variable und Feld ineinander umwandeln.</summary>
+﻿/// <summary>Lokale Variable und Feld ineinander umwandeln (#668).</summary>
 /// <remarks>
-/// Lokale Variable und Feld ineinander umwandeln (#668):
 ///   In Feld umwandeln (auf einer lokalen Variablen oder Inline-Variablen einer
 ///     Methode, auch in Records): Vorschlag F + Name ohne L- bzw. m-Präfix
 ///     (LLineNo → FLineNo). Das Feld steht hinter dem letzten Feld des

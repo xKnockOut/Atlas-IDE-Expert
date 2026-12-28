@@ -1,9 +1,8 @@
-﻿/// <summary>Texte des Mutationslaufs mit ausgewählten Tests auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte des Mutationslaufs mit ausgewählten Tests (#2399) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Texte des Mutationslaufs mit ausgewählten Tests (#2399) auf Deutsch und Englisch: Zeilen der Meldungsansicht je
-/// Mutant (mit der Zahl der gelaufenen Tests), „ohne Abdeckung“, die Schlusszeilen mit der gesparten Zeit und die
-/// Beschriftungen der Einstellung tests.mutation.tests. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
-/// Aufruf liest sie neu.</remarks>
+/// Zeilen der Meldungsansicht je Mutant (mit der Zahl der gelaufenen Tests), „ohne Abdeckung“, die Schlusszeilen mit
+/// der gesparten Zeit und die Beschriftungen der Einstellung tests.mutation.tests. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.MutationReachTexts;
 
 interface

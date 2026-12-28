@@ -1,7 +1,5 @@
-﻿/// <summary>Bereich „Sprint“ der Willkommensseite, selbst gezeichnet, ohne Open Tools API.</summary>
-/// <remarks>
-/// Bereich „Sprint“ der Willkommensseite (#1277), ohne Open Tools
-/// API. Selbst gezeichnet:
+﻿/// <summary>Bereich „Sprint“ der Willkommensseite, selbst gezeichnet, ohne Open Tools API (#1277).</summary>
+/// <remarks>Selbst gezeichnet:
 ///   Sprint 12 · 27.10.–07.11. · noch 4 Tage            (Klick: Board im Browser)
 ///   ┌ MEINE OFFEN ┐ ┌ MEINE ERLEDIGT ┐ ┌ TEAM ÜBRIG ┐
 ///   │ 3           │ │ 5              │ │ 21 Punkte  │

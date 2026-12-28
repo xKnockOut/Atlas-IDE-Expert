@@ -1,10 +1,8 @@
-﻿/// <summary>Was KI-Assistenten gerade in der IDE tun, für die Anzeige „KI-Assistent aktiv“ im Statusfeld, ohne Windows
-/// und VCL.</summary>
+﻿/// <summary>Was KI-Assistenten gerade in der IDE tun, für die Anzeige „KI-Assistent aktiv“ im Statusfeld (#1906), ohne
+/// Windows und VCL.</summary>
 /// <remarks>
-/// Was KI-Assistenten gerade in der IDE tun, für die Anzeige „KI-Assistent
-/// aktiv“ im Statusfeld (#1906), ohne Windows und VCL. Die Eingänge melden
-/// Builds (Beginn, Ende) und angewendete Änderungen an offenen Dateien; View
-/// sagt, was das Feld zeigt:
+/// Die Eingänge melden Builds (Beginn, Ende) und angewendete Änderungen an offenen Dateien; View sagt, was das Feld
+/// zeigt:
 /// - Pause: KI-Assistenten angehalten; das Feld bleibt stehen, damit man die
 ///   Pause wieder aufheben kann. Die Eingänge lehnen neue Aufträge mit Grund ab.
 /// - Building: ein Build für einen KI-Assistenten läuft.

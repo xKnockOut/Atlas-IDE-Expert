@@ -1,17 +1,16 @@
-﻿/// <summary>check_changes: prüft die geplanten Texte mehrerer Dateien zusammen, ohne zu schreiben.</summary>
+﻿/// <summary>check_changes (#3923): prüft die geplanten Texte mehrerer Dateien zusammen, ohne zu schreiben.</summary>
 /// <remarks>
-/// check_changes (#3923): prüft die geplanten Texte mehrerer Dateien zusammen, ohne zu schreiben. Die geplanten
-/// Units liegen als Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert), und check_code
-/// prüft jede geplante Datei gegen diese Kopie, Namen wie Regeln: Was die anderen geplanten Dateien deklarieren, gilt
-/// dort. Regeln, die in den Rümpfen anderer Units lesen (etwa unused-public-member), und gespeicherte Abfragen laufen
-/// nicht mit; die Überlagerung hat nur Deklarationen, und auf der Platte steht noch der alte Text.
-/// Danach vergleicht es die Deklarationen im interface vorher und nachher und sucht in den nicht geänderten Units,
-/// die eine geänderte Unit einbinden, Stellen, die nicht mehr passen: entfernte oder umbenannte Deklarationen
+/// Die geplanten Units liegen als Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert), und
+/// check_code prüft jede geplante Datei gegen diese Kopie, Namen wie Regeln: Was die anderen geplanten Dateien
+/// deklarieren, gilt dort. Regeln, die in den Rümpfen anderer Units lesen (etwa unused-public-member), und
+/// gespeicherte Abfragen laufen nicht mit; die Überlagerung hat nur Deklarationen, und auf der Platte steht noch der
+/// alte Text. Danach vergleicht es die Deklarationen im interface vorher und nachher und sucht in den nicht geänderten
+/// Units, die eine geänderte Unit einbinden, Stellen, die nicht mehr passen: entfernte oder umbenannte Deklarationen
 /// (nicht mehr auflösbar oder nur noch privat, auch als Typ einer Deklaration), Aufrufe, deren Argumentzahl nur zur
 /// alten Signatur passt, Overrides und Umsetzungen von Interface-Methoden in der alten Form, Klassen, denen eine neue
 /// Interface-Methode fehlt, Zuweisungen geänderter Routinen, Aufrufe entfernter Überladungen und Verwendungen von
-/// Routinen, Feldern und Eigenschaften mit geänderten Typen (zum Prüfen genannt). Es ersetzt den Compiler
-/// nicht; der Bericht nennt, wonach er gesucht hat.</remarks>
+/// Routinen, Feldern und Eigenschaften mit geänderten Typen (zum Prüfen genannt). Es ersetzt den Compiler nicht; der
+/// Bericht nennt, wonach er gesucht hat.</remarks>
 unit Mcp.ChangeCheck;
 
 interface

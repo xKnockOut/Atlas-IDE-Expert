@@ -1,6 +1,5 @@
-﻿/// <summary>Erfasste Zeit je Issue und Tag, ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Erfasste Zeit je Issue und Tag (#1267), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Erfasste Zeit je Issue und Tag (#1267), ohne VCL und Open Tools API.
 /// - TAtlasTimeIssue: Issue mit Anbieter, Adresse und Projekt des Trackers, damit
 ///   eine offene Buchung auch nach einem Projektwechsel ihr Ziel kennt.
 /// - TAtlasTimeLog: Einträge je Issue und Tag mit Sekunden und dem Zeitpunkt,

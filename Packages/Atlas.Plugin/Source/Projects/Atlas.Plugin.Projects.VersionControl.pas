@@ -1,7 +1,5 @@
-﻿/// <summary>Versionsverwaltung und Hauptbranch je Projekt, ohne VCL, Open Tools API und Prozess.</summary>
+﻿/// <summary>Versionsverwaltung und Hauptbranch je Projekt (#1286), ohne VCL, Open Tools API und Prozess.</summary>
 /// <remarks>
-/// Versionsverwaltung und Hauptbranch je Projekt (#1286), ohne VCL, Open Tools
-/// API und Prozess.
 /// - TAtlasVcsProjectMapping: „Gilt für“ (Pfad einer .dproj, einer .groupproj
 ///   oder eines Ordners), Art (auto, git, svn, off) und Hauptbranch ('' = raten
 ///   wie bisher: Git main, sonst master; SVN trunk). Persönliche Zeilen stehen
@@ -14,8 +12,7 @@
 ///   Auflösung Atlas.Text.ProjectMatching (dieselbe wie die
 ///   Tracker-Zuordnung #1261), 5. globales vcs.provider.
 /// - Covered: persönliche Zeile, die für ein Projekt mit Abschnitt vcs in der
-///   .atlas gälte („von .atlas überdeckt“).
-/// </remarks>
+///   .atlas gälte („von .atlas überdeckt“).</remarks>
 unit Atlas.Plugin.Projects.VersionControl;
 
 interface

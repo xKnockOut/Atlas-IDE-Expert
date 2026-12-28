@@ -1,7 +1,6 @@
 ﻿/// <summary>Liest die Segmentliste der detaillierten Map-Datei zeilenweise und summiert die Größen je Unit und
 /// Segmentklasse (#559).</summary>
-/// <remarks>
-/// Segmentliste der detaillierten Map-Datei (#559). Eine Zeile sieht so aus:
+/// <remarks>Eine Zeile sieht so aus:
 ///   0001:00001000 00000620 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
 /// Die Länge steht hexadezimal hinter der Adresse, die Klasse hinter „C=“, die Unit hinter „M=“. Module, die keine
 /// Unit sind (Objekt-, Ressourcen- und Bibliotheksdateien), zählen zusammen als eigener Eintrag. Die Datei kann

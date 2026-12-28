@@ -27,6 +27,11 @@ const
   cLocalCountRuleId = 'metric-local-count';
   cExitPointsRuleId = 'metric-exit-points';
   cInheritanceDepthRuleId = 'metric-inheritance-depth';
+  /// <summary>Länge einer Routine samt ihren lokalen Routinen (#4390); keine TMetricKind, weil sie nur für die äußere
+  /// Routine gilt.</summary>
+  cRoutineSpanRuleId = 'metric-routine-span';
+  /// <summary>Vorgabe des Grenzwerts von metric-routine-span in Codezeilen.</summary>
+  cRoutineSpanLimit = 120;
   /// <summary>Name der Option mit dem Grenzwert.</summary>
   cMetricLimitOption = 'max';
 

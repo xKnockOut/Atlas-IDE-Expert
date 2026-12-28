@@ -1,7 +1,5 @@
-﻿/// <summary>Vervollständigungs-Popup, unterste Stufe: Typen, Zustand und gemessene Höhen.</summary>
-/// <remarks>
-/// Vervollständigungs-Popup (#410), unterste Stufe: Typen, Zustand und gemessene Höhen. Die Klasse ist nach
-/// Aufgaben in eine Kette geteilt, damit jede Stufe überschaubar bleibt:
+﻿/// <summary>Vervollständigungs-Popup (#410), unterste Stufe: Typen, Zustand und gemessene Höhen.</summary>
+/// <remarks>Die Klasse ist nach Aufgaben in eine Kette geteilt, damit jede Stufe überschaubar bleibt:
 ///   TAtlasCompletionPopupState (Zustand, Höhen) → TAtlasCompletionPopupLayout (Lage von Liste, Panel und
 ///   Fenster, Panel-Schnittstelle) → TAtlasCompletionPopupPainter (Zeichnen, Tooltip) → TAtlasCompletionPopup
 ///   (Atlas.IDE.Editor.Completion.Hosting.Popup: Maus, Anzeige der Liste, Barrierefreiheit).

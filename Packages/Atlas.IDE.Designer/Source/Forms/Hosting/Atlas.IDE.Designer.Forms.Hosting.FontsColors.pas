@@ -1,13 +1,10 @@
-﻿/// <summary>Befehl „Schriften und Farben …“ im Menü „Anordnen“ in der IDE.</summary>
+﻿/// <summary>Befehl „Schriften und Farben …“ (#741) im Menü „Anordnen“ in der IDE.</summary>
 /// <remarks>
-/// Befehl „Schriften und Farben …“ (#741) im Menü „Anordnen“ in der IDE:
-/// liest Font, ParentFont, Color und ParentColor aller Komponenten des
-/// Formulars über RTTI, zeigt Gruppen und Ausreißer (TAtlasFontsColors,
-/// TAtlasFontsDialog) und ersetzt nach Vorschau. Ein Klick auf eine Zeile
-/// wählt die Komponenten im Designer. Font.Height folgt der Designgröße des
-/// Formulars (PixelsPerInch). Farben ersetzen gilt für Color und Font.Color.
-/// „Schriften rückgängig“ stellt den Stand vor dem letzten Ersetzen her.
-/// Nur im Hauptthread.</remarks>
+/// Liest Font, ParentFont, Color und ParentColor aller Komponenten des Formulars über RTTI, zeigt Gruppen und
+/// Ausreißer (TAtlasFontsColors, TAtlasFontsDialog) und ersetzt nach Vorschau. Ein Klick auf eine Zeile wählt die
+/// Komponenten im Designer. Font.Height folgt der Designgröße des Formulars (PixelsPerInch). Farben ersetzen gilt für
+/// Color und Font.Color. „Schriften rückgängig“ stellt den Stand vor dem letzten Ersetzen her. Nur im Hauptthread.
+/// </remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.FontsColors;
 
 interface

@@ -1,12 +1,11 @@
-﻿/// <summary>Verlauf der MCP-Aufrufstatistik über Sitzungen.</summary>
+﻿/// <summary>Verlauf der MCP-Aufrufstatistik über Sitzungen (#2611).</summary>
 /// <remarks>
-/// Verlauf der MCP-Aufrufstatistik über Sitzungen (#2611): Beim Beenden hängt ein MCP-Prozess je Werkzeug (auch
-/// ohne Aufruf) und je aufgerufener Ressource bzw. aufgerufenem Prompt eine Zeile an
-/// %LOCALAPPDATA%\Atlas\Status\mcp-stats.jsonl an. Zeilen älter als cKeepDays fallen dabei weg. So lässt sich über
-/// mehrere Sitzungen sagen, welche Werkzeuge nie vorkommen und welche oft scheitern. Die Zeilen enthalten nur
-/// Zahlen, Client und Projektordner, keine Argumente. Die Datei bleibt lokal.
-/// Mehrere Prozesse können gleichzeitig enden: Die Datei wird exklusiv geöffnet, bei Belegung wenige Male erneut
-/// versucht; gelingt es nicht, fehlt diese Sitzung im Verlauf (nur Statistik).</remarks>
+/// Beim Beenden hängt ein MCP-Prozess je Werkzeug (auch ohne Aufruf) und je aufgerufener Ressource bzw. aufgerufenem
+/// Prompt eine Zeile an %LOCALAPPDATA%\Atlas\Status\mcp-stats.jsonl an. Zeilen älter als cKeepDays fallen dabei weg.
+/// So lässt sich über mehrere Sitzungen sagen, welche Werkzeuge nie vorkommen und welche oft scheitern. Die Zeilen
+/// enthalten nur Zahlen, Client und Projektordner, keine Argumente. Die Datei bleibt lokal. Mehrere Prozesse können
+/// gleichzeitig enden: Die Datei wird exklusiv geöffnet, bei Belegung wenige Male erneut versucht; gelingt es nicht,
+/// fehlt diese Sitzung im Verlauf (nur Statistik).</remarks>
 unit Mcp.StatisticsHistory;
 
 interface

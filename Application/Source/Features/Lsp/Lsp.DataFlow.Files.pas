@@ -1,8 +1,5 @@
 ﻿/// <summary>Datenfluss (#690), Dateien eines Laufs: liest und parst jede Datei höchstens einmal, merkt sich Zeilen und
 /// Test-Units und weiß, welche Dateien zum Projekt gehören.</summary>
-/// <remarks>
-/// Datenfluss (#690): Dateien eines Laufs. Liest und parst jede Datei höchstens einmal, merkt sich Zeilen und
-/// Test-Units und weiß, welche Dateien zum Projekt gehören.</remarks>
 unit Lsp.DataFlow.Files;
 
 interface

@@ -1,45 +1,29 @@
-﻿/// <summary>Untermenü „Atlas“ im Kontextmenü des Editors: Einträge, Gruppen und Plätze für Module.</summary>
+﻿/// <summary>Untermenü „Atlas“ im Kontextmenü des Editors: Einträge, Gruppen und Plätze für Module (#399).</summary>
 /// <remarks>
-/// Untermenü „Atlas“ im Kontextmenü des Editors (#399). Die IDE baut dieses
-/// Menü bei jedem Öffnen aus registrierten Aktionslisten neu auf
-/// (INTAEditorLocalMenu); Atlas registriert dort eine TActionList mit einer
-/// Aktion „Atlas“ und den Einträgen als Untermenü (Kategorie „Atlas.Eintrag“).
-/// Keine eigenen TMenuItem direkt in „EditorLocalMenu“: Beim Neuaufbau meldete
-/// die IDE dann „Komponente … existiert bereits“.
-/// Untermenüs darin (BeginGroup/EndGroup): Die Gruppe ist eine Aktion der
-/// Kategorie „Atlas.Eintrag“. Die IDE baut nur diese eine Ebene; eine tiefere
-/// Kategorie hing sie flach an, die Gruppennamen standen dann als Zeilen
-/// zwischen rund 50 Einträgen. Die Aktionen der Einträge einer Gruppe liegen
-/// deshalb in einer eigenen, nicht registrierten Liste; beim Öffnen von „Atlas“
-/// (RootExecute) hängt Atlas.IDE.Editor.Shell.Commands.ContextSubmenus sie an den Eintrag der
-/// Gruppe. Eine Gruppe ohne sichtbaren Eintrag bleibt aus, ebenso eine, die
-/// commands.editorContextMenu.groups abwählt.
-/// Beim Öffnen liest IAtlasEditorMenuState die Lage (Datei, Testunit, Formular,
-/// Debug-Sitzung, Befunde); Einträge mit Bedingung (Visible bzw. bei Modulen
-/// TAtlasMenuEntry.When) zeigen sich nur, wo sie passen. Trennlinien erscheinen
-/// nur zwischen sichtbaren Einträgen.
-/// Tastenkürzel stehen als ShortCut an der Aktion: Nur so zeichnet das Menü der
-/// IDE sie rechtsbündig (einen Tabulator in der Beschriftung zeichnet es nicht,
-/// der Text klebte am Kürzel). Dieselbe Taste belegt die Tastaturbindung von
-/// Atlas; erreicht ein Tastendruck beide, führt TAtlasKeyStroke den Befehl nur
-/// beim ersten aus. Kein OnUpdate: Die IDE ruft es im Leerlauf auch während des
-/// Compilierens, und eine geänderte Caption erreichte dort schon freigegebene
-/// Menüeinträge (Zugriffsverletzung beim Erzeugen). Beschriftung und Kürzel
-/// setzt UpdateVisibility (beim Registrieren und nach jeder
-/// Einstellungsänderung).
-/// Einträge mit einer Kennung der Befehlspalette melden sich bei den
-/// Tastenkürzel-Tipps (#600) als Aufruf per Kontextmenü.
-/// Einträge mit Sichtbarkeit nach Einstellung (AddWhen, etwa „Auswirkungen
-/// anzeigen“ nach navigation.impact, #1120) blendet UpdateVisibility aus bzw.
-/// ein; nie aus OnUpdate.
-/// Einträge der Module (#1455, TAtlasMenuPlace.EditorContext) belegen an der
-/// Stelle von AddModuleSlots einen festen Vorrat ausgeblendeter Aktionen: Die
-/// IDE kennt nur die einmal registrierte Liste, Module kommen und gehen aber.
-/// Einträge mit Section kommen in ein Untermenü dieses Namens
-/// (Atlas.Plugin.Commands.MenuSlots). UpdateVisibility (auch nach jeder Änderung
-/// der Registry) setzt Text, Kürzel und Sichtbarkeit der Plätze aus den
-/// Befehlen der Module; der Aufruf sucht den Befehl über seine Id neu, ein
-/// abgemeldetes Modul erreicht er nicht mehr.</remarks>
+/// Die IDE baut dieses Menü bei jedem Öffnen aus registrierten Aktionslisten neu auf (INTAEditorLocalMenu); Atlas
+/// registriert dort eine TActionList mit einer Aktion „Atlas“ und den Einträgen als Untermenü (Kategorie
+/// „Atlas.Eintrag“). Keine eigenen TMenuItem direkt in „EditorLocalMenu“: Beim Neuaufbau meldete die IDE dann
+/// „Komponente … existiert bereits“. Untermenüs darin (BeginGroup/EndGroup): Die Gruppe ist eine Aktion der Kategorie
+/// „Atlas.Eintrag“. Die IDE baut nur diese eine Ebene; eine tiefere Kategorie hing sie flach an, die Gruppennamen
+/// standen dann als Zeilen zwischen rund 50 Einträgen. Die Aktionen der Einträge einer Gruppe liegen deshalb in einer
+/// eigenen, nicht registrierten Liste; beim Öffnen von „Atlas“ (RootExecute) hängt
+/// Atlas.IDE.Editor.Shell.Commands.ContextSubmenus sie an den Eintrag der Gruppe. Eine Gruppe ohne sichtbaren Eintrag
+/// bleibt aus, ebenso eine, die commands.editorContextMenu.groups abwählt. Beim Öffnen liest IAtlasEditorMenuState die
+/// Lage (Datei, Testunit, Formular, Debug-Sitzung, Befunde); Einträge mit Bedingung (Visible bzw. bei Modulen
+/// TAtlasMenuEntry.When) zeigen sich nur, wo sie passen. Trennlinien erscheinen nur zwischen sichtbaren Einträgen.
+/// Tastenkürzel stehen als ShortCut an der Aktion: Nur so zeichnet das Menü der IDE sie rechtsbündig (einen Tabulator
+/// in der Beschriftung zeichnet es nicht, der Text klebte am Kürzel). Dieselbe Taste belegt die Tastaturbindung von
+/// Atlas; erreicht ein Tastendruck beide, führt TAtlasKeyStroke den Befehl nur beim ersten aus. Kein OnUpdate: Die IDE
+/// ruft es im Leerlauf auch während des Compilierens, und eine geänderte Caption erreichte dort schon freigegebene
+/// Menüeinträge (Zugriffsverletzung beim Erzeugen). Beschriftung und Kürzel setzt UpdateVisibility (beim Registrieren
+/// und nach jeder Einstellungsänderung). Einträge mit einer Kennung der Befehlspalette melden sich bei den
+/// Tastenkürzel-Tipps (#600) als Aufruf per Kontextmenü. Einträge mit Sichtbarkeit nach Einstellung (AddWhen, etwa
+/// „Auswirkungen anzeigen“ nach navigation.impact, #1120) blendet UpdateVisibility aus bzw. ein; nie aus OnUpdate.
+/// Einträge der Module (#1455, TAtlasMenuPlace.EditorContext) belegen an der Stelle von AddModuleSlots einen festen
+/// Vorrat ausgeblendeter Aktionen: Die IDE kennt nur die einmal registrierte Liste, Module kommen und gehen aber.
+/// Einträge mit Section kommen in ein Untermenü dieses Namens (Atlas.Plugin.Commands.MenuSlots). UpdateVisibility
+/// (auch nach jeder Änderung der Registry) setzt Text, Kürzel und Sichtbarkeit der Plätze aus den Befehlen der Module;
+/// der Aufruf sucht den Befehl über seine Id neu, ein abgemeldetes Modul erreicht er nicht mehr.</remarks>
 unit Atlas.IDE.Editor.Shell.Commands.ContextMenu;
 
 interface

@@ -1,6 +1,6 @@
-﻿/// <summary>Mehrere Programme gemeinsam debuggen ohne IDE: Startverbünde lesen und ihren Lauf steuern.</summary>
+﻿/// <summary>Mehrere Programme gemeinsam debuggen ohne IDE: Startverbünde lesen und ihren Lauf steuern
+/// (#867).</summary>
 /// <remarks>
-/// Mehrere Programme gemeinsam debuggen (#867), ohne IDE: Startverbünde.
 /// - Gespeichert in der Projektdatei .atlas unter "launchGroups" (für alle im
 ///   Team; Base liest die Datei und reicht den Wert als JSON-Text weiter):
 ///     "launchGroups": [{"name": "Server + Client", "items": [

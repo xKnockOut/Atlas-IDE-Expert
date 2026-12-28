@@ -1,8 +1,6 @@
-﻿/// <summary>Auswahl in einen Frame auslagern, ohne VCL und Windows, auf dem Text von Formular-DFM und
+﻿/// <summary>Auswahl in einen Frame auslagern (#611), ohne VCL und Windows, auf dem Text von Formular-DFM und
 /// Formular-Unit.</summary>
 /// <remarks>
-/// Auswahl in einen Frame auslagern (#611), ohne VCL und Windows, auf dem Text
-/// von Formular-DFM und Formular-Unit:
 /// - Auswahl: Komponenten mit demselben Parent oder ein Container, dessen
 ///   Kinder zum Frame werden (ContainerAsFrame). Der Frame übernimmt die Lage
 ///   (Rechteck um die Auswahl bzw. der Container) sowie Align und Anchors, wenn

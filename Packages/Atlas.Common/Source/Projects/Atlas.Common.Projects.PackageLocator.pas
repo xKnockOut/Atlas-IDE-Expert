@@ -1,13 +1,11 @@
 ﻿/// <summary>Findet ein Package aus requires und beantwortet, ob es eine Unit liefert (#46), über .dpk oder
 /// .dcp.</summary>
 /// <remarks>
-/// Findet ein Package aus requires und beantwortet, ob es eine Unit liefert
-/// (#46). Zuerst die Quelle &lt;Name&gt;.dpk in den bekannten Ordnern (Projekte der
-/// Gruppe, Suchpfade): Ihr contains ist die Antwort. Sonst das übersetzte
-/// &lt;Name&gt;.dcp in den Bibliothekspfaden: Es enthält die Namen seiner Units als
-/// Zeichenketten, die Suche danach ist eine Näherung ohne das DCP-Format.
-/// Ergebnisse bleiben je Package im Speicher; der Zugriff ist threadsicher. Die Bytes der .dcp hält
-/// TPackageCompiledFiles einmal je Prozess für alle Locatoren.</remarks>
+/// Zuerst die Quelle &lt;Name&gt;.dpk in den bekannten Ordnern (Projekte der Gruppe, Suchpfade): Ihr contains ist die
+/// Antwort. Sonst das übersetzte &lt;Name&gt;.dcp in den Bibliothekspfaden: Es enthält die Namen seiner Units als
+/// Zeichenketten, die Suche danach ist eine Näherung ohne das DCP-Format. Ergebnisse bleiben je Package im Speicher;
+/// der Zugriff ist threadsicher. Die Bytes der .dcp hält TPackageCompiledFiles einmal je Prozess für alle Locatoren.
+/// </remarks>
 unit Atlas.Common.Projects.PackageLocator;
 
 interface

@@ -319,6 +319,215 @@ begin
   end;
 end;
 
+/// <summary>Typknoten des Parameters AParameter; nil ohne Typangabe.</summary>
+function TypeOfParameter(AParameter: TSyntaxNode): TSyntaxNode;
+begin
+  Result := AParameter.FindChild(TSyntaxKind.TypeReference);
+end;
+
+type
+  /// <summary>Eine Prüfung einer Datei auf Handles und Nachrichtenparameter in 32-Bit-Typen.</summary>
+  THandleAsIntegerScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Löst Namen und Typen der Datei auf.</summary>
+    FScope: TTypedScope;
+    /// <summary>Sagt, ob eine Stelle gemeldet werden darf.</summary>
+    FMigration: TMigrationScope;
+    /// <summary>Token der Datei.</summary>
+    FTokens: TArray<TPascalToken>;
+    /// <summary>Prüft die Parameter eines Routinenkopfs; True, wenn einer wParam oder lParam heißt und einen 32-Bit-Typ
+    /// hat (alte Fensterprozedur).</summary>
+    function CheckParameters(AHeader: TSyntaxNode): Boolean;
+    /// <summary>Prüft Parameter und Ergebnistyp des Routinenkopfs AHeader; das Ergebnis nur bei einer alten
+    /// Fensterprozedur.</summary>
+    procedure CheckHeader(AHeader: TSyntaxNode);
+    /// <summary>Ist das Token AIndex vorhanden und lautet AText?</summary>
+    function TokenIs(AIndex: Integer; const AText: string): Boolean;
+    /// <summary>Korrektur „X als T deklarieren“ für eine lokale Variable dieser Datei, die allein mit "X: Typ;"
+    /// deklariert ist.</summary>
+    function DeclarationFix(const ASymbol: TResolvedSymbol; const ATypeName: string; out AFix: TRuleFix): Boolean;
+    /// <summary>Meldet die Zuweisung ANode eines Handles oder Nachrichtenwerts an eine 32-Bit-Variable.</summary>
+    procedure CheckAssignment(ANode: TSyntaxNode);
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft erst alle Routinenköpfe, dann alle Zuweisungen der Datei.</summary>
+    procedure Run;
+  end;
+
+{ THandleAsIntegerScan }
+
+constructor THandleAsIntegerScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function THandleAsIntegerScan.CheckParameters(AHeader: TSyntaxNode): Boolean;
+var
+  mParameters, mParameter, mType: TSyntaxNode;
+  mIndex: Integer;
+  mName, mWanted: string;
+begin
+  Result := False;
+  mParameters := AHeader.FindChild(TSyntaxKind.Parameters);
+  if mParameters = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to mParameters.ChildCount - 1 do
+  begin
+    mParameter := mParameters[mIndex];
+    for mName in mParameter.Name.Split([',']) do
+    begin
+      mWanted := THandleAsIntegerRule.MessageParamType(Trim(mName));
+      mType := TypeOfParameter(mParameter);
+      Result := Result or ((mWanted <> '') and (mType <> nil) and TMigrationTypes.Is32BitInteger(mType.Name));
+      // Nur "wParam: Longint", nicht "wParam, lParam: Longint" (die Korrektur träfe beide).
+      if (mWanted <> '') and (mType <> nil) and not ContainsStr(mParameter.Name, ',') and
+        TMigrationTypes.Is32BitInteger(mType.Name) and FMigration.Reportable(mParameter.StartPos) then
+      begin
+        FReport.Add(NodeRange(mType), cTexts[TMigrationWin64Text.ParamTruncates].Fmt([Trim(mName), mType.Name,
+          mWanted]), TRuleConfidence.High, [TRuleFix.Create(cTexts[TMigrationWin64Text.UseType].Fmt([mWanted]),
+          [TTextEdit.Create(NodeRange(mType), mWanted)])]);
+      end;
+    end;
+  end;
+end;
+
+procedure THandleAsIntegerScan.CheckHeader(AHeader: TSyntaxNode);
+var
+  mResult: TSyntaxNode;
+begin
+  if not CheckParameters(AHeader) then
+  begin
+    Exit;
+  end;
+  mResult := AHeader.FindChild(TSyntaxKind.TypeReference);
+  if (mResult <> nil) and TMigrationTypes.Is32BitInteger(mResult.Name) and
+    FMigration.Reportable(mResult.StartPos) then
+  begin
+    FReport.Add(NodeRange(mResult), cTexts[TMigrationWin64Text.ResultTruncates].Fmt([AHeader.Name,
+      mResult.Name]), TRuleConfidence.High, [TRuleFix.Create(cTexts[TMigrationWin64Text.UseType].Fmt(['LRESULT']),
+      [TTextEdit.Create(NodeRange(mResult), 'LRESULT')])]);
+  end;
+end;
+
+function THandleAsIntegerScan.TokenIs(AIndex: Integer; const AText: string): Boolean;
+begin
+  Result := (AIndex <= High(FTokens)) and (FTokens[AIndex].Text = AText);
+end;
+
+function THandleAsIntegerScan.DeclarationFix(const ASymbol: TResolvedSymbol; const ATypeName: string;
+  out AFix: TRuleFix): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  if ASymbol.IsParameter or (ASymbol.SymbolKind <> TIndexSymbolKind.Variable) or
+    (ASymbol.Kind <> TResolvedKind.Local) then
+  begin
+    Exit;
+  end;
+  mIndex := TokenFrom(FTokens, FMigration.OffsetOf(ASymbol.SelectionRange.StartPos));
+  if (mIndex > High(FTokens)) or not SameText(FTokens[mIndex].Text, ASymbol.Name) or
+    ((mIndex > 0) and (FTokens[mIndex - 1].Text = ',')) then
+  begin
+    Exit;
+  end;
+  mIndex := NextUncommented(FTokens, mIndex + 1);
+  if not TokenIs(mIndex, ':') then
+  begin
+    Exit;
+  end;
+  // Genau ein Typname bis zum Semikolon.
+  mIndex := NextUncommented(FTokens, mIndex + 1);
+  if (mIndex > High(FTokens)) or (FTokens[mIndex].Kind <> TPascalTokenKind.Identifier) or
+    not TokenIs(NextUncommented(FTokens, mIndex + 1), ';') then
+  begin
+    Exit;
+  end;
+  AFix := TRuleFix.Create(cTexts[TMigrationWin64Text.DeclareAs].Fmt([ASymbol.Name, ATypeName]),
+    [TTextEdit.Create(TTextRange.Create(FTokens[mIndex].StartPos, FTokens[mIndex].EndPos), ATypeName)]);
+  Result := True;
+end;
+
+procedure THandleAsIntegerScan.CheckAssignment(ANode: TSyntaxNode);
+var
+  mTarget, mTargetType, mSource, mSourceType: TResolvedSymbol;
+  mTypeFound: Boolean;
+  mSourceNode: TSyntaxNode;
+  mFix: TRuleFix;
+  mFixes: TArray<TRuleFix>;
+begin
+  if (ANode.ChildCount < 2) or not FMigration.Reportable(ANode.StartPos) then
+  begin
+    Exit;
+  end;
+  mSourceNode := TSyntaxNodes.Unparen(ANode[1]);
+  if not (mSourceNode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.Call]) or
+    not FScope.SureType(ANode[0], mTarget, mTargetType) or not mTargetType.Builtin or
+    not TMigrationTypes.Is32BitInteger(mTargetType.Name) then
+  begin
+    Exit;
+  end;
+  // Die Quelle über den deklarierten Typnamen: HWND, WPARAM … sind ohne Winapi-Quelltext nicht aufgelöst.
+  if not FScope.Resolver.NodeType(FContext.Tree, FScope.FileName, mSourceNode, mSource, mSourceType,
+    mTypeFound) or not FScope.DeclarationSure(mSource, mSourceNode) or
+    not TMigrationTypes.IsPointerSizedAlias(Trim(mSource.TypeName)) then
+  begin
+    Exit;
+  end;
+  // Count := SendMessage(…): Ergebnisse von Nachrichten sind meist kleine Zahlen; gemeldet werden bei Aufrufen
+  // nur Handles.
+  if (mSource.SymbolKind in [TIndexSymbolKind.Routine, TIndexSymbolKind.Method]) and
+    MatchText(Trim(mSource.TypeName), ['LRESULT', 'WPARAM', 'LPARAM']) then
+  begin
+    Exit;
+  end;
+  mFixes := nil;
+  if DeclarationFix(mTarget, Trim(mSource.TypeName), mFix) then
+  begin
+    mFixes := [mFix];
+  end;
+  FReport.Add(NodeRange(ANode), cTexts[TMigrationWin64Text.AssignTruncates].Fmt([FScope.Text(ANode[0]),
+    mTargetType.Name, FScope.Text(mSourceNode), Trim(mSource.TypeName)]), TRuleConfidence.High, mFixes);
+end;
+
+procedure THandleAsIntegerScan.Run;
+var
+  mNode: TSyntaxNode;
+begin
+  if (FContext.Tree = nil) or (FContext.Tree.Root = nil) or
+    not TMigrationTypes.Win64Available(FContext.DelphiVersion) then
+  begin
+    Exit;
+  end;
+  FTokens := FContext.Tree.Tokens;
+  FMigration := nil;
+  FScope := nil;
+  try
+    FMigration := TMigrationScope.Create(FContext);
+    FScope := TTypedScope.Create(FContext);
+    for mNode in NodesOf(FContext.Tree.Root, TSyntaxKind.RoutineHeader) do
+    begin
+      CheckHeader(mNode);
+    end;
+    for mNode in NodesOf(FContext.Tree.Root, TSyntaxKind.AssignStatement) do
+    begin
+      CheckAssignment(mNode);
+    end;
+  finally
+    FScope.Free;
+    FMigration.Free;
+  end;
+end;
+
 { THandleAsIntegerRule }
 
 function THandleAsIntegerRule.Descriptor: TRuleDescriptor;
@@ -329,175 +538,13 @@ end;
 
 procedure THandleAsIntegerRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mScope: TTypedScope;
-  mMigration: TMigrationScope;
-  mTokens: TArray<TPascalToken>;
-
-  function TypeOfParameter(AParameter: TSyntaxNode): TSyntaxNode;
-  begin
-    Result := AParameter.FindChild(TSyntaxKind.TypeReference);
-  end;
-
-  /// <summary>Prüft die Parameter eines Routinenkopfs; True, wenn einer wParam oder lParam heißt und einen
-  /// 32-Bit-Typ hat (alte Fensterprozedur).</summary>
-  function CheckParameters(AHeader: TSyntaxNode): Boolean;
-  var
-    mParameters, mParameter, mType: TSyntaxNode;
-    mIndex: Integer;
-    mName, mWanted: string;
-  begin
-    Result := False;
-    mParameters := AHeader.FindChild(TSyntaxKind.Parameters);
-    if mParameters = nil then
-    begin
-      Exit;
-    end;
-    for mIndex := 0 to mParameters.ChildCount - 1 do
-    begin
-      mParameter := mParameters[mIndex];
-      for mName in mParameter.Name.Split([',']) do
-      begin
-        mWanted := MessageParamType(Trim(mName));
-        mType := TypeOfParameter(mParameter);
-        Result := Result or ((mWanted <> '') and (mType <> nil) and TMigrationTypes.Is32BitInteger(mType.Name));
-        // Nur "wParam: Longint", nicht "wParam, lParam: Longint" (die Korrektur träfe beide).
-        if (mWanted <> '') and (mType <> nil) and not ContainsStr(mParameter.Name, ',') and
-          TMigrationTypes.Is32BitInteger(mType.Name) and mMigration.Reportable(mParameter.StartPos) then
-        begin
-          AReport.Add(NodeRange(mType), cTexts[TMigrationWin64Text.ParamTruncates].Fmt([Trim(mName), mType.Name,
-            mWanted]), TRuleConfidence.High, [TRuleFix.Create(cTexts[TMigrationWin64Text.UseType].Fmt([mWanted]),
-            [TTextEdit.Create(NodeRange(mType), mWanted)])]);
-        end;
-      end;
-    end;
-  end;
-
-  procedure CheckHeader(AHeader: TSyntaxNode);
-  var
-    mResult: TSyntaxNode;
-  begin
-    if not CheckParameters(AHeader) then
-    begin
-      Exit;
-    end;
-    mResult := AHeader.FindChild(TSyntaxKind.TypeReference);
-    if (mResult <> nil) and TMigrationTypes.Is32BitInteger(mResult.Name) and
-      mMigration.Reportable(mResult.StartPos) then
-    begin
-      AReport.Add(NodeRange(mResult), cTexts[TMigrationWin64Text.ResultTruncates].Fmt([AHeader.Name,
-        mResult.Name]), TRuleConfidence.High, [TRuleFix.Create(cTexts[TMigrationWin64Text.UseType].Fmt(['LRESULT']),
-        [TTextEdit.Create(NodeRange(mResult), 'LRESULT')])]);
-    end;
-  end;
-
-  /// <summary>Ist das Token AIndex vorhanden und lautet AText?</summary>
-  function TokenIs(AIndex: Integer; const AText: string): Boolean;
-  begin
-    Result := (AIndex <= High(mTokens)) and (mTokens[AIndex].Text = AText);
-  end;
-
-  /// <summary>Korrektur „X als T deklarieren“ für eine lokale Variable dieser Datei, die allein mit "X: Typ;"
-  /// deklariert ist.</summary>
-  function DeclarationFix(const ASymbol: TResolvedSymbol; const ATypeName: string; out AFix: TRuleFix): Boolean;
-  var
-    mIndex: Integer;
-  begin
-    Result := False;
-    if ASymbol.IsParameter or (ASymbol.SymbolKind <> TIndexSymbolKind.Variable) or
-      (ASymbol.Kind <> TResolvedKind.Local) then
-    begin
-      Exit;
-    end;
-    mIndex := TokenFrom(mTokens, mMigration.OffsetOf(ASymbol.SelectionRange.StartPos));
-    if (mIndex > High(mTokens)) or not SameText(mTokens[mIndex].Text, ASymbol.Name) or
-      ((mIndex > 0) and (mTokens[mIndex - 1].Text = ',')) then
-    begin
-      Exit;
-    end;
-    mIndex := NextUncommented(mTokens, mIndex + 1);
-    if not TokenIs(mIndex, ':') then
-    begin
-      Exit;
-    end;
-    // Genau ein Typname bis zum Semikolon.
-    mIndex := NextUncommented(mTokens, mIndex + 1);
-    if (mIndex > High(mTokens)) or (mTokens[mIndex].Kind <> TPascalTokenKind.Identifier) or
-      not TokenIs(NextUncommented(mTokens, mIndex + 1), ';') then
-    begin
-      Exit;
-    end;
-    AFix := TRuleFix.Create(cTexts[TMigrationWin64Text.DeclareAs].Fmt([ASymbol.Name, ATypeName]),
-      [TTextEdit.Create(TTextRange.Create(mTokens[mIndex].StartPos, mTokens[mIndex].EndPos), ATypeName)]);
-    Result := True;
-  end;
-
-  procedure CheckAssignment(ANode: TSyntaxNode);
-  var
-    mTarget, mTargetType, mSource, mSourceType: TResolvedSymbol;
-    mTypeFound: Boolean;
-    mSourceNode: TSyntaxNode;
-    mFix: TRuleFix;
-    mFixes: TArray<TRuleFix>;
-  begin
-    if (ANode.ChildCount < 2) or not mMigration.Reportable(ANode.StartPos) then
-    begin
-      Exit;
-    end;
-    mSourceNode := TSyntaxNodes.Unparen(ANode[1]);
-    if not (mSourceNode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess, TSyntaxKind.Call]) or
-      not mScope.SureType(ANode[0], mTarget, mTargetType) or not mTargetType.Builtin or
-      not TMigrationTypes.Is32BitInteger(mTargetType.Name) then
-    begin
-      Exit;
-    end;
-    // Die Quelle über den deklarierten Typnamen: HWND, WPARAM … sind ohne Winapi-Quelltext nicht aufgelöst.
-    if not mScope.Resolver.NodeType(AContext.Tree, mScope.FileName, mSourceNode, mSource, mSourceType,
-      mTypeFound) or not mScope.DeclarationSure(mSource, mSourceNode) or
-      not TMigrationTypes.IsPointerSizedAlias(Trim(mSource.TypeName)) then
-    begin
-      Exit;
-    end;
-    // Count := SendMessage(…): Ergebnisse von Nachrichten sind meist kleine Zahlen; gemeldet werden bei Aufrufen
-    // nur Handles.
-    if (mSource.SymbolKind in [TIndexSymbolKind.Routine, TIndexSymbolKind.Method]) and
-      MatchText(Trim(mSource.TypeName), ['LRESULT', 'WPARAM', 'LPARAM']) then
-    begin
-      Exit;
-    end;
-    mFixes := nil;
-    if DeclarationFix(mTarget, Trim(mSource.TypeName), mFix) then
-    begin
-      mFixes := [mFix];
-    end;
-    AReport.Add(NodeRange(ANode), cTexts[TMigrationWin64Text.AssignTruncates].Fmt([mScope.Text(ANode[0]),
-      mTargetType.Name, mScope.Text(mSourceNode), Trim(mSource.TypeName)]), TRuleConfidence.High, mFixes);
-  end;
-
-var
-  mNode: TSyntaxNode;
+  mScan: THandleAsIntegerScan;
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or
-    not TMigrationTypes.Win64Available(AContext.DelphiVersion) then
-  begin
-    Exit;
-  end;
-  mTokens := AContext.Tree.Tokens;
-  mMigration := nil;
-  mScope := nil;
+  mScan := THandleAsIntegerScan.Create(AContext, AReport);
   try
-    mMigration := TMigrationScope.Create(AContext);
-    mScope := TTypedScope.Create(AContext);
-    for mNode in NodesOf(AContext.Tree.Root, TSyntaxKind.RoutineHeader) do
-    begin
-      CheckHeader(mNode);
-    end;
-    for mNode in NodesOf(AContext.Tree.Root, TSyntaxKind.AssignStatement) do
-    begin
-      CheckAssignment(mNode);
-    end;
+    mScan.Run;
   finally
-    mScope.Free;
-    mMigration.Free;
+    mScan.Free;
   end;
 end;
 

@@ -1,12 +1,9 @@
-﻿/// <summary>Bindungen von Ereignis-Handlern an Komponenten für die Regel sender-cast-mismatch.</summary>
-/// <remarks>
-/// Bindungen von Ereignis-Handlern an Komponenten für die Regel sender-cast-mismatch (#3401): Welche Komponente (mit
-/// welcher Klasse) hängt an welchem Handler? Quellen: die Formulardatei der Unit, die Formulardateien der Vorfahren
-/// bei einem geerbten Formular (der nächste Vorfahr gewinnt je Komponente und Ereignis) und Zuweisungen
-/// Komponente.OnXyz := Handler im Code der Unit. Die Klasse einer Komponente im Code kommt aus der Formulardatei (genau
-/// diese Klasse) oder aus dem Feld der Klasse (nur der deklarierte Typ, die Komponente kann eine Ableitung sein).
-/// Komponenten anderer Units kennt die Regel nicht.
-/// </remarks>
+﻿/// <summary>Bindungen von Ereignis-Handlern an Komponenten für die Regel sender-cast-mismatch (#3401).</summary>
+/// <remarks>Welche Komponente (mit welcher Klasse) hängt an welchem Handler? Quellen: die Formulardatei der Unit, die
+/// Formulardateien der Vorfahren bei einem geerbten Formular (der nächste Vorfahr gewinnt je Komponente und Ereignis)
+/// und Zuweisungen Komponente.OnXyz := Handler im Code der Unit. Die Klasse einer Komponente im Code kommt aus der
+/// Formulardatei (genau diese Klasse) oder aus dem Feld der Klasse (nur der deklarierte Typ, die Komponente kann eine
+/// Ableitung sein). Komponenten anderer Units kennt die Regel nicht.</remarks>
 unit Rules.Builtin.SenderCasts.Bindings;
 
 interface

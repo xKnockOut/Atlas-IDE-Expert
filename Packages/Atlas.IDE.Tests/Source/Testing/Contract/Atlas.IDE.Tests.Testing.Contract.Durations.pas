@@ -1,8 +1,5 @@
-﻿/// <summary>Zeilen und Texte der Testdauern und der Vergleich mit den Läufen davor, die Ablauf und Fenster
-/// teilen.</summary>
-/// <remarks>
-/// Zeilen und Texte der Testdauern (#1772) und der Vergleich mit den Läufen davor (#2398), die Ablauf und Fenster
-/// teilen.</remarks>
+﻿/// <summary>Zeilen und Texte der Testdauern (#1772) und der Vergleich mit den Läufen davor (#2398), die Ablauf und
+/// Fenster teilen.</summary>
 unit Atlas.IDE.Tests.Testing.Contract.Durations;
 
 interface

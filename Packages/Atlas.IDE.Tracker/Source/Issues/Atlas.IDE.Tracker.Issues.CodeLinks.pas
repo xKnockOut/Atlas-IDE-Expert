@@ -1,8 +1,6 @@
-﻿/// <summary>Issue-Kennungen im Quelltext und in Commit-Nachrichten erkennen, ohne VCL, Open Tools API und
-/// Netz.</summary>
+﻿/// <summary>Issue-Kennungen im Quelltext und in Commit-Nachrichten erkennen, ohne VCL, Open Tools API und Netz (#1265,
+/// #1275).</summary>
 /// <remarks>
-/// Issue-Kennungen im Quelltext und in Commit-Nachrichten (#1265, #1275), ohne
-/// VCL, Open Tools API und Netz.
 /// - Muster aus dem Tracker des Projekts (TAtlasCodeLinks.PatternFor;
 ///   .atlas, sonst Zuordnung #1261 mit Verbindung #1260): YouTrack
 ///   „&lt;KÜRZEL&gt;-&lt;Zahl&gt;“ mit dem Kürzel des Tracker-Projekts (mehrere durch Komma,

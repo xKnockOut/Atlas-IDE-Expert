@@ -1,8 +1,6 @@
-﻿/// <summary>Texte der Shell des Moduls Build-Pipeline auf Deutsch und Englisch (Optionsseite und
-/// Befehlsnamen).</summary>
-/// <remarks>
-/// Texte der Shell des Moduls Build-Pipeline auf Deutsch und Englisch (#1455): Optionsseite und Befehlsnamen. Die
-/// Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Texte der Shell des Moduls Build-Pipeline auf Deutsch und Englisch (Optionsseite und Befehlsnamen)
+/// (#1455).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.Texts;
 
 interface

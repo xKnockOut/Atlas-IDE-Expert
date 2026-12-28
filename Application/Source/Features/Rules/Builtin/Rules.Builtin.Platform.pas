@@ -253,8 +253,6 @@ begin
   end;
 end;
 
-{ TUiCallInConsoleOrServiceRule }
-
 const
   // Routinen aus Vcl.Dialogs und FMX.Dialogs, die ein modales Fenster zeigen.
   cDialogRoutines: array[0..9] of string = ('ShowMessage', 'ShowMessageFmt', 'ShowMessagePos', 'MessageDlg',
@@ -262,6 +260,191 @@ const
   // Klassenmethoden von FMX.DialogService.
   cDialogServices: array[0..2] of string = ('TDialogService', 'TDialogServiceSync', 'TDialogServiceAsync');
   cDialogServiceMethods: array[0..3] of string = ('ShowMessage', 'MessageDialog', 'InputQuery', 'InputBox');
+
+/// <summary>"if IsConsole then" bzw. "if not IsConsole then" zeigt, dass der Aufruf bedacht ist.</summary>
+function Guarded(ANode: TSyntaxNode): Boolean;
+var
+  mParent: TSyntaxNode;
+begin
+  mParent := ANode.Parent;
+  while mParent <> nil do
+  begin
+    if (mParent.Kind in [TSyntaxKind.IfStatement, TSyntaxKind.WhileStatement]) and (mParent.ChildCount > 0) and
+      Mentions(mParent[0], 'IsConsole') then
+    begin
+      Exit(True);
+    end;
+    mParent := mParent.Parent;
+  end;
+  Result := False;
+end;
+
+type
+  /// <summary>Eine Prüfung einer Datei auf modale Fenster in Dienst, Konsolenprogramm oder DLL.</summary>
+  TUiCallScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Namen der in der Datei deklarierten Routinen; sie verdecken die Dialogroutinen.</summary>
+    FDeclared: TArray<string>;
+    /// <summary>Teil der Meldung: wo der Aufruf steht.</summary>
+    FPlace: string;
+    /// <summary>Teil der Meldung: was stattdessen zu tun ist.</summary>
+    FAdvice: string;
+    /// <summary>Sicherheit der Meldungen, je nach Art des Programms.</summary>
+    FConfidence: TRuleConfidence;
+    /// <summary>Eine Klasse der Datei erbt (auch über Vorfahren im Index) von TService.</summary>
+    function DeclaresService: Boolean;
+    /// <summary>Zeigt der Aufruf ein Fenster? ACallee ist das erste Kind des Call-Knotens.</summary>
+    function IsDialog(ACallee: TSyntaxNode): Boolean;
+    /// <summary>Meldet unter ARoot jeden Aufruf, der ungeprüft ein Fenster zeigt. Iterativ, denn tiefe Bäume sprengen
+    /// sonst den Stapel.</summary>
+    procedure Visit(ARoot: TSyntaxNode);
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Bestimmt die Art des Programms und prüft die Datei, wenn dort kein Fenster hingehört.</summary>
+    procedure Run;
+  end;
+
+{ TUiCallScan }
+
+constructor TUiCallScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TUiCallScan.DeclaresService: Boolean;
+var
+  mCache: IRuleDerivedCache;
+  mLocal: TUnitIndex;
+  mAncestry: TAncestry;
+  mSymbol: TIndexSymbol;
+begin
+  Result := False;
+  mCache := TRuleDerived.Open(FContext);
+  mLocal := TRuleDerived.UnitIndex(mCache, FContext);
+  mAncestry := TAncestry.Create(FContext.Index, mLocal);
+  try
+    for mSymbol in mLocal.Symbols do
+    begin
+      if (mSymbol.Kind = TIndexSymbolKind.ClassType) and mAncestry.DescendsFrom(mSymbol.Name, 'TService') then
+      begin
+        Exit(True);
+      end;
+    end;
+  finally
+    mAncestry.Free;
+  end;
+end;
+
+function TUiCallScan.IsDialog(ACallee: TSyntaxNode): Boolean;
+begin
+  if ACallee.Kind = TSyntaxKind.Identifier then
+  begin
+    Exit(MatchText(ACallee.Name, cDialogRoutines) and not MatchText(ACallee.Name, FDeclared));
+  end;
+  Result := False;
+  if (ACallee.Kind <> TSyntaxKind.MemberAccess) or (ACallee.ChildCount <> 1) then
+  begin
+    Exit;
+  end;
+  // Vcl.Dialogs.ShowMessage, Dialogs.MessageDlg
+  if MatchText(ACallee.Name, cDialogRoutines) and TSyntaxNodes.IsNameChain(ACallee[0]) and
+    IsName(ACallee[0], 'Dialogs') then
+  begin
+    Exit(True);
+  end;
+  // Application.MessageBox, auch Vcl.Forms.Application.MessageBox
+  if SameText(ACallee.Name, 'MessageBox') and TSyntaxNodes.IsNameChain(ACallee[0]) and
+    IsName(ACallee[0], 'Application') then
+  begin
+    Exit(True);
+  end;
+  // TDialogService.ShowMessage
+  Result := MatchText(ACallee.Name, cDialogServiceMethods) and TSyntaxNodes.IsNameChain(ACallee[0]) and
+    MatchText(ACallee[0].Name, cDialogServices);
+end;
+
+procedure TUiCallScan.Visit(ARoot: TSyntaxNode);
+var
+  mPending: TStack<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mIndex: Integer;
+  mCallee: TSyntaxNode;
+begin
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) then
+      begin
+        mCallee := mNode[0];
+        if IsDialog(mCallee) and not Guarded(mNode) then
+        begin
+          FReport.Add(NodeRange(mCallee), Format('%s %s %s', [NodeText(FContext, mCallee), FPlace, FAdvice]),
+            FConfidence);
+        end;
+      end;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+procedure TUiCallScan.Run;
+var
+  mKind: TApplicationKind;
+begin
+  if (FContext.Tree = nil) or (FContext.Tree.Root = nil) then
+  begin
+    Exit;
+  end;
+  mKind := FContext.Application;
+  // Ohne Projekt nur die .dpr selbst.
+  if mKind = TApplicationKind.Unknown then
+  begin
+    mKind := TProjectFacts.ApplicationKind('', FContext.Text);
+  end;
+  FConfidence := TRuleConfidence.High;
+  FAdvice := cTexts[TPlatformText.LogInstead].Text;
+  if (mKind = TApplicationKind.Service) or DeclaresService then
+  begin
+    FPlace := cTexts[TPlatformText.InService].Text;
+  end
+  // Units mit Formular zeigen Fenster bewusst, auch in einem Konsolenprogramm oder einer DLL.
+  else if FContext.FormText <> '' then
+  begin
+    Exit;
+  end
+  else if mKind = TApplicationKind.Console then
+  begin
+    FPlace := cTexts[TPlatformText.InConsole].Text;
+  end
+  else if mKind = TApplicationKind.Library_ then
+  begin
+    // Ob der Host eine Oberfläche hat, weiß nur das aufrufende Programm.
+    FConfidence := TRuleConfidence.Medium;
+    FPlace := cTexts[TPlatformText.InDll].Text;
+    FAdvice := cTexts[TPlatformText.LogOrError].Text;
+  end
+  else
+  begin
+    Exit;
+  end;
+  FDeclared := DeclaredRoutines(FContext.Tree.Root);
+  Visit(FContext.Tree.Root);
+end;
 
 { TUiCallInConsoleOrServiceRule }
 
@@ -273,157 +456,15 @@ end;
 
 procedure TUiCallInConsoleOrServiceRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mKind: TApplicationKind;
-  mDeclared: TArray<string>;
-  mPlace, mAdvice: string;
-  mConfidence: TRuleConfidence;
-
-  // Eine Klasse der Datei erbt (auch über Vorfahren im Index) von TService.
-  function DeclaresService: Boolean;
-  var
-    mCache: IRuleDerivedCache;
-    mLocal: TUnitIndex;
-    mAncestry: TAncestry;
-    mSymbol: TIndexSymbol;
-  begin
-    Result := False;
-    mCache := TRuleDerived.Open(AContext);
-    mLocal := TRuleDerived.UnitIndex(mCache, AContext);
-    mAncestry := TAncestry.Create(AContext.Index, mLocal);
-    try
-      for mSymbol in mLocal.Symbols do
-      begin
-        if (mSymbol.Kind = TIndexSymbolKind.ClassType) and mAncestry.DescendsFrom(mSymbol.Name, 'TService') then
-        begin
-          Exit(True);
-        end;
-      end;
-    finally
-      mAncestry.Free;
-    end;
-  end;
-
-  // "if IsConsole then" bzw. "if not IsConsole then" zeigt, dass der Aufruf bedacht ist.
-  function Guarded(ANode: TSyntaxNode): Boolean;
-  var
-    mParent: TSyntaxNode;
-  begin
-    mParent := ANode.Parent;
-    while mParent <> nil do
-    begin
-      if (mParent.Kind in [TSyntaxKind.IfStatement, TSyntaxKind.WhileStatement]) and (mParent.ChildCount > 0) and
-        Mentions(mParent[0], 'IsConsole') then
-      begin
-        Exit(True);
-      end;
-      mParent := mParent.Parent;
-    end;
-    Result := False;
-  end;
-
-  // Zeigt der Aufruf ein Fenster? ACallee ist das erste Kind des Call-Knotens.
-  function IsDialog(ACallee: TSyntaxNode): Boolean;
-  begin
-    if ACallee.Kind = TSyntaxKind.Identifier then
-    begin
-      Exit(MatchText(ACallee.Name, cDialogRoutines) and not MatchText(ACallee.Name, mDeclared));
-    end;
-    Result := False;
-    if (ACallee.Kind <> TSyntaxKind.MemberAccess) or (ACallee.ChildCount <> 1) then
-    begin
-      Exit;
-    end;
-    // Vcl.Dialogs.ShowMessage, Dialogs.MessageDlg
-    if MatchText(ACallee.Name, cDialogRoutines) and TSyntaxNodes.IsNameChain(ACallee[0]) and
-      IsName(ACallee[0], 'Dialogs') then
-    begin
-      Exit(True);
-    end;
-    // Application.MessageBox, auch Vcl.Forms.Application.MessageBox
-    if SameText(ACallee.Name, 'MessageBox') and TSyntaxNodes.IsNameChain(ACallee[0]) and IsName(ACallee[0], 'Application') then
-    begin
-      Exit(True);
-    end;
-    // TDialogService.ShowMessage
-    Result := MatchText(ACallee.Name, cDialogServiceMethods) and TSyntaxNodes.IsNameChain(ACallee[0]) and
-      MatchText(ACallee[0].Name, cDialogServices);
-  end;
-
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mPending: TStack<TSyntaxNode>;
-    mNode: TSyntaxNode;
-    mIndex: Integer;
-    mCallee: TSyntaxNode;
-  begin
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) then
-        begin
-          mCallee := mNode[0];
-          if IsDialog(mCallee) and not Guarded(mNode) then
-          begin
-            AReport.Add(NodeRange(mCallee), Format('%s %s %s', [NodeText(AContext, mCallee), mPlace, mAdvice]),
-              mConfidence);
-          end;
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
+  mScan: TUiCallScan;
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
-  begin
-    Exit;
+  mScan := TUiCallScan.Create(AContext, AReport);
+  try
+    mScan.Run;
+  finally
+    mScan.Free;
   end;
-  mKind := AContext.Application;
-  // Ohne Projekt nur die .dpr selbst.
-  if mKind = TApplicationKind.Unknown then
-  begin
-    mKind := TProjectFacts.ApplicationKind('', AContext.Text);
-  end;
-  mConfidence := TRuleConfidence.High;
-  mAdvice := cTexts[TPlatformText.LogInstead].Text;
-  if (mKind = TApplicationKind.Service) or DeclaresService then
-  begin
-    mPlace := cTexts[TPlatformText.InService].Text;
-  end
-  // Units mit Formular zeigen Fenster bewusst, auch in einem Konsolenprogramm oder einer DLL.
-  else if AContext.FormText <> '' then
-  begin
-    Exit;
-  end
-  else if mKind = TApplicationKind.Console then
-  begin
-    mPlace := cTexts[TPlatformText.InConsole].Text;
-  end
-  else if mKind = TApplicationKind.Library_ then
-  begin
-    // Ob der Host eine Oberfläche hat, weiß nur das aufrufende Programm.
-    mConfidence := TRuleConfidence.Medium;
-    mPlace := cTexts[TPlatformText.InDll].Text;
-    mAdvice := cTexts[TPlatformText.LogOrError].Text;
-  end
-  else
-  begin
-    Exit;
-  end;
-  mDeclared := DeclaredRoutines(AContext.Tree.Root);
-  Visit(AContext.Tree.Root);
 end;
-
-{ TLoadWithoutEncodingRule }
 
 const
   cTextFileMethods: array[0..3] of string = ('LoadFromFile', 'SaveToFile', 'LoadFromStream', 'SaveToStream');
@@ -435,6 +476,200 @@ const
   // TFile-Methoden, die ohne BOM TEncoding.Default lesen; WriteAllText und TStreamReader nehmen UTF-8.
   cReadAllMethods: array[0..1] of string = ('ReadAllText', 'ReadAllLines');
 
+/// <summary>X.DefaultEncoding := …</summary>
+function IsDefaultEncodingAssign(ANode: TSyntaxNode): Boolean;
+begin
+  Result := (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount = 2) and
+    (ANode[0].Kind = TSyntaxKind.MemberAccess) and SameText(ANode[0].Name, 'DefaultEncoding') and
+    (ANode[0].ChildCount = 1);
+end;
+
+/// <summary>X.LoadFrom…(Datei, Kodierung)</summary>
+function IsLoadWithEncoding(ANode: TSyntaxNode): Boolean;
+begin
+  Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 3) and
+    (ANode[0].Kind = TSyntaxKind.MemberAccess) and StartsText('LoadFrom', ANode[0].Name) and
+    (ANode[0].ChildCount = 1);
+end;
+
+type
+  /// <summary>Eine Prüfung einer Datei auf Textdateien, die ohne Kodierung gelesen oder geschrieben werden.</summary>
+  TLoadWithoutEncodingScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Deklarierte Typen der Variablen in der Datei.</summary>
+    FTypes: TDeclaredTypes;
+    /// <summary>Token der Datei.</summary>
+    FTokens: TTokens;
+    /// <summary>Kodierung, die die Korrektur einsetzt (Name in TEncoding).</summary>
+    FEncoding: string;
+    /// <summary>Empfänger von LoadFromFile ist sicher eine Stringliste.</summary>
+    function IsStringList(AReceiver: TSyntaxNode): Boolean;
+    /// <summary>LoadFromFile(Datei, Kodierung) vor ACall in derselben Routine merkt sich die Kodierung für
+    /// SaveToFile.</summary>
+    function LoadedWithEncoding(ACall: TSyntaxNode; const AReceiver: string): Boolean;
+    /// <summary>Empfänger.DefaultEncoding := … in der Datei oder Laden mit Kodierung vor ACall in derselben
+    /// Routine.</summary>
+    function EncodingKnown(ACall: TSyntaxNode; const AReceiver: string): Boolean;
+    /// <summary>Korrektur, die ACall die Kodierung anhängt und bei Bedarf System.SysUtils einbindet.</summary>
+    function Fix(ACall: TSyntaxNode): TArray<TRuleFix>;
+    /// <summary>Meldet ACall, wenn er Text ohne bekannte Kodierung liest oder schreibt.</summary>
+    procedure CheckCall(ACall: TSyntaxNode);
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft alle Aufrufe der Datei.</summary>
+    procedure Run;
+  end;
+
+{ TLoadWithoutEncodingScan }
+
+constructor TLoadWithoutEncodingScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TLoadWithoutEncodingScan.IsStringList(AReceiver: TSyntaxNode): Boolean;
+var
+  mTypeName: string;
+begin
+  case AReceiver.Kind of
+    TSyntaxKind.Identifier:
+      begin
+        mTypeName := FTypes.DeclaredType(AReceiver.Name, AReceiver.StartPos);
+        Result := MatchText(mTypeName, cStringListTypes);
+      end;
+    TSyntaxKind.MemberAccess:
+      Result := MatchText(AReceiver.Name, cStringListProperties);
+  else
+    Result := False;
+  end;
+end;
+
+function TLoadWithoutEncodingScan.LoadedWithEncoding(ACall: TSyntaxNode; const AReceiver: string): Boolean;
+var
+  mNode, mRoutine: TSyntaxNode;
+begin
+  Result := False;
+  mRoutine := TSyntaxNodes.Enclosing(ACall, [TSyntaxKind.RoutineDecl]);
+  if mRoutine = nil then
+  begin
+    Exit;
+  end;
+  for mNode in NodesOf(mRoutine, True) do
+  begin
+    if IsLoadWithEncoding(mNode) and (mNode.StartOffset < ACall.StartOffset) and
+      SameText(NodeText(FContext, mNode[0][0]), AReceiver) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function TLoadWithoutEncodingScan.EncodingKnown(ACall: TSyntaxNode; const AReceiver: string): Boolean;
+var
+  mNode: TSyntaxNode;
+begin
+  for mNode in NodesOf(FContext.Tree.Root, False) do
+  begin
+    if IsDefaultEncodingAssign(mNode) and SameText(NodeText(FContext, mNode[0][0]), AReceiver) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := LoadedWithEncoding(ACall, AReceiver);
+end;
+
+function TLoadWithoutEncodingScan.Fix(ACall: TSyntaxNode): TArray<TRuleFix>;
+var
+  mLast: TSyntaxNode;
+  mEdits: TArray<TTextEdit>;
+  mExtra: TTextEdit;
+begin
+  mLast := ACall[ACall.ChildCount - 1];
+  mEdits := [TTextEdit.Create(TTextRange.Create(mLast.EndPos, mLast.EndPos), ', TEncoding.' + FEncoding)];
+  if TPascalUsesEdits.AddMissingUnit(FTokens, ACall.StartOffset, 'System.SysUtils', FContext.Namespaces,
+    TTextLines.LineBreakOf(FContext.Text), mExtra) then
+  begin
+    mEdits := mEdits + [mExtra];
+  end;
+  Result := [TRuleFix.Create(cTexts[TPlatformText.AddEncoding].Fmt([FEncoding]), mEdits)];
+end;
+
+procedure TLoadWithoutEncodingScan.CheckCall(ACall: TSyntaxNode);
+var
+  mCallee: TSyntaxNode;
+  mMethod, mReceiver: string;
+begin
+  mCallee := ACall[0];
+  if (mCallee.Kind <> TSyntaxKind.MemberAccess) or (mCallee.ChildCount <> 1) or (ACall.ChildCount <> 2) then
+  begin
+    Exit;
+  end;
+  mMethod := mCallee.Name;
+  if MatchText(mMethod, cReadAllMethods) and TSyntaxNodes.IsNameChain(mCallee[0]) and IsName(mCallee[0], 'TFile') then
+  begin
+    FReport.Add(NodeRange(mCallee), cTexts[TPlatformText.FileNoEncoding].Fmt([mMethod]), TRuleConfidence.Medium,
+      Fix(ACall));
+    Exit;
+  end;
+  if not MatchText(mMethod, cTextFileMethods) or not IsStringList(mCallee[0]) then
+  begin
+    Exit;
+  end;
+  mReceiver := NodeText(FContext, mCallee[0]);
+  if StartsText('Load', mMethod) then
+  begin
+    if not EncodingKnown(ACall, mReceiver) then
+    begin
+      FReport.Add(NodeRange(mCallee), cTexts[TPlatformText.ReadNoEncoding].Fmt(
+        [mMethod]), TRuleConfidence.Medium, Fix(ACall));
+    end;
+  end
+  else if not EncodingKnown(ACall, mReceiver) then
+  begin
+    FReport.Add(NodeRange(mCallee), cTexts[TPlatformText.WriteNoEncoding].Fmt([mMethod]), TRuleConfidence.Medium,
+      Fix(ACall));
+  end;
+end;
+
+procedure TLoadWithoutEncodingScan.Run;
+var
+  mNode: TSyntaxNode;
+begin
+  if (FContext.Tree = nil) or (FContext.Tree.Root = nil) then
+  begin
+    Exit;
+  end;
+  FEncoding := TRuleOptions.Text(FContext.Options, 'defaultEncoding', TLoadWithoutEncodingRule.cDefaultEncoding);
+  if IndexText(FEncoding, TLoadWithoutEncodingRule.cEncodings) < 0 then
+  begin
+    FEncoding := TLoadWithoutEncodingRule.cDefaultEncoding;
+  end
+  else
+  begin
+    FEncoding := TLoadWithoutEncodingRule.cEncodings[IndexText(FEncoding, TLoadWithoutEncodingRule.cEncodings)];
+  end;
+  FTokens := FContext.Tree.Tokens;
+  FTypes := TDeclaredTypes.Create(FContext.Tree, FContext.Text);
+  try
+    for mNode in NodesOf(FContext.Tree.Root, False) do
+    begin
+      if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) then
+      begin
+        CheckCall(mNode);
+      end;
+    end;
+  finally
+    FTypes.Free;
+  end;
+end;
+
 { TLoadWithoutEncodingRule }
 
 function TLoadWithoutEncodingRule.Descriptor: TRuleDescriptor;
@@ -445,161 +680,13 @@ end;
 
 procedure TLoadWithoutEncodingRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mTypes: TDeclaredTypes;
-  mTokens: TTokens;
-  mEncoding: string;
-
-  // Empfänger von LoadFromFile ist sicher eine Stringliste.
-  function IsStringList(AReceiver: TSyntaxNode): Boolean;
-  var
-    mTypeName: string;
-  begin
-    case AReceiver.Kind of
-      TSyntaxKind.Identifier:
-        begin
-          mTypeName := mTypes.DeclaredType(AReceiver.Name, AReceiver.StartPos);
-          Result := MatchText(mTypeName, cStringListTypes);
-        end;
-      TSyntaxKind.MemberAccess:
-        Result := MatchText(AReceiver.Name, cStringListProperties);
-    else
-      Result := False;
-    end;
-  end;
-
-  // X.DefaultEncoding := …
-  function IsDefaultEncodingAssign(ANode: TSyntaxNode): Boolean;
-  begin
-    Result := (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount = 2) and
-      (ANode[0].Kind = TSyntaxKind.MemberAccess) and SameText(ANode[0].Name, 'DefaultEncoding') and
-      (ANode[0].ChildCount = 1);
-  end;
-
-  // X.LoadFrom…(Datei, Kodierung)
-  function IsLoadWithEncoding(ANode: TSyntaxNode): Boolean;
-  begin
-    Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 3) and
-      (ANode[0].Kind = TSyntaxKind.MemberAccess) and StartsText('LoadFrom', ANode[0].Name) and
-      (ANode[0].ChildCount = 1);
-  end;
-
-  // LoadFromFile(Datei, Kodierung) vor ACall in derselben Routine merkt sich die Kodierung für SaveToFile.
-  function LoadedWithEncoding(ACall: TSyntaxNode; const AReceiver: string): Boolean;
-  var
-    mNode, mRoutine: TSyntaxNode;
-  begin
-    Result := False;
-    mRoutine := TSyntaxNodes.Enclosing(ACall, [TSyntaxKind.RoutineDecl]);
-    if mRoutine = nil then
-    begin
-      Exit;
-    end;
-    for mNode in NodesOf(mRoutine, True) do
-    begin
-      if IsLoadWithEncoding(mNode) and (mNode.StartOffset < ACall.StartOffset) and
-        SameText(NodeText(AContext, mNode[0][0]), AReceiver) then
-      begin
-        Exit(True);
-      end;
-    end;
-  end;
-
-  // Empfänger.DefaultEncoding := … in der Datei oder Laden mit Kodierung vor ACall in derselben Routine.
-  function EncodingKnown(ACall: TSyntaxNode; const AReceiver: string): Boolean;
-  var
-    mNode: TSyntaxNode;
-  begin
-    for mNode in NodesOf(AContext.Tree.Root, False) do
-    begin
-      if IsDefaultEncodingAssign(mNode) and SameText(NodeText(AContext, mNode[0][0]), AReceiver) then
-      begin
-        Exit(True);
-      end;
-    end;
-    Result := LoadedWithEncoding(ACall, AReceiver);
-  end;
-
-  function Fix(ACall: TSyntaxNode): TArray<TRuleFix>;
-  var
-    mLast: TSyntaxNode;
-    mEdits: TArray<TTextEdit>;
-    mExtra: TTextEdit;
-  begin
-    mLast := ACall[ACall.ChildCount - 1];
-    mEdits := [TTextEdit.Create(TTextRange.Create(mLast.EndPos, mLast.EndPos), ', TEncoding.' + mEncoding)];
-    if TPascalUsesEdits.AddMissingUnit(mTokens, ACall.StartOffset, 'System.SysUtils', AContext.Namespaces,
-      TTextLines.LineBreakOf(AContext.Text), mExtra) then
-    begin
-      mEdits := mEdits + [mExtra];
-    end;
-    Result := [TRuleFix.Create(cTexts[TPlatformText.AddEncoding].Fmt([mEncoding]), mEdits)];
-  end;
-
-  procedure CheckCall(ACall: TSyntaxNode);
-  var
-    mCallee: TSyntaxNode;
-    mMethod, mReceiver: string;
-  begin
-    mCallee := ACall[0];
-    if (mCallee.Kind <> TSyntaxKind.MemberAccess) or (mCallee.ChildCount <> 1) or (ACall.ChildCount <> 2) then
-    begin
-      Exit;
-    end;
-    mMethod := mCallee.Name;
-    if MatchText(mMethod, cReadAllMethods) and TSyntaxNodes.IsNameChain(mCallee[0]) and IsName(mCallee[0], 'TFile') then
-    begin
-      AReport.Add(NodeRange(mCallee), cTexts[TPlatformText.FileNoEncoding].Fmt([mMethod]), TRuleConfidence.Medium,
-        Fix(ACall));
-      Exit;
-    end;
-    if not MatchText(mMethod, cTextFileMethods) or not IsStringList(mCallee[0]) then
-    begin
-      Exit;
-    end;
-    mReceiver := NodeText(AContext, mCallee[0]);
-    if StartsText('Load', mMethod) then
-    begin
-      if not EncodingKnown(ACall, mReceiver) then
-      begin
-        AReport.Add(NodeRange(mCallee), cTexts[TPlatformText.ReadNoEncoding].Fmt(
-          [mMethod]), TRuleConfidence.Medium, Fix(ACall));
-      end;
-    end
-    else if not EncodingKnown(ACall, mReceiver) then
-    begin
-      AReport.Add(NodeRange(mCallee), cTexts[TPlatformText.WriteNoEncoding].Fmt([mMethod]), TRuleConfidence.Medium,
-        Fix(ACall));
-    end;
-  end;
-
-var
-  mNode: TSyntaxNode;
+  mScan: TLoadWithoutEncodingScan;
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
-  begin
-    Exit;
-  end;
-  mEncoding := TRuleOptions.Text(AContext.Options, 'defaultEncoding', cDefaultEncoding);
-  if IndexText(mEncoding, cEncodings) < 0 then
-  begin
-    mEncoding := cDefaultEncoding;
-  end
-  else
-  begin
-    mEncoding := cEncodings[IndexText(mEncoding, cEncodings)];
-  end;
-  mTokens := AContext.Tree.Tokens;
-  mTypes := TDeclaredTypes.Create(AContext.Tree, AContext.Text);
+  mScan := TLoadWithoutEncodingScan.Create(AContext, AReport);
   try
-    for mNode in NodesOf(AContext.Tree.Root, False) do
-    begin
-      if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) then
-      begin
-        CheckCall(mNode);
-      end;
-    end;
+    mScan.Run;
   finally
-    mTypes.Free;
+    mScan.Free;
   end;
 end;
 

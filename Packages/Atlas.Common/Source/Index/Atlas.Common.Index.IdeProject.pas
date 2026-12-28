@@ -1,10 +1,9 @@
 ﻿/// <summary>Projektkontext aus der IDE (#396): Konfiguration, Plattform, Suchpfade, Symbole und Namespaces, wie das
 /// Plugin sie meldet.</summary>
 /// <remarks>
-/// Projektkontext aus der IDE (#396). In der IDE bestimmt die IDE, welche
-/// Konfiguration und Plattform ein Projekt hat und welche Suchpfade,
-/// bedingten Symbole und Unit-Namespaces gelten, auch wenn die Optionen noch
-/// nicht gespeichert sind. Das IDE-Plugin meldet das je Projekt
+/// In der IDE bestimmt die IDE, welche Konfiguration und Plattform ein Projekt hat und welche Suchpfade, bedingten
+/// Symbole und Unit-Namespaces gelten, auch wenn die Optionen noch nicht gespeichert sind. Das IDE-Plugin meldet das
+/// je Projekt
 /// - in initialize unter initializationOptions.projectContexts (vor dem
 ///   ersten Laden der Projekte) und
 /// - danach bei jeder Änderung als atlas/projectContext.

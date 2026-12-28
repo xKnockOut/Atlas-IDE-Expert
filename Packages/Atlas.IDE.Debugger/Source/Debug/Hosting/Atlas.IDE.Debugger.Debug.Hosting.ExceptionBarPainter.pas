@@ -1,8 +1,5 @@
-﻿/// <summary>Zeichnet die Exception-Leiste im Atlas-Stil.</summary>
-/// <remarks>
-/// Zeichnet die Exception-Leiste (#783, #865) im Atlas-Stil (#410, #411): die
-/// Leiste als Karte mit Akzentrahmen und runden Ecken auf der Fläche des
-/// Editors, darin
+﻿/// <summary>Zeichnet die Exception-Leiste (#783, #865) im Atlas-Stil (#410, #411).</summary>
+/// <remarks>Die Leiste als Karte mit Akzentrahmen und runden Ecken auf der Fläche des Editors, darin
 ///   1. Klasse (fett, Fehlerfarbe) und Meldung; rechts „n× an dieser Stelle“.
 ///   2. Thread, „n Ebenen ausgeblendet“ und die erste eigene Zeile; unter der
 ///      Maus unterstrichen in der Akzentfarbe.

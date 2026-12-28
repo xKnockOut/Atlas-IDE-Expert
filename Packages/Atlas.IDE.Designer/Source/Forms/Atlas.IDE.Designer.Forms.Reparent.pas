@@ -1,7 +1,5 @@
-﻿/// <summary>Steuerelemente in einen vorhandenen Container umhängen, ohne VCL und Windows.</summary>
-/// <remarks>
-/// Steuerelemente in einen vorhandenen Container umhängen (#2565), ohne VCL und Windows. Alle Lagen im Client der
-/// Wurzel (Formular), das Ergebnis im Client des Ziels.
+﻿/// <summary>Steuerelemente in einen vorhandenen Container umhängen (#2565), ohne VCL und Windows.</summary>
+/// <remarks>Alle Lagen im Client der Wurzel (Formular), das Ergebnis im Client des Ziels.
 /// - Ziel: nicht das bisherige Elternelement, nicht eines der umgehängten Steuerelemente und keines ihrer Kinder
 ///   (ATargetChain: das Ziel und seine Eltern bis zur Wurzel).
 /// - Lage: bildschirmgleich, wenn das Ziel das umschließende Rechteck der Auswahl ganz enthält; sonst links oben im

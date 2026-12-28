@@ -1,7 +1,5 @@
-﻿/// <summary>Wirkung ausgeblendeter Elemente der Leiste im Fenster „Atlas-Prüfung“, ohne VCL und OTA.</summary>
-/// <remarks>
-/// Wirkung ausgeblendeter Elemente der Leiste im Fenster „Atlas-Prüfung“ (#3541), ohne VCL und OTA. Die Kennungen
-/// und die Liste (problems.window.hiddenControls) stehen in Atlas.Plugin.Settings.ProblemsBar.
+﻿/// <summary>Wirkung ausgeblendeter Elemente der Leiste im Fenster „Atlas-Prüfung“ (#3541), ohne VCL und OTA.</summary>
+/// <remarks>Die Kennungen und die Liste (problems.window.hiddenControls) stehen in Atlas.Plugin.Settings.ProblemsBar.
 /// - KindId: Kennung des Umschalters einer Art (error, warning, info).
 /// - Effective: Ein ausgeblendeter Filter wirkt neutral, damit nichts unsichtbar weggefiltert ist: Art wieder an,
 ///   alle Kategorien, Textfilter leer, Quelle „Atlas und IDE“, „Nur neu“ aus. Bereich und

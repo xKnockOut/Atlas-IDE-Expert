@@ -1,6 +1,5 @@
-﻿/// <summary>Grenzwerte der Code-Metriken als Regeln, je Kennzahl eine Regel.</summary>
+﻿/// <summary>Grenzwerte der Code-Metriken als Regeln (#66), je Kennzahl eine Regel.</summary>
 /// <remarks>
-/// Grenzwerte der Code-Metriken als Regeln (#66), je Kennzahl eine Regel:
 ///   metric-method-length          Codezeilen ohne Leerzeilen und Kommentare (Vorgabe 60)
 ///   metric-nesting-depth          Verschachtelungstiefe (Vorgabe 4)
 ///   metric-cyclomatic-complexity  zyklomatische Komplexität (Vorgabe 15)
@@ -21,6 +20,8 @@
 ///                                 über TLibraryUnits. Bricht die Kette an einem unbekannten Vorfahren ab,
 ///                                 ist der Wert eine Untergrenze („mindestens“) und meldet nur, wenn schon
 ///                                 sie über der Grenze liegt.
+/// Die Länge einer Routine samt ihren lokalen Routinen (metric-routine-span, #4390) steht in
+/// Rules.Builtin.Metrics.RoutineSpan.
 /// Der Treffer liegt auf dem Namen im Kopf der Methode; damit greifen
 /// Unterdrückung (// lsp-ignore: metric-… in der Zeile davor), Schweregrad,
 /// Profile und Baseline wie bei jeder Regel. Den Grenzwert setzt die Option

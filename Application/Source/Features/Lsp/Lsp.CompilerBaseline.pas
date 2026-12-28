@@ -1,12 +1,10 @@
 ﻿/// <summary>Compilermeldungen in der Baseline (#530): bekannte Warnungen und Hinweise eines Altprojekts kommen über
 /// workspace/executeCommand in dieselbe atlas-baseline.json wie die Regeltreffer.</summary>
 /// <remarks>
-/// Compilermeldungen in der Baseline (#530) über workspace/executeCommand.
-/// Bekannte Warnungen und Hinweise eines Altprojekts kommen in dieselbe
-/// atlas-baseline.json wie die Regeltreffer (#97); danach zählt das Plugin nur
-/// neue Meldungen. Zuordnung wie bei den Regeln: Datei, Code, umgebende
-/// Routine und Fingerabdrücke der Zeile und ihres Kontexts, nicht die
-/// Zeilennummer (TRuleBaseline, "rule" = Code in Kleinbuchstaben).
+/// Bekannte Warnungen und Hinweise eines Altprojekts kommen in dieselbe atlas-baseline.json wie die Regeltreffer
+/// (#97); danach zählt das Plugin nur neue Meldungen. Zuordnung wie bei den Regeln: Datei, Code, umgebende Routine und
+/// Fingerabdrücke der Zeile und ihres Kontexts, nicht die Zeilennummer (TRuleBaseline, "rule" = Code in
+/// Kleinbuchstaben).
 ///
 /// atlas.baselineCompilerMessages [uri, meldungen]
 ///   Übernimmt die Meldungen in die Baseline. Je Datei unter den Meldungen

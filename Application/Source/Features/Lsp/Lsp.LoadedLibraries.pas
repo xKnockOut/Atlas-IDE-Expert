@@ -1,10 +1,9 @@
 ﻿/// <summary>Befehl atlas.server.loadedLibraries (#2659): Bibliotheken, die ein Projekt zur Laufzeit lädt, für die
 /// Bereitstellungsprüfung der Build-Pipeline.</summary>
 /// <remarks>
-/// Befehl atlas.server.loadedLibraries (#2659): Bibliotheken, die ein Projekt zur Laufzeit lädt. Die
-/// Bereitstellungsprüfung
-/// der Build-Pipeline vergleicht sie vor oder nach dem Bauen mit der Bereitstellung der IDE bzw. dem Ausgabeordner.
-/// Gelesen werden nur Namen, die als Textliteral im Quelltext stehen; nicht literale Namen rät Atlas nicht:
+/// Die Bereitstellungsprüfung der Build-Pipeline vergleicht sie vor oder nach dem Bauen mit der Bereitstellung der IDE
+/// bzw. dem Ausgabeordner. Gelesen werden nur Namen, die als Textliteral im Quelltext stehen; nicht literale Namen rät
+/// Atlas nicht:
 ///   external 'sqlite3.dll' name '…'          Importdeklaration (Art "external")
 ///   LoadLibrary('x.dll'), SafeLoadLibrary(PChar('x.dll'), …), LoadLibraryEx, dlopen   (Art "load")
 ///   uses FireDAC.Phys.PG usw.                bekannte Treiber-Units mit ihrer Bibliothek unter Windows (Art "driver")

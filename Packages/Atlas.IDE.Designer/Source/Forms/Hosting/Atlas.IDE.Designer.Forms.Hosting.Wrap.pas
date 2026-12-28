@@ -1,8 +1,7 @@
-﻿/// <summary>Befehle „Einpacken in“ und „Container auflösen“ im Menü „Anordnen“ in der IDE.</summary>
+﻿/// <summary>Befehle „Einpacken in“ und „Container auflösen“ (#733) im Menü „Anordnen“ in der IDE.</summary>
 /// <remarks>
-/// Befehle „Einpacken in“ und „Container auflösen“ (#733) im Menü „Anordnen“
-/// in der IDE. Rechteck, Koordinaten, TabOrder, Anchors des Containers und
-/// GridPanel-Zellen rechnet TAtlasContainerWrap; hier geht es um den Designer:
+/// Rechteck, Koordinaten, TabOrder, Anchors des Containers und GridPanel-Zellen rechnet TAtlasContainerWrap; hier geht
+/// es um den Designer:
 /// - Einpacken: alle markierten Steuerelemente im selben Parent; Name (und bei
 ///   TGroupBox die Beschriftung) wird vorher abgefragt. Der Container entsteht
 ///   über IAtlasDesignSurface.CreateComponent an der Z-Stelle des obersten markierten,

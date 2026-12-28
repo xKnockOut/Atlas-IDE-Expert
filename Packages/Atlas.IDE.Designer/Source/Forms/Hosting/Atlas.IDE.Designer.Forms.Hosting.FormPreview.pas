@@ -1,8 +1,7 @@
-﻿/// <summary>Fenster „Größe ausprobieren“, reine VCL: das Formular als Abbild bei einer Probegröße.</summary>
+﻿/// <summary>Fenster „Größe ausprobieren“, reine VCL: das Formular als Abbild bei einer Probegröße (#606).</summary>
 /// <remarks>
-/// Fenster „Größe ausprobieren“ (#606), reine VCL. Zeigt das Formular als
-/// Abbild bei einer Probegröße; die echten Komponenten im Designer bleiben,
-/// wo sie sind, die DFM unverändert.
+/// Zeigt das Formular als Abbild bei einer Probegröße; die echten Komponenten im Designer bleiben, wo sie sind, die
+/// DFM unverändert.
 ///   Größe: [ 600] × [ 400]  [Minimum] [Design] [1366 × 768] [1920 × 1080]
 ///   ┌──────────────── Abbild ────────────────┐
 ///   │ Rechtecke mit Namen, Align getönt,     │

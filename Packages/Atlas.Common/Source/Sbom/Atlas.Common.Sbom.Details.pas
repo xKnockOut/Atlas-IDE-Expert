@@ -1,8 +1,6 @@
 ﻿/// <summary>Ermittelt Version, Lizenz und weitere Angaben der Bibliotheken einer Stückliste (#3614) aus atlas.json,
 /// Lizenzdateien und Paketbeschreibungen.</summary>
-/// <remarks>
-/// Version, Lizenz und weitere Angaben der Bibliotheken der Stückliste (#3614). Je Bibliothekswurzel gilt, erster
-/// Treffer gewinnt:
+/// <remarks>Je Bibliothekswurzel gilt, erster Treffer gewinnt:
 ///
 ///   1. Eintrag aus sbom.components in atlas.json, dessen Maske auf den Ordner passt (Projekt vor global; was der
 ///      Eintrag nicht nennt, bleibt der Erkennung)

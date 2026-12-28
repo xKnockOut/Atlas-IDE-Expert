@@ -1,7 +1,7 @@
-﻿/// <summary>Oberflächentexte des Fensters „Atlas-Doku“ auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte des Fensters „Atlas-Doku“ (#2430) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Fensters „Atlas-Doku“ (#2430) auf Deutsch und Englisch: Fenster, Befehle, Menüeinträge und
-/// Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+/// Fenster, Befehle, Menüeinträge und Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Help.DocBrowser.Hosting.Texts;
 
 interface

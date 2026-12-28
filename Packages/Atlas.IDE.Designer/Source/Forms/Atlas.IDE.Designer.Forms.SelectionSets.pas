@@ -1,7 +1,5 @@
-﻿/// <summary>Auswahlsätze im Designer, ohne VCL und Windows.</summary>
-/// <remarks>
-/// Auswahlsätze im Designer (#739), ohne VCL und Windows: benannte Auswahlen
-/// je Formular, die sich per Menü oder Taste wiederherstellen lassen.
+﻿/// <summary>Auswahlsätze im Designer (#739), ohne VCL und Windows.</summary>
+/// <remarks>Benannte Auswahlen je Formular, die sich per Menü oder Taste wiederherstellen lassen.
 /// - Je Formular (Schlüssel vom Aufrufer, z. B. der Dateipfad) eine geordnete
 ///   Liste; die ersten neun Sätze haben die Tasten 1…9 in dieser Reihenfolge.
 /// - Namensvorschlag aus dem gemeinsamen Wortteil der Komponentennamen

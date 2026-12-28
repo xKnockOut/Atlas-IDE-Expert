@@ -1,12 +1,9 @@
-﻿/// <summary>Lesende MCP-Werkzeuge auf dem Symbolindex.</summary>
+﻿/// <summary>Lesende MCP-Werkzeuge auf dem Symbolindex (#48).</summary>
 /// <remarks>
-/// Lesende MCP-Werkzeuge auf dem Symbolindex (#48). Die Ergebnisse sind kurzer
-/// Text für ein Sprachmodell: Fundstellen mit Datei und Zeile (1-basiert) statt
-/// ganzer Quelltexte, damit das Modell Dateien nicht vollständig lesen muss.
-/// Begründungen (// WHY: …, #1123) hängt Declaration als Abschnitt an;
-/// Rationale listet sie für eine Unit oder ein Symbol (get_rationale).
-/// Unter einer Routine nennt Declaration ihre Wirkungen (#3928: blockiert, VCL-Zugriff, Threads) wie der Hover.
-/// </remarks>
+/// Die Ergebnisse sind kurzer Text für ein Sprachmodell: Fundstellen mit Datei und Zeile (1-basiert) statt ganzer
+/// Quelltexte, damit das Modell Dateien nicht vollständig lesen muss. Begründungen (// WHY: …, #1123) hängt
+/// Declaration als Abschnitt an; Rationale listet sie für eine Unit oder ein Symbol (get_rationale). Unter einer
+/// Routine nennt Declaration ihre Wirkungen (#3928: blockiert, VCL-Zugriff, Threads) wie der Hover.</remarks>
 unit Mcp.IndexTools;
 
 interface

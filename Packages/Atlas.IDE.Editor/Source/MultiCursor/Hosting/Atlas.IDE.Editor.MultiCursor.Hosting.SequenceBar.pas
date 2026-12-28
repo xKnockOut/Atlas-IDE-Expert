@@ -1,10 +1,8 @@
 ﻿/// <summary>Leiste „Fortlaufende Werte“ über dem Editor: Start, Schritt, Format, „umgekehrt“, Vorschau und
-/// „Übernehmen“.</summary>
-/// <remarks>
-/// Leiste „Fortlaufende Werte“ über dem Editor (#2559): Start, Schritt, Format, „umgekehrt“, die Vorschau der Werte
-/// und „Übernehmen“. Enter in einem Feld übernimmt, Esc schließt. Beschriftungen und Vorschau zeichnet die Leiste
-/// selbst (TAtlasEditorBar); was geschieht, entscheidet Atlas.IDE.Editor.MultiCursor.Hosting.Sequence über die
-/// Ereignisse.</remarks>
+/// „Übernehmen“ (#2559).</summary>
+/// <remarks>Enter in einem Feld übernimmt, Esc schließt. Beschriftungen und Vorschau zeichnet die Leiste selbst
+/// (TAtlasEditorBar); was geschieht, entscheidet Atlas.IDE.Editor.MultiCursor.Hosting.Sequence über die Ereignisse.
+/// </remarks>
 unit Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar;
 
 interface

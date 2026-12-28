@@ -1,10 +1,8 @@
 ﻿/// <summary>Angaben einer laufenden Anfrage für das Diagnoselog (#647): Grund leerer Ergebnisse, Stufe der
 /// Namensauflösung, Kontext.</summary>
 /// <remarks>
-/// Angaben einer laufenden Anfrage für das Diagnoselog (#647). Der Dispatcher
-/// öffnet je Anfrage einen Bereich im Thread des Handlers; Features melden
-/// darin, warum ein Ergebnis leer bleibt (Reason), an welcher Stufe die
-/// Namensauflösung scheiterte (Resolve) und Kontext als Schlüssel=Wert.
+/// Der Dispatcher öffnet je Anfrage einen Bereich im Thread des Handlers; Features melden darin, warum ein Ergebnis
+/// leer bleibt (Reason), an welcher Stufe die Namensauflösung scheiterte (Resolve) und Kontext als Schlüssel=Wert.
 /// Ohne offenen Bereich sind alle Aufrufe wirkungslos und kosten fast nichts.
 ///
 /// Gemeldet werden nur feste Codes und Zahlen, nie Bezeichner oder Pfade.

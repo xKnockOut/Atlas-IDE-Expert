@@ -1,9 +1,6 @@
 ﻿/// <summary>Sammelt den Inhalt eines Hovers (THoverInfo) an einer Stelle: Deklaration, Dokumentationskommentar, Werte,
 /// Typen und weitere Abschnitte des Symbols.</summary>
-/// <remarks>
-/// Sammelt den Inhalt eines Hovers (THoverInfo) an einer Stelle.
-///
-/// Die Deklaration ist die erste Zeile der Fundstelle ab ihrem Anfang. Der
+/// <remarks>Die Deklaration ist die erste Zeile der Fundstelle ab ihrem Anfang. Der
 /// Dokumentationskommentar sind die ///-Zeilen direkt darüber, zerlegt von
 /// TXmlDoc samt &lt;inheritdoc/&gt; (TLspDocumentation, #654). Bei Methoden mit
 /// getrennter Implementierung gilt die Deklaration (TLspDefinition).

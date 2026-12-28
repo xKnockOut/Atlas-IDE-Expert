@@ -1,12 +1,10 @@
 ﻿/// <summary>Zugang des Fensters „Atlas-KI-Protokoll“ zum Protokoll: lesen, Unterschiede bilden, leeren und
-/// zurücknehmen.</summary>
+/// zurücknehmen (#2049).</summary>
 /// <remarks>
-/// Zugang des Fensters „Atlas-KI-Protokoll“ (#2049) zum Protokoll: lesen, Unterschiede bilden, leeren und
-/// „Zurücknehmen“. Zurückgenommen wird genau der geänderte Block, als ein Rückgängig-Schritt im Editorpuffer und nur,
-/// wenn er dort noch unverändert steht (Plan in TAtlasAssistantsLog.RevertPlan); nicht offene Dateien öffnet erst das
-/// Zurücknehmen, bis dahin gilt der Plan gegen den Text, den die IDE kennt. War der Puffer vorher gespeichert, wird
-/// danach gespeichert (wie der Bearbeitungseingang). Die IDE erreicht diese Unit nur über
-/// TAtlasAccessServices.</remarks>
+/// Zurückgenommen wird genau der geänderte Block, als ein Rückgängig-Schritt im Editorpuffer und nur, wenn er dort
+/// noch unverändert steht (Plan in TAtlasAssistantsLog.RevertPlan); nicht offene Dateien öffnet erst das Zurücknehmen,
+/// bis dahin gilt der Plan gegen den Text, den die IDE kennt. War der Puffer vorher gespeichert, wird danach
+/// gespeichert (wie der Bearbeitungseingang). Die IDE erreicht diese Unit nur über TAtlasAccessServices.</remarks>
 unit Atlas.IDE.Assistants.Access.LogActions;
 
 interface

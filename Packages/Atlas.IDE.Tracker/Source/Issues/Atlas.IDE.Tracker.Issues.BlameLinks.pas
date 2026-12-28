@@ -1,7 +1,6 @@
-﻿/// <summary>Issues in der Zeilenhistorie ohne VCL, Open Tools API und Netz: Kennungen, Gruppen, Bereich und
-/// Regeln.</summary>
+﻿/// <summary>Issues in der Zeilenhistorie ohne VCL, Open Tools API und Netz: Kennungen, Gruppen, Bereich und Regeln
+/// (#1275).</summary>
 /// <remarks>
-/// Issues in der Zeilenhistorie (#1275), ohne VCL, Open Tools API und Netz.
 /// - Keys und CaptionSuffix: Kennungen einer Commit-Nachricht (Erkennung wie im
 ///   Quelltext, Atlas.IDE.Tracker.Issues.CodeLinks) für die Randanzeige
 ///   „anna, vor 3 Mon. · ATL-97“. Git-blame liefert nur die erste Zeile, SVN gar

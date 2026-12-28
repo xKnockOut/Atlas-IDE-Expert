@@ -1,43 +1,36 @@
-﻿/// <summary>Seite „Atlas“ unter Tools › Optionen › Drittanbieter, im Code aufgebaut.</summary>
+﻿/// <summary>Seite „Atlas“ unter Tools › Optionen › Drittanbieter, im Code aufgebaut (#227).</summary>
 /// <remarks>
-/// Seite „Atlas“ unter Tools › Optionen › Drittanbieter (#227). Reine VCL, im Code aufgebaut: Reiter je
-/// Bereich, darin Steuerelemente untereinander; die IDE skaliert sie mit dem Dialog. Die DFM ist leer;
-/// TCustomFrame.Create verlangt für abgeleitete Frames eine Ressource. Laden und Speichern über
-/// TAtlasPluginSettings; die IDE-Schicht liest und schreibt die Registry.
-/// Die Tastenkürzel von Befehlspalette und Prüfung stehen auf der eigenen Seite „Tastenkonflikte“
-/// (Atlas.IDE.Base.Settings.Hosting.Keys, #494). Der Reiter „Robustheit“ zeigt, was die Sicherung nach wiederholten
-/// Fehlern abgeschaltet hat, und schaltet es wieder ein (#493).
-/// Abschnitt Symbolindex (#492): Verwendungen an/aus, Speichergrenze, Kennzahlen (Units, Deklarationen,
-/// Größe, letzte Aktualisierung), „Index neu aufbauen“ und „Index löschen“. Die Seite kennt den Server
-/// nicht; die IDE-Schicht führt die Befehle über OnIndexMetrics, OnIndexRebuild, OnIndexClear im
-/// Hintergrund aus und meldet den Text mit IndexAnswered (#874). Bis dahin steht „Frage den Server …“ da,
-/// und die drei Knöpfe sind gesperrt; der Dialog bleibt bedienbar, auch wenn der Server gerade indexiert.
-/// Im Seitenkopf steht das Atlas-Symbol (#751) passend zu Thema und Skalierung.
-/// Jeder Reiter bleibt niedriger als die Seite: Sonst scrollt die IDE ihren Bereich beim Reiterwechsel
-/// zum Fokus, und die Seite „springt“.
-/// Reiter Vervollständigung: angeheftete Favoriten (#458) an/aus, Liste („TDataSet.Open“) mit „Entfernen“
-/// und „Alle entfernen“. Die Seite kennt die Ablage nicht; OnFavorites liefert die Liste, OnRemoveFavorites
-/// löst die Schlüssel sofort (nicht erst mit OK).
-/// Reveal (#628, „Einstellungen dazu …“ am gezeichneten Element): wählt den Reiter einer Einstellung über ihren
-/// Schlüssel (Name der Plugin-Einstellung), rollt sie ins Bild, setzt den Fokus und hebt die Zeile fett hervor.
-/// Bereich Prüfregeln (#909): Unterknoten „Prüffenster“ (problems.window*, problems.live) und „Compiler vorab“
-/// (problems.compilerMerge, problems.showCompilerCode). Den Weg zu den Regeln (Dialoge der Einstellungsdateien
-/// mit einem Knoten je Gruppe), Profile, Baseline und Unterdrückungen baut das Modul Prüfregeln als Abschnitt
-/// (#1755).
-/// Bereich Versionsverwaltung (#1285): Art (vcs.provider), Programme git und svn mit eigenem Pfad, „…“ und
-/// „Prüfen“ (Version und Fundort, im Hintergrund über OnVcsCheck), Zeitlimit je Aufruf und „Aktuelles Projekt“
-/// (beim ersten Zeigen der Seite einmal im Hintergrund abgefragt, OnVcsProject); Links auf die Seiten, die die
-/// Anzeige steuern. Ohne Klick startet kein Prozess: Beim Öffnen zeigt OnVcsLocate nur, welche Datei gälte.
-/// Bereich Issue-Tracker (#1280): nur der Modulschalter; Tracker, Abfrage, Start-Optionen, Muster und Zugang
-/// (issues.*) baut das Modul Tracker als Abschnitt (#1455). Auf der Willkommensseite bleibt nur die Sektion an/aus
-/// mit dem Sprung „Tracker-Einstellungen …“.
-/// Abschnitte der Module (#1455): Jeder IAtlasSettingsSectionProvider der Registry liefert
-/// der Seite einen eigenen Abschnitt, den sie in den Reiter seines Bereichs baut (Bausteine über
+/// Reine VCL, im Code aufgebaut: Reiter je Bereich, darin Steuerelemente untereinander; die IDE skaliert sie mit dem
+/// Dialog. Die DFM ist leer; TCustomFrame.Create verlangt für abgeleitete Frames eine Ressource. Laden und Speichern
+/// über TAtlasPluginSettings; die IDE-Schicht liest und schreibt die Registry. Die Tastenkürzel von Befehlspalette und
+/// Prüfung stehen auf der eigenen Seite „Tastenkonflikte“ (Atlas.IDE.Base.Settings.Hosting.Keys, #494). Der Reiter
+/// „Robustheit“ zeigt, was die Sicherung nach wiederholten Fehlern abgeschaltet hat, und schaltet es wieder ein
+/// (#493). Abschnitt Symbolindex (#492): Verwendungen an/aus, Speichergrenze, Kennzahlen (Units, Deklarationen, Größe,
+/// letzte Aktualisierung), „Index neu aufbauen“ und „Index löschen“. Die Seite kennt den Server nicht; die IDE-Schicht
+/// führt die Befehle über OnIndexMetrics, OnIndexRebuild, OnIndexClear im Hintergrund aus und meldet den Text mit
+/// IndexAnswered (#874). Bis dahin steht „Frage den Server …“ da, und die drei Knöpfe sind gesperrt; der Dialog bleibt
+/// bedienbar, auch wenn der Server gerade indexiert. Im Seitenkopf steht das Atlas-Symbol (#751) passend zu Thema und
+/// Skalierung. Jeder Reiter bleibt niedriger als die Seite: Sonst scrollt die IDE ihren Bereich beim Reiterwechsel zum
+/// Fokus, und die Seite „springt“. Reiter Vervollständigung: angeheftete Favoriten (#458) an/aus, Liste
+/// („TDataSet.Open“) mit „Entfernen“ und „Alle entfernen“. Die Seite kennt die Ablage nicht; OnFavorites liefert die
+/// Liste, OnRemoveFavorites löst die Schlüssel sofort (nicht erst mit OK). Reveal (#628, „Einstellungen dazu …“ am
+/// gezeichneten Element): wählt den Reiter einer Einstellung über ihren Schlüssel (Name der Plugin-Einstellung), rollt
+/// sie ins Bild, setzt den Fokus und hebt die Zeile fett hervor. Bereich Prüfregeln (#909): Unterknoten „Prüffenster“
+/// (problems.window*, problems.live) und „Compiler vorab“ (problems.compilerMerge, problems.showCompilerCode). Den Weg
+/// zu den Regeln (Dialoge der Einstellungsdateien mit einem Knoten je Gruppe), Profile, Baseline und Unterdrückungen
+/// baut das Modul Prüfregeln als Abschnitt (#1755). Bereich Versionsverwaltung (#1285): Art (vcs.provider), Programme
+/// git und svn mit eigenem Pfad, „…“ und „Prüfen“ (Version und Fundort, im Hintergrund über OnVcsCheck), Zeitlimit je
+/// Aufruf und „Aktuelles Projekt“ (beim ersten Zeigen der Seite einmal im Hintergrund abgefragt, OnVcsProject); Links
+/// auf die Seiten, die die Anzeige steuern. Ohne Klick startet kein Prozess: Beim Öffnen zeigt OnVcsLocate nur, welche
+/// Datei gälte. Bereich Issue-Tracker (#1280): nur der Modulschalter; Tracker, Abfrage, Start-Optionen, Muster und
+/// Zugang (issues.*) baut das Modul Tracker als Abschnitt (#1455). Auf der Willkommensseite bleibt nur die Sektion
+/// an/aus mit dem Sprung „Tracker-Einstellungen …“. Abschnitte der Module (#1455): Jeder IAtlasSettingsSectionProvider
+/// der Registry liefert der Seite einen eigenen Abschnitt, den sie in den Reiter seines Bereichs baut (Bausteine über
 /// IAtlasSettingsSectionHost). Geht ein Modul, schließt die Seite seinen Abschnitt; seine Werte bleiben erhalten.
 /// Suchfeld über dem Baum (#1884, settings.search): Treffer dieses Knotens zeigt die Seite selbst (Reveal), Treffer
-/// anderer Knoten öffnet OnOpenSetting (die IDE-Schicht springt im offenen Dialog zum Knoten).
-/// Treffer unter den globalen Server-Einstellungen öffnet OnOpenGlobalSetting (Dialog „Weitere globale
-/// Einstellungen“ an dieser Stelle).</remarks>
+/// anderer Knoten öffnet OnOpenSetting (die IDE-Schicht springt im offenen Dialog zum Knoten). Treffer unter den
+/// globalen Server-Einstellungen öffnet OnOpenGlobalSetting (Dialog „Weitere globale Einstellungen“ an dieser Stelle).
+/// </remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Page;
 
 interface

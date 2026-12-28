@@ -1,7 +1,5 @@
-﻿/// <summary>Einfügen mit uses-Ergänzung über das Protokoll: Befehl atlas.server.pasteUses.</summary>
+﻿/// <summary>Einfügen mit uses-Ergänzung (#515) über das Protokoll: Befehl atlas.server.pasteUses.</summary>
 /// <remarks>
-/// Einfügen mit uses-Ergänzung (#515) über das Protokoll: Befehl
-/// atlas.server.pasteUses.
 ///   - [uri, range]: Was fehlt im eingefügten Bereich? Antwort {"units":
 ///     [eindeutige Units], "choices": [{"name": Bezeichner, "units": [...]}],
 ///     "interface": true, wenn die Einfügestelle im interface-Teil liegt}.

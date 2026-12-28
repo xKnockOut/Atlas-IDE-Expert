@@ -1,6 +1,5 @@
-﻿/// <summary>„Lokale Variable und Feld umwandeln“ über das Protokoll.</summary>
+﻿/// <summary>„Lokale Variable und Feld umwandeln“ über das Protokoll (#668).</summary>
 /// <remarks>
-/// „Lokale Variable und Feld umwandeln“ über das Protokoll (#668):
 ///   - Code-Aktion „In Feld umwandeln (X → FX)“ bzw. „In lokale Variable
 ///     umwandeln (FX → LX)“ an der Stelle, nur mit refactoring.promoteVariable.
 ///     Sie trägt den Client-Befehl atlas.promoteVariable mit [uri, position,

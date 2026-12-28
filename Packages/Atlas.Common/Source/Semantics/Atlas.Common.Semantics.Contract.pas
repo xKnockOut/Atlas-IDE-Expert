@@ -1,8 +1,5 @@
 ﻿/// <summary>Contract des Features Semantics: Auswertungen, die mehrere Namensauflöser teilen.</summary>
 /// <remarks>
-/// Contract des Features Semantics: Auswertungen, die mehrere Namensauflöser
-/// teilen.
-///
 /// - ITreeUnits hält den Unit-Index eines Syntaxbaums für alle Resolver eines
 ///   Prüflaufs (#1322). Ohne sie wertete jede Typabfrage (NodeType, Resolve)
 ///   eines nicht gepinnten Resolvers die ganze Unit neu aus, und Regeln mit

@@ -1,6 +1,5 @@
-﻿/// <summary>Code-Aktionen ohne Protokollbezug.</summary>
+﻿/// <summary>Code-Aktionen ohne Protokollbezug (#42, #147).</summary>
 /// <remarks>
-/// Code-Aktionen ohne Protokollbezug (#42, #147):
 ///   - Korrekturen der Regeltreffer: Rules.CodeActions
 ///   - try/finally ergänzen: Atlas.Common.Pascal.TryFinally
 ///   - uses-Aktionen (#284): fehlende Unit ergänzen, ungenutzte entfernen,

@@ -1,11 +1,9 @@
 ﻿/// <summary>Reihenfolge der Index-Aufbauten mehrerer Projekte einer Gruppe (#648): stufenweise und nach
 /// Priorität.</summary>
 /// <remarks>
-/// Reihenfolge der Aufbauten mehrerer Projekte (#648). Alle Projekte einer
-/// Projektgruppe teilen einen Symbolindex; ihre Aufbauten laufen nacheinander
-/// und stufenweise: erst die Projektdateien aller Projekte, dann die Units der
-/// Suchpfade, zuletzt die Bibliothek. Innerhalb einer Stufe kommt das Projekt
-/// mit der kleineren Priorität zuerst (das aktive Projekt hat 0).
+/// Alle Projekte einer Projektgruppe teilen einen Symbolindex; ihre Aufbauten laufen nacheinander und stufenweise:
+/// erst die Projektdateien aller Projekte, dann die Units der Suchpfade, zuletzt die Bibliothek. Innerhalb einer Stufe
+/// kommt das Projekt mit der kleineren Priorität zuerst (das aktive Projekt hat 0).
 ///
 /// Jeder Aufbau holt sich mit Register ein IIndexTurn. Eine Stufe darf er erst
 /// betreten, wenn kein anderer Aufbau gerade läuft und kein anderer noch an

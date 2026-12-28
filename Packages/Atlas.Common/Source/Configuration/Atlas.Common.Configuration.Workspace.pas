@@ -1,8 +1,6 @@
 ﻿/// <summary>Konfigurationsdatei atlas.json im Arbeitsbereich: laden, beobachten, Fehler melden und die gültigen
 /// Einstellungen liefern.</summary>
 /// <remarks>
-/// Konfigurationsdatei atlas.json im Arbeitsbereich.
-///
 /// - LoadWorkspace liest die Datei aus dem Wurzelordner (nach initialized).
 ///   Fehlt sie, gilt die frühere delphi-lsp.json (#403).
 /// - Ist eine atlas.json im Editor geöffnet, gehen ihre Fehler an den Melder

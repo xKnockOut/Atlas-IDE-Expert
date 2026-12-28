@@ -1,6 +1,5 @@
 ﻿/// <summary>Typ- und Aufrufhierarchie für die LSP-Anfragen.</summary>
 /// <remarks>
-/// Typ- und Aufrufhierarchie.
 ///   - textDocument/prepareTypeHierarchy, typeHierarchy/supertypes, typeHierarchy/subtypes:
 ///     Vorfahr und Interfaces (ohne Angabe TObject bzw. IInterface) sowie direkte Nachfahren.
 ///   - textDocument/prepareCallHierarchy, callHierarchy/incomingCalls, callHierarchy/outgoingCalls:

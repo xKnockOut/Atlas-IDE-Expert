@@ -1,9 +1,7 @@
-﻿/// <summary>Wissen aus dem Index für Schattentext-Vorschläge eines KI-Anbieters.</summary>
+﻿/// <summary>Wissen aus dem Index für Schattentext-Vorschläge eines KI-Anbieters (#1922).</summary>
 /// <remarks>
-/// Wissen aus dem Index für Schattentext-Vorschläge eines KI-Anbieters (#1922):
-/// Zu einer Zeile im Rumpf einer Methode liefert Declarations die Köpfe der
-/// Klasse und ihrer Mitglieder (Felder, Properties, Methoden) als eine Zeile je
-/// Deklaration, damit der Anbieter vorhandene Namen statt erfundener nennt.
+/// Zu einer Zeile im Rumpf einer Methode liefert Declarations die Köpfe der Klasse und ihrer Mitglieder (Felder,
+/// Properties, Methoden) als eine Zeile je Deklaration, damit der Anbieter vorhandene Namen statt erfundener nennt.
 /// - ClassAt sucht von der Zeile aufwärts den Kopf der umgebenden Routine
 ///   ("procedure TFoo.Bar", auch "class function", "constructor") bis zum
 ///   Abschnitt implementation; eingerückte Routinen ohne Klasse gelten als

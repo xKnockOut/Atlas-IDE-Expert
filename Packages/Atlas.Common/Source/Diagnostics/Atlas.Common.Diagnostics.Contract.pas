@@ -1,12 +1,10 @@
 ﻿/// <summary>Contract des anonymisierten Diagnoselogs (#647): Zeilen je Anfrage und Serverlauf ohne Pfade, Namen oder
 /// Quelltext.</summary>
 /// <remarks>
-/// Contract des anonymisierten Diagnoselogs (#647). Ein eigener Kanal neben
-/// ILogger: je Anfrage eine Zeile mit Dauer, Ergebnis und Grundcode, je
-/// Serverlauf Start und Ende mit Grund. Die Zeilen lassen sich ohne Bedenken
-/// weitergeben: keine Pfade, keine Namen aus Nutzercode, kein Quelltext.
-/// Was in eine Zeile darf, bestimmt der Aufrufer nur über Zahlen, Kurz-IDs
-/// (doc#4) und feste Codes; ein Filter prüft jede Zeile vor dem Schreiben.</remarks>
+/// Ein eigener Kanal neben ILogger: je Anfrage eine Zeile mit Dauer, Ergebnis und Grundcode, je Serverlauf Start und
+/// Ende mit Grund. Die Zeilen lassen sich ohne Bedenken weitergeben: keine Pfade, keine Namen aus Nutzercode, kein
+/// Quelltext. Was in eine Zeile darf, bestimmt der Aufrufer nur über Zahlen, Kurz-IDs (doc#4) und feste Codes; ein
+/// Filter prüft jede Zeile vor dem Schreiben.</remarks>
 unit Atlas.Common.Diagnostics.Contract;
 
 interface

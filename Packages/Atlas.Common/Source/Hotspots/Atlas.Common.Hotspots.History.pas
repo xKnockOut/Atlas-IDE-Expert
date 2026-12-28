@@ -1,10 +1,6 @@
 ﻿/// <summary>Verlauf für die Hotspots (#1354): Aufrufe von git und svn, Zerlegen ihrer Ausgaben und Verfolgen von
 /// Umbenennungen.</summary>
-/// <remarks>
-/// Verlauf für die Hotspots (#1354): Aufrufe und Zerlegen der Ausgaben von git
-/// und svn, Verfolgen von Umbenennungen.
-///
-/// Git:
+/// <remarks>Git:
 ///   git log --no-merges --numstat -M --format=&lt;Kopf&gt; --since=&lt;ISO&gt;
 ///   Kopf je Commit: #1E Hash #1F Zeitpunkt (Unix) #1F Autor #1F Betreff; danach je Datei
 ///   "hinzugefügt&lt;TAB&gt;gelöscht&lt;TAB&gt;Pfad" ("-" bei Binärdateien). Umbenennungen

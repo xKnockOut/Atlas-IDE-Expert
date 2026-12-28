@@ -1,10 +1,10 @@
-﻿/// <summary>Leiste im Editorfenster, solange ein KI-Assistent den Debugger steuert.</summary>
+﻿/// <summary>Leiste im Editorfenster, solange ein KI-Assistent den Debugger steuert (#1874).</summary>
 /// <remarks>
-/// Leiste im Editorfenster, solange ein KI-Assistent den Debugger steuert (#1874): links, wer debuggt, wie viele
-/// Aufträge und das letzte Werkzeug; rechts „Pause für KI“ (bzw. „Fortsetzen“) und „Übernehmen“. Gezeichnet wie die
-/// übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Texte und Klicks setzt
-/// die IDE-Schicht (Atlas.IDE.Assistants.Access.Hosting.DebugBar); Beschriftung, Lage, Treffer und Tooltips kommen aus
-/// Atlas.IDE.Assistants.Access.Hosting.DebugBarModel, die Leiste misst und zeichnet nur.</remarks>
+/// Links, wer debuggt, wie viele Aufträge und das letzte Werkzeug; rechts „Pause für KI“ (bzw. „Fortsetzen“) und
+/// „Übernehmen“. Gezeichnet wie die übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen,
+/// Tooltips). Texte und Klicks setzt die IDE-Schicht (Atlas.IDE.Assistants.Access.Hosting.DebugBar); Beschriftung,
+/// Lage, Treffer und Tooltips kommen aus Atlas.IDE.Assistants.Access.Hosting.DebugBarModel, die Leiste misst und
+/// zeichnet nur.</remarks>
 unit Atlas.IDE.Assistants.Access.Hosting.DebugBarView;
 
 interface

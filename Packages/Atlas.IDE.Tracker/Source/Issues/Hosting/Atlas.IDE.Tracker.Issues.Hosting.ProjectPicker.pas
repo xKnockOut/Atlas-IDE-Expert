@@ -1,7 +1,5 @@
-﻿/// <summary>Klappliste „Tracker-Projekt“ in „Meine Issues“, reine VCL.</summary>
-/// <remarks>
-/// Klappliste „Tracker-Projekt“ in „Meine Issues“ (#1927),
-/// reine VCL: links in der Zeile über der Liste „Projekt: Automatisch ▾“.
+﻿/// <summary>Klappliste „Tracker-Projekt“ in „Meine Issues“ (#1927), reine VCL.</summary>
+/// <remarks>Links in der Zeile über der Liste „Projekt: Automatisch ▾“.
 ///   ● Automatisch – nach dem Delphi-Projekt (Kasse)
 ///     YouTrack · KASSE
 ///     GitHub · xKnockOut/Atlas-IDE-Expert

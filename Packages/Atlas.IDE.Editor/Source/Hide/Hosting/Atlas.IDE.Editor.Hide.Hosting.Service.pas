@@ -1,7 +1,6 @@
 ﻿/// <summary>„Ausblenden“ direkt am Element in der IDE: Menü, Ausführen über Kommentar, Teamdatei oder Einstellung,
-/// Rückgängig.</summary>
+/// Rückgängig (#628).</summary>
 /// <remarks>
-/// „Ausblenden“ direkt am Element (#628) in der IDE.
 /// - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
 ///   Blockende-Beschriftung) öffnet statt des Kontextmenüs der IDE das Menü
 ///   zum Element (IAtlasEditorElements.SetOverlayMenu). Für Elemente im Text und in

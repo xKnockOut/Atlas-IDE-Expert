@@ -1,13 +1,11 @@
-﻿/// <summary>Vervollständigung der Felder „Von“ und „Nach“ im Dialog „Weg zwischen Symbolen“, reine VCL.</summary>
+﻿/// <summary>Vervollständigung der Felder „Von“ und „Nach“ im Dialog „Weg zwischen Symbolen“ (#1117), reine
+/// VCL.</summary>
 /// <remarks>
-/// Vervollständigung der Felder „Von“ und „Nach“ im Dialog „Weg zwischen
-/// Symbolen“ (#1117), reine VCL: Beim Tippen fragt sie nach kurzer Pause
-/// ASuggest (Symbole des Projekts) und zeigt die Vorschläge in einer Liste
-/// unter dem Feld: ↓ geht in die Liste, ↑ in der ersten Zeile zurück ins Feld,
-/// Enter oder Doppelklick übernimmt, Esc schließt die Liste (HandleDialogKey,
-/// der Dialog fragt Standard- und Abbrechen-Knopf vor OnKeyDown). Betritt der
-/// Benutzer ein anderes Steuerelement, geht die Liste zu. Abgetrennt vom
-/// Dialog (TAtlasSymbolPathDialog), der Eingabe, Prüfung und Knöpfe hält.</remarks>
+/// Beim Tippen fragt sie nach kurzer Pause ASuggest (Symbole des Projekts) und zeigt die Vorschläge in einer Liste
+/// unter dem Feld: ↓ geht in die Liste, ↑ in der ersten Zeile zurück ins Feld, Enter oder Doppelklick übernimmt, Esc
+/// schließt die Liste (HandleDialogKey, der Dialog fragt Standard- und Abbrechen-Knopf vor OnKeyDown). Betritt der
+/// Benutzer ein anderes Steuerelement, geht die Liste zu. Abgetrennt vom Dialog (TAtlasSymbolPathDialog), der Eingabe,
+/// Prüfung und Knöpfe hält.</remarks>
 unit Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions;
 
 interface

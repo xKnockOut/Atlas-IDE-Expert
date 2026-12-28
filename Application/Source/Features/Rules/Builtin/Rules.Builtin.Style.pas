@@ -1,6 +1,5 @@
-﻿/// <summary>Stilregeln, jede einzeln abschaltbar.</summary>
+﻿/// <summary>Stilregeln (#104), jede einzeln abschaltbar.</summary>
 /// <remarks>
-/// Stilregeln (#104), jede einzeln abschaltbar:
 ///   bool-compare             X = True / X = False bei Boolean (nicht LongBool, WordBool, ByteBool)
 ///   redundant-assigned-free  if Assigned(X) then X.Free; Free prüft selbst auf nil
 ///   raise-in-finally         raise in einem finally-Block überdeckt die laufende Ausnahme
@@ -21,8 +20,7 @@
 ///                            Style.Declarations, Style.BeginEnd und Style.MethodOrder; RegisterStyleRules meldet
 ///                            auch sie an.
 /// Exit, Break und Continue aus einem finally-Block lehnt der Compiler selbst ab;
-/// dafür gibt es keine eigene Regel.
-/// </remarks>
+/// dafür gibt es keine eigene Regel.</remarks>
 unit Rules.Builtin.Style;
 
 interface

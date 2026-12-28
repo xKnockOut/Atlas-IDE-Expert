@@ -1,9 +1,7 @@
-﻿/// <summary>Ebenen im Designer schrittweise ordnen in der IDE.</summary>
+﻿/// <summary>Ebenen im Designer schrittweise ordnen (#749) in der IDE.</summary>
 /// <remarks>
-/// Ebenen im Designer schrittweise ordnen (#749) in der IDE: Untermenü „Ebene“
-/// im Menü „Anordnen“ und Strg+Bild auf/ab, solange der Designer den Fokus hat
-/// (TAtlasKeyHook, designer.zOrder.shortcuts). Die Rechnung macht
-/// TAtlasLayers unter den Geschwistern des markierten Steuerelements.
+/// Untermenü „Ebene“ im Menü „Anordnen“ und Strg+Bild auf/ab, solange der Designer den Fokus hat (TAtlasKeyHook,
+/// designer.zOrder.shortcuts). Die Rechnung macht TAtlasLayers unter den Geschwistern des markierten Steuerelements.
 /// - Eine Ebene nach vorn/hinten bezieht sich nur auf überlappende
 ///   Steuerelemente derselben Art (fensterlos oder fensterbehaftet); ganz nach
 ///   vorn/hinten an den Rand der eigenen Art. Die neue Reihenfolge setzt

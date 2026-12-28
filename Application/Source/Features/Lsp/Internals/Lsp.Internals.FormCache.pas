@@ -1,12 +1,9 @@
 ﻿/// <summary>Auszüge aus Formulardateien für die Vervollständigung (Komponentennamen #455, Ereigniszuweisungen #480),
 /// zwischengespeichert je Datei und Stand.</summary>
-/// <remarks>
-/// Auszüge aus Formulardateien für die Vervollständigung: Komponentennamen (#455) und
-/// Ereigniszuweisungen (#480). Vorher las und zerlegte jede Anfrage in einer Formular-Unit die .dfm neu,
-/// auch außerhalb der Methoden der Formularklasse. Der Zwischenspeicher hält je Formulardatei einen
-/// unveränderlichen Auszug (nur Records mit Strings, kein Objektbaum) zusammen mit dem Stand, aus dem er
-/// stammt; jeder Zugriff vergleicht den Stand, daher braucht es keinen Ablauf. Die Vervollständigung läuft
-/// nebenläufig: Alle Zugriffe laufen unter einer Sperre.</remarks>
+/// <remarks>Vorher las und zerlegte jede Anfrage in einer Formular-Unit die .dfm neu, auch außerhalb der Methoden der
+/// Formularklasse. Der Zwischenspeicher hält je Formulardatei einen unveränderlichen Auszug (nur Records mit Strings,
+/// kein Objektbaum) zusammen mit dem Stand, aus dem er stammt; jeder Zugriff vergleicht den Stand, daher braucht es
+/// keinen Ablauf. Die Vervollständigung läuft nebenläufig: Alle Zugriffe laufen unter einer Sperre.</remarks>
 unit Lsp.Internals.FormCache;
 
 interface

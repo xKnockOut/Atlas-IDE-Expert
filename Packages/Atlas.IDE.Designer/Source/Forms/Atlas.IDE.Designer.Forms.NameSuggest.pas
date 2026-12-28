@@ -1,6 +1,5 @@
-﻿/// <summary>Sprechende Komponentennamen vorschlagen, ohne VCL und Windows.</summary>
+﻿/// <summary>Sprechende Komponentennamen vorschlagen (#608), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Sprechende Komponentennamen vorschlagen (#608), ohne VCL und Windows.
 /// - Standardname: Klasse ohne „T“ plus Ziffern (Button1, Edit3).
 /// - Vorschlag = Präfix der Klasse + ein Wort in PascalCase aus der ersten
 ///   Quelle mit Text, in der eingestellten Reihenfolge: Caption/Text,

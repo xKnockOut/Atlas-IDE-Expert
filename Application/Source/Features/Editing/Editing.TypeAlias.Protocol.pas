@@ -1,6 +1,5 @@
-﻿/// <summary>Typ-Alias einführen und auflösen über das Protokoll.</summary>
+﻿/// <summary>Typ-Alias einführen und auflösen über das Protokoll (#681).</summary>
 /// <remarks>
-/// Typ-Alias einführen und auflösen über das Protokoll (#681):
 ///   - Code-Aktionen auf einem Typausdruck, nur mit refactoring.typeAlias:
 ///     „Typ-Alias einführen (Ausdruck)“ mit der Reichweite aus
 ///     refactoring.typeAliasScope, für den äußeren Ausdruck dazu die beiden

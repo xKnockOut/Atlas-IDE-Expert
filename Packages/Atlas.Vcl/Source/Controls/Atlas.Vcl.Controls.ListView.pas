@@ -1,10 +1,8 @@
 ﻿/// <summary>Liste der im Code gebauten Atlas-Fenster (#2063): Spalten in logischen Pixeln, Farben aus dem Thema,
 /// Sortieren per Spaltenkopf.</summary>
 /// <remarks>
-/// Liste der im Code gebauten Atlas-Fenster (#2063). Spaltenbreiten gingen als
-/// Gerätepixel an eigene AddColumn-Helfer und blieben bei 150 % zu schmal
-/// (#1982, #2060); feste Farben an Listen brauchten in ApplyIdeTheme einen
-/// Notbehelf (ResetColors).
+/// Spaltenbreiten gingen als Gerätepixel an eigene AddColumn-Helfer und blieben bei 150 % zu schmal (#1982, #2060);
+/// feste Farben an Listen brauchten in ApplyIdeTheme einen Notbehelf (ResetColors).
 /// - AddColumn nimmt die Breite in logischen Pixeln (96 dpi) und skaliert sie
 ///   über die Pixeldichte der Liste.
 /// - Bei einem DPI-Wechsel (anderer Monitor) setzt ChangeScale die Breiten aus

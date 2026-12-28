@@ -1,6 +1,4 @@
-﻿/// <summary>Reiter „Index“: Umfang, Kennzahlen, neu aufbauen und löschen über den Server.</summary>
-/// <remarks>
-/// Reiter „Index“ (#492): Umfang, Kennzahlen, neu aufbauen und löschen über den Server (#874).</remarks>
+﻿/// <summary>Reiter „Index“ (#492): Umfang, Kennzahlen, neu aufbauen und löschen über den Server (#874).</summary>
 unit Atlas.IDE.Base.Settings.Hosting.Page.Index;
 
 interface

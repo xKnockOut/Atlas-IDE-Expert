@@ -1,7 +1,5 @@
-﻿/// <summary>Kommentar über dem Abschnitt eines Typs im implementation-Teil in vier Formen.</summary>
-/// <remarks>
-/// Kommentar über dem Abschnitt eines Typs im implementation-Teil (#1835).
-/// Vier Formen (classCompletion.typeComment):
+﻿/// <summary>Kommentar über dem Abschnitt eines Typs im implementation-Teil in vier Formen (#1835).</summary>
+/// <remarks>Vier Formen (classCompletion.typeComment):
 ///   brace    { TKunde }                       wie die IDE
 ///   line     //----- / // TKunde / //-----     Trennlinie über drei Zeilen
 ///   summary  { TKunde: Kurzbeschreibung }      erste Zeile der &lt;summary&gt; der Klasse

@@ -1,7 +1,6 @@
-﻿/// <summary>Oberflächentexte des Moduls Prüfregeln zur Baseline des Projekts auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Baseline des Projekts (#97, #530).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+﻿/// <summary>Oberflächentexte des Moduls Prüfregeln zur Baseline des Projekts auf Deutsch und Englisch (#1455, #97,
+/// #530).</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Rules.Baseline.Texts;
 

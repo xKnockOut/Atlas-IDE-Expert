@@ -1,8 +1,8 @@
-﻿/// <summary>Verträge für die Ansicht „Baseline“ im Modul Prüfregeln; nur Typen, kein Code und kein VCL.</summary>
+﻿/// <summary>Verträge für die Ansicht „Baseline“ (#2606) im Modul Prüfregeln; nur Typen, kein Code und kein
+/// VCL.</summary>
 /// <remarks>
-/// Verträge für die Ansicht „Baseline“ (#2606) im Modul Prüfregeln; nur Typen, kein Code und kein VCL. Der Server
-/// bewertet die Baseline des Projekts (AtlasServer --baseline-report): Einträge je Regel, Datei und Routine, davon
-/// automatisch behebbar und welche zu keinem Treffer mehr passen. Das Modul liest die Antwort als
+/// Der Server bewertet die Baseline des Projekts (AtlasServer --baseline-report): Einträge je Regel, Datei und
+/// Routine, davon automatisch behebbar und welche zu keinem Treffer mehr passen. Das Modul liest die Antwort als
 /// TAtlasBaselineReport, macht daraus über IAtlasBaselineView die Zeilen der Tabelle, die Schätzung des Aufwands, den
 /// Text für Aufgaben und den Verlauf und reicht beides dem Fenster. Das Fenster zeigt nur an: Texte kommen aus
 /// IAtlasBaselineView, was ein Klick auslöst, führt die Shell über TAtlasBaselineViewActions aus.</remarks>

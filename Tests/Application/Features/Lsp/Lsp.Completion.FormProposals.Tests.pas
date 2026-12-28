@@ -78,6 +78,52 @@ begin
   Release;
 end;
 
+/// <summary>Unit des Formulars frmMain: Zeile 15 im Rumpf von Frei, Zeile 19 in TfrmMain.FormCreate.</summary>
+function MainFormSource(const AFrei, AForm: string): string;
+begin
+  Result :=
+    'unit Haupt;'#13#10 +
+    'interface'#13#10 +
+    'uses Steuer;'#13#10 +
+    'type'#13#10 +
+    '  TfrmMain = class(TForm)'#13#10 +
+    '    pnlOben: TPanel;'#13#10 +
+    '    btnSave: TButton;'#13#10 +
+    '    btnLoad: TBitBtn;'#13#10 +
+    '    chkAktiv: TCheckBox;'#13#10 +
+    '    procedure FormCreate(Sender: TObject);'#13#10 +
+    '  end;'#13#10 +
+    'implementation'#13#10 +
+    '{$R *.dfm}'#13#10 +
+    'procedure Frei;'#13#10 +
+    'begin'#13#10 +
+    '  ' + AFrei + #13#10 +
+    'end;'#13#10 +
+    'procedure TfrmMain.FormCreate(Sender: TObject);'#13#10 +
+    'begin'#13#10 +
+    '  ' + AForm + #13#10 +
+    'end;'#13#10 +
+    'end.';
+end;
+
+/// <summary>Namen der Vorschläge mit Leerzeichen getrennt; ein Stern kennzeichnet Treffer über den Typ.</summary>
+function JoinedNames(const AItems: TArray<TCompletionItem>): string;
+var
+  mItem: TCompletionItem;
+begin
+  Result := '';
+  for mItem in AItems do
+  begin
+    Result := Result + mItem.Name;
+    if mItem.ByType then
+    begin
+      Result := Result + '*';
+    end;
+    Result := Result + ' ';
+  end;
+  Result := Result.Trim;
+end;
+
 procedure TLspCompletionFormProposalTests.OffersFormComponentsByNameAndType;
 const
   cUnitSteuer =
@@ -113,34 +159,6 @@ const
     '  end'#13#10 +
     'end';
 
-  /// <summary>Zeile 15 im Rumpf von Frei, Zeile 19 in TfrmMain.FormCreate.</summary>
-  function Source(const AFrei, AForm: string): string;
-  begin
-    Result :=
-      'unit Haupt;'#13#10 +
-      'interface'#13#10 +
-      'uses Steuer;'#13#10 +
-      'type'#13#10 +
-      '  TfrmMain = class(TForm)'#13#10 +
-      '    pnlOben: TPanel;'#13#10 +
-      '    btnSave: TButton;'#13#10 +
-      '    btnLoad: TBitBtn;'#13#10 +
-      '    chkAktiv: TCheckBox;'#13#10 +
-      '    procedure FormCreate(Sender: TObject);'#13#10 +
-      '  end;'#13#10 +
-      'implementation'#13#10 +
-      '{$R *.dfm}'#13#10 +
-      'procedure Frei;'#13#10 +
-      'begin'#13#10 +
-      '  ' + AFrei + #13#10 +
-      'end;'#13#10 +
-      'procedure TfrmMain.FormCreate(Sender: TObject);'#13#10 +
-      'begin'#13#10 +
-      '  ' + AForm + #13#10 +
-      'end;'#13#10 +
-      'end.';
-  end;
-
   /// <summary>Komponenten mit ATyped vor dem Cursor, in der Methode des Formulars oder in Frei.</summary>
   function Components(const ATyped: string; AInForm: Boolean; out AItems: TArray<TCompletionItem>): Boolean;
   var
@@ -151,12 +169,12 @@ const
   begin
     if AInForm then
     begin
-      mText := Source('', ATyped);
+      mText := MainFormSource('', ATyped);
       mPosition := TTextPosition.Create(19, 2 + Length(ATyped));
     end
     else
     begin
-      mText := Source(ATyped, '');
+      mText := MainFormSource(ATyped, '');
       mPosition := TTextPosition.Create(15, 2 + Length(ATyped));
     end;
     mTree := TPascalParser.Parse(mText);
@@ -175,39 +193,22 @@ const
     end;
   end;
 
-  function Joined(const AItems: TArray<TCompletionItem>): string;
-  var
-    mItem: TCompletionItem;
-  begin
-    Result := '';
-    for mItem in AItems do
-    begin
-      Result := Result + mItem.Name;
-      if mItem.ByType then
-      begin
-        Result := Result + '*';
-      end;
-      Result := Result + ' ';
-    end;
-    Result := Result.Trim;
-  end;
-
 var
   mItems: TArray<TCompletionItem>;
 begin
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitSteuer, 'C:\P\Steuer.pas', nil));
   // Ohne Getipptes alle Komponenten in der Reihenfolge der Formulardatei, mit Typ und Formularname.
   Assert.IsTrue(Components('', True, mItems));
-  Assert.AreEqual('pnlOben btnSave btnLoad chkAktiv', Joined(mItems));
+  Assert.AreEqual('pnlOben btnSave btnLoad chkAktiv', JoinedNames(mItems));
   Assert.AreEqual('TButton', mItems[1].Detail);
   Assert.AreEqual('frmMain', mItems[1].Form);
   Assert.AreEqual(3, mItems[1].Scope);
   // Über den Namen.
   Assert.IsTrue(Components('btn', True, mItems));
-  Assert.AreEqual('btnSave btnLoad', Joined(mItems));
+  Assert.AreEqual('btnSave btnLoad', JoinedNames(mItems));
   // Über den Typ: TButton selbst und TBitBtn als Nachfahr, nicht TCheckBox über TButtonControl.
   Assert.IsTrue(Components('button', True, mItems));
-  Assert.AreEqual('btnSave* btnLoad*', Joined(mItems));
+  Assert.AreEqual('btnSave* btnLoad*', JoinedNames(mItems));
   // Außerhalb der Methoden des Formulars nichts.
   Assert.IsFalse(Components('', False, mItems));
 end;

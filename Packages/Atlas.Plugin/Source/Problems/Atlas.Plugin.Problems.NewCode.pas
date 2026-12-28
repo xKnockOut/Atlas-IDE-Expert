@@ -1,7 +1,6 @@
-﻿/// <summary>„Nur neuer Code“ im Fenster „Atlas-Prüfung“ ohne VCL und Open Tools API: geänderte Zeilen je
-/// Quelltext.</summary>
+﻿/// <summary>„Nur neuer Code“ im Fenster „Atlas-Prüfung“ ohne VCL und Open Tools API: geänderte Zeilen je Quelltext
+/// (#2374).</summary>
 /// <remarks>
-/// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ (#2374) ohne VCL und Open Tools API.
 /// - TAtlasChangedLines: Anfrage und Antwort des Serverbefehls atlas/changedLines (#2405): geänderte Zeilen je
 ///   Quelltext gegenüber der Basis aus problems.newCode.base (uncommitted, branch, days). Dieselbe Antwort nutzt
 ///   „Geänderter Code ohne Test“ (Atlas.IDE.Tests.Testing.PatchCoverage).
@@ -9,8 +8,7 @@
 ///   Befund ist neu, wenn eine seiner Zeilen (StartLine bis EndLine) in einem geänderten Bereich liegt; Befunde ganz
 ///   neuer Dateien sind alle neu. Pfade gelten ohne Rücksicht auf Groß-/Kleinschreibung, "/" wie "\".
 /// Ein Befund in einer unveränderten Zeile, den eine Änderung an anderer Stelle auslöst (etwa unused-uses), gilt als
-/// alt, wie bei „Focus on New Code“ von SonarQube for IDE. Zeilen sind 0-basiert wie in TAtlasProblem.
-/// </remarks>
+/// alt, wie bei „Focus on New Code“ von SonarQube for IDE. Zeilen sind 0-basiert wie in TAtlasProblem.</remarks>
 unit Atlas.Plugin.Problems.NewCode;
 
 interface

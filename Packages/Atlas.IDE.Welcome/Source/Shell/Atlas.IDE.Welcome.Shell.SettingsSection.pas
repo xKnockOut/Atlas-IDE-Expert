@@ -1,10 +1,9 @@
-﻿/// <summary>Abschnitt „Willkommensseite“ des Moduls im Optionsdialog: Schalter, Zahlen, Texte und Layouts.</summary>
+﻿/// <summary>Abschnitt „Willkommensseite“ des Moduls im Optionsdialog: Schalter, Zahlen, Texte und Layouts
+/// (#1456).</summary>
 /// <remarks>
-/// Abschnitt „Willkommensseite“ des Moduls im Optionsdialog (#1456). Die Seite von Base
-/// baut ihn über IAtlasSettingsSectionHost in den Bereich „welcome“, unter den
-/// Modulschalter, der bei Base bleibt. Schalter, Zahlen, Texte und Auswahlen
-/// hängen an ihrem Schlüssel und lädt und speichert die Seite selbst. Eigene
-/// Zeilen liest und schreibt der Abschnitt in Load und Save:
+/// Die Seite von Base baut ihn über IAtlasSettingsSectionHost in den Bereich „welcome“, unter den Modulschalter, der
+/// bei Base bleibt. Schalter, Zahlen, Texte und Auswahlen hängen an ihrem Schlüssel und lädt und speichert die Seite
+/// selbst. Eigene Zeilen liest und schreibt der Abschnitt in Load und Save:
 /// - Layout der IDE („atlas“/„off“ als Häkchen), die drei Tasten als Text wie
 ///   im Menü, Reihen des Projektverlaufs und Knöpfe der Schnellaktionen als
 ///   Häkchen je Eintrag, Programm der Konsole bereinigt.

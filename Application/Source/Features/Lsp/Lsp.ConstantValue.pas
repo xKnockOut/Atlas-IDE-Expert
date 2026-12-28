@@ -1,15 +1,14 @@
 ﻿/// <summary>Befehl atlas.server.constantValue (#2642): Textwert einer Konstanten aus dem Index, etwa die
 /// Programmversion für den Release-Wächter des Plugins.</summary>
 /// <remarks>
-/// Befehl atlas.server.constantValue (#2642): Textwert einer Konstanten aus dem Index. Der Release-Wächter des Plugins
-/// liest damit die Programmversion, die build.releaseVersionSource als Konstante nennt (Unit.Typ.Name, Unit.Name,
-/// Typ.Name oder nur Name), und vergleicht sie mit der Version der Projektoptionen.
+/// Der Release-Wächter des Plugins liest damit die Programmversion, die build.releaseVersionSource als Konstante nennt
+/// (Unit.Typ.Name, Unit.Name, Typ.Name oder nur Name), und vergleicht sie mit der Version der Projektoptionen.
 /// Argument: [Pfad der Konstanten]; die Schreibweise der Buchstaben zählt nicht, der Pfad muss an einer Namensgrenze
-/// beginnen ("Version.cName" passt auf "App.Version.cName", "ersion.cName" nicht).
-/// Antwort: {"found": true, "value": "1.2.3", "constant": "App.Version.cProduct"} oder {"found": false, "error": "…"}
-/// bei unbekannter, mehrdeutiger oder nicht textlicher Konstante. Gelesen werden Textliterale, #-Zeichen und "+" (wie
-/// im Hover, THoverValues.StringValue); eine Konstante, die auf andere Konstanten verweist, hat keinen Textwert.
-/// Nur gleichnamige Konstanten mit demselben Wert sind nicht mehrdeutig.</remarks>
+/// beginnen ("Version.cName" passt auf "App.Version.cName", "ersion.cName" nicht). Antwort: {"found": true, "value":
+/// "1.2.3", "constant": "App.Version.cProduct"} oder {"found": false, "error": "…"} bei unbekannter, mehrdeutiger oder
+/// nicht textlicher Konstante. Gelesen werden Textliterale, #-Zeichen und "+" (wie im Hover,
+/// THoverValues.StringValue); eine Konstante, die auf andere Konstanten verweist, hat keinen Textwert. Nur
+/// gleichnamige Konstanten mit demselben Wert sind nicht mehrdeutig.</remarks>
 unit Lsp.ConstantValue;
 
 interface

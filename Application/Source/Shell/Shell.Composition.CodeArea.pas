@@ -1,8 +1,7 @@
 ﻿/// <summary>Teilwurzel Code der Komposition: Navigation, Refactorings, Vervollständigung, Code-Aktionen und
 /// Testunits.</summary>
 /// <remarks>
-/// Teilwurzel Code der Komposition: Navigation, Refactorings, Vervollständigung, Code-Aktionen und Testunits. Sie
-/// bekommt den Kern, den Editor und die wenigen Dienste, die nur die Komposition kennt (Compilermeldungen,
+/// Sie bekommt den Kern, den Editor und die wenigen Dienste, die nur die Komposition kennt (Compilermeldungen,
 /// Projektkontext der IDE, Schnellbefehle, Meldungen an den Client).</remarks>
 unit Shell.Composition.CodeArea;
 

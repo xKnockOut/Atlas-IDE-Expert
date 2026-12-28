@@ -1,6 +1,5 @@
-﻿/// <summary>„out-Parameter zum Rückgabewert machen“ und zurück über das Protokoll.</summary>
+﻿/// <summary>„out-Parameter zum Rückgabewert machen“ und zurück über das Protokoll (#2152).</summary>
 /// <remarks>
-/// „out-Parameter zum Rückgabewert machen“ und zurück über das Protokoll (#2152):
 ///   - Code-Aktion am Kopf einer Routine, nur mit refactoring.outToResult: „out-Parameter X zum Rückgabewert
 ///     machen“ bzw. „Rückgabewert zum out-Parameter machen“; gesperrte Fälle mit Grund (disabled). Sie trägt den
 ///     Client-Befehl atlas.outToResult mit [uri, position]; das Plugin holt das Ergebnis und zeigt die Vorschau.

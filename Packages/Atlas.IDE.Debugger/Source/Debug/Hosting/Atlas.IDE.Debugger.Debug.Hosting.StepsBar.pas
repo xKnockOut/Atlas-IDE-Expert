@@ -1,8 +1,6 @@
 ﻿/// <summary>Kleine Leiste mit den Schritten eines Ablaufs (Neu starten #872), im Atlas-Stil (#410, #411), ohne Fokus
 /// und ohne Klickflächen.</summary>
 /// <remarks>
-/// Kleine Leiste mit den Schritten eines Ablaufs (Neu starten #872), im
-/// Atlas-Stil (#410, #411), ohne Fokus und ohne Klickflächen:
 ///     Neu starten
 ///     Beenden 0,3 s ✓ · Bauen 2,1 s ✓ · Starten …</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.StepsBar;
