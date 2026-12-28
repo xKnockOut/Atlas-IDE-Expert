@@ -81,6 +81,14 @@ type
     /// <summary>Lässt sich ein Beobachter nicht abmelden, zählt er als übrig.</summary>
     [Test]
     procedure StopCountsObserverThatStays;
+    /// <summary>Scheitert das Loslassen eines Trackers, meldet Stop die übrigen trotzdem ab und zählt ihn mit.
+    /// </summary>
+    [Test]
+    procedure StopSurvivesFailingRelease;
+    /// <summary>Umbenannt auf den Namen einer noch lebenden Anmeldung: Deren Marken verschiebt niemand mit
+    /// Quellzeilen der umbenannten Datei.</summary>
+    [Test]
+    procedure RenameOntoLiveNameDropsItsMapping;
   end;
 
 implementation
@@ -123,6 +131,15 @@ type
     property KeepsObservers: Boolean read FKeepsObservers write FKeepsObservers;
     /// <summary>Zeilen der Tabelle (ab 1).</summary>
     property Lines: TArray<Integer> read FLines;
+  end;
+
+  /// <summary>Tracker, den die IDE trotz Referenz schon abgebaut hat: kein Ende gemeldet, das letzte Loslassen
+  /// scheitert.</summary>
+  TBrokenTracker = class(TFakeTracker, IInterface, IAtlasLineTable)
+  public
+    destructor Destroy; override;
+    /// <summary>Wie geerbt, die letzte Freigabe endet mit einer Ausnahme.</summary>
+    function _Release: Integer; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
   end;
 
 const
@@ -218,6 +235,23 @@ begin
   for mSerial in mObservers do
   begin
     FFollower.Ended(mSerial);
+  end;
+end;
+
+{ TBrokenTracker }
+
+destructor TBrokenTracker.Destroy;
+begin
+  FObservers := nil;
+  inherited Destroy;
+end;
+
+function TBrokenTracker._Release: Integer;
+begin
+  Result := inherited _Release;
+  if Result = 0 then
+  begin
+    raise EInvalidOpException.Create('Release');
   end;
 end;
 
@@ -496,6 +530,39 @@ begin
   mTracker.KeepsObservers := True;
   Stop(TArray<IAtlasLineTable>.Create(mTable));
   Assert.AreEqual(1, FLeft);
+end;
+
+procedure TAtlasLineFollowerTests.StopSurvivesFailingRelease;
+var
+  mOpen: TFakeTracker;
+  mBroken, mTable: IAtlasLineTable;
+begin
+  mBroken := TBrokenTracker.Create(FFollower, cB);
+  Follow(mBroken, cB, 1);
+  mBroken := nil;
+  mOpen := TFakeTracker.Create(FFollower, cA);
+  mTable := mOpen;
+  Follow(mTable, cA, 1);
+  Stop(TArray<IAtlasLineTable>.Create(mTable));
+  Assert.AreEqual(0, mOpen.Observers);
+  Assert.AreEqual(1, FLeft);
+end;
+
+procedure TAtlasLineFollowerTests.RenameOntoLiveNameDropsItsMapping;
+var
+  mRenamed, mOther: TFakeTracker;
+  mRenamedTable, mOtherTable: IAtlasLineTable;
+begin
+  mOther := TFakeTracker.Create(FFollower, cB);
+  mOtherTable := mOther;
+  Follow(mOtherTable, cB, 1);
+  mRenamed := TFakeTracker.Create(FFollower, cA);
+  mRenamedTable := mRenamed;
+  Follow(mRenamedTable, cA, 1);
+  mRenamed.Name := cB;
+  mRenamed.Edit(8);
+  mRenamed.Edit(9);
+  Assert.IsNull(FFollower.Tracking.Find(cB, cChannel), 'der nächste Stand meldet neu an');
 end;
 
 end.

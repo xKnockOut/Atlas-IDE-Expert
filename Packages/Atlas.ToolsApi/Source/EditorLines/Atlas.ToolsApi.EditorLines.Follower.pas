@@ -83,7 +83,8 @@ type
     /// <summary>Seriennummer der Anmeldung mit dem Namen AFileName; 0 ohne.</summary>
     function OwnerOf(const AFileName: string): Integer;
     /// <summary>Der Anmeldung ASerial den Namen AFileName geben; wer ihn trug, verliert ihn. Die Zuordnung ihres
-    /// bisherigen Namens entfällt.</summary>
+    /// bisherigen Namens entfällt, ebenso eine, die unter dem neuen noch steht: Sie gehört zu einem anderen Text.
+    /// </summary>
     procedure GiveName(ASerial: Integer; const AFileName: string);
     /// <summary>Anmeldung an ATable, bei Bedarf mit neuem Beobachter; Ergebnis: ihre Seriennummer.</summary>
     function Register(const ATable: IAtlasLineTable): Integer;
@@ -94,6 +95,8 @@ type
     procedure Unregister(ASerial: Integer);
     /// <summary>Tracker der Anmeldung ASerial loslassen, ohne ihn anzufassen. Hielt ihn nur noch Atlas, meldet er dabei
     /// sein Ende, und die Anmeldung entfällt.</summary>
+    procedure LetGo(ASerial: Integer);
+    /// <summary>LetGo für ASerial; scheitert es in der IDE, bleibt die Anmeldung und zählt als übrig.</summary>
     procedure Release(ASerial: Integer);
     /// <summary>Steht die Anmeldung ASerial an einem der Tracker AOpen?</summary>
     function IsOpen(ASerial: Integer; const AOpen: TArray<IAtlasLineTable>): Boolean;
@@ -197,6 +200,7 @@ begin
   if mEntry.FileName <> '' then
   begin
     FTracking.Remove(mEntry.FileName);
+    FTracking.Remove(AFileName);
     TAtlasGuard.Log(Format('Line tracking: buffer renamed, same tracker (registration %d)', [ASerial]));
   end;
   mEntry.FileName := AFileName;
@@ -250,7 +254,7 @@ begin
   end;
 end;
 
-procedure TAtlasLineFollower.Release(ASerial: Integer);
+procedure TAtlasLineFollower.LetGo(ASerial: Integer);
 var
   mEntry: TEntry;
   mTable: IAtlasLineTable;
@@ -261,6 +265,16 @@ begin
   FEntries[ASerial] := mEntry;
   // Die letzte Referenz fällt erst mit dem Ende der Routine: Meldet der Tracker dann sein Ende, ändert Ended das
   // Verzeichnis nicht mitten im Schreiben.
+end;
+
+procedure TAtlasLineFollower.Release(ASerial: Integer);
+begin
+  try
+    LetGo(ASerial);
+  except
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.Problems, E);
+  end;
 end;
 
 function TAtlasLineFollower.IsOpen(ASerial: Integer; const AOpen: TArray<IAtlasLineTable>): Boolean;
@@ -366,11 +380,12 @@ begin
     if IsOpen(mSerial, AOpen) then
     begin
       Unregister(mSerial);
-    end
-    else
-    begin
-      Release(mSerial);
     end;
+  end;
+  // Erst danach loslassen: Der Rest kann nur noch Tracker treffen, die kein offener Puffer mehr liefert.
+  for mSerial in Serials do
+  begin
+    Release(mSerial);
   end;
   Result := FEntries.Count;
 end;

@@ -23,7 +23,7 @@
 /// wird in Editorzeile X, was zur Quellzeile gehört, die jetzt dort steht. Eine
 /// gelöschte Zeile trägt keine Marke mehr. Der nächste Stand des Speichers
 /// (Tipp-Pause, Serverantwort) meldet die Zeilen neu an, nie beim Zeichnen
-/// (TAtlasLinePainting, geprüft in Atlas.ToolsApi.EditorLines.Tracker):
+/// (TAtlasLinePainting, geprüft in Atlas.ToolsApi.EditorLines.Follower):
 /// Das Anmelden ändert die Zeilentabelle des Editors, und das Zeichnen kommt
 /// auch mitten aus anderen Vorgängen (WM_PRINTCLIENT beim Hover). Der Zeichner
 /// merkt sich die Dateien (auch aus weiteren Editorfenstern) und meldet über
