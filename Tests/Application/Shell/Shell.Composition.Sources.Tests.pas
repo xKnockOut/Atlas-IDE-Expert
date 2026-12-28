@@ -59,6 +59,7 @@ uses
   Atlas.Common.Architecture.Service,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Query.Contract,
+  Lsp.CodeLens.Settings,
   Lsp.Metrics,
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Documents.Providers.DocumentStore,
@@ -209,7 +210,7 @@ var
   mRationale: TRationaleOptions;
 begin
   mDefault := TServerSettings.Default;
-  Assert.AreEqual(mDefault.Metrics and mDefault.CodeLens.Metrics,
+  Assert.AreEqual(mDefault.Metrics and TCodeLensSettings.From(mDefault).Metrics,
     FSources.CodeLensMetrics()('file:///C:/A.pas', mLimits));
   mRationale := FSources.RationaleOptions()('file:///C:/A.pas');
   Assert.AreEqual(TRationaleOptions.FromSettings(FSettings.Loose, '').Enabled, mRationale.Enabled);

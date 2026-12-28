@@ -328,11 +328,15 @@ begin
     end;
   Result.Settings :=
     function: TServerSettings
+    var
+      mCompiler: TCompilerSettings;
     begin
       Result := TServerSettings.Default;
       if FBackend = 'off' then
       begin
-        Result.Compiler.Backend := TCompilerBackendSetting.Off;
+        mCompiler := TCompilerSettings.From(Result);
+        mCompiler.Backend := TCompilerBackendSetting.Off;
+        mCompiler.StoreIn(Result);
       end;
     end;
   mLogger := TLogger.Create;

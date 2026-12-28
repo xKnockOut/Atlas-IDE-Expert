@@ -8,7 +8,6 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Pascal.Contract,
   Core.Linter.FileCheck,
@@ -57,6 +56,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Checks.Memory,

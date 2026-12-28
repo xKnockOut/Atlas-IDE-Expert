@@ -13,7 +13,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.CodeActions.Contract,
   Editing.Contract;

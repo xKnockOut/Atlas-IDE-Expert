@@ -8,7 +8,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Rules.Contract,
   Atlas.Common.Projects.Contract.Group,
@@ -135,6 +134,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Documents.Contract,

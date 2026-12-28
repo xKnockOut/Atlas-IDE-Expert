@@ -30,7 +30,6 @@ unit Rules.Builtin.ForbiddenSymbols;
 interface
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Contract,
   Rules.Registry,
@@ -108,6 +107,7 @@ procedure RegisterForbiddenSymbolRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Atlas.Common.Configuration.Contract,
   System.SysUtils,
   System.StrUtils,
   System.Math,

@@ -5,7 +5,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Severity.Contract;
 
@@ -30,6 +29,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.Common.Configuration.Contract;
 
 { TFindingFilter }
 
