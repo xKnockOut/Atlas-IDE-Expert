@@ -151,7 +151,7 @@ type
     /// <summary>Laufender Block aufeinanderfolgender Zeilenkommentare.</summary>
     FRun: TArray<TCommentLine>;
     /// <summary>Sind die Zeilen nach Abzug der Prosa am Anfang und Ende Code? AFirst/ALast: der Codeteil.</summary>
-    function IsCode(const ALines: TArray<TCommentLine>; out AFirst, ALast: Integer): Boolean;
+    function IsCommentedCode(const ALines: TArray<TCommentLine>; out AFirst, ALast: Integer): Boolean;
     /// <summary>Meldet ACount Zeilen Code im Bereich ARange; die Korrektur entfernt die Zeilen AFirstLine bis
     /// ALastLine.</summary>
     procedure Report(const ARange: TTextRange; ACount, AFirstLine, ALastLine: Integer);
@@ -182,7 +182,7 @@ begin
   FReport := AReport;
 end;
 
-function TCommentedOutCodeScan.IsCode(const ALines: TArray<TCommentLine>; out AFirst, ALast: Integer): Boolean;
+function TCommentedOutCodeScan.IsCommentedCode(const ALines: TArray<TCommentLine>; out AFirst, ALast: Integer): Boolean;
 var
   mIndex, mSignals, mPrevious: Integer;
   mTexts: TArray<string>;
@@ -243,7 +243,7 @@ procedure TCommentedOutCodeScan.Flush;
 var
   mFirst, mLast: Integer;
 begin
-  if (Length(FRun) >= FMinLines) and IsCode(FRun, mFirst, mLast) then
+  if (Length(FRun) >= FMinLines) and IsCommentedCode(FRun, mFirst, mLast) then
   begin
     Report(TTextRange.Create(FRun[mFirst].Range.StartPos, FRun[mLast].Range.EndPos), mLast - mFirst + 1,
       FRun[mFirst].Line, FRun[mLast].Line);
@@ -289,7 +289,7 @@ begin
   begin
     Exit;
   end;
-  if IsCode(mLines, mFirst, mLast) then
+  if IsCommentedCode(mLines, mFirst, mLast) then
   begin
     Report(TTextRange.Create(mToken.StartPos, mToken.EndPos), mLast - mFirst + 1, mToken.StartPos.Line,
       mToken.EndPos.Line);
