@@ -30,8 +30,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Semantics.References.Settings;
 
 type
   TRenameEdit = record

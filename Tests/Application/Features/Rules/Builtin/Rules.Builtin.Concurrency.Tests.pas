@@ -158,7 +158,8 @@ uses
   Atlas.Tests.TextEdits,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Concurrency.Threads.Shared;
+  Rules.Builtin.Concurrency.Threads.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   cThreadTypes =

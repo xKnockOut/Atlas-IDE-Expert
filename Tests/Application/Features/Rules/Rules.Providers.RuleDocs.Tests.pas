@@ -41,7 +41,8 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Contract.Api,
   Rules.Catalog,
-  Rules.Providers.RuleDocs;
+  Rules.Providers.RuleDocs,
+  Atlas.Common.Severity.Contract;
 
 function DocsOf: IRuleDocs;
 begin

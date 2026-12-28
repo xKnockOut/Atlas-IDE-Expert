@@ -40,7 +40,6 @@ uses
   System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Rules.Builtin.Inheritance,
@@ -49,7 +48,8 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Arrays,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

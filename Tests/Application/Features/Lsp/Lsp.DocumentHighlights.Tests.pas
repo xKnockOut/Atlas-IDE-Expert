@@ -69,14 +69,14 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Lsp.Highlight.Settings;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

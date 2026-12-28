@@ -41,7 +41,7 @@ uses
   Rules.Contract,
   Rules.Builtin.Lists.Shared,
   Rules.Builtin.Lists.Facts,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Tests.RuleAssert;

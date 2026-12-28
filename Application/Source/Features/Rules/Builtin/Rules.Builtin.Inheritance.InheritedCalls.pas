@@ -41,7 +41,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Derived,
   Rules.Builtin.Naming,
@@ -50,7 +49,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

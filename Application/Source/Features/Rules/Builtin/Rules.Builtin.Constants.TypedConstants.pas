@@ -35,7 +35,6 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Rules.Derived,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
@@ -48,7 +47,8 @@ uses
   Rules.Builtin.Constants.Types,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

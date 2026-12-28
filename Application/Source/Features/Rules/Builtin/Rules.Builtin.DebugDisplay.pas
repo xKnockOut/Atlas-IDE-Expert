@@ -41,7 +41,7 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Text.DebugDisplay,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.TypeMembers,

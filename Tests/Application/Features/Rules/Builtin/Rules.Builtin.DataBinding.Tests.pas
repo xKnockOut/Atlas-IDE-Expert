@@ -58,7 +58,8 @@ uses
   Atlas.Common.Index.Extractor,
   Rules.Builtin.DataBinding,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cFormUnit =

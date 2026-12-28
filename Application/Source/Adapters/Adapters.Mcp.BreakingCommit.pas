@@ -47,7 +47,8 @@ uses
   Core.BreakingCommit.Search,
   Core.BreakingCommit.Symbols,
   Core.TemporaryWorktree,
-  Adapters.Mcp.AffectedTests;
+  Adapters.Mcp.AffectedTests,
+  Atlas.Common.Testing.Settings;
 
 const
   /// <summary>Anfang des Ordnernamens eines Worktrees im temporären Verzeichnis.</summary>
@@ -85,7 +86,7 @@ var
   mResolver: TNameResolver;
 begin
   Result := nil;
-  if not AWorkspace.Settings.Tests.Affected then
+  if not TTestsSettings.From(AWorkspace.Settings).Affected then
   begin
     Exit;
   end;

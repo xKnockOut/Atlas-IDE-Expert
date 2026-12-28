@@ -44,10 +44,10 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
-  Lsp.CoChange;
+  Lsp.CoChange,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Ein fehlender Partner an README.md, Schweregrad Fehler.</summary>
 function ReadmeFinding: TArray<TCheckedFile>;

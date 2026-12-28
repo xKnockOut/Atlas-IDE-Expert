@@ -96,7 +96,8 @@ uses
   Atlas.Common.Architecture.Snapshot,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Atlas.Common.Documents.AtomicFile;
+  Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.Architecture.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -182,7 +183,7 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TArchitectureText.NoProjectLoaded].Text);
   end;
-  AEnabled := ASettings.ArchitectureEnabled;
+  AEnabled := TArchitectureSettings.From(ASettings).Enabled;
   if not AEnabled then
   begin
     Exit;
@@ -241,7 +242,7 @@ begin
   Result := TDocumentUris.PathOrSelf(TJsonRead.TrimmedText(AParams, 'compareWith'));
   if (Result = '') and TJsonRead.FlagOr(AParams, 'compare', True) then
   begin
-    Result := ASettings.ArchitectureBaseline;
+    Result := TArchitectureSettings.From(ASettings).Baseline;
   end;
   Result := TArchitectureComparer.ResolvePath(ARoot, Result);
 end;
@@ -251,7 +252,7 @@ function FailOnOf(const ASettings: TServerSettings): TArchitectureFailKinds;
 var
   mError: string;
 begin
-  if not TArchitectureComparer.ParseKinds(ASettings.ArchitectureFailOn, Result, mError) then
+  if not TArchitectureComparer.ParseKinds(TArchitectureSettings.From(ASettings).FailOn, Result, mError) then
   begin
     Result := TArchitectureComparer.DefaultFailOn;
   end;

@@ -12,6 +12,7 @@ Atlas.Common.Architecture.Adapters.GroupFiles.Tests
 Atlas.Common.Architecture.Comparison.Tests
 Atlas.Common.Architecture.Report.Tests
 Atlas.Common.Architecture.Service.Tests
+Atlas.Common.Architecture.Settings.Tests
 # Atlas.Common.Compiler
 Atlas.Common.Compiler.Backend.Tests
 Atlas.Common.Compiler.TwinPlan.Tests
@@ -21,6 +22,7 @@ Atlas.Common.Compiler.IdeBuild.Tests
 Atlas.Common.Compiler.Tests
 # Atlas.Common.Completion
 Atlas.Common.Completion.Request.Tests
+Atlas.Common.Completion.Settings.Tests
 # Atlas.Common.Dfm
 Atlas.Common.Dfm.FormInfo.Tests
 # Atlas.Common.Diagnostics
@@ -37,6 +39,7 @@ Atlas.Common.Documents.Uris.Tests
 Atlas.Common.Findings.Memo.Tests
 # Atlas.Common.Hotspots
 Atlas.Common.Hotspots.Service.Tests
+Atlas.Common.Hotspots.Settings.Tests
 # Atlas.Common.Index
 Atlas.Common.Index.Content.Tests
 Atlas.Common.Index.Extractor.Patterns.Tests
@@ -85,6 +88,8 @@ Atlas.Common.Projects.UnitLookup.Tests
 # Atlas.Common.Query
 Atlas.Common.Query.Output.Tests
 Atlas.Common.Query.Requests.Tests
+Atlas.Common.Query.SavedQueries.Settings.Tests
+Atlas.Common.Query.Settings.Tests
 # Atlas.Common.Semantics
 Atlas.Common.Semantics.Attributes.Tests
 Atlas.Common.Semantics.ConsideredUsed.Tests
@@ -94,6 +99,7 @@ Atlas.Common.Semantics.EnclosingTypes.Tests
 Atlas.Common.Semantics.ExpressionTypes.Tests
 Atlas.Common.Semantics.GenericLists.Tests
 Atlas.Common.Semantics.Hierarchies.Tests
+Atlas.Common.Semantics.Hints.Settings.Tests
 Atlas.Common.Semantics.IfCase.Tests
 Atlas.Common.Semantics.Impact.Forms.Tests
 Atlas.Common.Semantics.Impact.Tests
@@ -105,9 +111,11 @@ Atlas.Common.Semantics.NameResolver.Overrides.Tests
 Atlas.Common.Semantics.NameResolver.RecordConstants.Tests
 Atlas.Common.Semantics.NameResolver.Tests
 Atlas.Common.Semantics.Namespaces.Tests
+Atlas.Common.Semantics.Navigation.Settings.Tests
 Atlas.Common.Semantics.OwnedFields.Types.Tests
 Atlas.Common.Semantics.QualifiedNames.Tests
 Atlas.Common.Semantics.Recursion.Tests
+Atlas.Common.Semantics.Refactoring.Settings.Tests
 Atlas.Common.Semantics.ResolvedSignatures.Tests
 Atlas.Common.Semantics.SymbolPath.Calls.Tests
 Atlas.Common.Semantics.SymbolPath.Graph.Tests
@@ -648,6 +656,7 @@ Editing.InlineAccessor.Protocol.Tests
 Editing.InvertBoolean.Protocol.Tests
 Editing.LearnedSuggestions.Protocol.Tests
 Editing.LearnedSuggestions.Tests
+Editing.LearnedSuggestions.Settings.Tests
 Editing.MaintenanceCommands.Tests
 Editing.MethodOrder.Parts.Tests
 Editing.MethodOrder.Protocol.Tests
@@ -679,6 +688,7 @@ Lsp.Architecture.Tests
 Lsp.Attributes.Tests
 Lsp.BulkFix.Tests
 Lsp.CodeLens.Tests
+Lsp.CodeLens.Settings.Tests
 Lsp.Colors.Tests
 Lsp.Commands.Tests
 Lsp.CompilerDirectives.Tests
@@ -706,8 +716,10 @@ Lsp.DebugUnavailable.Tests
 Lsp.DeepTrees.Tests
 Lsp.DfmPropertyRules.Tests
 Lsp.DiagnosticItems.Tests
+Lsp.Directives.Settings.Tests
 Lsp.Documentation.Tests
 Lsp.DocumentHighlights.Tests
+Lsp.Highlight.Settings.Tests
 Lsp.EnumTables.Tests
 Lsp.EnumValueCommands.Tests
 Lsp.EventHandlers.Tests
@@ -721,6 +733,7 @@ Lsp.HoverTypes.Tests
 Lsp.IdeUnits.Tests
 Lsp.IndexRefresh.Tests
 Lsp.InlayHints.Tests
+Lsp.InlayHints.Settings.Tests
 Lsp.InlineValues.Tests
 Lsp.InterfaceMethods.Tests
 Lsp.Internals.Debouncer.Tests
@@ -999,9 +1012,6 @@ Atlas.Common.Configuration.Reader.Tests
 Atlas.Common.Configuration.Sections.Tests
 Atlas.Common.Configuration.JsonTree.Tests
 Atlas.Common.Configuration.Scopes.Tests
-Atlas.Common.Configuration.Sbom.Tests
-Atlas.Common.Configuration.CoChange.Tests
-Atlas.Common.Configuration.SbomEdits.Tests
 Atlas.Common.Configuration.Tests
 Atlas.Common.Dfm.BinaryForm.Tests
 Atlas.Common.Dfm.ComponentRename.Tests
@@ -1050,6 +1060,7 @@ Atlas.Common.Pascal.DeclarationParts.Tests
 Atlas.Common.Pascal.SourceFiles.Tests
 Atlas.Common.Semantics.DocJson.Tests
 Atlas.Common.Semantics.ClassBodies.Tests
+Atlas.Common.Semantics.ClassCompletion.Settings.Tests
 Atlas.Common.Pascal.BodySpacing.Tests
 Atlas.Common.Semantics.ClassCompletion.Tests
 Atlas.Common.Pascal.ClassLayout.Tests
@@ -1114,6 +1125,7 @@ Editing.Inlining.Types.Tests
 Atlas.Common.Pascal.InterfaceStubs.Tests
 Editing.InvertBoolean.Tests
 Editing.MemberOrder.Tests
+Editing.MemberOrder.Settings.Tests
 Atlas.Common.Pascal.MemberTransfer.Tests
 Atlas.Common.Semantics.MethodMatching.Tests
 Atlas.Common.Pascal.MethodText.Tests
@@ -1136,13 +1148,16 @@ Atlas.Common.Pascal.ResourceStrings.Tests
 Atlas.Common.Pascal.RoutineLocals.Tests
 Editing.RoutineParts.Tests
 Editing.SafeDelete.Tests
+Editing.SlashCommands.Settings.Tests
 Editing.SafeDelete.Protocol.Tests
 Editing.SmartIndent.Tests
+Editing.SmartIndent.Settings.Tests
 Editing.SmartPaste.Tests
 Atlas.Common.Dfm.SqlText.Tests
 Atlas.Common.Dfm.FormValues.Tests
 Atlas.Common.Dfm.FormCompare.Tests
 Atlas.Common.Pascal.StatementText.Tests
+Atlas.Common.Pascal.StringLiterals.Settings.Tests
 Atlas.Common.Pascal.StringLiterals.Tests
 Editing.SuggestionContext.Tests
 Editing.SuggestConst.Tests
@@ -1185,6 +1200,7 @@ Atlas.Common.CommitMessage.Progress.Tests
 Atlas.Common.CommitMessage.Symbols.Tests
 Atlas.Common.CommitMessage.Text.Tests
 Atlas.Common.History.CoChange.Tests
+Atlas.Common.History.CoChange.Settings.Tests
 Atlas.Common.History.Commits.Tests
 Atlas.Common.History.Service.Tests
 Atlas.Common.History.Report.Tests
@@ -1323,6 +1339,7 @@ Lsp.Processes.Tests
 Editing.RaiseVisibility.Protocol.Tests
 Atlas.Common.Semantics.Rationale.Tests
 Atlas.Common.Semantics.ReferenceConfidence.Tests
+Atlas.Common.Semantics.References.Settings.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Report.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Memory.Tests
@@ -1632,6 +1649,7 @@ Atlas.Common.Projects.OptionCatalog.Tests
 Atlas.Common.Projects.OptionSearch.Tests
 Atlas.Common.Projects.Changes.Tests
 Atlas.Common.Projects.ConditionalSymbols.Tests
+Atlas.Common.Projects.Conditionals.Settings.Tests
 Atlas.Common.Projects.ConditionalOverview.Tests
 Atlas.Common.Projects.ObsoleteBranches.Tests
 Atlas.Common.Projects.ConditionalReport.Tests
@@ -1812,8 +1830,10 @@ Rules.Builtin.Testing.Attributes.Tests
 Rules.Builtin.Testing.TestCases.Tests
 Atlas.Common.Testing.TestCaseTable.Tests
 Atlas.Common.Testing.TestCaseTrivia.Tests
+Atlas.Common.Testing.TestUnits.Settings.Tests
 Atlas.Common.Testing.Branches.Tests
 Atlas.Common.Testing.Coverage.Tests
+Atlas.Common.Testing.Settings.Tests
 Atlas.Common.Testing.Coverage.Report.Tests
 Rules.Builtin.Testing.Tests
 Rules.Builtin.TrivialAccessor.Tests
@@ -1835,9 +1855,11 @@ Rules.CodeActions.Tests
 Atlas.Common.Rules.Confidence.Tests
 Atlas.Common.Findings.Contract.Tests
 Rules.Contract.Tests
+Rules.DeadCode.Settings.Tests
 Rules.Derived.Tests
 Rules.Trees.Tests
 Rules.Engine.Tests
+Rules.DfmProperties.Settings.Tests
 Rules.Providers.InheritanceDepths.Tests
 Rules.Providers.BulkFix.Tests
 Rules.Providers.RulePreview.Tests
@@ -1864,6 +1886,7 @@ Atlas.Common.Compiler.TrapCatalog.Tests
 Atlas.Common.Compiler.Explain.Tests
 Atlas.Common.Compiler.BulkFix.Tests
 Atlas.Common.Compiler.RuleGaps.Tests
+Atlas.Common.Compiler.Settings.Tests
 Atlas.Common.Compiler.RuleGapReport.Tests
 Atlas.Common.Compiler.RuleGapScan.Tests
 Atlas.Common.Configuration.RuleOptions.Tests
@@ -1872,6 +1895,7 @@ Atlas.Common.Findings.Output.Tests
 Atlas.Common.Findings.Output.Ci.Tests
 Atlas.Common.Findings.Filter.Tests
 Rules.Checker.Tests
+Rules.Checks.Settings.Tests
 Rules.Conflicts.Tests
 Rules.Prompt.Tests
 Rules.Related.Tests
@@ -1933,6 +1957,8 @@ Atlas.Common.Sbom.Tests
 Atlas.Common.Sbom.Format.Tests
 Atlas.Common.Sbom.Details.Tests
 Atlas.Common.Sbom.Problems.Tests
+Atlas.Common.Sbom.Settings.Tests
+Atlas.Common.Sbom.SettingsEdits.Tests
 Atlas.Common.Sbom.PackageUrl.Tests
 Atlas.Common.Sbom.CvssMetrics.Tests
 Atlas.Common.Sbom.Cvss4.Tests

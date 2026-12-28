@@ -43,12 +43,12 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin,
   Rules.Builtin.Lists.IndexOfUnchecked,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cHeader = 'unit Fall;'#10'interface'#10'implementation'#10'uses'#10'  System.Classes, System.Generics.Collections, ' +

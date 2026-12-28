@@ -1,0 +1,2 @@
+### Geändert
+- Intern: Weitere 18 Abschnitte von `atlas.json` lesen und halten jetzt die Features, die sie auswerten: `classCompletion`, `references`, `navigation`, `hints`, `refactoring`, `stringLiteral`, `architecture`, `hotspots`, `query`, `queries`, `ruleChecks`, `compiler`, `tests`, `testUnits`, `directives`, `slashCommands`, `deadCode` und `conditionals` (#4443). Schlüssel, Vorgaben, Grenzen und Meldungen sind unverändert.

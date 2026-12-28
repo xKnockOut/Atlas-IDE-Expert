@@ -28,7 +28,8 @@ uses
   Atlas.Common.Findings.Contract,
   Mcp.Contract.RuleDocs,
   Rules.Contract.Api,
-  Adapters.Mcp.RuleDocs;
+  Adapters.Mcp.RuleDocs,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Merkt die Eingaben und liefert feste Werte.</summary>

@@ -10,7 +10,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
-  Editing.Contract.ClassCompletion;
+  Editing.Contract.ClassCompletion,
+  Atlas.Common.Semantics.Contract;
 
 type
   TEditingClassCompletionProvider = class(TInterfacedObject, IEditingClassCompletion)
@@ -27,8 +28,7 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.ClassBodies,
-  Atlas.Common.Semantics.ClassCompletion,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.ClassCompletion;
 
 type
   /// <summary>Zuordnung einer Unit samt Optionen für neue Rümpfe.</summary>

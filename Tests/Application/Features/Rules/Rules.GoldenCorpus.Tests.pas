@@ -82,7 +82,8 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.Contract,
-  Shell.Composition.CheckRefactorings;
+  Shell.Composition.CheckRefactorings,
+  Atlas.Common.Severity.Contract;
 
 function Finding(const ARuleId: string; ALine: Integer): TRuleFinding;
 begin

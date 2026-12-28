@@ -19,6 +19,21 @@ uses
   Editing.Contract;
 
 type
+  /// <summary>Klassenmitglieder ordnen (#89).</summary>
+  TMemberOrderSettings = record
+    /// <summary>Sichtbarkeiten in Zielreihenfolge, z. B. 'strict private', 'private', 'public'.</summary>
+    Sections: TArray<string>;
+    /// <summary>Arten in Zielreihenfolge: field, constructor, destructor, method, property.</summary>
+    Members: TArray<string>;
+    /// <summary>Abschnitte mit Feldern dürfen die Reihenfolge der Felder (Speicherlayout) ändern.</summary>
+    SortFields: Boolean;
+    /// <summary>published-Abschnitte umsortieren (Streaming, Objektinspektor).</summary>
+    SortPublished: Boolean;
+    /// <summary>Vorgaben: Abschnitte von strict private bis published, Mitglieder Feld, Konstruktor, Destruktor,
+    /// Methode, Property; nichts sortieren.</summary>
+    class function Default: TMemberOrderSettings; static;
+  end;
+
   /// <summary>Einstellung "sortUses" für AUri als Optionen für "uses aufräumen" (#182, #284, #2794).</summary>
   TEditingUsesOrderFunc = reference to function(const AUri: string): TUsesRewrite;
   /// <summary>Index und Einstellungen für die uses-Aktionen; False ohne Index.</summary>
@@ -82,5 +97,15 @@ type
   end;
 
 implementation
+
+{ TMemberOrderSettings }
+
+class function TMemberOrderSettings.Default: TMemberOrderSettings;
+begin
+  Result.Sections := ['strict private', 'private', 'strict protected', 'protected', 'public', 'published'];
+  Result.Members := ['field', 'constructor', 'destructor', 'method', 'property'];
+  Result.SortFields := False;
+  Result.SortPublished := False;
+end;
 
 end.

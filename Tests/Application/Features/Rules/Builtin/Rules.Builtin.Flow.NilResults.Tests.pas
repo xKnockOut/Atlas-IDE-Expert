@@ -59,13 +59,13 @@ uses
   System.SysUtils,
   Rules.Builtin,
   Rules.Builtin.Flow.NilResults,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Tests.RtlStubs,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cLibUnits: array[0..7] of string = (

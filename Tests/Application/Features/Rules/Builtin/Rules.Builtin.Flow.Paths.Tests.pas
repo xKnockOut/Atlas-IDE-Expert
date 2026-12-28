@@ -96,7 +96,6 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
   Rules.Contract,
@@ -107,7 +106,8 @@ uses
   Rules.Builtin.Flow.OutParamRead,
   Atlas.Common.Findings.Output,
   Atlas.Tests.Benchmark,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit "procedure P(L: TStringList)" und dem Rumpf ABody; dessen erste Zeile ist Zeile 8.</summary>
 function Routine(const ABody: string): string;

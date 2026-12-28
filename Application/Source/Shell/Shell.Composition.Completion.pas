@@ -12,7 +12,6 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Editing.Contract,
   Lsp.Documentation,
   Lsp.ConditionalSymbols,
@@ -21,7 +20,9 @@ uses
   Lsp.Completion.Hooks,
   Lsp.SignatureHelp,
   Lsp.ExpressionCompletion,
-  Atlas.Common.Completion.Request;
+  Atlas.Common.Completion.Request,
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Semantics.Contract;
 
 type
   TShellCompletionRefactoringFunc = reference to function(const AUri: string): TRefactoringSettings;
@@ -100,7 +101,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.CodeActions.Contract,
-  Atlas.Common.Completion.Contract,
   Editing.Completion.CreateMethod,
   Editing.Completion.ContextSnippets,
   Editing.Completion.Declare,

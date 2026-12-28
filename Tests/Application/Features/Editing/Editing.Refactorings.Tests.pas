@@ -86,7 +86,8 @@ uses
   Lsp.Completion,
   Atlas.Common.Completion.Contract,
   Editing.Completion.CreateMethod,
-  Atlas.Common.Completion.Request;
+  Atlas.Common.Completion.Request,
+  Atlas.Common.Semantics.Contract;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

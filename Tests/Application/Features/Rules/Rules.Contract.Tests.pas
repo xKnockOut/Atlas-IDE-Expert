@@ -28,7 +28,7 @@ implementation
 uses
   Atlas.Common.Pascal.Lexer,
   Rules.Contract,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Projects.Contract.Group;
 
 { TRuleContextTests }

@@ -33,7 +33,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclaredTypes,
@@ -44,7 +43,8 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Expressions.Shared,
-  Rules.Builtin.Expressions.StringIndexBase;
+  Rules.Builtin.Expressions.StringIndexBase,
+  Atlas.Common.Severity.Contract;
 
 { TPosArgumentsSwappedRule }
 function TPosArgumentsSwappedRule.Descriptor: TRuleDescriptor;

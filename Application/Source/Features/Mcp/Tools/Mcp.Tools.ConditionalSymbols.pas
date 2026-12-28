@@ -25,7 +25,8 @@ uses
   Atlas.Common.Projects.ConditionalReport,
   Atlas.Common.Projects.ConditionalSymbols,
   Atlas.Common.Projects.Contract,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Projects.Conditionals.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -123,7 +124,8 @@ begin
   mOptions.All := TJsonRead.FlagOr(AArguments, 'all', False);
   mProject := ProjectOf(AContext, AArguments);
   try
-    mOverview := TConditionalCollector.Collect(mProject, AContext.Workspace.SettingsOf(mProject).ConditionalsExternal,
+    mOverview := TConditionalCollector.Collect(mProject,
+      TConditionalSettings.From(AContext.Workspace.SettingsOf(mProject)).External,
       nil, nil);
   except
     on E: EProjectError do

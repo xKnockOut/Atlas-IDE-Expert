@@ -57,7 +57,8 @@ uses
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
-  Core.Linter.Check;
+  Core.Linter.Check,
+  Atlas.Common.Compiler.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -272,7 +273,7 @@ begin
   mRequest.Messages := AMessages;
   mRequest.Date := TTimeZone.Local.ToUniversalTime(Now);
   mRequest.OffRulesAreGaps := True;
-  mRequest.ProjectTraps := TProjectTrapCatalogs.LoadSetting(ASettings.Compiler.TrapCatalog,
+  mRequest.ProjectTraps := TProjectTrapCatalogs.LoadSetting(TCompilerSettings.From(ASettings).TrapCatalog,
     TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot), TCoreFileAccess.ReadTextFunc()).Traps;
   mRequest.Rules :=
     function(const ACode: string): TArray<string>

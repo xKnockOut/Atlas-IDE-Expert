@@ -16,7 +16,6 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Lsp.Commands,
   Lsp.DocumentHighlights,
   Lsp.Documentation,
@@ -24,7 +23,8 @@ uses
   Editing.SmartIndent.Protocol,
   Editing.PasteAsTypes.Protocol,
   Editing.LearnedSuggestions.Protocol,
-  Editing.MethodOrder.Protocol;
+  Editing.MethodOrder.Protocol,
+  Atlas.Common.Pascal.Contract;
 
 type
   TShellEditorReadText = reference to function(const AFileName: string; out AText: string): Boolean;

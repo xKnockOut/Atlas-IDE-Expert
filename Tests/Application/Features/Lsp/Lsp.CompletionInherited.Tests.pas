@@ -44,13 +44,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Lsp.Completion,
   Lsp.Completion.TestSupport,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Completion.Settings;
 
 const
   cBasisFile = 'C:\P\Basis.pas';

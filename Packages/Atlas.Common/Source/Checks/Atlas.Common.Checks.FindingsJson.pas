@@ -57,7 +57,7 @@ uses
   System.SysUtils,
   Atlas.Text.Json,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Severity.Contract;
 
 const
   cRange = 'range';

@@ -39,11 +39,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Concurrency.QueueRemove,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function WorkerUnit(const AMembers, AMethods: string): string;
 begin

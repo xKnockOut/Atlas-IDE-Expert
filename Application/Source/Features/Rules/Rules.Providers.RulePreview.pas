@@ -67,7 +67,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.DUnitX.UnitNames,
   Rules.Catalog,
-  Rules.Contract;
+  Rules.Contract,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -114,7 +115,7 @@ var
   mTested: string;
 begin
   Result := TTestUnitNames.TestedUnitName(ChangeFileExt(ExtractFileName(AFileName), ''),
-    ASettings.TestUnits.Pattern, mTested);
+    TTestUnitSettings.From(ASettings).Pattern, mTested);
 end;
 
 { TRulePreviewProvider }

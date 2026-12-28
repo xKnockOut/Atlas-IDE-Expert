@@ -91,12 +91,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.OpenTools.WindowsHook,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cGuardConfig = '{"rules": {"windows-hook-unsafe": {"guards": ["TAtlasGuard.Run(TAtlasFeature.Tracker, "]}}}';

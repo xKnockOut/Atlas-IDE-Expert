@@ -89,7 +89,6 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Documents.Uris,
@@ -99,7 +98,8 @@ uses
   Lsp.FormFiles,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

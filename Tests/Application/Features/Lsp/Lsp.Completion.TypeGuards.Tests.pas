@@ -10,11 +10,11 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Lsp.Completion,
   Lsp.Completion.TypeGuards,
-  Lsp.Completion.Server.TestSupport;
+  Lsp.Completion.Server.TestSupport,
+  Atlas.Common.Completion.Settings;
 
 type
   [TestFixture]
@@ -86,7 +86,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.Index.Extractor;
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Completion.Contract;
 
 const
   cUnitTypen =

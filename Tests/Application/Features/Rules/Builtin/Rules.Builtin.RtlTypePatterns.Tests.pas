@@ -195,7 +195,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.RtlTypePatterns.Collections.Shared;
+  Rules.Builtin.RtlTypePatterns.Collections.Shared,
+  Atlas.Common.Severity.Contract;
 
 function InRoutine(const AVars, ABody: string): string;
 begin

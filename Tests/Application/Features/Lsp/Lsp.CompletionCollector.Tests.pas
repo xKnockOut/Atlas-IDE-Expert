@@ -41,7 +41,6 @@ uses
   Lsp.Completion.Lists,
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
@@ -56,7 +55,8 @@ uses
   Lsp.CompletionCollector.Imports,
   Lsp.CompletionCollector.Ordering,
   Lsp.CompletionCollector.SameNames,
-  Lsp.CompletionCollector.Shared;
+  Lsp.CompletionCollector.Shared,
+  Atlas.Common.Completion.Settings;
 
 { TCompletionCollectorTests }
 

@@ -51,7 +51,8 @@ uses
   Rules.Contract,
   Atlas.Common.Findings.BulkFix,
   Rules.Catalog,
-  Rules.BulkFixRules;
+  Rules.BulkFixRules,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Ergebnis einer Datei für die API; Diff mit ADiffPath.</summary>
 function OutputOf(const AResult: TBulkFixFile; const ADiffPath: string): TRuleBulkFixOutput;

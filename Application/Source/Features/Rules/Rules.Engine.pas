@@ -72,7 +72,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cUnknownRuleIdRuleId = 'unknown-rule-id';
@@ -153,7 +154,15 @@ uses
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.TreeUnits,
   Rules.Trees,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Common.Completion.Settings,
+  Rules.DfmProperties.Settings,
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Semantics.ClassCompletion.Settings,
+  Atlas.Common.Semantics.Hints.Settings,
+  Atlas.Common.Semantics.Refactoring.Settings,
+  Rules.DeadCode.Settings,
+  Atlas.Common.Projects.Conditionals.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -855,7 +864,10 @@ begin
 end;
 
 function TRuleRun.RuleContext(const ARuleId: string): TRuleContext;
+var
+  mRefactoring: TRefactoringSettings;
 begin
+  mRefactoring := TRefactoringSection.From(FSettings);
   Result := FShared;
   // Sprachstand (#1126): Korrekturen erzeugen keine Merkmale, die minDelphiVersion nicht kennt.
   if Result.DelphiVersion = '' then
@@ -863,23 +875,24 @@ begin
     Result.DelphiVersion := TLanguageFeatures.LanguageLevel(FSettings.DelphiVersion, FSettings.MinDelphiVersion);
   end;
   Result.Options := TRuleEngine.RuleOptions(ARuleId, FSettings);
-  Result.DfmPropertyRules := FSettings.DfmPropertyRules;
-  Result.NoSignatureSync := not FSettings.Refactoring.SyncSignatures;
-  Result.NoForwardDeclaration := not FSettings.Refactoring.ForwardDeclaration;
-  Result.NoFreeFields := not FSettings.Refactoring.FreeFields;
-  Result.NoXmlDocAtBody := not FSettings.Hints.XmlDocAtBody;
-  Result.FreeFieldsFreeAndNil := SameText(FSettings.Refactoring.FreeFieldsStyle, 'freeAndNil');
-  Result.NoMethodKind := not FSettings.Refactoring.MethodKind;
-  Result.MethodKindStatic := FSettings.Refactoring.MethodKindStatic;
-  Result.InlineAccessorDiagnostic := FSettings.Refactoring.InlineAccessor and
-    FSettings.Refactoring.InlineAccessorDiagnostic;
-  Result.NoAccessorEqualityCheck := not FSettings.Refactoring.InlineAccessorEqualityCheck;
-  Result.AccessorsProtected := FSettings.Completion.AccessorSection = TCompletionAccessorSection.Protected;
+  Result.DfmPropertyRules := TDfmPropertySettings.From(FSettings).Rules;
+  Result.NoSignatureSync := not mRefactoring.SyncSignatures;
+  Result.NoForwardDeclaration := not mRefactoring.ForwardDeclaration;
+  Result.NoFreeFields := not mRefactoring.FreeFields;
+  Result.NoXmlDocAtBody := not THintSettings.From(FSettings).XmlDocAtBody;
+  Result.FreeFieldsFreeAndNil := SameText(mRefactoring.FreeFieldsStyle, 'freeAndNil');
+  Result.NoMethodKind := not mRefactoring.MethodKind;
+  Result.MethodKindStatic := mRefactoring.MethodKindStatic;
+  Result.InlineAccessorDiagnostic := mRefactoring.InlineAccessor and
+    mRefactoring.InlineAccessorDiagnostic;
+  Result.NoAccessorEqualityCheck := not mRefactoring.InlineAccessorEqualityCheck;
+  Result.AccessorsProtected := TCompletionSettings.From(FSettings).AccessorSection =
+    TCompletionAccessorSection.Protected;
   Result.Formatting := FSettings.Formatting;
-  Result.ClassCompletion := FSettings.ClassCompletion;
-  Result.KeepAttributes := FSettings.DeadCodeKeepAttributes;
-  Result.KeepPatterns := FSettings.DeadCodeKeepPatterns;
-  Result.ExternalConditionals := FSettings.ConditionalsExternal;
+  Result.ClassCompletion := TClassCompletionSection.From(FSettings);
+  Result.KeepAttributes := TDeadCodeSettings.From(FSettings).KeepAttributes;
+  Result.KeepPatterns := TDeadCodeSettings.From(FSettings).KeepPatterns;
+  Result.ExternalConditionals := TConditionalSettings.From(FSettings).External;
   Result.SupportedMinimum := FSettings.SupportedMinimum;
   Result.NoUsesCycleLive := not FSettings.DiagnosticsUsesCycleLive;
   Result.UsesCycleImplementation := FSettings.DiagnosticsUsesCycleImplementation;

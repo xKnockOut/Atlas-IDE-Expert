@@ -52,7 +52,8 @@ uses
   Lsp.Hotspots,
   Atlas.Common.Architecture.UsesGraph.Tests,
   Atlas.Common.Hotspots.Service.Tests,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Hotspots.Settings;
 
 type
   /// <summary>Server-Teil für die Tests: Index mit zwei Units, Texte, Versionsverwaltung im Speicher.</summary>
@@ -155,11 +156,14 @@ var
   mFixture: TFixture;
   mSettings: TServerSettings;
   mAnswer: TJSONObject;
+  mHotspot: THotspotSettings;
 begin
   mFixture := TFixture.Create;
   try
     mSettings := mFixture.Settings;
-    mSettings.HotspotsEnabled := False;
+    mHotspot := THotspotSettings.From(mSettings);
+    mHotspot.Enabled := False;
+    mHotspot.StoreIn(mSettings);
     mFixture.Settings := mSettings;
     mAnswer := mFixture.Ask('{}');
     try

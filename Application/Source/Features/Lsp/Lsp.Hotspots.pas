@@ -142,7 +142,8 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Atlas.Common.Documents.AtomicFile;
+  Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.Hotspots.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -249,7 +250,7 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[THotspotsText.NoProjectLoaded].Text);
   end;
-  AOutcome.Enabled := mSettings.HotspotsEnabled;
+  AOutcome.Enabled := THotspotSettings.From(mSettings).Enabled;
   Result := False;
   if AOutcome.Enabled then
   begin

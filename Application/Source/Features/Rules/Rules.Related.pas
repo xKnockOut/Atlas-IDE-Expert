@@ -10,10 +10,10 @@ unit Rules.Related;
 interface
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
-  Rules.Contract;
+  Rules.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Meldet Treffer mit weiteren Stellen.</summary>

@@ -24,14 +24,14 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Builtin.Concurrency.Syntax,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Concurrency.Threads.Shared;
+  Rules.Builtin.Concurrency.Threads.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TThreadFreeWithFreeOnTerminateRule }
 function TThreadFreeWithFreeOnTerminateRule.Descriptor: TRuleDescriptor;

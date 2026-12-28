@@ -83,7 +83,6 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.DeclaredTypes,
@@ -115,7 +114,8 @@ uses
   Atlas.Common.Projects.Facts,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

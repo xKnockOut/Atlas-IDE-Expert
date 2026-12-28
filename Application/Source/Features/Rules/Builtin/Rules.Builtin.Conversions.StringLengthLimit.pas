@@ -42,7 +42,6 @@ uses
   System.Generics.Collections,
   Rules.Derived,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -53,7 +52,8 @@ uses
   Rules.Trees,
   Rules.Builtin.Conversions.Shared,
   Atlas.Common.Semantics.OrdinalConstants,
-  Atlas.Common.Semantics.ConstantValues;
+  Atlas.Common.Semantics.ConstantValues,
+  Atlas.Common.Severity.Contract;
 
 { TStringLengthLimitRule }
 function TStringLengthLimitRule.Descriptor: TRuleDescriptor;

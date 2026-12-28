@@ -33,6 +33,25 @@ const
   cKindSnippet = 15;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Auswahl der Vervollständigung (#229): unscharf oder nur nach Präfix.</summary>
+  TCompletionMatching = (Fuzzy, Prefix);
+
+  /// <summary>Abschnitt, in den „Interface implementieren“ die Deklarationen schreibt (#466).</summary>
+  TCompletionInterfaceSection = (Private, Protected, Public);
+  /// <summary>Typumwandlung von Sender (#480): "(Sender as TButton)" oder "TButton(Sender)".</summary>
+  TCompletionSenderCast = (AsOperator, HardCast);
+  /// <summary>Abschnitt der Zugriffsmethoden, die die Vervollständigung nach read/write anlegt (#467).</summary>
+  TCompletionAccessorSection = (Private, Protected);
+  /// <summary>Typkonvertierung vorschlagen (#490): aus, Helper-Stil (Count.ToString) oder Funktionsstil
+  /// (IntToStr(Count)).</summary>
+  TCompletionTypeConversion = (Off, Helper, Function_);
+
+  /// <summary>Übernahme einer nicht aktiven gleichnamigen Variante (#475): Unit-Präfix davor oder uses ergänzen
+  /// bzw. umstellen.</summary>
+  TCompletionSameNameInsert = (Prefix, Uses_);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Ein Typ, den die IDE kennt, mit seiner Unit.</summary>
   TIdeTypeEntry = record
     Name: string;

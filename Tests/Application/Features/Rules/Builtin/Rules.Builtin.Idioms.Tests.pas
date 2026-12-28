@@ -53,7 +53,8 @@ uses
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   // Niedrige Konfidenz und Standard aus: erst mit minConfidence low und eingeschalteter Regel sichtbar.

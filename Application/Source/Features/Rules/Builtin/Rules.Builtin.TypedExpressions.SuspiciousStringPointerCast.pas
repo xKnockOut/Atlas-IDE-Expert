@@ -34,7 +34,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -46,7 +45,8 @@ uses
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.TypedExpressions.Shared;
+  Rules.Builtin.TypedExpressions.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TSuspiciousStringPointerCastRule }
 function TSuspiciousStringPointerCastRule.Descriptor: TRuleDescriptor;

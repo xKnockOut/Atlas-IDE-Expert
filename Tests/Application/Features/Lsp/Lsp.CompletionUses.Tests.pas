@@ -87,7 +87,6 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
@@ -98,7 +97,8 @@ uses
   Lsp.Completion.TestSupport,
   Atlas.Tests.SourceText,
   System.Diagnostics,
-  Atlas.Common.Completion.Request;
+  Atlas.Common.Completion.Request,
+  Atlas.Common.Completion.Settings;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

@@ -58,7 +58,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Projects.Contract.Group,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit einer Routine Pruefen aus AVars und ABody.</summary>
 function Routine(const AVars, ABody: string): string;

@@ -167,7 +167,6 @@ uses
   System.Classes,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Semantics.NameResolver,
@@ -183,7 +182,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Related,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

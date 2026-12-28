@@ -9,7 +9,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Registry,
   Atlas.Common.Documents.Contract,
@@ -18,7 +17,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

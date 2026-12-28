@@ -101,7 +101,8 @@ uses
   Atlas.Common.Architecture.Comparison,
   Atlas.Common.Architecture.Alignment,
   Atlas.Text.Locked,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.Common.Architecture.Settings;
 
 /// <summary>Stand aus AFileName, wenn die Datei existiert und lesbar ist; AAt = letzte Änderung der Datei.</summary>
 function TryLoad(const AFileName: string; out ASnapshot: TArchitectureSnapshot; out AAt: TDateTime): Boolean;
@@ -170,21 +171,24 @@ end;
 { TArchitectureRequest }
 
 class function TArchitectureRequest.FromSettings(const ASettings: TServerSettings): TArchitectureRequest;
+var
+  mArchitecture: TArchitectureSettings;
 begin
+  mArchitecture := TArchitectureSettings.From(ASettings);
   Result := Default(TArchitectureRequest);
-  Result.Scope := ASettings.ArchitectureScope;
-  Result.IncludeLibrary := ASettings.ArchitectureIncludeLibraryUnits;
-  Result.CentralUnits := ASettings.ArchitectureCentralUnits;
-  Result.Exclude := ASettings.ArchitectureExclude;
-  Result.ExplainAssignment := ASettings.ArchitectureExplainAssignment;
-  Result.KeepPrevious := ASettings.ArchitectureGroupingKeepPrevious;
-  Result.Baseline := ASettings.ArchitectureBaseline;
+  Result.Scope := mArchitecture.Scope;
+  Result.IncludeLibrary := mArchitecture.IncludeLibraryUnits;
+  Result.CentralUnits := mArchitecture.CentralUnits;
+  Result.Exclude := mArchitecture.Exclude;
+  Result.ExplainAssignment := mArchitecture.ExplainAssignment;
+  Result.KeepPrevious := mArchitecture.GroupingKeepPrevious;
+  Result.Baseline := mArchitecture.Baseline;
   Result.Grouping := TArchitectureGrouping.Default;
-  Result.Grouping.Resolution := ASettings.ArchitectureGroupingResolution;
-  Result.Grouping.MaxShare := ASettings.ArchitectureGroupingMaxShare;
-  Result.Grouping.MinCohesion := ASettings.ArchitectureGroupingMinCohesion;
+  Result.Grouping.Resolution := mArchitecture.GroupingResolution;
+  Result.Grouping.MaxShare := mArchitecture.GroupingMaxShare;
+  Result.Grouping.MinCohesion := mArchitecture.GroupingMinCohesion;
   // Der Parser lässt nur group, attach und separate durch; sonst die Vorgabe.
-  if not TArchitectureGrouping.TryFoundations(ASettings.ArchitectureGroupingFoundations,
+  if not TArchitectureGrouping.TryFoundations(mArchitecture.GroupingFoundations,
     Result.Grouping.Foundations) then
   begin
     Result.Grouping.Foundations := TArchitectureFoundations.Separate;

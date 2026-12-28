@@ -105,7 +105,6 @@ uses
   System.StrUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract,
   Rules.Checker,
@@ -115,7 +114,8 @@ uses
   Atlas.Common.Compiler.Pitfalls,
   Rules.Catalog,
   Rules.Catalog.Data,
-  Atlas.Common.Findings.Suppressions;
+  Atlas.Common.Findings.Suppressions,
+  Atlas.Common.Severity.Contract;
 
 const
   cBase = '{"rules":[{"id":"a-rule","name":"A rule","category":"code-smell","severity":"warning",' +

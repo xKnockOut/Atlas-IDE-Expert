@@ -39,7 +39,9 @@ implementation
 
 uses
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Logging.Providers.Logger;
+  Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.Severity.Contract,
+  Lsp.Highlight.Settings;
 
 function NoText(const AFileName: string; out AText: string): Boolean;
 begin

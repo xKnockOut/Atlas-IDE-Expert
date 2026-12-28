@@ -11,7 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Exit-Codes der Kommandozeile für Prüf- und Formatierläufe.</summary>

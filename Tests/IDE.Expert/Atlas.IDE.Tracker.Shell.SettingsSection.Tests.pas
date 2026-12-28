@@ -424,6 +424,15 @@ begin
   Assert.AreEqual('C:\Projekte\Kasse\Kasse.groupproj', ASection.Tables.Projects.Items[1].Match);
 end;
 
+/// <summary>Benennt die erste Verbindung um und prüft, dass die Zuordnungen in AList mitziehen.</summary>
+procedure RenameFirstConnection(ASection: TAtlasTrackerSettingsSection; AList: TListView);
+begin
+  ASection.Connections.View.List.Items[0].Selected := True;
+  ASection.Connections.View.Name.Text := 'Werk';
+  Assert.AreEqual('Werk', ASection.Tables.Projects.Items[0].Connection);
+  Assert.AreEqual('Werk', AList.Items[0].SubItems[0]);
+end;
+
 /// <summary>Nur die persönlichen Zeilen landen in issues.projects (AProjects) mit der umbenannten Verbindung.</summary>
 procedure AssertSavedProjects(const AProjects: string);
 var
@@ -478,11 +487,7 @@ begin
     FSection.AssignTrackerProject('C:\Projekte');
     Assert.AreEqual(3, Integer(Length(FSection.Tables.Projects.Items)));
     Assert.AreEqual('C:\Projekte', FSection.Projects.View.Match.Text);
-    // Verbindung umbenennen: die Zuordnungen ziehen mit.
-    FSection.Connections.View.List.Items[0].Selected := True;
-    FSection.Connections.View.Name.Text := 'Werk';
-    Assert.AreEqual('Werk', FSection.Tables.Projects.Items[0].Connection);
-    Assert.AreEqual('Werk', mList.Items[0].SubItems[0]);
+    RenameFirstConnection(FSection, mList);
     // Entfernen, dann speichern: nur die persönlichen Zeilen landen in issues.projects.
     mList.Items[2].Selected := True;
     FSection.Projects.View.Remove.Click;

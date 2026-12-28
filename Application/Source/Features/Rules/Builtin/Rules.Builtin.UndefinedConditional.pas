@@ -39,7 +39,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Contract,
@@ -50,7 +49,8 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Projects.ConditionalSymbols,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Projects.Contract.Group;
+  Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

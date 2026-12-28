@@ -61,7 +61,8 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Rules.Contract,
   Rules.CheckContext,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cText = 'unit Haupt;' + #13#10 + 'interface' + #13#10 + 'implementation' + #13#10 + 'end.';

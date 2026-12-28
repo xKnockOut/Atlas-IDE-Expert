@@ -187,7 +187,6 @@ uses
   System.IOUtils,
   Atlas.Text.PathKeys,
   System.Diagnostics,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Output.Ci,
@@ -204,7 +203,8 @@ uses
   Core.Linter.IndexVerify,
   Core.Linter.Reports,
   Atlas.Common.Checks.Memory,
-  Atlas.Common.Checks.OrderedRun;
+  Atlas.Common.Checks.OrderedRun,
+  Atlas.Common.Severity.Contract;
 
 { TLinterCheck }
 

@@ -75,7 +75,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
-  Atlas.Common.Pascal.TypeTexts;
+  Atlas.Common.Pascal.TypeTexts,
+  Atlas.Common.Semantics.Contract;
 
 {$SCOPEDENUMS ON}
 

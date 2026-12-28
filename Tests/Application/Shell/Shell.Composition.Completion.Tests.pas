@@ -7,8 +7,9 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Configuration.Contract,
-  Shell.Composition.Completion;
+  Shell.Composition.Completion,
+  Atlas.Common.Completion.Settings,
+  Atlas.Common.Semantics.Contract;
 
 type
   [TestFixture]
@@ -42,7 +43,8 @@ type
 implementation
 
 uses
-  Lsp.Completion;
+  Lsp.Completion,
+  Atlas.Common.Completion.Contract;
 
 const
   cUri = 'file:///tmp/A.pas';

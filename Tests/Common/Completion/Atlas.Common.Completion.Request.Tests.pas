@@ -34,11 +34,11 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Completion.Request;
+  Atlas.Common.Completion.Request,
+  Atlas.Common.Completion.Contract;
 
 { TCompletionRequestTests }
 

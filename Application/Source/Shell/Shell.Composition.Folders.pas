@@ -178,7 +178,9 @@ uses
   Atlas.Text.Files,
   Atlas.Text.PathKeys,
   Shell.Composition.Platform,
-  Shell.Composition.CheckRefactorings;
+  Shell.Composition.CheckRefactorings,
+  Rules.DfmProperties.Settings,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 /// <summary>Gehört AFileName zu AWorkspace? Mit fester Projektdatei nur die Projekt- und Suchpfad-Units, sonst
 /// alles unter dem Ordner.</summary>
@@ -503,14 +505,15 @@ var
   mIndex: ISymbolIndex;
 begin
   // Gespeicherte Abfragen mit Fehler (#1351) an der Stelle in atlas.json, unabhängig vom Index.
-  Result := TQueryParser.ConfigurationIssues(ASettings.Queries);
+  Result := TQueryParser.ConfigurationIssues(TSavedQuerySettings.From(ASettings).Items);
   mIndex := FServices.Index();
-  if (Length(ASettings.DfmPropertyRules) = 0) or FServices.Workspaces.ProjectIndexPending or
+  if (Length(TDfmPropertySettings.From(ASettings).Rules) = 0) or FServices.Workspaces.ProjectIndexPending or
     (Length(mIndex.Units) = 0) then
   begin
     Exit;
   end;
-  Result := Result + TDfmPropertyCheckRule.ConfigurationIssues(ASettings.DfmPropertyRules, mIndex, ReadSourceBytes);
+  Result := Result +
+    TDfmPropertyCheckRule.ConfigurationIssues(TDfmPropertySettings.From(ASettings).Rules, mIndex, ReadSourceBytes);
 end;
 
 function TShellFolders.ReadSourceBytes(const AFileName: string; out AData: TBytes): Boolean;

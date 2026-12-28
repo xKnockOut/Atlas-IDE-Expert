@@ -36,7 +36,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Derived,

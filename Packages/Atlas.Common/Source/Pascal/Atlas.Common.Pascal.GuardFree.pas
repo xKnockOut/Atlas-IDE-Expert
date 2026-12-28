@@ -38,7 +38,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Pascal.Contract;
 
 type
   {$SCOPEDENUMS ON}

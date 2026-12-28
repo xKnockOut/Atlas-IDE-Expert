@@ -56,7 +56,8 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
-  Lsp.Hover;
+  Lsp.Hover,
+  Atlas.Common.Semantics.Hints.Settings;
 
 const
   cWerkFile = 'C:\P\Werk.pas';
@@ -199,12 +200,14 @@ begin
     THintSettings.Default.UnitContents)));
   mSettings := TConfigurationParser.Parse('{"hints": {"unitContents": "off"}}', mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
-  Assert.AreEqual(Ord(THoverUnitMode.Off), Ord(TLspHoverUnitContents.ModeOf(mSettings.Hints.UnitContents)));
+  Assert.AreEqual(Ord(THoverUnitMode.Off),
+    Ord(TLspHoverUnitContents.ModeOf(THintSettings.From(mSettings).UnitContents)));
   mSettings := TConfigurationParser.Parse('{"hints": {"unitContents": "all"}}', mIssues);
-  Assert.AreEqual(Ord(THoverUnitMode.All), Ord(TLspHoverUnitContents.ModeOf(mSettings.Hints.UnitContents)));
+  Assert.AreEqual(Ord(THoverUnitMode.All),
+    Ord(TLspHoverUnitContents.ModeOf(THintSettings.From(mSettings).UnitContents)));
   mSettings := TConfigurationParser.Parse('{"hints": {"unitContents": "viel"}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
-  Assert.AreEqual(THintSettings.cUnitContentsUsedFirst, mSettings.Hints.UnitContents);
+  Assert.AreEqual(THintSettings.cUnitContentsUsedFirst, THintSettings.From(mSettings).UnitContents);
 end;
 
 procedure TLspHoverUnitContentsTests.WritesSectionsWithUsedTypesFirst;

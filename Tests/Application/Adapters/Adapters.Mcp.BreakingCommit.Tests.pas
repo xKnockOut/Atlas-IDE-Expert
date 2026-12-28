@@ -52,7 +52,8 @@ uses
   Core.GitCall,
   Core.BreakingCommit,
   Adapters.Mcp.BreakingCommit,
-  Atlas.Tests.FakeWorktreeGit;
+  Atlas.Tests.FakeWorktreeGit,
+  Atlas.Common.Testing.Settings;
 
 /// <summary>Git mit zwei Commits; ACalls bekommt jeden Aufruf als „Ordner|Argumente“ und sagt, ob er gelingt.</summary>
 function Git(const ACalls: TFunc<string, Boolean>): TGitCall;
@@ -235,6 +236,7 @@ var
   mWorkspace: IMcpWorkspace;
   mCalls: Integer;
   mGit: TGitCall;
+  mTests: TTestsSettings;
 begin
   mCalls := 0;
   mGit := Git(
@@ -249,11 +251,15 @@ begin
       Result := TImpactOptions.Default;
     end;
   mSettings := TServerSettings.Default;
-  mSettings.Tests.Affected := False;
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := False;
+  mTests.StoreIn(mSettings);
   mWorkspace := TFakeMcpWorkspace.Create(mSettings);
   TMcpBreakingCommitAdapter.WorkspaceHost(mGit, mWorkspace, mOptions).Symbols('/repo', 'c1', ['U.F.M']);
   Assert.AreEqual(0, mCalls);
-  mSettings.Tests.Affected := True;
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := True;
+  mTests.StoreIn(mSettings);
   mWorkspace := TFakeMcpWorkspace.Create(mSettings);
   Assert.AreEqual(0, Integer(Length(TMcpBreakingCommitAdapter.WorkspaceHost(mGit, mWorkspace, mOptions).Symbols(
     '/repo', 'c1', ['U.F.M']))));

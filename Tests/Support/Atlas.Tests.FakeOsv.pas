@@ -77,7 +77,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.Common.Sbom.Settings;
 
 { TRecordingHttp }
 
@@ -183,10 +184,14 @@ begin
 end;
 
 class function TFakeOsv.SpringSettings(AProject: TSbomDiskProject): TServerSettings;
+var
+  mSbom: TSbomSettings;
 begin
   Result := AProject.SpringSettings('1.2.3', 'Apache-2.0');
-  Result.SbomComponents[0].Purl := cSpringPurl;
-  Result.SbomVulnerabilities := TSbomVulnerabilitySource.Osv;
+  mSbom := TSbomSettings.From(Result);
+  mSbom.Components[0].Purl := cSpringPurl;
+  mSbom.Vulnerabilities := TSbomVulnerabilitySource.Osv;
+  mSbom.StoreIn(Result);
 end;
 
 end.

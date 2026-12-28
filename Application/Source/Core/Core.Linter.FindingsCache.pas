@@ -118,7 +118,9 @@ uses
   Core.Bootstrap,
   Core.Linter.Output,
   Core.Linter.Settings,
-  Core.Workspace;
+  Core.Workspace,
+  Atlas.Common.Sbom.Contract,
+  Atlas.Common.Sbom.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -212,7 +214,7 @@ begin
   try
     AddSettings(ARun, mInputs);
     mInputs.AddRunLine('target', TargetKind(ATarget));
-    mInputs.ComparesComponents := ARun.Settings.SbomVulnerabilities <> TSbomVulnerabilitySource.Off;
+    mInputs.ComparesComponents := TSbomSettings.From(ARun.Settings).Vulnerabilities <> TSbomVulnerabilitySource.Off;
     mInputs.AddFolder(ARun.Root);
     for mWorkspace in AGroup.Workspaces do
     begin

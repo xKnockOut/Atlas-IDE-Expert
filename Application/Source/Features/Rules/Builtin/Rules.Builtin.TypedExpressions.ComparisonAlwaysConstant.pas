@@ -8,7 +8,6 @@ interface
 
 uses
   Rules.Contract,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Constants;
 
 const
@@ -49,7 +48,8 @@ uses
   Rules.Trees,
   Rules.Builtin.TypedExpressions.Shared,
   Atlas.Common.Semantics.ConstantValues,
-  Rules.Builtin.Constants.ConstantExpressionError;
+  Rules.Builtin.Constants.ConstantExpressionError,
+  Atlas.Common.Severity.Contract;
 
 { TComparisonAlwaysConstantRule }
 function TComparisonAlwaysConstantRule.Descriptor: TRuleDescriptor;

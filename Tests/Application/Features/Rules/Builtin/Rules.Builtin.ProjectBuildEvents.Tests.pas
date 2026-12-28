@@ -58,11 +58,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract,
   Rules.Builtin.ProjectBuildEvents,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 const
   cSource = 'program Kasse;'#13#10'begin'#13#10'end.';

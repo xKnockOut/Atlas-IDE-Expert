@@ -51,14 +51,14 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Builtin,
   Rules.Builtin.Todos,
   Atlas.Tests.RuleAssert,
   Rules.Profiles,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cEnabled = '{"rules": {"todo-comment": "hint"}}';

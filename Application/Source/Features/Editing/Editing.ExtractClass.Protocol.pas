@@ -82,7 +82,6 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.JsonRpc.Contract,
@@ -103,7 +102,8 @@ uses
   Editing.ExtractSuperclass.Protocol,
   Editing.MoveClass,
   Editing.MoveClass.Protocol,
-  Editing.WorkspaceChanges;
+  Editing.WorkspaceChanges,
+  Atlas.Common.Semantics.References.Settings;
 
 {$SCOPEDENUMS ON}
 

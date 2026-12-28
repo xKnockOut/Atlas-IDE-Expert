@@ -29,7 +29,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
   Atlas.Common.Index.Meaning.Service,
-  Atlas.Common.Index.Meaning.Report;
+  Atlas.Common.Index.Meaning.Report,
+  Atlas.Common.Semantics.Navigation.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -497,7 +498,8 @@ begin
   begin
     mLimit := TMeaningSearchService.cDefaultLimit;
   end;
-  mResult := AContext.Meaning.Search(mQuery, mLimit, AContext.Workspace.Settings.Navigation.MeaningSynonyms);
+  mResult :=
+    AContext.Meaning.Search(mQuery, mLimit, TNavigationSettings.From(AContext.Workspace.Settings).MeaningSynonyms);
   if SameText(mFormat, 'json') then
   begin
     Result := TMeaningReport.Json(mResult, AContext.Root);

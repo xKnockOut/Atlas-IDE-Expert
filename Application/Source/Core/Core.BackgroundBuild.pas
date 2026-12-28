@@ -91,7 +91,8 @@ uses
   Atlas.Text.Files,
   Core.Bootstrap,
   Core.Compiler,
-  Core.ProjectInstallation;
+  Core.ProjectInstallation,
+  Atlas.Common.Compiler.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -402,12 +403,13 @@ begin
   // Wer die zweite IDE oder gar keinen Compiler will, braucht keinen Probelauf.
   mEdition := TCompilerEdition.Unknown;
   mNeedsCompiler := (FRequest.Wish <> TTwinWish.SecondIde) and
-    (FSettings.Compiler.Backend <> TCompilerBackendSetting.Off);
+    (TCompilerSettings.From(FSettings).Backend <> TCompilerBackendSetting.Off);
   if mNeedsCompiler then
   begin
     mEdition := Edition;
   end;
-  Result := TTwinWays.ChooseWished(FRequest.Wish, TCompilerBackends.Choose(FSettings.Compiler.Backend, mEdition),
+  Result := TTwinWays.ChooseWished(FRequest.Wish,
+    TCompilerBackends.Choose(TCompilerSettings.From(FSettings).Backend, mEdition),
     mEdition, (FRequest.Script <> '') and TFile.Exists(FRequest.Script));
   if mNeedsCompiler and (Result.Way = TTwinWay.None) and (FInstallation.BdsRoot = '') then
   begin

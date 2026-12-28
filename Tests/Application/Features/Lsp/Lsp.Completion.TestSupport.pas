@@ -8,7 +8,6 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Completion,
   Atlas.Common.Documents.Contract,
@@ -17,7 +16,9 @@ uses
   Atlas.Common.Completion.Request,
   Lsp.Completion.Values,
   Atlas.Common.Semantics.EnumTypes,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Completion.Settings,
+  Atlas.Common.Pascal.Contract;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

@@ -60,7 +60,6 @@ uses
   System.Generics.Collections,
   Atlas.Text.Arrays,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
@@ -70,7 +69,8 @@ uses
   Atlas.Common.Projects.Paths,
   Rules.Builtin.ProjectFiles,
   Rules.Builtin.Unresolved,
-  Rules.Builtin.Unresolved.UsesUnitNotFound;
+  Rules.Builtin.Unresolved.UsesUnitNotFound,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

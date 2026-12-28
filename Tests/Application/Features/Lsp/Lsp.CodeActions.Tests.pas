@@ -11,10 +11,10 @@ uses
   DUnitX.TestFramework,
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Editing.Contract.CodeActions,
-  Lsp.CodeActions;
+  Lsp.CodeActions,
+  Atlas.Common.Semantics.Contract;
 
 type
   [TestFixture]
@@ -84,14 +84,15 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.CodeActions.Json,
   Atlas.Tests.LspRules,
-  Atlas.Common.Semantics.Contract,
   Atlas.Common.Findings.Memo,
   Rules.Contract,
   Rules.CheckContext,
   Rules.Builtin.MergeConflicts,
   Lsp.Contract,
   Editing.Composition,
-  Adapters.Lsp.SourceActions;
+  Adapters.Lsp.SourceActions,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Configuration.Contract;
 
 const
   cLB = #13#10;

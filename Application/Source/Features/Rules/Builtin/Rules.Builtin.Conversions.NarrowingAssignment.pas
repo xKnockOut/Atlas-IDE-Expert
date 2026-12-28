@@ -35,7 +35,6 @@ uses
   System.StrUtils,
   Rules.Derived,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Documents.FileEncoding,
@@ -47,7 +46,8 @@ uses
   Rules.Builtin.Conversions.Shared,
   System.Generics.Collections,
   Atlas.Common.Semantics.OrdinalConstants,
-  Rules.Builtin.Constants.Types;
+  Rules.Builtin.Constants.Types,
+  Atlas.Common.Severity.Contract;
 
 { TNarrowingAssignmentRule }
 function TNarrowingAssignmentRule.Descriptor: TRuleDescriptor;

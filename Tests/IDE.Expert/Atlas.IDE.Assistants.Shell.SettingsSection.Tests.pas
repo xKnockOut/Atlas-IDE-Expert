@@ -25,6 +25,9 @@ type
     procedure TearDown;
     [Test]
     procedure OwnPageRoundTrips;
+    /// <summary>Randmarken geänderter Zeilen (#2616): standardmäßig an, abschaltbar.</summary>
+    [Test]
+    procedure EditMarksRoundTrip;
     /// <summary>#2377: Verbundene IDE, Vorgabe aus, Auswahl und Vergleich an.</summary>
     [Test]
     procedure LinkSettingsRoundTrip;
@@ -135,10 +138,23 @@ begin
     Assert.IsFalse(TAtlasAssistantsAccessSettings.From(mSaved).AssistantsEditHoldModified);
     Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsQuestionsInIde);
     Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsLog);
-    // Randmarken geänderter Zeilen (#2616): standardmäßig an, abschaltbar.
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TAssistantsSettingsSectionTests.EditMarksRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsEditMarks')));
     Assert.IsTrue(CheckOf(mPage, 'AssistantsEditMarks').Checked);
     CheckOf(mPage, 'AssistantsEditMarks').Checked := False;
+    mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsEditMarks);
   finally

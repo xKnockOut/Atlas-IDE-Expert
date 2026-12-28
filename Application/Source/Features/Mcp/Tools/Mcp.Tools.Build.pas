@@ -48,7 +48,8 @@ uses
   Atlas.Common.Compiler.TrapCatalog,
   Mcp.Tools.Ide,
   Mcp.Tools.Question,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Compiler.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -292,7 +293,8 @@ begin
   begin
     mFolder := AContext.Root;
   end;
-  Result := TMcpCompilerMessageTools.ProjectTraps(AContext.Workspace.SettingsOf(mFile).Compiler.TrapCatalog,
+  Result :=
+    TMcpCompilerMessageTools.ProjectTraps(TCompilerSettings.From(AContext.Workspace.SettingsOf(mFile)).TrapCatalog,
     mFolder, WorkspaceReader(AContext.Root));
 end;
 

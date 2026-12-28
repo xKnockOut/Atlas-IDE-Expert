@@ -68,7 +68,8 @@ uses
   Adapters.Sbom.Files,
   Atlas.Tests.FakeOsv,
   Core.Sbom.Vulnerabilities,
-  Lsp.SbomComponents;
+  Lsp.SbomComponents,
+  Atlas.Common.Sbom.Settings;
 
 function DiskFiles: ISbomFiles;
 begin
@@ -167,12 +168,15 @@ end;
 procedure TLspSbomAdapterTests.DeniedLicenseIsAProblem;
 var
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mResult: TLspSbomResult;
   mError: string;
   mProblems: TArray<TSbomProblem>;
 begin
   mSettings := FProject.SpringSettings('2.0.1', 'GPL-3.0-only');
-  mSettings.SbomLicenseDeny := ['GPL-*'];
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.LicenseDeny := ['GPL-*'];
+  mSbom.StoreIn(mSettings);
   Assert.IsTrue(Run(mSettings, False, mResult, mError), mError);
   mProblems := ProblemsOf(mResult, 'Spring');
   Assert.AreEqual(1, Integer(Length(mProblems)));
@@ -184,11 +188,14 @@ end;
 procedure TLspSbomAdapterTests.CompleteAllowedLibraryGivesNoProblem;
 var
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mResult: TLspSbomResult;
   mError: string;
 begin
   mSettings := FProject.SpringSettings('2.0.1', 'Apache-2.0');
-  mSettings.SbomLicenseDeny := ['GPL-*'];
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.LicenseDeny := ['GPL-*'];
+  mSbom.StoreIn(mSettings);
   Assert.IsTrue(Run(mSettings, False, mResult, mError), mError);
   Assert.AreEqual(0, Integer(Length(ProblemsOf(mResult, 'Spring'))));
 end;
@@ -221,13 +228,16 @@ var
   mResult: TLspSbomResult;
   mError: string;
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
 begin
   mHttp := TRecordingHttp.Create;
   mHold := mHttp;
   FHost := TFakeOsv.Host(mHold);
   mSettings := TFakeOsv.SpringSettings(FProject);
   Assert.IsTrue(Run(mSettings, True, mResult, mError), mError);
-  mSettings.SbomVulnerabilities := TSbomVulnerabilitySource.Off;
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.Vulnerabilities := TSbomVulnerabilitySource.Off;
+  mSbom.StoreIn(mSettings);
   Assert.IsTrue(Run(mSettings, False, mResult, mError), mError);
   Assert.AreEqual(0, Integer(mHttp.Urls.Count));
   Assert.AreEqual(0, Integer(Length(ProblemsOf(mResult, 'Spring'))));

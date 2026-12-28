@@ -32,11 +32,11 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.GuardFree,
   Atlas.Common.Semantics.EnclosingTypes,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.Contract;
 
 type
   /// <summary>Texte der Absicherung in beiden Sprachen (#1458).</summary>

@@ -64,7 +64,8 @@ uses
   Rules.Contract,
   Rules.Engine,
   Rules.Builtin,
-  Rules.Profiles;
+  Rules.Profiles,
+  Atlas.Common.Severity.Contract;
 
 function Settings(const AJson: string): TServerSettings;
 var

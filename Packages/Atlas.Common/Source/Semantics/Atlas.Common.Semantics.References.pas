@@ -24,13 +24,13 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.Definitions,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Semantics.Feature,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.TreeCache;
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Semantics.References.Settings;
 
 type
   /// <summary>Einstellungen references.* für die Datei AUri.</summary>

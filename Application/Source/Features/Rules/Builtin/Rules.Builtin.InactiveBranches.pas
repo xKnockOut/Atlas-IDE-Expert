@@ -37,7 +37,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.InactiveSyntax,

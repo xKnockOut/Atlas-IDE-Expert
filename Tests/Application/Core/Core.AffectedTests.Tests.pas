@@ -56,7 +56,8 @@ uses
   Atlas.Common.Testing.AffectedTests.Types,
   Core.AffectedTests,
   Core.VersionControlChanges,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Testing.Settings;
 
 const
   cTestProgram =
@@ -135,9 +136,12 @@ var
   mQuery: TCoreAffectedQuery;
   mRequest: TAffectedRequest;
   mMessage: string;
+  mTests: TTestsSettings;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.Tests.Affected := False;
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := False;
+  mTests.StoreIn(mSettings);
   mQuery := Default(TCoreAffectedQuery);
   mRequest := Default(TAffectedRequest);
   mMessage := '';

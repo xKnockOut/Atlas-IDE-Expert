@@ -261,7 +261,8 @@ uses
   Atlas.Common.Localization.Texts,
   Rules.Builtin.FeatureCycles,
   Atlas.Text.Json,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

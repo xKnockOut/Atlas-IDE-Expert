@@ -47,7 +47,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Index.Contract,
@@ -58,7 +57,8 @@ uses
   Rules.Derived,
   Rules.TypedScope,
   Rules.Builtin.Ownership.LocalObjects,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

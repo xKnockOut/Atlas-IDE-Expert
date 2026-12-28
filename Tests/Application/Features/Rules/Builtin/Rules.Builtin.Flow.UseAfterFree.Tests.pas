@@ -53,10 +53,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Flow.UseAfterFree,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit "procedure P(L: TStringList)" und dem Rumpf ABody.</summary>
 function Routine(const ABody: string): string;

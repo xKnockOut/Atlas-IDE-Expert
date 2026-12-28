@@ -53,10 +53,10 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.JsonRpc.TestSupport;
+  Atlas.Common.JsonRpc.TestSupport,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 const
   // Wurzel der Plattform: Die Pfade der Testunits entstehen mit PathDelim, auch unter FPC/Linux.

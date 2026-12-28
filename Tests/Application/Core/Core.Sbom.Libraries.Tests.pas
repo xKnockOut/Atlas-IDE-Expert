@@ -98,7 +98,8 @@ uses
   Atlas.Tests.FakeOsv,
   Adapters.Sbom.Files,
   Core.Sbom.Libraries,
-  Core.Sbom.Vulnerabilities;
+  Core.Sbom.Vulnerabilities,
+  Atlas.Common.Sbom.Settings;
 
 function DiskFiles: ISbomFiles;
 begin
@@ -216,14 +217,19 @@ end;
 procedure TCoreSbomLibrariesTests.DeniedLicenseGivesTheDeniedLevel;
 var
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mLibrary: TCheckLibrary;
 begin
   mSettings := FProject.SpringSettings('2.0.1', 'MIT OR GPL-3.0-only');
-  mSettings.SbomLicenseDeny := ['GPL-*'];
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.LicenseDeny := ['GPL-*'];
+  mSbom.StoreIn(mSettings);
   Assert.IsTrue(SpringOf(UsedWith(mSettings), mLibrary));
   Assert.AreEqual(Ord(TLicenseLevel.Allowed), Ord(mLibrary.Verdict.Level), 'MIT darf man wählen');
   mSettings := FProject.SpringSettings('2.0.1', 'GPL-3.0-only');
-  mSettings.SbomLicenseDeny := ['GPL-*'];
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.LicenseDeny := ['GPL-*'];
+  mSbom.StoreIn(mSettings);
   Assert.IsTrue(SpringOf(UsedWith(mSettings), mLibrary));
   Assert.AreEqual(Ord(TLicenseLevel.Denied), Ord(mLibrary.Verdict.Level));
   Assert.AreEqual('GPL-3.0-only', mLibrary.Verdict.Id);
@@ -233,10 +239,13 @@ end;
 procedure TCoreSbomLibrariesTests.ReviewLicenseGivesTheReviewLevel;
 var
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mLibrary: TCheckLibrary;
 begin
   mSettings := FProject.SpringSettings('2.0.1', 'LGPL-2.1-only');
-  mSettings.SbomLicenseReview := ['LGPL-*'];
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.LicenseReview := ['LGPL-*'];
+  mSbom.StoreIn(mSettings);
   Assert.IsTrue(SpringOf(UsedWith(mSettings), mLibrary));
   Assert.AreEqual(Ord(TLicenseLevel.Review), Ord(mLibrary.Verdict.Level));
   Assert.AreEqual('LGPL-*', mLibrary.Verdict.Pattern);
@@ -247,10 +256,13 @@ end;
 procedure TCoreSbomLibrariesTests.LibraryWithoutLicenseIsAllowed;
 var
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mLibrary: TCheckLibrary;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.SbomLicenseDeny := ['*-*'];
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.LicenseDeny := ['*-*'];
+  mSbom.StoreIn(mSettings);
   Assert.IsTrue(SpringOf(UsedWith(mSettings), mLibrary));
   Assert.AreEqual('', mLibrary.License);
   Assert.AreEqual(Ord(TLicenseLevel.Allowed), Ord(mLibrary.Verdict.Level));
@@ -259,6 +271,7 @@ end;
 procedure TCoreSbomLibrariesTests.FingerprintFollowsTheSettings;
 var
   mBase, mOther: TServerSettings;
+  mSbom: TSbomSettings;
   mPlain: string;
 begin
   mBase := FProject.SpringSettings('2.0.1', 'MIT');
@@ -267,10 +280,14 @@ begin
   mOther := FProject.SpringSettings('2.0.2', 'MIT');
   Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'Version');
   mOther := mBase;
-  mOther.SbomLicenseDeny := ['GPL-*'];
+  mSbom := TSbomSettings.From(mOther);
+  mSbom.LicenseDeny := ['GPL-*'];
+  mSbom.StoreIn(mOther);
   Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'deny');
   mOther := mBase;
-  mOther.SbomLicenseReview := ['MPL-*'];
+  mSbom := TSbomSettings.From(mOther);
+  mSbom.LicenseReview := ['MPL-*'];
+  mSbom.StoreIn(mOther);
   Assert.AreNotEqual(mPlain, (TCoreSbomLibraries.Create(mOther, Host) as ICheckLibraries).Fingerprint, 'review');
 end;
 
@@ -288,6 +305,7 @@ var
   mHold: ISbomHttp;
   mLibraries: ICheckLibraries;
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mFound: TArray<TSbomComponentCheck>;
 begin
   mHttp := TRecordingHttp.Create;
@@ -301,7 +319,9 @@ begin
   Assert.AreEqual('Spring', mFound[0].Component);
   Assert.IsTrue(mFound[0].Place.EndsWith('Spring'), mFound[0].Place);
   Assert.IsTrue(mHttp.Timeouts[0] <= TCoreSbomVulnerabilities.cCheckTimeoutSeconds * MSecsPerSec);
-  mSettings.SbomVulnerabilities := TSbomVulnerabilitySource.Off;
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.Vulnerabilities := TSbomVulnerabilitySource.Off;
+  mSbom.StoreIn(mSettings);
   mLibraries := TCoreSbomLibraries.Create(mSettings, TFakeOsv.Host(mHold));
   Assert.AreEqual(0, Integer(Length(mLibraries.Vulnerable(FProject.SourceFile))), 'ausgeschaltet');
   Assert.AreEqual(2, Integer(mHttp.Timeouts.Count));

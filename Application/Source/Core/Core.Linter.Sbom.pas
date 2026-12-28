@@ -38,7 +38,8 @@ uses
   Atlas.Common.Sbom.Root,
   Core.Linter.Output,
   Core.Linter.Settings,
-  Core.Sbom.Vulnerabilities;
+  Core.Sbom.Vulnerabilities,
+  Atlas.Common.Sbom.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -99,16 +100,21 @@ end;
 
 /// <summary>Einstellungen des Ordners ARoot; --vulnerabilities geht sbom.vulnerabilities vor.</summary>
 function SettingsOf(const AOptions: TCommandLineOptions; const ARoot: string): TServerSettings;
+var
+  mSbom: TSbomSettings;
 begin
   Result := TLinterSettings.Load(ARoot);
+  if AOptions.SbomVulnerabilities = '' then
+  begin
+    Exit;
+  end;
+  mSbom := TSbomSettings.From(Result);
+  mSbom.Vulnerabilities := TSbomVulnerabilitySource.Off;
   if SameText(AOptions.SbomVulnerabilities, cOsv) then
   begin
-    Result.SbomVulnerabilities := TSbomVulnerabilitySource.Osv;
-  end
-  else if AOptions.SbomVulnerabilities <> '' then
-  begin
-    Result.SbomVulnerabilities := TSbomVulnerabilitySource.Off;
+    mSbom.Vulnerabilities := TSbomVulnerabilitySource.Osv;
   end;
+  mSbom.StoreIn(Result);
 end;
 
 { TLinterSbom }

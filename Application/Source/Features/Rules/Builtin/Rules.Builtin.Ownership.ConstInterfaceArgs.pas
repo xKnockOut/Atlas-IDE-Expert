@@ -45,7 +45,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Signatures,
   Atlas.Common.Pascal.ParamOwnership,
@@ -58,7 +57,8 @@ uses
   Rules.Derived,
   Rules.TypedScope,
   Rules.Builtin.TypeMismatch.ProcShapes,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

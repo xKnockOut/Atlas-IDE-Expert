@@ -9,7 +9,6 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Pascal.Contract,
   Core.Linter.FileCheck,
@@ -63,7 +62,9 @@ uses
   Atlas.Common.Checks.Memory,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Projects.Contract.Group,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Findings.Contract;
 
 /// <summary>Treffer der Regel ARuleId in Zeile ALine (ab 0).</summary>
 function FindingAt(const ARuleId: string; ALine: Integer): TRuleFinding;

@@ -47,11 +47,11 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Editing.TestDrafts,
-  Editing.TestFromDebug;
+  Editing.TestFromDebug,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 const
   cGewichtFile = 'C:\P\Quelle\Gewichte.pas';

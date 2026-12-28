@@ -25,7 +25,6 @@ implementation
 uses
   System.JSON,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.DeclaredTypes,
@@ -35,7 +34,8 @@ uses
   Rules.Builtin.Concurrency.Syntax,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Concurrency.Threads.Shared;
+  Rules.Builtin.Concurrency.Threads.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TThreadResumeSuspendRule }
 function TThreadResumeSuspendRule.Descriptor: TRuleDescriptor;

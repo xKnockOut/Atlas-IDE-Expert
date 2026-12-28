@@ -64,7 +64,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.TestSupport,
   Atlas.Common.Architecture.Adapters.GroupFiles,
   Atlas.Common.Projects.Contract.Group,
@@ -76,7 +75,8 @@ uses
   Rules.Contract,
   Rules.Engine,
   Rules.Trees,
-  Rules.Builtin.OpenTools.ModalInCallback;
+  Rules.Builtin.OpenTools.ModalInCallback,
+  Atlas.Common.Severity.Contract;
 
 const
   cRunnerFile = 'Runner.pas';

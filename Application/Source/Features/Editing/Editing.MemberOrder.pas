@@ -19,7 +19,7 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Configuration.Contract;
+  Editing.Contract.CodeActions;
 
 type
   TMemberOrder = class

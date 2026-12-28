@@ -8,7 +8,6 @@ uses
   DUnitX.TestFramework,
   Lsp.Completion.TestSupport,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Lsp.Completion;
 
 type
@@ -84,7 +83,8 @@ uses
   Atlas.Common.Semantics.AssignFields,
   Lsp.CompletionCollector,
   Lsp.Completion.Details,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Pascal.Contract;
 
 const
   cEventsUnitBasis =

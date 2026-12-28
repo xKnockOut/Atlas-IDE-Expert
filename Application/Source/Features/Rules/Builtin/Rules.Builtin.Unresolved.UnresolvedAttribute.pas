@@ -35,7 +35,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Lines,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Semantics.NameResolver,

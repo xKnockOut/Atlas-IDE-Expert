@@ -151,7 +151,8 @@ uses
   Atlas.Tests.Benchmark,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Exceptions.Shared;
+  Rules.Builtin.Exceptions.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   cCatchAllOn = '{ "rules": { "catch-all-without-raise": "warning" } }';

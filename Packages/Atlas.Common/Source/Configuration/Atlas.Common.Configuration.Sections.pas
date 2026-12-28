@@ -10,6 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Configuration.Reader;
 
 type
@@ -28,6 +29,18 @@ type
     class function All: TArray<TConfigurationSection>; static;
   end;
 
+  /// <summary>Liest den Wert AValue des Glieds AKey eines Abschnitts in dessen Werte.</summary>
+  TConfigurationMemberRead<T: record> = procedure(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+    var AValues: T);
+
+  /// <summary>Glied eines Abschnitts mit eigener Leseroutine.</summary>
+  TConfigurationMember<T: record> = record
+    Key: string;
+    Read: TConfigurationMemberRead<T>;
+    /// <summary>Glied AKey, das ARead liest.</summary>
+    constructor Create(const AKey: string; ARead: TConfigurationMemberRead<T>);
+  end;
+
   /// <summary>Werte T eines Abschnitts in TServerSettings.Parts. Ein abgelegter Stand ändert sich nie; Put ersetzt
   /// ihn, Kopien der Einstellungen behalten den alten.</summary>
   TConfigurationPart<T: record> = class(TInterfacedObject, IConfigurationPart)
@@ -42,6 +55,17 @@ type
     /// <summary>Werte des Abschnitts ASection aus ASettings; False ohne ihn. EInvalidCast, wenn er mit einem anderen
     /// Typ abgelegt ist.</summary>
     class function TryGet(const ASettings: TServerSettings; const ASection: string; out AValue: T): Boolean; static;
+    /// <summary>Werte des Abschnitts ASection aus ASettings; ADefault, wenn keine Ebene ihn nennt.</summary>
+    class function Get(const ASettings: TServerSettings; const ASection: string; const ADefault: T): T; static;
+    /// <summary>Liest das Glied AIndex mit dem passenden Leser aus AMembers; False,
+    /// wenn keiner den Namen kennt.</summary>
+    class function ReadMember(AReader: TConfigurationReader; ANode: TJsonNode; AIndex: Integer;
+      const AMembers: array of TConfigurationMember<T>; var AValues: T): Boolean; static;
+    /// <summary>Liest das Objekt ANode des Abschnitts ASection in AValues: Schalter aus AFlags, feste Werte aus
+    /// AChoices, übrige Glieder aus AMembers; andere Schlüssel meldet es als unbekannt.</summary>
+    class procedure Read(AReader: TConfigurationReader; ANode: TJsonNode; const ASection: string;
+      const AFlags: array of TFlagOption; const AChoices: array of TChoiceOption;
+      const AMembers: array of TConfigurationMember<T>; var AValues: T); static;
     /// <summary>Legt AValue als Abschnitt ASection in ASettings ab.</summary>
     class procedure Put(var ASettings: TServerSettings; const ASection: string; const AValue: T); static;
     /// <summary>Werte des Abschnitts.</summary>
@@ -69,6 +93,14 @@ end;
 class function TConfigurationSections.All: TArray<TConfigurationSection>;
 begin
   Result := FSections;
+end;
+
+{ TConfigurationMember<T> }
+
+constructor TConfigurationMember<T>.Create(const AKey: string; ARead: TConfigurationMemberRead<T>);
+begin
+  Key := AKey;
+  Read := ARead;
 end;
 
 { TConfigurationPart<T> }
@@ -100,6 +132,54 @@ begin
   end;
   AValue := Default(T);
   Result := False;
+end;
+
+class function TConfigurationPart<T>.Get(const ASettings: TServerSettings; const ASection: string;
+  const ADefault: T): T;
+var
+  mValue: T;
+begin
+  Result := ADefault;
+  if TryGet(ASettings, ASection, mValue) then
+  begin
+    Result := mValue;
+  end;
+end;
+
+class function TConfigurationPart<T>.ReadMember(AReader: TConfigurationReader; ANode: TJsonNode; AIndex: Integer;
+  const AMembers: array of TConfigurationMember<T>; var AValues: T): Boolean;
+var
+  mMember: TConfigurationMember<T>;
+begin
+  Result := False;
+  for mMember in AMembers do
+  begin
+    if mMember.Key = ANode.Keys[AIndex] then
+    begin
+      mMember.Read(AReader, ANode[AIndex], mMember.Key, AValues);
+      Exit(True);
+    end;
+  end;
+end;
+
+class procedure TConfigurationPart<T>.Read(AReader: TConfigurationReader; ANode: TJsonNode; const ASection: string;
+  const AFlags: array of TFlagOption; const AChoices: array of TChoiceOption;
+  const AMembers: array of TConfigurationMember<T>; var AValues: T);
+var
+  mIndex: Integer;
+begin
+  if not AReader.ExpectObject(ANode, ASection) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to ANode.Count - 1 do
+  begin
+    if not AReader.ReadFlag(ANode, mIndex, AFlags) and not AReader.ReadChoice(ANode, mIndex, ASection, AChoices) and
+      not ReadMember(AReader, ANode, mIndex, AMembers, AValues) then
+    begin
+      AReader.ReportUnknown(ANode, mIndex, ASection);
+    end;
+  end;
 end;
 
 class procedure TConfigurationPart<T>.Put(var ASettings: TServerSettings; const ASection: string; const AValue: T);

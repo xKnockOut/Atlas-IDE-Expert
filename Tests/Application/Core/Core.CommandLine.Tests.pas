@@ -110,7 +110,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Monitor.Commands,

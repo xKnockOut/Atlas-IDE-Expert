@@ -33,7 +33,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Mcp.Server,
-  Mcp.IndexTools;
+  Mcp.IndexTools,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 type
   /// <summary>Geänderte Datei für prepare_commit mit den Befunden in geänderten Zeilen.</summary>
@@ -629,8 +630,8 @@ begin
   UseLanguage;
   mName := Argument(AArguments, 'name');
   mSettings := FSettings();
-  mFolder := TestFolderText(mSettings.TestUnits);
-  mProject := mSettings.TestUnits.Project;
+  mFolder := TestFolderText(TTestUnitSettings.From(mSettings));
+  mProject := TTestUnitSettings.From(mSettings).Project;
   if mProject = '' then
   begin
     mProject := Say('automatisch erkannt', 'detected automatically');
@@ -642,7 +643,7 @@ begin
     'Test unit name: %s ({unit} = unit under test). Folder for new test units: %s. Test project: %s.' + sLineBreak +
     'DUnitX: [TestFixture] per class, [Test] per method, Assert.AreEqual(Expected, Actual), register the fixture ' +
     'with TDUnitX.RegisterTestFixture in initialization; a new test unit also goes into the test project (.dpr ' +
-    'and .dproj).'), [mSettings.TestUnits.Pattern, mFolder, mProject]);
+    'and .dproj).'), [TTestUnitSettings.From(mSettings).Pattern, mFolder, mProject]);
   mSteps := Say(
     '1. Lege Testmethoden für normale Fälle, Grenzfälle und Fehlerfälle an; vorhandene Tests (unten) nicht doppeln.' +
     sLineBreak + '2. Schreibe sie in die passende Testunit nach den Konventionen unten.' + sLineBreak,

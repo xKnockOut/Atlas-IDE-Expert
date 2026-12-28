@@ -55,7 +55,9 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
-  Atlas.Common.Configuration.Internals.ScopeData;
+  Atlas.Common.Configuration.Internals.ScopeData,
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 { TConfigurationScopesTests }
 
@@ -259,8 +261,8 @@ begin
   Assert.AreEqual('', mSettings.Project);
   Assert.AreEqual(1, Integer(Length(mSettings.Exclude)));
   Assert.AreEqual('Generated/**', mSettings.Exclude[0]);
-  Assert.AreEqual('', mSettings.TestUnits.Folder);
-  Assert.AreEqual('Tests\Tests.dproj', mSettings.TestUnits.Project);
+  Assert.AreEqual('', TTestUnitSettings.From(mSettings).Folder);
+  Assert.AreEqual('Tests\Tests.dproj', TTestUnitSettings.From(mSettings).Project);
   Assert.AreEqual(0, Integer(Length(mSettings.IndexExclude)));
   Assert.AreEqual(1, Integer(Length(mSettings.Overrides)));
   Assert.AreEqual(1, Integer(Length(mSettings.Overrides[0].Files)));

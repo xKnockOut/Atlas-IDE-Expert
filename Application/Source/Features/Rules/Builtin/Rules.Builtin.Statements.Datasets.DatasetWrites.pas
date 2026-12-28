@@ -44,7 +44,6 @@ uses
   System.StrUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Text.Lines,
@@ -52,7 +51,8 @@ uses
   Rules.Trees,
   Rules.Builtin.Fixes.Shared,
   Rules.Builtin.Statements.Datasets.Shared,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Common.Severity.Contract;
 
 const
   cDatasetEditMethods: array[0..2] of string = ('Edit', 'Append', 'Insert');

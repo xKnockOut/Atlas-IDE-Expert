@@ -19,7 +19,8 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Editing.SmartIndent;
+  Editing.SmartIndent,
+  Editing.SmartIndent.Settings;
 
 type
   /// <summary>Optionen für AUri mit den Editor-Optionen AEditorOptions (nil = keine); False, wenn "smartIndent"

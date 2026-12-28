@@ -29,7 +29,6 @@ uses
   Rules.Registry,
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclaredTypes,
@@ -37,7 +36,8 @@ uses
   Rules.Builtin.Expressions.Tokens,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Expressions.Shared;
+  Rules.Builtin.Expressions.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TOperatorPrecedenceRule }
 function TOperatorPrecedenceRule.Descriptor: TRuleDescriptor;

@@ -53,7 +53,8 @@ uses
   Mcp.Server,
   Mcp.DocsIndex,
   Mcp.DocsTools,
-  Shell.Composition.Mcp;
+  Shell.Composition.Mcp,
+  Atlas.Common.Severity.Contract;
 
 function RequestFor(const AJson: string): TMcpDocsRequest;
 var

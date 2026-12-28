@@ -118,7 +118,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -133,7 +132,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.TypeDeclarations.Shared;
+  Rules.Builtin.TypeDeclarations.Shared,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit Messages mit einigen Nachrichtennummern und TMessage.</summary>
 function MessagesIndex: ISymbolIndex;

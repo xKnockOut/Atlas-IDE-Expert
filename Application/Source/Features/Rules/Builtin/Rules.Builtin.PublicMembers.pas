@@ -68,7 +68,6 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor.TypeText,
   Atlas.Common.Pascal.Contract,
@@ -89,7 +88,8 @@ uses
   Rules.Trees,
   Rules.Builtin.PublicMembers.Verdicts,
   Rules.Builtin.PublicMembers.Files,
-  Rules.Builtin.PublicMembers.Area;
+  Rules.Builtin.PublicMembers.Area,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

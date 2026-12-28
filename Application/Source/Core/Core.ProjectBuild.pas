@@ -109,7 +109,8 @@ uses
   Atlas.Text.Files,
   Atlas.Text.LogMarks,
   Core.Compiler,
-  Core.ProjectInstallation;
+  Core.ProjectInstallation,
+  Atlas.Common.Compiler.Settings;
 
 /// <summary>Liegt APath in AFolder oder ist es AFolder? ARelative dann relativ dazu ('' = AFolder selbst).</summary>
 function RelativeIn(const AFolder, APath: string; out ARelative: string): Boolean;
@@ -391,13 +392,13 @@ begin
   mInstallation := TProjectInstallation.Choose(ARequest.Project, mSettings.DelphiVersion, AHost.Factories);
   // compiler.backend "off": auch kein Probelauf des Compilers.
   if not CommandOf(ARequest, mInstallation, AHost.Lacking, mCommand, Result.RepositorySources) or
-    (mSettings.Compiler.Backend = TCompilerBackendSetting.Off) then
+    (TCompilerSettings.From(mSettings).Backend = TCompilerBackendSetting.Off) then
   begin
     Exit;
   end;
   mEditions := TCoreCompilerEditions.Create(AHost.NewProcess(), AHost.Logger, AHost.EditionsFile);
   try
-    if not TCompilerBackends.Choose(mSettings.Compiler.Backend,
+    if not TCompilerBackends.Choose(TCompilerSettings.From(mSettings).Backend,
       mEditions.Resolve(mInstallation.BdsRoot, mInstallation.Version, mCommand.Executable)).Usable then
     begin
       Exit;

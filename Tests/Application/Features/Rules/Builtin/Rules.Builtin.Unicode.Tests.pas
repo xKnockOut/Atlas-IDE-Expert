@@ -134,7 +134,8 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Unicode.Runs;
+  Rules.Builtin.Unicode.Runs,
+  Atlas.Common.Severity.Contract;
 
 function UnitWith(const ABody: string): string;
 begin

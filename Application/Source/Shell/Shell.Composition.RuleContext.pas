@@ -100,7 +100,8 @@ uses
   Rules.Builtin,
   Core.Workspace.RuleProjects,
   Shell.Composition.CheckRefactorings,
-  Atlas.Common.Checks.Memory;
+  Atlas.Common.Checks.Memory,
+  Rules.Checks.Settings;
 
 { TShellRuleContext }
 
@@ -315,7 +316,7 @@ begin
   begin
     Exit;
   end;
-  mState := Ord(AContext.Settings.RuleChecksEnabled);
+  mState := Ord(TRuleCheckSettings.From(AContext.Settings).Enabled);
   LogRuleChecksState(mState);
   if mState = 0 then
   begin

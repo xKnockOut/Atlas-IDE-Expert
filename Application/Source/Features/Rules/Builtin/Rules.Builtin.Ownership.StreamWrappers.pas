@@ -43,7 +43,6 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
@@ -54,7 +53,8 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Derived,
   Rules.Trees,
-  Rules.Builtin.Ownership.LocalObjects;
+  Rules.Builtin.Ownership.LocalObjects,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

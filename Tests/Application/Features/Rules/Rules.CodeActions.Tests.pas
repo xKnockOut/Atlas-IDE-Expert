@@ -51,13 +51,13 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Rules.Engine,
   Atlas.Common.CodeActions.Contract,
   Rules.CodeActions,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Suppressions,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cLB = #13#10;

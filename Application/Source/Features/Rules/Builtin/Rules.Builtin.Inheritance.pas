@@ -143,13 +143,13 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Builtin.Naming,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Findings.Contract,
-  Rules.Related;
+  Rules.Related,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

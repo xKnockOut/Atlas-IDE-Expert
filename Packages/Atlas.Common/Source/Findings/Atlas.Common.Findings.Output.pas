@@ -29,9 +29,9 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Baseline;
+  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Treffer einer geprüften Datei.</summary>

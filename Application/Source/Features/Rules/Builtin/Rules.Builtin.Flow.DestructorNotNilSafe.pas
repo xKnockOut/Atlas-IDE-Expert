@@ -31,7 +31,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Derived,
   Rules.Builtin.Flow.Shared,
@@ -39,7 +38,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -21,7 +21,8 @@ uses
   Editing.Contract.Extract,
   Editing.Contract.MethodOrder,
   Editing.Contract.MethodWithoutSelf,
-  Editing.Contract.SlashCommands;
+  Editing.Contract.SlashCommands,
+  Atlas.Common.Semantics.Contract;
 
 type
   /// <summary>ICheckClassRefactorings über die Klassen-Aktionen von Editing.</summary>
@@ -126,8 +127,7 @@ type
 implementation
 
 uses
-  Editing.Contract,
-  Atlas.Common.Semantics.Contract;
+  Editing.Contract;
 
 { TCheckClassRefactoringsAdapter }
 

@@ -85,7 +85,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Registry,
   Atlas.Common.Documents.TextChanges,
@@ -93,7 +92,8 @@ uses
   Rules.Builtin.Migration.Shared,
   Rules.Builtin.Migration.Win64,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Routine Pruefen mit den Deklarationen ADecls (var-Abschnitt) und den Anweisungen ABody.</summary>
 function Routine(const ADecls, ABody: string): string;

@@ -17,8 +17,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Compiler.Edition;
+  Atlas.Common.Compiler.Edition,
+  Atlas.Common.Compiler.Settings;
 
 type
   {$SCOPEDENUMS ON}

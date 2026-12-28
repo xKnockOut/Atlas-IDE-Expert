@@ -86,10 +86,10 @@ uses
   System.IOUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.BulkFix,
-  Atlas.Common.Findings.BulkFix.TestSupport;
+  Atlas.Common.Findings.BulkFix.TestSupport,
+  Atlas.Common.Severity.Contract;
 
 const
   cRule = 'x-rule';

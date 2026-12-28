@@ -29,7 +29,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Query.Contract,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Semantics.References.Settings;
 
 type
   /// <summary>Eingaben einer Abfrage-Datenquelle (TQueryRequests.Source).</summary>
@@ -96,7 +97,9 @@ uses
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Common.Query.Settings,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -241,8 +244,8 @@ begin
   end;
   mAnswer := TJSONObject.Create;
   try
-    mAnswer.AddPair('enabled', TJSONBool.Create(mSettings.QueryEnabled));
-    if mSettings.QueryEnabled then
+    mAnswer.AddPair('enabled', TJSONBool.Create(TQuerySettings.From(mSettings).Enabled));
+    if TQuerySettings.From(mSettings).Enabled then
     begin
       mResult := FQueries.Execute(RequestOf(AParams, ACancellation));
       if (ACancellation <> nil) and ACancellation.IsCancellationRequested then
@@ -278,10 +281,10 @@ begin
   end;
   mAnswer := TJSONObject.Create;
   try
-    mAnswer.AddPair('enabled', TJSONBool.Create(mSettings.QueryEnabled));
-    if mSettings.QueryEnabled then
+    mAnswer.AddPair('enabled', TJSONBool.Create(TQuerySettings.From(mSettings).Enabled));
+    if TQuerySettings.From(mSettings).Enabled then
     begin
-      mValue := TJSONObject.ParseJSONValue(TQueryOutput.CatalogJson(mSettings.Queries));
+      mValue := TJSONObject.ParseJSONValue(TQueryOutput.CatalogJson(TSavedQuerySettings.From(mSettings).Items));
       if mValue = nil then
       begin
         raise EJsonRpcError.Create(TJsonRpcErrorCode.cInternalError, cTexts[TQueryText.CatalogIsNotValidJSON].Text);

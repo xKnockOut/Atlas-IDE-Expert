@@ -47,12 +47,12 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.ExitPoints;
+  Lsp.ExitPoints,
+  Lsp.Highlight.Settings;
 
 const
   cLB = #13#10;

@@ -17,7 +17,8 @@ uses
   Atlas.Common.Findings.Output,
   Atlas.Common.Todos.Contract,
   Mcp.Contract,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Severity.Contract;
 
 type
   TMcpCheckTools = class

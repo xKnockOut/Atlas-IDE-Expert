@@ -51,7 +51,8 @@ uses
   Core.VersionControlChanges,
   Atlas.Tests.McpWorkspace,
   Atlas.Tests.TempFolder,
-  Shell.Composition.Platform;
+  Shell.Composition.Platform,
+  Atlas.Common.Testing.Settings;
 
 function PlatformAccess: TCoreVcsAccess;
 begin
@@ -98,9 +99,12 @@ procedure TMcpAffectedTestsAdapterTests.OffGivesReason;
 var
   mSettings: TServerSettings;
   mError: string;
+  mTests: TTestsSettings;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.Tests.Affected := False;
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := False;
+  mTests.StoreIn(mSettings);
   Assert.IsFalse(Report(mSettings, '', mError));
   Assert.AreEqual(TCoreAffectedTests.OffMessage, mError);
 end;
@@ -109,9 +113,12 @@ procedure TMcpAffectedTestsAdapterTests.UnknownFormatGivesChoice;
 var
   mSettings: TServerSettings;
   mError: string;
+  mTests: TTestsSettings;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.Tests.Affected := True;
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := True;
+  mTests.StoreIn(mSettings);
   Assert.IsFalse(Report(mSettings, 'xml', mError));
   Assert.Contains(mError, 'dunitx');
 end;
@@ -120,9 +127,12 @@ procedure TMcpAffectedTestsAdapterTests.WithoutWorkingCopyGivesReason;
 var
   mSettings: TServerSettings;
   mError: string;
+  mTests: TTestsSettings;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.Tests.Affected := True;
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := True;
+  mTests.StoreIn(mSettings);
   Assert.IsFalse(Report(mSettings, 'json', mError));
   Assert.Contains(mError, 'SVN');
 end;
@@ -134,9 +144,12 @@ var
   mIndex: ISymbolIndex;
   mGraph: TUsesGraphService;
   mQuery: TMcpAffectedQuery;
+  mTests: TTestsSettings;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.Tests.Affected := True;
+  mTests := TTestsSettings.From(mSettings);
+  mTests.Affected := True;
+  mTests.StoreIn(mSettings);
   mIndex := TSymbolIndex.Create;
   mIndex.AddUnit(UsesUnit('Kasse', nil, nil));
   mIndex.AddUnit(UsesUnit('Kasse.Tests', nil, ['Kasse']));

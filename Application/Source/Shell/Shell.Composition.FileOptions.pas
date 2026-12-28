@@ -97,7 +97,12 @@ uses
   Atlas.Common.Projects.EditorConfig,
   Editing.SmartIndent.Protocol,
   Atlas.Common.Pascal.TypeComments,
-  Core.Workspace;
+  Core.Workspace,
+  Editing.SmartIndent.Settings,
+  Editing.LearnedSuggestions.Settings,
+  Atlas.Common.Semantics.Contract,
+  Atlas.Common.Semantics.ClassCompletion.Settings,
+  Editing.SlashCommands.Settings;
 
 { TShellFileOptions }
 
@@ -162,8 +167,8 @@ var
   mSettings: TServerSettings;
 begin
   mSettings := FSettings.SettingsFor(AUri);
-  Result := mSettings.SlashCommands;
-  ADisabled := mSettings.SlashCommandsDisabled;
+  Result := TSlashCommandSettings.From(mSettings).Enabled;
+  ADisabled := TSlashCommandSettings.From(mSettings).Disabled;
   if not mSettings.UsesCommand then
   begin
     ADisabled := ADisabled + ['uses'];
@@ -193,7 +198,7 @@ end;
 function TShellFileOptions.SmartIndentFor(const AUri: string; const AEditorOptions: TJSONValue;
   out AOptions: TSmartIndentOptions): Boolean;
 begin
-  Result := TSmartIndentProtocol.OptionsFrom(FSettings.SettingsFor(AUri).SmartIndent,
+  Result := TSmartIndentProtocol.OptionsFrom(TSmartIndentSettings.From(FSettings.SettingsFor(AUri)),
     ResolvedFormatStyleWith(AUri, AEditorOptions), AOptions);
   if AOptions.AfterThenDo = TThenDoIndent.Auto then
   begin
@@ -239,7 +244,7 @@ function TShellFileOptions.MethodOrderFor(const AUri: string): TMethodOrderOptio
 var
   mSettings: TClassCompletionSettings;
 begin
-  mSettings := FSettings.SettingsFor(AUri).ClassCompletion;
+  mSettings := TClassCompletionSection.From(FSettings.SettingsFor(AUri));
   Result := TMethodOrderOptions.Create(TMethodPlacement.Grouped);
   Result.LifecycleFirst := mSettings.LifecycleFirst;
   Result.BlankLines := mSettings.BlankLines;
@@ -255,7 +260,7 @@ begin
   mStyle := ResolvedFormatStyleWith(AUri, AEditorOptions);
   Result.IndentSize := mStyle.IndentSize;
   Result.UseTabs := mStyle.UseTabs;
-  Result.Team := FSettings.SettingsFor(AUri).Suggestions.Patterns;
+  Result.Team := TSuggestionSettings.From(FSettings.SettingsFor(AUri)).Patterns;
 end;
 
 function TShellFileOptions.PasteAsFor(const AUri: string; const AEditorOptions: TJSONValue): TPasteAsOptions;

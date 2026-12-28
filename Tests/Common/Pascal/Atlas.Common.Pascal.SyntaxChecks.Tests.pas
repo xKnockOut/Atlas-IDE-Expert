@@ -103,7 +103,8 @@ uses
   Atlas.Common.Pascal.Parser,
   Rules.Checker,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 function Lines(const ALines: array of string): string;
 begin

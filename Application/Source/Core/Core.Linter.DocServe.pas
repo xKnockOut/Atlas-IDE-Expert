@@ -58,7 +58,8 @@ uses
   Atlas.Common.Localization.Texts,
   Core.Linter.Output,
   Core.Linter.Settings,
-  Core.Linter.Files;
+  Core.Linter.Files,
+  Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -187,7 +188,7 @@ begin
     end;
     mProject := TLinterProjectIndex.Create(AOptions, mTarget, mSettings, AHost);
     // Der Server übernimmt mProject, auch wenn sein Konstruktor scheitert (Destroy gibt es frei).
-    AServer := TLinterDocServer.Create(mProject, mTarget.Title, mSettings.Hints.XmlDocAtBody, mListener);
+    AServer := TLinterDocServer.Create(mProject, mTarget.Title, THintSettings.From(mSettings).XmlDocAtBody, mListener);
     Result := TFindingsOutput.cExitClean;
   except
     on E: Exception do

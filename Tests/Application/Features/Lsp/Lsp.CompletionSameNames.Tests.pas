@@ -38,7 +38,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Parser,
@@ -47,7 +46,8 @@ uses
   Lsp.CompletionSameNames,
   Lsp.Completion,
   Lsp.Completion.TestSupport,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Completion.Settings;
 
 const
   cUnitWindows =

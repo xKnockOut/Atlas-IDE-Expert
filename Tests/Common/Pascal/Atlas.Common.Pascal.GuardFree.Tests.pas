@@ -31,9 +31,9 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.GuardFree,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract;
 
 /// <summary>Routine mit AVar im var-Abschnitt; AStatement steht in Zeile 4, ARest danach.</summary>
 function Source(const AVar, AStatement, ARest: string): string;

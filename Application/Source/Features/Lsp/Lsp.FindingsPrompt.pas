@@ -43,10 +43,10 @@ uses
   System.Generics.Collections,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Configuration.Parser,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

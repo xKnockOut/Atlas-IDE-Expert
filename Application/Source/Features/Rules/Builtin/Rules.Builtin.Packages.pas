@@ -41,11 +41,11 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Projects.Contract.UnitLookup;
+  Atlas.Common.Projects.Contract.UnitLookup,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

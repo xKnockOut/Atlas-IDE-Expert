@@ -45,9 +45,9 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileBatch,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Pascal.Contract;
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Warum ein Treffer nicht korrigiert wurde.</summary>

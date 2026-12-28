@@ -33,7 +33,6 @@ uses
   Rules.Registry,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
@@ -42,7 +41,8 @@ uses
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Common.Severity.Contract;
 
 const
   cManagedBuiltins: array[0..6] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString', 'RawByteString',

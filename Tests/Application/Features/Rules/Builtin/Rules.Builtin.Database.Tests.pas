@@ -67,7 +67,8 @@ uses
   Atlas.Tests.RuleAssert,
   Rules.Profiles,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Database.Sql;
+  Rules.Builtin.Database.Sql,
+  Atlas.Common.Severity.Contract;
 
 function Body(const AStatements: string): string;
 begin

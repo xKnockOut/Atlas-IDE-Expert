@@ -66,11 +66,11 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.IncludeFiles,
   Atlas.Common.Pascal.CompilerSwitches,
   Atlas.Common.Documents.Uris,
-  Core.Workspace;
+  Core.Workspace,
+  Lsp.Directives.Settings;
 
 /// <summary>Bedingte Symbole aus ADefines ohne Vorgaben des Compilers und ohne Schalterstände.</summary>
 function OwnDefines(const ADefines, APredefined: TArray<string>): TArray<string>;
@@ -163,7 +163,7 @@ var
   mProject: TProjectInfo;
   mDefines, mPredefined, mIncludePaths: TArray<string>;
 begin
-  mSettings := FSettings.SettingsFor(AUri).Directives;
+  mSettings := TDirectiveSettings.From(FSettings.SettingsFor(AUri));
   Result := TConditionalContext.Default;
   Result.CompletionEnabled := mSettings.Completion;
   Result.HoverEnabled := mSettings.Hover;

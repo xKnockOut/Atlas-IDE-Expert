@@ -126,7 +126,6 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Completion.Contract,
@@ -134,7 +133,8 @@ uses
   Editing.Completion.Slash,
   Editing.Completion.Declare,
   Editing.Completion.Properties,
-  Atlas.Tests.LspRules;
+  Atlas.Tests.LspRules,
+  Atlas.Common.Completion.Settings;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

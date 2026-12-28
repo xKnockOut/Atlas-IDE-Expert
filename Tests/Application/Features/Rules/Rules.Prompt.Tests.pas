@@ -35,12 +35,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Catalog,
   Rules.Prompt,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Text mit ACount Zeilen "z1" bis "zN".</summary>
 function Numbered(ACount: Integer): string;

@@ -45,7 +45,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Builtin,
   Rules.Builtin.UnsafeCode,
@@ -53,7 +52,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cKunde = 'type'#10'  TKunde = class'#10'  end;'#10'  IKunde = interface'#10'  end;'#10;

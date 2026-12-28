@@ -74,7 +74,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Configuration.TestSupport,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cOther = 'unit Andere;'#13#10#13#10'interface'#13#10#13#10'procedure Mach;'#13#10#13#10'implementation'#13#10#13#10 +

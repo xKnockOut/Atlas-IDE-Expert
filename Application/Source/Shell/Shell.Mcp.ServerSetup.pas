@@ -52,7 +52,12 @@ uses
   Shell.Mcp.RefactorSources,
   Mcp.Tools,
   Mcp.Tools.Changes,
-  Mcp.Tools.Conventions;
+  Mcp.Tools.Conventions,
+  Atlas.Common.Semantics.Navigation.Settings,
+  Atlas.Common.Testing.Settings,
+  Atlas.Common.Architecture.Settings,
+  Atlas.Common.Hotspots.Settings,
+  Atlas.Common.Query.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -70,24 +75,24 @@ begin
   mOff := TList<string>.Create;
   try
     mOff.AddRange(TMcpSettings.From(ASettings).DisabledTools);
-    if not ASettings.ArchitectureEnabled then
+    if not TArchitectureSettings.From(ASettings).Enabled then
     begin
       mOff.Add('get_architecture');
     end;
-    if not ASettings.HotspotsEnabled then
+    if not THotspotSettings.From(ASettings).Enabled then
     begin
       mOff.Add('get_hotspots');
     end;
-    if not ASettings.Navigation.SymbolPath then
+    if not TNavigationSettings.From(ASettings).SymbolPath then
     begin
       mOff.Add('find_path');
     end;
     // Betroffene Tests (#1353).
-    if not ASettings.Tests.Affected then
+    if not TTestsSettings.From(ASettings).Affected then
     begin
       mOff.Add('get_affected_tests');
     end;
-    if not ASettings.QueryEnabled then
+    if not TQuerySettings.From(ASettings).Enabled then
     begin
       mOff.Add('query_code');
     end;

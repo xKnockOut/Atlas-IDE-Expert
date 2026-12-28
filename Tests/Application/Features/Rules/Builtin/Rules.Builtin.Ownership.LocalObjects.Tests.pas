@@ -57,14 +57,14 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Configuration.Contract,
   Rules.Builtin.Ownership.LocalObjects,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Index.Contract,
   Atlas.Tests.SymbolIndex,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.SourceText,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit mit der Routine Lauf (Variablen AVars, Rumpf ABody) und einer eigenen Klasse TProtokoll.</summary>
 function Source(const AVars, ABody: string): string;

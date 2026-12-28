@@ -63,7 +63,6 @@ procedure RegisterTodoRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
@@ -78,7 +77,8 @@ uses
   Atlas.Common.Todos.Report,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -203,7 +203,8 @@ uses
   Core.Commands.Index,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Common.Projects.Conditionals.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -622,7 +623,7 @@ end;
 function TShellServerCommands.ExternalConditionalsOf(const AProject: string): TArray<string>;
 begin
   // Ohne geladenes Projekt gibt es keine Symbole von außen.
-  Result := SettingsOf(AProject).ConditionalsExternal;
+  Result := TConditionalSettings.From(SettingsOf(AProject)).External;
 end;
 
 function TShellServerCommands.RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;

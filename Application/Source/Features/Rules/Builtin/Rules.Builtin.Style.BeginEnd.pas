@@ -41,7 +41,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Arrays,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

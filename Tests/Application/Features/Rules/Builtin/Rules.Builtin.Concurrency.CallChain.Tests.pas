@@ -106,7 +106,8 @@ uses
   Rules.Trees,
   Rules.Builtin.Concurrency.MainThread,
   Rules.Builtin.Concurrency.EntryPoints,
-  Rules.Builtin.Concurrency.IoCalls;
+  Rules.Builtin.Concurrency.IoCalls,
+  Atlas.Common.Severity.Contract;
 
 const
   cAdvice = ' Besser die Arbeit mit TTask.Run auslagern und das Ergebnis über TThread.Queue melden.';

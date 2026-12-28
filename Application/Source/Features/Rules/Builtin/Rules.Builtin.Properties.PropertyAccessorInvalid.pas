@@ -28,7 +28,6 @@ uses
   Rules.Registry,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
@@ -40,7 +39,8 @@ uses
   Atlas.Common.ClassActions.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Properties.Shared;
+  Rules.Builtin.Properties.Shared,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

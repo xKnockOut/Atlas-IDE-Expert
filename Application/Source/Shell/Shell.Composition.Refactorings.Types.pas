@@ -52,7 +52,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Contract,
@@ -69,7 +68,8 @@ uses
   Editing.TypeAlias.Protocol,
   Lsp.EnumTables,
   Editing.Overloads.Protocol,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Semantics.Contract;
 
 type
 {$SCOPEDENUMS ON}

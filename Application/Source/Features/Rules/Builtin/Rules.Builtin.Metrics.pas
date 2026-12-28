@@ -92,7 +92,6 @@ procedure RegisterMetricRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Metrics.Limits,
   System.SysUtils,
   System.Generics.Collections,
@@ -103,7 +102,8 @@ uses
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

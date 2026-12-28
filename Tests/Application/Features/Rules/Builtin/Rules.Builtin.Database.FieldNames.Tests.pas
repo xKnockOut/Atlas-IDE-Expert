@@ -53,9 +53,9 @@ uses
   System.SysUtils,
   Rules.Builtin,
   Rules.Builtin.Database.FieldNames,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 const
   cForm =

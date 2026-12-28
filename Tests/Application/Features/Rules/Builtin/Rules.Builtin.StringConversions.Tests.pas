@@ -47,7 +47,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Builtin.StringConversions,
   Atlas.Common.Index.Contract,
@@ -55,7 +54,8 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Unit Texte mit den Schaltern AHead vor unit, den Deklarationen ADecls (var-Abschnitt von Pruefen)
 /// und den Anweisungen ABody. Pruefen beginnt in Zeile 3 + Zeilen von AHead.</summary>

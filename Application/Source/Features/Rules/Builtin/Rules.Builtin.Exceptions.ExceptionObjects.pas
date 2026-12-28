@@ -36,12 +36,12 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Exceptions.Shared;
+  Rules.Builtin.Exceptions.Shared,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>Gibt Token AIndex den Namen AName frei: AName.Free, AName.Destroy, FreeAndNil(AName)?</summary>
 function IsFreeOf(const ATokens: TTokens; AIndex: Integer; const AName: string): Boolean;

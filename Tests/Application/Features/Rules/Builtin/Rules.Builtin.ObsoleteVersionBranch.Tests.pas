@@ -43,12 +43,12 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract,
   Rules.Builtin.ObsoleteVersionBranch,
   Atlas.Tests.RuleAssert,
-  Atlas.Tests.TextEdits;
+  Atlas.Tests.TextEdits,
+  Atlas.Common.Severity.Contract;
 
 const
   cCrLf = #13#10;

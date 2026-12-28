@@ -77,13 +77,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Builtin.Visibility,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 /// <summary>System mit TObject und Unit Basis mit TBasis (private, strict private, protected, public) und TSperre
 /// (Überladung strict private und public wie System.TMonitor.Enter).</summary>

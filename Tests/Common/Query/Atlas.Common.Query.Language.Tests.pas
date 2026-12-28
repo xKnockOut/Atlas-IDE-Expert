@@ -63,10 +63,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Catalog,
-  Atlas.Common.Query.Language;
+  Atlas.Common.Query.Language,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 function ErrorOf(const AQuery: string; out AColumn: Integer; out ASuggestion: string): string;
 var

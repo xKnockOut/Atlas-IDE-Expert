@@ -53,7 +53,6 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
@@ -61,7 +60,8 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Projects.PackageReader,
   Rules.Trees,
-  Rules.Builtin.ProjectSourceLayout;
+  Rules.Builtin.ProjectSourceLayout,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

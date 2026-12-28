@@ -40,13 +40,13 @@ procedure RegisterMethodWithoutSelfRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Checks.Contract.Refactorings,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

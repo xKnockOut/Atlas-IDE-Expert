@@ -67,11 +67,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.TextChanges,
   Rules.Builtin.General,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   // Treffer niedriger Konfidenz erscheinen erst mit minConfidence "low".

@@ -99,7 +99,8 @@ uses
   Atlas.Tests.TextEdits,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.Directives.Shared;
+  Rules.Builtin.Directives.Shared,
+  Atlas.Common.Severity.Contract;
 
 function Dienst(const ABefore, ABody: string): string;
 begin

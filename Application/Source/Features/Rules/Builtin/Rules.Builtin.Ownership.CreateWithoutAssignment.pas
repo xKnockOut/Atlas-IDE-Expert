@@ -43,7 +43,8 @@ uses
   Rules.Builtin.Ownership.TokenScan,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Ownership.Shared;
+  Rules.Builtin.Ownership.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   cCreateWithoutAssignmentRuleId = 'create-without-assignment';

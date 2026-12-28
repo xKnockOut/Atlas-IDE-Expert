@@ -91,7 +91,8 @@ uses
   Atlas.Common.Sbom.Contract,
   Atlas.Tests.Files,
   Atlas.Tests.SbomProject,
-  Adapters.Sbom.Files;
+  Adapters.Sbom.Files,
+  Atlas.Common.Sbom.Settings;
 
 const
   cStamp = 46000.5;
@@ -448,12 +449,15 @@ end;
 procedure TCoreSbomTests.TakesDetailsFromSettings;
 var
   mSettings: TServerSettings;
+  mSbom: TSbomSettings;
   mEntry: TCoreSbomEntry;
   mComponent: TSbomComponent;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.SbomComponents := [ComponentEntry(FProject.Path('Lib') + PathDelim + 'Spring' + PathDelim + '**', 'Spring4D',
+  mSbom := TSbomSettings.From(mSettings);
+  mSbom.Components := [ComponentEntry(FProject.Path('Lib') + PathDelim + 'Spring' + PathDelim + '**', 'Spring4D',
     '2.0.1', 'Apache-2.0')];
+  mSbom.StoreIn(mSettings);
   Assert.IsTrue(RunWith(mSettings, Host, mEntry));
   mComponent := ComponentOf(mEntry, 'Spring4D');
   Assert.AreEqual('2.0.1', mComponent.Version);

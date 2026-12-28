@@ -109,7 +109,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.TypeInfoClasses,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.ControlFlow,
   Rules.Derived,
   Rules.ManagedTypes,
@@ -123,7 +122,8 @@ uses
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

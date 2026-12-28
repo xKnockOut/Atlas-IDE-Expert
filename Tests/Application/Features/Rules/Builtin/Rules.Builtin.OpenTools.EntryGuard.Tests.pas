@@ -57,7 +57,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.Files,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cGuardConfig = '{"rules": {"ota-entry-without-guard": {"guards": ["TAtlasGuard.Run"]}}}';

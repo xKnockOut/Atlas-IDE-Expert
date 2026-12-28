@@ -37,9 +37,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.PostfixTemplates,
-  Lsp.Completion.Postfix;
+  Lsp.Completion.Postfix,
+  Atlas.Common.Completion.Settings,
+  Atlas.Common.Completion.Contract;
 
 const
   cUri = 'file:///C:/P/Haupt.pas';

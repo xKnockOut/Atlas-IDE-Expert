@@ -29,12 +29,12 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Exceptions.Shared;
+  Rules.Builtin.Exceptions.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TInheritedConstructorAfterTryRule }
 function TInheritedConstructorAfterTryRule.Descriptor: TRuleDescriptor;

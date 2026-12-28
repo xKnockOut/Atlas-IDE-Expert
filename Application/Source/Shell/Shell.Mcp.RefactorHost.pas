@@ -21,7 +21,8 @@ uses
   Mcp.RefactorTools,
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Refactorings,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Semantics.Contract;
 
 type
   /// <summary>Einstellungen der Datei (atlas.json ihres Arbeitsbereichs).</summary>
@@ -101,7 +102,8 @@ uses
   Editing.Composition,
   Mcp.Server,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Refactoring.Settings,
+  Atlas.Common.Semantics.ClassCompletion.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -163,7 +165,7 @@ var
   mSettings: TServerSettings;
 begin
   mSettings := Settings(AUri);
-  Result := mSettings.Refactoring;
+  Result := TRefactoringSection.From(mSettings);
   Result.SplitUnitMaxLines := TMetricSettings.Limits(mSettings).Structure[TStructureKind.UnitLength];
 end;
 
@@ -199,7 +201,7 @@ begin
   Result.TypeCommentFor :=
     function(const AUri: string): string
     begin
-      Result := Settings(AUri).ClassCompletion.TypeComment;
+      Result := TClassCompletionSection.From(Settings(AUri)).TypeComment;
     end;
   // Ohne Compilerlauf keine Compilermeldungen; ohne uses-Umfeld keine uses-Folgeschritte.
   Result.MessagesFor :=

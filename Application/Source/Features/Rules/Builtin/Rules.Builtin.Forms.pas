@@ -85,7 +85,6 @@ uses
   Rules.Builtin.FormReferences,
   Rules.Builtin.Forms.Ancestors,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Dfm.Contract,
@@ -101,7 +100,8 @@ uses
   Atlas.Text.Arrays,
   Atlas.Common.Findings.Contract,
   Rules.ResourceNames,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

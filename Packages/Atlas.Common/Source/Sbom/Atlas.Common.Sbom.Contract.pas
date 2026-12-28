@@ -13,13 +13,61 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.RuntimeFiles.Contract;
 
 {$SCOPEDENUMS ON}
 
+const
+  /// <summary>Vorgabe von sbom.vulnerabilityCacheHours (#3616): eine Abfrage am Tag je Bibliothek.</summary>
+  cDefaultVulnerabilityCacheHours = 24;
+
 type
+  /// <summary>Eintrag aus sbom.components (#3614): Angaben zu einer Bibliothek, die der Erkennung vorgehen.</summary>
+  TSbomComponentSetting = record
+    /// <summary>Maske auf den Ordner der Bibliothek wie ein Glob (* ohne Trenner, ** über Ordner, ? ein Zeichen), "/"
+    /// wie "\", ohne Groß-/Kleinschreibung; Makros wie $(BDSCatalogRepository) löst der Host vorher auf.</summary>
+    Match: string;
+    Name: string;
+    /// <summary>'' = nicht angegeben (die Erkennung gilt).</summary>
+    Version: string;
+    /// <summary>SPDX-Ausdruck in der Schreibweise der SPDX-Liste (MIT, MPL-1.1 OR LGPL-2.1-or-later); '' = nicht
+    /// angegeben.</summary>
+    License: string;
+    Supplier: string;
+    /// <summary>Package-URL (pkg:github/pyscripter/synedit@2.1.6); '' = nicht angegeben.</summary>
+    Purl: string;
+  end;
+
+  /// <summary>Datenbank für den Abgleich der Stückliste mit bekannten Schwachstellen (sbom.vulnerabilities, #3616): Off
+  /// (Vorgabe) = kein Netzzugriff, Osv = OSV.dev.</summary>
+  TSbomVulnerabilitySource = (Off, Osv);
+
+  /// <summary>Eintrag aus sbom.knownLibraries (#3616): Git-Repository und Tag einer mitgelieferten DLL, die Atlas
+  /// nicht selbst kennt.</summary>
+  TSbomKnownLibrarySetting = record
+  public const
+    /// <summary>Platzhalter in Tag: die Dateiversion ohne Build (3.45.1; mit, wenn der Build nicht 0 ist) und ihre
+    /// vier Stellen.</summary>
+    cVersion = '{version}';
+    cMajor = '{major}';
+    cMinor = '{minor}';
+    cPatch = '{patch}';
+    cBuild = '{build}';
+  public
+    /// <summary>Dateiname ohne Ordner, auch als Maske (* und ?), ohne Groß-/Kleinschreibung (zlib1.dll).</summary>
+    FileMask: string;
+    /// <summary>Name des Produkts für Meldungen (zlib).</summary>
+    Product: string;
+    /// <summary>Adresse des Git-Repositorys (https://github.com/madler/zlib).</summary>
+    Repository: string;
+    /// <summary>Tag der Fassung mit Platzhaltern aus der Dateiversion: {version}, {major}, {minor}, {patch}, {build}
+    /// (v{version}).</summary>
+    Tag: string;
+    /// <summary>Tag nennt mindestens einen Platzhalter und keinen unbekannten.</summary>
+    function HasValidTag: Boolean;
+  end;
+
   /// <summary>Ausgabeformat der Stückliste.</summary>
   TSbomFormat = (CycloneDx, Spdx);
 
@@ -437,6 +485,21 @@ type
   end;
 
 implementation
+
+{ TSbomKnownLibrarySetting }
+
+function TSbomKnownLibrarySetting.HasValidTag: Boolean;
+var
+  mRest: string;
+  mPlaceholder: string;
+begin
+  mRest := Tag;
+  for mPlaceholder in TArray<string>.Create(cVersion, cMajor, cMinor, cPatch, cBuild) do
+  begin
+    mRest := StringReplace(mRest, mPlaceholder, '', [rfReplaceAll]);
+  end;
+  Result := (mRest <> Tag) and (Pos('{', mRest) = 0) and (Pos('}', mRest) = 0);
+end;
 
 const
   cSeverityKeys: array[TSbomSeverity] of string = ('unknown', 'low', 'medium', 'high', 'critical');

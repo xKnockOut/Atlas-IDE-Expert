@@ -10,12 +10,12 @@ interface
 uses
   System.JSON,
   DUnitX.TestFramework,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Lsp.Commands,
   Shell.Composition.Refactorings.Services,
-  Shell.Composition.Refactorings;
+  Shell.Composition.Refactorings,
+  Atlas.Common.Semantics.Contract;
 
 type
   [TestFixture]
@@ -56,7 +56,8 @@ uses
   Rules.CheckContext,
   Rules.Builtin,
   Editing.ChangeType.Protocol,
-  Shell.Composition.Refactorings.TestSupport;
+  Shell.Composition.Refactorings.TestSupport,
+  Atlas.Common.Configuration.Contract;
 
 const
   cUri = 'file:///tmp/Lager.pas';

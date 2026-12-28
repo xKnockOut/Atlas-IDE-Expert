@@ -127,7 +127,8 @@ uses
   Atlas.Common.Compiler.MsBuild,
   Atlas.Common.Compiler.TwinPlan,
   Core.Workspace.Setup,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.Common.Compiler.Settings;
 
 const
   cVersion = '37.0';
@@ -790,6 +791,8 @@ begin
 end;
 
 procedure TCoreBackgroundBuildTests.MissingInstallationIsNamed;
+var
+  mCompiler: TCompilerSettings;
 begin
   AddProject('App', '');
   FRequest.Target := PathOf('App.dproj');
@@ -803,7 +806,9 @@ begin
   Assert.Contains(FReport.Error, 'Delphi 12');
   Assert.DoesNotContain(FReport.Error, 'build.twin.way', 'auch eine zweite IDE gibt es nicht');
   // Mit abgeschaltetem Compiler bleibt das der Grund.
-  FSettings.Compiler.Backend := TCompilerBackendSetting.Off;
+  mCompiler := TCompilerSettings.From(FSettings);
+  mCompiler.Backend := TCompilerBackendSetting.Off;
+  mCompiler.StoreIn(FSettings);
   Run;
   Assert.Contains(FReport.Error, 'compiler.backend');
   Assert.AreEqual(0, Integer(Length(GScene.Calls)));

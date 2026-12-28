@@ -33,7 +33,6 @@ implementation
 uses
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Dfm.Contract,
@@ -41,7 +40,8 @@ uses
   Atlas.Common.Pascal.StringLiterals,
   Rules.Derived,
   Rules.Builtin.Database.Sql,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   // Feldarten, die nicht aus der Abfrage kommen (TFieldKind).

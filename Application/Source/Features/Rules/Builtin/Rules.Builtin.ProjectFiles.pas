@@ -60,14 +60,14 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.DprojEditor,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectFileEdits,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

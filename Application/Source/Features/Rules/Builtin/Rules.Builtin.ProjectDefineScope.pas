@@ -42,7 +42,6 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
@@ -55,7 +54,8 @@ uses
   Rules.Trees,
   Rules.Builtin.ProjectFiles,
   Rules.Builtin.Unresolved,
-  Rules.Builtin.Unresolved.UsesUnitNotFound;
+  Rules.Builtin.Unresolved.UsesUnitNotFound,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -11,7 +11,14 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Compiler.TrapCatalog,
-  Shell.Composition.Workspaces;
+  Shell.Composition.Workspaces,
+  Lsp.InlayHints.Settings,
+  Lsp.Highlight.Settings,
+  Atlas.Common.Completion.Settings,
+  Atlas.Common.Semantics.References.Settings,
+  Atlas.Common.Semantics.Hints.Settings,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Semantics.Contract;
 
 type
   /// <summary>Sprachstand zur Datei (für mehrzeilige Zeichenketten).</summary>
@@ -86,7 +93,10 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Metrics.Limits,
-  Core.Workspace;
+  Core.Workspace,
+  Atlas.Common.Pascal.StringLiterals.Settings,
+  Atlas.Common.Semantics.Refactoring.Settings,
+  Atlas.Common.Compiler.Settings;
 
 { TShellSettings }
 
@@ -161,7 +171,7 @@ begin
     mWorkspace := FWorkspaces.Pick(AFileName);
     if mWorkspace <> nil then
     begin
-      mSetting := mWorkspace.Configuration.Settings.Compiler.TrapCatalog;
+      mSetting := TCompilerSettings.From(mWorkspace.Configuration.Settings).TrapCatalog;
       mFolder := mWorkspace.Configuration.ConfigRoot;
     end;
   finally
@@ -249,7 +259,7 @@ begin
     Result := THighlightSettings.Default;
     if mWorkspace <> nil then
     begin
-      Result := mWorkspace.Configuration.Settings.Highlight;
+      Result := THighlightSettings.From(mWorkspace.Configuration.Settings);
     end;
   finally
     System.TMonitor.Exit(FWorkspaces.Lock);
@@ -261,13 +271,14 @@ var
   mSettings: TServerSettings;
 begin
   mSettings := SettingsFor(AUri);
-  Result := mSettings.InlayHints;
-  Result.MethodWithoutSelf := mSettings.Refactoring.MethodKind and mSettings.Refactoring.MethodKindMarker;
+  Result := TInlayHintSettings.From(mSettings);
+  Result.MethodWithoutSelf := TRefactoringSection.From(mSettings).MethodKind and
+    TRefactoringSection.From(mSettings).MethodKindMarker;
 end;
 
 function TShellSettings.Hints(const AUri: string): THintSettings;
 begin
-  Result := SettingsFor(AUri).Hints;
+  Result := THintSettings.From(SettingsFor(AUri));
 end;
 
 function TShellSettings.Refactoring(const AUri: string): TRefactoringSettings;
@@ -275,24 +286,24 @@ var
   mSettings: TServerSettings;
 begin
   mSettings := SettingsFor(AUri);
-  Result := mSettings.Refactoring;
+  Result := TRefactoringSection.From(mSettings);
   // Zielgröße von „Unit aufteilen“ (#2154): die Grenze der Längenmetrik.
   Result.SplitUnitMaxLines := TMetricSettings.Limits(mSettings).Structure[TStructureKind.UnitLength];
 end;
 
 function TShellSettings.Completion(const AUri: string): TCompletionSettings;
 begin
-  Result := SettingsFor(AUri).Completion;
+  Result := TCompletionSettings.From(SettingsFor(AUri));
 end;
 
 function TShellSettings.References(const AUri: string): TReferenceSettings;
 begin
-  Result := SettingsFor(AUri).References;
+  Result := TReferenceSettings.From(SettingsFor(AUri));
 end;
 
 function TShellSettings.StringLiteral(const AUri: string; out AMultiline: Boolean): TStringLiteralSettings;
 begin
-  Result := SettingsFor(AUri).StringLiteral;
+  Result := TStringLiteralSection.From(SettingsFor(AUri));
   AMultiline := TStringLiterals.UseMultiline(Result.Style, FLanguageLevelFor(AUri));
 end;
 

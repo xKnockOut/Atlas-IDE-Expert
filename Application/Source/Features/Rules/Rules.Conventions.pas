@@ -15,7 +15,8 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
-  Rules.Catalog;
+  Rules.Catalog,
+  Atlas.Common.Severity.Contract;
 
 type
   TRuleConventions = class
@@ -39,7 +40,8 @@ uses
   Rules.Engine,
   Atlas.Common.Findings.Output,
   Rules.Profiles,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Findings.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -46,13 +46,13 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Index.Extractor,
   Editing.TestDrafts,
-  Editing.BoundaryTests.Protocol;
+  Editing.BoundaryTests.Protocol,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 const
   cKundenFile = 'C:\P\Quelle\Kunden.pas';

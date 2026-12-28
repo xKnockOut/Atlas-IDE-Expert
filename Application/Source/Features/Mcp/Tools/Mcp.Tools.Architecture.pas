@@ -58,7 +58,8 @@ uses
   Mcp.RefactorTools,
   System.StrUtils,
   Atlas.Common.Pascal.DeclarationParts,
-  Atlas.Text.Names;
+  Atlas.Text.Names,
+  Atlas.Common.Architecture.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -173,7 +174,7 @@ var
   mSettings: TServerSettings;
 begin
   mSettings := AWorkspace.Settings;
-  if not mSettings.ArchitectureEnabled then
+  if not TArchitectureSettings.From(mSettings).Enabled then
   begin
     raise EMcpToolError.Create(cTexts[TMcpArchitectureText.ArchitectureOff].Text);
   end;
@@ -239,7 +240,7 @@ begin
       mOverview := AArchitecture.Overview(ArchitectureRequestOf(AWorkspace, mAllFiles, mRoot, AResolution));
       if ACompareWith <> '' then
       begin
-        Result := ComparisonText(mOverview, ACompareWith, AWorkspace.Settings.ArchitectureFailOn);
+        Result := ComparisonText(mOverview, ACompareWith, TArchitectureSettings.From(AWorkspace.Settings).FailOn);
       end
       else if AUnit <> '' then
       begin

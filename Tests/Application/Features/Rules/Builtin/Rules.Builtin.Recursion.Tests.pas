@@ -70,7 +70,8 @@ uses
   Rules.Builtin,
   Rules.Builtin.Recursion,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cHeader =

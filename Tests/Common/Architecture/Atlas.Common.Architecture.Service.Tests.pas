@@ -48,7 +48,8 @@ uses
   Atlas.Common.Architecture.Service,
   Atlas.Common.Architecture.Snapshot,
   Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Common.Architecture.Alignment.Tests;
+  Atlas.Common.Architecture.Alignment.Tests,
+  Atlas.Common.Architecture.Settings;
 
 function NoReader(out AText: string): Boolean;
 begin
@@ -178,16 +179,19 @@ procedure TArchitectureServiceTests.RequestFromSettings;
 var
   mSettings: TServerSettings;
   mRequest: TArchitectureRequest;
+  mArchitecture: TArchitectureSettings;
 begin
   mSettings := TServerSettings.Default;
-  mSettings.ArchitectureScope := 'project';
-  mSettings.ArchitectureIncludeLibraryUnits := True;
-  mSettings.ArchitectureCentralUnits := 20;
-  mSettings.ArchitectureExclude := ['Tests/**'];
-  mSettings.ArchitectureGroupingResolution := 1.5;
-  mSettings.ArchitectureGroupingMaxShare := 0.4;
-  mSettings.ArchitectureGroupingMinCohesion := 0;
-  mSettings.ArchitectureGroupingFoundations := 'attach';
+  mArchitecture := TArchitectureSettings.From(mSettings);
+  mArchitecture.Scope := 'project';
+  mArchitecture.IncludeLibraryUnits := True;
+  mArchitecture.CentralUnits := 20;
+  mArchitecture.Exclude := ['Tests/**'];
+  mArchitecture.GroupingResolution := 1.5;
+  mArchitecture.GroupingMaxShare := 0.4;
+  mArchitecture.GroupingMinCohesion := 0;
+  mArchitecture.GroupingFoundations := 'attach';
+  mArchitecture.StoreIn(mSettings);
   mRequest := TArchitectureRequest.FromSettings(mSettings);
   Assert.AreEqual<TArchitectureFoundations>(TArchitectureFoundations.Attach, mRequest.Grouping.Foundations);
   Assert.AreEqual<TArchitectureFoundations>(TArchitectureFoundations.Separate,
@@ -203,15 +207,19 @@ begin
   // Zuordnung erklären (#1368): nur Ausgabe, nicht im Schlüssel.
   Assert.IsTrue(TArchitectureRequest.FromSettings(TServerSettings.Default).ExplainAssignment);
   mSettings := TServerSettings.Default;
-  mSettings.ArchitectureExplainAssignment := False;
+  mArchitecture := TArchitectureSettings.From(mSettings);
+  mArchitecture.ExplainAssignment := False;
+  mArchitecture.StoreIn(mSettings);
   mRequest := TArchitectureRequest.FromSettings(mSettings);
   Assert.IsFalse(mRequest.ExplainAssignment);
   Assert.AreEqual(TArchitectureRequest.FromSettings(TServerSettings.Default).Key, mRequest.Key);
   // Angleichung (#1367): an, Baseline aus den Einstellungen; im Schlüssel.
   Assert.IsTrue(TArchitectureRequest.FromSettings(TServerSettings.Default).KeepPrevious);
   mSettings := TServerSettings.Default;
-  mSettings.ArchitectureGroupingKeepPrevious := False;
-  mSettings.ArchitectureBaseline := 'docs/architektur.json';
+  mArchitecture := TArchitectureSettings.From(mSettings);
+  mArchitecture.GroupingKeepPrevious := False;
+  mArchitecture.Baseline := 'docs/architektur.json';
+  mArchitecture.StoreIn(mSettings);
   mRequest := TArchitectureRequest.FromSettings(mSettings);
   Assert.IsFalse(mRequest.KeepPrevious);
   Assert.AreEqual('docs/architektur.json', mRequest.Baseline);

@@ -50,7 +50,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Projects.Contract.Group,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

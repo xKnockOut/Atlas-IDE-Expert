@@ -161,7 +161,6 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Lsp.Completion.Forms,
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.JsonRpc.Positions,
@@ -178,7 +177,9 @@ uses
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Atlas.Text.PathKeys;
+  Atlas.Common.Completion.Settings,
+  Atlas.Text.PathKeys,
+  Atlas.Common.Semantics.Hints.Settings;
 
 type
   /// <summary>Texte der Vervollständigung in beiden Sprachen (#1458).</summary>

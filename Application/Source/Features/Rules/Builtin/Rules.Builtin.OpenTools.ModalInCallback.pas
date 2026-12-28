@@ -57,7 +57,7 @@ uses
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.ReferenceConfidence,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,

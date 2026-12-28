@@ -50,7 +50,8 @@ uses
   Rules.Contract,
   Rules.Checker,
   Rules.Builtin.InactiveBranches,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 const
   cHead = 'unit U;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'var'#13#10'  A: Integer;'#13#10;

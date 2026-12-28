@@ -35,13 +35,13 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Lsp.Contract,
   Lsp.Baseline,
   Lsp.FindingsPrompt,
   Atlas.Tests.LspRules,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cUnit = 'unit U;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10'end;'#13#10'end.';

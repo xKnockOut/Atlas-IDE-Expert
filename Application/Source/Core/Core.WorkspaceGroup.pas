@@ -160,7 +160,8 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Query.Service,
   Atlas.Common.Query.Requests,
-  Core.Bootstrap;
+  Core.Bootstrap,
+  Atlas.Common.Semantics.References.Settings;
 
 type
   /// <summary>Nimmt die LSP-Benachrichtigungen der Arbeitsbereiche (Fortschritt, logMessage) auf und verwirft
@@ -286,7 +287,7 @@ begin
     begin
       Result := Assigned(FReadText) and FReadText(AFileName, AText);
     end;
-  ASource := TQueryRequests.Source(mInput, FMain.Configuration.Settings.References);
+  ASource := TQueryRequests.Source(mInput, TReferenceSettings.From(FMain.Configuration.Settings));
   Result := True;
 end;
 

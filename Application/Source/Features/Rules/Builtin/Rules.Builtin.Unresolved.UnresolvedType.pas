@@ -36,7 +36,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.UsesClauses,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.SystemIntrinsics,

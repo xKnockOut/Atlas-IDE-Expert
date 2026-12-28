@@ -131,7 +131,8 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Tests.FakeTestProject,
   Atlas.Tests.TempFolder,
-  Adapters.Mcp.CommandLineBuild;
+  Adapters.Mcp.CommandLineBuild,
+  Atlas.Common.Compiler.Settings;
 
 const
   /// <summary>Ausgabe der Edition ohne Kommandozeilen-Compiler.</summary>

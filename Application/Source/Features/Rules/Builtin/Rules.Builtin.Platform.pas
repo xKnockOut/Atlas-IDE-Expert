@@ -75,7 +75,6 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -94,7 +93,8 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
   Rules.Trees,
-  Rules.Builtin.Platform.StreamReadAtEnd;
+  Rules.Builtin.Platform.StreamReadAtEnd,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -56,14 +56,14 @@ uses
   System.SysUtils,
   Rules.Builtin,
   Rules.Builtin.Database.VariantNull,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Contract,
   Atlas.Tests.RtlStubs,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 const
   cLibUnits: array[0..2] of string = (

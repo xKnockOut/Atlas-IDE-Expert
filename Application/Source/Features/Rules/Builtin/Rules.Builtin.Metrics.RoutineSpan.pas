@@ -29,7 +29,7 @@ procedure RegisterRoutineSpanRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Metrics.Calculator,
   Atlas.Common.Metrics.Contract,

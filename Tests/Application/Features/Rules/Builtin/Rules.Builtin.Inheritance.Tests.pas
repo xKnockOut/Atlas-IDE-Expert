@@ -166,7 +166,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Configuration.Parser,
   Atlas.Tests.TextEdits,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   // Ausschnitte aus RTL und VCL, wie sie der Index aus den Quellen liest.

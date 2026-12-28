@@ -95,7 +95,8 @@ uses
   Mcp.Confirm,
   Mcp.EditTools,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Meldet jeden Bezeichner "Alt" mit der Korrektur "Neu".</summary>

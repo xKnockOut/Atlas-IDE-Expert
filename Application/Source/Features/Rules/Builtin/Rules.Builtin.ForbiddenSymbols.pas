@@ -33,7 +33,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Contract,
-  Rules.Registry;
+  Rules.Registry,
+  Atlas.Common.Severity.Contract;
 
 const
   cForbiddenSymbolRuleId = 'forbidden-symbol';
@@ -122,8 +123,8 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Names,
-  Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Findings.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -29,10 +29,10 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Rules.Contract,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Contract;
 
 type
   TRuleCategory = (Bug, Vulnerability, CodeSmell, SecurityHotspot);

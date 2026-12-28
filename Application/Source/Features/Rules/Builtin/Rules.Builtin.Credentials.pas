@@ -63,7 +63,7 @@ uses
   System.StrUtils,
   System.RegularExpressions,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Derived,
   Atlas.Common.Configuration.RuleOptions,

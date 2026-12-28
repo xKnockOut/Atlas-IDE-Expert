@@ -123,7 +123,6 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Common.Rationale.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Semantics.NameResolver,
@@ -134,7 +133,8 @@ uses
   Atlas.Common.Semantics.RoutineEffects,
   Atlas.Common.Semantics.EffectAnalysis,
   Atlas.Common.Dfm.FormInfo,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}
 

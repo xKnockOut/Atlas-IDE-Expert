@@ -43,7 +43,6 @@ unit Rules.Builtin.TypeChecks;
 interface
 
 uses
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Registry;
 
@@ -110,7 +109,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

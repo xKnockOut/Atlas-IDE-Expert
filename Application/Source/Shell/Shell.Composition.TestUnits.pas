@@ -95,7 +95,8 @@ uses
   Lsp.Mutants,
   Lsp.Branches,
   Atlas.Text.LogMarks,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.Common.Testing.TestUnits.Settings;
 
 const
   /// <summary>Testprogramm höchstens so lange merken; ein neu angelegtes wird danach gefunden.</summary>
@@ -142,7 +143,7 @@ begin
       begin
         Exit;
       end;
-      mContext.Settings := mWorkspace.Configuration.Settings.TestUnits;
+      mContext.Settings := TTestUnitSettings.From(mWorkspace.Configuration.Settings);
       mContext.Root := mWorkspace.Root;
       // Projekte der Gruppe zuerst, dann .dpr in der Wurzel und eine Ebene darunter.
       for mOther in AWorkspaces do

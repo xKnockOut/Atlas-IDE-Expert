@@ -50,7 +50,8 @@ uses
   Core.BreakingChange.Reach,
   Core.BreakingChange.Search,
   Core.TemporaryWorktree,
-  Adapters.Mcp.AffectedTests;
+  Adapters.Mcp.AffectedTests,
+  Atlas.Common.Testing.Settings;
 
 const
   /// <summary>Anfang des Ordnernamens einer Arbeitskopie im temporären Verzeichnis.</summary>
@@ -108,7 +109,7 @@ var
   mResolver: TNameResolver;
 begin
   Result := nil;
-  if not AWorkspace.Settings.Tests.Affected then
+  if not TTestsSettings.From(AWorkspace.Settings).Affected then
   begin
     Exit;
   end;

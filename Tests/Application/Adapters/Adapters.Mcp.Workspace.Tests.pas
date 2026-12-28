@@ -35,7 +35,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Processes,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Severity.Contract,
   Mcp.Contract.Workspace,
   Adapters.Mcp.Workspace,
   Core.Bootstrap,

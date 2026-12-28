@@ -68,8 +68,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Severity.Contract,
   Atlas.Text.PathKeys,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Projects.Contract.Group,

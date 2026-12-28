@@ -34,7 +34,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Rules.Contract,
-  Rules.Registry;
+  Rules.Registry,
+  Rules.Contract.DfmProperties;
 
 type
   TDfmPropertyCheckRule = class(TInterfacedObject, IRule)
@@ -74,7 +75,8 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

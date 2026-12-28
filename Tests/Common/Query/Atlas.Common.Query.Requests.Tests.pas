@@ -50,7 +50,8 @@ uses
   Atlas.Common.Query.Service,
   Atlas.Common.Query.Engine,
   Atlas.Common.Query.Engine.Tests,
-  Atlas.Common.Query.Requests;
+  Atlas.Common.Query.Requests,
+  Atlas.Common.Semantics.References.Settings;
 
 const
   cHauptFile = 'C:\W\Haupt.pas';

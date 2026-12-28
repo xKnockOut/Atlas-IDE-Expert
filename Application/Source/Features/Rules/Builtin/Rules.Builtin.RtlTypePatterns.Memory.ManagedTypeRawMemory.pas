@@ -25,7 +25,6 @@ uses
   System.StrUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclaredTypes,
@@ -37,7 +36,8 @@ uses
   Rules.Builtin.RtlTypePatterns.Tokens,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.RtlTypePatterns.Memory.Shared;
+  Rules.Builtin.RtlTypePatterns.Memory.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TManagedTypeRawMemoryRule }
 function TManagedTypeRawMemoryRule.Descriptor: TRuleDescriptor;

@@ -7,12 +7,12 @@
 /// ist ein Bereich des Texts (Offsets ab 0, UTF-16-Einheiten); die Zeilenumbrüche der Datei bleiben erhalten. Das
 /// Fenster „Atlas Components“ (#3618) ersetzt dagegen den Eintrag mit demselben match, statt einen zweiten
 /// anzuhängen.</remarks>
-unit Atlas.Common.Configuration.SbomEdits;
+unit Atlas.Common.Sbom.SettingsEdits;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Contract;
+  Atlas.Common.Sbom.Contract;
 
 type
   /// <summary>Ersetzt Removed Zeichen ab Offset durch NewText.</summary>

@@ -58,7 +58,8 @@ uses
   Rules.Builtin.MergeConflicts,
   Rules.Conflicts,
   Rules.Contract,
-  Rules.Engine;
+  Rules.Engine,
+  Atlas.Common.Severity.Contract;
 
 const
   cTwo = 'unit A;'#10'interface'#10 +

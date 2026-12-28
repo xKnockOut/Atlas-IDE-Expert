@@ -57,7 +57,8 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Projects.Facts,
   Atlas.Common.Projects.Contract.Group,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Testregel, die den Text und den Namen der Formulardatei meldet.</summary>

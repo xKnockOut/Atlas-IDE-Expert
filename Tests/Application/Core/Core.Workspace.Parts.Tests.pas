@@ -102,7 +102,8 @@ uses
   Core.Workspace.Loader,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Index.Service;
+  Atlas.Common.Index.Service,
+  Atlas.Common.Compiler.Settings;
 
 type
   /// <summary>Installation unter C:\Delphi mit einem Bibliothekspfad außerhalb.</summary>

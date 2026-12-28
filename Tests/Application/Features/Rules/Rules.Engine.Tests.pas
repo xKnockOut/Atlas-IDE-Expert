@@ -143,7 +143,8 @@ uses
   Atlas.Common.Diagnostics.StackGuard,
   Atlas.Common.Localization.Texts,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Gleichnamig zur veralteten RTL-Klasse (W1000): Atlas erkennt den Überlauf am Namen.</summary>

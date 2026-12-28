@@ -27,7 +27,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Registry,
   Rules.Builtin.Unresolved,
@@ -35,7 +34,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cTypen = 'type'#10'  TMeldung = procedure(ASender: TObject) of object;'#10'  TRahmen = class'#10 +

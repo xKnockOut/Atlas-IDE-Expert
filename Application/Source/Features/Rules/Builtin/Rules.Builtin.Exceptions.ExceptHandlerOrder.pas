@@ -31,14 +31,14 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Derived,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
   Rules.Builtin.Fixes.Shared,
-  Rules.Builtin.Exceptions.Shared;
+  Rules.Builtin.Exceptions.Shared,
+  Atlas.Common.Severity.Contract;
 
 const
   // Vorfahren bekannter RTL-, VCL- und FireDAC-Exceptions (Klasse=Vorfahr), wenn der Index sie nicht kennt.

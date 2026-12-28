@@ -61,7 +61,8 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
-  Atlas.Common.History.CoChange;
+  Atlas.Common.History.CoChange,
+  Atlas.Common.Severity.Contract;
 
 { TCoreCoChange }
 

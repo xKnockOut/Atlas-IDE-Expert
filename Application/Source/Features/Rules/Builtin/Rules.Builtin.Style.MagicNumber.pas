@@ -33,7 +33,6 @@ uses
   System.Math,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.CodeActions.Contract,
@@ -41,7 +40,8 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.Style.Shared;
+  Rules.Builtin.Style.Shared,
+  Atlas.Common.Severity.Contract;
 
 { TMagicNumberRule }
 function TMagicNumberRule.Descriptor: TRuleDescriptor;

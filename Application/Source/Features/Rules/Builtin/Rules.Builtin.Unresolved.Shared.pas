@@ -130,12 +130,12 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Semantics.UnresolvedNames,
   Atlas.Common.Semantics.FreeRoutineMembers,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 { TUnresolvedIdentifierRule }
 function TUnresolvedIdentifierRule.Descriptor: TRuleDescriptor;

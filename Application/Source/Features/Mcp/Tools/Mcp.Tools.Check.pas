@@ -20,7 +20,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.JSON,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.ConflictFiles,
   Atlas.Common.Dfm.Parser,
   Mcp.Server,
@@ -40,7 +39,8 @@ uses
   Atlas.Common.Findings.Output,
   Mcp.CoChange,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Localization.RequestTexts;
+  Atlas.Common.Localization.RequestTexts,
+  Atlas.Common.Severity.Contract;
 
 type
 {$SCOPEDENUMS ON}

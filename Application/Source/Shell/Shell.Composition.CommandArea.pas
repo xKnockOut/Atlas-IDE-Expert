@@ -117,7 +117,6 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Configuration.Contract,
   Editing.SmartIndent,
   Editing.LearnedSuggestions,
   Editing.MethodOrder,
@@ -139,7 +138,10 @@ uses
   Shell.Composition.CommitCommands,
   Shell.Composition.Instructions,
   Shell.Composition.RuntimeFiles,
-  Shell.Composition.ExeSize;
+  Shell.Composition.ExeSize,
+  Lsp.Highlight.Settings,
+  Atlas.Common.Semantics.Hints.Settings,
+  Atlas.Common.Pascal.Contract;
 
 /// <summary>Ausführlicher Status von AReports als Funktion für die Aktivität des Servers.</summary>
 function DetailsOf(AReports: TShellStatusReports): TServerDetailsFunc;

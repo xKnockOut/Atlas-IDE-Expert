@@ -38,7 +38,8 @@ uses
   Rules.CheckContext,
   Rules.Providers.DocumentChecks,
   Atlas.Tests.LspRules,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cBroken = 'unit A;' + #10 + 'interface' + #10 + 'implementation' + #10 + 'procedure X;' + #10 + 'begin' + #10 +

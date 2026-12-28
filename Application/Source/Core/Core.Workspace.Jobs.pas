@@ -10,13 +10,13 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.MissingUnit,
   Atlas.Common.Findings.Baseline,
   Core.Compiler,
   Core.Workspace.Setup,
-  Core.Workspace.State;
+  Core.Workspace.State,
+  Atlas.Common.Compiler.Settings;
 
 type
   TCoreWorkspaceJobs = class
@@ -63,7 +63,8 @@ uses
   Core.Workspace.Listings,
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Configuration.Contract;
 
 type
 {$SCOPEDENUMS ON}

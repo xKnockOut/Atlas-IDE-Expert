@@ -34,7 +34,8 @@ implementation
 uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Sbom.Problems,
-  Core.Sbom.Vulnerabilities;
+  Core.Sbom.Vulnerabilities,
+  Atlas.Common.Sbom.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -88,7 +89,8 @@ begin
   AResult.Document := mEntries[0].Document;
   AResult.FileName := mEntries[0].FileName;
   AResult.Written := mEntries[0].Written;
-  AResult.Problems := TSbomProblems.Find(mEntries[0].Document, mSettings.SbomLicenseDeny, mSettings.SbomLicenseReview);
+  AResult.Problems := TSbomProblems.Find(mEntries[0].Document, TSbomSettings.From(mSettings).LicenseDeny,
+    TSbomSettings.From(mSettings).LicenseReview);
   if ARequest.CheckVulnerabilities then
   begin
     AResult.Problems := AResult.Problems + TSbomProblems.OfVulnerabilities(TCoreSbomVulnerabilities.Check(

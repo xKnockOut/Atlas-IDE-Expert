@@ -17,7 +17,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Pascal.TreeCache,
@@ -68,7 +67,8 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Index.Accesses;
+  Atlas.Common.Index.Accesses,
+  Atlas.Common.Semantics.References.Settings;
 
 {$SCOPEDENUMS ON}
 

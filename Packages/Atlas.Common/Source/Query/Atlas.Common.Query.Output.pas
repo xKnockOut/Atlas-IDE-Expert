@@ -11,8 +11,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Query.Contract;
+  Atlas.Common.Query.Contract,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 {$SCOPEDENUMS ON}
 

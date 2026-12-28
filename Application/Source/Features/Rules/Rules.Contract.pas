@@ -22,7 +22,9 @@ uses
   Atlas.Common.Query.Contract,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Checks.Contract.Refactorings;
+  Atlas.Common.Checks.Contract.Refactorings,
+  Atlas.Common.Severity.Contract,
+  Rules.Contract.DfmProperties;
 
 type
   /// <summary>Feste Angaben einer Regel.</summary>

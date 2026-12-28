@@ -11,7 +11,7 @@
 /// Antwort bei Fehler:  { ok: false, field: match | license | text, message, suggestion }
 /// suggestion ist eine Kennung der SPDX-Liste, die der Eingabe bis auf die Schreibweise gleicht ('' ohne). Ein
 /// vorhandener Eintrag mit demselben match wird ersetzt, sonst kommt ein neuer ans Ende der Liste; der übrige Text, die
-/// Kommentare und die Zeilenumbrüche der Datei bleiben (Atlas.Common.Configuration.SbomEdits).</remarks>
+/// Kommentare und die Zeilenumbrüche der Datei bleiben (Atlas.Common.Sbom.SettingsEdits).</remarks>
 unit Lsp.SbomDetails;
 
 interface
@@ -34,10 +34,10 @@ implementation
 uses
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.SbomEdits,
+  Atlas.Common.Sbom.SettingsEdits,
   Atlas.Common.Licenses.SpdxExpression,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Sbom.Contract;
 
 {$SCOPEDENUMS ON}
 

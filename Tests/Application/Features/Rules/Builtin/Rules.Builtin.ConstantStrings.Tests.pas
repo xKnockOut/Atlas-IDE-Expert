@@ -34,13 +34,13 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Contract,
   Rules.TypedScope,
   Rules.Trees,
   Rules.Builtin.ConstantStrings,
-  Atlas.Tests.RuleAssert;
+  Atlas.Tests.RuleAssert,
+  Atlas.Common.Severity.Contract;
 
 type
   TStringProbeRun = class(TTypedScopeRun)

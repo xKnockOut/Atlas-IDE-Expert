@@ -117,14 +117,14 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.PathKeys,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.ReferenceConfidence,
   Rules.Builtin.Concurrency.Syntax,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Semantics.References.Settings;
 
 type
   /// <summary>Was die Suche je Datei braucht: Baum, Vorfahren, Einstiegspunkte.</summary>

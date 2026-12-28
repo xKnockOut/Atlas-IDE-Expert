@@ -87,7 +87,12 @@ uses
   Rules.Builtin.General,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Completion.Settings,
+  Atlas.Common.Completion.Contract,
+  Atlas.Common.Semantics.Contract,
+  Atlas.Common.Semantics.ClassCompletion.Settings,
+  Editing.SlashCommands.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -148,27 +153,30 @@ end;
 
 /// <summary>Einstellung AName der Schnellbefehle als Text; leer, wenn es sie nicht gibt.</summary>
 function SlashSettingValue(const ASettings: TServerSettings; const AName: string): string;
+var
+  mSlashCommand: TSlashCommandSettings;
 begin
+  mSlashCommand := TSlashCommandSettings.From(ASettings);
   Result := '';
   if AName = TSlashSettings.cLogCall then
   begin
-    Result := ASettings.SlashLogCall;
+    Result := mSlashCommand.LogCall;
   end
   else if AName = TSlashSettings.cTodoOwner then
   begin
-    Result := ASettings.SlashTodoOwner;
+    Result := mSlashCommand.TodoOwner;
   end
   else if AName = TSlashSettings.cTodoCategory then
   begin
-    Result := ASettings.SlashTodoCategory;
+    Result := mSlashCommand.TodoCategory;
   end
   else if AName = TSlashSettings.cSortUsesRemoveUnused then
   begin
-    Result := LowerCase(BoolToStr(ASettings.SlashSortUsesRemoveUnused, True));
+    Result := LowerCase(BoolToStr(mSlashCommand.SortUsesRemoveUnused, True));
   end
   else if AName = TSlashSettings.cSortUsesOrder then
   begin
-    Result := ASettings.SlashSortUsesOrder;
+    Result := mSlashCommand.SortUsesOrder;
   end
   else if AName = TSlashSettings.cUsesGroupStyle then
   begin
@@ -180,23 +188,23 @@ begin
   end
   else if AName = TSlashSettings.cEnumHelper then
   begin
-    Result := LowerCase(BoolToStr(ASettings.SlashEnumHelper, True));
+    Result := LowerCase(BoolToStr(mSlashCommand.EnumHelper, True));
   end
   else if AName = TSlashSettings.cSetHelper then
   begin
-    Result := LowerCase(BoolToStr(ASettings.SlashSetHelper, True));
+    Result := LowerCase(BoolToStr(mSlashCommand.SetHelper, True));
   end
   else if AName = TSlashSettings.cComponentPalette then
   begin
-    Result := ASettings.SlashComponentPalette;
+    Result := mSlashCommand.ComponentPalette;
   end
   else if AName = TSlashSettings.cInterfaceSection then
   begin
-    Result := InterfaceSectionText(ASettings.Completion.InterfaceSection);
+    Result := InterfaceSectionText(TCompletionSettings.From(ASettings).InterfaceSection);
   end
   else
   begin
-    Result := ClassCompletionValue(ASettings.ClassCompletion, AName);
+    Result := ClassCompletionValue(TClassCompletionSection.From(ASettings), AName);
   end;
 end;
 
@@ -241,7 +249,7 @@ begin
     Exit;
   end;
   // Eigene Vorlage der Schnellbefehle, sonst die der Regel file-header (#56).
-  Result := mSettings.SlashHeaderTemplate;
+  Result := TSlashCommandSettings.From(mSettings).HeaderTemplate;
   if Result = '' then
   begin
     Result := TFileHeaderRule.Template(TRuleEngine.RuleOptions('file-header', mSettings));

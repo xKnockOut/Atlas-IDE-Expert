@@ -44,14 +44,14 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Tests.RuleAssert,
   Rules.Builtin.TypeMismatch.Check,
-  Rules.Contract;
+  Rules.Contract,
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Lässt ein einziges TTypeMismatchCheck mehrmals über den Baum laufen.</summary>

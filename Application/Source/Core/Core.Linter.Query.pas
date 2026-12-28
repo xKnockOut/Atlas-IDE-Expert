@@ -73,7 +73,10 @@ uses
   Core.Linter.Files,
   Core.Linter.Index,
   Atlas.Common.Localization.Texts,
-  Core.Workspace.Listings;
+  Core.Workspace.Listings,
+  Atlas.Common.Semantics.References.Settings,
+  Atlas.Common.Query.Settings,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -116,7 +119,7 @@ begin
     Exit;
   end;
   mName := Copy(AQuery.Text, 2, MaxInt);
-  for mSaved in ASettings.Queries do
+  for mSaved in TSavedQuerySettings.From(ASettings).Items do
   begin
     if not Result and SameText(mSaved.Name, mName) then
     begin
@@ -270,7 +273,7 @@ begin
   mInput := InputOf(AScope, AHost, nil);
   mInput.CollectFiles;
   Result := FolderQueries(TLinterFiles.IndexOf(mInput.Files, mInput.Sources), mInput.Root, mInput.Files,
-    AScope.Settings.References).Execute(RequestOf(AQuery, mInput));
+    TReferenceSettings.From(AScope.Settings)).Execute(RequestOf(AQuery, mInput));
 end;
 
 /// <summary>Führt AQuery aus: mit Projekt über den Index der Gruppe, ohne über die Dateien des Ziels.</summary>
@@ -308,7 +311,7 @@ var
   mResult: TQueryResult;
 begin
   mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
-  if not mSettings.QueryEnabled then
+  if not TQuerySettings.From(mSettings).Enabled then
   begin
     TLinterOutput.Error(cTexts[TLinterQueryMessage.Off].Text);
     Exit(TFindingsOutput.cExitFailure);

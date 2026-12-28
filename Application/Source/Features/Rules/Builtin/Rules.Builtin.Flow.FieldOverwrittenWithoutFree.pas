@@ -69,7 +69,6 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.OwnedFields,
   Atlas.Common.Semantics.OwnedFields.Types,
   Atlas.Common.Localization.Texts,
@@ -78,7 +77,8 @@ uses
   Atlas.Text.Lines,
   Rules.Derived,
   Rules.Builtin.Flow.Shared,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -34,7 +34,8 @@ uses
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Query.Contract,
-  Atlas.Common.Query.Catalog;
+  Atlas.Common.Query.Catalog,
+  Atlas.Common.Query.SavedQueries.Settings;
 
 {$SCOPEDENUMS ON}
 

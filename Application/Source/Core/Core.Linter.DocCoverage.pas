@@ -45,7 +45,8 @@ uses
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
-  Core.Linter.ProjectIndex;
+  Core.Linter.ProjectIndex,
+  Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}
 
@@ -126,7 +127,7 @@ var
   mIndex: ISymbolIndex;
 begin
   mCoverage := ACoverage;
-  mCoverage.BodyDocs := ASettings.Hints.XmlDocAtBody;
+  mCoverage.BodyDocs := THintSettings.From(ASettings).XmlDocAtBody;
   mProject := TLinterProjectIndex.Create(AOptions, ATarget, ASettings, AHost);
   try
     // Auch Units in keinem Projekt der Gruppe zählen (#4023); Verwendungen aus dem Index der Gruppe.

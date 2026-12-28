@@ -96,7 +96,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Configuration.RuleOptions,
-  Rules.Builtin.ProjectFiles;
+  Rules.Builtin.ProjectFiles,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

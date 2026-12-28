@@ -63,7 +63,8 @@ uses
   Atlas.Common.Pascal.InactiveRegions,
   Lsp.InlayHints,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Pascal.Contract;
+  Atlas.Common.Pascal.Contract,
+  Lsp.InlayHints.Settings;
 
 const
   cMainFile = 'C:\P\U.pas';

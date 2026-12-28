@@ -49,7 +49,8 @@ uses
   Mcp.Server,
   Mcp.Contract,
   Shell.Composition.Mcp,
-  Mcp.CheckTools;
+  Mcp.CheckTools,
+  Atlas.Common.Severity.Contract;
 
 { TMcpCheckToolsTests }
 

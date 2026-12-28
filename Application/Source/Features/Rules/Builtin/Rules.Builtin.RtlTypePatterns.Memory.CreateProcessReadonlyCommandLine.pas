@@ -31,7 +31,6 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.DeclaredTypes,
@@ -44,7 +43,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
-  Rules.Builtin.RtlTypePatterns.Memory.Shared;
+  Rules.Builtin.RtlTypePatterns.Memory.Shared,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

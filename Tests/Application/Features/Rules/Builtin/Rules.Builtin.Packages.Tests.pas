@@ -49,7 +49,8 @@ uses
   Rules.Builtin.Packages,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   cPackageKasse =

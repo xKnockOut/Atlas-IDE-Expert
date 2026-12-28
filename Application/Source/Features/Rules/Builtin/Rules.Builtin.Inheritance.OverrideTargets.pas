@@ -29,7 +29,6 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Derived,
   Rules.Builtin.Naming,
@@ -39,7 +38,8 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Findings.Contract,
-  Rules.Trees;
+  Rules.Trees,
+  Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
 

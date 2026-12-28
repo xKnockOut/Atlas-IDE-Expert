@@ -39,13 +39,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Contract,
   Rules.Contract,
   Rules.Builtin.Inheritance,
   Atlas.Tests.RuleAssert,
   Rules.Profiles,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Severity.Contract;
 
 const
   /// <summary>Die Regel ist ohne Eintrag in atlas.json aus.</summary>

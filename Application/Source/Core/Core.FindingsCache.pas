@@ -220,12 +220,13 @@ uses
   System.Generics.Collections,
   Atlas.Text.Files,
   Atlas.Text.Product.Version,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.IdeProject,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Checks.FindingsReuse;
+  Atlas.Common.Checks.FindingsReuse,
+  Atlas.Common.Sbom.Contract,
+  Atlas.Common.Sbom.Settings;
 
 const
   /// <summary>Endung der Programme, an denen component-known-vulnerability meldet.</summary>
@@ -323,7 +324,8 @@ begin
     'includes|' + string.Join(';', AWorkspace.State.IncludePaths));
   Result.Lookup := AWorkspace.State.UnitLookup;
   Result.LibraryFolders := AWorkspace.State.IncludePaths + AWorkspace.State.Install.BrowsingPaths;
-  Result.ComparesComponents := AWorkspace.Configuration.Settings.SbomVulnerabilities <> TSbomVulnerabilitySource.Off;
+  Result.ComparesComponents := TSbomSettings.From(AWorkspace.Configuration.Settings).Vulnerabilities <>
+    TSbomVulnerabilitySource.Off;
   if AWorkspace.State.Project(Result.Project) then
   begin
     Result.Lines := Result.Lines + ['properties|' + Result.Project.MainSource + '|' + Result.Project.Config + '|' +
