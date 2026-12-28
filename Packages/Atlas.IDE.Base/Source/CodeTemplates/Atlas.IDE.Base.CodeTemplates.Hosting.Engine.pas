@@ -1,7 +1,6 @@
 ﻿/// <summary>Skript-Engine „atlas“ für die Code-Vorlagen der IDE: reicht den Skripttext an die Anbieter der
-/// Vorlagenskripte.</summary>
-/// <remarks>
-/// Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656). Eine Vorlage mit
+/// Vorlagenskripte (#2656).</summary>
+/// <remarks>Eine Vorlage mit
 ///   &lt;script language="atlas" onenter="true"&gt;issue := atlas.issue; issueTitle := atlas.issueTitle&lt;/script&gt;
 /// lässt die IDE beim Einsetzen hier ausführen: Die Engine reicht den Text des Skripts an den Anbieter von
 /// IAtlasCodeTemplateScripts (Modul Editor) und setzt die Werte in die gleichnamigen Platzhalter der Vorlage.

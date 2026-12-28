@@ -1,9 +1,8 @@
-﻿/// <summary>Was Prüfregeln von den Refactorings brauchen, um eine Korrektur anzubieten; der Host reicht es über Adapter
-/// herein (SPI des Features Rules).</summary>
+﻿/// <summary>Was Prüfregeln von den Refactorings brauchen, um eine Korrektur anzubieten; der Host reicht es über
+/// Adapter herein (SPI des Features Rules).</summary>
 /// <remarks>
-/// Was Prüfregeln von Refactorings brauchen, um eine Korrektur anzubieten (SPI des Features Rules). Rules kennt
-/// die Refactorings nicht; der Host gibt sie über Adapter in TCheckServices.Refactorings. Ein nil-Eintrag heißt:
-/// keine solche Korrektur anbieten, der Befund bleibt.</remarks>
+/// Rules kennt die Refactorings nicht; der Host gibt sie über Adapter in TCheckServices.Refactorings. Ein nil-Eintrag
+/// heißt: keine solche Korrektur anbieten, der Befund bleibt.</remarks>
 unit Atlas.Common.Checks.Contract.Refactorings;
 
 interface

@@ -1,21 +1,15 @@
-﻿/// <summary>Fenster des Erzeugen-Menüs im Stil der Befehlspalette, am Cursor.</summary>
+﻿/// <summary>Fenster des Erzeugen-Menüs (#719) im Stil der Befehlspalette, am Cursor.</summary>
 /// <remarks>
-/// Fenster des Erzeugen-Menüs (#719) im Stil der Befehlspalette, am Cursor:
-/// oben der Titel „Erzeugen“, darunter Gruppenköpfe (Zuletzt gewählt,
-/// Erzeugen, Umschließen, Vorlagen) und Einträge mit Ziffer 1–9, Beschriftung
-/// und gedimmtem /name rechts (keys.generateMenu.showCommandNames); unten der
-/// Hinweis bzw. der getippte Filter. Wie die Palette nimmt das Fenster den
-/// Fokus; Escape oder ein Klick daneben schließt es.
-/// Tasten in der Liste: Ziffer wählt, Tippen filtert unscharf (#229), Pfeile,
-/// Bild auf/ab, Pos1/Ende, Enter, Rücktaste, Entf blendet den Eintrag aus
-/// (OnHide speichert keys.generateMenu.hidden).
-/// Braucht ein Eintrag ein Argument oder bietet er eine Auswahl (Felder für
-/// /ctor, Methoden für /override, Interface-Methoden …), folgt ein zweiter
-/// Schritt: Tippen filtert die Auswahl, bei Mehrfachauswahl schaltet die
-/// Leertaste (vorab alle gewählt, außer das Argument ist Pflicht), eine
-/// eigene Eingabe steht als letzte Zeile „„…“ verwenden“ bereit, Escape bzw.
-/// Rücktaste im leeren Feld führt zurück zur Liste.
-/// Ausgeführt wird über OnExecute erst nach dem Schließen (TAtlasMainThread).</remarks>
+/// Oben der Titel „Erzeugen“, darunter Gruppenköpfe (Zuletzt gewählt, Erzeugen, Umschließen, Vorlagen) und Einträge
+/// mit Ziffer 1–9, Beschriftung und gedimmtem /name rechts (keys.generateMenu.showCommandNames); unten der Hinweis
+/// bzw. der getippte Filter. Wie die Palette nimmt das Fenster den Fokus; Escape oder ein Klick daneben schließt es.
+/// Tasten in der Liste: Ziffer wählt, Tippen filtert unscharf (#229), Pfeile, Bild auf/ab, Pos1/Ende, Enter,
+/// Rücktaste, Entf blendet den Eintrag aus (OnHide speichert keys.generateMenu.hidden). Braucht ein Eintrag ein
+/// Argument oder bietet er eine Auswahl (Felder für /ctor, Methoden für /override, Interface-Methoden …), folgt ein
+/// zweiter Schritt: Tippen filtert die Auswahl, bei Mehrfachauswahl schaltet die Leertaste (vorab alle gewählt, außer
+/// das Argument ist Pflicht), eine eigene Eingabe steht als letzte Zeile „„…“ verwenden“ bereit, Escape bzw. Rücktaste
+/// im leeren Feld führt zurück zur Liste. Ausgeführt wird über OnExecute erst nach dem Schließen (TAtlasMainThread).
+/// </remarks>
 unit Atlas.IDE.Base.Platform.Generate.Window;
 
 interface

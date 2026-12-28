@@ -1,7 +1,5 @@
 ﻿/// <summary>Bericht der Code-Metriken (#66) als Markdown und Metrikdaten als JSON.</summary>
-/// <remarks>
-/// Bericht der Code-Metriken (#66) als Markdown und Metrikdaten als JSON.
-/// Den HTML-Bericht baut #156 aus diesen Daten; hier entsteht kein HTML.
+/// <remarks>Den HTML-Bericht baut #156 aus diesen Daten; hier entsteht kein HTML.
 ///
 /// JSON (Format 1, Zeilen und Spalten ab 1):
 ///   {"format": 1,

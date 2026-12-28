@@ -1,8 +1,7 @@
-﻿/// <summary>Gemeinsame Nutzungszählung und Tippquelle von Atlas in der IDE, eine Instanz je Sitzung.</summary>
-/// <remarks>
-/// Gemeinsame Nutzungszählung und Tippquelle von Atlas in der IDE (#600, #757).
-/// Eine Instanz je IDE-Sitzung (Instance), angelegt von der Komposition vor den
-/// Tastenkürzel-Tipps und der Willkommensseite:
+﻿/// <summary>Gemeinsame Nutzungszählung und Tippquelle von Atlas in der IDE, eine Instanz je Sitzung (#600,
+/// #757).</summary>
+/// <remarks>Eine Instanz je IDE-Sitzung (Instance), angelegt von der Komposition vor den Tastenkürzel-Tipps und der
+/// Willkommensseite:
 /// - Usage (TAtlasCommandUsage): Zählung je Befehl in
 ///   %LOCALAPPDATA%\Atlas\usage.json (nur Kennung, Zähler, Datum) und der
 ///   Zustand der Tipps samt Abschnitt "discover" in

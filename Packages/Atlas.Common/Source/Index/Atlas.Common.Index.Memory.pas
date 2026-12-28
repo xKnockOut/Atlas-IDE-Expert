@@ -1,7 +1,5 @@
 ﻿/// <summary>Speicherbudget des Symbolindex (#185): geteilte Zeichenketten und die kompakte Form einer Unit.</summary>
 /// <remarks>
-/// Speicherbudget des Symbolindex (#185).
-///
 /// - TStringPool legt gleiche Zeichenketten (Container, Typnamen, Vorfahren,
 ///   Unit-Namen) nur einmal ab; Delphi-Strings teilen sich dann den Puffer.
 /// - TIndexMemory schätzt den Bedarf einer Unit und liefert ihre kompakte Form:

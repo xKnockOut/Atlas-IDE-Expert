@@ -1,9 +1,8 @@
 ﻿/// <summary>Vervollständigung aus der Formulardatei: Komponenten des Formulars (#455), Sender in Ereignisbehandlern
-/// (#480) und Feld- bzw. Parameternamen in FieldByName und Verwandten.</summary>
+/// (#480) und Feld- bzw. Parameternamen in FieldByName und Verwandten (#461).</summary>
 /// <remarks>
-/// Vervollständigung aus der Formulardatei: Komponenten des Formulars (#455), "Sender." in Ereignisbehandlern
-/// (#480) und Feld- bzw. Parameternamen in FieldByName und Verwandten (#461). Dazu der Zugriff auf die
-/// Formulare mit und ohne Zwischenspeicher. Teil der Vervollständigung (Lsp.Completion).</remarks>
+/// Dazu der Zugriff auf die Formulare mit und ohne Zwischenspeicher. Teil der Vervollständigung (Lsp.Completion).
+/// </remarks>
 unit Lsp.Completion.Forms;
 
 interface

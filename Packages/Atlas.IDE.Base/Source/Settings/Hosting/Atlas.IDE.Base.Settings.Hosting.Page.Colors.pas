@@ -1,6 +1,4 @@
 ﻿/// <summary>Reiter „Farben“: eigene Paarfarben je Thema und ihre Reihenfolge.</summary>
-/// <remarks>
-/// Reiter „Farben“: eigene Paarfarben je Thema und ihre Reihenfolge.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Page.Colors;
 
 interface

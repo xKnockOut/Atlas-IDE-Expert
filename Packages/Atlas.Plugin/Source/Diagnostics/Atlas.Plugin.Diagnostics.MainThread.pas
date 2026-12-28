@@ -1,29 +1,19 @@
 ﻿/// <summary>Einreihen in den Hauptthread der IDE, ohne dass ein Eintrag das Entladen des Packages überlebt.</summary>
 /// <remarks>
-/// Einreihen in den Hauptthread der IDE, ohne dass ein Eintrag das Entladen des
-/// Packages überlebt. TThread.Queue(nil, …) und
-/// ForceQueue(nil, …) gehören keinem Thread: Nichts räumt sie beim Entladen
-/// weg, und CheckSynchronize ruft sie danach in nicht mehr geladenem Code auf.
-/// Hier gehört jeder Eintrag einem eigenen, ruhenden Besitzer-Thread. Stop (die
-/// Komposition ruft es direkt nach TAtlasShutdown.Signal) entfernt alle noch
-/// wartenden Einträge und nimmt keine neuen mehr an.
-/// Nicht an den aufrufenden Arbeiter gebunden: Hover und Vervollständigung geben
-/// fertige Arbeiter frei, bevor CheckSynchronize ihre Einträge
-/// ausführt; TThread.Destroy würde die Ergebnisse dann entfernen.
-/// Jeder Eintrag läuft unter der Sicherung (#493): Eine Ausnahme zählt für das
-/// angegebene Feature und erreicht nie TApplication.HandleException.
-/// Queue führt im Hauptthread sofort aus (wie TThread.Queue), ForceQueue reiht
-/// immer ein. Beide sind aus jedem Thread aufrufbar.
-/// Einträge je Modul: Base bleibt geladen, wenn ein Modul-Package einzeln
-/// entladen wird; Stop läuft dann nicht. Ein Eintrag, dessen Code im Modul liegt,
-/// liefe danach in nicht mehr geladenem Code (Zugriffsverletzung in
-/// Guarded). Jeder Eintrag merkt sich daher das Modul seines Codes
-/// (FindHInstance der anonymen Methode). Die Registry ruft beim Abmelden
-/// CloseModule (wartende Einträge verwerfen, keine neuen annehmen), beim Anmelden
-/// OpenModule; beim Entladen jedes Packages verwirft ModuleUnloaded (über
-/// AddModuleUnloadProc) als Sicherheitsnetz, was noch wartet. Nicht erfasst:
-/// Einträge, deren Code in Base liegt, die aber Objekte eines Moduls einfangen.
-/// </remarks>
+/// TThread.Queue(nil, …) und ForceQueue(nil, …) gehören keinem Thread: Nichts räumt sie beim Entladen weg, und
+/// CheckSynchronize ruft sie danach in nicht mehr geladenem Code auf. Hier gehört jeder Eintrag einem eigenen,
+/// ruhenden Besitzer-Thread. Stop (die Komposition ruft es direkt nach TAtlasShutdown.Signal) entfernt alle noch
+/// wartenden Einträge und nimmt keine neuen mehr an. Nicht an den aufrufenden Arbeiter gebunden: Hover und
+/// Vervollständigung geben fertige Arbeiter frei, bevor CheckSynchronize ihre Einträge ausführt; TThread.Destroy würde
+/// die Ergebnisse dann entfernen. Jeder Eintrag läuft unter der Sicherung (#493): Eine Ausnahme zählt für das
+/// angegebene Feature und erreicht nie TApplication.HandleException. Queue führt im Hauptthread sofort aus (wie
+/// TThread.Queue), ForceQueue reiht immer ein. Beide sind aus jedem Thread aufrufbar. Einträge je Modul: Base bleibt
+/// geladen, wenn ein Modul-Package einzeln entladen wird; Stop läuft dann nicht. Ein Eintrag, dessen Code im Modul
+/// liegt, liefe danach in nicht mehr geladenem Code (Zugriffsverletzung in Guarded). Jeder Eintrag merkt sich daher
+/// das Modul seines Codes (FindHInstance der anonymen Methode). Die Registry ruft beim Abmelden CloseModule (wartende
+/// Einträge verwerfen, keine neuen annehmen), beim Anmelden OpenModule; beim Entladen jedes Packages verwirft
+/// ModuleUnloaded (über AddModuleUnloadProc) als Sicherheitsnetz, was noch wartet. Nicht erfasst: Einträge, deren Code
+/// in Base liegt, die aber Objekte eines Moduls einfangen.</remarks>
 unit Atlas.Plugin.Diagnostics.MainThread;
 
 interface

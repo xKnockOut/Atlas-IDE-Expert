@@ -1,14 +1,11 @@
-﻿/// <summary>Begründungen eines Symbols aus dem Index für Hover und MCP.</summary>
+﻿/// <summary>Begründungen eines Symbols aus dem Index für Hover und MCP (#1123).</summary>
 /// <remarks>
-/// Begründungen (#1123) für Hover und MCP. OfSymbol sammelt die Einträge eines
-/// Symbols aus dem Index, bei Routinen mit getrennter Implementierung auch die
-/// aus dem Rumpf (der Index führt Deklaration und Implementierung als zwei
-/// Symbole). Select wählt nach TRationaleOptions aus: hints.rationale,
-/// hints.rationaleMarkers und hints.adrFolder; die Marken der TODO-Übersicht
-/// (#68, Vorgabe TODO und FIXME, Option keywords der Regel todo-comment) fallen
-/// immer weg, damit eine Marke nur in einer der beiden Listen erscheint. Ausgabe als Markdown, Klartext
-/// und als Abschnitte "rationale" der strukturierten Doku (#654), je Eintrag
-/// ein Abschnitt mit der Marke als Name:
+/// OfSymbol sammelt die Einträge eines Symbols aus dem Index, bei Routinen mit getrennter Implementierung auch die aus
+/// dem Rumpf (der Index führt Deklaration und Implementierung als zwei Symbole). Select wählt nach TRationaleOptions
+/// aus: hints.rationale, hints.rationaleMarkers und hints.adrFolder; die Marken der TODO-Übersicht (#68, Vorgabe TODO
+/// und FIXME, Option keywords der Regel todo-comment) fallen immer weg, damit eine Marke nur in einer der beiden
+/// Listen erscheint. Ausgabe als Markdown, Klartext und als Abschnitte "rationale" der strukturierten Doku (#654), je
+/// Eintrag ein Abschnitt mit der Marke als Name:
 ///   - ADR-0007 mit passender Datei im ADR-Ordner wird ein Verweis (ref) mit
 ///     Fundort, den das Plugin in der IDE öffnet; ohne Datei bleibt er Text.
 ///   - #312 wird ein Link "issue:312"; das Plugin löst ihn über den Tracker

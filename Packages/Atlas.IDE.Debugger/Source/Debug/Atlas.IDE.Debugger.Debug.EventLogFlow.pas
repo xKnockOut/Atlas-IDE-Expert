@@ -1,8 +1,8 @@
-﻿/// <summary>Entscheidungen des Ereignisprotokolls außerhalb von Einordnung und Ablage, ohne IDE prüfbar.</summary>
+﻿/// <summary>Entscheidungen des Ereignisprotokolls (#579) außerhalb von Einordnung und Ablage, ohne IDE prüfbar
+/// (#1967).</summary>
 /// <remarks>
-/// Entscheidungen des Ereignisprotokolls (#579) außerhalb von Einordnung und Ablage, ohne IDE prüfbar (#1967): welche
-/// Zeilen des Fensters der Notifier schon meldet, wann ein Logpunkt zusammengeführt wird, welches Symbol ein Eintrag
-/// meint, Zeit seit dem Start, Dateiname beim Speichern und wann das Fenster gefüllt wird.
+/// Welche Zeilen des Fensters der Notifier schon meldet, wann ein Logpunkt zusammengeführt wird, welches Symbol ein
+/// Eintrag meint, Zeit seit dem Start, Dateiname beim Speichern und wann das Fenster gefüllt wird.
 /// Atlas.IDE.Debugger.Debug.Hosting.EventLog fragt IDE, Server und Fenster.</remarks>
 unit Atlas.IDE.Debugger.Debug.EventLogFlow;
 

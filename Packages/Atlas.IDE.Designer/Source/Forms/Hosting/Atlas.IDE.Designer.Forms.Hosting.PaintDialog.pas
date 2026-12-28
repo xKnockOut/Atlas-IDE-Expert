@@ -1,9 +1,7 @@
-﻿/// <summary>Dialog „Eigenschaften aufnehmen“ des Format-Pinsels, reine VCL.</summary>
+﻿/// <summary>Dialog „Eigenschaften aufnehmen“ des Format-Pinsels (#726), reine VCL.</summary>
 /// <remarks>
-/// Dialog „Eigenschaften aufnehmen“ des Format-Pinsels (#726), reine VCL:
-/// eine Liste mit Häkchen, je Gruppe eine Überschrift, verschachtelte
-/// Eigenschaften eingerückt unter ihrem Knoten („Font“); ein Häkchen am
-/// Knoten setzt oder löscht alle Kinder.
+/// Eine Liste mit Häkchen, je Gruppe eine Überschrift, verschachtelte Eigenschaften eingerückt unter ihrem Knoten
+/// („Font“); ein Häkchen am Knoten setzt oder löscht alle Kinder.
 ///   Schrift
 ///     [x] Font
 ///       [x] Font.Name

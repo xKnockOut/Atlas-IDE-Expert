@@ -1,6 +1,5 @@
-﻿/// <summary>„Sichtbarkeit anheben“ und „Eigenschaft anlegen“ über das Protokoll.</summary>
+﻿/// <summary>„Sichtbarkeit anheben“ und „Eigenschaft anlegen“ über das Protokoll (#2108).</summary>
 /// <remarks>
-/// „Sichtbarkeit anheben“ und „Eigenschaft anlegen“ über das Protokoll (#2108):
 ///   - Code-Aktionen „Sichtbarkeit von X auf protected/public anheben“ auf der
 ///     Deklaration eines Mitglieds (refactoring.raiseVisibility).
 ///   - Befehl atlas.server.memberActions [uri, position, name]: die Aktionen

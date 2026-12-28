@@ -1,8 +1,7 @@
-﻿/// <summary>Oberflächentexte der Prüfung der Kompilierreihenfolge auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte der Prüfung der Kompilierreihenfolge auf Deutsch und Englisch (#557, #1455).</summary>
 /// <remarks>
-/// Oberflächentexte der Prüfung der Kompilierreihenfolge (#557), auf Deutsch und Englisch (#1455).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-/// daher keine eigene Meldung.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung.</remarks>
 unit Atlas.IDE.Build.GroupOrder.Hosting.Texts;
 
 interface

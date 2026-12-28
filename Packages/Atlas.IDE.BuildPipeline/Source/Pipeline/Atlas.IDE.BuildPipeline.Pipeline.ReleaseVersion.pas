@@ -1,6 +1,5 @@
-﻿/// <summary>Version, die das Programm führt: Quelle der Prüfung versionMatches des Release-Wächters.</summary>
+﻿/// <summary>Version, die das Programm führt (#2642): Quelle der Prüfung versionMatches des Release-Wächters.</summary>
 /// <remarks>
-/// Version, die das Programm führt (#2642): Quelle der Prüfung versionMatches des Release-Wächters.
 /// - build.releaseVersionSource nennt eine Konstante (Unit.Typ.Name, Unit.Name) oder "tag" (den Tag am HEAD).
 /// - Resolve fragt die eingesetzten Abfragen (Konstante vom Server, Tag der Versionsverwaltung) und liefert die Version
 ///   aus den Ziffern des Werts ("Version 2.4.0-beta" ergibt 2.4.0; ein Wert ohne Punkt zwischen Ziffern hat keine) samt

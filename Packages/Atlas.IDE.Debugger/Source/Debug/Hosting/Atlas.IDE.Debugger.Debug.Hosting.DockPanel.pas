@@ -1,10 +1,8 @@
 ﻿/// <summary>Gemeinsamer Gastgeber für andockbare Fenster des Debuggers.</summary>
-/// <remarks>
-/// Gemeinsamer Gastgeber für andockbare Fenster des Debuggers: verankerbar wie die Lesezeichen (#622) über
-/// TAtlasIdeDockWindow, Inhalt ein Frame der übergebenen Klasse, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-/// OnFrame meldet einen neuen Frame, damit die IDE-Schicht ihn verdrahtet und füllt. Ein Objekt je Fenster;
-/// Freigeben meldet das Fenster bei der IDE ab. Für neue Fenster statt einer weiteren Kopie der Fenster-Units.
-/// </remarks>
+/// <remarks>Verankerbar wie die Lesezeichen (#622) über TAtlasIdeDockWindow, Inhalt ein Frame der übergebenen Klasse,
+/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame, damit die IDE-Schicht ihn
+/// verdrahtet und füllt. Ein Objekt je Fenster; Freigeben meldet das Fenster bei der IDE ab. Für neue Fenster statt
+/// einer weiteren Kopie der Fenster-Units.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.DockPanel;
 
 interface

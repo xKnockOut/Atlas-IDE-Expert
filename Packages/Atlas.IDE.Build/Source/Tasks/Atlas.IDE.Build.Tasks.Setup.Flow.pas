@@ -1,7 +1,6 @@
-﻿/// <summary>Projektaufgaben einrichten, Teil ohne VCL: der Ablauf von der Suche bis zum Schreiben der
-/// atlas.json.</summary>
+﻿/// <summary>Projektaufgaben einrichten, Teil ohne VCL: der Ablauf von der Suche bis zum Schreiben der atlas.json
+/// (#2298).</summary>
 /// <remarks>
-/// Projektaufgaben einrichten (#2298), Teil ohne VCL: der Ablauf von der Suche bis zum Schreiben.
 /// - Scan: Kandidaten im Ordner der geöffneten Projektgruppe (gilt eine Gruppe für das Projekt, #2297: Aufgaben der
 ///   Gruppe in der atlas.json neben der .groupproj), sonst im Ordner des Projekts; Ziele sind die atlas.json der
 ///   Gruppe (Vorgabe) und die des Projekts, sonst nur die des Projekts. Der Arbeitsordner der Aufgaben ist bei der

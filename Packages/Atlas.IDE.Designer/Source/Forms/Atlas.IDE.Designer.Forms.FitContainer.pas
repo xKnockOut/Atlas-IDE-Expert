@@ -1,9 +1,7 @@
-﻿/// <summary>Container im Designer an seinen Inhalt anpassen, ohne VCL und Windows.</summary>
+﻿/// <summary>Container im Designer an seinen Inhalt anpassen (#742), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Container im Designer an seinen Inhalt anpassen (#742), ohne VCL und
-/// Windows. Gerechnet wird im Client des Containers; Rahmen, Beschriftung
-/// (TGroupBox) und Padding stecken im Unterschied Außen- gegen Clientgröße
-/// bzw. in Inset (Fläche für ausgerichtete Kinder):
+/// Gerechnet wird im Client des Containers; Rahmen, Beschriftung (TGroupBox) und Padding stecken im Unterschied Außen-
+/// gegen Clientgröße bzw. in Inset (Fläche für ausgerichtete Kinder):
 /// - Kinder ohne Align: rechte bzw. untere Kante + Rand (designer.
 ///   fitContainer.padding). Mit alignTopLeft rücken sie vorher so, dass der
 ///   kleinste Abstand links und oben der Rand ist.

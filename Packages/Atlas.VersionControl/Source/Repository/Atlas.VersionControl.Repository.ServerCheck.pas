@@ -1,9 +1,6 @@
 ﻿/// <summary>Zugang zum Server prüfen für die Tabelle „Server“ der Seite Versionsverwaltung, im Hintergrund mit
-/// Zeitgrenze.</summary>
-/// <remarks>
-/// Zugang zum Server prüfen (#1287), für die Tabelle „Server“ der Seite
-/// Versionsverwaltung. Nur auf Klick, einmal im Hintergrund, Zeitgrenze 10 s,
-/// ohne Rückfrage nach Zugangsdaten:
+/// Zeitgrenze (#1287).</summary>
+/// <remarks>Nur auf Klick, einmal im Hintergrund, Zeitgrenze 10 s, ohne Rückfrage nach Zugangsdaten:
 ///   Git  remote, rev-parse --abbrev-ref --symbolic-full-name @{u} und
 ///        remote get-url &lt;Remote&gt; (lokal), dann
 ///        -c credential.interactive=never -c core.askPass= ls-remote --heads &lt;Remote&gt;

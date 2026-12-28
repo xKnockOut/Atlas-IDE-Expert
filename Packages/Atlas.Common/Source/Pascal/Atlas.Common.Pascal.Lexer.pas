@@ -1,7 +1,5 @@
 ﻿/// <summary>Lexer für Object Pascal: zerlegt Quelltext fehlertolerant in Token.</summary>
-/// <remarks>
-/// Lexer für Object Pascal. Zerlegt Quelltext in Token; Leerraum und
-/// Zeilenumbrüche erzeugen keine Token.
+/// <remarks>Zerlegt Quelltext in Token; Leerraum und Zeilenumbrüche erzeugen keine Token.
 ///
 /// Der Lexer bricht nie ab: Unvollständige Strings, Kommentare und Direktiven
 /// werden als Token mit Terminated = False geliefert, ebenso eine Zahl mit

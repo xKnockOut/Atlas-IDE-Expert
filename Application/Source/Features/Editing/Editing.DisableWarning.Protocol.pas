@@ -1,6 +1,5 @@
-﻿/// <summary>„Warnung hier abschalten“ über das Protokoll.</summary>
+﻿/// <summary>„Warnung hier abschalten“ über das Protokoll (#531).</summary>
 /// <remarks>
-/// „Warnung hier abschalten“ über das Protokoll (#531):
 ///   - Code-Aktionen auf Zeilen mit einer Warnung oder einem Hinweis des
 ///     letzten Compilerlaufs (atlas/compilerMessages, #528), nur mit
 ///     refactoring.disableWarning: „hier“ (um die Zeile), „in Routine“, „in der

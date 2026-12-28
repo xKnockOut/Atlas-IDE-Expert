@@ -1,8 +1,5 @@
-﻿/// <summary>Kürzester Weg zwischen zwei Symbolen oder Units.</summary>
-/// <remarks>
-/// Kürzester Weg zwischen zwei Symbolen oder Units (#1117): MCP-Werkzeug
-/// find_path, Anfrage atlas/symbolPath und IDE-Befehl „Weg zwischen
-/// Symbolen…“.
+﻿/// <summary>Kürzester Weg zwischen zwei Symbolen oder Units (#1117).</summary>
+/// <remarks>MCP-Werkzeug find_path, Anfrage atlas/symbolPath und IDE-Befehl „Weg zwischen Symbolen…“.
 ///
 /// - Knoten sind Units und Deklarationen des Index (Typen, Routinen, Felder …).
 /// - Kanten, gerichtet „von → nach“:

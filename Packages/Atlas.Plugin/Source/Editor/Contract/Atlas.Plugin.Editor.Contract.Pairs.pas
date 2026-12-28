@@ -1,9 +1,6 @@
-﻿/// <summary>Werttypen der Klammer- und Blockpaare als Contract, damit Contracts anderer Features sie führen
-/// dürfen.</summary>
-/// <remarks>
-/// Werttypen der Klammer- und Blockpaare (#514) als Contract, damit Contracts anderer Features sie führen dürfen
-/// (#3093): Atlas.Plugin.Editor.Pairs (Analyse) führt die Typen als Alias weiter.
-/// </remarks>
+﻿/// <summary>Werttypen der Klammer- und Blockpaare (#514) als Contract, damit Contracts anderer Features sie führen
+/// dürfen (#3093).</summary>
+/// <remarks>Atlas.Plugin.Editor.Pairs (Analyse) führt die Typen als Alias weiter.</remarks>
 unit Atlas.Plugin.Editor.Contract.Pairs;
 
 interface

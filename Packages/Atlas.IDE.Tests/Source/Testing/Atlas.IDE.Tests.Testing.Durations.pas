@@ -1,7 +1,5 @@
-﻿/// <summary>Dauer der Tests an der Testlinse und langsame Tests, ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Dauer der Tests an der Testlinse und langsame Tests (#1772), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Dauer der Tests an der Testlinse und langsame Tests (#1772), ohne VCL und
-/// Open Tools API:
 /// - Marke: nach einem Lauf „Test ausführen · bestanden · 12 ms“ (unter einer
 ///   Sekunde in ms, darüber in s mit einer Nachkommastelle,
 ///   TTestResults.DurationText); die Klassenmarke zeigt die Summe ihrer Tests.

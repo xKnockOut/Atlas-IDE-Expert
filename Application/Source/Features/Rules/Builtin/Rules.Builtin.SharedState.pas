@@ -1,6 +1,5 @@
 ﻿/// <summary>Ungeschützte Schreibzugriffe auf gemeinsame Variablen aus mehreren Threads.</summary>
 /// <remarks>
-/// Ungeschützte Schreibzugriffe auf gemeinsame Variablen aus mehreren Threads:
 ///   parallel-for-shared-write  Der Rumpf von TParallel.For bzw. ein TTask, der in einer Schleife entsteht, schreibt
 ///                              eine Variable von außerhalb (Summe := Summe + …, Inc/Dec) oder verändert eine
 ///                              Sammlung von außerhalb (Liste.Add, Delete, Clear …) ohne Sperre (#1058). Typen aus
@@ -15,8 +14,7 @@
 /// Lock, LockList, BeginWrite, TInterlocked), Zugriffe über Index (Werte[I] := …) und verschachtelte anonyme
 /// Methoden (Synchronize, Queue).
 /// Korrekturen: TInterlocked.Add/Increment/Decrement für Variablen vom Typ Integer, Int64 bzw. Cardinal (mit
-/// System.SyncObjs in den uses), System.TMonitor.Enter/Exit in try … finally um den Sammlungsaufruf.
-/// </remarks>
+/// System.SyncObjs in den uses), System.TMonitor.Enter/Exit in try … finally um den Sammlungsaufruf.</remarks>
 unit Rules.Builtin.SharedState;
 
 interface

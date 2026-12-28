@@ -1,6 +1,5 @@
-﻿/// <summary>Label-Feld-Paare als Formularraster anordnen, ohne VCL und Windows.</summary>
+﻿/// <summary>Label-Feld-Paare als Formularraster anordnen (#731), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Label-Feld-Paare als Formularraster anordnen (#731), ohne VCL und Windows.
 /// - Paare: Partner aus FocusControl (#729), sonst das nächste Feld rechts
 ///   daneben (senkrecht überlappend) bzw. darunter (waagerecht überlappend).
 /// - Einträge: Felder zeilenweise nach der alten Lage (ähnliche Oberkante,

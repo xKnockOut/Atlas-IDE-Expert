@@ -1,10 +1,7 @@
 ﻿/// <summary>Befehl atlas.server.routineParameters (#843): Name und Parameter der Routine, in deren Rumpf eine Zeile
 /// liegt, damit das Fenster „Aufrufstapel“ die Werte benennen kann.</summary>
-/// <remarks>
-/// Befehl atlas.server.routineParameters (#843): Name und Parameter der Routine, in deren Rumpf eine Zeile liegt.
-/// Das Fenster „Aufrufstapel“ des Plugins zerlegt damit die Werte im Rahmentext der IDE
-/// („Unit1.TForm1.Import(5,'abc',$2A3F2C0)“) in benannte Parameter mit Typ.
-/// Argumente: [uri, line] (Zeile ab 0).
+/// <remarks>Das Fenster „Aufrufstapel“ des Plugins zerlegt damit die Werte im Rahmentext der IDE
+/// („Unit1.TForm1.Import(5,'abc',$2A3F2C0)“) in benannte Parameter mit Typ. Argumente: [uri, line] (Zeile ab 0).
 /// Antwort: {"format": 1, "routine": "TForm1.Import", "parameters": [{"name": "Anzahl", "type": "Integer",
 ///   "modifier": "const"}, …]}
 /// routine ist '' und parameters leer, wenn die Zeile in keiner Routine liegt oder in einer anonymen Methode (deren

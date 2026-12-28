@@ -1,10 +1,8 @@
-﻿/// <summary>Modul Debugger: einzige Unit, die die Teile des Debuggers erzeugt und das Modul bei Base
-/// anmeldet.</summary>
+﻿/// <summary>Modul Debugger: einzige Unit, die die Teile des Debuggers erzeugt und das Modul bei Base anmeldet
+/// (#1455).</summary>
 /// <remarks>
-/// Modul Debugger (#1455): einzige Unit, die die Teile des
-/// Debuggers erzeugt. Sie meldet in ihrer Initialisierung das Modul
-/// „atlas.debugger“ (Modulschalter debug, #1454) bei der Registry von Base an
-/// und stellt über dessen Scope bereit:
+/// Sie meldet in ihrer Initialisierung das Modul „atlas.debugger“ (Modulschalter debug, #1454) bei der Registry von
+/// Base an und stellt über dessen Scope bereit:
 /// - die Teile der Feature-Tabelle (Visualisierer, eigene Darstellungen,
 ///   Exception-Verlauf und -Leiste, nur eigener Code, Werte im Editor,
 ///   „kein Zugriff“ erklären, Zugriffsverletzung, Vervollständigung in

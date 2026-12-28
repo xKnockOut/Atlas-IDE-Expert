@@ -1,7 +1,6 @@
-﻿/// <summary>Regelprofile und Pfadregeln: Stufen, aus denen der wirksame Schweregrad einer Regel entsteht.</summary>
-/// <remarks>
-/// Regelprofile und Pfadregeln (#146). Der wirksame Schweregrad einer Regel
-/// entsteht in dieser Reihenfolge, spätere Stufen haben Vorrang:
+﻿/// <summary>Regelprofile und Pfadregeln: Stufen, aus denen der wirksame Schweregrad einer Regel entsteht
+/// (#146).</summary>
+/// <remarks>Der wirksame Schweregrad einer Regel entsteht in dieser Reihenfolge, spätere Stufen haben Vorrang:
 ///   1. Vorgabe der Regel;
 ///   2. eingebautes Profil: fast (nur Bugs und Schwachstellen), security
 ///      (Schwachstellen und Security-Hotspots), style (nur Code-Smells),
@@ -15,8 +14,7 @@
 /// "minConfidence" geht vor.
 /// Test-Units und Testprojekte (.dpr mit uses DUnitX.TestFramework,
 /// TestFramework oder TestInsight.*) erkennt IsTestUnit; mit "excludeTests"
-/// prüft die Engine sie nicht, mit "testProfile" unter eigenem Profil.
-/// </remarks>
+/// prüft die Engine sie nicht, mit "testProfile" unter eigenem Profil.</remarks>
 unit Rules.Profiles;
 
 interface

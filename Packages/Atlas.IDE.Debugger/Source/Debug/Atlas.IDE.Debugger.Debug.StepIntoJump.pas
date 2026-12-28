@@ -1,8 +1,8 @@
-﻿/// <summary>Ablauf von „Gezielt hineinspringen“ nach der Liste, ohne IDE prüfbar.</summary>
+﻿/// <summary>Ablauf von „Gezielt hineinspringen“ (#836) nach der Liste, ohne IDE prüfbar (#1967).</summary>
 /// <remarks>
-/// Ablauf von „Gezielt hineinspringen“ (#836) nach der Liste, ohne IDE prüfbar (#1967): was nach der Antwort des
-/// Servers geschieht, welche Taste die Liste bedient, welche Haltepunkte der Sprung braucht und was ein Halt danach
-/// bedeutet. Atlas.IDE.Debugger.Debug.Hosting.StepInto fragt Debugger, Server und Tastatur.</remarks>
+/// Was nach der Antwort des Servers geschieht, welche Taste die Liste bedient, welche Haltepunkte der Sprung braucht
+/// und was ein Halt danach bedeutet. Atlas.IDE.Debugger.Debug.Hosting.StepInto fragt Debugger, Server und Tastatur.
+/// </remarks>
 unit Atlas.IDE.Debugger.Debug.StepIntoJump;
 
 interface

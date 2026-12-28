@@ -1,8 +1,8 @@
-﻿/// <summary>Texte von „Units suchen“, „Unit verwenden“ und „Formulare“ auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte von „Units suchen“, „Unit verwenden“ und „Formulare“ auf Deutsch und Englisch (#777, #786,
+/// #1455).</summary>
 /// <remarks>
-/// Texte von „Units suchen“, „Unit verwenden“ und „Formulare“ (#777, #786), auf Deutsch und Englisch (#1455).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Search.UnitSearch.Hosting.Texts;
 
 interface

@@ -1,8 +1,8 @@
-﻿/// <summary>Oberflächentexte der Prüfung auf veraltete und fremde .dcu-Dateien auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte der Prüfung auf veraltete und fremde .dcu-Dateien auf Deutsch und Englisch (#552,
+/// #1455).</summary>
 /// <remarks>
-/// Oberflächentexte der Prüfung auf veraltete und fremde .dcu-Dateien (#552), auf Deutsch und Englisch (#1455).
-/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-/// daher keine eigene Meldung.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung.</remarks>
 unit Atlas.IDE.Build.DcuCheck.Hosting.Texts;
 
 interface

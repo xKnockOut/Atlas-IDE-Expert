@@ -8,6 +8,10 @@
     beim Einfügen einer Deklaration der Kommentar der Nachbarin verrutscht: Die IDE
     zeigt dann nur einen der Texte, der andere hängt an der falschen Deklaration.
 
+    Im Kopf einer Unit darf <remarks> nicht mit der Zusammenfassung beginnen (#4374), weder wörtlich noch mit
+    Doppelpunkt fortgesetzt noch als Satz, der nur deren Wörter enthält: Wer die Unit öffnet, liest sonst zweimal
+    dasselbe. <remarks> nennt nur, was <summary> nicht sagt, oder entfällt.
+
     Außerdem lehnt es Befundkennungen aus Code-Reviews ab ("Code-Review X-nnn" oder nur "(X-nnn)", X ein Großbuchstabe, nnn drei Ziffern) in Quelltext,
     Tests, Skripten, Workflows und Doku. Die Berichte liegen nicht im Repository, eine Kennung führt den Leser
     also ins Leere. Der Kommentar soll den Grund selbst nennen.
@@ -100,6 +104,46 @@ function Test-MissingTestSeam([string] $Doc, [string] $Next) {
 
 function Find-ReviewIds([string] $Text) { return , (Find-Lines $ReviewIdRegex $Text) }
 
+# Unit-Kopf: Wiederholt <remarks> am Anfang die Zusammenfassung? Verglichen wird ohne Issue-Nummern und Umbrüche.
+$HeadRegex = [regex]::new('^(?:unit|program|library|package) ', 'Compiled, Multiline')
+$SummaryRegex = [regex]::new('<summary>(.*?)</summary>', 'Compiled, Singleline')
+$RemarksRegex = [regex]::new('<remarks>(.*?)</remarks>', 'Compiled, Singleline')
+$IssueRegex = [regex]::new('\s*\((?:#\d+(?:\s*(?:,|und|bis|–|/)\s*)?)+\)', 'Compiled')
+# Satzende: Punkt vor Leerraum und Großbuchstabe oder am Ende, nicht hinter einer Abkürzung oder Zahl.
+$SentenceRegex = [regex]::new('(?<!\b(?:z\. B|z|d|bzw|usw|ggf|ca|Nr))(?<!\d)\.(?=\s+[^a-zäöü\s]|$)', 'Compiled')
+$FillWords = [Collections.Generic.HashSet[string]]::new([string[]] ('der die das des dem den ein eine einer eines ' +
+    'einem einen und oder mit von vom zu zum zur im in an am auf aus für bei als auch samt sowie je wie ist sind ' +
+    'wird werden es sie er dazu davon').Split(' '))
+
+function Get-FlatComment([string] $Text) {
+    return (($Text -replace '\r?\n[ \t]*///', ' ') -replace '\s+', ' ').Trim()
+}
+
+function Get-ContentWords([string] $Text) {
+    $Words = [Collections.Generic.HashSet[string]]::new()
+    foreach ($Match in [regex]::Matches($Text, '[\w.]*\w')) {
+        $Word = $Match.Value.ToLowerInvariant()
+        if (-not $FillWords.Contains($Word)) { [void] $Words.Add($Word) }
+    }
+    return , $Words
+}
+
+function Test-RepeatedSummary([string] $Text) {
+    # Gleicher Satz, derselbe Satz mit Doppelpunkt fortgesetzt oder ein Satz nur aus Wörtern der Zusammenfassung.
+    $Unit = $HeadRegex.Match($Text)
+    if (-not $Unit.Success) { return $false }
+    $Head = $Text.Substring(0, $Unit.Index)
+    $Summary = $SummaryRegex.Match($Head)
+    $Remarks = $RemarksRegex.Match($Head)
+    if (-not $Summary.Success -or -not $Remarks.Success) { return $false }
+    $Plain = $IssueRegex.Replace((Get-FlatComment $Summary.Groups[1].Value), '').TrimEnd('.', ':', ' ')
+    $Body = Get-FlatComment $Remarks.Groups[1].Value
+    if ($IssueRegex.Replace($Body, '').StartsWith("${Plain}:", 'Ordinal')) { return $true }
+    $End = $SentenceRegex.Match($Body)
+    $First = if ($End.Success) { $Body.Substring(0, $End.Index) } else { $Body }
+    return (Get-ContentWords $IssueRegex.Replace($First, '')).IsSubsetOf((Get-ContentWords $Plain))
+}
+
 function Find-MissingSources([string] $Text) { return , (Find-Lines $MissingSourceRegex $Text) }
 
 if ($SelfTest) {
@@ -160,6 +204,22 @@ if ($SelfTest) {
     foreach ($Sample in $MissingMisses) {
         if ((Find-MissingSources $Sample).Count -gt 0) { $Failed += "falsch erkannt: $Sample" }
     }
+    $RepeatHits = @(
+        "/// <summary>Reiter der Farben.</summary>`n/// <remarks>Reiter der Farben (#12). Mehr dazu.</remarks>`nunit A;",
+        "/// <summary>Wortgrenzen in einer`r`n/// Zeile.</summary>`r`n/// <remarks>`r`n/// Wortgrenzen in`r`n/// einer Zeile: Anfang.</remarks>`r`nunit A;",
+        "/// <summary>Dateien der Platte (#7): Lesen und Schreiben.</summary>`n/// <remarks>Dateien auf der Platte. Weiter.</remarks>`nunit A;"
+    )
+    $RepeatMisses = @(
+        "/// <summary>Reiter der Farben.</summary>`n/// <remarks>Reiter der Farben je Thema. Mehr dazu.</remarks>`nunit A;",
+        "/// <summary>Reiter der Farben.</summary>`nunit A;`n/// <summary>Farben.</summary>`n/// <remarks>Farben.</remarks>",
+        "/// <summary>Farben, z. B. Rot.</summary>`n/// <remarks>Farben, z. B. Blau. Mehr.</remarks>`nunit A;"
+    )
+    foreach ($Sample in $RepeatHits) {
+        if (-not (Test-RepeatedSummary $Sample)) { $Failed += "nicht erkannt: $Sample" }
+    }
+    foreach ($Sample in $RepeatMisses) {
+        if (Test-RepeatedSummary $Sample) { $Failed += "falsch erkannt: $Sample" }
+    }
     $Member = '    function Rows: Integer;'
     $SeamHits = @('Zeilen (für Tests).', 'Wartet, bis nichts mehr läuft (Tests).', 'Nur für Tests: Zähler ersetzen.',
         'Größe der Karte, für Tests.')
@@ -173,11 +233,11 @@ if ($SelfTest) {
         if (Test-MissingTestSeam $Sample $Member) { $Failed += "falsch erkannt: $Sample" }
     }
     if ($Failed.Count -gt 0) {
-        Write-Host 'Selbsttest der Review-Kennungen, Quellenverweise und Testnähte fehlgeschlagen:' -ForegroundColor Red
+        Write-Host 'Selbsttest der Review-Kennungen, Quellenverweise, Wiederholungen und Testnähte fehlgeschlagen:' -ForegroundColor Red
         $Failed | ForEach-Object { Write-Host "  $_" }
         exit 1
     }
-    Write-Host 'Selbsttest der Review-Kennungen, Quellenverweise und Testnähte bestanden.' -ForegroundColor Green
+    Write-Host 'Selbsttest der Review-Kennungen, Quellenverweise, Wiederholungen und Testnähte bestanden.' -ForegroundColor Green
     exit 0
 }
 
@@ -229,6 +289,9 @@ foreach ($dir in $SourceDirs) {
     foreach ($file in Get-ChildItem -Path $path -Recurse -File -Include '*.pas', '*.dpr', '*.dpk', '*.inc') {
         $relative = [IO.Path]::GetRelativePath($Root, $file.FullName)
         $lines = [IO.File]::ReadAllLines($file.FullName)
+        if (Test-RepeatedSummary ($lines -join "`n")) {
+            $problems += "${relative}:1: <remarks> des Unit-Kopfs beginnt mit der Zusammenfassung (nur sagen, was sie nicht sagt)"
+        }
         $i = 0
         while ($i -lt $lines.Count) {
             if ($lines[$i].TrimStart().StartsWith('///')) {
@@ -255,6 +318,7 @@ if ($problems.Count -gt 0) {
     exit 1
 }
 
-Write-Host 'Keine doppelten XML-Doku-Kommentare, keine Review-Kennungen, Quellenverweise und Testnähte ohne Attribut.' `
+Write-Host ('Keine doppelten XML-Doku-Kommentare, keine Review-Kennungen, Quellenverweise, wiederholten ' +
+    'Zusammenfassungen und Testnähte ohne Attribut.') `
     -ForegroundColor Green
 exit 0

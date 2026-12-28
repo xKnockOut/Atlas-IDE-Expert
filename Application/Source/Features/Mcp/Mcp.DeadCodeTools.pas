@@ -1,7 +1,5 @@
-﻿/// <summary>MCP-Werkzeuge für toten Code und Unit-Abhängigkeiten.</summary>
+﻿/// <summary>MCP-Werkzeuge für toten Code und Unit-Abhängigkeiten (#64).</summary>
 /// <remarks>
-/// MCP-Werkzeuge für toten Code und Unit-Abhängigkeiten (#64):
-///
 /// - find_unused_code: die Regeln für ungenutzten Code (unused-private-member,
 ///   unused-public-member, unused-declaration, unused-unit) für eine Datei oder
 ///   alle Projektdateien, mit dem Index und den Projekten der Gruppe wie im

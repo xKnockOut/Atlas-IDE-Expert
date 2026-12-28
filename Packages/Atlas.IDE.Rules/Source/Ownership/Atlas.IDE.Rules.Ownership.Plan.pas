@@ -1,8 +1,6 @@
-﻿/// <summary>Entscheidungen der Marke „Wer gibt das frei?“ im Editor, ohne VCL und Open Tools API.</summary>
-/// <remarks>
-/// Entscheidungen der Marke „Wer gibt das frei?“ im Editor (#1877), ohne VCL
-/// und Open Tools API. Atlas.IDE.Rules.Ownership.Hosting.Hints zeichnet, nimmt Klick
-/// und Maus und fragt den Server; was es dabei entscheidet, steht hier:
+﻿/// <summary>Entscheidungen der Marke „Wer gibt das frei?“ im Editor (#1877), ohne VCL und Open Tools API.</summary>
+/// <remarks>Atlas.IDE.Rules.Ownership.Hosting.Hints zeichnet, nimmt Klick und Maus und fragt den Server; was es dabei
+/// entscheidet, steht hier:
 /// - Ob die Marken laufen und welche Dateien sie bekommen (.pas, .dpr).
 /// - Ob ein Klick zur freigebenden Zeile springt.
 /// - Gemerkte Marken: welche eine neue ersetzt und wann alle verfallen

@@ -1,10 +1,9 @@
-﻿/// <summary>Leiste mit den Befundzahlen einer Unit oben im Editorfenster.</summary>
+﻿/// <summary>Leiste mit den Befundzahlen einer Unit oben im Editorfenster (#2571).</summary>
 /// <remarks>
-/// Leiste mit den Befundzahlen einer Unit oben im Editorfenster (#2571): links „2 Fehler · 7 Warnungen · 12 Hinweise
-/// – 9 automatisch behebbar · 31 in der Baseline“, rechts „Alle behebbaren beheben“ und ✕. Die drei Zahlen der Arten
-/// sind Knöpfe (Fenster „Atlas-Prüfung“ mit dieser Art), der Rest ist Text. Arten ohne Befunde fehlen, die Zahlen des
-/// Servers erst, wenn sie bekannt und nicht null sind. Gezeichnet wie die übrigen Editorleisten (TAtlasEditorBar:
-/// Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
+/// Links „2 Fehler · 7 Warnungen · 12 Hinweise – 9 automatisch behebbar · 31 in der Baseline“, rechts „Alle behebbaren
+/// beheben“ und ✕. Die drei Zahlen der Arten sind Knöpfe (Fenster „Atlas-Prüfung“ mit dieser Art), der Rest ist Text.
+/// Arten ohne Befunde fehlen, die Zahlen des Servers erst, wenn sie bekannt und nicht null sind. Gezeichnet wie die
+/// übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
 /// Atlas.IDE.Base.Platform.Problems.SummaryBarHost.</remarks>
 unit Atlas.IDE.Base.Platform.Problems.SummaryBar;
 

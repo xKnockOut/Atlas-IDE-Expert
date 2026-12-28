@@ -1,7 +1,6 @@
-﻿/// <summary>Abschnitte des Moduls Suche im Optionsdialog auf den Seiten „Units suchen“ und „Allgemein“.</summary>
+﻿/// <summary>Abschnitte des Moduls Suche im Optionsdialog (#1456) auf den Seiten „Units suchen“ und
+/// „Allgemein“.</summary>
 /// <remarks>
-/// Abschnitte des Moduls Suche im Optionsdialog (#1456) auf den
-/// Seiten „Units suchen“ und „Allgemein“.
 /// - „Units suchen“: Modulschalter, Dialog „Units suchen“ (#777) und Suchleiste im Editor (#878, #893). Base behält
 ///   auf dieser Seite nur „Datei und Symbol schnell öffnen“.
 /// - „Allgemein“: Code-Abfragen (#1351).</remarks>

@@ -1,18 +1,13 @@
-﻿/// <summary>Absturzfälle des Servers im Plugin: atlas/crashCase und atlas/crashSkip lesen, Texte und Anhänge
-/// bauen.</summary>
+﻿/// <summary>Absturzfälle des Servers im Plugin: atlas/crashCase und atlas/crashSkip lesen, Texte und Anhänge bauen
+/// (#1355).</summary>
 /// <remarks>
-/// Absturzfälle des Servers im Plugin (#1355). Der Server legt Fälle unter
-/// %LOCALAPPDATA%\Atlas\crash\&lt;Zeitpunkt&gt;_&lt;pid&gt;\ an und meldet sie mit
-/// atlas/crashCase; das Sicherheitsnetz meldet Beginn und Ende des
-/// Überspringens mit atlas/crashSkip. Diese Unit liest beides (Benachrichtigung
-/// bzw. anfrage.json, wenn der Server dabei starb), baut die Texte für die
-/// Meldung „Atlas-Server neu gestartet: textDocument/hover in UI.Auftrag.pas:812
-/// löste EStackOverflow aus“, für „Issue anlegen“ (#1268: Titel, Text mit Stapel
-/// und Version) und die Dateien des Falls für den Anhang (#1276; als Name und
-/// Text, ohne Abhängigkeit vom Tracker-Feature), und führt die
-/// Liste der gerade übersprungenen Anfragen (Statusleiste, Prüffenster).
-/// Kein Netzzugriff: Fälle verlassen den Rechner nur über „Issue anlegen“.
-/// </remarks>
+/// Der Server legt Fälle unter %LOCALAPPDATA%\Atlas\crash\&lt;Zeitpunkt&gt;_&lt;pid&gt;\ an und meldet sie mit
+/// atlas/crashCase; das Sicherheitsnetz meldet Beginn und Ende des Überspringens mit atlas/crashSkip. Diese Unit liest
+/// beides (Benachrichtigung bzw. anfrage.json, wenn der Server dabei starb), baut die Texte für die Meldung
+/// „Atlas-Server neu gestartet: textDocument/hover in UI.Auftrag.pas:812 löste EStackOverflow aus“, für „Issue
+/// anlegen“ (#1268: Titel, Text mit Stapel und Version) und die Dateien des Falls für den Anhang (#1276; als Name und
+/// Text, ohne Abhängigkeit vom Tracker-Feature), und führt die Liste der gerade übersprungenen Anfragen (Statusleiste,
+/// Prüffenster). Kein Netzzugriff: Fälle verlassen den Rechner nur über „Issue anlegen“.</remarks>
 unit Atlas.Plugin.Lsp.CrashCases;
 
 interface

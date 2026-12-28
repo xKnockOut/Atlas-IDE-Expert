@@ -1,11 +1,10 @@
 ﻿/// <summary>Befehl atlas.server.groupAffected (#565): welche Projekte einer Projektgruppe neu zu bauen sind, über den
 /// Fingerabdruck jedes Projekts in Gruppenreihenfolge.</summary>
 /// <remarks>
-/// Befehl atlas.server.groupAffected (#565): welche Projekte einer Projektgruppe neu zu bauen sind. Der Server liest
-/// die .groupproj samt Packages, fragt für jedes Projekt den Fingerabdruck (Lsp.BuildFingerprint, mode check) und
-/// wählt mit Atlas.Common.Projects.GroupAffected die betroffenen Projekte in Bau-Reihenfolge. Argument:
-/// [{"groupFile": Pfad oder URI, "compiler": "37.0", "projects": [{"file", "config", "platform"}] (Konfiguration und
-/// Plattform je Projekt, wie die IDE sie eingestellt hat)}]. Antwort:
+/// Der Server liest die .groupproj samt Packages, fragt für jedes Projekt den Fingerabdruck (Lsp.BuildFingerprint,
+/// mode check) und wählt mit Atlas.Common.Projects.GroupAffected die betroffenen Projekte in Bau-Reihenfolge.
+/// Argument: [{"groupFile": Pfad oder URI, "compiler": "37.0", "projects": [{"file", "config", "platform"}]
+/// (Konfiguration und Plattform je Projekt, wie die IDE sie eingestellt hat)}]. Antwort:
 ///   { group, total: Zahl der Projekte, affected: [{ file, include, name, reason: "units" | "options" | "never" |
 ///     "dependsOn", detail }], pending: [Name] (Index noch nicht fertig, nicht bewertet) }
 /// Der Befehl wartet nie auf den Index.</remarks>

@@ -1,9 +1,8 @@
-﻿/// <summary>Einrückung beim Tippen ohne Protokollbezug: nach Enter und beim Einfügen die passende Spalte
-/// bestimmen.</summary>
+﻿/// <summary>Einrückung beim Tippen ohne Protokollbezug: nach Enter und beim Einfügen die passende Spalte bestimmen
+/// (#1827).</summary>
 /// <remarks>
-/// Einrückung beim Tippen (#1827), ohne Protokollbezug. Die IDE hat den
-/// Zeilenumbruch schon eingefügt; AfterEnter bekommt den Text danach und die
-/// neue Zeile und sagt, was sich an ihr und an der Zeile darüber ändert:
+/// Die IDE hat den Zeilenumbruch schon eingefügt; AfterEnter bekommt den Text danach und die neue Zeile und sagt, was
+/// sich an ihr und an der Zeile darüber ändert:
 /// - Neue Zeile (#1828): Spalte, die der Formatierer (TBlockIndenter, #43) dort
 ///   einer Anweisung gäbe, also eine Ebene tiefer hinter then, else, do, begin,
 ///   try, repeat, case-Marken und Abschnitten, nach der einzelnen Anweisung

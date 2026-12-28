@@ -1,9 +1,6 @@
 ﻿/// <summary>Hotspots (atlas/hotspots, #1354) im LSP-Server: Änderungshäufigkeit und Komplexität aus der
 /// Versionsverwaltung, im Hintergrund gerechnet und je Stand zwischengespeichert.</summary>
-/// <remarks>
-/// Hotspots (#1354) im LSP-Server.
-///
-/// Anfrage atlas/hotspots (nebenläufig im Arbeitsthread):
+/// <remarks>Anfrage atlas/hotspots (nebenläufig im Arbeitsthread):
 ///   params {"uri": Projekt, Ordner, Datei oder null (Arbeitsbereich der
 ///           Datei bzw. der einzige), "level": "unit" (Vorgabe) | "method",
 ///           "months": 1–60 (Vorgabe hotspots.months), "limit": Länge der

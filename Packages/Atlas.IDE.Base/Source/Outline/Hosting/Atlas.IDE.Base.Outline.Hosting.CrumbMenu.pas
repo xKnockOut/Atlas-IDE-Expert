@@ -1,9 +1,7 @@
-﻿/// <summary>Rechtsklick-Menü an den Gliedern der Brotkrumenleiste in der IDE.</summary>
+﻿/// <summary>Rechtsklick-Menü an den Gliedern der Brotkrumenleiste in der IDE (#1786).</summary>
 /// <remarks>
-/// Rechtsklick-Menü an den Gliedern der Brotkrumenleiste in der IDE (#1786).
-/// Welche Einträge ein Glied bekommt und was sie liefern, rechnet
-/// TAtlasCrumbMenu aus Gliederung und Text; hier bleiben Menü, Zwischenablage,
-/// Ergebnisfenster, Umbenennen und Designer.
+/// Welche Einträge ein Glied bekommt und was sie liefern, rechnet TAtlasCrumbMenu aus Gliederung und Text; hier
+/// bleiben Menü, Zwischenablage, Ergebnisfenster, Umbenennen und Designer.
 /// - Kopieren: Name mit Besitzer, mit Unit davor, Kopf der Routine, Pfad der
 ///   ganzen Leiste; am Unit-Glied Unit-Name und Dateipfad.
 /// - Ergebnisfenster, Umbenennen und Formulartext kommen als Haken aus der

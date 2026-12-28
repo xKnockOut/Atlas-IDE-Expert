@@ -1,9 +1,6 @@
 ﻿/// <summary>Unit-Beziehungen (atlas/unitRelations, #593) im LSP-Server: verwendete und verwendende Units bis zu einer
 /// Tiefe, mit ungenutzten und nur im implementation-Teil gebrauchten Einträgen.</summary>
-/// <remarks>
-/// Unit-Beziehungen (#593) im LSP-Server.
-///
-/// Anfrage atlas/unitRelations (nebenläufig im Arbeitsthread):
+/// <remarks>Anfrage atlas/unitRelations (nebenläufig im Arbeitsthread):
 ///   params {"uri": Datei der Unit, "depth": 1 (Vorgabe, direkt), n Ebenen
 ///           oder 0 (alle Ebenen)}
 ///   Antwort TUnitRelationsBuilder.ToJson samt "generation" (Index-Stand, an

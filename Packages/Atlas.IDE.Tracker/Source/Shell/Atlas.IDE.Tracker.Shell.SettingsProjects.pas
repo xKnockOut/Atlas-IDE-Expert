@@ -1,13 +1,11 @@
-﻿/// <summary>Tabelle Projekte der Seite Issue-Tracker: Zuordnung Delphi-Projekt zu Tracker-Projekt.</summary>
+﻿/// <summary>Tabelle Projekte der Seite Issue-Tracker: Zuordnung Delphi-Projekt zu Tracker-Projekt (#1261).</summary>
 /// <remarks>
-/// Tabelle Projekte der Seite Issue-Tracker (#1261): Zuordnung
-/// Delphi-Projekt → Tracker-Projekt. Zeilen aus der .atlas sind
-/// schreibgeschützt, von ihr überdeckte persönliche Zeilen grau. „Hinzufügen …“
-/// fragt nach Projektdatei oder Ordner (Haken OnBrowse, sonst die Dialoge von
-/// Windows). Die Zeilen und alle Prüfungen hält TAtlasTrackerProjectTable.
-/// Spalte und Feld „Arbeitskopien“ (#1926) liefert TAtlasTrackerPathsPart. „Kommentare für“ (#2436) nennt die Gruppe,
-/// die neue Kommentare in YouTrack sieht. Das „Versionsfeld“ gilt für YouTrack; leer sucht Atlas es selbst. Bei
-/// GitHub sieht jeder alle Kommentare und sind Versionen die Meilensteine: Beide Felder sind dort gesperrt.</remarks>
+/// Zeilen aus der .atlas sind schreibgeschützt, von ihr überdeckte persönliche Zeilen grau. „Hinzufügen …“ fragt nach
+/// Projektdatei oder Ordner (Haken OnBrowse, sonst die Dialoge von Windows). Die Zeilen und alle Prüfungen hält
+/// TAtlasTrackerProjectTable. Spalte und Feld „Arbeitskopien“ (#1926) liefert TAtlasTrackerPathsPart. „Kommentare für“
+/// (#2436) nennt die Gruppe, die neue Kommentare in YouTrack sieht. Das „Versionsfeld“ gilt für YouTrack; leer sucht
+/// Atlas es selbst. Bei GitHub sieht jeder alle Kommentare und sind Versionen die Meilensteine: Beide Felder sind dort
+/// gesperrt.</remarks>
 unit Atlas.IDE.Tracker.Shell.SettingsProjects;
 
 interface

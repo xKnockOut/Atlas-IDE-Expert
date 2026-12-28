@@ -1,8 +1,5 @@
 ﻿/// <summary>Namensindex der importierbaren Symbole für die Import-Vorschläge der Vervollständigung (#617).</summary>
-/// <remarks>
-/// Namensindex für die Import-Vorschläge der Vervollständigung (#617).
-///
-/// Die Vervollständigung schlägt Symbole aus Units vor, die noch nicht in den
+/// <remarks>Die Vervollständigung schlägt Symbole aus Units vor, die noch nicht in den
 /// uses stehen. Statt bei jeder Anfrage alle Units und alle Symbole (bei
 /// großen Projekten über 500.000) mit dem unscharfen Vergleich zu prüfen,
 /// hält der Namensindex nur die importierbaren Symbole (interface, oberste

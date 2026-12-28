@@ -1,10 +1,8 @@
-﻿/// <summary>Gleichheit zweier Typen aus dem Quelltext so, wie Delphi sie sieht.</summary>
+﻿/// <summary>Gleichheit zweier Typen aus dem Quelltext so, wie Delphi sie sieht (#1324).</summary>
 /// <remarks>
-/// Gleichheit zweier Typen aus dem Quelltext (#1324). Regeln, die Typen als
-/// Text verglichen, meldeten Abweichungen in Code, den Delphi übersetzt:
-/// IUnknown gegen IInterface, Longint gegen Integer, X.ITestResult gegen
-/// ITestResult, Kommentare und Direktiven im Typtext. Verglichen wird hier
-/// der Typ, nicht der Text:
+/// Regeln, die Typen als Text verglichen, meldeten Abweichungen in Code, den Delphi übersetzt: IUnknown gegen
+/// IInterface, Longint gegen Integer, X.ITestResult gegen ITestResult, Kommentare und Direktiven im Typtext.
+/// Verglichen wird hier der Typ, nicht der Text:
 ///   - Clean: Typtext ohne Kommentare, Direktiven, Leerraum und &amp;-Escape.
 ///   - BuiltinName: eingebaute Aliase der Unit System auf ihr Ziel
 ///     (Longint → Integer, Int32 → Integer, LongWord → Cardinal,

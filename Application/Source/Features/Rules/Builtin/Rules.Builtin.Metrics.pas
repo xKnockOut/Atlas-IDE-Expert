@@ -1,6 +1,5 @@
-﻿/// <summary>Grenzwerte der Code-Metriken als Regeln, je Kennzahl eine Regel.</summary>
+﻿/// <summary>Grenzwerte der Code-Metriken als Regeln (#66), je Kennzahl eine Regel.</summary>
 /// <remarks>
-/// Grenzwerte der Code-Metriken als Regeln (#66), je Kennzahl eine Regel:
 ///   metric-method-length          Codezeilen ohne Leerzeilen und Kommentare (Vorgabe 60)
 ///   metric-nesting-depth          Verschachtelungstiefe (Vorgabe 4)
 ///   metric-cyclomatic-complexity  zyklomatische Komplexität (Vorgabe 15)

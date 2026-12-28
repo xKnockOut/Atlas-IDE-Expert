@@ -1,8 +1,6 @@
-﻿/// <summary>Haltepunkte, die nicht greifen werden, als Datentypen und Logik für das Hosting.</summary>
-/// <remarks>
-/// Haltepunkte, die nicht greifen werden (#577), als Datentypen für Logik und Hosting (#3093). Die Prüfung rechnet
-/// Atlas.IDE.Debugger.Debug.BreakpointCheck; das Hosting erreicht sie über TAtlasBreakpointCheckLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+﻿/// <summary>Haltepunkte, die nicht greifen werden, als Datentypen und Logik für das Hosting (#577, #3093).</summary>
+/// <remarks>Die Prüfung rechnet Atlas.IDE.Debugger.Debug.BreakpointCheck; das Hosting erreicht sie über
+/// TAtlasBreakpointCheckLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck;
 
 interface

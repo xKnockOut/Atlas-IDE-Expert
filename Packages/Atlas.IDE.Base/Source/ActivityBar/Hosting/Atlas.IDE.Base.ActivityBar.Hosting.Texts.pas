@@ -1,7 +1,7 @@
-﻿/// <summary>Oberflächentexte der Aktivitätsleisten auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte der Aktivitätsleisten (#3055) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte der Aktivitätsleisten (#3055) auf Deutsch und Englisch. Die Sprache bestimmt
-/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Die Namen der IDE-Fenster folgen der IDE.</remarks>
+/// Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Die Namen der IDE-Fenster folgen der
+/// IDE.</remarks>
 unit Atlas.IDE.Base.ActivityBar.Hosting.Texts;
 
 interface

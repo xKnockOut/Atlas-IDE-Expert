@@ -1,8 +1,8 @@
-﻿/// <summary>Ansichtstexte der Merge-Risiken auf Deutsch und Englisch.</summary>
+﻿/// <summary>Ansichtstexte der Merge-Risiken (#3637) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Ansichtstexte der Merge-Risiken (#3637) auf Deutsch und Englisch. Die Sprache bestimmt Base
-/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Texte mit einer Zahl nehmen immer Hauptbranch und Zahl
-/// (%0:s, %1:d); Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions setzt sie zu Sätzen zusammen.</remarks>
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Texte mit einer Zahl nehmen immer
+/// Hauptbranch und Zahl (%0:s, %1:d); Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions setzt sie zu Sätzen
+/// zusammen.</remarks>
 unit Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts;
 
 interface

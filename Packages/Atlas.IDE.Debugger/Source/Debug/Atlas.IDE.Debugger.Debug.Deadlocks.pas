@@ -1,6 +1,6 @@
-﻿/// <summary>„Was wartet worauf?“ ohne VCL und Open Tools API: Wartepunkte aller Threads und bekannte Muster.</summary>
+﻿/// <summary>„Was wartet worauf?“ ohne VCL und Open Tools API: Wartepunkte aller Threads und bekannte Muster
+/// (#587).</summary>
 /// <remarks>
-/// „Was wartet worauf?“ (#587), ohne VCL und Open Tools API: Wartepunkte aller Threads und bekannte Muster.
 ///   - MainWaitsForSynchronize: Der Hauptthread wartet in TThread.WaitFor (etwa im Destruktor eines Threads), ein
 ///     anderer Thread wartet in TThread.Synchronize auf den Hauptthread. Keiner kommt weiter; die statische Seite ist
 ///     die Regel synchronize-in-destructor.

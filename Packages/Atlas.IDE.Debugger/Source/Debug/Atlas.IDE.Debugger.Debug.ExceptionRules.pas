@@ -1,8 +1,6 @@
 ﻿/// <summary>Exception-Regeln beim Debuggen ohne VCL und Open Tools API: Klasse, Meldungsmuster, Ort und
 /// Aktion.</summary>
-/// <remarks>
-/// Exception-Regeln beim Debuggen, ohne VCL und Open Tools API. Eine Regel
-/// nennt die Klasse der Exception und wahlweise
+/// <remarks>Eine Regel nennt die Klasse der Exception und wahlweise
 ///   - ein Muster für die Meldung (#2549): „enthält“ mit `*` als Platzhalter
 ///     (Teile in dieser Reihenfolge) oder ein regulärer Ausdruck, beides ohne
 ///     Groß-/Kleinschreibung. MessageMatch NotMatches dreht den Vergleich um:

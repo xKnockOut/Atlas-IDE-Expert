@@ -1,9 +1,8 @@
-﻿/// <summary>Neu starten mit einem Griff (#872) in der IDE: Beenden, Bauen, Starten und Rückkehr zur Stelle, ein Schritt
-/// je Takt.</summary>
+﻿/// <summary>Neu starten mit einem Griff (#872) in der IDE: Beenden, Bauen, Starten und Rückkehr zur Stelle, ein
+/// Schritt je Takt.</summary>
 /// <remarks>
-/// Neu starten mit einem Griff (#872) in der IDE. Ablauf nach
-/// TAtlasRestartRun, ein Schritt je Takt (cIntervalMs), damit die IDE
-/// zwischen Beenden, Bauen und Starten ihre eigenen Ereignisse abarbeitet:
+/// Ablauf nach TAtlasRestartRun, ein Schritt je Takt (cIntervalMs), damit die IDE zwischen Beenden, Bauen und Starten
+/// ihre eigenen Ereignisse abarbeitet:
 /// - Beenden (nur bei laufender Sitzung): IOTAProcess.Terminate ohne
 ///   Rückfrage; fertig mit dem Ende der Sitzung (TAtlasIdeDebugSession),
 ///   höchstens cStopMs.

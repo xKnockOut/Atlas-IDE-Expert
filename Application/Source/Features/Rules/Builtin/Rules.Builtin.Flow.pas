@@ -1,6 +1,5 @@
-﻿/// <summary>Flussregeln auf dem Kontrollflussgraphen.</summary>
+﻿/// <summary>Flussregeln (#269) auf dem Kontrollflussgraphen (#143).</summary>
 /// <remarks>
-/// Flussregeln (#269) auf dem Kontrollflussgraphen (#143):
 ///   result-not-set            Funktion kann enden, ohne Result zu setzen (wie W1035)
 ///   possibly-uninitialized    lokale Variable wird möglicherweise vor der ersten
 ///                             Zuweisung gelesen (wie W1036)
@@ -88,8 +87,7 @@
 /// possibly-uninitialized prüft nur Variablen, die Delphi nicht selbst
 /// vorbelegt: einfache Typen (Konfidenz hoch) und T…-Typen wie Klassen und
 /// Records (Konfidenz mittel). string, Variant, Interfaces und dynamische
-/// Arrays sind verwaltet und werden übergangen.
-/// </remarks>
+/// Arrays sind verwaltet und werden übergangen.</remarks>
 unit Rules.Builtin.Flow;
 
 interface

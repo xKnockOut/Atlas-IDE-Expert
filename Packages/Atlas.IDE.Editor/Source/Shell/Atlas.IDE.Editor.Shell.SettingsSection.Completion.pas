@@ -1,12 +1,11 @@
 ﻿/// <summary>Reiter „Vervollständigung“ des Moduls Editor im Optionsdialog.</summary>
 /// <remarks>
-/// Reiter „Vervollständigung“ des Moduls Editor im Optionsdialog: Zeilen und Breite der Liste, Detailpanel,
-/// Filter-Chips, Lernen, Listenmodus (#497), Vorschau, gelernte Vorschläge (#1890), „Verlauf zurücksetzen“ (#418)
-/// und angeheftete Favoriten (#458) mit Liste. Die Einstellungen liest nur die Vervollständigung des Moduls; fehlt
-/// das Modul, fehlt der Reiter, die Werte bleiben gespeichert (#1455).
+/// Zeilen und Breite der Liste, Detailpanel, Filter-Chips, Lernen, Listenmodus (#497), Vorschau, gelernte Vorschläge
+/// (#1890), „Verlauf zurücksetzen“ (#418) und angeheftete Favoriten (#458) mit Liste. Die Einstellungen liest nur die
+/// Vervollständigung des Moduls; fehlt das Modul, fehlt der Reiter, die Werte bleiben gespeichert (#1455).
 /// Listenbreiten (completion.listWidth, .panelWidth) zieht man an der Liste selbst; der Reiter setzt sie nur auf
-/// „automatisch“ bzw. zurück. Favoriten und Verlauf liegen in Dateien neben den Einstellungen und wirken sofort,
-/// nicht erst mit OK.</remarks>
+/// „automatisch“ bzw. zurück. Favoriten und Verlauf liegen in Dateien neben den Einstellungen und wirken sofort, nicht
+/// erst mit OK.</remarks>
 unit Atlas.IDE.Editor.Shell.SettingsSection.Completion;
 
 interface

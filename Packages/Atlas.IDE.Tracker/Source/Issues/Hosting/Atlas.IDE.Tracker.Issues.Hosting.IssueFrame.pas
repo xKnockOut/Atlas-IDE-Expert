@@ -1,7 +1,5 @@
-﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Issue“, reine VCL ohne Open Tools API.</summary>
+﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Issue“ (#1264), reine VCL ohne Open Tools API.</summary>
 /// <remarks>
-/// Inhalt des andockbaren Fensters „Atlas-Issue“ (#1264), reine VCL ohne Open
-/// Tools API:
 ///   [◀] [▶]  [Beginnen] [Beenden …] [Im Browser öffnen] [Kennung kopieren] [Anhängen …] [Aktualisieren]
 ///   (die Leiste bricht bei schmalem Fenster um)
 ///   ───────────────── dünne Leiste beim Laden ─────────────────

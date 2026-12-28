@@ -1,10 +1,6 @@
 ﻿/// <summary>Auftrag für einen KI-Assistenten aus markierten Befunden (atlas.server.findingsPrompt, #2570) für „Als
 /// Auftrag für KI-Assistenten kopieren“ im Fenster „Atlas-Prüfung“.</summary>
-/// <remarks>
-/// Auftrag für einen KI-Assistenten aus markierten Befunden (#2570), Fenster „Atlas-Prüfung“ „Als Auftrag für
-/// KI-Assistenten kopieren“.
-///
-/// Befehl atlas.server.findingsPrompt über workspace/executeCommand:
+/// <remarks>Befehl atlas.server.findingsPrompt über workspace/executeCommand:
 ///   Argumente [{"findings": [{"file": Pfad, "line": Zeile ab 0, "character": Spalte ab 0, "rule": Regel bzw.
 ///   Meldungsnummer, "message": Meldung, "severity": "error" | "warning" | "info" | "hint", "compiler": true bei
 ///   Compilermeldungen}, …], "limit": Höchstzahl (optional, Vorgabe ILspFindingsPrompt.DefaultLimit)}].

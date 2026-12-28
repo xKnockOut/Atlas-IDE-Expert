@@ -1,6 +1,5 @@
-﻿/// <summary>Zeichnen des Boards, reine VCL ohne Open Tools API.</summary>
+﻿/// <summary>Zeichnen des Boards (#1272), reine VCL ohne Open Tools API.</summary>
 /// <remarks>
-/// Zeichnen des Boards (#1272), reine VCL ohne Open Tools API:
 ///   OFFEN (3)        IN ARBEIT (2)      ZUR PRÜFUNG (1)    ERLEDIGT (4)
 ///   ┃ATL-123   ⛔ 3/5 MB
 ///   ┃Titel in zwei

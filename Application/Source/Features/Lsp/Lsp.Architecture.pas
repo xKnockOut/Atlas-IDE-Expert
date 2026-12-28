@@ -1,9 +1,6 @@
 ﻿/// <summary>Architekturübersicht im LSP-Server (atlas/architecture, #1118): Units, Schichten und Abhängigkeiten eines
 /// Projekts, Ordners oder einer Datei als JSON oder Markdown.</summary>
-/// <remarks>
-/// Architekturübersicht (#1118) im LSP-Server.
-///
-/// Anfrage atlas/architecture (nebenläufig im Arbeitsthread):
+/// <remarks>Anfrage atlas/architecture (nebenläufig im Arbeitsthread):
 ///   params {"uri": Projekt, Ordner, Datei oder null (Arbeitsbereich der
 ///           Datei bzw. der einzige), "scope": "project"|"projectGroup"
 ///           (Vorgabe architecture.scope), "includeLibraryUnits": bool

@@ -1,15 +1,11 @@
 ﻿/// <summary>Hält die letzten Nachrichten des Clients gekürzt für Absturzfälle (#1355).</summary>
 /// <remarks>
-/// Die letzten Nachrichten des Clients für Absturzfälle (#1355). Der Dispatcher
-/// trägt jede eingehende Nachricht ein; ein Fall zeigt die letzten ReportCount
-/// davon, gekürzt: Zeichenketten über MaxString Zeichen (etwa der ganze Text in
-/// didOpen und didChange) werden abgeschnitten; ab MaxMessage Zeichen steht für
-/// die übrigen Werte ein Platzhalter „…“, sodass jede Nachricht gültiges JSON
-/// bleibt. Zusätzlich bleiben Methode und volle Parameter der letzten
-/// Capacity Anfragen (mit id) abrufbar, damit ein Abbruch durch den Watchdog
-/// die Parameter seiner Anfrage findet. Kürzen und Eintragen kosten je
-/// Nachricht einen Lauf über das JSON ohne Kopie der langen Texte.
-/// Threadsicher: Eintragen im Thread der Nachrichtenschleife, Lesen aus
+/// Der Dispatcher trägt jede eingehende Nachricht ein; ein Fall zeigt die letzten ReportCount davon, gekürzt:
+/// Zeichenketten über MaxString Zeichen (etwa der ganze Text in didOpen und didChange) werden abgeschnitten; ab
+/// MaxMessage Zeichen steht für die übrigen Werte ein Platzhalter „…“, sodass jede Nachricht gültiges JSON bleibt.
+/// Zusätzlich bleiben Methode und volle Parameter der letzten Capacity Anfragen (mit id) abrufbar, damit ein Abbruch
+/// durch den Watchdog die Parameter seiner Anfrage findet. Kürzen und Eintragen kosten je Nachricht einen Lauf über
+/// das JSON ohne Kopie der langen Texte. Threadsicher: Eintragen im Thread der Nachrichtenschleife, Lesen aus
 /// Worker-Threads und dem Watchdog.</remarks>
 unit Atlas.Common.JsonRpc.RecentMessages;
 

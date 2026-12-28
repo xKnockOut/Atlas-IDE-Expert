@@ -1,6 +1,4 @@
 ﻿/// <summary>Umsetzung von IEditingFormatting über TFormatCheck.Run und TFormatStyles.Resolve.</summary>
-/// <remarks>
-/// IEditingFormatting über TFormatCheck.Run und TFormatStyles.Resolve.</remarks>
 unit Editing.Providers.Formatting;
 
 interface

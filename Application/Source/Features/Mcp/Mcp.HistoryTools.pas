@@ -1,13 +1,12 @@
-﻿/// <summary>MCP-Werkzeug get_symbol_history: Geschichte einer Routine oder eines Typs über Umbenennen und
+﻿/// <summary>MCP-Werkzeug get_symbol_history (#2641): Geschichte einer Routine oder eines Typs über Umbenennen und
 /// Verschieben.</summary>
 /// <remarks>
-/// MCP-Werkzeug get_symbol_history (#2641): Geschichte einer Routine oder eines Typs über Umbenennen und
-/// Verschieben. Den Namen löst der Index auf (wie find_symbol); den Bereich bestimmt der übernommene Stand der Datei
-/// (Git HEAD, SVN BASE), weil git log -L und svn log in diesem Stand zählen; ohne ihn der Text der Arbeitskopie.
-/// Routinen über ihren Rumpf (TSymbolHistoryService.FindRoutine), Typen über ihre Deklaration. Ein mehrdeutiger
-/// Name ergibt die Trefferliste, ein unbekannter einen Hinweis. Statt eines Namens Zeilen einer Datei (#2588, ohne
-/// Index): die Commits dieser Zeilen im übernommenen Stand mit Issues und Pull Requests aus den Nachrichten
-/// (TCommitLinks), ohne Umbenennen und Verschieben.</remarks>
+/// Den Namen löst der Index auf (wie find_symbol); den Bereich bestimmt der übernommene Stand der Datei (Git HEAD, SVN
+/// BASE), weil git log -L und svn log in diesem Stand zählen; ohne ihn der Text der Arbeitskopie. Routinen über ihren
+/// Rumpf (TSymbolHistoryService.FindRoutine), Typen über ihre Deklaration. Ein mehrdeutiger Name ergibt die
+/// Trefferliste, ein unbekannter einen Hinweis. Statt eines Namens Zeilen einer Datei (#2588, ohne Index): die Commits
+/// dieser Zeilen im übernommenen Stand mit Issues und Pull Requests aus den Nachrichten (TCommitLinks), ohne
+/// Umbenennen und Verschieben.</remarks>
 unit Mcp.HistoryTools;
 
 interface

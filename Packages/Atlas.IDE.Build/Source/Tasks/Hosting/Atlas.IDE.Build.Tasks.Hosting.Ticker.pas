@@ -1,9 +1,8 @@
-﻿/// <summary>Takt der Projektaufgaben: ein Zeitgeber im Hauptthread.</summary>
+﻿/// <summary>Takt der Projektaufgaben (#900): ein Zeitgeber im Hauptthread.</summary>
 /// <remarks>
-/// Takt der Projektaufgaben (#900): ein Zeitgeber im Hauptthread. Alle 2 s fragt er den Läufer
-/// (Atlas.IDE.Build.Tasks.Runner.Tick), ob sich Projekt oder Dateien geändert haben (OnRefresh); alle 500 ms, ob
-/// vorgemerkte Aufgaben nach dem Speichern fällig sind (OnSave, #2299: das Entprellen dauert 2 s). Die Shell legt ihn
-/// mit dem Läufer an und gibt ihn vor ihm frei. Nur im Hauptthread.</remarks>
+/// Alle 2 s fragt er den Läufer (Atlas.IDE.Build.Tasks.Runner.Tick), ob sich Projekt oder Dateien geändert haben
+/// (OnRefresh); alle 500 ms, ob vorgemerkte Aufgaben nach dem Speichern fällig sind (OnSave, #2299: das Entprellen
+/// dauert 2 s). Die Shell legt ihn mit dem Läufer an und gibt ihn vor ihm frei. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Tasks.Hosting.Ticker;
 
 interface

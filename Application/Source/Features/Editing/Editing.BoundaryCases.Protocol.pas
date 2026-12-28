@@ -1,7 +1,6 @@
-﻿/// <summary>Grenzfälle als Testfälle für das Plugin.</summary>
+﻿/// <summary>Grenzfälle als Testfälle (#2173) für das Plugin.</summary>
 /// <remarks>
-/// Grenzfälle als Testfälle (#2173) für das Plugin. Logik und Bericht in Editing.BoundaryCases(.Report);
-/// den Text (offenes Dokument vor der Platte) liefert die Shell.
+/// Logik und Bericht in Editing.BoundaryCases(.Report); den Text (offenes Dokument vor der Platte) liefert die Shell.
 ///
 /// Befehl atlas.server.boundaryCases [uri, zeile, max?]: zeile 0-basiert irgendwo in der Routine (bei
 /// verschachtelten gewinnt die innerste), max 1 bis 200 (Vorgabe 20).

@@ -1,8 +1,6 @@
 ﻿/// <summary>Leiste nach einem Halt im Atlas-Stil (#410, #411), gemeinsam für „Beim nächsten Ereignis anhalten“ (#856)
 /// und „Anhalten bei Datenzugriff“ (#870).</summary>
 /// <remarks>
-/// Leiste nach einem Halt im Atlas-Stil (#410, #411), gemeinsam für „Beim
-/// nächsten Ereignis anhalten“ (#856) und „Anhalten bei Datenzugriff“ (#870):
 ///     Angehalten: btnSpeichern.OnClick → TfrmKunde.btnSpeichernClick
 ///     UPDATE Kunden SET Name = :Name WHERE ID = :ID        (wahlweise)
 ///     Weiter beobachten   Nur protokollieren   Beenden

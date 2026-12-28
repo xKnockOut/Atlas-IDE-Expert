@@ -1,8 +1,7 @@
 ﻿/// <summary>Alle eingebauten Prüfregeln an einer Stelle, für Editor und Linter.</summary>
 /// <remarks>
-/// Alle eingebauten Prüfregeln an einer Stelle, für Editor und Linter. Die Anmeldung steht nach Themen in
-/// Rules.Builtin.Registration.Declarations, .Statements, .Types, .Compiler, .Frameworks und .Ownership.
-/// </remarks>
+/// Die Anmeldung steht nach Themen in Rules.Builtin.Registration.Declarations, .Statements, .Types, .Compiler,
+/// .Frameworks und .Ownership.</remarks>
 unit Rules.Builtin;
 
 interface

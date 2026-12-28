@@ -1,8 +1,6 @@
 ﻿/// <summary>Contract des Platform-Features Dfm (#44): Baum einer Text-DFM bzw. -FMX mit Positionen wie im
 /// LSP.</summary>
-/// <remarks>
-/// Contract des Platform-Features Dfm (#44): Baum einer Text-DFM bzw. -FMX.
-/// Positionen wie im LSP: Zeile und Spalte ab 0, Spalte in UTF-16-Codeeinheiten.</remarks>
+/// <remarks>Positionen wie im LSP: Zeile und Spalte ab 0, Spalte in UTF-16-Codeeinheiten.</remarks>
 unit Atlas.Common.Dfm.Contract;
 
 interface

@@ -1,8 +1,6 @@
-﻿/// <summary>Abschnitte des Moduls Build-Pipeline im Optionsdialog: Seite „Compiler“ und Reiter
-/// „Release-Build“.</summary>
+﻿/// <summary>Abschnitte des Moduls Build-Pipeline im Optionsdialog: Seite „Compiler“ und Reiter „Release-Build“
+/// (#1456).</summary>
 /// <remarks>
-/// Abschnitte des Moduls Build-Pipeline im Optionsdialog (#1456) auf der Seite „Compiler“ und im Reiter
-/// „Release-Build“.
 /// - „Compiler“: Modulschalter, Build für KI-Assistenten (MCP) (#261), Schranke für Hinweise und Warnungen (#530) und
 ///   Prüfung vor dem Compile (#529). Warnungen als Fehler bindet die Seite; der Abschnitt bringt sie beim Speichern in
 ///   die einheitliche Form. Die Grenzen des Zeitlimits setzt TAtlasPluginSettings.Normalize.

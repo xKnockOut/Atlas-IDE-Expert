@@ -1,10 +1,8 @@
 ﻿/// <summary>Klassenmitglieder ordnen: Sichtbarkeitsabschnitte und darin die Mitglieder nach der Reihenfolge aus
-/// memberOrder.</summary>
+/// memberOrder (#89).</summary>
 /// <remarks>
-/// Klassenmitglieder ordnen (#89): Sichtbarkeitsabschnitte und darin die
-/// Mitglieder nach der Reihenfolge aus "memberOrder". Kommentare, Attribute und
-/// Leerzeilen über einem Mitglied wandern mit ihm. Nicht umsortiert wird, was
-/// die Bedeutung ändern könnte:
+/// Kommentare, Attribute und Leerzeilen über einem Mitglied wandern mit ihm. Nicht umsortiert wird, was die Bedeutung
+/// ändern könnte:
 ///   - Records, packed-Klassen und Dateien mit {$A-}/{$ALIGN OFF} gar nicht,
 ///   - Abschnitte mit verschachtelten Typen, Konstanten oder class var
 ///     (dann auch keine Abschnitte verschieben) und mit {$IF…}-Blöcken,

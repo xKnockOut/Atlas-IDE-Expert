@@ -1,12 +1,11 @@
-﻿/// <summary>Die Editor-Features, die die Sitzung des CodeInsight-Managers nutzen.</summary>
+﻿/// <summary>Die Editor-Features, die die Sitzung des CodeInsight-Managers nutzen (#2935).</summary>
 /// <remarks>
-/// Die Editor-Features, die die Sitzung des CodeInsight-Managers nutzen (#2935): Vervollständigung (#410),
-/// Parameter-Hint (#436), eigener Hover-Tooltip (#442), Inlay-Hints (#401) und Code Lens zur Testunit (#189).
-/// Composition.Sources legt sie an und meldet sie über die Verträge aus Atlas.IDE.Base.Foundation.CodeInsight an;
-/// die Editor-Anbindungen des Managers kennen nur die Anmeldungen. Hover, Parameter-Hint und Inlay-Hints legt die
-/// Komposition über Fabriken an (TAtlasEditorFeatureFactories); hier bleiben nur ihre Handgriffe. Die
-/// Vervollständigung kommt als IAtlasCompletionFeature aus der Komposition; sie und der Parameter-Hint entstehen erst
-/// beim ersten Gebrauch. Nur im Hauptthread.</remarks>
+/// Vervollständigung (#410), Parameter-Hint (#436), eigener Hover-Tooltip (#442), Inlay-Hints (#401) und Code Lens zur
+/// Testunit (#189). Composition.Sources legt sie an und meldet sie über die Verträge aus
+/// Atlas.IDE.Base.Foundation.CodeInsight an; die Editor-Anbindungen des Managers kennen nur die Anmeldungen. Hover,
+/// Parameter-Hint und Inlay-Hints legt die Komposition über Fabriken an (TAtlasEditorFeatureFactories); hier bleiben
+/// nur ihre Handgriffe. Die Vervollständigung kommt als IAtlasCompletionFeature aus der Komposition; sie und der
+/// Parameter-Hint entstehen erst beim ersten Gebrauch. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Shell.Composition.FeatureSet;
 
 interface

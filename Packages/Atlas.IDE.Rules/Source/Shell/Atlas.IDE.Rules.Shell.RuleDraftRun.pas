@@ -1,10 +1,9 @@
-﻿/// <summary>Probelauf des Entwurfs von „Regel daraus …“ über die Regel-Vorschau.</summary>
+﻿/// <summary>Probelauf des Entwurfs von „Regel daraus …“ (#2609) über die Regel-Vorschau (#2602).</summary>
 /// <remarks>
-/// Probelauf des Entwurfs von „Regel daraus …“ (#2609) über die Regel-Vorschau (#2602): Die beiden Features kennen sich
-/// nicht (Hosted-Features importieren sich nie gegenseitig), diese Unit der Shell hängt den Lauf der Vorschau
-/// (IAtlasRulePreviewRun) hinter die Schnittstelle des Entwurfs (IAtlasRuleDraftRun). Die Treffer des Entwurfs sind die
-/// Treffer „mit der Einstellung der Vorschau“ (After): Der Eintrag der Probe enthält nur den Entwurf, die Treffer
-/// gehören ihm allein.</remarks>
+/// Die beiden Features kennen sich nicht (Hosted-Features importieren sich nie gegenseitig), diese Unit der Shell
+/// hängt den Lauf der Vorschau (IAtlasRulePreviewRun) hinter die Schnittstelle des Entwurfs (IAtlasRuleDraftRun). Die
+/// Treffer des Entwurfs sind die Treffer „mit der Einstellung der Vorschau“ (After): Der Eintrag der Probe enthält nur
+/// den Entwurf, die Treffer gehören ihm allein.</remarks>
 unit Atlas.IDE.Rules.Shell.RuleDraftRun;
 
 interface

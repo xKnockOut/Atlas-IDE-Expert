@@ -1,7 +1,7 @@
-﻿/// <summary>Tasten, solange ein Schattenvorschlag am Cursor steht, ohne Open Tools API.</summary>
+﻿/// <summary>Tasten, solange ein Schattenvorschlag am Cursor steht (#1890), ohne Open Tools API.</summary>
 /// <remarks>
-/// Tasten, solange ein Schattenvorschlag am Cursor steht (#1890), ohne Open Tools API: Tab übernimmt alles,
-/// Strg+→ das nächste Wort, Esc verwirft. Mit anderen Umschalttasten gehört die Taste dem Editor.</remarks>
+/// Tab übernimmt alles, Strg+→ das nächste Wort, Esc verwirft. Mit anderen Umschalttasten gehört die Taste dem Editor.
+/// </remarks>
 unit Atlas.IDE.Editor.Typing.GhostKeys;
 
 interface

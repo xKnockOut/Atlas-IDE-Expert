@@ -1,9 +1,8 @@
-﻿/// <summary>Ablauf von „Beim nächsten Ereignis anhalten“ ohne IDE, prüfbar.</summary>
+﻿/// <summary>Ablauf von „Beim nächsten Ereignis anhalten“ (#856) ohne IDE, prüfbar (#1967).</summary>
 /// <remarks>
-/// Ablauf von „Beim nächsten Ereignis anhalten“ (#856) ohne IDE, prüfbar (#1967): wie Atlas die Haltepunkte
-/// setzt (sofort, nach den sichtbaren Formularen, erst nach Pause), wann die Pause gelingt oder aufgegeben wird,
-/// ob ein Halt neu ist, was die Zahl der Stellen bedeutet und wie Atlas die Antworten der Auswertung liest.
-/// Atlas.IDE.Debugger.Debug.Hosting.EventBreak fragt Debugger und Server.</remarks>
+/// Wie Atlas die Haltepunkte setzt (sofort, nach den sichtbaren Formularen, erst nach Pause), wann die Pause gelingt
+/// oder aufgegeben wird, ob ein Halt neu ist, was die Zahl der Stellen bedeutet und wie Atlas die Antworten der
+/// Auswertung liest. Atlas.IDE.Debugger.Debug.Hosting.EventBreak fragt Debugger und Server.</remarks>
 unit Atlas.IDE.Debugger.Debug.EventBreakWatch;
 
 interface

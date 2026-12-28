@@ -1,8 +1,6 @@
-﻿/// <summary>Einfügen mit uses-Ergänzung, Fensterteil (nur VCL): kleines, nicht modales Fenster an der
+﻿/// <summary>Einfügen mit uses-Ergänzung (#515), Fensterteil (nur VCL): kleines, nicht modales Fenster an der
 /// Einfügestelle.</summary>
 /// <remarks>
-/// Einfügen mit uses-Ergänzung (#515), Fensterteil (nur VCL): kleines, nicht
-/// modales Fenster an der Einfügestelle.
 ///   3 Units ergänzen: Data.DB, System.JSON, …
 ///   › TList:  keine · System.Classes · System.Generics.Collections
 ///   Übernehmen (Enter) · Verwerfen (Esc)

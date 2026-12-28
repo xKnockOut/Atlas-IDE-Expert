@@ -1,7 +1,5 @@
-﻿/// <summary>Messung der Regelqualität am Golden-Korpus: erwartete und verbotene Treffer je Zeile.</summary>
-/// <remarks>
-/// Messung der Regelqualität (#152). Der Golden-Korpus sind Quelltexte mit
-/// Markierungen am Zeilenende:
+﻿/// <summary>Messung der Regelqualität am Golden-Korpus: erwartete und verbotene Treffer je Zeile (#152).</summary>
+/// <remarks>Der Golden-Korpus sind Quelltexte mit Markierungen am Zeilenende:
 ///   // ERWARTET: regel-a, regel-b   diese Treffer müssen auf der Zeile kommen
 ///   // KEIN-TREFFER: regel-a        dieser Treffer darf hier nicht kommen
 ///   // ERWARTET-INDEX: regel-a      Treffer, der den Symbolindex braucht (#1112):
@@ -15,8 +13,7 @@
 ///   regel-id | Datei | Suchtext | Ersatz
 /// baut in eine fehlerfreie Datei des Korpus gezielt einen Fehler ein. Der
 /// Suchtext muss genau einmal vorkommen; \n, \uXXXX, \| und \\ sind
-/// Escapes. Die Regel muss danach mehr Treffer melden als vorher.
-/// </remarks>
+/// Escapes. Die Regel muss danach mehr Treffer melden als vorher.</remarks>
 unit Atlas.Tests.GoldenCorpus;
 
 interface

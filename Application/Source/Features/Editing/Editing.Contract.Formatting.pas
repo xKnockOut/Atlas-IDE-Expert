@@ -1,8 +1,7 @@
-﻿/// <summary>Schnittstelle des Formatierers für andere Teile des Servers.</summary>
+﻿/// <summary>Schnittstelle des Formatierers für andere Teile des Servers (#1358).</summary>
 /// <remarks>
-/// Schnittstelle des Formatierers für andere Teile des Servers (#1358): Text nach einem Stil formatieren und die
-/// Abweichungen beschreiben. Ein Host-Adapter reicht sie an Konsumenten wie die MCP-Werkzeuge weiter
-/// (Adapters.Mcp.Formatting). Erzeugt in Editing.Composition.</remarks>
+/// Text nach einem Stil formatieren und die Abweichungen beschreiben. Ein Host-Adapter reicht sie an Konsumenten wie
+/// die MCP-Werkzeuge weiter (Adapters.Mcp.Formatting). Erzeugt in Editing.Composition.</remarks>
 unit Editing.Contract.Formatting;
 
 interface

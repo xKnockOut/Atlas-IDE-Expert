@@ -1,9 +1,7 @@
-﻿/// <summary>Befehl „Breite nach Text“ im Menü „Anordnen“ in der IDE.</summary>
+﻿/// <summary>Befehl „Breite nach Text“ (#730) im Menü „Anordnen“ in der IDE.</summary>
 /// <remarks>
-/// Befehl „Breite nach Text“ (#730) im Menü „Anordnen“ in der IDE: misst die
-/// Texte der markierten Steuerelemente in ihrer Schrift (TCanvas.TextWidth),
-/// rechnet mit TAtlasFitText die gemeinsame Breite und die neue Lage und setzt
-/// sie im Designer.
+/// Misst die Texte der markierten Steuerelemente in ihrer Schrift (TCanvas.TextWidth), rechnet mit TAtlasFitText die
+/// gemeinsame Breite und die neue Lage und setzt sie im Designer.
 /// - Text: Caption, je nach designer.fitToText.sources auch Text und Items.
 /// - Anteil des Steuerelements: Kästchen bei Checkbox und RadioButton, Pfeil
 ///   bei ComboBox, Glyph bei BitBtn und SpeedButton; in Pixeln der

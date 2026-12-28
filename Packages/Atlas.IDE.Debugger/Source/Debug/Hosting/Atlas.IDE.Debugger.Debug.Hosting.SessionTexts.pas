@@ -1,8 +1,6 @@
 ﻿/// <summary>Texte zur Debug-Sitzung: Neu starten, erneut anhängen und Startgruppen, auf Deutsch und Englisch
 /// (#1455).</summary>
-/// <remarks>
-/// Texte zur Debug-Sitzung: Neu starten, erneut anhängen und Startgruppen, auf Deutsch und Englisch (#1455). Die
-/// Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.SessionTexts;
 
 interface

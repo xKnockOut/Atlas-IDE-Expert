@@ -1,10 +1,10 @@
-﻿/// <summary>Modulklasse des Editors: erfüllt IAtlasModule und startet bzw. stoppt die Editor-Funktionen.</summary>
+﻿/// <summary>Modulklasse des Editors: erfüllt IAtlasModule und startet bzw. stoppt die Editor-Funktionen
+/// (#2929).</summary>
 /// <remarks>
-/// Modulklasse des Editors (#2929): erfüllt IAtlasModule. Die Beiträge (Vervollständigung, Parameter-Hints, Hover,
-/// Editorleiste, Bearbeitungshilfen, Zeichnungen, Tasten und Menüs) stellt die Composition
-/// (Atlas.IDE.Editor.Shell.Composition) über den Scope des Moduls bereit; ihre Teile startet Base über seine
-/// Feature-Tabelle nach Stufe und Einstellung. Das Modul hat keinen Modulschalter: Die Editor-Funktionen liefen vor
-/// dem Umzug immer mit und haben jede ihre eigene Einstellung.</remarks>
+/// Die Beiträge (Vervollständigung, Parameter-Hints, Hover, Editorleiste, Bearbeitungshilfen, Zeichnungen, Tasten und
+/// Menüs) stellt die Composition (Atlas.IDE.Editor.Shell.Composition) über den Scope des Moduls bereit; ihre Teile
+/// startet Base über seine Feature-Tabelle nach Stufe und Einstellung. Das Modul hat keinen Modulschalter: Die
+/// Editor-Funktionen liefen vor dem Umzug immer mit und haben jede ihre eigene Einstellung.</remarks>
 unit Atlas.IDE.Editor.Adapters.Module;
 
 interface

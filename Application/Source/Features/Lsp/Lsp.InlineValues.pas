@@ -1,10 +1,8 @@
 ﻿/// <summary>Werte beim Debuggen am Zeilenende (textDocument/inlineValue, LSP 3.17, #508): Bezeichner der haltenden
 /// Routine bis zur Haltezeile, deren Wert der Client erfragen darf.</summary>
 /// <remarks>
-/// Werte beim Debuggen am Zeilenende (textDocument/inlineValue, LSP 3.17, #508).
-/// Der Client nennt den sichtbaren Bereich und die Stelle, an der der Debugger
-/// steht (context.stoppedLocation). Der Server liefert aus dem Syntaxbaum die
-/// Bezeichner, deren Wert der Client beim Debugger erfragen darf:
+/// Der Client nennt den sichtbaren Bereich und die Stelle, an der der Debugger steht (context.stoppedLocation). Der
+/// Server liefert aus dem Syntaxbaum die Bezeichner, deren Wert der Client beim Debugger erfragen darf:
 ///   - nur in der Routine mit dem Haltepunkt, von ihrem Anfang bis zur Zeile
 ///     des Haltepunkts (weiter unten hat sich noch nichts geändert);
 ///   - lokale Variablen, Parameter, Result, Inline- und Schleifenvariablen;

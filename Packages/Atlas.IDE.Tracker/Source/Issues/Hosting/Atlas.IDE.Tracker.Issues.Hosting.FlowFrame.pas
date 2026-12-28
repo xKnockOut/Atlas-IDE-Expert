@@ -1,7 +1,5 @@
-﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Ablauf“, reine VCL ohne Open Tools API.</summary>
+﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Ablauf“ (#2125), reine VCL ohne Open Tools API.</summary>
 /// <remarks>
-/// Inhalt des andockbaren Fensters „Atlas-Ablauf“ (#2125), reine VCL ohne Open
-/// Tools API:
 ///   ATL · 90 Tage · 214 Issues · 611 Wechsel  [Als Markdown kopieren] [Aktualisieren]
 ///   (Stand vom … bzw. Fehler)
 ///   ┌────────┐ 142 ┌──────────────┐ 131 ┌─────────────┐

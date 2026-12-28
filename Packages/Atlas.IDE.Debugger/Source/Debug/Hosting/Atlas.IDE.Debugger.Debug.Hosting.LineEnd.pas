@@ -1,11 +1,9 @@
-﻿/// <summary>Platz am Zeilenende für Debug-Anzeigen hinter den Werten im Editor.</summary>
+﻿/// <summary>Platz am Zeilenende für Debug-Anzeigen hinter den Werten im Editor (#508).</summary>
 /// <remarks>
-/// Platz am Zeilenende für Debug-Anzeigen hinter den Werten im Editor (#508):
-/// „Warum bin ich hier?“ (#1878) und angeheftete Werte (#526) zeichnen dort
-/// nacheinander. Start sucht die Spalte zwei Zeichen hinter dem letzten Zeichen
-/// der Zeile (Tabs aufgelöst), reiht sich über TAtlasLineTail hinter das, was
-/// andere Zeichner in dieser Zeile schon gesetzt haben, und stellt Schrift und
-/// Farben des Zeichners auf den Hintergrund ein. Nur im Hauptthread verwenden.</remarks>
+/// „Warum bin ich hier?“ (#1878) und angeheftete Werte (#526) zeichnen dort nacheinander. Start sucht die Spalte zwei
+/// Zeichen hinter dem letzten Zeichen der Zeile (Tabs aufgelöst), reiht sich über TAtlasLineTail hinter das, was
+/// andere Zeichner in dieser Zeile schon gesetzt haben, und stellt Schrift und Farben des Zeichners auf den
+/// Hintergrund ein. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.LineEnd;
 
 interface

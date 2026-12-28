@@ -1,9 +1,7 @@
 ﻿/// <summary>Gemeinsamer Vorfahr der gezeichneten Editorleisten (Editorleiste, Statusleiste, Brotkrumen, #1248): Höhe
 /// nach DPI, Farben, Fläche und Zeichnen an einer Stelle.</summary>
 /// <remarks>
-/// Gemeinsamer Vorfahr der gezeichneten Editorleisten (#1248): Editorleiste,
-/// Statusleiste, Brotkrumen. Was jede von ihnen gleich braucht, steht hier
-/// einmal, damit ein Fehler nicht je Kopie behoben werden muss.
+/// Was jede von ihnen gleich braucht, steht hier einmal, damit ein Fehler nicht je Kopie behoben werden muss.
 /// - Höhe nur nach DPI (BaseHeight bei 96 DPI), nie nach dem Inhalt;
 ///   FixedHeight := False gibt die Höhe frei (Editorleiste in der
 ///   Brotkrumenzeile).

@@ -1,8 +1,6 @@
-﻿/// <summary>Compilerwarnung gezielt abschalten: die Code-Aktionen des Servers auf Warnungen und Hinweisen
-/// ausführen.</summary>
-/// <remarks>
-/// Compilerwarnung gezielt abschalten (#531). Der Server bietet die Code-
-/// Aktionen auf Warnungen und Hinweisen des letzten Compilerlaufs an
+﻿/// <summary>Compilerwarnung gezielt abschalten: die Code-Aktionen des Servers auf Warnungen und Hinweisen ausführen
+/// (#531).</summary>
+/// <remarks>Der Server bietet die Code-Aktionen auf Warnungen und Hinweisen des letzten Compilerlaufs an
 /// (refactoring.disableWarning):
 ///   - atlas.disableWarning: Begründung abfragen (refactoring.disableWarning-
 ///     Reason, leer erlaubt, Abbrechen bricht ab), die offenen Puffer schicken,

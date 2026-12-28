@@ -1,6 +1,5 @@
-﻿/// <summary>Antworten und Befehle des Fensters „Atlas-Hotspots“, ohne VCL und Open Tools API.</summary>
+﻿/// <summary>Antworten und Befehle des Fensters „Atlas-Hotspots“ (#1354), ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Antworten und Befehle des Fensters „Atlas-Hotspots“ (#1354), ohne VCL und Open Tools API:
 /// - TAtlasHotspotAnswer.Parse liest die Antwort von atlas.hotspots (Format 1
 ///   aus THotspotReport.Json des Servers) samt „keine Versionsverwaltung“ und
 ///   „ausgeschaltet“; Pfade werden mit "root" zu vollständigen Pfaden.

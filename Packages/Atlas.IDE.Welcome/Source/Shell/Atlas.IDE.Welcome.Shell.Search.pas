@@ -1,7 +1,6 @@
-﻿/// <summary>Suchfeld der Willkommensseite in der IDE: sammelt Kandidaten und öffnet den gewählten Treffer.</summary>
+﻿/// <summary>Suchfeld der Willkommensseite in der IDE: sammelt Kandidaten und öffnet den gewählten Treffer
+/// (#760).</summary>
 /// <remarks>
-/// Suchfeld der Willkommensseite in der IDE (#760): sammelt die Kandidaten
-/// und öffnet den gewählten Treffer.
 /// - Projekte: Favoriten und zuletzt geöffnete Projekte der IDE (Registry
 ///   &lt;Basis&gt;\Closed Projects, Werte File_0 …), dazu Projekte mit Index-Cache.
 /// - Dateien: Units dieser Projekte aus dem Index-Cache auf der Platte

@@ -1,8 +1,7 @@
-﻿/// <summary>SizeOf von Records derselben Unit für den Typ eines Ausdrucks.</summary>
+﻿/// <summary>SizeOf von Records derselben Unit für den Typ eines Ausdrucks (#689).</summary>
 /// <remarks>
-/// SizeOf von Records derselben Unit für den Typ eines Ausdrucks (#689): Felder fester Größe, Ausrichtung wie {$A8}
-/// bzw. packed. Variantenteile und Felder unbekannter Größe ergeben keine Größe; geschachtelte Records mit
-/// Tiefenschranke.</remarks>
+/// Felder fester Größe, Ausrichtung wie {$A8} bzw. packed. Variantenteile und Felder unbekannter Größe ergeben keine
+/// Größe; geschachtelte Records mit Tiefenschranke.</remarks>
 unit Atlas.Common.Semantics.ExpressionTypes.RecordSizes;
 
 interface

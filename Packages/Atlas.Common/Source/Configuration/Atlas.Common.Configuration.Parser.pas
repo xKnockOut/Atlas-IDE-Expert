@@ -1,9 +1,8 @@
 ﻿/// <summary>Liest und prüft atlas.json: fehlerhafte Einträge mit Position melden und übergehen, Ebenen aus Editor,
 /// global und Projekt zusammensetzen.</summary>
 /// <remarks>
-/// Liest atlas.json und prüft sie. Fehlerhafte Einträge werden mit
-/// Position gemeldet und ignoriert; der Rest gilt trotzdem. Bei einem
-/// Syntaxfehler gelten die Vorgaben.
+/// Fehlerhafte Einträge werden mit Position gemeldet und ignoriert; der Rest gilt trotzdem. Bei einem Syntaxfehler
+/// gelten die Vorgaben.
 ///
 /// ParseLayered führt Einstellungen aus dem Editor (z. B. VS-Code-Settings)
 /// mit atlas.json zusammen: Jeder Schlüssel, den die Datei setzt, hat

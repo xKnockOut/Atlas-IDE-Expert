@@ -1,6 +1,5 @@
-﻿/// <summary>Anbindung der Compile-Ereignisse an die Open Tools API.</summary>
+﻿/// <summary>Anbindung der Compile-Ereignisse (#527) an die Open Tools API.</summary>
 /// <remarks>
-/// Anbindung der Compile-Ereignisse (#527) an die Open Tools API.
 /// - IOTAIDENotifier80: BeforeCompile mit Abbruch und IsCodeInsight,
 ///   AfterCompile mit Projekt und Erfolg.
 /// - IOTACompileNotifier: Art des Laufs (Make, Build, Syntaxprüfung) und

@@ -1,8 +1,6 @@
-﻿/// <summary>Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor zusammensetzen und über den Scope des Moduls
-/// anmelden.</summary>
-/// <remarks>
-/// Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654) zusammensetzen und über den Scope des Moduls
-/// anmelden: atlas/coveredBy mit dem Text des Editors (IAtlasCodeEdits von Base, sonst leer) über
+﻿/// <summary>Abschnitt „Tests“ des Reiters „Atlas“ unter dem Editor (#2654) zusammensetzen und über den Scope des
+/// Moduls anmelden.</summary>
+/// <remarks>atlas/coveredBy mit dem Text des Editors (IAtlasCodeEdits von Base, sonst leer) über
 /// TAtlasTestsHost.RunRequestAsync (Antwort im Hauptthread, nach dem Abmelden keine mehr, Regel 3); Stand und
 /// Ausführen über den Testlauf des Moduls, solange „Tests ausführen“ läuft. Den Abschnitt löst der Scope beim
 /// Abmelden.</remarks>

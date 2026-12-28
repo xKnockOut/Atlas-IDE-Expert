@@ -1,9 +1,7 @@
 ﻿/// <summary>Unit-Suche wie beim Compiler für uses-unit-not-found (#1016), auch mit übersetzten Units (.dcu).</summary>
 /// <remarks>
-/// Unit-Suche wie beim Compiler für uses-unit-not-found (#1016). Anders als
-/// TUnitResolver, der Quelltexte für den Index sucht, zählt hier auch die
-/// übersetzte Unit (.dcu): Viele Units der Installation und fremder Bibliotheken
-/// gibt es nur so.
+/// Anders als TUnitResolver, der Quelltexte für den Index sucht, zählt hier auch die übersetzte Unit (.dcu): Viele
+/// Units der Installation und fremder Bibliotheken gibt es nur so.
 ///
 /// Quelle Project (Vorgabe, so sucht dcc):
 ///   1. mit "in 'Pfad'" nur diese Datei, relativ zur verwendenden Datei (F1026)

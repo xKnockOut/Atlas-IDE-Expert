@@ -1,7 +1,5 @@
-﻿/// <summary>Oberflächentexte des Fensters „Größe der exe“ auf Deutsch und Englisch.</summary>
-/// <remarks>
-/// Oberflächentexte des Fensters „Größe der exe“ (#559) auf Deutsch und Englisch. Die Sprache bestimmt Base
-/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+﻿/// <summary>Oberflächentexte des Fensters „Größe der exe“ (#559) auf Deutsch und Englisch.</summary>
+/// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.ExeSize.Hosting.Texts;
 
 interface

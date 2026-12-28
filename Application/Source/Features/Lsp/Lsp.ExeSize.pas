@@ -1,9 +1,6 @@
 ﻿/// <summary>Größe der exe nach Units für das IDE-Plugin (atlas.server.exeSize, #559): Code-, Daten- und BSS-Anteile je
 /// Unit aus der Map-Datei, gruppiert nach Herkunft, für das Fenster „Größe der exe“.</summary>
-/// <remarks>
-/// Größe der exe nach Units für das IDE-Plugin (#559), Fenster „Größe der exe“.
-///
-/// Befehl atlas.server.exeSize über workspace/executeCommand:
+/// <remarks>Befehl atlas.server.exeSize über workspace/executeCommand:
 ///   Argumente [{"project": .dproj, .groupproj oder Ordner, "config": Konfiguration (optional, Release),
 ///   "platform": Plattform (optional, Win32), "threshold": Schwelle in Bytes für kleine Units (optional, 64)}].
 ///   Antwort {"entries": [{"project", "config", "platform", "state": ok, noMap, notDetailed oder unreadable,

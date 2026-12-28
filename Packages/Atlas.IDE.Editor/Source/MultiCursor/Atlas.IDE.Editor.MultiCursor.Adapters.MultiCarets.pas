@@ -1,9 +1,8 @@
-﻿/// <summary>Mehrfachmarken als IAtlasMultiCarets für andere Module, etwa „Alle Treffer markieren“ der
-/// Suchleiste.</summary>
+﻿/// <summary>Mehrfachmarken (#589) als IAtlasMultiCarets für andere Module, etwa „Alle Treffer markieren“ der
+/// Suchleiste (#2284).</summary>
 /// <remarks>
-/// Mehrfachmarken (#589) als IAtlasMultiCarets für andere Module, etwa „Alle Treffer markieren“ der Suchleiste
-/// (#2284). Die Composition des Features reicht Einstellung und Setzen (TAtlasIdeMultiCursor) als Methodenreferenzen
-/// herein und meldet den Adapter an und ab. Nur im Hauptthread.</remarks>
+/// Die Composition des Features reicht Einstellung und Setzen (TAtlasIdeMultiCursor) als Methodenreferenzen herein und
+/// meldet den Adapter an und ab. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets;
 
 interface

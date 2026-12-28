@@ -1,7 +1,6 @@
-﻿/// <summary>„Test aus dem Debug-Halt anlegen …“ in der IDE: Ablauf vom Halt bis zum eingetragenen Test.</summary>
+﻿/// <summary>„Test aus dem Debug-Halt anlegen …“ (#1873) in der IDE: Ablauf vom Halt bis zum eingetragenen
+/// Test.</summary>
 /// <remarks>
-/// „Test aus dem Debug-Halt anlegen …“ (#1873) in der IDE: Ablauf vom Halt bis
-/// zum eingetragenen Test.
 ///   1. Rahmen des Halts von IAtlasDebugStopSource (Modul Debugger, über die
 ///      Registry; ohne Debugger eine Meldung).
 ///   2. atlas.server.testFromDebugStop "describe": Methode, Parameter, Felder.

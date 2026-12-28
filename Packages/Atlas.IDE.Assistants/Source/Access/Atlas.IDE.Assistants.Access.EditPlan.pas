@@ -1,10 +1,8 @@
-﻿/// <summary>Entscheidung des Eingangs für schreibende MCP-Werkzeuge, ohne Open Tools API und damit ohne IDE
-/// testbar.</summary>
+﻿/// <summary>Entscheidung des Eingangs für schreibende MCP-Werkzeuge (#397), ohne Open Tools API und damit ohne IDE
+/// testbar (#1967).</summary>
 /// <remarks>
-/// Entscheidung des Eingangs für schreibende MCP-Werkzeuge (#397), ohne Open
-/// Tools API und damit ohne IDE testbar (#1967). Die IDE liefert nur den Zustand
-/// des Puffers der Datei (IAtlasEditorFiles: offen, Text, ungespeichert
-/// geändert); Decide sagt, was mit dem Auftrag geschieht:
+/// Die IDE liefert nur den Zustand des Puffers der Datei (IAtlasEditorFiles: offen, Text, ungespeichert geändert);
+/// Decide sagt, was mit dem Auftrag geschieht:
 /// - Datei nicht offen: ablehnen, der MCP-Server schreibt selbst.
 /// - Puffer weicht vom gelesenen Stand ab und ist ungespeichert geändert:
 ///   ablehnen, der MCP-Server schreibt nicht (die Änderung des Benutzers geht vor). Hat der MCP-Server um

@@ -1,9 +1,8 @@
 ﻿/// <summary>Erkennt die SPDX-Kennung eines Lizenztexts über Fingerabdrücke, ohne zu raten (#3614).</summary>
 /// <remarks>
-/// Erkennt die SPDX-Kennung eines Lizenztexts (#3614), ohne zu raten. Der Text wird normalisiert (Wörter aus a-z und
-/// 0-9 in Kleinschreibung; Zeilen mit dem Copyright-Vermerk entfallen) und mit den Fingerabdrücken der bekannten
-/// Lizenzen verglichen (Atlas.Common.Licenses.TextSamples, erzeugt von Tools/Update-LicenseData.ps1 aus
-/// Tests/Data/Licenses):
+/// Der Text wird normalisiert (Wörter aus a-z und 0-9 in Kleinschreibung; Zeilen mit dem Copyright-Vermerk entfallen)
+/// und mit den Fingerabdrücken der bekannten Lizenzen verglichen (Atlas.Common.Licenses.TextSamples, erzeugt von
+/// Tools/Update-LicenseData.ps1 aus Tests/Data/Licenses):
 ///   - Fingerabdruck: Zahl der Wörter und Hashes von 5-Wort-Folgen, an gleichmäßig verteilten Stellen genommen (bei
 ///     Texten unter 300 Wörtern alle Folgen).
 ///   - Treffer: mindestens 90 % der Stichproben kommen im Text vor und der Text ist höchstens 12 % kürzer (Anhang oder

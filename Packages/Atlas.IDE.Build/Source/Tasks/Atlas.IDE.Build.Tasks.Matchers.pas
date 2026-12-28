@@ -1,9 +1,6 @@
 ﻿/// <summary>Fundstellen in der Ausgabe von Projektaufgaben ohne VCL und Open Tools API: Muster je Zeile und Pfade der
-/// Fundstellen.</summary>
-/// <remarks>
-/// Fundstellen in der Ausgabe von Projektaufgaben (#900), ohne VCL und Open
-/// Tools API. Je Zeile der Ausgabe prüft TAtlasTaskLineMatcher das Muster der
-/// Aufgabe:
+/// Fundstellen (#900).</summary>
+/// <remarks>Je Zeile der Ausgabe prüft TAtlasTaskLineMatcher das Muster der Aufgabe:
 /// - dcc: „[dcc64 Error] Datei.pas(12): E2003 …“ (auch deutsch „[dcc32
 ///   Fehler]“, „Warnung“, „Hinweis“, „Schwerer Fehler“) und die Form der
 ///   Kommandozeile „Datei.pas(12) Error: E2003 …“.

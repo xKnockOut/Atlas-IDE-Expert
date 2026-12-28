@@ -1,8 +1,6 @@
-﻿/// <summary>Regel-Aktionen am Befund im Modul Prüfregeln: Regel einstellen, für eine Zeile unterdrücken,
-/// abschalten.</summary>
-/// <remarks>
-/// Regel-Aktionen am Befund im Modul Prüfregeln (#909, #1755). Base fragt laufende Module nach
-/// IAtlasRuleActions (Atlas.IDE.Base.Foundation.Rules), aus dem Fenster
+﻿/// <summary>Regel-Aktionen am Befund im Modul Prüfregeln: Regel einstellen, für eine Zeile unterdrücken, abschalten
+/// (#909, #1755).</summary>
+/// <remarks>Base fragt laufende Module nach IAtlasRuleActions (Atlas.IDE.Base.Foundation.Rules), aus dem Fenster
 /// „Atlas-Prüfung“, dem Befund-Hover und dem Serverfenster:
 /// - „Regel einstellen…“ öffnet den Dialog der Projekt-Einstellungen (ohne
 ///   Projekt den der globalen) im Knoten der Gruppe der Regel (Regel-Editor des Moduls).

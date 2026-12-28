@@ -1,8 +1,7 @@
 ﻿/// <summary>Verdrahtung der Prüfregeln für den Linter-Modus.</summary>
-/// <remarks>
-/// Verdrahtung der Prüfregeln für den Linter-Modus: TCoreLinterRules (Core.Linter.Host) mit den eingebauten Regeln,
-/// TFileChecker, dem Regelkatalog und den gespeicherten Abfragen. Für den Befund-Cache (#3957) dazu die Prüfungen nur
-/// mit den projektweiten Regeln und nur mit denen, die fremde Rümpfe lesen (Rules.Scopes).</remarks>
+/// <remarks>TCoreLinterRules (Core.Linter.Host) mit den eingebauten Regeln, TFileChecker, dem Regelkatalog und den
+/// gespeicherten Abfragen. Für den Befund-Cache (#3957) dazu die Prüfungen nur mit den projektweiten Regeln und nur
+/// mit denen, die fremde Rümpfe lesen (Rules.Scopes).</remarks>
 unit Shell.Composition.LinterRules;
 
 interface

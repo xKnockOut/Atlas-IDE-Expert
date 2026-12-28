@@ -1,11 +1,9 @@
-﻿/// <summary>Gleiche Komponenten im Designer auswählen, ohne VCL und Windows.</summary>
+﻿/// <summary>Gleiche Komponenten im Designer auswählen (#738), ohne VCL und Windows.</summary>
 /// <remarks>
-/// Gleiche Komponenten im Designer auswählen (#738), ohne VCL und Windows.
-/// Bezug ist eine Komponente des Formulars (die zuerst gewählte); gesucht wird
-/// nach gleicher Klasse, Klasse samt Nachfahren (bei Mehrfachauswahl ab der
-/// nächsten gemeinsamen Basisklasse), gleichem Elternelement, Kindern bzw.
-/// allen Nachkommen eines Containers, gleichem gespeicherten Eigenschaftswert
-/// und gleichem Ereignis-Handler; dazu „Auswahl umkehren“.
+/// Bezug ist eine Komponente des Formulars (die zuerst gewählte); gesucht wird nach gleicher Klasse, Klasse samt
+/// Nachfahren (bei Mehrfachauswahl ab der nächsten gemeinsamen Basisklasse), gleichem Elternelement, Kindern bzw.
+/// allen Nachkommen eines Containers, gleichem gespeicherten Eigenschaftswert und gleichem Ereignis-Handler; dazu
+/// „Auswahl umkehren“.
 /// - Bereich: ganzes Formular oder nur das Elternelement des Bezugs.
 /// - Ist der Bezug ein Steuerelement, zählen nur Steuerelemente; ist er
 ///   nichtvisuell, auch die nichtvisuellen.
