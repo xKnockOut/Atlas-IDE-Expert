@@ -77,6 +77,11 @@ type
     procedure ApplyInserted(ARoot: TComponent; const AName: string);
     /// <summary>Größe einer frisch angelegten Instanz der Klasse von AControl (gemerkt je Klasse).</summary>
     function ClassSize(AControl: TControl): TSize;
+    /// <summary>Meldet die wegen AutoSize übergangenen Steuerelemente ANames; nichts bei leerer Liste.</summary>
+    procedure SaySkipped(const ANames: TArray<string>);
+    /// <summary>Setzt die Standardgrößen für AControls in ARoot, je Parent als Gruppe, und hält den Stand für
+    /// „rückgängig“ fest; Anzahl geänderter.</summary>
+    function ApplySizes(ARoot: TComponent; const AControls: TArray<TControl>): Integer;
     /// <summary>Setzt die Standardgrößen für die Auswahl.</summary>
     procedure DoApply;
     /// <summary>Lernt die Tabelle aus den Größen im Formular.</summary>
@@ -106,6 +111,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
@@ -256,7 +262,7 @@ end;
 constructor TAtlasIdeDefaultSizes.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
-  FSnapshot := TAtlasDesignerSnapshot.Create;
+  FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FClassSizes := TDictionary<TClass, TSize>.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -384,12 +390,42 @@ begin
   FClassSizes.Add(AControl.ClassType, Result);
 end;
 
+procedure TAtlasIdeDefaultSizes.SaySkipped(const ANames: TArray<string>);
+begin
+  if Length(ANames) > 0 then
+  begin
+    Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesSkipped, [string.Join(', ', ANames)]));
+  end;
+end;
+
+function TAtlasIdeDefaultSizes.ApplySizes(ARoot: TComponent; const AControls: TArray<TControl>): Integer;
+var
+  mControl: TControl;
+  mParents: TArray<TControl>;
+begin
+  Result := 0;
+  mParents := nil;
+  FSnapshot.Take(ARoot);
+  try
+    for mControl in AControls do
+    begin
+      if Length(ChildrenOf(mParents, mControl.Parent)) = 0 then
+      begin
+        mParents := mParents + [mControl];
+        Inc(Result, ApplyGroup(ChildrenOf(AControls, mControl.Parent), Table, ARoot));
+      end;
+    end;
+  finally
+    FSnapshot.Keep;
+  end;
+end;
+
 procedure TAtlasIdeDefaultSizes.DoApply;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mTable: TArray<TAtlasSizeEntry>;
-  mControls, mCovered, mParents: TArray<TControl>;
+  mControls, mCovered: TArray<TControl>;
   mControl: TControl;
   mEntry: TAtlasSizeEntry;
   mSkipped: TArray<string>;
@@ -408,7 +444,6 @@ begin
   mControls := Targets(mEditor, mRoot);
   mCovered := nil;
   mSkipped := nil;
-  mParents := nil;
   for mControl in mControls do
   begin
     if not Covered(mControl, mTable, mEntry) then
@@ -427,22 +462,10 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSizesNone));
     Exit;
   end;
-  FSnapshot.Take(mEditor.FileName, mRoot);
-  mCount := 0;
-  for mControl in mCovered do
-  begin
-    if Length(ChildrenOf(mParents, mControl.Parent)) = 0 then
-    begin
-      mParents := mParents + [mControl];
-      Inc(mCount, ApplyGroup(ChildrenOf(mCovered, mControl.Parent), mTable, mRoot));
-    end;
-  end;
+  mCount := ApplySizes(mRoot, mCovered);
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesDone, [mCount]));
-  if Length(mSkipped) > 0 then
-  begin
-    Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesSkipped, [string.Join(', ', mSkipped)]));
-  end;
+  SaySkipped(mSkipped);
 end;
 
 procedure TAtlasIdeDefaultSizes.Execute(ACommand: TAtlasSizesCommand);
@@ -459,10 +482,7 @@ begin
     TAtlasSizesCommand.Show:
       DoShow;
     TAtlasSizesCommand.Undo:
-      if FSnapshot.Restore then
-      begin
-        Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSizesUndone));
-      end;
+      UndoBounds(FSnapshot, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSizesUndone));
   end;
 end;
 
@@ -598,7 +618,7 @@ end;
 
 function TAtlasIdeDefaultSizes.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore;
+  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active);
 end;
 
 end.
