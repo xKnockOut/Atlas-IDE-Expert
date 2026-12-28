@@ -4803,6 +4803,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Commands.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Providers.Process.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Providers.Process.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Reports.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.PreBuild.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Steps.pas"/>

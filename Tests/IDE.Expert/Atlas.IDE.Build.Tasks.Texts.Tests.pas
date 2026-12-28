@@ -128,6 +128,9 @@ begin
   mItem := Run(TAtlasTaskOutcome.StartFailed, -1, 0);
   mItem.Error := 'Zugriff verweigert';
   Assert.AreEqual('Delphi-12-Prüfung: Start fehlgeschlagen: Zugriff verweigert', TAtlasTaskTexts.Header(mItem, 600));
+  mItem.Error := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.BatchArgument, ['50%TEMP%']);
+  Assert.AreEqual('Delphi-12-Prüfung: Start fehlgeschlagen: „50%TEMP%“ lässt sich nicht sicher an cmd.exe ' +
+    'übergeben (", %, Steuerzeichen; bei „cmd /c“ auch & | < > ^ aus Variablen)', TAtlasTaskTexts.Header(mItem, 600), 'nennt das Argument');
   Assert.AreEqual('▶ Delphi-12-Prüfung läuft: pwsh Tools/Check-Delphi12.ps1',
     TAtlasTaskTexts.Running('Delphi-12-Prüfung', 'pwsh Tools/Check-Delphi12.ps1'));
 end;

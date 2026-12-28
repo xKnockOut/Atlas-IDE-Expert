@@ -4542,6 +4542,8 @@ uses
   Atlas.IDE.Build.StartProfiles.Hosting.EditDialog in '..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.pas',
   Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.Tests in 'IDE.Expert\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.Tests.pas',
   Atlas.IDE.Build.Tasks.Commands.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Commands.Tests.pas',
+  Atlas.IDE.Build.Tasks.Providers.Process in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Providers.Process.pas',
+  Atlas.IDE.Build.Tasks.Providers.Process.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Providers.Process.Tests.pas',
   Atlas.IDE.Build.Tasks.Reports in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Reports.pas',
   Atlas.IDE.Build.Tasks.PreBuild in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.PreBuild.pas',
   Atlas.IDE.Build.Tasks.Steps in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Steps.pas',
