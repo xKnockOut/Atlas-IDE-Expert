@@ -68,6 +68,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Welcome.Page.HostLayout,
   Atlas.IDE.Welcome.Page.Sections,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
@@ -174,7 +175,7 @@ end;
 
 class function TAtlasIdeWelcomeIdeLayout.Wanted(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.WelcomePage and ASettings.WelcomePageIdePage;
+  Result := ASettings.WelcomePage and TAtlasWelcomeSettings.From(ASettings).WelcomePageIdePage;
 end;
 
 procedure TAtlasIdeWelcomeIdeLayout.CheckPending;
@@ -197,7 +198,8 @@ begin
       mCurrent := TAtlasSettings.Current;
       if mWanted = 'atlas' then
       begin
-        mDone := not Wanted(mCurrent) or not SameText(mCurrent.WelcomePageLayout, 'atlas') or BoardPlaced;
+        mDone := not Wanted(mCurrent) or
+          not SameText(TAtlasWelcomeSettings.From(mCurrent).WelcomePageLayout, 'atlas') or BoardPlaced;
         if not mDone then
         begin
           PlaceBoard;

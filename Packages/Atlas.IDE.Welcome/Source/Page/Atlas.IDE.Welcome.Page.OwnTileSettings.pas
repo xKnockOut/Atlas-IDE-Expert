@@ -54,12 +54,14 @@ uses
   System.SysUtils,
   Atlas.Plugin.Markdown.Checklist,
   Atlas.Plugin.Markdown.Contract,
-  Atlas.Plugin.OwnTiles.Store;
+  Atlas.Plugin.OwnTiles.Store,
+  Atlas.IDE.Welcome.Page.Settings;
 
 /// <summary>Persönliche Kacheln aus ASettings.</summary>
 function PersonalOf(const ASettings: TAtlasPluginSettings): TArray<TAtlasOwnTile>;
 begin
-  Result := TAtlasOwnTiles.Read(ASettings.WelcomePageWidgetsItems, TAtlasOwnTileSource.Personal);
+  Result := TAtlasOwnTiles.Read(TAtlasWelcomeSettings.From(ASettings).WelcomePageWidgetsItems,
+    TAtlasOwnTileSource.Personal);
 end;
 
 /// <summary>Stelle der Kachel mit der Kennung AId auf der Seite in ATiles; -1 ohne.</summary>
@@ -94,24 +96,26 @@ end;
 class function TAtlasOwnTileSettings.Entries(const ASettings: TAtlasPluginSettings;
   const ATeam: string): TArray<TAtlasOwnTileEntry>;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mTiles, mShown: TArray<TAtlasOwnTile>;
   mTile: TAtlasOwnTile;
   mEntry: TAtlasOwnTileEntry;
   mId: string;
 begin
+  mWelcome := TAtlasWelcomeSettings.From(ASettings);
   Result := nil;
-  if not ASettings.WelcomePageWidgets then
+  if not mWelcome.WelcomePageWidgets then
   begin
     Exit;
   end;
-  mTiles := TAtlasOwnTiles.Merge(ASettings.WelcomePageWidgetsItems, ATeam);
-  mShown := TAtlasOwnTiles.Shown(mTiles, ASettings.WelcomePageWidgetsHidden);
+  mTiles := TAtlasOwnTiles.Merge(mWelcome.WelcomePageWidgetsItems, ATeam);
+  mShown := TAtlasOwnTiles.Shown(mTiles, mWelcome.WelcomePageWidgetsHidden);
   for mTile in mTiles do
   begin
     mId := TAtlasOwnTiles.TileId(mTile);
     mEntry.Tile := mTile;
     mEntry.Shown := IndexOfTile(mShown, mId) >= 0;
-    if mEntry.Shown or (not IsTeamId(mId)) or CouldShow(mTiles, ASettings.WelcomePageWidgetsHidden, mId) then
+    if mEntry.Shown or (not IsTeamId(mId)) or CouldShow(mTiles, mWelcome.WelcomePageWidgetsHidden, mId) then
     begin
       Result := Result + [mEntry];
     end;
@@ -125,7 +129,7 @@ var
 begin
   if IsTeamId(AId) then
   begin
-    Exit(not TAtlasOwnTiles.IsHidden(ASettings.WelcomePageWidgetsHidden, AId));
+    Exit(not TAtlasOwnTiles.IsHidden(TAtlasWelcomeSettings.From(ASettings).WelcomePageWidgetsHidden, AId));
   end;
   mTiles := PersonalOf(ASettings);
   mIndex := IndexOfTile(mTiles, AId);
@@ -135,13 +139,16 @@ end;
 class function TAtlasOwnTileSettings.WithShown(const ASettings: TAtlasPluginSettings; const AId: string;
   AShown: Boolean): TAtlasPluginSettings;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mTiles: TArray<TAtlasOwnTile>;
   mIndex: Integer;
 begin
+  mWelcome := TAtlasWelcomeSettings.From(ASettings);
   Result := ASettings;
   if IsTeamId(AId) then
   begin
-    Result.WelcomePageWidgetsHidden := TAtlasOwnTiles.WithHidden(ASettings.WelcomePageWidgetsHidden, AId, not AShown);
+    mWelcome.WelcomePageWidgetsHidden := TAtlasOwnTiles.WithHidden(mWelcome.WelcomePageWidgetsHidden, AId, not AShown);
+    mWelcome.StoreIn(Result);
     Exit;
   end;
   mTiles := PersonalOf(ASettings);
@@ -149,16 +156,19 @@ begin
   if (mIndex >= 0) and (mTiles[mIndex].Enabled <> AShown) then
   begin
     mTiles[mIndex].Enabled := AShown;
-    Result.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(ASettings.WelcomePageWidgetsItems, mTiles);
+    mWelcome.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(mWelcome.WelcomePageWidgetsItems, mTiles);
+    mWelcome.StoreIn(Result);
   end;
 end;
 
 class function TAtlasOwnTileSettings.WithTile(const ASettings: TAtlasPluginSettings;
   const ATile: TAtlasOwnTile): TAtlasPluginSettings;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mTiles: TArray<TAtlasOwnTile>;
   mIndex: Integer;
 begin
+  mWelcome := TAtlasWelcomeSettings.From(ASettings);
   Result := ASettings;
   if ATile.Source = TAtlasOwnTileSource.Team then
   begin
@@ -169,18 +179,21 @@ begin
   if (mIndex >= 0) and (not mTiles[mIndex].SameAs(ATile)) then
   begin
     mTiles[mIndex] := ATile;
-    Result.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(ASettings.WelcomePageWidgetsItems, mTiles);
+    mWelcome.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(mWelcome.WelcomePageWidgetsItems, mTiles);
+    mWelcome.StoreIn(Result);
   end;
 end;
 
 class function TAtlasOwnTileSettings.WithTask(const ASettings: TAtlasPluginSettings; const AId: string;
   ATask: Integer; const AText: string): TAtlasPluginSettings;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mTiles: TArray<TAtlasOwnTile>;
   mIndex: Integer;
   mItem: TAtlasChecklistItem;
   mText: string;
 begin
+  mWelcome := TAtlasWelcomeSettings.From(ASettings);
   Result := ASettings;
   mTiles := PersonalOf(ASettings);
   mIndex := IndexOfTile(mTiles, AId);
@@ -189,7 +202,8 @@ begin
     TAtlasChecklist.Toggle(AText, mItem, mText) then
   begin
     mTiles[mIndex].Text := mText;
-    Result.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(ASettings.WelcomePageWidgetsItems, mTiles);
+    mWelcome.WelcomePageWidgetsItems := TAtlasOwnTiles.Rewrite(mWelcome.WelcomePageWidgetsItems, mTiles);
+    mWelcome.StoreIn(Result);
   end;
 end;
 

@@ -187,7 +187,9 @@ uses
   Atlas.IDE.Welcome.Page.HostLayout,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.Plugin.Settings.TestSupport;
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Page.Continue;
 
 const
   cWelcomePath = 'Software\Embarcadero\BDS\23.0\WelcomePage';
@@ -1106,91 +1108,96 @@ end;
 
 procedure TAtlasWelcomeSettingsTests.DefaultsOpenWindowOnlyOnRequest;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
+  mWelcome := TAtlasWelcomeSettings.From(mSettings);
   Assert.IsTrue(mSettings.WelcomePage);
   // #1114: „Atlas-Start“ öffnet nur auf Wunsch (Menü, Palette, Desktop).
-  Assert.IsFalse(mSettings.WelcomePageOpenOnStart);
-  Assert.IsTrue(mSettings.WelcomePageHeader);
-  Assert.IsTrue(mSettings.WelcomePageGreeting);
-  Assert.AreEqual('afterUpdate', mSettings.WelcomePageWhatsNew);
-  Assert.AreEqual('', mSettings.WhatsNewSeen, 'vor dem ersten Start nichts gesehen');
+  Assert.IsFalse(mWelcome.WelcomePageOpenOnStart);
+  Assert.IsTrue(mWelcome.WelcomePageHeader);
+  Assert.IsTrue(mWelcome.WelcomePageGreeting);
+  Assert.AreEqual('afterUpdate', mWelcome.WelcomePageWhatsNew);
+  Assert.AreEqual('', mWelcome.WhatsNewSeen, 'vor dem ersten Start nichts gesehen');
   // #754: Zustandskachel an, auch bei allem grün.
-  Assert.IsTrue(mSettings.WelcomePageStatusTile);
-  Assert.IsFalse(mSettings.WelcomePageStatusTileOnlyProblems);
+  Assert.IsTrue(mWelcome.WelcomePageStatusTile);
+  Assert.IsFalse(mWelcome.WelcomePageStatusTileOnlyProblems);
   // #757: Karte „Atlas entdecken“ an, Nutzung lokal zählen an.
   Assert.IsTrue(mSettings.WelcomePageDiscover);
   Assert.IsTrue(mSettings.TipsUsageTracking);
   // #766: Bereich „Hilfe und Rückmeldung“ an, Issue-Seite des Repositorys, Desktop.
-  Assert.IsTrue(mSettings.WelcomePageHelp);
+  Assert.IsTrue(mWelcome.WelcomePageHelp);
   Assert.AreEqual(TAtlasPluginSettings.cDefaultHelpReportUrl, mSettings.WelcomePageHelpReportUrl);
   Assert.AreEqual('https://github.com/xKnockOut/Atlas-IDE-Expert/issues/new', mSettings.WelcomePageHelpReportUrl);
-  Assert.AreEqual('', mSettings.WelcomePageHelpReportFolder, 'leer = Desktop');
+  Assert.AreEqual('', mWelcome.WelcomePageHelpReportFolder, 'leer = Desktop');
   // #759: Einrichtungskarte und „Neu mit Atlas“ an.
-  Assert.IsTrue(mSettings.WelcomePageProjectSetup);
-  Assert.IsTrue(mSettings.WelcomePageNewFromTemplate);
+  Assert.IsTrue(mWelcome.WelcomePageProjectSetup);
+  Assert.IsTrue(mWelcome.WelcomePageNewFromTemplate);
   // #755: Weiterarbeiten an mit 5 Arbeitsständen, eingehende Commits an, fetch aus, „Gemerkt“ an.
-  Assert.IsTrue(mSettings.WelcomePageContinue);
-  Assert.AreEqual(5, mSettings.WelcomePageContinueCount);
-  Assert.IsTrue(mSettings.WelcomePageContinueIncoming);
-  Assert.IsFalse(mSettings.WelcomePageContinueFetch, 'kein Netzzugriff ohne Zustimmung');
+  Assert.IsTrue(mWelcome.WelcomePageContinue);
+  Assert.AreEqual(5, mWelcome.WelcomePageContinueCount);
+  Assert.IsTrue(mWelcome.WelcomePageContinueIncoming);
+  Assert.IsFalse(mWelcome.WelcomePageContinueFetch, 'kein Netzzugriff ohne Zustimmung');
   // #2052: Reiter „Issues“ an mit 10 Arbeitsständen.
-  Assert.IsTrue(mSettings.WelcomePageContinueIssues);
-  Assert.AreEqual(10, mSettings.WelcomePageContinueIssuesCount);
-  Assert.IsTrue(mSettings.WelcomePageSaved);
+  Assert.IsTrue(mWelcome.WelcomePageContinueIssues);
+  Assert.AreEqual(10, mWelcome.WelcomePageContinueIssuesCount);
+  Assert.IsTrue(mWelcome.WelcomePageSaved);
   // #767: frei anordnen an, zwei Spalten, Vorgabe-Layout „Standard“ (leer gespeichert).
-  Assert.IsTrue(mSettings.WelcomePageCustomLayout);
-  Assert.AreEqual(2, mSettings.WelcomePageColumns);
-  Assert.AreEqual('', mSettings.WelcomePageLayouts);
-  Assert.AreEqual('Standard', mSettings.WelcomePageActiveLayout);
+  Assert.IsTrue(mWelcome.WelcomePageCustomLayout);
+  Assert.AreEqual(2, mWelcome.WelcomePageColumns);
+  Assert.AreEqual('', mWelcome.WelcomePageLayouts);
+  Assert.AreEqual('Standard', mWelcome.WelcomePageActiveLayout);
   // #3807: eigene Kacheln an, noch keine angelegt.
-  Assert.IsTrue(mSettings.WelcomePageWidgets);
-  Assert.AreEqual('[]', mSettings.WelcomePageWidgetsItems);
-  Assert.AreEqual('', mSettings.WelcomePageWidgetsHidden);
+  Assert.IsTrue(mWelcome.WelcomePageWidgets);
+  Assert.AreEqual('[]', mWelcome.WelcomePageWidgetsItems);
+  Assert.AreEqual('', mWelcome.WelcomePageWidgetsHidden);
 end;
 
 procedure TAtlasWelcomeSettingsTests.DefaultsShowSectionsOnIdePage;
 var
-  mSettings: TAtlasPluginSettings;
+  mWelcome: TAtlasWelcomeSettings;
 begin
-  mSettings := TAtlasPluginSettings.Defaults;
+  mWelcome := TAtlasWelcomeSettings.Defaults;
   // #761: wieder auf der Willkommensseite der IDE, das Layout der IDE bleibt, bis man es anwendet.
-  Assert.IsTrue(mSettings.WelcomePageIdePage);
-  Assert.AreEqual('off', mSettings.WelcomePageLayout);
+  Assert.IsTrue(mWelcome.WelcomePageIdePage);
+  Assert.AreEqual('off', mWelcome.WelcomePageLayout);
   // Das Fenster bleibt unabhängig davon (#1114).
-  Assert.IsFalse(mSettings.WelcomePageOpenOnStart);
-  Assert.IsTrue(mSettings.WelcomePageOpenWhenNoProject);
+  Assert.IsFalse(mWelcome.WelcomePageOpenOnStart);
+  Assert.IsTrue(mWelcome.WelcomePageOpenWhenNoProject);
 end;
 
 procedure TAtlasWelcomeSettingsTests.NormalizeMapsUnknownValues;
 var
+  mWelcome: TAtlasWelcomeSettings;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.WelcomePageLayout := ' Atlas ';
-  mSettings.Normalize;
-  Assert.AreEqual('atlas', mSettings.WelcomePageLayout);
-  mSettings.WelcomePageLayout := 'eigen';
-  mSettings.Normalize;
-  Assert.AreEqual('off', mSettings.WelcomePageLayout);
-  mSettings.WelcomePageWhatsNew := ' ALWAYS ';
-  mSettings.WhatsNewSeen := ' 1.1.0 ';
-  mSettings.Normalize;
-  Assert.AreEqual('always', mSettings.WelcomePageWhatsNew);
-  Assert.AreEqual('1.1.0', mSettings.WhatsNewSeen);
-  mSettings.WelcomePageWhatsNew := 'manchmal';
-  mSettings.Normalize;
-  Assert.AreEqual('afterUpdate', mSettings.WelcomePageWhatsNew);
-  mSettings.WelcomePageWhatsNew := 'Off';
-  mSettings.Normalize;
-  Assert.AreEqual('off', mSettings.WelcomePageWhatsNew);
+  mWelcome := TAtlasWelcomeSettings.From(mSettings);
+  mWelcome.WelcomePageLayout := ' Atlas ';
+  mWelcome.Normalize;
+  Assert.AreEqual('atlas', mWelcome.WelcomePageLayout);
+  mWelcome.WelcomePageLayout := 'eigen';
+  mWelcome.Normalize;
+  Assert.AreEqual('off', mWelcome.WelcomePageLayout);
+  mWelcome.WelcomePageWhatsNew := ' ALWAYS ';
+  mWelcome.WhatsNewSeen := ' 1.1.0 ';
+  mWelcome.Normalize;
+  Assert.AreEqual('always', mWelcome.WelcomePageWhatsNew);
+  Assert.AreEqual('1.1.0', mWelcome.WhatsNewSeen);
+  mWelcome.WelcomePageWhatsNew := 'manchmal';
+  mWelcome.Normalize;
+  Assert.AreEqual('afterUpdate', mWelcome.WelcomePageWhatsNew);
+  mWelcome.WelcomePageWhatsNew := 'Off';
+  mWelcome.Normalize;
+  Assert.AreEqual('off', mWelcome.WelcomePageWhatsNew);
   // #766: Ziel der Issue-Seite nur als Webadresse, sonst die Vorgabe; Leerzeichen weg.
   mSettings.WelcomePageHelpReportUrl := '  https://example.org/issues/new  ';
-  mSettings.WelcomePageHelpReportFolder := '  D:\Diagnose  ';
+  mWelcome.WelcomePageHelpReportFolder := '  D:\Diagnose  ';
   mSettings.Normalize;
+  mWelcome.Normalize;
   Assert.AreEqual('https://example.org/issues/new', mSettings.WelcomePageHelpReportUrl);
-  Assert.AreEqual('D:\Diagnose', mSettings.WelcomePageHelpReportFolder);
+  Assert.AreEqual('D:\Diagnose', mWelcome.WelcomePageHelpReportFolder);
   mSettings.WelcomePageHelpReportUrl := 'http://intern/issues';
   mSettings.Normalize;
   Assert.AreEqual('http://intern/issues', mSettings.WelcomePageHelpReportUrl);
@@ -1204,68 +1211,72 @@ begin
   mSettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cDefaultHelpReportUrl, mSettings.WelcomePageHelpReportUrl, 'leer = Vorgabe');
   // #755: Anzahl der Arbeitsstände 1–20.
-  mSettings.WelcomePageContinueCount := 0;
-  mSettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinContinueCount, mSettings.WelcomePageContinueCount);
-  mSettings.WelcomePageContinueCount := 99;
-  mSettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxContinueCount, mSettings.WelcomePageContinueCount);
+  mWelcome.WelcomePageContinueCount := 0;
+  mWelcome.Normalize;
+  Assert.AreEqual(TAtlasWelcomeContinue.cMinCount, mWelcome.WelcomePageContinueCount);
+  mWelcome.WelcomePageContinueCount := 99;
+  mWelcome.Normalize;
+  Assert.AreEqual(TAtlasWelcomeContinue.cMaxCount, mWelcome.WelcomePageContinueCount);
   // #767: Spalten 1–3, leeres aktives Layout = „Standard“.
-  mSettings.WelcomePageColumns := 0;
-  mSettings.WelcomePageActiveLayout := '  ';
-  mSettings.Normalize;
-  Assert.AreEqual(1, mSettings.WelcomePageColumns);
-  Assert.AreEqual('Standard', mSettings.WelcomePageActiveLayout);
-  mSettings.WelcomePageColumns := 9;
-  mSettings.WelcomePageActiveLayout := ' Arbeit ';
-  mSettings.Normalize;
-  Assert.AreEqual(3, mSettings.WelcomePageColumns);
-  Assert.AreEqual('Arbeit', mSettings.WelcomePageActiveLayout);
+  mWelcome.WelcomePageColumns := 0;
+  mWelcome.WelcomePageActiveLayout := '  ';
+  mWelcome.Normalize;
+  Assert.AreEqual(1, mWelcome.WelcomePageColumns);
+  Assert.AreEqual('Standard', mWelcome.WelcomePageActiveLayout);
+  mWelcome.WelcomePageColumns := 9;
+  mWelcome.WelcomePageActiveLayout := ' Arbeit ';
+  mWelcome.Normalize;
+  Assert.AreEqual(3, mWelcome.WelcomePageColumns);
+  Assert.AreEqual('Arbeit', mWelcome.WelcomePageActiveLayout);
 end;
 
 /// <summary>Einstellungen der Willkommensseite, alle abweichend von der Vorgabe.</summary>
 function ChangedWelcomeSettings: TAtlasPluginSettings;
+var
+  mWelcome: TAtlasWelcomeSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
+  mWelcome := TAtlasWelcomeSettings.Defaults;
   Result.WelcomePage := False;
-  Result.WelcomePageOpenOnStart := True;
-  Result.WelcomePageIdePage := False;
-  Result.WelcomePageLayout := 'atlas';
-  Result.WelcomePageHeader := False;
-  Result.WelcomePageGreeting := False;
-  Result.WelcomePageWhatsNew := 'always';
-  Result.WhatsNewSeen := '1.1.0';
-  Result.WelcomePageContinue := False;
-  Result.WelcomePageContinueCount := 7;
-  Result.WelcomePageContinueIncoming := False;
-  Result.WelcomePageContinueFetch := True;
-  Result.WelcomePageContinueIssues := False;
-  Result.WelcomePageContinueIssuesCount := 25;
-  Result.WelcomePageSaved := False;
-  Result.WelcomePageProjectStatus := False;
-  Result.WelcomePageMaxProjects := 12;
+  mWelcome.WelcomePageOpenOnStart := True;
+  mWelcome.WelcomePageIdePage := False;
+  mWelcome.WelcomePageLayout := 'atlas';
+  mWelcome.WelcomePageHeader := False;
+  mWelcome.WelcomePageGreeting := False;
+  mWelcome.WelcomePageWhatsNew := 'always';
+  mWelcome.WhatsNewSeen := '1.1.0';
+  mWelcome.WelcomePageContinue := False;
+  mWelcome.WelcomePageContinueCount := 7;
+  mWelcome.WelcomePageContinueIncoming := False;
+  mWelcome.WelcomePageContinueFetch := True;
+  mWelcome.WelcomePageContinueIssues := False;
+  mWelcome.WelcomePageContinueIssuesCount := 25;
+  mWelcome.WelcomePageSaved := False;
+  mWelcome.WelcomePageProjectStatus := False;
+  mWelcome.WelcomePageMaxProjects := 12;
   Result.WelcomePageRefreshVcs := False;
-  Result.WelcomePageUnsaved := False;
-  Result.WelcomePageUnsavedMinAgeHours := 3;
-  Result.WelcomePageUnsavedWarnHours := 10;
-  Result.WelcomePageUnsavedAlertHours := 20;
-  Result.WelcomePageUnsavedHideWhenClean := True;
-  Result.WelcomePageStatusTile := False;
-  Result.WelcomePageStatusTileOnlyProblems := True;
+  mWelcome.WelcomePageUnsaved := False;
+  mWelcome.WelcomePageUnsavedMinAgeHours := 3;
+  mWelcome.WelcomePageUnsavedWarnHours := 10;
+  mWelcome.WelcomePageUnsavedAlertHours := 20;
+  mWelcome.WelcomePageUnsavedHideWhenClean := True;
+  mWelcome.WelcomePageStatusTile := False;
+  mWelcome.WelcomePageStatusTileOnlyProblems := True;
   Result.WelcomePageDiscover := False;
   Result.TipsUsageTracking := False;
-  Result.WelcomePageHelp := False;
+  mWelcome.WelcomePageHelp := False;
   Result.WelcomePageHelpReportUrl := 'https://example.org/issues/new';
-  Result.WelcomePageHelpReportFolder := 'D:\Diagnose';
-  Result.WelcomePageProjectSetup := False;
-  Result.WelcomePageNewFromTemplate := False;
-  Result.WelcomePageCustomLayout := False;
-  Result.WelcomePageColumns := 3;
-  Result.WelcomePageLayouts := '[{"name":"Arbeit","columns":3,"slots":[]}]';
-  Result.WelcomePageActiveLayout := 'Arbeit';
-  Result.WelcomePageWidgets := False;
-  Result.WelcomePageWidgetsItems := cOwnTilesJson;
-  Result.WelcomePageWidgetsHidden := 'atlas.widget.team.links';
+  mWelcome.WelcomePageHelpReportFolder := 'D:\Diagnose';
+  mWelcome.WelcomePageProjectSetup := False;
+  mWelcome.WelcomePageNewFromTemplate := False;
+  mWelcome.WelcomePageCustomLayout := False;
+  mWelcome.WelcomePageColumns := 3;
+  mWelcome.WelcomePageLayouts := '[{"name":"Arbeit","columns":3,"slots":[]}]';
+  mWelcome.WelcomePageActiveLayout := 'Arbeit';
+  mWelcome.WelcomePageWidgets := False;
+  mWelcome.WelcomePageWidgetsItems := cOwnTilesJson;
+  mWelcome.WelcomePageWidgetsHidden := 'atlas.widget.team.links';
+  mWelcome.StoreIn(Result);
 end;
 
 /// <summary>Die geänderten Einstellungen stehen unter ihren Registry-Namen im Speicher.</summary>
@@ -1312,46 +1323,49 @@ end;
 
 /// <summary>Geladen kommen alle geänderten Einstellungen wieder.</summary>
 procedure AssertWelcomeLoaded(const ALoaded: TAtlasPluginSettings);
+var
+  mWelcome: TAtlasWelcomeSettings;
 begin
+  mWelcome := TAtlasWelcomeSettings.From(ALoaded);
   Assert.IsFalse(ALoaded.WelcomePage);
-  Assert.IsTrue(ALoaded.WelcomePageOpenOnStart);
-  Assert.IsFalse(ALoaded.WelcomePageIdePage);
-  Assert.AreEqual('atlas', ALoaded.WelcomePageLayout);
-  Assert.IsFalse(ALoaded.WelcomePageHeader);
-  Assert.IsFalse(ALoaded.WelcomePageGreeting);
-  Assert.AreEqual('always', ALoaded.WelcomePageWhatsNew);
-  Assert.AreEqual('1.1.0', ALoaded.WhatsNewSeen);
-  Assert.IsFalse(ALoaded.WelcomePageContinue);
-  Assert.AreEqual(7, ALoaded.WelcomePageContinueCount);
-  Assert.IsFalse(ALoaded.WelcomePageContinueIncoming);
-  Assert.IsTrue(ALoaded.WelcomePageContinueFetch);
-  Assert.IsFalse(ALoaded.WelcomePageContinueIssues);
-  Assert.AreEqual(25, ALoaded.WelcomePageContinueIssuesCount);
-  Assert.IsFalse(ALoaded.WelcomePageSaved);
-  Assert.IsFalse(ALoaded.WelcomePageCustomLayout);
-  Assert.AreEqual(3, ALoaded.WelcomePageColumns);
-  Assert.AreEqual('[{"name":"Arbeit","columns":3,"slots":[]}]', ALoaded.WelcomePageLayouts);
-  Assert.AreEqual('Arbeit', ALoaded.WelcomePageActiveLayout);
-  Assert.IsFalse(ALoaded.WelcomePageWidgets);
-  Assert.AreEqual(cOwnTilesJson, ALoaded.WelcomePageWidgetsItems);
-  Assert.AreEqual('atlas.widget.team.links', ALoaded.WelcomePageWidgetsHidden);
-  Assert.IsFalse(ALoaded.WelcomePageProjectStatus);
-  Assert.AreEqual(12, ALoaded.WelcomePageMaxProjects);
+  Assert.IsTrue(mWelcome.WelcomePageOpenOnStart);
+  Assert.IsFalse(mWelcome.WelcomePageIdePage);
+  Assert.AreEqual('atlas', mWelcome.WelcomePageLayout);
+  Assert.IsFalse(mWelcome.WelcomePageHeader);
+  Assert.IsFalse(mWelcome.WelcomePageGreeting);
+  Assert.AreEqual('always', mWelcome.WelcomePageWhatsNew);
+  Assert.AreEqual('1.1.0', mWelcome.WhatsNewSeen);
+  Assert.IsFalse(mWelcome.WelcomePageContinue);
+  Assert.AreEqual(7, mWelcome.WelcomePageContinueCount);
+  Assert.IsFalse(mWelcome.WelcomePageContinueIncoming);
+  Assert.IsTrue(mWelcome.WelcomePageContinueFetch);
+  Assert.IsFalse(mWelcome.WelcomePageContinueIssues);
+  Assert.AreEqual(25, mWelcome.WelcomePageContinueIssuesCount);
+  Assert.IsFalse(mWelcome.WelcomePageSaved);
+  Assert.IsFalse(mWelcome.WelcomePageCustomLayout);
+  Assert.AreEqual(3, mWelcome.WelcomePageColumns);
+  Assert.AreEqual('[{"name":"Arbeit","columns":3,"slots":[]}]', mWelcome.WelcomePageLayouts);
+  Assert.AreEqual('Arbeit', mWelcome.WelcomePageActiveLayout);
+  Assert.IsFalse(mWelcome.WelcomePageWidgets);
+  Assert.AreEqual(cOwnTilesJson, mWelcome.WelcomePageWidgetsItems);
+  Assert.AreEqual('atlas.widget.team.links', mWelcome.WelcomePageWidgetsHidden);
+  Assert.IsFalse(mWelcome.WelcomePageProjectStatus);
+  Assert.AreEqual(12, mWelcome.WelcomePageMaxProjects);
   Assert.IsFalse(ALoaded.WelcomePageRefreshVcs);
-  Assert.IsFalse(ALoaded.WelcomePageUnsaved);
-  Assert.AreEqual(3, ALoaded.WelcomePageUnsavedMinAgeHours);
-  Assert.AreEqual(10, ALoaded.WelcomePageUnsavedWarnHours);
-  Assert.AreEqual(20, ALoaded.WelcomePageUnsavedAlertHours);
-  Assert.IsTrue(ALoaded.WelcomePageUnsavedHideWhenClean);
-  Assert.IsFalse(ALoaded.WelcomePageStatusTile);
-  Assert.IsTrue(ALoaded.WelcomePageStatusTileOnlyProblems);
+  Assert.IsFalse(mWelcome.WelcomePageUnsaved);
+  Assert.AreEqual(3, mWelcome.WelcomePageUnsavedMinAgeHours);
+  Assert.AreEqual(10, mWelcome.WelcomePageUnsavedWarnHours);
+  Assert.AreEqual(20, mWelcome.WelcomePageUnsavedAlertHours);
+  Assert.IsTrue(mWelcome.WelcomePageUnsavedHideWhenClean);
+  Assert.IsFalse(mWelcome.WelcomePageStatusTile);
+  Assert.IsTrue(mWelcome.WelcomePageStatusTileOnlyProblems);
   Assert.IsFalse(ALoaded.WelcomePageDiscover);
   Assert.IsFalse(ALoaded.TipsUsageTracking);
-  Assert.IsFalse(ALoaded.WelcomePageHelp);
+  Assert.IsFalse(mWelcome.WelcomePageHelp);
   Assert.AreEqual('https://example.org/issues/new', ALoaded.WelcomePageHelpReportUrl);
-  Assert.AreEqual('D:\Diagnose', ALoaded.WelcomePageHelpReportFolder);
-  Assert.IsFalse(ALoaded.WelcomePageProjectSetup);
-  Assert.IsFalse(ALoaded.WelcomePageNewFromTemplate);
+  Assert.AreEqual('D:\Diagnose', mWelcome.WelcomePageHelpReportFolder);
+  Assert.IsFalse(mWelcome.WelcomePageProjectSetup);
+  Assert.IsFalse(mWelcome.WelcomePageNewFromTemplate);
 end;
 
 procedure TAtlasWelcomeSettingsTests.SaveAndLoadRoundTrip;

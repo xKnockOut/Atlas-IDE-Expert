@@ -94,7 +94,9 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Null,
-  Atlas.IDE.Welcome.Page.Unsaved;
+  Atlas.IDE.Welcome.Page.Unsaved,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cRoot = 'C:\Repo';
@@ -985,18 +987,19 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.WelcomePageUnsaved, 'welcomePage.unsaved an');
-  Assert.AreEqual(0, mSettings.WelcomePageUnsavedMinAgeHours);
-  Assert.AreEqual(24, mSettings.WelcomePageUnsavedWarnHours);
-  Assert.AreEqual(72, mSettings.WelcomePageUnsavedAlertHours);
-  Assert.IsFalse(mSettings.WelcomePageUnsavedHideWhenClean);
-  mSettings.WelcomePageUnsavedMinAgeHours := -5;
-  mSettings.WelcomePageUnsavedWarnHours := 100000;
-  mSettings.WelcomePageUnsavedAlertHours := 10;
+  Assert.IsTrue(TAtlasWelcomeSettings.From(mSettings).WelcomePageUnsaved, 'welcomePage.unsaved an');
+  Assert.AreEqual(0, TAtlasWelcomeSettings.From(mSettings).WelcomePageUnsavedMinAgeHours);
+  Assert.AreEqual(24, TAtlasWelcomeSettings.From(mSettings).WelcomePageUnsavedWarnHours);
+  Assert.AreEqual(72, TAtlasWelcomeSettings.From(mSettings).WelcomePageUnsavedAlertHours);
+  Assert.IsFalse(TAtlasWelcomeSettings.From(mSettings).WelcomePageUnsavedHideWhenClean);
+  PutSetting(mSettings, 'WelcomePageUnsavedMinAgeHours', -5);
+  PutSetting(mSettings, 'WelcomePageUnsavedWarnHours', 100000);
+  PutSetting(mSettings, 'WelcomePageUnsavedAlertHours', 10);
   mSettings.Normalize;
-  Assert.AreEqual(0, mSettings.WelcomePageUnsavedMinAgeHours);
-  Assert.AreEqual(TAtlasWelcomeUnsaved.cMaxHours, mSettings.WelcomePageUnsavedWarnHours);
-  Assert.AreEqual(TAtlasWelcomeUnsaved.cMaxHours, mSettings.WelcomePageUnsavedAlertHours, 'rot nie vor gelb');
+  Assert.AreEqual(0, TAtlasWelcomeSettings.From(mSettings).WelcomePageUnsavedMinAgeHours);
+  Assert.AreEqual(TAtlasWelcomeUnsaved.cMaxHours, TAtlasWelcomeSettings.From(mSettings).WelcomePageUnsavedWarnHours);
+  Assert.AreEqual(TAtlasWelcomeUnsaved.cMaxHours, TAtlasWelcomeSettings.From(mSettings).WelcomePageUnsavedAlertHours,
+    'rot nie vor gelb');
 end;
 
 { TAtlasUnsavedSessionTests }

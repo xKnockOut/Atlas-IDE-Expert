@@ -47,7 +47,8 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.History,
-  Atlas.Plugin.Settings.QuickToggles;
+  Atlas.Plugin.Settings.QuickToggles,
+  Atlas.Plugin.Settings.TestSupport;
 
 /// <summary>Fabrik, die immer dieselbe Ablage liefert (wie die Registry).</summary>
 function SameStore(const AStore: IAtlasSettingsStore): TAtlasSettingsStoreFactory;
@@ -125,13 +126,13 @@ var
 begin
   mOwn := TAtlasIdeSettings.Stored;
   mForeign := mOwn;
-  mForeign.WelcomePageWidgetsItems := '[{"id":"b","type":"note"}]';
+  PutSetting(mForeign, 'WelcomePageWidgetsItems', '[{"id":"b","type":"note"}]');
   mForeign.Save(FStore);
   mOwn.TeamFile := not mOwn.TeamFile;
   TAtlasIdeSettings.Update(mOwn);
-  Assert.Contains(TAtlasIdeSettings.Stored.WelcomePageWidgetsItems, '"id":"b"');
+  Assert.Contains(TextSetting(TAtlasIdeSettings.Stored, 'WelcomePageWidgetsItems'), '"id":"b"');
   TAtlasIdeSettings.Reload;
-  Assert.Contains(TAtlasIdeSettings.Stored.WelcomePageWidgetsItems, '"id":"b"', 'nach dem Neulesen');
+  Assert.Contains(TextSetting(TAtlasIdeSettings.Stored, 'WelcomePageWidgetsItems'), '"id":"b"', 'nach dem Neulesen');
   Assert.AreEqual(mOwn.TeamFile, TAtlasIdeSettings.Stored.TeamFile);
 end;
 

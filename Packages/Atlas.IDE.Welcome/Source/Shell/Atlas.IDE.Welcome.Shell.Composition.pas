@@ -29,10 +29,12 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Product.Version,
+  Atlas.Plugin.Settings.ModuleValues,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.SettingsSection.Provider,
   Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper,
   Atlas.IDE.Welcome.Shell.Discover,
@@ -77,6 +79,15 @@ end;
 function CanCustomize: Boolean;
 begin
   Result := HasPage and TAtlasIdeWelcomeStartup.Current.Layouts.CanCustomize;
+end;
+
+function IdePageWith(AAtlas: Boolean): Boolean;
+var
+  mWelcome: TAtlasWelcomeSettings;
+begin
+  mWelcome := TAtlasWelcomeSettings.Current;
+  Result := TAtlasWelcomeSettings.PageEnabled and mWelcome.WelcomePageIdePage and
+    (SameText(mWelcome.WelcomePageLayout, 'atlas') = AAtlas);
 end;
 
 procedure ShowStart;
@@ -187,6 +198,7 @@ begin
   Result := Default(TAtlasWelcomeModuleHooks);
   Result.HasPage := HasPage;
   Result.CanCustomize := CanCustomize;
+  Result.IdePageWith := IdePageWith;
   Result.ShowStart := ShowStart;
   Result.ApplyLayout := ApplyLayout;
   Result.ResetLayout := ResetLayout;
@@ -247,6 +259,7 @@ begin
     ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  GScope.Own(TAtlasModuleValueRules.Add(TAtlasWelcomeSettings.Rule()));
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);

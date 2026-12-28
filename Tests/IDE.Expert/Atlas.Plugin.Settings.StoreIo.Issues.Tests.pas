@@ -77,7 +77,8 @@ uses
   Atlas.Plugin.Settings.Scopes,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Welcome.Page.Settings;
 
 { TAtlasIssueSettingsTests }
 
@@ -970,37 +971,41 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.WelcomePageQuickActions, 'standardmäßig an');
-  Assert.AreEqual('build,tests,run,pull,folder,console,tasks', mSettings.WelcomePageQuickActionsItems);
-  Assert.AreEqual('wt.exe', mSettings.WelcomePageQuickActionsConsole);
+  Assert.AreEqual('build,tests,run,pull,folder,console,tasks',
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageQuickActionsItems);
+  Assert.AreEqual('wt.exe', TAtlasWelcomeSettings.From(mSettings).WelcomePageQuickActionsConsole);
   Assert.AreEqual($4042, mSettings.WelcomePageQuickActionsBuildKey, 'Strg+B');
   Assert.AreEqual($4054, mSettings.WelcomePageQuickActionsTestKey, 'Strg+T');
   // Die Einstellungen kennen die Willkommensseite nicht: dieselben Vorgaben und Namen wie dort.
-  Assert.AreEqual(TAtlasWelcomeQuickActions.cDefaultItems, mSettings.WelcomePageQuickActionsItems);
-  Assert.AreEqual(TAtlasWelcomeQuickActions.cDefaultConsole, mSettings.WelcomePageQuickActionsConsole);
+  Assert.AreEqual(TAtlasWelcomeQuickActions.cDefaultItems,
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageQuickActionsItems);
+  Assert.AreEqual(TAtlasWelcomeQuickActions.cDefaultConsole,
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageQuickActionsConsole);
   Assert.AreEqual(TAtlasWelcomeQuickActions.cDefaultBuildKey, mSettings.WelcomePageQuickActionsBuildKey);
   Assert.AreEqual(TAtlasWelcomeQuickActions.cDefaultTestKey, mSettings.WelcomePageQuickActionsTestKey);
-  mSettings.WelcomePageQuickActionsItems := 'folder,unbekannt;RUN tests console pull build';
+  PutSetting(mSettings, 'WelcomePageQuickActionsItems', 'folder,unbekannt;RUN tests console pull build');
   mSettings.Normalize;
   Assert.AreEqual(TAtlasWelcomeQuickActions.NormalizedItems('folder,unbekannt;RUN tests console pull build'),
-    mSettings.WelcomePageQuickActionsItems);
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageQuickActionsItems);
   // Normalisieren: bekannte Namen in fester Reihenfolge, leeres Programm = wt.exe, Tasten als Word.
-  mSettings.WelcomePageQuickActionsItems := ' Console; BUILD pull, unbekannt, build ';
-  mSettings.WelcomePageQuickActionsConsole := '   ';
+  PutSetting(mSettings, 'WelcomePageQuickActionsItems', ' Console; BUILD pull, unbekannt, build ');
+  PutSetting(mSettings, 'WelcomePageQuickActionsConsole', '   ');
   mSettings.WelcomePageQuickActionsBuildKey := -5;
   mSettings.WelcomePageQuickActionsTestKey := $1FFFF;
   mSettings.Normalize;
-  Assert.AreEqual('build,pull,console', mSettings.WelcomePageQuickActionsItems);
-  Assert.AreEqual(TAtlasWelcomeQuickActions.cDefaultConsole, mSettings.WelcomePageQuickActionsConsole);
+  Assert.AreEqual('build,pull,console', TAtlasWelcomeSettings.From(mSettings).WelcomePageQuickActionsItems);
+  Assert.AreEqual(TAtlasWelcomeQuickActions.cDefaultConsole,
+    TAtlasWelcomeSettings.From(mSettings).WelcomePageQuickActionsConsole);
   Assert.AreEqual(0, mSettings.WelcomePageQuickActionsBuildKey);
   Assert.AreEqual($FFFF, mSettings.WelcomePageQuickActionsTestKey);
   // Leere Liste bleibt leer (kein Knopf).
-  mSettings.WelcomePageQuickActionsItems := '';
+  PutSetting(mSettings, 'WelcomePageQuickActionsItems', '');
   mSettings.Normalize;
-  Assert.AreEqual('', mSettings.WelcomePageQuickActionsItems);
+  Assert.AreEqual('', TAtlasWelcomeSettings.From(mSettings).WelcomePageQuickActionsItems);
   // Speichern und Laden.
   mSettings.WelcomePageQuickActions := False;
-  mSettings.WelcomePageQuickActionsItems := 'tests,folder';
-  mSettings.WelcomePageQuickActionsConsole := 'pwsh.exe';
+  PutSetting(mSettings, 'WelcomePageQuickActionsItems', 'tests,folder');
+  PutSetting(mSettings, 'WelcomePageQuickActionsConsole', 'pwsh.exe');
   mSettings.WelcomePageQuickActionsBuildKey := $C042;
   mSettings.WelcomePageQuickActionsTestKey := 0;
   mStore := TMemoryStore.Create;
@@ -1008,8 +1013,8 @@ begin
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.WelcomePageQuickActions);
-  Assert.AreEqual('tests,folder', mLoaded.WelcomePageQuickActionsItems);
-  Assert.AreEqual('pwsh.exe', mLoaded.WelcomePageQuickActionsConsole);
+  Assert.AreEqual('tests,folder', TAtlasWelcomeSettings.From(mLoaded).WelcomePageQuickActionsItems);
+  Assert.AreEqual('pwsh.exe', TAtlasWelcomeSettings.From(mLoaded).WelcomePageQuickActionsConsole);
   Assert.AreEqual($C042, mLoaded.WelcomePageQuickActionsBuildKey);
   Assert.AreEqual(0, mLoaded.WelcomePageQuickActionsTestKey);
 end;

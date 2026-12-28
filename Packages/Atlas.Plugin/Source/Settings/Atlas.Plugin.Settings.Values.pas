@@ -36,7 +36,8 @@ uses
   Atlas.Plugin.Settings.Values.Snippets,
   Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Settings.Values.VersionControl,
-  Atlas.Plugin.Settings.Values.Welcome;
+  Atlas.Plugin.Settings.Values.Welcome,
+  Atlas.Plugin.Settings.ModuleValues;
 
 type
   /// <summary>Wirksame Werte ohne Kopie, für häufige Abfragen beim Zeichnen.</summary>
@@ -69,11 +70,15 @@ type
     FEditorView: TAtlasPluginEditorViewSettings;
     FIssues: TAtlasPluginIssuesSettings;
     FWelcome: TAtlasPluginWelcomeSettings;
-    FWelcomeTiles: TAtlasPluginWelcomeTilesSettings;
     FIssueWork: TAtlasPluginIssueWorkSettings;
     FVcs: TAtlasPluginVcsSettings;
     FAssistants: TAtlasPluginAssistantsSettings;
-    /// <summary>Alle Bereiche lesen oder schreiben, je nach Richtung von AIo.</summary>
+    FModuleValues: TAtlasModuleValues;
+    /// <summary>Vorgaben der eigenen Bereiche, ohne die Werte der Module.</summary>
+    class function BuiltInDefaults: TAtlasPluginSettings; static;
+    /// <summary>Werte der eigenen Bereiche über AIo lesen bzw. schreiben.</summary>
+    procedure ExchangeBuiltIn(const AIo: TAtlasSettingsExchange);
+    /// <summary>Alle Bereiche und die Werte der Module lesen oder schreiben, je nach Richtung von AIo.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
   public const
     cMinVisibleRows = Atlas.Plugin.Settings.Values.Completion.cMinVisibleRows;
@@ -174,10 +179,6 @@ type
     cMinNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMinNewCodeDays;
     cMaxNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMaxNewCodeDays;
     cMaxSearchHistory = Atlas.Plugin.Settings.Values.Editor.cMaxSearchHistory;
-    cMinContinueCount = Atlas.Plugin.Settings.Values.Welcome.cMinContinueCount;
-    cMaxContinueCount = Atlas.Plugin.Settings.Values.Welcome.cMaxContinueCount;
-    cMinContinueIssuesCount = Atlas.Plugin.Settings.Values.Welcome.cMinContinueIssuesCount;
-    cMaxContinueIssuesCount = Atlas.Plugin.Settings.Values.Welcome.cMaxContinueIssuesCount;
     cMinTrendPoints = Atlas.Plugin.Settings.Values.Welcome.cMinTrendPoints;
     cMaxTrendPoints = Atlas.Plugin.Settings.Values.Welcome.cMaxTrendPoints;
     cMinTestFailures = Atlas.Plugin.Settings.Values.Welcome.cMinTestFailures;
@@ -259,7 +260,6 @@ type
     cGridLabelAbove = Atlas.Plugin.Settings.Values.Editor.cGridLabelAbove;
     cMinNotificationEntries = Atlas.Plugin.Settings.Values.General.cMinNotificationEntries;
     cMaxNotificationEntries = Atlas.Plugin.Settings.Values.General.cMaxNotificationEntries;
-    cDefaultTrendSeries = Atlas.Plugin.Settings.Values.Welcome.cDefaultTrendSeries;
     cMaxPairGuideWidth = Atlas.Plugin.Settings.Values.Highlighting.cMaxPairGuideWidth;
     cMinPairGuideOpacity = Atlas.Plugin.Settings.Values.Highlighting.cMinPairGuideOpacity;
     cDefaultHelpReportUrl = Atlas.Plugin.Settings.Values.Welcome.cDefaultHelpReportUrl;
@@ -272,6 +272,9 @@ type
     procedure LoadFrom(const AStore: TAtlasSettingsIo);
     /// <summary>Werte in ihre Grenzen bringen und nach AStore schreiben.</summary>
     procedure SaveTo(const AStore: TAtlasSettingsIo);
+    /// <summary>Werte der Einstellungen, die Modulen gehören; Felder dafür gibt es nur in der Unit des Moduls.
+    /// </summary>
+    property ModuleValues: TAtlasModuleValues read FModuleValues write FModuleValues;
     /// <summary>Rechtsklick auf das Statusfeld öffnet die Schnellschalter (StatusFieldToggles).</summary>
     function StatusTogglesOnRightClick: Boolean;
     /// <summary>Doppelklick auf das Statusfeld öffnet die Schnellschalter (StatusFieldToggles).</summary>
@@ -3114,162 +3117,58 @@ type
     /// <summary>Hauptschalter der Atlas-Willkommensseite (#753, welcomePage.enabled): Atlas-Bereiche auf der
     /// Willkommensseite der IDE und Fenster „Atlas-Start“.</summary>
     property WelcomePage: Boolean read FWelcome.WelcomePage write FWelcome.WelcomePage;
-    /// <summary>Atlas-Bereiche auf der Willkommensseite der IDE (welcomePage.ideWelcomePage, #761); unabhängig
-    /// vom Fenster „Atlas-Start“. Ohne Schnittstelle der IDE wirkungslos.</summary>
-    property WelcomePageIdePage: Boolean read FWelcome.WelcomePageIdePage write FWelcome.WelcomePageIdePage;
-    /// <summary>off oder atlas (welcomePage.layout); setzt der Befehl „Atlas-Layout anwenden“. Gilt nur auf
-    /// der Willkommensseite der IDE.</summary>
-    property WelcomePageLayout: string read FWelcome.WelcomePageLayout write FWelcome.WelcomePageLayout;
-    /// <summary>Fenster „Atlas-Start“ beim Start der IDE öffnen (welcomePage.openOnStart, #1114); sonst nur
-    /// über Menü, Palette und Desktop.</summary>
-    property WelcomePageOpenOnStart: Boolean read FWelcome.WelcomePageOpenOnStart write FWelcome.WelcomePageOpenOnStart;
-    /// <summary>Fenster „Atlas-Start“ öffnen, sobald das letzte Projekt geschlossen ist
-    /// (welcomePage.openWhenNoProject, #1114).</summary>
-    property WelcomePageOpenWhenNoProject: Boolean read FWelcome.WelcomePageOpenWhenNoProject
-      write FWelcome.WelcomePageOpenWhenNoProject;
-    /// <summary>Kopf mit Symbol und Version (welcomePage.header) und Grußzeile darin (welcomePage.greeting).</summary>
-    property WelcomePageHeader: Boolean read FWelcome.WelcomePageHeader write FWelcome.WelcomePageHeader;
-    /// <summary>Kopf mit Symbol und Version (welcomePage.header) und Grußzeile darin (welcomePage.greeting).</summary>
-    property WelcomePageGreeting: Boolean read FWelcome.WelcomePageGreeting write FWelcome.WelcomePageGreeting;
-    /// <summary>Suchfeld im Kopf (#760, welcomePage.search) und dessen Gruppe „Symbole“ (welcomePage.search.symbols,
-    /// braucht laufenden Server).</summary>
-    property WelcomePageSearch: Boolean read FWelcomeTiles.WelcomePageSearch write FWelcomeTiles.WelcomePageSearch;
-    /// <summary>Suchfeld im Kopf (#760, welcomePage.search) und dessen Gruppe „Symbole“ (welcomePage.search.symbols,
-    /// braucht laufenden Server).</summary>
-    property WelcomePageSearchSymbols: Boolean read FWelcomeTiles.WelcomePageSearchSymbols
-      write FWelcomeTiles.WelcomePageSearchSymbols;
+    /// <summary>Suchfeld im Kopf (#760, welcomePage.search).</summary>
+    property WelcomePageSearch: Boolean read FWelcome.WelcomePageSearch write FWelcome.WelcomePageSearch;
     /// <summary>Taste für den Fokus ins Suchfeld, solange die Willkommensseite aktiv ist (TShortCut; 0 =
     /// keine).</summary>
     property WelcomePageSearchKey: Integer read FNavigationKeys.WelcomePageSearchKey
       write FNavigationKeys.WelcomePageSearchKey;
-    /// <summary>Karte „Neu in Atlas“ (#756, welcomePage.whatsNew): off, afterUpdate (einmalig nach einem
-    /// Versionswechsel) oder always.</summary>
-    property WelcomePageWhatsNew: string read FWelcome.WelcomePageWhatsNew write FWelcome.WelcomePageWhatsNew;
-    /// <summary>Zuletzt gesehene Version der Karte „Neu in Atlas“ (#756); kein Schlüssel in atlas.json, nur
-    /// Zustand des Plugins. '' vor dem ersten Start.</summary>
-    property WhatsNewSeen: string read FWelcome.WhatsNewSeen write FWelcome.WhatsNewSeen;
-    /// <summary>Bereich „Projekte“ mit Zustand je Projekt (#592, welcomePage.projectStatus).</summary>
-    property WelcomePageProjectStatus: Boolean read FWelcomeTiles.WelcomePageProjectStatus
-      write FWelcomeTiles.WelcomePageProjectStatus;
-    /// <summary>Anzahl der gezeigten Projekte (#592, welcomePage.maxProjects, 1–30).</summary>
-    property WelcomePageMaxProjects: Integer read FWelcomeTiles.WelcomePageMaxProjects
-      write FWelcomeTiles.WelcomePageMaxProjects;
     /// <summary>Branch und Änderungen beim Anzeigen frisch abfragen (#592, welcomePage.refreshVcs); sonst gilt
     /// der gespeicherte Stand.</summary>
-    property WelcomePageRefreshVcs: Boolean read FWelcomeTiles.WelcomePageRefreshVcs
-      write FWelcomeTiles.WelcomePageRefreshVcs;
-    /// <summary>Bereich „Nicht gesichert“ (#762, welcomePage.unsaved).</summary>
-    property WelcomePageUnsaved: Boolean read FWelcomeTiles.WelcomePageUnsaved write FWelcomeTiles.WelcomePageUnsaved;
-    /// <summary>Nicht Gesichertes erst ab diesem Alter zeigen (#762, welcomePage.unsaved.minAgeHours,
-    /// 0–8760).</summary>
-    property WelcomePageUnsavedMinAgeHours: Integer read FWelcomeTiles.WelcomePageUnsavedMinAgeHours
-      write FWelcomeTiles.WelcomePageUnsavedMinAgeHours;
-    /// <summary>Ab diesem Alter gelb (#762, welcomePage.unsaved.warnHours, 0–8760).</summary>
-    property WelcomePageUnsavedWarnHours: Integer read FWelcomeTiles.WelcomePageUnsavedWarnHours
-      write FWelcomeTiles.WelcomePageUnsavedWarnHours;
-    /// <summary>Ab diesem Alter rot (#762, welcomePage.unsaved.alertHours, 0–8760, nie unter warnHours).</summary>
-    property WelcomePageUnsavedAlertHours: Integer read FWelcomeTiles.WelcomePageUnsavedAlertHours
-      write FWelcomeTiles.WelcomePageUnsavedAlertHours;
-    /// <summary>Bereich ausblenden, wenn nichts zu zeigen ist (#762, welcomePage.unsaved.hideWhenClean).</summary>
-    property WelcomePageUnsavedHideWhenClean: Boolean read FWelcomeTiles.WelcomePageUnsavedHideWhenClean
-      write FWelcomeTiles.WelcomePageUnsavedHideWhenClean;
-    /// <summary>Zustandskachel „Atlas“ (#754, welcomePage.statusTile).</summary>
-    property WelcomePageStatusTile: Boolean read FWelcomeTiles.WelcomePageStatusTile
-      write FWelcomeTiles.WelcomePageStatusTile;
-    /// <summary>Zustandskachel nur zeigen, wenn eine Zeile gelb oder rot ist (#754,
-    /// welcomePage.statusTile.onlyProblems).</summary>
-    property WelcomePageStatusTileOnlyProblems: Boolean read FWelcomeTiles.WelcomePageStatusTileOnlyProblems
-      write FWelcomeTiles.WelcomePageStatusTileOnlyProblems;
+    property WelcomePageRefreshVcs: Boolean read FWelcome.WelcomePageRefreshVcs
+      write FWelcome.WelcomePageRefreshVcs;
     /// <summary>Karte „Atlas entdecken“ (#757, welcomePage.discover).</summary>
-    property WelcomePageDiscover: Boolean read FWelcomeTiles.WelcomePageDiscover
-      write FWelcomeTiles.WelcomePageDiscover;
+    property WelcomePageDiscover: Boolean read FWelcome.WelcomePageDiscover
+      write FWelcome.WelcomePageDiscover;
     /// <summary>Nutzung je Befehl lokal zählen (#757, tips.usageTracking; %LOCALAPPDATA%\Atlas\usage.json); aus =
     /// Tipps der Reihe nach ohne Bezug zur Nutzung, auch für die Tastenkürzel-Tipps (#600).</summary>
     property TipsUsageTracking: Boolean read FWelcome.TipsUsageTracking write FWelcome.TipsUsageTracking;
-    /// <summary>Bereich „Hilfe und Rückmeldung“ (#766, welcomePage.help): Atlas-Doku, Tastenkürzel, Problem
-    /// melden.</summary>
-    property WelcomePageHelp: Boolean read FWelcomeTiles.WelcomePageHelp write FWelcomeTiles.WelcomePageHelp;
     /// <summary>Ziel für „Issue-Seite öffnen“ (#766, welcomePage.help.reportUrl); nur http:// und https://, sonst
     /// die Vorgabe.</summary>
-    property WelcomePageHelpReportUrl: string read FWelcomeTiles.WelcomePageHelpReportUrl
-      write FWelcomeTiles.WelcomePageHelpReportUrl;
-    /// <summary>Ordner für das Diagnosepaket (#766, welcomePage.help.reportFolder); '' = Desktop.</summary>
-    property WelcomePageHelpReportFolder: string read FWelcomeTiles.WelcomePageHelpReportFolder
-      write FWelcomeTiles.WelcomePageHelpReportFolder;
-    /// <summary>Karte „Projekt für Atlas einrichten“ und Befehl Atlas.ProjectSetup (#759,
-    /// welcomePage.projectSetup); aus = kein Bereich, auch keine Knöpfe „Neu mit Atlas“.</summary>
-    property WelcomePageProjectSetup: Boolean read FWelcomeTiles.WelcomePageProjectSetup
-      write FWelcomeTiles.WelcomePageProjectSetup;
-    /// <summary>Knöpfe „Neu mit Atlas“ (Unit, Formular, Testklasse) unter der Karte (#759,
-    /// welcomePage.newFromTemplate).</summary>
-    property WelcomePageNewFromTemplate: Boolean read FWelcomeTiles.WelcomePageNewFromTemplate
-      write FWelcomeTiles.WelcomePageNewFromTemplate;
-    /// <summary>Bereich „Weiterarbeiten“ (#755, welcomePage.continue): Arbeitsstände merken und fortsetzen.
-    /// </summary>
-    property WelcomePageContinue: Boolean read FWelcomeTiles.WelcomePageContinue
-      write FWelcomeTiles.WelcomePageContinue;
-    /// <summary>Anzahl der Arbeitsstände (#755, welcomePage.continue.count, 1–20).</summary>
-    property WelcomePageContinueCount: Integer read FWelcomeTiles.WelcomePageContinueCount
-      write FWelcomeTiles.WelcomePageContinueCount;
-    /// <summary>„Neu seit deinem letzten Öffnen“: eingehende Commits (#755, welcomePage.continue.incoming).</summary>
-    property WelcomePageContinueIncoming: Boolean read FWelcomeTiles.WelcomePageContinueIncoming
-      write FWelcomeTiles.WelcomePageContinueIncoming;
-    /// <summary>Vor dem Anzeigen im Hintergrund fetch ausführen (#755, welcomePage.continue.fetch).</summary>
-    property WelcomePageContinueFetch: Boolean read FWelcomeTiles.WelcomePageContinueFetch
-      write FWelcomeTiles.WelcomePageContinueFetch;
-    /// <summary>Reiter „Issues“ in „Weiterarbeiten“: Arbeitsstand je aktivem Issue (#2052,
-    /// welcomePage.continue.issues).</summary>
-    property WelcomePageContinueIssues: Boolean read FWelcomeTiles.WelcomePageContinueIssues
-      write FWelcomeTiles.WelcomePageContinueIssues;
-    /// <summary>Anzahl der Arbeitsstände je Issue (#2052, welcomePage.continue.issues.count, 1–30).</summary>
-    property WelcomePageContinueIssuesCount: Integer read FWelcomeTiles.WelcomePageContinueIssuesCount
-      write FWelcomeTiles.WelcomePageContinueIssuesCount;
-    /// <summary>Reiter „Gemerkt“ mit Notizen, Lesezeichen und Favoriten (#755, welcomePage.saved).</summary>
-    property WelcomePageSaved: Boolean read FWelcomeTiles.WelcomePageSaved write FWelcomeTiles.WelcomePageSaved;
+    property WelcomePageHelpReportUrl: string read FWelcome.WelcomePageHelpReportUrl
+      write FWelcome.WelcomePageHelpReportUrl;
     /// <summary>Bereich „Projektverlauf“ (#758, welcomePage.trends): Messpunkte je Build mitschreiben und als
     /// Linien zeigen; aus = kein Bereich, nichts wird mitgeschrieben.</summary>
-    property WelcomePageTrends: Boolean read FWelcomeTiles.WelcomePageTrends write FWelcomeTiles.WelcomePageTrends;
+    property WelcomePageTrends: Boolean read FWelcome.WelcomePageTrends write FWelcome.WelcomePageTrends;
     /// <summary>Gespeicherte Builds je Projekt (#758, welcomePage.trends.points, 2–100).</summary>
-    property WelcomePageTrendsPoints: Integer read FWelcomeTiles.WelcomePageTrendsPoints
-      write FWelcomeTiles.WelcomePageTrendsPoints;
-    /// <summary>Gezeigte Reihen (#758, welcomePage.trends.series): Namen durch Komma getrennt, in der Reihenfolge
-    /// warnings, ruleHits, todos, duration, methodLength; '' = keine.</summary>
-    property WelcomePageTrendsSeries: string read FWelcomeTiles.WelcomePageTrendsSeries
-      write FWelcomeTiles.WelcomePageTrendsSeries;
+    property WelcomePageTrendsPoints: Integer read FWelcome.WelcomePageTrendsPoints
+      write FWelcome.WelcomePageTrendsPoints;
     /// <summary>Bereich „Testergebnisse“ (#763, welcomePage.tests): letzter Testlauf je Projekt mit den
     /// fehlgeschlagenen Tests; aus = kein Bereich.</summary>
-    property WelcomePageTests: Boolean read FWelcomeTiles.WelcomePageTests write FWelcomeTiles.WelcomePageTests;
+    property WelcomePageTests: Boolean read FWelcome.WelcomePageTests write FWelcome.WelcomePageTests;
     /// <summary>Höchstens so viele fehlgeschlagene Tests in der Liste (#763, welcomePage.tests.maxFailures, 1–50).
     /// </summary>
-    property WelcomePageTestsMaxFailures: Integer read FWelcomeTiles.WelcomePageTestsMaxFailures
-      write FWelcomeTiles.WelcomePageTestsMaxFailures;
+    property WelcomePageTestsMaxFailures: Integer read FWelcome.WelcomePageTestsMaxFailures
+      write FWelcome.WelcomePageTestsMaxFailures;
     /// <summary>Build-Server abfragen (#763, welcomePage.tests.ci); aus = kein Netzzugriff. Server und Job stehen
     /// in .atlas (ci.url, ci.job).</summary>
-    property WelcomePageTestsCi: Boolean read FWelcomeTiles.WelcomePageTestsCi write FWelcomeTiles.WelcomePageTestsCi;
+    property WelcomePageTestsCi: Boolean read FWelcome.WelcomePageTestsCi write FWelcome.WelcomePageTestsCi;
     /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): einer aus
     /// TAtlasCiJob.cProviders.</summary>
-    property WelcomePageTestsCiProvider: string read FWelcomeTiles.WelcomePageTestsCiProvider
-      write FWelcomeTiles.WelcomePageTestsCiProvider;
+    property WelcomePageTestsCiProvider: string read FWelcome.WelcomePageTestsCiProvider
+      write FWelcome.WelcomePageTestsCiProvider;
     /// <summary>Höchstens alle so viele Minuten fragen (#763, welcomePage.tests.ci.intervalMinutes, 1–1440).
     /// </summary>
-    property WelcomePageTestsCiIntervalMinutes: Integer read FWelcomeTiles.WelcomePageTestsCiIntervalMinutes
-      write FWelcomeTiles.WelcomePageTestsCiIntervalMinutes;
+    property WelcomePageTestsCiIntervalMinutes: Integer read FWelcome.WelcomePageTestsCiIntervalMinutes
+      write FWelcome.WelcomePageTestsCiIntervalMinutes;
     /// <summary>Hinweis in der Benachrichtigungszentrale, wenn der Build auf dem Server rot wird (#763,
     /// welcomePage.tests.ci.notify).</summary>
-    property WelcomePageTestsCiNotify: Boolean read FWelcomeTiles.WelcomePageTestsCiNotify
-      write FWelcomeTiles.WelcomePageTestsCiNotify;
+    property WelcomePageTestsCiNotify: Boolean read FWelcome.WelcomePageTestsCiNotify
+      write FWelcome.WelcomePageTestsCiNotify;
     /// <summary>Schnellaktionen je Projekt in „Projekte“ und „Weiterarbeiten“ (#764, welcomePage.quickActions):
     /// Knöpfe in der Zeile unter der Maus bzw. mit dem Fokus; aus = keine Knöpfe, keine Tasten.</summary>
-    property WelcomePageQuickActions: Boolean read FWelcomeTiles.WelcomePageQuickActions
-      write FWelcomeTiles.WelcomePageQuickActions;
-    /// <summary>Gezeigte Knöpfe (#764, welcomePage.quickActions.items): Namen durch Komma getrennt, in der
-    /// Reihenfolge build, tests, run, pull, folder, console, tasks (#900); '' = keiner.</summary>
-    property WelcomePageQuickActionsItems: string read FWelcomeTiles.WelcomePageQuickActionsItems
-      write FWelcomeTiles.WelcomePageQuickActionsItems;
-    /// <summary>Programm für „Konsole“ (#764, welcomePage.quickActions.console): wt.exe (Vorgabe), cmd.exe,
-    /// powershell.exe, pwsh.exe oder ein anderes; ohne Windows-Terminal nimmt Atlas cmd.exe.</summary>
-    property WelcomePageQuickActionsConsole: string read FWelcomeTiles.WelcomePageQuickActionsConsole
-      write FWelcomeTiles.WelcomePageQuickActionsConsole;
+    property WelcomePageQuickActions: Boolean read FWelcome.WelcomePageQuickActions
+      write FWelcome.WelcomePageQuickActions;
     /// <summary>Taste für „Öffnen und bauen“ bzw. „Tests“ in der Zeile mit dem Fokus (#764, TShortCut; 0 = keine).
     /// </summary>
     property WelcomePageQuickActionsBuildKey: Integer read FNavigationKeys.WelcomePageQuickActionsBuildKey
@@ -3280,28 +3179,17 @@ type
       write FNavigationKeys.WelcomePageQuickActionsTestKey;
     /// <summary>Befehl „Zugang zum Build-Server hinterlegen …“ (#763, Atlas.CiLogin) in der Befehlspalette und im
     /// Kontextmenü des Bereichs; aus = der Befehl und sein Tipp verschwinden.</summary>
-    property CiLogin: Boolean read FWelcomeTiles.CiLogin write FWelcomeTiles.CiLogin;
+    property CiLogin: Boolean read FWelcome.CiLogin write FWelcome.CiLogin;
     /// <summary>Bereich „Meine Issues“ (#765, welcomePage.issues): offene Issues aus dem Tracker der .atlas
     /// (Abschnitt tracker) mit „Beginnen“; aus = kein Bereich, keine Abfrage, kein Netzzugriff.</summary>
-    property WelcomePageIssues: Boolean read FWelcomeTiles.WelcomePageIssues write FWelcomeTiles.WelcomePageIssues;
+    property WelcomePageIssues: Boolean read FWelcome.WelcomePageIssues write FWelcome.WelcomePageIssues;
     /// <summary>Bereich „Sprint“ (#1277, welcomePage.sprint): aktueller Sprint des Boards (#1272) mit Resttagen,
     /// eigenen Zahlen und Burndown; aus = kein Bereich, keine Abfrage.</summary>
-    property WelcomePageSprint: Boolean read FWelcomeTiles.WelcomePageSprint write FWelcomeTiles.WelcomePageSprint;
+    property WelcomePageSprint: Boolean read FWelcome.WelcomePageSprint write FWelcome.WelcomePageSprint;
     /// <summary>Kachel „Versionen“ (welcomePage.versions): unveröffentlichte Versionen bzw. Meilensteine des Trackers
     /// mit Datum und Zahlen; aus = keine Kachel, keine Abfrage für sie.</summary>
-    property WelcomePageVersions: Boolean read FWelcomeTiles.WelcomePageVersions
-      write FWelcomeTiles.WelcomePageVersions;
-    /// <summary>Eigene Kacheln (#3807, welcomePage.widgets.enabled) der Willkommensseite; aus = keine eigene Kachel,
-    /// kein Netzzugriff.</summary>
-    property WelcomePageWidgets: Boolean read FWelcomeTiles.WelcomePageWidgets write FWelcomeTiles.WelcomePageWidgets;
-    /// <summary>Persönliche eigene Kacheln (#3807, welcomePage.widgets.items) als JSON-Text eines Arrays; Format in
-    /// Atlas.Plugin.OwnTiles.Store.</summary>
-    property WelcomePageWidgetsItems: string read FWelcomeTiles.WelcomePageWidgetsItems
-      write FWelcomeTiles.WelcomePageWidgetsItems;
-    /// <summary>Persönlich ausgeblendete Kacheln der .atlas (#3807, welcomePage.widgets.hidden), durch Komma
-    /// getrennt.</summary>
-    property WelcomePageWidgetsHidden: string read FWelcomeTiles.WelcomePageWidgetsHidden
-      write FWelcomeTiles.WelcomePageWidgetsHidden;
+    property WelcomePageVersions: Boolean read FWelcome.WelcomePageVersions
+      write FWelcome.WelcomePageVersions;
     /// <summary>Tracker (#765, issues.tracker): '' = aus der .atlas, "github" oder "youtrack".</summary>
     property IssuesTracker: string read FIssues.IssuesTracker write FIssues.IssuesTracker;
     /// <summary>„Beginnen“ (#765, issues.start): "branch" legt einen Branch an und checkt ihn aus,
@@ -3801,18 +3689,6 @@ type
     /// <summary>„Per Klick wählen“ holt das debuggte Programm nach vorn (issues.attach.raiseProgram).</summary>
     property IssuesAttachRaiseProgram: Boolean read FIssueWork.IssuesAttachRaiseProgram
       write FIssueWork.IssuesAttachRaiseProgram;
-    /// <summary>Willkommensseite frei anordnen (#767, welcomePage.customLayout): Bearbeitungsleiste „Seite
-    /// anpassen“, Rechtsklick „Ausblenden“ und Befehl Atlas.WelcomeCustomize; aus = festes Atlas-Layout.</summary>
-    property WelcomePageCustomLayout: Boolean read FWelcome.WelcomePageCustomLayout
-      write FWelcome.WelcomePageCustomLayout;
-    /// <summary>Spalten des aktiven Layouts (#767, welcomePage.columns, 1–3).</summary>
-    property WelcomePageColumns: Integer read FWelcome.WelcomePageColumns write FWelcome.WelcomePageColumns;
-    /// <summary>Gespeicherte Layouts als JSON-Liste (#767, welcomePage.layouts); '' = nur das Layout „Standard“
-    /// mit den Plätzen von Atlas.</summary>
-    property WelcomePageLayouts: string read FWelcome.WelcomePageLayouts write FWelcome.WelcomePageLayouts;
-    /// <summary>Name des aktiven Layouts (#767, welcomePage.activeLayout); unbekannt = das erste Layout.</summary>
-    property WelcomePageActiveLayout: string read FWelcome.WelcomePageActiveLayout
-      write FWelcome.WelcomePageActiveLayout;
     /// <summary>Benachrichtigungszentrale (#601, notifications.enabled): Hinweise sammeln, Zähler im
     /// Atlas-Statusfeld, Liste und Befehl Atlas.Notifications; aus = jede Funktion zeigt ihre Einblendung wie
     /// vor #601, nichts wird gesammelt.</summary>
@@ -3920,11 +3796,40 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Generics.Collections;
+
+/// <summary>Registry-Namen, die die Bereiche von TAtlasPluginSettings selbst lesen und schreiben.</summary>
+function BuiltInNames: TArray<string>;
+var
+  mNames: TList<string>;
+  mIo: TAtlasSettingsIo;
+  mSettings: TAtlasPluginSettings;
+begin
+  mNames := TList<string>.Create;
+  try
+    mIo := Default(TAtlasSettingsIo);
+    mIo.WriteInteger :=
+      procedure(const AName: string; AValue: Integer)
+      begin
+        mNames.Add(AName);
+      end;
+    mIo.WriteString :=
+      procedure(const AName, AValue: string)
+      begin
+        mNames.Add(AName);
+      end;
+    mSettings := TAtlasPluginSettings.BuiltInDefaults;
+    mSettings.ExchangeBuiltIn(TAtlasSettingsExchange.Writer(mIo));
+    Result := mNames.ToArray;
+  finally
+    mNames.Free;
+  end;
+end;
 
 { TAtlasPluginSettings }
 
-procedure TAtlasPluginSettings.Exchange(const AIo: TAtlasSettingsExchange);
+procedure TAtlasPluginSettings.ExchangeBuiltIn(const AIo: TAtlasSettingsExchange);
 begin
   FCompletion.Exchange(AIo);
   FEditingKeys.Exchange(AIo);
@@ -3947,13 +3852,24 @@ begin
   FEditorView.Exchange(AIo);
   FIssues.Exchange(AIo);
   FWelcome.Exchange(AIo);
-  FWelcomeTiles.Exchange(AIo);
   FIssueWork.Exchange(AIo);
   FVcs.Exchange(AIo);
   FAssistants.Exchange(AIo);
 end;
 
+procedure TAtlasPluginSettings.Exchange(const AIo: TAtlasSettingsExchange);
+begin
+  ExchangeBuiltIn(AIo);
+  FModuleValues.Exchange(AIo);
+end;
+
 class function TAtlasPluginSettings.Defaults: TAtlasPluginSettings;
+begin
+  Result := BuiltInDefaults;
+  Result.FModuleValues := TAtlasModuleValues.Defaults;
+end;
+
+class function TAtlasPluginSettings.BuiltInDefaults: TAtlasPluginSettings;
 begin
   Result.FCompletion := TAtlasPluginCompletionSettings.Defaults;
   Result.FEditingKeys := TAtlasPluginEditingKeysSettings.Defaults;
@@ -3976,7 +3892,6 @@ begin
   Result.FEditorView := TAtlasPluginEditorViewSettings.Defaults;
   Result.FIssues := TAtlasPluginIssuesSettings.Defaults;
   Result.FWelcome := TAtlasPluginWelcomeSettings.Defaults;
-  Result.FWelcomeTiles := TAtlasPluginWelcomeTilesSettings.Defaults;
   Result.FIssueWork := TAtlasPluginIssueWorkSettings.Defaults;
   Result.FVcs := TAtlasPluginVcsSettings.Defaults;
   Result.FAssistants := TAtlasPluginAssistantsSettings.Defaults;
@@ -4003,10 +3918,10 @@ begin
   FEditorView.Normalize;
   FIssues.Normalize;
   FWelcome.Normalize;
-  FWelcomeTiles.Normalize;
   FIssueWork.Normalize;
   FVcs.Normalize;
   FAssistants.Normalize;
+  TAtlasModuleValueRules.Apply(FModuleValues);
 end;
 
 procedure TAtlasPluginSettings.LoadFrom(const AStore: TAtlasSettingsIo);
@@ -4052,5 +3967,8 @@ function TAtlasPluginSettings.TrackLinesOn: Boolean;
 begin
   Result := Enabled and TrackLines;
 end;
+
+initialization
+  TAtlasModuleValues.UseBuiltIn(BuiltInNames);
 
 end.

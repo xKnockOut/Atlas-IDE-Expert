@@ -86,6 +86,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
@@ -473,7 +474,7 @@ begin
   finally
     mSeen.Free;
   end;
-  if TAtlasSettings.Current.WelcomePageSearchSymbols then
+  if TAtlasWelcomeSettings.Current.WelcomePageSearchSymbols then
   begin
     Result := Result + SymbolHits(APattern, cSymbolTimeoutMs, ASymbolHint);
   end;

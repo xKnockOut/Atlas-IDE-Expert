@@ -1394,7 +1394,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.KnownPackages.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.ModuleHosting.Tests.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Parts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.ModuleValues.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreValues.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Exchange.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests.pas"/>
@@ -1633,6 +1633,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.PluginSchemaData.pas"/>,
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProfileData.pas"/>,
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Catalog.pas"/>,
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleValues.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.pas"/>,
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Shared.pas"/>,
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Transfer.Import.pas"/>,
@@ -3738,6 +3739,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.OwnTileCache.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Contract\Atlas.IDE.Welcome.Page.Contract.OwnTileStates.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.OwnTileSettings.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.Settings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Rules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Atlas.IDE.Welcome.Page.Providers.Rules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Rules.pas"/>
@@ -4039,6 +4041,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.OwnTileNumbers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.OwnTileCache.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.OwnTileSettings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Welcome.Page.Settings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.FeatureTable.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Modules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.ModuleCycle.pas"/>
@@ -4068,7 +4071,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.KnownPackages.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHosting.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.Store.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Parts.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StoreValues.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.SettingsSections.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Teardown.pas"/>

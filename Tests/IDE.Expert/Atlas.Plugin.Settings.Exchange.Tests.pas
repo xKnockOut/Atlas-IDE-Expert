@@ -44,6 +44,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Exchange,
+  Atlas.Plugin.Settings.ModuleValues,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Values.Assistants,
   Atlas.Plugin.Settings.Values.Bookmarks,
@@ -210,7 +211,6 @@ var
   mSnippets: TAtlasPluginSnippetsSettings;
   mVcs: TAtlasPluginVcsSettings;
   mWelcome: TAtlasPluginWelcomeSettings;
-  mWelcomeTiles: TAtlasPluginWelcomeTilesSettings;
   mAssistants: TAtlasPluginAssistantsSettings;
 begin
   mNavigationKeys := TAtlasPluginNavigationKeysSettings.Defaults;
@@ -223,10 +223,10 @@ begin
   mVcs.Exchange(AWriter);
   mWelcome := TAtlasPluginWelcomeSettings.Defaults;
   mWelcome.Exchange(AWriter);
-  mWelcomeTiles := TAtlasPluginWelcomeTilesSettings.Defaults;
-  mWelcomeTiles.Exchange(AWriter);
   mAssistants := TAtlasPluginAssistantsSettings.Defaults;
   mAssistants.Exchange(AWriter);
+  // Einstellungen, die Modulen gehören.
+  TAtlasModuleValues.Defaults.Exchange(AWriter);
 end;
 
 /// <summary>Schreibt die Vorgaben jedes Bereichs-Records einzeln nach AStore.</summary>

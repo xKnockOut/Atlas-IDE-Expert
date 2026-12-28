@@ -525,7 +525,7 @@ Atlas.Plugin.Settings.JsonText.Tests
 Atlas.Plugin.Settings.ModuleSwitches.Tests
 Atlas.Plugin.Settings.OverviewKinds.Tests
 Atlas.Plugin.Settings.PageNames.Tests
-Atlas.Plugin.Settings.Parts.Tests
+Atlas.Plugin.Settings.ModuleValues.Tests
 Atlas.Plugin.Settings.ProblemsUpdate.Tests
 Atlas.Plugin.Settings.QueryMigration.Tests
 Atlas.Plugin.Settings.QuickToggles.Tests
@@ -3078,6 +3078,7 @@ Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines.Tests
 Atlas.IDE.Welcome.Page.OwnTileNumbers.Tests
 Atlas.IDE.Welcome.Page.OwnTileCache.Tests
 Atlas.IDE.Welcome.Page.OwnTileSettings.Tests
+Atlas.IDE.Welcome.Page.Settings.Tests
 Shell.Composition.ChangedLines.Tests
 Atlas.IDE.Welcome.Page.Setup.Tests
 Atlas.IDE.Tracker.Issues.MyIssues.Tests

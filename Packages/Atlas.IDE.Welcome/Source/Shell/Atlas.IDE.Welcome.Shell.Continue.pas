@@ -189,9 +189,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Search,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Welcome.Shell.Neighbors,
   Atlas.IDE.Welcome.Shell.Continue.Editor,
@@ -466,7 +466,7 @@ begin
     TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeContinueTitle), cOrder, TAtlasWelcomeColumn.Left,
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.WelcomePageContinue;
+      Result := TAtlasWelcomeSettings.Current.WelcomePageContinue;
     end);
 end;
 
@@ -501,7 +501,7 @@ end;
 
 function TAtlasIdeContinue.SavedEnabled: Boolean;
 begin
-  Result := Enabled and TAtlasSettings.Current.WelcomePageSaved;
+  Result := Enabled and TAtlasWelcomeSettings.Current.WelcomePageSaved;
 end;
 
 function TAtlasIdeContinue.Saved: TAtlasSavedItems;

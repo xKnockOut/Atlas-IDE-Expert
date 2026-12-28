@@ -83,7 +83,8 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Welcome.Page.Hosting.Help;
+  Atlas.IDE.Welcome.Page.Hosting.Help,
+  Atlas.IDE.Welcome.Page.Settings;
 
 /// <summary>Datei oder Webadresse mit dem zuständigen Programm öffnen (Browser).</summary>
 procedure OpenTarget(const ATarget: string);
@@ -175,7 +176,7 @@ end;
 
 class function TAtlasIdeHelp.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.WelcomePage and TAtlasSettings.Current.WelcomePageHelp;
+  Result := TAtlasSettings.Current.WelcomePage and TAtlasWelcomeSettings.Current.WelcomePageHelp;
 end;
 
 class function TAtlasIdeHelp.DocsTarget: string;
@@ -189,7 +190,7 @@ end;
 
 class function TAtlasIdeHelp.ReportFolder: string;
 begin
-  Result := TAtlasSettings.Current.WelcomePageHelpReportFolder;
+  Result := TAtlasWelcomeSettings.Current.WelcomePageHelpReportFolder;
   if Result = '' then
   begin
     Result := DesktopFolder;

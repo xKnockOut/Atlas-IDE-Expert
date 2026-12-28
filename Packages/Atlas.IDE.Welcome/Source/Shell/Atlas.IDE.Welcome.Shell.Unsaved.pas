@@ -137,11 +137,11 @@ uses
   System.Classes,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Results.Model,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Welcome.Page.Search,
   Atlas.IDE.Welcome.Page.Projects,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Push,
@@ -207,13 +207,13 @@ end;
 
 procedure TAtlasIdeUnsaved.Changed;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasWelcomeSettings;
 begin
   if FStopped then
   begin
     Exit;
   end;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasWelcomeSettings.Current;
   // Mit hideWhenClean kann der Bereich erscheinen oder verschwinden: dann neu einrichten.
   if TAtlasUnsavedSession.Reorder(mSettings.WelcomePageUnsaved, mSettings.WelcomePageUnsavedHideWhenClean,
     FVisible, CurrentView.Clean) then
@@ -255,7 +255,7 @@ begin
     begin
       Result := TAtlasProjectSummaries.Load(mRoot, AProject, ASummary);
     end,
-    TAtlasSettings.Current.WelcomePageMaxProjects);
+    TAtlasWelcomeSettings.Current.WelcomePageMaxProjects);
   for mEntry in mEntries do
   begin
     mItem := Default(TAtlasUnsavedProject);
@@ -282,10 +282,10 @@ end;
 
 function TAtlasIdeUnsaved.IsVisible: Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasWelcomeSettings;
   mKeep: IAtlasUnsavedSource;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasWelcomeSettings.Current;
   Result := mSettings.WelcomePageUnsaved and not FStopped;
   if Result and mSettings.WelcomePageUnsavedHideWhenClean then
   begin
@@ -314,7 +314,7 @@ var
   mLast, mNow_: UInt64;
   mKnown: Boolean;
 begin
-  if FStopped or not TAtlasSettings.Current.WelcomePageUnsaved then
+  if FStopped or not TAtlasWelcomeSettings.Current.WelcomePageUnsaved then
   begin
     Exit;
   end;
@@ -346,7 +346,7 @@ end;
 procedure TAtlasIdeUnsaved.Closing(const AProject: string);
 begin
   // Beim Schließen bleibt oft etwas liegen: frisch abfragen, auch wenn die Willkommensseite zu ist.
-  if FStopped or not TAtlasSettings.Current.WelcomePageUnsaved then
+  if FStopped or not TAtlasWelcomeSettings.Current.WelcomePageUnsaved then
   begin
     Exit;
   end;
@@ -380,9 +380,9 @@ end;
 
 class function TAtlasIdeUnsaved.Options: TAtlasUnsavedOptions;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasWelcomeSettings;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasWelcomeSettings.Current;
   Result := TAtlasUnsavedOptions.Create(mSettings.WelcomePageUnsavedMinAgeHours, mSettings.WelcomePageUnsavedWarnHours,
     mSettings.WelcomePageUnsavedAlertHours);
 end;
@@ -576,7 +576,7 @@ end;
 function TAtlasIdeUnsaved.View: TAtlasUnsavedView;
 begin
   Result := Default(TAtlasUnsavedView);
-  if FStopped or not TAtlasSettings.Current.WelcomePageUnsaved then
+  if FStopped or not TAtlasWelcomeSettings.Current.WelcomePageUnsaved then
   begin
     Exit;
   end;

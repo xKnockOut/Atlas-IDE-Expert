@@ -69,14 +69,13 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Product.Version,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Page.Greeting,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
-  Atlas.IDE.Welcome.Page.Hosting.Window;
+  Atlas.IDE.Welcome.Page.Hosting.Window,
+  Atlas.IDE.Welcome.Page.Settings;
 
 const
   cNameDisplay = 3;
@@ -101,11 +100,6 @@ begin
     SetString(Result, PWideChar(@mBuffer[0]), mSize);
   end;
   Result := Trim(Result);
-end;
-
-function Settings: TAtlasPluginSettings;
-begin
-  Result := TAtlasSettings.Current;
 end;
 
 /// <summary>Nachschlagen des Anzeigenamens für TAtlasWelcomeAccountName (läuft im Hintergrund).</summary>
@@ -231,7 +225,7 @@ begin
   end;
   DecodeTime(Now, mHour, mMinute, mSecond, mMSec);
   Result := StatusInfo(mServer, mIndexing, mPercent, mUnits);
-  Result.Greeting := Settings.WelcomePageGreeting;
+  Result.Greeting := TAtlasWelcomeSettings.Current.WelcomePageGreeting;
   Result.Hour := mHour;
   // Ohne Grußzeile kein Nachschlagen des Namens (bei Domänenkonten eine Anfrage an den Domänencontroller).
   if Result.Greeting then
@@ -307,13 +301,13 @@ begin
   mBoard := IdeBoard;
   if mBoard <> nil then
   begin
-    mBoard.Header.Visible := Settings.WelcomePageHeader;
+    mBoard.Header.Visible := TAtlasWelcomeSettings.Current.WelcomePageHeader;
     Fill(mBoard.Header);
   end;
   mBoard := TAtlasIdeWelcomeWindow.ExistingBoard;
   if mBoard <> nil then
   begin
-    mBoard.Header.Visible := Settings.WelcomePageHeader;
+    mBoard.Header.Visible := TAtlasWelcomeSettings.Current.WelcomePageHeader;
     Fill(mBoard.Header);
   end;
 end;

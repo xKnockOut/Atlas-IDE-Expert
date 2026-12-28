@@ -69,8 +69,8 @@ implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Projects.Summary.Json,
-  Atlas.Plugin.Settings.Values.Welcome;
+  Atlas.Plugin.Projects.Summary,
+  Atlas.Plugin.Projects.Summary.Json;
 
 const
   /// <summary>Länge einer vollständigen Revision in Hexziffern: SHA-1 und SHA-256.</summary>
@@ -99,7 +99,7 @@ end;
 
 class function TAtlasWelcomeTrends.SeriesKey(ASeries: TAtlasTrendSeries): string;
 begin
-  Result := cTrendSeriesNames[Ord(ASeries)];
+  Result := TAtlasProjectSummaries.cTrendKeys[ASeries];
 end;
 
 class function TAtlasWelcomeTrends.ParseSeries(const AText: string): TAtlasTrendSeriesList;

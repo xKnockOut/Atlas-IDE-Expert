@@ -125,7 +125,8 @@ uses
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.ProfileData,
   Atlas.Plugin.Settings.Transfer,
-  Atlas.Plugin.Settings.Transfer.Shared;
+  Atlas.Plugin.Settings.Transfer.Shared,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cTestPlugin =
@@ -615,27 +616,28 @@ var
   mExport: TAtlasExportResult;
 begin
   mValues := TAtlasPluginSettings.Defaults;
-  mValues.WelcomePageWidgetsItems := '[{"id":"a","type":"links","title":"L","links":[{"caption":"Wiki",' +
+  PutSetting(mValues, 'WelcomePageWidgetsItems', '[{"id":"a","type":"links","title":"L","links":[{"caption":"Wiki",' +
     '"url":"https://wiki.example.com"}]},{"id":"b","type":"note","title":"N",' +
-    '"text":"https://a.example.com\nmax@example.com"}]';
+    '"text":"https://a.example.com\nmax@example.com"}]');
   mCatalog := TAtlasSettingsCatalog.Create(cTilesPlugin, cTestServer);
   try
     mExport := TAtlasSettingsTransfer.ExportSettings(mCatalog, State(mValues, ''),
       TAtlasExportOptions.Create(nil, smOmit), Macros());
     Assert.AreEqual(0, Integer(Length(mExport.Omitted)));
     Assert.Contains(mExport.Text, 'wiki.example.com');
-    mValues.WelcomePageWidgetsItems := mValues.WelcomePageWidgetsItems.Replace('//wiki', '//max:pw@wiki');
+    PutSetting(mValues, 'WelcomePageWidgetsItems',
+      TextSetting(mValues, 'WelcomePageWidgetsItems').Replace('//wiki', '//max:pw@wiki'));
     mExport := TAtlasSettingsTransfer.ExportSettings(mCatalog, State(mValues, ''),
       TAtlasExportOptions.Create(nil, smOmit), Macros());
     Assert.AreEqual(1, Integer(Length(mExport.Omitted)), 'mit Zugangsdaten');
     // Gespeichert steht ein Umlaut maskiert in der Adresse.
-    mValues.WelcomePageWidgetsItems := '[{"id":"a","type":"links","title":"L","links":[{"caption":"CI",' +
-      '"url":"https://ci.example.com/job?name=M\u00FCller&token=abc"}]}]';
+    PutSetting(mValues, 'WelcomePageWidgetsItems', '[{"id":"a","type":"links","title":"L","links":[{"caption":"CI",' +
+      '"url":"https://ci.example.com/job?name=M\u00FCller&token=abc"}]}]');
     mExport := TAtlasSettingsTransfer.ExportSettings(mCatalog, State(mValues, ''),
       TAtlasExportOptions.Create(nil, smOmit), Macros());
     Assert.AreEqual(1, Integer(Length(mExport.Omitted)), 'Umlaut vor dem Token');
-    mValues.WelcomePageWidgetsItems := mValues.WelcomePageWidgetsItems.Replace(
-      'ci.example.com/job?name=M\u00FCller&token=abc', 'm\u00FCller:geheim@ci.example.com');
+    PutSetting(mValues, 'WelcomePageWidgetsItems', TextSetting(mValues, 'WelcomePageWidgetsItems').Replace(
+      'ci.example.com/job?name=M\u00FCller&token=abc', 'm\u00FCller:geheim@ci.example.com'));
     mExport := TAtlasSettingsTransfer.ExportSettings(mCatalog, State(mValues, ''),
       TAtlasExportOptions.Create(nil, smOmit), Macros());
     Assert.AreEqual(1, Integer(Length(mExport.Omitted)), 'Umlaut im Benutzer');
@@ -650,8 +652,8 @@ var
   mResult_: TAtlasExportResult;
 begin
   S := TAtlasPluginSettings.Defaults;
-  S.WelcomePageQuickActionsConsole := 'C:\Users\Max\AppData\Local\Microsoft\WindowsApps\wt.exe';
-  S.WelcomePageHelpReportFolder := 'C:\Users\max\Documents\Berichte';
+  PutSetting(S, 'WelcomePageQuickActionsConsole', 'C:\Users\Max\AppData\Local\Microsoft\WindowsApps\wt.exe');
+  PutSetting(S, 'WelcomePageHelpReportFolder', 'C:\Users\max\Documents\Berichte');
   mResult_ := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(S, '{"logFile": "D:\\max\\atlas.log"}'),
     TAtlasExportOptions.Create(nil, smOmit), Macros());
   Assert.Contains(mResult_.Text, '"$(LOCALAPPDATA)\\Microsoft\\WindowsApps\\wt.exe"');
@@ -662,7 +664,7 @@ begin
   Assert.AreEqual('logFile', mResult_.Omitted[0].Key);
   Assert.AreEqual<TAtlasOmitReason>(orUserPath, mResult_.Omitted[0].Reason);
   // Ein Ordner, der nur mit dem Benutzerordner beginnt, ist keiner.
-  S.WelcomePageHelpReportFolder := 'C:\Users\maxi\Berichte';
+  PutSetting(S, 'WelcomePageHelpReportFolder', 'C:\Users\maxi\Berichte');
   mResult_ := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(S, ''), TAtlasExportOptions.Create(nil, smOmit),
     Macros());
   Assert.Contains(mResult_.Text, 'C:\\Users\\maxi\\Berichte');
@@ -855,7 +857,7 @@ begin
       TAtlasImportOptions.Create(imMerge, nil, Macros()));
   mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, ''), mPreview);
   Assert.AreEqual('C:\Users\max\AppData\Local\Microsoft\WindowsApps\wt.exe',
-    mAfter.Plugin.WelcomePageQuickActionsConsole);
+    TextSetting(mAfter.Plugin, 'WelcomePageQuickActionsConsole'));
 end;
 
 procedure TAtlasSettingsTransferTests.ProjectValuesStayUntouched;
@@ -1094,10 +1096,10 @@ var
 begin
   // #767: Layouts, aktives Layout, Spalten und der Schalter gehören zum Bereich „Willkommensseite“.
   S := TAtlasPluginSettings.Defaults;
-  S.WelcomePageCustomLayout := False;
-  S.WelcomePageColumns := 3;
-  S.WelcomePageLayouts := cLayoutsJson;
-  S.WelcomePageActiveLayout := 'Arbeit';
+  PutSetting(S, 'WelcomePageCustomLayout', False);
+  PutSetting(S, 'WelcomePageColumns', 3);
+  PutSetting(S, 'WelcomePageLayouts', cLayoutsJson);
+  PutSetting(S, 'WelcomePageActiveLayout', 'Arbeit');
   mExported := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(S, ''),
     TAtlasExportOptions.Create(['welcome'], smOmit), Macros());
   Assert.AreEqual(4, Integer(mExported.Count));
@@ -1110,18 +1112,18 @@ begin
     TAtlasSettingsTransfer.ParseFile(mExported.Text), TAtlasImportOptions.Create(imMerge, nil, Macros()));
   Assert.AreEqual(4, mPreview.SelectedCount);
   mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, ''), mPreview);
-  Assert.IsFalse(mAfter.Plugin.WelcomePageCustomLayout);
-  Assert.AreEqual(3, mAfter.Plugin.WelcomePageColumns);
-  Assert.AreEqual(cLayoutsJson, mAfter.Plugin.WelcomePageLayouts);
-  Assert.AreEqual('Arbeit', mAfter.Plugin.WelcomePageActiveLayout);
+  Assert.IsFalse(FlagSetting(mAfter.Plugin, 'WelcomePageCustomLayout'));
+  Assert.AreEqual(3, NumberSetting(mAfter.Plugin, 'WelcomePageColumns'));
+  Assert.AreEqual(cLayoutsJson, TextSetting(mAfter.Plugin, 'WelcomePageLayouts'));
+  Assert.AreEqual('Arbeit', TextSetting(mAfter.Plugin, 'WelcomePageActiveLayout'));
   // Geändert-Markierung und Zurücksetzen.
   mNames := TAtlasSettingsTransfer.ModifiedNames(FCatalog, S);
   Assert.AreEqual(4, Integer(Length(mNames)));
   mAfter := TAtlasSettingsTransfer.ResetAreas(FCatalog, State(S, ''), ['welcome']);
-  Assert.IsTrue(mAfter.Plugin.WelcomePageCustomLayout);
-  Assert.AreEqual(2, mAfter.Plugin.WelcomePageColumns);
-  Assert.AreEqual('', mAfter.Plugin.WelcomePageLayouts);
-  Assert.AreEqual('Standard', mAfter.Plugin.WelcomePageActiveLayout);
+  Assert.IsTrue(FlagSetting(mAfter.Plugin, 'WelcomePageCustomLayout'));
+  Assert.AreEqual(2, NumberSetting(mAfter.Plugin, 'WelcomePageColumns'));
+  Assert.AreEqual('', TextSetting(mAfter.Plugin, 'WelcomePageLayouts'));
+  Assert.AreEqual('Standard', TextSetting(mAfter.Plugin, 'WelcomePageActiveLayout'));
   Assert.AreEqual(0, Integer(Length(TAtlasSettingsTransfer.ModifiedKeys(FCatalog, mAfter))));
 end;
 

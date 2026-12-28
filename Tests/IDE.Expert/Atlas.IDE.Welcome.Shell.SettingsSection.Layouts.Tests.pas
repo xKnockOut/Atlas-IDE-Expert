@@ -57,7 +57,9 @@ uses
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Tests.SettingsValues,
-  Atlas.Tests.SettingsSectionHost;
+  Atlas.Tests.SettingsSectionHost,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cPersonal = '[{"id":"bugs","title":"Fehler","type":"note","text":"eins"},' +
@@ -99,18 +101,22 @@ end;
 procedure TAtlasWelcomeSettingsLayoutsTests.Setup;
 begin
   FSettings := TAtlasPluginSettings.Defaults;
-  FSettings.WelcomePageWidgetsItems := cPersonal;
-  FSettings.WelcomePageLayouts := '[' + LayoutJson('A', [True, False, True, True, True]) + ',' +
-    LayoutJson('B', [False, True, False, True, False]) + ']';
-  FSettings.WelcomePageActiveLayout := 'A';
-  FSettings.WelcomePageColumns := 2;
+  PutSetting(FSettings, 'WelcomePageWidgetsItems', cPersonal);
+  PutSetting(FSettings, 'WelcomePageLayouts', '[' + LayoutJson('A', [True, False, True, True, True]) + ',' +
+    LayoutJson('B', [False, True, False, True, False]) + ']');
+  PutSetting(FSettings, 'WelcomePageActiveLayout', 'A');
+  PutSetting(FSettings, 'WelcomePageColumns', 2);
   FForm := TForm.CreateNew(nil);
   FHost := TFakeSettingsSectionHost.Create(FForm);
   FValues := TFakeSettingsValues.Create;
-  FValues.WriteString(TAtlasWelcomeSettingsLayouts.cLayoutsKey, FSettings.WelcomePageLayouts);
-  FValues.WriteString(TAtlasWelcomeSettingsLayouts.cActiveKey, FSettings.WelcomePageActiveLayout);
-  FValues.WriteInteger(TAtlasWelcomeSettingsLayouts.cColumnsKey, FSettings.WelcomePageColumns);
-  FValues.WriteString(TAtlasWelcomeSettingsOwnTiles.cItemsKey, FSettings.WelcomePageWidgetsItems);
+  FValues.WriteString(TAtlasWelcomeSettingsLayouts.cLayoutsKey,
+    TAtlasWelcomeSettings.From(FSettings).WelcomePageLayouts);
+  FValues.WriteString(TAtlasWelcomeSettingsLayouts.cActiveKey,
+    TAtlasWelcomeSettings.From(FSettings).WelcomePageActiveLayout);
+  FValues.WriteInteger(TAtlasWelcomeSettingsLayouts.cColumnsKey,
+    TAtlasWelcomeSettings.From(FSettings).WelcomePageColumns);
+  FValues.WriteString(TAtlasWelcomeSettingsOwnTiles.cItemsKey,
+    TAtlasWelcomeSettings.From(FSettings).WelcomePageWidgetsItems);
   FSection := TAtlasWelcomeSettingsSection.Create;
   FSection.OwnTiles.OnReadTeam :=
     function: string
@@ -134,13 +140,16 @@ end;
 procedure TAtlasWelcomeSettingsLayoutsTests.AssertSaved(const AExpected: TAtlasPluginSettings; const ACase: string);
 begin
   FSection.Save(FValues);
-  Assert.AreEqual(SameWriting(AExpected.WelcomePageWidgetsItems),
+  Assert.AreEqual(SameWriting(TAtlasWelcomeSettings.From(AExpected).WelcomePageWidgetsItems),
     SameWriting(FValues.ReadString(TAtlasWelcomeSettingsOwnTiles.cItemsKey)), ACase + ': items');
-  Assert.AreEqual(AExpected.WelcomePageWidgetsHidden, FValues.ReadString(TAtlasWelcomeSettingsOwnTiles.cHiddenKey),
+  Assert.AreEqual(TAtlasWelcomeSettings.From(AExpected).WelcomePageWidgetsHidden,
+    FValues.ReadString(TAtlasWelcomeSettingsOwnTiles.cHiddenKey),
     ACase + ': hidden');
-  Assert.AreEqual(AExpected.WelcomePageLayouts, FValues.ReadString(TAtlasWelcomeSettingsLayouts.cLayoutsKey),
+  Assert.AreEqual(TAtlasWelcomeSettings.From(AExpected).WelcomePageLayouts,
+    FValues.ReadString(TAtlasWelcomeSettingsLayouts.cLayoutsKey),
     ACase + ': layouts');
-  Assert.AreEqual(AExpected.WelcomePageActiveLayout, FValues.ReadString(TAtlasWelcomeSettingsLayouts.cActiveKey),
+  Assert.AreEqual(TAtlasWelcomeSettings.From(AExpected).WelcomePageActiveLayout,
+    FValues.ReadString(TAtlasWelcomeSettingsLayouts.cActiveKey),
     ACase + ': activeLayout');
 end;
 

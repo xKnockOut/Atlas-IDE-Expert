@@ -83,7 +83,9 @@ uses
   Atlas.IDE.Welcome.Page.Layouts,
   Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Shell.Layouts.Arrange,
-  Atlas.Plugin.OwnTiles.Store;
+  Atlas.Plugin.OwnTiles.Store,
+  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.Plugin.Settings.TestSupport;
 
 type
   /// <summary>Merkt sich, was das Kontextmenü verlangt.</summary>
@@ -165,11 +167,11 @@ begin
       Result := TAtlasWelcomeCustomizing.IsOn(FSettings, cNote);
     end));
   mStored := TAtlasPluginSettings.Defaults;
-  mStored.WelcomePageWidgetsItems := cItems;
+  PutSetting(mStored, 'WelcomePageWidgetsItems', cItems);
   // Ein eigenes Layout ist gespeichert: eins mit zwei Namen, damit es nicht als Vorgabe gilt.
-  mStored.WelcomePageLayouts := '[{"name":"A","columns":2,"slots":[{"id":"atlas.projects","column":0}]},' +
-    '{"name":"B","columns":1,"slots":[]}]';
-  mStored.WelcomePageActiveLayout := 'A';
+  PutSetting(mStored, 'WelcomePageLayouts', '[{"name":"A","columns":2,"slots":[{"id":"atlas.projects","column":0}]},' +
+    '{"name":"B","columns":1,"slots":[]}]');
+  PutSetting(mStored, 'WelcomePageActiveLayout', 'A');
   FSettings := mStored;
   FAnnounced := '';
   FShown := '';
@@ -308,8 +310,10 @@ begin
   FillWithTiles(TAtlasOwnTiles.cMaxTiles);
   mBefore := FSettings;
   FLayouts.ShowSection(cNote, 1, '');
-  Assert.AreEqual(mBefore.WelcomePageWidgetsItems, FSettings.WelcomePageWidgetsItems);
-  Assert.AreEqual(mBefore.WelcomePageLayouts, FSettings.WelcomePageLayouts);
+  Assert.AreEqual(TAtlasWelcomeSettings.From(mBefore).WelcomePageWidgetsItems,
+    TAtlasWelcomeSettings.From(FSettings).WelcomePageWidgetsItems);
+  Assert.AreEqual(TAtlasWelcomeSettings.From(mBefore).WelcomePageLayouts,
+    TAtlasWelcomeSettings.From(FSettings).WelcomePageLayouts);
   Assert.AreEqual(TAtlasOwnTileEditTexts.NoRoom, FNotice);
   FNotice := '';
   FLayouts.ShowSection(TAtlasWelcomeIds.cProjects, 1, '');
