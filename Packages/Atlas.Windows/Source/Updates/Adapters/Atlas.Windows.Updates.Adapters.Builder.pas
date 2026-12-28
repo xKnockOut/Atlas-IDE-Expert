@@ -5,9 +5,12 @@
 /// - Voraussetzung: rsvars.bat und der Kommandozeilen-Compiler (dcc32.exe für
 ///   Win32, dcc64.exe für Win64) im bin-Ordner. Die Starter-Edition hat keinen
 ///   Kommandozeilen-Compiler; dann scheitert CanBuild mit Grund.
-/// - Gebaut wird über eine kleine Batch-Datei neben dem Projekt (rsvars.bat
-///   setzt die Umgebung, MSBuild baut Release für die Plattform); so muss
-///   keine Befehlszeile für cmd.exe gequotet werden.</remarks>
+/// - Batch und Antwortdatei kommen aus TMsBuild und liegen neben dem Projekt,
+///   das der Arbeitsordner des Laufs ist. Die Antwortdatei nennt es nur mit
+///   Namen: Der Quelltext liegt unter dem Benutzerprofil, und dessen Pfad darf
+///   Umlaute, % und &amp; enthalten, ohne dass cmd oder MSBuild ihn liest (#4371).
+/// - Die Ausgabe von MSBuild steht im Protokoll (UTF-8) und geht nach dem Lauf
+///   Zeile für Zeile an den Aufrufer.</remarks>
 unit Atlas.Windows.Updates.Adapters.Builder;
 
 interface
@@ -34,7 +37,9 @@ type
 implementation
 
 uses
-  System.IOUtils;
+  System.IOUtils,
+  Atlas.Common.Compiler.MsBuild,
+  Atlas.Common.Documents.AtomicFile;
 
 function CompilerOf(const APlatform: string): string;
 begin
@@ -87,22 +92,51 @@ begin
   Result := True;
 end;
 
+/// <summary>Schreibt Batch und Antwortdatei für AProject nach AFolder und löscht das Protokoll eines früheren Laufs.
+/// </summary>
+procedure WriteBuildFiles(const AFolder, AProject, APlatform: string);
+var
+  mCall: TMsBuildCall;
+  mLog: string;
+begin
+  mCall.ProjectFile := ExtractFileName(AProject);
+  mCall.Config := 'Release';
+  mCall.Platform := APlatform;
+  mCall.Rebuild := True;
+  TAtomicFile.WriteText(TPath.Combine(AFolder, TMsBuild.cScriptName), TMsBuild.Script, TEncoding.ASCII);
+  TAtomicFile.WriteText(TPath.Combine(AFolder, TMsBuild.cResponseName), TMsBuild.ResponseFile(mCall), TEncoding.UTF8);
+  mLog := TPath.Combine(AFolder, TMsBuild.cLogName);
+  if TFile.Exists(mLog) then
+  begin
+    TFile.Delete(mLog);
+  end;
+end;
+
+/// <summary>Gibt die Zeilen des Protokolls in AFolder an AOnLine; ohne Protokoll keine.</summary>
+procedure PassLog(const AFolder: string; const AOnLine: TUpdateLog);
+var
+  mLog, mLine: string;
+begin
+  mLog := TPath.Combine(AFolder, TMsBuild.cLogName);
+  if TFile.Exists(mLog) then
+  begin
+    for mLine in TFile.ReadAllLines(mLog, TEncoding.UTF8) do
+    begin
+      AOnLine(mLine);
+    end;
+  end;
+end;
+
 function TUpdateWindowsBuilder.Build(const ABdsVersion, APlatform, AProject: string;
   const AOnLine: TUpdateLog): Integer;
 var
-  mScript: string;
-  mRequest: TCompilerRequest;
+  mFolder: string;
 begin
-  mScript := ChangeFileExt(AProject, '.atlas-build.cmd');
-  TFile.WriteAllText(mScript, '@echo off'#13#10 +
-    'call "' + IncludeTrailingPathDelimiter(FRegistry.RootDir(ABdsVersion)) + 'bin\rsvars.bat"'#13#10 +
-    'msbuild "' + AProject + '" /t:Build /p:Config=Release /p:Platform=' + APlatform +
-    ' /nologo /v:minimal'#13#10 + 'exit /b %ERRORLEVEL%'#13#10, TEncoding.ANSI);
-  mRequest := Default(TCompilerRequest);
-  mRequest.Executable := GetEnvironmentVariable('ComSpec');
-  mRequest.Arguments := TArray<string>.Create('/c', mScript);
-  mRequest.WorkingDir := ExtractFileDir(AProject);
-  Result := FRunner.Run(mRequest, LineEvent(AOnLine));
+  mFolder := ExtractFileDir(AProject);
+  WriteBuildFiles(mFolder, AProject, APlatform);
+  Result := FRunner.Run(TMsBuild.Request(mFolder, GetEnvironmentVariable('ComSpec'), FRegistry.RootDir(ABdsVersion)),
+    LineEvent(AOnLine));
+  PassLog(mFolder, AOnLine);
 end;
 
 end.
