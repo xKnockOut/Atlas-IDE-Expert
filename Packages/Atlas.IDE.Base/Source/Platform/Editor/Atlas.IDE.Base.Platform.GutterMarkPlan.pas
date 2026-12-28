@@ -89,13 +89,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
-
-/// <summary>Gleicher Pfad ohne Rücksicht auf Schreibweise, Leerraum am Rand und / statt \.</summary>
-function SamePath(const A, B: string): Boolean;
-begin
-  Result := SameText(Trim(A).Replace('/', '\'), Trim(B).Replace('/', '\'));
-end;
+  System.Math,
+  Atlas.Text.PathKeys;
 
 { TAtlasGutterTracker }
 
@@ -155,7 +150,7 @@ function TAtlasGutterClickLine.Take(const AFileName: string; ANow: UInt64; out A
 begin
   ALine := FLine;
   Result := (FFileName <> '') and (FLine >= 0) and
-    SamePath(FFileName, AFileName) and
+    TPathKeys.Same(FFileName, AFileName) and
     (ANow - FAt <= cLineMs);
   if not Result then
   begin

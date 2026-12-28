@@ -53,6 +53,9 @@ type
     procedure MissingFileGivesEmptyCache;
     [Test]
     procedure PathIgnoresCase;
+    /// <summary>Umlaute im Pfad zählen wie A bis Z (#4378).</summary>
+    [Test]
+    procedure PathIgnoresCaseOfUmlauts;
     [Test]
     procedure UnchangedCacheIsNotWritten;
     [Test]
@@ -339,6 +342,20 @@ begin
     mCache.Put('Src\U.pas', Entry(nil));
     Assert.IsTrue(mCache.TryGet('src/u.PAS', mEntry));
     Assert.AreEqual(0, Integer(Length(mEntry.Findings)));
+  finally
+    mCache.Free;
+  end;
+end;
+
+procedure TFindingsCacheTests.PathIgnoresCaseOfUmlauts;
+var
+  mCache: TFindingsCache;
+  mEntry: TFindingsCacheEntry;
+begin
+  mCache := TFindingsCache.Create('lauf');
+  try
+    mCache.Put('Prüfung\Übersicht.pas', Entry(nil));
+    Assert.IsTrue(mCache.TryGet('PRÜFUNG/übersicht.pas', mEntry));
   finally
     mCache.Free;
   end;

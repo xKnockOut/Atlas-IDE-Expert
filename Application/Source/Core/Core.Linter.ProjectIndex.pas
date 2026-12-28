@@ -82,6 +82,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.DocCoverage.Analysis,
   Atlas.Common.Index.Freshness,
@@ -148,13 +149,6 @@ begin
   end;
 end;
 
-/// <summary>Schlüssel einer Datei für den Vergleich: Schrägstriche angeglichen, Groß-/Kleinschreibung egal.
-/// </summary>
-function FileKey(const AFileName: string): string;
-begin
-  Result := AnsiUpperCase(StringReplace(AFileName, '\', '/', [rfReplaceAll]));
-end;
-
 function TLinterProjectIndex.MissingFiles(const AKnown: TArray<TUnitIndex>): TArray<string>;
 var
   mKnown: TDictionary<string, Boolean>;
@@ -166,11 +160,11 @@ begin
   try
     for mUnit in AKnown do
     begin
-      mKnown.AddOrSetValue(FileKey(mUnit.FileName), True);
+      mKnown.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), True);
     end;
     for mFile in FFiles do
     begin
-      if not mKnown.ContainsKey(FileKey(mFile)) then
+      if not mKnown.ContainsKey(TPathKeys.KeyOf(mFile)) then
       begin
         Result := Result + [mFile];
       end;
@@ -210,7 +204,7 @@ begin
     for mUnit in mOwn.Units do
     begin
       if mResolver.FindUnit(mUnit.UnitName, mFound) and SameText(mFound.UnitName, mUnit.UnitName) and
-        mFound.Library_ and not SameText(FileKey(mFound.FileName), FileKey(mUnit.FileName)) then
+        mFound.Library_ and not TPathKeys.Same(mFound.FileName, mUnit.FileName) then
       begin
         FSameNamed.AddLibrary(mUnit.UnitName, mFound.FileName);
       end;

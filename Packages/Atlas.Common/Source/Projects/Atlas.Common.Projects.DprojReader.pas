@@ -55,6 +55,7 @@ uses
   System.StrUtils,
   Atlas.Text.ConflictMarkers,
   Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.Internals.Xml,
@@ -114,9 +115,9 @@ begin
     for mItem in AItems do
     begin
       mPath := TProjectPaths.Combine(ABase, mItem);
-      if not mKnown.Contains(LowerCase(mPath)) then
+      if not mKnown.Contains(TPathKeys.KeyOf(mPath)) then
       begin
-        mKnown.Add(LowerCase(mPath));
+        mKnown.Add(TPathKeys.KeyOf(mPath));
         mItems.Add(mPath);
       end;
     end;

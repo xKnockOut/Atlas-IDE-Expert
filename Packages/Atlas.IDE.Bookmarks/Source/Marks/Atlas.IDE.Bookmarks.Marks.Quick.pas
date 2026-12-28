@@ -97,7 +97,7 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.IDE.Bookmarks.Marks.Ids;
+  Atlas.Text.PathKeys;
 
 { TAtlasQuickBookmarks }
 
@@ -195,7 +195,7 @@ begin
     mMark := AList.Bookmarks[mIndex];
     DropNumber(AList, mIndex);
     // Stand schon in dieser Zeile: nur entfernen.
-    if not mMark.Lost and (mMark.Line = ALine) and TAtlasMarkIds.SameFile(mMark.FileName, AFileName) then
+    if not mMark.Lost and (mMark.Line = ALine) and TPathKeys.Same(mMark.FileName, AFileName) then
     begin
       Exit(TAtlasQuickChange.Removed);
     end;
@@ -321,7 +321,7 @@ begin
   Result := 0;
   for mIndex := High(AList.Bookmarks) downto 0 do
   begin
-    if TAtlasMarkIds.SameFile(AList.Bookmarks[mIndex].FileName, AFileName) and InColumn(AList.Bookmarks[mIndex]) then
+    if TPathKeys.Same(AList.Bookmarks[mIndex].FileName, AFileName) and InColumn(AList.Bookmarks[mIndex]) then
     begin
       if AList.Bookmarks[mIndex].Kind = TAtlasBookmarkKind.Quick then
       begin
@@ -345,7 +345,7 @@ begin
     Exit(TAtlasQuickJump.NotAssigned);
   end;
   if (AScope = TAtlasQuickScope.CurrentFile) and
-    not TAtlasMarkIds.SameFile(AList.Bookmarks[AIndex].FileName, ACurrentFile) then
+    not TPathKeys.Same(AList.Bookmarks[AIndex].FileName, ACurrentFile) then
   begin
     Exit(TAtlasQuickJump.OtherFile);
   end;

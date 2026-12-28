@@ -88,11 +88,6 @@ type
     function Run: TSbomHullResult;
   end;
 
-function FileKey(const AFileName: string): string;
-begin
-  Result := LowerCase(TProjectPaths.Normalize(AFileName));
-end;
-
 { TSbomHullBuilder }
 
 constructor TSbomHullBuilder.Create(const AInputs: TSbomInputs; ARoots: TSbomRoots);
@@ -148,7 +143,7 @@ begin
     mName := TProjectPaths.BaseName(mProject.FileName);
     for mUnit in mProject.Units do
     begin
-      FGroupFiles.AddOrSetValue(FileKey(mUnit.FileName), mName);
+      FGroupFiles.AddOrSetValue(TProjectPaths.KeyOf(mUnit.FileName), mName);
     end;
   end;
 end;
@@ -160,7 +155,7 @@ begin
   Result := Default(TSbomUnit);
   Result.Name := AName;
   Result.FileName := AFileName;
-  if FGroupFiles.TryGetValue(FileKey(AFileName), mGroupProject) then
+  if FGroupFiles.TryGetValue(TProjectPaths.KeyOf(AFileName), mGroupProject) then
   begin
     Result.Origin := TSbomUnitOrigin.GroupProject;
     Result.GroupProject := mGroupProject;
@@ -303,11 +298,11 @@ begin
     FUnits.Add(ClassifyName(AItem.Name));
     Exit;
   end;
-  if FSeenFiles.ContainsKey(FileKey(mPath)) then
+  if FSeenFiles.ContainsKey(TProjectPaths.KeyOf(mPath)) then
   begin
     Exit;
   end;
-  FSeenFiles.Add(FileKey(mPath), True);
+  FSeenFiles.Add(TProjectPaths.KeyOf(mPath), True);
   mName := TProjectPaths.BaseName(mPath);
   FSeenNames.AddOrSetValue(LowerCase(mName), True);
   mUnit := ClassifyFile(mPath, mName);

@@ -93,7 +93,8 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Diff,
-  Atlas.Text.Diff.Slide;
+  Atlas.Text.Diff.Slide,
+  Atlas.Text.PathKeys;
 
 type
   /// <summary>Lage einer Zeile in ihrer Datei.</summary>
@@ -172,12 +173,6 @@ const
   cPascalExt = '.pas';
   /// <summary>Trennt in einem Eintrag die Unit von ihrer Pfadangabe.</summary>
   cEntryMark = '|';
-
-/// <summary>Pfad zum Vergleichen: klein, mit Schrägstrich.</summary>
-function PathKey(const APath: string): string;
-begin
-  Result := LowerCase(APath).Replace('\', '/');
-end;
 
 /// <summary>Zeichen außerhalb von ASCII? Es gehört wie im Lexer immer zu einem Namen.</summary>
 function IsWide(AChar: Char): Boolean;
@@ -1136,14 +1131,14 @@ begin
   mReachable := nil;
   for mPath in AReachable do
   begin
-    mReachable := mReachable + [PathKey(mPath)];
+    mReachable := mReachable + [TPathKeys.KeyOf(mPath)];
   end;
   Result := nil;
   for mGroup := 0 to High(AGroups) do
   begin
     for mBlock in AGroups[mGroup] do
     begin
-      if MatchStr(PathKey(AFiles[ABlocks[mBlock].FileIndex].Path), mReachable) then
+      if MatchStr(TPathKeys.KeyOf(AFiles[ABlocks[mBlock].FileIndex].Path), mReachable) then
       begin
         Result := Result + [mGroup];
         Break;

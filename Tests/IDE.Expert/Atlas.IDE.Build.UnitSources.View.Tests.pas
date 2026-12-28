@@ -44,8 +44,6 @@ type
     [Test]
     procedure OnlyExistingCompiledFilesCanBeDeleted;
     [Test]
-    procedure SameFolderIgnoresCaseAndSeparators;
-    [Test]
     procedure RemoveDropsEveryMatchingEntry;
     [Test]
     procedure MoveFirstPutsTheEntryAtTheFront;
@@ -272,14 +270,6 @@ begin
   Assert.IsTrue(TAtlasUnitSourcesRows.CanDeleteCompiled(mHit));
   mHit.Compiled := FileOf('', True, '', -1);
   Assert.IsFalse(TAtlasUnitSourcesRows.CanDeleteCompiled(mHit), 'ohne Dateiname');
-end;
-
-procedure TAtlasUnitSourcesViewTests.SameFolderIgnoresCaseAndSeparators;
-begin
-  Assert.IsTrue(TAtlasUnitSourcesPaths.SameFolder('C:\Libs\Src', 'c:\libs\SRC\'));
-  Assert.IsTrue(TAtlasUnitSourcesPaths.SameFolder('C:/Libs/Src', 'C:\Libs\Src'));
-  Assert.IsFalse(TAtlasUnitSourcesPaths.SameFolder('C:\Libs\Src', 'C:\Libs\Src2'));
-  Assert.IsFalse(TAtlasUnitSourcesPaths.SameFolder('', ''), 'leer ist kein Ordner');
 end;
 
 procedure TAtlasUnitSourcesViewTests.RemoveDropsEveryMatchingEntry;

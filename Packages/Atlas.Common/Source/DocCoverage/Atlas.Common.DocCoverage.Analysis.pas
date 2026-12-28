@@ -129,7 +129,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.BodyDoc,
   Atlas.Common.Pascal.XmlDoc,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 const
   cMemberKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Property_,
@@ -223,13 +224,6 @@ begin
   end;
 end;
 
-/// <summary>Schlüssel einer Datei für den Vergleich: Schrägstriche angeglichen, Groß-/Kleinschreibung egal.
-/// </summary>
-function FileKey(const APath: string): string;
-begin
-  Result := AnsiUpperCase(SlashPath(APath));
-end;
-
 class function TDocCoverage.Select(const AUnits: TArray<TUnitIndex>; const AFolder: string;
   const AFiles: TArray<string>): TArray<TUnitIndex>;
 var
@@ -246,7 +240,7 @@ begin
   try
     for mFile in AFiles do
     begin
-      mFiles.AddOrSetValue(FileKey(mFile), True);
+      mFiles.AddOrSetValue(TPathKeys.KeyOf(mFile), True);
     end;
     mFolder := WithSlash(AFolder);
     for mUnit in AUnits do
@@ -257,7 +251,7 @@ begin
       end;
       if Length(AFiles) > 0 then
       begin
-        if not mFiles.ContainsKey(FileKey(mUnit.FileName)) then
+        if not mFiles.ContainsKey(TPathKeys.KeyOf(mUnit.FileName)) then
         begin
           Continue;
         end;

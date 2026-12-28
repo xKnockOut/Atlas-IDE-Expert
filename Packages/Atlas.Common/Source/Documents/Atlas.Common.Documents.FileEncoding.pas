@@ -202,6 +202,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Encoding,
   Atlas.Text.Locked,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts;
 
@@ -248,18 +249,11 @@ end;
 
 { TFileEncodingDefaults }
 
-function FolderKey(const ARoot: string): string;
-begin
-  Result := IncludeTrailingPathDelimiter(AnsiUpperCase(ExpandFileName(ARoot)));
-end;
-
-{ TFileEncodingDefaults }
-
 class procedure TFileEncodingDefaults.SetFolder(const ARoot: string; ACodePage: Integer);
 begin
   TMonitor.Enter(DefaultsLock);
   try
-    DefaultFolders.AddOrSetValue(FolderKey(ARoot), ACodePage);
+    DefaultFolders.AddOrSetValue(TPathKeys.KeyOf(ExpandFileName(ARoot)), ACodePage);
   finally
     TMonitor.Exit(DefaultsLock);
   end;
@@ -269,7 +263,7 @@ class procedure TFileEncodingDefaults.RemoveFolder(const ARoot: string);
 begin
   TMonitor.Enter(DefaultsLock);
   try
-    DefaultFolders.Remove(FolderKey(ARoot));
+    DefaultFolders.Remove(TPathKeys.KeyOf(ExpandFileName(ARoot)));
   finally
     TMonitor.Exit(DefaultsLock);
   end;
@@ -314,11 +308,11 @@ begin
     begin
       Exit;
     end;
-    mName := AnsiUpperCase(ExpandFileName(AFileName));
+    mName := ExpandFileName(AFileName);
     mBest := 0;
     for mPair in DefaultFolders do
     begin
-      if (Length(mPair.Key) > mBest) and (Copy(mName, 1, Length(mPair.Key)) = mPair.Key) then
+      if (Length(mPair.Key) > mBest) and TPathKeys.IsInside(mName, mPair.Key) then
       begin
         mBest := Length(mPair.Key);
         Result := mPair.Value;

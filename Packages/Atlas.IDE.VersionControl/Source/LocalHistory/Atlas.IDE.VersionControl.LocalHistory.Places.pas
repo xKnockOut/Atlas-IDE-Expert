@@ -49,7 +49,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Projects.PathCheck;
 
 const
@@ -58,24 +58,11 @@ const
   /// <summary>Trenner zwischen zwei Masken.</summary>
   cMaskSeparator = ';';
 
-/// <summary>Schlüssel von AFolder mit Trenner am Ende; '' ohne Ordner.</summary>
-function PrefixOf(const AFolder: string): string;
-begin
-  Result := TTextNames.FolderKey(AFolder);
-  if (Result <> '') and not Result.EndsWith('\') then
-  begin
-    Result := Result + '\';
-  end;
-end;
-
 { TAtlasLocalHistoryPlaces }
 
 class function TAtlasLocalHistoryPlaces.Contains(const AFolder, AFileName: string): Boolean;
-var
-  mFolder: string;
 begin
-  mFolder := PrefixOf(AFolder);
-  Result := (mFolder <> '') and TTextNames.FolderKey(AFileName).StartsWith(mFolder);
+  Result := TPathKeys.IsInside(AFileName, AFolder);
 end;
 
 class function TAtlasLocalHistoryPlaces.RootOf(const AProject, AGroup, AWorkingCopy: string): string;
@@ -91,7 +78,7 @@ begin
   begin
     Result := ExtractFileDir(AProject);
     mGroupFolder := ExtractFileDir(AGroup);
-    if Contains(mGroupFolder, AProject) then
+    if TPathKeys.IsInside(AProject, mGroupFolder) then
     begin
       Result := mGroupFolder;
     end;
@@ -106,7 +93,7 @@ begin
   Result := False;
   for mProject in AProjects do
   begin
-    Result := Result or Contains(AFolder, mProject.FileName);
+    Result := Result or TPathKeys.IsInside(mProject.FileName, AFolder);
   end;
 end;
 

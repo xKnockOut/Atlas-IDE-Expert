@@ -71,8 +71,6 @@ type
     class function ModeOf(const AText: string): TAtlasStopRunningMode; static;
     /// <summary>Ist AFileName ein Package (.bpl)?</summary>
     class function IsPackage(const AFileName: string): Boolean; static;
-    /// <summary>Gleicher Pfad: Groß- und Kleinschreibung egal, / und \ gleich, ohne Leerraum am Rand.</summary>
-    class function SamePath(const A, B: string): Boolean; static;
     /// <summary>Prozesse aus ARunning, deren Pfad die Ausgabe AOutputFile ist, ohne ADebugged und AOwnPid.</summary>
     class function Matching(const AOutputFile: string; const ARunning: TArray<TAtlasRunningProcess>;
       const ADebugged: TArray<Cardinal>; AOwnPid: Cardinal): TArray<TAtlasRunningProcess>; static;
@@ -86,7 +84,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasRunningProcess }
 
@@ -143,11 +142,6 @@ begin
   Result := SameText(ExtractFileExt(Trim(AFileName)), '.bpl');
 end;
 
-class function TAtlasRunningProgram.SamePath(const A, B: string): Boolean;
-begin
-  Result := (Trim(A) <> '') and SameText(Trim(A).Replace('/', '\'), Trim(B).Replace('/', '\'));
-end;
-
 function Contains(const AIds: TArray<Cardinal>; AId: Cardinal): Boolean;
 var
   mId: Cardinal;
@@ -170,7 +164,8 @@ begin
   Result := nil;
   for mProcess in ARunning do
   begin
-    if SamePath(mProcess.Path, AOutputFile) and (mProcess.Pid <> AOwnPid) and not Contains(ADebugged, mProcess.Pid) then
+    if (Trim(mProcess.Path) <> '') and TPathKeys.Same(mProcess.Path, AOutputFile) and
+      (mProcess.Pid <> AOwnPid) and not Contains(ADebugged, mProcess.Pid) then
     begin
       Result := Result + [mProcess];
     end;

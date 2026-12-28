@@ -30,7 +30,7 @@ type
     FReport: TBaselineReport;
     /// <summary>Einträge ohne Treffer, jeder mit Zahl 1.</summary>
     FRemove: TList<TBaselineEntry>;
-    /// <summary>Dateien, die der Lauf geprüft hat (klein, mit "/").</summary>
+    /// <summary>Dateien, die der Lauf geprüft hat (TPathKeys.KeyOf).</summary>
     FChecked: TDictionary<string, Boolean>;
     /// <summary>Lauf mit den Optionen AOptions über die Baseline ABaseline aus ABaselinePath, gefiltert mit
     /// AFilter.</summary>
@@ -70,6 +70,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Findings.Output,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Core.Linter.Baseline,
   Core.Linter.Output;
@@ -170,7 +171,7 @@ var
   mMark: TBaselineMark;
   mEntry: TBaselineEntry;
 begin
-  FChecked.AddOrSetValue(LowerCase(TRuleBaseline.NormalizePath(APath)), True);
+  FChecked.AddOrSetValue(TPathKeys.KeyOf(APath), True);
   FReport.Add(APath, AMarks);
   for mMark in AMarks do
   begin
@@ -200,7 +201,7 @@ var
 begin
   for mPath in FBaseline.Paths do
   begin
-    if not FChecked.ContainsKey(LowerCase(mPath)) and FFilter.AcceptsFile(mPath) and
+    if not FChecked.ContainsKey(TPathKeys.KeyOf(mPath)) and FFilter.AcceptsFile(mPath) and
       not FileExists(TLinterBaseline.EntryFile(ARoot, mPath)) then
     begin
       Take(mPath, FBaseline.AbsentOf(mPath));

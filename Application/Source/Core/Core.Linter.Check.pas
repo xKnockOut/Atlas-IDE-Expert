@@ -185,6 +185,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Text.PathKeys,
   System.Diagnostics,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
@@ -540,7 +541,7 @@ begin
     FBaselineSources := FBaselineSources + [mSource];
     Exit;
   end;
-  FCheckedPaths.Add(LowerCase(TRuleBaseline.NormalizePath(ARelativePath)));
+  FCheckedPaths.Add(TPathKeys.KeyOf(ARelativePath));
   // Zustand je Treffer (#97): mit Baseline neu oder unverändert, für SARIF mit Fingerabdrücken.
   mChecked := Default(TCheckedFile);
   mChecked.Findings := FCheck.NewFindings(ARelativePath, AText, AScopes, AFindings, mMarks);
@@ -602,7 +603,7 @@ begin
   end;
   for mPath in FCheck.Baseline.Paths do
   begin
-    if not FCheckedPaths.Contains(LowerCase(mPath)) and FFilter.AcceptsFile(mPath) and
+    if not FCheckedPaths.Contains(TPathKeys.KeyOf(mPath)) and FFilter.AcceptsFile(mPath) and
       not TFile.Exists(TLinterBaseline.EntryFile(FCheck.Root, mPath)) then
     begin
       mOrphan := Default(TCheckedFile);

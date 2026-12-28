@@ -92,6 +92,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.Chars,
   Atlas.Common.CommitMessage.Symbols,
   Atlas.Common.CommitMessage.Text,
   Atlas.Common.Localization.Texts;
@@ -152,12 +153,6 @@ const
   /// <summary>Endungen von Doku (Changelog-Fragmente eingeschlossen).</summary>
   cDocsExtensions: array[0..1] of string = ('.md', '.txt');
 
-/// <summary>Buchstabe, Ziffer oder Unterstrich?</summary>
-function IsWordChar(AChar: Char): Boolean;
-begin
-  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_']);
-end;
-
 /// <summary>Beginnt AWord einen Namen (Buchstabe oder Unterstrich)?</summary>
 function IsName(const AWord: string): Boolean;
 begin
@@ -181,7 +176,7 @@ begin
     while mIndex <= Length(mText) do
     begin
       mStart := mIndex;
-      while (mIndex <= Length(mText)) and IsWordChar(mText[mIndex]) do
+      while (mIndex <= Length(mText)) and TTextChars.IsAsciiIdentChar(mText[mIndex]) do
       begin
         Inc(mIndex);
       end;

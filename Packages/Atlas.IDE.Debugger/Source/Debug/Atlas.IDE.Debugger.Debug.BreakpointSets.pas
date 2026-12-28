@@ -64,8 +64,6 @@ type
     /// die nicht zu ATarget gehören, ausschalten.</summary>
     class function Plan(const ACurrent: TAtlasBreakpointPlaces; const ATarget, AOthers: TAtlasResolvedBreakpoints;
       AExclusive: Boolean): TAtlasBreakpointSetActions; static;
-    /// <summary>Gleiche Datei (ohne Groß-/Kleinschreibung, \ und / gleich)?</summary>
-    class function SameFile(const A, B: string): Boolean; static;
   end;
 
 implementation
@@ -75,7 +73,8 @@ uses
   System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Text.Anchors.Line,
-  Atlas.Text.Anchors.Method;
+  Atlas.Text.Anchors.Method,
+  Atlas.Text.PathKeys;
 
 const
   cFolderName = '.atlas';
@@ -319,7 +318,7 @@ begin
   Result := False;
   for mEntry in ASet.Entries do
   begin
-    if TAtlasBreakpointSets.SameFile(mEntry.FileName, AEntry.FileName) and (mEntry.Anchor.Line = AEntry.Anchor.Line)
+    if TPathKeys.Same(mEntry.FileName, AEntry.FileName) and (mEntry.Anchor.Line = AEntry.Anchor.Line)
     then
     begin
       Exit(True);
@@ -382,11 +381,6 @@ begin
   end;
 end;
 
-class function TAtlasBreakpointSets.SameFile(const A, B: string): Boolean;
-begin
-  Result := SameText(A.Replace('\', '/'), B.Replace('\', '/'));
-end;
-
 function IndexAt(const ACurrent: TAtlasBreakpointPlaces; const AFileName: string; ALine: Integer): Integer;
 var
   mIndex: Integer;
@@ -394,7 +388,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(ACurrent) do
   begin
-    if (ACurrent[mIndex].Line = ALine) and TAtlasBreakpointSets.SameFile(ACurrent[mIndex].FileName, AFileName) then
+    if (ACurrent[mIndex].Line = ALine) and TPathKeys.Same(ACurrent[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;
@@ -417,7 +411,7 @@ begin
   Result := False;
   for mItem in ATarget do
   begin
-    if mItem.Found and (mItem.Line = ALine) and TAtlasBreakpointSets.SameFile(mItem.Entry.FileName, AFileName) then
+    if mItem.Found and (mItem.Line = ALine) and TPathKeys.Same(mItem.Entry.FileName, AFileName) then
     begin
       Exit(True);
     end;

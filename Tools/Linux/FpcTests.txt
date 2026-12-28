@@ -946,6 +946,7 @@ Atlas.Text.Xml.Tests
 Atlas.Text.Coverage.Tests
 Atlas.Text.UpdateRun.Tests
 Atlas.Text.PascalScan.Tests
+Atlas.Text.PathKeys.Tests
 Atlas.Text.Updates.Tests
 Atlas.Text.Uris.Tests
 Atlas.Text.PortablePaths.Tests

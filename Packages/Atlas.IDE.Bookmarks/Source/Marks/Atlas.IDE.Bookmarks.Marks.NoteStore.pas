@@ -217,7 +217,8 @@ uses
   Atlas.Text.Json,
   Atlas.Text.PortablePaths,
   Atlas.Text.Uris,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 const
   // Bekannte Felder; alles andere bleibt beim Schreiben erhalten.
@@ -332,7 +333,7 @@ begin
   for mIndex := 0 to High(Notes) do
   begin
     if not Notes[mIndex].Orphaned and (Notes[mIndex].Line = ALine) and
-      TAtlasMarkIds.SameFile(Notes[mIndex].FileName, AFileName) then
+      TPathKeys.Same(Notes[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;
@@ -346,7 +347,7 @@ begin
   Result := nil;
   for mNote in Notes do
   begin
-    if not mNote.Orphaned and (mNote.Line = ALine) and TAtlasMarkIds.SameFile(mNote.FileName, AFileName) then
+    if not mNote.Orphaned and (mNote.Line = ALine) and TPathKeys.Same(mNote.FileName, AFileName) then
     begin
       Result := Result + [mNote];
     end;
@@ -360,7 +361,7 @@ begin
   Result := nil;
   for mNote in Notes do
   begin
-    if TAtlasMarkIds.SameFile(mNote.FileName, AFileName) then
+    if TPathKeys.Same(mNote.FileName, AFileName) then
     begin
       Result := Result + [mNote];
     end;
@@ -379,7 +380,7 @@ begin
     mKnown := False;
     for mName in Result do
     begin
-      if TAtlasMarkIds.SameFile(mName, mNote.FileName) then
+      if TPathKeys.Same(mName, mNote.FileName) then
       begin
         mKnown := True;
         Break;
@@ -536,7 +537,7 @@ begin
   mText := Default(TAtlasMethodAnchorText);
   for mIndex := 0 to High(Notes) do
   begin
-    if not TAtlasMarkIds.SameFile(Notes[mIndex].FileName, AFileName) then
+    if not TPathKeys.Same(Notes[mIndex].FileName, AFileName) then
     begin
       Continue;
     end;
@@ -611,7 +612,7 @@ begin
   Result := False;
   for mIndex := 0 to High(Notes) do
   begin
-    if TAtlasMarkIds.SameFile(Notes[mIndex].FileName, AFileName) and not Notes[mIndex].Orphaned then
+    if TPathKeys.Same(Notes[mIndex].FileName, AFileName) and not Notes[mIndex].Orphaned then
     begin
       Notes[mIndex].Orphaned := True;
       Result := True;
@@ -662,7 +663,7 @@ begin
       mOrphans.Notes := mOrphans.Notes + [mNote];
       Continue;
     end;
-    if (Length(mGroup.Notes) > 0) and not TAtlasMarkIds.SameFile(mGroup.FileName, mNote.FileName) then
+    if (Length(mGroup.Notes) > 0) and not TPathKeys.Same(mGroup.FileName, mNote.FileName) then
     begin
       Result := Result + [mGroup];
       mGroup := Default(TAtlasNoteGroup);

@@ -484,7 +484,7 @@ begin
   Result := 'r' + #0 + ARule;
 end;
 
-function FileKey(const ARule, APath: string): string;
+function FileRowKey(const ARule, APath: string): string;
 begin
   Result := 'f' + #0 + ARule + #0 + APath;
 end;
@@ -599,7 +599,7 @@ begin
     end;
     for mNode in FFiles[mRule] do
     begin
-      mOpen := IsOpen(FileKey(mRuleName, mNode.Path));
+      mOpen := IsOpen(FileRowKey(mRuleName, mNode.Path));
       AddRow(FRows, FDetails, FileRow(mRuleName, mNode, mOpen, mDetail), mDetail);
       if mOpen then
       begin
@@ -660,7 +660,7 @@ begin
   end
   else
   begin
-    mKey := FileKey(mRow.Rule, mRow.Path);
+    mKey := FileRowKey(mRow.Rule, mRow.Path);
   end;
   SetOpen(mKey, not mRow.Expanded);
   BuildRows;
@@ -677,7 +677,7 @@ begin
     SetOpen(RuleKey(FReport.Rules[mRule].Rule), True);
     for mNode in FFiles[mRule] do
     begin
-      SetOpen(FileKey(FReport.Rules[mRule].Rule, mNode.Path), True);
+      SetOpen(FileRowKey(FReport.Rules[mRule].Rule, mNode.Path), True);
     end;
   end;
   BuildRows;
