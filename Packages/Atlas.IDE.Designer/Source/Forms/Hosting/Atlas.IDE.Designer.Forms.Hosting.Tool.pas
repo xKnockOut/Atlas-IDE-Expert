@@ -5,7 +5,8 @@
 /// ersten Gebrauch angelegt), Farben nach dem IDE-Thema (ApplyTheme) und die
 /// Tasten des Werkzeugs (OwnKeys, beim Freigeben abgemeldet). Damit steht das
 /// nicht wortgleich in jedem Werkzeug. Werkzeuge mit weiteren Fenstern
-/// ergänzen ApplyTheme über ThemeWindow. Nur im Hauptthread.</remarks>
+/// ergänzen ApplyTheme über ThemeWindow. „… rückgängig“ für Lage und Größe
+/// samt Meldung über UndoBounds. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 interface
@@ -18,7 +19,8 @@ uses
   Vcl.Menus,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.Forms.Hosting.Overlay,
-  Atlas.IDE.Designer.Forms.Hosting.Outlines;
+  Atlas.IDE.Designer.Forms.Hosting.Outlines,
+  Atlas.IDE.Designer.Forms.Hosting.Snapshot;
 
 type
   TAtlasIdeDesignerTool = class
@@ -34,6 +36,9 @@ type
     procedure HookKeys(AWanted: Boolean);
     /// <summary>Zeile in der Meldungsansicht.</summary>
     procedure Say(const AText: string); virtual;
+    /// <summary>Setzt ASnapshot im aktiven Designer zurück und meldet AUndone und, wie viel seitdem Geändertes stehen
+    /// blieb. False, wenn es nichts zurückzusetzen gibt.</summary>
+    function UndoBounds(ASnapshot: TAtlasDesignerSnapshot; const AUndone: string): Boolean;
     /// <summary>Umrisse über dem Designer; beim ersten Aufruf angelegt.</summary>
     function Outlines: TAtlasDesignerOutlines;
     /// <summary>Sind die Umrisse schon angelegt?</summary>
@@ -65,7 +70,9 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Plugin.Calls.Optional,
-  Atlas.ToolsApi.Theme.Style;
+  Atlas.ToolsApi.Theme.Style,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
+  Atlas.IDE.Designer.Forms.Hosting.ToolTexts;
 
 { TAtlasIdeDesignerTool }
 
@@ -106,6 +113,19 @@ end;
 procedure TAtlasIdeDesignerTool.Say(const AText: string);
 begin
   TAtlasCalls.Send(FOnMessage, AText);
+end;
+
+function TAtlasIdeDesignerTool.UndoBounds(ASnapshot: TAtlasDesignerSnapshot; const AUndone: string): Boolean;
+begin
+  Result := ASnapshot.Restore(TAtlasIdeDesignSurfaces.Active);
+  if Result then
+  begin
+    Say(AUndone);
+    if ASnapshot.Skipped > 0 then
+    begin
+      Say(TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.UndoSkipped, [ASnapshot.Skipped]));
+    end;
+  end;
 end;
 
 function TAtlasIdeDesignerTool.Outlines: TAtlasDesignerOutlines;

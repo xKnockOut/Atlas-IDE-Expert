@@ -21,7 +21,8 @@ type
     BarBoldShort, BarItalic, BarItalicShort, BarFontColor, BarColorMore, BarSizeTitle, BarSizePrompt, BarSizeInvalid,
     BarFlag, BarAnchor, BarSameWidth, BarSameHeight, BarAlignLeft, BarAlignCenter, BarAlignRight, BarFitText,
     BarTransfer, BarTransferNeeds, BarTransferOff, MagHint, MagTitle, MagShow, MagFreeze, MagZoom, MagGrid, MagEdges,
-    MagCopyColor, MagCopyPos, MagHeader, MagHeaderParent, MagFrozen, MagSystem, MagCopied, MagOutside, FormChanged);
+    MagCopyColor, MagCopyPos, MagHeader, MagHeaderParent, MagFrozen, MagSystem, MagCopied, MagOutside, FormChanged,
+    UndoSkipped);
 
 {$SCOPEDENUMS OFF}
 
@@ -103,7 +104,8 @@ const
      '%s (Systemfarbe)',
      'Lupe: „%s“ kopiert.',
      'außerhalb des Formulars',
-     'Formular inzwischen geändert (neu geladen oder Komponente gelöscht); nichts übernommen.'),
+     'Formular inzwischen geändert (neu geladen oder Komponente gelöscht); nichts übernommen.',
+     'Nicht zurückgesetzt, weil seitdem geändert: %d.'),
     ('Show or hide gap handles for a multiple selection in a row or column',
      'Show gap handles',
      'Set gaps …',
@@ -166,7 +168,8 @@ const
      '%s (system colour)',
      'Magnifier: copied “%s”.',
      'outside the form',
-     'Form changed in the meantime (reloaded or component deleted); nothing applied.'));
+     'Form changed in the meantime (reloaded or component deleted); nothing applied.',
+     'Not restored because changed since: %d.'));
 
 { TAtlasDesignerToolStrings }
 

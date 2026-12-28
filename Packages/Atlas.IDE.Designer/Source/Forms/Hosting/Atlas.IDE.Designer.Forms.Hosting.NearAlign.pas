@@ -10,7 +10,8 @@
 ///   Kante und Versatz ein (TAtlasDesignerOutlines) und schreibt die Funde in
 ///   die Meldungsansicht.
 /// - „Alle angleichen“ setzt alle Funde um; „Angleichen rückgängig“ setzt den
-///   Stand davor zurück (TAtlasDesignerSnapshot).
+///   Stand davor zurück, soweit seitdem nichts geändert wurde
+///   (TAtlasDesignerSnapshot).
 /// - Ausnahmen liegen je Ordner in .atlas-nearalign.json neben den Formularen
 ///   (TAtlasNearExceptions), damit sie mit dem Projekt eingecheckt werden.
 /// Nur im Hauptthread.</remarks>
@@ -76,6 +77,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.Numbers,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
@@ -315,7 +317,7 @@ end;
 constructor TAtlasIdeNearAlign.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
-  FSnapshot := TAtlasDesignerSnapshot.Create;
+  FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cShowMilliseconds;
@@ -400,7 +402,7 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerNearNone));
     Exit;
   end;
-  FSnapshot.Take(mEditor.FileName, mRoot);
+  FSnapshot.Take(mRoot);
   for mGroup in mScan.Groups do
   begin
     mRects := TAtlasToolLogic.NearAlign.FixAll(mGroup.Items, mGroup.Findings);
@@ -412,6 +414,7 @@ begin
       end;
     end;
   end;
+  FSnapshot.Keep;
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerNearFixed, [FindingCount(mScan)]));
 end;
@@ -501,17 +504,14 @@ begin
     TAtlasNearCommand.Undo:
       begin
         HideOutlines;
-        if FSnapshot.Restore then
-        begin
-          Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerNearUndone));
-        end;
+        UndoBounds(FSnapshot, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerNearUndone));
       end;
   end;
 end;
 
 function TAtlasIdeNearAlign.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore;
+  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active);
 end;
 
 class function TAtlasIdeNearAlign.Baseline(AControl: TControl; ACanvas: TCanvas): Integer;
