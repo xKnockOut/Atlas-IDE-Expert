@@ -1,8 +1,8 @@
 ﻿/// <summary>Einstellungen des MCP-Servers: Abschnitt mcp von atlas.json mit Vorgaben, Leser und Schichtung.</summary>
 /// <remarks>
 /// Rolle Root: abgeschaltete Werkzeuge, globale Einstellungen, Prompts, ihre Sprache und eigene Prompts
-/// (customPrompts), Befunde nach schreibenden Werkzeugen (reportFindingsAfterEdit, #2603). Die Unit meldet den Abschnitt
-/// bei TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.
+/// (customPrompts), Befunde nach schreibenden Werkzeugen (reportFindingsAfterEdit, #2603). Die Unit meldet den
+/// Abschnitt bei TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.
 /// mcp ist ein gemischtes Objekt (global und Projekt): Die Schichtung übernimmt nur die Glieder, die die Datei nennt
 /// (#1357).</remarks>
 unit Mcp.Settings;
@@ -121,7 +121,8 @@ const
     (De: 'Unbekannte Angabe "%s" in einem Prompt'; En: 'Unknown entry "%s" in a prompt'),
     (De: 'Prompt ohne "name"'; En: 'Prompt without "name"'),
     (De: 'Unbekannter Inhalt "%s"; erlaubt: %s'; En: 'Unknown content "%s"; allowed: %s'),
-    (De: '"mcp.openProjects" ist "ask", "always" oder "never"'; En: '"mcp.openProjects" is "ask", "always" or "never"'));
+    (De: '"mcp.openProjects" ist "ask", "always" oder "never"';
+     En: '"mcp.openProjects" is "ask", "always" or "never"'));
 
 {$SCOPEDENUMS OFF}
 

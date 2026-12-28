@@ -205,7 +205,8 @@ begin
   mSettings := TConfigurationParser.ParseLayered('{"mcp": {"prompts": false, "disabledTools": ["a"]}}',
     '{"mcp": {"customPrompts": [{"name": "c", "text": "x"}]}}', mIssues);
   Assert.IsFalse(ValuesOf(mSettings).Prompts, 'mcp.prompts aus der globalen Ebene bleibt');
-  Assert.AreEqual(1, Integer(Length(ValuesOf(mSettings).DisabledTools)), 'mcp.disabledTools aus der globalen Ebene bleibt');
+  Assert.AreEqual(1, Integer(Length(ValuesOf(mSettings).DisabledTools)),
+    'mcp.disabledTools aus der globalen Ebene bleibt');
   Assert.AreEqual(1, Integer(Length(ValuesOf(mSettings).CustomPrompts)), 'mcp.customPrompts aus der Datei');
   mSettings := TConfigurationParser.ParseLayered('{"mcp": {"promptLanguage": "en"}}',
     '{"mcp": {"promptLanguage": "de"}}', mIssues);

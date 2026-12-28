@@ -26,7 +26,8 @@ type
     /// <summary>Denselben Schlüssel kann nur ein Feature anmelden.</summary>
     [Test]
     procedure RejectsSecondRegistration;
-    /// <summary>Schlüssel aus dem Schema ohne angemeldeten Abschnitt meldet der Parser nicht, Tippfehler schon.</summary>
+    /// <summary>Schlüssel aus dem Schema ohne angemeldeten Abschnitt meldet der Parser nicht, Tippfehler
+    /// schon.</summary>
     [Test]
     procedure ReportsOnlyKeysOutsideTheSchema;
   end;
