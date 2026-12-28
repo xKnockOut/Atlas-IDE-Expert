@@ -26,6 +26,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasBreakLocations }
 
 class function TAtlasBreakLocations.IndexOf(const ALocations: TArray<TAtlasBreakLocation>; const AFileName: string;
@@ -35,7 +38,7 @@ var
 begin
   for mIndex := 0 to High(ALocations) do
   begin
-    if (ALocations[mIndex].Line = ALine) and SameText(ALocations[mIndex].FileName, AFileName) then
+    if (ALocations[mIndex].Line = ALine) and TPathKeys.Same(ALocations[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;

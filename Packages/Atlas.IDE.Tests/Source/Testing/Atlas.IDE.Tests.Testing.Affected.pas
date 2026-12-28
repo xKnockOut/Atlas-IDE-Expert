@@ -92,6 +92,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -180,7 +181,7 @@ var
 begin
   for mDir in FReported do
   begin
-    if SameText(mDir, AHooksDir) then
+    if TPathKeys.Same(mDir, AHooksDir) then
     begin
       Exit;
     end;

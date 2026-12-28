@@ -126,6 +126,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.Text.AppData;
 
@@ -277,7 +278,7 @@ var
 begin
   for mRule in FRules do
   begin
-    if not mRule.TriggeredBy(AFileName, ALine) then
+    if not TAtlasDebugBreakpointRulesSlot.Get.TriggeredBy(mRule, AFileName, ALine) then
     begin
       Continue;
     end;
@@ -418,7 +419,7 @@ begin
   begin
     mBreakpoint := mServices.SourceBkpts[mIndex];
     if (mBreakpoint <> nil) and (mBreakpoint.LineNumber > 0) and
-      not (SameFileName(mBreakpoint.FileName, AFileName) and (mBreakpoint.LineNumber - 1 = ALine)) then
+      not (TPathKeys.Same(mBreakpoint.FileName, AFileName) and (mBreakpoint.LineNumber - 1 = ALine)) then
     begin
       Result := Result + [TAtlasRuleTrigger.Create(mBreakpoint.FileName, mBreakpoint.LineNumber - 1)];
     end;
@@ -536,7 +537,7 @@ var
 begin
   for mRule in FRules do
   begin
-    if mRule.HasCaller and SameText(mRule.FileName, AFileName) then
+    if mRule.HasCaller and TPathKeys.Same(mRule.FileName, AFileName) then
     begin
       Exit(True);
     end;

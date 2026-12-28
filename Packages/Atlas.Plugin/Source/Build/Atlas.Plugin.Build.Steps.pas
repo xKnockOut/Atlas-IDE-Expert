@@ -103,6 +103,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 class function TAtlasBuildStep.Make(const AId, AName: string; AResult: TAtlasBuildStepResult;
   const AText: string): TAtlasBuildStep;
 begin
@@ -152,7 +155,7 @@ end;
 
 class function TAtlasBuildRunLog.KeyOf(const AFileName: string): string;
 begin
-  Result := UpperCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 procedure TAtlasBuildRunLog.Pend(const AFileName: string; const ASteps: TAtlasBuildSteps);

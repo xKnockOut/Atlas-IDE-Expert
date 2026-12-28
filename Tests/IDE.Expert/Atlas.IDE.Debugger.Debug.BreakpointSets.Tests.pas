@@ -31,6 +31,8 @@ type
     [Test]
     procedure JsonRoundTripKeepsProperties;
     [Test]
+    procedure FileBesideTheFolderKeepsItsPath;
+    [Test]
     procedure ForeignFormatIsRejected;
     /// <summary>Akzeptanzkriterium: zehn Zeilen über der Routine eingefügt, der Haltepunkt sitzt wieder richtig.
     /// </summary>
@@ -149,6 +151,21 @@ begin
   Assert.AreEqual('gespeichert', mRead.Entries[0].Props.LogMessage);
   Assert.IsTrue(mRead.Entries[0].Props.LogResult);
   Assert.AreEqual(5, mRead.Entries[0].Props.StackFrames);
+end;
+
+procedure TAtlasBreakpointSetsTests.FileBesideTheFolderKeepsItsPath;
+var
+  mSet, mRead: TAtlasBreakpointSet;
+  mFile: string;
+begin
+  // „Projekt Alt“ neben „Projekt“ liegt nicht darunter, auch wenn der Anfang gleich ist.
+  mFile := FFolder + ' Alt' + PathDelim + 'Kunden.pas';
+  mSet := Default(TAtlasBreakpointSet);
+  mSet.Name := 'Import';
+  mSet.Entries := [Entry(7)];
+  mSet.Entries[0].FileName := mFile;
+  Assert.IsTrue(TAtlasBreakpointSets.Parse(TAtlasBreakpointSets.ToJson(mSet, FFolder), FFolder, 'Datei', mRead));
+  Assert.AreEqual(mFile, mRead.Entries[0].FileName);
 end;
 
 procedure TAtlasBreakpointSetsTests.ForeignFormatIsRejected;

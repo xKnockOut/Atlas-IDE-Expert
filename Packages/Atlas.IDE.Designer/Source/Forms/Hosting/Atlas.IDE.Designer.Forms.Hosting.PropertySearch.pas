@@ -51,6 +51,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Diagnostics.Guard,
@@ -296,7 +297,7 @@ begin
   for mIndex := 0 to High(GHits) do
   begin
     mFound := GHits[mIndex];
-    if not SameFileName(mGroup.FileName, mFound.UnitFile) then
+    if not TPathKeys.Same(mGroup.FileName, mFound.UnitFile) then
     begin
       if mGroup.FileName <> '' then
       begin

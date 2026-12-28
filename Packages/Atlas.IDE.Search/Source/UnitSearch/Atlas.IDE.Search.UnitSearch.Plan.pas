@@ -58,6 +58,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Search.UnitSearch.Model,
   System.SysUtils,
   System.JSON,
@@ -189,11 +190,11 @@ begin
   try
     for mFileName in AOpenFiles do
     begin
-      mFiles.AddOrSetValue(LowerCase(mFileName), True);
+      mFiles.AddOrSetValue(TPathKeys.KeyOf(mFileName), True);
     end;
     for mIndex := 0 to High(AEntries) do
     begin
-      AEntries[mIndex].IsOpen := mFiles.ContainsKey(LowerCase(AEntries[mIndex].FileName));
+      AEntries[mIndex].IsOpen := mFiles.ContainsKey(TPathKeys.KeyOf(AEntries[mIndex].FileName));
     end;
   finally
     mFiles.Free;

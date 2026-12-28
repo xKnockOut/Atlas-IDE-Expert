@@ -107,6 +107,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Build.Tasks.Masks;
 
 { TAtlasTaskSaveTrigger }
@@ -146,7 +147,7 @@ var
 begin
   for mFile in AFiles do
   begin
-    if SameText(mFile, AFile) then
+    if TPathKeys.Same(mFile, AFile) then
     begin
       Exit(AFiles);
     end;

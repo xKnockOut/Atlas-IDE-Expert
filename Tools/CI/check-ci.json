@@ -24,6 +24,7 @@
     { "script": "Tools/Check-GermanText.ps1", "when": ["unit"] },
     { "script": "Tools/Check-ConsoleOutput.ps1", "when": ["unit"] },
     { "script": "Tools/Check-MainThreadQueue.ps1", "when": ["unit"] },
+    { "script": "Tools/Check-PathKeys.ps1", "when": ["unit"] },
     { "script": "Tools/Check-WindowHosts.ps1", "when": ["unit", "form"] },
     { "script": "Tools/Check-DialogTests.ps1", "when": ["unit"] },
     { "script": "Tools/Check-TestWarmUps.ps1", "when": ["unit"] },

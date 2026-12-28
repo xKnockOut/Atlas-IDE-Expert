@@ -71,6 +71,7 @@ uses
   Atlas.IDE.Search.Find.FileMasks,
   Atlas.IDE.Search.Find.Matching,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Files.EncodingDefault;
 
@@ -115,7 +116,7 @@ begin
   Result := nil;
   for mFileName in AFiles do
   begin
-    if (AFirst <> '') and SameText(mFileName, AFirst) then
+    if (AFirst <> '') and TPathKeys.Same(mFileName, AFirst) then
     begin
       Result := TArray<string>.Create(mFileName);
     end;
@@ -145,7 +146,7 @@ begin
   Result := TAtlasSearchSource.FromDisk(AFileName);
   for mBuffer in ABuffers do
   begin
-    if mBuffer.HasText and SameText(mBuffer.FileName, AFileName) then
+    if mBuffer.HasText and TPathKeys.Same(mBuffer.FileName, AFileName) then
     begin
       Result := TAtlasSearchSource.FromBuffer(AFileName, mBuffer.Text);
     end;
@@ -289,7 +290,7 @@ var
 begin
   for mIndex := 0 to High(AResults) do
   begin
-    if SameText(AResults[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(AResults[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;

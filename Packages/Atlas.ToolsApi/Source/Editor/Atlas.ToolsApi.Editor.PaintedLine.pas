@@ -26,7 +26,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasPaintedLine }
 
@@ -38,7 +39,7 @@ var
 begin
   ALine := -1;
   Result := not ABeforeEvent and (AStage = plsEndPaint) and (AContext <> nil) and
-    SameText(AContext.FileName, AFileName);
+    TPathKeys.Same(AContext.FileName, AFileName);
   if not Result then
   begin
     Exit;

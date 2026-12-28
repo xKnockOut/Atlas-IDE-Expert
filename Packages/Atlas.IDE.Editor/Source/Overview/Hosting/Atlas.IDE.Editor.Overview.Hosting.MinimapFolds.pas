@@ -51,6 +51,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeMinimapFolds.TEvents }
@@ -116,7 +117,7 @@ begin
       Exit;
     end;
     // Nur Zeilen derselben Bildlaufstellung lassen sich vergleichen.
-    if (mView.TopRow <> FPaintedTop) or not SameText(Context.FileName, FPaintedFile) then
+    if (mView.TopRow <> FPaintedTop) or not TPathKeys.Same(Context.FileName, FPaintedFile) then
     begin
       FPainted := nil;
       FPaintedTop := mView.TopRow;
@@ -158,7 +159,7 @@ begin
     FFolds := nil;
     FFoldLines := ALineCount;
   end;
-  if (FPainted <> nil) and SameText(FPaintedFile, AFileName) then
+  if (FPainted <> nil) and TPathKeys.Same(FPaintedFile, AFileName) then
   begin
     FFolds := TAtlasMinimap.Folds(FFolds, FPainted, FRowHeight, ALineCount);
   end;

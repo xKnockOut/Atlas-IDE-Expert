@@ -122,6 +122,7 @@ uses
   System.UITypes,
   Vcl.Dialogs,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
@@ -582,7 +583,7 @@ begin
     mItems := nil;
     for mChange in FChanges.Items do
     begin
-      if (mChange.Line = Context.LogicalLineNum) and SameFileName(mChange.FileName, Context.FileName) then
+      if (mChange.Line = Context.LogicalLineNum) and TPathKeys.Same(mChange.FileName, Context.FileName) then
       begin
         mItems := mItems + [MarkOf(mChange)];
       end;

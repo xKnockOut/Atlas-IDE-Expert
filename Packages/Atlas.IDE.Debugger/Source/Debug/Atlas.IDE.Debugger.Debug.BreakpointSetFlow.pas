@@ -40,6 +40,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.BreakpointSets;
 
 { TAtlasBreakpointSetFlow }
@@ -95,7 +96,7 @@ end;
 
 class function TAtlasBreakpointSetFlow.PlaceKey(const AFileName: string; ALine: Integer): string;
 begin
-  Result := LowerCase(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
 end;
 
 class procedure TAtlasBreakpointSetFlow.FillPlaces(APlaces: TStrings; const ASets: TAtlasBreakpointSetList;

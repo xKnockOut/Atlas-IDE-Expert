@@ -77,6 +77,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   ToolsAPI.Editor,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Buffer,
@@ -88,7 +89,7 @@ uses
 /// <summary>Schlüssel einer Datei ohne Groß-/Kleinschreibung.</summary>
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 /// <summary>Editor mit Reiter zur Datei AFileName, auch wenn sie nicht vorn liegt; nil ohne.</summary>
@@ -110,7 +111,7 @@ begin
     for mFile := 0 to mModule.ModuleFileCount - 1 do
     begin
       if Supports(mModule.ModuleFileEditors[mFile], IOTASourceEditor, mSource) and
-        SameText(mSource.FileName, AFileName) and (mSource.EditViewCount > 0) then
+        TPathKeys.Same(mSource.FileName, AFileName) and (mSource.EditViewCount > 0) then
       begin
         Result := mSource;
       end;

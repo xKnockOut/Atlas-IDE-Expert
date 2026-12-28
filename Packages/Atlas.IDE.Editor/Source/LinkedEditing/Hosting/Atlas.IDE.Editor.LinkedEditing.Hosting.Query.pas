@@ -81,6 +81,7 @@ implementation
 uses
   System.JSON,
   Atlas.Text.Chars,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer,
@@ -120,7 +121,7 @@ end;
 
 function TAtlasIdeLinkedEditingQuery.Covers(const AFileName: string; ALine, ACharacter: Integer): Boolean;
 begin
-  Result := FCandidate.Valid and SameText(FCandidate.FileName, AFileName) and
+  Result := FCandidate.Valid and TPathKeys.Same(FCandidate.FileName, AFileName) and
     (FRules.IndexAt(FCandidate.Ranges, ALine, ACharacter) >= 0);
 end;
 

@@ -200,6 +200,7 @@ uses
   System.Math,
   Winapi.ShellAPI,
   Vcl.Forms,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Completion.Ranking,
   Atlas.ToolsApi.Editor.Navigation,
@@ -437,13 +438,13 @@ end;
 function TAtlasEditorCompletionState.GuardPending(const AView: IOTAEditView): Boolean;
 begin
   Result := (FGuard.Line > 0) and (AView <> nil) and (AView.Buffer <> nil) and
-    (AView.CursorPos.Line = FGuard.Line) and SameText(AView.Buffer.FileName, FGuard.FileName);
+    (AView.CursorPos.Line = FGuard.Line) and TPathKeys.Same(AView.Buffer.FileName, FGuard.FileName);
 end;
 
 function TAtlasEditorCompletionState.GuardNewLine(const AView: IOTAEditView): Boolean;
 begin
   Result := (FGuard.Line > 0) and (AView <> nil) and (AView.Buffer <> nil) and
-    (AView.CursorPos.Line = FGuard.Line + 1) and SameText(AView.Buffer.FileName, FGuard.FileName) and
+    (AView.CursorPos.Line = FGuard.Line + 1) and TPathKeys.Same(AView.Buffer.FileName, FGuard.FileName) and
     (Trim(TAtlasEditorBuffer.LineText(AView, AView.CursorPos.Line)) = '') and
     not TAtlasEditorBuffer.LineText(AView, FGuard.Line).TrimRight.EndsWith(';');
 end;

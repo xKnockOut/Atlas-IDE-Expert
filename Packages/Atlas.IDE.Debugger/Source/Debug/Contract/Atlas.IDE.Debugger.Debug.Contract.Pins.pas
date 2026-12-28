@@ -25,8 +25,6 @@ type
     /// <summary>Angehefteter Wert in AFileName an ALine des Projekts AProject.</summary>
     class function Create(const AProject, AFileName: string; ALine: Integer;
       const AExpression: string): TAtlasDebugPin; static;
-    /// <summary>Schlüssel ohne Groß-/Kleinschreibung bei Projekt und Datei.</summary>
-    function Key: string;
   end;
 
   TAtlasDebugPinList = TArray<TAtlasDebugPin>;
@@ -79,6 +77,8 @@ type
   TAtlasPinsCanOffer = reference to function(AStarted: Boolean; const AExpression: string): Boolean;
   /// <summary>Einträge an Zeile ALine (1-basiert) aus APins, in ihrer Reihenfolge.</summary>
   TAtlasPinsOnLine = reference to function(const APins: TAtlasDebugPinList; ALine: Integer): TAtlasDebugPinList;
+  /// <summary>Sind A und B derselbe angeheftete Wert (gleiches Projekt, gleiche Datei, Zeile und Ausdruck)?</summary>
+  TAtlasPinsSame = reference to function(const A, B: TAtlasDebugPin): Boolean;
   /// <summary>Kann ein Mausklick ein Feld lösen: linke Taste ohne Umschalt, Strg, Alt, Felder sichtbar?</summary>
   TAtlasPinsWantsClick = reference to function(ALeft, AModifier, AVisible: Boolean): Boolean;
   /// <summary>Kreuz unter APoint; bei Überlappung gewinnt das zuletzt gezeichnete.</summary>
@@ -92,6 +92,7 @@ type
     ReportLimit: TAtlasPinsReportLimit;
     CanOffer: TAtlasPinsCanOffer;
     OnLine: TAtlasPinsOnLine;
+    Same: TAtlasPinsSame;
     WantsClick: TAtlasPinsWantsClick;
     HitAt: TAtlasPinsHitAt;
   end;
@@ -110,11 +111,6 @@ begin
   Result.FileName := AFileName;
   Result.Line := ALine;
   Result.Expression := Trim(AExpression);
-end;
-
-function TAtlasDebugPin.Key: string;
-begin
-  Result := AnsiLowerCase(Project) + #0 + AnsiLowerCase(FileName) + #0 + IntToStr(Line) + #0 + Expression;
 end;
 
 end.

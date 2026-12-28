@@ -97,6 +97,7 @@ uses
   System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.DataFile,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Switches,
@@ -454,7 +455,7 @@ begin
   begin
     Exit;
   end;
-  if (FWatch = nil) or not SameText(FWatchFolder, mFolder) then
+  if (FWatch = nil) or not TPathKeys.Same(FWatchFolder, mFolder) then
   begin
     mHolder := TWatchHolder.Create(mFolder);
     FWatch := mHolder;

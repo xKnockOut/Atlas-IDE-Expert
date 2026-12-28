@@ -197,6 +197,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Encoding,
   Atlas.Text.Anonymize,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Files;
@@ -491,9 +492,9 @@ begin
       begin
         mPath := ExistingFile(mPath);
       end;
-      if (mPath <> '') and not mSeen.ContainsKey(LowerCase(mPath)) then
+      if (mPath <> '') and not mSeen.ContainsKey(TPathKeys.KeyOf(mPath)) then
       begin
-        mSeen.Add(LowerCase(mPath), True);
+        mSeen.Add(TPathKeys.KeyOf(mPath), True);
         Result := Result + [mPath];
       end;
     end;

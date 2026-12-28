@@ -43,6 +43,7 @@ uses
   System.Types,
   System.TypInfo,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.AnchorDialog,
@@ -291,7 +292,7 @@ var
   mRoot: TComponent;
 begin
   Result := (Length(FUndoNames) > 0) and TAtlasDesignerAccess.Current(mEditor, mRoot) and
-    SameText(mEditor.FileName, FUndoFile);
+    TPathKeys.Same(mEditor.FileName, FUndoFile);
 end;
 
 procedure TAtlasIdeAnchors.Undo;

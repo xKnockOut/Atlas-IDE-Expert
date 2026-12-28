@@ -76,7 +76,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
+  System.Math,
+  Atlas.Text.PathKeys;
 
 { TAtlasProblemsRefresh }
 
@@ -142,7 +143,7 @@ begin
     mKnown := mFile = '';
     for mHeld in FFiles do
     begin
-      mKnown := mKnown or SameText(mHeld, mFile);
+      mKnown := mKnown or TPathKeys.Same(mHeld, mFile);
     end;
     if not mKnown then
     begin

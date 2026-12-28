@@ -106,6 +106,7 @@ uses
   System.Math,
   System.StrUtils,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Hover.DebugValue,
   Atlas.IDE.Debugger.Debug.Unavailable;
 
@@ -370,7 +371,7 @@ var
   mItem: TAtlasInlineValueItem;
 begin
   Result := nil;
-  if (FOrder.Count = 0) or not SameText(AFileName, FFileName) or not FLines.TryGetValue(ALine, mNames) then
+  if (FOrder.Count = 0) or not TPathKeys.Same(AFileName, FFileName) or not FLines.TryGetValue(ALine, mNames) then
   begin
     Exit;
   end;

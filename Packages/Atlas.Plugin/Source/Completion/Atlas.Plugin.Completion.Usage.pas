@@ -82,7 +82,8 @@ implementation
 
 uses
   System.Math,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.PathKeys;
 
 { TAtlasUsage }
 
@@ -304,7 +305,7 @@ var
   mPair: TPair<string, TEntry>;
   mRecentPair: TPair<string, string>;
 begin
-  Result := not SameFileName(AFileName, FKept);
+  Result := not TPathKeys.Same(AFileName, FKept);
   if not Result then
   begin
     Exit;

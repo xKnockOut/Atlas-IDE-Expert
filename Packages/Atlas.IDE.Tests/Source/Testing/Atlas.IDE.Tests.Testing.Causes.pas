@@ -51,6 +51,7 @@ implementation
 uses
   Atlas.Text.Chars,
   Atlas.Text.DUnitX.CommandLine,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 const
@@ -311,7 +312,7 @@ begin
     begin
       Result.FileName := mLine.FileName;
       Result.Line := mLine.Line;
-      Result.Key := 'l|' + LowerCase(mClass) + '|' + LowerCase(mLine.FileName) + '|' + IntToStr(mLine.Line);
+      Result.Key := 'l|' + LowerCase(mClass) + '|' + TPathKeys.KeyOf(mLine.FileName) + '|' + IntToStr(mLine.Line);
       mRoutine := RoutineOf(mLine.Text);
       Result.Title := mHead;
       if mRoutine <> '' then

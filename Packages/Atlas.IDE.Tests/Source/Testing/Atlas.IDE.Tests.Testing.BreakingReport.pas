@@ -59,6 +59,7 @@ uses
   System.Math,
   Atlas.Text.Diff,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tests.Testing.BreakingTexts;
 
 const
@@ -446,7 +447,7 @@ begin
   mFileName := '';
   for mBlock in ABlocks do
   begin
-    if not SameFileName(mBlock.FileName, mFileName) then
+    if not TPathKeys.Same(mBlock.FileName, mFileName) then
     begin
       mFileName := mBlock.FileName;
       Result := Result + ['--- ' + mFileName, '+++ ' + mFileName];

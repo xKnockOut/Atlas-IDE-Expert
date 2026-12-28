@@ -61,6 +61,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Text.Columns,
+  Atlas.Text.PathKeys,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh;
 
@@ -163,7 +164,7 @@ begin
   AFirst := 0;
   ALast := 0;
   mLineState := AContext.LineState;
-  Result := (AContext.LogicalLineNum - 1 = FLine) and SameText(AContext.FileName, FFileName) and
+  Result := (AContext.LogicalLineNum - 1 = FLine) and TPathKeys.Same(AContext.FileName, FFileName) and
     (mLineState <> nil) and (AContext.EditView <> nil) and (AContext.EditView.Buffer <> nil);
   if not Result then
   begin

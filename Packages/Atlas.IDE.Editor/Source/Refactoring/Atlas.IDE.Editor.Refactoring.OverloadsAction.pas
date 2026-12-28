@@ -42,6 +42,7 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Editor.Refactoring.ServerPlaceholders,
   Atlas.Plugin.Localization.Strings,
@@ -66,12 +67,12 @@ var
   mExpansion: TAtlasSnippetExpansion;
 begin
   // Platzhalter nur in der Ansicht der geänderten Datei.
-  if (AFileName = '') or (Length(AEdit.Files) <> 1) or not SameText(AEdit.Files[0].FileName, AFileName) then
+  if (AFileName = '') or (Length(AEdit.Files) <> 1) or not TPathKeys.Same(AEdit.Files[0].FileName, AFileName) then
   begin
     Exit;
   end;
   mEditor := TAtlasRefactoringHost.Services.Editor;
-  if (mEditor = nil) or not mEditor.ActiveText(mFileName, mText) or not SameText(mFileName, AFileName) then
+  if (mEditor = nil) or not mEditor.ActiveText(mFileName, mText) or not TPathKeys.Same(mFileName, AFileName) then
   begin
     Exit;
   end;

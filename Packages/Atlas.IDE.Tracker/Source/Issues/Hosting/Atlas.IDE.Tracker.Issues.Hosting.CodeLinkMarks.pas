@@ -106,6 +106,7 @@ uses
   System.DateUtils,
   Vcl.Controls,
   Vcl.Graphics,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
@@ -305,7 +306,7 @@ begin
   if AOn and FOn then
   begin
     mChanged := (AHit.Wnd <> FHit.Wnd) or (AHit.Line <> FHit.Line) or
-      (AHit.Match.Character <> FHit.Match.Character) or not SameText(AHit.FileName, FHit.FileName);
+      (AHit.Match.Character <> FHit.Match.Character) or not TPathKeys.Same(AHit.FileName, FHit.FileName);
   end;
   if not mChanged then
   begin

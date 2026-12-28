@@ -28,6 +28,7 @@ uses
   System.JSON,
   Atlas.Plugin.Files.TextFile,
   Atlas.Text.Encoding,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Settings.JsonText;
 
 { TAtlasEncodingDefault }
@@ -80,7 +81,7 @@ begin
       Exit;
     end;
     mParent := ExtractFileDir(mFolder);
-    if SameText(mParent, mFolder) then
+    if TPathKeys.Same(mParent, mFolder) then
     begin
       Exit;
     end;

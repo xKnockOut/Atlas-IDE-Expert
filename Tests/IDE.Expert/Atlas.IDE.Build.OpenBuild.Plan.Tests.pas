@@ -242,7 +242,7 @@ end;
 
 procedure TAtlasOpenBuildTests.KeysAndProjectFiles;
 begin
-  Assert.AreEqual('c:\p\app', TAtlasOpenBuild.KeyOf(' C:\P\App.dproj '));
+  Assert.AreEqual('C:\P\APP', TAtlasOpenBuild.KeyOf(' C:\P\App.dproj '));
   Assert.AreEqual(TAtlasOpenBuild.KeyOf('C:\P\App.dpr'), TAtlasOpenBuild.KeyOf('c:\p\APP.DPROJ'));
   Assert.IsTrue(TAtlasOpenBuild.IsGroupFile('C:\P\Atlas.GROUPPROJ'));
   Assert.IsFalse(TAtlasOpenBuild.IsGroupFile('C:\P\App.dproj'));

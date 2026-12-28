@@ -129,6 +129,7 @@ uses
   System.SysUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.Contract.WhyHere,
   Atlas.IDE.Debugger.Debug.Unavailable;
 
@@ -255,7 +256,7 @@ end;
 function TAtlasConditionBreakdown.Covers(const AFileName: string; ALine: Integer): Boolean;
 begin
   Result := Active and (ALine >= FCondition.Line) and (ALine <= FCondition.EndLine) and
-    SameText(AFileName, FFileName);
+    TPathKeys.Same(AFileName, FFileName);
 end;
 
 function TAtlasConditionBreakdown.Needed(APart: Integer): Boolean;

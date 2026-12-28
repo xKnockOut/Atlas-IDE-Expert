@@ -23,6 +23,13 @@ type
     class function Wanted(AEnabled, AHints, ADisabled: Boolean): Boolean; static;
     /// <summary>Bekommt AFileName Marken (.pas, .dpr)?</summary>
     class function MarksFile(const AFileName: string): Boolean; static;
+    /// <summary>Neu fragen? AFetch gilt einer anderen Datei als AFileName, oder ACheckFile ist AFileName und seit dem
+    /// letzten Abruf neu geprüft (ACheckAt).</summary>
+    class function Due(const AFetch: TAtlasOwnershipFetch; const AFileName, ACheckFile: string;
+      ACheckAt: TDateTime): Boolean; static;
+    /// <summary>Stand nach dem Abruf für AFileName; ACheckAt zählt nur, wenn ACheckFile diese Datei ist.</summary>
+    class function Asked(const AFileName, ACheckFile: string; ACheckAt: TDateTime): TAtlasOwnershipFetch;
+      static;
     /// <summary>Springt der Klick? Linke Taste ohne Umschalt, Alt und Strg, Marken gezeichnet, eingeschaltet.
     /// </summary>
     class function ClickJumps(ALeftButton, AModifier, AHasHits, AWanted: Boolean): Boolean; static;
@@ -40,7 +47,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasOwnershipPlan }
 
@@ -55,6 +63,24 @@ var
 begin
   mExtension := ExtractFileExt(AFileName);
   Result := SameText(mExtension, '.pas') or SameText(mExtension, '.dpr');
+end;
+
+class function TAtlasOwnershipPlan.Due(const AFetch: TAtlasOwnershipFetch; const AFileName, ACheckFile: string;
+  ACheckAt: TDateTime): Boolean;
+begin
+  Result := (AFileName <> '') and (not TPathKeys.Same(AFetch.FileName, AFileName) or
+    (TPathKeys.Same(ACheckFile, AFileName) and (ACheckAt > AFetch.CheckAt)));
+end;
+
+class function TAtlasOwnershipPlan.Asked(const AFileName, ACheckFile: string;
+  ACheckAt: TDateTime): TAtlasOwnershipFetch;
+begin
+  Result.FileName := AFileName;
+  Result.CheckAt := 0;
+  if TPathKeys.Same(ACheckFile, AFileName) then
+  begin
+    Result.CheckAt := ACheckAt;
+  end;
 end;
 
 class function TAtlasOwnershipPlan.ClickJumps(ALeftButton, AModifier, AHasHits, AWanted: Boolean): Boolean;

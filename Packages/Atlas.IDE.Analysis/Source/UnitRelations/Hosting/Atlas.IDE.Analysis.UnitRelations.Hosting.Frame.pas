@@ -215,6 +215,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Vcl.Controls.FilterBar,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Lists,
   System.UITypes,
@@ -826,7 +827,7 @@ begin
   try
     mSelected := '';
     // Andere Unit oder neuer Filter: Vorgaben statt des alten Zustands.
-    if SameText(FState.RenderedFile, FState.Relations.FileName) then
+    if TPathKeys.Same(FState.RenderedFile, FState.Relations.FileName) then
     begin
       SaveState(Self, mExpanded, mSelected);
     end;
@@ -850,7 +851,7 @@ end;
 
 procedure TAtlasUnitRelationsFrame.SetRelations(const ARelations: TAtlasUnitRelations);
 begin
-  if not SameText(ARelations.FileName, FState.Relations.FileName) then
+  if not TPathKeys.Same(ARelations.FileName, FState.Relations.FileName) then
   begin
     FState.RenderedFile := '';
   end;

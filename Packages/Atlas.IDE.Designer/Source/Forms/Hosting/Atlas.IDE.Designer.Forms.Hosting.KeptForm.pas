@@ -50,6 +50,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access;
 
@@ -94,7 +95,7 @@ var
   mRoot: TComponent;
 begin
   Result := (FFileName <> '') and TAtlasDesignerAccess.Current(mEditor, mRoot) and
-    SameText(mEditor.FileName, FFileName) and FComponents.Alive(mRoot);
+    TPathKeys.Same(mEditor.FileName, FFileName) and FComponents.Alive(mRoot);
 end;
 
 function TAtlasDesignerKept.Reported(const AOnMessage: TProc<string>): Boolean;
@@ -108,7 +109,7 @@ end;
 
 function TAtlasDesignerKept.SameAs(const AOther: TAtlasDesignerKept): Boolean;
 begin
-  Result := SameText(FFileName, AOther.FFileName) and FComponents.SameAs(AOther.FComponents);
+  Result := TPathKeys.Same(FFileName, AOther.FFileName) and FComponents.SameAs(AOther.FComponents);
 end;
 
 function TAtlasDesignerKept.FileName: string;

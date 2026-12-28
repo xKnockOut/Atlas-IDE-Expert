@@ -114,6 +114,7 @@ uses
   Winapi.Windows,
   Vcl.Graphics,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
@@ -336,7 +337,7 @@ begin
   FPreview := AIndex;
   // Die Vorschau soll ganz zu sehen sein: oberste Zeile des Konstrukts in den sichtbaren Bereich.
   mView := TAtlasEditorBuffer.ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, FFileName) and
+  if (mView <> nil) and (mView.Buffer <> nil) and TPathKeys.Same(mView.Buffer.FileName, FFileName) and
     FAnswers.LineSpan(FEntries[AIndex], mFirst, mLast) and (mFirst + 1 < mView.TopRow) then
   begin
     mView.SetTopLeft(mFirst + 1, mView.LeftColumn);
@@ -359,7 +360,7 @@ begin
   Close;
   mView := TAtlasEditorBuffer.ActiveView;
   // Nur auf den Stand, für den die Antwort gilt.
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) or
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, FFileName) or
     (TAtlasEditorBuffer.Text(mView.Buffer) <> FText) then
   begin
     FMessage.Say(TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId.UnwrapChanged));

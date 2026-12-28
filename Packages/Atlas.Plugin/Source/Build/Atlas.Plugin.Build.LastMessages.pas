@@ -36,6 +36,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Verdict;
 
 { TAtlasIdeLastBuildMessages }
@@ -64,7 +65,7 @@ end;
 
 procedure TAtlasIdeLastBuildMessages.Remember(const AProject: string; const AMessages: TArray<TAtlasCompilerMessage>);
 begin
-  FLast.AddOrSetValue(AnsiLowerCase(AProject), AMessages);
+  FLast.AddOrSetValue(TPathKeys.KeyOf(AProject), AMessages);
 end;
 
 function TAtlasIdeLastBuildMessages.Baselinable(const AProject: string): TArray<TAtlasCompilerMessage>;
@@ -73,7 +74,7 @@ var
   mMessage: TAtlasCompilerMessage;
 begin
   Result := nil;
-  if not FLast.TryGetValue(AnsiLowerCase(AProject), mMessages) then
+  if not FLast.TryGetValue(TPathKeys.KeyOf(AProject), mMessages) then
   begin
     Exit;
   end;

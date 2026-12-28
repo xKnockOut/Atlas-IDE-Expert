@@ -60,6 +60,8 @@ begin
   A := TAtlasBuildTarget.Create(cProject, 'Debug', 'Win32', ['DEBUG', 'FOO']);
   B := TAtlasBuildTarget.Create('c:\p\app.dproj', 'debug', 'WIN32', ['FOO', 'DEBUG']);
   Assert.IsTrue(A.SameAs(B), 'Reihenfolge und Groß/klein egal');
+  B.Project := 'C:/P/App.dproj';
+  Assert.IsTrue(A.SameAs(B), 'Trenner egal');
   B.Platform := 'Win64';
   Assert.IsFalse(A.SameAs(B));
   B := A;

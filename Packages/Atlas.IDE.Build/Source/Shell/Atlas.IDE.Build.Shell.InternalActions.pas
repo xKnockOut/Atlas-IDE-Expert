@@ -63,7 +63,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Build.InternalErrors.Contract,
   Atlas.IDE.Build.InternalErrors.Hosting.Texts,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>ShellExecute meldet Werte bis 32 als Fehler.</summary>
@@ -79,7 +80,7 @@ begin
   end;
   for mKnown in AFolders do
   begin
-    if SameText(mKnown, AFolder) then
+    if TPathKeys.Same(mKnown, AFolder) then
     begin
       Exit;
     end;

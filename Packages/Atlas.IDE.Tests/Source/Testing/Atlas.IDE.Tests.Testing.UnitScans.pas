@@ -96,11 +96,12 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.DataFile;
 
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 { TAtlasTestUnitScan }

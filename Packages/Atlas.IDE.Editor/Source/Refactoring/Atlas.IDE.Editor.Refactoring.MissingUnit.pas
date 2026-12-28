@@ -53,7 +53,8 @@ implementation
 uses
   System.Generics.Collections,
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 { TAtlasSearchPathRequest }
 
@@ -128,22 +129,13 @@ begin
   Result := AText <> '';
 end;
 
-function Normalized(const AFolder: string): string;
-begin
-  Result := Trim(AFolder);
-  while (Length(Result) > 1) and CharInSet(Result[Length(Result)], ['\', '/']) do
-  begin
-    Delete(Result, Length(Result), 1);
-  end;
-end;
-
 class function TAtlasSearchPaths.Contains(const AValue, AFolder: string): Boolean;
 var
   mItem: string;
 begin
   for mItem in AValue.Split([';']) do
   begin
-    if SameText(Normalized(mItem), Normalized(AFolder)) then
+    if TPathKeys.Same(mItem, AFolder) then
     begin
       Exit(True);
     end;

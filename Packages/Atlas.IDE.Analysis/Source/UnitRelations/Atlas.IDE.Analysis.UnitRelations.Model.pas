@@ -71,7 +71,8 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 function RelationsOf(AValue: TJSONValue): TAtlasUnitRelationList; forward;
 
@@ -246,7 +247,7 @@ end;
 
 class function TAtlasUnitRelationsCache.KeyOf(const AFileName: string; AAllLevels: Boolean): string;
 begin
-  Result := LowerCase(AFileName) + '|' + BoolToStr(AAllLevels, True);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + BoolToStr(AAllLevels, True);
 end;
 
 procedure TAtlasUnitRelationsCache.Put(const AFileName: string; AAllLevels: Boolean; const AJson: string);

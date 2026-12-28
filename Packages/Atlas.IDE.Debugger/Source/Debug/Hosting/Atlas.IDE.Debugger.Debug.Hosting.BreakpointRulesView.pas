@@ -113,6 +113,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 const
@@ -245,7 +246,7 @@ begin
     for mIndex := 0 to High(FTriggers) do
     begin
       FTrigger.Items.Add(TriggerText(FTriggers[mIndex]));
-      if FRule.TriggeredBy(FTriggers[mIndex].FileName, FTriggers[mIndex].Line) then
+      if TAtlasDebugBreakpointRulesSlot.Get.TriggeredBy(FRule, FTriggers[mIndex].FileName, FTriggers[mIndex].Line) then
       begin
         FTrigger.ItemIndex := mIndex + 1;
       end;

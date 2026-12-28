@@ -93,7 +93,8 @@ uses
   System.JSON,
   Atlas.Text.Lines,
   Atlas.Plugin.Settings.JsonText,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Schlüssel eines Eintrags in der Datei.</summary>
@@ -124,7 +125,7 @@ end;
 function TAtlasHiddenPlace.SameAs(const AOther: TAtlasHiddenPlace): Boolean;
 begin
   Result := SameText(Setting, AOther.Setting) and
-    SameText(TAtlasHiddenPlaces.NormalizePath(FileName), TAtlasHiddenPlaces.NormalizePath(AOther.FileName)) and
+    TPathKeys.Same(TAtlasHiddenPlaces.NormalizePath(FileName), TAtlasHiddenPlaces.NormalizePath(AOther.FileName)) and
     (Anchor = AOther.Anchor);
 end;
 
@@ -147,7 +148,7 @@ begin
   end;
   mFileName := NormalizePath(AFileName);
   Result := (mFolder <> '') and (Length(mFileName) > Length(mFolder) + 1) and
-    SameText(Copy(mFileName, 1, Length(mFolder)), mFolder) and (mFileName[Length(mFolder) + 1] = '/');
+    TPathKeys.IsInside(mFileName, mFolder) and (mFileName[Length(mFolder) + 1] = '/');
   if Result then
   begin
     ARelative := Copy(mFileName, Length(mFolder) + 2, MaxInt);
@@ -335,7 +336,7 @@ begin
     Exit(False);
   end;
   // Beim Zeichnen kommt dieselbe Datei Zeile für Zeile: Pfad nur einmal umrechnen.
-  if not SameFileName(AFileName, FLastFile) then
+  if not TPathKeys.Same(AFileName, FLastFile) then
   begin
     FLastFile := AFileName;
     FLastInside := TAtlasHiddenPlaces.Relative(FFolder, AFileName, FLastRelative);

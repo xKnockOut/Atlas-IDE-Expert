@@ -39,6 +39,7 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract;
 
 type
@@ -125,7 +126,7 @@ begin
     if IsError(AItems[mIndex]) then
     begin
       mRef.Index := mIndex;
-      mRef.FileKey := AnsiLowerCase(AItems[mIndex].Message.FileName);
+      mRef.FileKey := TPathKeys.KeyOf(AItems[mIndex].Message.FileName);
       Result := Result + [mRef];
     end;
   end;

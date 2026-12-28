@@ -98,6 +98,7 @@ uses
   System.SyncObjs,
   Atlas.Text.Encoding,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Diagnostics.Guard;
 
@@ -244,7 +245,7 @@ end;
 
 class function TAtlasDataFile.WriteUnlessKept(const AFileName, AKept, AText: string): Boolean;
 begin
-  Result := not SameFileName(AFileName, AKept);
+  Result := not TPathKeys.Same(AFileName, AKept);
   if Result then
   begin
     TAtlasDataFile.Write(AFileName, AText);

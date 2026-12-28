@@ -94,7 +94,8 @@ uses
   Atlas.Plugin.Localization.FoundationTexts,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Windows.Messages,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 const
   cRunAction = 'RunRunCommand';
@@ -342,7 +343,7 @@ var
   mServices: IOTAModuleServices;
 begin
   Result := Supports(BorlandIDEServices, IOTAModuleServices, mServices) and (mServices.MainProjectGroup <> nil) and
-    SameText(mServices.MainProjectGroup.FileName, AFileName);
+    TPathKeys.Same(mServices.MainProjectGroup.FileName, AFileName);
 end;
 
 class function TAtlasIdeStartOptions.OpenProjectFile(const AFileName: string): Boolean;
@@ -497,7 +498,7 @@ var
   mChanged: Boolean;
 begin
   Result := False;
-  if (AProject = nil) or SameText(FTemporary, AProject.FileName) or Debugging then
+  if (AProject = nil) or TPathKeys.Same(FTemporary, AProject.FileName) or Debugging then
   begin
     Exit;
   end;

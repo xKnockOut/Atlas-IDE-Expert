@@ -102,7 +102,7 @@ end;
 function TAtlasGutterTracker.Step(const AFileName, AText: string; ANow: UInt64): TAtlasGutterTrackAction;
 begin
   Result := TAtlasGutterTrackAction.None;
-  if not SameText(FFileName, AFileName) then
+  if not TPathKeys.Same(FFileName, AFileName) then
   begin
     FFileName := AFileName;
     FText := AText;

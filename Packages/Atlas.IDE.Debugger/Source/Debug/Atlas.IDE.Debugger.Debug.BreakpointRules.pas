@@ -67,6 +67,9 @@ type
       static;
     /// <summary>ARule eintragen bzw. ersetzen; eine leere Regel entfernt die an derselben Stelle.</summary>
     class procedure Put(var ARules: TAtlasBreakpointRuleList; const ARule: TAtlasBreakpointRule); static;
+    /// <summary>Hängt ARule an AFileName/ALine als Auslöser?</summary>
+    class function TriggeredBy(const ARule: TAtlasBreakpointRule; const AFileName: string; ALine: Integer): Boolean;
+      static;
     /// <summary>Haltepunkt verschoben (#841): Regel und Verweise als Auslöser ziehen mit.</summary>
     class procedure Moved(var ARules: TAtlasBreakpointRuleList; const AFileName: string; AFromLine, AToLine: Integer);
       static;
@@ -86,6 +89,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.RoutinePattern;
 
 const
@@ -177,7 +181,7 @@ end;
 
 class function TAtlasBreakpointRules.Key(const AFileName: string; ALine: Integer): string;
 begin
-  Result := LowerCase(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
 end;
 
 class function TAtlasBreakpointRules.IndexOf(const ARules: TAtlasBreakpointRuleList; const AFileName: string;
@@ -188,7 +192,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(ARules) do
   begin
-    if SameText(ARules[mIndex].FileName, AFileName) and (ARules[mIndex].Line = ALine) then
+    if TPathKeys.Same(ARules[mIndex].FileName, AFileName) and (ARules[mIndex].Line = ALine) then
     begin
       Exit(mIndex);
     end;
@@ -217,6 +221,12 @@ begin
   end;
 end;
 
+class function TAtlasBreakpointRules.TriggeredBy(const ARule: TAtlasBreakpointRule; const AFileName: string;
+  ALine: Integer): Boolean;
+begin
+  Result := ARule.HasTrigger and TPathKeys.Same(ARule.TriggerFile, AFileName) and (ARule.TriggerLine = ALine);
+end;
+
 class procedure TAtlasBreakpointRules.Moved(var ARules: TAtlasBreakpointRuleList; const AFileName: string;
   AFromLine, AToLine: Integer);
 var
@@ -224,11 +234,11 @@ var
 begin
   for mIndex := 0 to High(ARules) do
   begin
-    if SameText(ARules[mIndex].FileName, AFileName) and (ARules[mIndex].Line = AFromLine) then
+    if TPathKeys.Same(ARules[mIndex].FileName, AFileName) and (ARules[mIndex].Line = AFromLine) then
     begin
       ARules[mIndex].Line := AToLine;
     end;
-    if ARules[mIndex].TriggeredBy(AFileName, AFromLine) then
+    if TriggeredBy(ARules[mIndex], AFileName, AFromLine) then
     begin
       ARules[mIndex].TriggerLine := AToLine;
     end;

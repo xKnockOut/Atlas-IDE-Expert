@@ -53,6 +53,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.Steps,
@@ -110,7 +111,7 @@ begin
   try
     for mFinding in AFindings do
     begin
-      mFiles.AddOrSetValue(UpperCase(mFinding.FileName), True);
+      mFiles.AddOrSetValue(TPathKeys.KeyOf(mFinding.FileName), True);
     end;
     Result := mFiles.Count;
   finally

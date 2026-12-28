@@ -75,6 +75,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Dialogs,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Commands.Palette,
@@ -102,7 +103,7 @@ begin
   end;
   for mIndex := 0 to mGroup.ProjectCount - 1 do
   begin
-    if (mGroup.Projects[mIndex] <> nil) and SameText(mGroup.Projects[mIndex].FileName, AFileName) then
+    if (mGroup.Projects[mIndex] <> nil) and TPathKeys.Same(mGroup.Projects[mIndex].FileName, AFileName) then
     begin
       Exit(mGroup.Projects[mIndex]);
     end;
@@ -231,7 +232,7 @@ var
   mProject: IOTAProject;
 begin
   mProject := Atlas.IDE.Tests.Testing.Hosting.Ide.OpenProject(AProject);
-  Result := (mProject <> nil) and (SameText(mProject.FileName, AFileName) or
+  Result := (mProject <> nil) and (TPathKeys.Same(mProject.FileName, AFileName) or
     (mProject.FindModuleInfo(AFileName) <> nil));
 end;
 
@@ -452,7 +453,7 @@ begin
   for mIndex := 0 to mDebugger.SourceBkptCount - 1 do
   begin
     mExisting := mDebugger.SourceBkpts[mIndex];
-    if (mExisting <> nil) and SameText(mExisting.FileName, AFileName) and (mExisting.LineNumber = ALine) then
+    if (mExisting <> nil) and TPathKeys.Same(mExisting.FileName, AFileName) and (mExisting.LineNumber = ALine) then
     begin
       Exit;
     end;

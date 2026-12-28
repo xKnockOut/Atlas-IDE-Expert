@@ -91,7 +91,7 @@ uses
   Atlas.IDE.Editor.Outline.Hosting.MemberPlan,
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan,
   Atlas.IDE.Editor.Outline.Hosting.Window,
-  Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   System.JSON,
   Atlas.Plugin.Outline.Model;
 
@@ -287,7 +287,7 @@ var
 begin
   for mFile in AAction.Edit.Files do
   begin
-    if SameText(mFile.FileName, AFileName) and (mFile.Edits <> nil) then
+    if TPathKeys.Same(mFile.FileName, AFileName) and (mFile.Edits <> nil) then
     begin
       AEdit := mFile.Edits[0];
       Exit(True);
@@ -669,7 +669,6 @@ procedure TOutlineState.FetchInherited(AForce: Boolean);
 var
   mFrame: TAtlasOutlineFrame;
   mNames: TArray<string>;
-  mType: Integer;
   mKey, mName: string;
 begin
   mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
@@ -677,11 +676,7 @@ begin
   begin
     Exit;
   end;
-  mNames := nil;
-  for mType in TAtlasOutlineInheritedPlan.TypesOf(mFrame.Nodes) do
-  begin
-    mNames := mNames + [TTextNames.WithoutGenerics(mFrame.Nodes[mType].Name)];
-  end;
+  mNames := TAtlasOutlineInheritedPlan.TypeNames(mFrame.Nodes);
   mKey := FFileName + '|' + string.Join(',', mNames);
   if not AForce and SameText(mKey, FInheritedKey) then
   begin
@@ -706,7 +701,7 @@ var
   mIndex: Integer;
 begin
   mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
-  if (mFrame = nil) or (AText = '') or not SameText(AFileName, FFileName) or
+  if (mFrame = nil) or (AText = '') or not TPathKeys.Same(AFileName, FFileName) or
     not TAtlasOutlineInheritedPlan.FromJson(ATypeName, AText, mItem) then
   begin
     Exit;
@@ -762,7 +757,7 @@ var
   mValue: TJSONValue;
 begin
   mFrame := TAtlasIdeOutlineWindow.ExistingFrame;
-  if (mFrame = nil) or (AText = '') or not SameText(AFileName, FFileName) or (AStamp <> FStamp) then
+  if (mFrame = nil) or (AText = '') or not TPathKeys.Same(AFileName, FFileName) or (AStamp <> FStamp) then
   begin
     Exit;
   end;
@@ -797,7 +792,7 @@ begin
   end;
   mView := TAtlasEditorBuffer.ActiveView;
   mSnapshot := TAtlasIdeOutlineCache.Refresh(mView);
-  mChanged := not FShown or (mSnapshot.Status <> FStatus) or not SameText(mSnapshot.FileName, FFileName) or
+  mChanged := not FShown or (mSnapshot.Status <> FStatus) or not TPathKeys.Same(mSnapshot.FileName, FFileName) or
     (mSnapshot.Stamp <> FStamp);
   if mChanged then
   begin

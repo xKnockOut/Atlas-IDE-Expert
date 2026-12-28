@@ -114,7 +114,8 @@ implementation
 
 uses
   System.Generics.Defaults,
-  Atlas.Text.IndexCache;
+  Atlas.Text.IndexCache,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Felder der Präfix-Zählung je Eintrag des Indexcaches (#452).</summary>
@@ -306,7 +307,7 @@ end;
 class function TAtlasWelcomeIndexFiles.SameProject(const AProjectFile, AMainFile: string): Boolean;
 begin
   Result := (AProjectFile <> '') and (AMainFile <> '') and
-    SameText(ChangeFileExt(AProjectFile, ''), ChangeFileExt(AMainFile, ''));
+    TPathKeys.Same(ChangeFileExt(AProjectFile, ''), ChangeFileExt(AMainFile, ''));
 end;
 
 class function TAtlasWelcomeIndexFiles.FormOf(const AUnitFile: string): string;
@@ -472,7 +473,7 @@ begin
   try
     for mFileName in TAtlasWelcomeIndexFiles.CacheFiles(FRoot) do
     begin
-      mKey := AnsiUpperCase(mFileName);
+      mKey := TPathKeys.KeyOf(mFileName);
       mSeen.AddOrSetValue(mKey, True);
       if not FileAge(mFileName, mStamp) or (FProjects.TryGetValue(mKey, mKnown) and (mKnown.Stamp = mStamp)) then
       begin
@@ -512,7 +513,7 @@ begin
   try
     for mProject in FProjects.Values do
     begin
-      mKey := AnsiUpperCase(ChangeFileExt(mProject.MainFile, ''));
+      mKey := TPathKeys.KeyOf(ChangeFileExt(mProject.MainFile, ''));
       if not mNewest.TryGetValue(mKey, mKnown) or (mProject.Stamp > mKnown.Stamp) then
       begin
         mNewest.AddOrSetValue(mKey, mProject);

@@ -80,6 +80,7 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Text.Chars,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.TextFile;
 
 /// <summary>Besteht das Kürzel nur aus ASCII-Bezeichnerzeichen?</summary>
@@ -182,7 +183,7 @@ begin
     mTaken := FileExists(Result) and (FRemovedFiles.IndexOf(Result) < 0);
     for mIndex := 0 to FEntries.Count - 1 do
     begin
-      if (mIndex <> AIndex) and SameText(FEntries[mIndex].LoadedFile, Result) then
+      if (mIndex <> AIndex) and TPathKeys.Same(FEntries[mIndex].LoadedFile, Result) then
       begin
         mTaken := True;
       end;

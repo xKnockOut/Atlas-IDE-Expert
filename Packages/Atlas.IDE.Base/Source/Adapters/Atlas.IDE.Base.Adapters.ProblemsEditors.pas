@@ -46,6 +46,7 @@ uses
   System.Classes,
   Vcl.Forms,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -115,7 +116,7 @@ begin
     for mIndex := 0 to mModule.ModuleFileCount - 1 do
     begin
       if Supports(mModule.ModuleFileEditors[mIndex], IOTAEditBuffer, mBuffer) and
-        SameText(mBuffer.FileName, AFileName) then
+        TPathKeys.Same(mBuffer.FileName, AFileName) then
       begin
         AText := TAtlasEditorBuffer.Text(mBuffer);
         Exit(True);
@@ -154,7 +155,7 @@ var
 begin
   Result := TAtlasLineRange.Unknown;
   mView := TAtlasEditorBuffer.TopSourceView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, AFileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, AFileName) then
   begin
     Exit;
   end;

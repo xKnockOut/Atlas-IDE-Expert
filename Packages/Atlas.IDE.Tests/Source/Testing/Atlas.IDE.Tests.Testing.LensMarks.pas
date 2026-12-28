@@ -167,6 +167,7 @@ uses
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.Access,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tests.Testing.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Contract.Changes,
@@ -220,14 +221,14 @@ begin
   begin
     Exit;
   end;
-  if not SameText(FFileName, AFileName) or (FText <> AText) then
+  if not TPathKeys.Same(FFileName, AFileName) or (FText <> AText) then
   begin
     FFileName := AFileName;
     FText := AText;
     FChangedAt := TAtlasTicks.Now;
   end
   else if (TAtlasTicks.Since(FChangedAt) >= cQuietMs) and
-    (not SameText(FScannedFile, FFileName) or (FScannedText <> FText)) then
+    (not TPathKeys.Same(FScannedFile, FFileName) or (FScannedText <> FText)) then
   begin
     Scan;
   end;

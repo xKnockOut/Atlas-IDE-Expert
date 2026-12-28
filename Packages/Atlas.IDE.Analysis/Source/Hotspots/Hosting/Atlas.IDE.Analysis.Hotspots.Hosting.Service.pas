@@ -65,6 +65,7 @@ implementation
 uses
   Vcl.ExtCtrls,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
@@ -345,7 +346,7 @@ begin
   begin
     mView := mEditors.TopView;
   end;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, AFileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, AFileName) then
   begin
     Exit;
   end;

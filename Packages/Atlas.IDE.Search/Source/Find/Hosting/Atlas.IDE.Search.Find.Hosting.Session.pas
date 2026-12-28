@@ -74,12 +74,16 @@ type
     class function IdentifierModeOf(const AQuery: TAtlasSearchQuery): string; static;
     /// <summary>„n Treffer in m Dateien“ der Suche über Dateien im Format AId.</summary>
     class function FilesCounter(AId: TAtlasFindTextId): string; static;
+    /// <summary>Abfrage einer festgehaltenen Liste (#2292) für den Editor mit AFileName: Eine Auswahl gilt nur in
+    /// ihrer Datei, sonst die ganze Unit.</summary>
+    class function PresetFor(const APreset: TAtlasSearchQuery; const AFileName: string): TAtlasSearchQuery; static;
   end;
 
 implementation
 
 uses
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Search.Find.Hosting.Editor,
   Atlas.IDE.Search.Find.Hosting.Services;
 
@@ -197,6 +201,17 @@ begin
   mFiles := Length(Files.List.Results);
   Result := TAtlasFindStrings.Fmt(AId, [Files.List.HitCount, mFiles,
     Plural(mFiles, TAtlasFindTextId.SearchFileOne, TAtlasFindTextId.SearchFileMany)]);
+end;
+
+class function TAtlasIdeSearchSession.PresetFor(const APreset: TAtlasSearchQuery;
+  const AFileName: string): TAtlasSearchQuery;
+begin
+  Result := APreset;
+  if (Result.Scope = TAtlasSearchScope.Selection) and not TPathKeys.Same(Result.FileName, AFileName) then
+  begin
+    Result.Scope := TAtlasSearchScope.UnitFile;
+  end;
+  Result.FileName := AFileName;
 end;
 
 end.

@@ -124,6 +124,7 @@ implementation
 
 uses
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Status.Contract,
@@ -203,7 +204,7 @@ begin
       Result := False;
       for mBuffer in mBuffers do
       begin
-        if SameText(mBuffer.FileName, AFileName) then
+        if TPathKeys.Same(mBuffer.FileName, AFileName) then
         begin
           AText := TAtlasEditorBuffer.Text(mBuffer);
           Exit(True);
@@ -333,7 +334,7 @@ procedure TAtlasIdeConflictFiles.Track(const AFileName: string; const ABlocks: T
 var
   mSame: Boolean;
 begin
-  mSame := SameText(AFileName, FTopFile);
+  mSame := TPathKeys.Same(AFileName, FTopFile);
   FTopFile := AFileName;
   FTopBlocks := ABlocks;
   if (ABlocks <> nil) and (FSeen.IndexOf(AFileName) < 0) then
@@ -408,7 +409,7 @@ begin
   Result := False;
   for mName in FConflicted do
   begin
-    Result := Result or SameText(mName, AFileName);
+    Result := Result or TPathKeys.Same(mName, AFileName);
   end;
 end;
 

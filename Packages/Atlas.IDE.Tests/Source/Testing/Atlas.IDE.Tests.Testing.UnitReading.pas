@@ -76,6 +76,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 type
   /// <summary>Eine Datei der Portion.</summary>
   TPortionFile = record
@@ -122,7 +125,7 @@ type
 /// <summary>Schlüssel von AFileName in den Tabellen.</summary>
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 /// <summary>Arbeit von APortion im Hintergrund.</summary>

@@ -304,6 +304,7 @@ implementation
 uses
   System.Math,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Problems.IdeErrors;
 
 const
@@ -366,7 +367,7 @@ begin
   FNames := TDictionary<string, Boolean>.Create(Length(AFiles));
   for mName in AFiles do
   begin
-    FNames.AddOrSetValue(UpperCase(mName), True);
+    FNames.AddOrSetValue(TPathKeys.KeyOf(mName), True);
   end;
 end;
 
@@ -378,7 +379,7 @@ end;
 
 function TAtlasFindingFileSet.Contains(const AFileName: string): Boolean;
 begin
-  Result := FNames.ContainsKey(UpperCase(AFileName));
+  Result := FNames.ContainsKey(TPathKeys.KeyOf(AFileName));
 end;
 
 procedure TAtlasFindingFilter.SetFiles(const AFiles: TArray<string>);
@@ -404,7 +405,7 @@ begin
   Result := Result and (not OneCategory or (AFinding.Category = Category));
   if Scope = TAtlasFindingScope.CurrentFile then
   begin
-    Result := Result and SameText(AFinding.FileName, CurrentFile);
+    Result := Result and TPathKeys.Same(AFinding.FileName, CurrentFile);
   end
   else
   begin
@@ -439,11 +440,11 @@ class function TAtlasFindings.UnitKey(const AFileName: string): string;
 var
   mExtension: string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
   mExtension := ExtractFileExt(Result);
-  if (mExtension = '.dfm') or (mExtension = '.fmx') then
+  if SameText(mExtension, '.dfm') or SameText(mExtension, '.fmx') then
   begin
-    Result := ChangeFileExt(Result, '.pas');
+    Result := TPathKeys.KeyOf(ChangeFileExt(Result, '.pas'));
   end;
 end;
 
@@ -664,7 +665,7 @@ begin
       begin
         mFinding.LineText := ALines[mProblem.StartLine].Trim;
       end;
-      mBase := AnsiLowerCase(AFileName) + '|' + mProblem.Source + '|' + mProblem.Code + '|' + mProblem.Message;
+      mBase := TPathKeys.KeyOf(AFileName) + '|' + mProblem.Source + '|' + mProblem.Code + '|' + mProblem.Message;
       if not mSeen.TryGetValue(mBase, mNumber) then
       begin
         mNumber := 0;

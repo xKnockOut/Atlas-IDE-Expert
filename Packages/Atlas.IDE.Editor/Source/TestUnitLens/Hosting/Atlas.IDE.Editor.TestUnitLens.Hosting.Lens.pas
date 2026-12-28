@@ -101,6 +101,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.MainThread,
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
@@ -348,7 +349,7 @@ begin
   end;
   // Nur, wenn die Marke noch dort steht: gleiche Datei, nicht gescrollt.
   mView := TAtlasEditorBuffer.TopView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FPoll.FetchedFile) or
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, FPoll.FetchedFile) or
     (mView.TopRow <> FLensTopRow) then
   begin
     Exit;

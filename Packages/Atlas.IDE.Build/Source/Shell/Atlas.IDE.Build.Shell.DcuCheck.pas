@@ -42,6 +42,7 @@ uses
   System.UITypes,
   Vcl.Dialogs,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.FinishedDeferral,
   Atlas.Plugin.Build.FinishedListener,
@@ -78,22 +79,10 @@ var
   /// </summary>
   GInstallFolder: string;
 
-function Canon(const APath: string): string;
-begin
-  Result := LowerCase(StringReplace(APath, '/', '\', [rfReplaceAll]));
-  while (Result <> '') and (Result[Length(Result)] = '\') do
-  begin
-    Delete(Result, Length(Result), 1);
-  end;
-end;
-
 /// <summary>Liegt AFile im Ordner AFolder (oder darunter)? Ganze Ordnernamen.</summary>
 function IsUnder(const AFolder, AFile: string): Boolean;
-var
-  mFolder: string;
 begin
-  mFolder := Canon(AFolder);
-  Result := (mFolder <> '') and (Canon(AFile).StartsWith(mFolder + '\'));
+  Result := TPathKeys.IsInside(AFile, AFolder);
 end;
 
 { Dienste der IDE }

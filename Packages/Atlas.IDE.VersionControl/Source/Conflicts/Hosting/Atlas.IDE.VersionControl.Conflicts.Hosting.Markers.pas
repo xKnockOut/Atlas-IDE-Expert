@@ -62,6 +62,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
@@ -357,7 +358,7 @@ begin
     Exit;
   end;
   mSnapshot := TAtlasEditorSnapshots.Get(mView);
-  if (mSnapshot.Version = FVersion) and SameText(mSnapshot.FileName, FFileName) then
+  if (mSnapshot.Version = FVersion) and TPathKeys.Same(mSnapshot.FileName, FFileName) then
   begin
     Exit;
   end;
@@ -413,7 +414,7 @@ begin
   FClick := Default(TPendingClick);
   FTimer.Interval := cTickMs;
   mView := TAtlasEditorBuffer.TopView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, FFileName) then
   begin
     Exit;
   end;
@@ -531,7 +532,7 @@ var
 begin
   AClick := Default(TPendingClick);
   mView := TAtlasEditorBuffer.TopView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) then
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, FFileName) then
   begin
     Exit(False);
   end;

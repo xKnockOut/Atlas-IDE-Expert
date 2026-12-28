@@ -52,7 +52,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasIndentUndo }
 
@@ -86,7 +87,7 @@ end;
 
 function TAtlasIndentUndo.Pending(const AFileName: string): Boolean;
 begin
-  Result := FActive and SameFileName(FFileName, AFileName);
+  Result := FActive and TPathKeys.Same(FFileName, AFileName);
 end;
 
 class function TAtlasIndentUndo.StepTo(const ASurface: IAtlasIndentUndoSurface; ARedo: Boolean;

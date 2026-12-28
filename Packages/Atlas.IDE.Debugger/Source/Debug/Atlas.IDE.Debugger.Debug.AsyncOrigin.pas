@@ -94,7 +94,8 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.Text.PathKeys;
 
 type
   TCallName = record
@@ -328,7 +329,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(ASites) do
   begin
-    if ASites[mIndex].Contains(ALine) and SameText(ASites[mIndex].FileName, AFileName) and
+    if ASites[mIndex].Contains(ALine) and TPathKeys.Same(ASites[mIndex].FileName, AFileName) and
       ((Result < 0) or (ASites[mIndex].Line >= ASites[Result].Line)) then
     begin
       Result := mIndex;
@@ -358,7 +359,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(ASites) do
   begin
-    if (ASites[mIndex].Line = ALine) and SameText(ASites[mIndex].FileName, AFileName) then
+    if (ASites[mIndex].Line = ALine) and TPathKeys.Same(ASites[mIndex].FileName, AFileName) then
     begin
       Exit(mIndex);
     end;

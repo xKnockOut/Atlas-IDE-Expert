@@ -81,6 +81,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasCheckOnSave }
 
 constructor TAtlasCheckOnSave.Create(ADelayMs, AMaxMs: Integer);
@@ -161,13 +164,13 @@ begin
   Result := (ADurationMs > FMaxMs) and not IsDisabled(AProject);
   if Result then
   begin
-    FDisabled.AddOrSetValue(UpperCase(AProject), True);
+    FDisabled.AddOrSetValue(TPathKeys.KeyOf(AProject), True);
   end;
 end;
 
 function TAtlasCheckOnSave.IsDisabled(const AProject: string): Boolean;
 begin
-  Result := FDisabled.ContainsKey(UpperCase(AProject));
+  Result := FDisabled.ContainsKey(TPathKeys.KeyOf(AProject));
 end;
 
 class function TAtlasCheckOnSave.Belongs(const AProjectFile: string; const AModules: TArray<string>;
@@ -179,14 +182,14 @@ var
 begin
   for mModule in AModules do
   begin
-    if SameText(mModule, AFileName) then
+    if TPathKeys.Same(mModule, AFileName) then
     begin
       Exit(True);
     end;
   end;
   for mExtension in cSources do
   begin
-    if SameText(ChangeFileExt(AProjectFile, mExtension), AFileName) then
+    if TPathKeys.Same(ChangeFileExt(AProjectFile, mExtension), AFileName) then
     begin
       Exit(True);
     end;

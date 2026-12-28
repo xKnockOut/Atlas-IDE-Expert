@@ -225,6 +225,8 @@ begin
   Assert.AreEqual('Src\A.pas', TAtlasFileMasks.RelativeTo('C:/P', 'C:/P/Src/A.pas'));
   Assert.AreEqual('D:\X\A.pas', TAtlasFileMasks.RelativeTo('C:\P', 'D:\X\A.pas'));
   Assert.AreEqual('C:\Pxy\A.pas', TAtlasFileMasks.RelativeTo('C:\P', 'C:\Pxy\A.pas'));
+  Assert.AreEqual('C:\P Alt\A.pas', TAtlasFileMasks.RelativeTo('C:\P', 'C:\P Alt\A.pas'),
+    'Nachbarordner mit Leerzeichen');
 end;
 
 procedure TAtlasFileMasksTests.PathMaskOutsideBaseDoesNotMatch;

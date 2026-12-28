@@ -55,6 +55,7 @@ uses
   Vcl.Forms,
   ToolsAPI,
   DesignIntf,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Toolbar.Icons,
@@ -424,7 +425,7 @@ begin
     FOnMessage(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.ToolNoForm));
     Exit;
   end;
-  mCanUndo := SameText(FLast.FormFile, mSource.FormFile);
+  mCanUndo := TPathKeys.Same(FLast.FormFile, mSource.FormFile);
   if (Length(mSource.Names) = 0) and not mCanUndo then
   begin
     FOnMessage(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EfNoSelection));

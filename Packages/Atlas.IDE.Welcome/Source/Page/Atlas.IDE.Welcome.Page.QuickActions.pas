@@ -173,7 +173,8 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Text.DUnitX;
+  Atlas.Text.DUnitX,
+  Atlas.Text.PathKeys;
 
 const
   cDelimiter = '\';
@@ -667,7 +668,7 @@ begin
       begin
         mPath := CombinePath(mFolder, mSub + cDelimiter + Format(mPattern, [mName]));
       end;
-      if not SameText(mPath, AProject) and not ContainsText(Result, mPath) then
+      if not TPathKeys.Same(mPath, AProject) and not ContainsText(Result, mPath) then
       begin
         Result := Result + [mPath];
       end;

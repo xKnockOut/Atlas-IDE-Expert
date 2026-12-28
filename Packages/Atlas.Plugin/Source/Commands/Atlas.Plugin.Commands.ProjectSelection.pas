@@ -106,7 +106,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 const
   cUnitExtension = '.pas';
@@ -116,7 +117,7 @@ const
 class function TAtlasProjectSelection.KeyOf(const AFileName: string): string;
 begin
   // Trennzeichen beider Systeme gleich behandeln: Die Tests laufen auch unter Linux.
-  Result := AnsiUpperCase(StringReplace(AFileName, '/', '\', [rfReplaceAll]));
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 class function TAtlasProjectSelection.IsUnit(const AFileName: string): Boolean;

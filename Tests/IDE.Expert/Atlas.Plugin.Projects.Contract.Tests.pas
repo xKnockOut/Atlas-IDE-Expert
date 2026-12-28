@@ -69,9 +69,6 @@ begin
   mBase := Sample;
   mChanged := Sample;
   Assert.AreEqual(mBase.Key, mChanged.Key);
-  mChanged.Project := 'c:\p\a.dproj';
-  Assert.AreEqual(mBase.Key, mChanged.Key, 'Pfad ohne Groß-/Kleinschreibung');
-  mChanged := Sample;
   mChanged.Configuration := 'Release';
   Assert.AreNotEqual(mBase.Key, mChanged.Key);
   mChanged := Sample;

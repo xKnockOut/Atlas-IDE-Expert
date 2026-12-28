@@ -89,6 +89,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session.Json,
@@ -151,7 +152,7 @@ end;
 
 function TAtlasTestsBranchMarks.ShownFor(const AFileName: string): Boolean;
 begin
-  Result := (FShown.FileName <> '') and SameText(FShown.FileName, AFileName);
+  Result := (FShown.FileName <> '') and TPathKeys.Same(FShown.FileName, AFileName);
 end;
 
 procedure TAtlasTestsBranchMarks.Rebuild;
@@ -185,7 +186,7 @@ begin
     Rebuild;
     TAtlasTestsHost.InvalidateGutter;
   end;
-  if not SameText(FFileName, AFileName) or (FText <> AText) then
+  if not TPathKeys.Same(FFileName, AFileName) or (FText <> AText) then
   begin
     FFileName := AFileName;
     FText := AText;
@@ -201,7 +202,7 @@ function TAtlasTestsBranchMarks.AskDue: Boolean;
 begin
   // Erst nach der Ruhezeit; nicht, wenn dieser Stand schon gefragt (mit diesem Text) oder gerade erst versucht wurde.
   Result := (TAtlasTicks.Since(FChangedAt) >= cQuietMs) and
-    not ((SameText(FAskedFile, FFileName) and (FAskedText = FText)) or
+    not ((TPathKeys.Same(FAskedFile, FFileName) and (FAskedText = FText)) or
     ((FAskedAt <> 0) and (TAtlasTicks.Since(FAskedAt) < cRetryMs)));
 end;
 

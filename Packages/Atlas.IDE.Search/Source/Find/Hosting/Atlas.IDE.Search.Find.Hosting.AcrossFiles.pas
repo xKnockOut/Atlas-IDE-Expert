@@ -56,6 +56,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Search.Find.Hosting.Bar,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.IDE.Search.Find.Hosting.ReplaceFrame,
@@ -430,7 +431,7 @@ begin
     TAtlasIdeSearchSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchWrapped));
   end;
   mHit := mResults[mLocation.FileIndex].Hits[mLocation.HitIndex];
-  if SameText(mResults[mLocation.FileIndex].FileName, mView.Buffer.FileName) then
+  if TPathKeys.Same(mResults[mLocation.FileIndex].FileName, mView.Buffer.FileName) then
   begin
     TAtlasIdeSearchEditor.SelectHit(mView, mLines, mHit);
     TAtlasIdeSearchCounter.Update;
@@ -450,7 +451,7 @@ var
   mWrapped: Boolean;
 begin
   TAtlasIdeNavigation.GoToLocation(AFileName, ALine, 0);
-  if not TAtlasIdeSearchEditor.TopView(mView) or not SameText(mView.Buffer.FileName, AFileName) then
+  if not TAtlasIdeSearchEditor.TopView(mView) or not TPathKeys.Same(mView.Buffer.FileName, AFileName) then
   begin
     Exit;
   end;

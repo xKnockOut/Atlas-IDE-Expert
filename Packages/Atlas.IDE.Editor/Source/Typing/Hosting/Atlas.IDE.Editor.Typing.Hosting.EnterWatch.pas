@@ -79,6 +79,7 @@ uses
   System.Classes,
   Winapi.Messages,
   Vcl.Forms,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
@@ -223,7 +224,7 @@ begin
   mFileName := FInstance.FPendingFile;
   // Nur die erste Änderung nach dem Tastendruck zählt.
   FInstance.FPendingFile := '';
-  if (AView = nil) or (AView.Buffer = nil) or not SameText(mFileName, AView.Buffer.FileName) or
+  if (AView = nil) or (AView.Buffer = nil) or not TPathKeys.Same(mFileName, AView.Buffer.FileName) or
     (TThread.GetTickCount64 - FInstance.FPendingAt > cPendingMs) or
     (AView.Buffer.GetLinesInBuffer <> FInstance.FPendingLines + 1) then
   begin

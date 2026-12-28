@@ -39,6 +39,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Build.PackageReload.Hosting.Texts;
 
 var
@@ -63,7 +64,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(GPending) do
   begin
-    if SameText(GPending[mIndex], AFile) then
+    if TPathKeys.Same(GPending[mIndex], AFile) then
     begin
       Exit(mIndex);
     end;

@@ -68,8 +68,6 @@ type
     function State: TAtlasChangeSetState;
     /// <summary>Ungefähre Größe im Speicher in Byte (Texte vorher und nachher).</summary>
     function Size: Int64;
-    /// <summary>Index der Datei oder -1.</summary>
-    function IndexOf(const AFileName: string): Integer;
   end;
 
   TAtlasUndoProblem = record
@@ -227,20 +225,6 @@ begin
     Inc(Result, Int64(Length(mChange.FileName) + Length(mChange.Before.Text) + Length(mChange.After.Text)) *
       SizeOf(Char));
   end;
-end;
-
-function TAtlasChangeSet.IndexOf(const AFileName: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(Files) do
-  begin
-    if SameText(Files[mIndex].FileName, AFileName) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
 end;
 
 { TAtlasUndoReport }

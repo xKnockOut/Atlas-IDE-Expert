@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Clipbrd,
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.Plugin.Diagnostics.Guard,
@@ -216,7 +217,7 @@ end;
 
 function TGeneratedFilesState.ViewOf(const AFileName: string; out AView: TAtlasNoticeView): Boolean;
 begin
-  if not SameText(AFileName, FFileName) or (TThread.GetTickCount64 - FCheckedAt >= cRecheckMs) then
+  if not TPathKeys.Same(AFileName, FFileName) or (TThread.GetTickCount64 - FCheckedAt >= cRecheckMs) then
   begin
     LookUp(AFileName);
   end;

@@ -98,7 +98,8 @@ implementation
 
 uses
   Atlas.IDE.Search.UnitSearch.Model,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cOriginTexts: array[TAtlasUnitOrigin] of string = ('active', 'group', 'searchPath', 'library');
@@ -135,7 +136,7 @@ end;
 
 function TAtlasUnitSearchState.GroupState(const AGroupFile: string): TGroupState;
 begin
-  if not FGroups.TryGetValue(LowerCase(AGroupFile), Result) then
+  if not FGroups.TryGetValue(TPathKeys.KeyOf(AGroupFile), Result) then
   begin
     Result := Default(TGroupState);
   end;
@@ -199,7 +200,7 @@ begin
     mKept := mKept + [mPrefix + LowerCase(mItem)];
   end;
   mState.Collapsed := mKept;
-  FGroups.AddOrSetValue(LowerCase(AGroupFile), mState);
+  FGroups.AddOrSetValue(TPathKeys.KeyOf(AGroupFile), mState);
 end;
 
 function OriginsToJson(AOrigins: TAtlasUnitOrigins): TJSONArray;
@@ -255,7 +256,7 @@ begin
   mState.HasFilters := True;
   mState.Origins := AOrigins;
   mState.Kinds := AKinds;
-  FGroups.AddOrSetValue(LowerCase(AGroupFile), mState);
+  FGroups.AddOrSetValue(TPathKeys.KeyOf(AGroupFile), mState);
 end;
 
 function OriginsFromJson(AList: TJSONArray): TAtlasUnitOrigins;
@@ -323,7 +324,7 @@ begin
   begin
     if mPair.JsonValue is TJSONObject then
     begin
-      FGroups.AddOrSetValue(LowerCase(mPair.JsonString.Value), GroupFromJson(TJSONObject(mPair.JsonValue)));
+      FGroups.AddOrSetValue(TPathKeys.KeyOf(mPair.JsonString.Value), GroupFromJson(TJSONObject(mPair.JsonValue)));
     end;
   end;
 end;

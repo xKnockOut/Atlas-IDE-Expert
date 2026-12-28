@@ -52,6 +52,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Internals.SvnParser,
   Atlas.VersionControl.Repository.Internals.Text;
@@ -159,7 +160,7 @@ begin
   FIndex.Clear;
   for mIndex := 0 to High(FPaths) do
   begin
-    FIndex.AddOrSetValue(AnsiLowerCase(FPaths[mIndex].Path), mIndex);
+    FIndex.AddOrSetValue(TPathKeys.KeyOf(FPaths[mIndex].Path), mIndex);
   end;
 end;
 
@@ -194,7 +195,7 @@ begin
   mParent := APath;
   repeat
     mPath := mParent;
-    Result := FIndex.TryGetValue(AnsiLowerCase(mPath), mIndex) and ((mPath = APath) or FPaths[mIndex].Covers);
+    Result := FIndex.TryGetValue(TPathKeys.KeyOf(mPath), mIndex) and ((mPath = APath) or FPaths[mIndex].Covers);
     mParent := ExtractFileDir(mPath);
   until Result or (mParent = mPath) or (Length(mParent) < Length(FRoot));
   AEntry := Default(TAtlasSvnListedPath);
@@ -213,7 +214,7 @@ begin
   mFolder := ExtractFileDir(APath);
   while not Result and (Length(mFolder) >= Length(FRoot)) and (mFolder <> ExtractFileDir(mFolder)) do
   begin
-    Result := FIndex.TryGetValue(AnsiLowerCase(mFolder), mIndex) and FPaths[mIndex].Scheduled;
+    Result := FIndex.TryGetValue(TPathKeys.KeyOf(mFolder), mIndex) and FPaths[mIndex].Scheduled;
     mFolder := ExtractFileDir(mFolder);
   end;
 end;
@@ -287,13 +288,13 @@ begin
     begin
       if TAtlasSvnCommitSplitPart.IsOwnList(mPath.ChangeList) then
       begin
-        mListed.AddOrSetValue(AnsiLowerCase(mPath.Path), True);
+        mListed.AddOrSetValue(TPathKeys.KeyOf(mPath.Path), True);
         mListed.AddOrSetValue(mPath.ChangeList, True);
       end;
     end;
     for mName in FAdded do
     begin
-      if not mListed.ContainsKey(AnsiLowerCase(mName)) then
+      if not mListed.ContainsKey(TPathKeys.KeyOf(mName)) then
       begin
         AResult.NeedFolder := AResult.NeedFolder + [mName];
       end;

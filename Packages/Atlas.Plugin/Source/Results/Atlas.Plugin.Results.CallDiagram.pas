@@ -196,7 +196,8 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Results.CallDiagramTemplate,
   Atlas.Plugin.Localization.Language,
-  Atlas.Text.Entities;
+  Atlas.Text.Entities,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -724,7 +725,7 @@ end;
 
 class function TAtlasCallDiagram.KeyOf(const AItem: TAtlasHierarchyItem): string;
 begin
-  Result := UpperCase(AItem.FileName) + '|' + IntToStr(AItem.Line) + '|' + IntToStr(AItem.Character) + '|' +
+  Result := TPathKeys.KeyOf(AItem.FileName) + '|' + IntToStr(AItem.Line) + '|' + IntToStr(AItem.Character) + '|' +
     UpperCase(AItem.Name);
 end;
 

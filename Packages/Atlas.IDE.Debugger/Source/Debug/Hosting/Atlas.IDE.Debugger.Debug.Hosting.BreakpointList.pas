@@ -52,6 +52,7 @@ uses
   ToolsAPI,
   Atlas.Text.AppData,
   Atlas.Text.PascalScan.MethodToggle,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
@@ -168,14 +169,14 @@ var
   mText: string;
   mPlace: TAtlasMethodPlace;
 begin
-  if not APlaces.TryGetValue(AFileName.ToLower, mPlaces) then
+  if not APlaces.TryGetValue(TPathKeys.KeyOf(AFileName), mPlaces) then
   begin
     mPlaces := nil;
     if TAtlasIdeFiles.SourceText(AFileName, mText) then
     begin
       mPlaces := TAtlasMethodToggle.Places(mText);
     end;
-    APlaces.Add(AFileName.ToLower, mPlaces);
+    APlaces.Add(TPathKeys.KeyOf(AFileName), mPlaces);
   end;
   Result := '';
   if TAtlasMethodToggle.BodyAt(mPlaces, ALine - 1, mPlace) then
@@ -194,7 +195,7 @@ begin
   mFileName := AFileName.Replace('/', PathDelim);
   for mProblem in AProblems do
   begin
-    if (mProblem.Line = ALine - 1) and SameText(mProblem.FileName.Replace('/', PathDelim), mFileName) then
+    if (mProblem.Line = ALine - 1) and TPathKeys.Same(mProblem.FileName, mFileName) then
     begin
       AProblem := mProblem;
       Exit(True);

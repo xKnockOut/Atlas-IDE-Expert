@@ -54,7 +54,8 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 { TAtlasMeaningAnswer }
 
@@ -120,7 +121,7 @@ begin
   begin
     mHit := AAnswer.Hits[mIndex];
     mGroup := High(Result.Groups);
-    while (mGroup >= 0) and not SameText(Result.Groups[mGroup].FileName, mHit.FileName) do
+    while (mGroup >= 0) and not TPathKeys.Same(Result.Groups[mGroup].FileName, mHit.FileName) do
     begin
       Dec(mGroup);
     end;

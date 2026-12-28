@@ -43,7 +43,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
+  System.Math,
+  Atlas.Text.PathKeys;
 
 { TAtlasRunToColumnFlow }
 
@@ -60,12 +61,12 @@ end;
 class function TAtlasRunToColumnFlow.StillThere(const ARow: TAtlasRunToRow; const AFileName: string;
   ATopRow: Integer): Boolean;
 begin
-  Result := SameText(ARow.FileName, AFileName) and (ARow.TopRow = ATopRow);
+  Result := TPathKeys.Same(ARow.FileName, AFileName) and (ARow.TopRow = ATopRow);
 end;
 
 class function TAtlasRunToColumnFlow.SameHover(AHovering: Boolean; const AHover, ARow: TAtlasRunToRow): Boolean;
 begin
-  Result := AHovering and SameText(AHover.FileName, ARow.FileName) and (AHover.Line = ARow.Line);
+  Result := AHovering and TPathKeys.Same(AHover.FileName, ARow.FileName) and (AHover.Line = ARow.Line);
 end;
 
 class function TAtlasRunToColumnFlow.TipDue(AShown: Boolean; ANow, ASince, ADelay: UInt64): Boolean;

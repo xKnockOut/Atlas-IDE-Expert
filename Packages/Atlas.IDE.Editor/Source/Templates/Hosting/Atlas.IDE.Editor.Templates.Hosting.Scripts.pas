@@ -86,7 +86,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.Templates.Hosting.Settings,
   Atlas.IDE.Editor.Templates.Hosting.Texts,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 /// <summary>Skriptsprachen der Skripte einer Vorlage.</summary>
 function ScriptLanguages(const ATemplate: IOTACodeTemplate): TArray<string>;
@@ -250,8 +251,7 @@ begin
   for mIndex := AServices.CodeObjectCount - 1 downto 0 do
   begin
     mTemplate := AServices.CodeObjects[mIndex];
-    if (mTemplate <> nil) and SameText(ExcludeTrailingPathDelimiter(ExtractFileDir(mTemplate.FileName)),
-      ExcludeTrailingPathDelimiter(AFolder)) then
+    if (mTemplate <> nil) and TPathKeys.Same(ExtractFileDir(mTemplate.FileName), AFolder) then
     begin
       Result := Result + [mIndex];
     end;

@@ -49,6 +49,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Problems.Explanation;
 
@@ -114,7 +115,7 @@ end;
 
 class function TAtlasCompilerFixes.KeyOf(const AFileName: string; ALine: Integer; const ACode: string): string;
 begin
-  Result := LowerCase(AFileName.Replace('/', '\')) + '|' + IntToStr(ALine) + '|' + UpperCase(ACode);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine) + '|' + UpperCase(ACode);
 end;
 
 class function TAtlasCompilerFixes.SafeKeys(const AAnswerJson: string): TArray<string>;

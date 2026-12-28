@@ -211,7 +211,8 @@ uses
   System.Math,
   System.RegularExpressions,
   System.Generics.Collections,
-  Atlas.Text.Defines;
+  Atlas.Text.Defines,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Länge eines Laufwerksstamms („C:\“): Sein Schrägstrich bleibt stehen.</summary>
@@ -824,7 +825,7 @@ var
   mKey, mName: string;
   mNames: TDictionary<string, Boolean>;
 begin
-  mKey := UpperCase(TAtlasPathCheck.Combine(AFolder, ''));
+  mKey := TPathKeys.KeyOf(TAtlasPathCheck.Combine(AFolder, ''));
   if not FFolders.TryGetValue(mKey, mNames) then
   begin
     mNames := TDictionary<string, Boolean>.Create;
@@ -832,12 +833,12 @@ begin
     begin
       for mName in FList(TAtlasPathCheck.Combine(AFolder, '')) do
       begin
-        mNames.AddOrSetValue(UpperCase(mName), True);
+        mNames.AddOrSetValue(TPathKeys.KeyOf(mName), True);
       end;
     end;
     FFolders.Add(mKey, mNames);
   end;
-  Result := mNames.ContainsKey(UpperCase(AFileName));
+  Result := mNames.ContainsKey(TPathKeys.KeyOf(AFileName));
 end;
 
 type
@@ -958,7 +959,7 @@ var
 begin
   for mEach in AFolders do
   begin
-    if (Trim(mEach) <> '') and SameText(ExcludeTrailingPathDelimiter(mEach), ExcludeTrailingPathDelimiter(AFolder)) then
+    if (Trim(mEach) <> '') and TPathKeys.Same(mEach, AFolder) then
     begin
       Exit(True);
     end;
@@ -1315,11 +1316,11 @@ var
   mUsed: TAtlasUsedUnit;
   mUse: TAtlasSymbolUse;
 begin
-  if FVisited.ContainsKey(UpperCase(ASource)) then
+  if FVisited.ContainsKey(TPathKeys.KeyOf(ASource)) then
   begin
     Exit;
   end;
-  FVisited.Add(UpperCase(ASource), True);
+  FVisited.Add(TPathKeys.KeyOf(ASource), True);
   if not ReadText(ASource, mText) then
   begin
     Inc(FResult.Unreadable);
@@ -1365,11 +1366,11 @@ begin
       FIncludeMissing := True;
       Continue;
     end;
-    if FVisited.ContainsKey(UpperCase(mCandidate)) then
+    if FVisited.ContainsKey(TPathKeys.KeyOf(mCandidate)) then
     begin
       Continue;
     end;
-    FVisited.Add(UpperCase(mCandidate), True);
+    FVisited.Add(TPathKeys.KeyOf(mCandidate), True);
     if not ReadText(mCandidate, mText) then
     begin
       Continue;

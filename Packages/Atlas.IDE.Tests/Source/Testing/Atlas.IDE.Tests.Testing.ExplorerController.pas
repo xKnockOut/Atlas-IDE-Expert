@@ -164,8 +164,8 @@ type
 implementation
 
 uses
-  System.Math,
   System.DateUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.FailureDebug,
@@ -181,7 +181,7 @@ uses
 
 function KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 /// <summary>Index von AProject in AProjects (Groß-/Kleinschreibung gleich); -1 ohne.</summary>
@@ -237,13 +237,20 @@ begin
   Result := TAtlasIdeTestLists.Instance;
 end;
 
-/// <summary>Datei an Zeile ALine (0-basiert) öffnen.</summary>
+/// <summary>Datei an Zeile ALine (0-basiert) öffnen; ohne Zeile (negativ) am Anfang.</summary>
 procedure OpenAt(const AFileName: string; ALine: Integer);
+var
+  mLine: Integer;
 begin
+  mLine := ALine;
+  if mLine < 0 then
+  begin
+    mLine := 0;
+  end;
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure
     begin
-      TAtlasIdeNavigation.GoToLocation(AFileName, ALine, 0);
+      TAtlasIdeNavigation.GoToLocation(AFileName, mLine, 0);
     end);
 end;
 
@@ -580,7 +587,7 @@ begin
   mNode := TAtlasIdeExplorerCauses.Representative(ANode, FNodes, StatusInput(FProject).Cases, FRefs);
   if (mNode >= 0) and (mNode <= High(FNodes)) and (FNodes[mNode].FileName <> '') then
   begin
-    OpenAt(FNodes[mNode].FileName, Max(FNodes[mNode].Line, 0));
+    OpenAt(FNodes[mNode].FileName, FNodes[mNode].Line);
   end;
 end;
 
@@ -738,7 +745,7 @@ var
 begin
   for mRef in FRefs do
   begin
-    if SameText(mRef.FileName, AFileName) then
+    if TPathKeys.Same(mRef.FileName, AFileName) then
     begin
       FTicker.MarkDirty;
       Exit;

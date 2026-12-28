@@ -39,6 +39,8 @@ type
     /// <summary>Leere Ablage.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Schlüssel von APin, ohne Groß-/Kleinschreibung bei Projekt und Datei.</summary>
+    class function KeyOf(const APin: TAtlasDebugPin): string; static;
     /// <inheritdoc/>
     function Add(const APin: TAtlasDebugPin): Boolean;
     /// <inheritdoc/>
@@ -71,6 +73,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Hover.DebugValue;
 
 { TAtlasDebugPins }
@@ -91,16 +94,22 @@ begin
   inherited Destroy;
 end;
 
+class function TAtlasDebugPins.KeyOf(const APin: TAtlasDebugPin): string;
+begin
+  Result := TPathKeys.KeyOf(APin.Project) + #0 + TPathKeys.KeyOf(APin.FileName) + #0 + IntToStr(APin.Line) + #0 +
+    APin.Expression;
+end;
+
 function TAtlasDebugPins.IndexOf(const APin: TAtlasDebugPin): Integer;
 var
   mKey: string;
   mIndex: Integer;
 begin
   Result := -1;
-  mKey := APin.Key;
+  mKey := KeyOf(APin);
   for mIndex := 0 to FItems.Count - 1 do
   begin
-    if FItems[mIndex].Key = mKey then
+    if KeyOf(FItems[mIndex]) = mKey then
     begin
       Exit(mIndex);
     end;
@@ -114,7 +123,7 @@ begin
   Result := 0;
   for mPin in FItems do
   begin
-    if SameText(mPin.Project, AProject) then
+    if TPathKeys.Same(mPin.Project, AProject) then
     begin
       Inc(Result);
     end;
@@ -140,8 +149,8 @@ begin
   if Result then
   begin
     FItems.Delete(mIndex);
-    FValues.Remove(APin.Key);
-    FPrevious.Remove(APin.Key);
+    FValues.Remove(KeyOf(APin));
+    FPrevious.Remove(KeyOf(APin));
   end;
 end;
 
@@ -158,7 +167,8 @@ begin
   try
     for mPin in FItems do
     begin
-      if SameText(mPin.Project, AProject) and SameText(mPin.FileName, AFileName) and mKnown.Add(mPin.Line) then
+      if TPathKeys.Same(mPin.Project, AProject) and TPathKeys.Same(mPin.FileName, AFileName) and
+        mKnown.Add(mPin.Line) then
       begin
         mLines.Add(mPin.Line);
       end;
@@ -170,7 +180,8 @@ begin
     begin
       for mPin in FItems do
       begin
-        if (mPin.Line = mLine) and SameText(mPin.Project, AProject) and SameText(mPin.FileName, AFileName) then
+        if (mPin.Line = mLine) and TPathKeys.Same(mPin.Project, AProject) and
+          TPathKeys.Same(mPin.FileName, AFileName) then
         begin
           Result[mCount] := mPin;
           Inc(mCount);
@@ -193,7 +204,7 @@ begin
   mCount := 0;
   for mPin in FItems do
   begin
-    if SameText(mPin.Project, AProject) then
+    if TPathKeys.Same(mPin.Project, AProject) then
     begin
       Result[mCount] := mPin;
       Inc(mCount);
@@ -302,19 +313,19 @@ begin
   begin
     mItem.State := TAtlasInlineValueState.Ready;
     mItem.Text := TAtlasDebugExpression.Shorten(AText, cMaxText);
-    mItem.Changed := FPrevious.TryGetValue(APin.Key, mPrevious) and (mPrevious <> mItem.Text);
+    mItem.Changed := FPrevious.TryGetValue(KeyOf(APin), mPrevious) and (mPrevious <> mItem.Text);
   end
   else
   begin
     mItem.State := TAtlasInlineValueState.Failed;
     mItem.Text := '?';
   end;
-  FValues.AddOrSetValue(APin.Key, mItem);
+  FValues.AddOrSetValue(KeyOf(APin), mItem);
 end;
 
 function TAtlasDebugPins.ValueOf(const APin: TAtlasDebugPin): TAtlasInlineValueItem;
 begin
-  if not FValues.TryGetValue(APin.Key, Result) then
+  if not FValues.TryGetValue(KeyOf(APin), Result) then
   begin
     Result := Default(TAtlasInlineValueItem);
     Result.Name := APin.Expression;
@@ -325,7 +336,7 @@ end;
 
 function TAtlasDebugPins.Evaluated(const APin: TAtlasDebugPin): Boolean;
 begin
-  Result := FValues.ContainsKey(APin.Key);
+  Result := FValues.ContainsKey(KeyOf(APin));
 end;
 
 end.

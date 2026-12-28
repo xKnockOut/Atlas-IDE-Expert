@@ -164,6 +164,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Vcl.Controls.FilterBar,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.EmptyNote,
@@ -490,7 +491,7 @@ procedure TAtlasProblemsFrame.KeepInView(const ABefore: string);
 var
   mSelected: Integer;
 begin
-  if SameText(ABefore, FView.ActiveFile) or (FList.Items.Count = 0) then
+  if TPathKeys.Same(ABefore, FView.ActiveFile) or (FList.Items.Count = 0) then
   begin
     Exit;
   end;

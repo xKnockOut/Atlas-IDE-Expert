@@ -77,7 +77,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Anchors.Line;
+  Atlas.Text.Anchors.Line,
+  Atlas.Text.PathKeys;
 
 { TAtlasQuickTrack }
 
@@ -88,7 +89,7 @@ begin
   begin
     Exit;
   end;
-  if not SameText(FileName, AFileName) then
+  if not TPathKeys.Same(FileName, AFileName) then
   begin
     FileName := AFileName;
     Text := AText;
@@ -126,7 +127,7 @@ end;
 class function TAtlasQuickColumnPlan.SameRow(AWndA: NativeUInt; ALineA: Integer; const AFileA: string;
   AWndB: NativeUInt; ALineB: Integer; const AFileB: string): Boolean;
 begin
-  Result := (AWndA = AWndB) and (ALineA = ALineB) and SameText(AFileA, AFileB);
+  Result := (AWndA = AWndB) and (ALineA = ALineB) and TPathKeys.Same(AFileA, AFileB);
 end;
 
 class function TAtlasQuickColumnPlan.IsLineNumberStage(AFirstStage: Boolean; ALeft, AWidth,

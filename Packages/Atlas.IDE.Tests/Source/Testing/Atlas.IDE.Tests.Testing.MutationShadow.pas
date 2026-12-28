@@ -138,7 +138,8 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Text.Chars,
-  Atlas.Text.PascalScan;
+  Atlas.Text.PascalScan,
+  Atlas.Text.PathKeys;
 
 const
   cBreak = #13#10;
@@ -1003,7 +1004,7 @@ begin
       function(const AValue: string): string
       begin
         Result := TAtlasMutationShadows.Absolute(mBase, AValue);
-        if SameText(Result, mUnitFile) then
+        if TPathKeys.Same(Result, mUnitFile) then
         begin
           Result := mTarget;
         end;

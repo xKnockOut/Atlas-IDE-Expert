@@ -85,7 +85,7 @@ type
     /// <summary>Schaltet die Einstellung AKey aus und merkt den alten Wert in AStep.</summary>
     class function RunSetting(const AKey: string; out AStep: TStep; out ADetail: string): Boolean; static;
     /// <summary>Nimmt AStep zurück (Kommentar, Teameintrag oder Einstellung); False, wenn es nicht mehr geht.</summary>
-    function UndoStep(const AStep: TStep): Boolean;
+    class function UndoStep(const AStep: TStep): Boolean; static;
     /// <summary>Text zur Ablehnung ARefusal (kein Projekt, außerhalb, schon ausgeblendet).</summary>
     class function RefusalText(ARefusal: TAtlasHideRefusal): string; static;
     /// <summary>Begründung, warum der Eintrag in die Teamdatei nicht ging.</summary>
@@ -130,6 +130,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
@@ -301,7 +302,7 @@ begin
   ADetail := '';
   mText := '';
   mView := TAtlasEditorBuffer.TopSourceView;
-  if (mView <> nil) and AnsiSameText(mView.Buffer.FileName, AChoice.Target.FileName) then
+  if (mView <> nil) and TPathKeys.Same(mView.Buffer.FileName, AChoice.Target.FileName) then
   begin
     mText := TAtlasEditorBuffer.Text(mView.Buffer);
   end;
@@ -463,7 +464,7 @@ begin
   AStep := Default(TStep);
   Result := False;
   mView := TAtlasEditorBuffer.TopSourceView;
-  if (mView = nil) or not AnsiSameText(mView.Buffer.FileName, APlan.Target.FileName) or mView.Buffer.IsReadOnly then
+  if (mView = nil) or not TPathKeys.Same(mView.Buffer.FileName, APlan.Target.FileName) or mView.Buffer.IsReadOnly then
   begin
     ADetail := TAtlasHideTexts.Fmt(TAtlasHideTextId.HideFailed, [ExtractFileName(APlan.Target.FileName)]);
     Exit;
@@ -486,7 +487,7 @@ begin
   Result := True;
 end;
 
-function TAtlasIdeHide.UndoStep(const AStep: TStep): Boolean;
+class function TAtlasIdeHide.UndoStep(const AStep: TStep): Boolean;
 var
   mView: IOTAEditView;
   mText, mReverted: string;
@@ -498,7 +499,7 @@ begin
     TAtlasHideKind.LineComment, TAtlasHideKind.FileComment:
       begin
         mView := TAtlasEditorBuffer.TopSourceView;
-        if (mView = nil) or not AnsiSameText(mView.Buffer.FileName, AStep.FileName) then
+        if (mView = nil) or not TPathKeys.Same(mView.Buffer.FileName, AStep.FileName) then
         begin
           Exit;
         end;

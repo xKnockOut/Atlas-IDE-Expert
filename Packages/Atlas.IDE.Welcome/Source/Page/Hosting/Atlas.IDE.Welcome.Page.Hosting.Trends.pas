@@ -138,6 +138,7 @@ uses
   System.UITypes,
   System.DateUtils,
   Vcl.Themes,
+  Atlas.Text.PathKeys,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
@@ -348,7 +349,7 @@ begin
     FView := FSource.View;
   end;
   // Anderes Projekt: der gewählte Punkt gehört zum alten.
-  if not SameText(mOldProject, FView.Project) then
+  if not TPathKeys.Same(mOldProject, FView.Project) then
   begin
     FChosenBuild := 0;
   end;

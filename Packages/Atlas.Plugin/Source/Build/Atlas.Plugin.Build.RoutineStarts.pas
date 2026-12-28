@@ -36,7 +36,8 @@ type
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Text.PathKeys;
 
 function BeginsRoutine(const ALine: string): Boolean;
 var
@@ -92,7 +93,7 @@ var
   mKey: string;
   mText: string;
 begin
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if FStarts.TryGetValue(mKey, Result) then
   begin
     Exit;

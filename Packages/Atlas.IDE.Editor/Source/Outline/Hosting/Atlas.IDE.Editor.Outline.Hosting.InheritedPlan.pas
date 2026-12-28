@@ -88,6 +88,8 @@ type
     /// <summary>Klassen und Interfaces der Gliederung, die einen Vorfahr haben können, in Baumreihenfolge.
     /// </summary>
     class function TypesOf(const ANodes: TAtlasOutlineNodes): TArray<Integer>; static;
+    /// <summary>Namen der Typen aus TypesOf ohne Typparameter, wie der Server sie erwartet.</summary>
+    class function TypeNames(const ANodes: TAtlasOutlineNodes): TArray<string>; static;
     /// <summary>Antwort von atlas.server.inheritedMembers für ATypeName; False ohne gültige Antwort.</summary>
     class function FromJson(const ATypeName, AText: string; out AResult: TAtlasOutlineInherited): Boolean; static;
     /// <summary>ARows mit den geerbten Zeilen aus AInherited unter ihren Typen; AExtras beschreibt sie.</summary>
@@ -352,6 +354,20 @@ begin
     begin
       Result := Result + [mIndex];
     end;
+  end;
+end;
+
+class function TAtlasOutlineInheritedPlan.TypeNames(const ANodes: TAtlasOutlineNodes): TArray<string>;
+var
+  mTypes: TArray<Integer>;
+  mIndex: Integer;
+begin
+  mTypes := TypesOf(ANodes);
+  Result := nil;
+  SetLength(Result, Length(mTypes));
+  for mIndex := 0 to High(mTypes) do
+  begin
+    Result[mIndex] := TTextNames.WithoutGenerics(ANodes[mTypes[mIndex]].Name);
   end;
 end;
 

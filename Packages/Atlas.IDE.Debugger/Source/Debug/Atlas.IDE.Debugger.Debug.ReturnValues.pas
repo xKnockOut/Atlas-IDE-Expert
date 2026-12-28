@@ -75,6 +75,7 @@ uses
   System.Math,
   System.StrUtils,
   Atlas.Text.PascalScan.MethodToggle,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.RunTo;
 
 type
@@ -171,7 +172,7 @@ var
   mEntry: TAtlasReturnEntry;
 begin
   Result := '';
-  if not FVisible or (ALine <> FLine) or not SameText(AFileName, FFileName) then
+  if not FVisible or (ALine <> FLine) or not TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit;
   end;
@@ -375,7 +376,7 @@ begin
   Result := False;
   for mIndex := 0 to ACount - 1 do
   begin
-    if (AWatches[mIndex].EndLine = AWatch.EndLine) and SameText(AWatches[mIndex].FileName, AWatch.FileName) then
+    if (AWatches[mIndex].EndLine = AWatch.EndLine) and TPathKeys.Same(AWatches[mIndex].FileName, AWatch.FileName) then
     begin
       Exit(True);
     end;

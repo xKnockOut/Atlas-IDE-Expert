@@ -140,6 +140,7 @@ implementation
 uses
   System.IOUtils,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.TextFile,
@@ -476,7 +477,7 @@ begin
   for mIndex := 0 to mModule.ModuleFileCount - 1 do
   begin
     if Supports(mModule.ModuleFileEditors[mIndex], IOTASourceEditor, mSource) and
-      SameText(mSource.FileName, AFileName) then
+      TPathKeys.Same(mSource.FileName, AFileName) then
     begin
       mSource.MarkModified;
     end;
@@ -485,7 +486,7 @@ end;
 
 class function TAtlasIdeStatusLines.Key(const AFileName: string): string;
 begin
-  Result := AnsiUpperCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 procedure TAtlasIdeStatusLines.Refresh;
@@ -519,7 +520,7 @@ begin
       FSources.Report(cTexts[TIdeStatusLinesText.SavedAs].Fmt([ExtractFileName(AFileName), mTarget.Text]));
     end;
   end;
-  if SameText(AFileName, FActiveFile) then
+  if TPathKeys.Same(AFileName, FActiveFile) then
   begin
     RefreshFile;
   end;

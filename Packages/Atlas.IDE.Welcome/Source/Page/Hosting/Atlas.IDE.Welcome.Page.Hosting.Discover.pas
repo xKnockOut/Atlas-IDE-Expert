@@ -166,6 +166,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 const
@@ -189,7 +190,7 @@ end;
 
 procedure TAtlasDiscoverPicture.Load(const AFileName: string);
 begin
-  if SameFileName(AFileName, FFileName) then
+  if TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit;
   end;

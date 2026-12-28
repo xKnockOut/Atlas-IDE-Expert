@@ -81,6 +81,7 @@ uses
   Winapi.Windows,
   System.Types,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Designer.Forms.Contract.Layers,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
@@ -317,7 +318,7 @@ var
   mRoot: TComponent;
 begin
   Result := (FUndoFile <> '') and TAtlasDesignerAccess.Current(mEditor, mRoot) and
-    SameText(mEditor.FileName, FUndoFile);
+    TPathKeys.Same(mEditor.FileName, FUndoFile);
 end;
 
 class function TAtlasIdeDesignerLayers.HasTarget: Boolean;

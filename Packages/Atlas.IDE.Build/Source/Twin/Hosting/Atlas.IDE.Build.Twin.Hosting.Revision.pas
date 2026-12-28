@@ -86,6 +86,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 const
   /// <summary>Anhängsel von svnversion: lokal geändert, umgeschaltet, unvollständig. Sie wechseln ohne neuen Stand.
   /// </summary>
@@ -181,7 +184,7 @@ end;
 
 procedure TAtlasTwinRevisionWatch.Describe(const AFolder: string; var AState: TAtlasTwinAutoState);
 begin
-  if not SameText(AFolder, FFolder) then
+  if not TPathKeys.Same(AFolder, FFolder) then
   begin
     Enter(AFolder);
   end;

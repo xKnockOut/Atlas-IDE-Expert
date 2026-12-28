@@ -72,6 +72,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 { TAtlasFileChange }
 
 class function TAtlasFileChange.Create(const AFileName: string; AKind: TAtlasFileChangeKind): TAtlasFileChange;
@@ -103,7 +106,7 @@ var
   mKey: string;
   mKnown: TAtlasFileChange;
 begin
-  mKey := AnsiLowerCase(AFileName);
+  mKey := TPathKeys.KeyOf(AFileName);
   if not FPending.TryGetValue(mKey, mKnown) then
   begin
     FPending.Add(mKey, TAtlasFileChange.Create(AFileName, AKind));
@@ -183,18 +186,18 @@ class function TAtlasWatchedChanges.IsWatched(const AFileName: string): Boolean;
 const
   cExtensions: array[0..6] of string = ('.pas', '.inc', '.dpr', '.dpk', '.dfm', '.dproj', '.groupproj');
 var
-  mExtension, mLower: string;
+  mExtension, mKey: string;
   mCandidate: string;
 begin
-  mLower := AnsiLowerCase(AFileName);
-  if (Pos('\.git\', mLower) > 0) or (Pos('\__history\', mLower) > 0) or (Pos('\__recovery\', mLower) > 0) then
+  mKey := TPathKeys.KeyOf(AFileName);
+  if (Pos('\.GIT\', mKey) > 0) or (Pos('\__HISTORY\', mKey) > 0) or (Pos('\__RECOVERY\', mKey) > 0) then
   begin
     Exit(False);
   end;
-  mExtension := ExtractFileExt(mLower);
+  mExtension := ExtractFileExt(mKey);
   for mCandidate in cExtensions do
   begin
-    if mExtension = mCandidate then
+    if SameText(mExtension, mCandidate) then
     begin
       Exit(True);
     end;

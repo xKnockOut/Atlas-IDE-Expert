@@ -103,6 +103,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.Text.Json;
 
@@ -139,7 +140,7 @@ begin
   begin
     Exit;
   end;
-  mKey := LowerCase(AFileName + '|' + AMember);
+  mKey := TPathKeys.KeyOf(AFileName) + LowerCase('|' + AMember);
   if (FEnums <> nil) and FEnums.TryGetValue(mKey, Result) then
   begin
     Exit;

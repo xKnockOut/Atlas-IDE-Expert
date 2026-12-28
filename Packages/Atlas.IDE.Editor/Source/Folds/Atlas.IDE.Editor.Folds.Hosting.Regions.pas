@@ -86,6 +86,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Settings,
@@ -168,7 +169,7 @@ procedure TAtlasIdeRegionFolds.Opened(const AFileName: string);
 begin
   if Enabled and (Mode in [TAtlasRegionFoldMode.Collapse, TAtlasRegionFoldMode.Expand]) then
   begin
-    FPending.AddOrSetValue(LowerCase(AFileName), True);
+    FPending.AddOrSetValue(TPathKeys.KeyOf(AFileName), True);
     // Die geöffnete Datei ist meist gleich die aktive Ansicht.
     FTimer.Enabled := False;
     FTimer.Enabled := True;
@@ -191,7 +192,7 @@ begin
   begin
     Exit;
   end;
-  mName := LowerCase(mView.Buffer.FileName);
+  mName := TPathKeys.KeyOf(mView.Buffer.FileName);
   if not FPending.ContainsKey(mName) then
   begin
     Exit;

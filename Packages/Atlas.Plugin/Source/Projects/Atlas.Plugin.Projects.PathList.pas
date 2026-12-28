@@ -67,7 +67,8 @@ implementation
 
 uses
   System.StrUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.PathKeys;
 
 const
   cMacroStart = '$(';
@@ -389,7 +390,7 @@ begin
   begin
     mLimit := Length(APath);
   end;
-  while (Result < mLimit) and SameText(AFolder[Result], APath[Result]) do
+  while (Result < mLimit) and TPathKeys.Same(AFolder[Result], APath[Result]) do
   begin
     Inc(Result);
   end;

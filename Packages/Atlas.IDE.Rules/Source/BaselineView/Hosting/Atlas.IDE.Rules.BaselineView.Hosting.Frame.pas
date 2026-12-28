@@ -166,6 +166,7 @@ implementation
 
 uses
   Winapi.Windows,
+  Atlas.Text.PathKeys,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.Menus,
@@ -488,7 +489,7 @@ begin
     mBox.ItemIndex := -1;
     for mProject in AFrame.FState.Session.Projects do
     begin
-      if SameText(mProject, AFrame.FState.Session.Project) then
+      if TPathKeys.Same(mProject, AFrame.FState.Session.Project) then
       begin
         mBox.ItemIndex := mBox.Items.IndexOf(ExtractFileName(mProject));
       end;
@@ -582,7 +583,7 @@ end;
 
 function OpenKey(const ARow: TAtlasBaselineRow): string;
 begin
-  Result := IntToStr(Ord(ARow.Kind)) + #1 + LowerCase(ARow.Rule) + #1 + LowerCase(ARow.Path);
+  Result := IntToStr(Ord(ARow.Kind)) + #1 + LowerCase(ARow.Rule) + #1 + TPathKeys.KeyOf(ARow.Path);
 end;
 
 procedure RememberOpen(AFrame: TBaselineFrame);

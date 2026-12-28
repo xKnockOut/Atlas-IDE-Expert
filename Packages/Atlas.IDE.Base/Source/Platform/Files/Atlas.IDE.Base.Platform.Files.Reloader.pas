@@ -67,6 +67,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Winapi.Windows,
   Atlas.Plugin.Settings.Access,
@@ -262,7 +263,7 @@ begin
     mEditor := AModule.ModuleFileEditors[mIndex];
     if Supports(mEditor, IOTASourceEditor, Result) then
     begin
-      if SameText(mEditor.FileName, AModule.FileName) then
+      if TPathKeys.Same(mEditor.FileName, AModule.FileName) then
       begin
         Exit;
       end;
@@ -295,7 +296,7 @@ begin
   for mIndex := 0 to mServices.ModuleCount - 1 do
   begin
     mEditor := SourceEditorOf(mServices.Modules[mIndex]);
-    if (mEditor <> nil) and SameText(mEditor.FileName, AFileName) then
+    if (mEditor <> nil) and TPathKeys.Same(mEditor.FileName, AFileName) then
     begin
       Exit(mServices.Modules[mIndex]);
     end;

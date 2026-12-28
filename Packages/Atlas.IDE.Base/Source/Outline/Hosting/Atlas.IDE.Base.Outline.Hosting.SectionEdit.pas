@@ -40,6 +40,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Outline.VisibilitySections,
@@ -81,7 +82,7 @@ var
   mCursor: TOTAEditPos;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
-  if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, AFileName) or
+  if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, AFileName) or
     mView.Buffer.IsReadOnly then
   begin
     Exit;

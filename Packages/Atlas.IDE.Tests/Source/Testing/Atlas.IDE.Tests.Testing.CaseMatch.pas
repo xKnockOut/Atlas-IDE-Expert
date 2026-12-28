@@ -58,6 +58,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.DUnitX.CommandLine,
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris;
 
 const
@@ -357,7 +358,7 @@ begin
     begin
       if SameText(ExtractFileExt(mFileName), '.pas') and
         InAnyScope(ChangeFileExt(TTextUris.FileNameOf(mFileName), ''), mScopes) and
-        mSeen.TryAdd(AnsiLowerCase(mFileName), True) then
+        mSeen.TryAdd(TPathKeys.KeyOf(mFileName), True) then
       begin
         mFound.Add(mFileName);
       end;

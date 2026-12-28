@@ -51,6 +51,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Profile;
 
@@ -121,7 +122,7 @@ procedure TAtlasTestsProfileSection.Act(const AFileName: string);
 var
   mTests: TArray<TAtlasCoveredTest>;
 begin
-  if not SameText(AFileName, FShownFile) or not Assigned(FParts.Run) then
+  if not TPathKeys.Same(AFileName, FShownFile) or not Assigned(FParts.Run) then
   begin
     Exit;
   end;

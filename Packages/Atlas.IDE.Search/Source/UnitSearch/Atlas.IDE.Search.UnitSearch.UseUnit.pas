@@ -65,7 +65,8 @@ implementation
 
 uses
   Atlas.IDE.Search.UnitSearch.Model,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cArrow = ' → ';
@@ -180,14 +181,14 @@ begin
     begin
       if AInfo.Cycles[mIndex].FileName <> '' then
       begin
-        mCycles.AddOrSetValue(LowerCase(AInfo.Cycles[mIndex].FileName), mIndex);
+        mCycles.AddOrSetValue(TPathKeys.KeyOf(AInfo.Cycles[mIndex].FileName), mIndex);
       end;
       mCycles.AddOrSetValue('#' + LowerCase(AInfo.Cycles[mIndex].Name), mIndex);
     end;
     for mIndex := 0 to High(AEntries) do
     begin
       Result[mIndex].InUses := InUses(AInfo, AEntries[mIndex].Name);
-      if not mCycles.TryGetValue(LowerCase(AEntries[mIndex].FileName), mCycle) and
+      if not mCycles.TryGetValue(TPathKeys.KeyOf(AEntries[mIndex].FileName), mCycle) and
         not mCycles.TryGetValue('#' + LowerCase(AEntries[mIndex].Name), mCycle) then
       begin
         mCycle := -1;

@@ -45,7 +45,7 @@ uses
 
 procedure TAtlasBookmarksPlanTests.KeyNormalizesPath;
 begin
-  Assert.AreEqual('c:\p\src\a.pas', TAtlasBookmarksPlan.Key('  C:/P/Src\A.pas '));
+  Assert.AreEqual('C:\P\SRC\A.PAS', TAtlasBookmarksPlan.Key('  C:/P/Src\A.pas '));
   Assert.AreEqual('', TAtlasBookmarksPlan.Key(''));
 end;
 

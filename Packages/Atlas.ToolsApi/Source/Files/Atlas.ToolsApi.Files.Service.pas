@@ -74,6 +74,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Lsp.Uris,
   Atlas.ToolsApi.Editor.Buffer;
@@ -92,7 +93,7 @@ begin
   end;
   for mIndex := 0 to mServices.ModuleCount - 1 do
   begin
-    if SameText(mServices.Modules[mIndex].FileName, AFileName) then
+    if TPathKeys.Same(mServices.Modules[mIndex].FileName, AFileName) then
     begin
       Exit(mServices.Modules[mIndex]);
     end;
@@ -156,7 +157,7 @@ begin
     for mFileIndex := 0 to mModule.ModuleFileCount - 1 do
     begin
       mEditor := mModule.ModuleFileEditors[mFileIndex];
-      if SameText(mEditor.FileName, AFileName) and Supports(mEditor, IOTAEditBuffer, Result) then
+      if TPathKeys.Same(mEditor.FileName, AFileName) and Supports(mEditor, IOTAEditBuffer, Result) then
       begin
         Exit;
       end;
@@ -237,7 +238,7 @@ begin
   for mIndex := 0 to mModule.ModuleFileCount - 1 do
   begin
     if Supports(mModule.ModuleFileEditors[mIndex], IOTAFormEditor, mEditor) and
-      SameText(mEditor.FileName, AFormFile) and (mEditor.GetRootComponent <> nil) then
+      TPathKeys.Same(mEditor.FileName, AFormFile) and (mEditor.GetRootComponent <> nil) then
     begin
       Result := True;
     end;
@@ -367,7 +368,7 @@ begin
   end;
   for mIndex := 0 to mGroup.ProjectCount - 1 do
   begin
-    if SameFileName(mGroup.Projects[mIndex].FileName, AProjectFile) then
+    if TPathKeys.Same(mGroup.Projects[mIndex].FileName, AProjectFile) then
     begin
       Exit(mGroup.Projects[mIndex]);
     end;
@@ -398,7 +399,7 @@ begin
   end;
   for mIndex := 0 to mGroup.ProjectCount - 1 do
   begin
-    if (mGroup.Projects[mIndex].FileName <> '') and not SameFileName(mGroup.Projects[mIndex].FileName, mActive) then
+    if (mGroup.Projects[mIndex].FileName <> '') and not TPathKeys.Same(mGroup.Projects[mIndex].FileName, mActive) then
     begin
       Result := Result + [mGroup.Projects[mIndex].FileName];
     end;

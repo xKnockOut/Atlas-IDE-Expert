@@ -766,11 +766,8 @@ begin
 end;
 
 function TAtlasIdeSelectionBar.CanUndo: Boolean;
-var
-  mEditor: IOTAFormEditor;
-  mRoot: TComponent;
 begin
-  Result := TAtlasDesignerAccess.Current(mEditor, mRoot) and FHistory.CanUndo(mEditor.FileName);
+  Result := (FHistory.LastFile <> '') and TAtlasDesignerAccess.IsCurrentForm(FHistory.LastFile);
 end;
 
 procedure TAtlasIdeSelectionBar.Undo;

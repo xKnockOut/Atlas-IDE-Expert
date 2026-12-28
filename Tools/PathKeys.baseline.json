@@ -1,0 +1,94 @@
+{
+  "Atlas.Common.Checks.FindingsCache": {
+    "count": 1,
+    "reason": "Anfang eines Dateinamens bis „-“, kein Ordner"
+  },
+  "Atlas.Common.Documents.Uris": {
+    "count": 1,
+    "reason": "Schlüssel von URIs: Laufwerk und Zeichen der URI, eigener Vergleich TDocumentUris.SameFile"
+  },
+  "Atlas.Common.Findings.Output.Ci": {
+    "count": 1,
+    "reason": "Fingerabdruck für GitLab; ein anderer Schlüssel meldete alle bekannten Befunde neu"
+  },
+  "Atlas.Common.Monitor.Results": {
+    "count": 1,
+    "reason": "Suche nach Text im Dateinamen"
+  },
+  "Atlas.Common.Pascal.UsesGroups": {
+    "count": 1,
+    "reason": "Suche nach einem Ordnernamen im Text"
+  },
+  "Atlas.Common.RuntimeFiles.SystemFiles": {
+    "count": 1,
+    "reason": "Name einer System-DLL ohne Pfad, Tabelle in Kleinschreibung"
+  },
+  "Atlas.Common.Sbom.PackageUrl": {
+    "count": 1,
+    "reason": "purl verlangt Kleinschreibung"
+  },
+  "Atlas.Common.Updates.SourceBuild": {
+    "count": 2,
+    "reason": "Dateinamen ohne Ordner (.map zum Package)"
+  },
+  "Atlas.IDE.Build.Twin.Hosting.Snapshot": {
+    "count": 1,
+    "reason": "Blieb der Pfad beim Kürzen unverändert? Kein Vergleich zweier Dateien"
+  },
+  "Atlas.IDE.Tests.Testing.AssertLine": {
+    "count": 1,
+    "reason": "Suche des Dateinamens in einer Zeile des Aufrufstapels"
+  },
+  "Atlas.IDE.Tests.Testing.Traces": {
+    "count": 7,
+    "reason": "Einträge sind Dateien oder Registry-Schlüssel, Reihenfolge des Berichts"
+  },
+  "Atlas.IDE.Welcome.Page.Backup": {
+    "count": 3,
+    "reason": "Pfade in der Registry, keine Dateien"
+  },
+  "Atlas.Plugin.Build.TwinSnapshot": {
+    "count": 1,
+    "reason": "Laufwerk allein (\"C:\"), keine Datei"
+  },
+  "Atlas.Plugin.LocalHistory.Abandoned": {
+    "count": 1,
+    "reason": "Dateiname ohne Ordner gegen festen Namen"
+  },
+  "Atlas.Plugin.Settings.Transfer.Shared": {
+    "count": 1,
+    "reason": "Suche des Ordners in einem längeren Text, Positionen müssen passen"
+  },
+  "Atlas.Text.DocFolders": {
+    "count": 2,
+    "reason": "Ordner im Dokumentbaum, keine Dateien"
+  },
+  "Atlas.Text.Files": {
+    "count": 1,
+    "reason": "Kreis in Verknüpfungen: unter Linux zählt die Schreibweise"
+  },
+  "Atlas.Text.PortablePaths": {
+    "count": 1,
+    "reason": "Anfang des Pfads; das Zeichen danach prüft die Funktion selbst (ein Trenner oder das Ende)"
+  },
+  "Atlas.Text.Uris": {
+    "count": 2,
+    "reason": "Laufwerksbuchstabe"
+  },
+  "Atlas.VersionControl.Repository.Internals.Text": {
+    "count": 1,
+    "reason": "Git und Subversion unterscheiden unter Linux die Schreibweise"
+  },
+  "Core.MergeRisks": {
+    "count": 1,
+    "reason": "Ende eines Ordners („Src/“ laut git), nicht der Anfang"
+  },
+  "Rules.Builtin.Flow.DerefBeforeNilCheck": {
+    "count": 1,
+    "reason": "Ausdruck im Syntaxbaum (A.B.C), keine Datei"
+  },
+  "Rules.Builtin.ProjectSourceLayout": {
+    "count": 1,
+    "reason": "Unit-Name gegen Dateinamen ohne Ordner"
+  }
+}

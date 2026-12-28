@@ -70,6 +70,7 @@ implementation
 uses
   System.Math,
   System.Generics.Defaults,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Messages,
   Atlas.Plugin.Build.FollowUps;
@@ -123,7 +124,7 @@ type
 
 function IdentityOf(const AMessage: TAtlasCompilerMessage): string;
 begin
-  Result := AnsiLowerCase(AMessage.FileName) + #1 + AnsiUpperCase(AMessage.Code) + #1 + AMessage.Text;
+  Result := TPathKeys.KeyOf(AMessage.FileName) + #1 + AnsiUpperCase(AMessage.Code) + #1 + AMessage.Text;
 end;
 
 function PlaceOf(const AMessage: TAtlasCompilerMessage): string;
@@ -134,7 +135,7 @@ end;
 
 function CompareMessages(const ALeft, ARight: TAtlasCompilerMessage): Integer;
 begin
-  Result := CompareStr(AnsiLowerCase(ALeft.FileName), AnsiLowerCase(ARight.FileName));
+  Result := CompareStr(TPathKeys.KeyOf(ALeft.FileName), TPathKeys.KeyOf(ARight.FileName));
   if Result = 0 then
   begin
     Result := ALeft.Line - ARight.Line;
@@ -285,7 +286,7 @@ begin
   mCount := 0;
   for mIndex := FBuilds.Count - 1 downto 0 do
   begin
-    if AnsiSameText(FBuilds[mIndex].Project, AProject) then
+    if TPathKeys.Same(FBuilds[mIndex].Project, AProject) then
     begin
       Inc(mCount);
       if mCount > cMaxBuilds then
@@ -304,7 +305,7 @@ begin
   mCount := 0;
   for mIndex := FBuilds.Count - 1 downto 0 do
   begin
-    if AnsiSameText(FBuilds[mIndex].Project, AProject) and (FBuilds[mIndex].Target = ATarget) then
+    if TPathKeys.Same(FBuilds[mIndex].Project, AProject) and (FBuilds[mIndex].Target = ATarget) then
     begin
       Inc(mCount);
       if mCount > cKeptMessages then
@@ -330,7 +331,7 @@ begin
     mOldest := mProjects[High(mProjects)];
     for mIndex := FBuilds.Count - 1 downto 0 do
     begin
-      if AnsiSameText(FBuilds[mIndex].Project, mOldest) then
+      if TPathKeys.Same(FBuilds[mIndex].Project, mOldest) then
       begin
         FBuilds.Delete(mIndex);
       end;
@@ -359,7 +360,7 @@ begin
     mKnown := False;
     for mProject in Result do
     begin
-      mKnown := mKnown or AnsiSameText(mProject, FBuilds[mIndex].Project);
+      mKnown := mKnown or TPathKeys.Same(mProject, FBuilds[mIndex].Project);
     end;
     if not mKnown then
     begin
@@ -375,7 +376,7 @@ begin
   Result := nil;
   for mIndex := FBuilds.Count - 1 downto 0 do
   begin
-    if AnsiSameText(FBuilds[mIndex].Project, AProject) then
+    if TPathKeys.Same(FBuilds[mIndex].Project, AProject) then
     begin
       Result := Result + [FBuilds[mIndex]];
     end;
@@ -408,7 +409,7 @@ begin
   Result := -1;
   for mIndex := Min(ABefore, ABuilds.Count) - 1 downto 0 do
   begin
-    if AnsiSameText(ABuilds[mIndex].Project, AProject) and (ABuilds[mIndex].Target = ATarget) then
+    if TPathKeys.Same(ABuilds[mIndex].Project, AProject) and (ABuilds[mIndex].Target = ATarget) then
     begin
       Exit(mIndex);
     end;
@@ -500,7 +501,7 @@ end;
 function GroupKeyOf(AGrouping: TAtlasMessageGrouping; const AItem: TAtlasReportItem): string;
 begin
   case AGrouping of
-    TAtlasMessageGrouping.ByUnit: Result := AnsiLowerCase(AItem.Message.FileName);
+    TAtlasMessageGrouping.ByUnit: Result := TPathKeys.KeyOf(AItem.Message.FileName);
     TAtlasMessageGrouping.ByCode: Result := AnsiUpperCase(AItem.Message.Code);
   else
     Result := IntToStr(Ord(AItem.Message.Severity));
@@ -616,7 +617,7 @@ begin
   mCurrent := nil;
   for mIndex := ABuilds.Count - 1 downto 0 do
   begin
-    mKnown := not AnsiSameText(ABuilds[mIndex].Project, AProject);
+    mKnown := not TPathKeys.Same(ABuilds[mIndex].Project, AProject);
     for mTarget in mSeen do
     begin
       mKnown := mKnown or (mTarget = ABuilds[mIndex].Target);

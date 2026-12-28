@@ -89,6 +89,7 @@ uses
   Winapi.ShellAPI,
   System.Classes,
   Vcl.ExtCtrls,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Documentation.Contract,
   Atlas.ToolsApi.Editor.Navigation,
@@ -157,8 +158,9 @@ type
     procedure Later(ASlow: Boolean);
     /// <summary>Sind andere Projekte offen als beim letzten Aufruf? Merkt sich den neuen Stand.</summary>
     function NewProjects: Boolean;
-    /// <summary>Baum zeigen, warten oder nach der Frist das unbekannte Projekt melden.</summary>
-    function Step(const ATree: TAtlasDocTreeInfo): TAtlasDocTreeWaitStep;
+    /// <summary>Baum zeigen, warten oder nach der Frist das unbekannte Projekt melden. ACovers: Der Baum passt zum
+    /// erwarteten Projekt; zählt nur, wenn der Server ihn nicht noch rechnet.</summary>
+    function Step(const ATree: TAtlasDocTreeInfo; ACovers: Boolean): TAtlasDocTreeWaitStep;
     /// <summary>Steht die Meldung „Projekt dem Server nicht bekannt“? Dann ersetzt keine Nachfrage sie durch
     /// „Doku wird geladen …“.</summary>
     function ProjectUnknown: Boolean;
@@ -619,7 +621,7 @@ begin
     Exit;
   end;
   mCaret := FCaret();
-  if not mCaret.Present or (SameText(mCaret.FileName, FFile) and (mCaret.Line = FLine)) then
+  if not mCaret.Present or (TPathKeys.Same(mCaret.FileName, FFile) and (mCaret.Line = FLine)) then
   begin
     Exit;
   end;
@@ -663,14 +665,14 @@ begin
   end;
 end;
 
-function TDocTreePoll.Step(const ATree: TAtlasDocTreeInfo): TAtlasDocTreeWaitStep;
+function TDocTreePoll.Step(const ATree: TAtlasDocTreeInfo; ACovers: Boolean): TAtlasDocTreeWaitStep;
 begin
-  // Covers nur ohne "pending" fragen: Ein rechnender Server liefert noch keine Projekte.
+  // ACovers zählt nur ohne "pending": Ein rechnender Server liefert noch keine Projekte.
   if ATree.Pending then
   begin
     Exit(FWait.Step(True, False));
   end;
-  Result := FWait.Step(False, ATree.Covers(ExpectedProject));
+  Result := FWait.Step(False, ACovers);
 end;
 
 function TDocTreePoll.ProjectUnknown: Boolean;
@@ -813,7 +815,7 @@ begin
   // wird geladen …“ bleibt stehen, gleich wieder fragen. Einen älteren Baum nur zeigen, solange keiner da ist;
   // sonst klappte jede Nachfrage den Baum zu. Nach der Frist (#114) steht statt dessen, dass der Server das Projekt
   // nicht kennt, und das Fenster fragt langsamer.
-  mStep := FTreePoll.Step(mTree);
+  mStep := FTreePoll.Step(mTree, FServices.Protocol.Covers(mTree, ExpectedProject));
   mWait := mStep <> TAtlasDocTreeWaitStep.Show;
   if (mStep = TAtlasDocTreeWaitStep.Unknown) and not FHasTree then
   begin

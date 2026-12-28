@@ -83,6 +83,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Text.Uris;
 
 { TAtlasUnitRenameEvent }
@@ -125,7 +126,7 @@ begin
     mSeen := False;
     for mKnown in Result do
     begin
-      if SameText(mKnown, mFileName) then
+      if TPathKeys.Same(mKnown, mFileName) then
       begin
         mSeen := True;
       end;
@@ -220,7 +221,7 @@ begin
   begin
     for mScope in AScopeFiles do
     begin
-      if SameText(mFileName, mScope) then
+      if TPathKeys.Same(mFileName, mScope) then
       begin
         Inc(Result);
         Break;
@@ -264,7 +265,7 @@ begin
   end;
   for mItem in FItems do
   begin
-    if SameText(mItem.OldFile, AEvent.OldFile) and SameText(mItem.NewFile, AEvent.NewFile) then
+    if TPathKeys.Same(mItem.OldFile, AEvent.OldFile) and TPathKeys.Same(mItem.NewFile, AEvent.NewFile) then
     begin
       Exit;
     end;

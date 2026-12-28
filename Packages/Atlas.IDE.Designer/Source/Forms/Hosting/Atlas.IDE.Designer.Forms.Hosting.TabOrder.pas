@@ -126,6 +126,7 @@ uses
   Vcl.Forms,
   ToolsAPI,
   DesignIntf,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
@@ -626,7 +627,7 @@ begin
     end;
     Exit;
   end;
-  if not SameText(mEditor.FileName, FFile) then
+  if not TPathKeys.Same(mEditor.FileName, FFile) then
   begin
     FormChanged(mEditor.FileName);
   end;
@@ -708,7 +709,7 @@ begin
   mRestore := FClicks.Restore;
   mCount := FClicks.Count;
   FClicks.Reset;
-  if not TAtlasDesignerAccess.Current(mEditor, mRoot) or not SameText(mEditor.FileName, FFile) then
+  if not TAtlasDesignerAccess.Current(mEditor, mRoot) or not TPathKeys.Same(mEditor.FileName, FFile) then
   begin
     Update;
     Exit;

@@ -25,6 +25,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits;
 
@@ -58,6 +59,11 @@ type
     /// <summary>Kleinste Änderung einer Datei, die ihren Text AOld in ANew überführt (ein Bereich); bei gleichen Texten
     /// ein leerer Bereich am Textende.</summary>
     class function Between(const AFileName, AOld, ANew: string): TLspWorkspaceEdit; static;
+    /// <summary>AEdit ohne die Änderungen an AProject (.dproj) und seiner Hauptdatei (.dpr, .dpk).</summary>
+    class function WithoutProject(const AEdit: TLspWorkspaceEdit; const AProject: string): TLspWorkspaceEdit; static;
+    /// <summary>Eintrag von AFileName in den Kodierungen von AEdit; False ohne.</summary>
+    class function TryEncodingOf(const AEdit: TLspWorkspaceEdit; const AFileName: string;
+      out AEncoding: TAtlasTextFileContent): Boolean; static;
   end;
 
 implementation
@@ -68,6 +74,7 @@ uses
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
@@ -377,6 +384,40 @@ begin
   Result.Files := [Default(TLspFileEdits)];
   Result.Files[0].FileName := AFileName;
   Result.Files[0].Edits := [mTextEdit];
+end;
+
+class function TLspEdits.WithoutProject(const AEdit: TLspWorkspaceEdit; const AProject: string): TLspWorkspaceEdit;
+var
+  mFileEdits: TLspFileEdits;
+begin
+  Result := AEdit;
+  Result.Files := nil;
+  for mFileEdits in AEdit.Files do
+  begin
+    if not TPathKeys.Same(mFileEdits.FileName, AProject) and
+      not TPathKeys.Same(mFileEdits.FileName, ChangeFileExt(AProject, '.dpr')) and
+      not TPathKeys.Same(mFileEdits.FileName, ChangeFileExt(AProject, '.dpk')) then
+    begin
+      Result.Files := Result.Files + [mFileEdits];
+    end;
+  end;
+end;
+
+class function TLspEdits.TryEncodingOf(const AEdit: TLspWorkspaceEdit; const AFileName: string;
+  out AEncoding: TAtlasTextFileContent): Boolean;
+var
+  mEncoding: TLspFileEncoding;
+begin
+  AEncoding := Default(TAtlasTextFileContent);
+  Result := False;
+  for mEncoding in AEdit.Encodings do
+  begin
+    if TPathKeys.Same(mEncoding.FileName, AFileName) then
+    begin
+      AEncoding := mEncoding.Encoding;
+      Result := True;
+    end;
+  end;
 end;
 
 initialization

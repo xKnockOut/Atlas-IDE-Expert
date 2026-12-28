@@ -41,6 +41,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Overview.Hosting.Texts,
   Atlas.ToolsApi.Debugger.Services,
@@ -121,7 +122,7 @@ begin
   for mIndex := 0 to mServices.SourceBkptCount - 1 do
   begin
     mBreakpoint := mServices.SourceBkpts[mIndex];
-    if (mBreakpoint <> nil) and SameText(mBreakpoint.FileName, AFileName) and (mBreakpoint.LineNumber > 0) then
+    if (mBreakpoint <> nil) and TPathKeys.Same(mBreakpoint.FileName, AFileName) and (mBreakpoint.LineNumber > 0) then
     begin
       Result := Result + [TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Breakpoint, mBreakpoint.LineNumber - 1,
         1, TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewBreakpoint))];

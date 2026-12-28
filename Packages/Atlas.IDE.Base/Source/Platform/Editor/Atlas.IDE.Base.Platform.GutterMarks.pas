@@ -230,6 +230,7 @@ implementation
 
 uses
   System.UITypes,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.CodeSnippet,
   Winapi.Windows,
   Atlas.ToolsApi.Editor.Snapshot,
@@ -481,7 +482,7 @@ begin
     if PtInRect(mRow.Gutter, Point(AX, AY)) then
     begin
       // Nur, wenn die Zeile noch dort steht: gleiche Datei, nicht gescrollt.
-      if not SameText(mRow.FileName, mView.Buffer.FileName) or (mRow.TopRow <> mView.TopRow) then
+      if not TPathKeys.Same(mRow.FileName, mView.Buffer.FileName) or (mRow.TopRow <> mView.TopRow) then
       begin
         Exit;
       end;
@@ -607,7 +608,7 @@ begin
   TAtlasIdeStyle.Apply(FTip, FHover.Screen);
   mAt := Point(FHover.Screen.Right + cTipGap, FHover.Screen.Bottom + 2);
   // Codeausschnitt aus dem Text des letzten Blicks auf den oberen Editor (ungespeicherte Änderungen inklusive).
-  if mLayer.TipCode(mFileName, mLine) and SameText(FTracker.FileName, mFileName) then
+  if mLayer.TipCode(mFileName, mLine) and TPathKeys.Same(FTracker.FileName, mFileName) then
   begin
     mCode := TAtlasCodeSnippets.Cut(FTracker.Text, mLine);
     if not mCode.IsEmpty then
@@ -723,7 +724,7 @@ begin
       CheckHover;
       Exit;
     end;
-    if FHover.Active and (FHover.Layer = mFound) and SameText(FHover.Row.FileName, mRow.FileName) and
+    if FHover.Active and (FHover.Layer = mFound) and TPathKeys.Same(FHover.Row.FileName, mRow.FileName) and
       (FHover.Row.Line = mRow.Line) then
     begin
       Exit;

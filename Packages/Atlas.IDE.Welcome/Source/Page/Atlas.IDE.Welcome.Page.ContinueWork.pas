@@ -115,6 +115,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary.Json;
 
@@ -200,7 +201,7 @@ begin
   mTab := TAtlasWorkTab.Create(AFileName, ALine, ACol);
   mTab.Changed := True;
   mTab.ChangedAt := FHost.NowUtc;
-  FChanges.AddOrSetValue(AnsiUpperCase(mTab.FileName), mTab);
+  FChanges.AddOrSetValue(TPathKeys.KeyOf(mTab.FileName), mTab);
 end;
 
 procedure TAtlasContinueWork.Activated;

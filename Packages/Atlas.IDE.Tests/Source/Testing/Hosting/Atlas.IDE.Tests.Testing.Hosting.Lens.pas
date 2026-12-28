@@ -114,6 +114,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Hide,
@@ -146,7 +147,7 @@ var
   mView: IOTAEditView;
 begin
   mView := TAtlasEditorBuffer.TopView;
-  Result := (mView <> nil) and (mView.Buffer <> nil) and SameText(mView.Buffer.FileName, AFileName) and
+  Result := (mView <> nil) and (mView.Buffer <> nil) and TPathKeys.Same(mView.Buffer.FileName, AFileName) and
     (mView.TopRow = ATopRow);
 end;
 
@@ -380,7 +381,7 @@ end;
 
 procedure TAtlasIdeTestsLens.SyncPainted;
 begin
-  if (Length(FPainted) <> FModel.Count) or not SameText(FPaintedFile, FModel.FileName) then
+  if (Length(FPainted) <> FModel.Count) or not TPathKeys.Same(FPaintedFile, FModel.FileName) then
   begin
     FPainted := nil;
     SetLength(FPainted, FModel.Count);
@@ -397,7 +398,7 @@ begin
   AItem := Default(TAtlasTestLensItem);
   Result := -1;
   mLineState := AContext.LineState;
-  if not FModel.Wanted or not SameText(AContext.FileName, FModel.FileName) or (mLineState = nil) or
+  if not FModel.Wanted or not TPathKeys.Same(AContext.FileName, FModel.FileName) or (mLineState = nil) or
     (AContext.EditView = nil) or (AContext.EditView.Buffer = nil) then
   begin
     Exit;

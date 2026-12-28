@@ -123,6 +123,7 @@ implementation
 
 uses
   System.Math,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Uris;
 
 { TAtlasPathTrace }
@@ -140,7 +141,7 @@ end;
 
 class function TAtlasPathTrace.KeyOf(const AFileName: string; const AProblem: TAtlasProblem): string;
 begin
-  Result := LowerCase(AFileName) + '|' + AProblem.Code + '|' + IntToStr(AProblem.StartLine) + ':' +
+  Result := TPathKeys.KeyOf(AFileName) + '|' + AProblem.Code + '|' + IntToStr(AProblem.StartLine) + ':' +
     IntToStr(AProblem.StartCharacter) + '|' + AProblem.Message;
 end;
 
@@ -157,11 +158,11 @@ function TAtlasPathTrace.InFile(const AStep: TAtlasProblemStep; const AFileName:
 begin
   if AStep.Uri = '' then
   begin
-    Result := SameText(FFileName, AFileName);
+    Result := TPathKeys.Same(FFileName, AFileName);
   end
   else
   begin
-    Result := SameText(TLspUris.ToPath(AStep.Uri), AFileName);
+    Result := TPathKeys.Same(TLspUris.ToPath(AStep.Uri), AFileName);
   end;
 end;
 

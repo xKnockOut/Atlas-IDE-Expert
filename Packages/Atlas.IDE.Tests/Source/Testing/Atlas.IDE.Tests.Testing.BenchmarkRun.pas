@@ -113,6 +113,7 @@ uses
   System.DateUtils,
   Atlas.Text.DUnitX,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -215,7 +216,7 @@ var
   mKey: string;
   mStore: TAtlasBenchmarkStore;
 begin
-  mKey := AnsiLowerCase(AProject);
+  mKey := TPathKeys.KeyOf(AProject);
   if FStores.TryGetValue(mKey, Result) then
   begin
     Exit;
@@ -240,7 +241,7 @@ var
 begin
   for mKey in FKept do
   begin
-    if mKey = AnsiLowerCase(AProject) then
+    if mKey = TPathKeys.KeyOf(AProject) then
     begin
       Exit;
     end;

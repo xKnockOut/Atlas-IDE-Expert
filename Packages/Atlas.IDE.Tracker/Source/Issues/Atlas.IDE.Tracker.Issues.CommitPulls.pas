@@ -108,6 +108,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tracker.Issues.CommitPullPlan,
   Atlas.IDE.Tracker.Issues.GitHubCommitPulls;
 
@@ -157,7 +158,7 @@ var
   mNow: TDateTime;
 begin
   mNow := FHooks.Now();
-  if not SameText(AFolder, FOriginFolder) or (Abs(mNow - FOriginAt) * cSecondsPerDay >= cOriginSeconds) then
+  if not TPathKeys.Same(AFolder, FOriginFolder) or (Abs(mNow - FOriginAt) * cSecondsPerDay >= cOriginSeconds) then
   begin
     FOrigin := FHooks.Origin(AFolder);
     FOriginFolder := AFolder;

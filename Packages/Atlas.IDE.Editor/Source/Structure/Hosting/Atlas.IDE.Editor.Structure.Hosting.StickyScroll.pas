@@ -124,12 +124,12 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
   Atlas.Plugin.Editor.Elements,
@@ -173,8 +173,8 @@ type
     /// <summary>Ausgeblendete Elemente (#628).</summary>
     FElements: IAtlasEditorElements;
     FFileName: string;
-    FStamp: Cardinal;
-    FNodes: TAtlasOutlineNodes;
+    /// <summary>Stand der Gliederung, aus dem Zeilen und Paare stammen; Stamp 0 = neu laden.</summary>
+    FOutline: TAtlasOutlineSnapshot;
     FLines: TArray<string>;
     /// <summary>Paar-Token je Zeile von FLines (#1229).</summary>
     FPairs: TArray<TArray<TAtlasPairToken>>;
@@ -375,8 +375,7 @@ end;
 procedure TStickyState.Clear;
 begin
   FFileName := '';
-  FStamp := 0;
-  FNodes := nil;
+  FOutline := Default(TAtlasOutlineSnapshot);
   FLines := nil;
   FPairs := nil;
   FBranches := nil;
@@ -408,8 +407,8 @@ begin
   mSnapshot := TAtlasIdeOutlineCache.Refresh(mView);
   case FPlan.Refresh(mSnapshot.Status in [TAtlasOutlineStatus.NoFile, TAtlasOutlineStatus.NoServer],
     mSnapshot.Status = TAtlasOutlineStatus.Waiting,
-    not SameText(mSnapshot.FileName, FFileName) or (mSnapshot.Stamp <> FStamp), mView.TopRow - 1 <> FPaintedTop,
-    (FPaintedRows > 0) or (Length(FNodes) > 0)) of
+    not TPathKeys.Same(mSnapshot.FileName, FFileName) or (mSnapshot.Stamp <> FOutline.Stamp),
+    mView.TopRow - 1 <> FPaintedTop, (FPaintedRows > 0) or (Length(FOutline.Nodes) > 0)) of
     TAtlasStickyRefresh.Clear:
       begin
         mShown := FPaintedRows > 0;
@@ -422,8 +421,7 @@ begin
     TAtlasStickyRefresh.Reload:
       begin
         FFileName := mSnapshot.FileName;
-        FStamp := mSnapshot.Stamp;
-        FNodes := mSnapshot.Nodes;
+        FOutline := mSnapshot;
         FLines := TTextLines.SplitLines(mSnapshot.Text);
         AnalyzePairs(mSnapshot.Text);
         ReadSyntax;
@@ -467,7 +465,7 @@ begin
   try
     mView := Context.EditView;
     mHeight := Rect.Bottom - Rect.Top;
-    if (mView = nil) or (mView.Buffer = nil) or not SameText(Context.FileName, FFileName) or (mHeight <= 0) then
+    if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(Context.FileName, FFileName) or (mHeight <= 0) then
     begin
       Exit;
     end;
@@ -560,7 +558,7 @@ begin
   end;
   mSettings := TAtlasStructureSettings.Current;
   mBranches := FPlan.LongBranches(FBranches, mSettings.StickyScrollBlockMinLines);
-  FRows := FPlan.Rows(TAtlasStickySource.Create(FNodes, FLines, mBranches,
+  FRows := FPlan.Rows(TAtlasStickySource.Create(FOutline.Nodes, FLines, mBranches,
     FPlan.Kinds * TAtlasStickyLimits.cOutlineKinds), ATop, FMaxLines,
     TAtlasEditorBuffer.TabWidth(AView.Buffer));
   FRowsTop := ATop;
@@ -619,7 +617,7 @@ var
 begin
   ARow := Default(TAtlasStickyRow);
   // Nur der Kopf, der so gezeichnet steht: gleiche Datei, nicht gescrollt (wie beim Klick).
-  Result := FOn and SameText(FFileName, AFileName) and (ATopRow - 1 = FPaintedTop) and RowAt(AX, AY, mRow);
+  Result := FOn and TPathKeys.Same(FFileName, AFileName) and (ATopRow - 1 = FPaintedTop) and RowAt(AX, AY, mRow);
   if Result then
   begin
     ARow := FRows[mRow];
@@ -813,7 +811,7 @@ var
 begin
   // Dieselben Bedingungen wie PaintLine: Was hier zählt, übermalt der Kopf auch.
   Result := 0;
-  if not FOn or (FFileName = '') or not SameText(AContext.FileName, FFileName) then
+  if not FOn or (FFileName = '') or not TPathKeys.Same(AContext.FileName, FFileName) then
   begin
     Exit;
   end;
@@ -830,7 +828,7 @@ procedure TStickyState.EditorScrolled(const Editor: TWinControl; const Direction
 begin
   try
     // Senkrecht verschiebt sich der Kopf; waagerecht seine Einrückung. Beides sofort ganz neu, nicht erst im Takt.
-    if not FOn or ((FPaintedRows = 0) and (Length(FNodes) = 0)) then
+    if not FOn or ((FPaintedRows = 0) and (Length(FOutline.Nodes) = 0)) then
     begin
       Exit;
     end;
@@ -902,7 +900,7 @@ begin
     end;
     // Nur, wenn die Köpfe noch so stehen: gleiche Datei, nicht gescrollt.
     mView := TAtlasEditorBuffer.ActiveView;
-    if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, FFileName) or
+    if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, FFileName) or
       (mView.TopRow - 1 <> FPaintedTop) then
     begin
       Exit;
@@ -942,7 +940,7 @@ begin
   FMaxLines := FPlan.ClampLines(mStructure.StickyScrollMaxLines);
   StickyShown := FOn;
   // Paarfarben an oder aus: beim nächsten Takt neu analysieren.
-  FStamp := 0;
+  FOutline.Stamp := 0;
   FRowsTop := -1;
   if not FOn then
   begin
@@ -957,7 +955,7 @@ end;
 procedure TStickyState.ThemeChanged;
 begin
   // Farbschema (Hintergrund, Syntaxfarben) beim nächsten Takt neu lesen: Die IDE schreibt es mit dem Wechsel.
-  FStamp := 0;
+  FOutline.Stamp := 0;
   FRowsTop := -1;
   // Der abgetastete Hintergrund ist der des alten Themas; bis zum nächsten Abtasten die eigene Zeile nehmen.
   FBackKnown := False;
@@ -1041,7 +1039,7 @@ begin
     Exit;
   end;
   mState := TStickyState(FState);
-  Result := mState.FOn and (mState.FPaintedRows > 0) and SameText(mState.FFileName, AFileName) and
+  Result := mState.FOn and (mState.FPaintedRows > 0) and TPathKeys.Same(mState.FFileName, AFileName) and
     mState.FPlan.HasColumn(mState.FTaperColumns, AColumn);
 end;
 

@@ -368,7 +368,8 @@ uses
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Reporting,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 {$SCOPEDENUMS ON}
 
@@ -673,7 +674,7 @@ var
   mIndex: Integer;
 begin
   // FNV-1a über den Ordner; ein Mutexname darf außer nach „Local\“ keinen Backslash enthalten.
-  mKey := UpperCase(ExcludeTrailingPathDelimiter(AFolder));
+  mKey := TPathKeys.KeyOf(AFolder);
   mHash := cFnvOffset;
   for mIndex := 1 to Length(mKey) do
   begin

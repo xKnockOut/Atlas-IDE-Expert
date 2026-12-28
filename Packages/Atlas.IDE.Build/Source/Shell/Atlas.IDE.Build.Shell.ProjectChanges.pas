@@ -34,6 +34,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.VersionControl,
@@ -77,10 +78,10 @@ begin
   end;
   for mProject in TAtlasIdeFiles.GroupProjectFiles do
   begin
-    if not GOpened.ContainsKey(LowerCase(mProject)) and TAtlasIdeFiles.SourceText(mProject, mText) and
+    if not GOpened.ContainsKey(TPathKeys.KeyOf(mProject)) and TAtlasIdeFiles.SourceText(mProject, mText) and
       (mText <> '') then
     begin
-      GOpened.Add(LowerCase(mProject), mText);
+      GOpened.Add(TPathKeys.KeyOf(mProject), mText);
     end;
   end;
 end;
@@ -90,7 +91,7 @@ function OpenedBaseline(const AProject: string): TAtlasProjectBaseline;
 begin
   Result := Default(TAtlasProjectBaseline);
   Result.Source := TAtlasProjectBaselineSource.Opened;
-  Result.Found := (GOpened <> nil) and GOpened.TryGetValue(LowerCase(AProject), Result.Text);
+  Result.Found := (GOpened <> nil) and GOpened.TryGetValue(TPathKeys.KeyOf(AProject), Result.Text);
 end;
 
 /// <summary>Stand im Repository (Git HEAD, SVN BASE); im Hintergrund.</summary>

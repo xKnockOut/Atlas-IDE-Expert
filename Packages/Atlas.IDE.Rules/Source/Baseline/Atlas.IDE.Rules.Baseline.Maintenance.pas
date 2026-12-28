@@ -72,6 +72,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Rules.Baseline.Texts,
   Atlas.Plugin.Settings.Baseline;
@@ -250,7 +251,7 @@ begin
   begin
     Exit;
   end;
-  if SameText(AProject, CurrentProject) and (BaselineFile <> '') then
+  if TPathKeys.Same(AProject, CurrentProject) and (BaselineFile <> '') then
   begin
     Exit(BaselineFile);
   end;

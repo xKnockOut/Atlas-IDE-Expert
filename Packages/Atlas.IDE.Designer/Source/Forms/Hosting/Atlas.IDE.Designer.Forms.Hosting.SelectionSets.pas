@@ -108,7 +108,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 const
   cKeyPriority = 50;
@@ -246,7 +247,7 @@ var
   mFile: string;
   mSets: IAtlasSelectionSets;
 begin
-  mFile := UpperCase(StoreFile(AFormFile));
+  mFile := TPathKeys.KeyOf(StoreFile(AFormFile));
   if FStores.TryGetValue(mFile, Result) then
   begin
     Exit;
@@ -269,7 +270,7 @@ var
   mSets: IAtlasSelectionSets;
 begin
   mSets := Store(AFormFile);
-  if not mSets.Changed or FKept.ContainsKey(UpperCase(StoreFile(AFormFile))) then
+  if not mSets.Changed or FKept.ContainsKey(TPathKeys.KeyOf(StoreFile(AFormFile))) then
   begin
     Exit;
   end;
@@ -316,7 +317,7 @@ begin
   mRenamed := nil;
   for mPair in FSeen do
   begin
-    if (mPair.Key.Owner = ARoot) and SameText(mPair.Value.Key, AFormFile) and
+    if (mPair.Key.Owner = ARoot) and TPathKeys.Same(mPair.Value.Key, AFormFile) and
       not SameText(mPair.Key.Name, mPair.Value.Value) then
     begin
       mRenamed := mRenamed + [TPair<TComponent, string>.Create(mPair.Key, mPair.Value.Value)];

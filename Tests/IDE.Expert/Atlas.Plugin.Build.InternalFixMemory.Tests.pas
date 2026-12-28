@@ -217,7 +217,7 @@ begin
   mFirst := FMemory.Text;
   FMemory.Load(mFirst);
   Assert.AreEqual(mFirst, FMemory.Text);
-  Assert.IsTrue(Pos('c:\p\a.dproj', mFirst) < Pos('c:\p\b.dproj', mFirst));
+  Assert.IsTrue(Pos('C:\P\A.DPROJ', mFirst) < Pos('C:\P\B.DPROJ', mFirst));
 end;
 
 initialization

@@ -80,9 +80,8 @@ type
     FFont: TAtlasEditorFont;
     FRequest: Integer;
     FAsk: TAtlasExitPointAsk;
-    // Stand der Hervorhebung: Datei, Pufferstand, Zeilen und Antwort.
-    FFileName: string;
-    FVersion: Cardinal;
+    // Stand der Hervorhebung: Datei und Pufferstand, Zeilen und Antwort.
+    FLoaded: TAtlasEditorSnapshot;
     FLines: TArray<string>;
     FTabWidth: Integer;
     FSet: TAtlasExitPointSet;
@@ -247,13 +246,12 @@ end;
 /// <summary>Neuer Text in ASnapshot: Die alte Antwort gilt nicht mehr.</summary>
 procedure TAtlasIdeExitPoints.Load(const AView: IOTAEditView; const ASnapshot: TAtlasEditorSnapshot);
 begin
-  if (ASnapshot.Version = FVersion) and SameText(ASnapshot.FileName, FFileName) then
+  if FLoaded.Matches(ASnapshot.FileName, ASnapshot.Version) then
   begin
     Exit;
   end;
   Forget;
-  FFileName := ASnapshot.FileName;
-  FVersion := ASnapshot.Version;
+  FLoaded := ASnapshot;
   FLines := TTextLines.SplitLines(ASnapshot.Text);
   FTabWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
 end;
@@ -277,7 +275,8 @@ begin
     Exit;
   end;
   // Je Wort eine Anfrage: Cursorbewegungen innerhalb des Worts ändern den Schlüssel nicht.
-  Result := FAsk.Due(TAtlasExitPointAsk.KeyOf(FFileName, FVersion, ALine, mStart, AExceptions, ALoops), cIdleTicks);
+  Result := FAsk.Due(TAtlasExitPointAsk.KeyOf(FLoaded.FileName, FLoaded.Version, ALine, mStart, AExceptions, ALoops),
+    cIdleTicks);
 end;
 
 procedure ReadCaret(const AView: IOTAEditView; out ALine, ACharacter: Integer);
@@ -349,8 +348,7 @@ end;
 procedure TAtlasIdeExitPoints.Clear;
 begin
   FSet := Default(TAtlasExitPointSet);
-  FFileName := '';
-  FVersion := 0;
+  FLoaded := Default(TAtlasEditorSnapshot);
   FLines := nil;
   FAsk.ForgetAsked;
 end;
@@ -359,7 +357,7 @@ procedure TAtlasIdeExitPoints.Accept(ARequest: Integer; const AFileName: string;
   const ASet: TAtlasExitPointSet);
 begin
   // Nur die jüngste Antwort und nur für den Text, nach dem gefragt wurde.
-  if (ARequest <> FRequest) or not SameText(AFileName, FFileName) or (AVersion <> FVersion) then
+  if (ARequest <> FRequest) or not FLoaded.Matches(AFileName, AVersion) then
   begin
     Exit;
   end;
@@ -390,7 +388,7 @@ begin
     Exit;
   end;
   mSnapshot := TAtlasEditorSnapshots.Get(mView);
-  if not SameText(mSnapshot.FileName, FFileName) or (mSnapshot.Version <> FVersion) then
+  if not FLoaded.Matches(mSnapshot.FileName, mSnapshot.Version) then
   begin
     Exit;
   end;
@@ -548,11 +546,11 @@ begin
     Exit;
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
-  mSession.Sync(FFileName, AText);
+  mSession.Sync(FLoaded.FileName, AText);
   FWorkers.Prune;
   Inc(FRequest);
-  mWorker := Asker(mSession, TAtlasExitPointAsk.Arguments(TLspSession.PathToUri(FFileName), ALine, ACharacter,
-    AExceptions, ALoops), FRequest, FFileName, FVersion);
+  mWorker := Asker(mSession, TAtlasExitPointAsk.Arguments(TLspSession.PathToUri(FLoaded.FileName), ALine, ACharacter,
+    AExceptions, ALoops), FRequest, FLoaded.FileName, FLoaded.Version);
   FWorkers.Start(mWorker);
 end;
 
@@ -574,7 +572,7 @@ begin
     Exit;
   end;
   try
-    if not TAtlasPaintedLine.Resolve(Stage, BeforeEvent, Context, FFileName, FLines, mLine) or
+    if not TAtlasPaintedLine.Resolve(Stage, BeforeEvent, Context, FLoaded.FileName, FLines, mLine) or
       TAtlasIdeElements.FileHidden(TAtlasDrawnElement.ExitPoints, Context.FileName) then
     begin
       Exit;

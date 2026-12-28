@@ -41,6 +41,7 @@ implementation
 
 uses
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer,
@@ -85,7 +86,7 @@ var
   mView: IOTAEditView;
 begin
   mView := TAtlasEditorBuffer.TopView;
-  Result := (mView = nil) or (mView.Buffer = nil) or SameText(mView.Buffer.FileName, AFileName);
+  Result := (mView = nil) or (mView.Buffer = nil) or TPathKeys.Same(mView.Buffer.FileName, AFileName);
 end;
 
 procedure TAtlasIdeConflictForms.ShowAsText(const AOpened: string; const AForm: TAtlasConflictFile);

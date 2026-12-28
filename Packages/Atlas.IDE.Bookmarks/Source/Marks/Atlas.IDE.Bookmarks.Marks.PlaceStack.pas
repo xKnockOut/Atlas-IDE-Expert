@@ -51,7 +51,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
+  System.Math,
+  Atlas.Text.PathKeys;
 
 { TAtlasPlaceStack }
 
@@ -71,7 +72,7 @@ var
   mTop: Integer;
 begin
   mTop := High(AStack);
-  if (mTop >= 0) and SameText(AStack[mTop].FileName, APlace.FileName) and (AStack[mTop].Line = APlace.Line) then
+  if (mTop >= 0) and TPathKeys.Same(AStack[mTop].FileName, APlace.FileName) and (AStack[mTop].Line = APlace.Line) then
   begin
     AStack[mTop] := APlace;
     Exit;

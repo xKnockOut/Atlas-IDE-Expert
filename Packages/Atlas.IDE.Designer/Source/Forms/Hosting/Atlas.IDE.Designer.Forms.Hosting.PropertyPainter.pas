@@ -94,7 +94,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.Text.PathKeys;
 
 const
   cKeyPriority = 50;
@@ -425,7 +426,7 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
 begin
-  Result := (AFile <> '') and TAtlasDesignerAccess.Current(mEditor, mRoot) and SameText(mEditor.FileName, AFile);
+  Result := (AFile <> '') and TAtlasDesignerAccess.Current(mEditor, mRoot) and TPathKeys.Same(mEditor.FileName, AFile);
 end;
 
 procedure TAtlasIdePropertyPainter.Undo;

@@ -68,6 +68,7 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.InlineHints,
   Atlas.Text.Defines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Build.Target,
   Atlas.Plugin.Editor.Settings,
@@ -159,7 +160,7 @@ begin
     FAnchorFile := mFileName;
     FAnchor := mSelection.StartPos;
   end;
-  mPosition := TAtlasSelectionSteps.ChainPosition(mSelection, SameText(FAnchorFile, mFileName), FAnchor);
+  mPosition := TAtlasSelectionSteps.ChainPosition(mSelection, TPathKeys.Same(FAnchorFile, mFileName), FAnchor);
   try
     mChain := Session.SelectionRanges(mFileName, mPosition.Line, mPosition.Character);
   except

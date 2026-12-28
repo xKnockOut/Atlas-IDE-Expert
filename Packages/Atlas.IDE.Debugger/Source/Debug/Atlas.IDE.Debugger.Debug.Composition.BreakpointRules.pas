@@ -68,6 +68,11 @@ begin
     begin
       TAtlasBreakpointRules.Put(ARules, ARule);
     end;
+  Result.TriggeredBy :=
+    function(const ARule: TAtlasBreakpointRule; const AFileName: string; ALine: Integer): Boolean
+    begin
+      Result := TAtlasBreakpointRules.TriggeredBy(ARule, AFileName, ALine);
+    end;
   Result.Moved :=
     procedure(var ARules: TAtlasBreakpointRuleList; const AFileName: string; AFromLine, AToLine: Integer)
     begin

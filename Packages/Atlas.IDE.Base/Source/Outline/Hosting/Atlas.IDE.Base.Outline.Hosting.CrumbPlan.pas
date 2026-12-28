@@ -92,6 +92,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Palette;
 
 { TAtlasCrumbKey }
@@ -109,7 +110,7 @@ end;
 
 function TAtlasCrumbKey.Same(const AOther: TAtlasCrumbKey): Boolean;
 begin
-  Result := SameText(FileName, AOther.FileName) and (Stamp = AOther.Stamp) and
+  Result := TPathKeys.Same(FileName, AOther.FileName) and (Stamp = AOther.Stamp) and
     (WithInterfaces = AOther.WithInterfaces) and (ShowUnit = AOther.ShowUnit) and (Parts = AOther.Parts);
 end;
 

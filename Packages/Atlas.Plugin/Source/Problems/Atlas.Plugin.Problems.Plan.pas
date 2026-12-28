@@ -60,6 +60,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Problems.Switches;
 
@@ -125,7 +126,7 @@ end;
 
 class function TAtlasProblemsPlan.Switch(const ALastFile, AFileName: string; AIdle: Boolean): TAtlasProblemsSwitch;
 begin
-  if (ALastFile = '') or SameText(ALastFile, AFileName) then
+  if (ALastFile = '') or TPathKeys.Same(ALastFile, AFileName) then
   begin
     Exit(TAtlasProblemsSwitch.Remember);
   end;

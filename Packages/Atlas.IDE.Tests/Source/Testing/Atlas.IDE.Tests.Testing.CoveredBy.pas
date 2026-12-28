@@ -137,7 +137,8 @@ uses
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.Text.DUnitX,
   Atlas.Text.Json,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 { TAtlasCoveredUnit }
 
@@ -405,7 +406,7 @@ end;
 class function TAtlasCoveredBy.AskStep(const AAsked: TAtlasCoveredByAsked; const AFileName, AText, AKey: string;
   AElapsedMs: UInt64): TAtlasCoveredByAsk;
 begin
-  if SameText(AAsked.FileName, AFileName) and (AAsked.Text = AText) and (AAsked.Key = AKey) then
+  if TPathKeys.Same(AAsked.FileName, AFileName) and (AAsked.Text = AText) and (AAsked.Key = AKey) then
   begin
     Result := TAtlasCoveredByAsk.Skip;
   end

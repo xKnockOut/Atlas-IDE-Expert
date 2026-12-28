@@ -25,7 +25,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys;
 
 { TAtlasFolderList }
 
@@ -59,7 +60,7 @@ begin
     mSeen := False;
     for mKnown in Result do
     begin
-      if SameText(mKnown, mFolder) then
+      if TPathKeys.Same(mKnown, mFolder) then
       begin
         mSeen := True;
         Break;

@@ -397,10 +397,9 @@ var
   mStep: TAtlasBarStep;
 begin
   mHistory := Default(TAtlasBarHistory);
-  Assert.IsFalse(mHistory.CanUndo('Unit1.dfm'));
+  Assert.AreEqual('', mHistory.LastFile);
   mHistory.Push(StepOf('Unit1.dfm', 2));
-  Assert.IsTrue(mHistory.CanUndo('UNIT1.DFM'));
-  Assert.IsFalse(mHistory.CanUndo('Unit2.dfm'));
+  Assert.AreEqual('Unit1.dfm', mHistory.LastFile);
   Assert.IsTrue(mHistory.Pop(mStep));
   Assert.AreEqual(2, Integer(Length(mStep.Changes)));
   Assert.AreEqual('Button2', mStep.Changes[1].Name);

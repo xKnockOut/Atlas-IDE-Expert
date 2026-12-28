@@ -826,8 +826,8 @@ var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
 begin
-  Result := (FState.Step <> TAtlasWrapStep.None) and TAtlasDesignerAccess.Current(mEditor, mRoot) and
-    SameText(mEditor.FileName, FState.FileName) and (ParentByName(mRoot, FState.ParentName) <> nil);
+  Result := (FState.Step <> TAtlasWrapStep.None) and TAtlasDesignerAccess.IsCurrentForm(FState.FileName) and
+    TAtlasDesignerAccess.Current(mEditor, mRoot) and (ParentByName(mRoot, FState.ParentName) <> nil);
 end;
 
 procedure TAtlasIdeWrap.Undo;

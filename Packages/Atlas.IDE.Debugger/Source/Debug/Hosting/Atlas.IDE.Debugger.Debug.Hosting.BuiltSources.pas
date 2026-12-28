@@ -39,7 +39,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasBuiltSources }
 
@@ -57,7 +58,7 @@ end;
 
 class function TAtlasBuiltSources.KeyOf(const AFileName: string): string;
 begin
-  Result := AnsiLowerCase(AFileName);
+  Result := TPathKeys.KeyOf(AFileName);
 end;
 
 procedure TAtlasBuiltSources.Start(AAt: TDateTime);

@@ -127,9 +127,11 @@ uses
   System.StrUtils,
   System.Generics.Defaults,
   Atlas.Plugin.Completion.Matching,
+  Atlas.Plugin.Problems.Findings,
   Atlas.Text.Fuzzy,
   Atlas.Text.Json,
-  Atlas.Text.Arrays;
+  Atlas.Text.Arrays,
+  Atlas.Text.PathKeys;
 
 const
   cKindTexts: array[TAtlasUnitKind] of string = ('unit', 'form', 'frame', 'dm', 'test', 'inc');
@@ -1373,19 +1375,6 @@ begin
   Result := WithoutSlash(Result);
 end;
 
-/// <summary>Datei, für die AFileName im Verlauf zählt: Formulardateien für ihre Unit.</summary>
-function RecentTarget(const AFileName: string): string;
-var
-  mExtension: string;
-begin
-  Result := LowerCase(AFileName);
-  mExtension := ExtractFileExt(Result);
-  if (mExtension = '.dfm') or (mExtension = '.fmx') then
-  begin
-    Result := ChangeFileExt(Result, '.pas');
-  end;
-end;
-
 class procedure TAtlasUnitSearch.MarkRecent(var AEntries: TAtlasUnitEntries;
   const AFiles: TArray<TAtlasRecentFile>);
 var
@@ -1398,7 +1387,8 @@ begin
     // Neueste zuerst: Kommt eine Unit doppelt (Unit und Formular), gilt der bessere Platz.
     for mIndex := 0 to High(AFiles) do
     begin
-      mKey := RecentTarget(AFiles[mIndex].FileName);
+      // Formulardateien zählen für ihre Unit.
+      mKey := TAtlasFindings.UnitKey(AFiles[mIndex].FileName);
       if not mPlaces.ContainsKey(mKey) then
       begin
         mPlaces.Add(mKey, mIndex);
@@ -1408,7 +1398,7 @@ begin
     begin
       AEntries[mIndex].Recent := 0;
       AEntries[mIndex].Opened := 0;
-      if mPlaces.TryGetValue(LowerCase(AEntries[mIndex].FileName), mPlace) then
+      if mPlaces.TryGetValue(TPathKeys.KeyOf(AEntries[mIndex].FileName), mPlace) then
       begin
         AEntries[mIndex].Recent := mPlace + 1;
         AEntries[mIndex].Opened := AFiles[mPlace].Opened;

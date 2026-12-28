@@ -105,6 +105,7 @@ uses
   Winapi.Windows,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView,
@@ -159,11 +160,11 @@ begin
   try
     for mSpot in ASpots do
     begin
-      if mDone.ContainsKey(LowerCase(mSpot.FileName)) then
+      if mDone.ContainsKey(TPathKeys.KeyOf(mSpot.FileName)) then
       begin
         Continue;
       end;
-      mDone.Add(LowerCase(mSpot.FileName), True);
+      mDone.Add(TPathKeys.KeyOf(mSpot.FileName), True);
       mBuffer := TAtlasIdeFiles.BufferOf(mSpot.FileName);
       if mBuffer <> nil then
       begin
@@ -271,7 +272,7 @@ begin
   for mIndex := 0 to mGroup.ProjectCount - 1 do
   begin
     mProject := mGroup.Projects[mIndex];
-    if (mProject <> nil) and not SameFileName(mProject.FileName, ALaunched.FileName) and
+    if (mProject <> nil) and not TPathKeys.Same(mProject.FileName, ALaunched.FileName) and
       (mProject.FindModuleInfo(AFileName) <> nil) then
     begin
       Exit(True);
@@ -345,7 +346,7 @@ begin
   begin
     FQuietProject := '';
   end;
-  Result := (FQuietProject <> '') and (AProject <> nil) and SameFileName(AProject.FileName, FQuietProject);
+  Result := (FQuietProject <> '') and (AProject <> nil) and TPathKeys.Same(AProject.FileName, FQuietProject);
   if Result then
   begin
     FQuietProject := '';

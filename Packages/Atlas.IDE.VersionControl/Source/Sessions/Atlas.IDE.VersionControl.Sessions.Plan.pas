@@ -62,6 +62,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PathKeys;
+
 /// <summary>Steht AFileName in den Dateien AFiles?</summary>
 function Contains(const AFiles: TAtlasBranchSessionFiles; const AFileName: string): Boolean;
 var
@@ -70,7 +73,7 @@ begin
   Result := False;
   for mFile in AFiles do
   begin
-    if SameText(mFile.FileName, AFileName) then
+    if TPathKeys.Same(mFile.FileName, AFileName) then
     begin
       Exit(True);
     end;
@@ -134,7 +137,7 @@ begin
     if AExists(mFile.FileName) then
     begin
       Result.Files := Result.Files + [mFile];
-      mActiveFound := mActiveFound or SameText(mFile.FileName, ASession.ActiveFile);
+      mActiveFound := mActiveFound or TPathKeys.Same(mFile.FileName, ASession.ActiveFile);
     end;
   end;
   if not mActiveFound then

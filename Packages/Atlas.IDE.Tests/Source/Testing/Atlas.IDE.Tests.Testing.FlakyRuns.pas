@@ -109,6 +109,7 @@ uses
   System.StrUtils,
   System.IOUtils,
   System.DateUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Settings,
@@ -143,7 +144,7 @@ var
   mKey: string;
   mHistory: TAtlasTestHistory;
 begin
-  mKey := AnsiLowerCase(AProject);
+  mKey := TPathKeys.KeyOf(AProject);
   if FHistories.TryGetValue(mKey, Result) then
   begin
     Exit;
@@ -165,7 +166,7 @@ end;
 
 procedure TAtlasIdeFlakyTests.Save(const AProject: string; AHistory: TAtlasTestHistory);
 begin
-  if IndexStr(AnsiLowerCase(AProject), FKept) >= 0 then
+  if IndexStr(TPathKeys.KeyOf(AProject), FKept) >= 0 then
   begin
     Exit;
   end;
@@ -243,7 +244,7 @@ function TAtlasIdeFlakyTests.BookOf(const AProject: string): TAtlasTestChangeBoo
 var
   mKey: string;
 begin
-  mKey := AnsiLowerCase(AProject);
+  mKey := TPathKeys.KeyOf(AProject);
   if not FBooks.TryGetValue(mKey, Result) then
   begin
     Result := TAtlasTestChangeBook.Create;

@@ -114,7 +114,8 @@ uses
   // Inline-Funktionen von TJSONObject (H2443).
   System.Generics.Collections,
   System.StrUtils,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cNoEditor = 'No active editor found';
@@ -430,7 +431,7 @@ begin
     mFirstItem := True;
     for mItem in AItems do
     begin
-      if not SameFileName(mItem.FileName, mFile) then
+      if not TPathKeys.Same(mItem.FileName, mFile) then
       begin
         Continue;
       end;

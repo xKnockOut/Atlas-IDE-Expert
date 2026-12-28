@@ -141,6 +141,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.SourceFiles,
   System.JSON,
   System.Types,
@@ -418,8 +419,8 @@ var
 begin
   for mNotifier in FProjects.ToArray do
   begin
-    if (mNotifier.FProject <> nil) and (SameText(mNotifier.FProject.FileName, AFileName) or
-      SameText(ChangeFileExt(mNotifier.FProject.FileName, ExtractFileExt(AFileName)), AFileName)) then
+    if (mNotifier.FProject <> nil) and (TPathKeys.Same(mNotifier.FProject.FileName, AFileName) or
+      TPathKeys.Same(ChangeFileExt(mNotifier.FProject.FileName, ExtractFileExt(AFileName)), AFileName)) then
     begin
       FProjects.Remove(mNotifier);
       mNotifier.Detach;

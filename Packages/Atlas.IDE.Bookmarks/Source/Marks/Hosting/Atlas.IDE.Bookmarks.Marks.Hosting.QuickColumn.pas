@@ -224,6 +224,7 @@ uses
   System.Math,
   Vcl.Forms,
   Vcl.Graphics,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Style.Color,
@@ -1128,7 +1129,8 @@ begin
   begin
     // Codevorschau (#2560) aus dem Text des letzten Blicks auf den oberen Editor.
     mCode := TAtlasCodeSnippet.None;
-    if TAtlasMarksViewSettings.Current.BookmarksHoverPreview and SameText(FTrack.FileName, FHover.Row.FileName) then
+    if TAtlasMarksViewSettings.Current.BookmarksHoverPreview and
+      TPathKeys.Same(FTrack.FileName, FHover.Row.FileName) then
     begin
       mCode := TAtlasCodeSnippets.Cut(FTrack.Text, FHover.Row.Line);
     end;

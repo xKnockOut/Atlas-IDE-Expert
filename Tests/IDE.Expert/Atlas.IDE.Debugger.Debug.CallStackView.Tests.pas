@@ -175,7 +175,7 @@ begin
   Assert.IsTrue(mNew.Entries[0].Changed);
   Assert.IsFalse(mNew.Entries[1].Changed);
   Assert.IsFalse(mNew.Entries[7].Changed);
-  Assert.AreEqual('c:\p\kunden.pas:80', mNew.Key);
+  Assert.AreEqual('C:\P\KUNDEN.PAS:80', mNew.Key);
 end;
 
 procedure TAtlasDebugStackViewTests.UnnamedOnlyVisibleOwnFrames;
@@ -207,8 +207,8 @@ begin
       mHistory.Remember(TAtlasDebugStackView.FromFrames([Frame('Unit1.Run', 'C:\P\Unit1.pas', mIndex, True)]));
     end;
     Assert.AreEqual(TAtlasDebugStackHistory.cMaxKeys, mHistory.Count);
-    Assert.IsFalse(mHistory.Previous('c:\p\unit1.pas:1', mStack));
-    Assert.IsTrue(mHistory.Previous('c:\p\unit1.pas:2', mStack));
+    Assert.IsFalse(mHistory.Previous('C:\P\UNIT1.PAS:1', mStack));
+    Assert.IsTrue(mHistory.Previous('C:\P\UNIT1.PAS:2', mStack));
     Assert.AreEqual(2, mStack.Entries[0].Frame.Line);
     // Ohne Quelltext keine Stelle.
     mHistory.Remember(TAtlasDebugStackView.FromFrames([Frame(':7714C3E2 KERNELBASE.RaiseException', '', 0, False)]));

@@ -84,6 +84,7 @@ uses
   System.TypInfo,
   System.Generics.Collections,
   ToolsAPI,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Designer.Forms.Hosting.ClassProps,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.EditorBars.Order,
@@ -347,7 +348,7 @@ begin
   begin
     Exit;
   end;
-  ReadObjects(mEditor.FileName.ToLower + #0 + mRoot.Name, mRoot);
+  ReadObjects(TPathKeys.KeyOf(mEditor.FileName) + #0 + mRoot.Name, mRoot);
   mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
   mName := '';
   if Length(mSelected) = 1 then

@@ -117,7 +117,8 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.PathKeys;
 
 { TAtlasResultEntry }
 
@@ -157,13 +158,13 @@ begin
   try
     for mEntry in AEntries do
     begin
-      if not mIndex.TryGetValue(AnsiUpperCase(mEntry.FileName), mPosition) then
+      if not mIndex.TryGetValue(TPathKeys.KeyOf(mEntry.FileName), mPosition) then
       begin
         mBucket := Default(TAtlasResultGroup);
         mBucket.FileName := mEntry.FileName;
         mPosition := mGroups.Add(mBucket);
         mLists.Add(TList<TAtlasResultEntry>.Create);
-        mIndex.Add(AnsiUpperCase(mEntry.FileName), mPosition);
+        mIndex.Add(TPathKeys.KeyOf(mEntry.FileName), mPosition);
       end;
       mLists[mPosition].Add(mEntry);
     end;
@@ -210,10 +211,10 @@ begin
   try
     for mIndex := 0 to High(AEntries) do
     begin
-      if not mCache.TryGetValue(AnsiUpperCase(AEntries[mIndex].FileName), mFileLines) then
+      if not mCache.TryGetValue(TPathKeys.KeyOf(AEntries[mIndex].FileName), mFileLines) then
       begin
         mFileLines := Lines(AReadText(AEntries[mIndex].FileName));
-        mCache.Add(AnsiUpperCase(AEntries[mIndex].FileName), mFileLines);
+        mCache.Add(TPathKeys.KeyOf(AEntries[mIndex].FileName), mFileLines);
       end;
       if (AEntries[mIndex].Line >= 0) and (AEntries[mIndex].Line < Length(mFileLines)) then
       begin

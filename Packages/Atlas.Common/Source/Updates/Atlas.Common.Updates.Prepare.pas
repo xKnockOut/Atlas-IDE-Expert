@@ -112,6 +112,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Updates.Ides,
   Atlas.Common.Updates.Archive,
@@ -342,7 +343,7 @@ begin
   Result := False;
   for mForeign in cForeignFiles do
   begin
-    Result := Result or (SameText(AFile, mForeign.FileName) and ASignature.IsComplete and
+    Result := Result or (TPathKeys.Same(AFile, mForeign.FileName) and ASignature.IsComplete and
       SameText(ASignature.Subject, mForeign.Publisher));
   end;
 end;

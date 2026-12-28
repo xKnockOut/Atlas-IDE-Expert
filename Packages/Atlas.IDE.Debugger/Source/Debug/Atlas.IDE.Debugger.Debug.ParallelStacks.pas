@@ -43,6 +43,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
@@ -53,7 +54,7 @@ const
 function SameFrame(const A, B: TAtlasDebugFrame): Boolean;
 begin
   Result := SameText(TAtlasDebugCallStack.RoutineOf(A.Header), TAtlasDebugCallStack.RoutineOf(B.Header)) and
-    SameText(A.FileName, B.FileName) and (A.Line = B.Line);
+    TPathKeys.Same(A.FileName, B.FileName) and (A.Line = B.Line);
 end;
 
 /// <summary>Rahmen von AStack von unten nach oben, gefiltert nach AOwnCodeOnly.</summary>

@@ -125,6 +125,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PathKeys,
   Atlas.IDE.Base.Core.Session.Plan,
   Winapi.Windows,
   System.JSON,
@@ -263,7 +264,7 @@ begin
   try
     // Nur in der Ansicht, deren Kopf geklickt wurde, und nur, wo Atlas die Code Insight übernimmt.
     mView := TAtlasCodeInsightQueries.CurrentEditView;
-    if (mView = nil) or (mView.Buffer = nil) or not SameText(mView.Buffer.FileName, AFileName) or
+    if (mView = nil) or (mView.Buffer = nil) or not TPathKeys.Same(mView.Buffer.FileName, AFileName) or
       not Handles(AFileName) or not EnsureSession then
     begin
       Exit;

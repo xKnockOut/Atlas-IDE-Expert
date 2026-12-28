@@ -150,6 +150,7 @@ uses
   PaletteAPI,
   DesignIntf,
   DesignEditors,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.IDE.Designer.Forms.Hosting.ClassProps,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
@@ -287,7 +288,7 @@ begin
   Result := '';
   if TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
-    Result := mEditor.FileName.ToLower + #0 + mRoot.Name;
+    Result := TPathKeys.KeyOf(mEditor.FileName) + #0 + mRoot.Name;
   end;
 end;
 

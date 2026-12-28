@@ -140,6 +140,7 @@ uses
   System.Math,
   System.JSON,
   Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -313,7 +314,7 @@ var
   mMoment: UInt64;
 begin
   mMoment := TAtlasTicks.Now;
-  Result := (ASnapshot.Version = FVersion) and SameText(ASnapshot.FileName, FFileName);
+  Result := (ASnapshot.Version = FVersion) and TPathKeys.Same(ASnapshot.FileName, FFileName);
   if not Result then
   begin
     // Die Linien bleiben stehen (PaintLine prüft je Zeile den Text); gefragt wird nach der Tipp-Pause.

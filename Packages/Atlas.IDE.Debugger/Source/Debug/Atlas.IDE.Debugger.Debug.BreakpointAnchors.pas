@@ -80,7 +80,8 @@ uses
   System.Generics.Defaults,
   Atlas.Text.Anchors.Line,
   Atlas.Text.PascalScan.MethodToggle,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 { TAtlasBreakpointAnchors }
 
@@ -236,7 +237,7 @@ end;
 
 class function TAtlasBreakpointAnchors.Key(const AFileName: string; ALine: Integer): string;
 begin
-  Result := LowerCase(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
 end;
 
 class function TAtlasBreakpointAnchors.ToJson(const AItems: TAtlasAnchoredBreakpoints): string;

@@ -43,6 +43,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Text.Files,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.VersionControl.ChangesCheck.Protocol;
@@ -81,7 +82,7 @@ begin
   Result := False;
   for mFileName in AFiles do
   begin
-    Result := Result or SameFileName(mFileName, AFileName);
+    Result := Result or TPathKeys.Same(mFileName, AFileName);
   end;
 end;
 

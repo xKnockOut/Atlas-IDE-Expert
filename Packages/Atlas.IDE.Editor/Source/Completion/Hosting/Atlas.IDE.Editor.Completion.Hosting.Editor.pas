@@ -130,6 +130,7 @@ uses
   Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Completion.Parentheses,
   Atlas.Text.FormatSpecifiers,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Completion.Preview,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Completion.Presentation,
@@ -712,7 +713,8 @@ begin
   begin
     Exit;
   end;
-  if (FCall.Line = mLine) and (FCall.Character = mCharacter) and SameText(FCall.FileName, AView.Buffer.FileName) then
+  if (FCall.Line = mLine) and (FCall.Character = mCharacter) and
+    TPathKeys.Same(FCall.FileName, AView.Buffer.FileName) then
   begin
     Exit;
   end;
@@ -741,7 +743,7 @@ begin
     Exit;
   end;
   if (FFormat.Line = mLine) and (FFormat.Character = mCharacter) and
-    SameText(FFormat.FileName, AView.Buffer.FileName) then
+    TPathKeys.Same(FFormat.FileName, AView.Buffer.FileName) then
   begin
     Exit;
   end;

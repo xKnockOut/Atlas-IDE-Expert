@@ -119,13 +119,13 @@ var
 begin
   Assert.IsTrue(TAtlasDocAnswers.ParseTree('{"units":[{"name":"Basis"}],"projects":[{"file":"C:\\A\\ProjA.dproj",' +
     '"name":"ProjA","units":["Basis"]}]}', mTree));
-  Assert.IsTrue(mTree.Covers('c:\a\proja.dproj'));
-  Assert.IsFalse(mTree.Covers('C:\B\ProjB.dproj'), 'Baum des vorigen Projekts');
-  Assert.IsTrue(mTree.Covers(''), 'ohne gespeichertes Projekt');
+  Assert.IsTrue(TAtlasDocAnswers.Covers(mTree, 'c:\a\proja.dproj'));
+  Assert.IsFalse(TAtlasDocAnswers.Covers(mTree, 'C:\B\ProjB.dproj'), 'Baum des vorigen Projekts');
+  Assert.IsTrue(TAtlasDocAnswers.Covers(mTree, ''), 'ohne gespeichertes Projekt');
   Assert.IsTrue(TAtlasDocAnswers.ParseTree('{"units":[],"projects":[]}', mTree));
-  Assert.IsFalse(mTree.Covers('C:\B\ProjB.dproj'), 'neues Projekt noch nicht geladen');
+  Assert.IsFalse(TAtlasDocAnswers.Covers(mTree, 'C:\B\ProjB.dproj'), 'neues Projekt noch nicht geladen');
   Assert.IsTrue(TAtlasDocAnswers.ParseTree('{"units":[{"name":"Basis"}]}', mTree));
-  Assert.IsTrue(mTree.Covers('C:\B\ProjB.dproj'), 'Ordner ohne Projekt');
+  Assert.IsTrue(TAtlasDocAnswers.Covers(mTree, 'C:\B\ProjB.dproj'), 'Ordner ohne Projekt');
 end;
 
 procedure TAtlasDocAnswersTests.ParsesPendingAndStaleTree;

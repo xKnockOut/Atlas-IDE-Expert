@@ -90,7 +90,8 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.Text.PathKeys;
 
 const
   cTrue = 'True';
@@ -481,7 +482,7 @@ var
 begin
   for mIndex := 0 to High(FItems) do
   begin
-    if SameText(FItems[mIndex].FileName, AFileName) and SameText(FItems[mIndex].Expression, AExpression) then
+    if TPathKeys.Same(FItems[mIndex].FileName, AFileName) and SameText(FItems[mIndex].Expression, AExpression) then
     begin
       Exit(mIndex);
     end;

@@ -253,13 +253,13 @@ begin
   mChange.FormFile := 'Unit2.dfm';
   mChange.Component := 'Label1';
   mHistory.Push(mChange);
-  Assert.IsFalse(mHistory.CanUndo('Unit1.dfm'));
-  Assert.IsTrue(mHistory.CanUndo('UNIT2.DFM'));
+  Assert.AreEqual('Unit2.dfm', mHistory.LastFile);
   Assert.IsTrue(mHistory.Pop(mChange));
   Assert.AreEqual('Label1', mChange.Component);
-  Assert.IsTrue(mHistory.CanUndo('Unit1.dfm'));
+  Assert.AreEqual('Unit1.dfm', mHistory.LastFile);
   Assert.IsTrue(mHistory.Pop(mChange));
   Assert.IsFalse(mHistory.Pop(mChange));
+  Assert.AreEqual('', mHistory.LastFile);
 end;
 
 procedure TAtlasInlineCaptionTests.OrphanLabelGoesLast;

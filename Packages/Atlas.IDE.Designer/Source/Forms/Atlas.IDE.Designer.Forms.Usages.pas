@@ -64,7 +64,8 @@ uses
   System.Generics.Defaults,
   System.Generics.Collections,
   System.TypInfo,
-  Atlas.Text.Chars;
+  Atlas.Text.Chars,
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Vorsilbe eines Ereignisnamens.</summary>
@@ -297,7 +298,7 @@ function TAtlasDesignerUsages.InScope(AScope: TAtlasUsageScope; const AFileName,
 var
   mFile: string;
 begin
-  if SameText(AFileName, AFormUnit) or (AScope = TAtlasUsageScope.ProjectGroup) then
+  if TPathKeys.Same(AFileName, AFormUnit) or (AScope = TAtlasUsageScope.ProjectGroup) then
   begin
     Exit(True);
   end;
@@ -307,7 +308,7 @@ begin
   end;
   for mFile in AProjectFiles do
   begin
-    if SameText(mFile, AFileName) then
+    if TPathKeys.Same(mFile, AFileName) then
     begin
       Exit(True);
     end;

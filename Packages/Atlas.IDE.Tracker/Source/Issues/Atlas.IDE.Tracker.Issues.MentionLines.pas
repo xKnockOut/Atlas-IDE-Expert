@@ -38,6 +38,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.PascalScan.MethodToggle,
+  Atlas.Text.PathKeys,
   Atlas.IDE.Tracker.Issues.MentionHeads;
 
 { TAtlasMentionLines }
@@ -62,7 +63,7 @@ begin
       begin
         Continue;
       end;
-      mKey := AnsiLowerCase(mFileName) + '|' + AMentions[mIndex].Commit;
+      mKey := TPathKeys.KeyOf(mFileName) + '|' + AMentions[mIndex].Commit;
       if not mTexts.TryGetValue(mKey, mText) then
       begin
         if (mTexts.Count >= cMaxReads) or not AFileAt(mFileName, AMentions[mIndex].Commit, mText) then

@@ -33,6 +33,7 @@ uses
   ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Text.PascalScan.MethodToggle,
+  Atlas.Text.PathKeys,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot;
 
@@ -44,7 +45,7 @@ begin
   begin
     Result := TAtlasEditorBuffer.ActiveView;
   end;
-  if (Result <> nil) and not SameText(Result.Buffer.FileName, APlace.FileName) then
+  if (Result <> nil) and not TPathKeys.Same(Result.Buffer.FileName, APlace.FileName) then
   begin
     Result := nil;
   end;

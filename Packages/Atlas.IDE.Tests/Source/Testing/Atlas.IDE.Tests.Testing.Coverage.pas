@@ -89,7 +89,8 @@ implementation
 uses
   System.Classes,
   System.Math,
-  System.IOUtils;
+  System.IOUtils,
+  Atlas.Text.PathKeys;
 
 { TAtlasCoverageTotals }
 
@@ -112,7 +113,7 @@ end;
 
 function TAtlasCoverageState.IndexFor(const AFileName: string): Integer;
 begin
-  if not SameText(AFileName, FLastFile) or (FLastFile = '') then
+  if not TPathKeys.Same(AFileName, FLastFile) or (FLastFile = '') then
   begin
     FLastFile := AFileName;
     FLastIndex := FReport.IndexOf(AFileName);
