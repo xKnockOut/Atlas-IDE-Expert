@@ -195,6 +195,8 @@ type
     FFileName: string;
     FLocal: TUnitIndex;
     FParamNames: TDictionary<string, Boolean>;
+    /// <summary>Generische Typen der Datei (Name klein geschrieben, Deklaration); nur während CheckMethods.</summary>
+    FGenericTypes: TDictionary<string, TSyntaxNode>;
     function NodeText(ANode: TSyntaxNode): string;
     function RangeOf(ANode: TSyntaxNode): TTextRange;
     function SameType(const A, B: TResolvedSymbol): Boolean;
@@ -217,6 +219,15 @@ type
       out AFix: TRuleFix): Boolean;
     function ParamsOf(ANode: TSyntaxNode; out AStart: Integer): TArray<TGenericParam>;
     procedure CheckBody(ARoutine: TSyntaxNode; const AParams: TArray<TGenericParam>; const AStarts: TArray<Integer>);
+    /// <summary>Merkt die generischen Typen ab ARoot in FGenericTypes; iterativ (tiefe Bäume sprengen den Stapel
+    /// nicht).</summary>
+    procedure CollectTypes(ARoot: TSyntaxNode);
+    /// <summary>Kopf der Methode AName im Typ ATypeDecl, wenn es genau einen gibt.</summary>
+    function MethodHeader(ATypeDecl: TSyntaxNode; const AName: string): TSyntaxNode;
+    /// <summary>Typparameter von Klasse und Methode für die Methode ANode, dann ihr Rumpf.</summary>
+    procedure CheckMethod(ANode: TSyntaxNode);
+    /// <summary>Prüft alle Methoden ab ARoot; iterativ (tiefe Bäume sprengen den Stapel nicht).</summary>
+    procedure VisitMethods(ARoot: TSyntaxNode);
     procedure CheckMethods;
     function CollectGenerics(out AArgsNodes: TArray<TSyntaxNode>): Boolean;
   public
@@ -692,145 +703,138 @@ begin
   end;
 end;
 
-/// <summary>Methoden generischer Typen dieser Datei: Typparameter von Klasse und Methode, dann der Rumpf.
-/// </summary>
-procedure TGenericConstraintViolatedScan.CheckMethods;
+procedure TGenericConstraintViolatedScan.CollectTypes(ARoot: TSyntaxNode);
 var
-  mTypes: TDictionary<string, TSyntaxNode>;
-
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-  procedure CollectTypes(ARoot: TSyntaxNode);
-  var
-    mPending: TStack<TSyntaxNode>;
-    mNode: TSyntaxNode;
-    mChild: Integer;
-  begin
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
+  mPending: TStack<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mChild: Integer;
+begin
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      if (mNode.Kind = TSyntaxKind.TypeDecl) and (mNode.FindChild(TSyntaxKind.GenericParams) <> nil) then
       begin
-        mNode := mPending.Pop;
-        if (mNode.Kind = TSyntaxKind.TypeDecl) and (mNode.FindChild(TSyntaxKind.GenericParams) <> nil) then
-        begin
-          mTypes.AddOrSetValue(LowerCase(mNode.Name), mNode);
-        end;
-        if mNode.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.Block] then
-        begin
-          Continue;
-        end;
-        for mChild := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mChild]);
-        end;
+        FGenericTypes.AddOrSetValue(LowerCase(mNode.Name), mNode);
       end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
-  /// <summary>Kopf der Methode AName im Typ ATypeDecl, wenn es genau einen gibt.</summary>
-  function MethodHeader(ATypeDecl: TSyntaxNode; const AName: string): TSyntaxNode;
-  var
-    mBody: TSyntaxNode;
-    mIndex: Integer;
-  begin
-    Result := nil;
-    mBody := ATypeDecl.FindChild(TSyntaxKind.ClassType);
-    if mBody = nil then
-    begin
-      mBody := ATypeDecl.FindChild(TSyntaxKind.RecordType);
-    end;
-    if mBody = nil then
-    begin
-      Exit;
-    end;
-    for mIndex := 0 to mBody.ChildCount - 1 do
-    begin
-      if (mBody[mIndex].Kind = TSyntaxKind.RoutineHeader) and SameText(mBody[mIndex].Name, AName) then
+      if mNode.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.Block] then
       begin
-        if Result <> nil then
-        begin
-          Exit(nil);
-        end;
-        Result := mBody[mIndex];
+        Continue;
+      end;
+      for mChild := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mChild]);
       end;
     end;
+  finally
+    mPending.Free;
   end;
+end;
 
-  // Typparameter von Klasse und Methode für die Methode ANode, dann ihr Rumpf.
-  procedure CheckMethod(ANode: TSyntaxNode);
-  var
-    mDot, mStart, mIndex: Integer;
-    mTypeDecl, mHeader: TSyntaxNode;
-    mParams, mOwn: TArray<TGenericParam>;
-    mStarts: TArray<Integer>;
+function TGenericConstraintViolatedScan.MethodHeader(ATypeDecl: TSyntaxNode; const AName: string): TSyntaxNode;
+var
+  mBody: TSyntaxNode;
+  mIndex: Integer;
+begin
+  Result := nil;
+  mBody := ATypeDecl.FindChild(TSyntaxKind.ClassType);
+  if mBody = nil then
   begin
-    mDot := LastDelimiter('.', ANode.Name);
-    if (mDot = 0) or not mTypes.TryGetValue(LowerCase(Copy(ANode.Name, 1, mDot - 1)), mTypeDecl) then
+    mBody := ATypeDecl.FindChild(TSyntaxKind.RecordType);
+  end;
+  if mBody = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to mBody.ChildCount - 1 do
+  begin
+    if (mBody[mIndex].Kind = TSyntaxKind.RoutineHeader) and SameText(mBody[mIndex].Name, AName) then
     begin
-      Exit;
+      if Result <> nil then
+      begin
+        Exit(nil);
+      end;
+      Result := mBody[mIndex];
     end;
-    mParams := ParamsOf(mTypeDecl, mStart);
-    mStarts := nil;
-    for mIndex := 0 to High(mParams) do
+  end;
+end;
+
+procedure TGenericConstraintViolatedScan.CheckMethod(ANode: TSyntaxNode);
+var
+  mDot, mStart, mIndex: Integer;
+  mTypeDecl, mHeader: TSyntaxNode;
+  mParams, mOwn: TArray<TGenericParam>;
+  mStarts: TArray<Integer>;
+begin
+  mDot := LastDelimiter('.', ANode.Name);
+  if (mDot = 0) or not FGenericTypes.TryGetValue(LowerCase(Copy(ANode.Name, 1, mDot - 1)), mTypeDecl) then
+  begin
+    Exit;
+  end;
+  mParams := ParamsOf(mTypeDecl, mStart);
+  mStarts := nil;
+  for mIndex := 0 to High(mParams) do
+  begin
+    mStarts := mStarts + [mStart];
+  end;
+  mHeader := MethodHeader(mTypeDecl, Copy(ANode.Name, mDot + 1, MaxInt));
+  if mHeader <> nil then
+  begin
+    mOwn := ParamsOf(mHeader, mStart);
+    for mIndex := 0 to High(mOwn) do
     begin
       mStarts := mStarts + [mStart];
     end;
-    mHeader := MethodHeader(mTypeDecl, Copy(ANode.Name, mDot + 1, MaxInt));
-    if mHeader <> nil then
-    begin
-      mOwn := ParamsOf(mHeader, mStart);
-      for mIndex := 0 to High(mOwn) do
-      begin
-        mStarts := mStarts + [mStart];
-      end;
-      mParams := mParams + mOwn;
-    end;
-    if mParams <> nil then
-    begin
-      CheckBody(ANode, mParams, mStarts);
-    end;
+    mParams := mParams + mOwn;
   end;
-
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-  procedure Visit(ARoot: TSyntaxNode);
-  var
-    mPending: TStack<TSyntaxNode>;
-    mNode: TSyntaxNode;
-    mChild: Integer;
+  if mParams <> nil then
   begin
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ARoot);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        if mNode.Kind = TSyntaxKind.RoutineDecl then
-        begin
-          CheckMethod(mNode);
-          Continue;
-        end;
-        for mChild := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mChild]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
+    CheckBody(ANode, mParams, mStarts);
   end;
+end;
 
+procedure TGenericConstraintViolatedScan.VisitMethods(ARoot: TSyntaxNode);
+var
+  mPending: TStack<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mChild: Integer;
 begin
-  mTypes := TDictionary<string, TSyntaxNode>.Create;
+  mPending := TStack<TSyntaxNode>.Create;
   try
-    CollectTypes(FContext.Tree.Root);
-    if mTypes.Count > 0 then
+    mPending.Push(ARoot);
+    while mPending.Count > 0 do
     begin
-      Visit(FContext.Tree.Root);
+      mNode := mPending.Pop;
+      if mNode.Kind = TSyntaxKind.RoutineDecl then
+      begin
+        CheckMethod(mNode);
+        Continue;
+      end;
+      for mChild := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mChild]);
+      end;
     end;
   finally
-    mTypes.Free;
+    mPending.Free;
+  end;
+end;
+
+/// <summary>Methoden generischer Typen dieser Datei: Typparameter von Klasse und Methode, dann der Rumpf.
+/// </summary>
+procedure TGenericConstraintViolatedScan.CheckMethods;
+begin
+  FGenericTypes := TDictionary<string, TSyntaxNode>.Create;
+  try
+    CollectTypes(FContext.Tree.Root);
+    if FGenericTypes.Count > 0 then
+    begin
+      VisitMethods(FContext.Tree.Root);
+    end;
+  finally
+    FreeAndNil(FGenericTypes);
   end;
 end;
 

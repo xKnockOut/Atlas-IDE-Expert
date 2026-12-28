@@ -165,6 +165,201 @@ begin
     TMigrationTypes.UnicodeAvailable(AContext.DelphiVersion) and not ShortStrings(AContext.Tree.Tokens);
 end;
 
+type
+  /// <summary>Eine Prüfung einer Datei auf Zeichenzahlen, die als Byteanzahl dienen.</summary>
+  TCharCountScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Löst Namen und Typen der Datei auf.</summary>
+    FScope: TTypedScope;
+    /// <summary>Sagt, ob eine Stelle gemeldet werden darf.</summary>
+    FMigration: TMigrationScope;
+    /// <summary>Length(S) bzw. StrLen(P) in ACount, auch mit + bzw. - um eine Zahl verschoben; ASource ist S bzw.
+    /// P.</summary>
+    function CountedString(ACount: TSyntaxNode; out ALength, ASource: TSyntaxNode): Boolean;
+    /// <summary>Stammt der Puffer ABuffer aus ASource: S, S[…], @S[…], PChar(S), Pointer(S)^ …?</summary>
+    function BufferOf(ABuffer, ASource: TSyntaxNode): Boolean;
+    /// <summary>Ist das erste Argument von GetMem/ReallocMem sicher ein PChar?</summary>
+    function CharPointerTarget(ANode: TSyntaxNode; out ATypeName: string): Boolean;
+    /// <summary>Meldung für den Aufruf ANode, dessen Anzahl ALength aus ASource zählt: ohne Puffer (ABuffers = nil) bei
+    /// GetMem/ReallocMem auf einen PChar, sonst wenn einer der Puffer aus ASource stammt.</summary>
+    function CountMessage(ANode: TSyntaxNode; const ABuffers: TArray<Integer>; ALength, ASource: TSyntaxNode;
+      out AMessage: string): Boolean;
+    /// <summary>Meldet den Aufruf ANode, wenn seine Byteanzahl die Zeichen eines Strings zählt.</summary>
+    procedure CheckCall(ANode: TSyntaxNode);
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft alle Aufrufe der Datei.</summary>
+    procedure Run;
+  end;
+
+{ TCharCountScan }
+
+constructor TCharCountScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TCharCountScan.CountedString(ACount: TSyntaxNode; out ALength, ASource: TSyntaxNode): Boolean;
+var
+  mSymbol, mType: TResolvedSymbol;
+  mTypeName: string;
+begin
+  Result := False;
+  ALength := TSyntaxNodes.Unparen(ACount);
+  if (ALength.Kind = TSyntaxKind.BinaryExpr) and MatchStr(ALength.Name, ['+', '-']) and
+    (ALength.ChildCount = 2) then
+  begin
+    if TSyntaxNodes.Unparen(ALength[1]).Kind = TSyntaxKind.Literal then
+    begin
+      ALength := TSyntaxNodes.Unparen(ALength[0]);
+    end
+    else if TSyntaxNodes.Unparen(ALength[0]).Kind = TSyntaxKind.Literal then
+    begin
+      ALength := TSyntaxNodes.Unparen(ALength[1]);
+    end;
+  end;
+  if not IsCallOf(ALength, 'Length') and not IsCallOf(ALength, 'StrLen') then
+  begin
+    Exit;
+  end;
+  ASource := TSyntaxNodes.Unparen(ALength[1]);
+  if SameText(ALength.Name, 'Length') then
+  begin
+    Result := FScope.SureType(ASource, mSymbol, mType) and (mType.Builtin or SameText(mType.UnitName, 'System')) and
+      TMigrationTypes.IsUnicodeString(mType.Name);
+  end
+  else
+  begin
+    Result := TMigrationTypes.DeclaredTypeName(FScope, FContext, ASource, mTypeName) and
+      TMigrationTypes.IsWideCharPointer(mTypeName);
+  end;
+end;
+
+function TCharCountScan.BufferOf(ABuffer, ASource: TSyntaxNode): Boolean;
+var
+  mNode: TSyntaxNode;
+  mSource: string;
+begin
+  mSource := FScope.Text(ASource);
+  mNode := TSyntaxNodes.Unparen(ABuffer);
+  while True do
+  begin
+    if FScope.Text(mNode) = mSource then
+    begin
+      Exit(True);
+    end;
+    if (mNode.Kind in [TSyntaxKind.AddressOf, TSyntaxKind.Dereference]) and (mNode.ChildCount > 0) then
+    begin
+      mNode := TSyntaxNodes.Unparen(mNode[0]);
+    end
+    else if (mNode.Kind = TSyntaxKind.IndexAccess) and (mNode.ChildCount > 1) then
+    begin
+      mNode := TSyntaxNodes.Unparen(mNode[0]);
+    end
+    else if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and
+      MatchText(mNode.Name, ['PChar', 'PWideChar', 'Pointer', 'PByte']) then
+    begin
+      mNode := TSyntaxNodes.Unparen(mNode[1]);
+    end
+    else
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+function TCharCountScan.CharPointerTarget(ANode: TSyntaxNode; out ATypeName: string): Boolean;
+begin
+  Result := TMigrationTypes.DeclaredTypeName(FScope, FContext, TSyntaxNodes.Unparen(ANode[1]), ATypeName) and
+    TMigrationTypes.IsWideCharPointer(ATypeName);
+end;
+
+function TCharCountScan.CountMessage(ANode: TSyntaxNode; const ABuffers: TArray<Integer>; ALength, ASource: TSyntaxNode;
+  out AMessage: string): Boolean;
+var
+  mBuffer: Integer;
+  mTypeName: string;
+begin
+  Result := False;
+  if ABuffers = nil then
+  begin
+    Result := CharPointerTarget(ANode, mTypeName);
+    AMessage := cTexts[TMigrationUnicodeText.CountAllocates].Fmt([FScope.Text(ALength), ANode.Name,
+      FScope.Text(ANode[1]), mTypeName]);
+    Exit;
+  end;
+  for mBuffer in ABuffers do
+  begin
+    Result := Result or ((mBuffer + 1 < ANode.ChildCount) and BufferOf(ANode[mBuffer + 1], ASource));
+  end;
+  AMessage := cTexts[TMigrationUnicodeText.CountCopies].Fmt([FScope.Text(ALength), ANode.Name]);
+end;
+
+procedure TCharCountScan.CheckCall(ANode: TSyntaxNode);
+var
+  mBuffers: TArray<Integer>;
+  mCount: Integer;
+  mCountNode, mLength, mSource: TSyntaxNode;
+  mNewText, mMessage: string;
+begin
+  if not (ANode[0].Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) then
+  begin
+    Exit;
+  end;
+  mCount := TCharCountAsBytesRule.CountArgument(ANode.Name, ANode[0].Kind = TSyntaxKind.MemberAccess, mBuffers);
+  if (mCount < 0) or (ANode.ChildCount <= mCount + 1) or not FMigration.Reportable(ANode.StartPos) then
+  begin
+    Exit;
+  end;
+  mCountNode := ANode[mCount + 1];
+  if not CountedString(mCountNode, mLength, mSource) then
+  begin
+    Exit;
+  end;
+  if not CountMessage(ANode, mBuffers, mLength, mSource, mMessage) then
+  begin
+    Exit;
+  end;
+  mNewText := FScope.Text(mCountNode);
+  if TSyntaxNodes.Unparen(mCountNode).Kind = TSyntaxKind.BinaryExpr then
+  begin
+    mNewText := '(' + mNewText + ')';
+  end;
+  FReport.Add(NodeRange(mCountNode), mMessage, TRuleConfidence.High,
+    [TRuleFix.Create(cTexts[TMigrationUnicodeText.MultiplySize].Text,
+    [TTextEdit.Create(NodeRange(mCountNode), mNewText + ' * SizeOf(Char)')])]);
+end;
+
+procedure TCharCountScan.Run;
+var
+  mNode: TSyntaxNode;
+begin
+  if not Applicable(FContext) then
+  begin
+    Exit;
+  end;
+  FMigration := nil;
+  FScope := nil;
+  try
+    FMigration := TMigrationScope.Create(FContext);
+    FScope := TTypedScope.Create(FContext);
+    for mNode in CallsOf(FContext.Tree.Root) do
+    begin
+      CheckCall(mNode);
+    end;
+  finally
+    FScope.Free;
+    FMigration.Free;
+  end;
+end;
+
 { TCharCountAsBytesRule }
 
 function TCharCountAsBytesRule.Descriptor: TRuleDescriptor;
@@ -175,165 +370,13 @@ end;
 
 procedure TCharCountAsBytesRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mScope: TTypedScope;
-  mMigration: TMigrationScope;
-
-  /// <summary>Length(S) bzw. StrLen(P) in ACount, auch mit + bzw. - um eine Zahl verschoben; ASource ist S bzw.
-  /// P.</summary>
-  function CountedString(ACount: TSyntaxNode; out ALength, ASource: TSyntaxNode): Boolean;
-  var
-    mSymbol, mType: TResolvedSymbol;
-    mTypeName: string;
-  begin
-    Result := False;
-    ALength := TSyntaxNodes.Unparen(ACount);
-    if (ALength.Kind = TSyntaxKind.BinaryExpr) and MatchStr(ALength.Name, ['+', '-']) and
-      (ALength.ChildCount = 2) then
-    begin
-      if TSyntaxNodes.Unparen(ALength[1]).Kind = TSyntaxKind.Literal then
-      begin
-        ALength := TSyntaxNodes.Unparen(ALength[0]);
-      end
-      else if TSyntaxNodes.Unparen(ALength[0]).Kind = TSyntaxKind.Literal then
-      begin
-        ALength := TSyntaxNodes.Unparen(ALength[1]);
-      end;
-    end;
-    if not IsCallOf(ALength, 'Length') and not IsCallOf(ALength, 'StrLen') then
-    begin
-      Exit;
-    end;
-    ASource := TSyntaxNodes.Unparen(ALength[1]);
-    if SameText(ALength.Name, 'Length') then
-    begin
-      Result := mScope.SureType(ASource, mSymbol, mType) and (mType.Builtin or SameText(mType.UnitName, 'System')) and
-        TMigrationTypes.IsUnicodeString(mType.Name);
-    end
-    else
-    begin
-      Result := TMigrationTypes.DeclaredTypeName(mScope, AContext, ASource, mTypeName) and
-        TMigrationTypes.IsWideCharPointer(mTypeName);
-    end;
-  end;
-
-  /// <summary>Stammt der Puffer ABuffer aus ASource: S, S[…], @S[…], PChar(S), Pointer(S)^ …?</summary>
-  function BufferOf(ABuffer, ASource: TSyntaxNode): Boolean;
-  var
-    mNode: TSyntaxNode;
-    mSource: string;
-  begin
-    mSource := mScope.Text(ASource);
-    mNode := TSyntaxNodes.Unparen(ABuffer);
-    while True do
-    begin
-      if mScope.Text(mNode) = mSource then
-      begin
-        Exit(True);
-      end;
-      if (mNode.Kind in [TSyntaxKind.AddressOf, TSyntaxKind.Dereference]) and (mNode.ChildCount > 0) then
-      begin
-        mNode := TSyntaxNodes.Unparen(mNode[0]);
-      end
-      else if (mNode.Kind = TSyntaxKind.IndexAccess) and (mNode.ChildCount > 1) then
-      begin
-        mNode := TSyntaxNodes.Unparen(mNode[0]);
-      end
-      else if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and
-        MatchText(mNode.Name, ['PChar', 'PWideChar', 'Pointer', 'PByte']) then
-      begin
-        mNode := TSyntaxNodes.Unparen(mNode[1]);
-      end
-      else
-      begin
-        Exit(False);
-      end;
-    end;
-  end;
-
-  /// <summary>Ist das erste Argument von GetMem/ReallocMem sicher ein PChar?</summary>
-  function CharPointerTarget(ANode: TSyntaxNode; out ATypeName: string): Boolean;
-  begin
-    Result := TMigrationTypes.DeclaredTypeName(mScope, AContext, TSyntaxNodes.Unparen(ANode[1]), ATypeName) and
-      TMigrationTypes.IsWideCharPointer(ATypeName);
-  end;
-
-  /// <summary>Meldung für den Aufruf ANode, dessen Anzahl ALength aus ASource zählt: ohne Puffer (ABuffers = nil)
-  /// bei GetMem/ReallocMem auf einen PChar, sonst wenn einer der Puffer aus ASource stammt.</summary>
-  function CountMessage(ANode: TSyntaxNode; const ABuffers: TArray<Integer>; ALength, ASource: TSyntaxNode;
-    out AMessage: string): Boolean;
-  var
-    mBuffer: Integer;
-    mTypeName: string;
-  begin
-    Result := False;
-    if ABuffers = nil then
-    begin
-      Result := CharPointerTarget(ANode, mTypeName);
-      AMessage := cTexts[TMigrationUnicodeText.CountAllocates].Fmt([mScope.Text(ALength), ANode.Name,
-        mScope.Text(ANode[1]), mTypeName]);
-      Exit;
-    end;
-    for mBuffer in ABuffers do
-    begin
-      Result := Result or ((mBuffer + 1 < ANode.ChildCount) and BufferOf(ANode[mBuffer + 1], ASource));
-    end;
-    AMessage := cTexts[TMigrationUnicodeText.CountCopies].Fmt([mScope.Text(ALength), ANode.Name]);
-  end;
-
-  procedure CheckCall(ANode: TSyntaxNode);
-  var
-    mBuffers: TArray<Integer>;
-    mCount: Integer;
-    mCountNode, mLength, mSource: TSyntaxNode;
-    mNewText, mMessage: string;
-  begin
-    if not (ANode[0].Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) then
-    begin
-      Exit;
-    end;
-    mCount := CountArgument(ANode.Name, ANode[0].Kind = TSyntaxKind.MemberAccess, mBuffers);
-    if (mCount < 0) or (ANode.ChildCount <= mCount + 1) or not mMigration.Reportable(ANode.StartPos) then
-    begin
-      Exit;
-    end;
-    mCountNode := ANode[mCount + 1];
-    if not CountedString(mCountNode, mLength, mSource) then
-    begin
-      Exit;
-    end;
-    if not CountMessage(ANode, mBuffers, mLength, mSource, mMessage) then
-    begin
-      Exit;
-    end;
-    mNewText := mScope.Text(mCountNode);
-    if TSyntaxNodes.Unparen(mCountNode).Kind = TSyntaxKind.BinaryExpr then
-    begin
-      mNewText := '(' + mNewText + ')';
-    end;
-    AReport.Add(NodeRange(mCountNode), mMessage, TRuleConfidence.High,
-      [TRuleFix.Create(cTexts[TMigrationUnicodeText.MultiplySize].Text,
-      [TTextEdit.Create(NodeRange(mCountNode), mNewText + ' * SizeOf(Char)')])]);
-  end;
-
-var
-  mNode: TSyntaxNode;
+  mScan: TCharCountScan;
 begin
-  if not Applicable(AContext) then
-  begin
-    Exit;
-  end;
-  mMigration := nil;
-  mScope := nil;
+  mScan := TCharCountScan.Create(AContext, AReport);
   try
-    mMigration := TMigrationScope.Create(AContext);
-    mScope := TTypedScope.Create(AContext);
-    for mNode in CallsOf(AContext.Tree.Root) do
-    begin
-      CheckCall(mNode);
-    end;
+    mScan.Run;
   finally
-    mScope.Free;
-    mMigration.Free;
+    mScan.Free;
   end;
 end;
 
@@ -372,6 +415,167 @@ begin
   end;
 end;
 
+/// <summary>Steht das Argument AIndex in AConverted, den Nummern der umgewandelten Argumente?</summary>
+function Converted(const AConverted: TArray<Integer>; AIndex: Integer): Boolean;
+var
+  mEntry: Integer;
+begin
+  Result := False;
+  for mEntry in AConverted do
+  begin
+    Result := Result or (mEntry = AIndex);
+  end;
+end;
+
+type
+  /// <summary>Eine Prüfung einer Datei auf Ansi-Funktionen, die einen umgewandelten string bekommen.</summary>
+  TAnsiApiCallScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Löst Namen und Typen der Datei auf.</summary>
+    FScope: TTypedScope;
+    /// <summary>Sagt, ob eine Stelle gemeldet werden darf.</summary>
+    FMigration: TMigrationScope;
+    /// <summary>PAnsiChar(AnsiString(S)) mit S sicher string; AString ist S.</summary>
+    function ConvertedString(AArgument: TSyntaxNode; out AString: TSyntaxNode): Boolean;
+    /// <summary>Ist AArgument sicher ein Ansi-Typ (PAnsiChar, AnsiString, AnsiChar …)?</summary>
+    function SureAnsi(AArgument: TSyntaxNode): Boolean;
+    /// <summary>Darf die Korrektur auf die Funktion ohne A umstellen?</summary>
+    function NeutralAllowed(ANode: TSyntaxNode; const AConverted: TArray<Integer>): Boolean;
+    /// <summary>Meldet den Aufruf ANode einer Ansi-Funktion mit mindestens einem umgewandelten string.</summary>
+    procedure CheckCall(ANode: TSyntaxNode);
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Prüft alle Aufrufe der Datei.</summary>
+    procedure Run;
+  end;
+
+{ TAnsiApiCallScan }
+
+constructor TAnsiApiCallScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TAnsiApiCallScan.ConvertedString(AArgument: TSyntaxNode; out AString: TSyntaxNode): Boolean;
+var
+  mInner: TSyntaxNode;
+  mSymbol, mType: TResolvedSymbol;
+begin
+  Result := False;
+  mInner := TSyntaxNodes.Unparen(AArgument);
+  if not IsCallOf(mInner, 'PAnsiChar') then
+  begin
+    Exit;
+  end;
+  mInner := TSyntaxNodes.Unparen(mInner[1]);
+  if not IsCallOf(mInner, 'AnsiString') then
+  begin
+    Exit;
+  end;
+  AString := TSyntaxNodes.Unparen(mInner[1]);
+  Result := FScope.SureType(AString, mSymbol, mType) and (mType.Builtin or SameText(mType.UnitName, 'System')) and
+    TMigrationTypes.IsUnicodeString(mType.Name);
+end;
+
+function TAnsiApiCallScan.SureAnsi(AArgument: TSyntaxNode): Boolean;
+var
+  mTypeName: string;
+begin
+  Result := TMigrationTypes.DeclaredTypeName(FScope, FContext, TSyntaxNodes.Unparen(AArgument), mTypeName) and
+    ContainsText(mTypeName, 'Ansi');
+end;
+
+function TAnsiApiCallScan.NeutralAllowed(ANode: TSyntaxNode; const AConverted: TArray<Integer>): Boolean;
+var
+  mTarget: TResolvedSymbol;
+  mIndex: Integer;
+begin
+  mTarget := FScope.Resolver.Resolve(FContext.Tree, FScope.FileName, ANode[0].StartPos);
+  Result := not mTarget.Found or StartsText('Winapi.', mTarget.UnitName);
+  for mIndex := 1 to ANode.ChildCount - 1 do
+  begin
+    if Result and not Converted(AConverted, mIndex) and SureAnsi(ANode[mIndex]) then
+    begin
+      Result := False;
+    end;
+  end;
+end;
+
+procedure TAnsiApiCallScan.CheckCall(ANode: TSyntaxNode);
+var
+  mNeutral, mFirst: string;
+  mIndex: Integer;
+  mString: TSyntaxNode;
+  mConverted: TArray<Integer>;
+  mEdits: TArray<TTextEdit>;
+  mFixes: TArray<TRuleFix>;
+begin
+  if ANode[0].Kind <> TSyntaxKind.Identifier then
+  begin
+    Exit;
+  end;
+  mNeutral := TAnsiApiCallRule.NeutralName(ANode.Name);
+  if (mNeutral = '') or not FMigration.Reportable(ANode.StartPos) then
+  begin
+    Exit;
+  end;
+  mConverted := nil;
+  mEdits := [TTextEdit.Create(NodeRange(ANode[0]), mNeutral)];
+  for mIndex := 1 to ANode.ChildCount - 1 do
+  begin
+    if ConvertedString(ANode[mIndex], mString) then
+    begin
+      if mConverted = nil then
+      begin
+        mFirst := FScope.Text(mString);
+      end;
+      mConverted := mConverted + [mIndex];
+      mEdits := mEdits + [TTextEdit.Create(NodeRange(ANode[mIndex]), 'PChar(' + FScope.Text(mString) + ')')];
+    end;
+  end;
+  if mConverted = nil then
+  begin
+    Exit;
+  end;
+  mFixes := nil;
+  if NeutralAllowed(ANode, mConverted) then
+  begin
+    mFixes := [TRuleFix.Create(cTexts[TMigrationUnicodeText.UseNeutral].Fmt([mNeutral]), mEdits)];
+  end;
+  FReport.Add(NodeRange(ANode[0]), cTexts[TMigrationUnicodeText.ApiLoses].Fmt([ANode.Name, mFirst, mNeutral]),
+    TRuleConfidence.High, mFixes);
+end;
+
+procedure TAnsiApiCallScan.Run;
+var
+  mNode: TSyntaxNode;
+begin
+  if not Applicable(FContext) then
+  begin
+    Exit;
+  end;
+  FMigration := nil;
+  FScope := nil;
+  try
+    FMigration := TMigrationScope.Create(FContext);
+    FScope := TTypedScope.Create(FContext);
+    for mNode in CallsOf(FContext.Tree.Root) do
+    begin
+      CheckCall(mNode);
+    end;
+  finally
+    FScope.Free;
+    FMigration.Free;
+  end;
+end;
+
 { TAnsiApiCallRule }
 
 function TAnsiApiCallRule.Descriptor: TRuleDescriptor;
@@ -382,132 +586,13 @@ end;
 
 procedure TAnsiApiCallRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mScope: TTypedScope;
-  mMigration: TMigrationScope;
-
-  /// <summary>PAnsiChar(AnsiString(S)) mit S sicher string; AString ist S.</summary>
-  function ConvertedString(AArgument: TSyntaxNode; out AString: TSyntaxNode): Boolean;
-  var
-    mInner: TSyntaxNode;
-    mSymbol, mType: TResolvedSymbol;
-  begin
-    Result := False;
-    mInner := TSyntaxNodes.Unparen(AArgument);
-    if not IsCallOf(mInner, 'PAnsiChar') then
-    begin
-      Exit;
-    end;
-    mInner := TSyntaxNodes.Unparen(mInner[1]);
-    if not IsCallOf(mInner, 'AnsiString') then
-    begin
-      Exit;
-    end;
-    AString := TSyntaxNodes.Unparen(mInner[1]);
-    Result := mScope.SureType(AString, mSymbol, mType) and (mType.Builtin or SameText(mType.UnitName, 'System')) and
-      TMigrationTypes.IsUnicodeString(mType.Name);
-  end;
-
-  /// <summary>Ist AArgument sicher ein Ansi-Typ (PAnsiChar, AnsiString, AnsiChar …)?</summary>
-  function SureAnsi(AArgument: TSyntaxNode): Boolean;
-  var
-    mTypeName: string;
-  begin
-    Result := TMigrationTypes.DeclaredTypeName(mScope, AContext, TSyntaxNodes.Unparen(AArgument), mTypeName) and
-      ContainsText(mTypeName, 'Ansi');
-  end;
-
-  function Converted(const AConverted: TArray<Integer>; AIndex: Integer): Boolean;
-  var
-    mEntry: Integer;
-  begin
-    Result := False;
-    for mEntry in AConverted do
-    begin
-      Result := Result or (mEntry = AIndex);
-    end;
-  end;
-
-  /// <summary>Darf die Korrektur auf die Funktion ohne A umstellen?</summary>
-  function NeutralAllowed(ANode: TSyntaxNode; const AConverted: TArray<Integer>): Boolean;
-  var
-    mTarget: TResolvedSymbol;
-    mIndex: Integer;
-  begin
-    mTarget := mScope.Resolver.Resolve(AContext.Tree, mScope.FileName, ANode[0].StartPos);
-    Result := not mTarget.Found or StartsText('Winapi.', mTarget.UnitName);
-    for mIndex := 1 to ANode.ChildCount - 1 do
-    begin
-      if Result and not Converted(AConverted, mIndex) and SureAnsi(ANode[mIndex]) then
-      begin
-        Result := False;
-      end;
-    end;
-  end;
-
-  procedure CheckCall(ANode: TSyntaxNode);
-  var
-    mNeutral, mFirst: string;
-    mIndex: Integer;
-    mString: TSyntaxNode;
-    mConverted: TArray<Integer>;
-    mEdits: TArray<TTextEdit>;
-    mFixes: TArray<TRuleFix>;
-  begin
-    if ANode[0].Kind <> TSyntaxKind.Identifier then
-    begin
-      Exit;
-    end;
-    mNeutral := NeutralName(ANode.Name);
-    if (mNeutral = '') or not mMigration.Reportable(ANode.StartPos) then
-    begin
-      Exit;
-    end;
-    mConverted := nil;
-    mEdits := [TTextEdit.Create(NodeRange(ANode[0]), mNeutral)];
-    for mIndex := 1 to ANode.ChildCount - 1 do
-    begin
-      if ConvertedString(ANode[mIndex], mString) then
-      begin
-        if mConverted = nil then
-        begin
-          mFirst := mScope.Text(mString);
-        end;
-        mConverted := mConverted + [mIndex];
-        mEdits := mEdits + [TTextEdit.Create(NodeRange(ANode[mIndex]), 'PChar(' + mScope.Text(mString) + ')')];
-      end;
-    end;
-    if mConverted = nil then
-    begin
-      Exit;
-    end;
-    mFixes := nil;
-    if NeutralAllowed(ANode, mConverted) then
-    begin
-      mFixes := [TRuleFix.Create(cTexts[TMigrationUnicodeText.UseNeutral].Fmt([mNeutral]), mEdits)];
-    end;
-    AReport.Add(NodeRange(ANode[0]), cTexts[TMigrationUnicodeText.ApiLoses].Fmt([ANode.Name, mFirst, mNeutral]),
-      TRuleConfidence.High, mFixes);
-  end;
-
-var
-  mNode: TSyntaxNode;
+  mScan: TAnsiApiCallScan;
 begin
-  if not Applicable(AContext) then
-  begin
-    Exit;
-  end;
-  mMigration := nil;
-  mScope := nil;
+  mScan := TAnsiApiCallScan.Create(AContext, AReport);
   try
-    mMigration := TMigrationScope.Create(AContext);
-    mScope := TTypedScope.Create(AContext);
-    for mNode in CallsOf(AContext.Tree.Root) do
-    begin
-      CheckCall(mNode);
-    end;
+    mScan.Run;
   finally
-    mScope.Free;
-    mMigration.Free;
+    mScan.Free;
   end;
 end;
 

@@ -528,6 +528,208 @@ const
     (Name: 'StrToBool'; Types: ',boolean,'; Problem: TRtlTypePatternsConversionsText.NotBoolean),
     (Name: 'StrToUInt'; Types: ',cardinal,longword,'; Problem: TRtlTypePatternsConversionsText.NotNumber));
 
+/// <summary>Im try-Teil eines try/except: die Fehleingabe wird abgefangen.</summary>
+function Caught(ANode: TSyntaxNode): Boolean;
+var
+  mChild, mParent: TSyntaxNode;
+begin
+  mChild := ANode;
+  mParent := ANode.Parent;
+  while (mParent <> nil) and not (mParent.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod]) do
+  begin
+    if (mParent.Kind = TSyntaxKind.TryStatement) and not (mChild.Kind in [TSyntaxKind.ExceptBlock,
+      TSyntaxKind.FinallyBlock]) and (mParent.FindChild(TSyntaxKind.ExceptBlock) <> nil) then
+    begin
+      Exit(True);
+    end;
+    mChild := mParent;
+    mParent := mParent.Parent;
+  end;
+  Result := False;
+end;
+
+/// <summary>Sucht die Umwandlung AName mit Try-Gegenstück; False, wenn es keine gibt.</summary>
+function ConversionOf(const AName: string; out AConversion: TCheckedConversion): Boolean;
+var
+  mConversion: TCheckedConversion;
+begin
+  for mConversion in cCheckedConversions do
+  begin
+    if SameText(mConversion.Name, AName) then
+    begin
+      AConversion := mConversion;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+type
+  /// <summary>Eine Prüfung einer Datei auf Umwandlungen von Eingaben ohne Fehlerbehandlung.</summary>
+  TUncheckedConversionScan = class
+  private
+    /// <summary>Datei, die geprüft wird, mit Baum und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Meldungen auf.</summary>
+    FReport: IRuleReport;
+    /// <summary>Namen der Umwandlungen, die geprüft werden.</summary>
+    FFunctions: TArray<string>;
+    /// <summary>Findet die unsichere Quelle eines Arguments.</summary>
+    FFinder: TConversionSources;
+    /// <summary>Deklarierte Typen der Variablen in der Datei.</summary>
+    FTypes: TDeclaredTypes;
+    /// <summary>Zeilenumbruch der Datei.</summary>
+    FLineBreak: string;
+    /// <summary>Quelltext des Knotens ANode ohne Leerraum am Rand.</summary>
+    function Text(ANode: TSyntaxNode): string;
+    /// <summary>X := StrToInt(Edit.Text); als eigene Anweisung in einer Anweisungsliste, X eine Variable des passenden
+    /// Typs: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create('X ist keine Zahl').</summary>
+    function Fixes(ACall, AArgument: TSyntaxNode): TArray<TRuleFix>;
+    /// <summary>StrToInt(Ini.ReadString(S, K, '8080')) wird zu Ini.ReadInteger(S, K, 8080): ReadInteger liefert bei
+    /// einem leeren oder ungültigen Wert die Vorgabe, die als Zahl dastehen muss.</summary>
+    function ReadIntegerFix(ACall, ASource: TSyntaxNode): TArray<TRuleFix>;
+    /// <summary>Meldet unter ANode jede ungeprüfte Umwandlung. Iterativ, denn tiefe Bäume sprengen sonst den
+    /// Stapel.</summary>
+    procedure Visit(ANode: TSyntaxNode);
+  public
+    /// <summary>Merkt sich die Datei und den Empfänger der Meldungen.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Liest die Optionen und prüft die Datei.</summary>
+    procedure Run;
+  end;
+
+{ TUncheckedConversionScan }
+
+constructor TUncheckedConversionScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+end;
+
+function TUncheckedConversionScan.Text(ANode: TSyntaxNode): string;
+begin
+  Result := Trim(Copy(FContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
+end;
+
+function TUncheckedConversionScan.Fixes(ACall, AArgument: TSyntaxNode): TArray<TRuleFix>;
+var
+  mStatement, mTarget: TSyntaxNode;
+  mConversion: TCheckedConversion;
+  mTypeName, mIndent: string;
+begin
+  Result := nil;
+  mStatement := ACall.Parent;
+  if not IsListedAssignment(mStatement, ACall) then
+  begin
+    Exit;
+  end;
+  mTarget := mStatement[0];
+  if (mTarget.Kind <> TSyntaxKind.Identifier) or not ConversionOf(ACall.Name, mConversion) then
+  begin
+    Exit;
+  end;
+  mTypeName := LowerCase(FTypes.DeclaredType(mTarget.Name, mTarget.StartPos));
+  if (mTypeName = '') or (Pos(',' + mTypeName + ',', mConversion.Types) = 0) then
+  begin
+    Exit;
+  end;
+  mIndent := StringOfChar(' ', mStatement.StartPos.Character);
+  Result := [TRuleFix.Create(cTexts[TRtlTypePatternsConversionsText.RewriteTry].Fmt([mConversion.Name]),
+    [TTextEdit.Create(TTextRange.Create(mStatement.StartPos, mStatement.EndPos), 'if not Try' + mConversion.Name +
+    '(' + Text(AArgument) + ', ' + mTarget.Name + ') then' + FLineBreak + mIndent + '  raise EConvertError.Create(''' +
+    mTarget.Name + ' ' + cTexts[mConversion.Problem].Text + ''')')])];
+end;
+
+function TUncheckedConversionScan.ReadIntegerFix(ACall, ASource: TSyntaxNode): TArray<TRuleFix>;
+var
+  mDefault, mCallee: string;
+  mValue: Integer;
+begin
+  Result := nil;
+  if not SameText(ACall.Name, 'StrToInt') or (ASource.Kind <> TSyntaxKind.Call) or
+    not SameText(ASource.Name, 'ReadString') or (ASource.ChildCount <> 4) or
+    (ASource[0].Kind <> TSyntaxKind.MemberAccess) or (TSyntaxNodes.Unparen(ACall[1]) <> ASource) or
+    not TStringLiterals.PlainText(Text(ASource[3]), mDefault) or (mDefault <> Trim(mDefault)) or
+    not TryStrToInt(mDefault, mValue) then
+  begin
+    Exit;
+  end;
+  mCallee := Text(ASource[0]);
+  mCallee := Copy(mCallee, 1, Length(mCallee) - Length('ReadString')) + 'ReadInteger';
+  Result := [TRuleFix.Create(cTexts[TRtlTypePatternsConversionsText.ReadIntegerFix].Text,
+    [TTextEdit.Create(TTextRange.Create(ACall.StartPos, ACall.EndPos), mCallee + '(' + Text(ASource[1]) + ', ' +
+    Text(ASource[2]) + ', ' + IntToStr(mValue) + ')')], True)];
+end;
+
+procedure TUncheckedConversionScan.Visit(ANode: TSyntaxNode);
+var
+  mPending: TStack<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mIndex: Integer;
+  mSource: TSyntaxNode;
+begin
+  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
+  mPending := TStack<TSyntaxNode>.Create;
+  try
+    mPending.Push(ANode);
+    while mPending.Count > 0 do
+    begin
+      mNode := mPending.Pop;
+      if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and MatchText(mNode.Name, FFunctions) then
+      begin
+        mSource := FFinder.SourceOf(mNode[1]);
+        if (mSource <> nil) and not Caught(mNode) then
+        begin
+          FReport.Add(TTextRange.Create(mNode.StartPos, mNode.EndPos),
+            cTexts[TRtlTypePatternsConversionsText.Unchecked].Fmt([Text(mSource)]), TRuleConfidence.Medium,
+            ReadIntegerFix(mNode, mSource) + Fixes(mNode, mNode[1]));
+        end;
+      end;
+      for mIndex := mNode.ChildCount - 1 downto 0 do
+      begin
+        mPending.Push(mNode[mIndex]);
+      end;
+    end;
+  finally
+    mPending.Free;
+  end;
+end;
+
+procedure TUncheckedConversionScan.Run;
+var
+  mDefaults: TArray<string>;
+  mName: string;
+begin
+  if (FContext.Tree = nil) or (FContext.Tree.Root = nil) then
+  begin
+    Exit;
+  end;
+  mDefaults := nil;
+  for mName in TUncheckedConversionRule.cDefaultFunctions do
+  begin
+    mDefaults := mDefaults + [mName];
+  end;
+  FFunctions := TRuleOptions.Strings(FContext.Options, 'functions', mDefaults);
+  mDefaults := nil;
+  for mName in TUncheckedConversionRule.cDefaultSources do
+  begin
+    mDefaults := mDefaults + [mName];
+  end;
+  FFinder := TConversionSources.Create(FContext, FReport, TRuleOptions.Strings(FContext.Options, 'sources', mDefaults));
+  try
+    FLineBreak := TTextLines.LineBreakOf(FContext.Text);
+    FTypes := TDeclaredTypes.Create(FContext.Tree, FContext.Text);
+    try
+      Visit(FContext.Tree.Root);
+    finally
+      FTypes.Free;
+    end;
+  finally
+    FFinder.Free;
+  end;
+end;
+
 { TUncheckedConversionRule }
 
 function TUncheckedConversionRule.Descriptor: TRuleDescriptor;
@@ -538,169 +740,13 @@ end;
 
 procedure TUncheckedConversionRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
-  mFunctions: TArray<string>;
-  mFinder: TConversionSources;
-  mTypes: TDeclaredTypes;
-  mLineBreak: string;
-
-  function Text(ANode: TSyntaxNode): string;
-  begin
-    Result := Trim(Copy(AContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
-  end;
-
-  // Im try-Teil eines try/except: die Fehleingabe wird abgefangen.
-  function Caught(ANode: TSyntaxNode): Boolean;
-  var
-    mChild, mParent: TSyntaxNode;
-  begin
-    mChild := ANode;
-    mParent := ANode.Parent;
-    while (mParent <> nil) and not (mParent.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod]) do
-    begin
-      if (mParent.Kind = TSyntaxKind.TryStatement) and not (mChild.Kind in [TSyntaxKind.ExceptBlock,
-        TSyntaxKind.FinallyBlock]) and (mParent.FindChild(TSyntaxKind.ExceptBlock) <> nil) then
-      begin
-        Exit(True);
-      end;
-      mChild := mParent;
-      mParent := mParent.Parent;
-    end;
-    Result := False;
-  end;
-
-  function ConversionOf(const AName: string; out AConversion: TCheckedConversion): Boolean;
-  var
-    mConversion: TCheckedConversion;
-  begin
-    for mConversion in cCheckedConversions do
-    begin
-      if SameText(mConversion.Name, AName) then
-      begin
-        AConversion := mConversion;
-        Exit(True);
-      end;
-    end;
-    Result := False;
-  end;
-
-  // X := StrToInt(Edit.Text); als eigene Anweisung in einer Anweisungsliste, X eine Variable des
-  // passenden Typs: if not TryStrToInt(Edit.Text, X) then raise EConvertError.Create('X ist keine Zahl').
-  function Fixes(ACall, AArgument: TSyntaxNode): TArray<TRuleFix>;
-  var
-    mStatement, mTarget: TSyntaxNode;
-    mConversion: TCheckedConversion;
-    mTypeName, mIndent: string;
-  begin
-    Result := nil;
-    mStatement := ACall.Parent;
-    if not IsListedAssignment(mStatement, ACall) then
-    begin
-      Exit;
-    end;
-    mTarget := mStatement[0];
-    if (mTarget.Kind <> TSyntaxKind.Identifier) or not ConversionOf(ACall.Name, mConversion) then
-    begin
-      Exit;
-    end;
-    mTypeName := LowerCase(mTypes.DeclaredType(mTarget.Name, mTarget.StartPos));
-    if (mTypeName = '') or (Pos(',' + mTypeName + ',', mConversion.Types) = 0) then
-    begin
-      Exit;
-    end;
-    mIndent := StringOfChar(' ', mStatement.StartPos.Character);
-    Result := [TRuleFix.Create(cTexts[TRtlTypePatternsConversionsText.RewriteTry].Fmt([mConversion.Name]),
-      [TTextEdit.Create(TTextRange.Create(mStatement.StartPos, mStatement.EndPos), 'if not Try' + mConversion.Name +
-      '(' + Text(AArgument) + ', ' + mTarget.Name + ') then' + mLineBreak + mIndent + '  raise EConvertError.Create(''' +
-      mTarget.Name + ' ' + cTexts[mConversion.Problem].Text + ''')')])];
-  end;
-
-  // StrToInt(Ini.ReadString(S, K, '8080')) wird zu Ini.ReadInteger(S, K, 8080): ReadInteger liefert bei einem
-  // leeren oder ungültigen Wert die Vorgabe, die als Zahl dastehen muss.
-  function ReadIntegerFix(ACall, ASource: TSyntaxNode): TArray<TRuleFix>;
-  var
-    mDefault, mCallee: string;
-    mValue: Integer;
-  begin
-    Result := nil;
-    if not SameText(ACall.Name, 'StrToInt') or (ASource.Kind <> TSyntaxKind.Call) or
-      not SameText(ASource.Name, 'ReadString') or (ASource.ChildCount <> 4) or
-      (ASource[0].Kind <> TSyntaxKind.MemberAccess) or (TSyntaxNodes.Unparen(ACall[1]) <> ASource) or
-      not TStringLiterals.PlainText(Text(ASource[3]), mDefault) or (mDefault <> Trim(mDefault)) or
-      not TryStrToInt(mDefault, mValue) then
-    begin
-      Exit;
-    end;
-    mCallee := Text(ASource[0]);
-    mCallee := Copy(mCallee, 1, Length(mCallee) - Length('ReadString')) + 'ReadInteger';
-    Result := [TRuleFix.Create(cTexts[TRtlTypePatternsConversionsText.ReadIntegerFix].Text,
-      [TTextEdit.Create(TTextRange.Create(ACall.StartPos, ACall.EndPos), mCallee + '(' + Text(ASource[1]) + ', ' +
-      Text(ASource[2]) + ', ' + IntToStr(mValue) + ')')], True)];
-  end;
-
-  procedure Visit(ANode: TSyntaxNode);
-  var
-    mPending: TStack<TSyntaxNode>;
-    mNode: TSyntaxNode;
-    mIndex: Integer;
-    mSource: TSyntaxNode;
-  begin
-    // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-    mPending := TStack<TSyntaxNode>.Create;
-    try
-      mPending.Push(ANode);
-      while mPending.Count > 0 do
-      begin
-        mNode := mPending.Pop;
-        if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount = 2) and MatchText(mNode.Name, mFunctions) then
-        begin
-          mSource := mFinder.SourceOf(mNode[1]);
-          if (mSource <> nil) and not Caught(mNode) then
-          begin
-            AReport.Add(TTextRange.Create(mNode.StartPos, mNode.EndPos),
-              cTexts[TRtlTypePatternsConversionsText.Unchecked].Fmt([Text(mSource)]), TRuleConfidence.Medium,
-              ReadIntegerFix(mNode, mSource) + Fixes(mNode, mNode[1]));
-          end;
-        end;
-        for mIndex := mNode.ChildCount - 1 downto 0 do
-        begin
-          mPending.Push(mNode[mIndex]);
-        end;
-      end;
-    finally
-      mPending.Free;
-    end;
-  end;
-
-var
-  mDefaults: TArray<string>;
-  mName: string;
+  mScan: TUncheckedConversionScan;
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
-  begin
-    Exit;
-  end;
-  mDefaults := nil;
-  for mName in cDefaultFunctions do
-  begin
-    mDefaults := mDefaults + [mName];
-  end;
-  mFunctions := TRuleOptions.Strings(AContext.Options, 'functions', mDefaults);
-  mDefaults := nil;
-  for mName in cDefaultSources do
-  begin
-    mDefaults := mDefaults + [mName];
-  end;
-  mFinder := TConversionSources.Create(AContext, AReport, TRuleOptions.Strings(AContext.Options, 'sources', mDefaults));
+  mScan := TUncheckedConversionScan.Create(AContext, AReport);
   try
-    mLineBreak := TTextLines.LineBreakOf(AContext.Text);
-    mTypes := TDeclaredTypes.Create(AContext.Tree, AContext.Text);
-    try
-      Visit(AContext.Tree.Root);
-    finally
-      mTypes.Free;
-    end;
+    mScan.Run;
   finally
-    mFinder.Free;
+    mScan.Free;
   end;
 end;
 

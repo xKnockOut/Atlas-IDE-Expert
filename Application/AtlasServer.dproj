@@ -232,6 +232,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MethodDirectives.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MethodWithoutSelf.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Metrics.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Metrics.RoutineSpan.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Migration.Unicode.pas"/>

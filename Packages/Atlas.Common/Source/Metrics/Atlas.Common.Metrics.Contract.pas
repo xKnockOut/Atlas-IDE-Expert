@@ -20,6 +20,9 @@
 ///     für sich.
 ///   - Ausstiege (#980): Exit und raise im Rumpf (auch raise; im except),
 ///     ohne lokale Routinen und anonyme Methoden.
+///   - Länge samt lokalen Routinen (#4390, TRoutineSpan): gezählt wie die
+///     Methodenlänge, aber mit den lokalen Routinen; nur für die äußere
+///     Routine.
 /// Kennzahlen des Aufbaus (#939):
 ///   - Klassengröße: Member einer Klasse (auch object): Feldnamen, Methoden,
 ///     Properties mit eigenem Typ und class var; Hochstufungen wie
@@ -107,6 +110,19 @@ type
     /// <summary>Name im Kopf; dort stehen Code Lens und Treffer der Regeln.</summary>
     NameRange: TTextRange;
     Values: TMetricValues;
+  end;
+
+  /// <summary>Länge einer Routine der Unit samt ihren lokalen Routinen (#4390).</summary>
+  TRoutineSpan = record
+    /// <summary>Name wie im Kopf (TFoo.Bar).</summary>
+    Name: string;
+    /// <summary>Name im Kopf; dort steht der Treffer der Regel.</summary>
+    NameRange: TTextRange;
+    /// <summary>Codezeilen vom Kopf bis zum end einschließlich der lokalen Routinen, ohne Leerzeilen, Kommentare und
+    /// Direktiven.</summary>
+    Lines: Integer;
+    /// <summary>Zahl der lokalen Routinen mit Rumpf, auch der verschachtelten.</summary>
+    LocalRoutines: Integer;
   end;
 
   /// <summary>Kennzahlen einer Datei.</summary>

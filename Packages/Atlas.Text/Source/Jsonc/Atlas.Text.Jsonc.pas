@@ -197,193 +197,245 @@ begin
   Result := (ACh >= '0') and (ACh <= '9');
 end;
 
-class function TJsoncScanner.SyntaxError(const AText: string): Integer;
-var
-  mText: string;
-  mPosition, mError: Integer;
-
-  function Fail: Boolean;
-  begin
-    if mError = 0 then
-    begin
-      mError := mPosition;
-    end;
-    Result := False;
+type
+  /// <summary>Ein Lauf von TJsoncScanner.SyntaxError: liest einen Text als JSON-Wert und merkt die erste fehlerhafte
+  /// Stelle.</summary>
+  TJsoncSyntaxCheck = class
+  private
+    /// <summary>Geprüfter Text ohne Kommentare und Schlusskommas; Positionen wie im Original.</summary>
+    FText: string;
+    /// <summary>Aktuelle Stelle (1-basiert).</summary>
+    FPosition: Integer;
+    /// <summary>Erste fehlerhafte Stelle; 0 ohne Fehler.</summary>
+    FError: Integer;
+    /// <summary>Merkt die aktuelle Stelle als Fehler, wenn noch keiner gemerkt ist; liefert immer False.</summary>
+    function Fail: Boolean;
+    /// <summary>Überspringt Leerraum.</summary>
+    procedure Space;
+    /// <summary>Liest mindestens eine Ziffer.</summary>
+    function Digits: Boolean;
+    /// <summary>Liest eine Zahl mit Vorzeichen, Nachkommastellen und Exponent.</summary>
+    function Number: Boolean;
+    /// <summary>Liest einen String ab dem öffnenden Anführungszeichen.</summary>
+    function StringValue: Boolean;
+    /// <summary>Liest das Wort AWord (true, false, null).</summary>
+    function Literal(const AWord: string): Boolean;
+    /// <summary>Steht nach Leerraum das Zeichen AChar? Dann geht es dahinter weiter.</summary>
+    function Next(AChar: Char): Boolean;
+    /// <summary>Schlüssel eines Objekts samt Doppelpunkt.</summary>
+    function Key: Boolean;
+    /// <summary>Liest die Elemente eines Objekts (AObject, mit Schlüsseln) oder Arrays bis zur Klammer
+    /// AClose.</summary>
+    function Members(AClose: Char; AObject: Boolean): Boolean;
+    /// <summary>Liest einen beliebigen JSON-Wert.</summary>
+    function Value: Boolean;
+  public
+    /// <summary>Übernimmt die Eingaben des Laufs.</summary>
+    constructor Create(const AText: string);
+    /// <summary>Liest den ganzen Text; liefert die erste fehlerhafte Stelle oder 0.</summary>
+    function Run: Integer;
   end;
 
-  procedure Space;
+{ TJsoncSyntaxCheck }
+
+constructor TJsoncSyntaxCheck.Create(const AText: string);
+begin
+  inherited Create;
+  FText := TJsoncScanner.StripComments(AText);
+end;
+
+function TJsoncSyntaxCheck.Fail: Boolean;
+begin
+  if FError = 0 then
   begin
-    // Kommentare sind schon geblankt.
-    while (mPosition <= Length(mText)) and IsSpace(mText[mPosition]) do
+    FError := FPosition;
+  end;
+  Result := False;
+end;
+
+procedure TJsoncSyntaxCheck.Space;
+begin
+  // Kommentare sind schon geblankt.
+  while (FPosition <= Length(FText)) and IsSpace(FText[FPosition]) do
+  begin
+    Inc(FPosition);
+  end;
+end;
+
+function TJsoncSyntaxCheck.Digits: Boolean;
+begin
+  if (FPosition > Length(FText)) or not IsDigit(FText[FPosition]) then
+  begin
+    Exit(Fail);
+  end;
+  while (FPosition <= Length(FText)) and IsDigit(FText[FPosition]) do
+  begin
+    Inc(FPosition);
+  end;
+  Result := True;
+end;
+
+function TJsoncSyntaxCheck.Number: Boolean;
+begin
+  if FText[FPosition] = '-' then
+  begin
+    Inc(FPosition);
+  end;
+  if not Digits then
+  begin
+    Exit(False);
+  end;
+  if (FPosition <= Length(FText)) and (FText[FPosition] = '.') then
+  begin
+    Inc(FPosition);
+    if not Digits then
     begin
-      Inc(mPosition);
+      Exit(False);
     end;
   end;
-
-  function Digits: Boolean;
+  if (FPosition <= Length(FText)) and ((FText[FPosition] = 'e') or (FText[FPosition] = 'E')) then
   begin
-    if (mPosition > Length(mText)) or not IsDigit(mText[mPosition]) then
+    Inc(FPosition);
+    if (FPosition <= Length(FText)) and ((FText[FPosition] = '+') or (FText[FPosition] = '-')) then
     begin
-      Exit(Fail);
-    end;
-    while (mPosition <= Length(mText)) and IsDigit(mText[mPosition]) do
-    begin
-      Inc(mPosition);
-    end;
-    Result := True;
-  end;
-
-  function Number: Boolean;
-  begin
-    if mText[mPosition] = '-' then
-    begin
-      Inc(mPosition);
+      Inc(FPosition);
     end;
     if not Digits then
     begin
       Exit(False);
     end;
-    if (mPosition <= Length(mText)) and (mText[mPosition] = '.') then
-    begin
-      Inc(mPosition);
-      if not Digits then
-      begin
-        Exit(False);
-      end;
-    end;
-    if (mPosition <= Length(mText)) and ((mText[mPosition] = 'e') or (mText[mPosition] = 'E')) then
-    begin
-      Inc(mPosition);
-      if (mPosition <= Length(mText)) and ((mText[mPosition] = '+') or (mText[mPosition] = '-')) then
-      begin
-        Inc(mPosition);
-      end;
-      if not Digits then
-      begin
-        Exit(False);
-      end;
-    end;
-    Result := True;
   end;
+  Result := True;
+end;
 
-  function StringValue: Boolean;
+function TJsoncSyntaxCheck.StringValue: Boolean;
+begin
+  Inc(FPosition);
+  while FPosition <= Length(FText) do
   begin
-    Inc(mPosition);
-    while mPosition <= Length(mText) do
+    if FText[FPosition] = '"' then
     begin
-      if mText[mPosition] = '"' then
-      begin
-        Inc(mPosition);
-        Exit(True);
-      end;
-      // Ein Zeilenumbruch im String heißt meist: schließendes Anführungszeichen vergessen.
-      if mText[mPosition] < ' ' then
-      begin
-        Exit(Fail);
-      end;
-      if mText[mPosition] = '\' then
-      begin
-        Inc(mPosition);
-      end;
-      Inc(mPosition);
+      Inc(FPosition);
+      Exit(True);
     end;
-    Result := Fail;
-  end;
-
-  function Literal(const AWord: string): Boolean;
-  begin
-    if Copy(mText, mPosition, Length(AWord)) <> AWord then
+    // Ein Zeilenumbruch im String heißt meist: schließendes Anführungszeichen vergessen.
+    if FText[FPosition] < ' ' then
     begin
       Exit(Fail);
     end;
-    Inc(mPosition, Length(AWord));
-    Result := True;
-  end;
-
-  function Value: Boolean; forward;
-
-  // Steht nach Leerraum das Zeichen AChar? Dann geht es dahinter weiter.
-  function Next(AChar: Char): Boolean;
-  begin
-    Space;
-    Result := (mPosition <= Length(mText)) and (mText[mPosition] = AChar);
-    if Result then
+    if FText[FPosition] = '\' then
     begin
-      Inc(mPosition);
+      Inc(FPosition);
     end;
+    Inc(FPosition);
   end;
+  Result := Fail;
+end;
 
-  // Schlüssel eines Objekts samt Doppelpunkt.
-  function Key: Boolean;
+function TJsoncSyntaxCheck.Literal(const AWord: string): Boolean;
+begin
+  if Copy(FText, FPosition, Length(AWord)) <> AWord then
   begin
-    Space;
-    if (mPosition > Length(mText)) or (mText[mPosition] <> '"') or not StringValue then
+    Exit(Fail);
+  end;
+  Inc(FPosition, Length(AWord));
+  Result := True;
+end;
+
+function TJsoncSyntaxCheck.Next(AChar: Char): Boolean;
+begin
+  Space;
+  Result := (FPosition <= Length(FText)) and (FText[FPosition] = AChar);
+  if Result then
+  begin
+    Inc(FPosition);
+  end;
+end;
+
+function TJsoncSyntaxCheck.Key: Boolean;
+begin
+  Space;
+  if (FPosition > Length(FText)) or (FText[FPosition] <> '"') or not StringValue then
+  begin
+    Exit(Fail);
+  end;
+  Result := Next(':') or Fail;
+end;
+
+function TJsoncSyntaxCheck.Members(AClose: Char; AObject: Boolean): Boolean;
+begin
+  Inc(FPosition);
+  if Next(AClose) then
+  begin
+    Exit(True);
+  end;
+  repeat
+    if (AObject and not Key) or not Value then
     begin
-      Exit(Fail);
+      Exit(False);
     end;
-    Result := Next(':') or Fail;
-  end;
-
-  function Members(AClose: Char; AObject: Boolean): Boolean;
-  begin
-    Inc(mPosition);
     if Next(AClose) then
     begin
       Exit(True);
     end;
-    repeat
-      if (AObject and not Key) or not Value then
-      begin
-        Exit(False);
-      end;
-      if Next(AClose) then
-      begin
-        Exit(True);
-      end;
-    until not Next(',');
+  until not Next(',');
+  Result := Fail;
+end;
+
+function TJsoncSyntaxCheck.Value: Boolean;
+begin
+  Space;
+  if FPosition > Length(FText) then
+  begin
+    Exit(Fail);
+  end;
+  case FText[FPosition] of
+    '{':
+      Result := Members('}', True);
+    '[':
+      Result := Members(']', False);
+    '"':
+      Result := StringValue;
+    '-', '0'..'9':
+      Result := Number;
+    't':
+      Result := Literal('true');
+    'f':
+      Result := Literal('false');
+    'n':
+      Result := Literal('null');
+  else
     Result := Fail;
   end;
+end;
 
-  function Value: Boolean;
-  begin
-    Space;
-    if mPosition > Length(mText) then
-    begin
-      Exit(Fail);
-    end;
-    case mText[mPosition] of
-      '{':
-        Result := Members('}', True);
-      '[':
-        Result := Members(']', False);
-      '"':
-        Result := StringValue;
-      '-', '0'..'9':
-        Result := Number;
-      't':
-        Result := Literal('true');
-      'f':
-        Result := Literal('false');
-      'n':
-        Result := Literal('null');
-    else
-      Result := Fail;
-    end;
-  end;
-
+function TJsoncSyntaxCheck.Run: Integer;
 begin
-  mText := StripComments(AText);
-  mPosition := 1;
-  mError := 0;
+  FPosition := 1;
+  FError := 0;
   if Value then
   begin
     Space;
-    if mPosition <= Length(mText) then
+    if FPosition <= Length(FText) then
     begin
-      mError := mPosition;
+      FError := FPosition;
     end;
   end;
-  Result := mError;
+  Result := FError;
+end;
+
+{ TJsoncScanner }
+
+class function TJsoncScanner.SyntaxError(const AText: string): Integer;
+var
+  mCheck: TJsoncSyntaxCheck;
+begin
+  mCheck := TJsoncSyntaxCheck.Create(AText);
+  try
+    Result := mCheck.Run;
+  finally
+    mCheck.Free;
+  end;
 end;
 
 class procedure TJsoncScanner.LineColumn(const AText: string; AOffset: Integer; out ALine, AColumn: Integer);
