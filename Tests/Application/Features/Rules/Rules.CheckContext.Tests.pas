@@ -17,6 +17,9 @@ type
     /// <summary>Unit-Name aus dem relativen Pfad, Dateiname und Live erreichen die Regel.</summary>
     [Test]
     procedure PassesContextToRules;
+    /// <summary>Inaktive Zweige erreichen die Regeln auch im Editor, nicht nur bei --check.</summary>
+    [Test]
+    procedure PassesInactiveBranchesToRules;
     /// <summary>Projekt und Dienste des Umfelds für eine Prüfung wie bei --check (#2585).</summary>
     [Test]
     procedure ProjectTakesTheContext;
@@ -309,6 +312,30 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TRuleCheckContextTests.PassesInactiveBranchesToRules;
+const
+  cSource =
+    'unit Haupt;'#13#10 +
+    'interface'#13#10 +
+    '{$IFDEF FPC}'#13#10 +
+    'procedure Nur;'#13#10 +
+    '{$ENDIF}'#13#10 +
+    'implementation'#13#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mRanges: TArray<TTextRange>;
+begin
+  mTree := TSyntaxTreeCache.ParseFile('', cSource);
+  try
+    mRanges := Context(nil).RuleContext(cSource, mTree).InactiveRanges;
+  finally
+    mTree.Free;
+  end;
+  Assert.AreEqual(1, Integer(Length(mRanges)));
+  Assert.IsTrue(mRanges[0].Contains(TTextPosition.Create(3, 0)), 'Zeile im FPC-Zweig');
 end;
 
 procedure TRuleCheckContextTests.PassesContextToRules;

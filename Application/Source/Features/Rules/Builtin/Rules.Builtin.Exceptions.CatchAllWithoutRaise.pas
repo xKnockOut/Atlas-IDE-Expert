@@ -32,6 +32,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Builtin.Unused.Shared,
+  Rules.Derived,
   Rules.Trees,
   Rules.Builtin.Exceptions.Shared;
 
@@ -102,6 +103,24 @@ begin
       SameText(ATokens[mIndex].Text, 'AcquireExceptionObject')) then
     begin
       Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Ruft der Bereich AFirst..ALast ohne Objekt eine der Routinen ANames auf, die immer mit raise
+/// enden?</summary>
+function CallsRaising(const ATokens: TTokens; AFirst, ALast: Integer; const ANames: TArray<string>): Boolean;
+var
+  mIndex, mPrevious: Integer;
+begin
+  Result := False;
+  for mIndex := AFirst to ALast do
+  begin
+    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and MatchText(ATokens[mIndex].Text, ANames) then
+    begin
+      mPrevious := PreviousCode(ATokens, mIndex);
+      Result := Result or (mPrevious < 0) or not (ATokens[mPrevious].IsSymbol('.') or
+        ATokens[mPrevious].IsKeyword('inherited'));
     end;
   end;
 end;
@@ -208,7 +227,7 @@ var
   mHandler: THandler;
   mBlock: TSyntaxNode;
   mFirst, mLast: Integer;
-  mReporters: TArray<string>;
+  mReporters, mRaising: TArray<string>;
   mAllowUse: Boolean;
 
   // Der äußere Handler von TThread.Execute fängt zu Recht ohne erneutes Auslösen (thread-execute-without-except).
@@ -217,10 +236,12 @@ var
     Result := ContainsText(AContext.Text, 'Execute') and IsThreadExecuteGuard(AContext, AHandler);
   end;
 
-  // Löst der Teil von AFirst bis ALast erneut aus oder meldet er über einen Aufruf aus reporters?
+  // Löst der Teil von AFirst bis ALast erneut aus, selbst oder über eine Hilfsroutine, oder meldet er über einen Aufruf
+  // aus reporters?
   function Handled(AFirst, ALast: Integer): Boolean;
   begin
-    Result := RaisesIn(mTokens, AFirst, ALast) or ReportsIn(mTokens, AFirst, ALast, mReporters);
+    Result := RaisesIn(mTokens, AFirst, ALast) or CallsRaising(mTokens, AFirst, ALast, mRaising) or
+      ReportsIn(mTokens, AFirst, ALast, mReporters);
   end;
 
 begin
@@ -229,6 +250,7 @@ begin
     Exit;
   end;
   mTokens := AContext.Tree.Tokens;
+  mRaising := TRuleDerived.RaisingRoutines(TRuleDerived.Open(AContext), AContext);
   mReporters := TRuleOptions.Strings(AContext.Options, 'reporters', nil);
   mAllowUse := TRuleOptions.Bool(AContext.Options, 'allowExceptionUse', False);
   for mHandler in Handlers(mTokens) do

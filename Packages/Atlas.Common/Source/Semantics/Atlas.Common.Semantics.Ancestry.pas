@@ -180,6 +180,7 @@ function InvisibleToDescendant(const ALocation: TSymbolLocation; const ASymbol: 
 implementation
 
 uses
+  Atlas.Common.Index.Files,
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.Names,
@@ -316,7 +317,8 @@ begin
   begin
     Exit(True);
   end;
-  Result := (FIndex <> nil) and FIndex.FindFile(AFileName, mUnit);
+  // Ein Typ aus einer $I-Datei nennt sie als Datei; seine Mitglieder stehen in der einbindenden Unit.
+  Result := TIndexFiles.UnitOf(FIndex, AFileName, mUnit);
   if not Result then
   begin
     Exit;
@@ -336,6 +338,20 @@ function TypeKey(const AType: TSymbolLocation): string;
 begin
   Result := TPathKeys.KeyOf(AType.FileName) + '|' + AnsiLowerCase(AType.Symbol.Name) + '|' +
     IntToStr(AType.Symbol.Range.StartPos.Line) + ':' + IntToStr(AType.Symbol.Range.EndPos.Line);
+end;
+
+/// <summary>Steht AMember in der Deklaration von AType und nicht als Rumpf in implementation? Aus verschiedenen Dateien
+/// (Klassenteil aus einer $I-Datei) sind die Zeilen nicht vergleichbar; dann entscheidet der Abschnitt.</summary>
+function InDeclaration(const AType, AMember: TIndexSymbol): Boolean;
+begin
+  if TPathKeys.Same(AType.FileName, AMember.FileName) then
+  begin
+    Result := ContainsLine(AType.Range, AMember.Range.StartPos.Line);
+  end
+  else
+  begin
+    Result := AType.InInterface = AMember.InInterface;
+  end;
 end;
 
 function TAncestry.MemberList(const AType: TSymbolLocation): TArray<TIndexSymbol>;
@@ -366,7 +382,7 @@ begin
       begin
         if (mSymbols[mIndex].Kind in [TIndexSymbolKind.Field, TIndexSymbolKind.Property_, TIndexSymbolKind.Method,
           TIndexSymbolKind.Constructor_]) and SameText(mSymbols[mIndex].Container, mOwner) and
-          ContainsLine(AType.Symbol.Range, mSymbols[mIndex].Range.StartPos.Line) then
+          InDeclaration(AType.Symbol, mSymbols[mIndex]) then
         begin
           mFound.Add(mSymbols[mIndex]);
         end;
@@ -508,7 +524,7 @@ begin
     Exit;
   end;
   mUnit := FLocal;
-  if (mKey <> '') and ((FIndex = nil) or not FIndex.FindFile(AFileName, mUnit)) then
+  if (mKey <> '') and not TIndexFiles.UnitOf(FIndex, AFileName, mUnit) then
   begin
     mUnit := Default(TUnitIndex);
   end;
@@ -536,6 +552,11 @@ begin
   // Dateiname nach dem letzten \ oder / (Index unter Windows und Linux).
   mUnitName := Copy(ALocation.FileName, LastDelimiter('\/', ALocation.FileName) + 1, MaxInt);
   mUnitName := AnsiLowerCase(ChangeFileExt(mUnitName, ''));
+  if (ALocation.Symbol.FileName <> '') and (ALocation.UnitName <> '') then
+  begin
+    // Aus einer $I-Datei: Sichtbar macht den Typ die Unit, die sie einbindet.
+    mUnitName := AnsiLowerCase(ALocation.UnitName);
+  end;
   for mEntry in UsesOf(AFromFile) do
   begin
     if (mEntry = mUnitName) or mEntry.EndsWith('.' + mUnitName) or mUnitName.EndsWith('.' + mEntry) then

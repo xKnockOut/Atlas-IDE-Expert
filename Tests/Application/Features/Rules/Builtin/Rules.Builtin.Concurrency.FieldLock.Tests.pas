@@ -107,6 +107,9 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LargeClassStaysCheap;
+    /// <summary>Canvas.Lock schützt das Gerät der Zeichenfläche, keine Felder der Klasse.</summary>
+    [Test]
+    procedure CanvasLockGuardsNoField;
   end;
 
 implementation
@@ -680,6 +683,22 @@ begin
   Assert.AreEqual('', Guarded(cMembers, Creates('Walk(3);') + cWalk), 'Eintritt im Konstruktor');
   Assert.AreNotEqual('', Guarded(cMembers, Plain('Reset', 'Walk(3);') + cWalk), 'Eintritt ohne Sperre');
   Assert.AreNotEqual('', Guarded(cMembers, cWalk), 'nur Selbstaufruf');
+end;
+
+procedure TFieldLockInconsistentRuleTests.CanvasLockGuardsNoField;
+  function Painted(const AMethod: string): string;
+  begin
+    Result := 'procedure TCache.' + AMethod + ';'#10'var'#10'  C: TCanvas;'#10'begin'#10'  C.Lock;'#10'  try'#10 +
+      '    FCount := 1;'#10'  finally'#10'    C.Unlock;'#10'  end;'#10'end;'#10;
+  end;
+
+var
+  mSource: string;
+begin
+  mSource := CacheUnit('', Painted('Add') + Painted('Remove') + Plain('Reset', 'FCount := 0;'));
+  Assert.AreEqual(0, Count(mSource));
+  Assert.AreEqual(0, Count(mSource.Replace('C.', 'FBild.Canvas.')));
+  Assert.AreEqual(1, Count(mSource.Replace('C: TCanvas', 'C: TCriticalSection')));
 end;
 
 initialization

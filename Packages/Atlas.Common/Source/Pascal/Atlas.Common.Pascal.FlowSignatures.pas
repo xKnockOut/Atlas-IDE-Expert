@@ -40,12 +40,18 @@ type
     /// <summary>Alle Routinenköpfe unter ARoot als Kurzname (ohne Klassennamen, klein) und ob der Kopf die
     /// Direktive noreturn (ab Delphi 13) trägt; je Kopf ein Eintrag.</summary>
     class function NoReturnVerdicts(ARoot: TSyntaxNode): TArray<TPair<string, Boolean>>; static;
+    /// <summary>Kurznamen (klein) der Routinen unter ARoot, die nach ihrem Rumpf immer mit raise enden, auch ohne die
+    /// Direktive noreturn: raise steht als eigene Anweisung im Rumpf, kein Exit oder goto führt daran vorbei. Eine
+    /// gleichnamige Routine der Datei, die zurückkehrt, oder eine überschreibbare Methode schließt den Namen aus.
+    /// </summary>
+    class function RaisingRoutines(ARoot: TSyntaxNode): TArray<string>; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.StrUtils;
 
 type
   /// <summary>Signaturen der Routinen einer Datei, erst bei Bedarf gelesen.</summary>
@@ -374,4 +380,97 @@ begin
     AMode := mModes[AArgument];
   end;
 end;
+
+/// <summary>Führt eine Anweisung in ABlock an seinem Ende vorbei (Exit, goto)? Lokale Routinen stehen nicht im Block,
+/// anonyme Methoden zählen nicht.</summary>
+function LeavesEarly(ABlock: TSyntaxNode): Boolean;
+begin
+  Result := ABlock.Search(
+    function(AVisited: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if AVisited.Kind = TSyntaxKind.AnonymousMethod then
+      begin
+        Result := TSyntaxSearchStep.Skip;
+      end
+      else if (AVisited.Kind in [TSyntaxKind.GotoStatement, TSyntaxKind.AsmBlock, TSyntaxKind.Error]) or
+        ((AVisited.Kind = TSyntaxKind.CallStatement) and SameText(AVisited.Name, 'Exit')) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil;
+end;
+
+/// <summary>Endet die Routine ARoutine nach ihrem Rumpf immer mit raise?</summary>
+function AlwaysRaises(ARoutine: TSyntaxNode): Boolean;
+var
+  mBlock: TSyntaxNode;
+begin
+  mBlock := ARoutine.FindChild(TSyntaxKind.Block);
+  Result := (mBlock <> nil) and (mBlock.FindChild(TSyntaxKind.RaiseStatement) <> nil) and not LeavesEarly(mBlock);
+end;
+
+/// <summary>Kann ein Nachfahre die Methode mit dem Kopf AHeader überschreiben oder überschreibt sie selbst?</summary>
+function IsOverridable(AHeader: TSyntaxNode): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to AHeader.ChildCount - 1 do
+  begin
+    Result := Result or (AHeader[mIndex].Kind = TSyntaxKind.Directive) and
+      MatchText(AHeader[mIndex].Name, ['virtual', 'dynamic', 'override', 'abstract']);
+  end;
+end;
+
+class function TFlowSignatures.RaisingRoutines(ARoot: TSyntaxNode): TArray<string>;
+var
+  mNode: TSyntaxNode;
+  mName: string;
+  mVerdicts: TDictionary<string, Boolean>;
+  mVerdict: TPair<string, Boolean>;
+  mRaises: Boolean;
+begin
+  Result := nil;
+  if ARoot = nil then
+  begin
+    Exit;
+  end;
+  mVerdicts := TDictionary<string, Boolean>.Create;
+  try
+    for mNode in TSyntaxNode.PreOrder(ARoot) do
+    begin
+      mName := LowerCase(RoutineShortName(mNode));
+      if mName = '' then
+      begin
+        Continue;
+      end;
+      // Der Kopf allein (Klasse, interface) schließt den Namen nur aus, wenn die Methode überschreibbar ist.
+      mRaises := not IsOverridable(mNode);
+      if mRaises and (mNode.Parent <> nil) and (mNode.Parent.Kind = TSyntaxKind.RoutineDecl) and
+        (mNode.Parent.FindChild(TSyntaxKind.Block) <> nil) then
+      begin
+        mRaises := AlwaysRaises(mNode.Parent);
+        if mRaises and not mVerdicts.ContainsKey(mName) then
+        begin
+          mVerdicts.Add(mName, True);
+        end;
+      end;
+      if not mRaises then
+      begin
+        mVerdicts.AddOrSetValue(mName, False);
+      end;
+    end;
+    for mVerdict in mVerdicts do
+    begin
+      if mVerdict.Value then
+      begin
+        Result := Result + [mVerdict.Key];
+      end;
+    end;
+  finally
+    mVerdicts.Free;
+  end;
+end;
+
 end.

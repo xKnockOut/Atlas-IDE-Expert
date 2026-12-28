@@ -35,6 +35,9 @@ type
     procedure FieldInLaterCaseBranchCountsAsSelf;
     [Test]
     procedure ClassVarInLaterCaseBranchIsReported;
+    /// <summary>Der Zweig für den anderen Compiler braucht Self bzw. ein Feld.</summary>
+    [Test]
+    procedure SelfInInactiveBranchIsSilent;
   end;
 
 implementation
@@ -260,6 +263,19 @@ begin
   mFound := TRuleAssert.Findings(Rule, CaseBranchSource('class var FTeam: TStringList;'), cEnabled);
   Assert.AreEqual(1, Integer(Length(mFound)));
   Assert.IsTrue(Pos('TZurueck.Schritt', mFound[0].Message) > 0, mFound[0].Message);
+end;
+
+procedure TMethodWithoutSelfRuleTests.SelfInInactiveBranchIsSilent;
+const
+  cSource = 'unit Haken;'#10'interface'#10'type'#10'  THaken = class'#10'  private'#10'    FZahl: Integer;'#10 +
+    '  public'#10'    function Setzen: Integer;'#10'    function Zahl: Integer;'#10'  end;'#10'implementation'#10 +
+    'function THaken.Setzen: Integer;'#10'begin'#10'{$IFDEF FPC}'#10'  Result := %s;'#10'{$ELSE}'#10 +
+    '  Result := 1;'#10'{$ENDIF}'#10'end;'#10'function THaken.Zahl: Integer;'#10'begin'#10'  Result := FZahl;'#10 +
+    'end;'#10'end.';
+begin
+  Assert.AreEqual('', TRuleAssert.LineMessages(TRuleAssert.Findings(Rule, Format(cSource, ['Hash(Self)']), cEnabled)));
+  Assert.AreEqual('', TRuleAssert.LineMessages(TRuleAssert.Findings(Rule, Format(cSource, ['FZahl']), cEnabled)));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(Rule, Format(cSource, ['2']), cEnabled))), 'ohne Self');
 end;
 
 initialization

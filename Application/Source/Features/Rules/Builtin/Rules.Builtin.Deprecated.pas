@@ -671,7 +671,9 @@ begin
         mHinted := NameHinted(mToken.Text);
         mCandidates.Add(LowerCase(mToken.Text), mHinted);
       end;
-      if mHinted and HintedSymbolAt(mIndex, mOwner, mSymbol) then
+      // Inaktive Zweige ({$IFDEF FPC} in einem Delphi-Projekt) übersetzt dcc nicht.
+      if mHinted and not TTextRange.AnyContains(FContext.InactiveRanges, mToken.StartPos) and
+        HintedSymbolAt(mIndex, mOwner, mSymbol) then
       begin
         ReportKinds(TTextRange.Create(mToken.StartPos, mToken.EndPos), mIndex, mToken.Text,
           TDeprecatedHint.Create(mSymbol.Directives, mSymbol.DeprecatedText,
@@ -727,7 +729,8 @@ begin
   mTokens := FContext.Tree.Tokens;
   for mIndex := 0 to High(mTokens) do
   begin
-    if mTokens[mIndex].Kind <> TPascalTokenKind.Directive then
+    if (mTokens[mIndex].Kind <> TPascalTokenKind.Directive) or
+      TTextRange.AnyContains(FContext.InactiveRanges, mTokens[mIndex].StartPos) then
     begin
       Continue;
     end;

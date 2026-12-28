@@ -97,6 +97,13 @@ type
     procedure ManagedParamUsedAsValueElsewhere;
     [Test]
     procedure ManagedParamSwitchedOff;
+    /// <summary>Nach der Verkettung verlässt Break, Exit oder raise die Schleife: Der String wächst höchstens
+    /// einmal.</summary>
+    [Test]
+    procedure StringConcatBeforeLeavingLoopSilent;
+    /// <summary>Eine Routine kann die Variable als var-Parameter füllen (Reader.Next(mToken)).</summary>
+    [Test]
+    procedure VariableFilledByCallSilent;
   end;
 
   /// <summary>Messung zu setlength-in-loop (#4389): Die Regel meldet A := A + [X] nicht, weil das Anhängen nicht
@@ -947,6 +954,31 @@ begin
       end;
       Result := Length(mItems);
     end);
+end;
+
+procedure TPerformanceRulesTests.StringConcatBeforeLeavingLoopSilent;
+begin
+  Assert.AreEqual(0, Count(TStringConcatInLoopRule.Create, InRoutine('  S: string;'#10'  I: Integer;',
+    '  for I := 1 to 10 do'#10'  begin'#10'    if I = 3 then'#10'    begin'#10'      S := S + IntToStr(I);'#10 +
+    '      Break;'#10'    end;'#10'  end;')));
+  Assert.AreEqual(0, Count(TStringConcatInLoopRule.Create, InRoutine('  S: string;'#10'  I, J: Integer;',
+    '  for I := 1 to 10 do'#10'    for J := 1 to 10 do'#10'    begin'#10'      S := S + ''x'';'#10'      Exit;'#10 +
+    '    end;')));
+  // Break verlässt nur die innere Schleife.
+  Assert.AreEqual(1, Count(TStringConcatInLoopRule.Create, InRoutine('  S: string;'#10'  I, J: Integer;',
+    '  for I := 1 to 10 do'#10'    for J := 1 to 10 do'#10'    begin'#10'      S := S + ''x'';'#10'      Break;'#10 +
+    '    end;')));
+end;
+
+procedure TPerformanceRulesTests.VariableFilledByCallSilent;
+begin
+  Assert.AreEqual(0, Count(TLoopInvariantCallRule.Create, InRoutine('  T: TToken;',
+    '  while Reader.Next(T) and (Trim(T.Name) <> '''') do'#10'    Zeigen(1);')));
+  Assert.AreEqual(0, Count(TLoopInvariantCallRule.Create, InRoutine('  T: TToken;',
+    '  while Trim(T.Name) <> '''' do'#10'    Reader.Next(T);')));
+  // Lesende Routinen der RTL ändern nichts, ein einfacher Wert als Argument im Rumpf zählt nicht.
+  Assert.AreEqual(1, Count(TLoopInvariantCallRule.Create, InRoutine('  S: string;'#10'  I: Integer;',
+    '  while (Length(S) > I) and (Trim(S) <> '''') do'#10'  begin'#10'    Zeigen(S);'#10'    Inc(I);'#10'  end;')));
 end;
 
 initialization

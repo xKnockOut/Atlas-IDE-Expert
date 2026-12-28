@@ -61,6 +61,13 @@ type
     procedure HandOverToOwningListIsSilent;
     [Test]
     procedure DynamicArrayIsNoObject;
+    /// <summary>inherited Create(FTables): Die Basisklasse hält die Liste und gibt sie frei.</summary>
+    [Test]
+    procedure InheritedConstructorTakesArgument;
+    /// <summary>FRoot.AddChild(FBody): TNode hält seine Kinder und gibt sie im Destruktor frei; ohne Destruktor bleibt
+    /// es unklar.</summary>
+    [Test]
+    procedure AddToClassKeepingChildrenIsSilent;
   end;
 
 implementation
@@ -960,6 +967,35 @@ const
 begin
   // TArray<T> ist ein dynamisches Array: Referenzzählung, keine Freigabe.
   Assert.AreEqual(0, Integer(Length(Analyze(cText))));
+end;
+
+procedure TOwnedFieldsTests.InheritedConstructorTakesArgument;
+var
+  mFields: TArray<TOwnedField>;
+begin
+  mFields := Analyze('unit U;'#10'interface'#10'type'#10'  TView = class(TBase)'#10'  private'#10 +
+    '    FTables, FOther: TStringList;'#10'  public'#10'    constructor Create;'#10'  end;'#10'implementation'#10 +
+    'constructor TView.Create;'#10'begin'#10'  FTables := TStringList.Create;'#10'  FOther := TStringList.Create;'#10 +
+    '  inherited Create(FTables);'#10'end;'#10'end.');
+  Assert.AreEqual(1, Integer(Length(mFields)));
+  Assert.AreEqual('FOther', mFields[0].Name);
+end;
+
+procedure TOwnedFieldsTests.AddToClassKeepingChildrenIsSilent;
+const
+  cSource = 'unit U;'#10'interface'#10'type'#10'  TNode = class'#10'  private'#10'    FChildren: %s;'#10'  public'#10 +
+    '%s    procedure AddChild(ANode: TNode);'#10'  end;'#10'  TTree = class'#10'  private'#10 +
+    '    FRoot, FBody: TNode;'#10 +
+    '  public'#10'    constructor Create;'#10'    destructor Destroy; override;'#10'  end;'#10'implementation'#10 +
+    'constructor TTree.Create;'#10'begin'#10'  FRoot := TNode.Create;'#10'  FBody := TNode.Create;'#10 +
+    '  FRoot.AddChild(FBody);'#10'end;'#10'destructor TTree.Destroy;'#10'begin'#10'  FRoot.Free;'#10'  inherited;'#10 +
+    'end;'#10'end.';
+  cDestructor = '    destructor Destroy; override;'#10;
+begin
+  Assert.AreEqual(0, Integer(Length(Analyze(Format(cSource, ['TList<TNode>', cDestructor])))), 'Liste');
+  Assert.AreEqual(0, Integer(Length(Analyze(Format(cSource, ['TArray<TNode>', cDestructor])))), 'Array');
+  Assert.AreEqual(1, Integer(Length(Analyze(Format(cSource, ['TList<TNode>', ''])))), 'ohne Destruktor');
+  Assert.AreEqual(1, Integer(Length(Analyze(Format(cSource, ['TList<TAndere>', cDestructor])))), 'andere Elemente');
 end;
 
 initialization

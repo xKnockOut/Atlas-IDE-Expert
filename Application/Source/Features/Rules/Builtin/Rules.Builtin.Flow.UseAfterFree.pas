@@ -806,7 +806,7 @@ begin
   mCache := TRuleDerived.Open(AContext);
   for mRoutine in TRuleDerived.Routines(mCache, AContext) do
   begin
-    FGraph := TRuleDerived.Graph(mCache, AContext, mRoutine);
+    FGraph := TRuleDerived.RaisingGraph(mCache, AContext, mRoutine);
     if FGraph.Complete then
     begin
       CollectMembers(AContext.Tree.Root, mRoutine);

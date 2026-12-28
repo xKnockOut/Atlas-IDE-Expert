@@ -64,6 +64,9 @@ type
     /// <summary>Thread-Regeln in repeat … until, samt eingefügtem Start.</summary>
     [Test]
     procedure ThreadRulesInRepeat;
+    /// <summary>Enter mit Argument an einer Klasse, die keine Sperre ist, führt etwa einen Pfad.</summary>
+    [Test]
+    procedure EnterOfPathClassIsNoLock;
   end;
 
   /// <summary>Regeln zu Paaren ohne finally, ProcessMessages, Queue(nil), blockierenden Aufrufen, Threadschleifen und
@@ -133,6 +136,9 @@ type
     procedure TaskExceptionSilentCases;
     [Test]
     procedure TaskExceptionOffAndExclude;
+    /// <summary>Entfernt die Unit die Einträge der Methode mit RemoveQueuedEvents, bleibt keiner übrig.</summary>
+    [Test]
+    procedure QueueNilRemovedAgainIsSilent;
   end;
 
 implementation
@@ -1130,6 +1136,31 @@ begin
     '{"rules": {"task-exception-unobserved": "off"}}', 'U.pas'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TTaskExceptionUnobservedRule.Create, mSource,
     '{"rules": {"task-exception-unobserved": {"exclude": ["Alt/*.pas"]}}}', 'Alt/U.pas'))));
+end;
+
+procedure TConcurrencyPatternRulesTests.QueueNilRemovedAgainIsSilent;
+const
+  cRemove = 'procedure TA.Stop;'#10'begin'#10'  TThread.RemoveQueuedEvents(Fertig);'#10'end;'#10;
+begin
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.PackageFindings(TQueueNilInPackageRule.Create,
+    Routine('  TThread.Queue(nil, Fertig);'#10'  TThread.ForceQueue(nil, Self.Fertig, 100);').Replace('procedure',
+    cRemove + 'procedure'), 'P', '', 'U.pas'))));
+  // Eine andere Methode und eine anonyme Methode entfernt der Aufruf nicht.
+  Assert.AreEqual(2, Integer(Length(TRuleAssert.PackageFindings(TQueueNilInPackageRule.Create,
+    'unit U;'#10'interface'#10'implementation'#10 + cRemove + 'procedure TA.Lauf;'#10'begin'#10 +
+    '  TThread.Queue(nil, Zeigen);'#10'  TThread.Queue(nil, procedure begin Fertig; end);'#10'end;'#10'end.', 'P', '',
+    'U.pas'))));
+end;
+
+procedure TConcurrencyRulesTests.EnterOfPathClassIsNoLock;
+const
+  cUnit = 'unit U;'#10'interface'#10'type'#10'  %s = class'#10'  public'#10 +
+    '    procedure Enter(const AName: string);'#10'    procedure Leave;'#10'  end;'#10 +
+    'procedure Lauf(P: %0:s);'#10'implementation'#10'procedure Lauf(P: %0:s);'#10'begin'#10'  P.Enter(''a'');'#10 +
+    '  DoWork;'#10'  P.Leave;'#10'end;'#10'end.';
+begin
+  TRuleAssert.Silent(TLockWithoutFinallyRule.Create, Format(cUnit, ['TPfad']));
+  TRuleAssert.Reports(TLockWithoutFinallyRule.Create, Format(cUnit, ['TKeyLock']));
 end;
 
 initialization

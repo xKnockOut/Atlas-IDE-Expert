@@ -65,6 +65,10 @@ type
     /// <summary>Der Editor fragt unter denselben Kennungen wie die Regeln (Findings.Contract).</summary>
     [Test]
     procedure FindingIdsMatchRuleIds;
+    /// <summary>Die Unit des Records, den eine inline-Routine liefert (UtcOffset: TTimeSpan), bleibt stehen
+    /// (H2443).</summary>
+    [Test]
+    procedure RecordResultOfInlineRoutineKeepsUnit;
   end;
 
 implementation
@@ -464,6 +468,36 @@ procedure TUnusedUsesTests.FindingIdsMatchRuleIds;
 begin
   Assert.AreEqual(cUnusedUsesRuleId, cUnusedUsesFindingId);
   Assert.AreEqual(cUsesOnlyInImplementationRuleId, cUsesOnlyInImplementationFindingId);
+end;
+
+procedure TUnusedUsesTests.RecordResultOfInlineRoutineKeepsUnit;
+const
+  cSpan = 'unit System.TimeSpan;'#10'interface'#10'type'#10'  TTimeSpan = record'#10'  private'#10 +
+    '    FTicks: Int64;'#10 +
+    '  public'#10'    property Ticks: Int64 read FTicks;'#10'  end;'#10'implementation'#10'end.';
+  cZone = 'unit System.DateUtils;'#10'interface'#10'uses'#10'  System.TimeSpan;'#10'type'#10'  TZone = class'#10 +
+    '  private'#10'    class function GetOffset: TTimeSpan; static;%s'#10'  public'#10 +
+    '    class property UtcOffset: TTimeSpan read GetOffset;'#10'  end;'#10'function Basis: TTimeSpan;'#10 +
+    'implementation'#10'function Basis: TTimeSpan;'#10'begin'#10'end;'#10 +
+    'class function TZone.GetOffset: TTimeSpan;'#10 +
+    'begin'#10'  Result := Basis;'#10'end;'#10'end.';
+
+  /// <summary>Befunde einer Unit, die nur UtcOffset.Ticks liest; AInline: Direktive des Getters.</summary>
+  function Unused(const AInline: string): string;
+  var
+    mIndex: ISymbolIndex;
+  begin
+    mIndex := RtlIndex;
+    mIndex.AddUnit(TIndexExtractor.ExtractText(cSpan, 'System.TimeSpan.pas', nil, nil, True));
+    mIndex.AddUnit(TIndexExtractor.ExtractText(Format(cZone, [AInline]), 'System.DateUtils.pas', nil, nil, True));
+    Result := Names(Check(RtlUnit('System.DateUtils, System.TimeSpan', ['  mZahl: Int64;'],
+      ['  mZahl := TZone.UtcOffset.Ticks;', '  if mZahl > 0 then', '    Exit;']), TServerSettings.Default, mIndex,
+      'Bericht.pas'));
+  end;
+
+begin
+  Assert.AreEqual('', Unused(' inline;'));
+  Assert.AreEqual('Aus System.TimeSpan wird nichts verwendet;', Unused(''), 'ohne inline');
 end;
 
 initialization

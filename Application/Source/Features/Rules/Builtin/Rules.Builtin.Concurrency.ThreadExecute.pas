@@ -60,6 +60,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
+  Atlas.Common.Semantics.ControlFlow.Statements,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Rules.Derived,
@@ -169,6 +170,76 @@ begin
       end;
   else
     Result := False;
+  end;
+end;
+
+/// <summary>Sperrt, entsperrt oder setzt die Anweisung AStatement einen einfachen Wert atomar?</summary>
+function IsStateCall(AStatement: TSyntaxNode): Boolean;
+var
+  mCall: TMethodCall;
+begin
+  Result := TryMethodCall(AStatement, mCall) and MatchText(mCall.Method, ['Enter', 'Leave', 'Acquire', 'Release',
+    'BeginWrite', 'EndWrite', 'AtomicExchange', 'Exchange']);
+end;
+
+/// <summary>Setzen die Anweisungen von AList nur Felder, auch unter einer Sperre mit try … finally?</summary>
+function OnlySetsState(AList: TSyntaxNode): Boolean;
+var
+  mStatement, mFinally: TSyntaxNode;
+begin
+  Result := True;
+  for mStatement in OwnStatements(AList) do
+  begin
+    mFinally := nil;
+    if mStatement.Kind = TSyntaxKind.TryStatement then
+    begin
+      mFinally := mStatement.FindChild(TSyntaxKind.FinallyBlock);
+    end;
+    if mFinally <> nil then
+    begin
+      Result := Result and OnlySetsState(mStatement) and OnlySetsState(mFinally);
+    end
+    else
+    begin
+      Result := Result and (IsQuiet(mStatement) or IsStateCall(mStatement));
+    end;
+  end;
+end;
+
+/// <summary>Ist AStatement eine while- oder repeat-Schleife, deren Bedingung nichts aufruft (while not Terminated do)?
+/// </summary>
+function IsPlainLoop(AStatement: TSyntaxNode): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := AStatement.Kind in [TSyntaxKind.WhileStatement, TSyntaxKind.RepeatStatement];
+  if Result then
+  begin
+    for mIndex := 0 to AStatement.ChildCount - 1 do
+    begin
+      Result := Result and (TFlowStatements.IsStatement(AStatement[mIndex].Kind) or not HasCall(AStatement[mIndex],
+        False));
+    end;
+  end;
+end;
+
+/// <summary>Anweisungen im Rumpf der Schleife ALoop, ohne die Bedingung; ein begin … end zählt mit seinem Inhalt.
+/// </summary>
+function LoopStatements(ALoop: TSyntaxNode): TArray<TSyntaxNode>;
+var
+  mStatement: TSyntaxNode;
+begin
+  Result := nil;
+  for mStatement in OwnStatements(ALoop) do
+  begin
+    if mStatement.Kind = TSyntaxKind.Block then
+    begin
+      Result := Result + OwnStatements(mStatement);
+    end
+    else if TFlowStatements.IsStatement(mStatement.Kind) then
+    begin
+      Result := Result + [mStatement];
+    end;
   end;
 end;
 
@@ -315,6 +386,30 @@ type
     FUnknownCall: string;
     function FindRoutine(const AName: string): TSyntaxNode;
     function CalleeOf(const AClass, AName: string; AInherited: Boolean; ANested: TSyntaxNode): TSyntaxNode;
+    /// <summary>Löst AStatement praktisch nichts aus: Name für den Debugger, Zuweisung, früher Ausstieg oder eine
+    /// Routine der Unit, die nur Felder setzt (SetState(2))?</summary>
+    function IsQuietStep(AStatement: TSyntaxNode; const AClass: string; ARoutine: TSyntaxNode): Boolean;
+    /// <summary>Methode eines Felds (FHelfer.Lies), die AStatement allein aufruft, als TTyp.Methode; '' sonst.
+    /// </summary>
+    function FieldMethod(AStatement: TSyntaxNode; const AClass: string): string;
+    /// <summary>Schutz der Methode AName (TTyp.Methode) eines Felds; Unknown, wenn ihr Rumpf in einer anderen Unit
+    /// steht.</summary>
+    function GuardOfField(const AName: string; ARoutine: TSyntaxNode; ADepth: Integer): TExecuteGuard;
+    /// <summary>Die eine Anweisung aus AStatements, die die Arbeit trägt; nil, wenn keine oder mehrere etwas auslösen.
+    /// </summary>
+    function WorkStatement(const AStatements: TArray<TSyntaxNode>; const AClass: string;
+      ARoutine: TSyntaxNode): TSyntaxNode;
+    /// <summary>Schutz durch die try-Anweisung ATry; bei try … finally zählt ihr Inhalt.</summary>
+    function GuardOfTry(ATry: TSyntaxNode; const AClass: string; ARoutine: TSyntaxNode;
+      ADepth: Integer): TExecuteGuard;
+    /// <summary>Schutz innerhalb der Schleife ALoop (while not Terminated do).</summary>
+    function GuardOfLoop(ALoop: TSyntaxNode; const AClass: string; ARoutine: TSyntaxNode;
+      ADepth: Integer): TExecuteGuard;
+    /// <summary>Schutz durch die Routine, die AStatement allein aufruft.</summary>
+    function GuardOfCall(AStatement: TSyntaxNode; const AClass: string; ARoutine: TSyntaxNode;
+      ADepth: Integer): TExecuteGuard;
+    /// <summary>Schutz der Anweisungen AStatements: Genau eine trägt die Arbeit, die übrigen lösen praktisch nichts
+    /// aus.</summary>
     function GuardOfList(const AStatements: TArray<TSyntaxNode>; const AClass: string; ARoutine: TSyntaxNode;
       ADepth: Integer): TExecuteGuard;
     function GuardOf(ARoutine: TSyntaxNode; const AClass: string; ADepth: Integer): TExecuteGuard;
@@ -403,50 +498,148 @@ begin
   Result := FindRoutine(AName);
 end;
 
-function TThreadExecuteScan.GuardOfList(const AStatements: TArray<TSyntaxNode>; const AClass: string;
-  ARoutine: TSyntaxNode; ADepth: Integer): TExecuteGuard;
+function TThreadExecuteScan.IsQuietStep(AStatement: TSyntaxNode; const AClass: string;
+  ARoutine: TSyntaxNode): Boolean;
 var
-  mFirst, mIndex: Integer;
-  mStatement, mCallee: TSyntaxNode;
+  mName: string;
+  mInherited: Boolean;
+  mCallee, mBody: TSyntaxNode;
+begin
+  Result := IsHarmless(AStatement) or IsQuiet(AStatement);
+  if Result then
+  begin
+    Exit;
+  end;
+  mName := CalledName(AStatement, mInherited);
+  if (mName = '') or mInherited then
+  begin
+    Exit;
+  end;
+  mCallee := CalleeOf(AClass, mName, False, ARoutine);
+  if mCallee <> nil then
+  begin
+    mBody := mCallee.FindChild(TSyntaxKind.Block);
+    Result := (mBody <> nil) and (OwnStatements(mBody) <> nil) and OnlySetsState(mBody);
+  end;
+end;
+
+function TThreadExecuteScan.FieldMethod(AStatement: TSyntaxNode; const AClass: string): string;
+var
+  mTarget: TSyntaxNode;
+  mSymbol: TIndexSymbol;
+  mClass: string;
+begin
+  Result := '';
+  if (AStatement.Kind <> TSyntaxKind.CallStatement) or (AStatement.ChildCount = 0) then
+  begin
+    Exit;
+  end;
+  mTarget := AStatement[0];
+  if (mTarget.Kind = TSyntaxKind.Call) and (mTarget.ChildCount > 0) then
+  begin
+    mTarget := mTarget[0];
+  end;
+  if (mTarget.Kind <> TSyntaxKind.MemberAccess) or (mTarget.ChildCount = 0) or
+    (mTarget[0].Kind <> TSyntaxKind.Identifier) then
+  begin
+    Exit;
+  end;
+  for mClass in ClassChain(AClass) do
+  begin
+    for mSymbol in TRuleDerived.UnitIndex(TRuleDerived.Open(FContext), FContext).Symbols do
+    begin
+      if (mSymbol.Kind = TIndexSymbolKind.Field) and SameText(mSymbol.Container, mClass) and
+        SameText(mSymbol.Name, mTarget[0].Name) and (mSymbol.TypeName <> '') then
+      begin
+        Exit(TTextNames.BareTypeName(mSymbol.TypeName) + '.' + mTarget.Name);
+      end;
+    end;
+  end;
+end;
+
+function TThreadExecuteScan.GuardOfField(const AName: string; ARoutine: TSyntaxNode; ADepth: Integer): TExecuteGuard;
+var
+  mCallee: TSyntaxNode;
+begin
+  Result := TExecuteGuard.Open;
+  mCallee := FindRoutine(AName);
+  if mCallee = nil then
+  begin
+    FUnknownCall := AName;
+    Result := TExecuteGuard.Unknown;
+  end
+  else if mCallee <> ARoutine then
+  begin
+    Result := GuardOf(mCallee, ClassPart(AName), ADepth + 1);
+  end;
+end;
+
+function TThreadExecuteScan.WorkStatement(const AStatements: TArray<TSyntaxNode>; const AClass: string;
+  ARoutine: TSyntaxNode): TSyntaxNode;
+var
+  mStatement: TSyntaxNode;
+begin
+  Result := nil;
+  for mStatement in AStatements do
+  begin
+    if IsQuietStep(mStatement, AClass, ARoutine) then
+    begin
+      Continue;
+    end;
+    if Result <> nil then
+    begin
+      Exit(nil);
+    end;
+    Result := mStatement;
+  end;
+end;
+
+function TThreadExecuteScan.GuardOfTry(ATry: TSyntaxNode; const AClass: string; ARoutine: TSyntaxNode;
+  ADepth: Integer): TExecuteGuard;
+begin
+  Result := TExecuteGuard.Open;
+  if CatchesAll(ATry) then
+  begin
+    Result := TExecuteGuard.Guarded;
+  end
+  else if ATry.FindChild(TSyntaxKind.FinallyBlock) <> nil then
+  begin
+    // try … finally um einen geschützten Teil: Der Schutz liegt innen.
+    Result := GuardOfList(OwnStatements(ATry), AClass, ARoutine, ADepth);
+  end;
+end;
+
+function TThreadExecuteScan.GuardOfLoop(ALoop: TSyntaxNode; const AClass: string; ARoutine: TSyntaxNode;
+  ADepth: Integer): TExecuteGuard;
+begin
+  Result := GuardOfList(LoopStatements(ALoop), AClass, ARoutine, ADepth);
+  if (Result = TExecuteGuard.Unknown) and (Pos('.', FUnknownCall) = 0) then
+  begin
+    // Nur die Methode eines Felds steht üblicherweise in einer anderen Unit; sonst zählt die Schleife als ungeschützt.
+    Result := TExecuteGuard.Open;
+  end;
+end;
+
+function TThreadExecuteScan.GuardOfCall(AStatement: TSyntaxNode; const AClass: string; ARoutine: TSyntaxNode;
+  ADepth: Integer): TExecuteGuard;
+var
+  mCallee: TSyntaxNode;
   mName: string;
   mInherited: Boolean;
 begin
   Result := TExecuteGuard.Open;
-  // Genau eine Anweisung trägt die Arbeit; die übrigen lösen praktisch nichts aus.
-  mFirst := -1;
-  for mIndex := 0 to High(AStatements) do
-  begin
-    if IsHarmless(AStatements[mIndex]) or IsQuiet(AStatements[mIndex]) then
-    begin
-      Continue;
-    end;
-    if mFirst >= 0 then
-    begin
-      Exit;
-    end;
-    mFirst := mIndex;
-  end;
-  if mFirst < 0 then
+  if ADepth >= cMaxCallDepth then
   begin
     Exit;
   end;
-  mStatement := AStatements[mFirst];
-  if mStatement.Kind = TSyntaxKind.TryStatement then
+  mName := CalledName(AStatement, mInherited);
+  if (mName = '') and not mInherited then
   begin
-    if CatchesAll(mStatement) then
+    mName := FieldMethod(AStatement, AClass);
+    if mName <> '' then
     begin
-      Result := TExecuteGuard.Guarded;
-    end
-    else if mStatement.FindChild(TSyntaxKind.FinallyBlock) <> nil then
-    begin
-      // try … finally um einen geschützten Teil: Der Schutz liegt innen.
-      Result := GuardOfList(OwnStatements(mStatement), AClass, ARoutine, ADepth);
+      Result := GuardOfField(mName, ARoutine, ADepth);
     end;
-    Exit;
-  end;
-  mName := CalledName(mStatement, mInherited);
-  if ((mName = '') and not mInherited) or (ADepth >= cMaxCallDepth) then
-  begin
     Exit;
   end;
   if mName = '' then
@@ -462,6 +655,31 @@ begin
   else if mCallee <> ARoutine then
   begin
     Result := GuardOf(mCallee, AClass, ADepth + 1);
+  end;
+end;
+
+function TThreadExecuteScan.GuardOfList(const AStatements: TArray<TSyntaxNode>; const AClass: string;
+  ARoutine: TSyntaxNode; ADepth: Integer): TExecuteGuard;
+var
+  mStatement: TSyntaxNode;
+begin
+  Result := TExecuteGuard.Open;
+  mStatement := WorkStatement(AStatements, AClass, ARoutine);
+  if mStatement = nil then
+  begin
+    Exit;
+  end;
+  if mStatement.Kind = TSyntaxKind.TryStatement then
+  begin
+    Result := GuardOfTry(mStatement, AClass, ARoutine, ADepth);
+  end
+  else if IsPlainLoop(mStatement) then
+  begin
+    Result := GuardOfLoop(mStatement, AClass, ARoutine, ADepth);
+  end
+  else
+  begin
+    Result := GuardOfCall(mStatement, AClass, ARoutine, ADepth);
   end;
 end;
 

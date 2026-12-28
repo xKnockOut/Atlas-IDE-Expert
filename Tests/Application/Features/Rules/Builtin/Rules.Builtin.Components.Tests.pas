@@ -85,6 +85,21 @@ type
     procedure MessageHandlerConsequences;
     [Test]
     procedure MessageHandlerSwallowOffAndExclude;
+    /// <summary>Skalierhelfer, die nur am Namen zu erkennen sind (UiPx, Px, ToDpi), und ganzzahlige Aufrundung sind
+    /// keine festen Pixel.</summary>
+    [Test]
+    procedure PixelHelperByNameIsSilent;
+    /// <summary>Der Setter zeichnet über eine eigene Methode neu, auch über mehrere Stufen; ein Aufruf ohne Neuzeichnen
+    /// zählt nicht.</summary>
+    [Test]
+    procedure SetterRepaintingThroughOwnMethodIsSilent;
+    /// <summary>Eine Konstante der Datei zählt mit ihrem Wert; ein unbekannter Name gegen einen Zahlenwert gibt keine
+    /// Aussage.</summary>
+    [Test]
+    procedure DefaultFromConstantIsCompared;
+    /// <summary>message WM_APP + 7 direkt am Handler ist wie eine Konstante daraus eine eigene Nachricht.</summary>
+    [Test]
+    procedure OwnMessageAsExpressionIsSilent;
   end;
 
   [TestFixture]
@@ -1349,6 +1364,52 @@ begin
     'Source/Kunden.pas'))));
   Assert.AreEqual(0, Integer(Length(HashFindings(mSource,
     '{"rules": {"equals-without-gethashcode": {"exclude": ["Source/*.pas"]}}}', 'Source/Kunden.pas'))));
+end;
+
+procedure TComponentRulesTests.PixelHelperByNameIsSilent;
+begin
+  TRuleAssert.Silent(TComponentFixedPixelsRule.Create, PaintUnit(
+    '  Canvas.FillRect(Rect(UiPx(4), Px(Self, 12), FTheme.UiPx(16), ToDpi(16)));'#10 +
+    '  Canvas.FillRect(Rect(0, 0, 1, (Width + 7) div 8));'));
+  TRuleAssert.Silent(TControlFixedBoundsRule.Create, BoundsUnit('Vcl.Forms, Vcl.StdCtrls',
+    '  mEdit.Width := UiPx(240);'#10'  mEdit.SetBounds(UiPx(4), UiPx(4), Width - UiPx(8), Px(Self, 20));'));
+  TRuleAssert.Reports(TComponentFixedPixelsRule.Create, PaintUnit('  Canvas.FillRect(Rect(0, 0, (16 + 5), 1));'));
+end;
+
+procedure TComponentRulesTests.SetterRepaintingThroughOwnMethodIsSilent;
+const
+  cMembers = cColorMembers + #10'  private'#10'    procedure FillChanged;'#10'    procedure Draw;';
+  cSetter = 'procedure TFoo.SetFill(const Value: TColor);'#10'begin'#10'  FFill := Value;'#10'  FillChanged;'#10 +
+    'end;'#10;
+begin
+  TRuleAssert.Silent(TComponentSetterWithoutInvalidateRule.Create, ControlUnit(cMembers, cPaintFill + cSetter +
+    'procedure TFoo.FillChanged;'#10'begin'#10'  Draw;'#10'end;'#10'procedure TFoo.Draw;'#10'begin'#10 +
+    '  Invalidate;'#10 +
+    'end;'));
+  // Zwei Methoden, die sich gegenseitig aufrufen, ohne neu zu zeichnen.
+  TRuleAssert.Reports(TComponentSetterWithoutInvalidateRule.Create, ControlUnit(cMembers, cPaintFill + cSetter +
+    'procedure TFoo.FillChanged;'#10'begin'#10'  Draw;'#10'end;'#10'procedure TFoo.Draw;'#10'begin'#10 +
+    '  FillChanged;'#10'end;'));
+end;
+
+procedure TComponentRulesTests.DefaultFromConstantIsCompared;
+  function WithValue(const AValue, AConst: string): string;
+  begin
+    Result := StringReplace(ControlUnit(cSizeMembers, 'constructor TFoo.Create(AOwner: TComponent);'#10'begin'#10 +
+      '  inherited Create(AOwner);'#10'  FSize := ' + AValue + ';'#10'end;'), 'type'#10, AConst + 'type'#10, []);
+  end;
+
+begin
+  TRuleAssert.Silent(TComponentDefaultMismatchRule.Create, WithValue('cSize', 'const'#10'  cSize = 5;'#10));
+  TRuleAssert.Silent(TComponentDefaultMismatchRule.Create, WithValue('cFremd', ''));
+  TRuleAssert.Reports(TComponentDefaultMismatchRule.Create, WithValue('cSize', 'const'#10'  cSize = 6;'#10));
+end;
+
+procedure TComponentRulesTests.OwnMessageAsExpressionIsSilent;
+begin
+  TRuleAssert.Silent(TMessageHandlerWithoutInheritedRule.Create, Haupt('WM_APP + 7', '  Zeichnen;'#10));
+  TRuleAssert.Silent(TMessageHandlerWithoutInheritedRule.Create, Haupt('Winapi.Messages.WM_USER + 7',
+    '  Zeichnen;'#10));
 end;
 
 initialization

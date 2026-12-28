@@ -101,6 +101,9 @@ type
     /// mit nur einem Parameter (Fehlalarm in Vcl.Forms, TApplication.ShowException).</summary>
     [Test]
     procedure LocalTypeHidesUnitType;
+    /// <summary>on E: … verdeckt im Zweig eine gleichnamige Variable der Routine.</summary>
+    [Test]
+    procedure ExceptionVariableHidesLocal;
   end;
 
 implementation
@@ -762,6 +765,18 @@ begin
     '  mOrder := AZahl + IfThen(AFlag, 0, AZahl);'#10'end;'#10'end.';
   Assert.AreEqual(0, Integer(Length(TRuleAssert.IndexFindings(TTypeMismatchRule.Create, mSource, mIndex, '',
     'Fall.pas'))));
+end;
+
+procedure TTypeMismatchTests.ExceptionVariableHidesLocal;
+const
+  cKopf = 'type'#10'  TFehler = class(TObject)'#10'  end;'#10'procedure Melde(A: TObject);'#10'begin'#10'end;'#10;
+begin
+  AssertSilent(UnitText('', cKopf + 'procedure Fall;'#10'var'#10'  E: Integer;'#10'begin'#10'  E := 1;'#10'  try'#10 +
+    '    Fall;'#10'  except'#10'    on E: TFehler do'#10'      Melde(E);'#10'  end;'#10'  E := 2;'#10'end;'#10));
+  // Hinter dem Zweig gilt wieder die Variable.
+  Assert.AreEqual('Inkompatible Typen: ''TObject'' und ''Integer'' (wie E2010).', OnlyMessage(UnitText('', cKopf +
+    'procedure Fall;'#10'var'#10'  E: Integer;'#10'begin'#10'  try'#10'    Fall;'#10'  except'#10 +
+    '    on E: TFehler do'#10'      Fall;'#10'  end;'#10'  Melde(E);'#10'end;'#10)));
 end;
 
 initialization

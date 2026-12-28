@@ -57,6 +57,10 @@ type
     procedure DiagnosticCarriesDeprecatedTag;
     [Test]
     procedure RuleIsRegistered;
+    /// <summary>In einem inaktiven Zweig ({$IFDEF FPC}) übersetzt dcc nichts und warnt nicht; im aktiven Zweig
+    /// daneben bleibt die Meldung.</summary>
+    [Test]
+    procedure InactiveBranchIsSilent;
   end;
 
 implementation
@@ -202,10 +206,10 @@ begin
   Result.AddUnit(TIndexExtractor.ExtractText(cUnitWindows, 'C:\P\Werk.Windows.pas', nil));
 end;
 
-function Run(const ASource, AConfigJson: string; AWithIndex: Boolean): TArray<TRuleFinding>;
+/// <summary>Treffer am Baum ATree von ASource; gibt ihn frei.</summary>
+function RunTree(ATree: TSyntaxTree; const ASource, AConfigJson: string; AWithIndex: Boolean): TArray<TRuleFinding>;
 var
   mContext: TRuleContext;
-  mTree: TSyntaxTree;
   mIndex: ISymbolIndex;
   mSettings: TServerSettings;
   mIssues: TArray<TConfigurationIssue>;
@@ -219,21 +223,26 @@ begin
   begin
     mSettings := TConfigurationParser.Parse(AConfigJson, mIssues);
   end;
-  mTree := TPascalParser.Parse(ASource);
   try
     mContext := Default(TRuleContext);
     mContext.RelativePath := 'Haupt.pas';
     mContext.UnitName := 'Haupt';
     mContext.Text := ASource;
-    mContext.Tree := mTree;
+    mContext.Tree := ATree;
+    mContext.InactiveRanges := ATree.InactiveRanges;
     if AWithIndex then
     begin
       mContext.Index := mIndex;
     end;
     Result := TRuleEngine.Run([IRule(TDeprecatedSymbolRule.Create)], mSettings, mContext);
   finally
-    mTree.Free;
+    ATree.Free;
   end;
+end;
+
+function Run(const ASource, AConfigJson: string; AWithIndex: Boolean): TArray<TRuleFinding>;
+begin
+  Result := RunTree(TPascalParser.Parse(ASource), ASource, AConfigJson, AWithIndex);
 end;
 
 /// <summary>Haupt mit uses AUses und dem Rumpf ABody in Lauf.</summary>
@@ -621,6 +630,30 @@ begin
     end;
   end;
   Assert.IsTrue(mFound);
+end;
+
+procedure TDeprecatedRulesTests.InactiveBranchIsSilent;
+const
+  cSource =
+    'unit Haupt;'#10 +
+    'interface'#10 +
+    'uses Werkzeug;'#10 +
+    'implementation'#10 +
+    'procedure Lauf;'#10 +
+    'begin'#10 +
+    '  {$IFDEF FPC}'#10 +
+    '  Alt;'#10 +
+    '  {$ELSE}'#10 +
+    '  Ohne;'#10 +
+    '  {$ENDIF}'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := RunTree(TPascalParser.ParseActive(cSource, nil), cSource, '', True);
+  Assert.AreEqual(1, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
+  Assert.AreEqual(9, mFound[0].Range.StartPos.Line);
 end;
 
 initialization

@@ -4,7 +4,8 @@
 /// (StringReplace, ReplaceStr, ReplaceText, .Replace), ohne vorher #13#10 bzw. sLineBreak zu ersetzen. Aus einem
 /// Windows-Zeilenende #13#10 werden so zwei Zeichen (zwei Leerzeichen statt einem). Unter Linux mit #10 als
 /// sLineBreak fällt das in Tests nicht auf. Still, wenn das erste Ersetzen #13 entfernt oder durch #10 ersetzt bzw.
-/// wenn das zweite #13 entfernt: Dann bleibt aus #13#10 genau ein Zeichen.
+/// wenn das zweite #13 entfernt: Dann bleibt aus #13#10 genau ein Zeichen. Still auch bei zwei verschiedenen festen
+/// Ersatztexten ('\r' und '\n'): Die Ausgabe soll beide Zeichen einzeln zeigen.
 /// </remarks>
 unit Rules.Builtin.LineBreaks;
 
@@ -70,6 +71,8 @@ type
     Node: TSyntaxNode;
     Search: TBreakChar;
     Replacement: TBreakChar;
+    /// <summary>Ersatztext, wenn er ein festes Literal ohne #13 und #10 ist; sonst ''.</summary>
+    Shown: string;
   end;
 
 /// <summary>Literal oder Name ANode als Zeilenende-Zeichen.</summary>
@@ -134,6 +137,10 @@ begin
   ACall.Node := ANode;
   ACall.Search := BreakCharOf(ANode[mFirst]);
   ACall.Replacement := BreakCharOf(ANode[mFirst + 1]);
+  if (ACall.Replacement = TBreakChar.Other) and (ANode[mFirst + 1].Kind = TSyntaxKind.Literal) then
+  begin
+    ACall.Shown := ANode[mFirst + 1].Name;
+  end;
   Result := ACall.Search in [TBreakChar.CarriageReturn, TBreakChar.LineFeed, TBreakChar.Both];
 end;
 
@@ -148,6 +155,12 @@ begin
   begin
     Result := ASecond.Replacement = TBreakChar.Empty;
   end;
+end;
+
+/// <summary>Bekommen beide Zeichen einen eigenen festen Text ('\r' und '\n'), damit man sie unterscheidet?</summary>
+function ShowsBoth(const AFirst, ASecond: TReplaceCall): Boolean;
+begin
+  Result := (AFirst.Shown <> '') and (ASecond.Shown <> '') and (AFirst.Shown <> ASecond.Shown);
 end;
 
 /// <summary>Ersetzen in der Routine ARoutine (ohne verschachtelte Routinen und anonyme Methoden) in der Reihenfolge,
@@ -201,7 +214,8 @@ begin
         end
         else if mCalls[mIndex].Search <> mCalls[mFirst].Search then
         begin
-          if not KeepsOneChar(mCalls[mFirst], mCalls[mIndex]) then
+          if not KeepsOneChar(mCalls[mFirst], mCalls[mIndex]) and
+            not ShowsBoth(mCalls[mFirst], mCalls[mIndex]) then
           begin
             AReport.Add(TTextRange.Create(mCalls[mIndex].Node.StartPos, mCalls[mIndex].Node.EndPos),
               cTexts[TLineBreakText.Message].Fmt([mCalls[mFirst].Node.StartPos.Line + 1]), TRuleConfidence.High);

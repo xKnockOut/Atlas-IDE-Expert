@@ -33,6 +33,15 @@ type
     procedure NestedThreadClassWithIndex;
     [Test]
     procedure OffAndExclude;
+    /// <summary>Der Schutz liegt hinter einer Schleife und mehreren Aufrufen; nach dem except-Teil folgt nur ein
+    /// Zustandswechsel.</summary>
+    [Test]
+    procedure GuardBehindLoopAndStateChange;
+    /// <summary>Execute ruft nur die Methode eines Felds: Es gilt deren Rumpf; steht er in einer anderen Unit, bleibt
+    /// ein schwacher
+    /// Befund.</summary>
+    [Test]
+    procedure GuardInMethodOfField;
   end;
 
 implementation
@@ -272,6 +281,44 @@ begin
     '{"rules": {"thread-execute-without-except": "off"}}', 'U.pas'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TThreadExecuteWithoutExceptRule.Create, mSource,
     '{"rules": {"thread-execute-without-except": {"exclude": ["Alt/*.pas"]}}}', 'Alt/U.pas'))));
+end;
+
+procedure TThreadExecuteRuleTests.GuardBehindLoopAndStateChange;
+const
+  cInner = 'procedure TIndexWorker.Einmal;'#10'begin'#10'  try'#10'    Work;'#10'  except'#10 +
+    '    on E: Exception do'#10 +
+    '      Melde(E.Message);'#10'  end;'#10'end;'#10;
+  cExecute = 'procedure TIndexWorker.Execute;'#10'begin'#10'  Schleife;'#10'end;'#10;
+begin
+  TRuleAssert.Silent(TThreadExecuteWithoutExceptRule.Create, WorkerUnit('', cInner +
+    'procedure TIndexWorker.Schleife;'#10'begin'#10'  while not Terminated do'#10'  begin'#10'    Einmal;'#10 +
+    '  end;'#10 +
+    'end;'#10 + cExecute));
+  // Ruft die Bedingung selbst etwas auf, liegt sie außerhalb des Schutzes.
+  TRuleAssert.Reports(TThreadExecuteWithoutExceptRule.Create, WorkerUnit('', cInner +
+    'procedure TIndexWorker.Schleife;'#10'begin'#10'  while Lies(1) do'#10'    Einmal;'#10'end;'#10 + cExecute));
+  TRuleAssert.Silent(TThreadExecuteWithoutExceptRule.Create, WorkerUnit('', cInner +
+    'procedure TIndexWorker.Setze(A: Integer);'#10'begin'#10'  FLock.Enter;'#10'  try'#10'    FState := A;'#10 +
+    '  finally'#10'    FLock.Leave;'#10'  end;'#10'end;'#10'procedure TIndexWorker.Execute;'#10'begin'#10 +
+    '  Einmal;'#10 +
+    '  Setze(2);'#10'end;'#10));
+  TRuleAssert.Reports(TThreadExecuteWithoutExceptRule.Create, WorkerUnit('', cInner +
+    'procedure TIndexWorker.Setze(A: Integer);'#10'begin'#10'  Speichere(A);'#10'end;'#10 +
+    'procedure TIndexWorker.Execute;'#10'begin'#10'  Einmal;'#10'  Setze(2);'#10'end;'#10));
+end;
+
+procedure TThreadExecuteRuleTests.GuardInMethodOfField;
+const
+  cExecute = 'procedure TIndexWorker.Execute;'#10'begin'#10'  FHelfer.Lies;'#10'end;'#10;
+begin
+  TRuleAssert.Silent(TThreadExecuteWithoutExceptRule.Create, WorkerUnit('    FHelfer: THelfer;'#10,
+    'procedure THelfer.Lies;'#10'begin'#10'  try'#10'    Work;'#10'  except'#10'    on E: Exception do'#10 +
+    '      Melde(E.Message);'#10'  end;'#10'end;'#10 + cExecute));
+  TRuleAssert.Reports(TThreadExecuteWithoutExceptRule.Create, WorkerUnit('    FHelfer: THelfer;'#10,
+    'procedure THelfer.Lies;'#10'begin'#10'  Work;'#10'  Melde;'#10'end;'#10 + cExecute));
+  TRuleAssert.Silent(TThreadExecuteWithoutExceptRule.Create, WorkerUnit('    FHelfer: THelfer;'#10, cExecute));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TThreadExecuteWithoutExceptRule.Create,
+    WorkerUnit('    FHelfer: THelfer;'#10, cExecute), '{ "minConfidence": "low" }'))));
 end;
 
 initialization

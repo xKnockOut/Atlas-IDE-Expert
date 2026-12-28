@@ -14,7 +14,9 @@
 /// (Rules.CallOwnership): Gibt sie frei, ist das Objekt frei; leiht sie es nur (liest, füllt), zählt
 /// der Aufruf nicht; übernimmt sie es oder ist das unklar, schweigt die Regel. Lesende Routinen wie Assign,
 /// AddStrings, CopyFrom und SaveToStream leihen immer. Records, dynamische Arrays, Threads, Komponenten mit Owner und
-/// Interface-Variablen bleiben außen vor. Korrektur: try … finally X.Free end.
+/// Interface-Variablen bleiben außen vor. Ebenso Objekte, deren Konstruktor sie bei ihrem ersten Argument anmeldet
+/// (TElement.Create(AParent) mit AParent.Add(Self) oder einem ersten Parameter AParent bzw. AOwner vom Typ der Klasse
+/// selbst oder eines Vorfahren): Der Elternknoten gibt sie frei. Korrektur: try … finally X.Free end.
 /// </remarks>
 unit Rules.Builtin.Ownership.LocalObjects;
 
@@ -76,6 +78,12 @@ type
     function IsLost(const ACall: TConstructorCall): Boolean;
     /// <summary>Ist AClassName sicher eine Klasse (Vorfahren bis TObject bekannt oder bekannte RTL-Klasse)?</summary>
     function IsKnownClass(const AClassName: string): Boolean;
+  strict private
+    /// <summary>Gibt ein Rumpf von AClassName.Create in der Datei Self an seinen ersten Parameter weiter
+    /// (AParent.Add(Self))?</summary>
+    function PassesSelfToFirstParameter(const AClassName: string): Boolean;
+    /// <summary>Meldet sich das Objekt aus ACall bei seinem ersten Argument an, das es dann freigibt?</summary>
+    function JoinsParent(const ACall: TConstructorCall): Boolean;
   end;
 
 /// <summary>Ist AValue ein Konstruktoraufruf T.Create(…), T.CreateFmt(…) … über einen Typnamen?</summary>
@@ -412,6 +420,104 @@ begin
   end;
 end;
 
+/// <summary>Name des ersten Parameters im Kopf ASignature (constructor Create(const AParent: TNode; …)); '' ohne.
+/// </summary>
+function FirstParameterName(const ASignature: string): string;
+var
+  mOpen: Integer;
+begin
+  Result := '';
+  mOpen := Pos('(', ASignature);
+  if mOpen > 0 then
+  begin
+    Result := Copy(ASignature, mOpen + 1, PosEx(':', ASignature + ':', mOpen) - mOpen - 1);
+    Result := Trim(Copy(Result, 1, Pos(',', Result + ',') - 1));
+    Result := Copy(Result, LastDelimiter(' ', Result) + 1, MaxInt);
+  end;
+end;
+
+/// <summary>Gibt der Rumpf der Routine ARoutine Self an ein Mitglied ihres ersten Parameters weiter?</summary>
+function GivesSelfToFirstParameter(ARoutine: TSyntaxNode): Boolean;
+var
+  mHeader, mParams: TSyntaxNode;
+  mName: string;
+  mGiven: Boolean;
+begin
+  mHeader := ARoutine.FindChild(TSyntaxKind.RoutineHeader);
+  mParams := nil;
+  if mHeader <> nil then
+  begin
+    mParams := mHeader.FindChild(TSyntaxKind.Parameters);
+  end;
+  if (mParams = nil) or (mParams.ChildCount = 0) then
+  begin
+    Exit(False);
+  end;
+  mName := Trim(Copy(mParams[0].Name, 1, Pos(',', mParams[0].Name + ',') - 1));
+  mGiven := False;
+  ARoutine.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      if (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount = 2) and (ANode[0].Kind = TSyntaxKind.MemberAccess) and
+        (ANode[0].ChildCount > 0) and (ANode[0][0].Kind = TSyntaxKind.Identifier) and
+        SameText(ANode[0][0].Name, mName) and (ANode[1].Kind = TSyntaxKind.Identifier) and
+        SameText(ANode[1].Name, 'Self') then
+      begin
+        mGiven := True;
+      end;
+      Result := not mGiven;
+    end);
+  Result := mGiven;
+end;
+
+function TOwnerlessObjects.PassesSelfToFirstParameter(const AClassName: string): Boolean;
+var
+  mFound: Boolean;
+begin
+  mFound := False;
+  FRoot.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      if (ANode.Kind = TSyntaxKind.RoutineDecl) and SameText(ANode.Name, AClassName + '.Create') then
+      begin
+        mFound := mFound or GivesSelfToFirstParameter(ANode);
+      end;
+      Result := not mFound and (ANode.Kind <> TSyntaxKind.Block);
+    end);
+  Result := mFound;
+end;
+
+function TOwnerlessObjects.JoinsParent(const ACall: TConstructorCall): Boolean;
+var
+  mClass: TSymbolLocation;
+  mMethod: TIndexSymbol;
+  mType, mParameter: string;
+begin
+  if PassesSelfToFirstParameter(ACall.ClassName) then
+  begin
+    Exit(True);
+  end;
+  Result := False;
+  if not FAncestry.FindClass(ACall.ClassName, mClass) then
+  begin
+    Exit;
+  end;
+  for mMethod in FAncestry.Methods(mClass) do
+  begin
+    if (mMethod.Kind <> TIndexSymbolKind.Constructor_) or (Length(mMethod.ParamTypes) = 0) then
+    begin
+      Continue;
+    end;
+    mType := mMethod.ParamTypes[0];
+    mParameter := FirstParameterName(mMethod.Signature);
+    if (ContainsText(mParameter, 'Parent') or ContainsText(mParameter, 'Owner')) and not SameText(mType, 'TObject') and
+      (SameText(mType, ACall.ClassName) or FAncestry.DescendsFrom(ACall.ClassName, mType)) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 /// <summary>Bleibt das erzeugte Objekt ohne Besitzer? Nur Klassen, deren Vorfahren bis TObject bekannt sind (Datei,
 /// Index oder eine bekannte RTL-Klasse); Komponenten nur ohne Owner bzw. mit nil.</summary>
 function TOwnerlessObjects.IsLost(const ACall: TConstructorCall): Boolean;
@@ -429,7 +535,7 @@ begin
     Exit(False);
   end;
   Result := not ACall.HasArguments or SameText(ACall.FirstArgument, 'nil') or ((mKind = TLocalClassKind.Plain) and
-    not MatchText(ACall.FirstArgument, ['Self', 'Owner', 'AOwner', 'Application']));
+    not MatchText(ACall.FirstArgument, ['Self', 'Owner', 'AOwner', 'Application']) and not JoinsParent(ACall));
 end;
 
 function TOwnerlessObjects.IsKnownClass(const AClassName: string): Boolean;

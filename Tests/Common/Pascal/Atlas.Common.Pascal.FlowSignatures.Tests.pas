@@ -21,6 +21,11 @@ type
     procedure TreeRoutinesGiveModesPerArgument;
     [Test]
     procedure NoReturnVerdictsListEveryHeader;
+    /// <summary>Nur Routinen, deren Rumpf immer mit raise endet; Exit davor, eine Überladung, die zurückkehrt, und
+    /// überschreibbare
+    /// Methoden zählen nicht.</summary>
+    [Test]
+    procedure RaisingRoutinesEndWithRaise;
   end;
 
 implementation
@@ -199,6 +204,35 @@ begin
   // Je Kopf ein Eintrag, ohne Klassennamen und klein; noreturn steht nur an der Deklaration.
   Assert.AreEqual('fail,fail=noreturn,halt2,halt2=noreturn', string.Join(',', mItems));
   Assert.AreEqual(0, Integer(Length(TFlowSignatures.NoReturnVerdicts(nil))));
+end;
+
+procedure TFlowSignaturesTests.RaisingRoutinesEndWithRaise;
+const
+  cSource =
+    'unit U;' + cLB + 'interface' + cLB + 'type' + cLB + '  TA = class' + cLB + '    procedure Virtuell; virtual;' +
+    cLB +
+    '    procedure Fest;' + cLB + '  end;' + cLB + 'implementation' + cLB +
+    'procedure TA.Virtuell;' + cLB + 'begin' + cLB + '  raise EAbort.Create(''x'');' + cLB + 'end;' + cLB +
+    'procedure TA.Fest;' + cLB + 'begin' + cLB + '  Melde;' + cLB + '  raise EAbort.Create(''x'');' + cLB + 'end;' +
+    cLB +
+    'procedure Bedingt(A: Boolean);' + cLB + 'begin' + cLB + '  if A then' + cLB + '    raise EAbort.Create(''x'');' +
+    cLB +
+    'end;' + cLB + 'procedure Vorher(A: Boolean);' + cLB + 'begin' + cLB + '  if A then' + cLB + '    Exit;' + cLB +
+    '  raise EAbort.Create(''x'');' + cLB + 'end;' + cLB + 'procedure Doppelt(A: Integer); overload;' + cLB + 'begin' +
+    cLB +
+    '  raise EAbort.Create(''x'');' + cLB + 'end;' + cLB + 'procedure Doppelt(A: string); overload;' + cLB + 'begin' +
+    cLB +
+    'end;' + cLB + 'end.';
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TPascalParser.Parse(cSource);
+  try
+    Assert.AreEqual('fest', string.Join(',', TFlowSignatures.RaisingRoutines(mTree.Root)));
+  finally
+    mTree.Free;
+  end;
+  Assert.AreEqual(0, Integer(Length(TFlowSignatures.RaisingRoutines(nil))), 'ohne Baum');
 end;
 
 initialization

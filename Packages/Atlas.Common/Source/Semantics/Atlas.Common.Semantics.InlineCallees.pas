@@ -53,6 +53,9 @@ type
     /// <summary>Units, die der Aufrufer zum Einbetten braucht (ohne System): die des Rumpfs und, wenn der Rumpf
     /// Verweise hat, die eigene Unit der Routine.</summary>
     Units: TArray<string>;
+    /// <summary>Unit des Record-Ergebnisses, auch wenn nicht belegt ist, dass dcc sie zum Einbetten verlangt
+    /// (cKnownRecordResults nennt die belegten); '' ohne. unused-uses lässt sie im Zweifel stehen.</summary>
+    RecordUnit: string;
     /// <summary>Verweist der Rumpf auf etwas außerhalb seiner Unit, das nicht eingebaut ist und nicht aus System
     /// stammt? Unaufgelöste Verweise zählen mit (H2456, H2457).</summary>
     External: Boolean;
@@ -110,6 +113,8 @@ type
     /// <summary>Unit hinter dem Alias des Ergebnistyps von ACallee (TFontStyles = System.UITypes.TFontStyles);
     /// '' ohne.</summary>
     function ResultAliasUnit(const ACallee: TInlineCallee): string;
+    /// <summary>Unit des Records, den ACallee liefert; '' bei anderem Ergebnis.</summary>
+    function RecordResultUnit(const ACallee: TInlineCallee): string;
     /// <summary>Ziel des einfachen Typalias AResolved (TTextPosition = Atlas.Text.Lines.TTextPosition); False bei
     /// anderen Typen.</summary>
     function SimpleAliasTarget(const AResolved: TResolvedSymbol; out ATarget: TResolvedSymbol): Boolean;
@@ -525,6 +530,20 @@ begin
   Result := IndexText(ACallee.OwnerUnit.UnitName + '|' + mName, cKnownRecordResults) >= 0;
 end;
 
+function TInlineCallees.RecordResultUnit(const ACallee: TInlineCallee): string;
+var
+  mResolved: TResolvedSymbol;
+begin
+  Result := '';
+  if (ACallee.Symbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Routine]) and
+    (ACallee.Symbol.TypeName <> '') and (Pos('<', ACallee.Symbol.TypeName) = 0) and
+    FCallee.ResolveTypeFrom(ACallee.OwnerUnit, ACallee.Symbol.TypeName, mResolved) and not mResolved.Builtin and
+    (mResolved.Kind = TResolvedKind.Symbol) and (mResolved.SymbolKind = TIndexSymbolKind.RecordType) then
+  begin
+    Result := UnitOfResolved(mResolved);
+  end;
+end;
+
 function TInlineCallees.ResultAliasUnit(const ACallee: TInlineCallee): string;
 var
   mResolved, mTarget: TResolvedSymbol;
@@ -540,10 +559,9 @@ begin
     end
     // Record als Ergebnis aus einer anderen Unit, nur für die belegten Routinen (cKnownRecordResults):
     // System.Classes.Point liefert System.Types.TPoint, ohne System.Types bettet dcc nicht ein (H2443).
-    else if not mResolved.Builtin and (mResolved.Kind = TResolvedKind.Symbol) and
-      (mResolved.SymbolKind = TIndexSymbolKind.RecordType) and IsKnownRecordResult(ACallee) then
+    else if IsKnownRecordResult(ACallee) then
     begin
-      Result := UnitOfResolved(mResolved);
+      Result := RecordResultUnit(ACallee);
     end;
   end;
 end;
@@ -898,6 +916,7 @@ begin
       mUnits.Add(ACallee.OwnerUnit.UnitName);
     end;
     Result.Units := mUnits.ToArray;
+    Result.RecordUnit := RecordResultUnit(ACallee);
   finally
     mUnits.Free;
     FPending.Remove(mKey);

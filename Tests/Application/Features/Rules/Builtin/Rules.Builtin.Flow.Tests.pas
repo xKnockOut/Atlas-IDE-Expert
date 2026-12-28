@@ -133,6 +133,14 @@ type
     procedure HandleLeakIconCountIsSilent;
     [Test]
     procedure HandleLeakPairsAndOff;
+    /// <summary>while Lies do; in try: Die Bedingung kann die Ausnahme auslösen, der except-Teil ist
+    /// erreichbar.</summary>
+    [Test]
+    procedure ExceptBehindEmptyLoopIsReachable;
+    /// <summary>Hinter einer Hilfsroutine, die immer auslöst, steht oft eine Zuweisung für den Compiler (W1035): keine
+    /// Meldung.</summary>
+    [Test]
+    procedure CodeBehindRaisingHelperIsNotUnreachable;
   end;
 
   [TestFixture]
@@ -1453,6 +1461,20 @@ begin
     'Source/Import.pas'))));
   Assert.AreEqual(0, Integer(Length(NoreturnFindings(mSource,
     '{"rules": {"noreturn-returns": {"exclude": ["Source/*.pas"]}}}', 'Source/Import.pas'))));
+end;
+
+procedure TFlowRulesTests.ExceptBehindEmptyLoopIsReachable;
+begin
+  TRuleAssert.Silent(TUnreachableCodeRule.Create, Routine('  try'#10'    while Lies do'#10'      ;'#10'  except'#10 +
+    '    on E: Exception do'#10'      Melde(E.Message);'#10'  end;'#10'  Result := 1;'));
+end;
+
+procedure TFlowRulesTests.CodeBehindRaisingHelperIsNotUnreachable;
+begin
+  TRuleAssert.Silent(TUnreachableCodeRule.Create, 'unit U;'#10'interface'#10'implementation'#10 +
+    'procedure Fehler(const AText: string);'#10'begin'#10 +
+    '  raise Exception.Create(AText);'#10'end;'#10 +
+    'function F: Integer;'#10'begin'#10'  Fehler(''x'');'#10'  Result := 0;'#10'end;'#10'end.');
 end;
 
 initialization

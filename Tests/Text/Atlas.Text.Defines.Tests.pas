@@ -105,6 +105,8 @@ begin
   // Code für Delphi und Free Pascal fragt FPC und UNIX ab.
   Assert.IsTrue(TTextDefines.IsCompilerSymbol('FPC'));
   Assert.IsTrue(TTextDefines.IsCompilerSymbol('unix'));
+  Assert.IsTrue(TTextDefines.IsCompilerSymbol('CPU64'));
+  Assert.IsTrue(TTextDefines.IsCompilerSymbol('LCLnogui'));
 end;
 
 procedure TTextDefinesTests.RejectsProjectSymbols;

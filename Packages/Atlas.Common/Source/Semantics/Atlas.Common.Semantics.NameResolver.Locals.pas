@@ -1,7 +1,8 @@
 ﻿/// <summary>Lokale Namen der Namensauflösung in den umgebenden Routinen von innen nach außen.</summary>
 /// <remarks>
 /// Lokale Namen der Namensauflösung: Parameter, Result, Typparameter aus dem Kopf, lokale var/const/type,
-/// verschachtelte Routinen und Inline-Variablen vor der Stelle, in den umgebenden Routinen von innen nach
+/// verschachtelte Routinen, Inline-Variablen vor der Stelle und die Variable von on E: …, in den umgebenden Routinen
+/// von innen nach
 /// außen.</remarks>
 unit Atlas.Common.Semantics.NameResolver.Locals;
 
@@ -31,7 +32,8 @@ type
     /// <summary>Wert AName der Aufzählung, die der lokale Typ ADecl deklariert (type TArt = (taEins, taZwei)).
     /// </summary>
     function LocalEnumValue(ADecl: TSyntaxNode; const AName: string; out AResult: TResolvedSymbol): Boolean;
-    /// <summary>Inline-Variable bzw. for-var-Variable ANode namens AName, wenn die Stelle darin liegt.</summary>
+    /// <summary>Inline-Variable, for-var-Variable bzw. Variable eines on E: … ANode namens AName, wenn die Stelle
+    /// darin liegt.</summary>
     function InlineDeclaration(ANode: TSyntaxNode; const AName: string; out AResult: TResolvedSymbol): Boolean;
     /// <summary>for var I := ...: das Wort nach "for" ist "var".</summary>
     function IsForVar(ANode: TSyntaxNode): Boolean;
@@ -311,9 +313,10 @@ begin
     Exit(NamedLocal(ANode, AName, TIndexSymbolKind.Variable, False, AResult));
   end;
   // for var I := ... und for var X in ... (#1239): gilt nur in der Schleife.
-  Result := (ANode.Kind in [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement]) and
+  // on E: EFehler do … gilt nur in seiner Anweisung und verdeckt eine gleichnamige Variable der Routine.
+  Result := (ANode.Kind in [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement, TSyntaxKind.ExceptionHandler]) and
     TResolverNodes.Contains(ANode, FPlace.Offset) and SameText(TPascalLexer.PlainName(ANode.Name), AName) and
-    IsForVar(ANode);
+    ((ANode.Kind = TSyntaxKind.ExceptionHandler) or IsForVar(ANode));
   if Result then
   begin
     AResult := FromNode(ANode, AName, TIndexSymbolKind.Variable, False);

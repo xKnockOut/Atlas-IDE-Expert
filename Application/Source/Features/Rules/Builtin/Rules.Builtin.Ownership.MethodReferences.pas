@@ -58,6 +58,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
+  Rules.Builtin.Flow.Shared,
   Rules.Trees,
   Atlas.Common.Severity.Contract;
 
@@ -271,6 +272,10 @@ type
     function ForeignField(ABody: TSyntaxNode; const AClassName, AName: string): Boolean;
     function TakesField(const AClassName, AName: string): Boolean;
     function ResetsEvent(const AClassName, AEventName: string): Boolean;
+    function OwnsObject(ARoutine: TSyntaxNode; const AHook: THook): Boolean;
+    function Creates(const AClassName, AName: string): Boolean;
+    function FreesField(const AClassName, AName: string): Boolean;
+    function GetsOwnArgument(ARoutine: TSyntaxNode; const AParameter: string): Boolean;
     function HookAt(ARoutine, AStatement: TSyntaxNode; out AHook: THook): Boolean;
     function UnhookFix(const AHook: THook; out AFix: TRuleFix): Boolean;
     procedure ReportHook(const AHook: THook);
@@ -420,9 +425,38 @@ begin
   Result := mTaken and not mCreated;
 end;
 
-/// <summary>Setzt Destroy, BeforeDestruction oder Notification der Klasse ein Ereignis AEventName (an irgendeinem
-/// Objekt) zurück?</summary>
+/// <summary>Setzt die Klasse das Ereignis AEventName (an irgendeinem Objekt) zurück: in Destroy, BeforeDestruction
+/// oder Notification oder mit nil in einer eigenen Methode zum Lösen (Detach, Shutdown)? Eine Methode, die das
+/// Ereignis löst und gleich wieder setzt, tauscht nur die Quelle und zählt nicht.</summary>
 function TEventHookScan.ResetsEvent(const AClassName, AEventName: string): Boolean;
+var
+  mRoutine: TSyntaxNode;
+  mFound, mCleared, mHooked: Boolean;
+begin
+  mFound := False;
+  for mRoutine in ClassRoutines(AClassName) do
+  begin
+    mCleared := False;
+    mHooked := False;
+    mRoutine.Walk(
+      function(ANode: TSyntaxNode): Boolean
+      begin
+        Result := True;
+        if (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount > 1) and
+          (ANode[0].Kind = TSyntaxKind.MemberAccess) and SameText(ANode[0].Name, AEventName) then
+        begin
+          mCleared := mCleared or IsNilValue(ANode[1]);
+          mHooked := mHooked or not IsNilValue(ANode[1]);
+        end;
+      end);
+    mFound := mFound or (mCleared and not mHooked) or
+      ((mCleared or mHooked) and MatchText(MethodOf(mRoutine), cTeardownMethods));
+  end;
+  Result := mFound;
+end;
+
+/// <summary>Weist eine Methode der Klasse AName ein neu erzeugtes Objekt zu (AName := T.Create…)?</summary>
+function TEventHookScan.Creates(const AClassName, AName: string): Boolean;
 var
   mRoutine: TSyntaxNode;
   mFound: Boolean;
@@ -430,18 +464,116 @@ begin
   mFound := False;
   for mRoutine in ClassRoutines(AClassName) do
   begin
-    if MatchText(MethodOf(mRoutine), cTeardownMethods) then
+    mRoutine.Walk(
+      function(ANode: TSyntaxNode): Boolean
+      var
+        mValue: TSyntaxNode;
+      begin
+        if (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount > 1) and SameText(ANode[0].Name, AName) then
+        begin
+          mValue := ANode[1];
+          if (mValue.Kind = TSyntaxKind.Call) and (mValue.ChildCount > 0) then
+          begin
+            mValue := mValue[0];
+          end;
+          mFound := mFound or ((mValue.Kind = TSyntaxKind.MemberAccess) and StartsText('Create', mValue.Name));
+        end;
+        Result := not mFound;
+      end);
+  end;
+  Result := mFound;
+end;
+
+/// <summary>Gibt die Klasse das Feld AName beim Freigeben selbst frei (FFeld.Free, FreeAndNil)?</summary>
+function TEventHookScan.FreesField(const AClassName, AName: string): Boolean;
+var
+  mRoutine: TSyntaxNode;
+  mFound: Boolean;
+begin
+  mFound := False;
+  for mRoutine in ClassRoutines(AClassName) do
+  begin
+    if MatchText(MethodOf(mRoutine), ['Destroy', 'BeforeDestruction']) then
     begin
       mRoutine.Walk(
         function(ANode: TSyntaxNode): Boolean
+        var
+          mFreed: string;
+          mToNil: Boolean;
         begin
-          mFound := mFound or ((ANode.Kind = TSyntaxKind.AssignStatement) and (ANode[0].Kind =
-            TSyntaxKind.MemberAccess) and SameText(ANode[0].Name, AEventName));
+          mFound := mFound or (FreedBy(ANode, mFreed, mToNil) and SameText(mFreed, AName));
           Result := not mFound;
         end);
     end;
   end;
   Result := mFound;
+end;
+
+/// <summary>Stelle des Parameters AName in ARoutine, ab 0; -1 ohne.</summary>
+function ParameterIndex(ARoutine: TSyntaxNode; const AName: string): Integer;
+var
+  mParameters: TSyntaxNode;
+  mIndex, mCount: Integer;
+  mName: string;
+begin
+  Result := -1;
+  mCount := 0;
+  mParameters := ARoutine.FindChild(TSyntaxKind.RoutineHeader).FindChild(TSyntaxKind.Parameters);
+  for mIndex := 0 to mParameters.ChildCount - 1 do
+  begin
+    for mName in mParameters[mIndex].Name.Split([',']) do
+    begin
+      if SameText(Trim(mName), AName) then
+      begin
+        Result := mCount;
+      end;
+      Inc(mCount);
+    end;
+  end;
+end;
+
+/// <summary>Bekommt der Parameter AParameter von ARoutine in jedem Aufruf der Klasse ein Objekt, das die Klasse
+/// selbst erzeugt hat (FPages := TPages.Create(Self); HookPages(FPages))? False ohne Aufruf.</summary>
+function TEventHookScan.GetsOwnArgument(ARoutine: TSyntaxNode; const AParameter: string): Boolean;
+var
+  mRoutine: TSyntaxNode;
+  mClass, mMethod: string;
+  mIndex: Integer;
+  mCalled, mOwn: Boolean;
+begin
+  mClass := ClassOf(ARoutine);
+  mMethod := MethodOf(ARoutine);
+  mIndex := ParameterIndex(ARoutine, AParameter) + 1;
+  mCalled := False;
+  mOwn := True;
+  for mRoutine in ClassRoutines(mClass) do
+  begin
+    mRoutine.Walk(
+      function(ANode: TSyntaxNode): Boolean
+      begin
+        Result := True;
+        if (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount > mIndex) and
+          SameText(FreedPath(ANode[0]), mMethod) then
+        begin
+          mCalled := True;
+          mOwn := mOwn and (FreedPath(ANode[mIndex]) <> '') and Creates(mClass, FreedPath(ANode[mIndex]));
+        end;
+      end);
+  end;
+  Result := mCalled and mOwn;
+end;
+
+/// <summary>Gehört das Objekt mit dem Ereignis der Klasse selbst? Dann lebt es nicht länger als sie.</summary>
+function TEventHookScan.OwnsObject(ARoutine: TSyntaxNode; const AHook: THook): Boolean;
+begin
+  if AHook.IsField then
+  begin
+    Result := FreesField(AHook.ClassName, AHook.ObjectName);
+  end
+  else
+  begin
+    Result := GetsOwnArgument(ARoutine, AHook.ObjectName);
+  end;
 end;
 
 /// <summary>Ist AStatement eine Zuweisung Fremd.OnXyz := Methode an ein fremdes Objekt (Parameter der Routine oder
@@ -551,7 +683,8 @@ begin
     end);
   for mStatement in mStatements do
   begin
-    if HookAt(ARoutine, mStatement, mHook) and not ResetsEvent(mHook.ClassName, mHook.EventName) then
+    if HookAt(ARoutine, mStatement, mHook) and not ResetsEvent(mHook.ClassName, mHook.EventName) and
+      not OwnsObject(ARoutine, mHook) then
     begin
       ReportHook(mHook);
     end;

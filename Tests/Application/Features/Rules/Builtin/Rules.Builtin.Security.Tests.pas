@@ -46,6 +46,11 @@ type
     /// <summary>Alle Sicherheitsregeln in einem Lauf teilen die Code-Token.</summary>
     [Test]
     procedure SecurityRulesFindSameWithSharedTokens;
+    /// <summary>XML-Namensräume sind Kennungen, keine Netzziele: bekannte Rechner, Konstanten und Aufrufe mit „Ns“ oder
+    /// „Namespace“ im
+    /// Namen, Dokumenttypen.</summary>
+    [Test]
+    procedure NamespaceUrlsAreSilent;
   end;
 
 implementation
@@ -277,6 +282,23 @@ begin
     TSecurityInsecureHttpRule.Create, TSecurityInsecureRandomRule.Create, TSecuritySqlInjectionRule.Create],
     mSource, cLowConfidence);
   Assert.IsTrue(mCount >= 5, 'Treffer mehrerer Regeln: ' + IntToStr(mCount));
+end;
+
+procedure TSecurityRulesTests.NamespaceUrlsAreSilent;
+begin
+  TRuleAssert.Silent(TSecurityInsecureHttpRule.Create,
+    Body('  A := ''http://relaxng.org/ns/structure/1.0'';'#10'  B := ''http://purl.oclc.org/dsdl/schematron'';'#10 +
+    '  C := ''http://maven.apache.org/POM/4.0.0'';'#10'  D := ''http://www.freedesktop.org/standards/bookmarks'';'));
+  TRuleAssert.Silent(TSecurityInsecureHttpRule.Create, 'unit U;'#10'interface'#10'const'#10 +
+    '  cNsLocal = ''http://www.example.com/format'';'#10'  cFormatNs: string = ''http://www.example.com/format'';'#10 +
+    '  CNamespaceUri = ''http://www.example.com/format'';'#10 +
+    '  cDocType = ''-//W3O//DTD W3 HTML 3.0//EN http://www.ibm.com/data/dtd/ibmxhtml1.dtd'';'#10 +
+    'implementation'#10'end.');
+  TRuleAssert.Silent(TSecurityInsecureHttpRule.Create,
+    Body('  Knoten.DeclareNamespace(''http://www.example.com/format'', ''f'');'));
+  // „ns“ nur als Teil eines anderen Worts ist kein Namensraum.
+  TRuleAssert.Reports(TSecurityInsecureHttpRule.Create, Body('  FAnswers := ''http://api.example.com/data'';'));
+  TRuleAssert.Reports(TSecurityInsecureHttpRule.Create, Body('  cUrl := ''http://maven.example.org/daten'';'));
 end;
 
 initialization

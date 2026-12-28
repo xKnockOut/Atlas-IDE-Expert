@@ -88,6 +88,13 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LargeUnitStaysFast;
+    /// <summary>Mehrere Felder vor einem gemeinsamen try, Rückgabe mit nil im finally und finally im
+    /// Aufrufer.</summary>
+    [Test]
+    procedure FreedInLaterFinallyNotReported;
+    /// <summary>Ein Schalter, den die Methode selbst setzt, verhindert den zweiten Durchlauf.</summary>
+    [Test]
+    procedure OnceFlagNotReported;
   end;
 
 implementation
@@ -721,6 +728,62 @@ begin
   mWatch.Stop;
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 10000, Format('field-overwritten-without-free: %d Methoden in %d ms',
     [cCount, mWatch.ElapsedMilliseconds]));
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.FreedInLaterFinallyNotReported;
+begin
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'procedure TLauf.Execute;'#10'begin'#10'  FProfil := TObject.Create;'#10'  FRest := TObject.Create;'#10'  try'#10 +
+    '    Other;'#10'  finally'#10'    FreeAndNil(FRest);'#10'    FreeAndNil(FProfil);'#10'  end;'#10'end;'#10));
+  // Das Objekt geht an den Aufrufer, das Feld wird im finally geleert.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'function TLauf.Execute: TObject;'#10'begin'#10'  FProfil := TObject.Create;'#10'  try'#10 +
+    '    Result := FProfil;'#10'  finally'#10'    FProfil := nil;'#10'  end;'#10'end;'#10));
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'procedure TLauf.Execute;'#10'begin'#10'  FProfil := TObject.Create;'#10'  try'#10'    Other;'#10'  finally'#10 +
+    '    FProfil := nil;'#10'  end;'#10'end;'#10), 1);
+  // Der einzige Aufrufer gibt frei.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, RunUnit(
+    'procedure TLauf.Other;'#10'begin'#10'  FProfil := TObject.Create;'#10'end;'#10 +
+    'procedure TLauf.Execute;'#10'begin'#10'  try'#10'    Other;'#10'  finally'#10'    FreeAndNil(FProfil);'#10 +
+    '  end;'#10'end;'#10));
+end;
+
+procedure TFieldOverwrittenWithoutFreeTests.OnceFlagNotReported;
+const
+  cCreate = '  FLauft := True;'#10'  FProfil := TObject.Create;'#10'end;'#10;
+  cExit = 'procedure TLauf.Execute;'#10'begin'#10'  if FLauft then'#10'    Exit;'#10 + cCreate;
+
+  function FlagUnit(const AImplementation: string): string;
+  begin
+    Result := RunUnit(AImplementation).Replace('    FRest: TObject;', '    FRest: TObject;'#10 +
+    '    FLauft: Boolean;'#10 +
+      '    FName: string;'#10'    FStand: TStand;');
+  end;
+
+begin
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, FlagUnit(cExit));
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, FlagUnit(
+    'procedure TLauf.Execute;'#10'begin'#10'  if not FLauft then'#10'  begin'#10'    FLauft := True;'#10 +
+    '    FProfil := TObject.Create;'#10'  end;'#10'end;'#10));
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, FlagUnit(
+    'procedure TLauf.Execute;'#10'begin'#10'  if FStand <> stLeer then'#10'    raise EInvalidOp.Create(''x'');'#10 +
+    '  FStand := stLauf;'#10'  FProfil := TObject.Create;'#10'end;'#10 +
+    'procedure TLauf.Other;'#10'begin'#10'  FStand := stPause;'#10'end;'#10));
+  // Den Schalter setzt eine eigene Funktion in der Bedingung.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, FlagUnit(
+    'function TLauf.Beginne: Boolean;'#10'begin'#10'  Result := not FLauft;'#10'  FLauft := True;'#10'end;'#10 +
+    'procedure TLauf.Execute;'#10'begin'#10'  if not Beginne then'#10'    Exit;'#10 +
+    '  FProfil := TObject.Create;'#10'end;'#10));
+  // Wer den Schalter zurückstellt, muss das Objekt freigeben.
+  TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create, FlagUnit(cExit +
+    'procedure TLauf.Finish;'#10'begin'#10'  FreeAndNil(FProfil);'#10'  FLauft := False;'#10'end;'#10));
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, FlagUnit(cExit +
+    'procedure TLauf.Finish;'#10'begin'#10'  FLauft := False;'#10'end;'#10), 1);
+  // Ein Vergleich mit dem alten Wert ist kein Einmal-Schalter.
+  TRuleAssert.Reports(TFieldOverwrittenWithoutFreeRule.Create, FlagUnit(
+    'procedure TLauf.Execute(const AName: string);'#10'begin'#10'  if FName = AName then'#10'    Exit;'#10 +
+    '  FName := AName;'#10'  FProfil := TObject.Create;'#10'end;'#10), 1);
 end;
 
 initialization

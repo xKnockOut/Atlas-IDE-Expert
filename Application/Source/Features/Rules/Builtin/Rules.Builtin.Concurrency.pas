@@ -115,6 +115,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Rules.Builtin.Inheritance,
+  Rules.Builtin.Migration.Shared,
   Rules.Builtin.RtlTypePatterns,
   Rules.Builtin.Concurrency.Syntax,
   Rules.Builtin.Concurrency.Threads,
@@ -133,6 +134,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Rules.Trees,
+  Rules.TypedScope,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
@@ -490,6 +492,11 @@ type
     FPairs: TArray<TLockPair>;
     /// <summary>Namen der Routinen dieser Unit ohne Klassenpräfix.</summary>
     FRoutines: TArray<string>;
+    /// <summary>Typbereich der Unit; erst bei Bedarf angelegt.</summary>
+    FScope: TTypedScope;
+    /// <summary>Betritt Enter(…) mit Argument etwas anderes als eine Sperre (P.Enter('Name') auf einem Pfad)? Das
+    /// entscheidet der deklarierte Typ des Empfängers; ohne bekannten Typ gilt der Aufruf als Sperre.</summary>
+    function EntersNoLock(const ACall: TMethodCall): Boolean;
     /// <summary>Korrektur: Anweisungen zwischen Sperre und Freigabe in try/finally einschließen.</summary>
     function WrapFix(AList: TSyntaxNode; ALockIndex, AReleaseIndex: Integer): TArray<TRuleFix>;
     /// <summary>Namen der Routinen dieser Unit (Methoden, lokale Routinen) ohne Klassenpräfix.</summary>
@@ -515,9 +522,16 @@ type
   public
     /// <summary>Übernimmt, was die Prüfschritte gemeinsam brauchen.</summary>
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Gibt den Typbereich frei.</summary>
+    destructor Destroy; override;
     /// <summary>Prüft die Unit und meldet die Befunde.</summary>
     procedure Run;
   end;
+
+const
+  /// <summary>Namensteile von Klassen, deren Enter eine Sperre setzt.</summary>
+  cLockTypeWords: array[0..7] of string = ('Lock', 'Guard', 'Section', 'Monitor', 'Mutex', 'Sync', 'Semaphore',
+    'Gate');
 
 { TLockWithoutFinallyScan }
 
@@ -528,6 +542,33 @@ begin
   FReport := AReport;
   FPairs := TLockWithoutFinallyRule.LockPairs(AContext.Options);
   FRoutines := UnitRoutines;
+end;
+
+destructor TLockWithoutFinallyScan.Destroy;
+begin
+  FScope.Free;
+  inherited Destroy;
+end;
+
+function TLockWithoutFinallyScan.EntersNoLock(const ACall: TMethodCall): Boolean;
+var
+  mTypeName, mWord: string;
+begin
+  Result := False;
+  if not SameText(ACall.Method, 'Enter') or (ACall.Receiver = nil) or (ACall.Call = nil) or
+    (ACall.Call.ChildCount < 2) then
+  begin
+    Exit;
+  end;
+  if FScope = nil then
+  begin
+    FScope := TTypedScope.Create(FContext);
+  end;
+  Result := TMigrationTypes.DeclaredTypeName(FScope, FContext, ACall.Receiver, mTypeName) and (mTypeName <> '');
+  for mWord in cLockTypeWords do
+  begin
+    Result := Result and not ContainsText(mTypeName, mWord);
+  end;
 end;
 
 function TLockWithoutFinallyScan.WrapFix(AList: TSyntaxNode; ALockIndex, AReleaseIndex: Integer): TArray<TRuleFix>;
@@ -668,7 +709,7 @@ begin
       Continue;
     end;
     if IsOwnRoutine(AList, mCall) or PairOf(AList, mIndex, mCall, mRelease, mReleaseIndex) or (mRelease = '') or
-      OnlyLocks(AList) or ReacquiresAfterRelease(AList, mCall, mRelease) then
+      OnlyLocks(AList) or ReacquiresAfterRelease(AList, mCall, mRelease) or EntersNoLock(mCall) then
     begin
       Continue;
     end;

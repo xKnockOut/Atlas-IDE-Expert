@@ -27,12 +27,21 @@ type
     /// <summary>Ein Vorfahr, der nicht im Index steht, zählt mit seinem Namen; dahinter endet die Kette.</summary>
     [Test]
     procedure MissingAncestorCountsByName;
+    /// <summary>Mitglieder aus einer $I-Datei im Klassenrumpf gehören zur Klasse, auch wenn ihre Zeilen in der anderen
+    /// Datei außerhalb der Klasse liegen; Methodenrümpfe aus einer $I-Datei in implementation nicht.</summary>
+    [Test]
+    procedure MembersFromIncludeFileBelongToTheClass;
+    /// <summary>Eine Klasse, die ganz in einer $I-Datei steht, behält ihre Mitglieder und ist über die einbindende Unit
+    /// sichtbar.</summary>
+    [Test]
+    procedure ClassFromIncludeFileKeepsItsMembers;
   end;
 
 implementation
 
 uses
   Atlas.Common.Semantics.Ancestry,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Contract;
@@ -42,6 +51,28 @@ function UnitOf(const AName, AUses, ATypes: string): TUnitIndex;
 begin
   Result := TIndexExtractor.ExtractText('unit ' + AName + ';'#10'interface'#10 + AUses + #10 + ATypes +
     #10'implementation'#10'end.', AName + '.pas', nil);
+end;
+
+/// <summary>Unit uI mit ATypes im interface und ABodies in implementation; die $I-Dateien teil.inc und rumpf.inc haben
+/// die
+/// Inhalte APart und ABody.</summary>
+function UnitWithIncludes(const ATypes, ABodies, APart, ABody: string): TUnitIndex;
+var
+  mResolver: TIncludeResolver;
+begin
+  mResolver :=
+    function(const AName, AFromFile: string; out AFileName, AText: string): Boolean
+    begin
+      AFileName := AName;
+      AText := APart;
+      if AName = 'rumpf.inc' then
+      begin
+        AText := ABody;
+      end;
+      Result := True;
+    end;
+  Result := TIndexExtractor.ExtractText('unit uI;'#10'interface'#10'// Zeile'#10'// Zeile'#10 + ATypes +
+    #10'implementation'#10 + ABodies + #10'end.', 'uI.pas', nil, mResolver);
 end;
 
 { TInheritanceAncestryTests }
@@ -137,6 +168,47 @@ begin
     Assert.IsFalse(mAncestry.DescendsFrom('TUnbekannt', 'TObject'), 'unbekannte Klasse');
     Assert.IsTrue(mAncestry.IsReferenceCounted('TInterfacedObject'), 'die Klasse selbst');
     Assert.IsFalse(mAncestry.IsReferenceCounted('TPlus'));
+  finally
+    mAncestry.Free;
+  end;
+end;
+
+procedure TInheritanceAncestryTests.MembersFromIncludeFileBelongToTheClass;
+var
+  mIndex: ISymbolIndex;
+  mAncestry: TAncestry;
+  mType: TSymbolLocation;
+  mMembers: TArray<TIndexSymbol>;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UnitWithIncludes('type TListe = class'#10'{$I teil.inc}'#10'end;', '{$I rumpf.inc}',
+    'public'#10'procedure Leeren; virtual;', 'procedure TListe.Leeren;'#10'begin'#10'end;'));
+  mAncestry := TAncestry.Create(mIndex, UnitOf('uC', 'uses uI;', ''));
+  try
+    Assert.IsTrue(mAncestry.FindClass('TListe', mType), 'Klasse');
+    mMembers := mAncestry.Members(mType);
+    Assert.AreEqual(1, Integer(Length(mMembers)), 'Zahl der Mitglieder');
+    Assert.IsTrue(mMembers[0].IsVirtual, 'Deklaration, nicht der Rumpf');
+  finally
+    mAncestry.Free;
+  end;
+end;
+
+procedure TInheritanceAncestryTests.ClassFromIncludeFileKeepsItsMembers;
+var
+  mIndex: ISymbolIndex;
+  mAncestry: TAncestry;
+  mType: TSymbolLocation;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UnitOf('uA', '', 'type TListe = class end;'));
+  mIndex.AddUnit(UnitWithIncludes('{$I teil.inc}', '', 'type TListe = class'#10'public'#10'procedure Leeren;'#10 +
+    'end;', ''));
+  mAncestry := TAncestry.Create(mIndex, UnitOf('uC', 'uses uI;', ''));
+  try
+    Assert.IsTrue(mAncestry.FindClass('TListe', mType), 'Klasse');
+    Assert.AreEqual('uI', mType.UnitName, 'Klasse der verwendeten Unit');
+    Assert.AreEqual(1, Integer(Length(mAncestry.Members(mType))), 'Zahl der Mitglieder');
   finally
     mAncestry.Free;
   end;

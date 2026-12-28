@@ -353,7 +353,7 @@ begin
 end;
 
 /// <summary>Aufruf von FillChar, Move, GetMem … bei AIndex mit vollständiger Argumentliste (FOpen, FClose);
-/// Methoden anderer Objekte (Stream.Move) sind nicht gemeint.</summary>
+/// Methoden anderer Objekte (Stream.Move) und geerbte (inherited Move) sind nicht gemeint.</summary>
 function TRawMemoryScan.IsCallAt(AIndex: Integer): Boolean;
 var
   mPrev: Integer;
@@ -362,7 +362,7 @@ begin
   FOpen := NextCode(FTokens, AIndex + 1);
   Result := (FTokens[AIndex].Kind = TPascalTokenKind.Identifier) and MatchText(FTokens[AIndex].Text, ['FillChar',
     'ZeroMemory', 'FillMemory', 'Move', 'CopyMemory', 'GetMem', 'FreeMem']) and
-    not ((mPrev >= 0) and FTokens[mPrev].IsSymbol('.'));
+    not ((mPrev >= 0) and (FTokens[mPrev].IsSymbol('.') or FTokens[mPrev].IsKeyword('inherited')));
   Result := Result and (FOpen <= High(FTokens)) and FTokens[FOpen].IsSymbol('(');
   if Result then
   begin

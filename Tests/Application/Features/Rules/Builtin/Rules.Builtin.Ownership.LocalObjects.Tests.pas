@@ -35,6 +35,9 @@ type
     procedure RecordOfUsedUnitBeatsClassOfSameName;
     [Test]
     procedure RuleCanBeTurnedOff;
+    /// <summary>Der Konstruktor meldet das Objekt beim Elternknoten an, der es freigibt.</summary>
+    [Test]
+    procedure ObjectJoiningItsParentIsSilent;
   end;
 
   [TestFixture]
@@ -358,6 +361,21 @@ begin
     '  L := NeueListe(''a'');'#10'  try'#10'    Ziel.Assign(L);'#10'  finally'#10'    L.Free;'#10'  end;'#10));
   TRuleAssert.Silent(TCreatedResultNotFreedRule.Create, FactorySource('  L: TStringList;'#10,
     '  L := NeueListe(''a'');'#10'  Ziel.AddObject(''l'', L);'#10));
+end;
+
+procedure TLocalObjectNotFreedTests.ObjectJoiningItsParentIsSilent;
+const
+  cSource = 'unit U;'#10'interface'#10'type'#10'  TElement = class(TObject)'#10'  public'#10 +
+    '    constructor Create(%s: TElement);'#10'    procedure Add(AKind: TElement);'#10'  end;'#10'implementation'#10 +
+    'constructor TElement.Create(%0:s: TElement);'#10'begin'#10'%s'#10'end;'#10 +
+    'procedure TElement.Add(AKind: TElement);'#10'begin'#10'end;'#10'procedure Lauf(AZiel: TElement);'#10'var'#10 +
+    '  mText: TElement;'#10'begin'#10'  mText := TElement.Create(%s);'#10'  mText.Add(nil);'#10'end;'#10'end.';
+begin
+  TRuleAssert.Silent(TLocalObjectNotFreedRule.Create, Format(cSource, ['AParent', '', 'AZiel']));
+  TRuleAssert.Silent(TLocalObjectNotFreedRule.Create, Format(cSource, ['AZu', '  AZu.Add(Self);', 'AZiel']));
+  // Ohne Elternknoten und bei einer Kopie bleibt es ein Leck.
+  TRuleAssert.Reports(TLocalObjectNotFreedRule.Create, Format(cSource, ['AParent', '', 'nil']));
+  TRuleAssert.Reports(TLocalObjectNotFreedRule.Create, Format(cSource, ['AQuelle', '', 'AZiel']));
 end;
 
 initialization

@@ -102,6 +102,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.RoutineLocals,
@@ -540,6 +541,34 @@ begin
   Result := False;
 end;
 
+/// <summary>Nennt ARoutine in einem inaktiven Zweig Self oder ein Mitglied der Klasse ({$IFDEF FPC})? Unter dem anderen
+/// Compiler braucht sie dann das Objekt; der Baum zeigt nur den aktiven Zweig.</summary>
+function InactiveUse(APlan: TMethodPlan): string;
+var
+  mIndex, mBefore: Integer;
+  mMembers: TArray<string>;
+begin
+  Result := '';
+  if APlan.Tree.InactiveRanges = nil then
+  begin
+    Exit;
+  end;
+  mMembers := TRoutineBody.MemberNames(APlan.TypeBody) + ['Self'];
+  mIndex := TRoutineBody.TokenAt(APlan.Tokens, APlan.Routine.StartOffset);
+  mBefore := mIndex;
+  while (mIndex <= High(APlan.Tokens)) and (APlan.Tokens[mIndex].Offset < APlan.Routine.EndOffset) do
+  begin
+    if MatchText(APlan.Tokens[mIndex].Text, mMembers) and not APlan.Tokens[mBefore].IsSymbol('.') and
+      TTextRange.AnyContains(APlan.Tree.InactiveRanges, APlan.Tokens[mIndex].StartPos) then
+    begin
+      Exit(cTexts[TEditingMethodWithoutSelfText.UsesText].Fmt([APlan.Tokens[mIndex].Text,
+        TMethodPlan.Where('', APlan.Tokens[mIndex].StartPos.Line)]));
+    end;
+    mBefore := mIndex;
+    Inc(mIndex);
+  end;
+end;
+
 function TMethodPlan.NamesIssue: string;
 var
   mNodes: TList<TSyntaxNode>;
@@ -554,7 +583,11 @@ begin
   begin
     Exit(cTexts[TEditingMethodWithoutSelfText.UsesInherited].Text);
   end;
-  Result := '';
+  Result := InactiveUse(Self);
+  if Result <> '' then
+  begin
+    Exit;
+  end;
   if TRoutineLocals.HasKind(Routine, TSyntaxKind.WithStatement) then
   begin
     Exit(cTexts[TEditingMethodWithoutSelfText.UsesWith].Text);

@@ -26,7 +26,11 @@
 ///     besitzt: ein Feld vom Typ TObjectList, TObjectStack, TObjectQueue oder
 ///     TComponentList (nicht mit False erzeugt) oder ein Feld einer Klasse, die
 ///     eine solche Liste für den Elementtyp als Feld hat (Datei oder Index; ihr
-///     OwnsObjects sieht Atlas nicht, es gilt der Standard True).
+///     OwnsObjects sieht Atlas nicht, es gilt der Standard True). Bei Add… und
+///     Insert… genügt ein Feld einer Klasse mit eigenem Destruktor und einer
+///     Liste oder einem Array des Elementtyps (FRoot.AddChild(FBody)). Ebenso
+///     ein Argument des geerbten Konstruktors (inherited Create(FTables)): Die
+///     Basisklasse hält es, eine zweite Freigabe wäre riskant.
 ///   - TArray&lt;T&gt; ist ein dynamisches Array, auch wenn der Index nur die Klasse
 ///     TArray aus System.Generics.Collections kennt.
 ///   - Freigeben: FreeEdits setzt die Freigaben über TPascalDestructors in den
@@ -360,8 +364,14 @@ type
     function MethodBody(const AName: string): TSyntaxNode;
     function CalledPrivate(AStatement: TSyntaxNode): string;
     /// <summary>Übernimmt AReceiver.Add…(Feld AField) das Objekt? Ja, wenn AReceiver ein Feld ist, das selbst
-    /// eine besitzende Liste für den Typ von AField ist oder eine solche als Feld hat.</summary>
-    function TakesOver(AReceiver: TSyntaxNode; AField: Integer): Boolean;
+    /// eine besitzende Liste für den Typ von AField ist oder eine solche als Feld hat, oder wenn AMethod (Add…,
+    /// Insert…) das Objekt einer Klasse gibt, die ihre Kinder selbst hält und einen Destruktor hat.</summary>
+    function TakesOver(AReceiver: TSyntaxNode; const AMethod: string; AField: Integer): Boolean;
+    /// <summary>Hält sich das Feld AReceiver Elemente einer der Klassen AElements in einer Liste oder einem Array und
+    /// hat seine Klasse einen eigenen Destruktor?</summary>
+    function KeepsChildren(AReceiver: Integer; const AElements: TArray<string>): Boolean;
+    /// <summary>inherited Create(FFeld): Der geerbte Konstruktor übernimmt die übergebenen Felder.</summary>
+    procedure NoteInheritedArguments(ANode: TSyntaxNode);
     procedure NoteCreation(ANode: TSyntaxNode);
     procedure PushCalled(ANode: TSyntaxNode; APending: TStack<TCreationEntry>);
     procedure ScanCreations(ANode: TSyntaxNode);
@@ -610,7 +620,47 @@ begin
   Result := False;
 end;
 
-function TClassAnalyzer.TakesOver(AReceiver: TSyntaxNode; AField: Integer): Boolean;
+/// <summary>Elementtyp der Liste bzw. des Arrays AContainer (TList&lt;TNode&gt;, array of TNode) ohne Typargumente; ''
+/// bei anderen Typen und mehreren Typargumenten.</summary>
+function ElementOf(const AContainer: string): string;
+const
+  cArrayOf = 'array of ';
+var
+  mStart: Integer;
+begin
+  Result := '';
+  mStart := Pos('<', AContainer);
+  if StartsText(cArrayOf, AContainer) then
+  begin
+    Result := TTextNames.WithoutGenerics(Trim(Copy(AContainer, Length(cArrayOf) + 1, MaxInt)));
+  end
+  else if (mStart > 0) and EndsText('>', AContainer) and (Pos(',', AContainer) = 0) then
+  begin
+    Result := TTextNames.WithoutGenerics(Trim(Copy(AContainer, mStart + 1, Length(AContainer) - mStart - 1)));
+  end;
+end;
+
+function TClassAnalyzer.KeepsChildren(AReceiver: Integer; const AElements: TArray<string>): Boolean;
+var
+  mClass, mType: string;
+begin
+  Result := False;
+  // Generische Typen und Listen der RTL besitzen ihre Elemente nur, wenn sie es sagen (cOwningContainers).
+  mClass := FFields[AReceiver].TypeName;
+  if (Pos('<', mClass) > 0) or not FTypes.HasDestructor(mClass) then
+  begin
+    Exit;
+  end;
+  for mType in FTypes.ClassFieldTypes(mClass) do
+  begin
+    if MatchText(ElementOf(mType), AElements) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function TClassAnalyzer.TakesOver(AReceiver: TSyntaxNode; const AMethod: string; AField: Integer): Boolean;
 var
   mReceiver: Integer;
   mElements: TArray<string>;
@@ -641,7 +691,22 @@ begin
       Exit(True);
     end;
   end;
-  Result := False;
+  Result := (StartsText('Add', AMethod) or StartsText('Insert', AMethod)) and KeepsChildren(mReceiver, mElements);
+end;
+
+procedure TClassAnalyzer.NoteInheritedArguments(ANode: TSyntaxNode);
+var
+  mIndex, mField: Integer;
+begin
+  for mIndex := 1 to ANode.ChildCount - 1 do
+  begin
+    mField := FieldRef(ANode[mIndex]);
+    if mField >= 0 then
+    begin
+      FFields[mField].State := TOwnedFieldState.NotFreed;
+      FFields[mField].Reason := cOwnedReason;
+    end;
+  end;
 end;
 
 procedure TClassAnalyzer.PushCalled(ANode: TSyntaxNode; APending: TStack<TCreationEntry>);
@@ -770,6 +835,11 @@ begin
       SetUnclear(FieldRef(ANode[1]), cTexts[TOwnedFieldsText.IsReturnedBy].Fmt([AMethod]));
     end;
   end
+  else if (ANode.ChildCount >= 2) and (ANode[0].Kind = TSyntaxKind.InheritedExpr) and
+    StartsText('Create', ANode[0].Name) then
+  begin
+    NoteInheritedArguments(ANode);
+  end
   else if IsHandOver(ANode) then
   begin
     CheckHandOver(ANode, AMethod);
@@ -785,7 +855,7 @@ begin
   for mIndex := 1 to ANode.ChildCount - 1 do
   begin
     mField := FieldRef(ANode[mIndex]);
-    if TakesOver(ANode[0][0], mField) then
+    if TakesOver(ANode[0][0], ANode[0].Name, mField) then
     begin
       FFields[mField].State := TOwnedFieldState.NotFreed;
       FFields[mField].Reason := cOwnedReason;

@@ -112,6 +112,9 @@ type
     function Looks(ANode: TSyntaxNode; AKind: TSourceKind): Boolean;
     function IsSource(ANode: TSyntaxNode; AKind: TSourceKind): Boolean;
     function DeclaredReceiver(ANode: TSyntaxNode): string;
+    /// <summary>Kann AList (Fields, Params) Felder oder Parameter einer Datenmenge halten? Nein, wenn die Datei sie
+    /// als Liste oder Array von etwas anderem deklariert (Fields: TArray&lt;TFieldState&gt;).</summary>
+    function HoldsDataItems(AList: TSyntaxNode): Boolean;
     function ArgumentType(ACall, AArgument: TSyntaxNode): string;
     function TargetType(ASource: TSyntaxNode): string;
     function Normal(ANode: TSyntaxNode): string;
@@ -284,6 +287,23 @@ begin
   end;
 end;
 
+function TVariantNullCheck.HoldsDataItems(AList: TSyntaxNode): Boolean;
+const
+  cArrayOf = 'array of ';
+var
+  mType: string;
+  mStart: Integer;
+begin
+  mType := Trim(FDeclared.ChainType(FScope.Text(AList), AList.StartPos));
+  mStart := Pos('<', mType);
+  if (mStart > 0) and EndsStr('>', mType) then
+  begin
+    Exit(TNullCompareRule.IsDataType(Copy(mType, mStart + 1, Length(mType) - mStart - 1)));
+  end;
+  Result := not StartsText(cArrayOf, mType) or
+    TNullCompareRule.IsDataType(Copy(mType, Length(cArrayOf) + 1, MaxInt));
+end;
+
 /// <summary>Ohne Auflösung: Sieht ANode nach einer Quelle aus? Value braucht ein Feld oder einen Parameter davor
 /// (FieldByName(…), Fields[…], ParamByName(…), Params[…] oder eine Variable vom Typ …Field/…Param), FieldValues
 /// einen Empfänger, der kein anderer Typ als eine Datenmenge ist, Lookup eine Datenmenge als deklarierten
@@ -302,7 +322,7 @@ begin
         Result := ((mReceiver.Kind = TSyntaxKind.Call) and (mReceiver.ChildCount > 0) and
           MatchText(mReceiver[0].Name, cFieldGetters)) or
           ((mReceiver.Kind = TSyntaxKind.IndexAccess) and (mReceiver.ChildCount > 0) and
-          MatchText(mReceiver[0].Name, ['Fields', 'Params'])) or
+          MatchText(mReceiver[0].Name, ['Fields', 'Params']) and HoldsDataItems(mReceiver[0])) or
           TNullCompareRule.IsDataType(DeclaredReceiver(mReceiver));
       end;
     TSourceKind.FieldValues:

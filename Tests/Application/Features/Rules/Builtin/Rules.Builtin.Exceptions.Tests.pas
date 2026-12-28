@@ -69,6 +69,9 @@ type
     procedure InheritedConstructorSilentCases;
     [Test]
     procedure InheritedConstructorOffAndExclude;
+    /// <summary>Eine Hilfsroutine der Datei, die immer auslöst, zählt wie raise.</summary>
+    [Test]
+    procedure CatchAllRaisingHelperIsHandled;
   end;
 
   [TestFixture]
@@ -952,6 +955,18 @@ begin
     '{"rules": {"exception-rewrapped": "off"}}'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TExceptionRewrappedRule.Create, mSource,
     '{"rules": {"exception-rewrapped": {"severity": "hint", "exclude": ["Source/*.pas"]}}}', 'Source/U.pas'))));
+end;
+
+procedure TExceptionRulesTests.CatchAllRaisingHelperIsHandled;
+const
+  cSource = 'unit U;'#10'interface'#10'implementation'#10'procedure Weiter(E: Exception);'#10'begin'#10 +
+    '  %s'#10'end;'#10'procedure P;'#10'begin'#10'  try'#10'    Tue;'#10'  except'#10'    on E: Exception do'#10 +
+    '      Weiter(E);'#10'  end;'#10'end;'#10'end.';
+begin
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TCatchAllWithoutRaiseRule.Create,
+    Format(cSource, ['raise EDruck.Create(E.Message);']), cCatchAllOn))));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TCatchAllWithoutRaiseRule.Create,
+    Format(cSource, ['FText := E.Message;']), cCatchAllOn))));
 end;
 
 initialization

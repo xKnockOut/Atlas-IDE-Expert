@@ -46,6 +46,10 @@ type
     /// <summary>Die weiteren Stellen ändern Meldung und Schweregrad nicht (Baseline-Schlüssel).</summary>
     [Test]
     procedure RelatedPlacesKeepMessageAndConfidence;
+    /// <summary>Nach der Freigabe löst eine Hilfsroutine der Datei immer aus: Der Zugriff dahinter läuft nur ohne
+    /// Freigabe.</summary>
+    [Test]
+    procedure RaisingHelperEndsThePath;
   end;
 
 
@@ -234,6 +238,17 @@ begin
   Assert.AreEqual(0, Pos('8', mFindings[0].Message), 'Meldung nennt die Zeile 9 (ab 1): ' + mFindings[0].Message);
   Assert.IsTrue(Pos('9', mFindings[0].Message) > 0, mFindings[0].Message);
   mFindings := nil;
+end;
+
+procedure TFlowUseAfterFreeTests.RaisingHelperEndsThePath;
+const
+  cSource = 'unit U;'#10'interface'#10'implementation'#10'procedure Fehler(const AText: string);'#10'begin'#10 +
+    '  %s'#10'end;'#10'procedure Lies(B: Boolean);'#10'var'#10'  L: TStringList;'#10'begin'#10 +
+    '  L := TStringList.Create;'#10'  if B then'#10'  begin'#10'    L.Free;'#10'    Fehler(''x'');'#10'  end;'#10 +
+    '  L.Clear;'#10'end;'#10'end.';
+begin
+  TRuleAssert.Silent(TUseAfterFreeRule.Create, Format(cSource, ['raise Exception.Create(AText);']));
+  TRuleAssert.Reports(TUseAfterFreeRule.Create, Format(cSource, ['Protokoll(AText);']));
 end;
 
 initialization
