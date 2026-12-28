@@ -74,9 +74,10 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Exchange,
-  Atlas.IDE.Editor.Shell.Texts;
+  Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
+  Atlas.IDE.Editor.Shell.Texts,
+  Atlas.IDE.Editor.Typing.Hosting.Settings;
 
 function Txt(AId: TAtlasEditorTextId): string;
 begin
@@ -203,8 +204,8 @@ begin
   Choice('editor.completeStatement.tryKind', Txt(TAtlasEditorTextId.SettingsCompleteStatementTryKind),
     TArray<string>.Create(TAtlasStrings.Text(TAtlasTextId.CompleteStatementTryFinally),
     TAtlasStrings.Text(TAtlasTextId.CompleteStatementTryExcept), Txt(TAtlasEditorTextId.SettingsTryKindAsk)),
-    TArray<string>.Create(TAtlasPluginSettings.cTryKindFinally, TAtlasPluginSettings.cTryKindExcept,
-    TAtlasPluginSettings.cTryKindAsk));
+    TArray<string>.Create(TAtlasTypingSettings.cTryKindFinally, TAtlasTypingSettings.cTryKindExcept,
+    TAtlasTypingSettings.cTryKindAsk));
   Switch('editor.completeStatement.methodBody', Txt(TAtlasEditorTextId.SettingsCompleteStatementMethodBody));
 end;
 
@@ -214,7 +215,7 @@ begin
   Key('keys.pasteAs', TAtlasStrings.Text(TAtlasTextId.PasteAsCommand));
   Choice('editor.pasteAs.objectKind', Txt(TAtlasEditorTextId.SettingsPasteAsObjectKind),
     TArray<string>.Create(Txt(TAtlasEditorTextId.SettingsPasteAsRecord), Txt(TAtlasEditorTextId.SettingsPasteAsClass)),
-    TArray<string>.Create(TAtlasPluginSettings.cPasteAsRecord, TAtlasPluginSettings.cPasteAsClass));
+    TArray<string>.Create(TAtlasTypingSettings.cPasteAsRecord, TAtlasTypingSettings.cPasteAsClass));
   // Formatieren (#43).
   Switch('editor.format', Txt(TAtlasEditorTextId.SettingsFormatCode));
   Key('keys.format', TAtlasStrings.Text(TAtlasTextId.FormatCodeCommand));
@@ -226,7 +227,8 @@ begin
   Choice('editor.multiCursorModifier', Txt(TAtlasEditorTextId.SettingsMultiCursorModifier),
     TArray<string>.Create(Txt(TAtlasEditorTextId.SettingsMultiCursorAlt),
     Txt(TAtlasEditorTextId.SettingsMultiCursorCtrl)),
-    TArray<string>.Create(TAtlasPluginSettings.cMultiCursorModifierAlt, TAtlasPluginSettings.cMultiCursorModifierCtrl));
+    TArray<string>.Create(TAtlasMultiCursorSettings.cMultiCursorModifierAlt,
+    TAtlasMultiCursorSettings.cMultiCursorModifierCtrl));
   Key('keys.multiCursor.next', Txt(TAtlasEditorTextId.SettingsMultiCursorNext));
   Key('keys.multiCursor.skip', Txt(TAtlasEditorTextId.SettingsMultiCursorSkip));
   Key('keys.multiCursor.lineEnds', Txt(TAtlasEditorTextId.SettingsMultiCursorLineEnds));
@@ -287,11 +289,11 @@ begin
   // Reihenfolge der Auswahl: always, multiLine, never; Unbekanntes zeigt multiLine.
   mBeginEnd := AValues.ReadString(cBeginEndKey);
   FBeginEnd.Choice := 1;
-  if mBeginEnd = TAtlasPluginSettings.cBeginEndAlways then
+  if mBeginEnd = TAtlasTypingSettings.cBeginEndAlways then
   begin
     FBeginEnd.Choice := 0;
   end
-  else if mBeginEnd = TAtlasPluginSettings.cBeginEndNever then
+  else if mBeginEnd = TAtlasTypingSettings.cBeginEndNever then
   begin
     FBeginEnd.Choice := 2;
   end;
@@ -332,11 +334,11 @@ begin
   AValues.WriteString(cBlockPrefixKey, FBlockPrefix.Text);
   case FBeginEnd.Choice of
     0:
-      AValues.WriteString(cBeginEndKey, TAtlasPluginSettings.cBeginEndAlways);
+      AValues.WriteString(cBeginEndKey, TAtlasTypingSettings.cBeginEndAlways);
     2:
-      AValues.WriteString(cBeginEndKey, TAtlasPluginSettings.cBeginEndNever);
+      AValues.WriteString(cBeginEndKey, TAtlasTypingSettings.cBeginEndNever);
   else
-    AValues.WriteString(cBeginEndKey, TAtlasPluginSettings.cBeginEndMultiLine);
+    AValues.WriteString(cBeginEndKey, TAtlasTypingSettings.cBeginEndMultiLine);
   end;
 end;
 

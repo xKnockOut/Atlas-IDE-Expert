@@ -151,11 +151,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic,
@@ -168,7 +167,7 @@ const
 
 function Shared: Boolean;
 begin
-  Result := SameText(TAtlasSettings.Current.DesignerGroupsStorage, TAtlasPluginSettings.cDesignerSetsShared);
+  Result := SameText(TAtlasDesignerSettings.Current.DesignerGroupsStorage, TAtlasDesignerSettings.cDesignerSetsShared);
 end;
 
 function StoreFile(const AFormFile: string): string;
@@ -246,7 +245,7 @@ end;
 
 function TAtlasGroupKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
-  Result := TAtlasSettings.Current.DesignerGroups and TAtlasDesignerAccess.Focused and (AKey = Ord('G')) and
+  Result := TAtlasDesignerSettings.Current.DesignerGroups and TAtlasDesignerAccess.Focused and (AKey = Ord('G')) and
     ((AShift = [ssCtrl]) or (AShift = [ssCtrl, ssShift]));
 end;
 
@@ -412,7 +411,7 @@ procedure TAtlasIdeDesignerGroups.Queue;
 var
   mOwner: TAtlasIdeDesignerGroups;
 begin
-  if FBusy or FQueued or not TAtlasSettings.Current.DesignerGroups then
+  if FBusy or FQueued or not TAtlasDesignerSettings.Current.DesignerGroups then
   begin
     Exit;
   end;
@@ -545,8 +544,8 @@ function TAtlasIdeDesignerGroups.SecondClick(const ANames: TArray<string>): Bool
 begin
   // designer.groups.memberClick = doubleClick: das zuletzt zur Gruppe ergänzte
   // Mitglied noch einmal angeklickt wählt es allein.
-  Result := TAtlasStateLogic.GroupRules.SecondClick(SameText(TAtlasSettings.Current.DesignerGroupsMemberClick,
-    TAtlasPluginSettings.cDesignerGroupsDoubleClick), ANames, FClick.Single, TAtlasTicks.Since(FClick.Tick),
+  Result := TAtlasStateLogic.GroupRules.SecondClick(SameText(TAtlasDesignerSettings.Current.DesignerGroupsMemberClick,
+    TAtlasDesignerSettings.cDesignerGroupsDoubleClick), ANames, FClick.Single, TAtlasTicks.Since(FClick.Tick),
     GetDoubleClickTime);
   if Result then
   begin
@@ -634,7 +633,7 @@ var
 begin
   FSeen.Remove(AComponent);
   FInserted.Remove(AComponent);
-  if TAtlasSettings.Current.DesignerGroups and TAtlasDesignerAccess.Current(mEditor, mRoot) and
+  if TAtlasDesignerSettings.Current.DesignerGroups and TAtlasDesignerAccess.Current(mEditor, mRoot) and
     (AComponent.Owner = mRoot) then
   begin
     Store(mEditor.FileName).ComponentDeleted(FormKey(mEditor.FileName), AComponent.Name);
@@ -644,7 +643,7 @@ end;
 
 procedure TAtlasIdeDesignerGroups.Inserted(AComponent: TComponent);
 begin
-  if not FBusy and TAtlasSettings.Current.DesignerGroups and (AComponent is TControl) then
+  if not FBusy and TAtlasDesignerSettings.Current.DesignerGroups and (AComponent is TControl) then
   begin
     FInserted.Add(AComponent);
   end;
@@ -747,7 +746,7 @@ end;
 
 procedure TAtlasIdeDesignerGroups.UpdateKeys(AWanted: Boolean);
 begin
-  if AWanted and TAtlasSettings.Current.DesignerGroups then
+  if AWanted and TAtlasDesignerSettings.Current.DesignerGroups then
   begin
     TAtlasKeyHook.Add(FKeys);
   end

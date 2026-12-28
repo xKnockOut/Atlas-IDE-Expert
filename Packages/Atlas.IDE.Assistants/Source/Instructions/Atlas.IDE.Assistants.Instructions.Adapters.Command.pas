@@ -61,7 +61,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Uris,
   Atlas.IDE.Assistants.Instructions.Protocol,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Assistants.Instructions.Settings,
   Atlas.IDE.Assistants.Instructions.Texts;
 
 /// <summary>Meldet eine Datei nach dem Schreiben: geschrieben mit Vergleich, aktuell oder Fehler.</summary>
@@ -207,7 +207,7 @@ end;
 
 procedure TAtlasIdeInstructions.FileSaved(const AFileName: string);
 begin
-  if TAtlasSettings.Current.AssistantsInstructionsHint and TAtlasInstructions.IsConfigFile(AFileName) then
+  if TAtlasInstructionsSettings.Current.AssistantsInstructionsHint and TAtlasInstructions.IsConfigFile(AFileName) then
   begin
     Run(TLspUris.FromPath(AFileName), False);
   end;

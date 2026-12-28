@@ -27,8 +27,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Rules.RuleFromExample.Command;
+  Atlas.IDE.Rules.RuleFromExample.Command,
+  Atlas.IDE.Rules.Shell.Settings;
 
 { TAtlasRuleFromExampleHost }
 
@@ -39,7 +39,7 @@ end;
 
 class function TAtlasRuleFromExampleHost.Available: Boolean;
 begin
-  Result := Assigned(FServices.Show) and Assigned(FServices.Ask) and TAtlasSettings.Current.RulesFromExample;
+  Result := Assigned(FServices.Show) and Assigned(FServices.Ask) and TAtlasRulesShellSettings.Current.RulesFromExample;
 end;
 
 class procedure TAtlasRuleFromExampleHost.Run;

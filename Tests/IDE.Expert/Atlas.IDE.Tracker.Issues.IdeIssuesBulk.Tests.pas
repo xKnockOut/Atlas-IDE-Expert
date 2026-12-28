@@ -120,6 +120,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.BulkTexts,
@@ -220,7 +221,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesBulkCommands := AOn;
+  PutSetting(mSettings, 'IssuesBulkCommands', AOn);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 
@@ -483,7 +484,8 @@ begin
     begin
       FBulk.Stop;
     end;
-  Assert.AreEqual(0, Integer(Length(FRef.Apply('P1', cYouTrackPlace, '', TwoIssues).Stay)), 'das Ergebnis kommt noch an');
+  Assert.AreEqual(0, Integer(Length(FRef.Apply('P1', cYouTrackPlace, '', TwoIssues).Stay)),
+    'das Ergebnis kommt noch an');
   Assert.AreEqual('', FLog);
   Assert.IsFalse(FRef.Offered);
   Ask('P1', cYouTrackPlace);

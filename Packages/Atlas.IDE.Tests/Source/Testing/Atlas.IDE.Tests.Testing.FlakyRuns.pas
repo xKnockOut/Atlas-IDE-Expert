@@ -112,10 +112,10 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Stale,
   Atlas.IDE.Tests.Testing.Slowdown,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -151,7 +151,7 @@ begin
   end;
   mHistory := TAtlasTestHistory.Create;
   FHistories.Add(mKey, mHistory);
-  mHistory.MaxRuns := TAtlasSettings.Current.TestsFlakyRuns;
+  mHistory.MaxRuns := TAtlasTestingSettings.Current.TestsFlakyRuns;
   // Fehlt die Datei oder ist sie unbrauchbar, beginnt der Verlauf leer; eine gesperrte bleibt unangetastet.
   if not TAtlasDataFile.Writable(TAtlasDataFile.Load(FileOf(AProject), cKind,
     function(const AText: string): Boolean
@@ -262,7 +262,7 @@ var
   mNow: TDateTime;
 begin
   mHistory := HistoryOf(ATarget.Project);
-  mHistory.MaxRuns := TAtlasSettings.Current.TestsFlakyRuns;
+  mHistory.MaxRuns := TAtlasTestingSettings.Current.TestsFlakyRuns;
   mNow := TTimeZone.Local.ToUniversalTime(Now);
   mDone := nil;
   mKeys := nil;
@@ -281,14 +281,14 @@ begin
       mKeys := mKeys + RememberUnit(mHistory, mFileName, ConfigOf(ATarget), ARun, mNow, mChanges);
     end;
   end;
-  if TAtlasSettings.Current.TestsRunChanges then
+  if TAtlasTestingSettings.Current.TestsRunChanges then
   begin
     BookOf(ATarget.Project).Apply(mChanges);
   end;
   if Length(mKeys) > 0 then
   begin
     Save(ATarget.Project, mHistory);
-    if TAtlasSettings.Current.TestsFlaky then
+    if TAtlasTestingSettings.Current.TestsFlaky then
     begin
       TellPassedButFlaky(mHistory, mKeys, ARun.Cases);
     end;
@@ -297,8 +297,8 @@ end;
 
 procedure TAtlasIdeFlakyTests.Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
 begin
-  if (TAtlasSettings.Current.TestsFlaky or TAtlasSettings.Current.TestsRunChanges or
-    TAtlasSettings.Current.TestsSlowdown) and (ATarget.Project <> '') and (Length(ARun.Cases) > 0) then
+  if (TAtlasTestingSettings.Current.TestsFlaky or TAtlasTestingSettings.Current.TestsRunChanges or
+    TAtlasTestingSettings.Current.TestsSlowdown) and (ATarget.Project <> '') and (Length(ARun.Cases) > 0) then
   begin
     Keep(ATarget, ARun);
   end;
@@ -315,7 +315,7 @@ var
   mKeys: TArray<string>;
 begin
   Result := nil;
-  if not TAtlasSettings.Current.TestsFlaky or (Length(AUnit.Fixtures) = 0) then
+  if not TAtlasTestingSettings.Current.TestsFlaky or (Length(AUnit.Fixtures) = 0) then
   begin
     Exit;
   end;
@@ -345,7 +345,7 @@ var
 begin
   AFailed := 0;
   ARuns := 0;
-  if not TAtlasSettings.Current.TestsFlaky or (AProject = '') then
+  if not TAtlasTestingSettings.Current.TestsFlaky or (AProject = '') then
   begin
     Exit(False);
   end;
@@ -368,7 +368,7 @@ var
   mKeys: TArray<string>;
 begin
   Result := nil;
-  if not TAtlasSettings.Current.TestsRunChanges or (Length(AUnit.Fixtures) = 0) then
+  if not TAtlasTestingSettings.Current.TestsRunChanges or (Length(AUnit.Fixtures) = 0) then
   begin
     Exit;
   end;
@@ -406,8 +406,8 @@ end;
 function SlowdownOptions: TAtlasSlowdownOptions;
 begin
   Result := Default(TAtlasSlowdownOptions);
-  Result.Factor := TAtlasSettings.Current.TestsSlowdownFactor;
-  Result.MinMs := TAtlasSettings.Current.TestsSlowdownMinMs;
+  Result.Factor := TAtlasTestingSettings.Current.TestsSlowdownFactor;
+  Result.MinMs := TAtlasTestingSettings.Current.TestsSlowdownMinMs;
 end;
 
 function TAtlasIdeFlakyTests.SlowdownsIn(const AUnit: TDUnitXUnit;
@@ -418,7 +418,7 @@ var
   mKeys: TArray<string>;
 begin
   Result := nil;
-  if not TAtlasSettings.Current.TestsSlowdown or (Length(AUnit.Fixtures) = 0) then
+  if not TAtlasTestingSettings.Current.TestsSlowdown or (Length(AUnit.Fixtures) = 0) then
   begin
     Exit;
   end;
@@ -444,7 +444,7 @@ var
   mKey: string;
 begin
   ATrend := Default(TAtlasTestTrend);
-  if not TAtlasSettings.Current.TestsSlowdown or (AProject = '') then
+  if not TAtlasTestingSettings.Current.TestsSlowdown or (AProject = '') then
   begin
     Exit(False);
   end;

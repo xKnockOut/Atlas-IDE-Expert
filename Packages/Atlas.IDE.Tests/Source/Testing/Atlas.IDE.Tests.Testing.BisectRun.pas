@@ -93,6 +93,7 @@ uses
   Atlas.IDE.Tests.Testing.BisectTexts,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.TestNavigation,
   Atlas.IDE.Tests.Testing.Texts;
 
@@ -151,7 +152,7 @@ var
   mAlive: TAlive;
   mKeep: IInterface;
 begin
-  if (Length(ANames) = 0) or not TAtlasSettings.Current.TestsBisect then
+  if (Length(ANames) = 0) or not TAtlasTestingSettings.Current.TestsBisect then
   begin
     Exit;
   end;
@@ -192,7 +193,8 @@ begin
     Exit;
   end;
   FreeAndNil(FSearch);
-  FSearch := TAtlasTestBisect.Create(mTarget, mFound.Before, mFound.After, TAtlasSettings.Current.TestsBisectRepeats);
+  FSearch := TAtlasTestBisect.Create(mTarget, mFound.Before, mFound.After,
+    TAtlasTestingSettings.Current.TestsBisectRepeats);
   FProject := AProject;
   FRunning := True;
   FEndText := '';

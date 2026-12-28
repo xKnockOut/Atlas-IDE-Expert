@@ -38,8 +38,8 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.RunChanges,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 class procedure TAtlasIdeExplorerChanges.FillMarks(var ATexts: TAtlasTestRowTexts);
@@ -75,7 +75,7 @@ begin
   begin
     Inc(mTotal, mCounts[mChange]);
   end;
-  AView.SetChanges(mCounts, TAtlasSettings.Current.TestsRunChanges and (mTotal > 0));
+  AView.SetChanges(mCounts, TAtlasTestingSettings.Current.TestsRunChanges and (mTotal > 0));
 end;
 
 class function TAtlasIdeExplorerChanges.DetailLines(const ANode: TAtlasTestNode;
@@ -86,7 +86,7 @@ var
   mLine: TAtlasTestStackLine;
 begin
   Result := nil;
-  if not TAtlasSettings.Current.TestsRunChanges or not TAtlasTestExplorer.ChangeOf(ANode, AUnits, mEntry) then
+  if not TAtlasTestingSettings.Current.TestsRunChanges or not TAtlasTestExplorer.ChangeOf(ANode, AUnits, mEntry) then
   begin
     Exit;
   end;
@@ -105,7 +105,7 @@ end;
 class function TAtlasIdeExplorerChanges.NewRed(const ANodes: TArray<TAtlasTestNode>): Integer;
 begin
   Result := 0;
-  if TAtlasSettings.Current.TestsRunChanges then
+  if TAtlasTestingSettings.Current.TestsRunChanges then
   begin
     Result := TAtlasTestExplorer.ChangeCounts(ANodes)[TAtlasTestChange.NewRed];
   end;

@@ -51,7 +51,8 @@ implementation
 uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Build.PipelineSettings,
-  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 { TBuildPipelineSettingsSectionTests }
 
@@ -81,7 +82,7 @@ begin
     CheckOf(mPage, 'BuildGateCoChange').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.BuildGateCoChange);
+    Assert.IsFalse(TAtlasPipelineShellSettings.From(mSaved).BuildGateCoChange);
   finally
     mPage.Free;
   end;
@@ -118,15 +119,16 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     CheckOf(mPage, 'BuildGateOverride').Checked := False;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.BuildGateOverride);
-    Assert.IsTrue(mSaved.BuildZeroHints);
-    Assert.IsFalse(mSaved.BuildSummary);
-    Assert.IsFalse(mSaved.BuildSummaryCompare);
-    Assert.AreEqual(1, mSaved.BuildSummarySizePercent, 'auf die untere Grenze gehoben');
-    Assert.AreEqual(75, mSaved.BuildSummaryDurationPercent);
-    Assert.AreEqual('block', mSaved.BuildGate);
-    Assert.AreEqual(50, mSaved.BuildGateTimeoutMs, 'auf die untere Grenze gehoben');
-    Assert.AreEqual('W1035, H2164', mSaved.BuildWarningsAsErrors);
+    Assert.IsFalse(TAtlasPipelineShellSettings.From(mSaved).BuildGateOverride);
+    Assert.IsTrue(TAtlasPipelineShellSettings.From(mSaved).BuildZeroHints);
+    Assert.IsFalse(TAtlasPipelineShellSettings.From(mSaved).BuildSummary);
+    Assert.IsFalse(TAtlasPipelineShellSettings.From(mSaved).BuildSummaryCompare);
+    Assert.AreEqual(1, TAtlasPipelineShellSettings.From(mSaved).BuildSummarySizePercent,
+      'auf die untere Grenze gehoben');
+    Assert.AreEqual(75, TAtlasPipelineShellSettings.From(mSaved).BuildSummaryDurationPercent);
+    Assert.AreEqual('block', TAtlasPipelineShellSettings.From(mSaved).BuildGate);
+    Assert.AreEqual(50, TAtlasPipelineShellSettings.From(mSaved).BuildGateTimeoutMs, 'auf die untere Grenze gehoben');
+    Assert.AreEqual('W1035, H2164', TAtlasPipelineShellSettings.From(mSaved).BuildWarningsAsErrors);
     Assert.AreEqual('main=block; claude/*=off', mSaved.BuildGateByBranch, 'ungültige Zeile entfällt');
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
@@ -196,8 +198,8 @@ var
   mChecks: TAtlasReleaseChecks;
 begin
   Assert.IsFalse(ASaved.ReleaseGuard);
-  Assert.AreEqual('Release, Ship', ASaved.ReleaseConfigs);
-  mChecks := TAtlasReleaseChecks.Parse(ASaved.ReleaseChecks);
+  Assert.AreEqual('Release, Ship', TAtlasPipelineShellSettings.From(ASaved).ReleaseConfigs);
+  mChecks := TAtlasReleaseChecks.Parse(TAtlasPipelineShellSettings.From(ASaved).ReleaseChecks);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.OutputFolder].Enabled);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.Assertions].Enabled);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.StackFrames].Enabled);
@@ -208,11 +210,11 @@ begin
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].FollowsDebug);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.RuntimePackages].Expected, 'Soll an');
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DebugUnits].Enabled);
-  Assert.AreEqual('TestInsight.*, FastMM4Debug', ASaved.ReleaseDebugUnits);
+  Assert.AreEqual('TestInsight.*, FastMM4Debug', TAtlasPipelineShellSettings.From(ASaved).ReleaseDebugUnits);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.DpiAware].Enabled);
   Assert.IsTrue(mChecks.Items[TAtlasReleaseCheck.MapFile].Enabled);
   Assert.IsFalse(mChecks.Items[TAtlasReleaseCheck.MapFile].Expected, 'Publics genügen');
-  Assert.AreEqual('tag', ASaved.ReleaseVersionSource);
+  Assert.AreEqual('tag', TAtlasPipelineShellSettings.From(ASaved).ReleaseVersionSource);
 end;
 
 procedure TBuildPipelineSettingsSectionTests.CheckReleaseReloaded(APage: TAtlasSettingsPage);

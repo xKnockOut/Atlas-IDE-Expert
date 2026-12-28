@@ -42,6 +42,7 @@ uses
   System.Classes,
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Vcl.Menus,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
@@ -135,12 +136,12 @@ begin
   Assert.AreEqual($A041, ASaved.ToggleBlockCommentKey);
   Assert.AreEqual('parens', ASaved.ToggleBlockCommentStyle);
   Assert.AreEqual('refuse', ASaved.ToggleBlockCommentFallback);
-  Assert.IsTrue(ASaved.ToggleBlockCommentOwnLines);
+  Assert.IsTrue(FlagSetting(ASaved, 'ToggleBlockCommentOwnLines'));
   Assert.AreEqual('line', ASaved.ToggleBlockCommentWithoutSelection);
   Assert.IsTrue(ASaved.NewLineAround);
   Assert.AreEqual($200D, ASaved.NewLineBelowKey);
   Assert.AreEqual($C00D, ASaved.NewLineAboveKey);
-  Assert.IsFalse(ASaved.NewLineAroundStatementAware);
+  Assert.IsFalse(FlagSetting(ASaved, 'NewLineAroundStatementAware'));
   Assert.IsFalse(ASaved.Unwrap);
   Assert.AreEqual($602E, ASaved.UnwrapKey);
   Assert.IsFalse(ASaved.SafeDelete);
@@ -279,7 +280,8 @@ begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(mSettings);
-    Assert.AreEqual('status,findings,liveCheck,method', mPage.Part<TAtlasSettingsEditorViewPart>.EditorStatusBarItemsEdit.Text);
+    Assert.AreEqual('status,findings,liveCheck,method',
+      mPage.Part<TAtlasSettingsEditorViewPart>.EditorStatusBarItemsEdit.Text);
     mPage.Part<TAtlasSettingsEditorViewPart>.EditorStatusBarItemsEdit.Text := ' method , foo, status, method ';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
@@ -318,18 +320,18 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.GitGutterBase := 'branch:develop';
-  mSettings.ShelveHunks := False;
-  mSettings.GitInlineDiff := False;
-  mSettings.GitStageHunks := False;
+  PutSetting(mSettings, 'ShelveHunks', False);
+  PutSetting(mSettings, 'GitInlineDiff', False);
+  PutSetting(mSettings, 'GitStageHunks', False);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(mSettings);
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.AreEqual('branch:develop', mSaved.GitGutterBase, 'unverändert');
-    Assert.IsFalse(mSaved.ShelveHunks);
-    Assert.IsFalse(mSaved.GitInlineDiff);
-    Assert.IsFalse(mSaved.GitStageHunks);
+    Assert.IsFalse(FlagSetting(mSaved, 'ShelveHunks'));
+    Assert.IsFalse(FlagSetting(mSaved, 'GitInlineDiff'));
+    Assert.IsFalse(FlagSetting(mSaved, 'GitStageHunks'));
     mPage.Part<TAtlasSettingsEditorViewPart>.GitGutterBase.Choice := 2;
     mPage.SaveTo(mSaved);
     Assert.AreEqual('branchPoint', mSaved.GitGutterBase);

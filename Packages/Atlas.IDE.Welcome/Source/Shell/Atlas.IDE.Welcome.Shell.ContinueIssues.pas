@@ -441,7 +441,7 @@ end;
 
 function TAtlasIdeContinueIssues.Enabled: Boolean;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;

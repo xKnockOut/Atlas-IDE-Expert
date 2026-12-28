@@ -63,13 +63,13 @@ uses
   System.Types,
   Vcl.ComCtrls,
   DesignIntf,
-  Atlas.Plugin.Settings.Access,
   Atlas.Vcl.Forms.Choice,
   Atlas.IDE.Designer.Forms.Contract.Reparent,
   Atlas.IDE.Designer.Forms.Contract.TabOrder,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Anchors,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
@@ -163,7 +163,7 @@ end;
 
 class function TAtlasIdeReparent.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.DesignerStructureReparent;
+  Result := TAtlasDesignerSettings.Current.DesignerStructureReparent;
 end;
 
 class function TAtlasIdeReparent.Moving(const AEditor: IOTAFormEditor; ARoot: TComponent;

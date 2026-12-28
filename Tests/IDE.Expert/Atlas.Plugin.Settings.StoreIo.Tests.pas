@@ -5,12 +5,20 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Settings.ModuleRules.TestSupport;
 
 type
   [TestFixture]
   TAtlasPluginSettingsTests = class
+  private
+    /// <summary>Grenzen aller Module, wie im Plugin.</summary>
+    FRules: TAllModuleRules;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure EmptyStoreGivesDefaults;
     /// <summary>Der alte Registry-Name ProblemsList (meist die Vorgabe „an“ von vor #909) gilt nicht mehr.</summary>
@@ -162,50 +170,61 @@ uses
   Atlas.Plugin.Settings.SchemaData,
   Atlas.Plugin.Settings.Scopes,
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.Plugin.Settings.Contract.Store;
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.IDE.Help.DocBrowser.Hosting.Settings,
+  Atlas.IDE.Help.Shell.Settings,
+  Atlas.IDE.Assistants.Shell.Settings,
+  Atlas.IDE.Tests.Testing.Settings,
+  Atlas.IDE.Editor.Completion.Hosting.Settings,
+  Atlas.IDE.Editor.Hover.Hosting.Settings,
+  Atlas.IDE.Editor.Structure.Hosting.Settings;
 
 { TAtlasPluginSettingsTests }
 
 /// <summary>Vorgaben für Test aus dem Debug-Halt, Vergleich, Fenster „Atlas-Tests“ und Testlisten.</summary>
 procedure AssertTestWindowDefaults(const ASettings: TAtlasPluginSettings);
 begin
-  Assert.IsTrue(ASettings.TestsFromDebugStop, 'Test aus dem Debug-Halt standardmäßig an (#1873)');
-  Assert.IsTrue(ASettings.TestsFromDebugStopFields, 'Felder anbieten standardmäßig an (#1873)');
-  Assert.IsFalse(ASettings.TestsFromDebugStopProperties, 'Getter standardmäßig aus (#1873)');
-  Assert.AreEqual(20, ASettings.TestsFromDebugStopMaxArray, 'Array-Grenze standardmäßig 20 (#1873)');
-  Assert.IsTrue(ASettings.TestsCompare, 'Vergleich erwartet/erhalten standardmäßig an (#1779)');
-  Assert.IsTrue(ASettings.TestsCompareFormat, 'JSON/XML einrücken standardmäßig an (#1779)');
-  Assert.IsTrue(ASettings.TestsCaseTable, 'TestCase-Tabelle standardmäßig an (#1879)');
-  Assert.IsTrue(ASettings.TestsBoundaryCases, 'Grenzfälle standardmäßig an (#2173)');
-  Assert.AreEqual(20, ASettings.TestsBoundaryMax, 'höchstens 20 Grenzfälle (#2173)');
-  Assert.IsTrue(ASettings.TestsApprovalFiles, 'Vergleichsdateien standardmäßig an (#1881)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsFromDebugStop'), 'Test aus dem Debug-Halt standardmäßig an (#1873)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsFromDebugStopFields'), 'Felder anbieten standardmäßig an (#1873)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsFromDebugStopProperties'), 'Getter standardmäßig aus (#1873)');
+  Assert.AreEqual(20, NumberSetting(ASettings, 'TestsFromDebugStopMaxArray'), 'Array-Grenze standardmäßig 20 (#1873)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsCompare'), 'Vergleich erwartet/erhalten standardmäßig an (#1779)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsCompareFormat'), 'JSON/XML einrücken standardmäßig an (#1779)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsCaseTable'), 'TestCase-Tabelle standardmäßig an (#1879)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsBoundaryCases'), 'Grenzfälle standardmäßig an (#2173)');
+  Assert.AreEqual(20, NumberSetting(ASettings, 'TestsBoundaryMax'), 'höchstens 20 Grenzfälle (#2173)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsApprovalFiles'), 'Vergleichsdateien standardmäßig an (#1881)');
   Assert.IsTrue(ASettings.TestsShowDuration, 'Dauer an der Testmarke standardmäßig an (#1772)');
-  Assert.IsTrue(ASettings.TestsWindow, 'Fenster „Atlas-Tests“ standardmäßig an (#1776)');
-  Assert.IsTrue(ASettings.TestsWindowOnFailure, 'Fenster bei Fehlschlägen öffnen standardmäßig an (#2467)');
-  Assert.IsFalse(ASettings.TestsFailedFirst, 'Zuletzt rote Tests zuerst standardmäßig aus (#2401)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsWindow'), 'Fenster „Atlas-Tests“ standardmäßig an (#1776)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsWindowOnFailure'),
+    'Fenster bei Fehlschlägen öffnen standardmäßig an (#2467)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsFailedFirst'), 'Zuletzt rote Tests zuerst standardmäßig aus (#2401)');
   Assert.IsTrue(ASettings.TestsLists, 'Testlisten standardmäßig an (#2167)');
   Assert.AreEqual($C052, ASettings.TestsListsRunKey, 'Testliste mit Strg+Alt+R (#2167)');
-  Assert.IsTrue(ASettings.EditorStatusBarTests, 'Teststand in der Statusleiste standardmäßig an (#1777)');
-  Assert.AreEqual(500, ASettings.TestsSlowMs, 'langsam ab 500 ms (#1772)');
-  Assert.AreEqual(60, ASettings.TestsTestTimeoutSec, 'Zeitgrenze je Test 60 s (#2397)');
-  Assert.IsTrue(ASettings.TestsLeaks, 'Lecks je Test standardmäßig an (#1774)');
-  Assert.AreEqual(20, ASettings.TestsRepeatCount, 'N-mal ausführen: Vorgabe 20 (#1782)');
-  Assert.IsTrue(ASettings.TestsFlaky, 'wackelnde Tests standardmäßig an (#1773)');
-  Assert.AreEqual(10, ASettings.TestsFlakyRuns, 'zehn Läufe je Test (#1773)');
-  Assert.AreEqual(7, ASettings.TestsBenchmarkRuns, 'sieben Läufe je Benchmark-Messung (#2622)');
-  Assert.IsTrue(ASettings.TestsRunChanges, 'Vergleich zum letzten Lauf standardmäßig an (#2404)');
-  Assert.IsFalse(ASettings.TestsGroupByCause, 'Gruppieren nach Ursache standardmäßig aus (#2402)');
-  Assert.IsTrue(ASettings.TestsSlowdown, 'langsamer gewordene Tests standardmäßig an (#2398)');
-  Assert.AreEqual(3, ASettings.TestsSlowdownFactor, 'Faktor 3 (#2398)');
-  Assert.AreEqual(50, ASettings.TestsSlowdownMinMs, 'mindestens 50 ms länger (#2398)');
-  Assert.IsTrue(ASettings.TestsBisect, 'Verursacher suchen standardmäßig an (#2400)');
-  Assert.AreEqual(1, ASettings.TestsBisectRepeats, 'ein Lauf je Schritt (#2400)');
-  Assert.IsFalse(ASettings.TestsMutation, 'Mutationslauf standardmäßig aus, experimentell (#1460)');
-  Assert.IsTrue(ASettings.TestsMutationMarks, 'Symbole des Mutationslaufs standardmäßig an (#1460)');
-  Assert.IsTrue(ASettings.TestsMutationSuggest, 'Testvorschlag zu überlebenden Mutanten standardmäßig an (#2406)');
-  Assert.AreEqual(60, ASettings.TestsMutationTimeoutSec, '60 s je Mutant (#1460)');
-  Assert.AreEqual('', ASettings.TestsMutationOperators, 'alle Operatoren (#1460)');
-  Assert.AreEqual('reaching', ASettings.TestsMutationTests, 'nur die erreichenden Tests je Mutant (#2399)');
+  Assert.IsTrue(FlagSetting(ASettings, 'EditorStatusBarTests'),
+    'Teststand in der Statusleiste standardmäßig an (#1777)');
+  Assert.AreEqual(500, NumberSetting(ASettings, 'TestsSlowMs'), 'langsam ab 500 ms (#1772)');
+  Assert.AreEqual(60, NumberSetting(ASettings, 'TestsTestTimeoutSec'), 'Zeitgrenze je Test 60 s (#2397)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsLeaks'), 'Lecks je Test standardmäßig an (#1774)');
+  Assert.AreEqual(20, NumberSetting(ASettings, 'TestsRepeatCount'), 'N-mal ausführen: Vorgabe 20 (#1782)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsFlaky'), 'wackelnde Tests standardmäßig an (#1773)');
+  Assert.AreEqual(10, NumberSetting(ASettings, 'TestsFlakyRuns'), 'zehn Läufe je Test (#1773)');
+  Assert.AreEqual(7, NumberSetting(ASettings, 'TestsBenchmarkRuns'), 'sieben Läufe je Benchmark-Messung (#2622)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsRunChanges'), 'Vergleich zum letzten Lauf standardmäßig an (#2404)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsGroupByCause'), 'Gruppieren nach Ursache standardmäßig aus (#2402)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsSlowdown'), 'langsamer gewordene Tests standardmäßig an (#2398)');
+  Assert.AreEqual(3, NumberSetting(ASettings, 'TestsSlowdownFactor'), 'Faktor 3 (#2398)');
+  Assert.AreEqual(50, NumberSetting(ASettings, 'TestsSlowdownMinMs'), 'mindestens 50 ms länger (#2398)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsBisect'), 'Verursacher suchen standardmäßig an (#2400)');
+  Assert.AreEqual(1, NumberSetting(ASettings, 'TestsBisectRepeats'), 'ein Lauf je Schritt (#2400)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsMutation'), 'Mutationslauf standardmäßig aus, experimentell (#1460)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsMutationMarks'), 'Symbole des Mutationslaufs standardmäßig an (#1460)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsMutationSuggest'),
+    'Testvorschlag zu überlebenden Mutanten standardmäßig an (#2406)');
+  Assert.AreEqual(60, NumberSetting(ASettings, 'TestsMutationTimeoutSec'), '60 s je Mutant (#1460)');
+  Assert.AreEqual('', TextSetting(ASettings, 'TestsMutationOperators'), 'alle Operatoren (#1460)');
+  Assert.AreEqual('reaching', TextSetting(ASettings, 'TestsMutationTests'),
+    'nur die erreichenden Tests je Mutant (#2399)');
 end;
 
 /// <summary>Vorgaben für Editor, Code Lens und Tests.</summary>
@@ -213,9 +232,9 @@ procedure AssertEditorDefaults(const ASettings: TAtlasPluginSettings);
 begin
   Assert.IsTrue(ASettings.Enabled);
   Assert.AreEqual(9, ASettings.VisibleRows);
-  Assert.AreEqual(0, ASettings.ListWidth, 'Liste automatisch');
-  Assert.AreEqual(320, ASettings.PanelWidth);
-  Assert.IsTrue(ASettings.AutoParentheses);
+  Assert.AreEqual(0, NumberSetting(ASettings, 'ListWidth'), 'Liste automatisch');
+  Assert.AreEqual(320, NumberSetting(ASettings, 'PanelWidth'));
+  Assert.IsTrue(FlagSetting(ASettings, 'AutoParentheses'));
   Assert.IsFalse(ASettings.Preview, 'Vorschau standardmäßig aus (#434)');
   Assert.IsTrue(ASettings.OpenForEdits, 'Nicht geöffnete Dateien öffnen (#397)');
   Assert.IsFalse(ASettings.InlayHints, 'Inlay-Hints standardmäßig aus (#401)');
@@ -225,75 +244,83 @@ begin
   Assert.AreEqual($6026, ASettings.MethodToggleUpKey, 'Strg+Umschalt+Hoch (#775)');
   Assert.AreEqual($6028, ASettings.MethodToggleDownKey, 'Strg+Umschalt+Runter (#775)');
   Assert.AreEqual(0, ASettings.TestUnitKey, 'Testunit-Wechsel ohne Kürzel (#189)');
-  Assert.IsTrue(ASettings.CodeLensTestUnit, 'Code Lens Testunit standardmäßig an (#189)');
+  Assert.IsTrue(FlagSetting(ASettings, 'CodeLensTestUnit'), 'Code Lens Testunit standardmäßig an (#189)');
   Assert.IsTrue(ASettings.CodeLensMetrics, 'Code Lens Metriken standardmäßig an (#66)');
   Assert.IsTrue(ASettings.ReferencesInferred, 'erschlossene Verwendungen standardmäßig an (#1119)');
   Assert.IsTrue(ASettings.ReferencesAccess, 'Zugriffsart der Verwendungen standardmäßig an (#2994)');
   Assert.IsFalse(ASettings.ReferencesTextMatches, 'Textfunde standardmäßig aus (#1119)');
   Assert.IsTrue(ASettings.Impact, 'Auswirkungen anzeigen standardmäßig an (#1120)');
   Assert.AreEqual(2, ASettings.ImpactDepth, 'Tiefe der Auswirkungsanalyse standardmäßig 2 (#1120)');
-  Assert.IsTrue(ASettings.CodeLensTests, 'Code Lens „Test ausführen“ standardmäßig an (#69)');
+  Assert.IsTrue(FlagSetting(ASettings, 'CodeLensTests'), 'Code Lens „Test ausführen“ standardmäßig an (#69)');
   Assert.IsTrue(ASettings.TestCoverage, 'Testabdeckung in der Rinne standardmäßig an (#275)');
-  Assert.IsTrue(ASettings.TestCoverageBranches, 'Zweigabdeckung in der Rinne standardmäßig an (#2617)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestCoverageBranches'), 'Zweigabdeckung in der Rinne standardmäßig an (#2617)');
   Assert.AreEqual('branch', ASettings.ProblemsNewCodeBase, 'neuer Code: Abzweig vom Hauptzweig (#2405)');
   Assert.AreEqual(30, ASettings.ProblemsNewCodeDays, 'neuer Code: 30 Tage (#2405)');
-  Assert.AreEqual(8, ASettings.TestsProfileWideUnits, 'breit ab 8 Units standardmäßig (#2627)');
+  Assert.AreEqual(8, NumberSetting(ASettings, 'TestsProfileWideUnits'), 'breit ab 8 Units standardmäßig (#2627)');
   Assert.IsTrue(ASettings.TestRun, 'Tests ausführen standardmäßig da (#69)');
-  Assert.IsFalse(ASettings.TestsAfterBuild, 'Tests nach dem Build standardmäßig aus (#69)');
-  Assert.IsTrue(ASettings.TestsAffected, 'Betroffene Tests standardmäßig an (#1353)');
-  Assert.IsTrue(ASettings.TestsLeakSetup, 'Leckprüfung einrichten standardmäßig an (#1880)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsAfterBuild'), 'Tests nach dem Build standardmäßig aus (#69)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsAffected'), 'Betroffene Tests standardmäßig an (#1353)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsLeakSetup'), 'Leckprüfung einrichten standardmäßig an (#1880)');
   Assert.AreEqual(3, ASettings.TestsAffectedDepth, 'Tiefe der betroffenen Tests standardmäßig 3 (#1353)');
-  Assert.IsFalse(ASettings.TestsAffectedBeforeCommit, 'Angebot vor dem Commit standardmäßig aus (#1353)');
-  Assert.IsTrue(ASettings.TestsBuildFirst, 'vor den Tests bauen standardmäßig an (#69)');
-  Assert.IsTrue(ASettings.TestsStale, 'veraltete Testergebnisse standardmäßig an (#1770)');
-  Assert.IsFalse(ASettings.TestsStaleUnits, 'veraltet über geänderte Units standardmäßig aus (#1770)');
-  Assert.IsTrue(ASettings.CodeLensCoveredBy, 'Marke „getestet von“ standardmäßig an (#1778)');
-  Assert.IsFalse(ASettings.OwnershipHints, 'Marke „Wer gibt das frei?“ standardmäßig aus (#1877)');
-  Assert.IsFalse(ASettings.OwnershipHintsOnlyProblems, 'nur Problemfälle standardmäßig aus (#1877)');
-  Assert.AreEqual(1, ASettings.TestsCoveredByDepth, 'Tiefe „getestet von“ standardmäßig 1 (#1778)');
-  Assert.IsFalse(ASettings.TestsCoveredByPrivate, '„getestet von“ an privaten Methoden standardmäßig aus (#1778)');
-  Assert.IsTrue(ASettings.CodeLensUntested, 'Marke „n von m Methoden getestet“ standardmäßig an (#1783)');
-  Assert.AreEqual(50, ASettings.TestsUntestedWarnPercent, 'gelb unter 50 % standardmäßig (#1783)');
-  Assert.IsFalse(ASettings.TestsOnSave, 'Tests beim Speichern standardmäßig aus (#1775)');
-  Assert.AreEqual(50, ASettings.TestsOnSaveMax, 'höchstens 50 Tests im Hintergrund (#1775)');
-  Assert.IsTrue(ASettings.TestsFailureAtAssert, 'Fehlschlag an der Assert-Zeile standardmäßig an (#1771)');
-  Assert.IsTrue(ASettings.TestsFailureInline, 'erwartet/erhalten hinter der Zeile standardmäßig an (#1771)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsAffectedBeforeCommit'),
+    'Angebot vor dem Commit standardmäßig aus (#1353)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsBuildFirst'), 'vor den Tests bauen standardmäßig an (#69)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsStale'), 'veraltete Testergebnisse standardmäßig an (#1770)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsStaleUnits'), 'veraltet über geänderte Units standardmäßig aus (#1770)');
+  Assert.IsTrue(FlagSetting(ASettings, 'CodeLensCoveredBy'), 'Marke „getestet von“ standardmäßig an (#1778)');
+  Assert.IsFalse(FlagSetting(ASettings, 'OwnershipHints'), 'Marke „Wer gibt das frei?“ standardmäßig aus (#1877)');
+  Assert.IsFalse(FlagSetting(ASettings, 'OwnershipHintsOnlyProblems'), 'nur Problemfälle standardmäßig aus (#1877)');
+  Assert.AreEqual(1, NumberSetting(ASettings, 'TestsCoveredByDepth'), 'Tiefe „getestet von“ standardmäßig 1 (#1778)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsCoveredByPrivate'),
+    '„getestet von“ an privaten Methoden standardmäßig aus (#1778)');
+  Assert.IsTrue(FlagSetting(ASettings, 'CodeLensUntested'),
+    'Marke „n von m Methoden getestet“ standardmäßig an (#1783)');
+  Assert.AreEqual(50, NumberSetting(ASettings, 'TestsUntestedWarnPercent'), 'gelb unter 50 % standardmäßig (#1783)');
+  Assert.IsFalse(FlagSetting(ASettings, 'TestsOnSave'), 'Tests beim Speichern standardmäßig aus (#1775)');
+  Assert.AreEqual(50, NumberSetting(ASettings, 'TestsOnSaveMax'), 'höchstens 50 Tests im Hintergrund (#1775)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsFailureAtAssert'),
+    'Fehlschlag an der Assert-Zeile standardmäßig an (#1771)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestsFailureInline'),
+    'erwartet/erhalten hinter der Zeile standardmäßig an (#1771)');
   AssertTestWindowDefaults(ASettings);
 end;
 
 /// <summary>Vorgaben für Build, Startprofile und „Test debuggen“.</summary>
 procedure AssertBuildDefaults(const ASettings: TAtlasPluginSettings);
 begin
-  Assert.IsFalse(ASettings.BuildZeroHints, 'build.zeroHints standardmäßig aus (#530)');
-  Assert.IsTrue(ASettings.ShowInterfaceCost, 'build.showInterfaceCost standardmäßig an (#554)');
-  Assert.IsTrue(ASettings.BuildCompilerSwitches, 'build.compilerSwitches (#558)');
-  Assert.IsTrue(ASettings.DialogsProjectOptionsSearch, 'dialogs.projectOptionsSearch (#792)');
-  Assert.IsFalse(ASettings.BuildSwitchesInStatusBar, 'build.showSwitchesInStatusBar (#558)');
-  Assert.IsTrue(ASettings.BuildDimFollowUpErrors, 'build.dimFollowUpErrors standardmäßig an (#560)');
-  Assert.IsTrue(ASettings.BuildErrorInsightCheck, 'build.errorInsightCheck standardmäßig an (#567)');
-  Assert.IsFalse(ASettings.BuildErrorInsightOffered, 'build.errorInsightOffered standardmäßig aus (#567)');
-  Assert.IsTrue(ASettings.BuildRuleGaps, 'build.ruleGaps standardmäßig an (#3933)');
-  Assert.AreEqual('', ASettings.BuildRuleGapsSize, 'build.ruleGapsSize ohne gemerkte Größe (#3933)');
-  Assert.IsTrue(ASettings.BuildInternalErrorHelp, 'build.internalErrorHelp standardmäßig an (#566)');
-  Assert.IsTrue(ASettings.BuildInterfaceChangeCost, 'build.interfaceChangeCost standardmäßig an (#2636)');
-  Assert.AreEqual('', ASettings.BuildMatrix, 'build.matrix standardmäßig leer (#553)');
-  Assert.IsTrue(ASettings.BuildTwinEnabled, 'build.twin.enabled standardmäßig an (#2303)');
-  Assert.AreEqual('', ASettings.BuildTwinTargets, 'build.twin.targets standardmäßig leer (#2303)');
-  Assert.AreEqual('', ASettings.BuildTwinTests, 'build.twin.tests standardmäßig leer (#2303)');
+  Assert.IsFalse(FlagSetting(ASettings, 'BuildZeroHints'), 'build.zeroHints standardmäßig aus (#530)');
+  Assert.IsTrue(FlagSetting(ASettings, 'ShowInterfaceCost'), 'build.showInterfaceCost standardmäßig an (#554)');
+  Assert.IsTrue(FlagSetting(ASettings, 'BuildCompilerSwitches'), 'build.compilerSwitches (#558)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DialogsProjectOptionsSearch'), 'dialogs.projectOptionsSearch (#792)');
+  Assert.IsFalse(FlagSetting(ASettings, 'BuildSwitchesInStatusBar'), 'build.showSwitchesInStatusBar (#558)');
+  Assert.IsTrue(FlagSetting(ASettings, 'BuildDimFollowUpErrors'), 'build.dimFollowUpErrors standardmäßig an (#560)');
+  Assert.IsTrue(FlagSetting(ASettings, 'BuildErrorInsightCheck'), 'build.errorInsightCheck standardmäßig an (#567)');
+  Assert.IsFalse(FlagSetting(ASettings, 'BuildErrorInsightOffered'),
+    'build.errorInsightOffered standardmäßig aus (#567)');
+  Assert.IsTrue(FlagSetting(ASettings, 'BuildRuleGaps'), 'build.ruleGaps standardmäßig an (#3933)');
+  Assert.AreEqual('', TextSetting(ASettings, 'BuildRuleGapsSize'), 'build.ruleGapsSize ohne gemerkte Größe (#3933)');
+  Assert.IsTrue(FlagSetting(ASettings, 'BuildInternalErrorHelp'), 'build.internalErrorHelp standardmäßig an (#566)');
+  Assert.IsTrue(FlagSetting(ASettings, 'BuildInterfaceChangeCost'),
+    'build.interfaceChangeCost standardmäßig an (#2636)');
+  Assert.AreEqual('', TextSetting(ASettings, 'BuildMatrix'), 'build.matrix standardmäßig leer (#553)');
+  Assert.IsTrue(FlagSetting(ASettings, 'BuildTwinEnabled'), 'build.twin.enabled standardmäßig an (#2303)');
+  Assert.AreEqual('', TextSetting(ASettings, 'BuildTwinTargets'), 'build.twin.targets standardmäßig leer (#2303)');
+  Assert.AreEqual('', TextSetting(ASettings, 'BuildTwinTests'), 'build.twin.tests standardmäßig leer (#2303)');
   Assert.IsTrue(ASettings.StartProfiles, 'Startprofile standardmäßig an (#575)');
-  Assert.IsTrue(ASettings.StartProfilesStatusField, 'Startprofil in der Statusleiste standardmäßig an (#575)');
-  Assert.IsTrue(ASettings.TestDebug, 'Test debuggen standardmäßig da (#585)');
-  Assert.IsTrue(ASettings.TestBreakAtStart, 'debug.testBreakAtStart standardmäßig an (#585)');
+  Assert.IsTrue(FlagSetting(ASettings, 'StartProfilesStatusField'),
+    'Startprofil in der Statusleiste standardmäßig an (#575)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestDebug'), 'Test debuggen standardmäßig da (#585)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TestBreakAtStart'), 'debug.testBreakAtStart standardmäßig an (#585)');
 end;
 /// <summary>Vorgaben der Befehle, Vorlagen und Tasten außerhalb des Debuggers.</summary>
 procedure AssertCommandDefaults(const ASettings: TAtlasPluginSettings);
 begin
-  Assert.IsTrue(ASettings.TodoList, 'Befehl standardmäßig da (#68)');
+  Assert.IsTrue(FlagSetting(ASettings, 'TodoList'), 'Befehl standardmäßig da (#68)');
   Assert.IsTrue(ASettings.MetricsReport, 'Befehl standardmäßig da (#66)');
   Assert.IsTrue(ASettings.TeamFile, 'Projektdatei standardmäßig an (#486)');
-  Assert.IsTrue(ASettings.McpBuild, 'Builds für Claude Code standardmäßig erlaubt (#261)');
-  Assert.IsTrue(ASettings.AssistantsBanner, 'Anzeige „KI-Assistent aktiv“ standardmäßig an (#1906)');
-  Assert.IsTrue(ASettings.BaselineUpdate, 'Befehl standardmäßig da (#97)');
+  Assert.IsTrue(FlagSetting(ASettings, 'McpBuild'), 'Builds für Claude Code standardmäßig erlaubt (#261)');
+  Assert.IsTrue(FlagSetting(ASettings, 'AssistantsBanner'), 'Anzeige „KI-Assistent aktiv“ standardmäßig an (#1906)');
+  Assert.IsTrue(FlagSetting(ASettings, 'BaselineUpdate'), 'Befehl standardmäßig da (#97)');
   Assert.IsTrue(ASettings.SlashCommands, 'Schnellbefehle standardmäßig an (#399)');
   Assert.IsTrue(ASettings.Snippets, 'Code-Vorlagen standardmäßig an (#51)');
   Assert.IsTrue(ASettings.ImportIdeTemplates, 'Live Templates der IDE standardmäßig an (#51)');
@@ -309,73 +336,81 @@ end;
 /// <summary>Vorgaben der Debug-Fenster, Logpunkte und Werte im Hover.</summary>
 procedure AssertDebugWindowDefaults(const ASettings: TAtlasPluginSettings);
 begin
-  Assert.IsTrue(ASettings.DebugLogpointsRecordValues, 'debug.logpoints.recordValues (#2552)');
-  Assert.AreEqual(10000, ASettings.DebugLogpointsRecordLimit, 'debug.logpoints.recordLimit (#2552)');
-  Assert.IsTrue(ASettings.DebugWhyHere, 'debug.whyHere (#1878)');
-  Assert.AreEqual(3, ASettings.DebugWhyHereDepth, 'debug.whyHere.depth (#1878)');
-  Assert.IsTrue(ASettings.DebugVariablesWindow, 'debug.variablesWindow (#853)');
-  Assert.AreEqual(3, ASettings.DebugVariablesSearchDepth, 'debug.variablesWindow.searchDepth (#853)');
-  Assert.AreEqual(500, ASettings.DebugVariablesSearchLimit, 'debug.variablesWindow.searchLimit (#853)');
-  Assert.IsTrue(ASettings.DebugVariablesScopedWatches, 'debug.variablesWindow.scopedWatches (#2550)');
-  Assert.IsTrue(ASettings.DebugObjectMarks, 'debug.objectMarks (#839)');
-  Assert.IsTrue(ASettings.DebugParallelWatch, 'debug.parallelWatch (#866)');
-  Assert.IsTrue(ASettings.DebugPredictConditions, 'debug.predictConditions (#2169)');
-  Assert.IsTrue(ASettings.DebugPredictDimSkipped, 'debug.predictConditions.dimSkipped (#2169)');
-  Assert.AreEqual(20, ASettings.DebugPredictLines, 'debug.predictConditions.lines (#2169)');
-  Assert.IsTrue(ASettings.DebugConditionBreakdown, 'debug.conditionBreakdown (#3927)');
-  Assert.IsTrue(ASettings.DebugEditValues, 'debug.editValues (#868)');
-  Assert.IsTrue(ASettings.DebugHoverExpand, 'debug.hoverExpand (#895)');
-  Assert.IsTrue(ASettings.DebugHoverChanges, 'debug.hoverChanges (#895)');
-  Assert.AreEqual(100, ASettings.DebugHoverMaxChildren, 'debug.hoverMaxChildren (#895)');
-  Assert.IsTrue(ASettings.DebugPinnedValues, 'debug.pinnedValues (#526)');
-  Assert.AreEqual('', ASettings.DebugOwnCodeFolders, 'debug.ownCodeFolders leer (#578)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugLogpointsRecordValues'), 'debug.logpoints.recordValues (#2552)');
+  Assert.AreEqual(10000, NumberSetting(ASettings, 'DebugLogpointsRecordLimit'), 'debug.logpoints.recordLimit (#2552)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugWhyHere'), 'debug.whyHere (#1878)');
+  Assert.AreEqual(3, NumberSetting(ASettings, 'DebugWhyHereDepth'), 'debug.whyHere.depth (#1878)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugVariablesWindow'), 'debug.variablesWindow (#853)');
+  Assert.AreEqual(3, NumberSetting(ASettings, 'DebugVariablesSearchDepth'), 'debug.variablesWindow.searchDepth (#853)');
+  Assert.AreEqual(500, NumberSetting(ASettings, 'DebugVariablesSearchLimit'),
+    'debug.variablesWindow.searchLimit (#853)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugVariablesScopedWatches'), 'debug.variablesWindow.scopedWatches (#2550)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugObjectMarks'), 'debug.objectMarks (#839)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugParallelWatch'), 'debug.parallelWatch (#866)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugPredictConditions'), 'debug.predictConditions (#2169)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugPredictDimSkipped'), 'debug.predictConditions.dimSkipped (#2169)');
+  Assert.AreEqual(20, NumberSetting(ASettings, 'DebugPredictLines'), 'debug.predictConditions.lines (#2169)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugConditionBreakdown'), 'debug.conditionBreakdown (#3927)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugEditValues'), 'debug.editValues (#868)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugHoverExpand'), 'debug.hoverExpand (#895)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugHoverChanges'), 'debug.hoverChanges (#895)');
+  Assert.AreEqual(100, NumberSetting(ASettings, 'DebugHoverMaxChildren'), 'debug.hoverMaxChildren (#895)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugPinnedValues'), 'debug.pinnedValues (#526)');
+  Assert.AreEqual('', TextSetting(ASettings, 'DebugOwnCodeFolders'), 'debug.ownCodeFolders leer (#578)');
 end;
 
 /// <summary>Vorgaben für Debugger, Befehle und Tasten.</summary>
 procedure AssertDebugDefaults(const ASettings: TAtlasPluginSettings);
 begin
   Assert.IsTrue(ASettings.DebugHoverValues, 'debug.hoverValues standardmäßig an (#891)');
-  Assert.IsTrue(ASettings.DebugExplainUnavailable, 'debug.explainUnavailable (#840)');
-  Assert.IsTrue(ASettings.DebugCompletionInDialogs, 'debug.completionInDialogs (#538)');
-  Assert.IsTrue(ASettings.DebugEvaluateWindow, 'debug.evaluateWindow (#784)');
-  Assert.IsTrue(ASettings.DebugEvaluateReplaceCtrlF7, 'debug.evaluateWindow.replaceCtrlF7 (#784)');
-  Assert.IsTrue(ASettings.DebugEvaluateQualifyWith, 'debug.evaluateWindow.qualifyWith (#3491)');
-  Assert.IsTrue(ASettings.DebugEvaluateDataSetTable, 'debug.evaluateWindow.dataSetTable (#3024)');
-  Assert.AreEqual(50, ASettings.DebugEvaluateDataSetTablePageSize, 'dataSetTable.pageSize (#3024)');
-  Assert.AreEqual('ask', ASettings.DebugEvaluateDataSetTableMoveCursor, 'dataSetTable.moveCursor (#3024)');
-  Assert.IsTrue(ASettings.DebugExplainAccessViolation, 'debug.explainAccessViolation (#865)');
-  Assert.IsFalse(ASettings.DebugExplainAccessViolationAllowCalls, 'debug.explainAccessViolation.allowCalls (#865)');
-  Assert.AreEqual('', ASettings.DebugParallelStacksWaitRoutines, 'debug.parallelStacks.waitRoutines (#837)');
-  Assert.AreEqual(64, ASettings.DebugParallelStacksMaxThreads, 'debug.parallelStacks.maxThreads (#837)');
-  Assert.IsFalse(ASettings.DebugThreadFreeze, 'debug.threadFreeze (#852)');
-  Assert.IsFalse(ASettings.DebugAsyncOrigin, 'debug.asyncOrigin (#859)');
-  Assert.AreEqual(20, ASettings.DebugAsyncOriginMaxPerSite, 'debug.asyncOrigin.maxPerSite (#859)');
-  Assert.IsTrue(ASettings.DebugThreadsInSource, 'debug.threadsInSource (#852)');
-  Assert.IsTrue(ASettings.DebugParallelStacks, 'debug.parallelStacks (#837)');
-  Assert.IsTrue(ASettings.DebugCallStackWindow, 'debug.callStackWindow (#843)');
-  Assert.IsTrue(ASettings.DebugCallStackWindowEvaluateParams, 'debug.callStackWindow.evaluateParams (#843)');
-  Assert.IsTrue(ASettings.DebugDeadlocks, 'debug.deadlocks (#587)');
-  Assert.IsTrue(ASettings.DebugLeakReport, 'debug.leakReport (#1875)');
-  Assert.IsTrue(ASettings.DebugLeakReportCompare, 'debug.leakReport.compare (#1875)');
-  Assert.IsTrue(ASettings.DebugLeakReportWindow, 'debug.leakReport.window (#1875)');
-  Assert.IsTrue(ASettings.DebugModuleOfAddress, 'debug.moduleOfAddress (#1820)');
-  Assert.IsTrue(ASettings.DebugExceptionHistory, 'debug.exceptionHistory (#517)');
-  Assert.IsTrue(ASettings.DebugJustMyCode, 'debug.justMyCode (#578)');
-  Assert.IsFalse(ASettings.DebugExceptionBanner, 'debug.exceptionBanner (#783)');
-  Assert.IsTrue(ASettings.DebugExceptionBannerIgnoreAtLocation, 'debug.exceptionBanner.ignoreAtLocation (#783)');
-  Assert.IsTrue(ASettings.DebugExceptionMessageRules, 'debug.exceptionMessageRules (#2549)');
-  Assert.IsTrue(ASettings.DebugExceptionRules, 'debug.exceptionRules (#838)');
-  Assert.IsTrue(ASettings.DebugInlineValues, 'debug.inlineValues (#508)');
-  Assert.AreEqual(5, ASettings.DebugInlineValuesPerLine, 'debug.inlineValuesPerLine (#508)');
-  Assert.IsTrue(ASettings.DebugMemoryTimeline, 'debug.memoryTimeline (#858)');
-  Assert.AreEqual(1000, ASettings.DebugMemoryTimelineIntervalMs, 'debug.memoryTimeline.intervalMs (#858)');
-  Assert.IsFalse(ASettings.DebugProfiler, 'debug.profiler (#2057)');
-  Assert.AreEqual(10, ASettings.DebugProfilerIntervalMs, 'debug.profiler.intervalMs (#2057)');
-  Assert.IsFalse(ASettings.DebugMemoryTimelineObjectCount, 'debug.memoryTimeline.objectCount (#858)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugExplainUnavailable'), 'debug.explainUnavailable (#840)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugCompletionInDialogs'), 'debug.completionInDialogs (#538)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugEvaluateWindow'), 'debug.evaluateWindow (#784)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugEvaluateReplaceCtrlF7'), 'debug.evaluateWindow.replaceCtrlF7 (#784)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugEvaluateQualifyWith'), 'debug.evaluateWindow.qualifyWith (#3491)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugEvaluateDataSetTable'), 'debug.evaluateWindow.dataSetTable (#3024)');
+  Assert.AreEqual(50, NumberSetting(ASettings, 'DebugEvaluateDataSetTablePageSize'), 'dataSetTable.pageSize (#3024)');
+  Assert.AreEqual('ask', TextSetting(ASettings, 'DebugEvaluateDataSetTableMoveCursor'),
+    'dataSetTable.moveCursor (#3024)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugExplainAccessViolation'), 'debug.explainAccessViolation (#865)');
+  Assert.IsFalse(FlagSetting(ASettings, 'DebugExplainAccessViolationAllowCalls'),
+    'debug.explainAccessViolation.allowCalls (#865)');
+  Assert.AreEqual('', TextSetting(ASettings, 'DebugParallelStacksWaitRoutines'),
+    'debug.parallelStacks.waitRoutines (#837)');
+  Assert.AreEqual(64, NumberSetting(ASettings, 'DebugParallelStacksMaxThreads'),
+    'debug.parallelStacks.maxThreads (#837)');
+  Assert.IsFalse(FlagSetting(ASettings, 'DebugThreadFreeze'), 'debug.threadFreeze (#852)');
+  Assert.IsFalse(FlagSetting(ASettings, 'DebugAsyncOrigin'), 'debug.asyncOrigin (#859)');
+  Assert.AreEqual(20, NumberSetting(ASettings, 'DebugAsyncOriginMaxPerSite'), 'debug.asyncOrigin.maxPerSite (#859)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugThreadsInSource'), 'debug.threadsInSource (#852)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugParallelStacks'), 'debug.parallelStacks (#837)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugCallStackWindow'), 'debug.callStackWindow (#843)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugCallStackWindowEvaluateParams'),
+    'debug.callStackWindow.evaluateParams (#843)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugDeadlocks'), 'debug.deadlocks (#587)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugLeakReport'), 'debug.leakReport (#1875)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugLeakReportCompare'), 'debug.leakReport.compare (#1875)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugLeakReportWindow'), 'debug.leakReport.window (#1875)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugModuleOfAddress'), 'debug.moduleOfAddress (#1820)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugExceptionHistory'), 'debug.exceptionHistory (#517)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugJustMyCode'), 'debug.justMyCode (#578)');
+  Assert.IsFalse(FlagSetting(ASettings, 'DebugExceptionBanner'), 'debug.exceptionBanner (#783)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugExceptionBannerIgnoreAtLocation'),
+    'debug.exceptionBanner.ignoreAtLocation (#783)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugExceptionMessageRules'), 'debug.exceptionMessageRules (#2549)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugExceptionRules'), 'debug.exceptionRules (#838)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugInlineValues'), 'debug.inlineValues (#508)');
+  Assert.AreEqual(5, NumberSetting(ASettings, 'DebugInlineValuesPerLine'), 'debug.inlineValuesPerLine (#508)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugMemoryTimeline'), 'debug.memoryTimeline (#858)');
+  Assert.AreEqual(1000, NumberSetting(ASettings, 'DebugMemoryTimelineIntervalMs'),
+    'debug.memoryTimeline.intervalMs (#858)');
+  Assert.IsFalse(FlagSetting(ASettings, 'DebugProfiler'), 'debug.profiler (#2057)');
+  Assert.AreEqual(10, NumberSetting(ASettings, 'DebugProfilerIntervalMs'), 'debug.profiler.intervalMs (#2057)');
+  Assert.IsFalse(FlagSetting(ASettings, 'DebugMemoryTimelineObjectCount'), 'debug.memoryTimeline.objectCount (#858)');
   Assert.IsTrue(ASettings.DebugNote, 'debug.note (#582)');
-  Assert.IsTrue(ASettings.DebugNoteSaveFile, 'debug.note.saveFile (#582)');
-  Assert.AreEqual('ask', ASettings.DebugCloseOpenedFiles, 'debug.closeOpenedFiles (#842)');
-  Assert.IsFalse(ASettings.DebugPreviewTab, 'debug.previewTab (#842)');
+  Assert.IsTrue(FlagSetting(ASettings, 'DebugNoteSaveFile'), 'debug.note.saveFile (#582)');
+  Assert.AreEqual('ask', TextSetting(ASettings, 'DebugCloseOpenedFiles'), 'debug.closeOpenedFiles (#842)');
+  Assert.IsFalse(FlagSetting(ASettings, 'DebugPreviewTab'), 'debug.previewTab (#842)');
   AssertDebugWindowDefaults(ASettings);
   AssertCommandDefaults(ASettings);
 end;
@@ -392,7 +427,7 @@ begin
   // Ladezeit je Package (#516).
   Assert.IsTrue(ASettings.DiagnosticsPackageLoadTimes);
   // Design-Packages beim Bauen neu laden (#534).
-  Assert.IsFalse(ASettings.BuildReloadPackages);
+  Assert.IsFalse(FlagSetting(ASettings, 'BuildReloadPackages'));
   // Knopf „Auswerten“ für die Hänger des Diagnosepakets (#3636).
   Assert.IsTrue(ASettings.DiagnosticsHangAnalysis);
   // Hauptthread-Zeit je Modul (#3925).
@@ -437,20 +472,21 @@ begin
   Assert.AreEqual('ask', ASettings.UpdatesNewModules);
   // Modul Hilfe (#1886).
   Assert.IsTrue(ASettings.HelpEnabled, 'F1-Hilfe an');
-  Assert.AreEqual(TAtlasPluginSettings.cHelpSourceOnline, ASettings.HelpSource);
+  Assert.AreEqual(TAtlasHelpShellSettings.cHelpSourceOnline, TextSetting(ASettings, 'HelpSource'));
   // Fenster „Atlas-Doku“ (#2430).
-  Assert.IsTrue(ASettings.HelpDocBrowser);
-  Assert.IsFalse(ASettings.HelpDocBrowserLinkWithEditor);
-  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, ASettings.HelpDocBrowserVisibility, 'alle Mitglieder');
-  Assert.IsFalse(ASettings.DocBrowserWindowPlaced);
-  Assert.IsFalse(ASettings.DocBrowserByFolder);
+  Assert.IsTrue(FlagSetting(ASettings, 'HelpDocBrowser'));
+  Assert.IsFalse(FlagSetting(ASettings, 'HelpDocBrowserLinkWithEditor'));
+  Assert.AreEqual(TAtlasDocBrowserSettings.cDocVisibilityAll, TextSetting(ASettings, 'HelpDocBrowserMembers'),
+    'alle Mitglieder');
+  Assert.IsFalse(FlagSetting(ASettings, 'DocBrowserWindowPlaced'));
+  Assert.IsFalse(FlagSetting(ASettings, 'DocBrowserByFolder'));
   Assert.IsTrue(ASettings.DiagnosticsEditionCheck);
   Assert.IsFalse(ASettings.EditionNoticeShown);
   Assert.IsTrue(ASettings.BugReportAnonymize, 'Fehlerbericht anonymisiert');
   Assert.IsFalse(ASettings.LogNames, 'atlas.log anonym (#1478)');
   Assert.IsTrue(ASettings.PairOwners, 'Anweisungen mitfärben standardmäßig an (#653)');
-  Assert.AreEqual(1, ASettings.PairGuideWidth, 'Blocklinien 1 px');
-  Assert.AreEqual(75, ASettings.PairGuideOpacity, 'Blocklinien 75 % Deckkraft');
+  Assert.AreEqual(1, NumberSetting(ASettings, 'PairGuideWidth'), 'Blocklinien 1 px');
+  Assert.AreEqual(75, NumberSetting(ASettings, 'PairGuideOpacity'), 'Blocklinien 75 % Deckkraft');
   Assert.AreEqual('deeper', ASettings.NestedRoutines, 'lokale Routinen eine Stufe tiefer (#1788)');
   Assert.IsFalse(ASettings.NestedRoutineBand, 'Band lokaler Routinen standardmäßig aus (#1788)');
   Assert.AreEqual('', ASettings.NestedRoutineColorDark, 'Farbe der Palette (#1788)');
@@ -459,65 +495,66 @@ begin
   Assert.IsTrue(ASettings.Favorites, 'Favoriten anheften standardmäßig an (#458)');
   Assert.IsTrue(ASettings.Notes, 'Notizen standardmäßig an (#545)');
   Assert.IsTrue(ASettings.BookmarksNamed, 'Benannte Lesezeichen standardmäßig an (#622)');
-  Assert.IsFalse(ASettings.BookmarksShared, 'Lesezeichen standardmäßig lokal, nicht im Repository (#622)');
+  Assert.IsFalse(FlagSetting(ASettings, 'BookmarksShared'),
+    'Lesezeichen standardmäßig lokal, nicht im Repository (#622)');
   Assert.AreEqual($C04B, ASettings.BookmarkKey, 'Strg+Alt+K (#622)');
 end;
 /// <summary>Rundreise: Test aus dem Debug-Halt, Vergleich, Fenster „Atlas-Tests“ und Testlisten abweichend
 /// setzen.</summary>
 procedure SetRoundTripTestWindow(var ASettings: TAtlasPluginSettings);
 begin
-  ASettings.TestsFromDebugStop := False;
-  ASettings.TestsFromDebugStopFields := False;
-  ASettings.TestsFromDebugStopProperties := True;
-  ASettings.TestsFromDebugStopMaxArray := 7;
-  ASettings.TestsCompare := False;
-  ASettings.TestsCompareFormat := False;
-  ASettings.TestsCaseTable := False;
-  ASettings.TestsBoundaryCases := False;
-  ASettings.TestsBoundaryMax := 7;
-  ASettings.TestsApprovalFiles := False;
+  PutSetting(ASettings, 'TestsFromDebugStop', False);
+  PutSetting(ASettings, 'TestsFromDebugStopFields', False);
+  PutSetting(ASettings, 'TestsFromDebugStopProperties', True);
+  PutSetting(ASettings, 'TestsFromDebugStopMaxArray', 7);
+  PutSetting(ASettings, 'TestsCompare', False);
+  PutSetting(ASettings, 'TestsCompareFormat', False);
+  PutSetting(ASettings, 'TestsCaseTable', False);
+  PutSetting(ASettings, 'TestsBoundaryCases', False);
+  PutSetting(ASettings, 'TestsBoundaryMax', 7);
+  PutSetting(ASettings, 'TestsApprovalFiles', False);
   ASettings.TestsShowDuration := False;
-  ASettings.TestsWindow := False;
-  ASettings.TestsWindowOnFailure := False;
-  ASettings.TestsFailedFirst := True;
+  PutSetting(ASettings, 'TestsWindow', False);
+  PutSetting(ASettings, 'TestsWindowOnFailure', False);
+  PutSetting(ASettings, 'TestsFailedFirst', True);
   ASettings.TestsLists := False;
   ASettings.TestsListsRunKey := 0;
-  ASettings.TestsSlowMs := 1000;
-  ASettings.TestsTestTimeoutSec := 120;
-  ASettings.TestsLeaks := False;
-  ASettings.TestsRepeatCount := 50;
-  ASettings.TestsFlaky := False;
-  ASettings.TestsFlakyRuns := 20;
-  ASettings.TestsBenchmarkRuns := 12;
-  ASettings.TestsRunChanges := False;
-  ASettings.TestsGroupByCause := True;
-  ASettings.TestsSlowdown := False;
-  ASettings.TestsSlowdownFactor := 5;
-  ASettings.TestsSlowdownMinMs := 120;
-  ASettings.TestsBisect := False;
-  ASettings.TestsBisectRepeats := 2;
-  ASettings.TestsMutation := True;
-  ASettings.TestsMutationMarks := False;
-  ASettings.TestsMutationSuggest := False;
-  ASettings.TestsMutationTimeoutSec := 30;
-  ASettings.TestsMutationOperators := 'boundary, not';
-  ASettings.TestsMutationTests := 'all';
+  PutSetting(ASettings, 'TestsSlowMs', 1000);
+  PutSetting(ASettings, 'TestsTestTimeoutSec', 120);
+  PutSetting(ASettings, 'TestsLeaks', False);
+  PutSetting(ASettings, 'TestsRepeatCount', 50);
+  PutSetting(ASettings, 'TestsFlaky', False);
+  PutSetting(ASettings, 'TestsFlakyRuns', 20);
+  PutSetting(ASettings, 'TestsBenchmarkRuns', 12);
+  PutSetting(ASettings, 'TestsRunChanges', False);
+  PutSetting(ASettings, 'TestsGroupByCause', True);
+  PutSetting(ASettings, 'TestsSlowdown', False);
+  PutSetting(ASettings, 'TestsSlowdownFactor', 5);
+  PutSetting(ASettings, 'TestsSlowdownMinMs', 120);
+  PutSetting(ASettings, 'TestsBisect', False);
+  PutSetting(ASettings, 'TestsBisectRepeats', 2);
+  PutSetting(ASettings, 'TestsMutation', True);
+  PutSetting(ASettings, 'TestsMutationMarks', False);
+  PutSetting(ASettings, 'TestsMutationSuggest', False);
+  PutSetting(ASettings, 'TestsMutationTimeoutSec', 30);
+  PutSetting(ASettings, 'TestsMutationOperators', 'boundary, not');
+  PutSetting(ASettings, 'TestsMutationTests', 'all');
 end;
 
 /// <summary>Rundreise: Build von der Vorgabe abweichend setzen.</summary>
 procedure SetRoundTripBuild(var ASettings: TAtlasPluginSettings);
 begin
-  ASettings.BuildZeroHints := True;
-  ASettings.ShowInterfaceCost := False;
-  ASettings.BuildCompilerSwitches := False;
-  ASettings.BuildSwitchesInStatusBar := True;
-  ASettings.BuildDimFollowUpErrors := False;
-  ASettings.BuildErrorInsightCheck := False;
-  ASettings.BuildErrorInsightOffered := True;
-  ASettings.BuildRuleGaps := False;
-  ASettings.BuildRuleGapsSize := '900x600';
-  ASettings.BuildInternalErrorHelp := False;
-  ASettings.BuildInterfaceChangeCost := False;
+  PutSetting(ASettings, 'BuildZeroHints', True);
+  PutSetting(ASettings, 'ShowInterfaceCost', False);
+  PutSetting(ASettings, 'BuildCompilerSwitches', False);
+  PutSetting(ASettings, 'BuildSwitchesInStatusBar', True);
+  PutSetting(ASettings, 'BuildDimFollowUpErrors', False);
+  PutSetting(ASettings, 'BuildErrorInsightCheck', False);
+  PutSetting(ASettings, 'BuildErrorInsightOffered', True);
+  PutSetting(ASettings, 'BuildRuleGaps', False);
+  PutSetting(ASettings, 'BuildRuleGapsSize', '900x600');
+  PutSetting(ASettings, 'BuildInternalErrorHelp', False);
+  PutSetting(ASettings, 'BuildInterfaceChangeCost', False);
 end;
 
 /// <summary>Rundreise: Editor, Code Lens und Tests von der Vorgabe abweichend setzen, dazu den Build.</summary>
@@ -525,14 +562,14 @@ procedure SetRoundTripEditor(var ASettings: TAtlasPluginSettings);
 begin
   ASettings.Enabled := False;
   ASettings.VisibleRows := 14;
-  ASettings.ListWidth := 500;
-  ASettings.PanelWidth := 400;
-  ASettings.PanelCollapsed := True;
-  ASettings.Learning := False;
+  PutSetting(ASettings, 'ListWidth', 500);
+  PutSetting(ASettings, 'PanelWidth', 400);
+  PutSetting(ASettings, 'PanelCollapsed', True);
+  PutSetting(ASettings, 'Learning', False);
   ASettings.Favorites := False;
   ASettings.Notes := False;
   ASettings.BookmarksNamed := False;
-  ASettings.BookmarksShared := True;
+  PutSetting(ASettings, 'BookmarksShared', True);
   ASettings.BookmarkKey := $C04C;
   ASettings.Preview := True;
   ASettings.OpenForEdits := False;
@@ -544,54 +581,54 @@ begin
   ASettings.MethodToggleUpKey := 0;
   ASettings.MethodToggleDownKey := $C044; // Strg+Alt+D
   ASettings.TestUnitKey := $6054;
-  ASettings.CodeLensTestUnit := False;
+  PutSetting(ASettings, 'CodeLensTestUnit', False);
   ASettings.CodeLensMetrics := False;
-  ASettings.CodeLensTests := False;
+  PutSetting(ASettings, 'CodeLensTests', False);
   ASettings.TestCoverage := False;
-  ASettings.TestCoverageBranches := False;
+  PutSetting(ASettings, 'TestCoverageBranches', False);
   ASettings.ProblemsNewCodeBase := 'days';
   ASettings.ProblemsNewCodeDays := 14;
-  ASettings.TestsProfileWideUnits := 12;
+  PutSetting(ASettings, 'TestsProfileWideUnits', 12);
   ASettings.TestRun := False;
-  ASettings.TestsAfterBuild := True;
-  ASettings.TestsBuildFirst := False;
-  ASettings.TestsStale := False;
-  ASettings.TestsStaleUnits := True;
-  ASettings.CodeLensCoveredBy := False;
-  ASettings.OwnershipHints := True;
-  ASettings.OwnershipHintsOnlyProblems := True;
-  ASettings.TestsCoveredByDepth := 3;
-  ASettings.TestsCoveredByPrivate := True;
-  ASettings.CodeLensUntested := False;
-  ASettings.TestsUntestedWarnPercent := 75;
-  ASettings.TestsOnSave := True;
-  ASettings.TestsOnSaveMax := 12;
-  ASettings.TestsFailureAtAssert := False;
-  ASettings.TestsFailureInline := False;
+  PutSetting(ASettings, 'TestsAfterBuild', True);
+  PutSetting(ASettings, 'TestsBuildFirst', False);
+  PutSetting(ASettings, 'TestsStale', False);
+  PutSetting(ASettings, 'TestsStaleUnits', True);
+  PutSetting(ASettings, 'CodeLensCoveredBy', False);
+  PutSetting(ASettings, 'OwnershipHints', True);
+  PutSetting(ASettings, 'OwnershipHintsOnlyProblems', True);
+  PutSetting(ASettings, 'TestsCoveredByDepth', 3);
+  PutSetting(ASettings, 'TestsCoveredByPrivate', True);
+  PutSetting(ASettings, 'CodeLensUntested', False);
+  PutSetting(ASettings, 'TestsUntestedWarnPercent', 75);
+  PutSetting(ASettings, 'TestsOnSave', True);
+  PutSetting(ASettings, 'TestsOnSaveMax', 12);
+  PutSetting(ASettings, 'TestsFailureAtAssert', False);
+  PutSetting(ASettings, 'TestsFailureInline', False);
   SetRoundTripTestWindow(ASettings);
   SetRoundTripBuild(ASettings);
   ASettings.StartProfiles := False;
-  ASettings.StartProfilesStatusField := False;
+  PutSetting(ASettings, 'StartProfilesStatusField', False);
 end;
 /// <summary>Setzt Befehle, Vorlagen und Tasten außerhalb des Debuggers für den Rundlauf.</summary>
 procedure SetRoundTripCommands(var ASettings: TAtlasPluginSettings);
 begin
-  ASettings.DialogsProjectOptionsSearch := False;
-  ASettings.BuildSearchPathDoctor := False;
-  ASettings.BuildConditionalSymbols := False;
-  ASettings.BuildObsoleteBranches := False;
-  ASettings.BuildMatrix := 'Debug|Win32, Release|Win64';
-  ASettings.BuildTwinEnabled := False;
-  ASettings.BuildTwinScript := 'C:\T\Build-Ide.ps1';
-  ASettings.BuildTwinTargets := 'Win64/Debug';
-  ASettings.BuildTwinWay := 'compiler';
-  ASettings.BuildTwinTests := '*.Tests';
-  ASettings.TodoList := False;
+  PutSetting(ASettings, 'DialogsProjectOptionsSearch', False);
+  PutSetting(ASettings, 'BuildSearchPathDoctor', False);
+  PutSetting(ASettings, 'BuildConditionalSymbols', False);
+  PutSetting(ASettings, 'BuildObsoleteBranches', False);
+  PutSetting(ASettings, 'BuildMatrix', 'Debug|Win32, Release|Win64');
+  PutSetting(ASettings, 'BuildTwinEnabled', False);
+  PutSetting(ASettings, 'BuildTwinScript', 'C:\T\Build-Ide.ps1');
+  PutSetting(ASettings, 'BuildTwinTargets', 'Win64/Debug');
+  PutSetting(ASettings, 'BuildTwinWay', 'compiler');
+  PutSetting(ASettings, 'BuildTwinTests', '*.Tests');
+  PutSetting(ASettings, 'TodoList', False);
   ASettings.MetricsReport := False;
   ASettings.TeamFile := False;
-  ASettings.McpBuild := False;
-  ASettings.AssistantsBanner := False;
-  ASettings.BaselineUpdate := False;
+  PutSetting(ASettings, 'McpBuild', False);
+  PutSetting(ASettings, 'AssistantsBanner', False);
+  PutSetting(ASettings, 'BaselineUpdate', False);
   ASettings.EditorKeysPriority := True;
   ASettings.SlashCommands := False;
   ASettings.Snippets := False;
@@ -609,75 +646,75 @@ end;
 /// <summary>Rundreise: Debug-Fenster, Logpunkte und Werte im Hover von der Vorgabe abweichend setzen.</summary>
 procedure SetRoundTripDebugWindows(var ASettings: TAtlasPluginSettings);
 begin
-  ASettings.DebugLogpointsRecordValues := False;
-  ASettings.DebugLogpointsRecordLimit := 500;
-  ASettings.DebugWhyHere := False;
-  ASettings.DebugWhyHereDepth := 6;
-  ASettings.DebugVariablesWindow := False;
-  ASettings.DebugVariablesSearchDepth := 5;
-  ASettings.DebugVariablesSearchLimit := 250;
-  ASettings.DebugVariablesScopedWatches := False;
-  ASettings.DebugObjectMarks := False;
-  ASettings.DebugParallelWatch := False;
-  ASettings.DebugPredictConditions := False;
-  ASettings.DebugPredictDimSkipped := False;
-  ASettings.DebugPredictLines := 40;
-  ASettings.DebugConditionBreakdown := False;
-  ASettings.DebugEditValues := False;
-  ASettings.DebugHoverExpand := False;
-  ASettings.DebugHoverChanges := False;
-  ASettings.DebugHoverMaxChildren := 250;
-  ASettings.DebugPinnedValues := False;
-  ASettings.DebugOwnCodeFolders := '  C:\Komponenten;D:\Lib ';
+  PutSetting(ASettings, 'DebugLogpointsRecordValues', False);
+  PutSetting(ASettings, 'DebugLogpointsRecordLimit', 500);
+  PutSetting(ASettings, 'DebugWhyHere', False);
+  PutSetting(ASettings, 'DebugWhyHereDepth', 6);
+  PutSetting(ASettings, 'DebugVariablesWindow', False);
+  PutSetting(ASettings, 'DebugVariablesSearchDepth', 5);
+  PutSetting(ASettings, 'DebugVariablesSearchLimit', 250);
+  PutSetting(ASettings, 'DebugVariablesScopedWatches', False);
+  PutSetting(ASettings, 'DebugObjectMarks', False);
+  PutSetting(ASettings, 'DebugParallelWatch', False);
+  PutSetting(ASettings, 'DebugPredictConditions', False);
+  PutSetting(ASettings, 'DebugPredictDimSkipped', False);
+  PutSetting(ASettings, 'DebugPredictLines', 40);
+  PutSetting(ASettings, 'DebugConditionBreakdown', False);
+  PutSetting(ASettings, 'DebugEditValues', False);
+  PutSetting(ASettings, 'DebugHoverExpand', False);
+  PutSetting(ASettings, 'DebugHoverChanges', False);
+  PutSetting(ASettings, 'DebugHoverMaxChildren', 250);
+  PutSetting(ASettings, 'DebugPinnedValues', False);
+  PutSetting(ASettings, 'DebugOwnCodeFolders', '  C:\Komponenten;D:\Lib ');
 end;
 
 /// <summary>Rundreise: Debugger, Befehle und Tasten von der Vorgabe abweichend setzen.</summary>
 procedure SetRoundTripDebug(var ASettings: TAtlasPluginSettings);
 begin
-  ASettings.TestDebug := False;
-  ASettings.TestBreakAtStart := False;
+  PutSetting(ASettings, 'TestDebug', False);
+  PutSetting(ASettings, 'TestBreakAtStart', False);
   ASettings.DebugHoverValues := False;
-  ASettings.DebugExplainUnavailable := False;
-  ASettings.DebugCompletionInDialogs := False;
-  ASettings.DebugEvaluateWindow := False;
-  ASettings.DebugEvaluateReplaceCtrlF7 := False;
-  ASettings.DebugEvaluateQualifyWith := False;
-  ASettings.DebugEvaluateDataSetTable := False;
-  ASettings.DebugEvaluateDataSetTablePageSize := 200;
-  ASettings.DebugEvaluateDataSetTableMoveCursor := 'always';
-  ASettings.DebugExplainAccessViolation := False;
-  ASettings.DebugExplainAccessViolationAllowCalls := True;
-  ASettings.DebugModuleOfAddress := False;
-  ASettings.DebugDeadlocks := False;
-  ASettings.DebugLeakReport := False;
-  ASettings.DebugLeakReportCompare := False;
-  ASettings.DebugLeakReportWindow := False;
-  ASettings.DebugParallelStacks := False;
-  ASettings.DebugCallStackWindow := False;
-  ASettings.DebugCallStackWindowEvaluateParams := False;
-  ASettings.DebugThreadsInSource := False;
-  ASettings.DebugThreadFreeze := True;
-  ASettings.DebugAsyncOrigin := True;
-  ASettings.DebugAsyncOriginMaxPerSite := 5;
-  ASettings.DebugParallelStacksWaitRoutines := 'TMonitor.Enter;MyLock.Acquire';
-  ASettings.DebugParallelStacksMaxThreads := 16;
-  ASettings.DebugExceptionHistory := False;
-  ASettings.DebugJustMyCode := False;
-  ASettings.DebugExceptionBanner := True;
-  ASettings.DebugExceptionBannerIgnoreAtLocation := False;
-  ASettings.DebugExceptionMessageRules := False;
-  ASettings.DebugExceptionRules := False;
-  ASettings.DebugInlineValues := False;
-  ASettings.DebugInlineValuesPerLine := 7;
-  ASettings.DebugMemoryTimeline := False;
-  ASettings.DebugMemoryTimelineIntervalMs := 2500;
-  ASettings.DebugProfiler := True;
-  ASettings.DebugProfilerIntervalMs := 25;
-  ASettings.DebugMemoryTimelineObjectCount := True;
+  PutSetting(ASettings, 'DebugExplainUnavailable', False);
+  PutSetting(ASettings, 'DebugCompletionInDialogs', False);
+  PutSetting(ASettings, 'DebugEvaluateWindow', False);
+  PutSetting(ASettings, 'DebugEvaluateReplaceCtrlF7', False);
+  PutSetting(ASettings, 'DebugEvaluateQualifyWith', False);
+  PutSetting(ASettings, 'DebugEvaluateDataSetTable', False);
+  PutSetting(ASettings, 'DebugEvaluateDataSetTablePageSize', 200);
+  PutSetting(ASettings, 'DebugEvaluateDataSetTableMoveCursor', 'always');
+  PutSetting(ASettings, 'DebugExplainAccessViolation', False);
+  PutSetting(ASettings, 'DebugExplainAccessViolationAllowCalls', True);
+  PutSetting(ASettings, 'DebugModuleOfAddress', False);
+  PutSetting(ASettings, 'DebugDeadlocks', False);
+  PutSetting(ASettings, 'DebugLeakReport', False);
+  PutSetting(ASettings, 'DebugLeakReportCompare', False);
+  PutSetting(ASettings, 'DebugLeakReportWindow', False);
+  PutSetting(ASettings, 'DebugParallelStacks', False);
+  PutSetting(ASettings, 'DebugCallStackWindow', False);
+  PutSetting(ASettings, 'DebugCallStackWindowEvaluateParams', False);
+  PutSetting(ASettings, 'DebugThreadsInSource', False);
+  PutSetting(ASettings, 'DebugThreadFreeze', True);
+  PutSetting(ASettings, 'DebugAsyncOrigin', True);
+  PutSetting(ASettings, 'DebugAsyncOriginMaxPerSite', 5);
+  PutSetting(ASettings, 'DebugParallelStacksWaitRoutines', 'TMonitor.Enter;MyLock.Acquire');
+  PutSetting(ASettings, 'DebugParallelStacksMaxThreads', 16);
+  PutSetting(ASettings, 'DebugExceptionHistory', False);
+  PutSetting(ASettings, 'DebugJustMyCode', False);
+  PutSetting(ASettings, 'DebugExceptionBanner', True);
+  PutSetting(ASettings, 'DebugExceptionBannerIgnoreAtLocation', False);
+  PutSetting(ASettings, 'DebugExceptionMessageRules', False);
+  PutSetting(ASettings, 'DebugExceptionRules', False);
+  PutSetting(ASettings, 'DebugInlineValues', False);
+  PutSetting(ASettings, 'DebugInlineValuesPerLine', 7);
+  PutSetting(ASettings, 'DebugMemoryTimeline', False);
+  PutSetting(ASettings, 'DebugMemoryTimelineIntervalMs', 2500);
+  PutSetting(ASettings, 'DebugProfiler', True);
+  PutSetting(ASettings, 'DebugProfilerIntervalMs', 25);
+  PutSetting(ASettings, 'DebugMemoryTimelineObjectCount', True);
   ASettings.DebugNote := False;
-  ASettings.DebugNoteSaveFile := False;
-  ASettings.DebugCloseOpenedFiles := 'AUTO';
-  ASettings.DebugPreviewTab := True;
+  PutSetting(ASettings, 'DebugNoteSaveFile', False);
+  PutSetting(ASettings, 'DebugCloseOpenedFiles', 'AUTO');
+  PutSetting(ASettings, 'DebugPreviewTab', True);
   SetRoundTripDebugWindows(ASettings);
   SetRoundTripCommands(ASettings);
 end;
@@ -695,7 +732,7 @@ begin
   ASettings.DiagnosticsHangGuardThresholdMs := 2500;
   ASettings.DiagnosticsHandleWarnPercent := 60;
   ASettings.DiagnosticsPackageLoadTimes := False;
-  ASettings.BuildReloadPackages := True;
+  PutSetting(ASettings, 'BuildReloadPackages', True);
   ASettings.ServerStatusWindow := False;
   ASettings.SetupChecklist := False;
   ASettings.SetupChecklistSeen := True;
@@ -721,20 +758,20 @@ begin
   ASettings.UpdatesChannel := 'prerelease';
   ASettings.UpdatesNewModules := 'skip';
   ASettings.HelpEnabled := False;
-  ASettings.HelpSource := TAtlasPluginSettings.cHelpSourceLocal;
-  ASettings.HelpDocBrowser := False;
-  ASettings.HelpDocBrowserLinkWithEditor := True;
-  ASettings.HelpDocBrowserVisibility := TAtlasPluginSettings.cDocVisibilityProtected;
-  ASettings.DocBrowserWindowPlaced := True;
-  ASettings.DocBrowserByFolder := True;
+  PutSetting(ASettings, 'HelpSource', TAtlasHelpShellSettings.cHelpSourceLocal);
+  PutSetting(ASettings, 'HelpDocBrowser', False);
+  PutSetting(ASettings, 'HelpDocBrowserLinkWithEditor', True);
+  PutSetting(ASettings, 'HelpDocBrowserMembers', TAtlasDocBrowserSettings.cDocVisibilityProtected);
+  PutSetting(ASettings, 'DocBrowserWindowPlaced', True);
+  PutSetting(ASettings, 'DocBrowserByFolder', True);
   ASettings.DiagnosticsEditionCheck := False;
   ASettings.EditionNoticeShown := True;
   ASettings.BugReportAnonymize := False;
   ASettings.LogNames := True;
   ASettings.ProblemsMessageList := True;
   ASettings.PairOwners := False;
-  ASettings.PairGuideWidth := 3;
-  ASettings.PairGuideOpacity := 80;
+  PutSetting(ASettings, 'PairGuideWidth', 3);
+  PutSetting(ASettings, 'PairGuideOpacity', 80);
   ASettings.PairColorsDark := '#112233, #445566,#778899,#aabbcc,#DDEEFF';
   ASettings.NestedRoutines := 'color';
   ASettings.NestedRoutineBand := True;
@@ -743,57 +780,57 @@ end;
 /// <summary>Rundreise: Test aus dem Debug-Halt, Vergleich, Fenster „Atlas-Tests“ und Testlisten gelesen.</summary>
 procedure AssertRoundTripTestWindow(const ALoaded: TAtlasPluginSettings);
 begin
-  Assert.IsFalse(ALoaded.TestsFromDebugStop, 'tests.fromDebugStop (#1873)');
-  Assert.IsFalse(ALoaded.TestsFromDebugStopFields, 'tests.fromDebugStop.fields (#1873)');
-  Assert.IsTrue(ALoaded.TestsFromDebugStopProperties, 'tests.fromDebugStop.properties (#1873)');
-  Assert.AreEqual(7, ALoaded.TestsFromDebugStopMaxArray, 'tests.fromDebugStop.maxArray (#1873)');
-  Assert.IsFalse(ALoaded.TestsCompare, 'tests.compare (#1779)');
-  Assert.IsFalse(ALoaded.TestsCompareFormat, 'tests.compare.format (#1779)');
-  Assert.IsFalse(ALoaded.TestsCaseTable, 'tests.testCaseTable (#1879)');
-  Assert.IsFalse(ALoaded.TestsBoundaryCases, 'tests.boundaryCases (#2173)');
-  Assert.AreEqual(7, ALoaded.TestsBoundaryMax, 'tests.boundaryCases.maxCases (#2173)');
-  Assert.IsFalse(ALoaded.TestsApprovalFiles, 'tests.approvalFiles (#1881)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsFromDebugStop'), 'tests.fromDebugStop (#1873)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsFromDebugStopFields'), 'tests.fromDebugStop.fields (#1873)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'TestsFromDebugStopProperties'), 'tests.fromDebugStop.properties (#1873)');
+  Assert.AreEqual(7, NumberSetting(ALoaded, 'TestsFromDebugStopMaxArray'), 'tests.fromDebugStop.maxArray (#1873)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsCompare'), 'tests.compare (#1779)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsCompareFormat'), 'tests.compare.format (#1779)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsCaseTable'), 'tests.testCaseTable (#1879)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsBoundaryCases'), 'tests.boundaryCases (#2173)');
+  Assert.AreEqual(7, NumberSetting(ALoaded, 'TestsBoundaryMax'), 'tests.boundaryCases.maxCases (#2173)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsApprovalFiles'), 'tests.approvalFiles (#1881)');
   Assert.IsFalse(ALoaded.TestsShowDuration, 'tests.showDuration (#1772)');
-  Assert.IsFalse(ALoaded.TestsWindow, 'tests.window (#1776)');
-  Assert.IsFalse(ALoaded.TestsWindowOnFailure, 'tests.window.openOnFailure (#2467)');
-  Assert.IsTrue(ALoaded.TestsFailedFirst, 'tests.failedFirst (#2401)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsWindow'), 'tests.window (#1776)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsWindowOnFailure'), 'tests.window.openOnFailure (#2467)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'TestsFailedFirst'), 'tests.failedFirst (#2401)');
   Assert.IsFalse(ALoaded.TestsLists, 'tests.lists (#2167)');
   Assert.AreEqual(0, ALoaded.TestsListsRunKey, 'tests.lists.runKey (#2167)');
-  Assert.AreEqual(1000, ALoaded.TestsSlowMs, 'tests.slowMs (#1772)');
-  Assert.AreEqual(120, ALoaded.TestsTestTimeoutSec, 'tests.testTimeoutSec (#2397)');
-  Assert.IsFalse(ALoaded.TestsLeaks, 'tests.leaks (#1774)');
-  Assert.AreEqual(50, ALoaded.TestsRepeatCount, 'tests.repeat.count (#1782)');
-  Assert.IsFalse(ALoaded.TestsFlaky, 'tests.flaky (#1773)');
-  Assert.AreEqual(20, ALoaded.TestsFlakyRuns, 'tests.flaky.runs (#1773)');
-  Assert.AreEqual(12, ALoaded.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
-  Assert.IsFalse(ALoaded.TestsRunChanges, 'tests.runChanges (#2404)');
-  Assert.IsTrue(ALoaded.TestsGroupByCause, 'tests.groupByCause (#2402)');
-  Assert.IsFalse(ALoaded.TestsSlowdown, 'tests.slowdown (#2398)');
-  Assert.AreEqual(5, ALoaded.TestsSlowdownFactor, 'tests.slowdown.factor (#2398)');
-  Assert.AreEqual(120, ALoaded.TestsSlowdownMinMs, 'tests.slowdown.minMs (#2398)');
-  Assert.IsFalse(ALoaded.TestsBisect, 'tests.bisect (#2400)');
-  Assert.AreEqual(2, ALoaded.TestsBisectRepeats, 'tests.bisect.repeats (#2400)');
-  Assert.IsTrue(ALoaded.TestsMutation, 'tests.mutation (#1460)');
-  Assert.IsFalse(ALoaded.TestsMutationMarks, 'tests.mutation.marks (#1460)');
-  Assert.IsFalse(ALoaded.TestsMutationSuggest, 'tests.mutation.suggest (#2406)');
-  Assert.AreEqual(30, ALoaded.TestsMutationTimeoutSec, 'tests.mutation.timeoutSec (#1460)');
-  Assert.AreEqual('boundary, not', ALoaded.TestsMutationOperators, 'tests.mutation.operators (#1460)');
-  Assert.AreEqual('all', ALoaded.TestsMutationTests, 'tests.mutation.tests (#2399)');
+  Assert.AreEqual(1000, NumberSetting(ALoaded, 'TestsSlowMs'), 'tests.slowMs (#1772)');
+  Assert.AreEqual(120, NumberSetting(ALoaded, 'TestsTestTimeoutSec'), 'tests.testTimeoutSec (#2397)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsLeaks'), 'tests.leaks (#1774)');
+  Assert.AreEqual(50, NumberSetting(ALoaded, 'TestsRepeatCount'), 'tests.repeat.count (#1782)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsFlaky'), 'tests.flaky (#1773)');
+  Assert.AreEqual(20, NumberSetting(ALoaded, 'TestsFlakyRuns'), 'tests.flaky.runs (#1773)');
+  Assert.AreEqual(12, NumberSetting(ALoaded, 'TestsBenchmarkRuns'), 'tests.benchmark.runs (#2622)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsRunChanges'), 'tests.runChanges (#2404)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'TestsGroupByCause'), 'tests.groupByCause (#2402)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsSlowdown'), 'tests.slowdown (#2398)');
+  Assert.AreEqual(5, NumberSetting(ALoaded, 'TestsSlowdownFactor'), 'tests.slowdown.factor (#2398)');
+  Assert.AreEqual(120, NumberSetting(ALoaded, 'TestsSlowdownMinMs'), 'tests.slowdown.minMs (#2398)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsBisect'), 'tests.bisect (#2400)');
+  Assert.AreEqual(2, NumberSetting(ALoaded, 'TestsBisectRepeats'), 'tests.bisect.repeats (#2400)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'TestsMutation'), 'tests.mutation (#1460)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsMutationMarks'), 'tests.mutation.marks (#1460)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsMutationSuggest'), 'tests.mutation.suggest (#2406)');
+  Assert.AreEqual(30, NumberSetting(ALoaded, 'TestsMutationTimeoutSec'), 'tests.mutation.timeoutSec (#1460)');
+  Assert.AreEqual('boundary, not', TextSetting(ALoaded, 'TestsMutationOperators'), 'tests.mutation.operators (#1460)');
+  Assert.AreEqual('all', TextSetting(ALoaded, 'TestsMutationTests'), 'tests.mutation.tests (#2399)');
 end;
 
 /// <summary>Rundreise: Build gelesen.</summary>
 procedure AssertRoundTripBuild(const ALoaded: TAtlasPluginSettings);
 begin
-  Assert.IsTrue(ALoaded.BuildZeroHints);
-  Assert.IsFalse(ALoaded.ShowInterfaceCost, 'build.showInterfaceCost (#554)');
-  Assert.IsFalse(ALoaded.BuildCompilerSwitches);
-  Assert.IsTrue(ALoaded.BuildSwitchesInStatusBar);
-  Assert.IsFalse(ALoaded.BuildDimFollowUpErrors, 'build.dimFollowUpErrors (#560)');
-  Assert.IsFalse(ALoaded.BuildErrorInsightCheck, 'build.errorInsightCheck (#567)');
-  Assert.IsTrue(ALoaded.BuildErrorInsightOffered, 'build.errorInsightOffered (#567)');
-  Assert.IsFalse(ALoaded.BuildRuleGaps, 'build.ruleGaps (#3933)');
-  Assert.AreEqual('900x600', ALoaded.BuildRuleGapsSize, 'build.ruleGapsSize (#3933)');
-  Assert.IsFalse(ALoaded.BuildInternalErrorHelp, 'build.internalErrorHelp (#566)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'BuildZeroHints'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'ShowInterfaceCost'), 'build.showInterfaceCost (#554)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildCompilerSwitches'));
+  Assert.IsTrue(FlagSetting(ALoaded, 'BuildSwitchesInStatusBar'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildDimFollowUpErrors'), 'build.dimFollowUpErrors (#560)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildErrorInsightCheck'), 'build.errorInsightCheck (#567)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'BuildErrorInsightOffered'), 'build.errorInsightOffered (#567)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildRuleGaps'), 'build.ruleGaps (#3933)');
+  Assert.AreEqual('900x600', TextSetting(ALoaded, 'BuildRuleGapsSize'), 'build.ruleGapsSize (#3933)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildInternalErrorHelp'), 'build.internalErrorHelp (#566)');
 end;
 
 /// <summary>Rundreise: Editor, Code Lens und Tests gelesen, dazu den Build.</summary>
@@ -801,14 +838,14 @@ procedure AssertRoundTripEditor(const ALoaded: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ALoaded.Enabled);
   Assert.AreEqual(14, ALoaded.VisibleRows);
-  Assert.AreEqual(500, ALoaded.ListWidth);
-  Assert.AreEqual(400, ALoaded.PanelWidth);
-  Assert.IsTrue(ALoaded.PanelCollapsed);
-  Assert.IsFalse(ALoaded.Learning);
+  Assert.AreEqual(500, NumberSetting(ALoaded, 'ListWidth'));
+  Assert.AreEqual(400, NumberSetting(ALoaded, 'PanelWidth'));
+  Assert.IsTrue(FlagSetting(ALoaded, 'PanelCollapsed'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'Learning'));
   Assert.IsFalse(ALoaded.Favorites, 'Favoriten abschaltbar (#458)');
   Assert.IsFalse(ALoaded.Notes, 'Notizen abschaltbar (#545)');
   Assert.IsFalse(ALoaded.BookmarksNamed, 'Benannte Lesezeichen abschaltbar (#622)');
-  Assert.IsTrue(ALoaded.BookmarksShared, 'Lesezeichen für das Team (#622)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'BookmarksShared'), 'Lesezeichen für das Team (#622)');
   Assert.AreEqual($C04C, ALoaded.BookmarkKey);
   Assert.IsTrue(ALoaded.Preview);
   Assert.IsFalse(ALoaded.OpenForEdits);
@@ -821,62 +858,62 @@ begin
   Assert.AreEqual(0, ALoaded.MethodToggleUpKey, '0 = keine Taste');
   Assert.AreEqual($C044, ALoaded.MethodToggleDownKey);
   Assert.AreEqual($6054, ALoaded.TestUnitKey);
-  Assert.IsFalse(ALoaded.CodeLensTestUnit);
+  Assert.IsFalse(FlagSetting(ALoaded, 'CodeLensTestUnit'));
   Assert.IsFalse(ALoaded.CodeLensMetrics);
-  Assert.IsFalse(ALoaded.CodeLensTests);
+  Assert.IsFalse(FlagSetting(ALoaded, 'CodeLensTests'));
   Assert.IsFalse(ALoaded.TestCoverage, 'tests.coverage (#275)');
-  Assert.IsFalse(ALoaded.TestCoverageBranches, 'tests.coverage.branches (#2617)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestCoverageBranches'), 'tests.coverage.branches (#2617)');
   Assert.AreEqual('days', ALoaded.ProblemsNewCodeBase, 'problems.newCode.base (#2405)');
   Assert.AreEqual(14, ALoaded.ProblemsNewCodeDays, 'problems.newCode.days (#2405)');
-  Assert.AreEqual(12, ALoaded.TestsProfileWideUnits, 'tests.profile.wideUnits (#2627)');
+  Assert.AreEqual(12, NumberSetting(ALoaded, 'TestsProfileWideUnits'), 'tests.profile.wideUnits (#2627)');
   Assert.IsFalse(ALoaded.TestRun);
-  Assert.IsTrue(ALoaded.TestsAfterBuild);
-  Assert.IsFalse(ALoaded.TestsBuildFirst);
-  Assert.IsFalse(ALoaded.TestsStale, 'tests.stale (#1770)');
-  Assert.IsTrue(ALoaded.TestsStaleUnits, 'tests.stale.units (#1770)');
-  Assert.IsFalse(ALoaded.CodeLensCoveredBy, 'codeLens.coveredBy (#1778)');
-  Assert.IsTrue(ALoaded.OwnershipHints, 'editor.ownershipHints (#1877)');
-  Assert.IsTrue(ALoaded.OwnershipHintsOnlyProblems, 'editor.ownershipHints.onlyProblems (#1877)');
-  Assert.AreEqual(3, ALoaded.TestsCoveredByDepth, 'tests.coveredBy.depth (#1778)');
-  Assert.IsTrue(ALoaded.TestsCoveredByPrivate, 'tests.coveredBy.private (#1778)');
-  Assert.IsFalse(ALoaded.CodeLensUntested, 'codeLens.untested (#1783)');
-  Assert.AreEqual(75, ALoaded.TestsUntestedWarnPercent, 'tests.untested.warnPercent (#1783)');
-  Assert.IsTrue(ALoaded.TestsOnSave, 'tests.onSave (#1775)');
-  Assert.AreEqual(12, ALoaded.TestsOnSaveMax, 'tests.onSave.max (#1775)');
-  Assert.IsFalse(ALoaded.TestsFailureAtAssert, 'tests.failureAtAssert (#1771)');
-  Assert.IsFalse(ALoaded.TestsFailureInline, 'tests.failureInline (#1771)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'TestsAfterBuild'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsBuildFirst'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsStale'), 'tests.stale (#1770)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'TestsStaleUnits'), 'tests.stale.units (#1770)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'CodeLensCoveredBy'), 'codeLens.coveredBy (#1778)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'OwnershipHints'), 'editor.ownershipHints (#1877)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'OwnershipHintsOnlyProblems'), 'editor.ownershipHints.onlyProblems (#1877)');
+  Assert.AreEqual(3, NumberSetting(ALoaded, 'TestsCoveredByDepth'), 'tests.coveredBy.depth (#1778)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'TestsCoveredByPrivate'), 'tests.coveredBy.private (#1778)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'CodeLensUntested'), 'codeLens.untested (#1783)');
+  Assert.AreEqual(75, NumberSetting(ALoaded, 'TestsUntestedWarnPercent'), 'tests.untested.warnPercent (#1783)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'TestsOnSave'), 'tests.onSave (#1775)');
+  Assert.AreEqual(12, NumberSetting(ALoaded, 'TestsOnSaveMax'), 'tests.onSave.max (#1775)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsFailureAtAssert'), 'tests.failureAtAssert (#1771)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestsFailureInline'), 'tests.failureInline (#1771)');
   AssertRoundTripTestWindow(ALoaded);
   AssertRoundTripBuild(ALoaded);
   Assert.IsFalse(ALoaded.StartProfiles);
-  Assert.IsFalse(ALoaded.StartProfilesStatusField);
+  Assert.IsFalse(FlagSetting(ALoaded, 'StartProfilesStatusField'));
 end;
 /// <summary>Prüft die von SetRoundTripCommands gesetzten Werte nach dem Rundlauf.</summary>
 procedure AssertRoundTripCommands(const ALoaded: TAtlasPluginSettings);
 begin
-  Assert.IsFalse(ALoaded.DialogsProjectOptionsSearch, 'dialogs.projectOptionsSearch (#792)');
-  Assert.IsFalse(ALoaded.BuildSearchPathDoctor, 'build.searchPathDoctor (#2624)');
-  Assert.IsFalse(ALoaded.BuildConditionalSymbols, 'build.conditionalSymbols (#572)');
-  Assert.IsFalse(ALoaded.BuildObsoleteBranches, 'build.obsoleteBranches (#574)');
-  Assert.IsFalse(ALoaded.BuildInterfaceChangeCost, 'build.interfaceChangeCost (#2636)');
-  Assert.AreEqual('Debug|Win32, Release|Win64', ALoaded.BuildMatrix, 'build.matrix (#553)');
-  Assert.IsFalse(ALoaded.BuildTwinEnabled, 'build.twin.enabled (#2303)');
-  Assert.AreEqual('C:\T\Build-Ide.ps1', ALoaded.BuildTwinScript, 'build.twin.script (#2303)');
-  Assert.AreEqual('Win64/Debug', ALoaded.BuildTwinTargets, 'build.twin.targets (#2303)');
-  Assert.AreEqual('compiler', ALoaded.BuildTwinWay, 'build.twin.way (#2303)');
-  Assert.AreEqual('*.Tests', ALoaded.BuildTwinTests, 'build.twin.tests (#2303)');
-  Assert.IsFalse(ALoaded.TodoList);
+  Assert.IsFalse(FlagSetting(ALoaded, 'DialogsProjectOptionsSearch'), 'dialogs.projectOptionsSearch (#792)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildSearchPathDoctor'), 'build.searchPathDoctor (#2624)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildConditionalSymbols'), 'build.conditionalSymbols (#572)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildObsoleteBranches'), 'build.obsoleteBranches (#574)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildInterfaceChangeCost'), 'build.interfaceChangeCost (#2636)');
+  Assert.AreEqual('Debug|Win32, Release|Win64', TextSetting(ALoaded, 'BuildMatrix'), 'build.matrix (#553)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'BuildTwinEnabled'), 'build.twin.enabled (#2303)');
+  Assert.AreEqual('C:\T\Build-Ide.ps1', TextSetting(ALoaded, 'BuildTwinScript'), 'build.twin.script (#2303)');
+  Assert.AreEqual('Win64/Debug', TextSetting(ALoaded, 'BuildTwinTargets'), 'build.twin.targets (#2303)');
+  Assert.AreEqual('compiler', TextSetting(ALoaded, 'BuildTwinWay'), 'build.twin.way (#2303)');
+  Assert.AreEqual('*.Tests', TextSetting(ALoaded, 'BuildTwinTests'), 'build.twin.tests (#2303)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TodoList'));
   Assert.IsFalse(ALoaded.MetricsReport);
   Assert.IsFalse(ALoaded.TeamFile);
-  Assert.IsFalse(ALoaded.McpBuild);
-  Assert.IsFalse(ALoaded.AssistantsBanner);
-  Assert.IsFalse(ALoaded.BaselineUpdate);
+  Assert.IsFalse(FlagSetting(ALoaded, 'McpBuild'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'AssistantsBanner'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'BaselineUpdate'));
   Assert.IsTrue(ALoaded.EditorKeysPriority);
   Assert.IsFalse(ALoaded.SlashCommands);
   Assert.IsFalse(ALoaded.Snippets);
   Assert.IsFalse(ALoaded.ImportIdeTemplates);
   Assert.IsFalse(ALoaded.PairOwners);
-  Assert.AreEqual(3, ALoaded.PairGuideWidth);
-  Assert.AreEqual(80, ALoaded.PairGuideOpacity);
+  Assert.AreEqual(3, NumberSetting(ALoaded, 'PairGuideWidth'));
+  Assert.AreEqual(80, NumberSetting(ALoaded, 'PairGuideOpacity'));
   Assert.AreEqual('#112233,#445566,#778899,#AABBCC,#DDEEFF', ALoaded.PairColorsDark, 'einheitlich geschrieben');
   Assert.AreEqual('color', ALoaded.NestedRoutines);
   Assert.IsTrue(ALoaded.NestedRoutineBand);
@@ -887,76 +924,82 @@ end;
 /// <summary>Rundreise: Debug-Fenster, Logpunkte und Werte im Hover gelesen.</summary>
 procedure AssertRoundTripDebugWindows(const ALoaded: TAtlasPluginSettings);
 begin
-  Assert.IsFalse(ALoaded.DebugLogpointsRecordValues, 'debug.logpoints.recordValues (#2552)');
-  Assert.AreEqual(500, ALoaded.DebugLogpointsRecordLimit, 'debug.logpoints.recordLimit (#2552)');
-  Assert.IsFalse(ALoaded.DebugWhyHere, 'debug.whyHere (#1878)');
-  Assert.AreEqual(6, ALoaded.DebugWhyHereDepth, 'debug.whyHere.depth (#1878)');
-  Assert.IsFalse(ALoaded.DebugVariablesWindow, 'debug.variablesWindow (#853)');
-  Assert.AreEqual(5, ALoaded.DebugVariablesSearchDepth, 'debug.variablesWindow.searchDepth (#853)');
-  Assert.AreEqual(250, ALoaded.DebugVariablesSearchLimit, 'debug.variablesWindow.searchLimit (#853)');
-  Assert.IsFalse(ALoaded.DebugVariablesScopedWatches, 'debug.variablesWindow.scopedWatches (#2550)');
-  Assert.IsFalse(ALoaded.DebugObjectMarks, 'debug.objectMarks (#839)');
-  Assert.IsFalse(ALoaded.DebugParallelWatch, 'debug.parallelWatch (#866)');
-  Assert.IsFalse(ALoaded.DebugPredictConditions, 'debug.predictConditions (#2169)');
-  Assert.IsFalse(ALoaded.DebugPredictDimSkipped, 'debug.predictConditions.dimSkipped (#2169)');
-  Assert.AreEqual(40, ALoaded.DebugPredictLines, 'debug.predictConditions.lines (#2169)');
-  Assert.IsFalse(ALoaded.DebugConditionBreakdown, 'debug.conditionBreakdown (#3927)');
-  Assert.IsFalse(ALoaded.DebugEditValues, 'debug.editValues (#868)');
-  Assert.IsFalse(ALoaded.DebugHoverExpand, 'debug.hoverExpand (#895)');
-  Assert.IsFalse(ALoaded.DebugHoverChanges, 'debug.hoverChanges (#895)');
-  Assert.AreEqual(250, ALoaded.DebugHoverMaxChildren, 'debug.hoverMaxChildren (#895)');
-  Assert.IsFalse(ALoaded.DebugPinnedValues, 'debug.pinnedValues (#526)');
-  Assert.AreEqual('C:\Komponenten;D:\Lib', ALoaded.DebugOwnCodeFolders, 'debug.ownCodeFolders ohne Leerraum (#578)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugLogpointsRecordValues'), 'debug.logpoints.recordValues (#2552)');
+  Assert.AreEqual(500, NumberSetting(ALoaded, 'DebugLogpointsRecordLimit'), 'debug.logpoints.recordLimit (#2552)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugWhyHere'), 'debug.whyHere (#1878)');
+  Assert.AreEqual(6, NumberSetting(ALoaded, 'DebugWhyHereDepth'), 'debug.whyHere.depth (#1878)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugVariablesWindow'), 'debug.variablesWindow (#853)');
+  Assert.AreEqual(5, NumberSetting(ALoaded, 'DebugVariablesSearchDepth'), 'debug.variablesWindow.searchDepth (#853)');
+  Assert.AreEqual(250, NumberSetting(ALoaded, 'DebugVariablesSearchLimit'), 'debug.variablesWindow.searchLimit (#853)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugVariablesScopedWatches'), 'debug.variablesWindow.scopedWatches (#2550)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugObjectMarks'), 'debug.objectMarks (#839)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugParallelWatch'), 'debug.parallelWatch (#866)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugPredictConditions'), 'debug.predictConditions (#2169)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugPredictDimSkipped'), 'debug.predictConditions.dimSkipped (#2169)');
+  Assert.AreEqual(40, NumberSetting(ALoaded, 'DebugPredictLines'), 'debug.predictConditions.lines (#2169)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugConditionBreakdown'), 'debug.conditionBreakdown (#3927)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugEditValues'), 'debug.editValues (#868)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugHoverExpand'), 'debug.hoverExpand (#895)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugHoverChanges'), 'debug.hoverChanges (#895)');
+  Assert.AreEqual(250, NumberSetting(ALoaded, 'DebugHoverMaxChildren'), 'debug.hoverMaxChildren (#895)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugPinnedValues'), 'debug.pinnedValues (#526)');
+  Assert.AreEqual('C:\Komponenten;D:\Lib', TextSetting(ALoaded, 'DebugOwnCodeFolders'),
+    'debug.ownCodeFolders ohne Leerraum (#578)');
 end;
 
 /// <summary>Rundreise: Debugger, Befehle und Blocklinien gelesen.</summary>
 procedure AssertRoundTripDebug(const ALoaded: TAtlasPluginSettings);
 begin
-  Assert.IsFalse(ALoaded.TestDebug, 'Test debuggen (#585)');
-  Assert.IsFalse(ALoaded.TestBreakAtStart, 'debug.testBreakAtStart (#585)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestDebug'), 'Test debuggen (#585)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'TestBreakAtStart'), 'debug.testBreakAtStart (#585)');
   Assert.IsFalse(ALoaded.DebugHoverValues, 'debug.hoverValues (#891)');
-  Assert.IsFalse(ALoaded.DebugExplainUnavailable, 'debug.explainUnavailable (#840)');
-  Assert.IsFalse(ALoaded.DebugCompletionInDialogs, 'debug.completionInDialogs (#538)');
-  Assert.IsFalse(ALoaded.DebugEvaluateWindow, 'debug.evaluateWindow (#784)');
-  Assert.IsFalse(ALoaded.DebugEvaluateReplaceCtrlF7, 'debug.evaluateWindow.replaceCtrlF7 (#784)');
-  Assert.IsFalse(ALoaded.DebugEvaluateQualifyWith, 'debug.evaluateWindow.qualifyWith (#3491)');
-  Assert.IsFalse(ALoaded.DebugEvaluateDataSetTable, 'debug.evaluateWindow.dataSetTable (#3024)');
-  Assert.AreEqual(200, ALoaded.DebugEvaluateDataSetTablePageSize, 'dataSetTable.pageSize (#3024)');
-  Assert.AreEqual('always', ALoaded.DebugEvaluateDataSetTableMoveCursor, 'dataSetTable.moveCursor (#3024)');
-  Assert.IsFalse(ALoaded.DebugExplainAccessViolation, 'debug.explainAccessViolation (#865)');
-  Assert.IsTrue(ALoaded.DebugExplainAccessViolationAllowCalls, 'debug.explainAccessViolation.allowCalls (#865)');
-  Assert.AreEqual('TMonitor.Enter;MyLock.Acquire', ALoaded.DebugParallelStacksWaitRoutines);
-  Assert.AreEqual(16, ALoaded.DebugParallelStacksMaxThreads);
-  Assert.IsTrue(ALoaded.DebugThreadFreeze, 'debug.threadFreeze (#852)');
-  Assert.IsTrue(ALoaded.DebugAsyncOrigin, 'debug.asyncOrigin (#859)');
-  Assert.AreEqual(5, ALoaded.DebugAsyncOriginMaxPerSite);
-  Assert.IsFalse(ALoaded.DebugThreadsInSource, 'debug.threadsInSource (#852)');
-  Assert.IsFalse(ALoaded.DebugParallelStacks, 'debug.parallelStacks (#837)');
-  Assert.IsFalse(ALoaded.DebugCallStackWindow, 'debug.callStackWindow (#843)');
-  Assert.IsFalse(ALoaded.DebugCallStackWindowEvaluateParams, 'debug.callStackWindow.evaluateParams (#843)');
-  Assert.IsFalse(ALoaded.DebugDeadlocks, 'debug.deadlocks (#587)');
-  Assert.IsFalse(ALoaded.DebugLeakReport, 'debug.leakReport (#1875)');
-  Assert.IsFalse(ALoaded.DebugLeakReportCompare, 'debug.leakReport.compare (#1875)');
-  Assert.IsFalse(ALoaded.DebugLeakReportWindow, 'debug.leakReport.window (#1875)');
-  Assert.IsFalse(ALoaded.DebugModuleOfAddress, 'debug.moduleOfAddress (#1820)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugExplainUnavailable'), 'debug.explainUnavailable (#840)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugCompletionInDialogs'), 'debug.completionInDialogs (#538)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugEvaluateWindow'), 'debug.evaluateWindow (#784)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugEvaluateReplaceCtrlF7'), 'debug.evaluateWindow.replaceCtrlF7 (#784)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugEvaluateQualifyWith'), 'debug.evaluateWindow.qualifyWith (#3491)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugEvaluateDataSetTable'), 'debug.evaluateWindow.dataSetTable (#3024)');
+  Assert.AreEqual(200, NumberSetting(ALoaded, 'DebugEvaluateDataSetTablePageSize'), 'dataSetTable.pageSize (#3024)');
+  Assert.AreEqual('always', TextSetting(ALoaded, 'DebugEvaluateDataSetTableMoveCursor'),
+    'dataSetTable.moveCursor (#3024)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugExplainAccessViolation'), 'debug.explainAccessViolation (#865)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'DebugExplainAccessViolationAllowCalls'),
+    'debug.explainAccessViolation.allowCalls (#865)');
+  Assert.AreEqual('TMonitor.Enter;MyLock.Acquire', TextSetting(ALoaded, 'DebugParallelStacksWaitRoutines'));
+  Assert.AreEqual(16, NumberSetting(ALoaded, 'DebugParallelStacksMaxThreads'));
+  Assert.IsTrue(FlagSetting(ALoaded, 'DebugThreadFreeze'), 'debug.threadFreeze (#852)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'DebugAsyncOrigin'), 'debug.asyncOrigin (#859)');
+  Assert.AreEqual(5, NumberSetting(ALoaded, 'DebugAsyncOriginMaxPerSite'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugThreadsInSource'), 'debug.threadsInSource (#852)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugParallelStacks'), 'debug.parallelStacks (#837)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugCallStackWindow'), 'debug.callStackWindow (#843)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugCallStackWindowEvaluateParams'),
+    'debug.callStackWindow.evaluateParams (#843)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugDeadlocks'), 'debug.deadlocks (#587)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugLeakReport'), 'debug.leakReport (#1875)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugLeakReportCompare'), 'debug.leakReport.compare (#1875)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugLeakReportWindow'), 'debug.leakReport.window (#1875)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugModuleOfAddress'), 'debug.moduleOfAddress (#1820)');
 
-  Assert.IsFalse(ALoaded.DebugExceptionHistory, 'debug.exceptionHistory (#517)');
-  Assert.IsFalse(ALoaded.DebugJustMyCode, 'debug.justMyCode (#578)');
-  Assert.IsTrue(ALoaded.DebugExceptionBanner, 'debug.exceptionBanner (#783)');
-  Assert.IsFalse(ALoaded.DebugExceptionBannerIgnoreAtLocation, 'debug.exceptionBanner.ignoreAtLocation (#783)');
-  Assert.IsFalse(ALoaded.DebugExceptionMessageRules, 'debug.exceptionMessageRules (#2549)');
-  Assert.IsFalse(ALoaded.DebugExceptionRules, 'debug.exceptionRules (#838)');
-  Assert.IsFalse(ALoaded.DebugInlineValues, 'debug.inlineValues (#508)');
-  Assert.AreEqual(7, ALoaded.DebugInlineValuesPerLine, 'debug.inlineValuesPerLine (#508)');
-  Assert.IsFalse(ALoaded.DebugMemoryTimeline, 'debug.memoryTimeline (#858)');
-  Assert.AreEqual(2500, ALoaded.DebugMemoryTimelineIntervalMs, 'debug.memoryTimeline.intervalMs (#858)');
-  Assert.IsTrue(ALoaded.DebugProfiler, 'debug.profiler (#2057)');
-  Assert.AreEqual(25, ALoaded.DebugProfilerIntervalMs, 'debug.profiler.intervalMs (#2057)');
-  Assert.IsTrue(ALoaded.DebugMemoryTimelineObjectCount, 'debug.memoryTimeline.objectCount (#858)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugExceptionHistory'), 'debug.exceptionHistory (#517)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugJustMyCode'), 'debug.justMyCode (#578)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'DebugExceptionBanner'), 'debug.exceptionBanner (#783)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugExceptionBannerIgnoreAtLocation'),
+    'debug.exceptionBanner.ignoreAtLocation (#783)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugExceptionMessageRules'), 'debug.exceptionMessageRules (#2549)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugExceptionRules'), 'debug.exceptionRules (#838)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugInlineValues'), 'debug.inlineValues (#508)');
+  Assert.AreEqual(7, NumberSetting(ALoaded, 'DebugInlineValuesPerLine'), 'debug.inlineValuesPerLine (#508)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugMemoryTimeline'), 'debug.memoryTimeline (#858)');
+  Assert.AreEqual(2500, NumberSetting(ALoaded, 'DebugMemoryTimelineIntervalMs'),
+    'debug.memoryTimeline.intervalMs (#858)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'DebugProfiler'), 'debug.profiler (#2057)');
+  Assert.AreEqual(25, NumberSetting(ALoaded, 'DebugProfilerIntervalMs'), 'debug.profiler.intervalMs (#2057)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'DebugMemoryTimelineObjectCount'), 'debug.memoryTimeline.objectCount (#858)');
   Assert.IsFalse(ALoaded.DebugNote, 'debug.note (#582)');
-  Assert.IsFalse(ALoaded.DebugNoteSaveFile, 'debug.note.saveFile (#582)');
-  Assert.AreEqual('auto', ALoaded.DebugCloseOpenedFiles, 'debug.closeOpenedFiles (#842)');
-  Assert.IsTrue(ALoaded.DebugPreviewTab, 'debug.previewTab (#842)');
+  Assert.IsFalse(FlagSetting(ALoaded, 'DebugNoteSaveFile'), 'debug.note.saveFile (#582)');
+  Assert.AreEqual('auto', TextSetting(ALoaded, 'DebugCloseOpenedFiles'), 'debug.closeOpenedFiles (#842)');
+  Assert.IsTrue(FlagSetting(ALoaded, 'DebugPreviewTab'), 'debug.previewTab (#842)');
   AssertRoundTripDebugWindows(ALoaded);
   AssertRoundTripCommands(ALoaded);
 end;
@@ -984,7 +1027,7 @@ begin
   Assert.AreEqual(2500, ALoaded.DiagnosticsHangGuardThresholdMs);
   Assert.AreEqual(60, ALoaded.DiagnosticsHandleWarnPercent);
   Assert.IsFalse(ALoaded.DiagnosticsPackageLoadTimes);
-  Assert.IsTrue(ALoaded.BuildReloadPackages);
+  Assert.IsTrue(FlagSetting(ALoaded, 'BuildReloadPackages'));
   Assert.IsFalse(ALoaded.ServerStatusWindow);
   Assert.IsFalse(ALoaded.SetupChecklist);
   Assert.IsTrue(ALoaded.SetupChecklistSeen);
@@ -1010,12 +1053,12 @@ begin
   Assert.AreEqual('prerelease', ALoaded.UpdatesChannel);
   Assert.AreEqual('skip', ALoaded.UpdatesNewModules);
   Assert.IsFalse(ALoaded.HelpEnabled);
-  Assert.AreEqual(TAtlasPluginSettings.cHelpSourceLocal, ALoaded.HelpSource);
-  Assert.IsFalse(ALoaded.HelpDocBrowser);
-  Assert.IsTrue(ALoaded.HelpDocBrowserLinkWithEditor);
-  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityProtected, ALoaded.HelpDocBrowserVisibility);
-  Assert.IsTrue(ALoaded.DocBrowserWindowPlaced);
-  Assert.IsTrue(ALoaded.DocBrowserByFolder);
+  Assert.AreEqual(TAtlasHelpShellSettings.cHelpSourceLocal, TextSetting(ALoaded, 'HelpSource'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'HelpDocBrowser'));
+  Assert.IsTrue(FlagSetting(ALoaded, 'HelpDocBrowserLinkWithEditor'));
+  Assert.AreEqual(TAtlasDocBrowserSettings.cDocVisibilityProtected, TextSetting(ALoaded, 'HelpDocBrowserMembers'));
+  Assert.IsTrue(FlagSetting(ALoaded, 'DocBrowserWindowPlaced'));
+  Assert.IsTrue(FlagSetting(ALoaded, 'DocBrowserByFolder'));
   Assert.IsFalse(ALoaded.DiagnosticsEditionCheck);
   Assert.IsTrue(ALoaded.EditionNoticeShown);
   Assert.IsFalse(ALoaded.BugReportAnonymize);
@@ -1037,14 +1080,14 @@ begin
   ASettings.ProblemsWindowKey := $C051;
   ASettings.ProblemsUpdate := 'save';
   ASettings.ProblemsLiveDelayMs := 900;
-  ASettings.FixBulk := False;
-  ASettings.RulesPreview := False;
-  ASettings.ProblemsReportFalseAlarm := False;
-  ASettings.RuleChecksSuppressionPatterns := False;
-  ASettings.FixCompilerBulk := False;
-  ASettings.RuleChecksBaselineView := False;
-  ASettings.RulesFromExample := False;
-  ASettings.HoverProblemActions := False;
+  PutSetting(ASettings, 'FixBulk', False);
+  PutSetting(ASettings, 'RulesPreview', False);
+  PutSetting(ASettings, 'ProblemsReportFalseAlarm', False);
+  PutSetting(ASettings, 'RuleChecksSuppressionPatterns', False);
+  PutSetting(ASettings, 'FixCompilerBulk', False);
+  PutSetting(ASettings, 'RuleChecksBaselineView', False);
+  PutSetting(ASettings, 'RulesFromExample', False);
+  PutSetting(ASettings, 'HoverProblemActions', False);
   ASettings.ProblemsMessageList := True;
   ASettings.ProblemsCompilerMerge := 'both';
   ASettings.ProblemsShowCompilerCode := False;
@@ -1066,14 +1109,14 @@ begin
   Assert.AreEqual($C051, ALoaded.ProblemsWindowKey);
   Assert.AreEqual('save', ALoaded.ProblemsUpdate);
   Assert.AreEqual(900, ALoaded.ProblemsLiveDelayMs);
-  Assert.IsFalse(ALoaded.FixBulk);
-  Assert.IsFalse(ALoaded.RulesPreview);
-  Assert.IsFalse(ALoaded.ProblemsReportFalseAlarm);
-  Assert.IsFalse(ALoaded.RuleChecksSuppressionPatterns);
-  Assert.IsFalse(ALoaded.FixCompilerBulk);
-  Assert.IsFalse(ALoaded.RuleChecksBaselineView);
-  Assert.IsFalse(ALoaded.RulesFromExample);
-  Assert.IsFalse(ALoaded.HoverProblemActions);
+  Assert.IsFalse(FlagSetting(ALoaded, 'FixBulk'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'RulesPreview'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'ProblemsReportFalseAlarm'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'RuleChecksSuppressionPatterns'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'FixCompilerBulk'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'RuleChecksBaselineView'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'RulesFromExample'));
+  Assert.IsFalse(FlagSetting(ALoaded, 'HoverProblemActions'));
   Assert.AreEqual('both', ALoaded.ProblemsCompilerMerge);
   Assert.IsFalse(ALoaded.ProblemsShowCompilerCode);
   Assert.IsFalse(ALoaded.ProblemsFindingPath, 'Weg des Befunds (#2574) ausgeschaltet gespeichert');
@@ -1081,6 +1124,16 @@ begin
 end;
 
 { TAtlasPluginSettingsTests }
+
+procedure TAtlasPluginSettingsTests.Setup;
+begin
+  FRules := TAllModuleRules.Create;
+end;
+
+procedure TAtlasPluginSettingsTests.TearDown;
+begin
+  FreeAndNil(FRules);
+end;
 
 procedure TAtlasPluginSettingsTests.EmptyStoreGivesDefaults;
 var
@@ -1116,14 +1169,15 @@ var
 begin
   // Save schreibt alle Werte: Unter dem alten Namen steht bei fast allen Installationen die alte Vorgabe „public“.
   mStore := TMemoryStore.Create;
-  mStore.WriteString('HelpDocBrowserVisibility', TAtlasPluginSettings.cDocVisibilityPublic);
+  mStore.WriteString('HelpDocBrowserVisibility', TAtlasDocBrowserSettings.cDocVisibilityPublic);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityAll, mLoaded.HelpDocBrowserVisibility,
+  Assert.AreEqual(TAtlasDocBrowserSettings.cDocVisibilityAll, TextSetting(mLoaded, 'HelpDocBrowserMembers'),
     'HelpDocBrowserVisibility von vor der Vorgabe „alle“ bleibt unbeachtet');
-  mStore.WriteString('HelpDocBrowserMembers', TAtlasPluginSettings.cDocVisibilityPublished);
+  mStore.WriteString('HelpDocBrowserMembers', TAtlasDocBrowserSettings.cDocVisibilityPublished);
   mLoaded.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityPublished, mLoaded.HelpDocBrowserVisibility, 'Neuer Name gilt');
+  Assert.AreEqual(TAtlasDocBrowserSettings.cDocVisibilityPublished, TextSetting(mLoaded, 'HelpDocBrowserMembers'),
+    'Neuer Name gilt');
 end;
 procedure TAtlasPluginSettingsTests.ProblemsWindowOptions;
 var
@@ -1143,14 +1197,14 @@ begin
   Assert.IsFalse(mSettings.ProblemsWindowCompiler);
   Assert.IsTrue(mSettings.ProblemsWindowFollowCursor);
   Assert.AreEqual($C050, mSettings.ProblemsWindowKey, 'Strg+Alt+P');
-  Assert.IsTrue(mSettings.FixBulk, 'Sammelkorrektur (#1352) an');
-  Assert.IsTrue(mSettings.RulesPreview, 'Folgen prüfen im Regel-Editor (#2602) an');
-  Assert.IsTrue(mSettings.ProblemsReportFalseAlarm, 'Fehlalarm melden (#2604) an');
-  Assert.IsTrue(mSettings.RuleChecksSuppressionPatterns, 'Muster erkennen (#2614) an');
-  Assert.IsTrue(mSettings.FixCompilerBulk, 'Compilerkorrekturen (#2631) an');
-  Assert.IsTrue(mSettings.RuleChecksBaselineView, 'Baseline-Ansicht (#2606) an');
-  Assert.IsTrue(mSettings.RulesFromExample, 'Regel daraus … im Editor (#2609) an');
-  Assert.IsTrue(mSettings.HoverProblemActions);
+  Assert.IsTrue(FlagSetting(mSettings, 'FixBulk'), 'Sammelkorrektur (#1352) an');
+  Assert.IsTrue(FlagSetting(mSettings, 'RulesPreview'), 'Folgen prüfen im Regel-Editor (#2602) an');
+  Assert.IsTrue(FlagSetting(mSettings, 'ProblemsReportFalseAlarm'), 'Fehlalarm melden (#2604) an');
+  Assert.IsTrue(FlagSetting(mSettings, 'RuleChecksSuppressionPatterns'), 'Muster erkennen (#2614) an');
+  Assert.IsTrue(FlagSetting(mSettings, 'FixCompilerBulk'), 'Compilerkorrekturen (#2631) an');
+  Assert.IsTrue(FlagSetting(mSettings, 'RuleChecksBaselineView'), 'Baseline-Ansicht (#2606) an');
+  Assert.IsTrue(FlagSetting(mSettings, 'RulesFromExample'), 'Regel daraus … im Editor (#2609) an');
+  Assert.IsTrue(FlagSetting(mSettings, 'HoverProblemActions'));
   Assert.IsFalse(mSettings.ProblemsMessageList, 'Meldungsfenster-Gruppe seit dem Prüffenster aus');
   // Gruppe „Compiler vorab“ (#1024).
   Assert.AreEqual('merge', mSettings.ProblemsCompilerMerge);
@@ -1366,14 +1420,14 @@ begin
   mStore.WriteString('NestedRoutineColorDark', 'blau');
   mSettings := Default(TAtlasPluginSettings);
   mSettings.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxPairGuideWidth, mSettings.PairGuideWidth);
-  Assert.AreEqual(TAtlasPluginSettings.cMinPairGuideOpacity, mSettings.PairGuideOpacity);
+  Assert.AreEqual(TAtlasStructureSettings.cMaxPairGuideWidth, NumberSetting(mSettings, 'PairGuideWidth'));
+  Assert.AreEqual(TAtlasStructureSettings.cMinPairGuideOpacity, NumberSetting(mSettings, 'PairGuideOpacity'));
   Assert.AreEqual('', mSettings.PairColorsLight, 'ungültige Farben = Standard');
   Assert.AreEqual('deeper', mSettings.NestedRoutines, 'unbekannte Färbung = Vorgabe (#1788)');
   Assert.AreEqual('', mSettings.NestedRoutineColorDark, 'ungültige Farbe = Palette (#1788)');
   Assert.AreEqual(TAtlasPluginSettings.cMaxVisibleRows, mSettings.VisibleRows);
-  Assert.AreEqual(TAtlasPluginSettings.cMinListWidth, mSettings.ListWidth);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxPanelWidth, mSettings.PanelWidth);
+  Assert.AreEqual(TAtlasCompletionListSettings.cMinListWidth, NumberSetting(mSettings, 'ListWidth'));
+  Assert.AreEqual(TAtlasCompletionListSettings.cMaxPanelWidth, NumberSetting(mSettings, 'PanelWidth'));
   Assert.AreEqual(TAtlasPluginSettings.cMinSafeStartupTimeout, mSettings.SafeStartupTimeoutMs);
   Assert.AreEqual(TAtlasPluginSettings.cMaxSafeSettingsHistory, mSettings.SafeKeepSettingsHistory);
   Assert.AreEqual('shift', mSettings.SafeStartupKey, 'unbekannte Taste: Umschalt');
@@ -1384,106 +1438,110 @@ begin
   // shortcutTips.scope (#600): nur atlas oder all.
   Assert.AreEqual('atlas', mSettings.ShortcutTipsScope);
   // debug.evaluateWindow.dataSetTable (#3024): höchstens 1000 Zeilen je Seite, Wahl ohne Groß/Klein.
-  Assert.AreEqual(1000, mSettings.DebugEvaluateDataSetTablePageSize);
-  Assert.AreEqual('always', mSettings.DebugEvaluateDataSetTableMoveCursor);
+  Assert.AreEqual(1000, NumberSetting(mSettings, 'DebugEvaluateDataSetTablePageSize'));
+  Assert.AreEqual('always', TextSetting(mSettings, 'DebugEvaluateDataSetTableMoveCursor'));
   mStore.WriteInteger('DebugEvaluateDataSetTablePageSize', 0);
   mStore.WriteString('DebugEvaluateDataSetTableMoveCursor', 'manchmal');
   mSettings := Default(TAtlasPluginSettings);
   mSettings.Load(mStore);
-  Assert.AreEqual(1, mSettings.DebugEvaluateDataSetTablePageSize);
-  Assert.AreEqual('ask', mSettings.DebugEvaluateDataSetTableMoveCursor, 'unbekannt: nachfragen');
+  Assert.AreEqual(1, NumberSetting(mSettings, 'DebugEvaluateDataSetTablePageSize'));
+  Assert.AreEqual('ask', TextSetting(mSettings, 'DebugEvaluateDataSetTableMoveCursor'), 'unbekannt: nachfragen');
 end;
 
 /// <summary>Normalize begrenzt Wiederholungen, Wackeltests, Grenzfälle und Mutationszeit der Tests.</summary>
 procedure CheckTestsRunClamps(var ASettings: TAtlasPluginSettings);
 begin
   // tests.repeat.count (#1782): 2 bis 1000.
-  ASettings.TestsRepeatCount := 1;
+  PutSetting(ASettings, 'TestsRepeatCount', 1);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsRepeatCount, ASettings.TestsRepeatCount);
-  ASettings.TestsRepeatCount := 5000;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsRepeatCount, NumberSetting(ASettings, 'TestsRepeatCount'));
+  PutSetting(ASettings, 'TestsRepeatCount', 5000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsRepeatCount, ASettings.TestsRepeatCount);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsRepeatCount, NumberSetting(ASettings, 'TestsRepeatCount'));
   // tests.flaky.runs (#1773): 3 bis 50.
-  ASettings.TestsFlakyRuns := 1;
+  PutSetting(ASettings, 'TestsFlakyRuns', 1);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsFlakyRuns, ASettings.TestsFlakyRuns);
-  ASettings.TestsFlakyRuns := 500;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsFlakyRuns, NumberSetting(ASettings, 'TestsFlakyRuns'));
+  PutSetting(ASettings, 'TestsFlakyRuns', 500);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsFlakyRuns, ASettings.TestsFlakyRuns);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsFlakyRuns, NumberSetting(ASettings, 'TestsFlakyRuns'));
   // tests.benchmark.runs (#2622): 3 bis 50.
-  ASettings.TestsBenchmarkRuns := 1;
+  PutSetting(ASettings, 'TestsBenchmarkRuns', 1);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsBenchmarkRuns, ASettings.TestsBenchmarkRuns);
-  ASettings.TestsBenchmarkRuns := 500;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsBenchmarkRuns, NumberSetting(ASettings, 'TestsBenchmarkRuns'));
+  PutSetting(ASettings, 'TestsBenchmarkRuns', 500);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsBenchmarkRuns, ASettings.TestsBenchmarkRuns);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsBenchmarkRuns, NumberSetting(ASettings, 'TestsBenchmarkRuns'));
   // tests.slowdown.factor (#2398): 2 bis 20, tests.slowdown.minMs: 10 bis 60000.
-  ASettings.TestsSlowdownFactor := 1;
-  ASettings.TestsSlowdownMinMs := 1;
+  PutSetting(ASettings, 'TestsSlowdownFactor', 1);
+  PutSetting(ASettings, 'TestsSlowdownMinMs', 1);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowdownFactor, ASettings.TestsSlowdownFactor);
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowdownMinMs, ASettings.TestsSlowdownMinMs);
-  ASettings.TestsSlowdownFactor := 100;
-  ASettings.TestsSlowdownMinMs := 1000000;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsSlowdownFactor, NumberSetting(ASettings, 'TestsSlowdownFactor'));
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsSlowdownMinMs, NumberSetting(ASettings, 'TestsSlowdownMinMs'));
+  PutSetting(ASettings, 'TestsSlowdownFactor', 100);
+  PutSetting(ASettings, 'TestsSlowdownMinMs', 1000000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowdownFactor, ASettings.TestsSlowdownFactor);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowdownMinMs, ASettings.TestsSlowdownMinMs);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsSlowdownFactor, NumberSetting(ASettings, 'TestsSlowdownFactor'));
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsSlowdownMinMs, NumberSetting(ASettings, 'TestsSlowdownMinMs'));
   // tests.bisect.repeats (#2400): 1 bis 3.
-  ASettings.TestsBisectRepeats := 0;
+  PutSetting(ASettings, 'TestsBisectRepeats', 0);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsBisectRepeats, ASettings.TestsBisectRepeats);
-  ASettings.TestsBisectRepeats := 9;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsBisectRepeats, NumberSetting(ASettings, 'TestsBisectRepeats'));
+  PutSetting(ASettings, 'TestsBisectRepeats', 9);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsBisectRepeats, ASettings.TestsBisectRepeats);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsBisectRepeats, NumberSetting(ASettings, 'TestsBisectRepeats'));
   // tests.boundaryCases.maxCases (#2173): 1 bis 200.
-  ASettings.TestsBoundaryMax := 0;
+  PutSetting(ASettings, 'TestsBoundaryMax', 0);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsBoundaryMax, ASettings.TestsBoundaryMax);
-  ASettings.TestsBoundaryMax := 500;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsBoundaryMax, NumberSetting(ASettings, 'TestsBoundaryMax'));
+  PutSetting(ASettings, 'TestsBoundaryMax', 500);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsBoundaryMax, ASettings.TestsBoundaryMax);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsBoundaryMax, NumberSetting(ASettings, 'TestsBoundaryMax'));
   // tests.mutation.timeoutSec (#1460): 5 bis 3600.
-  ASettings.TestsMutationTimeoutSec := 1;
+  PutSetting(ASettings, 'TestsMutationTimeoutSec', 1);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsMutationTimeoutSec, ASettings.TestsMutationTimeoutSec);
-  ASettings.TestsMutationTimeoutSec := 100000;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsMutationTimeoutSec,
+    NumberSetting(ASettings, 'TestsMutationTimeoutSec'));
+  PutSetting(ASettings, 'TestsMutationTimeoutSec', 100000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsMutationTimeoutSec, ASettings.TestsMutationTimeoutSec);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsMutationTimeoutSec,
+    NumberSetting(ASettings, 'TestsMutationTimeoutSec'));
 end;
 
 /// <summary>Normalize begrenzt die Zahlenwerte der Testeinstellungen auf ihre Bereiche.</summary>
 procedure CheckTestsLimitClamps(var ASettings: TAtlasPluginSettings);
 begin
   // tests.untested.warnPercent (#1783): 0 bis 100.
-  ASettings.TestsUntestedWarnPercent := -5;
+  PutSetting(ASettings, 'TestsUntestedWarnPercent', -5);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
-  ASettings.TestsUntestedWarnPercent := 150;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsUntestedWarnPercent,
+    NumberSetting(ASettings, 'TestsUntestedWarnPercent'));
+  PutSetting(ASettings, 'TestsUntestedWarnPercent', 150);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsUntestedWarnPercent, ASettings.TestsUntestedWarnPercent);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsUntestedWarnPercent,
+    NumberSetting(ASettings, 'TestsUntestedWarnPercent'));
   // tests.onSave.max (#1775): 1 bis 1000.
-  ASettings.TestsOnSaveMax := 0;
+  PutSetting(ASettings, 'TestsOnSaveMax', 0);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsOnSaveMax, ASettings.TestsOnSaveMax);
-  ASettings.TestsOnSaveMax := 5000;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsOnSaveMax, NumberSetting(ASettings, 'TestsOnSaveMax'));
+  PutSetting(ASettings, 'TestsOnSaveMax', 5000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsOnSaveMax, ASettings.TestsOnSaveMax);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsOnSaveMax, NumberSetting(ASettings, 'TestsOnSaveMax'));
   // tests.slowMs (#1772): 50 bis 60000.
-  ASettings.TestsSlowMs := 10;
+  PutSetting(ASettings, 'TestsSlowMs', 10);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsSlowMs, ASettings.TestsSlowMs);
-  ASettings.TestsSlowMs := 100000;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsSlowMs, NumberSetting(ASettings, 'TestsSlowMs'));
+  PutSetting(ASettings, 'TestsSlowMs', 100000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsSlowMs, ASettings.TestsSlowMs);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsSlowMs, NumberSetting(ASettings, 'TestsSlowMs'));
   // tests.testTimeoutSec (#2397): 0 (aus) bis 3600.
-  ASettings.TestsTestTimeoutSec := -5;
+  PutSetting(ASettings, 'TestsTestTimeoutSec', -5);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
-  Assert.AreEqual(0, TAtlasPluginSettings.cMinTestsTestTimeoutSec, '0 schaltet die Zeitgrenze ab');
-  ASettings.TestsTestTimeoutSec := 100000;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsTestTimeoutSec, NumberSetting(ASettings, 'TestsTestTimeoutSec'));
+  Assert.AreEqual(0, TAtlasTestingSettings.cMinTestsTestTimeoutSec, '0 schaltet die Zeitgrenze ab');
+  PutSetting(ASettings, 'TestsTestTimeoutSec', 100000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsTestTimeoutSec, ASettings.TestsTestTimeoutSec);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsTestTimeoutSec, NumberSetting(ASettings, 'TestsTestTimeoutSec'));
 end;
 
 procedure CheckTestsClamps(var ASettings: TAtlasPluginSettings);
@@ -1496,30 +1554,32 @@ begin
   ASettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestsAffectedDepth, ASettings.TestsAffectedDepth);
   // tests.coveredBy.depth (#1778): 1 bis 5.
-  ASettings.TestsCoveredByDepth := 0;
+  PutSetting(ASettings, 'TestsCoveredByDepth', 0);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsCoveredByDepth, ASettings.TestsCoveredByDepth);
-  ASettings.TestsCoveredByDepth := 7;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsCoveredByDepth, NumberSetting(ASettings, 'TestsCoveredByDepth'));
+  PutSetting(ASettings, 'TestsCoveredByDepth', 7);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsCoveredByDepth, ASettings.TestsCoveredByDepth);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsCoveredByDepth, NumberSetting(ASettings, 'TestsCoveredByDepth'));
   // tests.fromDebugStop.maxArray (#1873): 0 bis 1000.
-  ASettings.TestsFromDebugStopMaxArray := -1;
+  PutSetting(ASettings, 'TestsFromDebugStopMaxArray', -1);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsFromDebugStopMaxArray, ASettings.TestsFromDebugStopMaxArray);
-  ASettings.TestsFromDebugStopMaxArray := 5000;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsFromDebugStopMaxArray,
+    NumberSetting(ASettings, 'TestsFromDebugStopMaxArray'));
+  PutSetting(ASettings, 'TestsFromDebugStopMaxArray', 5000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsFromDebugStopMaxArray, ASettings.TestsFromDebugStopMaxArray);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsFromDebugStopMaxArray,
+    NumberSetting(ASettings, 'TestsFromDebugStopMaxArray'));
   // tests.profile.wideUnits (#2627): 1 bis 200.
-  ASettings.TestsProfileWideUnits := 0;
+  PutSetting(ASettings, 'TestsProfileWideUnits', 0);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
-  ASettings.TestsProfileWideUnits := 5000;
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsProfileWideUnits, NumberSetting(ASettings, 'TestsProfileWideUnits'));
+  PutSetting(ASettings, 'TestsProfileWideUnits', 5000);
   ASettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsProfileWideUnits, ASettings.TestsProfileWideUnits);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsProfileWideUnits, NumberSetting(ASettings, 'TestsProfileWideUnits'));
   // tests.mutation.tests (#2399): Unbekanntes ist reaching.
-  ASettings.TestsMutationTests := 'manche';
+  PutSetting(ASettings, 'TestsMutationTests', 'manche');
   ASettings.Normalize;
-  Assert.AreEqual('reaching', ASettings.TestsMutationTests);
+  Assert.AreEqual('reaching', TextSetting(ASettings, 'TestsMutationTests'));
   // problems.newCode.days (#2405): 1 bis 365; Unbekanntes bei problems.newCode.base ist der Abzweig.
   ASettings.ProblemsNewCodeDays := 0;
   ASettings.ProblemsNewCodeBase := 'gestern';
@@ -1558,9 +1618,10 @@ begin
   mSettings.UpdatesInstall := 'immer';
   mSettings.UpdatesChannel := 'nightly';
   mSettings.UpdatesNewModules := 'alle';
-  mSettings.HelpSource := 'Offline';
+  PutSetting(mSettings, 'HelpSource', 'Offline');
   mSettings.Normalize;
-  Assert.AreEqual(TAtlasPluginSettings.cHelpSourceOnline, mSettings.HelpSource, 'unbekannte Quelle: online');
+  Assert.AreEqual(TAtlasHelpShellSettings.cHelpSourceOnline, TextSetting(mSettings, 'HelpSource'),
+    'unbekannte Quelle: online');
   Assert.AreEqual('ask', mSettings.UpdatesInstall);
   Assert.AreEqual('stable', mSettings.UpdatesChannel);
   Assert.AreEqual('ask', mSettings.UpdatesNewModules);
@@ -1673,20 +1734,20 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.AreEqual(15, mSettings.HoverMembersMaxLines);
+  Assert.AreEqual(15, NumberSetting(mSettings, 'HoverMembersMaxLines'));
   mStore := TMemoryStore.Create;
-  mSettings.HoverMembersMaxLines := 8;
+  PutSetting(mSettings, 'HoverMembersMaxLines', 8);
   mSettings.Save(mStore);
   Assert.AreEqual(8, mStore.ReadInteger('HoverMembersMaxLines', 0));
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.AreEqual(8, mLoaded.HoverMembersMaxLines);
+  Assert.AreEqual(8, NumberSetting(mLoaded, 'HoverMembersMaxLines'));
   mStore.WriteInteger('HoverMembersMaxLines', 500);
   mLoaded.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxHoverMembersLines, mLoaded.HoverMembersMaxLines);
+  Assert.AreEqual(TAtlasHoverSettings.cMaxHoverMembersLines, NumberSetting(mLoaded, 'HoverMembersMaxLines'));
   mStore.WriteInteger('HoverMembersMaxLines', -1);
   mLoaded.Load(mStore);
-  Assert.AreEqual(0, mLoaded.HoverMembersMaxLines);
+  Assert.AreEqual(0, NumberSetting(mLoaded, 'HoverMembersMaxLines'));
 end;
 
 procedure TAtlasPluginSettingsTests.TestsLogRoundTrip;
@@ -1695,24 +1756,24 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.TestsLog);
-  Assert.AreEqual(2000, mSettings.TestsLogMaxLines);
+  Assert.IsTrue(FlagSetting(mSettings, 'TestsLog'));
+  Assert.AreEqual(2000, NumberSetting(mSettings, 'TestsLogMaxLines'));
   mStore := TMemoryStore.Create;
-  mSettings.TestsLog := False;
-  mSettings.TestsLogMaxLines := 500;
+  PutSetting(mSettings, 'TestsLog', False);
+  PutSetting(mSettings, 'TestsLogMaxLines', 500);
   mSettings.Save(mStore);
   Assert.AreEqual(0, mStore.ReadInteger('TestsLog', 1));
   Assert.AreEqual(500, mStore.ReadInteger('TestsLogMaxLines', 0));
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.TestsLog);
-  Assert.AreEqual(500, mLoaded.TestsLogMaxLines);
+  Assert.IsFalse(FlagSetting(mLoaded, 'TestsLog'));
+  Assert.AreEqual(500, NumberSetting(mLoaded, 'TestsLogMaxLines'));
   mStore.WriteInteger('TestsLogMaxLines', 10);
   mLoaded.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cMinTestsLogMaxLines, mLoaded.TestsLogMaxLines);
+  Assert.AreEqual(TAtlasTestingSettings.cMinTestsLogMaxLines, NumberSetting(mLoaded, 'TestsLogMaxLines'));
   mStore.WriteInteger('TestsLogMaxLines', 1000000);
   mLoaded.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxTestsLogMaxLines, mLoaded.TestsLogMaxLines);
+  Assert.AreEqual(TAtlasTestingSettings.cMaxTestsLogMaxLines, NumberSetting(mLoaded, 'TestsLogMaxLines'));
 end;
 
 procedure TAtlasPluginSettingsTests.ActivityBarRoundTrip;
@@ -1750,14 +1811,14 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.TestsLastRun);
+  Assert.IsTrue(FlagSetting(mSettings, 'TestsLastRun'));
   mStore := TMemoryStore.Create;
-  mSettings.TestsLastRun := False;
+  PutSetting(mSettings, 'TestsLastRun', False);
   mSettings.Save(mStore);
   Assert.AreEqual(0, mStore.ReadInteger('TestsLastRun', 1));
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.TestsLastRun);
+  Assert.IsFalse(FlagSetting(mLoaded, 'TestsLastRun'));
 end;
 
 procedure TAtlasPluginSettingsTests.AssistantsContextRoundTrip;
@@ -1766,19 +1827,20 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.AssistantsContext);
-  Assert.IsTrue(mSettings.AssistantsContextSelection);
-  Assert.AreEqual(4000, mSettings.AssistantsContextSelectionMax);
+  Assert.IsTrue(FlagSetting(mSettings, 'AssistantsContext'));
+  Assert.IsTrue(FlagSetting(mSettings, 'AssistantsContextSelection'));
+  Assert.AreEqual(4000, NumberSetting(mSettings, 'AssistantsContextSelectionMax'));
   mStore := TMemoryStore.Create;
-  mSettings.AssistantsContext := False;
-  mSettings.AssistantsContextSelection := False;
-  mSettings.AssistantsContextSelectionMax := 999999;
+  PutSetting(mSettings, 'AssistantsContext', False);
+  PutSetting(mSettings, 'AssistantsContextSelection', False);
+  PutSetting(mSettings, 'AssistantsContextSelectionMax', 999999);
   mSettings.Save(mStore);
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.AssistantsContext);
-  Assert.IsFalse(mLoaded.AssistantsContextSelection);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxAssistantsContextSelectionMax, mLoaded.AssistantsContextSelectionMax);
+  Assert.IsFalse(FlagSetting(mLoaded, 'AssistantsContext'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'AssistantsContextSelection'));
+  Assert.AreEqual(TAtlasAssistantsShellSettings.cMaxAssistantsContextSelectionMax,
+    NumberSetting(mLoaded, 'AssistantsContextSelectionMax'));
 end;
 
 procedure TAtlasPluginSettingsTests.AssistantsLinkRoundTrip;
@@ -1788,20 +1850,20 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsFalse(mSettings.AssistantsLink, 'Kopplung standardmäßig aus (#2377)');
-  Assert.IsTrue(mSettings.AssistantsLinkShareSelection);
-  Assert.IsTrue(mSettings.AssistantsLinkDiffPreview);
+  Assert.IsTrue(FlagSetting(mSettings, 'AssistantsLinkShareSelection'));
+  Assert.IsTrue(FlagSetting(mSettings, 'AssistantsLinkDiffPreview'));
   Assert.AreEqual($E000 + Ord('K'), mSettings.AssistantsLinkMentionKey, 'Strg+Umschalt+Alt+K');
   mStore := TMemoryStore.Create;
   mSettings.AssistantsLink := True;
-  mSettings.AssistantsLinkShareSelection := False;
-  mSettings.AssistantsLinkDiffPreview := False;
+  PutSetting(mSettings, 'AssistantsLinkShareSelection', False);
+  PutSetting(mSettings, 'AssistantsLinkDiffPreview', False);
   mSettings.AssistantsLinkMentionKey := 0;
   mSettings.Save(mStore);
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.AssistantsLink);
-  Assert.IsFalse(mLoaded.AssistantsLinkShareSelection);
-  Assert.IsFalse(mLoaded.AssistantsLinkDiffPreview);
+  Assert.IsFalse(FlagSetting(mLoaded, 'AssistantsLinkShareSelection'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'AssistantsLinkDiffPreview'));
   Assert.AreEqual(0, mLoaded.AssistantsLinkMentionKey, 'keine Taste');
 end;
 
@@ -1811,25 +1873,25 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.AssistantsEditHoldModified);
-  Assert.IsTrue(mSettings.AssistantsEditMarks);
-  Assert.IsTrue(mSettings.AssistantsQuestionsInIde);
-  Assert.IsTrue(mSettings.AssistantsLog);
-  Assert.AreEqual(500, mSettings.AssistantsLogMax);
+  Assert.IsTrue(FlagSetting(mSettings, 'AssistantsEditHoldModified'));
+  Assert.IsTrue(FlagSetting(mSettings, 'AssistantsEditMarks'));
+  Assert.IsTrue(FlagSetting(mSettings, 'AssistantsQuestionsInIde'));
+  Assert.IsTrue(FlagSetting(mSettings, 'AssistantsLog'));
+  Assert.AreEqual(500, NumberSetting(mSettings, 'AssistantsLogMax'));
   mStore := TMemoryStore.Create;
-  mSettings.AssistantsEditHoldModified := False;
-  mSettings.AssistantsEditMarks := False;
-  mSettings.AssistantsQuestionsInIde := False;
-  mSettings.AssistantsLog := False;
-  mSettings.AssistantsLogMax := 1;
+  PutSetting(mSettings, 'AssistantsEditHoldModified', False);
+  PutSetting(mSettings, 'AssistantsEditMarks', False);
+  PutSetting(mSettings, 'AssistantsQuestionsInIde', False);
+  PutSetting(mSettings, 'AssistantsLog', False);
+  PutSetting(mSettings, 'AssistantsLogMax', 1);
   mSettings.Save(mStore);
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.AssistantsEditHoldModified);
-  Assert.IsFalse(mLoaded.AssistantsEditMarks);
-  Assert.IsFalse(mLoaded.AssistantsQuestionsInIde);
-  Assert.IsFalse(mLoaded.AssistantsLog);
-  Assert.AreEqual(TAtlasPluginSettings.cMinAssistantsLogMax, mLoaded.AssistantsLogMax);
+  Assert.IsFalse(FlagSetting(mLoaded, 'AssistantsEditHoldModified'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'AssistantsEditMarks'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'AssistantsQuestionsInIde'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'AssistantsLog'));
+  Assert.AreEqual(TAtlasAssistantsShellSettings.cMinAssistantsLogMax, NumberSetting(mLoaded, 'AssistantsLogMax'));
 end;
 
 procedure TAtlasPluginSettingsTests.HoverSignatureParamsRoundTrip;
@@ -1838,14 +1900,14 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.HoverSignatureParams);
+  Assert.IsTrue(FlagSetting(mSettings, 'HoverSignatureParams'));
   mStore := TMemoryStore.Create;
-  mSettings.HoverSignatureParams := False;
+  PutSetting(mSettings, 'HoverSignatureParams', False);
   mSettings.Save(mStore);
   Assert.AreEqual(0, mStore.ReadInteger('HoverSignatureParams', 1));
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.HoverSignatureParams);
+  Assert.IsFalse(FlagSetting(mLoaded, 'HoverSignatureParams'));
 end;
 
 procedure TAtlasPluginSettingsTests.HoverExplainAtLocationRoundTrip;
@@ -1870,14 +1932,14 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.HoverExplainMessages);
+  Assert.IsTrue(FlagSetting(mSettings, 'HoverExplainMessages'));
   mStore := TMemoryStore.Create;
-  mSettings.HoverExplainMessages := False;
+  PutSetting(mSettings, 'HoverExplainMessages', False);
   mSettings.Save(mStore);
   Assert.AreEqual(0, mStore.ReadInteger('HoverExplainMessages', 1));
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.HoverExplainMessages);
+  Assert.IsFalse(FlagSetting(mLoaded, 'HoverExplainMessages'));
 end;
 
 procedure TAtlasPluginSettingsTests.HoverRuleExamplesRoundTrip;
@@ -1886,14 +1948,14 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.HoverRuleExamples);
+  Assert.IsTrue(FlagSetting(mSettings, 'HoverRuleExamples'));
   mStore := TMemoryStore.Create;
-  mSettings.HoverRuleExamples := False;
+  PutSetting(mSettings, 'HoverRuleExamples', False);
   mSettings.Save(mStore);
   Assert.AreEqual(0, mStore.ReadInteger('HoverRuleExamples', 1));
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.HoverRuleExamples);
+  Assert.IsFalse(FlagSetting(mLoaded, 'HoverRuleExamples'));
 end;
 procedure TAtlasPluginSettingsTests.TrackLinesRoundTrip;
 var
@@ -1917,32 +1979,32 @@ var
   mSettings, mLoaded: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.SuggestionsLearned);
+  Assert.IsTrue(FlagSetting(mSettings, 'SuggestionsLearned'));
   Assert.AreEqual(300, mSettings.SuggestionsDelayMs);
-  Assert.AreEqual(70, mSettings.SuggestionsMinShare);
-  Assert.AreEqual(5, mSettings.SuggestionsMinCount);
+  Assert.AreEqual(70, NumberSetting(mSettings, 'SuggestionsMinShare'));
+  Assert.AreEqual(5, NumberSetting(mSettings, 'SuggestionsMinCount'));
   Assert.IsTrue(mSettings.SuggestionsLearnFromUsage);
   mStore := TMemoryStore.Create;
-  mSettings.SuggestionsLearned := False;
+  PutSetting(mSettings, 'SuggestionsLearned', False);
   mSettings.SuggestionsDelayMs := 500;
-  mSettings.SuggestionsMinShare := 80;
-  mSettings.SuggestionsMinCount := 3;
+  PutSetting(mSettings, 'SuggestionsMinShare', 80);
+  PutSetting(mSettings, 'SuggestionsMinCount', 3);
   mSettings.SuggestionsLearnFromUsage := False;
   mSettings.Save(mStore);
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.SuggestionsLearned);
+  Assert.IsFalse(FlagSetting(mLoaded, 'SuggestionsLearned'));
   Assert.AreEqual(500, mLoaded.SuggestionsDelayMs);
-  Assert.AreEqual(80, mLoaded.SuggestionsMinShare);
-  Assert.AreEqual(3, mLoaded.SuggestionsMinCount);
+  Assert.AreEqual(80, NumberSetting(mLoaded, 'SuggestionsMinShare'));
+  Assert.AreEqual(3, NumberSetting(mLoaded, 'SuggestionsMinCount'));
   Assert.IsFalse(mLoaded.SuggestionsLearnFromUsage);
   mStore.WriteInteger('SuggestionsDelayMs', 10);
   mStore.WriteInteger('SuggestionsMinShare', 20);
   mStore.WriteInteger('SuggestionsMinCount', 1000);
   mLoaded.Load(mStore);
   Assert.AreEqual(100, mLoaded.SuggestionsDelayMs);
-  Assert.AreEqual(50, mLoaded.SuggestionsMinShare);
-  Assert.AreEqual(100, mLoaded.SuggestionsMinCount);
+  Assert.AreEqual(50, NumberSetting(mLoaded, 'SuggestionsMinShare'));
+  Assert.AreEqual(100, NumberSetting(mLoaded, 'SuggestionsMinCount'));
 end;
 
 procedure TAtlasPluginSettingsTests.IdeErrorsRoundTrip;
@@ -2023,35 +2085,35 @@ var
 begin
   // #227: Commit-Zeichen, uses, Parameter-Hint, Verzögerung bis zum Öffnen.
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.CommitCharacters);
-  Assert.IsTrue(mSettings.AutoUses);
-  Assert.IsTrue(mSettings.ParameterHints);
-  Assert.IsTrue(mSettings.FormatPlaceholders);
-  Assert.AreEqual(150, mSettings.OpenDelayMs);
+  Assert.IsTrue(FlagSetting(mSettings, 'CommitCharacters'));
+  Assert.IsTrue(FlagSetting(mSettings, 'AutoUses'));
+  Assert.IsTrue(FlagSetting(mSettings, 'ParameterHints'));
+  Assert.IsTrue(FlagSetting(mSettings, 'FormatPlaceholders'));
+  Assert.AreEqual(150, NumberSetting(mSettings, 'OpenDelayMs'));
   // Auswahl mit Rahmen und Marke (#447).
-  Assert.IsTrue(mSettings.SelectionMarker);
+  Assert.IsTrue(FlagSetting(mSettings, 'SelectionMarker'));
   mStore := TMemoryStore.Create;
-  mSettings.CommitCharacters := False;
-  mSettings.SelectionMarker := False;
-  mSettings.AutoUses := False;
-  mSettings.ParameterHints := False;
-  mSettings.FormatPlaceholders := False;
-  mSettings.OpenDelayMs := 400;
+  PutSetting(mSettings, 'CommitCharacters', False);
+  PutSetting(mSettings, 'SelectionMarker', False);
+  PutSetting(mSettings, 'AutoUses', False);
+  PutSetting(mSettings, 'ParameterHints', False);
+  PutSetting(mSettings, 'FormatPlaceholders', False);
+  PutSetting(mSettings, 'OpenDelayMs', 400);
   mSettings.Save(mStore);
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.CommitCharacters);
-  Assert.IsFalse(mLoaded.SelectionMarker);
-  Assert.IsFalse(mLoaded.AutoUses);
-  Assert.IsFalse(mLoaded.ParameterHints);
-  Assert.IsFalse(mLoaded.FormatPlaceholders);
-  Assert.AreEqual(400, mLoaded.OpenDelayMs);
+  Assert.IsFalse(FlagSetting(mLoaded, 'CommitCharacters'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'SelectionMarker'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'AutoUses'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'ParameterHints'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'FormatPlaceholders'));
+  Assert.AreEqual(400, NumberSetting(mLoaded, 'OpenDelayMs'));
   mStore.WriteInteger('OpenDelayMs', 99999);
   mLoaded.Load(mStore);
-  Assert.AreEqual(TAtlasPluginSettings.cMaxOpenDelay, mLoaded.OpenDelayMs);
+  Assert.AreEqual(TAtlasCompletionListSettings.cMaxOpenDelay, NumberSetting(mLoaded, 'OpenDelayMs'));
   mStore.WriteInteger('OpenDelayMs', -1);
   mLoaded.Load(mStore);
-  Assert.AreEqual(0, mLoaded.OpenDelayMs);
+  Assert.AreEqual(0, NumberSetting(mLoaded, 'OpenDelayMs'));
 end;
 procedure TAtlasPluginSettingsTests.OneActionAfterSaving;
 var
@@ -2158,13 +2220,13 @@ begin
   Assert.AreEqual('projectGroup', mLoaded.ArchitectureScope);
   Assert.AreEqual(5, mLoaded.ArchitectureCentralUnits);
   // Der Zustand „Fenster einmal rechts angelegt“ bleibt in der Registry.
-  Assert.IsFalse(TAtlasPluginSettings.Defaults.ArchitectureWindowPlaced);
-  mLoaded.ArchitectureWindowPlaced := True;
+  Assert.IsFalse(FlagSetting(TAtlasPluginSettings.Defaults, 'ArchitectureWindowPlaced'));
+  PutSetting(mLoaded, 'ArchitectureWindowPlaced', True);
   mLoaded.Save(mStore);
   Assert.AreEqual(1, mRegistry.ReadInteger('ArchitectureWindowPlaced', -1));
   // Ebenso für das Fenster „Unit-Beziehungen“ (#593).
-  Assert.IsFalse(TAtlasPluginSettings.Defaults.UnitRelationsWindowPlaced);
-  mLoaded.UnitRelationsWindowPlaced := True;
+  Assert.IsFalse(FlagSetting(TAtlasPluginSettings.Defaults, 'UnitRelationsWindowPlaced'));
+  PutSetting(mLoaded, 'UnitRelationsWindowPlaced', True);
   mLoaded.Save(mStore);
   Assert.AreEqual(1, mRegistry.ReadInteger('UnitRelationsWindowPlaced', -1));
 end;
@@ -2387,13 +2449,13 @@ var
 begin
   // Marke „Zweig 0“ an Feldern varianter Records (#846): Vorgabe an, abschaltbar.
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.CompletionVariantBranch);
-  mSettings.CompletionVariantBranch := False;
+  Assert.IsTrue(FlagSetting(mSettings, 'CompletionVariantBranch'));
+  PutSetting(mSettings, 'CompletionVariantBranch', False);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.CompletionVariantBranch);
+  Assert.IsFalse(FlagSetting(mLoaded, 'CompletionVariantBranch'));
 end;
 
 procedure TAtlasPluginSettingsTests.NotificationOptions;
@@ -2444,36 +2506,36 @@ var
 begin
   // Listenmodus der Vervollständigung (#497): standardmäßig nur Treffer, gilt in Mitgliederlisten.
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.AreEqual('filter', mSettings.CompletionListMode);
-  Assert.AreEqual('members', mSettings.CompletionListScope);
-  mSettings.CompletionListMode := 'REST';
-  mSettings.CompletionListScope := 'Everywhere';
+  Assert.AreEqual('filter', TextSetting(mSettings, 'CompletionListMode'));
+  Assert.AreEqual('members', TextSetting(mSettings, 'CompletionListScope'));
+  PutSetting(mSettings, 'CompletionListMode', 'REST');
+  PutSetting(mSettings, 'CompletionListScope', 'Everywhere');
   mSettings.Normalize;
-  Assert.AreEqual('rest', mSettings.CompletionListMode);
-  Assert.AreEqual('everywhere', mSettings.CompletionListScope);
+  Assert.AreEqual('rest', TextSetting(mSettings, 'CompletionListMode'));
+  Assert.AreEqual('everywhere', TextSetting(mSettings, 'CompletionListScope'));
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.AreEqual('rest', mLoaded.CompletionListMode);
-  Assert.AreEqual('everywhere', mLoaded.CompletionListScope);
-  mSettings.CompletionListMode := 'alles';
-  mSettings.CompletionListScope := 'nirgends';
+  Assert.AreEqual('rest', TextSetting(mLoaded, 'CompletionListMode'));
+  Assert.AreEqual('everywhere', TextSetting(mLoaded, 'CompletionListScope'));
+  PutSetting(mSettings, 'CompletionListMode', 'alles');
+  PutSetting(mSettings, 'CompletionListScope', 'nirgends');
   mSettings.Normalize;
-  Assert.AreEqual('filter', mSettings.CompletionListMode);
-  Assert.AreEqual('members', mSettings.CompletionListScope);
+  Assert.AreEqual('filter', TextSetting(mSettings, 'CompletionListMode'));
+  Assert.AreEqual('members', TextSetting(mSettings, 'CompletionListScope'));
   // Dieselben Namen wie TAtlasListModes in der Vervollständigung.
   for mMode := Low(TAtlasListMode) to High(TAtlasListMode) do
   begin
-    mSettings.CompletionListMode := TAtlasListModes.cModeNames[mMode];
+    PutSetting(mSettings, 'CompletionListMode', TAtlasListModes.cModeNames[mMode]);
     mSettings.Normalize;
-    Assert.AreEqual(TAtlasListModes.cModeNames[mMode], mSettings.CompletionListMode);
+    Assert.AreEqual(TAtlasListModes.cModeNames[mMode], TextSetting(mSettings, 'CompletionListMode'));
   end;
   for mScope := Low(TAtlasListScope) to High(TAtlasListScope) do
   begin
-    mSettings.CompletionListScope := TAtlasListModes.cScopeNames[mScope];
+    PutSetting(mSettings, 'CompletionListScope', TAtlasListModes.cScopeNames[mScope]);
     mSettings.Normalize;
-    Assert.AreEqual(TAtlasListModes.cScopeNames[mScope], mSettings.CompletionListScope);
+    Assert.AreEqual(TAtlasListModes.cScopeNames[mScope], TextSetting(mSettings, 'CompletionListScope'));
   end;
 end;
 procedure TAtlasPluginSettingsTests.CheckFileKeyOption;

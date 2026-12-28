@@ -115,6 +115,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
 /// <summary>Zeigergröße des Programms: 8 unter Win64, sonst 4.</summary>
@@ -483,7 +484,7 @@ end;
 
 class function TAtlasIdeDebugObjectMarks.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugObjectMarks;
+  Result := TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugObjectMarks;
 end;
 
 class procedure TAtlasIdeDebugObjectMarks.ShowWindow;

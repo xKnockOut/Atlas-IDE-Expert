@@ -142,8 +142,8 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views;
 
@@ -374,7 +374,7 @@ end;
 
 class function TAtlasIdeIssueSearch.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesPaletteSearch;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesPaletteSearch;
 end;
 
 procedure TAtlasIdeIssueSearch.Opened(const AShow: TProc<TAtlasPaletteGroup>);

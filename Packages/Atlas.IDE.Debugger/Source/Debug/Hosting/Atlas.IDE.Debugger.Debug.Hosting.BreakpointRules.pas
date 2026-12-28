@@ -126,8 +126,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
-  Atlas.Text.AppData,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.Text.AppData;
 
 { TAtlasIdeBreakpointRules.TListener }
 
@@ -398,7 +399,7 @@ end;
 
 class function TAtlasIdeBreakpointRules.Enabled: Boolean;
 begin
-  Result := Started and TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugBreakpointRules;
+  Result := Started and TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugBreakpointRules;
 end;
 
 /// <summary>Andere Quelltext-Haltepunkte als mögliche Auslöser.</summary>

@@ -53,10 +53,9 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Settings,
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
@@ -183,15 +182,15 @@ end;
 
 class function TAtlasIdeHotspotsWindow.Show: TAtlasHotspotsFrame;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasHotspotsWindowValues;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasSettings.Stored.HotspotsWindowPlaced) then
+  if Host.PresentBesideProjectManager(TAtlasHotspotsWindowSettings.Stored.HotspotsWindowPlaced) then
   begin
-    mNext := TAtlasSettings.Stored;
+    mNext := TAtlasHotspotsWindowSettings.Stored;
     mNext.HotspotsWindowPlaced := True;
-    TAtlasSettings.Update(mNext);
+    TAtlasHotspotsWindowSettings.Update(mNext);
   end;
   Result := ExistingFrame;
 end;

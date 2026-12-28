@@ -44,8 +44,10 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tests.Testing.Settings,
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Text.DUnitX,
   Atlas.IDE.Tests.Testing.Debug;
 
@@ -191,6 +193,7 @@ end;
 procedure TAtlasTestDebugTests.SwitchesFollowSettings;
 var
   mSettings: TAtlasPluginSettings;
+  mTesting: TAtlasTestingValues;
   mSelection: TAtlasTestSelection;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
@@ -200,13 +203,13 @@ begin
   Assert.IsTrue(TAtlasTestDebug.LensDebugWanted(mSettings));
   // codeLens.tests aus: keine Lens, weder „Test ausführen“ noch „Debuggen“, auch nicht über Befehl und
   // Kontextmenü (#585: Atlas verhält sich wie ohne die Funktion).
-  mSettings.CodeLensTests := False;
+  PutSetting(mSettings, 'CodeLensTests', False);
   Assert.IsFalse(TAtlasTestDebug.LensWanted(mSettings));
   Assert.IsFalse(TAtlasTestDebug.LensDebugWanted(mSettings));
   Assert.IsFalse(TAtlasTestDebug.DebugWanted(mSettings));
   Assert.IsFalse(TAtlasTestDebug.RunWanted(mSettings));
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.TestDebug := False;
+  PutSetting(mSettings, 'TestDebug', False);
   Assert.IsFalse(TAtlasTestDebug.DebugWanted(mSettings));
   Assert.IsFalse(TAtlasTestDebug.LensDebugWanted(mSettings));
   Assert.IsTrue(TAtlasTestDebug.LensWanted(mSettings), 'Test ausführen bleibt');
@@ -220,41 +223,41 @@ begin
   Assert.IsFalse(TAtlasTestDebug.DebugWanted(mSettings));
   Assert.IsFalse(TAtlasTestDebug.RunWanted(mSettings));
   // Haltepunkt: Einstellung, Methode und Zeile.
-  mSettings := TAtlasPluginSettings.Defaults;
+  mTesting := TAtlasTestingSettings.Defaults;
   mSelection := Default(TAtlasTestSelection);
   mSelection.Method := 'Addiert';
   mSelection.BreakLine := 18;
-  Assert.IsTrue(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  Assert.IsTrue(TAtlasTestDebug.BreakWanted(mTesting, mSelection));
   mSelection.BreakLine := -1;
-  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection), 'Rumpf unbekannt');
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mTesting, mSelection), 'Rumpf unbekannt');
   mSelection.BreakLine := 18;
   mSelection.Method := '';
-  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection), 'ganze Fixture');
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mTesting, mSelection), 'ganze Fixture');
   mSelection.Method := 'Addiert';
-  mSettings.TestBreakAtStart := False;
-  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  mTesting.TestBreakAtStart := False;
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mTesting, mSelection));
 end;
 
 procedure TAtlasTestDebugTests.ForcedBreakIgnoresStartSetting;
 var
-  mSettings: TAtlasPluginSettings;
+  mTesting: TAtlasTestingValues;
   mSelection: TAtlasTestSelection;
 begin
   // „Debuggen bis zum Fehlschlag“ (#2403) hält auch ohne debug.testBreakAtStart: der Benutzer hat es gewählt.
-  mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.TestBreakAtStart := False;
+  mTesting := TAtlasTestingSettings.Defaults;
+  mTesting.TestBreakAtStart := False;
   mSelection := Default(TAtlasTestSelection);
   mSelection.Method := 'Addiert';
   mSelection.BreakLine := 19;
-  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mTesting, mSelection));
   mSelection.BreakForced := True;
-  Assert.IsTrue(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  Assert.IsTrue(TAtlasTestDebug.BreakWanted(mTesting, mSelection));
   // Ohne bekannte Zeile oder Methode gibt es nichts zu setzen.
   mSelection.BreakLine := -1;
-  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mTesting, mSelection));
   mSelection.BreakLine := 19;
   mSelection.Method := '';
-  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mSettings, mSelection));
+  Assert.IsFalse(TAtlasTestDebug.BreakWanted(mTesting, mSelection));
 end;
 
 procedure TAtlasTestDebugTests.BuildStepRefusedFailedGo;

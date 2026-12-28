@@ -26,13 +26,13 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Packages.Service,
   Atlas.IDE.Build.PackageReload.Contract,
   Atlas.IDE.Build.PackageReload.View,
   Atlas.IDE.Build.PackageReload.Hosting.Service,
-  Atlas.IDE.Build.PackageReload.Hosting.Dialog;
+  Atlas.IDE.Build.PackageReload.Hosting.Dialog,
+  Atlas.IDE.Build.Shell.Settings;
 
 type
   /// <summary>Package vor dem Build entladen und danach wieder laden.</summary>
@@ -91,7 +91,7 @@ function TReloadParticipant.CancelCompile(const AProject: TAtlasCompileProject; 
 begin
   AReason := '';
   Result := False;
-  if TAtlasSettings.Current.BuildReloadPackages and BuildsPackage(AProject) then
+  if TAtlasBuildShellSettings.Current.BuildReloadPackages and BuildsPackage(AProject) then
   begin
     TAtlasIdePackageReload.Before(AProject.OutputFile, AProject.RequestedBy = '');
   end;

@@ -143,6 +143,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Contract.Services,
@@ -828,7 +829,7 @@ end;
 
 class function TAtlasIdeIssueDevelopment.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesPreviewDevelopment;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesPreviewDevelopment;
 end;
 
 class function TAtlasIdeIssueDevelopment.GroupProjects: TArray<TAtlasIssueProject>;

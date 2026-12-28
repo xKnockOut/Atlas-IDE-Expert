@@ -107,13 +107,13 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.Vcl.Controls.Menus,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 const
@@ -195,13 +195,13 @@ class procedure TAtlasIdeEventLogSites.ApplySettings;
 begin
   if FSites <> nil then
   begin
-    FSites.SetRoutines(TAtlasSettings.Current.DebugEventLogOutputRoutines);
+    FSites.SetRoutines(TAtlasDebuggerSettings.Current.DebugEventLogOutputRoutines);
   end;
 end;
 
 class function TAtlasIdeEventLogSites.Enabled: Boolean;
 begin
-  Result := (FSites <> nil) and TAtlasSettings.Current.DebugEventLogFindOutputSite;
+  Result := (FSites <> nil) and TAtlasDebuggerSettings.Current.DebugEventLogFindOutputSite;
 end;
 
 class procedure TAtlasIdeEventLogSites.Clear;

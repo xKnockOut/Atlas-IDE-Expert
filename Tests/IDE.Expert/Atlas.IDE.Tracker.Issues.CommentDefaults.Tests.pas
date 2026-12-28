@@ -48,6 +48,7 @@ implementation
 
 uses
   System.Classes,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.Core.Tracker.TestSupport,
@@ -79,8 +80,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesConnections := cConnections;
-  mSettings.IssuesProjects := AProjects;
+  PutSetting(mSettings, 'IssuesConnections', cConnections);
+  PutSetting(mSettings, 'IssuesProjects', AProjects);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 
@@ -111,7 +112,8 @@ begin
   UseProjects('[{"match":"C:\\C","connection":"Firma","project":"ATL","commentVisibility":"Alt"}]');
   Assert.AreEqual('Alt', FDefaults.GroupFor(YouTrackTarget, 'ATL-1'));
   mSettings := TAtlasSettings.Stored;
-  mSettings.IssuesProjects := '[{"match":"C:\\C","connection":"Firma","project":"ATL","commentVisibility":"Neu"}]';
+  PutSetting(mSettings, 'IssuesProjects',
+    '[{"match":"C:\\C","connection":"Firma","project":"ATL","commentVisibility":"Neu"}]');
   TAtlasSettings.Update(mSettings);
   Assert.AreEqual('Neu', FDefaults.GroupFor(YouTrackTarget, 'ATL-1'));
 end;

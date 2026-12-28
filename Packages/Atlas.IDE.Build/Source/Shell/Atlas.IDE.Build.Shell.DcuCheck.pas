@@ -52,14 +52,14 @@ uses
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Platform.Projects.Context,
   Atlas.IDE.Build.DcuCheck.Contract,
   Atlas.IDE.Build.DcuCheck.Hosting.Service,
-  Atlas.IDE.Build.Shell.InternalActions;
+  Atlas.IDE.Build.Shell.InternalActions,
+  Atlas.IDE.Build.Shell.Settings;
 
 const
   cCommand = 'atlas.server.dcuCheck';
@@ -215,7 +215,7 @@ end;
 
 function IsEnabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.BuildCheckDcus;
+  Result := TAtlasBuildShellSettings.Current.BuildCheckDcus;
 end;
 
 function Services: TAtlasDcuServices;

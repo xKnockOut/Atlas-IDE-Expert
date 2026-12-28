@@ -149,6 +149,7 @@ implementation
 uses
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings;
 
@@ -332,7 +333,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesReactions := AValue;
+  PutSetting(mSettings, 'IssuesReactions', AValue);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

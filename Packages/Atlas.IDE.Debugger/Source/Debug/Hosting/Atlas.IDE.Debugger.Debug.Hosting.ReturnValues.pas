@@ -122,6 +122,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
@@ -595,7 +596,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugReturnValues;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugReturnValues;
 end;
 
 end.

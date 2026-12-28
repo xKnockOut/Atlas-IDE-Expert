@@ -47,6 +47,7 @@ type
     FCopy: TAtlasPluginSettings;
     FRevision: Cardinal;
     FCopied: Boolean;
+    FGeneration: Cardinal;
   public
     /// <summary>Quelle der Einstellungen setzen; Default(TAtlasSettingsSource) nimmt sie zurück.</summary>
     class procedure Use(const ASource: TAtlasSettingsSource); static;
@@ -61,6 +62,8 @@ type
     class procedure Update(const ASettings: TAtlasPluginSettings); static;
     /// <summary>Revision der Quelle; 0 ohne Quelle.</summary>
     class function Revision: Cardinal; static;
+    /// <summary>Wächst mit jedem Use: Wer Werte zu einer Revision behält, erkennt daran eine neue Quelle.</summary>
+    class property Generation: Cardinal read FGeneration;
     /// <summary>Sitzungswert des Schnellschalters AKey (#604); ohne Quelle oder Sitzungswert False.</summary>
     class function SessionValue(const AKey: string; out AValue: Boolean): Boolean; static;
     /// <summary>Setzt den Sitzungswert des Schnellschalters AKey; ohne Quelle nichts.</summary>
@@ -84,6 +87,7 @@ class procedure TAtlasSettings.Use(const ASource: TAtlasSettingsSource);
 begin
   FSource := ASource;
   FRevision := 0;
+  Inc(FGeneration);
   // Ohne Quelle gelten die Vorgaben: gleich wieder anlegen statt beim nächsten CurrentRef. Wer die Quelle
   // vorübergehend tauscht und zurücksetzt (Tests), hinterlässt die Kopie so in derselben Größe wie vorher (#3878).
   if Assigned(ASource.Current) then

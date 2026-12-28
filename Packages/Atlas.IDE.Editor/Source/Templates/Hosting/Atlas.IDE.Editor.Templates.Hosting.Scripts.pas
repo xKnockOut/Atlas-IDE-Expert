@@ -84,6 +84,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Forms.Choice,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Editor.Templates.Hosting.Settings,
   Atlas.IDE.Editor.Templates.Hosting.Texts,
   Atlas.Text.AppData,
   Atlas.Text.PathKeys;
@@ -310,7 +311,7 @@ begin
     Exit;
   end;
   try
-    if Enabled and TAtlasSettings.Current.TemplateBuiltins then
+    if Enabled and TAtlasTemplatesSettings.Current.TemplateBuiltins then
     begin
       LoadBuiltins;
     end

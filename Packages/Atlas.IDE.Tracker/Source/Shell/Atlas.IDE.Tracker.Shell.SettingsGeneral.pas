@@ -158,8 +158,8 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.IssueNotify,
-  Atlas.Plugin.Settings.Values;
+  Atlas.IDE.Tracker.Issues.Settings,
+  Atlas.Plugin.Settings.IssueNotify;
 
 const
   cNotifyScopeKey = 'issues.notify.scope';
@@ -227,8 +227,9 @@ begin
     TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesMentionUnit),
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesMentionSymbol),
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesMentionLine)),
-    TArray<string>.Create(TAtlasPluginSettings.cIssuesMentionUnit, TAtlasPluginSettings.cIssuesMentionSymbol,
-    TAtlasPluginSettings.cIssuesMentionLine));
+    TArray<string>.Create(TAtlasTrackerIssuesSettings.cIssuesMentionUnit,
+      TAtlasTrackerIssuesSettings.cIssuesMentionSymbol,
+    TAtlasTrackerIssuesSettings.cIssuesMentionLine));
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildChecklists;
@@ -256,8 +257,8 @@ begin
     TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSprintAsk),
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSprintAlways),
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSprintNever)),
-    TArray<string>.Create(TAtlasPluginSettings.cIssuesSprintAsk, TAtlasPluginSettings.cIssuesSprintAlways,
-    TAtlasPluginSettings.cIssuesSprintNever));
+    TArray<string>.Create(TAtlasTrackerIssuesSettings.cIssuesSprintAsk, TAtlasTrackerIssuesSettings.cIssuesSprintAlways,
+    TAtlasTrackerIssuesSettings.cIssuesSprintNever));
 end;
 
 procedure TAtlasTrackerGeneralPart.BuildFinishCheck;

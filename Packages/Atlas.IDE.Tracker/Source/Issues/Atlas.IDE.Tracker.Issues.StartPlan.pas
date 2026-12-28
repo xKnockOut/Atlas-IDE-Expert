@@ -119,7 +119,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Board,
   Atlas.IDE.Tracker.Issues.SprintStart,
   Atlas.VersionControl.Repository.BranchPlan,
@@ -191,11 +191,11 @@ end;
 
 class function TAtlasIssueStartFlow.SprintOnStart(const AMode: string; AWrites, AFound: Boolean): TAtlasSprintOnStart;
 begin
-  if (AMode = TAtlasPluginSettings.cIssuesSprintNever) or not AWrites or not AFound then
+  if (AMode = TAtlasTrackerIssuesSettings.cIssuesSprintNever) or not AWrites or not AFound then
   begin
     Exit(TAtlasSprintOnStart.Skip);
   end;
-  if AMode = TAtlasPluginSettings.cIssuesSprintAlways then
+  if AMode = TAtlasTrackerIssuesSettings.cIssuesSprintAlways then
   begin
     Exit(TAtlasSprintOnStart.Take);
   end;
@@ -220,10 +220,10 @@ end;
 
 class function TAtlasIssueStartFlow.RememberedSprintMode(ATaken: Boolean): string;
 begin
-  Result := TAtlasPluginSettings.cIssuesSprintNever;
+  Result := TAtlasTrackerIssuesSettings.cIssuesSprintNever;
   if ATaken then
   begin
-    Result := TAtlasPluginSettings.cIssuesSprintAlways;
+    Result := TAtlasTrackerIssuesSettings.cIssuesSprintAlways;
   end;
 end;
 

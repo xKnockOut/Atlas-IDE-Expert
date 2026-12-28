@@ -72,9 +72,8 @@ uses
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Page.Continue,
   Atlas.IDE.Welcome.Page.Sections,
+  Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.VersionControl.Repository.Contract,
@@ -110,15 +109,15 @@ end;
 
 function TAtlasIdeContinueHost.Settings: TAtlasContinueSettings;
 var
-  mSettings: PAtlasPluginSettings;
+  mWelcome: TAtlasWelcomeValues;
 begin
-  mSettings := TAtlasSettings.CurrentRef;
+  mWelcome := TAtlasWelcomeSettings.Current;
   Result := Default(TAtlasContinueSettings);
-  Result.WelcomePage := mSettings^.WelcomePage;
-  Result.Continue := mSettings^.WelcomePageContinue;
-  Result.Incoming := mSettings^.WelcomePageContinueIncoming;
-  Result.Fetch := mSettings^.WelcomePageContinueFetch;
-  Result.Count := mSettings^.WelcomePageContinueCount;
+  Result.WelcomePage := TAtlasWelcomeSettings.Shared.WelcomePage;
+  Result.Continue := mWelcome.WelcomePageContinue;
+  Result.Incoming := mWelcome.WelcomePageContinueIncoming;
+  Result.Fetch := mWelcome.WelcomePageContinueFetch;
+  Result.Count := mWelcome.WelcomePageContinueCount;
 end;
 
 function TAtlasIdeContinueHost.Ticks: UInt64;

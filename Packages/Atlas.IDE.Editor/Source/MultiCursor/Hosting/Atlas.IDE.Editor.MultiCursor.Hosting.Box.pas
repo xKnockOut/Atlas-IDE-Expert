@@ -111,7 +111,8 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.ToolsApi.Keys.Hook;
+  Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Settings;
 
 /// <summary>Setzt ein Klick mit AShift eine Marke (editor.multiCursorModifier, Funktion an)?</summary>
 function ClickWanted(const ARules: IAtlasMultiCursorRules; AShift: TShiftState): Boolean;
@@ -120,14 +121,15 @@ var
 begin
   mSettings := TAtlasEditorSettings.Current;
   Result := ARules.ClickWanted(AShift,
-    mSettings.MultiCursorModifier = TAtlasPluginSettings.cMultiCursorModifierCtrl,
+    TAtlasMultiCursorSettings.From(mSettings).MultiCursorModifier = TAtlasMultiCursorSettings.cMultiCursorModifierCtrl,
     mSettings.Enabled and mSettings.MultiCursor);
 end;
 
 function ShortLines: TAtlasBoxShortLines;
 begin
   Result := TAtlasBoxShortLines.LineEnd;
-  if TAtlasEditorSettings.Current.MultiCursorBoxShortLines = TAtlasPluginSettings.cMultiCursorBoxShortLinesSkip then
+  if TAtlasMultiCursorSettings.Current.MultiCursorBoxShortLines =
+    TAtlasMultiCursorSettings.cMultiCursorBoxShortLinesSkip then
   begin
     Result := TAtlasBoxShortLines.Skip;
   end;

@@ -46,11 +46,11 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Settings,
   System.SysUtils,
   System.StrUtils,
   System.IOUtils,
   Atlas.Tests.Files,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.CommitHook,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.MyIssues,
@@ -205,17 +205,17 @@ end;
 procedure TAtlasIssueStartPlanTests.SprintFollowsSetting;
 begin
   Assert.AreEqual(Integer(Ord(TAtlasSprintOnStart.Ask)), Integer(Ord(TAtlasIssueStartFlow.SprintOnStart(
-    TAtlasPluginSettings.cIssuesSprintAsk, True, True))));
+    TAtlasTrackerIssuesSettings.cIssuesSprintAsk, True, True))));
   Assert.AreEqual(Integer(Ord(TAtlasSprintOnStart.Take)), Integer(Ord(TAtlasIssueStartFlow.SprintOnStart(
-    TAtlasPluginSettings.cIssuesSprintAlways, True, True))));
+    TAtlasTrackerIssuesSettings.cIssuesSprintAlways, True, True))));
   Assert.AreEqual(Integer(Ord(TAtlasSprintOnStart.Skip)), Integer(Ord(TAtlasIssueStartFlow.SprintOnStart(
-    TAtlasPluginSettings.cIssuesSprintNever, True, True))));
+    TAtlasTrackerIssuesSettings.cIssuesSprintNever, True, True))));
   Assert.AreEqual(Integer(Ord(TAtlasSprintOnStart.Skip)), Integer(Ord(TAtlasIssueStartFlow.SprintOnStart(
-    TAtlasPluginSettings.cIssuesSprintAlways, False, True))), 'ohne Nachführen');
+    TAtlasTrackerIssuesSettings.cIssuesSprintAlways, False, True))), 'ohne Nachführen');
   Assert.AreEqual(Integer(Ord(TAtlasSprintOnStart.Skip)), Integer(Ord(TAtlasIssueStartFlow.SprintOnStart(
-    TAtlasPluginSettings.cIssuesSprintAsk, True, False))), 'kein laufender Sprint ohne das Issue');
-  Assert.AreEqual(TAtlasPluginSettings.cIssuesSprintAlways, TAtlasIssueStartFlow.RememberedSprintMode(True));
-  Assert.AreEqual(TAtlasPluginSettings.cIssuesSprintNever, TAtlasIssueStartFlow.RememberedSprintMode(False));
+    TAtlasTrackerIssuesSettings.cIssuesSprintAsk, True, False))), 'kein laufender Sprint ohne das Issue');
+  Assert.AreEqual(TAtlasTrackerIssuesSettings.cIssuesSprintAlways, TAtlasIssueStartFlow.RememberedSprintMode(True));
+  Assert.AreEqual(TAtlasTrackerIssuesSettings.cIssuesSprintNever, TAtlasIssueStartFlow.RememberedSprintMode(False));
 end;
 
 procedure TAtlasIssueStartPlanTests.SprintNeedsCachedRunningSprint;

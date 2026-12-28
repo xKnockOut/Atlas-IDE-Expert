@@ -68,11 +68,11 @@ uses
   Atlas.IDE.Tracker.Issues.SettingsPlan,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Tracker.Shell.MyIssues,
   Atlas.IDE.Tracker.Shell.PathSuggestions,
   Atlas.IDE.Tracker.Shell.QueryAssist,
+  Atlas.IDE.Tracker.Shell.Settings,
   Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Tracker.Shell.SettingsSection,
   Atlas.IDE.Tracker.Shell.Texts,
@@ -552,7 +552,7 @@ begin
     begin
       TAtlasIdeTrackerPathSuggestions.Check(AFolders, ADone);
     end;
-  if not TAtlasSettings.Current.IssuesSuggestPaths then
+  if not TAtlasTrackerShellSettings.Current.IssuesSuggestPaths then
   begin
     Exit;
   end;

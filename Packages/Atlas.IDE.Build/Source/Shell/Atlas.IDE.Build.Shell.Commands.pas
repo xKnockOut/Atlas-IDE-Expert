@@ -32,11 +32,11 @@ implementation
 uses
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
+  Atlas.IDE.Build.CompilerSwitches.Hosting.Settings,
   Atlas.IDE.Build.Shell.ProjectParts,
   Atlas.IDE.Build.Shell.DeprecatedUsages,
   Atlas.IDE.Build.Shell.Components,
@@ -64,7 +64,7 @@ const
 
 function CompilerSwitchesVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.BuildCompilerSwitches;
+  Result := TAtlasCompilerSwitchesSettings.Current.BuildCompilerSwitches;
 end;
 
 function ProjectOptionsVisible: Boolean;
@@ -179,12 +179,12 @@ end;
 
 function StartProfilesVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.StartProfiles and TAtlasBuildShellStartProfiles.Started;
+  Result := TAtlasCompilerSwitchesSettings.Shared.StartProfiles and TAtlasBuildShellStartProfiles.Started;
 end;
 
 function TasksVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.TasksEnabled and (TAtlasBuildShellTasks.Current <> nil);
+  Result := TAtlasCompilerSwitchesSettings.Shared.TasksEnabled and (TAtlasBuildShellTasks.Current <> nil);
 end;
 
 /// <summary>AProc der Projektaufgaben, abgesichert; ohne Läufer nichts.</summary>
@@ -490,7 +490,7 @@ begin
   TAtlasBuildShellTabMarkers.ApplySettings;
   // startProfiles.enabled aus: Zeitgeber und Feld weg (die Feature-Tabelle startet sie wieder);
   // startProfiles.statusField oder .atlas geändert: Feld neu melden (#575).
-  if not TAtlasSettings.Current.StartProfiles then
+  if not TAtlasCompilerSwitchesSettings.Shared.StartProfiles then
   begin
     AStopStartProfiles();
   end

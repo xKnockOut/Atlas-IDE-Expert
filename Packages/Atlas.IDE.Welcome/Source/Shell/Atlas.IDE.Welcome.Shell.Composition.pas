@@ -29,7 +29,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Product.Version,
-  Atlas.Plugin.Settings.ModuleValues,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
@@ -83,7 +82,7 @@ end;
 
 function IdePageWith(AAtlas: Boolean): Boolean;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
 begin
   mWelcome := TAtlasWelcomeSettings.Current;
   Result := TAtlasWelcomeSettings.PageEnabled and mWelcome.WelcomePageIdePage and
@@ -259,7 +258,7 @@ begin
     ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
-  GScope.Own(TAtlasModuleValueRules.Add(TAtlasWelcomeSettings.Rule()));
+  GScope.Own(TAtlasWelcomeSettings.AddRule);
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);

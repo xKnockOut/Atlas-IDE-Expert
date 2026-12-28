@@ -62,9 +62,9 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Access.Hosting.LogModel,
   Atlas.IDE.Assistants.Access.Texts,
+  Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Texts;
 
 { TAtlasIdeEditMarks }
@@ -87,7 +87,8 @@ end;
 
 function TAtlasIdeEditMarks.Wanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.AssistantsEdit and TAtlasSettings.Current.AssistantsEditMarks and
+  Result := TAtlasAssistantsShellSettings.Current.AssistantsEdit and
+    TAtlasAssistantsShellSettings.Current.AssistantsEditMarks and
     (FMarks() <> nil);
 end;
 

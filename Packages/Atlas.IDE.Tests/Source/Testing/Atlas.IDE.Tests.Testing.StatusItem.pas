@@ -92,6 +92,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Projects,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service;
 
@@ -349,7 +350,7 @@ end;
 class function TAtlasIdeTestStatusField.Wanted: Boolean;
 begin
   Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.EditorStatusBar and
-    TAtlasSettings.Current.EditorStatusBarTests;
+    TAtlasTestingSettings.Current.EditorStatusBarTests;
 end;
 
 procedure TAtlasIdeTestStatusField.ApplySettings;

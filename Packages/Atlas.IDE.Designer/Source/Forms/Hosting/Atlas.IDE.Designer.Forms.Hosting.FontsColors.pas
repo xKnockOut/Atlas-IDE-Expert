@@ -76,10 +76,10 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Dialogs,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.FontsDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
 const
@@ -354,7 +354,7 @@ begin
     mOnly := SelectedNames(AEditor, ARoot);
   end;
   mPlan := TAtlasModelLogic.FontsColors.FontPlan(AUses, TAtlasFontRule.Create(ARow.Font, mReplace.Font, cAllParts,
-    mReplace.Parts), TAtlasSettings.Current.DesignerFontsColorsRestoreParent, mOnly);
+    mReplace.Parts), TAtlasDesignerSettings.Current.DesignerFontsColorsRestoreParent, mOnly);
   Apply(AEditor, ARoot, mPlan, nil);
 end;
 
@@ -386,7 +386,7 @@ begin
   begin
     mOnly := SelectedNames(AEditor, ARoot);
   end;
-  mRestore := TAtlasSettings.Current.DesignerFontsColorsRestoreParent;
+  mRestore := TAtlasDesignerSettings.Current.DesignerFontsColorsRestoreParent;
   mRule := TAtlasFontRule.Create(TAtlasFontKey.Create('', 0, 0, ARow.Color), TAtlasFontKey.Create('', 0, 0,
     mReplace.Color), [TAtlasFontPart.Color], [TAtlasFontPart.Color]);
   Apply(AEditor, ARoot, TAtlasModelLogic.FontsColors.FontPlan(AUses, mRule, mRestore, mOnly),
@@ -475,7 +475,8 @@ var
 begin
   // Dieselben Zeilen wie im Dialog (gleiche Eingaben).
   mFonts := TAtlasModelLogic.FontsColors.FontRows(AUses, ARoot.Name);
-  mColors := TAtlasModelLogic.FontsColors.ColorRows(AUses, TAtlasSettings.Current.DesignerFontsColorsIgnoreColors);
+  mColors := TAtlasModelLogic.FontsColors.ColorRows(AUses,
+    TAtlasDesignerSettings.Current.DesignerFontsColorsIgnoreColors);
   if not AColor and (ARow >= 0) and (ARow <= High(mFonts)) then
   begin
     ReplaceFont(AEditor, ARoot, AUses, mFonts[ARow], mFonts);
@@ -496,7 +497,7 @@ var
   mAction: TAtlasFontsAction;
   mTab, mRow: Integer;
 begin
-  if not TAtlasSettings.Current.DesignerFontsColors or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
+  if not TAtlasDesignerSettings.Current.DesignerFontsColors or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
@@ -505,7 +506,8 @@ begin
   repeat
     mUses := Collect(mRoot);
     mFonts := TAtlasModelLogic.FontsColors.FontRows(mUses, mRoot.Name);
-    mColors := TAtlasModelLogic.FontsColors.ColorRows(mUses, TAtlasSettings.Current.DesignerFontsColorsIgnoreColors);
+    mColors := TAtlasModelLogic.FontsColors.ColorRows(mUses,
+      TAtlasDesignerSettings.Current.DesignerFontsColorsIgnoreColors);
     mAction := TAtlasFontsDialog.Execute(mRoot.Name, mFonts, mColors,
       SelectNames(TAtlasDesignerAccess.DesignerOf(mEditor), mRoot), mTab, mRow);
     // Nach jedem Dialog (auch denen beim Ersetzen) nur weiter, solange das Formular dasselbe ist.

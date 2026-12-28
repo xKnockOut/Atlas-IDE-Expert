@@ -127,6 +127,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Build.CompilerSwitches.Hosting.Settings,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Window,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Texts;
 
@@ -135,7 +136,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.BuildCompilerSwitches;
+  Result := mSettings.Enabled and TAtlasCompilerSwitchesSettings.From(mSettings).BuildCompilerSwitches;
 end;
 
 { TAtlasIdeCompilerSwitches }
@@ -246,7 +247,7 @@ end;
 
 class function TAtlasIdeCompilerSwitches.Wanted: Boolean;
 begin
-  Result := TAtlasIdeBuildSwitchesWindow.Visible or TAtlasSettings.Current.BuildSwitchesInStatusBar;
+  Result := TAtlasIdeBuildSwitchesWindow.Visible or TAtlasCompilerSwitchesSettings.Current.BuildSwitchesInStatusBar;
 end;
 
 procedure TAtlasIdeCompilerSwitches.Accept(ARequest: Integer; const AFileName: string; ALine: Integer;
@@ -297,7 +298,8 @@ var
 begin
   mText := '';
   mHint := '';
-  if Enabled and TAtlasSettings.Current.BuildSwitchesInStatusBar and FHasView and (FView.Summary <> '') then
+  if Enabled and TAtlasCompilerSwitchesSettings.Current.BuildSwitchesInStatusBar and FHasView and
+    (FView.Summary <> '') then
   begin
     mText := FView.Summary;
     mHint := StatusHint(FView);

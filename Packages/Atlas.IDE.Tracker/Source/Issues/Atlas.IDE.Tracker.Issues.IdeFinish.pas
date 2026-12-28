@@ -78,6 +78,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.IssueSummary,
   Atlas.IDE.Tracker.Issues.Review,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.WorkingCopies;
@@ -107,10 +108,10 @@ end;
 
 class function TAtlasIdeIssueFinish.Options: TAtlasFinishOptions;
 begin
-  Result.Enabled := TAtlasSettings.Current.IssuesFinishCheck;
-  Result.Tests := TAtlasSettings.Current.IssuesFinishCheckTests;
-  Result.Findings := TAtlasSettings.Current.IssuesFinishCheckFindings;
-  Result.TimeoutSeconds := TAtlasSettings.Current.IssuesFinishCheckTimeoutSeconds;
+  Result.Enabled := TAtlasTrackerIssuesSettings.Current.IssuesFinishCheck;
+  Result.Tests := TAtlasTrackerIssuesSettings.Current.IssuesFinishCheckTests;
+  Result.Findings := TAtlasTrackerIssuesSettings.Current.IssuesFinishCheckFindings;
+  Result.TimeoutSeconds := TAtlasTrackerIssuesSettings.Current.IssuesFinishCheckTimeoutSeconds;
 end;
 
 class function TAtlasIdeIssueFinish.BasesOf(const AProject: string): TArray<string>;
@@ -187,7 +188,7 @@ var
   mJobs: TAtlasBackgroundJobs;
 begin
   Result := Default(TAtlasFinishGuessSources);
-  if not TAtlasSettings.Current.AssistantsFinishCheck or (ReadyAi() = nil) then
+  if not TAtlasTrackerIssuesSettings.Current.AssistantsFinishCheck or (ReadyAi() = nil) then
   begin
     Exit;
   end;

@@ -153,6 +153,7 @@ uses
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -325,7 +326,7 @@ var
 begin
   Open;
   mSettings := Values('');
-  mSettings.IssuesTimeTracking := True;
+  PutSetting(mSettings, 'IssuesTimeTracking', True);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
   TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-timeoffer-' + TGUID.NewGuid.ToString);

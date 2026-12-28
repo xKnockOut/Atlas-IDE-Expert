@@ -19,7 +19,6 @@ unit Atlas.Plugin.Settings.Values;
 interface
 
 uses
-  Atlas.Plugin.Settings.Values.Assistants,
   Atlas.Plugin.Settings.Values.Bookmarks,
   Atlas.Plugin.Settings.Values.Build,
   Atlas.Plugin.Settings.Values.CodeActions,
@@ -72,7 +71,6 @@ type
     FWelcome: TAtlasPluginWelcomeSettings;
     FIssueWork: TAtlasPluginIssueWorkSettings;
     FVcs: TAtlasPluginVcsSettings;
-    FAssistants: TAtlasPluginAssistantsSettings;
     FModuleValues: TAtlasModuleValues;
     /// <summary>Vorgaben der eigenen Bereiche, ohne die Werte der Module.</summary>
     class function BuiltInDefaults: TAtlasPluginSettings; static;
@@ -83,91 +81,27 @@ type
   public const
     cMinVisibleRows = Atlas.Plugin.Settings.Values.Completion.cMinVisibleRows;
     cMaxVisibleRows = Atlas.Plugin.Settings.Values.Completion.cMaxVisibleRows;
-    cMinListWidth = Atlas.Plugin.Settings.Values.Completion.cMinListWidth;
-    cMaxPanelWidth = Atlas.Plugin.Settings.Values.Completion.cMaxPanelWidth;
     cMinProviderTimeLimit = Atlas.Plugin.Settings.Values.General.cMinProviderTimeLimit;
     cMaxXmlDocLines = Atlas.Plugin.Settings.Values.Editor.cMaxXmlDocLines;
-    cMaxHoverMembersLines = Atlas.Plugin.Settings.Values.Editor.cMaxHoverMembersLines;
     cMinPeekLines = Atlas.Plugin.Settings.Values.Editor.cMinPeekLines;
     cMaxPeekLines = Atlas.Plugin.Settings.Values.Editor.cMaxPeekLines;
     cMinImpactDepth = Atlas.Plugin.Settings.Values.Editor.cMinImpactDepth;
     cMaxImpactDepth = Atlas.Plugin.Settings.Values.Editor.cMaxImpactDepth;
     cMinTestsAffectedDepth = Atlas.Plugin.Settings.Values.Build.cMinTestsAffectedDepth;
     cMaxTestsAffectedDepth = Atlas.Plugin.Settings.Values.Build.cMaxTestsAffectedDepth;
-    cMinTestsCoveredByDepth = Atlas.Plugin.Settings.Values.Build.cMinTestsCoveredByDepth;
-    cMaxTestsCoveredByDepth = Atlas.Plugin.Settings.Values.Build.cMaxTestsCoveredByDepth;
-    cMinTestsFromDebugStopMaxArray = Atlas.Plugin.Settings.Values.Debug.cMinTestsFromDebugStopMaxArray;
-    cMaxTestsFromDebugStopMaxArray = Atlas.Plugin.Settings.Values.Debug.cMaxTestsFromDebugStopMaxArray;
-    cMinTestsUntestedWarnPercent = Atlas.Plugin.Settings.Values.Build.cMinTestsUntestedWarnPercent;
-    cMaxTestsUntestedWarnPercent = Atlas.Plugin.Settings.Values.Build.cMaxTestsUntestedWarnPercent;
-    cMinTestsOnSaveMax = Atlas.Plugin.Settings.Values.Build.cMinTestsOnSaveMax;
-    cMaxTestsOnSaveMax = Atlas.Plugin.Settings.Values.Build.cMaxTestsOnSaveMax;
-    cMinTestsSlowMs = Atlas.Plugin.Settings.Values.Build.cMinTestsSlowMs;
-    cMaxTestsSlowMs = Atlas.Plugin.Settings.Values.Build.cMaxTestsSlowMs;
-    cMinTestsTestTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMinTestsTestTimeoutSec;
-    cMaxTestsTestTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMaxTestsTestTimeoutSec;
-    cMinTestsRepeatCount = Atlas.Plugin.Settings.Values.Build.cMinTestsRepeatCount;
-    cMaxTestsRepeatCount = Atlas.Plugin.Settings.Values.Build.cMaxTestsRepeatCount;
-    cMinTestsFlakyRuns = Atlas.Plugin.Settings.Values.Build.cMinTestsFlakyRuns;
-    cMaxTestsFlakyRuns = Atlas.Plugin.Settings.Values.Build.cMaxTestsFlakyRuns;
-    cMinTestsBenchmarkRuns = Atlas.Plugin.Settings.Values.Build.cMinTestsBenchmarkRuns;
-    cMaxTestsBenchmarkRuns = Atlas.Plugin.Settings.Values.Build.cMaxTestsBenchmarkRuns;
-    cMinTestsSlowdownFactor = Atlas.Plugin.Settings.Values.Build.cMinTestsSlowdownFactor;
-    cMaxTestsSlowdownFactor = Atlas.Plugin.Settings.Values.Build.cMaxTestsSlowdownFactor;
-    cMinTestsSlowdownMinMs = Atlas.Plugin.Settings.Values.Build.cMinTestsSlowdownMinMs;
-    cMaxTestsSlowdownMinMs = Atlas.Plugin.Settings.Values.Build.cMaxTestsSlowdownMinMs;
-    cMinTestsBisectRepeats = Atlas.Plugin.Settings.Values.Build.cMinTestsBisectRepeats;
-    cMaxTestsBisectRepeats = Atlas.Plugin.Settings.Values.Build.cMaxTestsBisectRepeats;
-    cMinTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMinTestsMutationTimeoutSec;
-    cMaxTestsMutationTimeoutSec = Atlas.Plugin.Settings.Values.Build.cMaxTestsMutationTimeoutSec;
-    cMinTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMinTestsProfileWideUnits;
-    cMaxTestsProfileWideUnits = Atlas.Plugin.Settings.Values.Build.cMaxTestsProfileWideUnits;
-    cMinTestsBoundaryMax = Atlas.Plugin.Settings.Values.Build.cMinTestsBoundaryMax;
-    cMaxTestsBoundaryMax = Atlas.Plugin.Settings.Values.Build.cMaxTestsBoundaryMax;
-    cMinTestsLogMaxLines = Atlas.Plugin.Settings.Values.Build.cMinTestsLogMaxLines;
-    cMaxTestsLogMaxLines = Atlas.Plugin.Settings.Values.Build.cMaxTestsLogMaxLines;
-    cMinAssistantsContextSelectionMax = Atlas.Plugin.Settings.Values.Build.cMinAssistantsContextSelectionMax;
-    cMaxAssistantsContextSelectionMax = Atlas.Plugin.Settings.Values.Build.cMaxAssistantsContextSelectionMax;
-    cMinAssistantsLogMax = Atlas.Plugin.Settings.Values.Build.cMinAssistantsLogMax;
-    cMaxAssistantsLogMax = Atlas.Plugin.Settings.Values.Build.cMaxAssistantsLogMax;
     cMinDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMinDataFlowDepth;
     cMaxDataFlowDepth = Atlas.Plugin.Settings.Values.Editor.cMaxDataFlowDepth;
-    cMinStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyLines;
-    cMaxStickyLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMaxStickyLines;
-    cMinStickyBlockLines = Atlas.Plugin.Settings.Values.Editor.StickyScroll.cMinStickyBlockLines;
     cMinSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatchLength;
     cMaxSelectionMatchLength = Atlas.Plugin.Settings.Values.Highlighting.cMaxSelectionMatchLength;
     cMinSelectionMatches = Atlas.Plugin.Settings.Values.Highlighting.cMinSelectionMatches;
     cMaxSelectionMatches = Atlas.Plugin.Settings.Values.Highlighting.cMaxSelectionMatches;
-    cMinMinimapWidth = Atlas.Plugin.Settings.Values.Editor.cMinMinimapWidth;
-    cMaxMinimapWidth = Atlas.Plugin.Settings.Values.Editor.cMaxMinimapWidth;
-    cMinMinimapScale = Atlas.Plugin.Settings.Values.Editor.cMinMinimapScale;
-    cMaxMinimapScale = Atlas.Plugin.Settings.Values.Editor.cMaxMinimapScale;
-    cMinMinimapColumn = Atlas.Plugin.Settings.Values.Editor.cMinMinimapColumn;
-    cMaxMinimapColumn = Atlas.Plugin.Settings.Values.Editor.cMaxMinimapColumn;
     cMinCounterpartWidth = Atlas.Plugin.Settings.Values.Editor.cMinCounterpartWidth;
     cMaxCounterpartWidth = Atlas.Plugin.Settings.Values.Editor.cMaxCounterpartWidth;
     cMinBlockEndLines = Atlas.Plugin.Settings.Values.Editor.cMinBlockEndLines;
     cMaxBlockEndLines = Atlas.Plugin.Settings.Values.Editor.cMaxBlockEndLines;
-    cMinInlineValuesPerLine = Atlas.Plugin.Settings.Values.Debug.cMinInlineValuesPerLine;
-    cMinMemoryTimelineIntervalMs = Atlas.Plugin.Settings.Values.Debug.cMinMemoryTimelineIntervalMs;
-    cMaxMemoryTimelineIntervalMs = Atlas.Plugin.Settings.Values.Debug.cMaxMemoryTimelineIntervalMs;
-    cMinProfilerIntervalMs = Atlas.Plugin.Settings.Values.Debug.cMinProfilerIntervalMs;
-    cMaxProfilerIntervalMs = Atlas.Plugin.Settings.Values.Debug.cMaxProfilerIntervalMs;
-    cMinWhyHereDepth = Atlas.Plugin.Settings.Values.Debug.cMinWhyHereDepth;
-    cMaxWhyHereDepth = Atlas.Plugin.Settings.Values.Debug.cMaxWhyHereDepth;
-    cMinVariablesSearchDepth = Atlas.Plugin.Settings.Values.Debug.cMinVariablesSearchDepth;
-    cMaxVariablesSearchDepth = Atlas.Plugin.Settings.Values.Debug.cMaxVariablesSearchDepth;
-    cMinVariablesSearchLimit = Atlas.Plugin.Settings.Values.Debug.cMinVariablesSearchLimit;
-    cMaxVariablesSearchLimit = Atlas.Plugin.Settings.Values.Debug.cMaxVariablesSearchLimit;
-    cMinPredictLines = Atlas.Plugin.Settings.Values.Debug.cMinPredictLines;
-    cMaxPredictLines = Atlas.Plugin.Settings.Values.Debug.cMaxPredictLines;
-    cMinHoverMaxChildren = Atlas.Plugin.Settings.Values.Debug.cMinHoverMaxChildren;
-    cMaxHoverMaxChildren = Atlas.Plugin.Settings.Values.Debug.cMaxHoverMaxChildren;
     cMaxQuickChordWait = Atlas.Plugin.Settings.Values.Bookmarks.cMaxQuickChordWait;
     cMinRecursionDepth = Atlas.Plugin.Settings.Values.Editor.cMinRecursionDepth;
     cMaxRecursionDepth = Atlas.Plugin.Settings.Values.Editor.cMaxRecursionDepth;
-    cMaxOpenDelay = Atlas.Plugin.Settings.Values.Completion.cMaxOpenDelay;
     cMaxMemoryBudgetMb = Atlas.Plugin.Settings.Values.General.cMaxMemoryBudgetMb;
     cMaxCheckThreads = Atlas.Plugin.Settings.Values.General.cMaxCheckThreads;
     cMinSafeStartupTimeout = Atlas.Plugin.Settings.Values.General.cMinSafeStartupTimeout;
@@ -178,90 +112,10 @@ type
     cMaxUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMaxUndoMaxSizeMb;
     cMinNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMinNewCodeDays;
     cMaxNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMaxNewCodeDays;
-    cMaxSearchHistory = Atlas.Plugin.Settings.Values.Editor.cMaxSearchHistory;
     cMinTrendPoints = Atlas.Plugin.Settings.Values.Welcome.cMinTrendPoints;
     cMaxTrendPoints = Atlas.Plugin.Settings.Values.Welcome.cMaxTrendPoints;
-    cMinTestFailures = Atlas.Plugin.Settings.Values.Welcome.cMinTestFailures;
-    cMaxTestFailures = Atlas.Plugin.Settings.Values.Welcome.cMaxTestFailures;
-    cMinCiIntervalMinutes = Atlas.Plugin.Settings.Values.Welcome.cMinCiIntervalMinutes;
-    cMaxCiIntervalMinutes = Atlas.Plugin.Settings.Values.Welcome.cMaxCiIntervalMinutes;
-    cDefaultCiProvider = Atlas.Plugin.Settings.Values.Welcome.cDefaultCiProvider;
-    cIssuesStartBranch = Atlas.Plugin.Settings.Values.Issues.cIssuesStartBranch;
-    cIssuesStartRemember = Atlas.Plugin.Settings.Values.Issues.cIssuesStartRemember;
-    cDefaultIssuesEndComment = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesEndComment;
-    cDefaultIssuesReviewComment = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesReviewComment;
-    cDefaultIssuesCommentSnippets = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesCommentSnippets;
-    cMaxIssuesTemplate = Atlas.Plugin.Settings.Values.Issues.cMaxIssuesTemplate;
-    cMinIssuesIdleMinutes = Atlas.Plugin.Settings.Values.Issues.cMinIssuesIdleMinutes;
-    cMaxIssuesTimeRounding = Atlas.Plugin.Settings.Values.Issues.cMaxIssuesTimeRounding;
-    cMinIssuesNotifyMinutes = Atlas.Plugin.Settings.Values.Issues.cMinIssuesNotifyMinutes;
-    cDefaultIssuesNotifyMinutes = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesNotifyMinutes;
-    cMinIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cMinIssuesFinishCheckSeconds;
-    cMaxIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cMaxIssuesFinishCheckSeconds;
-    cDefaultIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesFinishCheckSeconds;
-    cDefaultIssuesAiSummaryComments = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesAiSummaryComments;
-    cIssuesSprintAsk = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAsk;
-    cIssuesSprintAlways = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAlways;
-    cIssuesSprintNever = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintNever;
-    cIssuesMentionUnit = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionUnit;
-    cIssuesMentionSymbol = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionSymbol;
-    cIssuesMentionLine = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionLine;
-    cIssuesGitHubStateProject = Atlas.Plugin.Settings.Values.Issues.cIssuesGitHubStateProject;
-    cIssuesGitHubStateLabel = Atlas.Plugin.Settings.Values.Issues.cIssuesGitHubStateLabel;
-    cBeginEndAlways = Atlas.Plugin.Settings.Values.Editor.cBeginEndAlways;
-    cBeginEndMultiLine = Atlas.Plugin.Settings.Values.Editor.cBeginEndMultiLine;
-    cBeginEndNever = Atlas.Plugin.Settings.Values.Editor.cBeginEndNever;
-    cTryKindFinally = Atlas.Plugin.Settings.Values.Editor.cTryKindFinally;
-    cTryKindExcept = Atlas.Plugin.Settings.Values.Editor.cTryKindExcept;
-    cTryKindAsk = Atlas.Plugin.Settings.Values.Editor.cTryKindAsk;
-    cPasteAsRecord = Atlas.Plugin.Settings.Values.Editor.cPasteAsRecord;
-    cPasteAsClass = Atlas.Plugin.Settings.Values.Editor.cPasteAsClass;
-    cMultiCursorModifierAlt = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierAlt;
-    cMultiCursorModifierCtrl = Atlas.Plugin.Settings.Values.Editor.cMultiCursorModifierCtrl;
-    cMultiCursorBoxShortLinesEnd = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesEnd;
-    cMultiCursorBoxShortLinesSkip = Atlas.Plugin.Settings.Values.Editor.cMultiCursorBoxShortLinesSkip;
-    cDesignerSearchWindow = Atlas.Plugin.Settings.Values.Editor.cDesignerSearchWindow;
-    cHelpSourceOnline = Atlas.Plugin.Settings.Values.General.cHelpSourceOnline;
-    cHelpSourceLocal = Atlas.Plugin.Settings.Values.General.cHelpSourceLocal;
-    cDocVisibilityPublished = Atlas.Plugin.Settings.Values.General.cDocVisibilityPublished;
-    cDocVisibilityPublic = Atlas.Plugin.Settings.Values.General.cDocVisibilityPublic;
-    cDocVisibilityProtected = Atlas.Plugin.Settings.Values.General.cDocVisibilityProtected;
-    cDocVisibilityAll = Atlas.Plugin.Settings.Values.General.cDocVisibilityAll;
-    cDesignerSearchPopup = Atlas.Plugin.Settings.Values.Editor.cDesignerSearchPopup;
-    cDesignerScopeForm = Atlas.Plugin.Settings.Values.Editor.cDesignerScopeForm;
-    cDesignerUsagesUnit = Atlas.Plugin.Settings.Values.Editor.cDesignerUsagesUnit;
-    cDesignerUsagesProject = Atlas.Plugin.Settings.Values.Editor.cDesignerUsagesProject;
-    cDesignerUsagesGroup = Atlas.Plugin.Settings.Values.Editor.cDesignerUsagesGroup;
-    cDesignerLayoutPrevious = Atlas.Plugin.Settings.Values.Editor.cDesignerLayoutPrevious;
-    cDesignerLayoutDefault = Atlas.Plugin.Settings.Values.Editor.cDesignerLayoutDefault;
-    cDesignerScopeParent = Atlas.Plugin.Settings.Values.Editor.cDesignerScopeParent;
-    cDesignerSetsLocal = Atlas.Plugin.Settings.Values.Editor.cDesignerSetsLocal;
-    cDesignerSetsShared = Atlas.Plugin.Settings.Values.Editor.cDesignerSetsShared;
-    cDesignerGroupsAltClick = Atlas.Plugin.Settings.Values.Editor.cDesignerGroupsAltClick;
-    cDesignerGroupsDoubleClick = Atlas.Plugin.Settings.Values.Editor.cDesignerGroupsDoubleClick;
-    cFitSourceCaption = Atlas.Plugin.Settings.Values.Editor.cFitSourceCaption;
-    cGapAnchorCenter = Atlas.Plugin.Settings.Values.Editor.cGapAnchorCenter;
-    cGapAnchorFirst = Atlas.Plugin.Settings.Values.Editor.cGapAnchorFirst;
-    cGapAnchorLast = Atlas.Plugin.Settings.Values.Editor.cGapAnchorLast;
-    cResizeModeDelta = Atlas.Plugin.Settings.Values.Editor.cResizeModeDelta;
-    cResizeModeAlign = Atlas.Plugin.Settings.Values.Editor.cResizeModeAlign;
-    cSelectionBarAuto = Atlas.Plugin.Settings.Values.Editor.cSelectionBarAuto;
-    cSelectionBarShortcut = Atlas.Plugin.Settings.Values.Editor.cSelectionBarShortcut;
-    cFitSourceText = Atlas.Plugin.Settings.Values.Editor.cFitSourceText;
-    cFitSourceItems = Atlas.Plugin.Settings.Values.Editor.cFitSourceItems;
-    cButtonBarBottomRight = Atlas.Plugin.Settings.Values.Editor.cButtonBarBottomRight;
-    cButtonBarBottomLeft = Atlas.Plugin.Settings.Values.Editor.cButtonBarBottomLeft;
-    cButtonBarRightTop = Atlas.Plugin.Settings.Values.Editor.cButtonBarRightTop;
-    cButtonBarRightBottom = Atlas.Plugin.Settings.Values.Editor.cButtonBarRightBottom;
-    cLabelLeft = Atlas.Plugin.Settings.Values.Editor.cLabelLeft;
-    cLabelAbove = Atlas.Plugin.Settings.Values.Editor.cLabelAbove;
-    cGridLabelLeft = Atlas.Plugin.Settings.Values.Editor.cGridLabelLeft;
-    cGridLabelRight = Atlas.Plugin.Settings.Values.Editor.cGridLabelRight;
-    cGridLabelAbove = Atlas.Plugin.Settings.Values.Editor.cGridLabelAbove;
     cMinNotificationEntries = Atlas.Plugin.Settings.Values.General.cMinNotificationEntries;
     cMaxNotificationEntries = Atlas.Plugin.Settings.Values.General.cMaxNotificationEntries;
-    cMaxPairGuideWidth = Atlas.Plugin.Settings.Values.Highlighting.cMaxPairGuideWidth;
-    cMinPairGuideOpacity = Atlas.Plugin.Settings.Values.Highlighting.cMinPairGuideOpacity;
     cDefaultHelpReportUrl = Atlas.Plugin.Settings.Values.Welcome.cDefaultHelpReportUrl;
   public
     /// <summary>Vorgaben aller Bereiche.</summary>
@@ -291,32 +145,8 @@ type
     property Enabled: Boolean read FCompletion.Enabled write FCompletion.Enabled;
     /// <summary>Sichtbare Zeilen der Liste (#413).</summary>
     property VisibleRows: Integer read FCompletion.VisibleRows write FCompletion.VisibleRows;
-    /// <summary>Von Hand gezogene Breite der Liste, 0 = automatisch (#416).</summary>
-    property ListWidth: Integer read FCompletion.ListWidth write FCompletion.ListWidth;
-    /// <summary>Breite des Detailpanels (#416).</summary>
-    property PanelWidth: Integer read FCompletion.PanelWidth write FCompletion.PanelWidth;
-    /// <summary>Detailpanel eingeklappt (#428).</summary>
-    property PanelCollapsed: Boolean read FCompletion.PanelCollapsed write FCompletion.PanelCollapsed;
-    /// <summary>Gewählter Eintrag mit Rahmen und Marke statt nur farbig (#447).</summary>
-    property SelectionMarker: Boolean read FCompletion.SelectionMarker write FCompletion.SelectionMarker;
-    /// <summary>Klammern beim Übernehmen von Methoden (#430).</summary>
-    property AutoParentheses: Boolean read FCompletion.AutoParentheses write FCompletion.AutoParentheses;
-    /// <summary>Schreibweise des getippten Worts beim Übernehmen korrigieren (#433).</summary>
-    property FixCase: Boolean read FCompletion.FixCase write FCompletion.FixCase;
-    /// <summary>Übernehmen über "(", ";" und "." (#429).</summary>
-    property CommitCharacters: Boolean read FCompletion.CommitCharacters write FCompletion.CommitCharacters;
-    /// <summary>Unit beim Übernehmen automatisch in uses eintragen (#180).</summary>
-    property AutoUses: Boolean read FCompletion.AutoUses write FCompletion.AutoUses;
-    /// <summary>Parameter-Hint bei "(" und "," (#436).</summary>
-    property ParameterHints: Boolean read FCompletion.ParameterHints write FCompletion.ParameterHints;
-    /// <summary>Platzhalter von Format im Parameter-Hint zuordnen und im Editor einfärben (#451).</summary>
-    property FormatPlaceholders: Boolean read FCompletion.FormatPlaceholders write FCompletion.FormatPlaceholders;
-    /// <summary>Erlaubte Werte im Parameter-Hint (#2584).</summary>
-    property ParameterValues: Boolean read FCompletion.ParameterValues write FCompletion.ParameterValues;
     /// <summary>Nach "%" im Formatstring Platzhalter vorschlagen (completion.formatSpecifiers, #2579).</summary>
     property FormatSpecifiers: Boolean read FCompletion.FormatSpecifiers write FCompletion.FormatSpecifiers;
-    /// <summary>Millisekunden zwischen automatischem Auslösen (".") und dem Öffnen der Liste (#227).</summary>
-    property OpenDelayMs: Integer read FCompletion.OpenDelayMs write FCompletion.OpenDelayMs;
     /// <summary>Tastenkürzel der Befehlspalette und der Syntaxprüfung (TShortCut, 0 = keins, #494).</summary>
     property PaletteKey: Integer read FEditingKeys.PaletteKey write FEditingKeys.PaletteKey;
     /// <summary>Tastenkürzel der Befehlspalette und der Syntaxprüfung (TShortCut, 0 = keins, #494).</summary>
@@ -337,38 +167,13 @@ type
     /// <summary>Kürzel auch belegen, wenn die IDE oder eine andere Erweiterung es schon nutzt.</summary>
     property SignatureKeyPriority: Boolean read FKeyPriorities.SignatureKeyPriority
       write FKeyPriorities.SignatureKeyPriority;
-    /// <summary>Filter-Chips über der Liste (#422).</summary>
-    property FilterChips: Boolean read FCompletion.FilterChips write FCompletion.FilterChips;
-    /// <summary>Lernende Gewichtung (#418).</summary>
-    property Learning: Boolean read FCompletion.Learning write FCompletion.Learning;
     /// <summary>Favoriten anheften (#458): Strg+D bzw. Stern in der Liste, angeheftete Einträge stehen oben;
     /// gespeichert in %APPDATA%\Atlas\favorites.json.</summary>
     property Favorites: Boolean read FCompletion.Favorites write FCompletion.Favorites;
     /// <summary>Geerbte Member nachrangig und gruppiert (#419).</summary>
     property GroupInherited: Boolean read FCompletion.GroupInherited write FCompletion.GroupInherited;
-    /// <summary>Marke „Zweig 0“ an Feldern varianter Records (#846, completion.variantBranch).</summary>
-    property CompletionVariantBranch: Boolean read FCompletion.CompletionVariantBranch
-      write FCompletion.CompletionVariantBranch;
-    /// <summary>Gruppe „Enthält“, Abblenden unpassender Typen und Reihenfolge nach dem Verlauf der Routine
-    /// (completion.expectedTypeGroups, #3233, #3248).</summary>
-    property CompletionExpectedTypeGroups: Boolean read FCompletion.CompletionExpectedTypeGroups
-      write FCompletion.CompletionExpectedTypeGroups;
-    /// <summary>Beim Tippen nur Treffer (filter), alle Einträge mit Treffern oben (all) oder Treffer und darunter
-    /// gedämpft der Rest (rest) (completion.listMode, #497).</summary>
-    property CompletionListMode: string read FCompletion.CompletionListMode write FCompletion.CompletionListMode;
-    /// <summary>Wo der Listenmodus gilt: Mitgliederlisten nach "." (members) oder überall (everywhere)
-    /// (completion.listMode.scope, #497).</summary>
-    property CompletionListScope: string read FCompletion.CompletionListScope write FCompletion.CompletionListScope;
-    /// <summary>Gelernte Vorschläge als Schattentext nach einem Auslöser (#1890, suggestions.learned).</summary>
-    property SuggestionsLearned: Boolean read FCompletion.SuggestionsLearned write FCompletion.SuggestionsLearned;
-    /// <summary>Absicherung nach .Create als Schattentext nach Enter (suggestions.guard, #3254).</summary>
-    property SuggestionsGuard: Boolean read FCompletion.SuggestionsGuard write FCompletion.SuggestionsGuard;
     /// <summary>Tipp-Pause bis zum Vorschlag in ms (suggestions.delayMs).</summary>
     property SuggestionsDelayMs: Integer read FCompletion.SuggestionsDelayMs write FCompletion.SuggestionsDelayMs;
-    /// <summary>Mindestanteil der Folge an allen Folgen des Auslösers in % (suggestions.minShare).</summary>
-    property SuggestionsMinShare: Integer read FCompletion.SuggestionsMinShare write FCompletion.SuggestionsMinShare;
-    /// <summary>Mindestzahl der Stellen im Projekt (suggestions.minCount).</summary>
-    property SuggestionsMinCount: Integer read FCompletion.SuggestionsMinCount write FCompletion.SuggestionsMinCount;
     /// <summary>Annehmen und Verwerfen je Muster zählen und die Reihenfolge danach richten
     /// (suggestions.learnFromUsage).</summary>
     property SuggestionsLearnFromUsage: Boolean read FCompletion.SuggestionsLearnFromUsage
@@ -433,9 +238,6 @@ type
     /// <summary>Benannte Lesezeichen (#622, bookmarks.named): Befehle, Seitenfenster „Lesezeichen“ und Symbol in der
     /// Rinne; aus = die Funktion ruht, die nummerierten Lesezeichen der IDE bleiben unberührt.</summary>
     property BookmarksNamed: Boolean read FBookmarks.BookmarksNamed write FBookmarks.BookmarksNamed;
-    /// <summary>Lesezeichen im Repository für das Team speichern (#622, bookmarks.shared): atlas-bookmarks.json
-    /// statt der lokalen .atlas-bookmarks.json neben der .dproj.</summary>
-    property BookmarksShared: Boolean read FBookmarks.BookmarksShared write FBookmarks.BookmarksShared;
     /// <summary>„Lesezeichen setzen…“ (#622, TShortCut, 0 = keins; Vorgabe Strg+Alt+K).</summary>
     property BookmarkKey: Integer read FNavigationKeys.BookmarkKey write FNavigationKeys.BookmarkKey;
     /// <summary>„Element ausblenden …“ (#628, TShortCut, 0 = keins; Vorgabe Strg+.): Menü „Ausblenden“ für das von
@@ -449,71 +251,20 @@ type
     /// search.resultsInMessages; Enter bzw. „In Meldungen“ in der Suchleiste). Vorgabe an.</summary>
     property SearchResultsInMessages: Boolean read FEditorNavigation.SearchResultsInMessages
       write FEditorNavigation.SearchResultsInMessages;
-    /// <summary>Treffer in den Meldungen nach Routine gruppieren (#2286, search.resultsByRoutine); aus = flache
-    /// Liste. Vorgabe an.</summary>
-    property SearchResultsByRoutine: Boolean read FEditorNavigation.SearchResultsByRoutine
-      write FEditorNavigation.SearchResultsByRoutine;
-    /// <summary>Treffer in Formulardateien mit Komponente und Eigenschaft, Doppelklick in den Designer (#2291,
-    /// search.formHitsInDesigner). Vorgabe an.</summary>
-    property SearchFormHitsInDesigner: Boolean read FEditorNavigation.SearchFormHitsInDesigner
-      write FEditorNavigation.SearchFormHitsInDesigner;
     /// <summary>Ersetzen-Zeile der Suchleiste und Strg+H (#893, search.replace); aus = keine Ersetzen-Zeile, Strg+H
     /// gehört der IDE. Vorgabe an.</summary>
     property SearchReplace: Boolean read FEditorNavigation.SearchReplace write FEditorNavigation.SearchReplace;
-    /// <summary>Option „.*“ (regulärer Ausdruck) und Vorschau in der Suchleiste (#893, search.regex). Vorgabe an.
-    /// </summary>
-    property SearchRegex: Boolean read FEditorNavigation.SearchRegex write FEditorNavigation.SearchRegex;
-    /// <summary>Länge des Such- und Ersetzen-Verlaufs (#893, search.history; 0 = kein Verlauf, Vorgabe 20).
-    /// </summary>
-    property SearchHistory: Integer read FEditorNavigation.SearchHistory write FEditorNavigation.SearchHistory;
     /// <summary>Höchstzahl festgehaltener Trefferlisten der Atlas-Suche (#2292, search.keptResults; 0 = Festhalten
     /// aus, Vorgabe 5); die älteste fällt weg.</summary>
     property SearchKeptResults: Integer read FEditorNavigation.SearchKeptResults
       write FEditorNavigation.SearchKeptResults;
-    /// <summary>Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“ in der Suchleiste (#893, search.multiFile).
-    /// Vorgabe an.</summary>
-    property SearchMultiFile: Boolean read FEditorNavigation.SearchMultiFile write FEditorNavigation.SearchMultiFile;
-    /// <summary>Feld „Dateien“ (Dateimasken) in der Suchleiste bei Suchen über Dateien (#2287, search.fileMasks).
-    /// Vorgabe an.</summary>
-    property SearchFileMasks: Boolean read FEditorNavigation.SearchFileMasks write FEditorNavigation.SearchFileMasks;
-    /// <summary>Masken, die eine neue Suche im leeren Feld vorfindet (#2287, search.fileMasks.default). Vorgabe leer.
-    /// </summary>
-    property SearchFileMasksDefault: string read FEditorNavigation.SearchFileMasksDefault
-      write FEditorNavigation.SearchFileMasksDefault;
-    /// <summary>Schalter „AB“ (Schreibweise erhalten) in der Ersetzen-Zeile der Suchleiste (#2285,
-    /// search.preserveCase). Vorgabe an.</summary>
-    property SearchPreserveCase: Boolean read FEditorNavigation.SearchPreserveCase
-      write FEditorNavigation.SearchPreserveCase;
     /// <summary>„Alle markieren“ in der Suchleiste (#2284, search.selectAll): jeder Treffer wird eine Mehrfachmarke.
     /// Vorgabe an.</summary>
     property SearchSelectAll: Boolean read FEditorNavigation.SearchSelectAll
       write FEditorNavigation.SearchSelectAll;
-    /// <summary>Schalter „Wert“ in der Suchleiste (#2607, search.value): Zahlen und Farben in allen Schreibweisen.
-    /// Vorgabe an.</summary>
-    property SearchValue: Boolean read FEditorNavigation.SearchValue write FEditorNavigation.SearchValue;
-    /// <summary>Mit „Wert“ auch Systemfarben gleichen Standardwerts (#2607, search.valueSystemColors). Vorgabe aus.
-    /// </summary>
-    property SearchValueSystemColors: Boolean read FEditorNavigation.SearchValueSystemColors
-      write FEditorNavigation.SearchValueSystemColors;
-    /// <summary>Bereiche „Verlauf: Unit“ und „Verlauf: Projekt“ in der Suchleiste (#2289, search.history.vcs). Vorgabe
-    /// an.</summary>
-    property SearchHistoryVcs: Boolean read FEditorNavigation.SearchHistoryVcs
-      write FEditorNavigation.SearchHistoryVcs;
-    /// <summary>Suche nach Bedeutung in der Befehlspalette mit „?“ (#2294, search.meaning). Vorgabe an.</summary>
-    property SearchMeaning: Boolean read FEditorNavigation.SearchMeaning write FEditorNavigation.SearchMeaning;
-    /// <summary>Befehl „Herkunft einer Ausgabe“ (#2613, search.output). Vorgabe an.</summary>
-    property SearchOutput: Boolean read FEditorNavigation.SearchOutput write FEditorNavigation.SearchOutput;
-    /// <summary>Eigene Regex-Bausteine für das Menü am Schalter „.*“ (#2293, search.regexSnippets) als JSON-Text
-    /// (Liste aus name und pattern). Vorgabe '[]'.</summary>
-    property SearchRegexSnippets: string read FEditorNavigation.SearchRegexSnippets
-      write FEditorNavigation.SearchRegexSnippets;
     /// <summary>Suchleiste mit Ersetzen-Zeile (#893, TShortCut, 0 = keine; Vorgabe Strg+H); nur mit
     /// search.replaceIdeSearch und search.replace.</summary>
     property SearchReplaceKey: Integer read FNavigationKeys.SearchReplaceKey write FNavigationKeys.SearchReplaceKey;
-    /// <summary>Beim Tippen zum ersten Treffer der Unit bzw. des Bereichs springen statt zum nächsten ab der
-    /// Cursorposition (#1242, search.fromFirstHit). Vorgabe aus.</summary>
-    property SearchFromFirstHit: Boolean read FEditorNavigation.SearchFromFirstHit
-      write FEditorNavigation.SearchFromFirstHit;
     /// <summary>Taste für die Atlas-Suchleiste (#878, TShortCut, 0 = keine; Vorgabe Strg+F).</summary>
     property SearchKey: Integer read FNavigationKeys.SearchKey write FNavigationKeys.SearchKey;
     /// <summary>Nächster Treffer der letzten Atlas-Suche (#878; Vorgabe F3).</summary>
@@ -538,10 +289,6 @@ type
     /// <summary>Schlüsselwörter der Anweisung (if, then, else, for, do, procedure …) in der Farbe ihres
     /// Blocks; Blocklinien beginnen an der Anweisung (#653). Wirkt nur mit PairColors.</summary>
     property PairOwners: Boolean read FHighlighting.PairOwners write FHighlighting.PairOwners;
-    /// <summary>Breite der Blocklinien in Pixeln bei 100 % (1–3, #653).</summary>
-    property PairGuideWidth: Integer read FHighlighting.PairGuideWidth write FHighlighting.PairGuideWidth;
-    /// <summary>Deckkraft der Blocklinien in Prozent; der Rest ist Hintergrund.</summary>
-    property PairGuideOpacity: Integer read FHighlighting.PairGuideOpacity write FHighlighting.PairGuideOpacity;
     /// <summary>Eigene Paarfarben je Thema („#RRGGBB,…“, fünf Stück); leer = Standardpalette.</summary>
     property PairColorsLight: string read FHighlighting.PairColorsLight write FHighlighting.PairColorsLight;
     /// <summary>Eigene Paarfarben je Thema („#RRGGBB,…“, fünf Stück); leer = Standardpalette.</summary>
@@ -648,50 +395,10 @@ type
     /// <summary>Verzögerung der Live-Prüfung nach der letzten Änderung in ms (problems.liveDelayMs, 100 bis
     /// 10000).</summary>
     property ProblemsLiveDelayMs: Integer read FRules.ProblemsLiveDelayMs write FRules.ProblemsLiveDelayMs;
-    /// <summary>„Alle sicheren Treffer korrigieren …“ im Fenster Atlas-Prüfung (#1352, fix.bulk).</summary>
-    property FixBulk: Boolean read FRules.FixBulk write FRules.FixBulk;
-    /// <summary>„Folgen prüfen …“ im Regel-Editor (#2602, rules.preview): Probelauf einer Regel vor dem Einschalten.
-    /// </summary>
-    property RulesPreview: Boolean read FRules.RulesPreview write FRules.RulesPreview;
-    /// <summary>„Fehlalarm melden …“ im Fenster Atlas-Prüfung und im Befund-Hover (#2604, problems.reportFalseAlarm).
-    /// </summary>
-    property ProblemsReportFalseAlarm: Boolean read FRules.ProblemsReportFalseAlarm
-      write FRules.ProblemsReportFalseAlarm;
-    /// <summary>„Muster erkennen …“ auf der Seite Prüfregeln (#2614, ruleChecks.suppressionPatterns).</summary>
-    property RuleChecksSuppressionPatterns: Boolean read FRules.RuleChecksSuppressionPatterns
-      write FRules.RuleChecksSuppressionPatterns;
-    /// <summary>Glühbirne und sichere Korrekturen für Compilermeldungen im Fenster Atlas-Prüfung (#2631,
-    /// fix.compilerBulk).</summary>
-    property FixCompilerBulk: Boolean read FRules.FixCompilerBulk write FRules.FixCompilerBulk;
-    /// <summary>Fenster „Atlas-Baseline“ mit Abbauplan und Verlauf (#2606, ruleChecks.baselineView).</summary>
-    property RuleChecksBaselineView: Boolean read FRules.RuleChecksBaselineView
-      write FRules.RuleChecksBaselineView;
-    /// <summary>„Regel daraus …“ im Kontextmenü des Editors und in der Palette (#2609, rules.fromExample).</summary>
-    property RulesFromExample: Boolean read FRules.RulesFromExample write FRules.RulesFromExample;
-    /// <summary>Aktionszeile im Befund-Hover (#909): Schnellkorrektur, für diese Zeile unterdrücken, Regel einstellen.
-    /// </summary>
-    property HoverProblemActions: Boolean read FEditorInsight.HoverProblemActions
-      write FEditorInsight.HoverProblemActions;
-    /// <summary>Compilermeldungen im Hover erklären (#54, hover.explainMessages): typische Ursache, Links
-    /// „Erklären“ und „DocWiki“.</summary>
-    property HoverExplainMessages: Boolean read FEditorInsight.HoverExplainMessages
-      write FEditorInsight.HoverExplainMessages;
     /// <summary>„Erklären“ liest die Stelle der Meldung (#2618, hover.explainAtLocation); aus = nur die Erklärung.
     /// </summary>
     property HoverExplainAtLocation: Boolean read FEditorInsight.HoverExplainAtLocation
       write FEditorInsight.HoverExplainAtLocation;
-    /// <summary>Link „Beispiel zeigen“ in der Aktionszeile des Befund-Hovers (#145, hover.ruleExamples): klappt
-    /// Beschreibung und Beispiel falsch/richtig aus dem Regelkatalog auf.</summary>
-    property HoverRuleExamples: Boolean read FEditorInsight.HoverRuleExamples
-      write FEditorInsight.HoverRuleExamples;
-    /// <summary>Zeilen der published-Mitglieder im Hover ohne Scrollen (#1841, hover.membersMaxLines);
-    /// 0 = bis zur Bildschirmhöhe.</summary>
-    property HoverMembersMaxLines: Integer read FEditorInsight.HoverMembersMaxLines
-      write FEditorInsight.HoverMembersMaxLines;
-    /// <summary>Parameter und Rückgabe im Hover immer offen, auch ohne XMLDoc (#1919, hover.signatureParams).
-    /// </summary>
-    property HoverSignatureParams: Boolean read FEditorInsight.HoverSignatureParams
-      write FEditorInsight.HoverSignatureParams;
     /// <summary>Fehlertext am Zeilenende (#509): 'off', 'errors' (Vorgabe), 'errorsAndWarnings', 'all'; nur mit
     /// Problems.</summary>
     property InlineDiagnostics: string read FEditorTyping.InlineDiagnostics write FEditorTyping.InlineDiagnostics;
@@ -720,111 +427,16 @@ type
     property CheckOnSaveDelayMs: Integer read FBuild.CheckOnSaveDelayMs write FBuild.CheckOnSaveDelayMs;
     /// <summary>Höchstdauer einer Prüfung; darüber nur noch von Hand (Strg+Alt+F9).</summary>
     property CheckOnSaveMaxMs: Integer read FBuild.CheckOnSaveMaxMs write FBuild.CheckOnSaveMaxMs;
-    /// <summary>Ein KI-Assistent darf über das MCP-Werkzeug build_project offene Projekte in dieser IDE bauen (#261),
-    /// z. B. in der Starter Edition ohne Kommandozeilen-Compiler.</summary>
-    property McpBuild: Boolean read FBuild.McpBuild write FBuild.McpBuild;
     /// <summary>Modul-Schalter assistants.enabled (#1888): KI-Assistenten nehmen Aufträge in der IDE an (Builds,
     /// Schreiben in offene Dateien); aus = kein Eingang, der MCP-Server meldet „nicht angenommen“.</summary>
     property AssistantsEnabled: Boolean read FBuild.AssistantsEnabled write FBuild.AssistantsEnabled;
-    /// <summary>assistants.edit (#1888, #397): KI-Assistenten schreiben in offene Dateien über den Eingang des
-    /// Plugins; aus = der MCP-Server bekommt „nicht angenommen“ und fasst offene Dateien nicht an.</summary>
-    property AssistantsEdit: Boolean read FBuild.AssistantsEdit write FBuild.AssistantsEdit;
-    /// <summary>debug.mcp (#1874): KI-Assistenten debuggen über die MCP-Werkzeuge debug_* in dieser IDE; aus = der
-    /// Eingang läuft nicht, die Werkzeuge melden „nicht angenommen“.</summary>
-    property DebugMcp: Boolean read FBuild.DebugMcp write FBuild.DebugMcp;
-    /// <summary>debug.mcp.sideEffects: debug_evaluate darf Aufrufe auswerten.</summary>
-    property DebugMcpSideEffects: Boolean read FBuild.DebugMcpSideEffects write FBuild.DebugMcpSideEffects;
-    /// <summary>debug.mcp.modify: debug_evaluate darf Werte ändern (Zuweisungen).</summary>
-    property DebugMcpModify: Boolean read FBuild.DebugMcpModify write FBuild.DebugMcpModify;
-    /// <summary>debug.mcp.attach: eine Sitzung übernehmen, die der Benutzer gestartet hat.</summary>
-    property DebugMcpAttach: Boolean read FBuild.DebugMcpAttach write FBuild.DebugMcpAttach;
-    /// <summary>debug.mcp.banner: Leiste, solange ein KI-Assistent den Debugger steuert.</summary>
-    property DebugMcpBanner: Boolean read FBuild.DebugMcpBanner write FBuild.DebugMcpBanner;
-    /// <summary>assistants.banner (#1906): Feld „KI-Assistent aktiv“ im Statusfeld mit „Pause für KI“.</summary>
-    property AssistantsBanner: Boolean read FBuild.AssistantsBanner write FBuild.AssistantsBanner;
-    /// <summary>assistants.context (#2050): Das Modul KI-Assistenten legt den Zustand der IDE (Datei, Cursor,
-    /// Methode, Auswahl, Projekt, letzter Build, Reiter) für get_ide_context ab; aus = keine Datei.</summary>
-    property AssistantsContext: Boolean read FBuild.AssistantsContext write FBuild.AssistantsContext;
-    /// <summary>assistants.context.selection (#2050): markierten Text mitgeben; aus = nur der Bereich.</summary>
-    property AssistantsContextSelection: Boolean read FBuild.AssistantsContextSelection
-      write FBuild.AssistantsContextSelection;
-    /// <summary>assistants.context.selectionMax (#2050): höchstens so viele Zeichen der Auswahl,
-    /// cMinAssistantsContextSelectionMax bis cMaxAssistantsContextSelectionMax.</summary>
-    property AssistantsContextSelectionMax: Integer read FBuild.AssistantsContextSelectionMax
-      write FBuild.AssistantsContextSelectionMax;
-    /// <summary>assistants.instructionsHint (#2615): Hinweis in der Meldungsansicht, wenn nach dem Speichern der
-    /// atlas.json der Abschnitt in einer Anweisungsdatei für KI-Assistenten veraltet ist.</summary>
-    property AssistantsInstructionsHint: Boolean read FBuild.AssistantsInstructionsHint
-      write FBuild.AssistantsInstructionsHint;
     /// <summary>assistants.link (#2377): RAD Studio als verbundene IDE für Kommandozeilen-Assistenten (WebSocket
     /// nur auf 127.0.0.1, Lock-Datei, Werkzeuge der IDE); aus = kein Port, keine Lock-Datei.</summary>
     property AssistantsLink: Boolean read FBuild.AssistantsLink write FBuild.AssistantsLink;
-    /// <summary>assistants.link.shareSelection (#2377): Auswahl im Editor laufend an den Assistenten melden.
-    /// </summary>
-    property AssistantsLinkShareSelection: Boolean read FBuild.AssistantsLinkShareSelection
-      write FBuild.AssistantsLinkShareSelection;
-    /// <summary>assistants.link.diffPreview (#2377): Vorschläge des Assistenten als Vergleich zeigen und erst nach
-    /// der Entscheidung antworten; aus = openDiff wird nicht angeboten.</summary>
-    property AssistantsLinkDiffPreview: Boolean read FBuild.AssistantsLinkDiffPreview
-      write FBuild.AssistantsLinkDiffPreview;
     /// <summary>assistants.link.mentionKey (#2377): Taste „Auswahl an den Assistenten“ (TShortCut, 0 = keine;
     /// Vorgabe Strg+Umschalt+Alt+K).</summary>
     property AssistantsLinkMentionKey: Integer read FBuild.AssistantsLinkMentionKey
       write FBuild.AssistantsLinkMentionKey;
-    /// <summary>assistants.editHoldModified (#2605): Änderungen von KI-Assistenten an ungespeichert geänderten
-    /// Dateien zurückhalten, bis der Benutzer entscheidet; aus = ablehnen wie bisher.</summary>
-    property AssistantsEditHoldModified: Boolean read FBuild.AssistantsEditHoldModified
-      write FBuild.AssistantsEditHoldModified;
-    /// <summary>assistants.editMarks (#2616): von KI-Assistenten geänderte Zeilen in der Rinne markieren, bis die
-    /// Datei gespeichert ist.</summary>
-    property AssistantsEditMarks: Boolean read FBuild.AssistantsEditMarks write FBuild.AssistantsEditMarks;
-    /// <summary>assistants.questionsInIde (#2620): Rückfragen von KI-Assistenten (ask_user) als Fenster in der IDE;
-    /// aus = das Werkzeug sagt, der Assistent soll im Client fragen.</summary>
-    property AssistantsQuestionsInIde: Boolean read FBuild.AssistantsQuestionsInIde
-      write FBuild.AssistantsQuestionsInIde;
-    /// <summary>assistants.log (#2049): Aufträge von KI-Assistenten in dieser Sitzung im Fenster
-    /// „Atlas-KI-Protokoll“ festhalten; aus = nichts festhalten.</summary>
-    property AssistantsLog: Boolean read FBuild.AssistantsLog write FBuild.AssistantsLog;
-    /// <summary>assistants.log.max (#2049): höchstens so viele Einträge, cMinAssistantsLogMax bis
-    /// cMaxAssistantsLogMax.</summary>
-    property AssistantsLogMax: Integer read FBuild.AssistantsLogMax write FBuild.AssistantsLogMax;
-    /// <summary>Beim Öffnen eines Projekts oder einer Projektgruppe einmal bauen (build.onOpen): sobald die IDE
-    /// ruhig ist, über den Compiler der IDE (mit eingeschalteter Hintergrundcompilierung der IDE ohne zu
-    /// blockieren). Aus = kein Bau beim Öffnen.</summary>
-    property BuildOnOpen: Boolean read FBuild.BuildOnOpen write FBuild.BuildOnOpen;
-    /// <summary>Art des Baus beim Öffnen (build.onOpenKind): check (Syntaxprüfung), make (Compilieren) oder build
-    /// (Erzeugen).</summary>
-    property BuildOnOpenKind: string read FBuild.BuildOnOpenKind write FBuild.BuildOnOpenKind;
-    /// <summary>Laufendes Programm vor dem Build beenden (build.stopRunningProgram, #551): ask (Rückfrage), always
-    /// (ohne Rückfrage beenden) oder never (nichts tun). Programme im Debugger der IDE bleiben unberührt.</summary>
-    property BuildStopRunningProgram: string read FBuild.BuildStopRunningProgram
-      write FBuild.BuildStopRunningProgram;
-    /// <summary>Neu bauen, wenn der Make der IDE nicht reicht (build.autoRebuild, #569): ask (einmal fragen, Grund
-    /// nennen), always (ohne Rückfrage, Hinweis im Meldungsfenster) oder never.</summary>
-    property BuildAutoRebuild: string read FBuild.BuildAutoRebuild write FBuild.BuildAutoRebuild;
-    /// <summary>Fenster „Versionsinfo“ (dialogs.versionInfo, #790): alle Versionsoptionen der Konfigurationen und
-    /// Plattformen in einer Tabelle, Befehl „Versionsinfo (Atlas)“; aus = der Befehl verschwindet und Atlas zählt
-    /// die Buildnummer nicht.</summary>
-    property DialogsVersionInfo: Boolean read FBuild.DialogsVersionInfo write FBuild.DialogsVersionInfo;
-    /// <summary>Buildnummer durch Atlas erhöhen (dialogs.versionInfo.autoIncrement, #790): off, release (nach einem
-    /// gelungenen Release-Build) oder always (nach jedem gelungenen Build). Zählt die IDE selbst
-    /// (VerInfo_AutoGenVersion), erhöht Atlas nicht zusätzlich.</summary>
-    property DialogsVersionInfoAutoIncrement: string read FBuild.DialogsVersionInfoAutoIncrement
-      write FBuild.DialogsVersionInfoAutoIncrement;
-    /// <summary>Bei einer Projektgruppe alle Projekte (all) oder nur das aktive (active) (build.onOpenScope).
-    /// </summary>
-    property BuildOnOpenScope: string read FBuild.BuildOnOpenScope write FBuild.BuildOnOpenScope;
-    /// <summary>Wartezeit nach dem Öffnen und nach der letzten Eingabe (build.onOpenDelayMs).</summary>
-    property BuildOnOpenDelayMs: Integer read FBuild.BuildOnOpenDelayMs write FBuild.BuildOnOpenDelayMs;
-    /// <summary>Projekte, die beim Öffnen nicht gebaut werden (build.onOpenExclude), Namen ohne Endung, durch
-    /// Komma getrennt, z. B. ein in der IDE installiertes Package.</summary>
-    property BuildOnOpenExclude: string read FBuild.BuildOnOpenExclude write FBuild.BuildOnOpenExclude;
-    /// <summary>Konfiguration für den Lauf beim Öffnen (build.onOpenConfig, #1293), z. B. Debug; '' = wie im
-    /// Projekt. Kennt ein Projekt sie nicht, gilt dort die Einstellung des Projekts.</summary>
-    property BuildOnOpenConfig: string read FBuild.BuildOnOpenConfig write FBuild.BuildOnOpenConfig;
-    /// <summary>Zielplattform für den Lauf beim Öffnen (build.onOpenPlatform, #1293), z. B. Win64; '' = wie im
-    /// Projekt. Ist sie in einem Projekt nicht aktiviert, gilt dort die Einstellung des Projekts.</summary>
-    property BuildOnOpenPlatform: string read FBuild.BuildOnOpenPlatform write FBuild.BuildOnOpenPlatform;
     /// <summary>Tastenkürzel im Editor (#399, TShortCut, 0 = keins): Code-Aktionen, Auswahl erweitern und
     /// verkleinern, Gehe zu Implementierung und zu Typdefinition.</summary>
     property ActionsKey: Integer read FEditingKeys.ActionsKey write FEditingKeys.ActionsKey;
@@ -850,32 +462,16 @@ type
       write FNavigationKeys.MethodToggleDownKey;
     /// <summary>Zwischen Unit und Testunit wechseln (#189, TShortCut, 0 = keins).</summary>
     property TestUnitKey: Integer read FEditingKeys.TestUnitKey write FEditingKeys.TestUnitKey;
-    /// <summary>Code Lens „Testunit“ bzw. „Unit“ hinter der Zeile unit … (#189, codeLens.testUnit);
-    /// der Befehl bleibt auch ohne sie verfügbar.</summary>
-    property CodeLensTestUnit: Boolean read FEditorInsight.CodeLensTestUnit write FEditorInsight.CodeLensTestUnit;
     /// <summary>Code Lens mit den Kennzahlen jeder Methode (#66, codeLens.metrics; liegt in settings.json):
     /// Länge, Tiefe, zyklomatische und kognitive Komplexität, Parameter.</summary>
     property CodeLensMetrics: Boolean read FEditorInsight.CodeLensMetrics write FEditorInsight.CodeLensMetrics;
     /// <summary>Kennzahlen überhaupt ("metrics", settings.json): aus schaltet die Code Lens der Kennzahlen und
     /// die Regeln metric-* ab; ein Projekt übersteuert je Regel in atlas.json unter "rules".</summary>
     property Metrics: Boolean read FEditorInsight.Metrics write FEditorInsight.Metrics;
-    /// <summary>Code Lens „Test ausführen“ an Fixtures und Tests von DUnitX (#69, codeLens.tests; gemeinsamer
-    /// Schlüssel mit „Test debuggen“ #585).</summary>
-    property CodeLensTests: Boolean read FEditorInsight.CodeLensTests write FEditorInsight.CodeLensTests;
-    /// <summary>Marke „getestet von“ an den Methoden normaler Units (#1778, codeLens.coveredBy): Zahl und Stand der
-    /// Tests, die die Methode aufrufen; Klick führt genau diese aus.</summary>
-    property CodeLensCoveredBy: Boolean read FEditorInsight.CodeLensCoveredBy write FEditorInsight.CodeLensCoveredBy;
-    /// <summary>Marke „n von m Methoden getestet“ an der unit-Zeile normaler Units mit Testunit (#1783,
-    /// codeLens.untested); Klick listet die ungetesteten Methoden.</summary>
-    property CodeLensUntested: Boolean read FEditorInsight.CodeLensUntested write FEditorInsight.CodeLensUntested;
     /// <summary>Testabdeckung aus einem Bericht von DelphiCodeCoverage in der Rinne (#275, tests.coverage): je
     /// Zeile mit Code ein Balken, grün durchlaufen, rot nicht; dazu die Befehle „Testabdeckung laden …“ und
     /// „Testabdeckung ausblenden“.</summary>
     property TestCoverage: Boolean read FEditorInsight.TestCoverage write FEditorInsight.TestCoverage;
-    /// <summary>Zweigabdeckung neben dem Zeilenbalken (#2617, tests.coverage.branches): aus dem Zeilenbericht
-    /// abgeleitet, welche Seite von if, case und while nie lief; halb gefüllte bzw. hohle Marke.</summary>
-    property TestCoverageBranches: Boolean read FEditorInsight.TestCoverageBranches
-      write FEditorInsight.TestCoverageBranches;
     /// <summary>Was als neuer Code gilt (#2405, problems.newCode.base): branch (Abzweig vom Hauptzweig, Vorgabe),
     /// uncommitted (nicht übertragen) oder days (letzte problems.newCode.days Tage). Gemeinsame Wahl für „Geänderter
     /// Code ohne Test“ und, mit #2374, für „Nur neuer Code“ in der Atlas-Prüfung.</summary>
@@ -889,382 +485,39 @@ type
     /// <summary>Befehle „Tests ausführen“ und „Fehlgeschlagene Tests erneut ausführen“ (#69, Atlas.RunTests,
     /// Atlas.RunFailedTests); aus = Befehle, Code Lens und Lauf nach dem Build verschwinden.</summary>
     property TestRun: Boolean read FBuild.TestRun write FBuild.TestRun;
-    /// <summary>Tests nach jedem erfolgreichen Build des Testprojekts automatisch ausführen (#69, über die
-    /// Compile-Ereignisse #527).</summary>
-    property TestsAfterBuild: Boolean read FBuild.TestsAfterBuild write FBuild.TestsAfterBuild;
-    /// <summary>Vor „Tests ausführen“ das Testprojekt bauen (make); aus = die vorhandene Test-EXE läuft.</summary>
-    property TestsBuildFirst: Boolean read FBuild.TestsBuildFirst write FBuild.TestsBuildFirst;
-    /// <summary>Befehl „Betroffene Tests ausführen“ (#1353, Atlas.RunAffectedTests); tests.affected in settings.json,
-    /// der Server liest denselben Wert (--affected-tests, get_affected_tests).</summary>
-    property TestsAffected: Boolean read FBuild.TestsAffected write FBuild.TestsAffected;
-    /// <summary>Befehl „Leckprüfung einrichten …“ (#1880, tests.leakSetup).</summary>
-    property TestsLeakSetup: Boolean read FBuild.TestsLeakSetup write FBuild.TestsLeakSetup;
     /// <summary>Ebenen von der Änderung bis zum Test (#1353, tests.affectedDepth), MinTestsAffectedDepth bis
     /// MaxTestsAffectedDepth.</summary>
     property TestsAffectedDepth: Integer read FBuild.TestsAffectedDepth write FBuild.TestsAffectedDepth;
-    /// <summary>Vor jedem git commit die betroffenen Tests anbieten (#1353): Atlas legt dafür einen
-    /// pre-commit-Hook an (Atlas.IDE.Tests.Testing.AffectedHook).</summary>
-    property TestsAffectedBeforeCommit: Boolean read FBuild.TestsAffectedBeforeCommit
-      write FBuild.TestsAffectedBeforeCommit;
-    /// <summary>Veraltete Testergebnisse (#1770, tests.stale): Wurde der Rumpf eines Tests seit dem Lauf geändert
-    /// (ohne Leerraum und Kommentare), zeigt die Code Lens den alten Stand grau „(veraltet)“ und die Zählung nimmt ihn
-    /// nicht als bestanden; dazu der Befehl „Veraltete Tests ausführen“. Aus = Stand wie nach dem Lauf.</summary>
-    property TestsStale: Boolean read FBuild.TestsStale write FBuild.TestsStale;
-    /// <summary>Auch Änderungen an den Units, die die Testunit verwendet und die im Testprojekt liegen, machen das
-    /// Ergebnis veraltet (#1770, tests.stale.units).</summary>
-    property TestsStaleUnits: Boolean read FBuild.TestsStaleUnits write FBuild.TestsStaleUnits;
-    /// <summary>Ebenen vom Test bis zur Methode für die Marke „getestet von“ (#1778, tests.coveredBy.depth);
-    /// 1 = nur Tests, die die Methode direkt aufrufen.</summary>
-    property TestsCoveredByDepth: Integer read FBuild.TestsCoveredByDepth write FBuild.TestsCoveredByDepth;
-    /// <summary>Marke „getestet von“ auch an privaten und geschützten Methoden (#1778, tests.coveredBy.private).
-    /// </summary>
-    property TestsCoveredByPrivate: Boolean read FBuild.TestsCoveredByPrivate write FBuild.TestsCoveredByPrivate;
-    /// <summary>Unter diesem Anteil getesteter Methoden ist die Marke „n von m Methoden getestet“ gelb (#1783,
-    /// tests.untested.warnPercent).</summary>
-    property TestsUntestedWarnPercent: Integer read FBuild.TestsUntestedWarnPercent
-      write FBuild.TestsUntestedWarnPercent;
-    /// <summary>Betroffene Tests nach dem Speichern im Hintergrund ausführen (#1775, tests.onSave): kein Fenster,
-    /// Fortschritt und Ergebnis im Atlas-Statusfeld.</summary>
-    property TestsOnSave: Boolean read FBuild.TestsOnSave write FBuild.TestsOnSave;
-    /// <summary>Mehr betroffene Tests als diese: kein Lauf im Hintergrund, nur ein Hinweis (#1775, tests.onSave.max),
-    /// cMinTestsOnSaveMax bis cMaxTestsOnSaveMax.</summary>
-    property TestsOnSaveMax: Integer read FBuild.TestsOnSaveMax write FBuild.TestsOnSaveMax;
-    /// <summary>Fehlschlag an der Anweisung statt am Methodenkopf (#1771, tests.failureAtAssert): Zeile aus dem
-    /// Stacktrace des Berichts, sonst der eine Assert, dessen erwarteter Wert passt.</summary>
-    property TestsFailureAtAssert: Boolean read FBuild.TestsFailureAtAssert write FBuild.TestsFailureAtAssert;
-    /// <summary>Hinter der Assert-Zeile kurz „erwartet 4, erhalten 3“ statt der ganzen Meldung (#1771,
-    /// tests.failureInline).</summary>
-    property TestsFailureInline: Boolean read FBuild.TestsFailureInline write FBuild.TestsFailureInline;
-    /// <summary>„Test daraus anlegen …“ beim Debug-Halt (#1873, tests.fromDebugStop): Werte des Halts in einen
-    /// DUnitX-Test übernehmen; aus = Eintrag und Knopf der Exception-Leiste fehlen.</summary>
-    property TestsFromDebugStop: Boolean read FDebug.TestsFromDebugStop write FDebug.TestsFromDebugStop;
-    /// <summary>Einfache Felder des Objekts anbieten (#1873, tests.fromDebugStop.fields).</summary>
-    property TestsFromDebugStopFields: Boolean read FDebug.TestsFromDebugStopFields
-      write FDebug.TestsFromDebugStopFields;
-    /// <summary>Eigenschaften mit Getter auswerten (#1873, tests.fromDebugStop.properties); aus = nur Felder und
-    /// Argumente ohne Nebenwirkungen.</summary>
-    property TestsFromDebugStopProperties: Boolean read FDebug.TestsFromDebugStopProperties
-      write FDebug.TestsFromDebugStopProperties;
-    /// <summary>Elemente je Array höchstens (#1873, tests.fromDebugStop.maxArray); längere werden TODO.</summary>
-    property TestsFromDebugStopMaxArray: Integer read FDebug.TestsFromDebugStopMaxArray
-      write FDebug.TestsFromDebugStopMaxArray;
-    /// <summary>Befehl „Erwartet und erhalten vergleichen“ (#1779, tests.compare): Fenster mit beiden Werten in zwei
-    /// Spalten, Unterschiede zeichengenau.</summary>
-    property TestsCompare: Boolean read FBuild.TestsCompare write FBuild.TestsCompare;
-    /// <summary>JSON und XML vor dem Vergleich gleich einrücken (#1779, tests.compare.format).</summary>
-    property TestsCompareFormat: Boolean read FBuild.TestsCompareFormat write FBuild.TestsCompareFormat;
-    /// <summary>Meldungen der Hilfs-Unit Atlas.Testing.Approval erkennen: Abweichung an der Testmarke, übernehmen,
-    /// aufräumen (#1881, tests.approvalFiles).</summary>
-    property TestsApprovalFiles: Boolean read FBuild.TestsApprovalFiles write FBuild.TestsApprovalFiles;
     /// <summary>Dauer an den Marken der Testlinse, langsame Tests gelb, die langsamsten auf der Willkommensseite
     /// (#1772, tests.showDuration).</summary>
     property TestsShowDuration: Boolean read FBuild.TestsShowDuration write FBuild.TestsShowDuration;
-    /// <summary>Andockbares Fenster „Atlas-Tests“ mit allen Tests des Testprojekts (#1776, tests.window).</summary>
-    property TestsWindow: Boolean read FBuild.TestsWindow write FBuild.TestsWindow;
-    /// <summary>Fenster „Atlas-Tests“ nach einem Lauf mit Fehlschlägen oder Abbruch zeigen (#2467,
-    /// tests.window.openOnFailure).</summary>
-    property TestsWindowOnFailure: Boolean read FBuild.TestsWindowOnFailure write FBuild.TestsWindowOnFailure;
-    /// <summary>Zuletzt rote Tests zuerst ausführen, den Rest danach (#2401, tests.failedFirst).</summary>
-    property TestsFailedFirst: Boolean read FBuild.TestsFailedFirst write FBuild.TestsFailedFirst;
     /// <summary>Testlisten im Fenster „Atlas-Tests“ (#2167, tests.lists).</summary>
     property TestsLists: Boolean read FBuild.TestsLists write FBuild.TestsLists;
     /// <summary>Taste für die zuletzt benutzte Testliste (#2167, tests.lists.runKey; TShortCut, 0 = keine).</summary>
     property TestsListsRunKey: Integer read FBuild.TestsListsRunKey write FBuild.TestsListsRunKey;
-    /// <summary>Protokoll je Test im Fenster „Atlas-Tests“ (#2168, tests.log): Seitendatei für den Atlas-Logger.
-    /// </summary>
-    property TestsLog: Boolean read FBuild.TestsLog write FBuild.TestsLog;
-    /// <summary>Höchstens so viele Zeilen je Test im Protokoll (#2168, tests.log.maxLines), cMinTestsLogMaxLines bis
-    /// cMaxTestsLogMaxLines.</summary>
-    property TestsLogMaxLines: Integer read FBuild.TestsLogMaxLines write FBuild.TestsLogMaxLines;
-    /// <summary>Letzten Testlauf je Testprojekt für KI-Assistenten ablegen (#2409, tests.lastRun; MCP-Werkzeug
-    /// get_last_tests).</summary>
-    property TestsLastRun: Boolean read FBuild.TestsLastRun write FBuild.TestsLastRun;
-    /// <summary>Ab dieser Dauer (Millisekunden) gilt ein Test als langsam (#1772, tests.slowMs), cMinTestsSlowMs bis
-    /// cMaxTestsSlowMs.</summary>
-    property TestsSlowMs: Integer read FBuild.TestsSlowMs write FBuild.TestsSlowMs;
-    /// <summary>Zeitgrenze je Test in Sekunden (#2397, tests.testTimeoutSec): Läuft ein Test länger, gilt er als
-    /// hängend, die Testanwendung wird beendet und der Rest des Laufs bleibt erhalten; 0 = aus,
-    /// cMinTestsTestTimeoutSec bis cMaxTestsTestTimeoutSec.</summary>
-    property TestsTestTimeoutSec: Integer read FBuild.TestsTestTimeoutSec write FBuild.TestsTestTimeoutSec;
-    /// <summary>[TestCase]-Fälle als Tabelle: Marke an der Testmethode und Befehl (#1879, tests.testCaseTable).
-    /// </summary>
-    property TestsCaseTable: Boolean read FBuild.TestsCaseTable write FBuild.TestsCaseTable;
-    /// <summary>Grenzfälle als Testfälle vorschlagen: Befehl im Kontextmenü und in der Palette (#2173,
-    /// tests.boundaryCases).</summary>
-    property TestsBoundaryCases: Boolean read FBuild.TestsBoundaryCases write FBuild.TestsBoundaryCases;
-    /// <summary>Höchstens so viele Grenzfälle je Routine (#2173, tests.boundaryCases.maxCases),
-    /// cMinTestsBoundaryMax bis cMaxTestsBoundaryMax.</summary>
-    property TestsBoundaryMax: Integer read FBuild.TestsBoundaryMax write FBuild.TestsBoundaryMax;
-    /// <summary>Lecks je Test (#1774, tests.leaks): Ein Test, den DUnitX nur wegen eines Lecks als fehlgeschlagen
-    /// meldet, gilt als bestanden mit Leck (gelbe Marke, Warnung in Atlas-Probleme). Aus = wie im Bericht.</summary>
-    property TestsLeaks: Boolean read FBuild.TestsLeaks write FBuild.TestsLeaks;
-    /// <summary>Vorgabe für „N-mal ausführen …“ (#1782, tests.repeat.count), cMinTestsRepeatCount bis
-    /// cMaxTestsRepeatCount.</summary>
-    property TestsRepeatCount: Integer read FBuild.TestsRepeatCount write FBuild.TestsRepeatCount;
-    /// <summary>Wackelnde Tests erkennen (#1773, tests.flaky): Verlauf der letzten Läufe je Test, Marke „wackelt“
-    /// an der Testlinse und Filter im Fenster „Atlas-Tests“. Aus = kein Verlauf, keine Marke.</summary>
-    property TestsFlaky: Boolean read FBuild.TestsFlaky write FBuild.TestsFlaky;
-    /// <summary>So viele Läufe merkt sich der Verlauf je Test (#1773, tests.flaky.runs), cMinTestsFlakyRuns bis
-    /// cMaxTestsFlakyRuns.</summary>
-    property TestsFlakyRuns: Integer read FBuild.TestsFlakyRuns write FBuild.TestsFlakyRuns;
-    /// <summary>Läufe je Benchmark-Messung nach dem Aufwärmlauf (#2622, tests.benchmark.runs),
-    /// cMinTestsBenchmarkRuns bis cMaxTestsBenchmarkRuns.</summary>
-    property TestsBenchmarkRuns: Integer read FBuild.TestsBenchmarkRuns write FBuild.TestsBenchmarkRuns;
-    /// <summary>Vergleich zum letzten Lauf zeigen: neu rot, wieder grün, weiter rot (#2404, tests.runChanges).
-    /// </summary>
-    property TestsRunChanges: Boolean read FBuild.TestsRunChanges write FBuild.TestsRunChanges;
-    /// <summary>Fehlschläge im Fenster „Atlas-Tests“ nach Ursache gruppieren (#2402, tests.groupByCause).</summary>
-    property TestsGroupByCause: Boolean read FBuild.TestsGroupByCause write FBuild.TestsGroupByCause;
-    /// <summary>Langsamer gewordene Tests erkennen (#2398, tests.slowdown): Dauer im Verlauf gegen den Median der Läufe
-    /// davor, Marke „3,1× langsamer“, Spalte und Filter in „Langsamste Tests“.</summary>
-    property TestsSlowdown: Boolean read FBuild.TestsSlowdown write FBuild.TestsSlowdown;
-    /// <summary>Schwelle: so viel mal den Median (#2398, tests.slowdown.factor), cMinTestsSlowdownFactor bis
-    /// cMaxTestsSlowdownFactor.</summary>
-    property TestsSlowdownFactor: Integer read FBuild.TestsSlowdownFactor write FBuild.TestsSlowdownFactor;
-    /// <summary>... und mindestens so viele Millisekunden länger (#2398, tests.slowdown.minMs), cMinTestsSlowdownMinMs
-    /// bis cMaxTestsSlowdownMinMs.</summary>
-    property TestsSlowdownMinMs: Integer read FBuild.TestsSlowdownMinMs write FBuild.TestsSlowdownMinMs;
-    /// <summary>Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400, tests.bisect): Halbierung der Tests
-    /// vor dem roten Test im Hintergrund.</summary>
-    property TestsBisect: Boolean read FBuild.TestsBisect write FBuild.TestsBisect;
-    /// <summary>Läufe je Schritt der Suche (#2400, tests.bisect.repeats), cMinTestsBisectRepeats bis
-    /// cMaxTestsBisectRepeats.</summary>
-    property TestsBisectRepeats: Integer read FBuild.TestsBisectRepeats write FBuild.TestsBisectRepeats;
-    /// <summary>Befehl „Verursachenden Commit suchen“ (#3932, tests.breakingCommit).</summary>
-    property TestsBreakingCommit: Boolean read FBuild.TestsBreakingCommit write FBuild.TestsBreakingCommit;
-    /// <summary>Befehl „Ursache unter meinen Änderungen suchen“ (#4003, tests.breakingChange).</summary>
-    property TestsBreakingChange: Boolean read FBuild.TestsBreakingChange write FBuild.TestsBreakingChange;
-    /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
-    /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
-    /// Rinne.</summary>
-    property TestsMutation: Boolean read FBuild.TestsMutation write FBuild.TestsMutation;
-    /// <summary>Symbole des Mutationslaufs im Editor anzeigen (#1460, tests.mutation.marks); nur die Anzeige,
-    /// der Lauf hängt an TestsMutation.</summary>
-    property TestsMutationMarks: Boolean read FBuild.TestsMutationMarks write FBuild.TestsMutationMarks;
-    /// <summary>Test für eine überlebende Mutante vorschlagen (#2406, tests.mutation.suggest): Befehl, der aus der
-    /// Mutante Werte bestimmt, einen [TestCase] anlegt und die Routine danach erneut prüft.</summary>
-    property TestsMutationSuggest: Boolean read FBuild.TestsMutationSuggest write FBuild.TestsMutationSuggest;
-    /// <summary>Zeitlimit je Mutant für die Tests in Sekunden (#1460, tests.mutation.timeoutSec),
-    /// cMinTestsMutationTimeoutSec bis cMaxTestsMutationTimeoutSec; überschritten zählt als erkannt.</summary>
-    property TestsMutationTimeoutSec: Integer read FBuild.TestsMutationTimeoutSec
-      write FBuild.TestsMutationTimeoutSec;
-    /// <summary>Operatoren des Mutationslaufs (#1460, tests.mutation.operators), Kennungen wie "boundary,
-    /// equality"; leer = alle.</summary>
-    property TestsMutationOperators: string read FBuild.TestsMutationOperators write FBuild.TestsMutationOperators;
-    /// <summary>Welche Tests der Mutationslauf je Mutant ausführt (#2399, tests.mutation.tests): "reaching" = nur
-    /// die, die die mutierte Routine erreichen (Vorgabe), "all" = alle.</summary>
-    property TestsMutationTests: string read FBuild.TestsMutationTests write FBuild.TestsMutationTests;
-    /// <summary>Ab so vielen berührten Units gilt ein Test im Steckbrief als „breit“ (#2627, tests.profile.wideUnits),
-    /// cMinTestsProfileWideUnits bis cMaxTestsProfileWideUnits.</summary>
-    property TestsProfileWideUnits: Integer read FBuild.TestsProfileWideUnits write FBuild.TestsProfileWideUnits;
-    /// <summary>Ein Build gilt nur ohne Warnungen und Hinweise als erfolgreich (build.zeroHints, #530); Meldungen
-    /// in der Basislinie zählen nicht. Bewertung in Atlas.Plugin.Build.Verdict.</summary>
-    property BuildZeroHints: Boolean read FBuild.BuildZeroHints write FBuild.BuildZeroHints;
-    /// <summary>Kosten einer Änderung im interface-Teil in der Statusleiste (#554, build.showInterfaceCost):
-    /// „interface-Änderung: N Units werden neu kompiliert“, solange die Einfügemarke im interface steht. Aus = kein
-    /// Feld.</summary>
-    property ShowInterfaceCost: Boolean read FBuild.ShowInterfaceCost write FBuild.ShowInterfaceCost;
-    /// <summary>Zusammenfassung nach jedem Build in der Atlas-Gruppe des Meldungsfensters (build.summary, #530).
-    /// Ein Build, den zeroHints oder warningsAsErrors scheitern lassen, wird auch ohne sie gemeldet.</summary>
-    property BuildSummary: Boolean read FBuild.BuildSummary write FBuild.BuildSummary;
-    /// <summary>Die Zusammenfassung vergleicht den Build mit dem letzten erfolgreichen derselben Konfiguration und
-    /// Plattform: neue und weggefallene Meldungen, Dauer, Größe der Ausgabe (build.summary.compare, #2637).
-    /// </summary>
-    property BuildSummaryCompare: Boolean read FBuild.BuildSummaryCompare write FBuild.BuildSummaryCompare;
-    /// <summary>Ab dieser Zunahme der Größe der Ausgabe in Prozent hebt die Zusammenfassung sie hervor
-    /// (build.summary.sizePercent, #2637), cCompareMinPercent bis cCompareMaxPercent.</summary>
-    property BuildSummarySizePercent: Integer read FBuild.BuildSummarySizePercent
-      write FBuild.BuildSummarySizePercent;
-    /// <summary>Ab dieser Zunahme der Dauer in Prozent hebt die Zusammenfassung sie hervor
-    /// (build.summary.durationPercent, #2637).</summary>
-    property BuildSummaryDurationPercent: Integer read FBuild.BuildSummaryDurationPercent
-      write FBuild.BuildSummaryDurationPercent;
-    /// <summary>Codes von Warnungen und Hinweisen, die als Fehler zählen (build.warningsAsErrors, #530), z. B.
-    /// "W1035, H2164"; gespeichert in der Form von TAtlasBuildVerdicts.NormalizeCodes.</summary>
-    property BuildWarningsAsErrors: string read FBuild.BuildWarningsAsErrors write FBuild.BuildWarningsAsErrors;
-    /// <summary>Fenster „Compiler-Schalter“ (#558, build.compilerSwitches, Befehl Atlas.CompilerSwitches): wirksame
-    /// Schalter R, Q, O, C, I, A, HINTS, WARNINGS, abgeschaltete Warnungen und aktive Symbole an der Cursorposition
-    /// mit Herkunft (Projektoption, Include-Datei, Direktive mit Zeile); Abweichungen von der .dproj hervorgehoben.
-    /// Aus = kein Fenster, kein Befehl, keine Anfrage.</summary>
-    property BuildCompilerSwitches: Boolean read FBuild.BuildCompilerSwitches write FBuild.BuildCompilerSwitches;
-    /// <summary>Nach einem erfolgreichen Release-Build des Benutzers eine Zeile in der Meldungsansicht, welche
-    /// Laufzeitdateien fehlen oder nur in der Delphi-Installation liegen (#573, build.runtimeFilesAfterRelease). Der
-    /// Befehl „Laufzeitdateien ermitteln“ wirkt davon unabhängig.</summary>
-    property BuildRuntimeFilesAfterRelease: Boolean read FBuild.BuildRuntimeFilesAfterRelease
-      write FBuild.BuildRuntimeFilesAfterRelease;
-    /// <summary>Nach einem erfolgreichen Build des Benutzers eine Zeile in der Meldungsansicht mit der Größe der exe
-    /// und der größten Zunahme je Unit (#559, build.analyzeExeSize). Der Befehl „Größe der exe“ wirkt davon
-    /// unabhängig. Braucht die detaillierte Map-Datei in den Projektoptionen.</summary>
-    property BuildAnalyzeExeSize: Boolean read FBuild.BuildAnalyzeExeSize write FBuild.BuildAnalyzeExeSize;
-    /// <summary>Beim Bauen eines installierten Design-Packages dieses vorher aus der IDE entladen (offene Formulare
-    /// mit Komponenten daraus nach Rückfrage schließen) und nach dem Build neu laden (#534,
-    /// build.reloadPackages). Aus = die IDE verhält sich wie bisher.</summary>
-    property BuildReloadPackages: Boolean read FBuild.BuildReloadPackages write FBuild.BuildReloadPackages;
-    /// <summary>Suchfenster für Projektoptionen (#792, dialogs.projectOptionsSearch, Befehl Atlas.ProjectOptionSearch
-    /// und Präfix „option:“ der Befehlspalette): Option nach Name, Compiler-Schalter oder Wert finden, mit Seite und
-    /// Wert je Konfiguration. Aus = kein Befehl, kein Präfix, keine Anfrage.</summary>
-    property DialogsProjectOptionsSearch: Boolean read FBuild.DialogsProjectOptionsSearch
-      write FBuild.DialogsProjectOptionsSearch;
-    /// <summary>Pfad-Editor für Such- und Bibliothekspfade (#781, dialogs.pathEditor, Befehle Atlas.PathEditorSearch
-    /// und Atlas.PathEditorLibrary): Liste mit aufgelöstem Pfad, Zustand je Eintrag, Abgleich der Konfigurationen und
-    /// Einfügen einer ;-Liste. Aus = keine Befehle, kein Fenster. Der IDE-Dialog bleibt unverändert.</summary>
-    property DialogsPathEditor: Boolean read FBuild.DialogsPathEditor write FBuild.DialogsPathEditor;
-    /// <summary>Suchpfad-Doktor (#2624, build.searchPathDoctor, Befehl Atlas.UnitSources): Units, die mehrfach auf den
-    /// Such- und Bibliothekspfaden liegen, und veraltete .dcu des aktiven Projekts mit Aktionen. Aus = kein Befehl,
-    /// kein Fenster, keine Anfrage.</summary>
-    property BuildSearchPathDoctor: Boolean read FBuild.BuildSearchPathDoctor write FBuild.BuildSearchPathDoctor;
-    /// <summary>Bedingte Symbole (#572, build.conditionalSymbols, Befehl Atlas.ConditionalSymbols): Abfragen von
-    /// Symbolen, die nirgends gesetzt sind, und Symbole, die nie abgefragt werden, im aktiven Projekt. Aus = kein
-    /// Befehl, kein Fenster, keine Anfrage. Die Regel undefined-conditional schaltet sich je Regel ab.</summary>
-    property BuildConditionalSymbols: Boolean read FBuild.BuildConditionalSymbols
-      write FBuild.BuildConditionalSymbols;
-    /// <summary>Veraltete Versionszweige (#574, build.obsoleteBranches, Befehl Atlas.ObsoleteBranches): löst die
-    /// Zweige, die für alle unterstützten Delphi-Versionen gleich ausfallen, im ganzen Projekt auf (Vorschau, ein
-    /// Rückgängig-Schritt je Datei). Aus = kein Befehl, keine Anfrage. Die Regel obsolete-version-branch schaltet sich
-    /// je Regel ab.</summary>
-    property BuildObsoleteBranches: Boolean read FBuild.BuildObsoleteBranches write FBuild.BuildObsoleteBranches;
-    /// <summary>Feld in der Statusleiste mit den Schaltern, die an der Cursorposition von der .dproj abweichen („R−
-    /// Q− HINTS OFF“; #558, build.showSwitchesInStatusBar); ohne Abweichung kein Feld. Ein Klick öffnet das Fenster
-    /// „Compiler-Schalter“.</summary>
-    property BuildSwitchesInStatusBar: Boolean read FBuild.BuildSwitchesInStatusBar
-      write FBuild.BuildSwitchesInStatusBar;
-    /// <summary>Wahrscheinliche Folgefehler im Fenster „Compilermeldungen“ abgeschwächt zeigen
-    /// (build.dimFollowUpErrors, #560); aus = alle Meldungen sehen gleich aus.</summary>
-    property BuildDimFollowUpErrors: Boolean read FBuild.BuildDimFollowUpErrors write FBuild.BuildDimFollowUpErrors;
-    /// <summary>Nach einem erfolgreichen Bauen die Fehler der Error Insight mit dem Compiler vergleichen und die
-    /// unbestätigten im Statusfeld zählen (#567, build.errorInsightCheck).</summary>
-    property BuildErrorInsightCheck: Boolean read FBuild.BuildErrorInsightCheck write FBuild.BuildErrorInsightCheck;
-    /// <summary>Internes Merkmal: Das einmalige Angebot, die Error Insight abzuschalten, wurde schon gezeigt (#567,
-    /// build.errorInsightOffered).</summary>
-    property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
-      write FBuild.BuildErrorInsightOffered;
-    /// <summary>Nach jedem Bau die Compilermeldungen mit den Atlas-Befunden vergleichen und sammeln, was keine Regel
-    /// meldet (#3933, build.ruleGaps).</summary>
-    property BuildRuleGaps: Boolean read FBuild.BuildRuleGaps write FBuild.BuildRuleGaps;
-    /// <summary>Internes Merkmal: zuletzt genutzte Größe des Dialogs „Atlas-Regellücken“, etwa „760x470“; leer =
-    /// Vorgabe (#3933, build.ruleGapsSize).</summary>
-    property BuildRuleGapsSize: string read FBuild.BuildRuleGapsSize write FBuild.BuildRuleGapsSize;
-    /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
-    /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
-    property BuildTabMarkers: string read FBuild.BuildTabMarkers write FBuild.BuildTabMarkers;
-    /// <summary>Bei einem internen Compilerfehler (F2084, „Out of memory“ des Compilers) einen Dialog mit den
-    /// Schritten zeigen, die meist helfen (#566, build.internalErrorHelp).</summary>
-    property BuildInternalErrorHelp: Boolean read FBuild.BuildInternalErrorHelp write FBuild.BuildInternalErrorHelp;
-    /// <summary>Nach dem Speichern einer Unit im Statusfeld zeigen, wie viele Units eine Änderung im interface neu
-    /// übersetzen lässt und wie lange das etwa dauert (#2636, build.interfaceChangeCost).</summary>
-    property BuildInterfaceChangeCost: Boolean read FBuild.BuildInterfaceChangeCost
-      write FBuild.BuildInterfaceChangeCost;
     /// <summary>Release-Build-Wächter (#533, build.releaseGuard): vor make und build in einer Release-Konfiguration
     /// die Projektoptionen prüfen, dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) mit Tipp. Aus = keine
     /// Prüfung, Befehl und Tipp verschwinden.</summary>
     property ReleaseGuard: Boolean read FBuild.ReleaseGuard write FBuild.ReleaseGuard;
-    /// <summary>Verhalten bei Verstößen (build.gate, #529): off, warn oder block (bricht den Build ab). Gilt für die
-    /// Prüfung vor dem Kompilieren (off = keine Prüfung) und den Release-Wächter (#533, off und warn melden nur).
-    /// </summary>
-    property BuildGate: string read FBuild.BuildGate write FBuild.BuildGate;
     /// <summary>Projektaufgaben (#900, tasks.enabled): Aufgaben aus dem Abschnitt „tasks“ von atlas.json mit Befehlen,
     /// Menü Atlas › Aufgaben, Tasten je Aufgabe, Statusfeld und Schnellaktion. Aus = keine Befehle, kein Menü, keine
     /// Tasten und kein Lauf vor dem Build.</summary>
     property TasksEnabled: Boolean read FBuild.TasksEnabled write FBuild.TasksEnabled;
-    /// <summary>Fundstellen der Ausgabe als Befunde in Problemliste und Editor (tasks.problemsFromOutput); aus = nur
-    /// die Ausgabe im Register „Atlas-Aufgaben“.</summary>
-    property TasksProblemsFromOutput: Boolean read FBuild.TasksProblemsFromOutput write FBuild.TasksProblemsFromOutput;
-    /// <summary>Aufgaben der Gruppe „check“ vor jedem Compile/Build (tasks.beforeBuild): off, warn (Build läuft,
-    /// Befunde erscheinen) oder block (Exit-Code ungleich 0 oder Fehler brechen den Build ab). „beforeBuild“ einer
-    /// Aufgabe überschreibt den Wert.</summary>
-    property TasksBeforeBuild: string read FBuild.TasksBeforeBuild write FBuild.TasksBeforeBuild;
-    /// <summary>Geänderte Dateien vor dem Start einer Aufgabe speichern (tasks.saveBeforeRun).</summary>
-    property TasksSaveBeforeRun: Boolean read FBuild.TasksSaveBeforeRun write FBuild.TasksSaveBeforeRun;
-    /// <summary>„Alle Prüfungen ausführen“ und der Lauf vor dem Build starten die check-Aufgaben gleichzeitig
-    /// (tasks.runChecksParallel); aus = nacheinander.</summary>
-    property TasksRunChecksParallel: Boolean read FBuild.TasksRunChecksParallel write FBuild.TasksRunChecksParallel;
-    /// <summary>Register „Atlas-Aufgaben“ zeigt nur die erkannten Fundstellen (tasks.onlyFindings); aus = die ganze
-    /// Ausgabe. Umschaltbar über den Befehl „Aufgaben: nur Befunde / ganze Ausgabe“.</summary>
-    property TasksOnlyFindings: Boolean read FBuild.TasksOnlyFindings write FBuild.TasksOnlyFindings;
     /// <summary>Die Schnellaktion „Aufgaben einrichten …“ der Willkommensseite schlägt vor, Projektaufgaben aus
     /// vorhandenen Skripten anzulegen, wenn das Projekt Kandidaten, aber keine Aufgaben hat
     /// (taskRunner.suggestSetup, #2298).</summary>
     property TasksSuggestSetup: Boolean read FBuild.TasksSuggestSetup write FBuild.TasksSuggestSetup;
-    /// <summary>Aufgaben mit runOn "save" starten nach dem Speichern einer passenden Datei, 2 s entprellt
-    /// (taskRunner.runOnSave, #2299). Hauptschalter; ohne ihn gelten nur die von Hand gestarteten.</summary>
-    property TasksRunOnSave: Boolean read FBuild.TasksRunOnSave write FBuild.TasksRunOnSave;
-    /// <summary>Startprofile führen ihre Aufgaben before (vor dem Start) und after (nach dem Ende des Programms) aus
-    /// (taskRunner.startProfiles, #2300). Aus = „Start“ und „Ohne Debugger starten“ wie ohne Atlas.</summary>
-    property TasksStartProfiles: Boolean read FBuild.TasksStartProfiles write FBuild.TasksStartProfiles;
-    /// <summary>Zeitlimit der Prüfung vor dem Kompilieren in ms (build.gateTimeoutMs, #529); danach läuft der
-    /// Compile ungeprüft.</summary>
-    property BuildGateTimeoutMs: Integer read FBuild.BuildGateTimeoutMs write FBuild.BuildGateTimeoutMs;
     /// <summary>Ein Build des Benutzers, der länger dauert (Sekunden), meldet sein Ende außerhalb der IDE, wenn sie
     /// nicht im Vordergrund ist (build.notifyAfterSeconds, #535); 0 = aus.</summary>
     property BuildNotifyAfterSeconds: Integer read FBuild.BuildNotifyAfterSeconds
       write FBuild.BuildNotifyAfterSeconds;
-    /// <summary>Kompilierreihenfolge der Projektgruppe vor jedem Gruppen-Build prüfen (build.checkGroupOrder, #557).
-    /// </summary>
-    property BuildCheckGroupOrder: Boolean read FBuild.BuildCheckGroupOrder write FBuild.BuildCheckGroupOrder;
-    /// <summary>Ausgabeordner der Gruppe mitprüfen (build.checkOutputDirs, #562).</summary>
-    property BuildCheckOutputDirs: Boolean read FBuild.BuildCheckOutputDirs write FBuild.BuildCheckOutputDirs;
-    /// <summary>Nach den Compilerfehlern F2051, F2063 und F2084 die .dcu im Suchpfad auf veraltete, doppelte und
-    /// fremde prüfen und melden (build.checkDcus, #552).</summary>
-    property BuildCheckDcus: Boolean read FBuild.BuildCheckDcus write FBuild.BuildCheckDcus;
-    /// <summary>Kombinationen für „Alle Kombinationen bauen“ (build.matrix, #553): „Konfiguration|Plattform“ durch
-    /// Komma getrennt; leer = alle, die das Projekt kennt.</summary>
-    property BuildMatrix: string read FBuild.BuildMatrix write FBuild.BuildMatrix;
     /// <summary>So viele erfolgreiche Builds merkt sich Atlas für „Was hat den Build kaputt gemacht?“
     /// (build.snapshots, #555); 0 = aus.</summary>
     property BuildSnapshots: Integer read FBuild.BuildSnapshots write FBuild.BuildSnapshots;
-    /// <summary>Ab wie viel Prozent des Medians der letzten 20 vergleichbaren Builds ein Build als langsam gemeldet
-    /// wird (build.slowBuildPercent, #570); 0 = aus.</summary>
-    property BuildSlowBuildPercent: Integer read FBuild.BuildSlowBuildPercent write FBuild.BuildSlowBuildPercent;
-    /// <summary>Bau-Zwilling anbieten (build.twin.enabled, #2303).</summary>
-    property BuildTwinEnabled: Boolean read FBuild.BuildTwinEnabled write FBuild.BuildTwinEnabled;
-    /// <summary>Pfad von Tools\Build-Ide.ps1 (build.twin.script); leer = im Projektordner oder darüber
-    /// suchen.</summary>
-    property BuildTwinScript: string read FBuild.BuildTwinScript write FBuild.BuildTwinScript;
-    /// <summary>Ziele des Zwillings (build.twin.targets): „Plattform/Konfiguration“ durch Komma getrennt; leer = wie im
-    /// Projekt eingestellt.</summary>
-    property BuildTwinTargets: string read FBuild.BuildTwinTargets write FBuild.BuildTwinTargets;
-    /// <summary>Weg des Zwillings (build.twin.way): auto (MSBuild mit dem Kommandozeilen-Compiler, wo Delphi ihn
-    /// erlaubt, sonst die zweite IDE), compiler oder ide.</summary>
-    property BuildTwinWay: string read FBuild.BuildTwinWay write FBuild.BuildTwinWay;
-    /// <summary>Auslöser des Zwillings (build.twin.trigger): manual (nur der Befehl), commit (neuer Stand der
-    /// Arbeitskopie) oder idle (gespeichert und Ruhe in der IDE).</summary>
-    property BuildTwinTrigger: string read FBuild.BuildTwinTrigger write FBuild.BuildTwinTrigger;
-    /// <summary>Der Zwilling baut eine Kopie des Arbeitsstands samt ungespeicherten Puffern (build.twin.snapshot);
-    /// aus = den Stand auf der Platte im Arbeitsordner.</summary>
-    property BuildTwinSnapshot: Boolean read FBuild.BuildTwinSnapshot write FBuild.BuildTwinSnapshot;
-    /// <summary>Testprojekte, die nach ihrem Bau im Zwilling laufen (build.twin.tests): Namen ohne Endung, auch mit *,
-    /// durch Komma getrennt; leer = keine.</summary>
-    property BuildTwinTests: string read FBuild.BuildTwinTests write FBuild.BuildTwinTests;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
     property BuildGateByBranch: string read FBuild.BuildGateByBranch write FBuild.BuildGateByBranch;
-    /// <summary>Ein blockierter Build (build.gate = block) lässt sich einmal mit Grund übersteuern
-    /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
-    /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
-    property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
-    /// <summary>Fehlende Begleitänderungen (coChange der atlas.json) in der Prüfung vor dem Compile melden
-    /// (build.gateCoChange, #3921): verglichen werden die nicht eingecheckten Änderungen; mit Schweregrad Fehler zählen
-    /// sie wie jeder Fehler für build.gate.</summary>
-    property BuildGateCoChange: Boolean read FBuild.BuildGateCoChange write FBuild.BuildGateCoChange;
-    /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
-    /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
-    /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
-    property BuildSdkCheck: Boolean read FBuild.BuildSdkCheck write FBuild.BuildSdkCheck;
-    /// <summary>Befehl „Auslieferung prüfen“ (buildPipeline.delivery, #2661): fasst Release-Optionen, Version,
-    /// Manifest, Symbol, Ressourcen und Bereitstellung des aktiven Projekts mit einer Ampel je Punkt zusammen.
-    /// </summary>
-    property BuildDelivery: Boolean read FBuild.BuildDelivery write FBuild.BuildDelivery;
-    /// <summary>Punkte der Auslieferungsseite (buildPipeline.delivery.checks): Namen release, version, manifest, icon,
-    /// resources, deployment durch Komma, "-Name" schaltet einen Punkt ab; leer = alle.</summary>
-    property BuildDeliveryChecks: string read FBuild.BuildDeliveryChecks write FBuild.BuildDeliveryChecks;
-    /// <summary>Befehl „Build-Ereignisse anzeigen“ (buildPipeline.buildEvents, #3950): zeigt Pre-Build-, Pre-Link-
-    /// und Post-Build-Ereignis der aktiven Konfiguration und Plattform mit Befunden im Meldungsfenster.</summary>
-    property BuildEventsView: Boolean read FBuild.BuildEventsView write FBuild.BuildEventsView;
-    /// <summary>Geladene Bibliotheken und Pflichtdateien prüfen (buildPipeline.deploymentCheck, #2659): off, warn
-    /// oder block. Fehlt eine Datei in der Bereitstellung der Plattform bzw. im Ausgabeordner, meldet die Pipeline
-    /// es; nur mit block bricht sie den Lauf ab.</summary>
-    property BuildDeploymentCheck: string read FBuild.BuildDeploymentCheck write FBuild.BuildDeploymentCheck;
     /// <summary>Quelltextstand vor dem Build in eine Include-Datei schreiben (build.sourceInfo, #2628, #532): Commit,
     /// Branch, geänderte Dateien, Datum, Konfiguration und Plattform als Konstanten für {$I Projekt.BuildInfo.inc}.
     /// </summary>
@@ -1272,46 +525,9 @@ type
     /// <summary>Name der Include-Datei (build.sourceInfo.file), relativ zur .dproj; leer =
     /// &lt;Projekt&gt;.BuildInfo.inc.</summary>
     property BuildSourceInfoFile: string read FBuild.BuildSourceInfoFile write FBuild.BuildSourceInfoFile;
-    /// <summary>Schlüssel der Versionsinformationen, der für den Build „Branch Commit“ trägt
-    /// (build.sourceInfo.versionKey); leer = keiner.</summary>
-    property BuildSourceInfoVersionKey: string read FBuild.BuildSourceInfoVersionKey
-      write FBuild.BuildSourceInfoVersionKey;
-    /// <summary>Build-Nummer der Versionsinformationen mit jedem Build um eins erhöhen
-    /// (build.sourceInfo.incrementBuild, #532).</summary>
-    property BuildSourceInfoIncrement: Boolean read FBuild.BuildSourceInfoIncrement
-      write FBuild.BuildSourceInfoIncrement;
-    /// <summary>Konfigurationen, die außer „Release“ als Release gelten (build.releaseConfigs), durch Komma
-    /// getrennt.</summary>
-    property ReleaseConfigs: string read FBuild.ReleaseConfigs write FBuild.ReleaseConfigs;
-    /// <summary>Prüfungen des Release-Wächters mit an/aus und Sollwert (build.releaseChecks), Textform wie
-    /// TAtlasReleaseChecks.ToText, z. B. "debugDefine,debugInfo=off,-assertions=off,…".</summary>
-    property ReleaseChecks: string read FBuild.ReleaseChecks write FBuild.ReleaseChecks;
-    /// <summary>Masken der Units nur zum Entwickeln, die in der uses der .dpr in {$IFDEF DEBUG} stehen sollen
-    /// (build.releaseDebugUnits, #2301), durch Komma getrennt.</summary>
-    property ReleaseDebugUnits: string read FBuild.ReleaseDebugUnits write FBuild.ReleaseDebugUnits;
-    /// <summary>Woher der Release-Wächter die Version nimmt, die das Programm führt (build.releaseVersionSource,
-    /// #2642): "tag" oder Unit.Typ.Konstante; '' = keine Prüfung.</summary>
-    property ReleaseVersionSource: string read FBuild.ReleaseVersionSource write FBuild.ReleaseVersionSource;
-    /// <summary>Stückliste (SBOM) schreiben (build.sbom, #3617): off oder afterRelease (nach jedem erfolgreichen
-    /// Release-Build neben die Exe).</summary>
-    property ReleaseSbom: string read FBuild.ReleaseSbom write FBuild.ReleaseSbom;
     /// <summary>Format der Stückliste (build.sbomFormat, #3617): cyclonedx (CycloneDX 1.6) oder spdx (SPDX 3.0.1).
     /// </summary>
     property ReleaseSbomFormat: string read FBuild.ReleaseSbomFormat write FBuild.ReleaseSbomFormat;
-    /// <summary>Fenster „Atlas Components“ (build.componentsWindow, #3618): Stückliste des aktiven Projekts mit Befehl
-    /// und Menüeintrag. Aus = weder Fenster noch Befehl.</summary>
-    property BuildComponentsWindow: Boolean read FBuild.BuildComponentsWindow write FBuild.BuildComponentsWindow;
-    /// <summary>Trennzeichen des CSV-Exports im Fenster „Atlas Components“ (build.componentsCsvSeparator, #3886): ein
-    /// Zeichen oder \t; '' = Listentrennzeichen des Systems.</summary>
-    property BuildComponentsCsvSeparator: string read FBuild.BuildComponentsCsvSeparator
-      write FBuild.BuildComponentsCsvSeparator;
-    /// <summary>Einzelnen Test im Debugger starten (#585, tests.debug): Befehl „Test am Cursor debuggen“
-    /// (Atlas.DebugTest) mit Tipp, Eintrag im Kontextmenü und Marke „Debuggen“ der Code Lens; braucht TestRun. Aus
-    /// = Befehl, Tipp und Marke verschwinden.</summary>
-    property TestDebug: Boolean read FDebug.TestDebug write FDebug.TestDebug;
-    /// <summary>Beim Test-Debuggen am Anfang der Methode anhalten (#585, debug.testBreakAtStart): einmaliger
-    /// Haltepunkt an der ersten Anweisung, nach dem Halt entfernt.</summary>
-    property TestBreakAtStart: Boolean read FDebug.TestBreakAtStart write FDebug.TestBreakAtStart;
     /// <summary>Variablenwerte im Hover beim Debuggen (#891, debug.hoverValues): Bei angehaltenem Prozess wertet
     /// Atlas den Ausdruck unter der Maus über den Debugger der IDE aus und zeigt den Wert oben im Tooltip (bzw.
     /// im Tooltip der IDE, wenn der eigene aus ist); aus = kein Wert.</summary>
@@ -1323,417 +539,36 @@ type
     property DebugVisualizers: Boolean read FDebug.DebugVisualizers write FDebug.DebugVisualizers;
     /// <summary>Arten der Visualisierer (debug.visualizers.types), kommagetrennt, normalisiert.</summary>
     property DebugVisualizerTypes: string read FDebug.DebugVisualizerTypes write FDebug.DebugVisualizerTypes;
-    /// <summary>Namensfelder für Objekte in Listen (debug.visualizers.nameFields).</summary>
-    property DebugVisualizerNameFields: string read FDebug.DebugVisualizerNameFields
-      write FDebug.DebugVisualizerNameFields;
     /// <summary>Höchstlänge des Ersatztexts (debug.visualizers.maxLength).</summary>
     property DebugVisualizerMaxLength: Integer read FDebug.DebugVisualizerMaxLength
       write FDebug.DebugVisualizerMaxLength;
-    /// <summary>Zeitlimit je Auswertung in ms (debug.visualizers.timeoutMs).</summary>
-    property DebugVisualizerTimeoutMs: Integer read FDebug.DebugVisualizerTimeoutMs
-      write FDebug.DebugVisualizerTimeoutMs;
-    /// <summary>Größtes gelesenes Bild in Pixeln (debug.visualizers.maxImagePixels).</summary>
-    property DebugVisualizerMaxImagePixels: Integer read FDebug.DebugVisualizerMaxImagePixels
-      write FDebug.DebugVisualizerMaxImagePixels;
-    /// <summary>fields, properties oder calls (debug.visualizers.evaluation).</summary>
-    property DebugVisualizerEvaluation: string read FDebug.DebugVisualizerEvaluation
-      write FDebug.DebugVisualizerEvaluation;
-    /// <summary>Eigene Wertdarstellungen (#854, debug.displayRules): Regeln aus // atlas-debug:,
-    /// [AtlasDebugDisplay] und der Projektdatei .atlas im Hover, in Überwachten Ausdrücken und Lokalen Variablen;
-    /// aus = die IDE zeigt ihre eigenen Werte.</summary>
-    property DebugDisplayRules: Boolean read FDebug.DebugDisplayRules write FDebug.DebugDisplayRules;
-    /// <summary>Getter und Funktionsaufrufe in Vorlagen auswerten (debug.displayRules.allowCalls); aus = nur Felder
-    /// und Eigenschaften mit direktem Feldzugriff.</summary>
-    property DebugDisplayRulesAllowCalls: Boolean read FDebug.DebugDisplayRulesAllowCalls
-      write FDebug.DebugDisplayRulesAllowCalls;
     /// <summary>Gezielt hineinspringen (#836, debug.stepIntoTarget): Befehl mit Tastenkürzel, Kontextmenü und
     /// Befehlspalette, der im angehaltenen Zustand die Aufrufe der Anweisung zur Wahl stellt; aus = Kürzel frei, kein
     /// Menüeintrag.</summary>
     property DebugStepIntoTarget: Boolean read FDebug.DebugStepIntoTarget write FDebug.DebugStepIntoTarget;
-    /// <summary>debug.stepFilters (#850): F7 überspringt eigene Routinen der Arten aus debug.stepFilters.kinds und
-    /// Methoden nach debug.stepFilters.patterns und hält in der Routine, um die es geht; Umschalt+F7 springt ohne
-    /// Filter hinein.</summary>
-    property DebugStepFilters: Boolean read FDebug.DebugStepFilters write FDebug.DebugStepFilters;
-    /// <summary>Gefilterte Arten (debug.stepFilters.kinds, kommagetrennt): getters, setters, trivial, operators,
-    /// emptyConstructors; Vorgabe getters,trivial.</summary>
-    property DebugStepFilterKinds: string read FDebug.DebugStepFilterKinds write FDebug.DebugStepFilterKinds;
-    /// <summary>Gefilterte Methoden nach Muster (debug.stepFilters.patterns): Unit.Klasse.Methode mit * als
-    /// Platzhalter, durch ; getrennt.</summary>
-    property DebugStepFilterPatterns: string read FDebug.DebugStepFilterPatterns write FDebug.DebugStepFilterPatterns;
     /// <summary>Tastenkürzel „Gezielt hineinspringen“ (debug.stepIntoTarget.key, 0 = keins).</summary>
     property DebugStepIntoTargetKey: Integer read FDebug.DebugStepIntoTargetKey write FDebug.DebugStepIntoTargetKey;
-    /// <summary>Beim nächsten Ereignis anhalten (#856, debug.breakOnNextEvent): Befehl im Menü Start und in der
-    /// Befehlspalette, der vorübergehende Haltepunkte auf die Ereignis-Handler setzt; aus = kein Befehl, kein
-    /// Menüeintrag.</summary>
-    property DebugBreakOnNextEvent: Boolean read FDebug.DebugBreakOnNextEvent write FDebug.DebugBreakOnNextEvent;
-    /// <summary>Häufige Ereignisse, die nur auf ausdrückliche Wahl beobachtet werden
-    /// (debug.breakOnNextEvent.excluded, kommagetrennt).</summary>
-    property DebugBreakOnNextEventExcluded: string read FDebug.DebugBreakOnNextEventExcluded
-      write FDebug.DebugBreakOnNextEventExcluded;
-    /// <summary>Anhalten bei Datenzugriff (#870, debug.dataBreaks): Befehl im Menü Start und in der Befehlspalette,
-    /// der vorübergehende Haltepunkte auf eigene SQL- und HTTP-Aufrufe setzt und nur bei passendem Text anhält;
-    /// aus = kein Befehl, kein Menüeintrag.</summary>
-    property DebugDataBreaks: Boolean read FDebug.DebugDataBreaks write FDebug.DebugDataBreaks;
-    /// <summary>Beobachtete Klassen (debug.dataBreaks.classes, kommagetrennt, unbekannte mit =sql bzw. =http).
-    /// </summary>
-    property DebugDataBreaksClasses: string read FDebug.DebugDataBreaksClasses write FDebug.DebugDataBreaksClasses;
-    /// <summary>Haltepunkte, die nicht greifen werden (#577, debug.checkBreakpoints): Vor dem Start einer
-    /// Debug-Sitzung meldet Atlas Haltepunkte auf Zeilen ohne Code, in inaktiven Zweigen, unter {$D-} und in Units
-    /// anderer Projekte der Gruppe, mit Verschieben auf die nächste Codezeile; dazu der Befehl „Haltepunkte prüfen“.
-    /// Aus = keine Prüfung, kein Befehl.</summary>
-    property DebugCheckBreakpoints: Boolean read FDebug.DebugCheckBreakpoints write FDebug.DebugCheckBreakpoints;
-    /// <summary>Haltepunkte auf Methoden nach Name oder Muster (#855, debug.methodBreakpoints): Befehle
-    /// „Haltepunkt auf Methoden …“ und „Haltepunktgruppen der Methoden …“, Gruppen mit „Mitwachsen“ beim Debug-Start.
-    /// Aus = keine Befehle, kein Mitwachsen.</summary>
-    property DebugMethodBreakpoints: Boolean read FDebug.DebugMethodBreakpoints
-      write FDebug.DebugMethodBreakpoints;
-    /// <summary>Haltepunkt nur für ein Objekt (#857, debug.instanceBreakpoints): Befehle „Haltepunkt nur für dieses
-    /// Objekt“ (Bedingung auf die Adresse von Self) und „Haltepunkt nur wenn …“ (Feldwert von Self) im Kontextmenü
-    /// des Editors; vor dem nächsten Start die Frage zu Adressbedingungen der letzten Sitzung. Aus = keine Befehle,
-    /// keine Frage.</summary>
-    property DebugInstanceBreakpoints: Boolean read FDebug.DebugInstanceBreakpoints
-      write FDebug.DebugInstanceBreakpoints;
-    /// <summary>Anhalten, wenn sich ein Feld ändert (#584, debug.dataBreakpoints): Befehl „Anhalten, wenn sich …
-    /// ändert“ im Kontextmenü des Editors setzt im angehaltenen Programm einen Datenhaltepunkt auf das Feld unter der
-    /// Schreibmarke; Atlas zeigt beim Halt alten und neuen Wert und entfernt seine Datenhaltepunkte am Ende der
-    /// Sitzung. Aus = kein Befehl.</summary>
-    property DebugDataBreakpoints: Boolean read FDebug.DebugDataBreakpoints write FDebug.DebugDataBreakpoints;
-    /// <summary>Haltepunkt-Sätze (#586, debug.breakpointSetPerBranch): Ein Satz mit Branch wird beim Wechsel der
-    /// Arbeitskopie auf diesen Branch aktiv. Aus = Sätze nur über die Befehle.</summary>
-    property DebugBreakpointSetPerBranch: Boolean read FDebug.DebugBreakpointSetPerBranch
-      write FDebug.DebugBreakpointSetPerBranch;
-    /// <summary>Bis hier ausführen per Klick (#851, debug.runToClick): Im angehaltenen Zustand zeigt eine schmale
-    /// Spalte im Rand an ausführbaren Zeilen unter der Maus ▶; Klick führt bis dorthin aus, Strg+Klick ohne Halt an
-    /// anderen Haltepunkten; dazu die Befehle „Bis hier“ und „Einmaliger Haltepunkt“. Aus = nichts davon.</summary>
-    property DebugRunToClick: Boolean read FDebug.DebugRunToClick write FDebug.DebugRunToClick;
-    /// <summary>Ausführungspfeil ziehen (#871, debug.dragNextStatement, experimentell): Im angehaltenen Zustand
-    /// lässt sich der Pfeil in einer Spalte im Rand auf eine andere ausführbare Zeile derselben Routine ziehen; dazu
-    /// der Befehl „Nächste Anweisung hier“. Setzt nur den Befehlszähler. Aus = nichts davon.</summary>
-    property DebugDragNextStatement: Boolean read FDebug.DebugDragNextStatement write FDebug.DebugDragNextStatement;
-    /// <summary>Hinweis auf die Folgen beim ersten Setzen der nächsten Anweisung bestätigt (#871, Zustand).
-    /// </summary>
-    property DebugNextStatementNoticeShown: Boolean read FDebug.DebugNextStatementNoticeShown
-      write FDebug.DebugNextStatementNoticeShown;
-    /// <summary>Haltepunktfenster (#863, debug.breakpointsWindow): eigenes andockbares Fenster mit Suche,
-    /// Filterchips, Etiketten, Trefferzahlen dieser Sitzung und Gruppen. Aus = kein Fenster, kein Befehl.</summary>
-    property DebugBreakpointsWindow: Boolean read FDebug.DebugBreakpointsWindow write FDebug.DebugBreakpointsWindow;
-    /// <summary>Haltepunkte wandern mit dem Code (#841, debug.breakpointAnchors): Nach Änderungen von außen
-    /// (neu geladen, Branchwechsel, viele Zeilen auf einmal) setzt Atlas die Haltepunkte über ihren Anker auf die
-    /// passende Zeile; nicht zuordenbare kommen in die Liste „Verwaist“. Aus = die IDE lässt sie, wo sie sind.
-    /// </summary>
-    property DebugBreakpointAnchors: Boolean read FDebug.DebugBreakpointAnchors write FDebug.DebugBreakpointAnchors;
-    /// <summary>Abhängige Haltepunkte und Trefferbedingungen (#864, debug.breakpointRules): erst aktiv nach einem
-    /// anderen Haltepunkt, Trefferbedingung und Thread-Filter je Haltepunkt. Aus = wie in der IDE.</summary>
-    property DebugBreakpointRules: Boolean read FDebug.DebugBreakpointRules write FDebug.DebugBreakpointRules;
-    /// <summary>„kein Zugriff auf Wert“ erklären (#840, debug.explainUnavailable): Scheitert die Auswertung im Hover
-    /// oder in den Werten im Editor mit einem bekannten Text der IDE, zeigt Atlas „‹kein Zugriff›“ mit Ursache
-    /// (Release-Start, $D-/$L-, $O+, Lebensdauer, inline, Bibliothek ohne Debug-DCUs), Herkunft des Schalters und
-    /// Korrekturen. Aus = Fehler wie bisher ausgeblendet, keine Anfrage.</summary>
-    property DebugExplainUnavailable: Boolean read FDebug.DebugExplainUnavailable write FDebug.DebugExplainUnavailable;
-    /// <summary>Vervollständigung in Debugger-Dialogen (#538, debug.completionInDialogs): In „Auswerten/Ändern“, im
-    /// Überwachungsausdruck und in Bedingung und Log-Ausdruck eines Haltepunkts bietet Atlas Bezeichner aus dem
-    /// Gültigkeitsbereich des Ausführungspunkts bzw. der Haltepunktzeile an; Pfeil nach unten im leeren Feld zeigt
-    /// die letzten 20 Ausdrücke des Projekts. Aus = kein Zeitgeber, keine Anfrage, kein Verlauf.</summary>
-    property DebugCompletionInDialogs: Boolean read FDebug.DebugCompletionInDialogs
-      write FDebug.DebugCompletionInDialogs;
-    /// <summary>Fenster „Auswerten“ (#784, debug.evaluateWindow): andockbares Fenster mit mehreren Ausdrücken, die
-    /// bei jedem Halt neu ausgewertet werden; Objekte, Records und Arrays klappen auf (Felder aus dem Atlas-Index),
-    /// geänderte Werte sind markiert, Ansichten Text, Zeilen, JSON und Hex, Ändern, Festheften, Verlauf mit 50
-    /// Ausdrücken je Projekt. Aus = kein Fenster, kein Befehl, Strg+F7 bleibt bei der IDE.</summary>
-    property DebugEvaluateWindow: Boolean read FDebug.DebugEvaluateWindow write FDebug.DebugEvaluateWindow;
-    /// <summary>Strg+F7 öffnet das Fenster „Auswerten“ (#784, debug.evaluateWindow.replaceCtrlF7) mit dem Ausdruck
-    /// unter dem Cursor statt des Dialogs „Auswerten/Ändern“; mit Umschalttaste bzw. Befehl
-    /// Atlas.DebugEvaluateIdeDialog kommt der Dialog der IDE. Aus = Strg+F7 gehört der IDE.</summary>
-    property DebugEvaluateReplaceCtrlF7: Boolean read FDebug.DebugEvaluateReplaceCtrlF7
-      write FDebug.DebugEvaluateReplaceCtrlF7;
-    /// <summary>with-Variable ergänzen (#3491, debug.evaluateWindow.qualifyWith): Strg+F7 im Rumpf einer
-    /// with-Anweisung stellt dem Ausdruck das with-Element voran, zu dem sein erster Name gehört (Namensauflösung
-    /// des Servers). Aus = der Ausdruck bleibt, wie er im Editor steht.</summary>
-    property DebugEvaluateQualifyWith: Boolean read FDebug.DebugEvaluateQualifyWith
-      write FDebug.DebugEvaluateQualifyWith;
-    /// <summary>Datenmenge als Tabelle (#3024, debug.evaluateWindow.dataSetTable): Knopf „Tabelle …“ im Fenster
-    /// „Auswerten“ öffnet ein Fenster mit den Datensätzen eines TDataSet. Aus = kein Knopf.</summary>
-    property DebugEvaluateDataSetTable: Boolean read FDebug.DebugEvaluateDataSetTable
-      write FDebug.DebugEvaluateDataSetTable;
-    /// <summary>Zeilen je Seite der Tabelle (#3024, debug.evaluateWindow.dataSetTable.pageSize).</summary>
-    property DebugEvaluateDataSetTablePageSize: Integer read FDebug.DebugEvaluateDataSetTablePageSize
-      write FDebug.DebugEvaluateDataSetTablePageSize;
-    /// <summary>Cursor zum Lesen bewegen (#3024, debug.evaluateWindow.dataSetTable.moveCursor): never, ask, always.
-    /// </summary>
-    property DebugEvaluateDataSetTableMoveCursor: string read FDebug.DebugEvaluateDataSetTableMoveCursor
-      write FDebug.DebugEvaluateDataSetTableMoveCursor;
-    /// <summary>debug.explainAccessViolation (#865): Beim Halt wegen einer Zugriffsverletzung in eigenem Code die
-    /// Zugriffsketten der Zeile auswerten und das nil-Glied, ein freigegebenes Objekt oder einen Index außerhalb in
-    /// der Exception-Leiste bzw. in den Meldungen nennen.</summary>
-    property DebugExplainAccessViolation: Boolean read FDebug.DebugExplainAccessViolation
-      write FDebug.DebugExplainAccessViolation;
-    /// <summary>debug.explainAccessViolation.allowCalls (#865): Glieder mit Getter oder Funktionsaufruf auswerten;
-    /// aus bleiben sie „nicht ausgewertet“.</summary>
-    property DebugExplainAccessViolationAllowCalls: Boolean read FDebug.DebugExplainAccessViolationAllowCalls
-      write FDebug.DebugExplainAccessViolationAllowCalls;
-    /// <summary>debug.moduleOfAddress (#1820): Modul der Fehleradresse (Programm, RTL/VCL, Windows, Fremdmodul) in
-    /// der Erklärung einer Zugriffsverletzung nennen, bei Fremdmodulen mit der letzten eigenen Stelle.</summary>
-    property DebugModuleOfAddress: Boolean read FDebug.DebugModuleOfAddress write FDebug.DebugModuleOfAddress;
-    /// <summary>debug.deadlocks (#587): Befehl „Was wartet worauf?“: Wartepunkte aller Threads eines
-    /// angehaltenen Programms und bekannte Muster von Verklemmungen im Ergebnisfenster.</summary>
-    property DebugDeadlocks: Boolean read FDebug.DebugDeadlocks write FDebug.DebugDeadlocks;
-    /// <summary>debug.leakReport (#1875): Leckbericht am Ende einer Debug-Sitzung einsammeln (Meldungsfenster von
-    /// ReportMemoryLeaksOnShutdown, FastMM-Logdatei) und im Fenster „Atlas-Lecks“ zeigen.</summary>
-    property DebugLeakReport: Boolean read FDebug.DebugLeakReport write FDebug.DebugLeakReport;
-    /// <summary>debug.leakReport.compare (#1875): mit dem letzten Lauf je Projekt und Konfiguration vergleichen.
-    /// </summary>
-    property DebugLeakReportCompare: Boolean read FDebug.DebugLeakReportCompare write FDebug.DebugLeakReportCompare;
-    /// <summary>debug.leakReport.window (#1875): Fenster „Atlas-Lecks“ bei Lecks öffnen.</summary>
-    property DebugLeakReportWindow: Boolean read FDebug.DebugLeakReportWindow write FDebug.DebugLeakReportWindow;
-    /// <summary>debug.parallelStacks (#837): Fenster „Parallele Aufrufstapel“: die Stapel aller Threads beim Halt als
-    /// Baum, gemeinsame Rahmen einmal mit der Zahl der Threads, wartende hervorgehoben.</summary>
-    property DebugParallelStacks: Boolean read FDebug.DebugParallelStacks write FDebug.DebugParallelStacks;
-    /// <summary>debug.callStackWindow (#843): Fenster „Aufrufstapel“ des aktuellen Threads mit lesbaren Parametern,
-    /// zugeklappten Bibliotheksrahmen, Suche, Kopieren und Vergleich mit dem letzten Halt.</summary>
-    property DebugCallStackWindow: Boolean read FDebug.DebugCallStackWindow write FDebug.DebugCallStackWindow;
-    /// <summary>debug.callStackWindow.evaluateParams (#843): Parameter einzeln auswerten statt nur den Rahmentext
-    /// der IDE zu zeigen.</summary>
-    property DebugCallStackWindowEvaluateParams: Boolean read FDebug.DebugCallStackWindowEvaluateParams
-      write FDebug.DebugCallStackWindowEvaluateParams;
-    /// <summary>debug.threadsInSource (#852): beim Halt im Rand jeder Zeile, an der andere Threads stehen, ein
-    /// Zeichen mit Anzahl; Threads markieren.</summary>
-    property DebugThreadsInSource: Boolean read FDebug.DebugThreadsInSource write FDebug.DebugThreadsInSource;
-    /// <summary>debug.threadFreeze (#852, experimentell): Threads einfrieren und auftauen
-    /// (SuspendThread/ResumeThread).</summary>
-    property DebugThreadFreeze: Boolean read FDebug.DebugThreadFreeze write FDebug.DebugThreadFreeze;
-    /// <summary>debug.asyncOrigin (#859, experimentell): Herkunft von TThread.Queue, Synchronize und TTask merken und
-    /// beim Halt in der eingereihten Methode zeigen.</summary>
-    property DebugAsyncOrigin: Boolean read FDebug.DebugAsyncOrigin write FDebug.DebugAsyncOrigin;
-    /// <summary>debug.asyncOrigin.maxPerSite (#859): gemerkte Einreihungen je Aufrufstelle.</summary>
-    property DebugAsyncOriginMaxPerSite: Integer read FDebug.DebugAsyncOriginMaxPerSite
-      write FDebug.DebugAsyncOriginMaxPerSite;
-    /// <summary>debug.parallelStacks.waitRoutines (#837): Warte-Routinen, durch ; getrennt; '' = Vorgabe.</summary>
-    property DebugParallelStacksWaitRoutines: string read FDebug.DebugParallelStacksWaitRoutines
-      write FDebug.DebugParallelStacksWaitRoutines;
-    /// <summary>debug.parallelStacks.maxThreads (#837): ab so vielen Threads abschnittsweise lesen.</summary>
-    property DebugParallelStacksMaxThreads: Integer read FDebug.DebugParallelStacksMaxThreads
-      write FDebug.DebugParallelStacksMaxThreads;
 
-    /// <summary>Exception-Verlauf beim Debuggen (#517, debug.exceptionHistory): Jeder Halt wegen einer Exception
-    /// landet mit Klasse, Meldung, Ort, Thread und Anzahl im Fenster „Atlas: Exceptions“ (Befehl
-    /// Atlas.DebugExceptions); Klassen lassen sich dort ignorieren, Atlas setzt dann still fort. Aus = kein Verlauf,
-    /// kein Beobachter.</summary>
-    property DebugExceptionHistory: Boolean read FDebug.DebugExceptionHistory write FDebug.DebugExceptionHistory;
-    /// <summary>Nur eigener Code beim Debuggen (#578, debug.justMyCode): Nach einer Exception in Bibliothekscode
-    /// springt Atlas zur ersten eigenen Zeile des Aufrufstapels und markiert sie; landet F7 in Code ohne Quelltext,
-    /// setzt Atlas „Bis zur Rückkehr“ fort; der Exception-Verlauf nennt den ersten eigenen Rahmen als Ort und fasst
-    /// Bibliotheksrahmen zusammen. Eigener Code: Projektordner der Gruppe und debug.ownCodeFolders. Aus = IDE wie
-    /// bisher.</summary>
-    property DebugJustMyCode: Boolean read FDebug.DebugJustMyCode write FDebug.DebugJustMyCode;
-    /// <summary>Exception-Leiste beim Debuggen (#783, debug.exceptionBanner): Hält der Debugger wegen einer
-    /// Exception, zeigt Atlas oben im Editor eine Leiste mit Klasse, Meldung, Thread, Anzahl an dieser Stelle und
-    /// der ersten eigenen Zeile; in Delphi 12 und 13 schließt Atlas den Dialog der IDE dafür über „Anhalten“, sonst
-    /// bleibt er und die Leiste kommt danach. Baut auf debug.exceptionHistory auf. Vorgabe aus, bis die
-    /// Studie zu #783 positiv ist.</summary>
-    property DebugExceptionBanner: Boolean read FDebug.DebugExceptionBanner write FDebug.DebugExceptionBanner;
-    /// <summary>Knopf „Nur an dieser Stelle ignorieren“ der Exception-Leiste (#783,
-    /// debug.exceptionBanner.ignoreAtLocation): merkt Klasse, Datei und Zeile je Projekt; trifft dieselbe
-    /// Kombination erneut ein, setzt Atlas still fort und zählt nur im Verlauf. Aus = kein Knopf, gemerkte Orte
-    /// wirken nicht.</summary>
-    property DebugExceptionBannerIgnoreAtLocation: Boolean read FDebug.DebugExceptionBannerIgnoreAtLocation
-      write FDebug.DebugExceptionBannerIgnoreAtLocation;
-    /// <summary>Exception-Regeln mit Muster für die Meldung anwenden (#2549, debug.exceptionMessageRules).</summary>
-    property DebugExceptionMessageRules: Boolean read FDebug.DebugExceptionMessageRules
-      write FDebug.DebugExceptionMessageRules;
-    /// <summary>Exception-Regeln nach Klasse und Ort anwenden (#838, debug.exceptionRules).</summary>
-    property DebugExceptionRules: Boolean read FDebug.DebugExceptionRules write FDebug.DebugExceptionRules;
-    /// <summary>Werte im Editor beim Debuggen (#508, debug.inlineValues): Steht der Prozess, zeigt Atlas am Ende der
-    /// Zeilen der Routine mit dem Ausführungspunkt gedimmt die Werte der lokalen Variablen, Parameter und Felder von
-    /// Self (Count = 3, Name = 'Meier'); seit dem letzten Halt geänderte Werte hervorgehoben. Aus = keine Anfrage,
-    /// keine Auswertung, nichts gezeichnet.</summary>
-    property DebugInlineValues: Boolean read FDebug.DebugInlineValues write FDebug.DebugInlineValues;
-    /// <summary>Höchstens so viele Werte je Zeile (#508, debug.inlineValuesPerLine, 1 bis 20).</summary>
-    property DebugInlineValuesPerLine: Integer read FDebug.DebugInlineValuesPerLine
-      write FDebug.DebugInlineValuesPerLine;
-    /// <summary>Speicherverlauf beim Debuggen (#858, debug.memoryTimeline): Fenster „Atlas: Speicher“ mit privatem
-    /// Speicher, Arbeitssatz, Handles, GDI- und USER-Objekten des Programms, Marken bei Halt, Exception und per
-    /// Knopf, Zuwachs im gewählten Bereich, CSV. Aus = nichts wird gemessen.</summary>
-    property DebugMemoryTimeline: Boolean read FDebug.DebugMemoryTimeline write FDebug.DebugMemoryTimeline;
-    /// <summary>Abstand der Messungen in Millisekunden (#858, debug.memoryTimeline.intervalMs).</summary>
-    property DebugMemoryTimelineIntervalMs: Integer read FDebug.DebugMemoryTimelineIntervalMs
-      write FDebug.DebugMemoryTimelineIntervalMs;
-    /// <summary>Stichproben-Profiler (#2057, debug.profiler, experimentell): Befehle „Mit Profil ausführen“ und
-    /// „Profil starten/beenden“, Fenster „Atlas: Profil“. Gemessen wird im Server. Aus = keine Befehle, kein
-    /// Fenster.</summary>
-    property DebugProfiler: Boolean read FDebug.DebugProfiler write FDebug.DebugProfiler;
-    /// <summary>Abstand der Proben in Millisekunden (#2057, debug.profiler.intervalMs).</summary>
-    property DebugProfilerIntervalMs: Integer read FDebug.DebugProfilerIntervalMs
-      write FDebug.DebugProfilerIntervalMs;
-    /// <summary>Objekte je Klasse zählen und vergleichen (#858, debug.memoryTimeline.objectCount, experimentell):
-    /// Bereich „Objekte zählen“ im Fenster „Atlas: Speicher“. Aus = kein Bereich, nichts wird gelesen.</summary>
-    property DebugMemoryTimelineObjectCount: Boolean read FDebug.DebugMemoryTimelineObjectCount
-      write FDebug.DebugMemoryTimelineObjectCount;
     /// <summary>„Debug-Zustand festhalten“ (#582, debug.note): Befehl, der im angehaltenen Programm Ort, Aufrufstapel,
     /// lokale Variablen, überwachte Ausdrücke, letzte Exception und das Ende des Ereignisprotokolls als
     /// Markdown-Notiz in die Zwischenablage legt. Aus = kein Befehl.</summary>
     property DebugNote: Boolean read FDebug.DebugNote write FDebug.DebugNote;
-    /// <summary>Notiz auch als Datei im Ordner „debug-notizen“ neben dem Projekt (#582, debug.note.saveFile).
-    /// </summary>
-    property DebugNoteSaveFile: Boolean read FDebug.DebugNoteSaveFile write FDebug.DebugNoteSaveFile;
-    /// <summary>Vom Debugger geöffnete Dateien nach der Sitzung schließen (#842, debug.closeOpenedFiles): off = nichts,
-    /// ask = Hinweis mit „Schließen“, „Offen lassen“, „Immer automatisch“, auto = selbst schließen mit „Wieder
-    /// öffnen“.</summary>
-    property DebugCloseOpenedFiles: string read FDebug.DebugCloseOpenedFiles write FDebug.DebugCloseOpenedFiles;
-    /// <summary>Vom Debugger geöffnete Dateien teilen sich einen Reiter (#842, debug.previewTab): Beim Halt in einer
-    /// weiteren schließt Atlas die vorige, wenn sie unberührt ist.</summary>
-    property DebugPreviewTab: Boolean read FDebug.DebugPreviewTab write FDebug.DebugPreviewTab;
-    /// <summary>Weitere Ordner mit eigenem Code (#578, debug.ownCodeFolders), durch „;“ getrennt; die Projektordner
-    /// der Gruppe gelten immer.</summary>
-    property DebugOwnCodeFolders: string read FDebug.DebugOwnCodeFolders write FDebug.DebugOwnCodeFolders;
-    /// <summary>„Warum bin ich hier?“ (#1878, debug.whyHere): Beim Halt zeigt Atlas am Ende der Kopfzeilen der
-    /// umgebenden if, while, repeat, for und case die Werte ihrer Bedingungen („True and (1200 > 1000) → True“,
-    /// „I = 3 von 7“); Aufrufe nur auf Klick. Aus = keine Anfrage, keine Werte.</summary>
-    property DebugWhyHere: Boolean read FDebug.DebugWhyHere write FDebug.DebugWhyHere;
-    /// <summary>So viele umgebende Blöcke (#1878, debug.whyHere.depth, 1 bis 10).</summary>
-    property DebugWhyHereDepth: Integer read FDebug.DebugWhyHereDepth write FDebug.DebugWhyHereDepth;
-    /// <summary>Laufzeit zwischen Haltepunkten (#579, debug.showElapsed): Beim Halt steht am Ende der Zeile des
-    /// Ausführungspunkts gedimmt die Zeit seit dem letzten Halt („+124 ms“, ohne angehaltene Zeit); Klick zeigt die
-    /// letzten 20 Messungen. Aus = nichts gezeichnet.</summary>
-    property DebugShowElapsed: Boolean read FDebug.DebugShowElapsed write FDebug.DebugShowElapsed;
-    /// <summary>Rückgabewerte (#844, debug.returnValues, experimentell): Nach F8 über eine Zeile mit Aufrufen eigener
-    /// Funktionen bzw. Umschalt+F8 in einer eigenen Funktion steht am Ende der Aufrufzeile gedimmt
-    /// „→ Name = Wert“; Klick zeigt die letzten 20. Setzt dafür vorübergehende Haltepunkte auf die end-Zeilen.
-    /// Aus = keine Haltepunkte, keine Anzeige.</summary>
-    property DebugReturnValues: Boolean read FDebug.DebugReturnValues write FDebug.DebugReturnValues;
-    /// <summary>Fenster „Variablen“ (#853, debug.variablesWindow): andockbares Fenster mit den Reitern Autos
-    /// (Ausdrücke der aktuellen und der vorigen Anweisung, ohne Aufrufe), Lokal und Überwachung, Suche nach Name
-    /// oder Wert. Aus = kein Fenster, kein Befehl, keine Anfrage.</summary>
-    property DebugVariablesWindow: Boolean read FDebug.DebugVariablesWindow write FDebug.DebugVariablesWindow;
-    /// <summary>Suchtiefe in Unterelementen (#853, debug.variablesWindow.searchDepth, 1 bis 10).</summary>
-    property DebugVariablesSearchDepth: Integer read FDebug.DebugVariablesSearchDepth
-      write FDebug.DebugVariablesSearchDepth;
-    /// <summary>Höchstzahl der Auswertungen je Suche (#853, debug.variablesWindow.searchLimit, 10 bis 10000).
-    /// </summary>
-    property DebugVariablesSearchLimit: Integer read FDebug.DebugVariablesSearchLimit
-      write FDebug.DebugVariablesSearchLimit;
-    /// <summary>Überwachte Ausdrücke an Klasse oder Unit binden (#2550, debug.variablesWindow.scopedWatches): beim
-    /// Halt nur die Ausdrücke der Klasse bzw. Unit des Halts und die überall geltenden. Aus = alle überall.</summary>
-    property DebugVariablesScopedWatches: Boolean read FDebug.DebugVariablesScopedWatches
-      write FDebug.DebugVariablesScopedWatches;
-    /// <summary>Objekte beim Debuggen markieren (#839, debug.objectMarks): Etiketten an Werten, Fenster „Markierte
-    /// Objekte“. Aus = kein Menüpunkt, keine Etiketten.</summary>
-    property DebugObjectMarks: Boolean read FDebug.DebugObjectMarks write FDebug.DebugObjectMarks;
-    /// <summary>Ausdrücke in allen Threads auswerten (#866, debug.parallelWatch): Fenster „Parallel auswerten“.
-    /// Aus = kein Fenster, kein Menüpunkt.</summary>
-    property DebugParallelWatch: Boolean read FDebug.DebugParallelWatch write FDebug.DebugParallelWatch;
-    /// <summary>Bedingungen vorausschauen (#2169, debug.predictConditions): Beim Halt zeigt Atlas an den kommenden
-    /// if, while und case derselben Routine das vorhergesagte Ergebnis („= False · FOnline“, „→ smManual“), wenn
-    /// dazwischen nichts die Bedingung ändern kann; Aufrufe werden nie ausgewertet. Aus = keine Anfrage.</summary>
-    property DebugPredictConditions: Boolean read FDebug.DebugPredictConditions write FDebug.DebugPredictConditions;
-    /// <summary>Übersprungene Zweige blass zeichnen (#2169, debug.predictConditions.dimSkipped).</summary>
-    property DebugPredictDimSkipped: Boolean read FDebug.DebugPredictDimSkipped write FDebug.DebugPredictDimSkipped;
-    /// <summary>So viele Zeilen voraus (#2169, debug.predictConditions.lines, 1 bis 200).</summary>
-    property DebugPredictLines: Integer read FDebug.DebugPredictLines write FDebug.DebugPredictLines;
-    /// <summary>Bedingung beim Halt zerlegen (#3927, debug.conditionBreakdown): Hält der Debugger auf if, while,
-    /// until, case oder Assert, zeigt ein Fenster unter der Zeile das Ergebnis jedes Teils. Aus = keine Anfrage.
-    /// </summary>
-    property DebugConditionBreakdown: Boolean read FDebug.DebugConditionBreakdown
-      write FDebug.DebugConditionBreakdown;
-    /// <summary>Werte ändern (#868, debug.editValues): „Ändern …“ und Umschalten im Debug-Hover, F2 auf einem Wert im
-    /// Editor; Eingabe nach Typ geprüft, „Rückgängig“ bis zum nächsten Schritt. Aus = Werte nur lesbar.</summary>
-    property DebugEditValues: Boolean read FDebug.DebugEditValues write FDebug.DebugEditValues;
-    /// <summary>Debug-Hover aufklappen (#895, debug.hoverExpand): Objekte, Records und Arrays im Debug-Hover als
-    /// Baum, Getter erst auf Klick. Aus = Wert wie bisher in einer Zeile.</summary>
-    property DebugHoverExpand: Boolean read FDebug.DebugHoverExpand write FDebug.DebugHoverExpand;
-    /// <summary>Geänderte Werte markieren (#895, debug.hoverChanges): seit dem vorigen Halt geänderte Werte im
-    /// Debug-Hover hinterlegt, alter Wert gedimmt dahinter.</summary>
-    property DebugHoverChanges: Boolean read FDebug.DebugHoverChanges write FDebug.DebugHoverChanges;
-    /// <summary>Höchstzahl Kinder je Ebene vor „weitere …“ (#895, debug.hoverMaxChildren, 10 bis 1000).</summary>
-    property DebugHoverMaxChildren: Integer read FDebug.DebugHoverMaxChildren write FDebug.DebugHoverMaxChildren;
-    /// <summary>Ereignisprotokoll beim Debuggen (#580, debug.eventLog): Fenster „Atlas: Ereignisprotokoll“ (Befehl
-    /// Atlas.DebugEventLog) mit Ausgaben, Modulen, Threads und Logpunkten der Sitzung, Filter nach Text, Ausdruck und
-    /// Art, Farben und Sprung zum Quelltext. Aus = kein Fenster, kein Mitlesen.</summary>
-    property DebugEventLog: Boolean read FDebug.DebugEventLog write FDebug.DebugEventLog;
-    /// <summary>Farben im Ereignisprotokoll (#580, debug.eventLogColors): „Muster=Farbe“, durch „;“ getrennt; Farbe
-    /// als #RRGGBB oder Name (rot, gelb, grün, blau, orange, grau). Erstes passendes Muster gewinnt.</summary>
-    property DebugEventLogColors: string read FDebug.DebugEventLogColors write FDebug.DebugEventLogColors;
-    /// <summary>Spalte „Stelle“ im Ereignisprotokoll (#4002, debug.eventLog.findOutputSite): Zu Ausgaben ohne eigenes
-    /// Sprungziel sucht der Server den Aufruf, der den Text schreibt; Doppelklick springt. Aus = keine Spalte, keine
-    /// Anfragen.</summary>
-    property DebugEventLogFindOutputSite: Boolean read FDebug.DebugEventLogFindOutputSite
-      write FDebug.DebugEventLogFindOutputSite;
-    /// <summary>Eigene Ausgabe-Routinen (#4002, debug.eventLog.outputRoutines), durch „;“ getrennt, z. B.
-    /// „TLogger.Warn; Log“; OutputDebugString gilt immer.</summary>
-    property DebugEventLogOutputRoutines: string read FDebug.DebugEventLogOutputRoutines
-      write FDebug.DebugEventLogOutputRoutines;
-    /// <summary>Logpunkte (#583, debug.logpoints): Befehl „Logpunkt setzen“ (Umschalt+F5, Kontextmenü am Rand) legt
-    /// einen Haltepunkt ohne Anhalten an, der einen Text mit Werten ins Ereignisprotokoll schreibt; Raute in der
-    /// Rinne; Befehle für alle Logpunkte. Aus = keine Befehle, keine Raute.</summary>
-    property DebugLogpoints: Boolean read FDebug.DebugLogpoints write FDebug.DebugLogpoints;
-    /// <summary>Präfix vor jeder Logpunkt-Ausgabe (#583, debug.logpointPrefix).</summary>
-    property DebugLogpointPrefix: string read FDebug.DebugLogpointPrefix write FDebug.DebugLogpointPrefix;
-    /// <summary>Logpunkt-Verlauf (#2552, debug.logpoints.recordValues): Im Dialog des Logpunkts „Zahl aufzeichnen“;
-    /// die Werte stehen als Linie im Fenster „Logpunkt-Verlauf“. Aus = kein Ankreuzfeld, keine Aufzeichnung.</summary>
-    property DebugLogpointsRecordValues: Boolean read FDebug.DebugLogpointsRecordValues
-      write FDebug.DebugLogpointsRecordValues;
-    /// <summary>Höchstzahl Treffer je Reihe (#2552, debug.logpoints.recordLimit); die ältesten fallen heraus.</summary>
-    property DebugLogpointsRecordLimit: Integer read FDebug.DebugLogpointsRecordLimit
-      write FDebug.DebugLogpointsRecordLimit;
-    /// <summary>Fenster „Kein Quelltext“ (#869, debug.noSourcePage): Hält der Debugger in Code ohne Quelltext, nennt
-    /// ein kleines Fenster Routine, Modul, Adresse, Grund und Auswege. Aus = nur das CPU-Fenster der IDE.</summary>
-    property DebugNoSourcePage: Boolean read FDebug.DebugNoSourcePage write FDebug.DebugNoSourcePage;
-    /// <summary>Units ohne Fenster „Kein Quelltext“ (#869, debug.noSourcePage.ignoredUnits), durch „;“ getrennt.
-    /// </summary>
-    property DebugNoSourceIgnoredUnits: string read FDebug.DebugNoSourceIgnoredUnits
-      write FDebug.DebugNoSourceIgnoredUnits;
-    /// <summary>Neu starten (#872, debug.restart): Befehl „Neu starten“ (Strg+Umschalt+F2) beendet das Programm, baut
-    /// nur nach Änderungen, startet und kehrt an die Stelle im Editor zurück. Aus = kein Befehl, keine Taste.</summary>
-    property DebugRestart: Boolean read FDebug.DebugRestart write FDebug.DebugRestart;
-    /// <summary>Beim Neustart Haltepunkte wieder einschalten, die in der Sitzung abgeschaltet wurden (#872,
-    /// debug.restart.reenableBreakpoints).</summary>
-    property DebugRestartReenableBreakpoints: Boolean read FDebug.DebugRestartReenableBreakpoints
-      write FDebug.DebugRestartReenableBreakpoints;
     /// <summary>Erneut anhängen (#2171, debug.reattach): Atlas merkt den Pfad angehängter Prozesse je
     /// Projektgruppe; Befehle „Erneut an … anhängen“ und „Anhängen, sobald gestartet …“ im Menü Start. Aus = keine
     /// Einträge, kein Merken, kein Warten.</summary>
     property DebugReattach: Boolean read FDebug.DebugReattach write FDebug.DebugReattach;
     /// <summary>Tastenkürzel „Erneut anhängen“ (#2171, debug.reattach.key; 0 = keins).</summary>
     property DebugReattachKey: Integer read FDebug.DebugReattachKey write FDebug.DebugReattachKey;
-    /// <summary>Abstand der Abfragen der Prozessliste beim Warten in ms (#2171, debug.reattach.waitIntervalMs).
-    /// </summary>
-    property DebugReattachWaitIntervalMs: Integer read FDebug.DebugReattachWaitIntervalMs
-      write FDebug.DebugReattachWaitIntervalMs;
-    /// <summary>Startverbünde (#867, debug.launchGroups): Verbünde aus der Projektdatei .atlas ("launchGroups"),
-    /// Fenster „Startverbünde“; F9 startet den aktiven Verbund, Strg+F2 beendet alle seine Programme. Aus = F9
-    /// startet nur das aktive Projekt.</summary>
-    property DebugLaunchGroups: Boolean read FDebug.DebugLaunchGroups write FDebug.DebugLaunchGroups;
-    /// <summary>Ausgabe von Konsolenprogrammen andocken (#581, debug.captureConsole): Atlas startet
-    /// Konsolenprogramme selbst mit Pipes, hängt den Debugger an und zeigt die Ausgabe im Fenster
-    /// „Konsolenausgabe“ mit Eingabefeld. Aus = die IDE startet sie in einem eigenen Konsolenfenster.</summary>
-    property DebugCaptureConsole: Boolean read FDebug.DebugCaptureConsole write FDebug.DebugCaptureConsole;
-    /// <summary>Angeheftete Werte (#526, debug.pinnedValues): „Anheften“ im Debug-Hover; angeheftete Ausdrücke
-    /// stehen beim Halt am Ende ihrer Zeile. Aus = keine Aktion im Hover, keine Felder im Editor.</summary>
-    property DebugPinnedValues: Boolean read FDebug.DebugPinnedValues write FDebug.DebugPinnedValues;
     /// <summary>Startprofile (#575, startProfiles.enabled): Befehl „Startprofil: …“ (Atlas.StartProfile) mit Tipp,
     /// Feld in der Statusleiste und Setzen der Startoptionen des Projekts; aus = Befehl, Tipp und Feld
     /// verschwinden, die Startoptionen der IDE bleiben, wie sie sind.</summary>
     property StartProfiles: Boolean read FDebug.StartProfiles write FDebug.StartProfiles;
-    /// <summary>Aktives Startprofil als Feld in der Statusleiste des Editors (#575, startProfiles.statusField);
-    /// Klick öffnet die Auswahl.</summary>
-    property StartProfilesStatusField: Boolean read FDebug.StartProfilesStatusField
-      write FDebug.StartProfilesStatusField;
-    /// <summary>Befehl „TODOs des Projekts“ (#68, Atlas.TodoList); aus = der Befehl verschwindet.</summary>
-    property TodoList: Boolean read FEditorInsight.TodoList write FEditorInsight.TodoList;
-    /// <summary>Befehl „Baseline des Projekts aktualisieren“ (#97, Atlas.UpdateBaseline) in der Befehlspalette;
-    /// aus = der Befehl und sein Tipp verschwinden. Die Baseline selbst wirkt weiter.</summary>
-    property BaselineUpdate: Boolean read FEditorInsight.BaselineUpdate write FEditorInsight.BaselineUpdate;
     /// <summary>Befehl „Metrikbericht des Projekts“ (#66, Atlas.MetricsReport) in der Befehlspalette; aus = der
     /// Befehl verschwindet. Die Zusammenfassung nach dem Build hängt an der Willkommensseite.</summary>
     property MetricsReport: Boolean read FEditorInsight.MetricsReport write FEditorInsight.MetricsReport;
     /// <summary>Befehle „Eigenschaftsregeln anwenden“ (#309) für Formular, Projekt und Projektgruppe in der
     /// Befehlspalette; aus = die Befehle verschwinden. Regel dfm-property und Schnellkorrektur bleiben.</summary>
     property DfmPropertyRules: Boolean read FEditorInsight.DfmPropertyRules write FEditorInsight.DfmPropertyRules;
-    /// <summary>Marke „Wer gibt das frei?“ am Zeilenende jeder Erzeugung T.Create(…) (#1877,
-    /// editor.ownershipHints); Vorgabe aus, aus = keine Anfrage an den Server.</summary>
-    property OwnershipHints: Boolean read FEditorInsight.OwnershipHints write FEditorInsight.OwnershipHints;
-    /// <summary>Nur gelbe und rote Marken „Wer gibt das frei?“ (#1877, editor.ownershipHints.onlyProblems).</summary>
-    property OwnershipHintsOnlyProblems: Boolean read FEditorInsight.OwnershipHintsOnlyProblems
-      write FEditorInsight.OwnershipHintsOnlyProblems;
     /// <summary>Projektdatei .atlas lesen (#486): Einstellungen für alle im Team aus dem Repository, Vorrang vor
     /// den persönlichen; dazu der Befehl „Projektdatei .atlas öffnen“ (Atlas.TeamFile) mit Tipp. Aus = nur die
     /// persönlichen Einstellungen gelten, Befehl und Tipp verschwinden.</summary>
@@ -1898,14 +733,6 @@ type
     /// <summary>So viele zentrale Units (architecture.centralUnits, 5–100, Vorgabe 15).</summary>
     property ArchitectureCentralUnits: Integer read FGeneralServer.ArchitectureCentralUnits
       write FGeneralServer.ArchitectureCentralUnits;
-    /// <summary>Zustand: Das Fenster „Atlas-Architektur“ wurde einmal rechts neben die Projektverwaltung
-    /// gelegt (ui.architectureWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    property ArchitectureWindowPlaced: Boolean read FGeneral.ArchitectureWindowPlaced
-      write FGeneral.ArchitectureWindowPlaced;
-    /// <summary>Zustand: Das Fenster „Unit-Beziehungen“ (#593) wurde einmal rechts neben die Projektverwaltung
-    /// gelegt (ui.unitRelationsWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    property UnitRelationsWindowPlaced: Boolean read FGeneral.UnitRelationsWindowPlaced
-      write FGeneral.UnitRelationsWindowPlaced;
     /// <summary>Hotspots (#1354, hotspots.enabled in settings.json): Fenster „Atlas-Hotspots“, Bericht
     /// (--hotspots) und get_hotspots; Vorgabe an.</summary>
     property HotspotsEnabled: Boolean read FGeneralServer.HotspotsEnabled write FGeneralServer.HotspotsEnabled;
@@ -1915,12 +742,6 @@ type
     /// Vorgabe 5).</summary>
     property HotspotsCouplingMinCommits: Integer read FGeneralServer.HotspotsCouplingMinCommits
       write FGeneralServer.HotspotsCouplingMinCommits;
-    /// <summary>Zustand: Das Fenster „Atlas-Hotspots“ wurde einmal rechts neben die Projektverwaltung gelegt
-    /// (ui.hotspotsWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    property HotspotsWindowPlaced: Boolean read FGeneral.HotspotsWindowPlaced write FGeneral.HotspotsWindowPlaced;
-    /// <summary>Zustand: Das Fenster „Atlas-Branches“ (#2586) wurde einmal rechts neben die Projektverwaltung gelegt
-    /// (ui.branchesWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    property BranchesWindowPlaced: Boolean read FGeneral.BranchesWindowPlaced write FGeneral.BranchesWindowPlaced;
     /// <summary>Befehl „Weg zwischen Symbolen…“ mit Menü- und Kontextmenüeintrag (#1117, navigation.symbolPath in
     /// settings.json); Vorgabe an.</summary>
     property SymbolPath: Boolean read FEditorNavigation.SymbolPath write FEditorNavigation.SymbolPath;
@@ -2020,56 +841,6 @@ type
     /// unitSearch.replaceIdeDialog); Vorgabe an.</summary>
     property UnitSearchReplaceIdeDialog: Boolean read FUnitSearch.UnitSearchReplaceIdeDialog
       write FUnitSearch.UnitSearchReplaceIdeDialog;
-    /// <summary>Alt+F11 und Datei › Unit verwenden öffnen das Atlas-Fenster im Modus „Unit verwenden“ (#786,
-    /// unitSearch.replaceUseUnitDialog); Vorgabe an.</summary>
-    property UnitSearchReplaceUseUnitDialog: Boolean read FUnitSearch.UnitSearchReplaceUseUnitDialog
-      write FUnitSearch.UnitSearchReplaceUseUnitDialog;
-    /// <summary>Umschalt+F12 und Ansicht › Formulare öffnen das Atlas-Fenster mit Filter Formulare (#786,
-    /// unitSearch.replaceFormsDialog); Vorgabe an.</summary>
-    property UnitSearchReplaceFormsDialog: Boolean read FUnitSearch.UnitSearchReplaceFormsDialog
-      write FUnitSearch.UnitSearchReplaceFormsDialog;
-    /// <summary>Eingeklappte Gruppen je Projektgruppe merken (#777, unitSearch.rememberCollapsed); Vorgabe
-    /// an.</summary>
-    property UnitSearchRememberCollapsed: Boolean read FUnitSearch.UnitSearchRememberCollapsed
-      write FUnitSearch.UnitSearchRememberCollapsed;
-    /// <summary>Chipzeile mit Herkunft und Art (#777, unitSearch.filters); Vorgabe an.</summary>
-    property UnitSearchFilters: Boolean read FUnitSearch.UnitSearchFilters write FUnitSearch.UnitSearchFilters;
-    /// <summary>Tippsyntax p:/t: im Suchfeld (#777, unitSearch.filterSyntax); Vorgabe an.</summary>
-    property UnitSearchFilterSyntax: Boolean read FUnitSearch.UnitSearchFilterSyntax
-      write FUnitSearch.UnitSearchFilterSyntax;
-    /// <summary>Formulare auch über ihre Caption finden (#1310, unitSearch.formCaptions); Vorgabe an.</summary>
-    property UnitSearchFormCaptions: Boolean read FUnitSearch.UnitSearchFormCaptions
-      write FUnitSearch.UnitSearchFormCaptions;
-    /// <summary>Vorschaubereich (#777, unitSearch.preview); Vorgabe an.</summary>
-    property UnitSearchPreview: Boolean read FUnitSearch.UnitSearchPreview write FUnitSearch.UnitSearchPreview;
-    /// <summary>Formularskizze in der Vorschau (#777, unitSearch.preview.form); Vorgabe an.</summary>
-    property UnitSearchPreviewForm: Boolean read FUnitSearch.UnitSearchPreviewForm
-      write FUnitSearch.UnitSearchPreviewForm;
-    /// <summary>„Verwendet von“ in der Vorschau (#777, unitSearch.preview.usedBy); Vorgabe an.</summary>
-    property UnitSearchPreviewUsedBy: Boolean read FUnitSearch.UnitSearchPreviewUsedBy
-      write FUnitSearch.UnitSearchPreviewUsedBy;
-    /// <summary>Abschnitte der Vorschau einklappen, wenn sie nicht passen (#876,
-    /// unitSearch.preview.autoCollapse); Vorgabe an.</summary>
-    property UnitSearchPreviewAutoCollapse: Boolean read FUnitSearch.UnitSearchPreviewAutoCollapse
-      write FUnitSearch.UnitSearchPreviewAutoCollapse;
-    /// <summary>Häkchen und Mehrfachauswahl (#777, unitSearch.multiSelect); Vorgabe an.</summary>
-    property UnitSearchMultiSelect: Boolean read FUnitSearch.UnitSearchMultiSelect
-      write FUnitSearch.UnitSearchMultiSelect;
-    /// <summary>Aktionsleiste (#777, unitSearch.actions); Vorgabe an.</summary>
-    property UnitSearchActions: Boolean read FUnitSearch.UnitSearchActions write FUnitSearch.UnitSearchActions;
-    /// <summary>Aktion „In uses aufnehmen“ (#777, unitSearch.actions.addUses); Vorgabe an.</summary>
-    property UnitSearchActionsAddUses: Boolean read FUnitSearch.UnitSearchActionsAddUses
-      write FUnitSearch.UnitSearchActionsAddUses;
-    /// <summary>Pfadanzeige in der zweiten Zeile (#777, unitSearch.pathStyle): relative, compact, absolute.</summary>
-    property UnitSearchPathStyle: string read FUnitSearch.UnitSearchPathStyle write FUnitSearch.UnitSearchPathStyle;
-    /// <summary>Gruppierung (#777, unitSearch.groupBy): none, project, folder.</summary>
-    property UnitSearchGroupBy: string read FUnitSearch.UnitSearchGroupBy write FUnitSearch.UnitSearchGroupBy;
-    /// <summary>Vorgewählte Herkunft (#777, unitSearch.defaultScope): project, group, searchPath, library.</summary>
-    property UnitSearchDefaultScope: string read FUnitSearch.UnitSearchDefaultScope
-      write FUnitSearch.UnitSearchDefaultScope;
-    /// <summary>Höchstzahl der Einträge in der Gruppe „Zuletzt“ (#2288, unitSearch.recent), 0 bis 50; 0 = aus;
-    /// Vorgabe 10.</summary>
-    property UnitSearchRecent: Integer read FUnitSearch.UnitSearchRecent write FUnitSearch.UnitSearchRecent;
     /// <summary>Eigenes Kürzel für das Atlas-Fenster (#777, TShortCut, 0 = keins); Strg+F12 über
     /// replaceIdeDialog.</summary>
     property UnitSearchKey: Integer read FNavigationKeys.UnitSearchKey write FNavigationKeys.UnitSearchKey;
@@ -2141,30 +912,10 @@ type
     /// <summary>Ordnung der Gliederung (#2580, outline.sort): 'source', 'alphabetical' oder 'calls'; ersetzt
     /// outline.alphabetical (#537).</summary>
     property OutlineSort: string read FEditorNavigation.OutlineSort write FEditorNavigation.OutlineSort;
-    /// <summary>Eintrag am Cursor hervorheben (#537, outline.followCursor).</summary>
-    property OutlineFollowCursor: Boolean read FEditorNavigation.OutlineFollowCursor
-      write FEditorNavigation.OutlineFollowCursor;
-    /// <summary>Bedingung des aktiven {$IFDEF}-Zweigs hinter dem Eintrag (#845, outline.conditions).</summary>
-    property OutlineConditions: Boolean read FEditorNavigation.OutlineConditions
-      write FEditorNavigation.OutlineConditions;
-    /// <summary>Geerbte Mitglieder je Vorfahr unter den Typen (#2581, outline.inherited).</summary>
-    property OutlineInherited: Boolean read FEditorNavigation.OutlineInherited
-      write FEditorNavigation.OutlineInherited;
-    /// <summary>Mitglieder in der Gliederung durch Ziehen und Strg+Alt+↑/↓ umordnen (#2373, outline.dragMembers).
-    /// </summary>
-    property OutlineDragMembers: Boolean read FEditorNavigation.OutlineDragMembers
-      write FEditorNavigation.OutlineDragMembers;
-    /// <summary>Punkt vor neuen und geänderten Einträgen und Filter „Nur geänderte“ (#2576, outline.changeMarks).
-    /// </summary>
-    property OutlineChangeMarks: Boolean read FEditorNavigation.OutlineChangeMarks
-      write FEditorNavigation.OutlineChangeMarks;
     /// <summary>Atlas-Gliederung in der Strukturansicht der IDE (#2655, outline.structureView): 'replace',
     /// 'fallback' oder 'off'.</summary>
     property OutlineStructureView: string read FEditorNavigation.OutlineStructureView
       write FEditorNavigation.OutlineStructureView;
-    /// <summary>Befundzahlen an Routinen in der Strukturansicht (#2655, outline.structureView.findings).</summary>
-    property OutlineStructureViewFindings: Boolean read FEditorNavigation.OutlineStructureViewFindings
-      write FEditorNavigation.OutlineStructureViewFindings;
     /// <summary>Brotkrumenleiste über dem Editor (#590, editor.breadcrumbs).</summary>
     property Breadcrumbs: Boolean read FStickyScroll.Breadcrumbs write FStickyScroll.Breadcrumbs;
     /// <summary>Unit-Namen als erstes Glied (#590, editor.breadcrumbsShowUnit).</summary>
@@ -2223,29 +974,12 @@ type
     /// Brotkrumenleiste an ist (editor.breadcrumbsHideIdeToolbar).</summary>
     property BreadcrumbsHideIdeToolbar: Boolean read FStickyScroll.BreadcrumbsHideIdeToolbar
       write FStickyScroll.BreadcrumbsHideIdeToolbar;
-    /// <summary>Atlas-Editorleiste mit Symbolen über dem Editor (#1101, editor.toolbar); Hauptschalter.</summary>
-    property EditorToolbar: Boolean read FEditorView.EditorToolbar write FEditorView.EditorToolbar;
-    /// <summary>Lage zur Brotkrumenleiste: belowBreadcrumbs, aboveBreadcrumbs oder inBreadcrumbs (#1101,
-    /// editor.toolbar.position).</summary>
-    property EditorToolbarPosition: string read FEditorView.EditorToolbarPosition
-      write FEditorView.EditorToolbarPosition;
-    /// <summary>Knöpfe in Reihenfolge: Befehlskennungen, durch Komma getrennt, „|“ = Trennstrich (#1101,
-    /// editor.toolbar.items); leer = keine Knöpfe.</summary>
-    property EditorToolbarItems: string read FEditorView.EditorToolbarItems write FEditorView.EditorToolbarItems;
-    /// <summary>Knopf „Zurück zu Zeile …“ nach Abschnittssprüngen (#1101, editor.toolbar.returnButton).</summary>
-    property EditorToolbarReturnButton: Boolean read FEditorView.EditorToolbarReturnButton
-      write FEditorView.EditorToolbarReturnButton;
-    /// <summary>Text neben den Symbolen (#1101, editor.toolbar.labels).</summary>
-    property EditorToolbarLabels: Boolean read FEditorView.EditorToolbarLabels write FEditorView.EditorToolbarLabels;
     /// <summary>Atlas-Statusleiste unten am Editor (#1155, editor.statusBar); Hauptschalter. Mit dem Element status
     /// zieht das Atlas-Feld aus der Statuszeile der IDE in die Leiste.</summary>
     property EditorStatusBar: Boolean read FEditorView.EditorStatusBar write FEditorView.EditorStatusBar;
     /// <summary>Sichtbare Elemente in Reihenfolge: status, findings, liveCheck, method, durch Komma getrennt (#1155,
     /// editor.statusBar.items); leer = keine.</summary>
     property EditorStatusBarItems: string read FEditorView.EditorStatusBarItems write FEditorView.EditorStatusBarItems;
-    /// <summary>Feld „Tests 41/42“ mit Ampelpunkt für das Testprojekt der aktuellen Datei (#1777,
-    /// editor.statusBar.tests).</summary>
-    property EditorStatusBarTests: Boolean read FEditorView.EditorStatusBarTests write FEditorView.EditorStatusBarTests;
     /// <summary>Designer-Leiste im Formular-Designer statt Brotkrumen und Editorleiste (#1442,
     /// editor.designerBar): Komponenten suchen, Nichtvisuelle (Strg+H der IDE), Elternelement, Tab-Reihenfolge,
     /// Ausrichten.</summary>
@@ -2253,47 +987,9 @@ type
     /// <summary>Taste für „Komponenten suchen“ im Designer (TShortCut, editor.designerBar.searchKey); 0 = keine.
     /// </summary>
     property DesignerSearchKey: Integer read FEditorView.DesignerSearchKey write FEditorView.DesignerSearchKey;
-    /// <summary>Fenster „Komponenten suchen“: DesignerSearchWindow (groß mit Vorschau) oder DesignerSearchPopup
-    /// (klein wie Strg+P), editor.designerBar.searchStyle.</summary>
-    property DesignerSearchStyle: string read FEditorView.DesignerSearchStyle write FEditorView.DesignerSearchStyle;
-    /// <summary>„Komponenten suchen“ auch unscharf: Zeichen in ihrer Reihenfolge (#539, designer.fuzzySearch).
-    /// </summary>
-    property DesignerFuzzySearch: Boolean read FEditorView.DesignerFuzzySearch write FEditorView.DesignerFuzzySearch;
-    /// <summary>Tab-Reihenfolge neu vergeben: Reihenfolge klicken, nach Lesereihenfolge sortieren (#603,
-    /// editor.designerBar.tabOrderClick).</summary>
-    property DesignerTabOrderClick: Boolean read FEditorView.DesignerTabOrderClick
-      write FEditorView.DesignerTabOrderClick;
-    /// <summary>Tab-Reihenfolge beim ersten Zeigen eines Formulars einblenden (#603, designer.tabOrderOverlay).
-    /// </summary>
-    property DesignerTabOrderOverlay: Boolean read FEditorView.DesignerTabOrderOverlay
-      write FEditorView.DesignerTabOrderOverlay;
-    /// <summary>Verschachtelte Tab-Reihenfolge als Pfad „2.1“ (#603, designer.tabOrderPaths).</summary>
-    property DesignerTabOrderPaths: Boolean read FEditorView.DesignerTabOrderPaths
-      write FEditorView.DesignerTabOrderPaths;
-    /// <summary>Tab-Reihenfolge je Container farbig mit Rahmen statt langer Pfade (designer.tabOrderColors).
-    /// </summary>
-    property DesignerTabOrderColors: Boolean read FEditorView.DesignerTabOrderColors
-      write FEditorView.DesignerTabOrderColors;
-    /// <summary>Knopf „Ausrichten“ mit Menü (experimentell, editor.designerBar.align).</summary>
-    property DesignerAlign: Boolean read FEditorView.DesignerAlign write FEditorView.DesignerAlign;
-    /// <summary>Menü „Gleiche auswählen“ in der Designer-Leiste (#738, designer.selectSimilar).</summary>
-    property DesignerSelectSimilar: Boolean read FEditorView.DesignerSelectSimilar
-      write FEditorView.DesignerSelectSimilar;
-    /// <summary>Eintrag „Gleiche Klasse und Nachfahren“ (#738, designer.selectSimilar.includeDescendants).</summary>
-    property DesignerSelectDescendants: Boolean read FEditorView.DesignerSelectDescendants
-      write FEditorView.DesignerSelectDescendants;
-    /// <summary>Bereich: cDesignerScopeForm oder cDesignerScopeParent (#738, designer.selectSimilar.scope).
-    /// </summary>
-    property DesignerSelectScope: string read FEditorView.DesignerSelectScope write FEditorView.DesignerSelectScope;
     /// <summary>Auswahlsätze im Designer (#739, designer.selectionSets).</summary>
     property DesignerSelectionSets: Boolean read FEditorView.DesignerSelectionSets
       write FEditorView.DesignerSelectionSets;
-    /// <summary>Strg+Umschalt+1…9 für die ersten neun Sätze (#739, designer.selectionSets.shortcuts).</summary>
-    property DesignerSelectionSetsShortcuts: Boolean read FEditorView.DesignerSelectionSetsShortcuts
-      write FEditorView.DesignerSelectionSetsShortcuts;
-    /// <summary>Ablage: cDesignerSetsLocal oder cDesignerSetsShared (#739, designer.selectionSets.storage).</summary>
-    property DesignerSelectionSetsStorage: string read FEditorView.DesignerSelectionSetsStorage
-      write FEditorView.DesignerSelectionSetsStorage;
     /// <summary>Taste „Auswahl speichern …“ als TShortCut, 0 = keine (#739, designer.selectionSets.saveKey).</summary>
     property DesignerSelectionSetsSaveKey: Integer read FEditorView.DesignerSelectionSetsSaveKey
       write FEditorView.DesignerSelectionSetsSaveKey;
@@ -2303,359 +999,26 @@ type
     /// <summary>Taste für „Im Designer zeigen“ als TShortCut, 0 = keine (#511, designer.showInDesigner.key).</summary>
     property DesignerShowInDesignerKey: Integer read FEditorView.DesignerShowInDesignerKey
       write FEditorView.DesignerShowInDesignerKey;
-    /// <summary>Eigenschaften in Formularen suchen (#524, designer.propertySearch).</summary>
-    property DesignerPropertySearch: Boolean read FEditorView.DesignerPropertySearch
-      write FEditorView.DesignerPropertySearch;
     /// <summary>„Verwendungen im Code“ aus dem Designer (#750, designer.usages).</summary>
     property DesignerUsages: Boolean read FEditorView.DesignerUsages write FEditorView.DesignerUsages;
-    /// <summary>Zähler der Verwendungen im Atlas-Statusfeld (#750, designer.usages.statusCount).</summary>
-    property DesignerUsagesStatusCount: Boolean read FEditorView.DesignerUsagesStatusCount
-      write FEditorView.DesignerUsagesStatusCount;
-    /// <summary>Suchbereich: cDesignerUsagesUnit, …Project, …Group (#750, designer.usages.scope).</summary>
-    property DesignerUsagesScope: string read FEditorView.DesignerUsagesScope write FEditorView.DesignerUsagesScope;
     /// <summary>Taste im Designer als TShortCut, 0 = keine (#750, designer.usages.key).</summary>
     property DesignerUsagesKey: Integer read FEditorView.DesignerUsagesKey write FEditorView.DesignerUsagesKey;
-    /// <summary>Räumliche Navigation mit Alt+Pfeil (#745, designer.spatialNavigation).</summary>
-    property DesignerSpatialNavigation: Boolean read FEditorView.DesignerSpatialNavigation
-      write FEditorView.DesignerSpatialNavigation;
-    /// <summary>Am Rand in benachbarte Container weiter (#745, designer.spatialNavigation.crossContainers).
-    /// </summary>
-    property DesignerSpatialCrossContainers: Boolean read FEditorView.DesignerSpatialCrossContainers
-      write FEditorView.DesignerSpatialCrossContainers;
-    /// <summary>Maßlinien beim Verschieben und bei Größenänderung (#605, designer.measureDistances).</summary>
-    property DesignerMeasureDistances: Boolean read FEditorView.DesignerMeasureDistances
-      write FEditorView.DesignerMeasureDistances;
-    /// <summary>Maße mit Alt zur Komponente unter der Maus (#605, designer.measureAltKey).</summary>
-    property DesignerMeasureAltKey: Boolean read FEditorView.DesignerMeasureAltKey
-      write FEditorView.DesignerMeasureAltKey;
-    /// <summary>Knopf „Größe ausprobieren“ (#606, designer.resizePreview).</summary>
-    property DesignerResizePreview: Boolean read FEditorView.DesignerResizePreview
-      write FEditorView.DesignerResizePreview;
-    /// <summary>Schnellwerte „1366x768, 1920x1080“ (#606, designer.resizePreviewSizes).</summary>
-    property DesignerResizePreviewSizes: string read FEditorView.DesignerResizePreviewSizes
-      write FEditorView.DesignerResizePreviewSizes;
-    /// <summary>Nadeln für Anchors, Flächen für Align (#606, designer.resizePreviewShowAnchors).</summary>
-    property DesignerResizePreviewShowAnchors: Boolean read FEditorView.DesignerResizePreviewShowAnchors
-      write FEditorView.DesignerResizePreviewShowAnchors;
-    /// <summary>Knopf „Skalierung und Texte“ (#607, designer.scalePreview).</summary>
-    property DesignerScalePreview: Boolean read FEditorView.DesignerScalePreview
-      write FEditorView.DesignerScalePreview;
-    /// <summary>Angebotene Skalierungen „100, 125, 150, 175, 200“ (#607, designer.scalePreviewLevels).</summary>
-    property DesignerScalePreviewLevels: string read FEditorView.DesignerScalePreviewLevels
-      write FEditorView.DesignerScalePreviewLevels;
-    /// <summary>Angebotene Bildschirme „1366x768, 1920x1080“ (#607, designer.scalePreviewScreens).</summary>
-    property DesignerScalePreviewScreens: string read FEditorView.DesignerScalePreviewScreens
-      write FEditorView.DesignerScalePreviewScreens;
-    /// <summary>Verlängerung bei „Lange Texte“ in Prozent (#607, designer.longTextFactor).</summary>
-    property DesignerLongTextFactor: Integer read FEditorView.DesignerLongTextFactor
-      write FEditorView.DesignerLongTextFactor;
-    /// <summary>Knopf „Sprechende Namen“ (#608, designer.nameSuggest).</summary>
-    property DesignerNameSuggest: Boolean read FEditorView.DesignerNameSuggest write FEditorView.DesignerNameSuggest;
-    /// <summary>Quellen und Reihenfolge „caption, label, handler, dataField“ (#608, designer.nameSuggestSources).
-    /// </summary>
-    property DesignerNameSuggestSources: string read FEditorView.DesignerNameSuggestSources
-      write FEditorView.DesignerNameSuggestSources;
-    /// <summary>Umlaute „replace“ oder „remove“ (#608, designer.nameSuggestUmlauts).</summary>
-    property DesignerNameSuggestUmlauts: string read FEditorView.DesignerNameSuggestUmlauts
-      write FEditorView.DesignerNameSuggestUmlauts;
-    /// <summary>Handler mit Standardnamen mit umbenennen (#608, designer.nameSuggestRenameHandlers).</summary>
-    property DesignerNameSuggestRenameHandlers: Boolean read FEditorView.DesignerNameSuggestRenameHandlers
-      write FEditorView.DesignerNameSuggestRenameHandlers;
-    /// <summary>Eigene Präfixe „TKlasse=präfix“ vor der eingebauten Tabelle (#608, designer.nameSuggestPrefixes).
-    /// </summary>
-    property DesignerNameSuggestPrefixes: string read FEditorView.DesignerNameSuggestPrefixes
-      write FEditorView.DesignerNameSuggestPrefixes;
-    /// <summary>Knopf „Atlas-Struktur“ mit andockbarem Fenster (#609, designer.structure).</summary>
-    property DesignerStructure: Boolean read FEditorView.DesignerStructure write FEditorView.DesignerStructure;
-    /// <summary>Symbole nichtvisueller Komponenten auf der Formularfläche ausblenden, solange das Fenster offen ist
-    /// (#609, designer.structureHideOnForm).</summary>
-    property DesignerStructureHideOnForm: Boolean read FEditorView.DesignerStructureHideOnForm
-      write FEditorView.DesignerStructureHideOnForm;
-    /// <summary>Symbole nichtvisueller Komponenten auf der Formularfläche ausblenden, solange das Fenster offen ist
-    /// (#609, designer.structureHideOnForm).</summary>
-    property DesignerStructureReparent: Boolean read FEditorView.DesignerStructureReparent
-      write FEditorView.DesignerStructureReparent;
-    /// <summary>Knopf „Datenbindung“ mit der Brotkrumenleiste unter dem Designer (#610, designer.dataBindings).
-    /// </summary>
-    property DesignerDataBindings: Boolean read FEditorView.DesignerDataBindings
-      write FEditorView.DesignerDataBindings;
-    /// <summary>Knopf „In Frame auslagern“ (#611, designer.extractFrame).</summary>
-    property DesignerExtractFrame: Boolean read FEditorView.DesignerExtractFrame
-      write FEditorView.DesignerExtractFrame;
-    /// <summary>Knopf „Ereignis-Karte“ (#612, designer.eventMap).</summary>
-    property DesignerEventMap: Boolean read FEditorView.DesignerEventMap write FEditorView.DesignerEventMap;
-    /// <summary>Zustand der Umschaltknöpfe der Designer-Leiste merken (#2546, designer.rememberButtons).</summary>
-    property DesignerRememberButtons: Boolean read FEditorView.DesignerRememberButtons
-      write FEditorView.DesignerRememberButtons;
-    /// <summary>Gemerkter Zustand der Umschaltknöpfe, „dataBindings=1, measure=0“ (#2546, designer.barButtons,
-    /// Zustand).</summary>
-    property DesignerBarButtons: string read FEditorView.DesignerBarButtons write FEditorView.DesignerBarButtons;
-    /// <summary>Im Formular-Designer eigenes Desktop-Layout laden (#2079, designer.layout).</summary>
-    property DesignerLayout: Boolean read FEditorView.DesignerLayout write FEditorView.DesignerLayout;
-    /// <summary>Name des Layouts für den Designer, wie im Desktop-Auswahlfeld der IDE (#2079,
-    /// designer.layout.name).</summary>
-    property DesignerLayoutName: string read FEditorView.DesignerLayoutName write FEditorView.DesignerLayoutName;
-    /// <summary>Zurück im Code: cDesignerLayoutPrevious oder cDesignerLayoutDefault (#2079,
-    /// designer.layout.returnTo).</summary>
-    property DesignerLayoutReturnTo: string read FEditorView.DesignerLayoutReturnTo
-      write FEditorView.DesignerLayoutReturnTo;
-    /// <summary>Während einer Debug-Sitzung nicht umschalten (#2079, designer.layout.skipWhileDebugging).</summary>
-    property DesignerLayoutSkipWhileDebugging: Boolean read FEditorView.DesignerLayoutSkipWhileDebugging
-      write FEditorView.DesignerLayoutSkipWhileDebugging;
-    /// <summary>Befehl „Breite nach Text“ (#730, designer.fitToText).</summary>
-    property DesignerFitToText:Boolean read FEditorView.DesignerFitToText write FEditorView.DesignerFitToText;
-    /// <summary>Mindestbreite bei 96 dpi (#730, designer.fitToText.minWidth).</summary>
-    property DesignerFitToTextMinWidth: Integer read FEditorView.DesignerFitToTextMinWidth
-      write FEditorView.DesignerFitToTextMinWidth;
-    /// <summary>Innenabstand links und rechts zusammen (#730, designer.fitToText.padding).</summary>
-    property DesignerFitToTextPadding: Integer read FEditorView.DesignerFitToTextPadding
-      write FEditorView.DesignerFitToTextPadding;
-    /// <summary>Textquellen caption, text, items durch Komma (#730, designer.fitToText.sources).</summary>
-    property DesignerFitToTextSources: string read FEditorView.DesignerFitToTextSources
-      write FEditorView.DesignerFitToTextSources;
-    /// <summary>Befehl „Knopfleiste anordnen“ (#732, designer.buttonBar).</summary>
-    property DesignerButtonBar: Boolean read FEditorView.DesignerButtonBar write FEditorView.DesignerButtonBar;
-    /// <summary>Reihenfolge der Rollen (#732, designer.buttonBar.order).</summary>
-    property DesignerButtonBarOrder: string read FEditorView.DesignerButtonBarOrder
-      write FEditorView.DesignerButtonBarOrder;
-    /// <summary>Lage: cButtonBarBottomRight … (#732, designer.buttonBar.position).</summary>
-    property DesignerButtonBarPosition: string read FEditorView.DesignerButtonBarPosition
-      write FEditorView.DesignerButtonBarPosition;
-    /// <summary>Abstand zwischen den Knöpfen (#732, designer.buttonBar.gap).</summary>
-    property DesignerButtonBarGap: Integer read FEditorView.DesignerButtonBarGap write FEditorView.DesignerButtonBarGap;
-    /// <summary>Abstand zum Rand (#732, designer.buttonBar.margin).</summary>
-    property DesignerButtonBarMargin: Integer read FEditorView.DesignerButtonBarMargin
-      write FEditorView.DesignerButtonBarMargin;
-    /// <summary>Default, Cancel und ModalResult setzen (#732, designer.buttonBar.setModalResult).</summary>
-    property DesignerButtonBarSetModalResult: Boolean read FEditorView.DesignerButtonBarSetModalResult
-      write FEditorView.DesignerButtonBarSetModalResult;
-    /// <summary>Eigene Begriffe „ok=Weiter|Los; cancel=Zurück“ (#732, designer.buttonBar.roles).</summary>
-    property DesignerButtonBarRoles: string read FEditorView.DesignerButtonBarRoles
-      write FEditorView.DesignerButtonBarRoles;
-    /// <summary>Befehl „In Reihe duplizieren“ (#736, designer.duplicateRow).</summary>
-    property DesignerDuplicateRow: Boolean read FEditorView.DesignerDuplicateRow
-      write FEditorView.DesignerDuplicateRow;
-    /// <summary>Ereignis-Handler der Kopien teilen (#736, designer.duplicateRow.shareEvents).</summary>
-    property DesignerDuplicateRowShareEvents: Boolean read FEditorView.DesignerDuplicateRowShareEvents
-      write FEditorView.DesignerDuplicateRowShareEvents;
-    /// <summary>Abstand ohne erkannten Nachbarn (#736, designer.duplicateRow.defaultGap).</summary>
-    property DesignerDuplicateRowDefaultGap: Integer read FEditorView.DesignerDuplicateRowDefaultGap
-      write FEditorView.DesignerDuplicateRowDefaultGap;
-    /// <summary>Befehle „Platz einfügen/entfernen“ (#740, designer.insertSpace).</summary>
-    property DesignerInsertSpace: Boolean read FEditorView.DesignerInsertSpace
-      write FEditorView.DesignerInsertSpace;
-    /// <summary>Parent und Formular mitwachsen lassen (#740, designer.insertSpace.growParent).</summary>
-    property DesignerInsertSpaceGrowParent: Boolean read FEditorView.DesignerInsertSpaceGrowParent
-      write FEditorView.DesignerInsertSpaceGrowParent;
-    /// <summary>Befehl „An Inhalt anpassen“ (#742, designer.fitContainer).</summary>
-    property DesignerFitContainer: Boolean read FEditorView.DesignerFitContainer
-      write FEditorView.DesignerFitContainer;
-    /// <summary>Innenrand rechts und unten (#742, designer.fitContainer.padding).</summary>
-    property DesignerFitContainerPadding: Integer read FEditorView.DesignerFitContainerPadding
-      write FEditorView.DesignerFitContainerPadding;
-    /// <summary>Kinder nach links oben rücken (#742, designer.fitContainer.alignTopLeft).</summary>
-    property DesignerFitContainerAlignTopLeft: Boolean read FEditorView.DesignerFitContainerAlignTopLeft
-      write FEditorView.DesignerFitContainerAlignTopLeft;
-    /// <summary>Fast bündige Kanten (#746, designer.nearAlignment).</summary>
-    property DesignerNearAlignment: Boolean read FEditorView.DesignerNearAlignment
-      write FEditorView.DesignerNearAlignment;
-    /// <summary>Höchster Versatz in Pixeln, der als fast bündig gilt (#746,
-    /// designer.nearAlignment.tolerance).</summary>
-    property DesignerNearAlignmentTolerance: Integer read FEditorView.DesignerNearAlignmentTolerance
-      write FEditorView.DesignerNearAlignmentTolerance;
-    /// <summary>Auch Textgrundlinien vergleichen (#746, designer.nearAlignment.baseline).</summary>
-    property DesignerNearAlignmentBaseline: Boolean read FEditorView.DesignerNearAlignmentBaseline
-      write FEditorView.DesignerNearAlignmentBaseline;
-    /// <summary>Klassen, die nicht verglichen werden (#746, designer.nearAlignment.ignoreClasses).</summary>
-    property DesignerNearAlignmentIgnoreClasses: string read FEditorView.DesignerNearAlignmentIgnoreClasses
-      write FEditorView.DesignerNearAlignmentIgnoreClasses;
-    /// <summary>Standardgrößen je Klasse (#747, designer.defaultSizes).</summary>
-    property DesignerDefaultSizes: Boolean read FEditorView.DesignerDefaultSizes
-      write FEditorView.DesignerDefaultSizes;
-    /// <summary>Tabelle „Klasse=Breite,Höhe; …“ (#747, designer.defaultSizes.table).</summary>
-    property DesignerDefaultSizesTable: string read FEditorView.DesignerDefaultSizesTable
-      write FEditorView.DesignerDefaultSizesTable;
-    /// <summary>Beim Ablegen neuer Komponenten anwenden (#747, designer.defaultSizes.applyOnInsert).</summary>
-    property DesignerDefaultSizesApplyOnInsert: Boolean read FEditorView.DesignerDefaultSizesApplyOnInsert
-      write FEditorView.DesignerDefaultSizesApplyOnInsert;
-    /// <summary>Befehl „Abweichungen anzeigen“ (#747, designer.defaultSizes.markDeviations).</summary>
-    property DesignerDefaultSizesMarkDeviations: Boolean read FEditorView.DesignerDefaultSizesMarkDeviations
-      write FEditorView.DesignerDefaultSizesMarkDeviations;
-    /// <summary>Ebenen schrittweise ordnen (#749, designer.zOrder).</summary>
-    property DesignerZOrder: Boolean read FEditorView.DesignerZOrder write FEditorView.DesignerZOrder;
-    /// <summary>Strg+Bild auf/ab im Designer (#749, designer.zOrder.shortcuts).</summary>
-    property DesignerZOrderShortcuts: Boolean read FEditorView.DesignerZOrderShortcuts
-      write FEditorView.DesignerZOrderShortcuts;
-    /// <summary>Container-Vorfahren im Stapel (#749, designer.zOrder.includeParents).</summary>
-    property DesignerZOrderIncludeParents: Boolean read FEditorView.DesignerZOrderIncludeParents
-      write FEditorView.DesignerZOrderIncludeParents;
-    /// <summary>Format-Pinsel (#726, designer.propertyPainter).</summary>
-    property DesignerPropertyPainter: Boolean read FEditorView.DesignerPropertyPainter
-      write FEditorView.DesignerPropertyPainter;
-    /// <summary>Vorausgewählte Gruppen (#726, designer.propertyPainter.defaultGroups).</summary>
-    property DesignerPropertyPainterDefaultGroups: string read FEditorView.DesignerPropertyPainterDefaultGroups
-      write FEditorView.DesignerPropertyPainterDefaultGroups;
-    /// <summary>Häkchen je Quellklasse merken (#726, designer.propertyPainter.rememberPerClass).</summary>
-    property DesignerPropertyPainterRememberPerClass: Boolean read FEditorView.DesignerPropertyPainterRememberPerClass
-      write FEditorView.DesignerPropertyPainterRememberPerClass;
-    /// <summary>Anchors vorschlagen (#727, designer.suggestAnchors).</summary>
-    property DesignerSuggestAnchors: Boolean read FEditorView.DesignerSuggestAnchors
-      write FEditorView.DesignerSuggestAnchors;
-    /// <summary>Abstand, bis zu dem eine Komponente am Rand liegt (#727,
-    /// designer.suggestAnchors.edgeDistance).</summary>
-    property DesignerSuggestAnchorsEdgeDistance: Integer read FEditorView.DesignerSuggestAnchorsEdgeDistance
-      write FEditorView.DesignerSuggestAnchorsEdgeDistance;
-    /// <summary>Gesetzte Anchors nicht überschreiben (#727, designer.suggestAnchors.keepExisting).</summary>
-    property DesignerSuggestAnchorsKeepExisting: Boolean read FEditorView.DesignerSuggestAnchorsKeepExisting
-      write FEditorView.DesignerSuggestAnchorsKeepExisting;
-    /// <summary>Füllende Klassen mit allen vier Anchors (#727, designer.suggestAnchors.fillClasses).</summary>
-    property DesignerSuggestAnchorsFillClasses: string read FEditorView.DesignerSuggestAnchorsFillClasses
-      write FEditorView.DesignerSuggestAnchorsFillClasses;
-    /// <summary>Texte des Formulars als Tabelle (#728, designer.textTable).</summary>
-    property DesignerTextTable: Boolean read FEditorView.DesignerTextTable write FEditorView.DesignerTextTable;
-    /// <summary>Aktive Hinweise der Texttabelle (#728, designer.textTable.checks).</summary>
-    property DesignerTextTableChecks: string read FEditorView.DesignerTextTableChecks
-      write FEditorView.DesignerTextTableChecks;
-    /// <summary>Eigene Synonymgruppen (#728, designer.textTable.synonyms).</summary>
-    property DesignerTextTableSynonyms: string read FEditorView.DesignerTextTableSynonyms
-      write FEditorView.DesignerTextTableSynonyms;
-    /// <summary>Nicht erfasste Eigenschaften (#728, designer.textTable.excludeProperties).</summary>
-    property DesignerTextTableExcludeProperties: string read FEditorView.DesignerTextTableExcludeProperties
-      write FEditorView.DesignerTextTableExcludeProperties;
-    /// <summary>Label und Eingabefeld als Paar (#729, designer.labelPairs).</summary>
-    property DesignerLabelPairs: Boolean read FEditorView.DesignerLabelPairs write FEditorView.DesignerLabelPairs;
-    /// <summary>Label auf die Textgrundlinie des Felds rücken (#729, designer.labelPairs.baseline).</summary>
-    property DesignerLabelPairsBaseline: Boolean read FEditorView.DesignerLabelPairsBaseline
-      write FEditorView.DesignerLabelPairsBaseline;
-    /// <summary>Leeres FocusControl auf das Feld setzen (#729, designer.labelPairs.focusControl).</summary>
-    property DesignerLabelPairsFocusControl: Boolean read FEditorView.DesignerLabelPairsFocusControl
-      write FEditorView.DesignerLabelPairsFocusControl;
-    /// <summary>Label mit dem Feld verschieben (#729, designer.labelPairs.moveTogether).</summary>
-    property DesignerLabelPairsMoveTogether: Boolean read FEditorView.DesignerLabelPairsMoveTogether
-      write FEditorView.DesignerLabelPairsMoveTogether;
-    /// <summary>Größter Abstand für ein Paar (#729, designer.labelPairs.pairDistance).</summary>
-    property DesignerLabelPairsPairDistance: Integer read FEditorView.DesignerLabelPairsPairDistance
-      write FEditorView.DesignerLabelPairsPairDistance;
-    /// <summary>Lage neuer Labels: cLabelLeft oder cLabelAbove (#729, designer.labelPairs.newLabelPosition).</summary>
-    property DesignerLabelPairsNewLabelPosition: string read FEditorView.DesignerLabelPairsNewLabelPosition
-      write FEditorView.DesignerLabelPairsNewLabelPosition;
-    /// <summary>Abkürzungen in eigener Schreibweise (#729, designer.labelPairs.abbreviations).</summary>
-    property DesignerLabelPairsAbbreviations: string read FEditorView.DesignerLabelPairsAbbreviations
-      write FEditorView.DesignerLabelPairsAbbreviations;
-    /// <summary>Als Formularraster anordnen (#731, designer.arrangeForm).</summary>
-    property DesignerArrangeForm: Boolean read FEditorView.DesignerArrangeForm write FEditorView.DesignerArrangeForm;
-    /// <summary>Abstand zwischen den Zeilen (#731, designer.arrangeForm.rowGap).</summary>
-    property DesignerArrangeFormRowGap: Integer read FEditorView.DesignerArrangeFormRowGap
-      write FEditorView.DesignerArrangeFormRowGap;
-    /// <summary>Abstand zwischen Label und Feld (#731, designer.arrangeForm.labelGap).</summary>
-    property DesignerArrangeFormLabelGap: Integer read FEditorView.DesignerArrangeFormLabelGap
-      write FEditorView.DesignerArrangeFormLabelGap;
-    /// <summary>Lage der Labels: cGridLabelLeft … (#731, designer.arrangeForm.labelAlign).</summary>
-    property DesignerArrangeFormLabelAlign: string read FEditorView.DesignerArrangeFormLabelAlign
-      write FEditorView.DesignerArrangeFormLabelAlign;
-    /// <summary>Einzelne Felder gleich breit (#731, designer.arrangeForm.equalFieldWidth).</summary>
-    property DesignerArrangeFormEqualFieldWidth: Boolean read FEditorView.DesignerArrangeFormEqualFieldWidth
-      write FEditorView.DesignerArrangeFormEqualFieldWidth;
-    /// <summary>Zwei Paare je Zeile (#731, designer.arrangeForm.twoPerRow).</summary>
-    property DesignerArrangeFormTwoPerRow: Boolean read FEditorView.DesignerArrangeFormTwoPerRow
-      write FEditorView.DesignerArrangeFormTwoPerRow;
-    /// <summary>TabOrder nach dem Anordnen setzen (#731, designer.arrangeForm.setTabOrder).</summary>
-    property DesignerArrangeFormSetTabOrder: Boolean read FEditorView.DesignerArrangeFormSetTabOrder
-      write FEditorView.DesignerArrangeFormSetTabOrder;
-    /// <summary>Einpacken in Container und Container auflösen (#733, designer.wrapInContainer).</summary>
-    property DesignerWrapInContainer: Boolean read FEditorView.DesignerWrapInContainer
-      write FEditorView.DesignerWrapInContainer;
-    /// <summary>Innenrand des neuen Containers (#733, designer.wrapInContainer.padding).</summary>
-    property DesignerWrapInContainerPadding: Integer read FEditorView.DesignerWrapInContainerPadding
-      write FEditorView.DesignerWrapInContainerPadding;
-    /// <summary>Vorgabeklasse im Menü (#733, designer.wrapInContainer.defaultClass).</summary>
-    property DesignerWrapInContainerDefaultClass: string read FEditorView.DesignerWrapInContainerDefaultClass
-      write FEditorView.DesignerWrapInContainerDefaultClass;
-    /// <summary>Eigene Containerklassen, Komma-Liste (#733, designer.wrapInContainer.classes).</summary>
-    property DesignerWrapInContainerClasses: string read FEditorView.DesignerWrapInContainerClasses
-      write FEditorView.DesignerWrapInContainerClasses;
-    /// <summary>Schriften und Farben vereinheitlichen (#741, designer.fontsColors).</summary>
-    property DesignerFontsColors: Boolean read FEditorView.DesignerFontsColors write FEditorView.DesignerFontsColors;
-    /// <summary>Beim Ersetzen wieder ParentFont/ParentColor setzen (#741,
-    /// designer.fontsColors.restoreParent).</summary>
-    property DesignerFontsColorsRestoreParent: Boolean read FEditorView.DesignerFontsColorsRestoreParent
-      write FEditorView.DesignerFontsColorsRestoreParent;
-    /// <summary>Nicht aufgeführte Farben, Komma-Liste (#741, designer.fontsColors.ignoreColors).</summary>
-    property DesignerFontsColorsIgnoreColors: string read FEditorView.DesignerFontsColorsIgnoreColors
-      write FEditorView.DesignerFontsColorsIgnoreColors;
-    /// <summary>Gruppen ohne Container (#744, designer.groups).</summary>
-    property DesignerGroups: Boolean read FEditorView.DesignerGroups write FEditorView.DesignerGroups;
-    /// <summary>Einzelnes Mitglied: cDesignerGroupsAltClick oder ...DoubleClick (#744,
-    /// designer.groups.memberClick).</summary>
-    property DesignerGroupsMemberClick: string read FEditorView.DesignerGroupsMemberClick
-      write FEditorView.DesignerGroupsMemberClick;
-    /// <summary>Ablage: cDesignerSetsLocal oder cDesignerSetsShared (#744, designer.groups.storage).</summary>
-    property DesignerGroupsStorage: string read FEditorView.DesignerGroupsStorage
-      write FEditorView.DesignerGroupsStorage;
     /// <summary>Beschriftung direkt im Designer bearbeiten (#748, designer.inlineCaption).</summary>
     property DesignerInlineCaption: Boolean read FEditorView.DesignerInlineCaption
       write FEditorView.DesignerInlineCaption;
-    /// <summary>Langsamer Doppelklick öffnet die Bearbeitung (#748, designer.inlineCaption.slowDoubleClick).</summary>
-    property DesignerInlineCaptionSlowDoubleClick: Boolean read FEditorView.DesignerInlineCaptionSlowDoubleClick
-      write FEditorView.DesignerInlineCaptionSlowDoubleClick;
-    /// <summary>Breite nach dem Übernehmen anpassen (#748, designer.inlineCaption.autoWidth).</summary>
-    property DesignerInlineCaptionAutoWidth: Boolean read FEditorView.DesignerInlineCaptionAutoWidth
-      write FEditorView.DesignerInlineCaptionAutoWidth;
     /// <summary>Taste als TShortCut, 0 = keine (#748, designer.inlineCaption.key).</summary>
     property DesignerInlineCaptionKey: Integer read FEditorView.DesignerInlineCaptionKey
       write FEditorView.DesignerInlineCaptionKey;
-    /// <summary>Eigene Zuordnung Klasse=Eigenschaft (#748, designer.inlineCaption.properties).</summary>
-    property DesignerInlineCaptionProperties: string read FEditorView.DesignerInlineCaptionProperties
-      write FEditorView.DesignerInlineCaptionProperties;
-    /// <summary>Abstandsgriffe bei Mehrfachauswahl (#734, designer.gapHandles).</summary>
-    property DesignerGapHandles: Boolean read FEditorView.DesignerGapHandles write FEditorView.DesignerGapHandles;
-    /// <summary>Rastwerte beim Ziehen, durch Komma getrennt (#734, designer.gapHandles.snapValues).</summary>
-    property DesignerGapHandlesSnapValues: string read FEditorView.DesignerGapHandlesSnapValues
-      write FEditorView.DesignerGapHandlesSnapValues;
-    /// <summary>Fester Punkt: cGapAnchorCenter, cGapAnchorFirst oder cGapAnchorLast (#734,
-    /// designer.gapHandles.anchor).</summary>
-    property DesignerGapHandlesAnchor: string read FEditorView.DesignerGapHandlesAnchor
-      write FEditorView.DesignerGapHandlesAnchor;
-    /// <summary>Gemeinsame Größengriffe bei Mehrfachauswahl (#737, designer.multiResize).</summary>
-    property DesignerMultiResize: Boolean read FEditorView.DesignerMultiResize write FEditorView.DesignerMultiResize;
-    /// <summary>cResizeModeDelta oder cResizeModeAlign (#737, designer.multiResize.mode).</summary>
-    property DesignerMultiResizeMode: string read FEditorView.DesignerMultiResizeMode
-      write FEditorView.DesignerMultiResizeMode;
-    /// <summary>Eigene Griffe auch links und oben (#737, designer.multiResize.leftTopHandles).</summary>
-    property DesignerMultiResizeLeftTopHandles: Boolean read FEditorView.DesignerMultiResizeLeftTopHandles
-      write FEditorView.DesignerMultiResizeLeftTopHandles;
     /// <summary>Schnellleiste über einer Mehrfachauswahl (#735, designer.selectionBar).</summary>
     property DesignerSelectionBar: Boolean read FEditorView.DesignerSelectionBar write FEditorView.DesignerSelectionBar;
-    /// <summary>cSelectionBarAuto oder cSelectionBarShortcut (#735, designer.selectionBar.mode).</summary>
-    property DesignerSelectionBarMode: string read FEditorView.DesignerSelectionBarMode
-      write FEditorView.DesignerSelectionBarMode;
-    /// <summary>Verzögerung bis zum Einblenden in ms (#735, designer.selectionBar.delayMs).</summary>
-    property DesignerSelectionBarDelayMs: Integer read FEditorView.DesignerSelectionBarDelayMs
-      write FEditorView.DesignerSelectionBarDelayMs;
-    /// <summary>Knöpfe und Reihenfolge (#735, designer.selectionBar.items).</summary>
-    property DesignerSelectionBarItems: string read FEditorView.DesignerSelectionBarItems
-      write FEditorView.DesignerSelectionBarItems;
     /// <summary>Taste zum Einblenden im Modus shortcut (#735, designer.selectionBar.key).</summary>
     property DesignerSelectionBarKey: Integer read FEditorView.DesignerSelectionBarKey
       write FEditorView.DesignerSelectionBarKey;
     /// <summary>Lupe für den Designer (#743, designer.magnifier).</summary>
     property DesignerMagnifier: Boolean read FEditorView.DesignerMagnifier write FEditorView.DesignerMagnifier;
-    /// <summary>Vergrößerung beim Öffnen: 2, 4 oder 8 (#743, designer.magnifier.zoom).</summary>
-    property DesignerMagnifierZoom: Integer read FEditorView.DesignerMagnifierZoom
-      write FEditorView.DesignerMagnifierZoom;
-    /// <summary>Pixelraster ab 4× (#743, designer.magnifier.grid).</summary>
-    property DesignerMagnifierGrid: Boolean read FEditorView.DesignerMagnifierGrid
-      write FEditorView.DesignerMagnifierGrid;
-    /// <summary>Kanten der Auswahl und Nachbarn einzeichnen (#743, designer.magnifier.edges).</summary>
-    property DesignerMagnifierEdges: Boolean read FEditorView.DesignerMagnifierEdges
-      write FEditorView.DesignerMagnifierEdges;
     /// <summary>Taste zum Öffnen und Einfrieren (#743, designer.magnifier.key).</summary>
     property DesignerMagnifierKey: Integer read FEditorView.DesignerMagnifierKey
       write FEditorView.DesignerMagnifierKey;
-    /// <summary>Rückgängig im Designer über Formular-Stände (#1887, designer.undo, experimentell).</summary>
-    property DesignerUndo: Boolean read FEditorView.DesignerUndo write FEditorView.DesignerUndo;
-    /// <summary>Höchstzahl der Schritte je Formular (#1887, designer.undoSteps).</summary>
-    property DesignerUndoSteps: Integer read FEditorView.DesignerUndoSteps write FEditorView.DesignerUndoSteps;
     /// <summary>Schnelle Lesezeichen, nummeriert und unnummeriert (#1104, bookmarks.quick); Hauptschalter.</summary>
     property QuickBookmarks: Boolean read FBookmarks.QuickBookmarks write FBookmarks.QuickBookmarks;
     /// <summary>Spalte links der Zeilennummern mit den Markern (#1104, bookmarks.quick.gutter).</summary>
@@ -2690,37 +1053,16 @@ type
     /// <summary>Vorrang vor „Zu Lesezeichen springen“ der IDE (#1104, bookmarks.quick.jumpKeyPriority).</summary>
     property QuickBookmarkJumpKeyPriority: Boolean read FKeyPriorities.QuickBookmarkJumpKeyPriority
       write FKeyPriorities.QuickBookmarkJumpKeyPriority;
-    /// <summary>Sprungbereich von Strg+1…9: project oder file (#1104, bookmarks.quick.scope).</summary>
-    property QuickBookmarksScope: string read FBookmarks.QuickBookmarksScope write FBookmarks.QuickBookmarksScope;
-    /// <summary>Vorhandene IDE-Lesezeichen 1–9 übernehmen und dort entfernen (#1104, bookmarks.quick.importIde).
-    /// </summary>
-    property QuickBookmarksImportIde: Boolean read FBookmarks.QuickBookmarksImportIde
-      write FBookmarks.QuickBookmarksImportIde;
     /// <summary>Taste „Nächstes Lesezeichen“ (#1104, keys.nextBookmark); 0 = keine.</summary>
     property NextBookmarkKey: Integer read FNavigationKeys.NextBookmarkKey write FNavigationKeys.NextBookmarkKey;
     /// <summary>Taste „Voriges Lesezeichen“ (#1104, keys.previousBookmark); 0 = keine.</summary>
     property PreviousBookmarkKey: Integer read FNavigationKeys.PreviousBookmarkKey
       write FNavigationKeys.PreviousBookmarkKey;
-    /// <summary>Stellen einer Lesezeichengruppe abhaken, an denen der Suchtext nicht mehr steht (#2557,
-    /// bookmarks.groups.autoDone).</summary>
-    property BookmarkGroupsAutoDone: Boolean read FBookmarks.BookmarkGroupsAutoDone
-      write FBookmarks.BookmarkGroupsAutoDone;
     /// <summary>Taste „Nächstes offenes Lesezeichen der Gruppe“ (#2557, keys.bookmarks.nextOpen); 0 = keine.</summary>
     property BookmarkNextOpenKey: Integer read FNavigationKeys.BookmarkNextOpenKey
       write FNavigationKeys.BookmarkNextOpenKey;
     /// <summary>Ortsstapel: Stellen merken und gezielt zurückkehren (#2563, navHistory.placeStack).</summary>
     property PlaceStack: Boolean read FBookmarks.PlaceStack write FBookmarks.PlaceStack;
-    /// <summary>Erinnerungen an Notizen zu einem Datum oder einer Bedingung (#2553, notes.reminders).</summary>
-    property NoteReminders: Boolean read FBookmarks.NoteReminders write FBookmarks.NoteReminders;
-    /// <summary>Notiz nach dem Weitergeben als TODO, Issue oder Kommentar behalten (#3336, notes.keepAfterHandoff).
-    /// </summary>
-    property NotesKeepAfterHandoff: Boolean read FBookmarks.NotesKeepAfterHandoff
-      write FBookmarks.NotesKeepAfterHandoff;
-    /// <summary>Codevorschau beim Überfahren von Lesezeichen und Notizen (#2560, bookmarks.hoverPreview).</summary>
-    property BookmarksHoverPreview: Boolean read FBookmarks.BookmarksHoverPreview
-      write FBookmarks.BookmarksHoverPreview;
-    /// <summary>Code-Rundgänge (#2551, bookmarks.tours).</summary>
-    property BookmarksTours: Boolean read FBookmarks.BookmarksTours write FBookmarks.BookmarksTours;
     /// <summary>Tasten des Ortsstapels „Stelle merken“ und „Zur gemerkten Stelle zurück“ (#2563,
     /// keys.placeStack.push/pop); 0 = keine.</summary>
     property PlaceStackPushKey: Integer read FNavigationKeys.PlaceStackPushKey
@@ -2728,69 +1070,12 @@ type
     /// <summary>Tasten des Ortsstapels „Stelle merken“ und „Zur gemerkten Stelle zurück“ (#2563,
     /// keys.placeStack.push/pop); 0 = keine.</summary>
     property PlaceStackPopKey: Integer read FNavigationKeys.PlaceStackPopKey write FNavigationKeys.PlaceStackPopKey;
-    /// <summary>Mitlaufender Kopf (#506, editor.stickyScroll, experimentell).</summary>
-    property StickyScroll: Boolean read FStickyScroll.StickyScroll write FStickyScroll.StickyScroll;
-    /// <summary>Höchstzahl seiner Zeilen, MinStickyLines bis MaxStickyLines (#506,
-    /// editor.stickyScrollMaxLines).</summary>
-    property StickyScrollMaxLines: Integer read FStickyScroll.StickyScrollMaxLines
-      write FStickyScroll.StickyScrollMaxLines;
-    /// <summary>Was der Kopf zeigt (editor.stickyScrollTypes, …Routines): Klassen/Records und Routinen der
-    /// Gliederung.</summary>
-    property StickyScrollTypes: Boolean read FStickyScroll.StickyScrollTypes write FStickyScroll.StickyScrollTypes;
-    /// <summary>Was der Kopf zeigt (editor.stickyScrollTypes, …Routines): Klassen/Records und Routinen der
-    /// Gliederung.</summary>
-    property StickyScrollRoutines: Boolean read FStickyScroll.StickyScrollRoutines
-      write FStickyScroll.StickyScrollRoutines;
-    /// <summary>Große if/else-Blöcke im Kopf (#1230, editor.stickyScrollBlocks).</summary>
-    property StickyScrollBlocks: Boolean read FStickyScroll.StickyScrollBlocks write FStickyScroll.StickyScrollBlocks;
-    /// <summary>Weitere große Anweisungsblöcke im Kopf: for/while/repeat, try, case, with
-    /// (editor.stickyScrollLoops, …Try, …Case, …With).</summary>
-    property StickyScrollLoops: Boolean read FStickyScroll.StickyScrollLoops write FStickyScroll.StickyScrollLoops;
-    /// <summary>Weitere große Anweisungsblöcke im Kopf: for/while/repeat, try, case, with
-    /// (editor.stickyScrollLoops, …Try, …Case, …With).</summary>
-    property StickyScrollTry: Boolean read FStickyScroll.StickyScrollTry write FStickyScroll.StickyScrollTry;
-    /// <summary>Weitere große Anweisungsblöcke im Kopf: for/while/repeat, try, case, with
-    /// (editor.stickyScrollLoops, …Try, …Case, …With).</summary>
-    property StickyScrollCase: Boolean read FStickyScroll.StickyScrollCase write FStickyScroll.StickyScrollCase;
-    /// <summary>Weitere große Anweisungsblöcke im Kopf: for/while/repeat, try, case, with
-    /// (editor.stickyScrollLoops, …Try, …Case, …With).</summary>
-    property StickyScrollWith: Boolean read FStickyScroll.StickyScrollWith write FStickyScroll.StickyScrollWith;
-    /// <summary>Mindestlänge solcher Blöcke in Zeilen, MinStickyBlockLines bis MaxStickyBlockLines (#1230,
-    /// editor.stickyScrollBlockMinLines).</summary>
-    property StickyScrollBlockMinLines: Integer read FStickyScroll.StickyScrollBlockMinLines
-      write FStickyScroll.StickyScrollBlockMinLines;
-    /// <summary>Minimap neben der Scrollleiste (#873, editor.minimap, experimentell).</summary>
-    property Minimap: Boolean read FEditorView.Minimap write FEditorView.Minimap;
-    /// <summary>Darstellung: blocks oder characters (#873, editor.minimap.render).</summary>
-    property MinimapRender: string read FEditorView.MinimapRender write FEditorView.MinimapRender;
-    /// <summary>Breite in Pixeln bei 96 DPI, MinMinimapWidth bis MaxMinimapWidth (#873).</summary>
-    property MinimapWidth: Integer read FEditorView.MinimapWidth write FEditorView.MinimapWidth;
-    /// <summary>Maßstab 1 bis 3, Pixel je Zeile = 2 × Maßstab (#873).</summary>
-    property MinimapScale: Integer read FEditorView.MinimapScale write FEditorView.MinimapScale;
-    /// <summary>Höchste gezeigte Spalte (#873).</summary>
-    property MinimapMaxColumn: Integer read FEditorView.MinimapMaxColumn write FEditorView.MinimapMaxColumn;
-    /// <summary>Seite: right oder left (#873).</summary>
-    property MinimapSide: string read FEditorView.MinimapSide write FEditorView.MinimapSide;
-    /// <summary>Schieber: always oder mouseover (#873).</summary>
-    property MinimapShowSlider: string read FEditorView.MinimapShowSlider write FEditorView.MinimapShowSlider;
-    /// <summary>Überschriften für Klassen und Methoden (#873).</summary>
-    property MinimapSectionHeaders: Boolean read FEditorView.MinimapSectionHeaders
-      write FEditorView.MinimapSectionHeaders;
-    /// <summary>Aktuelle Methode hinterlegen (#873).</summary>
-    property MinimapHighlightMethod: Boolean read FEditorView.MinimapHighlightMethod
-      write FEditorView.MinimapHighlightMethod;
-    /// <summary>Marken zeigen: Fehler, Suchtreffer, Git-Änderungen (#873).</summary>
-    property MinimapMarkers: Boolean read FEditorView.MinimapMarkers write FEditorView.MinimapMarkers;
-    /// <summary>Klick springt an die Stelle; sonst scrollt er nur (#873).</summary>
-    property MinimapClickJumps: Boolean read FEditorView.MinimapClickJumps write FEditorView.MinimapClickJumps;
     /// <summary>Gegenstück rechts neben (right) oder unter (bottom) dem Editor (#2564,
     /// editor.counterpartView.position).</summary>
     property CounterpartPosition: string read FEditorView.CounterpartPosition write FEditorView.CounterpartPosition;
     /// <summary>Breite bzw. Höhe des Gegenstücks in Prozent des Editors (#2564, editor.counterpartView.width).
     /// </summary>
     property CounterpartWidth: Integer read FEditorView.CounterpartWidth write FEditorView.CounterpartWidth;
-    /// <summary>Hinweis „IDE-Minimap ist auch sichtbar“ schon gezeigt (#873, interner Zustand).</summary>
-    property MinimapNoticeShown: Boolean read FEditorView.MinimapNoticeShown write FEditorView.MinimapNoticeShown;
     /// <summary>Kürzel „Brotkrumenleiste“ (#590, keys.breadcrumbs); Vorgabe Strg+Umschalt+Punkt.</summary>
     property BreadcrumbsKey: Integer read FNavigationKeys.BreadcrumbsKey write FNavigationKeys.BreadcrumbsKey;
     /// <summary>„Neue Zeile am Ende des Abschnitts“ (#1768, keys.sectionAppend): leere Zeile hinter dem letzten
@@ -2800,24 +1085,8 @@ type
     property GitGutter: Boolean read FEditorTyping.GitGutter write FEditorTyping.GitGutter;
     /// <summary>Vergleichsbasis der Änderungsmarken (#898, editor.gitGutter.base).</summary>
     property GitGutterBase: string read FEditorTyping.GitGutterBase write FEditorTyping.GitGutterBase;
-    /// <summary>Blöcke der Änderungsmarken beiseitelegen (#898, editor.shelveHunks).</summary>
-    property ShelveHunks: Boolean read FEditorTyping.ShelveHunks write FEditorTyping.ShelveHunks;
-    /// <summary>Alter Stand einer Änderung über dem Code (#898, editor.gitInlineDiff).</summary>
-    property GitInlineDiff: Boolean read FEditorTyping.GitInlineDiff write FEditorTyping.GitInlineDiff;
-    /// <summary>Einzelne Blöcke stagen (#898, editor.gitStageHunks).</summary>
-    property GitStageHunks: Boolean read FEditorTyping.GitStageHunks write FEditorTyping.GitStageHunks;
-    /// <summary>Zeilenhistorie am Ende der Cursorzeile (#507, editor.gitBlame).</summary>
-    property GitBlame: Boolean read FEditorTyping.GitBlame write FEditorTyping.GitBlame;
     /// <summary>Atlas-Spalte in der Zeilenleiste (#768, editor.gutterColumn).</summary>
     property GutterColumn: Boolean read FEditorView.GutterColumn write FEditorView.GutterColumn;
-    /// <summary>Problemsymbole in der Spalte (#768, editor.gutterColumn.problems).</summary>
-    property GutterColumnProblems: Boolean read FEditorView.GutterColumnProblems write FEditorView.GutterColumnProblems;
-    /// <summary>Glühbirne für Code-Aktionen der Cursorzeile (#768, editor.gutterColumn.codeActions).</summary>
-    property GutterColumnCodeActions: Boolean read FEditorView.GutterColumnCodeActions
-      write FEditorView.GutterColumnCodeActions;
-    /// <summary>„überschreibt“/„wird überschrieben“ an Methoden (#768, editor.gutterColumn.overrides).</summary>
-    property GutterColumnOverrides: Boolean read FEditorView.GutterColumnOverrides
-      write FEditorView.GutterColumnOverrides;
     /// <summary>Gleichen Text wie die Markierung hervorheben (#709, highlight.selectionMatches).</summary>
     property SelectionMatches: Boolean read FHighlighting.SelectionMatches write FHighlighting.SelectionMatches;
     /// <summary>Mindestlänge der Markierung, MinMinLength bis MaxMinLength von TAtlasSelectionMatches (#709).
@@ -2865,9 +1134,6 @@ type
     /// <summary>Wenn } und *) vorkommen: "lineComments" (// je Zeile) oder "refuse" (#703).</summary>
     property ToggleBlockCommentFallback: string read FEditingKeys.ToggleBlockCommentFallback
       write FEditingKeys.ToggleBlockCommentFallback;
-    /// <summary>Mehrzeilig: Kommentarzeichen in eigene Zeilen (#703).</summary>
-    property ToggleBlockCommentOwnLines: Boolean read FEditingKeys.ToggleBlockCommentOwnLines
-      write FEditingKeys.ToggleBlockCommentOwnLines;
     /// <summary>Ohne Markierung: "statement" (Anweisung) oder "line" (Zeile) (#703).</summary>
     property ToggleBlockCommentWithoutSelection: string read FEditingKeys.ToggleBlockCommentWithoutSelection
       write FEditingKeys.ToggleBlockCommentWithoutSelection;
@@ -2877,9 +1143,6 @@ type
     property NewLineBelowKey: Integer read FEditingKeys.NewLineBelowKey write FEditingKeys.NewLineBelowKey;
     /// <summary>Kürzel „Neue Zeile darüber“ (#700); Vorgabe Strg+Alt+Enter.</summary>
     property NewLineAboveKey: Integer read FEditingKeys.NewLineAboveKey write FEditingKeys.NewLineAboveKey;
-    /// <summary>Mehrzeilige Anweisungen als Ganzes: Bezug ist ihr Ende bzw. Anfang (#700).</summary>
-    property NewLineAroundStatementAware: Boolean read FEditingKeys.NewLineAroundStatementAware
-      write FEditingKeys.NewLineAroundStatementAware;
     /// <summary>Umschließung entfernen (#657, keys.unwrap): Kürzel und Liste; aus = Kürzel frei, kein
     /// Menüeintrag.</summary>
     property Unwrap: Boolean read FEditingKeys.Unwrap write FEditingKeys.Unwrap;
@@ -2888,29 +1151,12 @@ type
     /// <summary>Typ des markierten Ausdrucks (#689, hints.expressionType): Kürzel und Tooltip; aus = Kürzel frei,
     /// kein Menüeintrag.</summary>
     property ExpressionType: Boolean read FEditorInsight.ExpressionType write FEditorInsight.ExpressionType;
-    /// <summary>Implizite Umwandlungen im Tooltip nennen (#689).</summary>
-    property ExpressionTypeConversions: Boolean read FEditorInsight.ExpressionTypeConversions
-      write FEditorInsight.ExpressionTypeConversions;
-    /// <summary>Wert konstanter Ausdrücke im Tooltip zeigen (#689).</summary>
-    property ExpressionTypeConstValue: Boolean read FEditorInsight.ExpressionTypeConstValue
-      write FEditorInsight.ExpressionTypeConstValue;
-    /// <summary>Ganzzahlige Werte auch hexadezimal und binär (#2561).</summary>
-    property ExpressionTypeRadix: Boolean read FEditorInsight.ExpressionTypeRadix
-      write FEditorInsight.ExpressionTypeRadix;
     /// <summary>Kürzel „Typ des Ausdrucks“ (#689, keys.expressionType); Vorgabe Strg+Umschalt+T.</summary>
     property ExpressionTypeKey: Integer read FEditingKeys.ExpressionTypeKey write FEditingKeys.ExpressionTypeKey;
     /// <summary>Reihenfolge der Methodenrümpfe (#660, editor.methodPlacement): grouped (Lebenszyklus, Get/Set-Paare,
     /// Überschreibungen, Rest; #1834), declaration oder alphabetical; off schaltet Verschieben und Befehl ab.
     /// </summary>
     property MethodPlacement: string read FEditorTyping.MethodPlacement write FEditorTyping.MethodPlacement;
-    /// <summary>Regionen beim Öffnen (#1814, editor.regionFolds): keep, collapse, expand oder off; off schaltet auch
-    /// die Befehle „Alle Regionen zu-/aufklappen“ ab.</summary>
-    property RegionFolds: string read FEditorTyping.RegionFolds write FEditorTyping.RegionFolds;
-    /// <summary>Große Anweisungsblöcke einklappen (#2795, editor.blockFolds): Befehle „Block einklappen“, „Große
-    /// Blöcke einklappen“ und „Blöcke aufklappen“.</summary>
-    property BlockFolds: Boolean read FEditorTyping.BlockFolds write FEditorTyping.BlockFolds;
-    /// <summary>Mindestlänge eines Blocks in Zeilen (#2795, editor.blockFolds.minLines).</summary>
-    property BlockFoldsMinLines: Integer read FEditorTyping.BlockFoldsMinLines write FEditorTyping.BlockFoldsMinLines;
     /// <summary>Sicher löschen (#716, keys.safeDelete): Kürzel im Editor; aus = Kürzel frei, kein Menüeintrag
     /// (die Code-Aktion schaltet refactoring.safeDelete).</summary>
     property SafeDelete: Boolean read FEditingKeys.SafeDelete write FEditingKeys.SafeDelete;
@@ -2920,11 +1166,6 @@ type
     property NextChangeKey: Integer read FNavigationKeys.NextChangeKey write FNavigationKeys.NextChangeKey;
     /// <summary>Kürzel „Vorherige Änderung“ (#507, keys.previousChange); Vorgabe Strg+Alt+Bild↑.</summary>
     property PreviousChangeKey: Integer read FNavigationKeys.PreviousChangeKey write FNavigationKeys.PreviousChangeKey;
-    /// <summary>Übersichtsleiste an der Scrollleiste (#519, editor.overviewRuler).</summary>
-    property OverviewRuler: Boolean read FEditorView.OverviewRuler write FEditorView.OverviewRuler;
-    /// <summary>Arten der Übersichtsleiste, kommagetrennt (#519, editor.overviewRulerKinds); siehe
-    /// TAtlasOverviewKindNames.</summary>
-    property OverviewRulerKinds: string read FEditorView.OverviewRulerKinds write FEditorView.OverviewRulerKinds;
     /// <summary>Sprung zum Gegenstück (#635, keys.jumpToMatch).</summary>
     property JumpToMatch: Boolean read FNavigationKeys.JumpToMatch write FNavigationKeys.JumpToMatch;
     /// <summary>Kürzel „Zum Gegenstück springen“ (#635, keys.jumpToMatchShortcut); Vorgabe Strg+Ü.</summary>
@@ -2945,42 +1186,12 @@ type
     /// </summary>
     property DuplicateLinesDownKey: Integer read FEditingKeys.DuplicateLinesDownKey
       write FEditingKeys.DuplicateLinesDownKey;
-    /// <summary>Kommentar beim Enter fortsetzen (#696, editor.continueComments).</summary>
-    property ContinueComments: Boolean read FEditorTyping.ContinueComments write FEditorTyping.ContinueComments;
-    /// <summary>Auch //-Zeilen fortsetzen, nicht nur /// (#696, editor.continueComments.lineComments).</summary>
-    property ContinueCommentsLineComments: Boolean read FEditorTyping.ContinueCommentsLineComments
-      write FEditorTyping.ContinueCommentsLineComments;
-    /// <summary>Aufzählungen fortsetzen und hochzählen (#696, editor.continueComments.lists).</summary>
-    property ContinueCommentsLists: Boolean read FEditorTyping.ContinueCommentsLists
-      write FEditorTyping.ContinueCommentsLists;
-    /// <summary>Präfix in Blockkommentaren, etwa ' * '; leer = nur einrücken (#696,
-    /// editor.continueComments.blockPrefix).</summary>
-    property ContinueCommentsBlockPrefix: string read FEditorTyping.ContinueCommentsBlockPrefix
-      write FEditorTyping.ContinueCommentsBlockPrefix;
-    /// <summary>Markierung beim Tippen eines öffnenden Zeichens umschließen (#672, editor.wrapSelection).</summary>
-    property WrapSelection: Boolean read FEditorTyping.WrapSelection write FEditorTyping.WrapSelection;
-    /// <summary>Zeichen, die umschließen, aus ([{'&lt; (#672, editor.wrapSelection.chars).</summary>
-    property WrapSelectionChars: string read FEditorTyping.WrapSelectionChars write FEditorTyping.WrapSelectionChars;
     /// <summary>Anweisung vervollständigen (#697, editor.completeStatement).</summary>
     property CompleteStatement: Boolean read FEditorTyping.CompleteStatement write FEditorTyping.CompleteStatement;
     /// <summary>Kürzel „Anweisung vervollständigen“ (#697, keys.completeStatement); Vorgabe Strg+Umschalt+Enter.
     /// </summary>
     property CompleteStatementKey: Integer read FEditingKeys.CompleteStatementKey
       write FEditingKeys.CompleteStatementKey;
-    /// <summary>begin/end ergänzen: BeginEndAlways, BeginEndMultiLine, BeginEndNever (#697,
-    /// editor.completeStatement.beginEnd).</summary>
-    property CompleteStatementBeginEnd: string read FEditorTyping.CompleteStatementBeginEnd
-      write FEditorTyping.CompleteStatementBeginEnd;
-    /// <summary>Gerüst nach try: TryKindFinally, TryKindExcept, TryKindAsk (#697, editor.completeStatement.tryKind).
-    /// </summary>
-    property CompleteStatementTryKind: string read FEditorTyping.CompleteStatementTryKind
-      write FEditorTyping.CompleteStatementTryKind;
-    /// <summary>Methodenrumpf anlegen (#697, editor.completeStatement.methodBody).</summary>
-    property CompleteStatementMethodBody: Boolean read FEditorTyping.CompleteStatementMethodBody
-      write FEditorTyping.CompleteStatementMethodBody;
-    /// <summary>JSON-Objekte beim Einfügen als Delphi-Typen: PasteAsRecord, PasteAsClass (#2558,
-    /// editor.pasteAs.objectKind).</summary>
-    property PasteAsObjectKind: string read FEditorTyping.PasteAsObjectKind write FEditorTyping.PasteAsObjectKind;
     /// <summary>Kürzel „Einfügen als Delphi-Typen“ (#2558, keys.pasteAs); Vorgabe Strg+Umschalt+Alt+V.</summary>
     property PasteAsKey: Integer read FEditingKeys.PasteAsKey write FEditingKeys.PasteAsKey;
     /// <summary>Befehl „Formatieren“ für Datei oder Auswahl (#43, editor.format).</summary>
@@ -2988,13 +1199,6 @@ type
     /// <summary>Kürzel „Formatieren“ (#43, keys.format); Vorgabe Strg+Umschalt+Alt+L, weil Strg+D „Methode suchen“
     /// hat (#2938) und RAD Studio 13 keinen eigenen Formatierer mehr hat.</summary>
     property FormatCodeKey: Integer read FEditingKeys.FormatCodeKey write FEditingKeys.FormatCodeKey;
-    /// <summary>Nächste Zeile eines erkannten Musters als Schattentext vorschlagen (#671, editor.continuePattern).
-    /// </summary>
-    property ContinuePattern: Boolean read FEditorTyping.ContinuePattern write FEditorTyping.ContinuePattern;
-    /// <summary>Mindestzahl gleichförmiger Zeilen, MinPatternLines bis MaxPatternLines (#671,
-    /// editor.continuePattern.minLines).</summary>
-    property ContinuePatternMinLines: Integer read FEditorTyping.ContinuePatternMinLines
-      write FEditorTyping.ContinuePatternMinLines;
     /// <summary>Mehrere Einfügemarken (#589, editor.multiCursor, experimentell).</summary>
     property MultiCursor: Boolean read FEditorTyping.MultiCursor write FEditorTyping.MultiCursor;
     /// <summary>Lokale Bezeichner beim Tippen mitziehen (#658, editor.linkedEditing, experimentell).</summary>
@@ -3002,23 +1206,12 @@ type
     /// <summary>Einfügen mit uses-Ergänzung (#515, editor.smartPaste, experimentell): off, uses, indent, both.
     /// </summary>
     property SmartPaste: string read FEditorTyping.SmartPaste write FEditorTyping.SmartPaste;
-    /// <summary>MultiCursorModifierAlt oder MultiCursorModifierCtrl (#589, editor.multiCursorModifier).</summary>
-    property MultiCursorModifier: string read FEditorTyping.MultiCursorModifier write FEditorTyping.MultiCursorModifier;
     /// <summary>Rahmen der Mehrfachmarken (#2290).</summary>
     property MultiCursorBox: Boolean read FEditorTyping.MultiCursorBox write FEditorTyping.MultiCursorBox;
-    /// <summary>cMultiCursorBoxShortLinesEnd oder ...Skip (#2290, editor.multiCursor.boxShortLines).</summary>
-    property MultiCursorBoxShortLines: string read FEditorTyping.MultiCursorBoxShortLines
-      write FEditorTyping.MultiCursorBoxShortLines;
-    /// <summary>Umschalt+Mausrad scrollt waagerecht (#3412).</summary>
-    property ShiftWheelHScroll: Boolean read FEditorTyping.ShiftWheelHScroll write FEditorTyping.ShiftWheelHScroll;
     /// <summary>Strg+Z nur für Textänderungen (#3412).</summary>
     property UndoSingleStep: Boolean read FEditorTyping.UndoSingleStep write FEditorTyping.UndoSingleStep;
-    /// <summary>Markierung wächst beim Mausrad mit (#3412).</summary>
-    property SelectWhileWheel: Boolean read FEditorTyping.SelectWhileWheel write FEditorTyping.SelectWhileWheel;
     /// <summary>Skript-Engine „atlas“ für die Code-Vorlagen der IDE (#2656).</summary>
     property TemplateScripts: Boolean read FEditorTyping.TemplateScripts write FEditorTyping.TemplateScripts;
-    /// <summary>Mitgelieferte Atlas-Vorlagen (#2656).</summary>
-    property TemplateBuiltins: Boolean read FEditorTyping.TemplateBuiltins write FEditorTyping.TemplateBuiltins;
     /// <summary>Reiter „Atlas“ unter dem Editor (#2654).</summary>
     property UnitTab: Boolean read FEditorTyping.UnitTab write FEditorTyping.UnitTab;
     /// <summary>Abschnitte des Reiters „Atlas“, kommagetrennt (#2654).</summary>
@@ -3143,28 +1336,6 @@ type
     /// <summary>Gespeicherte Builds je Projekt (#758, welcomePage.trends.points, 2–100).</summary>
     property WelcomePageTrendsPoints: Integer read FWelcome.WelcomePageTrendsPoints
       write FWelcome.WelcomePageTrendsPoints;
-    /// <summary>Bereich „Testergebnisse“ (#763, welcomePage.tests): letzter Testlauf je Projekt mit den
-    /// fehlgeschlagenen Tests; aus = kein Bereich.</summary>
-    property WelcomePageTests: Boolean read FWelcome.WelcomePageTests write FWelcome.WelcomePageTests;
-    /// <summary>Höchstens so viele fehlgeschlagene Tests in der Liste (#763, welcomePage.tests.maxFailures, 1–50).
-    /// </summary>
-    property WelcomePageTestsMaxFailures: Integer read FWelcome.WelcomePageTestsMaxFailures
-      write FWelcome.WelcomePageTestsMaxFailures;
-    /// <summary>Build-Server abfragen (#763, welcomePage.tests.ci); aus = kein Netzzugriff. Server und Job stehen
-    /// in .atlas (ci.url, ci.job).</summary>
-    property WelcomePageTestsCi: Boolean read FWelcome.WelcomePageTestsCi write FWelcome.WelcomePageTestsCi;
-    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): einer aus
-    /// TAtlasCiJob.cProviders.</summary>
-    property WelcomePageTestsCiProvider: string read FWelcome.WelcomePageTestsCiProvider
-      write FWelcome.WelcomePageTestsCiProvider;
-    /// <summary>Höchstens alle so viele Minuten fragen (#763, welcomePage.tests.ci.intervalMinutes, 1–1440).
-    /// </summary>
-    property WelcomePageTestsCiIntervalMinutes: Integer read FWelcome.WelcomePageTestsCiIntervalMinutes
-      write FWelcome.WelcomePageTestsCiIntervalMinutes;
-    /// <summary>Hinweis in der Benachrichtigungszentrale, wenn der Build auf dem Server rot wird (#763,
-    /// welcomePage.tests.ci.notify).</summary>
-    property WelcomePageTestsCiNotify: Boolean read FWelcome.WelcomePageTestsCiNotify
-      write FWelcome.WelcomePageTestsCiNotify;
     /// <summary>Schnellaktionen je Projekt in „Projekte“ und „Weiterarbeiten“ (#764, welcomePage.quickActions):
     /// Knöpfe in der Zeile unter der Maus bzw. mit dem Fokus; aus = keine Knöpfe, keine Tasten.</summary>
     property WelcomePageQuickActions: Boolean read FWelcome.WelcomePageQuickActions
@@ -3183,120 +1354,13 @@ type
     /// <summary>Bereich „Meine Issues“ (#765, welcomePage.issues): offene Issues aus dem Tracker der .atlas
     /// (Abschnitt tracker) mit „Beginnen“; aus = kein Bereich, keine Abfrage, kein Netzzugriff.</summary>
     property WelcomePageIssues: Boolean read FWelcome.WelcomePageIssues write FWelcome.WelcomePageIssues;
-    /// <summary>Bereich „Sprint“ (#1277, welcomePage.sprint): aktueller Sprint des Boards (#1272) mit Resttagen,
-    /// eigenen Zahlen und Burndown; aus = kein Bereich, keine Abfrage.</summary>
-    property WelcomePageSprint: Boolean read FWelcome.WelcomePageSprint write FWelcome.WelcomePageSprint;
-    /// <summary>Kachel „Versionen“ (welcomePage.versions): unveröffentlichte Versionen bzw. Meilensteine des Trackers
-    /// mit Datum und Zahlen; aus = keine Kachel, keine Abfrage für sie.</summary>
-    property WelcomePageVersions: Boolean read FWelcome.WelcomePageVersions
-      write FWelcome.WelcomePageVersions;
-    /// <summary>Tracker (#765, issues.tracker): '' = aus der .atlas, "github" oder "youtrack".</summary>
-    property IssuesTracker: string read FIssues.IssuesTracker write FIssues.IssuesTracker;
-    /// <summary>„Beginnen“ (#765, issues.start): "branch" legt einen Branch an und checkt ihn aus,
-    /// "remember" merkt nur das Issue.</summary>
-    property IssuesStart: string read FIssues.IssuesStart write FIssues.IssuesStart;
-    /// <summary>Muster für den Branch (#765, issues.branchPattern) mit {kennung}, {nummer},
-    /// {kurztitel}; '' = Git feature/{kennung}-{kurztitel}, SVN {kennung}-{kurztitel} unter ^/branches/.</summary>
-    property IssuesBranchPattern: string read FIssues.IssuesBranchPattern write FIssues.IssuesBranchPattern;
     /// <summary>Basis des Branchs (#765, issues.branchBase); '' = Git main (sonst master), SVN trunk.
     /// </summary>
     property IssuesBranchBase: string read FIssues.IssuesBranchBase write FIssues.IssuesBranchBase;
-    /// <summary>Anfang der Commit-Nachricht, solange ein Issue aktiv ist (#765, issues.commitPattern);
-    /// '' = aus. Nicht gekürzt: das Leerzeichen der Vorgabe "{kennung} " bleibt.</summary>
-    property IssuesCommitPattern: string read FIssues.IssuesCommitPattern write FIssues.IssuesCommitPattern;
-    /// <summary>Befehl „Zugang zum Issue-Tracker hinterlegen …“ (#765, issues.login, Atlas.TrackerLogin) in der
-    /// Befehlspalette und im Kontextmenü des Bereichs; aus = der Befehl und sein Tipp verschwinden.</summary>
-    property TrackerLogin: Boolean read FIssues.TrackerLogin write FIssues.TrackerLogin;
-    /// <summary>Persönliche Tracker-Verbindungen (#1260, issues.connections) als JSON-Liste mit name, provider und
-    /// url; liegt in settings.json (TAtlasRoutedSettingsStore), gelesen mit TAtlasTrackerConnections. '[]' = keine.
-    /// Nie ein Token.</summary>
-    property IssuesConnections: string read FIssues.IssuesConnections write FIssues.IssuesConnections;
-    /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
-    /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
-    property IssuesPreview: Boolean read FIssueWork.IssuesPreview write FIssueWork.IssuesPreview;
-    /// <summary>issues.rights (#2437): Rechte im Tracker vorab lesen und Bedienelemente ohne Recht sperren; aus =
-    /// keine Abfrage, keine Sperre.</summary>
-    property IssuesRights: Boolean read FIssueWork.IssuesRights write FIssueWork.IssuesRights;
-    /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
-    property IssuesPreviewIssueLinks: Boolean read FIssueWork.IssuesPreviewIssueLinks
-      write FIssueWork.IssuesPreviewIssueLinks;
-    /// <summary>Kommentare in der Vorschau laden und zeigen (#1264, issues.preview.comments); aus = nicht abgefragt.
-    /// </summary>
-    property IssuesPreviewComments: Boolean read FIssueWork.IssuesPreviewComments
-      write FIssueWork.IssuesPreviewComments;
-    /// <summary>Issue-Kennungen im Code (#1265, issues.codeLinks): Kennungen wie ATL-123 oder #42 in Kommentaren
-    /// unterstreichen, Hover mit Kurzvorschau, Strg+Klick und Kontextmenü; aus = keine Erkennung, keine Abfrage.
-    /// </summary>
-    property IssuesCodeLinks: Boolean read FIssueWork.IssuesCodeLinks write FIssueWork.IssuesCodeLinks;
-    /// <summary>Issues in der Zeilenhistorie (#1275, issues.blameLinks): Kennungen aus der Commit-Nachricht am
-    /// Rand, Hover mit Titel und Zustand, Strg+Klick und Befehl „Issues zu dieser Methode“; aus = Zeilenhistorie
-    /// wie bisher, kein Befehl.</summary>
-    property IssuesBlameLinks: Boolean read FIssueWork.IssuesBlameLinks write FIssueWork.IssuesBlameLinks;
-    /// <summary>Pull Request zum Commit in der Zeilenhistorie (#2588, issues.blame.pullRequests): Titel, Zustand,
-    /// Begründung und Issues im Hover; aus = keine Abfrage bei GitHub. Nur mit IssuesBlameLinks.</summary>
-    property IssuesBlamePullRequests: Boolean read FIssueWork.IssuesBlamePullRequests
-      write FIssueWork.IssuesBlamePullRequests;
-    /// <summary>Höchstzahl durchsuchter Revisionen für „Issues zu dieser Methode“ (#1275,
-    /// issues.blameLinks.maxRevisions).</summary>
-    property IssuesBlameMaxRevisions: Integer read FIssueWork.IssuesBlameMaxRevisions
-      write FIssueWork.IssuesBlameMaxRevisions;
-    /// <summary>Persönliche Zuordnung Delphi-Projekt → Tracker-Projekt (#1261, issues.projects) als JSON-Liste mit
-    /// match, connection und project; liegt in settings.json, gelesen mit TAtlasTrackerProjects. '[]' = keine.
-    /// </summary>
-    property IssuesProjects: string read FIssues.IssuesProjects write FIssues.IssuesProjects;
-    /// <summary>Benannte Abfragen für „Meine Issues“ (#1262, issues.queries) als JSON-Liste mit name, query und
-    /// optional connection und project; liegt in settings.json, gelesen mit TAtlasTrackerQueries. '[]' = keine,
-    /// dann gilt je Anbieter „Mir zugewiesen“. Ersetzt issues.query (wird einmal zur Abfrage „Standard“).
-    /// </summary>
-    property IssuesQueries: string read FIssues.IssuesQueries write FIssues.IssuesQueries;
-    /// <summary>Klappliste der Abfragen im Bereich „Meine Issues“ (#1262, issues.queryPicker); aus = keine
-    /// Klappliste, es gilt die erste passende Abfrage.</summary>
-    property IssuesQueryPicker: Boolean read FIssues.IssuesQueryPicker write FIssues.IssuesQueryPicker;
-    /// <summary>issues.savedQueries (#2439): gespeicherte Suchen aus YouTrack in der Klappliste.</summary>
-    property IssuesSavedQueries: Boolean read FIssues.IssuesSavedQueries write FIssues.IssuesSavedQueries;
-    /// <summary>issues.counts.queries (#2440): Trefferzahl hinter jeder Abfrage, vom Tracker gezählt.</summary>
-    property IssuesCountsQueries: Boolean read FIssues.IssuesCountsQueries write FIssues.IssuesCountsQueries;
-    /// <summary>issues.counts.editor (#2440): Hinweis auf offene Issues hinter der unit-Zeile.</summary>
-    property IssuesCountsEditor: Boolean read FIssues.IssuesCountsEditor write FIssues.IssuesCountsEditor;
-    /// <summary>issues.queryAssist (#2438): Vorschläge und Fehlerstellen beim Tippen von Abfragen.</summary>
-    property IssuesQueryAssist: Boolean read FIssues.IssuesQueryAssist write FIssues.IssuesQueryAssist;
     /// <summary>issues.tags (#3803): Tags bzw. Labels als Chips zeigen, setzen und danach filtern.</summary>
     property IssuesTags: Boolean read FIssues.IssuesTags write FIssues.IssuesTags;
-    /// <summary>issues.bulkCommands (#3804): mehrere Issues auswählen und einen Befehl auf alle anwenden.</summary>
-    property IssuesBulkCommands: Boolean read FIssues.IssuesBulkCommands write FIssues.IssuesBulkCommands;
-    /// <summary>Klappliste „Tracker-Projekt“ im Bereich „Meine Issues“ (#1927, issues.projectPicker); aus = keine
-    /// Klappliste, das Tracker-Projekt folgt dem Delphi-Projekt wie vorher.</summary>
-    property IssuesProjectPicker: Boolean read FIssues.IssuesProjectPicker write FIssues.IssuesProjectPicker;
-    /// <summary>In „Meine Issues“ gewähltes Tracker-Projekt (#1927, issues.welcomeProject): '' = automatisch nach
-    /// dem Delphi-Projekt, „projekt@verbindung“ = fest, "*" = alle (#1928).</summary>
-    property IssuesWelcomeProject: string read FIssues.IssuesWelcomeProject write FIssues.IssuesWelcomeProject;
-    /// <summary>Eintrag „Alle Tracker-Projekte“ in der Klappliste (#1928, issues.allProjects).</summary>
-    property IssuesAllProjects: Boolean read FIssues.IssuesAllProjects write FIssues.IssuesAllProjects;
-    /// <summary>issues.allTogether (#2645): Eintrag „Alle zusammen“ in „Meine Issues“.</summary>
-    property IssuesAllTogether: Boolean read FIssues.IssuesAllTogether write FIssues.IssuesAllTogether;
-    /// <summary>Zeilen je Gruppe in „Alle Tracker-Projekte“ (#1928, issues.allProjects.perGroup, 1–20).</summary>
-    property IssuesAllProjectsPerGroup: Integer read FIssues.IssuesAllProjectsPerGroup
-      write FIssues.IssuesAllProjectsPerGroup;
-    /// <summary>Knopf „Vorschlagen …“ bei den Arbeitskopien eines Tracker-Projekts (#1929, issues.suggestPaths).
-    /// </summary>
-    property IssuesSuggestPaths: Boolean read FIssues.IssuesSuggestPaths write FIssues.IssuesSuggestPaths;
     /// <summary>„Issue anlegen …“ im Editor und bei Befunden (#1268, issues.create).</summary>
     property IssuesCreate: Boolean read FIssueWork.IssuesCreate write FIssueWork.IssuesCreate;
-    /// <summary>Codeausschnitt in der Beschreibung vorschlagen (#1268, issues.create.includeCode).</summary>
-    property IssuesCreateIncludeCode: Boolean read FIssueWork.IssuesCreateIncludeCode
-      write FIssueWork.IssuesCreateIncludeCode;
-    /// <summary>Issue-Vorlagen des Repositorys im Dialog anbieten (#2137, issues.create.templates).</summary>
-    property IssuesCreateTemplates: Boolean read FIssueWork.IssuesCreateTemplates
-      write FIssueWork.IssuesCreateTemplates;
-    /// <summary>„Issue anlegen …“ aus Exceptions, Absturz- und Leckberichten (#2643, issues.create.fromCrash).
-    /// </summary>
-    property IssuesCreateFromCrash: Boolean read FIssueWork.IssuesCreateFromCrash
-      write FIssueWork.IssuesCreateFromCrash;
-    /// <summary>Fehlerberichte vor dem Anlegen prüfen (#2646, issues.create.bugCheck).</summary>
-    property IssuesCreateBugCheck: Boolean read FIssueWork.IssuesCreateBugCheck write FIssueWork.IssuesCreateBugCheck;
-    /// <summary>Ähnliche Issues beim Anlegen zeigen (#3805, issues.create.duplicates); aus = keine Suche.</summary>
-    property IssuesCreateDuplicates: Boolean read FIssueWork.IssuesCreateDuplicates
-      write FIssueWork.IssuesCreateDuplicates;
     /// <summary>Art der Versionsverwaltung (#571, vcs.provider, seit #1285 auf der Seite Versionsverwaltung):
     /// auto, git, svn oder off; liegt in settings.json, damit Plugin und Server denselben Wert lesen.</summary>
     property VcsProvider: string read FVcs.VcsProvider write FVcs.VcsProvider;
@@ -3310,61 +1374,12 @@ type
     property VcsSvnPath: string read FVcs.VcsSvnPath write FVcs.VcsSvnPath;
     /// <summary>Zeitlimit je Aufruf von git bzw. svn in Sekunden (#1285, vcs.timeoutSeconds, 1–300).</summary>
     property VcsTimeoutSeconds: Integer read FVcs.VcsTimeoutSeconds write FVcs.VcsTimeoutSeconds;
-    /// <summary>Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954, vcs.structureView). Persönlich (Registry).
-    /// </summary>
-    property VcsStructureView: Boolean read FVcs.VcsStructureView write FVcs.VcsStructureView;
     /// <summary>Offene Dateien je Branch merken (#513, vcs.sessionPerBranch): off, ask (nach einem Branch-Wechsel
     /// fragen) oder auto (ohne Frage wiederherstellen). Persönlich (Registry).</summary>
     property VcsSessionPerBranch: string read FVcs.VcsSessionPerBranch write FVcs.VcsSessionPerBranch;
     /// <summary>Persönliche Art und Hauptbranch je Delphi-Projekt (#1286, vcs.projects) als JSON-Liste mit match,
     /// provider und mainBranch; liegt in settings.json, gelesen mit TAtlasVcsProjects. '[]' = keine.</summary>
     property VcsProjects: string read FVcs.VcsProjects write FVcs.VcsProjects;
-    /// <summary>SVN-Branches (#1290, vcs.branch.svn.*): Ort im Repository (Muster mit {projektwurzel} oder ^/,
-    /// {name}, {kennung}), Quelle ("head", "workingCopy"), danach ("switch", "checkout", "none"), Ordner beim
-    /// Auschecken (relativ zur Arbeitskopie, {projekt}, {name}, {kennung}) und Commit-Nachricht der Kopie
-    /// ({kennung}, {titel}, {name}). Vorgaben in den Feldern des Dialogs „Branch anlegen“. Persönlich (Registry).
-    /// </summary>
-    property VcsBranchSvnLocation: string read FVcs.VcsBranchSvnLocation write FVcs.VcsBranchSvnLocation;
-    /// <summary>SVN-Branches (#1290, vcs.branch.svn.*): Ort im Repository (Muster mit {projektwurzel} oder ^/,
-    /// {name}, {kennung}), Quelle ("head", "workingCopy"), danach ("switch", "checkout", "none"), Ordner beim
-    /// Auschecken (relativ zur Arbeitskopie, {projekt}, {name}, {kennung}) und Commit-Nachricht der Kopie
-    /// ({kennung}, {titel}, {name}). Vorgaben in den Feldern des Dialogs „Branch anlegen“. Persönlich (Registry).
-    /// </summary>
-    property VcsBranchSvnSource: string read FVcs.VcsBranchSvnSource write FVcs.VcsBranchSvnSource;
-    /// <summary>SVN-Branches (#1290, vcs.branch.svn.*): Ort im Repository (Muster mit {projektwurzel} oder ^/,
-    /// {name}, {kennung}), Quelle ("head", "workingCopy"), danach ("switch", "checkout", "none"), Ordner beim
-    /// Auschecken (relativ zur Arbeitskopie, {projekt}, {name}, {kennung}) und Commit-Nachricht der Kopie
-    /// ({kennung}, {titel}, {name}). Vorgaben in den Feldern des Dialogs „Branch anlegen“. Persönlich (Registry).
-    /// </summary>
-    property VcsBranchSvnAfter: string read FVcs.VcsBranchSvnAfter write FVcs.VcsBranchSvnAfter;
-    /// <summary>SVN-Branches (#1290, vcs.branch.svn.*): Ort im Repository (Muster mit {projektwurzel} oder ^/,
-    /// {name}, {kennung}), Quelle ("head", "workingCopy"), danach ("switch", "checkout", "none"), Ordner beim
-    /// Auschecken (relativ zur Arbeitskopie, {projekt}, {name}, {kennung}) und Commit-Nachricht der Kopie
-    /// ({kennung}, {titel}, {name}). Vorgaben in den Feldern des Dialogs „Branch anlegen“. Persönlich (Registry).
-    /// </summary>
-    property VcsBranchSvnCheckoutFolder: string read FVcs.VcsBranchSvnCheckoutFolder
-      write FVcs.VcsBranchSvnCheckoutFolder;
-    /// <summary>SVN-Branches (#1290, vcs.branch.svn.*): Ort im Repository (Muster mit {projektwurzel} oder ^/,
-    /// {name}, {kennung}), Quelle ("head", "workingCopy"), danach ("switch", "checkout", "none"), Ordner beim
-    /// Auschecken (relativ zur Arbeitskopie, {projekt}, {name}, {kennung}) und Commit-Nachricht der Kopie
-    /// ({kennung}, {titel}, {name}). Vorgaben in den Feldern des Dialogs „Branch anlegen“. Persönlich (Registry).
-    /// </summary>
-    property VcsBranchSvnMessage: string read FVcs.VcsBranchSvnMessage write FVcs.VcsBranchSvnMessage;
-    /// <summary>SVN-Externals beim Anlegen eines Branchs (#1291, vcs.externals.*): Externals ohne Revision
-    /// ("pin" festschreiben, "keep" lassen, "ask" ohne Vorauswahl), wann „mitverzweigen“ vorgeschlagen wird
-    /// ("modified", "never", "always") und feste Behandlung je Quelle als JSON-Liste mit source und onBranch
-    /// (gelesen mit TAtlasVcsExternalRules.RulesOf; '[]' = keine). Persönlich (Registry).</summary>
-    property VcsExternalsOnBranch: string read FVcs.VcsExternalsOnBranch write FVcs.VcsExternalsOnBranch;
-    /// <summary>SVN-Externals beim Anlegen eines Branchs (#1291, vcs.externals.*): Externals ohne Revision
-    /// ("pin" festschreiben, "keep" lassen, "ask" ohne Vorauswahl), wann „mitverzweigen“ vorgeschlagen wird
-    /// ("modified", "never", "always") und feste Behandlung je Quelle als JSON-Liste mit source und onBranch
-    /// (gelesen mit TAtlasVcsExternalRules.RulesOf; '[]' = keine). Persönlich (Registry).</summary>
-    property VcsExternalsSuggestBranch: string read FVcs.VcsExternalsSuggestBranch write FVcs.VcsExternalsSuggestBranch;
-    /// <summary>SVN-Externals beim Anlegen eines Branchs (#1291, vcs.externals.*): Externals ohne Revision
-    /// ("pin" festschreiben, "keep" lassen, "ask" ohne Vorauswahl), wann „mitverzweigen“ vorgeschlagen wird
-    /// ("modified", "never", "always") und feste Behandlung je Quelle als JSON-Liste mit source und onBranch
-    /// (gelesen mit TAtlasVcsExternalRules.RulesOf; '[]' = keine). Persönlich (Registry).</summary>
-    property VcsExternalsRules: string read FVcs.VcsExternalsRules write FVcs.VcsExternalsRules;
     /// <summary>Arbeitskopien einer Gruppe (#1292, vcs.externals.show): Tabelle „Arbeitskopien“ mit Wurzel,
     /// svn:externals und Git-Submodulen samt Aufschlüsselung in „Nicht gesicherte Arbeit“; aus = Projektstand wie
     /// vor #1292. Persönlich (Registry).</summary>
@@ -3373,322 +1388,20 @@ type
     /// "without" mit --ignore-externals, "ask" fragt (Untermenü „mit Externals“/„ohne Externals“). Persönlich
     /// (Registry).</summary>
     property VcsExternalsUpdate: string read FVcs.VcsExternalsUpdate write FVcs.VcsExternalsUpdate;
-    /// <summary>Merge-Konflikte im Editor (#1892, vcs.conflicts.enabled): Farben je Fassung, Knöpfe über den
-    /// Blöcken, Zahl der Konflikte in der Statusleiste, Formulare mit Konflikt als Text. Persönlich (Registry).
-    /// </summary>
-    property VcsConflictsEnabled: Boolean read FVcs.VcsConflictsEnabled write FVcs.VcsConflictsEnabled;
-    /// <summary>Build anhalten, solange im Projekt Merge-Konflikte stehen (#1892, vcs.conflicts.blockBuild); nur mit
-    /// VcsConflictsEnabled. Persönlich (Registry).</summary>
-    property VcsConflictsBlockBuild: Boolean read FVcs.VcsConflictsBlockBuild write FVcs.VcsConflictsBlockBuild;
-    /// <summary>Nach dem letzten Konflikt einer Datei (#1892, vcs.conflicts.markResolved): "ask" fragt, ob sie als
-    /// gelöst markiert werden soll, "never" tut nichts, "always" markiert ohne Frage. Persönlich (Registry).
-    /// </summary>
-    property VcsConflictsMarkResolved: string read FVcs.VcsConflictsMarkResolved write FVcs.VcsConflictsMarkResolved;
     /// <summary>Modul-Schalter vcs.enabled (#1891): Versionsverwaltung; aus = keine Arbeitskopie, kein
     /// Branch beim Beginnen, keine Zeilenhistorie. Die Einzelschalter behalten ihre Werte.</summary>
     property VcsEnabled: Boolean read FVcs.VcsEnabled write FVcs.VcsEnabled;
-    /// <summary>Leiste im Editor über erzeugten Dateien (#3855, vcs.generatedFiles). Persönlich (Registry).</summary>
-    property VcsGeneratedFiles: Boolean read FVcs.VcsGeneratedFiles write FVcs.VcsGeneratedFiles;
     /// <summary>Dialog „Branch anlegen“ vor dem Anlegen bei „Beginnen“ zeigen (#1288, vcs.branch.confirm); aus =
     /// mit den Vorgaben ohne Dialog. Der Befehl „Branch anlegen …“ zeigt ihn immer. Persönlich (Registry).
     /// </summary>
     property VcsBranchConfirm: Boolean read FVcs.VcsBranchConfirm write FVcs.VcsBranchConfirm;
-    /// <summary>Fenster „Atlas-Branches“ anbieten (#2586, vcs.branches.show): Stand je Branch, Umschalten und
-    /// Aufräumen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
-    property VcsBranchesShow: Boolean read FVcs.VcsBranchesShow write FVcs.VcsBranchesShow;
-    /// <summary>Commit-Dialog der IDE beim Öffnen mit dem Vorschlag der Commit-Nachricht füllen (#2587,
-    /// vcs.commitMessage.fillDialog), solange sein Feld leer ist oder nur das Präfix des Issues enthält. Persönlich
-    /// (Registry).</summary>
-    property VcsCommitMessageFillDialog: Boolean read FVcs.VcsCommitMessageFillDialog
-      write FVcs.VcsCommitMessageFillDialog;
-    /// <summary>Änderungen prüfen, sobald der Commit-Dialog der IDE aufgeht (#2585, vcs.checkChanges.beforeCommit); der
-    /// Commit wartet nicht darauf. Persönlich (Registry).</summary>
-    property VcsCheckChangesBeforeCommit: Boolean read FVcs.VcsCheckChangesBeforeCommit
-      write FVcs.VcsCheckChangesBeforeCommit;
-    /// <summary>„Änderungen prüfen“ meldet nur Befunde in geänderten Zeilen (#2585,
-    /// vcs.checkChanges.changedLinesOnly). Persönlich (Registry).</summary>
-    property VcsCheckChangesChangedLinesOnly: Boolean read FVcs.VcsCheckChangesChangedLinesOnly
-      write FVcs.VcsCheckChangesChangedLinesOnly;
-    /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
-    /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
-    property VcsCommitSplit: Boolean read FVcs.VcsCommitSplit write FVcs.VcsCommitSplit;
-    /// <summary>Fenster „Atlas-Vergleich“ (#2055, vcs.structuredDiff): zwei Stände einer Unit nach Klassen und Methoden
-    /// vergleichen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
-    property VcsStructuredDiff: Boolean read FVcs.VcsStructuredDiff write FVcs.VcsStructuredDiff;
-    /// <summary>„Verschobene ausblenden“ im Fenster „Atlas-Vergleich“ ab Werk an (#2055,
-    /// vcs.structuredDiff.hideMoved). Persönlich (Registry).</summary>
-    property VcsStructuredDiffHideMoved: Boolean read FVcs.VcsStructuredDiffHideMoved
-      write FVcs.VcsStructuredDiffHideMoved;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>
     property VcsBranchGitBase: string read FVcs.VcsBranchGitBase write FVcs.VcsBranchGitBase;
-    /// <summary>Git: later (Upstream setzt der erste Push) oder now (gleich push --set-upstream) (#1289,
-    /// vcs.branch.git.push).</summary>
-    property VcsBranchGitPush: string read FVcs.VcsBranchGitPush write FVcs.VcsBranchGitPush;
-    /// <summary>Git: offene Änderungen carry (mitnehmen), stash (vorher beiseitelegen) oder ask (nachfragen)
-    /// (#1289, vcs.branch.git.uncommitted).</summary>
-    property VcsBranchGitUncommitted: string read FVcs.VcsBranchGitUncommitted write FVcs.VcsBranchGitUncommitted;
-    /// <summary>Git: Branch in eigenem Ordner über git worktree (#1289, vcs.branch.git.worktree).</summary>
-    property VcsBranchGitWorktree: Boolean read FVcs.VcsBranchGitWorktree write FVcs.VcsBranchGitWorktree;
-    /// <summary>Ordner für den worktree mit {repo}, {name}, {kennung}, relativ zur Wurzel der Arbeitskopie
-    /// (#1289, vcs.branch.git.worktreeFolder).</summary>
-    property VcsBranchGitWorktreeFolder: string read FVcs.VcsBranchGitWorktreeFolder
-      write FVcs.VcsBranchGitWorktreeFolder;
-    /// <summary>Git: Fehler suchen, die erst beim Zusammenführen mit dem Hauptbranch entstehen (#3637,
-    /// vcs.mergeRisks): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues; aus = zusammenführen
-    /// ohne Prüfung. Persönlich (Registry).</summary>
-    property VcsMergeRisks: Boolean read FVcs.VcsMergeRisks write FVcs.VcsMergeRisks;
-    /// <summary>Lokaler Verlauf (#4005, vcs.localHistory): gespeicherte Stände und Marken bei Build, Tests, Umbau und
-    /// Befehlen von Git und SVN, nur auf diesem Rechner. Aus = nichts wird festgehalten; der bisherige Verlauf bleibt
-    /// liegen. Persönlich (Registry).</summary>
-    property VcsLocalHistory: Boolean read FVcs.VcsLocalHistory write FVcs.VcsLocalHistory;
-    /// <summary>So viele Tage bleibt der lokale Verlauf (#4005, vcs.localHistory.days, 1–365).</summary>
-    property VcsLocalHistoryDays: Integer read FVcs.VcsLocalHistoryDays write FVcs.VcsLocalHistoryDays;
-    /// <summary>So viele Megabyte belegt der Verlauf eines Ordners höchstens (#4005, vcs.localHistory.maxMB,
-    /// 10–100000).</summary>
-    property VcsLocalHistoryMaxMB: Integer read FVcs.VcsLocalHistoryMaxMB write FVcs.VcsLocalHistoryMaxMB;
-    /// <summary>Dateien und Ordner außerhalb des Verlaufs (#4005, vcs.localHistory.exclude): Masken mit * und ?, durch
-    /// Semikolon getrennt; '' = keine.</summary>
-    property VcsLocalHistoryExclude: string read FVcs.VcsLocalHistoryExclude write FVcs.VcsLocalHistoryExclude;
-    /// <summary>Tracker beim Beginnen und Beenden nachführen (#1266, issues.syncState): Zustand, Zuweisung und
-    /// Kommentar beim Beginnen, Dialog „… beenden“ mit Zielzustand und Kommentar, Kommentarfeld in der Vorschau;
-    /// aus = „Beginnen“ und „Beenden“ ändern im Tracker nichts.</summary>
-    property IssuesSyncState: Boolean read FIssues.IssuesSyncState write FIssues.IssuesSyncState;
-    /// <summary>Name des Zustandsfeldes im YouTrack-Projekt (#1266, issues.stateField); '' = "State".</summary>
-    property IssuesStateField: string read FIssues.IssuesStateField write FIssues.IssuesStateField;
-    /// <summary>Name des Benutzerfeldes für die Zuständigkeit (#1266, issues.assigneeField); '' = "Assignee".
-    /// </summary>
-    property IssuesAssigneeField: string read FIssues.IssuesAssigneeField write FIssues.IssuesAssigneeField;
-    /// <summary>Zustand beim Beginnen (#1266, issues.startState); '' = nicht ändern. GitHub: Label.</summary>
-    property IssuesStartState: string read FIssues.IssuesStartState write FIssues.IssuesStartState;
-    /// <summary>Beim Beginnen mir zuweisen (#1266, issues.assignOnStart).</summary>
-    property IssuesAssignOnStart: Boolean read FIssues.IssuesAssignOnStart write FIssues.IssuesAssignOnStart;
-    /// <summary>Kommentarvorlage beim Beginnen (#1266, issues.startComment); '' = kein Kommentar.</summary>
-    property IssuesStartComment: string read FIssues.IssuesStartComment write FIssues.IssuesStartComment;
-    /// <summary>Zielzustände im Beenden-Dialog (#1266, issues.endStates), mit Komma getrennt; '' = nur „Zustand
-    /// nicht ändern“.</summary>
-    property IssuesEndStates: string read FIssues.IssuesEndStates write FIssues.IssuesEndStates;
-    /// <summary>Prüfzustände (#2126, #2127, issues.reviewStates), mit Komma getrennt: Ein Issue darin wartet auf
-    /// die Prüfung; zurück in einen offenen Zustand gilt es als wieder offen. '' = keine.</summary>
-    property IssuesReviewStates: string read FIssues.IssuesReviewStates write FIssues.IssuesReviewStates;
-    /// <summary>Kommentarvorlage beim Beenden (#1266, issues.endComment) mit {branch}, {commits}, {pr}, {time};
-    /// "\n" = neue Zeile.</summary>
-    property IssuesEndComment: string read FIssues.IssuesEndComment write FIssues.IssuesEndComment;
-    /// <summary>Kommentarvorlage beim Prüfen (#2126, issues.reviewComment) mit {build}, {tests}, {branch} und
-    /// {kennung}; "\n" = neue Zeile.</summary>
-    property IssuesReviewComment: string read FIssues.IssuesReviewComment write FIssues.IssuesReviewComment;
-    /// <summary>Felder im Beenden-Dialog (#2123, issues.endFields), mit Komma getrennt; '' = keine.</summary>
-    property IssuesEndFields: string read FIssues.IssuesEndFields write FIssues.IssuesEndFields;
-    /// <summary>Erfasste Zeit im Beenden-Dialog buchen (#2123, issues.endTime) statt im Zeitdialog danach.
-    /// </summary>
-    property IssuesEndTime: Boolean read FIssues.IssuesEndTime write FIssues.IssuesEndTime;
-    /// <summary>Wo GitHub den Zustand führt (#2134, issues.github.stateTarget): IssuesGitHubStateProject oder
-    /// IssuesGitHubStateLabel.</summary>
-    property IssuesGitHubStateTarget: string read FIssues.IssuesGitHubStateTarget
-      write FIssues.IssuesGitHubStateTarget;
-    /// <summary>GitHub-Projekt „owner/nummer“ für Zustand und Aufnahme (#2134, issues.github.project); '' =
-    /// erstes Projekt des Issues.</summary>
-    property IssuesGitHubProject: string read FIssues.IssuesGitHubProject write FIssues.IssuesGitHubProject;
-    /// <summary>Issues ohne Projekt beim Beginnen aufnehmen (#2134, issues.github.addToProject).</summary>
-    property IssuesGitHubAddToProject: Boolean read FIssues.IssuesGitHubAddToProject
-      write FIssues.IssuesGitHubAddToProject;
-    /// <summary>„Beginnen“ legt den Branch auf GitHub an und verknüpft ihn mit dem Issue (#2138,
-    /// issues.github.linkBranch).</summary>
-    property IssuesGitHubLinkBranch: Boolean read FIssues.IssuesGitHubLinkBranch
-      write FIssues.IssuesGitHubLinkBranch;
-    /// <summary>Vorbelegung der Felder einer Issue-Vorlage (#2137, issues.github.templateFields): "id=Text mit
-    /// {version}, {ide}, {code}, {finding}, {stack}, {log}; …"; .atlas tracker.templateFields geht vor.</summary>
-    property IssuesGitHubTemplateFields: string read FIssues.IssuesGitHubTemplateFields
-      write FIssues.IssuesGitHubTemplateFields;
-    /// <summary>Beenden-Dialog: Abschnitt „Pull Request anlegen“ vorab angehakt (#2136, issues.github.createPr).
-    /// </summary>
-    property IssuesGitHubCreatePr: Boolean read FIssues.IssuesGitHubCreatePr write FIssues.IssuesGitHubCreatePr;
-    /// <summary>Ziel-Branch des Pull Requests (#2136, issues.github.prBase); '' = Standard-Branch.</summary>
-    property IssuesGitHubPrBase: string read FIssues.IssuesGitHubPrBase write FIssues.IssuesGitHubPrBase;
-    /// <summary>Textvorlage des Pull Requests (#2136, issues.github.prBody).</summary>
-    property IssuesGitHubPrBody: string read FIssues.IssuesGitHubPrBody write FIssues.IssuesGitHubPrBody;
-    /// <summary>Pull Request als Entwurf vorbelegen (#2136, issues.github.prDraft).</summary>
-    property IssuesGitHubPrDraft: Boolean read FIssues.IssuesGitHubPrDraft write FIssues.IssuesGitHubPrDraft;
-    /// <summary>Zeit für das aktuelle Issue erfassen und Buchen anbieten (#1267, issues.timeTracking); aus = weder
-    /// Anzeige noch Datei noch Dialog.</summary>
-    property IssuesTimeTracking: Boolean read FIssueWork.IssuesTimeTracking write FIssueWork.IssuesTimeTracking;
-    /// <summary>Minuten ohne Eingabe, nach denen die Uhr anhält (#1267, issues.idleMinutes, 1–120).</summary>
-    property IssuesIdleMinutes: Integer read FIssueWork.IssuesIdleMinutes write FIssueWork.IssuesIdleMinutes;
-    /// <summary>Rundung der vorgeschlagenen Dauer in Minuten (#1267, issues.timeRounding, 1–60).</summary>
-    property IssuesTimeRounding: Integer read FIssueWork.IssuesTimeRounding write FIssueWork.IssuesTimeRounding;
-    /// <summary>Reiter „Diese Woche“ mit den eigenen Buchungen aus dem Tracker im Dialog „Offene Zeitbuchungen“
-    /// (#2441, issues.timeWeek); aus = kein Reiter, keine Anfrage.</summary>
-    property IssuesTimeWeek: Boolean read FIssueWork.IssuesTimeWeek write FIssueWork.IssuesTimeWeek;
-    /// <summary>Checklisten in der Vorschau als Häkchen, Abhaken schreibt die Beschreibung zurück (#1273,
-    /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
-    property IssuesPreviewChecklists: Boolean read FIssueWork.IssuesPreviewChecklists
-      write FIssueWork.IssuesPreviewChecklists;
-    /// <summary>issues.checklistTests: Punkte der Checkliste mit Tests verknüpfen (#2644).</summary>
-    property IssuesChecklistTests: Boolean read FIssueWork.IssuesChecklistTests write FIssueWork.IssuesChecklistTests;
-    /// <summary>issues.checklistTests.autoCheck: Belegte Punkte nach einem Testlauf abhaken (#2644).</summary>
-    property IssuesChecklistTestsAutoCheck: Boolean read FIssueWork.IssuesChecklistTestsAutoCheck
-      write FIssueWork.IssuesChecklistTestsAutoCheck;
-    /// <summary>issues.finishCheck: Prüfung vor dem Beenden eines Issues (#2053).</summary>
-    property IssuesFinishCheck: Boolean read FIssueWork.IssuesFinishCheck write FIssueWork.IssuesFinishCheck;
-    /// <summary>issues.finishCheck.tests: Ergebnisse der betroffenen Tests (#2053).</summary>
-    property IssuesFinishCheckTests: Boolean read FIssueWork.IssuesFinishCheckTests
-      write FIssueWork.IssuesFinishCheckTests;
-    /// <summary>issues.finishCheck.findings: neue Befunde in geänderten Zeilen (#2053).</summary>
-    property IssuesFinishCheckFindings: Boolean read FIssueWork.IssuesFinishCheckFindings
-      write FIssueWork.IssuesFinishCheckFindings;
-    /// <summary>issues.finishCheck.timeoutSeconds: Zeitlimit der Prüfung (#2053, 5–120).</summary>
-    property IssuesFinishCheckTimeoutSeconds: Integer read FIssueWork.IssuesFinishCheckTimeoutSeconds
-      write FIssueWork.IssuesFinishCheckTimeoutSeconds;
-    /// <summary>Fortschritt der Checkliste des aktuellen Issues im Statusfeld (#1273, issues.checklistStatus); aus =
-    /// keine Zeile.</summary>
-    property IssuesChecklistStatus: Boolean read FIssueWork.IssuesChecklistStatus
-      write FIssueWork.IssuesChecklistStatus;
-    /// <summary>Begonnenes Issue für KI-Assistenten in &lt;gitdir&gt;/atlas-current-issue.json bereitstellen (#2051,
-    /// issues.shareWithAssistants); aus = keine Datei.</summary>
-    property IssuesShareWithAssistants: Boolean read FIssueWork.IssuesShareWithAssistants
-      write FIssueWork.IssuesShareWithAssistants;
-    /// <summary>Beim Exception-Halt bekannte Fehler aus dem Tracker in der Exception-Leiste zeigen (#2460,
-    /// issues.debugKnownErrors); aus = keine Suche.</summary>
-    property IssuesDebugKnownErrors: Boolean read FIssueWork.IssuesDebugKnownErrors
-      write FIssueWork.IssuesDebugKnownErrors;
-    /// <summary>Zustand des aktuellen Issues im Statusfeld mit Menü der erlaubten Übergänge und Einträgen in der
-    /// Befehlspalette (#2124, issues.statusState); aus = nur die Zeit.</summary>
-    property IssuesStatusState: Boolean read FIssueWork.IssuesStatusState write FIssueWork.IssuesStatusState;
-    /// <summary>Beim Beginnen in den laufenden Sprint des Boards aufnehmen (#2128, issues.sprintOnStart):
-    /// IssuesSprintAsk (Vorgabe), IssuesSprintAlways oder IssuesSprintNever.</summary>
-    property IssuesSprintOnStart: string read FIssueWork.IssuesSprintOnStart write FIssueWork.IssuesSprintOnStart;
-    /// <summary>Offene Issues, die eine Unit nennen (#2139, issues.mentions): Leiste und Marken im Editor, Befehl
-    /// „Offene Issues zu dieser Unit“; aus = keine Abfrage, kein Befehl.</summary>
-    property IssuesMentions: Boolean read FIssueWork.IssuesMentions write FIssueWork.IssuesMentions;
-    /// <summary>Auch Kommentare nach Nennungen durchsuchen (#2139, issues.mentions.comments).</summary>
-    property IssuesMentionsComments: Boolean read FIssueWork.IssuesMentionsComments
-      write FIssueWork.IssuesMentionsComments;
-    /// <summary>Genauigkeit, ab der eine Zeile eine Marke bekommt (#2139, issues.mentions.minimumKind):
-    /// cIssuesMentionUnit, cIssuesMentionSymbol (Vorgabe) oder cIssuesMentionLine.</summary>
-    property IssuesMentionsMinimumKind: string read FIssueWork.IssuesMentionsMinimumKind
-      write FIssueWork.IssuesMentionsMinimumKind;
-    /// <summary>Verknüpfungen der Vorschau als Baum (#1279, issues.preview.links): hängt ab von, blockiert,
-    /// Unteraufgaben mit Fortschritt, eingeklappt Duplikate und „bezieht sich auf“; dazu „Unteraufgabe anlegen …“
-    /// und „Verknüpfen …“. Aus = flache Liste wie in #1264.</summary>
-    property IssuesPreviewLinks: Boolean read FIssueWork.IssuesPreviewLinks write FIssueWork.IssuesPreviewLinks;
-    /// <summary>Warnung beim Beginnen (#1279, issues.warnBlocked), wenn ein „hängt ab von“-Issue noch offen ist.
-    /// </summary>
-    property IssuesWarnBlocked: Boolean read FIssueWork.IssuesWarnBlocked write FIssueWork.IssuesWarnBlocked;
-    /// <summary>Dockfenster „Atlas-Board“ mit Spalten und Karten (#1272, issues.board): Menü Ansicht › Atlas ›
-    /// Board und Befehl Atlas.Board; aus = kein Menüeintrag, kein Befehl, keine Abfrage.</summary>
-    property IssuesBoard: Boolean read FIssueWork.IssuesBoard write FIssueWork.IssuesBoard;
-    /// <summary>Beim Ziehen einer Karte nachfragen (#1272, issues.board.confirmMove); aus = sofort verschieben.
-    /// „Nicht mehr fragen“ im Dialog schaltet es ab.</summary>
-    property IssuesBoardConfirmMove: Boolean read FIssueWork.IssuesBoardConfirmMove
-      write FIssueWork.IssuesBoardConfirmMove;
-    /// <summary>Board öffnet mit dem Filter „Nur meine“ (#1272, issues.board.onlyMine); aus = alle Karten.</summary>
-    property IssuesBoardOnlyMine: Boolean read FIssueWork.IssuesBoardOnlyMine write FIssueWork.IssuesBoardOnlyMine;
     /// <summary>Issue-Fenster und Board in den Farben des IDE-Themas (#2131, issues.ideColors); aus = feste
     /// Atlas-Palette.</summary>
     property IssuesIdeColors: Boolean read FIssueWork.IssuesIdeColors write FIssueWork.IssuesIdeColors;
-    /// <summary>Dockfenster „Atlas-Ablauf“ (#2125, issues.flowMap): Ablauf-Karte aus der Historie von YouTrack,
-    /// Menü Ansicht › Atlas › Ablauf und Befehl Atlas.FlowMap; aus = kein Menüeintrag, kein Befehl, kein Abruf.
-    /// </summary>
-    property IssuesFlowMap: Boolean read FIssueWork.IssuesFlowMap write FIssueWork.IssuesFlowMap;
-    /// <summary>Zeitraum der Ablauf-Karte in Tagen (#2125, issues.flowMap.days), cMinIssuesFlowMapDays bis
-    /// cMaxIssuesFlowMapDays.</summary>
-    property IssuesFlowMapDays: Integer read FIssueWork.IssuesFlowMapDays write FIssueWork.IssuesFlowMapDays;
-    /// <summary>Ab so vielen Tagen im selben Zustand „liegt lange“ (#2125, issues.flowMap.stuckDays).</summary>
-    property IssuesFlowMapStuckDays: Integer read FIssueWork.IssuesFlowMapStuckDays
-      write FIssueWork.IssuesFlowMapStuckDays;
-    /// <summary>Burndown-Linie in der Sprint-Kachel (#1277, issues.sprint.burndown); aus = nur Kopf und Zahlen.
-    /// </summary>
-    property IssuesSprintBurndown: Boolean read FIssueWork.IssuesSprintBurndown write FIssueWork.IssuesSprintBurndown;
-    /// <summary>Burndown aus dem Bericht des Trackers zum Sprint, wo es einen gibt (#2441, issues.sprint.report); aus =
-    /// immer eigene Rechnung, keine Anfrage nach dem Bericht.</summary>
-    property IssuesSprintReport: Boolean read FIssueWork.IssuesSprintReport write FIssueWork.IssuesSprintReport;
-    /// <summary>Vergleich mit dem vorherigen Sprint und Velocity der letzten drei (#1277, issues.sprint.compare);
-    /// aus = kein früherer Sprint wird gefragt.</summary>
-    property IssuesSprintCompare: Boolean read FIssueWork.IssuesSprintCompare write FIssueWork.IssuesSprintCompare;
-    /// <summary>Issues in der Befehlspalette suchen (#1270, issues.paletteSearch): „#“ bzw. Projektkürzel mit „-“
-    /// sucht im Tracker; aus = nur Befehle, ohne Netzzugriff.</summary>
-    property IssuesPaletteSearch: Boolean read FIssueWork.IssuesPaletteSearch write FIssueWork.IssuesPaletteSearch;
-    /// <summary>Kommentar-Editor (#1278, issues.commentEditor): Vorschläge für @ und #, Textbausteine, Vorschau und
-    /// Entwürfe; aus = einfaches Textfeld, Strg+Enter sendet.</summary>
-    property IssuesCommentEditor: Boolean read FIssueWork.IssuesCommentEditor write FIssueWork.IssuesCommentEditor;
-    /// <summary>Textbausteine für Kommentare (#1278, issues.commentSnippets) als JSON-Liste [{"name",
-    /// "text"}].</summary>
-    property IssuesCommentSnippets: string read FIssueWork.IssuesCommentSnippets write FIssueWork.IssuesCommentSnippets;
-    /// <summary>Reiter „Entwicklung“ in der Vorschau (#1269, issues.preview.development): Branches, Commits, Pull
-    /// Requests und geänderte Units zum Issue; aus = Reiter fehlt, kein Log wird abgefragt.</summary>
-    property IssuesPreviewDevelopment: Boolean read FIssueWork.IssuesPreviewDevelopment
-      write FIssueWork.IssuesPreviewDevelopment;
-    /// <summary>Feldleiste in der Vorschau (#2434, issues.preview.fields): alle Felder des Issues, jeder Wert per
-    /// Klick änderbar; aus = Leiste fehlt, die Felder werden nicht abgefragt.</summary>
-    property IssuesPreviewFields: Boolean read FIssueWork.IssuesPreviewFields write FIssueWork.IssuesPreviewFields;
-    /// <summary>Felder, die in der Feldleiste fehlen (#2434, issues.preview.hiddenFields): Namen, mit Komma
-    /// getrennt, ohne Groß-/Kleinschreibung verglichen; '' = alle zeigen.</summary>
-    property IssuesPreviewHiddenFields: string read FIssueWork.IssuesPreviewHiddenFields
-      write FIssueWork.IssuesPreviewHiddenFields;
-    /// <summary>Reiter „Verlauf“ in der Vorschau (#2451, issues.preview.history): wer wann welches Feld geändert
-    /// hat; aus = Reiter fehlt, der Verlauf wird nicht abgefragt.</summary>
-    property IssuesPreviewHistory: Boolean read FIssueWork.IssuesPreviewHistory write FIssueWork.IssuesPreviewHistory;
-    /// <summary>Textfelder des Issues (#3640, issues.preview.textFields) als eigene Abschnitte unter der
-    /// Beschreibung; aus = nur die Beschreibung, auch ohne Akzeptanzkriterien.</summary>
-    property IssuesPreviewTextFields: Boolean read FIssueWork.IssuesPreviewTextFields
-      write FIssueWork.IssuesPreviewTextFields;
-    /// <summary>Textfelder, die in der Vorschau fehlen (#3640, issues.preview.hiddenTextFields): Namen, mit Komma
-    /// getrennt, ohne Groß-/Kleinschreibung verglichen; '' = alle zeigen.</summary>
-    property IssuesPreviewHiddenTextFields: string read FIssueWork.IssuesPreviewHiddenTextFields
-      write FIssueWork.IssuesPreviewHiddenTextFields;
-    /// <summary>Textfelder mit Akzeptanzkriterien (#3640, issues.acceptanceFields): Namen, mit Komma getrennt, ohne
-    /// Groß-/Kleinschreibung verglichen; '' = keines.</summary>
-    property IssuesAcceptanceFields: string read FIssueWork.IssuesAcceptanceFields
-      write FIssueWork.IssuesAcceptanceFields;
-    /// <summary>Bilder der Personen (#2455, issues.avatars) in Vorschau, Board, „Meine Issues“, Personensuche und
-    /// Meldungen, ohne Bild ein Kreis mit Initialen; aus = nur Namen, kein Bild wird geladen.</summary>
-    property IssuesAvatars: Boolean read FIssueWork.IssuesAvatars write FIssueWork.IssuesAvatars;
-    /// <summary>Stimmen und Reaktionen in der Vorschau (#2457, issues.reactions) zeigen und per Klick setzen; aus =
-    /// weder Abzeichen noch Reaktionen.</summary>
-    property IssuesReactions: Boolean read FIssueWork.IssuesReactions write FIssueWork.IssuesReactions;
-    /// <summary>„Zusammenfassen“ im Fenster „Atlas-Issue“ (#2462, issues.aiSummary) über den KI-Anbieter des
-    /// Moduls KI-Assistenten; aus = kein Knopf, nichts geht an den Anbieter.</summary>
-    property IssuesAiSummary: Boolean read FIssueWork.IssuesAiSummary write FIssueWork.IssuesAiSummary;
-    /// <summary>Knopf „Zusammenfassen“ in der Werkzeugleiste ab so vielen Kommentaren (#2462,
-    /// issues.aiSummary.minComments); im Kontextmenü immer.</summary>
-    property IssuesAiSummaryMinComments: Integer read FIssueWork.IssuesAiSummaryMinComments
-      write FIssueWork.IssuesAiSummaryMinComments;
-    /// <summary>Änderungen an meinen Issues melden (#1271, issues.notify): Atlas fragt jede Tracker-Verbindung alle
-    /// IssuesNotifyIntervalMinutes und meldet neue Kommentare, Zuweisungen und Zustandswechsel in der
-    /// Benachrichtigungszentrale; aus (Vorgabe) = keine Abfrage.</summary>
-    property IssuesNotify: Boolean read FIssueWork.IssuesNotify write FIssueWork.IssuesNotify;
-    /// <summary>Abstand der Abfrage in Minuten (#1271, issues.notify.intervalMinutes), MinIssuesNotifyMinutes bis
-    /// MaxIssuesNotifyMinutes.</summary>
-    property IssuesNotifyIntervalMinutes: Integer read FIssueWork.IssuesNotifyIntervalMinutes
-      write FIssueWork.IssuesNotifyIntervalMinutes;
-    /// <summary>So viele Tage bleiben Meldungen in der Benachrichtigungszentrale, auch nach einem Neustart (#3743,
-    /// issues.notify.historyDays); 0 = nur für diese Sitzung.</summary>
-    property IssuesNotifyHistoryDays: Integer read FIssueWork.IssuesNotifyHistoryDays
-      write FIssueWork.IssuesNotifyHistoryDays;
-    /// <summary>Beobachtete Issues (#1271, issues.notify.scope): IssuesNotifyAssigned, IssuesNotifyAssignedOrCreated
-    /// (Vorgabe) oder IssuesNotifyWatched.</summary>
-    property IssuesNotifyScope: string read FIssueWork.IssuesNotifyScope write FIssueWork.IssuesNotifyScope;
-    /// <summary>Wieder geöffnete Issues hervorheben (#2127, issues.reopened): Marke „wieder offen“ in „Meine
-    /// Issues“ mit dem neuesten Kommentar und „Weiterarbeiten“ auf dem alten Branch, Grund in der Meldung; aus =
-    /// wie bisher.</summary>
-    property IssuesReopened: Boolean read FIssueWork.IssuesReopened write FIssueWork.IssuesReopened;
-    /// <summary>Beim Prüfen bauen und die betroffenen Tests laufen lassen (#2126, issues.reviewBuild); aus = nur
-    /// Branch wechseln und entscheiden.</summary>
-    property IssuesReviewBuild: Boolean read FIssueWork.IssuesReviewBuild write FIssueWork.IssuesReviewBuild;
-    /// <summary>„An Issue anhängen …“ (#1276, issues.attach): Bildschirmfoto, Formular, Log, Debug-Notiz und
-    /// Exception-Verlauf an ein Issue hängen; aus = der Befehl fehlt überall.</summary>
-    property IssuesAttach: Boolean read FIssueWork.IssuesAttach write FIssueWork.IssuesAttach;
-    /// <summary>Vorgeschlagene Logdateien (#1276, issues.attach.logFiles), getrennt durch „;“, mit $(ProjectDir)
-    /// und * (TAtlasAttachLog.Candidates); '' = keine.</summary>
-    property IssuesAttachLogFiles: string read FIssueWork.IssuesAttachLogFiles write FIssueWork.IssuesAttachLogFiles;
-    /// <summary>Bilder höchstens so breit (#1276, issues.attach.maxImageWidth, MinAttachImageWidth bis
-    /// MaxAttachImageWidth).</summary>
-    property IssuesAttachMaxImageWidth: Integer read FIssueWork.IssuesAttachMaxImageWidth
-      write FIssueWork.IssuesAttachMaxImageWidth;
-    /// <summary>„Per Klick wählen“ holt das debuggte Programm nach vorn (issues.attach.raiseProgram).</summary>
-    property IssuesAttachRaiseProgram: Boolean read FIssueWork.IssuesAttachRaiseProgram
-      write FIssueWork.IssuesAttachRaiseProgram;
     /// <summary>Benachrichtigungszentrale (#601, notifications.enabled): Hinweise sammeln, Zähler im
     /// Atlas-Statusfeld, Liste und Befehl Atlas.Notifications; aus = jede Funktion zeigt ihre Einblendung wie
     /// vor #601, nichts wird gesammelt.</summary>
@@ -3716,25 +1429,6 @@ type
     property PaletteSettingsPrefix: Boolean read FGeneral.PaletteSettingsPrefix write FGeneral.PaletteSettingsPrefix;
     /// <summary>Modul Hilfe (#1886, help.enabled): F1 auf Befund, Einstellung und Atlas-Fenster.</summary>
     property HelpEnabled: Boolean read FGeneral.HelpEnabled write FGeneral.HelpEnabled;
-    /// <summary>Quelle der Hilfe (#1886, help.source): cHelpSourceOnline oder cHelpSourceLocal.</summary>
-    property HelpSource: string read FGeneral.HelpSource write FGeneral.HelpSource;
-    /// <summary>Fenster „Atlas-Doku“ anbieten (#2430, help.docBrowser).</summary>
-    property HelpDocBrowser: Boolean read FGeneral.HelpDocBrowser write FGeneral.HelpDocBrowser;
-    /// <summary>Auswahl im Fenster „Atlas-Doku“ folgt dem Cursor (#2430, help.docBrowser.linkWithEditor).</summary>
-    property HelpDocBrowserLinkWithEditor: Boolean read FGeneral.HelpDocBrowserLinkWithEditor
-      write FGeneral.HelpDocBrowserLinkWithEditor;
-    /// <summary>Kleinste gezeigte Sichtbarkeit (#2430, help.docBrowser.visibility): cDocVisibility…, Vorgabe alle.
-    /// Name in der Ablage HelpDocBrowserMembers: Unter dem früheren Namen HelpDocBrowserVisibility steht bei fast allen
-    /// Installationen die alte Vorgabe „public“, weil Save alle Werte schreibt; er gilt bewusst nicht mehr.</summary>
-    property HelpDocBrowserVisibility: string read FGeneral.HelpDocBrowserVisibility
-      write FGeneral.HelpDocBrowserVisibility;
-    /// <summary>Zustand: Das Fenster „Atlas-Doku“ wurde einmal rechts neben die Projektverwaltung gelegt
-    /// (ui.docBrowserWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
-    property DocBrowserWindowPlaced: Boolean read FGeneral.DocBrowserWindowPlaced
-      write FGeneral.DocBrowserWindowPlaced;
-    /// <summary>Zustand: Das Fenster „Atlas-Doku“ zeigt den Baum nach Ordnern statt flach nach Projekt (#3885,
-    /// ui.docBrowserByFolder).</summary>
-    property DocBrowserByFolder: Boolean read FGeneral.DocBrowserByFolder write FGeneral.DocBrowserByFolder;
     /// <summary>Kommandozeilen-Compiler prüfen (#1822, diagnostics.editionCheck): ohne dcc32/dcc64 Hinweis und
     /// Projektaufgaben mit dcc oder MSBuild abgeschaltet.</summary>
     property DiagnosticsEditionCheck: Boolean read FGeneral.DiagnosticsEditionCheck
@@ -3748,49 +1442,6 @@ type
     /// <summary>Zugangsdaten beim Export (#723, settings.exportSecrets): "omit" lässt sie aus, "placeholder"
     /// schreibt den Platzhalter.</summary>
     property SettingsExportSecrets: string read FGeneral.SettingsExportSecrets write FGeneral.SettingsExportSecrets;
-    /// <summary>Schattentext-Vorschläge über einen KI-Anbieter (assistants.inlineSuggestions); aus = kein
-    /// Netzverkehr.</summary>
-    property AssistantsInlineSuggestions: Boolean read FAssistants.AssistantsInlineSuggestions
-      write FAssistants.AssistantsInlineSuggestions;
-    /// <summary>Anbieter (assistants.provider), einer aus cAssistantsProviderNames.</summary>
-    property AssistantsProvider: string read FAssistants.AssistantsProvider write FAssistants.AssistantsProvider;
-    /// <summary>Modell des Anbieters (assistants.model).</summary>
-    property AssistantsModel: string read FAssistants.AssistantsModel write FAssistants.AssistantsModel;
-    /// <summary>Zeilen um die Schreibmarke, die an den Anbieter gehen (assistants.contextLines).</summary>
-    property AssistantsContextLines: Integer read FAssistants.AssistantsContextLines
-      write FAssistants.AssistantsContextLines;
-    /// <summary>Muster für Dateien, aus denen nichts gesendet wird (assistants.exclude), durch Semikolon getrennt.
-    /// </summary>
-    property AssistantsExclude: string read FAssistants.AssistantsExclude write FAssistants.AssistantsExclude;
-    /// <summary>Höchstzahl der Anfragen je Tag (assistants.dailyLimit).</summary>
-    property AssistantsDailyLimit: Integer read FAssistants.AssistantsDailyLimit write FAssistants.AssistantsDailyLimit;
-    /// <summary>Adresse des OpenAI-kompatiblen Servers (assistants.openaiCompatible.url, #2056).</summary>
-    property AssistantsOpenAiUrl: string read FAssistants.AssistantsOpenAiUrl write FAssistants.AssistantsOpenAiUrl;
-    /// <summary>Modell beim OpenAI-kompatiblen Server (assistants.openaiCompatible.model); leer = keine Anfrage.
-    /// </summary>
-    property AssistantsOpenAiModel: string read FAssistants.AssistantsOpenAiModel
-      write FAssistants.AssistantsOpenAiModel;
-    /// <summary>Zeitlimit je Anfrage an den OpenAI-kompatiblen Server (assistants.openaiCompatible.timeoutMs).
-    /// </summary>
-    property AssistantsOpenAiTimeoutMs: Integer read FAssistants.AssistantsOpenAiTimeoutMs
-      write FAssistants.AssistantsOpenAiTimeoutMs;
-    /// <summary>Wer einfache Aufgaben übernimmt (assistants.textSource, #2744), einer aus cAssistantsTextSources.
-    /// </summary>
-    property AssistantsTextSource: string read FAssistants.AssistantsTextSource write FAssistants.AssistantsTextSource;
-    /// <summary>Anbieter der IDE (Smart CodeInsight) für einfache Aufgaben nutzen (assistants.ideProvider, #2744).
-    /// </summary>
-    property AssistantsIdeProvider: Boolean read FAssistants.AssistantsIdeProvider
-      write FAssistants.AssistantsIdeProvider;
-    /// <summary>Name des Anbieters der IDE (assistants.ideProvider.name); leer = erster aktive.</summary>
-    property AssistantsIdeProviderName: string read FAssistants.AssistantsIdeProviderName
-      write FAssistants.AssistantsIdeProviderName;
-    /// <summary>Eigenen Anbieter bei Smart CodeInsight der IDE anmelden (assistants.registerInIde, #2745).</summary>
-    property AssistantsRegisterInIde: Boolean read FAssistants.AssistantsRegisterInIde
-      write FAssistants.AssistantsRegisterInIde;
-    /// <summary>Checkliste beim Beenden eines Issues vom KI-Anbieter einschätzen lassen (assistants.finishCheck,
-    /// #2053).</summary>
-    property AssistantsFinishCheck: Boolean read FAssistants.AssistantsFinishCheck
-      write FAssistants.AssistantsFinishCheck;
   end;
 
 implementation
@@ -3854,7 +1505,6 @@ begin
   FWelcome.Exchange(AIo);
   FIssueWork.Exchange(AIo);
   FVcs.Exchange(AIo);
-  FAssistants.Exchange(AIo);
 end;
 
 procedure TAtlasPluginSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -3894,7 +1544,6 @@ begin
   Result.FWelcome := TAtlasPluginWelcomeSettings.Defaults;
   Result.FIssueWork := TAtlasPluginIssueWorkSettings.Defaults;
   Result.FVcs := TAtlasPluginVcsSettings.Defaults;
-  Result.FAssistants := TAtlasPluginAssistantsSettings.Defaults;
 end;
 
 procedure TAtlasPluginSettings.Normalize;
@@ -3913,14 +1562,10 @@ begin
   FCodeActions.Normalize;
   FDebug.Normalize;
   FGeneral.Normalize;
-  FUnitSearch.Normalize;
-  FStickyScroll.Normalize;
   FEditorView.Normalize;
   FIssues.Normalize;
   FWelcome.Normalize;
-  FIssueWork.Normalize;
   FVcs.Normalize;
-  FAssistants.Normalize;
   TAtlasModuleValueRules.Apply(FModuleValues);
 end;
 

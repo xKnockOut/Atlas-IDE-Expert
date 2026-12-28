@@ -135,9 +135,9 @@ uses
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Naming,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.IdeAttach,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Plugin.Markdown.Contract,
@@ -233,7 +233,8 @@ var
   mText: string;
   mAction: TProc;
 begin
-  if (FServices.Preview = nil) or not TAtlasSettings.Current.IssuesChecklistStatus or (Trim(AKey) = '') then
+  if (FServices.Preview = nil) or not TAtlasTrackerIssuesSettings.Current.IssuesChecklistStatus or
+    (Trim(AKey) = '') then
   begin
     RemoveChecklist;
     Exit;

@@ -109,7 +109,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
@@ -431,7 +431,7 @@ begin
   end;
   RememberPlace;
   FReenable := nil;
-  if TAtlasSettings.Current.DebugRestartReenableBreakpoints then
+  if TAtlasDebuggerSettings.Current.DebugRestartReenableBreakpoints then
   begin
     FReenable := TAtlasDebugRestartSlot.Get.ToReenable(FEnabledAtStart, BreakpointKeys(False));
   end;

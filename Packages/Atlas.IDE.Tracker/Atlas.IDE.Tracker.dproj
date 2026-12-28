@@ -105,6 +105,8 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssuesLink.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Mentions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssueCounts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Settings.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsParts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.TestResults.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.Tiles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssueOffers.pas"/>
@@ -133,6 +135,7 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FlowMap.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FlowReport.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Settings.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Texts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Views.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Vcs.pas"/>
@@ -366,6 +369,7 @@
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Workflow.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.EndSteps.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.StatusState.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.StateDialog.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueState.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SprintStart.pas"/>

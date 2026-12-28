@@ -53,10 +53,10 @@ type
 implementation
 
 uses
+  Atlas.IDE.Assistants.Ai.Settings,
   System.Generics.Collections,
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.OpenAiCompatible,
   Atlas.IDE.Assistants.Ai.Catalog,
@@ -296,10 +296,10 @@ end;
 
 procedure TAtlasOpenAiCompatibleTests.SettingsOfPicksTheProviderModel;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasAiValues;
   mProvider: TAtlasAiProviderSettings;
 begin
-  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings := TAtlasAiSettings.Defaults;
   mSettings.AssistantsProvider := 'anthropic';
   mSettings.AssistantsModel := 'klein';
   mSettings.AssistantsOpenAiModel := 'lokal';

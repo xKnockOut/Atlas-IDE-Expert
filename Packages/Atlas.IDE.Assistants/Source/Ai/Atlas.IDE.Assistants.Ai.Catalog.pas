@@ -8,8 +8,8 @@ unit Atlas.IDE.Assistants.Ai.Catalog;
 interface
 
 uses
-  Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Assistants.Ai.Contract;
+  Atlas.IDE.Assistants.Ai.Contract,
+  Atlas.IDE.Assistants.Ai.Settings;
 
 type
   /// <summary>Was ein Anbieter aus den Einstellungen braucht (auch ungespeicherte Werte der Optionsseite).
@@ -43,7 +43,7 @@ type
     class function Create(const ASettings: TAtlasAiProviderSettings; const AHttp: IAtlasAiHttp;
       const AKeys: TAtlasAiKeyReader): IAtlasAiProvider; static;
     /// <summary>Anbietereinstellungen aus den gespeicherten Einstellungen.</summary>
-    class function SettingsOf(const ASettings: TAtlasPluginSettings): TAtlasAiProviderSettings; static;
+    class function SettingsOf(const ASettings: TAtlasAiValues): TAtlasAiProviderSettings; static;
     /// <summary>Braucht der Anbieter AId einen Schlüssel (ohne geht nichts hinaus)?</summary>
     class function NeedsKey(const AId: string): Boolean; static;
     /// <summary>Kann der Anbieter AId einen Schlüssel brauchen (Knöpfe auf der Optionsseite)?</summary>
@@ -79,7 +79,7 @@ begin
   end;
 end;
 
-class function TAtlasAiProviders.SettingsOf(const ASettings: TAtlasPluginSettings): TAtlasAiProviderSettings;
+class function TAtlasAiProviders.SettingsOf(const ASettings: TAtlasAiValues): TAtlasAiProviderSettings;
 begin
   Result := Default(TAtlasAiProviderSettings);
   Result.Id := ASettings.AssistantsProvider;

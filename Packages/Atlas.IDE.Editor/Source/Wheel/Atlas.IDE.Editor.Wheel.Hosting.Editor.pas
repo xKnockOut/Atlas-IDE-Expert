@@ -54,9 +54,8 @@ uses
   System.Types,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Editor.Buffer;
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.IDE.Editor.Wheel.Hosting.Settings;
 
 const
   // Fehlt in älteren Fassungen von Winapi.Windows.
@@ -143,7 +142,7 @@ end;
 
 function TAtlasIdeWheel.Wheel(const AMsg: TMsg): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasWheelValues;
   mInput: TAtlasWheelInput;
   mKeys: Word;
   mDelta: Integer;
@@ -153,7 +152,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasWheelSettings.Current;
   mKeys := LoWord(AMsg.wParam);
   mDelta := SmallInt(HiWord(AMsg.wParam));
   mInput := Default(TAtlasWheelInput);

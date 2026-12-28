@@ -84,10 +84,9 @@ uses
   Atlas.Text.PathKeys,
   Atlas.IDE.Designer.Forms.Contract.Layers,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
 
 const
@@ -99,7 +98,7 @@ var
   mSelected: TArray<TComponent>;
 begin
   AControl := nil;
-  Result := TAtlasSettings.Current.DesignerZOrder and TAtlasDesignerAccess.Current(AEditor, ARoot);
+  Result := TAtlasDesignerSettings.Current.DesignerZOrder and TAtlasDesignerAccess.Current(AEditor, ARoot);
   if not Result then
   begin
     Exit;
@@ -162,9 +161,9 @@ end;
 
 function TAtlasDesignerLayerKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   Result := mSettings.DesignerZOrder and mSettings.DesignerZOrderShortcuts and (AShift = [ssCtrl]) and
     ((AKey = VK_PRIOR) or (AKey = VK_NEXT)) and TAtlasDesignerAccess.Focused;
 end;
@@ -239,9 +238,9 @@ end;
 
 procedure TAtlasIdeDesignerLayers.UpdateKeys(AWanted: Boolean);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   HookKeys(AWanted and mSettings.DesignerZOrder and mSettings.DesignerZOrderShortcuts);
 end;
 
@@ -363,7 +362,7 @@ begin
       mWindowed and not (mSiblings[mIndex] is TWinControl) and (Length(Result) > 0))];
     mWindowed := mSiblings[mIndex] is TWinControl;
   end;
-  if not TAtlasSettings.Current.DesignerZOrderIncludeParents then
+  if not TAtlasDesignerSettings.Current.DesignerZOrderIncludeParents then
   begin
     Exit;
   end;

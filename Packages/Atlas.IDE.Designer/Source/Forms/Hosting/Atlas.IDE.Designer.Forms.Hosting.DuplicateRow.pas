@@ -59,13 +59,12 @@ uses
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow,
   Atlas.IDE.Designer.Forms.Contract,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.DuplicateDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
 
@@ -567,7 +566,7 @@ begin
 end;
 
 /// <summary>Vorgaben: nach unten, Abstand zum Nachbarn bzw. designer.duplicateRow.defaultGap, eine Kopie.</summary>
-function DefaultOptions(const ARun: TDuplicateRun; const ASettings: TAtlasPluginSettings): TAtlasDuplicateOptions;
+function DefaultOptions(const ARun: TDuplicateRun; const ASettings: TAtlasDesignerValues): TAtlasDuplicateOptions;
 var
   mPpi: Integer;
 begin
@@ -615,7 +614,8 @@ var
   mLayout: TAtlasDuplicateLayout;
   mGroups: TArray<TCopyGroup>;
 begin
-  if not TAtlasSettings.Current.DesignerDuplicateRow or not TAtlasDesignerAccess.Current(mEditor, mRun.Root) then
+  if not TAtlasDesignerSettings.Current.DesignerDuplicateRow or
+    not TAtlasDesignerAccess.Current(mEditor, mRun.Root) then
   begin
     Exit;
   end;
@@ -632,7 +632,7 @@ begin
   mRun.Kept.Add(mRun.Controls);
   mRun.Kept.Add(mRun.Others);
   mRun.Kept.Add(mRun.Controls[0].Parent);
-  mOptions := DefaultOptions(mRun, TAtlasSettings.Current);
+  mOptions := DefaultOptions(mRun, TAtlasDesignerSettings.Current);
   if not Ask(Self, mRun, mOptions) then
   begin
     Exit;

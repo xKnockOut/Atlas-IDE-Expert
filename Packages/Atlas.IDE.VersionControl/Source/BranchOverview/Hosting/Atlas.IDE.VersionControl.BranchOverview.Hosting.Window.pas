@@ -49,10 +49,9 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
@@ -179,15 +178,15 @@ end;
 
 class function TAtlasIdeBranchesWindow.Show: TAtlasBranchOverviewFrame;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasBranchOverviewValues;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasSettings.Stored.BranchesWindowPlaced) then
+  if Host.PresentBesideProjectManager(TAtlasBranchOverviewSettings.Stored.BranchesWindowPlaced) then
   begin
-    mNext := TAtlasSettings.Stored;
+    mNext := TAtlasBranchOverviewSettings.Stored;
     mNext.BranchesWindowPlaced := True;
-    TAtlasSettings.Update(mNext);
+    TAtlasBranchOverviewSettings.Update(mNext);
   end;
   Result := ExistingFrame;
 end;

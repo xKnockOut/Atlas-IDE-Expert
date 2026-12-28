@@ -99,9 +99,9 @@ uses
   ToolsAPI,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.IDE.Designer.Forms.Hosting.KeptComponents,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 const
@@ -131,7 +131,7 @@ begin
     Exit;
   end;
   // Ohne eigene Griffe links und oben: Alt beim Drücken zieht die Gegenkante.
-  if (ssAlt in AShift) and not TAtlasSettings.Current.DesignerMultiResizeLeftTopHandles then
+  if (ssAlt in AShift) and not TAtlasDesignerSettings.Current.DesignerMultiResizeLeftTopHandles then
   begin
     FEdge := TAtlasLayoutLogic.MultiResize.Opposite(FEdge);
   end;
@@ -158,7 +158,7 @@ begin
   mDrag.Dragged := FDragged;
   mDrag.Edge := FEdge;
   mDrag.Delta := ADelta;
-  mDrag.Mode := TAtlasLayoutLogic.MultiResize.ModeOf(TAtlasSettings.Current.DesignerMultiResizeMode);
+  mDrag.Mode := TAtlasLayoutLogic.MultiResize.ModeOf(TAtlasDesignerSettings.Current.DesignerMultiResizeMode);
   mDrag.Grid := 0;
   if not (ssAlt in AShift) then
   begin
@@ -232,7 +232,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasSettings.Current.DesignerMultiResize or not Active or not Application.Active then
+  if not TAtlasDesignerSettings.Current.DesignerMultiResize or not Active or not Application.Active then
   begin
     Hide;
     Exit;
@@ -392,7 +392,7 @@ begin
   Result := nil;
   SetLength(Result, Length(FControls) * (Ord(High(TAtlasResizeEdge)) + 1));
   mCount := 0;
-  mLeftTop := TAtlasSettings.Current.DesignerMultiResizeLeftTopHandles;
+  mLeftTop := TAtlasDesignerSettings.Current.DesignerMultiResizeLeftTopHandles;
   mHalf := Overlay.ScalePx(cHandleSize) div 2;
   for mIndex := 0 to High(FControls) do
   begin
@@ -484,7 +484,7 @@ end;
 
 class function TAtlasIdeMultiResize.Available(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.DesignerMultiResize;
+  Result := TAtlasDesignerSettings.From(ASettings).DesignerMultiResize;
 end;
 
 function TAtlasIdeMultiResize.Button: TAtlasDesignerButton;

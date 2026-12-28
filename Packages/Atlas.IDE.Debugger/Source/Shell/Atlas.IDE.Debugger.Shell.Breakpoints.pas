@@ -42,7 +42,6 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.EventBreak,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreak,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
@@ -54,6 +53,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Shell.BreakpointRulesGutter,
   Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint,
@@ -61,6 +61,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
+  Atlas.IDE.Debugger.Shell.Settings,
   Atlas.IDE.Base.Core.Modules.Contributions;
 
 const
@@ -89,7 +90,7 @@ end;
 
 function BreakpointCheckVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugCheckBreakpoints;
+  Result := TAtlasDebuggerShellSettings.Current.DebugCheckBreakpoints;
 end;
 
 function BreakpointSetsRunning: Boolean;
@@ -171,7 +172,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugBreakpointCheck',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugCheckBreakpoints;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugCheckBreakpoints;
     end,
     function: Boolean
     begin
@@ -181,7 +182,7 @@ end;
 
 function MethodBreakpointsVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugMethodBreakpoints;
+  Result := TAtlasDebuggerShellSettings.Current.DebugMethodBreakpoints;
 end;
 
 procedure StartMethodBreakpoints;
@@ -200,7 +201,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugMethodBreakpoints',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugMethodBreakpoints;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugMethodBreakpoints;
     end,
     function: Boolean
     begin
@@ -210,7 +211,7 @@ end;
 
 function InstanceBreakpointVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugInstanceBreakpoints;
+  Result := TAtlasDebuggerShellSettings.Current.DebugInstanceBreakpoints;
 end;
 
 procedure StartInstanceBreakpoints;
@@ -225,7 +226,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugInstanceBreakpoints',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugInstanceBreakpoints;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugInstanceBreakpoints;
     end,
     function: Boolean
     begin
@@ -235,7 +236,7 @@ end;
 
 function DataBreakpointVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugDataBreakpoints;
+  Result := TAtlasDebuggerShellSettings.Current.DebugDataBreakpoints;
 end;
 
 procedure StartDataBreakpoints;
@@ -250,7 +251,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugDataBreakpoints',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugDataBreakpoints;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugDataBreakpoints;
     end,
     function: Boolean
     begin
@@ -278,7 +279,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugRunTo',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugRunToClick;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugRunToClick;
     end,
     function: Boolean
     begin
@@ -292,7 +293,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugDragNextStatement',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugDragNextStatement;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugDragNextStatement;
     end,
     function: Boolean
     begin
@@ -302,7 +303,7 @@ end;
 
 function BreakpointsWindowVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugBreakpointsWindow;
+  Result := TAtlasDebuggerSettings.Current.DebugBreakpointsWindow;
 end;
 
 /// <summary>Haltepunktfenster (#863): Sitzung beobachten, Etiketten laden; aus = kein Fenster.</summary>
@@ -311,7 +312,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugBreakpointsWindow',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugBreakpointsWindow;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugBreakpointsWindow;
     end,
     function: Boolean
     begin
@@ -325,7 +326,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugBreakpointAnchors',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugBreakpointAnchors;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugBreakpointAnchors;
     end,
     function: Boolean
     begin
@@ -339,7 +340,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugBreakpointRules',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugBreakpointRules;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugBreakpointRules;
     end,
     function: Boolean
     begin
@@ -489,7 +490,7 @@ var
   mKey: TAtlasModuleKey;
 begin
   Result := nil;
-  if not TAtlasIdeSettings.Current.DebugRunToClick then
+  if not TAtlasDebuggerSettings.Current.DebugRunToClick then
   begin
     Exit;
   end;

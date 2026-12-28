@@ -127,13 +127,13 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Vcl.Controls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
@@ -528,7 +528,7 @@ end;
 
 class procedure TAtlasIdeDebugThreadsInSource.FreezeAtLine;
 begin
-  if not TAtlasSettings.Current.DebugThreadFreeze then
+  if not TAtlasDebuggerSettings.Current.DebugThreadFreeze then
   begin
     Exit;
   end;
@@ -557,7 +557,7 @@ end;
 
 class function TAtlasIdeDebugThreadsInSource.FreezeAvailable: Boolean;
 begin
-  Result := Started and TAtlasSettings.Current.DebugThreadFreeze;
+  Result := Started and TAtlasDebuggerSettings.Current.DebugThreadFreeze;
 end;
 
 class function TAtlasIdeDebugThreadsInSource.AnyFrozen: Boolean;

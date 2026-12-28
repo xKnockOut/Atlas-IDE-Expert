@@ -27,7 +27,6 @@ uses
   System.Generics.Collections,
   Vcl.Clipbrd,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.FalseAlarm.Contract,
   Atlas.IDE.Rules.FalseAlarm.Report,
@@ -37,11 +36,12 @@ uses
   Atlas.IDE.Rules.Patterns.Report,
   Atlas.IDE.Rules.Patterns.Apply,
   Atlas.IDE.Rules.Patterns.Hosting.Dialog,
-  Atlas.IDE.Rules.Shell.Services;
+  Atlas.IDE.Rules.Shell.Services,
+  Atlas.IDE.Rules.Shell.Settings;
 
 function PatternsEnabled: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.RuleChecksSuppressionPatterns;
+  Result := TAtlasRulesShellSettings.Current.RuleChecksSuppressionPatterns;
 end;
 
 function PatternsFetch(out AAnswer: string): string;

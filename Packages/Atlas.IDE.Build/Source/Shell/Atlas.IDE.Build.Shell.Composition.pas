@@ -36,7 +36,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Base.Foundation.BuildTools,
-  Atlas.IDE.Build.Shell.SettingsSection,
+  Atlas.IDE.Build.OpenBuild.Hosting.Settings,
+  Atlas.IDE.Build.Shell.SettingsParts,
   System.Types,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
@@ -44,7 +45,6 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Build.Events,
-  Atlas.IDE.Build.RunningProgram.Plan,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.OpenBuild.Contract,
@@ -256,7 +256,7 @@ begin
     TAtlasFeaturePart.When('OpenBuild',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.BuildOnOpen and
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasBuildOnOpenSettings.Current.BuildOnOpen and
           (TAtlasIdeHost.CompileEvents <> nil);
       end, OpenBuildStarted, StartOpenBuild, StopOpenBuild),
     // Projektaufgaben (#900): nur im normalen Start und solange tasks.enabled an ist.
@@ -271,8 +271,7 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel = TAtlasSafeLevel.Normal) and (TAtlasIdeHost.CompileEvents <> nil) and
-          (TAtlasRunningProgram.ModeOf(TAtlasIdeSettings.Current.BuildStopRunningProgram) <>
-          TAtlasStopRunningMode.Never);
+          TAtlasIdeRunningProgram.Wanted;
       end, RunningProgramStarted, StartRunningProgram, StopRunningProgram),
     // Startprofile (#575): nur im normalen Start und solange StartProfiles an ist; liest .atlas über TeamFile.
     TAtlasFeaturePart.When('StartProfiles',
@@ -284,7 +283,7 @@ begin
     TAtlasFeaturePart.When('CompilerSwitches',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildCompilerSwitches;
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and CompilerSwitchesWanted;
       end, CompilerSwitchesStarted, StartCompilerSwitches, StopCompilerSwitches),
     // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
     // Builds den Verlauf der letzten Builds, solange er läuft.
@@ -299,13 +298,6 @@ begin
   // Veraltete und fremde .dcu (#552).
   Result := Result + [TAtlasBuildShellCommands.DcuCheckPart(GScope)];
   Result := Result + TAtlasBuildShellProjectParts.Parts(GScope);
-end;
-
-/// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
-/// ausgeschaltet einstellen lässt.</summary>
-procedure ProvideSettingsSections;
-begin
-  TAtlasBuildSettingsSection.ProvideIn(GScope);
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -340,7 +332,7 @@ begin
   GScope.Provide(IAtlasBuildToolsSource, mRef);
   TAtlasBuildShellStartProfiles.UseTaskNames(ProjectTaskNames);
   GScope.Provide(IAtlasPaletteSourceProvider, mRef);
-  ProvideSettingsSections;
+  ProvideSettings(GScope);
   Result := True;
 end;
 

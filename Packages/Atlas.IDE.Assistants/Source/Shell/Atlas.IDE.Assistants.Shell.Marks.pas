@@ -27,11 +27,11 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Assistants.Access.Sessions,
   Atlas.IDE.Assistants.Access.EditMarks,
-  Atlas.IDE.Assistants.Shell.EditMarks;
+  Atlas.IDE.Assistants.Shell.EditMarks,
+  Atlas.IDE.Assistants.Shell.Settings;
 
 var
   GSessions: TAtlasAssistantSessions;
@@ -72,7 +72,7 @@ end;
 procedure MarksEdited(const AFileName: string; const AOrigin: TAtlasAssistantOrigin; const ABefore, AAfter: string;
   ASaved: Boolean);
 begin
-  if (GMarks = nil) or not TAtlasSettings.Current.AssistantsEditMarks then
+  if (GMarks = nil) or not TAtlasAssistantsShellSettings.Current.AssistantsEditMarks then
   begin
     Exit;
   end;

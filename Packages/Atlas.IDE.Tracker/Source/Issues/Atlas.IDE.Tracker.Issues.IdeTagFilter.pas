@@ -28,11 +28,11 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.TagAccess,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
-  Atlas.IDE.Tracker.Issues.QueryNarrowing;
+  Atlas.IDE.Tracker.Issues.QueryNarrowing,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 /// <summary>Gehört eines der Projekte AProjects zum Tracker ATarget?</summary>
 function Covers(AContext: TAtlasIdeIssuesContext; const AProjects: TArray<string>;
@@ -82,9 +82,9 @@ var
 begin
   Result := ShowsAlone(AContext, ATarget);
   // Ohne die Klappliste gilt immer „Automatisch“, eine Wahl bliebe ohne Wirkung.
-  if not Result and TAtlasSettings.Current.IssuesProjectPicker and FindChoice(AContext, ATarget, mKey) then
+  if not Result and TAtlasTrackerIssuesSettings.Current.IssuesProjectPicker and FindChoice(AContext, ATarget, mKey) then
   begin
-    mBefore := TAtlasSettings.Stored.IssuesWelcomeProject;
+    mBefore := TAtlasTrackerIssuesSettings.Stored.IssuesWelcomeProject;
     AContext.Selection.Choose(mKey);
     Result := ShowsAlone(AContext, ATarget);
     if not Result then

@@ -256,7 +256,8 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Tests.Testing.AssertLine,
   Atlas.IDE.Tests.Testing.CaseMatch,
-  Atlas.IDE.Tests.Testing.Durations;
+  Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Settings;
 
 { TAtlasTestTally }
 
@@ -336,7 +337,8 @@ class function TAtlasTestRun.ShouldRunAfterBuild(const ASettings: TAtlasPluginSe
   ABackground: Boolean; const ARequestedBy: string; AIsTestProgram: Boolean): Boolean;
 begin
   // build.zeroHints und build.warningsAsErrors stecken in ASucceeded (eine Bewertung, #530).
-  Result := ASettings.Enabled and ASettings.TestRun and ASettings.TestsAfterBuild and ASucceeded and
+  Result := ASettings.Enabled and ASettings.TestRun and TAtlasTestingSettings.From(ASettings).TestsAfterBuild and
+    ASucceeded and
     not ABackground and (ARequestedBy = '') and AIsTestProgram;
 end;
 

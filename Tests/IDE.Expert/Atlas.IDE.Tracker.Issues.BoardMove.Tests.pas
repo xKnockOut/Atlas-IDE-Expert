@@ -69,9 +69,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.ScriptedTracker.TestSupport;
+  Atlas.IDE.Tracker.Issues.ScriptedTracker.TestSupport,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 const
   /// <summary>Spalten in SampleBoard.</summary>
@@ -132,7 +132,7 @@ procedure TAtlasIdeBoardMoveTests.DontAskAgain;
 begin
   FBench.Window.DontAsk := True;
   Drag;
-  Assert.IsFalse(TAtlasSettings.Current.IssuesBoardConfirmMove);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.Current.IssuesBoardConfirmMove);
   Drag;
   Assert.AreEqual(1, FBench.Window.Asked);
 end;

@@ -262,7 +262,7 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts;
 
 /// <summary>Ergebnis eines Schreibens fürs Protokoll, ohne Kennung und Inhalt.</summary>
@@ -416,7 +416,7 @@ end;
 
 class function TAtlasIdeIssueReactions.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesReactions;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesReactions;
 end;
 
 function TAtlasIdeIssueReactions.View: IAtlasIssueReactionsView;

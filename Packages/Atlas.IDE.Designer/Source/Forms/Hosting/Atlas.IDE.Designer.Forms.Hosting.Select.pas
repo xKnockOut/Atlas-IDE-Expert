@@ -19,6 +19,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Contract.Similar,
   Atlas.IDE.Designer.Forms.Hosting.SelectionSets,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
@@ -37,7 +38,7 @@ type
     procedure AddHandlers(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer;
       AScope: TAtlasSimilarScope);
     procedure AddSimilar(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer;
-      const ASettings: TAtlasPluginSettings);
+      const ASettings: TAtlasDesignerValues);
     /// <summary>Hinweis zum Erweitern der Auswahl am Ende des Menüs.</summary>
     procedure AddNote;
     /// <summary>Klick auf einen Eintrag: wählt die Treffer, mit Umschalt zusätzlich.</summary>
@@ -101,10 +102,10 @@ begin
   end;
 end;
 
-function ScopeOf(const ASettings: TAtlasPluginSettings): TAtlasSimilarScope;
+function ScopeOf(const ASettings: TAtlasDesignerValues): TAtlasSimilarScope;
 begin
   Result := TAtlasSimilarScope.Form;
-  if SameText(ASettings.DesignerSelectScope, TAtlasPluginSettings.cDesignerScopeParent) then
+  if SameText(ASettings.DesignerSelectScope, TAtlasDesignerSettings.cDesignerScopeParent) then
   begin
     Result := TAtlasSimilarScope.Parent;
   end;
@@ -151,7 +152,7 @@ end;
 
 /// <summary>Einträge „Gleiche auswählen“ zum Bezug AReference.</summary>
 procedure TAtlasIdeDesignerSelect.AddSimilar(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer;
-  const ASettings: TAtlasPluginSettings);
+  const ASettings: TAtlasDesignerValues);
 var
   mScope: TAtlasSimilarScope;
 begin
@@ -299,6 +300,7 @@ end;
 
 procedure TAtlasIdeDesignerSelect.Popup(const APoint: TPoint);
 var
+  mDesigner: TAtlasDesignerValues;
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
   mItems: TArray<TAtlasSimilarItem>;
@@ -306,12 +308,13 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
+  mDesigner := TAtlasDesignerSettings.From(mSettings);
   if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
   mReference := -1;
-  if mSettings.DesignerSelectSimilar then
+  if mDesigner.DesignerSelectSimilar then
   begin
     mItems := ItemsOf(mRoot, TAtlasDesignerAccess.FormText(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor)),
       TAtlasDesignerAccess.Selection(mEditor, mRoot));
@@ -326,7 +329,7 @@ begin
   FHits := nil;
   if mReference >= 0 then
   begin
-    AddSimilar(mItems, mReference, mSettings);
+    AddSimilar(mItems, mReference, mDesigner);
     FMenu.Items.Add(NewLine);
   end;
   // Auswahlsätze (#739) gehen auch ohne Auswahl: wiederherstellen.

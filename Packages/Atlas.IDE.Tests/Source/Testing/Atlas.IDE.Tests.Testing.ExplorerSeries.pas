@@ -64,12 +64,11 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Series,
   Atlas.IDE.Tests.Testing.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch,
-  Atlas.IDE.Tests.Testing.Contract.Traces;
+  Atlas.IDE.Tests.Testing.Contract.Traces,
+  Atlas.IDE.Tests.Testing.Settings;
 
 type
   /// <summary>Gewählte Knoten als Serie (#1782) der Art AKind; False ohne Auswahl.</summary>
@@ -219,11 +218,11 @@ end;
 /// <summary>Schaltet tests.failedFirst (#2401) um; der Lauf danach plant je nach Stand neu.</summary>
 procedure ToggleFailedFirst;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasTestingValues;
 begin
-  mNext := TAtlasSettings.Stored;
+  mNext := TAtlasTestingSettings.Stored;
   mNext.TestsFailedFirst := not mNext.TestsFailedFirst;
-  TAtlasSettings.Update(mNext);
+  TAtlasTestingSettings.Update(mNext);
 end;
 
 /// <summary>Abbrechen und Laufzustand im Menü: Zuerst endet der Rest eines geteilten Laufs (ATests.Report, #2401),
@@ -292,7 +291,7 @@ begin
   AHandlers.Bisect :=
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.TestsBisect;
+      Result := TAtlasTestingSettings.Current.TestsBisect;
     end;
 end;
 
@@ -337,7 +336,7 @@ begin
   Result.FailedFirst :=
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.TestsFailedFirst;
+      Result := TAtlasTestingSettings.Current.TestsFailedFirst;
     end;
 end;
 

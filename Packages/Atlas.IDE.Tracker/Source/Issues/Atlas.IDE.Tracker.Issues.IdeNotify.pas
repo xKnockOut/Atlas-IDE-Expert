@@ -196,10 +196,10 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Tracker.Issues.NotifyHistory,
   Atlas.IDE.Tracker.Issues.NotifyPlan,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.NoticeText,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.IssueNotify,
   Atlas.Plugin.Diagnostics.UserIdle;
 
@@ -601,7 +601,7 @@ function PollOf(const AConnection: TAtlasTrackerNotifyConnection;
   const ASchedule: TAtlasTrackerNotifySchedule): TAtlasTrackerPoll;
 begin
   Result := TAtlasTrackerPoll.Create(AConnection.Since, AConnection.Me,
-    TAtlasIssueNotifyNames.Parse(TAtlasSettings.Current.IssuesNotifyScope));
+    TAtlasIssueNotifyNames.Parse(TAtlasTrackerIssuesSettings.Current.IssuesNotifyScope));
   Result.LastModified := AConnection.LastModified;
   Result.Language := AConnection.Language;
   Result.PollSeconds := ASchedule.PollSeconds;
@@ -641,7 +641,7 @@ begin
       end;
       mSchedule := ScheduleOf(mJob.Id);
       if TAtlasNotifyPlan.IsDue(mSchedule, AOnDemand, mActive, mNowMs,
-        TAtlasSettings.Current.IssuesNotifyIntervalMinutes) then
+        TAtlasTrackerIssuesSettings.Current.IssuesNotifyIntervalMinutes) then
       begin
         mJob.Provider := FHooks.Provider(mTarget.Provider);
       end;
@@ -786,7 +786,7 @@ begin
     begin
       mOwner.FHistory.PicturesChanged;
     end);
-  FHistory.Apply(TAtlasSettings.Current.IssuesNotifyHistoryDays);
+  FHistory.Apply(TAtlasTrackerIssuesSettings.Current.IssuesNotifyHistoryDays);
   FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
     procedure
     begin
@@ -817,7 +817,7 @@ begin
   begin
     Exit;
   end;
-  FHistory.Apply(TAtlasSettings.Current.IssuesNotifyHistoryDays);
+  FHistory.Apply(TAtlasTrackerIssuesSettings.Current.IssuesNotifyHistoryDays);
   Poll(False);
 end;
 
@@ -936,7 +936,8 @@ end;
 
 class function TAtlasIdeIssueNotify.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesNotify and (TAtlasSettings.Current.IssuesNotifyScope <> '');
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesNotify and
+    (TAtlasTrackerIssuesSettings.Current.IssuesNotifyScope <> '');
 end;
 
 end.

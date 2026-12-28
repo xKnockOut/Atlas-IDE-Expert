@@ -244,6 +244,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Contract.Files,
@@ -537,8 +538,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesPreviewFields := AFields;
-  mSettings.IssuesPreviewHiddenFields := AHidden;
+  PutSetting(mSettings, 'IssuesPreviewFields', AFields);
+  PutSetting(mSettings, 'IssuesPreviewHiddenFields', AHidden);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

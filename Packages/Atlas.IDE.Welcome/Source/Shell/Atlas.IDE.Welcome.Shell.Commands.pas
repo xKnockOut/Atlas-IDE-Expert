@@ -282,7 +282,7 @@ end;
 /// je sichtbarem Bereich eins.</summary>
 function WantedPlugins(const ACurrent: TAtlasPluginSettings; AIdePage: Boolean): TArray<string>;
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mSection: TAtlasWelcomeSection;
   mSections: TArray<string>;
 begin
@@ -695,7 +695,7 @@ end;
 
 procedure TAtlasIdeWelcome.SetLayout(const AValue: string);
 var
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mNext: TAtlasPluginSettings;
 begin
   mNext := TAtlasSettings.Stored;
@@ -706,7 +706,7 @@ begin
     Exit;
   end;
   mWelcome.WelcomePageLayout := AValue;
-  mWelcome.StoreIn(mNext);
+  TAtlasWelcomeSettings.StoreIn(mWelcome, mNext);
   // Update meldet OnChanged; die Komposition ruft daraufhin Sync.
   TAtlasSettings.Update(mNext);
 end;

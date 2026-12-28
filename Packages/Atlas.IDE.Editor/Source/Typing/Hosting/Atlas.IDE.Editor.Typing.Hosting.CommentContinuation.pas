@@ -40,6 +40,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
+  Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.Text.Lines;
 
 const
@@ -131,15 +132,15 @@ end;
 
 class function TAtlasIdeCommentContinuation.Enabled: Boolean;
 begin
-  Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.ContinueComments;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasTypingSettings.Current.ContinueComments;
 end;
 
 class function TAtlasIdeCommentContinuation.Options: TAtlasCommentOptions;
 begin
   Result := TAtlasCommentOptions.Defaults;
-  Result.LineComments := TAtlasEditorSettings.Current.ContinueCommentsLineComments;
-  Result.Lists := TAtlasEditorSettings.Current.ContinueCommentsLists;
-  Result.BlockPrefix := TAtlasEditorSettings.Current.ContinueCommentsBlockPrefix;
+  Result.LineComments := TAtlasTypingSettings.Current.ContinueCommentsLineComments;
+  Result.Lists := TAtlasTypingSettings.Current.ContinueCommentsLists;
+  Result.BlockPrefix := TAtlasTypingSettings.Current.ContinueCommentsBlockPrefix;
 end;
 
 end.

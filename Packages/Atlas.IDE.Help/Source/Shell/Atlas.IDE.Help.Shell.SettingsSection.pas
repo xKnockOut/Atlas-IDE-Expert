@@ -24,7 +24,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Help.Topics.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts;
 
@@ -41,7 +41,7 @@ begin
   Choice('help.source', TAtlasHelpStrings.Text(TAtlasHelpTextId.SettingsHelpSource),
     [TAtlasHelpStrings.Text(TAtlasHelpTextId.SettingsHelpOnline),
     TAtlasHelpStrings.Text(TAtlasHelpTextId.SettingsHelpLocal)],
-    [TAtlasPluginSettings.cHelpSourceOnline, TAtlasPluginSettings.cHelpSourceLocal]);
+    [TAtlasHelpShellSettings.cHelpSourceOnline, TAtlasHelpShellSettings.cHelpSourceLocal]);
   // Fenster „Atlas-Doku“ (#2430); Reihenfolge wie die Werte von help.docBrowser.visibility.
   Switch('help.docBrowser', DocText(TAtlasDocBrowserTextId.SettingsDocBrowser));
   Switch('help.docBrowser.linkWithEditor', DocText(TAtlasDocBrowserTextId.SettingsLinkWithEditor));

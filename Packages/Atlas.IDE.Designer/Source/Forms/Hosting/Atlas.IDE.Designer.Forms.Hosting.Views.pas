@@ -77,7 +77,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Designer.Forms.Hosting.Pulse;
+  Atlas.IDE.Designer.Forms.Hosting.Pulse,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 { TAtlasIdeDesignerViews }
 
@@ -110,13 +111,15 @@ end;
 
 function TAtlasIdeDesignerViews.Buttons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
 var
+  mDesigner: TAtlasDesignerValues;
   mAll: TArray<TAtlasDesignerButton>;
   mButton: TAtlasDesignerButton;
 begin
+  mDesigner := TAtlasDesignerSettings.From(ASettings);
   Result := nil;
-  mAll := [FMeasure.Button(ASettings), FResize.Button(ASettings), FScale.Button(ASettings),
-    FNames.Button(ASettings), FStructure.Button(ASettings), FBindings.Button(ASettings),
-    FExtract.Button(ASettings), FEvents.Button(ASettings)];
+  mAll := [FMeasure.Button(mDesigner), FResize.Button(mDesigner), FScale.Button(mDesigner),
+    FNames.Button(mDesigner), FStructure.Button(mDesigner), FBindings.Button(mDesigner),
+    FExtract.Button(mDesigner), FEvents.Button(mDesigner)];
   for mButton in mAll do
   begin
     if mButton.Id <> '' then

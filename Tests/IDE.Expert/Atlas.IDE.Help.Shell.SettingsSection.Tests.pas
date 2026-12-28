@@ -32,6 +32,8 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Help.DocBrowser.Hosting.Settings,
+  Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Help.Shell.SettingsSection;
 
 { THelpSettingsSectionTests }
@@ -61,7 +63,7 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.HelpEnabled, 'abschaltbar');
-    Assert.AreEqual(TAtlasPluginSettings.cHelpSourceLocal, mSaved.HelpSource);
+    Assert.AreEqual(TAtlasHelpShellSettings.cHelpSourceLocal, TAtlasHelpShellSettings.From(mSaved).HelpSource);
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'HelpEnabled').Checked);
@@ -73,6 +75,7 @@ end;
 
 procedure THelpSettingsSectionTests.DocBrowserRoundTrip;
 var
+  mBrowser: TAtlasDocBrowserValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -88,9 +91,10 @@ begin
     ChoiceOf(mPage, 'HelpDocBrowserMembers').Choice := 1;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.HelpDocBrowser, 'abschaltbar');
-    Assert.IsTrue(mSaved.HelpDocBrowserLinkWithEditor);
-    Assert.AreEqual(TAtlasPluginSettings.cDocVisibilityPublic, mSaved.HelpDocBrowserVisibility);
+    mBrowser := TAtlasDocBrowserSettings.From(mSaved);
+    Assert.IsFalse(mBrowser.HelpDocBrowser, 'abschaltbar');
+    Assert.IsTrue(mBrowser.HelpDocBrowserLinkWithEditor);
+    Assert.AreEqual(TAtlasDocBrowserSettings.cDocVisibilityPublic, mBrowser.HelpDocBrowserVisibility);
   finally
     mPage.Free;
   end;

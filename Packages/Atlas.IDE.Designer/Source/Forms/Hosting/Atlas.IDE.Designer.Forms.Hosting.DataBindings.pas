@@ -31,13 +31,13 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.ExtCtrls,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Contract.DataBindings,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.BindingBar,
   Atlas.ToolsApi.EditorBars.Host,
   Atlas.IDE.Designer.Forms.Hosting.PaletteImages,
-  Atlas.IDE.Designer.Forms.Hosting.OpenWatch;
+  Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasIdeDataBindings = class
@@ -71,7 +71,7 @@ type
     constructor Create;
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
-    function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+    function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
     /// <summary>Klick: Leiste ein- bzw. ausschalten.</summary>
     procedure Toggle;
     /// <summary>Übernimmt die Farben des IDE-Themas in die Leisten.</summary>
@@ -459,7 +459,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDataBindings.Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+function TAtlasIdeDataBindings.Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
 begin
   if not ASettings.DesignerDataBindings then
   begin

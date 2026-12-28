@@ -79,8 +79,8 @@ uses
   System.JSON,
   Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Rules.BulkFix.Settings,
   Atlas.IDE.Rules.BulkFix.Texts;
 
 const
@@ -211,7 +211,7 @@ end;
 
 function TAtlasIdeRulesBulkFix.CanFixAll: Boolean;
 begin
-  Result := TAtlasSettings.Current.FixBulk;
+  Result := TAtlasBulkFixSettings.Current.FixBulk;
 end;
 
 procedure TAtlasIdeRulesBulkFix.FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
@@ -272,14 +272,14 @@ end;
 class function TAtlasIdeRulesBulkFix.FixBaseline(const AServices: TAtlasBulkFixServices; const ARules,
   AFiles: TArray<string>; const ADone: TAtlasBulkFixDone): Boolean;
 begin
-  Result := TAtlasSettings.Current.FixBulk and Assigned(AServices.Ask) and
+  Result := TAtlasBulkFixSettings.Current.FixBulk and Assigned(AServices.Ask) and
     AServices.Ask(TAtlasBulkFixPreview.cCommand, TAtlasBulkFixPreview.ArgumentsJson(ARules, AFiles, True),
       cFixTimeoutMs, FixAnswer(AServices, string.Join(', ', ARules), ADone));
 end;
 
 function TAtlasIdeRulesBulkFix.CanFixMessages: Boolean;
 begin
-  Result := TAtlasSettings.Current.FixCompilerBulk;
+  Result := TAtlasBulkFixSettings.Current.FixCompilerBulk;
 end;
 
 procedure TAtlasIdeRulesBulkFix.ScanMessages(const AFindings: TArray<TAtlasFinding>;

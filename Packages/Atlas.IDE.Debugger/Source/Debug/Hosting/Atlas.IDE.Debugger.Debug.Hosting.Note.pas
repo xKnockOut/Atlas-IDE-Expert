@@ -55,12 +55,12 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.IOUtils,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Report,
   Atlas.IDE.Debugger.Debug.Hosting.NoteTexts;
 
@@ -150,7 +150,7 @@ begin
     begin
       mMarkdown := TAtlasDebugNoteSlot.Get.NoteMarkdown(mData, TAtlasIdeDebugReport.NoteTexts);
       Clipboard.AsText := mMarkdown;
-      if not TAtlasSettings.Current.DebugNoteSaveFile or (mData.Project = '') then
+      if not TAtlasDebuggerSettings.Current.DebugNoteSaveFile or (mData.Project = '') then
       begin
         Say(TAtlasNoteStrings.Text(TAtlasNoteTextId.NoteCopied));
         Exit;

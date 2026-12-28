@@ -86,12 +86,19 @@ uses
   Vcl.ComCtrls,
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Vcl.Options.Group,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.Tree,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
   Atlas.IDE.Base.Settings.Hosting.Texts,
-  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Editor.Gutter.Hosting.Settings,
+  Atlas.IDE.Editor.Hover.Hosting.Settings,
+  Atlas.IDE.Editor.Overview.Hosting.Settings,
+  Atlas.IDE.Editor.Structure.Hosting.Settings,
+  Atlas.IDE.Editor.Structure.Settings,
+  Atlas.IDE.Editor.Toolbar.Hosting.Settings;
 
 { TEditorViewSectionTests }
 
@@ -110,17 +117,18 @@ end;
 
 procedure TEditorViewSectionTests.HoverAndPairsRoundTrip;
 var
+  mStructure: TAtlasStructureValues;
   mPage: TAtlasSettingsPage;
   mSettings, mSaved: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.HoverTooltip := False;
-  mSettings.HoverProblemActions := False;
+  PutSetting(mSettings, 'HoverProblemActions', False);
   mSettings.XmlDocExpand := 'collapsed';
   mSettings.XmlDocMaxLines := 7;
   mSettings.PairOwners := False;
-  mSettings.PairGuideWidth := 3;
-  mSettings.PairGuideOpacity := 70;
+  PutSetting(mSettings, 'PairGuideWidth', 3);
+  PutSetting(mSettings, 'PairGuideOpacity', 70);
   mSettings.NestedRoutines := 'outer';
   mSettings.NestedRoutineBand := True;
   mPage := TAtlasSettingsPage.Create(nil);
@@ -129,16 +137,17 @@ begin
     Assert.IsFalse(CheckOf(mPage, 'HoverProblemActions').Checked, 'Hover-Aktionen geladen');
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
+    mStructure := TAtlasStructureSettings.From(mSaved);
   finally
     mPage.Free;
   end;
   Assert.IsFalse(mSaved.HoverTooltip);
-  Assert.IsFalse(mSaved.HoverProblemActions, 'Hover-Aktionen gespeichert');
+  Assert.IsFalse(TAtlasHoverSettings.From(mSaved).HoverProblemActions, 'Hover-Aktionen gespeichert');
   Assert.AreEqual('collapsed', mSaved.XmlDocExpand);
   Assert.AreEqual(7, mSaved.XmlDocMaxLines);
   Assert.IsFalse(mSaved.PairOwners);
-  Assert.AreEqual(3, mSaved.PairGuideWidth);
-  Assert.AreEqual(70, mSaved.PairGuideOpacity);
+  Assert.AreEqual(3, mStructure.PairGuideWidth);
+  Assert.AreEqual(70, mStructure.PairGuideOpacity);
   Assert.AreEqual('outer', mSaved.NestedRoutines, 'Färbung lokaler Routinen (#1788)');
   Assert.IsTrue(mSaved.NestedRoutineBand, 'Band lokaler Routinen (#1788)');
 end;
@@ -184,9 +193,9 @@ begin
     Assert.IsFalse(mSaved.DimUnusedUses);
     Assert.IsFalse(mSaved.HighlightMovableUses);
     Assert.IsTrue(mSaved.GutterColumn);
-    Assert.IsTrue(mSaved.GutterColumnProblems);
-    Assert.IsFalse(mSaved.GutterColumnCodeActions);
-    Assert.IsFalse(mSaved.GutterColumnOverrides);
+    Assert.IsTrue(TAtlasGutterColumnSettings.From(mSaved).GutterColumnProblems);
+    Assert.IsFalse(TAtlasGutterColumnSettings.From(mSaved).GutterColumnCodeActions);
+    Assert.IsFalse(TAtlasGutterColumnSettings.From(mSaved).GutterColumnOverrides);
     Assert.IsTrue(mSaved.SelectionMatches);
     Assert.AreEqual(4, mSaved.SelectionMatchesMinLength);
     Assert.IsFalse(mSaved.SelectionMatchesCaseSensitive);
@@ -219,8 +228,8 @@ begin
     EditOf(mPage, 'StickyScrollMaxLines').Text := '2';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.StickyScroll);
-    Assert.AreEqual(2, mSaved.StickyScrollMaxLines);
+    Assert.IsTrue(TAtlasStructureSettings.From(mSaved).StickyScroll);
+    Assert.AreEqual(2, TAtlasStructureSettings.From(mSaved).StickyScrollMaxLines);
     // Was der Kopf zeigt: je Art ein Schalter.
     Assert.IsTrue(CheckOf(mPage, 'StickyScrollTypes').Checked and CheckOf(mPage, 'StickyScrollRoutines').Checked);
     Assert.IsFalse(CheckOf(mPage, 'StickyScrollTry').Checked);
@@ -229,12 +238,12 @@ begin
     CheckOf(mPage, 'StickyScrollWith').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.StickyScrollTypes);
-    Assert.IsFalse(mSaved.StickyScrollRoutines);
-    Assert.IsFalse(mSaved.StickyScrollLoops);
-    Assert.IsTrue(mSaved.StickyScrollTry);
-    Assert.IsFalse(mSaved.StickyScrollCase);
-    Assert.IsTrue(mSaved.StickyScrollWith);
+    Assert.IsTrue(TAtlasStickyLinesSettings.From(mSaved).StickyScrollTypes);
+    Assert.IsFalse(TAtlasStickyLinesSettings.From(mSaved).StickyScrollRoutines);
+    Assert.IsFalse(TAtlasStickyLinesSettings.From(mSaved).StickyScrollLoops);
+    Assert.IsTrue(TAtlasStickyLinesSettings.From(mSaved).StickyScrollTry);
+    Assert.IsFalse(TAtlasStickyLinesSettings.From(mSaved).StickyScrollCase);
+    Assert.IsTrue(TAtlasStickyLinesSettings.From(mSaved).StickyScrollWith);
   finally
     mPage.Free;
   end;
@@ -242,6 +251,7 @@ end;
 
 procedure TEditorViewSectionTests.EditorToolbarRoundTrip;
 var
+  mToolbar: TAtlasEditorToolbarValues;
   mPage: TAtlasSettingsPage;
   mSettings, mSaved: TAtlasPluginSettings;
 begin
@@ -250,17 +260,18 @@ begin
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(mSettings);
-    Assert.AreEqual(mSettings.EditorToolbarItems, FSection.ToolbarItemsEdit.Text);
+    Assert.AreEqual(TAtlasEditorToolbarSettings.From(mSettings).EditorToolbarItems, FSection.ToolbarItemsEdit.Text);
     Assert.AreEqual(0, FSection.ToolbarPositionBox.Choice);
     Assert.IsNotNull(FSection.ToolbarCustomizeButton);
     FSection.ToolbarPositionBox.Choice := 2;
     FSection.ToolbarItemsEdit.Text := ' Atlas.NavBack , | , | ';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual('inBreadcrumbs', mSaved.EditorToolbarPosition);
-    Assert.AreEqual('Atlas.NavBack', mSaved.EditorToolbarItems);
-    Assert.IsTrue(mSaved.EditorToolbar);
-    Assert.IsTrue(mSaved.EditorToolbarReturnButton);
+    mToolbar := TAtlasEditorToolbarSettings.From(mSaved);
+    Assert.AreEqual('inBreadcrumbs', mToolbar.EditorToolbarPosition);
+    Assert.AreEqual('Atlas.NavBack', mToolbar.EditorToolbarItems);
+    Assert.IsTrue(mToolbar.EditorToolbar);
+    Assert.IsTrue(mToolbar.EditorToolbarReturnButton);
   finally
     mPage.Free;
   end;
@@ -349,8 +360,8 @@ begin
   try
     mSettings := TAtlasPluginSettings.Defaults;
     mSettings.ExperimentalEnabled := True;
-    mSettings.Minimap := True;
-    mSettings.MinimapWidth := 90;
+    PutSetting(mSettings, 'Minimap', True);
+    PutSetting(mSettings, 'MinimapWidth', 90);
     mPage.LoadFrom(mSettings);
     mFrame := mPage.FrameOf('Minimap');
     Assert.IsNotNull(mFrame, 'Minikarte hat einen Rahmen');
@@ -365,7 +376,7 @@ begin
     Assert.IsTrue(mPage.SheetGray(mPage.NodeSheet('editor.minimap')), 'Knoten grau');
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual(90, mSaved.MinimapWidth, 'Wert bleibt erhalten');
+    Assert.AreEqual(90, TAtlasOverviewSettings.From(mSaved).MinimapWidth, 'Wert bleibt erhalten');
     CheckOf(mPage, 'Minimap').Checked := True;
     Assert.IsTrue(ChoiceOf(mPage, 'MinimapRender').Enabled and EditOf(mPage, 'MinimapWidth').Enabled,
       'wieder frei');
@@ -397,7 +408,7 @@ begin
   try
     mSettings := TAtlasPluginSettings.Defaults;
     mSettings.ExperimentalEnabled := True;
-    mSettings.StickyScroll := True;
+    PutSetting(mSettings, 'StickyScroll', True);
     mPage.LoadFrom(mSettings);
     mFrame := mPage.FrameOf('StickyScroll');
     Assert.IsNotNull(mFrame);
@@ -430,7 +441,7 @@ begin
   try
     mSettings := TAtlasPluginSettings.Defaults;
     mSettings.ExperimentalEnabled := True;
-    mSettings.Minimap := True;
+    PutSetting(mSettings, 'Minimap', True);
     mPage.LoadFrom(mSettings);
     mMirror := mPage.OverviewMirror('Minimap');
     Assert.IsNotNull(mMirror);
@@ -497,7 +508,7 @@ begin
     mPage.Align := alClient;
     mSettings := TAtlasPluginSettings.Defaults;
     mSettings.ExperimentalEnabled := True;
-    mSettings.Minimap := True;
+    PutSetting(mSettings, 'Minimap', True);
     mPage.LoadFrom(mSettings);
     mHost.Show;
     mMirror := mPage.OverviewMirror('Minimap');
@@ -533,7 +544,7 @@ begin
     mPage.HandleNeeded;
     mSettings := TAtlasPluginSettings.Defaults;
     mSettings.ExperimentalEnabled := True;
-    mSettings.Minimap := True;
+    PutSetting(mSettings, 'Minimap', True);
     mPage.LoadFrom(mSettings);
     mMinimap := mPage.NodeSheet('editor.minimap');
     mPage.Filter.Choice := 2;
@@ -548,8 +559,9 @@ begin
     mPage.ResetPage;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual(TAtlasPluginSettings.Defaults.MinimapWidth, mSaved.MinimapWidth, 'zurückgesetzt');
-    Assert.AreEqual(7, mSaved.StickyScrollMaxLines, 'anderer Unterpunkt bleibt');
+    Assert.AreEqual(TAtlasOverviewSettings.Defaults.MinimapWidth, TAtlasOverviewSettings.From(mSaved).MinimapWidth,
+      'zurückgesetzt');
+    Assert.AreEqual(7, TAtlasStructureSettings.From(mSaved).StickyScrollMaxLines, 'anderer Unterpunkt bleibt');
     Assert.IsTrue(mSaved.ExperimentalEnabled);
   finally
     mHost.Free;

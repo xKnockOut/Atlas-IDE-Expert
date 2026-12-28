@@ -38,12 +38,12 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom,
-  Atlas.IDE.BuildPipeline.Shell.ReleaseSummary;
+  Atlas.IDE.BuildPipeline.Shell.ReleaseSummary,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 var
   GScope: IAtlasModuleScope;
@@ -102,10 +102,10 @@ end;
 
 class procedure TAtlasPipelineSbom.Apply(var AOptions: TAtlasReleaseOptions);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasPipelineShellValues;
 begin
   AOptions.SbomProblems := nil;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasPipelineShellSettings.Current;
   if not TAtlasBuildPipelineSettings.SbomIsOn(mSettings.ReleaseSbom) or
     not TAtlasReleaseChecks.Parse(mSettings.ReleaseChecks).Items[TAtlasReleaseCheck.Sbom].Enabled then
   begin
@@ -124,7 +124,7 @@ var
   mOptions: TAtlasReleaseOptions;
   mFolder: string;
 begin
-  if not TAtlasBuildPipelineSettings.SbomIsOn(TAtlasSettings.Current.ReleaseSbom) then
+  if not TAtlasBuildPipelineSettings.SbomIsOn(TAtlasPipelineShellSettings.Current.ReleaseSbom) then
   begin
     Exit;
   end;

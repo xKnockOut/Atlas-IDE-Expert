@@ -96,8 +96,10 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.SelectionBar,
   Atlas.IDE.Designer.Shell.SettingsSection;
 
@@ -138,12 +140,13 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.EditorDesignerBar, 'abschaltbar');
-    Assert.AreEqual(TAtlasPluginSettings.cDesignerSearchPopup, mSaved.DesignerSearchStyle);
+    Assert.AreEqual(TAtlasDesignerSettings.cDesignerSearchPopup,
+      TAtlasDesignerSettings.From(mSaved).DesignerSearchStyle);
     Assert.AreEqual(0, mSaved.DesignerSearchKey, 'leer = keine Taste');
-    Assert.IsFalse(mSaved.DesignerTabOrderClick);
-    Assert.IsTrue(mSaved.DesignerTabOrderOverlay);
-    Assert.IsTrue(mSaved.DesignerTabOrderPaths);
-    Assert.IsTrue(mSaved.DesignerAlign);
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerTabOrderClick);
+    Assert.IsTrue(TAtlasDesignerSettings.From(mSaved).DesignerTabOrderOverlay);
+    Assert.IsTrue(TAtlasDesignerSettings.From(mSaved).DesignerTabOrderPaths);
+    Assert.IsTrue(TAtlasDesignerSettings.From(mSaved).DesignerAlign);
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'EditorDesignerBar').Checked);
@@ -156,6 +159,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.MeasureRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -168,8 +172,9 @@ begin
     CheckOf(mPage, 'DesignerMeasureAltKey').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerMeasureDistances, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerMeasureAltKey, 'abschaltbar');
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerMeasureDistances, 'abschaltbar');
+    Assert.IsFalse(mDesigner.DesignerMeasureAltKey, 'abschaltbar');
   finally
     mPage.Free;
   end;
@@ -177,6 +182,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.ResizePreviewRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -191,9 +197,10 @@ begin
     CheckOf(mPage, 'DesignerResizePreviewShowAnchors').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerResizePreview, 'abschaltbar');
-    Assert.AreEqual('800x600', mSaved.DesignerResizePreviewSizes);
-    Assert.IsFalse(mSaved.DesignerResizePreviewShowAnchors);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerResizePreview, 'abschaltbar');
+    Assert.AreEqual('800x600', mDesigner.DesignerResizePreviewSizes);
+    Assert.IsFalse(mDesigner.DesignerResizePreviewShowAnchors);
   finally
     mPage.Free;
   end;
@@ -201,6 +208,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.ScalePreviewRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -217,10 +225,11 @@ begin
     EditOf(mPage, 'DesignerLongTextFactor').Text := '50';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerScalePreview, 'abschaltbar');
-    Assert.AreEqual('100, 150', mSaved.DesignerScalePreviewLevels);
-    Assert.AreEqual('1280x720', mSaved.DesignerScalePreviewScreens);
-    Assert.AreEqual(50, mSaved.DesignerLongTextFactor);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerScalePreview, 'abschaltbar');
+    Assert.AreEqual('100, 150', mDesigner.DesignerScalePreviewLevels);
+    Assert.AreEqual('1280x720', mDesigner.DesignerScalePreviewScreens);
+    Assert.AreEqual(50, mDesigner.DesignerLongTextFactor);
   finally
     mPage.Free;
   end;
@@ -228,6 +237,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.NameSuggestRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -246,11 +256,12 @@ begin
     EditOf(mPage, 'DesignerNameSuggestPrefixes').Text := 'TButton=cmd';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerNameSuggest, 'abschaltbar');
-    Assert.AreEqual('label, caption', mSaved.DesignerNameSuggestSources);
-    Assert.AreEqual('remove', mSaved.DesignerNameSuggestUmlauts);
-    Assert.IsFalse(mSaved.DesignerNameSuggestRenameHandlers);
-    Assert.AreEqual('TButton=cmd', mSaved.DesignerNameSuggestPrefixes);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerNameSuggest, 'abschaltbar');
+    Assert.AreEqual('label, caption', mDesigner.DesignerNameSuggestSources);
+    Assert.AreEqual('remove', mDesigner.DesignerNameSuggestUmlauts);
+    Assert.IsFalse(mDesigner.DesignerNameSuggestRenameHandlers);
+    Assert.AreEqual('TButton=cmd', mDesigner.DesignerNameSuggestPrefixes);
   finally
     mPage.Free;
   end;
@@ -258,6 +269,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.StructureRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -272,9 +284,10 @@ begin
     CheckOf(mPage, 'DesignerStructureReparent').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.DesignerStructure);
-    Assert.IsTrue(mSaved.DesignerStructureHideOnForm);
-    Assert.IsFalse(mSaved.DesignerStructureReparent);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsTrue(mDesigner.DesignerStructure);
+    Assert.IsTrue(mDesigner.DesignerStructureHideOnForm);
+    Assert.IsFalse(mDesigner.DesignerStructureReparent);
   finally
     mPage.Free;
   end;
@@ -292,7 +305,7 @@ begin
     CheckOf(mPage, 'DesignerDataBindings').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.DesignerDataBindings);
+    Assert.IsTrue(TAtlasDesignerSettings.From(mSaved).DesignerDataBindings);
   finally
     mPage.Free;
   end;
@@ -310,7 +323,7 @@ begin
     CheckOf(mPage, 'DesignerExtractFrame').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerExtractFrame);
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerExtractFrame);
   finally
     mPage.Free;
   end;
@@ -328,7 +341,7 @@ begin
     CheckOf(mPage, 'DesignerEventMap').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerEventMap);
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerEventMap);
   finally
     mPage.Free;
   end;
@@ -350,9 +363,10 @@ begin
     ChoiceOf(mPage, 'DesignerSelectScope').Choice := 1;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerSelectSimilar, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerSelectDescendants);
-    Assert.AreEqual(TAtlasPluginSettings.cDesignerScopeParent, mSaved.DesignerSelectScope);
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerSelectSimilar, 'abschaltbar');
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerSelectDescendants);
+    Assert.AreEqual(TAtlasDesignerSettings.cDesignerScopeParent,
+      TAtlasDesignerSettings.From(mSaved).DesignerSelectScope);
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'DesignerSelectSimilar').Checked);
@@ -380,8 +394,9 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.DesignerSelectionSets, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerSelectionSetsShortcuts);
-    Assert.AreEqual(TAtlasPluginSettings.cDesignerSetsShared, mSaved.DesignerSelectionSetsStorage);
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerSelectionSetsShortcuts);
+    Assert.AreEqual(TAtlasDesignerSettings.cDesignerSetsShared,
+      TAtlasDesignerSettings.From(mSaved).DesignerSelectionSetsStorage);
     Assert.AreEqual(0, mSaved.DesignerSelectionSetsSaveKey, 'leer = keine Taste');
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     mPage.LoadFrom(mSaved);
@@ -408,7 +423,7 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'DesignerUsages').Checked, 'Verwendungen im Code (#750): Vorgabe an');
     Assert.IsTrue(CheckOf(mPage, 'DesignerUsagesStatusCount').Checked);
     Assert.AreEqual(41078, TAtlasPluginSettings.Defaults.DesignerUsagesKey, 'Umschalt+Alt+F7');
-    Assert.AreEqual('project', TAtlasPluginSettings.Defaults.DesignerUsagesScope);
+    Assert.AreEqual('project', TAtlasDesignerSettings.Defaults.DesignerUsagesScope);
     CheckOf(mPage, 'DesignerUsagesStatusCount').Checked := False;
     Assert.AreEqual(8315, TAtlasPluginSettings.Defaults.DesignerShowInDesignerKey, 'Umschalt+F12');
     CheckOf(mPage, 'DesignerShowInDesigner').Checked := False;
@@ -416,10 +431,10 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.DesignerShowInDesigner, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerPropertySearch, 'Eigenschaftssuche abschaltbar');
-    Assert.IsFalse(mSaved.DesignerFuzzySearch, 'unscharfe Suche abschaltbar');
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerPropertySearch, 'Eigenschaftssuche abschaltbar');
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerFuzzySearch, 'unscharfe Suche abschaltbar');
     Assert.IsTrue(mSaved.DesignerUsages, 'Zähler aus lässt den Befehl an');
-    Assert.IsFalse(mSaved.DesignerUsagesStatusCount, 'Zähler abschaltbar');
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerUsagesStatusCount, 'Zähler abschaltbar');
     Assert.AreEqual(0, mSaved.DesignerShowInDesignerKey, 'leer = keine Taste');
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'DesignerShowInDesigner').Checked);
@@ -442,8 +457,8 @@ begin
     CheckOf(mPage, 'DesignerSpatialCrossContainers').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerSpatialNavigation, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerSpatialCrossContainers);
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerSpatialNavigation, 'abschaltbar');
+    Assert.IsFalse(TAtlasDesignerSettings.From(mSaved).DesignerSpatialCrossContainers);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'DesignerSpatialNavigation').Checked);
   finally
@@ -453,6 +468,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.FitToTextRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -467,9 +483,10 @@ begin
     EditOf(mPage, 'DesignerFitToTextSources').Text := 'caption,items';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerFitToText, 'abschaltbar');
-    Assert.AreEqual(20, mSaved.DesignerFitToTextPadding);
-    Assert.AreEqual('caption,items', mSaved.DesignerFitToTextSources);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerFitToText, 'abschaltbar');
+    Assert.AreEqual(20, mDesigner.DesignerFitToTextPadding);
+    Assert.AreEqual('caption,items', mDesigner.DesignerFitToTextSources);
   finally
     mPage.Free;
   end;
@@ -477,6 +494,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.ButtonBarRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -492,10 +510,11 @@ begin
     EditOf(mPage, 'DesignerButtonBarRoles').Text := 'ok=Weiter';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerButtonBar, 'abschaltbar');
-    Assert.AreEqual(TAtlasPluginSettings.cButtonBarRightTop, mSaved.DesignerButtonBarPosition);
-    Assert.IsFalse(mSaved.DesignerButtonBarSetModalResult);
-    Assert.AreEqual('ok=Weiter', mSaved.DesignerButtonBarRoles);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerButtonBar, 'abschaltbar');
+    Assert.AreEqual(TAtlasDesignerSettings.cButtonBarRightTop, mDesigner.DesignerButtonBarPosition);
+    Assert.IsFalse(mDesigner.DesignerButtonBarSetModalResult);
+    Assert.AreEqual('ok=Weiter', mDesigner.DesignerButtonBarRoles);
   finally
     mPage.Free;
   end;
@@ -503,6 +522,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.DuplicateRowRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -517,9 +537,10 @@ begin
     EditOf(mPage, 'DesignerDuplicateRowDefaultGap').Text := '12';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerDuplicateRow, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerDuplicateRowShareEvents);
-    Assert.AreEqual(12, mSaved.DesignerDuplicateRowDefaultGap);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerDuplicateRow, 'abschaltbar');
+    Assert.IsFalse(mDesigner.DesignerDuplicateRowShareEvents);
+    Assert.AreEqual(12, mDesigner.DesignerDuplicateRowDefaultGap);
   finally
     mPage.Free;
   end;
@@ -527,6 +548,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.InsertSpaceRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -539,8 +561,9 @@ begin
     CheckOf(mPage, 'DesignerInsertSpaceGrowParent').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerInsertSpace, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerInsertSpaceGrowParent);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerInsertSpace, 'abschaltbar');
+    Assert.IsFalse(mDesigner.DesignerInsertSpaceGrowParent);
   finally
     mPage.Free;
   end;
@@ -548,6 +571,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.FitContainerRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -562,9 +586,10 @@ begin
     CheckOf(mPage, 'DesignerFitContainerAlignTopLeft').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerFitContainer, 'abschaltbar');
-    Assert.AreEqual(12, mSaved.DesignerFitContainerPadding);
-    Assert.IsTrue(mSaved.DesignerFitContainerAlignTopLeft);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerFitContainer, 'abschaltbar');
+    Assert.AreEqual(12, mDesigner.DesignerFitContainerPadding);
+    Assert.IsTrue(mDesigner.DesignerFitContainerAlignTopLeft);
   finally
     mPage.Free;
   end;
@@ -572,6 +597,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.NearAlignmentRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -588,10 +614,11 @@ begin
     EditOf(mPage, 'DesignerNearAlignmentIgnoreClasses').Text := 'TImage';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerNearAlignment, 'abschaltbar');
-    Assert.AreEqual(5, mSaved.DesignerNearAlignmentTolerance);
-    Assert.IsFalse(mSaved.DesignerNearAlignmentBaseline);
-    Assert.AreEqual('TImage', mSaved.DesignerNearAlignmentIgnoreClasses);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerNearAlignment, 'abschaltbar');
+    Assert.AreEqual(5, mDesigner.DesignerNearAlignmentTolerance);
+    Assert.IsFalse(mDesigner.DesignerNearAlignmentBaseline);
+    Assert.AreEqual('TImage', mDesigner.DesignerNearAlignmentIgnoreClasses);
   finally
     mPage.Free;
   end;
@@ -599,6 +626,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.DefaultSizesRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -615,10 +643,11 @@ begin
     CheckOf(mPage, 'DesignerDefaultSizesMarkDeviations').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerDefaultSizes, 'abschaltbar');
-    Assert.AreEqual('TButton=88,25', mSaved.DesignerDefaultSizesTable);
-    Assert.IsFalse(mSaved.DesignerDefaultSizesApplyOnInsert);
-    Assert.IsTrue(mSaved.DesignerDefaultSizesMarkDeviations);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerDefaultSizes, 'abschaltbar');
+    Assert.AreEqual('TButton=88,25', mDesigner.DesignerDefaultSizesTable);
+    Assert.IsFalse(mDesigner.DesignerDefaultSizesApplyOnInsert);
+    Assert.IsTrue(mDesigner.DesignerDefaultSizesMarkDeviations);
   finally
     mPage.Free;
   end;
@@ -626,6 +655,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.ZOrderRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -640,9 +670,10 @@ begin
     CheckOf(mPage, 'DesignerZOrderIncludeParents').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerZOrder, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerZOrderShortcuts);
-    Assert.IsTrue(mSaved.DesignerZOrderIncludeParents);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerZOrder, 'abschaltbar');
+    Assert.IsFalse(mDesigner.DesignerZOrderShortcuts);
+    Assert.IsTrue(mDesigner.DesignerZOrderIncludeParents);
   finally
     mPage.Free;
   end;
@@ -650,6 +681,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.PropertyPainterRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -664,9 +696,10 @@ begin
     CheckOf(mPage, 'DesignerPropertyPainterRememberPerClass').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerPropertyPainter, 'abschaltbar');
-    Assert.AreEqual('font', mSaved.DesignerPropertyPainterDefaultGroups);
-    Assert.IsFalse(mSaved.DesignerPropertyPainterRememberPerClass);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerPropertyPainter, 'abschaltbar');
+    Assert.AreEqual('font', mDesigner.DesignerPropertyPainterDefaultGroups);
+    Assert.IsFalse(mDesigner.DesignerPropertyPainterRememberPerClass);
   finally
     mPage.Free;
   end;
@@ -674,6 +707,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.SuggestAnchorsRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -683,17 +717,19 @@ begin
     Assert.IsTrue(CheckOf(mPage, 'DesignerSuggestAnchors').Checked, 'Vorgabe an');
     Assert.AreEqual('16', EditOf(mPage, 'DesignerSuggestAnchorsEdgeDistance').Text);
     Assert.IsTrue(CheckOf(mPage, 'DesignerSuggestAnchorsKeepExisting').Checked);
-    Assert.AreEqual('TMemo, TDBGrid, TStringGrid, TListView, TTreeView, TPageControl, TRichEdit', EditOf(mPage, 'DesignerSuggestAnchorsFillClasses').Text);
+    Assert.AreEqual('TMemo, TDBGrid, TStringGrid, TListView, TTreeView, TPageControl, TRichEdit',
+      EditOf(mPage, 'DesignerSuggestAnchorsFillClasses').Text);
     CheckOf(mPage, 'DesignerSuggestAnchors').Checked := False;
     EditOf(mPage, 'DesignerSuggestAnchorsEdgeDistance').Text := '24';
     CheckOf(mPage, 'DesignerSuggestAnchorsKeepExisting').Checked := False;
     EditOf(mPage, 'DesignerSuggestAnchorsFillClasses').Text := 'TMemo';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerSuggestAnchors, 'abschaltbar');
-    Assert.AreEqual(24, mSaved.DesignerSuggestAnchorsEdgeDistance);
-    Assert.IsFalse(mSaved.DesignerSuggestAnchorsKeepExisting);
-    Assert.AreEqual('TMemo', mSaved.DesignerSuggestAnchorsFillClasses);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerSuggestAnchors, 'abschaltbar');
+    Assert.AreEqual(24, mDesigner.DesignerSuggestAnchorsEdgeDistance);
+    Assert.IsFalse(mDesigner.DesignerSuggestAnchorsKeepExisting);
+    Assert.AreEqual('TMemo', mDesigner.DesignerSuggestAnchorsFillClasses);
   finally
     mPage.Free;
   end;
@@ -701,6 +737,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.TextTableRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -717,10 +754,11 @@ begin
     EditOf(mPage, 'DesignerTextTableExcludeProperties').Text := 'Hint';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerTextTable, 'abschaltbar');
-    Assert.AreEqual('labelColon', mSaved.DesignerTextTableChecks);
-    Assert.AreEqual('Lieferant, Lieferer', mSaved.DesignerTextTableSynonyms);
-    Assert.AreEqual('Hint', mSaved.DesignerTextTableExcludeProperties);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerTextTable, 'abschaltbar');
+    Assert.AreEqual('labelColon', mDesigner.DesignerTextTableChecks);
+    Assert.AreEqual('Lieferant, Lieferer', mDesigner.DesignerTextTableSynonyms);
+    Assert.AreEqual('Hint', mDesigner.DesignerTextTableExcludeProperties);
   finally
     mPage.Free;
   end;
@@ -728,6 +766,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.LabelPairsRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -746,13 +785,14 @@ begin
     EditOf(mPage, 'DesignerLabelPairsAbbreviations').Text := 'PLZ';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerLabelPairs, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerLabelPairsBaseline);
-    Assert.IsFalse(mSaved.DesignerLabelPairsFocusControl);
-    Assert.IsFalse(mSaved.DesignerLabelPairsMoveTogether);
-    Assert.AreEqual(24, mSaved.DesignerLabelPairsPairDistance);
-    Assert.AreEqual('PLZ', mSaved.DesignerLabelPairsAbbreviations);
-    Assert.AreEqual(TAtlasPluginSettings.cLabelLeft, mSaved.DesignerLabelPairsNewLabelPosition);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerLabelPairs, 'abschaltbar');
+    Assert.IsFalse(mDesigner.DesignerLabelPairsBaseline);
+    Assert.IsFalse(mDesigner.DesignerLabelPairsFocusControl);
+    Assert.IsFalse(mDesigner.DesignerLabelPairsMoveTogether);
+    Assert.AreEqual(24, mDesigner.DesignerLabelPairsPairDistance);
+    Assert.AreEqual('PLZ', mDesigner.DesignerLabelPairsAbbreviations);
+    Assert.AreEqual(TAtlasDesignerSettings.cLabelLeft, mDesigner.DesignerLabelPairsNewLabelPosition);
   finally
     mPage.Free;
   end;
@@ -760,6 +800,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.ArrangeFormRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -778,13 +819,14 @@ begin
     CheckOf(mPage, 'DesignerArrangeFormSetTabOrder').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerArrangeForm, 'abschaltbar');
-    Assert.AreEqual(12, mSaved.DesignerArrangeFormRowGap);
-    Assert.AreEqual(6, mSaved.DesignerArrangeFormLabelGap);
-    Assert.IsTrue(mSaved.DesignerArrangeFormEqualFieldWidth);
-    Assert.IsTrue(mSaved.DesignerArrangeFormTwoPerRow);
-    Assert.IsFalse(mSaved.DesignerArrangeFormSetTabOrder);
-    Assert.AreEqual(TAtlasPluginSettings.cGridLabelLeft, mSaved.DesignerArrangeFormLabelAlign);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerArrangeForm, 'abschaltbar');
+    Assert.AreEqual(12, mDesigner.DesignerArrangeFormRowGap);
+    Assert.AreEqual(6, mDesigner.DesignerArrangeFormLabelGap);
+    Assert.IsTrue(mDesigner.DesignerArrangeFormEqualFieldWidth);
+    Assert.IsTrue(mDesigner.DesignerArrangeFormTwoPerRow);
+    Assert.IsFalse(mDesigner.DesignerArrangeFormSetTabOrder);
+    Assert.AreEqual(TAtlasDesignerSettings.cGridLabelLeft, mDesigner.DesignerArrangeFormLabelAlign);
   finally
     mPage.Free;
   end;
@@ -792,6 +834,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.WrapRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -807,10 +850,11 @@ begin
     EditOf(mPage, 'DesignerWrapInContainerClasses').Text := 'TCardPanel';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerWrapInContainer, 'abschaltbar');
-    Assert.AreEqual(4, mSaved.DesignerWrapInContainerPadding);
-    Assert.AreEqual('TGroupBox', mSaved.DesignerWrapInContainerDefaultClass);
-    Assert.AreEqual('TCardPanel', mSaved.DesignerWrapInContainerClasses);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerWrapInContainer, 'abschaltbar');
+    Assert.AreEqual(4, mDesigner.DesignerWrapInContainerPadding);
+    Assert.AreEqual('TGroupBox', mDesigner.DesignerWrapInContainerDefaultClass);
+    Assert.AreEqual('TCardPanel', mDesigner.DesignerWrapInContainerClasses);
   finally
     mPage.Free;
   end;
@@ -818,6 +862,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.FontsColorsRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -831,9 +876,10 @@ begin
     EditOf(mPage, 'DesignerFontsColorsIgnoreColors').Text := 'clWindow';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerFontsColors, 'abschaltbar');
-    Assert.IsFalse(mSaved.DesignerFontsColorsRestoreParent);
-    Assert.AreEqual('clWindow', mSaved.DesignerFontsColorsIgnoreColors);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerFontsColors, 'abschaltbar');
+    Assert.IsFalse(mDesigner.DesignerFontsColorsRestoreParent);
+    Assert.AreEqual('clWindow', mDesigner.DesignerFontsColorsIgnoreColors);
   finally
     mPage.Free;
   end;
@@ -841,6 +887,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.GroupsRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -853,9 +900,10 @@ begin
     ChoiceOf(mPage, 'DesignerGroupsStorage').Choice := 1;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerGroups, 'abschaltbar');
-    Assert.AreEqual(TAtlasPluginSettings.cDesignerGroupsDoubleClick, mSaved.DesignerGroupsMemberClick);
-    Assert.AreEqual(TAtlasPluginSettings.cDesignerSetsShared, mSaved.DesignerGroupsStorage);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerGroups, 'abschaltbar');
+    Assert.AreEqual(TAtlasDesignerSettings.cDesignerGroupsDoubleClick, mDesigner.DesignerGroupsMemberClick);
+    Assert.AreEqual(TAtlasDesignerSettings.cDesignerSetsShared, mDesigner.DesignerGroupsStorage);
   finally
     mPage.Free;
   end;
@@ -863,6 +911,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.InlineCaptionRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -877,9 +926,10 @@ begin
     EditOf(mPage, 'DesignerInlineCaptionProperties').Text := 'TMyHeader=Title';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
     Assert.IsFalse(mSaved.DesignerInlineCaption, 'abschaltbar');
-    Assert.IsTrue(mSaved.DesignerInlineCaptionAutoWidth);
-    Assert.AreEqual('TMyHeader=Title', mSaved.DesignerInlineCaptionProperties);
+    Assert.IsTrue(mDesigner.DesignerInlineCaptionAutoWidth);
+    Assert.AreEqual('TMyHeader=Title', mDesigner.DesignerInlineCaptionProperties);
     Assert.AreEqual(113, mSaved.DesignerInlineCaptionKey, 'F2');
   finally
     mPage.Free;
@@ -888,6 +938,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.GapHandlesRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -902,9 +953,10 @@ begin
     ChoiceOf(mPage, 'DesignerGapHandlesAnchor').Choice := 2;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerGapHandles, 'abschaltbar');
-    Assert.AreEqual('6, 10', mSaved.DesignerGapHandlesSnapValues);
-    Assert.AreEqual(TAtlasPluginSettings.cGapAnchorLast, mSaved.DesignerGapHandlesAnchor);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerGapHandles, 'abschaltbar');
+    Assert.AreEqual('6, 10', mDesigner.DesignerGapHandlesSnapValues);
+    Assert.AreEqual(TAtlasDesignerSettings.cGapAnchorLast, mDesigner.DesignerGapHandlesAnchor);
   finally
     mPage.Free;
   end;
@@ -912,6 +964,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.MultiResizeRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -926,9 +979,10 @@ begin
     CheckOf(mPage, 'DesignerMultiResizeLeftTopHandles').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DesignerMultiResize, 'abschaltbar');
-    Assert.AreEqual(TAtlasPluginSettings.cResizeModeAlign, mSaved.DesignerMultiResizeMode);
-    Assert.IsTrue(mSaved.DesignerMultiResizeLeftTopHandles);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
+    Assert.IsFalse(mDesigner.DesignerMultiResize, 'abschaltbar');
+    Assert.AreEqual(TAtlasDesignerSettings.cResizeModeAlign, mDesigner.DesignerMultiResizeMode);
+    Assert.IsTrue(mDesigner.DesignerMultiResizeLeftTopHandles);
   finally
     mPage.Free;
   end;
@@ -936,11 +990,12 @@ end;
 
 procedure TDesignerSettingsSectionTests.SelectionBarRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
   // Vorgabe der Knöpfe in Base und Kern gleich: alle außer den optionalen.
-  Assert.AreEqual(TAtlasSelectionBar.DefaultItems, TAtlasPluginSettings.Defaults.DesignerSelectionBarItems);
+  Assert.AreEqual(TAtlasSelectionBar.DefaultItems, TAtlasDesignerSettings.Defaults.DesignerSelectionBarItems);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
@@ -953,10 +1008,11 @@ begin
     EditOf(mPage, 'DesignerSelectionBarItems').Text := 'bold, italic';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
     Assert.IsFalse(mSaved.DesignerSelectionBar, 'abschaltbar');
-    Assert.AreEqual(TAtlasPluginSettings.cSelectionBarShortcut, mSaved.DesignerSelectionBarMode);
-    Assert.AreEqual(250, mSaved.DesignerSelectionBarDelayMs);
-    Assert.AreEqual('bold, italic', mSaved.DesignerSelectionBarItems);
+    Assert.AreEqual(TAtlasDesignerSettings.cSelectionBarShortcut, mDesigner.DesignerSelectionBarMode);
+    Assert.AreEqual(250, mDesigner.DesignerSelectionBarDelayMs);
+    Assert.AreEqual('bold, italic', mDesigner.DesignerSelectionBarItems);
   finally
     mPage.Free;
   end;
@@ -964,6 +1020,7 @@ end;
 
 procedure TDesignerSettingsSectionTests.MagnifierRoundTrip;
 var
+  mDesigner: TAtlasDesignerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -980,10 +1037,11 @@ begin
     CheckOf(mPage, 'DesignerMagnifierEdges').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
+    mDesigner := TAtlasDesignerSettings.From(mSaved);
     Assert.IsFalse(mSaved.DesignerMagnifier, 'abschaltbar');
-    Assert.AreEqual(8, mSaved.DesignerMagnifierZoom);
-    Assert.IsFalse(mSaved.DesignerMagnifierGrid);
-    Assert.IsTrue(mSaved.DesignerMagnifierEdges);
+    Assert.AreEqual(8, mDesigner.DesignerMagnifierZoom);
+    Assert.IsFalse(mDesigner.DesignerMagnifierGrid);
+    Assert.IsTrue(mDesigner.DesignerMagnifierEdges);
   finally
     mPage.Free;
   end;
@@ -1003,11 +1061,11 @@ begin
     EditOf(mPage, 'DesignerUndoSteps').Text := '20';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.DesignerUndo);
-    Assert.AreEqual(20, mSaved.DesignerUndoSteps);
-    mSaved.DesignerUndoSteps := 1000;
+    Assert.IsTrue(TAtlasDesignerSettings.From(mSaved).DesignerUndo);
+    Assert.AreEqual(20, TAtlasDesignerSettings.From(mSaved).DesignerUndoSteps);
+    PutSetting(mSaved, 'DesignerUndoSteps', 1000);
     mSaved.Normalize;
-    Assert.AreEqual(200, mSaved.DesignerUndoSteps, 'Obergrenze');
+    Assert.AreEqual(200, TAtlasDesignerSettings.From(mSaved).DesignerUndoSteps, 'Obergrenze');
   finally
     mPage.Free;
   end;

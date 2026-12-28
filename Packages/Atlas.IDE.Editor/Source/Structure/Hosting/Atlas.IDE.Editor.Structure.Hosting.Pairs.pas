@@ -21,7 +21,7 @@
 /// Element. Lokale Routinen (#1788, NestedRoutines): Farbe aus Tiefe und Verschachtelung der Routine
 /// (TAtlasRoutineNesting), gestrichelte Linien in eigener Farbe; mit NestedRoutineBand werden die Zeilen lokaler
 /// Routinen nach dem Zeichnen schwach in ihrer Farbe überblendet. Einstellungen: je Zeichnen einmal gelesen
-/// (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder. TAtlasEditorSettings.Current liefert den ganzen
+/// (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder. TAtlasStructureSettings.Shared liefert den ganzen
 /// Record als Kopie; je Textlauf wären das mehrere Kopien. Nachholen (TAtlasPairsCatchUp): Passt ein Lauf oder eine
 /// Zeile nicht zur Analyse, bleibt sie ungefärbt; danach wird der Editor einmal je Stand der Analyse neu gezeichnet.
 /// Sonst blieben z. B. per /helper eingefügte Zeilen bis zum nächsten Bildlauf ohne Paarfarben und Blocklinien. Ränder
@@ -50,7 +50,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp;
+  Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp,
+  Atlas.IDE.Editor.Structure.Hosting.Settings;
 
 type
   TAtlasEditorPairs = class
@@ -119,6 +120,8 @@ type
     /// Bereiche aus dem Problemspeicher.</summary>
     TPaintState = record
       Settings: TAtlasPluginSettings;
+      // Werte des Moduls dazu.
+      Structure: TAtlasStructureValues;
       // Tabweite für inaktive Bereiche; -1 = noch nicht gelesen.
       TabWidth: Integer;
       // Dienste von Base aus dem Konstruktor: gezeichnete Elemente (#628), Befunde und geprüfter Text.
@@ -226,7 +229,6 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
@@ -719,7 +721,8 @@ begin
   try
     FCheck := True;
     // Die einzige Kopie des Einstellungsrecords je Zeichnen; Läufe und Zeilen lesen FPaint.
-    FPaint.Settings := TAtlasEditorSettings.Current;
+    FPaint.Settings := TAtlasStructureSettings.Shared;
+    FPaint.Structure := TAtlasStructureSettings.Current;
     FPaint.TabWidth := -1;
     FBaseTextHeight := 0;
   except
@@ -1157,8 +1160,8 @@ begin
   mPaint.Rect := ARect;
   mPaint.Code := ACode;
   mPaint.Context := AContext;
-  mPaint.Opacity := FPaint.Settings.PairGuideOpacity;
-  mPaint.Width := TAtlasGuides.PenWidth(FPaint.Settings.PairGuideWidth, AContext.CellSize.cy,
+  mPaint.Opacity := FPaint.Structure.PairGuideOpacity;
+  mPaint.Width := TAtlasGuides.PenWidth(FPaint.Structure.PairGuideWidth, AContext.CellSize.cy,
     FBaseTextHeight);
   mPaint.Covered := TAtlasIdeStickyScroll.CoverRows(AContext);
   mPaint.Back := TAtlasColor(ColorToRGB(FBackdrop.Color));

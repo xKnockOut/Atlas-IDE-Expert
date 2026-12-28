@@ -37,9 +37,9 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   /// <summary>Anteil des Akzents an der Füllung der Raute.</summary>
@@ -59,7 +59,7 @@ end;
 
 function TAtlasIdeLogpointGutter.Wanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.DebugLogpoints and TAtlasIdeLogpoints.Started;
+  Result := TAtlasDebuggerSettings.Current.DebugLogpoints and TAtlasIdeLogpoints.Started;
 end;
 
 procedure TAtlasIdeLogpointGutter.Track(const AFileName, AText: string; AOpened: Boolean);

@@ -53,10 +53,9 @@ uses
   Vcl.Graphics,
   DesignIntf,
   ToolsAPI,
+  Atlas.IDE.Analysis.Architecture.Hosting.Settings,
   Atlas.IDE.Analysis.Architecture.Hosting.Texts,
   Atlas.Vcl.Images.Symbol,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
@@ -183,15 +182,15 @@ end;
 
 class function TAtlasIdeArchitectureWindow.Show: TAtlasArchitectureFrame;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasArchitectureWindowValues;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasSettings.Stored.ArchitectureWindowPlaced) then
+  if Host.PresentBesideProjectManager(TAtlasArchitectureWindowSettings.Stored.ArchitectureWindowPlaced) then
   begin
-    mNext := TAtlasSettings.Stored;
+    mNext := TAtlasArchitectureWindowSettings.Stored;
     mNext.ArchitectureWindowPlaced := True;
-    TAtlasSettings.Update(mNext);
+    TAtlasArchitectureWindowSettings.Update(mNext);
   end;
   Result := ExistingFrame;
 end;

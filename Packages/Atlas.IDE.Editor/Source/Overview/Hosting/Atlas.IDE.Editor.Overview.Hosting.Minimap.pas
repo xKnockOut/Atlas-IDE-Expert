@@ -60,7 +60,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Outline.Contract,
   Atlas.Plugin.Editor.Overview,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
@@ -74,7 +73,8 @@ uses
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Editor.Overview.Hosting.Ruler,
   Atlas.IDE.Editor.Overview.Hosting.MinimapFolds,
-  Atlas.IDE.Editor.Overview.Hosting.MinimapNotice;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapNotice,
+  Atlas.IDE.Editor.Overview.Hosting.Settings;
 
 const
   cTickMs = 100;
@@ -165,11 +165,11 @@ end;
 /// <summary>Atlas-Minimap ausschalten (Knopf im Hinweis).</summary>
 procedure TurnOff;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasOverviewValues;
 begin
-  mSettings := TAtlasEditorSettings.Stored;
+  mSettings := TAtlasOverviewSettings.Stored;
   mSettings.Minimap := False;
-  TAtlasEditorSettings.Update(mSettings);
+  TAtlasOverviewSettings.Update(mSettings);
   // Nach dem laufenden Ereignis: der Zustand gibt sich dabei selbst frei.
   TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap,
     procedure
@@ -648,7 +648,7 @@ end;
 
 class function TAtlasIdeMinimap.Active: Boolean;
 begin
-  Result := TAtlasEditorSettings.Current.Minimap and not TAtlasGuard.Disabled(TAtlasFeature.Minimap);
+  Result := TAtlasOverviewSettings.Current.Minimap and not TAtlasGuard.Disabled(TAtlasFeature.Minimap);
 end;
 
 end.

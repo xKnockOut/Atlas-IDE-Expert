@@ -31,16 +31,16 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Help,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Problems.AtCaret,
   Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.IDE.Help.DocBrowser.Hosting.Settings,
+  Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Help.Topics.Links,
   Atlas.IDE.Help.Topics.Pages,
   Atlas.IDE.Help.Topics.Texts,
@@ -97,7 +97,7 @@ end;
 /// <summary>Ist die installierte Doku die Quelle der Hilfe (help.source)?</summary>
 function LocalSource: Boolean;
 begin
-  Result := SameText(TAtlasIdeSettings.Current.HelpSource, TAtlasPluginSettings.cHelpSourceLocal);
+  Result := SameText(TAtlasHelpShellSettings.Current.HelpSource, TAtlasHelpShellSettings.cHelpSourceLocal);
 end;
 
 /// <summary>Dienste von Base für die Seiten.</summary>
@@ -296,6 +296,8 @@ begin
     TAtlasHelpStrings.Text(TAtlasHelpTextId.KeyFindingHelp), DocBrowserParts);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  GScope.Own(TAtlasDocBrowserSettings.AddRule);
+  GScope.Own(TAtlasHelpShellSettings.AddRule);
   GScope.Provide(IAtlasHelpProvider, mRef);
   GScope.Provide(IAtlasKeySource, mRef);
   // Fenster „Atlas-Doku“ (#2430): nur Verweise und Lesen, auch im abgesicherten Start.

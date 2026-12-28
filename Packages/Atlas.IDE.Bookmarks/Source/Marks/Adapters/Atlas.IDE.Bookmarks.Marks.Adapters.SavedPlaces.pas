@@ -33,6 +33,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.IDE.Bookmarks.Marks.NoteStore,
+  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Marks.Store,
   Atlas.IDE.Bookmarks.Marks.SavedPlaces,
   Atlas.Plugin.Settings.Access,
@@ -73,7 +74,7 @@ var
   mList: TAtlasBookmarkList;
 begin
   Result := nil;
-  mShared := TAtlasSettings.Current.BookmarksShared;
+  mShared := TAtlasMarksSettings.Current.BookmarksShared;
   mSeen := TDictionary<string, Boolean>.Create;
   try
     for mProject in AProjects do

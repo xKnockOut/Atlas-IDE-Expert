@@ -33,12 +33,12 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.ExeSize.Contract,
   Atlas.IDE.Build.ExeSize.View,
-  Atlas.IDE.Build.ExeSize.Hosting.Service;
+  Atlas.IDE.Build.ExeSize.Hosting.Service,
+  Atlas.IDE.Build.Shell.Settings;
 
 type
   /// <summary>Nach einem erfolgreichen Build des Benutzers die Größe der exe melden.</summary>
@@ -77,7 +77,7 @@ end;
 procedure TBuildParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
   ADurationMs: Int64);
 begin
-  if ASucceeded and TAtlasSettings.Current.BuildAnalyzeExeSize and IsUserBuild(AProject) then
+  if ASucceeded and TAtlasBuildShellSettings.Current.BuildAnalyzeExeSize and IsUserBuild(AProject) then
   begin
     TAtlasIdeExeSize.AfterBuild(AProject.FileName, AProject.Configuration, AProject.Platform);
   end;

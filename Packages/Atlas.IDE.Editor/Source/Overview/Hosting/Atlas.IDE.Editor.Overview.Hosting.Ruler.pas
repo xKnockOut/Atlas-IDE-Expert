@@ -66,6 +66,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.SelectionMatches,
+  Atlas.IDE.Editor.Overview.Hosting.Settings,
   Atlas.IDE.Editor.Overview.Hosting.Texts,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.IDE.Editor.Overview.Hosting.RulerView,
@@ -134,7 +135,7 @@ type
 
 function Active: Boolean;
 begin
-  Result := TAtlasEditorSettings.Current.OverviewRuler and not TAtlasGuard.Disabled(TAtlasFeature.OverviewRuler);
+  Result := TAtlasOverviewSettings.Current.OverviewRuler and not TAtlasGuard.Disabled(TAtlasFeature.OverviewRuler);
 end;
 
 { TOverviewState }
@@ -192,7 +193,7 @@ end;
 procedure TOverviewState.Tick(Sender: TObject);
 begin
   // Löst die Sicherung aus, blendet Guard die Streifen aus und danach wieder ein.
-  if not TAtlasEditorSettings.Current.OverviewRuler or not FHost.Guard then
+  if not TAtlasOverviewSettings.Current.OverviewRuler or not FHost.Guard then
   begin
     Exit;
   end;
@@ -461,7 +462,7 @@ begin
   FSearchText := '';
   FSearchTerm := '';
   FSearchLines := nil;
-  FKinds := TAtlasOverview.Kinds(TAtlasEditorSettings.Current.OverviewRulerKinds);
+  FKinds := TAtlasOverview.Kinds(TAtlasOverviewSettings.Current.OverviewRulerKinds);
   HoverEnd;
 end;
 

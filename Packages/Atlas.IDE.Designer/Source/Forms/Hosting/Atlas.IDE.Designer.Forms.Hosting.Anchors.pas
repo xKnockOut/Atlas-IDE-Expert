@@ -44,12 +44,11 @@ uses
   System.TypInfo,
   ToolsAPI,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.AnchorDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
@@ -88,7 +87,7 @@ end;
 
 /// <summary>Vorschläge für alle Kinder von AParent, die ARoot gehören.</summary>
 function PlanParent(AParent: TWinControl; ARoot: TComponent;
-  const ASettings: TAtlasPluginSettings): TArray<TAnchorPlan>;
+  const ASettings: TAtlasDesignerValues): TArray<TAnchorPlan>;
 var
   mControls: TArray<TControl>;
   mItems: TArray<TAtlasAnchorItem>;
@@ -139,13 +138,13 @@ end;
 /// <summary>Vorschläge für die Auswahl, ohne Auswahl für alle Steuerelemente des Formulars.</summary>
 function PlanForm(ARoot: TWinControl; const ASelected: TArray<TComponent>): TArray<TAnchorPlan>;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
   mParents: TArray<TWinControl>;
   mParent: TWinControl;
   mPlan: TAnchorPlan;
   mIndex: Integer;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   mParents := [ARoot];
   for mIndex := 0 to ARoot.ComponentCount - 1 do
   begin
@@ -238,7 +237,7 @@ var
   mSelect: TProc<string>;
   mKept: TAtlasDesignerKept;
 begin
-  if not TAtlasSettings.Current.DesignerSuggestAnchors or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
+  if not TAtlasDesignerSettings.Current.DesignerSuggestAnchors or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
     not (mRoot is TWinControl) or (TAtlasDesignerAccess.DesignerOf(mEditor) = nil) then
   begin
     Exit;

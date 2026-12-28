@@ -96,12 +96,12 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Vcl.Controls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
@@ -216,7 +216,7 @@ begin
   begin
     Exit;
   end;
-  mCount := TAtlasSettings.Current.DebugParallelStacksMaxThreads;
+  mCount := TAtlasDebuggerSettings.Current.DebugParallelStacksMaxThreads;
   mChunk := nil;
   if TAtlasIdeDebugThreads.ReadRange(mProcess, FNext, mCount, mChunk) and (FRetries < cRetries) then
   begin
@@ -255,7 +255,7 @@ begin
     mCurrent := TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks);
   end;
   FTree := TAtlasDebugThreadsSlot.Get.BuildStackTree(FStacks, mCurrent,
-    TAtlasDebugThreadsSlot.Get.ParseWaitRoutines(TAtlasSettings.Current.DebugParallelStacksWaitRoutines),
+    TAtlasDebugThreadsSlot.Get.ParseWaitRoutines(TAtlasDebuggerSettings.Current.DebugParallelStacksWaitRoutines),
       mFrame.Filter);
   mFrame.SetTree(FStacks, FTree, AStatus);
 end;

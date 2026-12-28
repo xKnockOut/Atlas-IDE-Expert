@@ -60,14 +60,13 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   ToolsAPI,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Contract.Services,
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Designer.Forms.Contract.DesktopSwitch,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.ToolsApi.Designer.View,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic;
 
 const
@@ -205,13 +204,13 @@ end;
 
 function CurrentOptions: TAtlasDesktopSwitchOptions;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   Result := TAtlasDesktopSwitchOptions.Defaults;
   Result.Enabled := mSettings.DesignerLayout;
   Result.DesignerLayout := mSettings.DesignerLayoutName;
-  if mSettings.DesignerLayoutReturnTo = TAtlasPluginSettings.cDesignerLayoutDefault then
+  if mSettings.DesignerLayoutReturnTo = TAtlasDesignerSettings.cDesignerLayoutDefault then
   begin
     Result.ReturnTo := TAtlasDesktopReturn.IdeDefault;
   end;
@@ -485,7 +484,7 @@ end;
 
 class function TAtlasIdeDesktopLayout.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.DesignerLayout;
+  Result := TAtlasDesignerSettings.Current.DesignerLayout;
 end;
 
 class function TAtlasIdeDesktopLayout.Names: TArray<string>;

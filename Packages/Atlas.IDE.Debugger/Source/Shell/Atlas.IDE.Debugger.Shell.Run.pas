@@ -45,12 +45,12 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValues,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Shell.LogpointGutter,
   Atlas.IDE.Debugger.Debug.Hosting.NoSource,
   Atlas.IDE.Debugger.Debug.Hosting.Restart,
@@ -116,7 +116,7 @@ end;
 
 function EventLogVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugEventLog;
+  Result := TAtlasDebuggerSettings.Current.DebugEventLog;
 end;
 
 /// <summary>Start des Ereignisprotokolls mit dem Scope aus AScope.</summary>
@@ -131,13 +131,13 @@ end;
 
 function LogpointsVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugLogpoints;
+  Result := TAtlasDebuggerSettings.Current.DebugLogpoints;
 end;
 
 /// <summary>Logpunkt-Verlauf (#2552): braucht Logpunkte und das Ereignisprotokoll, aus dem er liest.</summary>
 function LogpointValuesVisible: Boolean;
 begin
-  Result := LogpointsVisible and EventLogVisible and TAtlasIdeSettings.Current.DebugLogpointsRecordValues;
+  Result := LogpointsVisible and EventLogVisible and TAtlasDebuggerSettings.Current.DebugLogpointsRecordValues;
 end;
 
 procedure StartNoSource;
@@ -151,7 +151,7 @@ end;
 
 function RestartVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugRestart;
+  Result := TAtlasDebuggerSettings.Current.DebugRestart;
 end;
 
 procedure StartRestart;
@@ -165,7 +165,7 @@ end;
 
 function ReattachVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugReattach;
+  Result := TAtlasDebuggerSettings.Shared.DebugReattach;
 end;
 
 procedure StartReattach;
@@ -179,7 +179,7 @@ end;
 
 function LaunchGroupsVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugLaunchGroups;
+  Result := TAtlasDebuggerSettings.Current.DebugLaunchGroups;
 end;
 
 procedure StartLaunchGroups;
@@ -193,7 +193,7 @@ end;
 
 function NoteVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugNote;
+  Result := TAtlasDebuggerSettings.Shared.DebugNote;
 end;
 
 /// <summary>Debug-Zustand festhalten (#582): Werte über Serverbefehle im Hintergrund über Base und den Scope des
@@ -246,7 +246,7 @@ end;
 
 function ConsoleVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugCaptureConsole;
+  Result := TAtlasDebuggerSettings.Current.DebugCaptureConsole;
 end;
 
 procedure StartConsoleCapture;
@@ -365,7 +365,7 @@ begin
     TAtlasFeaturePart.When('DebugNoSource',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugNoSourcePage;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugNoSourcePage;
       end,
       function: Boolean
       begin
@@ -483,7 +483,7 @@ begin
   Result := 0;
   if ReattachVisible then
   begin
-    Result := TShortCut(TAtlasIdeSettings.Current.DebugReattachKey);
+    Result := TShortCut(TAtlasDebuggerSettings.Shared.DebugReattachKey);
   end;
 end;
 

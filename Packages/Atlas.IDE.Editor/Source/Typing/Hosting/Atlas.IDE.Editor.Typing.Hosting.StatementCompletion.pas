@@ -52,7 +52,6 @@ uses
   ToolsAPI,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Lsp.Client,
@@ -63,7 +62,8 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.Vcl.Popup.Area;
+  Atlas.Vcl.Popup.Area,
+  Atlas.IDE.Editor.Typing.Hosting.Settings;
 
 const
   // Wie ClassBodiesTag und CaseCompleteTag des Servers (Editing.CodeActions).
@@ -330,11 +330,11 @@ begin
   begin
     Exit;
   end;
-  if TAtlasEditorSettings.Current.CompleteStatementTryKind = TAtlasPluginSettings.cTryKindExcept then
+  if TAtlasTypingSettings.Current.CompleteStatementTryKind = TAtlasTypingSettings.cTryKindExcept then
   begin
     RunWith(TAtlasTryKind.TryExcept);
   end
-  else if (TAtlasEditorSettings.Current.CompleteStatementTryKind <> TAtlasPluginSettings.cTryKindAsk) or
+  else if (TAtlasTypingSettings.Current.CompleteStatementTryKind <> TAtlasTypingSettings.cTryKindAsk) or
     not FRules.NeedsTryKind(TAtlasEditorBuffer.Text(mView.Buffer), mView.CursorPos.Line - 1) then
   begin
     RunWith(TAtlasTryKind.TryFinally);
@@ -349,17 +349,17 @@ class function TAtlasIdeStatementCompletion.Options(AIndentWidth: Integer;
   ATryKind: TAtlasTryKind): TAtlasStatementOptions;
 begin
   Result := TAtlasStatementOptions.Defaults;
-  if TAtlasEditorSettings.Current.CompleteStatementBeginEnd = TAtlasPluginSettings.cBeginEndAlways then
+  if TAtlasTypingSettings.Current.CompleteStatementBeginEnd = TAtlasTypingSettings.cBeginEndAlways then
   begin
     Result.BeginEnd := TAtlasBeginEndMode.Always;
   end
-  else if TAtlasEditorSettings.Current.CompleteStatementBeginEnd = TAtlasPluginSettings.cBeginEndNever then
+  else if TAtlasTypingSettings.Current.CompleteStatementBeginEnd = TAtlasTypingSettings.cBeginEndNever then
   begin
     Result.BeginEnd := TAtlasBeginEndMode.Never;
   end;
   Result.TryKind := ATryKind;
   Result.IndentWidth := AIndentWidth;
-  Result.MethodBody := TAtlasEditorSettings.Current.CompleteStatementMethodBody;
+  Result.MethodBody := TAtlasTypingSettings.Current.CompleteStatementMethodBody;
 end;
 
 end.

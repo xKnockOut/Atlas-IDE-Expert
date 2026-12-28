@@ -330,6 +330,7 @@ uses
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan;
@@ -363,7 +364,7 @@ end;
 class function TAtlasIdeIssuesTargets.Resolve(const AProject: string): TAtlasIssuesCachedTarget;
 var
   mTeam: TAtlasTrackerTarget;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
   mResolution: TAtlasTrackerResolution;
   mConnections: TArray<TAtlasTrackerConnection>;
 begin
@@ -378,7 +379,7 @@ begin
     begin
       mTeam := TAtlasTrackerViews.Services.TeamTracker(AProject);
     end;
-    mSettings := TAtlasSettings.Current;
+    mSettings := TAtlasTrackerIssuesSettings.Current;
     mConnections := TAtlasTrackerConnections.Read(mSettings.IssuesConnections);
     // .atlas vor der persönlichen Zuordnung (.dproj, geöffnete .groupproj, längster Ordner).
     mResolution := TAtlasTrackerProjects.Resolve(mTeam, TAtlasTrackerProjects.Read(mSettings.IssuesProjects),
@@ -438,27 +439,29 @@ end;
 
 class function TAtlasIdeIssuesTargets.IssuesOptions(APreviewAvailable: Boolean): TAtlasIssuesOptions;
 var
+  mIssues: TAtlasTrackerIssuesValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := TAtlasIssuesOptions.Create(TAtlasMyIssues.StartOf(mSettings.IssuesStart),
-    mSettings.IssuesBranchPattern, mSettings.IssuesBranchBase,
-    mSettings.IssuesCommitPattern);
-  Result.Preview := mSettings.IssuesPreview and APreviewAvailable;
+  mIssues := TAtlasTrackerIssuesSettings.From(mSettings);
+  Result := TAtlasIssuesOptions.Create(TAtlasMyIssues.StartOf(mIssues.IssuesStart),
+    mIssues.IssuesBranchPattern, mSettings.IssuesBranchBase,
+    mIssues.IssuesCommitPattern);
+  Result.Preview := mIssues.IssuesPreview and APreviewAvailable;
   Result.Tags := mSettings.IssuesTags;
 end;
 
 class function TAtlasIdeIssuesTargets.ConnectionTargets: TArray<TAtlasTrackerTarget>;
 begin
   Result := TAtlasTrackerProjectPick.ServerTargets(TAtlasTrackerConnections.Read(
-    TAtlasSettings.Current.IssuesConnections));
+    TAtlasTrackerIssuesSettings.Current.IssuesConnections));
 end;
 
 class function TAtlasIdeIssuesTargets.LinkTargets: TArray<TAtlasTrackerTarget>;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   Result := TAtlasTrackerProjectPick.LinkTargets(TAtlasTrackerProjects.Read(mSettings.IssuesProjects),
     TAtlasTrackerConnections.Read(mSettings.IssuesConnections));
 end;
@@ -567,11 +570,11 @@ end;
 
 function TAtlasIdeIssuesSelection.Choices: TArray<TAtlasTrackerChoice>;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
 begin
   Result := nil;
   try
-    mSettings := TAtlasSettings.Current;
+    mSettings := TAtlasTrackerIssuesSettings.Current;
     Result := TAtlasTrackerProjects.Choices(TAtlasTrackerProjects.Read(mSettings.IssuesProjects),
       TAtlasTrackerConnections.Read(mSettings.IssuesConnections));
   except
@@ -584,10 +587,10 @@ end;
 
 function TAtlasIdeIssuesSelection.ChosenKey: string;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
   mChoices: TArray<TAtlasTrackerChoice>;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   mChoices := nil;
   // Die Zeilen nur lesen, wenn eine einzelne gemerkt ist.
   if mSettings.IssuesProjectPicker and (mSettings.IssuesWelcomeProject <> '') and
@@ -601,15 +604,15 @@ end;
 
 procedure TAtlasIdeIssuesSelection.Choose(const AKey: string);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
 begin
-  mSettings := TAtlasSettings.Stored;
+  mSettings := TAtlasTrackerIssuesSettings.Stored;
   if mSettings.IssuesWelcomeProject = AKey then
   begin
     Exit;
   end;
   mSettings.IssuesWelcomeProject := AKey;
-  TAtlasSettings.Update(mSettings);
+  TAtlasTrackerIssuesSettings.Update(mSettings);
   FOwner.ForgetTargets;
   FOwner.Changed;
 end;
@@ -769,9 +772,9 @@ procedure TAtlasIdeIssuesSelection.AddChoices(var AView: TAtlasIssuesView);
 var
   mChoices: TArray<TAtlasTrackerChoice>;
 begin
-  AView.ProjectPicker := TAtlasSettings.Current.IssuesProjectPicker;
-  AView.AllProjects := TAtlasSettings.Current.IssuesAllProjects;
-  AView.AllTogether := TAtlasSettings.Current.IssuesAllTogether;
+  AView.ProjectPicker := TAtlasTrackerIssuesSettings.Current.IssuesProjectPicker;
+  AView.AllProjects := TAtlasTrackerIssuesSettings.Current.IssuesAllProjects;
+  AView.AllTogether := TAtlasTrackerIssuesSettings.Current.IssuesAllTogether;
   mChoices := Choices;
   AView.ProjectChoices := mChoices;
   AView.ProjectKey := ChosenKey;
@@ -999,7 +1002,7 @@ end;
 
 function TAtlasIdeIssuesContext.CanEnterCredentials: Boolean;
 begin
-  Result := FStarted and TAtlasSettings.Current.TrackerLogin and Assigned(FHooks.Credentials);
+  Result := FStarted and TAtlasTrackerIssuesSettings.Current.TrackerLogin and Assigned(FHooks.Credentials);
 end;
 
 function TAtlasIdeIssuesContext.CanAssign: Boolean;

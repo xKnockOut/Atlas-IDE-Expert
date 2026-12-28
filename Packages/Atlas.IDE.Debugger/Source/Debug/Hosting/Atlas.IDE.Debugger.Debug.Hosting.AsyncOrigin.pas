@@ -133,10 +133,10 @@ uses
   Atlas.IDE.Base.Foundation.Results,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
@@ -220,7 +220,7 @@ var
   mBreakpoint: IOTABreakpoint;
 begin
   Disarm;
-  Origins.MaxPerSite := TAtlasSettings.Current.DebugAsyncOriginMaxPerSite;
+  Origins.MaxPerSite := TAtlasDebuggerSettings.Current.DebugAsyncOriginMaxPerSite;
   for mFileName in ProjectSources(TAtlasIdeDebugSession.LaunchProject) do
   begin
     if TAtlasIdeFiles.SourceText(mFileName, mText) then

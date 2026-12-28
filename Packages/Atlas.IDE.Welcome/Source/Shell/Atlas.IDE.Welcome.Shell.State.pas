@@ -147,7 +147,7 @@ end;
 
 function TAtlasIdeWelcomeState.ShouldShow(const ARows: TAtlasStateRows): Boolean;
 var
-  mSettings: TAtlasWelcomeSettings;
+  mSettings: TAtlasWelcomeValues;
 begin
   mSettings := TAtlasWelcomeSettings.Current;
   Result := TAtlasWelcomeState.Visible(mSettings.WelcomePageStatusTile, mSettings.WelcomePageStatusTileOnlyProblems,

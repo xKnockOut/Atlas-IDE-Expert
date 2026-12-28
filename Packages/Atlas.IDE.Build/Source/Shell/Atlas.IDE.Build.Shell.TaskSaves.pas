@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.SaveTrigger,
   Atlas.IDE.Build.Tasks.Texts;
@@ -96,7 +97,7 @@ begin
   Result.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasSettings.Current.TasksEnabled and TAtlasSettings.Current.TasksRunOnSave;
+      Result := TAtlasSettings.Current.TasksEnabled and TAtlasBuildShellSettings.Current.TasksRunOnSave;
     end;
   Result.Blocked := SavesBlocked;
   Result.Clock :=

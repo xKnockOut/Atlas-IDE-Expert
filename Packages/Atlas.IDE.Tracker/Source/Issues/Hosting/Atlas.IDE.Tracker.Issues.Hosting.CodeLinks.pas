@@ -142,6 +142,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Tracker.Issues.Hosting.Settings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.MentionMarks,
   Atlas.Plugin.Settings.Access,
@@ -243,7 +244,7 @@ end;
 /// <summary>issues.codeLinks an?</summary>
 function LinksOn: Boolean;
 begin
-  Result := TAtlasSettings.CurrentRef.IssuesCodeLinks;
+  Result := TAtlasIssueLinksSettings.Current.IssuesCodeLinks;
 end;
 
 function TAtlasIdeCodeLinks.Mentions: IAtlasIssueMentions;

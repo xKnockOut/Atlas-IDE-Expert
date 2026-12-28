@@ -18,6 +18,13 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Editor.Completion.Hosting.Settings,
+  Atlas.IDE.Editor.Folds.Hosting.Settings,
+  Atlas.IDE.Editor.Hover.Hosting.Settings,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
+  Atlas.IDE.Editor.Overview.Hosting.Settings,
+  Atlas.IDE.Editor.Shell.Settings,
+  Atlas.IDE.Editor.Structure.Hosting.Settings,
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Shell.Composition.Start,
@@ -26,7 +33,10 @@ uses
   Atlas.IDE.Editor.Shell.SettingsSection.Completion,
   Atlas.IDE.Editor.Shell.SettingsProvider,
   Atlas.IDE.Editor.Shell.SettingsSection.Code,
-  Atlas.IDE.Editor.Adapters.Module;
+  Atlas.IDE.Editor.Adapters.Module,
+  Atlas.IDE.Editor.Toolbar.Hosting.Settings,
+  Atlas.IDE.Editor.Typing.Hosting.Settings,
+  Atlas.IDE.Editor.Typing.Settings;
 
 var
   GScope: IAtlasModuleScope;
@@ -64,6 +74,16 @@ begin
   end;
   mModule := TAtlasEditorModule.Create;
   GScope := mRegistry.RegisterModule(mModule);
+  GScope.Own(TAtlasEditorToolbarSettings.AddRule);
+  GScope.Own(TAtlasOverviewSettings.AddRule);
+  GScope.Own(TAtlasHoverSettings.AddRule);
+  GScope.Own(TAtlasStructureSettings.AddRule);
+  GScope.Own(TAtlasMultiCursorSettings.AddRule);
+  GScope.Own(TAtlasSuggestionsSettings.AddRule);
+  GScope.Own(TAtlasTypingSettings.AddRule);
+  GScope.Own(TAtlasFoldsSettings.AddRule);
+  GScope.Own(TAtlasCompletionListSettings.AddRule);
+  GScope.Own(TAtlasEditorShellSettings.AddRule);
   StartEditorComposition(GScope);
   StartEditorProbes(GScope);
   // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412). Reiter

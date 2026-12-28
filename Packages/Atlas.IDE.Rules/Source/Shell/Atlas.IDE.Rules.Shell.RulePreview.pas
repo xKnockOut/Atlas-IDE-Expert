@@ -32,7 +32,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Rules.RuleEditor.Hosting.Settings,
   Atlas.IDE.Rules.RulePreview.Review;
 
 { TAtlasRulePreviewHost }
@@ -44,7 +44,7 @@ end;
 
 class function TAtlasRulePreviewHost.Available: Boolean;
 begin
-  Result := Assigned(FServices.Show) and Assigned(FServices.Ask) and TAtlasSettings.Current.RulesPreview;
+  Result := Assigned(FServices.Show) and Assigned(FServices.Ask) and TAtlasRuleEditorSettings.Current.RulesPreview;
 end;
 
 class procedure TAtlasRulePreviewHost.Review(const ARule, AEntryJson: string; const AEnable: TProc);

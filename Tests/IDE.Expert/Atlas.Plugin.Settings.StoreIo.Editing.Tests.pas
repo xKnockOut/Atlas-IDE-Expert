@@ -5,13 +5,21 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Settings.ModuleRules.TestSupport;
 
 type
   /// <summary>Einstellungen der Bearbeitungsbefehle im Editor.</summary>
   [TestFixture]
   TAtlasEditingSettingsTests = class
+  private
+    /// <summary>Grenzen aller Module, wie im Plugin.</summary>
+    FRules: TAllModuleRules;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure MoveLinesOptions;
     /// <summary>Kommentar beim Enter fortsetzen (#696): Vorgaben, Speichern, Laden, Präfix normalisieren.</summary>
@@ -88,6 +96,16 @@ uses
 
 { TAtlasEditingSettingsTests }
 
+procedure TAtlasEditingSettingsTests.Setup;
+begin
+  FRules := TAllModuleRules.Create;
+end;
+
+procedure TAtlasEditingSettingsTests.TearDown;
+begin
+  FreeAndNil(FRules);
+end;
+
 procedure TAtlasEditingSettingsTests.MoveLinesOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;
@@ -120,28 +138,28 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.ContinueComments);
-  Assert.IsTrue(mSettings.ContinueCommentsLineComments);
-  Assert.IsTrue(mSettings.ContinueCommentsLists);
-  Assert.AreEqual('', mSettings.ContinueCommentsBlockPrefix);
-  mSettings.ContinueComments := False;
-  mSettings.ContinueCommentsLists := False;
-  mSettings.ContinueCommentsBlockPrefix := ' * ';
+  Assert.IsTrue(FlagSetting(mSettings, 'ContinueComments'));
+  Assert.IsTrue(FlagSetting(mSettings, 'ContinueCommentsLineComments'));
+  Assert.IsTrue(FlagSetting(mSettings, 'ContinueCommentsLists'));
+  Assert.AreEqual('', TextSetting(mSettings, 'ContinueCommentsBlockPrefix'));
+  PutSetting(mSettings, 'ContinueComments', False);
+  PutSetting(mSettings, 'ContinueCommentsLists', False);
+  PutSetting(mSettings, 'ContinueCommentsBlockPrefix', ' * ');
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.ContinueComments);
-  Assert.IsTrue(mLoaded.ContinueCommentsLineComments);
-  Assert.IsFalse(mLoaded.ContinueCommentsLists);
+  Assert.IsFalse(FlagSetting(mLoaded, 'ContinueComments'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'ContinueCommentsLineComments'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'ContinueCommentsLists'));
   // Leerraum am Rand bleibt.
-  Assert.AreEqual(' * ', mLoaded.ContinueCommentsBlockPrefix);
-  mLoaded.ContinueCommentsBlockPrefix := ' *'#9'1234567890';
+  Assert.AreEqual(' * ', TextSetting(mLoaded, 'ContinueCommentsBlockPrefix'));
+  PutSetting(mLoaded, 'ContinueCommentsBlockPrefix', ' *'#9'1234567890');
   mLoaded.Normalize;
-  Assert.AreEqual(' * 12345', mLoaded.ContinueCommentsBlockPrefix);
-  mLoaded.ContinueCommentsBlockPrefix := '   ';
+  Assert.AreEqual(' * 12345', TextSetting(mLoaded, 'ContinueCommentsBlockPrefix'));
+  PutSetting(mLoaded, 'ContinueCommentsBlockPrefix', '   ');
   mLoaded.Normalize;
-  Assert.AreEqual('', mLoaded.ContinueCommentsBlockPrefix);
+  Assert.AreEqual('', TextSetting(mLoaded, 'ContinueCommentsBlockPrefix'));
 end;
 procedure TAtlasEditingSettingsTests.CompleteStatementOptions;
 var
@@ -151,29 +169,29 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.CompleteStatement);
   Assert.AreEqual($600D, mSettings.CompleteStatementKey, 'Strg+Umschalt+Enter');
-  Assert.AreEqual('multiLine', mSettings.CompleteStatementBeginEnd);
-  Assert.AreEqual('finally', mSettings.CompleteStatementTryKind);
-  Assert.IsTrue(mSettings.CompleteStatementMethodBody);
+  Assert.AreEqual('multiLine', TextSetting(mSettings, 'CompleteStatementBeginEnd'));
+  Assert.AreEqual('finally', TextSetting(mSettings, 'CompleteStatementTryKind'));
+  Assert.IsTrue(FlagSetting(mSettings, 'CompleteStatementMethodBody'));
   mSettings.CompleteStatement := False;
   mSettings.CompleteStatementKey := 0;
-  mSettings.CompleteStatementBeginEnd := 'always';
-  mSettings.CompleteStatementTryKind := 'ask';
-  mSettings.CompleteStatementMethodBody := False;
+  PutSetting(mSettings, 'CompleteStatementBeginEnd', 'always');
+  PutSetting(mSettings, 'CompleteStatementTryKind', 'ask');
+  PutSetting(mSettings, 'CompleteStatementMethodBody', False);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.CompleteStatement);
   Assert.AreEqual(0, mLoaded.CompleteStatementKey);
-  Assert.AreEqual('always', mLoaded.CompleteStatementBeginEnd);
-  Assert.AreEqual('ask', mLoaded.CompleteStatementTryKind);
-  Assert.IsFalse(mLoaded.CompleteStatementMethodBody);
+  Assert.AreEqual('always', TextSetting(mLoaded, 'CompleteStatementBeginEnd'));
+  Assert.AreEqual('ask', TextSetting(mLoaded, 'CompleteStatementTryKind'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'CompleteStatementMethodBody'));
   // Unbekannte Werte fallen auf die Vorgabe zurück, Groß-/Kleinschreibung wird angeglichen.
-  mLoaded.CompleteStatementBeginEnd := 'MULTILINE';
-  mLoaded.CompleteStatementTryKind := 'irgendwas';
+  PutSetting(mLoaded, 'CompleteStatementBeginEnd', 'MULTILINE');
+  PutSetting(mLoaded, 'CompleteStatementTryKind', 'irgendwas');
   mLoaded.Normalize;
-  Assert.AreEqual('multiLine', mLoaded.CompleteStatementBeginEnd);
-  Assert.AreEqual('finally', mLoaded.CompleteStatementTryKind);
+  Assert.AreEqual('multiLine', TextSetting(mLoaded, 'CompleteStatementBeginEnd'));
+  Assert.AreEqual('finally', TextSetting(mLoaded, 'CompleteStatementTryKind'));
 end;
 procedure TAtlasEditingSettingsTests.PasteAsOptions;
 var
@@ -181,23 +199,23 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.AreEqual('record', mSettings.PasteAsObjectKind);
+  Assert.AreEqual('record', TextSetting(mSettings, 'PasteAsObjectKind'));
   Assert.AreEqual($E056, mSettings.PasteAsKey, 'Strg+Umschalt+Alt+V');
-  mSettings.PasteAsObjectKind := 'class';
+  PutSetting(mSettings, 'PasteAsObjectKind', 'class');
   mSettings.PasteAsKey := 0;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.AreEqual('class', mLoaded.PasteAsObjectKind);
+  Assert.AreEqual('class', TextSetting(mLoaded, 'PasteAsObjectKind'));
   Assert.AreEqual(0, mLoaded.PasteAsKey);
-  mLoaded.PasteAsObjectKind := 'CLASS';
+  PutSetting(mLoaded, 'PasteAsObjectKind', 'CLASS');
   mLoaded.Normalize;
-  Assert.AreEqual('class', mLoaded.PasteAsObjectKind);
-  mLoaded.PasteAsObjectKind := 'interface';
+  Assert.AreEqual('class', TextSetting(mLoaded, 'PasteAsObjectKind'));
+  PutSetting(mLoaded, 'PasteAsObjectKind', 'interface');
   mLoaded.PasteAsKey := $1FFFF;
   mLoaded.Normalize;
-  Assert.AreEqual('record', mLoaded.PasteAsObjectKind);
+  Assert.AreEqual('record', TextSetting(mLoaded, 'PasteAsObjectKind'));
   Assert.AreEqual($FFFF, mLoaded.PasteAsKey);
 end;
 procedure TAtlasEditingSettingsTests.FormatCodeOptions;
@@ -226,23 +244,23 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.ContinuePattern);
-  Assert.AreEqual(2, mSettings.ContinuePatternMinLines);
-  mSettings.ContinuePattern := False;
-  mSettings.ContinuePatternMinLines := 4;
+  Assert.IsTrue(FlagSetting(mSettings, 'ContinuePattern'));
+  Assert.AreEqual(2, NumberSetting(mSettings, 'ContinuePatternMinLines'));
+  PutSetting(mSettings, 'ContinuePattern', False);
+  PutSetting(mSettings, 'ContinuePatternMinLines', 4);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.ContinuePattern);
-  Assert.AreEqual(4, mLoaded.ContinuePatternMinLines);
+  Assert.IsFalse(FlagSetting(mLoaded, 'ContinuePattern'));
+  Assert.AreEqual(4, NumberSetting(mLoaded, 'ContinuePatternMinLines'));
   // Nur 2 bis 5 Zeilen.
-  mLoaded.ContinuePatternMinLines := 1;
+  PutSetting(mLoaded, 'ContinuePatternMinLines', 1);
   mLoaded.Normalize;
-  Assert.AreEqual(2, mLoaded.ContinuePatternMinLines);
-  mLoaded.ContinuePatternMinLines := 9;
+  Assert.AreEqual(2, NumberSetting(mLoaded, 'ContinuePatternMinLines'));
+  PutSetting(mLoaded, 'ContinuePatternMinLines', 9);
   mLoaded.Normalize;
-  Assert.AreEqual(5, mLoaded.ContinuePatternMinLines);
+  Assert.AreEqual(5, NumberSetting(mLoaded, 'ContinuePatternMinLines'));
 end;
 procedure TAtlasEditingSettingsTests.CommandKeysMoveOldMultiCursorDefault;
 var
@@ -297,15 +315,15 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.TemplateScripts);
-  Assert.IsTrue(mSettings.TemplateBuiltins);
+  Assert.IsTrue(FlagSetting(mSettings, 'TemplateBuiltins'));
   mSettings.TemplateScripts := False;
-  mSettings.TemplateBuiltins := False;
+  PutSetting(mSettings, 'TemplateBuiltins', False);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.TemplateScripts);
-  Assert.IsFalse(mLoaded.TemplateBuiltins);
+  Assert.IsFalse(FlagSetting(mLoaded, 'TemplateBuiltins'));
 end;
 
 procedure TAtlasEditingSettingsTests.WheelAndUndoOptions;
@@ -315,18 +333,18 @@ var
 begin
   // #3412: Mausrad an, Strg+Z nur für Textänderungen aus (ändert das gewohnte Verhalten der IDE).
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.ShiftWheelHScroll);
-  Assert.IsTrue(mSettings.SelectWhileWheel);
+  Assert.IsTrue(FlagSetting(mSettings, 'ShiftWheelHScroll'));
+  Assert.IsTrue(FlagSetting(mSettings, 'SelectWhileWheel'));
   Assert.IsFalse(mSettings.UndoSingleStep);
-  mSettings.ShiftWheelHScroll := False;
-  mSettings.SelectWhileWheel := False;
+  PutSetting(mSettings, 'ShiftWheelHScroll', False);
+  PutSetting(mSettings, 'SelectWhileWheel', False);
   mSettings.UndoSingleStep := True;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.ShiftWheelHScroll);
-  Assert.IsFalse(mLoaded.SelectWhileWheel);
+  Assert.IsFalse(FlagSetting(mLoaded, 'ShiftWheelHScroll'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'SelectWhileWheel'));
   Assert.IsTrue(mLoaded.UndoSingleStep);
 end;
 
@@ -341,7 +359,7 @@ begin
   Assert.IsFalse(mSettings.MultiCursor);
   // #658 ebenso experimentell.
   Assert.IsFalse(mSettings.LinkedEditing);
-  Assert.AreEqual('alt', mSettings.MultiCursorModifier);
+  Assert.AreEqual('alt', TextSetting(mSettings, 'MultiCursorModifier'));
   Assert.AreEqual($C044, mSettings.MultiCursorNextKey, 'Strg+Alt+D');
   Assert.AreEqual('Atlas.FindMethod=16452', mSettings.CommandKeys, 'Strg+D für „Methode suchen“');
   Assert.AreEqual($4044, mSettings.MultiCursorSkipKey, 'Strg+K, Strg+D');
@@ -350,7 +368,7 @@ begin
   Assert.AreEqual($C028, mSettings.MultiCursorBelowKey, 'Strg+Alt+Runter');
   mSettings.MultiCursor := True;
   mSettings.LinkedEditing := True;
-  mSettings.MultiCursorModifier := 'ctrl';
+  PutSetting(mSettings, 'MultiCursorModifier', 'ctrl');
   mSettings.MultiCursorNextKey := 0;
   mSettings.MultiCursorSkipKey := $4053;
   mSettings.MultiCursorLineEndsKey := $C049;
@@ -362,21 +380,21 @@ begin
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.MultiCursor);
   Assert.IsTrue(mLoaded.LinkedEditing);
-  Assert.AreEqual('ctrl', mLoaded.MultiCursorModifier);
+  Assert.AreEqual('ctrl', TextSetting(mLoaded, 'MultiCursorModifier'));
   Assert.AreEqual(0, mLoaded.MultiCursorNextKey);
   Assert.AreEqual($4053, mLoaded.MultiCursorSkipKey);
   Assert.AreEqual($C049, mLoaded.MultiCursorLineEndsKey);
   Assert.AreEqual($A026, mLoaded.MultiCursorAboveKey);
   Assert.AreEqual($A028, mLoaded.MultiCursorBelowKey);
   // Unbekannte Taste fällt auf alt zurück; Kürzel bleiben ein Word.
-  mLoaded.MultiCursorModifier := 'shift';
+  PutSetting(mLoaded, 'MultiCursorModifier', 'shift');
   mLoaded.MultiCursorBelowKey := $1FFFF;
   mLoaded.Normalize;
-  Assert.AreEqual('alt', mLoaded.MultiCursorModifier);
+  Assert.AreEqual('alt', TextSetting(mLoaded, 'MultiCursorModifier'));
   Assert.AreEqual($FFFF, mLoaded.MultiCursorBelowKey);
-  mLoaded.MultiCursorModifier := 'CTRL';
+  PutSetting(mLoaded, 'MultiCursorModifier', 'CTRL');
   mLoaded.Normalize;
-  Assert.AreEqual('ctrl', mLoaded.MultiCursorModifier);
+  Assert.AreEqual('ctrl', TextSetting(mLoaded, 'MultiCursorModifier'));
 end;
 procedure TAtlasEditingSettingsTests.SmartPasteOptions;
 var
@@ -409,13 +427,13 @@ begin
   Assert.AreEqual($A041, mSettings.ToggleBlockCommentKey, 'Umschalt+Alt+A');
   Assert.AreEqual('braces', mSettings.ToggleBlockCommentStyle);
   Assert.AreEqual('lineComments', mSettings.ToggleBlockCommentFallback);
-  Assert.IsFalse(mSettings.ToggleBlockCommentOwnLines);
+  Assert.IsFalse(FlagSetting(mSettings, 'ToggleBlockCommentOwnLines'));
   Assert.AreEqual('statement', mSettings.ToggleBlockCommentWithoutSelection);
   mSettings.ToggleBlockComment := False;
   mSettings.ToggleBlockCommentKey := 0;
   mSettings.ToggleBlockCommentStyle := 'parens';
   mSettings.ToggleBlockCommentFallback := 'refuse';
-  mSettings.ToggleBlockCommentOwnLines := True;
+  PutSetting(mSettings, 'ToggleBlockCommentOwnLines', True);
   mSettings.ToggleBlockCommentWithoutSelection := 'line';
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
@@ -425,7 +443,7 @@ begin
   Assert.AreEqual(0, mLoaded.ToggleBlockCommentKey);
   Assert.AreEqual('parens', mLoaded.ToggleBlockCommentStyle);
   Assert.AreEqual('refuse', mLoaded.ToggleBlockCommentFallback);
-  Assert.IsTrue(mLoaded.ToggleBlockCommentOwnLines);
+  Assert.IsTrue(FlagSetting(mLoaded, 'ToggleBlockCommentOwnLines'));
   Assert.AreEqual('line', mLoaded.ToggleBlockCommentWithoutSelection);
   // Unbekannte Werte fallen auf die Vorgabe zurück.
   mLoaded.ToggleBlockCommentStyle := 'eckig';
@@ -445,11 +463,11 @@ begin
   Assert.IsTrue(mSettings.NewLineAround);
   Assert.AreEqual($200D, mSettings.NewLineBelowKey, 'Umschalt+Enter');
   Assert.AreEqual($C00D, mSettings.NewLineAboveKey, 'Strg+Alt+Enter');
-  Assert.IsTrue(mSettings.NewLineAroundStatementAware);
+  Assert.IsTrue(FlagSetting(mSettings, 'NewLineAroundStatementAware'));
   mSettings.NewLineAround := False;
   mSettings.NewLineBelowKey := 0;
   mSettings.NewLineAboveKey := $600D;
-  mSettings.NewLineAroundStatementAware := False;
+  PutSetting(mSettings, 'NewLineAroundStatementAware', False);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
@@ -457,7 +475,7 @@ begin
   Assert.IsFalse(mLoaded.NewLineAround);
   Assert.AreEqual(0, mLoaded.NewLineBelowKey);
   Assert.AreEqual($600D, mLoaded.NewLineAboveKey);
-  Assert.IsFalse(mLoaded.NewLineAroundStatementAware);
+  Assert.IsFalse(FlagSetting(mLoaded, 'NewLineAroundStatementAware'));
   mLoaded.NewLineBelowKey := -5;
   mLoaded.Normalize;
   Assert.AreEqual(0, mLoaded.NewLineBelowKey);
@@ -511,19 +529,19 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.AreEqual('keep', mSettings.RegionFolds);
-  mSettings.RegionFolds := 'Collapse';
+  Assert.AreEqual('keep', TextSetting(mSettings, 'RegionFolds'));
+  PutSetting(mSettings, 'RegionFolds', 'Collapse');
   mSettings.Normalize;
-  Assert.AreEqual('collapse', mSettings.RegionFolds);
-  mSettings.RegionFolds := 'irgendwie';
+  Assert.AreEqual('collapse', TextSetting(mSettings, 'RegionFolds'));
+  PutSetting(mSettings, 'RegionFolds', 'irgendwie');
   mSettings.Normalize;
-  Assert.AreEqual('keep', mSettings.RegionFolds, 'Unbekanntes wird zur Vorgabe');
-  mSettings.RegionFolds := 'off';
+  Assert.AreEqual('keep', TextSetting(mSettings, 'RegionFolds'), 'Unbekanntes wird zur Vorgabe');
+  PutSetting(mSettings, 'RegionFolds', 'off');
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.AreEqual('off', mLoaded.RegionFolds, 'abschaltbar');
+  Assert.AreEqual('off', TextSetting(mLoaded, 'RegionFolds'), 'abschaltbar');
 end;
 procedure TAtlasEditingSettingsTests.BlockFoldsOptions;
 var
@@ -531,22 +549,22 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.BlockFolds);
-  Assert.AreEqual(15, mSettings.BlockFoldsMinLines);
-  mSettings.BlockFoldsMinLines := 1;
+  Assert.IsTrue(FlagSetting(mSettings, 'BlockFolds'));
+  Assert.AreEqual(15, NumberSetting(mSettings, 'BlockFoldsMinLines'));
+  PutSetting(mSettings, 'BlockFoldsMinLines', 1);
   mSettings.Normalize;
-  Assert.AreEqual(3, mSettings.BlockFoldsMinLines, 'untere Grenze');
-  mSettings.BlockFoldsMinLines := 5000;
+  Assert.AreEqual(3, NumberSetting(mSettings, 'BlockFoldsMinLines'), 'untere Grenze');
+  PutSetting(mSettings, 'BlockFoldsMinLines', 5000);
   mSettings.Normalize;
-  Assert.AreEqual(1000, mSettings.BlockFoldsMinLines, 'obere Grenze');
-  mSettings.BlockFolds := False;
-  mSettings.BlockFoldsMinLines := 40;
+  Assert.AreEqual(1000, NumberSetting(mSettings, 'BlockFoldsMinLines'), 'obere Grenze');
+  PutSetting(mSettings, 'BlockFolds', False);
+  PutSetting(mSettings, 'BlockFoldsMinLines', 40);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.BlockFolds, 'abschaltbar');
-  Assert.AreEqual(40, mLoaded.BlockFoldsMinLines);
+  Assert.IsFalse(FlagSetting(mLoaded, 'BlockFolds'), 'abschaltbar');
+  Assert.AreEqual(40, NumberSetting(mLoaded, 'BlockFoldsMinLines'));
 end;
 procedure TAtlasEditingSettingsTests.SafeDeleteOptions;
 var
@@ -574,16 +592,16 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.WrapSelection);
-  Assert.AreEqual('([{''', mSettings.WrapSelectionChars);
-  mSettings.WrapSelection := False;
-  mSettings.WrapSelectionChars := '(<';
+  Assert.IsTrue(FlagSetting(mSettings, 'WrapSelection'));
+  Assert.AreEqual('([{''', TextSetting(mSettings, 'WrapSelectionChars'));
+  PutSetting(mSettings, 'WrapSelection', False);
+  PutSetting(mSettings, 'WrapSelectionChars', '(<');
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.WrapSelection);
-  Assert.AreEqual('(<', mLoaded.WrapSelectionChars);
+  Assert.IsFalse(FlagSetting(mLoaded, 'WrapSelection'));
+  Assert.AreEqual('(<', TextSetting(mLoaded, 'WrapSelectionChars'));
 end;
 procedure TAtlasEditingSettingsTests.SearchFileMasksOptions;
 var
@@ -591,16 +609,16 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.SearchFileMasks);
-  Assert.AreEqual('', mSettings.SearchFileMasksDefault);
-  mSettings.SearchFileMasks := False;
-  mSettings.SearchFileMasksDefault := '!Tests\*';
+  Assert.IsTrue(FlagSetting(mSettings, 'SearchFileMasks'));
+  Assert.AreEqual('', TextSetting(mSettings, 'SearchFileMasksDefault'));
+  PutSetting(mSettings, 'SearchFileMasks', False);
+  PutSetting(mSettings, 'SearchFileMasksDefault', '!Tests\*');
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.SearchFileMasks);
-  Assert.AreEqual('!Tests\*', mLoaded.SearchFileMasksDefault);
+  Assert.IsFalse(FlagSetting(mLoaded, 'SearchFileMasks'));
+  Assert.AreEqual('!Tests\*', TextSetting(mLoaded, 'SearchFileMasksDefault'));
 end;
 
 procedure TAtlasEditingSettingsTests.SearchValueOptions;
@@ -609,25 +627,25 @@ var
   mStore: IAtlasSettingsStore;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  Assert.IsTrue(mSettings.SearchValue);
-  Assert.IsFalse(mSettings.SearchValueSystemColors);
-  Assert.IsTrue(mSettings.SearchHistoryVcs, '#2289');
-  Assert.IsTrue(mSettings.SearchMeaning, '#2294');
-  Assert.IsTrue(mSettings.SearchOutput, '#2613');
-  mSettings.SearchValue := False;
-  mSettings.SearchValueSystemColors := True;
-  mSettings.SearchHistoryVcs := False;
-  mSettings.SearchMeaning := False;
-  mSettings.SearchOutput := False;
+  Assert.IsTrue(FlagSetting(mSettings, 'SearchValue'));
+  Assert.IsFalse(FlagSetting(mSettings, 'SearchValueSystemColors'));
+  Assert.IsTrue(FlagSetting(mSettings, 'SearchHistoryVcs'), '#2289');
+  Assert.IsTrue(FlagSetting(mSettings, 'SearchMeaning'), '#2294');
+  Assert.IsTrue(FlagSetting(mSettings, 'SearchOutput'), '#2613');
+  PutSetting(mSettings, 'SearchValue', False);
+  PutSetting(mSettings, 'SearchValueSystemColors', True);
+  PutSetting(mSettings, 'SearchHistoryVcs', False);
+  PutSetting(mSettings, 'SearchMeaning', False);
+  PutSetting(mSettings, 'SearchOutput', False);
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
-  Assert.IsFalse(mLoaded.SearchValue);
-  Assert.IsTrue(mLoaded.SearchValueSystemColors);
-  Assert.IsFalse(mLoaded.SearchHistoryVcs);
-  Assert.IsFalse(mLoaded.SearchMeaning);
-  Assert.IsFalse(mLoaded.SearchOutput);
+  Assert.IsFalse(FlagSetting(mLoaded, 'SearchValue'));
+  Assert.IsTrue(FlagSetting(mLoaded, 'SearchValueSystemColors'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'SearchHistoryVcs'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'SearchMeaning'));
+  Assert.IsFalse(FlagSetting(mLoaded, 'SearchOutput'));
 end;
 
 procedure TAtlasEditingSettingsTests.GenerateMenuOptions;

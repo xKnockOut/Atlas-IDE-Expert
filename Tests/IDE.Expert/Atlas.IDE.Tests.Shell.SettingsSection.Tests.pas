@@ -35,9 +35,11 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Tests.Shell.SettingsSection;
+  Atlas.IDE.Tests.Shell.SettingsSection,
+  Atlas.IDE.Tests.Testing.Settings;
 
 { TTestsSettingsSectionTests }
 
@@ -101,22 +103,22 @@ begin
     EditOf(mPage, 'TestsBenchmarkRuns').Text := '9';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.CodeLensTests);
+    Assert.IsFalse(TAtlasTestingSettings.From(mSaved).CodeLensTests);
     Assert.IsFalse(mSaved.TestRun);
-    Assert.IsFalse(mSaved.TestsBuildFirst);
-    Assert.IsTrue(mSaved.TestsAfterBuild);
-    Assert.IsFalse(mSaved.TestDebug);
-    Assert.IsFalse(mSaved.TestBreakAtStart);
+    Assert.IsFalse(TAtlasTestingSettings.From(mSaved).TestsBuildFirst);
+    Assert.IsTrue(TAtlasTestingSettings.From(mSaved).TestsAfterBuild);
+    Assert.IsFalse(TAtlasTestingSettings.From(mSaved).TestDebug);
+    Assert.IsFalse(TAtlasTestingSettings.From(mSaved).TestBreakAtStart);
     Assert.AreEqual(4, mSaved.TestsAffectedDepth);
-    Assert.IsFalse(mSaved.CodeLensCoveredBy);
-    Assert.IsTrue(mSaved.TestsCoveredByPrivate);
-    Assert.AreEqual(2, mSaved.TestsCoveredByDepth);
-    Assert.IsFalse(mSaved.CodeLensUntested);
-    Assert.AreEqual(80, mSaved.TestsUntestedWarnPercent);
-    Assert.IsFalse(mSaved.TestsFlaky, 'tests.flaky (#1773)');
-    Assert.AreEqual(20, mSaved.TestsFlakyRuns, 'tests.flaky.runs (#1773)');
-    Assert.AreEqual(9, mSaved.TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
-    mSaved.TestBreakAtStart := True;
+    Assert.IsFalse(TAtlasTestingSettings.From(mSaved).CodeLensCoveredBy);
+    Assert.IsTrue(TAtlasTestingSettings.From(mSaved).TestsCoveredByPrivate);
+    Assert.AreEqual(2, TAtlasTestingSettings.From(mSaved).TestsCoveredByDepth);
+    Assert.IsFalse(TAtlasTestingSettings.From(mSaved).CodeLensUntested);
+    Assert.AreEqual(80, TAtlasTestingSettings.From(mSaved).TestsUntestedWarnPercent);
+    Assert.IsFalse(TAtlasTestingSettings.From(mSaved).TestsFlaky, 'tests.flaky (#1773)');
+    Assert.AreEqual(20, TAtlasTestingSettings.From(mSaved).TestsFlakyRuns, 'tests.flaky.runs (#1773)');
+    Assert.AreEqual(9, TAtlasTestingSettings.From(mSaved).TestsBenchmarkRuns, 'tests.benchmark.runs (#2622)');
+    PutSetting(mSaved, 'TestBreakAtStart', True);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'CodeLensTests').Checked);
     Assert.IsTrue(CheckOf(mPage, 'TestsAfterBuild').Checked);

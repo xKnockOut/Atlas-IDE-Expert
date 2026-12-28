@@ -147,6 +147,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
@@ -532,7 +533,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugExplainUnavailable;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugExplainUnavailable;
 end;
 
 class procedure TAtlasIdeDebugUnavailable.ApplySettings;

@@ -98,10 +98,10 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.SysUtils,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
@@ -333,7 +333,7 @@ begin
   begin
     AState.Locals[mIndex].Name := mNames[mIndex];
     TAtlasIdeDebugEvaluator.Evaluate(mNames[mIndex], TAtlasVisualizerEvaluation.Fields,
-      TAtlasSettings.Current.DebugVisualizerTimeoutMs, mText);
+      TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs, mText);
     AState.Locals[mIndex].Value := mText;
   end;
 end;
@@ -428,7 +428,7 @@ begin
     mEvaluation := TAtlasVisualizerEvaluation.Calls;
   end;
   Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, mEvaluation,
-    TAtlasSettings.Current.DebugVisualizerTimeoutMs, AValue);
+    TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs, AValue);
   if not Result then
   begin
     AReason := TAtlasSessionStrings.Fmt(TAtlasSessionTextId.AssistantNoValue, [AValue]);

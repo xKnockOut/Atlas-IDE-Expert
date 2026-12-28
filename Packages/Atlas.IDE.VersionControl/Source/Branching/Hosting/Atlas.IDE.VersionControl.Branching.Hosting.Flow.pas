@@ -125,6 +125,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.VersionControl.Branching.Hosting.Settings,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Captions,
   Atlas.ToolsApi.Windows.DockWindow,
@@ -226,10 +227,10 @@ end;
 
 class function TAtlasIdeBranching.SvnOptions(const AProject: string): TAtlasVcsSvnBranchOptions;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasBranchingValues;
   mGroup: string;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasBranchingSettings.Current;
   Result := TAtlasVcsSvnBranchOptions.Default;
   Result.Location := mSettings.VcsBranchSvnLocation;
   Result.Source := AtlasVcsSvnSourceOf(mSettings.VcsBranchSvnSource);
@@ -290,11 +291,13 @@ end;
 
 class function TAtlasIdeBranching.GitOptions: TAtlasVcsGitBranchOptions;
 var
+  mBranching: TAtlasBranchingValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := TAtlasVcsGitBranchOptions.FromSettings(mSettings.VcsBranchGitBase, mSettings.VcsBranchGitPush,
-    mSettings.VcsBranchGitUncommitted, mSettings.VcsBranchGitWorktree, mSettings.VcsBranchGitWorktreeFolder);
+  mBranching := TAtlasBranchingSettings.From(mSettings);
+  Result := TAtlasVcsGitBranchOptions.FromSettings(mSettings.VcsBranchGitBase, mBranching.VcsBranchGitPush,
+    mBranching.VcsBranchGitUncommitted, mBranching.VcsBranchGitWorktree, mBranching.VcsBranchGitWorktreeFolder);
 end;
 
 class function TAtlasIdeBranching.AskLocal(const AFacts: TAtlasVcsBranchFacts;

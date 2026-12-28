@@ -27,14 +27,13 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion,
-  Atlas.IDE.BuildPipeline.Shell.GateLevel;
+  Atlas.IDE.BuildPipeline.Shell.GateLevel,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 var
   /// <summary>Gemeldete Gründe dieser Sitzung (Quelle und Grund).</summary>
@@ -73,10 +72,10 @@ end;
 
 class procedure TAtlasPipelineReleaseVersion.Apply(const AProjectFile: string; var AOptions: TAtlasReleaseOptions);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasPipelineShellValues;
   mResolved: TAtlasResolvedVersion;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasPipelineShellSettings.Current;
   if (Trim(mSettings.ReleaseVersionSource) = '') or
     not TAtlasReleaseChecks.Parse(mSettings.ReleaseChecks).Items[TAtlasReleaseCheck.VersionMatches].Enabled then
   begin

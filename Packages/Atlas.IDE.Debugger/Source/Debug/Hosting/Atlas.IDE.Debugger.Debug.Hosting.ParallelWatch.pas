@@ -125,6 +125,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts,
@@ -567,7 +568,7 @@ end;
 
 class function TAtlasIdeDebugParallelWatch.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugParallelWatch;
+  Result := TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugParallelWatch;
 end;
 
 class procedure TAtlasIdeDebugParallelWatch.ShowWindow;

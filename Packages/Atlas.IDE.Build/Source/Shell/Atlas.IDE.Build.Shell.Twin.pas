@@ -51,12 +51,12 @@ uses
   Atlas.Plugin.Build.Twin,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.UserIdle,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.SafeMode,
   Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Build.Shell.Matrix,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Shell.TwinJobs,
   Atlas.IDE.Build.Shell.TwinProcess,
   Atlas.IDE.Build.Shell.TwinWindow,
@@ -141,7 +141,7 @@ var
   mFolder, mCandidate: string;
   mLevel: Integer;
 begin
-  Result := TAtlasSettings.Current.BuildTwinScript;
+  Result := TAtlasBuildShellSettings.Current.BuildTwinScript;
   if (Result <> '') and FileExists(Result) then
   begin
     Exit;
@@ -167,19 +167,19 @@ end;
 /// <summary>Einstellung build.twin.way.</summary>
 function Way: string;
 begin
-  Result := TAtlasSettings.Current.BuildTwinWay;
+  Result := TAtlasBuildShellSettings.Current.BuildTwinWay;
 end;
 
 /// <summary>Einstellung build.twin.targets.</summary>
 function Targets: string;
 begin
-  Result := TAtlasSettings.Current.BuildTwinTargets;
+  Result := TAtlasBuildShellSettings.Current.BuildTwinTargets;
 end;
 
 /// <summary>Testprojekte, die nach dem Bau laufen.</summary>
 function TestProjects: string;
 begin
-  Result := TAtlasSettings.Current.BuildTwinTests;
+  Result := TAtlasBuildShellSettings.Current.BuildTwinTests;
 end;
 
 /// <summary>Startet den Server mit AArguments im Ordner des Projekts.</summary>
@@ -271,7 +271,7 @@ procedure FollowTriggerSetting;
 var
   mTrigger: TAtlasTwinTrigger;
 begin
-  mTrigger := TAtlasTwinAuto.ParseTrigger(TAtlasSettings.Current.BuildTwinTrigger);
+  mTrigger := TAtlasTwinAuto.ParseTrigger(TAtlasBuildShellSettings.Current.BuildTwinTrigger);
   if (GAutoState.Auto <> nil) and (mTrigger = GAutoState.Trigger) then
   begin
     Exit;

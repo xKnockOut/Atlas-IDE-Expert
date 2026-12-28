@@ -273,6 +273,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.IdeEndPull,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TimeWeek,
   Atlas.IDE.Tracker.Issues.Internals.IssuePages,
   Atlas.Plugin.Settings.Access,
@@ -490,7 +491,7 @@ begin
   end;
   if TAtlasTrackerSyncPlan.ShowsEndTime(mSeconds) then
   begin
-    Result.Time := TAtlasTrackerEndTime.Create(mSeconds, TAtlasSettings.Current.IssuesTimeRounding, Date,
+    Result.Time := TAtlasTrackerEndTime.Create(mSeconds, TAtlasTrackerIssuesSettings.Current.IssuesTimeRounding, Date,
       TAtlasTrackerWorkflow.CommitSubjects(ACommits));
   end;
 end;
@@ -768,7 +769,7 @@ end;
 function TAtlasIdeTrackerSync.Enabled(const AProvider: IAtlasTrackerProvider;
   const ATarget: TAtlasTrackerTarget): Boolean;
 begin
-  Result := not FStopped and TAtlasSettings.Current.IssuesSyncState and (WriterOf(AProvider) <> nil) and
+  Result := not FStopped and TAtlasTrackerIssuesSettings.Current.IssuesSyncState and (WriterOf(AProvider) <> nil) and
     (ATarget.Server <> '') and Assigned(FTransport);
 end;
 

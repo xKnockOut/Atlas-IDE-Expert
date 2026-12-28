@@ -160,9 +160,9 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tests.Testing.CaseMatch,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Leaks,
   Atlas.IDE.Tests.Testing.Projects,
@@ -222,7 +222,7 @@ begin
       TAtlasTestLeaks.TotalBytes(mLeaked)]));
   end;
   // Lecks am Programmende (#1774): keinem Test zuzuordnen, nur mit tests.leaks.
-  if (ALeakText = '') or not TAtlasSettings.Current.TestsLeaks then
+  if (ALeakText = '') or not TAtlasTestingSettings.Current.TestsLeaks then
   begin
     Exit;
   end;
@@ -238,7 +238,7 @@ function FailuresOf(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult)
 begin
   // Fehlschlag an der Assert-Zeile, dahinter „erwartet …, erhalten …“ (#1771).
   Result := TAtlasTestRun.Failures(ARun, TAtlasIdeTestProjects.UnitFiles(ATarget.Project),
-    TAtlasIdeFiles.LineReader(), TAtlasSettings.Current.TestsFailureAtAssert);
+    TAtlasIdeFiles.LineReader(), TAtlasTestingSettings.Current.TestsFailureAtAssert);
 end;
 
 /// <summary>Dateien des Testprojekts AProject; leer, wenn es nicht offen ist.</summary>
@@ -372,7 +372,7 @@ begin
   // Abgebrochen oder Zeitgrenze: kein Bericht zu lesen.
   if (AOutcome <> TAtlasVcsOutcome.Cancelled) and (AOutcome <> TAtlasVcsOutcome.TimedOut) then
   begin
-    mRun := TAtlasTestLeaks.Shown(RunOf(ATarget.Project, AExe.Xml), TAtlasSettings.Current.TestsLeaks);
+    mRun := TAtlasTestLeaks.Shown(RunOf(ATarget.Project, AExe.Xml), TAtlasTestingSettings.Current.TestsLeaks);
   end;
   case TAtlasTestRun.FinishOf(AOutcome, mRun.Valid) of
     TAtlasTestFinish.Cancelled:
@@ -454,7 +454,7 @@ begin
   mFailed := FailedOf(AProject);
   mTotal := FBook.TotalOf(AProject);
   // Erst die billigen Fragen, dann die Testunits lesen.
-  if not TAtlasTestFailedFirst.Wanted(TAtlasSettings.Current.TestsFailedFirst, mFailed, mTotal) then
+  if not TAtlasTestFailedFirst.Wanted(TAtlasTestingSettings.Current.TestsFailedFirst, mFailed, mTotal) then
   begin
     Exit;
   end;
@@ -499,7 +499,7 @@ begin
   mRun := Default(TTestRunResult);
   if mPartial.HasResults then
   begin
-    mRun := TAtlasTestLeaks.Shown(mPartial.Run, TAtlasSettings.Current.TestsLeaks);
+    mRun := TAtlasTestLeaks.Shown(mPartial.Run, TAtlasTestingSettings.Current.TestsLeaks);
   end;
   // Hänger der Läufe davor, die jetzt ein Ergebnis haben, fallen weg; der neue kommt dazu.
   mHung := AExe.HungTest;
@@ -583,9 +583,9 @@ begin
   begin
     Exit;
   end;
-  mAtAssert := TAtlasSettings.Current.TestsFailureAtAssert;
+  mAtAssert := TAtlasTestingSettings.Current.TestsFailureAtAssert;
   mInline := '';
-  if mAtAssert and TAtlasSettings.Current.TestsFailureInline then
+  if mAtAssert and TAtlasTestingSettings.Current.TestsFailureInline then
   begin
     mInline := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsInlineValues);
   end;

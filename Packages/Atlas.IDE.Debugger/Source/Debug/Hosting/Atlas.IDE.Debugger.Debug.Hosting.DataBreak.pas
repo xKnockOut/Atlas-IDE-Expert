@@ -131,6 +131,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakTexts,
   Atlas.Vcl.Popup.Window,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopBar,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
@@ -226,7 +227,7 @@ var
   mAnswer: TJSONValue;
 begin
   Result := False;
-  FClasses := TAtlasDebugDataBreakSlot.Get.ClassesOf(TAtlasSettings.Current.DebugDataBreaksClasses, mSkipped);
+  FClasses := TAtlasDebugDataBreakSlot.Get.ClassesOf(TAtlasDebuggerSettings.Current.DebugDataBreaksClasses, mSkipped);
   if Length(mSkipped) > 0 then
   begin
     FMessage.Say(TAtlasDataBreakStrings.Fmt(TAtlasDataBreakTextId.DataBreakSkipped, [string.Join(', ', mSkipped)]));
@@ -522,7 +523,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.DebugDataBreaks;
+  Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugDataBreaks;
 end;
 
 class procedure TAtlasIdeDataBreak.Run;

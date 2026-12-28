@@ -207,7 +207,7 @@ end;
 
 procedure TAtlasIdeUnsaved.Changed;
 var
-  mSettings: TAtlasWelcomeSettings;
+  mSettings: TAtlasWelcomeValues;
 begin
   if FStopped then
   begin
@@ -282,7 +282,7 @@ end;
 
 function TAtlasIdeUnsaved.IsVisible: Boolean;
 var
-  mSettings: TAtlasWelcomeSettings;
+  mSettings: TAtlasWelcomeValues;
   mKeep: IAtlasUnsavedSource;
 begin
   mSettings := TAtlasWelcomeSettings.Current;
@@ -380,7 +380,7 @@ end;
 
 class function TAtlasIdeUnsaved.Options: TAtlasUnsavedOptions;
 var
-  mSettings: TAtlasWelcomeSettings;
+  mSettings: TAtlasWelcomeValues;
 begin
   mSettings := TAtlasWelcomeSettings.Current;
   Result := TAtlasUnsavedOptions.Create(mSettings.WelcomePageUnsavedMinAgeHours, mSettings.WelcomePageUnsavedWarnHours,

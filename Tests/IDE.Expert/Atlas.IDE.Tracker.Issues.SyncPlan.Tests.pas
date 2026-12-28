@@ -75,10 +75,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.SyncPlan,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
@@ -573,17 +575,19 @@ var
   mOptions: TAtlasTrackerSyncOptions;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesSyncState := True;
-  mSettings.IssuesStartState := 'In Progress';
-  mSettings.IssuesEndFields := 'Priority';
-  mSettings.IssuesEndTime := True;
+  PutSetting(mSettings, 'IssuesSyncState', True);
+  PutSetting(mSettings, 'IssuesStartState', 'In Progress');
+  PutSetting(mSettings, 'IssuesEndFields', 'Priority');
+  PutSetting(mSettings, 'IssuesEndTime', True);
   mOptions := TAtlasTrackerSyncPlan.Options(mSettings, False, Default(TAtlasTrackerTarget));
   Assert.IsTrue(mOptions.SyncState);
   Assert.AreEqual('In Progress', mOptions.StartState);
   Assert.AreEqual('Priority', string.Join(',', mOptions.EndFields));
   Assert.IsTrue(mOptions.EndTime);
-  Assert.AreEqual(TAtlasTrackerWorkflow.EndCommentFor(mSettings.IssuesEndComment, False), mOptions.EndComment);
-  Assert.AreEqual(TAtlasTrackerWorkflow.EndCommentFor(mSettings.IssuesEndComment, True),
+  Assert.AreEqual(TAtlasTrackerWorkflow.EndCommentFor(TAtlasTrackerIssuesSettings.From(mSettings).IssuesEndComment,
+    False), mOptions.EndComment);
+  Assert.AreEqual(TAtlasTrackerWorkflow.EndCommentFor(TAtlasTrackerIssuesSettings.From(mSettings).IssuesEndComment,
+    True),
     TAtlasTrackerSyncPlan.Options(mSettings, True, Default(TAtlasTrackerTarget)).EndComment);
 end;
 

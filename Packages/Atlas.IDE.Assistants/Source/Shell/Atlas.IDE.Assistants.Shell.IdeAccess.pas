@@ -53,7 +53,6 @@ uses
   ToolsAPI,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.StatusBar.Content,
   Atlas.ToolsApi.Editor.Buffer,
@@ -72,6 +71,7 @@ uses
   Atlas.IDE.Assistants.Access.Hosting.LinkEditor,
   Atlas.IDE.Assistants.Access.Hosting.LinkDiffView,
   Atlas.IDE.Assistants.Access.Hosting.LinkMenu,
+  Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Base.Foundation.Modules;
 
 /// <summary>Qualifizierter Name der Methode an ALine (0-basiert) aus dem Gliederungsstand von AView; '' ohne.
@@ -260,8 +260,8 @@ begin
     end;
     Result.Selection := TAtlasAssistantContext.Selection(
       TAtlasAssistantContext.Range(mBlock.StartingRow, mBlock.StartingColumn, mBlock.EndingRow, mBlock.EndingColumn),
-      FSelectionText, TAtlasSettings.Current.AssistantsContextSelection,
-      TAtlasSettings.Current.AssistantsContextSelectionMax);
+      FSelectionText, TAtlasAssistantsShellSettings.Current.AssistantsContextSelection,
+      TAtlasAssistantsShellSettings.Current.AssistantsContextSelectionMax);
   end;
   Result.Project := ProjectOf;
   Result.Tabs := TAtlasEditorTabs.Ordered(TAtlasDirtyExport.OpenFiles);

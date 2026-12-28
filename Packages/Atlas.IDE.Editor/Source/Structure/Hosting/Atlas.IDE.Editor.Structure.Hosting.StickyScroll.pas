@@ -130,7 +130,6 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
   Atlas.Plugin.Editor.Elements,
@@ -138,6 +137,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
+  Atlas.IDE.Editor.Structure.Hosting.Settings,
   Atlas.IDE.Editor.Structure.Hosting.StickyPaint,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
@@ -173,8 +173,8 @@ type
     /// <summary>Ausgeblendete Elemente (#628).</summary>
     FElements: IAtlasEditorElements;
     FFileName: string;
-    FStamp: Cardinal;
-    FNodes: TAtlasOutlineNodes;
+    /// <summary>Stand der Gliederung, aus dem Zeilen und Paare stammen; Stamp 0 = neu laden.</summary>
+    FOutline: TAtlasOutlineSnapshot;
     FLines: TArray<string>;
     /// <summary>Paar-Token je Zeile von FLines (#1229).</summary>
     FPairs: TArray<TArray<TAtlasPairToken>>;
@@ -375,8 +375,7 @@ end;
 procedure TStickyState.Clear;
 begin
   FFileName := '';
-  FStamp := 0;
-  FNodes := nil;
+  FOutline := Default(TAtlasOutlineSnapshot);
   FLines := nil;
   FPairs := nil;
   FBranches := nil;
@@ -408,8 +407,8 @@ begin
   mSnapshot := TAtlasIdeOutlineCache.Refresh(mView);
   case FPlan.Refresh(mSnapshot.Status in [TAtlasOutlineStatus.NoFile, TAtlasOutlineStatus.NoServer],
     mSnapshot.Status = TAtlasOutlineStatus.Waiting,
-    not TPathKeys.Same(mSnapshot.FileName, FFileName) or (mSnapshot.Stamp <> FStamp), mView.TopRow - 1 <> FPaintedTop,
-    (FPaintedRows > 0) or (Length(FNodes) > 0)) of
+    not TPathKeys.Same(mSnapshot.FileName, FFileName) or (mSnapshot.Stamp <> FOutline.Stamp),
+    mView.TopRow - 1 <> FPaintedTop, (FPaintedRows > 0) or (Length(FOutline.Nodes) > 0)) of
     TAtlasStickyRefresh.Clear:
       begin
         mShown := FPaintedRows > 0;
@@ -422,8 +421,7 @@ begin
     TAtlasStickyRefresh.Reload:
       begin
         FFileName := mSnapshot.FileName;
-        FStamp := mSnapshot.Stamp;
-        FNodes := mSnapshot.Nodes;
+        FOutline := mSnapshot;
         FLines := TTextLines.SplitLines(mSnapshot.Text);
         AnalyzePairs(mSnapshot.Text);
         ReadSyntax;
@@ -551,16 +549,16 @@ end;
 
 procedure TStickyPainter.UpdateRows(const AView: IOTAEditView; ATop: Integer);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasStructureValues;
   mBranches: TArray<TAtlasStickyBlock>;
 begin
   if (ATop = FRowsTop) and (FMaxLines = FRowsMax) then
   begin
     Exit;
   end;
-  mSettings := TAtlasEditorSettings.Current;
+  mSettings := TAtlasStructureSettings.Current;
   mBranches := FPlan.LongBranches(FBranches, mSettings.StickyScrollBlockMinLines);
-  FRows := FPlan.Rows(TAtlasStickySource.Create(FNodes, FLines, mBranches,
+  FRows := FPlan.Rows(TAtlasStickySource.Create(FOutline.Nodes, FLines, mBranches,
     FPlan.Kinds * TAtlasStickyLimits.cOutlineKinds), ATop, FMaxLines,
     TAtlasEditorBuffer.TabWidth(AView.Buffer));
   FRowsTop := ATop;
@@ -830,7 +828,7 @@ procedure TStickyState.EditorScrolled(const Editor: TWinControl; const Direction
 begin
   try
     // Senkrecht verschiebt sich der Kopf; waagerecht seine Einrückung. Beides sofort ganz neu, nicht erst im Takt.
-    if not FOn or ((FPaintedRows = 0) and (Length(FNodes) = 0)) then
+    if not FOn or ((FPaintedRows = 0) and (Length(FOutline.Nodes) = 0)) then
     begin
       Exit;
     end;
@@ -931,16 +929,18 @@ end;
 
 procedure TStickyState.ApplySettings;
 var
+  mStructure: TAtlasStructureValues;
   mSettings: TAtlasPluginSettings;
   mWas: Boolean;
 begin
   mSettings := TAtlasEditorSettings.Current;
+  mStructure := TAtlasStructureSettings.From(mSettings);
   mWas := FOn;
-  FOn := mSettings.Enabled and mSettings.StickyScroll and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll);
-  FMaxLines := FPlan.ClampLines(mSettings.StickyScrollMaxLines);
+  FOn := mSettings.Enabled and mStructure.StickyScroll and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll);
+  FMaxLines := FPlan.ClampLines(mStructure.StickyScrollMaxLines);
   StickyShown := FOn;
   // Paarfarben an oder aus: beim nächsten Takt neu analysieren.
-  FStamp := 0;
+  FOutline.Stamp := 0;
   FRowsTop := -1;
   if not FOn then
   begin
@@ -955,7 +955,7 @@ end;
 procedure TStickyState.ThemeChanged;
 begin
   // Farbschema (Hintergrund, Syntaxfarben) beim nächsten Takt neu lesen: Die IDE schreibt es mit dem Wechsel.
-  FStamp := 0;
+  FOutline.Stamp := 0;
   FRowsTop := -1;
   // Der abgetastete Hintergrund ist der des alten Themas; bis zum nächsten Abtasten die eigene Zeile nehmen.
   FBackKnown := False;
@@ -1017,7 +1017,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := mSettings.Enabled and mSettings.StickyScroll;
+  Result := mSettings.Enabled and TAtlasStructureSettings.From(mSettings).StickyScroll;
 end;
 
 class function TAtlasIdeStickyScroll.CoverRows(const AContext: INTACodeEditorPaintContext): Integer;

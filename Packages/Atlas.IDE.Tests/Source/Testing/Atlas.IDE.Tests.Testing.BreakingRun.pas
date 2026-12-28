@@ -171,7 +171,8 @@ uses
   Atlas.IDE.Tests.Testing.BreakingRevert,
   Atlas.IDE.Tests.Testing.BreakingTexts,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Host;
+  Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Settings;
 
 const
   /// <summary>Werkzeug des Servers je Suche.</summary>
@@ -228,11 +229,11 @@ class function TAtlasIdeBreakingSearch.Wanted(AKind: TAtlasBreakingKind): Boolea
 begin
   if AKind = TAtlasBreakingKind.Commit then
   begin
-    Result := TAtlasSettings.Current.TestsBreakingCommit;
+    Result := TAtlasTestingSettings.Current.TestsBreakingCommit;
   end
   else
   begin
-    Result := TAtlasSettings.Current.TestsBreakingChange;
+    Result := TAtlasTestingSettings.Current.TestsBreakingChange;
   end;
 end;
 

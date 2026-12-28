@@ -97,6 +97,7 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.Tests.FixedSettings,
@@ -489,11 +490,11 @@ begin
     Assert.AreEqual('1 von 2 Akzeptanzkriterien ist noch offen.', TextOf('- [x] a'#10'- [ ] b'));
     Assert.AreEqual('', TextOf('- [x] a'), 'alles erledigt');
     Assert.AreEqual('', TextOf('Nur Text'), 'keine Punkte');
-    mSettings.IssuesPreviewChecklists := False;
+    PutSetting(mSettings, 'IssuesPreviewChecklists', False);
     TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
     Assert.AreEqual('', TextOf('- [ ] a'), 'Checklisten aus');
-    mSettings.IssuesPreviewChecklists := True;
-    mSettings.IssuesPreviewTextFields := False;
+    PutSetting(mSettings, 'IssuesPreviewChecklists', True);
+    PutSetting(mSettings, 'IssuesPreviewTextFields', False);
     TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
     Assert.AreEqual('', TextOf('- [ ] a'), 'Textfelder aus');
   finally

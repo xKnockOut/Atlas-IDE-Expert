@@ -39,20 +39,19 @@ uses
   ToolsAPI,
   Atlas.Text.PathKeys,
   Atlas.IDE.Designer.Forms.Contract.FormTexts,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.TextsDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.FormTextProps,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
 function Recheck(const AEntries: TArray<TAtlasTextEntry>): TArray<TAtlasTextEntry>;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDesignerValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDesignerSettings.Current;
   Result := TAtlasModelLogic.FormTexts.Check(AEntries,
     TAtlasModelLogic.FormTexts.ParseChecks(mSettings.DesignerTextTableChecks),
     TAtlasModelLogic.FormTexts.ParseSynonyms(mSettings.DesignerTextTableSynonyms));
@@ -92,13 +91,13 @@ var
   mEntries: TArray<TAtlasTextEntry>;
   mKept: TAtlasDesignerKept;
 begin
-  if not TAtlasSettings.Current.DesignerTextTable or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
+  if not TAtlasDesignerSettings.Current.DesignerTextTable or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
     (TAtlasDesignerAccess.DesignerOf(mEditor) = nil) then
   begin
     Exit;
   end;
   mEntries := Recheck(TAtlasFormTextProps.Collect(mRoot,
-    TAtlasSettings.Current.DesignerTextTableExcludeProperties));
+    TAtlasDesignerSettings.Current.DesignerTextTableExcludeProperties));
   if Length(mEntries) = 0 then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerTextsNone));

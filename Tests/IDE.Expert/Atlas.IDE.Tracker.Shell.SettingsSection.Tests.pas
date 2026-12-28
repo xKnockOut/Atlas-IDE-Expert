@@ -64,14 +64,18 @@ uses
   Vcl.Menus,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.Hosting.Settings,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Shell.Settings,
   Atlas.IDE.Tracker.Shell.SettingsGeneral,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
@@ -226,7 +230,8 @@ begin
   Assert.AreEqual(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesConnectionNew),
     ASection.Connections.View.Name.Text);
   APage.SaveTo(ASaved);
-  Assert.AreEqual(2, Integer(Length(TAtlasTrackerConnections.Read(ASaved.IssuesConnections))), 'ohne Adresse');
+  Assert.AreEqual(2, Integer(Length(TAtlasTrackerConnections.Read(
+    TAtlasTrackerIssuesSettings.From(ASaved).IssuesConnections))), 'ohne Adresse');
   // Absicht: Die Seite soll eine Adresse ohne https ablehnen.
   // lsp-ignore: security-insecure-http
   ASection.Connections.View.Url.Text := 'http://yt2.firma.local';
@@ -246,9 +251,12 @@ begin
   ASection.Connections.View.Name.Text := 'Lager';
   Assert.AreEqual('Lager', ASection.Tables.Connections.Items[2].Name);
   APage.SaveTo(ASaved);
-  Assert.AreEqual(3, Integer(Length(TAtlasTrackerConnections.Read(ASaved.IssuesConnections))));
-  Assert.IsTrue(ASaved.IssuesConnections.Contains('"Lager"'), ASaved.IssuesConnections);
-  Assert.IsFalse(ASaved.IssuesConnections.Contains('Atlas'), 'Verbindung aus der .atlas bleibt dort');
+  Assert.AreEqual(3, Integer(Length(TAtlasTrackerConnections.Read(
+    TAtlasTrackerIssuesSettings.From(ASaved).IssuesConnections))));
+  Assert.IsTrue(TAtlasTrackerIssuesSettings.From(ASaved).IssuesConnections.Contains('"Lager"'),
+    TAtlasTrackerIssuesSettings.From(ASaved).IssuesConnections);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesConnections.Contains('Atlas'),
+    'Verbindung aus der .atlas bleibt dort');
 end;
 
 type
@@ -301,6 +309,7 @@ end;
 
 procedure TTrackerSettingsSectionTests.TrackerConnectionsTable;
 var
+  mIssues: TAtlasTrackerIssuesValues;
   mHost: TForm;
   mPage: TAtlasSettingsPage;
   mSettings, mSaved: TAtlasPluginSettings;
@@ -315,8 +324,9 @@ begin
     mPage.HandleNeeded;
     WireConnections(FSection, mProbe);
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"},' +
-      ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
+    PutSetting(mSettings, 'IssuesConnections',
+      '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"},' +
+      ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]');
     mPage.LoadFrom(mSettings);
     mList := FSection.Connections.View.List;
     AssertConnectionRows(mList);
@@ -346,8 +356,9 @@ begin
     FSection.Connections.View.Remove.Click;
     Assert.AreEqual('GitHub', mProbe.FRemoved);
     mPage.SaveTo(mSaved);
-    Assert.AreEqual(2, Integer(Length(TAtlasTrackerConnections.Read(mSaved.IssuesConnections))));
-    Assert.IsFalse(mSaved.IssuesConnections.Contains('"GitHub"'), mSaved.IssuesConnections);
+    mIssues := TAtlasTrackerIssuesSettings.From(mSaved);
+    Assert.AreEqual(2, Integer(Length(TAtlasTrackerConnections.Read(mIssues.IssuesConnections))));
+    Assert.IsFalse(mIssues.IssuesConnections.Contains('"GitHub"'), mIssues.IssuesConnections);
   finally
     mHost.Free;
     mProbe.Free;
@@ -413,6 +424,20 @@ begin
   Assert.AreEqual('C:\Projekte\Kasse\Kasse.groupproj', ASection.Tables.Projects.Items[1].Match);
 end;
 
+/// <summary>Nur die persönlichen Zeilen landen in issues.projects (AProjects) mit der umbenannten Verbindung.</summary>
+procedure AssertSavedProjects(const AProjects: string);
+var
+  mMappings: TArray<TAtlasTrackerProjectMapping>;
+begin
+  mMappings := TAtlasTrackerProjects.Read(AProjects);
+  Assert.AreEqual(2, Integer(Length(mMappings)), AProjects);
+  Assert.AreEqual('C:\Projekte', mMappings[0].Match);
+  Assert.AreEqual('Werk', mMappings[0].Connection);
+  Assert.AreEqual('C:\Projekte\Kasse\Kasse.groupproj', mMappings[1].Match);
+  Assert.AreEqual('LAGER', mMappings[1].Project);
+  Assert.IsFalse(AProjects.Contains('xKnockOut/Kasse'), 'Zeile aus der .atlas bleibt dort');
+end;
+
 procedure TTrackerSettingsSectionTests.TrackerProjectsTable;
 var
   mHost: TForm;
@@ -420,7 +445,6 @@ var
   mSettings, mSaved: TAtlasPluginSettings;
   mList: TListView;
   mBrowsed: string;
-  mMappings: TArray<TAtlasTrackerProjectMapping>;
 begin
   mBrowsed := '';
   mHost := TForm.CreateNew(nil);
@@ -437,9 +461,10 @@ begin
         Result := True;
       end;
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"},' +
-      ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
-    mSettings.IssuesProjects := '[{"match": "C:\\Projekte", "connection": "Firma", "project": "KASSE"}]';
+    PutSetting(mSettings, 'IssuesConnections',
+      '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"},' +
+      ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]');
+    PutSetting(mSettings, 'IssuesProjects', '[{"match": "C:\\Projekte", "connection": "Firma", "project": "KASSE"}]');
     mPage.LoadFrom(mSettings);
     mList := FSection.Projects.View.List;
     AssertProjectRows(FSection, mList);
@@ -464,18 +489,11 @@ begin
     Assert.AreEqual(2, Integer(Length(FSection.Tables.Projects.Items)));
     mSaved := mSettings;
     mPage.SaveTo(mSaved);
-    mMappings := TAtlasTrackerProjects.Read(mSaved.IssuesProjects);
-    Assert.AreEqual(2, Integer(Length(mMappings)), mSaved.IssuesProjects);
-    Assert.AreEqual('C:\Projekte', mMappings[0].Match);
-    Assert.AreEqual('Werk', mMappings[0].Connection);
-    Assert.AreEqual('C:\Projekte\Kasse\Kasse.groupproj', mMappings[1].Match);
-    Assert.AreEqual('LAGER', mMappings[1].Project);
-    Assert.IsFalse(mSaved.IssuesProjects.Contains('xKnockOut/Kasse'), 'Zeile aus der .atlas bleibt dort');
+    AssertSavedProjects(TAtlasTrackerIssuesSettings.From(mSaved).IssuesProjects);
   finally
     mHost.Free;
   end;
   mBrowsed := '';
-  mMappings := nil;
 end;
 
 
@@ -493,10 +511,10 @@ begin
     mPage.Parent := mHost;
     mPage.HandleNeeded;
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", ' +
-      '"url": "https://youtrack.firma.local"}, {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
-    mSettings.IssuesProjects := '[{"match": "C:\\Kasse", "connection": "Firma", "project": "KASSE", ' +
-      '"versionField": "Beheben in"}, {"match": "C:\\Atlas", "connection": "GitHub", "project": "beispiel/atlas"}]';
+    PutSetting(mSettings, 'IssuesConnections', '[{"name": "Firma", "provider": "youtrack", ' +
+      '"url": "https://youtrack.firma.local"}, {"name": "GitHub", "provider": "github", "url": "https://github.com"}]');
+    PutSetting(mSettings, 'IssuesProjects', '[{"match": "C:\\Kasse", "connection": "Firma", "project": "KASSE", ' +
+      '"versionField": "Beheben in"}, {"match": "C:\\Atlas", "connection": "GitHub", "project": "beispiel/atlas"}]');
     mPage.LoadFrom(mSettings);
     mBox := FSection.Projects.View.VersionField;
     Assert.AreEqual('Beheben in', mBox.Value);
@@ -521,7 +539,7 @@ begin
     Assert.IsTrue(mBox.Enabled, 'Verbindung wieder YouTrack');
     mSaved := mSettings;
     mPage.SaveTo(mSaved);
-    mMappings := TAtlasTrackerProjects.Read(mSaved.IssuesProjects);
+    mMappings := TAtlasTrackerProjects.Read(TAtlasTrackerIssuesSettings.From(mSaved).IssuesProjects);
     Assert.AreEqual('Fix versions', mMappings[0].VersionField);
     Assert.AreEqual('', mMappings[1].VersionField);
   finally
@@ -547,6 +565,7 @@ end;
 
 procedure TTrackerSettingsSectionTests.TrackerQueryEditAndLanguage;
 var
+  mIssues: TAtlasTrackerIssuesValues;
   mHost: TForm;
   mPage: TAtlasSettingsPage;
   mSettings, mSaved: TAtlasPluginSettings;
@@ -559,9 +578,10 @@ begin
     mPage.Parent := mHost;
     mPage.HandleNeeded;
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", "url": "https://yt.local"}]';
-    mSettings.IssuesQueries := '[{"name": "Standard", "query": "assignee: me #Unresolved"},' +
-      ' {"name": "Sprint", "query": "s"}]';
+    PutSetting(mSettings, 'IssuesConnections',
+      '[{"name": "Firma", "provider": "youtrack", "url": "https://yt.local"}]');
+    PutSetting(mSettings, 'IssuesQueries', '[{"name": "Standard", "query": "assignee: me #Unresolved"},' +
+      ' {"name": "Sprint", "query": "s"}]');
     mPage.LoadFrom(mSettings);
     Assert.IsTrue(FSection.Queries.View.Edit.Enabled, 'erste Zeile gewählt');
     mSeenTaken := '';
@@ -593,7 +613,8 @@ begin
     Assert.AreEqual('de', FSection.Tables.Connections.Items[0].Language);
     mSaved := mSettings;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.IssuesConnections.Contains('"language": "de"'), mSaved.IssuesConnections);
+    mIssues := TAtlasTrackerIssuesSettings.From(mSaved);
+    Assert.IsTrue(mIssues.IssuesConnections.Contains('"language": "de"'), mIssues.IssuesConnections);
     FSection.Hooks.OnQueryEdit := nil;
     FSection.Hooks.OnState := nil;
   finally
@@ -646,15 +667,16 @@ begin
     mPage.Parent := mHost;
     mPage.HandleNeeded;
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"}]';
+    PutSetting(mSettings, 'IssuesConnections',
+      '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"}]');
     mPage.LoadFrom(mSettings);
     // Ohne eigene Abfragen: Hinweis auf die Vorgabe je Anbieter.
     Assert.AreEqual(0, Integer(FSection.Queries.View.List.Items.Count));
     Assert.AreEqual(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueriesNone),
       FSection.Queries.View.Note.Caption);
     Assert.IsFalse(FSection.Queries.View.Name.Enabled);
-    mSettings.IssuesQueries := '[{"name": "Standard", "query": "assignee: meine #Ungelöst"},' +
-      ' {"name": "Sprint", "query": "#{Aktueller Sprint}", "connection": "Firma", "project": "KASSE"}]';
+    PutSetting(mSettings, 'IssuesQueries', '[{"name": "Standard", "query": "assignee: meine #Ungelöst"},' +
+      ' {"name": "Sprint", "query": "#{Aktueller Sprint}", "connection": "Firma", "project": "KASSE"}]');
     mPage.LoadFrom(mSettings);
     mList := FSection.Queries.View.List;
     AssertQueryRows(FSection, mList);
@@ -668,7 +690,8 @@ begin
       FSection.Queries.View.Note.Caption);
     mSaved := mSettings;
     mPage.SaveTo(mSaved);
-    Assert.AreEqual(2, Integer(Length(TAtlasTrackerQueries.Read(mSaved.IssuesQueries))), 'ohne Abfrage');
+    mQueries := TAtlasTrackerQueries.Read(TAtlasTrackerIssuesSettings.From(mSaved).IssuesQueries);
+    Assert.AreEqual(2, Integer(Length(mQueries)), 'ohne Abfrage');
     FSection.Queries.View.Text.Text := '  created by: me #Unresolved ';
     Assert.AreEqual('created by: me #Unresolved', FSection.Tables.Queries.Items[2].Query);
     Assert.AreEqual('', FSection.Queries.View.Note.Caption);
@@ -681,13 +704,13 @@ begin
     FSection.Queries.View.Remove.Click;
     FSection.Queries.View.Picker.Checked := False;
     mPage.SaveTo(mSaved);
-    mQueries := TAtlasTrackerQueries.Read(mSaved.IssuesQueries);
-    Assert.AreEqual(2, Integer(Length(mQueries)), mSaved.IssuesQueries);
+    mQueries := TAtlasTrackerQueries.Read(TAtlasTrackerIssuesSettings.From(mSaved).IssuesQueries);
+    Assert.AreEqual(2, Integer(Length(mQueries)), TAtlasTrackerIssuesSettings.From(mSaved).IssuesQueries);
     Assert.AreEqual('Aktueller Sprint', mQueries[0].Name);
     Assert.AreEqual('Werk', mQueries[0].Connection);
     Assert.AreEqual('KASSE', mQueries[0].Project);
     Assert.AreEqual(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryNew), mQueries[1].Name);
-    Assert.IsFalse(mSaved.IssuesQueryPicker);
+    Assert.IsFalse(TAtlasTrackerIssuesSettings.From(mSaved).IssuesQueryPicker);
   finally
     mHost.Free;
   end;
@@ -727,15 +750,15 @@ procedure AssertWorkflowSaved(const ASaved: TAtlasPluginSettings);
 var
   mRead: TArray<TAtlasTrackerConnection>;
 begin
-  Assert.IsFalse(ASaved.IssuesSyncState);
-  Assert.AreEqual('Status', ASaved.IssuesStateField);
-  Assert.AreEqual('Zur Prüfung, Erledigt', ASaved.IssuesEndStates);
-  Assert.AreEqual('Fertig: {pr}', ASaved.IssuesEndComment);
-  Assert.AreEqual('Zur Prüfung, QA', ASaved.IssuesReviewStates);
-  Assert.IsFalse(ASaved.IssuesReopened);
-  Assert.IsFalse(ASaved.IssuesReviewBuild);
-  Assert.AreEqual('Ok: {tests}', ASaved.IssuesReviewComment);
-  mRead := TAtlasTrackerConnections.Read(ASaved.IssuesConnections);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesSyncState);
+  Assert.AreEqual('Status', TAtlasTrackerIssuesSettings.From(ASaved).IssuesStateField);
+  Assert.AreEqual('Zur Prüfung, Erledigt', TAtlasTrackerIssuesSettings.From(ASaved).IssuesEndStates);
+  Assert.AreEqual('Fertig: {pr}', TAtlasTrackerIssuesSettings.From(ASaved).IssuesEndComment);
+  Assert.AreEqual('Zur Prüfung, QA', TAtlasTrackerIssuesSettings.From(ASaved).IssuesReviewStates);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesReopened);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesReviewBuild);
+  Assert.AreEqual('Ok: {tests}', TAtlasTrackerIssuesSettings.From(ASaved).IssuesReviewComment);
+  mRead := TAtlasTrackerConnections.Read(TAtlasTrackerIssuesSettings.From(ASaved).IssuesConnections);
   Assert.AreEqual('https://yt.firma.local', mRead[0].Url);
   Assert.AreEqual('Status', mRead[0].StateField);
   Assert.AreEqual(2, Integer(Length(mRead[0].EndStates)));
@@ -787,12 +810,13 @@ begin
     Assert.AreSame(SheetOf(FSection.General.View.Tracker), SheetOf(FSection.Workflow.View.EndComment));
     Assert.AreSame(SheetOf(FSection.General.View.Tracker), SheetOf(FSection.Connections.View.StateField));
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesStartState := 'In Arbeit';
-    mSettings.IssuesAssignOnStart := True;
-    mSettings.IssuesEndStates := 'Zur Prüfung, Erledigt';
-    mSettings.IssuesReviewStates := 'Zur Prüfung';
-    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local",' +
-      ' "stateField": "Status", "endStates": ["Geprüft"], "reviewStates": ["Im Review"]}]';
+    PutSetting(mSettings, 'IssuesStartState', 'In Arbeit');
+    PutSetting(mSettings, 'IssuesAssignOnStart', True);
+    PutSetting(mSettings, 'IssuesEndStates', 'Zur Prüfung, Erledigt');
+    PutSetting(mSettings, 'IssuesReviewStates', 'Zur Prüfung');
+    PutSetting(mSettings, 'IssuesConnections',
+      '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local",' +
+      ' "stateField": "Status", "endStates": ["Geprüft"], "reviewStates": ["Im Review"]}]');
     mPage.LoadFrom(mSettings);
     AssertWorkflowLoaded(FSection);
     // Speichern.
@@ -850,8 +874,9 @@ begin
     Assert.AreEqual(FSection.Connections.View.Name.Parent.Height, FSection.Connections.View.StartState.Parent.Height);
     Assert.AreEqual(FSection.Connections.View.Name.Parent.Height, FSection.Connections.View.EndStates.Parent.Height);
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"},' +
-      ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
+    PutSetting(mSettings, 'IssuesConnections',
+      '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"},' +
+      ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]');
     mPage.LoadFrom(mSettings);
     mList := FSection.Connections.View.List;
     // YouTrack: Felder sichtbar.
@@ -915,8 +940,8 @@ begin
     FSection.General.View.CommentEditor.Checked := False;
     mSaved := mSettings;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.IssuesCommentEditor);
-    Assert.IsTrue(TAtlasCommentSnippets.Parse(mSaved.IssuesCommentSnippets, mRead));
+    Assert.IsFalse(TAtlasTrackerIssuesSettings.From(mSaved).IssuesCommentEditor);
+    Assert.IsTrue(TAtlasCommentSnippets.Parse(TAtlasTrackerIssuesSettings.From(mSaved).IssuesCommentSnippets, mRead));
     Assert.AreEqual(2, Integer(Length(mRead)));
     Assert.AreEqual('Behoben in {commit}', mRead[0].Name);
     Assert.AreEqual('In {version}'#10'bitte prüfen', mRead[1].Text, 'Zeilen mit #10');
@@ -928,7 +953,7 @@ begin
     Assert.IsFalse(FSection.General.View.CommentEditor.Checked);
     Assert.AreEqual('Version', FSection.Snippets.View.List.Items[1].Caption);
     // Leere Liste bleibt leer: Felder gesperrt.
-    mSaved.IssuesCommentSnippets := '[]';
+    PutSetting(mSaved, 'IssuesCommentSnippets', '[]');
     mPage.LoadFrom(mSaved);
     Assert.AreEqual(0, Integer(FSection.Snippets.View.List.Items.Count));
     Assert.IsFalse(FSection.Snippets.View.Name.Enabled);
@@ -1083,56 +1108,57 @@ end;
 /// <summary>Umgestellte Werte gespeichert und normalisiert.</summary>
 procedure AssertSectionSaved(const ASaved: TAtlasPluginSettings);
 begin
-  Assert.AreEqual('youtrack', ASaved.IssuesTracker);
-  Assert.IsFalse(ASaved.IssuesQueryPicker);
+  Assert.AreEqual('youtrack', TAtlasTrackerIssuesSettings.From(ASaved).IssuesTracker);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesQueryPicker);
   Assert.IsFalse(ASaved.IssuesCreate, 'Befehl abschaltbar (#1268)');
-  Assert.IsFalse(ASaved.IssuesCreateIncludeCode);
-  Assert.IsFalse(ASaved.IssuesCreateDuplicates);
-  Assert.IsFalse(ASaved.TrackerLogin);
-  Assert.IsFalse(ASaved.IssuesRights);
-  Assert.IsTrue(ASaved.IssuesPreview);
-  Assert.IsFalse(ASaved.IssuesPreviewComments);
-  Assert.IsFalse(ASaved.IssuesPreviewIssueLinks);
-  Assert.IsFalse(ASaved.IssuesCodeLinks);
-  Assert.IsFalse(ASaved.IssuesBlameLinks);
-  Assert.IsFalse(ASaved.IssuesBlamePullRequests);
-  Assert.AreEqual(50, ASaved.IssuesBlameMaxRevisions);
-  Assert.IsTrue(ASaved.IssuesMentions);
-  Assert.IsTrue(ASaved.IssuesMentionsComments);
-  Assert.AreEqual('line', ASaved.IssuesMentionsMinimumKind);
-  Assert.IsFalse(ASaved.IssuesPreviewChecklists);
-  Assert.IsFalse(ASaved.IssuesChecklistStatus);
-  Assert.IsFalse(ASaved.IssuesChecklistTests);
-  Assert.IsTrue(ASaved.IssuesChecklistTestsAutoCheck);
-  Assert.IsTrue(ASaved.IssuesFinishCheck);
-  Assert.IsFalse(ASaved.IssuesFinishCheckFindings);
-  Assert.AreEqual(30, ASaved.IssuesFinishCheckTimeoutSeconds);
-  Assert.IsFalse(ASaved.IssuesStatusState);
-  Assert.AreEqual('never', ASaved.IssuesSprintOnStart);
-  Assert.IsFalse(ASaved.IssuesPreviewLinks);
-  Assert.IsFalse(ASaved.IssuesWarnBlocked);
-  Assert.IsFalse(ASaved.IssuesBoard);
-  Assert.IsFalse(ASaved.IssuesBoardConfirmMove);
-  Assert.IsFalse(ASaved.IssuesBoardOnlyMine);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesCreateIncludeCode);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesCreateDuplicates);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).TrackerLogin);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesRights);
+  Assert.IsTrue(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreview);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewComments);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewIssueLinks);
+  Assert.IsFalse(TAtlasIssueLinksSettings.From(ASaved).IssuesCodeLinks);
+  Assert.IsFalse(TAtlasIssueLinksSettings.From(ASaved).IssuesBlameLinks);
+  Assert.IsFalse(TAtlasTrackerShellSettings.From(ASaved).IssuesBlamePullRequests);
+  Assert.AreEqual(50, TAtlasIssueLinksSettings.From(ASaved).IssuesBlameMaxRevisions);
+  Assert.IsTrue(TAtlasTrackerIssuesSettings.From(ASaved).IssuesMentions);
+  Assert.IsTrue(TAtlasTrackerIssuesSettings.From(ASaved).IssuesMentionsComments);
+  Assert.AreEqual('line', TAtlasTrackerIssuesSettings.From(ASaved).IssuesMentionsMinimumKind);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewChecklists);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesChecklistStatus);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesChecklistTests);
+  Assert.IsTrue(TAtlasTrackerIssuesSettings.From(ASaved).IssuesChecklistTestsAutoCheck);
+  Assert.IsTrue(TAtlasTrackerIssuesSettings.From(ASaved).IssuesFinishCheck);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesFinishCheckFindings);
+  Assert.AreEqual(30, TAtlasTrackerIssuesSettings.From(ASaved).IssuesFinishCheckTimeoutSeconds);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesStatusState);
+  Assert.AreEqual('never', TAtlasTrackerIssuesSettings.From(ASaved).IssuesSprintOnStart);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewLinks);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesWarnBlocked);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesBoard);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesBoardConfirmMove);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesBoardOnlyMine);
   Assert.IsFalse(ASaved.IssuesIdeColors);
-  Assert.IsFalse(ASaved.IssuesSprintBurndown);
-  Assert.IsFalse(ASaved.IssuesSprintReport);
-  Assert.IsFalse(ASaved.IssuesTimeWeek);
-  Assert.IsFalse(ASaved.IssuesSprintCompare);
-  Assert.IsFalse(ASaved.IssuesPaletteSearch);
-  Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
-  Assert.IsFalse(ASaved.IssuesPreviewFields);
-  Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASaved.IssuesPreviewHiddenFields);
-  Assert.IsFalse(ASaved.IssuesPreviewTextFields);
-  Assert.AreEqual('Notiz', ASaved.IssuesPreviewHiddenTextFields);
-  Assert.AreEqual('Fertig', ASaved.IssuesAcceptanceFields);
-  Assert.IsFalse(ASaved.IssuesPreviewHistory);
-  Assert.IsFalse(ASaved.IssuesAvatars);
-  Assert.IsFalse(ASaved.IssuesReactions);
-  Assert.IsTrue(ASaved.IssuesNotify);
-  Assert.AreEqual(15, ASaved.IssuesNotifyIntervalMinutes);
-  Assert.AreEqual(0, ASaved.IssuesNotifyHistoryDays);
-  Assert.AreEqual('assigned,starred,mentioned', ASaved.IssuesNotifyScope);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesSprintBurndown);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesSprintReport);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesTimeWeek);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesSprintCompare);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPaletteSearch);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewDevelopment);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewFields);
+  Assert.AreEqual('Geschätzter Aufwand, Behoben in', TAtlasTrackerIssuesSettings.From(
+    ASaved).IssuesPreviewHiddenFields);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewTextFields);
+  Assert.AreEqual('Notiz', TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewHiddenTextFields);
+  Assert.AreEqual('Fertig', TAtlasTrackerIssuesSettings.From(ASaved).IssuesAcceptanceFields);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesPreviewHistory);
+  Assert.IsFalse(TAtlasTrackerShellSettings.From(ASaved).IssuesAvatars);
+  Assert.IsFalse(TAtlasTrackerIssuesSettings.From(ASaved).IssuesReactions);
+  Assert.IsTrue(TAtlasTrackerIssuesSettings.From(ASaved).IssuesNotify);
+  Assert.AreEqual(15, TAtlasTrackerIssuesSettings.From(ASaved).IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(0, TAtlasTrackerIssuesSettings.From(ASaved).IssuesNotifyHistoryDays);
+  Assert.AreEqual('assigned,starred,mentioned', TAtlasTrackerIssuesSettings.From(ASaved).IssuesNotifyScope);
 end;
 
 /// <summary>Abschnitt nach erneutem Laden.</summary>

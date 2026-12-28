@@ -198,6 +198,7 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Rights,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Workflow;
 
 const
@@ -463,17 +464,20 @@ end;
 
 class function TAtlasTrackerSyncPlan.Options(const ASettings: TAtlasPluginSettings; AEnglish: Boolean;
   const ATarget: TAtlasTrackerTarget): TAtlasTrackerSyncOptions;
+var
+  mIssues: TAtlasTrackerIssuesValues;
 begin
-  Result := TAtlasTrackerSyncOptions.Create(ASettings.IssuesSyncState, ASettings.IssuesStateField,
-    ASettings.IssuesAssigneeField).WithStart(ASettings.IssuesStartState, ASettings.IssuesAssignOnStart,
-    ASettings.IssuesStartComment).WithEnd(ASettings.IssuesEndStates,
-    TAtlasTrackerWorkflow.EndCommentFor(ASettings.IssuesEndComment, AEnglish)).WithReview(
-    ASettings.IssuesReviewStates).WithEndSteps(ASettings.IssuesEndFields, ASettings.IssuesEndTime).WithGitHub(
-    ASettings.IssuesGitHubStateTarget, ASettings.IssuesGitHubProject,
-    ASettings.IssuesGitHubAddToProject).WithLinkBranch(ASettings.IssuesGitHubLinkBranch).WithPullRequest(
-    ASettings.IssuesGitHubCreatePr, ASettings.IssuesGitHubPrBase, ASettings.IssuesGitHubPrBody,
-    ASettings.IssuesGitHubPrDraft);
-  Result := TAtlasTrackerWorkflow.ForConnection(Result, TAtlasTrackerConnections.Read(ASettings.IssuesConnections),
+  mIssues := TAtlasTrackerIssuesSettings.From(ASettings);
+  Result := TAtlasTrackerSyncOptions.Create(mIssues.IssuesSyncState, mIssues.IssuesStateField,
+    mIssues.IssuesAssigneeField).WithStart(mIssues.IssuesStartState, mIssues.IssuesAssignOnStart,
+    mIssues.IssuesStartComment).WithEnd(mIssues.IssuesEndStates,
+    TAtlasTrackerWorkflow.EndCommentFor(mIssues.IssuesEndComment, AEnglish)).WithReview(
+    mIssues.IssuesReviewStates).WithEndSteps(mIssues.IssuesEndFields, mIssues.IssuesEndTime).WithGitHub(
+    mIssues.IssuesGitHubStateTarget, mIssues.IssuesGitHubProject,
+    mIssues.IssuesGitHubAddToProject).WithLinkBranch(mIssues.IssuesGitHubLinkBranch).WithPullRequest(
+    mIssues.IssuesGitHubCreatePr, mIssues.IssuesGitHubPrBase, mIssues.IssuesGitHubPrBody,
+    mIssues.IssuesGitHubPrDraft);
+  Result := TAtlasTrackerWorkflow.ForConnection(Result, TAtlasTrackerConnections.Read(mIssues.IssuesConnections),
     ATarget);
 end;
 

@@ -66,6 +66,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Editor.Overview,
@@ -96,21 +97,21 @@ function MinimapSettings(const ARender, ASide, ASlider: string; AWidth, AScale, 
   TAtlasPluginSettings;
 begin
   Result := TAtlasPluginSettings.Defaults;
-  Result.MinimapRender := ARender;
-  Result.MinimapSide := ASide;
-  Result.MinimapShowSlider := ASlider;
-  Result.MinimapWidth := AWidth;
-  Result.MinimapScale := AScale;
-  Result.MinimapMaxColumn := AMaxColumn;
+  PutSetting(Result, 'MinimapRender', ARender);
+  PutSetting(Result, 'MinimapSide', ASide);
+  PutSetting(Result, 'MinimapShowSlider', ASlider);
+  PutSetting(Result, 'MinimapWidth', AWidth);
+  PutSetting(Result, 'MinimapScale', AScale);
+  PutSetting(Result, 'MinimapMaxColumn', AMaxColumn);
 end;
 
 /// <summary>Überschriften, Methode, Marken und Klicksprung zugleich an bzw. aus.</summary>
 procedure SetMinimapFlags(var ASettings: TAtlasPluginSettings; AValue: Boolean);
 begin
-  ASettings.MinimapSectionHeaders := AValue;
-  ASettings.MinimapHighlightMethod := AValue;
-  ASettings.MinimapMarkers := AValue;
-  ASettings.MinimapClickJumps := AValue;
+  PutSetting(ASettings, 'MinimapSectionHeaders', AValue);
+  PutSetting(ASettings, 'MinimapHighlightMethod', AValue);
+  PutSetting(ASettings, 'MinimapMarkers', AValue);
+  PutSetting(ASettings, 'MinimapClickJumps', AValue);
 end;
 
 { TAtlasMinimapTests }

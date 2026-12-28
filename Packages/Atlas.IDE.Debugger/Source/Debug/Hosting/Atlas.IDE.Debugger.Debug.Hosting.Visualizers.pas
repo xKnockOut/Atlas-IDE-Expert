@@ -170,6 +170,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
 
@@ -251,7 +252,8 @@ begin
       Exit;
     end;
     Result := TAtlasDebugVisualizersSlot.Get.Shown(TAtlasDebugVisualizersSlot.Get.Replacement(FKind, Expression,
-      TypeName, EvalResult, mOptions, TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs)),
+      TypeName, EvalResult, mOptions, TAtlasIdeDebugEvaluator.Context(
+      TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs)),
       EvalResult);
   except
     on E: Exception do
@@ -518,7 +520,7 @@ begin
     mChain := mChain + [mTypeName];
   end;
   try
-    mContext := TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs);
+    mContext := TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs);
     // Typ unbekannt (Fenster „Auswerten“): mit erlaubten Aufrufen fragt Atlas das Objekt selbst (#3110).
     if (Length(mChain) = 0) and ACalls and TAtlasDebugVisualizersSlot.Get.IsStructured(AEvalResult) and
       mContext.Eval('(' + AExpression + ').ClassName', TAtlasVisualizerEvaluation.Calls, mClassName) then
@@ -554,7 +556,7 @@ class function TAtlasIdeVisualizers.ViewOf(AKind: TAtlasVisualizerKind; const AE
   AEvalResult: string): TAtlasVisualizerView;
 begin
   Result := TAtlasDebugVisualizersSlot.Get.View(AKind, AExpression, ATypeName, AEvalResult, Options,
-    TAtlasIdeDebugEvaluator.Context(TAtlasSettings.Current.DebugVisualizerTimeoutMs * cViewBudgetFactor));
+    TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs * cViewBudgetFactor));
 end;
 
 class function TAtlasIdeVisualizers.KindSource(AKind: TAtlasVisualizerKind): TAtlasViewSource;

@@ -277,7 +277,8 @@ begin
       Continue;
     end;
     Assert.IsTrue(TAtlasJsonValues.Same(mEntry.DefaultJson, TAtlasSettingsTransfer.DefaultJson(FCatalog, mIndex)),
-      mEntry.Name + ': Schema ' + mEntry.DefaultJson + ', Defaults ' + TAtlasSettingsTransfer.DefaultJson(FCatalog, mIndex));
+      mEntry.Name + ': Schema ' + mEntry.DefaultJson + ', Defaults ' +
+      TAtlasSettingsTransfer.DefaultJson(FCatalog, mIndex));
   end;
 end;
 
@@ -342,7 +343,8 @@ begin
     // Nur Schlüssel mit x-scope "both" (rules) sind zugleich Projektpfad; atlas.json überdeckt sie.
     if FCatalog[mIndex].ProjectPath <> FCatalog[mIndex].Key then
     begin
-      Assert.IsFalse(FCatalog.IsProjectPath(FCatalog[mIndex].Key), 'Projektschlüssel im Katalog: ' + FCatalog[mIndex].Key);
+      Assert.IsFalse(FCatalog.IsProjectPath(FCatalog[mIndex].Key), 'Projektschlüssel im Katalog: ' +
+        FCatalog[mIndex].Key);
     end;
   end;
 end;
@@ -558,7 +560,7 @@ var
   mResult_: TAtlasExportResult;
 begin
   S := TAtlasPluginSettings.Defaults;
-  S.ListWidth := 500;
+  PutSetting(S, 'ListWidth', 500);
   S.ServerPath := 'D:\Atlas\AtlasServer.exe';
   mResult_ := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(S, '{"delphiVersion": "12"}'),
     TAtlasExportOptions.Create(nil, smOmit), Macros());
@@ -880,7 +882,8 @@ begin
   // Die Vorschau zeigt, was .atlas überdeckt.
   Assert.Contains(ItemOf(mPreview, 'welcomePage.tests.ci.provider').Covered, '.atlas: ci.provider = jenkins');
   Assert.AreEqual('', ItemOf(mPreview, 'welcomePage.tests.ci.intervalMinutes').Covered);
-  mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, '{"language": "de"}'), mPreview);
+  mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, '{"language": "de"}'),
+    mPreview);
   Assert.DoesNotContain(mAfter.GlobalText, 'maxLineLength', 'nicht nach settings.json');
   Assert.DoesNotContain(mAfter.GlobalText, 'interfaceSection');
   // Export: nie Projektwerte (atlas.json-Schlüssel in settings.json werden ignoriert).
@@ -910,7 +913,7 @@ var
   mAfter: TAtlasSettingsState;
 begin
   S := TAtlasPluginSettings.Defaults;
-  S.ListWidth := 500;
+  PutSetting(S, 'ListWidth', 500);
   S.ServerPath := 'C:\Users\max\Atlas\AtlasServer.exe';
   S.PairColors := False;
   mBackup := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(S, '{"logLevel": "debug"}'),
@@ -924,7 +927,7 @@ begin
   mPreview := TAtlasSettingsTransfer.Preview(FCatalog, State(mChanged, ''), mSource,
     TAtlasImportOptions.Create(imReplace, nil, Macros()));
   mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(mChanged, ''), mPreview);
-  Assert.AreEqual(500, mAfter.Plugin.ListWidth);
+  Assert.AreEqual(500, NumberSetting(mAfter.Plugin, 'ListWidth'));
   Assert.AreEqual('C:\Users\max\Atlas\AtlasServer.exe', mAfter.Plugin.ServerPath);
   Assert.IsFalse(mAfter.Plugin.PairColors);
   Assert.Contains(mAfter.GlobalText, '"logLevel": "debug"');
@@ -969,7 +972,7 @@ begin
   S := TAtlasPluginSettings.Defaults;
   S.PairColors := False;
   S.VisibleRows := 12;
-  S.ListWidth := 500;
+  PutSetting(S, 'ListWidth', 500);
   S.ServerPath := 'D:\Atlas\AtlasServer.exe';
   mAfter := TAtlasSettingsTransfer.ResetAreas(FCatalog, State(S, ''), ['highlighting']);
   Assert.IsTrue(mAfter.Plugin.PairColors);
@@ -980,7 +983,7 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasSettingsTransfer.ModifiedKeys(FCatalog, mAfter))));
   Assert.AreEqual(TAtlasPluginSettings.Defaults.VisibleRows, mAfter.Plugin.VisibleRows);
   // Zustand und Rechnerwert bleiben.
-  Assert.AreEqual(500, mAfter.Plugin.ListWidth);
+  Assert.AreEqual(500, NumberSetting(mAfter.Plugin, 'ListWidth'));
   Assert.AreEqual('D:\Atlas\AtlasServer.exe', mAfter.Plugin.ServerPath);
   Assert.Contains(mAfter.GlobalText, 'delphiVersion');
   Assert.DoesNotContain(mAfter.GlobalText, 'logLevel');
@@ -993,14 +996,14 @@ var
 begin
   S := TAtlasPluginSettings.Defaults;
   S.PairColors := False;
-  S.FixCase := not S.FixCase;
-  S.ListWidth := 500;
+  PutSetting(S, 'FixCase', not FlagSetting(S, 'FixCase'));
+  PutSetting(S, 'ListWidth', 500);
   mNames := TAtlasSettingsTransfer.ModifiedNames(FCatalog, S);
   Assert.AreEqual(2, Integer(Length(mNames)), 'ListWidth ist Zustand');
   mAfter := TAtlasSettingsTransfer.ResetNames(FCatalog, S, ['PairColors', 'ListWidth']);
   Assert.IsTrue(mAfter.PairColors);
-  Assert.AreEqual(500, mAfter.ListWidth, 'Zustand wird nicht zurückgesetzt');
-  Assert.AreNotEqual<Boolean>(TAtlasPluginSettings.Defaults.FixCase, mAfter.FixCase);
+  Assert.AreEqual(500, NumberSetting(mAfter, 'ListWidth'), 'Zustand wird nicht zurückgesetzt');
+  Assert.AreNotEqual<Boolean>(FlagSetting(TAtlasPluginSettings.Defaults, 'FixCase'), FlagSetting(mAfter, 'FixCase'));
   Assert.AreEqual(1, Integer(Length(TAtlasSettingsTransfer.ModifiedNames(FCatalog, mAfter))));
 end;
 
@@ -1046,7 +1049,7 @@ begin
     TAtlasImportOptions.Create(TAtlasSettingsTransfer.ModeOf(mSource), nil, Macros()));
   mAfter := TAtlasSettingsTransfer.Apply(FCatalog, mAfter, mPreview);
   Assert.IsTrue(mAfter.Plugin.PairColors);
-  Assert.IsTrue(mAfter.Plugin.BuildOnOpen);
+  Assert.IsTrue(FlagSetting(mAfter.Plugin, 'BuildOnOpen'));
   Assert.IsTrue(mAfter.Plugin.InlayHints);
   // Atlas-Standard ersetzt alles durch die Vorgaben.
   S := mAfter.Plugin;
@@ -1080,7 +1083,7 @@ begin
   Assert.IsFalse(mAfter.Plugin.VcsEnabled);
   Assert.IsFalse(mAfter.Plugin.AssistantsEnabled);
   Assert.IsFalse(mAfter.Plugin.HelpEnabled);
-  Assert.IsTrue(mAfter.Plugin.DebugInlineValues, 'Einzelschalter auf Vorgabe, nur das Modul ist aus');
+  Assert.IsTrue(FlagSetting(mAfter.Plugin, 'DebugInlineValues'), 'Einzelschalter auf Vorgabe, nur das Modul ist aus');
   Assert.AreEqual(14, Integer(Length(TAtlasSettingsTransfer.ModifiedKeys(FCatalog, mAfter))));
 end;
 
@@ -1137,7 +1140,7 @@ var
   mAfter: TAtlasSettingsState;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesConnections := cList;
+  PutSetting(mSettings, 'IssuesConnections', cList);
   mExported := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(mSettings, ''),
     TAtlasExportOptions.Create(['issues'], smOmit), Macros());
   Assert.AreEqual(1, Integer(mExported.Count), mExported.Text);
@@ -1146,10 +1149,10 @@ begin
     TAtlasSettingsTransfer.ParseFile(mExported.Text), TAtlasImportOptions.Create(imMerge, nil, Macros()));
   Assert.AreEqual(1, mPreview.SelectedCount);
   mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, ''), mPreview);
-  Assert.AreEqual(cList, mAfter.Plugin.IssuesConnections);
+  Assert.AreEqual(cList, TextSetting(mAfter.Plugin, 'IssuesConnections'));
   // Zurücksetzen: leere Liste.
   mAfter := TAtlasSettingsTransfer.ResetAreas(FCatalog, State(mSettings, ''), ['issues']);
-  Assert.AreEqual('[]', mAfter.Plugin.IssuesConnections);
+  Assert.AreEqual('[]', TextSetting(mAfter.Plugin, 'IssuesConnections'));
 end;
 
 procedure TAtlasSettingsTransferTests.TrackerProjectsTravel;
@@ -1162,7 +1165,7 @@ var
   mAfter: TAtlasSettingsState;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesProjects := cList;
+  PutSetting(mSettings, 'IssuesProjects', cList);
   mExported := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(mSettings, ''),
     TAtlasExportOptions.Create(['issues'], smOmit), Macros());
   Assert.AreEqual(1, Integer(mExported.Count), mExported.Text);
@@ -1170,9 +1173,9 @@ begin
   mPreview := TAtlasSettingsTransfer.Preview(FCatalog, State(TAtlasPluginSettings.Defaults, ''),
     TAtlasSettingsTransfer.ParseFile(mExported.Text), TAtlasImportOptions.Create(imMerge, nil, Macros()));
   mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, ''), mPreview);
-  Assert.AreEqual(cList, mAfter.Plugin.IssuesProjects);
+  Assert.AreEqual(cList, TextSetting(mAfter.Plugin, 'IssuesProjects'));
   mAfter := TAtlasSettingsTransfer.ResetAreas(FCatalog, State(mSettings, ''), ['issues']);
-  Assert.AreEqual('[]', mAfter.Plugin.IssuesProjects);
+  Assert.AreEqual('[]', TextSetting(mAfter.Plugin, 'IssuesProjects'));
 end;
 
 initialization

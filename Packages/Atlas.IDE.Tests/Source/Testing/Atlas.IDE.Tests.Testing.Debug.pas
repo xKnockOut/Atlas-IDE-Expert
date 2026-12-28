@@ -21,7 +21,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.Text.DUnitX;
+  Atlas.Text.DUnitX,
+  Atlas.IDE.Tests.Testing.Settings;
 
 type
   /// <summary>Ein Test, ein Fall oder eine Fixture zum Ausführen oder Debuggen.</summary>
@@ -127,7 +128,7 @@ type
     class function LensDebugWanted(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Einmaligen Haltepunkt setzen: debug.testBreakAtStart an (oder BreakForced, #2403) und die Zeile
     /// bekannt.</summary>
-    class function BreakWanted(const ASettings: TAtlasPluginSettings; const ASelection: TAtlasTestSelection): Boolean;
+    class function BreakWanted(const ASettings: TAtlasTestingValues; const ASelection: TAtlasTestSelection): Boolean;
       static;
     /// <summary>Schritt nach dem Build: mit AError abgelehnt, sonst nach ASucceeded weiter oder fehlgeschlagen.
     /// </summary>
@@ -396,17 +397,17 @@ end;
 
 class function TAtlasTestDebug.DebugWanted(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := RunWanted(ASettings) and ASettings.TestDebug;
+  Result := RunWanted(ASettings) and TAtlasTestingSettings.From(ASettings).TestDebug;
 end;
 
 class function TAtlasTestDebug.RunWanted(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.Enabled and ASettings.TestRun and ASettings.CodeLensTests;
+  Result := ASettings.Enabled and ASettings.TestRun and TAtlasTestingSettings.From(ASettings).CodeLensTests;
 end;
 
 class function TAtlasTestDebug.LensWanted(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.Enabled and ASettings.CodeLensTests and ASettings.TestRun;
+  Result := ASettings.Enabled and TAtlasTestingSettings.From(ASettings).CodeLensTests and ASettings.TestRun;
 end;
 
 class function TAtlasTestDebug.LensDebugWanted(const ASettings: TAtlasPluginSettings): Boolean;
@@ -414,7 +415,7 @@ begin
   Result := LensWanted(ASettings) and DebugWanted(ASettings);
 end;
 
-class function TAtlasTestDebug.BreakWanted(const ASettings: TAtlasPluginSettings;
+class function TAtlasTestDebug.BreakWanted(const ASettings: TAtlasTestingValues;
   const ASelection: TAtlasTestSelection): Boolean;
 begin
   Result := (ASettings.TestBreakAtStart or ASelection.BreakForced) and (ASelection.Method <> '') and

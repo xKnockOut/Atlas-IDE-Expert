@@ -104,6 +104,7 @@ uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.FlowMap,
@@ -161,7 +162,7 @@ begin
     mNow := NowUtc;
     mData := AData;
     mData.Fetched := mNow;
-    mData.Days := TAtlasSettings.Current.IssuesFlowMapDays;
+    mData.Days := TAtlasTrackerIssuesSettings.Current.IssuesFlowMapDays;
     // Nachgeladen ab dem letzten Stand: mit ihm zusammenführen; sonst ersetzt der neue Stand ihn.
     mData := TAtlasTrackerFlow.Merge(mCached, mData, mHasCache and (ASince > TAtlasTrackerFlow.WindowStart(mNow,
       mData.Days)), mNow);
@@ -184,7 +185,7 @@ end;
 
 procedure TAtlasIdeFlowMap.Present(const AFrame: IAtlasFlowView; const AData: TAtlasFlowData; const AStatus: string);
 begin
-  FMapStuckDays := TAtlasSettings.Current.IssuesFlowMapStuckDays;
+  FMapStuckDays := TAtlasTrackerIssuesSettings.Current.IssuesFlowMapStuckDays;
   FMap := TAtlasTrackerFlow.BuildMap(AData, NowUtc, FMapStuckDays);
   FMapStatus := AStatus;
   AFrame.SetMap(FMap, FTarget.Project, FMapStuckDays, AStatus);
@@ -380,7 +381,7 @@ begin
   begin
     mField := AOwner.FHooks.StateField(AOwner.FTarget);
   end;
-  mDays := TAtlasSettings.Current.IssuesFlowMapDays;
+  mDays := TAtlasTrackerIssuesSettings.Current.IssuesFlowMapDays;
   mHasCache := TAtlasTrackerFlow.Load(AOwner.FCacheFolder, AOwner.FTarget, mCached);
   // Sofort der letzte Stand; frisch geladen ersetzt ihn.
   if mHasCache and not AFrame.HasMap then
@@ -483,7 +484,7 @@ end;
 
 class function TAtlasIdeFlowMap.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesFlowMap;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesFlowMap;
 end;
 
 class function TAtlasIdeFlowMap.ErrorText(AError: TAtlasCiFetchError): string;

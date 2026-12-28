@@ -73,6 +73,7 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
+  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Marks.Texts,
   System.DateUtils,
   Atlas.IDE.Bookmarks.Marks.Quick,
@@ -296,7 +297,7 @@ begin
   end;
   TAtlasIdeBookmarks.ActiveFile(mFileName, mLine);
   mScope := TAtlasQuickScope.Project;
-  if SameText(TAtlasSettings.Current.QuickBookmarksScope, 'file') then
+  if SameText(TAtlasMarksSettings.Current.QuickBookmarksScope, 'file') then
   begin
     mScope := TAtlasQuickScope.CurrentFile;
   end;
@@ -434,7 +435,7 @@ var
 begin
   // Nur, wenn die Spalte wirklich zeichnet: Die IDE-Lesezeichen werden dort entfernt, ohne Spalte wären die
   // übernommenen nirgends mehr zu sehen (#1281).
-  if not TAtlasIdeBookmarks.QuickOn(False) or not TAtlasSettings.Current.QuickBookmarksImportIde or
+  if not TAtlasIdeBookmarks.QuickOn(False) or not TAtlasMarksSettings.Current.QuickBookmarksImportIde or
     not TAtlasIdeBookmarks.ColumnShown or (AFileName = '') then
   begin
     Exit;

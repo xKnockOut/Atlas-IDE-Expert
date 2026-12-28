@@ -40,19 +40,18 @@ implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tests.Testing.Causes,
   Atlas.IDE.Tests.Testing.CauseView,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 class procedure TAtlasIdeExplorerCauses.Toggle;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasTestingValues;
 begin
-  mNext := TAtlasSettings.Stored;
+  mNext := TAtlasTestingSettings.Stored;
   mNext.TestsGroupByCause := not mNext.TestsGroupByCause;
-  TAtlasSettings.Update(mNext);
+  TAtlasTestingSettings.Update(mNext);
 end;
 
 /// <summary>Texte der Kopfzeilen aus den Texten des Moduls.</summary>
@@ -70,7 +69,7 @@ function CausesOf(const ACases: TArray<TTestCaseResult>; const ARefs: TArray<TAt
   TArray<TAtlasTestCause>;
 begin
   Result := nil;
-  if TAtlasSettings.Current.TestsGroupByCause then
+  if TAtlasTestingSettings.Current.TestsGroupByCause then
   begin
     Result := TAtlasTestCauses.Group(ACases, ARefs);
   end;

@@ -65,7 +65,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.ToolsApi.Editor.Buffer,
@@ -77,6 +76,7 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Actions,
   Atlas.IDE.VersionControl.Conflicts.Hosting.BuildStop,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Forms,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Settings,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Texts;
 
 const
@@ -221,7 +221,7 @@ end;
 /// <summary>Soll das Feature laufen: Dienste da, eingeschaltet, nicht von der Sicherung abgeschaltet?</summary>
 function Wanted: Boolean;
 begin
-  Result := (TAtlasIdeConflicts.FServices.Plan <> nil) and TAtlasSettings.Current.VcsConflictsEnabled and
+  Result := (TAtlasIdeConflicts.FServices.Plan <> nil) and TAtlasConflictsSettings.Current.VcsConflictsEnabled and
     not Tripped;
 end;
 

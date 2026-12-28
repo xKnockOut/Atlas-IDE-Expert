@@ -193,6 +193,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.IdeNotifyHistory,
@@ -399,8 +400,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesNotify := True;
-  mSettings.IssuesNotifyHistoryDays := ADays;
+  PutSetting(mSettings, 'IssuesNotify', True);
+  PutSetting(mSettings, 'IssuesNotifyHistoryDays', ADays);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

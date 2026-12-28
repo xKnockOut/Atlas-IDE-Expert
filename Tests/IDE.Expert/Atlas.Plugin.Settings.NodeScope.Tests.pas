@@ -233,17 +233,17 @@ begin
   mFirst := mLoaded;
   mFirst.VisibleRows := 14;
   mSecond := mLoaded;
-  mSecond.CompletionListMode := 'all';
+  PutSetting(mSecond, 'CompletionListMode', 'all');
   Assert.AreEqual(1, Integer(Length(mBatch.Add(mLoaded, mFirst))));
   Assert.AreEqual(1, Integer(Length(mBatch.Add(mLoaded, mSecond))));
   Assert.IsTrue(mBatch.HasChanges);
   // Seit dem Öffnen anderswo gespeichert (gezogene Breite): bleibt erhalten.
   mStored := TAtlasPluginSettings.Defaults;
-  mStored.PanelWidth := 400;
+  PutSetting(mStored, 'PanelWidth', 400);
   mResult := mBatch.ApplyTo(mStored);
   Assert.AreEqual(14, mResult.VisibleRows);
-  Assert.AreEqual('all', mResult.CompletionListMode);
-  Assert.AreEqual(400, mResult.PanelWidth);
+  Assert.AreEqual('all', TextSetting(mResult, 'CompletionListMode'));
+  Assert.AreEqual(400, NumberSetting(mResult, 'PanelWidth'));
 end;
 
 procedure TAtlasSettingsNodeScopeTests.BatchKeepsEmptiedText;
@@ -253,12 +253,12 @@ var
 begin
   mBatch := Default(TAtlasSettingsBatch);
   mLoaded := TAtlasPluginSettings.Defaults;
-  mLoaded.ContinueCommentsBlockPrefix := '* ';
+  PutSetting(mLoaded, 'ContinueCommentsBlockPrefix', '* ');
   mAfter := mLoaded;
-  mAfter.ContinueCommentsBlockPrefix := '';
+  PutSetting(mAfter, 'ContinueCommentsBlockPrefix', '');
   mBatch.Add(mLoaded, mAfter);
   mStored := mLoaded;
-  Assert.AreEqual('', mBatch.ApplyTo(mStored).ContinueCommentsBlockPrefix);
+  Assert.AreEqual('', TextSetting(mBatch.ApplyTo(mStored), 'ContinueCommentsBlockPrefix'));
 end;
 
 /// <summary>Kacheln nach OK: Der Knoten mit AFirst schließt zuerst, dann der mit ASecond; geladen haben beide ALoaded.
@@ -298,17 +298,17 @@ var
 begin
   mBatch := Default(TAtlasSettingsBatch);
   mLoaded := TAtlasPluginSettings.Defaults;
-  mLoaded.IssuesQueries := '[{"name":"A","query":"a"}]';
+  PutSetting(mLoaded, 'IssuesQueries', '[{"name":"A","query":"a"}]');
   mFirst := mLoaded;
-  mFirst.IssuesQueries := '[{"name":"A","query":"b"}]';
-  mFirst.CompletionListMode := 'all';
+  PutSetting(mFirst, 'IssuesQueries', '[{"name":"A","query":"b"}]');
+  PutSetting(mFirst, 'CompletionListMode', 'all');
   mSecond := mLoaded;
-  mSecond.IssuesQueries := '[{"name":"A","query":"a"},{"name":"B","query":"c"}]';
+  PutSetting(mSecond, 'IssuesQueries', '[{"name":"A","query":"a"},{"name":"B","query":"c"}]');
   mBatch.Add(mLoaded, mFirst);
   mBatch.Add(mLoaded, mSecond);
   mResult := mBatch.ApplyTo(mLoaded);
-  Assert.AreEqual(mSecond.IssuesQueries, mResult.IssuesQueries);
-  Assert.AreEqual('all', mResult.CompletionListMode);
+  Assert.AreEqual(TextSetting(mSecond, 'IssuesQueries'), TextSetting(mResult, 'IssuesQueries'));
+  Assert.AreEqual('all', TextSetting(mResult, 'CompletionListMode'));
 end;
 
 procedure TAtlasSettingsNodeScopeTests.BatchClearForgetsChanges;
@@ -336,10 +336,10 @@ begin
   Assert.AreEqual(14, TAtlasSettingsMerge.Rebased(mBefore, mOwn, mBefore).VisibleRows, 'nichts Fremdes');
   mForeign := mBefore;
   mForeign.VisibleRows := 9;
-  mForeign.PanelWidth := 400;
+  PutSetting(mForeign, 'PanelWidth', 400);
   mResult := TAtlasSettingsMerge.Rebased(mBefore, mOwn, mForeign);
   Assert.AreEqual(14, mResult.VisibleRows);
-  Assert.AreEqual(400, mResult.PanelWidth);
+  Assert.AreEqual(400, NumberSetting(mResult, 'PanelWidth'));
 end;
 
 procedure TAtlasSettingsNodeScopeTests.RebasedMergesTiles;

@@ -51,11 +51,11 @@ uses
   Vcl.Clipbrd,
   Vcl.Dialogs,
   Winapi.Windows,
-  Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.IDE.Editor.Typing.Hosting.Texts;
 
 /// <summary>Text der Zwischenablage; '' ohne Text oder wenn sie gesperrt ist.</summary>
@@ -161,7 +161,7 @@ begin
   ARequest.Uri := TLspSession.PathToUri(AView.Buffer.FileName);
   ARequest.Line := AView.CursorPos.Line - 1;
   ARequest.RootName := FRootName;
-  ARequest.ObjectKind := TAtlasEditorSettings.Current.PasteAsObjectKind;
+  ARequest.ObjectKind := TAtlasTypingSettings.Current.PasteAsObjectKind;
   ARequest.TabSize := TAtlasEditorBuffer.BlockIndent(AView.Buffer);
   ARequest.InsertSpaces := True;
   Result := True;

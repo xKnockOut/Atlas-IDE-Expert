@@ -106,6 +106,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Board;
@@ -410,7 +411,7 @@ begin
   AFrame.UseIdeColors(TAtlasSettings.Current.IssuesIdeColors);
   if not FOnlyMineSet then
   begin
-    FOnlyMine := TAtlasSettings.Current.IssuesBoardOnlyMine;
+    FOnlyMine := TAtlasTrackerIssuesSettings.Current.IssuesBoardOnlyMine;
     FOnlyMineSet := True;
   end;
   AFrame.SetOnlyMine(FOnlyMine);
@@ -531,7 +532,7 @@ end;
 
 class function TAtlasIdeBoard.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesBoard;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesBoard;
 end;
 
 class function TAtlasIdeBoard.BoardsOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerBoards;

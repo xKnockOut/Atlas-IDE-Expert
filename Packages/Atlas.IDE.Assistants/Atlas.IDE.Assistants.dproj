@@ -132,6 +132,7 @@
         <DCCReference Include="Source\Ai\Adapters\Atlas.IDE.Assistants.Ai.Adapters.TextRequests.pas"/>
         <DCCReference Include="Source\Ai\Adapters\Atlas.IDE.Assistants.Ai.Adapters.TextSource.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.IdeBridge.pas"/>
+        <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Settings.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Texts.pas"/>
         <DCCReference Include="Source\Access\Contract\Atlas.IDE.Assistants.Access.Contract.DebugBar.pas"/>
         <DCCReference Include="Source\Access\Contract\Atlas.IDE.Assistants.Access.Contract.Log.pas"/>
@@ -147,8 +148,11 @@
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.LogActions.pas"/>
         <DCCReference Include="Source\Access\Atlas.IDE.Assistants.Access.Services.pas"/>
         <DCCReference Include="Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Settings.pas"/>
         <DCCReference Include="Source\Ai\Atlas.IDE.Assistants.Ai.Texts.pas"/>
+        <DCCReference Include="Source\Instructions\Atlas.IDE.Assistants.Instructions.Settings.pas"/>
         <DCCReference Include="Source\Instructions\Atlas.IDE.Assistants.Instructions.Texts.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame.pas">
             <Form>AtlasAssistantsIdePluginFrame</Form>

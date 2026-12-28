@@ -102,12 +102,12 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Switches,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   cTickMs = 10000;
@@ -450,7 +450,7 @@ var
   mKeep: IInterface;
   mResult: TArray<TAtlasVcsSwitch>;
 begin
-  if FBusy or not FStarted or not TAtlasSettings.Current.DebugBreakpointSetPerBranch or
+  if FBusy or not FStarted or not TAtlasDebuggerSettings.Current.DebugBreakpointSetPerBranch or
     not ProjectFolder(mFolder) then
   begin
     Exit;
@@ -497,7 +497,7 @@ var
   mIndex: Integer;
 begin
   FBranch := ABranch;
-  if not ASwitched or not TAtlasSettings.Current.DebugBreakpointSetPerBranch or not ProjectFolder(mFolder) then
+  if not ASwitched or not TAtlasDebuggerSettings.Current.DebugBreakpointSetPerBranch or not ProjectFolder(mFolder) then
   begin
     Exit;
   end;

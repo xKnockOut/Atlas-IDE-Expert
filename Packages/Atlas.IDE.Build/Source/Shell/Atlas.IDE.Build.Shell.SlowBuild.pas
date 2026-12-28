@@ -35,6 +35,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Messages.Hosting.Texts,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.SlowBuild.Contract,
   Atlas.IDE.Build.SlowBuild.Hosting.Service;
 
@@ -71,7 +72,7 @@ end;
 
 class function TAtlasBuildShellSlowBuild.Percent: Integer;
 begin
-  Result := TAtlasIdeSettings.Current.BuildSlowBuildPercent;
+  Result := TAtlasBuildShellSettings.Current.BuildSlowBuildPercent;
 end;
 
 class procedure TAtlasBuildShellSlowBuild.Hint(const ABuild: TAtlasBuildRecord;

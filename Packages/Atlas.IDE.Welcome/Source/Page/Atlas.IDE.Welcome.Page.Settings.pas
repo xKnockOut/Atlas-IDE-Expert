@@ -1,8 +1,7 @@
 ﻿/// <summary>Einstellungen der Willkommensseite (welcomePage.*), die nur dieses Modul liest.</summary>
 /// <remarks>
-/// Felder, Vorgaben, Grenzen und Registry-Namen an einer Stelle. TAtlasPluginSettings trägt die Werte nur nach Namen
-/// mit (TAtlasModuleValues); From und StoreIn übersetzen. Eine neue Einstellung der Willkommensseite ändert das
-/// Schema und diese Unit.
+/// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema. Eine neue Einstellung der
+/// Willkommensseite ändert das Schema und diese Unit.
 /// Was auch Base oder ein anderes Modul liest (Hauptschalter, Suchfeld, Testergebnisse, Kacheln des Trackers, Adresse
 /// für Fehlerberichte), bleibt in Atlas.Plugin.Settings.Values.Welcome.
 /// </remarks>
@@ -12,12 +11,11 @@ interface
 
 uses
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Plugin.Settings.ModuleValues,
-  Atlas.Plugin.Settings.Values;
+  Atlas.Plugin.Settings.ModuleSettings;
 
 type
   /// <summary>Einstellungen der Willkommensseite.</summary>
-  TAtlasWelcomeSettings = record
+  TAtlasWelcomeValues = record
     /// <summary>Atlas-Bereiche auf der Willkommensseite der IDE (welcomePage.ideWelcomePage, #761); unabhängig
     /// vom Fenster „Atlas-Start“. Ohne Schnittstelle der IDE wirkungslos.</summary>
     WelcomePageIdePage: Boolean;
@@ -118,27 +116,18 @@ type
     /// <summary>Persönlich ausgeblendete Kacheln der .atlas (#3807, welcomePage.widgets.hidden): Kennungen auf der
     /// Seite, durch Komma getrennt.</summary>
     WelcomePageWidgetsHidden: string;
-    /// <summary>Vorgaben, dieselben wie im Schema.</summary>
-    class function Defaults: TAtlasWelcomeSettings; static;
-    /// <summary>Werte aus ASettings, in ihre Grenzen gebracht.</summary>
-    class function From(const ASettings: TAtlasPluginSettings): TAtlasWelcomeSettings; static;
-    /// <summary>Wirksame Werte (TAtlasSettings.Current).</summary>
-    class function Current: TAtlasWelcomeSettings; static;
+  end;
+
+  /// <summary>Zugang zu TAtlasWelcomeValues.</summary>
+  TAtlasWelcomeSettings = class(TAtlasModuleSettings<TAtlasWelcomeValues>)
+  public
     /// <summary>Hauptschalter der Willkommensseite (welcomePage.enabled); ihn lesen auch andere, deshalb steht er in
     /// TAtlasPluginSettings.</summary>
     class function PageEnabled: Boolean; static;
-    /// <summary>Gespeicherte Werte ohne Sitzungswerte (TAtlasSettings.Stored).</summary>
-    class function Stored: TAtlasWelcomeSettings; static;
-    /// <summary>Prüfung für TAtlasModuleValueRules: bringt die Werte der Willkommensseite in ihre Grenzen.</summary>
-    class function Rule: TAtlasNormalizeModuleValues; static;
-    /// <summary>Legt die Werte, in ihre Grenzen gebracht, in ASettings ab.</summary>
-    procedure StoreIn(var ASettings: TAtlasPluginSettings);
-    /// <summary>Speichert die Werte über den gespeicherten Einstellungen (TAtlasSettings.Update).</summary>
-    procedure Update;
-    /// <summary>Werte in ihre Grenzen bringen.</summary>
-    procedure Normalize;
-    /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Registry-Namen.</summary>
-    procedure Exchange(const AIo: TAtlasSettingsExchange);
+    /// <inheritdoc/>
+    class procedure Exchange(var AValues: TAtlasWelcomeValues; const AIo: TAtlasSettingsExchange); override;
+    /// <inheritdoc/>
+    class procedure Normalize(var AValues: TAtlasWelcomeValues); override;
   end;
 
 implementation
@@ -157,11 +146,6 @@ uses
   Atlas.IDE.Welcome.Page.WhatsNew;
 
 const
-  /// <summary>Vorgaben: ab so vielen Stunden ungespeichert warnen bzw. dringend warnen.</summary>
-  cUnsavedWarnHours = 24;
-  cUnsavedAlertHours = 72;
-  /// <summary>Vorgabe für welcomePage.continue.count (#755).</summary>
-  cContinueCount = 5;
   /// <summary>Werte von welcomePage.layout.</summary>
   cLayoutOff = 'off';
   cLayoutAtlas = 'atlas';
@@ -178,196 +162,95 @@ begin
   end;
 end;
 
-/// <summary>AValues mit den Werten von AOwn.</summary>
-procedure WriteInto(const AOwn: TAtlasWelcomeSettings; var AValues: TAtlasModuleValues);
-var
-  mOwn: TAtlasWelcomeSettings;
-begin
-  mOwn := AOwn;
-  mOwn.Normalize;
-  AValues.Write(
-    procedure(AIo: TAtlasSettingsExchange)
-    begin
-      mOwn.Exchange(AIo);
-    end);
-end;
-
-/// <summary>Werte aus AValues, in ihre Grenzen gebracht.</summary>
-function ReadFrom(const AValues: TAtlasModuleValues): TAtlasWelcomeSettings;
-begin
-  Result := TAtlasWelcomeSettings.Defaults;
-  Result.Exchange(AValues.Reader);
-  Result.Normalize;
-end;
-
 { TAtlasWelcomeSettings }
-
-class function TAtlasWelcomeSettings.Defaults: TAtlasWelcomeSettings;
-begin
-  Result.WelcomePageIdePage := True;
-  Result.WelcomePageLayout := 'off';
-  Result.WelcomePageOpenOnStart := False;
-  Result.WelcomePageOpenWhenNoProject := True;
-  Result.WelcomePageHeader := True;
-  Result.WelcomePageGreeting := True;
-  Result.WelcomePageWhatsNew := TAtlasWhatsNew.cModeAfterUpdate;
-  Result.WhatsNewSeen := '';
-  Result.WelcomePageCustomLayout := True;
-  Result.WelcomePageColumns := 2;
-  Result.WelcomePageLayouts := '';
-  Result.WelcomePageActiveLayout := TAtlasWelcomeLayout.cDefaultName;
-  Result.WelcomePageSearchSymbols := True;
-  Result.WelcomePageProjectStatus := True;
-  Result.WelcomePageMaxProjects := TAtlasWelcomeProjects.cDefaultMax;
-  Result.WelcomePageUnsaved := True;
-  Result.WelcomePageUnsavedMinAgeHours := 0;
-  Result.WelcomePageUnsavedWarnHours := cUnsavedWarnHours;
-  Result.WelcomePageUnsavedAlertHours := cUnsavedAlertHours;
-  Result.WelcomePageUnsavedHideWhenClean := False;
-  Result.WelcomePageStatusTile := True;
-  Result.WelcomePageStatusTileOnlyProblems := False;
-  Result.WelcomePageHelp := True;
-  Result.WelcomePageHelpReportFolder := '';
-  Result.WelcomePageProjectSetup := True;
-  Result.WelcomePageNewFromTemplate := True;
-  Result.WelcomePageContinue := True;
-  Result.WelcomePageContinueCount := cContinueCount;
-  Result.WelcomePageContinueIncoming := True;
-  Result.WelcomePageContinueFetch := False;
-  Result.WelcomePageContinueIssues := True;
-  Result.WelcomePageContinueIssuesCount := TAtlasWelcomeContinueIssues.cDefaultCount;
-  Result.WelcomePageSaved := True;
-  Result.WelcomePageTrendsSeries := TAtlasWelcomeTrends.cDefaultSeries;
-  Result.WelcomePageQuickActionsItems := TAtlasWelcomeQuickActions.cDefaultItems;
-  Result.WelcomePageQuickActionsConsole := TAtlasWelcomeQuickActions.cDefaultConsole;
-  Result.WelcomePageWidgets := True;
-  Result.WelcomePageWidgetsItems := '[]';
-  Result.WelcomePageWidgetsHidden := '';
-end;
-
-class function TAtlasWelcomeSettings.From(const ASettings: TAtlasPluginSettings): TAtlasWelcomeSettings;
-begin
-  Result := ReadFrom(ASettings.ModuleValues);
-end;
-
-class function TAtlasWelcomeSettings.Current: TAtlasWelcomeSettings;
-begin
-  Result := From(TAtlasSettings.Current);
-end;
 
 class function TAtlasWelcomeSettings.PageEnabled: Boolean;
 begin
   Result := TAtlasSettings.Current.WelcomePage;
 end;
 
-class function TAtlasWelcomeSettings.Stored: TAtlasWelcomeSettings;
+class procedure TAtlasWelcomeSettings.Exchange(var AValues: TAtlasWelcomeValues; const AIo: TAtlasSettingsExchange);
 begin
-  Result := From(TAtlasSettings.Stored);
+  AIo.Flag('WelcomePageIdePage', AValues.WelcomePageIdePage);
+  AIo.Text('WelcomePageLayout', AValues.WelcomePageLayout);
+  AIo.Flag('WelcomePageOpenOnStart', AValues.WelcomePageOpenOnStart);
+  AIo.Flag('WelcomePageOpenWhenNoProject', AValues.WelcomePageOpenWhenNoProject);
+  AIo.Flag('WelcomePageHeader', AValues.WelcomePageHeader);
+  AIo.Flag('WelcomePageGreeting', AValues.WelcomePageGreeting);
+  AIo.Text('WelcomePageWhatsNew', AValues.WelcomePageWhatsNew);
+  AIo.Text('WhatsNewSeen', AValues.WhatsNewSeen);
+  AIo.Flag('WelcomePageCustomLayout', AValues.WelcomePageCustomLayout);
+  AIo.Number('WelcomePageColumns', AValues.WelcomePageColumns);
+  AIo.Text('WelcomePageLayouts', AValues.WelcomePageLayouts);
+  AIo.Text('WelcomePageActiveLayout', AValues.WelcomePageActiveLayout);
+  AIo.Flag('WelcomePageSearchSymbols', AValues.WelcomePageSearchSymbols);
+  AIo.Flag('WelcomePageProjectStatus', AValues.WelcomePageProjectStatus);
+  AIo.Number('WelcomePageMaxProjects', AValues.WelcomePageMaxProjects);
+  AIo.Flag('WelcomePageUnsaved', AValues.WelcomePageUnsaved);
+  AIo.Number('WelcomePageUnsavedMinAgeHours', AValues.WelcomePageUnsavedMinAgeHours);
+  AIo.Number('WelcomePageUnsavedWarnHours', AValues.WelcomePageUnsavedWarnHours);
+  AIo.Number('WelcomePageUnsavedAlertHours', AValues.WelcomePageUnsavedAlertHours);
+  AIo.Flag('WelcomePageUnsavedHideWhenClean', AValues.WelcomePageUnsavedHideWhenClean);
+  AIo.Flag('WelcomePageStatusTile', AValues.WelcomePageStatusTile);
+  AIo.Flag('WelcomePageStatusTileOnlyProblems', AValues.WelcomePageStatusTileOnlyProblems);
+  AIo.Flag('WelcomePageHelp', AValues.WelcomePageHelp);
+  AIo.Text('WelcomePageHelpReportFolder', AValues.WelcomePageHelpReportFolder);
+  AIo.Flag('WelcomePageProjectSetup', AValues.WelcomePageProjectSetup);
+  AIo.Flag('WelcomePageNewFromTemplate', AValues.WelcomePageNewFromTemplate);
+  AIo.Flag('WelcomePageContinue', AValues.WelcomePageContinue);
+  AIo.Number('WelcomePageContinueCount', AValues.WelcomePageContinueCount);
+  AIo.Flag('WelcomePageContinueIncoming', AValues.WelcomePageContinueIncoming);
+  AIo.Flag('WelcomePageContinueFetch', AValues.WelcomePageContinueFetch);
+  AIo.Flag('WelcomePageContinueIssues', AValues.WelcomePageContinueIssues);
+  AIo.Number('WelcomePageContinueIssuesCount', AValues.WelcomePageContinueIssuesCount);
+  AIo.Flag('WelcomePageSaved', AValues.WelcomePageSaved);
+  AIo.Text('WelcomePageTrendsSeries', AValues.WelcomePageTrendsSeries);
+  AIo.Text('WelcomePageQuickActionsItems', AValues.WelcomePageQuickActionsItems);
+  AIo.Text('WelcomePageQuickActionsConsole', AValues.WelcomePageQuickActionsConsole);
+  AIo.Flag('WelcomePageWidgets', AValues.WelcomePageWidgets);
+  AIo.Text('WelcomePageWidgetsItems', AValues.WelcomePageWidgetsItems);
+  AIo.Text('WelcomePageWidgetsHidden', AValues.WelcomePageWidgetsHidden);
 end;
 
-class function TAtlasWelcomeSettings.Rule: TAtlasNormalizeModuleValues;
+class procedure TAtlasWelcomeSettings.Normalize(var AValues: TAtlasWelcomeValues);
 begin
-  Result :=
-    procedure(var AValues: TAtlasModuleValues)
-    begin
-      WriteInto(ReadFrom(AValues), AValues);
-    end;
-end;
-
-procedure TAtlasWelcomeSettings.StoreIn(var ASettings: TAtlasPluginSettings);
-var
-  mValues: TAtlasModuleValues;
-begin
-  mValues := ASettings.ModuleValues;
-  WriteInto(Self, mValues);
-  ASettings.ModuleValues := mValues;
-end;
-
-procedure TAtlasWelcomeSettings.Update;
-var
-  mSettings: TAtlasPluginSettings;
-begin
-  mSettings := TAtlasSettings.Stored;
-  StoreIn(mSettings);
-  TAtlasSettings.Update(mSettings);
-end;
-
-procedure TAtlasWelcomeSettings.Normalize;
-begin
-  if SameText(Trim(WelcomePageLayout), cLayoutAtlas) then
+  if SameText(Trim(AValues.WelcomePageLayout), cLayoutAtlas) then
   begin
-    WelcomePageLayout := cLayoutAtlas;
+    AValues.WelcomePageLayout := cLayoutAtlas;
   end
   else
   begin
-    WelcomePageLayout := cLayoutOff;
+    AValues.WelcomePageLayout := cLayoutOff;
   end;
-  WelcomePageWhatsNew := TAtlasWhatsNew.ModeName(TAtlasWhatsNew.ModeOf(WelcomePageWhatsNew));
-  WhatsNewSeen := Trim(WhatsNewSeen);
-  WelcomePageColumns := EnsureRange(WelcomePageColumns, TAtlasWelcomeLayout.cMinColumns,
+  AValues.WelcomePageWhatsNew := TAtlasWhatsNew.ModeName(TAtlasWhatsNew.ModeOf(AValues.WelcomePageWhatsNew));
+  AValues.WhatsNewSeen := Trim(AValues.WhatsNewSeen);
+  AValues.WelcomePageColumns := EnsureRange(AValues.WelcomePageColumns, TAtlasWelcomeLayout.cMinColumns,
     TAtlasWelcomeLayout.cMaxColumns);
-  WelcomePageLayouts := Trim(WelcomePageLayouts);
-  WelcomePageActiveLayout := TrimmedOr(WelcomePageActiveLayout, TAtlasWelcomeLayout.cDefaultName);
-  WelcomePageMaxProjects := EnsureRange(WelcomePageMaxProjects, TAtlasWelcomeProjects.cMinMax,
+  AValues.WelcomePageLayouts := Trim(AValues.WelcomePageLayouts);
+  AValues.WelcomePageActiveLayout := TrimmedOr(AValues.WelcomePageActiveLayout, TAtlasWelcomeLayout.cDefaultName);
+  AValues.WelcomePageMaxProjects := EnsureRange(AValues.WelcomePageMaxProjects, TAtlasWelcomeProjects.cMinMax,
     TAtlasWelcomeProjects.cMaxMax);
-  WelcomePageUnsavedMinAgeHours := EnsureRange(WelcomePageUnsavedMinAgeHours, 0, TAtlasWelcomeUnsaved.cMaxHours);
-  WelcomePageUnsavedWarnHours := EnsureRange(WelcomePageUnsavedWarnHours, 0, TAtlasWelcomeUnsaved.cMaxHours);
-  // Rot nie vor gelb.
-  WelcomePageUnsavedAlertHours := EnsureRange(WelcomePageUnsavedAlertHours, WelcomePageUnsavedWarnHours,
+  AValues.WelcomePageUnsavedMinAgeHours := EnsureRange(AValues.WelcomePageUnsavedMinAgeHours, 0,
     TAtlasWelcomeUnsaved.cMaxHours);
-  WelcomePageContinueCount := EnsureRange(WelcomePageContinueCount, TAtlasWelcomeContinue.cMinCount,
+  AValues.WelcomePageUnsavedWarnHours := EnsureRange(AValues.WelcomePageUnsavedWarnHours, 0,
+    TAtlasWelcomeUnsaved.cMaxHours);
+  // Rot nie vor gelb.
+  AValues.WelcomePageUnsavedAlertHours := EnsureRange(AValues.WelcomePageUnsavedAlertHours,
+    AValues.WelcomePageUnsavedWarnHours,
+    TAtlasWelcomeUnsaved.cMaxHours);
+  AValues.WelcomePageContinueCount := EnsureRange(AValues.WelcomePageContinueCount, TAtlasWelcomeContinue.cMinCount,
     TAtlasWelcomeContinue.cMaxCount);
-  WelcomePageContinueIssuesCount := EnsureRange(WelcomePageContinueIssuesCount, TAtlasWelcomeContinueIssues.cMinCount,
+  AValues.WelcomePageContinueIssuesCount := EnsureRange(AValues.WelcomePageContinueIssuesCount,
+    TAtlasWelcomeContinueIssues.cMinCount,
     TAtlasWelcomeContinueIssues.cMaxCount);
-  WelcomePageTrendsSeries := TAtlasWelcomeTrends.NormalizeSeries(WelcomePageTrendsSeries);
-  WelcomePageQuickActionsItems := TAtlasWelcomeQuickActions.NormalizedItems(WelcomePageQuickActionsItems);
-  WelcomePageQuickActionsConsole := TAtlasWelcomeQuickActions.NormalizedConsole(WelcomePageQuickActionsConsole);
-  WelcomePageHelpReportFolder := Trim(WelcomePageHelpReportFolder);
-  WelcomePageWidgetsItems := TrimmedOr(WelcomePageWidgetsItems, cNoWidgets);
-  WelcomePageWidgetsHidden := Trim(WelcomePageWidgetsHidden);
-end;
-
-procedure TAtlasWelcomeSettings.Exchange(const AIo: TAtlasSettingsExchange);
-begin
-  AIo.Flag('WelcomePageIdePage', WelcomePageIdePage);
-  AIo.Text('WelcomePageLayout', WelcomePageLayout);
-  AIo.Flag('WelcomePageOpenOnStart', WelcomePageOpenOnStart);
-  AIo.Flag('WelcomePageOpenWhenNoProject', WelcomePageOpenWhenNoProject);
-  AIo.Flag('WelcomePageHeader', WelcomePageHeader);
-  AIo.Flag('WelcomePageGreeting', WelcomePageGreeting);
-  AIo.Text('WelcomePageWhatsNew', WelcomePageWhatsNew);
-  AIo.Text('WhatsNewSeen', WhatsNewSeen);
-  AIo.Flag('WelcomePageCustomLayout', WelcomePageCustomLayout);
-  AIo.Number('WelcomePageColumns', WelcomePageColumns);
-  AIo.Text('WelcomePageLayouts', WelcomePageLayouts);
-  AIo.Text('WelcomePageActiveLayout', WelcomePageActiveLayout);
-  AIo.Flag('WelcomePageSearchSymbols', WelcomePageSearchSymbols);
-  AIo.Flag('WelcomePageProjectStatus', WelcomePageProjectStatus);
-  AIo.Number('WelcomePageMaxProjects', WelcomePageMaxProjects);
-  AIo.Flag('WelcomePageUnsaved', WelcomePageUnsaved);
-  AIo.Number('WelcomePageUnsavedMinAgeHours', WelcomePageUnsavedMinAgeHours);
-  AIo.Number('WelcomePageUnsavedWarnHours', WelcomePageUnsavedWarnHours);
-  AIo.Number('WelcomePageUnsavedAlertHours', WelcomePageUnsavedAlertHours);
-  AIo.Flag('WelcomePageUnsavedHideWhenClean', WelcomePageUnsavedHideWhenClean);
-  AIo.Flag('WelcomePageStatusTile', WelcomePageStatusTile);
-  AIo.Flag('WelcomePageStatusTileOnlyProblems', WelcomePageStatusTileOnlyProblems);
-  AIo.Flag('WelcomePageHelp', WelcomePageHelp);
-  AIo.Text('WelcomePageHelpReportFolder', WelcomePageHelpReportFolder);
-  AIo.Flag('WelcomePageProjectSetup', WelcomePageProjectSetup);
-  AIo.Flag('WelcomePageNewFromTemplate', WelcomePageNewFromTemplate);
-  AIo.Flag('WelcomePageContinue', WelcomePageContinue);
-  AIo.Number('WelcomePageContinueCount', WelcomePageContinueCount);
-  AIo.Flag('WelcomePageContinueIncoming', WelcomePageContinueIncoming);
-  AIo.Flag('WelcomePageContinueFetch', WelcomePageContinueFetch);
-  AIo.Flag('WelcomePageContinueIssues', WelcomePageContinueIssues);
-  AIo.Number('WelcomePageContinueIssuesCount', WelcomePageContinueIssuesCount);
-  AIo.Flag('WelcomePageSaved', WelcomePageSaved);
-  AIo.Text('WelcomePageTrendsSeries', WelcomePageTrendsSeries);
-  AIo.Text('WelcomePageQuickActionsItems', WelcomePageQuickActionsItems);
-  AIo.Text('WelcomePageQuickActionsConsole', WelcomePageQuickActionsConsole);
-  AIo.Flag('WelcomePageWidgets', WelcomePageWidgets);
-  AIo.Text('WelcomePageWidgetsItems', WelcomePageWidgetsItems);
-  AIo.Text('WelcomePageWidgetsHidden', WelcomePageWidgetsHidden);
+  AValues.WelcomePageTrendsSeries := TAtlasWelcomeTrends.NormalizeSeries(AValues.WelcomePageTrendsSeries);
+  AValues.WelcomePageQuickActionsItems := TAtlasWelcomeQuickActions.NormalizedItems(
+    AValues.WelcomePageQuickActionsItems);
+  AValues.WelcomePageQuickActionsConsole := TAtlasWelcomeQuickActions.NormalizedConsole(
+    AValues.WelcomePageQuickActionsConsole);
+  AValues.WelcomePageHelpReportFolder := Trim(AValues.WelcomePageHelpReportFolder);
+  AValues.WelcomePageWidgetsItems := TrimmedOr(AValues.WelcomePageWidgetsItems, cNoWidgets);
+  AValues.WelcomePageWidgetsHidden := Trim(AValues.WelcomePageWidgetsHidden);
 end;
 
 end.

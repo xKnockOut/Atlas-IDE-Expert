@@ -96,6 +96,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,
   Vcl.Clipbrd,
@@ -144,9 +145,9 @@ end;
 
 procedure TAtlasIdeDebugHoverTree.ApplySettings;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDebuggerValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDebuggerSettings.Current;
   FTree.SetMaxChildren(mSettings.DebugHoverMaxChildren);
   FTree.SetShowChanges(mSettings.DebugHoverChanges);
 end;
@@ -354,23 +355,25 @@ end;
 
 class function TAtlasIdeDebugHoverTree.Enabled: Boolean;
 var
+  mDebugger: TAtlasDebuggerValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and (mSettings.DebugHoverExpand or mSettings.DebugHoverChanges);
+  mDebugger := TAtlasDebuggerSettings.From(mSettings);
+  Result := mSettings.Enabled and (mDebugger.DebugHoverExpand or mDebugger.DebugHoverChanges);
 end;
 
 class function TAtlasIdeDebugHoverTree.Decorate(const AValue: TAtlasDebugValue; const AFileName: string;
   ALine: Integer; const ARefresh: TProc): TAtlasDebugValue;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDebuggerValues;
 begin
   Result := AValue;
   if (FInstance = nil) or (AValue.State <> TAtlasDebugValueState.Value) or (AValue.Expression = '') then
   begin
     Exit;
   end;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasDebuggerSettings.Current;
   FInstance.ApplySettings;
   FInstance.FRefresh := ARefresh;
   FInstance.FFileName := AFileName;
@@ -402,7 +405,7 @@ class function TAtlasIdeDebugHoverTree.Actions(const AValue: TAtlasDebugValue): 
 begin
   Result := nil;
   if (FInstance = nil) or (AValue.State <> TAtlasDebugValueState.Value) or
-    not TAtlasSettings.Current.DebugHoverExpand then
+    not TAtlasDebuggerSettings.Current.DebugHoverExpand then
   begin
     Exit;
   end;

@@ -145,10 +145,9 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Build.OpenBuild.Hosting.Settings,
   Atlas.IDE.Build.OpenBuild.Hosting.Texts,
   Atlas.Plugin.Diagnostics.UserIdle;
 
@@ -345,7 +344,7 @@ end;
 
 procedure TAtlasIdeOpenBuild.Tick(Sender: TObject);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasBuildOnOpenValues;
 begin
   try
     // Läuft auch in der modalen Schleife des Compilers weiter.
@@ -366,7 +365,7 @@ begin
       end;
       Exit;
     end;
-    mSettings := TAtlasSettings.Current;
+    mSettings := TAtlasBuildOnOpenSettings.Current;
     if not mSettings.BuildOnOpen then
     begin
       Exit;
@@ -457,7 +456,7 @@ end;
 
 procedure TAtlasIdeOpenBuild.Opened(const AFileName: string);
 begin
-  if TAtlasSettings.Current.BuildOnOpen then
+  if TAtlasBuildOnOpenSettings.Current.BuildOnOpen then
   begin
     FCore.Opened(AFileName, NowMs);
   end;
@@ -576,11 +575,11 @@ end;
 
 procedure TAtlasIdeOpenBuild.Run;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasBuildOnOpenValues;
   mBuilt: TArray<string>;
   mProjects: TArray<IOTAProject>;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasBuildOnOpenSettings.Current;
   mProjects := BuildableProjects(FCore.Plan(mSettings.BuildOnOpenScope, mSettings.BuildOnOpenExclude, GroupOf,
     ProjectOf, NowMs), mBuilt);
   if Length(mProjects) = 0 then
@@ -627,14 +626,14 @@ end;
 
 procedure TAtlasIdeOpenBuild.ApplyTargets(const AProjects: TArray<IOTAProject>);
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasBuildOnOpenValues;
   mProject: IOTAProject;
   mTarget: TAtlasOpenBuildTarget;
   mSwitch: TSwitch;
 begin
   FSwitched := nil;
   FTargetNotes := nil;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasBuildOnOpenSettings.Current;
   if (mSettings.BuildOnOpenConfig = '') and (mSettings.BuildOnOpenPlatform = '') then
   begin
     Exit;

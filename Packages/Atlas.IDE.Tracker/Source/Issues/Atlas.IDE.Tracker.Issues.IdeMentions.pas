@@ -160,8 +160,8 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.MentionNames,
@@ -177,11 +177,11 @@ const
 /// <summary>issues.mentions.minimumKind als Genauigkeit.</summary>
 function PrecisionOf(const AKind: string): TAtlasMentionPrecision;
 begin
-  if AKind = TAtlasPluginSettings.cIssuesMentionUnit then
+  if AKind = TAtlasTrackerIssuesSettings.cIssuesMentionUnit then
   begin
     Result := TAtlasMentionPrecision.UnitName;
   end
-  else if AKind = TAtlasPluginSettings.cIssuesMentionLine then
+  else if AKind = TAtlasTrackerIssuesSettings.cIssuesMentionLine then
   begin
     Result := TAtlasMentionPrecision.Line;
   end
@@ -300,7 +300,7 @@ var
 begin
   // Gemeldet wird erst, wenn das neue Ziel steht: Der Zuhörer sähe sonst einen Dienst ohne Tracker.
   mChanged := not SameText(FTarget.Key, ATarget.Key) and Forget;
-  mMinimum := PrecisionOf(TAtlasSettings.Current.IssuesMentionsMinimumKind);
+  mMinimum := PrecisionOf(TAtlasTrackerIssuesSettings.Current.IssuesMentionsMinimumKind);
   // Anderes Projekt: andere ausgeblendete Units; die Namen ordnet der nächste Schritt neu zu.
   mChanged := mChanged or not SameText(FProject, AProject) or (FMinimum <> mMinimum);
   FTarget := ATarget;
@@ -334,7 +334,7 @@ begin
   begin
     Exit;
   end;
-  case FProgress.Next(FHooks.NowUtc(), FProject, TAtlasSettings.Current.IssuesMentionsComments) of
+  case FProgress.Next(FHooks.NowUtc(), FProject, TAtlasTrackerIssuesSettings.Current.IssuesMentionsComments) of
     TAtlasMentionStep.Load:
       Load;
     TAtlasMentionStep.Fetch:
@@ -444,7 +444,7 @@ begin
   mTransport := FHooks.Transport;
   mTarget := FTarget;
   mFolder := FFolder;
-  mComments := TAtlasSettings.Current.IssuesMentionsComments;
+  mComments := TAtlasTrackerIssuesSettings.Current.IssuesMentionsComments;
   mNow := FHooks.NowUtc();
   mResult := TAtlasMentionFetch.Failed(TAtlasCiFetchError.Network);
   Work(
@@ -525,7 +525,7 @@ end;
 class function TAtlasIdeIssueMentions.Enabled: Boolean;
 begin
   // Fragt der Editor je gezeichneter Zeile: ohne Kopie aller Einstellungen.
-  Result := TAtlasSettings.CurrentRef.Enabled and TAtlasSettings.CurrentRef.IssuesMentions and
+  Result := TAtlasSettings.CurrentRef.Enabled and TAtlasTrackerIssuesSettings.Current.IssuesMentions and
     not TAtlasGuard.Disabled(TAtlasFeature.IssueMentions);
 end;
 

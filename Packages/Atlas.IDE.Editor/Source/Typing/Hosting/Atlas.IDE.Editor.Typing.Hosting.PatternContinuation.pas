@@ -103,8 +103,9 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
-  Atlas.Text.Json,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.IDE.Editor.Typing.Hosting.Settings,
+  Atlas.Text.Json;
 
 const
   cHandlerName = 'PatternContinuation';
@@ -257,7 +258,7 @@ end;
 
 class function TAtlasIdePatternContinuation.Enabled: Boolean;
 begin
-  Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.ContinuePattern;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasTypingSettings.Current.ContinuePattern;
 end;
 
 class function TAtlasIdePatternContinuation.Visible: Boolean;
@@ -319,7 +320,7 @@ begin
   begin
     Exit;
   end;
-  if not FRules.Suggest(mLines, mLine, TAtlasEditorSettings.Current.ContinuePatternMinLines,
+  if not FRules.Suggest(mLines, mLine, TAtlasTypingSettings.Current.ContinuePatternMinLines,
     function(const AMember: string; ALine, ACharacter: Integer): TArray<string>
     begin
       Result := EnumValues(mFileName, mText, AMember, ALine, ACharacter);

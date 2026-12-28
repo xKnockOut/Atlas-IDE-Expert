@@ -137,10 +137,10 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.BulkRun,
   Atlas.IDE.Tracker.Issues.BulkTexts,
   Atlas.IDE.Tracker.Issues.RequestCancel,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Workflow;
 
 const
@@ -339,7 +339,7 @@ begin
   end;
   FCheckCancel := nil;
   mCheck := ACheck;
-  if not TAtlasSettings.Current.IssuesQueryAssist then
+  if not TAtlasTrackerIssuesSettings.Current.IssuesQueryAssist then
   begin
     mCheck.Answer.Suggestions := nil;
   end;

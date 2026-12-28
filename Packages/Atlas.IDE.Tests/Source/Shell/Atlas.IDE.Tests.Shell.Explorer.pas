@@ -86,6 +86,7 @@ uses
   Atlas.IDE.Tests.Testing.PropertyCasesCommand,
   Atlas.IDE.Tests.Testing.FlakyRuns,
   Atlas.IDE.Tests.Testing.ListCommands,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.StatusItem,
   Atlas.IDE.Tests.Shell.Texts;
 
@@ -211,7 +212,7 @@ end;
 
 function FlakyVisible: Boolean;
 begin
-  Result := ExplorerVisible and TAtlasSettings.Current.TestsFlaky;
+  Result := ExplorerVisible and TAtlasTestingSettings.Current.TestsFlaky;
 end;
 
 procedure ShowFlaky;

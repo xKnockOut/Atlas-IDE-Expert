@@ -106,11 +106,11 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.UITypes,
   Vcl.Forms,
   Vcl.Dialogs,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts;
@@ -136,12 +136,13 @@ end;
 
 function PageSize: Integer;
 begin
-  Result := TAtlasSettings.Current.DebugEvaluateDataSetTablePageSize;
+  Result := TAtlasDebuggerSettings.Current.DebugEvaluateDataSetTablePageSize;
 end;
 
 function MoveCursor: TAtlasDataSetMoveCursor;
 begin
-  Result := TAtlasDebugDataSetTableSlot.Get.MoveCursorOf(TAtlasSettings.Current.DebugEvaluateDataSetTableMoveCursor);
+  Result := TAtlasDebugDataSetTableSlot.Get.MoveCursorOf(
+    TAtlasDebuggerSettings.Current.DebugEvaluateDataSetTableMoveCursor);
 end;
 
 { TAtlasIdeDebugDataSetTable }

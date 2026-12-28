@@ -245,6 +245,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionDialog.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionDialogFlow.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Modules.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Settings.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Threads.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Deadlocks.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ParallelStacks.pas"/>
@@ -259,6 +260,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Exceptions.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ExceptionCapture.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.MemoryTimeline.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ValueSeries.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Profiler.pas"/>
@@ -292,6 +294,8 @@
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Breakpoints.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointList.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Settings.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.SettingsParts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Values.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Contracts.pas"/>

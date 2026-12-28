@@ -170,6 +170,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Rules.Ownership.Hosting.Settings,
   Atlas.IDE.Rules.Ownership.Hosting.Texts,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.ToolsApi.Editor.Navigation,
@@ -391,7 +392,7 @@ begin
   if TPathKeys.Same(AContext.FileName, FFileName) then
   begin
     ALine := AContext.LineState.Text;
-    Result := FLogic.AtLine(FLogic.Visible(FMarks, TAtlasSettings.Current.OwnershipHintsOnlyProblems),
+    Result := FLogic.AtLine(FLogic.Visible(FMarks, TAtlasOwnershipSettings.Current.OwnershipHintsOnlyProblems),
       AContext.LogicalLineNum - 1, ALine);
   end;
   // Ausgeblendet am Element (#628): Anker ist der Text der Zeile.
@@ -616,7 +617,8 @@ begin
   mSettings := TAtlasSettings.Current;
   // Beim Debuggen wie die Befunde ausblenden (#2962): Der Text am Zeilenende verdeckt sonst die Debug-Werte. Die
   // Befundanzeige zeichnet beim Wechsel den Editor neu, das deckt auch diese Marken ab.
-  Result := FLogic.Wanted(mSettings.Enabled, mSettings.OwnershipHints, TAtlasGuard.Disabled(TAtlasFeature.Problems))
+  Result := FLogic.Wanted(mSettings.Enabled, TAtlasOwnershipSettings.From(mSettings).OwnershipHints,
+    TAtlasGuard.Disabled(TAtlasFeature.Problems))
     and not FServices.HiddenWhileDebugging();
 end;
 

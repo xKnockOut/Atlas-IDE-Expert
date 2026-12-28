@@ -119,7 +119,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
@@ -208,7 +208,7 @@ begin
     Exit;
   end;
   Result := TAtlasToolLogic.InlineCaption.PropertyFor(TAtlasDesignerAccess.ClassChain(AComponent),
-    IsTextProp(AComponent, 'Caption'), TAtlasSettings.Current.DesignerInlineCaptionProperties);
+    IsTextProp(AComponent, 'Caption'), TAtlasDesignerSettings.Current.DesignerInlineCaptionProperties);
   if Pos('*', Result) > 0 then
   begin
     GridTitle(TControl(AComponent), AScreen, mIndex);
@@ -370,11 +370,11 @@ end;
 
 function TAtlasCaptionKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mShortCut: Integer;
 begin
-  mSettings := TAtlasSettings.Current;
-  Result := mSettings.DesignerInlineCaption and (mSettings.DesignerInlineCaptionKey <> 0) and
-    (ShortCut(AKey, AShift) = TShortCut(mSettings.DesignerInlineCaptionKey)) and TAtlasDesignerAccess.Focused and
+  mShortCut := TAtlasSettings.Current.DesignerInlineCaptionKey;
+  Result := TAtlasSettings.Current.DesignerInlineCaption and (mShortCut <> 0) and
+    (ShortCut(AKey, AShift) = TShortCut(mShortCut)) and TAtlasDesignerAccess.Focused and
     FOwner.CanEdit;
 end;
 
@@ -552,7 +552,7 @@ procedure TAtlasIdeInlineCaption.FitWidth(AControl: TControl; ARoot: TComponent;
 var
   mWidth: Integer;
 begin
-  if not TAtlasSettings.Current.DesignerInlineCaptionAutoWidth or FlagOf(AControl, 'AutoSize') or
+  if not TAtlasDesignerSettings.Current.DesignerInlineCaptionAutoWidth or FlagOf(AControl, 'AutoSize') or
     TAtlasToolLogic.CaptionLayout.IsColumn(AChange.Path) then
   begin
     Exit;
@@ -653,7 +653,7 @@ end;
 procedure TAtlasIdeInlineCaption.AppMessage(var AMsg: TMsg; var AHandled: Boolean);
 begin
   if not TAtlasSettings.Current.DesignerInlineCaption or
-    not TAtlasSettings.Current.DesignerInlineCaptionSlowDoubleClick then
+    not TAtlasDesignerSettings.Current.DesignerInlineCaptionSlowDoubleClick then
   begin
     Exit;
   end;

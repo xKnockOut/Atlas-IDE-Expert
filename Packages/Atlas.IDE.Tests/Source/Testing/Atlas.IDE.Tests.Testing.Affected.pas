@@ -100,6 +100,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tests.Testing.AffectedHook,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Host,
@@ -206,7 +207,7 @@ end;
 
 class function TAtlasIdeAffectedTests.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestsAffected and TAtlasSettings.Current.TestRun;
+  Result := TAtlasTestingSettings.Current.TestsAffected and TAtlasSettings.Current.TestRun;
 end;
 
 class procedure TAtlasIdeAffectedTests.Run;
@@ -373,7 +374,7 @@ class procedure TAtlasIdeAffectedTests.ApplySettings;
 var
   mProject: string;
 begin
-  if TAtlasSettings.Current.TestsAffectedBeforeCommit and Enabled then
+  if TAtlasTestingSettings.Current.TestsAffectedBeforeCommit and Enabled then
   begin
     if Assigned(FHooks.ResolveTarget) then
     begin

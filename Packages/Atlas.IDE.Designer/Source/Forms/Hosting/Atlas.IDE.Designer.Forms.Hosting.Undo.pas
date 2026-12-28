@@ -144,6 +144,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Toolbar.Icons,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Access,
@@ -296,7 +297,7 @@ end;
 procedure TAtlasIdeDesignerUndo.Sync;
 begin
   FFlow.Enabled := Available(TAtlasSettings.Current);
-  FFlow.MaxSteps := TAtlasSettings.Current.DesignerUndoSteps;
+  FFlow.MaxSteps := TAtlasDesignerSettings.Current.DesignerUndoSteps;
 end;
 
 procedure TAtlasIdeDesignerUndo.Queue;
@@ -399,7 +400,7 @@ end;
 
 class function TAtlasIdeDesignerUndo.Available(const ASettings: TAtlasPluginSettings): Boolean;
 begin
-  Result := ASettings.DesignerUndo;
+  Result := TAtlasDesignerSettings.From(ASettings).DesignerUndo;
 end;
 
 class function TAtlasIdeDesignerUndo.Words: TAtlasUndoWords;

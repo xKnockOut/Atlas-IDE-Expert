@@ -35,11 +35,11 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.Patterns.Runner,
   Atlas.IDE.Rules.Shell.PatternServices,
+  Atlas.IDE.Rules.Shell.Settings,
   Atlas.IDE.Rules.Shell.SettingsSection;
 
 procedure OpenProject;
@@ -127,7 +127,7 @@ begin
       end;
   end;
   // Der Knopf gilt nur mit eingeschalteter Funktion (ruleChecks.baselineView).
-  if TAtlasIdeSettings.Current.RuleChecksBaselineView then
+  if TAtlasRulesShellSettings.Current.RuleChecksBaselineView then
   begin
     mHooks.BaselineView := FOpenBaselineView;
   end;

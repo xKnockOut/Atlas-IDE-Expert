@@ -27,6 +27,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.IDE.Debugger.Debug.Visualizers,
   Atlas.IDE.Debugger.Debug.VisualizerFlow,
@@ -53,12 +54,12 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.DebugVisualizerTypes := 'lists,json';
   mSettings.DebugVisualizerMaxLength := 77;
-  mSettings.DebugVisualizerMaxImagePixels := 1234;
+  PutSetting(mSettings, 'DebugVisualizerMaxImagePixels', 12345);
   mOptions := TAtlasVisualizerFlow.OptionsOf(mSettings);
   Assert.AreEqual(TAtlasVisualizerSettings.KindsText([TAtlasVisualizerKind.Lists, TAtlasVisualizerKind.Json]),
     TAtlasVisualizerSettings.KindsText(mOptions.Kinds));
   Assert.AreEqual(77, mOptions.MaxLength);
-  Assert.AreEqual(1234, mOptions.MaxImagePixels);
+  Assert.AreEqual(12345, mOptions.MaxImagePixels);
   mOptions.NameFields := nil;
 end;
 

@@ -66,7 +66,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Shell.ProjectOptions,
   Atlas.IDE.Build.Shell.ProjectChanges,
   Atlas.IDE.Build.Shell.RuntimeFiles,
@@ -75,6 +74,7 @@ uses
   Atlas.IDE.Build.Shell.Components,
   Atlas.IDE.Build.Shell.ProjectOptionSearch,
   Atlas.IDE.Build.Shell.PathEditor,
+  Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Shell.UnitSources,
   Atlas.IDE.Build.Shell.ConditionalSymbols,
   Atlas.IDE.Build.Shell.Affected,
@@ -243,46 +243,46 @@ begin
     SafePart('Components',
       function: Boolean
       begin
-        Result := TAtlasIdeSettings.Current.BuildComponentsWindow;
+        Result := TAtlasBuildShellSettings.Current.BuildComponentsWindow;
       end, TAtlasBuildShellComponents.Started, StartComponents, StopComponents),
     // Optionssuche (#792): Befehl auf Abruf und Präfix „option:“ der Palette, solange dialogs.projectOptionsSearch an
     // ist; kein Zeitgeber, nur die Dienste.
     SafePart('ProjectOptionSearch',
       function: Boolean
       begin
-        Result := TAtlasIdeSettings.Current.DialogsProjectOptionsSearch;
+        Result := TAtlasBuildShellSettings.Current.DialogsProjectOptionsSearch;
       end, TAtlasBuildShellProjectOptionSearch.Started, StartProjectOptionSearch, StopProjectOptionSearch),
     // Pfad-Editor (#781): zwei Befehle auf Abruf, solange dialogs.pathEditor an ist; kein Zeitgeber, nur die Dienste.
     SafePart('PathEditor',
       function: Boolean
       begin
-        Result := TAtlasIdeSettings.Current.DialogsPathEditor;
+        Result := TAtlasBuildShellSettings.Current.DialogsPathEditor;
       end, TAtlasBuildShellPathEditor.Started, StartPathEditor, StopPathEditor),
     // Suchpfad-Doktor (#2624): Befehl auf Abruf, solange build.searchPathDoctor an ist; kein Zeitgeber, nur die
     // Dienste.
     SafePart('UnitSources',
       function: Boolean
       begin
-        Result := TAtlasIdeSettings.Current.BuildSearchPathDoctor;
+        Result := TAtlasBuildShellSettings.Current.BuildSearchPathDoctor;
       end, TAtlasBuildShellUnitSources.Started, StartUnitSources, StopUnitSources),
     // Bedingte Symbole (#572): Befehl auf Abruf, solange build.conditionalSymbols an ist; kein Zeitgeber, nur die
     // Dienste.
     SafePart('ConditionalSymbols',
       function: Boolean
       begin
-        Result := TAtlasIdeSettings.Current.BuildConditionalSymbols;
+        Result := TAtlasBuildShellSettings.Current.BuildConditionalSymbols;
       end, TAtlasBuildShellConditionalSymbols.Started, StartConditionalSymbols, StopConditionalSymbols),
     // Versionsinfo (#790): Befehl auf Abruf und die Buildnummer nach dem Build, solange dialogs.versionInfo an ist.
     SafePart('VersionInfo',
       function: Boolean
       begin
-        Result := TAtlasIdeSettings.Current.DialogsVersionInfo;
+        Result := TAtlasBuildShellSettings.Current.DialogsVersionInfo;
       end, TAtlasBuildShellVersionInfo.Started, StartVersionInfo, StopVersionInfo),
     // Veraltete Versionszweige (#574): Befehl, solange build.obsoleteBranches an ist.
     SafePart('ObsoleteBranches',
       function: Boolean
       begin
-        Result := TAtlasIdeSettings.Current.BuildObsoleteBranches;
+        Result := TAtlasBuildShellSettings.Current.BuildObsoleteBranches;
       end, TAtlasBuildShellObsoleteBranches.Started, StartObsoleteBranches, StopObsoleteBranches),
     // Sauberer Neubau, wenn der Make nicht reicht (#569): Teilnehmer an den Compile-Ereignissen und ein Zeitgeber (alle
     // 5 s eine Frage an den Server), solange build.autoRebuild nicht never ist.

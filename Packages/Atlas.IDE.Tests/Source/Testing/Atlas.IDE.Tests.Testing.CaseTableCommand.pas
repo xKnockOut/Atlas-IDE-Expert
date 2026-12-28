@@ -84,6 +84,7 @@ uses
   Atlas.IDE.Tests.Testing.Host,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.CaseTable;
 
@@ -288,7 +289,7 @@ end;
 
 class function TAtlasIdeTestCaseTable.Wanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestRun and TAtlasSettings.Current.TestsCaseTable;
+  Result := TAtlasSettings.Current.TestRun and TAtlasTestingSettings.Current.TestsCaseTable;
 end;
 
 procedure TAtlasIdeTestCaseTable.OpenAt(const AFileName: string; ALine: Integer);

@@ -44,6 +44,7 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Debugger.Debug.Settings in 'Source\Debug\Atlas.IDE.Debugger.Debug.Settings.pas',
   Atlas.IDE.Debugger.Debug.Visualizers in 'Source\Debug\Atlas.IDE.Debugger.Debug.Visualizers.pas',
   Atlas.IDE.Debugger.Debug.VisualizerFlow in 'Source\Debug\Atlas.IDE.Debugger.Debug.VisualizerFlow.pas',
   Atlas.IDE.Debugger.Debug.Visualizers.Format in 'Source\Debug\Atlas.IDE.Debugger.Debug.Visualizers.Format.pas',
@@ -61,6 +62,7 @@ contains
   Atlas.IDE.Debugger.Debug.DataBreakWatch in 'Source\Debug\Atlas.IDE.Debugger.Debug.DataBreakWatch.pas',
   Atlas.IDE.Debugger.Debug.InstanceBreakpoint in 'Source\Debug\Atlas.IDE.Debugger.Debug.InstanceBreakpoint.pas',
   Atlas.IDE.Debugger.Debug.DataBreakpoint in 'Source\Debug\Atlas.IDE.Debugger.Debug.DataBreakpoint.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.Settings in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Settings.pas',
   Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts.pas',
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts.pas',
@@ -107,6 +109,8 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource.pas',
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin.pas',
+  Atlas.IDE.Debugger.Shell.Settings in 'Source\Shell\Atlas.IDE.Debugger.Shell.Settings.pas',
+  Atlas.IDE.Debugger.Shell.SettingsParts in 'Source\Shell\Atlas.IDE.Debugger.Shell.SettingsParts.pas',
   Atlas.IDE.Debugger.Shell.ThreadsGutter in 'Source\Shell\Atlas.IDE.Debugger.Shell.ThreadsGutter.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow.pas',
   Atlas.IDE.Debugger.Debug.Hosting.CallStack in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.CallStack.pas',

@@ -60,10 +60,10 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Markdown.Doc,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 /// <summary>Gezeigtes Issue mit den neuen Zuständen setzen; der Bildlauf bleibt.</summary>
 procedure ShowStates;
@@ -105,7 +105,7 @@ var
   mTargets: TArray<TAtlasTrackerTarget>;
 begin
   FStates.Cancel;
-  FEnabled := TAtlasSettings.Current.IssuesPreviewIssueLinks;
+  FEnabled := TAtlasTrackerIssuesSettings.Current.IssuesPreviewIssueLinks;
   mTargets := nil;
   if FEnabled and Assigned(FTargets) then
   begin

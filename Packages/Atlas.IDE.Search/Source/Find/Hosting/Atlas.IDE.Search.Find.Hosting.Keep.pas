@@ -72,6 +72,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.IDE.Search.Find.Hosting.Services,
   Atlas.IDE.Search.Find.Hosting.Session,
@@ -226,7 +227,7 @@ begin
   end
   else if FindVcsHistory.IsHistory(mList.Query.Scope) then
   begin
-    if not TAtlasSettings.Current.SearchHistoryVcs then
+    if not TAtlasFindSettings.Current.SearchHistoryVcs then
     begin
       TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryOff));
       Exit;

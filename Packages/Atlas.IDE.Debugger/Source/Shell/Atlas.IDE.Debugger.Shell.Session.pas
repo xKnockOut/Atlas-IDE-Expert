@@ -67,7 +67,6 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Hosting.OwnCode,
@@ -77,7 +76,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacks,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatch,
   Atlas.IDE.Base.Platform.GutterMarks,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
+  Atlas.IDE.Debugger.Shell.Settings,
   Atlas.IDE.Debugger.Shell.ThreadsGutter,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Hosting.Leaks,
@@ -95,12 +96,13 @@ end;
 
 function DebugExceptionBarVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugExceptionHistory and TAtlasIdeSettings.Current.DebugExceptionBanner;
+  Result := TAtlasDebuggerSettings.Current.DebugExceptionHistory and
+    TAtlasDebuggerSettings.Current.DebugExceptionBanner;
 end;
 
 function DebugDeadlocksVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugDeadlocks;
+  Result := TAtlasDebuggerShellSettings.Current.DebugDeadlocks;
 end;
 
 procedure RunDebugDeadlocks;
@@ -110,7 +112,7 @@ end;
 
 function DebugParallelStacksVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugParallelStacks;
+  Result := TAtlasDebuggerShellSettings.Current.DebugParallelStacks;
 end;
 
 procedure ShowDebugParallelStacks;
@@ -120,7 +122,7 @@ end;
 
 function DebugParallelWatchVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugParallelWatch;
+  Result := TAtlasDebuggerSettings.Current.DebugParallelWatch;
 end;
 
 procedure ShowDebugParallelWatch;
@@ -148,7 +150,7 @@ end;
 
 function DebugLeaksVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugLeakReport;
+  Result := TAtlasDebuggerShellSettings.Current.DebugLeakReport;
 end;
 
 function DebugLeaksCommandText: string;
@@ -200,7 +202,7 @@ end;
 
 function DebugThreadsInSourceVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
+  Result := TAtlasDebuggerShellSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
 end;
 
 function DebugThreadFreezeVisible: Boolean;
@@ -220,8 +222,9 @@ end;
 
 function DebugExceptionRulesVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugExceptionHistory and (TAtlasIdeSettings.Current.DebugExceptionRules or
-    TAtlasIdeSettings.Current.DebugExceptionMessageRules);
+  Result := TAtlasDebuggerSettings.Current.DebugExceptionHistory and
+    (TAtlasDebuggerSettings.Current.DebugExceptionRules or
+    TAtlasDebuggerSettings.Current.DebugExceptionMessageRules);
 end;
 
 /// <summary>Befehl, dessen Ausführung über TAtlasFeature.Debugger gesichert ist.</summary>
@@ -269,7 +272,7 @@ begin
     TAtlasFeaturePart.When('DebugExceptions',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugExceptionHistory;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugExceptionHistory;
       end,
       function: Boolean
       begin
@@ -279,7 +282,7 @@ begin
     TAtlasFeaturePart.When('DebugOwnCode',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugJustMyCode;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugJustMyCode;
       end,
       function: Boolean
       begin
@@ -304,7 +307,7 @@ begin
     TAtlasFeaturePart.When('DebugDeadlocks',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugDeadlocks;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugDeadlocks;
       end,
       function: Boolean
       begin
@@ -314,7 +317,7 @@ begin
     TAtlasFeaturePart.When('DebugParallelStacks',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugParallelStacks;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugParallelStacks;
       end,
       function: Boolean
       begin
@@ -324,7 +327,7 @@ begin
     TAtlasFeaturePart.When('DebugParallelWatch',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugParallelWatch;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugParallelWatch;
       end,
       function: Boolean
       begin
@@ -334,7 +337,7 @@ begin
     TAtlasFeaturePart.When('DebugThreadsInSource',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugThreadsInSource;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugThreadsInSource;
       end,
       function: Boolean
       begin
@@ -344,7 +347,7 @@ begin
     TAtlasFeaturePart.When('DebugAsyncOrigin',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugAsyncOrigin;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugAsyncOrigin;
       end,
       function: Boolean
       begin
@@ -372,7 +375,7 @@ begin
     TAtlasFeaturePart.When('DebugLeakReport',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugLeakReport;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugLeakReport;
       end,
       function: Boolean
       begin

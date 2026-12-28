@@ -42,14 +42,14 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.Plugin.Settings.Access,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Contract.Avatars,
   Atlas.IDE.Tracker.Issues.AvatarStore,
   Atlas.IDE.Tracker.Issues.AvatarLoad,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.Hosting.Avatars;
+  Atlas.IDE.Tracker.Issues.Hosting.Avatars,
+  Atlas.IDE.Tracker.Shell.Settings;
 
 type
   /// <summary>Was nur bei eingeschalteten Bildern lebt; Freigeben schaltet sie aus.</summary>
@@ -181,7 +181,7 @@ end;
 
 class procedure TAtlasTrackerShellAvatars.ApplySettings;
 begin
-  if not Started or not TAtlasSettings.Current.IssuesAvatars then
+  if not Started or not TAtlasTrackerShellSettings.Current.IssuesAvatars then
   begin
     FreeAndNil(GService);
   end

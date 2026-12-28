@@ -204,10 +204,10 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Text.LogMarks;
 
@@ -417,7 +417,7 @@ begin
     TAtlasAvFailure.None: ;
   end;
   FAnalysis := TAtlasDebugAccessViolationSlot.Get.NewAnalysis(AChains, FFacts.Access, FFacts.PointerSize,
-    TAtlasSettings.Current.DebugExplainAccessViolationAllowCalls);
+    TAtlasDebuggerSettings.Current.DebugExplainAccessViolationAllowCalls);
   FProgress.Phase := TPhase.Evaluate;
   FTimer.Interval := cTickMs;
   FTimer.Enabled := True;
@@ -549,7 +549,7 @@ end;
 /// <summary>debug.moduleOfAddress (#1820) zusätzlich zu debug.explainAccessViolation?</summary>
 function ModuleOfAddressEnabled: Boolean;
 begin
-  Result := TAtlasIdeDebugAccessViolation.Enabled and TAtlasSettings.Current.DebugModuleOfAddress;
+  Result := TAtlasIdeDebugAccessViolation.Enabled and TAtlasDebuggerSettings.Current.DebugModuleOfAddress;
 end;
 
 procedure TAtlasIdeDebugAccessViolation.ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
@@ -626,8 +626,8 @@ begin
       FFacts.Lines[mRange.Line]);
   end;
   Publish(TAtlasAvTexts.FromAnalysis(FAnalysis, Assigned(FHooks.WhereAssigned) and
-    TAtlasSettings.Current.DataFlow, Assigned(FHooks.Evaluate) and TAtlasSettings.Current.DebugEvaluateWindow,
-    FFacts.Header));
+    TAtlasDebuggerSettings.Shared.DataFlow, Assigned(FHooks.Evaluate) and
+    TAtlasDebuggerSettings.Current.DebugEvaluateWindow, FFacts.Header));
 end;
 
 procedure TAtlasIdeDebugAccessViolation.Publish(const AExplanation: TAtlasDebugBannerExplanation);
@@ -774,7 +774,7 @@ end;
 
 class function TAtlasIdeDebugAccessViolation.Enabled: Boolean;
 begin
-  Result := TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugExplainAccessViolation;
+  Result := TAtlasDebuggerSettings.Shared.Enabled and TAtlasDebuggerSettings.Current.DebugExplainAccessViolation;
 end;
 
 class procedure TAtlasIdeDebugAccessViolation.SetWhereAssigned(const AProc: TAtlasAvWhereAssignedProc);

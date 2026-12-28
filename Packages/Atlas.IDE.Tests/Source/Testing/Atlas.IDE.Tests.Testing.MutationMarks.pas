@@ -53,16 +53,16 @@ uses
   System.SysUtils,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.MutationRun,
   Atlas.IDE.Tests.Testing.MutationReachTexts,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 { TAtlasTestsMutationMarks }
 
 function TAtlasTestsMutationMarks.Wanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestsMutation and TAtlasSettings.Current.TestsMutationMarks and
+  Result := TAtlasTestingSettings.Current.TestsMutation and TAtlasTestingSettings.Current.TestsMutationMarks and
     (TAtlasIdeMutationRun.Current <> nil);
 end;
 

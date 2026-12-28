@@ -133,8 +133,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuesContext,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Texts;
 
@@ -238,7 +238,8 @@ var
 begin
   Result := nil;
   mResolved := TAtlasIdeIssuesTargets.TrackerOf(AProject, mConnection);
-  for mChoice in TAtlasNewIssuePlan.ChoicesFor(mResolved, mConnection, TAtlasSettings.Current.IssuesConnections,
+  for mChoice in TAtlasNewIssuePlan.ChoicesFor(mResolved, mConnection,
+    TAtlasTrackerIssuesSettings.Current.IssuesConnections,
     AIndex) do
   begin
     Result := Result + [TAtlasNewIssueTracker.Create(mChoice.Caption, mChoice.Target)];
@@ -325,7 +326,8 @@ var
   mConnection: string;
 begin
   Result := '';
-  if TAtlasNewIssuePlan.TemplatesPossible(DialogProject <> '', TAtlasSettings.Current.IssuesCreateTemplates,
+  if TAtlasNewIssuePlan.TemplatesPossible(DialogProject <> '',
+    TAtlasTrackerIssuesSettings.Current.IssuesCreateTemplates,
     ATarget) and TAtlasNewIssuePlan.SameTracker(TAtlasIdeIssuesTargets.TrackerOf(DialogProject, mConnection),
     ATarget) then
   begin
@@ -351,7 +353,7 @@ begin
   mFields := TAtlasNewIssueFields.Empty;
   mLoaded := False;
   mDone := ADone;
-  mTemplates := TAtlasSettings.Current.IssuesCreateTemplates;
+  mTemplates := TAtlasTrackerIssuesSettings.Current.IssuesCreateTemplates;
   mStart := TemplateStart(ATarget);
   RunInBackground(
     procedure
@@ -494,18 +496,18 @@ begin
   Result := TAtlasNewIssueSetup.Empty;
   DialogProject := AProject;
   Result.Trackers := TrackersOf(AProject, Result.TrackerIndex);
-  Result.IncludeCode := TAtlasSettings.Current.IssuesCreateIncludeCode;
+  Result.IncludeCode := TAtlasTrackerIssuesSettings.Current.IssuesCreateIncludeCode;
   Result.CanStart := (Issues <> nil) and Issues.Context.CanStart;
   Result.Facts := TAtlasIssueForms.FactsOf(CompilerVersion, cIdeBits);
-  Result.Mappings := TAtlasIssueForms.MappingsWith(TAtlasSettings.Current.IssuesGitHubTemplateFields,
+  Result.Mappings := TAtlasIssueForms.MappingsWith(TAtlasTrackerIssuesSettings.Current.IssuesGitHubTemplateFields,
     TeamFields(AProject));
   Result.Rules := TAtlasNewIssueRules.Create;
-  if TAtlasSettings.Current.IssuesCreateDuplicates then
+  if TAtlasTrackerIssuesSettings.Current.IssuesCreateDuplicates then
   begin
     Result.Similar := SimilarRef;
   end;
   // Fehlerberichte vor dem Anlegen prüfen (#2646).
-  if TAtlasSettings.Current.IssuesCreateBugCheck then
+  if TAtlasTrackerIssuesSettings.Current.IssuesCreateBugCheck then
   begin
     TAtlasNewIssuePlan.AddHints(Result, AProject, VersionOf(AProject), ARoot);
     Result.HintFacts.English := TAtlasTextLanguage.IsEnglish;
@@ -609,7 +611,7 @@ end;
 
 class function TAtlasIdeNewIssue.Enabled: Boolean;
 begin
-  Result := (Issues <> nil) and TAtlasSettings.Current.IssuesCreate;
+  Result := (Issues <> nil) and TAtlasTrackerIssuesSettings.Shared.IssuesCreate;
 end;
 
 class procedure TAtlasIdeNewIssue.FromEditor;
@@ -771,7 +773,7 @@ end;
 
 class function TAtlasIdeNewIssue.BugsEnabled: Boolean;
 begin
-  Result := Enabled and TAtlasSettings.Current.IssuesCreateFromCrash;
+  Result := Enabled and TAtlasTrackerIssuesSettings.Current.IssuesCreateFromCrash;
 end;
 
 class procedure TAtlasIdeNewIssue.FromBug(const ASource: TAtlasIssueDraftSource);

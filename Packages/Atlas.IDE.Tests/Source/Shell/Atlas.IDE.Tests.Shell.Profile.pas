@@ -30,7 +30,8 @@ uses
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.CoveredBy,
-  Atlas.IDE.Tests.Testing.Adapters.Profile;
+  Atlas.IDE.Tests.Testing.Adapters.Profile,
+  Atlas.IDE.Tests.Testing.Settings;
 
 const
   cTimeoutMs = 8000;
@@ -60,6 +61,8 @@ begin
 end;
 
 function AskOf(const AScope: IAtlasModuleScope; const ATests: TFunc<TAtlasIdeTests>): TAtlasTestsProfileAsk;
+var
+  mTesting: TAtlasTestingValues;
 begin
   Result :=
     function(const AFileName: string; const ADone: TProc<string>): Boolean
@@ -67,10 +70,11 @@ begin
       mSettings: TAtlasPluginSettings;
     begin
       mSettings := TAtlasSettings.Current;
+      mTesting := TAtlasTestingSettings.From(mSettings);
       Result := mSettings.TestRun and (ATests() <> nil) and TAtlasTestsHost.RunRequestAsync(AScope,
         TAtlasFeature.UnitProfile, TAtlasTestsServerRequest.Create(TAtlasCoveredBy.cMethod,
         TAtlasCoveredBy.Params(TLspSessionJson.PathToUri(AFileName), EditorText(AFileName),
-        mSettings.TestsCoveredByDepth, mSettings.TestsCoveredByPrivate), cTimeoutMs, NotCancelled), ADone);
+        mTesting.TestsCoveredByDepth, mTesting.TestsCoveredByPrivate), cTimeoutMs, NotCancelled), ADone);
     end;
 end;
 

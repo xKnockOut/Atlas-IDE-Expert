@@ -83,6 +83,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Documentation.Contract,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.Plugin.Markdown.Contract,
@@ -196,7 +197,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesPreviewIssueLinks := AEnabled;
+  PutSetting(mSettings, 'IssuesPreviewIssueLinks', AEnabled);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

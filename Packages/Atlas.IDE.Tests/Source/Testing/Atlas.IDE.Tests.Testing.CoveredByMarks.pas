@@ -182,6 +182,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Untested,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts;
@@ -312,10 +313,12 @@ end;
 
 procedure TAtlasTestsCoveredByMarks.AskIfChanged(const ASettings: TAtlasPluginSettings);
 var
+  mTesting: TAtlasTestingValues;
   mKey: string;
   mStep: TAtlasCoveredByAsk;
 begin
-  mKey := TAtlasCoveredBy.AskKey(ASettings.TestsCoveredByDepth, ASettings.TestsCoveredByPrivate);
+  mTesting := TAtlasTestingSettings.From(ASettings);
+  mKey := TAtlasCoveredBy.AskKey(mTesting.TestsCoveredByDepth, mTesting.TestsCoveredByPrivate);
   mStep := TAtlasCoveredBy.AskStep(FAsked, FFileName, FText, mKey, TAtlasTicks.Since(FAsked.At));
   if mStep in [TAtlasCoveredByAsk.Skip, TAtlasCoveredByAsk.Wait] then
   begin
@@ -341,11 +344,13 @@ end;
 
 procedure TAtlasTestsCoveredByMarks.Ask(const ASettings: TAtlasPluginSettings);
 var
+  mTesting: TAtlasTestingValues;
   mGeneration: Integer;
   mFileName, mText: string;
   mSelf: TAtlasTestsCoveredByMarks;
   mState: IInterface;
 begin
+  mTesting := TAtlasTestingSettings.From(ASettings);
   FAsked.FileName := '';
   if not Assigned(FScopeOf) then
   begin
@@ -359,8 +364,8 @@ begin
   mState := FStateRef;
   if TAtlasTestsHost.RunRequestAsync(FScopeOf(), TAtlasFeature.CodeLens,
     TAtlasTestsServerRequest.Create(TAtlasCoveredBy.cMethod,
-    TAtlasCoveredBy.Params(TLspSessionJson.PathToUri(mFileName), FText, ASettings.TestsCoveredByDepth,
-    ASettings.TestsCoveredByPrivate), cTimeoutMs, CancelledFor(mState, mGeneration)),
+    TAtlasCoveredBy.Params(TLspSessionJson.PathToUri(mFileName), FText, mTesting.TestsCoveredByDepth,
+    mTesting.TestsCoveredByPrivate), cTimeoutMs, CancelledFor(mState, mGeneration)),
     procedure(AJson: string)
     begin
       // Der Ablauf kann vor der Antwort gehen (Tests ausführen aus): dann nichts mehr anfassen (Regel 3).
@@ -762,7 +767,7 @@ begin
   end;
   Result.Pills[TAtlasTestLensButton.Run].Caption := mText;
   Result.Pills[TAtlasTestLensButton.Run].Tone := TAtlasTestLensTone.Muted;
-  if TAtlasUntested.Warn(mTested, mTotal, TAtlasSettings.Current.TestsUntestedWarnPercent) then
+  if TAtlasUntested.Warn(mTested, mTotal, TAtlasTestingSettings.Current.TestsUntestedWarnPercent) then
   begin
     Result.Pills[TAtlasTestLensButton.Run].Tone := TAtlasTestLensTone.Warn;
   end;

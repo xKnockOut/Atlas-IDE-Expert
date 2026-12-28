@@ -8,6 +8,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.Exchange,
+  Atlas.Plugin.Settings.ModuleSettings,
   Atlas.Plugin.Settings.Values;
 
 type
@@ -41,6 +43,20 @@ type
     procedure WriteString(const AName, AValue: string);
   end;
 
+  /// <summary>Prüfung einer Settings-Unit eines Moduls mit dem Record T.</summary>
+  TModuleSettingsCheck<T: record> = class
+  public
+    /// <summary>Befunde zu ASettings, je Zeile einer; '' ohne Befund. Geprüft wird: Jeder Name steht im Schema,
+    /// gehört einem Modul und kommt einmal vor; Normalize lässt die Vorgaben stehen. ASettings gibt die Prüfung
+    /// frei.</summary>
+    class function Faults(ASettings: TAtlasModuleSettings<T>): string; static;
+  end;
+
+/// <summary>Hilfe von TModuleSettingsCheck: Befunde aus den Zeilen vor und nach Normalize.</summary>
+function CompareWritten(const ABefore, AAfter: TArray<string>): string;
+/// <summary>Hilfe von TModuleSettingsCheck: Schreibzugang, der jeden Wert als Zeile „Name=Wert“ an ALines
+/// hängt.</summary>
+function LineWriter(ALines: TList<string>): TAtlasSettingsExchange;
 /// <summary>Einstellung AName in ASettings setzen; für Einstellungen, die einem Modul gehören und in
 /// TAtlasPluginSettings kein Feld haben.</summary>
 procedure PutSetting(var ASettings: TAtlasPluginSettings; const AName: string; AValue: Boolean); overload;
@@ -56,7 +72,6 @@ function TextSetting(const ASettings: TAtlasPluginSettings; const AName: string)
 implementation
 
 uses
-  Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Settings.ModuleValues;
 
 /// <summary>ACall schreibt in die Modulwerte von ASettings.</summary>
@@ -131,6 +146,80 @@ function TextSetting(const ASettings: TAtlasPluginSettings; const AName: string)
 begin
   Result := '';
   ASettings.ModuleValues.Reader.Text(AName, Result);
+end;
+
+function CompareWritten(const ABefore, AAfter: TArray<string>): string;
+var
+  mOpen: TDictionary<string, Boolean>;
+  mFaults: TArray<string>;
+  mName: string;
+  mIndex: Integer;
+begin
+  mFaults := nil;
+  mOpen := TDictionary<string, Boolean>.Create;
+  try
+    for mName in TAtlasModuleValues.Names do
+    begin
+      mOpen.Add(mName, True);
+    end;
+    for mIndex := 0 to High(ABefore) do
+    begin
+      mName := ABefore[mIndex].Substring(0, ABefore[mIndex].IndexOf('='));
+      if not mOpen.ContainsKey(mName) then
+      begin
+        mFaults := mFaults + [mName + ': unbekannt oder doppelt'];
+      end;
+      mOpen.Remove(mName);
+      if ABefore[mIndex] <> AAfter[mIndex] then
+      begin
+        mFaults := mFaults + [ABefore[mIndex] + ' wird ' + AAfter[mIndex]];
+      end;
+    end;
+  finally
+    mOpen.Free;
+  end;
+  Result := string.Join(#10, mFaults);
+end;
+
+function LineWriter(ALines: TList<string>): TAtlasSettingsExchange;
+var
+  mIo: TAtlasSettingsIo;
+begin
+  mIo := Default(TAtlasSettingsIo);
+  mIo.WriteInteger :=
+    procedure(const AName: string; AValue: Integer)
+    begin
+      ALines.Add(AName + '=' + IntToStr(AValue));
+    end;
+  mIo.WriteString :=
+    procedure(const AName, AValue: string)
+    begin
+      ALines.Add(AName + '=' + AValue);
+    end;
+  Result := TAtlasSettingsExchange.Writer(mIo);
+end;
+
+{ TModuleSettingsCheck<T> }
+
+class function TModuleSettingsCheck<T>.Faults(ASettings: TAtlasModuleSettings<T>): string;
+var
+  mLines: TList<string>;
+  mBefore: TArray<string>;
+  mValues: T;
+begin
+  mLines := TList<string>.Create;
+  try
+    mValues := ASettings.Defaults;
+    ASettings.Exchange(mValues, LineWriter(mLines));
+    mBefore := mLines.ToArray;
+    mLines.Clear;
+    ASettings.Normalize(mValues);
+    ASettings.Exchange(mValues, LineWriter(mLines));
+    Result := CompareWritten(mBefore, mLines.ToArray);
+  finally
+    mLines.Free;
+    ASettings.Free;
+  end;
 end;
 
 { TMemoryStore }

@@ -98,8 +98,8 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TextFields,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Markdown.Checklist,
@@ -500,8 +500,8 @@ begin
   mEntry := AEntry;
   mProvider := AProvider;
   mTransport := ATransport;
-  mComments := TAtlasSettings.Current.IssuesPreviewComments;
-  mOwn := TAtlasSettings.Current.IssuesReactions;
+  mComments := TAtlasTrackerIssuesSettings.Current.IssuesPreviewComments;
+  mOwn := TAtlasTrackerIssuesSettings.Current.IssuesReactions;
   // Wie beim Laden des Fensters: Stand ist der Beginn der Abfrage.
   mStarted := TAtlasIdeIssueContext.NowUtc;
   AOwner.FContext.Run(TThread.CreateAnonymousThread(
@@ -563,7 +563,7 @@ end;
 
 procedure TAtlasIdeIssueChecklists.Prepare(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
 begin
-  AView.SetFlag(TAtlasIssueFlag.Checklists, TAtlasSettings.Current.IssuesPreviewChecklists);
+  AView.SetFlag(TAtlasIssueFlag.Checklists, TAtlasTrackerIssuesSettings.Current.IssuesPreviewChecklists);
   UpdateReadOnly(AView, AEntry);
 end;
 
@@ -647,7 +647,7 @@ var
   mOpen: Integer;
 begin
   Result := '';
-  if not TAtlasSettings.Current.IssuesPreviewChecklists or
+  if not TAtlasTrackerIssuesSettings.Current.IssuesPreviewChecklists or
     not FContext.Cache.Get(ATarget, AKey, TAtlasIdeIssueContext.NowUtc, mDetails) then
   begin
     Exit;

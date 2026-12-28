@@ -42,6 +42,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.Shell.EditorFeatures,
   Atlas.IDE.VersionControl.Shell.Sessions,
+  Atlas.IDE.VersionControl.Shell.SettingsParts,
   Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.StructureView,
   Atlas.IDE.Base.Core.Host,
@@ -54,12 +55,10 @@ uses
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Commits,
   Atlas.IDE.VersionControl.Shell.Comparisons,
-  Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.MergeRisks,
   Atlas.IDE.VersionControl.Shell.Dialogs,
   Atlas.IDE.VersionControl.Adapters.Module,
-  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.VersionControl.Shell.Texts;
 
 const
@@ -268,7 +267,7 @@ begin
   GScope.Provide(IAtlasCommandSource, mCommands);
   GScope.Provide(IAtlasMenuSource, mCommands);
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
-  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeVcsSettings.Create as IAtlasSettingsSectionProvider);
+  ProvideSettings(GScope);
   // Nach dem Speichern der Optionen (#1905) und beim Wechsel des Themas.
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);

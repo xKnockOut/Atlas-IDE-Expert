@@ -17,8 +17,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Designer.Forms.Hosting.BarView;
+  Atlas.IDE.Designer.Forms.Hosting.BarView,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasIdeExtractFrame = class
@@ -42,7 +42,7 @@ type
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
-    class function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton; static;
+    class function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton; static;
     /// <summary>Klick: Dialog für die Auswahl im aktiven Designer.</summary>
     procedure Run;
   end;
@@ -400,7 +400,7 @@ begin
     end);
 end;
 
-class function TAtlasIdeExtractFrame.Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+class function TAtlasIdeExtractFrame.Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
 begin
   if not ASettings.DesignerExtractFrame then
   begin

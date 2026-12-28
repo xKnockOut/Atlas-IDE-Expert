@@ -73,12 +73,12 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.BulkTexts,
   Atlas.IDE.Tracker.Issues.Contract.BulkCommands,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views;
 
 const
@@ -168,7 +168,7 @@ end;
 
 function TAtlasIdeIssuesBulk.Offered: Boolean;
 begin
-  Result := not FStopped and TAtlasSettings.Current.IssuesBulkCommands;
+  Result := not FStopped and TAtlasTrackerIssuesSettings.Current.IssuesBulkCommands;
 end;
 
 function TAtlasIdeIssuesBulk.PlaceOf(const ATarget: TAtlasTrackerTarget): string;

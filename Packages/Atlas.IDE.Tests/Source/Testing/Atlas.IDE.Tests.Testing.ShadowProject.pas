@@ -72,8 +72,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tests.Testing.MutationFlow,
   Atlas.Text.DUnitX.CommandLine,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Host,
@@ -262,7 +262,7 @@ begin
   mTests := Copy(ATests);
   mDone := ADone;
   mCancelled := CancelledCheck(ASetup.Alive, AKeep);
-  mTimeoutMs := Cardinal(TAtlasSettings.Current.TestsMutationTimeoutSec) * cMsPerSecond;
+  mTimeoutMs := Cardinal(TAtlasTestingSettings.Current.TestsMutationTimeoutSec) * cMsPerSecond;
   Result := TThread.CreateAnonymousThread(
     procedure
     var

@@ -40,6 +40,8 @@ type
     /// <summary>Woher die Namen kommen, die TAtlasPluginSettings selbst liest; setzt dessen Unit einmal beim Laden.
     /// </summary>
     class procedure UseBuiltIn(const ANames: TFunc<TArray<string>>); static;
+    /// <summary>Teilen sich beide Kopien dieselben Werte? False heißt nur: nicht erkennbar gleich.</summary>
+    function SharesWith(const AOther: TAtlasModuleValues): Boolean;
     /// <summary>Alle Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
     /// <summary>Liest die Werte von jetzt; spätere Änderungen sieht das Ergebnis nicht. Ein Name, der nicht
@@ -253,6 +255,12 @@ end;
 class function TAtlasModuleValues.Names: TArray<string>;
 begin
   Result := Copy(Layout.Names);
+end;
+
+function TAtlasModuleValues.SharesWith(const AOther: TAtlasModuleValues): Boolean;
+begin
+  // Write und Exchange legen ein eigenes Array an: Dasselbe Array heißt dieselben Werte.
+  Result := (FValues <> nil) and (Pointer(FValues) = Pointer(AOther.FValues));
 end;
 
 procedure TAtlasModuleValues.Exchange(const AIo: TAtlasSettingsExchange);

@@ -26,6 +26,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.OwnCode,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.DisplayRules,
   Atlas.IDE.Debugger.Debug.Hosting.StepInto,
@@ -35,11 +36,12 @@ uses
 
 function DebugExceptionBarVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.DebugExceptionHistory and TAtlasSettings.Current.DebugExceptionBanner;
+  Result := TAtlasDebuggerSettings.Current.DebugExceptionHistory and
+    TAtlasDebuggerSettings.Current.DebugExceptionBanner;
 end;
 function DebugExceptionsVisible: Boolean;
 begin
-  Result := TAtlasSettings.Current.DebugExceptionHistory;
+  Result := TAtlasDebuggerSettings.Current.DebugExceptionHistory;
 end;
 function StepIntoTargetVisible: Boolean;
 begin

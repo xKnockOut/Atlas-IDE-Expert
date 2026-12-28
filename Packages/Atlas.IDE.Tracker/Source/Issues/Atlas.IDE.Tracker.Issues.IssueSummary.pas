@@ -83,7 +83,7 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Contract.Services;
@@ -231,10 +231,10 @@ var
   mCan: Boolean;
   mShown: TAtlasIssueSummaryShown;
 begin
-  mCan := TAtlasSettings.Current.IssuesAiSummary and FContext.HasCurrent and (AiText <> nil);
+  mCan := TAtlasTrackerIssuesSettings.Current.IssuesAiSummary and FContext.HasCurrent and (AiText <> nil);
   AView.SetFlag(TAtlasIssueFlag.CanSummarize, mCan);
   AView.SetFlag(TAtlasIssueFlag.SummaryButton, mCan and TAtlasIssueSummaries.ShowButton(Length(ADetails.Comments),
-    TAtlasSettings.Current.IssuesAiSummaryMinComments));
+    TAtlasTrackerIssuesSettings.Current.IssuesAiSummaryMinComments));
   mShown := Default(TAtlasIssueSummaryShown);
   if mCan or (FTicket > 0) then
   begin
@@ -287,7 +287,7 @@ begin
   mView := FContext.View;
   mAi := AiText;
   if (mView = nil) or not mView.State.HasDetails or not FContext.HasCurrent or (mAi = nil) or
-    not TAtlasSettings.Current.IssuesAiSummary then
+    not TAtlasTrackerIssuesSettings.Current.IssuesAiSummary then
   begin
     Exit;
   end;

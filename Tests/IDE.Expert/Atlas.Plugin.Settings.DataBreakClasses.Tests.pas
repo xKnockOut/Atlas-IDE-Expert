@@ -24,7 +24,8 @@ implementation
 
 uses
   Atlas.Plugin.Settings.DataBreakClasses,
-  Atlas.Plugin.Settings.Values.Debug;
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.Plugin.Settings.Values;
 
 { TAtlasDataBreakSettingsTests }
 
@@ -54,11 +55,11 @@ end;
 
 procedure TAtlasDataBreakSettingsTests.DefaultsOfDebugSettings;
 var
-  mSettings: TAtlasPluginDebugSettings;
+  mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasPluginDebugSettings.Defaults;
-  Assert.IsTrue(mSettings.DebugDataBreaks);
-  Assert.AreEqual(TAtlasDataBreakSettings.cDefaultClasses, mSettings.DebugDataBreaksClasses);
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(FlagSetting(mSettings, 'DebugDataBreaks'));
+  Assert.AreEqual(TAtlasDataBreakSettings.cDefaultClasses, TextSetting(mSettings, 'DebugDataBreaksClasses'));
 end;
 
 initialization

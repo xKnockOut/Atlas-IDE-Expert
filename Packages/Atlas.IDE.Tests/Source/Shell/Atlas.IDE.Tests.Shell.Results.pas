@@ -78,6 +78,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.BisectRuns,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.StaleTracker,
   Atlas.IDE.Tests.Testing.LastRunStore,
   Atlas.IDE.Tests.Testing.Slowest,
@@ -131,8 +132,8 @@ begin
     begin
       // Erst die Läufe für die Suchen nach dem Verursacher (#2400), dem Commit (#3932) und dem Block (#4003), dann
       // die Kette der Auswertungen.
-      if TAtlasSettings.Current.TestsBisect or TAtlasSettings.Current.TestsBreakingCommit or
-        TAtlasSettings.Current.TestsBreakingChange then
+      if TAtlasTestingSettings.Current.TestsBisect or TAtlasTestingSettings.Current.TestsBreakingCommit or
+        TAtlasTestingSettings.Current.TestsBreakingChange then
       begin
         mRuns.Remember(ATarget.Project, ARun);
       end;
@@ -208,7 +209,7 @@ end;
 
 function StaleTestsVisible: Boolean;
 begin
-  Result := ResultsVisible and TAtlasSettings.Current.TestsStale;
+  Result := ResultsVisible and TAtlasTestingSettings.Current.TestsStale;
 end;
 
 procedure RunStale;
@@ -221,7 +222,7 @@ end;
 
 function CompareVisible: Boolean;
 begin
-  Result := ResultsVisible and TAtlasSettings.Current.TestsCompare;
+  Result := ResultsVisible and TAtlasTestingSettings.Current.TestsCompare;
 end;
 
 procedure CompareValues;
@@ -247,7 +248,7 @@ end;
 
 function ApprovalFilesVisible: Boolean;
 begin
-  Result := ResultsVisible and TAtlasSettings.Current.TestsApprovalFiles;
+  Result := ResultsVisible and TAtlasTestingSettings.Current.TestsApprovalFiles;
 end;
 
 procedure CleanApprovalFiles;

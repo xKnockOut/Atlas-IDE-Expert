@@ -18,9 +18,9 @@ interface
 uses
   Vcl.Controls,
   Atlas.Plugin.Toolbar.Icons,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Hosting.FormPreview,
-  Atlas.IDE.Designer.Forms.Hosting.Preview;
+  Atlas.IDE.Designer.Forms.Hosting.Preview,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasIdeScalePreview = class(TAtlasIdePreviewTool)
@@ -34,7 +34,7 @@ type
     function Id: string; override;
     function Icon: TAtlasToolbarIcon; override;
     function HintText: string; override;
-    function Enabled(const ASettings: TAtlasPluginSettings): Boolean; override;
+    function Enabled(const ASettings: TAtlasDesignerValues): Boolean; override;
     function CreateWindow(ARoot: TWinControl): TAtlasFormPreviewWindow; override;
   end;
 
@@ -57,7 +57,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.FitText,
   Atlas.IDE.Designer.Forms.Hosting.Model,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 const
@@ -174,9 +173,9 @@ begin
   Result.DesignPpi := mScale.Design;
   Result.Scaled := ScaledOf(ARoot);
   Result.Frame := TAtlasIdePreviewTool.FrameOf(ARoot);
-  Result.Levels := TAtlasLayoutLogic.FormScale.ParseLevels(TAtlasSettings.Current.DesignerScalePreviewLevels);
-  Result.Screens := TAtlasLayoutLogic.FormLayout.ParseSizes(TAtlasSettings.Current.DesignerScalePreviewScreens);
-  Result.LongFactor := TAtlasSettings.Current.DesignerLongTextFactor;
+  Result.Levels := TAtlasLayoutLogic.FormScale.ParseLevels(TAtlasDesignerSettings.Current.DesignerScalePreviewLevels);
+  Result.Screens := TAtlasLayoutLogic.FormLayout.ParseSizes(TAtlasDesignerSettings.Current.DesignerScalePreviewScreens);
+  Result.LongFactor := TAtlasDesignerSettings.Current.DesignerLongTextFactor;
 end;
 
 { TAtlasIdeScalePreview }
@@ -196,7 +195,7 @@ begin
   Result := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.ScaleHint);
 end;
 
-function TAtlasIdeScalePreview.Enabled(const ASettings: TAtlasPluginSettings): Boolean;
+function TAtlasIdeScalePreview.Enabled(const ASettings: TAtlasDesignerValues): Boolean;
 begin
   Result := ASettings.DesignerScalePreview;
 end;

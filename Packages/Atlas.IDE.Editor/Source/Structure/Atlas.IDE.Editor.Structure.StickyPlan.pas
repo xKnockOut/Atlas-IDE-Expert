@@ -69,38 +69,42 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.PathKeys,
+  Atlas.IDE.Editor.Structure.Settings,
   Atlas.IDE.Editor.Structure.StickyBlocks;
 
 { TAtlasStickyPlan }
 
 class function TAtlasStickyPlan.Kinds(const ASettings: TAtlasPluginSettings): TAtlasStickyKinds;
+var
+  mLines: TAtlasStickyLinesValues;
 begin
+  mLines := TAtlasStickyLinesSettings.From(ASettings);
   Result := [];
-  if ASettings.StickyScrollTypes then
+  if mLines.StickyScrollTypes then
   begin
     Include(Result, TAtlasStickyKind.Types);
   end;
-  if ASettings.StickyScrollRoutines then
+  if mLines.StickyScrollRoutines then
   begin
     Include(Result, TAtlasStickyKind.Routines);
   end;
-  if ASettings.StickyScrollBlocks then
+  if mLines.StickyScrollBlocks then
   begin
     Include(Result, TAtlasStickyKind.Branches);
   end;
-  if ASettings.StickyScrollLoops then
+  if mLines.StickyScrollLoops then
   begin
     Include(Result, TAtlasStickyKind.Loops);
   end;
-  if ASettings.StickyScrollTry then
+  if mLines.StickyScrollTry then
   begin
     Include(Result, TAtlasStickyKind.TryBlocks);
   end;
-  if ASettings.StickyScrollCase then
+  if mLines.StickyScrollCase then
   begin
     Include(Result, TAtlasStickyKind.CaseBlocks);
   end;
-  if ASettings.StickyScrollWith then
+  if mLines.StickyScrollWith then
   begin
     Include(Result, TAtlasStickyKind.WithBlocks);
   end;

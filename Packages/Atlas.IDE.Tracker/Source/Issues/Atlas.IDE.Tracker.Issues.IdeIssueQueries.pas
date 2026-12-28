@@ -55,10 +55,9 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Queries;
+  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 { TAtlasIdeIssueQuerySource }
 
@@ -78,10 +77,10 @@ end;
 
 function TAtlasIdeIssueQuerySource.Book(const AProject: string): TAtlasIssueQueryBook;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
   mCached: TAtlasIssuesCachedTarget;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   Result := Default(TAtlasIssueQueryBook);
   Result.Queries := TAtlasTrackerQueries.Read(mSettings.IssuesQueries);
   Result.Connections := TAtlasTrackerConnections.Read(mSettings.IssuesConnections);

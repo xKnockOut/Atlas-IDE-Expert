@@ -69,10 +69,10 @@ implementation
 
 uses
   Atlas.ToolsApi.Files.Service,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Hosting.FormHitMessage,
   Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Services,
+  Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.Find.Hosting.Texts;
 
 type
@@ -219,7 +219,7 @@ end;
 
 class function TAtlasIdeSearchMessages.ByRoutine: Boolean;
 begin
-  Result := TAtlasSettings.Current.SearchResultsByRoutine;
+  Result := TAtlasFindSettings.Current.SearchResultsByRoutine;
 end;
 
 class procedure TAtlasIdeSearchMessages.Show(const AFileName, ATitle: string;

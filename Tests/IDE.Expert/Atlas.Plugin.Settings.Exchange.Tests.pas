@@ -46,7 +46,6 @@ uses
   Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Settings.ModuleValues,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Values.Assistants,
   Atlas.Plugin.Settings.Values.Bookmarks,
   Atlas.Plugin.Settings.Values.Build,
   Atlas.Plugin.Settings.Values.CodeActions,
@@ -211,7 +210,6 @@ var
   mSnippets: TAtlasPluginSnippetsSettings;
   mVcs: TAtlasPluginVcsSettings;
   mWelcome: TAtlasPluginWelcomeSettings;
-  mAssistants: TAtlasPluginAssistantsSettings;
 begin
   mNavigationKeys := TAtlasPluginNavigationKeysSettings.Defaults;
   mNavigationKeys.Exchange(AWriter);
@@ -223,8 +221,6 @@ begin
   mVcs.Exchange(AWriter);
   mWelcome := TAtlasPluginWelcomeSettings.Defaults;
   mWelcome.Exchange(AWriter);
-  mAssistants := TAtlasPluginAssistantsSettings.Defaults;
-  mAssistants.Exchange(AWriter);
   // Einstellungen, die Modulen gehören.
   TAtlasModuleValues.Defaults.Exchange(AWriter);
 end;
@@ -373,11 +369,11 @@ begin
   mStore := TMemoryStore.Create;
   mSaved := Atlas.Plugin.Settings.Values.TAtlasPluginSettings.Defaults;
   mSaved.VisibleRows := mSaved.VisibleRows + 1;
-  mSaved.AutoUses := not mSaved.AutoUses;
+  PutSetting(mSaved, 'AutoUses', not FlagSetting(mSaved, 'AutoUses'));
   mSaved.SaveTo(SettingsIo(mStore));
   mLoaded.LoadFrom(SettingsIo(mStore));
   Assert.AreEqual(mSaved.VisibleRows, mLoaded.VisibleRows);
-  Assert.AreEqual(mSaved.AutoUses, mLoaded.AutoUses);
+  Assert.AreEqual(FlagSetting(mSaved, 'AutoUses'), FlagSetting(mLoaded, 'AutoUses'));
 end;
 
 procedure TSettingsExchangeTests.SwitchesNeedPlugin;

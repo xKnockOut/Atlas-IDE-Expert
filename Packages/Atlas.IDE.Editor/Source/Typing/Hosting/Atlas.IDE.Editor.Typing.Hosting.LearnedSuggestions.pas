@@ -84,6 +84,7 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.Typing.Hosting.LearnedList,
+  Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.Text.AppData;
 
 const
@@ -175,7 +176,7 @@ end;
 
 class function TAtlasIdeLearnedSuggestions.Enabled: Boolean;
 begin
-  Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.SuggestionsLearned;
+  Result := TAtlasEditorSettings.Current.Enabled and TAtlasTypingSettings.Current.SuggestionsLearned;
 end;
 
 class function TAtlasIdeLearnedSuggestions.AdjustOf(AFromUsage: Boolean;

@@ -51,13 +51,13 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValues,
   Atlas.IDE.Debugger.Debug.Hosting.Pins,
   Atlas.IDE.Debugger.Debug.Hosting.EditValue,
   Atlas.IDE.Debugger.Debug.Hosting.HoverTree,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Unavailable,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolation,
@@ -372,7 +372,7 @@ begin
     TAtlasFeaturePart.When('DebugInlineValues',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugInlineValues;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugInlineValues;
       end,
       function: Boolean
       begin
@@ -382,7 +382,7 @@ begin
     TAtlasFeaturePart.When('DebugPinnedValues',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugPinnedValues;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugPinnedValues;
       end,
       function: Boolean
       begin
@@ -392,7 +392,7 @@ begin
     TAtlasFeaturePart.When('DebugUnavailable',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugExplainUnavailable;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugExplainUnavailable;
       end,
       function: Boolean
       begin
@@ -402,7 +402,7 @@ begin
     TAtlasFeaturePart.When('DebugAccessViolation',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugExplainAccessViolation;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugExplainAccessViolation;
       end,
       function: Boolean
       begin
@@ -418,7 +418,7 @@ begin
     TAtlasFeaturePart.When('DebugDialogCompletion',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugCompletionInDialogs;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugCompletionInDialogs;
       end,
       function: Boolean
       begin
@@ -428,7 +428,7 @@ begin
     TAtlasFeaturePart.When('DebugEvaluate',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugEvaluateWindow;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugEvaluateWindow;
       end,
       function: Boolean
       begin
@@ -443,8 +443,8 @@ begin
   Result := TAtlasFeaturePart.When('DebugWhyHere',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and (TAtlasIdeSettings.Current.DebugWhyHere or
-        TAtlasIdeSettings.Current.DebugPredictConditions);
+      Result := NotMinimal(ALevel) and (TAtlasDebuggerSettings.Current.DebugWhyHere or
+        TAtlasDebuggerSettings.Current.DebugPredictConditions);
     end,
     function: Boolean
     begin
@@ -459,7 +459,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugConditionBreakdown',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugConditionBreakdown;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugConditionBreakdown;
     end,
     function: Boolean
     begin
@@ -474,7 +474,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugShowElapsed',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugShowElapsed;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugShowElapsed;
     end,
     function: Boolean
     begin
@@ -509,7 +509,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugReturnValues',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugReturnValues;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugReturnValues;
     end,
     function: Boolean
     begin
@@ -524,7 +524,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugVariablesWindow',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugVariablesWindow;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugVariablesWindow;
     end,
     function: Boolean
     begin
@@ -539,7 +539,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugEditValues',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugEditValues;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugEditValues;
     end,
     function: Boolean
     begin
@@ -554,8 +554,8 @@ begin
   Result := TAtlasFeaturePart.When('DebugHoverTree',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and (TAtlasIdeSettings.Current.DebugHoverExpand or
-        TAtlasIdeSettings.Current.DebugHoverChanges);
+      Result := NotMinimal(ALevel) and (TAtlasDebuggerSettings.Current.DebugHoverExpand or
+        TAtlasDebuggerSettings.Current.DebugHoverChanges);
     end,
     function: Boolean
     begin
@@ -570,7 +570,7 @@ begin
   Result := TAtlasFeaturePart.When('DebugObjectMarks',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugObjectMarks;
+      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugObjectMarks;
     end,
     function: Boolean
     begin
@@ -678,7 +678,7 @@ var
   mKey: TAtlasModuleKey;
 begin
   Result := nil;
-  if not TAtlasIdeSettings.Current.DebugEditValues then
+  if not TAtlasDebuggerSettings.Current.DebugEditValues then
   begin
     Exit;
   end;
@@ -700,7 +700,7 @@ begin
     TAtlasFeaturePart.When('DebugMemoryTimeline',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasIdeSettings.Current.DebugMemoryTimeline;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugMemoryTimeline;
       end,
       function: Boolean
       begin
@@ -720,7 +720,7 @@ end;
 
 function DebugMemoryVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugMemoryTimeline;
+  Result := TAtlasDebuggerSettings.Current.DebugMemoryTimeline;
 end;
 
 procedure ApplyValueSettings;
@@ -752,7 +752,7 @@ end;
 
 function VariablesWindowVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DebugVariablesWindow;
+  Result := TAtlasDebuggerSettings.Current.DebugVariablesWindow;
 end;
 
 end.

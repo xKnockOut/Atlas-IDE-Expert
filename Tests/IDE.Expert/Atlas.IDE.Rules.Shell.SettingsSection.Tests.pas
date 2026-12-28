@@ -47,10 +47,15 @@ implementation
 uses
   Vcl.Forms,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Rules.Baseline.Texts;
+  Atlas.IDE.Rules.Baseline.Texts,
+  Atlas.IDE.Rules.BulkFix.Settings,
+  Atlas.IDE.Rules.Ownership.Hosting.Settings,
+  Atlas.IDE.Rules.RuleEditor.Hosting.Settings,
+  Atlas.IDE.Rules.Shell.Settings;
 
 { TRulesSettingsSectionTests }
 
@@ -139,19 +144,20 @@ begin
     CheckOf(mPage, 'DfmPropertyRules').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.FixBulk, 'Sammelkorrektur gespeichert');
-    Assert.IsFalse(mSaved.RulesPreview, 'Folgen prüfen gespeichert');
-    Assert.IsFalse(mSaved.ProblemsReportFalseAlarm, 'Fehlalarm melden gespeichert');
-    Assert.IsFalse(mSaved.RuleChecksSuppressionPatterns, 'Muster erkennen gespeichert');
-    Assert.IsFalse(mSaved.RulesFromExample, 'Regel daraus … gespeichert');
-    Assert.IsFalse(mSaved.BaselineUpdate);
+    Assert.IsFalse(TAtlasBulkFixSettings.From(mSaved).FixBulk, 'Sammelkorrektur gespeichert');
+    Assert.IsFalse(TAtlasRuleEditorSettings.From(mSaved).RulesPreview, 'Folgen prüfen gespeichert');
+    Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).ProblemsReportFalseAlarm, 'Fehlalarm melden gespeichert');
+    Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).RuleChecksSuppressionPatterns, 'Muster erkennen gespeichert');
+    Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).RulesFromExample, 'Regel daraus … gespeichert');
+    Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).BaselineUpdate);
     Assert.IsFalse(mSaved.DfmPropertyRules);
-    Assert.IsTrue(mSaved.OwnershipHints, 'editor.ownershipHints gespeichert');
-    Assert.IsTrue(mSaved.OwnershipHintsOnlyProblems, 'editor.ownershipHints.onlyProblems gespeichert');
+    Assert.IsTrue(TAtlasOwnershipSettings.From(mSaved).OwnershipHints, 'editor.ownershipHints gespeichert');
+    Assert.IsTrue(TAtlasOwnershipSettings.From(mSaved).OwnershipHintsOnlyProblems,
+      'editor.ownershipHints.onlyProblems gespeichert');
     mSaved.DfmPropertyRules := True;
-    mSaved.RulesPreview := True;
-    mSaved.RulesFromExample := True;
-    mSaved.OwnershipHintsOnlyProblems := False;
+    PutSetting(mSaved, 'RulesPreview', True);
+    PutSetting(mSaved, 'RulesFromExample', True);
+    PutSetting(mSaved, 'OwnershipHintsOnlyProblems', False);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'FixBulk').Checked, 'Sammelkorrektur geladen');
     Assert.IsTrue(CheckOf(mPage, 'RulesPreview').Checked, 'Folgen prüfen geladen');
@@ -181,8 +187,8 @@ begin
     CheckOf(mPage, 'RuleChecksBaselineView').Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.FixCompilerBulk, 'Compilerkorrekturen gespeichert');
-    Assert.IsFalse(mSaved.RuleChecksBaselineView, 'Baseline-Ansicht gespeichert');
+    Assert.IsFalse(TAtlasBulkFixSettings.From(mSaved).FixCompilerBulk, 'Compilerkorrekturen gespeichert');
+    Assert.IsFalse(TAtlasRulesShellSettings.From(mSaved).RuleChecksBaselineView, 'Baseline-Ansicht gespeichert');
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'FixCompilerBulk').Checked, 'Compilerkorrekturen geladen');
     Assert.IsFalse(CheckOf(mPage, 'RuleChecksBaselineView').Checked, 'Baseline-Ansicht geladen');

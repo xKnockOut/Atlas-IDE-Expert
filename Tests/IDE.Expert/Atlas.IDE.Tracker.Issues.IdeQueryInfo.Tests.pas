@@ -106,6 +106,7 @@ uses
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TempFolder,
   Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Files,
@@ -172,9 +173,9 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesSavedQueries := ASaved;
-  mSettings.IssuesCountsQueries := ACounts;
-  mSettings.IssuesQueryPicker := APicker;
+  PutSetting(mSettings, 'IssuesSavedQueries', ASaved);
+  PutSetting(mSettings, 'IssuesCountsQueries', ACounts);
+  PutSetting(mSettings, 'IssuesQueryPicker', APicker);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

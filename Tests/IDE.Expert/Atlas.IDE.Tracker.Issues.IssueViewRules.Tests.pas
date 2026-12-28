@@ -43,6 +43,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Documentation.Contract,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.Tests.FixedSettings,
@@ -114,11 +115,11 @@ begin
     TAtlasTrackerTextField.Create('akzeptanzkriterien', '- [ ] a'));
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.AreEqual('Notiz|akzeptanzkriterien*|', SectionNames(mSettings, mDetails));
-  mSettings.IssuesAcceptanceFields := 'Notiz';
+  PutSetting(mSettings, 'IssuesAcceptanceFields', 'Notiz');
   Assert.AreEqual('Notiz*|akzeptanzkriterien|', SectionNames(mSettings, mDetails));
-  mSettings.IssuesPreviewHiddenTextFields := 'notiz';
+  PutSetting(mSettings, 'IssuesPreviewHiddenTextFields', 'notiz');
   Assert.AreEqual('akzeptanzkriterien|', SectionNames(mSettings, mDetails), 'ausgeblendet');
-  mSettings.IssuesPreviewTextFields := False;
+  PutSetting(mSettings, 'IssuesPreviewTextFields', False);
   Assert.AreEqual('', SectionNames(mSettings, mDetails), 'abgeschaltet');
 end;
 

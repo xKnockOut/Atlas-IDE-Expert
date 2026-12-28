@@ -97,6 +97,7 @@ uses
   Atlas.IDE.Tests.Testing.BranchTexts,
   Atlas.IDE.Tests.Testing.CoverageMarks,
   Atlas.IDE.Tests.Testing.Host,
+  Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;
 
 /// <summary>Zeilen des Berichts für AFileName; eigene Routine, damit die Referenz nur den Namen einfängt.</summary>
@@ -137,7 +138,7 @@ end;
 
 function TAtlasTestsBranchMarks.Wanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.TestCoverage and TAtlasSettings.Current.TestCoverageBranches and
+  Result := TAtlasSettings.Current.TestCoverage and TAtlasTestingSettings.Current.TestCoverageBranches and
     TAtlasTestsCoverageMarks.Loaded;
 end;
 

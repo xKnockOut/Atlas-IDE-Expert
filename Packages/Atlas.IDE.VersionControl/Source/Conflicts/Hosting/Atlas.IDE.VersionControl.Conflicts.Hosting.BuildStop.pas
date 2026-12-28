@@ -39,10 +39,10 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Captions,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Files,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Settings,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Texts;
 
 /// <summary>Projektdatei AProjectFile und die Dateien ihrer Module; nur die Projektdatei, wenn sie nicht offen
@@ -85,7 +85,7 @@ var
 begin
   AReason := '';
   Result := False;
-  if TAtlasGuard.Disabled(TAtlasFeature.Conflicts) or not TAtlasSettings.Current.VcsConflictsBlockBuild or
+  if TAtlasGuard.Disabled(TAtlasFeature.Conflicts) or not TAtlasConflictsSettings.Current.VcsConflictsBlockBuild or
     not FServices.Plan.ChecksBuild(AProject.Kind, AProject.Background) then
   begin
     Exit;

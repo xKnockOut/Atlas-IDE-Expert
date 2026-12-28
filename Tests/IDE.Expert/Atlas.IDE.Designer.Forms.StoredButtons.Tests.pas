@@ -37,9 +37,11 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Designer.Forms.ButtonStates,
+  Atlas.IDE.Designer.Forms.Settings,
   Atlas.IDE.Designer.Forms.StoredButtons,
   Atlas.IDE.Designer.Forms.Contract.StoredButtons;
 
@@ -59,8 +61,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.DesignerRememberButtons := ARemember;
-  mSettings.DesignerBarButtons := AButtons;
+  PutSetting(mSettings, 'DesignerRememberButtons', ARemember);
+  PutSetting(mSettings, 'DesignerBarButtons', AButtons);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 
@@ -98,7 +100,8 @@ begin
   UseSettings(True, '');
   mRevision := TAtlasSettings.Revision;
   IdeDesignerButtonStatesLogic.Remember(cGrid, True);
-  Assert.AreEqual(TAtlasDesignerButtonStates.WithPressed('', cGrid, True), TAtlasSettings.Stored.DesignerBarButtons);
+  Assert.AreEqual(TAtlasDesignerButtonStates.WithPressed('', cGrid, True),
+    TAtlasDesignerButtonsSettings.Stored.DesignerBarButtons);
   Assert.AreEqual(Integer(mRevision + 1), Integer(TAtlasSettings.Revision), 'einmal gespeichert');
   IdeDesignerButtonStatesLogic.Remember(cGrid, True);
   Assert.AreEqual(Integer(mRevision + 1), Integer(TAtlasSettings.Revision), 'gleicher Zustand: nicht schreiben');
@@ -114,7 +117,7 @@ begin
   UseSettings(False, '');
   mRevision := TAtlasSettings.Revision;
   IdeDesignerButtonStatesLogic.Remember(cGrid, True);
-  Assert.AreEqual('', TAtlasSettings.Stored.DesignerBarButtons);
+  Assert.AreEqual('', TAtlasDesignerButtonsSettings.Stored.DesignerBarButtons);
   Assert.AreEqual(Integer(mRevision), Integer(TAtlasSettings.Revision));
 end;
 

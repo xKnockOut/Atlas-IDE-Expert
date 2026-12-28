@@ -112,13 +112,13 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksWindow,
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksView,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   cDialogClass = '#32770';
@@ -458,7 +458,7 @@ var
   mPrevious: TAtlasLeakHistory;
 begin
   mPrevious := ReadHistory(HistoryFile);
-  FHistory := TAtlasDebugLeaksSlot.Get.Compared(mPrevious, TAtlasSettings.Current.DebugLeakReportCompare);
+  FHistory := TAtlasDebugLeaksSlot.Get.Compared(mPrevious, TAtlasDebuggerSettings.Current.DebugLeakReportCompare);
   FEntries := TAtlasDebugLeaksSlot.Get.Compare(FCapture.Report, FHistory);
   FHistory := TAtlasDebugLeaksSlot.Get.NextHistory(FCapture.Report, mPrevious);
   WriteHistory(HistoryFile, FHistory);
@@ -468,7 +468,7 @@ begin
   begin
     FMessage(TAtlasLeaksStrings.Fmt(TAtlasLeaksTextId.LeaksFound, [TAtlasLeakTexts.LeakCount(FCapture)]));
   end;
-  if TAtlasSettings.Current.DebugLeakReportWindow then
+  if TAtlasDebuggerSettings.Current.DebugLeakReportWindow then
   begin
     TAtlasIdeDebugLeaksWindow.Show;
   end;

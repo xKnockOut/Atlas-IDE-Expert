@@ -105,13 +105,13 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 /// <summary>Ort für Meldung und Titel: "Unit1.pas:12".</summary>
 function PlaceOf(const AFileName: string; ALine: Integer): string;
@@ -190,7 +190,7 @@ begin
     Exit;
   end;
   Result.Text := TemplateOf(ABreakpoint.LogMessage, ABreakpoint.EvalExpression,
-    TAtlasSettings.Current.DebugLogpointPrefix);
+    TAtlasDebuggerSettings.Current.DebugLogpointPrefix);
   Result.Condition := ABreakpoint.Expression;
   Result.PassCount := ABreakpoint.PassCount;
 end;
@@ -211,7 +211,7 @@ begin
     Exit(False);
   end;
   mPlan := TAtlasDebugLogpointSlot.Get.Build(TAtlasDebugLogpointSlot.Get.Parse(AInput.Text),
-    TAtlasSettings.Current.DebugLogpointPrefix, PlaceOf(AFileName, ALine), AInput.Condition, AInput.PassCount);
+    TAtlasDebuggerSettings.Current.DebugLogpointPrefix, PlaceOf(AFileName, ALine), AInput.Condition, AInput.PassCount);
   mBreakpoint.GroupName := cGroup;
   mBreakpoint.DoBreak := False;
   mBreakpoint.LogMessage := mPlan.LogMessage;
@@ -327,7 +327,8 @@ begin
   mExisting := TAtlasIdeBreakpoints.Find(mFileName, mLine);
   mInput := InputOf(mExisting, mLine);
   mPlace := PlaceOf(mFileName, mLine);
-  case TAtlasLogpointDialog.Execute(mPlace, IsLogpoint(mExisting), TAtlasSettings.Current.DebugLogpointsRecordValues,
+  case TAtlasLogpointDialog.Execute(mPlace, IsLogpoint(mExisting),
+    TAtlasDebuggerSettings.Current.DebugLogpointsRecordValues,
     mInput) of
     TAtlasLogpointChoice.SetLogpoint:
       if Apply(mFileName, mLine, mExisting, mInput) then

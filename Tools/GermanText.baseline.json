@@ -113,8 +113,6 @@
   "Packages/Atlas.Plugin/Source/Lsp/Atlas.Plugin.Lsp.Providers.ServerProcess.pas": 1,
   "Packages/Atlas.Plugin/Source/Projects/Atlas.Plugin.Projects.Contract.pas": 2,
   "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.Values.Debug.pas": 1,
-  "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.Values.Issues.pas": 2,
-  "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.Values.VersionControl.pas": 1,
   "Packages/Atlas.ToolsApi/Source/Build/Atlas.ToolsApi.Build.Target.pas": 2,
   "Packages/Atlas.ToolsApi/Source/Designer/Atlas.ToolsApi.Designer.View.pas": 2,
   "Packages/Atlas.ToolsApi/Source/Editor/Atlas.ToolsApi.Editor.CloseRules.pas": 3,

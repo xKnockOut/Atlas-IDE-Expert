@@ -29,7 +29,6 @@ uses
   ToolsAPI,
   Atlas.Text.BuildEvents,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Build.Events,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.IDE.Base.Platform.Projects.Context,
@@ -39,6 +38,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Shell.Checks,
+  Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.BuildPipeline.Shell.Texts;
 
 /// <summary>Build-Ereignisse von AProject in der aktiven Konfiguration und Plattform aus den Projektoptionen,
@@ -166,7 +166,7 @@ end;
 
 class function TAtlasPipelineBuildEvents.Visible: Boolean;
 begin
-  Result := TAtlasSettings.Current.BuildEventsView;
+  Result := TAtlasPipelineShellSettings.Current.BuildEventsView;
 end;
 
 end.

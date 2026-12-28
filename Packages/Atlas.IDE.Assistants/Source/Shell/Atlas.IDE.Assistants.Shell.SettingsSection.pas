@@ -205,7 +205,8 @@ uses
   System.Math,
   Vcl.Dialogs,
   Atlas.Vcl.Forms.HiddenQuery,
-  Atlas.Plugin.Settings.Values.Assistants,
+  Atlas.IDE.Assistants.Ai.Settings,
+  Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Ai.Texts,
   Atlas.IDE.Assistants.Shell.Texts,
   Atlas.IDE.Assistants.Ai.IdeProviders;

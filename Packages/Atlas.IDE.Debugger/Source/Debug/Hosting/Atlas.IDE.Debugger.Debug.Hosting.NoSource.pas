@@ -100,6 +100,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.Types,
@@ -107,11 +108,9 @@ uses
   Vcl.FileCtrl,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.Vcl.Popup.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
@@ -128,8 +127,8 @@ const
 procedure TAtlasIdeDebugNoSource.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
   // Mit „Nur eigener Code“ übernimmt #578 die Schritte; dann nur Exceptions.
-  if not TAtlasDebugNoSourceSlot.Get.Watches(TAtlasSettings.Current.DebugNoSourcePage, FReturning,
-    AStop = TAtlasDebugStop.Paused, TAtlasSettings.Current.DebugJustMyCode) then
+  if not TAtlasDebugNoSourceSlot.Get.Watches(TAtlasDebuggerSettings.Current.DebugNoSourcePage, FReturning,
+    AStop = TAtlasDebugStop.Paused, TAtlasDebuggerSettings.Current.DebugJustMyCode) then
   begin
     Exit;
   end;
@@ -264,7 +263,7 @@ begin
     Exit;
   end;
   mFacts := TAtlasIdeNoSourceFacts.Collect(AFrames[0].Header);
-  if TAtlasDebugNoSourceSlot.Get.Ignored(mFacts, TAtlasSettings.Current.DebugNoSourceIgnoredUnits) then
+  if TAtlasDebugNoSourceSlot.Get.Ignored(mFacts, TAtlasDebuggerSettings.Current.DebugNoSourceIgnoredUnits) then
   begin
     Exit;
   end;
@@ -359,7 +358,7 @@ end;
 
 class procedure TAtlasIdeDebugNoSource.Ignore;
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasDebuggerValues;
   mUnit: string;
 begin
   mUnit := TAtlasDebugNoSourceSlot.Get.IgnoreName(FFacts);
@@ -367,9 +366,9 @@ begin
   begin
     Exit;
   end;
-  mNext := TAtlasSettings.Stored;
+  mNext := TAtlasDebuggerSettings.Stored;
   mNext.DebugNoSourceIgnoredUnits := TAtlasDebugNoSourceSlot.Get.AddIgnored(mNext.DebugNoSourceIgnoredUnits, mUnit);
-  TAtlasSettings.Update(mNext);
+  TAtlasDebuggerSettings.Update(mNext);
   Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceIgnored, [mUnit]));
 end;
 

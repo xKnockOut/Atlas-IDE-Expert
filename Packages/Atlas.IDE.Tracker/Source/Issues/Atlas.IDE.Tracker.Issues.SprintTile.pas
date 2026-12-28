@@ -151,11 +151,10 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.SprintReport,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.RequestCancel,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -261,7 +260,8 @@ end;
 /// <summary>Nach dem Bericht des Trackers fragen? Nur mit Diagramm, sonst zeigt ihn niemand.</summary>
 function ReportWanted: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesSprintReport and TAtlasSettings.Current.IssuesSprintBurndown;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesSprintReport and
+    TAtlasTrackerIssuesSettings.Current.IssuesSprintBurndown;
 end;
 
 procedure TAtlasIdeSprint.Load(AForce: Boolean);
@@ -346,7 +346,7 @@ begin
     mJob.BoardId := FState.Snapshot.Board.Id;
   end;
   // issues.sprint.compare aus: kein früherer Sprint wird gefragt.
-  mJob.Compare := TAtlasSettings.Current.IssuesSprintCompare;
+  mJob.Compare := TAtlasTrackerIssuesSettings.Current.IssuesSprintCompare;
   mJob.Outcome := TAtlasSprintResult.Failed(FState.Calendar, TAtlasCiFetchError.Network);
   if not FWorker.Run(
     procedure
@@ -416,7 +416,7 @@ end;
 function TAtlasIdeSprint.Due: Boolean;
 begin
   Result := TAtlasSprintLoad.Due(FLoadedTick, TThread.GetTickCount64, TAtlasMyIssues.cDueMinutes,
-    FState.Lacks(TAtlasSettings.Current.IssuesSprintCompare, ReportWanted));
+    FState.Lacks(TAtlasTrackerIssuesSettings.Current.IssuesSprintCompare, ReportWanted));
 end;
 
 procedure TAtlasIdeSprint.Start;
@@ -467,7 +467,7 @@ end;
 
 class function TAtlasIdeSprint.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.WelcomePageSprint;
+  Result := TAtlasTrackerIssuesSettings.Current.WelcomePageSprint;
 end;
 
 procedure TAtlasIdeSprint.Shown;
@@ -511,7 +511,7 @@ end;
 function TAtlasIdeSprint.View: TAtlasSprintTile;
 var
   mTarget: TAtlasTrackerTarget;
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
   mPrevious: TArray<TAtlasSprintSummary>;
 begin
   Result := Default(TAtlasSprintTile);
@@ -519,7 +519,7 @@ begin
   begin
     Exit;
   end;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   Result.Burndown := mSettings.IssuesSprintBurndown;
   Result.Compare := mSettings.IssuesSprintCompare;
   Result.CanAssign := Assigned(FHooks.CanAssign) and FHooks.CanAssign();

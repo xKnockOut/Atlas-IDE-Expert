@@ -53,12 +53,16 @@ uses
   System.Classes,
   Vcl.Menus,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.PageNames,
   Atlas.Text.StepFilter,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Page,
-  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport;
+  Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.IDE.Debugger.Debug.Settings,
+  Atlas.IDE.Debugger.Shell.Settings;
 
 { TDebugSettingsSectionTests }
 
@@ -194,51 +198,54 @@ end;
 procedure AssertSaved(const ASaved: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ASaved.DebugHoverValues);
-  Assert.IsFalse(ASaved.DebugExplainUnavailable);
-  Assert.IsFalse(ASaved.DebugCompletionInDialogs);
-  Assert.IsFalse(ASaved.DebugEvaluateWindow);
-  Assert.IsFalse(ASaved.DebugEvaluateReplaceCtrlF7);
-  Assert.IsFalse(ASaved.DebugEvaluateQualifyWith);
-  Assert.IsFalse(ASaved.DebugEvaluateDataSetTable);
-  Assert.AreEqual(120, ASaved.DebugEvaluateDataSetTablePageSize);
-  Assert.AreEqual('never', ASaved.DebugEvaluateDataSetTableMoveCursor);
-  Assert.IsFalse(ASaved.DebugExplainAccessViolation);
-  Assert.IsTrue(ASaved.DebugExplainAccessViolationAllowCalls);
-  Assert.IsFalse(ASaved.DebugModuleOfAddress);
-  Assert.IsFalse(ASaved.DebugDeadlocks);
-  Assert.IsFalse(ASaved.DebugLeakReportCompare);
-  Assert.IsFalse(ASaved.DebugParallelStacks);
-  Assert.IsFalse(ASaved.DebugCallStackWindow);
-  Assert.IsFalse(ASaved.DebugCallStackWindowEvaluateParams);
-  Assert.IsFalse(ASaved.DebugThreadsInSource);
-  Assert.IsTrue(ASaved.DebugThreadFreeze);
-  Assert.IsTrue(ASaved.DebugAsyncOrigin);
-  Assert.AreEqual(7, ASaved.DebugAsyncOriginMaxPerSite);
-  Assert.AreEqual(32, ASaved.DebugParallelStacksMaxThreads);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugExplainUnavailable);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugCompletionInDialogs);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugEvaluateWindow);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugEvaluateReplaceCtrlF7);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugEvaluateQualifyWith);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugEvaluateDataSetTable);
+  Assert.AreEqual(120, TAtlasDebuggerSettings.From(ASaved).DebugEvaluateDataSetTablePageSize);
+  Assert.AreEqual('never', TAtlasDebuggerSettings.From(ASaved).DebugEvaluateDataSetTableMoveCursor);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugExplainAccessViolation);
+  Assert.IsTrue(TAtlasDebuggerSettings.From(ASaved).DebugExplainAccessViolationAllowCalls);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugModuleOfAddress);
+  Assert.IsFalse(TAtlasDebuggerShellSettings.From(ASaved).DebugDeadlocks);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugLeakReportCompare);
+  Assert.IsFalse(TAtlasDebuggerShellSettings.From(ASaved).DebugParallelStacks);
+  Assert.IsFalse(TAtlasDebuggerShellSettings.From(ASaved).DebugCallStackWindow);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugCallStackWindowEvaluateParams);
+  Assert.IsFalse(TAtlasDebuggerShellSettings.From(ASaved).DebugThreadsInSource);
+  Assert.IsTrue(TAtlasDebuggerSettings.From(ASaved).DebugThreadFreeze);
+  Assert.IsTrue(TAtlasDebuggerShellSettings.From(ASaved).DebugAsyncOrigin);
+  Assert.AreEqual(7, TAtlasDebuggerSettings.From(ASaved).DebugAsyncOriginMaxPerSite);
+  Assert.AreEqual(32, TAtlasDebuggerSettings.From(ASaved).DebugParallelStacksMaxThreads);
 
-  Assert.IsFalse(ASaved.DebugExceptionHistory);
-  Assert.IsFalse(ASaved.DebugJustMyCode);
-  Assert.IsTrue(ASaved.DebugExceptionBanner);
-  Assert.IsFalse(ASaved.DebugExceptionBannerIgnoreAtLocation);
-  Assert.IsFalse(ASaved.DebugInlineValues);
-  Assert.AreEqual(3, ASaved.DebugInlineValuesPerLine);
-  Assert.IsFalse(ASaved.DebugMemoryTimeline);
-  Assert.AreEqual(2500, ASaved.DebugMemoryTimelineIntervalMs);
-  Assert.IsTrue(ASaved.DebugProfiler);
-  Assert.AreEqual(25, ASaved.DebugProfilerIntervalMs);
-  Assert.IsTrue(ASaved.DebugMemoryTimelineObjectCount);
-  Assert.IsFalse(ASaved.DebugVariablesScopedWatches, 'debug.variablesWindow.scopedWatches (#2550)');
-  Assert.IsFalse(ASaved.DebugParallelWatch, 'debug.parallelWatch (#866)');
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugExceptionHistory);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugJustMyCode);
+  Assert.IsTrue(TAtlasDebuggerSettings.From(ASaved).DebugExceptionBanner);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugExceptionBannerIgnoreAtLocation);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugInlineValues);
+  Assert.AreEqual(3, TAtlasDebuggerSettings.From(ASaved).DebugInlineValuesPerLine);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugMemoryTimeline);
+  Assert.AreEqual(2500, TAtlasDebuggerSettings.From(ASaved).DebugMemoryTimelineIntervalMs);
+  Assert.IsTrue(TAtlasDebuggerSettings.From(ASaved).DebugProfiler);
+  Assert.AreEqual(25, TAtlasDebuggerSettings.From(ASaved).DebugProfilerIntervalMs);
+  Assert.IsTrue(TAtlasDebuggerSettings.From(ASaved).DebugMemoryTimelineObjectCount);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugVariablesScopedWatches,
+    'debug.variablesWindow.scopedWatches (#2550)');
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugParallelWatch, 'debug.parallelWatch (#866)');
   Assert.IsFalse(ASaved.DebugNote);
-  Assert.IsFalse(ASaved.DebugNoteSaveFile);
-  Assert.IsFalse(ASaved.DebugObjectMarks, 'debug.objectMarks (#839)');
-  Assert.AreEqual('auto', ASaved.DebugCloseOpenedFiles);
-  Assert.IsTrue(ASaved.DebugPreviewTab);
-  Assert.IsFalse(ASaved.DebugEventLogFindOutputSite, 'debug.eventLog.findOutputSite (#4002)');
-  Assert.AreEqual('TLogger.Warn', ASaved.DebugEventLogOutputRoutines, 'debug.eventLog.outputRoutines (#4002)');
-  Assert.IsFalse(ASaved.DebugLogpointsRecordValues);
-  Assert.AreEqual(500, ASaved.DebugLogpointsRecordLimit);
-  Assert.AreEqual('C:\Komponenten', ASaved.DebugOwnCodeFolders, 'bereinigt (#578)');
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugNoteSaveFile);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugObjectMarks, 'debug.objectMarks (#839)');
+  Assert.AreEqual('auto', TAtlasDebuggerSettings.From(ASaved).DebugCloseOpenedFiles);
+  Assert.IsTrue(TAtlasDebuggerSettings.From(ASaved).DebugPreviewTab);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugEventLogFindOutputSite,
+    'debug.eventLog.findOutputSite (#4002)');
+  Assert.AreEqual('TLogger.Warn', TAtlasDebuggerSettings.From(ASaved).DebugEventLogOutputRoutines,
+    'debug.eventLog.outputRoutines (#4002)');
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugLogpointsRecordValues);
+  Assert.AreEqual(500, TAtlasDebuggerSettings.From(ASaved).DebugLogpointsRecordLimit);
+  Assert.AreEqual('C:\Komponenten', TAtlasDebuggerSettings.From(ASaved).DebugOwnCodeFolders, 'bereinigt (#578)');
 end;
 
 procedure TDebugSettingsSectionTests.DebugRoundTrip;
@@ -254,8 +261,8 @@ begin
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
     AssertSaved(mSaved);
-    mSaved.DebugExplainAccessViolationAllowCalls := False;
-    mSaved.DebugExceptionBannerIgnoreAtLocation := True;
+    PutSetting(mSaved, 'DebugExplainAccessViolationAllowCalls', False);
+    PutSetting(mSaved, 'DebugExceptionBannerIgnoreAtLocation', True);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(CheckOf(mPage, 'DebugHoverValues').Checked);
     Assert.IsFalse(CheckOf(mPage, 'DebugExplainAccessViolationAllowCalls').Checked);
@@ -268,6 +275,7 @@ end;
 
 procedure TDebugSettingsSectionTests.DisplayRulesRoundTrip;
 var
+  mDebugger: TAtlasDebuggerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -280,8 +288,9 @@ begin
     CheckOf(mPage, 'DebugDisplayRulesAllowCalls').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DebugDisplayRules);
-    Assert.IsTrue(mSaved.DebugDisplayRulesAllowCalls);
+    mDebugger := TAtlasDebuggerSettings.From(mSaved);
+    Assert.IsFalse(mDebugger.DebugDisplayRules);
+    Assert.IsTrue(mDebugger.DebugDisplayRulesAllowCalls);
   finally
     mPage.Free;
   end;
@@ -310,6 +319,7 @@ end;
 
 procedure TDebugSettingsSectionTests.BreakOnNextEventRoundTrip;
 var
+  mDebugger: TAtlasDebuggerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -322,8 +332,9 @@ begin
     FSection.BreakOnNextEventExcludedEdit.Text := 'OnPaint;OnResize';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DebugBreakOnNextEvent);
-    Assert.AreEqual('OnPaint, OnResize', mSaved.DebugBreakOnNextEventExcluded);
+    mDebugger := TAtlasDebuggerSettings.From(mSaved);
+    Assert.IsFalse(mDebugger.DebugBreakOnNextEvent);
+    Assert.AreEqual('OnPaint, OnResize', mDebugger.DebugBreakOnNextEventExcluded);
   finally
     mPage.Free;
   end;
@@ -331,6 +342,7 @@ end;
 
 procedure TDebugSettingsSectionTests.StepFiltersRoundTrip;
 var
+  mDebugger: TAtlasDebuggerValues;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
@@ -348,9 +360,10 @@ begin
     FSection.StepFilterPatternsEdit.Text := ' *.Log* ; ;TBasisForm.*';
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsFalse(mSaved.DebugStepFilters);
-    Assert.AreEqual('trivial,emptyConstructors', mSaved.DebugStepFilterKinds);
-    Assert.AreEqual('*.Log*;TBasisForm.*', mSaved.DebugStepFilterPatterns, 'bereinigt');
+    mDebugger := TAtlasDebuggerSettings.From(mSaved);
+    Assert.IsFalse(mDebugger.DebugStepFilters);
+    Assert.AreEqual('trivial,emptyConstructors', mDebugger.DebugStepFilterKinds);
+    Assert.AreEqual('*.Log*;TBasisForm.*', mDebugger.DebugStepFilterPatterns, 'bereinigt');
   finally
     mPage.Free;
   end;
@@ -383,9 +396,9 @@ begin
     mPage.SaveTo(mSaved);
     Assert.IsFalse(mSaved.DebugVisualizers);
     Assert.AreEqual('lists,dictionaries,dataSets,bytes,colors,guid,geometry', mSaved.DebugVisualizerTypes);
-    Assert.AreEqual('Bezeichnung,Name', mSaved.DebugVisualizerNameFields);
+    Assert.AreEqual('Bezeichnung,Name', TAtlasVisualizerCoreSettings.From(mSaved).DebugVisualizerNameFields);
     Assert.AreEqual(TAtlasVisualizerSettings.cMaxMaxLength, mSaved.DebugVisualizerMaxLength);
-    Assert.AreEqual('calls', mSaved.DebugVisualizerEvaluation);
+    Assert.AreEqual('calls', TAtlasVisualizerCoreSettings.From(mSaved).DebugVisualizerEvaluation);
     mPage.LoadFrom(mSaved);
     Assert.IsFalse(FSection.VisualizerKindCheck(TAtlasVisualizerKind.Json).Checked);
     Assert.IsTrue(FSection.VisualizerKindCheck(TAtlasVisualizerKind.Lists).Checked);

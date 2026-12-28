@@ -91,9 +91,9 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 const
   cLogMarked = 'Meine Issues: %d wieder geöffnete Issues erkannt (%s)'; // german-ok: Diagnoseprotokoll, nicht in der Oberfläche
@@ -139,7 +139,7 @@ end;
 
 class function TAtlasIdeIssueReopened.Active: Boolean;
 begin
-  Result := TAtlasSettings.Current.IssuesReopened;
+  Result := TAtlasTrackerIssuesSettings.Current.IssuesReopened;
 end;
 
 class function TAtlasIdeIssueReopened.DoneStates(const ATarget: TAtlasTrackerTarget): TAtlasTrackerDoneStates;

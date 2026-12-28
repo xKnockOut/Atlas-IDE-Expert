@@ -34,7 +34,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
-  Atlas.Plugin.Editor.Overview;
+  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Settings;
 
 type
 {$SCOPEDENUMS ON}
@@ -160,14 +161,14 @@ type
   TAtlasMinimap = class
   public const
     cDefaultWidth = 120;
-    cMinWidth = TAtlasPluginSettings.cMinMinimapWidth;
-    cMaxWidth = TAtlasPluginSettings.cMaxMinimapWidth;
+    cMinWidth = TAtlasOverviewSettings.cMinMinimapWidth;
+    cMaxWidth = TAtlasOverviewSettings.cMaxMinimapWidth;
     cDefaultScale = 2;
-    cMinScale = TAtlasPluginSettings.cMinMinimapScale;
-    cMaxScale = TAtlasPluginSettings.cMaxMinimapScale;
+    cMinScale = TAtlasOverviewSettings.cMinMinimapScale;
+    cMaxScale = TAtlasOverviewSettings.cMaxMinimapScale;
     cDefaultMaxColumn = 120;
-    cMinColumn = TAtlasPluginSettings.cMinMinimapColumn;
-    cMaxColumnLimit = TAtlasPluginSettings.cMaxMinimapColumn;
+    cMinColumn = TAtlasOverviewSettings.cMinMinimapColumn;
+    cMaxColumnLimit = TAtlasOverviewSettings.cMaxMinimapColumn;
     cRenderNames: array[TAtlasMinimapRender] of string = ('blocks', 'characters');
     cSideNames: array[TAtlasMinimapSide] of string = ('right', 'left');
     cSliderNames: array[TAtlasMinimapSlider] of string = ('always', 'mouseover');
@@ -741,17 +742,20 @@ begin
 end;
 
 class function TAtlasMinimap.Options(const ASettings: TAtlasPluginSettings): TAtlasMinimapOptions;
+var
+  mOverview: TAtlasOverviewValues;
 begin
-  Result.Render := RenderOf(ASettings.MinimapRender);
-  Result.Width := ClampWidth(ASettings.MinimapWidth);
-  Result.Scale := ClampScale(ASettings.MinimapScale);
-  Result.MaxColumn := ClampColumn(ASettings.MinimapMaxColumn);
-  Result.Side := SideOf(ASettings.MinimapSide);
-  Result.Slider := SliderOf(ASettings.MinimapShowSlider);
-  Result.SectionHeaders := ASettings.MinimapSectionHeaders;
-  Result.HighlightMethod := ASettings.MinimapHighlightMethod;
-  Result.Markers := ASettings.MinimapMarkers;
-  Result.ClickJumps := ASettings.MinimapClickJumps;
+  mOverview := TAtlasOverviewSettings.From(ASettings);
+  Result.Render := RenderOf(mOverview.MinimapRender);
+  Result.Width := ClampWidth(mOverview.MinimapWidth);
+  Result.Scale := ClampScale(mOverview.MinimapScale);
+  Result.MaxColumn := ClampColumn(mOverview.MinimapMaxColumn);
+  Result.Side := SideOf(mOverview.MinimapSide);
+  Result.Slider := SliderOf(mOverview.MinimapShowSlider);
+  Result.SectionHeaders := mOverview.MinimapSectionHeaders;
+  Result.HighlightMethod := mOverview.MinimapHighlightMethod;
+  Result.Markers := mOverview.MinimapMarkers;
+  Result.ClickJumps := mOverview.MinimapClickJumps;
 end;
 
 class function TAtlasMinimap.RenderOf(const AName: string): TAtlasMinimapRender;

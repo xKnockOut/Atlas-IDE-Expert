@@ -61,8 +61,8 @@ implementation
 
 uses
   Vcl.StdCtrls,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.DesktopSwitch,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Shell.Texts;
 
 /// <summary>Text der Optionsseite.</summary>
@@ -81,7 +81,7 @@ begin
   Choice('editor.designerBar.searchStyle', TextOf(TAtlasDesignerShellTextId.SettingsDesignerSearchStyle),
     [TextOf(TAtlasDesignerShellTextId.SettingsDesignerSearchWindow),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerSearchPopup)],
-    [TAtlasPluginSettings.cDesignerSearchWindow, TAtlasPluginSettings.cDesignerSearchPopup]);
+    [TAtlasDesignerSettings.cDesignerSearchWindow, TAtlasDesignerSettings.cDesignerSearchPopup]);
   Switch('designer.fuzzySearch', TextOf(TAtlasDesignerShellTextId.SettingsDesignerFuzzySearch));
   Switch('editor.designerBar.tabOrderClick', TextOf(TAtlasDesignerShellTextId.SettingsDesignerTabOrderClick));
   Switch('designer.tabOrderOverlay', TextOf(TAtlasDesignerShellTextId.SettingsDesignerTabOrderOverlay));
@@ -94,14 +94,14 @@ begin
   Choice('designer.selectSimilar.scope', TextOf(TAtlasDesignerShellTextId.SettingsDesignerSelectScope),
     [TextOf(TAtlasDesignerShellTextId.SettingsDesignerScopeForm),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerScopeParent)],
-    [TAtlasPluginSettings.cDesignerScopeForm, TAtlasPluginSettings.cDesignerScopeParent]);
+    [TAtlasDesignerSettings.cDesignerScopeForm, TAtlasDesignerSettings.cDesignerScopeParent]);
   Switch('designer.selectionSets', TextOf(TAtlasDesignerShellTextId.SettingsDesignerSelectionSets));
   Switch('designer.selectionSets.shortcuts', TextOf(TAtlasDesignerShellTextId.SettingsDesignerSelectionSetsShortcuts));
   Key('designer.selectionSets.saveKey', TextOf(TAtlasDesignerShellTextId.SettingsDesignerSelectionSetsSaveKey));
   Choice('designer.selectionSets.storage', TextOf(TAtlasDesignerShellTextId.SettingsDesignerSelectionSetsStorage),
     [TextOf(TAtlasDesignerShellTextId.SettingsDesignerSetsLocal),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerSetsShared)],
-    [TAtlasPluginSettings.cDesignerSetsLocal, TAtlasPluginSettings.cDesignerSetsShared]);
+    [TAtlasDesignerSettings.cDesignerSetsLocal, TAtlasDesignerSettings.cDesignerSetsShared]);
   Switch('designer.showInDesigner', TextOf(TAtlasDesignerShellTextId.SettingsDesignerShowInDesigner));
   Key('designer.showInDesigner.key', TextOf(TAtlasDesignerShellTextId.SettingsDesignerShowKey));
   Switch('designer.propertySearch', TextOf(TAtlasDesignerShellTextId.SettingsDesignerPropertySearch));
@@ -111,8 +111,8 @@ begin
     [TextOf(TAtlasDesignerShellTextId.SettingsDesignerUsagesUnit),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerUsagesProject),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerUsagesGroup)],
-    [TAtlasPluginSettings.cDesignerUsagesUnit, TAtlasPluginSettings.cDesignerUsagesProject,
-    TAtlasPluginSettings.cDesignerUsagesGroup]);
+    [TAtlasDesignerSettings.cDesignerUsagesUnit, TAtlasDesignerSettings.cDesignerUsagesProject,
+    TAtlasDesignerSettings.cDesignerUsagesGroup]);
   Key('designer.usages.key', TextOf(TAtlasDesignerShellTextId.SettingsDesignerUsagesKey));
   Switch('designer.spatialNavigation', TextOf(TAtlasDesignerShellTextId.SettingsDesignerSpatialNavigation));
   Switch('designer.spatialNavigation.crossContainers', TextOf(TAtlasDesignerShellTextId.SettingsDesignerSpatialCross));
@@ -181,8 +181,8 @@ begin
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerBarBottomLeft),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerBarRightTop),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerBarRightBottom)],
-    [TAtlasPluginSettings.cButtonBarBottomRight, TAtlasPluginSettings.cButtonBarBottomLeft,
-    TAtlasPluginSettings.cButtonBarRightTop, TAtlasPluginSettings.cButtonBarRightBottom]);
+    [TAtlasDesignerSettings.cButtonBarBottomRight, TAtlasDesignerSettings.cButtonBarBottomLeft,
+    TAtlasDesignerSettings.cButtonBarRightTop, TAtlasDesignerSettings.cButtonBarRightBottom]);
   Number('designer.buttonBar.gap', TextOf(TAtlasDesignerShellTextId.SettingsDesignerButtonBarGap));
   Number('designer.buttonBar.margin', TextOf(TAtlasDesignerShellTextId.SettingsDesignerButtonBarMargin));
   Switch('designer.buttonBar.setModalResult', TextOf(TAtlasDesignerShellTextId.SettingsDesignerButtonBarModal));
@@ -250,7 +250,7 @@ begin
   Choice('designer.layout.returnTo', TextOf(TAtlasDesignerShellTextId.SettingsDesktopReturn),
     [TextOf(TAtlasDesignerShellTextId.SettingsDesktopPrevious),
     TextOf(TAtlasDesignerShellTextId.SettingsDesktopDefault)],
-    [TAtlasPluginSettings.cDesignerLayoutPrevious, TAtlasPluginSettings.cDesignerLayoutDefault]);
+    [TAtlasDesignerSettings.cDesignerLayoutPrevious, TAtlasDesignerSettings.cDesignerLayoutDefault]);
   Switch('designer.layout.skipWhileDebugging', TextOf(TAtlasDesignerShellTextId.SettingsDesktopSkipDebug));
 end;
 
@@ -286,7 +286,7 @@ begin
   Choice('designer.labelPairs.newLabelPosition', TextOf(TAtlasDesignerShellTextId.SettingsDesignerPairsPosition),
     [TextOf(TAtlasDesignerShellTextId.SettingsDesignerPairsLeft),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerPairsAbove)],
-    [TAtlasPluginSettings.cLabelLeft, TAtlasPluginSettings.cLabelAbove]);
+    [TAtlasDesignerSettings.cLabelLeft, TAtlasDesignerSettings.cLabelAbove]);
   Line('designer.labelPairs.abbreviations', TextOf(TAtlasDesignerShellTextId.SettingsDesignerPairsAbbreviations));
   Switch('designer.arrangeForm', TextOf(TAtlasDesignerShellTextId.SettingsDesignerGrid));
   Number('designer.arrangeForm.rowGap', TextOf(TAtlasDesignerShellTextId.SettingsDesignerGridRowGap));
@@ -295,7 +295,8 @@ begin
     [TextOf(TAtlasDesignerShellTextId.SettingsDesignerGridLeft),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerGridRight),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerPairsAbove)],
-    [TAtlasPluginSettings.cGridLabelLeft, TAtlasPluginSettings.cGridLabelRight, TAtlasPluginSettings.cGridLabelAbove]);
+    [TAtlasDesignerSettings.cGridLabelLeft, TAtlasDesignerSettings.cGridLabelRight,
+    TAtlasDesignerSettings.cGridLabelAbove]);
   Switch('designer.arrangeForm.equalFieldWidth', TextOf(TAtlasDesignerShellTextId.SettingsDesignerGridEqual));
   Switch('designer.arrangeForm.twoPerRow', TextOf(TAtlasDesignerShellTextId.SettingsDesignerGridTwo));
   Switch('designer.arrangeForm.setTabOrder', TextOf(TAtlasDesignerShellTextId.SettingsDesignerGridTabOrder));
@@ -310,11 +311,11 @@ begin
   Choice('designer.groups.memberClick', TextOf(TAtlasDesignerShellTextId.SettingsDesignerGroupsClick),
     [TextOf(TAtlasDesignerShellTextId.SettingsDesignerGroupsAlt),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerGroupsDouble)],
-    [TAtlasPluginSettings.cDesignerGroupsAltClick, TAtlasPluginSettings.cDesignerGroupsDoubleClick]);
+    [TAtlasDesignerSettings.cDesignerGroupsAltClick, TAtlasDesignerSettings.cDesignerGroupsDoubleClick]);
   Choice('designer.groups.storage', TextOf(TAtlasDesignerShellTextId.SettingsDesignerGroupsStorage),
     [TextOf(TAtlasDesignerShellTextId.SettingsDesignerSetsLocal),
     TextOf(TAtlasDesignerShellTextId.SettingsDesignerSetsShared)],
-    [TAtlasPluginSettings.cDesignerSetsLocal, TAtlasPluginSettings.cDesignerSetsShared]);
+    [TAtlasDesignerSettings.cDesignerSetsLocal, TAtlasDesignerSettings.cDesignerSetsShared]);
   Switch('designer.inlineCaption', TextOf(TAtlasDesignerShellTextId.SettingsDesignerCaption));
   Switch('designer.inlineCaption.slowDoubleClick', TextOf(TAtlasDesignerShellTextId.SettingsDesignerCaptionSlow));
   Switch('designer.inlineCaption.autoWidth', TextOf(TAtlasDesignerShellTextId.SettingsDesignerCaptionWidth));
@@ -330,18 +331,19 @@ begin
     [TextOf(TAtlasDesignerShellTextId.SettingsGapCenter),
     TextOf(TAtlasDesignerShellTextId.SettingsGapFirst),
     TextOf(TAtlasDesignerShellTextId.SettingsGapLast)],
-    [TAtlasPluginSettings.cGapAnchorCenter, TAtlasPluginSettings.cGapAnchorFirst, TAtlasPluginSettings.cGapAnchorLast]);
+    [TAtlasDesignerSettings.cGapAnchorCenter, TAtlasDesignerSettings.cGapAnchorFirst,
+    TAtlasDesignerSettings.cGapAnchorLast]);
   Switch('designer.multiResize', TextOf(TAtlasDesignerShellTextId.SettingsResize));
   Choice('designer.multiResize.mode', TextOf(TAtlasDesignerShellTextId.SettingsResizeMode),
     [TextOf(TAtlasDesignerShellTextId.SettingsResizeDelta),
     TextOf(TAtlasDesignerShellTextId.SettingsResizeAlign)],
-    [TAtlasPluginSettings.cResizeModeDelta, TAtlasPluginSettings.cResizeModeAlign]);
+    [TAtlasDesignerSettings.cResizeModeDelta, TAtlasDesignerSettings.cResizeModeAlign]);
   Switch('designer.multiResize.leftTopHandles', TextOf(TAtlasDesignerShellTextId.SettingsResizeLeftTop));
   Switch('designer.selectionBar', TextOf(TAtlasDesignerShellTextId.SettingsBar));
   Choice('designer.selectionBar.mode', TextOf(TAtlasDesignerShellTextId.SettingsBarMode),
     [TextOf(TAtlasDesignerShellTextId.SettingsBarAuto),
     TextOf(TAtlasDesignerShellTextId.SettingsBarShortcut)],
-    [TAtlasPluginSettings.cSelectionBarAuto, TAtlasPluginSettings.cSelectionBarShortcut]);
+    [TAtlasDesignerSettings.cSelectionBarAuto, TAtlasDesignerSettings.cSelectionBarShortcut]);
   Number('designer.selectionBar.delayMs', TextOf(TAtlasDesignerShellTextId.SettingsBarDelay));
   Line('designer.selectionBar.items', TextOf(TAtlasDesignerShellTextId.SettingsBarItems));
   Key('designer.selectionBar.key', TextOf(TAtlasDesignerShellTextId.SettingsBarKey));

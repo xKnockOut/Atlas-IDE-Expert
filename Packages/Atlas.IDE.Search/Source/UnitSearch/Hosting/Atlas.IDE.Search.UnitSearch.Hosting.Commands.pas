@@ -87,6 +87,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Search.UnitSearch.Hosting.Settings,
   Atlas.IDE.Search.UnitSearch.Hosting.Texts,
   Atlas.IDE.Search.UnitSearch.Hosting.Data,
   Atlas.IDE.Search.UnitSearch.Hosting.Window,
@@ -160,9 +161,12 @@ end;
 
 /// <summary>Übernimmt Atlas die IDE-Aktion des Modus (unitSearch.replace…)?</summary>
 function Replaces(const APlugin: TAtlasPluginSettings; AMode: TAtlasUnitSearchMode): Boolean;
+var
+  mUnitSearch: TAtlasUnitSearchValues;
 begin
+  mUnitSearch := TAtlasUnitSearchSettings.From(APlugin);
   Result := TAtlasIdeUnitSearchActions.Logic.Replaces(AMode, APlugin.UnitSearchReplaceIdeDialog,
-    APlugin.UnitSearchReplaceUseUnitDialog, APlugin.UnitSearchReplaceFormsDialog);
+    mUnitSearch.UnitSearchReplaceUseUnitDialog, mUnitSearch.UnitSearchReplaceFormsDialog);
 end;
 
 function Settings: TAtlasPluginSettings;
@@ -349,27 +353,29 @@ end;
 
 function OptionsFor(AMode: TAtlasUnitSearchMode; const ATargetFile: string): TAtlasUnitSearchOptions;
 var
+  mUnitSearch: TAtlasUnitSearchValues;
   mPlugin: TAtlasPluginSettings;
   mLogic: IAtlasUnitSearchLogic;
 begin
   mPlugin := Settings;
+  mUnitSearch := TAtlasUnitSearchSettings.From(mPlugin);
   mLogic := TAtlasIdeUnitSearchActions.Logic;
   Result := Default(TAtlasUnitSearchOptions);
   Result.Logic := mLogic;
-  Result.Filters := mPlugin.UnitSearchFilters;
-  Result.FilterSyntax := mPlugin.UnitSearchFilterSyntax;
-  Result.Preview := mPlugin.UnitSearchPreview;
-  Result.PreviewForm := mPlugin.UnitSearchPreviewForm;
-  Result.PreviewUsedBy := mPlugin.UnitSearchPreviewUsedBy;
-  Result.PreviewAutoCollapse := mPlugin.UnitSearchPreviewAutoCollapse;
-  Result.MultiSelect := mPlugin.UnitSearchMultiSelect;
-  Result.Actions := mPlugin.UnitSearchActions;
-  Result.AddUses := mPlugin.UnitSearchActionsAddUses;
-  Result.RememberCollapsed := mPlugin.UnitSearchRememberCollapsed;
-  Result.PathStyle := mLogic.PathStyleFromText(mPlugin.UnitSearchPathStyle);
-  Result.Grouping := mLogic.GroupingFromText(mPlugin.UnitSearchGroupBy);
-  Result.DefaultOrigins := mLogic.OriginsForScope(mPlugin.UnitSearchDefaultScope);
-  Result.Recent := mPlugin.UnitSearchRecent;
+  Result.Filters := mUnitSearch.UnitSearchFilters;
+  Result.FilterSyntax := mUnitSearch.UnitSearchFilterSyntax;
+  Result.Preview := mUnitSearch.UnitSearchPreview;
+  Result.PreviewForm := mUnitSearch.UnitSearchPreviewForm;
+  Result.PreviewUsedBy := mUnitSearch.UnitSearchPreviewUsedBy;
+  Result.PreviewAutoCollapse := mUnitSearch.UnitSearchPreviewAutoCollapse;
+  Result.MultiSelect := mUnitSearch.UnitSearchMultiSelect;
+  Result.Actions := mUnitSearch.UnitSearchActions;
+  Result.AddUses := mUnitSearch.UnitSearchActionsAddUses;
+  Result.RememberCollapsed := mUnitSearch.UnitSearchRememberCollapsed;
+  Result.PathStyle := mLogic.PathStyleFromText(mUnitSearch.UnitSearchPathStyle);
+  Result.Grouping := mLogic.GroupingFromText(mUnitSearch.UnitSearchGroupBy);
+  Result.DefaultOrigins := mLogic.OriginsForScope(mUnitSearch.UnitSearchDefaultScope);
+  Result.Recent := mUnitSearch.UnitSearchRecent;
   // Entf in „Zuletzt“ (#2288): auch aus dem Verlauf von „Schnell öffnen“.
   Result.ForgetRecent := ForgetRecentFile;
   GroupInfo(Result.GroupFile, Result.ActiveProject, Result.Root);

@@ -109,10 +109,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 { TAtlasIdeDebugOwnCode.TTicker }
@@ -169,7 +168,7 @@ end;
 
 class procedure TAtlasIdeDebugOwnCode.Stepped;
 begin
-  if not TAtlasSettings.Current.DebugJustMyCode or (TAtlasIdeDebugSession.StoppedThread = nil) then
+  if not TAtlasDebuggerSettings.Current.DebugJustMyCode or (TAtlasIdeDebugSession.StoppedThread = nil) then
   begin
     Exit;
   end;
@@ -207,7 +206,7 @@ begin
         Exit;
       end;
   end;
-  if not TAtlasDebugCallStackSlot.Get.ShouldReturn(TAtlasSettings.Current.DebugJustMyCode, FStepping, mFrames,
+  if not TAtlasDebugCallStackSlot.Get.ShouldReturn(TAtlasDebuggerSettings.Current.DebugJustMyCode, FStepping, mFrames,
     FReturns) then
   begin
     FStepping := False;
@@ -223,7 +222,7 @@ end;
 
 class procedure TAtlasIdeDebugOwnCode.ScheduleJump;
 begin
-  if not TAtlasSettings.Current.DebugJustMyCode then
+  if not TAtlasDebuggerSettings.Current.DebugJustMyCode then
   begin
     Exit;
   end;
@@ -286,7 +285,7 @@ class procedure TAtlasIdeDebugOwnCode.JumpTo(const AFrames: TAtlasDebugFrames);
 var
   mIndex: Integer;
 begin
-  mIndex := TAtlasDebugCallStackSlot.Get.JumpIndex(AFrames, TAtlasSettings.Current.DebugJustMyCode);
+  mIndex := TAtlasDebugCallStackSlot.Get.JumpIndex(AFrames, TAtlasDebuggerSettings.Current.DebugJustMyCode);
   if mIndex < 0 then
   begin
     Exit;
@@ -376,11 +375,11 @@ end;
 
 class procedure TAtlasIdeDebugOwnCode.ToggleSetting(const AMessage: TProc<string>);
 var
-  mNext: TAtlasPluginSettings;
+  mNext: TAtlasDebuggerValues;
 begin
-  mNext := TAtlasSettings.Stored;
+  mNext := TAtlasDebuggerSettings.Stored;
   mNext.DebugJustMyCode := not mNext.DebugJustMyCode;
-  TAtlasSettings.Update(mNext);
+  TAtlasDebuggerSettings.Update(mNext);
   if Assigned(AMessage) then
   begin
     if mNext.DebugJustMyCode then

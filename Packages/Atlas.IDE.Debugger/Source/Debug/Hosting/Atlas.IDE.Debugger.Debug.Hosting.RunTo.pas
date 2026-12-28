@@ -103,6 +103,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
@@ -307,7 +308,7 @@ end;
 
 class function TAtlasIdeRunTo.Enabled: Boolean;
 begin
-  Result := Started and TAtlasSettings.Current.Enabled and TAtlasSettings.Current.DebugRunToClick;
+  Result := Started and TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugRunToClick;
 end;
 
 class function TAtlasIdeRunTo.CodeLine(const AFileName: string; ALine: Integer): Boolean;

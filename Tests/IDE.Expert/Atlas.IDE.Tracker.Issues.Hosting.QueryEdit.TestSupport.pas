@@ -56,6 +56,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Tests.FixedSettings;
 
 procedure UseQueryAssist(AOn: Boolean);
@@ -63,7 +64,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesQueryAssist := AOn;
+  PutSetting(mSettings, 'IssuesQueryAssist', AOn);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

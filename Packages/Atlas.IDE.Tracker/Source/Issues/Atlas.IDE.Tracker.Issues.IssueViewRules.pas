@@ -79,10 +79,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.TextFields,
   Atlas.Plugin.Markdown.Doc,
   Atlas.Plugin.Markdown.Checklist,
@@ -142,10 +141,10 @@ end;
 
 class function TAtlasIssueViewRules.Acceptance(const ADetails: TAtlasTrackerDetails): TAtlasChecklistProgress;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
 begin
   Result := TAtlasChecklistProgress.Create(0, 0);
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   if mSettings.IssuesPreviewTextFields then
   begin
     Result := TAtlasIssueTextFields.Progress(TAtlasIssueTextFields.Acceptance(
@@ -162,13 +161,13 @@ var
   mAcceptance: TArray<string>;
 begin
   Result := nil;
-  if not TAtlasSettings.Current.IssuesPreviewTextFields then
+  if not TAtlasTrackerIssuesSettings.Current.IssuesPreviewTextFields then
   begin
     Exit;
   end;
-  mAcceptance := TAtlasTrackerSyncOptions.ParseList(TAtlasSettings.Current.IssuesAcceptanceFields);
+  mAcceptance := TAtlasTrackerSyncOptions.ParseList(TAtlasTrackerIssuesSettings.Current.IssuesAcceptanceFields);
   for mField in TAtlasIssueTextFields.Visible(ADetails.TextFields,
-    TAtlasTrackerSyncOptions.ParseList(TAtlasSettings.Current.IssuesPreviewHiddenTextFields)) do
+    TAtlasTrackerSyncOptions.ParseList(TAtlasTrackerIssuesSettings.Current.IssuesPreviewHiddenTextFields)) do
   begin
     mSection.Name := mField.Name;
     mSection.Text := mField.Text;

@@ -133,8 +133,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.RequestCancel;
+  Atlas.IDE.Tracker.Issues.RequestCancel,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 /// <summary>Schlüssel der Ablage: Tracker, Projekt, Einfügemarke und Text.</summary>
 function QuestionKey(const ATarget: TAtlasTrackerTarget; const AText: string; ACaret: Integer): string;
@@ -345,7 +345,7 @@ end;
 class function TAtlasIdeQueryAssist.Offered(const AAssist: IAtlasQueryAssist): IAtlasQueryAssist;
 begin
   Result := nil;
-  if TAtlasSettings.Current.IssuesQueryAssist then
+  if TAtlasTrackerIssuesSettings.Current.IssuesQueryAssist then
   begin
     Result := AAssist;
   end;

@@ -93,11 +93,10 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
-  Atlas.IDE.Tracker.Issues.Queries;
+  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 const
   /// <summary>Danach gilt eine Frage ohne Antwort als verloren: dreißig Abfragen brauchen so lange nie.</summary>
@@ -161,10 +160,10 @@ end;
 function TAtlasIdeQueryInfo.PlanFor(const AProject: string; out APlan: TAtlasQueryInfoPlan;
   out AProvider: IAtlasTrackerProvider): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
 begin
   AProvider := nil;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   if not FHooks.Plan(AProject, APlan) then
   begin
     Exit(False);
@@ -284,7 +283,7 @@ var
   mPlan: TAtlasQueryInfoPlan;
   mProvider: IAtlasTrackerProvider;
 begin
-  if ((FRunning <> 0) and not FUntil.Reached) or not TAtlasSettings.Current.IssuesQueryPicker then
+  if ((FRunning <> 0) and not FUntil.Reached) or not TAtlasTrackerIssuesSettings.Current.IssuesQueryPicker then
   begin
     Exit;
   end;

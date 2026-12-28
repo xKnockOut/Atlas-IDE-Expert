@@ -63,7 +63,8 @@ uses
   Atlas.IDE.BuildPipeline.Shell.GateOverride,
   Atlas.IDE.BuildPipeline.Shell.ReleaseSummary,
   Atlas.IDE.BuildPipeline.Shell.ReleaseVersion,
-  Atlas.IDE.BuildPipeline.Shell.Sbom;
+  Atlas.IDE.BuildPipeline.Shell.Sbom,
+  Atlas.IDE.BuildPipeline.Shell.Settings;
 
 var
   /// <summary>Teilnehmer an den Compile-Ereignissen (#533, #529, #2302); beim Stoppen abgemeldet.</summary>
@@ -99,14 +100,16 @@ end;
 /// dem Compile für den Branch der Arbeitskopie von AProjectFile (#2634).</summary>
 function ReleaseSettings(const AProjectFile: string): TAtlasReleaseSettings;
 var
+  mPipeline: TAtlasPipelineShellValues;
   mSettings: TAtlasPluginSettings;
   mPlain: TAtlasReleaseSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  mPlain := TAtlasReleaseSettings.Create(mSettings.ReleaseGuard, mSettings.BuildGate, mSettings.ReleaseConfigs,
-    mSettings.ReleaseChecks);
+  mPipeline := TAtlasPipelineShellSettings.From(mSettings);
+  mPlain := TAtlasReleaseSettings.Create(mSettings.ReleaseGuard, mPipeline.BuildGate, mPipeline.ReleaseConfigs,
+    mPipeline.ReleaseChecks);
   Result := mPlain.WithLevel(TAtlasPipelineGateLevel.Of_(AProjectFile, mPlain.Gate))
-    .WithOverride(mSettings.BuildGateOverride).WithDebugUnits(mSettings.ReleaseDebugUnits);
+    .WithOverride(mPipeline.BuildGateOverride).WithDebugUnits(mPipeline.ReleaseDebugUnits);
 end;
 
 function ReleaseSettingsFunc: TAtlasReleaseSettingsFunc;

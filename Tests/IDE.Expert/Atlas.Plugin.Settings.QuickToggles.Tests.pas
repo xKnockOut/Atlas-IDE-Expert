@@ -53,7 +53,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.SchemaData,
-  Atlas.Plugin.Settings.QuickToggles;
+  Atlas.Plugin.Settings.QuickToggles,
+  Atlas.Plugin.Settings.TestSupport;
 
 const
   cCatalog =
@@ -326,12 +327,12 @@ begin
   Assert.IsFalse(mEffective.PairGuides);
   Assert.AreEqual<Boolean>(mStored.Preview, mEffective.Preview);
   Assert.IsTrue(mEffective.GenerateMenu, 'Befehl (#719) ist keine Zeichnung');
-  Assert.IsTrue(mEffective.TodoList, 'Befehl (#68) ist keine Zeichnung');
+  Assert.IsTrue(FlagSetting(mEffective, 'TodoList'), 'Befehl (#68) ist keine Zeichnung');
   Assert.IsTrue(mEffective.MetricsReport, 'Befehl (#66) ist keine Zeichnung');
   Assert.IsTrue(mEffective.TeamFile, 'Projektdatei (#486) ist keine Zeichnung');
   Assert.IsTrue(mEffective.StartProfiles, 'Startprofile (#575) sind keine Zeichnung');
-  Assert.IsTrue(mEffective.TestDebug, 'Test debuggen (#585) ist keine Zeichnung');
-  Assert.IsTrue(mEffective.BaselineUpdate, 'Befehl (#97) ist keine Zeichnung');
+  Assert.IsTrue(FlagSetting(mEffective, 'TestDebug'), 'Test debuggen (#585) ist keine Zeichnung');
+  Assert.IsTrue(FlagSetting(mEffective, 'BaselineUpdate'), 'Befehl (#97) ist keine Zeichnung');
   Assert.IsTrue(mEffective.ReleaseGuard, 'Release-Wächter (#533) ist keine Zeichnung');
   Assert.IsTrue(mStored.PairColors);
   Assert.IsTrue(mStored.PairGuides);

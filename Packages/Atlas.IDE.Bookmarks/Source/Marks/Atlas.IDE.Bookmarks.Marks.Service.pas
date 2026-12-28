@@ -161,6 +161,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Bookmarks.Marks.Settings,
   Atlas.IDE.Bookmarks.Marks.Texts,
   System.Classes,
   System.DateUtils,
@@ -220,10 +221,10 @@ procedure CheckStorage;
 begin
   // Ablage umgeschaltet: Listen aus der jeweils gültigen Datei neu lesen.
   if (TAtlasIdeBookmarks.FState.Lists <> nil) and
-    (TAtlasIdeBookmarks.FState.Shared <> TAtlasSettings.Current.BookmarksShared) then
+    (TAtlasIdeBookmarks.FState.Shared <> TAtlasMarksSettings.Current.BookmarksShared) then
   begin
     TAtlasIdeBookmarks.FState.Lists.Clear;
-    TAtlasIdeBookmarks.FState.Shared := TAtlasSettings.Current.BookmarksShared;
+    TAtlasIdeBookmarks.FState.Shared := TAtlasMarksSettings.Current.BookmarksShared;
   end;
 end;
 
@@ -301,7 +302,7 @@ begin
   if FState.Lists = nil then
   begin
     FState.Lists := TDictionary<string, TAtlasBookmarkList>.Create;
-    FState.Shared := TAtlasSettings.Current.BookmarksShared;
+    FState.Shared := TAtlasMarksSettings.Current.BookmarksShared;
   end;
   if FState.ProjectOf = nil then
   begin
@@ -367,7 +368,7 @@ begin
       FState.Base.Status('');
     end;
   end;
-  if FState.Shared <> TAtlasSettings.Current.BookmarksShared then
+  if FState.Shared <> TAtlasMarksSettings.Current.BookmarksShared then
   begin
     CheckStorage;
     FState.ProjectOf.Clear;
@@ -412,7 +413,7 @@ begin
   end;
   Result := mCurrent.Relocate(AFileName, AText);
   // Gruppen (#2557): Stellen, an denen der Suchtext nicht mehr steht, abhaken (bookmarks.groups.autoDone).
-  if TAtlasSettings.Current.BookmarkGroupsAutoDone then
+  if TAtlasMarksSettings.Current.BookmarkGroupsAutoDone then
   begin
     Result := TAtlasBookmarkGroups.AutoDone(mCurrent, AFileName, AText) or Result;
   end;

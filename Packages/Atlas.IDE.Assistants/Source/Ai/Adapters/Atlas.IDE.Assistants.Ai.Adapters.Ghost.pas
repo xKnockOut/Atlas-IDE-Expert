@@ -83,6 +83,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Assistants.Ai.Errors,
   Atlas.IDE.Assistants.Ai.DailyCount,
+  Atlas.IDE.Assistants.Ai.Settings,
   Atlas.IDE.Assistants.Ai.Texts,
   Atlas.IDE.Assistants.Ai.Ghost;
 
@@ -307,20 +308,22 @@ end;
 
 function TAtlasIdeAiGhost.Enabled: Boolean;
 var
+  mAi: TAtlasAiValues;
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := mSettings.Enabled and mSettings.AssistantsInlineSuggestions and
-    not SameText(mSettings.AssistantsProvider, TAtlasAiProviders.cNone);
+  mAi := TAtlasAiSettings.From(mSettings);
+  Result := mSettings.Enabled and mAi.AssistantsInlineSuggestions and
+    not SameText(mAi.AssistantsProvider, TAtlasAiProviders.cNone);
 end;
 
 function TAtlasIdeAiGhost.Allowed(const AContext: TAtlasGhostContext): Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasAiValues;
   mDay: string;
 begin
   Result := False;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasAiSettings.Current;
   if TAtlasAiGhost.Excluded(AContext.FileName, mSettings.AssistantsExclude) then
   begin
     Exit;
@@ -350,13 +353,13 @@ end;
 
 function TAtlasIdeAiGhost.Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasAiValues;
   mProvider: TAtlasAiProviderSettings;
   mJob: TAiGhostJob;
 begin
   Result := nil;
   ReportLastError;
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasAiSettings.Current;
   mJob := Default(TAiGhostJob);
   mJob.Session := FSessionOf();
   if (mJob.Session = nil) or not mJob.Session.Initialized then

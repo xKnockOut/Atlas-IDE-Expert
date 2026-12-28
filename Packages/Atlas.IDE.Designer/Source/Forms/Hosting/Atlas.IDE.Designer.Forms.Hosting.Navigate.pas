@@ -71,9 +71,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 const
   cKeyPriority = 50;
@@ -108,7 +108,7 @@ end;
 
 function TAtlasDesignerNavigateKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
-  Result := TAtlasSettings.Current.DesignerSpatialNavigation and
+  Result := TAtlasDesignerSettings.Current.DesignerSpatialNavigation and
     (((AShift = [ssAlt]) and (IsArrow(AKey) or IsJump(AKey))) or ((AShift = [ssAlt, ssShift]) and IsArrow(AKey))) and
     TAtlasDesignerAccess.Focused;
 end;
@@ -158,7 +158,7 @@ begin
       Result := TAtlasLayoutLogic.Neighbours.NextContainer(AItems, AFrom, AKey = VK_NEXT);
   else
     Result := TAtlasLayoutLogic.Neighbours.Find(AItems, AFrom, DirectionOf(AKey),
-      TAtlasSettings.Current.DesignerSpatialCrossContainers);
+      TAtlasDesignerSettings.Current.DesignerSpatialCrossContainers);
   end;
 end;
 
@@ -194,7 +194,7 @@ end;
 
 procedure TAtlasIdeDesignerNavigate.UpdateKeys(AWanted: Boolean);
 begin
-  if AWanted and TAtlasSettings.Current.DesignerSpatialNavigation then
+  if AWanted and TAtlasDesignerSettings.Current.DesignerSpatialNavigation then
   begin
     TAtlasKeyHook.Add(FKeys);
   end

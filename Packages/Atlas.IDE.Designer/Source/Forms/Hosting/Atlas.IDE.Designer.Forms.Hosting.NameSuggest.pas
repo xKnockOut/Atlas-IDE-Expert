@@ -19,8 +19,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Designer.Forms.Hosting.BarView;
+  Atlas.IDE.Designer.Forms.Hosting.BarView,
+  Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasNamePair = record
@@ -39,7 +39,7 @@ type
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
-    class function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton; static;
+    class function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton; static;
     /// <summary>Klick: Dialog für das Formular im aktiven Designer.</summary>
     procedure Run;
   end;
@@ -68,7 +68,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Windows.DockWindow,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
 const
@@ -175,7 +174,7 @@ begin
   end;
 end;
 
-function OptionsOf(const ASettings: TAtlasPluginSettings): TAtlasNameOptions;
+function OptionsOf(const ASettings: TAtlasDesignerValues): TAtlasNameOptions;
 begin
   Result := Default(TAtlasNameOptions);
   Result.Sources := TAtlasModelLogic.NameSuggest.ParseSources(ASettings.DesignerNameSuggestSources);
@@ -214,7 +213,7 @@ begin
       mInputs := mInputs + [InputOf(mComponent, ARoot, ADesigner, mLabels, mScale)];
     end;
   end;
-  mProposals := TAtlasModelLogic.NameSuggest.Propose(mInputs, OptionsOf(TAtlasSettings.Current), mTaken);
+  mProposals := TAtlasModelLogic.NameSuggest.Propose(mInputs, OptionsOf(TAtlasDesignerSettings.Current), mTaken);
   for mIndex := 0 to High(mProposals) do
   begin
     mRow := Default(TAtlasNameRow);
@@ -341,7 +340,7 @@ begin
     Result := Result + [mPair];
     mCode := mCode + [mPair];
     Inc(ACount.Components);
-    if TAtlasSettings.Current.DesignerNameSuggestRenameHandlers then
+    if TAtlasDesignerSettings.Current.DesignerNameSuggestRenameHandlers then
     begin
       Inc(ACount.Handlers, RenameHandlers(mComponent, mDesigner, mPair, mCode));
     end;
@@ -418,7 +417,7 @@ begin
   FOnMessage := AOnMessage;
 end;
 
-class function TAtlasIdeNameSuggest.Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
+class function TAtlasIdeNameSuggest.Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
 begin
   if not ASettings.DesignerNameSuggest then
   begin

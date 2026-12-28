@@ -79,6 +79,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.Diagnostics,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Vcl.Theme.Service,
   Atlas.Tests.FixedSettings,
@@ -123,7 +124,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesAvatars := AEnabled;
+  PutSetting(mSettings, 'IssuesAvatars', AEnabled);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

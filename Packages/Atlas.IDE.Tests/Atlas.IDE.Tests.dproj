@@ -102,6 +102,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.AffectedHook.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Debug.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ProjectChoice.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Settings.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.UnitMatch.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.LeakSetup.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Run.pas"/>
@@ -266,6 +267,8 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tests.Adapters.Values.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Hooks.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Settings.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.SettingsParts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Host.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.Services.pas"/>

@@ -103,6 +103,7 @@
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Plan.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.SavedPlaces.pas"/>
+        <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Settings.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Store.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Ids.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteStore.pas"/>
@@ -113,6 +114,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Bookmarks.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Composition.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Bookmarks.Shell.Todos.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn.pas"/>
@@ -131,6 +133,7 @@
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Preview.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.Tours.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.TourService.pas"/>
+        <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.TourBarView.pas"/>
         <DCCReference Include="Source\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.TourBar.pas"/>
         <DCCReference Include="Source\Marks\Atlas.IDE.Bookmarks.Marks.NoteReminderService.pas"/>

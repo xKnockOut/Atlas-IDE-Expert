@@ -68,6 +68,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView;
@@ -158,11 +159,11 @@ var
 begin
   FBench.Window.Open := False;
   mValues := TAtlasPluginSettings.Defaults;
-  mValues.IssuesBoard := False;
+  PutSetting(mValues, 'IssuesBoard', False);
   FBench.Configure(mValues);
   FBench.Board.Show;
   Assert.IsFalse(FBench.Window.Open, 'ausgeschaltet');
-  mValues.IssuesBoard := True;
+  PutSetting(mValues, 'IssuesBoard', True);
   FBench.Configure(mValues);
   FBench.Board.Show;
   FBench.Settle;
@@ -190,7 +191,7 @@ begin
   Assert.AreEqual(1, FBench.View.Rearranged);
   Assert.IsTrue(FBench.Window.Open);
   mValues := TAtlasPluginSettings.Defaults;
-  mValues.IssuesBoard := False;
+  PutSetting(mValues, 'IssuesBoard', False);
   FBench.Configure(mValues);
   FBench.Board.UpdateSettings;
   Assert.IsFalse(FBench.Window.Open);

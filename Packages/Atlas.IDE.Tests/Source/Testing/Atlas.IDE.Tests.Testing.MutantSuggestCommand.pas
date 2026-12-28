@@ -53,7 +53,8 @@ uses
   Atlas.IDE.Tests.Testing.MutationRun,
   Atlas.IDE.Tests.Testing.Output,
   Atlas.IDE.Tests.Testing.MutantSuggest,
-  Atlas.IDE.Tests.Testing.MutantSuggestTexts;
+  Atlas.IDE.Tests.Testing.MutantSuggestTexts,
+  Atlas.IDE.Tests.Testing.Settings;
 
 { TAtlasIdeMutantSuggest }
 
@@ -64,8 +65,11 @@ begin
 end;
 
 class function TAtlasIdeMutantSuggest.Wanted(const ASettings: TAtlasPluginSettings): Boolean;
+var
+  mTesting: TAtlasTestingValues;
 begin
-  Result := ASettings.TestRun and ASettings.TestsMutation and ASettings.TestsMutationSuggest;
+  mTesting := TAtlasTestingSettings.From(ASettings);
+  Result := ASettings.TestRun and mTesting.TestsMutation and mTesting.TestsMutationSuggest;
 end;
 
 class function TAtlasIdeMutantSuggest.Chosen(out AFileName: string; out ALine: Integer;

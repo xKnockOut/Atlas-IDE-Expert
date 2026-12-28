@@ -91,7 +91,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   cWin32 = 'Win32';
@@ -142,7 +143,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasSettings.Current;
-  Result := FStarted and mSettings.Enabled and mSettings.DebugDragNextStatement;
+  Result := FStarted and mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugDragNextStatement;
 end;
 
 class function TAtlasIdeNextStatement.CheckFor(const AText: string): IAtlasNextStatementCheck;
@@ -295,9 +296,9 @@ end;
 
 class function TAtlasIdeNextStatement.Confirmed: Boolean;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasDebuggerValues;
 begin
-  if TAtlasSettings.Current.DebugNextStatementNoticeShown then
+  if TAtlasDebuggerSettings.Current.DebugNextStatementNoticeShown then
   begin
     Exit(True);
   end;
@@ -305,9 +306,9 @@ begin
     [mbYes, mbNo], 0) = mrYes;
   if Result then
   begin
-    mSettings := TAtlasSettings.Stored;
+    mSettings := TAtlasDebuggerSettings.Stored;
     mSettings.DebugNextStatementNoticeShown := True;
-    TAtlasSettings.Update(mSettings);
+    TAtlasDebuggerSettings.Update(mSettings);
   end;
 end;
 

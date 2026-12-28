@@ -78,6 +78,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Settings.TeamFile.Reader,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Style.Symbol,
   System.StrUtils,
   Vcl.Graphics,
@@ -111,7 +112,7 @@ begin
   ASettings.ServerStatusPort := 18902;
   ASettings.PairColorsLight := '#0071E3,#007C8A,#C000E0,#008700,#4040FF';
   ASettings.NestedRoutineColorDark := '#123456';
-  ASettings.TodoList := False;
+  PutSetting(ASettings, 'TodoList', False);
   ASettings.MetricsReport := False;
   ASettings.TeamFile := False;
   ASettings.StartProfiles := False;
@@ -133,7 +134,7 @@ begin
   Assert.AreEqual('', ASaved.PairColorsDark, 'Standardfarben bleiben leer');
   Assert.AreEqual('#123456', ASaved.NestedRoutineColorDark, 'eigene Farbe lokaler Routinen (#1788)');
   Assert.AreEqual('', ASaved.NestedRoutineColorLight, 'Standardfarbe bleibt leer (#1788)');
-  Assert.IsFalse(ASaved.TodoList, 'Befehl (#68)');
+  Assert.IsFalse(FlagSetting(ASaved, 'TodoList'), 'Befehl (#68)');
   Assert.IsFalse(ASaved.MetricsReport, 'Befehl (#66)');
   Assert.IsFalse(ASaved.TeamFile, 'Projektdatei (#486)');
 end;
@@ -249,7 +250,8 @@ begin
       Assert.IsTrue(TAtlasGuard.Disabled(TAtlasFeature.Pairs));
       mPage.Part<TAtlasSettingsRobustnessPart>.FuseEnableAll.Click;
       Assert.IsFalse(TAtlasGuard.Disabled(TAtlasFeature.Pairs));
-      Assert.AreEqual(1, Integer(mPage.Part<TAtlasSettingsRobustnessPart>.FuseList.Items.Count), 'nur der Hinweis „keine“');
+      Assert.AreEqual(1, Integer(mPage.Part<TAtlasSettingsRobustnessPart>.FuseList.Items.Count),
+        'nur der Hinweis „keine“');
       Assert.IsFalse(mPage.Part<TAtlasSettingsRobustnessPart>.FuseEnableAll.Enabled);
     finally
       mHost.Free;
@@ -538,10 +540,10 @@ begin
   // #227: Commit-Zeichen, uses und Parameter-Hint; Verzögerung und automatische Breite testet das Modul
   // Editor (Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests).
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.CommitCharacters := False;
-  mSettings.AutoUses := False;
-  mSettings.ParameterHints := False;
-  mSettings.FormatPlaceholders := False;
+  PutSetting(mSettings, 'CommitCharacters', False);
+  PutSetting(mSettings, 'AutoUses', False);
+  PutSetting(mSettings, 'ParameterHints', False);
+  PutSetting(mSettings, 'FormatPlaceholders', False);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(mSettings);
@@ -553,10 +555,10 @@ begin
     CheckOf(mPage, 'FormatPlaceholders').Checked := True;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.CommitCharacters);
-    Assert.IsFalse(mSaved.AutoUses);
-    Assert.IsFalse(mSaved.ParameterHints);
-    Assert.IsTrue(mSaved.FormatPlaceholders);
+    Assert.IsTrue(FlagSetting(mSaved, 'CommitCharacters'));
+    Assert.IsFalse(FlagSetting(mSaved, 'AutoUses'));
+    Assert.IsFalse(FlagSetting(mSaved, 'ParameterHints'));
+    Assert.IsTrue(FlagSetting(mSaved, 'FormatPlaceholders'));
     // Version des Servers neben dem Pfad.
     mPage.Part<TAtlasSettingsGeneralPart>.OnServerVersion :=
       function(APath: string): string
@@ -592,9 +594,11 @@ begin
     mPage.LoadFrom(mSettings);
     Assert.IsFalse(mPage.Part<TAtlasSettingsRobustnessPart>.HangTestRow.Visible, 'ohne Diagnosemodus verborgen');
     mPage.Part<TAtlasSettingsGeneralPart>.DiagnosticMode.Checked := True;
-    Assert.IsTrue(mPage.Part<TAtlasSettingsRobustnessPart>.HangTestRow.Visible, 'sofort sichtbar, wenn der Diagnosemodus eingeschaltet wird');
+    Assert.IsTrue(mPage.Part<TAtlasSettingsRobustnessPart>.HangTestRow.Visible,
+      'sofort sichtbar, wenn der Diagnosemodus eingeschaltet wird');
     mPage.LoadFrom(mSettings);
-    Assert.IsFalse(mPage.Part<TAtlasSettingsRobustnessPart>.HangTestRow.Visible, 'nach dem Laden ohne Diagnosemodus wieder verborgen');
+    Assert.IsFalse(mPage.Part<TAtlasSettingsRobustnessPart>.HangTestRow.Visible,
+      'nach dem Laden ohne Diagnosemodus wieder verborgen');
     mSettings.DiagnosticMode := True;
     mPage.LoadFrom(mSettings);
     Assert.IsTrue(mPage.Part<TAtlasSettingsRobustnessPart>.HangTestRow.Visible, 'mit Diagnosemodus geladen');

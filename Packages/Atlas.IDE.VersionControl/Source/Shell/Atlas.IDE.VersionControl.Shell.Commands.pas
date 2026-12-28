@@ -92,6 +92,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.Shell.LocalHistory,
   Atlas.IDE.VersionControl.Shell.Sessions,
+  Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
@@ -109,7 +110,6 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.Compared,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service;
@@ -274,13 +274,13 @@ end;
 /// <summary>„Arbeitskopien“ nur mit vcs.externals.show.</summary>
 function WorkingCopiesVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.VcsExternalsShow;
+  Result := TAtlasVersionControlShellSettings.Shared.VcsExternalsShow;
 end;
 
 /// <summary>„Merge-Risiken prüfen“ nur mit vcs.mergeRisks.</summary>
 function MergeRisksVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.VcsMergeRisks;
+  Result := TAtlasVersionControlShellSettings.Current.VcsMergeRisks;
 end;
 
 /// <summary>Das Fenster gibt es, solange der Teil „Vcs“ läuft.</summary>
@@ -304,13 +304,13 @@ end;
 /// <summary>Der Inline-Diff zeigt, was die Änderungsmarken gefunden haben.</summary>
 function InlineDiffVisible: Boolean;
 begin
-  Result := LineBaseVisible and TAtlasIdeSettings.Current.GitInlineDiff;
+  Result := LineBaseVisible and TAtlasIdeLineChanges.InlineDiffWanted;
 end;
 
 /// <summary>Stagen lässt sich nur, was die Änderungsmarken zeigen, und nur unter Git.</summary>
 function StageVisible: Boolean;
 begin
-  Result := TAtlasComparedLines.StageOffered(LineBaseVisible, TAtlasIdeSettings.Current.GitStageHunks,
+  Result := TAtlasComparedLines.StageOffered(LineBaseVisible, TAtlasVersionControlShellSettings.Current.GitStageHunks,
     TAtlasIdeLineChanges.VcsKind);
 end;
 

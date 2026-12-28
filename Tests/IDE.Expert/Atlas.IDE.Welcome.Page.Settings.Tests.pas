@@ -58,10 +58,12 @@ begin
   Result := TAtlasSettingsExchange.Writer(mStore);
 end;
 
-/// <summary>Gehört die mitgetragene Einstellung AName der Willkommensseite?</summary>
+/// <summary>Gehört die mitgetragene Einstellung AName der Willkommensseite? Testergebnisse, Sprint und Versionen
+/// liest nur der Tracker (Atlas.IDE.Tracker.Issues.Settings).</summary>
 function IsOwn(const AName: string): Boolean;
 begin
-  Result := StartsStr('WelcomePage', AName) or (AName = 'WhatsNewSeen');
+  Result := (AName = 'WhatsNewSeen') or (StartsStr('WelcomePage', AName) and
+    not StartsStr('WelcomePageTests', AName) and (AName <> 'WelcomePageSprint') and (AName <> 'WelcomePageVersions'));
 end;
 
 { TWelcomePageSettingsTests }
@@ -69,7 +71,7 @@ end;
 procedure TWelcomePageSettingsTests.FieldsMatchCatalogNames;
 var
   mFields: TDictionary<string, string>;
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mName: string;
   mCount: Integer;
 begin
@@ -77,7 +79,7 @@ begin
   mFields := TDictionary<string, string>.Create;
   try
     mWelcome := TAtlasWelcomeSettings.Defaults;
-    mWelcome.Exchange(Recorder(mFields));
+    TAtlasWelcomeSettings.Exchange(mWelcome, Recorder(mFields));
     for mName in TAtlasModuleValues.Names do
     begin
       if IsOwn(mName) then
@@ -95,14 +97,14 @@ end;
 procedure TWelcomePageSettingsTests.DefaultsMatchCatalog;
 var
   mFields, mCatalog: TDictionary<string, string>;
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
   mPair: TPair<string, string>;
 begin
   mFields := TDictionary<string, string>.Create;
   mCatalog := TDictionary<string, string>.Create;
   try
     mWelcome := TAtlasWelcomeSettings.Defaults;
-    mWelcome.Exchange(Recorder(mFields));
+    TAtlasWelcomeSettings.Exchange(mWelcome, Recorder(mFields));
     TAtlasModuleValues.Defaults.Exchange(Recorder(mCatalog));
     for mPair in mFields do
     begin
@@ -117,14 +119,14 @@ end;
 procedure TWelcomePageSettingsTests.StoreInKeepsOtherSettings;
 var
   mSettings: TAtlasPluginSettings;
-  mWelcome: TAtlasWelcomeSettings;
+  mWelcome: TAtlasWelcomeValues;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.WelcomePageTrendsPoints := 12;
   mWelcome := TAtlasWelcomeSettings.From(mSettings);
   mWelcome.WelcomePageColumns := 9;
   mWelcome.WelcomePageLayout := ' ATLAS ';
-  mWelcome.StoreIn(mSettings);
+  TAtlasWelcomeSettings.StoreIn(mWelcome, mSettings);
   Assert.AreEqual(3, NumberSetting(mSettings, 'WelcomePageColumns'), 'auf 1 bis 3 begrenzt');
   Assert.AreEqual('atlas', TextSetting(mSettings, 'WelcomePageLayout'));
   Assert.IsTrue(FlagSetting(mSettings, 'WelcomePageHeader'));
@@ -140,7 +142,7 @@ begin
   PutSetting(mSettings, 'WelcomePageMaxProjects', 500);
   mSettings.Normalize;
   Assert.AreEqual(500, NumberSetting(mSettings, 'WelcomePageMaxProjects'), 'ohne das Modul unverändert');
-  mRegistration := TAtlasModuleValueRules.Add(TAtlasWelcomeSettings.Rule());
+  mRegistration := TAtlasWelcomeSettings.AddRule;
   try
     mSettings.Normalize;
   finally

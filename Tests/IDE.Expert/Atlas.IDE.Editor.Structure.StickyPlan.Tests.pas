@@ -46,6 +46,7 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Editor.Pairs,
   Atlas.IDE.Editor.Structure.Contract,
   Atlas.IDE.Editor.Structure.StickyBlocks,
@@ -73,13 +74,13 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.StickyScrollTypes := True;
-  mSettings.StickyScrollRoutines := False;
-  mSettings.StickyScrollBlocks := True;
-  mSettings.StickyScrollLoops := False;
-  mSettings.StickyScrollTry := True;
-  mSettings.StickyScrollCase := False;
-  mSettings.StickyScrollWith := True;
+  PutSetting(mSettings, 'StickyScrollTypes', True);
+  PutSetting(mSettings, 'StickyScrollRoutines', False);
+  PutSetting(mSettings, 'StickyScrollBlocks', True);
+  PutSetting(mSettings, 'StickyScrollLoops', False);
+  PutSetting(mSettings, 'StickyScrollTry', True);
+  PutSetting(mSettings, 'StickyScrollCase', False);
+  PutSetting(mSettings, 'StickyScrollWith', True);
   Assert.AreEqual<TAtlasStickyKinds>([TAtlasStickyKind.Types, TAtlasStickyKind.Branches,
     TAtlasStickyKind.TryBlocks, TAtlasStickyKind.WithBlocks], TAtlasStickyPlan.Kinds(mSettings));
 end;
@@ -89,13 +90,13 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.StickyScrollTypes := False;
-  mSettings.StickyScrollRoutines := False;
-  mSettings.StickyScrollBlocks := False;
-  mSettings.StickyScrollLoops := False;
-  mSettings.StickyScrollTry := False;
-  mSettings.StickyScrollCase := False;
-  mSettings.StickyScrollWith := False;
+  PutSetting(mSettings, 'StickyScrollTypes', False);
+  PutSetting(mSettings, 'StickyScrollRoutines', False);
+  PutSetting(mSettings, 'StickyScrollBlocks', False);
+  PutSetting(mSettings, 'StickyScrollLoops', False);
+  PutSetting(mSettings, 'StickyScrollTry', False);
+  PutSetting(mSettings, 'StickyScrollCase', False);
+  PutSetting(mSettings, 'StickyScrollWith', False);
   Assert.AreEqual<TAtlasStickyKinds>([], TAtlasStickyPlan.Kinds(mSettings));
 end;
 

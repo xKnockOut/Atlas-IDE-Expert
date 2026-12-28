@@ -149,6 +149,7 @@ uses
   System.DateUtils,
   Atlas.Tests.TempFolder,
   Atlas.Tests.FixedSettings,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.MentionLines,
@@ -245,8 +246,8 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesMentions := AOn;
-  mSettings.IssuesMentionsMinimumKind := AKind;
+  PutSetting(mSettings, 'IssuesMentions', AOn);
+  PutSetting(mSettings, 'IssuesMentionsMinimumKind', AKind);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 

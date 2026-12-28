@@ -52,6 +52,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Projects,
@@ -95,13 +96,13 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesProjectPicker := True;
-  mSettings.IssuesAllTogether := True;
-  mSettings.IssuesConnections := '[{"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
-  mSettings.IssuesProjects :=
+  PutSetting(mSettings, 'IssuesProjectPicker', True);
+  PutSetting(mSettings, 'IssuesAllTogether', True);
+  PutSetting(mSettings, 'IssuesConnections', '[{"name": "GitHub", "provider": "github", "url": "https://github.com"}]');
+  PutSetting(mSettings, 'IssuesProjects',
     '[{"match": "C:\\Kasse\\Kasse.dproj", "connection": "GitHub", "project": "firma/kasse"}, ' +
-    '{"match": "C:\\Lager\\Lager.dproj", "connection": "GitHub", "project": "firma/lager"}]';
-  mSettings.IssuesWelcomeProject := AChosen;
+    '{"match": "C:\\Lager\\Lager.dproj", "connection": "GitHub", "project": "firma/lager"}]');
+  PutSetting(mSettings, 'IssuesWelcomeProject', AChosen);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
   FWelcome := TAtlasTrackerWelcomeFake.Create(cKasse);
   FContext := TAtlasIdeIssuesContext.Create(FWelcome, nil);

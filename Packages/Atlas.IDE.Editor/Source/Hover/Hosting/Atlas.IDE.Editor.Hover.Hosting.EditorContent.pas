@@ -287,6 +287,7 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.Hover.Hosting.ProbeValue,
+  Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.Hover.Hosting.Texts;
 
 /// <summary>Angemeldete Quelle der Debugwerte; nil ohne Quelle.</summary>
@@ -419,7 +420,7 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if not Assigned(FOnExplanation) or not TAtlasEditorSettings.Current.HoverExplainMessages then
+  if not Assigned(FOnExplanation) or not TAtlasHoverSettings.Current.HoverExplainMessages then
   begin
     Exit;
   end;
@@ -450,11 +451,11 @@ procedure TAtlasEditorHoverContent.Refresh;
 var
   mView: TAtlasHoverView;
 begin
-  FTip.ProblemActions := TAtlasEditorSettings.Current.HoverProblemActions;
-  FTip.RuleExamples := TAtlasEditorSettings.Current.HoverRuleExamples;
+  FTip.ProblemActions := TAtlasHoverSettings.Current.HoverProblemActions;
+  FTip.RuleExamples := TAtlasHoverSettings.Current.HoverRuleExamples;
   FTip.HideCompilerCode := not TAtlasEditorSettings.Current.ProblemsShowCompilerCode;
-  FTip.MembersMaxLines := TAtlasEditorSettings.Current.HoverMembersMaxLines;
-  FTip.SignatureParams := TAtlasEditorSettings.Current.HoverSignatureParams;
+  FTip.MembersMaxLines := TAtlasHoverSettings.Current.HoverMembersMaxLines;
+  FTip.SignatureParams := TAtlasHoverSettings.Current.HoverSignatureParams;
   mView := CurrentView;
   FTip.UpdateContent(mView);
   TAtlasHoverProbe.Show(mView);

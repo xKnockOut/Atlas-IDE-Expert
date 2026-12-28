@@ -77,6 +77,7 @@ implementation
 
 uses
   Atlas.Plugin.Toolbar.Icons,
+  Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 { TAtlasIdeDesignerCommands }
@@ -107,7 +108,7 @@ var
   mButton: TAtlasDesignerButton;
 begin
   Result := nil;
-  if ASettings.DesignerSelectSimilar or ASettings.DesignerSelectionSets then
+  if TAtlasDesignerSettings.From(ASettings).DesignerSelectSimilar or ASettings.DesignerSelectionSets then
   begin
     mButton := TAtlasDesignerButton.Create(cIdSelect, TAtlasToolbarIcon.SelectSimilar,
       TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSelectHint));

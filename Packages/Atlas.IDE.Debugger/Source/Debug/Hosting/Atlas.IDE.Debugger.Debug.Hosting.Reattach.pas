@@ -142,8 +142,8 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Debugger.Debug.Contract.Reattach,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Processes,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
@@ -542,7 +542,7 @@ begin
   FWaitTarget := APath;
   FWaitGroup := TAtlasIdeFiles.GroupFile;
   mGeneration := FGeneration;
-  FWaiter := TAtlasIdeReattachWaiter.Create(APath, TAtlasSettings.Current.DebugReattachWaitIntervalMs,
+  FWaiter := TAtlasIdeReattachWaiter.Create(APath, TAtlasDebuggerSettings.Current.DebugReattachWaitIntervalMs,
     procedure(APid: Cardinal)
     begin
       TAtlasIdeDebugReattach.Found(mGeneration, APid);

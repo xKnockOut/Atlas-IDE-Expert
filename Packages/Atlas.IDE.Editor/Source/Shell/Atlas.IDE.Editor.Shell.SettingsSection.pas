@@ -40,8 +40,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.UnitProfile.Layout,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
   Atlas.IDE.Editor.Shell.Texts;
 
 const
@@ -66,8 +66,8 @@ begin
     TAtlasEditorTextId.SettingsMultiCursorBoxShortLines),
     TArray<string>.Create(TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsBoxShortLinesEnd),
     TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsBoxShortLinesSkip)),
-    TArray<string>.Create(TAtlasPluginSettings.cMultiCursorBoxShortLinesEnd,
-    TAtlasPluginSettings.cMultiCursorBoxShortLinesSkip));
+    TArray<string>.Create(TAtlasMultiCursorSettings.cMultiCursorBoxShortLinesEnd,
+    TAtlasMultiCursorSettings.cMultiCursorBoxShortLinesSkip));
   Key('keys.multiCursor.boxUp', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxUpCommand));
   Key('keys.multiCursor.boxDown', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxDownCommand));
   Key('keys.multiCursor.boxLeft', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxLeftCommand));

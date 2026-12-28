@@ -77,10 +77,9 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Markdown.Contract;
+  Atlas.Plugin.Markdown.Contract,
+  Atlas.IDE.Tracker.Issues.Settings;
 
 { TAtlasIdeIssueTests }
 
@@ -103,9 +102,9 @@ end;
 
 class function TAtlasIdeIssueTests.Options: TAtlasChecklistTestOptions;
 var
-  mSettings: TAtlasPluginSettings;
+  mSettings: TAtlasTrackerIssuesValues;
 begin
-  mSettings := TAtlasSettings.Current;
+  mSettings := TAtlasTrackerIssuesSettings.Current;
   Result.Enabled := mSettings.IssuesChecklistTests and mSettings.IssuesPreviewChecklists;
   Result.AutoCheck := mSettings.IssuesChecklistTestsAutoCheck;
 end;
