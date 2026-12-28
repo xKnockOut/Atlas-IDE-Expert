@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Style, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesDeStyle: array[0..601] of string = (
+  cCatalogLinesDeStyle: array[0..612] of string = (
     '{',
     '      "id": "unused-local",',
     '      "name": "Ungenutzte lokale Variable",',
@@ -124,6 +124,21 @@ const
     '        {',
     '          "name": "max",',
     '          "description": "Höchstens so viele Anweisungszeilen."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "metric-routine-span",',
+    '      "name": "Routine samt lokalen Routinen zu lang",',
+    '      "description": "Die Routine hat einschließlich ihrer lokalen Routinen mehr Codezeilen als der Grenzwert (Vorgabe 120). metric-method-length zählt lokale Routinen nicht mit; eine Methode kann dar' +
+    'in also beliebig wachsen. Lokale Routinen teilen sich ihren Zustand über die Variablen der äußeren Routine, ohne dass eine Signatur das zeigt, und lassen sich weder einzeln testen noch wiederverwenden' +
+    '. Sie gehören in Methoden einer kleinen Klasse, deren Felder die gemeinsamen Variablen halten. Gezählt wird vom Kopf bis zum end ohne Leerzeilen, Kommentare und Compiler-Direktiven; gemeldet wird nur ' +
+    'die äußere Routine, und nur, wenn sie lokale Routinen hat (sonst gilt metric-method-length). Experimentell: nur im Profil strict oder in atlas.json eingeschaltet. Den Grenzwert setzt die Option max, z' +
+    '. B. \"rules\": {\"metric-routine-span\": {\"max\": 150}}.",',
+    '      "options": [',
+    '        {',
+    '          "name": "max",',
+    '          "description": "Höchstens so viele Codezeilen samt lokalen Routinen."',
     '        }',
     '      ]',
     '    },',
