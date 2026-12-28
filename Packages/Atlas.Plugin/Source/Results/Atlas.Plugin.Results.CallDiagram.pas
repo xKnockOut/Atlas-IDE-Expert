@@ -481,149 +481,208 @@ begin
   end;
 end;
 
-function TAtlasCallDiagram.Layout: TAtlasCallLayout;
+type
+  /// <summary>Ein Lauf von TAtlasCallDiagram.Layout: platziert die sichtbaren Knoten und sammelt Kästen und
+  /// Kanten.</summary>
+  TCallLayoutBuilder = class
+  private
+    /// <summary>Diagramm mit den geladenen Knoten; gehört dem Aufrufer.</summary>
+    FDiagram: TAtlasCallDiagram;
+    /// <summary>Kästen in der Reihenfolge ihres Anlegens.</summary>
+    FBoxes: TList<TAtlasCallBox>;
+    /// <summary>Kanten zwischen den Kästen.</summary>
+    FEdges: TList<TAtlasCallEdge>;
+    /// <summary>Nächste freie Zeile für ein Blatt.</summary>
+    FNextRow: Double;
+    /// <summary>Nummer des Kastens je Knoten.</summary>
+    FBoxOfNode: TDictionary<Integer, Integer>;
+    /// <summary>Sichtbare Knoten, deren Rekursionen noch Pfeile bekommen.</summary>
+    FPlaced: TList<Integer>;
+    /// <summary>Legt einen Kasten an und liefert seine Nummer; bei Aufrufen merkt er sie zum Knoten.</summary>
+    function AddBox(AKind: TAtlasCallBoxKind; ANode, AColumn: Integer; ARow: Double; AHidden: Integer): Integer;
+    /// <summary>Legt die Kante zum Knoten ANode an; ABack kennzeichnet den Pfeil einer Rekursion.</summary>
+    procedure AddEdge(ASource, ATarget: Integer; const ANode: TAtlasCallNode; ABack: Boolean);
+    /// <summary>Platziert ANode und seine sichtbaren Nachfahren; liefert den Kasten von ANode.</summary>
+    function Place(ANode: Integer): Integer;
+    /// <summary>Merkt ANode und seine sichtbaren Nachfahren für die Pfeile der Rekursionen.</summary>
+    procedure CollectBackLinks(ANode: Integer);
+    /// <summary>Rekursionen: Pfeil vom Knoten zurück zum Vorfahren, wenn beide zu sehen sind.</summary>
+    procedure AddBackEdges;
+  public
+    /// <summary>Übernimmt die Eingaben und legt die Hilfsobjekte an.</summary>
+    constructor Create(ADiagram: TAtlasCallDiagram);
+    /// <summary>Gibt die eigenen Hilfsobjekte frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Platziert alle Wurzeln samt Nachfahren und liefert die Lage.</summary>
+    function Run: TAtlasCallLayout;
+  end;
+
+{ TCallLayoutBuilder }
+
+constructor TCallLayoutBuilder.Create(ADiagram: TAtlasCallDiagram);
+begin
+  inherited Create;
+  FDiagram := ADiagram;
+  FBoxes := TList<TAtlasCallBox>.Create;
+  FEdges := TList<TAtlasCallEdge>.Create;
+  FBoxOfNode := TDictionary<Integer, Integer>.Create;
+  FPlaced := TList<Integer>.Create;
+end;
+
+destructor TCallLayoutBuilder.Destroy;
+begin
+  FPlaced.Free;
+  FBoxOfNode.Free;
+  FEdges.Free;
+  FBoxes.Free;
+  inherited;
+end;
+
+function TCallLayoutBuilder.AddBox(AKind: TAtlasCallBoxKind; ANode, AColumn: Integer; ARow: Double;
+  AHidden: Integer): Integer;
 var
-  mBoxes: TList<TAtlasCallBox>;
-  mEdges: TList<TAtlasCallEdge>;
-  mNextRow: Double;
-  mBoxOfNode: TDictionary<Integer, Integer>;
-  mRoot, mLink, mColumns: Integer;
-  mPending: TList<Integer>;
-  mEdge: TAtlasCallEdge;
+  mEntry: TAtlasCallBox;
+begin
+  mEntry.Kind := AKind;
+  mEntry.Node := ANode;
+  mEntry.Column := AColumn;
+  mEntry.Row := ARow;
+  mEntry.Hidden := AHidden;
+  Result := FBoxes.Add(mEntry);
+  if AKind = TAtlasCallBoxKind.Call then
+  begin
+    FBoxOfNode.AddOrSetValue(ANode, Result);
+  end;
+end;
+
+procedure TCallLayoutBuilder.AddEdge(ASource, ATarget: Integer; const ANode: TAtlasCallNode; ABack: Boolean);
+var
+  mEntry: TAtlasCallEdge;
+begin
+  mEntry.Source := ASource;
+  mEntry.Target := ATarget;
+  mEntry.Dashed := (ANode.Item.Dispatch <> '') or SameText(ANode.Item.Confidence.Reason, 'interface') or
+    SameText(ANode.Item.Confidence.Reason, 'virtual');
+  mEntry.Implementations := ANode.Item.Implementations;
+  mEntry.Back := ABack;
+  FEdges.Add(mEntry);
+end;
+
+function TCallLayoutBuilder.Place(ANode: Integer): Integer;
+var
+  mChildren: TArray<Integer>;
+  mChild, mMore, mOwn, mFirst, mLast, mChildBox: Integer;
+  mRow: Double;
   mBox: TAtlasCallBox;
-
-  function AddBox(AKind: TAtlasCallBoxKind; ANode, AColumn: Integer; ARow: Double; AHidden: Integer): Integer;
-  var
-    mEntry: TAtlasCallBox;
+  mEdge: TAtlasCallEdge;
+begin
+  mChildren := FDiagram.VisibleChildren(ANode, mMore);
+  if (Length(mChildren) = 0) and (mMore = 0) then
   begin
-    mEntry.Kind := AKind;
-    mEntry.Node := ANode;
-    mEntry.Column := AColumn;
-    mEntry.Row := ARow;
-    mEntry.Hidden := AHidden;
-    Result := mBoxes.Add(mEntry);
-    if AKind = TAtlasCallBoxKind.Call then
-    begin
-      mBoxOfNode.AddOrSetValue(ANode, Result);
-    end;
+    Result := AddBox(TAtlasCallBoxKind.Call, ANode, FDiagram.FNodes[ANode].Level, FNextRow, 0);
+    FNextRow := FNextRow + 1;
+    Exit;
   end;
-
-  procedure AddEdge(ASource, ATarget: Integer; const ANode: TAtlasCallNode; ABack: Boolean);
-  var
-    mEntry: TAtlasCallEdge;
+  // Zuerst die Kinder, dann der Elternkasten mittig davor.
+  mOwn := AddBox(TAtlasCallBoxKind.Call, ANode, FDiagram.FNodes[ANode].Level, 0, 0);
+  mFirst := -1;
+  mLast := -1;
+  for mChild in mChildren do
   begin
-    mEntry.Source := ASource;
-    mEntry.Target := ATarget;
-    mEntry.Dashed := (ANode.Item.Dispatch <> '') or SameText(ANode.Item.Confidence.Reason, 'interface') or
-      SameText(ANode.Item.Confidence.Reason, 'virtual');
-    mEntry.Implementations := ANode.Item.Implementations;
-    mEntry.Back := ABack;
-    mEdges.Add(mEntry);
+    mChildBox := Place(mChild);
+    if mFirst < 0 then
+    begin
+      mFirst := mChildBox;
+    end;
+    mLast := mChildBox;
+    AddEdge(mOwn, mChildBox, FDiagram.FNodes[mChild], False);
   end;
-
-  // Platziert ANode und seine sichtbaren Nachfahren; liefert den Kasten von ANode.
-  function Place(ANode: Integer): Integer;
-  var
-    mChildren: TArray<Integer>;
-    mChild, mMore, mOwn, mFirst, mLast, mChildBox: Integer;
-    mRow: Double;
+  if mMore > 0 then
   begin
-    mChildren := VisibleChildren(ANode, mMore);
-    if (Length(mChildren) = 0) and (mMore = 0) then
+    mChildBox := AddBox(TAtlasCallBoxKind.More, ANode, FDiagram.FNodes[ANode].Level + 1, FNextRow, mMore);
+    FNextRow := FNextRow + 1;
+    if mFirst < 0 then
     begin
-      Result := AddBox(TAtlasCallBoxKind.Call, ANode, FNodes[ANode].Level, mNextRow, 0);
-      mNextRow := mNextRow + 1;
-      Exit;
+      mFirst := mChildBox;
     end;
-    // Zuerst die Kinder, dann der Elternkasten mittig davor.
-    mOwn := AddBox(TAtlasCallBoxKind.Call, ANode, FNodes[ANode].Level, 0, 0);
-    mFirst := -1;
-    mLast := -1;
-    for mChild in mChildren do
-    begin
-      mChildBox := Place(mChild);
-      if mFirst < 0 then
-      begin
-        mFirst := mChildBox;
-      end;
-      mLast := mChildBox;
-      AddEdge(mOwn, mChildBox, FNodes[mChild], False);
-    end;
-    if mMore > 0 then
-    begin
-      mChildBox := AddBox(TAtlasCallBoxKind.More, ANode, FNodes[ANode].Level + 1, mNextRow, mMore);
-      mNextRow := mNextRow + 1;
-      if mFirst < 0 then
-      begin
-        mFirst := mChildBox;
-      end;
-      mLast := mChildBox;
-      mEdge := Default(TAtlasCallEdge);
-      mEdge.Source := mOwn;
-      mEdge.Target := mChildBox;
-      mEdges.Add(mEdge);
-    end;
-    mRow := (mBoxes[mFirst].Row + mBoxes[mLast].Row) / 2;
-    mBox := mBoxes[mOwn];
-    mBox.Row := mRow;
-    mBoxes[mOwn] := mBox;
-    Result := mOwn;
+    mLast := mChildBox;
+    mEdge := Default(TAtlasCallEdge);
+    mEdge.Source := mOwn;
+    mEdge.Target := mChildBox;
+    FEdges.Add(mEdge);
   end;
+  mRow := (FBoxes[mFirst].Row + FBoxes[mLast].Row) / 2;
+  mBox := FBoxes[mOwn];
+  mBox.Row := mRow;
+  FBoxes[mOwn] := mBox;
+  Result := mOwn;
+end;
 
-  procedure CollectBackLinks(ANode: Integer);
-  var
-    mChild, mMore: Integer;
-  begin
-    mPending.Add(ANode);
-    for mChild in VisibleChildren(ANode, mMore) do
-    begin
-      CollectBackLinks(mChild);
-    end;
-  end;
-
+procedure TCallLayoutBuilder.CollectBackLinks(ANode: Integer);
 var
-  mNode: Integer;
+  mChild, mMore: Integer;
+begin
+  FPlaced.Add(ANode);
+  for mChild in FDiagram.VisibleChildren(ANode, mMore) do
+  begin
+    CollectBackLinks(mChild);
+  end;
+end;
+
+procedure TCallLayoutBuilder.AddBackEdges;
+var
+  mNode, mLink: Integer;
+begin
+  for mNode in FPlaced do
+  begin
+    for mLink in FDiagram.BackLinks(mNode) do
+    begin
+      if FBoxOfNode.ContainsKey(mNode) and FBoxOfNode.ContainsKey(FDiagram.FNodes[mLink].BackTo) then
+      begin
+        AddEdge(FBoxOfNode[mNode], FBoxOfNode[FDiagram.FNodes[mLink].BackTo], FDiagram.FNodes[mLink], True);
+      end;
+    end;
+  end;
+end;
+
+function TCallLayoutBuilder.Run: TAtlasCallLayout;
+var
+  mRoot, mColumns: Integer;
+  mBox: TAtlasCallBox;
 begin
   Result := Default(TAtlasCallLayout);
-  mBoxes := TList<TAtlasCallBox>.Create;
-  mEdges := TList<TAtlasCallEdge>.Create;
-  mBoxOfNode := TDictionary<Integer, Integer>.Create;
-  mPending := TList<Integer>.Create;
+  FNextRow := 0;
+  for mRoot := 0 to High(FDiagram.FNodes) do
+  begin
+    if FDiagram.FNodes[mRoot].Parent < 0 then
+    begin
+      Place(mRoot);
+      CollectBackLinks(mRoot);
+    end;
+  end;
+  AddBackEdges;
+  mColumns := 0;
+  for mBox in FBoxes do
+  begin
+    mColumns := Max(mColumns, mBox.Column + 1);
+  end;
+  Result.Boxes := FBoxes.ToArray;
+  Result.Edges := FEdges.ToArray;
+  Result.Columns := mColumns;
+  Result.Rows := FNextRow;
+end;
+
+{ TAtlasCallDiagram }
+
+function TAtlasCallDiagram.Layout: TAtlasCallLayout;
+var
+  mBuilder: TCallLayoutBuilder;
+begin
+  mBuilder := TCallLayoutBuilder.Create(Self);
   try
-    mNextRow := 0;
-    for mRoot := 0 to High(FNodes) do
-    begin
-      if FNodes[mRoot].Parent < 0 then
-      begin
-        Place(mRoot);
-        CollectBackLinks(mRoot);
-      end;
-    end;
-    // Rekursionen: Pfeil vom Knoten zurück zum Vorfahren, wenn beide zu sehen sind.
-    for mNode in mPending do
-    begin
-      for mLink in BackLinks(mNode) do
-      begin
-        if mBoxOfNode.ContainsKey(mNode) and mBoxOfNode.ContainsKey(FNodes[mLink].BackTo) then
-        begin
-          AddEdge(mBoxOfNode[mNode], mBoxOfNode[FNodes[mLink].BackTo], FNodes[mLink], True);
-        end;
-      end;
-    end;
-    mColumns := 0;
-    for mBox in mBoxes do
-    begin
-      mColumns := Max(mColumns, mBox.Column + 1);
-    end;
-    Result.Boxes := mBoxes.ToArray;
-    Result.Edges := mEdges.ToArray;
-    Result.Columns := mColumns;
-    Result.Rows := mNextRow;
+    Result := mBuilder.Run;
   finally
-    mPending.Free;
-    mBoxOfNode.Free;
-    mEdges.Free;
-    mBoxes.Free;
+    mBuilder.Free;
   end;
 end;
 

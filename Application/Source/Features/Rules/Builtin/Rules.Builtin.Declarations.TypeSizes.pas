@@ -787,144 +787,194 @@ begin
   end;
 end;
 
-procedure TTypeTooLargeRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+type
+  /// <summary>Ein Lauf von TTypeTooLargeRule über eine Unit: Kontext, Bericht und der gemeinsame Zustand der
+  /// Prüfschritte.</summary>
+  TTypeTooLargeScan = class
+  private
+    /// <summary>Geprüfte Datei mit Baum, Text und Optionen.</summary>
+    FContext: TRuleContext;
+    /// <summary>Nimmt die Befunde entgegen.</summary>
+    FReport: IRuleReport;
+    /// <summary>Rechnet die Größen der Typknoten aus.</summary>
+    FSizes: TTypeSizes;
+    /// <summary>Token der Datei für die Position der Namen.</summary>
+    FTokens: TArray<TPascalToken>;
+    /// <summary>Größe für die Meldung in GB, bei einer unteren Grenze mit „mindestens“.</summary>
+    function SizeText(const ASize: TTypeSize): string;
+    /// <summary>Name der Deklaration, zu der der Typknoten gehört; '' bei verschachtelten Typen.</summary>
+    function OwnerName(ANode: TSyntaxNode): string;
+    /// <summary>Stelle der Meldung: bei Typdeklarationen der Name, sonst der Typ selbst.</summary>
+    function NameRange(ANode: TSyntaxNode): TTextRange;
+    /// <summary>Meldet den Typknoten ANode, wenn er die Grenze von 2 GB erreicht.</summary>
+    procedure CheckNode(ANode: TSyntaxNode);
+  public
+    /// <summary>Übernimmt die Eingaben und legt die Hilfsobjekte an.</summary>
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <summary>Gibt die eigenen Hilfsobjekte frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Prüft die ganze Datei und meldet die Treffer.</summary>
+    procedure Run;
+  end;
+
+{ TTypeTooLargeScan }
+
+constructor TTypeTooLargeScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  inherited Create;
+  FContext := AContext;
+  FReport := AReport;
+  FTokens := AContext.Tree.Tokens;
+  FSizes := TTypeSizes.Create(AContext.Tree, AContext.Text, AContext.Index);
+end;
+
+destructor TTypeTooLargeScan.Destroy;
+begin
+  FSizes.Free;
+  inherited;
+end;
+
+function TTypeTooLargeScan.SizeText(const ASize: TTypeSize): string;
 var
-  mSizes: TTypeSizes;
-  mTokens: TArray<TPascalToken>;
-
-  function SizeText(const ASize: TTypeSize): string;
-  var
-    mGigabytes: Int64;
-    mSettings: TFormatSettings;
+  mGigabytes: Int64;
+  mSettings: TFormatSettings;
+begin
+  mGigabytes := ASize.Bytes shr 30;
+  if ASize.Bytes >= cTypeSizeCap then
   begin
-    mGigabytes := ASize.Bytes shr 30;
-    if ASize.Bytes >= cTypeSizeCap then
-    begin
-      Result := cTexts[TDeclarationsTypeSizesText.OverPB].Text;
-    end
-    else if ASize.Bytes and ((Int64(1) shl 30) - 1) = 0 then
-    begin
-      Result := Format('%d GB', [mGigabytes]);
-    end
-    else
-    begin
-      mSettings := TFormatSettings.Invariant;
-      mSettings.DecimalSeparator := ',';
-      Result := FormatFloat('0.#', ASize.Bytes / (Int64(1) shl 30), mSettings) + ' GB';
-    end;
-    if not ASize.Exact and (ASize.Bytes < cTypeSizeCap) then
-    begin
-      Result := cTexts[TDeclarationsTypeSizesText.AtLeast].Fmt([Result]);
-    end;
+    Result := cTexts[TDeclarationsTypeSizesText.OverPB].Text;
+  end
+  else if ASize.Bytes and ((Int64(1) shl 30) - 1) = 0 then
+  begin
+    Result := Format('%d GB', [mGigabytes]);
+  end
+  else
+  begin
+    mSettings := TFormatSettings.Invariant;
+    mSettings.DecimalSeparator := ',';
+    Result := FormatFloat('0.#', ASize.Bytes / (Int64(1) shl 30), mSettings) + ' GB';
   end;
-
-  // Name der Deklaration, zu der der Typknoten gehört; '' bei verschachtelten Typen.
-  function OwnerName(ANode: TSyntaxNode): string;
+  if not ASize.Exact and (ASize.Bytes < cTypeSizeCap) then
   begin
-    Result := '';
-    if (ANode.Parent <> nil) and (ANode.Parent.Kind in [TSyntaxKind.TypeDecl, TSyntaxKind.Field,
-      TSyntaxKind.VarDecl]) and (TTypeSizes.TypeNodeOf(ANode.Parent) = ANode) then
-    begin
-      Result := ANode.Parent.Name.Replace(',', ', ');
-    end;
+    Result := cTexts[TDeclarationsTypeSizesText.AtLeast].Fmt([Result]);
   end;
+end;
 
-  function NameRange(ANode: TSyntaxNode): TTextRange;
-  var
-    mIndex: Integer;
+function TTypeTooLargeScan.OwnerName(ANode: TSyntaxNode): string;
+begin
+  Result := '';
+  if (ANode.Parent <> nil) and (ANode.Parent.Kind in [TSyntaxKind.TypeDecl, TSyntaxKind.Field,
+    TSyntaxKind.VarDecl]) and (TTypeSizes.TypeNodeOf(ANode.Parent) = ANode) then
   begin
-    // Bei Typdeklarationen der Name, sonst der Typ selbst.
-    if ANode.Parent.Kind = TSyntaxKind.TypeDecl then
+    Result := ANode.Parent.Name.Replace(',', ', ');
+  end;
+end;
+
+function TTypeTooLargeScan.NameRange(ANode: TSyntaxNode): TTextRange;
+var
+  mIndex: Integer;
+begin
+  // Bei Typdeklarationen der Name, sonst der Typ selbst.
+  if ANode.Parent.Kind = TSyntaxKind.TypeDecl then
+  begin
+    for mIndex := TokenFrom(FTokens, ANode.Parent.StartOffset) to High(FTokens) do
     begin
-      for mIndex := TokenFrom(mTokens, ANode.Parent.StartOffset) to High(mTokens) do
+      if SameText(FTokens[mIndex].Text, ANode.Parent.Name) then
       begin
-        if SameText(mTokens[mIndex].Text, ANode.Parent.Name) then
-        begin
-          Exit(TTextRange.Create(mTokens[mIndex].StartPos, mTokens[mIndex].EndPos));
-        end;
+        Exit(TTextRange.Create(FTokens[mIndex].StartPos, FTokens[mIndex].EndPos));
       end;
     end;
-    Result := TTextRange.Create(ANode.StartPos, ANode.EndPos);
   end;
+  Result := TTextRange.Create(ANode.StartPos, ANode.EndPos);
+end;
 
-  procedure CheckNode(ANode: TSyntaxNode);
-  var
-    mSize: TTypeSize;
-    mName, mCode: string;
-    mParams: TArray<string>;
+procedure TTypeTooLargeScan.CheckNode(ANode: TSyntaxNode);
+var
+  mSize: TTypeSize;
+  mName, mCode: string;
+  mParams: TArray<string>;
+begin
+  mCode := 'E2100';
+  if ANode.Kind = TSyntaxKind.TypeReference then
   begin
-    mCode := 'E2100';
-    if ANode.Kind = TSyntaxKind.TypeReference then
-    begin
-      // Instanz eines generischen Typs der Datei: TFeld<Int64>.
-      if (ANode.FindChild(TSyntaxKind.GenericArgs) = nil) or (mSizes.GenericDecl(ANode.Name, mParams) = nil) then
-      begin
-        Exit;
-      end;
-      mCode := 'E2543';
-    end;
-    mSize := mSizes.OfNode(ANode, nil, nil);
-    if (mSize.Bytes < cTypeSizeLimit) or mSize.Nested then
+    // Instanz eines generischen Typs der Datei: TFeld<Int64>.
+    if (ANode.FindChild(TSyntaxKind.GenericArgs) = nil) or (FSizes.GenericDecl(ANode.Name, mParams) = nil) then
     begin
       Exit;
     end;
-    if mCode = 'E2543' then
-    begin
-      mName := Trim(Copy(AContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
-    end
-    else
-    begin
-      mName := OwnerName(ANode);
-      if mName = '' then
-      begin
-        mName := cTexts[TDeclarationsTypeSizesText.TheType].Text;
-      end;
-    end;
-    AReport.Add(NameRange(ANode), cTexts[TDeclarationsTypeSizesText.TooLarge].Fmt([mName, SizeText(mSize),
-      mCode]), TRuleConfidence.High);
+    mCode := 'E2543';
   end;
+  mSize := FSizes.OfNode(ANode, nil, nil);
+  if (mSize.Bytes < cTypeSizeLimit) or mSize.Nested then
+  begin
+    Exit;
+  end;
+  if mCode = 'E2543' then
+  begin
+    mName := Trim(Copy(FContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
+  end
+  else
+  begin
+    mName := OwnerName(ANode);
+    if mName = '' then
+    begin
+      mName := cTexts[TDeclarationsTypeSizesText.TheType].Text;
+    end;
+  end;
+  FReport.Add(NameRange(ANode), cTexts[TDeclarationsTypeSizesText.TooLarge].Fmt([mName, SizeText(mSize),
+    mCode]), TRuleConfidence.High);
+end;
 
+procedure TTypeTooLargeScan.Run;
 var
   mStack: TArray<TSyntaxNode>;
   mCount, mIndex: Integer;
   mNode: TSyntaxNode;
 begin
+  // Ohne Rekursion durch den Baum (#1094); Rümpfe generischer Typen erst bei ihrer Instanz.
+  SetLength(mStack, 64);
+  mStack[0] := FContext.Tree.Root;
+  mCount := 1;
+  while mCount > 0 do
+  begin
+    Dec(mCount);
+    mNode := mStack[mCount];
+    if (mNode.Kind = TSyntaxKind.TypeDecl) and (mNode.FindChild(TSyntaxKind.GenericParams) <> nil) then
+    begin
+      Continue;
+    end;
+    if mNode.Kind in [TSyntaxKind.ArrayType, TSyntaxKind.RecordType, TSyntaxKind.ObjectType,
+      TSyntaxKind.TypeReference] then
+    begin
+      CheckNode(mNode);
+    end;
+    if mCount + mNode.ChildCount > Length(mStack) then
+    begin
+      SetLength(mStack, 2 * (mCount + mNode.ChildCount));
+    end;
+    for mIndex := mNode.ChildCount - 1 downto 0 do
+    begin
+      mStack[mCount] := mNode[mIndex];
+      Inc(mCount);
+    end;
+  end;
+end;
+
+{ TTypeTooLargeRule }
+
+procedure TTypeTooLargeRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mScan: TTypeTooLargeScan;
+begin
   if (AContext.Tree = nil) or (AContext.Tree.Root = nil) then
   begin
     Exit;
   end;
-  mTokens := AContext.Tree.Tokens;
-  mSizes := TTypeSizes.Create(AContext.Tree, AContext.Text, AContext.Index);
+  mScan := TTypeTooLargeScan.Create(AContext, AReport);
   try
-    // Ohne Rekursion durch den Baum (#1094); Rümpfe generischer Typen erst bei ihrer Instanz.
-    SetLength(mStack, 64);
-    mStack[0] := AContext.Tree.Root;
-    mCount := 1;
-    while mCount > 0 do
-    begin
-      Dec(mCount);
-      mNode := mStack[mCount];
-      if (mNode.Kind = TSyntaxKind.TypeDecl) and (mNode.FindChild(TSyntaxKind.GenericParams) <> nil) then
-      begin
-        Continue;
-      end;
-      if mNode.Kind in [TSyntaxKind.ArrayType, TSyntaxKind.RecordType, TSyntaxKind.ObjectType,
-        TSyntaxKind.TypeReference] then
-      begin
-        CheckNode(mNode);
-      end;
-      if mCount + mNode.ChildCount > Length(mStack) then
-      begin
-        SetLength(mStack, 2 * (mCount + mNode.ChildCount));
-      end;
-      for mIndex := mNode.ChildCount - 1 downto 0 do
-      begin
-        mStack[mCount] := mNode[mIndex];
-        Inc(mCount);
-      end;
-    end;
+    mScan.Run;
   finally
-    mSizes.Free;
+    mScan.Free;
   end;
 end;
 
