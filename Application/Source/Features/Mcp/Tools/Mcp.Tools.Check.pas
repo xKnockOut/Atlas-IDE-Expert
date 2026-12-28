@@ -16,6 +16,7 @@ procedure RegisterCheckTools(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Mcp.Settings,
   System.SysUtils,
   System.StrUtils,
   System.JSON,
@@ -572,7 +573,7 @@ begin
   mRequest.Settings := AContext.Workspace.Settings;
   mRequest.ProjectText := SettingsText(AContext.Workspace.SettingsFile);
   mRequest.RuleDocs := AContext.Adapters.RuleDocs;
-  if mRequest.Settings.McpGlobalSettings then
+  if TMcpSettings.From(mRequest.Settings).GlobalSettings then
   begin
     mRequest.GlobalText := SettingsText(AContext.Workspace.GlobalSettingsFile);
   end;

@@ -25,7 +25,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Configuration.Internals.JsonTree;
+  Atlas.Common.Configuration.JsonTree;
 
 { TJsonTreeCommentTests }
 

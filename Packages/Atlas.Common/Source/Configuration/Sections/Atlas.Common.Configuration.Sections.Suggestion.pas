@@ -5,12 +5,12 @@
 /// etwa Hausregeln für das Logging. Ein Muster ohne "after" oder ohne Zeilen
 /// fällt mit einem Fehler weg. Die Schalter der Vorschläge liegen in den
 /// Einstellungen des Plugins.</remarks>
-unit Atlas.Common.Configuration.Internals.SuggestionOptions;
+unit Atlas.Common.Configuration.Sections.Suggestion;
 
 interface
 
 uses
-  Atlas.Common.Configuration.Internals.Reader;
+  Atlas.Common.Configuration.Reader;
 
 /// <summary>Abschnitte dieser Unit.</summary>
 function SuggestionSections: TArray<TConfigurationSection>;
@@ -20,7 +20,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Configuration.Internals.JsonTree,
+  Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -130,6 +130,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Configuration.Internals.SuggestionOptions', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Configuration.Sections.Suggestion', cTexts);
 
 end.

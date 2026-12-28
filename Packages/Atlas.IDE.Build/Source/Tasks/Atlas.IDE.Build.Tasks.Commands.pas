@@ -6,8 +6,15 @@
 ///   in PATH, jeweils auch mit den Endungen aus PATHEXT. Ohne Treffer ''.
 /// - MergeEnvironment: Umgebung des Plugins, darüber env der Aufgabe (Namen
 ///   ohne Groß-/Kleinschreibung).
-/// - BuildCommandLine nach den Regeln von CommandLineToArgvW
-///   (TTextCommandLine); .bat und .cmd laufen über cmd.exe /d /s /c.
+/// - UnwrapShell: „cmd /c Batchdatei …“ wird zur Batchdatei selbst, damit es
+///   nur einen Weg zu cmd.exe gibt (#4364). Freie Befehlszeilen („cmd /c dir“,
+///   Verkettung, Umleitung, %NAME%) bleiben: Dort ist die Deutung durch cmd
+///   gewollt, aber nur für Zeichen, die in der atlas.json stehen.
+/// - TryBuildCommandLine nach den Regeln von CommandLineToArgvW; .bat und .cmd
+///   laufen über cmd.exe /d /v:off /s /c und haben eigene Regeln
+///   (TTextCommandLine.TryJoinForCmd). Argumente enthalten eingesetzte Datei-
+///   und Ordnernamen, denen niemand zugestimmt hat: Lässt sich eins nicht
+///   schützen, startet die Aufgabe nicht.
 /// Den Prozess selbst startet Atlas.IDE.Build.Tasks.Providers.Process.</remarks>
 unit Atlas.IDE.Build.Tasks.Commands;
 
@@ -18,6 +25,19 @@ uses
   Atlas.IDE.Build.Tasks.Matchers;
 
 type
+  /// <summary>Pfad des Programms zu ACommand oder '' (FindProgram mit der Umgebung der Aufgabe).</summary>
+  TAtlasTaskFindProgram = reference to function(const ACommand: string): string;
+
+  /// <summary>Ergebnis von TryBuildCommandLine.</summary>
+  TAtlasTaskCommandLine = record
+    /// <summary>Befehlszeile für CreateProcess; '' nach einer Ablehnung.</summary>
+    Text: string;
+    /// <summary>Wort, das sich nicht an cmd.exe übergeben lässt; sonst ''.</summary>
+    Refused: string;
+    /// <summary>Text beginnt mit cmd.exe: Zu starten ist der Kommandoprozessor, nicht das Programm.</summary>
+    ThroughShell: Boolean;
+  end;
+
   TAtlasTaskCommands = class
   public
     /// <summary>Pfad des Programms ACommand oder ''. APath und APathExt wie die Umgebungsvariablen PATH und
@@ -26,9 +46,16 @@ type
       const AExists: TAtlasTaskFileExists): string; static;
     /// <summary>ACurrent („NAME=Wert“) mit ANames/AValues überschrieben bzw. ergänzt.</summary>
     class function MergeEnvironment(const ACurrent, ANames, AValues: TArray<string>): TArray<string>; static;
-    /// <summary>Befehlszeile für CreateProcess; ABatch: über cmd.exe /d /s /c.</summary>
-    class function BuildCommandLine(const AProgram: string; const AArgs: TArray<string>; ABatch: Boolean): string;
-      static;
+    /// <summary>Ist AProgram cmd.exe und ruft mit /c (davor höchstens /d und /s) eine vorhandene Batchdatei auf, wird
+    /// sie zu AProgram, und AArgs behält nur ihre Argumente; sonst bleibt beides unverändert, auch wenn AWritten (die
+    /// Argumente wie in der atlas.json) Zeichen für cmd.exe enthält.</summary>
+    class procedure UnwrapShell(const AFind: TAtlasTaskFindProgram; const AWritten: TArray<string>;
+      var AProgram: string; var AArgs: TArray<string>); static;
+    /// <summary>Befehlszeile für AProgram, eine Batchdatei über cmd.exe. False, wenn sich ein Wort nicht an cmd.exe
+    /// übergeben lässt (ALine.Refused); bei cmd.exe selbst ein Wort, in das eine Variable Zeichen für cmd.exe
+    /// eingesetzt hat (Vergleich mit AWritten, den Argumenten wie in der atlas.json).</summary>
+    class function TryBuildCommandLine(const AProgram: string; const AArgs, AWritten: TArray<string>;
+      out ALine: TAtlasTaskCommandLine): Boolean; static;
     /// <summary>True für .bat und .cmd.</summary>
     class function IsBatch(const AProgram: string): Boolean; static;
   end;
@@ -120,6 +147,72 @@ begin
   Result := '';
 end;
 
+/// <summary>Ist AProgram der Kommandoprozessor?</summary>
+function IsShell(const AProgram: string): Boolean;
+begin
+  Result := SameText(Copy(AProgram, LastDelimiter('\/', AProgram) + 1, MaxInt), 'cmd.exe');
+end;
+
+/// <summary>Index des Worts nach /c, wenn davor nur /d und /s stehen; sonst -1.</summary>
+function ShellCommandIndex(const AArgs: TArray<string>): Integer;
+var
+  mIndex: Integer;
+begin
+  mIndex := 0;
+  while (mIndex <= High(AArgs)) and (SameText(AArgs[mIndex], '/d') or SameText(AArgs[mIndex], '/s')) do
+  begin
+    Inc(mIndex);
+  end;
+  Result := -1;
+  if (mIndex < High(AArgs)) and SameText(AArgs[mIndex], '/c') then
+  begin
+    Result := mIndex + 1;
+  end;
+end;
+
+/// <summary>Zahl der Zeichen in AWord, die cmd.exe deutet: Verkettung, Umleitung, ^, %, " und Steuerzeichen.</summary>
+function ShellCharCount(const AWord: string): Integer;
+var
+  mChar: Char;
+begin
+  Result := 0;
+  for mChar in AWord do
+  begin
+    if (mChar < ' ') or CharInSet(mChar, ['&', '|', '<', '>', '^', '%', '"']) then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
+
+/// <summary>Enthält ein Wort ein Zeichen, das cmd.exe deutet?</summary>
+function HasShellChars(const AWords: TArray<string>): Boolean;
+var
+  mWord: string;
+begin
+  Result := False;
+  for mWord in AWords do
+  begin
+    Result := Result or (ShellCharCount(mWord) > 0);
+  end;
+end;
+
+/// <summary>Erstes Wort aus AArgs, das mehr Zeichen für cmd.exe enthält als in AWritten steht: Sie kommen aus einer
+/// eingesetzten Variablen. '' ohne; auch wenn AWritten fehlt (keine Variablen eingesetzt).</summary>
+function InsertedShellWord(const AArgs, AWritten: TArray<string>): string;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AArgs) do
+  begin
+    if (mIndex <= High(AWritten)) and (ShellCharCount(AArgs[mIndex]) > ShellCharCount(AWritten[mIndex])) then
+    begin
+      Exit(AArgs[mIndex]);
+    end;
+  end;
+  Result := '';
+end;
+
 { TAtlasTaskCommands }
 
 class function TAtlasTaskCommands.FindProgram(const ACommand, ACwd, APath, APathExt: string;
@@ -184,16 +277,51 @@ begin
   end;
 end;
 
-class function TAtlasTaskCommands.BuildCommandLine(const AProgram: string; const AArgs: TArray<string>;
-  ABatch: Boolean): string;
-const
-  cBatchShell = 'cmd.exe /d /s /c "%s"';
+class procedure TAtlasTaskCommands.UnwrapShell(const AFind: TAtlasTaskFindProgram; const AWritten: TArray<string>;
+  var AProgram: string; var AArgs: TArray<string>);
+var
+  mIndex: Integer;
+  mScript: string;
 begin
-  Result := TTextCommandLine.Join(AProgram, AArgs);
-  // /s: cmd nimmt nur die äußeren Anführungszeichen weg, der Rest bleibt wie geschrieben.
-  if ABatch then
+  mIndex := ShellCommandIndex(AArgs);
+  if (mIndex < 0) or not IsShell(AProgram) or not IsBatch(AArgs[mIndex]) or HasShellChars(AWritten) then
   begin
-    Result := Format(cBatchShell, [Result]);
+    Exit;
+  end;
+  // Auf der Platte nachsehen: „call a.cmd“ in einem Wort endet auch auf .cmd, ist aber keine Datei.
+  mScript := AFind(AArgs[mIndex]);
+  if mScript <> '' then
+  begin
+    AProgram := mScript;
+    AArgs := Copy(AArgs, mIndex + 1, MaxInt);
+  end;
+end;
+
+class function TAtlasTaskCommands.TryBuildCommandLine(const AProgram: string; const AArgs, AWritten: TArray<string>;
+  out ALine: TAtlasTaskCommandLine): Boolean;
+const
+  // /s: cmd nimmt nur die äußeren Anführungszeichen weg, der Rest bleibt wie geschrieben.
+  // /v:off: keine verzögerte Ersetzung (!NAME!), auch wenn die Registry sie einschaltet.
+  cBatchShell = 'cmd.exe /d /v:off /s /c "%s"';
+begin
+  ALine := Default(TAtlasTaskCommandLine);
+  ALine.ThroughShell := IsBatch(AProgram);
+  if not ALine.ThroughShell then
+  begin
+    if IsShell(AProgram) then
+    begin
+      ALine.Refused := InsertedShellWord(AArgs, AWritten);
+    end;
+    if ALine.Refused = '' then
+    begin
+      ALine.Text := TTextCommandLine.Join(AProgram, AArgs);
+    end;
+    Exit(ALine.Refused = '');
+  end;
+  Result := TTextCommandLine.TryJoinForCmd(AProgram, AArgs, ALine.Text, ALine.Refused);
+  if Result then
+  begin
+    ALine.Text := Format(cBatchShell, [ALine.Text]);
   end;
 end;
 

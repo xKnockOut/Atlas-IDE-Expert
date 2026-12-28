@@ -50,6 +50,9 @@ type
     [Test]
     procedure ArgumentsComeFromTheWorkflow;
     /// <summary>Variablen der CI: Argument samt Option fällt weg, der Vorschlag trägt den Hinweis.</summary>
+    /// <summary>Auch eine Batchdatei übernimmt die Argumente der CI, das erste Vorkommen zählt (#4364).</summary>
+    [Test]
+    procedure BatchScriptsTakeTheirArgumentsFromTheWorkflow;
     [Test]
     procedure CiVariablesAreDroppedWithAHint;
     /// <summary>secrets, sudo, apt und reine Linux-Befehle bleiben draußen.</summary>
@@ -151,7 +154,7 @@ begin
   mCandidates := Find;
   Assert.AreEqual('python3 Tools/Check-ConstArrays.py', ByName(mCandidates, 'Check-ConstArrays').CommandLine);
   Assert.IsTrue(ByName(mCandidates, 'Check-ConstArrays').Matcher = TAtlasTaskMatcherKind.Generic);
-  Assert.AreEqual('cmd /c Tools\Build-All.cmd', ByName(mCandidates, 'Build-All').CommandLine);
+  Assert.AreEqual('Tools\Build-All.cmd', ByName(mCandidates, 'Build-All').CommandLine);
   Assert.IsTrue(ByName(mCandidates, 'Build-All').Group = TAtlasTaskGroup.Build);
 end;
 
@@ -195,7 +198,7 @@ begin
   Assert.AreEqual('Scripts/', ByName(mCandidates, 'a').Location);
   Assert.AreEqual('Build/', ByName(mCandidates, 'b').Location);
   Assert.AreEqual('', ByName(mCandidates, 'run').Location);
-  Assert.AreEqual('cmd /c run.cmd', ByName(mCandidates, 'run').CommandLine);
+  Assert.AreEqual('run.cmd', ByName(mCandidates, 'run').CommandLine);
 end;
 
 procedure TAtlasTaskCandidatesTests.EqualNamesGetANumber;
@@ -239,6 +242,19 @@ begin
   Assert.IsTrue(mCandidates[0].Hint = TAtlasTaskCandidateHint.None);
   Assert.IsTrue(mCandidates[0].Source = TAtlasTaskCandidateSource.Script);
   Assert.IsTrue(TAtlasTaskCandidateSearch.SelectedByDefault(mCandidates[0]));
+end;
+
+procedure TAtlasTaskCandidatesTests.BatchScriptsTakeTheirArgumentsFromTheWorkflow;
+var
+  mCandidates: TAtlasTaskCandidates;
+begin
+  Script('Tools/Build-All.cmd', '@echo off');
+  Script('.github/workflows/ci.yml', 'steps:' + #10 + '  - run: cmd /c Tools\Build-All.cmd release' + #10 +
+    '  - run: Tools\Build-All.cmd debug' + #10);
+  mCandidates := Find;
+  Assert.AreEqual(1, Integer(Length(mCandidates)));
+  Assert.AreEqual('Tools\Build-All.cmd', mCandidates[0].Command);
+  Assert.AreEqual('Tools\Build-All.cmd release', mCandidates[0].CommandLine);
 end;
 
 procedure TAtlasTaskCandidatesTests.CiVariablesAreDroppedWithAHint;

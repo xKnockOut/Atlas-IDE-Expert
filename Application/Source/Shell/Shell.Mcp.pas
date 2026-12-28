@@ -42,6 +42,7 @@ type
 implementation
 
 uses
+  Mcp.Settings,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
@@ -194,7 +195,7 @@ var
   mRoot: string;
 begin
   Result := nil;
-  if not AServices.Workspace.Configuration.Settings.McpStatistics then
+  if not TMcpSettings.From(AServices.Workspace.Configuration.Settings).Statistics then
   begin
     Exit;
   end;

@@ -37,7 +37,7 @@ type
     SourceGroupFile, SourceGlobalFile, IssueRunOnValue, IssueFilesType, IssueFilesValue, HeaderTrigger, TriggerSaved,
     TriggerSavedMore, StepName, StepStarted, StepBlocked, StepBusy, StepPassed,
     TrustTitle, TrustQuestion, TrustAllow, TrustNotNow, TrustNever, TrustKindSave, TrustKindBeforeBuild,
-    TrustKindStartProfile, TrustRefused, TrustPending, TrustRebuild);
+    TrustKindStartProfile, TrustRefused, TrustPending, TrustRebuild, BatchArgument);
 
   TAtlasTasksTexts = class
   public
@@ -187,7 +187,8 @@ const
      'vor dem Start oder nach dem Ende des Programms (Startprofil)',
      '%s: nicht gestartet, selbst startende Aufgaben sind für dieses Projekt nicht erlaubt',
      'Build abgebrochen: Atlas fragt nach dem Build-Ereignis, ob %s vor dem Build starten darf',
-     'Frage beantwortet, %s wird neu gebaut'),
+     'Frage beantwortet, %s wird neu gebaut',
+     '„%s“ lässt sich nicht sicher an cmd.exe übergeben (", %%, Steuerzeichen; bei „cmd /c“ auch & | < > ^ aus Variablen)'),
     ('Atlas tasks',
      'Choose a task',
      'Show or hide the findings of a task',
@@ -280,7 +281,8 @@ const
      'before the program starts or after it ends (start profile)',
      '%s: not started, tasks that start on their own are not allowed for this project',
      'Build cancelled: after the build event Atlas asks whether %s may start before the build',
-     'Question answered, rebuilding %s'));
+     'Question answered, rebuilding %s',
+     '"%s" cannot be passed safely to cmd.exe (", %%, control characters; with "cmd /c" also & | < > ^ from variables)'));
 
 { TAtlasTasksTexts }
 

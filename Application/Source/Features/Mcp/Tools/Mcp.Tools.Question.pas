@@ -23,6 +23,7 @@ function IdeOpenOf(const AContext: TMcpToolContext): TMcpIdeOpen;
 implementation
 
 uses
+  Mcp.Settings,
   System.SysUtils,
   System.JSON,
   Mcp.Server,
@@ -95,7 +96,7 @@ begin
   Result :=
     function(AWorkspace: IMcpWorkspace): Boolean
     begin
-      Result := AWorkspace.Settings.McpConfirm;
+      Result := TMcpSettings.From(AWorkspace.Settings).Confirm;
     end;
 end;
 
@@ -115,7 +116,7 @@ begin
       mPolicy := TMcpOpenProjects.Ask;
       if AWorkspace <> nil then
       begin
-        mPolicy := TMcpIdeBuilds.OpenPolicyOf(AWorkspace.Settings.McpOpenProjects);
+        mPolicy := TMcpIdeBuilds.OpenPolicyOf(TMcpSettings.From(AWorkspace.Settings).OpenProjects);
       end;
       Result := TMcpIdeBuilds.MayOpen(mPolicy, AProjectFile, AChoose, AReason);
     end;

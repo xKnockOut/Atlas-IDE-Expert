@@ -34,6 +34,7 @@ function RequestFailedOf(ACrashCases: TCoreCrashCases; AWorkspace: TCoreWorkspac
 implementation
 
 uses
+  Mcp.Settings,
   System.IOUtils,
   System.JSON,
   Atlas.Common.Product.Version,
@@ -80,7 +81,7 @@ end;
 function GlobalSettingsOf(const ARoot: string; const ALogger: ILogger): string;
 begin
   Result := '';
-  if TCoreBootstrap.ProjectSettings(ARoot).McpGlobalSettings then
+  if TMcpSettings.From(TCoreBootstrap.ProjectSettings(ARoot)).GlobalSettings then
   begin
     Result := TCoreBootstrap.LoadGlobalSettings(ALogger);
   end

@@ -83,7 +83,6 @@
         {"unit": "Atlas.Windows.Updates.Adapters.Processes", "reason": "Prozess- und Modulliste des Systems, Strg+C"},
         {"unit": "Atlas.Windows.Updates.Adapters.Network", "reason": "HTTP-Zugriff; die Auswertung testet Atlas.Common.Updates.Prepare"},
         {"unit": "Atlas.Windows.Updates.Adapters.Archive", "reason": "Hülle um System.Zip; sichere Einträge testet Atlas.Common.Updates.Archive"},
-        {"unit": "Atlas.Windows.Updates.Adapters.Builder", "reason": "startet MSBuild der Delphi-Installation"},
         {"unit": "Shell.Update", "reason": "Einstieg von AtlasUpdate.exe (Befehlszeile, Konsole)"},
         {"unit": "Shell.Update.System", "reason": "setzt nur die Windows-Adapter zusammen"},
         {"unit": "Monitor.Hosting.MainForm", "reason": "VCL-Fenster und Symbol im Infobereich; Regeln und Texte testet Atlas.Common.Monitor.*"},

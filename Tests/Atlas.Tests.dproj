@@ -897,8 +897,9 @@
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.CoChange.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.SbomEdits.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.JsonTree.Tests.pas"/>
-        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Internals.Forbidden.Tests.pas"/>
-        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Internals.Reader.Tests.pas"/>
+        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Forbidden.Tests.pas"/>
+        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Reader.Tests.pas"/>
+        <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Sections.Tests.pas"/>
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.Workspace.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.ConfigurationProtocol.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.SettingsCommands.Tests.pas"/>
@@ -4803,6 +4804,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Commands.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Providers.Process.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Build.Tasks.Providers.Process.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Reports.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.PreBuild.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.Steps.pas"/>
@@ -6028,6 +6031,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ReportTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Server.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Statistics.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Settings.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.StatisticsHistory.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.StatisticsText.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.StatusTools.pas"/>
@@ -6103,6 +6107,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.DeadCodeTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.StatusTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.Statistics.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Mcp.Settings.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.StatisticsHistory.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.StatisticsText.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.Prompts.Tests.pas"/>
@@ -7468,6 +7473,7 @@
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.Tests.pas"/>
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.ManifestSignature.Tests.pas"/>
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.Prepare.Tests.pas"/>
+        <DCCReference Include="Windows\Updates\Atlas.Windows.Updates.Adapters.Builder.Tests.pas"/>
         <DCCReference Include="Windows\Updates\Atlas.Windows.Updates.Adapters.Trust.Tests.pas"/>
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.Apply.Tests.pas"/>
         <DCCReference Include="Common\Monitor\Atlas.Common.Monitor.Servers.Tests.pas"/>

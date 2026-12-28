@@ -32,6 +32,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Localization.Texts,
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
@@ -54,9 +55,9 @@ begin
   Assert.AreEqual(0, Integer(Length(mIssues)), AJson);
 end;
 
-function SectionOf(const AJson: string): string;
+function SectionOf(const AJson: string; ALanguage: TTextLanguage = TTextLanguage.German): string;
 begin
-  Result := TRuleInstructionFiles.SectionFor(Settings(AJson), BuiltinRules);
+  Result := TRuleInstructionFiles.SectionFor(Settings(AJson), BuiltinRules, ALanguage);
 end;
 
 function Lines(const AText: string): TArray<string>;
@@ -92,8 +93,8 @@ procedure TRuleInstructionsTests.SectionInEnglish;
 var
   mText: string;
 begin
-  mText := SectionOf('{"mcp": {"promptLanguage": "en"}, "rules": {"metric-method-length": {"severity": "hint", ' +
-    '"max": 70}}}');
+  mText := SectionOf('{"rules": {"metric-method-length": {"severity": "hint", "max": 70}}}',
+    TTextLanguage.English);
   Assert.Contains(mText, '## Code rules (profile `standard`, 0 findings required)');
   Assert.Contains(mText, 'at most 70 (`metric-method-length`)');
   Assert.IsFalse(mText.Contains('höchstens'), 'keine deutschen Texte');
