@@ -11,7 +11,7 @@ uses
   System.SysUtils,
   System.SyncObjs,
   DUnitX.TestFramework,
-  Atlas.Core.Tracker.TestSupport,
+  Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,

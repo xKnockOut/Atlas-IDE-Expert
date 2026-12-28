@@ -15,6 +15,6 @@ Int32 gegen QWord machte jede negative Zahl, z. B. den JSON-RPC-Fehlercode -3270
 hatte die Grenzen von Word), die Meldung nennt beide Grenzen mit %d. Ein Namensteil im Pfad endet auch vor `[`
 (`result[0].name`; vorher war „result[0]“ ein Name und nichts wurde gefunden). `TJSONValue.AsTValue` liefert eine
 Klasse nur, wenn der Wert zu ihr passt: `TryGetValue<TJSONObject>` auf einen Text ergab sonst True und einen Text
-als `TJSONObject` (Zugriffsverletzung in `Atlas.Core.Documentation.Tests`); unter Delphi ergibt es False.
+als `TJSONObject` (Zugriffsverletzung in `Atlas.Plugin.Documentation.Tests`); unter Delphi ergibt es False.
 
 Build-AtlasServer.sh und Test-Fpc.sh übersetzen die Unit aus dem Quelltext statt der vorkompilierten.

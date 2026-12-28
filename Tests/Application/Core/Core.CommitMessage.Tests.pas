@@ -102,7 +102,7 @@ uses
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
   Shell.Composition.Platform,
-  Atlas.Core.VersionControl.TestSupport;
+  Atlas.VersionControl.Repository.TestSupport;
 
 const
   cOld = 'unit Kasse.Drucken;'#10'interface'#10'type'#10'  TBelegDrucker = class'#10'  public'#10 +

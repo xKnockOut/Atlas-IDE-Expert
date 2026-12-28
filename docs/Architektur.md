@@ -143,7 +143,9 @@ Setup/                             Daten des Release-Pakets: Tipps, Vorlagen, Pr
 Tests/
   Atlas.Tests.dpr/.dproj
   Atlas.Plugin.Tests.dpr/.dproj    zweites Testprojekt für Units mit ToolsAPI (#3536)
-  Text/  Common/  Windows/  Application/  IDE.Expert/  (Tests je Ausgabeartefakt)
+  Text/  Common/  Windows/  WinBase/  Application/  (Tests je Ausgabeartefakt)
+  <Package>/<Ordner>/              Tests der übrigen Packages im Ordner der geprüften Unit unter Source
+                                   (Atlas.IDE.Tracker/Issues/Hosting, Atlas.Plugin/Settings)
   Plugin/                          Tests für Atlas.Plugin.Tests (Units mit ToolsAPI)
   Data/Protocol/                   aufgezeichnete Nachrichtenfolgen für Protokolltests (JSON)
 Editors/ClaudeCode/                Plugin für Claude Code (LSP und MCP)

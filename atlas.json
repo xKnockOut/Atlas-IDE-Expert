@@ -74,7 +74,7 @@
         {"unit": "Atlas.Plugin.Results.CallDiagramTemplate", "reason": "erzeugt; Update-ArchitectureMap.ps1 prüft sie gegen Aufrufdiagramm.html"},
         {"unit": "Atlas.Plugin.Updates.Providers.HttpSource", "reason": "HTTP-Zugriff; die Auswertung testet Atlas.Plugin.Updates.Check"},
         {"unit": "Atlas.Plugin.Credentials.Providers.Windows", "reason": "Anmeldeinformationsverwaltung von Windows"},
-        {"unit": "Atlas.IDE.Assistants.Ai.Providers.Http", "reason": "HTTP-Zugriff; die Anbieter testen Atlas.Core.AiProviders.*"},
+        {"unit": "Atlas.IDE.Assistants.Ai.Providers.Http", "reason": "HTTP-Zugriff; die Anbieter testen Atlas.IDE.Assistants.Ai.*"},
         {"unit": "Atlas.IDE.Build.Tasks.Providers.Process", "reason": "Prozessstart mit Pipe und Job-Objekt; die Befehlszeile testet Atlas.IDE.Build.Tasks.Commands"},
         {"unit": "Atlas.IDE.Tracker.Issues.Providers.Shell", "reason": "ShellExecute; die Aufrufer prüfen Adressen und Dateien selbst"},
         {"unit": "Shell.Application", "reason": "Einstieg des Servers (Prozessstart, Konsole)"},
