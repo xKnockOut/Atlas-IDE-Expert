@@ -23,9 +23,10 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    /// <summary>cmd liest eine Batch in der Codepage der Konsole: Ein Umlaut darin käme falsch an.</summary>
+    /// <summary>cmd liest eine Batch in der Codepage der Konsole: Sie enthält nur den festen Text, ohne Kennung am Anfang.
+    /// </summary>
     [Test]
-    procedure ScriptIsPlainAscii;
+    procedure ScriptHoldsOnlyTheFixedText;
     /// <summary>Umlaut, „&amp;“ und „%NAME%“ im Pfad schaden nicht, wenn ihn weder cmd noch MSBuild liest.</summary>
     [Test]
     procedure FolderAppearsInNoFileAndNoArgument;
@@ -45,6 +46,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Compiler.MsBuild,
   Atlas.Common.Updates.Contract,
   Atlas.Tests.Files,
   Atlas.Tests.UpdateFakes,
@@ -135,17 +137,14 @@ begin
     end);
 end;
 
-procedure TWindowsUpdateBuilderTests.ScriptIsPlainAscii;
+procedure TWindowsUpdateBuilderTests.ScriptHoldsOnlyTheFixedText;
 var
   mRunner: ICompilerProcess;
-  mByte: Byte;
 begin
   mRunner := TFakeRunner.Create('', 0);
   Build(mRunner);
-  for mByte in TFile.ReadAllBytes(TPath.Combine(FFolder, cScript)) do
-  begin
-    Assert.IsTrue(mByte < 128, IntToStr(mByte));
-  end;
+  Assert.AreEqual(TTestData.Hex(TEncoding.ASCII.GetBytes(TMsBuild.Script)),
+    TTestData.Hex(TFile.ReadAllBytes(TPath.Combine(FFolder, cScript))));
 end;
 
 procedure TWindowsUpdateBuilderTests.FolderAppearsInNoFileAndNoArgument;
